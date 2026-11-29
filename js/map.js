@@ -640,9 +640,10 @@ function huntThings(h){
   if (mt.lost && mt.lost.z === z && chance(.3)) { mt.lost = null; const g = ri(100, 300) + z * 60; h.wallet += g; addFame(5); adj('mood', 6);
     ev('good', '救人', `${h.name}在${Z.n}找到迷路的旅人，對方塞了 ${g} 金當謝禮`); if (!offline) say(pickS(['找到迷路的人了，還好沒事', '他說他已經在裡面繞三天了'])); }
   if (mt.elite && mt.elite.z === z && chance(.25)) { const e0 = mt.elite; mt.elite = null;
-    const r = ratio(h, zD(z) * 2.5), win = chance(clamp(.2 + .5 * r, .05, .95));
+    const EF = eliteFight(h, z), win = EF.cleared;   // v18：真的打（普通怪 4 倍血、1.5 倍攻擊）
     const res = () => { if (win) { const g = Math.round(Z.gold * 30); earn(g); gainExp(Z.exp * 12); addFame(8); remember('elite', { n:Z.mon }); if (typeof dexAdd === 'function') dexAdd(ZONES.indexOf(Z), 'e'); ev('good', '精英怪', `${h.name}在${Z.n}打倒了精英${Z.mon}王！拿到 ${fmt(g)} 金`); logLife(`打倒${Z.n}的精英${Z.mon}王`); if (!offline) say(pickS(['精英怪被我打倒了！', '剛剛那隻好大……但我贏了'])); if (typeof dropRare === 'function' && chance(.5)) dropRare(h, 1 + (z >= 3 ? 1 : 0), `${h.name}從精英${Z.mon}王身上`); }
-    else injure(!offline && chance(.5) ? 'heavy' : 'light', `在${Z.n}被精英${Z.mon}王打傷`); };
+    else if (EF.light || EF.heavy || EF.nd) injure(EF.heavy || EF.nd ? 'heavy' : 'light', `在${Z.n}被精英${Z.mon}王打傷`); else { h.hp = Math.max(.05, EF.hp); ev('warn', '精英怪', `${h.name}打不過${Z.n}的精英${Z.mon}王，先撤了`); }
+    if (win) h.hp = Math.max(.05, EF.hp); };
     if (!offline) { eliteDuel(h, e0, win, res); return true; }   // v17.45：當場演完再出結果
     res(); if (!win) return true; }
   return false;
@@ -2292,7 +2293,8 @@ function huntBanner(h){ if (offline || !S.huntDay || S.huntDay.day !== S.day) re
 // 會成功的一路打到完；會失敗的越打越吃力，最後一段倒下。
 // 演出只影響畫面（勇者要走去哪、哪隻怪被打倒），不改變任何數值。
 function preRoll(h){ mDur(h); const o = h.mission; if (!o || !o.D || o.win != null) return;
-  const r = ratio(h, o.D) * compMul(o.comp) * teamMul(o); o.win = chance(winP(r)) ? 1 : 0; }
+  const res = simMission(h, o); o.res = { light:res.light ? 1 : 0, heavy:res.heavy ? 1 : 0, nd:res.nd ? 1 : 0 }; o.win = res.ok ? 1 : 0;   // v18：真的打一遍
+  if (!o.win && typeof entrustP === 'function' && chance(entrustP(h))) o.win = 1; }
 const winOf = (o, p) => o && o.win != null ? !!o.win : chance(p);
 // 依委託名稱決定演法
 function scnType(o){

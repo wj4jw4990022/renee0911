@@ -211,7 +211,7 @@ function hexRadar(h, ok, km){
     <div class="hxi"><span class="num s">${IC('時間', 2)}<b class="f16">相處 ${km} 月</b></span><span class="f14 mu">越相處，看得越清楚</span></div></div>`;
 }
 function qCard(h, o, ag){
-  const Z = o.z >= 0 ? ZONES[o.z] : null, d = o.D ? danger(ratio(h, o.D)) : null, win = o.D ? Math.round(winP(ratio(h, o.D)) * 100) : null;
+  const Z = o.z >= 0 ? ZONES[o.z] : null, d = o.D ? danger(ratio(h, o.D)) : null, win = o.D ? Math.round(missionP(h, o) * 100) : null;   // v18：模擬真的打的成功率
   return `<div class="qcard" role="button" tabindex="0" ${ag ? `data-ag="${o.id}"` : `data-o="${o.id}"`} style="${o.ug ? 'border:2px solid #9a3a3a;background:#26181c' : o.boss || o.boss2 ? 'border:2px solid #7a5ac8' : ag ? 'border-color:#6b5aa8' : ''}"><div class="qa" style="background:${o.ug ? '#3a2228' : Z ? Z.c : '#8a6a46'}"><span>${o.ug ? '地下 · ' : ''}${typeTag(o)}${Z ? Z.n : '村子'} · ${durTxt(H(), o)}</span></div>
     <div class="qb"><div class="qn px">${o.n}</div><div style="font-size:12.5px;color:#6b4e33">${o.ug ? `${fmt(o.gold)} 金 · 惡名 +${o.inf}${o.violent ? ' · 要動手' : ''}` : ag ? `名聲 +${o.fame} · ${fmt(o.gold)} 金` : `報酬 <b style="color:var(--gold)">${fmt(o.reward)}</b> 金`}</div>
     ${d ? `<div class="seg"><i class="${d.i === 0 ? 'on' : ''}" style="background:#6fcf97"></i><i class="${d.i === 1 ? 'on' : ''}" style="background:#ffb347"></i><i class="${d.i === 2 ? 'on' : ''}" style="background:#ff7b7b"></i></div><div class="dg ${d.k}" style="font-size:12.5px">${d.n} · 勝率約 ${win}%</div>` : '<div class="dg g" style="font-size:12.5px">不用打</div>'}
@@ -260,7 +260,7 @@ function npcPop(el, id){
 // v17.66 任務卡（新版）：標頭（事務所紫、委託棕）＋名稱＋名聲／報酬＋危險＋期限；右下加號＝排進去，排了變打勾
 let qSel = null;
 function qCard2(h, o, ag, inQ){
-  const Z = o.z >= 0 ? ZONES[o.z] : null, d = o.D ? danger(ratio(h, o.D) * compMul(o.comp) * teamMul(o)) : null, win = o.D ? Math.round(winP(ratio(h, o.D) * compMul(o.comp) * teamMul(o)) * 100) : null;
+  const Z = o.z >= 0 ? ZONES[o.z] : null, d = o.D ? danger(ratio(h, o.D) * compMul(o.comp) * teamMul(o)) : null, win = o.D ? Math.round(missionP(h, o) * 100) : null;   // v18
   const left = o.until ? o.until - S.day : null, dur = durTxt(h, o).replace(/ ?個月/, '月').replace('約 ', '約');
   const tip = `${typeTag(o)}${Z ? Z.n : '村子'}${o.comp && npc(o.comp) ? ` · 和${npc(o.comp).name}同行` : ''}${o.ug ? ` · 惡名 +${o.inf}` : ''}`;
   return `<div class="pb qc2${o.ug ? ' ug' : ag && !o.req ? ' ag' : ''}${o.boss || o.boss2 ? ' boss' : ''}"${inQ ? '' : ` role="button" tabindex="0" ${ag ? `data-ag="${o.id}"` : `data-o="${o.id}"`}`}>
@@ -723,10 +723,12 @@ function runArtistJob(a, act){
   const D = it ? (it.D || 0) : zD(z) * rand(.9, 1.3);
   const rt = D ? ratio(a, D) : 1.4 + hx(a, 'X') * .2;   // 非戰鬥任務：看個性適不適合
   const p = rt >= 1.3 ? .95 : rt >= .85 ? .7 : .4;
-  if (offline) { /* 離線只發生平安的事 */ }
+  // v18：要打的照職業真的打一遍（任務：simMission；平常的委託＝打一個月的怪：artistHuntSim）
+  const fight = ag ? (it.D ? simMission(a, it) : null) : artistHuntSim(a, it ? it.z : z);
+  const okF = fight ? (ag ? !!fight.ok : !(fight.light || fight.heavy || fight.nd)) : null;
   a.burn = clamp((a.burn || 0) + (act === 'fame' ? 4 : 2) + (a.stress > 70 ? 2 : 0), 0, 100); aAdj(a, 'stress', act === 'fame' ? 6 : 3); a.sta = clamp(a.sta - 25, 0, 100);
-  if (offline || chance(p)) {
-    aExp(a, ag ? ZONES[2].exp * 4 * (it.baseDays || it.days || 1) * .7 : aMonExp(it ? it.z : z, rt));
+  if (fight ? okF : (offline || chance(p))) {
+    aExp(a, ag ? ZONES[2].exp * 4 * (it.baseDays || it.days || 1) * .7 : Math.max(fight.exp * .7, 1));
     if (ag) {
       if (it.ug) infamyAdd(it.inf || 5, `${a.name}完成「${it.n.replace('地下委託：', '')}」`, true);
       const g = it.gold || 0; S.gold += g; finAdd('ag', g); a.wallet += Math.round(g * (it.share || .1)); PF_WHO = a; try { addFame(it.fame || 0); } finally { PF_WHO = null; } S.agDone = (S.agDone || 0) + 1; yr().ag++;
@@ -734,15 +736,15 @@ function runArtistJob(a, act){
       aAdj(a, 'mood', (it.ag === 'variety' || it.ag === 'meet') ? (hx(a, 'X') > .6 ? 6 : -6) : 2);
       return { txt:`完成「${it.n}」，事務所名聲 +${it.fame || 0}` };
     }
-    const Z = ZONES[it ? it.z : z], g = it ? it.reward : Math.round(Z.gold * 12 * rand(.9, 1.4) * (1 + rkx() * .25) * (rt < 1.3 ? 1.6 : 1));
+    const Z = ZONES[it ? it.z : z], g = it ? it.reward : Math.round(fight.gold * (CLS[a.cls].gold || 1) * (1 + rkx() * .25));
     const cut = Math.round(g * a.cut / 100); S.gold += cut; finAdd('cut', cut); a.wallet += g - cut; yr().mis++;   // 藝人完成的委託也算年度配額
     aAdj(a, 'mood', 3); pfAdd(a, 1 + (it ? it.z : z));
     return { txt:`完成${Z.n}的委託，賺 ${fmt(g)} 金（事務所抽 ${fmt(cut)}）` };
   }
   // 失敗
-  if (it && ag) { aAdj(a, 'mood', -6); if (it.exam) S.examCd = S.day + 6; return { txt:`「${it.n}」失敗了${it.exam ? '，考核要半年後才能再考' : ''}` }; }
-  if (rt < .85 && chance(.15)) { artistDie(a, `在${ZONES[z].n}的委託中倒下`); return { txt:'', dead:true }; }
-  a.bed = ri(1, 3); a.hp = .6; aAdj(a, 'mood', -8); a.lastHurt = S.day;
+  if (it && ag) { aAdj(a, 'mood', -6); if (fight && (fight.light || fight.heavy || fight.nd)) { a.bed = fight.heavy || fight.nd ? 4 : 1; a.hp = .6; a.lastHurt = S.day; } if (it.exam) S.examCd = S.day + 6; return { txt:`「${it.n}」失敗了${it.exam ? '，考核要半年後才能再考' : ''}` }; }
+  if (fight && fight.nd ? chance(.3) : rt < .85 && chance(.15)) { artistDie(a, `在${ZONES[z].n}的委託中倒下`); return { txt:'', dead:true }; }
+  a.bed = fight ? (fight.heavy || fight.nd ? 4 : 1) : ri(1, 3); a.hp = .6; aAdj(a, 'mood', -8); a.lastHurt = S.day;
   return { txt:`在${ZONES[it ? it.z : z].n}受傷，要休養 ${a.bed} 個月` };
 }
 function artistDie(a, why){

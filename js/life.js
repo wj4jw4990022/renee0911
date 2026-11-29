@@ -541,7 +541,7 @@ function defenseRun(h){
   const str = zD(topZ()) * rand(.8, 1.2) * (1 + curY() * .02);
   const arts = P.art || offline ? AR().filter(a => !a.away && !a.bed) : [];
   arts.forEach(a => { a.onTeam = S.day; a.mlog = '回村子守城'; });
-  let def = (h.act === 'mission' && !mHome(h) ? 0 : power(h)) + arts.reduce((s, a) => s + power(a) * .8, 0) + (P.merc || 0) * str * .12;
+  let def = power(h)   /* v18：防衛戰主力一定在場 */ + arts.reduce((s, a) => s + power(a) * .8, 0) + (P.merc || 0) * str * .12;
   if (P.fence) def *= 1.2;
   const r = def / Math.max(1, str);
   if (r >= 1.3) { S.npcs.forEach(n => { if (n.alive && !['rival', 'rival2'].includes(n.role)) n.aff = clamp(n.aff + 3, 0, 100); }); addFame(40); repAdd(5, '守住了村子'); pfAdd(h, 15); ev('good', '防衛戰', `怪物潮來了！${h.name}${arts.length ? '和旗下藝人' : ''}大勝，全村都在歡呼`); logLife('帶頭擊退了怪物潮'); }

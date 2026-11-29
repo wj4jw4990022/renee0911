@@ -355,3 +355,98 @@ function statPanel(h){
     ${brOf(h) ? `<div class="f14 mu" style="margin-top:4px">${esc(BRANCH[h.br].d)}</div>` : ''}</div>
     <div class="pb ofc"><b class="f16">技能</b>${sks.map(([n, d]) => `<div class="ofr zr"><b class="f16" style="min-width:5em">${n}</b><span class="f14">${d}</span></div>`).join('')}<div class="f14 mu">${nxt}</div></div>`;
 }
+
+// ---------- 任務、精英怪、魔王：真的打一遍（不畫畫面，算結果；畫面照結果演） ----------
+// foes：怪物陣列 { hp, atk, df, ev, sp, ud, fx, boss }；回傳 { cleared, hp, light, heavy, nd, rt, pots }
+function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
+  const br = s.br, j = s.job, L15 = j >= 1, L30 = j >= 2, L45 = j >= 3, st = { blk:0, spd:0, eva:0, nc:0, heal:2, guard:1, rev:1 };
+  let hp = hp0, cur = null, mhp = 0, first = true, frozen = 0, poison = [], poi = false, carry = 0, inj = null, nd = 0, rt = 0, fi = 0, kills = 0, gold = 0;
+  const next = () => { cur = foes[fi++] || null; if (cur) { mhp = cur.hp; first = true; poi = false; } };
+  next();
+  for (let n = 0; n < rounds && cur; n++) {
+    const cd2 = n % 2 === 1, cd3 = n % 3 === 2, cd4 = n % 4 === 3, cd5 = n % 5 === 4;
+    if (br === 'knight' && cd5) st.blk = 2; if (br === 'assassin' && cd5) st.spd = 2; if (br === 'rogue' && cd5) st.eva = 2;
+    if (br === 'lancer' && L30 && cd5) st.nc = 2; if (br === 'ice' && cd4) st.nc = Math.max(st.nc, L45 ? 2 : 1);
+    const pure = br === 'priest' && L30 && cd4; if (pure) poison = [];
+    let sw = frozen ? 0 : 2 + (Math.random() < (s.spd + (st.spd ? 50 : 0)) / 100 ? 1 : 0) + Math.min(3, carry); carry = 0; frozen = 0;
+    if (br === 'lancer' && first) sw++;
+    if (h.cls === 'archer' && cd4) sw += 2; if (br === 'hunter' && cd4) sw += L45 ? 4 : 2; if (br === 'sword' && L30 && cd3) sw *= 2;
+    if (cur.fx === 'ink' && chance(.2)) sw = Math.max(0, sw - 1);
+    let mult = 1; if (br === 'lancer' && L45 && cd5) { hp -= .1; mult = 2.5; } if (br === 'assassin' && L45) mult *= 1.25;
+    const hit = (mul, cr0) => { if (!pure && Math.random() < cur.ev) return; let d = s.atk * rand(.8, 1.2) * mul * (br === 'sword' && hp < .5 ? 1.3 : 1);
+      const cr = cr0 != null ? cr0 : Math.random() < (s.cri + (br === 'xbow' && L30 ? 10 : 0)) / 100; if (cr) d *= s.crd;
+      if (br === 'fire') { d *= 1.15; poi = true; } if (br === 'priest' && cur.ud) d *= 2;
+      d *= 1 - cur.df * (br === 'xbow' && L30 ? 0 : br === 'lancer' && j >= 2 ? .5 : 1); if (cur.fx === 'shell' && chance(.2)) d *= .3; mhp -= d; };
+    if (h.cls === 'mage' && cd4) hit(1.5, false); if (br === 'fire' && L30) hit(L45 ? 1.6 : .8);
+    if (poi && br === 'fire') mhp -= cur.hp * .05;
+    let k = 0, combo = 0;
+    while (mhp > 0 && k < sw) { k++; let mul = mult, cr = null;
+      if (k === 1) { if (h.cls === 'warrior' && cd4) mul *= 2; if (br === 'xbow' && cd4) { cr = true; if (L45) mul *= 4 / s.crd; } if (br === 'lancer' && first) mul *= 1.5; if (br === 'assassin' && L30 && cd2) cr = true; }
+      if (br === 'sword' && L45 && cd3) cr = true;
+      hit(mul, cr);
+      if (Math.random() < (s.cmb + (br === 'hunter' && L30 ? 20 : 0)) / 100 && (br === 'hunter' ? combo < 4 : combo < 1)) { combo++; sw++; } }
+    first = false;
+    if (mhp <= 0) { carry = sw - k; const over = -mhp; kills++; gold += cur.g || 0; hp = Math.min(1, hp + s.reg / 100); next(); if (cur && br === 'ice' && L30) mhp -= over; continue; }
+    if (cur.fx === 'regen') mhp = Math.min(cur.hp, mhp + cur.hp * .05);
+    const charge = cur.boss && n % cur.every === cur.every - 1;
+    const skip = st.nc > 0 || (br === 'ice' && chance(.2)) || (br === 'lancer' && chance(.15)) || (cur.fx === 'slow' && n % 3 === 2);
+    for (let i = 0, nn = skip ? 0 : cur.sp; i < nn; i++) {
+      if (Math.random() < (s.eva + (st.eva ? 40 : 0)) / 100) continue;
+      let d = cur.atk * rand(.8, 1.2) * (cur.sp === 2 ? .6 : 1) * (charge ? 2.5 : 1) * (cur.rage && mhp < cur.hp * .3 ? 1.5 : 1);
+      if ((cur.fx === 'charge' || cur.fx === 'gaze') && chance(.2)) d *= 2; if (cur.fx === 'rage' && mhp < cur.hp / 2) d *= 1.3;
+      d *= 1 - s.df / 100 * (cur.fx === 'dark' ? .5 : 1);
+      if (Math.random() < (s.blk + (st.blk ? 40 : 0)) / 100) { d *= br === 'knight' ? .2 : .3; if (br === 'knight') mhp -= s.atk * .5 * (1 - cur.df); }
+      const fr = d / s.hp; hp -= fr;
+      if (!(br === 'priest' && L30) && ((cur.fx === 'spore' && chance(.2)) || (cur.fx === 'venom' && chance(.3)))) poison = Array(cur.fx === 'spore' ? 2 : 3).fill(cur.fx === 'spore' ? .03 : .04);
+      if (cur.fx === 'freeze' && chance(.2)) frozen = 1;
+      if (Math.random() < Math.max(0, fr - .04) * .4) { inj = fr > .18 && chance(.5) ? 'heavy' : 'light'; break; }
+    }
+    ['blk', 'spd', 'eva', 'nc'].forEach(x => { st[x] = Math.max(0, st[x] - 1); });
+    if (poison.length) hp -= poison.shift();
+    if (br === 'priest') hp = Math.min(1, hp + .02); if (br === 'knight' && L30) hp = Math.min(1, hp + .03);
+    if (br === 'priest' && hp < .5 && st.heal) { st.heal--; hp = Math.min(1, hp + .25); }
+    if (inj) break;
+    if (hp <= 0) { if (br === 'knight' && L45 && st.guard) { st.guard = 0; hp = .01; } else if (br === 'priest' && L45 && st.rev) { st.rev = 0; hp = .3; } else { nd = 1; break; } }
+    if (hp < .35 && pots) { pots--; hp = Math.min(1, hp + .4); }
+    if (hp < rtl) { rt = 1; break; }
+  }
+  return { cleared:!cur && !inj && !nd && !rt, hp:Math.max(0, hp), light:inj === 'light', heavy:inj === 'heavy', nd, rt, pots, left:cur ? mhp / cur.hp : 0, kills, gold };
+}
+const zMon = (z, i) => { const r = MON2[z][i]; return { hp:r[2], atk:r[3], df:r[4], ev:r[5], sp:r[6], ud:r[9], fx:r[10] }; };
+const zRand = z => { const x = Math.random(), i = x < .4 ? 0 : x < .7 ? 1 : x < (z === 2 ? .8 : .9) ? 2 : 3; return zMon(z, i); };
+function missionStats(h, o){ const s = Object.assign({}, hStats(h)), cm = (o.comp ? compMul(o.comp) : 1) * (typeof teamMul === 'function' ? teamMul(o) : 1); s.atk *= cm; s.hp *= Math.sqrt(cm); return s; }
+// 委託：每天 4 隻該區的怪，最後一天多一隻頭目；難度 k＝委託難度 ÷ 該區建議戰力。魔王：照魔王的數字，最多打 2 天
+function simMission(h, o){
+  const s = missionStats(h, o);
+  if (o.boss || o.boss2) { const B = BOSS_ST[o.boss2 ? 1 : 0], f = o.rv ? o.D / BOSS.D : 1;
+    const foes = [{ hp:B.hp * f, atk:B.atk * Math.sqrt(f), df:B.df, ev:0, sp:1, ud:B.ud, fx:'', boss:1, every:B.every, rage:B.rage }];
+    let hp = h.hp || 1, pots = h.pots || 0, r;
+    for (let d = 0; d < 2; d++) { r = fightSim(h, s, foes, 13, hp, pots, .2); if (r.cleared) return { ok:1, ...r }; if (r.nd || r.light || r.heavy || r.rt) break; foes[0].hp *= r.left; hp = Math.min(1, r.hp + .5); pots = r.pots; }
+    return { ok:0, ...r };
+  }
+  const z = o.z >= 0 ? o.z : 2, k = clamp(o.D / ZONES[z].D, .5, 4), days = clamp(o.days || 3, 1, 4), q = [];
+  for (let d = 0; d < days; d++) { for (let i = 0; i < 4; i++) q.push(zRand(z)); if (d === days - 1) { const b = zMon(z, 2); b.hp *= 3; b.atk *= 1.5; q.push(b); } }
+  q.forEach(m => { m.hp *= k; m.atk *= 1 + (k - 1) / 2; });
+  let hp = h.hp || 1, pots = h.pots || 0, r = null, left = q.slice();
+  for (let d = 0; d <= days; d++) {   // 打不完可以延長一天
+    const before = left.length; r = fightSim(h, s, left, 13, hp, pots, .25);
+    if (r.cleared) return { ok:1, ...r };
+    if (r.light || r.heavy || r.nd || r.rt) return { ok:0, ...r, light:r.light || (r.rt && chance(.5)), heavy:r.heavy || (r.nd && chance(.6)), nd:r.nd && chance(.4) };
+    left = left.slice(Math.max(0, before - left.length)); hp = Math.min(1, r.hp + .5); pots = r.pots + (d % 2 ? 1 : 0);
+  }
+  return { ok:0, ...r };
+}
+// 出發卡、委託卡上的成功率（模擬 40 次，同一張委託、同樣戰力就不重算）
+const MP_CACHE = new Map();
+function missionP(h, o){ if (!o || !o.D) return 1; const key = (o.id || o.n) + '|' + Math.round(power(h)) + '|' + (o.comp || '') + '|' + ((o.team || []).join(','));
+  if (MP_CACHE.has(key)) return MP_CACHE.get(key); let w = 0; for (let i = 0; i < 40; i++) w += simMission(h, o).ok; const p = clamp(w / 40, .01, .99);
+  if (MP_CACHE.size > 300) MP_CACHE.clear(); MP_CACHE.set(key, p); return p; }
+// 精英怪：普通怪的 4 倍血、1.5 倍攻擊，打一次交手 13 回
+function eliteFight(h, z){ const e = zMon(z, 1); e.hp *= 4; e.atk *= 1.5; return fightSim(h, hStats(h), [e], 13, h.hp || 1, h.pots || 0, .2); }
+// 任務報酬：×2.2；魔王城再 ×0.85（11/29 17:57、18:09 定案）
+const qRew = z => 2.2 * (z === 6 ? .85 : 1);
+// 藝人一個月的打怪（照職業真的打一天 13 次交手；收穫照打倒的怪）
+function artistHuntSim(a, z){ const s = hStats(a), r = ratio(a, ZONES[z].D), rm = RISK_MUL[danger(r).i] * (r > 2 ? .5 : 1);
+  const list = Array.from({ length:40 }, () => { const x = Math.random(), i = x < .4 ? 0 : x < .7 ? 1 : x < (z === 2 ? .8 : .9) ? 2 : 3, m = zMon(z, i); m.g = MON2[z][i][7] * rm; m.e = MON2[z][i][8]; return m; });
+  const res = fightSim(a, s, list, 13, 1, 2, .3);
+  res.exp = list.slice(0, res.kills).reduce((t, m) => t + m.e, 0) * rm; return res; }

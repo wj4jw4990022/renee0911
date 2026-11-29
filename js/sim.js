@@ -732,21 +732,21 @@ function refreshOffers(){
   if (isFr('guild')) zs.push(Math.min(topZ(), bestSafeZone() + ri(0, 1)));
   const rk = (1 + rkx() * .25) * (isFr('guild') ? 1.1 : 1) * (S.priceWar > S.day ? .8 : 1);
   zs.forEach((z, i) => { const Z = ZONES[z], k = rand(.9, 1.5) + Math.min(i, 2) * .25;
-    S.offers.push({ id:S.day * 10 + i, z, n:pick(NAMES[z]), D:Math.round(Z.D * k), days:z <= 1 ? ri(2, 3) : ri(2, 4), reward:Math.round(Z.gold * 12 * k * ri(2, 4) / 2 * rk) }); });
+    S.offers.push({ id:S.day * 10 + i, z, n:pick(NAMES[z]), D:Math.round(Z.D * k), days:z <= 1 ? ri(2, 3) : ri(2, 4), reward:Math.round(qRew(z) * Z.gold * 12 * k * ri(2, 4) / 2 * rk) }); });
   if (!h.bossKill && bossOpen(h)) S.offers.push({ id:S.day * 10 + 9, z:2, n:'討伐' + BOSS.n, D:BOSS.D, days:2, reward:BOSS.reward, boss:true });
   if (S.rv) S.offers.push(rvOffer());   // v17.97：魔王復活
   if (zoneOpen(6) && !S.boss2Done) S.offers.push({ id:S.day * 10 + 8, z:6, n:'討伐' + BOSS2.n, D:BOSS2.D, days:3, reward:BOSS2.reward, boss2:true });
   // v16：公會指名（約每半年一件，對手搶不走）、王室委託、跨國委託
-  if (hasU('nominate') && S.day >= (S.nomNext || 0)) { const z = Math.min(topZ(), bestSafeZone() + 1), Z = ZONES[z]; S.offers.push({ id:S.day * 10 + 6, z, n:'公會指名：' + pick(NAMES[z]), D:Math.round(Z.D * 1.1), days:3, reward:Math.round(Z.gold * 12 * 1.5 * 1.5 * rk), nom:1 }); S.nomNext = S.day + ri(5, 7); }
-  if (hasU('royal') && chance(.4)) { const z = topZ(), Z = ZONES[z]; S.offers.push({ id:S.day * 10 + 5, z, n:'王室委託：' + pick(['護送公主出巡', '守衛王室寶庫', '調查宮廷怪事']), D:Math.round(Z.D * 1.15), days:3, reward:Math.round(Z.gold * 12 * 2 * rk), nom:1 }); }
-  if (hasU('abroad') && chance(.4)) { const z = topZ(), Z = ZONES[z]; S.offers.push({ id:S.day * 10 + 4, z, n:'跨國委託：' + pick(['護送使節團', '討伐邊境的魔獸群', '鄰國的王家委託']), D:Math.round(Z.D * 1.25), days:4, reward:Math.round(Z.gold * 12 * 2.4 * rk) }); }
+  if (hasU('nominate') && S.day >= (S.nomNext || 0)) { const z = Math.min(topZ(), bestSafeZone() + 1), Z = ZONES[z]; S.offers.push({ id:S.day * 10 + 6, z, n:'公會指名：' + pick(NAMES[z]), D:Math.round(Z.D * 1.1), days:3, reward:Math.round(qRew(z) * Z.gold * 12 * 1.5 * 1.5 * rk), nom:1 }); S.nomNext = S.day + ri(5, 7); }
+  if (hasU('royal') && chance(.4)) { const z = topZ(), Z = ZONES[z]; S.offers.push({ id:S.day * 10 + 5, z, n:'王室委託：' + pick(['護送公主出巡', '守衛王室寶庫', '調查宮廷怪事']), D:Math.round(Z.D * 1.15), days:3, reward:Math.round(qRew(z) * Z.gold * 12 * 2 * rk), nom:1 }); }
+  if (hasU('abroad') && chance(.4)) { const z = topZ(), Z = ZONES[z]; S.offers.push({ id:S.day * 10 + 4, z, n:'跨國委託：' + pick(['護送使節團', '討伐邊境的魔獸群', '鄰國的王家委託']), D:Math.round(Z.D * 1.25), days:4, reward:Math.round(qRew(z) * Z.gold * 12 * 2.4 * rk) }); }
   $('dQuest').classList.add('on');
 }
 let mHold = 0, mTimer = null, mOffer = null, mComp = null;
 function openMission(o, keep){
   const h = H(); if (!keep || !mOffer || mOffer.id !== o.id) { mComp = null; mTeam = []; } mOffer = o;
   const showComp = canFightComp(o), cm = (showComp ? compMul(mComp) : 1) * teamMul({ team:mTeam }), De = o.D / cm;   // v17.102：組隊
-  const r = ratio(h, De), d = danger(r), fd = feelDanger(h, De), win = o.D ? Math.round(Math.min(.99, winP(r) + (typeof entrustP === 'function' ? entrustP(h) : 0)) * 100) : 100;
+  const r = ratio(h, De), d = danger(r), fd = feelDanger(h, De), win = o.D ? Math.round(Math.min(.99, missionP(h, Object.assign({}, o, { comp:showComp ? mComp : null, team:mTeam })) + (typeof entrustP === 'function' ? entrustP(h) : 0)) * 100) : 100;   // v18
   const etaEnd = (() => { const e = etaList(); return e.length ? e[e.length - 1] + (S.queue[S.queue.length - 1].days || 1) : S.day + 1 + (h.act === 'mission' ? h.actDays : 0); })();
   const cn = mComp && npc(mComp);
   const fear = cn && d.i >= 1 ? pickS([`有${cn.name}在，我比較放心。`, `${cn.name}也一起去的話，應該沒問題`]) : fd.i === 2 ? (h.trait === 'brave' ? '九死一生？聽起來很刺激！' : h.trust > 60 ? '這趟……老實說我有點怕。但你說去，我就去。' : '你是想害死我嗎？') : fd.i === 1 ? pick(['有點難，但應該還行', '我會小心的']) : pick(['小事一樁！', '輕鬆啦']);
@@ -939,8 +939,10 @@ function resolveAg(){
     if (o.ag === 'exam') { S.examCd = S.day + 6; ev('bad', '考核失敗', `「${o.n}」沒有通過，半年後才能再考`); }
     if (o.ag !== 'exam' && winOf(o, p)) { compAfter(o, true, d.i); pay(); gainExp(ZONES[2].exp * 4 * (o.baseDays || o.days)); adj('mood', 10 + dw(h, 'status') * 10); ev('good', '事務所任務', `「${o.n}」完成！事務所名聲 +${o.fame}`); if (d.i === 2) logLife(`完成九死一生的事務所任務「${o.n}」`); say(d.i === 2 ? L('agWinHard') : L('agWin')); }
     else { remember('used', { n:o.n }); compAfter(o, false, d.i);
-      if (chance((o.ag === 'arena' ? [0, .05, .25] : [.04, .15, .38])[d.i] * (o.comp ? .6 : 1))) { h.dyingAg = 1; nearDeath(`執行事務所任務「${o.n}」時倒下`, 2); return; }
-      h.act = 'idle'; injure(chance(.4 + d.i * .2) ? 'heavy' : 'light', `「${o.n}」失敗`); adj('trust', -6); addFame(-Math.round(o.fame * .3)); return; }
+      const R0 = o.res;   // v18：照真的打的結果
+      if (R0 ? R0.nd && o.ag !== 'arena' : chance((o.ag === 'arena' ? [0, .05, .25] : [.04, .15, .38])[d.i] * (o.comp ? .6 : 1))) { h.dyingAg = 1; nearDeath(`執行事務所任務「${o.n}」時倒下`, 2); return; }
+      if (R0 && !R0.light && !R0.heavy && !R0.nd) { ev('warn', '事務所任務', `「${o.n}」沒完成，${h.name}先撤回來了`); adj('trust', -3); addFame(-Math.round(o.fame * .3)); setAct('rest'); return; }
+      h.act = 'idle'; injure((R0 ? R0.heavy : chance(.4 + d.i * .2)) ? 'heavy' : 'light', `「${o.n}」失敗`); adj('trust', -6); addFame(-Math.round(o.fame * .3)); return; }
   }
   setAct(restAfter(h) ? 'rest' : 'idle');   // v17.20：不累就不用休一整個月
 }
@@ -1096,11 +1098,12 @@ function resolveMission0(){
   } else {
     const pr = o.comp && npc(o.comp) && npc(o.comp).role === 'priest';
     compAfter(o, false, d.i);
-    const nd = [.03, .12, .35][d.i] * (o.comp ? .6 : 1);
+    const R0 = o.res, nd = R0 ? R0.nd : chance([.03, .12, .35][d.i] * (o.comp ? .6 : 1));   // v18：照真的打的結果
     if (o.rescue) npcDies(npc(o.rescue), `沒能被救出來`);
     if (o.favor) favorDone(o, false);
-    if (chance(nd)) nearDeath(`執行「${o.n}」時失手`, o.z);
-    else { injure(!pr && chance(.4 + d.i * .2) ? 'heavy' : 'light', `「${o.n}」失敗`); adj('trust', -4); }
+    if (nd) nearDeath(`執行「${o.n}」時失手`, o.z);
+    else if (R0 && !R0.light && !R0.heavy) { ev('warn', '委託失敗', `「${o.n}」沒打完，${h.name}先撤回來了`); adj('trust', -2); adj('mood', -8); setAct('rest'); }
+    else { injure(!pr && (R0 ? R0.heavy : chance(.4 + d.i * .2)) ? 'heavy' : 'light', `「${o.n}」失敗`); adj('trust', -4); }
   }
 }
 
@@ -1470,7 +1473,7 @@ function rvCounter(i, k){
   S.gold -= cost; r.cd = S.day + (k === 'leak' ? 18 : 12);
   if (k === 'spy') { S.rvShield = S.day + 24; ev('good', '情報', `你派人盯著${r.n}，他們下一步動作會被你識破`); }
   if (k === 'steal') { const z = Math.min(topZ(), bestSafeZone() + 1), Z = ZONES[z];
-    S.offers.push({ id:S.day * 10 + 7, z, n:`${r.n}的老客戶：${pick(['商隊長期護衛', '貴族的私人委託', '領主的討伐令'])}`, D:Math.round(Z.D * rand(1, 1.3)), days:ri(2, 3), reward:Math.round(Z.gold * 30 * (1 + rkx() * .25)) });
+    S.offers.push({ id:S.day * 10 + 7, z, n:`${r.n}的老客戶：${pick(['商隊長期護衛', '貴族的私人委託', '領主的討伐令'])}`, D:Math.round(Z.D * rand(1, 1.3)), days:ri(2, 3), reward:Math.round(qRew(z) * Z.gold * 30 * (1 + rkx() * .25)) });
     r.fame = Math.max(0, r.fame - 15); r.hostile = (r.hostile || 0) + 1; ev('good', '搶客戶', `你挖到${r.n}的大客戶，委託已經放進清單`); }
   if (k === 'leak') { r.hostile = (r.hostile || 0) + 2;
     if (chance(.6)) { r.fame = Math.max(0, r.fame - 60); addFame(5); ev('good', '爆料', `你放出${r.n}的黑料，他們名聲大跌`); }
