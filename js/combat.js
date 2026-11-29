@@ -227,7 +227,7 @@ function step2(){
     h.credit = sw > 0 ? clamp((sw - k) / sw, 0, .5) : 0; h.quick = h.credit > 0 ? 1 : 0; monKilled(h, m, M, r, fx); };
   killChain();   // 火球、爆炎、毒霧就打倒了
   while (!dead && k < sw) {
-    k++; qN = k >= 3 ? 1 : 0;
+    k++; qN = k >= 2 ? 1 : 0;
     let mul = mult, cr = null;
     if (k === 1) {
       if (h.cls === 'warrior' && cd4 && use('重擊')) { mul *= 2; }
@@ -556,7 +556,7 @@ function mStep(){
   if (br === 'rogue' && L45 && cd3 && S.gold >= 20 && use('金錢鏢')) { S.gold -= 20; hit(3); }
   if (L.poi && br === 'fire') L.mhp -= cur.hp * .025;   // 毒霧
   let k = 0, combo = 0;
-  while (L.mhp > 0 && k < sw) { k++; qN = k >= 3 ? 1 : 0; let mul = mult, cr = null;
+  while (L.mhp > 0 && k < sw) { k++; qN = k >= 2 ? 1 : 0; let mul = mult, cr = null;
     if (k === 1) { if (h.cls === 'warrior' && cd4 && use('重擊')) mul *= 2; if (br === 'xbow' && cd4 && use(L45 ? '致命一箭' : '瞄準')) { cr = true; if (L45) mul *= 4 / s.crd; }
       if (br === 'lancer' && first && use('突刺')) mul *= 1.5; if (br === 'assassin' && L30 && cd2 && use('背刺')) cr = true; }
     if (br === 'sword' && L45 && cd3) cr = true;
@@ -565,7 +565,7 @@ function mStep(){
   if (br === 'sword' && L30 && cd3) spl(s.atk * sw * .25);
   const scFx = () => { sc.fx = { t:now, tg:mob, kill:fx.kill ? 1 : 0, hurt:fx.hurt, dmg:1, hx:fx }; };
   if (L.mhp <= 0) {   // 打倒：下一隻上來（連鎖閃電把多的傷害留給下一隻）
-    const over = br === 'ice' && L30 ? Math.min(-L.mhp, cur.hp) : 0; L.kills++; fx.kill = 1; fx.seg[0].dead = 1; mob.kt = now + fxDly(fx) * 1000;   // v18.12：最後一下打完才倒 sc.kills = L.kills; if (cur.boss) sc.bossKt = now;
+    const over = br === 'ice' && L30 ? Math.min(-L.mhp, cur.hp) : 0; L.kills++; fx.kill = 1; fx.seg[0].dead = 1; mob.kt = now + fxDly(fx) * 1000; sc.kills = L.kills; if (cur.boss) sc.bossKt = now;   // v18.12：最後一下打完才倒（v18.13 修：後半段原本被當成註解）
     const heal = s.reg / 100; if (heal > 0 && h.hp < 1) { fx.heal = Math.round(Math.min(1 - h.hp, heal) * s.hp); h.hp = Math.min(1, h.hp + heal); }
     h.credit = sw > 0 ? clamp((sw - k) / sw, 0, .5) : 0;   // 和野外一樣：沒揮完的換成時間，下一次交手提早開始
     L.fi++; L.poi = 0; const nx = L.q[L.fi]; scFx();
