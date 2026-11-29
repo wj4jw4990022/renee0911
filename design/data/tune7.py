@@ -15,7 +15,7 @@ V = {
  '第一下讓怪這次不能回擊': [(OLD, '0'), (SP, SP + "            if k == 1 and first and b == '槍兵' and L15: st['nocounter'] = max(st['nocounter'], 1)\n")],
 }
 if __name__ != "__main__": V = {}
-N = int(sys.argv[1]) if len(sys.argv) > 1 else 600
+N = int(sys.argv[1]) if __name__ == "__main__" and len(sys.argv) > 1 else 600
 out = {}
 for name, reps in V.items():
     sim6.sim4 = patch('sim4', reps); sim6.sim5 = patch('sim5', reps)
