@@ -1089,3 +1089,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #tmenu .tpg button.on { background-color:var(--ok); color:#fff; text-shadow:0 2px 0 var(--okd); }
 #tmenu .tpg .tdot { position:absolute; top:4px; right:6px; width:8px; height:8px; background:#e84537; border:2px solid var(--ol); }
 #tmenu .tc2.tlk { opacity:.55; }
+/* v17.104：歷代卡片的相簿 */
+#app .sb .walb { align-self:flex-start; display:flex; align-items:center; gap:4px; padding:4px 10px; margin-top:4px; background:var(--paper); color:var(--text); }
+#app .sb .walb.on { background-color:var(--paper2); }
+#app .sb .walg { margin-top:6px; }
