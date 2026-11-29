@@ -241,7 +241,7 @@ function step(){
   if (chance(clamp(.3 + .4 * r - (h.burn || 0) / 400, .1, .95))) {
     h.kills++; h.huntKills++; if (typeof dexAdd === 'function') dexAdd(h.zone, h.target);
     const rm = RISK_MUL[danger(r).i];
-    const mst = h.target && ((S.dex || {})[h.zone + '_' + ((h.target.s || 0) % 4)] || 0) >= 100 ? 1.1 : 1;   // v17.102：圖鑑熟練（同種打滿 100 隻）
+    const mst = h.target && ((S.dex || {})[h.zone + '_' + (typeof monIdx === 'function' ? monIdx(h.target) : (h.target.s || 0) % 4)] || 0) >= 100 ? 1.1 : 1;   // v17.102：圖鑑熟練（同種打滿 100 隻）
     const g = Z.gold * rand(.7, 1.3) * rm * mst, e = Z.exp * (r > 2 ? .5 : 1) * rm * mst;
     if (chance([.001, .008, .025][danger(r).i])) findTreasure(h.zone);
     earn(g); gainExp(e);
