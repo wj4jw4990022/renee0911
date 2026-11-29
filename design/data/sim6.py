@@ -1,11 +1,11 @@
 # 第五輪：主力＋旗下藝人的搭配（11/29 開發者選 A：組合可以用，但主力的弱點躲不掉）
-# 一年 12 個月。任務報酬 ×2.5（17:45 定案）。輕傷躺 1 個月、重傷 4 個月。
+# 一年 12 個月。任務報酬 ×2.2（17:57 由 ×2.5 改）。輕傷躺 1 個月、重傷 4 個月。
 # 主力：每年 2 件公會指名（只有主力能接，難度 ×1.1、報酬 ×1.5），其他月份走自己最賺的路（打怪或一般任務）。
 # 藝人：一般任務（照新規則真的打一遍）或打怪，走自己最賺的路；接不到指名委託。
 import random, json, sys
 import sim4, sim5
 from sim3 import hero, BR, gear, PW, ZN
-QX = 2.5
+QX = 2.2   # 11/29 17:57 依建議 ×2.5 → ×2.2
 
 def S(lv, bn):
     mat, job, fg = gear(lv); b = [x for x in BR if x[1] == bn][0]
@@ -42,10 +42,9 @@ if __name__ == '__main__':
     N = int(sys.argv[1]) if len(sys.argv) > 1 else 300
     out = {}
     for lv, z in [(20, 4), (30, 6)]:
-        for bn in ('獵人', '刺客', '俠盜', '騎士', '槍兵', '冰雷'):
+        for bn in [b[1] for b in BR]:
             for route in ('hunt', 'quest'):
-                for nom in (None, 'take', 'skip'):
-                    if nom == 'skip': continue   # skip＝和 None 一樣（只是少了指名），用 None 的數字
+                for nom in (None, 'take'):   # None＝不接指名（藝人也是 None）
                     k = f'{lv}_{bn}_{route}_{nom}'
                     out[k] = avg(lv, z, bn, route, nom, N, hash(k) & 0xffff)
                     o = out[k]; print(k, 'G %6.0f 躺 %.1f 重傷 %.2f 瀕死 %.2f 指名 %.1f/%.1f' % (o['G'], o['bed'], o['heavy'], o['nd'], o['nomOK'], o['nomN']))

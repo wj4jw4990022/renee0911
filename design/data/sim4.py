@@ -20,7 +20,7 @@ def month(s, b, cls, z, R, job, SK=True):
         cur = R.choices(ms, rates)[0]; mhp = cur['hp']; first = True
     def dmg(mult=1.0, crit=None, pierce=False):
         nonlocal mhp, hits, hp
-        if not (L30 and b == '僧侶' and cur['ud']) and R.random() < cur['ev']: return 0
+        if not (L30 and b == '僧侶' and cd4) and R.random() < cur['ev']: return 0   # 淨化（11/29）：每 4 次交手全部必中
         a = s['atk'] * (1.3 if L15 and b == '劍士' and hp < H / 2 else 1)
         d = a * R.uniform(.8, 1.2) * mult
         c = crit if crit is not None else R.random() < s['cri'] / 100
@@ -41,7 +41,7 @@ def month(s, b, cls, z, R, job, SK=True):
         if L30 and b == '槍兵' and cd5: st['nocounter'] = 2
         if L15 and b == '冰雷' and cd4: st['nocounter'] = max(st['nocounter'], 2 if L45 else 1)
         spd = s['spd'] + (50 if st['spd'] > 0 else 0)
-        sw = 0 if frozen else 2 + (R.random() < spd / 100) + (1 if first and b == '槍兵' else 0) + (1 if first and b == '槍兵' and L15 else 0)
+        sw = 0 if frozen else 2 + (R.random() < spd / 100) + (1 if first and b == '槍兵' else 0) + 0
         frozen = 0
         if SK and cls == '弓手' and cd4: sw += 2
         if L15 and b == '獵人' and cd4: sw += 4 if L45 else 2
@@ -68,6 +68,7 @@ def month(s, b, cls, z, R, job, SK=True):
             if k == 1 and L30 and b == '刺客' and i % 2 == 1: cr = True
             if L45 and b == '劍士' and cd5: cr = True
             special = False
+            if k == 1 and first and b == '槍兵' and L15: m2 *= 1.5   # 突刺（11/29）：先出手那一下 ×1.5
             dmg(m2, cr)
             if L15 and b == '火毒': mpois = True
             cmb = s['cmb'] + (10 if L30 and b == '獵人' else 0)
@@ -91,7 +92,7 @@ def month(s, b, cls, z, R, job, SK=True):
                     d *= .2 if b == '騎士' else .3
                     if b == '騎士': mhp -= s['atk'] * .5 * (1 - cur['df'])
                 hp -= d
-                if cur['nm'] in ('蘑菇怪', '毒蜘蛛') and not (L30 and b == '僧侶') and R.random() < (.2 if cur['nm'] == '蘑菇怪' else .3):
+                if cur['nm'] in ('蘑菇怪', '毒蜘蛛') and R.random() < (.2 if cur['nm'] == '蘑菇怪' else .3):
                     poison += [H * (.03 if cur['nm'] == '蘑菇怪' else .04)] * (2 if cur['nm'] == '蘑菇怪' else 3)
                 if cur['nm'] == '冰晶' and R.random() < .2: frozen = 1
                 fr = d / H
@@ -100,6 +101,7 @@ def month(s, b, cls, z, R, job, SK=True):
         for k2 in ('blk', 'spd', 'eva', 'nocounter'): st[k2] = max(0, st[k2] - 1)
         if poison: hp -= poison.pop(0)
         if b == '僧侶': hp = min(H, hp + H * .02)
+        if L30 and b == '僧侶' and cd4: poison.clear()   # 淨化：解毒
         if L30 and b == '騎士': hp = min(H, hp + H * .03)
         if L15 and b == '僧侶' and hp < H / 2 and st['heal']: st['heal'] -= 1; hp = min(H, hp + H * .25)
         if inj: break
