@@ -186,6 +186,7 @@ function step2(){
   // ---- 勇者出手 ----
   let sw = h.frozen ? 0 : 2 + (chance((s.spd + (st.spd > 0 ? 50 : 0)) / 100) ? 1 : 0); h.frozen = 0;
   const first = m.fresh; m.fresh = 0;
+  let qN = 0;   // v18.12：這一下是不是多打的（速度、連擊、技能）→ 緊接著連跳
   if (h.overflow) { if (first) { m.mhp -= h.overflow; fx.hits.push({ d:Math.round(h.overflow), p:[m.x, m.y] }); } h.overflow = 0; }
   if (br === 'lancer' && first) sw++;   // 長槍搆得遠：先出手
   if (h.cls === 'archer' && cd4 && use('二連射')) { sw += 2; }
@@ -196,21 +197,21 @@ function step2(){
   if (br === 'lancer' && L45 && cd5 && use('犧牲')) { h.hp -= .1; mult = 2.5; }
   if (br === 'assassin' && L45) mult *= 1.25;
   const hit = (mul, crit0, noMiss) => {   // 打一下；回傳傷害
-    if (!noMiss && !pure && chance(M.ev)) { fx.hits.push({ miss:1, p:[m.x, m.y] }); return 0; }
+    if (!noMiss && !pure && chance(M.ev)) { fx.hits.push({ miss:1, p:[m.x, m.y], q:qN }); return 0; }
     let d = s.atk * rand(.8, 1.2) * mul * (br === 'sword' && h.hp < .5 ? 1.3 : 1);
     const crit = crit0 != null ? crit0 : chance((s.cri + (br === 'xbow' && L30 ? 10 : 0)) / 100); if (crit) d *= s.crd;
     if (br === 'fire') d *= 1.15;
     if (br === 'priest' && M.ud) d *= 2;
     d *= 1 - M.df * (br === 'xbow' && L30 ? 0 : br === 'lancer' && j >= 2 ? .5 : 1);
     if (M.fx === 'shell' && chance(.2)) d *= .3;
-    m.mhp -= d; fx.hits.push({ d:Math.max(1, Math.round(d)), crit, p:[m.x, m.y] });
+    m.mhp -= d; fx.hits.push({ d:Math.max(1, Math.round(d)), crit, p:[m.x, m.y], q:qN });
     if (M.fx === 'thorn') h.hp -= d * .03 / s.hp;
     if (br === 'fire') m.poi = 1;
     return d; };
   // v18.2（21:34 開發者：普通攻擊一次一隻，技能才會打到旁邊的怪）：範圍技能打到目標旁邊（40 以內）最多 2 隻
   const nearby = () => mons.filter(o => o !== m && o.z === h.zone && !(o.born && performance.now() - o.born < 1500) && Math.hypot(o.x - m.x, o.y - m.y) < 40).slice(0, 2);
   const splash = (dmg, list) => (list || nearby()).forEach(o => { const MO = monOf(h.zone, o); if (o.mhp == null || o.mmax !== MO.hp) { o.mhp = MO.hp; o.mmax = MO.hp; }
-    const d = dmg * rand(.85, 1.15) * (1 - MO.df); o.mhp -= d; fx.hits.push({ d:Math.max(1, Math.round(d)), p:[o.x, o.y], aoe:1 });
+    const d = dmg * rand(.85, 1.15) * (1 - MO.df); o.mhp -= d; fx.hits.push({ d:Math.max(1, Math.round(d)), p:[o.x, o.y], aoe:1, q:1 });
     if (o.mhp <= 0) monKilled(h, o, MO, r, fx, true); });
   if (h.cls === 'mage' && cd4 && use('火球')) { hit(1.5, false); }
   const quick = h.quick; h.quick = 0;   // 上一隻剛倒、提早開始的交手：小爆炎還沒好
@@ -225,7 +226,7 @@ function step2(){
     h.credit = sw > 0 ? clamp((sw - k) / sw, 0, .5) : 0; h.quick = h.credit > 0 ? 1 : 0; monKilled(h, m, M, r, fx); };
   killChain();   // 火球、爆炎、毒霧就打倒了
   while (!dead && k < sw) {
-    k++;
+    k++; qN = k >= 3 ? 1 : 0;
     let mul = mult, cr = null;
     if (k === 1) {
       if (h.cls === 'warrior' && cd4 && use('重擊')) { mul *= 2; }
@@ -298,30 +299,35 @@ function critText(t, x, y, sz, a){   // 爆擊：黃字紅框（外面再一圈�
   ctx.fillStyle = '#3b2616'; for (let dx = -3; dx <= 3; dx++) for (let dy = -3; dy <= 3; dy++) if (Math.abs(dx) + Math.abs(dy) >= 3) ctx.fillText(t, X + dx, Y + dy);
   ctx.fillStyle = '#e8402f'; for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) if (dx || dy) ctx.fillText(t, X + dx, Y + dy);
   ctx.fillStyle = '#ffe14d'; ctx.fillText(t, X, Y); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1; }
-const HIT_GAP = 170, HIT_LIFE = 900, TOOK_AT = 720, RISE = 30;   // v18.4（22:06 開發者）：數字從頭上往上飄、慢慢淡出（勇者、怪物都一樣）
+const HIT_GAP = 170, HIT_LIFE = 900, TOOK_AT = 720, RISE = 30, BEAT = 600;
+// v18.12（11/30 00:12 開發者：「一開始就連擊」→ 選 1、一樣 4～5 下）：一次交手的基本兩下拉開（隔 BEAT），看起來一下一下打；
+// 速度、連擊、技能多打的（q）才緊接著連跳，玩家看得出是連擊。只改畫面，傷害、收入不變。
+function fxTm(fx){ if (!fx.hits) return []; if (fx.tm && fx.tm.length === fx.hits.length) return fx.tm; let t = 120; fx.tm = fx.hits.map((x, i) => { if (i > 0) t += x.q ? HIT_GAP : BEAT; return t; }); fx.tEnd = t; fx.dly = Math.max(0, t - 290) / 1000; return fx.tm; }
+const fxEnd = fx => (fxTm(fx), fx.tEnd || 120), fxDly = fx => fx && fx.hits ? (fxTm(fx), fx.dly || 0) : 0, fxTook = fx => fx && fx.hits ? fxEnd(fx) + 430 : TOOK_AT;
+const fxHitAge = (fx, now) => { if (!fx || !fx.hits) return now - (fx ? fx.t : now); let a = -1; fxTm(fx).forEach(t => { const d = now - fx.t - t; if (d >= 0 && (a < 0 || d < a)) a = d; }); return a; };   // 離最近一下過了多久（毫秒；還沒打是 -1）   // v18.4（22:06 開發者）：數字從頭上往上飄、慢慢淡出（勇者、怪物都一樣）
 const fade = k => k < .35 ? 1 : 1 - (k - .35) / .65;
 function drawHuntFx(now){
   const h = H(), fx = HFX; if (!fx || !(h.act === 'hunt' || (h.act === 'mission' && fx.mis)) || !fx.hits || heroHidden(h) || heroMap(h) === 'vil') return;
   if (typeof pref !== 'undefined' && !pref.fx) return;
-  const age = now - fx.t; if (age < 0 || age > 2600) return;
+  const age = now - fx.t, tm = fxTm(fx), tEnd = fx.tEnd || 120; if (age < 0 || age > Math.max(2600, tEnd + 2000)) return;
   const z = cam.z, S2 = (x, y) => [180 + (x - cam.x) * z, SH / 2 + (y - cam.y) * z];
   const fast = (S.speed || 1) >= 3, segs = fx.seg || [], hx_hy = S2(h.x, h.y), hx = hx_hy[0], hy = hx_hy[1];
-  const endT = 120 + fx.hits.length * HIT_GAP, shownN = fx.hits.filter((x, i) => age >= 120 + i * HIT_GAP).length;
+  const endT = tEnd + HIT_GAP, shownN = fx.hits.filter((x, i) => age >= tm[i]).length;
   // 怪物血條：目前打到哪一隻就畫哪一隻，跟著數字一格一格掉（打倒後留一下再消失）
-  segs.forEach((g, si) => { const nxt = segs[si + 1], lastI = (nxt ? nxt.from : fx.hits.length) - 1, endG = 120 + (lastI + 1) * HIT_GAP;
+  segs.forEach((g, si) => { const nxt = segs[si + 1], lastI = (nxt ? nxt.from : fx.hits.length) - 1, endG = (tm[lastI] ?? 120) + HIT_GAP;
     if (shownN < g.from && si > 0) return; if (nxt && shownN > nxt.from) return; if (g.dead && age > endG + 250) return;
-    let shown = 0; fx.hits.forEach((x, i) => { if (i >= g.from && i <= lastI && age >= 120 + i * HIT_GAP && x.d) shown += x.d; });
+    let shown = 0; fx.hits.forEach((x, i) => { if (i >= g.from && i <= lastI && age >= tm[i] && x.d) shown += x.d; });
     const [mx, my] = S2(g.x, g.y), frac = clamp(g.mhp0 - shown / g.mmax, 0, 1), lost = clamp(g.mhp0 - frac, 0, 1), w = 16 * z * .8, bx = mx - w / 2, by = my - 14 * z;
     ctx.fillStyle = '#3b2616'; ctx.fillRect(bx - 1.5, by - 1.5, w + 3, 7); ctx.fillStyle = '#5a2a22'; ctx.fillRect(bx, by, w, 4);
     ctx.fillStyle = '#fff'; ctx.fillRect(bx, by, w * clamp(frac + lost * Math.max(0, 1 - (age - endG) / 500), 0, 1), 4);
     ctx.fillStyle = '#ff6b5a'; ctx.fillRect(bx, by, w * frac, 4); });
   // 打出去的數字（3 倍速不顯示）
-  if (!fast) fx.hits.forEach((x, i) => { const a0 = age - 120 - i * HIT_GAP; if (a0 < 0 || a0 > HIT_LIFE) return;
+  if (!fast) fx.hits.forEach((x, i) => { const a0 = age - tm[i]; if (a0 < 0 || a0 > HIT_LIFE) return;
     const [mx, my] = S2((x.p || [fx.tg.x])[0], (x.p || [0, fx.tg.y])[1]);
     const k = a0 / HIT_LIFE, a = fade(k), X = mx + (i % 2 ? 8 : -6), Y = my - 18 * z - k * RISE;
     if (x.miss) dmgText('沒中', X, Y, '#d8d0c0', 14, a); else if (x.crit) critText(String(x.d), X, Y - 2, 32, a); else dmgText(String(x.d), X, Y, '#ffffff', 24, a); });
   // 被打的數字、閃避、格擋
-  fx.took.forEach((x, j) => { const a0 = age - TOOK_AT - j * HIT_GAP; if (a0 < 0 || a0 > HIT_LIFE) return;
+  fx.took.forEach((x, j) => { const a0 = age - fxTook(fx) - j * HIT_GAP; if (a0 < 0 || a0 > HIT_LIFE) return;
     const k = a0 / HIT_LIFE, a = fade(k), X = hx + [0, 26, -26, 13, -13][j % 5], Y = hy - 21 * z - (fx.skill && age < 1100 ? 22 : 0) - (j % 2) * 8 - k * RISE;   // v18.4：被打的扣血顯示在勇者頭上
     if (x.eva) dmgText('閃！', X, Y, '#f4f0e6', 20, a);
     else if (x.blk) { dmgText('擋！', X - 6, Y, '#a8d8ff', 20, a); dmgText('-' + x.d, X + 22, Y + 2, '#a8d8ff', 14, a); }
@@ -535,29 +541,29 @@ function mStep(){
   if (br === 'sword' && L30 && cd3 && use('旋風斬')) sw *= 2;
   if (cur.fx === 'ink' && chance(.2)) sw = Math.max(0, sw - 1);
   let mult = 1; if (br === 'lancer' && L45 && cd5 && use('犧牲')) { h.hp -= .1; mult = 2.5; } if (br === 'assassin' && L45) mult *= 1.25;
-  const P = [mob.x, mob.y];
-  const hit = (mul, cr0) => { if (!pure && chance(cur.ev)) { fx.hits.push({ miss:1, p:P }); return; }
+  const P = [mob.x, mob.y]; let qN = 0;
+  const hit = (mul, cr0) => { if (!pure && chance(cur.ev)) { fx.hits.push({ miss:1, p:P, q:qN }); return; }
     let d = s.atk * rand(.8, 1.2) * mul * (br === 'sword' && h.hp < .5 ? 1.3 : 1); const cr = cr0 != null ? cr0 : chance((s.cri + (br === 'xbow' && L30 ? 10 : 0)) / 100); if (cr) d *= s.crd;
     if (br === 'fire') { d *= 1.15; L.poi = 1; } if (br === 'priest' && cur.ud) d *= 2;
     d *= 1 - cur.df * (br === 'xbow' && L30 ? 0 : br === 'lancer' && j >= 2 ? .5 : 1); if (cur.fx === 'shell' && chance(.2)) d *= .3;
-    L.mhp -= d; fx.hits.push({ d:Math.max(1, Math.round(d)), crit:cr, p:P }); if (cur.fx === 'thorn') h.hp -= d * .03 / s.hp; };
-  const spl = d => { const nx = L.q[L.fi + 1]; if (!nx) return; const v = d * (1 - nx.df); nx.pre = (nx.pre || 0) + v; const nm = sc.mobs.find(m => m.fi === L.fi + 1 && !m.kt); if (nm) fx.hits.push({ d:Math.max(1, Math.round(v)), p:[nm.x, nm.y], aoe:1 }); };   // 範圍技能：打到排在後面那隻
+    L.mhp -= d; fx.hits.push({ d:Math.max(1, Math.round(d)), crit:cr, p:P, q:qN }); if (cur.fx === 'thorn') h.hp -= d * .03 / s.hp; };
+  const spl = d => { const nx = L.q[L.fi + 1]; if (!nx) return; const v = d * (1 - nx.df); nx.pre = (nx.pre || 0) + v; const nm = sc.mobs.find(m => m.fi === L.fi + 1 && !m.kt); if (nm) fx.hits.push({ d:Math.max(1, Math.round(v)), p:[nm.x, nm.y], aoe:1, q:1 }); };   // 範圍技能：打到排在後面那隻
   if (h.cls === 'mage' && cd4 && use('火球')) hit(1.5, false);
   if (br === 'fire' && L30 && use(L45 ? '隕石' : '爆炎')) { hit(L45 ? 1.6 : .8); spl(s.atk * (L45 ? 1.6 : .8) * 1.15 * .5); }
   if (br === 'hunter' && cd4) spl(s.atk * .8 * (L45 ? 4 : 2) * .5);
   if (br === 'rogue' && L45 && cd3 && S.gold >= 20 && use('金錢鏢')) { S.gold -= 20; hit(3); }
   if (L.poi && br === 'fire') L.mhp -= cur.hp * .05;   // 毒霧
   let k = 0, combo = 0;
-  while (L.mhp > 0 && k < sw) { k++; let mul = mult, cr = null;
+  while (L.mhp > 0 && k < sw) { k++; qN = k >= 3 ? 1 : 0; let mul = mult, cr = null;
     if (k === 1) { if (h.cls === 'warrior' && cd4 && use('重擊')) mul *= 2; if (br === 'xbow' && cd4 && use(L45 ? '致命一箭' : '瞄準')) { cr = true; if (L45) mul *= 4 / s.crd; }
       if (br === 'lancer' && first && use('突刺')) mul *= 1.5; if (br === 'assassin' && L30 && cd2 && use('背刺')) cr = true; }
     if (br === 'sword' && L45 && cd3) cr = true;
     hit(mul, cr);
     if (chance((s.cmb + (br === 'hunter' && L30 ? 20 : 0)) / 100) && (br === 'hunter' ? combo < 4 : combo < 1)) { combo++; sw++; fx.hits[fx.hits.length - 1].cmb = 1; } }
   if (br === 'sword' && L30 && cd3) spl(s.atk * sw * .25);
-  const scFx = () => { sc.fx = { t:now, tg:mob, kill:fx.kill ? 1 : 0, hurt:fx.hurt, dmg:1 }; };
+  const scFx = () => { sc.fx = { t:now, tg:mob, kill:fx.kill ? 1 : 0, hurt:fx.hurt, dmg:1, hx:fx }; };
   if (L.mhp <= 0) {   // 打倒：下一隻上來（連鎖閃電把多的傷害留給下一隻）
-    const over = br === 'ice' && L30 ? Math.min(-L.mhp, cur.hp) : 0; L.kills++; fx.kill = 1; fx.seg[0].dead = 1; mob.kt = now; sc.kills = L.kills; if (cur.boss) sc.bossKt = now;
+    const over = br === 'ice' && L30 ? Math.min(-L.mhp, cur.hp) : 0; L.kills++; fx.kill = 1; fx.seg[0].dead = 1; mob.kt = now + fxDly(fx) * 1000;   // v18.12：最後一下打完才倒 sc.kills = L.kills; if (cur.boss) sc.bossKt = now;
     const heal = s.reg / 100; if (heal > 0 && h.hp < 1) { fx.heal = Math.round(Math.min(1 - h.hp, heal) * s.hp); h.hp = Math.min(1, h.hp + heal); }
     h.credit = sw > 0 ? clamp((sw - k) / sw, 0, .5) : 0;   // 和野外一樣：沒揮完的換成時間，下一次交手提早開始
     L.fi++; L.poi = 0; const nx = L.q[L.fi]; scFx();
