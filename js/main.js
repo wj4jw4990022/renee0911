@@ -17,7 +17,7 @@ function migrate(o){
   if (o.hero) { delete o.hero.bubble; delete o.hero.bq; }   // v17.27：舊存檔裡卡住的泡泡清掉
   { const fix = x => { if (!x) return; if (x.cls === 'monk') x.cls = 'warrior'; if (x.cls === 'priest') x.cls = 'mage'; };   // v17：拿掉武僧、牧師
     fix(o.hero); (o.artists || []).forEach(fix); (o.cands || []).forEach(fix); (o.aPool || []).forEach(fix); }
-  o.v = 2; o.fame = o.fame || 0; if (o.rep == null) o.rep = 60; o.agDone = o.agDone || 0; o.queue = o.queue || []; o.agTasks = o.agTasks || []; if (o.agDay == null) o.agDay = -99; o.loan = o.loan || 0; o.debtDays = 0; o.office = Object.assign({ clinic:0, gym:0, lounge:0, intel:0, cellar:0 }, o.office || {});
+  o.v = o.v === 3 ? 3 : 2; o.fame = o.fame || 0; if (o.rep == null) o.rep = 60; o.agDone = o.agDone || 0; o.queue = o.queue || []; o.agTasks = o.agTasks || []; if (o.agDay == null) o.agDay = -99; o.loan = o.loan || 0; o.debtDays = 0; o.office = Object.assign({ clinic:0, gym:0, lounge:0, intel:0, cellar:0 }, o.office || {});
   o.rivals = o.rivals || RIVAL_AG.map(n => ({ n, fame:0 })); if (!o.npcs) o.npcs = makeNpcs();
   o.npcs.forEach(x => { if (!x.hex) x.hex = rollHex(); });
   o.npcs.forEach(x => { if (x.age == null) x.age = AGE0[x.id] ?? (x.role === 'villager' ? ri(19, 28) : 30); if (x.pw == null) x.pw = PW0[x.id] ?? ((NPC_POOL.find(p => p[1] === x.name) || [])[3] || .1); });
@@ -47,7 +47,7 @@ function save(){
   try { const bk = JSON.parse(localStorage.getItem(BK_KEY) || 'null'); if (!bk || S.day - (bk.day || 0) >= 12 || bk.gen !== S.gen) localStorage.setItem(BK_KEY, JSON.stringify({ day:S.day, gen:S.gen, at:Date.now(), js })); } catch (e) {}
   cloudSave(js);
 }
-function parseSave(js){ try { const o = JSON.parse(js); if (o && (o.v === 1 || o.v === 2) && o.hero) return migrate(o); } catch (e) {} return null; }
+function parseSave(js){ try { const o = JSON.parse(js); if (o && (o.v === 1 || o.v === 2 || o.v === 3) && o.hero) return migrate(o); } catch (e) {} return null; }
 function load(){
   let raw = null; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {}
   const o = raw && parseSave(raw); if (o) return o;
@@ -107,7 +107,7 @@ async function cloudInit(){
     const snap = await cloud.ref.get();
     const r = snap.exists ? snap.data() : null;
     cloud.state = 'ok';
-    if (r && r.js && (r.at || 0) < WIPE_AT) {   // v17.24：清除日以前的雲端存檔才算舊紀錄，先收進「清除前的進度」再蓋
+    if (r && r.js && ((r.at || 0) < WIPE_AT || isOldSave(parseSave(r.js)))) {   // v17.24：清除日以前的雲端存檔才算舊紀錄，先收進「清除前的進度」再蓋
       archSet(r.js, 'cloud'); try { await db.doc('data/users/' + id + '/save_arch').set({ ...r, archivedAt:Date.now(), wipe:WIPE_ID }); } catch (e) {}
       cloud.remote = null; if (wipeNow) toast('舊紀錄已清除，重新開始（設定 › 存檔可以找回）'); }
     else if (r && r.js) {
@@ -223,7 +223,8 @@ function catchUp(base){
 // v17.24（B4）清除前先把進度收進「清除前的進度」（設定 › 存檔可以找回），顯示偏好不清；
 //   只算 WIPE_AT 以前的存檔：全新裝置、或清除之後才存的雲端進度都不會被當成舊紀錄丟掉。
 //   ⚠ 要再清一次：WIPE_ID 和 WIPE_AT 一起改，WIPE_AT 設成「這個時間以前的存檔才清」。
-const WIPE_ID = 'w20261123', WIPE_AT = Date.parse('2026-11-23T00:00:00+08:00');
+const WIPE_ID = 'w20261129v18', WIPE_AT = Date.parse('2026-11-23T00:00:00+08:00');   // v18：新戰鬥系統，舊存檔（v 不是 3）全部歸 0（收進「清除前的進度」當備份）
+const isOldSave = o => !o || o.v !== 3 || (o.lastSave || 0) < WIPE_AT;
 const ARCH_KEY = 'guyongzhe_arch';
 let wipeNow = false;
 const archSet = (js, from) => { try { const o = parseSave(js); if (!o) return; const a = JSON.parse(localStorage.getItem(ARCH_KEY) || 'null');
@@ -233,12 +234,14 @@ function wipeOnce(){
   try { if (localStorage.getItem('guyongzhe_wipe') === WIPE_ID) return;
     let old = localStorage.getItem(SAVE_KEY); if (!parseSave(old || '')) { try { old = (JSON.parse(localStorage.getItem(BK_KEY) || 'null') || {}).js || null; } catch (e) { old = null; } }
     const o = old && parseSave(old);
-    if (o && (o.lastSave || 0) < WIPE_AT) { archSet(old, 'local');
-      Object.keys(localStorage).filter(k => k.startsWith('guyongzhe_') && ![ARCH_KEY, PREF_KEY].includes(k)).forEach(k => localStorage.removeItem(k));
+    if (o && isOldSave(o)) { archSet(old, 'local');
+      try { const al = localStorage.getItem('gy_album'); if (al) localStorage.setItem('gy_album_old', al); } catch (e) {}
+      Object.keys(localStorage).filter(k => (k.startsWith('guyongzhe_') || k.startsWith('gy_')) && ![ARCH_KEY, PREF_KEY, 'gy_album_old'].includes(k)).forEach(k => localStorage.removeItem(k));
       wipeNow = true; }
     localStorage.setItem('guyongzhe_wipe', WIPE_ID); } catch (e) {}
 }
 function archRestore(){ let a = null; try { a = JSON.parse(localStorage.getItem(ARCH_KEY) || 'null'); } catch (e) {} if (!a || !parseSave(a.js)) { toast('找不到清除前的進度'); return; }
+  if (isOldSave(parseSave(a.js))) { toast('那是舊版本的進度，新版的戰鬥系統不能接著玩'); return; }   // v18
   try { localStorage.setItem(BK_KEY, JSON.stringify({ day:S.day, gen:S.gen, at:Date.now(), js:JSON.stringify(S) })); } catch (e) {}   // 現在這一局先放進備份
   noSave = true; try { localStorage.setItem(SAVE_KEY, JSON.stringify(parseSave(a.js))); localStorage.setItem('guyongzhe_reset', '1'); } catch (e) {}
   toast('已找回清除前的進度'); setTimeout(() => location.reload(), 600); }
@@ -247,17 +250,12 @@ function boot(){
   const s = load();
   initMons();
   let reDie = false;
-  if (s) { S = s; S.paused = false;
+  if (s) { S = s; S.paused = false; if (S.pick) { S.paused = true; setTimeout(() => startPick(), 50); }   /* v18：選勇者選到一半關掉 */
     if (H().act === 'dying') { reDie = true; S.paused = true; dyingLeft = Math.max(3, H().dyingLeft ?? 15); }   // v17.96：瀕死時關掉重開，還是回到瀕死畫面、倒數接著算（原本直接改成重傷＝必定活下來）
     else { const base = S.lastSave; syncClock().then(() => { if (!$('mission').classList.contains('on')) { catchUp(base); renderFeed(); renderAll(); } }); } }
   else {
     newGame(); S.hero = newHero(); refreshOffers(); refreshAg();
-    const h = H();
-    sys('第 1 代');
-    sys(`你成為了新人勇者「${h.name}」的經紀人`);
-    say(`你好！我是${h.name}，${CLS[h.cls].n}。聽說你會幫我安排一切？請多指教！`);
-    ask('hello', '我們先從草原開始，可以嗎？', ['當然，慢慢來', '嗯', '別廢話，賺錢要緊'], {}, 2);
-    S.plan = 1;
+    S.paused = true; setTimeout(() => startPick(), 50);   // v18：一開始自己選勇者（四種職業各一位、最基本數值）
   }
   const h = H(); if (['dead', 'retired', 'left'].includes(h.act)) { openEnd(); }
   renderFeed(); renderAll(); if (reDie) openDying();

@@ -1396,7 +1396,7 @@ function renderSheet(){
   if ($('bCopy')) $('bCopy').onclick = () => { ta.select(); try { navigator.clipboard.writeText(ta.value).then(() => toast('已複製'), () => toast('請手動全選複製')); } catch (e) { toast('請手動全選複製'); } };
   if ($('bImp')) $('bImp').onclick = () => { const raw = ta.value.trim(); if (!raw) return;
     try { let o; try { o = JSON.parse(decodeURIComponent(escape(atob(raw)))); } catch (e) { o = JSON.parse(raw); }
-      if (!o || !o.hero || !(o.v === 1 || o.v === 2)) throw new Error('bad');
+      if (!o || !o.hero || o.v !== 3) throw new Error('bad');   // v18：舊版本的存檔不能匯入
       noSave = true; localStorage.setItem(SAVE_KEY, JSON.stringify(migrate(o))); toast('匯入成功，重新載入中'); setTimeout(() => location.reload(), 600);
     } catch (e) { $('saveMsg').textContent = '這串文字不是有效的存檔，請確認有完整複製'; } };
   B.querySelectorAll('[data-spd]').forEach(b => b.onclick = () => { S.speed = +b.dataset.spd; renderTop(); renderSheet(); });
