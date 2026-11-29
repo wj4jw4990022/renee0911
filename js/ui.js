@@ -1345,7 +1345,7 @@ function renderSheet(){
         ${pushMsg ? `<div class="f14 dg">${esc(pushMsg)}</div>` : ''}
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v17.105</div>`;
+    html += `<div class="stFoot">勇者經紀人 v17.106</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });
@@ -1417,7 +1417,9 @@ function renderSheet(){
   B.querySelectorAll('[data-ahire]').forEach(b => b.onclick = () => { const r = hireArtist(+b.dataset.ahire); if (!r.ok) toast(r.why); renderAll(); });
   B.querySelectorAll('[data-lban]').forEach(b => b.onclick = () => { setLoveBan(!S.loveBan); renderAll(); });
   B.querySelectorAll('[data-med]').forEach(b => b.onclick = () => { const [a, o] = b.dataset.med.split(':'), r = talkArtist(a, 'talk', o); if (!r.ok) toast(r.why || '現在不行'); renderAll(); });
-  const rb = $('bReset'); if (rb) rb.onclick = () => { if (!resetArm) { resetArm = true; renderSheet(); return; } noSave = true; try { localStorage.removeItem(SAVE_KEY); localStorage.setItem('guyongzhe_reset', '1'); } catch (e) {} location.reload(); };
+  const rb = $('bReset'); if (rb) rb.onclick = () => { if (!resetArm) { resetArm = true; renderSheet(); return; } noSave = true; try {
+    const bk = localStorage.getItem(BK_KEY); if (bk) localStorage.setItem('guyongzhe_backup_reset', bk);   // v17.106：備份也要清掉（不然重新整理後會從備份把舊的一局還原回來）；舊的留一份在別的名字下
+    localStorage.removeItem(BK_KEY); localStorage.removeItem(SAVE_KEY); localStorage.removeItem('gy_album'); localStorage.setItem('guyongzhe_reset', '1'); } catch (e) {} location.reload(); };
 }
 let resetArm = false;
 // v14.5：顯示偏好（存在這台裝置，跟遊戲進度分開，重新開始不會清掉）
