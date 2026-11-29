@@ -22,6 +22,10 @@
     const slash = () => { ctx.strokeStyle = '#fff6b8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(mx - 9 * z, my - 11 * z); ctx.lineTo(mx + 6 * z, my + 2 * z); ctx.stroke();
       ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(mx - 9 * z, my - 11 * z); ctx.lineTo(mx + 6 * z, my + 2 * z); ctx.stroke(); };
     const sparkle = () => { ctx.fillStyle = '#7ee08a'; for (const [dx, dy] of [[-8, -6], [7, -10], [-4, -14], [9, -3]]) { const x = hx + dx * z * .7, y = hy + dy * z * .7; ctx.fillRect(x - 1, y - 3, 2, 6); ctx.fillRect(x - 3, y - 1, 6, 2); } };
+    const CRIT = (t, x, y, sz) => { ctx.font = `${sz}px Cubic11, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const X = Math.round(x), Y = Math.round(y);
+      ctx.fillStyle = '#3b2616'; for (let dx = -3; dx <= 3; dx++) for (let dy = -3; dy <= 4; dy++) if (Math.abs(dx) + Math.abs(dy) >= 3 && Math.abs(dx) <= 3 && Math.abs(dy) <= 3 || dy === 4 && Math.abs(dx) <= 1) ctx.fillText(t, X + dx, Y + dy);
+      ctx.fillStyle = '#e8402f'; for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) if (dx || dy) ctx.fillText(t, X + dx, Y + dy);
+      ctx.fillStyle = '#ffe14d'; ctx.fillText(t, X, Y); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; };   // 爆擊（18:43）：黃字紅框、比普通大
     const HX = hx - 17 * z, HY = hy - 11 * z, MX = mx + 2, MY = my - 19 * z;
     if (SKV === 1) { monBar(.55, .3); T('12', MX, MY, '#ffffff', 24); }                                         // 打中
     if (SKV === 2) { monBar(.25, .55); T('11', MX - 6, MY - 22, '#ffffff', 20, .5); T('9', MX + 6, MY, '#ffffff', 24); }   // 連擊
@@ -32,6 +36,9 @@
     if (SKV === 7) { T('+3', HX, HY, '#7ee08a', 24); sparkle(); }                                               // 回復（打倒後）
     if (SKV === 8) { monBar(.0, .8); skillBox('重擊'); slash(); T('24', MX, MY, '#ffffff', 28); }                 // 技能
     if (SKV === 10) { monBar(.0, .8); skillBox('重擊'); slash(); T('24', MX - 6, MY, '#ffe14d', 28); T('會心！', MX + 40, MY - 4, '#ffe14d', 14); T('-5', HX, HY, '#ff6b5a', 24); }
+    if (SKV === 11) { monBar(.0, .8); CRIT('24', MX, MY - 2, 32); }
+    if (SKV === 12) { monBar(.55, .3); T('12', MX, MY, '#ffffff', 24); }
+    if (SKV === 13) { monBar(.0, .8); skillBox('重擊'); slash(); CRIT('48', MX, MY - 2, 32); T('-5', HX, HY, '#ff6b5a', 24); }
     if (SKV === 9) { monBar(.55, .3); T('12', MX, MY, '#ffffff', 24); T('-5', HX, HY, '#ff6b5a', 24); }          // 全畫面範例
   };
 })();

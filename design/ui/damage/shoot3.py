@@ -29,7 +29,7 @@ async def main():
           const m = ms[0]; m.x = h.x + 26; m.y = h.y; window.SKM = m; h.target = m; ms.slice(1).forEach(o => { o.x = h.x + 160 + Math.random() * 60; }); })()""")
         await pg.add_script_tag(path=HERE + '/overlay3.js')
         await pg.wait_for_timeout(500)
-        for v in (9, 10):
+        for v in (9, 10, 11, 12, 13):
             await pg.evaluate(f"SKV = {v}; FXQ.length = 0"); await pg.wait_for_timeout(400)
             await pg.screenshot(path=OUT + f'v{v}.png')
         await pg.evaluate("SKV = 0; BUB.h = H(); BUB.cur = { t:'今天狀態不錯！', until: performance.now() + 3000 }")
