@@ -1083,3 +1083,9 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 .dexc.lk{opacity:.5}
 .dexc.g{background:#d7f0c8}
 .npb{flex-wrap:wrap}
+/* v17.103：互動選單「日常／交情」兩頁 */
+#tmenu .tpg { display:flex; gap:8px; margin:0 0 10px; }
+#tmenu .tpg button { flex:1; min-height:32px; font-size:14px; color:var(--text); background:var(--paper); position:relative; }
+#tmenu .tpg button.on { background-color:var(--ok); color:#fff; text-shadow:0 2px 0 var(--okd); }
+#tmenu .tpg .tdot { position:absolute; top:4px; right:6px; width:8px; height:8px; background:#e84537; border:2px solid var(--ol); }
+#tmenu .tc2.tlk { opacity:.55; }

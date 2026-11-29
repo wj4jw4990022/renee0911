@@ -1,4 +1,4 @@
-// 孤勇者 · sim.js：狀態、每天的流程、戰鬥、傷病、事件、人際、委託、結局與下一代
+// 勇者經紀人 · sim.js：狀態、每天的流程、戰鬥、傷病、事件、人際、委託、結局與下一代
 // 這幾個檔案共用同一個全域範圍，要照 index.html 裡的順序載入
 'use strict';
 // ================= 狀態 =================
@@ -300,7 +300,7 @@ function injure(kind, why){
   } else {
     h.lastHeavy = S.day; yr().hurt++;
     h.health = clamp(h.health - 20, 0, 100); h.bedDays = Math.max(h.bedDays, Math.max(1, ri(3, 5) - (S.office.clinic || 0)));
-    if (h.obeyed && z0 >= 0) remember('forced', { z:z0 });
+    if (h.obeyed && z0 >= 0) { remember('forced', { z:z0 }); if (typeof sorryMark === 'function') sorryMark(h, 5); }
     if (hasP(h, 'scar') && !hasP(h, 'lame')) {
       h.perks.push('lame');
       ev('bad', '殘疾', `${why}，舊傷再次重創，${h.name}的腳從此跛了（戰力 -15%，可以靠輔具減輕）`);
@@ -791,7 +791,7 @@ let mHold = 0, mTimer = null, mOffer = null, mComp = null;
 function openMission(o, keep){
   const h = H(); if (!keep || !mOffer || mOffer.id !== o.id) { mComp = null; mTeam = []; } mOffer = o;
   const showComp = canFightComp(o), cm = (showComp ? compMul(mComp) : 1) * teamMul({ team:mTeam }), De = o.D / cm;   // v17.102：組隊
-  const r = ratio(h, De), d = danger(r), fd = feelDanger(h, De), win = o.D ? Math.round(winP(r) * 100) : 100;
+  const r = ratio(h, De), d = danger(r), fd = feelDanger(h, De), win = o.D ? Math.round(Math.min(.99, winP(r) + (typeof entrustP === 'function' ? entrustP(h) : 0)) * 100) : 100;
   const etaEnd = (() => { const e = etaList(); return e.length ? e[e.length - 1] + (S.queue[S.queue.length - 1].days || 1) : S.day + 1 + (h.act === 'mission' ? h.actDays : 0); })();
   const cn = mComp && npc(mComp);
   const fear = cn && d.i >= 1 ? pickS([`有${cn.name}在，我比較放心。`, `${cn.name}也一起去的話，應該沒問題`]) : fd.i === 2 ? (h.trait === 'brave' ? '九死一生？聽起來很刺激！' : h.trust > 60 ? '這趟……老實說我有點怕。但你說去，我就去。' : '你是想害死我嗎？') : fd.i === 1 ? pick(['有點難，但應該還行', '我會小心的']) : pick(['小事一樁！', '輕鬆啦']);
@@ -978,7 +978,7 @@ function resolveAg(){
     pay(); S.rivals[1].fame = Math.max(0, S.rivals[1].fame - 60); adj('stress', hx(h, 'H') * 25); ev('good', '事務所任務', '臥底成功，銀月經紀社的名聲大跌'); say(hx(h, 'H') > .6 ? '我完成了……可是我晚上睡不著' : '輕鬆搞定');
   } else if (NEW_AG.includes(o.ag)) { pay(); newAgEnd(h, o);
   } else {   // 表演賽、駐守邊境、限期討伐：要打
-    const r = ratio(h, o.D) * compMul(o.comp) * teamMul(o), d = danger(r), p = winP(r);
+    const r = ratio(h, o.D) * compMul(o.comp) * teamMul(o), d = danger(r), p = Math.min(.99, winP(r) + (typeof entrustP === 'function' ? entrustP(h) : 0));
     if (o.ag === 'border') { h.burn = clamp((h.burn || 0) + 25, 0, 100); adj('stress', 15); }
     if (o.ag === 'exam' && winOf(o, p)) { compAfter(o, true, d.i); pay(); { const r0 = rankOf(); S.exam = o.exam; const r1 = rankOf(); if (r1 > r0) { ev('good', '晉升', `通過考核！你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`); $('dOffice').classList.add('on'); } else ev('good', '考核通過', `通過升格考核，名聲和代表作夠了就會升格`); } gainExp(ZONES[o.z].exp * 6); adj('mood', 15); logLife(`通過升格考核「${o.n.replace('升格考核：', '')}」`); say(pickS(['考核過了！事務所要升格了！', '通過了……手還在抖'])); setAct('rest'); return; }
     if (o.ag === 'exam') { S.examCd = S.day + 6; ev('bad', '考核失敗', `「${o.n}」沒有通過，半年後才能再考`); }
@@ -1124,7 +1124,7 @@ function resolveMission0(){
   if (H().mission && H().mission.ag) { resolveAg(); return; }
   const h = H(), o = h.mission; h.mission = null; h.alpha = 1; h.x = ZONES[o.z].rect[0] + 10; h.y = ZONES[o.z].rect[1] + 10; h.tx = GX; h.ty = GY;
   const r = ratio(h, o.D) * compMul(o.comp) * teamMul(o), d = danger(r);
-  const p = winP(r);
+  const p = Math.min(.99, winP(r) + (typeof entrustP === 'function' ? entrustP(h) : 0));   // v17.103：託付 +5%
   if (winOf(o, p)) { compAfter(o, true, d.i); yr().mis++; if (!o.ag && !o.favor) affAdd('guild', 1);
     const mine = o.reward ? earn(o.reward) : 0; gainExp(ZONES[o.z].exp * 8 * (o.D / zD(o.z)));
     addFame(o.boss ? 80 : o.rescue ? 15 : [3, 8, 20][d.i]);
@@ -2103,14 +2103,19 @@ function talkState(h, t){
   if (t.cost && S.gold < t.cost) return { off:1, t:'錢不夠', red:1 };
   return { t:t.cost ? `${t.cost} 金` : '免費', weak:talkMul(h, t.k) < .75 };
 }
-function openTalkMenu(){
-  const h = H(); closeTalkMenu();
+let talkPg = 0;   // v17.103：0＝日常（九格）、1＝交情（life.js 的 BOND）
+function openTalkMenu(pg){
+  const h = H(); closeTalkMenu(); if (pg != null) talkPg = pg; if (typeof BOND === 'undefined') talkPg = 0;
   const away = h.act === 'mission' && !mHome(h);
-  const cells = TALK.map((t, i) => { const st = talkState(h, t);
+  const cells = talkPg === 1 ? bondCells(h) : TALK.map((t, i) => { const st = talkState(h, t);
     return `<button class="pb tc2${st.off ? ' gy' : ''}${st.red || st.cd ? ' red' : ''}" data-ti="${i}" ${st.off ? 'aria-disabled="true"' : ''}>${st.weak ? '<span class="tg">減弱</span>' : ''}${IC(TALK_PIX[t.k], 2, st.off)}<b>${t.n}</b><i>${st.cd ? IC('時間', 1) : t.cost && !st.off ? IC('金幣', 1) : ''}${st.t.replace(' 金', '')}</i></button>`; }).join('');   // v17.67：像素圖示
-  const d = document.createElement('div'); d.id = 'tmenu'; d.innerHTML = `<div class="tdim"></div><div class="tbox pb" role="dialog" aria-label="跟${esc(h.name)}互動"><div class="th">${IC('互動', 2)}<b>跟${esc(h.name)}互動</b><span class="rsp"></span><span class="num s">${IC('信任', 1)}<b>${Math.round(h.trust)}</b></span><span class="num s">${IC('心情', 1)}<b>${Math.round(h.mood)}</b></span></div>${away ? `<div class="tn">${pron(h)}出門在外，只能傳訊息</div>` : ''}<div class="tg3">${cells}</div></div>`;
+  if (talkPg === 1) bondSeen(h);   // 先畫好「新」，再記成看過（分頁上的紅點就不會亮）
+  const tabs = typeof BOND === 'undefined' ? '' : `<div class="tpg">${['日常', '交情'].map((n, i) => `<button class="pb ns${talkPg === i ? ' on' : ''}" data-pg="${i}">${n}${i === 1 && bondNew(h) ? '<span class="tdot"></span>' : ''}</button>`).join('')}</div>`;
+  const d = document.createElement('div'); d.id = 'tmenu'; d.innerHTML = `<div class="tdim"></div><div class="tbox pb" role="dialog" aria-label="跟${esc(h.name)}互動"><div class="th">${IC('互動', 2)}<b>跟${esc(h.name)}互動</b><span class="rsp"></span><span class="num s">${IC('信任', 1)}<b>${Math.round(h.trust)}</b></span><span class="num s">${IC('心情', 1)}<b>${Math.round(h.mood)}</b></span></div>${tabs}${away ? `<div class="tn">${pron(h)}出門在外，只能傳訊息</div>` : ''}<div class="tg3">${cells}</div></div>`;
   document.body.appendChild(d);
   d.querySelector('.tdim').onclick = closeTalkMenu;
+  d.querySelectorAll('[data-pg]').forEach(b => b.onclick = () => openTalkMenu(+b.dataset.pg));
+  d.querySelectorAll('[data-bi]').forEach(b => b.onclick = () => { const i = +b.dataset.bi, st = bondState(H(), BOND[i]); if (st.off) { toast(st.lock ? '還沒解鎖' : st.cd ? `${BOND[i].n}還要等 ${talkLeft(H(), BOND[i].k)} 個月` : st.t); return; } closeTalkMenu(); bondDo(i); });
   d.querySelectorAll('[data-ti]').forEach(b => b.onclick = () => { const i = +b.dataset.ti, st = talkState(H(), TALK[i]); if (st.off) { toast(st.cd ? `${TALK[i].n}還要等 ${talkLeft(H(), TALK[i].k)} 個月` : st.t); return; } closeTalkMenu(); talk(i); });
 }
 function closeTalkMenu(){ const m = $('tmenu'); if (m) m.remove(); }
@@ -2126,6 +2131,12 @@ function talk(i){
   const tm = TALK_TM = talkTiming(h, T0.k), tmul = T0.k === 'scold' ? 1 : tm === 'good' ? 2 : tm === 'bad' ? .5 : 1;   // v17.101：看時機（責備在自己的 f 裡算）
   const bm = talkMul(h, T0.k), mul = bm * tmul, b = { mood:h.mood, trust:h.trust, stress:h.stress, lv:h.lv, exp:h.exp };
   T0.f(); TALK_TM = null;
+  if (T0.k === 'scold' && h.trust < b.trust && typeof sorryMark === 'function') sorryMark(h, b.trust - h.trust);   // v17.103：之後可以道歉
+  talkResult(h, T0.k, b, bm, tmul, tm);
+}
+// v17.103：互動結果（九格和交情共用）：同一種用太多次、時機對錯只放大／打折好處，再跳飄字
+function talkResult(h, k, b, bm, tmul, tm){
+  const mul = bm * tmul, T0 = { k };
   // 同一種互動用太多次，效果會變差（只打折好處）；時機對、錯也只放大／打折好處
   [['mood', 1], ['trust', 1], ['stress', -1]].forEach(([k, good]) => { const d = h[k] - b[k]; if (d * good > 0 && mul !== 1) h[k] = clamp(b[k] + d * mul, 0, 100); });
   h.talkLog = h.talkLog || {}; (h.talkLog[T0.k] = (h.talkLog[T0.k] || []).filter(d => S.day - d < 12)).push(S.day);

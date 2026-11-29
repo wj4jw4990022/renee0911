@@ -95,7 +95,8 @@ function dqPlan(h){
 // =====================================================================
 // 3-2 點勇者給指示（次數看個性，太囉嗦他會不爽）
 // =====================================================================
-function cmdTol(h){ if (dw(h, 'independence') || hx(h, 'A') < .35 || ['hot', 'proud'].includes(h.trait)) return 1; if (hx(h, 'A') > .65) return 5; return 3; }
+function cmdTol(h){ const e = h.entrust ? 1 : 0;   // v17.103：託付之後比較有主見，能忍的次數 -1
+  if (dw(h, 'independence') || hx(h, 'A') < .35 || ['hot', 'proud'].includes(h.trait)) return 1; if (hx(h, 'A') > .65) return 5 - e; return 3 - e; }
 function cmdOptions(h){
   if (h.act === 'mission') return [['cheer', '加油', '心情']];
   if (h.act === 'hunt') return [['retreat', '撤退回村', '村子'], ['zone', '換一區', '往上'], ['breath', '休息一下', '休息'], ['cheer', '加油', '心情']];
@@ -112,7 +113,7 @@ function openCmd(){
 function doCmd(k){
   const h = H(); if (h.cmdDay !== S.day) { h.cmdDay = S.day; h.cmdN = 0; }
   h.cmdN++; const over = h.cmdN - cmdTol(h);
-  if (over > 0) { adj('mood', -3 * over); adj('trust', -2 * over); say(pickS(['你很囉嗦耶……', '讓我自己決定好嗎', '又來了？我知道啦', '……不要一直叫我'])); renderAll(); return; }
+  if (over > 0) { adj('mood', -3 * over); adj('trust', -2 * over); sorryMark(h, 2 * over); say(pickS(['你很囉嗦耶……', '讓我自己決定好嗎', '又來了？我知道啦', '……不要一直叫我'])); renderAll(); return; }
   if (k === 'cheer') { if (h.cheerDay === S.day) { say('知道啦，我會加油的'); return; } h.cheerDay = S.day; adj('mood', 2); say(pickS(['好！', '交給我吧', '嘿嘿，有你在真好'])); renderAll(); return; }
   const p = h.trust >= 70 ? 1 : h.trust >= 40 ? .7 : .35, pp = p - (dw(h, 'independence') ? .15 : 0);
   if (!chance(pp)) { adj('mood', -1); say(pickS(['我想自己決定', '……不要', '現在這樣比較好', '你不用管我啦'])); renderAll(); return; }
@@ -555,7 +556,8 @@ function lifeLzHook(h){   // map.js lzTick：要開始休閒前。回 true＝先
 function lzForce(h){ const w = h.lzWant; if (!w || w.day !== S.day) return null; h.lzWant = null; const o = { k:w.k, id:w.id || null, nm:w.nm || '' }; if (w.with) o.with = 1; return o; }
 function lifeEv(kind, tag, text){   // sim.js ev 呼叫：相簿、記者
   if (!S || !H()) return;
-  if (['晉升', '魔王', '武鬥大會', '精英怪', '新秀挑戰', '防衛戰', '賽馬大會'].includes(tag) || /冠軍|打倒/.test(text)) S.ivBig = S.day;
+  if (['晉升', '魔王', '武鬥大會', '精英怪', '新秀挑戰', '防衛戰', '賽馬大會'].includes(tag) || /冠軍|打倒/.test(text)) S.ivBig = S.bigDay = S.day;   // bigDay：慶功宴（v17.103）
+  if (kind === 'bad') H().badDay = S.day;   // v17.103：拍拍肩看時機
   if (kind === 'good' || kind === 'bad') shotTry(text.replace(/[「」]/g, ''), ['晉升', '魔王', '精英怪', '武鬥大會', '結婚', '求婚', '噩耗', '重傷', '防衛戰', '賽馬大會', '成就'].includes(tag) ? 3 : 1);
 }
 function lifeBind(B){   // ui.js renderSheet 結尾：相簿、成就的按鈕
@@ -564,4 +566,105 @@ function lifeBind(B){   // ui.js renderSheet 結尾：相簿、成就的按鈕
 function horseLine(h){
   const hs = h.horse; if (!hs) return '';
   return `<div class="pb ofc"><div class="ofr"${TIPA('商隊', '馬', '感情 50 以上跑比較快，100 最快；每個月騎就會增加')}>${IC('商隊', 2)}<b class="f16">「${esc(hs.name)}」</b><span class="f14 mu">${hs.col}色${hs.by === 'you' ? '・你送的' : ''}</span><span class="rsp"></span>${IC('心情', 1)}<b class="f16">${Math.round(hs.bond || 0)}</b></div></div>`;
+}
+
+// =====================================================================
+// v17.103 交情解鎖（互動選單「交情」頁 8 種）
+// 看「現在的」信任：50／70／85，掉下來就鎖回去；鎖住只顯示鎖頭、不寫條件；效果都看時機、不提示。
+// 道歉：責備、叫太多次、硬叫他去結果受重傷之後 1 個月內；求婚撮合：有戀人、未婚、信任 70。
+// =====================================================================
+Object.assign(TALK_CD, { pat:1, walk:2, party:6, home:12, future:12, entrust:0, sorry:1, match:3 });
+const BOND = [
+  { k:'pat', n:'拍拍肩', need:50, pix:'照顧', me:'（拍拍他的肩膀）辛苦了', f(h, tm){
+      if (hx(h, 'X') < .35 && tm !== 'good') { adj('mood', -2); say(pickS(['……嗯？怎麼了', '（往旁邊縮了一下）', '……幹嘛突然這樣'])); return; }
+      adj('mood', 3); adj('stress', -3); say(tm === 'good' ? pickS(['……謝謝，我沒事了', '有你在真好', '嗯，下次會更好']) : pickS(['嘿嘿', '嗯！', '幹嘛啦，怪不好意思的'])); } },
+  { k:'walk', n:'一起散步', need:50, pix:'村子', me:'收工後一起走走吧', f(h){
+      adj('stress', -8); adj('trust', 3);
+      const vs = S.npcs.filter(n => n.alive && n.role === 'villager'); let met = '';
+      if (vs.length) { const n = pick(vs); affAdd(n.id, 2); met = `路上遇到${n.name}，聊了幾句。`; }
+      if (hx(h, 'O') > .6 && chance(.5)) { adj('mood', 3); say(met + pickS(['你看！我撿到一顆會發光的石頭', '這片葉子的形狀好特別，我要夾起來', '咦，這裡什麼時候開了一朵花'])); return; }
+      say(met + pickS(['晚上的村子好安靜', '好久沒這樣慢慢走了', '走一走，腦袋清楚多了'])); } },
+  { k:'party', n:'慶功宴', need:70, cost:300, pix:'金牌', me:'今晚辦慶功宴，大家都來！', f(h){
+      const intro = hx(h, 'X') < .35;
+      adj('mood', intro ? 8 : 20); adj('trust', 5); if (intro) adj('stress', 3);
+      const ppl = S.npcs.filter(n => n.alive && n.role !== 'rival' && n.role !== 'victim' && n.aff >= 40).sort((a, b) => b.aff - a.aff).slice(0, 6);
+      ppl.forEach(n => affAdd(n.id, 3));
+      const ar = AR().filter(a => lifeOk(a)), all = [h, ...ar];
+      for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) relAdd(uidOf(all[i]), uidOf(all[j]), 2);
+      repAdd(1, '慶功宴');
+      ev('good', '慶功宴', `你在酒館替${h.name}辦了慶功宴${ppl.length ? `，${ppl.slice(0, 3).map(n => n.name).join('、')}${ppl.length > 3 ? '等人' : ''}都來了` : ''}`);
+      say(intro ? pickS(['……人好多，不過謝謝你', '我不太習慣這種場合……但是很開心']) : pickS(['乾杯！今天不醉不歸！', '這是我這輩子最熱鬧的一晚', '謝謝大家！謝謝老闆！'])); } },
+  { k:'home', n:'陪他回老家', need:70, cost:200, pix:'休息', me:'這個月我陪你回老家一趟吧', f(h){
+      adj('trust', 10); adj('mood', 12); adj('stress', -20);
+      sys(`你陪${h.name}回老家，這個月都不在村子裡`);
+      revealOne(h, '在老家的飯桌上聊了一整晚');
+      if ((h.parentsYield || 0) > 0 && chance(.5)) { h.parentsYield--; ev('good', '心結', `${h.name}和爸媽把話說開了，以前的心結好像解開了一些`); logLife('和爸媽把心結說開了'); }
+      h.visit = 2; setAct('visit'); h.alpha = 0;
+      say(pickS(['我媽一直叫你多吃一點', '好久沒睡在自己小時候的房間了', '謝謝你陪我回來'])); } },
+  { k:'future', n:'聊未來', need:85, pix:'心願', me:'你以後想過什麼樣的日子？', f(h){
+      adj('trust', 3); adj('mood', 3);
+      const why = '聊到很晚，說到以後想過的日子';
+      const got = !h.revealed ? revealGoal(h, why) : bondDesire(h, why) || revealOne(h, why);
+      say(got ? pickS(['這些話，我只跟你說過', '說出來之後，好像更確定了', '……你不要笑我喔']) : pickS(['該說的我都跟你說過啦', '以後的事，就交給以後的我吧'])); } },
+  { k:'entrust', n:'託付', need:85, pix:'信任', me:'事務所的未來，就交給你了', once:1, f(h){
+      h.entrust = 1; adj('trust', 5); adj('mood', 6);
+      ev('good', '託付', `你把事務所的未來託付給${h.name}`); logLife('被你託付了事務所的未來');
+      say(pickS(['……我不會讓你失望的', '交給我吧。不過以後我也會有自己的想法喔', '這句話，我會一直記得'])); } },
+  { k:'sorry', n:'道歉', need:0, pix:'人情帳', me:'上次是我不對，對不起', f(h){
+      const t = (h.sorry && h.sorry.t) || 0; h.sorry = null; h.scolded = 0; h.scoldGood = 0;
+      adj('trust', Math.max(1, Math.round(t / 2))); adj('mood', 5);
+      say(pickS(['……沒關係啦，我也有不對', '你願意說出來，我就不氣了', '嗯，我知道你是為我好'])); } },
+  { k:'match', n:'求婚撮合', need:70, cost:500, pix:'戀人', me:'戒指我幫你準備好了，去跟對方求婚吧', f(h){
+      const n = npc(h.partner); if (!n || !n.alive) return;
+      if (chance(Math.min(1, (n.aff >= 75 ? 1 : .6) + .3))) { adj('trust', 5); say(`謝謝老闆……我去了！`); wedding(n); }
+      else { adj('mood', -10); affAdd(n.id, -5); ev('warn', '求婚', `${n.name}說還沒準備好，拒絕了${h.name}的求婚`); say('……戒指先收著吧'); } } },
+];
+function bondDesire(h, why){ const km = S.day - h.born, d = h.desEarly || 0; if (d < 3 && km < DES_REVEAL[d]) { h.desEarly = d + 1; ev('good', '心裡話', `${why}，你知道了${h.name}最在乎的事：「${DESIRES[h.des[d]].n}」`); return true; } return false; }
+function sorryMark(h, t){ if (!h || !(t > 0)) return; const o = h.sorry && S.day - h.sorry.d <= 1 ? h.sorry.t : 0; h.sorry = { d:S.day, t:Math.round((o + t) * 10) / 10 }; }
+const entrustP = h => h && h.entrust ? .05 : 0;
+const bondOpen = (h, b) => h.trust >= b.need;
+function bondTiming(h, k){
+  const d = S.day, hurt = d - (h.lastHurt ?? -99) <= 2, bad = d - (h.badDay ?? -99) <= 1, q0 = S.queue && S.queue[0],
+    big = !!(q0 && ((q0.z ?? -1) >= 2 || q0.exam || q0.boss)), pa = h.partner && npc(h.partner);
+  const T = {
+    pat:[hurt || bad, false],
+    walk:[h.stress > 50, h.sta < 20],
+    party:[S.bigDay === d, false],
+    home:[h.stress > 60 || (h.parentsYield || 0) > 0, big],
+    future:[h.mood > 60 && h.stress < 40, h.stress > 70],
+    entrust:[big, hurt],
+    sorry:[!!(h.sorry && h.sorry.d === d), false],
+    match:[!!(pa && pa.aff >= 85), h.mood < 35] }[k];
+  if (!T) return null; return T[0] ? 'good' : T[1] ? 'bad' : null;
+}
+function bondState(h, b){
+  if (!bondOpen(h, b)) return { off:1, lock:1 };
+  if (['gone', 'private', 'dying', 'visit'].includes(h.act) || (h.act === 'mission' && (heroHidden(h) || !mKind(h.mission)))) return { off:1, t:pron(h) + '不在' };
+  if (h.act === 'mission' && !mHome(h)) return { off:1, t:'出門在外' };
+  if (b.once && h[b.k]) return { off:1, t:'已經託付' };
+  if (b.k === 'sorry' && !(h.sorry && S.day - h.sorry.d <= 1)) return { off:1, t:'現在不用' };
+  if (b.k === 'party' && !(S.bigDay != null && S.day - S.bigDay <= 1)) return { off:1, t:'沒有大事' };
+  if (b.k === 'home' && (h.act === 'mission' || h.bedDays > 0 || h.jailed || !['idle', 'rest', 'home', 'train', 'hunt'].includes(h.act))) return { off:1, t:'走不開' };
+  if (b.k === 'match') { const n = h.partner && npc(h.partner); if (h.married) return { off:1, t:'已經結婚' }; if (!n || !n.alive) return { off:1, t:'沒有戀人' }; }
+  const l = talkLeft(h, b.k); if (l) return { off:1, t:`再 ${l} 個月`, cd:1 };
+  if (b.cost && S.gold < b.cost) return { off:1, t:'錢不夠', red:1 };
+  return { t:b.cost ? `${b.cost}` : '免費', weak:talkMul(h, b.k) < .75 };
+}
+function bondCells(h){
+  const seen = h.bondSeen || [];
+  return BOND.map((b, i) => { const st = bondState(h, b);
+    if (st.lock) return `<button class="pb tc2 gy tlk" data-bi="${i}" aria-label="還沒解鎖" aria-disabled="true">${IC('鎖', 2, 1)}</button>`;
+    const nw = b.need && !seen.includes(b.k) ? '<span class="tg">新</span>' : st.weak ? '<span class="tg">減弱</span>' : '';
+    return `<button class="pb tc2${st.off ? ' gy' : ''}${st.red || st.cd ? ' red' : ''}" data-bi="${i}" ${st.off ? 'aria-disabled="true"' : ''}>${nw}${IC(b.pix, 2, st.off)}<b>${b.n}</b><i>${st.cd ? IC('時間', 1) : b.cost && !st.off ? IC('金幣', 1) : ''}${st.t}</i></button>`; }).join('');
+}
+const bondNew = h => BOND.some(b => b.need && bondOpen(h, b) && !(h.bondSeen || []).includes(b.k));
+function bondSeen(h){ h.bondSeen = h.bondSeen || []; BOND.forEach(b => { if (bondOpen(h, b) && !h.bondSeen.includes(b.k)) h.bondSeen.push(b.k); }); }
+function bondDo(i){
+  const h = H(), B0 = BOND[i], st = bondState(h, B0); if (st.off) { toast(st.lock ? '還沒解鎖' : st.t); return; }
+  if (B0.cd !== 0) h.talked[B0.k] = S.day; if (h.st) h.st.cared++;
+  if (B0.cost) S.gold -= B0.cost;
+  addMsg('me', B0.me);
+  const tm = bondTiming(h, B0.k), tmul = tm === 'good' ? 2 : tm === 'bad' ? .5 : 1, bm = talkMul(h, B0.k), b = { mood:h.mood, trust:h.trust, stress:h.stress, lv:h.lv, exp:h.exp };
+  B0.f(h, tm);
+  talkResult(h, B0.k, b, bm, tmul, tm);
 }
