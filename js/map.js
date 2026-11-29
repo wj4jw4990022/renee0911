@@ -340,7 +340,11 @@ function drawVillage(now){
   // 誰的名牌要顯示：最近點到的那位，或勇者身邊最近的那位（只有一個，不會疊在一起）
   const hv = heroMap(h) === 'vil' && !V.inside ? villagePos(h)[0] : null, hvy = hv != null ? villagePos(h)[1] : 0;
   // v17.107：村民也讓勇者（原本只互相讓開，常和勇者站在同一格）：靠太近就往旁邊退，要往那邊走的就換一條線
-  if (hv != null && V.fa > .5) list.forEach(([n, p]) => { const dx = p.x - hv; if (Math.abs(dx) < 15 && Math.abs(p.y - hvy) < 7) { const push = (dx >= 0 ? 1 : -1) * 30 * dt; p.x += push; if (Math.abs(p.tx - hv) < 15) p.tx = hv + (dx >= 0 ? 1 : -1) * 16; } });
+  // v18.1：要從勇者旁邊走過去的人，改走離勇者最遠的那條線繞過去（原本一直被往回推，卡在勇者旁邊走不過去）
+  if (hv != null && V.fa > .5) list.forEach(([n, p]) => { const dx = p.x - hv; if (Math.abs(dx) < 15 && Math.abs(p.y - hvy) < 7) {
+    const passing = Math.abs(p.tx - p.x) > 2 && Math.abs(p.tx - hv) >= 15 && Math.sign(p.tx - p.x) === Math.sign(hv - p.x);
+    if (passing) { p.ty = LANES.reduce((a, b) => Math.abs(b - hvy) > Math.abs(a - hvy) ? b : a); return; }
+    const push = (dx >= 0 ? 1 : -1) * 30 * dt; p.x += push; if (Math.abs(p.tx - hv) < 15) p.tx = hv + (dx >= 0 ? 1 : -1) * 16; } });
   let near = null, nd = 30; if (hv != null) list.forEach(([n, p]) => { const d = Math.abs(p.x - hv); if (d < nd) { nd = d; near = n.id; } });
   const tagId = V.tagId && now - V.tagT < 4000 ? V.tagId : near;
   list.sort((a, b) => a[1].y - b[1].y).forEach(([n, p, i]) => {
