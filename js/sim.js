@@ -83,7 +83,7 @@ function addMsg(kind, text, tag){
   if (!offline) renderFeed(true);
 }
 let SAYQ = null;   // v17.9：結算時先收起來，晚上才說
-const say = text => { if (SAYQ) { SAYQ.push(text); return; } if (S) { S.recentL = S.recentL || []; S.recentL.push(text); if (S.recentL.length > 90) S.recentL.shift(); } addMsg('hero', text); bubble(text.length > 12 ? text.slice(0, 11) + '…' : text); };
+const say = text => { if (SAYQ) { SAYQ.push(text); return; } if (S) { S.recentL = S.recentL || []; S.recentL.push(text); if (S.recentL.length > 90) S.recentL.shift(); } addMsg('hero', text); bubble(text); };   // v17.110：長句在泡泡裡換兩行（map.js drawBubble）
 const sys = text => addMsg('sys', text);
 const ev = (kind, tag, text) => { addMsg('ev ' + kind, text, tag); epFromEv(tag, text); if (kind === 'good' && S && H()) H().goodDay = S.day; if (typeof lifeEv === 'function') try { lifeEv(kind, tag, text); } catch (e) {} };   // v17.101：goodDay＝最近一次好事（互動看時機用）
 function logLife(text){ H().log.push({ d:S.day, age:H().age, t:text }); }

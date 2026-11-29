@@ -534,7 +534,7 @@ function drawMap(now){
       if (SCN && view !== 'vil') drawScnHero(now, hx0, hy0);
       if (h.mission && h.mission.comp && npc(h.mission.comp) && h.act === 'mission' && !MSPOT[h.mission.ag]) { ctx.fillStyle = '#c8b0ff'; ctx.fillRect(hx0 - 18, hy0 - 12, 7, 8); ctx.fillStyle = '#e8b98a'; ctx.fillRect(hx0 - 17, hy0 - 17, 5, 5); }
       ctx.globalAlpha = 1;
-      if (BUB.cur && BUB.h === h && BUB.cur.until > now) bub = [BUB.cur.t, hx0, hy0 - (lying ? 20 : 34)];
+      if (BUB.cur && BUB.h === h && BUB.cur.until > now) bub = [BUB.cur.t, hx0, hy0, lying ? 12 : cam.z > 1.4 && vfa > .5 ? 27 : 18];   // v17.110：腳底＋頭頂高度（有名牌時在名牌上面）
       if (cam.z > 1.4 && vfa > .5) nameTag(ctx, h.name, hx0, hy0 - (lying ? 12 : KEN_TAG), 'hero');   // 勇者自己的名牌一直顯示
     }
   }
@@ -545,7 +545,7 @@ function drawMap(now){
     ctx.globalAlpha = Math.min(1, (1 - a) * 1.6); ctx.font = 'bold 18px sans-serif'; ctx.fillStyle = talkFx.em.c; ctx.fillText(talkFx.em.t, sx - 6, sy - 26 * cam.z - a * 10);
     ctx.font = 'bold 11.5px sans-serif'; talkFx.items.forEach((it, i) => { ctx.fillStyle = 'rgba(16,20,30,.75)'; const w = ctx.measureText(it.t).width; ctx.fillRect(sx + 12, sy - 24 - i * 16 - a * 22 - 11, w + 8, 15); ctx.fillStyle = it.c; ctx.fillText(it.t, sx + 16, sy - 24 - i * 16 - a * 22); }); ctx.globalAlpha = 1; }
   drawFx(now, h, hm, view);   // v17.29
-  if (bub) drawBubble(bub[0], 180 + (bub[1] - cam.x) * cam.z, SH / 2 + (bub[2] - cam.y) * cam.z - (cam.z - 1) * 10);
+  if (bub) drawBubble(bub[0], 180 + (bub[1] - cam.x) * cam.z, SH / 2 + (bub[2] - cam.y) * cam.z - bub[3] * cam.z - 2);
   drawWeather(now);
   // 晨昏與夜晚
   const hr = hourOf();
@@ -2491,12 +2491,19 @@ Object.assign(BLD_ART, {
   cart(P){ const { W, H } = P; P.rect(2, 3, W - 3, H - 7, '#a8784a'); P.rect(2, 3, W - 3, 4, '#c89a5a'); P.rect(4, 0, W - 5, 2, '#e8dcc0'); P.ell(6, H - 4, 3, 3, '#5a4a3a'); P.ell(W - 7, H - 4, 3, 3, '#5a4a3a'); P.set(6, H - 4, '#c8b090'); P.set(W - 7, H - 4, '#c8b090'); },
   sign(P){ const { W, H } = P; P.rect(2, 0, W - 3, H - 6, '#f2e2b0'); P.rect(2, 0, W - 3, 1, '#c89a5a'); P.ell(W / 2 - .5, (H - 6) / 2, 3, 3, '#f2c14e'); P.set(W / 2 - 1, (H - 6) / 2 - 1, '#fff6d0'); P.rect(4, H - 6, 4, H - 1, '#6a4428'); P.rect(W - 5, H - 6, W - 5, H - 1, '#6a4428'); },
 });
+// v17.110：泡泡貼在頭頂正上方（y＝尖角的底），長句換兩行，不再截斷
+function bubLines(t){ const MW = 140; if (ctx.measureText(t).width <= MW) return [t];
+  const ch = [...t]; let a = '', k = 0; for (; k < ch.length; k++) { if (ctx.measureText(a + ch[k]).width > Math.max(MW, ctx.measureText(t).width / 2 + 6)) break; a += ch[k]; }
+  while (k < ch.length && '，。！？、…）」'.includes(ch[k])) a += ch[k++];   // 標點不放第二行開頭
+  let b = ch.slice(k).join(''); if (ctx.measureText(b).width > MW + 8) { while (b.length > 1 && ctx.measureText(b + '…').width > MW + 8) b = [...b].slice(0, -1).join(''); b += '…'; }
+  return b ? [a, b] : [a]; }
 function drawBubble(t, x, y){
   ctx.font = '11px Cubic11, sans-serif';
-  const w = ctx.measureText(t).width + 12, bx = clamp(x - w / 2, 2, 358 - w);
-  ctx.fillStyle = '#f1ece0'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, y - 16, w, 18, 8) : ctx.rect(bx, y - 16, w, 18); ctx.fill();
-  ctx.fillRect(clamp(x - 2, bx + 4, bx + w - 8), y + 2, 4, 3);
-  ctx.fillStyle = '#161b27'; ctx.fillText(t, bx + 6, y - 3);
+  const L = bubLines(t), w = Math.max(...L.map(s => ctx.measureText(s).width)) + 12, hh = 6 + L.length * 13, bx = clamp(x - w / 2, 2, 358 - w), by = y - 3 - hh;
+  ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(bx + 2, by + hh, w - 4, 1.5);
+  ctx.fillStyle = '#f1ece0'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, by, w, hh, 7) : ctx.rect(bx, by, w, hh); ctx.fill();
+  const tx = clamp(x, bx + 7, bx + w - 7); ctx.beginPath(); ctx.moveTo(tx - 3, by + hh - .5); ctx.lineTo(tx + 3, by + hh - .5); ctx.lineTo(tx, y); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#161b27'; L.forEach((s, i) => ctx.fillText(s, bx + 6, by + 14 + i * 13));
 }
 function drawFace(c, force, roomy){
   if (!c) return; const h = H(); if (!h) return;
