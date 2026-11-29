@@ -9,7 +9,8 @@ let mons = [];
 // v17.36：每區 4 隻，區域橫切成 4 格、一隻一格，不會擠在一起（打倒的那隻重生前看不到，所以畫面上通常 3～4 隻）
 const MON_N = 4;
 const monSlot = m => { const R = ZONES[m.z].rect, end = R[2] - 14 - (m.z === 2 || m.z === 6 ? 56 : 0), w = (end - R[0] - 14) / MON_N, i = (m.s ?? 0) % MON_N; return [R[0] + 14 + w * i + 9, R[0] + 14 + w * (i + 1) - 9]; };   // 每格左右各留 9，相鄰兩隻至少隔 18；荒地、魔王城右邊留給魔王
-function respawn(m, fade){ const R = ZONES[m.z].rect, [a, b] = monSlot(m); m.x = rand(a, b); m.y = rand(R[1] + 14, R[3] - 14); m.ph = Math.random() * 6; m.wx = m.x; m.born = fade ? performance.now() : 0; }   // fade：剛重生的怪先藏起來再淡入
+function respawn(m, fade){ const R = ZONES[m.z].rect, [a, b] = monSlot(m); m.x = rand(a, b);
+  try { const h = S && H(); if (fade && h) for (let k = 0; k < 6 && Math.abs(m.x - h.x) < 34; k++) m.x = rand(a, b); } catch (e) {}   /* v17.107：重生不要冒在勇者身上 */ m.y = rand(R[1] + 14, R[3] - 14); m.ph = Math.random() * 6; m.wx = m.x; m.born = fade ? performance.now() : 0; }   // fade：剛重生的怪先藏起來再淡入
 function initMons(){ mons = []; ZONES.forEach((Z, z) => { for (let i = 0; i < MON_N; i++) { const m = { z, s:i }; respawn(m); mons.push(m); } }); }
 const TREES = [[22,40],[70,96],[30,160],[118,30],[112,180],[60,20],[20,110],[95,140],[130,120],[45,70]];
 const ROCKS = [[180,30],[250,55],[320,25],[210,70],[300,70]];
@@ -337,7 +338,9 @@ function drawVillage(now){
   list.forEach(([n, p]) => list.forEach(([n2, q]) => { if (n === n2) return; const dx = p.x - q.x, dy = p.y - q.y;
     if (Math.abs(dx) < 14 && Math.abs(dy) < 5) { const push = (dx >= 0 ? 1 : -1) * 6 * dt; p.x += push; if (Math.abs(p.tx - p.x) < 4) p.tx += push; const mv = Math.abs(p.tx - p.x) > 2; if (mv && n.id > n2.id && Math.abs(p.ty - q.ty) < 5) p.ty = LANES[(LANES.indexOf(p.ty) + 1 + LANES.length) % LANES.length] ?? LANES[0]; } }));
   // 誰的名牌要顯示：最近點到的那位，或勇者身邊最近的那位（只有一個，不會疊在一起）
-  const hv = heroMap(h) === 'vil' && !V.inside ? villagePos(h)[0] : null;
+  const hv = heroMap(h) === 'vil' && !V.inside ? villagePos(h)[0] : null, hvy = hv != null ? villagePos(h)[1] : 0;
+  // v17.107：村民也讓勇者（原本只互相讓開，常和勇者站在同一格）：靠太近就往旁邊退，要往那邊走的就換一條線
+  if (hv != null && V.fa > .5) list.forEach(([n, p]) => { const dx = p.x - hv; if (Math.abs(dx) < 15 && Math.abs(p.y - hvy) < 7) { const push = (dx >= 0 ? 1 : -1) * 30 * dt; p.x += push; if (Math.abs(p.tx - hv) < 15) p.tx = hv + (dx >= 0 ? 1 : -1) * 16; } });
   let near = null, nd = 30; if (hv != null) list.forEach(([n, p]) => { const d = Math.abs(p.x - hv); if (d < nd) { nd = d; near = n.id; } });
   const tagId = V.tagId && now - V.tagT < 4000 ? V.tagId : near;
   list.sort((a, b) => a[1].y - b[1].y).forEach(([n, p, i]) => {
@@ -346,7 +349,7 @@ function drawVillage(now){
     const x = Math.round(p.x), y = Math.round(p.y); if (x < cam.x - hw - 20 || x > cam.x + hw + 20) return;
     ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(x - 6, y, 12, 2);
     drawSprite(ctx, n, x, y, false, now + i * 137, { moving:mv || Math.abs(p.ty - p.y) > .5, left:mv ? p.tx < p.x : hv != null ? hv < x : false, expr:(n.sick || 0) > S.day ? 'sick' : 'normal' });
-    if (n.id === tagId) nameTag(ctx, n.name.slice(0, 4), x, y - KEN_TAG, n.aff >= 50 ? 'friend' : 'npc');
+    if (n.id === tagId) nameTag(ctx, n.name.slice(0, 4), x, y - KEN_TAG - (hv != null && Math.abs(x - hv) < 30 && Math.abs(y - hvy) < 12 ? 10 : 0), n.aff >= 50 ? 'friend' : 'npc');   // v17.107：靠近勇者時名牌往上抬，不和勇者的疊在一起
     if (hv != null && n.id === near && !sleeping()) { const ph = Math.floor(now / 1800 + i * 3) % 6; if (ph < 2) { const em = ['…', '♪', '哈', '嗯', '!', '?'][(i + Math.floor(now / 10800)) % 6]; ctx.fillStyle = '#f1ece0'; ctx.fillRect(x + 3, y - 36, 11, 9); ctx.fillStyle = '#161b27'; ctx.font = fz(8) + 'px sans-serif'; ctx.fillText(em, x + 5, y - 29); } }
     vilHits.push({ r:[x - 9, y - 24, 18, 26], k:'npc', id:n.id }); });
 }
@@ -354,8 +357,10 @@ function drawVillage(now){
 const VPROPS = []; for (let x = 124, i = 0; x < VW - 40; x += 46 + (i * 29) % 30, i++) VPROPS.push([x, i % 3 === 0 ? 'lamp' : ['crate', 'flowers', 'barrel', 'bench', 'flowers'][i % 5]]);
 function drawVilFront(now){
   const hr = hourOf(), bm = hr >= 23 || hr < 6 ? 'late' : hr >= 18.5 ? 'night' : 'day', hw = 180 / cam.z;
+  const h = H(), hv = heroMap(h) === 'vil' && !V.inside && V.x != null ? V.x : null;
   VPROPS.forEach(([x, k]) => { if (x < cam.x - hw - 30 || x > cam.x + hw + 30) return;
-    drawIso(ctx, 'p_' + k, x, VH - 4, k === 'lamp' ? bm : 'day'); });
+    const beh = k === 'lamp' && hv != null && Math.abs(x - hv) < 13;   // v17.107：勇者走到路燈後面時，路燈變半透明（不擋住勇者）
+    if (beh) ctx.globalAlpha = .4; drawIso(ctx, 'p_' + k, x, VH - 4, k === 'lamp' ? bm : 'day'); if (beh) ctx.globalAlpha = 1; });
   const g = VSLOTS.find(b => b.k === 'gate'); if (g && Math.abs(g.ax - cam.x) < hw + 30) drawIso(ctx, 'post', g.ax, V_ROAD_B + 3, 'day');   // 村口前面那根木樁（蓋在人物前面）
   pondDraw(now);   // v17.90
 }
@@ -430,10 +435,14 @@ function drawMons(now, view){
         else if (fx.hurt && !fx.kill && p > .65 && p < .9) { kind = 'attack'; f = Math.min(2, Math.floor((p - .65) / .08)); } } }
     else if (!S.paused) {   // 閒晃
       if (m.wx == null) m.wx = m.x;
-      if (h && h.act === 'hunt' && h.zone === m.z && Math.abs(m.x - h.x) < 22 && Math.abs(m.wx - m.x) < .5) { const [a, b] = monSlot(m); m.wx = clamp(m.x + (m.x >= h.x ? 26 : -26), a, b); }   // 別擋在勇者身上（在自己那一格裡讓開）
+      const lim = monHalf(type) + 12;   // v17.107：讓開的距離照怪的大小，而且要快（原本 22 格內、每秒 5 格，勇者走過去常穿過怪）
+      if (h && h.act === 'hunt' && m !== h.target && h.zone === m.z && Math.abs(m.x - h.x) < lim && !m.dodge) { const [a, b] = monSlot(m); let w = m.x + (m.x >= h.x ? 1 : -1) * (lim + 10); if (w < a || w > b) w = m.x + (m.x >= h.x ? -1 : 1) * (lim + 10) * 2; m.wx = clamp(w, a, b); m.dodge = 1; }   // 別擋在勇者身上
       if (Math.abs(m.wx - m.x) < .5) { if (Math.random() < dt * .25) { const [sa, sb] = monSlot(m), w = clamp(m.x + rand(-18, 18), sa, sb); if (!(h && h.act === 'hunt' && h.zone === m.z && Math.abs(w - h.x) < 22)) m.wx = w; } }
-      else { m.x += Math.sign(m.wx - m.x) * Math.min(Math.abs(m.wx - m.x), 5 * dt); left = m.wx < m.x; } }
-    ctx.globalAlpha = a; drawMonster(ctx, type, m.x + dx, m.y + 4, kind, f, false, left, m.ph); ctx.globalAlpha = 1; });
+      else { m.x += Math.sign(m.wx - m.x) * Math.min(Math.abs(m.wx - m.x), (m.dodge ? 26 : 5) * dt); left = m.wx < m.x; if (Math.abs(m.wx - m.x) < .5) m.dodge = 0; } }
+    // v17.107：勇者走過去時，旁邊的怪往後退一步（站到路的後面，勇者從前面經過），走遠了再回來
+    const pass = h && m !== tg && h.act === 'hunt' && h.zone === m.z && Math.abs(m.x - h.x) < monHalf(type) + 22 && Math.abs(m.y + 4 - h.y) < 9;
+    m.oy = (m.oy || 0) + ((pass ? Math.min(0, h.y - 10 - (m.y + 4)) : 0) - (m.oy || 0)) * Math.min(1, dt * 14);   // 退到勇者後面（怪物畫在勇者前面一層會不對）
+    ctx.globalAlpha = a; drawMonster(ctx, type, m.x + dx, Math.round(m.y + 4 + m.oy), kind, f, false, left, m.ph); ctx.globalAlpha = 1; });
   // 剛被打倒的那隻：原地被擊退、壓扁、淡出
   if (fx && fx.kill && fx.ghost && ZONES[fx.ghost.z] && ZONES[fx.ghost.z].map === view) { const g = fx.ghost, p = Math.max(0, now - fx.t) / 1000, left = h.x < g.x, d = left ? 1 : -1;
     if (p < 1.1) { let kind = 'idle', f = 0, dx = 0, a = 1;
