@@ -168,7 +168,7 @@ function simulate(dt){
   if (S.tev && hr >= S.tev.at) { const e = TEV.find(x => x.k === S.tev.k); S.tev = null; if (e && !offline && e.cond(h)) { try { e.fire(h); } catch (err) { console.error(err); } renderAll(); } }
   huntMark(h);
   if (h.act === 'hunt' && hr >= 17.5) { huntBanner(h); goHome(); if (!offline && chance(.25)) say(pickS(['收工！', '今天到這裡，回去吃飯'])); }   // v17.10：照通勤作息，17:30 收工
-  while (stepAcc >= STEP) { stepAcc -= STEP; if (hr >= 7 && hr < 18.5) step(); if (H().act === 'dying' || S.paused) return; }
+  while (stepAcc >= STEP) { stepAcc -= STEP; if (hr >= 7 && hr < 18.5) step(); if (H().credit) { stepAcc += STEP * H().credit; H().credit = 0; } if (H().act === 'dying' || S.paused) return; }   // v18.2：打倒怪時沒揮完的，下一次交手提早開始
   if (S.t >= DAY_SEC) {
     S.t = 0; dayEnd();
     if (['dead', 'retired', 'left', 'dying'].includes(H().act)) return;

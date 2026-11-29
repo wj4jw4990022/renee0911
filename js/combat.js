@@ -142,7 +142,7 @@ function pickTarget(h){
   if (h.target) { h.tx = h.target.x; h.ty = h.target.y; const M = monOf(h.zone, h.target); h.target.mhp = M.hp; h.target.mmax = M.hp; h.target.fresh = 1; }
   h.fighting = true;
 }
-function monKilled(h, m, M, r, fx){
+function monKilled(h, m, M, r, fx, side){
   const Z = ZONES[h.zone], rm = RISK_MUL[danger(r).i];
   h.kills++; h.huntKills++; if (typeof dexAdd === 'function') dexAdd(h.zone, m);
   const mst = ((S.dex || {})[h.zone + '_' + M.i] || 0) >= 100 ? 1.1 : 1;   // 圖鑑熟練（同種打滿 100 隻）
@@ -152,7 +152,7 @@ function monKilled(h, m, M, r, fx){
   if (chance([.001, .008, .025][danger(r).i])) findTreasure(h.zone);
   earn(g); gainExp(e);
   const s = hStats(h), heal = s.reg / 100; if (heal > 0 && h.hp < 1) { fx.heal = Math.round(Math.min(1 - h.hp, heal) * s.hp); h.hp = Math.min(1, h.hp + heal); }
-  const gh = { x:m.x, y:m.y, z:m.z, ph:m.ph }; if (!fx.kill) fx.ghost = gh; else (fx.ghosts = fx.ghosts || []).push(gh); fx.kill = (fx.kill || 0) + 1; respawn(m, !offline); h.target = null;
+  const gh = { x:m.x, y:m.y, z:m.z, ph:m.ph }; if (!fx.kill) fx.ghost = gh; else (fx.ghosts = fx.ghosts || []).push(gh); fx.kill = (fx.kill || 0) + 1; respawn(m, !offline); if (!side) h.target = null;
   if (h.wish && h.wish.k === 'zone' && h.zone === h.wish.z) h.wish.p++;
 }
 function step2(){
@@ -180,6 +180,7 @@ function step2(){
   // ---- 勇者出手 ----
   let sw = h.frozen ? 0 : 2 + (chance((s.spd + (st.spd > 0 ? 50 : 0)) / 100) ? 1 : 0); h.frozen = 0;
   const first = m.fresh; m.fresh = 0;
+  if (h.overflow) { if (first) { m.mhp -= h.overflow; fx.hits.push({ d:Math.round(h.overflow), p:[m.x, m.y] }); } h.overflow = 0; }
   if (br === 'lancer' && first) sw++;   // 長槍搆得遠：先出手
   if (h.cls === 'archer' && cd4) { sw += 2; sk('二連射'); }
   if (br === 'hunter' && cd4) { sw += L45 ? 4 : 2; sk(L45 ? '暴風箭雨' : '箭雨'); }
@@ -200,19 +201,22 @@ function step2(){
     if (M.fx === 'thorn') h.hp -= d * .03 / s.hp;
     if (br === 'fire') m.poi = 1;
     return d; };
+  // v18.2（21:34 開發者：普通攻擊一次一隻，技能才會打到旁邊的怪）：範圍技能打到目標旁邊（40 以內）最多 2 隻
+  const nearby = () => mons.filter(o => o !== m && o.z === h.zone && !(o.born && performance.now() - o.born < 1500) && Math.hypot(o.x - m.x, o.y - m.y) < 40).slice(0, 2);
+  const splash = (dmg, list) => (list || nearby()).forEach(o => { const MO = monOf(h.zone, o); if (o.mhp == null || o.mmax !== MO.hp) { o.mhp = MO.hp; o.mmax = MO.hp; }
+    const d = dmg * rand(.85, 1.15) * (1 - MO.df); o.mhp -= d; fx.hits.push({ d:Math.max(1, Math.round(d)), p:[o.x, o.y], aoe:1 });
+    if (o.mhp <= 0) monKilled(h, o, MO, r, fx, true); });
   if (h.cls === 'mage' && cd4) { hit(1.5, false); sk('火球'); }
-  if (br === 'fire' && L30) { hit(L45 ? 1.6 : .8); sk(L45 ? '隕石' : '爆炎'); }
+  const quick = h.quick; h.quick = 0;   // 上一隻剛倒、提早開始的交手：小爆炎還沒好
+  if (br === 'fire' && L30 && !quick) { hit(L45 ? 1.6 : .8); sk(L45 ? '隕石' : '爆炎'); splash(s.atk * (L45 ? 1.6 : .8) * 1.15 * .5, nearby().slice(0, 1)); }   // 爆炎、隕石：炸到旁邊一隻（一半傷害）
+  if (br === 'hunter' && cd4) splash(s.atk * .8 * (L45 ? 4 : 2) * .5);   // 箭雨：旁邊的也被射到
   if (br === 'rogue' && L45 && cd3 && S.gold >= 20) { S.gold -= 20; hit(3); sk('金錢鏢'); }
   if (m.poi && br === 'fire' && m.mhp > 0) m.mhp -= m.mmax * .05;   // 毒霧
-  let k = 0, combo = 0, dead = false, chain = 0;
-  const killChain = () => {   // 打倒了：剩下的揮擊接著打旁邊下一隻（連鎖閃電把多的傷害傳下去，最多連 3 隻）
-    while (m.mhp <= 0 && !dead) {
-      const over = br === 'ice' && L30 && chain < 3 ? Math.min(-m.mhp, m.mmax) : 0, prev = m; chain++; fx.seg[fx.seg.length - 1].dead = 1; monKilled(h, m, M, r, fx);
-      const nx = k < sw || over > 0 ? mons.filter(o => o !== prev && o.z === h.zone && !(o.born && performance.now() - o.born < 1500) && Math.hypot(o.x - h.x, o.y - h.y) < 150).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0] : null;
-      if (!nx) { dead = true; break; }
-      m = nx; M = monOf(h.zone, m); m.mmax = M.hp; m.mhp = M.hp - over; m.fresh = 0; h.target = m; h.tx = m.x; h.ty = m.y;
-      fx.seg.push({ x:m.x, y:m.y, mhp0:Math.max(0, m.mhp) / m.mmax, mmax:m.mmax, from:fx.hits.length });
-    } };
+  let k = 0, combo = 0, dead = false;
+  // v18.2（21:30 開發者：打到旁邊的怪很不自然）：打倒就停，沒揮完的換成時間——下一次交手提早開始（h.credit），收入照模擬
+  const killChain = () => { if (m.mhp > 0 || dead) return; dead = true; fx.seg[0].dead = 1;
+    if (br === 'ice' && L30) { const over = Math.min(-m.mhp, m.mmax), nb = nearby()[0]; if (nb) splash(over, [nb]); else h.overflow = over; }   // 連鎖閃電：多的傷害電到旁邊那隻（旁邊沒有就留給下一隻）
+    h.credit = sw > 0 ? clamp((sw - k) / sw, 0, .5) : 0; h.quick = h.credit > 0 ? 1 : 0; monKilled(h, m, M, r, fx); };
   killChain();   // 火球、爆炎、毒霧就打倒了
   while (!dead && k < sw) {
     k++;
@@ -229,6 +233,7 @@ function step2(){
     if (chance(cmb / 100) && (br === 'hunter' ? combo < 4 : combo < 1)) { combo++; sw++; fx.hits[fx.hits.length - 1].cmb = 1; }
     killChain();
   }
+  if (br === 'sword' && L30 && cd3) splash(s.atk * sw * .25);   // 旋風斬：轉一圈掃到旁邊
   if (fx.kill && huntThings(h)) return;
   if (!dead && h.target === m) {
     // ---- 怪物回擊 ----
@@ -371,7 +376,8 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
   let hp = hp0, cur = null, mhp = 0, first = true, frozen = 0, poison = [], poi = false, carry = 0, inj = null, nd = 0, rt = 0, fi = 0, kills = 0, gold = 0;
   const next = () => { cur = foes[fi++] || null; if (cur) { mhp = cur.hp; first = true; poi = false; } };
   next();
-  for (let n = 0; n < rounds && cur; n++) {
+  let T = 0, used = 1, over = 0;
+  for (let n = 0; T < rounds && cur; n++, T += used) { used = 1;
     const cd2 = n % 2 === 1, cd3 = n % 3 === 2, cd4 = n % 4 === 3, cd5 = n % 5 === 4;
     if (br === 'knight' && cd5) st.blk = 2; if (br === 'assassin' && cd5) st.spd = 2; if (br === 'rogue' && cd5) st.eva = 2;
     if (br === 'lancer' && L30 && cd5) st.nc = 2; if (br === 'ice' && cd4) st.nc = Math.max(st.nc, L45 ? 2 : 1);
@@ -385,17 +391,19 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
       const cr = cr0 != null ? cr0 : Math.random() < (s.cri + (br === 'xbow' && L30 ? 10 : 0)) / 100; if (cr) d *= s.crd;
       if (br === 'fire') { d *= 1.15; poi = true; } if (br === 'priest' && cur.ud) d *= 2;
       d *= 1 - cur.df * (br === 'xbow' && L30 ? 0 : br === 'lancer' && j >= 2 ? .5 : 1); if (cur.fx === 'shell' && chance(.2)) d *= .3; mhp -= d; };
-    if (h.cls === 'mage' && cd4) hit(1.5, false); if (br === 'fire' && L30) hit(L45 ? 1.6 : .8);
+    const spl = d => { const nx = foes[fi]; if (nx) nx.hp -= d * (1 - nx.df); };   // 範圍技能：打到下一隻（排在後面的那隻）
+    if (h.cls === 'mage' && cd4) hit(1.5, false); if (br === 'fire' && L30) { hit(L45 ? 1.6 : .8); spl(s.atk * (L45 ? 1.6 : .8) * 1.15 * .5); }
+    if (br === 'hunter' && cd4) spl(s.atk * .8 * (L45 ? 4 : 2) * .5); if (br === 'sword' && L30 && cd3) spl(s.atk * sw * .25);
     if (poi && br === 'fire') mhp -= cur.hp * .05;
     let k = 0, combo = 0;
-    while (cur && k < sw) { k++; let mul = mult, cr = null;
+    while (cur && mhp > 0 && k < sw) { k++; let mul = mult, cr = null;
       if (k === 1) { if (h.cls === 'warrior' && cd4) mul *= 2; if (br === 'xbow' && cd4) { cr = true; if (L45) mul *= 4 / s.crd; } if (br === 'lancer' && first) mul *= 1.5; if (br === 'assassin' && L30 && cd2) cr = true; }
       if (br === 'sword' && L45 && cd3) cr = true;
       hit(mul, cr);
       if (Math.random() < (s.cmb + (br === 'hunter' && L30 ? 20 : 0)) / 100 && (br === 'hunter' ? combo < 4 : combo < 1)) { combo++; sw++; }
-      let ch = 0; while (cur && mhp <= 0) { const over = br === 'ice' && L30 && ch++ < 3 ? Math.min(-mhp, cur.hp) : 0; kills++; gold += cur.g || 0; hp = Math.min(1, hp + s.reg / 100); next(); if (cur) mhp -= over; } }   // 剩下的揮擊接著打下一隻
+      if (mhp <= 0) break; }
     first = false;
-    if (!cur) break;
+    if (mhp <= 0) { over = br === 'ice' && L30 ? Math.min(-mhp, cur.hp) : 0; kills++; gold += cur.g || 0; hp = Math.min(1, hp + s.reg / 100); used = sw > 0 ? Math.max(.33, k / sw) : 1; next(); if (cur) mhp -= over; continue; }   // v18.2：打倒就停，沒揮完的換成時間
     if (cur.fx === 'regen') mhp = Math.min(cur.hp, mhp + cur.hp * .05);
     const charge = cur.boss && n % cur.every === cur.every - 1;
     const skip = st.nc > 0 || (br === 'ice' && chance(.2)) || (br === 'lancer' && chance(.15)) || (cur.fx === 'slow' && n % 3 === 2);
