@@ -619,7 +619,7 @@ function aExp(a, n){
   const m = relOf(a).find(r => r.t === 'mentor' && r.jr === uidOf(a)); if (m) n *= 1.15;   // 師徒：後輩經驗加成
   if (relOf(a).some(r => r.t === 'rival')) n *= 1.1;
   a.exp += n;
-  while (a.exp >= expNeed(a.lv)) { a.exp -= expNeed(a.lv); a.lv++; if (a.lv % 5 === 0) a.log.push({ d:S.day, age:a.age, t:`升到 Lv${a.lv}` }); }
+  while (a.exp >= expNeed(a.lv)) { a.exp -= expNeed(a.lv); a.lv++; if (a.lv % 5 === 0) a.log.push({ d:S.day, age:a.age, t:`升到 Lv${a.lv}` }); if (typeof artistJob === 'function' && [15, 30, 45].includes(a.lv)) artistJob(a); }   // v18：藝人也轉職
 }
 // v17.100：藝人經驗改成照區域怪物給固定量（跟主力一樣，等級越高升越慢）。
 // 主力白天打怪一個月約 10 隻；藝人拿同一區的 7 成。

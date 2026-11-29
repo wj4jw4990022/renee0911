@@ -747,3 +747,13 @@ QH.hello = function(i){
   if (i === 0) adj('mood', 3); else if (i === 2) { adj('mood', -3); adj('trust', -1); }
   if (h.act === 'idle' && hourOf() < 12 && h.bedDays <= 0) { startHunt(0); say(i === 2 ? pickS(['……好啦，我這就去', '知道了，馬上出發']) : pickS(['好！那我出發囉', '那我去草原看看！'])); }
 };
+
+// ================= v18：旗下藝人轉職（Lv15 來問你走哪條路；Lv30、45 自己往上轉） =================
+function artistJob(a){
+  if (!a.job) { const bs = BRANCHES_OF(a.cls);
+    if (offline) { a.br = autoBranch(a); a.job = 1; aLog(a, `轉職成為${jobName(a)}`); return; }
+    ask('aJob', `（旗下藝人${a.name}到 Lv15 了，想去神殿轉職。該走哪條路？）`, [...bs.map(k => `${BRANCH[k].n[0]}（${BRANCH[k].d.split('；')[0]}）`), '讓他自己決定'], { id:a.uid }, 3); return; }
+  if (a.job < 3 && a.br && a.lv >= JOB_LV[a.job + 1]) { a.job++; aLog(a, `轉職成為${jobName(a)}`); if (!offline) ev('good', '轉職', `旗下藝人${a.name}成為「${jobName(a)}」`); }
+}
+QH.aJob = function(i, d){ const a = arById(d.id); if (!a || a.job) return; const bs = BRANCHES_OF(a.cls), own = i >= 0 && i < bs.length;
+  a.br = own ? bs[i] : autoBranch(a); a.job = 1; if (own) aAdj(a, 'trust', 3); aLog(a, `轉職成為${jobName(a)}`); ev('good', '轉職', `旗下藝人${a.name}成為「${jobName(a)}」`); };
