@@ -9,7 +9,8 @@ def mons(z):
     for nm, t, df, ev, sp, sk, rate, ud in M[z]:
         hm, am, _, rm = T[t]
         if nm == '稻草人': hm *= 1.15; am *= .6
-        out.append(dict(nm=nm, hp=bh * hm, atk=ba * am, df=df / 100, ev=ev / 100, sp=sp, rate=rate, ud=ud, exp=e * rm, gold=g * rm))
+        zk = .7 if z == 6 else 1
+        out.append(dict(nm=nm, hp=bh * hm, atk=ba * am, df=df / 100, ev=ev / 100, sp=sp, rate=rate, ud=ud, exp=e * rm * zk, gold=g * rm * zk))
     return out
 ROUNDS = 13
 CARRY = 1; RISK = 1; INJ_K = 0.4; INJ_0 = 0.04
@@ -17,7 +18,7 @@ PW = ns['pw']
 ZPW = []
 def month(s, b, z, R):
     ms = mons(z); rates = [m['rate'] for m in ms]
-    r0 = s['pw'] / ZPW[z]; RM = 1 if not RISK else (1 if r0 >= 1.3 else 1.6 if r0 >= .85 else 2.5)
+    r0 = s['pw'] / ZPW[z]; RM = 1 if not RISK else (1 if r0 >= 1.3 else 1.6 if r0 >= .85 else 2.0)
     hp = s['hp']; pots = 2; K = G = E = 0; hits = 0; inj = None; nd = 0; rt = 0; pu = 0
     cur = None; mhp = 0; first = True; frozen = 0; poison = []
     spear = b == '槍兵' and s.get('job', 0) >= 2

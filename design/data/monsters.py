@@ -49,13 +49,14 @@ for (n,D,e,g),(lv,s) in zip(ZN,ENTRY):
 a('\n## 三、28 種怪\n')
 for z,(zn,(bh,ba)) in enumerate(zip(ZN,base)):
     n,D,e,g=zn
-    a(f"### {n}（難度 {D}，每隻基本經驗 {e}、金幣 {g}）\n")
+    a(f"### {n}（難度 {D}，每隻基本經驗 {e}、金幣 {g}{'；收穫打七折（11/29 依建議）' if z==6 else ''}）\n")
     a('| 怪物 | 強弱 | 出現 | 血量 | 攻擊 | 防禦 | 閃避 | 經驗 | 金幣 | 特色 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |')
     for nm,t,df,ev,sp,sk,rate,ud in M[z]:
         hm,am,_,rm=T[t]
         if nm=='稻草人': hm*=1.15; am*=.6
         hp=bh*hm; atk=ba*am
-        a(f"| {nm} | {t} | {rate}% | {hp:,.0f} | {atk:,.0f} | {df}% | {ev}% | {e*rm:,.0f} | {g*rm:,.0f} | {sk} |")
+        zk=.7 if z==6 else 1
+        a(f"| {nm} | {t} | {rate}% | {hp:,.0f} | {atk:,.0f} | {df}% | {ev}% | {e*rm*zk:,.0f} | {g*rm*zk:,.0f} | {sk} |")
     el=M[z][2][0]
     a(f"\n精英「{el}王」：血 {bh*4:,.0f}、攻擊 {ba*1.5:,.0f}（普通怪的 4 倍血、1.5 倍攻擊），經驗 {e*12:,}、金幣 {g*30:,}（照現在）。\n")
 a('## 四、魔王\n')
