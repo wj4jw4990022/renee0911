@@ -325,12 +325,12 @@ function statDiff(h, fn){ const a = hStats(h), b0 = JSON.stringify([h.wpn, h.wf,
   return ['atk', 'hp', 'df', 'spd', 'cri', 'eva', 'cmb', 'reg', 'blk'].map(k => [k, b[k] - a[k]]).filter(([, d]) => Math.abs(d) >= .5); }
 const diffTxt = ds => ds.map(([k, d]) => `<b class="${d > 0 ? 'cg' : 'cr'}">${statTxt(k, d)}</b>`).join('　') || '<span class="mu">沒有變化</span>';
 function gearRows(h){
-  const eq = eqOf(h);
+  const eq = eqOf(h);   // 注意：statDiff 會換掉 h.eq，下面每格都重新拿
   return `<div class="pb ofc"><b class="f16">其他裝備</b>${GSLOTS.map(slot => { const G = gDef(h, slot); if (!G) return '';
-    const it = eq[slot], nx = (it.m || 0) + 1, price = gPrice(slot);
+    const it = eqOf(h)[slot], nx = (it.m || 0) + 1, price = gPrice(slot);
     const cur = `<b class="f16"${it.r ? ` style="color:${RARE[it.r].c};text-shadow:0 1px 0 #3b2616"` : ''}>${esc(gName(h, slot, it))}</b>`;
     if (nx > 3) return `<div class="ofr zr">${IC('防具', 1)}<span class="f14 mu">${G.n}</span>${cur}<span class="rsp"></span><span class="f14 cg">到頂了</span></div>`;
-    const q = quote(price[nx], 'agent'), ds = statDiff(h, () => { eq[slot] = { m:nx, r:0, x:[] }; });
+    const q = quote(price[nx], 'agent'), ds = statDiff(h, () => { eqOf(h)[slot] = { m:nx, r:0, x:[] }; });
     return `<div class="ofr zr" style="flex-wrap:wrap">${IC('防具', 1)}<span class="f14 mu">${G.n}</span>${cur}<span class="eqar">→</span><b class="f16">${esc(G.ln[nx])}</b><span class="rsp"></span>${priceBtn(`data-b="g_${slot}"`, q.p, S.gold < q.p)}<div class="f14" style="width:100%;padding-left:22px">${diffTxt(ds)}${it.r ? '<span class="mu">（換掉會失去稀有的附帶能力）</span>' : ''}</div></div>`; }).join('')}</div>`;
 }
 function buyGear(slot){ const h = H(), eq = eqOf(h), G = gDef(h, slot); if (!G) return; const it = eq[slot], nx = (it.m || 0) + 1; if (nx > 3) return;
