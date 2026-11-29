@@ -86,7 +86,7 @@ const $ = id => document.getElementById(id);
 // ================= 資料 =================
 const zD = z => ZONES[z].D * (S && S.surge > S.day ? 1.5 : 1) * (S && S.weather === 'storm' ? 1.25 : S && S.weather === 'snow' ? 1.1 : 1);
 const ZONES = [   // v17.33：mon＝各區代表怪（有菁英版的那隻強敵，和 design/monsters 的圖一致）
-  { n:'草原', D:8,    exp:4,  gold:6,  mon:'野豬', rect:[150, 92, 360, 212],  c:'#5c8f47', mc:'#7bd17a', map:'out' },
+  { n:'草原', D:6,    exp:4,  gold:6,  mon:'野豬', rect:[150, 92, 360, 212],  c:'#5c8f47', mc:'#7bd17a', map:'out' },
   { n:'森林', D:39,  exp:14, gold:16, mon:'哥布林', rect:[0, 0, 150, 212],     c:'#2f5a2c', mc:'#9aa0ad', map:'out' },
   { n:'荒地', D:88, exp:40, gold:42, mon:'木乃伊', rect:[150, 0, 360, 92],    c:'#8a7a58', mc:'#e8e2d0', map:'out' },
   { n:'礦坑',   D:166,  exp:72,  gold:75,  mon:'骷髏礦工', rect:[0, 0, 140, 125],    c:'#5a524a', mc:'#a89a88', map:'far' },

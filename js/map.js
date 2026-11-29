@@ -436,15 +436,23 @@ function drawMons(now, view){
       if (Math.abs(h.x - m.x) > gap + 4 && !S.paused) { m.x += Math.sign(h.x - m.x) * 8 * dt; kind = 'idle'; }   // 迎上來
       if (fx && fx.tg === m) { const p = Math.max(0, now - fx.t) / 1000;
         if (p > .3 && p < .55) { kind = 'hurt'; f = p < .42 ? 1 : 0; dx = (left ? 1 : -1) * 2; }
-        else if (fx.hurt && !fx.kill && p > .65 && p < .9) { kind = 'attack'; f = Math.min(2, Math.floor((p - .65) / .08)); } } }
+        else if ((m.atkT === fx.t || (fx.hurt && !fx.kill)) && p > .65 && p < .9) { kind = 'attack'; f = Math.min(2, Math.floor((p - .65) / .08)); } } }
+    else if (h && h.act === 'hunt' && h.fighting && h.zone === m.z && Math.hypot(m.x - h.x, m.y + 4 - h.y) < AGGRO_R * 1.4) {   // v18.3：附近的怪主動圍上來打勇者（不再繞開）
+      const sd = m.x >= h.x ? 1 : -1, gap = monHalf(type) + 13 + (tg && Math.sign(tg.x - h.x) === sd ? 12 : 0);
+      left = h.x < m.x; m.mob = 1;
+      if (Math.abs(h.x - m.x) > gap + 3 && !S.paused) { m.x += Math.sign(h.x - m.x) * 10 * dt; }
+      else if (Math.abs(h.x - m.x) < gap - 3 && !S.paused) { m.x += sd * 10 * dt; }
+      m.wx = m.x;
+      if (fx && m.atkT === fx.t) { const p = Math.max(0, now - fx.t) / 1000; if (p > .65 && p < .9) { kind = 'attack'; f = Math.min(2, Math.floor((p - .65) / .08)); } } }
     else if (!S.paused) {   // 閒晃
+      m.mob = 0;
       if (m.wx == null) m.wx = m.x;
       const lim = monHalf(type) + 12;   // v17.107：讓開的距離照怪的大小，而且要快（原本 22 格內、每秒 5 格，勇者走過去常穿過怪）
-      if (h && h.act === 'hunt' && m !== h.target && h.zone === m.z && Math.abs(m.x - h.x) < lim && !m.dodge) { const [a, b] = monSlot(m); let w = m.x + (m.x >= h.x ? 1 : -1) * (lim + 10); if (w < a || w > b) w = m.x + (m.x >= h.x ? -1 : 1) * (lim + 10) * 2; m.wx = clamp(w, a, b); m.dodge = 1; }   // 別擋在勇者身上
+      if (false && h && h.act === 'hunt' && m !== h.target && h.zone === m.z && Math.abs(m.x - h.x) < lim && !m.dodge) { const [a, b] = monSlot(m); let w = m.x + (m.x >= h.x ? 1 : -1) * (lim + 10); if (w < a || w > b) w = m.x + (m.x >= h.x ? -1 : 1) * (lim + 10) * 2; m.wx = clamp(w, a, b); m.dodge = 1; }   // 別擋在勇者身上
       if (Math.abs(m.wx - m.x) < .5) { if (Math.random() < dt * .25) { const [sa, sb] = monSlot(m), w = clamp(m.x + rand(-18, 18), sa, sb); if (!(h && h.act === 'hunt' && h.zone === m.z && Math.abs(w - h.x) < 22)) m.wx = w; } }
       else { m.x += Math.sign(m.wx - m.x) * Math.min(Math.abs(m.wx - m.x), (m.dodge ? 26 : 5) * dt); left = m.wx < m.x; if (Math.abs(m.wx - m.x) < .5) m.dodge = 0; } }
     // v17.107：勇者走過去時，旁邊的怪往後退一步（站到路的後面，勇者從前面經過），走遠了再回來
-    const pass = h && m !== tg && h.act === 'hunt' && h.zone === m.z && Math.abs(m.x - h.x) < monHalf(type) + 22 && Math.abs(m.y + 4 - h.y) < 9;
+    const pass = h && m !== tg && !m.mob && h.act === 'hunt' && h.zone === m.z && Math.abs(m.x - h.x) < monHalf(type) + 22 && Math.abs(m.y + 4 - h.y) < 9;
     m.oy = (m.oy || 0) + ((pass ? Math.min(0, h.y - 10 - (m.y + 4)) : 0) - (m.oy || 0)) * Math.min(1, dt * 14);   // 退到勇者後面（怪物畫在勇者前面一層會不對）
     ctx.globalAlpha = a; drawMonster(ctx, type, m.x + dx, Math.round(m.y + 4 + m.oy), kind, f, false, left, m.ph); ctx.globalAlpha = 1; });
   // 剛被打倒的那隻：原地被擊退、壓扁、淡出
