@@ -12,6 +12,7 @@
 | `index.html` | 頁面骨架，依序載入下面的檔案 |
 | `css/style.css` | 全部樣式 |
 | `js/data.js` | 基本設定、資料表（區域、職業、個性、天賦、寶物、事務所等級、NPC） |
+| `js/combat.js` | v18：新戰鬥系統——九種能力（`hStats`）、戰力（`power2`）、10 個分支（`BRANCH`）、裝備 7 格、28 種怪（`MON2`）、每天打怪（`step2`）、任務／精英／魔王真的打（`fightSim`、`simMission`）、技能（`SKILL`）、傷害數字（`drawHuntFx`）。數字從 design-wip `design/data/stats.py`、`monsters.py` 來 |
 | `js/sim.js` | 狀態、每天的流程、戰鬥、傷病、事件、人際、委託、結局與下一代 |
 | `js/art.js` | 圖檔資料：Kenney 角色、表情泡泡、裝備圖示、斜角建築、怪物（v17.33，由 `tools/build_art.py` 產生，不要手改） |
 | `js/map.js` | 地圖、鏡頭、角色／怪物／建築造型、任務演出、交通、事件小窗格 |
@@ -26,6 +27,6 @@
 
 注意：
 
-- 幾個 js 檔共用同一個全域範圍，`index.html` 裡的載入順序不能換（data → sim → art → map → ui → life → main）。
+- 幾個 js 檔共用同一個全域範圍，`index.html` 裡的載入順序不能換（data → combat → sim → art → map → ui → life → main）。
 - 接手先看 `交接_從這裡開始.md`；討論決議與待辦在 `docs/`。
 - 改版時把 `index.html` 裡每個檔名後面的 `?v=` 一起改掉，玩家才不會讀到瀏覽器快取的舊檔。
