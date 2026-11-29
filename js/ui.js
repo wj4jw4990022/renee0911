@@ -296,7 +296,7 @@ function shopView(h){
   const fN = k => (k === 'w' ? h.wf : h.af) || 0;
   const forgeRow = k => { const n = fN(k), c = forgeCost(n), pr = Math.round(FORGE_P[n] * 100);
     return `<div class="eqb"><span class="num"${TIPA('上升', '鍛造強化', `每強化一級${k === 'w' ? '攻擊 +6%' : '防禦 +1.5%'}。成功率 ${pr}%${n >= 3 ? '，失敗會退一級' : '，失敗不會退'}`)}>${IC('上升', 2)}<span class="f22">成功 ${pr}%</span>${n >= 3 ? '<small class="dg">失敗退一級</small>' : ''}</span>${priceBtn(`data-b="f${k}"`, c, S.gold < c)}</div>`; };
-  return out + up('w', h.wpn) + up('a', h.arm) + (typeof gearRows === 'function' ? gearRows(h) : '');
+  return out + lootView(h);   // v18.6：鐵匠不賣裝備，改成倉庫（開箱）＋強化
 }
 function caravanItems(h){ const c = S.mt && S.mt.caravan; if (!c) return [];
   const it = [['pots', '遠方的藥水 ×3', `身上的藥水 +3 瓶（最多 ${POT_MAX} 瓶）`, 120], ['boost', '力量藥劑', `戰力永久 +5%（每次商隊限 1 瓶，一輩子最多 ${BOOST_MAX} 瓶；已喝 ${h.boostN || 0} 瓶）`, 900 + rkx() * 300]];
@@ -373,7 +373,7 @@ function updBadges(h){
   set('quest', due || ($('dQuest').classList.contains('on') ? '新' : 0), due ? '' : 'y');
   // v17.23：「買得起」要扣掉 3 個月開銷的預備金才算；第一代頭兩個月先不提醒買東西，讓新手先專心接任務
   const fresh = S.gen === 1 && S.day < 2, ok$ = p => !fresh && S.gold - p >= upkeep() * 3;
-  const nw = h.wpn + 1, na = h.arm + 1, aff = (nw < 4 && ok$(quote(WPN.price[nw], 'agent').p) ? 1 : 0) + (na < 4 && ok$(quote(ARM.price[na], 'agent').p) ? 1 : 0) + (S.mt && S.mt.caravan ? 1 : 0);
+  const aff = ((S.keys || 0) > 0 ? Math.min((S.ware || []).length, S.keys) : 0) + (S.mt && S.mt.caravan ? 1 : 0);   // v18.6：有鑰匙能開的寶箱
   set('gear', aff, 'g');
   const up = Object.keys(OFFICE).filter(k => (S.office[k] || 0) < officeMax() && ok$(officeCost(k, S.office[k] || 0))).length + ($('dOffice').classList.contains('on') ? 1 : 0) + (S.q && /^rv/.test(S.q.key) ? 1 : 0);
   set('office', up, up && $('dOffice').classList.contains('on') ? 'y' : 'g');
@@ -1350,7 +1350,7 @@ function renderSheet(){
         ${pushMsg ? `<div class="f14 dg">${esc(pushMsg)}</div>` : ''}
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v18.5</div>`;
+    html += `<div class="stFoot">勇者經紀人 v18.6</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });
@@ -1450,7 +1450,7 @@ function buy(k){ const g0 = S.gold; buy0(k); finAdd('shop', S.gold - g0); }
 function buy0(k){
   const h = H();
   if (k === 'horse') { if (typeof buyHorse === 'function') buyHorse(); return; }   // v17.102
-  if (k.startsWith('g_') && typeof buyGear === 'function') { buyGear(k.slice(2)); return; }   // v18：其他裝備
+  if (typeof lootBuy === 'function' && lootBuy(k)) return;   // v18.6：開箱、修鑰匙、強化
   if (k === 'rehab') { if (!h.addict || S.gold < 600) return; S.gold -= 600; h.addict = 0; h.bedDays = (h.bedDays || 0) + 2; affAdd('priest', 5); adj('trust', 6); ev('good', '戒癮', `${h.name}住進神殿，由艾琳修女陪著戒魔藥`); logLife('在神殿戒掉魔藥'); return; }
   if (k === 'w') { if (h.wpn >= 3) return; const p = quote(WPN.price[h.wpn + 1], 'agent').p; if (S.gold < p) return; S.gold -= p; S.smithDisc = 0; h.wpn++; adj('trust', 6); adj('mood', 10); say(`${WPN.n[h.wpn]}${WNAME[h.cls]}！謝謝老闆！`); logLife(`經紀人送了${WPN.n[h.wpn]}${WNAME[h.cls]}`); remember('gift'); affAdd('chen', 6); }
   if (k === 'a') { if (h.arm >= 3) return; const p = quote(ARM.price[h.arm + 1], 'agent').p; if (S.gold < p) return; S.gold -= p; S.smithDisc = 0; h.arm++; affAdd('chen', 4); adj('trust', 4); say(`穿上${ARM.n[h.arm]}，安心多了`); }

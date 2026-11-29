@@ -1083,6 +1083,8 @@ function resolveMission0(){
   const r = ratio(h, o.D) * compMul(o.comp) * teamMul(o), d = danger(r);
   const p = Math.min(.99, winP(r) + (typeof entrustP === 'function' ? entrustP(h) : 0));   // v17.103：託付 +5%
   if (winOf(o, p)) { compAfter(o, true, d.i); yr().mis++; if (!o.ag && !o.favor) affAdd('guild', 1);
+    if (o.boss || o.boss2 || o.rv) { giveChest(h, 2, 6, `打倒魔王後`); giveChest(h, 2, 6, `打倒魔王後`); gainKey(3, '打倒魔王'); }   // v18.6：寶箱、鑰匙
+    else if (o.z >= 0 && chance(.6)) { giveChest(h, Math.min(2, rollChestT(o.z) + (d.i >= 1 ? 1 : 0)), o.z, `完成「${o.n}」`); gainKey(ri(1, 2)); }
     const mine = o.reward ? earn(o.reward) : 0; gainExp(ZONES[o.z].exp * 8 * (o.D / zD(o.z)));
     addFame(o.boss ? 80 : o.rescue ? 15 : [3, 8, 20][d.i]);
     adj('mood', 15 + dw(h, 'status') * 10); adj('trust', d.i === 2 ? 10 : 4); adj('stress', d.i === 2 ? 8 : 0); wishHook('mission');
@@ -1843,13 +1845,7 @@ function heroShop(){
   while (h.pots < potWant && h.wallet >= potP() * (h.goal === 'etf' ? 3 : 1.5)) { h.wallet -= potP(); h.pots++; }
   const docC = 80 + h.lv * 20;
   if (h.health < (h.goal === 'health' ? 75 : 45) && h.wallet >= docC * (h.goal === 'etf' ? 2 : 1)) { h.wallet -= docC; h.health = clamp(h.health + 35, 0, 100); if (h.bedDays > 0) h.bedDays--; ev('warn', '自己看病', `${h.name}自己掏錢去看了醫生`); if (h.goal === 'health') clue('身體一點小狀況就去看醫生'); }
-  // 裝備：先補比較落後的那一件
-  const nw = h.wpn < 3 ? quote(WPN.price[h.wpn + 1], 'hero').p : Infinity, na = h.arm < 3 ? quote(ARM.price[h.arm + 1], 'hero').p : Infinity;
-  const wantP = h.goal === 'cert' ? .6 : h.goal === 'etf' ? .1 : .3;
-  if (Math.min(nw, na) < Infinity && chance(wantP)) {
-    if (na <= nw && spare() >= na * fac) { h.wallet -= na; h.arm++; ev('good', '自己買裝備', `${h.name}用自己的錢買了${ARM.n[h.arm]}`); talk(`我自己買了${ARM.n[h.arm]}！${WHY(h)}`); return; }
-    if (spare() >= nw * fac) { h.wallet -= nw; h.wpn++; ev('good', '自己買裝備', `${h.name}用自己的錢買了${WPN.n[h.wpn]}${WNAME[h.cls]}`); talk(`看！我自己買的${WPN.n[h.wpn]}${WNAME[h.cls]}，${WHY(h)}`); return; }
-  }
+  // v18.6：裝備只從寶箱開，勇者不會自己買裝備
   // 證照進修：自費進修
   const coachC = 150 + h.lv * 40;
   if (h.goal === 'cert' && spare() >= coachC * 1.3 && h.sta > 60 && ['idle', 'rest', 'home'].includes(h.act) && !h.trainDays && chance(.12)) {

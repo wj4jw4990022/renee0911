@@ -57,21 +57,19 @@ const jobName2 = h => { const b = brOf(h); return b ? b.n[Math.min(2, h.job - 1)
 
 // 九種能力
 function hStats(h){
-  const c = C2CLS[h.cls] || C2CLS.warrior, b = brOf(h), eq = eqOf(h), wt = WTYPE[wTypeOf(h)], job = h.job || 0;
+  const c = C2CLS[h.cls] || C2CLS.warrior, b = brOf(h), g = gearOf(h), wt = WTYPE[wTypeOf(h)], job = h.job || 0;
   // v18.3（21:42 開發者）：基礎只有攻擊、防禦、血量；速度、爆擊、閃避、連擊、回復、格擋從 0 開始，全靠裝備
-  const s = { df:c.df + h.lv * .3, spd:0, cri:0, eva:0, cmb:0, reg:0, blk:0 };
-  let hpp = 0;
-  const add = (k, v) => { if (k === 'hpp' || k === 'hp') hpp += v; else if (k in s) s[k] += v; };
+  const s = { df:c.df + h.lv * .3, spd:0, cri:0, eva:0, cmb:0, reg:0, blk:0, mpx:0 };
+  let hpp = 0, watk = 1;
+  const add = (k, v) => { if (k === 'hpp' || k === 'hp') hpp += v; else if (k === 'mp') s.mpx += v; else if (k === 'atkx') watk = v; else if (k in s) s[k] += v; };
   if (b && b.b.df) add('df', b.b.df);   // 分支只留防禦、血量加成
-  if ((h.wpn || 0) >= 1) Object.entries(wt.a).forEach(([k, v]) => add(k, v));   // 武器種類的附帶：鐵製以上才有
-  Object.entries(GEAR2).forEach(([slot, G]) => { const it = eq[slot] || { m:0 }; add(G.k, G.v[it.m || 0]); if (G.eva) add('eva', G.eva[it.m || 0]); (it.x || []).forEach(([k, v]) => add(k, v)); });
-  s.df += 1.5 * (h.af || 0);
-  const sb = subOf(h); if (sb && eq.sub) { add(SUB2[sb].k, SUB2[sb].v[eq.sub.m || 0]); (eq.sub.x || []).forEach(([k, v]) => add(k, v)); }
-  (h.wx || []).forEach(([k, v]) => add(k, v));   // 武器的稀有度附帶
+  // v18.6：裝備全部從寶箱來（js/loot.js）：主能力看寶箱的區域、顏色、強化；附帶看顏色
+  SLOTS7.forEach(sl => { const it = g[sl]; if (!it || (sl === 'sub' && !subOf(h))) return; itemMain(h, it).forEach(([k, v]) => add(k, v)); (it.x || []).forEach(([k, v]) => add(k, v)); });
+  if (g.w) Object.entries(wt.a).forEach(([k, v]) => add(k, v * (g.w.z >= 2 ? 1 : .5)));   // 武器種類的附帶（森林以前拿到的只有一半）
   if (hasP(h, 'iron')) s.df += 10;
   s.df += ch(h, 'guard') * 80;   // 古代護符 0.15 → +12%、人魚的鱗片 0.12 → +10%
   Object.keys(CAP2).forEach(k => { s[k] = clamp(s[k], 0, CAP2[k]); });
-  let atk = (8 + h.lv * 3.2) * MAT_ATK[h.wpn || 0] * wt.m * c.atk * JOB_ATK[job] * (1 + (h.wf || 0) * .06) * ageMul(h);
+  let atk = (8 + h.lv * 3.2) * watk * wt.m * c.atk * JOB_ATK[job] * ageMul(h);
   if (hasP(h, 'lame')) atk *= [.85, .9, .95][h.aid || 0];
   atk *= 1 + ch(h, 'pw') + (h.boost || 0) + ((h.sharp || 0) > S.day ? .03 : 0);
   if (h.sta < 20) atk *= .7; else if (h.sta < 40) atk *= .88;
@@ -153,7 +151,8 @@ function monKilled(h, m, M, r, fx, side){
   let g = M.gold * rand(.85, 1.15) * rm * mst; const e = M.exp * (r > 2 ? .5 : 1) * rm * mst;
   if (h.cls === 'thief' && chance(.3)) g *= 1.5;   // 偷竊
   if (h.br === 'rogue' && h.job >= 2 && chance(.3)) g *= 1.5;   // 神偷
-  if (chance([.001, .008, .025][danger(r).i])) findTreasure(h.zone);
+  if (chance(DROP_CHEST)) giveChest(h, rollChestT(h.zone), h.zone, `在${Z.n}`);   // v18.6：寶箱、鑰匙
+  if (chance(DROP_KEY)) gainKey(1);
   earn(g); gainExp(e);
   const s = hStats(h), heal = s.reg / 100; if (heal > 0 && h.hp < 1) { fx.heal = Math.round(Math.min(1 - h.hp, heal) * s.hp); h.hp = Math.min(1, h.hp + heal); }
   const gh = { x:m.x, y:m.y, z:m.z, ph:m.ph }; if (!fx.kill) fx.ghost = gh; else (fx.ghosts = fx.ghosts || []).push(gh); fx.kill = (fx.kill || 0) + 1; respawn(m, !offline); if (!side) h.target = null;
@@ -172,26 +171,29 @@ function step2(){
   h.flash = 1; h.rnd = (h.rnd || 0) + 1; C2_ROUNDS++;
   const fx = { t:performance.now(), tg:m, kill:0, hurt:0, hp0:h.hp, hits:[], took:[], heal:0, seg:[{ x:m.x, y:m.y, mhp0:m.mhp / m.mmax, mmax:m.mmax, from:0 }], skill:null }; if (!offline) HFX = fx;
   // ---- 技能狀態 ----
-  if (h.skDay !== S.day) { h.skDay = S.day; h.sk = { heal:2, guard:1, blk:0, spd:0, eva:0, nc:0 }; }
+  if (h.skDay !== S.day) { h.skDay = S.day; h.sk = { heal:2, guard:1, blk:0, spd:0, eva:0, nc:0 }; h.mpv = maxMp(h); }
   const st = h.sk, br = s.br, j = s.job, L15 = j >= 1, L30 = j >= 2, L45 = j >= 3, n = h.rnd, cd2 = n % 2 === 1, cd3 = n % 3 === 2, cd4 = n % 4 === 3, cd5 = n % 5 === 4;
   const sk = t => { if (!fx.skill) fx.skill = t; };
-  if (br === 'knight' && cd5) { st.blk = 2; sk('鐵壁'); }
-  if (br === 'assassin' && cd5) { st.spd = 2; sk('影分身'); }
-  if (br === 'rogue' && cd5) { st.eva = 2; sk('煙霧彈'); }
-  if (br === 'lancer' && L30 && cd5) { st.nc = 2; sk('龍之咆哮'); }
-  if (br === 'ice' && cd4) { st.nc = Math.max(st.nc, L45 ? 2 : 1); sk(L45 ? '暴風雪' : '冰凍'); }
-  const pure = br === 'priest' && L30 && cd4; if (pure) { sk('淨化'); h.poison = null; }
+  // v18.6：主動技能要花魔力（不夠就不放）；被動的（鷹眼、神偷…）不花
+  const MX = maxMp(h); h.mpMax = MX; if (h.mpv == null) h.mpv = MX; h.mpv = Math.min(MX, h.mpv + MX * .05);
+  const use = t => { const c = SKCOST[t] || 0; if (h.mpv < c) return false; h.mpv -= c; sk(t); return true; };
+  if (br === 'knight' && cd5 && use('鐵壁')) { st.blk = 2; }
+  if (br === 'assassin' && cd5 && use('影分身')) { st.spd = 2; }
+  if (br === 'rogue' && cd5 && use('煙霧彈')) { st.eva = 2; }
+  if (br === 'lancer' && L30 && cd5 && use('龍之咆哮')) { st.nc = 2; }
+  if (br === 'ice' && cd4 && use(L45 ? '暴風雪' : '冰凍')) { st.nc = Math.max(st.nc, L45 ? 2 : 1); }
+  const pure = br === 'priest' && L30 && cd4 && use('淨化'); if (pure) h.poison = null;
   // ---- 勇者出手 ----
   let sw = h.frozen ? 0 : 2 + (chance((s.spd + (st.spd > 0 ? 50 : 0)) / 100) ? 1 : 0); h.frozen = 0;
   const first = m.fresh; m.fresh = 0;
   if (h.overflow) { if (first) { m.mhp -= h.overflow; fx.hits.push({ d:Math.round(h.overflow), p:[m.x, m.y] }); } h.overflow = 0; }
   if (br === 'lancer' && first) sw++;   // 長槍搆得遠：先出手
-  if (h.cls === 'archer' && cd4) { sw += 2; sk('二連射'); }
-  if (br === 'hunter' && cd4) { sw += L45 ? 4 : 2; sk(L45 ? '暴風箭雨' : '箭雨'); }
-  if (br === 'sword' && L30 && cd3) { sw *= 2; sk('旋風斬'); }
+  if (h.cls === 'archer' && cd4 && use('二連射')) { sw += 2; }
+  if (br === 'hunter' && cd4 && use(L45 ? '暴風箭雨' : '箭雨')) { sw += L45 ? 4 : 2; }
+  if (br === 'sword' && L30 && cd3 && use('旋風斬')) { sw *= 2; }
   if (M.fx === 'ink' && chance(.2)) sw = Math.max(0, sw - 1);
   let mult = 1;
-  if (br === 'lancer' && L45 && cd5) { h.hp -= .1; mult = 2.5; sk('犧牲'); }
+  if (br === 'lancer' && L45 && cd5 && use('犧牲')) { h.hp -= .1; mult = 2.5; }
   if (br === 'assassin' && L45) mult *= 1.25;
   const hit = (mul, crit0, noMiss) => {   // 打一下；回傳傷害
     if (!noMiss && !pure && chance(M.ev)) { fx.hits.push({ miss:1, p:[m.x, m.y] }); return 0; }
@@ -210,11 +212,11 @@ function step2(){
   const splash = (dmg, list) => (list || nearby()).forEach(o => { const MO = monOf(h.zone, o); if (o.mhp == null || o.mmax !== MO.hp) { o.mhp = MO.hp; o.mmax = MO.hp; }
     const d = dmg * rand(.85, 1.15) * (1 - MO.df); o.mhp -= d; fx.hits.push({ d:Math.max(1, Math.round(d)), p:[o.x, o.y], aoe:1 });
     if (o.mhp <= 0) monKilled(h, o, MO, r, fx, true); });
-  if (h.cls === 'mage' && cd4) { hit(1.5, false); sk('火球'); }
+  if (h.cls === 'mage' && cd4 && use('火球')) { hit(1.5, false); }
   const quick = h.quick; h.quick = 0;   // 上一隻剛倒、提早開始的交手：小爆炎還沒好
-  if (br === 'fire' && L30 && !quick) { hit(L45 ? 1.6 : .8); sk(L45 ? '隕石' : '爆炎'); splash(s.atk * (L45 ? 1.6 : .8) * 1.15 * .5, nearby().slice(0, 1)); }   // 爆炎、隕石：炸到旁邊一隻（一半傷害）
+  if (br === 'fire' && L30 && !quick && use(L45 ? '隕石' : '爆炎')) { hit(L45 ? 1.6 : .8); splash(s.atk * (L45 ? 1.6 : .8) * 1.15 * .5, nearby().slice(0, 1)); }   // 爆炎、隕石：炸到旁邊一隻（一半傷害）
   if (br === 'hunter' && cd4) splash(s.atk * .8 * (L45 ? 4 : 2) * .5);   // 箭雨：旁邊的也被射到
-  if (br === 'rogue' && L45 && cd3 && S.gold >= 20) { S.gold -= 20; hit(3); sk('金錢鏢'); }
+  if (br === 'rogue' && L45 && cd3 && S.gold >= 20 && use('金錢鏢')) { S.gold -= 20; hit(3); }
   if (m.poi && br === 'fire' && m.mhp > 0) m.mhp -= m.mmax * .05;   // 毒霧
   let k = 0, combo = 0, dead = false;
   // v18.2（21:30 開發者：打到旁邊的怪很不自然）：打倒就停，沒揮完的換成時間——下一次交手提早開始（h.credit），收入照模擬
@@ -226,10 +228,10 @@ function step2(){
     k++;
     let mul = mult, cr = null;
     if (k === 1) {
-      if (h.cls === 'warrior' && cd4) { mul *= 2; sk('重擊'); }
-      if (br === 'xbow' && cd4) { cr = true; if (L45) mul *= 4 / s.crd; sk(L45 ? '致命一箭' : '瞄準'); }
-      if (br === 'lancer' && first) { mul *= 1.5; sk('突刺'); }
-      if (br === 'assassin' && L30 && cd2) { cr = true; sk('背刺'); }
+      if (h.cls === 'warrior' && cd4 && use('重擊')) { mul *= 2; }
+      if (br === 'xbow' && cd4 && use(L45 ? '致命一箭' : '瞄準')) { cr = true; if (L45) mul *= 4 / s.crd; }
+      if (br === 'lancer' && first && use('突刺')) { mul *= 1.5; }
+      if (br === 'assassin' && L30 && cd2 && use('背刺')) { cr = true; }
     }
     if (br === 'sword' && L45 && cd3) cr = true;   // 無雙
     hit(mul, cr);
@@ -272,7 +274,7 @@ function step2(){
   if (h.poison && h.poison.length) h.hp -= h.poison.shift();
   if (br === 'priest') h.hp = Math.min(1, h.hp + .02);
   if (br === 'knight' && L30) h.hp = Math.min(1, h.hp + .03);   // 聖光護體
-  if (br === 'priest' && h.hp < .5 && st.heal > 0) { st.heal--; fx.heal = Math.round(.25 * s.hp); h.hp = Math.min(1, h.hp + .25); sk('治癒'); }
+  if (br === 'priest' && h.hp < .5 && st.heal > 0 && use('治癒')) { st.heal--; fx.heal = Math.round(.25 * s.hp); h.hp = Math.min(1, h.hp + .25); }
   if (h.hp < .35 && h.pots > 0) { h.pots--; h.hp = Math.min(1, h.hp + .4); fx.pot = 1; }
   if (h.hp <= 0 && br === 'knight' && L45 && st.guard > 0) { st.guard = 0; h.hp = .01; sk('神聖守護'); }
   if (h.hp <= 0 && br === 'priest' && L45 && h.revDay !== S.day) { h.revDay = S.day; h.hp = .3; sk('復活'); }
@@ -343,9 +345,9 @@ const GSLOTS = ['head', 'hand', 'foot', 'acc', 'sub'];
 const gDef = (h, slot) => slot === 'sub' ? (subOf(h) ? SUB2[subOf(h)] : null) : GEAR2[slot];
 const gPrice = slot => slot === 'sub' ? SUB_PRICE : GEAR2[slot].price;
 const gName = (h, slot, it) => { const G = gDef(h, slot); return G ? (it.r ? RARE[it.r].n : '') + G.ln[it.m || 0] : ''; };
-const statTxt = (k, v) => `${STAT_N[k] || k} ${v >= 0 ? '+' : ''}${Math.round(v)}${k === 'atk' || k === 'hp' ? '' : '%'}`;
+const statTxt = (k, v) => `${STAT_N[k] || k} ${v >= 0 ? '+' : ''}${Math.round(v)}${k === 'atk' || k === 'hp' || k === 'mp' ? '' : '%'}`;
 // 換裝備會變多少：回傳 [[能力, 差], ...]（只列有變的）
-function statDiff(h, fn){ const a = hStats(h), b0 = JSON.stringify([h.wpn, h.wf, h.af, h.eq]); fn(); const b = hStats(h); const o = JSON.parse(b0); h.wpn = o[0]; h.wf = o[1]; h.af = o[2]; h.eq = o[3];
+function statDiff(h, fn){ gearOf(h); const a = hStats(h), b0 = JSON.stringify([h.wpn, h.wf, h.af, h.gear]); fn(); const b = hStats(h); const o = JSON.parse(b0); h.wpn = o[0]; h.wf = o[1]; h.af = o[2]; h.gear = o[3];
   return ['atk', 'hp', 'df', 'spd', 'cri', 'eva', 'cmb', 'reg', 'blk'].map(k => [k, b[k] - a[k]]).filter(([, d]) => Math.abs(d) >= .5); }
 const diffTxt = ds => ds.map(([k, d]) => `<b class="${d > 0 ? 'cg' : 'cr'}">${statTxt(k, d)}</b>`).join('　') || '<span class="mu">沒有變化</span>';
 function gearRows(h){
@@ -375,7 +377,7 @@ function statPanel(h){
   const s = hStats(h), row = (k, v, d) => `<span class="pb ns num s"${TIPA('戰力', STAT_N[k], d)} style="justify-content:space-between"><b class="f14">${STAT_N[k]}</b><b class="f16">${v}</b></span>`;
   const D = { atk:'每一下打出的傷害', hp:'被打到這麼多就瀕死', df:'每一下都少扣這麼多', spd:'多揮一下的機率', cri:'打出加倍傷害的機率', eva:'完全不被打到的機率', cmb:'打中後再補一下的機率', reg:'打倒一隻怪回的血', blk:'把一下擋掉大半的機率' };
   const sks = skillsOf(h), nxt = !h.job ? '（Lv15 轉職後解鎖分支技能）' : h.job < 3 ? `（Lv${JOB_LV[h.job + 1]} 解鎖下一個）` : '';
-  return `<div class="pb ofc"><b class="f16">能力</b><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:4px">${row('atk', Math.round(s.atk), D.atk)}${row('hp', Math.round(s.hp), D.hp)}${['df', 'spd', 'cri', 'eva', 'cmb', 'reg', 'blk'].map(k => row(k, Math.round(s[k]) + '%', D[k])).join('')}</div>
+  return `<div class="pb ofc"><b class="f16">能力</b><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:4px">${row('atk', Math.round(s.atk), D.atk)}${row('hp', Math.round(s.hp), D.hp)}${row('mp', `${Math.round(h.mpv ?? maxMp(h))}/${maxMp(h)}`, '放主動技能要花，每次交手回一點，睡覺補滿')}${['df', 'spd', 'cri', 'eva', 'cmb', 'reg', 'blk'].map(k => row(k, Math.round(s[k]) + '%', D[k])).join('')}</div>
     ${brOf(h) ? `<div class="f14 mu" style="margin-top:4px">${esc(BRANCH[h.br].d)}</div>` : ''}</div>
     <div class="pb ofc"><b class="f16">技能</b>${sks.map(([n, d]) => `<div class="ofr zr"><b class="f16" style="min-width:5em">${n}</b><span class="f14">${d}</span></div>`).join('')}<div class="f14 mu">${nxt}</div></div>`;
 }

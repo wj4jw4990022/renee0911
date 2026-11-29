@@ -10,7 +10,9 @@ let mons = [];
 const MON_N = 4;
 const monSlot = m => { const R = ZONES[m.z].rect, end = R[2] - 14 - (m.z === 2 || m.z === 6 ? 56 : 0), w = (end - R[0] - 14) / MON_N, i = (m.s ?? 0) % MON_N; return [R[0] + 14 + w * i + 9, R[0] + 14 + w * (i + 1) - 9]; };   // 每格左右各留 9，相鄰兩隻至少隔 18；荒地、魔王城右邊留給魔王
 function respawn(m, fade){ const R = ZONES[m.z].rect, [a, b] = monSlot(m); m.x = rand(a, b);
-  try { const h = S && H(); if (fade && h) for (let k = 0; k < 6 && Math.abs(m.x - h.x) < 34; k++) m.x = rand(a, b); } catch (e) {}   /* v17.107：重生不要冒在勇者身上 */ m.y = rand(R[1] + 14, R[3] - 14); m.ph = Math.random() * 6; m.wx = m.x; m.born = fade ? performance.now() : 0; }   // fade：剛重生的怪先藏起來再淡入
+  try { const h = S && H(), near = x => h && h.act === 'hunt' && h.zone === m.z && Math.abs(x - h.x) < 80;   /* v18.6：重生離勇者至少 80（原本會冒在勇者旁邊、馬上圍上來） */
+    for (let k = 0; k < 8 && near(m.x); k++) m.x = rand(a, b);
+    if (near(m.x)) { const lo = R[0] + 14, hi = R[2] - 14; m.x = h.x < (lo + hi) / 2 ? rand(Math.min(hi, h.x + 80), hi) : rand(lo, Math.max(lo, h.x - 80)); } } catch (e) {} m.y = rand(R[1] + 14, R[3] - 14); m.ph = Math.random() * 6; m.wx = m.x; m.born = fade ? performance.now() : 0; }   // fade：剛重生的怪先藏起來再淡入
 function initMons(){ mons = []; ZONES.forEach((Z, z) => { for (let i = 0; i < MON_N; i++) { const m = { z, s:i }; respawn(m); mons.push(m); } }); }
 const TREES = [[22,40],[70,96],[30,160],[118,30],[112,180],[60,20],[20,110],[95,140],[130,120],[45,70]];
 const ROCKS = [[180,30],[250,55],[320,25],[210,70],[300,70]];
@@ -539,15 +541,17 @@ function drawMap(now){
         if (fx && fx.charge) { const p = Math.max(0, now - fx.t) / 1000; if (p > 1.42 && p < 2.2) { ox = -d * Math.round(6 * Math.min(1, (p - 1.42) * 4) * (p < 1.9 ? 1 : (2.2 - p) / .3)); if (p < 1.75 && Math.floor(now / 60) % 2) ctx.globalAlpha = h.alpha * .35; } }   // v17.45：魔王反擊，被擊退
         else if (fx) { const p = Math.max(0, now - fx.t) / 1000; if (p > .1 && p < .4) ox = d * 2; if (fx.hurt && !fx.kill && p > .72 && p < .95) { ox = -d * 2; if (Math.floor(now / 60) % 2) ctx.globalAlpha = h.alpha * .35; } }   // 出手往前踏、被打到往後退＋閃
         drawHero(ctx, Math.round(hx0 + ox), Math.round(hy0) - (ride || 0), lying, now); if (RIDE_FRONT) drawRideSpr(ctx, RIDE_FRONT[0], RIDE_FRONT[1], RIDE_FRONT[2], RIDE_FRONT[3], RIDE_AX); ctx.globalAlpha = h.alpha * vfa;
-        if (fx && foe && !fx.charge) { const p = Math.max(0, now - fx.t) / 1000; if (p > .22 && p < .42) { const k = (p - .22) / .2, cx = hx0 + d * 10, cy = hy0 - 8; ctx.strokeStyle = `rgba(255,255,255,${1 - k * .7})`; ctx.lineWidth = 1.6; ctx.beginPath();   // 揮砍弧線
+        if (fx && foe && !fx.charge) { let p = Math.max(0, now - fx.t) / 1000; if (fx.hits) { p = -1; fx.hits.forEach((x, i) => { const q = (now - (fx.t + 120 + i * HIT_GAP - 60)) / 1000; if (q >= 0 && q < .2) p = .22 + q; }); }   // v18.6：每打一下一道刀光
+          if (p > .22 && p < .42) { const k = (p - .22) / .2, cx = hx0 + d * 10, cy = hy0 - 8; ctx.strokeStyle = `rgba(255,255,255,${1 - k * .7})`; ctx.lineWidth = 1.6; ctx.beginPath();   // 揮砍弧線
           if (d > 0) ctx.arc(cx, cy, 9, -1.3, -1.3 + 2.4 * Math.min(1, k * 1.6)); else ctx.arc(cx, cy, 9, Math.PI + 1.3 - 2.4 * Math.min(1, k * 1.6), Math.PI + 1.3); ctx.stroke(); } } }
       if (h.act === 'hunt') { const fx = hfxOn(h, now), hp = fx && fx.hurt && Math.max(0, now - fx.t) < 720 ? fx.hp0 : h.hp;   // 血條等怪物打到才掉
-        ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(hx0 - 12, hy0 + 4, 24, 3); ctx.fillStyle = hp > .5 ? '#6fcf97' : hp > .25 ? '#ffb347' : '#ff7b7b'; ctx.fillRect(hx0 - 12, hy0 + 4, 24 * clamp(hp, 0, 1), 3); }
+        ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(hx0 - 12, hy0 + 4, 24, 3); ctx.fillStyle = hp > .5 ? '#6fcf97' : hp > .25 ? '#ffb347' : '#ff7b7b'; ctx.fillRect(hx0 - 12, hy0 + 4, 24 * clamp(hp, 0, 1), 3);
+          if (h.mpMax) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(hx0 - 12, hy0 + 7.5, 24, 2); ctx.fillStyle = '#59a8ff'; ctx.fillRect(hx0 - 12, hy0 + 7.5, 24 * clamp((h.mpv ?? h.mpMax) / h.mpMax, 0, 1), 2); } }   // v18.6：魔力條
       if (SCN && view !== 'vil') drawScnHero(now, hx0, hy0);
       if (h.mission && h.mission.comp && npc(h.mission.comp) && h.act === 'mission' && !MSPOT[h.mission.ag]) { ctx.fillStyle = '#c8b0ff'; ctx.fillRect(hx0 - 18, hy0 - 12, 7, 8); ctx.fillStyle = '#e8b98a'; ctx.fillRect(hx0 - 17, hy0 - 17, 5, 5); }
       ctx.globalAlpha = 1;
       if (BUB.cur && BUB.h === h && BUB.cur.until > now) bub = [BUB.cur.t, hx0, hy0, lying ? 12 : 18];   // v18：名字移到腳下，泡泡貼頭頂   // v17.110：腳底＋頭頂高度（有名牌時在名牌上面）
-      if (cam.z > 1.4 && vfa > .5) heroTag(ctx, h.name, hx0, hy0 + (lying ? 3 : h.act === 'hunt' ? 7.5 : 2));   // v18：勇者的名字放腳下（打怪時緊貼血條下面）
+      if (cam.z > 1.4 && vfa > .5) heroTag(ctx, h.name, hx0, hy0 + (lying ? 3 : h.act === 'hunt' ? 10 : 2));   // v18：勇者的名字放腳下（打怪時緊貼血條下面）
     }
   }
   drawArtists(now, 'vil', hm); drawArtists(now, 'wild', hm);
@@ -643,17 +647,14 @@ function huntThings(h){
   const mt = S.mt; if (!mt) return false; const z = h.zone, Z = ZONES[z];
   const ci = mt.chests.findIndex(c => c.z === z);
   if (ci >= 0 && chance(.25)) { mt.chests.splice(ci, 1); const r = Math.random();
-    if (r < .12 && typeof dropRare === 'function') dropRare(h, 1, `${h.name}在${Z.n}的寶箱裡`);   // v18：稀有裝備
-    else if (r < .55) { const g = Math.round(Z.gold * ri(10, 20)); earn(g); ev('good', '寶箱', `${h.name}在${Z.n}打開寶箱，裡面有 ${fmt(g)} 金`); }
-    else if (r < .8) { h.pots += 2; ev('good', '寶箱', `${h.name}在${Z.n}的寶箱裡找到兩瓶藥水`); }
-    else if (r < .92) { const k = Object.keys(TREASURES).find(k => TREASURES[k].z === z && !h.charms.includes(k)); if (k) findTreasure(z); else { const g = Math.round(Z.gold * 25); earn(g); ev('good', '寶箱', `${h.name}在${Z.n}找到一個大寶箱，裡面有 ${fmt(g)} 金`); } }
+    if (r < .9) { giveChest(h, Math.min(2, rollChestT(z) + (chance(.3) ? 1 : 0)), z, `在${Z.n}的草叢裡`); if (chance(.5)) gainKey(1); }   // v18.6：地圖上的寶箱帶回去開
     else { ev('warn', '寶箱', `${Z.n}的寶箱是陷阱！`); injure('light', '打開寶箱時被機關彈到'); return true; }
     if (!offline && chance(.5)) say(pickS(['有寶箱！', '今天運氣不錯', '寶箱！我最喜歡開寶箱了'])); }
   if (mt.lost && mt.lost.z === z && chance(.3)) { mt.lost = null; const g = ri(100, 300) + z * 60; h.wallet += g; addFame(5); adj('mood', 6);
     ev('good', '救人', `${h.name}在${Z.n}找到迷路的旅人，對方塞了 ${g} 金當謝禮`); if (!offline) say(pickS(['找到迷路的人了，還好沒事', '他說他已經在裡面繞三天了'])); }
   if (mt.elite && mt.elite.z === z && chance(.25)) { const e0 = mt.elite; mt.elite = null;
     const EF = eliteFight(h, z), win = EF.cleared;   // v18：真的打（普通怪 4 倍血、1.5 倍攻擊）
-    const res = () => { if (win) { const g = Math.round(Z.gold * 30); earn(g); gainExp(Z.exp * 12); addFame(8); remember('elite', { n:Z.mon }); if (typeof dexAdd === 'function') dexAdd(ZONES.indexOf(Z), 'e'); ev('good', '精英怪', `${h.name}在${Z.n}打倒了精英${Z.mon}王！拿到 ${fmt(g)} 金`); logLife(`打倒${Z.n}的精英${Z.mon}王`); if (!offline) say(pickS(['精英怪被我打倒了！', '剛剛那隻好大……但我贏了'])); if (typeof dropRare === 'function' && chance(.5)) dropRare(h, 1 + (z >= 3 ? 1 : 0), `${h.name}從精英${Z.mon}王身上`); }
+    const res = () => { if (win) { const g = Math.round(Z.gold * 30); earn(g); gainExp(Z.exp * 12); addFame(8); remember('elite', { n:Z.mon }); if (typeof dexAdd === 'function') dexAdd(ZONES.indexOf(Z), 'e'); ev('good', '精英怪', `${h.name}在${Z.n}打倒了精英${Z.mon}王！拿到 ${fmt(g)} 金`); logLife(`打倒${Z.n}的精英${Z.mon}王`); if (!offline) say(pickS(['精英怪被我打倒了！', '剛剛那隻好大……但我贏了'])); giveChest(h, Math.min(2, rollChestT(z) + 1), z, `從精英${Z.mon}王身上`); gainKey(1); }
     else if (EF.light || EF.heavy || EF.nd) injure(EF.heavy || EF.nd ? 'heavy' : 'light', `在${Z.n}被精英${Z.mon}王打傷`); else { h.hp = Math.max(.05, EF.hp); ev('warn', '精英怪', `${h.name}打不過${Z.n}的精英${Z.mon}王，先撤了`); }
     if (win) h.hp = Math.max(.05, EF.hp); };
     if (!offline) { eliteDuel(h, e0, win, res); return true; }   // v17.45：當場演完再出結果
@@ -1040,8 +1041,11 @@ function drawSprite(c, h, x, y, lying, now, opt){
   if (lying) kind = 'down';
   else if (opt && opt.atk) { kind = 'attack'; f = Math.floor(now / 100) % 6; }
   else if (opt && opt.atkT != null && now >= opt.atkT && now - opt.atkT < 600) { kind = 'attack'; f = Math.min(5, Math.floor((now - opt.atkT) / 100)); }   // v17.49：指定這一下揮擊的時間（村子裡的鬥技場）
+  else if (!opt && heroFx(h, now) && heroFx(h, now).hits) { const fx = heroFx(h, now), wp = EQ_WP[h.cls] || 'sword';   // v18.6：每打一下揮一次（跟跳出來的數字對上）
+    const FR = { sword:[0, 1, 2, 3, 4], bow:[1, 2, 3], staff:[1, 2, 3], dagger:[0, 1] };
+    fx.hits.forEach((x, i) => { const t0 = fx.t + 120 + i * HIT_GAP - 130; if (now >= t0 && now < t0 + HIT_GAP) { const L = wp === 'dagger' && i % 2 ? [2, 3] : FR[wp] || FR.sword; kind = 'attack'; f = L[Math.min(L.length - 1, Math.floor((now - t0) / HIT_GAP * L.length))]; } }); }
   else if (!opt && heroFx(h, now) && !heroFx(h, now).charge && Math.max(0, now - heroFx(h, now).t) < 600) { const t0 = heroFx(h, now).t; kind = 'attack'; f = Math.min(5, Math.floor(Math.max(0, now - t0) / 100)); }   // v17.35：每回合揮一次
-  else if ((h.act === 'hunt' || (h.act === 'mission' && h.mission && !MSPOT[h.mission.ag] && !(SCN && !SCN.off))) && h.flash > 0) { kind = 'attack'; f = Math.floor(now / 100) % 6; }
+  else if (!(h.act === 'hunt' && HFX && HFX.hits && now - HFX.t < 3000) && (h.act === 'hunt' || (h.act === 'mission' && h.mission && !MSPOT[h.mission.ag] && !(SCN && !SCN.off))) && h.flash > 0) { kind = 'attack'; f = Math.floor(now / 100) % 6; }
   else if (opt ? opt.crouch : heroCrouch(h, now)) kind = 'crouch';
   else if (moving) { kind = 'walk'; f = Math.floor(now / 140) % 4; }
   const expr = opt && opt.expr || exprOf(h), cv = kenCanvas(h, kind, f, expr), sc = opt && opt.scale || KEN_SCALE;

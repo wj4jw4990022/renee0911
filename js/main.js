@@ -172,7 +172,7 @@ function simulate(dt){
   if (S.t >= DAY_SEC) {
     S.t = 0; dayEnd();
     if (['dead', 'retired', 'left', 'dying'].includes(H().act)) return;
-    S.day++; dayStart(); planTimed(); if (!offline) { save(); renderAll(); }
+    S.day++; dayStart(); if (typeof lootDay === 'function') lootDay(); planTimed(); if (!offline) { save(); renderAll(); }
   }
 }
 // v17.101：有事慢、沒事快。畫面上有演出時時鐘放慢到 1/3，讓動畫演完；問你問題時時鐘停住（等你回答或 15 秒到）
