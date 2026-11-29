@@ -295,7 +295,8 @@ function critText(t, x, y, sz, a){   // 爆擊：黃字紅框（外面再一圈�
   ctx.fillStyle = '#3b2616'; for (let dx = -3; dx <= 3; dx++) for (let dy = -3; dy <= 3; dy++) if (Math.abs(dx) + Math.abs(dy) >= 3) ctx.fillText(t, X + dx, Y + dy);
   ctx.fillStyle = '#e8402f'; for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) if (dx || dy) ctx.fillText(t, X + dx, Y + dy);
   ctx.fillStyle = '#ffe14d'; ctx.fillText(t, X, Y); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1; }
-const HIT_GAP = 170, HIT_LIFE = 650, TOOK_AT = 720;
+const HIT_GAP = 170, HIT_LIFE = 900, TOOK_AT = 720, RISE = 30;   // v18.4（22:06 開發者）：數字從頭上往上飄、慢慢淡出（勇者、怪物都一樣）
+const fade = k => k < .35 ? 1 : 1 - (k - .35) / .65;
 function drawHuntFx(now){
   const h = H(), fx = HFX; if (!fx || h.act !== 'hunt' || !fx.hits || heroHidden(h) || heroMap(h) === 'vil') return;
   if (typeof pref !== 'undefined' && !pref.fx) return;
@@ -314,17 +315,17 @@ function drawHuntFx(now){
   // 打出去的數字（3 倍速不顯示）
   if (!fast) fx.hits.forEach((x, i) => { const a0 = age - 120 - i * HIT_GAP; if (a0 < 0 || a0 > HIT_LIFE) return;
     const [mx, my] = S2((x.p || [fx.tg.x])[0], (x.p || [0, fx.tg.y])[1]);
-    const k = a0 / HIT_LIFE, a = k > .7 ? (1 - k) / .3 : 1, X = mx + 2 + (i % 2 ? 6 : -4), Y = my - 19 * z - k * 12;
+    const k = a0 / HIT_LIFE, a = fade(k), X = mx + (i % 2 ? 8 : -6), Y = my - 18 * z - k * RISE;
     if (x.miss) dmgText('沒中', X, Y, '#d8d0c0', 14, a); else if (x.crit) critText(String(x.d), X, Y - 2, 32, a); else dmgText(String(x.d), X, Y, '#ffffff', 24, a); });
   // 被打的數字、閃避、格擋
   fx.took.forEach((x, j) => { const a0 = age - TOOK_AT - j * HIT_GAP; if (a0 < 0 || a0 > HIT_LIFE) return;
-    const k = a0 / HIT_LIFE, a = k > .7 ? (1 - k) / .3 : 1, X = hx - 17 * z, Y = hy - 11 * z - k * 10;
+    const k = a0 / HIT_LIFE, a = fade(k), X = hx + [0, 26, -26, 13, -13][j % 5], Y = hy - 21 * z - (fx.skill && age < 1100 ? 22 : 0) - (j % 2) * 8 - k * RISE;   // v18.4：被打的扣血顯示在勇者頭上
     if (x.eva) dmgText('閃！', X, Y, '#f4f0e6', 20, a);
-    else if (x.blk) { dmgText('擋！', X, Y - 2, '#a8d8ff', 20, a); dmgText('-' + x.d, X + 2, Y + 18, '#a8d8ff', 14, a); }
+    else if (x.blk) { dmgText('擋！', X - 6, Y, '#a8d8ff', 20, a); dmgText('-' + x.d, X + 22, Y + 2, '#a8d8ff', 14, a); }
     else dmgText('-' + x.d, X, Y, '#ff6b5a', 24, a); });
   // 回復（打倒後）
-  if (fx.heal && !fast) { const a0 = age - endT - 80; if (a0 >= 0 && a0 < HIT_LIFE) { const k = a0 / HIT_LIFE, a = k > .7 ? (1 - k) / .3 : 1;
-    dmgText('+' + fx.heal, hx - 17 * z, hy - 11 * z - k * 10, '#7ee08a', 24, a);
+  if (fx.heal && !fast) { const a0 = age - endT - 80; if (a0 >= 0 && a0 < HIT_LIFE) { const k = a0 / HIT_LIFE, a = fade(k);
+    dmgText('+' + fx.heal, hx, hy - 21 * z - k * RISE, '#7ee08a', 24, a);
     ctx.globalAlpha = a; ctx.fillStyle = '#7ee08a'; for (const [dx, dy] of [[-8, -6], [7, -10], [-4, -14], [9, -3]]) { const x = hx + dx * z * .7, y = hy + dy * z * .7 - k * 6; ctx.fillRect(x - 1, y - 3, 2, 6); ctx.fillRect(x - 3, y - 1, 6, 2); } ctx.globalAlpha = 1; } }
   // 技能名稱：頭頂黃框（約 1 秒）
   if (fx.skill && age < 1100) { const a = age > 850 ? (1100 - age) / 250 : 1; ctx.globalAlpha = a; ctx.font = '13px Cubic11, sans-serif';
