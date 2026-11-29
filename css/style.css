@@ -1093,3 +1093,12 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .walb { align-self:flex-start; display:flex; align-items:center; gap:4px; padding:4px 10px; margin-top:4px; background:var(--paper); color:var(--text); }
 #app .sb .walb.on { background-color:var(--paper2); }
 #app .sb .walg { margin-top:6px; }
+/* v17.105：拍賣會倒數 */
+#mission .auct { display:flex; align-items:center; gap:6px; margin-top:8px; }
+#mission .auct .pbar { flex:1; } #mission .auct .pbar i { background:var(--gold); transition:width .1s linear; }
+#mission .auct b { min-width:36px; text-align:right; }
+#mission .auc3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin:10px 0 2px; }
+#mission .auc3 .pbw { display:flex; flex-direction:column; align-items:stretch; gap:2px; text-align:center; margin:0; min-width:0; }
+#mission .auc3 .pbtn b { font-size:18px; }
+#mission .auc3 .pbtn, #mission .auc3 .cmdb { width:100%; justify-content:center; min-height:44px; }
+#mission .auc3 small { color:var(--mu, #8a6f55); font-size:12px; }

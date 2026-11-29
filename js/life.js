@@ -388,9 +388,17 @@ function raceTick(h){
   ask('race', `（今年的賽馬大會開始報名了。${h.name}和「${h.horse.name}」要參加嗎？）`, ['報名，全力衝', '報名，穩穩跑', '不報名'], {}, 1);
 }
 QH.race = function(i){ const h = H(); if (i === 2) return raceRun(null); const mode = i === 0 ? 'full' : 'safe';
-  ask('raceBet', `（要下注嗎？）`, ['押自己的馬 300', '押冷門 300', '不下注'], { mode }, 1); };
-QH.raceBet = function(i, d){ raceRun(d.mode, i); };
-function raceRun(mode, bet = 2){
+  ask('raceBet', `（要下注嗎？）`, ['押自己的馬', '押冷門', '不下注'], { mode }, 1); };
+// v17.105：下注金額自己選（錢不夠的金額不列；來不及回＝不下注）
+const RACE_BETS = [100, 300, 1000, 3000];
+QH.raceBet = function(i, d){
+  if (i < 0 || i === 2) return raceRun(d.mode, 2);
+  const am = RACE_BETS.filter(v => v <= S.gold); if (!am.length) { sys('（事務所的錢不夠下注）'); return raceRun(d.mode, 2); }
+  ask('raceAmt', `（${i === 0 ? '押自己的馬' : '押冷門'}，要押多少？）`, am.map(v => `${fmt(v)} 金`), { mode:d.mode, bet:i, am }, 1);
+};
+QH.raceAmt = function(i, d){ raceRun(d.mode, i < 0 ? 2 : d.bet, i < 0 ? 0 : d.am[i]); };
+function raceRun(mode, bet = 2, amt = 300){
+  if (!(bet >= 0 && bet < 2) || !(amt > 0)) bet = 2;
   const h = H(), sp = x => 40 + (x.horse.bond || 0) * .45 + (x.sta || 60) * .15;
   const ents = [];
   if (mode) ents.push({ me:1, n:`${h.name}和「${h.horse.name}」`, ex:sp(h) * (mode === 'full' ? 1.1 : 1), who:h });
@@ -401,9 +409,9 @@ function raceRun(mode, bet = 2){
   ents.forEach(e => { e.v = e.ex + rand(0, 28); e.odds = clamp(1.5 + exRank.indexOf(e) * 1.3, 1.5, 8); });
   const res = ents.slice().sort((a, b) => b.v - a.v), win = res[0];
   let gold = 0, lines = [];
-  if (bet === 0 && mode) { const me = ents.find(e => e.me); gold = win === me ? Math.round(300 * me.odds) - 300 : -300; }
-  if (bet === 1) { const cold = exRank[exRank.length - 1]; gold = win === cold ? Math.round(300 * cold.odds) - 300 : -300; }
-  if (bet < 2) { S.gold += gold; finAdd('other', gold); lines.push(`下注${gold >= 0 ? '贏了 ' + fmt(gold) : '輸了 ' + fmt(-gold)} 金`); }
+  if (bet === 0 && mode) { const me = ents.find(e => e.me); gold = win === me ? Math.round(amt * me.odds) - amt : -amt; }
+  if (bet === 1) { const cold = exRank[exRank.length - 1]; gold = win === cold ? Math.round(amt * cold.odds) - amt : -amt; }
+  if (bet < 2 && (bet === 1 || mode)) { S.gold += gold; finAdd('other', gold); lines.push(`下注${gold >= 0 ? '贏了 ' + fmt(gold) : '輸了 ' + fmt(-gold)} 金`); }
   if (win.who) { const w = win.who; w.horse.bond = Math.min(100, w.horse.bond + 10); pfAdd(w, 20);
     if (w === h) { addFame(20); S.gold += 500; finAdd('other', 500); adj('mood', 15); logLife(`和「${h.horse.name}」拿下賽馬大會冠軍`); } else { aAdj(w, 'mood', 10); }
     ents.filter(e => e.who && e.who !== w).forEach(e => { if (e.who === h) adj('mood', w !== h && AR().includes(w) ? -8 : -3); else aAdj(e.who, 'mood', -6); }); }
@@ -472,15 +480,26 @@ function auctionTick(h){
   S.auc = { lots:lots.slice(0, 3), i:0, cur:0, by:null, bidders, log:[] }; S.auc.cur = S.auc.lots[0].base;
   aucShow();
 }
+// v17.105：每次輪到你出價有 8 秒（現實時間），時間到＝放棄（你最高時＝不加價，等著成交）
+const AUC_SEC = 8; let aucT = null;
+function aucStop(){ if (aucT) { clearInterval(aucT); aucT = null; } }
 function aucShow(){
+  aucStop();
   const A = S.auc, L = A && A.lots[A.i]; if (!L) { if (A) aucEnd(); return; }
   const me = A.by === 'me', p10 = Math.round(A.cur * 1.1), p30 = Math.round(A.cur * 1.3);
   openPop(`${pSec('寶物', `第 ${A.i + 1} / ${A.lots.length} 件：${L.n}`)}<div class="f14 mu">${esc(L.d)}</div>
     <div class="ofr"><span class="num">${IC('金幣', 2)}<b class="f22">${fmt(A.cur)}</b></span><span class="rsp"></span><b class="f16 ${me ? 'cg' : 'mu'}">${A.by ? (me ? '你出價最高' : A.by + '出價最高') : '起標價'}</b></div>
     ${A.log.length ? pList(A.log.slice(-4).map(t => `<div class="prw"><span class="f14">${esc(t)}</span></div>`)) : ''}
-    <div class="cmdg">${priceBtn('data-ab="1.1"', p10, me || S.gold < p10, me ? '你最高' : '')}${priceBtn('data-ab="1.3"', p30, me || S.gold < p30, '')}<button class="pb ns cmdb" data-ab="0"><b class="f16">${me ? '等對方出價' : '放棄'}</b></button></div>`, '王都拍賣會', '寶物', 1);
-  $('mBox').querySelectorAll('[data-ab]').forEach(b => b.onclick = () => { const m = +b.dataset.ab; closeMission(); setTimeout(() => aucBid(m), 30); });
-  $('popOk').onclick = $('popX').onclick = () => { closeMission(); setTimeout(() => aucBid(0), 30); };
+    <div class="auc3">${priceBtn('data-ab="1.1"', p10, me || S.gold < p10, '加一成')}${priceBtn('data-ab="1.3"', p30, me || S.gold < p30, '加三成')}<span class="pbw"><button class="pb ns cmdb" data-ab="0"><b class="f16">${me ? '等著' : '放棄'}</b></button><small>${me ? '你出價最高' : '不要了'}</small></span></div>
+    <div class="auct">${IC('時間', 1)}<span class="pbar"><i id="aucBar" style="width:100%"></i></span><b class="f14" id="aucSec">${AUC_SEC} 秒</b></div>`, '王都拍賣會', '寶物', 1);
+  $('popOk').style.display = 'none';   // 拍賣中不放「知道了」（容易誤會），叉叉＝放棄
+  const go = m => { aucStop(); closeMission(); setTimeout(() => aucBid(m), 30); };
+  $('mBox').querySelectorAll('[data-ab]').forEach(b => b.onclick = () => go(+b.dataset.ab));
+  $('popOk').onclick = $('popX').onclick = () => go(0);
+  const t0 = performance.now();
+  aucT = setInterval(() => { const bar = $('aucBar'); if (!bar || !$('mission').classList.contains('on')) { aucStop(); return; }
+    const left = Math.max(0, AUC_SEC - (performance.now() - t0) / 1000); bar.style.width = (left / AUC_SEC * 100) + '%'; bar.style.background = left < 3 ? '#e84537' : '';
+    $('aucSec').textContent = Math.ceil(left) + ' 秒'; if (left <= 0) go(0); }, 100);
 }
 function aucBid(m){
   const A = S.auc, L = A.lots[A.i];
@@ -501,7 +520,7 @@ function aucWin(L, p){
   if (L.k === 'gold') { const g = Math.round(p * rand(1.1, 1.5)); S.gold += g; finAdd('other', g); A.log.push(`轉賣拿回 ${fmt(g)}`); }
   adj('mood', 6);
 }
-function aucEnd(){ const A = S.auc; S.auc = null; openPop(pList(A.log.map(t => `<div class="prw"><span class="f14">${esc(t)}</span></div>`)), '拍賣會結束', '寶物', 1); renderAll(); }
+function aucEnd(){ aucStop(); const A = S.auc; S.auc = null; openPop(pList(A.log.map(t => `<div class="prw"><span class="f14">${esc(t)}</span></div>`)), '拍賣會結束', '寶物', 1); renderAll(); }
 
 // =====================================================================
 // 8 村子防衛戰（先做文字版）
