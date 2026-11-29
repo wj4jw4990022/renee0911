@@ -759,7 +759,7 @@ QH.aJob = function(i, d){ const a = arById(d.id); if (!a || a.job) return; const
   a.br = own ? bs[i] : autoBranch(a); a.job = 1; if (own) aAdj(a, 'trust', 3); aLog(a, `轉職成為${jobName(a)}`); ev('good', '轉職', `旗下藝人${a.name}成為「${jobName(a)}」`); };
 
 // ================= v18：一開始選勇者（11/29 定案：四種職業各一位，都是最基本數值、沒有天賦，不給換一批；草圖 design/ui/草圖_選勇者.png） =================
-const PICK_INFO = { warrior:['血量、防禦', '速度'], archer:['速度、連擊', '防禦'], mage:['攻擊、爆擊', '血量'], thief:['閃避、打怪多拿錢', '攻擊略低'] };
+const PICK_INFO = { warrior:['血量、防禦', '攻速'], archer:['攻速、連擊', '防禦'], mage:['攻擊、爆擊', '血量'], thief:['閃避、打怪多拿錢', '攻擊略低'] };
 function startPick(){
   const used = new Set(), cs = ['warrior', 'archer', 'mage', 'thief'].map(k => { let c, n = 0; do { c = newHero({ cls:k }); } while (used.has(c.name) && n++ < 20); used.add(c.name); c.perks = []; return c; });
   S.pick = cs;
@@ -786,5 +786,5 @@ function pickHero(i){
   say(`你好！我是${h.name}，${CLS[h.cls].n}。聽說你會幫我安排一切？請多指教！`);
   ask('hello', '我們先從草原開始，可以嗎？', ['當然，慢慢來', '嗯', '別廢話，賺錢要緊'], {}, 2);
   S.plan = 1; save(); renderFeed(); renderAll();
-  if (typeof wipeNow !== 'undefined' && wipeNow) openPop(`<div class="f16" style="line-height:1.7">遊戲換成新的戰鬥系統：勇者有了九種能力（攻擊、血量、防禦、速度、爆擊、閃避、連擊、回復、格擋），怪物有血、會跳傷害數字，轉職有 10 條路、每條路有自己的技能，裝備變成 7 格。<br>舊的進度、歷代和相簿已經收起來（設定 › 存檔看得到），這一局從頭開始。</div>`, '新版本', IC('驚嘆', 2), true);
+  if (typeof wipeNow !== 'undefined' && wipeNow) openPop(`<div class="f16" style="line-height:1.7">遊戲換成新的戰鬥系統：勇者有了十種能力（攻擊、血量、防禦、速度、爆擊、閃避、連擊、回復、格擋），怪物有血、會跳傷害數字，轉職有 10 條路、每條路有自己的技能，裝備變成 7 格。<br>舊的進度、歷代和相簿已經收起來（設定 › 存檔看得到），這一局從頭開始。</div>`, '新版本', IC('驚嘆', 2), true);
 }

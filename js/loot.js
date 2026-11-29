@@ -6,12 +6,13 @@ const ICOL = [{ n:'普通', c:'#e8e2d4', tx:'#8a8070' }, { n:'優良', c:'#6ccf6
 const COL_BASE = [1, 1.1, 1.2, 1.35, 1.5], COL_EXTRA = [0, 1, 1, 2, 3], COL_RANGE = [null, [2, 4], [4, 7], [4, 7], [6, 10]];
 const ZMAT = [0, 0, 1, 1, 2, 2, 3];
 const WATK_Z = [1, 1.3, 1.6, 2.1, 2.6, 3.4, 4.2];
-const SLOT_BASE = { body:{ k:'df', v:[4, 8, 12, 17, 22, 27, 32] }, head:{ k:'hpp', v:[4, 8, 12, 17, 22, 28, 35] }, hand:{ k:'cri', v:[2, 3, 4, 5.5, 7, 8.5, 10] },
-  foot:{ k:'spd', v:[2, 3, 5, 6.5, 8, 10, 12], k2:'eva', v2:[1, 1.5, 2, 3, 4, 5, 6] }, acc:{ k:'reg', v:[1, 1.5, 3, 4, 5, 6.5, 8], k2:'mp', v2:[4, 6, 8, 11, 14, 17, 20] } };
+const SLOT_BASE = { body:{ k:'df', v:[4, 8, 12, 17, 22, 27, 32] }, head:{ k:'hpp', v:[4, 8, 12, 17, 22, 28, 35] }, hand:{ k:'cri', v:[2, 3, 4, 5.5, 7, 8.5, 10], k2:'hit', v2:[1, 1.5, 2, 3, 4, 5, 6] },   // v18.14：手套多一項命中
+ 
+  foot:{ k:'aspd', v:[2, 3, 5, 6.5, 8, 10, 12], k2:'eva', v2:[1, 1.5, 2, 3, 4, 5, 6] }, acc:{ k:'reg', v:[1, 1.5, 3, 4, 5, 6.5, 8], k2:'mp', v2:[4, 6, 8, 11, 14, 17, 20] } };
 const SUB_BASE = { shield:{ k:'blk', v:[4, 6, 8, 10, 12, 14, 16] }, quiver:{ k:'cmb', v:[3, 4.5, 6, 8, 10, 12, 14] }, book:{ k:'cri', v:[2, 3, 4, 5.5, 7, 8.5, 10], k2:'mp', v2:[6, 9, 12, 16, 20, 25, 30] } };
 const SLOT_N = { w:'武器', body:'衣服', head:'頭盔', hand:'手套', foot:'鞋子', acc:'飾品', sub:'副手' };
 const SLOTS7 = ['w', 'body', 'head', 'hand', 'foot', 'acc', 'sub'];
-const XPOOL = ['df', 'spd', 'cri', 'eva', 'cmb', 'reg', 'hpp', 'mp'];
+const XPOOL = ['df', 'aspd', 'hit', 'cri', 'eva', 'cmb', 'reg', 'hpp', 'mp'];
 const CHEST = [{ n:'木箱', p:1, ic:'wood' }, { n:'銀箱', p:.8, ic:'silver' }, { n:'金箱', p:.5, ic:'gold' }];
 const CHEST_Z = [[.9, .1, 0], [.9, .1, 0], [.6, .35, .05], [.6, .35, .05], [.3, .5, .2], [.3, .5, .2], [0, .5, .5]];
 const CHEST_COL = [[.6, .35, .05, 0, 0], [0, .4, .45, .15, 0], [0, 0, .4, .45, .15]];
