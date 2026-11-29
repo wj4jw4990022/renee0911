@@ -176,18 +176,19 @@ function simulate(dt){
   }
 }
 // v17.101：有事慢、沒事快。畫面上有演出時時鐘放慢到 1/3，讓動畫演完；問你問題時時鐘停住（等你回答或 15 秒到）
-const SLOW_MUL = 1 / 3;
+const SLOW_MUL = 1 / 3, TRAIN_FAST = 3;
 function slowMul(){
   if (offline || !S) return 1;
   try {
     const h = H(), now = performance.now(); if (!h) return 1;
     if (S.q) return 0;
+    if (h.act === 'train') return TRAIN_FAST;   // v18.8 開發者：特訓一個月約 40 秒（1 倍速）
     if (typeof ELX !== 'undefined' && ELX) return SLOW_MUL;   // 精英怪對戰
     if (heroFx(h, now)) return SLOW_MUL;   // 打怪交手、任務演出、路上遭遇
     if (CH) return SLOW_MUL;   // 抓小偷
     if (tourRound() >= 0) return SLOW_MUL;   // 武鬥大會
     if (arenaMode(h) || plazaMode(h)) return SLOW_MUL;   // 鬥技場、廣場舞台
-    if (lzNow(h) && heroMap(h) === 'vil' && !V.inside) return SLOW_MUL;   // 收工後的休閒（人在外面時）
+    if (lzNow(h) && !S.lz.dm && heroMap(h) === 'vil' && !V.inside) return SLOW_MUL;   // v18.8：夜間任務白天的休閒不放慢（原本整個白天 1/3 速）   // 收工後的休閒（人在外面時）
   } catch (e) {}
   return 1;
 }

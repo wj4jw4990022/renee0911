@@ -1487,7 +1487,8 @@ function vilStreet(){ if (VSTREET) return VSTREET; const c = document.createElem
 // 委託分成「通勤」（每天回家）和「出差」（在外紮營）；村子裡的事務所任務只在固定時段工作。
 // 只改作息和畫面，不改數值；成敗在接任務時就決定好了（preRoll），最後一天收工時當場結算。
 const TRIP_N = /跨國|出巡|使節|護送公主/;
-const SLOT = { endorse:[9, 14], meet:[13, 17], variety:[9, 14], arena:[9, 14], trial:[8, 18], smith:[10, 15], coach:[9, 14], charity:[13, 17], banquet:[20, 24], patrol:[20, 26] };   // v17.92 開發者：巡邏 20 點到凌晨 2 點（hourOf 24 以後是隔天凌晨）   // 事務所任務的工作時段（v17.86 開發者指定）
+const SLOT = { endorse:[9, 11], meet:[13, 15], variety:[9, 11], arena:[9, 11], trial:[8, 18], smith:[10, 12], coach:[9, 11], charity:[13, 15],   // v18.8 開發者：表演類縮短成 2 小時（整段照樣放慢）
+  banquet:[20, 24], patrol:[20, 26] };   // v17.92 開發者：巡邏 20 點到凌晨 2 點（hourOf 24 以後是隔天凌晨）   // 事務所任務的工作時段（v17.86 開發者指定）
 const MSG_TALK = ['praise', 'warn', 'cheer', 'scold', 'heart'];   // 出門在外時還能用的互動（傳訊息）
 function mKind(o){
   if (!o) return null;
