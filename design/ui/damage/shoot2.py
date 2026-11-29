@@ -23,9 +23,11 @@ async def main():
           const m = ms[0]; m.x = h.x + 26; m.y = h.y; window.SKM = m; h.target = m; ms.slice(1).forEach(o => { o.x = h.x + 160 + Math.random() * 60; }); })()""")
         await pg.add_script_tag(path=HERE + '/overlay2.js')
         await pg.wait_for_timeout(500)
-        for v in range(1, 10):
+        for v in list(range(1, 10)) + [10, 11, 12]:
             await pg.evaluate(f"SKV = {v}; FXQ.length = 0"); await pg.wait_for_timeout(400)
+            if v == 11: await pg.evaluate("(()=>{const e=document.getElementById('act'); window.SKEL=e; e.dataset.o=e.textContent; e.textContent='重擊！'; e.style.color='#b07800'; e.style.fontWeight='bold'; const w=document.getElementById('actw'); w.dataset.o=w.style.background; w.style.background='#ffe14d';})()")
             await pg.screenshot(path=OUT + f'v{v}.png')
+            if v == 11: await pg.evaluate("(()=>{const e=SKEL; e.textContent=e.dataset.o; e.style.color=''; e.style.fontWeight=''; document.getElementById('actw').style.background='';})()")
         pos = await pg.evaluate("(()=>{const h=H(), r=cv.getBoundingClientRect(), k=r.width/360; return [r.left+(180+(h.x-cam.x)*cam.z)*k, r.top+(SH/2+(h.y-cam.y)*cam.z)*k]})()")
         open(OUT + 'pos.txt', 'w').write('%f %f' % tuple(pos))
         print('errors', errs, pos)

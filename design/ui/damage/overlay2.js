@@ -31,6 +31,14 @@
     if (SKV === 6) { monBar(.8, 0); T('擋！', HX, HY - 2, '#a8d8ff', 20); T('-1', HX + 2, HY + 18, '#a8d8ff', 14); }  // 格擋
     if (SKV === 7) { T('+3', HX, HY, '#7ee08a', 24); sparkle(); }                                               // 回復（打倒後）
     if (SKV === 8) { monBar(.0, .8); skillBox('重擊'); slash(); T('24', MX, MY, '#ffffff', 28); }                 // 技能
+
+    // 18:28 技能名稱放哪：10＝勇者腳下、11＝左下角狀態框、12＝戰鬥區上方橫條
+    const tag = (t, cx, cy, sz) => { ctx.font = sz + 'px Cubic11, sans-serif'; const tw = ctx.measureText(t).width, bw = tw + 12, bh = sz + 5, bx = Math.round(cx - bw / 2), by = Math.round(cy - bh / 2);
+      ctx.fillStyle = '#3b2616'; ctx.fillRect(bx - 2, by - 2, bw + 4, bh + 4); ctx.fillStyle = '#ffe14d'; ctx.fillRect(bx, by, bw, bh); ctx.fillStyle = '#fff6b8'; ctx.fillRect(bx, by, bw, 2);
+      ctx.fillStyle = '#3b2616'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, cx, by + bh / 2 + 1); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; };
+    if (SKV >= 10) { monBar(.0, .8); slash(); T('24', MX, MY, '#ffffff', 28); }
+    if (SKV === 10) tag('重擊！', hx, hy + 7 * z + 8, 12);
+    if (SKV === 12) { ctx.fillStyle = 'rgba(59,38,22,.55)'; ctx.fillRect(0, hy - 34 * z, 360, 22); fxText('重擊！', 180, hy - 34 * z + 11, '#ffe14d', 15); }
     if (SKV === 9) { monBar(.55, .3); T('12', MX, MY, '#ffffff', 24); T('-5', HX, HY, '#ff6b5a', 24); }          // 全畫面範例
   };
 })();
