@@ -1,0 +1,257 @@
+// ================= v18：新戰鬥系統（11/29 定案，見 docs/勇者經紀人_能力數據表.md、怪物數據表.md、戰鬥模擬第二～五輪） =================
+// 九種能力：攻擊、血量（點數）、防禦、速度、爆擊、閃避、連擊、回復、格擋。h.hp 仍是 0～1 的比例，扣血＝傷害 ÷ 血量點數。
+// 數字由 design-wip design/data/stats.py、monsters.py 算出來（改那邊要同步這裡）。
+
+const C2CLS = {   // 大類基礎：攻擊倍數、血量倍數、防禦、速度、爆擊、閃避、連擊、回復、格擋（%）
+  warrior:{ atk:1.10, hp:1.20, df:3, spd:5,  cri:5,  eva:3,  cmb:0,  reg:3, blk:0, w:'onehand', sub:null },
+  archer: { atk:1.00, hp:1.00, df:0, spd:20, cri:5,  eva:5,  cmb:10, reg:0, blk:0, w:'bow',     sub:'quiver' },
+  mage:   { atk:1.25, hp:0.95, df:0, spd:5,  cri:10, eva:3,  cmb:0,  reg:0, blk:0, w:'staff',   sub:'book' },
+  thief:  { atk:1.05, hp:1.00, df:0, spd:15, cri:8,  eva:12, cmb:0,  reg:0, blk:0, w:'dagger',  sub:null },
+};
+// 分支（Lv15 二轉時選）：名字（二轉、三轉、四轉）、武器、副手、加成、爆擊傷害、特色說明
+const BRANCH = {
+  sword:   { c:'warrior', n:['劍士', '狂戰士', '英雄'],        w:'twohand', sub:null,     b:{ cri:10 },               crd:2.3, d:'攻擊、爆擊；爆擊傷害 ×2.3' },
+  knight:  { c:'warrior', n:['見習騎士', '騎士', '聖騎士'],    w:'onehand', sub:'shield', b:{ df:4, blk:12, reg:2 },  crd:2,   d:'防禦、格擋、回復；格擋時只受 20% 傷害，還會盾擊' },
+  lancer:  { c:'warrior', n:['槍兵', '龍騎士', '黑騎士'],      w:'lance',   sub:null,     b:{},                       crd:2,   d:'先出手、擊退；三轉後破甲；雙手拿槍沒有盾' },
+  hunter:  { c:'archer',  n:['獵人', '遊俠', '神射手'],        w:'bow',     sub:'quiver', b:{ spd:10, cmb:12 },       crd:2,   d:'速度、連擊；連擊可以一直接' },
+  xbow:    { c:'archer',  n:['弩手', '狙擊手', '箭神'],        w:'xbow',    sub:'quiver', b:{ cri:12 },               crd:2.5, d:'爆擊；爆擊傷害 ×2.5' },
+  fire:    { c:'mage',    n:['火毒法師', '魔導士', '大魔導士'], w:'staff',   sub:'book',   b:{},                       crd:2,   d:'攻擊；打中附帶持續傷害' },
+  ice:     { c:'mage',    n:['冰雷法師', '魔導士', '大魔導士'], w:'staff',   sub:'book',   b:{},                       crd:2,   d:'控制：機率讓怪停住不能回擊' },
+  priest:  { c:'mage',    n:['僧侶', '祭司', '主教'],          w:'rod',     sub:'book',   b:{ reg:10, hp:.2 },        crd:2,   d:'回復；交手中回血；剋不死系 ×2；治療旗下藝人' },
+  assassin:{ c:'thief',   n:['刺客', '暗殺者', '夜使者'],      w:'darts',   sub:null,     b:{ spd:10, cri:14 },       crd:2.3, d:'速度、爆擊；爆擊傷害 ×2.3' },
+  rogue:   { c:'thief',   n:['俠盜', '神偷', '暗影神偷'],      w:'dagger',  sub:null,     b:{ eva:12, hp:.1 },        crd:2,   d:'閃避；打怪多拿錢' },
+};
+const BRANCHES_OF = c => Object.keys(BRANCH).filter(k => BRANCH[k].c === c);
+const WTYPE = {   // 武器種類：名字、攻擊倍數、附帶
+  twohand:{ n:'雙手劍', m:1.2,  a:{ spd:-10 } }, onehand:{ n:'單手劍', m:1.0, a:{} }, lance:{ n:'長槍', m:1.05, a:{} },
+  bow:{ n:'弓', m:.9, a:{ spd:10 } }, xbow:{ n:'弩', m:1.0, a:{ cri:8 } },
+  staff:{ n:'法杖', m:1.1, a:{} }, rod:{ n:'短杖', m:.95, a:{ reg:4 } },
+  darts:{ n:'飛鏢', m:.9, a:{ spd:10 } }, dagger:{ n:'短刀', m:.95, a:{ eva:8 } },
+};
+const JOB_LV = [1, 15, 30, 45], JOB_ATK = [1, 1.3, 1.65, 2.0], JOB_HP = [1, 1.2, 1.4, 1.6];
+const MAT_ATK = [1, 1.6, 2.6, 4.2];
+// 裝備（衣服、頭盔、手套、鞋子、飾品、副手）每級數值：布／皮／鎖子／板
+const GEAR2 = {
+  body:{ n:'衣服', k:'df',  v:[0, 12, 22, 32], ln:['布衣', '皮甲', '鎖子甲', '板甲'], price:[0, 250, 1200, 3000] },
+  head:{ n:'頭盔', k:'hpp', v:[0, 10, 20, 35], ln:['布帽', '皮帽', '鎖子頭盔', '板金頭盔'], price:[0, 150, 700, 1800] },
+  hand:{ n:'手套', k:'cri', v:[0, 4, 7, 10],   ln:['布手套', '皮手套', '鎖子手套', '板金手套'], price:[0, 150, 700, 1800] },
+  foot:{ n:'鞋子', k:'spd', v:[0, 5, 8, 12],   ln:['布鞋', '皮靴', '鎖子靴', '板金靴'], price:[0, 150, 700, 1800], eva:[0, 2, 4, 6] },
+  acc: { n:'飾品', k:'reg', v:[0, 3, 5, 8],    ln:['木項鍊', '銅戒指', '銀項鍊', '金戒指'], price:[0, 150, 700, 1800] },
+};
+const SUB2 = {
+  shield:{ n:'盾', k:'blk', v:[0, 8, 12, 16], ln:['木盾', '鐵盾', '鋼盾', '秘銀盾'] },
+  quiver:{ n:'箭袋', k:'cmb', v:[0, 6, 10, 14], ln:['布箭袋', '皮箭袋', '精製箭袋', '秘銀箭袋'] },
+  book:  { n:'魔法書', k:'cri', v:[0, 4, 7, 10], ln:['入門魔法書', '中級魔法書', '高級魔法書', '秘銀魔法書'] },
+};
+const SUB_PRICE = [0, 150, 700, 1800];
+const CAP2 = { df:60, spd:60, cri:50, eva:40, cmb:40, reg:25, blk:50 };
+const RARE = [{ n:'普通', c:'#f4f0e6', p:1 }, { n:'稀有', c:'#59a8ff', p:1.5 }, { n:'罕見', c:'#b77cff', p:2.5 }, { n:'傳說', c:'#f2c14e', p:4 }];
+const STAT_N = { atk:'攻擊', hp:'血量', df:'防禦', spd:'速度', cri:'爆擊', eva:'閃避', cmb:'連擊', reg:'回復', blk:'格擋', hpp:'血量' };
+
+// 勇者身上的裝備（新存檔才有）：h.eq = { body, head, hand, foot, acc, sub }，每格 { m:材質 0～3, r:稀有度 0～3, x:[[能力, 數值], ...] }；武器沿用 h.wpn／h.wf，衣服鍛造 h.af
+const eqOf = h => { if (!h.eq) h.eq = { body:{ m:h.arm || 0, r:0, x:[] }, head:{ m:0, r:0, x:[] }, hand:{ m:0, r:0, x:[] }, foot:{ m:0, r:0, x:[] }, acc:{ m:0, r:0, x:[] }, sub:{ m:0, r:0, x:[] } }; return h.eq; };
+const brOf = h => h.job && h.br && BRANCH[h.br] ? BRANCH[h.br] : null;
+const wTypeOf = h => { const b = brOf(h); return b ? b.w : C2CLS[h.cls].w; };
+const subOf = h => { const b = brOf(h); return b ? b.sub : C2CLS[h.cls].sub; };
+const jobName2 = h => { const b = brOf(h); return b ? b.n[Math.min(2, h.job - 1)] : CLS[h.cls].n; };
+
+// 九種能力
+function hStats(h){
+  const c = C2CLS[h.cls] || C2CLS.warrior, b = brOf(h), eq = eqOf(h), wt = WTYPE[wTypeOf(h)], job = h.job || 0;
+  const s = { df:c.df, spd:c.spd, cri:c.cri, eva:c.eva, cmb:c.cmb, reg:c.reg, blk:c.blk };
+  let hpp = 0;
+  const add = (k, v) => { if (k === 'hpp' || k === 'hp') hpp += v; else if (k in s) s[k] += v; };
+  if (b) Object.entries(b.b).forEach(([k, v]) => { if (k !== 'hp') add(k, v); });
+  Object.entries(wt.a).forEach(([k, v]) => add(k, v));
+  Object.entries(GEAR2).forEach(([slot, G]) => { const it = eq[slot] || { m:0 }; add(G.k, G.v[it.m || 0]); if (G.eva) add('eva', G.eva[it.m || 0]); (it.x || []).forEach(([k, v]) => add(k, v)); });
+  s.df += 1.5 * (h.af || 0);
+  const sb = subOf(h); if (sb && eq.sub) { add(SUB2[sb].k, SUB2[sb].v[eq.sub.m || 0]); (eq.sub.x || []).forEach(([k, v]) => add(k, v)); }
+  (h.wx || []).forEach(([k, v]) => add(k, v));   // 武器的稀有度附帶
+  const tr = [h.trait, h.trait2];
+  if (tr.includes('careful')) s.eva += 3;
+  if (tr.includes('brave') || tr.includes('hot')) s.cri += 3;
+  if (tr.includes('lazy')) s.spd -= 5;
+  if (tr.includes('calm') && sb === 'shield') s.blk += 3;
+  if (hasP(h, 'iron')) s.df += 10;
+  s.df += ch(h, 'guard') * 80;   // 古代護符 0.15 → +12%、人魚的鱗片 0.12 → +10%
+  Object.keys(CAP2).forEach(k => { s[k] = clamp(s[k], 0, CAP2[k]); });
+  let atk = (8 + h.lv * 3.2) * MAT_ATK[h.wpn || 0] * wt.m * c.atk * JOB_ATK[job] * (1 + (h.wf || 0) * .06) * ageMul(h);
+  if (hasP(h, 'lame')) atk *= [.85, .9, .95][h.aid || 0];
+  atk *= 1 + ch(h, 'pw') + (h.boost || 0) + ((h.sharp || 0) > S.day ? .03 : 0);
+  if (h.sta < 20) atk *= .7; else if (h.sta < 40) atk *= .88;
+  if (h.health < 50) atk *= .85;
+  const hp = (60 + h.lv * 12) * c.hp * (1 + (b && b.b.hp || 0)) * JOB_HP[job] * (1 + hpp / 100) * (1 + ch(h, 'hp'));
+  s.atk = atk; s.hp = hp; s.crd = b ? b.crd : 2; s.br = b ? h.br : null; s.job = job;
+  return s;
+}
+// 戰力＝√（每次交手平均傷害 × 耐打度），Lv1 平均約 12
+const PW_REF = 4.0634;
+function power2(h){
+  const s = hStats(h), swings = 2 + s.spd / 100, cmb = s.cmb / 100;
+  let out = s.atk * swings * (1 + s.cri / 100 * (s.crd - 1)) * (s.br === 'hunter' ? 1 / (1 - cmb) : 1 + cmb);
+  if (s.br === 'fire') out *= 1.15;
+  let take = (1 - s.df / 100) * (1 - s.eva / 100) * (1 - s.blk / 100 * (s.br === 'knight' ? .8 : .7));
+  if (s.br === 'ice' || s.br === 'lancer') take *= .85;
+  const tough = s.hp / take * (1 + s.reg / 100 * 2);
+  return Math.sqrt(out * tough) / PW_REF;
+}
+
+// ---------- 怪物（7 區 × 4 種；順序照 MON_NAMES：a、c、b、d） ----------
+// [名字, 強弱, 血, 攻擊, 防禦, 閃避, 每次交手出手幾下, 金幣, 經驗, 不死系, 特色]
+const MON2 = [
+  [['史萊姆', '弱', 17, 4.7, 0, 0, 1, 3.6, 2.4, 0, ''], ['蜜蜂', '普通', 24, 6.8, 0, .1, 2, 6, 4, 0, ''], ['野豬', '偏強', 31, 8.1, 0, 0, 1, 8.4, 5.6, 0, 'charge'], ['稻草人', '強敵', 44, 5.3, .2, 0, 1, 13.2, 8.8, 0, '']],
+  [['蘑菇怪', '弱', 94, 10.9, 0, 0, 1, 9.6, 8.4, 0, 'spore'], ['樹樁怪', '普通', 135, 15.5, .15, 0, 1, 16, 14, 0, ''], ['哥布林', '偏強', 176, 18.6, 0, .1, 1, 22.4, 19.6, 0, 'steal'], ['毒蜘蛛', '強敵', 216, 20.2, 0, .05, 1, 35.2, 30.8, 0, 'venom']],
+  [['仙人掌怪', '弱', 252, 19.5, .1, 0, 1, 25.2, 24, 0, 'thorn'], ['沙蟲', '普通', 360, 27.8, 0, .15, 1, 42, 40, 0, ''], ['木乃伊', '強敵', 576, 36.2, .1, 0, 1, 92.4, 88, 1, ''], ['禿鷹', '偏強', 468, 33.4, 0, .15, 2, 58.8, 56, 0, '']],
+  [['石頭精', '弱', 462, 32, .2, 0, 1, 45, 43.2, 0, ''], ['蝙蝠', '普通', 660, 45.7, 0, .25, 2, 75, 72, 0, ''], ['骷髏礦工', '偏強', 858, 54.9, .1, 0, 1, 105, 100.8, 1, ''], ['石魔像', '強敵', 1056, 59.5, .35, 0, 1, 165, 158.4, 0, 'slow']],
+  [['章魚', '弱', 798, 49.3, 0, .1, 1, 75, 75, 0, 'ink'], ['海星', '普通', 1140, 70.4, 0, 0, 1, 125, 125, 0, 'regen'], ['魚人', '偏強', 1482, 84.5, .1, .1, 1, 175, 175, 0, ''], ['螃蟹', '強敵', 1824, 91.6, .3, 0, 1, 275, 275, 0, 'shell']],
+  [['雪球怪', '弱', 1092, 57.2, 0, .1, 1, 102, 105, 0, ''], ['冰狼', '普通', 1560, 81.7, 0, .1, 2, 170, 175, 0, ''], ['雪怪', '偏強', 2028, 98, .15, 0, 1, 238, 245, 0, 'rage'], ['冰晶', '強敵', 2496, 106.2, .2, 0, 1, 374, 385, 0, 'freeze']],
+  [['小惡魔', '弱', 1680, 90.7, 0, .15, 1, 107.1, 111.3, 0, ''], ['惡魔之眼', '普通', 2400, 129.6, 0, .1, 1, 178.5, 185.5, 0, 'gaze'], ['黑騎士', '偏強', 3120, 155.5, .3, 0, 1, 249.9, 259.7, 1, ''], ['暗黑法師', '強敵', 3840, 168.5, 0, .1, 1, 392.7, 408.1, 0, 'dark']],
+];
+const MON_SPEC = { charge:'衝撞：兩成機率這下 ×2', spore:'孢子：打中兩成機率中毒', steal:'順手牽羊：打中一成機率偷走 1～3 金', venom:'劇毒：打中三成機率中毒',
+  thorn:'有刺：每打一下反彈 3% 傷害', slow:'很硬很慢：三次交手才出手兩次', ink:'噴墨：兩成機率讓勇者少揮一下', regen:'再生：每次交手回 5% 血', shell:'硬殼：兩成機率格擋',
+  rage:'怒吼：血少於一半時攻擊 ×1.3', freeze:'冰凍：兩成機率讓勇者下次交手不能出手', gaze:'凝視：兩成機率這下 ×2', dark:'黑魔法：無視勇者一半的防禦' };
+const ZPW2 = [12, 39, 88, 166, 310, 362, 649];   // 各區「建議戰力」＝剛追上那一區的平均勇者戰力（危險度、任務難度都照這個比）
+const ZPW_OLD = [8, 45, 120, 220, 380, 520, 800];
+const pwFromOld = D => { for (let i = 0; i < ZPW_OLD.length - 1; i++) if (D <= ZPW_OLD[i + 1]) { const a = ZPW_OLD[i], b = ZPW_OLD[i + 1]; return ZPW2[i] + (ZPW2[i + 1] - ZPW2[i]) * Math.max(0, D - a) / (b - a); } return D * ZPW2[6] / ZPW_OLD[6]; };   // 舊難度換成新戰力尺度
+const BOSS_ST = { 0:{ hp:22500, atk:95.5, df:.2, ud:1, every:4 }, 1:{ hp:90000, atk:200.8, df:.2, ud:0, every:3, rage:1 } };   // 骸骨魔王、深淵魔王
+const monOf = (z, m) => { const row = MON2[z] || MON2[0], i = typeof monIdx === 'function' ? monIdx(m) : ((m && m.s) || 0) % 4, r = row[i];
+  return { nm:r[0], tier:r[1], hp:r[2], atk:r[3], df:r[4], ev:r[5], sp:r[6], gold:r[7], exp:r[8], ud:r[9], fx:r[10], i }; };
+
+// ---------- 每天打怪：一次交手（取代舊的 step；每 STEP 遊戲秒一次） ----------
+// 勇者揮 2 下＋速度機率多 1 下；打倒一隻後剩下的揮擊留到下一隻（h.carry）；怪物回擊照牠的攻擊扣勇者血（比例＝傷害 ÷ 血量點數）；
+// 受傷機率照「這一下掉多少血」：（比例 − 4%）× 0.4，掉超過 18% 的那下一半是重傷。HFX 記下每一下給畫面跳數字。
+let C2_ROUNDS = 0;   // 測試用：交手次數
+function pickTarget(h){
+  h.target = mons.filter(m => m.z === h.zone && !(m.born && performance.now() - m.born < 1500)).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0] || null;
+  if (h.target) { h.tx = h.target.x; h.ty = h.target.y; const M = monOf(h.zone, h.target); h.target.mhp = M.hp; h.target.mmax = M.hp; h.target.fresh = 1; }
+  h.fighting = true;
+}
+function monKilled(h, m, M, r, fx){
+  const Z = ZONES[h.zone], rm = RISK_MUL[danger(r).i];
+  h.kills++; h.huntKills++; if (typeof dexAdd === 'function') dexAdd(h.zone, m);
+  const mst = ((S.dex || {})[h.zone + '_' + M.i] || 0) >= 100 ? 1.1 : 1;   // 圖鑑熟練（同種打滿 100 隻）
+  const g = M.gold * rand(.85, 1.15) * rm * mst, e = M.exp * (r > 2 ? .5 : 1) * rm * mst;
+  if (chance([.001, .008, .025][danger(r).i])) findTreasure(h.zone);
+  earn(g); gainExp(e);
+  const s = hStats(h), heal = s.reg / 100; if (heal > 0 && h.hp < 1) { fx.heal = Math.round(Math.min(1 - h.hp, heal) * s.hp); h.hp = Math.min(1, h.hp + heal); }
+  fx.kill = 1; fx.ghost = { x:m.x, y:m.y, z:m.z, ph:m.ph }; respawn(m, !offline); h.target = null;
+  if (h.wish && h.wish.k === 'zone' && h.zone === h.wish.z) h.wish.p++;
+}
+function step2(){
+  const h = H();
+  if (h.act !== 'hunt') return;
+  if (typeof ELX !== 'undefined' && ELX) return;   // 正在和精英怪對戰（演出中）
+  if (h.target && h.target.elite) { h.target = null; h.fighting = false; }
+  if (Math.hypot(h.tx - h.x, h.ty - h.y) > 8 && !h.fighting) return;   // 還在路上
+  const Z = ZONES[h.zone], r = ratio(h, Z.D);
+  if (!h.target) { pickTarget(h); if (!h.target) return; if (!offline && Math.hypot(h.target.x - h.x, h.target.y - h.y) > 60) return; }   // 下一隻就在旁邊：這次交手直接打（遠的話先走過去）
+  const m = h.target, M = monOf(h.zone, m), s = hStats(h);
+  if (m.mhp == null) { m.mhp = M.hp; m.mmax = M.hp; }
+  h.flash = 1; h.rnd = (h.rnd || 0) + 1; C2_ROUNDS++;
+  const fx = { t:performance.now(), tg:m, kill:0, hurt:0, hp0:h.hp, hits:[], took:[], heal:0, mhp0:m.mhp / m.mmax, mmax:m.mmax }; if (!offline) HFX = fx;
+  // ---- 勇者出手 ----
+  let sw = h.frozen ? 0 : 2 + (chance(s.spd / 100) ? 1 : 0) + Math.min(3, h.carry || 0); h.carry = 0; h.frozen = 0;
+  if (s.br === 'lancer' && m.fresh) sw++;   // 長槍搆得遠：先出手
+  m.fresh = 0;
+  if (M.fx === 'ink' && chance(.2)) sw = Math.max(0, sw - 1);
+  let k = 0, combo = 0, dead = false;
+  while (k < sw) {
+    k++;
+    if (chance(M.ev)) { fx.hits.push({ miss:1 }); continue; }
+    let d = s.atk * rand(.8, 1.2); const crit = chance(s.cri / 100); if (crit) d *= s.crd;
+    if (s.br === 'fire') d *= 1.15;
+    if (s.br === 'priest' && M.ud) d *= 2;
+    d *= 1 - M.df * (s.br === 'lancer' && s.job >= 2 ? .5 : 1);
+    if (M.fx === 'shell' && chance(.2)) d *= .3;
+    m.mhp -= d; fx.hits.push({ d:Math.max(1, Math.round(d)), crit });
+    if (M.fx === 'thorn') h.hp -= d * .03 / s.hp;
+    if (chance(s.cmb / 100) && (s.br === 'hunter' ? combo < 4 : combo < 1)) { combo++; sw++; fx.hits[fx.hits.length - 1].cmb = 1; }
+    if (m.mhp <= 0) { dead = true; h.carry = sw - k; break; }
+  }
+  if (dead) { monKilled(h, m, M, r, fx); if (huntThings(h)) return; }
+  else {
+    // ---- 怪物回擊 ----
+    if (M.fx === 'regen') m.mhp = Math.min(m.mmax, m.mhp + m.mmax * .05);
+    const skip = (s.br === 'ice' && chance(.2)) || (s.br === 'lancer' && chance(.15)) || (M.fx === 'slow' && h.rnd % 3 === 2);
+    const n = skip ? 0 : M.sp;
+    for (let i = 0; i < n; i++) {
+      if (chance(s.eva / 100)) { fx.took.push({ eva:1 }); continue; }
+      let d = M.atk * rand(.8, 1.2) * (M.sp === 2 ? .6 : 1);
+      if ((M.fx === 'charge' || M.fx === 'gaze') && chance(.2)) d *= 2;
+      if (M.fx === 'rage' && m.mhp < m.mmax / 2) d *= 1.3;
+      d *= 1 - s.df / 100 * (M.fx === 'dark' ? .5 : 1);
+      if (h.carefulNext) d *= .8;
+      const blk = chance(s.blk / 100);
+      if (blk) { d *= s.br === 'knight' ? .2 : .3; if (s.br === 'knight') m.mhp -= s.atk * .5 * (1 - M.df); }   // 騎士盾擊
+      const fr = d / s.hp; h.hp -= fr; fx.took.push({ d:Math.max(1, Math.round(d)), blk }); fx.hurt = 1;
+      if ((M.fx === 'spore' && chance(.2)) || (M.fx === 'venom' && chance(.3))) h.poison = Array(M.fx === 'spore' ? 2 : 3).fill(M.fx === 'spore' ? .03 : .04);
+      if (M.fx === 'freeze' && chance(.2)) h.frozen = 1;
+      if (M.fx === 'steal' && chance(.1)) { const g = ri(1, 3); S.gold = Math.max(0, S.gold - g); }
+      if (chance(Math.max(0, fr - .04) * .4)) { injure(fr > .18 && chance(.5) ? 'heavy' : 'light', `在${Z.n}被${M.nm}${fr > .18 ? '重擊' : '打傷'}`); if (H().act !== 'hunt') return; break; }
+    }
+    if (m.mhp <= 0 && h.target === m) { monKilled(h, m, M, r, fx); if (huntThings(h)) return; }
+  }
+  // ---- 交手之後 ----
+  if (h.poison && h.poison.length) h.hp -= h.poison.shift();
+  if (s.br === 'priest') h.hp = Math.min(1, h.hp + .02);
+  if (h.hp < .35 && h.pots > 0) { h.pots--; h.hp = Math.min(1, h.hp + .4); fx.pot = 1; }
+  if (h.hp <= 0) { h.hp = 0; nearDeath(`在${Z.n}被${M.nm}圍攻`, h.zone); return; }
+  if (chance(.002)) { injure('light', pick([`在${Z.n}踩空扭到腳`, `在${Z.n}的亂石堆摔了一跤`])); return; }
+  const retreat = T(h).retreat + (hasP(h, 'coward') ? .15 : 0) + (h.carefulNext ? .1 : 0);
+  if (h.hp < retreat) {
+    if ((h.stress > 70 || hasP(h, 'coward') || hx(h, 'E') > .72) && r < 1 && chance(.35 + hx(h, 'E') * .3) && !offline) {
+      ev('warn', '臨陣逃跑', `${h.name}在${Z.n}嚇到丟下戰利品跑回村子`);
+      adj('mood', -8); adj('stress', 6); logLife(`在${Z.n}臨陣逃跑`);
+      say(pickS(['對不起…我真的打不下去了', '那些怪太可怕了，我不要再去了']));
+    } else if (!offline && chance(.3)) say(pickS(['血不多了，先撤！', '今天到此為止，回去了']));
+    goHome(); return;
+  }
+}
+
+// ---------- 畫面：傷害數字、怪物血條（螢幕座標；11/29 草圖 design/ui/草圖_傷害數字_新版.png、草圖_爆擊數字.png） ----------
+function dmgText(t, x, y, col, sz, a){ ctx.globalAlpha = a; fxText(t, x, y, col, sz); ctx.globalAlpha = 1; }
+function critText(t, x, y, sz, a){   // 爆擊：黃字紅框（外面再一圈深色），比普通大
+  ctx.globalAlpha = a; ctx.font = `${sz}px Cubic11, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const X = Math.round(x), Y = Math.round(y);
+  ctx.fillStyle = '#3b2616'; for (let dx = -3; dx <= 3; dx++) for (let dy = -3; dy <= 3; dy++) if (Math.abs(dx) + Math.abs(dy) >= 3) ctx.fillText(t, X + dx, Y + dy);
+  ctx.fillStyle = '#e8402f'; for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) if (dx || dy) ctx.fillText(t, X + dx, Y + dy);
+  ctx.fillStyle = '#ffe14d'; ctx.fillText(t, X, Y); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1; }
+const HIT_GAP = 170, HIT_LIFE = 650, TOOK_AT = 720;
+function drawHuntFx(now){
+  const h = H(), fx = HFX; if (!fx || h.act !== 'hunt' || !fx.hits || heroHidden(h) || heroMap(h) === 'vil') return;
+  if (typeof pref !== 'undefined' && !pref.fx) return;
+  const age = now - fx.t; if (age < 0 || age > 2600) return;
+  const z = cam.z, S2 = (x, y) => [180 + (x - cam.x) * z, SH / 2 + (y - cam.y) * z];
+  const fast = (S.speed || 1) >= 3, mp = fx.ghost || fx.tg; if (!mp) return;
+  const [hx, hy] = S2(h.x, h.y), [mx, my] = S2(mp.x, mp.y);
+  // 怪物血條：跟著數字一格一格掉
+  let shown = 0, lost = 0; fx.hits.forEach((x, i) => { if (age >= 120 + i * HIT_GAP && x.d) shown += x.d; });
+  const endT = 120 + fx.hits.length * HIT_GAP;
+  if (!fx.kill || age < endT + 250) {
+    const frac = clamp(fx.mhp0 - shown / fx.mmax, 0, 1), w = 16 * z * .8, bx = mx - w / 2, by = my - 14 * z;
+    ctx.fillStyle = '#3b2616'; ctx.fillRect(bx - 1.5, by - 1.5, w + 3, 7); ctx.fillStyle = '#5a2a22'; ctx.fillRect(bx, by, w, 4);
+    lost = clamp(fx.mhp0 - frac, 0, 1); ctx.fillStyle = '#fff'; ctx.fillRect(bx, by, w * clamp(frac + lost * Math.max(0, 1 - (age - endT) / 500), 0, 1), 4);
+    ctx.fillStyle = '#ff6b5a'; ctx.fillRect(bx, by, w * frac, 4);
+  }
+  // 打出去的數字（3 倍速不顯示）
+  if (!fast) fx.hits.forEach((x, i) => { const a0 = age - 120 - i * HIT_GAP; if (a0 < 0 || a0 > HIT_LIFE) return;
+    const k = a0 / HIT_LIFE, a = k > .7 ? (1 - k) / .3 : 1, X = mx + 2 + (i % 2 ? 6 : -4), Y = my - 19 * z - k * 12;
+    if (x.miss) dmgText('沒中', X, Y, '#d8d0c0', 14, a); else if (x.crit) critText(String(x.d), X, Y - 2, 32, a); else dmgText(String(x.d), X, Y, '#ffffff', 24, a); });
+  // 被打的數字、閃避、格擋
+  fx.took.forEach((x, j) => { const a0 = age - TOOK_AT - j * HIT_GAP; if (a0 < 0 || a0 > HIT_LIFE) return;
+    const k = a0 / HIT_LIFE, a = k > .7 ? (1 - k) / .3 : 1, X = hx - 17 * z, Y = hy - 11 * z - k * 10;
+    if (x.eva) dmgText('閃！', X, Y, '#f4f0e6', 20, a);
+    else if (x.blk) { dmgText('擋！', X, Y - 2, '#a8d8ff', 20, a); dmgText('-' + x.d, X + 2, Y + 18, '#a8d8ff', 14, a); }
+    else dmgText('-' + x.d, X, Y, '#ff6b5a', 24, a); });
+  // 回復（打倒後）
+  if (fx.heal && !fast) { const a0 = age - endT - 80; if (a0 >= 0 && a0 < HIT_LIFE) { const k = a0 / HIT_LIFE, a = k > .7 ? (1 - k) / .3 : 1;
+    dmgText('+' + fx.heal, hx - 17 * z, hy - 11 * z - k * 10, '#7ee08a', 24, a);
+    ctx.globalAlpha = a; ctx.fillStyle = '#7ee08a'; for (const [dx, dy] of [[-8, -6], [7, -10], [-4, -14], [9, -3]]) { const x = hx + dx * z * .7, y = hy + dy * z * .7 - k * 6; ctx.fillRect(x - 1, y - 3, 2, 6); ctx.fillRect(x - 3, y - 1, 6, 2); } ctx.globalAlpha = 1; } }
+  // 技能名稱：頭頂黃框（約 1 秒）
+  if (fx.skill && age < 1100) { const a = age > 850 ? (1100 - age) / 250 : 1; ctx.globalAlpha = a; ctx.font = '13px Cubic11, sans-serif';
+    const t = fx.skill, tw = ctx.measureText(t).width, bw = tw + 12, bh = 17, bx = Math.round(hx - bw / 2), by = Math.round(hy - 21 * z - bh);
+    ctx.fillStyle = '#3b2616'; ctx.fillRect(bx - 2, by - 2, bw + 4, bh + 4); ctx.fillStyle = '#ffe14d'; ctx.fillRect(bx, by, bw, bh); ctx.fillStyle = '#fff6b8'; ctx.fillRect(bx, by, bw, 2);
+    ctx.fillStyle = '#3b2616'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, hx, by + bh / 2 + 1); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1; }
+}
+// 勇者的名字：放腳下（打怪時緊貼血條下面），字比村民的名牌小一點（11/29 18:41 定案）
+function heroTag(c, t, x, top){ const sz = fz(6.5); c.font = sz + 'px Cubic11, sans-serif'; const w = c.measureText(t).width, hh = sz + 2;
+  c.fillStyle = 'rgba(16,20,30,.55)'; c.fillRect(x - w / 2 - 1.5, top, w + 3, hh); c.fillStyle = NAME_C.hero; c.textBaseline = 'middle'; c.fillText(t, x - w / 2, top + hh / 2 + .3); c.textBaseline = 'alphabetic'; }

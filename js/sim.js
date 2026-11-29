@@ -12,7 +12,7 @@ function newHero(o = {}){
   const perks = o.perks || (chance(.6) ? [pick(START_PERKS)] : []);
   const hh = {
     name: o.name || pick(sex === 'm' ? MALE : FEMALE), sex, cls, trait:t1, trait2:t2, perks,
-    lv:1, exp:0, job:0, branch:null, born:S ? S.day : 0, age:START_AGE,
+    lv:1, exp:0, job:0, br:null, born:S ? S.day : 0, age:START_AGE,
     hp:1, sta:80, mood:65, stress:15, trust:o.trust || 55, health:100, wallet:30,
     wpn:o.wpn || 0, arm:0, pots:2, act:'idle', actDays:0, zone:-1, mission:null,
     bedDays:0, goneDays:0, strikeDays:0, slackDays:0, restStreak:0, friends:0, kills:0, bossKill:0,
@@ -39,17 +39,12 @@ function newGame(keepMeta){
 // ================= 衍生數值 =================
 const T = h => TRAITS[h.trait];
 const hasP = (h, k) => h.perks.includes(k);
-const jobMul = h => [1, 1.35, 1.8][h.job] || 1;
-function power(h){
-  let p = (8 + h.lv * 3.2) * WPN.mul[h.wpn] * CLS[h.cls].pw * jobMul(h) * (1 + (h.wf || 0) * .06) * ageMul(h);   // v17.97：強化、年紀
-  if (hasP(h, 'lame')) p *= [.85, .9, .95][h.aid || 0];
-  p *= 1 + ch(h, 'pw') + (h.boost || 0) + ((h.sharp || 0) > S.day ? .03 : 0);   // v17.102：磨刀
-  if (h.sta < 20) p *= .7; else if (h.sta < 40) p *= .88;
-  if (h.health < 50) p *= .85;
+function power(h){   // v18：新戰鬥系統的戰力（js/combat.js power2：九種能力合起來）
+  let p = power2(h);
   if (S && h === S.hero && S.artists && S.artists.length) p *= followBonus();
   return p;
 }
-const maxHp = h => Math.round((60 + h.lv * 12) * ARM.mul[h.arm] * (1 + (h.af || 0) * .06) * CLS[h.cls].hp * (hasP(h, 'iron') ? 1.1 : 1) * (1 + ch(h, 'hp')));
+const maxHp = h => Math.round(hStats(h).hp);
 const ch = (h, k) => (h.charms || []).reduce((a, c) => a + ((TREASURES[c] || {})[k] || 0), 0);
 const npc = id => S.npcs.find(x => x.id === id);
 const friendsN = () => S.npcs.filter(x => x.alive && x.role !== 'rival' && x.aff >= 50).length;
@@ -71,7 +66,7 @@ function remember(k, o = {}){ const h = H(); h.mem.push({ k, d:S.day, ...o }); i
 const ratio = (h, D) => power(h) / D;
 function danger(r){ return r >= 1.3 ? { k:'g', n:'安全', i:0 } : r >= .85 ? { k:'o', n:'有風險', i:1 } : { k:'r', n:'九死一生', i:2 }; }
 const expNeed = lv => Math.round(15 * Math.pow(lv, 1.7));
-const jobName = h => h.job ? CLS[h.cls][h.branch][h.job - 1] : CLS[h.cls].n;
+const jobName = h => jobName2(h);
 const ym = d => `${Math.floor(d / 12) + 1} 年 ${d % 12 + 1} 月`;
 const pron = h => h.sex === 'm' ? '他' : '她';
 
@@ -125,7 +120,7 @@ function gainExp(n){
     adj('mood', 6);
     wishHook('lvup'); h.goodDay = S.day;
     if (h.lv % 5 === 0) { logLife(`升到 Lv${h.lv}`); addFame(5); }
-    if (h.lv === 15 || h.lv === 30) askJob();
+    if (h.lv === 15 || h.lv === 30 || h.lv === 45) askJob();
   }
   if (h.lv > lv0) fxPop('Lv UP!', 'lv');   // v17.29
 }
@@ -227,54 +222,7 @@ function startHunt(z){
 // ================= 戰鬥（每 2 遊戲秒） =================
 // v17.35：HFX 記下這一回合的結果給畫面演（打倒了沒、勇者有沒有被打到），只影響畫面
 let HFX = null;
-function step(){
-  const h = H();
-  if (h.act !== 'hunt') return;
-  if (typeof ELX !== 'undefined' && ELX) return;   // v17.45：正在和精英怪對戰（演出中），先不打別的
-  if (h.target && h.target.elite) { h.target = null; h.fighting = false; }   // 讀檔時留下的精英怪目標
-  if (Math.hypot(h.tx - h.x, h.ty - h.y) > 8 && !h.fighting) return;   // 還在路上
-  const Z = ZONES[h.zone], r = ratio(h, Z.D);
-  if (!h.target) { h.target = mons.filter(m => m.z === h.zone && !(m.born && performance.now() - m.born < 1500)).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0] || null; if (h.target) { h.tx = h.target.x; h.ty = h.target.y; } h.fighting = true; return; }
-  h.flash = 1;
-  const fx = { t:performance.now(), tg:h.target, kill:0, hurt:0, hp0:h.hp }; if (!offline) HFX = fx;
-  // 打
-  if (chance(clamp(.3 + .4 * r - (h.burn || 0) / 400, .1, .95))) {
-    h.kills++; h.huntKills++; if (typeof dexAdd === 'function') dexAdd(h.zone, h.target);
-    const rm = RISK_MUL[danger(r).i];
-    const mst = h.target && ((S.dex || {})[h.zone + '_' + (typeof monIdx === 'function' ? monIdx(h.target) : (h.target.s || 0) % 4)] || 0) >= 100 ? 1.1 : 1;   // v17.102：圖鑑熟練（同種打滿 100 隻）
-    const g = Z.gold * rand(.7, 1.3) * rm * mst, e = Z.exp * (r > 2 ? .5 : 1) * rm * mst;
-    if (chance([.001, .008, .025][danger(r).i])) findTreasure(h.zone);
-    earn(g); gainExp(e);
-    if (h.target) { fx.kill = 1; fx.ghost = { x:h.target.x, y:h.target.y, z:h.target.z, ph:h.target.ph }; respawn(h.target, !offline); h.target = null; }   // 畫面上原地倒下，過一下才在別處冒出來
-    if (h.wish && h.wish.k === 'zone' && h.zone === h.wish.z) h.wish.p++;
-    if (huntThings(h)) return;
-  }
-  // 被打
-  if (chance(clamp(.65 - r * .2, .15, .8))) {
-    let dmg = .05 * rand(.5, 1.6) / Math.pow(Math.max(r, .25), 1.2);
-    if (hasP(h, 'iron')) dmg *= .85;
-    dmg *= 1 - ch(h, 'guard');
-    if (h.carefulNext) dmg *= .8;
-    if (CLS[h.cls].heal) dmg *= .85;
-    h.hp -= dmg; fx.hurt = 1;
-    if (h.hp < .35 && h.pots > 0) { h.pots--; h.hp = Math.min(1, h.hp + .4); }
-    // 意外：被重擊
-    if (dmg > .12 && chance(.25)) { injure(dmg > .2 ? 'heavy' : 'light', `在${Z.n}被${Z.mon}重擊`); if (H().act !== 'hunt') return; }
-  }
-  if (h.hp <= 0) { h.hp = 0; nearDeath(`在${Z.n}被${Z.mon}圍攻`, h.zone); return; }
-  // 路上的意外
-  if (chance(.002 + Math.max(0, 1.25 - r) * .018)) { injure(r < .9 && chance(.35) ? 'heavy' : 'light', pick([`在${Z.n}踩空扭到腳`, `在${Z.n}被${Z.mon}偷襲`, `在${Z.n}的亂石堆摔了一跤`])); return; }
-  // 撤退或逃跑
-  const retreat = T(h).retreat + (hasP(h, 'coward') ? .15 : 0) + (h.carefulNext ? .1 : 0);
-  if (h.hp < retreat) {
-    if ((h.stress > 70 || hasP(h, 'coward') || hx(h, 'E') > .72) && r < 1 && chance(.35 + hx(h, 'E') * .3) && !offline) {
-      ev('warn', '臨陣逃跑', `${h.name}在${Z.n}嚇到丟下戰利品跑回村子`);
-      adj('mood', -8); adj('stress', 6); logLife(`在${Z.n}臨陣逃跑`);
-      say(pickS(['對不起…我真的打不下去了', '那些怪太可怕了，我不要再去了']));
-    } else if (!offline && chance(.3)) say(pickS(['血不多了，先撤！', '今天到此為止，回去了']));
-    goHome(); return;
-  }
-}
+function step(){ step2(); }   // v18：新戰鬥規則在 js/combat.js（step2）
 function findTreasure(z){
   const h = H(); const k = Object.keys(TREASURES).find(k => TREASURES[k].z === z && !h.charms.includes(k) && (z < 3 || true));
   if (!k) return;
@@ -719,8 +667,9 @@ const QH = {
     else if (i === 1 || i < 0) { adj('stress', 20); adj('mood', -10); adj('trust', -6); if (chance(.4)) { injure('light', '被賭場的人教訓'); } }
     else { S.gold -= h.debt; h.payback = h.debt; adj('trust', 3); say('好……我會努力賺回來'); } h.debt = 0; },
   priv(i, d){ if (i === 0) adj('trust', 6); else if (i === 1) adj('trust', 1); else { const f = Math.round(d.g / 2); H().wallet -= f; S.gold += f; adj('trust', -12); adj('mood', -10); say('……知道了'); } },
-  job(i){ const h = H(); const br = i === 1 ? 'B' : i === 0 ? 'A' : (h.trait === 'careful' || h.trait === 'calm' ? 'B' : 'A');
-    if (!h.branch) h.branch = br; h.job++; adj('mood', 20); if (i <= 1 && i >= 0) adj('trust', 4);
+  job(i){ const h = H(); const bs = BRANCHES_OF(h.cls);   // v18：Lv15 選分支（2～3 條），Lv30／45 再往上轉
+    if (!h.job) { const own = i >= 0 && i < bs.length; h.br = own ? bs[i] : autoBranch(h); if (own) adj('trust', 4); }
+    h.job++; adj('mood', 20);
     ev('good', '轉職', `${h.name}成為「${jobName(h)}」`); logLife(`轉職成為${jobName(h)}`); say('從今天開始，我是' + jobName(h) + '了！'); },
   retire(i){ const h = H();
     if (i === 0) { say('謝謝你，老闆。這些年……真的很開心。'); die(`在 ${Math.floor(h.age)} 歲那年安穩退休，留在村裡當教練`, 'retired'); }
@@ -762,10 +711,16 @@ function compareRival(){
   if (envy) { adj('mood', -8); adj('stress', 8); say(pickS([`為什麼${rv.name}什麼都比我順……`, '大家都過得比我好', `${rv.name}都${t.replace(/^在王都/, '')}了，我呢`])); }
   else { h.scolded = 2; adj('mood', 2); say(L('rivalPush', { n:rv.name }));  }
 }
-function askJob(){ const h = H(); const c = CLS[h.cls];
-  if (h.job === 0) ask('job', `我到 Lv15 了，可以去神殿轉職！你覺得我該走哪條路？`, [`${c.A[0]}（攻擊）`, `${c.B[0]}（穩健）`, '你自己決定'], {}, 3);
-  else ask('job', `Lv30 了！神殿說我可以再轉職成「${c[h.branch][1]}」`, ['去吧！', '好，你決定就好'], {}, 3);
+function askJob(){ const h = H(); const bs = BRANCHES_OF(h.cls);
+  if (!h.job) ask('job', `我到 Lv15 了，可以去神殿轉職！你覺得我該走哪條路？`, [...bs.map(k => `${BRANCH[k].n[0]}（${BRANCH[k].d.split('；')[0]}）`), '你自己決定'], {}, 3);
+  else if (h.job < 3 && h.br) ask('job', `Lv${JOB_LV[h.job + 1]} 了！神殿說我可以再轉職成「${BRANCH[h.br].n[h.job]}」`, ['去吧！', '好，你決定就好'], {}, 3);
 }
+// 他自己選：看個性（謹慎、冷靜、忠誠走穩的；勇敢、熱血、貪財走攻擊的）
+function autoBranch(h){ const bs = BRANCHES_OF(h.cls), tr = [h.trait, h.trait2];
+  const safe = { warrior:'knight', archer:'xbow', mage:'priest', thief:'rogue' }[h.cls], bold = { warrior:'sword', archer:'hunter', mage:'fire', thief:'assassin' }[h.cls];
+  if (tr.some(t => ['careful', 'calm', 'loyal'].includes(t))) return safe;
+  if (tr.some(t => ['brave', 'hot', 'greedy'].includes(t))) return bold;
+  return pick(bs); }
 
 // ================= 委託 =================
 function refreshOffers(){

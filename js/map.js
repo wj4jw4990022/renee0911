@@ -534,13 +534,14 @@ function drawMap(now){
       if (SCN && view !== 'vil') drawScnHero(now, hx0, hy0);
       if (h.mission && h.mission.comp && npc(h.mission.comp) && h.act === 'mission' && !MSPOT[h.mission.ag]) { ctx.fillStyle = '#c8b0ff'; ctx.fillRect(hx0 - 18, hy0 - 12, 7, 8); ctx.fillStyle = '#e8b98a'; ctx.fillRect(hx0 - 17, hy0 - 17, 5, 5); }
       ctx.globalAlpha = 1;
-      if (BUB.cur && BUB.h === h && BUB.cur.until > now) bub = [BUB.cur.t, hx0, hy0, lying ? 12 : cam.z > 1.4 && vfa > .5 ? 27 : 18];   // v17.110：腳底＋頭頂高度（有名牌時在名牌上面）
-      if (cam.z > 1.4 && vfa > .5) nameTag(ctx, h.name, hx0, hy0 - (lying ? 12 : KEN_TAG), 'hero');   // 勇者自己的名牌一直顯示
+      if (BUB.cur && BUB.h === h && BUB.cur.until > now) bub = [BUB.cur.t, hx0, hy0, lying ? 12 : 18];   // v18：名字移到腳下，泡泡貼頭頂   // v17.110：腳底＋頭頂高度（有名牌時在名牌上面）
+      if (cam.z > 1.4 && vfa > .5) heroTag(ctx, h.name, hx0, hy0 + (lying ? 3 : h.act === 'hunt' ? 7.5 : 2));   // v18：勇者的名字放腳下（打怪時緊貼血條下面）
     }
   }
   drawArtists(now, 'vil', hm); drawArtists(now, 'wild', hm);
   drawVilFront(now);
   ctx.setTransform(sc, 0, 0, sc, 0, 0);
+  try { drawHuntFx(performance.now()); } catch (e) { console.error(e); }   // v18：傷害數字、怪物血條
   if (talkFx && (typeof pref === 'undefined' || pref.fx) && hm === view && now - talkFx.t < 2400 && h.alpha > 0 && !heroHidden(h)) { const [hx1, hy1] = view === 'vil' ? villagePos(h) : [h.x, h.y], sx = 180 + (hx1 - cam.x) * cam.z, sy = SH / 2 + (hy1 - cam.y) * cam.z, a = (now - talkFx.t) / 2400;
     ctx.globalAlpha = Math.min(1, (1 - a) * 1.6); ctx.font = 'bold 18px sans-serif'; ctx.fillStyle = talkFx.em.c; ctx.fillText(talkFx.em.t, sx - 6, sy - 26 * cam.z - a * 10);
     ctx.font = 'bold 11.5px sans-serif'; talkFx.items.forEach((it, i) => { ctx.fillStyle = 'rgba(16,20,30,.75)'; const w = ctx.measureText(it.t).width; ctx.fillRect(sx + 12, sy - 24 - i * 16 - a * 22 - 11, w + 8, 15); ctx.fillStyle = it.c; ctx.fillText(it.t, sx + 16, sy - 24 - i * 16 - a * 22); }); ctx.globalAlpha = 1; }
@@ -1052,7 +1053,7 @@ const MON_OUT = '#3f2631';
 function monKey(type, seed, elite){ if (!/^z\d$/.test(type)) return ART.mon[type] ? type : 'z0a';
   if (elite) return type + 'e';
   const r = ((Math.sin((seed || 0) * 12.9898 + 4.1) * 43758.5453) % 1 + 1) % 1;
-  return type + (r < .4 ? 'a' : r < .7 ? 'c' : r < .85 ? 'b' : 'd'); }
+  return type + (r < .4 ? 'a' : r < .7 ? 'c' : r < (type === 'z2' ? .8 : .9) ? 'b' : 'd'); }   // v18：出現率照強弱 40／30／20／10（荒地的 b 是強敵木乃伊）
 const MON_CACHE = new Map();
 function monCanvas(key, kind, f){
   const ck = key + '|' + (kind === 'hurt' ? 'hurt' + (f % 2) : kind === 'down' ? 'down' : kind === 'glow' ? 'glow' : 'n'); let cv = MON_CACHE.get(ck); if (cv) return cv;

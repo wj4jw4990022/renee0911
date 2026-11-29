@@ -86,13 +86,13 @@ const $ = id => document.getElementById(id);
 // ================= 資料 =================
 const zD = z => ZONES[z].D * (S && S.surge > S.day ? 1.5 : 1) * (S && S.weather === 'storm' ? 1.25 : S && S.weather === 'snow' ? 1.1 : 1);
 const ZONES = [   // v17.33：mon＝各區代表怪（有菁英版的那隻強敵，和 design/monsters 的圖一致）
-  { n:'草原', D:8,   exp:4,  gold:6,  mon:'野豬', rect:[150, 92, 360, 212],  c:'#5c8f47', mc:'#7bd17a', map:'out' },
-  { n:'森林', D:45,  exp:14, gold:16, mon:'哥布林', rect:[0, 0, 150, 212],     c:'#2f5a2c', mc:'#9aa0ad', map:'out' },
-  { n:'荒地', D:120, exp:40, gold:42, mon:'木乃伊', rect:[150, 0, 360, 92],    c:'#8a7a58', mc:'#e8e2d0', map:'out' },
-  { n:'礦坑',   D:220,  exp:72,  gold:75,  mon:'骷髏礦工', rect:[0, 0, 140, 125],    c:'#5a524a', mc:'#a89a88', map:'far' },
-  { n:'海岸',   D:380,  exp:125, gold:125, mon:'魚人',   rect:[0, 145, 140, 270],  c:'#c9b27a', mc:'#e0624a', map:'far' },
-  { n:'雪山',   D:520,  exp:175, gold:170, mon:'雪怪',     rect:[220, 0, 360, 125],  c:'#dfe7ee', mc:'#f8fbff', map:'far' },
-  { n:'魔王城', D:800,  exp:265, gold:255, mon:'黑騎士', rect:[220, 145, 360, 270], c:'#3a2a4a', mc:'#c06cff', map:'far' },
+  { n:'草原', D:8,    exp:4,  gold:6,  mon:'野豬', rect:[150, 92, 360, 212],  c:'#5c8f47', mc:'#7bd17a', map:'out' },
+  { n:'森林', D:39,  exp:14, gold:16, mon:'哥布林', rect:[0, 0, 150, 212],     c:'#2f5a2c', mc:'#9aa0ad', map:'out' },
+  { n:'荒地', D:88, exp:40, gold:42, mon:'木乃伊', rect:[150, 0, 360, 92],    c:'#8a7a58', mc:'#e8e2d0', map:'out' },
+  { n:'礦坑',   D:166,  exp:72,  gold:75,  mon:'骷髏礦工', rect:[0, 0, 140, 125],    c:'#5a524a', mc:'#a89a88', map:'far' },
+  { n:'海岸',   D:310,  exp:125, gold:125, mon:'魚人',   rect:[0, 145, 140, 270],  c:'#c9b27a', mc:'#e0624a', map:'far' },
+  { n:'雪山',   D:362,  exp:175, gold:170, mon:'雪怪',     rect:[220, 0, 360, 125],  c:'#dfe7ee', mc:'#f8fbff', map:'far' },
+  { n:'魔王城', D:649,  exp:265, gold:255, mon:'黑騎士', rect:[220, 145, 360, 270], c:'#3a2a4a', mc:'#c06cff', map:'far' },
 ];
 const ZGATE = [null, null, null,
   { t:'勇者 Lv12，或事務所升格「新銳經紀人」', ok:h => h.lv >= 12 || rankOf() >= 2 },
@@ -101,8 +101,8 @@ const ZGATE = [null, null, null,
   { t:'打倒骸骨魔王，而且勇者 Lv36 或事務所是「傳說經紀人」', ok:h => S.bossDone && (h.lv >= 36 || rankOf() >= 10) }];
 const zoneOpen = z => !ZGATE[z] || !!(S && S.hero && ZGATE[z].ok(S.hero));
 const topZ = () => { let z = 2; while (z + 1 < ZONES.length && zoneOpen(z + 1)) z++; return z; };
-const BOSS2 = { n:'深淵魔王', D:1200, reward:20000 };
-const BOSS = { n:'骸骨魔王', D:300, reward:5000 };
+const BOSS2 = { n:'深淵魔王', D:974, reward:20000 };   // v18：D 換成新戰力尺度（舊 1200）
+const BOSS = { n:'骸骨魔王', D:238, reward:5000 };   // v18：D 換成新戰力尺度（舊 300）
 const bossOpen = h => h.lv >= 18 || bestSafeZone() >= 2;   // v17.21：勇者到 Lv18，或荒地打得安全，村長才掛出魔王懸賞
 const CLS = {
   warrior:{ n:'戰士', hp:1.35, pw:0.95, A:['狂戰士','戰神'], B:['騎士','聖騎士'], col:'#ef8354' },
@@ -212,7 +212,7 @@ const lossAverse = h => h.goal === 'etf' || h.goal === 'health' || h.trait === '
 const restAfter = h => h.sta < 45 || (h.burn || 0) > 60 || h.stress > 70;   // v17.20：做完工作要不要先休息
 const feelDanger = (h, D) => danger(ratio(h, D) * (h.overconf || 1) / (lossAverse(h) ? 1.25 : 1));   // 他自己覺得的危險度
 const winP = r => clamp(1.1 * r - .28, .01, .97);   // v17.21：勝率照戰力比走，拿掉 20% 保底（0.3→5%、0.5→27%、0.85→66%、1.3→97%）
-const RISK_MUL = [1, 1.6, 2.5];   // 安全／有風險／九死一生 的收穫倍率
+const RISK_MUL = [1, 1.6, 2.0];   // v18：九死一生 ×2.5 → ×2.0（模擬第二輪）   // 安全／有風險／九死一生 的收穫倍率
 // v2：經紀人的名聲與事務所
 // v16：15 級、5 個階段（起步／地方／王都／王國／大陸），每階段 3 級
 const RANKS = [[0, '無名小事務所'], [60, '街角經紀人'], [150, '新銳經紀人'],
