@@ -130,7 +130,7 @@ const vPathLen = k => { const d = vDoor(k); return d ? Math.max(4, Math.hypot(d.
 let G_MUL = 1;
 function vilTick(dt0, now){
   const dt = dt0 * Math.max(0, Math.min(G_MUL, 30)), h = H(), raw = heroMapRaw(h), alive = !['dead', 'retired', 'left'].includes(h.act) && !heroHidden(h);
-  if (V.lastRaw === 'vil' && raw !== 'vil' && alive && V.x != null && !offline) V.exiting = now + 7000 / Math.max(1, G_MUL);   // 要出門：先走到村口
+  if (V.lastRaw === 'vil' && raw !== 'vil' && alive && V.x != null && !offline) V.exiting = now + 9000 / Math.max(1, G_MUL);   // 要出門：先走到村口（v17.107：小跑變慢，多給 2 秒）
   if (V.lastRaw && V.lastRaw !== 'vil' && raw === 'vil') { V.x = VD.gate; V.y = V_WALK; V.exiting = 0; V.pk = null; V.p = 0; V.fa = 1; }   // 回村：從村口走進來
   V.lastRaw = raw; if (CH) CH.e += dt * 1000;
   if (raw !== 'vil' && !V.exiting) { V.inside = null; V.pk = null; V.p = 0; V.fa = 1; return; }
@@ -151,7 +151,7 @@ function vilTick(dt0, now){
   if (goal) { tx = VD[goal[0]]; V.wander = null; }
   else { if (!V.wander || (Math.abs(V.x - V.wander) < 2 && (V.wait -= dt) <= 0)) { V.wait = rand(2, 6); V.wander = Math.random() < .5 ? pick(VSLOTS).door + rand(-10, 10) : clamp((V.x ?? VD.office) + rand(-60, 60), 20, VW - 20); } tx = V.wander; }
   if (V.x == null) { V.x = tx; }
-  const d = tx - V.x, far = Math.abs(d), sp = (V.exiting ? 230 : far > 150 ? 210 : 70) * dt;   // 遠的地方用跑的：一個月只有 30 秒，晚上回家不能走太久
+  const d = tx - V.x, far = Math.abs(d), sp = (V.exiting ? 150 : far > 150 ? 130 : 70) * dt;   // 遠的地方用小跑的；v17.107：從 230／210 降下來（一天已經是 130 秒，不用衝刺，原本看起來像瞬間滑過去）
   V.mv = far > 1.5; if (V.mv) { V.left = d < 0; V.x += Math.sign(d) * Math.min(far, sp); }
   const atDoor = goal && far < 3, ty = atDoor && goal[1] ? V_DOOR : atDoor && goal[2] ? goal[2] : V_WALK;
   V.y += clamp(ty - V.y, -40 * dt, 40 * dt); if (Math.abs(ty - V.y) > .5) V.mv = true;
@@ -1037,6 +1037,8 @@ const monMix = (a, b, t) => { const p = s => [1, 3, 5].map(i => parseInt(s.slice
 // 每區一個「族」z0～z6：雜魚 a、c，強敵 b、d，菁英 e（強敵 b 的菁英版）。同一族裡每隻怪用 seed 固定挑一種
 // 圖本身不動，動作用程式做：待機上下彈、攻擊往前衝、受傷閃白／泛紅、倒下壓扁變暗
 const zoneMon = z => 'z' + Math.max(0, Math.min(6, z));
+// v17.107：這隻怪畫出來是哪一種（0～3，照 MON_NAMES 的順序）；狀態列、圖鑑都照畫面上的種類
+const monIdx = m => m && m.ph != null ? Math.max(0, 'acbd'.indexOf(monKey('z0', m.ph).slice(-1))) : ((m && m.s) || 0) % 4;
 const MON_OUT = '#3f2631';
 function monKey(type, seed, elite){ if (!/^z\d$/.test(type)) return ART.mon[type] ? type : 'z0a';
   if (elite) return type + 'e';
@@ -2330,7 +2332,8 @@ function scnSpawn(s, h, now){ const [x0, , x1] = s.R, hx = h.x; let d;
   else if (s.t === 'escort') d = 1;
   else if (s.t === 'probe') { const p = s.pts[Math.min(s.found, s.pts.length - 1)]; d = p[0] >= hx ? 1 : -1; }
   else d = Math.random() < .65 ? 1 : -1;
-  let x = hx + d * rand(92, 104); if (x > x1 - 8 || x < x0 + 8) { d = -d; x = hx + d * rand(92, 104); } x = clamp(x, x0 + 8, x1 - 8);
+  const bx = s.t === 'escort' && s.cart ? s.cart[0] + (s.fav ? 16 : 42) : hx;   // v17.107：護送從篷車前面來（原本照勇者位置，勇者一路往前打，篷車被丟在畫面外）
+  let x = bx + d * rand(92, 104); if ((x > x1 - 8 || x < x0 + 8) && s.t !== 'escort') { d = -d; x = bx + d * rand(92, 104); } x = clamp(x, x0 + 8, x1 - 8);
   const type = s.only || (s.trash ? zoneMon(s.z) + (Math.random() < .57 ? 'a' : 'c') : zoneMon(s.z));
   s.mobs.push({ x, y:rand(SCN_Y0, SCN_Y1), born:now, ph:Math.random() * 6, type, vx:0 }); }
 const scnGap = s => monHalf(s.mob) + 13;   // 勇者和怪物中間留的距離（v17.34）
@@ -2340,8 +2343,9 @@ function scnTick(dt, now){
     const o = h.mission, key = (o.id || 0) + '|' + o.n; if (!SCN || SCN.key !== key) SCN = scnMake(h);
     if (!scnOn(h)) { SCN.off = 1; return; } SCN.off = 0;   // v17.7：收工、紮營時演出暫停
     const s = SCN, f = scnFrac(h), lose = o.win === 0, run = !S.paused; s.f = f; s.down = lose && f > .86;
-    s.mobs = s.mobs.filter(m => !m.kt || now - m.kt < (m.boss ? 2700 : 1150));   // v17.45：魔王倒得久一點
-    const alive = s.mobs.filter(m => !m.kt), hx = h.x, hy = h.y, gap = scnGap(s);
+    s.mobs = s.mobs.filter(m => (!m.kt || now - m.kt < (m.boss ? 2700 : 1150)) && (!m.fl || now - m.fl < 1400));   // v17.45：魔王倒得久一點；v17.107：逃走的 1.4 秒後消失
+    s.mobs.forEach(m => { if (m.fl && now > m.fl && run) { m.x += m.fd * 42 * dt; m.vx = m.fd; } });
+    const alive = s.mobs.filter(m => !m.kt && !m.fl), hx = h.x, hy = h.y, gap = scnGap(s);
     // 護送：貨車照進度往前走
     if (s.t === 'escort') s.cart = [s.p0[0] + (s.p1[0] - s.p0[0]) * Math.min(f, lose ? .75 : 1), s.p0[1]];
     // 救援：前半段打倒看守的怪，後半段帶人走回入口
@@ -2349,13 +2353,13 @@ function scnTick(dt, now){
     // 怪物：需要的時候補上，最多同時 3 隻
     const want = s.t === 'search' ? 0 : s.t === 'boss' ? 1 : scnWant(s, h, s.total), cap = s.t === 'boss' ? 1 : 3;
     if (s.t === 'boss') { if (!s.mobs.length && !s.kills) s.mobs.push({ x:s.sx + 14, y:s.sy, ph:0, boss:1, type:s.mob, vx:0 }); s.bossHp = lose ? 1 - Math.min(f, .86) * .75 : 1 - f; }
-    else if (s.t !== 'search' && run && s.kills + alive.length < s.total && alive.length < cap && (s.kills < want || alive.length === 0) && !(s.t === 'rescue' && s.phase) && now - (s.spT || 0) > 700) { scnSpawn(s, h, now); s.spT = now; }
+    else if (s.t !== 'search' && run && s.kills + alive.length < s.total && alive.length < cap && (s.kills < want || (alive.length === 0 && s.t !== 'escort')) && !(s.t === 'rescue' && s.phase) && now - (s.spT || 0) > 700) { scnSpawn(s, h, now); s.spT = now; }
     // 站位：勇者兩側各排一列，最靠近的那隻走到勇者面前，後面的每隻再隔 24 排隊，不會疊在一起
-    if (s.t !== 'boss') [-1, 1].forEach(d => { s.mobs.filter(m => !m.kt && (m.x >= hx ? 1 : -1) === d).sort((a, b) => Math.abs(a.x - hx) - Math.abs(b.x - hx)).forEach((m, k) => {
+    if (s.t !== 'boss') [-1, 1].forEach(d => { s.mobs.filter(m => !m.kt && !m.fl && (m.x >= hx ? 1 : -1) === d).sort((a, b) => Math.abs(a.x - hx) - Math.abs(b.x - hx)).forEach((m, k) => {
       const w = clamp(hx + d * (gap + 24 * k), s.R[0] + 8, s.R[2] - 8), dx = w - m.x, sp = (now - (m.born || 0) < 2500 ? 16 : 10) * (run ? dt : 0);
       m.vx = Math.abs(dx) > .6 ? Math.sign(dx) : 0; if (m.vx) m.x += Math.sign(dx) * Math.min(Math.abs(dx), sp); }); });
     // 鎖定最近的一隻
-    const live = s.mobs.filter(m => !m.kt), tg = live.sort((a, b) => Math.abs(a.x - hx) - Math.abs(b.x - hx))[0] || null;
+    const live = s.mobs.filter(m => !m.kt && !m.fl), tg = live.sort((a, b) => Math.abs(a.x - hx) - Math.abs(b.x - hx))[0] || null;
     s.tg = tg;
     // 每回合（約 1 秒）：勇者揮一次；進度到了這一下就打倒；越危險越常被反擊
     const reach = tg && Math.abs(Math.abs(hx - tg.x) - gap) < 6 && Math.abs(hy - (tg.y + 4)) < 6 && !(tg.born && now - tg.born < 500);
@@ -2365,7 +2369,8 @@ function scnTick(dt, now){
       s.rn = (s.rn || 0) + 1;
       // v17.45：魔王每 3～4 回合蓄力一次（越危險越常）：1.3 秒蓄力 → 衝過來反擊，傷害加倍
       if (s.t === 'boss' && !kill && s.rn % [4, 3, 3][di] === 0) { s.fx = { t:now, tg, kill:0, hurt:1, charge:1, dmg:(di + 1 + (lose ? 1 : 0)) * 2 }; s.rt = now + 1300; }
-      else { s.fx = { t:now, tg, kill, hurt, dmg:di + 1 + (lose ? 1 : 0) }; if (kill) { tg.kt = now; s.kills++; s.bossKt = s.t === 'boss' ? now : 0; } } }
+      else { s.fx = { t:now, tg, kill, hurt, dmg:di + 1 + (lose ? 1 : 0) }; if (kill) { tg.kt = now; s.kills++; s.bossKt = s.t === 'boss' ? now : 0; }
+        else if (s.t !== 'boss' && (tg.hits = (tg.hits || 0) + 1) >= 5 && !hurt) { tg.fl = now + 600; tg.fd = tg.x >= hx ? 1 : -1; } } }   // v17.107：還不到該打倒的時候，被打 5 下就逃走（原本同一隻被打好幾個小時）
     // 搜尋／調查：一個點一個點找
     if (s.t === 'search' || s.t === 'probe') s.found = Math.min(s.pts.length, Math.floor(Math.min(f, lose ? .7 : 1) * s.pts.length + (f >= .97 && !lose ? 1 : 0)));
   } catch (e) { if (!scnErr++) console.error(e); SCN = null; }
@@ -2379,7 +2384,7 @@ function scnGoal(h){
   const s = SCN; if (!s || s.off || !scnOn(h)) return null; if (s.down) return [h.x, h.y, 0];
   const tg = s.tg && !s.tg.kt && !(s.tg.born && performance.now() - s.tg.born < 400) ? s.tg : null, fx = scnFxOn(h, performance.now(), 1.1);
   if (fx && fx.kill) return [h.x, h.y, 0];   // 打倒的那隻倒下時先站著
-  if (tg && Math.abs(tg.x - h.x) < 70) { const sd = h.x > tg.x ? 1 : -1; return [tg.x + sd * scnGap(s), tg.y + 4, 1]; }   // v17.34：和怪物保持距離，不重疊
+  if (tg && Math.abs(tg.x - h.x) < 70 && !(s.t === 'escort' && s.cart && Math.abs(tg.x - (s.cart[0] + 42)) > 110)) { const sd = h.x > tg.x ? 1 : -1; return [tg.x + sd * scnGap(s), tg.y + 4, 1]; }   // v17.34：和怪物保持距離，不重疊；v17.107：護送時不離開篷車太遠
   if (s.t === 'escort') return [s.cart[0] + (s.fav ? 16 : 42), s.cart[1], 0];   // v17.91：篷車比較長，勇者走在馬前面
   if (s.t === 'rescue') return s.phase ? [s.vic[0] - 12, s.vic[1] + 4, 0] : [s.sx, s.sy + 4, 0];
   if (s.t === 'guard') return [s.sx, s.sy + 4, 0];
@@ -2416,6 +2421,7 @@ function drawScene(now, view){
     s.mobs.slice().sort((a, b) => a.y - b.y).forEach(m => { let kind = 'idle', f = Math.floor(now / (m.vx ? 150 : 240) + m.ph) % 4, dx = 0, a = 1;
       const left = m.vx && !m.kt ? m.vx < 0 : h.x < m.x, d = left ? 1 : -1;   // 走路時面向前進方向，其他時候面向勇者
       if (m.born) { a = Math.min(1, (now - m.born) / 400); if (a >= 1 && now - m.born > 2500) m.born = 0; }
+      if (m.fl && now > m.fl) a = Math.max(0, 1 - (now - m.fl) / 800);   // v17.107：逃走：轉身跑開、淡出
       let sq = 1;
       if (m.kt && m.boss) { const p = (now - m.kt) / 1000;   // v17.45：魔王倒下：閃三下＋抖 → 慢慢跪下 → 壓扁淡出
         if (p > .3 && p < 1) { kind = Math.floor((p - .3) / .117) % 2 ? 'idle' : 'hurt'; f = 1; dx = d * 2 + (Math.floor(now / 50) % 2 ? 1 : -1); }

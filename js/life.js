@@ -55,7 +55,7 @@ const DQ = [
     r:[h => { h.halfDay = S.day; h.lateStart = S.day; adj('mood', 2); adj('trust', 1); }, h => { if (S.gold >= 60) { S.gold -= 60; adj('trust', 3); adj('mood', 3); } }, h => { adj('stress', 6); adj('mood', -5); if (dw(h, 'family')) adj('trust', -3); }] },
   { id:'ride', am:1, c:h => h.act === 'hunt' && typeof horseOk === 'function' && horseOk(h), t:h => `今天想先騎${h.horse.name}出去兜一圈再上工`, o:['去吧', '直接上工'], def:0,
     r:[h => { h.horse.bond = Math.min(100, (h.horse.bond || 0) + 3); adj('mood', 3); h.lateStart = S.day; }, h => { adj('mood', -1); }] },
-  { id:'hair', am:1, c:() => chance(.25), t:() => '頭髮好長了，想去剪一下（15 金）', o:['去剪吧，我請', '留長也不錯'], def:0,
+  { id:'hair', am:1, c:h => h.act !== 'mission' && chance(.25), t:() => '頭髮好長了，想去剪一下（15 金）', o:['去剪吧，我請', '留長也不錯'], def:0,
     r:[h => { if (S.gold >= 15) { S.gold -= 15; adj('mood', 3); } }, h => { adj('mood', hx(h, 'O') > .6 ? 2 : -1); }] },
   { id:'lucky', am:1, c:h => h.act === 'hunt' && chance(.3), t:() => '今天感覺手氣很好！', o:['那就多打一點', '別得意忘形'], def:0,
     r:[h => { adj('mood', 2); adj('sta', -5); gainExp(expNeed(h.lv) * .03); }, h => { h.carefulNext = 1; adj('mood', -1); }] },
@@ -63,7 +63,7 @@ const DQ = [
     r:[h => { addFame(1); adj('mood', 4); adj('sta', -3); }, h => { adj('mood', -1); }, h => { addFame(1); adj('mood', dw(h, 'independence') ? -2 : 1); }] },
   { id:'snooze', am:1, c:h => h.act === 'hunt' && h.sta < 60 && hx(h, 'C') < .45, t:() => '再讓我睡十分鐘……', o:['好啦', '快起來！', '今天晚點出門'], def:2,
     r:[h => { adj('sta', 4); adj('mood', 2); }, h => { adj('mood', -3); adj('stress', 2); adj('trust', -1); }, h => { h.lateStart = S.day; adj('sta', 6); adj('mood', 2); }] },
-  { id:'flowers', am:1, c:() => [2, 3, 4].includes(moNow()) && chance(.4), t:() => '今天天氣好好，想繞遠路經過花田再去打怪', o:['去吧', '走近路'], def:0,
+  { id:'flowers', am:1, c:h => h.act === 'hunt' && [2, 3, 4].includes(moNow()) && chance(.4), t:() => '今天天氣好好，想繞遠路經過花田再去打怪', o:['去吧', '走近路'], def:0,
     r:[h => { adj('mood', 4); adj('stress', -3); h.lateStart = S.day; }, h => { adj('mood', -1); }] },
   // ---- 收工後 ----
   { id:'date', pm:1, c:h => { const n = h.partner && npc(h.partner); return n && n.alive; }, t:h => `晚上可以約${npc(h.partner).name}嗎？`, o:['去吧', '今天早點睡', '我陪你們去吃飯'], def:0,
@@ -188,7 +188,8 @@ function lzJoinAsk(h){
   const z = S.lz; if (!z || offline || S.q || z.k === 'boss' || z.k === 'sleep' || z.with || z.asked) return;
   z.asked = 1; if (S.dq && S.dq.day === S.day && S.dq.done) { if (!chance(.35)) return; } else if (!chance(.7)) return;
   const t = LZ[z.k] ? LZ[z.k].txt(z) : '出去走走';
-  ask('lzJoin', `（${h.name}要去${t.replace(/^在/, '')}）`, ['陪他去', '讓他自己去'], {}, 1);
+  ask('lzJoin', `（${h.name}要${/^在/.test(t) ? t : '去' + t}）`,   // v17.107：原本「要去家看書」不通順
+    ['陪他去', '讓他自己去'], {}, 1);
 }
 QH.lzJoin = function(i){
   const h = H(), z = S.lz; if (!z || z.day !== S.day || i !== 0) return;
@@ -424,7 +425,7 @@ function raceRun(mode, bet = 2, amt = 300){
 // 7 怪物圖鑑＋成就＋稱號
 // =====================================================================
 function dexAdd(z, m){
-  if (z == null || z < 0) return; const key = m === 'e' ? z + '_e' : m === 'b' ? 'b' + z : z + '_' + (((m && m.s) || 0) % 4);
+  if (z == null || z < 0) return; const key = m === 'e' ? z + '_e' : m === 'b' ? 'b' + z : z + '_' + monIdx(m);
   const d = S.dex || (S.dex = {}); d[key] = (d[key] || 0) + 1;
 }
 const dexMastery = z => [0, 1, 2, 3].filter(i => ((S.dex || {})[z + '_' + i] || 0) >= 100).length;
@@ -739,3 +740,10 @@ function bondDo(i){
   B0.f(h, tm);
   talkResult(h, B0.k, b, bm, tmul, tm);
 }
+
+// v17.107：開場「我們先從草原開始，可以嗎？」答完就當天出發（原本沒接後續，第一天整天在村子裡晃）
+QH.hello = function(i){
+  const h = H(); if (!h) return;
+  if (i === 0) adj('mood', 3); else if (i === 2) { adj('mood', -3); adj('trust', -1); }
+  if (h.act === 'idle' && hourOf() < 12 && h.bedDays <= 0) { startHunt(0); say(i === 2 ? pickS(['……好啦，我這就去', '知道了，馬上出發']) : pickS(['好！那我出發囉', '那我去草原看看！'])); }
+};

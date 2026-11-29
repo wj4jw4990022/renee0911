@@ -136,7 +136,7 @@ function simulate(dt){
     const dx = h.tx - h.x, dy = h.ty - h.y, d = Math.hypot(dx, dy);
     if (sleeping()) { h.tx = GX; h.ty = GY; }
     else if (h.act === 'hunt' && hourOf() < 7) { h.x = GX; h.y = GY; }
-    legTick(h, d);   // v17.12：遠路照交通工具的速度走
+    if (h.act === 'hunt' && hourOf() < 7) h.leg = null; else legTick(h, d);   // v17.12：遠路照交通工具的速度走；v17.107：7 點出門前不算路程（狀態寫「準備出門」，預計到達時間才準）
     if (V.exiting && performance.now() < V.exiting) { /* 畫面上還在村子裡走向村口，先不出發 */ }
     else if (h.leg && h.leg.stop > performance.now()) { /* v17.45：路上被偷襲，停下打一回合 */ }
     else if (d > 1) { const L = h.leg, s2 = L ? Math.max(sp, L.spd * dt) : sp; h.x += dx / d * Math.min(d, s2); h.y += dy / d * Math.min(d, s2); }
