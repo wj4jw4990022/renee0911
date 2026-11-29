@@ -917,7 +917,7 @@ function newAgEnd(h, o){ const g = t => ev('good', o.req ? '委託完成' : '事
 function thiefCaught(h, quiet){ addFame(6); repAdd(1, '抓到小偷', true); adj('mood', 6); ev('good', '抓小偷', `${h.name}抓到了偷錢的小偷，村民都在稱讚`); if (!quiet && !offline) say(pickS(['抓到了！錢還給你', '別想從我眼前溜走！'])); }
 function resolveAg(){
   const h = H(), o = h.mission; h.mission = null; h.alpha = 1;
-  h.x = o.z >= 0 ? ZONES[o.z].rect[0] + 10 : GX; h.y = o.z >= 0 ? ZONES[o.z].rect[1] + 10 : GY; h.tx = GX; h.ty = GY;
+  if (o.ug || !(o.z >= 0)) { h.x = GX; h.y = GY; } else if (offline) { h.x = ZONES[o.z].rect[0] + 10; h.y = ZONES[o.z].rect[1] + 10; } h.leg = null; h.tx = GX; h.ty = GY;   // v18.10：地下委託、村子裡的工作收工就在村子（原本地下委託被移到野外、半夜坐驛馬車回來）
   if (o.ug) { resolveUg(h, o); if (o.last) { S.underworld = 0; S.ugSkip = 0; S.quitAfter = 0; S.agTasks = S.agTasks.filter(t => !t.ug); ev('good', '抽身', '最後一件事辦完了，地下商會放你走了'); } if (h.act !== 'dying' && h.bedDays <= 0 && !h.jailed) setAct('rest'); return; }
   const pay = () => { const his = Math.round(o.gold * o.share); S.gold += o.gold - his; finAdd('ag', o.gold - his); h.wallet += his; addFame(o.fame); S.agDone = (S.agDone || 0) + 1; yr().ag++; };
   if (o.ag === 'endorse' || o.ag === 'variety' || o.ag === 'meet') {
@@ -1079,7 +1079,7 @@ function startMission(o){
 }
 function resolveMission0(){
   if (H().mission && H().mission.ag) { resolveAg(); return; }
-  const h = H(), o = h.mission; h.mission = null; h.alpha = 1; h.x = ZONES[o.z].rect[0] + 10; h.y = ZONES[o.z].rect[1] + 10; h.tx = GX; h.ty = GY;
+  const h = H(), o = h.mission; h.mission = null; h.alpha = 1; if (offline) { h.x = ZONES[o.z].rect[0] + 10; h.y = ZONES[o.z].rect[1] + 10; } h.leg = null; h.tx = GX; h.ty = GY;   // v18.10：畫面上勇者原地收工往回走（原本瞬間移到區域左上角）
   const r = ratio(h, o.D) * compMul(o.comp) * teamMul(o), d = danger(r);
   const p = Math.min(.99, winP(r) + (typeof entrustP === 'function' ? entrustP(h) : 0));   // v17.103：託付 +5%
   if (winOf(o, p)) { compAfter(o, true, d.i); yr().mis++; if (!o.ag && !o.favor) affAdd('guild', 1);
@@ -2251,7 +2251,7 @@ function lateTick(h){
   // 新秀挑戰：名聲夠高，大約一年一次有年輕勇者來下戰帖
   if (!offline && !S.q && h.lv >= 15 && S.fame >= 300 && S.day >= (S.rookNext || 0) && ['idle', 'rest', 'home', 'hunt'].includes(h.act) && chance(.12)) {
     S.rookNext = S.day + ri(8, 14); const nm = (S.rvRookies || []).length && chance(.6) ? pick(S.rvRookies) : pick(ROOKIES), rp = Math.round((h.peakP || power(h)) * rand(.85, 1.12));
-    ask('rookie', `新人「${nm}」在廣場公開向${h.name}下戰帖：「聽說你是這裡最強的？跟我打一場！」`, ['接受挑戰', '不理他'], { nm, rp }); }
+    ask('rookie', `（新人「${nm}」在廣場公開向${h.name}下戰帖：「聽說你是這裡最強的？跟我打一場！」）`, ['接受挑戰', '不理他'], { nm, rp }); }
 }
 Object.assign(QH, {
   rookie(i, d){ const h = H(); let go = i === 0;

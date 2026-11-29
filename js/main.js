@@ -122,6 +122,8 @@ async function cloudInit(){
   if (sheetT === 'set') renderSheet();
 }
 
+// v18.10：提早收工後要不要當天接著做下一件：時段任務趕得上開始才去；出村的任務中午前才出發（原本 15 點還出發去森林，走到就得回頭）
+const qFits = (it, hr) => { const k = it && it.kind !== 'rest' ? mKind(it) : null; return k === 'slot' || k === 'night' ? hr < mWin(it)[0] - .5 : hr < 12; };
 // ================= 迴圈 =================
 let offline = false, stepAcc = 0, last = performance.now();
 function simulate(dt){
@@ -158,7 +160,7 @@ function simulate(dt){
     mons.forEach(m => { if (Math.random() < dt * .3) { const R = ZONES[m.z].rect; m.x = clamp(m.x + rand(-6, 6), R[0] + 10, R[2] - 10); m.y = clamp(m.y + rand(-6, 6), R[1] + 10, R[3] - 10); } });
   } else { h.x = h.tx; h.y = h.ty; }
   const hr = hourOf();
-  if (!offline && h.act === 'mission' && h.mission && h.actDays <= 1 && mKind(h.mission) && hr >= mEnd(h.mission)) { resolveMission(); if (H() === h && h.act === 'idle' && h.bedDays <= 0 && S.queue.length && hr < 20) runQueue(); save(); renderAll(); if (['dead', 'retired', 'left', 'dying'].includes(H().act)) return; }   // v17.7；v17.20：提早做完又不累，當天接著出發做下一件
+  if (!offline && h.act === 'mission' && h.mission && h.actDays <= 1 && mKind(h.mission) && hr >= mEnd(h.mission)) { resolveMission(); if (H() === h && h.act === 'idle' && h.bedDays <= 0 && S.queue.length && qFits(S.queue[0], hr)) runQueue(); save(); renderAll(); if (['dead', 'retired', 'left', 'dying'].includes(H().act)) return; }   // v17.7；v17.20：提早做完又不累，當天接著出發做下一件
   if (S.tourShow) tourTick(hr);
   staTick(h, hr, dt);   // v17.94：體力照時數
   lzTick(h, hr); dayOutTick(h, hr); chaseTick(h, hr, performance.now());   // v18.7：夜間任務的白天

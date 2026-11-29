@@ -219,16 +219,22 @@ function lzTick(h, hr){
   if (!S.lz) { if (!lzFree(h)) return; const dm = h.act === 'mission' && h.mission && nightJob(h.mission); if (dm && hr >= 17.5) return;   // v18.7：白天模式太晚就不另外找事
     if (typeof lifeLzHook === 'function' && lifeLzHook(h)) return; const b = lzBoss(h);   // v17.102：收工時問一件小事
     S.lz = b ? { day:S.day, k:'boss', meal:b.meal } : { day:S.day, ...((typeof lzForce === 'function' && lzForce(h)) || lzPick(h)) };
-    if (dm) { S.lz.dm = 1; if (S.lz.k === 'sleep') S.lz.k = 'nap'; if (S.lz.k === 'drink') S.lz.k = 'walk'; }   // 晚上要上工：不喝酒，累了就補眠
+    if (dm) { S.lz.dm = 1; if (h.lzAm && h.lzAm.day === S.day) { S.lz.half = 1; if (S.lz.k === h.lzAm.k && S.lz.k !== 'boss') Object.assign(S.lz, lzPick(h)); }   // v18.10：白天分上午、下午兩件（下午盡量換一件）
+      if (S.lz.k === 'sleep') S.lz.k = 'nap'; if (S.lz.k === 'drink') S.lz.k = 'walk'; }   // 晚上要上工：不喝酒，累了就補眠
     if (typeof lzJoinAsk === 'function') lzJoinAsk(h);   // v17.102：陪他
     if (S.lz.k === 'sleep' || S.lz.k === 'nap') S.lz.done = 1;   // v17.94：早點睡不再另外加，躺下就照時數回體力
     if (LZ_SAY[S.lz.k] && chance(.35)) say(pick(LZ_SAY[S.lz.k]));
     return; }
-  const z = S.lz; if (z.done) return;
+  const z = S.lz;
+  if (z.dm && !z.half && hr >= 13 && hr < 17.5) { if (!z.done && z.k !== 'boss') { z.done = 1; lzSettle(h, z); } h.lzAm = { day:S.day, k:z.k }; S.lz = null; return; }   // v18.10：上午那件 13:00 結算，下午另外挑
+  if (z.done) return;
   if (z.k !== 'boss') { const b = lzBoss(h); if (b) { z.k = 'boss'; z.meal = b.meal; return; } }   // 玩家晚上才約：那晚改跟你去
   const endH = z.dm ? 18.5 : 22;   // v18.7：白天模式 18:30 結算（晚上要上工）
   if (hr < endH || z.k === 'boss') { if (z.k === 'boss' && hr >= endH) z.done = 1; return; }
-  z.done = 1; if (offline) return; const pay = v => { if (z.with) { S.gold -= v; finAdd('other', -v); return; } const c = Math.min(h.wallet || 0, v); h.wallet -= c; };   // v17.102：陪他去的話你出錢
+  z.done = 1; lzSettle(h, z);
+}
+function lzSettle(h, z){
+  if (offline) return; const pay = v => { if (z.with) { S.gold -= v; finAdd('other', -v); return; } const c = Math.min(h.wallet || 0, v); h.wallet -= c; };   // v17.102：陪他去的話你出錢
   const b0 = z.with ? { mood:h.mood, stress:h.stress } : null;
   switch (z.k) {
     case 'chat': adj('mood', 4); adj('stress', -4); affAdd(z.id, 3); break;
@@ -1935,7 +1941,9 @@ function worldCam(h, hm, now){
   const gone = ['dead', 'retired', 'left'].includes(h.act) || heroHidden(h);
   let x = panning ? V.pan : hm === 'vil' ? (V.x ?? VD.office) : gone ? VD.office : h.x;
   // v17.38：村子裡鏡頭先不動，勇者快走出畫面（離中心超過半個畫面的 55%）才跟過去
-  if (!panning && hm === 'vil' && !gone && V.x != null) { const m = 180 / z * .55; if (V.cx == null) V.cx = x; if (x > V.cx + m) V.cx = x - m; else if (x < V.cx - m) V.cx = x + m; x = V.cx; }
+  if (!panning && hm === 'vil' && !gone && V.x != null) { const m = 180 / z * .55; if (V.cx == null) V.cx = x; if (x > V.cx + m) V.cx = x - m; else if (x < V.cx - m) V.cx = x + m;
+    if (arenaMode(h) || plazaMode(h)) V.cx += (x + 14 - V.cx) * .04;   // v18.10：表演中鏡頭慢慢移到勇者身上（原本勇者在畫面邊緣、對手或舞台在畫面外）
+    x = V.cx; }
   else V.cx = null;   // 滑動畫面或不在村子時，下次回來重新以勇者為中心
   return [x, VH / 2, z];
 }
@@ -1997,7 +2005,10 @@ function legTick(h, d){
 // 狀態列：「走路去森林，預計 9:40 到」
 function legTxt(h){ const L = h.leg; if (!L || !L.big || offline) return '';
   const toV = L.toX <= GX + 2, z = ZONES.findIndex(Z => L.toX >= Z.rect[0] - 2 && L.toX <= Z.rect[2] + 14), cap = L.toX >= CAP.x0 && L.toX <= CAP.x1;
-  const dest = toV ? '村子' : cap ? '王都' : z >= 0 ? ZONES[z].n : '野外', eta = L.eta >= 30 ? '明天' : fmtH(L.eta);
+  if (!toV && !cap && z >= 0) { const R = ZONES[z].rect; if (h.x >= R[0] - 2 && h.x <= R[2] + 14 && h.y >= R[1] - 4 && h.y <= R[3] + 4) return ''; }   // v18.10：已經在那一區裡（任務中換位置）就不寫「走路去」
+  const rem = Math.hypot(h.tx - h.x, h.ty - h.y), e0 = hourOf() + rem / Math.max(1, L.dist / L.hours);   // v18.10：預計時間照剩下的路重算（原本出發時算一次，晚了還寫早的時間）
+  const dest = toV ? '村子' : cap ? '王都' : z >= 0 ? ZONES[z].n : '野外', eta = e0 >= 30 ? '明天' : fmtH(e0);
+  if (h === H() && V.exiting && performance.now() < V.exiting) return `${MODE_N[L.mode]}${toV ? '回' : '去'}${dest}`;   // 還在村子裡走向村口：先不寫預計時間（不然時間一直往後跳）
   return `${MODE_N[L.mode]}${toV ? '回' : '去'}${dest}，預計 ${eta} 到`; }
 // 畫交通工具：回傳 'hide' 表示勇者在車裡，不畫人；回傳數字表示勇者要往上抬幾格（騎在馬上）
 function drawRide(now, h, x, y){
