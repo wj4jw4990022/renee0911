@@ -111,7 +111,7 @@ const ZPW_OLD = [8, 45, 120, 220, 380, 520, 800];
 const pwFromOld = D => { for (let i = 0; i < ZPW_OLD.length - 1; i++) if (D <= ZPW_OLD[i + 1]) { const a = ZPW_OLD[i], b = ZPW_OLD[i + 1]; return ZPW2[i] + (ZPW2[i + 1] - ZPW2[i]) * Math.max(0, D - a) / (b - a); } return D * ZPW2[6] / ZPW_OLD[6]; };   // 舊難度換成新戰力尺度
 const BOSS_ST = { 0:{ hp:20000, atk:82, df:.2, ud:1, every:4 }, 1:{ hp:80000, atk:175, df:.2, ud:0, every:3, rage:1 } };   // v18.3：能力改成靠裝備後重新校準（原 22500／95.5、90000／200.8）   // 骸骨魔王、深淵魔王
 // v18.3（21:37 開發者：一隻怪平均打 4～5 下）：怪物血量、金幣、經驗 ×MON_HPX；攻擊 ×MON_ATKX；受傷：（這下掉的比例 − INJ_T）× INJ_K
-const MON_HPX = 2.2, MON_ATKX = .5, INJ_T = .04, INJ_K = .4, INJ_HV = .14, AGGRO_R = 46;
+const MON_HPX = 2.2, MON_ATKX = .6, INJ_T = .04, INJ_K = .4, INJ_HV = .14, AGGRO_R = 46;
 const monOf = (z, m) => { const row = MON2[z] || MON2[0], i = typeof monIdx === 'function' ? monIdx(m) : ((m && m.s) || 0) % 4, r = row[i];
   return { nm:r[0], tier:r[1], hp:r[2] * MON_HPX, atk:r[3] * MON_ATKX, df:r[4], ev:r[5], sp:r[6], gold:r[7] * MON_HPX, exp:r[8] * MON_HPX, ud:r[9], fx:r[10], i }; };
 
@@ -241,7 +241,8 @@ function step2(){
   if (fx.kill && huntThings(h)) return;
   // ---- 怪物回擊：正在打的那隻＋附近圍上來的（v18.3：附近的都一起打） ----
   const mob = mobOf(h, dead ? null : m);
-  const atkers = [...(!dead && h.target === m ? [[m, M]] : []), ...mob.map(o => [o, monOf(h.zone, o)])];
+  const all = [...(!dead && h.target === m ? [[m, M]] : []), ...mob.map(o => [o, monOf(h.zone, o)])];
+  const atkers = all.length ? [all[h.rnd % all.length]] : [];   // v18.5（22:09 開發者）：附近的怪輪流打，一次交手只有一隻出手
   const skipAll = st.nc > 0 || (s.br === 'ice' && chance(.2)) || (s.br === 'lancer' && chance(.15));
   for (const [o, MO] of atkers) {
     if (o.mhp == null || o.mmax !== MO.hp) { o.mhp = MO.hp; o.mmax = MO.hp; }
@@ -417,7 +418,8 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
     if (cur.fx === 'regen') mhp = Math.min(cur.hp, mhp + cur.hp * .05);
     const charge = cur.boss && n % cur.every === cur.every - 1;
     const skip = st.nc > 0 || (br === 'ice' && chance(.2)) || (br === 'lancer' && chance(.15)) || (cur.fx === 'slow' && n % 3 === 2);
-    for (let i = 0, nn = skip ? 0 : cur.sp; i < nn; i++) {
+    const sideTurn = !cur.boss && !o.noMob && foes[fi] && foes[fi].hp > 0 && n % 2 === 1;   // 輪流：奇數回合換排在後面那隻打
+    for (let i = 0, nn = skip || sideTurn ? 0 : cur.sp; i < nn; i++) {
       if (Math.random() < (s.eva + (st.eva ? 40 : 0)) / 100) continue;
       let d = cur.atk * rand(.8, 1.2) * (cur.sp === 2 ? .6 : 1) * (charge ? 2.5 : 1) * (cur.rage && mhp < cur.hp * .3 ? 1.5 : 1);
       if ((cur.fx === 'charge' || cur.fx === 'gaze') && chance(.2)) d *= 2; if (cur.fx === 'rage' && mhp < cur.hp / 2) d *= 1.3;
@@ -429,7 +431,7 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
       if (Math.random() < Math.max(0, fr - INJ_T) * INJ_K) { inj = fr > INJ_HV && chance(.5) ? 'heavy' : 'light'; break; }
     }
     const side = !cur.boss && !o.noMob ? foes[fi] : null;   // v18.3：排在後面那隻也一起上來打
-    if (side && !inj && side.hp > 0) for (let i = 0; i < side.sp; i++) { if (Math.random() < (s.eva + (st.eva ? 40 : 0)) / 100) continue;
+    if (sideTurn && side && !inj && side.hp > 0) for (let i = 0; i < side.sp; i++) { if (Math.random() < (s.eva + (st.eva ? 40 : 0)) / 100) continue;
       let d = side.atk * rand(.8, 1.2) * (side.sp === 2 ? .6 : 1) * (1 - s.df / 100 * (side.fx === 'dark' ? .5 : 1));
       if (Math.random() < (s.blk + (st.blk ? 40 : 0)) / 100) d *= br === 'knight' ? .2 : .3;
       const fr = d / s.hp; hp -= fr; if (Math.random() < Math.max(0, fr - INJ_T) * INJ_K) { inj = fr > INJ_HV && chance(.5) ? 'heavy' : 'light'; break; } }
