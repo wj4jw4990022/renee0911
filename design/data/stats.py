@@ -4,9 +4,9 @@ import sys, math
 
 # ---------- 基本設定 ----------
 CLS = {  # 大類：攻擊、血量、防禦%、速度、爆擊、閃避、連擊、回復、格擋
-  '戰士': dict(atk=1.00, hp=1.20, df=3, spd=5,  cri=5,  eva=3,  cmb=0,  reg=3, blk=0),
-  '弓手': dict(atk=1.05, hp=1.00, df=0, spd=20, cri=5,  eva=5,  cmb=10, reg=0, blk=0),
-  '法師': dict(atk=1.30, hp=0.85, df=0, spd=5,  cri=10, eva=3,  cmb=0,  reg=0, blk=0),
+  '戰士': dict(atk=1.10, hp=1.20, df=3, spd=5,  cri=5,  eva=3,  cmb=0,  reg=3, blk=0),
+  '弓手': dict(atk=1.00, hp=1.00, df=0, spd=20, cri=5,  eva=5,  cmb=10, reg=0, blk=0),
+  '法師': dict(atk=1.25, hp=0.95, df=0, spd=5,  cri=10, eva=3,  cmb=0,  reg=0, blk=0),
   '盜賊': dict(atk=1.05, hp=1.00, df=0, spd=15, cri=8,  eva=12, cmb=0,  reg=0, blk=0),
 }
 # 分支：大類、二轉→三轉→四轉、武器、副手、加成、特色
@@ -28,8 +28,8 @@ MAT = ['木製', '鐵製', '鋼製', '秘銀']; MAT_ATK = [1, 1.6, 2.6, 4.2]
 WTYPE = {  # 攻擊倍數、附帶
   '雙手劍': (1.2, dict(spd=-10)), '單手劍': (1.00, dict()), '長槍': (1.05, dict()),
   '弓': (0.90, dict(spd=10)), '弩': (1.00, dict(cri=8)),
-  '法杖': (1.10, dict()), '短杖': (0.85, dict(reg=4)),
-  '飛鏢': (0.90, dict(spd=10)), '短刀': (0.85, dict(eva=8)),
+  '法杖': (1.10, dict()), '短杖': (0.95, dict(reg=4)),
+  '飛鏢': (0.90, dict(spd=10)), '短刀': (0.95, dict(eva=8)),
 }
 ARMN = ['布', '皮', '鎖子', '板']
 # 防具部位：每級數值（布／皮／鎖／板）
