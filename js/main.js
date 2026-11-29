@@ -147,7 +147,7 @@ function simulate(dt){
       if (['prep', 'back', 'home', 'free', 'nout'].includes(ph)) { h.tx = GX; h.ty = GY; }   // v17.7：在村子／收工回村
       else if (ph === 'go' && m.z >= 0 && ZONES[m.z]) { const R = ZONES[m.z].rect; h.tx = (R[0] + R[2]) / 2; h.ty = (R[1] + R[3]) / 2; }   // 往任務地點走
       else if (ph === 'camp') { const c = campPos(m.z); h.tx = c[0] + 9; h.ty = c[1] + 1; }
-      else if (sp0) { if (Math.hypot(h.tx - sp0[0], h.ty - sp0[1]) > 14 || Math.random() < dt * .3) { h.tx = sp0[0] + rand(-8, 8); h.ty = sp0[1] + rand(-2, 2); } }
+      else if (sp0) { h.tx = GX; h.ty = GY; }   // v18.7：村子裡的事務所任務，勇者在村子畫面裡走（V），世界座標留在村口；原本走向舊座標，狀態一直寫「走路回村子，預計 1:24 到」
       else if (m.z >= 0) { const g = scnGoal(h);   // v17.6：照任務演出走位、出手
         if (g) { h.tx = g[0]; h.ty = g[1]; }   // v17.37：出手照演出的回合，不再亂閃
         else { const RZ = ZONES[m.z].rect; if (Math.hypot(h.tx - h.x, h.ty - h.y) < 3 && Math.random() < dt * .6) { h.tx = rand(RZ[0] + 20, RZ[2] - 20); h.ty = rand(RZ[1] + 20, RZ[3] - 20); } if (Math.random() < dt * .8) h.flash = .6; } }
@@ -161,7 +161,7 @@ function simulate(dt){
   if (!offline && h.act === 'mission' && h.mission && h.actDays <= 1 && mKind(h.mission) && hr >= mEnd(h.mission)) { resolveMission(); if (H() === h && h.act === 'idle' && h.bedDays <= 0 && S.queue.length && hr < 20) runQueue(); save(); renderAll(); if (['dead', 'retired', 'left', 'dying'].includes(H().act)) return; }   // v17.7；v17.20：提早做完又不累，當天接著出發做下一件
   if (S.tourShow) tourTick(hr);
   staTick(h, hr, dt);   // v17.94：體力照時數
-  lzTick(h, hr); chaseTick(h, hr, performance.now());
+  lzTick(h, hr); dayOutTick(h, hr); chaseTick(h, hr, performance.now());   // v18.7：夜間任務的白天
   if (!offline && typeof lifeHour === 'function') lifeHour(h, hr);   // v17.102：每天一件小事、半天、相簿   // v17.87：收工後的休閒；v17.90：抓小偷
   if (S.evening) { if (S.evening.day !== S.day || offline) S.evening = null; else if (hr >= S.evening.at && S.evening.lines.length) { say(S.evening.lines.shift()); S.evening.at = hr + .4; } }
   if (!offline && mPhase(h) === 'camp' && hr >= 19.5 && hr < 21 && h.campMsg !== S.day) { h.campMsg = S.day; if (chance(.6)) say(campLine(h)); }

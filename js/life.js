@@ -185,7 +185,7 @@ function heroTapHit(x, y){
 // 3-3 陪他（收工後他要去休閒時問你）
 // =====================================================================
 function lzJoinAsk(h){
-  const z = S.lz; if (!z || offline || S.q || z.k === 'boss' || z.k === 'sleep' || z.with || z.asked) return;
+  const z = S.lz; if (!z || offline || S.q || z.k === 'boss' || z.k === 'sleep' || z.k === 'nap' || z.with || z.asked) return;
   z.asked = 1; if (S.dq && S.dq.day === S.day && S.dq.done) { if (!chance(.35)) return; } else if (!chance(.7)) return;
   const t = LZ[z.k] ? LZ[z.k].txt(z) : '出去走走';
   ask('lzJoin', `（${h.name}要${/^在/.test(t) ? t : '去' + t}）`,   // v17.107：原本「要去家看書」不通順

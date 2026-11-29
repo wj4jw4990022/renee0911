@@ -106,6 +106,7 @@ function vilGoal(h){
   if (h.act === 'mission' && h.mission) { const ph = mPhase(h);   // v17.7：任務期間不在工作時，照常在村子裡生活
     if (ph === 'prep') return ['home', hr >= 22.5 ? 1 : 0];   // v17.93：出發前一晚也進屋睡
     if (ph === 'nout') return ['gate', 0];
+    if (ph === 'free' && nightJob(h.mission) && hr < 9) return ['home', 1];   // v18.7：晚上要上工，早上睡晚一點
     if (ph === 'home' || ph === 'free' || ph === 'back') return hr >= 22.5 ? ['home', 1] : null; }
   if (h.act === 'mission' && h.mission && h.mission.ag === 'patrol') return null;   // v17.90：夜間巡邏＝在街上來回走
   if (h.act === 'mission' && h.mission && MSPOT_B[h.mission.ag]) return [MSPOT_B[h.mission.ag], h.mission.ag === 'trial' || h.mission.ag === 'banquet' ? 1 : 0];   // v17.51：代言、綜藝、見粉絲都站在廣場前面的路上
@@ -179,14 +180,17 @@ const LZ = {
   train: { n:'自主練習',     g:['arena', 0], txt:() => '在鬥技場自主練習' },
   read:  { n:'看書',         g:['home', 1],  txt:() => '在家看書' },
   sleep: { n:'早點睡',       g:['home', 1],  txt:() => '累了，早點睡' },
+  nap:   { n:'補眠',         g:['home', 1],  txt:() => '在家補眠，晚上要上工' },   // v18.7：夜間任務的白天
   boss:  { n:'和老闆出去',   g:['tavern', 1], txt:z => z.meal ? '和老闆一起吃飯' : '和老闆喝一杯' },
 };
 const LZ_OFF = {};
 const LZ_SAY = { chat:['今天跟朋友聊了好多', '工作完聊個天真放鬆'], date:['今晚約會！', '嘿嘿，今天約好了'], drink:['今天想自己喝一杯', '來一杯就回家'], tchat:['酒館今天好熱鬧'],
-  walk:['去廣場走走', '晚上的噴水池很漂亮'], fish:['去池塘釣魚', '今天會釣到大魚嗎'], shop:['去逛逛有什麼新東西', '想買點東西犒賞自己'], train:['再練一下！', '今天的動作還不夠好'], read:['今天在家看書', '這本書好好看'], sleep:['好累……先睡了', '今天早點睡'] };
+  walk:['去廣場走走', '晚上的噴水池很漂亮'], fish:['去池塘釣魚', '今天會釣到大魚嗎'], shop:['去逛逛有什麼新東西', '想買點東西犒賞自己'], train:['再練一下！', '今天的動作還不夠好'], read:['今天在家看書', '這本書好好看'], sleep:['好累……先睡了', '今天早點睡'], nap:['晚上要上工，先睡一下', '補個眠，晚上才有精神'] };
 // 現在是不是收工後的空檔（人在村子裡、22:30 前）
 function lzFree(h){ const hr = hourOf();
-  if (offline || hr >= 22.5 || hr < 12 || heroMapRaw(h) !== 'vil' || h.jailed || (h.bedDays || 0) > 0) return false;
+  if (offline || h.dayOut || heroMapRaw(h) !== 'vil' || h.jailed || (h.bedDays || 0) > 0) return false;   // v18.7：白天出去打怪的那天，回村後直接準備上工
+  if (h.act === 'mission' && h.mission && nightJob(h.mission)) return mPhase(h) === 'free' && hr >= 9 && hr < DAY_OUT_BACK && h.dayHunt !== S.day;   // v18.7：夜間任務的白天也自己找事做
+  if (hr >= 22.5 || hr < 12) return false;
   if (h.act === 'mission' && h.mission) { const o = h.mission, k = mKind(o); if (!k || o.ug) return false;
     return k === 'slot' ? mPhase(h) === 'free' && hr >= mWin(o)[1] : mPhase(h) === 'home'; }
   return ['idle', 'home', 'rest'].includes(h.act) && hr >= 17.5; }
@@ -212,15 +216,18 @@ function lzPick(h){
 function lzTick(h, hr){
   if (h.lzNext && h.lzNext.day < S.day && hr >= 6.5) { adj('sta', h.lzNext.v); h.lzNext = null; }
   if (S.lz && S.lz.day !== S.day) S.lz = null;
-  if (!S.lz) { if (!lzFree(h)) return; if (typeof lifeLzHook === 'function' && lifeLzHook(h)) return; const b = lzBoss(h);   // v17.102：收工時問一件小事
+  if (!S.lz) { if (!lzFree(h)) return; const dm = h.act === 'mission' && h.mission && nightJob(h.mission); if (dm && hr >= 17.5) return;   // v18.7：白天模式太晚就不另外找事
+    if (typeof lifeLzHook === 'function' && lifeLzHook(h)) return; const b = lzBoss(h);   // v17.102：收工時問一件小事
     S.lz = b ? { day:S.day, k:'boss', meal:b.meal } : { day:S.day, ...((typeof lzForce === 'function' && lzForce(h)) || lzPick(h)) };
+    if (dm) { S.lz.dm = 1; if (S.lz.k === 'sleep') S.lz.k = 'nap'; if (S.lz.k === 'drink') S.lz.k = 'walk'; }   // 晚上要上工：不喝酒，累了就補眠
     if (typeof lzJoinAsk === 'function') lzJoinAsk(h);   // v17.102：陪他
-    if (S.lz.k === 'sleep') S.lz.done = 1;   // v17.94：早點睡不再另外加，躺下就照時數回體力
+    if (S.lz.k === 'sleep' || S.lz.k === 'nap') S.lz.done = 1;   // v17.94：早點睡不再另外加，躺下就照時數回體力
     if (LZ_SAY[S.lz.k] && chance(.35)) say(pick(LZ_SAY[S.lz.k]));
     return; }
   const z = S.lz; if (z.done) return;
   if (z.k !== 'boss') { const b = lzBoss(h); if (b) { z.k = 'boss'; z.meal = b.meal; return; } }   // 玩家晚上才約：那晚改跟你去
-  if (hr < 22 || z.k === 'boss') { if (z.k === 'boss' && hr >= 22) z.done = 1; return; }
+  const endH = z.dm ? 18.5 : 22;   // v18.7：白天模式 18:30 結算（晚上要上工）
+  if (hr < endH || z.k === 'boss') { if (z.k === 'boss' && hr >= endH) z.done = 1; return; }
   z.done = 1; if (offline) return; const pay = v => { if (z.with) { S.gold -= v; finAdd('other', -v); return; } const c = Math.min(h.wallet || 0, v); h.wallet -= c; };   // v17.102：陪他去的話你出錢
   const b0 = z.with ? { mood:h.mood, stress:h.stress } : null;
   switch (z.k) {
@@ -244,6 +251,51 @@ const lzAt = (h, k) => { const z = lzOn(h); return z && z.k === k && heroMap(h) 
 function lzGuest(now){ const h = H(); for (const k of ['chat', 'date']) { if (!lzAt(h, k)) continue; const n = npc(S.lz.id); if (!n || !n.alive) return;
   const x = V.x + 16; V.left = false; drawSprite(ctx, n, x, V_WALK, false, now, { moving:false, left:true });
   const t = Math.floor(now / 1600) % 2; emoAt(k === 'date' ? '戀愛' : t ? '開心' : '想到了', t ? x : V.x, V_WALK - 22, now); } }
+
+// ================= v18.7：接了夜間任務，白天勇者自己決定做什麼（開發者 11/29 22:28「也可以出去打怪」） =================
+// 夜間任務＝地下委託、王都晚宴、夜間巡邏（19 點以後才開工）。早上 6:30～9:00 決定一次：
+// 出去打怪（照個性、體力；只去來得及傍晚回村、還能打 3 小時以上的區域），或留在村子裡（睡懶覺到 9 點，之後照個性找事做，見上面的休閒）。
+// 白天打太累（回村時體力低於 35）晚上有機會出錯：事務所名聲少拿一半。白天受傷臥床的話晚上的工作就去不了。
+const nightJob = o => !!o && (!!o.ug || mWin(o)[0] >= 19);
+const DAY_OUT_BACK = 19.25;   // 最晚這時候回到村子（19:45 出門上工）
+function dayOutPlan(h){
+  if (h.sta < 60 || h.health < 50 || (h.burn || 0) > 70 || (h.bedDays || 0) > 0 || S.weather === 'storm' || (h.goal === 'health' && h.sta < 75)) return null;
+  const p = .25 + (['hot', 'brave'].includes(h.trait) ? .2 : 0) + (h.trait === 'greedy' || h.goal === 'etf' ? .2 : 0) + (hx(h, 'C') - .5) * .4 - (h.trait === 'lazy' ? .3 : 0) - (h.goal === 'health' ? .15 : 0) + (h.sta - 60) / 200;
+  if (!chance(clamp(p, .05, .8))) return null;
+  for (let z = ownChoice() - 1; z >= 0; z--) { if (danger(ratio(h, zD(z))).i > 0) continue;   // 白天順便打：只去安全的區域
+    const tg = missionTGo(h, { z }), end = Math.min(17.5, DAY_OUT_BACK - tg - .25); if (end - (7 + tg) >= 3) return { z, end }; }
+  return null;
+}
+function dayOutTick(h, hr){
+  const D = h.dayOut;
+  if (D) {
+    const a = h.act;
+    if (D.day !== S.day || !h.mission || ['dead', 'retired', 'left'].includes(a)) { h.dayOut = null; if (a === 'hunt' && h.mission) dayOutBack(h, D); return; }
+    if (a === 'dying') return;
+    if (a === 'bed' || (h.bedDays || 0) > 0 || h.jailed || a === 'gone') { dayOutMiss(h); return; }
+    if (a === 'hunt' && !offline) { if (hr >= D.end) { huntBanner(h); goHome(); if (chance(.5)) say(pickS(['今天先打到這裡，回去準備上工', '該回去了，晚上還有工作'])); } return; }
+    if (offline || (inVil(h) && !h.leg) || hr >= DAY_OUT_BACK + .3) dayOutBack(h, D);   // 回到村子（或來不及了）→ 回到夜間任務的作息
+    return;
+  }
+  if (offline || h.act !== 'mission' || !nightJob(h.mission) || mPhase(h) !== 'free' || hr < 6.5 || hr >= 9 || h.dayPick === S.day) return;
+  h.dayPick = S.day;
+  const P = dayOutPlan(h); if (!P) return;
+  const Z = ZONES[P.z]; h.dayOut = { day:S.day, end:P.end }; h.dayHunt = S.day; startHunt(P.z);
+  sys(`${h.name}晚上才上工，白天自己去${Z.n}打怪（${fmtH(P.end)} 收工）`);
+  if (chance(.6)) say(pickS([`晚上才上工，白天先去${Z.n}打一下`, `白天閒著也是閒著，去${Z.n}賺點錢`, `去${Z.n}活動一下身體，晚上前回來`]));
+}
+function dayOutBack(h, D){
+  h.dayOut = null; h.act = 'mission'; h.zone = -1; h.target = null; h.fighting = false; h.leg = null;
+  if (offline || !inVil(h)) { h.x = GX; h.y = GY; }
+  h.tx = GX; h.ty = GY;
+  if (h.mission && h.sta < 35 && chance(.6)) h.mission.tired = 1;
+}
+function dayOutMiss(h){ const o = h.mission; h.dayOut = null; h.mission = null; if (!o) return;
+  if (o.ug) { if (typeof ugSkipped === 'function') ugSkipped(o); return; }
+  repAdd(-3, '勇者白天打怪受傷，晚上的工作開天窗'); ev('bad', '缺席', `${h.name}白天打怪受了傷，晚上的「${o.n}」去不了了`); }
+function dayOutTired(h, o){ if (offline) return;
+  if (!o.ug && o.fame) addFame(-Math.round(o.fame * .5)); adj('mood', -4);
+  ev('warn', '太累了', `${h.name}白天打怪打太累，「${o.ug ? '晚上的工作' : o.n}」一直出錯${o.ug ? '' : '（名聲少拿一半）'}`); say(pickS(['……白天打太久了，晚上整個人都沒精神', '好累……下次白天不要跑那麼遠'])); }
 
 // ================= v17.90：蹲下、夜間巡邏、抓小偷、釣魚 =================
 function heroCrouch(h, now){ const s = SCN; if (!s || s.off || !s.work || h !== H() || h.act !== 'mission') return false;
@@ -1515,6 +1567,7 @@ const durNum = (h, o) => { const d = o.hours != null ? { hours:o.hours } : durIn
 function durTxt(h, it){ if (it.kind === 'rest') return '1 個月'; const d = durInfo(h, it); if (!d) return `${it.days || 1} 個月`; const x = Math.round(d.hours / dayLen(it) * 10) / 10; return Math.abs(x - d.base) < .05 ? `${d.base} 個月` : `約 ${x} 個月`; }
 // 狀態列文字（任務期間不在工作時）
 function mTxt(h){ const o = h.mission, ph = mPhase(h), hr = hourOf(), w = mWin(o);
+  if (ph === 'free' && nightJob(o) && hr < 9) return '在家睡懶覺（晚上要上工）';   // v18.7
   if (o.ug) return { free:hr >= 22.5 ? '在家睡覺' : '晚上 20:00 有一件不能說的工作', nout:'天黑了，悄悄出門', nwork:'（不能說的工作）' }[ph] || '';
   return { prep:'準備出門（7:00 出發）', go:`出發去「${o.n}」`, back:'收工回家中', home:hr >= 22.5 ? '在家睡覺' : '收工了，晚上在村子裡放鬆',
     camp:hr >= 22.5 || hr < 6.5 ? '在帳篷裡睡覺' : '在營地休息', free:hr >= 22.5 ? '在家睡覺' : hr < w[0] ? `${fmtH(w[0])} 要去「${o.n}」` : '今天的工作結束了' }[ph] || ''; }
@@ -1530,6 +1583,7 @@ function resolveMission(){
   if (live) SAYQ = [];
   const w0 = h.wallet;
   try { resolveMission0(); } finally { const q = SAYQ; SAYQ = null; if (live && q && q.length) S.evening = { day:S.day, lines:q.slice(0, 3), at:19 }; }
+  if (o.tired) dayOutTired(h, o);   // v18.7：白天打怪打太累，晚上的工作出錯
   if (o.team && typeof teamAfter === 'function') try { teamAfter(o, h, h.wallet - w0, o.win != null ? !!o.win : S.fame >= f0); } catch (e) { console.error(e); }   // v17.102：組隊
   if (!live || H() !== h) return;
   const ok = o.win != null ? !!o.win : S.fame >= f0, hurt = h.bedDays > 0 || h.act === 'bed';
@@ -2051,8 +2105,10 @@ function staRate(h, hr){ const a = h.act;
   if (a === 'train') return hr >= 9 && hr < 17 ? -3 : 0;
   if (a === 'side') return hr >= 9 && hr < 17 ? -2 : 0;
   if (a === 'drink') return .5;
+  { const z = lzOn(h); if (z && z.k === 'nap' && (offline || V.inside === 'home')) return 2.5; }   // v18.7：白天補眠
   if (a === 'mission' && h.mission) { const o = h.mission, k = mKind(o), ph = mPhase(h);
     if (ph === 'work' || ph === 'nwork') return -3.5;
+    if (ph === 'free' && nightJob(o) && hr < 9 && (offline || V.inside === 'home')) return 2.5;   // v18.7：早上睡懶覺
     if (ph === 'slot') return hr >= (SLOT[o.ag] || [0])[0] ? -3 : 0;
     if (!k) return hr >= 9 && hr < 17 ? -3 : 0;   // 臥底等不分時段的
     return 0; }
