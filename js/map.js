@@ -479,7 +479,7 @@ function drawOut(now){
 // v17.35：打怪演出。每回合照 HFX 的結果演約 1 秒：0.3 秒命中（怪物閃白、被擊退）→ 打倒的話倒下淡出；勇者有被打到的話 0.65 秒怪物衝過來
 // 沒在打的怪會慢慢走動；被鎖定的那隻會往勇者走過來
 let MON_T = 0;
-const hfxOn = (h, now, dur = 1.2) => HFX && h && h.act === 'hunt' && now - HFX.t < dur * 1000 ? HFX : null;
+const hfxOn = (h, now, dur = 1.2) => HFX && h && (h.act === 'hunt' || (h.act === 'mission' && HFX.mis)) && now - HFX.t < dur * 1000 ? HFX : null;   // v18.11：任務的交手也用同一套
 // v17.45：路上遭遇：趕路（走路）被怪物偷襲時停下打一回合。encT 後 0.4 秒怪物跳出來，接著揮一下打倒，倒下淡出後再走
 const AMB = new WeakMap();
 function ambFx(h, now){ const L = h && h.leg; if (!L || L.enc !== 'mon' || !L.encT || offline || L.ex == null) return null; const t = L.encT + 400; if (now < t || now - t > 1200) return null;
@@ -609,7 +609,7 @@ function drawMap(now){
       if (h.mission && h.mission.comp && npc(h.mission.comp) && h.act === 'mission' && !MSPOT[h.mission.ag]) { ctx.fillStyle = '#c8b0ff'; ctx.fillRect(hx0 - 18, hy0 - 12, 7, 8); ctx.fillStyle = '#e8b98a'; ctx.fillRect(hx0 - 17, hy0 - 17, 5, 5); }
       ctx.globalAlpha = 1;
       if (BUB.cur && BUB.h === h && BUB.cur.until > now) bub = [BUB.cur.t, hx0, hy0, lying ? 12 : 18];   // v18：名字移到腳下，泡泡貼頭頂   // v17.110：腳底＋頭頂高度（有名牌時在名牌上面）
-      if (cam.z > 1.4 && vfa > .5) heroTag(ctx, h.name, hx0, hy0 + (lying ? 3 : h.act === 'hunt' ? 10 : 2));   // v18：勇者的名字放腳下（打怪時緊貼血條下面）
+      if (cam.z > 1.4 && vfa > .5) heroTag(ctx, h.name, hx0, hy0 + (lying ? 3 : h.act === 'hunt' || (h.act === 'mission' && SCN && !SCN.off) ? 10 : 2));   // v18：勇者的名字放腳下（打怪時緊貼血條下面）
     }
   }
   drawArtists(now, 'vil', hm); drawArtists(now, 'wild', hm);
@@ -1589,6 +1589,7 @@ function resolveMission(){
   const h = H(), o = h.mission || {}, g0 = S.gold, f0 = S.fame, lv0 = h.lv, live = !offline, k = mKind(o);
   if (live) SAYQ = [];
   const w0 = h.wallet;
+  if (o.lv && !o.lv.done && typeof lvFinish === 'function') lvFinish(h, o);   // v18.11：還沒打完就結算（離線）：從目前進度模擬算完
   try { resolveMission0(); } finally { const q = SAYQ; SAYQ = null; if (live && q && q.length) S.evening = { day:S.day, lines:q.slice(0, 3), at:19 }; }
   if (o.tired) dayOutTired(h, o);   // v18.7：白天打怪打太累，晚上的工作出錯
   if (o.team && typeof teamAfter === 'function') try { teamAfter(o, h, h.wallet - w0, o.win != null ? !!o.win : S.fame >= f0); } catch (e) { console.error(e); }   // v17.102：組隊
@@ -2376,7 +2377,8 @@ function huntBanner(h){ if (offline || !S.huntDay || S.huntDay.day !== S.day) re
 // 接下委託時就先擲好成敗（preRoll，機率和原本一樣），演出照這個結果走：
 // 會成功的一路打到完；會失敗的越打越吃力，最後一段倒下。
 // 演出只影響畫面（勇者要走去哪、哪隻怪被打倒），不改變任何數值。
-function preRoll(h){ mDur(h); const o = h.mission; if (!o || !o.D || o.win != null) return;
+function preRoll(h){ const o0 = h.mission; if (typeof lvOk === 'function' && lvOk(o0)) { if (o0.tGo == null) o0.tGo = missionTGo(h, o0); lvInit(h, o0); return; }   // v18.11：要打的任務當場打，不先擲結果、不照戰力縮短天數
+  mDur(h); const o = h.mission; if (!o || !o.D || o.win != null) return;
   const res = simMission(h, o); o.res = { light:res.light ? 1 : 0, heavy:res.heavy ? 1 : 0, nd:res.nd ? 1 : 0 }; o.win = res.ok ? 1 : 0;   // v18：真的打一遍
   if (!o.win && typeof entrustP === 'function' && chance(entrustP(h))) o.win = 1; }
 const winOf = (o, p) => o && o.win != null ? !!o.win : chance(p);
@@ -2395,7 +2397,8 @@ function scnType(o){
 const SCN_NAME = { slay:'討伐', escort:'護送', rescue:'救援', probe:'調查', search:'搜尋', guard:'守衛', boss:'魔王戰' };
 let SCN = null, scnErr = 0;
 const hash01 = s => { let x = 7; for (const ch of String(s)) x = (x * 31 + ch.charCodeAt(0)) % 100003; return (x % 1000) / 1000; };
-function scnFrac(h){ return mFrac(h); }
+function scnFrac(h){ const o = h.mission, L = o && o.lv; if (!L) return mFrac(h); const c = L.q[L.fi];   // v18.11：當場打的任務，進度＝打倒幾隻（魔王、精英＝血掉多少）
+  return L.total === 1 ? (c ? clamp(1 - L.mhp / c.hp, 0, 1) : 1) : L.kills / L.total; }
 const scnHas = h => h.act === 'mission' && h.mission && !h.mission.ug && h.mission.z >= 0 && !MSPOT[h.mission.ag] && !heroHidden(h) && ZONES[h.mission.z];
 function scnOn(h){ return scnHas(h) && (!mKind(h.mission) || mPhase(h) === 'work'); }
 // v17.37：任務演出改用和野外打怪同一套：踏步揮擊→命中閃白擊退→倒下壓扁淡出；
@@ -2433,13 +2436,15 @@ function scnSpawn(s, h, now){ const [x0, , x1] = s.R, hx = h.x; let d;
   let x = bx + d * rand(92, 104); if ((x > x1 - 8 || x < x0 + 8) && s.t !== 'escort') { d = -d; x = bx + d * rand(92, 104); } x = clamp(x, x0 + 8, x1 - 8);
   const type = s.only || (s.trash ? zoneMon(s.z) + (Math.random() < .57 ? 'a' : 'c') : zoneMon(s.z));
   s.mobs.push({ x, y:rand(SCN_Y0, SCN_Y1), born:now, ph:Math.random() * 6, type, vx:0 }); }
-const scnGap = s => monHalf(s.mob) + 13;   // 勇者和怪物中間留的距離（v17.34）
+const scnGap = s => monHalf(s.mob) + 13;
+const lvType = (z, i) => { const j = MON_NAMES[z].indexOf(MON2[z][i][0]), t = 'z' + z + 'acbd'[j]; return j >= 0 && ART.mon[t] ? t : zoneMon(z); };   // v18.11：隊伍裡的怪 → 畫面上的怪   // 勇者和怪物中間留的距離（v17.34）
 function scnTick(dt, now){
   try {
     const h = H(); if (!scnHas(h)) { SCN = null; return; }
     const o = h.mission, key = (o.id || 0) + '|' + o.n; if (!SCN || SCN.key !== key) SCN = scnMake(h);
     if (!scnOn(h)) { SCN.off = 1; return; } SCN.off = 0;   // v17.7：收工、紮營時演出暫停
     const s = SCN, f = scnFrac(h), lose = o.win === 0, run = !S.paused; s.f = f; s.down = lose && f > .86;
+    const sdt = o.lv ? dt * Math.max(1, Math.min(G_MUL || 1, 10)) : dt, gm = o.lv ? Math.max(1, Math.min(G_MUL || 1, 10)) : 1;   // v18.11：當場打的任務，怪物走路跟著遊戲速度（不然 3 倍速時一天打不了幾隻）
     s.mobs = s.mobs.filter(m => (!m.kt || now - m.kt < (m.boss ? 2700 : 1150)) && (!m.fl || now - m.fl < 1400));   // v17.45：魔王倒得久一點；v17.107：逃走的 1.4 秒後消失
     s.mobs.forEach(m => { if (m.fl && now > m.fl && run) { m.x += m.fd * 42 * dt; m.vx = m.fd; } });
     const alive = s.mobs.filter(m => !m.kt && !m.fl), hx = h.x, hy = h.y, gap = scnGap(s);
@@ -2447,21 +2452,28 @@ function scnTick(dt, now){
     if (s.t === 'escort') s.cart = [s.p0[0] + (s.p1[0] - s.p0[0]) * Math.min(f, lose ? .75 : 1), s.p0[1]];
     // 救援：前半段打倒看守的怪，後半段帶人走回入口
     if (s.t === 'rescue') { s.phase = f < .5 ? 0 : 1; if (s.phase) { const k = Math.min(1, (f - .5) * 2), e = [s.R[0] + 12, s.sy]; s.vic = [s.sx + (e[0] - s.sx) * k - 14, s.sy]; } else s.vic = [s.sx + 30, s.sy]; }
-    // 怪物：需要的時候補上，最多同時 3 隻
-    const want = s.t === 'search' ? 0 : s.t === 'boss' ? 1 : scnWant(s, h, s.total), cap = s.t === 'boss' ? 1 : 3;
-    if (s.t === 'boss') { if (!s.mobs.length && !s.kills) s.mobs.push({ x:s.sx + 14, y:s.sy, ph:0, boss:1, type:s.mob, vx:0 }); s.bossHp = lose ? 1 - Math.min(f, .86) * .75 : 1 - f; }
-    else if (s.t !== 'search' && run && s.kills + alive.length < s.total && alive.length < cap && (s.kills < want || (alive.length === 0 && s.t !== 'escort')) && !(s.t === 'rescue' && s.phase) && now - (s.spT || 0) > 700) { scnSpawn(s, h, now); s.spT = now; }
+    const L = o.lv; let want = 0, cap = 3;
+    if (L) {   // v18.11：當場打的任務：畫面上的怪跟著真的隊伍走（正在打的那隻＋排在後面那隻）
+      s.kills = L.kills; s.total = L.total; s.mobs.forEach(m => { if (m.fi != null && m.fi < L.fi && !m.kt) m.kt = now; });
+      if (s.t === 'boss') { if (!s.mobs.length && !L.kills) s.mobs.push({ x:s.sx + 14, y:s.sy, ph:0, boss:1, type:s.mob, vx:0, fi:0 }); const c = L.q[0]; s.bossHp = c && !L.kills ? clamp(L.mhp / c.hp, 0, 1) : 0; }
+      else if (run) for (const fi of [L.fi, L.fi + 1]) { const q = L.q[fi]; if (!q || s.mobs.some(m => m.fi === fi && !m.kt)) continue; if (fi > L.fi && now - (s.spT || 0) < 1500 / gm) continue;
+        scnSpawn(s, h, now); s.spT = now; const m = s.mobs[s.mobs.length - 1]; m.fi = fi; if (!s.only && q.i != null) m.type = lvType(s.z, q.i); }
+    } else {
+      want = s.t === 'search' ? 0 : s.t === 'boss' ? 1 : scnWant(s, h, s.total); cap = s.t === 'boss' ? 1 : 3;
+      if (s.t === 'boss') { if (!s.mobs.length && !s.kills) s.mobs.push({ x:s.sx + 14, y:s.sy, ph:0, boss:1, type:s.mob, vx:0 }); s.bossHp = lose ? 1 - Math.min(f, .86) * .75 : 1 - f; }
+      else if (s.t !== 'search' && run && s.kills + alive.length < s.total && alive.length < cap && (s.kills < want || (alive.length === 0 && s.t !== 'escort')) && !(s.t === 'rescue' && s.phase) && now - (s.spT || 0) > 700) { scnSpawn(s, h, now); s.spT = now; }
+    }
     // 站位：勇者兩側各排一列，最靠近的那隻走到勇者面前，後面的每隻再隔 24 排隊，不會疊在一起
     if (s.t !== 'boss') [-1, 1].forEach(d => { s.mobs.filter(m => !m.kt && !m.fl && (m.x >= hx ? 1 : -1) === d).sort((a, b) => Math.abs(a.x - hx) - Math.abs(b.x - hx)).forEach((m, k) => {
-      const w = clamp(hx + d * (gap + 24 * k), s.R[0] + 8, s.R[2] - 8), dx = w - m.x, sp = (now - (m.born || 0) < 2500 ? 16 : 10) * (run ? dt : 0);
+      const w = clamp(hx + d * (gap + 24 * k), s.R[0] + 8, s.R[2] - 8), dx = w - m.x, sp = (now - (m.born || 0) < 2500 ? 16 : 10) * (run ? sdt : 0);
       m.vx = Math.abs(dx) > .6 ? Math.sign(dx) : 0; if (m.vx) m.x += Math.sign(dx) * Math.min(Math.abs(dx), sp); }); });
     // 鎖定最近的一隻
-    const live = s.mobs.filter(m => !m.kt && !m.fl), tg = live.sort((a, b) => Math.abs(a.x - hx) - Math.abs(b.x - hx))[0] || null;
+    const live = s.mobs.filter(m => !m.kt && !m.fl), tg = L ? live.find(m => m.fi === L.fi) || null : live.sort((a, b) => Math.abs(a.x - hx) - Math.abs(b.x - hx))[0] || null;
     s.tg = tg;
     // 每回合（約 1 秒）：勇者揮一次；進度到了這一下就打倒；越危險越常被反擊
     const reach = tg && Math.abs(Math.abs(hx - tg.x) - gap) < 6 && Math.abs(hy - (tg.y + 4)) < 6 && !(tg.born && now - tg.born < 500);
     const di = danger(ratio(h, o.D || 1) * compMul(o.comp) * teamMul(o)).i, rate = Math.min(.85, [.15, .45, .9][di] + (lose ? .4 : 0));
-    if (reach && run && !s.down && now - s.rt > (s.kills < want - 1 ? 900 : 1150)) { s.rt = now;
+    if (!L && reach && run && !s.down && now - s.rt > (s.kills < want - 1 ? 900 : 1150)) { s.rt = now;
       const kill = s.t === 'boss' ? !lose && f >= .965 : s.kills < want, hurt = !kill && Math.random() < rate;
       s.rn = (s.rn || 0) + 1;
       // v17.45：魔王每 3～4 回合蓄力一次（越危險越常）：1.3 秒蓄力 → 衝過來反擊，傷害加倍
@@ -2548,6 +2560,9 @@ function drawScene(now, view){
 function drawScnHero(now, hx, hy){
   try {
     const s = SCN, h = H(); if (!s || s.off) return;
+    if (h.mission.lv) { const fx = hfxOn(h, now), hp = fx && fx.hurt && Math.max(0, now - fx.t) < 720 ? fx.hp0 : h.hp;   // v18.11：當場打的任務：真的血條＋魔力條（和野外一樣）
+      ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(hx - 12, hy + 4, 24, 3); ctx.fillStyle = hp > .5 ? '#6fcf97' : hp > .25 ? '#ffb347' : '#ff7b7b'; ctx.fillRect(hx - 12, hy + 4, 24 * clamp(hp, 0, 1), 3);
+      if (h.mpMax) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(hx - 12, hy + 7.5, 24, 2); ctx.fillStyle = '#59a8ff'; ctx.fillRect(hx - 12, hy + 7.5, 24 * clamp((h.mpv ?? h.mpMax) / h.mpMax, 0, 1), 2); } return; }
     const lose = h.mission.win === 0, di = danger(ratio(h, h.mission.D || 1) * compMul(h.mission.comp)).i, fx = scnFxOn(h, now);
     let hp = lose ? 1 - .9 * Math.min(s.f / .86, 1) : 1 - .35 * s.f * di / 2;
     const hT = fx && fx.charge ? 1450 : 720;

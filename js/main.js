@@ -160,7 +160,10 @@ function simulate(dt){
     mons.forEach(m => { if (Math.random() < dt * .3) { const R = ZONES[m.z].rect; m.x = clamp(m.x + rand(-6, 6), R[0] + 10, R[2] - 10); m.y = clamp(m.y + rand(-6, 6), R[1] + 10, R[3] - 10); } });
   } else { h.x = h.tx; h.y = h.ty; }
   const hr = hourOf();
-  if (!offline && h.act === 'mission' && h.mission && h.actDays <= 1 && mKind(h.mission) && hr >= mEnd(h.mission)) { resolveMission(); if (H() === h && h.act === 'idle' && h.bedDays <= 0 && S.queue.length && qFits(S.queue[0], hr)) runQueue(); save(); renderAll(); if (['dead', 'retired', 'left', 'dying'].includes(H().act)) return; }   // v17.7；v17.20：提早做完又不累，當天接著出發做下一件
+  { const o = h.mission, L = o && o.lv;   // v18.11：當場打的任務：打完（成功、受傷、撤退）就當場收工；最後一天收工還沒打完延長一天，再打不完就失敗
+    if (!offline && h.act === 'mission' && L && !L.done && h.actDays <= 1 && mKind(o) && hr >= mEnd(o)) {
+      if (!L.ext) { L.ext = 1; h.actDays = 2; say(pickS(['還沒打完……明天再拚一天', '今天打不完，明天繼續'])); } else lvEnd(o, false, {}); } }
+  if (!offline && h.act === 'mission' && h.mission && ((h.mission.lv && h.mission.lv.done) || (!h.mission.lv && h.actDays <= 1 && mKind(h.mission) && hr >= mEnd(h.mission)))) { resolveMission(); if (H() === h && h.act === 'idle' && h.bedDays <= 0 && S.queue.length && qFits(S.queue[0], hr)) runQueue(); save(); renderAll(); if (['dead', 'retired', 'left', 'dying'].includes(H().act)) return; }   // v17.7；v17.20：提早做完又不累，當天接著出發做下一件
   if (S.tourShow) tourTick(hr);
   staTick(h, hr, dt);   // v17.94：體力照時數
   lzTick(h, hr); dayOutTick(h, hr); chaseTick(h, hr, performance.now());   // v18.7：夜間任務的白天

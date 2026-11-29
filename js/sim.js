@@ -222,7 +222,7 @@ function startHunt(z){
 // ================= 戰鬥（每 2 遊戲秒） =================
 // v17.35：HFX 記下這一回合的結果給畫面演（打倒了沒、勇者有沒有被打到），只影響畫面
 let HFX = null;
-function step(){ step2(); }   // v18：新戰鬥規則在 js/combat.js（step2）
+function step(){ step2(); if (typeof mStep === 'function') mStep(); }   // v18.11：任務也當場真的打   // v18：新戰鬥規則在 js/combat.js（step2）
 function findTreasure(z){
   const h = H(); const k = Object.keys(TREASURES).find(k => TREASURES[k].z === z && !h.charms.includes(k) && (z < 3 || true));
   if (!k) return;
@@ -746,7 +746,7 @@ let mHold = 0, mTimer = null, mOffer = null, mComp = null;
 function openMission(o, keep){
   const h = H(); if (!keep || !mOffer || mOffer.id !== o.id) { mComp = null; mTeam = []; } mOffer = o;
   const showComp = canFightComp(o), cm = (showComp ? compMul(mComp) : 1) * teamMul({ team:mTeam }), De = o.D / cm;   // v17.102：組隊
-  const r = ratio(h, De), d = danger(r), fd = feelDanger(h, De), win = o.D ? Math.round(Math.min(.99, missionP(h, Object.assign({}, o, { comp:showComp ? mComp : null, team:mTeam })) + (typeof entrustP === 'function' ? entrustP(h) : 0)) * 100) : 100;   // v18
+  const r = ratio(h, De), d = danger(r), fd = feelDanger(h, De);   // v18.11：不再顯示成功率（只顯示建議戰力）
   const etaEnd = (() => { const e = etaList(); return e.length ? e[e.length - 1] + (S.queue[S.queue.length - 1].days || 1) : S.day + 1 + (h.act === 'mission' ? h.actDays : 0); })();
   const cn = mComp && npc(mComp);
   const fear = cn && d.i >= 1 ? pickS([`有${cn.name}在，我比較放心。`, `${cn.name}也一起去的話，應該沒問題`]) : fd.i === 2 ? (h.trait === 'brave' ? '九死一生？聽起來很刺激！' : h.trust > 60 ? '這趟……老實說我有點怕。但你說去，我就去。' : '你是想害死我嗎？') : fd.i === 1 ? pick(['有點難，但應該還行', '我會小心的']) : pick(['小事一樁！', '輕鬆啦']);
@@ -766,7 +766,7 @@ function openMission(o, keep){
       <div class="qcb">
         <div class="qcn f22">${esc(o.n)}</div>
         <div class="qcr">${o.ag ? `<span class="num"${TIPA('名聲')}>${IC('名聲', 2)}<b>+${o.fame}</b></span>` : ''}<span class="num"${TIPA('金幣', '報酬', o.ag ? '事務所拿到的錢' : '委託的報酬')}>${IC('金幣', 2)}<b>${fmt(o.ag ? o.gold : o.reward)}</b></span><span class="num s mu"${TIPA('事務所', o.ag ? pron(h) + '拿多少' : '你抽成', o.ag ? `${pron(h)}只拿 ${pct}%，其他歸事務所` : `你從報酬裡抽 ${pct}%`)}>${IC('事務所', 1)}<b>${pct}%</b></span></div>
-        <div class="qcr mdg">${o.D ? `<span${TIPA('危險', d.n, '照他現在的戰力' + (cn ? `，加上${cn.name}` : ''))}>${d.i === 0 ? `<b class="cg f16">安全</b>` : Array.from({ length:d.i + 1 }, () => IC('危險', 2)).join('')}</span><span class="rsp"></span><b class="mwin ${d.i === 0 ? 'cg' : d.i === 1 ? 'co' : 'cr'}">勝率 ${win}%</b>` : `${IC('心情', 2)}<b class="cg f16">不用打</b>`}</div>
+        <div class="qcr mdg">${o.D ? `<span${TIPA('危險', d.n, '照他現在的戰力' + (cn ? `，加上${cn.name}` : ''))}>${d.i === 0 ? `<b class="cg f16">安全</b>` : Array.from({ length:d.i + 1 }, () => IC('危險', 2)).join('')}</span><span class="rsp"></span><b class="mwin ${d.i === 0 ? 'cg' : d.i === 1 ? 'co' : 'cr'}"${TIPA('戰力', '建議戰力', '這件任務建議的戰力；勇者現在 ' + Math.round(power(h)) + '。任務會當場真的打，成敗看打的結果')}>建議戰力 ${fmt(Math.round(o.D))}</b>` : `${IC('心情', 2)}<b class="cg f16">不用打</b>`}</div>
       </div>
     </div>
     ${o.until && etaEnd > o.until ? `<div class="mlate cr f14">${IC('時間', 2)}<b>大約 ${etaEnd - S.day} 個月後才輪到，會趕不上期限</b></div>` : ''}
@@ -774,8 +774,8 @@ function openMission(o, keep){
     <div class="mparty">
       <div class="pb mslot me">${who(h)}<div><b class="f22">${esc(h.name)}</b><span class="num"${TIPA('戰力')}>${IC('戰力', 2)}<b>${Math.round(power(h))}</b></span></div></div>
       ${!showComp ? `<div class="mslot e f16 mu">一個人去</div>`
-        : cn ? `<div class="pb mslot g">${who(cn)}<div><b class="f22">${esc(cn.name)}</b><span class="num s cg"${TIPA('戰力', '同伴', '同伴越強勝率越高，但同伴也可能受傷')}>${IC('戰力', 2)}<b>+${Math.round(cn.pw * 100)}%</b></span>${compCost(cn) ? `<span class="num s"${TIPA('金幣', '傭金', '出發時付給' + cn.name)}>${IC('金幣', 2)}<b>${fmt(compCost(cn))}</b></span>` : ''}</div><button class="pb ns mrm" data-cmp="" aria-label="拿掉同伴">${IC('刪除', 2)}</button></div>`
-        : `<div class="mslot e"${TIPA('一起出任務', '同伴', '同伴越強勝率越高，但同伴也可能受傷')}>${IC('加號', 3)}<span class="f16 mu">選同伴</span></div>`}
+        : cn ? `<div class="pb mslot g">${who(cn)}<div><b class="f22">${esc(cn.name)}</b><span class="num s cg"${TIPA('戰力', '同伴', '同伴越強越好打，但同伴也可能受傷')}>${IC('戰力', 2)}<b>+${Math.round(cn.pw * 100)}%</b></span>${compCost(cn) ? `<span class="num s"${TIPA('金幣', '傭金', '出發時付給' + cn.name)}>${IC('金幣', 2)}<b>${fmt(compCost(cn))}</b></span>` : ''}</div><button class="pb ns mrm" data-cmp="" aria-label="拿掉同伴">${IC('刪除', 2)}</button></div>`
+        : `<div class="mslot e"${TIPA('一起出任務', '同伴', '同伴越強越好打，但同伴也可能受傷')}>${IC('加號', 3)}<span class="f16 mu">選同伴</span></div>`}
     </div>
     ${showComp ? (comps.length ? `<div class="mpicks">${comps.map(n => `<button class="pb mpick${mComp === n.id ? ' g' : ''}" data-cmp="${mComp === n.id ? '' : n.id}">${who(n, 's')}<span><b class="f16">${esc(n.name)}</b><b class="f16 cg">+${Math.round(n.pw * 100)}%</b>${compCost(n) ? `<span class="num s">${IC('金幣', 1)}<b class="f14">${fmt(compCost(n))}</b></span>` : ''}</span></button>`).join('')}</div>`
       : `<div class="f14 mu">交情到「朋友」以上的人，才願意陪著出任務</div>`) : ''}

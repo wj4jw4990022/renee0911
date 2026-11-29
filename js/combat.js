@@ -301,7 +301,7 @@ function critText(t, x, y, sz, a){   // 爆擊：黃字紅框（外面再一圈�
 const HIT_GAP = 170, HIT_LIFE = 900, TOOK_AT = 720, RISE = 30;   // v18.4（22:06 開發者）：數字從頭上往上飄、慢慢淡出（勇者、怪物都一樣）
 const fade = k => k < .35 ? 1 : 1 - (k - .35) / .65;
 function drawHuntFx(now){
-  const h = H(), fx = HFX; if (!fx || h.act !== 'hunt' || !fx.hits || heroHidden(h) || heroMap(h) === 'vil') return;
+  const h = H(), fx = HFX; if (!fx || !(h.act === 'hunt' || (h.act === 'mission' && fx.mis)) || !fx.hits || heroHidden(h) || heroMap(h) === 'vil') return;
   if (typeof pref !== 'undefined' && !pref.fx) return;
   const age = now - fx.t; if (age < 0 || age > 2600) return;
   const z = cam.z, S2 = (x, y) => [180 + (x - cam.x) * z, SH / 2 + (y - cam.y) * z];
@@ -486,3 +486,122 @@ function artistHuntSim(a, z){ const s = hStats(a), r = ratio(a, ZONES[z].D), rm 
   const list = Array.from({ length:40 }, () => { const x = Math.random(), i = x < .4 ? 0 : x < .7 ? 1 : x < (z === 2 ? .8 : .9) ? 2 : 3, m = zMon(z, i); m.g = MON2[z][i][7] * MON_HPX * rm; m.e = MON2[z][i][8] * MON_HPX; return m; });
   const res = fightSim(a, s, list, 13, 1, 2, .3);
   res.exp = list.slice(0, res.kills).reduce((t, m) => t + m.e, 0) * rm; return res; }
+
+// ================= v18.11：任務當場真的打（11/29 23:45 開發者選「2」：任務進行中一下一下打，成敗當場決定；接任務時不顯示成功率，只顯示建議戰力） =================
+// 接任務時排好怪物隊伍（和模擬同規則：每天 4 隻該區的怪＋最後一天頭目；魔王一隻；升格考核一隻精英怪），
+// 工作時段勇者走到怪物面前，每次交手照新規則打一回合（和野外同一套：傷害數字、血條、爆擊、技能、魔力、被打、閃、擋）。
+// 全部打倒＝成功（當場收工）；被打傷＝失敗＋受傷；血歸零＝瀕死；血少於撤退線＝撤退（失敗）；最後一天收工還沒打完延長一天，再打不完就失敗。
+// 離線沒有畫面：從目前的進度用模擬（fightSim）一次算完。不打的任務（採藥、秋收、村子裡的、地下委託、臥底）照舊。
+const lvOk = o => !!o && o.D > 0 && o.z >= 0 && !!ZONES[o.z] && !o.ug && !MSPOT[o.ag] && o.ag !== 'spy';
+function lvInit(h, o){
+  if (!lvOk(o) || o.lv) return; const z = o.z, k = clamp(o.D / ZONES[z].D, .5, 4), q = [];
+  if (o.boss || o.boss2) { const B = BOSS_ST[o.boss2 ? 1 : 0], f = o.rv ? o.D / BOSS.D : 1;
+    q.push({ hp:B.hp * f, atk:B.atk * Math.sqrt(f), df:B.df, ev:0, sp:1, ud:B.ud, fx:'', boss:1, every:B.every, rage:B.rage }); }
+  else if (o.ag === 'exam') { const e = zMon(z, 1); e.hp *= 4 * k; e.atk *= 1.5 * (1 + (k - 1) / 2); e.i = 1; q.push(e); }
+  else { const days = clamp(o.days || 3, 1, 4), oi = MON2[z].findIndex(r => (o.n || '').includes(r[0]));
+    const pickI = () => { if (oi >= 0) return oi; const x = Math.random(); return x < .4 ? 0 : x < .7 ? 1 : x < (z === 2 ? .8 : .9) ? 2 : 3; };
+    for (let d = 0; d < days; d++) { for (let i = 0; i < 4; i++) { const ii = pickI(), m = zMon(z, ii); m.i = ii; q.push(m); }
+      if (d === days - 1) { const ii = oi >= 0 ? oi : 2, b = zMon(z, ii); b.hp *= 3; b.atk *= 1.5; b.i = ii; b.head = 1; q.push(b); } }
+    q.forEach(m => { m.hp *= k; m.atk *= 1 + (k - 1) / 2; }); }
+  o.lv = { q, fi:0, mhp:q[0].hp, kills:0, total:q.length, n:0, first:1 };
+}
+const lvCur = o => o && o.lv && o.lv.q[o.lv.fi];
+function lvEnd(o, ok, res){ const L = o.lv; L.done = 1; o.win = ok ? 1 : 0; o.res = Object.assign({ light:0, heavy:0, nd:0 }, res || {}); }
+// 一次交手（simulate 裡每 STEP 呼叫；照 fightSim 的規則，加上畫面要的數字和魔力）
+function mStep(){
+  const h = H(), o = h.mission; if (offline || h.act !== 'mission' || !o || !o.lv || o.lv.done) return;
+  if (mKind(o) && mPhase(h) !== 'work') return;
+  const sc = SCN; if (!sc || sc.off || sc.key !== (o.id || 0) + '|' + o.n) return;
+  const L = o.lv, cur = L.q[L.fi]; if (!cur) return;
+  const mob = sc.mobs.find(m => m.fi === L.fi && !m.kt && !m.fl); if (!mob) return;
+  if (Math.abs(Math.abs(h.x - mob.x) - scnGap(sc)) > 8 || Math.abs(h.y - (mob.y + 4)) > 8) return;   // 還沒走到怪物面前
+  const s = missionStats(h, o); if (typeof entrustP === 'function') s.atk *= 1 + entrustP(h);   // 託付：打得比較用力
+  const br = s.br, j = s.job, L30 = j >= 2, L45 = j >= 3, n = L.n++, cd2 = n % 2 === 1, cd3 = n % 3 === 2, cd4 = n % 4 === 3, cd5 = n % 5 === 4, now = performance.now();
+  if (h.skDay !== S.day) { h.skDay = S.day; h.sk = { heal:2, guard:1, blk:0, spd:0, eva:0, nc:0 }; h.mpv = maxMp(h); }
+  const st = h.sk, MX = maxMp(h); h.mpMax = MX; if (h.mpv == null) h.mpv = MX; h.mpv = Math.min(MX, h.mpv + MX * .05);
+  const fx = { t:now, tg:mob, mis:1, kill:0, hurt:0, hp0:h.hp, hits:[], took:[], heal:0, seg:[{ x:mob.x, y:mob.y, mhp0:clamp(L.mhp / cur.hp, 0, 1), mmax:cur.hp, from:0 }], skill:null }; HFX = fx;
+  const sk = t => { if (!fx.skill) fx.skill = t; }, use = t => { const c = SKCOST[t] || 0; if (h.mpv < c) return false; h.mpv -= c; sk(t); return true; };
+  if (br === 'knight' && cd5 && use('鐵壁')) st.blk = 2;
+  if (br === 'assassin' && cd5 && use('影分身')) st.spd = 2;
+  if (br === 'rogue' && cd5 && use('煙霧彈')) st.eva = 2;
+  if (br === 'lancer' && L30 && cd5 && use('龍之咆哮')) st.nc = 2;
+  if (br === 'ice' && cd4 && use(L45 ? '暴風雪' : '冰凍')) st.nc = Math.max(st.nc, L45 ? 2 : 1);
+  const pure = br === 'priest' && L30 && cd4 && use('淨化'); if (pure) h.poison = null;
+  let sw = h.frozen ? 0 : 2 + (chance((s.spd + (st.spd > 0 ? 50 : 0)) / 100) ? 1 : 0); h.frozen = 0;
+  const first = L.first; L.first = 0;
+  if (br === 'lancer' && first) sw++;
+  if (h.cls === 'archer' && cd4 && use('二連射')) sw += 2;
+  if (br === 'hunter' && cd4 && use(L45 ? '暴風箭雨' : '箭雨')) sw += L45 ? 4 : 2;
+  if (br === 'sword' && L30 && cd3 && use('旋風斬')) sw *= 2;
+  if (cur.fx === 'ink' && chance(.2)) sw = Math.max(0, sw - 1);
+  let mult = 1; if (br === 'lancer' && L45 && cd5 && use('犧牲')) { h.hp -= .1; mult = 2.5; } if (br === 'assassin' && L45) mult *= 1.25;
+  const P = [mob.x, mob.y];
+  const hit = (mul, cr0) => { if (!pure && chance(cur.ev)) { fx.hits.push({ miss:1, p:P }); return; }
+    let d = s.atk * rand(.8, 1.2) * mul * (br === 'sword' && h.hp < .5 ? 1.3 : 1); const cr = cr0 != null ? cr0 : chance((s.cri + (br === 'xbow' && L30 ? 10 : 0)) / 100); if (cr) d *= s.crd;
+    if (br === 'fire') { d *= 1.15; L.poi = 1; } if (br === 'priest' && cur.ud) d *= 2;
+    d *= 1 - cur.df * (br === 'xbow' && L30 ? 0 : br === 'lancer' && j >= 2 ? .5 : 1); if (cur.fx === 'shell' && chance(.2)) d *= .3;
+    L.mhp -= d; fx.hits.push({ d:Math.max(1, Math.round(d)), crit:cr, p:P }); if (cur.fx === 'thorn') h.hp -= d * .03 / s.hp; };
+  const spl = d => { const nx = L.q[L.fi + 1]; if (!nx) return; const v = d * (1 - nx.df); nx.pre = (nx.pre || 0) + v; const nm = sc.mobs.find(m => m.fi === L.fi + 1 && !m.kt); if (nm) fx.hits.push({ d:Math.max(1, Math.round(v)), p:[nm.x, nm.y], aoe:1 }); };   // 範圍技能：打到排在後面那隻
+  if (h.cls === 'mage' && cd4 && use('火球')) hit(1.5, false);
+  if (br === 'fire' && L30 && use(L45 ? '隕石' : '爆炎')) { hit(L45 ? 1.6 : .8); spl(s.atk * (L45 ? 1.6 : .8) * 1.15 * .5); }
+  if (br === 'hunter' && cd4) spl(s.atk * .8 * (L45 ? 4 : 2) * .5);
+  if (br === 'rogue' && L45 && cd3 && S.gold >= 20 && use('金錢鏢')) { S.gold -= 20; hit(3); }
+  if (L.poi && br === 'fire') L.mhp -= cur.hp * .05;   // 毒霧
+  let k = 0, combo = 0;
+  while (L.mhp > 0 && k < sw) { k++; let mul = mult, cr = null;
+    if (k === 1) { if (h.cls === 'warrior' && cd4 && use('重擊')) mul *= 2; if (br === 'xbow' && cd4 && use(L45 ? '致命一箭' : '瞄準')) { cr = true; if (L45) mul *= 4 / s.crd; }
+      if (br === 'lancer' && first && use('突刺')) mul *= 1.5; if (br === 'assassin' && L30 && cd2 && use('背刺')) cr = true; }
+    if (br === 'sword' && L45 && cd3) cr = true;
+    hit(mul, cr);
+    if (chance((s.cmb + (br === 'hunter' && L30 ? 20 : 0)) / 100) && (br === 'hunter' ? combo < 4 : combo < 1)) { combo++; sw++; fx.hits[fx.hits.length - 1].cmb = 1; } }
+  if (br === 'sword' && L30 && cd3) spl(s.atk * sw * .25);
+  const scFx = () => { sc.fx = { t:now, tg:mob, kill:fx.kill ? 1 : 0, hurt:fx.hurt, dmg:1 }; };
+  if (L.mhp <= 0) {   // 打倒：下一隻上來（連鎖閃電把多的傷害留給下一隻）
+    const over = br === 'ice' && L30 ? Math.min(-L.mhp, cur.hp) : 0; L.kills++; fx.kill = 1; fx.seg[0].dead = 1; mob.kt = now; sc.kills = L.kills; if (cur.boss) sc.bossKt = now;
+    const heal = s.reg / 100; if (heal > 0 && h.hp < 1) { fx.heal = Math.round(Math.min(1 - h.hp, heal) * s.hp); h.hp = Math.min(1, h.hp + heal); }
+    h.credit = sw > 0 ? clamp((sw - k) / sw, 0, .5) : 0;   // 和野外一樣：沒揮完的換成時間，下一次交手提早開始
+    L.fi++; L.poi = 0; const nx = L.q[L.fi]; scFx();
+    if (!nx) { lvEnd(o, true); return; }
+    L.mhp = nx.hp - (nx.pre || 0) - over; L.first = 1; return; }
+  // ---- 怪物回擊：正在打的那隻＋排在後面那隻輪流（奇數回合換後面那隻）；魔王每幾回合蓄力一次 ×2.5 ----
+  if (cur.fx === 'regen') L.mhp = Math.min(cur.hp, L.mhp + cur.hp * .05);
+  const charge = cur.boss && n % cur.every === cur.every - 1;
+  const skip = st.nc > 0 || (br === 'ice' && chance(.2)) || (br === 'lancer' && chance(.15)) || (cur.fx === 'slow' && n % 3 === 2);
+  const side = !cur.boss && L.q[L.fi + 1] && sc.mobs.find(m => m.fi === L.fi + 1 && !m.kt && Math.abs(m.x - h.x) < 70) ? L.q[L.fi + 1] : null, sideTurn = !!side && n % 2 === 1;
+  const A = sideTurn ? side : skip ? null : cur, am = sideTurn ? sc.mobs.find(m => m.fi === L.fi + 1) : mob;
+  if (A) { if (am) am.atkT = now;
+    for (let i = 0; i < A.sp; i++) {
+      if (chance((s.eva + (st.eva > 0 ? 40 : 0)) / 100)) { fx.took.push({ eva:1 }); continue; }
+      let d = A.atk * rand(.8, 1.2) * (A.sp === 2 ? .6 : 1) * (A === cur && charge ? 2.5 : 1) * (A.rage && L.mhp < A.hp * .3 ? 1.5 : 1);
+      if ((A.fx === 'charge' || A.fx === 'gaze') && chance(.2)) d *= 2; if (A.fx === 'rage' && A === cur && L.mhp < cur.hp / 2) d *= 1.3;
+      d *= 1 - s.df / 100 * (A.fx === 'dark' ? .5 : 1);
+      const blk = chance((s.blk + (st.blk > 0 ? 40 : 0)) / 100); if (blk) { d *= br === 'knight' ? .2 : .3; if (br === 'knight' && A === cur) L.mhp -= s.atk * .5 * (1 - cur.df); }
+      const fr = d / s.hp; h.hp -= fr; fx.took.push({ d:Math.max(1, Math.round(d)), blk }); fx.hurt = 1;
+      if (!(br === 'priest' && L30) && ((A.fx === 'spore' && chance(.2)) || (A.fx === 'venom' && chance(.3)))) h.poison = Array(A.fx === 'spore' ? 2 : 3).fill(A.fx === 'spore' ? .03 : .04);
+      if (A.fx === 'freeze' && chance(.2)) h.frozen = 1;
+      if (chance(Math.max(0, fr - INJ_T) * INJ_K)) { scFx(); h.hp = Math.max(.05, h.hp); lvEnd(o, false, fr > INJ_HV && chance(.5) ? { heavy:1 } : { light:1 }); return; }
+    } }
+  if (charge && !skip) sk('魔王蓄力一擊');
+  ['blk', 'spd', 'eva', 'nc'].forEach(x => { st[x] = Math.max(0, st[x] - 1); });
+  if (h.poison && h.poison.length) h.hp -= h.poison.shift();
+  if (br === 'priest') h.hp = Math.min(1, h.hp + .02); if (br === 'knight' && L30) h.hp = Math.min(1, h.hp + .03);
+  if (br === 'priest' && h.hp < .5 && st.heal > 0 && use('治癒')) { st.heal--; fx.heal = Math.round(.25 * s.hp); h.hp = Math.min(1, h.hp + .25); }
+  if (h.hp < .35 && h.pots > 0) { h.pots--; h.hp = Math.min(1, h.hp + .4); fx.pot = 1; }
+  if (h.hp <= 0 && br === 'knight' && L45 && st.guard > 0) { st.guard = 0; h.hp = .01; sk('神聖守護'); }
+  if (h.hp <= 0 && br === 'priest' && L45 && h.revDay !== S.day) { h.revDay = S.day; h.hp = .3; sk('復活'); }
+  scFx();
+  if (L.mhp <= 0) { L.mhp = 1; }   // 盾擊把牠打到見底：下一回合再收掉
+  if (h.hp <= 0) { h.hp = 0; lvEnd(o, false, { nd:1 }); return; }
+  if (h.hp < (cur.boss ? .2 : .25)) { lvEnd(o, false, {}); if (chance(.6)) say(pickS(['撐不住了，先撤！', '……這樣下去會死，我先退'])); }   // 撤退
+}
+// 離線（或畫面沒在跑）：從目前的進度用模擬一次算完
+function lvFinish(h, o){ const L = o.lv; if (!L || L.done) return; const s = missionStats(h, o);
+  let left = L.q.slice(L.fi).map((m, i) => Object.assign({}, m, { hp:i === 0 ? Math.max(1, L.mhp) : m.hp - (m.pre || 0) })), hp = h.hp || 1, pots = h.pots || 0, r = null;
+  for (let d = 0; d < Math.max(1, h.actDays || 1) + (L.ext ? 0 : 1); d++) {
+    r = fightSim(h, s, left, 13, hp, pots, o.boss || o.boss2 ? .2 : .25);
+    if (r.cleared) { lvEnd(o, true); return; }
+    if (r.light || r.heavy || r.nd || r.rt) { lvEnd(o, false, { light:r.light || (r.rt && chance(.5)) ? 1 : 0, heavy:r.heavy || (r.nd && chance(.6)) ? 1 : 0, nd:r.nd && chance(.4) ? 1 : 0 }); return; }
+    left = left.slice(r.kills); if (left[0]) left[0].hp *= Math.max(.05, r.left || 1); hp = Math.min(1, r.hp + .5); pots = r.pots;
+  }
+  lvEnd(o, false, {});
+}
