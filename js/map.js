@@ -631,7 +631,8 @@ function huntThings(h){
   const mt = S.mt; if (!mt) return false; const z = h.zone, Z = ZONES[z];
   const ci = mt.chests.findIndex(c => c.z === z);
   if (ci >= 0 && chance(.25)) { mt.chests.splice(ci, 1); const r = Math.random();
-    if (r < .55) { const g = Math.round(Z.gold * ri(10, 20)); earn(g); ev('good', '寶箱', `${h.name}在${Z.n}打開寶箱，裡面有 ${fmt(g)} 金`); }
+    if (r < .12 && typeof dropRare === 'function') dropRare(h, 1, `${h.name}在${Z.n}的寶箱裡`);   // v18：稀有裝備
+    else if (r < .55) { const g = Math.round(Z.gold * ri(10, 20)); earn(g); ev('good', '寶箱', `${h.name}在${Z.n}打開寶箱，裡面有 ${fmt(g)} 金`); }
     else if (r < .8) { h.pots += 2; ev('good', '寶箱', `${h.name}在${Z.n}的寶箱裡找到兩瓶藥水`); }
     else if (r < .92) { const k = Object.keys(TREASURES).find(k => TREASURES[k].z === z && !h.charms.includes(k)); if (k) findTreasure(z); else { const g = Math.round(Z.gold * 25); earn(g); ev('good', '寶箱', `${h.name}在${Z.n}找到一個大寶箱，裡面有 ${fmt(g)} 金`); } }
     else { ev('warn', '寶箱', `${Z.n}的寶箱是陷阱！`); injure('light', '打開寶箱時被機關彈到'); return true; }
@@ -640,7 +641,7 @@ function huntThings(h){
     ev('good', '救人', `${h.name}在${Z.n}找到迷路的旅人，對方塞了 ${g} 金當謝禮`); if (!offline) say(pickS(['找到迷路的人了，還好沒事', '他說他已經在裡面繞三天了'])); }
   if (mt.elite && mt.elite.z === z && chance(.25)) { const e0 = mt.elite; mt.elite = null;
     const r = ratio(h, zD(z) * 2.5), win = chance(clamp(.2 + .5 * r, .05, .95));
-    const res = () => { if (win) { const g = Math.round(Z.gold * 30); earn(g); gainExp(Z.exp * 12); addFame(8); remember('elite', { n:Z.mon }); if (typeof dexAdd === 'function') dexAdd(ZONES.indexOf(Z), 'e'); ev('good', '精英怪', `${h.name}在${Z.n}打倒了精英${Z.mon}王！拿到 ${fmt(g)} 金`); logLife(`打倒${Z.n}的精英${Z.mon}王`); if (!offline) say(pickS(['精英怪被我打倒了！', '剛剛那隻好大……但我贏了'])); }
+    const res = () => { if (win) { const g = Math.round(Z.gold * 30); earn(g); gainExp(Z.exp * 12); addFame(8); remember('elite', { n:Z.mon }); if (typeof dexAdd === 'function') dexAdd(ZONES.indexOf(Z), 'e'); ev('good', '精英怪', `${h.name}在${Z.n}打倒了精英${Z.mon}王！拿到 ${fmt(g)} 金`); logLife(`打倒${Z.n}的精英${Z.mon}王`); if (!offline) say(pickS(['精英怪被我打倒了！', '剛剛那隻好大……但我贏了'])); if (typeof dropRare === 'function' && chance(.5)) dropRare(h, 1 + (z >= 3 ? 1 : 0), `${h.name}從精英${Z.mon}王身上`); }
     else injure(!offline && chance(.5) ? 'heavy' : 'light', `在${Z.n}被精英${Z.mon}王打傷`); };
     if (!offline) { eliteDuel(h, e0, win, res); return true; }   // v17.45：當場演完再出結果
     res(); if (!win) return true; }

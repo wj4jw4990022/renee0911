@@ -313,3 +313,45 @@ function drawHuntFx(now){
 // 勇者的名字：放腳下（打怪時緊貼血條下面），字比村民的名牌小一點（11/29 18:41 定案）
 function heroTag(c, t, x, top){ const sz = fz(6.5); c.font = sz + 'px Cubic11, sans-serif'; const w = c.measureText(t).width, hh = sz + 2;
   c.fillStyle = 'rgba(16,20,30,.55)'; c.fillRect(x - w / 2 - 1.5, top, w + 3, hh); c.fillStyle = NAME_C.hero; c.textBaseline = 'middle'; c.fillText(t, x - w / 2, top + hh / 2 + .3); c.textBaseline = 'alphabetic'; }
+
+// ---------- 裝備：頭盔、手套、鞋子、飾品、副手（花錢頁）；稀有度掉落 ----------
+const GSLOTS = ['head', 'hand', 'foot', 'acc', 'sub'];
+const gDef = (h, slot) => slot === 'sub' ? (subOf(h) ? SUB2[subOf(h)] : null) : GEAR2[slot];
+const gPrice = slot => slot === 'sub' ? SUB_PRICE : GEAR2[slot].price;
+const gName = (h, slot, it) => { const G = gDef(h, slot); return G ? (it.r ? RARE[it.r].n : '') + G.ln[it.m || 0] : ''; };
+const statTxt = (k, v) => `${STAT_N[k] || k} ${v >= 0 ? '+' : ''}${Math.round(v)}${k === 'atk' || k === 'hp' ? '' : '%'}`;
+// 換裝備會變多少：回傳 [[能力, 差], ...]（只列有變的）
+function statDiff(h, fn){ const a = hStats(h), b0 = JSON.stringify([h.wpn, h.wf, h.af, h.eq]); fn(); const b = hStats(h); const o = JSON.parse(b0); h.wpn = o[0]; h.wf = o[1]; h.af = o[2]; h.eq = o[3];
+  return ['atk', 'hp', 'df', 'spd', 'cri', 'eva', 'cmb', 'reg', 'blk'].map(k => [k, b[k] - a[k]]).filter(([, d]) => Math.abs(d) >= .5); }
+const diffTxt = ds => ds.map(([k, d]) => `<b class="${d > 0 ? 'cg' : 'cr'}">${statTxt(k, d)}</b>`).join('　') || '<span class="mu">沒有變化</span>';
+function gearRows(h){
+  const eq = eqOf(h);
+  return `<div class="pb ofc"><b class="f16">其他裝備</b>${GSLOTS.map(slot => { const G = gDef(h, slot); if (!G) return '';
+    const it = eq[slot], nx = (it.m || 0) + 1, price = gPrice(slot);
+    const cur = `<b class="f16"${it.r ? ` style="color:${RARE[it.r].c};text-shadow:0 1px 0 #3b2616"` : ''}>${esc(gName(h, slot, it))}</b>`;
+    if (nx > 3) return `<div class="ofr zr">${IC('防具', 1)}<span class="f14 mu">${G.n}</span>${cur}<span class="rsp"></span><span class="f14 cg">到頂了</span></div>`;
+    const q = quote(price[nx], 'agent'), ds = statDiff(h, () => { eq[slot] = { m:nx, r:0, x:[] }; });
+    return `<div class="ofr zr" style="flex-wrap:wrap">${IC('防具', 1)}<span class="f14 mu">${G.n}</span>${cur}<span class="eqar">→</span><b class="f16">${esc(G.ln[nx])}</b><span class="rsp"></span>${priceBtn(`data-b="g_${slot}"`, q.p, S.gold < q.p)}<div class="f14" style="width:100%;padding-left:22px">${diffTxt(ds)}${it.r ? '<span class="mu">（換掉會失去稀有的附帶能力）</span>' : ''}</div></div>`; }).join('')}</div>`;
+}
+function buyGear(slot){ const h = H(), eq = eqOf(h), G = gDef(h, slot); if (!G) return; const it = eq[slot], nx = (it.m || 0) + 1; if (nx > 3) return;
+  const p = quote(gPrice(slot)[nx], 'agent').p; if (S.gold < p) return; S.gold -= p; S.smithDisc = 0; eq[slot] = { m:nx, r:0, x:[] }; affAdd('chen', 3); adj('trust', 3); say(`${G.ln[nx]}！謝謝老闆`); }
+// 稀有度掉落：寶箱、精英怪、魔王、拍賣會。給一格裝備換成同材質的稀有版（附帶隨機能力）
+const RARE_ROLL = [null, [2, 4], [4, 7], [5, 8]];
+function dropRare(h, minR, src){
+  const eq = eqOf(h), slots = ['body', ...GSLOTS].filter(s => s === 'body' || gDef(h, s)), slot = pick(slots), it = eq[slot];
+  const r = Math.min(3, minR + (chance(.25) ? 1 : 0)); if ((it.r || 0) >= r) { const g = 200 * r * (1 + (it.m || 0)); S.gold += g; ev('good', '戰利品', `${src}撿到一件稀有裝備，比身上的差，賣了 ${fmt(g)} 金`); return; }
+  const ks = ['df', 'spd', 'cri', 'eva', 'reg', 'hpp'], n = r === 3 ? 2 : 1, x = [];
+  for (let i = 0; i < n; i++) { const k = pick(ks.filter(k => !x.some(e => e[0] === k))), [a, b] = RARE_ROLL[r]; x.push([k, ri(a, b)]); }
+  eq[slot] = { m:it.m || 0, r, x };
+  const nm = slot === 'body' ? RARE[r].n + GEAR2.body.ln[it.m || 0] : gName(h, slot, eq[slot]);
+  ev('good', '戰利品', `${src}拿到「${nm}」（${x.map(([k, v]) => statTxt(k, v)).join('、')}）`); logLife(`拿到${RARE[r].n}裝備「${nm}」`);
+}
+// 勇者檔案：九種能力＋技能
+function statPanel(h){
+  const s = hStats(h), row = (k, v, d) => `<span class="pb ns num s"${TIPA('戰力', STAT_N[k], d)} style="justify-content:space-between"><b class="f14">${STAT_N[k]}</b><b class="f16">${v}</b></span>`;
+  const D = { atk:'每一下打出的傷害', hp:'被打到這麼多就瀕死', df:'每一下都少扣這麼多', spd:'多揮一下的機率', cri:'打出加倍傷害的機率', eva:'完全不被打到的機率', cmb:'打中後再補一下的機率', reg:'打倒一隻怪回的血', blk:'把一下擋掉大半的機率' };
+  const sks = skillsOf(h), nxt = !h.job ? '（Lv15 轉職後解鎖分支技能）' : h.job < 3 ? `（Lv${JOB_LV[h.job + 1]} 解鎖下一個）` : '';
+  return `<div class="pb ofc"><b class="f16">能力</b><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:4px">${row('atk', Math.round(s.atk), D.atk)}${row('hp', Math.round(s.hp), D.hp)}${['df', 'spd', 'cri', 'eva', 'cmb', 'reg', 'blk'].map(k => row(k, Math.round(s[k]) + '%', D[k])).join('')}</div>
+    ${brOf(h) ? `<div class="f14 mu" style="margin-top:4px">${esc(BRANCH[h.br].d)}</div>` : ''}</div>
+    <div class="pb ofc"><b class="f16">技能</b>${sks.map(([n, d]) => `<div class="ofr zr"><b class="f16" style="min-width:5em">${n}</b><span class="f14">${d}</span></div>`).join('')}<div class="f14 mu">${nxt}</div></div>`;
+}

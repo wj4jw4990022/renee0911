@@ -198,6 +198,7 @@ function gearSlots(h){   // v17.69 寶物頁：身上（武器、防具、寶物
   return `<div class="pb ofc"><b class="f16">身上</b><div class="cslots">${slot(eqImg((EQ_WP[h.cls] || 'sword') + h.wpn, 32), wn, TIPA('戰力', wn, '現在用的武器'))}${slot(AIC[h.arm] ? IC(AIC[h.arm], 2) : eqImg('armor' + h.arm, 32), an, TIPA('防具', an, '現在穿的防具'))}<span class="csep"></span>${ch}</div><div class="f14 mu" style="text-align:right">寶物 ${h.charms.length} / ${CHARM_MAX}</div></div>
     ${typeof horseLine === 'function' ? horseLine(h) : ''}
     <div class="pb ofc"><div class="ofr"${TIPA('戰力')}>${IC('戰力', 2)}<b class="f16">戰力</b><b class="f22">${Math.round(power(h))}</b></div></div>
+    ${typeof statPanel === 'function' ? statPanel(h) : ''}
     <div class="pb ofc"><b class="f16">各區危險（照現在的戰力）</b>${zs.map(([n, d, i]) => { const on = [0, 2, 3][d.i];
       return `<div class="ofr zr">${IC(['草原', '森林', '荒地'][i] || '危險', 1)}<b class="f16">${n}</b><span class="sk3">${[0, 1, 2].map(j => IC('危險', 1, j >= on)).join('')}</span><b class="f16 dg ${d.k}">${d.n}</b></div>`; }).join('')}</div>
     <div class="f14 mu">越危險的地方，越容易撿到寶物</div>`;
@@ -287,15 +288,15 @@ function shopView(h){
     let eff = '', safe = '';
     if (q && kind === 'w') { const P0 = power(h), P1 = P0 / WPN.mul[cur] * WPN.mul[nx], z0 = bestSafeZone(); let z1 = z0; for (let i = 0; i <= topZ(); i++) if (P1 / zD(i) >= 1.3) z1 = i;
       eff = `${Math.round(P0)} → <b class="cg">${Math.round(P1)}</b>`; }
-    if (q && kind === 'a') eff = `×${T0.mul[cur]} → <b class="cg">×${T0.mul[nx]}</b>`;
+    if (q && kind === 'a') eff = `防禦 ${GEAR2.body.v[cur]}% → <b class="cg">${GEAR2.body.v[nx]}%</b>`;   // v18：衣服＝防禦
     return `<div class="pb eqc"><div class="eqh"><span${TIPA(cat, kind === 'w' ? '武器' : '防具', kind === 'w' ? '打怪的強度，越高打得越快、越不容易受傷' : '越好越不容易受傷')}>${IC(cat, 2)}</span>${lvSq(4, cur)}</div>
       <div class="eqr"><div class="eqi2">${img(cur)}<b class="f22">${esc(nm(cur))}${!q && fN(kind) ? ` +${fN(kind)}` : ''}</b></div>${q ? `<span class="eqar">→</span><div class="eqi2">${img(nx)}<b class="f22">${esc(nm(nx))}</b></div>` : fN(kind) >= FORGE_MAX ? `<div class="eqi2 mx cg f16">強化到頂了</div>` : `<span class="eqar">→</span><div class="eqi2"><b class="f22 cg">+${fN(kind) + 1}</b></div>`}</div>
       ${q ? `<div class="eqb"><span class="num">${IC(cat, 2)}<span class="f22">${eff}</span></span>${priceBtn(`data-b="${kind}"`, q.p, !can)}</div>${safe}` : fN(kind) < FORGE_MAX ? forgeRow(kind) : ''}</div>`; };
   // v17.97：最高級之後再鍛造強化 +1～+10（每級武器戰力、防具血量 +6%；+3 以後失敗會退一級）
   const fN = k => (k === 'w' ? h.wf : h.af) || 0;
   const forgeRow = k => { const n = fN(k), c = forgeCost(n), pr = Math.round(FORGE_P[n] * 100);
-    return `<div class="eqb"><span class="num"${TIPA('上升', '鍛造強化', `每強化一級${k === 'w' ? '戰力' : '血量'} +6%。成功率 ${pr}%${n >= 3 ? '，失敗會退一級' : '，失敗不會退'}`)}>${IC('上升', 2)}<span class="f22">成功 ${pr}%</span>${n >= 3 ? '<small class="dg">失敗退一級</small>' : ''}</span>${priceBtn(`data-b="f${k}"`, c, S.gold < c)}</div>`; };
-  return out + up('w', h.wpn) + up('a', h.arm);
+    return `<div class="eqb"><span class="num"${TIPA('上升', '鍛造強化', `每強化一級${k === 'w' ? '攻擊 +6%' : '防禦 +1.5%'}。成功率 ${pr}%${n >= 3 ? '，失敗會退一級' : '，失敗不會退'}`)}>${IC('上升', 2)}<span class="f22">成功 ${pr}%</span>${n >= 3 ? '<small class="dg">失敗退一級</small>' : ''}</span>${priceBtn(`data-b="f${k}"`, c, S.gold < c)}</div>`; };
+  return out + up('w', h.wpn) + up('a', h.arm) + (typeof gearRows === 'function' ? gearRows(h) : '');
 }
 function caravanItems(h){ const c = S.mt && S.mt.caravan; if (!c) return [];
   const it = [['pots', '遠方的藥水 ×3', `身上的藥水 +3 瓶（最多 ${POT_MAX} 瓶）`, 120], ['boost', '力量藥劑', `戰力永久 +5%（每次商隊限 1 瓶，一輩子最多 ${BOOST_MAX} 瓶；已喝 ${h.boostN || 0} 瓶）`, 900 + rkx() * 300]];
@@ -1447,6 +1448,7 @@ function buy(k){ const g0 = S.gold; buy0(k); finAdd('shop', S.gold - g0); }
 function buy0(k){
   const h = H();
   if (k === 'horse') { if (typeof buyHorse === 'function') buyHorse(); return; }   // v17.102
+  if (k.startsWith('g_') && typeof buyGear === 'function') { buyGear(k.slice(2)); return; }   // v18：其他裝備
   if (k === 'rehab') { if (!h.addict || S.gold < 600) return; S.gold -= 600; h.addict = 0; h.bedDays = (h.bedDays || 0) + 2; affAdd('priest', 5); adj('trust', 6); ev('good', '戒癮', `${h.name}住進神殿，由艾琳修女陪著戒魔藥`); logLife('在神殿戒掉魔藥'); return; }
   if (k === 'w') { if (h.wpn >= 3) return; const p = quote(WPN.price[h.wpn + 1], 'agent').p; if (S.gold < p) return; S.gold -= p; S.smithDisc = 0; h.wpn++; adj('trust', 6); adj('mood', 10); say(`${WPN.n[h.wpn]}${WNAME[h.cls]}！謝謝老闆！`); logLife(`經紀人送了${WPN.n[h.wpn]}${WNAME[h.cls]}`); remember('gift'); affAdd('chen', 6); }
   if (k === 'a') { if (h.arm >= 3) return; const p = quote(ARM.price[h.arm + 1], 'agent').p; if (S.gold < p) return; S.gold -= p; S.smithDisc = 0; h.arm++; affAdd('chen', 4); adj('trust', 4); say(`穿上${ARM.n[h.arm]}，安心多了`); }
