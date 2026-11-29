@@ -1,25 +1,30 @@
-# 技能名稱放哪（三選一）草圖：用 shoot2.py 的 v10～v12
+# 草圖：勇者名字放腳下（shoot3.py 的截圖）＋對照原本（shoot2.py 的 v9）
 import sys
 from PIL import Image, ImageDraw, ImageFont
-SRC = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/sketch2/'
-OUTF = sys.argv[2] if len(sys.argv) > 2 else SRC + '草圖_技能名稱位置.png'
+A = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/sketch3/'
+B = sys.argv[2] if len(sys.argv) > 2 else '/home/claude/sketch2/'
+OUTF = A + '草圖_勇者名字放腳下.png'
 FONT = __file__.rsplit('/', 1)[0] + '/../../rooms/cubic11.ttf'
 F = {k: ImageFont.truetype(FONT, v) for k, v in {'t': 40, 'h': 32, 's': 24}.items()}
-BG, TXT, MU = (245, 230, 205), (59, 38, 22), (125, 95, 70)
-hx, hy = map(float, open(SRC + 'pos.txt').read().split())
-P = [(10, 'A｜勇者腳下（建議）', ['血條下面跳黃框約 1 秒。離打鬥最近，', '上面的名字牌、數字都不會被擋到。']),
-     (11, 'B｜左下角狀態框', ['「在草原打史萊姆」那格暫時變成黃底技能名。', '地圖最乾淨，但離勇者遠、容易沒注意到。']),
-     (12, 'C｜戰鬥區上方橫條', ['整條半透明橫幅。最醒目，但每幾次交手就跳，', '會一直蓋住畫面，比較適合魔王的大招。'])]
-rows = []
-for v, t, ds in P:
-    im = Image.open(SRC + f'v{v}.png').convert('RGB').crop((0, int((hy - 140) * 3), 1179, int((hy + 110) * 3)))
-    rows.append((t, ds, im.resize((786, im.height * 2 // 3), Image.LANCZOS)))
-W = 826; H = 160 + sum(r[2].height + 150 for r in rows)
-out = Image.new('RGB', (W, H), BG); d = ImageDraw.Draw(out); y = 24
-d.text((20, y), '技能名稱放哪', font=F['t'], fill=TXT); y += 56
-d.text((20, y), '例：戰士「重擊」。三種位置都在手機實際比例截圖上畫。', font=F['s'], fill=MU); y += 56
-for t, ds, im in rows:
-    d.text((20, y), t, font=F['h'], fill=TXT); y += 44
-    for ln in ds: d.text((20, y), ln, font=F['s'], fill=MU); y += 32
-    y += 8; d.rectangle((17, y - 3, 22 + im.width, y + im.height + 2), outline=TXT, width=3); out.paste(im, (20, y)); y += im.height + 30
+BG, TXT, MU, LINE = (245, 230, 205), (59, 38, 22), (125, 95, 70), (59, 38, 22)
+def crop(src, f):
+    hx, hy = map(float, open(src + 'pos.txt').read().split())
+    im = Image.open(src + f).convert('RGB').crop((0, int((hy - 112) * 3), 393 * 3, int((hy + 58) * 3)))
+    return im.resize((786, int(im.height * 2 / 3)), Image.LANCZOS)
+P = [('原本：名字在頭上', '頭上要放名字、數字、技能框、說話泡泡，會擠', crop(B, 'v9.png')),
+     ('改成：名字在腳下（血條下面）', '頭上空出來；名字和血條在一起，一眼看出是誰的血', crop(A, 'v9.png')),
+     ('技能＋爆擊', '技能黃框貼在頭頂，不會再壓到名字', crop(A, 'v10.png')),
+     ('說話', '說話泡泡也直接貼在頭頂', crop(A, 'bub.png'))]
+full = Image.open(A + 'v10.png').convert('RGB'); fw = 393; fh = int(full.height * fw / full.width); full = full.resize((fw, fh), Image.LANCZOS)
+W = 786 + 40
+out = Image.new('RGB', (W, 6000), BG); d = ImageDraw.Draw(out); y = 24
+d.text((20, y), '勇者名字放腳下', font=F['t'], fill=TXT); y += 56
+for ln in ['打怪時在血條下面；不打怪時直接在腳下。', '村子裡、旗下藝人、隊友都用同一個規則。']:
+    d.text((20, y), ln, font=F['s'], fill=MU); y += 34
+y += 20
+for t, dsc, im in P:
+    d.text((20, y), t, font=F['h'], fill=TXT); d.text((20, y + 42), dsc, font=F['s'], fill=MU); y += 82
+    d.rectangle((17, y - 3, 20 + im.width + 2, y + im.height + 2), outline=LINE, width=3); out.paste(im, (20, y)); y += im.height + 28
+d.text((20, y), '手機實際大小（393 寬）', font=F['h'], fill=TXT); y += 50
+d.rectangle((17, y - 3, 20 + fw + 2, y + fh + 2), outline=LINE, width=3); out.paste(full, (20, y)); y += fh + 30
 out.crop((0, 0, W, y)).save(OUTF); print(OUTF)
