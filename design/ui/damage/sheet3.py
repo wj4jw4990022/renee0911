@@ -3,13 +3,13 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 A = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/sketch3/'
 B = sys.argv[2] if len(sys.argv) > 2 else '/home/claude/sketch2/'
-OUTF = A + '草圖_勇者名字放腳下.png'
+OUTF = A + (sys.argv[3] if len(sys.argv) > 3 else '草圖_勇者名字放腳下.png')
 FONT = __file__.rsplit('/', 1)[0] + '/../../rooms/cubic11.ttf'
 F = {k: ImageFont.truetype(FONT, v) for k, v in {'t': 40, 'h': 32, 's': 24}.items()}
 BG, TXT, MU, LINE = (245, 230, 205), (59, 38, 22), (125, 95, 70), (59, 38, 22)
 def crop(src, f):
     hx, hy = map(float, open(src + 'pos.txt').read().split())
-    im = Image.open(src + f).convert('RGB').crop((0, int((hy - 112) * 3), 393 * 3, int((hy + 58) * 3)))
+    im = Image.open(src + f).convert('RGB').crop((0, int((hy - 112) * 3), 393 * 3, int((hy + 44) * 3)))
     return im.resize((786, int(im.height * 2 / 3)), Image.LANCZOS)
 P = [('原本：名字在頭上', '頭上要放名字、數字、技能框、說話泡泡，會擠', crop(B, 'v9.png')),
      ('改成：名字在腳下（血條下面）', '頭上空出來；名字和血條在一起，一眼看出是誰的血', crop(A, 'v9.png')),
