@@ -45,12 +45,13 @@ def fight(s, b, cls, z, R, job, SK, gen, ROUNDS, rtl, hp0, pots0, RMv=1, boss=Fa
         frozen = 0
         if SK and cls == '弓手' and cd4: sw += 2
         if L15 and b == '獵人' and cd4: sw += 4 if L45 else 2
-        if L30 and b == '劍士' and cd5: sw *= 2
+        if L30 and b == '劍士' and cd3: sw *= 2   # 旋風斬（11/29 18:09）：每 3 次交手
         if cur['nm'] == '章魚' and R.random() < .2: sw = max(0, sw - 1)
         mult = 1.0
         if L45 and b == '槍兵' and cd5: hp -= H * .1; mult = 2.5
         if L45 and b == '刺客': mult *= 1.25
         if SK and cls == '法師' and cd4: dmg(1.5, crit=False)
+        if L30 and b == '火毒' and cur is not None: dmg(1.6 if L45 else .8)   # 爆炎（11/29 18:09）：每次交手先放一發小爆炎；四轉隕石 ×1.6
         if L45 and b == '俠盜' and cd3: dmg(3.0); G -= 20
         if mpois and mhp > 0: mhp -= cur['hp'] * .05
         k = 0; special = True
@@ -64,15 +65,16 @@ def fight(s, b, cls, z, R, job, SK, gen, ROUNDS, rtl, hp0, pots0, RMv=1, boss=Fa
             m2 = mult; cr = None
             if special and SK and cls == '戰士' and cd4: m2 *= 2
             if special and L15 and b == '弩手' and cd4: cr = True; m2 *= (4 / s['crd']) if L45 else 1
-            if special and L30 and b == '火毒' and cd5: m2 *= 5 if L45 else 3
+            # 爆炎（11/29 18:09）改成每次交手先放一發小爆炎 ×0.8（見上面）
             if L30 and b == '背刺' : pass
             if k == 1 and L30 and b == '刺客' and i % 2 == 1: cr = True
-            if L45 and b == '劍士' and cd5: cr = True
+            if L45 and b == '劍士' and cd3: cr = True   # 無雙：旋風斬必爆擊（跟著改每 3 次）
             special = False
+            if L30 and b == '弩手' and cr is None and R.random() < .10: cr = True   # 穿甲箭（11/29 18:09）：再加爆擊 +10%
             if k == 1 and first and b == '槍兵' and L15: m2 *= 1.5   # 突刺（11/29）：先出手那一下 ×1.5
             dmg(m2, cr)
             if L15 and b == '火毒': mpois = True
-            cmb = s['cmb'] + (10 if L30 and b == '獵人' else 0)
+            cmb = s['cmb'] + (20 if L30 and b == '獵人' else 0)   # 鷹眼（11/29 18:09）：+20%
             if R.random() < cmb / 100: sw += 1 if (b == '獵人' and k <= 4) or k <= 2 else 0
         first = False
         if cur is not None and mhp <= 0: kill()

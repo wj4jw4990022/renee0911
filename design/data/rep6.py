@@ -4,7 +4,7 @@ from sim3 import BR
 from sim6 import S
 d = json.load(open('sim6.json')); B = [b[1] for b in BR]
 res = {}
-for lv in (20, 30):
+for lv in (20, 30, 45):
     M = {}; A = {}
     for b in B:
         g = lambda r, n: d[f'{lv}_{b}_{r}_{n}']
@@ -20,7 +20,7 @@ for lv in (20, 24):
         boss[f'{lv}_{b}'] = w / 500
 res['boss'] = boss
 json.dump(res, open('rep6.json', 'w'), ensure_ascii=False)
-for lv in (20, 30):
+for lv in (20, 30, 45):
     print('== Lv', lv)
     for b in B: m = res[lv]['M'][b]; a = res[lv]['A'][b]; print(f' {b} 主力 {m[0]:.0f}（{m[1]}/{m[2]}）躺{m[3]:.1f} 打怪{m[4]:.0f} 任務{m[5]:.0f} | 藝人 {a[0]:.0f} {a[1]} 躺{a[2]:.1f}')
     c = res[lv]['combos']; L = [(x[1], x[2]) for x in c]

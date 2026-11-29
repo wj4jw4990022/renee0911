@@ -14,7 +14,7 @@ def S(lv, bn):
 def year(lv, z, bn, route, nom, R):
     """route: 'hunt' 打怪 / 'quest' 一般任務；nom: 'take' 接指名 / 'skip' 不接 / None 不能接（藝人）"""
     s, b, job = S(lv, bn); bb = bn if job else b[0]
-    gold = ZN[z][3]; m = 0; G = 0; bed = 0; light = heavy = nd = 0; nomN = nomOK = 0
+    gold = ZN[z][3] * (.85 if z == 6 else 1); m = 0; G = 0; bed = 0; light = heavy = nd = 0; nomN = nomOK = 0   # 魔王城任務報酬 ×0.85（11/29 18:09）
     noms = {0, 6} if nom else set()
     while m < 12:
         if m in noms and nom == 'take':
@@ -41,7 +41,7 @@ def avg(lv, z, bn, route, nom, N, seed):
 if __name__ == '__main__':
     N = int(sys.argv[1]) if len(sys.argv) > 1 else 300
     out = {}
-    for lv, z in [(20, 4), (30, 6)]:
+    for lv, z in [(20, 4), (30, 6), (45, 6)]:
         for bn in [b[1] for b in BR]:
             for route in ('hunt', 'quest'):
                 for nom in (None, 'take'):   # None＝不接指名（藝人也是 None）
