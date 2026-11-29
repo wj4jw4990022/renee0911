@@ -189,7 +189,7 @@ function slowMul(){
     if (S.q) return 0;
     if (h.act === 'train') return TRAIN_FAST;   // v18.8 開發者：特訓一個月約 40 秒（1 倍速）
     if (typeof ELX !== 'undefined' && ELX) return SLOW_MUL;   // 精英怪對戰
-    if (heroFx(h, now)) return SLOW_MUL;   // 打怪交手、任務演出、路上遭遇
+    if (hfxOn(h, now, .9) || scnFxOn(h, now) || ambFx(h, now)) return SLOW_MUL;   // 打怪交手、任務演出、路上遭遇（v18.12：一次交手只揮 1 下，慢動作 0.9 秒就夠，一天的長度和原本差不多）
     if (CH) return SLOW_MUL;   // 抓小偷
     if (tourRound() >= 0) return SLOW_MUL;   // 武鬥大會
     if (arenaMode(h) || plazaMode(h)) return SLOW_MUL;   // 鬥技場、廣場舞台
