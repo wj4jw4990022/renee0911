@@ -1114,7 +1114,17 @@ function resolveMission0(){
     const pr = o.comp && npc(o.comp) && npc(o.comp).role === 'priest';
     compAfter(o, false, d.i);
     const R0 = o.res, nd = R0 ? R0.nd : chance([.03, .12, .35][d.i] * (o.comp ? .6 : 1));   // v18：照真的打的結果
-    if (o.rescue) npcDies(npc(o.rescue), `沒能被救出來`);
+    const isResc = !!o.rescue || (typeof scnType === 'function' && scnType(o) === 'rescue');
+    if (isResc && o.saved == null) o.saved = chance(.5);
+    if (isResc && o.saved) {   // v18.32 開發者：有路過的人幫忙救走：人活著，勇者有點洩氣
+      ev('warn', '路人相助', `「${o.n}」${h.name}沒能把人救出來，幸好有路過的冒險者出手，把人救走了`); adj('mood', -6); adj('stress', 5); if (!offline) say(pickS(['……還好有人路過', '被別人搶先救走了，我在幹嘛……']));
+    } else if (isResc) {
+      if (o.rescue) npcDies(npc(o.rescue), `沒能被救出來`);
+    }
+    if (isResc && !o.saved) {   // v18.32 開發者：沒救成功人會死，勇者沮喪、壓力大
+      if (!o.rescue) ev('bad', '救援失敗', `「${o.n}」沒能把人救出來，人質沒能活下來……${h.name}很自責`);
+      adj('mood', -15); adj('stress', 15); logLife(`沒能救出「${o.n}」的人質`); if (!offline) say(pickS(['……是我太弱了', '如果我再強一點，那個人就不會死了', '我救不了他……']));
+    }
     if (o.favor) favorDone(o, false);
     if (nd) nearDeath(`執行「${o.n}」時失手`, o.z);
     else if (R0 && !R0.light && !R0.heavy) { ev('warn', '委託失敗', `「${o.n}」沒打完：${typeof failWhy === 'function' ? failWhy(h, o) : ''}，${h.name}先撤回來了`); adj('trust', -2); adj('mood', -8); setAct('rest'); }

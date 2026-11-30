@@ -2525,11 +2525,11 @@ function scnWant(s, h, total){ const f = scnFrac(h), lose = h.mission.win === 0;
 // 補怪：從畫面外（勇者左右約 100 格）走進來；守衛兩側輪流、護送從前面、其他多半從前面
 function scnSpawn(s, h, now){ const [x0, , x1] = s.R, hx = h.x; let d;
   if (s.t === 'guard') d = s.side = -s.side;
-  else if (s.t === 'escort') d = 1;
+  else if (s.t === 'escort' || (s.t === 'rescue' && H().mission && H().mission.lv)) d = 1;   // v18.32：當場打的救援，怪從前面來（人質在勇者身後）
   else if (s.t === 'probe') { const p = s.pts[Math.min(s.found, s.pts.length - 1)]; d = p[0] >= hx ? 1 : -1; }
   else d = Math.random() < .65 ? 1 : -1;
-  const bx = s.t === 'escort' && s.cart ? s.cart[0] + (s.fav ? 16 : 42) : hx;   // v17.107：護送從篷車前面來（原本照勇者位置，勇者一路往前打，篷車被丟在畫面外）
-  let x = bx + d * rand(92, 104); if ((x > x1 - 8 || x < x0 + 8) && s.t !== 'escort') { d = -d; x = bx + d * rand(92, 104); } x = clamp(x, x0 + 8, x1 - 8);
+  const bx = s.t === 'escort' && s.cart ? s.cart[0] + (s.fav ? 16 : 42) : s.t === 'rescue' && h.mission && h.mission.lv ? Math.max(hx, s.sx + 56) : hx;   // v17.107：護送從篷車前面來（原本照勇者位置，勇者一路往前打，篷車被丟在畫面外）
+  let x = bx + d * rand(92, 104); if ((x > x1 - 8 || x < x0 + 8) && s.t !== 'escort' && !(s.t === 'rescue' && h.mission && h.mission.lv)) { d = -d; x = bx + d * rand(92, 104); } x = clamp(x, x0 + 8, x1 - 8);
   const type = s.only || (s.trash ? zoneMon(s.z) + (Math.random() < .57 ? 'a' : 'c') : zoneMon(s.z));
   s.mobs.push({ x, y:rand(SCN_Y0, SCN_Y1), born:now, ph:Math.random() * 6, type, vx:0 }); }
 const scnGap = s => monHalf(s.mob) + 13;
@@ -2552,12 +2552,19 @@ function scnTick(dt, now){
       s.cartWant = !fight && dx > .5; s.cartMv = run && s.cartWant && room > .5; if (s.cartMv) s.cart[0] += Math.min(dx, room, (16 + dx * .4) * sdt);   /* 篷車不會超過勇者 */ else if (dx < -.5) s.cart[0] = tx;
       s.stall = s.cartWant && !s.cartMv && run ? (s.stall || 0) + dt : 0; s.arrived = dx <= 1 || s.stall > 1.5; } }   // arrived：打完之後篷車走到終點才收工（main.js escortHold）
     // 救援：前半段打倒看守的怪，後半段帶人走回入口
-    if (s.t === 'rescue') { s.phase = f < .5 ? 0 : 1; if (s.phase) { const k = Math.min(1, (f - .5) * 2), e = [s.R[0] + 12, s.sy]; s.vic = [s.sx + (e[0] - s.sx) * k - 14, s.sy]; } else s.vic = [s.sx + 30, s.sy]; }
+    if (s.t === 'rescue' && o.lv) {   // v18.32 開發者：當場打的救援：先把看守的怪全部打完，才帶人質慢慢走回入口；失敗時人質死掉
+      const e = s.R[0] + 12; s.vicDead = o.lv.done && !o.win; s.phase = o.lv.done && o.win ? 1 : 0;
+      if (s.vicDead) {   // 失敗：一半機率有路過的冒險者幫忙救走（o.saved，結算時照這個算）
+        if (o.saved == null) o.saved = chance(.5); s.saved = o.saved; if (!s.vic) s.vic = [s.sx + 30, s.sy];
+        if (s.saved) { s.svT = s.svT || now; const t = (now - s.svT) / 1000 * gm; if (!s.fled) { s.fled = 1; alive.forEach(m => { m.fl = now; m.fd = m.x >= s.vic[0] ? 1 : -1; }); }
+          if (t < 2) { s.pb = [e - 20 + (s.vic[0] - 14 - (e - 20)) * t / 2, s.sy]; s.vicMv = false; } else if (t > 2.4) { s.vicUp = 1; s.vicMv = run && s.vic[0] > e - 30; if (s.vicMv) s.vic[0] -= 20 * sdt; s.pb = [s.vic[0] - 14, s.sy]; } } }
+      else if (!s.vic || !s.phase) { s.vic = [s.sx + 30, s.sy]; s.vicMv = false; }   /* 人質綁在勇者身後 */ else { s.vicMv = run && s.vic[0] > e + .5 && Math.abs(h.x - (s.vic[0] - 12)) < 14; if (s.vicMv) s.vic[0] = Math.max(e, s.vic[0] - 20 * sdt); s.vicHome = s.vic[0] <= e + 1; } }
+    else if (s.t === 'rescue') { s.phase = f < .5 ? 0 : 1; if (s.phase) { const k = Math.min(1, (f - .5) * 2), e = [s.R[0] + 12, s.sy]; s.vic = [s.sx + (e[0] - s.sx) * k - 14, s.sy]; } else s.vic = [s.sx + 30, s.sy]; }
     const L = o.lv; let want = 0, cap = 3;
     if (L) {   // v18.11：當場打的任務：畫面上的怪跟著真的隊伍走（正在打的那隻＋排在後面那隻）
       s.kills = L.kills; s.total = L.total; s.mobs.forEach(m => { if (m.fi != null && m.fi < L.fi && !m.kt) m.kt = now; });
       if (s.t === 'boss') { if (!s.mobs.length && !L.kills) s.mobs.push({ x:s.sx + 14, y:s.sy, ph:0, boss:1, type:s.mob, vx:0, fi:0 }); const c = L.q[0]; s.bossHp = c && !L.kills ? clamp(L.mhp / c.hp, 0, 1) : 0; }
-      else if (run) for (const fi of [L.fi, L.fi + 1]) { const q = L.q[fi]; if (!q || s.mobs.some(m => m.fi === fi && !m.kt)) continue; if (fi > L.fi && now - (s.spT || 0) < 1500 / gm) continue; if (s.t === 'escort' && (fi > L.fi || s.cartWant)) continue;   /* v18.29：護送一次來一隻，篷車走到該到的地方才出下一隻 */
+      else if (run && !L.done) for (const fi of [L.fi, L.fi + 1]) { const q = L.q[fi]; if (!q || s.mobs.some(m => m.fi === fi && !m.kt)) continue; if (fi > L.fi && now - (s.spT || 0) < 1500 / gm) continue; if (s.t === 'escort' && (fi > L.fi || s.cartWant)) continue;   /* v18.29：護送一次來一隻，篷車走到該到的地方才出下一隻 */
         scnSpawn(s, h, now); s.spT = now; const m = s.mobs[s.mobs.length - 1]; m.fi = fi; if (!s.only && q.i != null) m.type = lvType(s.z, q.i); }
     } else {
       want = s.t === 'search' ? 0 : s.t === 'boss' ? 1 : scnWant(s, h, s.total); cap = s.t === 'boss' ? 1 : 3;
@@ -2592,7 +2599,9 @@ function scnFoe(h, now){ const s = SCN; if (!s || s.off || !h || h.act !== 'miss
 // 給模擬用：勇者現在要往哪走（只影響畫面上的位置）
 function scnGoal(h){
   const s = SCN; if (!s || s.off || !scnOn(h)) return null; if (s.down) return [h.x, h.y, 0];
-  if (s.back && s.cart) return [s.cart[0] + 42, s.cart[1], 0];   // 撤退：擋在篷車和怪物中間一起往回跑
+  if (s.back && s.cart) return [s.cart[0] + 42, s.cart[1], 0];
+  if (s.vicDead) return [h.x, h.y, 0];   // 人質沒救成功：站在原地
+  if (s.t === 'rescue' && h.mission.lv && !s.phase) return [s.sx + 56, s.sy + 4, 0];   // v18.32：守在人質前面，怪自己走過來   // 撤退：擋在篷車和怪物中間一起往回跑
   const tg = s.tg && !s.tg.kt && !(s.tg.born && performance.now() - s.tg.born < 400) ? s.tg : null, fx = scnFxOn(h, performance.now(), 1.1);
   if (fx && fx.kill) return [h.x, h.y, 0];   // 打倒的那隻倒下時先站著
   if (tg && Math.abs(tg.x - h.x) < 70 && !(s.t === 'escort' && s.cart && Math.abs(tg.x - (s.cart[0] + 42)) > 110)) { const sd = h.x > tg.x ? 1 : -1; return [tg.x + sd * scnGap(s), tg.y + 4, 1]; }   // v17.34：和怪物保持距離，不重疊；v17.107：護送時不離開篷車太遠
@@ -2624,9 +2633,12 @@ function drawScene(now, view){
     if (s.examiner) { pxPerson(s.sx - 34, s.sy, '#3f6ea0', 2, now); scnFlag(s.sx - 26, s.sy, '#5a96dc', now); }   // 公會考官
     if (s.fav) { const n = npc(s.fav); if (n && n.alive) { const p = s.t === 'escort' && s.cart ? [s.cart[0] - 2, s.cart[1] + 2] : [s.sx - 22, s.sy + 2]; drawSprite(ctx, n, p[0], p[1], false, now, { moving:s.t === 'escort' && !!s.cartMv, left:false }); } }   // 拜託的村民
     if (s.t === 'rescue' && s.vic) { const [x, y] = s.vic, key = '#59a8ff|3', p = PXP[key] || (PXP[key] = { seed:'px' + key, name:'', sex:'f', age:22, _cloth:'#59a8ff' });   // v17.91：Kenney 村民
-      if (!s.phase) { drawSprite(ctx, p, x, y, false, now, { moving:false, left:true, crouch:true, noEmo:true }); pR2(x - 5, y - 9, 10, 1, '#763b36'); pR2(x - 5, y - 7, 10, 1, '#763b36');   // 坐在地上、身上兩圈繩子
+      if (s.vicDead && !s.saved) drawSprite(ctx, p, x, y, true, now, { moving:false, left:true, noEmo:true });   // v18.32：沒救成功
+      else if (s.vicDead && s.vicUp) drawSprite(ctx, p, x, y, false, now, { moving:!!s.vicMv, left:true, noEmo:true });   // 被路人救走
+      else if (!s.phase) { drawSprite(ctx, p, x, y, false, now, { moving:false, left:true, crouch:true, noEmo:true }); pR2(x - 5, y - 9, 10, 1, '#763b36'); pR2(x - 5, y - 7, 10, 1, '#763b36');   // 坐在地上、身上兩圈繩子
         if (Math.floor(now / 1600) % 2 === 0) emoAt('驚訝', x, y - 18, now % 1600); }
-      else drawSprite(ctx, p, x, y, false, now, { moving:!s.down && !S.paused, left:true, noEmo:true }); }   // 救出來：跟在勇者後面走
+      else drawSprite(ctx, p, x, y, false, now, { moving:H().mission && H().mission.lv ? !!s.vicMv : !s.down && !S.paused, left:true, noEmo:true }); }   // 救出來：跟在勇者後面走
+    if (s.t === 'rescue' && s.saved && s.pb) { const k2 = '#c8a040|5', q = PXP[k2] || (PXP[k2] = { seed:'px' + k2, name:'', sex:'m', age:30, _cloth:'#c8a040' }); drawSprite(ctx, q, s.pb[0], s.pb[1], false, now, { moving:!s.vicUp || !!s.vicMv, left:!!s.vicUp, noEmo:true }); }   // v18.32：路過的冒險者
     if (s.t === 'guard') scnFlag(s.sx + 12, s.sy, '#f7c94a', now);
     const h = H(), fx = scnFxOn(h, now);
     s.mobs.slice().sort((a, b) => a.y - b.y).forEach(m => { let kind = 'idle', f = Math.floor(now / (m.vx ? 150 : 240) + m.ph) % 4, dx = 0, a = 1;

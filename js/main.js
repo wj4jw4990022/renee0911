@@ -190,7 +190,8 @@ function simulate(dt){
 // v17.101：有事慢、沒事快。畫面上有演出時時鐘放慢到 1/3，讓動畫演完；問你問題時時鐘停住（等你回答或 15 秒到）
 const SLOW_MUL = 1 / 3, TRAIN_FAST = 3, FIXED_FAST = 5;   // v18.28 開發者：畫面固定時一個月約 20 秒（輕傷約 30 秒）
 // v18.29 開發者：護送打完之後，等篷車走到終點才收工（不會丟下篷車就跑；最多等 20 秒）
-function escortHold(h){ const o = h.mission, L = o && o.lv; if (L && L.done && !o.win && typeof SCN !== 'undefined' && SCN && !SCN.off && SCN.t === 'escort' && SCN.cart && !(o.res && o.res.nd)) { L.holdT = L.holdT || performance.now(); const w = performance.now() - L.holdT; return w < 6000 && (w < 500 || SCN.cartMv); }   // 撤退：護著篷車往回跑一段（最多 6 秒）
+function escortHold(h){ const o = h.mission, L = o && o.lv; if (L && L.done && typeof SCN !== 'undefined' && SCN && !SCN.off && SCN.t === 'rescue') { L.holdT = L.holdT || performance.now(); const w = performance.now() - L.holdT; return o.win ? w < 15000 && !SCN.vicHome : !(o.res && o.res.nd) && w < (SCN.saved ? 5000 : 2500); }   // v18.32：救援成功等人質走回入口；失敗停 2.5 秒
+  if (L && L.done && !o.win && typeof SCN !== 'undefined' && SCN && !SCN.off && SCN.t === 'escort' && SCN.cart && !(o.res && o.res.nd)) { L.holdT = L.holdT || performance.now(); const w = performance.now() - L.holdT; return w < 6000 && (w < 500 || SCN.cartMv); }   // 撤退：護著篷車往回跑一段（最多 6 秒）
   if (!L || !L.done || !o.win || typeof SCN === 'undefined' || !SCN || SCN.off || SCN.t !== 'escort' || !SCN.cart || SCN.cart[0] >= SCN.p1[0] - 1 || (SCN.stall || 0) > 1.5) return false;
   L.holdT = L.holdT || performance.now(); return performance.now() - L.holdT < 20000; }
 function slowMul(){
