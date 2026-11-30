@@ -94,6 +94,9 @@ const ZONES = [   // v17.33：mon＝各區代表怪（有菁英版的那隻強�
   { n:'雪山',   D:362,  exp:175, gold:170, mon:'雪怪',     rect:[220, 0, 360, 125],  c:'#dfe7ee', mc:'#f8fbff', map:'far' },
   { n:'魔王城', D:649,  exp:265, gold:255, mon:'黑騎士', rect:[220, 145, 360, 270], c:'#3a2a4a', mc:'#c06cff', map:'far' },
 ];
+// v18.20（11/30 20:36 開發者選 A：半年到一年去森林）：森林以後的建議戰力打折（D0＝原本的數字）；怪物本身不變，只是勇者比較早敢去
+const ZONE_DX = .55; ZONES.forEach((z, i) => { z.D0 = z.D; if (i > 0) z.D = Math.round(z.D * ZONE_DX); });
+
 const ZGATE = [null, null, null,
   { t:'勇者 Lv12，或事務所升格「新銳經紀人」', ok:h => h.lv >= 12 || rankOf() >= 2 },
   { t:'勇者 Lv22，或事務所升格「地方名經紀」', ok:h => h.lv >= 22 || rankOf() >= 3 },

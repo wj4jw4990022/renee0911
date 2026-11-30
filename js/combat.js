@@ -140,6 +140,7 @@ function mobOf(h, tg){ const now = performance.now();
 // 勇者揮 2 下＋速度機率多 1 下；打倒一隻後剩下的揮擊接著打旁邊下一隻（模擬第二輪 B 版，19:19 開發者「依模擬」）；怪物回擊照牠的攻擊扣勇者血（比例＝傷害 ÷ 血量點數）；
 // 受傷機率照「這一下掉多少血」：（比例 − 4%）× 0.4，掉超過 18% 的那下一半是重傷。HFX 記下每一下給畫面跳數字。
 let C2_ROUNDS = 0;   // 測試用：交手次數
+const EXP_X = 2.6;   // v18.20（11/30 20:36 開發者選 A）：打怪、精英怪、委託的經驗 ×2.6（約回到設計：草原一個月 65～75；模擬約 5～15 個月進森林）
 // v18.17（11/30 16:38 開發者選 B）：弓手、法師是遠程：開打時跟怪保持距離，怪物走過來的時候先免費打一下（每隻新怪一次）
 const RANGED = h => !!h && (h.cls === 'archer' || h.cls === 'mage'), RANGE_FAR = 36;
 function pickTarget(h){
@@ -156,7 +157,7 @@ function monKilled(h, m, M, r, fx, side){
   if (h.br === 'rogue' && h.job >= 2 && chance(.3)) g *= 1.5;   // 神偷
   if (chance(DROP_CHEST * chestMul(h))) giveChest(h, rollChestT(h.zone), h.zone, `在${Z.n}`);   // v18.6：寶箱、鑰匙（v18.15 盜賊眼尖 ×1.5）
   if (chance(DROP_KEY)) gainKey(1);
-  earn(g); gainExp(e);
+  earn(g); gainExp(e * EXP_X);
   const s = hStats(h), heal = s.reg / 100; if (heal > 0 && h.hp < 1) { fx.heal = Math.round(Math.min(1 - h.hp, heal) * s.hp); h.hp = Math.min(1, h.hp + heal); }
   const gh = { x:m.x, y:m.y, z:m.z, ph:m.ph }; if (!fx.kill) fx.ghost = gh; else (fx.ghosts = fx.ghosts || []).push(gh); fx.kill = (fx.kill || 0) + 1; respawn(m, !offline); if (!side) h.target = null;
   if (h.wish && h.wish.k === 'zone' && h.zone === h.wish.z) h.wish.p++;

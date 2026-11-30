@@ -16,6 +16,7 @@ const XPOOL = ['df', 'aspd', 'hit', 'cri', 'eva', 'cmb', 'reg', 'hpp', 'mp'];
 const CHEST = [{ n:'木箱', p:1, ic:'wood' }, { n:'銀箱', p:.8, ic:'silver' }, { n:'金箱', p:.5, ic:'gold' }];
 const CHEST_Z = [[.9, .1, 0], [.9, .1, 0], [.6, .35, .05], [.6, .35, .05], [.3, .5, .2], [.3, .5, .2], [0, .5, .5]];
 const CHEST_COL = [[.6, .35, .05, 0, 0], [0, .4, .45, .15, 0], [0, 0, .4, .45, .15]];
+const CHEST_UP = .3;   // v18.20
 const BAG_MAX = 5, WARE_MAX = 20, KEY_FIX = 30, DROP_CHEST = .05, DROP_KEY = .08;   // v18.15（11/30 11:02 開發者選 A）：寶箱 3%→5%、鑰匙 6%→8%
 const chestMul = h => h && h.cls === 'thief' ? 1.5 : 1;   // v18.15（選 C）：盜賊「眼尖」撿到寶箱的機率 ×1.5
 STAT_N.mp = '魔力';
@@ -84,7 +85,7 @@ function openChest(id){ const h = H(); S.ware = S.ware || []; const i = S.ware.f
   if (!chance(CHEST[ch.t].p)) { S.keyBroken = (S.keyBroken || 0) + 1; renderAll(); openPop(`<div style="text-align:center">${chestSvg(ch.t, 6)}<div class="f16" style="margin-top:6px">鑰匙斷掉了……${CHEST[ch.t].n}還鎖著。</div><div class="f14 mu">斷掉的鑰匙可以請鎖匠修（${KEY_FIX} 金）。</div></div>`, '開箱', IC('寶物', 2), true); return; }
   S.ware.splice(i, 1);
   if (ch.t === 2 && chance(.1)) { const before = h.charms.length; findTreasure(clamp(ch.z, 0, 6)); renderAll(); openPop(`<div style="text-align:center">${chestSvg(ch.t, 6, true)}<div class="f16" style="margin-top:6px">${h.charms.length > before ? `開出了寶物「${TREASURES[h.charms[h.charms.length - 1]].n}」！` : '開出了寶物（帶不下，換成錢了）'}</div></div>`, '開箱', IC('寶物', 2), true); return; }
-  const it = rollItem(h, ch.z, wpick(CHEST_COL[ch.t])); showLoot(h, it, ch);
+  const it = rollItem(h, Math.min(6, ch.z + (chance(CHEST_UP) ? 1 : 0)), wpick(CHEST_COL[ch.t])); showLoot(h, it, ch);   // v18.20：3 成開出下一區的裝備（戰力才跟得上去下一區）
 }
 // ---------- v18.17 裝備圖示（11/30 定案，design-wip design/ui/gear/tools/final.py 產生） ----------
 // 邊框顏色＝等級；圖示顏色＝附帶能力裡數值最大的那項（血量、魔力先除 2 再比），沒有附帶＝原本的材質色。'1''2''3'＝換色的亮／中／暗

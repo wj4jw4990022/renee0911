@@ -726,13 +726,26 @@ function autoBranch(h){ const bs = BRANCHES_OF(h.cls), tr = [h.trait, h.trait2];
 function refreshOffers(){
   const h = H(); S.offers = []; S.offerDay = S.day;
   const zs = [bestSafeZone(), Math.min(topZ(), bestSafeZone() + 1), Math.min(topZ(), bestSafeZone() + ri(0, 2))];
-  const NAMES = [['清掉田邊的史萊姆','護送商人過草原','幫農夫找走失的牛'], ['掃蕩森林的哥布林','採集森林深處的草藥','救出迷路的小孩'], ['清除荒地的木乃伊','調查荒地遺跡','奪回被搶的貨物'],
-    ['清理礦坑裡的骷髏礦工','救出受困的礦工','護送礦石車'], ['驅逐海岸的大螃蟹','找回沉船的貨物','護送漁村的祭典'], ['討伐雪山的雪怪','護送翻山的商隊','尋找冰原上的遇難者'], ['潛入魔王城偵察','擊退魔王城的黑騎士','奪回被搶走的聖物']];
+  // v18.20（11/30 20:36 開發者「增加各區域的委託」）：每區 10 種（討伐、護送、救援、調查、搜尋、守衛都有）
+  const NAMES = [
+    ['清掉田邊的史萊姆', '護送商人過草原', '幫農夫找走失的牛', '趕走偷吃蜂蜜的蜜蜂', '抓住撞壞柵欄的野豬', '打倒會動的稻草人', '救出被野豬追的小孩', '調查草原上的怪腳印', '找回農夫掉的懷錶', '守衛秋收的麥田'],
+    ['掃蕩森林的哥布林', '採集森林深處的草藥', '救出迷路的小孩', '清除擋路的樹樁怪', '收集蘑菇怪的孢子', '消滅毒蜘蛛的巢', '護送藥師進森林', '調查森林裡的怪聲', '找回被哥布林偷走的項鍊', '守衛伐木工人'],
+    ['清除荒地的木乃伊', '調查荒地遺跡', '奪回被搶的貨物', '打倒襲擊商隊的禿鷹', '驅趕沙蟲', '砍倒擋路的仙人掌怪', '護送考古學者', '救出困在流沙的旅人', '尋找失落的綠洲', '守衛荒地的驛站'],
+    ['清理礦坑裡的骷髏礦工', '救出受困的礦工', '護送礦石車', '趕走礦坑裡的蝙蝠群', '打碎擋路的石頭精', '討伐石魔像', '調查礦坑深處的光', '找回礦工遺失的工具', '採集礦坑裡的寶石', '守衛礦坑入口'],
+    ['驅逐海岸的大螃蟹', '找回沉船的貨物', '護送漁村的祭典', '打倒偷漁網的章魚', '清除礁岩上的海星', '擊退登陸的魚人', '救出被困在礁石上的漁夫', '調查海邊的怪船', '尋找燈塔守的女兒', '守衛漁港'],
+    ['討伐雪山的雪怪', '護送翻山的商隊', '尋找冰原上的遇難者', '趕走冰狼群', '打碎冰晶', '清除雪球怪', '救出雪崩困住的登山客', '調查冰洞裡的腳印', '採集雪蓮', '守衛山腰的小屋'],
+    ['潛入魔王城偵察', '擊退魔王城的黑騎士', '奪回被搶走的聖物', '消滅小惡魔群', '打倒惡魔之眼', '討伐暗黑法師', '救出被抓走的騎士', '調查魔王城的地下室', '找回失竊的王冠', '守衛前線營地']];
+  // 很困難的委託（每區都可能出現）：建議戰力約 2 倍、怪也比較強，報酬約 2.6 倍
+  const HARD = [['草原的野豬王群', '暴走的稻草人大軍'], ['森林的哥布林部落', '巨大毒蜘蛛的巢穴'], ['沙暴裡的木乃伊大軍', '荒地遺跡最深處'], ['礦坑最底層的石魔像', '骷髏礦工的大行軍'],
+    ['海怪出沒的暗礁', '魚人大軍登陸'], ['暴風雪中的雪怪王', '冰狼王的領地'], ['黑騎士團的夜襲', '暗黑法師的儀式']];
   for (let j = 0; j < (S.office.intel || 0); j++) zs.push(Math.min(topZ(), bestSafeZone() + ri(0, 2)));
   if (isFr('guild')) zs.push(Math.min(topZ(), bestSafeZone() + ri(0, 1)));
   const rk = (1 + rkx() * .25) * (isFr('guild') ? 1.1 : 1) * (S.priceWar > S.day ? .8 : 1);
   zs.forEach((z, i) => { const Z = ZONES[z], k = rand(.9, 1.5) + Math.min(i, 2) * .25;
-    S.offers.push({ id:S.day * 10 + i, z, n:pick(NAMES[z]), D:Math.round(Z.D * k), days:z <= 1 ? ri(2, 3) : ri(2, 4), reward:Math.round(qRew(z) * Z.gold * 12 * k * ri(2, 4) / 2 * rk) }); });
+    const used = S.offers.map(x => x.n), fr = NAMES[z].filter(x => !used.includes(x)), nm = pick(fr.length ? fr : NAMES[z]);
+    S.offers.push({ id:S.day * 10 + i, z, n:nm, D:Math.round(Z.D * k), days:z === 0 ? ri(1, 2) : z === 1 ? ri(1, 3) : ri(2, 4), reward:Math.round(qRew(z) * Z.gold * 12 * k * ri(2, 4) / 2 * rk) }); });   // v18.20：草原 1～2 個月、森林 1～3（原本 2～3）
+  if (chance(.35)) { const z = pick([...new Set(zs)]), Z = ZONES[z], k = rand(1.9, 2.4);   // v18.20：很困難的委託
+    S.offers.push({ id:S.day * 10 + 3.5, z, n:'困難委託：' + pick(HARD[z]), D:Math.round(Z.D * k), days:ri(2, 3), reward:Math.round(qRew(z) * Z.gold * 12 * k * 3 / 2 * rk * 2.6), hard:1 }); }
   if (!h.bossKill && bossOpen(h)) S.offers.push({ id:S.day * 10 + 9, z:2, n:'討伐' + BOSS.n, D:BOSS.D, days:2, reward:BOSS.reward, boss:true });
   if (S.rv) S.offers.push(rvOffer());   // v17.97：魔王復活
   if (zoneOpen(6) && !S.boss2Done) S.offers.push({ id:S.day * 10 + 8, z:6, n:'討伐' + BOSS2.n, D:BOSS2.D, days:3, reward:BOSS2.reward, boss2:true });
@@ -1085,7 +1098,7 @@ function resolveMission0(){
   if (winOf(o, p)) { compAfter(o, true, d.i); yr().mis++; if (!o.ag && !o.favor) affAdd('guild', 1);
     if (o.boss || o.boss2 || o.rv) { giveChest(h, 2, 6, `打倒魔王後`); giveChest(h, 2, 6, `打倒魔王後`); gainKey(3, '打倒魔王'); }   // v18.6：寶箱、鑰匙
     else if (o.z >= 0 && chance(.6)) { giveChest(h, Math.min(2, rollChestT(o.z) + (d.i >= 1 ? 1 : 0)), o.z, `完成「${o.n}」`); gainKey(ri(1, 2)); }
-    const mine = o.reward ? earn(o.reward) : 0; gainExp(ZONES[o.z].exp * 8 * (o.D / zD(o.z)));
+    const mine = o.reward ? earn(o.reward) : 0; gainExp(ZONES[o.z].exp * 8 * (o.D / zD(o.z)) * EXP_X);
     addFame(o.boss ? 80 : o.rescue ? 15 : [3, 8, 20][d.i]);
     adj('mood', 15 + dw(h, 'status') * 10); adj('trust', d.i === 2 ? 10 : 4); adj('stress', d.i === 2 ? 8 : 0); wishHook('mission');
     if (o.boss2) { S.boss2Done = 1; addFame(300); findTreasure(10); remember('boss2'); ev('good', '傳說', `${h.name}打倒了${BOSS2.n}！全國都在傳頌${pron(h)}的名字`); logLife(`打倒${BOSS2.n}，成為傳說`); say('……結束了。老闆，我們做到了'); }
