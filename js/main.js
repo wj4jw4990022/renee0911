@@ -194,7 +194,8 @@ function slowMul(){
   try {
     const h = H(), now = performance.now(); if (!h) return 1;
     if (S.q) return 0;
-    if (h.act === 'train') return TRAIN_FAST;   // v18.8 開發者：特訓一個月約 40 秒（1 倍速）
+    if (h.act === 'train') return TRAIN_FAST;
+    if (h.act === 'bed' || heroHidden(h)) return TRAIN_FAST;   // v18.26 開發者：住院、回老家、失蹤、私事、臥底……畫面固定時快轉（一個月約 35 秒）   // v18.8 開發者：特訓一個月約 40 秒（1 倍速）
     if (typeof ELX !== 'undefined' && ELX) return SLOW_MUL;   // 精英怪對戰
     if (hfxOn(h, now, .9) || scnFxOn(h, now) || ambFx(h, now)) return SLOW_MUL;   // 打怪交手、任務演出、路上遭遇（v18.12：一次交手只揮 1 下，慢動作 0.9 秒就夠，一天的長度和原本差不多）
     if (CH) return SLOW_MUL;   // 抓小偷
