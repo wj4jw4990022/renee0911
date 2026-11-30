@@ -2539,7 +2539,7 @@ function scnTick(dt, now){
     const h = H(); if (!scnHas(h)) { SCN = null; return; }
     const o = h.mission, key = (o.id || 0) + '|' + o.n; if (!SCN || SCN.key !== key) SCN = scnMake(h);
     if (!scnOn(h)) { SCN.off = 1; return; } SCN.off = 0;   // v17.7：收工、紮營時演出暫停
-    const s = SCN, f = scnFrac(h), lose = o.win === 0, run = !S.paused; s.f = f; s.down = lose && f > .86;
+    const s = SCN, f = scnFrac(h), lose = o.win === 0, run = !S.paused; s.f = f; s.back = s.t === 'escort' && lose && !!(o.lv && o.lv.done) && !(o.res && o.res.nd); s.down = lose && f > .86 && !s.back;   // v18.31：護送撤退時護著篷車往回跑（瀕死還是倒下）
     const sdt = o.lv ? dt * Math.max(1, Math.min(G_MUL || 1, 10)) : dt, gm = o.lv ? Math.max(1, Math.min(G_MUL || 1, 10)) : 1;   // v18.11：當場打的任務，怪物走路跟著遊戲速度（不然 3 倍速時一天打不了幾隻）
     s.mobs = s.mobs.filter(m => (!m.kt || now - m.kt < (m.boss ? 2700 : 1150)) && (!m.fl || now - m.fl < 1400));   // v17.45：魔王倒得久一點；v17.107：逃走的 1.4 秒後消失
     s.mobs.forEach(m => { if (m.fl && now > m.fl && run) { m.x += m.fd * 42 * dt; m.vx = m.fd; } });
@@ -2547,9 +2547,10 @@ function scnTick(dt, now){
     // 護送：貨車照進度往前走
     if (s.t === 'escort') {   // v18.29 開發者：篷車慢慢往前走，有怪的時候停下來等打完（原本照進度瞬間移過去）
       const tx = s.p0[0] + (s.p1[0] - s.p0[0]) * Math.min(f, lose ? .75 : 1); if (!s.cart) s.cart = [tx, s.p0[1]];
+      if (s.back) { s.backT = s.backT || now; if (s.backX == null) s.backX = Math.max(s.R[0] + 24, s.cart[0] - 90); const bx2 = s.backX; s.cartMv = run && s.cart[0] > bx2; if (s.cartMv) s.cart[0] = Math.max(bx2, s.cart[0] - 22 * sdt); s.cartWant = false; s.stall = 0; } else {
       const dx = tx - s.cart[0], room = h.x - (s.fav ? 16 : 42) - s.cart[0], fight = alive.some(m => Math.abs(m.x - hx) < gap + 40);   // 怪走到勇者面前（開打）才停
       s.cartWant = !fight && dx > .5; s.cartMv = run && s.cartWant && room > .5; if (s.cartMv) s.cart[0] += Math.min(dx, room, (16 + dx * .4) * sdt);   /* 篷車不會超過勇者 */ else if (dx < -.5) s.cart[0] = tx;
-      s.stall = s.cartWant && !s.cartMv && run ? (s.stall || 0) + dt : 0; s.arrived = dx <= 1 || s.stall > 1.5; }   // arrived：打完之後篷車走到終點才收工（main.js escortHold）
+      s.stall = s.cartWant && !s.cartMv && run ? (s.stall || 0) + dt : 0; s.arrived = dx <= 1 || s.stall > 1.5; } }   // arrived：打完之後篷車走到終點才收工（main.js escortHold）
     // 救援：前半段打倒看守的怪，後半段帶人走回入口
     if (s.t === 'rescue') { s.phase = f < .5 ? 0 : 1; if (s.phase) { const k = Math.min(1, (f - .5) * 2), e = [s.R[0] + 12, s.sy]; s.vic = [s.sx + (e[0] - s.sx) * k - 14, s.sy]; } else s.vic = [s.sx + 30, s.sy]; }
     const L = o.lv; let want = 0, cap = 3;
@@ -2591,6 +2592,7 @@ function scnFoe(h, now){ const s = SCN; if (!s || s.off || !h || h.act !== 'miss
 // 給模擬用：勇者現在要往哪走（只影響畫面上的位置）
 function scnGoal(h){
   const s = SCN; if (!s || s.off || !scnOn(h)) return null; if (s.down) return [h.x, h.y, 0];
+  if (s.back && s.cart) return [s.cart[0] + 42, s.cart[1], 0];   // 撤退：擋在篷車和怪物中間一起往回跑
   const tg = s.tg && !s.tg.kt && !(s.tg.born && performance.now() - s.tg.born < 400) ? s.tg : null, fx = scnFxOn(h, performance.now(), 1.1);
   if (fx && fx.kill) return [h.x, h.y, 0];   // 打倒的那隻倒下時先站著
   if (tg && Math.abs(tg.x - h.x) < 70 && !(s.t === 'escort' && s.cart && Math.abs(tg.x - (s.cart[0] + 42)) > 110)) { const sd = h.x > tg.x ? 1 : -1; return [tg.x + sd * scnGap(s), tg.y + 4, 1]; }   // v17.34：和怪物保持距離，不重疊；v17.107：護送時不離開篷車太遠
@@ -2618,7 +2620,7 @@ function drawScene(now, view){
       const a = .5 + .5 * Math.sin(now / 220 + i); ctx.fillStyle = s.t === 'probe' ? `rgba(159,208,255,${a})` : `rgba(255,240,170,${a})`;
       ctx.fillRect(p[0] - 1, p[1] - 5, 2, 6); ctx.fillRect(p[0] - 3, p[1] - 3, 6, 2);
       if (s.t === 'probe' && i === s.found) { ctx.font = fz(9) + 'px Cubic11, sans-serif'; ctx.fillStyle = '#9fd0ff'; ctx.fillText('?', p[0] - 2, p[1] - 9 - Math.sin(now / 300) * 1.5); } });
-    if (s.t === 'escort' && s.cart && !s.fav) drawRideSpr(ctx, 'wagon_' + (!s.cartMv ? 0 : Math.floor(now / 170) % 4), s.cart[0], s.cart[1] + 1, false);   // v17.91：棕馬拉的篷車
+    if (s.t === 'escort' && s.cart && !s.fav) drawRideSpr(ctx, 'wagon_' + (!s.cartMv ? 0 : Math.floor(now / 170) % 4), s.cart[0], s.cart[1] + 1, !!s.back);   /* 撤退時篷車掉頭 */   // v17.91：棕馬拉的篷車
     if (s.examiner) { pxPerson(s.sx - 34, s.sy, '#3f6ea0', 2, now); scnFlag(s.sx - 26, s.sy, '#5a96dc', now); }   // 公會考官
     if (s.fav) { const n = npc(s.fav); if (n && n.alive) { const p = s.t === 'escort' && s.cart ? [s.cart[0] - 2, s.cart[1] + 2] : [s.sx - 22, s.sy + 2]; drawSprite(ctx, n, p[0], p[1], false, now, { moving:s.t === 'escort' && !!s.cartMv, left:false }); } }   // 拜託的村民
     if (s.t === 'rescue' && s.vic) { const [x, y] = s.vic, key = '#59a8ff|3', p = PXP[key] || (PXP[key] = { seed:'px' + key, name:'', sex:'f', age:22, _cloth:'#59a8ff' });   // v17.91：Kenney 村民
