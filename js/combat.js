@@ -116,7 +116,7 @@ const monOf = (z, m) => { const row = MON2[z] || MON2[0], i = typeof monIdx === 
 
 // ---------- 技能（11/29 定案；技能都對每一隻怪有效）：大類 Lv1、分支 Lv15、Lv30、四轉 Lv45 ----------
 const SKILL = {
-  warrior:[['重擊', '每 8 次交手，那一下 ×2']], archer:[['二連射', '每 8 次交手多射 2 下']], mage:[['火球', '每 8 次交手先放一發 ×1.5']], thief:[['偷竊', '打倒怪三成機率多拿半份金幣']],
+  warrior:[['重擊', '每 8 次交手，那一下 ×2']], archer:[['二連射', '每 8 次交手多射 2 下']], mage:[['火球', '每 8 次交手先放一發 ×1.5']], thief:[['偷竊', '打倒怪三成機率多拿半份金幣'], ['眼尖', '撿到寶箱的機率 ×1.5']],
   sword:[['怒氣', '血少於一半時攻擊 +30%'], ['旋風斬', '每 6 次交手多揮 2 下'], ['無雙', '旋風斬必定爆擊']],
   knight:[['鐵壁', '每 10 次交手，之後 4 次格擋 +40%'], ['聖光護體', '每次交手回 1.5% 血'], ['神聖守護', '一天一次，致命傷剩 1 血']],
   lancer:[['突刺', '先出手那一下傷害 ×1.5'], ['龍之咆哮', '每 10 次交手，之後 4 次怪不能回擊'], ['犧牲', '每 10 次交手扣 10% 血，這次傷害 ×2.5']],
@@ -152,7 +152,7 @@ function monKilled(h, m, M, r, fx, side){
   let g = M.gold * rand(.85, 1.15) * rm * mst; const e = M.exp * (r > 2 ? .5 : 1) * rm * mst;
   if (h.cls === 'thief' && chance(.3)) g *= 1.5;   // 偷竊
   if (h.br === 'rogue' && h.job >= 2 && chance(.3)) g *= 1.5;   // 神偷
-  if (chance(DROP_CHEST)) giveChest(h, rollChestT(h.zone), h.zone, `在${Z.n}`);   // v18.6：寶箱、鑰匙
+  if (chance(DROP_CHEST * chestMul(h))) giveChest(h, rollChestT(h.zone), h.zone, `在${Z.n}`);   // v18.6：寶箱、鑰匙（v18.15 盜賊眼尖 ×1.5）
   if (chance(DROP_KEY)) gainKey(1);
   earn(g); gainExp(e);
   const s = hStats(h), heal = s.reg / 100; if (heal > 0 && h.hp < 1) { fx.heal = Math.round(Math.min(1 - h.hp, heal) * s.hp); h.hp = Math.min(1, h.hp + heal); }
@@ -571,6 +571,7 @@ function mStep(){
   if (br === 'sword' && L30 && cd3) spl(s.atk * sw * .25);
   const scFx = () => { sc.fx = { t:now, tg:mob, kill:fx.kill ? 1 : 0, hurt:fx.hurt, dmg:1, hx:fx }; };
   if (L.mhp <= 0) {   // 打倒：下一隻上來（連鎖閃電把多的傷害留給下一隻）
+    if (chance(DROP_CHEST * chestMul(h))) giveChest(h, rollChestT(o.z), o.z, `在${ZONES[o.z].n}`); if (chance(DROP_KEY)) gainKey(1);   // v18.15：任務裡打倒的怪也會掉寶箱、鑰匙
     const over = br === 'ice' && L30 ? Math.min(-L.mhp, cur.hp) : 0; L.kills++; fx.kill = 1; fx.seg[0].dead = 1; mob.kt = now + fxDly(fx) * 1000; sc.kills = L.kills; if (cur.boss) sc.bossKt = now;   // v18.12：最後一下打完才倒（v18.13 修：後半段原本被當成註解）
     const heal = s.reg / 100; if (heal > 0 && h.hp < 1) { fx.heal = Math.round(Math.min(1 - h.hp, heal) * s.hp); h.hp = Math.min(1, h.hp + heal); }
     h.credit = sw > 0 ? clamp((sw - k) / sw, 0, .5) : 0;   // 和野外一樣：沒揮完的換成時間，下一次交手提早開始

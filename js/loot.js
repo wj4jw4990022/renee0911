@@ -16,7 +16,8 @@ const XPOOL = ['df', 'aspd', 'hit', 'cri', 'eva', 'cmb', 'reg', 'hpp', 'mp'];
 const CHEST = [{ n:'木箱', p:1, ic:'wood' }, { n:'銀箱', p:.8, ic:'silver' }, { n:'金箱', p:.5, ic:'gold' }];
 const CHEST_Z = [[.9, .1, 0], [.9, .1, 0], [.6, .35, .05], [.6, .35, .05], [.3, .5, .2], [.3, .5, .2], [0, .5, .5]];
 const CHEST_COL = [[.6, .35, .05, 0, 0], [0, .4, .45, .15, 0], [0, 0, .4, .45, .15]];
-const BAG_MAX = 5, WARE_MAX = 20, KEY_FIX = 30, DROP_CHEST = .03, DROP_KEY = .06;
+const BAG_MAX = 5, WARE_MAX = 20, KEY_FIX = 30, DROP_CHEST = .05, DROP_KEY = .08;   // v18.15（11/30 11:02 開發者選 A）：寶箱 3%→5%、鑰匙 6%→8%
+const chestMul = h => h && h.cls === 'thief' ? 1.5 : 1;   // v18.15（選 C）：盜賊「眼尖」撿到寶箱的機率 ×1.5
 STAT_N.mp = '魔力';
 // 寶箱圖（kenney-tiny-dungeon 16×16 改色，design/ui/chest/icons）
 const CHEST_PX = { wood:['#3b2616', '#a0522d', '#d2884a', '#e8d9b0'], silver:['#3b2616', '#8a96a3', '#cdd5dd', '#f2f2ee'], gold:['#3b2616', '#c8961e', '#ffd75a', '#fff3c4'] };

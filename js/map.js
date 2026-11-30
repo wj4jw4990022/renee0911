@@ -704,7 +704,8 @@ function mapTick(){
 function huntThings(h){
   const mt = S.mt; if (!mt) return false; const z = h.zone, Z = ZONES[z];
   const ci = mt.chests.findIndex(c => c.z === z);
-  if (ci >= 0 && chance(.25)) { mt.chests.splice(ci, 1); const r = Math.random();
+  if (ci >= 0 && chance(.25 * chestMul(h))) { mt.chests.splice(ci, 1);   // v18.15：盜賊眼尖 ×1.5
+    const r = Math.random();
     if (r < .9) { giveChest(h, Math.min(2, rollChestT(z) + (chance(.3) ? 1 : 0)), z, `在${Z.n}的草叢裡`); if (chance(.5)) gainKey(1); }   // v18.6：地圖上的寶箱帶回去開
     else { ev('warn', '寶箱', `${Z.n}的寶箱是陷阱！`); injure('light', '打開寶箱時被機關彈到'); return true; }
     if (!offline && chance(.5)) say(pickS(['有寶箱！', '今天運氣不錯', '寶箱！我最喜歡開寶箱了'])); }
