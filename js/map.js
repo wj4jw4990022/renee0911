@@ -322,6 +322,15 @@ function routineNow(h){ try {
   return null; } catch (e) { return null; } }
 function routineTxt(h){ const r = routineNow(h); if (!r) return ''; if (r === 'lunch') return `在${ZONES[h.zone].n}吃午餐`;
   return { bf:'在家吃早餐', dn:'在家吃晚餐', dnT:'在酒館吃晚餐', bath:'在家洗澡' }[r]; }
+// v18.24（11/30 21:45 開發者「讓吃飯有意義」）：每餐一次——早餐、晚餐體力 +3，午餐體力 +6，洗澡壓力 −3、心情 +2（離線也照時間算）
+const MEAL_FX = { bf:h => adj('sta', 3), lunch:h => adj('sta', 6), dn:h => adj('sta', 3), dnT:h => adj('sta', 3), bath:h => { adj('stress', -3); adj('mood', 2); } };
+function mealTick(h){ if (!h || h !== H()) return; const hr = hourOf();
+  let k = offline ? null : routineNow(h);
+  if (offline && !['bed', 'gone', 'private', 'visit', 'dead', 'retired', 'left', 'dying', 'train'].includes(h.act)) {
+    const work = h.act === 'mission' && h.mission && ['work', 'slot', 'nout', 'nwork'].includes(mPhase(h));
+    if (inT(hr, 'lunch') && h.act === 'hunt') k = 'lunch'; else if (!work && inT(hr, 'bf')) k = 'bf'; else if (!work && inT(hr, 'dn')) k = 'dn'; else if (!work && inT(hr, 'bath') && h.act !== 'drink') k = 'bath'; }
+  if (!k) return; const m = h.meals && h.meals.d === S.day ? h.meals : (h.meals = { d:S.day }), kk = k === 'dnT' ? 'dn' : k;
+  if (m[kk]) return; m[kk] = 1; MEAL_FX[k](h); }
 // 午餐開始時說一句（一天一次）
 function lunchSay(h){ if (h.lunchD === S.day) return; h.lunchD = S.day; if (chance(.6)) say(pickS(['午餐時間！', '先吃個便當', '肚子餓了，休息一下', `今天的便當是${pick(['飯糰', '燉肉', '烤餅', '醃菜炒飯'])}`])); }
 // 便當（世界座標，勇者腳邊）
