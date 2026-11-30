@@ -94,7 +94,7 @@ function ask(key, text, opts, data, days = 2){
 }
 function answer(i){
   const q = S.q; if (!q) return;
-  S.q = null;
+  S.q = null; S.qEnd = S.t;   // v18.19：記下剛回答完的時間（休閒的「陪不陪」不會緊接著問）
   const st = H().st; if (st) { if (i >= 0) st.heard++; else st.ignored++; }
   if (i >= 0) addMsg('me', q.opts[i]);
   else sys(`（來不及回，${H().name}自己決定了）`);
@@ -975,7 +975,7 @@ function taskWhy(h, it){
 }
 function heroPlan(){
   const h = H(), pol = S.autonomy || 'ask';
-  if (busyAway(h) || S.q || ['dead', 'retired', 'left'].includes(h.act)) return;
+  if (busyAway(h) || S.q || h.bedDays > 0 || ['dead', 'retired', 'left'].includes(h.act)) return;   // v18.19：臥床時不來問要不要接委託
   // 累了：自己排休
   if (h.sta < 35 && pol !== 'mine' && !S.queue.some(it => it.kind === 'rest') && S.queue.length < Q_MAX) {
     S.queue.unshift({ id:Date.now(), kind:'rest', n:'休息', days:1, by:'hero' }); S.qKey = S.queue.map(x => x.id).join(',');
@@ -998,7 +998,7 @@ function heroPlan(){
 // v7：突發危機——照顧得再好也可能遇到，逼你做取捨
 const CRISES = [
   { k:'draft', cond:h => h.lv >= 6 && !busyAway(h),
-    fire:h => { const fine = 800 + rkx() * 500; ev('bad', '徵召令', `王國發來徵召令：${h.name}必須立刻去邊境駐守三個月`); ask('draft', '老闆……王國的徵召令，指名要我去邊境。', ['讓他去吧', `付罰金 ${fmt(fine)} 免役`, '抗命，不去'], { fine }, 1); } },
+    fire:h => { const fine = 800 + rkx() * 500; ev('bad', '徵召令', `王國發來徵召令：${h.name}必須立刻去邊境駐守三個月`); ask('draft', '老闆……王國的徵召令，指名要我去邊境。', [`讓${pron(h)}去吧`, `付罰金 ${fmt(fine)} 免役`, '抗命，不去'], { fine }, 1); } },
   { k:'plague', cond:h => !h.mission,
     fire:h => { const cost = 400 + h.lv * 40; ev('bad', '流行病', '村子爆發流行病，很多人病倒了'); h.health = clamp(h.health - 25, 0, 100); h.bedDays = Math.max(h.bedDays, 2); setAct('bed');
       const al = S.npcs.filter(n => n.alive && n.role !== 'rival'); if (al.length && chance(.35)) npcDies(pick(al), '死於流行病');
@@ -1059,7 +1059,7 @@ function revealScandal(k, leak, fake){
   logLife(`爆出醜聞：${sc.n}`);
   const cost = 300 + rkx() * 300;
   const att = leak ? 'sorry' : scAtt(h, k, fake);
-  ask('scandal', leak ? '……老闆，對不起，又上新聞了' : scLine(h, k, att, fake), ['讓他公開道歉', `花 ${fmt(cost)} 金壓新聞`, '公開和他切割', '力挺到底'], { hit, cost, k, head:sc.t(h), leak:leak ? 1 : 0, att, fake:fake ? 1 : 0 }, 2);
+  ask('scandal', leak ? '……老闆，對不起，又上新聞了' : scLine(h, k, att, fake), [`讓${pron(h)}公開道歉`, `花 ${fmt(cost)} 金壓新聞`, '公開和他切割', '力挺到底'], { hit, cost, k, head:sc.t(h), leak:leak ? 1 : 0, att, fake:fake ? 1 : 0 }, 2);
 }
 function closeMission(){ clearInterval(mTimer); $('mission').classList.remove('on'); S.paused = false; mHold = 0; }
 function startMission(o){
@@ -1557,7 +1557,7 @@ function dutyTick(){
     if (busyAway(h)) { S.draftNext = S.day + 2; return; }
     S.draftNext = S.day + ri(36, 48);
     ev('bad', '王國徵召', `王國的定期徵召令到了：${h.name}必須去邊境駐守`);
-    ask('draft2', '老闆……這次是王國的定期徵召，不能花錢免役。', ['讓他去', '抗命，不去'], {}, 2);
+    ask('draft2', '老闆……這次是王國的定期徵召，不能花錢免役。', [`讓${pron(H())}去`, '抗命，不去'], {}, 2);
   }
 }
 function dutyCard(h){
@@ -1975,7 +1975,7 @@ function randomEvent(){
   } else {
     const e = pick(['scam', 'sick', 'stolen', 'lost', 'rival']);
     if (e === 'scam' && h.wallet > 30) { const mk = npc('marco'), l = Math.round(h.wallet * (.3 + (1 - hx(h, 'H')) * .1 + (mk && mk.aff >= 40 ? .3 : 0))); h.wallet -= l; adj('mood', -10); ev('bad', '被騙', `${h.name}被旅行商人馬可說服，買了假的「勇者祕藥」，被騙走 ${fmt(l)} 金`); if (mk) mk.aff = clamp(mk.aff + 8, 0, 100); }
-    if (e === 'sick') { h.health = clamp(h.health - 12, 0, 100); h.bedDays = Math.max(h.bedDays, offline ? 1 : 2); adj('mood', -6); ev('warn', '生病', `${h.name}淋了雨著涼，要躺幾天`); }
+    if (e === 'sick') { h.health = clamp(h.health - 12, 0, 100); h.bedDays = Math.max(h.bedDays, 1); adj('mood', -6); ev('warn', '生病', `${h.name}淋了雨著涼，這個月要躺床休息`); }   // v18.19：原本寫「躺幾天」實際躺 2 個月（線上 2、離線 1）
     if (e === 'stolen' && h.pots > 0) { h.pots = 0; ev('warn', '被偷', `家裡遭小偷，${h.name}的藥水全被偷了`); }
     if (e === 'lost' && (hasP(h, 'lost') || h.trait === 'curious')) { adj('sta', -20); ev('warn', '迷路', `${h.name}在森林迷路了大半天才走出來`); }
     if (e === 'rival' && !offline) { adj('stress', 10); adj('mood', -5); ev('warn', '挑釁', `隔壁村的勇者嘲笑${h.name}「只會打史萊姆」`); say(L('provoked')); }
@@ -2006,7 +2006,8 @@ const TALK = [
       if (!h.revealed && h.said !== h.goal && chance(.5)) { h.clues = (h.clues || 0) + 1; say(pickS(VOICE[h.goal] || ['其實……我也不知道自己想要什麼'])); ev('warn', '觀察', `聊著聊著，${h.name}說的話跟${pron(h)}平常說的不太一樣`); return; }
       if (h.stress > 60) { say(pickS(['其實我最近壓力很大……謝謝你願意聽', '有時候半夜會突然醒來，想到任務就睡不著', '說出來好像輕鬆一點了'])); adj('stress', -8); return; }
       const ml = memLine(); say(ml || pickS(['你為什麼會想當經紀人啊？', '小時候我以為勇者都很帥，現在才知道很累', '能遇到你，算是我運氣好吧'])); } },
-  { k:'train', n:'陪他練功', more:1, f(){ const h = H();
+  { k:'train', get n(){ return `陪${pron(H())}練功`; },   // v18.19：照男女
+    more:1, f(){ const h = H();
       if (!['idle', 'rest', 'home', 'train'].includes(h.act) || h.bedDays > 0) { say('我現在走不開……下次吧'); return; }
       gainExp(Math.round(expNeed(h.lv) * .06)); adj('sta', -12);
       const like = hx(h, 'C') > .6 || h.goal === 'cert' || h.trait === 'brave', hate = hx(h, 'C') < .35 || h.trait === 'lazy';

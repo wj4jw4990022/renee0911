@@ -317,7 +317,7 @@ function caravanView(h){ const c = S.mt && S.mt.caravan;
       return `<div class="pb care"><span class="cbi"${TIPA(CI[k], n, d)}>${IC(CI[k], 3)}</span><div class="cbm"><b class="f22">${esc(n)}</b></div>${priceBtn(`data-cv="${k}" data-cp="${p}"`, p, S.gold < p || !!no, no)}</div>`; }).join('');
 }
 // ================= v13：事務所頁的元件 =================
-const FINN = { cut:['委託與打怪抽成', '#6fcf97'], ag:['事務所任務', '#59a8ff'], upkeep:['每月開銷', '#ff7b7b'], loan:['還高利貸', '#ff5a5a'], shop:['買裝備與照顧', '#ffb347'], office:['蓋設施', '#c9b6ff'], other:['其他（賽事、商隊、人情…）', '#a3abbd'], trav:['交通（傳送陣）', '#9a7ac8'] };
+const FINN = { cut:['委託與打怪抽成', '#6fcf97'], ag:['事務所任務', '#59a8ff'], upkeep:['每月開銷', '#ff7b7b'], loan:['還高利貸', '#ff5a5a'], shop:['買裝備與照顧', '#ffb347'], office:['蓋設施', '#c9b6ff'], other:['其他（賽事、商隊、人情…）', '#a3abbd'], trav:['交通（傳送陣）', '#9a7ac8'], smith:['鐵匠（強化、修鑰匙）', '#e0a050'], recycle:['回收裝備', '#8fd0a8'] };   // v18.19：原本都算進「其他」
 function finView(){
   const hs = (S.finH || []).slice(-12);
   if (hs.length < 2) return `<div class="sec">收支</div><div class="card k" style="font-size:12.5px">再過幾個月，這裡會畫出金庫的變化和錢的去向</div>`;
@@ -867,7 +867,7 @@ function relTick(){
     r.t = t;
     // 關係變化的事件
     if (t !== old) {
-      if (old === 'love' && t !== 'love') { x.loveId = y.loveId = null; if (!offline) { const lv = chance(.5) ? x : y; ask('aBreak', `（${x.name}和${y.name}分手了。在同一間事務所很尷尬，${lv.name}說想離開）`, ['好好談，留下他', '讓他走'], { id:lv.uid }, 2); } continue; }
+      if (old === 'love' && t !== 'love') { x.loveId = y.loveId = null; if (!offline) { const lv = chance(.5) ? x : y; ask('aBreak', `（${x.name}和${y.name}分手了。在同一間事務所很尷尬，${lv.name}說想離開）`, [`好好談，留下${pron(lv)}`, `讓${pron(lv)}走`], { id:lv.uid }, 2); } continue; }
       if (!evOk) continue;
       if (t === 'love') {
         if (S.loveBan) { x.loveId = y.uid; y.loveId = x.uid; r.secret = 1; }
@@ -889,7 +889,7 @@ function relTick(){
       const [bully, vic] = hx(x, 'A') < hx(y, 'A') ? [x, y] : [y, x];
       if (hx(bully, 'A') < .35 && (vic.joined ?? vic.born) > (bully.joined ?? bully.born)) {
         aAdj(vic, 'stress', 6);
-        if (evOk && !S.q && chance(.25)) { ask('aBully', `（${vic.name}被${bully.name}欺負很久了，今天終於來找你）`, [`處理，訓斥${bully.name}`, '叫他忍一下', '不管'], { b:bully.uid, v:vic.uid }, 2); S.relEvNext = S.day + 3; evOk = false; }
+        if (evOk && !S.q && chance(.25)) { ask('aBully', `（${vic.name}被${bully.name}欺負很久了，今天終於來找你）`, [`處理，訓斥${bully.name}`, `叫${pron(vic)}忍一下`, '不管'], { b:bully.uid, v:vic.uid }, 2); S.relEvNext = S.day + 3; evOk = false; }
       }
     }
     // 舉報與帶壞（接惡劣系統）
@@ -1094,7 +1094,7 @@ function artistCard(a){
       <div class="lbl">合約</div><div class="acts">
         <button class="btn warn" data-arel="${a.uid}:release">${arArm === a.uid + 'release' ? '再按一次解約' : '解約'}</button>
         <button class="btn" data-arel="${a.uid}:transfer" ${S.day - (a.joined ?? -99) < 12 ? 'disabled' : ''}>${arArm === a.uid + 'transfer' ? '再按一次轉讓' : '轉讓給對手'}${S.day - (a.joined ?? -99) < 12 ? `<small>簽約滿 12 個月（還要 ${12 - (S.day - a.joined)} 月）</small>` : ''}</button>
-        <button class="btn" data-arel="${a.uid}:retire" ${a.age < 35 ? 'disabled' : ''}>${arArm === a.uid + 'retire' ? '再按一次' : '讓他退休'}${a.age < 35 ? '<small>35 歲以上</small>' : ''}</button></div>`;
+        <button class="btn" data-arel="${a.uid}:retire" ${a.age < 35 ? 'disabled' : ''}>${arArm === a.uid + 'retire' ? '再按一次' : `讓${pron(a)}退休`}${a.age < 35 ? '<small>35 歲以上</small>' : ''}</button></div>`;
   }
   return o + '</div>';
 }
@@ -1351,7 +1351,7 @@ function renderSheet(){
         ${pushMsg ? `<div class="f14 dg">${esc(pushMsg)}</div>` : ''}
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v18.18</div>`;
+    html += `<div class="stFoot">勇者經紀人 v18.19</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });

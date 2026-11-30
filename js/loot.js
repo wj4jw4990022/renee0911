@@ -131,9 +131,13 @@ function showLoot(h, it, ch){
     <div class="ofr" style="gap:8px"><button class="pb au" id="lootEq" style="flex:1;min-height:52px;font-size:16px;padding:4px 6px">換上${cur ? `<div class="f14">舊的回收 +${fmt(recycleP(cur))} 金</div>` : ''}</button><button class="pb" id="lootRc" style="flex:1;min-height:52px;font-size:16px;padding:4px 6px">不換<div class="f14">新的回收 +${fmt(recycleP(it))} 金</div></button></div>`;
   openPop(html, '開箱', IC('寶物', 2), true);
   $('popOk').style.display = 'none';
-  $('lootEq').onclick = () => { const p0 = Math.round(power(h)), old = equipItem(h, it, sl); if (old) S.gold += recycleP(old); adj('mood', 4); say(`${itemName(h, it)}！謝謝老闆`); closeMission(); renderAll(); save();
+  $('lootEq').onclick = () => { const p0 = Math.round(power(h)), pr = power(h), old = equipItem(h, it, sl); if (old) { S.gold += recycleP(old); finAdd('recycle', recycleP(old)); } const pa = power(h), dd = !old || pa > pr + .05 ? 1 : pa < pr - .05 ? -1 : 0, nm = itemName(h, it);   // 原本空著＝一定是變強   // v18.19：台詞看換上之後是變強、差不多、還是變弱
+    if (dd > 0) { adj('mood', 4); say(pickS([`${nm}！謝謝老闆`, `${nm}好順手！`, '穿起來剛剛好，感覺變強了', '有這個，下次可以打更遠的地方了'])); }
+    else if (dd === 0) say(pickS(['跟原本的差不多嘛', '嗯……好像沒什麼差', '換個新的，心情也好']));
+    else { adj('mood', -2); say(pickS(['……老闆，這個其實比較弱耶', '換這個？好吧，聽你的', '原本那個比較順手說'])); }
+    closeMission(); renderAll(); save();
     const d = Math.round(power(h)) - p0; if (d) pwAnim(p0, d); };
-  $('lootRc').onclick = () => { S.gold += recycleP(it); closeMission(); renderAll(); save(); };
+  $('lootRc').onclick = () => { S.gold += recycleP(it); finAdd('recycle', recycleP(it)); closeMission(); renderAll(); save(); };
 }
 // 按「換上」後：戰力旁邊跳「戰力 ▲N」往上飄、數字跳一下並滾到新值（減少＝紅色 ▼）
 function pwAnim(p0, d){ const pw = document.getElementById('gpw'); if (!pw) return; const r = pw.getBoundingClientRect(), up = d > 0;
@@ -153,10 +157,10 @@ function gearPop(sl){ const h = H(), it = gearOf(h)[sl]; if (!it) return; const 
     <div class="ofr" style="gap:8px">${top ? '' : priceBtn(`id="gpF" style="flex:1;min-height:48px"`, p, S.gold < p, '強化 +1')}${sl === 'w' ? '<span class="f14 mu" style="flex:1">武器不能回收（換上新的時舊的才回收）</span>' : `<button class="pb" id="gpR" style="flex:1;min-height:48px;font-size:16px">回收（+${fmt(recycleP(it))} 金）</button>`}</div>`, SLOT_N[sl], IC('鐵匠', 2), true);
   $('popOk').style.display = 'none';
   const f = $('gpF'); if (f) f.onclick = () => { const p0 = Math.round(power(h)); forgeItem(sl); gearPop(sl); const d = Math.round(power(h)) - p0; if (d) pwAnim(p0, d); };
-  const r = $('gpR'); if (r) r.onclick = () => { const p0 = Math.round(power(h)); S.gold += recycleP(it); gearOf(h)[sl] = null; closeMission(); renderAll(); save(); const d = Math.round(power(h)) - p0; if (d) pwAnim(p0, d); };
+  const r = $('gpR'); if (r) r.onclick = () => { const p0 = Math.round(power(h)); S.gold += recycleP(it); finAdd('recycle', recycleP(it)); gearOf(h)[sl] = null; closeMission(); renderAll(); save(); const d = Math.round(power(h)) - p0; if (d) pwAnim(p0, d); };
 }
-function fixKey(){ if (!(S.keyBroken > 0) || S.gold < KEY_FIX) return; S.gold -= KEY_FIX; S.keyBroken--; S.keys = (S.keys || 0) + 1; renderAll(); }
-function forgeItem(slot){ const h = H(), it = gearOf(h)[slot]; if (!it || (it.f || 0) >= 10) return; const p = forgeP(it); if (S.gold < p) return; S.gold -= p; it.f = (it.f || 0) + 1;
+function fixKey(){ if (!(S.keyBroken > 0) || S.gold < KEY_FIX) return; S.gold -= KEY_FIX; finAdd('smith', -KEY_FIX); S.keyBroken--; S.keys = (S.keys || 0) + 1; renderAll(); }
+function forgeItem(slot){ const h = H(), it = gearOf(h)[slot]; if (!it || (it.f || 0) >= 10) return; const p = forgeP(it); if (S.gold < p) return; S.gold -= p; finAdd('smith', -p); it.f = (it.f || 0) + 1;
   if (slot === 'w') h.wf = it.f; if (slot === 'body') h.af = it.f; affAdd('chen', 2); renderAll(); save(); }
 
 // ---------- 花錢頁「裝備」：身上的裝備（勇者站中間）＋能力＋寶箱（11/30 12:31～13:59 定案，草圖 design-wip design/ui/gear/sketch/layout6.png） ----------

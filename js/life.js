@@ -185,11 +185,11 @@ function heroTapHit(x, y){
 // 3-3 陪他（收工後他要去休閒時問你）
 // =====================================================================
 function lzJoinAsk(h){
-  const z = S.lz; if (!z || offline || S.q || z.k === 'boss' || z.k === 'sleep' || z.k === 'nap' || z.with || z.asked) return;
+  const z = S.lz; if (!z || offline || S.q || (S.qEnd != null && S.t - S.qEnd < 8 && S.t >= S.qEnd) || z.k === 'boss' || z.k === 'sleep' || z.k === 'nap' || z.with || z.asked) return;
   z.asked = 1; if (S.dq && S.dq.day === S.day && S.dq.done) { if (!chance(.35)) return; } else if (!chance(.7)) return;
   const t = LZ[z.k] ? LZ[z.k].txt(z) : '出去走走';
   ask('lzJoin', `（${h.name}要${/^在/.test(t) ? t : '去' + t}）`,   // v17.107：原本「要去家看書」不通順
-    ['陪他去', '讓他自己去'], {}, 1);
+    [`陪${pron(h)}去`, `讓${pron(h)}自己去`], {}, 1);   // v18.19：照男女
 }
 QH.lzJoin = function(i){
   const h = H(), z = S.lz; if (!z || z.day !== S.day || i !== 0) return;
@@ -202,7 +202,7 @@ function lzWithEnd(h, z, b0){
   adj('trust', 2); if (h.st) h.st.cared = (h.st.cared || 0) + 1;
   const line = { chat:'聊得好開心', date:'……謝謝你陪我們', drink:'今天喝得很開心', tchat:'好久沒這麼熱鬧了', walk:'晚上的風好舒服', fish:'釣魚果然要兩個人', shop:'買到好東西了！', train:'有你看著，練得特別認真', read:'這本書真好看' }[z.k];
   if (line) say(line);
-  if (h.withN === 5 || h.withN === 10) revealOne(h, '陪他陪久了，他跟你說了心裡話');
+  if (h.withN === 5 || h.withN === 10) revealOne(h, `陪${pron(h)}陪久了，${pron(h)}跟你說了心裡話`);
 }
 
 // =====================================================================
@@ -247,7 +247,7 @@ function leadTick(a, h){
   if (offline || S.q || !lifeOk(h) || S.day < (a.leadCd || 0)) return;
   if (!(a.lv > h.lv + 5 || (a.pf || 0) > (h.pf || 0) + 5) || !chance(.15)) return;
   a.leadCd = S.day + 6;
-  if (hx(a, 'X') > .6 || dw(a, 'status')) { ask('lead', `（${a.name}來找你：「我現在比${h.name}強了吧？讓我當主力！」）`, ['讓他當主力', '安撫他（300 金）', '拒絕'], { id:a.uid }, 2); return; }
+  if (hx(a, 'X') > .6 || dw(a, 'status')) { ask('lead', `（${a.name}來找你：「我現在比${h.name}強了吧？讓我當主力！」）`, [`讓${pron(a)}當主力`, `安撫${pron(a)}（300 金）`, '拒絕'], { id:a.uid }, 2); return; }
   if (hx(a, 'A') < .35) { aAdj(a, 'stress', 3); adj('mood', -5); ev('warn', '搶任務', `${a.name}開始搶${h.name}的工作，兩個人處得很僵`); relAdd(uidOf(h), a.uid, -6); return; }
   a.sulk = S.day + 6; ev('warn', '悶悶不樂', `${a.name}最近悶悶不樂，好像覺得自己被埋沒了`);
 }
@@ -386,6 +386,7 @@ function raceTick(h){
   const ents = [h, ...AR()].filter(x => horseOk(x) && !(x === h && h.act === 'mission') && !x.away && !x.bed);
   if (!ents.length) return; S.raceY = curY();
   if (!horseOk(h)) return raceRun(null);
+  if (!h.horse.name) Object.assign(h.horse, newHorse(h.horse.by || 'self'), { since:h.horse.since });   // v18.19：舊存檔沒名字的馬補一個
   ask('race', `（今年的賽馬大會開始報名了。${h.name}和「${h.horse.name}」要參加嗎？）`, ['報名，全力衝', '報名，穩穩跑', '不報名'], {}, 1);
 }
 QH.race = function(i){ const h = H(); if (i === 2) return raceRun(null); const mode = i === 0 ? 'full' : 'safe';
@@ -666,7 +667,7 @@ const BOND = [
       repAdd(1, '慶功宴');
       ev('good', '慶功宴', `你在酒館替${h.name}辦了慶功宴${ppl.length ? `，${ppl.slice(0, 3).map(n => n.name).join('、')}${ppl.length > 3 ? '等人' : ''}都來了` : ''}`);
       say(intro ? pickS(['……人好多，不過謝謝你', '我不太習慣這種場合……但是很開心']) : pickS(['乾杯！今天不醉不歸！', '這是我這輩子最熱鬧的一晚', '謝謝大家！謝謝老闆！'])); } },
-  { k:'home', n:'陪他回老家', need:70, cost:200, pix:'休息', me:'這個月我陪你回老家一趟吧', f(h){
+  { k:'home', get n(){ return `陪${pron(H())}回老家`; }, need:70, cost:200, pix:'休息', me:'這個月我陪你回老家一趟吧', f(h){
       adj('trust', 10); adj('mood', 12); adj('stress', -20);
       sys(`你陪${h.name}回老家，這個月都不在村子裡`);
       revealOne(h, '在老家的飯桌上聊了一整晚');
@@ -752,7 +753,7 @@ QH.hello = function(i){
 function artistJob(a){
   if (!a.job) { const bs = BRANCHES_OF(a.cls);
     if (offline) { a.br = autoBranch(a); a.job = 1; aLog(a, `轉職成為${jobName(a)}`); return; }
-    ask('aJob', `（旗下藝人${a.name}到 Lv15 了，想去神殿轉職。該走哪條路？）`, [...bs.map(k => `${BRANCH[k].n[0]}（${BRANCH[k].d.split('；')[0]}）`), '讓他自己決定'], { id:a.uid }, 3); return; }
+    ask('aJob', `（旗下藝人${a.name}到 Lv15 了，想去神殿轉職。該走哪條路？）`, [...bs.map(k => `${BRANCH[k].n[0]}（${BRANCH[k].d.split('；')[0]}）`), `讓${pron(a)}自己決定`], { id:a.uid }, 3); return; }
   if (a.job < 3 && a.br && a.lv >= JOB_LV[a.job + 1]) { a.job++; aLog(a, `轉職成為${jobName(a)}`); if (!offline) ev('good', '轉職', `旗下藝人${a.name}成為「${jobName(a)}」`); }
 }
 QH.aJob = function(i, d){ const a = arById(d.id); if (!a || a.job) return; const bs = BRANCHES_OF(a.cls), own = i >= 0 && i < bs.length;

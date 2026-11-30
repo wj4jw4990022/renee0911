@@ -11,6 +11,7 @@ function fixHero(h){
   if (h.honest == null) h.honest = 60; if (h.overconf == null) h.overconf = 1.05;
   h.sentHome = h.sentHome || 0; h.burn = h.burn || 0; h.stab = h.stab || 0; h.clues = h.clues || 0;
   h.zonesSeen = h.zonesSeen || []; while (h.zonesSeen.length < 7) h.zonesSeen.push(0);
+  if (h.horse && !h.horse.name && typeof HORSE_NAMES !== 'undefined') h.horse = Object.assign({ bond:0, by:'self', born:h.horse.since || 0 }, h.horse, { name:pick(HORSE_NAMES), col:pick(HORSE_COLS) });   // v18.19：自己買的馬沒有名字（舊存檔）
   h.st = Object.assign({ self:0, forced:0, work:0, days:0, moodSum:0, heard:0, ignored:0, cared:0 }, h.st || {});
 }
 function migrate(o){
