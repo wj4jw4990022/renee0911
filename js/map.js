@@ -95,6 +95,7 @@ function vilGoal(h){
   if (tourRound() >= 0) return ['arena', 0];   // 武鬥大會
   if (sleeping()) return h.act === 'drink' ? ['tavern', 1] : ['home', 1];
   if (h.act === 'bed') return ['clinic', 1];
+  { const r = routineNow(h); if (r === 'bf' || r === 'dn' || r === 'bath') return ['home', 1]; if (r === 'dnT') return ['tavern', 1]; }   // v18.22：吃飯、洗澡
   { const z = lzNow(h); if (z) return z; }   // v17.87：收工後的休閒
   if (h.act === 'slack') return ['home', 1];
   if (h.act === 'home') return ['home', hr >= 20 ? 1 : 0];
@@ -303,6 +304,30 @@ function dayOutTired(h, o){ if (offline) return;
   if (!o.ug && o.fame) addFame(-Math.round(o.fame * .5)); adj('mood', -4);
   ev('warn', '太累了', `${h.name}白天打怪打太累，「${o.ug ? '晚上的工作' : o.n}」一直出錯${o.ug ? '' : '（名聲少拿一半）'}`); say(pickS(['……白天打太久了，晚上整個人都沒精神', '好累……下次白天不要跑那麼遠'])); }
 
+// ================= v18.22：吃飯、洗澡（開發者 11/30 21:07「勇者會正常吃飯，正常洗澡」） =================
+// 早餐 6:00～6:36、午餐 12:00～12:36（在野外打怪時坐下吃便當）、晚餐 18:00～18:42（要去酒館的在酒館吃）、洗澡 21:54～22:30（睡前）
+const MEAL_T = { bf:[6, 6.6], lunch:[12, 12.6], dn:[18, 18.7], bath:[21.9, 22.5] };
+const inT = (hr, k) => hr >= MEAL_T[k][0] && hr < MEAL_T[k][1];
+const TAV_LZ = ['drink', 'chat', 'tchat', 'date'];
+function routineNow(h){ try {
+  if (!h || offline || h !== H() || ['bed', 'gone', 'private', 'visit', 'dead', 'retired', 'left', 'dying', 'train'].includes(h.act)) return null;
+  if (tourRound() >= 0 || vCarry()) return null;
+  const hr = hourOf(), hm = heroMap(h);
+  if (hm !== 'vil') return h.act === 'hunt' && h.zone >= 0 && inT(hr, 'lunch') && !h.target ? 'lunch' : null;
+  if (h.act === 'mission' && h.mission) { const ph = mPhase(h); if (ph === 'work' || ph === 'slot' || ph === 'nout') return null; if (h.mission.ug && hr >= 19) return null; }
+  if (h.act === 'drink' && hr >= 19) return null;
+  if (inT(hr, 'bf')) return 'bf';
+  if (inT(hr, 'dn')) return S.lz && TAV_LZ.includes(S.lz.k) ? 'dnT' : 'dn';
+  if (inT(hr, 'bath') && !(S.lz && TAV_LZ.includes(S.lz.k) && hr < 22.5 && S.lz.k === 'drink')) return 'bath';
+  return null; } catch (e) { return null; } }
+function routineTxt(h){ const r = routineNow(h); if (!r) return ''; if (r === 'lunch') return `在${ZONES[h.zone].n}吃午餐`;
+  return { bf:'在家吃早餐', dn:'在家吃晚餐', dnT:'在酒館吃晚餐', bath:'在家洗澡' }[r]; }
+// 午餐開始時說一句（一天一次）
+function lunchSay(h){ if (h.lunchD === S.day) return; h.lunchD = S.day; if (chance(.6)) say(pickS(['午餐時間！', '先吃個便當', '肚子餓了，休息一下', `今天的便當是${pick(['飯糰', '燉肉', '烤餅', '醃菜炒飯'])}`])); }
+// 便當（世界座標，勇者腳邊）
+function drawBento(x, y, now){ ctx.fillStyle = '#3f2631'; ctx.fillRect(x - 1, y - 4, 8, 5); ctx.fillStyle = '#c0703a'; ctx.fillRect(x, y - 3, 6, 3); ctx.fillStyle = '#f4eee0'; ctx.fillRect(x + 1, y - 3, 3, 2); ctx.fillStyle = '#e84537'; ctx.fillRect(x + 4, y - 3, 1, 1);
+  if (Math.floor(now / 400) % 3 === 0) { ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(x + 2, y - 7, 1, 2); } }
+
 // ================= v17.90：蹲下、夜間巡邏、抓小偷、釣魚 =================
 function heroCrouch(h, now){ const s = SCN; if (!s || s.off || !s.work || h !== H() || h.act !== 'mission') return false;
   return Math.abs((h.tx ?? h.x) - h.x) < .6 && Math.abs((h.ty ?? h.y) - h.y) < .6 && Math.floor(now / 700) % 2 === 0; }   // 到了採集點：一蹲一起
@@ -380,7 +405,11 @@ function drawVillage(now){
   // 村民：各自在工作的地方附近，偶爾去別棟；晚上去酒館
   const WORK = { tavern:'tavern', smith:'smith', guild:'guild', priest:'temple', mayor:'mayor', reporter:'stage', fan:'office', merc:'guild', elder:'temple' };
   const ppl = S.npcs.filter(n => n.alive && !n.dark && !['rival', 'rival2'].includes(n.role) && !((n.sick || 0) > S.day));
-  const vis = hourOf() >= 24 ? [] : night ? ppl.filter(n => n.role === 'tavern' || n.aff >= 60).slice(0, 4) : ppl.slice(0, 16);
+  // v18.22（11/30 21:07 開發者選 A）：村民走路回家、早上從家裡走出來（原本 20:00、24:00 瞬間消失，6:00 同時冒出來）
+  //   早上 6:00～7:00 一個一個出門；19:00～20:00 陸續走回家門口、進門才不見；晚上去酒館的人（酒館老闆、交情 60 以上，最多 4 個）23:24 起散場回家
+  const hrV = hourOf(), all16 = ppl.slice(0, 16), tavSet = all16.filter(n => n.role === 'tavern' || n.aff >= 60).slice(0, 4).map(n => n.id), HOUSES = VSLOTS.filter(b => b.k === 'house');
+  const vSch = (n, i) => ({ o:6 + (i % 10) * .1, l:tavSet.includes(n.id) ? 23.4 + (tavSet.indexOf(n.id) % 4) * .12 : 19 + (i % 10) * .09, door:HOUSES[i % HOUSES.length].door + ((i % 3) - 1) * 4 });
+  const vis = all16.filter((n, i) => { const sc = vSch(n, i), p = vilPos.get(n.id); if (hrV < sc.o) { if (p) p.in = 1; return false; } if (hrV >= sc.l && (!p || p.in || hrV >= sc.l + 1)) { if (p) p.in = 1; return false; } return true; });
   const gIds = guestIds(), dt = Math.min(.1, (now - (V.vt || now)) / 1000); V.vt = now;
   // v17.38：每人固定在自己工作的那棟門口附近，同一棟的人左右錯開；大多待在原地，偶爾去別棟晃一下；走路時互相讓開
   const LANES = [130, 136, 142, 148], homeOf = {}, cnt = {};
@@ -390,8 +419,13 @@ function drawVillage(now){
     if (gIds.includes(n.id)) return;   // 在村口迎接、來道謝的村民另外畫
     const [hk, ki] = homeOf[n.id], home = hk + ((ki - 1) - (cnt[hk] - 1) / 2) * 18;
     let p = vilPos.get(n.id);
+    const ai = all16.indexOf(n), sc = vSch(n, ai);
     if (!p || p.v !== 177) { p = { v:177, x:home + rand(-4, 4), tx:home, y:LANES[i % 4], ty:LANES[i % 4], w:rand(2, 8) }; vilPos.set(n.id, p); }
-    if (night) { const j = vis.indexOf(n); p.tx = VD.tavern - 21 + j * 14; p.ty = LANES[j % 2]; }
+    if (p.in) { p.in = 0; p.x = sc.door; p.tx = home; p.y = LANES[i % 4]; p.ty = p.y; p.outT = hrV; }   // 從家門口走出來
+    p.a = p.outT != null && hrV - p.outT < .1 ? clamp((hrV - p.outT) / .1, 0, 1) : 1;
+    if (hrV >= sc.l) { p.tx = sc.door; p.a = clamp(Math.abs(p.x - sc.door) / 8, 0, 1); if (Math.abs(p.x - sc.door) < 2) { p.in = 1; return; } }   // 走回家，到門口淡出進屋
+    else if (night && tavSet.includes(n.id)) { const j = tavSet.indexOf(n.id); p.tx = VD.tavern - 21 + j * 14; p.ty = LANES[j % 2]; }
+    else if (hrV >= 19 && !tavSet.includes(n.id)) { /* 準備回家，不再亂晃 */ }
     else if (Math.abs(p.tx - p.x) < 2 && (p.w -= dt) <= 0) { p.w = rand(4, 10); p.tx = Math.random() < .8 ? home + rand(-6, 6) : pick(VSLOTS).door + rand(-6, 6); }
     list.push([n, p, i]); });
   // 互相讓開：靠太近（左右 14、上下 5 以內）就各自往旁邊推，走路的人換一條線
@@ -408,12 +442,12 @@ function drawVillage(now){
   let near = null, nd = 30; if (hv != null) list.forEach(([n, p]) => { const d = Math.abs(p.x - hv); if (d < nd) { nd = d; near = n.id; } });
   const tagId = V.tagId && now - V.tagT < 4000 ? V.tagId : near;
   list.sort((a, b) => a[1].y - b[1].y).forEach(([n, p, i]) => {
-    const mv = Math.abs(p.tx - p.x) > 2; if (mv) p.x += Math.sign(p.tx - p.x) * Math.min(Math.abs(p.tx - p.x), 21 * dt);
+    const mv = Math.abs(p.tx - p.x) > 2; if (mv) p.x += Math.sign(p.tx - p.x) * Math.min(Math.abs(p.tx - p.x), 21 * dt * clamp(G_MUL || 1, 1, 3));   // v18.22：快轉時走快一點，才趕得及回家
     p.y += clamp(p.ty - p.y, -12 * dt, 12 * dt);
     const x = Math.round(p.x), y = Math.round(p.y); if (x < cam.x - hw - 20 || x > cam.x + hw + 20) return;
     ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(x - 6, y, 12, 2);
-    drawSprite(ctx, n, x, y, false, now + i * 137, { moving:mv || Math.abs(p.ty - p.y) > .5, left:mv ? p.tx < p.x : hv != null ? hv < x : false, expr:(n.sick || 0) > S.day ? 'sick' : 'normal' });
-    if (n.id === tagId) nameTag(ctx, n.name.slice(0, 4), x, y - KEN_TAG - (hv != null && Math.abs(x - hv) < 30 && Math.abs(y - hvy) < 12 ? 10 : 0), n.aff >= 50 ? 'friend' : 'npc');   // v17.107：靠近勇者時名牌往上抬，不和勇者的疊在一起
+    if ((p.a ?? 1) < 1) ctx.globalAlpha = p.a; drawSprite(ctx, n, x, y, false, now + i * 137, { moving:mv || Math.abs(p.ty - p.y) > .5, left:mv ? p.tx < p.x : hv != null ? hv < x : false, expr:(n.sick || 0) > S.day ? 'sick' : 'normal' });
+    ctx.globalAlpha = 1; if (n.id === tagId) nameTag(ctx, n.name.slice(0, 4), x, y - KEN_TAG - (hv != null && Math.abs(x - hv) < 30 && Math.abs(y - hvy) < 12 ? 10 : 0), n.aff >= 50 ? 'friend' : 'npc');   // v17.107：靠近勇者時名牌往上抬，不和勇者的疊在一起
     if (hv != null && n.id === near && !sleeping()) { const ph = Math.floor(now / 1800 + i * 3) % 6; if (ph < 2) { const em = ['…', '♪', '哈', '嗯', '!', '?'][(i + Math.floor(now / 10800)) % 6]; ctx.fillStyle = '#f1ece0'; ctx.fillRect(x + 3, y - 36, 11, 9); ctx.fillStyle = '#161b27'; ctx.font = fz(8) + 'px sans-serif'; ctx.fillText(em, x + 5, y - 29); } }
     vilHits.push({ r:[x - 9, y - 24, 18, 26], k:'npc', id:n.id }); });
 }
@@ -481,7 +515,7 @@ function drawOut(now){
 let MON_T = 0;
 const hfxOn = (h, now, dur = 1.2) => HFX && h && (h.act === 'hunt' || (h.act === 'mission' && HFX.mis)) && now - HFX.t < dur * 1000 + fxDly(HFX) * 1000 ? HFX : null;   // v18.12：兩下拉開，演出時間跟著加長   // v18.11：任務的交手也用同一套
 // v17.45：路上遭遇：趕路（走路）被怪物偷襲時停下打一回合。encT 後 0.4 秒怪物跳出來，接著揮一下打倒，倒下淡出後再走
-const AMB = new WeakMap();
+const AMB = new WeakMap(); let ENC_BUB = null;
 function ambFx(h, now){ const L = h && h.leg; if (!L || L.enc !== 'mon' || !L.encT || offline || L.ex == null) return null; const t = L.encT + 400; if (now < t || now - t > 1200) return null;
   let fx = AMB.get(L); if (!fx) { fx = { t, tg:{ x:L.ex, y:L.ey - 4 }, kill:1, hurt:0, amb:1 }; AMB.set(L, fx); } return fx; }
 const heroFx = (h, now) => hfxOn(h, now) || scnFxOn(h, now) || ambFx(h, now);
@@ -611,6 +645,7 @@ function drawMap(now){
       if (SCN && view !== 'vil') drawScnHero(now, hx0, hy0);
       if (h.mission && h.mission.comp && npc(h.mission.comp) && h.act === 'mission' && !MSPOT[h.mission.ag]) { ctx.fillStyle = '#c8b0ff'; ctx.fillRect(hx0 - 18, hy0 - 12, 7, 8); ctx.fillStyle = '#e8b98a'; ctx.fillRect(hx0 - 17, hy0 - 17, 5, 5); }
       ctx.globalAlpha = 1;
+      if (view !== 'vil' && routineNow(h) === 'lunch') drawBento(hx0 + 5, hy0, now);   // v18.22：午餐的便當
       if (BUB.cur && BUB.h === h && BUB.cur.until > now) bub = [BUB.cur.t, hx0, hy0, lying ? 12 : 18];   // v18：名字移到腳下，泡泡貼頭頂   // v17.110：腳底＋頭頂高度（有名牌時在名牌上面）
       if (cam.z > 1.4 && vfa > .5) heroTag(ctx, h.name, hx0, hy0 + (lying ? 3 : h.act === 'hunt' || (h.act === 'mission' && SCN && !SCN.off) ? 10 : 2));   // v18：勇者的名字放腳下（打怪時緊貼血條下面）
     }
@@ -623,6 +658,8 @@ function drawMap(now){
     ctx.globalAlpha = Math.min(1, (1 - a) * 1.6); ctx.font = 'bold 18px sans-serif'; ctx.fillStyle = talkFx.em.c; ctx.fillText(talkFx.em.t, sx - 6, sy - 26 * cam.z - a * 10);
     ctx.font = 'bold 11.5px sans-serif'; talkFx.items.forEach((it, i) => { ctx.fillStyle = 'rgba(16,20,30,.75)'; const w = ctx.measureText(it.t).width; ctx.fillRect(sx + 12, sy - 24 - i * 16 - a * 22 - 11, w + 8, 15); ctx.fillStyle = it.c; ctx.fillText(it.t, sx + 16, sy - 24 - i * 16 - a * 22); }); ctx.globalAlpha = 1; }
   drawFx(now, h, hm, view);   // v17.29
+  if (ENC_BUB && view !== 'vil') drawBubble(ENC_BUB[0], 180 + (ENC_BUB[1] - cam.x) * cam.z, SH / 2 + (ENC_BUB[2] - cam.y) * cam.z - ENC_BUB[3] * cam.z - 2); ENC_BUB = null;   // v18.22：路上遇到的人先開口
+  { const L = h.leg; if (L && L.gain && L.done2 && view !== 'vil' && !offline) { const t0 = L.gT ??= now, a = (now - t0) / 1400; if (a < 1) { const sx = 180 + (h.x - cam.x) * cam.z, sy = SH / 2 + (h.y - cam.y) * cam.z - 24 * cam.z - a * 14; ctx.globalAlpha = Math.min(1, (1 - a) * 2); dmgText(L.gain, sx + 14, sy, L.gain.includes('金') ? '#ffd75a' : '#8ee08a', 14, 1); ctx.globalAlpha = 1; } } }
   if (bub) drawBubble(bub[0], 180 + (bub[1] - cam.x) * cam.z, SH / 2 + (bub[2] - cam.y) * cam.z - bub[3] * cam.z - 2);
   drawWeather(now);
   // 晨昏與夜晚
@@ -1115,7 +1152,7 @@ function drawSprite(c, h, x, y, lying, now, opt){
     fx.hits.forEach((x, i) => { const t0 = fx.t + fxTm(fx)[i] - 130; if (now >= t0 && now < t0 + HIT_GAP) { const L = wp === 'dagger' && i % 2 ? [2, 3] : FR[wp] || FR.sword; kind = 'attack'; f = L[Math.min(L.length - 1, Math.floor((now - t0) / HIT_GAP * L.length))]; } }); }
   else if (!opt && heroFx(h, now) && !heroFx(h, now).charge && Math.max(0, now - heroFx(h, now).t) < 600) { const t0 = heroFx(h, now).t; kind = 'attack'; f = Math.min(5, Math.floor(Math.max(0, now - t0) / 100)); }   // v17.35：每回合揮一次
   else if (!(h.act === 'hunt' && HFX && HFX.hits && now - HFX.t < 3000) && (h.act === 'hunt' || (h.act === 'mission' && h.mission && !MSPOT[h.mission.ag] && !(SCN && !SCN.off))) && h.flash > 0) { kind = 'attack'; f = Math.floor(now / 100) % 6; }
-  else if (opt ? opt.crouch : heroCrouch(h, now)) kind = 'crouch';
+  else if (opt ? opt.crouch : heroCrouch(h, now) || (h === H() && routineNow(h) === 'lunch')) kind = 'crouch';   // v18.22：午餐坐下
   else if (moving) { kind = 'walk'; f = Math.floor(now / 140) % 4; }
   const expr = opt && opt.expr || exprOf(h), cv = kenCanvas(h, kind, f, expr, !opt && ['idle', 'walk'].includes(kind)), sc = opt && opt.scale || KEN_SCALE;
   // 像素對齊：在螢幕座標用整數倍放大，每個像素一樣大
@@ -2009,10 +2046,21 @@ function legTick(h, d){
   if (d <= 2) { h.leg = null; return; }
   const prog = 1 - d / Math.max(1, L.dist);
   if (L.enc && !L.met && prog > .45) { L.met = 1; L.encT = performance.now();
-    if (L.enc === 'mon') { adj('sta', -3); say(pickS(['路上被怪物偷襲，打跑了', '趕路時跳出一隻怪，嚇我一跳']));   // v17.45：停下打一回合再走
+    if (L.enc === 'mon') { adj('sta', -3);   // v17.45：停下打一回合再走（v18.22：台詞和金幣、經驗在 encResult）
       const z = ZONES.findIndex(Z => h.x >= Z.rect[0] && h.x <= Z.rect[2] + 14), dir = Math.sign(L.toX - L.fromX) || 1; L.ez = Math.max(0, z); L.ex = h.x + dir * (monHalf(zoneMon(L.ez)) + 13); L.ey = h.y; L.stop = L.encT + 1800 / Math.max(1, Math.min(G_MUL, 3)); }   // v17.93：加速時停下來的時間跟著縮短
-    else if (L.enc === 'merc') say(pickS(['路上遇到旅行商人，聊了一下行情', '跟路過的商人買了杯熱茶']));
-    else say(pickS(['路上遇到一個迷路的旅人，幫他指了路', '跟同路的旅人聊了一段'])); }
+    else { const dir = Math.sign(L.toX - L.fromX) || 1; L.npx = h.x + dir * 30; L.npy = h.y; L.stop = L.encT + ENC_STOP / Math.max(1, Math.min(G_MUL, 3));   // v18.22：旅人、商人站在路邊，勇者停下來講兩句
+      L.npt = L.enc === 'merc' ? pickS(['勇者大人，來杯熱茶嗎？', '要不要看看貨？很便宜喔', '前面的路不太平靜喔']) : pickS(['請問……村子往哪走？', '勇者大人！我迷路了……', '這條路我走了三圈了']); } }
+  // v18.22：路上遭遇的結果（對方先開口，1.3 秒後勇者回話、給影響）
+  if (L.enc && L.met && !L.done2 && performance.now() - L.encT > ENC_REPLY / Math.max(1, Math.min(G_MUL, 3))) { L.done2 = 1; encResult(h, L); }
+}
+const ENC_STOP = 2600, ENC_REPLY = 1300;
+function encResult(h, L){ const z = Math.max(0, ZONES.findIndex(Z => h.x >= Z.rect[0] && h.x <= Z.rect[2] + 14)), Z = ZONES[z];
+  if (L.enc === 'mon') { const M = monOf(z, { i:0 }) || {}, g = Math.max(1, Math.round((M.gold || Z.gold) * rand(.8, 1.2))), e = Math.max(1, Math.round((M.exp || Z.exp) * EXP_X * .7));
+    earn(g); gainExp(e); L.gain = `+${g} 金`; if (chance(.04)) { injure('light', '趕路時被怪物抓傷'); say('嘶……被抓了一下'); } else say(pickS(['路上被怪物偷襲，打跑了', '趕路時跳出一隻怪，嚇我一跳', '擋路的，一下解決'])); return; }
+  if (L.enc === 'merc') { if (h.wallet >= 5 && chance(.6)) { h.wallet -= 5; adj('sta', 8); L.gain = '體力 +8'; say(pickS(['熱茶好暖，精神都來了', '喝杯熱茶再上路'])); }
+    else { const t = S.mt && S.mt.elite ? `聽說${ZONES[S.mt.elite.z].n}出現了精英怪` : S.mt && S.mt.lost ? `聽說有人在${ZONES[S.mt.lost.z].n}迷路了` : '聽說最近王都的鐵很貴'; say(`商人說：${t}`); } return; }
+  if (chance(.5)) { const g = ri(10, 30) + z * 15; h.wallet += g; adj('mood', 4); L.gain = `+${g} 金`; say(pickS([`幫他指了路，他塞了 ${g} 金給我`, `他說謝謝，硬塞了 ${g} 金`])); }
+  else { adj('mood', 5); addFame(1); L.gain = '心情 +5'; say(pickS(['幫他指了路，他一直跟我道謝', '順路帶他走了一段，聊得很開心'])); }
 }
 // 狀態列：「走路去森林，預計 9:40 到」
 function legTxt(h){ const L = h.leg; if (!L || !L.big || offline) return '';
@@ -2026,12 +2074,16 @@ function legTxt(h){ const L = h.leg; if (!L || !L.big || offline) return '';
 function drawRide(now, h, x, y){
   const L = h.leg; if (!L || offline) return 0;
   if (L.tp && now - L.tp < 1500) { const a = 1 - (now - L.tp) / 1500; ctx.globalAlpha = a; [[x, y], L.tpFrom].forEach(([px, py]) => { ctx.strokeStyle = '#c9b6ff'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(px, py + 1, 14, 4, 0, 0, 7); ctx.stroke(); ctx.fillStyle = '#f1e8ff'; for (let i = 0; i < 5; i++) ctx.fillRect(px - 10 + i * 5, py - 6 - ((now / 60 + i * 7) % 18), 1.5, 3); }); ctx.globalAlpha = 1; }
-  if (L.encT && now - L.encT < 2500) { const ex = x + Math.sign(L.toX - L.fromX) * 18;
+  if (L.encT && now - L.encT < 3100) { const ex = x + Math.sign(L.toX - L.fromX) * 18;
     if (L.enc === 'mon') { if (L.ex != null) { const p = (now - L.encT) / 1000, q = p - .4, left = L.ex > x, d = left ? 1 : -1; let kind = 'idle', f = Math.floor(now / 200) % 4, dx = 0, a = 1;
         if (p < .4) { a = p / .4; dx = d * Math.round((1 - p / .4) * 10); }   // 從前面跳出來
         else if (q > .3 && q < .45) { kind = 'hurt'; f = 1; dx = d * 2; } else if (q >= .45) { kind = 'down'; dx = d * 3; a = Math.max(0, 1 - (q - .45) / .65); }
         if (a > 0) { ctx.globalAlpha = a; drawMonster(ctx, zoneMon(L.ez), L.ex + dx, L.ey, kind, f, false, left, L.encSeed ??= Math.random()); ctx.globalAlpha = 1; } } }
-    else { pxPerson(ex, y, L.enc === 'merc' ? '#8a5a3a' : '#59a8ff', 2, now); if (L.enc === 'merc') drawRideSpr(ctx, 'wagon_0', ex + 34, y + 1, false); } }   // v17.91：傭兵的篷車
+    else if (L.npx != null) { const a = clamp(Math.min((now - L.encT) / 250, (2500 + 600 - (now - L.encT)) / 600), 0, 1); ctx.globalAlpha = a;   // v18.22：站在路邊不動（原本跟著勇者一起滑），面向勇者
+      if (L.enc === 'merc') drawRideSpr(ctx, 'wagon_0', L.npx + Math.sign(L.npx - x) * 30, L.npy + 1, false);
+      const pk = L.enc === 'merc' ? '#8a5a3a' : '#59a8ff', key = pk + '|enc', p = PXP[key] || (PXP[key] = { seed:'px' + key, name:'', sex:'m', age:L.enc === 'merc' ? 44 : 30, _cloth:pk });
+      drawSprite(ctx, p, L.npx, L.npy, false, now, { moving:false, left:L.npx > x, scale:1, noEmo:true }); ctx.globalAlpha = 1;
+      if (now - L.encT < ENC_REPLY / Math.max(1, Math.min(G_MUL, 3)) + 200) ENC_BUB = [L.npt, L.npx, L.npy, 18]; } }
   const left = L.toX < L.fromX;
   // v17.39：驛馬車（灰白馬走路、輪子轉）；進出驛馬車路段時勇者和馬車交叉淡入淡出
   if (L.mode === 'coach' && h.x >= COACH_A() - 2 && h.x <= COACH_B() + 2) {
@@ -2198,6 +2250,7 @@ function pipCtx(h){
   if (h.act === 'gone') return { k:'gone' };
   if (heroMap(h) !== 'vil' || !V.inside) return null;
   const sig = [h.house ? 1 : 0, h.married ? 1 : 0, h.child ? 1 : 0, pipHurt(h) ? 1 : pipTired(h) ? 2 : 0, h.mood >= 70 ? 2 : h.mood < 35 ? 0 : 1].join('');
+  { const r = routineNow(h); if (V.inside === 'home' && (r === 'bf' || r === 'dn')) return { k:'meal', sig:sig + r }; if (V.inside === 'home' && r === 'bath') return { k:'bath', sig }; if (V.inside === 'tavern' && r === 'dnT') return { k:'tmeal', sig }; }   // v18.22
   if (V.inside === 'home') return { k:isAsleep() ? 'sleep' : lzAt2(h, 'read') ? 'read' : 'home', sig };
   if (V.inside === 'clinic') return { k:m && m.ag === 'trial' ? 'trial' : 'clinic', sig };
   return { k:V.inside, sig };
@@ -2276,6 +2329,21 @@ const PIP_DRAW = {
     const up = Math.floor(now / 1750) % 2; drawSprite(ctx, h, 74, 43, false, now, { moving:false, expr:h.mood < 35 ? 'sad' : 'happy' }); RM('mug', 78, 34 - up * 3); RM('patron', 84, 44);
     if (up) { ctx.fillStyle = '#f3c86a'; ctx.font = '9px Cubic11, sans-serif'; ctx.fillText('♪', 62, 28); } },
   clinic(h, now){ rClinic(h, now); },
+  meal(h, now){ const own = !!h.house, x = own ? 52 : 36, up = Math.floor(now / 700) % 2;   // v18.22：在家吃飯（小桌子、一碗飯冒煙，一口一口吃）
+    if (own) { RM('bg_house', 0, 54); rWin(74, 8); RM('pic', 34, 22); RM('bed_house', 4, 48); RM('rug', 44, 51); } else { RM('bg_rent', 0, 54); rWin(74, 8, 1); RM('bed_rent', 6, 48); RM('bucket', 84, 49); }
+    if (h.child) RM('crib', 86, 48);
+    drawSprite(ctx, h, x, 47, false, now, { moving:false, expr:'happy', noEmo:true });
+    pR(x + 7, 39, 22, 3, '#7a4a2a'); pR(x + 7, 39, 22, 1, '#9a6a3a'); pR(x + 9, 42, 2, 6, '#5a3620'); pR(x + 25, 42, 2, 6, '#5a3620');   // 小桌子
+    pR(x + 11, 36, 8, 3, '#e6ecf5'); pR(x + 12, 35, 6, 1, '#f4eee0'); pR(x + 21, 37, 5, 2, '#c0703a'); pR(x + 22, 36, 3, 1, '#8ee08a');   // 飯、一盤菜
+    const k = Math.floor(now / 300) % 4; ctx.globalAlpha = .7; pR(x + 14, 31 - k, 1, 2, '#ffffff'); pR(x + 16, 29 - (k + 2) % 4, 1, 2, '#ffffff'); ctx.globalAlpha = 1;
+    if (up) { pR(x + 5, 33, 1, 5, '#c0a070'); pR(x + 6, 33, 1, 5, '#c0a070'); } },   // 筷子一上一下
+  tmeal(h, now){ PIP_DRAW.tavern(h, now); pR(66, 36, 8, 2, '#f4eee0'); pR(67, 35, 6, 1, '#e6ecf5'); pR(69, 34, 1, 1, '#c0703a'); },   // 酒館：桌上多一盤菜
+  bath(h, now){ const x = 50; if (h.house) { RM('bg_house', 0, 54); rWin(74, 8); RM('pic', 34, 22); RM('bed_house', 4, 48); } else { RM('bg_rent', 0, 54); rWin(74, 8, 1); RM('bed_rent', 6, 48); RM('bucket', 84, 49); }   // v18.22：洗澡（木澡盆、熱氣，只露頭）
+    drawSprite(ctx, h, x, 42, false, now, { moving:false, expr:h.mood < 35 ? 'sad' : 'happy', noEmo:true });   // 只露頭
+    pR(x - 13, 38, 26, 13, '#3f2631'); pR(x - 12, 39, 24, 11, '#a0602d'); for (let i = 0; i < 4; i++) pR(x - 12 + i * 7, 39, 1, 11, '#7a4a2a'); pR(x - 12, 43, 24, 1, '#c8961e'); pR(x - 12, 47, 24, 1, '#c8961e');
+    pR(x - 12, 38, 24, 2, '#8fc8ff'); pR(x - 9, 38, 3, 1, '#ffffff'); pR(x + 4, 38, 2, 1, '#ffffff');
+    for (let i = 0; i < 3; i++) { const t = ((now / 1400) + i / 3) % 1; ctx.globalAlpha = .55 * (1 - t); pR(x - 8 + i * 8 + Math.round(Math.sin(t * 6 + i) * 2), 34 - t * 18, 3, 3, '#ffffff'); ctx.globalAlpha = 1; }
+    if (h.mood >= 35 && Math.floor(now / 900) % 2) { ctx.fillStyle = '#f3c86a'; ctx.font = '9px Cubic11, sans-serif'; ctx.fillText('♪', x + 14, 24); } },
   read(h, now){ rHome(h, now); const x = h.house ? 58 : 38; drawSprite(ctx, h, x, 47, false, now, { moving:false, expr:'happy', noEmo:true });   // v17.90：在家看書（書本 8×6）
     const t = Math.floor(now / 2500) % 4 === 3; pR(x + 2, 34, 9, 7, '#3f2631'); pR(x + 3, 35, 7, 5, t ? '#f4eee0' : '#e84537'); pR(x + 4, 35, 5, 5, '#f4eee0'); pR(x + 6, 35, 1, 5, '#8b9bb4'); pR(x + 4, 37, 2, 1, '#8b9bb4'); pR(x + 7, 37, 2, 1, '#8b9bb4');
     if (hx(h, 'O') >= .6 && Math.floor(now / 4000) % 3 === 0) emoAt('想到了', x, 26, now % 4000); },
@@ -2312,6 +2380,9 @@ function pipCap(h, c){ const n = h.name, p = h.married && h.partner && npc(h.par
     case 'tavern': return mood === 0 ? `${n}一個人在酒館喝悶酒` : `${n}在酒館喝一杯`;
     case 'clinic': return `${n}躺在診所的病床上`;
     case 'read': return `${n}在家看書`;
+    case 'meal': return hourOf() < 12 ? `${n}在吃早餐` : `${n}在吃晚餐`;
+    case 'tmeal': return `${n}在酒館吃晚餐`;
+    case 'bath': return mood === 0 ? `${n}泡在澡盆裡發呆` : `${n}在洗澡，哼著歌`;
     case 'banquet': return `${n}在王都的貴族晚宴`;
     case 'trial': return `新藥試驗中……${n}有點緊張`;
     case 'office': return `${n}在事務所`;

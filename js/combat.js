@@ -169,6 +169,7 @@ function step2(){
   if (h.target && h.target.elite) { h.target = null; h.fighting = false; }
   if (Math.hypot(h.tx - h.x, h.ty - h.y) > 8 && !h.fighting) return;   // 還在路上
   const Z = ZONES[h.zone], r = ratio(h, Z.D);
+  if (!h.target && typeof routineNow === 'function' && routineNow(h) === 'lunch') { h.fighting = false; lunchSay(h); return; }   // v18.22：午餐時間，打完這隻就坐下吃便當
   if (!h.target) { pickTarget(h); if (!h.target) return; if (!offline && Math.hypot(h.target.x - h.x, h.target.y - h.y) > 60) return; }   // 下一隻就在旁邊：這次交手直接打（遠的話先走過去）
   if (RANGED(h) && h.target.fresh && !offline && Math.abs(h.x - h.target.x) < monHalf(zoneMon(h.zone)) + 13 + RANGE_FAR - 6) { const t = performance.now(); if (!h.rgT) h.rgT = t; if (t - h.rgT < 2000) return; }   // v18.17 遠程：還在退到射程的路上（最多等 2 秒）
   h.rgT = 0;
