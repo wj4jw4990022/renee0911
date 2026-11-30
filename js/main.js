@@ -188,14 +188,14 @@ function simulate(dt){
   }
 }
 // v17.101：有事慢、沒事快。畫面上有演出時時鐘放慢到 1/3，讓動畫演完；問你問題時時鐘停住（等你回答或 15 秒到）
-const SLOW_MUL = 1 / 3, TRAIN_FAST = 3;
+const SLOW_MUL = 1 / 3, TRAIN_FAST = 3, FIXED_FAST = 5;   // v18.28 開發者：畫面固定時一個月約 20 秒（輕傷約 30 秒）
 function slowMul(){
   if (offline || !S) return 1;
   try {
     const h = H(), now = performance.now(); if (!h) return 1;
     if (S.q) return 0;
     if (h.act === 'train') return TRAIN_FAST;
-    if (h.act === 'bed' || heroHidden(h)) return TRAIN_FAST;   // v18.26 開發者：住院、回老家、失蹤、私事、臥底……畫面固定時快轉（一個月約 35 秒）   // v18.8 開發者：特訓一個月約 40 秒（1 倍速）
+    if (h.act === 'bed' || heroHidden(h)) return FIXED_FAST;   // v18.26 開發者：住院、回老家、失蹤、私事、臥底……畫面固定時快轉   // v18.8 開發者：特訓一個月約 40 秒（1 倍速）
     if (typeof ELX !== 'undefined' && ELX) return SLOW_MUL;   // 精英怪對戰
     if (hfxOn(h, now, .9) || scnFxOn(h, now) || ambFx(h, now)) return SLOW_MUL;   // 打怪交手、任務演出、路上遭遇（v18.12：一次交手只揮 1 下，慢動作 0.9 秒就夠，一天的長度和原本差不多）
     if (CH) return SLOW_MUL;   // 抓小偷
