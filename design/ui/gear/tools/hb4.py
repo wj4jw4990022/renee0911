@@ -1,0 +1,19 @@
+exec(open('/tmp/ic/hb2.py').read().split('render([')[0])
+E=[
+"................",
+"................",
+"................",
+"....kkkkkkkk....",
+"..kkccccccccckk.",
+".kcck......kcckk",
+"kbck........kcbk",
+"kak..kkkkkk..kak",
+"kaakkwppppqkkaak",
+"kaaakpoppoqkaabk",
+".kaakppppppkabkk",
+"..kkkqqqqqrkkkbk",
+".....kkkkkkk.kbk",
+"............kbck",
+"............kck.",
+".............k.."]
+render([('E 原色',mk(E)),('E 紅',mk(E,AB['cri'])),('E 綠',mk(E,AB['reg'])),('E 藍',mk(E,AB['mp']))],'/tmp/sk/headband4.png')

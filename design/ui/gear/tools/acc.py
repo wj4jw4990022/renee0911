@@ -1,0 +1,40 @@
+exec(open('/tmp/ic/hb2.py').read().split('render([')[0])
+GOLD=['#fff3c4','#ffd75a','#c8961e']
+RING=[
+"................",
+"................",
+"......kkkk......",
+".....kwggbk.....",
+"....kgwggbbk....",
+"....kkkggbkk....",
+"...kyykkkkyyk...",
+"..kyykk..kkzyk..",
+"..kyk......kzk..",
+"..kyk......kzk..",
+"..kyk......kzk..",
+"..kyyk....kzzk..",
+"...kyykkkkzzk...",
+"....kkyyzzkk....",
+"......kkkk......",
+"................"]
+NECK=[
+"................",
+"..kk........kk..",
+".kyk........kyk.",
+".kyk........kyk.",
+".kyk........kyk.",
+"..kyk......kyk..",
+"..kyk......kyk..",
+"...kyk....kyk...",
+"....kykkkkyk....",
+".....kykkyk.....",
+"....kkwggbkk....",
+"...kwwggggbbk...",
+"...kgggggggbk...",
+"....kggggbbk....",
+".....kkbbkk.....",
+"......kkkk......"]
+def mk2(T,c):
+    return thick(fromT(T,{'k':K,'y':GOLD[1],'z':GOLD[2],'w':c[0],'g':c[1],'b':c[2]}))
+WH=['#ffffff','#e6ecf5','#8b9bb4']
+render([('戒指 無附帶',mk2(RING,WH)),('戒指 紅',mk2(RING,AB['cri'])),('戒指 綠',mk2(RING,AB['reg'])),('項鍊 無附帶',mk2(NECK,WH)),('項鍊 紅',mk2(NECK,AB['cri'])),('項鍊 綠',mk2(NECK,AB['reg']))],'/tmp/sk/acc.png')

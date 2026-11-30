@@ -1,0 +1,37 @@
+exec(open('/tmp/ic/hb2.py').read().split('render([')[0])
+C=[
+"................",
+"................",
+"................",
+"................",
+".....kkkkkk.....",
+".kkkkwppppqkkkk.",
+"kaaakpoppoqkaaak",
+"kaaakpppppqkaabk",
+"kbbbkpkkkkqkbbck",
+"kcccckqqqrkkkckk",
+".kkkkkkkkkkkkcbk",
+"...........kbkck",
+"..........kbk.kck",
+".........kbk...kk",
+".........kk......",
+"................"]
+D=[
+"................",
+"................",
+"................",
+"................",
+"................",
+"kkkkkkkkkkkkkk..",
+"kaaaakwwpqkaabk.",
+"kaaaakpkpqkaabkk",
+"kbbbbkppppkbbckbk",
+"kcccckqqqrkcckbck",
+"kkkkkkkkkkkkkbck",
+"............kbck",
+"...........kbck.",
+"...........kbk..",
+"............k...",
+"................"]
+D=[r[:16].ljust(16,'.') for r in D]
+render([('C 原色',mk(C)),('C 紅',mk(C,AB['cri'])),('C 綠',mk(C,AB['reg'])),('D 原色',mk(D)),('D 紅',mk(D,AB['cri'])),('D 綠',mk(D,AB['reg']))],'/tmp/sk/headband3.png')
