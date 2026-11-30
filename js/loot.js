@@ -10,8 +10,8 @@ const SLOT_BASE = { body:{ k:'df', v:[4, 8, 12, 17, 22, 27, 32] }, head:{ k:'hpp
  
   foot:{ k:'aspd', v:[2, 3, 5, 6.5, 8, 10, 12], k2:'eva', v2:[1, 1.5, 2, 3, 4, 5, 6] }, acc:{ k:'reg', v:[1, 1.5, 3, 4, 5, 6.5, 8], k2:'mp', v2:[4, 6, 8, 11, 14, 17, 20] } };
 const SUB_BASE = { shield:{ k:'blk', v:[4, 6, 8, 10, 12, 14, 16] }, quiver:{ k:'cmb', v:[3, 4.5, 6, 8, 10, 12, 14] }, book:{ k:'cri', v:[2, 3, 4, 5.5, 7, 8.5, 10], k2:'mp', v2:[6, 9, 12, 16, 20, 25, 30] } };
-const SLOT_N = { w:'武器', body:'衣服', head:'頭盔', hand:'手套', foot:'鞋子', acc:'飾品', sub:'副手' };
-const SLOTS7 = ['w', 'body', 'head', 'hand', 'foot', 'acc', 'sub'];
+const SLOT_N = { w:'武器', body:'衣服', head:'護額', hand:'手套', foot:'鞋子', acc:'戒指', acc2:'戒指', sub:'副手' };   // v18.17：頭盔改護額、飾品＝戒指（可以戴兩個）
+const SLOTS7 = ['w', 'body', 'head', 'hand', 'foot', 'acc', 'acc2', 'sub'];   // acc2＝第二個戒指（舊存檔沒有，原本的飾品在第一格）
 const XPOOL = ['df', 'aspd', 'hit', 'cri', 'eva', 'cmb', 'reg', 'hpp', 'mp'];
 const CHEST = [{ n:'木箱', p:1, ic:'wood' }, { n:'銀箱', p:.8, ic:'silver' }, { n:'金箱', p:.5, ic:'gold' }];
 const CHEST_Z = [[.9, .1, 0], [.9, .1, 0], [.6, .35, .05], [.6, .35, .05], [.3, .5, .2], [.3, .5, .2], [0, .5, .5]];
@@ -33,7 +33,7 @@ function keySvg(broken, s = 3){ const rows = broken ? ['.kkk...', 'kyyyk..', 'ky
 const wpick = ps => { let x = Math.random(), i = 0; for (; i < ps.length - 1; i++) { if (x < ps[i]) return i; x -= ps[i]; } return i; };
 const mainKey = (h, it) => it.slot === 'w' ? 'atk' : it.slot === 'sub' ? (SUB_BASE[subOf(h)] || {}).k : SLOT_BASE[it.slot].k;
 function rollItem(h, z, c){
-  const slots = SLOTS7.filter(s => s !== 'sub' || subOf(h)), slot = pick(slots), it = { slot, z, c, x:[], f:0 };
+  const slots = SLOTS7.filter(s => s !== 'acc2' && (s !== 'sub' || subOf(h))), slot = pick(slots), it = { slot, z, c, x:[], f:0 };
   const own = slot === 'w' ? 'atk' : slot === 'sub' ? SUB_BASE[subOf(h)].k : SLOT_BASE[slot].k;
   for (let i = 0; i < COL_EXTRA[c]; i++) { const k = pick(XPOOL.filter(k => k !== own && !it.x.some(e => e[0] === k))), [a, b] = COL_RANGE[c]; it.x.push([k, ri(a, b) * (k === 'hpp' || k === 'mp' ? 2 : 1)]); }
   return it;
@@ -57,7 +57,7 @@ function gearOf(h){
   ['head', 'hand', 'foot', 'acc', 'sub'].forEach(s => { const e = eq[s]; g[s] = e && e.m ? { slot:s, z:zOf(e.m), c:cOf(e.r), x:e.x || [], f:0 } : (e && e.r ? { slot:s, z:0, c:cOf(e.r), x:e.x || [], f:0 } : null); });
   h.gear = g; return g;
 }
-function equipItem(h, it){ const g = gearOf(h), old = g[it.slot]; g[it.slot] = it; if (it.slot === 'w') { h.wpn = ZMAT[it.z]; h.wf = it.f || 0; } if (it.slot === 'body') { h.arm = ZMAT[it.z]; h.af = it.f || 0; } return old; }
+function equipItem(h, it, sl = slotFor(h, it)){ const g = gearOf(h), old = g[sl]; g[sl] = it; if (it.slot === 'w') { h.wpn = ZMAT[it.z]; h.wf = it.f || 0; } if (it.slot === 'body') { h.arm = ZMAT[it.z]; h.af = it.f || 0; } return old; }
 const recycleP = it => it ? Math.round(20 * Math.pow(1 + it.z, 1.6) * [1, 2, 4, 8, 16][it.c] * (1 + (it.f || 0) * .2)) : 0;
 const forgeP = it => Math.round((60 + 50 * (it.f || 0)) * (1 + it.z) * (1 + it.c * .3));
 // 魔力
@@ -86,44 +86,106 @@ function openChest(id){ const h = H(); S.ware = S.ware || []; const i = S.ware.f
   if (ch.t === 2 && chance(.1)) { const before = h.charms.length; findTreasure(clamp(ch.z, 0, 6)); renderAll(); openPop(`<div style="text-align:center">${chestSvg(ch.t, 6, true)}<div class="f16" style="margin-top:6px">${h.charms.length > before ? `開出了寶物「${TREASURES[h.charms[h.charms.length - 1]].n}」！` : '開出了寶物（帶不下，換成錢了）'}</div></div>`, '開箱', IC('寶物', 2), true); return; }
   const it = rollItem(h, ch.z, wpick(CHEST_COL[ch.t])); showLoot(h, it, ch);
 }
+// ---------- v18.17 裝備圖示（11/30 定案，design-wip design/ui/gear/tools/final.py 產生） ----------
+// 邊框顏色＝等級；圖示顏色＝附帶能力裡數值最大的那項（血量、魔力先除 2 再比），沒有附帶＝原本的材質色。'1''2''3'＝換色的亮／中／暗
+const GEARIC = /*GEARIC*/{"onehand":{"r":["......aaaa......",".....aaaaaa.....","....aaabcaaa....","....aabbccaa....","....aabbccaa....","....aabbccaa....","....aabbccaa....","....aabbccaa....","....aabbccaa....","....aabbccaa....","....aaa22aaa....","....aa1111aa....","....aaaddaaa....",".....aaddaa.....",".....aaaaaa.....","......aaaa......"],"p":{"a":"#3f2631","b":"#8b9bb4","c":"#c0cbdc","d":"#bd6c4a"},"d":["#c0cbdc","#8b9bb4","#52607c"]},"twohand":{"r":["......aaaa......",".....aaaaaa.....","....aaabcaaa....","....aabbccaa....","....aabbccaa....","....aabbccaa....","....aabbccaa....","....aabbccaa....","....aabbccaa....","...aaabbccaaa...","...aaaa11aaaa...","...aadd22ddaa...","...aaaabbaaaa...","....aaabbaaa....",".....aaaaaa.....","......aaaa......"],"p":{"a":"#3f2631","b":"#bd6c4a","c":"#eaa56c","d":"#c0cbdc"},"d":["#c0cbdc","#8b9bb4","#52607c"]},"lance":{"r":[".......aaa......","......aaaaa.....",".....aaabaa.....",".....aabbaa.....","....aaabbaaa....","....aa2bb2aa....","....aaaccaaa....",".....aaddaa.....",".....aaddaa.....",".....aaedaa.....",".....aadeaa.....",".....aaedaa.....",".....aadeaa.....",".....aaddaa.....",".....aaaaaa.....","......aaaa......"],"p":{"a":"#3f2631","b":"#c0cbdc","c":"#763b36","d":"#bd6c4a","e":"#eaa56c"},"d":["#c0cbdc","#8b9bb4","#52607c"]},"dagger":{"r":["................","................",".......aaa......","......aaaaa.....",".....aaabaa.....",".....aabbaa.....",".....aabbaa.....",".....aabbaa.....",".....aabbaa.....","....aaa22aaa....","....aa1111aa....","....aaaccaaa....",".....aaccaa.....",".....aaaaaa.....","......aaaa......","................"],"p":{"a":"#3f2631","b":"#c0cbdc","c":"#bd6c4a"},"d":["#c0cbdc","#8b9bb4","#52607c"]},"bow":{"r":["...aaaaaa.......","..aaaaaaaaa.....","..aabcbbaaaa....","..aabcbbbbaaa...","..aaadabbbbaa...","...aacaaaeeaaa..","...aacaaaa11aa..","...aaca.aa22aa..","...aaca.aa22aa..","...aacaaaa11aa..","...aacaaaeeaaa..","..aaadabbbbaa...","..aabcbbbbaaa...","..aabcbbaaaa....","..aaaaaaaaa.....","...aaaaaa......."],"p":{"a":"#3f2631","b":"#bd6c4a","c":"#c0cbdc","d":"#8b9bb4","e":"#763b36"},"d":["#c0cbdc","#8b9bb4","#52607c"]},"staff":{"r":["......aaaa......",".....aaaaaa.....",".....aa12aa.....","....aaa12aaa....","....aab12baa....","....aab12baa....","....aacbbcaa....","....aaaddaaa....",".....aabbaaa....",".....aaabbaa....","....aaabbbaa....","....aabbbaaa....","....aabbaaa.....","....aaabbaa.....",".....aaaaaa.....","......aaaa......"],"p":{"a":"#3f2631","b":"#bd6c4a","c":"#eaa56c","d":"#763b36"},"d":["#ffffff","#e6ecf5","#8b9bb4"]},"rod":{"r":["......aaaa......",".....aaaaaa.....",".....aa12aa.....","....aaa12aaa....","....aab12baa....","....aab12baa....","....aacbbcaa....","....aaaddaaa....",".....aabbaa.....",".....aabbaa.....",".....aabbaa.....",".....aaccaa.....",".....aabbaa.....",".....aabbaa.....",".....aaaaaa.....","......aaaa......"],"p":{"a":"#3f2631","b":"#bd6c4a","c":"#eaa56c","d":"#763b36"},"d":["#ffffff","#e6ecf5","#8b9bb4"]},"xbow":{"r":["................","................","..aaaaaaaaaaaa..",".aaaaaaaaaaaaaa.","aabccccccccccbaa",".aaaaaaddaaaaaa.","..aaaaaddaaaaa..","....aad11daa....","....aad22daa....",".....aaddaa.....",".....aaddaa.....",".....aaddaa.....",".....aaeeaa.....","......aaaa......",".......aa.......","................"],"p":{"a":"#3f2631","b":"#8b9bb4","c":"#c0cbdc","d":"#bd6c4a","e":"#eaa56c"},"d":["#c0cbdc","#8b9bb4","#52607c"]},"darts":{"r":[".......aa.......","......aaaa......",".....aabbaa.....",".....aabcaa.....","....aabbccaa....","....aabbccaa....",".....aabcaa.....","......aaaa......",".....aa12aa.....",".....aa21aa.....",".....aa12aa.....","......aaaa......",".....aaccaa.....","....aacaacaa....",".....aaccaa.....","......aaaa......"],"p":{"a":"#3f2631","b":"#c0cbdc","c":"#8b9bb4"},"d":["#d2884a","#a0522d","#763b36"]},"shield":{"r":["..aaaaaaaaaaaa..",".aaaaaaaaaaaaaa.","aa22bbbbbbbb22aa","aa22bbbbbbbb22aa","aabbbbbb2222bbaa","aabbbbbb2222bbaa","aabbbbbb2222bbaa","aabbbbbb2222bbaa","aabb2222bbbbbbaa","aabb2222bbbbbbaa","aabb2222bbbbbbaa","aabb2222bbbbbbaa",".aaabbbbbbbbaaa.","..aabbbbbbbbaa..","...aaaaaaaaaa...","....aaaaaaaa...."],"p":{"a":"#3f2631","b":"#c0cbdc"},"d":["#c0cbdc","#8b9bb4","#52607c"]},"quiver":{"r":["..........aaaaaa",".........aaaaaaa","........aaabbbaa","........aabbbbaa","........aaacbbaa",".......aaacabaaa","......aaacaaaaa.","...aaaaacaaaaa..",".aaaaaacaaa.....","aaaa22caaa......","aa222c2aa.......","aaa2a22aa.......",".aaa22aaa.......","..aaa2aa........","...aaaaa........","....aaa........."],"p":{"a":"#3f2631","b":"#c0cbdc","c":"#bd6c4a"},"d":["#c0cbdc","#8b9bb4","#52607c"]},"book":{"r":["..aaaaaaaaaaaa..",".aaaaaaaaaaaaaa.",".aa3111111111aa.",".aa3111111112aa.",".aa3111bb1112aa.",".aa311bccb112aa.",".aa31bccccb12aa.",".aa31bccccb12aa.",".aa311bccb112aa.",".aa3111bb1112aa.",".aa3111111112aa.",".aa3111111112aa.",".aa3aaaaaaaaaaa.",".aa3bbbbbbbbbaa.",".aaaaaaaaaaaaaa.","..aaaaaaaaaaaa.."],"p":{"a":"#3f2631","b":"#ffffff","c":"#fac846"},"d":["#d2884a","#a0522d","#763b36"]},"head":{"r":["................","................","................",".....aaaaaa.....",".aaaaaaaaaaaaaa.","aaaaabcddceaaaaa","a111adddddea111a","a111adddddea112a","a222adcddcea223a","a3333aeeecaaa3aa","aaaaaaaaaaaaa32a",".aaaaaaaaaaa2a3a",".........aa2aaa3","........aa2aa.aa","........aaaa...a",".........aa....."],"p":{"a":"#3f2631","b":"#e6ecf5","c":"#52607c","d":"#c0cbdc","e":"#8b9bb4"},"d":["#d2884a","#a0522d","#763b36"]},"body":{"r":["....aaa..aaa....","...aaaaaaaaaa...","..aabbbaabbbaa..",".aa222baab222aa.","aab2222cc2222baa","aab2a22aa22a2baa","aaaaa22cc22aaaaa",".aaaa22aa22aaaa.","...aa22cc22aa...","...aaddeeddaa...","...aa222222aa...","..aa22222222aa..","..aaf222222faa..","..aaaaaaaaaaaa..","...aaaaaaaaaa...","................"],"p":{"a":"#3f2631","b":"#e2d2aa","c":"#dcc896","d":"#50321c","e":"#f2c14e","f":"#704424"},"d":["#c0844e","#966036","#7a4a2a"]},"hand":{"r":[".....aa.aa.aa...","....aaaaaaaaaa..","...aa12a12a12aa.","...aa12a12a12aa.","...aa12a12a12aa.","..aaa12a12a12aa.",".aaaa111111112aa","aa12a111111112aa","aa111111111112aa",".aa11111111112aa","..aa111111112aa.","...aa33333333aa.","...aa33333333aa.","...aa33333333aa.","....aaaaaaaaaa..",".....aaaaaaaa..."],"p":{"a":"#3f2631"},"d":["#d2884a","#a0522d","#763b36"]},"foot":{"r":["................",".....aaaaa......","....aaaaaaa.....","....aa3333aa....","....aa3333aa....","....aa1b12aa....","....aa1112aaa...","....aa1112aaaa..","....aa1111122aa.","...aa111111222aa","...aa111111112aa","...aa333333333aa","....aaaaaaaaaaa.",".....aaaaaaaaa..","................","................"],"p":{"a":"#3f2631","b":"#ffffff"},"d":["#d2884a","#a0522d","#763b36"]},"acc":{"r":["................","......aaaa......",".....aaaaaa.....","....aa1223aa....","...aa212233aa...","...aaaa223aaa...","..aabbaaaabbaa..",".aabbaaaaaacbaa.",".aabaaa..aaacaa.",".aabaa....aacaa.",".aabaa....aacaa.",".aabbaaaaaaccaa.","..aabbaaaaccaa..","...aaabbccaaa...","....aaaaaaaa....","......aaaa......"],"p":{"a":"#3f2631","b":"#ffd75a","c":"#c8961e"},"d":["#ffffff","#e6ecf5","#8b9bb4"]}}/*END*/;
+const GEAR_AB = { cri:['#ff8a7a', '#e84537', '#a8281f'], reg:['#8ee08a', '#3fae4a', '#25723a'], mp:['#8fc8ff', '#2f7fe0', '#1d4f9c'], hit:['#e0a8f0', '#a85cd0', '#6e3a96'],
+  eva:['#a8f4ff', '#43c8e0', '#1e8aa0'], aspd:['#ffec96', '#fac846', '#c8961e'], cmb:['#ffc07a', '#f08a2a', '#b05a14'], df:['#7a8296', '#4a5068', '#2a2e40'], hpp:['#ffc4dc', '#f07aa8', '#b04a78'] };
+const topAb = it => { let b = null, bv = -1; (it && it.x || []).forEach(([k, v]) => { const w = k === 'hpp' || k === 'mp' ? v / 2 : v; if (GEAR_AB[k] && w > bv) { bv = w; b = k; } }); return b; };
+const icKey = (h, sl) => sl === 'w' ? wTypeOf(h) : sl === 'sub' ? subOf(h) : sl === 'acc2' ? 'acc' : sl;
+const GIC_URL = {};
+function gearGrid(key, ab){ const ic = GEARIC[key]; if (!ic) return null; const c3 = ab ? GEAR_AB[ab] : ic.d;
+  return ic.r.map(r => [...r].map(ch => ch === '.' ? null : '123'.includes(ch) ? c3[+ch - 1] : ic.p[ch])); }
+function gearURL(key, ab){ const k = key + '|' + ab; if (GIC_URL[k]) return GIC_URL[k]; const g = gearGrid(key, ab); if (!g) return '';
+  const cv = document.createElement('canvas'); cv.width = 16; cv.height = 16; const x = cv.getContext('2d');
+  g.forEach((r, y) => r.forEach((c, xx) => { if (c) { x.fillStyle = c; x.fillRect(xx, y, 1, 1); } })); return GIC_URL[k] = cv.toDataURL(); }
+const gearImg = (h, sl, it, z = 48) => `<img src="${gearURL(icKey(h, sl), topAb(it))}" width="${z}" height="${z}" alt="" style="image-rendering:pixelated;display:block">`;
+// 戒指兩格：有空格放空格；都戴著就換掉比較弱的那個
+function slotFor(h, it){ if (it.slot !== 'acc') return it.slot; const g = gearOf(h); if (!g.acc) return 'acc'; if (!g.acc2) return 'acc2';
+  const p = sl => { const o = g[sl]; g[sl] = it; const v = power2(h); g[sl] = o; return v; }; return p('acc2') >= p('acc') ? 'acc2' : 'acc'; }
+// 裝備頁中間的勇者：只畫手上的武器（11/30 13:59）
+function dollImg(h){   // 衣服照職業、頭部統一（不戴帽子）；武器拿在身體右邊、壓到手一點點像握著（11/30 16:13、16:16）
+  const B = kenGrid(h, null), W = 40, o = document.createElement('canvas'); o.width = W; o.height = 20; const c = o.getContext('2d');
+  const put = (G, ox, oy) => G.forEach((r, y) => r.forEach((col, x) => { if (col) { c.fillStyle = col; c.fillRect(ox + x, oy + y, 1, 1); } }));
+  put(B, 2, 2); let br = 0; B.forEach(r => r.forEach((col, x) => { if (col) br = Math.max(br, x); }));
+  const g = gearOf(h).w && gearGrid(wTypeOf(h), topAb(gearOf(h).w));
+  if (g) { let lx = 16, wb = 0; g.forEach((r, y) => r.forEach((col, x) => { if (col) { lx = Math.min(lx, x); wb = Math.max(wb, y); } })); const bow = ['bow', 'xbow'].includes(wTypeOf(h)); put(g, 2 + br - lx - (bow ? 2 : 4), 2 + 15 - wb); }   // 往左壓 4 格（弓 2 格），像握在手上（16:16）
+  const d = c.getImageData(0, 0, W, 20).data; let x0 = W, y0 = 20, x1 = 0, y1 = 0;
+  for (let y = 0; y < 20; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 10) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const w = x1 - x0 + 1, hh = y1 - y0 + 1, t = document.createElement('canvas'); t.width = w; t.height = hh; t.getContext('2d').drawImage(o, x0, y0, w, hh, 0, 0, w, hh); return { u:t.toDataURL(), w, h:hh }; }
+
+// ---------- 開箱 ----------
+// 卡片上每項能力：同名的加總後跟另一件比，高＝綠字、低＝紅字（11/30 13:57）
+const sumsOf = (h, it) => { const m = {}; if (it) [...itemMain(h, it), ...(it.x || [])].forEach(([k, v]) => { const n = k === 'atkx' ? '威力' : STAT_N[k] || k; m[n] = (m[n] || 0) + v; }); return m; };
+function lootCard(h, t, it, sl, vs){ const col = it ? ICOL[it.c] : ICOL[0], me = sumsOf(h, it), ot = vs !== undefined ? sumsOf(h, vs) : null;
+  const lines = it ? itemTxt(h, it).split('・').map(s => { const n = s.split(' ')[0]; if (!ot) return `<div class="f14">${s}</div>`; const a = me[n] || 0, b = ot[n] || 0;
+    return `<div class="f14${a > b + 1e-6 ? ' cg' : a < b - 1e-6 ? ' cr' : ''}"${a !== b ? ' style="font-weight:bold"' : ''}>${s}</div>`; }).join('') : '<div class="f14 mu">（沒有）</div>';
+  return `<div class="pb" style="flex:1;min-width:0;padding:8px;background:#fff8e8;box-shadow:inset 0 0 0 3px ${it ? col.c : '#c9b28a'};display:flex;flex-direction:column;gap:3px">
+    <div class="f14 mu">${t}</div><div class="ofr" style="gap:6px"><span class="pb ns cbx" style="width:44px;height:44px;max-width:none;flex:none">${it ? gearImg(h, sl, it, 32) : ''}</span>
+    <div style="min-width:0"><b class="f16" style="color:${col.tx}">${it ? esc(itemName(h, it)) : SLOT_N[sl]}</b><div class="f14 mu">${it ? col.n : ''}</div></div></div>${lines}</div>`; }
 function showLoot(h, it, ch){
-  const cur = gearOf(h)[it.slot], ds = statDiff(h, () => { gearOf(h)[it.slot] = it; }), col = ICOL[it.c];
-  const html = `<div style="text-align:center;margin-bottom:6px">${chestSvg(ch.t, 6, true)}<div class="f14 mu">打開了${CHEST[ch.t].n}</div></div>
-    <div class="pb" style="border:3px solid ${col.c};box-shadow:0 0 0 2px #3b2616 inset;padding:8px;background:#fff8e8">
-      <div class="ofr" style="gap:8px"><b class="f22" style="color:${col.tx}">${col.n} ${esc(itemName(h, it))}</b></div>
-      <div class="f14 mu">${ZONES[it.z].n}・${SLOT_N[it.slot]}</div><div class="f14">${itemTxt(h, it) || ''}</div>
-      <div class="f14" style="margin-top:4px">${diffTxt(ds)}</div></div>
-    <div class="f14 mu" style="margin:6px 0">跟身上的「${cur ? ICOL[cur.c].n + ' ' + esc(itemName(h, cur)) : '（沒有）'}」比</div>
-    <div class="ofr" style="gap:8px"><button class="pb au" id="lootEq" style="flex:1;min-height:48px;font-size:16px;padding:4px 6px">換上${cur ? `（舊的回收 +${fmt(recycleP(cur))} 金）` : ''}</button><button class="pb" id="lootRc" style="flex:1;min-height:48px;font-size:16px;padding:4px 6px">回收（+${fmt(recycleP(it))} 金）</button></div>`;
+  const sl = slotFor(h, it), cur = gearOf(h)[sl], two = it.slot === 'acc' && gearOf(h).acc && gearOf(h).acc2;
+  const html = `<div style="text-align:center;margin-bottom:6px">${chestSvg(ch.t, 6, true)}<div class="f14 mu">打開了${CHEST[ch.t].n}・${ZONES[ch.z].n}</div></div>
+    <div class="ofr" style="gap:6px;align-items:stretch">${lootCard(h, two ? '身上（比較弱的戒指）' : '身上', cur, sl)}<b class="f22" style="align-self:center">→</b>${lootCard(h, '新的', it, sl, cur || null)}</div>
+    <div style="height:8px"></div>
+    <div class="ofr" style="gap:8px"><button class="pb au" id="lootEq" style="flex:1;min-height:52px;font-size:16px;padding:4px 6px">換上${cur ? `<div class="f14">舊的回收 +${fmt(recycleP(cur))} 金</div>` : ''}</button><button class="pb" id="lootRc" style="flex:1;min-height:52px;font-size:16px;padding:4px 6px">不換<div class="f14">新的回收 +${fmt(recycleP(it))} 金</div></button></div>`;
   openPop(html, '開箱', IC('寶物', 2), true);
   $('popOk').style.display = 'none';
-  $('lootEq').onclick = () => { const old = equipItem(h, it); if (old) { const g = recycleP(old); S.gold += g; } adj('mood', 4); say(`${itemName(h, it)}！謝謝老闆`); closeMission(); renderAll(); save(); };
+  $('lootEq').onclick = () => { const p0 = Math.round(power(h)), old = equipItem(h, it, sl); if (old) S.gold += recycleP(old); adj('mood', 4); say(`${itemName(h, it)}！謝謝老闆`); closeMission(); renderAll(); save();
+    const d = Math.round(power(h)) - p0; if (d) pwAnim(p0, d); };
   $('lootRc').onclick = () => { S.gold += recycleP(it); closeMission(); renderAll(); save(); };
+}
+// 按「換上」後：戰力旁邊跳「戰力 ▲N」往上飄、數字跳一下並滾到新值（減少＝紅色 ▼）
+function pwAnim(p0, d){ const pw = document.getElementById('gpw'); if (!pw) return; const r = pw.getBoundingClientRect(), up = d > 0;
+  const f = document.createElement('div'); f.className = 'pwfly ' + (up ? 'up' : 'dn'); f.textContent = `戰力 ${up ? '▲' : '▼'}${Math.abs(d)}`;
+  f.style.right = (innerWidth - r.right) + 'px'; f.style.top = (r.top + 18) + 'px'; document.body.appendChild(f); setTimeout(() => f.remove(), 1500);
+  pw.classList.remove('pwbump'); void pw.offsetWidth; pw.classList.add('pwbump'); pw.style.color = up ? '#2e9e4a' : '#d03c32';
+  const t0 = performance.now(), tick = () => { if (!pw.isConnected) return; const k = Math.min(1, (performance.now() - t0) / 600); pw.textContent = fmt(Math.round(p0 + d * k)); if (k < 1) requestAnimationFrame(tick); else setTimeout(() => { pw.style.color = ''; }, 600); }; tick(); }
+
+// ---------- 點格子：詳細、強化、回收 ----------
+const FORGE_TXT = { w:'攻擊 +6%', body:'防禦 +10%', head:'血量 +10%', hand:'爆擊、命中 +10%', foot:'攻速、閃避 +10%', acc:'回復、魔力 +10%', acc2:'回復、魔力 +10%' };
+function gearPop(sl){ const h = H(), it = gearOf(h)[sl]; if (!it) return; const col = ICOL[it.c], p = forgeP(it), top = (it.f || 0) >= 10;
+  const sub = SUB_BASE[subOf(h)], ft = sl === 'sub' ? `${STAT_N[sub.k] || sub.k}${sub.k2 ? '、' + STAT_N[sub.k2] : ''} +10%` : FORGE_TXT[sl];
+  openPop(`<div class="ofr" style="gap:10px"><span class="pb ns cbx" style="width:66px;height:66px;max-width:none;flex:none;box-shadow:inset 0 0 0 3px ${col.c}">${gearImg(h, sl, it, 48)}</span>
+    <div style="min-width:0"><b class="f22" style="color:${col.tx}">${esc(itemName(h, it))}</b><div class="f14 mu">${col.n}・${ZONES[it.z].n}・${sl === 'sub' ? (SUB2[subOf(h)] || {}).n || '副手' : SLOT_N[sl]}</div></div></div>
+    <div class="pb ofc" style="margin:10px 0 0;background:#fff8e8">${itemTxt(h, it).split('・').map(t => `<div class="f16">${t}</div>`).join('')}</div>
+    <div class="f14 mu" style="margin:6px 0">${top ? '強化到頂了（+10）' : `強化一級：${ft}（最多 +10）`}</div>
+    <div class="ofr" style="gap:8px">${top ? '' : priceBtn(`id="gpF" style="flex:1;min-height:48px"`, p, S.gold < p, '強化 +1')}${sl === 'w' ? '<span class="f14 mu" style="flex:1">武器不能回收（換上新的時舊的才回收）</span>' : `<button class="pb" id="gpR" style="flex:1;min-height:48px;font-size:16px">回收（+${fmt(recycleP(it))} 金）</button>`}</div>`, SLOT_N[sl], IC('鐵匠', 2), true);
+  $('popOk').style.display = 'none';
+  const f = $('gpF'); if (f) f.onclick = () => { const p0 = Math.round(power(h)); forgeItem(sl); gearPop(sl); const d = Math.round(power(h)) - p0; if (d) pwAnim(p0, d); };
+  const r = $('gpR'); if (r) r.onclick = () => { const p0 = Math.round(power(h)); S.gold += recycleP(it); gearOf(h)[sl] = null; closeMission(); renderAll(); save(); const d = Math.round(power(h)) - p0; if (d) pwAnim(p0, d); };
 }
 function fixKey(){ if (!(S.keyBroken > 0) || S.gold < KEY_FIX) return; S.gold -= KEY_FIX; S.keyBroken--; S.keys = (S.keys || 0) + 1; renderAll(); }
 function forgeItem(slot){ const h = H(), it = gearOf(h)[slot]; if (!it || (it.f || 0) >= 10) return; const p = forgeP(it); if (S.gold < p) return; S.gold -= p; it.f = (it.f || 0) + 1;
   if (slot === 'w') h.wf = it.f; if (slot === 'body') h.af = it.f; affAdd('chen', 2); renderAll(); save(); }
-// 花錢頁：倉庫（鑰匙、寶箱）＋鐵匠（強化身上的裝備）
+
+// ---------- 花錢頁「裝備」：身上的裝備（勇者站中間）＋能力＋寶箱（11/30 12:31～13:59 定案，草圖 design-wip design/ui/gear/sketch/layout6.png） ----------
 function lootView(h){
-  S.ware = S.ware || []; h.bag = h.bag || []; const g = gearOf(h);
+  S.ware = S.ware || []; h.bag = h.bag || []; const g = gearOf(h), dl = dollImg(h), sc = Math.max(2, Math.floor(130 / dl.h));
+  const slot = s => { if (s === 'sub' && !subOf(h)) return '<span style="width:66px;height:66px;flex:none"></span>'; const it = g[s];
+    if (!it) return `<span class="pb ns cbx gslot"><span class="f14 gem">${s === 'sub' ? (SUB2[subOf(h)] || {}).n || '副手' : SLOT_N[s]}</span></span>`;   // 空格：淡字寫部位
+    return `<button class="pb ns cbx gslot" data-b="gs_${s}" style="box-shadow:inset 0 0 0 3px ${ICOL[it.c].c}" aria-label="${SLOT_N[s]}">${gearImg(h, s, it, 48)}${it.f ? `<b class="gplus">+${it.f}</b>` : ''}</button>`; };
+  const doll = `<div class="pb ofc"><div class="ofr"><b class="f16">身上的裝備</b><span class="rsp"></span><span class="ofl">${IC('戰力', 1)}<b class="f16" id="gpw">${fmt(Math.round(power(h)))}</b></span></div>
+    <div class="gdoll"><div class="gcol">${['head', 'body', 'foot'].map(slot).join('')}</div>
+      <div class="gmid"><div class="gman"><i></i><img src="${dl.u}" width="${Math.round(dl.w * sc)}" height="${Math.round(dl.h * sc)}" alt=""></div>
+        <b class="f16">${esc(h.name)}</b><span class="f14 mu">${esc(jobName2(h))} Lv${h.lv}</span>
+        <div class="ofr" style="gap:10px;margin-top:4px">${['w', 'sub'].map(slot).join('')}</div></div>
+      <div class="gcol">${['hand', 'acc', 'acc2'].map(slot).join('')}</div></div>
+    <div class="f14 mu" style="margin-top:6px">點格子看詳細、強化。外框顏色＝等級：<b style="color:${ICOL[0].tx}">白</b>・<b style="color:${ICOL[1].tx}">綠</b>・<b style="color:${ICOL[2].tx}">藍</b>・<b style="color:${ICOL[3].tx}">紫</b>・<b style="color:${ICOL[4].tx}">金</b></div></div>`;
+  const st = statPanel(h), stats = st.slice(0, st.indexOf('<div class="pb ofc"><b class="f16">技能</b>'));
   const chestRow = c => `<div class="ofr zr" style="gap:8px">${chestSvg(c.t, 3)}<div style="flex:1"><b class="f16">${CHEST[c.t].n}</b><div class="f14 mu">${ZONES[c.z].n}・成功率 ${Math.round(CHEST[c.t].p * 100)}%</div></div><button class="pb au" data-b="ck_${c.id}" ${(S.keys || 0) < 1 ? 'disabled' : ''} style="min-width:72px;min-height:40px;font-size:16px">開箱</button></div>`;
   const ware = [...S.ware].sort((a, b) => b.t - a.t || b.z - a.z);
-  const box = `<div class="pb ofc"><div class="ofr" style="gap:8px">${keySvg(false)}<b class="f16">鑰匙 ×${S.keys || 0}</b><span class="rsp"></span>${S.keyBroken ? `${keySvg(true)}<span class="f14">斷掉的 ×${S.keyBroken}</span>${priceBtn('data-b="kfix"', KEY_FIX, S.gold < KEY_FIX, '鎖匠修')}` : ''}</div>
-      <div class="f14 mu" style="margin-top:4px">打怪、做委託會撿到寶箱和鑰匙。銀箱、金箱不一定開得起來，失敗鑰匙會斷，箱子還在。</div></div>
-    <div class="pb ofc"><div class="ofr"><b class="f16">倉庫的寶箱</b><span class="rsp"></span><span class="f14 mu">${S.ware.length}／${WARE_MAX}・${esc(h.name)}身上 ${h.bag.length}／${BAG_MAX}</span></div>
-      ${ware.length ? ware.map(chestRow).join('') : '<div class="f14 mu">還沒有寶箱</div>'}
-      ${h.bag.length ? `<div class="f14 mu" style="margin-top:4px">${esc(h.name)}身上還背著 ${h.bag.length} 個（晚上回村會放進倉庫）</div>` : ''}</div>`;
-  const slotCard = s => { const it = g[s]; if (s === 'sub' && !subOf(h)) return ''; const col = it ? ICOL[it.c] : ICOL[0];
-    const can = it && (it.f || 0) < 10, p = it ? forgeP(it) : 0;
-    return `<div class="pb" style="border:3px solid ${col.c};padding:6px;background:#fff8e8;min-height:64px;display:flex;flex-direction:column;gap:2px"><div class="f14 mu">${SLOT_N[s]}</div><b class="f16" style="color:${it ? col.tx : '#8a8070'}">${it ? esc(itemName(h, it)) : '（沒有）'}</b><div class="f14">${it ? itemTxt(h, it) : ''}</div>
-      ${can ? `<div style="margin-top:auto">${priceBtn(`data-b="fg_${s}"`, p, S.gold < p, '強化 +1')}</div>` : it ? '<div class="f14 cg">強化到頂了</div>' : ''}</div>`; };
-  const smith = `<div class="pb ofc"><b class="f16">身上的裝備（鐵匠強化）</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">${SLOTS7.map(slotCard).join('')}</div>
-    <div class="f14 mu" style="margin-top:6px">外框顏色＝等級：<b style="color:${ICOL[0].tx}">白</b>・<b style="color:${ICOL[1].tx}">綠</b>・<b style="color:${ICOL[2].tx}">藍</b>・<b style="color:${ICOL[3].tx}">紫</b>・<b style="color:${ICOL[4].tx}">金</b>。武器每強化一級攻擊 +6%，其他主能力 +10%，最多 +10。</div></div>`;
-  return box + smith;
+  const box = `<div class="pb ofc"><div class="ofr" style="gap:8px"><b class="f16">寶箱</b><span class="f14 mu">${S.ware.length}／${WARE_MAX}</span><span class="rsp"></span>${keySvg(false)}<b class="f16">×${S.keys || 0}</b></div>
+      ${S.keyBroken ? `<div class="ofr zr" style="gap:8px">${keySvg(true)}<span class="f14" style="flex:1">斷掉的鑰匙 ×${S.keyBroken}</span>${priceBtn('data-b="kfix"', KEY_FIX, S.gold < KEY_FIX, '鎖匠修')}</div>` : ''}
+      ${ware.length ? ware.map(chestRow).join('') : '<div class="f14 mu">還沒有寶箱。打怪、做委託會撿到寶箱和鑰匙。</div>'}
+      ${h.bag.length ? `<div class="f14 mu" style="margin-top:4px">${esc(h.name)}身上還背著 ${h.bag.length}／${BAG_MAX} 個（晚上回村會放進倉庫）</div>` : ''}
+      <div class="f14 mu" style="margin-top:4px">銀箱、金箱不一定開得起來，失敗鑰匙會斷，箱子還在。</div></div>`;
+  return doll + stats + box;
 }
 function lootBuy(k){
   if (k.startsWith('ck_')) { openChest(+k.slice(3)); return true; }
   if (k === 'kfix') { fixKey(); return true; }
+  if (k.startsWith('gs_')) { gearPop(k.slice(3)); return true; }
   if (k.startsWith('fg_')) { forgeItem(k.slice(3)); return true; }
   return false;
 }

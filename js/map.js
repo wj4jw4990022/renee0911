@@ -950,29 +950,28 @@ const KEN_LONG = ['long', 'hime', 'wave', 'bob', 'twin', 'lowtail', 'ponytail', 
 const kenT = n => ART.ken[n];
 const kenAt = (n, x, y) => ART.ken[n][y * 16 + x];
 // 依每個人的資料拼出 16×16 的樣子（頭＋身體＋職業頭飾＋配件），回傳顏色陣列
-function kenGrid(h, expr){
+function kenGrid(h, expr){   // v18.17（11/30 16:13、16:24）：勇者頭部統一不戴帽子、頭飾；刺客改穿緊身灰黑衣（地圖、裝備頁一樣）
   const L = sprLooks(h), C = SPR_CLS[h.cls], age = h.age || 20, r = sprRng(sprHash(sprSeed(h) + '#k'));
   const style = h.record ? 'buzz' : L.style;
   let head = style === 'buzz' ? '07_02' : ['spiky', 'curly'].includes(style) ? '07_04' : KEN_LONG.includes(style) ? '08_03' : '07_01';
   if (head === '07_01' && h.sex !== 'f' && age >= 45 && r() < .35) head = '07_02';
-  const body = h.cls === 'warrior' ? '08_02' : h.cls === 'archer' ? '09_04' : h.cls === 'mage' ? '07_00' : h.cls === 'thief' ? '09_03' : (h.sex === 'f' ? '08_03' : '07_01');
+  const tight = h.cls === 'thief';   // 刺客：緊身灰黑衣（11/30 16:20）
+  const body = h.cls === 'warrior' ? '08_02' : h.cls === 'archer' ? '09_04' : h.cls === 'mage' ? '07_00' : h.cls === 'thief' ? (tight ? '07_01' : '09_03') : (h.sex === 'f' ? '08_03' : '07_01');
   const cut = head === '08_03' || body === '07_00' || body === '09_03' ? 11 : 10;
   let sk = L.skin; if (expr === 'sick' || h.addict) sk = sprMix(sk, '#b0d0a0', expr === 'sick' ? .45 : .32); if (expr === 'angry') sk = sprMix(sk, '#f07a6a', .28);
   const sk2 = '#' + [1, 3, 5].map((i, j) => Math.round(parseInt(sk.slice(i, i + 2), 16) * [.91, .79, .78][j]).toString(16).padStart(2, '0')).join(''), hc = age >= 60 ? SPR_WHITE : age >= 52 ? SPR_GRAY : L.hair, hk = sprMix(hc, '#1a1020', .42);
-  const cl = h._cloth || (C ? C.c : (SPR_ROLE[h.role] || (h.sex === 'f' ? '#9a5a80' : '#4a7a5a'))), cl2 = sprMix(cl, '#000000', .32), clL = sprMix(cl, '#ffffff', .28);
+  const cl = tight ? '#4a4e5c' : h._cloth || (C ? C.c : (SPR_ROLE[h.role] || (h.sex === 'f' ? '#9a5a80' : '#4a7a5a'))), cl2 = sprMix(cl, '#000000', .32), clL = sprMix(cl, '#ffffff', .28);
   const TH = { H:'#4a566e', h:'#2e3448', o:'#6a7690', C:'#8a94a8', x:'#8a94a8', c:'#3a4458' };
   const G = [];
   for (let y = 0; y < 16; y++) { const row = []; G.push(row);
     for (let x = 0; x < 16; x++) {
       let ch, col;
       if (y < cut) { ch = kenAt(head, x, y);
-        if (h.cls === 'mage' && y <= 5) { ch = kenAt('07_00', x, y); col = ch === '.' ? null : KEN_COL[ch]; row.push(col); continue; }
-        if (h.cls === 'thief' && y <= 5) { ch = kenAt('09_03', x, y); col = ch === '.' ? null : (TH[ch] || KEN_COL[ch]); row.push(col); continue; }
         col = ch === '.' ? null : ({ H:hc, h:hk, S:sk, s:sk2, o:'#e8708a' })[ch] || KEN_COL[ch];
       } else { ch = kenAt(body, x, y);
         if (ch === '.') { row.push(null); continue; }
         if (ch === 'S') col = sk; else if (ch === 's') col = sk2;
-        else if (body === '07_01') col = ({ C:cl, c:cl2, H:L.pants, h:sprMix(L.pants, '#000000', .3) })[ch];
+        else if (body === '07_01') col = ({ C:cl, c:cl2, H:tight ? '#2a2d38' : L.pants, h:tight ? '#1c1e26' : sprMix(L.pants, '#000000', .3) })[ch];
         else if (body === '08_03') col = ({ P:cl, p:clL, H:head === '08_03' ? hc : cl2, h:head === '08_03' ? hk : cl2 })[ch];
         else if (body === '07_00') col = ({ C:'#d176d0', c:'#9b4ca3', x:'#d176d0' })[ch];
         else if (body === '09_03') col = TH[ch];
@@ -980,7 +979,8 @@ function kenGrid(h, expr){
       }
       row.push(col);
     } }
-  if (h.cls === 'archer' && head !== '07_02') [4, 5, 6, 7, 8, 9, 10, 11].forEach((x, i) => { if (G[5][x] && G[5][x] !== KEN_COL['#']) G[5][x] = i >= 3 && i <= 5 ? KEN_COL.g : KEN_COL.G; });
+  if (tight) { const d = sprMix(cl, '#000000', .38), l = sprMix(cl, '#ffffff', .22);   // 刺客衣服的陰影：右邊暗、左邊一點亮，腰帶扣（16:24）
+    [[11, 10], [11, 11], [11, 12], [12, 9], [12, 10]].forEach(([y, x]) => { if (G[y][x]) G[y][x] = d; }); [[11, 4], [11, 5]].forEach(([y, x]) => { if (G[y][x]) G[y][x] = l; }); if (G[13][8]) G[13][8] = '#8b9bb4'; }
   if (h.sex !== 'f' && age >= 35 && head !== '07_02' && h.cls !== 'thief' && r() < .3) { for (let x = 5; x <= 10; x++) if (G[9][x] && G[9][x] !== KEN_COL['#']) G[9][x] = hk; G[8][4] = G[8][11] = hk; }
   if (r() < .12 && h.cls !== 'thief') { for (let x = 5; x <= 10; x++) G[7][x] = KEN_COL['#']; G[8][5] = G[8][10] = '#78c8e6'; }
   if ((h.perks && h.perks.includes('scar')) || h.scar) { G[5][10] = G[6][10] = G[7][11] = '#aa4646'; }
@@ -1012,8 +1012,12 @@ const KEN_ATK = {
   staff:[{}, { dy:-3, fx:'glow' }, { dy:-3, fx:'glow2' }, { dx:1, fx:'cast' }, {}, {}],
   bow:[{}, { pull:1 }, { pull:2 }, { fx:'shot' }, {}, {}],   // pull：往後拉、人往後靠 1 格
 };
-function kenCanvas(h, kind, f, expr){
-  const key = 'K|' + sprSig(h) + '|' + (h.sex || '') + '|' + (h._cloth || '') + '|' + (h.wpn || 0) + '|' + kind + '|' + f + '|' + (expr === 'sick' || expr === 'angry' ? expr : '');
+// v18.17：自己的勇者用新武器圖示（裝備頁同一張）；armed＝走出村子時手上握著武器（11/30 16:27「村莊走路不拿、出村拿新武器」）
+const myWpn = h => h === (typeof H === 'function' && H()) && typeof gearGrid === 'function' && gearOf(h).w ? { t:wTypeOf(h), ab:topAb(gearOf(h).w) } : null;
+function myWGrid(W, rot){ const G = gearGrid(W.t, W.ab); return rot ? G.map((row, y) => row.map((_, x) => G[15 - x][y])) : G; }
+function kenCanvas(h, kind, f, expr, armed){
+  const W = myWpn(h);
+  const key = 'K|' + sprSig(h) + '|' + (h.sex || '') + '|' + (h._cloth || '') + '|' + (h.wpn || 0) + '|' + kind + '|' + f + '|' + (expr === 'sick' || expr === 'angry' ? expr : '') + '|' + (W ? W.t + W.ab : '') + (armed ? '|A' : '');
   let cv = SPR_CACHE.get(key); if (cv) return cv;
   if (SPR_CACHE.size > 900) SPR_CACHE.clear();
   const B = kenGrid(h, expr), O = Array.from({ length:KEN_H }, () => Array(KEN_W).fill(null));
@@ -1028,16 +1032,19 @@ function kenCanvas(h, kind, f, expr){
   else if (kind === 'attack' && h.cls && EQ_WP[h.cls]) {
     const wp = EQ_WP[h.cls], P = KEN_ATK[wp][f % 6], dx = P.dx || 0, hx = KEN_OX + 13 + dx, hy = KEN_OY + 12 + (P.dy || 0), n = wp + clamp(h.wpn || 0, 0, 3);
     const body = kenWalk(B, 0);
-    if (wp === 'bow') { blit(body, KEN_OX + dx - (P.pull ? 1 : 0), KEN_OY); blit(eqGrid(n), hx - 6 - (P.pull || 0), hy - 9);
+    const WG = rot => W ? myWGrid(W, rot) : eqGrid(n, rot);
+    if (wp === 'bow') { blit(body, KEN_OX + dx - (P.pull ? 1 : 0), KEN_OY); blit(WG(0), hx - 6 - (P.pull || 0), hy - 9);
       if (P.fx === 'shot') for (let i = 0; i < 7; i++) fx(hx + 6 + i, hy - 1, i < 5 ? '#c8a070' : '#e8eef6'); }
     else { blit(body, KEN_OX + dx, KEN_OY);
-      if (P.rot) blit(eqGrid(n, 1), hx - 1, hy - 3); else blit(eqGrid(n), hx - 3, hy - 14);
+      if (P.rot) blit(WG(1), hx - 1, hy - 3); else blit(WG(0), hx - 3, hy - 14);
       if (P.fx === 'arc') for (let a = -80; a <= 40; a += 12) { const t = a * Math.PI / 180; fx(Math.round(hx + Math.cos(t) * 13), Math.round(hy - 2 + Math.sin(t) * 13)); }
       if (P.fx === 'stab') for (let i = 0; i < 4; i++) fx(hx + 15 + i, hy + 9 + (i % 2));
       if (P.fx === 'glow' || P.fx === 'glow2') { const cx = hx - 3 + 12, cy = hy - 14 + 3, n2 = P.fx === 'glow' ? 4 : 8; for (let i = 0; i < n2; i++) { const t = i / n2 * 6.283; fx(Math.round(cx + Math.cos(t) * 5), Math.round(cy + Math.sin(t) * 5), '#bfe8ff'); } }
       if (P.fx === 'cast') { const cx = hx - 3 + 12, cy = hy - 14 + 3; fx(cx + 5, cy - 2); fx(cx + 6, cy - 3, '#bfe8ff'); fx(cx + 7, cy - 1, '#bfe8ff'); fx(cx + 8, cy - 2); } }
   } else if (kind === 'crouch') { const G = kenWalk(B, 0); blit(G.slice(0, 11), KEN_OX, KEN_OY + 3); blit(G.slice(12).map((r, i) => r), KEN_OX, KEN_OY + 12); }   // v17.90：蹲下（上半身往下壓 3 格）
-  else blit(kenWalk(B, kind === 'walk' ? f % 4 : 0), KEN_OX, KEN_OY);
+  else { const fr = kind === 'walk' ? f % 4 : 0; blit(kenWalk(B, fr), KEN_OX, KEN_OY);
+    if (armed && W) { const G = myWGrid(W, 0); let br = 0, lx = 16, wb = 0; B.forEach(r => r.forEach((c, x) => { if (c) br = Math.max(br, x); })); G.forEach((r, y) => r.forEach((c, x) => { if (c) { lx = Math.min(lx, x); wb = Math.max(wb, y); } }));
+      blit(G, KEN_OX + br - lx - (['bow', 'xbow'].includes(W.t) ? 2 : 4), KEN_OY + 15 - wb + (fr % 2 ? 0 : 1)); } }   // 跟裝備頁一樣的握法，跟著身體上下晃
   cv = document.createElement('canvas'); cv.width = KEN_W; cv.height = KEN_H;
   const g = cv.getContext('2d'); O.forEach((row, y) => row.forEach((c, x) => { if (c) { g.fillStyle = c; g.fillRect(x, y, 1, 1); } }));
   SPR_CACHE.set(key, cv); return cv;
@@ -1107,7 +1114,7 @@ function drawSprite(c, h, x, y, lying, now, opt){
   else if (!(h.act === 'hunt' && HFX && HFX.hits && now - HFX.t < 3000) && (h.act === 'hunt' || (h.act === 'mission' && h.mission && !MSPOT[h.mission.ag] && !(SCN && !SCN.off))) && h.flash > 0) { kind = 'attack'; f = Math.floor(now / 100) % 6; }
   else if (opt ? opt.crouch : heroCrouch(h, now)) kind = 'crouch';
   else if (moving) { kind = 'walk'; f = Math.floor(now / 140) % 4; }
-  const expr = opt && opt.expr || exprOf(h), cv = kenCanvas(h, kind, f, expr), sc = opt && opt.scale || KEN_SCALE;
+  const expr = opt && opt.expr || exprOf(h), cv = kenCanvas(h, kind, f, expr, !opt && ['idle', 'walk'].includes(kind)), sc = opt && opt.scale || KEN_SCALE;
   // 像素對齊：在螢幕座標用整數倍放大，每個像素一樣大
   const t = c.getTransform(), p = Math.max(1, Math.round(sc * t.a)), sx = Math.round(t.a * x + t.e), sy = Math.round(t.d * y + t.f);
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false;
