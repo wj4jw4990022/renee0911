@@ -2547,7 +2547,7 @@ function scnTick(dt, now){
     // 護送：貨車照進度往前走
     if (s.t === 'escort') {   // v18.29 開發者：篷車慢慢往前走，有怪的時候停下來等打完（原本照進度瞬間移過去）
       const tx = s.p0[0] + (s.p1[0] - s.p0[0]) * Math.min(f, lose ? .75 : 1); if (!s.cart) s.cart = [tx, s.p0[1]];
-      const dx = tx - s.cart[0]; s.cartMv = run && !alive.length && dx > .5; if (s.cartMv) s.cart[0] += Math.min(dx, (16 + dx * .4) * sdt); else if (dx < -.5) s.cart[0] = tx; }
+      const dx = tx - s.cart[0], room = h.x - (s.fav ? 16 : 42) - s.cart[0]; s.cartMv = run && !alive.length && dx > .5 && room > .5; if (s.cartMv) s.cart[0] += Math.min(dx, room, (16 + dx * .4) * sdt);   /* 篷車不會超過勇者 */ else if (dx < -.5) s.cart[0] = tx; }
     // 救援：前半段打倒看守的怪，後半段帶人走回入口
     if (s.t === 'rescue') { s.phase = f < .5 ? 0 : 1; if (s.phase) { const k = Math.min(1, (f - .5) * 2), e = [s.R[0] + 12, s.sy]; s.vic = [s.sx + (e[0] - s.sx) * k - 14, s.sy]; } else s.vic = [s.sx + 30, s.sy]; }
     const L = o.lv; let want = 0, cap = 3;
