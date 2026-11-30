@@ -2545,7 +2545,9 @@ function scnTick(dt, now){
     s.mobs.forEach(m => { if (m.fl && now > m.fl && run) { m.x += m.fd * 42 * dt; m.vx = m.fd; } });
     const alive = s.mobs.filter(m => !m.kt && !m.fl), hx = h.x, hy = h.y, gap = scnGap(s);
     // 護送：貨車照進度往前走
-    if (s.t === 'escort') s.cart = [s.p0[0] + (s.p1[0] - s.p0[0]) * Math.min(f, lose ? .75 : 1), s.p0[1]];
+    if (s.t === 'escort') {   // v18.29 開發者：篷車慢慢往前走，有怪的時候停下來等打完（原本照進度瞬間移過去）
+      const tx = s.p0[0] + (s.p1[0] - s.p0[0]) * Math.min(f, lose ? .75 : 1); if (!s.cart) s.cart = [tx, s.p0[1]];
+      const dx = tx - s.cart[0]; s.cartMv = run && !alive.length && dx > .5; if (s.cartMv) s.cart[0] += Math.min(dx, (16 + dx * .4) * sdt); else if (dx < -.5) s.cart[0] = tx; }
     // 救援：前半段打倒看守的怪，後半段帶人走回入口
     if (s.t === 'rescue') { s.phase = f < .5 ? 0 : 1; if (s.phase) { const k = Math.min(1, (f - .5) * 2), e = [s.R[0] + 12, s.sy]; s.vic = [s.sx + (e[0] - s.sx) * k - 14, s.sy]; } else s.vic = [s.sx + 30, s.sy]; }
     const L = o.lv; let want = 0, cap = 3;
@@ -2614,9 +2616,9 @@ function drawScene(now, view){
       const a = .5 + .5 * Math.sin(now / 220 + i); ctx.fillStyle = s.t === 'probe' ? `rgba(159,208,255,${a})` : `rgba(255,240,170,${a})`;
       ctx.fillRect(p[0] - 1, p[1] - 5, 2, 6); ctx.fillRect(p[0] - 3, p[1] - 3, 6, 2);
       if (s.t === 'probe' && i === s.found) { ctx.font = fz(9) + 'px Cubic11, sans-serif'; ctx.fillStyle = '#9fd0ff'; ctx.fillText('?', p[0] - 2, p[1] - 9 - Math.sin(now / 300) * 1.5); } });
-    if (s.t === 'escort' && s.cart && !s.fav) drawRideSpr(ctx, 'wagon_' + (s.down || S.paused ? 0 : Math.floor(now / 170) % 4), s.cart[0], s.cart[1] + 1, false);   // v17.91：棕馬拉的篷車
+    if (s.t === 'escort' && s.cart && !s.fav) drawRideSpr(ctx, 'wagon_' + (!s.cartMv ? 0 : Math.floor(now / 170) % 4), s.cart[0], s.cart[1] + 1, false);   // v17.91：棕馬拉的篷車
     if (s.examiner) { pxPerson(s.sx - 34, s.sy, '#3f6ea0', 2, now); scnFlag(s.sx - 26, s.sy, '#5a96dc', now); }   // 公會考官
-    if (s.fav) { const n = npc(s.fav); if (n && n.alive) { const p = s.t === 'escort' && s.cart ? [s.cart[0] - 2, s.cart[1] + 2] : [s.sx - 22, s.sy + 2]; drawSprite(ctx, n, p[0], p[1], false, now, { moving:s.t === 'escort' && !s.down, left:false }); } }   // 拜託的村民
+    if (s.fav) { const n = npc(s.fav); if (n && n.alive) { const p = s.t === 'escort' && s.cart ? [s.cart[0] - 2, s.cart[1] + 2] : [s.sx - 22, s.sy + 2]; drawSprite(ctx, n, p[0], p[1], false, now, { moving:s.t === 'escort' && !!s.cartMv, left:false }); } }   // 拜託的村民
     if (s.t === 'rescue' && s.vic) { const [x, y] = s.vic, key = '#59a8ff|3', p = PXP[key] || (PXP[key] = { seed:'px' + key, name:'', sex:'f', age:22, _cloth:'#59a8ff' });   // v17.91：Kenney 村民
       if (!s.phase) { drawSprite(ctx, p, x, y, false, now, { moving:false, left:true, crouch:true, noEmo:true }); pR2(x - 5, y - 9, 10, 1, '#763b36'); pR2(x - 5, y - 7, 10, 1, '#763b36');   // 坐在地上、身上兩圈繩子
         if (Math.floor(now / 1600) % 2 === 0) emoAt('驚訝', x, y - 18, now % 1600); }
