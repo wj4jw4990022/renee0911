@@ -2547,14 +2547,16 @@ function scnTick(dt, now){
     // 護送：貨車照進度往前走
     if (s.t === 'escort') {   // v18.29 開發者：篷車慢慢往前走，有怪的時候停下來等打完（原本照進度瞬間移過去）
       const tx = s.p0[0] + (s.p1[0] - s.p0[0]) * Math.min(f, lose ? .75 : 1); if (!s.cart) s.cart = [tx, s.p0[1]];
-      const dx = tx - s.cart[0], room = h.x - (s.fav ? 16 : 42) - s.cart[0]; s.cartMv = run && !alive.length && dx > .5 && room > .5; if (s.cartMv) s.cart[0] += Math.min(dx, room, (16 + dx * .4) * sdt);   /* 篷車不會超過勇者 */ else if (dx < -.5) s.cart[0] = tx; }
+      const dx = tx - s.cart[0], room = h.x - (s.fav ? 16 : 42) - s.cart[0], fight = alive.some(m => Math.abs(m.x - hx) < gap + 40);   // 怪走到勇者面前（開打）才停
+      s.cartWant = !fight && dx > .5; s.cartMv = run && s.cartWant && room > .5; if (s.cartMv) s.cart[0] += Math.min(dx, room, (16 + dx * .4) * sdt);   /* 篷車不會超過勇者 */ else if (dx < -.5) s.cart[0] = tx;
+      s.stall = s.cartWant && !s.cartMv && run ? (s.stall || 0) + dt : 0; s.arrived = dx <= 1 || s.stall > 1.5; }   // arrived：打完之後篷車走到終點才收工（main.js escortHold）
     // 救援：前半段打倒看守的怪，後半段帶人走回入口
     if (s.t === 'rescue') { s.phase = f < .5 ? 0 : 1; if (s.phase) { const k = Math.min(1, (f - .5) * 2), e = [s.R[0] + 12, s.sy]; s.vic = [s.sx + (e[0] - s.sx) * k - 14, s.sy]; } else s.vic = [s.sx + 30, s.sy]; }
     const L = o.lv; let want = 0, cap = 3;
     if (L) {   // v18.11：當場打的任務：畫面上的怪跟著真的隊伍走（正在打的那隻＋排在後面那隻）
       s.kills = L.kills; s.total = L.total; s.mobs.forEach(m => { if (m.fi != null && m.fi < L.fi && !m.kt) m.kt = now; });
       if (s.t === 'boss') { if (!s.mobs.length && !L.kills) s.mobs.push({ x:s.sx + 14, y:s.sy, ph:0, boss:1, type:s.mob, vx:0, fi:0 }); const c = L.q[0]; s.bossHp = c && !L.kills ? clamp(L.mhp / c.hp, 0, 1) : 0; }
-      else if (run) for (const fi of [L.fi, L.fi + 1]) { const q = L.q[fi]; if (!q || s.mobs.some(m => m.fi === fi && !m.kt)) continue; if (fi > L.fi && now - (s.spT || 0) < 1500 / gm) continue;
+      else if (run) for (const fi of [L.fi, L.fi + 1]) { const q = L.q[fi]; if (!q || s.mobs.some(m => m.fi === fi && !m.kt)) continue; if (fi > L.fi && now - (s.spT || 0) < 1500 / gm) continue; if (s.t === 'escort' && (fi > L.fi || s.cartWant)) continue;   /* v18.29：護送一次來一隻，篷車走到該到的地方才出下一隻 */
         scnSpawn(s, h, now); s.spT = now; const m = s.mobs[s.mobs.length - 1]; m.fi = fi; if (!s.only && q.i != null) m.type = lvType(s.z, q.i); }
     } else {
       want = s.t === 'search' ? 0 : s.t === 'boss' ? 1 : scnWant(s, h, s.total); cap = s.t === 'boss' ? 1 : 3;
@@ -2592,7 +2594,7 @@ function scnGoal(h){
   const tg = s.tg && !s.tg.kt && !(s.tg.born && performance.now() - s.tg.born < 400) ? s.tg : null, fx = scnFxOn(h, performance.now(), 1.1);
   if (fx && fx.kill) return [h.x, h.y, 0];   // 打倒的那隻倒下時先站著
   if (tg && Math.abs(tg.x - h.x) < 70 && !(s.t === 'escort' && s.cart && Math.abs(tg.x - (s.cart[0] + 42)) > 110)) { const sd = h.x > tg.x ? 1 : -1; return [tg.x + sd * scnGap(s), tg.y + 4, 1]; }   // v17.34：和怪物保持距離，不重疊；v17.107：護送時不離開篷車太遠
-  if (s.t === 'escort') return [s.cart[0] + (s.fav ? 16 : 42), s.cart[1], 0];   // v17.91：篷車比較長，勇者走在馬前面
+  if (s.t === 'escort') return [s.cart[0] + (s.fav ? 16 : 42) + (s.cartWant ? 26 : 0), s.cart[1], 0];   // v18.29：要上路時勇者先走在前面帶路，篷車跟在後面   // v17.91：篷車比較長，勇者走在馬前面
   if (s.t === 'rescue') return s.phase ? [s.vic[0] - 12, s.vic[1] + 4, 0] : [s.sx, s.sy + 4, 0];
   if (s.t === 'guard') return [s.sx, s.sy + 4, 0];
   if ((s.t === 'search' || s.t === 'probe') && s.found < s.pts.length) { const p = s.pts[s.found]; return [p[0] - 6, p[1] + 2, 0]; }
