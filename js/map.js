@@ -323,7 +323,7 @@ function routineNow(h){ try {
 function routineTxt(h){ const r = routineNow(h); if (!r) return ''; if (r === 'lunch') return `在${ZONES[h.zone].n}吃午餐`;
   return { bf:'在家吃早餐', dn:'在家吃晚餐', dnT:'在酒館吃晚餐', bath:'在家洗澡' }[r]; }
 // v18.24（11/30 21:45 開發者「讓吃飯有意義」）：每餐一次——早餐、晚餐體力 +3，午餐體力 +6，洗澡壓力 −3、心情 +2（離線也照時間算）
-const MEAL_FX = { bf:h => adj('sta', 3), lunch:h => adj('sta', 6), dn:h => adj('sta', 3), dnT:h => adj('sta', 3), bath:h => { adj('stress', -3); adj('mood', 2); } };
+const MEAL_FX = { bf:h => adj('sta', 3), lunch:h => { adj('sta', 6); if (typeof maxMp === 'function') { const M = maxMp(h); h.mpv = Math.min(M, (h.mpv ?? M) + M * .2); } } /* v18.25：午餐也回 2 成魔力 */, dn:h => adj('sta', 3), dnT:h => adj('sta', 3), bath:h => { adj('stress', -3); adj('mood', 2); } };
 function mealTick(h){ if (!h || h !== H()) return; const hr = hourOf();
   let k = offline ? null : routineNow(h);
   if (offline && !['bed', 'gone', 'private', 'visit', 'dead', 'retired', 'left', 'dying', 'train'].includes(h.act)) {
