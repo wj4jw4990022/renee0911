@@ -2390,7 +2390,7 @@ function huntBanner(h){ if (offline || !S.huntDay || S.huntDay.day !== S.day) re
 // 演出只影響畫面（勇者要走去哪、哪隻怪被打倒），不改變任何數值。
 function preRoll(h){ const o0 = h.mission; if (typeof lvOk === 'function' && lvOk(o0)) { if (o0.tGo == null) o0.tGo = missionTGo(h, o0); lvInit(h, o0); return; }   // v18.11：要打的任務當場打，不先擲結果、不照戰力縮短天數
   mDur(h); const o = h.mission; if (!o || !o.D || o.win != null) return;
-  const res = simMission(h, o); o.res = { light:res.light ? 1 : 0, heavy:res.heavy ? 1 : 0, nd:res.nd ? 1 : 0 }; o.win = res.ok ? 1 : 0;   // v18：真的打一遍
+  const res = simMission(h, o); o.res = { light:res.light ? 1 : 0, heavy:res.heavy ? 1 : 0, nd:res.nd ? 1 : 0, why:res.why, kills:res.kills, total:res.total, foe:res.foe }; o.win = res.ok ? 1 : 0;   // v18：真的打一遍
   if (!o.win && typeof entrustP === 'function' && chance(entrustP(h))) o.win = 1; }
 const winOf = (o, p) => o && o.win != null ? !!o.win : chance(p);
 // 依委託名稱決定演法

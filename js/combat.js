@@ -467,7 +467,7 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
   }
   return { cleared:!cur && !inj && !nd && !rt, hp:Math.max(0, hp), light:inj === 'light', heavy:inj === 'heavy', nd, rt, pots, left:cur ? mhp / cur.hp : 0, kills, gold };
 }
-const zMon = (z, i) => { const r = MON2[z][i]; return { hp:r[2] * MON_HPX, atk:r[3] * MON_ATKX, df:r[4], ev:r[5], sp:r[6], ud:r[9], fx:r[10] }; };
+const zMon = (z, i) => { const r = MON2[z][i]; return { nm:r[0], hp:r[2] * MON_HPX, atk:r[3] * MON_ATKX, df:r[4], ev:r[5], sp:r[6], ud:r[9], fx:r[10] }; };
 const zRand = z => { const x = Math.random(), i = x < .4 ? 0 : x < .7 ? 1 : x < (z === 2 ? .8 : .9) ? 2 : 3; return zMon(z, i); };
 function missionStats(h, o){ const s = Object.assign({}, hStats(h)), cm = (o.comp ? compMul(o.comp) : 1) * (typeof teamMul === 'function' ? teamMul(o) : 1); s.atk *= cm; s.hp *= Math.sqrt(cm); return s; }
 // 委託：每天 4 隻該區的怪，最後一天多一隻頭目；難度 k＝委託難度 ÷ 該區建議戰力。魔王：照魔王的數字，最多打 2 天
@@ -482,14 +482,15 @@ function simMission(h, o){
   const z = o.z >= 0 ? o.z : 2, k = clamp(o.D / ZONES[z].D, .5, 4), days = clamp(o.days || 3, 1, 4), q = [];
   for (let d = 0; d < days; d++) { for (let i = 0; i < 4; i++) q.push(zRand(z)); if (d === days - 1) { const b = zMon(z, 2); b.hp *= 3; b.atk *= 1.5; q.push(b); } }
   q.forEach(m => { m.hp *= k; m.atk *= 1 + (k - 1) / 2; });
-  let hp = h.hp || 1, pots = h.pots || 0, r = null, left = q.slice();
+  let hp = h.hp || 1, pots = h.pots || 0, r = null, left = q.slice(), kills = 0;
+  const info = why => ({ why, kills, total:q.length, foe:left[0] ? (left[0] === q[q.length - 1] ? '頭目' : '') + (left[0].nm || '') : '' });   // v18.22：失敗原因
   for (let d = 0; d <= days; d++) {   // 打不完可以延長一天
-    const before = left.length; r = fightSim(h, s, left, 13, hp, pots, .25);
+    r = fightSim(h, s, left, 13, hp, pots, .25);
     if (r.cleared) return { ok:1, ...r };
-    if (r.light || r.heavy || r.nd || r.rt) return { ok:0, ...r, light:r.light || (r.rt && chance(.5)), heavy:r.heavy || (r.nd && chance(.6)), nd:r.nd && chance(.4) };
-    left = left.slice(Math.max(0, before - left.length)); hp = Math.min(1, r.hp + .5); pots = r.pots + (d % 2 ? 1 : 0);
+    if (r.light || r.heavy || r.nd || r.rt) { kills += r.kills || 0; left = left.slice(r.kills || 0); return { ok:0, ...r, light:r.light || (r.rt && chance(.5)), heavy:r.heavy || (r.nd && chance(.6)), nd:r.nd && chance(.4), ...info('hp') }; }
+    kills += r.kills || 0; left = left.slice(r.kills || 0); if (left[0]) left[0] = Object.assign({}, left[0], { hp:left[0].hp * Math.max(.05, r.left || 1) }); hp = Math.min(1, r.hp + .5); pots = r.pots + (d % 2 ? 1 : 0);   // v18.22：原本這裡切錯，前一天打倒的怪沒拿掉
   }
-  return { ok:0, ...r };
+  return { ok:0, ...r, ...info('time') };
 }
 // 出發卡、委託卡上的成功率（模擬 40 次，同一張委託、同樣戰力就不重算）
 const MP_CACHE = new Map();
@@ -525,7 +526,13 @@ function lvInit(h, o){
   o.lv = { q, fi:0, mhp:q[0].hp, kills:0, total:q.length, n:0, first:1 };
 }
 const lvCur = o => o && o.lv && o.lv.q[o.lv.fi];
-function lvEnd(o, ok, res){ const L = o.lv; L.done = 1; o.win = ok ? 1 : 0; o.res = Object.assign({ light:0, heavy:0, nd:0 }, res || {}); }
+function lvEnd(o, ok, res){ const L = o.lv; L.done = 1; o.win = ok ? 1 : 0; o.res = Object.assign({ light:0, heavy:0, nd:0 }, res || {});
+  if (!ok) { const c = L.q[L.fi]; o.res.kills = L.kills; o.res.total = L.total; o.res.foe = c ? (c.boss ? '魔王' : (c.head ? '頭目' : '') + (c.nm || '')) : ''; } }   // v18.22：記下打到第幾隻、對手是誰（失敗時說得出原因）
+// v18.22（11/30 21:25 開發者「沒有原因會不知道失敗的理由」）：失敗、撤退的原因
+function failWhy(h, o){ const r = o.res || {}, k = r.kills || 0, n = r.total || 0, pw = Math.round(power(h)), D = Math.round(o.D || 0), prog = n ? `打倒 ${k}／${n} 隻` : '';
+  const gap = D && pw < D ? `戰力 ${pw}，建議 ${D}` : '';
+  if (r.why === 'time') return `時間到了還沒打完（${[prog, gap].filter(Boolean).join('，')}）`;
+  return `打${r.foe ? r.foe : '到一半'}時血剩不到${o.boss || o.boss2 ? '兩成' : '兩成五'}（${[prog, gap].filter(Boolean).join('，')}）`; }
 // 一次交手（simulate 裡每 STEP 呼叫；照 fightSim 的規則，加上畫面要的數字和魔力）
 function mStep(){
   const h = H(), o = h.mission; if (offline || h.act !== 'mission' || !o || !o.lv || o.lv.done) return;
@@ -614,7 +621,7 @@ function mStep(){
   scFx();
   if (L.mhp <= 0) { L.mhp = 1; }   // 盾擊把牠打到見底：下一回合再收掉
   if (h.hp <= 0) { h.hp = 0; lvEnd(o, false, { nd:1 }); return; }
-  if (h.hp < (cur.boss ? .2 : .25)) { lvEnd(o, false, {}); if (chance(.6)) say(pickS(['撐不住了，先撤！', '……這樣下去會死，我先退'])); }   // 撤退
+  if (h.hp < (cur.boss ? .2 : .25)) { lvEnd(o, false, { why:'hp' }); if (chance(.6)) say(pickS(['撐不住了，先撤！', '……這樣下去會死，我先退'])); }   // 撤退
 }
 // 離線（或畫面沒在跑）：從目前的進度用模擬一次算完
 function lvFinish(h, o){ const L = o.lv; if (!L || L.done) return; const s = missionStats(h, o);
@@ -622,8 +629,8 @@ function lvFinish(h, o){ const L = o.lv; if (!L || L.done) return; const s = mis
   for (let d = 0; d < Math.max(1, h.actDays || 1) + (L.ext ? 0 : 1); d++) {
     r = fightSim(h, s, left, 13, hp, pots, o.boss || o.boss2 ? .2 : .25);
     if (r.cleared) { lvEnd(o, true); return; }
-    if (r.light || r.heavy || r.nd || r.rt) { lvEnd(o, false, { light:r.light || (r.rt && chance(.5)) ? 1 : 0, heavy:r.heavy || (r.nd && chance(.6)) ? 1 : 0, nd:r.nd && chance(.4) ? 1 : 0 }); return; }
-    left = left.slice(r.kills); if (left[0]) left[0].hp *= Math.max(.05, r.left || 1); hp = Math.min(1, r.hp + .5); pots = r.pots;
+    if (r.light || r.heavy || r.nd || r.rt) { L.kills = (L.kills || 0) + (r.kills || 0); L.fi = Math.min(L.q.length - 1, L.fi + (r.kills || 0)); lvEnd(o, false, { why:'hp', light:r.light || (r.rt && chance(.5)) ? 1 : 0, heavy:r.heavy || (r.nd && chance(.6)) ? 1 : 0, nd:r.nd && chance(.4) ? 1 : 0 }); return; }
+    L.kills = (L.kills || 0) + r.kills; L.fi = Math.min(L.q.length - 1, L.fi + r.kills); left = left.slice(r.kills); if (left[0]) left[0].hp *= Math.max(.05, r.left || 1); hp = Math.min(1, r.hp + .5); pots = r.pots;
   }
-  lvEnd(o, false, {});
+  lvEnd(o, false, { why:'time' });
 }

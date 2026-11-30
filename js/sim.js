@@ -954,7 +954,7 @@ function resolveAg(){
     else { remember('used', { n:o.n }); compAfter(o, false, d.i);
       const R0 = o.res;   // v18：照真的打的結果
       if (R0 ? R0.nd && o.ag !== 'arena' : chance((o.ag === 'arena' ? [0, .05, .25] : [.04, .15, .38])[d.i] * (o.comp ? .6 : 1))) { h.dyingAg = 1; nearDeath(`執行事務所任務「${o.n}」時倒下`, 2); return; }
-      if (R0 && !R0.light && !R0.heavy && !R0.nd) { ev('warn', '事務所任務', `「${o.n}」沒完成，${h.name}先撤回來了`); adj('trust', -3); addFame(-Math.round(o.fame * .3)); setAct('rest'); return; }
+      if (R0 && !R0.light && !R0.heavy && !R0.nd) { ev('warn', '事務所任務', `「${o.n}」沒完成：${typeof failWhy === 'function' ? failWhy(h, o) : ''}，${h.name}先撤回來了`); adj('trust', -3); addFame(-Math.round(o.fame * .3)); setAct('rest'); return; }
       h.act = 'idle'; injure((R0 ? R0.heavy : chance(.4 + d.i * .2)) ? 'heavy' : 'light', `「${o.n}」失敗`); adj('trust', -6); addFame(-Math.round(o.fame * .3)); return; }
   }
   setAct(restAfter(h) ? 'rest' : 'idle');   // v17.20：不累就不用休一整個月
@@ -1117,7 +1117,7 @@ function resolveMission0(){
     if (o.rescue) npcDies(npc(o.rescue), `沒能被救出來`);
     if (o.favor) favorDone(o, false);
     if (nd) nearDeath(`執行「${o.n}」時失手`, o.z);
-    else if (R0 && !R0.light && !R0.heavy) { ev('warn', '委託失敗', `「${o.n}」沒打完，${h.name}先撤回來了`); adj('trust', -2); adj('mood', -8); setAct('rest'); }
+    else if (R0 && !R0.light && !R0.heavy) { ev('warn', '委託失敗', `「${o.n}」沒打完：${typeof failWhy === 'function' ? failWhy(h, o) : ''}，${h.name}先撤回來了`); adj('trust', -2); adj('mood', -8); setAct('rest'); }
     else { injure(!pr && (R0 ? R0.heavy : chance(.4 + d.i * .2)) ? 'heavy' : 'light', `「${o.n}」失敗`); adj('trust', -4); }
   }
 }
