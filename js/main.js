@@ -143,7 +143,11 @@ function simulate(dt){
     else if (h.leg && h.leg.stop > performance.now()) { /* v17.45：路上被偷襲，停下打一回合 */ }
     else if (d > 1) { const L = h.leg, s2 = L ? Math.max(sp, L.spd * dt) : sp; h.x += dx / d * Math.min(d, s2); h.y += dy / d * Math.min(d, s2); }
     else if ((h.act === 'idle' || h.act === 'rest' || h.act === 'train') && !sleeping()) { if (Math.random() < dt * .4) { h.tx = clamp(h.x + rand(-30, 30), GX - 300, GX); h.ty = GY; } }
-    if (h.act === 'hunt' && h.target) { const sd = h.x > h.target.x ? 1 : -1; h.tx = h.target.x + sd * (monHalf(zoneMon(h.target.z)) + 13); h.ty = h.target.y + 4; }   // v17.34：站在怪物靠勇者的那一側，中間留一點空，不重疊（不會穿過怪物）
+    if (h.act === 'hunt' && h.target) { const sd = h.x > h.target.x ? 1 : -1, g0 = monHalf(zoneMon(h.target.z)) + 13, far = g0 + RANGE_FAR;
+      if (!RANGED(h)) h.tx = h.target.x + sd * g0;
+      else if (h.target.fresh) h.tx = h.target.x + sd * far;   // v18.17 遠程：新的一隻 → 先退（或走）到遠一點的地方再射
+      else h.tx = Math.abs(h.x - h.target.x) <= far + 4 && Math.abs(h.x - h.target.x) >= g0 - 2 ? h.x : h.target.x + sd * (Math.abs(h.x - h.target.x) < g0 - 2 ? g0 : far);   // 射出第一下之後站著不動，等怪衝過來
+      h.ty = h.target.y + 4; }   // v17.34：站在怪物靠勇者的那一側，中間留一點空，不重疊（不會穿過怪物）
     if (h.act === 'mission' && h.mission && !heroHidden(h)) {
       const m = h.mission, sp0 = MSPOT[m.ag], ph = mPhase(h);
       if (['prep', 'back', 'home', 'free', 'nout'].includes(ph)) { h.tx = GX; h.ty = GY; }   // v17.7：在村子／收工回村

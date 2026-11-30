@@ -493,7 +493,7 @@ function drawMons(now, view){
     let kind = 'idle', f = Math.floor(now / 240 + m.ph) % 4, left = m.ph > 3, dx = 0;
     if (m === tg && h.fighting) {
       left = h.x < m.x; const gap = monHalf(type) + 13;
-      if (Math.abs(h.x - m.x) > gap + 4 && !S.paused) { m.x += Math.sign(h.x - m.x) * 8 * dt; kind = 'idle'; }   // 迎上來
+      if (Math.abs(h.x - m.x) > gap + 4 && !S.paused && !(RANGED(h) && m.fresh)) { const rs = RANGED(h) && !m.fresh; m.x += Math.sign(h.x - m.x) * (rs ? 30 : 8) * dt; kind = 'idle'; if (rs) f = Math.floor(now / 90) % 4; }   // 迎上來（遠程：被打了一下之後衝過來）
       if (fx && fx.tg === m) { const p = Math.max(0, now - fx.t) / 1000 - fxDly(fx), ha = fxHitAge(fx, now) / 1000;   // v18.12：每打一下都閃一下
         if (ha > .18 && ha < .43) { kind = 'hurt'; f = ha < .3 ? 1 : 0; dx = (left ? 1 : -1) * 2; }
         else if ((m.atkT === fx.t || (fx.hurt && !fx.kill)) && p > .65 && p < .9) { kind = 'attack'; f = Math.min(2, Math.floor((p - .65) / .08)); } } }
@@ -600,7 +600,10 @@ function drawMap(now){
         else if (fx) { const p = Math.max(0, now - fx.t) / 1000, ha = fxHitAge(fx, now) / 1000, pd = p - fxDly(fx); if (ha > -.02 && ha < .28) ox = d * 2; if (fx.hurt && !fx.kill && pd > .72 && pd < .95) { ox = -d * 2; if (Math.floor(now / 60) % 2) ctx.globalAlpha = h.alpha * .35; } }   // 出手往前踏、被打到往後退＋閃
         drawHero(ctx, Math.round(hx0 + ox), Math.round(hy0) - (ride || 0), lying, now); if (RIDE_FRONT) drawRideSpr(ctx, RIDE_FRONT[0], RIDE_FRONT[1], RIDE_FRONT[2], RIDE_FRONT[3], RIDE_AX); ctx.globalAlpha = h.alpha * vfa;
         if (fx && foe && !fx.charge) { let p = Math.max(0, now - fx.t) / 1000; if (fx.hits) { p = -1; fx.hits.forEach((x, i) => { const q = (now - (fx.t + fxTm(fx)[i] - 60)) / 1000; if (q >= 0 && q < .2) p = .22 + q; }); }   // v18.6：每打一下一道刀光
-          if (p > .22 && p < .42) { const k = (p - .22) / .2, cx = hx0 + d * 10, cy = hy0 - 8; ctx.strokeStyle = `rgba(255,255,255,${1 - k * .7})`; ctx.lineWidth = 1.6; ctx.beginPath();   // 揮砍弧線
+          if (p > .22 && p < .42 && RANGED(h)) { const k = (p - .22) / .2, x0 = hx0 + d * 10, y0 = hy0 - 9, x1 = foe.x, y1 = foe.y - 6, X = Math.round(x0 + (x1 - x0) * k), Y = Math.round(y0 + (y1 - y0) * k);   // v18.17 遠程：箭、法術飛過去
+            if (h.cls === 'archer') { ctx.fillStyle = '#bd6c4a'; ctx.fillRect(X - d * 5, Y, 5, 1); ctx.fillStyle = '#e6ecf5'; ctx.fillRect(d > 0 ? X : X - 1, Y - 1, 1, 3); }
+            else { const c = h.br === 'ice' ? '#bfe8ff' : h.br === 'priest' ? '#fff3a0' : h.br === 'fire' ? '#ffb060' : '#d8b0ff'; ctx.fillStyle = c; ctx.globalAlpha = .45; ctx.fillRect(X - 2, Y - 2, 5, 5); ctx.globalAlpha = 1; ctx.fillRect(X - 1, Y - 1, 3, 3); ctx.fillStyle = '#ffffff'; ctx.fillRect(X, Y, 1, 1); } }
+          else if (p > .22 && p < .42) { const k = (p - .22) / .2, cx = hx0 + d * 10, cy = hy0 - 8; ctx.strokeStyle = `rgba(255,255,255,${1 - k * .7})`; ctx.lineWidth = 1.6; ctx.beginPath();   // 揮砍弧線
           if (d > 0) ctx.arc(cx, cy, 9, -1.3, -1.3 + 2.4 * Math.min(1, k * 1.6)); else ctx.arc(cx, cy, 9, Math.PI + 1.3 - 2.4 * Math.min(1, k * 1.6), Math.PI + 1.3); ctx.stroke(); } } }
       if (h.act === 'hunt') { const fx = hfxOn(h, now), hp = fx && fx.hurt && Math.max(0, now - fx.t) < fxTook(fx) ? fx.hp0 : h.hp;   // 血條等怪物打到才掉
         ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(hx0 - 12, hy0 + 4, 24, 3); ctx.fillStyle = hp > .5 ? '#6fcf97' : hp > .25 ? '#ffb347' : '#ff7b7b'; ctx.fillRect(hx0 - 12, hy0 + 4, 24 * clamp(hp, 0, 1), 3);

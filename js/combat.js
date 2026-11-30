@@ -140,6 +140,8 @@ function mobOf(h, tg){ const now = performance.now();
 // 勇者揮 2 下＋速度機率多 1 下；打倒一隻後剩下的揮擊接著打旁邊下一隻（模擬第二輪 B 版，19:19 開發者「依模擬」）；怪物回擊照牠的攻擊扣勇者血（比例＝傷害 ÷ 血量點數）；
 // 受傷機率照「這一下掉多少血」：（比例 − 4%）× 0.4，掉超過 18% 的那下一半是重傷。HFX 記下每一下給畫面跳數字。
 let C2_ROUNDS = 0;   // 測試用：交手次數
+// v18.17（11/30 16:38 開發者選 B）：弓手、法師是遠程：開打時跟怪保持距離，怪物走過來的時候先免費打一下（每隻新怪一次）
+const RANGED = h => !!h && (h.cls === 'archer' || h.cls === 'mage'), RANGE_FAR = 36;
 function pickTarget(h){
   h.target = mons.filter(m => m.z === h.zone && !(m.born && performance.now() - m.born < 1500)).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0] || null;
   if (h.target) { h.tx = h.target.x; h.ty = h.target.y; const M = monOf(h.zone, h.target); h.target.mhp = M.hp; h.target.mmax = M.hp; h.target.fresh = 1; }
@@ -167,6 +169,8 @@ function step2(){
   if (Math.hypot(h.tx - h.x, h.ty - h.y) > 8 && !h.fighting) return;   // 還在路上
   const Z = ZONES[h.zone], r = ratio(h, Z.D);
   if (!h.target) { pickTarget(h); if (!h.target) return; if (!offline && Math.hypot(h.target.x - h.x, h.target.y - h.y) > 60) return; }   // 下一隻就在旁邊：這次交手直接打（遠的話先走過去）
+  if (RANGED(h) && h.target.fresh && !offline && Math.abs(h.x - h.target.x) < monHalf(zoneMon(h.zone)) + 13 + RANGE_FAR - 6) { const t = performance.now(); if (!h.rgT) h.rgT = t; if (t - h.rgT < 2000) return; }   // v18.17 遠程：還在退到射程的路上（最多等 2 秒）
+  h.rgT = 0;
   let m = h.target, M = monOf(h.zone, m); const s = hStats(h);
   if (m.mhp == null) { m.mhp = M.hp; m.mmax = M.hp; }
   h.flash = 1; h.rnd = (h.rnd || 0) + 1; C2_ROUNDS++;
@@ -193,6 +197,7 @@ function step2(){
   let qN = 0;   // v18.12：這一下是不是多打的（速度、連擊、技能）→ 緊接著連跳
   if (h.overflow) { if (first) { m.mhp -= h.overflow; fx.hits.push({ d:Math.round(h.overflow), p:[m.x, m.y] }); } h.overflow = 0; }
   if (br === 'lancer' && first) sw++;   // 長槍搆得遠：先出手
+  if (RANGED(h) && first) sw++;   // 遠程：怪還沒走到就先打一下
   if (h.cls === 'archer' && cd4 && use('二連射')) { sw += 2; }
   if (br === 'hunter' && cd4 && use(L45 ? '暴風箭雨' : '箭雨')) { sw += L45 ? 4 : 2; }
   if (br === 'sword' && L30 && cd3 && use('旋風斬')) { sw += 2; }
@@ -408,7 +413,7 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
     if (br === 'lancer' && L30 && cd5) st.nc = 4; if (br === 'ice' && cd4) st.nc = Math.max(st.nc, L45 ? 4 : 2);
     if (br === 'priest' && L30 && cd4) { st.pure = 2; poison = []; } const pure = st.pure > 0;
     let sw = frozen > 0 ? 0 : 1; frozen = Math.max(0, frozen - 1);
-    if (br === 'lancer' && first) sw++;
+    if (br === 'lancer' && first) sw++; if (RANGED(h) && first) sw++;
     if (h.cls === 'archer' && cd4) sw += 2; if (br === 'hunter' && cd4) sw += L45 ? 4 : 2; if (br === 'sword' && L30 && cd3) sw += 2;
     if (cur.fx === 'ink' && chance(.1)) sw = Math.max(0, sw - 1);
     let mult = 1; if (br === 'lancer' && L45 && cd5) { hp -= .1; mult = 2.5; } if (br === 'assassin' && L45) mult *= 1.25;
