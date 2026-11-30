@@ -127,3 +127,17 @@ function lootBuy(k){
   if (k.startsWith('fg_')) { forgeItem(k.slice(3)); return true; }
   return false;
 }
+
+// v18.16（11/30 11:28 開發者「先送 20 個寶箱給我跟 20 個鑰匙」）：只送一次（S.gift1130），直接放進倉庫。
+// 寶箱 木 8、銀 8、金 4，區域＝勇者現在打得動的最好區域（裝備強度跟著這區）。
+function gift1130(){
+  if (!S || S.gift1130) return; const h = H(); if (!h || !h.name || ['dead', 'retired', 'left'].includes(h.act) || document.querySelector('.epick')) { setTimeout(gift1130, 3000); return; }   // 選勇者畫面先不送
+  S.gift1130 = 1; S.ware = S.ware || [];
+  const z = clamp(typeof bestSafeZone === 'function' ? bestSafeZone() : 0, 0, 6), ts = [...Array(8).fill(0), ...Array(8).fill(1), ...Array(4).fill(2)];
+  ts.forEach((t, i) => S.ware.push({ id:Date.now() % 1e9 + i * 7 + Math.floor(Math.random() * 1e4), t, z }));
+  S.keys = (S.keys || 0) + 20;
+  ev('good', '禮物', `收到 20 個寶箱（木箱 8、銀箱 8、金箱 4，${ZONES[z].n}）和 20 把鑰匙，放在花錢頁的倉庫`);
+  if (typeof save === 'function') save(); renderAll();
+  openPop(`<div style="text-align:center">${chestSvg(2, 6)}<div class="f16" style="margin-top:6px">收到 20 個寶箱和 20 把鑰匙！</div><div class="f14 mu" style="margin-top:4px">木箱 8、銀箱 8、金箱 4（${ZONES[z].n}）<br>到「花錢」頁的倉庫打開</div></div>`);
+}
+setTimeout(gift1130, 2500);
