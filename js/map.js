@@ -2255,7 +2255,7 @@ function pipCtx(h){
     if (mPhase(h) === 'camp' && isAsleep()) return { k:'camp', sig:'c' + (h.mood >= 70 ? 2 : h.mood < 35 ? 0 : 1) };
   }
   if (h.act === 'private') return { k:'private' };
-  if (h.act === 'visit') return { k:'visit' };
+  if (h.act === 'visit') { const s = hr >= 22 || hr < 6.5 ? 'sleep' : (hr >= 11 && hr < 13) || (hr >= 17.5 && hr < 20) ? 'eat' : hr < 11 ? 'yard' : hr < 17.5 ? 'tea' : 'chat'; return { k:'visit', sig:s }; }   // v18.26：回老家照時間換畫面
   if (h.act === 'gone') return { k:'gone' };
   if (heroMap(h) !== 'vil' || !V.inside) return null;
   const sig = [h.house ? 1 : 0, h.married ? 1 : 0, h.child ? 1 : 0, pipHurt(h) ? 1 : pipTired(h) ? 2 : 0, h.mood >= 70 ? 2 : h.mood < 35 ? 0 : 1].join('');
@@ -2375,8 +2375,12 @@ const PIP_DRAW = {
   ug(h, now){ RM('bg_ug', 0, 54); const fl = Math.floor(now / 250) % 7 === 3 ? .4 : 1; ctx.fillStyle = `rgba(240,192,96,${.22 * fl})`; ctx.beginPath(); ctx.moveTo(50, 8); ctx.lineTo(26, 46); ctx.lineTo(74, 46); ctx.fill();   // 吊燈偶爾閃
     drawSprite(ctx, h, 30, 45, false, now, { moving:false }); RM('hooded', 64, 46); RM('ctable', 36, 50); },
   private(h, now){ RM('bg_private', 0, 54); if (Math.floor(now / 1500) % 2) pR(33, 22, 5, 9, '#784050'); },   // 窗簾後面的人影晃一下
-  visit(h, now){ RM('bg_visit', 0, 54); for (let i = 0; i < 3; i++) { const k = (Math.floor(now / 250) + i * 3) % 9; pR(34 + Math.floor(k / 3), 6 - k, 3, 3, '#dcdcdc'); }   // 煙囪冒煙
+  visit(h, now, c){ const v = (c && c.sig) || 'eat'; RM('bg_visit', 0, 54); for (let i = 0; i < 3; i++) { const k = (Math.floor(now / 250) + i * 3) % 9; pR(34 + Math.floor(k / 3), 6 - k, 3, 3, '#dcdcdc'); }   // 煙囪冒煙
+    if (v === 'sleep') { RM('bg_house', 0, 54); rWin(74, 8); RM('pic', 34, 22); RM('bed_house', 4, 48); RM('rug', 44, 51); rLie(h, 17, now, 'blk_house'); rZ(24, 12, now); ctx.fillStyle = 'rgba(10,12,40,.35)'; ctx.fillRect(0, 0, 100, 54); return; }   // 睡在小時候的房間
+    if (v === 'yard') { const up = Math.floor(now / 500) % 2; drawSprite(ctx, h, 48, 45 - up, false, now, { moving:false, expr:'happy' }); RM('dad', 64, 46); RM('bucket', 76, 49); return; }   // 早上幫爸爸做事
+    if (v === 'tea') { drawSprite(ctx, h, 54, 45, false, now, { moving:false, expr:'happy' }); RM('mom', 70, 46); RM('picnic', 52, 53); RM('mug', 62, 46); return; }   // 下午陪媽媽喝茶
     drawSprite(ctx, h, 58, 45, false, now, { moving:false, expr:'happy' }); RM('dad', 66, 46); RM('mom', 82, 46); RM('picnic', 52, 53);
+    if (v === 'chat') { ctx.fillStyle = 'rgba(20,16,60,.3)'; ctx.fillRect(0, 0, 100, 54); return; }   // 晚上聊天
     const k = Math.floor(now / 250) % 2; [55, 69, 84].forEach(x => { RM('dish', x, 46); pR(x + 3, 39 - k, 1, 1, '#ffffff'); pR(x + 4, 37 - k, 1, 1, '#ffffff'); }); },
   ep(h, now, c){ const room = c.room || 'home'; (room === 'home' ? (H2 => rHome(H2, now)) : PIP_DRAW[room] ? (H2 => PIP_DRAW[room](H2, now)) : (H2 => pRoom(H2, now)))(h);
     if (room === 'home') drawSprite(ctx, h, 50, 47, false, now, { moving:false });
@@ -2400,7 +2404,7 @@ function pipCap(h, c){ const n = h.name, p = h.married && h.partner && npc(h.par
     case 'gone': return `${n}不知道去了哪裡`;
     case 'ug': return '地下夜班';
     case 'private': return '私事，不便打擾';
-    case 'visit': return `${n}回老家，和家人一起吃飯`;
+    case 'visit': return ({ sleep:`${n}睡在小時候的房間`, yard:`${n}在老家幫爸爸做事`, tea:`${n}陪媽媽喝茶聊天`, chat:`${n}和爸媽聊到很晚`, eat:`${n}和家人一起吃飯` })[c.sig || 'eat'];
     case 'ep': { const v = npc(c.npc); return v ? `${v.name}來找${n}${c.tag ? '：' + c.tag : ''}` : `有人來找${n}`; }
   } return ''; }
 // 畫在最上層（螢幕座標 360×SH）：地圖變暗，中間一個金框小窗格；動作沒結束就一直開著
@@ -2418,6 +2422,7 @@ function drawPip(now){
     ctx.restore(); ctx.globalAlpha = a;
     ctx.fillStyle = '#1a1424'; ctx.fillRect(bx, by + 108, W0, 22);
     ctx.fillStyle = '#e8dcb0'; ctx.font = '11px Cubic11, sans-serif'; const t = pipCap(h, c); ctx.fillText(t, 180 - ctx.measureText(t).width / 2, by + 123);
+    if (c.k === 'visit') { const t2 = (h.visit || 0) <= 1 ? '下個月回來' : `${h.visit} 個月後回來`; ctx.font = '9px Cubic11, sans-serif'; const w2 = ctx.measureText(t2).width + 8; ctx.fillStyle = 'rgba(26,20,36,.8)'; ctx.fillRect(bx + 4, by + 4, w2, 14); ctx.fillStyle = '#f3c86a'; ctx.fillText(t2, bx + 8, by + 14); }   // v18.26：回老家倒數
     if (c.k === 'ep') { ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(bx, by + H0 - 2, W0 * Math.max(0, 1 - dt / PIP_EP_MS), 2); }
     ctx.restore();
   } catch (e) { if (!scnErr++) console.error(e); }

@@ -116,7 +116,7 @@ const monOf = (z, m) => { const row = MON2[z] || MON2[0], i = typeof monIdx === 
 
 // ---------- 技能（11/29 定案；技能都對每一隻怪有效）：大類 Lv1、分支 Lv15、Lv30、四轉 Lv45 ----------
 const SKILL = {
-  warrior:[['重擊', '每 8 次交手，那一下 ×2']], archer:[['二連射', '每 8 次交手多射 2 下']], mage:[['火球', '每 8 次交手先放一發 ×1.5']], thief:[['偷竊', '打倒怪三成機率多拿半份金幣'], ['眼尖', '撿到寶箱的機率 ×1.5']],
+  warrior:[['重擊', '每 8 次交手，那一下 ×2']], archer:[['二連射', '每 8 次交手多射 2 下']], mage:[['火球', '每 8 次交手先放一發 ×1.5']], thief:[['偷襲', '有魔力時偶爾出手，那一下必定爆擊'], ['偷竊', '打倒怪三成機率多拿半份金幣'], ['眼尖', '撿到寶箱的機率 ×1.5']],
   sword:[['怒氣', '血少於一半時攻擊 +30%'], ['旋風斬', '每 6 次交手多揮 2 下'], ['無雙', '旋風斬必定爆擊']],
   knight:[['鐵壁', '每 10 次交手，之後 4 次格擋 +40%'], ['聖光護體', '每次交手回 1.5% 血'], ['神聖守護', '一天一次，致命傷剩 1 血']],
   lancer:[['突刺', '先出手那一下傷害 ×1.5'], ['龍之咆哮', '每 10 次交手，之後 4 次怪不能回擊'], ['犧牲', '每 10 次交手扣 10% 血，這次傷害 ×2.5']],
@@ -243,6 +243,7 @@ function step2(){
     let mul = mult, cr = null;
     if (k === 1) {
       if (h.cls === 'warrior' && tryUse(4, '重擊')) { mul *= 2; }
+      if (h.cls === 'thief' && tryUse(4, '偷襲')) { cr = true; }   // v18.26：盜賊 Lv1
       if (br === 'xbow' && tryUse(4, L45 ? '致命一箭' : '瞄準')) { cr = true; if (L45) mul *= 4 / s.crd; }
       if (br === 'lancer' && first && use('突刺')) { mul *= 1.5; }
       if (br === 'assassin' && L30 && tryUse(2, '背刺')) { cr = true; }
@@ -434,7 +435,7 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
     if (poi && br === 'fire') mhp -= cur.hp * .025 / aspNow;
     let k = 0, combo = 0;
     while (cur && mhp > 0 && k < sw) { k++; let mul = mult, cr = null;
-      if (k === 1) { if (h.cls === 'warrior' && tu(4, '重擊')) mul *= 2; if (br === 'xbow' && tu(4, L45 ? '致命一箭' : '瞄準')) { cr = true; if (L45) mul *= 4 / s.crd; } if (br === 'lancer' && first) mul *= 1.5; if (br === 'assassin' && L30 && tu(2, '背刺')) cr = true; }
+      if (k === 1) { if (h.cls === 'warrior' && tu(4, '重擊')) mul *= 2; if (h.cls === 'thief' && tu(4, '偷襲')) cr = true; if (br === 'xbow' && tu(4, L45 ? '致命一箭' : '瞄準')) { cr = true; if (L45) mul *= 4 / s.crd; } if (br === 'lancer' && first) mul *= 1.5; if (br === 'assassin' && L30 && tu(2, '背刺')) cr = true; }
       if (br === 'sword' && L45 && cd3) cr = true;
       hit(mul, cr);
       if (Math.random() < (s.cmb + (br === 'hunter' && L30 ? 20 : 0)) / 100 && (br === 'hunter' ? combo < 4 : combo < 1)) { combo++; sw++; }
@@ -582,7 +583,7 @@ function mStep(){
   if (L.poi && br === 'fire') L.mhp -= cur.hp * .025 / asp;   // 毒霧
   let k = 0, combo = 0;
   while (L.mhp > 0 && k < sw) { k++; qN = k >= 2 ? 1 : 0; let mul = mult, cr = null;
-    if (k === 1) { if (h.cls === 'warrior' && tryUse(4, '重擊')) mul *= 2; if (br === 'xbow' && tryUse(4, L45 ? '致命一箭' : '瞄準')) { cr = true; if (L45) mul *= 4 / s.crd; }
+    if (k === 1) { if (h.cls === 'warrior' && tryUse(4, '重擊')) mul *= 2; if (h.cls === 'thief' && tryUse(4, '偷襲')) cr = true; if (br === 'xbow' && tryUse(4, L45 ? '致命一箭' : '瞄準')) { cr = true; if (L45) mul *= 4 / s.crd; }
       if (br === 'lancer' && first && use('突刺')) mul *= 1.5; if (br === 'assassin' && L30 && tryUse(2, '背刺')) cr = true; }
     if (br === 'sword' && L45 && cd3) cr = true;
     hit(mul, cr);

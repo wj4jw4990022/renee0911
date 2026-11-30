@@ -156,7 +156,7 @@ function dayStart(){
   if (h.goneDays > 0) { if (--h.goneDays <= 0) (h.jailed ? jailRelease() : goneReturn()); else setAct('gone'); return; }
   if (h.bedDays > 0) { h.bedDays--; setAct('bed'); return; }
   if (h.privDays > 0) { if (--h.privDays <= 0) privReturn(); else setAct('private'); return; }
-  if (h.visit > 0) { if (--h.visit <= 0) visitReturn(); else setAct('visit'); return; }
+  if (h.visit > 0) { if (--h.visit <= 0) visitReturn(); else { if (h.act !== 'visit') sys(`${h.name}回老家了`); setAct('visit'); h.alpha = 0; } return; }   // v18.26：「做完工作再回去」時人也要離開村子
   if (h.strikeDays > 0) { h.strikeDays--; setAct('strike'); return; }
   if (h.slackDays > 0) { h.slackDays--; setAct('slack'); return; }
   if (h.trainDays > 0) { h.trainDays--; setAct('train'); return; }
@@ -553,7 +553,7 @@ const QH = {
     else { S.gold -= d.c * 2; addFame(-30); ev('bad', '敗訴', `官司打輸了，賠了 ${fmt(d.c * 2)} 金，還丟了面子`); } },
   family(i){ const h = H();
     if (i === 0 || i < 0) { h.visit = 4; setAct('visit'); h.alpha = 0; adj('trust', 8); remember('familyOk'); sys(`${h.name}連夜趕回老家`); if (chance(.3)) { ev('bad', '告別', `${h.name}的家人還是走了，但${pron(h)}趕上了最後一面`); adj('mood', -15); logLife('家人過世，趕上了最後一面'); } return; }
-    if (i === 1) { if (chance(.5)) { ev('bad', '遺憾', `${h.name}的家人在${pron(h)}趕回去之前就走了`); adj('mood', -30); adj('trust', -10); h.st.forced += 10; remember('familyLate'); logLife('沒能見到家人最後一面'); say('……我沒趕上。如果那天我直接回去就好了'); } else { h.visit = 3; ev('warn', '家書', `${h.name}做完工作後回老家探望`); } return; }
+    if (i === 1) { if (chance(.5)) { ev('bad', '遺憾', `${h.name}的家人在${pron(h)}趕回去之前就走了`); adj('mood', -30); adj('trust', -10); h.st.forced += 10; remember('familyLate'); logLife('沒能見到家人最後一面'); say('……我沒趕上。如果那天我直接回去就好了'); } else { h.visit = 3; ev('warn', '家書', `${h.name}說做完手上的工作就回老家探望`); } return; }
     adj('trust', -20); adj('mood', -20); h.st.forced += 15; remember('familyNo');
     if (chance(.5)) { ev('bad', '遺憾', `${h.name}的家人過世了，${pron(h)}沒能回去`); logLife('家人過世時，被經紀人留下來工作'); say('……我永遠不會原諒你'); adj('trust', -15); } else say('……知道了'); },
   selfTask(i, d){ const h = H(), it = S.queue.find(x => x.id === d.id); if (!it) return;
