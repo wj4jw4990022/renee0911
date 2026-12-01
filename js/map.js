@@ -2608,6 +2608,7 @@ function scnMake(h){
   if (t === 'escort') { s.p0 = [x0 + 14, sy + 6]; s.p1 = [x1 - 14, sy + 6]; }
   s.elite = s.examiner = o.ag === 'exam'; s.fav = o.favor || null; s.work = o.ag === 'herb' || o.ag === 'harvest' ? o.ag : null;
   if (o.boss || o.boss2) s.sx = x1 - 70;   // v17.11：魔王在區域盡頭
+  if (t === 'rescue') s.sx = Math.min(s.sx, x1 - 56 - (monHalf(s.mob) + 13) - 48);   // v18.50（12/1 21:11 開發者截圖「檢查bug」）：勇者守在人質前面（sx+56），怪從前面來；原本離區域右邊太近時，怪被擋在邊界、疊在勇者身上
   s.prop = o.ag === 'harvest' || /田|農/.test(o.n) ? 'field' : /遺跡|調查|偵察/.test(o.n) ? 'ruins' : /沉船/.test(o.n) ? 'wreck' : /礦/.test(o.n) ? 'mine' : null;
   return s;
 }
