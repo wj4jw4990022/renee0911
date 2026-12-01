@@ -76,8 +76,13 @@ function giveChest(h, t, z, src){ h.bag = h.bag || [];
   h.bag.push({ id:Date.now() % 1e9 + Math.floor(Math.random() * 1e4), t, z:clamp(z, 0, 6) }); if (!offline || t >= 1) ev('good', '寶箱', `${h.name}${src}撿到${CHEST[t].n}（${ZONES[clamp(z, 0, 6)].n}）`); return true; }
 function gainKey(n, src){ S.keys = (S.keys || 0) + n; if (src && !offline) ev('good', '鑰匙', `${src}拿到 ${n} 把鑰匙`); }
 // 每天晚上：背回來的寶箱放進倉庫、魔力補滿
+// v18.42（12/1 18:39 開發者「進家門就放」）：勇者一進家門就把身上的寶箱放進倉庫（任務中每天回家也算）；出遠門紮營（trip）帶不回來，回村那天才放
+function bagHome(quiet){ const h = H(); S.ware = S.ware || []; h.bag = h.bag || []; if (!h.bag.length) return 0;
+  const n = Math.min(WARE_MAX - S.ware.length, h.bag.length); if (n <= 0) return 0; S.ware.push(...h.bag.splice(0, n));
+  if (!quiet && !offline) ev('good', '寶箱', `${h.name}把 ${n} 個寶箱放進事務所倉庫${h.bag.length ? `（倉庫滿了，還背著 ${h.bag.length} 個）` : ''}`); return n; }
 function lootDay(){ const h = H(); S.ware = S.ware || []; h.bag = h.bag || [];
-  if (h.act !== 'mission' && h.bag.length) { const room = WARE_MAX - S.ware.length, n = Math.min(room, h.bag.length); if (n > 0) { S.ware.push(...h.bag.splice(0, n)); } }
+  const camp = h.act === 'mission' && h.mission && typeof mKind === 'function' && mKind(h.mission) === 'trip';   // 離線、或沒走進家門的：早上照舊補放（紮營的不放）
+  if (!camp && h.bag.length) bagHome(true);
   h.mpv = maxMp(h); }
 
 // ---------- 開箱、鎖匠、鐵匠 ----------
