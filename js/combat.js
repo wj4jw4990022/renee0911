@@ -636,7 +636,8 @@ function mStep(){
 // 離線（或畫面沒在跑）：從目前的進度用模擬一次算完
 function lvFinish(h, o){ const L = o.lv; if (!L || L.done) return; const s = missionStats(h, o);
   let left = L.q.slice(L.fi).map((m, i) => Object.assign({}, m, { hp:i === 0 ? Math.max(1, L.mhp) : m.hp - (m.pre || 0) })), hp = h.hp || 1, pots = h.pots || 0, r = null;
-  for (let d = 0; d < Math.max(1, h.actDays || 1) + (L.ext ? 0 : 1); d++) {
+  const esc = typeof scnType === 'function' && scnType(o) === 'escort';   // v18.38：護送類沒有時間限制，算到打完或失敗
+  for (let d = 0; d < (esc ? 30 : Math.max(1, h.actDays || 1) + (L.ext ? 0 : 1)); d++) {
     r = fightSim(h, s, left, 13, hp, pots, o.boss || o.boss2 ? .2 : .25);
     if (r.cleared) { lvEnd(o, true); return; }
     if (r.light || r.heavy || r.nd || r.rt) { L.kills = (L.kills || 0) + (r.kills || 0); L.fi = Math.min(L.q.length - 1, L.fi + (r.kills || 0)); lvEnd(o, false, { why:'hp', light:r.light ? 1 : 0, heavy:r.heavy || (r.nd && chance(.6)) ? 1 : 0, nd:r.nd && chance(.4) ? 1 : 0 }); return; }

@@ -1643,8 +1643,11 @@ function mKind(o){
 function mWin(o){ const k = mKind(o); if (k === 'night') return [20, 24]; if (k === 'slot') return SLOT[o.ag] || [9, 17]; return k === 'trip' ? [7, 18] : [8, 17.5]; }
 const tGoOf = o => o.tGo ?? (missionTGo(H(), o) || 1);
 // 現在是哪一段：prep 準備出門／go 出發／work 工作／back 收工回村／home 晚上在村子／camp 營地／slot 時段中／free 時段外
+// v18.38（12/1 17:52 開發者「帶藥師進森林的任務跟護送任務一樣，不可以時間到就回家，要直到打完或失敗」）：護送類收工時間到還沒打完就加班（L.ot），一直打到打完或失敗
+const escortOT = h => { const o = h.mission, L = o && o.lv; return !!(L && L.ot && !L.done && h.act === 'mission'); };
 function mPhase(h){
   const o = h.mission; if (h.act !== 'mission' || !o) return null;
+  if (escortOT(h)) return 'work';
   const k = mKind(o), hr = hourOf(), d = o.days || 1, first = h.actDays >= d;
   if (k === 'slot') {
     const s = SLOT[o.ag]; return !s || (hr >= s[0] - .5 && hr < s[1]) ? 'slot' : 'free';
