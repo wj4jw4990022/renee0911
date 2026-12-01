@@ -998,20 +998,23 @@ function heroPlan(){
   // 累了：自己排休
   if (h.sta < 35 && pol !== 'mine' && !S.queue.some(it => it.kind === 'rest') && S.queue.length < Q_MAX) {
     S.queue.unshift({ id:Date.now(), kind:'rest', n:'休息', days:1, by:'hero' }); S.qKey = S.queue.map(x => x.id).join(',');
-    say('我下個月幫自己排了休假'); h.st.self++; return;
+    if (!offline) say('我下個月幫自己排了休假'); h.st.self++; return;
   }
   if (S.queue.filter(it => it.kind !== 'rest').length >= 2 || S.queue.length >= Q_MAX) return;
+  if (offline && pol === 'mine') return;   // v18.36（12/1 15:14 開發者「改」）：離線也自己接任務；「由我安排」離線不接
   const p = .2 + dw(h, 'independence') * .3 + (hx(h, 'C') - .5) * .2 + (pol === 'free' ? .2 : pol === 'mine' ? -.15 : 0);
   if (!chance(clamp(p, .03, .8))) return;
   let best = null, bs = .35;
   [...S.offers.map(o => [o, false]), ...S.agTasks.map(o => [o, true])].forEach(([o, ag]) => { if (o.D && ratio(h, o.D) * (h.overconf || 1) < .6) return;   // 明顯打不贏的不會挑
+    if (offline && (o.exam || (o.D && danger(ratio(h, o.D)).i > 0))) return;   // 離線只挑安全的（跟每天去哪一樣），升格考核留給你
     const v = scoreTask(h, o, ag); if (v > bs) { bs = v; best = [o, ag]; } });
   if (!best) return;
   const [o, ag] = best, it = { ...o, kind:ag ? 'ag' : 'offer', share:o.share || .1, by:'hero' };
   if (ag) S.agTasks = S.agTasks.filter(x => x.id !== o.id); else S.offers = S.offers.filter(x => x.id !== o.id);
   S.queue.push(it); S.qKey = S.queue.map(x => x.id).join(',');
   const why = taskWhy(h, it);
-  if (pol === 'free') { it.agreed = 1; h.st.self += 2; ev('good', '自己安排', `${h.name}自己接了「${it.n}」`); say(`我接了「${it.n}」，${why}`); }
+  if (offline) { it.agreed = 1; h.st.self += 2; ev('good', '自己安排', `你不在的時候，${h.name}自己接了「${it.n}」`); }   // 「先問我」離線沒人回答，當成同意
+  else if (pol === 'free') { it.agreed = 1; h.st.self += 2; ev('good', '自己安排', `${h.name}自己接了「${it.n}」`); say(`我接了「${it.n}」，${why}`); }
   else ask('selfTask', pol === 'mine' ? `我知道你喜歡自己安排……但我真的很想接「${it.n}」，${why}` : `老闆，我想接「${it.n}」，${why}。可以嗎？`, [pol === 'mine' ? '好吧，去吧' : '好，去吧', '不行', '你決定就好'], { id:it.id }, 1);
 }
 // v7：突發危機——照顧得再好也可能遇到，逼你做取捨
@@ -1248,7 +1251,7 @@ function dayEnd(){
   dutyTick(); seasonTick(); rivalTick(); mapTick();
   finClose(); if (S.day % 12 === 11) repFlush();
   // 勇者替自己安排明天
-  if (!offline) heroPlan();
+  heroPlan();   // v18.36：離線也會自己排（原本只有開著遊戲時）
   // 隨機閒聊
   if (!offline && chance(.25) && !S.q) chatter();
   h.drankYesterday = was === 'drink' || !!h.drankTonight; h.drankTonight = 0;
@@ -1543,6 +1546,16 @@ function showSummary(a){
 }
 // ================= v14：必做的事（年度配額、代言合約、升格考核、王國徵召） =================
 const quotaNeed = () => 3 + stageOf();   // v16：2＋階段（階段從 1 算起）
+// 年度配額：第 2 年起，年底結算（v18.36：抽成函式，離線也照算）
+function quotaYear(mo){
+  if (mo === 11 && S.day >= 23) {
+    const done = yr().mis, need = quotaNeed();
+    if (done < need) { const f = 20 + rkx() * 15, g = 200 + rkx() * 150; addFame(-f); S.gold -= g; finAdd('other', 0); S.quotaFail = (S.quotaFail || 0) + 1;
+      ev('bad', '配額不足', `今年只完成 ${done}/${need} 件委託，公會扣了事務所名聲 ${f}、罰款 ${fmt(g)} 金${S.quotaFail >= 2 ? '。連續沒達標，公會說再這樣就不再介紹委託' : ''}`);
+      if (S.quotaFail >= 3) { S.offers = S.offers.slice(0, 1); ev('bad', '公會冷凍', '公會暫停介紹委託給你的事務所，這一批只剩一件'); }
+    } else { S.quotaFail = 0; ev('good', '配額達標', `今年完成 ${done}/${need} 件委託，公會很滿意`); }
+  }
+}
 function dutyTick(){
   const h = H(); if (['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   const mo = S.day % 12;
@@ -1551,7 +1564,7 @@ function dutyTick(){
     S.agTasks.forEach(t => { if (t.until) t.until++; }); S.queue.forEach(t => { if (t.until) t.until++; }); S.offers.forEach(t => { if (t.until) t.until++; });
     if (S.examCd > S.day) S.examCd++;
     if (S.draftNext != null) S.draftNext++;
-    if (mo === 11 && S.day >= 23) { S.quotaSkip = (S.quotaSkip || 0) + 1; ev('', '公會', '你不在的這段時間剛好碰上年底，公會今年不結算配額'); }
+    quotaYear(mo);   // v18.36（12/1 15:14 開發者「改」）：離線碰上年底也照算（原本跳過不結算）
     return;
   }
   // 升格考核
@@ -1561,14 +1574,7 @@ function dutyTick(){
     S.agTasks.push({ id:S.day * 100 + 77, ag:'exam', exam:nx, n:`升格考核：討伐${Z.n}的精英${Z.mon}`, days:2, D:Math.round(Math.max(zD(z) * .9, power(h) * rand(.95, 1.15))), z, fame:30 + nx * 15, gold:600 + nx * 300, share:.2, until:S.day + 12 });
     if (!offline) { ev('warn', '升格考核', `公會通知：要升格「${RANKS[nx][1]}」，必須先通過考核任務（12 個月內）`); $('dQuest').classList.add('on'); }
   }
-  // 年度配額：第 2 年起，年底結算
-  if (mo === 11 && S.day >= 23) {
-    const done = yr().mis, need = quotaNeed();
-    if (done < need) { const f = 20 + rkx() * 15, g = 200 + rkx() * 150; addFame(-f); S.gold -= g; finAdd('other', 0); S.quotaFail = (S.quotaFail || 0) + 1;
-      ev('bad', '配額不足', `今年只完成 ${done}/${need} 件委託，公會扣了事務所名聲 ${f}、罰款 ${fmt(g)} 金${S.quotaFail >= 2 ? '。連續沒達標，公會說再這樣就不再介紹委託' : ''}`);
-      if (S.quotaFail >= 3) { S.offers = S.offers.slice(0, 1); ev('bad', '公會冷凍', '公會暫停介紹委託給你的事務所，這一批只剩一件'); }
-    } else { S.quotaFail = 0; if (!offline) ev('good', '配額達標', `今年完成 ${done}/${need} 件委託，公會很滿意`); }
-  }
+  quotaYear(mo);
   // 代言合約：結算與邀約
   const c = S.contract;
   if (c && S.day >= c.until) {
