@@ -270,13 +270,22 @@ const GUILD_P = { seed:'guild-adv', name:'', sex:'m', age:28, _cloth:'#9a6a3a' }
 function sprSmall(p, x, y, now, opt, k){ ctx.save(); ctx.translate(x, y); ctx.scale(k, k); drawSprite(ctx, p, 0, 0, false, now, opt); ctx.restore(); }
 function lzShow(now){ const h = H(), z = lzOn(h); if (!z || heroMap(h) !== 'vil' || V.x == null || V.mv || V.inside) return; const k = z.k, g = LZ[k] && LZ[k].g; if (!g || g[1] || Math.abs(V.x - VD[g[0]]) >= 4) return;
   const x = V.x, y = V_WALK, t = Math.floor(now / 1600) % 2;
-  if (k === 'pray') { emoAt(t ? '認真' : '想到了', x, y - 18, now); for (let i = 0; i < 3; i++) { const a = ((now / 900) + i / 3) % 1; pR2(x - 6 + i * 6, y - 18 - a * 14, 1, 1, `rgba(255,236,150,${1 - a})`); } }
+  if (k === 'pray') emoAt(t ? '認真' : '想到了', x, y - 24, now);   // 金光改到夜色之後畫（lzTopFx）
   if (k === 'horse') { const up = Math.floor(now / 400) % 2; drawRideSpr(ctx, 'horse_stand', x + 18, y + 1, true); pR2(x + 7, y - 9 - up * 2, 3, 2, '#8a5a3a'); if (t) emoAt('戀愛', x + 18, y - 20, now); }   // 牽出來刷毛
-  if (k === 'kids') { const j = Math.floor(now / 260) % 2; sprSmall(KID_P[0], x + 16, y - j * 2, now, { moving:true, left:true, noEmo:true }, .75); sprSmall(KID_P[1], x + 30, y - (1 - j) * 2, now, { moving:true, left:true, noEmo:true }, .75); if (t) emoAt('開心', x + 22, y - 16, now); }
+  if (k === 'kids') { const j = Math.floor(now / 260) % 2; sprSmall(KID_P[0], x + 15, y - j * 2, now, { moving:true, left:true, noEmo:true }, .58); sprSmall(KID_P[1], x + 27, y - (1 - j) * 2, now, { moving:true, left:true, noEmo:true }, .58); if (t) emoAt('開心', x + 21, y - 13, now); }   // 12/1 草圖修改：小孩縮小
   if (k === 'guild') { drawSprite(ctx, GUILD_P, x + 16, y, false, now, { moving:false, left:true, noEmo:true }); emoAt(t ? '想到了' : '開心', t ? x + 16 : x, y - 18, now); }
-  if (k === 'stars') { for (let i = 0; i < 7; i++) { const tw = (Math.floor(now / 400) + i) % 3; if (tw) pR2(x - 30 + i * 11, y - 40 - (i * 7) % 18, 1, 1, '#fff7c8'); } }
+  // 看星星的星星改到夜色之後畫（lzTopFx），才亮得起來
   if (z.with) { const bx = k === 'horse' || k === 'kids' || k === 'guild' ? x - 16 : x + 16; drawSprite(ctx, BOSS_P, bx, y, k === 'stars', now, { moving:false, left:bx > x, noEmo:true }); if (!t) emoAt('開心', bx, y - 18, now); }
 }
+// 12/1 草圖修改：祈禱的金光、看星星的星星畫在夜色之後（才亮得起來）
+function lzTopFx(now){ const h = H(), pray = lzAt(h, 'pray'), stars = lzAt(h, 'stars'); if (!pray && !stars) return; const z = cam.z, sx = 180 + (V.x - cam.x) * z, sy = SH / 2 + (V_WALK - cam.y) * z;
+  ctx.save();
+  if (pray) { const gl = .55 + .2 * Math.sin(now / 500), gr = ctx.createRadialGradient(sx, sy - 10 * z, z, sx, sy - 10 * z, 20 * z); gr.addColorStop(0, `rgba(255,232,140,${gl})`); gr.addColorStop(1, 'rgba(255,232,140,0)'); ctx.fillStyle = gr; ctx.fillRect(sx - 20 * z, sy - 30 * z, 40 * z, 40 * z);
+    for (let i = 0; i < 6; i++) { const a = ((now / 1100) + i / 6) % 1; ctx.fillStyle = `rgba(255,240,170,${1 - a})`; ctx.fillRect(sx + (-12 + i * 5 + Math.sin(now / 300 + i) * 1.5) * z, sy - (12 + a * 24) * z, 2 * z, 2 * z); } }
+  if (stars) { for (let i = 0; i < 14; i++) { const px = sx + (-62 + ((i * 37) % 124)) * z, py = sy - (88 + ((i * 23) % 44)) * z, tw = (Math.floor(now / 450) + i) % 4, r = (i % 3 ? 1.2 : 2) * z;
+      if (tw) { ctx.fillStyle = tw === 3 ? '#ffffff' : '#fff2b0'; ctx.fillRect(px, py, r, r); if (i % 3 === 0 && tw === 3) { ctx.globalAlpha = .55; ctx.fillRect(px - r, py + r * .35, r * 3, r * .3); ctx.fillRect(px + r * .35, py - r, r * .3, r * 3); ctx.globalAlpha = 1; } } }
+    const f = (now % 6000) / 6000; if (f < .15) { const p = f / .15, x0 = sx + (40 - p * 70) * z, y0 = sy - (128 - p * 24) * z; ctx.strokeStyle = `rgba(255,255,255,${1 - p})`; ctx.lineWidth = z * .8; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + 12 * z, y0 - 4 * z); ctx.stroke(); } }
+  ctx.restore(); }
 function lzGuest(now){ const h = H(); for (const k of ['chat', 'date']) { if (!lzAt(h, k)) continue; const n = npc(S.lz.id); if (!n || !n.alive) return;
   const x = V.x + 16; V.left = false; drawSprite(ctx, n, x, V_WALK, false, now, { moving:false, left:true });
   const t = Math.floor(now / 1600) % 2; emoAt(k === 'date' ? '戀愛' : t ? '開心' : '想到了', t ? x : V.x, V_WALK - 22, now); } }
@@ -704,6 +713,7 @@ function drawMap(now){
     if (BLD_LIT.length) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = Math.min(1, k * 1.3); BLD_LIT.forEach(([cv0, x, y, w, hh]) => ctx.drawImage(cv0, x, y, w, hh)); ctx.restore(); }
     if (hr >= 20 && S.weather !== 'rain' && S.weather !== 'storm') { ctx.fillStyle = `rgba(255,255,255,${Math.min(.8, (hr - 20) * .4)})`; [[30,12],[80,30],[140,8],[210,20],[260,10],[330,28],[300,6],[110,50],[60,70],[350,60]].forEach(([x, y], i) => { if ((Math.floor(now / 700) + i) % 5) ctx.fillRect(x, y, 1.5, 1.5); }); }
   }
+  try { lzTopFx(now); } catch (e) {}   // 12/1 草圖：祈禱金光、看星星
   try { patrolLight(now); } catch (e) {}   // v17.90
   const m = h.mood, st = h.stress;
   if (m < 50) { ctx.fillStyle = `rgba(50,62,90,${(50 - m) / 50 * .38})`; ctx.fillRect(0, 0, W, Hh); }
