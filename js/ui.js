@@ -50,7 +50,7 @@ document.addEventListener('click', e => {   // 點有 data-tip 的東西＝看�
 const ACT_TXT = h => ({
   idle:'在村子裡閒晃', rest:'在家休息', home:heroMap(h) === 'vil' ? '回家中' : '正在回村子的路上',   // v17.107：已經在村子裡就不要寫「回村子的路上」
   bed:`臥床養傷（還要 ${h.bedDays + 1} 個月）`, slack:'整天躺著擺爛', strike:'罷工中，不肯出門',
-  drink:'在酒館', mission:`出任務：${h.mission ? h.mission.n : ''}${h.mission && h.mission.comp && npc(h.mission.comp) ? '（和' + npc(h.mission.comp).name + '）' : ''}（剩 ${h.actDays} 個月）`, gone:'不知道去了哪裡', private:'失聯中', side:'在接外快（沒經過你）', visit:'回老家探望爸媽', train:'跟教練特訓', dying:'倒下了',
+  drink:'在酒館', mission:`出任務：${h.mission ? h.mission.n : ''}${h.mission && h.mission.comp && npc(h.mission.comp) ? '（和' + npc(h.mission.comp).name + '）' : ''}${typeof tmTxt === 'function' ? tmTxt(h) : `（剩 ${h.actDays} 個月）`}`, gone:'不知道去了哪裡', private:'失聯中', side:'在接外快（沒經過你）', visit:'回老家探望爸媽', train:'跟教練特訓', dying:'倒下了',
   hunt:huntTxt(h), dead:'已離世', retired:'已退休', left:'已離開',
 }[h.act] || '');
 // v17.93：狀態跟著人在哪裡：還在村子裡＝準備出門／走去；人已到場才寫「在草原打野豬」；收工了就寫收工回家
@@ -263,13 +263,14 @@ let qSel = null;
 function qCard2(h, o, ag, inQ){
   const Z = o.z >= 0 ? ZONES[o.z] : null, d = o.D ? danger(ratio(h, o.D) * compMul(o.comp) * teamMul(o)) : null;   // v18.11：不再顯示成功率
   const left = o.until ? o.until - S.day : null, dur = durTxt(h, o).replace(/ ?個月/, '月').replace('約 ', '約');
+  const tk = typeof tmKind === 'function' ? tmKind(o) : null, tmN = Math.max(1, o.days || 1);   // v18.52：限時／不限時（草圖 design-wip design/ui/timed/草圖_限時任務卡.png）
   const tip = `${typeTag(o)}${Z ? Z.n : '村子'}${o.comp && npc(o.comp) ? ` · 和${npc(o.comp).name}同行` : ''}${o.ug ? ` · 惡名 +${o.inf}` : ''}`;
   return `<div class="pb qc2${o.ug ? ' ug' : ag && !o.req ? ' ag' : ''}${o.boss || o.boss2 ? ' boss' : ''}"${inQ ? '' : ` role="button" tabindex="0" ${ag ? `data-ag="${o.id}"` : `data-o="${o.id}"`}`}>
-    <div class="qch">${IC(ag && !o.req ? '事務所' : '任務', 2)}<b>${Z ? Z.n : '村子'}</b><span class="rsp"></span>${IC('時間', 1)}<b>${dur}</b></div>
+    <div class="qch">${IC(ag && !o.req ? '事務所' : '任務', 2)}<b>${Z ? Z.n : '村子'}</b><span class="rsp"></span>${IC('時間', 1)}${tk === 'timed' ? `<b class="cr">限時 ${tmN} 月</b>` : tk === 'open' ? '<b class="cg">不限時</b>' : `<b>${dur}</b>`}</div>
     <div class="qcb"><div class="qcn">${esc(o.n)}</div>
-    <div class="qcr">${ag ? `<span class="num s">${IC('名聲', 2)}<b>+${o.fame}</b></span>` : ''}<span class="num s">${IC('金幣', 2)}<b>${fmt(ag ? o.gold : o.ug ? o.gold : o.reward)}</b></span></div>
+    <div class="qcr">${ag ? `<span class="num s">${IC('名聲', 2)}<b>+${o.fame}</b></span>` : ''}<span class="num s">${IC('金幣', 2)}<b>${fmt(ag ? o.gold : o.ug ? o.gold : o.reward)}${tk === 'timed' ? ' <small class="cr">×1.3</small>' : ''}</b></span></div>
     <div class="qcr f14">${d ? `${Array.from({ length:d.i + 1 }, () => IC('危險', 2)).join('')}<b class="dg ${d.k}">建議戰力 ${fmt(Math.round(o.D))}</b>` : `${IC('心情', 1)}<b class="cg">不用打</b>`}</div>
-    <div class="qcr f14${left != null && left <= 1 ? ' cr' : ' mu'}">${left != null ? `${IC('時間', 1)}剩 ${Math.max(0, left)} 月` : `<span class="mu" data-tip="任務|${esc(o.n)}|${esc(tip)}">${esc(tip)}</span>`}</div>
+    <div class="qcr f14${tk === 'timed' || (left != null && left <= 1) ? ' cr' : ' mu'}">${tk ? `${left != null ? `剩 ${Math.max(0, left)} 月接・` : ''}${tk === 'timed' ? `${tmN} 個月內做完，報酬多三成` : `預計 ${tmN} 個月・做到完為止`}` : left != null ? `${IC('時間', 1)}剩 ${Math.max(0, left)} 月` : `<span class="mu" data-tip="任務|${esc(o.n)}|${esc(tip)}">${esc(tip)}</span>`}</div>
     <span class="qadd2 pb${inQ ? ' g' : ''}" aria-hidden="true">${IC(inQ ? '打勾' : '加號', 2)}</span></div></div>`;
 }
 // v17.59 花錢頁新版（design/ui/草圖_花錢.png）：一列一張粗框卡，圖示＋數字，說明收進說明框
@@ -1217,6 +1218,7 @@ function renderSheet(){
     top += `<div class="qcal">${cells.map((k, c) => `<span><i class="${k}"></i><small class="${c ? '' : 'cr'}">${(mo0 + c) % 12 + 1}</small></span>`).join('')}</div></div>`;
     html += top + dutyCard(h);
     // 挑任務
+    if (typeof tmSweep === 'function') tmSweep();   // v18.52：限時／不限時標記（限時報酬 ×1.3）
     const F = S.takeF || 'all', all = [...S.agTasks.map(o => [o, true, 0]), ...S.offers.map(o => [o, false, 0]), ...S.queue.filter(it => it.kind !== 'rest').map(o => [o, o.kind === 'ag', 1])];
     const due = o => o.until && o.until - S.day <= 2;
     const cnt = { all:all.length, offer:all.filter(x => !x[1]).length, ag:all.filter(x => x[1]).length, due:all.filter(([o]) => due(o)).length };
@@ -1356,7 +1358,7 @@ function renderSheet(){
         ${pushMsg ? `<div class="f14 dg">${esc(pushMsg)}</div>` : ''}
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v18.51</div>`;
+    html += `<div class="stFoot">勇者經紀人 v18.52</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });
@@ -1452,7 +1454,8 @@ function describe(h){
   const ps = h.perks.map(p => `「${PERKS[p].n}」${PERKS[p].d}`).join('；');
   return `${h.name}${a.join('，')}。<br><span class="k" style="font-size:12px">個性：${TRAITS[h.trait].n}——${TRAITS[h.trait].d}；${TRAITS[h.trait2].n}——${TRAITS[h.trait2].d}${ps ? '<br>特質：' + ps : ''}</span>`;
 }
-function buy(k){ if (/^(ck_|kfix|gs_|fg_|mt_)/.test(k)) { buy0(k); return; } const g0 = S.gold; buy0(k); finAdd('shop', S.gold - g0); }   // v18.47：寶箱、鐵匠、素材自己記帳（原本會再記一次「買裝備與照顧」）
+function buy(k){ if (k === 'recall') { tmRecall(); renderAll(); return; }   // v18.52：叫回來
+  if (/^(ck_|kfix|gs_|fg_|mt_)/.test(k)) { buy0(k); return; } const g0 = S.gold; buy0(k); finAdd('shop', S.gold - g0); }   // v18.47：寶箱、鐵匠、素材自己記帳（原本會再記一次「買裝備與照顧」）
 function buy0(k){
   const h = H();
   if (k === 'horse') { if (typeof buyHorse === 'function') buyHorse(); return; }   // v17.102

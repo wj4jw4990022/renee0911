@@ -170,7 +170,10 @@ function simulate(dt){
     if (!offline && h.act === 'mission' && L && !L.done && scnType(o) === 'escort' && mKind(o) && (hr >= mEnd(o) || L.ot)) {   // v18.38：護送類時間到不收工，打到打完或失敗
       if (!L.ot) { L.ot = 1; say(pickS(['還沒送到，不能丟下不管', '天黑了也要送到！', '再撐一下，快到了'])); } if (h.actDays < 2) h.actDays = 2; }
     else if (!offline && h.act === 'mission' && L && !L.done && h.actDays <= 1 && mKind(o) && hr >= mEnd(o)) {
-      if (!L.ext) { L.ext = 1; h.actDays = 2; say(pickS(['還沒打完……明天再拚一天', '今天打不完，明天繼續'])); } else lvEnd(o, false, { why:'time' }); } }
+      const tk = tmKind(o);   // v18.52：限時→時間到直接失敗；不限時→明天接著打
+      if (tk === 'timed') lvEnd(o, false, { why:'time' });
+      else if (tk === 'open') { h.actDays = 2; if (L.otD !== S.day) { L.otD = S.day; say(pickS(['還沒打完……明天繼續', '今天先到這，明天再來'])); } }
+      else if (!L.ext) { L.ext = 1; h.actDays = 2; say(pickS(['還沒打完……明天再拚一天', '今天打不完，明天繼續'])); } else lvEnd(o, false, { why:'time' }); } }
   if (!offline && h.act === 'mission' && h.mission && ((h.mission.lv && h.mission.lv.done && !escortHold(h)) || (!h.mission.lv && h.actDays <= 1 && mKind(h.mission) && hr >= mEnd(h.mission)))) { resolveMission(); if (H() === h && h.act === 'idle' && h.bedDays <= 0 && S.queue.length && qFits(S.queue[0], hr)) runQueue(); save(); renderAll(); if (['dead', 'retired', 'left', 'dying'].includes(H().act)) return; }   // v17.7；v17.20：提早做完又不累，當天接著出發做下一件
   if (S.tourShow) tourTick(hr);
   staTick(h, hr, dt);   // v17.94：體力照時數
@@ -188,7 +191,7 @@ function simulate(dt){
   if (S.t >= DAY_SEC) {
     S.t = 0; dayEnd();
     if (['dead', 'retired', 'left', 'dying'].includes(H().act)) return;
-    S.day++; dayStart(); if (typeof lootDay === 'function') lootDay(); planTimed(); if (!offline) { save(); renderAll(); }
+    S.day++; dayStart(); if (typeof lootDay === 'function') lootDay(); planTimed(); if (typeof tmGiveUpAsk === 'function') tmGiveUpAsk();   /* v18.52 */ if (!offline) { save(); renderAll(); }
   }
 }
 // v17.101：有事慢、沒事快。畫面上有演出時時鐘放慢到 1/3，讓動畫演完；問你問題時時鐘停住（等你回答或 15 秒到）

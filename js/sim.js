@@ -152,7 +152,9 @@ function dayStart(){
   try { lateTick(h); } catch (e) { console.error(e); }   // v17.97：後期（魔王復活、新秀挑戰、年紀）
   try { if (typeof lifeTick === 'function') lifeTick(h); } catch (e) { console.error(e); }   // v17.102：新玩法（life.js）
   if (h.act === 'dead' || h.act === 'retired' || h.act === 'left') return;
-  if (h.act === 'mission') { if (--h.actDays > 0) { setAct('mission'); return; } resolveMission(); if (h.act !== 'idle' || H() !== h) return; }   // v17.20：做完不累的話，這個月接著做別的
+  if (h.act === 'mission') { if (--h.actDays > 0) { setAct('mission'); return; }
+    { const o = h.mission; if (o && o.lv && !o.lv.done && tmKind(o) === 'open') { if (offline) { lvFinish(h, o, o.lvSim ? 1 : tmEst(o)); o.lvSim = 1; } if (!o.lv.done) { h.actDays = 1; setAct('mission'); return; } } }   // v18.52：不限時，沒做完明天接著做（離線一天一天算）
+    resolveMission(); if (h.act !== 'idle' || H() !== h) return; }   // v17.20：做完不累的話，這個月接著做別的
   if (h.goneDays > 0) { if (--h.goneDays <= 0) (h.jailed ? jailRelease() : goneReturn()); else setAct('gone'); return; }
   if (h.bedDays > 0) { h.bedDays--; setAct('bed'); return; }
   if (h.privDays > 0) { if (--h.privDays <= 0) privReturn(); else setAct('private'); return; }
@@ -621,7 +623,7 @@ const QH = {
     if (c === -1) c = (h.trait === 'careful' && h.stress > 50 || dw(h, 'tranquility') && !dw(h, 'idealism')) ? 2 : 0;   // 自己的意思：通常會去救
     if (i >= 0 && c !== i) say(c === 0 ? `不行，我不能丟下${n.name}！` : '……對不起，我真的不敢去');
     if (c === 1 && S.gold < d.cost) { sys('錢不夠請傭兵'); c = h.trait === 'careful' ? 2 : 0; }
-    if (c === 0) { h.act = 'mission'; h.mission = { n:'救出' + n.name, z:d.z, D:Math.round(zD(d.z) * 1.25), days:1, reward:0, rescue:n.id }; h.actDays = 1; preRoll(h); h.zone = -1; h.target = null;
+    if (c === 0) { h.act = 'mission'; h.mission = { n:'救出' + n.name, z:d.z, D:Math.round(zD(d.z) * 1.25), days:1, reward:0, rescue:n.id, tmk:'timed', d0:S.day }; h.actDays = 1; preRoll(h); h.zone = -1; h.target = null;
       h.tx = ZONES[d.z].rect[0] + 10; h.ty = ZONES[d.z].rect[1] + 10; sys(`${h.name}衝去${ZONES[d.z].n}救${n.name}了`); adj('stress', 10); }
     else if (c === 1) { S.gold -= d.cost; if (chance(.7)) rescued(n, false); else npcDies(n, '沒能被傭兵救回來'); }
     else { if (chance(.6)) npcDies(n, `在${ZONES[d.z].n}遇害`); else { ev('warn', '脫困', `${n.name}自己逃了回來，但不太想理${h.name}`); n.aff = clamp(n.aff - 25, 0, 100); } adj('trust', -6); } },
@@ -759,6 +761,7 @@ function refreshOffers(){
   if (hasU('royal') && chance(.4)) { const z = topZ(), Z = ZONES[z]; S.offers.push({ id:S.day * 10 + 5, z, n:'王室委託：' + pick(['護送公主出巡', '守衛王室寶庫', '調查宮廷怪事']), D:Math.round(Z.D * 1.15), days:3, reward:Math.round(qRew(z) * Z.gold * 12 * 2 * rk), nom:1 }); }
   if (hasU('abroad') && chance(.4)) { const z = topZ(), Z = ZONES[z]; S.offers.push({ id:S.day * 10 + 4, z, n:'跨國委託：' + pick(['護送使節團', '討伐邊境的魔獸群', '鄰國的王家委託']), D:Math.round(Z.D * 1.25), days:4, reward:Math.round(qRew(z) * Z.gold * 12 * 2.4 * rk) }); }
   if (typeof matReqRefresh === 'function') matReqRefresh();   // v18.48：素材委託
+  tmSweep();   // v18.52：限時的報酬 ×1.3
   $('dQuest').classList.add('on');
 }
 // v18.33（12/1 開發者「陪他去」D）：不陪他、你在事務所加班「多找一個委託」：照一般委託的算法多加一件
@@ -894,7 +897,7 @@ function compAfter(o, ok, di){
 function startTask(it){
   const h = H(), z = it.z >= 0 ? it.z : -1;
   it = prepComp(h, it);
-  h.act = 'mission'; h.mission = { ...it }; h.actDays = it.days; preRoll(h); h.zone = -1; h.target = null; h.fighting = false;
+  h.act = 'mission'; h.mission = { ...it }; tmMark(h.mission); h.mission.d0 = S.day; h.actDays = it.days; preRoll(h); h.zone = -1; h.target = null; h.fighting = false;
   if (typeof teamStart === 'function') { teamStart(it); endorseAsk(h, h.mission); }   // v17.102：組隊、代言喊價
   if (z >= 0) { h.tx = ZONES[z].rect[0] + 10; h.ty = ZONES[z].rect[1] + 10; } else { h.tx = GX; h.ty = GY; }
   sys(`${h.name}${it.comp && npc(it.comp) ? '和' + npc(it.comp).name : ''}出發去「${it.n}」了（約 ${durNum(h, h.mission)} 個月）`);
@@ -1102,7 +1105,7 @@ function startMission(o){
   if (fd.i === 2 && (h.trust < 30 || (h.trait === 'careful' && h.stress > 50)) && h.trait !== 'brave') {
     say('不要。我還不想死。'); adj('trust', -3); renderAll(); return;
   }
-  h.act = 'mission'; h.mission = { ...o }; h.actDays = o.days; preRoll(h); h.zone = -1; h.target = null; h.fighting = false;
+  h.act = 'mission'; h.mission = { ...o }; tmMark(h.mission); h.mission.d0 = S.day; h.actDays = o.days; preRoll(h); h.zone = -1; h.target = null; h.fighting = false;
   h.tx = ZONES[o.z].rect[0] + 10; h.ty = ZONES[o.z].rect[1] + 10;
   S.offers = S.offers.filter(x => x.id !== o.id);
   sys(`${h.name}出發去「${o.n}」了（約 ${durNum(h, h.mission)} 個月）`);
@@ -1110,6 +1113,7 @@ function startMission(o){
   renderAll();
 }
 function resolveMission0(){
+  { const h0 = H(), o0 = h0.mission; if (o0 && o0.res && o0.res.why === 'quit') { tmQuitDone(h0, o0); return; } }   // v18.52：叫回來／勇者放棄
   if (H().mission && H().mission.ag) { resolveAg(); return; }
   const h = H(), o = h.mission; h.mission = null; h.alpha = 1; if (offline) { h.x = ZONES[o.z].rect[0] + 10; h.y = ZONES[o.z].rect[1] + 10; } h.leg = null; h.tx = GX; h.ty = GY;   // v18.10：畫面上勇者原地收工往回走（原本瞬間移到區域左上角）
   const r = ratio(h, o.D) * compMul(o.comp) * teamMul(o), d = danger(r);
@@ -1615,6 +1619,7 @@ function dutyCard(h){
   const ex = S.agTasks.find(t => t.exam) || S.queue.find(t => t.exam);
   if (ex) out.push(`<div class="duty"><div class="row"><b>升格考核</b><span class="k" style="font-size:12px">${dueTxt(ex.until)}</span></div><div style="font-size:12.5px;margin-top:4px">${esc(ex.n.replace('升格考核：', ''))}${S.queue.includes(ex) ? ' · <span class="dg g">已排進排程</span>' : ' · <button class="lnk" data-go="take">去接任務 ›</button>'}</div></div>`);
   else if (S.examCd > S.day) out.push(`<div class="duty"><div class="row"><b>升格考核</b><span class="k" style="font-size:12px">${S.examCd - S.day} 個月後可以再考</span></div></div>`);
+  const mc = tmCard(h); if (mc) out.unshift(mc);   // v18.52：正在做（限時／不限時、叫回來）
   return out.length ? `<div class="sec" style="margin-top:2px">必做的事</div>${out.join('')}` : '';
 }
 function npcFavor(){
@@ -1969,7 +1974,7 @@ function wishTick(){
     ev('warn', '心願落空', `${h.name}一直想「${w.n}」，最後還是沒能實現`); remember('wishFail', { n:w.n });
     if (w.k === 'boss' && (h.trait === 'brave' || h.trait === 'hot') && !h.bossKill && bossOpen(h) && !offline && chance(.5)) {
       say('你不讓我去，我就自己去！'); logLife(`瞞著經紀人獨自挑戰${BOSS.n}`);
-      h.act = 'mission'; h.mission = { n:'獨自挑戰' + BOSS.n, z:2, D:BOSS.D, days:1, reward:BOSS.reward, boss:true }; h.actDays = 1; preRoll(h);
+      h.act = 'mission'; h.mission = { n:'獨自挑戰' + BOSS.n, z:2, D:BOSS.D, days:1, reward:BOSS.reward, boss:true, d0:S.day }; h.actDays = 1; preRoll(h);
     } else if (!offline) say(L('wishFail'));
     h.wish = null; h.nextWish = ri(8, 14);
   }
@@ -2309,3 +2314,44 @@ Object.assign(QH, {
     if (chance(winP(power(h) / d.rp))) { addFame(25); adj('mood', 10); remember('duelWin', { n:d.nm }); ev('good', '新秀挑戰', `${h.name}擊敗了來挑戰的新人${d.nm}`); logLife(`擊敗來挑戰的新人${d.nm}`); say(pickS(['還早十年呢', '不錯的新人，再練練吧'])); }
     else { addFame(-40); adj('mood', -15); adj('stress', 10); const r = pick(S.rivals); if (r) r.fame += 30; ev('bad', '新秀挑戰', `${h.name}輸給了新人${d.nm}，${d.nm}被${r ? r.n : '別家事務所'}簽走了`); logLife(`輸給新人${d.nm}`); if (chance(.3)) injure('light', `和${d.nm}比試時受傷`); say(pickS(['……我老了嗎', '可惡，下次不會輸'])); } },
 });
+
+// ================= v18.52 限時／不限時任務（12/2 05:41～05:47 開發者，docs/勇者經紀人_限時任務_討論.md、草圖 design-wip design/ui/timed） =================
+// 限時：救人、護送、魔王（含升格考核）、王室委託、王國徵召 → N 個月內做完，時間到沒做完直接失敗（不再多給 1 個月），報酬 ×1.3
+// 不限時：其他要打的任務 → 做到完為止；超過預計月數，每個月月初勇者問要不要放棄（不回答也扣心情）；老闆可以在任務頁叫回來
+const TIMED_X = 1.3;
+function tmCalc(o){ if (!o || o.kind === 'rest' || !(typeof lvOk === 'function' && lvOk(o))) return null;   // 不用打的不分
+  const t = typeof scnType === 'function' ? scnType(o) : '';
+  return o.boss || o.boss2 || o.ag === 'exam' || o.ag === 'border' || o.rescue || /^王室委託|徵召/.test(o.n || '') || t === 'rescue' || t === 'escort' || t === 'boss' ? 'timed' : 'open'; }
+function tmKind(o){ if (!o) return null; if (o.tmk) return o.tmk === 'none' ? null : o.tmk; return tmCalc(o); }
+function tmMark(o){ if (!o || o.tmk || o.kind === 'rest') return; const k = tmCalc(o); o.tmk = k || 'none';
+  if (k === 'timed') { if (o.reward) o.reward = Math.round(o.reward * TIMED_X); if (o.gold) o.gold = Math.round(o.gold * TIMED_X); } }
+function tmSweep(){ (S.offers || []).forEach(tmMark); (S.agTasks || []).forEach(tmMark); (S.queue || []).forEach(tmMark); }
+const tmEst = o => Math.max(1, o.days || o.baseDays || 1);
+const tmEl = o => o.d0 != null ? S.day - o.d0 + 1 : 1;
+function tmTxt(h){ const o = h.mission, k = tmKind(o);
+  if (k === 'open') return `（不限時・第 ${tmEl(o)} 個月，預計 ${tmEst(o)}）`;
+  return `（${k === 'timed' ? '限時・' : ''}剩 ${h.actDays} 個月）`; }
+// 放棄（老闆叫回來 by:'boss'、勇者自己要求 by:'hero'）：沒報酬、不算配額，心情不扣（不是他的錯）
+function tmQuit(h, o, by){ if (!o || !o.lv || o.lv.done) return; lvEnd(o, false, { why:'quit', by }); }
+function tmQuitDone(h, o){ h.mission = null; h.alpha = 1; h.leg = null; h.tx = GX; h.ty = GY; if (offline && o.z >= 0 && ZONES[o.z]) { h.x = ZONES[o.z].rect[0] + 10; h.y = ZONES[o.z].rect[1] + 10; }
+  const r = o.res || {}; ev('warn', '任務', `「${o.n}」${r.by === 'hero' ? `太難了，${h.name}放棄回來` : `老闆把${h.name}叫回來了`}（打倒 ${r.kills || 0}／${r.total || 0}），沒有報酬`);
+  if (o.favor && typeof favorDone === 'function') favorDone(o, false);
+  setAct('rest'); }
+// 每個月月初：不限時、超過預計月數還沒做完 → 勇者問要不要放棄
+function tmGiveUpAsk(){ const h = H(), o = h.mission; if (h.act !== 'mission' || !o || !o.lv || o.lv.done || tmKind(o) !== 'open' || o.d0 == null) return;
+  if (tmEl(o) <= tmEst(o) || o.guAsk === S.day) return; o.guAsk = S.day;
+  ask('giveup', `「老闆，『${o.n}』比想的難……已經第 ${tmEl(o)} 個月了，我想放棄。」`, ['好，回來吧（放棄，沒報酬）', '再撐一下（心情 −5）'], { id:o.id }); }
+QH.giveup = (i, d) => { const h = H(), o = h.mission; if (!o || !o.lv || o.lv.done || (d && d.id !== o.id)) return;
+  if (i === 0) { tmQuit(h, o, 'hero'); say(pickS(['謝謝老闆……下次我會更強', '對不起，我先回來了'])); }
+  else { adj('mood', -5); if (i < 0) say(pickS(['……好吧，那我再撐撐看', '沒人回我，那就繼續吧'])); else say(pickS(['好……我再拚拚看', '知道了，再撐一下'])); } };   // 12/2 05:47 開發者：不回答也扣心情
+// 任務頁「正在做」（排程下面，草圖_叫回來.png）
+let RC_ARM = 0;
+function tmCard(h){ const o = h.mission, k = h.act === 'mission' && tmKind(o); if (!k) return '';
+  const L = o.lv || {}, prog = L.total ? `打倒 ${L.kills || 0}／${L.total}` : '';
+  if (k === 'timed') return `<div class="duty risk"><div class="row"><b>正在做：${esc(o.n)}</b><span class="dg r" style="font-size:12px">限時・剩 ${h.actDays} 個月</span></div><div class="row" style="font-size:12.5px;margin-top:4px"><span>${prog ? prog + '・' : ''}時間到沒做完就失敗</span></div></div>`;
+  return `<div class="duty"><div class="row"><b>正在做：${esc(o.n)}</b><span class="dg g" style="font-size:12px">不限時</span></div>
+    <div class="row" style="font-size:12.5px;margin-top:4px"><span>第 ${tmEl(o)} 個月（預計 ${tmEst(o)} 個月）${prog ? '・' + prog : ''}</span>${L.done ? '' : `<button class="pb${RC_ARM ? ' r' : ''}" data-b="recall" style="min-height:40px;font-size:15px;padding:0 12px">${RC_ARM ? '確定叫回來？' : '叫回來'}</button>`}</div>
+    <div style="font-size:12px;color:#8a7560;margin-top:4px">叫回來＝放棄這個任務，沒有報酬、不算配額</div></div>`; }
+function tmRecall(){ const h = H(), o = h.mission; if (h.act !== 'mission' || tmKind(o) !== 'open') { RC_ARM = 0; return; }
+  if (!RC_ARM) { RC_ARM = 1; setTimeout(() => { RC_ARM = 0; }, 4000); return; }
+  RC_ARM = 0; tmQuit(h, o, 'boss'); say(pickS(['好，我回去了', '收到，馬上回去'])); }
