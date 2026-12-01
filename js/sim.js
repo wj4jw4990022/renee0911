@@ -165,7 +165,7 @@ function dayStart(){
     else { setAct('rest'); if (!offline && chance(.6)) say(pickS(['傷還沒好，今天在家休息', '血還沒回來……今天先躺著'])); return; } }
   if (h.sta < 35 && (h.staPots || 0) > 0) { h.staPots--; adj('sta', STA_POT_V); if (!offline && chance(.4)) say('喝瓶體力藥水，精神來了！'); }
   if (!offline && humanEvent()) return;
-  if (!offline && S.queue.length && runQueue()) return;
+  if (S.queue.length && runQueue()) return;   // v18.46（12/1 20:02 開發者「要改」）：離線也照排程做任務（原本只有線上）
   // 斜槓：自己接外快
   if (h.goal === 'slash' && h.sta > 40 && chance(.15)) { setAct('side'); clue('又自己跑去接外快'); if (!offline && chance(.5)) say(pickS(['今天有個外快，我先去一下', '朋友介紹的案子，很快就回來'])); h.st.self++; return; }
   // 健康優先：累了就休息，誰說都沒用
@@ -906,13 +906,18 @@ function runQueue(){
   const h = H();
   while (S.queue.length) {
     const it = S.queue[0];
-    if (it.kind === 'rest') { S.queue.shift(); setAct('rest'); h.st.self++; if (chance(.3)) say(L('restDay')); return true; }
+    if (it.kind === 'rest') { S.queue.shift(); setAct('rest'); h.st.self++; if (!offline && chance(.3)) say(L('restDay')); return true; }
     if (it.until && S.day > it.until) return false;
     if (it.by === 'hero' && !it.agreed && S.q && S.q.key === 'selfTask' && S.q.data.id === it.id) return false;   // 還在等你回覆
     const r = it.agreed ? 'go' : reactTo(it);
     if (r === 'go' && S.tour && S.tour.y === curY() && S.day % 12 <= 9 && it.days > 9 - S.day % 12) { setAct('rest'); if (!offline && chance(.5)) say(pickS(['武鬥大會快到了，我先不出遠門', '大會前我想留在村裡調整狀態'])); return true; }
     if (r === 'go') { S.queue.shift(); startTask(it); return true; }
     if (r === 'skip') { setAct('rest'); ev('warn', '放鴿子', `${h.name}睡過頭，沒去「${it.n}」`); return true; }
+    if (r === 'nego' && offline) {   // v18.46：離線沒人跟他談：今天先休息，明天再想；連 3 天不想做就退掉
+      setAct('rest'); it.offNego = (it.offNego || 0) + 1;
+      if (it.offNego >= 3) { S.queue.shift(); if (it.kind === 'ag' && S.day <= it.until) S.agTasks.push(it); else if (it.kind === 'offer') S.offers.push(it); ev('warn', '排程', `你不在的時候，${h.name}一直不想做「${it.n}」，把它退回去了`); }
+      return true;
+    }
     if (r === 'nego') {
       setAct('rest');
       ask('nego', `「${it.n}」……${h.sta < 25 || h.bedDays > 0 ? pickS(['我現在真的沒力氣', '我站著都快睡著了', '身體還沒恢復']) : h.workStreak >= 5 || h.burn > 60 ? pickS(['我已經連續做很久了', '我好幾天沒休息了', '再這樣下去我會爆掉']) : pickS(['這個我不太想做', '這個我有點抗拒', '說真的，我不喜歡這種工作', '我可以不要嗎'])}，${pickS(['能不能談一下？', '有沒有商量的餘地？', '條件能不能好一點？'])}`, ['多分你一點（三成）', '做完放你三個月假', '照排，沒得商量'], {}, 2);
