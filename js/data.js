@@ -145,7 +145,7 @@ const ARM = { n:['布衣','皮甲','鎖子甲','板甲'], mul:[1, 1.4, 2.0, 3.0]
 const WNAME = { warrior:'劍', archer:'弓', mage:'杖', thief:'匕首' };
 const MALE = ['阿哲','阿傑','大熊','阿光','鐵牛','小虎','阿翔','老王','阿星','阿龍','阿寶','阿凱','阿德','石頭','阿豪','阿峰'];
 const FEMALE = ['小美','小雪','阿月','小蓮','小楓','小葵','小滿','小薇','小晴','小芸','小柔','小花'];
-const POT_PRICE = 30, POT_MAX = 5;
+const POT_PRICE = 30, POT_MAX = 10;   // v18.53（12/2 開發者）：三種藥水身上各最多 10 瓶
 const potP = () => Math.round(POT_PRICE * (S && S.herbDisc > S.day ? .7 : 1));   // v17.90：採集藥草之後半年打七折
 // v2：寶物（只有危險的地方比較容易撿到），最多帶 3 個，死後傳一個給下一代
 const TREASURES = {

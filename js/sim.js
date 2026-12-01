@@ -1891,11 +1891,13 @@ function heroShop(){
   const fac = ({ seiko:1.6, etf:3, slash:1.4, cert:1.05, health:1.4, filial:1.4 }[h.goal] || 1.4) * (1 + dw(h, 'saving') * .5) * (1.2 - hx(h, 'C') * .4);
   const talk = t => { if (!offline) say(t); };
   // 必需品（可以動用存款）：藥水、看醫生
-  const potWant = h.goal === 'cert' ? 4 : h.goal === 'health' ? 3 : h.goal === 'seiko' ? 1 : 2;
-  while (h.pots < potWant && h.wallet >= potP() * (h.goal === 'etf' ? 3 : 1.5)) { h.wallet -= potP(); h.pots++; }
-  { const sw = h.goal === 'cert' || h.goal === 'health' ? 2 : h.goal === 'seiko' ? 0 : 1, mw = h.goal === 'cert' ? 2 : h.goal === 'seiko' ? 0 : 1;   // v18.44：體力、魔力藥水（魔力比較貴，錢比較多才買）
-    while ((h.staPots || 0) < sw && h.wallet >= STA_POT_PRICE * (h.goal === 'etf' ? 3 : 2)) { h.wallet -= STA_POT_PRICE; h.staPots = (h.staPots || 0) + 1; }
-    while ((h.mpPots || 0) < mw && h.wallet >= MP_POT_PRICE * (h.goal === 'etf' ? 4 : 3)) { h.wallet -= MP_POT_PRICE; h.mpPots = (h.mpPots || 0) + 1; } }
+  // v18.53（12/2 開發者「勇者可以自己買每一種藥水（上限10罐）」）：三種藥水都自己買，各最多 POT_MAX（10）瓶；想帶幾瓶看人生目標
+  { const W = { cert:[10, 8, 8], health:[10, 8, 6], seiko:[4, 3, 3] }[h.goal] || [8, 6, 5], buy = (f, want, pr, mul) => { want = Math.min(POT_MAX, want);
+      while ((h[f] || 0) < want && h.wallet >= pr * mul) { h.wallet -= pr; h[f] = (h[f] || 0) + 1; } };
+    const e = h.goal === 'etf';   // 存錢的：錢要比較多才買
+    buy('pots', W[0], potP(), e ? 3 : 1.5);
+    buy('staPots', W[1], STA_POT_PRICE, e ? 3 : 2);
+    if (typeof skMinCost !== 'function' || skMinCost(h)) buy('mpPots', W[2], MP_POT_PRICE, e ? 4 : 3); }   // 沒有要魔力的技能就不買魔力藥水
   const docC = 80 + h.lv * 20;
   if (h.health < (h.goal === 'health' ? 75 : 45) && h.wallet >= docC * (h.goal === 'etf' ? 2 : 1)) { h.wallet -= docC; h.health = clamp(h.health + 35, 0, 100); if (h.bedDays > 0) h.bedDays--; ev('warn', '自己看病', `${h.name}自己掏錢去看了醫生`); if (h.goal === 'health') clue('身體一點小狀況就去看醫生'); }
   // v18.6：裝備只從寶箱開，勇者不會自己買裝備
@@ -2328,6 +2330,12 @@ function tmMark(o){ if (!o || o.tmk || o.kind === 'rest') return; const k = tmCa
 function tmSweep(){ (S.offers || []).forEach(tmMark); (S.agTasks || []).forEach(tmMark); (S.queue || []).forEach(tmMark); }
 const tmEst = o => Math.max(1, o.days || o.baseDays || 1);
 const tmEl = o => o.d0 != null ? S.day - o.d0 + 1 : 1;
+// v18.53（12/2 開發者「出任務的文字顯示改為『限時或不限時』『任務名稱』『達標程度』」）：例「不限時｜討伐野豬群｜打倒 6/9」
+function mLine(h){ const o = h.mission; if (!o) return '出任務'; const k = tmKind(o);
+  let pg = '';
+  if (typeof SCN !== 'undefined' && SCN && !SCN.off && typeof mPhase === 'function' && mPhase(h) === 'work' && typeof scnCnt === 'function') pg = scnCnt();
+  else if (o.lv && o.lv.total) pg = `打倒 ${o.lv.kills || 0}/${o.lv.total}`;
+  return [k === 'timed' ? '限時' : k === 'open' ? '不限時' : '', o.n, pg].filter(Boolean).join('｜'); }
 function tmTxt(h){ const o = h.mission, k = tmKind(o);
   if (k === 'open') return `（不限時・第 ${tmEl(o)} 個月，預計 ${tmEst(o)}）`;
   return `（${k === 'timed' ? '限時・' : ''}剩 ${h.actDays} 個月）`; }
