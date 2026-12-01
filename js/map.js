@@ -182,11 +182,18 @@ const LZ = {
   read:  { n:'看書',         g:['home', 1],  txt:() => '在家看書' },
   sleep: { n:'早點睡',       g:['home', 1],  txt:() => '累了，早點睡' },
   nap:   { n:'補眠',         g:['home', 1],  txt:() => '在家補眠，晚上要上工' },   // v18.7：夜間任務的白天
+  pray:  { n:'去神殿祈禱',   g:['temple', 0], txt:() => '在神殿祈禱' },   // v18.33 開發者 12/1：新增 6 種
+  horse: { n:'照顧馬',       g:['stable', 0], txt:() => `在馬廄照顧${(H().horse || {}).name || '馬'}` },
+  kids:  { n:'陪小孩玩',     g:['stage', 0], txt:() => '在廣場陪小孩玩' },
+  guild: { n:'去公會交流',   g:['guild', 0], txt:() => '在公會和冒險者聊天' },
+  stars: { n:'看星星',       g:['pond', 0],  txt:() => '躺在草地上看星星' },
+  arm:   { n:'比腕力',       g:['tavern', 1], txt:() => '在酒館比腕力' },
   boss:  { n:'和老闆出去',   g:['tavern', 1], txt:z => z.meal ? '和老闆一起吃飯' : '和老闆喝一杯' },
 };
 const LZ_OFF = {};
 const LZ_SAY = { chat:['今天跟朋友聊了好多', '工作完聊個天真放鬆'], date:['今晚約會！', '嘿嘿，今天約好了'], drink:['今天想自己喝一杯', '來一杯就回家'], tchat:['酒館今天好熱鬧'],
-  walk:['去廣場走走', '晚上的噴水池很漂亮'], fish:['去池塘釣魚', '今天會釣到大魚嗎'], shop:['去逛逛有什麼新東西', '想買點東西犒賞自己'], train:['再練一下！', '今天的動作還不夠好'], read:['今天在家看書', '這本書好好看'], sleep:['好累……先睡了', '今天早點睡'], nap:['晚上要上工，先睡一下', '補個眠，晚上才有精神'] };
+  walk:['去廣場走走', '晚上的噴水池很漂亮'], fish:['去池塘釣魚', '今天會釣到大魚嗎'], shop:['去逛逛有什麼新東西', '想買點東西犒賞自己'], train:['再練一下！', '今天的動作還不夠好'], read:['今天在家看書', '這本書好好看'], sleep:['好累……先睡了', '今天早點睡'], nap:['晚上要上工，先睡一下', '補個眠，晚上才有精神'],
+  pray:['去神殿走走', '想去神殿祈禱一下'], horse:['去看看我的馬', '該幫牠刷毛了'], kids:['廣場的小孩找我玩', '答應小孩要陪他們玩'], guild:['去公會看看有什麼消息', '找公會的人聊聊'], stars:['今晚天氣好，想看星星', '晚上去池塘邊躺一下'], arm:['今天去酒館比腕力！', '上次輸了，今天要贏回來'] };   // v18.33
 // 現在是不是收工後的空檔（人在村子裡、22:30 前）
 function lzFree(h){ const hr = hourOf();
   if (offline || h.dayOut || heroMapRaw(h) !== 'vil' || h.jailed || (h.bedDays || 0) > 0) return false;   // v18.7：白天出去打怪的那天，回村後直接準備上工
@@ -206,6 +213,8 @@ function lzPick(h){
     drink:w >= 30 ? .3 + (hasP(h, 'drinker') ? 1.5 : 0) + (h.mood < 35 ? .8 : 0) + (h.stress > 60 ? .6 : 0) : 0,
     tchat:w >= 15 && any.length ? .3 + X : 0, walk:.5 + (1 - X) * .6 + (h.trait === 'calm' ? .4 : 0),
     fish:.3 + (1 - X) * .5 + (h.trait === 'lazy' ? .4 : 0), shop:w >= 60 && h.trait !== 'greedy' ? .3 + (h.goal === 'seiko' ? 1 : 0) : 0,
+    pray:.15 + (h.mood < 40 ? .8 : 0) + (h.stress > 60 ? .4 : 0), horse:typeof horseOk === 'function' && horseOk(h) ? .35 + (h.trait === 'calm' ? .3 : 0) : 0, kids:.2 + X * .6,
+    guild:.25 + C * .3 + O * .3, stars:hourOf() >= 17 ? .2 + (1 - X) * .4 : 0,   /* v18.33：看星星只排在傍晚以後 */ arm:w >= 10 ? .05 + (h.trait === 'hot' ? .8 : 0) + X * .2 : 0,
     train:h.sta >= 40 ? .2 + C * .8 + (h.trait === 'hot' ? .4 : 0) + dw(h, 'status') * .5 : 0, read:.3 + (1 - X) * .5 + O * .5, sleep:h.sta < 45 ? .8 : .15 };
   Object.keys(LZ_OFF).forEach(k => W[k] = 0);
   let r = Math.random() * Object.values(W).reduce((a, b) => a + b, 0), k = 'walk';
@@ -230,6 +239,7 @@ function lzTick(h, hr){
   if (z.dm && !z.half && hr >= 13 && hr < 17.5) { if (!z.done && z.k !== 'boss') { z.done = 1; lzSettle(h, z); } h.lzAm = { day:S.day, k:z.k }; S.lz = null; return; }   // v18.10：上午那件 13:00 結算，下午另外挑
   if (z.done) return;
   if (z.k !== 'boss') { const b = lzBoss(h); if (b) { z.k = 'boss'; z.meal = b.meal; return; } }   // 玩家晚上才約：那晚改跟你去
+  if (z.with && !z.talk && typeof lzTalk === 'function') lzTalk(h, z);   // v18.33：陪他去，到了地方問一題
   const endH = z.dm ? 18.5 : 22;   // v18.7：白天模式 18:30 結算（晚上要上工）
   if (hr < endH || z.k === 'boss') { if (z.k === 'boss' && hr >= endH) z.done = 1; return; }
   z.done = 1; lzSettle(h, z);
@@ -247,6 +257,17 @@ function lzSettle(h, z){
     case 'shop': adj('mood', 5); pay(ri(20, 60)); break;
     case 'train': gainExp(2); adj('sta', -5); adj('stress', 2); break;
     case 'read': adj('stress', -4); if (hx(h, 'O') >= .6) adj('mood', 3); break;
+    // v18.33（12/1 開發者）：新增 6 種
+    case 'pray': adj('stress', -6); adj('mood', h.mood < 40 ? 6 : 3); break;
+    case 'horse': adj('stress', -4); adj('mood', 2); if (h.horse) h.horse.bond = Math.min(100, (h.horse.bond || 0) + 3); break;
+    case 'kids': adj('mood', 5); adj('stress', -3); adj('sta', -3); if (chance(.3)) pfAdd(h, 1); break;
+    case 'guild': adj('stress', -2); adj('mood', 2); gainExp(1); if (!z.with && chance(.15)) { const o = offerOne(); sys(`（${h.name}在公會聽到一件委託「${o.n}」）`); } break;
+    case 'stars': adj('stress', -7); adj('mood', 3); break;
+    case 'arm': { const p = .45 + (h.trait === 'hot' ? .1 : 0) + Math.min(.15, h.lv * .005) + (z.cheer ? .2 : 0), win = chance(p);
+      if (win) { const g = ri(10, 30); h.wallet += g; adj('mood', 5); say(z.with ? `贏了！${z.cheer ? '都是你幫我加油' : '你有看到嗎'}！` : `比腕力贏了，賺了 ${g} 金！`); }
+      else { h.wallet = Math.max(0, (h.wallet || 0) - 10); adj('mood', -2); say(pickS(['……輸了，手好痠', '下次一定贏回來'])); }
+      if (z.bet) { const v = win ? z.bet : -z.bet; S.gold += v; finAdd('other', v); sys(win ? `（你賭贏了：+${z.bet} 金）` : `（你賭輸了：-${z.bet} 金）`); }
+      break; }
   }
   if (b0 && typeof lzWithEnd === 'function') lzWithEnd(h, z, b0);
 }
@@ -255,6 +276,29 @@ function lzNow(h){ const z = lzOn(h); if (!z) return null; return z.k === 'boss'
 function lzTxt(h){ const z = lzOn(h); return z ? LZ[z.k].txt(z) : ''; }
 const lzAt = (h, k) => { const z = lzOn(h); return z && z.k === k && heroMap(h) === 'vil' && V.x != null && !V.mv && !V.inside && Math.abs(V.x - VD[LZ[k].g[0]]) < 4; };
 // 聊天、約會：朋友站在勇者右邊，兩人頭上輪流冒泡泡
+// v18.33：你（老闆）的小人：陪他去的時候站在旁邊
+const BOSS_P = { seed:'boss-you', name:'老闆', sex:'m', age:34, _cloth:'#2d3a5c' };
+const KID_P = [{ seed:'kid-a', name:'', sex:'f', age:9, _cloth:'#f28fb0' }, { seed:'kid-b', name:'', sex:'m', age:8, _cloth:'#6fcf97' }];
+const GUILD_P = { seed:'guild-adv', name:'', sex:'m', age:28, _cloth:'#9a6a3a' };
+function sprSmall(p, x, y, now, opt, k){ ctx.save(); ctx.translate(x, y); ctx.scale(k, k); drawSprite(ctx, p, 0, 0, false, now, opt); ctx.restore(); }
+function lzShow(now){ const h = H(), z = lzOn(h); if (!z || heroMap(h) !== 'vil' || V.x == null || V.mv || V.inside) return; const k = z.k, g = LZ[k] && LZ[k].g; if (!g || g[1] || Math.abs(V.x - VD[g[0]]) >= 4) return;
+  const x = V.x, y = V_WALK, t = Math.floor(now / 1600) % 2;
+  if (k === 'pray') emoAt(t ? '認真' : '想到了', x, y - 24, now);   // 金光改到夜色之後畫（lzTopFx）
+  if (k === 'horse') { const up = Math.floor(now / 400) % 2; drawRideSpr(ctx, 'horse_stand', x + 18, y + 1, true); pR2(x + 7, y - 9 - up * 2, 3, 2, '#8a5a3a'); if (t) emoAt('戀愛', x + 18, y - 20, now); }   // 牽出來刷毛
+  if (k === 'kids') { const j = Math.floor(now / 260) % 2; sprSmall(KID_P[0], x + 15, y - j * 2, now, { moving:true, left:true, noEmo:true }, .58); sprSmall(KID_P[1], x + 27, y - (1 - j) * 2, now, { moving:true, left:true, noEmo:true }, .58); if (t) emoAt('開心', x + 21, y - 13, now); }   // 12/1 草圖修改：小孩縮小
+  if (k === 'guild') { drawSprite(ctx, GUILD_P, x + 16, y, false, now, { moving:false, left:true, noEmo:true }); emoAt(t ? '想到了' : '開心', t ? x + 16 : x, y - 18, now); }
+  // 看星星的星星改到夜色之後畫（lzTopFx），才亮得起來
+  if (z.with) { const bx = k === 'horse' || k === 'kids' || k === 'guild' ? x - 16 : x + 16; drawSprite(ctx, BOSS_P, bx, y, k === 'stars', now, { moving:false, left:bx > x, noEmo:true }); if (!t) emoAt('開心', bx, y - 18, now); }
+}
+// 12/1 草圖修改：祈禱的金光、看星星的星星畫在夜色之後（才亮得起來）
+function lzTopFx(now){ const h = H(), pray = lzAt(h, 'pray'), stars = lzAt(h, 'stars') && hourOf() >= 18.5; if (!pray && !stars) return; const z = cam.z, sx = 180 + (V.x - cam.x) * z, sy = SH / 2 + (V_WALK - cam.y) * z;
+  ctx.save();
+  if (pray) { const gl = .55 + .2 * Math.sin(now / 500), gr = ctx.createRadialGradient(sx, sy - 10 * z, z, sx, sy - 10 * z, 20 * z); gr.addColorStop(0, `rgba(255,232,140,${gl})`); gr.addColorStop(1, 'rgba(255,232,140,0)'); ctx.fillStyle = gr; ctx.fillRect(sx - 20 * z, sy - 30 * z, 40 * z, 40 * z);
+    for (let i = 0; i < 6; i++) { const a = ((now / 1100) + i / 6) % 1; ctx.fillStyle = `rgba(255,240,170,${1 - a})`; ctx.fillRect(sx + (-12 + i * 5 + Math.sin(now / 300 + i) * 1.5) * z, sy - (12 + a * 24) * z, 2 * z, 2 * z); } }
+  if (stars) { for (let i = 0; i < 14; i++) { const px = sx + (-62 + ((i * 37) % 124)) * z, py = sy - (88 + ((i * 23) % 44)) * z, tw = (Math.floor(now / 450) + i) % 4, r = (i % 3 ? 1.2 : 2) * z;
+      if (tw) { ctx.fillStyle = tw === 3 ? '#ffffff' : '#fff2b0'; ctx.fillRect(px, py, r, r); if (i % 3 === 0 && tw === 3) { ctx.globalAlpha = .55; ctx.fillRect(px - r, py + r * .35, r * 3, r * .3); ctx.fillRect(px + r * .35, py - r, r * .3, r * 3); ctx.globalAlpha = 1; } } }
+    const f = (now % 6000) / 6000; if (f < .15) { const p = f / .15, x0 = sx + (40 - p * 70) * z, y0 = sy - (128 - p * 24) * z; ctx.strokeStyle = `rgba(255,255,255,${1 - p})`; ctx.lineWidth = z * .8; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + 12 * z, y0 - 4 * z); ctx.stroke(); } }
+  ctx.restore(); }
 function lzGuest(now){ const h = H(); for (const k of ['chat', 'date']) { if (!lzAt(h, k)) continue; const n = npc(S.lz.id); if (!n || !n.alive) return;
   const x = V.x + 16; V.left = false; drawSprite(ctx, n, x, V_WALK, false, now, { moving:false, left:true });
   const t = Math.floor(now / 1600) % 2; emoAt(k === 'date' ? '戀愛' : t ? '開心' : '想到了', t ? x : V.x, V_WALK - 22, now); } }
@@ -404,7 +448,7 @@ function drawVillage(now){
     if (b.path) isoPath(b.dx, b.dy, b.path, b.dw);
     drawIso(ctx, nm, b.ax, b.gy, b.k === 'home' && heroMap(h) !== 'vil' ? 'day' : bm);
     if (b.k === 'smith') for (let i = 0; i < 3; i++) { const t = (now / 900 + i / 3) % 1; ctx.fillStyle = `rgba(210,210,210,${.55 - t * .55})`; ctx.fillRect(x + 13 + Math.sin(t * 6) * 2, y + 6 - t * 20, 3 + t * 3, 3 + t * 3); }
-    if (b.k === 'stable' && h.horse && heroMap(h) === 'vil' && !(h.leg && h.leg.mode === 'horse')) drawRideSpr(ctx, 'horse_stand', b.ax + 26, V_BASE - 2, false);   // v17.39：勇者的馬
+    if (b.k === 'stable' && h.horse && heroMap(h) === 'vil' && !(h.leg && h.leg.mode === 'horse') && !lzAt(h, 'horse')) drawRideSpr(ctx, 'horse_stand', b.ax + 26, V_BASE - 2, false);   // v17.39：勇者的馬
     if (b.k === 'station') { const B = ART.bld[nm]; drawRideSpr(ctx, 'coach_0', b.ax - B.ax + B.w + 4 + 31, V_BASE - 2, false); }   // v17.39：馬車停在站房旁邊，留一段空
     const label = b.k === 'telepad' && !teleOpen() ? '傳送陣預定地' : b.k === 'home' ? `${h.name}${h.married ? '家' : '的家'}` : sh ? sh.shop.slice(0, 4) : b.k === 'house' ? '' : b.n;
     if (label) nameTag(ctx, label, x + w / 2, y - 3, b.k === 'office' || b.k === 'home' ? 'hero' : 'npc');
@@ -638,7 +682,7 @@ function drawMap(now){
       else if (am && am.fight) { const R = arenaRound(now, am.kind); let ox = 0; if (R.p > .1 && R.p < .38) ox = 3;   // v17.49：鬥技場：踏步揮擊；對手回擊時後退＋閃
         if (!['train', 'coach', 'smith'].includes(am.kind) && R.r % 2 && R.p > .75 && R.p < 1) { ox = -2; if (Math.floor(now / 60) % 2) ctx.globalAlpha = h.alpha * vfa * .35; }
         drawSprite(ctx, h, Math.round(hx0 + ox), Math.round(hy0), false, now, { moving:false, left:false, atkT:R.t0 }); ctx.globalAlpha = h.alpha * vfa; }
-      else if (view === 'vil') drawSprite(ctx, h, Math.round(hx0), Math.round(hy0), lying, now, { moving:V.mv, left:V.left, crouch:!V.mv && lzAt(h, 'fish') }); else if (ride !== 'hide') { const fx = heroFx(h, now), foe = h.target || (fx && (fx.ghost || fx.tg)) || scnFoe(h, now), d = foe && foe.x < hx0 ? -1 : 1; let ox = 0;
+      else if (view === 'vil') drawSprite(ctx, h, Math.round(hx0), Math.round(hy0), lying || (!V.mv && lzAt(h, 'stars')), now, { moving:V.mv || (lzAt(h, 'kids') && Math.floor(now / 1600) % 2 === 1), left:lzAt(h, 'pray') ? false : V.left, crouch:!V.mv && (lzAt(h, 'fish') || lzAt(h, 'pray')), noEmo:!V.mv && lzAt(h, 'stars') }); else if (ride !== 'hide') { const fx = heroFx(h, now), foe = h.target || (fx && (fx.ghost || fx.tg)) || scnFoe(h, now), d = foe && foe.x < hx0 ? -1 : 1; let ox = 0;
         if (fx && fx.charge) { const p = Math.max(0, now - fx.t) / 1000; if (p > 1.42 && p < 2.2) { ox = -d * Math.round(6 * Math.min(1, (p - 1.42) * 4) * (p < 1.9 ? 1 : (2.2 - p) / .3)); if (p < 1.75 && Math.floor(now / 60) % 2) ctx.globalAlpha = h.alpha * .35; } }   // v17.45：魔王反擊，被擊退
         else if (fx) { const p = Math.max(0, now - fx.t) / 1000, ha = fxHitAge(fx, now) / 1000, pd = p - fxDly(fx); if (ha > -.02 && ha < .28) ox = d * 2; if (fx.hurt && !fx.kill && pd > .72 && pd < .95) { ox = -d * 2; if (Math.floor(now / 60) % 2) ctx.globalAlpha = h.alpha * .35; } }   // 出手往前踏、被打到往後退＋閃
         drawHero(ctx, Math.round(hx0 + ox), Math.round(hy0) - (ride || 0), lying, now); if (RIDE_FRONT) drawRideSpr(ctx, RIDE_FRONT[0], RIDE_FRONT[1], RIDE_FRONT[2], RIDE_FRONT[3], RIDE_AX); ctx.globalAlpha = h.alpha * vfa;
@@ -682,6 +726,7 @@ function drawMap(now){
     if (BLD_LIT.length) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = Math.min(1, k * 1.3); BLD_LIT.forEach(([cv0, x, y, w, hh]) => ctx.drawImage(cv0, x, y, w, hh)); ctx.restore(); }
     if (hr >= 20 && S.weather !== 'rain' && S.weather !== 'storm') { ctx.fillStyle = `rgba(255,255,255,${Math.min(.8, (hr - 20) * .4)})`; [[30,12],[80,30],[140,8],[210,20],[260,10],[330,28],[300,6],[110,50],[60,70],[350,60]].forEach(([x, y], i) => { if ((Math.floor(now / 700) + i) % 5) ctx.fillRect(x, y, 1.5, 1.5); }); }
   }
+  try { lzTopFx(now); } catch (e) {}   // 12/1 草圖：祈禱金光、看星星
   try { patrolLight(now); } catch (e) {}   // v17.90
   const m = h.mood, st = h.stress;
   if (m < 50) { ctx.fillStyle = `rgba(50,62,90,${(50 - m) / 50 * .38})`; ctx.fillRect(0, 0, W, Hh); }
@@ -1831,7 +1876,7 @@ function drawVilGuests(now){
     if (w && w.alive) { const x = VD.gate + 20; drawSprite(ctx, w, x, 146, false, now, { moving:false, left:true }); if (heroMap(h) === 'vil' && V.x != null && Math.abs(V.x - x) < 50) pxSay(x, 112, '歡迎回來！'); }
     const t = S.thank && S.thank.day === S.day && hr >= 18.5 && hr < 22 ? npc(S.thank.id) : null;
     if (t && t.alive) { const x = VD.home + 18; drawSprite(ctx, t, x, 140, false, now, { moving:false, left:true }); pxSay(x, 106, '謝謝你！'); }
-    lzGuest(now); patrolDraw(now); chaseDraw(now);
+    lzGuest(now); lzShow(now); patrolDraw(now); chaseDraw(now);
   } catch (e) { if (!scnErr++) console.error(e); }
 }
 const guestIds = () => { const hr = hourOf(), a = EPC ? [EPC.npc] : []; if (S.welcome && S.welcome.day === S.day && hr < 20) a.push(S.welcome.id); if (S.thank && S.thank.day === S.day && hr >= 18.5 && hr < 22) a.push(S.thank.id); { const z = lzOn(H()); if (z && (z.k === 'chat' || z.k === 'date') && z.id) a.push(z.id); } { const m = H().mission; if (m && m.ag === 'smith' && H().act === 'mission' && mPhase(H()) === 'slot') a.push('chen'); } if (CH && CH.vic) a.push(CH.vic); return a; };
@@ -2261,6 +2306,7 @@ function pipCtx(h){
   const sig = [h.house ? 1 : 0, h.married ? 1 : 0, h.child ? 1 : 0, pipHurt(h) ? 1 : pipTired(h) ? 2 : 0, h.mood >= 70 ? 2 : h.mood < 35 ? 0 : 1].join('');
   { const r = routineNow(h); if (V.inside === 'home' && (r === 'bf' || r === 'dn')) return { k:'meal', sig:sig + r }; if (V.inside === 'home' && r === 'bath') return { k:'bath', sig }; if (V.inside === 'tavern' && r === 'dnT') return { k:'tmeal', sig }; }   // v18.22
   if (V.inside === 'home') return { k:isAsleep() ? 'sleep' : lzAt2(h, 'read') ? 'read' : 'home', sig };
+  if (V.inside === 'tavern' && lzAt2(h, 'arm')) return { k:'arm', sig:S.lz.with ? 1 : 0 };   // v18.33
   if (V.inside === 'clinic') return { k:m && m.ag === 'trial' ? 'trial' : 'clinic', sig };
   return { k:V.inside, sig };
 }
@@ -2334,8 +2380,15 @@ const PIP_DRAW = {
     if (mood === 2) pBubble(50, 4, now, 'heart'); else if (mood === 0) pBubble(50, 4, now, '…'); },
   home(h, now){ rHome(h, now); const bob = Math.floor(now / 1000) % 2;
     drawSprite(ctx, h, h.house ? 58 : 38, 47 - bob, false, now, { moving:false, expr:h.mood < 35 ? 'sad' : undefined }); },
+  arm(h, now){ RM('bg_tavern', 0, 54); rWin(80, 8); RM('barkeep', 22, 34); RM('counter', 2, 48);   // v18.33：比腕力
+    const ph = Math.floor(now / 2400) % 3, sh = ph === 2 ? 2 : Math.round(Math.sin(now / 120));   // 僵持→僵持→一邊壓下去
+    pR(46, 40, 26, 3, '#8a5a3a'); pR(48, 43, 2, 8, '#6a4228'); pR(68, 43, 2, 8, '#6a4228');
+    drawSprite(ctx, h, 44, 45, false, now, { moving:false, expr:'serious' }); RM('patron', 76, 46);
+    pR(52, 33 + sh, 3, 7, '#f0c8a0'); pR(63, 33 - sh, 3, 7, '#c89878'); pR(55, 32, 8, 3, '#e8b890');
+    if (ph === 2) { ctx.fillStyle = '#f3c86a'; ctx.font = '9px Cubic11, sans-serif'; ctx.fillText('!!', 56, 22); }
+    if (S.lz && S.lz.with) { drawSprite(ctx, BOSS_P, 24, 46, false, now, { moving:Math.floor(now / 300) % 2 === 0, noEmo:true }); ctx.fillStyle = '#ffffff'; ctx.font = '8px Cubic11, sans-serif'; ctx.fillText('加油', 14, 24); } },
   tavern(h, now){ RM('bg_tavern', 0, 54); rWin(80, 8); RM('barkeep', 22, 34); RM('counter', 2, 48); RM('mug', 10, 32); RM('mug', 44, 32); RM('stool', 70, 48); RM('stool', 86, 48);
-    const up = Math.floor(now / 1750) % 2; drawSprite(ctx, h, 74, 43, false, now, { moving:false, expr:h.mood < 35 ? 'sad' : 'happy' }); RM('mug', 78, 34 - up * 3); RM('patron', 84, 44);
+    const up = Math.floor(now / 1750) % 2; drawSprite(ctx, h, 74, 43, false, now, { moving:false, expr:h.mood < 35 ? 'sad' : 'happy' }); RM('mug', 78, 34 - up * 3); RM('patron', 84, 44); if (S.lz && S.lz.with && lzAt2(h, S.lz.k)) { drawSprite(ctx, BOSS_P, 58, 44, false, now, { moving:false, noEmo:true }); RM('mug', 62, 34 - (1 - up) * 3); }   /* v18.33：陪他喝 */
     if (up) { ctx.fillStyle = '#f3c86a'; ctx.font = '9px Cubic11, sans-serif'; ctx.fillText('♪', 62, 28); } },
   clinic(h, now){ rClinic(h, now); },
   meal(h, now){ const own = !!h.house, x = own ? 52 : 36, up = Math.floor(now / 700) % 2;   // v18.22：在家吃飯（小桌子、一碗飯冒煙，一口一口吃）
@@ -2404,6 +2457,7 @@ function pipCap(h, c){ const n = h.name, p = h.married && h.partner && npc(h.par
     case 'gone': return `${n}不知道去了哪裡`;
     case 'ug': return '地下夜班';
     case 'private': return '私事，不便打擾';
+    case 'arm': return `${n}在酒館跟人比腕力` + (S.lz && S.lz.with ? '，你在旁邊加油' : '');
     case 'visit': return ({ sleep:`${n}睡在小時候的房間`, yard:`${n}在老家幫爸爸做事`, tea:`${n}陪媽媽喝茶聊天`, chat:`${n}和爸媽聊到很晚`, eat:`${n}和家人一起吃飯` })[c.sig || 'eat'];
     case 'ep': { const v = npc(c.npc); return v ? `${v.name}來找${n}${c.tag ? '：' + c.tag : ''}` : `有人來找${n}`; }
   } return ''; }

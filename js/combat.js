@@ -72,7 +72,7 @@ function hStats(h){
   Object.keys(CAP2).forEach(k => { s[k] = clamp(s[k], 0, CAP2[k]); });
   let atk = (8 + h.lv * 3.2) * watk * wt.m * c.atk * JOB_ATK[job] * ageMul(h);
   if (hasP(h, 'lame')) atk *= [.85, .9, .95][h.aid || 0];
-  atk *= 1 + ch(h, 'pw') + (h.boost || 0) + ((h.sharp || 0) > S.day ? .03 : 0);
+  atk *= 1 + ch(h, 'pw') + (h.boost || 0) + ((h.sharp || 0) > S.day ? .03 : 0) + ((h.tune || 0) > S.day ? .05 : 0);   // v18.33：你加班幫他保養裝備，隔天攻擊 +5%
   if (h.sta < 20) atk *= .7; else if (h.sta < 40) atk *= .88;
   if (h.health < 50) atk *= .85;
   const hp = (60 + h.lv * 12) * c.hp * (1 + (b && b.b.hp || 0)) * JOB_HP[job] * (1 + hpp / 100) * (1 + ch(h, 'hp'));

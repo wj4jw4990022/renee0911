@@ -96,7 +96,7 @@ const DQ = [
   { id:'kidplay', pm:1, c:h => !!h.child, t:h => `今天想早點回家陪${h.child.name || '小孩'}玩`, o:['去吧', '先去練劍'], def:0,
     r:[h => { h.lzWant = { day:S.day, k:'read' }; adj('mood', 5); adj('stress', -5); }, h => { h.lzWant = { day:S.day, k:'train' }; adj('mood', dw(h, 'family') ? -7 : -4); }] },
   { id:'groom', pm:1, c:h => typeof horseOk === 'function' && horseOk(h), t:h => `${h.horse.name}今天好像有點累，我想幫牠刷刷毛`, o:['去吧', '早點睡'], def:0,
-    r:[h => { h.horse.bond = Math.min(100, (h.horse.bond || 0) + 4); adj('mood', 2); }, h => { h.lzWant = { day:S.day, k:'sleep' }; }] },
+    r:[h => { h.horse.bond = Math.min(100, (h.horse.bond || 0) + 4); adj('mood', 2); h.lzWant = { day:S.day, k:'horse' }; }, h => { h.lzWant = { day:S.day, k:'sleep' }; }] },   // v18.33：答應就去馬廄照顧馬
   { id:'dice', pm:1, c:h => (h.wallet || 0) >= 100 && (hx(h, 'C') < .45 || h.trait === 'lazy'), t:() => '酒館有人在擲骰子，我想玩兩把……', o:['玩一點點就好', '不准賭', '你自己的錢你決定'], def:2,
     r:[h => { const w = chance(.45) ? 30 : -30; h.wallet = Math.max(0, h.wallet + w); adj('mood', w > 0 ? 4 : -2); h.lzWant = { day:S.day, k:'drink' }; },
        h => { adj('mood', -3); if (dw(h, 'independence')) adj('trust', -2); },
@@ -192,18 +192,66 @@ function lzJoinAsk(h){
     [`陪${pron(h)}去`, `讓${pron(h)}自己去`], {}, 1);   // v18.19：照男女
 }
 QH.lzJoin = function(i){
-  const h = H(), z = S.lz; if (!z || z.day !== S.day || i !== 0) return;
+  const h = H(), z = S.lz;
+  if (!z || z.day !== S.day) return;
+  if (i === 1) { ask('lzOT', '（你回事務所加班，今晚要做什麼？）', ['多找一個委託', '整理帳目', `幫${pron(h)}保養裝備`], {}, 1); return; }   // v18.33（12/1 開發者「陪他去」D）：不陪就加班，三選一
+  if (i !== 0) return;
   z.with = 1; V.pan = null; h.withN = (h.withN || 0) + 1;
   say(pickS(['你也要來？好啊！', '嘿嘿，有你陪真好', '那走吧']));
+};
+// v18.33（12/1 開發者「陪他去」D）：你在事務所加班：多一個委託／多 20～50 金／保養裝備（隔天攻擊 +5%）
+QH.lzOT = function(i){
+  const h = H(); if (i < 0) return;
+  if (i === 0) { const o = offerOne(); sys(`（你翻了一晚的信件，找到一件委託「${o.n}」）`); }
+  else if (i === 1) { const g = ri(20, 50); S.gold += g; finAdd('other', g); sys(`（你把帳目整理好，追回一筆漏收的錢：+${g} 金）`); }
+  else { h.tune = S.day + 2; sys(`（你把${h.name}的裝備擦乾淨、上好油，明天${pron(h)}的攻擊高一點）`); }
 };
 function lzWithEnd(h, z, b0){
   // 效果比他自己去多 50%、信任 +2；陪第 5、10 次說心裡話
   [['mood', 1], ['stress', -1]].forEach(([k, g]) => { const d = h[k] - b0[k]; if (d * g > 0) h[k] = clamp(h[k] + d * .5, 0, 100); });
   adj('trust', 2); if (h.st) h.st.cared = (h.st.cared || 0) + 1;
-  const line = { chat:'聊得好開心', date:'……謝謝你陪我們', drink:'今天喝得很開心', tchat:'好久沒這麼熱鬧了', walk:'晚上的風好舒服', fish:'釣魚果然要兩個人', shop:'買到好東西了！', train:'有你看著，練得特別認真', read:'這本書真好看' }[z.k];
+  const line = { chat:'聊得好開心', date:'……謝謝你陪我們', drink:'今天喝得很開心', tchat:'好久沒這麼熱鬧了', walk:'晚上的風好舒服', fish:'釣魚果然要兩個人', shop:'買到好東西了！', train:'有你看著，練得特別認真', read:'這本書真好看',
+    pray:'有你一起，心裡踏實多了', horse:'牠今天好像特別開心', kids:'小孩們好可愛', guild:'今天聽到好多消息', stars:'今晚的星星真漂亮' }[z.k];   // v18.33：比腕力的台詞在結算時說
   if (line) say(line);
   if (h.withN === 5 || h.withN === 10) revealOne(h, `陪${pron(h)}陪久了，${pron(h)}跟你說了心裡話`);
 }
+
+// v18.33（12/1 開發者「陪他去」B）：陪他去的時候，到了地方問你一題，每種活動一題
+const LZ_TALK = {
+  fish:{ t:'最近……我表現得怎樣？', o:['很好，繼續保持', '還可以更好', '老實說不太行'],
+    r:[h => { adj('mood', 5); adj('trust', 1); say('嘿嘿，那我放心了'); }, h => { gainExp(3); adj('stress', 2); say('好，我會再加油'); }, h => { adj('mood', -5); adj('stress', 3); say('……我知道了'); }] },
+  drink:{ pre:h => revealGoal(h, '喝到一半說溜嘴'), t:'啊……我剛剛是不是說太多了？你會笑我嗎？', o:['不會，我幫你', '先喝吧', '想太多了'],
+    r:[h => { adj('trust', 3); adj('mood', 3); say('……謝謝你'); }, h => { adj('mood', 1); }, h => { adj('mood', -4); adj('trust', -1); say('……喔'); }] },
+  stars:{ t:'欸，你當初為什麼想開事務所？', o:['想讓勇者過好日子', '為了賺錢啊', '因為遇到你'],
+    r:[h => { adj('trust', 4); adj('mood', 2); say('……原來是這樣'); }, h => { if (h.trait === 'greedy') { adj('mood', 2); say('哈哈，我也是'); } else { adj('mood', -3); say('……喔，這樣啊'); } }, h => { adj('mood', 5); adj('trust', 2); say('突、突然講這個幹嘛啦'); }] },
+  arm:{ t:'你在旁邊幫我加油的話，我一定贏！', o:['加油！你最強！', '輸了也沒關係', '我賭你贏 20 金'],
+    r:[(h, z) => { z.cheer = 1; say('好！看我的！'); }, (h, z) => { adj('stress', -2); say('嗯，放輕鬆打'); }, (h, z) => { z.cheer = 1; if (S.gold >= 20) z.bet = 20; say('你都賭了，我不能輸！'); }] },
+  horse:{ t:h => `${(h.horse || {}).name || '牠'}的毛好亂，一起幫牠刷吧？`, o:['好，我刷這邊', '你刷就好，我看著'],
+    r:[h => { if (h.horse) h.horse.bond = Math.min(100, (h.horse.bond || 0) + 5); adj('mood', 3); say('兩個人刷快多了！'); }, h => { if (h.horse) h.horse.bond = Math.min(100, (h.horse.bond || 0) + 1); }] },
+  pray:{ t:'你都祈禱什麼？', o:['祈禱你平安回來', '生意興隆', '不告訴你'],
+    r:[h => { adj('trust', 3); adj('mood', 4); say('……我會的'); }, h => { adj('mood', h.trait === 'greedy' ? 2 : -1); }, h => { adj('mood', 1); say('小氣'); }] },
+  kids:{ t:'小孩說長大也要當勇者耶，我要跟他們說什麼？', o:['說你打怪的故事', '叫他們好好讀書', '讓他們摸摸你的劍'],
+    r:[h => { pfAdd(h, 1); adj('mood', 3); say('好，那我講打野豬那次！'); }, h => { adj('mood', 1); say('哈哈，你好像老師'); }, h => { adj('mood', 4); say('小心喔，很重的'); }] },
+  guild:{ t:'公會的人說最近有個不錯的委託，要不要去問問看？', o:['去問問看', '今天先休息'],
+    r:[h => { if (chance(.6)) { const o = offerOne(); sys(`（公會的人介紹了委託「${o.n}」）`); } else say('……好像被別人接走了'); }, h => { adj('stress', -3); }] },
+  chat:{ t:z => `${z.nm || '朋友'}說想認識你耶，要不要打個招呼？`, o:['好啊', '改天吧'], r:[(h, z) => { affAdd(z.id, 3); adj('mood', 2); }, h => {}] },
+  date:{ t:'……你覺得我們兩個適合嗎？', o:['很適合', '你自己最清楚', '先專心工作吧'],
+    r:[(h, z) => { affAdd(z.id, 4); adj('mood', 4); say('嘿嘿'); }, h => { adj('trust', 1); }, h => { adj('mood', -4); say('……你好掃興'); }] },
+  tchat:{ t:'這裡的人都好有趣，你也常來嗎？', o:['常來啊', '很少，今天是陪你'], r:[h => { adj('mood', 2); }, h => { adj('trust', 2); say('嘿嘿'); }] },
+  walk:{ t:'晚上的村子好安靜……你小時候住在什麼地方？', o:['跟這裡很像的小村子', '大城市', '不記得了'], r:[h => { adj('mood', 3); adj('trust', 1); }, h => { adj('mood', 2); }, h => { adj('mood', -1); }] },
+  shop:{ t:'這兩件哪件比較好看？', o:['左邊那件', '右邊那件', '都好看，我買給你'],
+    r:[h => { adj('mood', 2); }, h => { adj('mood', 2); }, h => { if (S.gold >= 30) { S.gold -= 30; finAdd('other', -30); adj('mood', 5); adj('trust', 1); say('真的嗎！謝謝！'); } else say('……事務所好像沒錢了吧'); }] },
+  train:{ t:'剛剛那一招，你覺得怎樣？', o:['很帥！', '還不夠快', '休息一下吧'], r:[h => { adj('mood', 4); }, h => { gainExp(2); adj('mood', -1); say('再來一次！'); }, h => { adj('sta', 5); adj('stress', -2); }] },
+  read:{ t:'這本書寫得好好……你看過嗎？', o:['看過，很好看', '還沒，看完借我', '我不太看書'], r:[h => { adj('mood', 3); }, h => { adj('trust', 2); say('好啊！'); }, h => { adj('mood', -1); }] },
+};
+// 每一格（map.js lzTick）：陪他去、到了地方才問（屋子裡的活動＝進了屋子）
+function lzTalk(h, z){
+  const T = LZ_TALK[z.k], g = LZ[z.k] && LZ[z.k].g; if (!T || !g || z.talk || offline || S.q || (S.qEnd != null && S.t - S.qEnd < 8 && S.t >= S.qEnd)) return;
+  if (g[1] ? V.inside !== g[0] : !lzAt(h, z.k)) return;
+  z.talk = 1; if (T.pre) T.pre(h);
+  ask('lzTalk', typeof T.t === 'function' ? T.t(z.k === 'chat' ? z : h) : T.t, T.o, { k:z.k }, 1);
+}
+QH.lzTalk = function(i, d){ const h = H(), z = S.lz, T = LZ_TALK[d.k]; if (i < 0 || !T || !z || z.day !== S.day) return; T.r[i](h, z); };
 
 // =====================================================================
 // D 聊心事改成 2～3 回合的對話
