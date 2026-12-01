@@ -102,15 +102,21 @@ const MON2 = [
   [['雪球怪', '弱', 1092, 57.2, 0, .1, 1, 102, 105, 0, ''], ['冰狼', '普通', 1560, 81.7, 0, .1, 2, 170, 175, 0, ''], ['雪怪', '偏強', 2028, 98, .15, 0, 1, 238, 245, 0, 'rage'], ['冰晶', '強敵', 2496, 106.2, .2, 0, 1, 374, 385, 0, 'freeze']],
   [['小惡魔', '弱', 1680, 90.7, 0, .15, 1, 107.1, 111.3, 0, ''], ['惡魔之眼', '普通', 2400, 129.6, 0, .1, 1, 178.5, 185.5, 0, 'gaze'], ['黑騎士', '偏強', 3120, 155.5, .3, 0, 1, 249.9, 259.7, 1, ''], ['暗黑法師', '強敵', 3840, 168.5, 0, .1, 1, 392.7, 408.1, 0, 'dark']],
 ];
-const MON_SPEC = { charge:'衝撞：兩成機率這下 ×2', spore:'孢子：打中兩成機率中毒', steal:'順手牽羊：打中一成機率偷走 1～3 金', venom:'劇毒：打中三成機率中毒',
+const MON_SPEC = { charge:'衝撞：比較容易爆擊（三成，一般怪一成）', spore:'孢子：打中兩成機率中毒', steal:'順手牽羊：打中一成機率偷走 1～3 金', venom:'劇毒：打中三成機率中毒',
   thorn:'有刺：每打一下反彈 3% 傷害', slow:'很硬很慢：三次出手的機會只出手兩次', ink:'噴墨：一成機率讓勇者少揮一下', regen:'再生：每次出手回 5% 血', shell:'硬殼：兩成機率格擋',
-  rage:'怒吼：血少於一半時攻擊 ×1.3', freeze:'冰凍：兩成機率讓勇者接下來 2 次交手不能出手', gaze:'凝視：兩成機率這下 ×2', dark:'黑魔法：無視勇者一半的防禦' };
+  rage:'怒吼：血少於一半時攻擊 ×1.3', freeze:'冰凍：兩成機率讓勇者接下來 2 次交手不能出手', gaze:'凝視：比較容易爆擊（三成，一般怪一成）', dark:'黑魔法：無視勇者一半的防禦' };
 const ZPW2 = [12, 39, 88, 166, 310, 362, 649];   // 各區「建議戰力」＝剛追上那一區的平均勇者戰力（危險度、任務難度都照這個比）
 const ZPW_OLD = [8, 45, 120, 220, 380, 520, 800];
 const pwFromOld = D => { for (let i = 0; i < ZPW_OLD.length - 1; i++) if (D <= ZPW_OLD[i + 1]) { const a = ZPW_OLD[i], b = ZPW_OLD[i + 1]; return ZPW2[i] + (ZPW2[i + 1] - ZPW2[i]) * Math.max(0, D - a) / (b - a); } return D * ZPW2[6] / ZPW_OLD[6]; };   // 舊難度換成新戰力尺度
 const BOSS_ST = { 0:{ hp:20000, atk:82, df:.2, ud:1, every:4 }, 1:{ hp:80000, atk:175, df:.2, ud:0, every:3, rage:1 } };   // v18.3：能力改成靠裝備後重新校準（原 22500／95.5、90000／200.8）   // 骸骨魔王、深淵魔王
 // v18.3（21:37 開發者：一隻怪平均打 4～5 下）：怪物血量、金幣、經驗 ×MON_HPX；攻擊 ×MON_ATKX；受傷：（這下掉的比例 − INJ_T）× INJ_K
-const MON_HPX = 2.2, MON_ATKX = .6, INJ_T = .04, INJ_K = .4, INJ_HV = .14, AGGRO_R = 46;
+const MON_HPX = 2.2, MON_ATKX = .6, AGGRO_R = 46;
+// v18.37（12/1 16:41～16:43 開發者「取消被打傷的失敗，而是轉為怪物給予爆擊，依血量來判定是否輕重傷」「一起改」）：
+// 拿掉「被打一下就可能受傷收工」（原本 INJ_T／INJ_K／INJ_HV）；怪物出手一成爆擊 ×2（衝撞、凝視原本兩成 ×2，改成再多兩成爆擊）；
+// 撤退時看剩多少血：一成到兩成五＝輕傷、不到一成＝重傷、兩成五以上不受傷；歸零照舊瀕死。任務、野外、模擬都一樣。
+const MON_CRIT = .1, MON_CRD = 2;
+const monCrit = M => chance(MON_CRIT + (M && (M.fx === 'charge' || M.fx === 'gaze') ? .2 : 0));
+const injByHp = hp => hp < .1 ? 'heavy' : hp < .25 ? 'light' : null;
 const monOf = (z, m) => { const row = MON2[z] || MON2[0], i = typeof monIdx === 'function' ? monIdx(m) : ((m && m.s) || 0) % 4, r = row[i];
   return { nm:r[0], tier:r[1], hp:r[2] * MON_HPX, atk:r[3] * MON_ATKX, df:r[4], ev:r[5], sp:r[6], gold:r[7] * MON_HPX, exp:r[8] * MON_HPX, ud:r[9], fx:r[10], i }; };
 
@@ -268,18 +274,16 @@ function step2(){
     o.atkT = fx.t;   // 畫面：這隻這回合出手
     for (let i = 0; i < MO.sp; i++) {
       if (chance((s.eva + (st.eva > 0 ? 40 : 0)) / 100)) { fx.took.push({ eva:1 }); continue; }
-      let d = MO.atk * rand(.8, 1.2) * (MO.sp === 2 ? .6 : 1);
-      if ((MO.fx === 'charge' || MO.fx === 'gaze') && chance(.2)) d *= 2;
+      let d = MO.atk * rand(.8, 1.2) * (MO.sp === 2 ? .6 : 1); const mcr = monCrit(MO); if (mcr) d *= MON_CRD;
       if (MO.fx === 'rage' && o.mhp < o.mmax / 2) d *= 1.3;
       d *= 1 - s.df / 100 * (MO.fx === 'dark' ? .5 : 1);
       if (h.carefulNext) d *= .8;
       const blk = chance((s.blk + (st.blk > 0 ? 40 : 0)) / 100);
       if (blk) { d *= s.br === 'knight' ? .2 : .3; if (s.br === 'knight' && o === m) m.mhp -= s.atk * .5 * (1 - MO.df); }   // 騎士盾擊（打正在打的那隻）
-      const fr = d / s.hp; h.hp -= fr; fx.took.push({ d:Math.max(1, Math.round(d)), blk }); fx.hurt = 1;
+      const fr = d / s.hp; h.hp -= fr; fx.took.push({ d:Math.max(1, Math.round(d)), blk, crit:mcr && !blk ? 1 : 0 }); fx.hurt = 1;
       if (!(br === 'priest' && L30) && ((MO.fx === 'spore' && chance(.2)) || (MO.fx === 'venom' && chance(.3)))) h.poison = Array(MO.fx === 'spore' ? 4 : 6).fill(MO.fx === 'spore' ? .015 : .02);
       if (MO.fx === 'freeze' && chance(.2)) h.frozen = 2;
       if (MO.fx === 'steal' && chance(.1)) { const g = ri(1, 3); S.gold = Math.max(0, S.gold - g); }
-      if (chance(Math.max(0, fr - INJ_T) * INJ_K)) { injure(fr > INJ_HV && chance(.5) ? 'heavy' : 'light', `在${Z.n}被${MO.nm}${fr > INJ_HV ? '重擊' : '打傷'}`); if (H().act !== 'hunt') return; break; }
     }
     if (H().act !== 'hunt') return;
   }
@@ -297,6 +301,7 @@ function step2(){
   if (chance(.001)) { injure('light', pick([`在${Z.n}踩空扭到腳`, `在${Z.n}的亂石堆摔了一跤`])); return; }
   const retreat = T(h).retreat + (hasP(h, 'coward') ? .15 : 0) + (h.carefulNext ? .1 : 0);
   if (h.hp < retreat) {
+    const inj = injByHp(h.hp); if (inj) { injure(inj, `在${Z.n}被${M.nm}${inj === 'heavy' ? '打成重傷' : '打傷'}`); return; }   // v18.37：撤退時看剩多少血
     if ((h.stress > 70 || hasP(h, 'coward') || hx(h, 'E') > .72) && r < 1 && chance(.35 + hx(h, 'E') * .3) && !offline) {
       ev('warn', '臨陣逃跑', `${h.name}在${Z.n}嚇到丟下戰利品跑回村子`);
       adj('mood', -8); adj('stress', 6); logLife(`在${Z.n}臨陣逃跑`);
@@ -346,6 +351,7 @@ function drawHuntFx(now){
     const k = a0 / HIT_LIFE, a = fade(k), X = hx + [0, 26, -26, 13, -13][j % 5], Y = hy - 21 * z - (fx.skill && age < 1100 ? 22 : 0) - (j % 2) * 8 - k * RISE;   // v18.4：被打的扣血顯示在勇者頭上
     if (x.eva) dmgText('閃！', X, Y, '#f4f0e6', 20, a);
     else if (x.blk) { dmgText('擋！', X - 6, Y, '#a8d8ff', 20, a); dmgText('-' + x.d, X + 22, Y + 2, '#a8d8ff', 14, a); }
+    else if (x.crit) critText('-' + x.d, X, Y - 2, 30, a);   // v18.37：怪物爆擊（和勇者爆擊同樣黃字紅框）
     else dmgText('-' + x.d, X, Y, '#ff6b5a', 24, a); });
   // 回復（打倒後）
   if (fx.heal && !fast) { const a0 = age - endT - 80; if (a0 >= 0 && a0 < HIT_LIFE) { const k = a0 / HIT_LIFE, a = fade(k);
@@ -449,19 +455,18 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
     for (let i = 0, nn = skip || sideTurn ? 0 : cur.sp; i < nn; i++) {
       if (Math.random() < (s.eva + (st.eva ? 40 : 0)) / 100) continue;
       let d = cur.atk * rand(.8, 1.2) * (cur.sp === 2 ? .6 : 1) * (charge ? 2.5 : 1) * (cur.rage && mhp < cur.hp * .3 ? 1.5 : 1);
-      if ((cur.fx === 'charge' || cur.fx === 'gaze') && chance(.2)) d *= 2; if (cur.fx === 'rage' && mhp < cur.hp / 2) d *= 1.3;
+      if (monCrit(cur)) d *= MON_CRD; if (cur.fx === 'rage' && mhp < cur.hp / 2) d *= 1.3;
       d *= 1 - s.df / 100 * (cur.fx === 'dark' ? .5 : 1);
       if (Math.random() < (s.blk + (st.blk ? 40 : 0)) / 100) { d *= br === 'knight' ? .2 : .3; if (br === 'knight') mhp -= s.atk * .5 * (1 - cur.df); }
       const fr = d / s.hp; hp -= fr;
       if (!(br === 'priest' && L30) && ((cur.fx === 'spore' && chance(.2)) || (cur.fx === 'venom' && chance(.3)))) poison = Array(cur.fx === 'spore' ? 4 : 6).fill(cur.fx === 'spore' ? .015 : .02);
       if (cur.fx === 'freeze' && chance(.2)) frozen = 2;
-      if (Math.random() < Math.max(0, fr - INJ_T) * INJ_K) { inj = fr > INJ_HV && chance(.5) ? 'heavy' : 'light'; break; }
     }
     const side = !cur.boss && !o.noMob ? foes[fi] : null;   // v18.3：排在後面那隻也一起上來打
     if (sideTurn && side && !inj && side.hp > 0) for (let i = 0; i < side.sp; i++) { if (Math.random() < (s.eva + (st.eva ? 40 : 0)) / 100) continue;
-      let d = side.atk * rand(.8, 1.2) * (side.sp === 2 ? .6 : 1) * (1 - s.df / 100 * (side.fx === 'dark' ? .5 : 1));
+      let d = side.atk * rand(.8, 1.2) * (side.sp === 2 ? .6 : 1) * (monCrit(side) ? MON_CRD : 1) * (1 - s.df / 100 * (side.fx === 'dark' ? .5 : 1));
       if (Math.random() < (s.blk + (st.blk ? 40 : 0)) / 100) d *= br === 'knight' ? .2 : .3;
-      const fr = d / s.hp; hp -= fr; if (Math.random() < Math.max(0, fr - INJ_T) * INJ_K) { inj = fr > INJ_HV && chance(.5) ? 'heavy' : 'light'; break; } }
+      hp -= d / s.hp; }
     ['blk', 'spd', 'eva', 'nc', 'pure'].forEach(x => { st[x] = Math.max(0, st[x] - 1); });
     if (poison.length) hp -= poison.shift();
     if (br === 'priest') hp = Math.min(1, hp + .01 / aspNow); if (br === 'knight' && L30) hp = Math.min(1, hp + .015 / aspNow);
@@ -469,9 +474,9 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
     if (inj) break;
     if (hp <= 0) { if (br === 'knight' && L45 && st.guard) { st.guard = 0; hp = .01; } else if (br === 'priest' && L45 && st.rev) { st.rev = 0; hp = .3; } else { nd = 1; break; } }
     if (hp < .35 && pots) { pots--; hp = Math.min(1, hp + .4); }
-    if (hp < rtl) { rt = 1; break; }
+    if (hp < rtl) { rt = 1; inj = injByHp(hp); break; }   // v18.37：撤退時看剩多少血決定輕傷、重傷
   }
-  return { cleared:!cur && !inj && !nd && !rt, hp:Math.max(0, hp), light:inj === 'light', heavy:inj === 'heavy', nd, rt, pots, left:cur ? mhp / cur.hp : 0, kills, gold };
+  return { cleared:!cur && !nd && !rt, hp:Math.max(0, hp), light:inj === 'light', heavy:inj === 'heavy', nd, rt, pots, left:cur ? mhp / cur.hp : 0, kills, gold };
 }
 const zMon = (z, i) => { const r = MON2[z][i]; return { nm:r[0], hp:r[2] * MON_HPX, atk:r[3] * MON_ATKX, df:r[4], ev:r[5], sp:r[6], ud:r[9], fx:r[10] }; };
 const zRand = z => { const x = Math.random(), i = x < .4 ? 0 : x < .7 ? 1 : x < (z === 2 ? .8 : .9) ? 2 : 3; return zMon(z, i); };
@@ -493,7 +498,7 @@ function simMission(h, o){
   for (let d = 0; d <= days; d++) {   // 打不完可以延長一天
     r = fightSim(h, s, left, 13, hp, pots, .25);
     if (r.cleared) return { ok:1, ...r };
-    if (r.light || r.heavy || r.nd || r.rt) { kills += r.kills || 0; left = left.slice(r.kills || 0); return { ok:0, ...r, light:r.light || (r.rt && chance(.5)), heavy:r.heavy || (r.nd && chance(.6)), nd:r.nd && chance(.4), ...info('hp') }; }
+    if (r.light || r.heavy || r.nd || r.rt) { kills += r.kills || 0; left = left.slice(r.kills || 0); return { ok:0, ...r, light:r.light, heavy:r.heavy || (r.nd && chance(.6)), nd:r.nd && chance(.4), ...info('hp') }; }
     kills += r.kills || 0; left = left.slice(r.kills || 0); if (left[0]) left[0] = Object.assign({}, left[0], { hp:left[0].hp * Math.max(.05, r.left || 1) }); hp = Math.min(1, r.hp + .5); pots = r.pots + (d % 2 ? 1 : 0);   // v18.22：原本這裡切錯，前一天打倒的怪沒拿掉
   }
   return { ok:0, ...r, ...info('time') };
@@ -608,13 +613,12 @@ function mStep(){
     for (let i = 0; i < A.sp; i++) {
       if (chance((s.eva + (st.eva > 0 ? 40 : 0)) / 100)) { fx.took.push({ eva:1 }); continue; }
       let d = A.atk * rand(.8, 1.2) * (A.sp === 2 ? .6 : 1) * (A === cur && charge ? 2.5 : 1) * (A.rage && L.mhp < A.hp * .3 ? 1.5 : 1);
-      if ((A.fx === 'charge' || A.fx === 'gaze') && chance(.2)) d *= 2; if (A.fx === 'rage' && A === cur && L.mhp < cur.hp / 2) d *= 1.3;
+      const mcr = monCrit(A); if (mcr) d *= MON_CRD; if (A.fx === 'rage' && A === cur && L.mhp < cur.hp / 2) d *= 1.3;
       d *= 1 - s.df / 100 * (A.fx === 'dark' ? .5 : 1);
       const blk = chance((s.blk + (st.blk > 0 ? 40 : 0)) / 100); if (blk) { d *= br === 'knight' ? .2 : .3; if (br === 'knight' && A === cur) L.mhp -= s.atk * .5 * (1 - cur.df); }
-      const fr = d / s.hp; h.hp -= fr; fx.took.push({ d:Math.max(1, Math.round(d)), blk }); fx.hurt = 1;
+      const fr = d / s.hp; h.hp -= fr; fx.took.push({ d:Math.max(1, Math.round(d)), blk, crit:mcr && !blk ? 1 : 0 }); fx.hurt = 1;
       if (!(br === 'priest' && L30) && ((A.fx === 'spore' && chance(.2)) || (A.fx === 'venom' && chance(.3)))) h.poison = Array(A.fx === 'spore' ? 4 : 6).fill(A.fx === 'spore' ? .015 : .02);
       if (A.fx === 'freeze' && chance(.2)) h.frozen = 2;
-      if (chance(Math.max(0, fr - INJ_T) * INJ_K)) { scFx(); h.hp = Math.max(.05, h.hp); lvEnd(o, false, fr > INJ_HV && chance(.5) ? { heavy:1 } : { light:1 }); return; }
     } }
   if (charge && !skip) sk('魔王蓄力一擊');
   ['blk', 'spd', 'eva', 'nc', 'pure'].forEach(x => { st[x] = Math.max(0, (st[x] || 0) - 1); });
@@ -627,7 +631,7 @@ function mStep(){
   scFx();
   if (L.mhp <= 0) { L.mhp = 1; }   // 盾擊把牠打到見底：下一回合再收掉
   if (h.hp <= 0) { h.hp = 0; lvEnd(o, false, { nd:1 }); return; }
-  if (h.hp < (cur.boss ? .2 : .25)) { lvEnd(o, false, { why:'hp' }); if (chance(.6)) say(pickS(['撐不住了，先撤！', '……這樣下去會死，我先退'])); }   // 撤退
+  if (h.hp < (cur.boss ? .2 : .25)) { const inj = injByHp(h.hp); lvEnd(o, false, { why:'hp', light:inj === 'light' ? 1 : 0, heavy:inj === 'heavy' ? 1 : 0 }); /* v18.37：撤退時看剩多少血 */ if (chance(.6)) say(pickS(['撐不住了，先撤！', '……這樣下去會死，我先退'])); }   // 撤退
 }
 // 離線（或畫面沒在跑）：從目前的進度用模擬一次算完
 function lvFinish(h, o){ const L = o.lv; if (!L || L.done) return; const s = missionStats(h, o);
@@ -635,7 +639,7 @@ function lvFinish(h, o){ const L = o.lv; if (!L || L.done) return; const s = mis
   for (let d = 0; d < Math.max(1, h.actDays || 1) + (L.ext ? 0 : 1); d++) {
     r = fightSim(h, s, left, 13, hp, pots, o.boss || o.boss2 ? .2 : .25);
     if (r.cleared) { lvEnd(o, true); return; }
-    if (r.light || r.heavy || r.nd || r.rt) { L.kills = (L.kills || 0) + (r.kills || 0); L.fi = Math.min(L.q.length - 1, L.fi + (r.kills || 0)); lvEnd(o, false, { why:'hp', light:r.light || (r.rt && chance(.5)) ? 1 : 0, heavy:r.heavy || (r.nd && chance(.6)) ? 1 : 0, nd:r.nd && chance(.4) ? 1 : 0 }); return; }
+    if (r.light || r.heavy || r.nd || r.rt) { L.kills = (L.kills || 0) + (r.kills || 0); L.fi = Math.min(L.q.length - 1, L.fi + (r.kills || 0)); lvEnd(o, false, { why:'hp', light:r.light ? 1 : 0, heavy:r.heavy || (r.nd && chance(.6)) ? 1 : 0, nd:r.nd && chance(.4) ? 1 : 0 }); return; }
     L.kills = (L.kills || 0) + r.kills; L.fi = Math.min(L.q.length - 1, L.fi + r.kills); left = left.slice(r.kills); if (left[0]) left[0].hp *= Math.max(.05, r.left || 1); hp = Math.min(1, r.hp + .5); pots = r.pots;
   }
   lvEnd(o, false, { why:'time' });
