@@ -174,6 +174,7 @@ function simulate(dt){
   if (!offline && h.act === 'mission' && h.mission && ((h.mission.lv && h.mission.lv.done && !escortHold(h)) || (!h.mission.lv && h.actDays <= 1 && mKind(h.mission) && hr >= mEnd(h.mission)))) { resolveMission(); if (H() === h && h.act === 'idle' && h.bedDays <= 0 && S.queue.length && qFits(S.queue[0], hr)) runQueue(); save(); renderAll(); if (['dead', 'retired', 'left', 'dying'].includes(H().act)) return; }   // v17.7；v17.20：提早做完又不累，當天接著出發做下一件
   if (S.tourShow) tourTick(hr);
   staTick(h, hr, dt);   // v17.94：體力照時數
+  if (typeof hpMpTick === 'function') hpMpTick(h, hr, dt);   // v18.44：血量、魔力照時間慢慢回
   lzTick(h, hr); dayOutTick(h, hr); chaseTick(h, hr, performance.now());   // v18.7：夜間任務的白天
   if (!offline && typeof lifeHour === 'function') lifeHour(h, hr);   // v17.102：每天一件小事、半天、相簿   // v17.87：收工後的休閒；v17.90：抓小偷
   if (S.evening) { if (S.evening.day !== S.day || offline) S.evening = null; else if (hr >= S.evening.at && S.evening.lines.length) { say(S.evening.lines.shift()); S.evening.at = hr + .4; } }

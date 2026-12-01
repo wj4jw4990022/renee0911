@@ -85,6 +85,10 @@ function power2(h){
   const s = hStats(h), swings = 2 * (1 + s.aspd / 100), cmb = s.cmb / 100;   // v18.14：攻速＝同樣時間出手比較多次
   let out = s.atk * swings * (1 + s.cri / 100 * (s.crd - 1)) * (s.br === 'hunter' ? 1 / (1 - cmb) : 1 + cmb);
   if (s.br === 'fire') out *= 1.15;
+  // v18.44（開發者「魔力、命中也算進戰力」）：命中＝打中率（怪物平均閃避一成；命中 0 照舊、10 以上最多 +11%）；魔力＝一天能放幾次技能（只算裝備多的魔力，同等級沒裝備的人照舊）
+  out *= (1 - Math.max(0, .1 - s.hit / 100)) / .9;
+  if (typeof maxMp === 'function' && typeof skMinCost === 'function') { const mc = skMinCost(h);
+    if (mc) { const N = 10.5 / (STEP / DAY_SEC * 24) * (1 + s.aspd / 100), r = m => Math.min(.5, 1.1 * m / (mc * N)), M = maxMp(h); out *= (1 + r(M)) / (1 + r(Math.max(0, M - (s.mpx || 0)))); } }
   let take = (1 - s.df / 100) * (1 - s.eva / 100) * (1 - s.blk / 100 * (s.br === 'knight' ? .8 : .7));
   if (s.br === 'ice' || s.br === 'lancer') take *= .85;
   const tough = s.hp / take * (1 + s.reg / 100 * 2);
@@ -149,7 +153,7 @@ function mobOf(h, tg){ const now = performance.now();
 // 受傷機率照「這一下掉多少血」：（比例 − 4%）× 0.4，掉超過 18% 的那下一半是重傷。HFX 記下每一下給畫面跳數字。
 let C2_ROUNDS = 0;   // 測試用：交手次數
 // v18.25（11/30 22:10 開發者選 A）：技能改成「有魔力就放」：每次交手有魔力就照機率放（原本固定幾次交手輪一次），一般技能約 18%、四轉大招（20 點）10%；魔力回復每次交手 2.5%→1.2%
-const SK_P = { 2:.25, 3:.18, 4:.18, 5:.15, u:.1 }, skP = (N, t) => (SKCOST[t] || 0) >= 20 ? SK_P.u : SK_P[N]; let MP_REG = .012;   // 模擬對照：整體強度約 +6%（原本輪替約每 8 次交手一次＝12.5%）
+const SK_P = { 2:.5, 3:.5, 4:.5, 5:.5, u:.5 }   /* v18.44 開發者「有魔力就盡量用技能」：每個技能每次出手 50%（魔力夠才放） */, skP = (N, t) => (SKCOST[t] || 0) >= 20 ? SK_P.u : SK_P[N]; let MP_REG = .012;   // 模擬對照：整體強度約 +6%（原本輪替約每 8 次交手一次＝12.5%）
 const EXP_X = 2.6;   // v18.20（11/30 20:36 開發者選 A）：打怪、精英怪、委託的經驗 ×2.6（約回到設計：草原一個月 65～75；模擬約 5～15 個月進森林）
 // v18.17（11/30 16:38 開發者選 B）：弓手、法師是遠程：開打時跟怪保持距離，怪物走過來的時候先免費打一下（每隻新怪一次）
 const RANGED = h => !!h && (h.cls === 'archer' || h.cls === 'mage'), RANGE_FAR = 36;
@@ -188,14 +192,14 @@ function step2(){
   h.flash = 1; h.rnd = (h.rnd || 0) + 1; C2_ROUNDS++;
   const fx = { t:performance.now(), tg:m, kill:0, hurt:0, hp0:h.hp, hits:[], took:[], heal:0, seg:[{ x:m.x, y:m.y, m, mhp0:m.mhp / m.mmax, mmax:m.mmax, from:0 }], skill:null }; if (!offline) HFX = fx;
   // ---- 技能狀態 ----
-  if (h.skDay !== S.day) { h.skDay = S.day; h.sk = { heal:2, guard:1, blk:0, spd:0, eva:0, nc:0 }; h.mpv = maxMp(h); }
+  if (h.skDay !== S.day) { h.skDay = S.day; h.sk = { heal:2, guard:1, blk:0, spd:0, eva:0, nc:0 }; if (h.mpv == null) h.mpv = maxMp(h); }   // v18.44：魔力不再每天補滿
   // v18.12（00:18 開發者選 2）：一次交手只揮 1 下、交手次數加倍（STEP 減半）；「每 N 次交手」的技能、持續幾次的效果、每次交手的百分比都換算成原本的頻率，怪物隔一次交手才出手
   const st = h.sk, br = s.br, j = s.job, L15 = j >= 1, L30 = j >= 2, L45 = j >= 3, n = h.rnd, cd = N => n % (2 * N) === 2 * N - 1, cd2 = cd(2), cd3 = cd(3), cd4 = cd(4), cd5 = cd(5), asp = 1 + Math.min(90, s.aspd + (st && st.spd > 0 ? 50 : 0)) / 100;
   // v18.14：攻速＝出手間隔變短（main.js 照 h.aspdC 縮短 STEP）；怪物照時間出手（每 2 個基本間隔一次），不跟著勇者變快
   h.aspdC = asp; h.mAcc = (h.mAcc || 0) + 1 / asp; const atkTurn = h.mAcc >= 2 - 1e-9; if (atkTurn) h.mAcc -= 2; const aN = h.mAtkN || 0; if (atkTurn) h.mAtkN = aN + 1;
   const sk = t => { if (!fx.skill) fx.skill = t; };
   // v18.6：主動技能要花魔力（不夠就不放）；被動的（鷹眼、神偷…）不花
-  const MX = maxMp(h); h.mpMax = MX; if (h.mpv == null) h.mpv = MX; h.mpv = Math.min(MX, h.mpv + MX * MP_REG / asp);
+  const MX = maxMp(h); h.mpMax = MX; if (h.mpv == null) h.mpv = MX; if (mpDrink(h, MX)) fx.mpPot = 1; if (staDrink(h)) fx.staPot = 1;   // v18.44：魔力照時間回（hpMpTick），不夠就喝藥水
   const FIRED = {}, use = t => { const c = SKCOST[t] || 0; if (h.mpv < c) return false; h.mpv -= c; sk(t); FIRED[t] = 1; return true; }, tryUse = (N, t) => Math.random() < skP(N, t) && use(t);
   if (br === 'knight' && !(st.blk > 0) && tryUse(5, '鐵壁')) { st.blk = 4; }
   if (br === 'assassin' && !(st.spd > 0) && tryUse(5, '影分身')) { st.spd = 4; }
@@ -420,10 +424,11 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
   const next = () => { cur = foes[fi++] || null; if (cur) { mhp = cur.hp; first = true; poi = false; } };
   next();
   let T = 0, used = 1, over = 0, aspNow = 1, macc = 0, an = 0;
-  let mp = o.mp != null ? o.mp : (h.mpv != null ? h.mpv : maxMp(h)); const MPX = maxMp(h), F = {};   // v18.25：模擬也算魔力（有魔力才放）
+  let mp = o.mp != null ? o.mp : (h.mpv != null ? h.mpv : maxMp(h)); const MPX = maxMp(h), F = {}, mpc = skMinCost(h); let mpots = o.mpots || 0;   // v18.44：魔力藥水   // v18.25：模擬也算魔力（有魔力才放）
   const pay = t => { const c = SKCOST[t] || 0; if (mp < c) return false; mp -= c; F[t] = 1; return true; }, tu = (N, t) => Math.random() < skP(N, t) && pay(t);
   for (let n = 0; T < rounds && cur; n++, T += used / aspNow) { used = 1;   // v18.14：攻速快的人同樣時間出手比較多次
-    const cd = N => n % (2 * N) === 2 * N - 1, cd3 = cd(3); for (const k in F) delete F[k]; mp = Math.min(MPX, mp + MPX * MP_REG / aspNow);
+    const cd = N => n % (2 * N) === 2 * N - 1, cd3 = cd(3); for (const k in F) delete F[k]; mp = Math.min(MPX, mp + MPX * MP_AWAKE * (STEP / DAY_SEC * 24) / aspNow);   // v18.44：醒著每小時回 3%
+    if (mpc && mpots > 0 && mp < mpc) { mpots--; mp = Math.min(MPX, mp + MPX * MP_POT_V); }
     aspNow = 1 + Math.min(90, s.aspd + (st.spd ? 50 : 0)) / 100; macc += 1 / aspNow; const atkTurn = macc >= 2 - 1e-9; if (atkTurn) macc -= 2; const aN = an; if (atkTurn) an++;   // 怪物照時間出手
     if (br === 'knight' && !(st.blk > 0) && tu(5, '鐵壁')) st.blk = 4; if (br === 'assassin' && !(st.spd > 0) && tu(5, '影分身')) st.spd = 4; if (br === 'rogue' && !(st.eva > 0) && tu(5, '煙霧彈')) st.eva = 4;
     if (br === 'lancer' && L30 && !(st.nc > 0) && tu(5, '龍之咆哮')) st.nc = 4; if (br === 'ice' && tu(4, L45 ? '暴風雪' : '冰凍')) st.nc = Math.max(st.nc, L45 ? 4 : 2);
@@ -478,7 +483,7 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
     if (hp < .35 && pots) { pots--; hp = Math.min(1, hp + .4); }
     if (hp < rtl) { rt = 1; inj = injByHp(hp); break; }   // v18.37：撤退時看剩多少血決定輕傷、重傷
   }
-  return { cleared:!cur && !nd && !rt, hp:Math.max(0, hp), light:inj === 'light', heavy:inj === 'heavy', nd, rt, pots, left:cur ? mhp / cur.hp : 0, kills, gold };
+  return { cleared:!cur && !nd && !rt, hp:Math.max(0, hp), light:inj === 'light', heavy:inj === 'heavy', nd, rt, pots, left:cur ? mhp / cur.hp : 0, kills, gold, mp, mpots };
 }
 const zMon = (z, i) => { const r = MON2[z][i]; return { nm:r[0], hp:r[2] * MON_HPX, atk:r[3] * MON_ATKX, df:r[4], ev:r[5], sp:r[6], ud:r[9], fx:r[10] }; };
 const zRand = z => { const x = Math.random(), i = x < .4 ? 0 : x < .7 ? 1 : x < (z === 2 ? .8 : .9) ? 2 : 3; return zMon(z, i); };
@@ -556,10 +561,10 @@ function mStep(){
   if (Math.abs(Math.abs(h.x - mob.x) - scnGap(sc)) > 8 || Math.abs(h.y - (mob.y + 4)) > 8) return;   // 還沒走到怪物面前
   const s = tempoS(missionStats(h, o)); if (typeof entrustP === 'function') s.atk *= 1 + entrustP(h);   // 託付：打得比較用力（v18.40：傷害 ÷TEMPO）
   const br = s.br, j = s.job, L30 = j >= 2, L45 = j >= 3, n = L.n++, cd = N => n % (2 * N) === 2 * N - 1, cd2 = cd(2), cd3 = cd(3), cd4 = cd(4), cd5 = cd(5), now = performance.now();   // v18.12：一次交手 1 下
-  if (h.skDay !== S.day) { h.skDay = S.day; h.sk = { heal:2, guard:1, blk:0, spd:0, eva:0, nc:0 }; h.mpv = maxMp(h); }
+  if (h.skDay !== S.day) { h.skDay = S.day; h.sk = { heal:2, guard:1, blk:0, spd:0, eva:0, nc:0 }; if (h.mpv == null) h.mpv = maxMp(h); }   // v18.44：魔力不再每天補滿
   const st = h.sk, MX = maxMp(h), asp = 1 + Math.min(90, s.aspd + (st.spd > 0 ? 50 : 0)) / 100; h.aspdC = asp;   // v18.14：攻速
   L.macc = (L.macc || 0) + 1 / asp; const atkTurn = L.macc >= 2 - 1e-9; if (atkTurn) L.macc -= 2; const an = L.an || 0; if (atkTurn) L.an = an + 1;
-  h.mpMax = MX; if (h.mpv == null) h.mpv = MX; h.mpv = Math.min(MX, h.mpv + MX * MP_REG / asp);
+  h.mpMax = MX; if (h.mpv == null) h.mpv = MX; mpDrink(h, MX); staDrink(h);   // v18.44
   const fx = { t:now, tg:mob, mis:1, kill:0, hurt:0, hp0:h.hp, hits:[], took:[], heal:0, seg:[{ x:mob.x, y:mob.y, m:mob, mhp0:clamp(L.mhp / cur.hp, 0, 1), mmax:cur.hp, from:0 }], skill:null }; HFX = fx;
   const sk = t => { if (!fx.skill) fx.skill = t; }, FIRED = {}, use = t => { const c = SKCOST[t] || 0; if (h.mpv < c) return false; h.mpv -= c; sk(t); FIRED[t] = 1; return true; }, tryUse = (N, t) => Math.random() < skP(N, t) && use(t);
   if (br === 'knight' && !(st.blk > 0) && tryUse(5, '鐵壁')) st.blk = 4;
@@ -640,7 +645,7 @@ function lvFinish(h, o){ const L = o.lv; if (!L || L.done) return; const s = mis
   let left = L.q.slice(L.fi).map((m, i) => Object.assign({}, m, { hp:i === 0 ? Math.max(1, L.mhp) : m.hp - (m.pre || 0) })), hp = h.hp || 1, pots = h.pots || 0, r = null;
   const esc = typeof scnType === 'function' && scnType(o) === 'escort';   // v18.38：護送類沒有時間限制，算到打完或失敗
   for (let d = 0; d < (esc ? 30 : Math.max(1, h.actDays || 1) + (L.ext ? 0 : 1)); d++) {
-    r = fightSim(h, s, left, 13, hp, pots, o.boss || o.boss2 ? .2 : .25);
+    r = fightSim(h, s, left, 13, hp, pots, o.boss || o.boss2 ? .2 : .25, { mpots:h.mpPots || 0 }); h.mpv = r.mp; h.mpPots = r.mpots;   // v18.44：魔力、魔力藥水帶過去
     if (r.cleared) { lvEnd(o, true); return; }
     if (r.light || r.heavy || r.nd || r.rt) { L.kills = (L.kills || 0) + (r.kills || 0); L.fi = Math.min(L.q.length - 1, L.fi + (r.kills || 0)); lvEnd(o, false, { why:'hp', light:r.light ? 1 : 0, heavy:r.heavy || (r.nd && chance(.6)) ? 1 : 0, nd:r.nd && chance(.4) ? 1 : 0 }); return; }
     L.kills = (L.kills || 0) + r.kills; L.fi = Math.min(L.q.length - 1, L.fi + r.kills); left = left.slice(r.kills); if (left[0]) left[0].hp *= Math.max(.05, r.left || 1); hp = Math.min(1, r.hp + .5); pots = r.pots;

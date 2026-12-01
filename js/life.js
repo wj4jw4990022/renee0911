@@ -837,3 +837,8 @@ function pickHero(i){
   S.plan = 1; save(); renderFeed(); renderAll();
   if (typeof wipeNow !== 'undefined' && wipeNow) openPop(`<div class="f16" style="line-height:1.7">遊戲換成新的戰鬥系統：勇者有了十種能力（攻擊、血量、防禦、速度、爆擊、閃避、連擊、回復、格擋），怪物有血、會跳傷害數字，轉職有 10 條路、每條路有自己的技能，裝備變成 7 格。<br>舊的進度、歷代和相簿已經收起來（設定 › 存檔看得到），這一局從頭開始。</div>`, '新版本', IC('驚嘆', 2), true);
 }
+// v18.44：體力、魔力藥水圖示（kenney-tiny-dungeon 09_06 綠、09_08 藍；血量藥水沿用「照顧」的紅藥水）
+if (typeof ART !== 'undefined' && ART.ui) Object.assign(ART.ui, {
+  '體力藥水':[10, 13, 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAANCAYAAACQN/8FAAAAkUlEQVR42mNkgAJ7NcP/DFjAwVvnGRkYGBiY8ClClmNBFqxzk2TQtVRiYGBgYLh8/B5D067ncDkmBiIBiolNu54z+OhnMTAwMDBs2VWLWyEDAwODqYEGRCGaOCOyR1h2N6FI/nGtw3Tjs3xLDHchi6FY/WjLdpyeIdrXcIVSE49jSCKLMRKKGVg0MiHHJ764BgDmcSk2JmP6FAAAAABJRU5ErkJggg=='],
+  '魔力藥水':[10, 13, 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAANCAYAAACQN/8FAAAAkUlEQVR42mNkgAJ7NcP/DFjAwVvnGRkYGBiY8ClClmNBFqxzk2TQtVRiYGBgYLh8/B5D067ncDkmBiIBiolNu54z+OhnMTAwMDBs2VWLWyEDAwODqYEGRCGaOCOyR8z2nkORPOVshOnGg8WrMIMGSQzF6u5td3B6hmhfwxXa94ZhBjaSGCOhmIFFIxNyfOKLawAXFCkGQneDrgAAAABJRU5ErkJggg=='],
+});

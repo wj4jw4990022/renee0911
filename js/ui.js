@@ -1245,7 +1245,9 @@ function renderSheet(){
       const row = (ic, t, d, effs, code, price, why) => rows.push(`<div class="pb care"><span class="cbi"${TIPA(ic, t, d)}>${IC(ic, 3)}</span><div class="cbm"><b class="f22">${esc(t)}</b><div class="cbe">${eic(effs)}</div></div>${priceBtn(`data-b="${code}"`, price, !!why || S.gold < price, why)}</div>`);
       row('照顧', '看醫生', `健康大幅回復，傷勢少躺一個月（現在健康 ${Math.round(h.health)}）`, [['心情', '+'], ['體力', '+']], 'd', docC, h.docM === S.day ? '這個月看過了' : h.health > 95 && !h.bedDays ? '現在不用' : '');
       row('戰力', '教練特訓 1 月', '經驗增加，但很累', [['上升', ''], ['', '經驗']], 'c', coachC, !['idle', 'rest', 'home'].includes(h.act) ? `${pron(h)}走不開` : '');
-      row('照顧', '小藥水', `血少時自動喝，身上最多 ${POT_MAX} 瓶`, [['', `身上 ${h.pots}/${POT_MAX}`]], 'p', potP(), h.pots >= POT_MAX ? '帶滿了' : '');
+      row('照顧', '血量藥水', `打怪時血少於 35% 自動喝、早上血不到一半出門前喝，回 4 成血；身上最多 ${POT_MAX} 瓶`, [['', `身上 ${h.pots}/${POT_MAX}`]], 'p', potP(), h.pots >= POT_MAX ? '帶滿了' : '');
+      row('體力藥水', '體力藥水', `打怪時體力少於 20、早上累到不想出門時自動喝，回 ${STA_POT_V} 體力；身上最多 ${POT_MAX} 瓶`, [['', `身上 ${h.staPots || 0}/${POT_MAX}`]], 'sp', STA_POT_PRICE, (h.staPots || 0) >= POT_MAX ? '帶滿了' : '');
+      row('魔力藥水', '魔力藥水', `打怪時魔力不夠放技能自動喝，回 5 成魔力；身上最多 ${POT_MAX} 瓶`, [['', `身上 ${h.mpPots || 0}/${POT_MAX}`]], 'mp', MP_POT_PRICE, (h.mpPots || 0) >= POT_MAX ? '帶滿了' : '');   // v18.44
       if (hasP(h, 'scar') || hasP(h, 'side')) { const rc = 1500 + h.lv * 80, ok = (S.office.clinic || 0) >= 3, what = hasP(h, 'scar') ? '舊傷' : '後遺症';
         row('醫務室', '復健療程', `治好${what}，要在醫務室躺 3 個月${hasP(h, 'scar') && !hasP(h, 'lame') ? `（不治的話，再 ${Math.max(0, 60 - (S.day - (h.lastHeavy ?? h.born)))} 個月沒受重傷也會好）` : ''}`, [['', '治好' + what]], 'rehab', rc, !ok ? '醫務室 Lv3' : busyAway(h) ? `${pron(h)}不在` : ''); }
       if (hasP(h, 'lame')) { const aid = h.aid || 0;
@@ -1351,7 +1353,7 @@ function renderSheet(){
         ${pushMsg ? `<div class="f14 dg">${esc(pushMsg)}</div>` : ''}
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v18.43</div>`;
+    html += `<div class="stFoot">勇者經紀人 v18.44</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });
@@ -1456,6 +1458,8 @@ function buy0(k){
   if (k === 'w') { if (h.wpn >= 3) return; const p = quote(WPN.price[h.wpn + 1], 'agent').p; if (S.gold < p) return; S.gold -= p; S.smithDisc = 0; h.wpn++; adj('trust', 6); adj('mood', 10); say(`${WPN.n[h.wpn]}${WNAME[h.cls]}！謝謝老闆！`); logLife(`經紀人送了${WPN.n[h.wpn]}${WNAME[h.cls]}`); remember('gift'); affAdd('chen', 6); }
   if (k === 'a') { if (h.arm >= 3) return; const p = quote(ARM.price[h.arm + 1], 'agent').p; if (S.gold < p) return; S.gold -= p; S.smithDisc = 0; h.arm++; affAdd('chen', 4); adj('trust', 4); say(`穿上${ARM.n[h.arm]}，安心多了`); }
   if (k === 'p') { const pp = potP(); if (S.gold < pp || h.pots >= POT_MAX) return; S.gold -= pp; h.pots++; }
+  if (k === 'sp') { if (S.gold < STA_POT_PRICE || (h.staPots || 0) >= POT_MAX) return; S.gold -= STA_POT_PRICE; h.staPots = (h.staPots || 0) + 1; }   // v18.44
+  if (k === 'mp') { if (S.gold < MP_POT_PRICE || (h.mpPots || 0) >= POT_MAX) return; S.gold -= MP_POT_PRICE; h.mpPots = (h.mpPots || 0) + 1; }
   if (k === 'd') { const c = 80 + h.lv * 20; if (S.gold < c || h.docM === S.day) return; h.docM = S.day; /* v17.96：一個月看一次 */ S.gold -= c; h.health = clamp(h.health + 35, 0, 100); if (h.bedDays > 0) h.bedDays--; adj('trust', 3); sys('你帶' + pron(h) + '去看了醫生'); }
   if (k === 'c') { const c = 150 + h.lv * 40; if (S.gold < c) return; S.gold -= c; h.trainDays = 0; setAct('train');   /* v18.8 開發者：改成 1 個月、經驗砍半（原本 v17.110 的 2 個月） */ h.tx = 250; h.ty = 255; say(h.trait === 'lazy' ? '咦……特訓？非去不可嗎' : '特訓！來吧！'); }
   if (k === 'rehab') { const c = 1500 + h.lv * 80; if (S.gold < c || (S.office.clinic || 0) < 3) return; const what = hasP(h, 'scar') ? 'scar' : 'side'; if (!hasP(h, what)) return;

@@ -66,6 +66,23 @@ const forgeP = it => Math.round((60 + 50 * (it.f || 0)) * (1 + it.z) * (1 + it.c
 // 魔力
 const MPC = { warrior:.8, archer:1, thief:1, mage:1.6 };
 const maxMp = h => Math.round((20 + h.lv * 2) * (MPC[h.cls] || 1) + (hStats(h).mpx || 0));
+// v18.44（12/1 19:30～19:50 開發者「有魔力就盡量用技能」「睡覺不補滿血量也是，跟體力一樣依照時間慢慢回」「魔力、血量、體力藥水放商店，勇者跟玩家都可以買；血量最便宜、再來體力、再來魔力」→「開工」）
+const MP_SLEEP = .10, MP_AWAKE = .03, HP_SLEEP = .08, HP_REST = .04, HP_AWAKE = .01;   // 每遊戲小時回最大值的幾成
+const STA_POT_PRICE = 50, MP_POT_PRICE = 80, STA_POT_V = 30, MP_POT_V = .5;   // 體力藥水 +30、魔力藥水回 5 成；血量藥水沿用 POT_PRICE 30、回 4 成；身上各最多 POT_MAX 瓶
+const skMinCost = h => { const L = [...(SKILL[h.cls] || []), ...(h.br && SKILL[h.br] ? SKILL[h.br] : [])].map(x => SKCOST[x[0]]).filter(v => v > 0); return L.length ? Math.min(...L) : 0; };
+// 打怪中：魔力不夠放技能就喝魔力藥水；體力少於 20 喝體力藥水（回傳 true＝這次喝了，畫面跳字用）
+function mpDrink(h, MX){ const c = skMinCost(h); if (!c || (h.mpPots || 0) <= 0 || (h.mpv ?? MX) >= c) return false; h.mpPots--; h.mpv = Math.min(MX, (h.mpv || 0) + MX * MP_POT_V); return true; }
+function staDrink(h){ if ((h.staPots || 0) <= 0 || h.sta >= 20) return false; h.staPots--; adj('sta', STA_POT_V); return true; }
+// 每一格：血量、魔力照時間慢慢回（main.js simulate；離線補跑也一樣）
+function hpMpTick(h, hr, dt){
+  if (!h || ['dead', 'dying', 'retired', 'left'].includes(h.act)) return;
+  const hrs = dt / DAY_SEC * 24, sl = typeof staSleep === 'function' && staSleep(h, hr), M = maxMp(h);
+  h.mpv = Math.min(M, (h.mpv ?? M) + M * (sl ? MP_SLEEP : MP_AWAKE) * hrs);
+  if (h.hp >= 1) return;
+  const ph = h.act === 'mission' && typeof mPhase === 'function' ? mPhase(h) : null, fight = (h.act === 'hunt' && hr >= 7 && hr < 17.5) || ['work', 'nwork', 'slot'].includes(ph);
+  if (fight) return;   // 打怪中不會自己回（靠回復、技能、藥水）
+  const rest = ['rest', 'bed', 'slack', 'strike'].includes(h.act) || (!offline && typeof V !== 'undefined' && V.inside === 'home');
+  h.hp = Math.min(1, h.hp + (sl ? HP_SLEEP : rest ? HP_REST : HP_AWAKE) * hrs); }
 const SKCOST = { 重擊:5, 偷襲:5, 二連射:5, 火球:5, 鐵壁:8, 旋風斬:12, 突刺:8, 龍之咆哮:12, 犧牲:20, 箭雨:8, 暴風箭雨:20, 瞄準:8, 致命一箭:20, 爆炎:6, 隕石:10, 冰凍:8, 暴風雪:20,
   治癒:8, 淨化:12, 影分身:8, 背刺:12, 煙霧彈:8, 金錢鏢:20 };
 
@@ -75,15 +92,14 @@ function giveChest(h, t, z, src){ h.bag = h.bag || [];
   if (h.bag.length >= BAG_MAX) { if (!offline && h.bagFull !== S.day) { h.bagFull = S.day; ev('warn', '寶箱', `${h.name}${src}看到${CHEST[t].n}，但身上已經背了 ${BAG_MAX} 個，帶不走`); } return false; }
   h.bag.push({ id:Date.now() % 1e9 + Math.floor(Math.random() * 1e4), t, z:clamp(z, 0, 6) }); if (!offline || t >= 1) ev('good', '寶箱', `${h.name}${src}撿到${CHEST[t].n}（${ZONES[clamp(z, 0, 6)].n}）`); return true; }
 function gainKey(n, src){ S.keys = (S.keys || 0) + n; if (src && !offline) ev('good', '鑰匙', `${src}拿到 ${n} 把鑰匙`); }
-// 每天晚上：背回來的寶箱放進倉庫、魔力補滿
+// 每天早上：背回來的寶箱放進倉庫（v18.44：魔力不再補滿，改照時間回 hpMpTick）
 // v18.42（12/1 18:39 開發者「進家門就放」）：勇者一進家門就把身上的寶箱放進倉庫（任務中每天回家也算）；出遠門紮營（trip）帶不回來，回村那天才放
 function bagHome(quiet){ const h = H(); S.ware = S.ware || []; h.bag = h.bag || []; if (!h.bag.length) return 0;
   const n = Math.min(WARE_MAX - S.ware.length, h.bag.length); if (n <= 0) return 0; S.ware.push(...h.bag.splice(0, n));
   if (!quiet && !offline) ev('good', '寶箱', `${h.name}把 ${n} 個寶箱放進事務所倉庫${h.bag.length ? `（倉庫滿了，還背著 ${h.bag.length} 個）` : ''}`); return n; }
 function lootDay(){ const h = H(); S.ware = S.ware || []; h.bag = h.bag || [];
   const camp = h.act === 'mission' && h.mission && typeof mKind === 'function' && mKind(h.mission) === 'trip';   // 離線、或沒走進家門的：早上照舊補放（紮營的不放）
-  if (!camp && h.bag.length) bagHome(true);
-  h.mpv = maxMp(h); }
+  if (!camp && h.bag.length) bagHome(true); }
 
 // ---------- 開箱、鎖匠、鐵匠 ----------
 function openChest(id){ const h = H(); S.ware = S.ware || []; const i = S.ware.findIndex(c => c.id === id); if (i < 0) return;

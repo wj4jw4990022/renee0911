@@ -14,7 +14,7 @@ function newHero(o = {}){
     name: o.name || pick(sex === 'm' ? MALE : FEMALE), sex, cls, trait:t1, trait2:t2, perks,
     lv:1, exp:0, job:0, br:null, born:S ? S.day : 0, age:START_AGE,
     hp:1, sta:80, mood:65, stress:15, trust:o.trust || 55, health:100, wallet:30,
-    wpn:o.wpn || 0, arm:0, pots:2, act:'idle', actDays:0, zone:-1, mission:null,
+    wpn:o.wpn || 0, arm:0, pots:2, staPots:0, mpPots:0, act:'idle', actDays:0, zone:-1, mission:null,
     bedDays:0, goneDays:0, strikeDays:0, slackDays:0, restStreak:0, friends:0, kills:0, bossKill:0,
     goal:o.goal || pickGoal(t1), sentHome:0, readyKid:0, kidWish:o.kidWish || pickKid(), house:0,
     honest:clamp(ri(20, 95) + (t1 === 'greedy' ? -20 : t1 === 'loyal' ? 15 : 0), 5, 100), clues:0, revealed:false,
@@ -160,6 +160,10 @@ function dayStart(){
   if (h.strikeDays > 0) { h.strikeDays--; setAct('strike'); return; }
   if (h.slackDays > 0) { h.slackDays--; setAct('slack'); return; }
   if (h.trainDays > 0) { h.trainDays--; setAct('train'); return; }
+  // v18.44：早上血不到一半：有血量藥水先喝一瓶；沒有就在家休息（排程的任務延後）。體力不夠出門：有體力藥水先喝
+  if (h.hp < .5) { if (h.pots > 0) { h.pots--; h.hp = Math.min(1, h.hp + .4); if (!offline && chance(.4)) say(pickS(['先喝瓶藥水再出門', '傷還沒好，喝瓶藥水撐一下'])); }
+    else { setAct('rest'); if (!offline && chance(.6)) say(pickS(['傷還沒好，今天在家休息', '血還沒回來……今天先躺著'])); return; } }
+  if (h.sta < 35 && (h.staPots || 0) > 0) { h.staPots--; adj('sta', STA_POT_V); if (!offline && chance(.4)) say('喝瓶體力藥水，精神來了！'); }
   if (!offline && humanEvent()) return;
   if (!offline && S.queue.length && runQueue()) return;
   // 斜槓：自己接外快
@@ -214,7 +218,7 @@ function ownChoice(){
 }
 function setAct(a){ const h = H(); h.act = a; if (a === 'slack' || a === 'strike') h.misDay = S.day;   /* v17.101：擺爛、罷工的日子（責備看時機） */ if (a !== 'hunt') h.zone = -1; if (a === 'rest') h.restStreak++; else if (a !== 'bed') h.restStreak = 0; }
 function startHunt(z){
-  const h = H(); h.act = 'hunt'; h.zone = z; h.restStreak = 0; h.hp = Math.max(h.hp, .6); h.zonesSeen[z] = 1;
+  const h = H(); h.act = 'hunt'; h.zone = z; h.restStreak = 0; h.zonesSeen[z] = 1;   // v18.44：出門不再補到 6 成血
   h.tx = rand(ZONES[z].rect[0] + 20, ZONES[z].rect[2] - 20); h.ty = rand(ZONES[z].rect[1] + 20, ZONES[z].rect[3] - 20);
   h.huntGain = 0; h.huntKills = 0;
 }
@@ -1164,7 +1168,7 @@ function dayEnd(){
   // 等房＋ETF：閒錢放 ETF；精緻窮：被抽太多會不爽
   if (h.goal === 'etf' && h.wallet > 100) h.wallet *= 1.003;
   if (h.goal === 'seiko' && S.cut > 25) adj('trust', -.3);
-  h.hp = h.bedDays > 0 ? .6 : 1;
+  // v18.44：晚上不再補滿血（照時間慢慢回，loot.js hpMpTick）
   if (was === 'rest' && h.restStreak >= 3) adj('mood', 4);
   if (h.sta < 20) adj('mood', -4);
   if (h.stress > 70) adj('mood', -4);
@@ -1878,6 +1882,9 @@ function heroShop(){
   // 必需品（可以動用存款）：藥水、看醫生
   const potWant = h.goal === 'cert' ? 4 : h.goal === 'health' ? 3 : h.goal === 'seiko' ? 1 : 2;
   while (h.pots < potWant && h.wallet >= potP() * (h.goal === 'etf' ? 3 : 1.5)) { h.wallet -= potP(); h.pots++; }
+  { const sw = h.goal === 'cert' || h.goal === 'health' ? 2 : h.goal === 'seiko' ? 0 : 1, mw = h.goal === 'cert' ? 2 : h.goal === 'seiko' ? 0 : 1;   // v18.44：體力、魔力藥水（魔力比較貴，錢比較多才買）
+    while ((h.staPots || 0) < sw && h.wallet >= STA_POT_PRICE * (h.goal === 'etf' ? 3 : 2)) { h.wallet -= STA_POT_PRICE; h.staPots = (h.staPots || 0) + 1; }
+    while ((h.mpPots || 0) < mw && h.wallet >= MP_POT_PRICE * (h.goal === 'etf' ? 4 : 3)) { h.wallet -= MP_POT_PRICE; h.mpPots = (h.mpPots || 0) + 1; } }
   const docC = 80 + h.lv * 20;
   if (h.health < (h.goal === 'health' ? 75 : 45) && h.wallet >= docC * (h.goal === 'etf' ? 2 : 1)) { h.wallet -= docC; h.health = clamp(h.health + 35, 0, 100); if (h.bedDays > 0) h.bedDays--; ev('warn', '自己看病', `${h.name}自己掏錢去看了醫生`); if (h.goal === 'health') clue('身體一點小狀況就去看醫生'); }
   // v18.6：裝備只從寶箱開，勇者不會自己買裝備
