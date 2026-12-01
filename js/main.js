@@ -232,9 +232,12 @@ function catchUp(base){
   const days = Math.min(ok ? OFF_MAX_DAYS : OFF_MAX_NOCLK, Math.floor(mins / OFF_MIN_PER_DAY));
   const h = H(); if (days < 1 || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   const g0 = S.gold, lv0 = h.lv, n0 = S.msgs.length, snap = snapOf(); offline = true;
-  const wasPaused = S.paused; S.paused = false;
-  for (let d = 0; d < days; d++) { for (let t = 0; t < DAY_SEC; t += 1) { simulate(1); if (['dead', 'retired', 'left', 'dying'].includes(H().act)) break; } }
-  offline = false; S.paused = wasPaused;
+  const wasPaused = S.paused; S.paused = false; let err = null;
+  // v18.51（12/1 21:15 開發者錄影「一樣沒有打」）：離線補算中途出錯時，原本 offline 一直卡在 true，回來後任務不會當場打（mStep 只在線上跑）、換日不存檔……改成一定還原，並把錯誤寫在動態裡
+  try { for (let d = 0; d < days; d++) { for (let t = 0; t < DAY_SEC; t += 1) { simulate(1); if (['dead', 'retired', 'left', 'dying'].includes(H().act)) break; } } }
+  catch (e) { err = e; console.error(e); }
+  finally { offline = false; S.paused = wasPaused; }
+  if (err) sys(`（離線補算到一半出了錯，先算到這裡。請截圖給開發：${String((err && (err.message + ' @' + String(err.stack || '').split('\n')[1])) || err).slice(0, 120)}）`);
   const evs = S.msgs.length - n0;
   sys(`你離線的 ${days} 個月裡（${evs} 件事）`);
   ev('good', '日記', `「老闆，你不在的時候我${h.lv > lv0 ? `升到了 Lv${h.lv}，` : ''}幫你賺了 ${fmt(S.gold - g0)} 金。${h.mood < 40 ? '最近有點悶。' : '一切都好！'}」`);
