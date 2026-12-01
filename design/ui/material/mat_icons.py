@@ -18,7 +18,7 @@ def outline(im):
     px = im.load(); out = im.copy(); o = out.load()
     for y in range(16):
         for x in range(16):
-            if px[x, y][3] == 0 and any(0 <= x+dx < 16 and 0 <= y+dy < 16 and px[x+dx, y+dy][3] and px[x+dx, y+dy] != INK for dx, dy in ((1,0),(-1,0),(0,1),(0,-1))):
+            if px[x, y][3] == 0 and any(0 <= x+dx < 16 and 0 <= y+dy < 16 and px[x+dx, y+dy][3] and px[x+dx, y+dy] != INK for dx, dy in ((1,0),(-1,0),(0,1),(0,-1),(1,1),(1,-1),(-1,1),(-1,-1))):
                 o[x, y] = INK
     return out
 def new(): im = Image.new('RGBA', (16, 16), (0, 0, 0, 0)); return im, ImageDraw.Draw(im)
@@ -119,6 +119,97 @@ def scroll(rib, rib2):   # 卷軸：羊皮紙卷（#f7c282／#eaa56c）＋綁帶
     im, d = new(); d.rectangle((3, 4, 12, 12), fill=hx('#f7c282')); d.ellipse((1, 3, 5, 13), fill=hx('#eaa56c')); d.ellipse((10, 3, 14, 13), fill=hx('#eaa56c'))
     d.ellipse((2, 6, 4, 10), fill=hx('#cf8254')); d.line((6, 6, 10, 6), fill=hx('#cf8254')); d.line((6, 10, 9, 10), fill=hx('#cf8254'))
     d.rectangle((7, 3, 8, 13), fill=hx(rib)); d.point([(7, 13), (8, 14)], fill=hx(rib2)); return outline(im)
+
+# ---- v2（12/1 20:58 開發者「外圍粗線條、Q 版」）：拿掉 1 格細線，形狀圓胖、內部分界用外框色 ----
+K = '#3f2631'
+def tusk(lt, dk):
+    im, d = new(); d.ellipse((1, 1, 15, 17), fill=hx(lt)); d.ellipse((5, -1, 17, 13), fill=(0, 0, 0, 0)); d.rectangle((0, 13, 16, 16), fill=(0, 0, 0, 0))
+    d.rectangle((2, 10, 6, 12), fill=hx(dk)); d.point([(3, 6), (4, 4)], fill=hx('#ffffff')); return outline(im)
+def straw():
+    im, d = new(); d.polygon([(3, 2), (12, 2), (10, 8), (13, 14), (2, 14), (5, 8)], fill=hx('#fdbe53'))
+    for x in (6, 9): d.line((x, 3, x, 13), fill=hx('#e38628'))
+    d.rectangle((4, 7, 11, 9), fill=hx('#bd6c4a')); d.line((4, 8, 11, 8), fill=hx(K)); return outline(im)
+def earring(ring, ring2, gem):
+    im, d = new(); d.ellipse((3, 1, 12, 10), outline=hx(ring), width=3); d.arc((3, 1, 12, 10), 30, 150, fill=hx(ring2), width=1)
+    d.rectangle((5, 10, 10, 14), fill=hx(gem)); d.point([(6, 11), (7, 11)], fill=hx('#ffffff')); return outline(im)
+def silk():
+    im, d = new(); d.rectangle((3, 2, 12, 4), fill=hx('#bd6c4a')); d.rectangle((3, 12, 12, 14), fill=hx('#bd6c4a'))
+    d.rectangle((4, 5, 11, 11), fill=hx('#ffffff')); d.line((4, 7, 11, 7), fill=hx('#c0cbdc')); d.line((4, 9, 11, 9), fill=hx('#c0cbdc'))
+    d.point([(5, 6)], fill=hx('#ffffff')); return outline(im)
+def cactus():
+    im, d = new(); d.rounded_rectangle((5, 2, 10, 14), 2, fill=hx('#65a556')); d.rounded_rectangle((1, 5, 4, 10), 1, fill=hx('#65a556')); d.rectangle((3, 9, 5, 10), fill=hx('#65a556'))
+    d.rounded_rectangle((11, 4, 14, 8), 1, fill=hx('#65a556')); d.rectangle((10, 7, 12, 8), fill=hx('#65a556'))
+    d.line((8, 4, 8, 13), fill=hx('#479f4a')); d.point([(6, 4), (6, 5)], fill=hx('#84c669')); return outline(im)
+def bandage():
+    im, d = new(); d.ellipse((1, 3, 11, 13), fill=hx('#f7c282')); d.ellipse((4, 6, 8, 10), fill=hx(K)); d.ellipse((5, 7, 7, 9), fill=hx('#cf8254'))
+    d.rectangle((7, 10, 14, 13), fill=hx('#f7c282')); d.line((10, 10, 10, 13), fill=hx('#e19a65')); d.point([(3, 5), (4, 4)], fill=hx('#ffffff')); return outline(im)
+def feather(c1, c2):
+    im, d = new(); d.ellipse((3, 1, 14, 9), fill=hx(c1)); d.polygon([(3, 6), (12, 7), (5, 12)], fill=hx(c1))
+    d.line((13, 3, 3, 12), fill=hx(c2), width=1); d.line((3, 12, 1, 14), fill=hx(K)); d.point([(9, 3), (10, 3)], fill=hx('#cf8254')); return outline(im)
+def wing():
+    im, d = new(); d.polygon([(1, 3), (9, 2), (14, 4), (14, 9), (12, 11), (10, 9), (8, 12), (6, 9), (3, 12), (2, 8)], fill=hx('#5a6988'))
+    d.line((2, 4, 13, 5), fill=hx(K)); d.line((6, 4, 6, 9), fill=hx(K)); d.line((10, 5, 10, 8), fill=hx(K)); d.point([(3, 6), (4, 6)], fill=hx('#8b9bb4')); return outline(im)
+def scale(c1, c2, c3):
+    im, d = new(); d.pieslice((2, 0, 13, 22), 200, 340, fill=hx(c1)); d.ellipse((2, 2, 13, 14), fill=hx(c1))
+    d.arc((4, 6, 11, 16), 200, 340, fill=hx(c2)); d.arc((4, 9, 11, 19), 200, 340, fill=hx(c2)); d.point([(5, 4), (6, 4), (5, 5)], fill=hx(c3)); return outline(im)
+def crab():
+    im, d = new(); d.chord((2, 4, 13, 16), 180, 360, fill=hx('#e84537')); d.rectangle((2, 10, 13, 11), fill=hx('#c34b35'))
+    d.ellipse((0, 4, 3, 8), fill=hx('#e84537')); d.ellipse((12, 4, 15, 8), fill=hx('#e84537'))
+    d.point([(6, 6), (7, 6)], fill=hx('#ff706d')); d.point([(9, 8), (10, 7)], fill=hx('#c34b35')); return outline(im)
+def pelt(lt, dk):
+    im, d = new(); d.rounded_rectangle((4, 3, 11, 13), 2, fill=hx(lt))
+    for x, y in [(1, 2), (12, 2), (1, 11), (12, 11)]: d.rectangle((x, y, x + 2, y + 2), fill=hx(lt))
+    d.line((7, 4, 7, 12), fill=hx(dk)); d.point([(5, 5), (6, 5)], fill=hx('#ffffff')); return outline(im)
+def tuft():
+    im, d = new(); d.ellipse((2, 6, 13, 14), fill=hx('#ffffff')); d.polygon([(3, 9), (4, 2), (7, 7), (8, 1), (10, 7), (12, 3), (12, 10)], fill=hx('#ffffff'))
+    d.line((5, 11, 10, 11), fill=hx('#c0cbdc')); d.point([(6, 7), (9, 8)], fill=hx('#e4edf9')); return outline(im)
+def horn():
+    im, d = new(); d.polygon([(3, 14), (10, 14), (11, 9), (13, 5), (14, 1), (10, 3), (6, 7), (4, 10)], fill=hx('#c34b35'))
+    d.rectangle((3, 12, 10, 14), fill=hx('#763b36')); d.point([(7, 8), (8, 7), (9, 6)], fill=hx('#ff706d')); return outline(im)
+def ankh():
+    im, d = new(); d.ellipse((4, 1, 11, 8), outline=hx('#fdbe53'), width=3); d.rectangle((2, 7, 13, 9), fill=hx('#fdbe53')); d.rectangle((6, 7, 9, 14), fill=hx('#fdbe53'))
+    d.point([(7, 4), (8, 4)], fill=hx('#009adc')); d.line((7, 10, 7, 13), fill=hx('#e38628')); return outline(im)
+
+# ---- v2 修：牙改用跟角一樣的彎形、耳環洞放大、鱗片簡化、羽毛改斜的長葉形 ----
+def tusk(lt, dk, sh='#c0cbdc'):
+    im, d = new(); d.polygon([(3, 14), (9, 14), (10, 9), (12, 5), (13, 1), (9, 3), (6, 7), (4, 10)], fill=hx(lt))
+    d.polygon([(9, 14), (10, 9), (12, 5), (13, 1), (11, 7), (8, 11)], fill=hx(sh)); d.rectangle((3, 12, 9, 14), fill=hx(dk)); d.point([(6, 9), (7, 8)], fill=hx('#ffffff')); return outline(im)
+def earring(ring, ring2, gem):
+    im, d = new(); d.ellipse((2, 0, 13, 10), outline=hx(ring), width=2); d.arc((2, 0, 13, 10), 30, 150, fill=hx(ring2), width=1)
+    d.rectangle((5, 10, 10, 14), fill=hx(gem)); d.point([(6, 11), (7, 11)], fill=hx('#ffffff')); return outline(im)
+def scale(c1, c2, c3):
+    im, d = new(); d.ellipse((2, 1, 13, 12), fill=hx(c1)); d.polygon([(2, 7), (13, 7), (8, 14)], fill=hx(c1))
+    d.polygon([(8, 4), (13, 7), (8, 14)], fill=hx(c2)); d.point([(4, 4), (5, 3), (4, 5)], fill=hx(c3)); return outline(im)
+def feather(c1, c2):
+    im, d = new(); d.polygon([(14, 1), (13, 6), (9, 10), (5, 12), (4, 11), (5, 8), (8, 4)], fill=hx(c1))
+    d.line((13, 2, 4, 11), fill=hx(c2)); d.line((4, 11, 1, 14), fill=hx(K)); d.point([(9, 3), (10, 3), (12, 2)], fill=hx('#cf8254')); return outline(im)
+
+# ---- v2 再修：牙不要半邊陰影（像刀），改內側一條彎的陰影；鱗片加兩道鱗紋 ----
+def tusk(lt, dk, sh='#c0cbdc'):
+    im, d = new(); d.polygon([(2, 14), (9, 14), (10, 10), (12, 6), (13, 2), (12, 0), (9, 3), (6, 7), (3, 10)], fill=hx(lt))
+    d.line((9, 13, 10, 9), fill=hx(sh)); d.line((10, 9, 12, 4), fill=hx(sh)); d.rectangle((2, 12, 9, 14), fill=hx(dk)); d.line((2, 12, 9, 12), fill=hx(K))
+    d.point([(5, 9), (6, 8)], fill=hx('#ffffff') if lt != '#ffffff' else hx('#e4edf9')); return outline(im)
+def scale(c1, c2, c3):
+    im, d = new(); d.ellipse((2, 1, 13, 12), fill=hx(c1)); d.polygon([(2, 7), (13, 7), (8, 14)], fill=hx(c1))
+    d.arc((3, 4, 12, 13), 20, 160, fill=hx(c2)); d.arc((4, 7, 11, 15), 25, 155, fill=hx(c2)); d.point([(4, 4), (5, 3), (4, 5)], fill=hx(c3)); return outline(im)
+
+# ---- v2 第三次：牙用粗弧線（底粗尖細）像野豬的獠牙；鱗紋用外框色 ----
+def tusk(lt, dk, sh='#c0cbdc'):
+    im, d = new(); d.arc((1, 1, 19, 25), 185, 235, fill=hx(lt), width=5); d.arc((1, 1, 19, 25), 230, 275, fill=hx(lt), width=3)
+    d.arc((3, 3, 17, 23), 200, 260, fill=hx(sh), width=1); d.rectangle((1, 11, 6, 14), fill=hx(dk)); d.line((1, 11, 6, 11), fill=hx(K)); return outline(im)
+def scale(c1, c2, c3):
+    im, d = new(); d.ellipse((2, 1, 13, 12), fill=hx(c1)); d.polygon([(2, 7), (13, 7), (8, 14)], fill=hx(c1))
+    d.arc((4, 2, 11, 9), 30, 150, fill=hx(c2)); d.arc((4, 5, 11, 12), 30, 150, fill=hx(c2)); d.point([(4, 4), (5, 3)], fill=hx(c3)); return outline(im)
+
+def scale(c1, c2, c3):   # 鱗片：一道 ∩ 的鱗紋（不要像笑臉）
+    im, d = new(); d.ellipse((2, 1, 13, 12), fill=hx(c1)); d.polygon([(2, 7), (13, 7), (8, 14)], fill=hx(c1))
+    d.arc((4, 6, 11, 14), 200, 340, fill=hx(c2)); d.polygon([(8, 9), (11, 9), (8, 13)], fill=hx(c2)); d.point([(4, 4), (5, 3), (4, 5)], fill=hx(c3)); return outline(im)
+
+def scale(c1, c2, c3):   # 鱗片：三片疊在一起（屋瓦那樣），分界用外框色
+    im, d = new()
+    for b in [(1, 1, 8, 8), (7, 1, 14, 8)]: d.ellipse(b, fill=hx(c1)); d.arc(b, 20, 160, fill=hx(c2))
+    d.ellipse((4, 6, 11, 14), fill=hx(c1)); d.arc((4, 6, 11, 14), 200, 340, fill=hx(K)); d.arc((4, 6, 11, 14), 30, 150, fill=hx(c2))
+    d.point([(3, 3), (9, 3), (6, 9)], fill=hx(c3)); return outline(im)
 def tint(im, mp):
     px = im.load()
     for y in range(16):
@@ -128,9 +219,9 @@ def tint(im, mp):
     return im
 
 ICONS = {
-  'jelly': jelly(), 'honey': kenney('town', '07_10'), 'tusk': tusk('#fcbc8f', '#eaa56c'), 'straw': straw(),
+  'jelly': jelly(), 'honey': kenney('town', '07_10'), 'tusk': tusk('#ffffff', '#eaa56c'), 'straw': straw(),
   'spore': kenney('town', '02_05'), 'bark': kenney('town', '08_10'), 'earring': earring('#c0cbdc', '#8b9bb4', '#84c669'), 'silk': silk(),
-  'gtusk': tusk('#fdbe53', '#e38628'), 'gearring': earring('#fdbe53', '#e38628', '#e84537'),
+  'gtusk': tusk('#fdbe53', '#bd6c4a', '#e38628'), 'gearring': earring('#fdbe53', '#e38628', '#e84537'),
   'cactus': cactus(), 'wormshell': shell('#f7c282', '#cf8254'), 'bandage': bandage(), 'vfeather': feather('#bd6c4a', '#763b36'),
   'rock': rock('#8b9bb4', '#5a6988', '#c0cbdc'), 'wing': wing(), 'pick': kenney('town', '09_07'), 'core': core(),
   'ink': ink(), 'star': star(), 'fscale': scale('#43e1b3', '#25956a', '#ffffff'), 'crab': crab(),
