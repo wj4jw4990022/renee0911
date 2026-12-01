@@ -2017,7 +2017,7 @@ function randomEvent(){
   } else {
     const e = pick(['scam', 'sick', 'stolen', 'lost', 'rival']);
     if (e === 'scam' && h.wallet > 30) { const mk = npc('marco'), l = Math.round(h.wallet * (.3 + (1 - hx(h, 'H')) * .1 + (mk && mk.aff >= 40 ? .3 : 0))); h.wallet -= l; adj('mood', -10); ev('bad', '被騙', `${h.name}被旅行商人馬可說服，買了假的「勇者祕藥」，被騙走 ${fmt(l)} 金`); if (mk) mk.aff = clamp(mk.aff + 8, 0, 100); }
-    if (e === 'sick') { h.health = clamp(h.health - 12, 0, 100); h.bedDays = Math.max(h.bedDays, 1); adj('mood', -6); ev('warn', '生病', `${h.name}淋了雨著涼，這個月要躺床休息`); }   // v18.19：原本寫「躺幾天」實際躺 2 個月（線上 2、離線 1）
+    if (e === 'sick') { h.health = clamp(h.health - 12, 0, 100); h.bedDays = Math.max(h.bedDays, 1); adj('mood', -6); ev('warn', '生病', h.act === 'mission' ? `${h.name}淋了雨著涼，還是撐著把任務做完，回來要躺一個月` : `${h.name}淋了雨著涼，這個月要躺床休息`); }   // v18.45（12/1 20:00 開發者截圖）：出任務中著涼，原本寫「這個月要躺床」但人還在出任務（躺床排在任務做完之後）   // v18.19：原本寫「躺幾天」實際躺 2 個月（線上 2、離線 1）
     if (e === 'stolen' && h.pots > 0) { h.pots = 0; ev('warn', '被偷', `家裡遭小偷，${h.name}的藥水全被偷了`); }
     if (e === 'lost' && (hasP(h, 'lost') || h.trait === 'curious')) { adj('sta', -20); ev('warn', '迷路', `${h.name}在森林迷路了大半天才走出來`); }
     if (e === 'rival' && !offline) { adj('stress', 10); adj('mood', -5); ev('warn', '挑釁', `隔壁村的勇者嘲笑${h.name}「只會打史萊姆」`); say(L('provoked')); }
