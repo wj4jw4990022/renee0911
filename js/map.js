@@ -611,7 +611,7 @@ function drawMons(now, view){
 // 地圖上的東西：寶箱、精英怪、迷路的旅人、商隊
 function drawThings(now, view){
   const mt = S.mt; if (!mt) return; mtFix(mt);
-  mt.chests.forEach(c => { if (ZONES[c.z].map !== view) return; ctx.fillStyle = '#7a4a1a'; ctx.fillRect(c.x - 6, c.y - 5, 12, 9); ctx.fillStyle = '#f2c14e'; ctx.fillRect(c.x - 6, c.y - 2, 12, 2); ctx.fillRect(c.x - 1, c.y - 3, 2, 4);
+  mt.chests.forEach(c => { if (ZONES[c.z].map !== view) return; if (CHEST_MAP && CHEST_MAP.complete) ctx.drawImage(CHEST_MAP, c.x - 8, c.y - 12, 16, 16); else { ctx.fillStyle = '#7a4a1a'; ctx.fillRect(c.x - 6, c.y - 5, 12, 9); }   // v18.39：Kenney 木箱
     if (Math.floor(now / 500) % 2) { ctx.fillStyle = 'rgba(255,240,180,.8)'; ctx.fillRect(c.x + 5, c.y - 8, 2, 2); } });
   const h = H();
   if (mt.elite && !ELX && ZONES[mt.elite.z].map === view) { const e = mt.elite, a = .35 + Math.sin(now / 260) * .15, hz = h.act === 'hunt' && h.zone === e.z;
