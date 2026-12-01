@@ -42,12 +42,100 @@ def silk():   # 蜘蛛絲：一捲白絲 #ffffff／#c0cbdc
     d.arc((6, 6, 9, 9), 90, 360, fill=hx('#8b9bb4')); d.chord((2, 2, 13, 13), 20, 160, fill=hx('#c0cbdc'))
     d.line((12, 10, 15, 14), fill=hx('#c0cbdc')); return outline(im)
 
+def rock(lt, dk, hl):
+    im, d = new(); d.polygon([(3, 7), (6, 3), (11, 4), (13, 9), (11, 13), (4, 13)], fill=hx(lt)); d.polygon([(4, 12), (11, 12), (13, 9), (12, 8), (8, 11)], fill=hx(dk))
+    d.point([(6, 5), (7, 5)], fill=hx(hl)); return outline(im)
+def cactus():
+    im, d = new(); d.rounded_rectangle((4, 3, 11, 14), 3, fill=hx('#65a556')); d.line((7, 5, 7, 13), fill=hx('#479f4a'))
+    for p in [(3, 6), (12, 8), (3, 11), (12, 4), (8, 2)]: d.point([p], fill=hx('#ffffff'))
+    return outline(im)
+def shell(lt, dk):   # 一段一段的殼
+    im, d = new(); d.pieslice((1, 3, 14, 18), 180, 360, fill=hx(lt))
+    for x in (4, 7, 10): d.line((x, 4, x - 1, 10), fill=hx(dk))
+    d.rectangle((2, 10, 13, 10), fill=hx(dk)); return outline(im)
+def bandage():
+    im, d = new(); d.ellipse((2, 4, 10, 12), fill=hx('#f7c282')); d.ellipse((4, 6, 8, 10), fill=hx('#cf8254')); d.ellipse((5, 7, 7, 9), fill=hx('#f7c282'))
+    d.polygon([(8, 10), (14, 12), (13, 14), (7, 12)], fill=hx('#f7c282')); d.line((10, 11, 12, 13), fill=hx('#e19a65')); return outline(im)
+def feather(c1, c2):
+    im, d = new(); d.polygon([(12, 2), (14, 4), (7, 12), (4, 12), (4, 10)], fill=hx(c1)); d.line((13, 3, 3, 13), fill=hx(c2)); d.point([(3, 14)], fill=hx(c2)); return outline(im)
+def wing():
+    im, d = new(); d.polygon([(2, 4), (8, 3), (14, 6), (12, 9), (10, 8), (8, 11), (6, 9), (3, 12)], fill=hx('#5a6988'))
+    d.line((2, 4, 12, 8), fill=hx('#262b44')); d.point([(5, 5), (6, 5)], fill=hx('#8b9bb4')); return outline(im)
+def core():
+    im, d = new(); d.ellipse((2, 2, 13, 13), fill=hx('#8b9bb4')); d.ellipse((5, 5, 10, 10), fill=hx('#009adc')); d.ellipse((6, 6, 8, 8), fill=hx('#75e3ff'))
+    d.arc((2, 2, 13, 13), 20, 160, fill=hx('#52607c')); d.point([(4, 4)], fill=hx('#ffffff')); return outline(im)
+def ink():
+    im, d = new(); d.rectangle((6, 2, 9, 4), fill=hx('#bd6c4a')); d.polygon([(5, 5), (10, 5), (12, 9), (12, 14), (3, 14), (3, 9)], fill=hx('#c0cbdc'))
+    d.rectangle((4, 9, 11, 13), fill=hx('#262b44')); d.point([(4, 6), (4, 7)], fill=hx('#ffffff')); return outline(im)
+def star():
+    im, d = new(); d.polygon([(8, 1), (10, 6), (15, 7), (11, 10), (12, 15), (8, 12), (4, 15), (5, 10), (1, 7), (6, 6)], fill=hx('#f28462'))
+    d.polygon([(8, 5), (9, 8), (7, 8)], fill=hx('#fcbc8f')); d.point([(5, 8), (11, 8), (8, 11)], fill=hx('#c34b35')); return outline(im)
+def scale(c1, c2, c3):
+    im, d = new(); d.pieslice((2, -4, 13, 14), 30, 150, fill=hx(c1)); d.ellipse((2, 0, 13, 14), fill=hx(c1)); d.arc((4, 3, 11, 12), 30, 150, fill=hx(c2))
+    d.point([(5, 3), (6, 3)], fill=hx(c3)); return outline(im)
+def crab():
+    im, d = new(); d.chord((1, 4, 14, 16), 180, 360, fill=hx('#e84537')); d.rectangle((1, 10, 14, 11), fill=hx('#c34b35'))
+    d.point([(5, 6), (6, 6)], fill=hx('#ff706d')); d.point([(9, 7), (11, 8)], fill=hx('#c34b35')); return outline(im)
+def snow():
+    im, d = new(); d.ellipse((2, 5, 10, 13), fill=hx('#e4edf9')); d.ellipse((7, 3, 14, 11), fill=hx('#ffffff')); d.ellipse((5, 9, 13, 14), fill=hx('#c0cbdc'))
+    d.point([(9, 5)], fill=hx('#75e3ff')); return outline(im)
+def pelt(lt, dk):
+    im, d = new(); d.polygon([(3, 3), (12, 3), (14, 7), (12, 13), (8, 11), (3, 13), (1, 8)], fill=hx(lt))
+    for p in [(5, 6), (9, 5), (7, 9), (11, 9)]: d.line((p[0], p[1], p[0] + 1, p[1] + 1), fill=hx(dk))
+    return outline(im)
+def tuft():
+    im, d = new()
+    for x, h_ in [(4, 4), (6, 2), (8, 3), (10, 2), (12, 5)]: d.line((8, 14, x, h_), fill=hx('#ffffff'), width=2)
+    d.ellipse((5, 10, 11, 14), fill=hx('#e4edf9')); d.point([(7, 12)], fill=hx('#c0cbdc')); return outline(im)
+def crystal(lt, md, dk):
+    im, d = new(); d.polygon([(7, 1), (10, 6), (9, 14), (5, 14), (4, 6)], fill=hx(md)); d.polygon([(7, 1), (10, 6), (7, 14)], fill=hx(dk))
+    d.polygon([(11, 7), (14, 10), (12, 14), (10, 14)], fill=hx(md)); d.point([(6, 4), (6, 5)], fill=hx(lt)); return outline(im)
+def horn():
+    im, d = new(); d.polygon([(4, 14), (9, 14), (10, 9), (12, 5), (13, 1), (9, 4), (6, 8)], fill=hx('#c34b35')); d.line((5, 13, 8, 13), fill=hx('#763b36'))
+    d.point([(7, 9), (8, 7)], fill=hx('#ff706d')); return outline(im)
+def eye():
+    im, d = new(); d.ellipse((2, 2, 13, 13), fill=hx('#ffffff')); d.ellipse((5, 4, 11, 11), fill=hx('#9b4ca3')); d.ellipse((7, 6, 9, 9), fill=hx('#262b44'))
+    d.line((3, 9, 5, 10), fill=hx('#e84537')); d.point([(8, 6)], fill=hx('#ffffff')); return outline(im)
+def shard():
+    im, d = new(); d.polygon([(3, 12), (6, 3), (13, 2), (11, 9), (6, 14)], fill=hx('#52607c')); d.polygon([(6, 3), (13, 2), (9, 6)], fill=hx('#8b9bb4'))
+    d.line((4, 12, 10, 8), fill=hx('#262b44')); return outline(im)
+def page():
+    im, d = new(); d.polygon([(3, 2), (12, 2), (13, 13), (4, 14)], fill=hx('#9b4ca3')); d.polygon([(10, 2), (12, 2), (13, 5)], fill=hx('#d176d0'))
+    for y in (5, 8, 11): d.line((5, y, 10, y), fill=hx('#262b44'))
+    d.point([(11, 10)], fill=hx('#69ffd4')); return outline(im)
+def ankh():
+    im, d = new(); d.ellipse((5, 1, 10, 7), outline=hx('#fdbe53'), width=2); d.rectangle((2, 7, 13, 8), fill=hx('#fdbe53')); d.rectangle((7, 7, 8, 14), fill=hx('#fdbe53'))
+    d.point([(2, 8), (13, 8), (7, 14)], fill=hx('#e38628')); d.point([(7, 3)], fill=hx('#009adc')); return outline(im)
+def heart():
+    im, d = new(); d.ellipse((2, 3, 8, 9), fill=hx('#43e1b3')); d.ellipse((7, 3, 13, 9), fill=hx('#43e1b3')); d.polygon([(2, 7), (13, 7), (8, 14)], fill=hx('#43e1b3'))
+    d.polygon([(8, 6), (13, 7), (8, 14)], fill=hx('#25956a')); d.point([(4, 5), (5, 5)], fill=hx('#ffffff')); return outline(im)
+def badge():
+    im, d = new(); d.polygon([(2, 2), (13, 2), (13, 9), (8, 14), (2, 9)], fill=hx('#fdbe53')); d.polygon([(4, 4), (11, 4), (11, 8), (8, 11), (4, 8)], fill=hx('#262b44'))
+    d.line((6, 6, 9, 6), fill=hx('#9b4ca3')); d.line((7, 5, 7, 8), fill=hx('#d176d0')); return outline(im)
+def skull():
+    im, d = new(); d.ellipse((2, 1, 13, 11), fill=hx('#e4edf9')); d.rectangle((5, 10, 10, 14), fill=hx('#e4edf9')); d.rectangle((4, 5, 6, 7), fill=hx('#3f2631')); d.rectangle((9, 5, 11, 7), fill=hx('#3f2631'))
+    d.point([(7, 9), (8, 9)], fill=hx('#3f2631')); d.line((6, 12, 6, 14), fill=hx('#8b9bb4')); d.line((9, 12, 9, 14), fill=hx('#8b9bb4')); return outline(im)
+def tint(im, mp):
+    px = im.load()
+    for y in range(16):
+        for x in range(16):
+            c = px[x, y]
+            if c[3] and c[:3] in mp: px[x, y] = mp[c[:3]] + (255,)
+    return im
+
 ICONS = {
   'jelly': jelly(), 'honey': kenney('town', '07_10'), 'tusk': tusk('#fcbc8f', '#eaa56c'), 'straw': straw(),
   'spore': kenney('town', '02_05'), 'bark': kenney('town', '08_10'), 'earring': earring('#c0cbdc', '#8b9bb4', '#84c669'), 'silk': silk(),
   'gtusk': tusk('#fdbe53', '#e38628'), 'gearring': earring('#fdbe53', '#e38628', '#e84537'),
+  'cactus': cactus(), 'wormshell': shell('#f7c282', '#cf8254'), 'bandage': bandage(), 'vfeather': feather('#bd6c4a', '#763b36'),
+  'rock': rock('#8b9bb4', '#5a6988', '#c0cbdc'), 'wing': wing(), 'pick': kenney('town', '09_07'), 'core': core(),
+  'ink': ink(), 'star': star(), 'fscale': scale('#43e1b3', '#25956a', '#ffffff'), 'crab': crab(),
+  'snow': snow(), 'pelt': pelt('#c0cbdc', '#8b9bb4'), 'tuft': tuft(), 'ice': crystal('#ffffff', '#75e3ff', '#009adc'),
+  'horn': horn(), 'eye': eye(), 'shard': shard(), 'page': page(),
+  'ankh': ankh(), 'lamp': kenney('town', '10_08'), 'kscale': scale('#fdbe53', '#e38628', '#ffffff'), 'heart': heart(), 'badge': badge(),
+  'skull': skull(), 'abyss': crystal('#ff706d', '#e84537', '#9b4ca3'),
 }
 for k, im in ICONS.items(): im.save(f'{OUT}/{k}.png')
-sheet = Image.new('RGBA', (64 * len(ICONS), 64), (255, 248, 232, 255))
-for i, im in enumerate(ICONS.values()): sheet.alpha_composite(im.resize((64, 64), Image.NEAREST), (i * 64, 0))
+N = len(ICONS); sheet = Image.new('RGBA', (64 * 10, 64 * ((N + 9) // 10)), (255, 248, 232, 255))
+for i, im in enumerate(ICONS.values()): sheet.alpha_composite(im.resize((64, 64), Image.NEAREST), ((i % 10) * 64, (i // 10) * 64))
 sheet.save(f'{OUT}/_all.png'); print('ok', len(ICONS))
