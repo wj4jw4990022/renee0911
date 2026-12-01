@@ -758,6 +758,7 @@ function refreshOffers(){
   if (hasU('nominate') && S.day >= (S.nomNext || 0)) { const z = Math.min(topZ(), bestSafeZone() + 1), Z = ZONES[z]; S.offers.push({ id:S.day * 10 + 6, z, n:'公會指名：' + pick(NAMES[z]), D:Math.round(Z.D * 1.1), days:3, reward:Math.round(qRew(z) * Z.gold * 12 * 1.5 * 1.5 * rk), nom:1 }); S.nomNext = S.day + ri(5, 7); }
   if (hasU('royal') && chance(.4)) { const z = topZ(), Z = ZONES[z]; S.offers.push({ id:S.day * 10 + 5, z, n:'王室委託：' + pick(['護送公主出巡', '守衛王室寶庫', '調查宮廷怪事']), D:Math.round(Z.D * 1.15), days:3, reward:Math.round(qRew(z) * Z.gold * 12 * 2 * rk), nom:1 }); }
   if (hasU('abroad') && chance(.4)) { const z = topZ(), Z = ZONES[z]; S.offers.push({ id:S.day * 10 + 4, z, n:'跨國委託：' + pick(['護送使節團', '討伐邊境的魔獸群', '鄰國的王家委託']), D:Math.round(Z.D * 1.25), days:4, reward:Math.round(qRew(z) * Z.gold * 12 * 2.4 * rk) }); }
+  if (typeof matReqRefresh === 'function') matReqRefresh();   // v18.48：素材委託
   $('dQuest').classList.add('on');
 }
 // v18.33（12/1 開發者「陪他去」D）：不陪他、你在事務所加班「多找一個委託」：照一般委託的算法多加一件
