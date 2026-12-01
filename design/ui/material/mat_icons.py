@@ -115,6 +115,10 @@ def badge():
 def skull():
     im, d = new(); d.ellipse((2, 1, 13, 11), fill=hx('#e4edf9')); d.rectangle((5, 10, 10, 14), fill=hx('#e4edf9')); d.rectangle((4, 5, 6, 7), fill=hx('#3f2631')); d.rectangle((9, 5, 11, 7), fill=hx('#3f2631'))
     d.point([(7, 9), (8, 9)], fill=hx('#3f2631')); d.line((6, 12, 6, 14), fill=hx('#8b9bb4')); d.line((9, 12, 9, 14), fill=hx('#8b9bb4')); return outline(im)
+def scroll(rib, rib2):   # 卷軸：羊皮紙卷（#f7c282／#eaa56c）＋綁帶顏色＝成功率
+    im, d = new(); d.rectangle((3, 4, 12, 12), fill=hx('#f7c282')); d.ellipse((1, 3, 5, 13), fill=hx('#eaa56c')); d.ellipse((10, 3, 14, 13), fill=hx('#eaa56c'))
+    d.ellipse((2, 6, 4, 10), fill=hx('#cf8254')); d.line((6, 6, 10, 6), fill=hx('#cf8254')); d.line((6, 10, 9, 10), fill=hx('#cf8254'))
+    d.rectangle((7, 3, 8, 13), fill=hx(rib)); d.point([(7, 13), (8, 14)], fill=hx(rib2)); return outline(im)
 def tint(im, mp):
     px = im.load()
     for y in range(16):
@@ -134,6 +138,7 @@ ICONS = {
   'horn': horn(), 'eye': eye(), 'shard': shard(), 'page': page(),
   'ankh': ankh(), 'lamp': kenney('town', '10_08'), 'kscale': scale('#fdbe53', '#e38628', '#ffffff'), 'heart': heart(), 'badge': badge(),
   'skull': skull(), 'abyss': crystal('#ff706d', '#e84537', '#9b4ca3'),
+  'scroll100': scroll('#c0cbdc', '#8b9bb4'), 'scroll60': scroll('#009adc', '#262b44'), 'scroll10': scroll('#e84537', '#fdbe53'),
 }
 for k, im in ICONS.items(): im.save(f'{OUT}/{k}.png')
 N = len(ICONS); sheet = Image.new('RGBA', (64 * 10, 64 * ((N + 9) // 10)), (255, 248, 232, 255))
