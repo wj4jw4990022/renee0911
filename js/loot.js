@@ -17,7 +17,7 @@ const CHEST = [{ n:'木箱', p:1, ic:'wood' }, { n:'銀箱', p:.8, ic:'silver' }
 const CHEST_Z = [[.9, .1, 0], [.9, .1, 0], [.6, .35, .05], [.6, .35, .05], [.3, .5, .2], [.3, .5, .2], [0, .5, .5]];
 const CHEST_COL = [[.6, .35, .05, 0, 0], [0, .4, .45, .15, 0], [0, 0, .4, .45, .15]];
 const CHEST_UP = .3;   // v18.20
-const BAG_MAX = 5, WARE_MAX = 20, KEY_FIX = 30, DROP_CHEST = .05, DROP_KEY = .08;   // v18.15（11/30 11:02 開發者選 A）：寶箱 3%→5%、鑰匙 6%→8%
+const BAG_MAX = 5, WARE_MAX = 20, KEY_FIX = 30, DROP_CHEST = .015, DROP_KEY = .05;   // v18.15：寶箱 3%→5%、鑰匙 6%→8%；v18.47（12/1 掉落與素材）：寶箱改稀有獎勵，打怪 5%→1.5%、鑰匙 8%→5%（任務、精英怪、魔王照舊給）
 const chestMul = h => h && h.cls === 'thief' ? 1.5 : 1;   // v18.15（選 C）：盜賊「眼尖」撿到寶箱的機率 ×1.5
 STAT_N.mp = '魔力';
 // v18.39（12/1 17:49 開發者「寶箱與鑰匙的圖示改成kenney 的」→ 17:54「依推薦」：鑰匙維持銀色）：寶箱＝kenney-tiny-dungeon 07_05／07_07 改色（design/ui/chest/icons）；鑰匙＝kenney-tiny-town 09_09（產生：design/ui/chest/chest_key.py）
@@ -62,7 +62,8 @@ function gearOf(h){
 }
 function equipItem(h, it, sl = slotFor(h, it)){ const g = gearOf(h), old = g[sl]; g[sl] = it; if (it.slot === 'w') { h.wpn = ZMAT[it.z]; h.wf = it.f || 0; } if (it.slot === 'body') { h.arm = ZMAT[it.z]; h.af = it.f || 0; } return old; }
 const recycleP = it => it ? Math.round(20 * Math.pow(1 + it.z, 1.6) * [1, 2, 4, 8, 16][it.c] * (1 + (it.f || 0) * .2)) : 0;
-const forgeP = it => Math.round((60 + 50 * (it.f || 0)) * (1 + it.z) * (1 + it.c * .3));
+const FORGE_GX = .7;   // v18.47：鐵匠改成要素材，金幣打七折
+const forgeP0 = it => Math.round((60 + 50 * (it.f || 0)) * (1 + it.z) * (1 + it.c * .3)), forgeP = it => Math.round(forgeP0(it) * FORGE_GX);
 // 魔力
 const MPC = { warrior:.8, archer:1, thief:1, mage:1.6 };
 const maxMp = h => Math.round((20 + h.lv * 2) * (MPC[h.cls] || 1) + (hStats(h).mpx || 0));
@@ -94,12 +95,12 @@ function giveChest(h, t, z, src){ h.bag = h.bag || [];
 function gainKey(n, src){ S.keys = (S.keys || 0) + n; if (src && !offline) ev('good', '鑰匙', `${src}拿到 ${n} 把鑰匙`); }
 // 每天早上：背回來的寶箱放進倉庫（v18.44：魔力不再補滿，改照時間回 hpMpTick）
 // v18.42（12/1 18:39 開發者「進家門就放」）：勇者一進家門就把身上的寶箱放進倉庫（任務中每天回家也算）；出遠門紮營（trip）帶不回來，回村那天才放
-function bagHome(quiet){ const h = H(); S.ware = S.ware || []; h.bag = h.bag || []; if (!h.bag.length) return 0;
+function bagHome(quiet){ const h = H(); S.ware = S.ware || []; h.bag = h.bag || []; matHome(h, quiet); if (!h.bag.length) return 0;   // v18.47：素材也一起放
   const n = Math.min(WARE_MAX - S.ware.length, h.bag.length); if (n <= 0) return 0; S.ware.push(...h.bag.splice(0, n));
   if (!quiet && !offline) ev('good', '寶箱', `${h.name}把 ${n} 個寶箱放進事務所倉庫${h.bag.length ? `（倉庫滿了，還背著 ${h.bag.length} 個）` : ''}`); return n; }
 function lootDay(){ const h = H(); S.ware = S.ware || []; h.bag = h.bag || [];
   const camp = h.act === 'mission' && h.mission && typeof mKind === 'function' && mKind(h.mission) === 'trip';   // 離線、或沒走進家門的：早上照舊補放（紮營的不放）
-  if (!camp && h.bag.length) bagHome(true); }
+  if (!camp && (h.bag.length || matAny(h))) bagHome(true); }
 
 // ---------- 開箱、鎖匠、鐵匠 ----------
 function openChest(id){ const h = H(); S.ware = S.ware || []; const i = S.ware.findIndex(c => c.id === id); if (i < 0) return;
@@ -172,19 +173,20 @@ function pwAnim(p0, d){ const pw = document.getElementById('gpw'); if (!pw) retu
 
 // ---------- 點格子：詳細、強化、回收 ----------
 const FORGE_TXT = { w:'攻擊 +6%', body:'防禦 +10%', head:'血量 +10%', hand:'爆擊、命中 +10%', foot:'攻速、閃避 +10%', acc:'回復、魔力 +10%', acc2:'回復、魔力 +10%' };
-function gearPop(sl){ const h = H(), it = gearOf(h)[sl]; if (!it) return; const col = ICOL[it.c], p = forgeP(it), top = (it.f || 0) >= 10;
+function gearPop(sl){ const h = H(), it = gearOf(h)[sl]; if (!it) return; const col = ICOL[it.c], p = forgeP(it), top = (it.f || 0) >= 10, lack = top ? null : forgeLack(forgeNeed(it));
   const sub = SUB_BASE[subOf(h)], ft = sl === 'sub' ? `${STAT_N[sub.k] || sub.k}${sub.k2 ? '、' + STAT_N[sub.k2] : ''} +10%` : FORGE_TXT[sl];
   openPop(`<div class="ofr" style="gap:10px"><span class="pb ns cbx" style="width:66px;height:66px;max-width:none;flex:none;box-shadow:inset 0 0 0 3px ${col.c}">${gearImg(h, sl, it, 48)}</span>
     <div style="min-width:0"><b class="f22" style="color:${col.tx}">${esc(itemName(h, it))}</b><div class="f14 mu">${col.n}・${ZONES[it.z].n}・${sl === 'sub' ? (SUB2[subOf(h)] || {}).n || '副手' : SLOT_N[sl]}</div></div></div>
     <div class="pb ofc" style="margin:10px 0 0;background:#fff8e8">${itemTxt(h, it).split('・').map(t => `<div class="f16">${t}</div>`).join('')}</div>
     <div class="f14 mu" style="margin:6px 0">${top ? '強化到頂了（+10）' : `強化一級：${ft}（最多 +10）`}</div>
-    <div class="ofr" style="gap:8px">${top ? '' : priceBtn(`id="gpF" style="flex:1;min-height:48px"`, p, S.gold < p, '強化 +1')}${sl === 'w' ? '<span class="f14 mu" style="flex:1">武器不能回收（換上新的時舊的才回收）</span>' : `<button class="pb" id="gpR" style="flex:1;min-height:48px;font-size:16px">回收（+${fmt(recycleP(it))} 金）</button>`}</div>`, SLOT_N[sl], IC('鐵匠', 2), true);
+    ${top ? '' : forgeBox(it)}
+    <div class="ofr" style="gap:8px">${top ? '' : priceBtn(`id="gpF" style="flex:1;min-height:48px"`, p, S.gold < p || !!lack, lack ? '缺' + matName(lack.k) : '強化 +1')}${sl === 'w' ? '<span class="f14 mu" style="flex:1">武器不能回收（換上新的時舊的才回收）</span>' : `<button class="pb" id="gpR" style="flex:1;min-height:48px;font-size:16px">回收（+${fmt(recycleP(it))} 金）</button>`}</div>`, SLOT_N[sl], IC('鐵匠', 2), true);
   $('popOk').style.display = 'none';
   const f = $('gpF'); if (f) f.onclick = () => { const p0 = Math.round(power(h)); forgeItem(sl); gearPop(sl); const d = Math.round(power(h)) - p0; if (d) pwAnim(p0, d); };
   const r = $('gpR'); if (r) r.onclick = () => { const p0 = Math.round(power(h)); S.gold += recycleP(it); finAdd('recycle', recycleP(it)); gearOf(h)[sl] = null; closeMission(); renderAll(); save(); const d = Math.round(power(h)) - p0; if (d) pwAnim(p0, d); };
 }
 function fixKey(){ if (!(S.keyBroken > 0) || S.gold < KEY_FIX) return; S.gold -= KEY_FIX; finAdd('smith', -KEY_FIX); S.keyBroken--; S.keys = (S.keys || 0) + 1; renderAll(); }
-function forgeItem(slot){ const h = H(), it = gearOf(h)[slot]; if (!it || (it.f || 0) >= 10) return; const p = forgeP(it); if (S.gold < p) return; S.gold -= p; finAdd('smith', -p); it.f = (it.f || 0) + 1;
+function forgeItem(slot){ const h = H(), it = gearOf(h)[slot]; if (!it || (it.f || 0) >= 10) return; const p = forgeP(it), need = forgeNeed(it); if (S.gold < p || forgeLack(need)) return; S.gold -= p; finAdd('smith', -p); need.forEach(x => matTake(x.k, x.n)); it.f = (it.f || 0) + 1;
   if (slot === 'w') h.wf = it.f; if (slot === 'body') h.af = it.f; affAdd('chen', 2); renderAll(); save(); }
 
 // ---------- 花錢頁「裝備」：身上的裝備（勇者站中間）＋能力＋寶箱（11/30 12:31～13:59 定案，草圖 design-wip design/ui/gear/sketch/layout6.png） ----------
@@ -215,6 +217,7 @@ function lootBuy(k){
   if (k === 'kfix') { fixKey(); return true; }
   if (k.startsWith('gs_')) { gearPop(k.slice(3)); return true; }
   if (k.startsWith('fg_')) { forgeItem(k.slice(3)); return true; }
+  if (k.startsWith('mt_')) { matBuy(k.slice(3)); return true; }   // v18.47：素材頁
   return false;
 }
 
@@ -231,3 +234,133 @@ function gift1130(){
   openPop(`<div style="text-align:center">${chestSvg(2, 6)}<div class="f16" style="margin-top:6px">收到 20 個寶箱和 20 把鑰匙！</div><div class="f14 mu" style="margin-top:4px">木箱 8、銀箱 8、金箱 4（${ZONES[z].n}）<br>到「花錢」頁的倉庫打開</div></div>`);
 }
 setTimeout(gift1130, 2500);
+
+const MAT_IMG = {"0_0":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAq0lEQVR4XmNgoDWwVzP8j88OJnySIM2uCyzwGoLXAGIATgNgtoMAPldgNYCQv5EBI7ozkW1GB7sTTjAcvHUeRQ+KC/BpxuUVuAHImqstp4ExNoAeHmADsNncejwLRf/hmw/hfGRDsAYiumYQsFWXRzEEBkhKByBD0AE8REHe4KiUxFCADfxofw6PDZJcgA2gxCksAYECCRsApQMQQE4LGAkJFivYDEBPRCAAAACAQhrUcYwCAAAAAElFTkSuQmCC","0_1":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAArklEQVR4XmNgGGjAiO4AezXD//gcdfDWeRQ9TMiKCWkGAXQ1cNOQJfbNUMLqCKeMe3BxmEvALkDWvCThO04fIMvB9IBdAOPg04wMYhZwgrkgVzCi+4mQITDNMMACY4A0Sllo43Q+DOyzYGB4duIq3CCUWCAHwF0AAiCTsfkVn7fgLkD3GzIfnxzcAJgtoHDAFhbI4sguojgMUKIR3a8wp+MSBwGUhAQCpKQDUEICAOaCRgZGNpcnAAAAAElFTkSuQmCC","0_2":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAl0lEQVR4XmNgGAhgr2b4H2YvC7EOQNa0d1ocg3MWw/+Dt84zMhIyAKYRpAkGnLMWMYA0g/g4DcCmEQSQNeM0AKQZ2UaYRhCA2QwDGC7ApRldIwww4QoDZucCrE5GBygGwGwHaf67dwIus1EAVhfANKMHGDaA0wvEArgB2AKPGICSEt+9vEuMHsJhQApASQfI6R1boqEJAAD3pT/Ac67NLAAAAABJRU5ErkJggg==","0_3":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAeklEQVR4XmNgoDawVzP8DzITF40XgDQ9btP4j49GN4AJm4n7ZiiBhbHRMJfBAFYDSAHDwAAWdP/eeqbEcGvddwYGBlw0KsAaBjvPvwGrwkUjAwwXqEndY3AI0mZ4duIqVtop4x6KAcMgFij2AiN6NKKndXRw8NZ5FD0Ar4JHR0FcfJQAAAAASUVORK5CYII=","1_0":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAxklEQVR4XmNgGGjACHOAvZrhf2yOOXjrPFwNNsAEEsSlmZAcCDAia14pz4ZiSfjDX3A+LpeAXQACB7xs4IrFd53AEMMF4C5Atx0GkF2BDGAugrsAZCvMZhBAZmMDMK/DDUAHL90sMMRArkR2KcgQuAEgDdg0oYcRyGXI4cWC7tc6N0mwUNOu5ygueHn1FJiPbgnTq5BaFIW6lkpgTCxgut4WxEgotYEAKDauqguDMXLM4E2mMAAL8dX11mCh0MajYJoYi2kPAIAbSNouR7yOAAAAAElFTkSuQmCC","1_1":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAn0lEQVR4XmNgGGjAiO4AezXD/8hiB2+dx1CDDOCS6BoJAZjBTCCF6JrNRVnBGB+A6WFE1lznJgnWs/P8GzDtbigCpnUtlVDMCm08CufDDYBpRgcgzZeP30MRBonBDAF7gRgA0oTuEhAg2gBcgIUY20EA3RswgDUQsYUDMkAJRM2qdf/F1jRjdQgsKk++/o1V/lVILeUJCWcyJTVJDxwAAKXtM3YpmP+QAAAAAElFTkSuQmCC","1_2":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAxklEQVR4XmNkwAHs1Qz/I0sdvHWeEZtSrIIgzY1LV6Oor48OxWoIE7qp2DSDAMhAdFeBAIoLkDWDbEQGMBehuwTuAmw2g/yN7nd0l2B4AQTQbQEZgu4iGMBqACmAugacvnADa4gjhw9MDYYXQP7c0l2LogCkETnqQJpBapADFiMhgTT4lDYzmBpoMBz53Qu2yIa1GKtmnABkSMuxzP8gAKJBGFsiAgG8gdh6PItghFA3FmAAFEi7E07A+SA2rtyIF6DHAjYAAKyzdIP7rRVpAAAAAElFTkSuQmCC","1_3":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAv0lEQVR4XmNgoBAw4tJvr2b4H1nu4K3zWNViCMI0Hrh5DsVsB3UjMB+XQWAA0kwIoLsM7gKQBLKtPXO2origJMUbzge5BuYSFmxhANKMrIEgQHZ69+wtcF+A2Mh8ZADzChMu02GuALkE3TvIAKcByADmHWwG4TSAkM0wgBILjUtXEwwvEKiPDoXHAlFeQAcgi2CBiJISQYKEXAGyHQRA6kBslHQAShz10aHgPIBuEEwjSA1yaiQ7MxHjWoIAZAgAKeedQZDJa/kAAAAASUVORK5CYII=","2_0":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAk0lEQVR4XmNgoDWwVzP8T5YdII0gDAL4DGHEZjpIg1q9KorUrcbbDAdvnWcEyYFomCQTugHYNIMAyECQ3IGb51C8heICdM2Pfn1hkGPjweoSDBfATCcVwL0A8peDuhGp+jHDgBBADwOMQCQEQK7EGwukArgLBkcggvwGSnG4ACw1IsuTnJTRDcdqAAigZyDkkEcGAGO3UWMH9n29AAAAAElFTkSuQmCC","2_1":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAhUlEQVR4XmNgGGjAiMsB9mqG/5HlDt46j1UtC7oBMI075gSiSHmkMIANRDeICVkVSPOEGGW45hsHLsGlYeLoLoMbAJJAtxUbAKlBNgRsALGaYQDZEBQvgJys4aAHVoeLjQ6YSLUd3RUoLiAHwKMRFuLIIY+LDQIwr4ITB3rUEAtwJa6RBgDEpED97YA2qQAAAABJRU5ErkJggg==","2_2":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAvklEQVR4XmNgGPKAEZsP7NUM/8PED946j1UNDLAgGwDTuGNOIFzYI4UBbBgug+CmgzQja0QHHinrsRqC4gIYuHHgEpyt4aCHYRgyYAJxkG2HaYZphPFBrkMOGxgAG4AOYJoJ2Q4CWA2A2YrsFVwAbAAohEGBBALoTofxYfLoAGsgYnP6ohITBjENWXi0wixGSSTY0gEyeHXjMdgQGAC5imBKhAFYGoEZAksXWL2ALdXBUiQI7JiDcAVZADk9AAB44E8EeVCMywAAAABJRU5ErkJggg==","2_3":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAmUlEQVR4XmNgoDewVzP8j2wnEykOAGmuc5NEMYRoA2CaQcBclBVuCAsxLkDWvPP8GwZ3QxEGdwYGhiYGhv8EXYBNMwg07XrOcPDWeUa8BhDSDDIIpwHEaMZpALGasRqASzMugOIFfJphgYZuENYwgEUVDODSjNULpGgGAbiTQM4HpbCTr3+juBIU1/gSG9aUSEgTToCe04gBAMP5YtoVzh3QAAAAAElFTkSuQmCC","3_0":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAkklEQVR4XmNgGLTAXs3wPzGOY8GmCKTZp7SZgaG7FsOQg7fOMyLrQeGAAFwzDrCluxbFECZcCk0NNMCYEEBxASHbYQDZFXAXEKsZHeD0Ai5w/twVBlAAw2KJJANAmkEARoMAUWGArAEEnu5dCY8Jgi5A14wOMBISIQ3ItoMAhgGGRjo4AxDmfIIpEZ8J6EmZYgAAEdE/jLShoJUAAAAASUVORK5CYII=","3_1":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAuElEQVR4XmNgGPTAXs3wPz5HssAkcSmUdg5nsGdgABty8NZ5RnTDwAIgzc9ZhcFyJnYuOC18unclWA7ZILgLYBrPHNrDkFpQAFZ4/twVFMNArgFbiOQiuAtgkjAAMggGcLkK5CK4C9ABsiaYYchiIM0gr4ANADFAzkJ3BboLsBmE0wXoAGSjJAMDOBxgtoPUMOEKcliIIwOQS5E14zQApghmCLIm9LSA4QV0xaCwwZaAsAJCyXZwAgCwQF6MYnW1eQAAAABJRU5ErkJggg==","3_2":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAArUlEQVR4XmNkwAHs1Qz/I0sdvHWeEZtSuCC6BkIAZiATSCEuzXVukmCMDcD0MCJr9i1rgas9duQ4QzbPOTB/6hcjBisbS7jc5q4aOBvsAhBA1kwIIKtlQVeMbLpuvTVY+m3jVobNx7ZitQjFC+gA5v+mXc9xOgruBXIBy6uQWgy9YmuasZqHTS3L9bYgjAQihpaIYACbWoq9MAwMwEhIyABf/MMA1jDAlnVxZWcASLY3eTWN+a0AAAAASUVORK5CYII=","3_3":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA10lEQVR4XmNgoBAw4tJvr2b4H1nu4K3zWNWyoBsA0+hT2owq1V0LNhDdIBRTQZoxNKKBLd21KIYwweRhmktSvPGGCsgCZO/BDYCBnjlb4ezS/xpgjA+ADcDmdLBmT2WwXnRDkF2B4QKYBrhmHIbAAFYDQKB7+10UGhfAakA34w0MzTAxdACPRlA4CFt5M1haW6AEItg1UANB4PjREwxvj22FRyVGQkIGuGxFBnADQCnMnoHh/3GoLLJLYDaDALLtIIDiApghYA1ongVpBAG8SRkZEJuZKAYAuV1eKh4jhQYAAAAASUVORK5CYII=","4_0":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAh0lEQVR4XmNgoBAw4tJvr2b4H1nu4K3zWNWyYDMApLnOTRJFqomB4T82Q5go9AHlBmD4C+T8xqWrsTqsPjoUIyxQvADSfODmOZJ8RVIYgFyGHjsYBhw8c5ckF8CjEeb3tIQMvAbMWroaFBbwKCXJC9jAMDAAIy/MWjCDpFhASYnocYwLIGcqAEHGLDXMNgpBAAAAAElFTkSuQmCC","4_1":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAq0lEQVR4XmNgIADs1Qz/41PChE8SpHlznCFeQ/AaQAzAaQDMdhDA5wrauADZdi4LXbyuYAHJEgppZICulhHZNnQAsx0Evp24jDVMmQ7eOs/ou+g8iuTF49gVo4uD9DHCdMKcBgpxQgBmIchyuAHIBuEzBKQZpBGmnmA04vIO0QboW0KiERdAcQG2GEEPYPRUCU4H2AByQPkuYgDnSGxhg9UA9ICCBRrIIHRDANNiTzVGQbaFAAAAAElFTkSuQmCC","4_2":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAmklEQVR4XmNkwALs1Qz/s+xuQpH541rHcPDWeUZ05UzoAtg0gwDIQJAcXgNwaYYBbIbAXYCseY+cDxhjA+iGsGBT5PJoC1bN2ADYBYScjg6QXYERiKSC4WIAKIWBUhoMPNqyHSMokMWQUyXFYYCStpGjE90Vcj6eYFeh5wmMzIEvTWDLUBheQA8PGMCmGQQwXAAD6DkPW1YGAQDZ8kw3PRw33AAAAABJRU5ErkJggg==","4_3":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAeUlEQVR4XmNgGPKAEZsP7NUM/2MTP3jrPIZ6DAGQ5pXybFhDJvzhLwxDmJBV4tMMAiCD0V0HNwBZs7i2GRhjA+iGgL1AyObbbP8YVH+hOBbuHUZCmpEBukGgMEE1lgBAdwUIsIAIkMnkApJcgA3AA5EcF2BLWEMQAAAl1C4jqFaD4gAAAABJRU5ErkJggg==","5_0":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAr0lEQVR4XmNgGGjASIwD7NUM/yOrO3jrPFH6wACkGR0gG4jVJGQFB26ew+pIB3UjsEtYkGVhGpceP4GiqewJA0OXDAHPgjQ/efsTBRMCID1MBMwlCMAGgExCdzaxACUM0MHBM3cxxOxNlMFisEDE6YU79x5jdQS6oWADQNERbWkB14BLMwwgG0JxIKIkJOR0gM8V9dGh8OSMNyU2Ll2NEQ7ImkEAb6ZAz0Sw8EI2FQAcjII7l+MiNQAAAABJRU5ErkJggg==","5_1":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAm0lEQVR4XmNgGGjAiOwAezXD/8Q46OCt83B9cAZIc+PS1cToZ6iPDoUbwkSUDjwAbAAh209fuIFiBMilMO9idQG6BlMDDQwxGGDEZTvIEJBGfAAUFjjDgJBmGMAbiOheQebDYoIJFKcgDjaA7ndsYUEwGtG9gs7HmZDQXYWcyJATEgu602EakZMrCNRHh4KTOd7USkxeIEYNSQAAfw5J4r2mZU4AAAAASUVORK5CYII=","5_2":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAq0lEQVR4XmNgoAWwVzP8D8Iws9H5eAFIMQzANCLz0TWzIAsg2woCB26ew28bumZCAK9X0J2ODtDlYZYzwRgHb51ndFA3It3p5HgDWQ/cBSCA7ApiAYoBhADIiyBLkNWhRCM6ePruF1xIWogNq/lYXQDSiKwZBED8pcdPYKQVvF64c+8xVltxBiI6UFGSJWgASoDAACxJg5wMA9GWFvCYQjYVqwHoBsGiGJtzACLRtysq1K4lAAAAAElFTkSuQmCC","5_3":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAnElEQVR4XmNgwAPs1Qz/45PHC8CaZ935T5YhIE2lj/+DDSBkCBPZTsQFYLaDAMwF+FxBsQtQDADZbrb3HNhxZU9Q3XiwZDXWWCHJBSDD0WOFaANKPZXBTkI3hGgDkAGyISgGHLx1nvGUsxFGBIFsRxeHGUK0C2CBCwMgA0EWEm0ALkDQAFjgIQOY7SAxggYQAmBT0AGhHAjyO0wPAHz7Tq8p2W09AAAAAElFTkSuQmCC","6_0":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAlUlEQVR4XmNgIAPYqxn+h2ljIlU/SHOLKgvcEBZiDYDZCtKMDBiJMQBmKwzU3P7DcPDWebBegl5A14wO8BpASDNRLkAHyM7HawDMdhtVC7zBhDUQcTkd3XaCXiBkO1YDkG0/cvsEXucTdAExgGA6wJZ4kAFKuoQ5f/MH1LD1FYDnHQyANS/g04AOMKIROasiA1jaRwcAuwU2i6WAnS4AAAAASUVORK5CYII=","6_1":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAsElEQVR4XmNgoBAw4tJvr2b4H1nu4K3zWNViCMI0Hrh5DsVsB3UjMB+XQWAA0kwIoLsMDrBpnu2zGI6RAbIhTLjCYI7vEhQpdD4MgA0AmYjsZ2TFKZtj4Iph4iC1MFfgdAEIdN9fyKCu4wqmcQG8BhADUAx46WaBoqdUMR7Mh9HYADwdwMIBZshm9hwM9bDwAKUJWHpgQVclvusEWCiFgQFnYOIE5CQkipMyxZmJYgAAMcGqbPMFq8IAAAAASUVORK5CYII=","6_2":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAt0lEQVR4XmNgGAhgr2b4H2YvCy4HICtCBz6lzQwM3bX/D946z4jVAJBmsCIc4PjRE3AZJmIUIQOQ5rfHtjKAbAeJYxgAsl3YyhusB9kmbHysBqADmCHohsEATi+gOxsXQDEA2fno4MppSMAh+x8EcEYjDMA06phaYHUEXgNAmpE1otsOAuCoAAFk52OzFZtmrF5AtxWbv5EB3AughGHPwPBfEs2nuGzGC0DeCUqo+Y8vPxAExGoGAO2+Wwt++3TcAAAAAElFTkSuQmCC","6_3":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAk0lEQVR4XmNgoBAwIuu3VzP8T4x5B2+dh+uDM0CaY9SKcOo309KFy+VtSIQbwkSMjSBw6tplrEqJNgDZkEkB8+HeZcFmbPf9hVhtK1WMB7sE2TtYDQApxAfICgNcACMaQTGBzwswsORWHzgmyPICMiApFs5tNsTwCWmx4IsZEvT1AjaA1QWgECYEkDMUCiA2R8IAAAjnNHbBh0OiAAAAAElFTkSuQmCC","e0":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAmElEQVR4XmNgGAhgr2b4H2YvC7EOQNa0b4YSg1MGw/+Dt84zMhIyAKYRpAkGnDLuMYA0g/g4DcCmEQSQNeM0AKQZ2UaYRhCA2QwDGC7ApRldIwww4QoDJsc1WJ2MDlAMgNkO0vxvfwgus1EAVhfANKMHGDaA0wvEArgB2AKPGICSEp+duIqmh5OgGRR7ASUdIKd3bImGJgAAPCU/XH+jLJkAAAAASUVORK5CYII=","e1":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAy0lEQVR4XmNkwAHs1Qz/I0sdvHWeEZtSFmyCIM37ZiihSDllMPzHZggTugHYNIMAyEB0V4EAirOQNTtl3EMxG+YikDiyS+AuwGYzSCG6s9FdguEFEEC3BWQIuotgAKsBpADqGvDsxFWsIY4cPjA1GF4A+TNmASeKApBG5KgDaQapQQ5YjNQF0rAk4TuDlIU2w+v2J2CLRCtlsGrGCUCGvHA1/w8CIBqEsSUiEMAbiC/dLAhGCHVjAQZAgRT+8BecD2Ljyo14AXosYAMAUjZxdz8bIukAAAAASUVORK5CYII=","e2":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAlUlEQVR4XmNgwAPs1Qz/gzA+NTgBSOPffcFgjM8QJmwmgDTsm6EElwKxcRmCYQCyZuY7nQxOGffABuEyBKsLYMC+J5Sg9/EaQAxghNuGFtrIYQACMK/AwMFb58F6wQR6oBEDQAaCDIF74dmJq8ToAwNktTi9AAt5bM4HAZgXWND9hCtMYBrQAcWxMMgNICVmsAJisjMA589C6omGm3sAAAAASUVORK5CYII=","e3":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAv0lEQVR4XmNkQAO2irr/0cWQweH7lxmR+UzIHEKaQQBdDdw0ZInmVeuxOqI2LBAuDnMJigtAAJdmXHIs2Kw6c/EmVheY6KtjiGO4AJdmEMAmh2EAMjA10ABjfACvAcQArLEAA5ZSnGDm8WffMczCiIU3kY0YijwMhcEYHSCrhXvhelsQIzZDsGkGqYWJoyRL5JS2RokdRW/IvZ9gPt6kjA5AmmAacQGsCQkG0F2BDeA0gJDNMICRDtD9iAywyQEA4lNAxzeT52wAAAAASUVORK5CYII=","e4":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAmklEQVR4XmNkwALs1Qz/75uhhCLjlHGP4eCt84zoypnQBbBpBgGQgSA5vAbg0gwD2AyBuwBZM5PjGjDGBtANYcGm6N/+EKyasQGwCwg5HR0guwIjEEkFw8UAUAoDpTQYeHbiKkZQIIshp0qKwwAlbSNHJ7orpCy0wa5CzxMYmQNfmsCWoTC8gB4eMIBNMwhguAAG0HMetqwMAgCWoU1I9V9JmAAAAABJRU5ErkJggg==","e5":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAoklEQVR4XmNgGGjAiO4AezXD/zCxg7fOg+WxicEAigEghSy7m+CSf1zrwGx0MZjBIAA3AF0zPgAyGGYIE8yJMFv2yPmAMT4AUgvzFtgAZODyaAsYw8CjLdvxG4ZXFgqwGSIFlQO7AOQfWIARA6QmHkcNA3IMgQGUMCDGJci2gwBGIOID6JqxGoDLFdg043QBMV4hCoASi+rUrP/IeYFkQEgzAIZrVKAUSbA7AAAAAElFTkSuQmCC","e6":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAtElEQVR4XmNgoBAwwvTbqxn+J8Wsg7fOg/WygAiQ5n0zlEjRz+CUwfAfZAgTSbqwALALkIFm7ke8Zl6fzI8ij9cFq7178BoGAjgNKFWMBysA0TA2UV6Age77CxlWa/WAaXyA4kDEMAA5kEK3lqBYjh6AIICSkNDTAnKMIGt2yrgHT0hwF4ASBUgCGcA04dKM4gIYgCVpbCkT2WYYgHsBHaAnb2yaCQKQIX/3Bf8nNaOhAEKaAS8KRyq6ILVSAAAAAElFTkSuQmCC","b0":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAm0lEQVR4XmNkwAHs1Qz/I0sdvHWeEZtSDEGYxqXHT6Coj7a0APPRDUIxAKQZXSM6ABmEbAgTTAExmkEAZAGy98AGEKsZBpANYcHmRGSFIADzP8wFyADuBXIBxQZgeAFbLBCKGTAABeSTtz9RMEgMlzjMyxSnAwyAzUaYy9CTNwjgDMTl63bDDUdmowOKY4FiA7BmUWx+xZYTQQAA97V5RKzorSEAAAAASUVORK5CYII=","b1":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAmUlEQVR4XmNgwAPs1Qz/45MHASZcCkCaY9SKCBqC1QCQ5pXybGCzCRmC0wXEAgwDYLaLa5vBzcDnCuq6ANnvL6+eQvEFLleQ5AJQwKJHLdEG+P6cAnYRuiFEG4AMkA1BMeDgrfOM4Q9/YcQgyHZ0cZghRLsAlrBgAGQgyEKiDcAFCBoACzxkALMdb2YiFoBNQQeEsjHI7zA9APvPO4b7LgQJAAAAAElFTkSuQmCC"};
+
+// ================= v18.47：怪物掉素材、倉庫素材頁、鐵匠要素材（12/1 20:35～20:45 開發者，docs/勇者經紀人_掉落與素材_討論.md「數字表」「第一批草圖」） =================
+// 每種怪一種素材（MON2 的順序 a、c、b、d）；精英素材每區一種；魔王素材兩種。勇者身上 h.mats、事務所倉庫 S.mat（{ 'z_i' / 'e區' / 'b0' 'b1': 個數 }）。
+// 圖示：design-wip design/ui/material/icons（mat_icons.py 產生；Kenney 風格）
+const MAT_N = [['史萊姆黏液', '蜂蜜', '野豬牙', '稻草'], ['蘑菇孢子', '樹皮', '哥布林耳環', '蜘蛛絲'], ['仙人掌刺', '沙蟲殼', '古老繃帶', '禿鷹羽毛'], ['碎石塊', '蝙蝠翅膀', '生鏽礦鎬', '魔像核心'],
+  ['章魚墨汁', '海星碎片', '魚鱗', '蟹殼'], ['萬年雪', '冰狼毛皮', '雪怪的毛', '冰晶碎片'], ['小惡魔角', '魔眼', '黑鐵碎片', '暗黑魔法書頁']];
+const MAT_TIER = ['弱', '普通', '偏強', '強敵'];
+const MAT_TP = [[3, 5, 7, 12], [8, 14, 20, 30], [22, 37, 52, 80], [40, 65, 90, 145], [65, 110, 155, 240], [90, 150, 210, 330], [95, 155, 220, 345]];   // 賣價（照強弱），約那隻怪金幣的四成
+const MAT_EN = ['金色野豬牙', '哥布林首領的金耳環', '法老護符', '礦工頭燈', '魚人王的鱗片', '雪怪王之心', '黑騎士的徽章'], MAT_EP = [60, 150, 400, 700, 1200, 1600, 1700];
+const MAT_BN = ['魔王的骸骨', '深淵結晶'], MAT_BP = [3000, 8000];
+const MAT_DROP = [.15, .15, .2, .2], MAT_ELITE = .01, POT_DROP = .02;   // 自己的素材（弱、普通 15%，偏強、強敵 20%）；強敵另外 1% 精英素材；所有怪 2% 血量藥水
+const MAT_CAP0 = 30, MAT_UP = [500, 1500, 3000, 5000, 8000];   // 倉庫一開始 30 格（同種一格），每次擴充 +10 格
+const matTier = (z, i) => Math.max(0, MAT_TIER.indexOf(MON2[z][i][1]));
+const matIdx = (z, t) => Math.max(0, MON2[z].findIndex(r => r[1] === MAT_TIER[t]));
+const matKey = (z, t) => z + '_' + matIdx(z, t);   // 這一區某個強弱的素材
+const matZI = k => k.split('_').map(Number);
+const matName = k => k[0] === 'e' ? MAT_EN[+k.slice(1)] : k[0] === 'b' ? MAT_BN[+k.slice(1)] : MAT_N[matZI(k)[0]][matZI(k)[1]];
+const matPrice = k => k[0] === 'e' ? MAT_EP[+k.slice(1)] : k[0] === 'b' ? MAT_BP[+k.slice(1)] : MAT_TP[matZI(k)[0]][matTier(...matZI(k))];
+const matRare = k => k[0] === 'e' || k[0] === 'b';
+const matSrc = k => k[0] === 'e' ? `${ZONES[+k.slice(1)].n}・精英${ZONES[+k.slice(1)].mon}王（強敵偶爾也會掉）` : k[0] === 'b' ? (k === 'b0' ? '骸骨魔王' : '深淵魔王') : `${ZONES[matZI(k)[0]].n}・${MON2[matZI(k)[0]][matZI(k)[1]][0]}掉的`;
+const matUse = k => { if (k[0] === 'b') return '鐵匠（魔王城裝備 +10，可以代替黑騎士的徽章）'; if (k[0] === 'e') return `鐵匠（${ZONES[+k.slice(1)].n}裝備 +10）`;
+  const [z, i] = matZI(k), t = matTier(z, i); return `鐵匠（${ZONES[z].n}裝備 ${['+1、+2', '+3、+4', '+5、+6', '+7～+10'][t]}）`; };
+const MAT_IMGEL = {};
+const matSrcURL = k => k === 'pot' ? (typeof ART !== 'undefined' && ART.ui['照顧'] ? ART.ui['照顧'][2] : '') : MAT_IMG[k] || '';
+const matImgTag = (k, z = 48) => `<img src="${matSrcURL(k)}" width="${z}" height="${z}" alt="" style="image-rendering:pixelated;vertical-align:middle;flex:none">`;
+const matCap = () => MAT_CAP0 + 10 * (S.matUp || 0);
+const matUsed = () => Object.keys(S.mat || {}).filter(k => S.mat[k] > 0).length;
+const matAny = h => !!h.mats && Object.keys(h.mats).some(k => h.mats[k] > 0);
+const matHave = k => { const M = S.mat || {}; return (M[k] || 0) + (k === 'e6' ? (M.b0 || 0) + (M.b1 || 0) : 0); };   // 魔王素材可以代替魔王城的精英素材
+function matTake(k, n){ const M = S.mat = S.mat || {}; const L = k === 'e6' ? ['e6', 'b0', 'b1'] : [k];
+  L.forEach(x => { const t = Math.min(n, M[x] || 0); M[x] = (M[x] || 0) - t; n -= t; if (!(M[x] > 0)) delete M[x]; }); }
+
+// ---------- 掉落 ----------
+// 打倒一隻怪：m＝{ i:第幾種, head:任務頭目, el:精英怪（升格考核）, boss:魔王 }；pos＝倒下的地方（畫面上的世界座標）
+function matKill(h, z, m, pos, bossK){
+  if (!h || z == null || z < 0 || !m) return; z = clamp(z, 0, 6);
+  if (m.boss) { gainMat(h, 'b' + (bossK || 0), 1, pos, '魔王'); return; }
+  if (m.el) { gainMat(h, 'e' + z, 1, pos, `精英${ZONES[z].mon}王`); gainMat(h, matKey(z, 3), 2, pos); return; }
+  const i = clamp(m.i || 0, 0, 3), t = matTier(z, i), k = z + '_' + i;
+  if (m.head) gainMat(h, k, 2, pos);
+  else if (chance(MAT_DROP[t])) gainMat(h, k, 1, pos);
+  if (t === 3 && !m.head && chance(MAT_ELITE)) gainMat(h, 'e' + z, 1, pos, MON2[z][i][0]);
+  if (chance(POT_DROP) && (h.pots || 0) < POT_MAX) { h.pots = (h.pots || 0) + 1; matFx('pot', pos, '血量藥水'); }
+}
+// 撿到：放進勇者身上（回家自動放進倉庫）；稀有的寫一句動態
+function gainMat(h, k, n, pos, from){ h.mats = h.mats || {}; h.mats[k] = (h.mats[k] || 0) + n;
+  matFx(k, pos, matName(k) + (n > 1 ? ` ×${n}` : ''));
+  if (matRare(k)) ev('good', '素材', `${h.name}${from ? `打倒${from}，` : ''}撿到${matName(k)}！`); }
+// 精英怪（地圖上的）打倒：1 個精英素材＋2 個那一區強敵的素材
+function matElite(h, z){ matKill(h, z, { el:1 }, null); }
+// 任務離線一次算完時，打倒的那幾隻也照樣掉
+function lvDrops(h, o, list){ (list || []).forEach(m => matKill(h, o.z, m, null, o.boss2 ? 1 : 0)); }
+// 回家：身上的素材放進倉庫（同種疊一格；新的種類要有空格）
+function matHome(h, quiet){ const B = h.mats; if (!B) return 0; S.mat = S.mat || {}; let n = 0, left = 0; const kinds = [];
+  Object.keys(B).forEach(k => { const c = B[k]; if (!(c > 0)) { delete B[k]; return; }
+    if (!(S.mat[k] > 0) && matUsed() >= matCap()) { left += c; return; }
+    S.mat[k] = (S.mat[k] || 0) + c; n += c; kinds.push(k); delete B[k]; });
+  if (!quiet && !offline) {
+    if (n) ev('good', '素材', `${h.name}把 ${n} 個素材放進倉庫（${kinds.slice(0, 3).map(matName).join('、')}${kinds.length > 3 ? '…' : ''}）${left ? `；倉庫格子滿了，還有 ${left} 個帶在身上` : ''}`);
+    else if (left && h.matFull !== S.day) { h.matFull = S.day; ev('warn', '素材', `倉庫的素材格子滿了，${h.name}身上還帶著 ${left} 個素材（可以到花錢頁擴充）`); } }
+  return n; }
+
+// ---------- 畫面：東西從怪物身上跳出來、閃一下，再飛進勇者身上（草圖 design-wip design/ui/material/草圖_打怪掉素材.png） ----------
+const MATFX = [];
+function matFx(k, pos, txt){ if (offline || !pos || (typeof pref !== 'undefined' && !pref.fx)) return; if (MATFX.length > 12) MATFX.shift();
+  const now = performance.now(), near = MATFX.filter(f => f.t0 > now).length;
+  MATFX.push({ k, x:pos.x, y:pos.y, t0:now + 450 + near * 150, rare:matRare(k), txt, dir:MATFX.length % 2 ? 1 : -1 }); }
+function matImgEl(k){ if (MAT_IMGEL[k]) return MAT_IMGEL[k]; const im = new Image(); im.src = matSrcURL(k); return MAT_IMGEL[k] = im; }
+function matStar(x, y, r, col, a){ ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = col; ctx.beginPath();
+  for (let i = 0; i < 8; i++) { const an = i * Math.PI / 4, rr = i % 2 ? r * .45 : r; ctx.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); } ctx.fill(); ctx.restore(); }
+function drawMatFx(now){
+  if (!MATFX.length) return; const h = H();
+  if (!h || heroHidden(h) || heroMap(h) === 'vil' || (S.speed || 1) >= 3) { MATFX.length = 0; return; }   // 3 倍速、在村子裡不演（東西照樣拿到）
+  const z = cam.z, S2 = (x, y) => [180 + (x - cam.x) * z, SH / 2 + (y - cam.y) * z], [hx, hy] = S2(h.x, h.y);
+  let tx = 0;
+  for (let j = 0; j < MATFX.length; j++) { const f = MATFX[j], a = now - f.t0, hold = f.rare ? 1200 : 400, fly = 450, txtT = 1000;
+    if (a > hold + fly + txtT) { MATFX.splice(j--, 1); continue; } if (a < 0) continue;
+    const im = matImgEl(f.k), sz = (f.rare ? 14 : 10) * z, [mx, my] = S2(f.x, f.y), lx = mx + f.dir * 7 * z, ly = my - 5 * z;
+    ctx.save(); ctx.imageSmoothingEnabled = false;
+    if (a < hold) {   // 彈出來、落地、閃一下
+      const p = Math.min(1, a / 300), x = mx + (lx - mx) * p, y = my + (ly - my) * p - Math.sin(Math.PI * p) * 12 * z;
+      if (f.rare) { matStar(x, y, sz * 1.1 * (1 + .08 * Math.sin(a / 90)), '#ffe14d', .55); matStar(x, y, sz * .7, '#ffffff', .6); }
+      else if (a < 400) matStar(x, y, sz * .8, '#ffffff', .55 * (1 - a / 400));
+      if (im.complete) ctx.drawImage(im, Math.round(x - sz / 2), Math.round(y - sz / 2), sz, sz);
+      if (f.rare && typeof critText === 'function') critText(f.txt + '！', mx, my - 26 * z, 26, Math.min(1, a / 150));
+    } else if (a < hold + fly) {   // 畫弧線飛進勇者身上、越飛越小
+      const p = (a - hold) / fly, x = lx + (hx - lx) * p, y = ly + (hy - 8 * z - ly) * p - Math.sin(Math.PI * p) * 10 * z, s = sz * (1 - .5 * p);
+      if (im.complete) ctx.drawImage(im, Math.round(x - s / 2), Math.round(y - s / 2), s, s);
+    } else if (typeof dmgText === 'function') {   // 勇者頭上跳一下小字
+      const k = (a - hold - fly) / txtT; dmgText('+' + f.txt, hx, hy - 26 * z - tx * 16 - k * 18, '#ffffff', 16, k < .7 ? 1 : (1 - k) / .3); tx++; }
+    ctx.restore(); }
+}
+
+// ---------- 鐵匠：每一級要的素材（裝備那一區的） ----------
+const FORGE_MAT = [[0, 1], [0, 2], [1, 1], [1, 2], [2, 1], [2, 2], [3, 1], [3, 2], [3, 2], [3, 2]];   // 強化到 +1～+10：[強弱, 幾個]；+10 再加 1 個精英素材
+function forgeNeed(it){ const f = it.f || 0; if (f >= 10) return []; const z = clamp(it.z, 0, 6), [t, n] = FORGE_MAT[f], L = [{ k:matKey(z, t), n }];
+  if (f === 9) L.push({ k:'e' + z, n:1 }); return L; }
+const forgeLack = need => need.find(x => matHave(x.k) < x.n) || null;
+function forgeBox(it){ const need = forgeNeed(it), p = forgeP(it);
+  return `<div class="pb ofc" style="margin:0 0 8px;background:#fff8e8"><div class="f14 mu">+${(it.f || 0) + 1} 要的東西</div>
+    ${need.map(x => { const hv = matHave(x.k); return `<div class="ofr" style="gap:8px;margin-top:4px">${matImgTag(x.k, 36)}<b class="f16" style="flex:1">${matName(x.k)}</b><span class="f16"><b class="${hv >= x.n ? 'cg' : 'cr'}">倉庫 ${hv}</b>／要 ${x.n}</span></div>`; }).join('')}
+    <div class="ofr" style="gap:8px;margin-top:4px"><span style="width:36px;display:inline-flex;justify-content:center">${IC('金幣', 2)}</span><b class="f16" style="flex:1">金幣</b><span class="f16">要 <b>${fmt(p)}</b>（原本 ${fmt(forgeP0(it))}）</span></div></div>`; }
+
+// ---------- 花錢頁「素材」（草圖 design-wip design/ui/material/草圖_倉庫素材頁.png） ----------
+let MAT_SEL = null;
+function matOrder(){ const L = []; for (let z = 0; z < 7; z++) { for (let t = 0; t < 4; t++) L.push(matKey(z, t)); L.push('e' + z); } L.push('b0', 'b1'); return L; }
+function matView(h){ S.mat = S.mat || {}; const ks = matOrder().filter(k => S.mat[k] > 0), cap = matCap(), up = MAT_UP[S.matUp || 0];
+  if (MAT_SEL && !(S.mat[MAT_SEL] > 0)) MAT_SEL = null;
+  const cell = k => `<button class="pb ns cbx" data-b="mt_s_${k}" aria-label="${matName(k)}" style="width:66px;height:66px;max-width:none;flex:none;position:relative;padding:0;${matRare(k) ? 'box-shadow:inset 0 0 0 3px #f2c14e;' : ''}${MAT_SEL === k ? 'outline:3px solid #3b2616;outline-offset:-1px;' : ''}">${matImgTag(k, 48)}<b class="f14" style="position:absolute;right:3px;bottom:1px;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 2px #fff">${fmt(S.mat[k])}</b></button>`;
+  const nEmpty = Math.min(cap - ks.length, ks.length % 5 ? 5 - ks.length % 5 : ks.length ? 0 : 5);
+  const empty = '<span class="pb ns cbx" style="width:66px;height:66px;max-width:none;flex:none;opacity:.35"></span>';
+  const onBody = h.mats ? Object.values(h.mats).reduce((a, b) => a + (b > 0 ? b : 0), 0) : 0;
+  let html = `<div class="pb ofc"><div class="ofr" style="gap:8px"><b class="f16">素材</b><span class="f14 mu">${ks.length}／${cap} 格</span><span class="rsp"></span>${up ? `<button class="pb" data-b="mt_up" ${S.gold < up ? 'disabled' : ''} style="min-height:40px;font-size:15px">擴充 +10 格（${fmt(up)} 金）</button>` : ''}</div>
+    <div class="f14 mu" style="margin:2px 0 6px">打怪自動撿，勇者回家放進來；同一種疊成一格</div>
+    ${ks.length ? `<div style="display:grid;grid-template-columns:repeat(5,66px);gap:6px;justify-content:center">${ks.map(cell).join('')}${empty.repeat(Math.max(0, nEmpty))}</div>` : '<div class="f14 mu">還沒有素材。打怪會掉，勇者回家會放進來。</div>'}
+    ${onBody ? `<div class="f14 mu" style="margin-top:6px">${esc(h.name)}身上還帶著 ${onBody} 個（回家會放進來）</div>` : ''}</div>`;
+  if (MAT_SEL) { const k = MAT_SEL, n = S.mat[k], p = matPrice(k);
+    html += `<div class="pb ofc" style="background:#fff8e8;box-shadow:inset 0 0 0 3px #3b2616"><div class="ofr" style="gap:10px">${matImgTag(k, 56)}<div style="min-width:0"><b class="f22">${matName(k)} ×${fmt(n)}</b><div class="f14 mu">${matSrc(k)}</div></div></div>
+      <div class="f16" style="margin-top:6px">用在：${matUse(k)}</div>
+      <div class="ofr" style="gap:8px;margin-top:8px"><button class="pb" data-b="mt_1_${k}" style="flex:1;min-height:46px;font-size:16px">賣 1 個（+${fmt(p)} 金）</button><button class="pb" data-b="mt_a_${k}" style="flex:1;min-height:46px;font-size:16px">全部賣（+${fmt(p * n)} 金）</button></div></div>`; }
+  else if (ks.length) html += '<div class="f14 mu" style="margin:4px 4px 10px">點一格看詳細、賣掉</div>';
+  return html; }
+function matBuy(c){ S.mat = S.mat || {};
+  if (c === 'up') { const p = MAT_UP[S.matUp || 0]; if (!p || S.gold < p) return; S.gold -= p; finAdd('office', -p); S.matUp = (S.matUp || 0) + 1; toast(`素材倉庫擴充到 ${matCap()} 格`); }
+  else if (c.startsWith('s_')) { const k = c.slice(2); MAT_SEL = MAT_SEL === k ? null : k; }
+  else if (c.startsWith('1_') || c.startsWith('a_')) { const k = c.slice(2), have = S.mat[k] || 0; if (!have) return; const n = c[0] === '1' ? 1 : have, g = matPrice(k) * n;
+    S.mat[k] = have - n; if (!(S.mat[k] > 0)) delete S.mat[k]; S.gold += g; finAdd('mat', g); }
+  renderAll(); if (typeof save === 'function') save(); }

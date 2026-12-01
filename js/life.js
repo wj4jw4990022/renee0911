@@ -842,3 +842,5 @@ if (typeof ART !== 'undefined' && ART.ui) Object.assign(ART.ui, {
   '體力藥水':[10, 13, 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAANCAYAAACQN/8FAAAAkUlEQVR42mNkgAJ7NcP/DFjAwVvnGRkYGBiY8ClClmNBFqxzk2TQtVRiYGBgYLh8/B5D067ncDkmBiIBiolNu54z+OhnMTAwMDBs2VWLWyEDAwODqYEGRCGaOCOyR1h2N6FI/nGtw3Tjs3xLDHchi6FY/WjLdpyeIdrXcIVSE49jSCKLMRKKGVg0MiHHJ764BgDmcSk2JmP6FAAAAABJRU5ErkJggg=='],
   '魔力藥水':[10, 13, 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAANCAYAAACQN/8FAAAAkUlEQVR42mNkgAJ7NcP/DFjAwVvnGRkYGBiY8ClClmNBFqxzk2TQtVRiYGBgYLh8/B5D067ncDkmBiIBiolNu54z+OhnMTAwMDBs2VWLWyEDAwODqYEGRCGaOCOyR8z2nkORPOVshOnGg8WrMIMGSQzF6u5td3B6hmhfwxXa94ZhBjaSGCOhmIFFIxNyfOKLawAXFCkGQneDrgAAAABJRU5ErkJggg=='],
 });
+// v18.47：花錢頁「素材」分頁的圖示（史萊姆黏液，design-wip design/ui/material/icons）
+if (typeof ART !== 'undefined' && ART.ui && typeof MAT_IMG !== 'undefined') ART.ui['素材'] = [16, 16, MAT_IMG['0_0']];

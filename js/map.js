@@ -706,7 +706,8 @@ function drawMap(now){
   drawArtists(now, 'vil', hm); drawArtists(now, 'wild', hm);
   drawVilFront(now);
   ctx.setTransform(sc, 0, 0, sc, 0, 0);
-  try { drawHuntFx(performance.now()); } catch (e) { console.error(e); }   // v18：傷害數字、怪物血條
+  try { drawHuntFx(performance.now()); } catch (e) { console.error(e); }
+  try { drawMatFx(performance.now()); } catch (e) { console.error(e); }   // v18.47：掉素材   // v18：傷害數字、怪物血條
   if (talkFx && (typeof pref === 'undefined' || pref.fx) && hm === view && now - talkFx.t < 2400 && h.alpha > 0 && !heroHidden(h)) { const [hx1, hy1] = view === 'vil' ? villagePos(h) : [h.x, h.y], sx = 180 + (hx1 - cam.x) * cam.z, sy = SH / 2 + (hy1 - cam.y) * cam.z, a = (now - talkFx.t) / 2400;
     ctx.globalAlpha = Math.min(1, (1 - a) * 1.6); ctx.font = 'bold 18px sans-serif'; ctx.fillStyle = talkFx.em.c; ctx.fillText(talkFx.em.t, sx - 6, sy - 26 * cam.z - a * 10);
     ctx.font = 'bold 11.5px sans-serif'; talkFx.items.forEach((it, i) => { ctx.fillStyle = 'rgba(16,20,30,.75)'; const w = ctx.measureText(it.t).width; ctx.fillRect(sx + 12, sy - 24 - i * 16 - a * 22 - 11, w + 8, 15); ctx.fillStyle = it.c; ctx.fillText(it.t, sx + 16, sy - 24 - i * 16 - a * 22); }); ctx.globalAlpha = 1; }
@@ -807,7 +808,7 @@ function huntThings(h){
     ev('good', '救人', `${h.name}在${Z.n}找到迷路的旅人，對方塞了 ${g} 金當謝禮`); if (!offline) say(pickS(['找到迷路的人了，還好沒事', '他說他已經在裡面繞三天了'])); }
   if (mt.elite && mt.elite.z === z && chance(.25)) { const e0 = mt.elite; mt.elite = null;
     const EF = eliteFight(h, z), win = EF.cleared;   // v18：真的打（普通怪 4 倍血、1.5 倍攻擊）
-    const res = () => { if (win) { const g = Math.round(Z.gold * 30); earn(g); gainExp(Z.exp * 12 * EXP_X); addFame(8); remember('elite', { n:Z.mon }); if (typeof dexAdd === 'function') dexAdd(ZONES.indexOf(Z), 'e'); ev('good', '精英怪', `${h.name}在${Z.n}打倒了精英${Z.mon}王！拿到 ${fmt(g)} 金`); logLife(`打倒${Z.n}的精英${Z.mon}王`); if (!offline) say(pickS(['精英怪被我打倒了！', '剛剛那隻好大……但我贏了'])); giveChest(h, Math.min(2, rollChestT(z) + 1), z, `從精英${Z.mon}王身上`); gainKey(1); }
+    const res = () => { if (win) { const g = Math.round(Z.gold * 30); earn(g); gainExp(Z.exp * 12 * EXP_X); addFame(8); remember('elite', { n:Z.mon }); if (typeof dexAdd === 'function') dexAdd(ZONES.indexOf(Z), 'e'); ev('good', '精英怪', `${h.name}在${Z.n}打倒了精英${Z.mon}王！拿到 ${fmt(g)} 金`); logLife(`打倒${Z.n}的精英${Z.mon}王`); if (!offline) say(pickS(['精英怪被我打倒了！', '剛剛那隻好大……但我贏了'])); giveChest(h, Math.min(2, rollChestT(z) + 1), z, `從精英${Z.mon}王身上`); gainKey(1); matElite(h, z); }
     else if (EF.light || EF.heavy || EF.nd) injure(EF.heavy || EF.nd ? 'heavy' : 'light', `在${Z.n}被精英${Z.mon}王打傷`); else { h.hp = Math.max(.05, EF.hp); ev('warn', '精英怪', `${h.name}打不過${Z.n}的精英${Z.mon}王，先撤了`); }
     if (win) h.hp = Math.max(.05, EF.hp); };
     if (!offline) { eliteDuel(h, e0, win, res); return true; }   // v17.45：當場演完再出結果

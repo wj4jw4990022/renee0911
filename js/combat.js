@@ -171,6 +171,7 @@ function monKilled(h, m, M, r, fx, side){
   if (h.br === 'rogue' && h.job >= 2 && chance(.3)) g *= 1.5;   // 神偷
   if (chance(DROP_CHEST * chestMul(h))) giveChest(h, rollChestT(h.zone), h.zone, `在${Z.n}`);   // v18.6：寶箱、鑰匙（v18.15 盜賊眼尖 ×1.5）
   if (chance(DROP_KEY)) gainKey(1);
+  matKill(h, h.zone, M, { x:m.x, y:m.y });   // v18.47：掉素材、偶爾掉藥水
   earn(g); gainExp(e * EXP_X);
   const s = hStats(h), heal = s.reg / 100; if (heal > 0 && h.hp < 1) { fx.heal = Math.round(Math.min(1 - h.hp, heal) * s.hp); h.hp = Math.min(1, h.hp + heal); }
   const gh = { x:m.x, y:m.y, z:m.z, ph:m.ph }; if (!fx.kill) fx.ghost = gh; else (fx.ghosts = fx.ghosts || []).push(gh); fx.kill = (fx.kill || 0) + 1; respawn(m, !offline); if (!side) h.target = null;
@@ -535,7 +536,7 @@ function lvInit(h, o){
   if (!lvOk(o) || o.lv) return; const z = o.z, k = clamp(o.D / ZONES[z].D, .5, 4), q = [];
   if (o.boss || o.boss2) { const B = BOSS_ST[o.boss2 ? 1 : 0], f = o.rv ? o.D / BOSS.D : 1;
     q.push({ hp:B.hp * f, atk:B.atk * Math.sqrt(f), df:B.df, ev:0, sp:1, ud:B.ud, fx:'', boss:1, every:B.every, rage:B.rage }); }
-  else if (o.ag === 'exam') { const e = zMon(z, 1); e.hp *= 4 * k; e.atk *= 1.5 * (1 + (k - 1) / 2); e.i = 1; q.push(e); }
+  else if (o.ag === 'exam') { const e = zMon(z, 1); e.hp *= 4 * k; e.atk *= 1.5 * (1 + (k - 1) / 2); e.i = 1; e.el = 1; q.push(e); }
   else { const days = clamp(o.days || 3, 1, 4), oi = MON2[z].findIndex(r => (o.n || '').includes(r[0]));
     const pickI = () => { if (oi >= 0) return oi; const x = Math.random(); return x < .4 ? 0 : x < .7 ? 1 : x < (z === 2 ? .8 : .9) ? 2 : 3; };
     for (let d = 0; d < days; d++) { for (let i = 0; i < 4; i++) { const ii = pickI(), m = zMon(z, ii); m.i = ii; q.push(m); }
@@ -604,6 +605,7 @@ function mStep(){
   const scFx = () => { sc.fx = { t:now, tg:mob, kill:fx.kill ? 1 : 0, hurt:fx.hurt, dmg:1, hx:fx }; };
   if (L.mhp <= 0) {   // 打倒：下一隻上來（連鎖閃電把多的傷害留給下一隻）
     if (chance(DROP_CHEST * chestMul(h))) giveChest(h, rollChestT(o.z), o.z, `在${ZONES[o.z].n}`); if (chance(DROP_KEY)) gainKey(1);   // v18.15：任務裡打倒的怪也會掉寶箱、鑰匙
+    matKill(h, o.z, cur, { x:mob.x, y:mob.y }, o.boss2 ? 1 : 0);   // v18.47：素材（頭目 2 個、升格考核的精英怪給精英素材、魔王給魔王素材）
     const over = br === 'ice' && L30 ? Math.min(-L.mhp, cur.hp) : 0; L.kills++; fx.kill = 1; fx.seg[0].dead = 1; mob.kt = now + fxDly(fx) * 1000; sc.kills = L.kills; if (cur.boss) sc.bossKt = now;   // v18.12：最後一下打完才倒（v18.13 修：後半段原本被當成註解）
     const heal = s.reg / 100; if (heal > 0 && h.hp < 1) { fx.heal = Math.round(Math.min(1 - h.hp, heal) * s.hp); h.hp = Math.min(1, h.hp + heal); }
     h.credit = sw > 0 ? clamp((sw - k) / sw, 0, .5) : 0;   // 和野外一樣：沒揮完的換成時間，下一次交手提早開始
@@ -641,14 +643,14 @@ function mStep(){
   if (h.hp < (cur.boss ? .2 : .25)) { const inj = injByHp(h.hp); lvEnd(o, false, { why:'hp', light:inj === 'light' ? 1 : 0, heavy:inj === 'heavy' ? 1 : 0 }); /* v18.37：撤退時看剩多少血 */ if (chance(.6)) say(pickS(['撐不住了，先撤！', '……這樣下去會死，我先退'])); }   // 撤退
 }
 // 離線（或畫面沒在跑）：從目前的進度用模擬一次算完
-function lvFinish(h, o){ const L = o.lv; if (!L || L.done) return; const s = missionStats(h, o);
+function lvFinish(h, o){ const L = o.lv; if (!L || L.done) return; const s = missionStats(h, o), fi0 = L.fi; let kd = 0; const drop = n => lvDrops(h, o, L.q.slice(fi0, fi0 + n));   // v18.47：離線一次算完，打倒的照樣掉素材
   let left = L.q.slice(L.fi).map((m, i) => Object.assign({}, m, { hp:i === 0 ? Math.max(1, L.mhp) : m.hp - (m.pre || 0) })), hp = h.hp || 1, pots = h.pots || 0, r = null;
   const esc = typeof scnType === 'function' && scnType(o) === 'escort';   // v18.38：護送類沒有時間限制，算到打完或失敗
   for (let d = 0; d < (esc ? 30 : Math.max(1, h.actDays || 1) + (L.ext ? 0 : 1)); d++) {
     r = fightSim(h, s, left, 13, hp, pots, o.boss || o.boss2 ? .2 : .25, { mpots:h.mpPots || 0 }); h.mpv = r.mp; h.mpPots = r.mpots;   // v18.44：魔力、魔力藥水帶過去
-    if (r.cleared) { lvEnd(o, true); return; }
-    if (r.light || r.heavy || r.nd || r.rt) { L.kills = (L.kills || 0) + (r.kills || 0); L.fi = Math.min(L.q.length - 1, L.fi + (r.kills || 0)); lvEnd(o, false, { why:'hp', light:r.light ? 1 : 0, heavy:r.heavy || (r.nd && chance(.6)) ? 1 : 0, nd:r.nd && chance(.4) ? 1 : 0 }); return; }
-    L.kills = (L.kills || 0) + r.kills; L.fi = Math.min(L.q.length - 1, L.fi + r.kills); left = left.slice(r.kills); if (left[0]) left[0].hp *= Math.max(.05, r.left || 1); hp = Math.min(1, r.hp + .5); pots = r.pots;
+    if (r.cleared) { drop(L.q.length - fi0); lvEnd(o, true); return; }
+    if (r.light || r.heavy || r.nd || r.rt) { drop(kd + (r.kills || 0)); L.kills = (L.kills || 0) + (r.kills || 0); L.fi = Math.min(L.q.length - 1, L.fi + (r.kills || 0)); lvEnd(o, false, { why:'hp', light:r.light ? 1 : 0, heavy:r.heavy || (r.nd && chance(.6)) ? 1 : 0, nd:r.nd && chance(.4) ? 1 : 0 }); return; }
+    kd += r.kills; L.kills = (L.kills || 0) + r.kills; L.fi = Math.min(L.q.length - 1, L.fi + r.kills); left = left.slice(r.kills); if (left[0]) left[0].hp *= Math.max(.05, r.left || 1); hp = Math.min(1, r.hp + .5); pots = r.pots;
   }
-  lvEnd(o, false, { why:'time' });
+  drop(kd); lvEnd(o, false, { why:'time' });
 }

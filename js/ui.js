@@ -317,7 +317,7 @@ function caravanView(h){ const c = S.mt && S.mt.caravan;
       return `<div class="pb care"><span class="cbi"${TIPA(CI[k], n, d)}>${IC(CI[k], 3)}</span><div class="cbm"><b class="f22">${esc(n)}</b></div>${priceBtn(`data-cv="${k}" data-cp="${p}"`, p, S.gold < p || !!no, no)}</div>`; }).join('');
 }
 // ================= v13：事務所頁的元件 =================
-const FINN = { cut:['委託與打怪抽成', '#6fcf97'], ag:['事務所任務', '#59a8ff'], upkeep:['每月開銷', '#ff7b7b'], loan:['還高利貸', '#ff5a5a'], shop:['買裝備與照顧', '#ffb347'], office:['蓋設施', '#c9b6ff'], other:['其他（賽事、商隊、人情…）', '#a3abbd'], trav:['交通（傳送陣）', '#9a7ac8'], smith:['鐵匠（強化、修鑰匙）', '#e0a050'], recycle:['回收裝備', '#8fd0a8'] };   // v18.19：原本都算進「其他」
+const FINN = { cut:['委託與打怪抽成', '#6fcf97'], ag:['事務所任務', '#59a8ff'], upkeep:['每月開銷', '#ff7b7b'], loan:['還高利貸', '#ff5a5a'], shop:['買裝備與照顧', '#ffb347'], office:['蓋設施', '#c9b6ff'], other:['其他（賽事、商隊、人情…）', '#a3abbd'], trav:['交通（傳送陣）', '#9a7ac8'], smith:['鐵匠（強化、修鑰匙）', '#e0a050'], recycle:['回收裝備', '#8fd0a8'], mat:['賣素材', '#b8d870'] };   // v18.19：原本都算進「其他」
 function finView(){
   const hs = (S.finH || []).slice(-12);
   if (hs.length < 2) return `<div class="sec">收支</div><div class="card k" style="font-size:12.5px">再過幾個月，這裡會畫出金庫的變化和錢的去向</div>`;
@@ -980,12 +980,12 @@ const SUBS = {
   hero:[['state', '狀態'], ['mind', '個性'], ['life', '生平'], ['charm', '寶物']],
   people:[['ppl', '身邊'], ['team', '事務所'], ['wall', '歷代'], ['news', '近況'], ['ledger', '人情帳']],   // v17.23：標籤縮短，手機上五個都放得下
   quest:[['q', '任務']],   // v17.66：排程和接任務合成一頁
-  gear:[['gear', '裝備'], ['care', '照顧'], ['caravan', '商隊']],   // v17.59：「他自己買的」搬到勇者檔案生平
+  gear:[['gear', '裝備'], ['mat', '素材'], ['care', '照顧'], ['caravan', '商隊']],   // v18.47：素材   // v17.59：「他自己買的」搬到勇者檔案生平
   office:[['main', '概況'], ['art', '旗下'], ['comp', '競爭'], ['fac', '設施']],
   set:[['set', '設定']],
 };
 // v17.59：新版分頁（大圖示＋一行小字）；第二格回傳 true＝整顆變灰不能按
-const PTAB = { gear:{ gear:['戰力'], care:['照顧'], caravan:['商隊', () => !(S.mt && S.mt.caravan)] }, people:{ ppl:['人際'], team:['事務所'], wall:['歷代'], news:['近況'], ledger:['人情帳'] }, office:{ main:['事務所'], art:['人際'], comp:['對手'], fac:['設定'] } };
+const PTAB = { gear:{ gear:['戰力'], mat:['素材'], care:['照顧'], caravan:['商隊', () => !(S.mt && S.mt.caravan)] }, people:{ ppl:['人際'], team:['事務所'], wall:['歷代'], news:['近況'], ledger:['人情帳'] }, office:{ main:['事務所'], art:['人際'], comp:['對手'], fac:['設定'] } };
 const sub = {};
 const SS = k => (sub[sheetT] || SUBS[sheetT][0][0]) === k;
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => { const t = b.dataset.t; if (sheetT === t) closeSheet(); else openSheet(t); });
@@ -1238,6 +1238,7 @@ function renderSheet(){
     { const up = upkeep() + (S.loan ? Math.min(60, S.loan) : 0), mo = up > 0 ? Math.floor(Math.max(0, S.gold) / up) : 99;
       html += `<div class="g3"><span class="pb num"${TIPA('金幣')}>${IC('金幣', 2)}<b>${fmt(S.gold)}</b></span><span class="pb num cr"${TIPA('下降', '每月開銷', '每個月固定花掉的錢（含還債）')}>${IC('下降', 2)}<b>${fmt(up)}/月</b></span><span class="pb num${mo < 6 ? ' cr' : ''}"${TIPA('時間', '還能撐多久', '不賺錢的話，金庫還能付幾個月開銷')}>${IC('時間', 2)}<b>${mo >= 99 ? '很久' : mo + ' 月'}</b></span></div>`; }
     if (SS('gear')) html += shopView(h);
+    if (SS('mat')) html += matView(h);   // v18.47
     if (SS('caravan')) html += caravanView(h);
     if (SS('care')) {
       const docC = 80 + h.lv * 20, coachC = 150 + h.lv * 40, rows = [];
@@ -1353,7 +1354,7 @@ function renderSheet(){
         ${pushMsg ? `<div class="f14 dg">${esc(pushMsg)}</div>` : ''}
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v18.46</div>`;
+    html += `<div class="stFoot">勇者經紀人 v18.47</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });
@@ -1449,7 +1450,7 @@ function describe(h){
   const ps = h.perks.map(p => `「${PERKS[p].n}」${PERKS[p].d}`).join('；');
   return `${h.name}${a.join('，')}。<br><span class="k" style="font-size:12px">個性：${TRAITS[h.trait].n}——${TRAITS[h.trait].d}；${TRAITS[h.trait2].n}——${TRAITS[h.trait2].d}${ps ? '<br>特質：' + ps : ''}</span>`;
 }
-function buy(k){ const g0 = S.gold; buy0(k); finAdd('shop', S.gold - g0); }
+function buy(k){ if (/^(ck_|kfix|gs_|fg_|mt_)/.test(k)) { buy0(k); return; } const g0 = S.gold; buy0(k); finAdd('shop', S.gold - g0); }   // v18.47：寶箱、鐵匠、素材自己記帳（原本會再記一次「買裝備與照顧」）
 function buy0(k){
   const h = H();
   if (k === 'horse') { if (typeof buyHorse === 'function') buyHorse(); return; }   // v17.102
