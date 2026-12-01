@@ -209,7 +209,7 @@ function step2(){
   let qN = 0;   // v18.12：這一下是不是多打的（速度、連擊、技能）→ 緊接著連跳
   if (h.overflow) { if (first) { m.mhp -= h.overflow; fx.hits.push({ d:Math.round(h.overflow), p:[m.x, m.y] }); } h.overflow = 0; }
   if (br === 'lancer' && first) sw += TEMPO;   // 長槍搆得遠：先出手（v18.40：傷害減半，先打兩下）
-  if (RANGED(h) && first) sw += TEMPO;   // 遠程：怪還沒走到就先打一下
+  const rf = RANGED(h) && first; if (rf) sw++;   // 遠程：怪還沒走到就先打一下（v18.43 開發者「遠程先手只有一下，攻擊不變」：一下、傷害不減半，跟下一下拉開）
   if (h.cls === 'archer' && tryUse(4, '二連射')) { sw += 2; }
   if (br === 'hunter' && tryUse(4, L45 ? '暴風箭雨' : '箭雨')) { sw += L45 ? 4 : 2; }
   if (br === 'sword' && L30 && tryUse(3, '旋風斬')) { sw += 2; }
@@ -247,8 +247,8 @@ function step2(){
     h.credit = sw > 0 ? clamp((sw - k) / sw, 0, .5) : 0; h.quick = h.credit > 0 ? 1 : 0; monKilled(h, m, M, r, fx); };
   killChain();   // 火球、爆炎、毒霧就打倒了
   while (!dead && k < sw) {
-    k++; qN = k >= 2 ? 1 : 0;
-    let mul = mult, cr = null;
+    k++; qN = k >= 2 && !(rf && k === 2) ? 1 : 0;
+    let mul = mult * (rf && k === 1 ? TEMPO : 1), cr = null;
     if (k === 1) {
       if (h.cls === 'warrior' && tryUse(4, '重擊')) { mul *= 2; }
       if (h.cls === 'thief' && tryUse(4, '偷襲')) { cr = true; }   // v18.26：盜賊 Lv1
@@ -429,7 +429,7 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
     if (br === 'lancer' && L30 && !(st.nc > 0) && tu(5, '龍之咆哮')) st.nc = 4; if (br === 'ice' && tu(4, L45 ? '暴風雪' : '冰凍')) st.nc = Math.max(st.nc, L45 ? 4 : 2);
     if (br === 'priest' && L30 && !(st.pure > 0) && tu(4, '淨化')) { st.pure = 2; poison = []; } const pure = st.pure > 0;
     let sw = frozen > 0 ? 0 : 1; frozen = Math.max(0, frozen - 1);
-    if (br === 'lancer' && first) sw += TEMPO; if (RANGED(h) && first) sw += TEMPO;
+    const rf = RANGED(h) && first; if (br === 'lancer' && first) sw += TEMPO; if (rf) sw++;   // v18.43：遠程先手一下、傷害不減半
     if (h.cls === 'archer' && tu(4, '二連射')) sw += 2; if (br === 'hunter' && tu(4, L45 ? '暴風箭雨' : '箭雨')) sw += L45 ? 4 : 2; if (br === 'sword' && L30 && tu(3, '旋風斬')) sw += 2;
     if (cur.fx === 'ink' && chance(.1)) sw = Math.max(0, sw - 1);
     let mult = 1; if (br === 'lancer' && L45 && tu(5, '犧牲')) { hp -= .1 / TEMPO; mult = 2.5; } if (br === 'assassin' && L45) mult *= 1.25;
@@ -442,7 +442,7 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
     if (br === 'hunter' && (F['箭雨'] || F['暴風箭雨'])) spl(s.atk * .8 * (L45 ? 4 : 2) * .5); if (br === 'sword' && L30 && F['旋風斬']) spl(s.atk * sw * .25);
     if (poi && br === 'fire') mhp -= cur.hp * .025 / aspNow / TEMPO;
     let k = 0, combo = 0;
-    while (cur && mhp > 0 && k < sw) { k++; let mul = mult, cr = null;
+    while (cur && mhp > 0 && k < sw) { k++; let mul = mult * (rf && k === 1 ? TEMPO : 1), cr = null;
       if (k === 1) { if (h.cls === 'warrior' && tu(4, '重擊')) mul *= 2; if (h.cls === 'thief' && tu(4, '偷襲')) cr = true; if (br === 'xbow' && tu(4, L45 ? '致命一箭' : '瞄準')) { cr = true; if (L45) mul *= 4 / s.crd; } if (br === 'lancer' && first) mul *= 1.5; if (br === 'assassin' && L30 && tu(2, '背刺')) cr = true; }
       if (br === 'sword' && L45 && cd3) cr = true;
       hit(mul, cr);
