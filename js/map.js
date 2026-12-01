@@ -1040,18 +1040,40 @@ function sprHair(style, hc, rect, set, X0, Y0, age){
 // 圖檔資料在 js/art.js（tools/build_art.py 產生）。舊的 24×32 程序造型（sprGrid）留著備用，不再畫在地圖上。
 const KEN_SCALE = 1, KEN_TAG = 19, KEN_W = 48, KEN_H = 48, KEN_OX = 16, KEN_OY = 23, KEN_FOOT = 39;   // 畫布裡腳底在 y=39、人物中心 x=24
 const KEN_COL = { '#':'#3f2631', H:'#bd6c4a', h:'#763b36', S:'#f7c282', s:'#e19a65', C:'#c0cbdc', c:'#8b9bb4', k:'#262b44', P:'#9b4ca3', p:'#d176d0', m:'#52607c', G:'#25956a', g:'#43e1b3', o:'#eaa56c', x:'#aab7cc', r:'#e84537' };
-const KEN_LONG = ['long', 'hime', 'wave', 'bob', 'twin', 'lowtail', 'ponytail', 'bun'];
+// v18.34（12/1 開發者「增加髮型，長髮短髮都要，維持原本風格」→ 12:48「可以」）：17 種頭（臉＋頭髮），每 16 格一列、從 y=-1 到 13；外框照 Kenney 的粗細自己補（kenGrid）
+// 草圖 design-wip design/ui/草圖_新髮型.png，產生程式 design/ui/hair/hair_new.py
+const KEN_HAIR = {
+  short:'.....................................................................hHHHHh.........hHHHHHHh........HHSHHHSH........HSSSSSSS........SSkSSSkS........sSksssks.........ssSSSs.....................................................................',
+  side:'.....................................................................hHHhHh.........hHHHHHHh........HHHHHhSH........HHSSSSSS........SSkSSSkS........sSksssks.........ssSSSs.....................................................................',
+  spiky:'.......................................H..H..........H.HH.H.........hhHHHHhh........hHHHHHHh........HHSHHSHH........HSSSSSSH........SSkSSSkS........sSksssks.........ssSSSs.....................................................................',
+  curly:'.....................................................HhHHhH.........HhHHhHHh.......HhHHhHHhHH......HHHhSHHSHH......hHSSSSSSHh......HSSkSSSkSH.......sSksssks.........ssSSSs.....................................................................',
+  bob:'.....................................................................hHHHHh.........hHHHHHHh.......HHHhHHhHHH......HHSSSSSSHH......HHSkSSSkHH......HHSkssskHH......hhssSSSshh...................................................................',
+  middle:'.....................................................................hHhhHh.........hHHSSHHh........HHHSSHHH........HSSSSSSH........hSkSSSkh........sSksssks.........ssSSSs.....................................................................',
+  undercut:'......................................................HHHHH..........HHHHHHh........hHHHHHHH........hHHHSSHh........hSSSSSSh........SSkSSSkS........sSksssks.........ssSSSs.....................................................................',
+  bowl:'.....................................................................hHHHHh.........HHHHHHHH........HHHHHHHH........HSSSSSSH........hSkSSSkh........sSksssks.........ssSSSs.....................................................................',
+  pixie:'.....................................................................hHHHHh.........hHHHHHHh........HHHhSSSH........HHSSSSSS........hSkSSSkS........sSksssks.........ssSSSs.....................................................................',
+  long:'.....................................................................hHHHHh.........hHHHHHHh.......HHHSHHHSHH......HHSSSSSSHH......HHSkSSSkHH......HHSkssskHH......HHssSSSsHH......HHH....HHH......hh......hh...................................',
+  ponytail:'.....................................................................hHHHHh.H.......hHHHHHHhrH......HHSHHHSH.HH.....HSSSSSSH.hH.....SSkSSSkS..HH....sSksssks..hH.....ssSSSs....h................................................................',
+  hime:'.....................................................................hHHHHh.........hHHHHHHh.......HHHHhhHHHH......HHSSSSSSHH......HHSkSSSkHH......HHSkssskHH......HhssSSSshH......H........H......h........h...................................',
+  wave:'.....................................................................hHHHHh.........hHHHHHHh......HHHHSHHHSHHH....hHHSSSSSSHHh....HHHSkSSSkHHH....hHHSkssskHHh....HHHssSSSsHHH....hHHH....HHHh....HHH......HHH..................................',
+  lowtail:'.....................................................................hHHHHh.........hHHHHHHh.......HHHSHHHSH.......HhSSSSSSH.......HHSkSSSkS.......hhSksssks.......HHssSSSs.......Hhh.............HHH..............rr..............hh...........',
+  twin:'.....................................................................hHHHHh.......HrhHHHHHHhrH...HH.HHSHHHSH.HH..hH.HSSSSSSH.Hh..HH.SSkSSSkS.HH..Hh.sSksssks.hH..HH..ssSSSs..HH..h............h.................................................',
+  bun:'.......HH.............HHHh............hHHH.............rr............hHHHHh.........hHHHHHHh........HHSHHHSH........HSSSSSSH........SSkSSSkS........sSksssks.........ssSSSs.....................................................................',
+  buzz:'.....................................................................hhhhhh.........hhHHHHhh........hSSSSSSh........SSSSSSSS........SSkSSSkS........sSksssks.........ssSSSs.....................................................................',
+};
+const KEN_FLOW = ['long', 'hime', 'wave'];   // 頭髮披到肩上（女生洋裝肩膀那幾格用髮色）
+const KEN_SHORT = ['short', 'side', 'middle', 'undercut', 'bowl', 'pixie'];   // 45 歲以上的男生可能剃成平頭
 const kenT = n => ART.ken[n];
 const kenAt = (n, x, y) => ART.ken[n][y * 16 + x];
 // 依每個人的資料拼出 16×16 的樣子（頭＋身體＋職業頭飾＋配件），回傳顏色陣列
 function kenGrid(h, expr){   // v18.17（11/30 16:13、16:24）：勇者頭部統一不戴帽子、頭飾；刺客改穿緊身灰黑衣（地圖、裝備頁一樣）
   const L = sprLooks(h), C = SPR_CLS[h.cls], age = h.age || 20, r = sprRng(sprHash(sprSeed(h) + '#k'));
-  const style = h.record ? 'buzz' : L.style;
-  let head = style === 'buzz' ? '07_02' : ['spiky', 'curly'].includes(style) ? '07_04' : KEN_LONG.includes(style) ? '08_03' : '07_01';
-  if (head === '07_01' && h.sex !== 'f' && age >= 45 && r() < .35) head = '07_02';
+  let style = h.record ? 'buzz' : L.style;
+  if (KEN_SHORT.includes(style) && h.sex !== 'f' && age >= 45 && r() < .35) style = 'buzz';
+  const flow = KEN_FLOW.includes(style), head = style === 'buzz' ? '07_02' : flow ? '08_03' : '07_01';   // v18.34：頭改用 KEN_HAIR 畫；這個只拿第 10 列（脖子、領口）
   const tight = h.cls === 'thief';   // 刺客：緊身灰黑衣（11/30 16:20）
   const body = h.cls === 'warrior' ? '08_02' : h.cls === 'archer' ? '09_04' : h.cls === 'mage' ? '07_00' : h.cls === 'thief' ? (tight ? '07_01' : '09_03') : (h.sex === 'f' ? '08_03' : '07_01');
-  const cut = head === '08_03' || body === '07_00' || body === '09_03' ? 11 : 10;
+  const cut = flow || body === '07_00' || body === '09_03' ? 11 : 10;
   let sk = L.skin; if (expr === 'sick' || h.addict) sk = sprMix(sk, '#b0d0a0', expr === 'sick' ? .45 : .32); if (expr === 'angry') sk = sprMix(sk, '#f07a6a', .28);
   const sk2 = '#' + [1, 3, 5].map((i, j) => Math.round(parseInt(sk.slice(i, i + 2), 16) * [.91, .79, .78][j]).toString(16).padStart(2, '0')).join(''), hc = age >= 60 ? SPR_WHITE : age >= 52 ? SPR_GRAY : L.hair, hk = sprMix(hc, '#1a1020', .42);
   const cl = tight ? '#4a4e5c' : h._cloth || (C ? C.c : (SPR_ROLE[h.role] || (h.sex === 'f' ? '#9a5a80' : '#4a7a5a'))), cl2 = sprMix(cl, '#000000', .32), clL = sprMix(cl, '#ffffff', .28);
@@ -1060,19 +1082,28 @@ function kenGrid(h, expr){   // v18.17（11/30 16:13、16:24）：勇者頭部�
   for (let y = 0; y < 16; y++) { const row = []; G.push(row);
     for (let x = 0; x < 16; x++) {
       let ch, col;
+      if (y < 10) { row.push(null); continue; }   // v18.34：頭在下面另外畫
       if (y < cut) { ch = kenAt(head, x, y);
         col = ch === '.' ? null : ({ H:hc, h:hk, S:sk, s:sk2, o:'#e8708a' })[ch] || KEN_COL[ch];
       } else { ch = kenAt(body, x, y);
         if (ch === '.') { row.push(null); continue; }
         if (ch === 'S') col = sk; else if (ch === 's') col = sk2;
         else if (body === '07_01') col = ({ C:cl, c:cl2, H:tight ? '#2a2d38' : L.pants, h:tight ? '#1c1e26' : sprMix(L.pants, '#000000', .3) })[ch];
-        else if (body === '08_03') col = ({ P:cl, p:clL, H:head === '08_03' ? hc : cl2, h:head === '08_03' ? hk : cl2 })[ch];
+        else if (body === '08_03') col = ({ P:cl, p:clL, H:flow ? hc : cl2, h:flow ? hk : cl2 })[ch];
         else if (body === '07_00') col = ({ C:'#d176d0', c:'#9b4ca3', x:'#d176d0' })[ch];
         else if (body === '09_03') col = TH[ch];
         col = col || KEN_COL[ch];
       }
       row.push(col);
     } }
+  { // v18.34：頭（臉＋頭髮）＋粗外框（離頭 2 格內、斜角少一格，和 Kenney 原本的一樣）；超出 16×16 的格子放在 G.ex
+    const M = KEN_HAIR[style] || KEN_HAIR.short, HC = { H:hc, h:hk, S:sk, s:sk2, k:KEN_COL.k, o:'#e8708a', r:'#e84537' }, pts = new Set(), ex = new Map();
+    for (let i = 0; i < M.length; i++) { const ch = M[i]; if (ch === '.') continue; const x = i % 16, y = Math.floor(i / 16) - 1; pts.add(x + ',' + y);
+      if (y < 0) ex.set(x + ',' + y, [x, y, HC[ch]]); else if (y < 10 || 'Hhr'.includes(ch)) G[y][x] = HC[ch]; }
+    pts.forEach(k => { const [x, y] = k.split(',').map(Number);
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { if (Math.abs(dx) + Math.abs(dy) > 3) continue; const X = x + dx, Y = y + dy, kk = X + ',' + Y; if (pts.has(kk)) continue;
+        if (X >= 0 && X < 16 && Y >= 0 && Y < 16) { if (!G[Y][X]) G[Y][X] = KEN_COL['#']; } else if (!ex.has(kk)) ex.set(kk, [X, Y, KEN_COL['#']]); } });
+    G.ex = [...ex.values()]; }
   if (tight) { const d = sprMix(cl, '#000000', .38), l = sprMix(cl, '#ffffff', .22);   // 刺客衣服的陰影：右邊暗、左邊一點亮，腰帶扣（16:24）
     [[11, 10], [11, 11], [11, 12], [12, 9], [12, 10]].forEach(([y, x]) => { if (G[y][x]) G[y][x] = d; }); [[11, 4], [11, 5]].forEach(([y, x]) => { if (G[y][x]) G[y][x] = l; }); if (G[13][8]) G[13][8] = '#8b9bb4'; }
   if (h.sex !== 'f' && age >= 35 && head !== '07_02' && h.cls !== 'thief' && r() < .3) { for (let x = 5; x <= 10; x++) if (G[9][x] && G[9][x] !== KEN_COL['#']) G[9][x] = hk; G[8][4] = G[8][11] = hk; }
@@ -1117,16 +1148,18 @@ function kenCanvas(h, kind, f, expr, armed){
   const B = kenGrid(h, expr), O = Array.from({ length:KEN_H }, () => Array(KEN_W).fill(null));
   const blit = (G, dx, dy) => G.forEach((row, y) => row.forEach((c, x) => { const X = x + dx, Y = y + dy; if (c && X >= 0 && X < KEN_W && Y >= 0 && Y < KEN_H) O[Y][X] = c; }));
   const fx = (x, y, c = '#ffffff') => { if (x >= 0 && x < KEN_W && y >= 0 && y < KEN_H) O[y][x] = c; };
+  const bex = (dx, dy, rot) => (B.ex || []).forEach(([x, y, c]) => { const X = rot ? dx + y : dx + x, Y = rot ? dy + 15 - x : dy + y; if (X >= 0 && X < KEN_W && Y >= 0 && Y < KEN_H && !O[Y][X]) O[Y][X] = c; });   // v18.34：超出 16×16 的頭髮、外框（雙馬尾、包包頭、馬尾）
   if (kind === 'down') {   // v17.47：躺著時眼睛瞇著：眼睛上半格塗成膚色、下半格改成往外多一格的橫線
     const E = []; for (let y = 0; y < 10; y++) for (let x = 0; x < 16; x++) if (B[y][x] === KEN_COL.k) E.push([x, y]);
     if (E.length) { const top = Math.min(...E.map(e => e[1])), xs = [...new Set(E.map(e => e[0]))].sort((a, b) => a - b), mid = (xs[0] + xs[xs.length - 1]) / 2;
       E.forEach(([x, y]) => { B[y][x] = y === top ? (B[y][x - 1] || B[y][x + 1]) : KEN_COL['#']; });
       xs.forEach(x => { const xx = x < mid ? x - 1 : x + 1; if (B[top + 1] && B[top + 1][xx]) B[top + 1][xx] = KEN_COL['#']; }); }
-    const R = Array.from({ length:16 }, () => Array(16).fill(null)); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) R[15 - x][y] = B[y][x]; blit(R, KEN_OX, KEN_FOOT - 15); }
+    const R = Array.from({ length:16 }, () => Array(16).fill(null)); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) R[15 - x][y] = B[y][x]; blit(R, KEN_OX, KEN_FOOT - 15); bex(KEN_OX, KEN_FOOT - 15, 1); }
   else if (kind === 'attack' && h.cls && EQ_WP[h.cls]) {
     const wp = EQ_WP[h.cls], P = KEN_ATK[wp][f % 6], dx = P.dx || 0, hx = KEN_OX + 13 + dx, hy = KEN_OY + 12 + (P.dy || 0), n = wp + clamp(h.wpn || 0, 0, 3);
     const body = kenWalk(B, 0);
     const WG = rot => W ? myWGrid(W, rot) : eqGrid(n, rot);
+    bex(KEN_OX + dx - (wp === 'bow' && P.pull ? 1 : 0), KEN_OY + 1);
     if (wp === 'bow') { blit(body, KEN_OX + dx - (P.pull ? 1 : 0), KEN_OY); blit(WG(0), hx - 6 - (P.pull || 0), hy - 9);
       if (P.fx === 'shot') for (let i = 0; i < 7; i++) fx(hx + 6 + i, hy - 1, i < 5 ? '#c8a070' : '#e8eef6'); }
     else { blit(body, KEN_OX + dx, KEN_OY);
@@ -1135,8 +1168,8 @@ function kenCanvas(h, kind, f, expr, armed){
       if (P.fx === 'stab') for (let i = 0; i < 4; i++) fx(hx + 15 + i, hy + 9 + (i % 2));
       if (P.fx === 'glow' || P.fx === 'glow2') { const cx = hx - 3 + 12, cy = hy - 14 + 3, n2 = P.fx === 'glow' ? 4 : 8; for (let i = 0; i < n2; i++) { const t = i / n2 * 6.283; fx(Math.round(cx + Math.cos(t) * 5), Math.round(cy + Math.sin(t) * 5), '#bfe8ff'); } }
       if (P.fx === 'cast') { const cx = hx - 3 + 12, cy = hy - 14 + 3; fx(cx + 5, cy - 2); fx(cx + 6, cy - 3, '#bfe8ff'); fx(cx + 7, cy - 1, '#bfe8ff'); fx(cx + 8, cy - 2); } }
-  } else if (kind === 'crouch') { const G = kenWalk(B, 0); blit(G.slice(0, 11), KEN_OX, KEN_OY + 3); blit(G.slice(12).map((r, i) => r), KEN_OX, KEN_OY + 12); }   // v17.90：蹲下（上半身往下壓 3 格）
-  else { const fr = kind === 'walk' ? f % 4 : 0; blit(kenWalk(B, fr), KEN_OX, KEN_OY);
+  } else if (kind === 'crouch') { const G = kenWalk(B, 0); bex(KEN_OX, KEN_OY + 4); blit(G.slice(0, 11), KEN_OX, KEN_OY + 3); blit(G.slice(12).map((r, i) => r), KEN_OX, KEN_OY + 12); }   // v17.90：蹲下（上半身往下壓 3 格）
+  else { const fr = kind === 'walk' ? f % 4 : 0; bex(KEN_OX, KEN_OY + (fr % 2 ? 0 : 1)); blit(kenWalk(B, fr), KEN_OX, KEN_OY);
     if (armed && W) { const G = myWGrid(W, 0); let br = 0, lx = 16, wb = 0; B.forEach(r => r.forEach((c, x) => { if (c) br = Math.max(br, x); })); G.forEach((r, y) => r.forEach((c, x) => { if (c) { lx = Math.min(lx, x); wb = Math.max(wb, y); } }));
       blit(G, KEN_OX + br - lx - (['bow', 'xbow'].includes(W.t) ? 2 : 4), KEN_OY + 15 - wb + (fr % 2 ? 0 : 1)); } }   // 跟裝備頁一樣的握法，跟著身體上下晃
   cv = document.createElement('canvas'); cv.width = KEN_W; cv.height = KEN_H;

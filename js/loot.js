@@ -106,13 +106,13 @@ function slotFor(h, it){ if (it.slot !== 'acc') return it.slot; const g = gearOf
   const p = sl => { const o = g[sl]; g[sl] = it; const v = power2(h); g[sl] = o; return v; }; return p('acc2') >= p('acc') ? 'acc2' : 'acc'; }
 // 裝備頁中間的勇者：只畫手上的武器（11/30 13:59）
 function dollImg(h){   // 衣服照職業、頭部統一（不戴帽子）；武器拿在身體右邊、壓到手一點點像握著（11/30 16:13、16:16）
-  const B = kenGrid(h, null), W = 40, o = document.createElement('canvas'); o.width = W; o.height = 20; const c = o.getContext('2d');
+  const B = kenGrid(h, null), W = 44, HH = 26, o = document.createElement('canvas'); o.width = W; o.height = HH; const c = o.getContext('2d');   // v18.34：留空間給超出頭框的頭髮（包包頭、雙馬尾）
   const put = (G, ox, oy) => G.forEach((r, y) => r.forEach((col, x) => { if (col) { c.fillStyle = col; c.fillRect(ox + x, oy + y, 1, 1); } }));
-  put(B, 2, 2); let br = 0; B.forEach(r => r.forEach((col, x) => { if (col) br = Math.max(br, x); }));
+  (B.ex || []).forEach(([x, y, col]) => { c.fillStyle = col; c.fillRect(4 + x, 5 + y, 1, 1); }); put(B, 4, 5); let br = 0; B.forEach(r => r.forEach((col, x) => { if (col) br = Math.max(br, x); }));
   const g = gearOf(h).w && gearGrid(wTypeOf(h), topAb(gearOf(h).w));
-  if (g) { let lx = 16, wb = 0; g.forEach((r, y) => r.forEach((col, x) => { if (col) { lx = Math.min(lx, x); wb = Math.max(wb, y); } })); const bow = ['bow', 'xbow'].includes(wTypeOf(h)); put(g, 2 + br - lx - (bow ? 2 : 4), 2 + 15 - wb); }   // 往左壓 4 格（弓 2 格），像握在手上（16:16）
-  const d = c.getImageData(0, 0, W, 20).data; let x0 = W, y0 = 20, x1 = 0, y1 = 0;
-  for (let y = 0; y < 20; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 10) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  if (g) { let lx = 16, wb = 0; g.forEach((r, y) => r.forEach((col, x) => { if (col) { lx = Math.min(lx, x); wb = Math.max(wb, y); } })); const bow = ['bow', 'xbow'].includes(wTypeOf(h)); put(g, 4 + br - lx - (bow ? 2 : 4), 5 + 15 - wb); }   // 往左壓 4 格（弓 2 格），像握在手上（16:16）
+  const d = c.getImageData(0, 0, W, HH).data; let x0 = W, y0 = HH, x1 = 0, y1 = 0;
+  for (let y = 0; y < HH; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 10) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   const w = x1 - x0 + 1, hh = y1 - y0 + 1, t = document.createElement('canvas'); t.width = w; t.height = hh; t.getContext('2d').drawImage(o, x0, y0, w, hh, 0, 0, w, hh); return { u:t.toDataURL(), w, h:hh }; }
 
 // ---------- 開箱 ----------
