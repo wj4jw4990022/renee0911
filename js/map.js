@@ -1755,7 +1755,7 @@ function scnCnt(){ const s = SCN; if (!s) return ''; const pct = v => Math.round
   if (s.t === 'search' || s.t === 'probe') return `找到 ${s.found}/${s.pts.length}`;
   if (s.t === 'boss') return `${s.elite ? '精英' + ZONES[s.z].mon : '魔王'}剩 ${pct(s.bossHp)}`;
   if (s.t === 'escort') return `路程 ${pct(Math.min(s.f || 0, H().mission && H().mission.win === 0 ? .75 : 1))}`;
-  return `${s.only ? MON_FULL[+s.only[1]]['acbd'.indexOf(s.only[2])] : s.trash ? '打倒' : ZONES[s.z].mon} ${s.kills}/${s.total}`; }
+  return `${s.only ? MON_FULL[+s.only[1]]['acbd'.indexOf(s.only[2])] : '打倒'} ${s.kills}/${s.total}`; }   // v18.35（12/1 14:39 開發者）：沒點名哪種怪的任務寫「打倒」，打哪一種都算（原本寫區域代表怪，像「野豬」）
 // ---- 武鬥大會：先把整個賽程算好，再在鬥技場一場一場演，打完才公布 ----
 const TRN = ['八強', '四強', '決賽'];
 function tourPlan(st){
