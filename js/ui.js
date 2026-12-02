@@ -279,8 +279,7 @@ const lvSq = (n, cur) => `<span class="lvsq">${Array.from({ length:n }, (_, i) =
 function shopView(h){
   const sm = npc('chen'), smOk = sm && sm.alive, nw = h.wpn + 1, na = h.arm + 1, qw = nw < 4 ? quote(WPN.price[nw], 'agent') : null, qa = na < 4 ? quote(ARM.price[na], 'agent') : null;
   const q0 = qw || qa, base = qw ? WPN.price[nw] : qa ? ARM.price[na] : 0;
-  const line = !q0 ? ((h.wf || 0) >= FORGE_MAX && (h.af || 0) >= FORGE_MAX ? '這已經是傳說級的裝備了。' : '裝備到頂了，要不要再鍛造看看？') : q0.p < base ? '看在交情上，算你便宜。' : q0.p > base ? '最近鐵很貴！' : '一分錢一分貨。';
-  const why = q0 ? (q0.p > base ? `今天貴 ${Math.round((q0.p / base - 1) * 100)}%（${q0.why}）` : q0.p < base ? `今天便宜 ${Math.round((1 - q0.p / base) * 100)}%（${q0.why}）` : '今天照定價') : '';
+  const line = smOk ? '強化照定價，素材記得帶來。' : '老陳不在了……', why = '強化照定價（要素材），沒有折扣';   // v18.56（12/2 開發者「不折扣了」）：原本照舊武器價錢算交情折扣，已經沒用
   let out = `<div class="pb smith"${TIPA('鐵匠', smOk ? '鐵匠' + sm.name : '鐵匠鋪', why || '沒有東西可以升級了')}>${smOk ? `<span class="sav">${pimg(sm)}</span>` : ''}${IC('鐵匠', 2)}<span>「${esc(line)}」</span></div>`;
   const AIC = ['布衣', '皮甲'];
   const up = (kind, cur) => { const T0 = kind === 'w' ? WPN : ARM, nm = i => T0.n[i] + (kind === 'w' ? WNAME[h.cls] : '');
@@ -1358,7 +1357,7 @@ function renderSheet(){
         ${pushMsg ? `<div class="f14 dg">${esc(pushMsg)}</div>` : ''}
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v18.55</div>`;
+    html += `<div class="stFoot">勇者經紀人 v18.56</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });

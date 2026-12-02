@@ -946,7 +946,7 @@ function runQueue(){
 // v17.90 新任務的結算
 const NEW_AG = ['smith', 'coach', 'charity', 'banquet', 'herb', 'harvest', 'patrol'];
 function newAgEnd(h, o){ const g = t => ev('good', o.req ? '委託完成' : '事務所任務', t);
-  if (o.ag === 'smith') { S.smithDisc = 1; affAdd('chen', 4); g(`「${o.n}」完成，下次在鐵匠鋪買裝備打八五折`); if (!offline) say(pickS(['這把刀真好砍！', '老陳說我砍得很漂亮'])); }
+  if (o.ag === 'smith') { S.smithDisc = 0; affAdd('chen', 4); g(`「${o.n}」完成，跟老陳的交情變好了`); if (!offline) say(pickS(['這把刀真好砍！', '老陳說我砍得很漂亮'])); }
   if (o.ag === 'coach') { gainExp(expNeed(h.lv) * .2); S.coachUp = S.day + 12; S.aPoolDay = -99; affAdd('guild', 2); adj('mood', hx(h, 'A') > .5 ? 6 : 0); g(`「${o.n}」完成，有新人說想來你的事務所`); }
   if (o.ag === 'charity') { repAdd(3, '慈善義賣', true); if ((S.infamy || 0) > 0) S.infamy = Math.max(0, S.infamy - 5); adj('mood', hx(h, 'A') > .5 ? 8 : 2); g(`「${o.n}」完成，村民都說你的事務所很有心`); }
   if (o.ag === 'banquet') { const st = dw(h, 'status'); adj('mood', st ? 12 : hx(h, 'X') < .4 ? -4 : 4); adj('stress', hx(h, 'X') < .4 ? 6 : 0); g(`「${o.n}」結束，貴族們記住了${h.name}的名字`); if (!offline) say(st ? '跟貴族一起吃飯耶！' : pickS(['好多規矩……累死了', '菜很好吃'])); }
@@ -1878,10 +1878,9 @@ function quote(base, who){
   if (!n || !n.alive) return { p:Math.round(base * 1.15), why:'老陳不在了，只能跟外地商人買，貴 15%' };
   const greed = 1 - hx(n, 'H');
   const naive = who === 'hero' ? clamp((h.lv < 6 ? .6 : .2) + (S.day - h.born < 12 ? .2 : 0) + (h.wallet > base * 3 ? .3 : 0), 0, 1) : .25;
-  const disc = n.aff >= 50 ? (n.aff - 50) / 250 : 0;
+  const disc = 0;   // v18.56（12/2 開發者「不折扣了」）：交情不再打折
   const m = (1 + greed * naive * .6) * (1 - disc) * (n.grumpy ? 1.1 : 1);
   const why = [n.grumpy ? '老陳今天心情很差' : '', greed * naive > .25 ? `看${who === 'hero' ? H().name : '你'}好坑，抬了價` : '', disc > .03 ? '交情好打了折' : ''].filter(Boolean).join('、');
-  if (S.smithDisc && who === 'agent') return { p:Math.round(base * m * .85), why:'試刀代言的八五折' + (why ? '・' + why : ''), m:m * .85 };   // v17.90
   return { p:Math.round(base * m), why:why || (m > 1.01 ? '老陳習慣多算一點' : '照定價'), m };
 }
 function heroShop(){
