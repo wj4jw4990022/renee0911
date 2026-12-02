@@ -146,7 +146,7 @@ const WNAME = { warrior:'劍', archer:'弓', mage:'杖', thief:'匕首' };
 const MALE = ['阿哲','阿傑','大熊','阿光','鐵牛','小虎','阿翔','老王','阿星','阿龍','阿寶','阿凱','阿德','石頭','阿豪','阿峰'];
 const FEMALE = ['小美','小雪','阿月','小蓮','小楓','小葵','小滿','小薇','小晴','小芸','小柔','小花'];
 const POT_PRICE = 30, POT_MAX = 10;   // v18.53（12/2 開發者）：三種藥水身上各最多 10 瓶
-const potP = () => Math.round(POT_PRICE * (S && S.herbDisc > S.day ? .7 : 1));   // v17.90：採集藥草之後半年打七折
+const potDisc = () => S && S.herbDisc > S.day ? .7 : 1, potP = () => Math.round(POT_PRICE * potDisc());   // v17.90：採集藥草之後半年打七折；v18.55：三種藥水、診所做藥水都打折
 // v2：寶物（只有危險的地方比較容易撿到），最多帶 3 個，死後傳一個給下一代
 const TREASURES = {
   clover:  { n:'四葉幸運草',   z:0, d:'好事更常發生，瀕死時更容易有人救', luck:.15 },
@@ -259,7 +259,7 @@ const AGT = {
   coach:  { n:'公會新人教練',   days:1, fame:8,  gold:300, z:-1, d:'在鬥技場教新人。勇者經驗增加，之後比較容易招到新人' },
   charity:{ n:'慈善義賣',       days:1, fame:10, gold:60,  z:-1, d:'在廣場義賣做公益。錢很少，但口碑變好、惡名淡化' },
   banquet:{ n:'王都晚宴',       days:1, fame:40, gold:400, z:-1, d:'王國貴族的晚宴，晚上 20～24 點。名聲很大，想出名的人很開心' },
-  herb:   { n:'採集藥草',       days:1, fame:3,  gold:150, z:0, req:1, d:'在草原或森林採草藥，不太需要打。之後半年診所的小藥水打七折' },
+  herb:   { n:'採集藥草',       days:1, fame:3,  gold:150, z:0, req:1, d:'在草原或森林採草藥，不太需要打。之後半年診所的藥水（三種，含自己做）都打七折' },
   harvest:{ n:'秋收幫忙',       days:1, fame:3,  gold:120, z:0, req:1, d:'9～10 月才有。幫村子割稻，全村的人交情 +1' },
   patrol: { n:'夜間巡邏',       days:1, fame:5,  gold:200, z:-1, req:1, d:'晚上 20 點到凌晨 2 點提燈巡村子，有機會抓到小偷' },
 };
@@ -301,15 +301,31 @@ const ROLE_FX = {
 const mkNpc = (o, aff) => ({ ...o, aff, alive:true, hex:rollHex() });
 const dateable = n => n.alive && !n.gone && !n.nodate && ['villager', 'guild', 'reporter', 'merc'].includes(n.role) && !n.mate && (n.age || 25) < 45;
 const isFr = id => { const n = npc(id); return !!(n && n.alive && n.aff >= 50); };
+// v18.55（12/2 開發者「夥伴若有戰鬥職業，可以協助攻擊，若不是戰鬥職業的村民，則增加勇者的能力數值」「要有冷卻」）：
+// 戰鬥職業（傭兵、銀月的勇者、前代勇者、獵人）：任務中每次交手自己打一下（勇者攻擊 × 他的強度 pw）；
+// 其他人：不打，照職業加勇者一項能力（數值 ＝ pw × COMP_UNIT）；帶出去一次，回來後休息 COMP_CD 個月才能再帶
+const COMP_CD = 2;
+const compFights = n => !!n && (['merc', 'rival2', 'elder'].includes(n.role) || n.title === '獵人');
+const COMP_UNIT = { hpp:100, reg:40, eva:50, df:60, aspd:80, hit:60, cri:60, cmb:60, atkp:60 };
+const compBuffK = n => ({ priest:'reg', reporter:'cri', fan:'cmb', tavern:'hpp', smith:'atkp' })[n.role] || ({ '麵包店的':'hpp', '神殿見習生':'reg', '花店的':'eva', '旅館的':'hpp', '藥師':'reg', '農家的':'df', '裁縫店的':'df', '吟遊詩人':'aspd', '牧場的':'hit' })[n.title] || 'hpp';
+const compBuff = n => { const k = compBuffK(n); return [k, Math.max(1, Math.round((n.pw || .1) * COMP_UNIT[k]))]; };
+const compBuffTxt = n => { const [k, v] = compBuff(n); return k === 'atkp' ? `攻擊 +${v}%` : k === 'hpp' ? `血量 +${v}%` : `${STAT_N[k]} +${v}`; };
+function compApply(s, n){   // 非戰鬥的夥伴：把加成放進能力（上限照舊）
+  if (!n || compFights(n)) return s; const [k, v] = compBuff(n), o = Object.assign({}, s);
+  if (k === 'atkp') o.atk *= 1 + v / 100; else if (k === 'hpp') o.hp *= 1 + v / 100; else o[k] = Math.min(CAP2[k] || 99, (o[k] || 0) + v);
+  return o; }
+const compCdLeft = n => Math.max(0, (n && n.compCd || 0) - S.day);
 function canComp(n){
   if (!n || !n.alive || n.gone || (n.sick || 0) > S.day || !(n.pw >= .1) || n.dark || n.role === 'rival') return false;
+  if (compCdLeft(n) > 0) return false;   // v18.55：剛陪過，要休息
   if (n.role === 'merc') return true;
   if (n.role === 'fan') return (n.age || 0) >= 16 && n.aff >= 50;
   return n.aff >= (n.role === 'elder' ? 30 : 50);
 }
 const compCost = n => n.role === 'merc' ? Math.round((80 + H().lv * 25) * (n.aff >= 50 ? .7 : 1)) : 0;
-const compMul = id => { const n = id && npc(id); return n && n.alive ? 1 + (n.pw || 0) : 1; };
-const canFightComp = o => o.D && (!o.ag || ['border', 'hunt', 'exam'].includes(o.ag));
+const compMul = id => { const n = id && npc(id); if (!n || !n.alive) return 1; if (compFights(n)) return 1 + (n.pw || 0);   // 戰鬥夥伴：多一份攻擊
+  const h = H(), s = hStats(h); return power2(h, compApply(s, n)) / Math.max(.01, power2(h, s)); };   // v18.55：村民＝加能力換算成戰力
+const canFightComp = o => o.D && !o.ug && (!o.ag || ['border', 'hunt', 'exam'].includes(o.ag));   // v18.55：地下委託不能帶夥伴
 const RIVAL_AG = ['金獅事務所', '銀月經紀社'];
 function makeNpcs(){
   const pool = [...NPC_POOL].sort(() => Math.random() - .5).slice(0, 3);

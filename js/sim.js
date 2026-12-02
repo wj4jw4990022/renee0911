@@ -745,12 +745,17 @@ function refreshOffers(){
   // 很困難的委託（每區都可能出現）：建議戰力約 2 倍、怪也比較強，報酬約 2.6 倍
   const HARD = [['草原的野豬王群', '暴走的稻草人大軍'], ['森林的哥布林部落', '巨大毒蜘蛛的巢穴'], ['沙暴裡的木乃伊大軍', '荒地遺跡最深處'], ['礦坑最底層的石魔像', '骷髏礦工的大行軍'],
     ['海怪出沒的暗礁', '魚人大軍登陸'], ['暴風雪中的雪怪王', '冰狼王的領地'], ['黑騎士團的夜襲', '暗黑法師的儀式']];
-  for (let j = 0; j < (S.office.intel || 0); j++) zs.push(Math.min(topZ(), bestSafeZone() + ri(0, 2)));
-  if (isFr('guild')) zs.push(Math.min(topZ(), bestSafeZone() + ri(0, 1)));
+  // v18.55（12/2 開發者「公會給予的任務比例（不分是否限時），40% 一定打得過的任務，40% 事務所任務，20% 比勇者戰力高一階的任務，特殊任務不算在此內」）：
+  // 一般任務共 5 件（情報室每級 +1、公會櫃台是朋友 +1）：40% 安全（戰力 ÷ 建議戰力 1.35～1.8 倍）、40% 事務所任務（refreshAg）、20% 有風險（0.9～1.25 倍，下一區）；
+  // 困難委託、魔王、指名、王室、跨國、素材委託、升格考核、地下委託照舊另外出，不算在比例裡
+  const nAll = 5 + (S.office.intel || 0) + (isFr('guild') ? 1 : 0), nSafe = Math.round(nAll * .4), nAg = Math.round(nAll * .4), nHi = Math.max(1, nAll - nSafe - nAg), P = power(h);
   const rk = (1 + rkx() * .25) * (isFr('guild') ? 1.1 : 1) * (S.priceWar > S.day ? .8 : 1);
-  zs.forEach((z, i) => { const Z = ZONES[z], k = rand(.9, 1.5) + Math.min(i, 2) * .25;
+  const mk = (z, D, i, tier) => { const Z = ZONES[z], k = D / Z.D;
     const used = S.offers.map(x => x.n), fr = NAMES[z].filter(x => !used.includes(x)), nm = pick(fr.length ? fr : NAMES[z]);
-    S.offers.push({ id:S.day * 10 + i, z, n:nm, D:Math.round(Z.D * k), days:z === 0 ? ri(1, 2) : z === 1 ? ri(1, 3) : ri(2, 4), reward:Math.round(qRew(z) * Z.gold * 12 * k * ri(2, 4) / 2 * rk) }); });   // v18.20：草原 1～2 個月、森林 1～3（原本 2～3）
+    S.offers.push({ id:S.day * 10 + i, z, n:nm, D:Math.max(1, Math.round(D)), days:z === 0 ? ri(1, 2) : z === 1 ? ri(1, 3) : ri(2, 4), reward:Math.round(qRew(z) * Z.gold * 12 * clamp(k, .5, 4) * ri(2, 4) / 2 * rk), tier }); };   // v18.20：草原 1～2 個月、森林 1～3（原本 2～3）
+  for (let i = 0; i < nSafe; i++) mk(bestSafeZone(), P / rand(1.35, 1.8), i, 'safe');
+  for (let i = 0; i < nHi; i++) { const D = P / rand(.9, 1.25), z1 = Math.min(topZ(), bestSafeZone() + 1); mk(D / ZONES[z1].D >= .6 ? z1 : bestSafeZone(), D, nSafe + i, 'hi'); }   // 下一區的怪太強（建議戰力壓不下來）就留在原本這區
+  zs.length = 0; S.offers.forEach(o => zs.push(o.z));
   if (chance(.35)) { const z = pick([...new Set(zs)]), Z = ZONES[z], k = rand(1.9, 2.4);   // v18.20：很困難的委託
     S.offers.push({ id:S.day * 10 + 3.5, z, n:'困難委託：' + pick(HARD[z]), D:Math.round(Z.D * k), days:ri(2, 3), reward:Math.round(qRew(z) * Z.gold * 12 * k * 3 / 2 * rk * 2.6), hard:1 }); }
   if (!h.bossKill && bossOpen(h)) S.offers.push({ id:S.day * 10 + 9, z:2, n:'討伐' + BOSS.n, D:BOSS.D, days:2, reward:BOSS.reward, boss:true });
@@ -761,6 +766,7 @@ function refreshOffers(){
   if (hasU('royal') && chance(.4)) { const z = topZ(), Z = ZONES[z]; S.offers.push({ id:S.day * 10 + 5, z, n:'王室委託：' + pick(['護送公主出巡', '守衛王室寶庫', '調查宮廷怪事']), D:Math.round(Z.D * 1.15), days:3, reward:Math.round(qRew(z) * Z.gold * 12 * 2 * rk), nom:1 }); }
   if (hasU('abroad') && chance(.4)) { const z = topZ(), Z = ZONES[z]; S.offers.push({ id:S.day * 10 + 4, z, n:'跨國委託：' + pick(['護送使節團', '討伐邊境的魔獸群', '鄰國的王家委託']), D:Math.round(Z.D * 1.25), days:4, reward:Math.round(qRew(z) * Z.gold * 12 * 2.4 * rk) }); }
   if (typeof matReqRefresh === 'function') matReqRefresh();   // v18.48：素材委託
+  refreshAg(nAg);   // v18.55：事務所任務跟著公會委託一起刷新，佔 40%
   tmSweep();   // v18.52：限時的報酬 ×1.3
   $('dQuest').classList.add('on');
 }
@@ -778,7 +784,8 @@ function openMission(o, keep){
   const cn = mComp && npc(mComp);
   const fear = cn && d.i >= 1 ? pickS([`有${cn.name}在，我比較放心。`, `${cn.name}也一起去的話，應該沒問題`]) : fd.i === 2 ? (h.trait === 'brave' ? '九死一生？聽起來很刺激！' : h.trust > 60 ? '這趟……老實說我有點怕。但你說去，我就去。' : '你是想害死我嗎？') : fd.i === 1 ? pick(['有點難，但應該還行', '我會小心的']) : pick(['小事一樁！', '輕鬆啦']);
   const Z = o.z >= 0 ? ZONES[o.z] : null, st = [h.sta < 25 ? ['r', '很累'] : h.sta < 50 ? ['o', '有點累'] : ['g', '精神好'], h.bedDays > 0 ? ['r', '養傷中'] : hasP(h, 'lame') ? ['o', '跛腳'] : hasP(h, 'scar') ? ['o', '有舊傷'] : null, [h.pots ? '' : 'o', `藥水 ×${h.pots}`], fd.i !== d.i ? ['o', fd.i < d.i ? '他太有自信了' : '他太擔心了'] : null].filter(Boolean);
-  const comps = showComp ? S.npcs.filter(canComp) : [];
+  const comps = showComp ? S.npcs.filter(canComp) : [], cools = showComp ? S.npcs.filter(n => compCdLeft(n) > 0 && canComp(Object.assign({}, n, { compCd:0 }))) : [];   // v18.55：剛陪過的人要休息
+  const cTag = n => compFights(n) ? `幫打 +${Math.round(n.pw * 100)}%` : compBuffTxt(n), cTip = n => compFights(n) ? `${n.name}會跟著一起打怪，每次交手多打一下（${pron(h)}攻擊的 ${Math.round(n.pw * 100)}%）` : `${n.name}不會打架，但跟著去${pron(h)}的${compBuffTxt(n)}`;
   // v17.75 出發卡新版（design-wip design/ui/草圖_出發卡.png）：木條標題＋任務卡（同任務頁）＋出發的人＋狀況圖示＋他說的話＋金色「排進排程」
   const ST_IC = { '很累':'體力', '有點累':'體力', '精神好':'體力', '養傷中':'生病', '跛腳':'生病', '有舊傷':'生病' };
   const stIc = t => ST_IC[t] || (t.startsWith('藥水') ? '照顧' : '驚嘆'), stTx = t => t.startsWith('藥水') ? t.replace('藥水 ', '') : t;
@@ -801,10 +808,10 @@ function openMission(o, keep){
     <div class="mparty">
       <div class="pb mslot me">${who(h)}<div><b class="f22">${esc(h.name)}</b><span class="num"${TIPA('戰力')}>${IC('戰力', 2)}<b>${Math.round(power(h))}</b></span></div></div>
       ${!showComp ? `<div class="mslot e f16 mu">一個人去</div>`
-        : cn ? `<div class="pb mslot g">${who(cn)}<div><b class="f22">${esc(cn.name)}</b><span class="num s cg"${TIPA('戰力', '同伴', '同伴越強越好打，但同伴也可能受傷')}>${IC('戰力', 2)}<b>+${Math.round(cn.pw * 100)}%</b></span>${compCost(cn) ? `<span class="num s"${TIPA('金幣', '傭金', '出發時付給' + cn.name)}>${IC('金幣', 2)}<b>${fmt(compCost(cn))}</b></span>` : ''}</div><button class="pb ns mrm" data-cmp="" aria-label="拿掉同伴">${IC('刪除', 2)}</button></div>`
+        : cn ? `<div class="pb mslot g">${who(cn)}<div><b class="f22">${esc(cn.name)}</b><span class="num s cg"${TIPA('戰力', '同伴', cTip(cn) + '。回來要休息 ' + COMP_CD + ' 個月才能再帶')}>${IC('戰力', 2)}<b>${cTag(cn)}</b></span>${compCost(cn) ? `<span class="num s"${TIPA('金幣', '傭金', '出發時付給' + cn.name)}>${IC('金幣', 2)}<b>${fmt(compCost(cn))}</b></span>` : ''}</div><button class="pb ns mrm" data-cmp="" aria-label="拿掉同伴">${IC('刪除', 2)}</button></div>`
         : `<div class="mslot e"${TIPA('一起出任務', '同伴', '同伴越強越好打，但同伴也可能受傷')}>${IC('加號', 3)}<span class="f16 mu">選同伴</span></div>`}
     </div>
-    ${showComp ? (comps.length ? `<div class="mpicks">${comps.map(n => `<button class="pb mpick${mComp === n.id ? ' g' : ''}" data-cmp="${mComp === n.id ? '' : n.id}">${who(n, 's')}<span><b class="f16">${esc(n.name)}</b><b class="f16 cg">+${Math.round(n.pw * 100)}%</b>${compCost(n) ? `<span class="num s">${IC('金幣', 1)}<b class="f14">${fmt(compCost(n))}</b></span>` : ''}</span></button>`).join('')}</div>`
+    ${showComp ? (comps.length || cools.length ? `<div class="mpicks">${comps.map(n => `<button class="pb mpick${mComp === n.id ? ' g' : ''}" data-cmp="${mComp === n.id ? '' : n.id}">${who(n, 's')}<span><b class="f16">${esc(n.name)}</b><b class="f16 cg">${cTag(n)}</b>${compCost(n) ? `<span class="num s">${IC('金幣', 1)}<b class="f14">${fmt(compCost(n))}</b></span>` : ''}</span></button>`).join('')}${cools.map(n => `<button class="pb mpick" disabled>${who(n, 's')}<span><b class="f16">${esc(n.name)}</b><b class="f14 mu">休息中，再 ${compCdLeft(n)} 月</b></span></button>`).join('')}</div>`
       : `<div class="f14 mu">交情到「朋友」以上的人，才願意陪著出任務</div>`) : ''}
     ${teamPicker(o)}
     <div class="mst">${st.map(([c, t]) => `<span class="pb ns mchip"${TIPA(stIc(t), stTx(t), '他現在的狀況')}>${IC(stIc(t), 2)}<b class="${c === 'r' ? 'cr' : c === 'o' ? 'co' : c === 'g' ? 'cg' : ''}">${esc(stTx(t))}</b></span>`).join('')}</div>
@@ -820,7 +827,7 @@ function openMission(o, keep){
 function enqueue(o){
   closeMission();
   if (S.queue.length >= Q_MAX) { toast('排程滿了'); return; }
-  S.queue.push({ ...o, kind:o.ag ? 'ag' : 'offer', share:o.share || .1, comp:canFightComp(o) ? mComp : null, team:mTeam.length ? mTeam.slice() : null }); mTeam = [];
+  S.queue.push({ ...o, kind:o.ag ? 'ag' : 'offer', share:o.share || .1, comp:canFightComp(o) ? mComp : null, team:mTeam.length && !o.ug ? mTeam.slice() : null }); mTeam = [];
   if (o.ag) S.agTasks = S.agTasks.filter(x => x.id !== o.id); else S.offers = S.offers.filter(x => x.id !== o.id);
   queueComment(); renderAll();
 }
@@ -833,12 +840,13 @@ function queueComment(){
   else if (S.queue.some(it => it.ag === 'trial')) say(pickS(['試藥……真的安全嗎', '拿我的身體去試藥喔？']));
   else if (S.queue.some(it => it.kind === 'rest') && maxRun >= 2) { if (chance(.5)) say('謝謝你幫我排休'); adj('trust', 1); }
 }
-function refreshAg(){
-  const h = H(), rk = rkx(); S.agDay = S.day; S.agTasks = S.agTasks.filter(it => S.day <= it.until);
+const AG_POOL0 = ['endorse', 'variety', 'meet', 'arena', 'trial', 'smith', 'coach', 'charity', 'herb', 'patrol', 'spy', 'border', 'hunt', 'harvest', 'banquet'];
+function refreshAg(n){   // v18.55：n＝這次要幾件（公會委託刷新時一起出，佔 40%）；一般的事務所任務整批換新，地下委託、升格考核留著
+  if (n == null) return; const h = H(), rk = rkx(); S.agDay = S.day; S.agTasks = S.agTasks.filter(it => S.day <= it.until && (it.ug || !AG_POOL0.includes(it.ag)));
   const pool = ['endorse', 'variety', 'meet', 'arena', 'trial', 'smith', 'coach', 'charity', 'herb', 'patrol']; if (rk >= 1) pool.push('spy', 'border'); if (rk >= 2) pool.push('hunt', 'border');
   if ([9, 10].includes(S.day % 12 + 1)) pool.push('harvest', 'harvest'); if (stageOf() >= 2) pool.push('banquet');   // v17.90
-  const n = 3 + ((S.office.intel || 0) >= 1 ? 1 : 0), m = 1 + rk * .3, P = power(h);
-  for (let i = 0; i < n && S.agTasks.length < 6; i++) { const k = pick(pool), A = AGT[k];
+  const m = 1 + rk * .3, P = power(h);
+  for (let i = 0; i < n; i++) { const k = pick(pool), A = AGT[k];
     const zz = k === 'herb' && zoneOpen(1) && chance(.5) ? 1 : A.z;
     S.agTasks.push({ id:S.day * 100 + i + 50, ag:k, req:A.req || 0, n:k === 'herb' ? `採集藥草（${ZONES[zz].n}）` : A.n, days:A.days, D:A.dk ? Math.round(P * rand(A.dk[0], A.dk[1])) : 0, z:zz, fame:Math.round(A.fame * .6 * m), gold:Math.round(A.gold * .6 * m * (1 + h.lv / 20)), share:.1, until:S.day + ri(6, 12) }); }
   $('dQuest').classList.add('on');
@@ -874,6 +882,7 @@ function prepComp(h, it){
   }
   if (n && n.role === 'merc') { const c = compCost(n); if (S.gold < c) { sys(`金庫不夠付${n.name}的傭金，${h.name}一個人出發`); n = null; } else { S.gold -= c; affAdd(n.id, 3); } }
   if (n && n.role !== 'merc' && danger(ratio(h, it.D)).i === 2 && n.aff < 70 && chance(.5)) { ev('warn', '婉拒', `${n.name}說這趟太危險，沒辦法陪${h.name}去`); n = null; }
+  if (n) n.compCd = S.day + Math.max(1, it.days || 1) + COMP_CD;   // v18.55：回來後休息 COMP_CD 個月才能再帶
   return { ...it, comp:n ? n.id : null };
 }
 // 同伴的下場
@@ -941,7 +950,7 @@ function newAgEnd(h, o){ const g = t => ev('good', o.req ? '委託完成' : '事
   if (o.ag === 'coach') { gainExp(expNeed(h.lv) * .2); S.coachUp = S.day + 12; S.aPoolDay = -99; affAdd('guild', 2); adj('mood', hx(h, 'A') > .5 ? 6 : 0); g(`「${o.n}」完成，有新人說想來你的事務所`); }
   if (o.ag === 'charity') { repAdd(3, '慈善義賣', true); if ((S.infamy || 0) > 0) S.infamy = Math.max(0, S.infamy - 5); adj('mood', hx(h, 'A') > .5 ? 8 : 2); g(`「${o.n}」完成，村民都說你的事務所很有心`); }
   if (o.ag === 'banquet') { const st = dw(h, 'status'); adj('mood', st ? 12 : hx(h, 'X') < .4 ? -4 : 4); adj('stress', hx(h, 'X') < .4 ? 6 : 0); g(`「${o.n}」結束，貴族們記住了${h.name}的名字`); if (!offline) say(st ? '跟貴族一起吃飯耶！' : pickS(['好多規矩……累死了', '菜很好吃'])); }
-  if (o.ag === 'herb') { S.herbDisc = S.day + 6; g(`「${o.n}」完成，之後半年診所的小藥水打七折`); }
+  if (o.ag === 'herb') { S.herbDisc = S.day + 6; g(`「${o.n}」完成，之後半年診所的藥水（三種，含自己做）都打七折`); }
   if (o.ag === 'harvest') { S.npcs.forEach(n => { if (n.alive && !n.dark) n.aff = Math.min(100, n.aff + 1); }); adj('mood', 4); g(`「${o.n}」完成，全村的人都很感謝${h.name}`); }
   if (o.ag === 'patrol') { if (offline && chance(.35)) thiefCaught(h, true); g(`「${o.n}」結束，村子平安無事`); }
 }
@@ -1229,7 +1238,6 @@ function dayEnd(){
   if (exp.length) { exp.forEach(it => addFame(-Math.round((it.fame || 0) * .3))); if (!offline) ev('warn', '逾期', `${exp.map(it => `「${it.n}」`).join('、')}過了期限沒做，委託方很不滿`); S.queue = S.queue.filter(it => !exp.includes(it)); }
   S.agTasks.filter(it => it.ug && S.day >= it.until).forEach(ugSkipped);   // v17.99：地下委託放著不接 → 地下商會越來越不耐煩
   S.agTasks = S.agTasks.filter(it => S.day < it.until);
-  if (S.day - (S.agDay ?? -99) >= 6) refreshAg();
   scandalTick();
   crisisTick();
   // 社會比較：同期勇者的近況
@@ -1896,8 +1904,8 @@ function heroShop(){
       while ((h[f] || 0) < want && h.wallet >= pr * mul) { h.wallet -= pr; h[f] = (h[f] || 0) + 1; } };
     const e = h.goal === 'etf';   // 存錢的：錢要比較多才買
     buy('pots', W[0], potP(), e ? 3 : 1.5);
-    buy('staPots', W[1], STA_POT_PRICE, e ? 3 : 2);
-    if (typeof skMinCost !== 'function' || skMinCost(h)) buy('mpPots', W[2], MP_POT_PRICE, e ? 4 : 3); }   // 沒有要魔力的技能就不買魔力藥水
+    buy('staPots', W[1], staPotP(), e ? 3 : 2);
+    if (typeof skMinCost !== 'function' || skMinCost(h)) buy('mpPots', W[2], mpPotP(), e ? 4 : 3); }   // 沒有要魔力的技能就不買魔力藥水
   const docC = 80 + h.lv * 20;
   if (h.health < (h.goal === 'health' ? 75 : 45) && h.wallet >= docC * (h.goal === 'etf' ? 2 : 1)) { h.wallet -= docC; h.health = clamp(h.health + 35, 0, 100); if (h.bedDays > 0) h.bedDays--; ev('warn', '自己看病', `${h.name}自己掏錢去看了醫生`); if (h.goal === 'health') clue('身體一點小狀況就去看醫生'); }
   // v18.6：裝備只從寶箱開，勇者不會自己買裝備

@@ -69,7 +69,7 @@ const MPC = { warrior:.8, archer:1, thief:1, mage:1.6 };
 const maxMp = h => Math.round((20 + h.lv * 2) * (MPC[h.cls] || 1) + (hStats(h).mpx || 0));
 // v18.44（12/1 19:30～19:50 開發者「有魔力就盡量用技能」「睡覺不補滿血量也是，跟體力一樣依照時間慢慢回」「魔力、血量、體力藥水放商店，勇者跟玩家都可以買；血量最便宜、再來體力、再來魔力」→「開工」）
 const MP_SLEEP = .10, MP_AWAKE = .03, HP_SLEEP = .08, HP_REST = .04, HP_AWAKE = .01;   // 每遊戲小時回最大值的幾成
-const STA_POT_PRICE = 50, MP_POT_PRICE = 80, STA_POT_V = 30, MP_POT_V = .5;   // 體力藥水 +30、魔力藥水回 5 成；血量藥水沿用 POT_PRICE 30、回 4 成；身上各最多 POT_MAX 瓶
+const STA_POT_PRICE = 50, MP_POT_PRICE = 80, STA_POT_V = 30, MP_POT_V = .5, staPotP = () => Math.round(STA_POT_PRICE * potDisc()), mpPotP = () => Math.round(MP_POT_PRICE * potDisc());   // v18.55：診所折扣三種都算   // 體力藥水 +30、魔力藥水回 5 成；血量藥水沿用 POT_PRICE 30、回 4 成；身上各最多 POT_MAX 瓶
 const skMinCost = h => { const L = [...(SKILL[h.cls] || []), ...(h.br && SKILL[h.br] ? SKILL[h.br] : [])].map(x => SKCOST[x[0]]).filter(v => v > 0); return L.length ? Math.min(...L) : 0; };
 // 打怪中：魔力不夠放技能就喝魔力藥水；體力少於 20 喝體力藥水（回傳 true＝這次喝了，畫面跳字用）
 function mpDrink(h, MX){ const c = skMinCost(h); if (!c || (h.mpPots || 0) <= 0 || (h.mpv ?? MX) >= c) return false; h.mpPots--; h.mpv = Math.min(MX, (h.mpv || 0) + MX * MP_POT_V); return true; }
@@ -85,7 +85,7 @@ function hpMpTick(h, hr, dt){
   const rest = ['rest', 'bed', 'slack', 'strike'].includes(h.act) || (!offline && typeof V !== 'undefined' && V.inside === 'home');
   h.hp = Math.min(1, h.hp + (sl ? HP_SLEEP : rest ? HP_REST : HP_AWAKE) * hrs); }
 const SKCOST = { 重擊:5, 偷襲:5, 二連射:5, 火球:5, 鐵壁:8, 旋風斬:12, 突刺:8, 龍之咆哮:12, 犧牲:20, 箭雨:8, 暴風箭雨:20, 瞄準:8, 致命一箭:20, 爆炎:6, 隕石:10, 冰凍:8, 暴風雪:20,
-  治癒:8, 淨化:12, 影分身:8, 背刺:12, 煙霧彈:8, 金錢鏢:20 };
+  治癒:8, 淨化:12, 影分身:8, 背刺:12, 煙霧彈:8, 金錢鏢:20, 逆守之刃:10 };   // v18.55：逆守之刃
 
 // ---------- 掉落 ----------
 const rollChestT = z => wpick(CHEST_Z[clamp(z, 0, 6)]);
@@ -416,13 +416,13 @@ function matReqGive(id){ const q = (S.mreq || []).find(x => x.id === id); if (!q
 
 // ---------- v18.48 診所做藥水：素材＋一點金幣，比直接買便宜（花錢頁「照顧」，三種藥水下面） ----------
 const POT_RCP = [{ n:'血量藥水', f:'pots', m:[['0_0', 2]], g:10 }, { n:'體力藥水', f:'staPots', m:[['0_1', 2], ['1_1', 1]], g:10 }, { n:'魔力藥水', f:'mpPots', m:[['1_0', 2], ['2_0', 1]], g:15 }];
-const potIc = i => IC(['照顧', '體力藥水', '魔力藥水'][i], 2);
+const potIc = i => IC(['照顧', '體力藥水', '魔力藥水'][i], 2), rcpG = r => Math.round(r.g * potDisc());   // v18.55：做藥水的工錢也打折
 function potCraftView(h){ const M = S.mat || {};
   return `<div class="pb ofc"><div class="ofr" style="gap:6px">${IC('醫務室', 2)}<b class="f16">診所做藥水</b><span class="rsp"></span><span class="f14 mu">用素材做，比買便宜</span></div>
-    ${POT_RCP.map((r, i) => { const full = (h[r.f] || 0) >= POT_MAX, lack = r.m.find(([k, n]) => (M[k] || 0) < n), dis = full || !!lack || S.gold < r.g;
+    ${POT_RCP.map((r, i) => { const full = (h[r.f] || 0) >= POT_MAX, lack = r.m.find(([k, n]) => (M[k] || 0) < n), dis = full || !!lack || S.gold < rcpG(r);
       return `<div class="ofr zr" style="gap:6px;flex-wrap:wrap">${potIc(i)}<b class="f16" style="min-width:72px">${r.n}</b>
-        <span class="f14" style="flex:1;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center">${r.m.map(([k, n]) => `<span style="white-space:nowrap">${matImgTag(k, 24)}<b class="${(M[k] || 0) >= n ? 'cg' : 'cr'}">${M[k] || 0}/${n}</b></span>`).join('')}<span style="white-space:nowrap">＋${r.g} 金</span></span>
+        <span class="f14" style="flex:1;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center">${r.m.map(([k, n]) => `<span style="white-space:nowrap">${matImgTag(k, 24)}<b class="${(M[k] || 0) >= n ? 'cg' : 'cr'}">${M[k] || 0}/${n}</b></span>`).join('')}<span style="white-space:nowrap">＋${rcpG(r)} 金</span></span>
         <button class="pb au" data-b="mt_p_${i}" ${dis ? 'disabled' : ''} style="min-width:64px;min-height:44px;font-size:15px">${full ? '帶滿了' : '做一瓶'}</button></div>`; }).join('')}
     <div class="f14 mu" style="margin-top:4px">做好直接放到${esc(h.name)}身上（各最多 ${POT_MAX} 瓶）</div></div>`; }
-function potCraft(i){ const h = H(), r = POT_RCP[i], M = S.mat || {}; if (!r || (h[r.f] || 0) >= POT_MAX || S.gold < r.g || r.m.some(([k, n]) => (M[k] || 0) < n)) return;
-  r.m.forEach(([k, n]) => matTake(k, n)); S.gold -= r.g; finAdd('shop', -r.g); h[r.f] = (h[r.f] || 0) + 1; toast(`做好一瓶${r.n}`); }
+function potCraft(i){ const h = H(), r = POT_RCP[i], M = S.mat || {}, g = r ? rcpG(r) : 0; if (!r || (h[r.f] || 0) >= POT_MAX || S.gold < g || r.m.some(([k, n]) => (M[k] || 0) < n)) return;
+  r.m.forEach(([k, n]) => matTake(k, n)); S.gold -= g; finAdd('shop', -g); h[r.f] = (h[r.f] || 0) + 1; toast(`做好一瓶${r.n}`); }

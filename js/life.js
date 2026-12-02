@@ -317,7 +317,7 @@ function teamMul(o){
   return 1 + t.map(arById).filter(Boolean).reduce((s, a) => s + power(a) * .6, 0) / hp;
 }
 function teamPicker(o){   // 只看主力自己（不算隊友）的危險度：2 顆骷髏以上才能組隊
-  const as = AR().filter(teamOk); if (!as.length || !o.D || danger(ratio(H(), o.D)).i < 1) return '';
+  const as = AR().filter(teamOk); if (!as.length || !o.D || o.ug || danger(ratio(H(), o.D)).i < 1) return '';   // v18.55：地下委託不能帶人
   mTeam = mTeam.filter(id => as.some(a => a.uid === id));
   return `<div class="msec f14 mu">帶旗下藝人一起去（最多 2 位，每人分走${pron(H())}那份的 20%）</div><div class="mpicks">${as.map(a => { const on = mTeam.includes(a.uid);
     return `<button class="pb mpick${on ? ' g' : ''}" data-tm="${a.uid}"><span class="mfc s">${pimg(a)}</span><span><b class="f16">${esc(a.name)}</b><b class="f16 cg">+${Math.round(power(a) * .6 / Math.max(1, power(H())) * 100)}%</b></span></button>`; }).join('')}</div>`;
@@ -828,7 +828,7 @@ function startPick(){
 }
 function pickHero(i){
   const c = S.pick && S.pick[i]; if (!c) return; S.hero = c; S.pick = null; $('end').classList.remove('on'); S.paused = false;
-  refreshOffers(); refreshAg();
+  refreshOffers();
   const h = H();
   sys('第 1 代');
   sys(`你成為了新人勇者「${h.name}」的經紀人`);

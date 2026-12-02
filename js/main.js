@@ -283,7 +283,7 @@ function boot(){
     if (H().act === 'dying') { reDie = true; S.paused = true; dyingLeft = Math.max(3, H().dyingLeft ?? 15); }   // v17.96：瀕死時關掉重開，還是回到瀕死畫面、倒數接著算（原本直接改成重傷＝必定活下來）
     else { const base = S.lastSave; syncClock().then(() => { if (!$('mission').classList.contains('on')) { catchUp(base); renderFeed(); renderAll(); } }); } }
   else {
-    newGame(); S.hero = newHero(); refreshOffers(); refreshAg();
+    newGame(); S.hero = newHero(); refreshOffers();
     S.paused = true; setTimeout(() => startPick(), 50);   // v18：一開始自己選勇者（四種職業各一位、最基本數值）
   }
   const h = H(); if (['dead', 'retired', 'left'].includes(h.act)) { openEnd(); }

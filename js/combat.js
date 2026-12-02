@@ -79,16 +79,21 @@ function hStats(h){
   s.atk = atk; s.hp = hp; s.crd = b ? b.crd : 2; s.br = b ? h.br : null; s.job = job;
   return s;
 }
+// v18.55：28 種怪的平均打空機率（怪物閃避 − 命中，最少 0）
+const missAvg = hit => { const L = MON2.flat(); return L.reduce((a, r) => a + Math.max(0, r[5] - hit / 100), 0) / L.length; };
 // 戰力＝√（每次交手平均傷害 × 耐打度），Lv1 平均約 12
 const PW_REF = 4.0634;
-function power2(h){
-  const s = hStats(h), swings = 2 * (1 + s.aspd / 100), cmb = s.cmb / 100;   // v18.14：攻速＝同樣時間出手比較多次
+function power2(h, sx){   // v18.55：sx＝另外給的能力（夥伴加成試算用）
+  const s = sx || hStats(h), swings = 2 * (1 + s.aspd / 100), cmb = s.cmb / 100;   // v18.14：攻速＝同樣時間出手比較多次
   let out = s.atk * swings * (1 + s.cri / 100 * (s.crd - 1)) * (s.br === 'hunter' ? 1 / (1 - cmb) : 1 + cmb);
   if (s.br === 'fire') out *= 1.15;
   // v18.44（開發者「魔力、命中也算進戰力」）：命中＝打中率（怪物平均閃避一成；命中 0 照舊、10 以上最多 +11%）；魔力＝一天能放幾次技能（只算裝備多的魔力，同等級沒裝備的人照舊）
-  out *= (1 - Math.max(0, .1 - s.hit / 100)) / .9;
+  // v18.55（12/2 開發者「勇者戰力細算，需包含所有附加能力值」）：每一點附加能力都要算進去——
+  // 命中：照 28 種怪真的閃避率算平均打空（原本超過 10 就不算）；魔力：多的魔力一直有用（原本封頂 5 成就不算）；逆守之刃也算
+  out *= (1 - missAvg(s.hit)) / (1 - missAvg(0));
   if (typeof maxMp === 'function' && typeof skMinCost === 'function') { const mc = skMinCost(h);
-    if (mc) { const N = 10.5 / (STEP / DAY_SEC * 24) * (1 + s.aspd / 100), r = m => Math.min(.5, 1.1 * m / (mc * N)), M = maxMp(h); out *= (1 + r(M)) / (1 + r(Math.max(0, M - (s.mpx || 0)))); } }
+    if (mc) { const N = 10.5 / (STEP / DAY_SEC * 24) * (1 + s.aspd / 100), r = m => .5 * (1 - Math.exp(-2.2 * m / (mc * N))), M = maxMp(h); out *= (1 + r(M)) / (1 + r(Math.max(0, M - (s.mpx || 0)))); } }
+  if (s.br === 'knight') out *= 1 + .5 * s.df / 200;   // 逆守之刃：大約一半的出手有加成
   let take = (1 - s.df / 100) * (1 - s.eva / 100) * (1 - s.blk / 100 * (s.br === 'knight' ? .8 : .7));
   if (s.br === 'ice' || s.br === 'lancer') take *= .85;
   const tough = s.hp / take * (1 + s.reg / 100 * 2);
@@ -140,7 +145,9 @@ const SKILL = {
   assassin:[['影分身', '每 10 次交手，之後 4 次攻速 +50%'], ['背刺', '每 4 次交手，那一下必定爆擊'], ['三連飛鏢', '傷害 ×1.25']],
   rogue:[['煙霧彈', '每 10 次交手，之後 4 次閃避 +40%'], ['神偷', '打倒怪三成機率再多拿半份金幣'], ['金錢鏢', '每 6 次交手花 20 金丟一發 ×3']],
 };
-const skillsOf = h => [...SKILL[h.cls], ...(h.job && h.br ? SKILL[h.br].slice(0, h.job) : [])];
+// v18.55（12/2 開發者「防禦力高的職業，轉職後給予依照防禦力來計算攻擊的技能」）：騎士這條（防禦最高）二轉起多一招
+const SKILL_X = { knight:[['逆守之刃', '主動：防禦的一半變成攻擊加成（防禦 40% → 攻擊 +20%），持續 3 次出手；防禦不會變少']] };
+const skillsOf = h => [...SKILL[h.cls], ...(h.job && h.br ? SKILL[h.br].slice(0, h.job) : []), ...(h.job && h.br && SKILL_X[h.br] ? SKILL_X[h.br] : [])];
 
 // 附近圍上來的怪（不含正在打的那隻）：勇者打怪時，同一區、AGGRO_R 以內的怪都會主動上來打（離線時沒有畫面，順便把稍遠的拉近一點）
 function mobOf(h, tg){ const now = performance.now();
@@ -203,6 +210,7 @@ function step2(){
   const MX = maxMp(h); h.mpMax = MX; if (h.mpv == null) h.mpv = MX; if (mpDrink(h, MX)) fx.mpPot = 1; if (staDrink(h)) fx.staPot = 1;   // v18.44：魔力照時間回（hpMpTick），不夠就喝藥水
   const FIRED = {}, use = t => { const c = SKCOST[t] || 0; if (h.mpv < c) return false; h.mpv -= c; sk(t); FIRED[t] = 1; return true; }, tryUse = (N, t) => Math.random() < skP(N, t) && use(t);
   if (br === 'knight' && !(st.blk > 0) && tryUse(5, '鐵壁')) { st.blk = 4; }
+  if (br === 'knight' && !(st.rv > 0) && tryUse(5, '逆守之刃')) { st.rv = 3; }   // v18.55：逆守之刃：接下來 3 次出手，防禦的一半加到攻擊
   if (br === 'assassin' && !(st.spd > 0) && tryUse(5, '影分身')) { st.spd = 4; }
   if (br === 'rogue' && !(st.eva > 0) && tryUse(5, '煙霧彈')) { st.eva = 4; }
   if (br === 'lancer' && L30 && !(st.nc > 0) && tryUse(5, '龍之咆哮')) { st.nc = 4; }
@@ -220,6 +228,7 @@ function step2(){
   if (br === 'sword' && L30 && tryUse(3, '旋風斬')) { sw += 2; }
   if (M.fx === 'ink' && chance(.1)) sw = Math.max(0, sw - 1);
   let mult = 1;
+  if (st.rv > 0 && sw > 0) { mult *= 1 + s.df / 200; st.rv--; }   // v18.55：逆守之刃
   if (br === 'lancer' && L45 && tryUse(5, '犧牲')) { h.hp -= .1 / TEMPO; mult = 2.5; }
   if (br === 'assassin' && L45) mult *= 1.25;
   const hit = (mul, crit0, noMiss) => {   // 打一下；回傳傷害
@@ -431,14 +440,14 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
     const cd = N => n % (2 * N) === 2 * N - 1, cd3 = cd(3); for (const k in F) delete F[k]; mp = Math.min(MPX, mp + MPX * MP_AWAKE * (STEP / DAY_SEC * 24) / aspNow);   // v18.44：醒著每小時回 3%
     if (mpc && mpots > 0 && mp < mpc) { mpots--; mp = Math.min(MPX, mp + MPX * MP_POT_V); }
     aspNow = 1 + Math.min(90, s.aspd + (st.spd ? 50 : 0)) / 100; macc += 1 / aspNow; const atkTurn = macc >= 2 - 1e-9; if (atkTurn) macc -= 2; const aN = an; if (atkTurn) an++;   // 怪物照時間出手
-    if (br === 'knight' && !(st.blk > 0) && tu(5, '鐵壁')) st.blk = 4; if (br === 'assassin' && !(st.spd > 0) && tu(5, '影分身')) st.spd = 4; if (br === 'rogue' && !(st.eva > 0) && tu(5, '煙霧彈')) st.eva = 4;
+    if (br === 'knight' && !(st.blk > 0) && tu(5, '鐵壁')) st.blk = 4; if (br === 'knight' && !(st.rv > 0) && tu(5, '逆守之刃')) st.rv = 3; if (br === 'assassin' && !(st.spd > 0) && tu(5, '影分身')) st.spd = 4; if (br === 'rogue' && !(st.eva > 0) && tu(5, '煙霧彈')) st.eva = 4;
     if (br === 'lancer' && L30 && !(st.nc > 0) && tu(5, '龍之咆哮')) st.nc = 4; if (br === 'ice' && tu(4, L45 ? '暴風雪' : '冰凍')) st.nc = Math.max(st.nc, L45 ? 4 : 2);
     if (br === 'priest' && L30 && !(st.pure > 0) && tu(4, '淨化')) { st.pure = 2; poison = []; } const pure = st.pure > 0;
     let sw = frozen > 0 ? 0 : 1; frozen = Math.max(0, frozen - 1);
     const rf = RANGED(h) && first; if (br === 'lancer' && first) sw += TEMPO; if (rf) sw++;   // v18.43：遠程先手一下、傷害不減半
     if (h.cls === 'archer' && tu(4, '二連射')) sw += 2; if (br === 'hunter' && tu(4, L45 ? '暴風箭雨' : '箭雨')) sw += L45 ? 4 : 2; if (br === 'sword' && L30 && tu(3, '旋風斬')) sw += 2;
     if (cur.fx === 'ink' && chance(.1)) sw = Math.max(0, sw - 1);
-    let mult = 1; if (br === 'lancer' && L45 && tu(5, '犧牲')) { hp -= .1 / TEMPO; mult = 2.5; } if (br === 'assassin' && L45) mult *= 1.25;
+    let mult = 1; if (st.rv > 0 && sw > 0) { mult *= 1 + s.df / 200; st.rv--; } if (br === 'lancer' && L45 && tu(5, '犧牲')) { hp -= .1 / TEMPO; mult = 2.5; } if (br === 'assassin' && L45) mult *= 1.25;
     const hit = (mul, cr0) => { if (!pure && Math.random() < Math.max(0, cur.ev - s.hit / 100)) return; let d = s.atk * rand(.8, 1.2) * mul * (br === 'sword' && hp < .5 ? 1.3 : 1);
       const cr = cr0 != null ? cr0 : Math.random() < (s.cri + (br === 'xbow' && L30 ? 10 : 0)) / 100; if (cr) d *= s.crd;
       if (br === 'fire') { d *= 1.15; poi = true; } if (br === 'priest' && cur.ud) d *= 2;
@@ -488,7 +497,10 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
 }
 const zMon = (z, i) => { const r = MON2[z][i]; return { nm:r[0], hp:r[2] * MON_HPX, atk:r[3] * MON_ATKX, df:r[4], ev:r[5], sp:r[6], ud:r[9], fx:r[10] }; };
 const zRand = z => { const x = Math.random(), i = x < .4 ? 0 : x < .7 ? 1 : x < (z === 2 ? .8 : .9) ? 2 : 3; return zMon(z, i); };
-function missionStats(h, o){ const s = Object.assign({}, hStats(h)), cm = (o.comp ? compMul(o.comp) : 1) * (typeof teamMul === 'function' ? teamMul(o) : 1); s.atk *= cm; s.hp *= Math.sqrt(cm); return s; }
+// v18.55：夥伴分兩種：戰鬥夥伴（compFights）一起打（live＝當場打時自己出手，不算進勇者攻擊；離線模擬照舊當成攻擊 × 1＋強度），村民照職業加一項能力（compApply）
+function missionStats(h, o, live){ const cn = o.comp && npc(o.comp), fc = cn && cn.alive && compFights(cn);
+  const s = compApply(Object.assign({}, hStats(h)), cn && cn.alive ? cn : null), cm = (fc ? 1 + (cn.pw || 0) : 1) * (typeof teamMul === 'function' ? teamMul(o) : 1);
+  s.atk *= live && fc ? cm / (1 + (cn.pw || 0)) : cm; s.hp *= Math.sqrt(cm); return s; }
 // 委託：每天 4 隻該區的怪，最後一天多一隻頭目；難度 k＝委託難度 ÷ 該區建議戰力。魔王：照魔王的數字，最多打 2 天
 function simMission(h, o){
   const s = missionStats(h, o);
@@ -561,7 +573,7 @@ function mStep(){
   const L = o.lv, cur = L.q[L.fi]; if (!cur) return;
   const mob = sc.mobs.find(m => m.fi === L.fi && !m.kt && !m.fl); if (!mob) return;
   if (Math.abs(Math.abs(h.x - mob.x) - scnGap(sc)) > 8 || Math.abs(h.y - (mob.y + 4)) > 8) return;   // 還沒走到怪物面前
-  const s = tempoS(missionStats(h, o)); if (typeof entrustP === 'function') s.atk *= 1 + entrustP(h);   // 託付：打得比較用力（v18.40：傷害 ÷TEMPO）
+  const s = tempoS(missionStats(h, o, true)); if (typeof entrustP === 'function') s.atk *= 1 + entrustP(h);   // v18.55：戰鬥夥伴自己出手（下面），不算進勇者攻擊   // 託付：打得比較用力（v18.40：傷害 ÷TEMPO）
   const br = s.br, j = s.job, L30 = j >= 2, L45 = j >= 3, n = L.n++, cd = N => n % (2 * N) === 2 * N - 1, cd2 = cd(2), cd3 = cd(3), cd4 = cd(4), cd5 = cd(5), now = performance.now();   // v18.12：一次交手 1 下
   if (h.skDay !== S.day) { h.skDay = S.day; h.sk = { heal:2, guard:1, blk:0, spd:0, eva:0, nc:0 }; if (h.mpv == null) h.mpv = maxMp(h); }   // v18.44：魔力不再每天補滿
   const st = h.sk, MX = maxMp(h), asp = 1 + Math.min(90, s.aspd + (st.spd > 0 ? 50 : 0)) / 100; h.aspdC = asp;   // v18.14：攻速
@@ -570,6 +582,7 @@ function mStep(){
   const fx = { t:now, tg:mob, mis:1, kill:0, hurt:0, hp0:h.hp, hits:[], took:[], heal:0, seg:[{ x:mob.x, y:mob.y, m:mob, mhp0:clamp(L.mhp / cur.hp, 0, 1), mmax:cur.hp, from:0 }], skill:null }; HFX = fx;
   const sk = t => { if (!fx.skill) fx.skill = t; }, FIRED = {}, use = t => { const c = SKCOST[t] || 0; if (h.mpv < c) return false; h.mpv -= c; sk(t); FIRED[t] = 1; return true; }, tryUse = (N, t) => Math.random() < skP(N, t) && use(t);
   if (br === 'knight' && !(st.blk > 0) && tryUse(5, '鐵壁')) st.blk = 4;
+  if (br === 'knight' && !(st.rv > 0) && tryUse(5, '逆守之刃')) st.rv = 3;   // v18.55
   if (br === 'assassin' && !(st.spd > 0) && tryUse(5, '影分身')) st.spd = 4;
   if (br === 'rogue' && !(st.eva > 0) && tryUse(5, '煙霧彈')) st.eva = 4;
   if (br === 'lancer' && L30 && !(st.nc > 0) && tryUse(5, '龍之咆哮')) st.nc = 4;
@@ -582,7 +595,7 @@ function mStep(){
   if (br === 'hunter' && tryUse(4, L45 ? '暴風箭雨' : '箭雨')) sw += L45 ? 4 : 2;
   if (br === 'sword' && L30 && tryUse(3, '旋風斬')) sw += 2;
   if (cur.fx === 'ink' && chance(.1)) sw = Math.max(0, sw - 1);
-  let mult = 1; if (br === 'lancer' && L45 && tryUse(5, '犧牲')) { h.hp -= .1 / TEMPO; mult = 2.5; } if (br === 'assassin' && L45) mult *= 1.25;
+  let mult = 1; if (st.rv > 0 && sw > 0) { mult *= 1 + s.df / 200; st.rv--; } if (br === 'lancer' && L45 && tryUse(5, '犧牲')) { h.hp -= .1 / TEMPO; mult = 2.5; } if (br === 'assassin' && L45) mult *= 1.25;
   const P = [mob.x, mob.y]; let qN = 0;
   const hit = (mul, cr0) => { if (!pure && chance(Math.max(0, cur.ev - s.hit / 100))) { fx.hits.push({ miss:1, p:P, q:qN }); return; }
     let d = s.atk * rand(.8, 1.2) * mul * (br === 'sword' && h.hp < .5 ? 1.3 : 1); const cr = cr0 != null ? cr0 : chance((s.cri + (br === 'xbow' && L30 ? 10 : 0)) / 100); if (cr) d *= s.crd;
@@ -603,6 +616,9 @@ function mStep(){
     hit(mul, cr);
     if (chance((s.cmb + (br === 'hunter' && L30 ? 20 : 0)) / 100) && (br === 'hunter' ? combo < 4 : combo < 1)) { combo++; sw++; fx.hits[fx.hits.length - 1].cmb = 1; } }
   if (br === 'sword' && L30 && FIRED['旋風斬']) spl(s.atk * sw * .25);
+  { const cpn = o.comp && npc(o.comp);   // v18.55：戰鬥夥伴每次交手一起打一下（勇者攻擊 × 他的強度，一成爆擊）
+    if (cpn && cpn.alive && compFights(cpn) && L.mhp > 0 && !chance(cur.ev)) { const cr = chance(.1); let d = s.atk * (cpn.pw || 0) * rand(.8, 1.2) * (cr ? 2 : 1) * (1 - cur.df);
+      L.mhp -= d; fx.hits.push({ d:Math.max(1, Math.round(d)), crit:cr, p:P, q:1, cp:1 }); } }
   const scFx = () => { sc.fx = { t:now, tg:mob, kill:fx.kill ? 1 : 0, hurt:fx.hurt, dmg:1, hx:fx }; };
   if (L.mhp <= 0) {   // 打倒：下一隻上來（連鎖閃電把多的傷害留給下一隻）
     if (chance(DROP_CHEST * chestMul(h))) giveChest(h, rollChestT(o.z), o.z, `在${ZONES[o.z].n}`); if (chance(DROP_KEY)) gainKey(1);   // v18.15：任務裡打倒的怪也會掉寶箱、鑰匙
