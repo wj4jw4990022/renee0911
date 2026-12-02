@@ -1901,6 +1901,8 @@ function heroShop(){
   const docC = 80 + h.lv * 20;
   if (h.health < (h.goal === 'health' ? 75 : 45) && h.wallet >= docC * (h.goal === 'etf' ? 2 : 1)) { h.wallet -= docC; h.health = clamp(h.health + 35, 0, 100); if (h.bedDays > 0) h.bedDays--; ev('warn', '自己看病', `${h.name}自己掏錢去看了醫生`); if (h.goal === 'health') clue('身體一點小狀況就去看醫生'); }
   // v18.6：裝備只從寶箱開，勇者不會自己買裝備
+  // v18.54（12/2 開發者「勇者也會自己強化裝備，但不使用強化卷」）：每個月最多強化一級，用自己的錢＋倉庫的素材，只到鐵匠強化（不用卷軸）
+  if (typeof heroForge === 'function') heroForge(h, spare, offline);
   // 證照進修：自費進修
   const coachC = 150 + h.lv * 40;
   if (h.goal === 'cert' && spare() >= coachC * 1.3 && h.sta > 60 && ['idle', 'rest', 'home'].includes(h.act) && !h.trainDays && chance(.12)) {

@@ -191,6 +191,16 @@ function fixKey(){ if (!(S.keyBroken > 0) || S.gold < KEY_FIX) return; S.gold -=
 function forgeItem(slot){ const h = H(), it = gearOf(h)[slot]; if (!it || (it.f || 0) >= 10) return; const p = forgeP(it), need = forgeNeed(it); if (S.gold < p || forgeLack(need)) return; S.gold -= p; finAdd('smith', -p); need.forEach(x => matTake(x.k, x.n)); it.f = (it.f || 0) + 1;
   if (slot === 'w') h.wf = it.f; if (slot === 'body') h.af = it.f; affAdd('chen', 2); renderAll(); save(); }
 
+// v18.54：勇者自己強化（不用卷軸）。武器優先，再挑強化最少的；錢要夠多才捨得（看人生目標），素材從倉庫拿
+function heroForge(h, spare, off){ const g = gearOf(h), sm = typeof npc === 'function' ? npc('chen') : null; if (sm && !sm.alive) return;
+  const m = { cert:1.5, slash:1.5, health:2, filial:2.5, seiko:3, etf:4 }[h.goal] || 2;
+  const L = ['w', 'body', 'head', 'hand', 'foot', 'acc', 'acc2', 'sub'].filter(sl => g[sl] && (g[sl].f || 0) < 10)
+    .sort((a, b) => (g[a].f || 0) + (a === 'w' ? -.5 : 0) - ((g[b].f || 0) + (b === 'w' ? -.5 : 0)));
+  for (const sl of L) { const it = g[sl], p = forgeP(it), need = forgeNeed(it); if (forgeLack(need) || spare() < p * m) continue;
+    h.wallet -= p; need.forEach(x => matTake(x.k, x.n)); it.f = (it.f || 0) + 1; if (sl === 'w') h.wf = it.f; if (sl === 'body') h.af = it.f; affAdd('chen', 1);
+    ev('good', '自己強化', `${h.name}用自己的錢把${itemName(h, it)}強化到 +${it.f}（${fmt(p)} 金）`);
+    if (!off && chance(.5)) say(pickS(['去老陳那邊強化了一下，手感更好了', `${itemName(h, it)} +${it.f}！自己出的錢`, '存了一點錢，先拿去強化裝備']));
+    return; } }
 // ---------- 花錢頁「裝備」：身上的裝備（勇者站中間）＋能力＋寶箱（11/30 12:31～13:59 定案，草圖 design-wip design/ui/gear/sketch/layout6.png） ----------
 function lootView(h){
   S.ware = S.ware || []; h.bag = h.bag || []; const g = gearOf(h), dl = dollImg(h), sc = Math.max(2, Math.floor(130 / dl.h));
