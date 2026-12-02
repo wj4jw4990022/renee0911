@@ -627,7 +627,9 @@ function drawThings(now, view){
       else if (fx.hurt && p > .65 && p < .9) { kind = 'attack'; f = Math.min(2, Math.floor((p - .65) / .08)); } }
     else if (X.win && X.r >= 3) a = 0;
     if (a > 0) { ctx.globalAlpha = a; ctx.fillStyle = `rgba(242,193,78,${.3 * a})`; ctx.beginPath(); ctx.ellipse(e.x + dx, e.y + 4, monHalf(zoneMon(e.z)) + 4, 5, 0, 0, 7); ctx.fill(); drawMonster(ctx, zoneMon(e.z), e.x + dx, e.y + 4, kind, f, true, left); ctx.globalAlpha = 1; } }
-  if (mt.lost && ZONES[mt.lost.z].map === view) { const l = mt.lost; ctx.fillStyle = '#59a8ff'; ctx.fillRect(l.x - 3, l.y - 10, 6, 7); ctx.fillStyle = '#e8b98a'; ctx.fillRect(l.x - 2, l.y - 14, 5, 4); ctx.fillStyle = '#fff'; if (Math.floor(now / 400) % 2) { ctx.font = '10px sans-serif'; ctx.fillText('!', l.x + 4, l.y - 14); } }
+  if (mt.lost && ZONES[mt.lost.z].map === view) { const l = mt.lost, P = PXP['#b07a4a|lost'] || (PXP['#b07a4a|lost'] = { seed:'px#b07a4a|lost', name:'', sex:'m', age:30, _cloth:'#b07a4a' });   // v18.57：迷路的旅人改成褐色斗篷的 Kenney 小人＋疑惑泡泡（原本藍色方塊）
+    const ph = (now / 1000) % 8, k = ph < 3 ? ph / 3 : ph < 4 ? 1 : ph < 7 ? 1 - (ph - 4) / 3 : 0, mv = ph < 3 || (ph >= 4 && ph < 7);   // 左右慢慢走來走去（各 3 秒、停 1 秒）
+    drawSprite(ctx, P, Math.round(l.x - 6 + 12 * k), l.y, false, now, { moving:mv, left:ph >= 4 && ph < 8, scale:1, noEmo:true }); emoAt('疑惑', Math.round(l.x - 6 + 12 * k), l.y - 20, now); }
   if (mt.caravan) { const x = CARX, y = 150; ctx.fillStyle = '#e8dcc0'; ctx.fillRect(x - 12, y - 14, 24, 10); ctx.fillStyle = '#8a5a3a'; ctx.fillRect(x - 12, y - 4, 24, 4); ctx.fillStyle = '#3a2a1e'; ctx.fillRect(x - 9, y, 5, 5); ctx.fillRect(x + 4, y, 5, 5); ctx.fillStyle = '#c0a060'; ctx.fillRect(x + 14, y - 8, 8, 6);
     ctx.font = fz(9) + 'px Cubic11, sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText('商隊', x - 10, y - 17); }
 }
@@ -696,7 +698,7 @@ function drawMap(now){
         ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(hx0 - 12, hy0 + 4, 24, 3); ctx.fillStyle = hp > .5 ? '#6fcf97' : hp > .25 ? '#ffb347' : '#ff7b7b'; ctx.fillRect(hx0 - 12, hy0 + 4, 24 * clamp(hp, 0, 1), 3);
           if (h.mpMax) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(hx0 - 12, hy0 + 7.5, 24, 2); ctx.fillStyle = '#59a8ff'; ctx.fillRect(hx0 - 12, hy0 + 7.5, 24 * clamp((h.mpv ?? h.mpMax) / h.mpMax, 0, 1), 2); } }   // v18.6：魔力條
       if (SCN && view !== 'vil') drawScnHero(now, hx0, hy0);
-      if (h.mission && h.mission.comp && npc(h.mission.comp) && h.act === 'mission' && !MSPOT[h.mission.ag]) { ctx.fillStyle = '#c8b0ff'; ctx.fillRect(hx0 - 18, hy0 - 12, 7, 8); ctx.fillStyle = '#e8b98a'; ctx.fillRect(hx0 - 17, hy0 - 17, 5, 5); }
+      if (h.mission && h.mission.comp && npc(h.mission.comp) && h.act === 'mission' && !MSPOT[h.mission.ag] && view !== 'vil' && ride !== 'hide' && !lying) drawComp(h, npc(h.mission.comp), hx0, hy0, now);   // v18.57：夥伴改成他自己的 Kenney 小人（原本紫色方塊）
       ctx.globalAlpha = 1;
       if (view !== 'vil' && routineNow(h) === 'lunch') drawBento(hx0 + 5, hy0, now);   // v18.22：午餐的便當
       if (BUB.cur && BUB.h === h && BUB.cur.until > now) bub = [BUB.cur.t, hx0, hy0, lying ? 12 : 18];   // v18：名字移到腳下，泡泡貼頭頂   // v17.110：腳底＋頭頂高度（有名牌時在名牌上面）
@@ -1254,6 +1256,13 @@ function drawSprite(c, h, x, y, lying, now, opt){
 }
 
 function drawHero(c, x, y, lying, now, hh){ drawSprite(c, hh || H(), x, y, lying, now); }
+// v18.57（12/2 開發者確認草圖 design/ui/草圖_夥伴與迷路旅人.png）：任務中的夥伴站在勇者斜後方（背對怪物那邊 14、往下 3）。
+// 戰鬥夥伴輪到他打（HFX 裡的 cp 那一下）就揮一下；村民不打，偶爾冒開心泡泡
+function drawComp(h, n, hx, hy, now){ if (!n || !n.alive) return;
+  const fx = heroFx(h, now), foe = h.target || (fx && (fx.ghost || fx.tg)) || scnFoe(h, now), mv = Math.abs((h.tx ?? h.x) - h.x) > .6 || Math.abs((h.ty ?? h.y) - h.y) > .6;
+  const left = foe ? foe.x < hx : mv && (h.tx ?? h.x) < h.x - .6, d = left ? -1 : 1, fight = compFights(n);
+  let atkT = null; if (fight && fx && fx.hits) fx.hits.forEach((x, i) => { if (x.cp) atkT = fx.t + fxTm(fx)[i] - 130; });
+  drawSprite(ctx, n, Math.round(hx - d * 14), Math.round(hy + 3), false, now, { moving:mv, left, atkT, expr:fight ? 'normal' : 'happy', noEmo:fight }); }
 const monMix = (a, b, t) => { const p = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)); const [r1, g1, b1] = p(a), [r2, g2, b2] = p(b); return '#' + [r1 + (r2 - r1) * t, g1 + (g2 - g1) * t, b1 + (b2 - b1) * t].map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join(''); };
 // ================= v17.33：怪物換成 design/monsters 的定案圖（ART.mon，16×16，魔王 24×24，和勇者同比例 1 格＝1 世界單位） =================
 // 每區一個「族」z0～z6：雜魚 a、c，強敵 b、d，菁英 e（強敵 b 的菁英版）。同一族裡每隻怪用 seed 固定挑一種

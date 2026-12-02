@@ -361,7 +361,7 @@ function drawHuntFx(now){
   if (!fast) fx.hits.forEach((x, i) => { const a0 = age - tm[i]; if (a0 < 0 || a0 > HIT_LIFE) return;
     const [mx, my] = S2((x.p || [fx.tg.x])[0], (x.p || [0, fx.tg.y])[1]);
     const k = a0 / HIT_LIFE, a = fade(k), X = mx + (i % 2 ? 8 : -6), Y = my - 18 * z - k * RISE;
-    if (x.miss) dmgText('沒中', X, Y, '#d8d0c0', 14, a); else if (x.crit) critText(String(x.d), X, Y - 2, 32, a); else dmgText(String(x.d), X, Y, '#ffffff', 24, a); });
+    if (x.miss) dmgText('沒中', X, Y, '#d8d0c0', 14, a); else if (x.cp) dmgText(String(x.d), X + 10, Y + 6, '#ffe08a', x.crit ? 24 : 20, a); else if (x.crit) critText(String(x.d), X, Y - 2, 32, a); else dmgText(String(x.d), X, Y, '#ffffff', 24, a); });   // v18.57：夥伴的傷害淡黃字、偏右下
   // 被打的數字、閃避、格擋
   fx.took.forEach((x, j) => { const a0 = age - fxTook(fx) - j * HIT_GAP; if (a0 < 0 || a0 > HIT_LIFE) return;
     const k = a0 / HIT_LIFE, a = fade(k), X = hx + [0, 26, -26, 13, -13][j % 5], Y = hy - 21 * z - (fx.skill && age < 1100 ? 22 : 0) - (j % 2) * 8 - k * RISE;   // v18.4：被打的扣血顯示在勇者頭上
