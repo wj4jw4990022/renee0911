@@ -21,6 +21,8 @@
 
 已驗收的 5 張轉好後的大小：公會 82×59、民宅 51×44、旅館 81×63、噴水池 75×48、酒館 88×65 格（手機一個畫面約一棟半）。民宅同一張用程式換屋頂顏色，可以變出多種。
 
+**注意（06:42）：一張圖只畫一棟。** 一張畫三棟的話每棟分到的像素少，轉出來會比其他棟小一圈、細節也少。招牌不要用文字（例：空房的「出租」字轉小後看不清楚，以後翻成英日文也要重畫），改用圖案。
+
 ## 共用風格提示詞（每張都加在最前面）
 
 ```
@@ -57,15 +59,15 @@ Cozy rustic fantasy countryside village. Transparent background, single object c
 | 🟡 | 鐵匠鋪 | （06:38 收到 AI 圖，已轉好放進村莊，等開發者驗收） |
 | 🟡 | 裁縫店 | （06:38 收到 AI 圖，已轉好放進村莊，等開發者驗收） |
 | 🟡 | 商店 | （06:38 收到 AI 圖，已轉好放進村莊，等開發者驗收） |
-| ⬜ | 診所 | `a small village clinic. Clean white plaster walls, green tiled roof, a big red cross sign above the door, windows with little white curtains, a wooden bench by the door, potted medicinal herbs, a small sign with a potion bottle icon.` |
-| ⬜ | 空房（出租） | `a small empty cottage of the same style as the accepted cottage, but with closed wooden shutters, a little dusty, a wooden "FOR RENT" sign stuck in the ground in front, a bit of overgrown grass at the base.` |
+| 🟡 | 診所 | （06:41 收到，三棟畫在同一張圖，轉出來比其他棟小一圈：診所 48×40、空房 43×38、神殿 50×49 格；等開發者決定重產或放大） |
+| 🟡 | 空房（出租） | （06:41 收到，三棟畫在同一張圖，轉出來比其他棟小一圈：診所 48×40、空房 43×38、神殿 50×49 格；等開發者決定重產或放大） |
 | ⬜ | 勇者的家（4 個階段，共 4 張） | `the hero's home. Stage 1 = a tiny rented one-room cottage, plain wooden walls, brown roof, one small window, a boot scraper at the door; stage 2 = a nicer bought cottage, cream walls, blue roof, chimney, flower box, a sword hung on the wall by the door; stage 3 = home for a couple, same cottage with a small porch, two chairs, hanging flower pots, warm lit windows; stage 4 = a bigger two-story family house, blue roof, porch, a small wooden toy horse and a ball in the front yard, laundry on a short line.` |
 
 ### 村莊・上層（山丘）
 
 | 狀態 | 名稱 | 提示詞 |
 | --- | --- | --- |
-| ⬜ | 神殿 | `a small countryside temple. White stone walls with golden trim, blue tiled roof, a tall bell tower in the middle with a bronze bell, a round stained-glass window above the double doors, two candle lanterns at the door, stone steps, potted white flowers, a golden sun emblem on top.` |
+| 🟡 | 神殿 | （06:41 收到，三棟畫在同一張圖，轉出來比其他棟小一圈：診所 48×40、空房 43×38、神殿 50×49 格；等開發者決定重產或放大） |
 | ⬜ | 鬥技場 | `a small village arena seen from the front. A curved stone wall with battlements, red banners with a crossed-swords emblem hanging on the wall, a big arched wooden gate in the middle with iron studs, torches on both sides of the gate, wooden spectator bleachers peeking over the top of the wall, a weapon rack by the gate.` |
 | ⬜ | 村長家 | `the village chief's house. Cream plaster walls with wooden beams, blue tiled roof, a small flag on the roof, a wooden balcony, a notice board with pinned papers next to the door, a low white picket fence with a flower garden in front, a lantern over the door.` |
 | ⬜ | 歷代勇者紀念碑 | `a stone memorial for past heroes. A tall grey stone obelisk with rows of engraved names, a carved sword relief near the top, a small laurel wreath, lit candles and small bouquets of flowers at the base, a short stone step around it.` |
