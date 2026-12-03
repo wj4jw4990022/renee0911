@@ -38,8 +38,10 @@ def cell(rgb,bg):
             sc=d1+d2
             if best is None or sc<best[0]: best=(sc,s,off)
     return best,(y0,y1,x0,x1)
+SCALE=1.0
 def native(path,out):
     rgb,bg=load(path); best,(y0,y1,x0,x1)=cell(rgb,bg); _,s,off=best
+    s=s/SCALE
     sub=rgb[y0:y1,x0:x1]; m=~bg[y0:y1,x0:x1]
     nx=int(np.ceil((sub.shape[1]-off)/s)); ny=int(np.ceil((sub.shape[0]-off)/s))
     outa=np.zeros((ny,nx,4),np.uint8)
@@ -55,6 +57,13 @@ def native(path,out):
     rgbim=im.convert('RGB').quantize(colors=16,method=Image.Quantize.MEDIANCUT).convert('RGB')
     arr=np.array(rgbim); a=outa[...,3]
     dark=arr.sum(axis=2)<190; arr[dark]=(63,38,49)
+    # 外圍補一圈 1 格外框
+    if SCALE!=1.0:
+        A_=a>0; edge=np.zeros_like(A_)
+        edge[1:,:]|=A_[1:,:]&~A_[:-1,:]; edge[:-1,:]|=A_[:-1,:]&~A_[1:,:]; edge[:,1:]|=A_[:,1:]&~A_[:,:-1]; edge[:,:-1]|=A_[:,:-1]&~A_[:,1:]
+        arr[edge]=(63,38,49)
     res=np.dstack([arr,a]).astype(np.uint8); Image.fromarray(res,'RGBA').save(out)
     print(path.split('/')[-1],'cell',round(s,2),'native',nx,ny)
+import os
+SCALE=float(os.environ.get('PX_SCALE','1'))
 for p,o in zip(sys.argv[1::2],sys.argv[2::2]): native(p,o)
