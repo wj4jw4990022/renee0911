@@ -1,4 +1,5 @@
-import sys, numpy as np
+import sys, os, numpy as np
+SRANGE=tuple(map(int,os.environ.get('SRANGE','140,340').split(',')))
 from PIL import Image
 from collections import deque
 def load(p):
@@ -27,7 +28,7 @@ def cell(rgb,bg):
     best=None
     # 找格子大小：讓每格內部顏色最一致
     g=sub.mean(axis=2)
-    for s10 in range(140,340,2):
+    for s10 in range(SRANGE[0],SRANGE[1],2):
         s=s10/10
         for off in np.arange(0,s,s/6):
             xs_=np.arange(off+s/2,sub.shape[1],s).astype(int); ys_=np.arange(off+s/2,sub.shape[0],s).astype(int)
