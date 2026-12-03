@@ -61,7 +61,7 @@ Cozy rustic fantasy countryside village. Transparent background, single object c
 | 🟡 | 商店 | （06:38 收到 AI 圖，已轉好放進村莊，等開發者驗收） |
 | 🟡 | 診所 | （06:45 一張一棟重產，72×61 格，大小跟其他棟一致；等驗收） |
 | ❌ | 空房（出租） | **06:49 開發者：「空房改空地」→ 取消，住宅區那一格改放空地（用已驗收的工地圖）** |
-| ⬜ | 勇者的家（4 個階段，共 4 張） | `the hero's home. Stage 1 = a tiny rented one-room cottage, plain wooden walls, brown roof, one small window, a boot scraper at the door; stage 2 = a nicer bought cottage, cream walls, blue roof, chimney, flower box, a sword hung on the wall by the door; stage 3 = home for a couple, same cottage with a small porch, two chairs, hanging flower pots, warm lit windows; stage 4 = a bigger two-story family house, blue roof, porch, a small wooden toy horse and a ball in the front yard, laundry on a short line.` |
+| 🟡 | 勇者的家 | 07:47 收到 3 張（普通小屋、門上戒指花圈的成家版、有屋頂窗柵欄木柴的大一點版本）。Claude 轉成越來越大：單身 63×54、成家 84×65、有孩子 109×81 格（第一張用較粗、第三張用較細的格子轉）；design-wip `design/buildings_front/full/home_1～3.png`、對照 `design/ui/k2/勇者的家_對照.png`。原本規劃 4 階段（租的、買的、兩人住、一家人），收到 3 張，Claude 建議改 3 階段：單身（租或買都用第一張）、成家、有孩子；等開發者確認 |
 
 ### 村莊・上層（山丘）
 
