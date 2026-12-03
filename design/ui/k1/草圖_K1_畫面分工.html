@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>勇者經紀人｜K1 畫面分工草圖</title>
+<style>
+:root{--edge:#4a2f1b;--pap:#fbf0d2;--pap2:#f3e0b2;--pap3:#e8cf96;--text:#3b2616;--mu:#7a5a3a;--gold:#c98a1c;--red:#a8352f;--grn:#3b7f3c;--sky:#5b8fd0}
+*{box-sizing:border-box}
+body{margin:0;background:#2a1c12;color:var(--text);font-family:"PingFang TC","Noto Sans CJK TC","Microsoft JhengHei",sans-serif;padding:20px}
+h1{color:#fbf0d2;font-size:20px;margin:0 0 4px}
+.sub{color:#e8cf96;font-size:13px;margin:0 0 18px}
+.wrap{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start}
+.phone{width:393px;height:780px;background:var(--pap2);border:4px solid var(--edge);border-radius:22px;overflow:hidden;display:flex;flex-direction:column;position:relative;flex:none}
+.tag{position:absolute;background:var(--red);color:#fff;font-weight:700;font-size:13px;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid #fff;z-index:5}
+/* ① 上方 */
+.top{display:flex;align-items:center;gap:6px;padding:10px 10px 8px;background:var(--pap);border-bottom:3px solid var(--edge)}
+.av{width:30px;height:30px;border:2px solid var(--edge);background:#c7a0d8;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px}
+.pill{border:2px solid var(--edge);border-radius:99px;padding:2px 8px;font-size:12px;background:#fffaf0;white-space:nowrap}
+.sp{flex:1}
+.ib{width:30px;height:30px;border:2px solid var(--edge);border-radius:8px;background:#fffaf0;display:flex;align-items:center;justify-content:center;font-size:14px;position:relative}
+.ib i{position:absolute;top:-6px;right:-6px;background:var(--red);color:#fff;font-style:normal;font-size:10px;border-radius:99px;padding:0 4px}
+/* ② 地圖 */
+.map{height:250px;position:relative;background:linear-gradient(#bfe0f0 0 46%,#8fc06a 46% 100%);border-bottom:3px solid var(--edge);overflow:hidden}
+.road{position:absolute;left:0;right:0;top:170px;height:30px;background:#d8b884;border-top:2px solid #b08a55;border-bottom:2px solid #b08a55}
+.b{position:absolute;bottom:80px;border:2px solid var(--edge);background:#f6e2b8;font-size:10px;text-align:center;padding-top:3px;border-radius:3px 3px 0 0}
+.b.roof:before{content:"";position:absolute;left:-4px;right:-4px;top:-12px;height:12px;background:#b5523b;border:2px solid var(--edge);border-bottom:none;border-radius:4px 4px 0 0}
+.fork{position:absolute;bottom:80px;width:30px;font-size:10px;text-align:center}
+.fork .post{width:4px;height:26px;background:#6b4423;margin:0 auto}
+.fork .sign{background:#a0683a;color:#fff;border:2px solid var(--edge);padding:1px 2px;font-size:9px;line-height:1.1}
+.hero{position:absolute;left:206px;top:150px;width:14px;height:22px;background:#f0c090;border:2px solid var(--edge);border-radius:4px}
+.hero:after{content:"點他";position:absolute;top:-16px;left:-6px;font-size:9px;background:#fff;border:1px solid var(--edge);padding:0 2px;white-space:nowrap}
+.pip{position:absolute;right:8px;top:8px;width:96px;height:62px;border:3px solid var(--edge);background:#556b3a;border-radius:6px;color:#fff;font-size:10px;padding:3px}
+.pip b{display:block;font-size:10px}
+.biz{position:absolute;left:8px;top:8px;background:#fffaf0;border:2px solid var(--edge);border-radius:6px;font-size:10px;padding:2px 6px}
+/* ⑤ 對話 */
+.chat{flex:1;background:var(--pap);padding:8px 10px;display:flex;flex-direction:column;gap:6px;font-size:12.5px;overflow:hidden}
+.msg{display:flex;gap:6px;align-items:flex-start}
+.msg .f{width:24px;height:24px;border:2px solid var(--edge);border-radius:5px;background:#f0c090;flex:none}
+.msg .t{background:#fffaf0;border:2px solid var(--edge);border-radius:8px;padding:4px 8px;max-width:250px}
+.msg.me{flex-direction:row-reverse}.msg.me .f{background:#c7a0d8}.msg.me .t{background:#efe0ff}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:2px}
+.opts span{border:2px solid var(--edge);border-radius:8px;background:#fff6d8;padding:4px 6px;font-size:11.5px;text-align:center}
+.opts span.g{color:var(--mu);background:#f1e6c8}
+/* ③ 底部 */
+.nav{display:flex;background:repeating-linear-gradient(90deg,#8a5a34 0 22px,#7d5130 22px 24px);border-top:3px solid var(--edge);padding:6px 6px 14px;gap:6px}
+.nav div{flex:1;background:var(--pap);border:2px solid var(--edge);border-radius:8px;text-align:center;font-size:13px;padding:6px 0;font-weight:700}
+.nav div small{display:block;font-weight:400;font-size:9.5px;color:var(--mu)}
+/* 右邊說明 */
+.side{flex:1;min-width:330px;max-width:560px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--pap);border:3px solid var(--edge);border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.55}
+.card h3{margin:0 0 6px;font-size:15px}
+.card .n{display:inline-flex;width:20px;height:20px;border-radius:50%;background:var(--red);color:#fff;font-size:12px;align-items:center;justify-content:center;margin-right:6px;font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+td,th{border:1.5px solid #b08a55;padding:4px 6px;text-align:left;vertical-align:top}
+th{background:var(--pap3)}
+.bell{display:flex;flex-direction:column;gap:5px}
+.bell div{border:2px solid var(--edge);border-radius:8px;background:#fffaf0;padding:4px 8px;font-size:12.5px;display:flex;gap:6px}
+.bell b{color:var(--red);white-space:nowrap}
+.full{width:100%}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tabs .t{background:#fffaf0;border:2px solid var(--edge);border-radius:8px;padding:6px 8px;font-size:12.5px}
+.tabs .t b{display:block;font-size:14px;border-bottom:2px solid var(--pap3);margin-bottom:4px}
+.tabs .t span{display:inline-block;border:1.5px solid var(--edge);border-radius:6px;padding:0 5px;margin:2px 2px 0 0;background:var(--pap);font-size:11.5px}
+.note{color:#e8cf96;font-size:12px;margin-top:10px}
+</style></head><body>
+<h1>K1 畫面分工草圖（手機直版）</h1>
+<p class="sub">只畫「哪裡放什麼」，不是最後的樣子；建築、小人、顏色之後畫正式草圖時照遊戲現有的圖。</p>
+
+<div class="wrap">
+  <div class="phone">
+    <span class="tag" style="left:6px;top:46px">1</span>
+    <div class="top">
+      <div class="av">你</div>
+      <span class="pill">第 3 年 5 月・下午</span>
+      <span class="pill">💰 1,240</span>
+      <span class="sp"></span>
+      <div class="ib">🔔<i>3</i></div>
+      <div class="ib">⚙</div>
+    </div>
+    <div class="map">
+      <span class="tag" style="left:6px;top:200px">2</span>
+      <span class="tag" style="left:226px;top:140px">3</span>
+      <span class="tag" style="right:110px;top:6px">6</span>
+      <div class="biz">你：拜訪商會中，還有 2 天</div>
+      <div class="pip"><b>他在別區</b>森林入口・打怪中<br>點一下切過去</div>
+      <div class="road"></div>
+      <div class="b roof" style="left:4px;width:42px;height:44px">驛馬<br>車站</div>
+      <div class="fork" style="left:50px"><div class="sign">住宅區↑</div><div class="post"></div></div>
+      <div class="fork" style="left:84px"><div class="sign">冒險<br>準備區↑</div><div class="post"></div></div>
+      <div class="b roof" style="left:120px;width:62px;height:58px;background:#fff1c9">你的<br>事務所</div>
+      <div class="b" style="left:188px;width:40px;height:30px;background:#f9e0a0">廣場</div>
+      <div class="b roof" style="left:236px;width:44px;height:48px">酒館</div>
+      <div class="b roof" style="left:286px;width:44px;height:50px">旅館</div>
+      <div class="fork" style="left:338px"><div class="sign">村子<br>後方↑</div><div class="post"></div></div>
+      <div class="hero"></div>
+    </div>
+    <div class="chat">
+      <span class="tag" style="left:6px;top:378px">5</span>
+      <div class="msg"><div class="f"></div><div class="t">老闆！我今天打倒精英野豬王了！</div></div>
+      <div class="msg me"><div class="f"></div><div class="t">有受傷嗎？讓我看看。</div></div>
+      <div class="msg"><div class="f"></div><div class="t">一點點啦……其實那時候差點撐不住。</div></div>
+      <div class="opts"><span>下次別硬撐。</span><span>這才是勇者！</span><span>明天放你一天假。</span><span class="g">（不說話）</span><span class="g">換個話題</span><span class="g">先這樣</span></div>
+    </div>
+    <div class="nav">
+      <span class="tag" style="left:6px;bottom:52px">4</span>
+      <div>他<small>檔案・人際</small></div>
+      <div>案子<small>委託・跑業務</small></div>
+      <div>事務所<small>設施・助理</small></div>
+      <div>倉庫<small>素材・鐵匠</small></div>
+    </div>
+  </div>
+
+  <div class="side">
+    <div class="card">
+      <h3>畫面上的六個地方</h3>
+      <div><span class="n">1</span><b>上方資訊列</b>：你的頭像（點開＝經紀人資料）、日期、事務所的錢、🔔 等你處理的事、⚙ 設定（不常用，縮成小齒輪）</div>
+      <div><span class="n">2</span><b>地圖（主要入口）</b>：每棟建築就是一個功能，點下去直接打開那一頁；岔路口路標點了走進那一區</div>
+      <div><span class="n">3</span><b>他本人</b>：點他＝給指示、陪他、聊天、看檔案</div>
+      <div><span class="n">4</span><b>底部目錄（四格）</b>：不想在地圖上找時從這裡開，開到的跟點建築是同一頁</div>
+      <div><span class="n">5</span><b>對話區</b>：多來回、聊天樣式，你的話在右邊</div>
+      <div><span class="n">6</span><b>角落小窗格</b>：他在別區時看他；你出門跑業務時顯示「拜訪○○中，還有 N 天」</div>
+    </div>
+
+    <div class="card">
+      <h3>🔔 等你處理的事（點了直接跳到那件事）</h3>
+      <div class="bell">
+        <div><b>等你</b>他在事務所等你：想談出勤獎金</div>
+        <div><b>案子</b>跑業務帶回 1 件：商會「護送商隊到礁岩灘」，3 天內決定</div>
+        <div><b>約定</b>「陪他去看星星」還剩 2 天</div>
+        <div><b>助理</b>下個月是武鬥大會報名，要報嗎？</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card full">
+    <h3>點地圖上的哪裡 → 打開哪一頁（跟底部目錄同一頁）</h3>
+    <table>
+      <tr><th>在地圖上點</th><th>打開</th><th>在地圖上點</th><th>打開</th></tr>
+      <tr><td>他本人</td><td>他 → 檔案（或互動選單）</td><td>冒險者公會</td><td>案子 → 委託</td></tr>
+      <tr><td>你的事務所</td><td>事務所 → 設施（他在裡面等你時先跳對話）</td><td>各路線據點的公告板</td><td>案子 → 委託（據點板）</td></tr>
+      <tr><td>鐵匠鋪</td><td>倉庫 → 鐵匠</td><td>裁縫店</td><td>倉庫 → 加工</td></tr>
+      <tr><td>商店</td><td>倉庫 → 商店</td><td>診所</td><td>他 → 檔案（看病）＋倉庫 → 藥水</td></tr>
+      <tr><td>助理（在村子裡走的那位）</td><td>事務所 → 助理</td><td>村民</td><td>他 → 人際（那個人的名牌）</td></tr>
+      <tr><td>鬥技場</td><td>案子 → 排程（武鬥大會、新秀挑戰）</td><td>廣場</td><td>案子 → 排程（代言、見面會）</td></tr>
+      <tr><td>神殿</td><td>他 → 檔案（祈禱、心情）</td><td>村長家／紀念碑</td><td>事務所 → 歷代勇者</td></tr>
+      <tr><td>馬廄</td><td>他 → 人際（馬）</td><td>驛馬車站</td><td>案子 → 跑業務（要出門拜訪時）</td></tr>
+      <tr><td>酒館</td><td>跟酒館老闆說話（晚上：酒館後面＝地下，知道門路後）</td><td>旅館</td><td>住在裡面的人（外地高手、剛來的助理）</td></tr>
+    </table>
+  </div>
+
+  <div class="card full">
+    <h3>底部四格，每格上面的小標籤（最多兩層）</h3>
+    <div class="tabs">
+      <div class="t"><b>他</b><span>檔案</span><span>裝備與寶物</span><span>人際</span><span>相簿</span><span>約定本</span></div>
+      <div class="t"><b>案子</b><span>委託</span><span>排程</span><span>跑業務</span><span>案件簿</span></div>
+      <div class="t"><b>事務所</b><span>設施</span><span>助理</span><span>寶物庫</span><span>名聲</span><span>收支</span><span>歷代勇者</span></div>
+      <div class="t"><b>倉庫</b><span>素材</span><span>藥水</span><span>鐵匠</span><span>加工</span><span>商店</span></div>
+    </div>
+  </div>
+</div>
+<p class="note">2026-12-04 K1 草圖。數字、名字都是舉例。</p>
+</body></html>
