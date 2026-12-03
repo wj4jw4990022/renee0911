@@ -23,22 +23,22 @@ def recolor_roof(im,hue_to=0.6):
     red=((h<12)|(h>245))&(sat>110)&(v>110)
     hsv[...,0]=np.where(red,int(hue_to*255),h)
     out=Image.fromarray(hsv.astype(np.uint8),'HSV').convert('RGB'); out.putalpha(Image.fromarray(a)); return out
-guild=Image.open('guild.png'); house=Image.open('house.png'); inn=Image.open('inn.png'); tav=Image.open('tavern.png'); fou=Image.open('fountain.png')
+guild=Image.open('guild.png'); smith=Image.open('smith.png'); tailor=Image.open('tailor.png'); shop=Image.open('shop.png'); house=Image.open('house.png'); inn=Image.open('inn.png'); tav=Image.open('tavern.png'); fou=Image.open('fountain.png')
 houseB=recolor_roof(house,0.6); houseG=recolor_roof(house,0.3)
-W,H=640,250; G0,G1=215,140
+W,H=780,260; G0,G1=225,150
 random.seed(2)
 im=Image.new('RGBA',(W,H)); d=ImageDraw.Draw(im)
 for y in range(H): d.line([0,y,W,y],fill=(int(178+40*y/H),int(214+22*y/H),240,255))
-d.polygon([(0,110),(120,40),(260,90),(400,30),(520,85),(640,50),(640,250),(0,250)],fill=hx('#b4cbe0'))
+d.polygon([(0,110),(120,40),(260,90),(400,30),(520,85),(640,50),(780,80),(780,260),(0,260)],fill=hx('#b4cbe0'))
 def tree(x,y,fade=.5):
     t=wild('tree'); 
     if fade: a=t.split()[3]; ov=Image.new('RGBA',t.size,(170,200,190,255)); t=Image.blend(t,ov,fade); t.putalpha(a)
     im.alpha_composite(t,(x,y-t.height))
-d.polygon([(380,G1+10),(520,G1-10),(640,G1+5),(640,G0),(380,G0)],fill=hx('#9cc08a'))
+d.polygon([(560,G1+10),(680,G1-10),(780,G1+5),(780,G0),(560,G0)],fill=hx('#9cc08a'))
 for x in range(0,W,12): tree(x+random.randint(-3,3),G1+2+random.randint(-5,2))
 # 台地（0~460，之後階梯下到大街）
 GR2='#76a94f'; DIRT='#b08a5e'
-steps=5; xe,xr=470,600
+steps=5; xe,xr=610,750
 pts=[(0,G1),(xe,G1)]
 for i in range(steps):
     w=(xr-xe)/steps; h=(G0-G1)/steps; x0=xe+i*w; y=G1+i*h; pts+=[(x0,y),(x0+w*.7,y),(x0+w*.7+2,y+h)]
@@ -62,23 +62,23 @@ def paving(x0,x1,y0,y1):
         off=0 if row%2==0 else 3
         for x in range(x0+off,x1,6): d.rectangle([x,y,min(x+4,x1),y+1],fill=hx(random.choice(['#b4aea6','#a7a19a','#bdb7ae'])))
         row+=1
-paving(0,470,G0+1,G0+12); paving(230,470,G1+1,G1+6)
+paving(0,330,G0+1,G0+12); paving(0,610,G1+1,G1+6)
 L=[]
 def O(img,x,yg,lab=None):
     im.alpha_composite(img,(x,yg-img.height+1))
     if lab: L.append((x+img.width/2,yg,lab))
-# 台地：民宅三種顏色＋公會
-O(house,6,G1,'民宅'); O(houseB,64,G1,'民宅'); tree(122,G1+1,0); O(houseG,140,G1,'民宅'); O(guild,232,G1,'冒險者公會')
-O(ken('07_00'),330,G1,None)
+# 台地：冒險準備區（公會、鐵匠、裁縫、商店）
+O(shop,6,G1,'商店'); O(tailor,96,G1,'裁縫店'); O(smith,186,G1,'鐵匠鋪'); O(guild,284,G1,'冒險者公會'); tree(374,G1+1,0)
+O(house,394,G1,'民宅'); O(houseB,452,G1,'民宅'); O(ken('07_00'),520,G1,None)
 # 大街：旅館、酒館、廣場
 O(inn,4,G0,'旅館'); O(tav,92,G0,'酒館'); O(fou,190,G0,'廣場'); tree(275,G0+1,0)
 O(ken('07_00','#a8352f'),300,G0+2); O(ken('07_00','#5aa24f'),215,G0+2)
-O(ken('07_00'),540,G0-(G0-G1)//2-6)
+O(ken('07_00'),690,G0-(G0-G1)//2-6)
 # 前景
 for x in range(-10,W,40): im.alpha_composite(wild('bush').resize((24,24)),(x+random.randint(0,8),H-20))
 S=3; big=im.resize((W*S,H*S),Image.NEAREST); D=ImageDraw.Draw(big)
 for x,y,t in L:
     tw=D.textlength(t,font=F(20)); X=x*S; Y=(y+3)*S
     D.rounded_rectangle([X-tw/2-6,Y,X+tw/2+6,Y+28],radius=7,fill=(74,47,27,225)); D.text((X-tw/2,Y+1),t,font=F(20),fill='white')
-D.rounded_rectangle([340*S,150*S-12,340*S+300,150*S+20],radius=7,fill=(255,250,240,235)); D.text((340*S+8,150*S-10),'← 勇者（Kenney 小人，16 格高）',font=F(19),fill=(74,47,27))
+D.rounded_rectangle([540*S,160*S-12,540*S+300,160*S+20],radius=7,fill=(255,250,240,235)); D.text((540*S+8,160*S-10),'← 勇者（Kenney 小人，16 格高）',font=F(19),fill=(74,47,27))
 big.save('scene.png'); print(big.size)
