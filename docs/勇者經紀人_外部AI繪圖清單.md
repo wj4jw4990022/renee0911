@@ -59,7 +59,7 @@ Cozy rustic fantasy countryside village. Transparent background, single object c
 | 🟡 | 鐵匠鋪 | （06:38 收到 AI 圖，已轉好放進村莊，等開發者驗收） |
 | 🟡 | 裁縫店 | （06:38 收到 AI 圖，已轉好放進村莊，等開發者驗收） |
 | 🟡 | 商店 | （06:38 收到 AI 圖，已轉好放進村莊，等開發者驗收） |
-| 🟡 | 診所 | （06:41 收到，三棟畫在同一張圖，轉出來比其他棟小一圈：診所 48×40、空房 43×38、神殿 50×49 格；等開發者決定重產或放大） |
+| 🟡 | 診所 | （06:45 一張一棟重產，72×61 格，大小跟其他棟一致；等驗收） |
 | 🟡 | 空房（出租） | （06:41 收到，三棟畫在同一張圖，轉出來比其他棟小一圈：診所 48×40、空房 43×38、神殿 50×49 格；等開發者決定重產或放大） |
 | ⬜ | 勇者的家（4 個階段，共 4 張） | `the hero's home. Stage 1 = a tiny rented one-room cottage, plain wooden walls, brown roof, one small window, a boot scraper at the door; stage 2 = a nicer bought cottage, cream walls, blue roof, chimney, flower box, a sword hung on the wall by the door; stage 3 = home for a couple, same cottage with a small porch, two chairs, hanging flower pots, warm lit windows; stage 4 = a bigger two-story family house, blue roof, porch, a small wooden toy horse and a ball in the front yard, laundry on a short line.` |
 
