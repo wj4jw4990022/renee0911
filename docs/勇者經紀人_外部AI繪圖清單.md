@@ -42,7 +42,7 @@ Cozy rustic fantasy countryside village. Transparent background, single object c
 
 | 狀態 | 名稱 | 提示詞（接在共用風格後面） |
 | --- | --- | --- |
-| ⬜ | 你的事務所（4 個等級＋陰暗版，共 5 張） | `a talent agency office for adventurers, the most important building in the village. Cream plaster walls with golden-yellow trim, blue tiled roof, a golden star emblem above the door, a small flag on the roof, a brass name plate by the door, potted plants. Level 1 = small one-story office with one door and two windows; level 2 = two stories, balcony railing on the 2nd floor; level 3 = two stories plus a small clock tower in the middle; level 4 = grand two-story hall with two side towers, double doors, banners hanging on both sides. Dark version = same shape as level 4 but walls gloomy purple-grey, cracked plaster, a crooked broken sign, dim greenish windows, wilted plants.` |
+| 🟡 | 你的事務所（4 個等級＋陰暗版，共 5 張） | `a talent agency office for adventurers, the most important building in the village. Cream plaster walls with golden-yellow trim, blue tiled roof, a golden star emblem above the door, a small flag on the roof, a brass name plate by the door, potted plants. Level 1 = small one-story office with one door and two windows; level 2 = two stories, balcony railing on the 2nd floor; level 3 = two stories plus a small clock tower in the middle; level 4 = grand two-story hall with two side towers, double doors, banners hanging on both sides. Dark version = same shape as level 4 but walls gloomy purple-grey, cracked plaster, a crooked broken sign, dim greenish windows, wilted plants.` 〔07:23 收到第一張，76×64 格：藍屋頂、木樑白牆、招牌是握著合約卷軸的手＋月桂葉、紅旗、燈、拱門、門口木箱木桶公告板；跟公會都是藍屋頂；等開發者定它算第幾級、要不要換屋頂顏色〕 |
 | ✅ | 旅館 | （已驗收） |
 | ✅ | 酒館 | （已驗收） |
 | ✅ | 廣場噴水池 | （已驗收） |
