@@ -79,6 +79,7 @@ Cozy rustic fantasy countryside village. Transparent background, single object c
 | --- | --- | --- |
 | ⬜ | 招待所 | `a small elegant guest house annex that matches the agency office: cream walls with golden trim, blue tiled roof, a pretty arched door, warm lit windows with curtains, a hanging lantern, a welcome mat, potted flowers.` |
 | ⬜ | 員工宿舍 | `a modest two-room staff dormitory. Plain wooden plank walls, green tiled roof, two doors side by side, a short laundry line with work clothes beside it, a bucket and a broom by the door.` |
+| 🟡 | 工地（施工中） | （06:46 收到，89×56 格：木架、帆布、木材堆、繩子圍欄、交叉鐵鎚牌、燈籠。用途等開發者確認：設施／事務所升級施工中疊在那個位置；或還沒蓋東西的空地） |
 | — | 鴿子籠、紅十字招牌、煙、暖燈、木樁 | 小到不用 AI，Claude 自己畫 |
 
 ### 王都、據點
