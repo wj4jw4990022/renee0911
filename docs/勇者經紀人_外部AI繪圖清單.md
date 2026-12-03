@@ -70,8 +70,8 @@ Cozy rustic fantasy countryside village. Transparent background, single object c
 | 🟡 | 神殿 | （06:48 一張一棟重產，73×61 格，大小跟公會、診所一致；開發者重產時保留十字架；等驗收） |
 | ✅ | 鬥技場 | （06:52 收到，81×68 格；角度略帶俯視看得到牆頂一圈；**07:10 開發者選甲：照這張用**） |
 | ⬜ | 村長家 | `the village chief's house. Cream plaster walls with wooden beams, blue tiled roof, a small flag on the roof, a wooden balcony, a notice board with pinned papers next to the door, a low white picket fence with a flower garden in front, a lantern over the door.` |
-| ⬜ | 歷代勇者紀念碑 | `a stone memorial for past heroes. A tall grey stone obelisk with rows of engraved names, a carved sword relief near the top, a small laurel wreath, lit candles and small bouquets of flowers at the base, a short stone step around it.` |
-| ⬜ | 墓園 | `a small peaceful countryside graveyard row: four rounded tombstones and two wooden crosses of different heights, small flowers in front of some of them, behind a low old wooden fence, a little tree stump.` |
+| 🟡 | 歷代勇者紀念碑 | （07:14 收到，72×64 格；石碑浮雕勇者持劍、月桂葉、星、兩旁火盆紅旗、石階。沒刻名字，名字點紀念碑時在歷代勇者頁顯示；等驗收） |
+| 🟡 | 墓園 | （07:14 收到，98×66 格；石拱門鐵柵門、墓碑、枯樹、石板小路。小路往畫面裡面延伸，像鬥技場一樣略帶俯視，當成「走進去的入口」；等驗收） |
 
 ### 事務所設施（放在事務所旁）
 
