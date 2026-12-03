@@ -1,13 +1,16 @@
-# 勇者經紀人｜外部 AI 繪圖清單與提示詞（2026-12-04，06:14 改成正面版）
+# 勇者經紀人｜外部 AI 繪圖清單與提示詞（2026-12-04，06:14 改成正面版；06:17 補 Kenney 風格）
+
+**12/4 06:16 開發者問「有依照 kenney 風格進行設定嗎？」** → 原本只寫粗外框、可愛比例，沒寫明 Kenney；已補上（Kenney Tiny Dungeon 參考圖、外框 2 格、內部分界 2 格、短胖 Q 版、細節少、門跟 16 格小人一樣高）。
 
 開發者 12/4 00:56：「如果你覺得重畫風格比較搭，缺少的圖與設施可以重畫，但要用外部 AI」。
 **12/4 06:02 開發者選甲：建築全部改成正面（楓之谷式平視），跟地形、小人、怪物、樹同一個視角** → 原本「現有建築不重畫、只補缺的」作廢，**所有建築和村莊小物件都要照正面重畫**。
 
 ## 做法
 
-1. 開發者把兩張參考圖一起丟給外部 AI，貼下面的提示詞產圖：
-   - 版面與大小參考：design-wip `design/ui/k2/tiers4.png`（第四版村莊草圖，裡面的簡單正面房子就是要的視角和大概比例）
-   - 現有斜角建築參考（看顏色、外框粗細、可愛程度）：design-wip `design/ui/k2/現有建築參考圖.png`
+1. 開發者把三張參考圖一起丟給外部 AI，貼下面的提示詞產圖：
+   - **Kenney 風格參考（最重要）**：design-wip `design/assets/kenney-tiny-dungeon/Preview.png`（遊戲的小人、怪物、圖示都是這套：外框 2 格粗、內部分界也 2 格、圖案短胖 Q 版、細節很少）
+   - 版面與大小參考：design-wip `design/ui/k2/tiers4.png`（第四版村莊草圖，裡面的簡單正面房子就是要的視角和大概比例；小人約 16 格高，門約 14 格高）
+   - 現有斜角建築參考（看顏色）：design-wip `design/ui/k2/現有建築參考圖.png`
 2. 產好的圖傳回對話給 Claude。
 3. Claude 用程式統一：去背、縮成遊戲的格子大小（照下表寬度）、顏色換成遊戲調色盤、補深色外框（#3f2631，2 格粗），再放進草圖給開發者看。
 4. 開發者確認後才做進遊戲。
@@ -17,7 +20,9 @@
 ## 共用風格提示詞（每張都加在最前面）
 
 ```
-Front-view pixel art building for a 2D side-scrolling game (like MapleStory village houses), straight-on front elevation: only the front wall, door, windows and the slope of the roof are visible, NO isometric or 3/4 angle, no side wall. Cozy rustic fantasy village style, chunky dark-plum outline (#3f2631) 2 pixels thick, limited palette, flat shading with one highlight and one shadow tone, no anti-aliasing, no gradients, transparent background, single object centered, sitting on a flat ground line, same cute proportions as the attached sketch.
+Pixel art building in the exact style of Kenney "Tiny Dungeon" (see attached Kenney preview): chibi / Q-version proportions, short and chunky shapes, very few details, thick dark-plum outline (#3f2631) exactly 2 pixels wide around the whole object, internal dividing lines also 2 pixels wide, flat colors with at most one highlight and one shadow tone, no anti-aliasing, no gradients, no dithering, no tiny details smaller than 2 pixels.
+Front-view for a 2D side-scrolling game (like MapleStory village houses): straight-on front elevation, only the front wall, door, windows and the slope of the roof are visible, NO isometric or 3/4 angle, no side wall.
+Cozy rustic fantasy village. Transparent background, single object centered, sitting on a flat ground line. Scale: the door is about as tall as a 16-pixel Kenney character.
 ```
 
 寬度單位是遊戲裡的格（1 格＝1 像素，遊戲裡會整數倍放大）；AI 產圖時可以畫大，Claude 會縮。
