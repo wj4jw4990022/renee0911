@@ -62,14 +62,14 @@ def paving(x0,x1,y0,y1):
         off=0 if row%2==0 else 3
         for x in range(x0+off,x1,6): d.rectangle([x,y,min(x+4,x1),y+1],fill=hx(random.choice(['#b4aea6','#a7a19a','#bdb7ae'])))
         row+=1
-paving(0,330,G0+1,G0+12); paving(0,430,G1+1,G1+6)
+paving(0,330,G0+1,G0+12); paving(0,450,G1+1,G1+6)
 L=[]
 def O(img,x,yg,lab=None):
     im.alpha_composite(img,(x,yg-img.height+1))
     if lab: L.append((x+img.width/2,yg,lab))
 # 台地：冒險準備區（公會、鐵匠、裁縫、商店）
-O(clinic,4,G1,'診所'); O(shop,58,G1,'商店'); O(tailor,146,G1,'裁縫店'); O(smith,232,G1,'鐵匠鋪'); O(guild,326,G1,'冒險者公會'); tree(412,G1+1,0)
-O(house,432,G1,'民宅'); O(rent,488,G1,'空房（出租）'); O(houseB,536,G1,'民宅'); O(ken('07_00'),600,G1,None)
+O(clinic,4,G1,'診所'); O(shop,80,G1,'商店'); O(tailor,166,G1,'裁縫店'); O(smith,252,G1,'鐵匠鋪'); O(guild,346,G1,'冒險者公會'); tree(432,G1+1,0)
+O(house,452,G1,'民宅'); O(rent,508,G1,'空房（出租）'); O(houseB,556,G1,'民宅'); O(ken('07_00'),620,G1,None)
 # 大街：旅館、酒館、廣場
 O(inn,4,G0,'旅館'); O(tav,92,G0,'酒館'); O(fou,190,G0,'廣場'); tree(275,G0+1,0)
 O(ken('07_00','#a8352f'),300,G0+2); O(ken('07_00','#5aa24f'),215,G0+2)

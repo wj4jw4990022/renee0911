@@ -31,6 +31,7 @@ def cell(rgb,bg):
         s=s10/10
         for off in np.arange(0,s,s/6):
             xs_=np.arange(off+s/2,sub.shape[1],s).astype(int); ys_=np.arange(off+s/2,sub.shape[0],s).astype(int)
+            xs_=xs_[xs_<sub.shape[1]]; ys_=ys_[ys_<sub.shape[0]]
             if len(xs_)<8: continue
             # 抽樣：格中心和格內偏 1/4 處顏色差
             d1=np.abs(g[np.ix_(ys_,xs_)]-g[np.ix_(np.clip(ys_+int(s/4),0,sub.shape[0]-1),np.clip(xs_+int(s/4),0,sub.shape[1]-1))]).mean()
