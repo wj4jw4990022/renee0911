@@ -1,115 +1,115 @@
-# 勇者經紀人｜外部 AI 繪圖清單與提示詞（2026-12-04，06:14 改成正面版；06:17 補 Kenney 風格）
+# 勇者經紀人｜外部 AI 繪圖清單與提示詞（2026-12-04 06:35 版）
 
-**12/4 06:16 開發者問「有依照 kenney 風格進行設定嗎？」** → 原本只寫粗外框、可愛比例，沒寫明 Kenney；已補上（Kenney Tiny Dungeon 參考圖、外框 2 格、內部分界 2 格、短胖 Q 版、細節少、門跟 16 格小人一樣高）。
+## 這份清單的決定
 
-開發者 12/4 00:56：「如果你覺得重畫風格比較搭，缺少的圖與設施可以重畫，但要用外部 AI」。
-**12/4 06:02 開發者選甲：建築全部改成正面（楓之谷式平視），跟地形、小人、怪物、樹同一個視角** → 原本「現有建築不重畫、只補缺的」作廢，**所有建築和村莊小物件都要照正面重畫**。
+- 12/4 00:56 開發者：缺的圖、設施可以重畫，但要用外部 AI。
+- 06:02 開發者選甲：**建築全部改正面**（楓之谷式平視），跟地形、小人、怪物、樹同一個視角 → 所有建築和村莊小物件都照正面重畫。
+- 06:16 補 Kenney 風格（Tiny Dungeon 參考圖、粗外框、Q 版、門跟 16 格小人一樣高）。
+- 06:23 開發者傳回 5 張試做（冒險者公會、民宅、旅館、廣場噴水池、酒館）→ **06:31「以驗收的圖檔不必重新製作」：這 5 張已驗收，不用再畫。**
+- **大小：06:31 開發者確認選甲＝照 AI 轉出來的原大小，不縮小**（另一個對話視窗 06:26 記成「乙：縮小兩成五」，06:31 再確認是甲，以甲為準；縮小版作廢）。外框維持 1 格（建築不加粗到 2 格，2 格是 16 格小圖示的規則）。
+- **06:31 開發者：「給外部 AI 的檔案要加上細節」** → 共用提示詞改成「跟已驗收那 5 張一樣的細節程度」，每一棟的提示詞都寫得更細（材質、顏色、門窗、招牌、門口擺設）。
+- 06:31 指定：驛馬車站、**馬廄（一隻馬）**、**村口大門（郊區村莊，柵欄）**。
 
 ## 做法
 
-1. 開發者把三張參考圖一起丟給外部 AI，貼下面的提示詞產圖：
-   - **Kenney 風格參考（最重要）**：design-wip `design/assets/kenney-tiny-dungeon/Preview.png`（遊戲的小人、怪物、圖示都是這套：外框 2 格粗、內部分界也 2 格、圖案短胖 Q 版、細節很少）
-   - 版面與大小參考：design-wip `design/ui/k2/tiers4.png`（第四版村莊草圖，裡面的簡單正面房子就是要的視角和大概比例；小人約 16 格高，門約 14 格高）
-   - 現有斜角建築參考（看顏色）：design-wip `design/ui/k2/現有建築參考圖.png`
+1. 每次丟給外部 AI 這幾張參考圖，再貼「共用風格提示詞」＋那一棟的提示詞：
+   - **已驗收的 5 張（最重要，風格和細節程度照它）**：design-wip `design/buildings_front/ai_raw/`（guild、house、inn、fountain、tavern）
+   - Kenney 風格參考：design-wip `design/assets/kenney-tiny-dungeon/Preview.png`
 2. 產好的圖傳回對話給 Claude。
-3. Claude 用程式統一：去背、縮成遊戲的格子大小（照下表寬度）、顏色換成遊戲調色盤、補深色外框（#3f2631，2 格粗），再放進草圖給開發者看。
+3. Claude 用程式統一（design-wip `design/buildings_front/ai_px.py`）：去背、找出格子縮回原生像素、整理顏色、深色外框統一 #3f2631，再放進村莊草圖給開發者看。**大小照原圖，不縮小**（原大小的圖在 `design/buildings_front/full/`）。
 4. 開發者確認後才做進遊戲。
 
-建議一次先產 3 張試看（事務所、民宅、冒險者公會），風格對了再整批。
-
-## 試做紀錄
-
-- 12/4 06:23 開發者傳回 5 張（冒險者公會、民宅、旅館、廣場噴水池、酒館），正面、外框、Q 版都對。Claude 轉像素（design-wip `design/buildings_front/`，原圖在 `ai_raw/`，轉換程式 `ai_px.py`：去背、找格子縮回原生像素、量化 16 色、深色統一 #3f2631）：公會 82×59、民宅 51×44、旅館 81×63、噴水池 75×48、酒館 88×65 格；村莊試放 `design/ui/k2/試做_外部AI建築_轉像素.html`。民宅同一張換屋頂顏色可變出多種。
-- **12/4 06:26 開發者選乙＋依建議【已定】：建築全部縮小約兩成五（轉換時 `PX_SCALE=0.75`，從 AI 原圖用大一點的格子重新取樣，再補一圈 1 格外框）；外框維持 1 格（建築不加粗到 2 格，那是 16 格小圖示的規則）**。縮小後：公會 61×44、民宅 38×33、旅館 61×48、噴水池 56×36、酒館 66×49 格；design-wip `design/buildings_front/`（原大小放 `full/`），村莊試放 `design/ui/k2/試做_外部AI建築_縮小版.html`。手機一個畫面約看得到兩三棟。以後 AI 產的圖一律這樣轉。
+已驗收的 5 張轉好後的大小：公會 82×59、民宅 51×44、旅館 81×63、噴水池 75×48、酒館 88×65 格（手機一個畫面約一棟半）。民宅同一張用程式換屋頂顏色，可以變出多種。
 
 ## 共用風格提示詞（每張都加在最前面）
 
 ```
-Pixel art building in the exact style of Kenney "Tiny Dungeon" (see attached Kenney preview): chibi / Q-version proportions, short and chunky shapes, very few details, thick dark-plum outline (#3f2631) exactly 2 pixels wide around the whole object, internal dividing lines also 2 pixels wide, flat colors with at most one highlight and one shadow tone, no anti-aliasing, no gradients, no dithering, no tiny details smaller than 2 pixels.
+Pixel art building in the SAME style and the SAME level of detail as the attached accepted samples (guild hall, cottage, inn, fountain, tavern): Kenney "Tiny Dungeon"-inspired chibi proportions, chunky shapes, thick dark-plum outline (#3f2631) around the whole object and between parts, flat colors with one highlight and one shadow tone, no anti-aliasing, no gradients, no dithering.
+Include charming details like the samples: visible roof tiles, wooden beams / half-timber frame, window panes with crossbars, a stone foundation strip at the bottom, a hanging or wall-mounted sign with a clear icon, small props at the door (barrels, crates, flower boxes, plants, lanterns).
 Front-view for a 2D side-scrolling game (like MapleStory village houses): straight-on front elevation, only the front wall, door, windows and the slope of the roof are visible, NO isometric or 3/4 angle, no side wall.
-Cozy rustic fantasy village. Transparent background, single object centered, sitting on a flat ground line. Scale: the door is about as tall as a 16-pixel Kenney character.
+Cozy rustic fantasy countryside village. Transparent background, single object centered, standing on a flat ground line. Use the same pixel size as the samples: the door is about 15 pixels tall, a person is about 16 pixels tall.
 ```
 
-寬度單位是遊戲裡的格（1 格＝1 像素，遊戲裡會整數倍放大）；AI 產圖時可以畫大，Claude 會縮。
+## 建築
 
-## 建築（每張一棟）
+狀態：✅ 已驗收（不用再畫）、⬜ 要畫。
 
 ### 村莊・下層（大街）
 
-| 名稱 | 寬（格） | 提示詞（接在共用風格後面） |
+| 狀態 | 名稱 | 提示詞（接在共用風格後面） |
 | --- | --- | --- |
-| 你的事務所（4 個等級＋陰暗版，共 5 張） | 60～80 | `a talent agency office for adventurers, cream plaster walls with golden trim, blue roof, a small flag; level 1 = small one-story office; level 2 = two stories; level 3 = two stories with a little tower; level 4 = grand hall with two towers and a balcony; dark version = same as level 4 but gloomy purple-grey walls, broken sign, dim windows` |
-| 旅館 | 45 | `a two-story village inn, warm wooden walls, red roof, hanging sign with a bed icon, flower boxes under windows` |
-| 酒館 | 45 | `a cozy tavern, dark wooden beams, brown roof, hanging sign with a beer mug, barrels by the door, warm lit windows` |
-| 廣場噴水池 | 48 | `a small stone fountain for a village square, water spray, low round basin seen from the front` |
-| 驛馬車站 | 35 | `a small coach station booth, wooden roof over a bench, timetable board, star sign` |
-| 馬廄 | 50 | `a wooden horse stable, three stall doors, hay at the side, red roof` |
-| 村口大門 | 45 | `a wooden village gate arch between two stone pillars with small red pointed roofs, a name board on top` |
+| ⬜ | 你的事務所（4 個等級＋陰暗版，共 5 張） | `a talent agency office for adventurers, the most important building in the village. Cream plaster walls with golden-yellow trim, blue tiled roof, a golden star emblem above the door, a small flag on the roof, a brass name plate by the door, potted plants. Level 1 = small one-story office with one door and two windows; level 2 = two stories, balcony railing on the 2nd floor; level 3 = two stories plus a small clock tower in the middle; level 4 = grand two-story hall with two side towers, double doors, banners hanging on both sides. Dark version = same shape as level 4 but walls gloomy purple-grey, cracked plaster, a crooked broken sign, dim greenish windows, wilted plants.` |
+| ✅ | 旅館 | （已驗收） |
+| ✅ | 酒館 | （已驗收） |
+| ✅ | 廣場噴水池 | （已驗收） |
+| ⬜ | 驛馬車站 | `a small countryside coach stop. A wooden shelter with a blue tiled roof held up by two thick wooden posts, a long wooden bench under it, a timetable notice board with pinned papers on the back wall, a hanging lantern, a wooden sign on top with a horse-and-carriage icon, a few travel trunks and a sack beside the bench, a small potted plant. No carriage in the picture (the game draws the carriage separately).` |
+| ⬜ | 馬廄（一隻馬） | `a cozy wooden horse stable with ONE horse. Red-brown plank walls, red tiled roof with a small hay loft window under the roof peak, one wide stall door in the middle with ONE brown horse with a dark mane looking out over the half door, a horseshoe sign above the door, a hay bale and a wooden water trough at the side, a pitchfork leaning on the wall, a lantern on a hook.` |
+| ⬜ | 村口大門（郊區村莊，柵欄） | `a rustic countryside village entrance gate, NOT a city or castle gate. Two rough wooden log posts with a simple wooden crossbeam arch on top, a hand-painted wooden name board hanging from the arch, a low wooden picket fence extending to both left and right sides of the gate, wildflowers and tall grass at the bottom of the posts, a small lantern hanging on one post, a little wooden signpost beside the gate. Warm, welcoming, farm-village feeling.` |
 
 ### 村莊・中層（台地）
 
-| 名稱 | 寬 | 提示詞 |
+| 狀態 | 名稱 | 提示詞 |
 | --- | --- | --- |
-| 冒險者公會 | 58 | `an adventurers' guild hall, two stories, timber frame, blue roof, crossed swords sign, notice board beside the door` |
-| 鐵匠鋪 | 42 | `a blacksmith forge, grey stone walls, glowing furnace opening, chimney with smoke, anvil sign` |
-| 裁縫店 | 34 | `a small tailor shop, timber frame walls, cloth bolts and a sewing mannequin by the door, striped awning, needle and thread sign` |
-| 商店 | 36 | `a small general store, striped blue awning, crates of goods at the front, coin bag sign` |
-| 診所 | 38 | `a small village clinic, white walls, green roof, red cross sign, a bench by the door` |
-| 民宅（4 種顏色各 1 張） | 32 | `a small cottage, wooden or plaster walls, one door and one window, simple gable roof; make 4 variations: red roof, blue roof, green roof, brown roof` |
-| 空房（出租） | 30 | `a small empty cottage with closed shutters and a wooden "for rent" sign` |
-| 勇者的家（4 個階段，共 4 張） | 32～50 | `the hero's home; stage 1 = tiny rented single room; stage 2 = a nicer bought cottage with blue roof and chimney; stage 3 = cottage for a couple with flower boxes; stage 4 = bigger family house with a small porch and toys in the yard` |
+| ✅ | 冒險者公會 | （已驗收） |
+| ✅ | 民宅 | （已驗收；Claude 用程式換屋頂顏色做出多種） |
+| ⬜ | 鐵匠鋪 | `a village blacksmith forge. Dark grey stone walls with a heavy wooden beam frame, dark slate roof, a big stone chimney with smoke, a wide open front with a glowing orange furnace inside, an iron anvil and a hammer in front of the door, a rack with a few swords and shields leaning on the wall, a water barrel, an anvil-shaped hanging sign.` |
+| ⬜ | 裁縫店 | `a small tailor shop. Timber frame with pale pink plaster walls, green tiled roof, a red-and-white striped awning over the shop window, a dress mannequin and rolls of colorful cloth visible in the window, a hanging sign with needle and thread, a flower box under the window, a small wooden step at the door.` |
+| ⬜ | 商店 | `a small general store. Warm wooden walls, red tiled roof, a blue-and-white striped awning, a display window with jars and bags, wooden crates of apples and potatoes in front, a barrel, a hanging sign with a coin bag icon, a little chalkboard price sign by the door.` |
+| ⬜ | 診所 | `a small village clinic. Clean white plaster walls, green tiled roof, a big red cross sign above the door, windows with little white curtains, a wooden bench by the door, potted medicinal herbs, a small sign with a potion bottle icon.` |
+| ⬜ | 空房（出租） | `a small empty cottage of the same style as the accepted cottage, but with closed wooden shutters, a little dusty, a wooden "FOR RENT" sign stuck in the ground in front, a bit of overgrown grass at the base.` |
+| ⬜ | 勇者的家（4 個階段，共 4 張） | `the hero's home. Stage 1 = a tiny rented one-room cottage, plain wooden walls, brown roof, one small window, a boot scraper at the door; stage 2 = a nicer bought cottage, cream walls, blue roof, chimney, flower box, a sword hung on the wall by the door; stage 3 = home for a couple, same cottage with a small porch, two chairs, hanging flower pots, warm lit windows; stage 4 = a bigger two-story family house, blue roof, porch, a small wooden toy horse and a ball in the front yard, laundry on a short line.` |
 
 ### 村莊・上層（山丘）
 
-| 名稱 | 寬 | 提示詞 |
+| 狀態 | 名稱 | 提示詞 |
 | --- | --- | --- |
-| 神殿 | 50 | `a small white temple with a bell tower, blue roof, round stained-glass window, golden emblem` |
-| 鬥技場 | 72 | `a small stone arena wall seen from the front, battlements, red banners, an arched gate, a bit of wooden bleachers peeking over the wall` |
-| 村長家 | 46 | `the village chief's house, cream walls, blue roof, a flag on top, a little flower garden fence` |
-| 歷代勇者紀念碑 | 26 | `a stone memorial obelisk with engraved names, small flowers and candles at the base, a sword relief on top` |
-| 墓園 | 44 | `a small graveyard row: 4 small tombstones and crosses behind a low wooden fence` |
+| ⬜ | 神殿 | `a small countryside temple. White stone walls with golden trim, blue tiled roof, a tall bell tower in the middle with a bronze bell, a round stained-glass window above the double doors, two candle lanterns at the door, stone steps, potted white flowers, a golden sun emblem on top.` |
+| ⬜ | 鬥技場 | `a small village arena seen from the front. A curved stone wall with battlements, red banners with a crossed-swords emblem hanging on the wall, a big arched wooden gate in the middle with iron studs, torches on both sides of the gate, wooden spectator bleachers peeking over the top of the wall, a weapon rack by the gate.` |
+| ⬜ | 村長家 | `the village chief's house. Cream plaster walls with wooden beams, blue tiled roof, a small flag on the roof, a wooden balcony, a notice board with pinned papers next to the door, a low white picket fence with a flower garden in front, a lantern over the door.` |
+| ⬜ | 歷代勇者紀念碑 | `a stone memorial for past heroes. A tall grey stone obelisk with rows of engraved names, a carved sword relief near the top, a small laurel wreath, lit candles and small bouquets of flowers at the base, a short stone step around it.` |
+| ⬜ | 墓園 | `a small peaceful countryside graveyard row: four rounded tombstones and two wooden crosses of different heights, small flowers in front of some of them, behind a low old wooden fence, a little tree stump.` |
 
-### 事務所設施（疊在事務所旁）
+### 事務所設施（放在事務所旁）
 
-| 名稱 | 寬 | 提示詞 |
+| 狀態 | 名稱 | 提示詞 |
 | --- | --- | --- |
-| 招待所 | 36 | `a small elegant guest house annex, cream walls, blue roof matching the agency building, warm lit window` |
-| 員工宿舍 | 34 | `a modest two-room staff dormitory, wooden walls, green roof, laundry line beside it` |
-| 鴿子籠、紅十字招牌、煙、暖燈、木樁 | — | 小到不用 AI，Claude 自己畫 |
+| ⬜ | 招待所 | `a small elegant guest house annex that matches the agency office: cream walls with golden trim, blue tiled roof, a pretty arched door, warm lit windows with curtains, a hanging lantern, a welcome mat, potted flowers.` |
+| ⬜ | 員工宿舍 | `a modest two-room staff dormitory. Plain wooden plank walls, green tiled roof, two doors side by side, a short laundry line with work clothes beside it, a bucket and a broom by the door.` |
+| — | 鴿子籠、紅十字招牌、煙、暖燈、木樁 | 小到不用 AI，Claude 自己畫 |
 
 ### 王都、據點
 
-| 名稱 | 寬 | 提示詞 |
+| 狀態 | 名稱 | 提示詞 |
 | --- | --- | --- |
-| 王都城堡 | 80 | `a royal castle seen from the front, tall towers with pointed blue roofs, big gate, banners` |
-| 王都民宅（2 種） | 40 | `a city townhouse, two stories, stone and plaster, tiled roof; make 2 variations` |
-| 王都車站 | 40 | `a city coach station building with a clock, stone walls` |
-| 獵人小屋（森林據點） | 40 | `a log cabin hunter's lodge, antlers above the door, drying furs on a rack, green moss roof` |
-| 綠洲營地（荒地據點） | 46 | `a desert oasis camp, beige canvas tents, a small palm tree and a water well` |
-| 礦工營地（礦坑據點） | 46 | `a miners' camp at a mine entrance, wooden support beams, a mine cart on rails, lanterns` |
-| 小漁港（海岸據點） | 46 | `a small fishing harbor hut on a wooden pier, fishing nets, barrels, a little boat` |
-| 山屋（雪山據點） | 40 | `a snowy mountain hut, thick snow on the roof, chimney smoke, firewood stack` |
-| 前線堡壘（魔王城前據點） | 56 | `a small frontline fortress, dark stone walls, banners, wooden palisade, watch tower` |
-| 安全點柵欄（路線入口） | 40 | `a fenced gathering spot, low wooden fence with herbs and a small ore pile inside, a tool shed` |
+| ⬜ | 王都城堡 | `a royal castle seen from the front: white stone walls, tall towers with pointed blue roofs and golden flags, a big arched gate with a lowered drawbridge, royal blue banners with a crown emblem, guards' lanterns.` |
+| ⬜ | 王都民宅（2 種） | `a city townhouse, narrow and tall, two to three stories, stone ground floor and plaster upper floors, tiled roof, window boxes with flowers, a shop sign on the ground floor; make 2 variations with different colors.` |
+| ⬜ | 王都車站 | `a city coach station building: stone walls, a big round clock above the entrance, arched windows, a ticket window, luggage trunks stacked by the door, a lamppost.` |
+| ⬜ | 獵人小屋（森林據點） | `a log cabin hunter's lodge: round log walls, green moss on the roof, deer antlers above the door, furs drying on a wooden rack, a bow and quiver hanging by the door, a chopping block with an axe, a small campfire.` |
+| ⬜ | 綠洲營地（荒地據點） | `a desert oasis camp: two beige canvas tents with striped flaps, a small palm tree, a stone water well, clay pots, a camel saddle on a crate, a hanging lantern.` |
+| ⬜ | 礦工營地（礦坑據點） | `a miners' camp at a mine entrance: a dark tunnel opening framed by wooden support beams, a mine cart full of ore on rails, a pickaxe and shovel leaning on the frame, hanging lanterns, a small wooden shed with a tin roof.` |
+| ⬜ | 小漁港（海岸據點） | `a small fishing harbor hut on a wooden pier: weathered blue wooden walls, fishing nets hanging on the wall, barrels of fish, an anchor sign, a little rowboat tied to the pier, a seagull on the roof.` |
+| ⬜ | 山屋（雪山據點） | `a snowy mountain hut: stone and log walls, thick snow on the roof with icicles, chimney with smoke, a stack of firewood, a pair of skis and a snow shovel leaning by the door, warm lit window.` |
+| ⬜ | 前線堡壘（魔王城前據點） | `a small frontline fortress: dark stone walls, a wooden palisade with sharpened stakes, a watch tower with a torch, red-and-black war banners, a reinforced wooden gate, weapon racks and crates of supplies.` |
+| ⬜ | 安全點柵欄（路線入口） | `a fenced gathering spot at a trail entrance: a low wooden fence square, herb bushes and a small pile of ore inside, a tiny tool shed with a slanted roof, a lantern on a post, a sack and a basket.` |
 
-## 小物件（每張一個，比建築小，約 12～30 格）
+## 小物件（每張一個，比建築小）
 
 ```
 （共用風格同上，但把 building 換成 small prop）
 ```
 
-| 名稱 | 用在哪 | 提示詞 |
-| --- | --- | --- |
-| 水井 | 住宅區 | `a small stone water well with a wooden roof and bucket` |
-| 晒衣繩 | 住宅區 | `a clothesline between two posts with colorful clothes` |
-| 菜園 | 住宅區 | `a tiny vegetable garden patch with cabbages behind a little fence` |
-| 委託公告板 | 冒險準備區、據點 | `a wooden notice board with pinned paper quests` |
-| 練習木樁 | 冒險準備區、訓練室 | `a wooden training dummy on a post` |
-| 藥水攤 | 冒險準備區 | `a small market stall selling red, blue and green potion bottles` |
-| 香爐 | 神殿前 | `a bronze incense burner with glowing embers` |
-| 路燈、木箱、木桶、長椅、花圃 | 各區（取代現在斜角的 p_lamp、p_crate、p_barrel、p_bench、p_flowers） | `a street lamp` / `a wooden crate` / `a wooden barrel` / `a wooden bench` / `a small flower bed`（各一張） |
-| 路標 | 各區、草原岔路口（取代斜角的 post_sign） | `a wooden signpost with two arrow boards` |
-| 草堆、木柵欄 | 村莊各處 | `a small haystack` / `a short wooden fence section` |
+| 狀態 | 名稱 | 用在哪 | 提示詞 |
+| --- | --- | --- | --- |
+| ⬜ | 水井 | 住宅區 | `a small stone water well with a little wooden roof, a rope and a wooden bucket, moss on the stones` |
+| ⬜ | 晒衣繩 | 住宅區 | `a clothesline between two wooden posts with colorful shirts, socks and a towel, clothespins` |
+| ⬜ | 菜園 | 住宅區 | `a tiny vegetable garden patch with cabbages, carrots and a scarecrow, behind a low wooden fence` |
+| ⬜ | 委託公告板 | 冒險準備區、據點 | `a wooden notice board with a small roof, several pinned quest papers with red wax seals` |
+| ⬜ | 練習木樁 | 冒險準備區、訓練室 | `a wooden training dummy with a straw head and a dented metal plate on the chest, on a post` |
+| ⬜ | 藥水攤 | 冒險準備區 | `a small market stall with a striped cloth roof selling red, blue and green potion bottles, a price sign` |
+| ⬜ | 香爐 | 神殿前 | `a bronze incense burner on three legs with glowing embers and a thin curl of smoke` |
+| ⬜ | 路燈、木箱、木桶、長椅、花圃 | 各區（取代斜角的 p_lamp、p_crate、p_barrel、p_bench、p_flowers） | `an iron street lamp with a warm glow` / `a wooden crate with iron corners` / `a wooden barrel with iron hoops` / `a wooden park bench` / `a small flower bed with a stone border`（各一張） |
+| ⬜ | 路標 | 各區、草原岔路口（取代斜角的 post_sign） | `a wooden signpost with two arrow boards pointing left and right, a little grass at the base` |
+| ⬜ | 草堆、木柵欄 | 村莊各處 | `a small round haystack with a pitchfork` / `a short rustic wooden fence section` |
 
 ## 圖示（16×16，Kenney 風格）
 
@@ -122,7 +122,7 @@ Cozy rustic fantasy village. Transparent background, single object centered, sit
 
 ## 不用 AI 的
 
-- 地形（階梯式草坡、泥土路、商業區鋪石、溪和瀑布、遠山雲、後面的森林、前景草叢柵欄）：Claude 用程式畫（第四版草圖 tiers4.py）。
+- 地形（階梯式草坡、泥土路、商業區鋪石、溪和瀑布、遠山雲、後面的森林、前景草叢柵欄）：Claude 用程式畫（tiers4.py）。
 - 野外每區 4 格「越深越暗」：用原圖程式換色（A2-5 定的）。
 - 小人、怪物、樹、馬、馬車：本來就是正面／側面，不用重畫。
 - 事務所設施的小東西（鴿子籠、紅十字、煙、暖燈、木樁）：Claude 自己畫。
