@@ -78,9 +78,8 @@ Cozy rustic fantasy countryside village. Transparent background, single object c
 | 狀態 | 名稱 | 提示詞 |
 | --- | --- | --- |
 | ⬜ | 招待所 | `a small elegant guest house annex that matches the agency office: cream walls with golden trim, blue tiled roof, a pretty arched door, warm lit windows with curtains, a hanging lantern, a welcome mat, potted flowers.` |
-| ⬜ | 員工宿舍 | `a modest two-room staff dormitory. Plain wooden plank walls, green tiled roof, two doors side by side, a short laundry line with work clothes beside it, a bucket and a broom by the door.` |
+| 🟡 | 員工宿舍 | 12/4 07:56 開發者「甲」：用開發者 07:54 給的**長屋**（紅屋頂兩層、三個屋頂窗，跟事務所同色一看就是自家的），94×63 格，design-wip `design/buildings_front/full/longhouse.png`；原本綠屋頂兩門的提示詞不用了；等驗收 |
 | ✅ | 空地（工地樣子） | （06:46 收到，89×56 格；**06:47 開發者定：用在「空地」**——還沒蓋東西的位置，例如村民開店前那塊地、之後才解鎖的建築位置。設施／事務所「施工中」不用這張，照設-2 另外畫工人和鷹架） |
-| 🟡 | 長屋（紅屋頂兩層、三個屋頂窗） | （07:54 收到，94×63 格；用途等開發者說：員工宿舍？招待所？王都民宅？） |
 | — | 鴿子籠、紅十字招牌、煙、暖燈、木樁 | 小到不用 AI，Claude 自己畫 |
 
 ### 王都、據點
