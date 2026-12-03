@@ -34,7 +34,7 @@ Cozy rustic fantasy countryside village. Transparent background, single object c
 
 ## 建築
 
-狀態：✅ 已驗收（不用再畫）、🟡 收到等驗收、⬜ 要畫。
+狀態：✅ 已驗收（不用再畫）、🟡 收到等驗收、⬜ 要畫、❌ 取消。
 
 06:38 第二批（商店、裁縫店、鐵匠鋪）轉好：商店 81×61、裁縫店 81×61、鐵匠鋪 88×70 格；轉換改成保留更多顏色（48 色，原本 16 色會讓遮雨棚等顏色變淡），8 張都用新設定重轉，原大小放 design-wip `design/buildings_front/full/`（程式 `ai_px_full.py`），試放 `design/ui/k2/試做_外部AI建築_第二批.html`。
 
@@ -60,7 +60,7 @@ Cozy rustic fantasy countryside village. Transparent background, single object c
 | 🟡 | 裁縫店 | （06:38 收到 AI 圖，已轉好放進村莊，等開發者驗收） |
 | 🟡 | 商店 | （06:38 收到 AI 圖，已轉好放進村莊，等開發者驗收） |
 | 🟡 | 診所 | （06:45 一張一棟重產，72×61 格，大小跟其他棟一致；等驗收） |
-| 🟡 | 空房（出租） | （06:41 收到，三棟畫在同一張圖，轉出來比其他棟小一圈：診所 48×40、空房 43×38、神殿 50×49 格；等開發者決定重產或放大） |
+| ❌ | 空房（出租） | **06:49 開發者：「空房改空地」→ 取消，住宅區那一格改放空地（用已驗收的工地圖）** |
 | ⬜ | 勇者的家（4 個階段，共 4 張） | `the hero's home. Stage 1 = a tiny rented one-room cottage, plain wooden walls, brown roof, one small window, a boot scraper at the door; stage 2 = a nicer bought cottage, cream walls, blue roof, chimney, flower box, a sword hung on the wall by the door; stage 3 = home for a couple, same cottage with a small porch, two chairs, hanging flower pots, warm lit windows; stage 4 = a bigger two-story family house, blue roof, porch, a small wooden toy horse and a ball in the front yard, laundry on a short line.` |
 
 ### 村莊・上層（山丘）
