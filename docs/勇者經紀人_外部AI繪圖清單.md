@@ -42,7 +42,7 @@ Cozy rustic fantasy countryside village. Transparent background, single object c
 
 | 狀態 | 名稱 | 提示詞（接在共用風格後面） |
 | --- | --- | --- |
-| 🟡 | 你的事務所（4 個等級＋陰暗版） | 07:29 收到 1～4 級（開發者自己改成**酒紅屋頂**，招牌是合約卷軸，跟藍屋頂的公會分得開）。轉好：1 級 76×67、2 級 82×66、3 級 111×86、4 級 124×91 格（3、4 級 AI 畫得比較細，用較細的格子轉，讓等級越高越大、門還是跟小人差不多高）；design-wip `design/buildings_front/full/office_1～4.png`、對照圖 `design/ui/k2/事務所四級_對照.png`。**還差陰暗版**：把 4 級的圖丟給 AI，接 `Same building as the attached level-4 agency, but abandoned and sinister: walls turned gloomy purple-grey, cracked plaster, the contract-scroll sign hanging crooked and broken, banners torn, dim sickly green light in the windows, wilted dead plants in the pots, a few cobwebs, no fire in the braziers.`；等驗收 |
+| 🟡 | 你的事務所（4 個等級；陰暗版取消） | 07:29 收到 1～4 級（開發者自己改成**酒紅屋頂**，招牌是合約卷軸，跟藍屋頂的公會分得開）。轉好：1 級 76×67、2 級 82×66、3 級 111×86、4 級 124×91 格（3、4 級 AI 畫得比較細，用較細的格子轉，讓等級越高越大、門還是跟小人差不多高）；design-wip `design/buildings_front/full/office_1～4.png`、對照圖 `design/ui/k2/事務所四級_對照.png`。**07:31 開發者：「不畫黑暗版本」→ 陰暗版取消，不請 AI 畫**；等驗收 |
 | ✅ | 旅館 | （已驗收） |
 | ✅ | 酒館 | （已驗收） |
 | ✅ | 廣場噴水池 | （已驗收） |
