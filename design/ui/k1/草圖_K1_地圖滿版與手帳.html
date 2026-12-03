@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>勇者經紀人｜K1 地圖滿版＋經紀人手帳 草圖</title>
+<style>
+:root{--edge:#4a2f1b;--pap:#fbf0d2;--pap2:#f3e0b2;--pap3:#e8cf96;--text:#3b2616;--mu:#7a5a3a;--red:#a8352f;--lea:#6b3f22}
+*{box-sizing:border-box}
+body{margin:0;background:#2a1c12;color:var(--text);font-family:"PingFang TC","Noto Sans CJK TC","Microsoft JhengHei",sans-serif;padding:20px}
+h1{color:#fbf0d2;font-size:20px;margin:0 0 4px}
+.sub{color:#e8cf96;font-size:13px;margin:0 0 16px;line-height:1.5}
+.row{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:8px;width:393px}
+.cap{color:#fbf0d2;font-weight:700;font-size:15px}
+.cap small{display:block;color:#e8cf96;font-weight:400;font-size:12px;line-height:1.5}
+.phone{width:393px;height:800px;border:4px solid var(--edge);border-radius:22px;overflow:hidden;position:relative;background:#8fc06a}
+/* 地圖滿版 */
+.sky{position:absolute;left:0;right:0;top:0;height:330px;background:linear-gradient(#a9d6ee,#cfe9f5)}
+.hill{position:absolute;left:-40px;right:-40px;top:270px;height:120px;background:#7fb35a;border-radius:50% 50% 0 0}
+.ground{position:absolute;left:0;right:0;top:330px;bottom:0;background:#8fc06a}
+.road{position:absolute;left:0;right:0;top:470px;height:44px;background:#d8b884;border-top:2px solid #b08a55;border-bottom:2px solid #b08a55}
+.b{position:absolute;top:auto;border:2px solid var(--edge);background:#f6e2b8;font-size:11px;text-align:center;padding-top:4px;border-radius:3px 3px 0 0}
+.b:before{content:"";position:absolute;left:-5px;right:-5px;top:-16px;height:16px;background:#b5523b;border:2px solid var(--edge);border-bottom:none;border-radius:5px 5px 0 0}
+.b.ofc{background:#fff1c9}.b.ofc:before{background:#3f6ea0}
+.b .sm{position:absolute;left:50%;top:-34px;width:8px;height:14px;background:#888;border:2px solid var(--edge)}
+.fork{position:absolute;width:44px;text-align:center}
+.fork .path{position:absolute;left:18px;top:30px;width:8px;height:60px;background:#d8b884;border:1px solid #b08a55;transform:skewX(-10deg)}
+.fork .sign{position:relative;background:#a0683a;color:#fff;border:2px solid var(--edge);padding:1px 2px;font-size:10px;line-height:1.15;z-index:2}
+.fork .post{position:relative;width:4px;height:24px;background:#6b4423;margin:0 auto;z-index:2}
+.hero{position:absolute;width:16px;height:26px;background:#f0c090;border:2px solid var(--edge);border-radius:5px}
+.vil{position:absolute;width:12px;height:20px;background:#c9b8e8;border:2px solid var(--edge);border-radius:4px}
+.bub{position:absolute;background:#fff;border:2px solid var(--edge);border-radius:8px;font-size:10.5px;padding:2px 6px;white-space:nowrap}
+/* 上方 */
+.top{position:absolute;left:8px;right:8px;top:10px;display:flex;align-items:center;gap:6px;z-index:5}
+.av{width:34px;height:34px;border:2px solid var(--edge);background:#c7a0d8;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px}
+.pill{border:2px solid var(--edge);border-radius:99px;padding:3px 9px;font-size:12px;background:rgba(255,250,240,.95);white-space:nowrap}
+.sp{flex:1}
+.ib{width:34px;height:34px;border:2px solid var(--edge);border-radius:9px;background:rgba(255,250,240,.95);display:flex;align-items:center;justify-content:center;font-size:15px;position:relative}
+.ib i{position:absolute;top:-6px;right:-6px;background:var(--red);color:#fff;font-style:normal;font-size:10px;border-radius:99px;padding:0 4px}
+.biz{position:absolute;left:8px;top:52px;background:rgba(255,250,240,.95);border:2px solid var(--edge);border-radius:7px;font-size:11px;padding:2px 7px;z-index:5}
+.pip{position:absolute;right:8px;top:52px;width:104px;height:70px;border:3px solid var(--edge);background:#556b3a;border-radius:7px;color:#fff;font-size:10.5px;padding:4px;z-index:5}
+.pip b{display:block}
+/* 對話條（收起） */
+.strip{position:absolute;left:8px;right:8px;bottom:78px;background:rgba(251,240,210,.96);border:2px solid var(--edge);border-radius:10px;padding:6px 8px;font-size:12px;display:flex;gap:6px;align-items:center;z-index:6}
+.strip .f{width:22px;height:22px;border:2px solid var(--edge);border-radius:5px;background:#f0c090;flex:none}
+.strip .up{margin-left:auto;font-size:11px;color:var(--mu);white-space:nowrap}
+/* 手帳書籤 */
+.tabsbar{position:absolute;left:0;right:0;bottom:0;height:70px;background:linear-gradient(var(--lea),#4e2c16);border-top:3px solid var(--edge);display:flex;gap:6px;padding:0 10px;align-items:flex-end;z-index:7}
+.bm{flex:1;height:58px;border:2px solid var(--edge);border-bottom:none;border-radius:8px 8px 0 0;background:var(--pap);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:14px;position:relative}
+.bm:before{content:"";position:absolute;top:-2px;left:50%;width:14px;height:12px;margin-left:-7px;border:2px solid var(--edge);border-top:none}
+.bm small{font-weight:400;font-size:9.5px;color:var(--mu)}
+.bm.r:before{background:#c9473b}.bm.b:before{background:#4f86c6}.bm.g:before{background:#d9a62e}.bm.e:before{background:#5aa24f}
+.bm.on{height:66px;background:#fffaf0}
+.tag{position:absolute;background:var(--red);color:#fff;font-weight:700;font-size:13px;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid #fff;z-index:20}
+/* 對話展開 */
+.chat{position:absolute;left:0;right:0;bottom:70px;height:360px;background:var(--pap);border-top:3px solid var(--edge);border-radius:16px 16px 0 0;padding:10px 12px;display:flex;flex-direction:column;gap:7px;font-size:13px;z-index:6}
+.chat .hd{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mu);border-bottom:2px dashed var(--pap3);padding-bottom:5px}
+.msg{display:flex;gap:6px;align-items:flex-start}
+.msg .f{width:28px;height:28px;border:2px solid var(--edge);border-radius:6px;background:#f0c090;flex:none}
+.msg .t{background:#fffaf0;border:2px solid var(--edge);border-radius:9px;padding:5px 9px;max-width:260px;line-height:1.45}
+.msg.me{flex-direction:row-reverse}.msg.me .f{background:#c7a0d8}.msg.me .t{background:#efe0ff}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:auto}
+.opts span{border:2px solid var(--edge);border-radius:9px;background:#fff6d8;padding:6px;font-size:12px;text-align:center}
+.opts span.gr{color:var(--mu);background:#f1e6c8}
+/* 手帳打開 */
+.book{position:absolute;left:6px;right:6px;top:52px;bottom:70px;background:var(--lea);border:3px solid var(--edge);border-radius:12px 12px 0 0;padding:8px;z-index:8}
+.page{background:var(--pap);height:100%;border-radius:6px;border:2px solid var(--edge);padding:10px;position:relative;background-image:repeating-linear-gradient(transparent 0 25px,#ead7a8 25px 26px)}
+.ptitle{font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px}
+.ptitle .x{margin-left:auto;font-size:13px;border:2px solid var(--edge);border-radius:7px;padding:0 7px;background:#fffaf0}
+.chips{display:flex;gap:5px;margin:8px 0 10px;flex-wrap:wrap}
+.chips span{border:2px solid var(--edge);border-radius:8px;padding:2px 9px;font-size:12.5px;background:#fffaf0}
+.chips span.on{background:#4f86c6;color:#fff}
+.cal{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.m{border:2px solid var(--edge);border-radius:6px;background:#fffaf0;min-height:74px;padding:3px 4px;font-size:10.5px;line-height:1.35}
+.m b{display:block;font-size:12px}
+.m.now{background:#fff1b8;box-shadow:0 0 0 2px #d9a62e inset}
+.m.past{opacity:.55}
+.ev{display:block;border-radius:4px;padding:0 3px;margin-top:2px;color:#fff}
+.e1{background:#c9473b}.e2{background:#4f86c6}.e3{background:#5aa24f}.e4{background:#9a6bc0}.e5{background:#d9a62e}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:11px}
+.legend span{display:flex;align-items:center;gap:3px}
+.legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.list{margin-top:8px;font-size:12px}
+.list div{border-bottom:1px dashed #c9a466;padding:3px 0}
+.notes{margin-top:18px;background:var(--pap);border:3px solid var(--edge);border-radius:10px;padding:10px 14px;font-size:13.5px;line-height:1.6;max-width:1220px}
+.notes h3{margin:0 0 4px;font-size:15px}
+</style></head><body>
+<h1>K1 草圖（甲）：地圖滿版＋經紀人手帳書籤＋日曆</h1>
+<p class="sub">只畫版面位置；建築、小人、圖示之後照遊戲現有的 Kenney 圖畫。參考：開羅、星露谷（地圖滿版、日曆）、動森（選單是遊戲裡的東西＝你的手帳）。</p>
+
+<div class="row">
+<!-- 1 平常 -->
+<div class="col">
+  <div class="cap">① 平常：地圖滿版<small>上方只放狀態；對話收成一條；底部是手帳的四條書籤，點一下就翻開那頁</small></div>
+  <div class="phone">
+    <div class="sky"></div><div class="hill"></div><div class="ground"></div><div class="road"></div>
+    <div class="top"><div class="av">你</div><span class="pill">3 年 5 月・14:20</span><span class="pill">💰 1,240</span><span class="sp"></span><div class="ib">🔔<i>3</i></div><div class="ib">⚙</div></div>
+    <div class="biz">你：拜訪商會中，還有 2 天</div>
+    <div class="pip"><b>他在別區</b>森林入口・打怪中<br>點一下切過去</div>
+    <span class="tag" style="left:2px;top:4px">1</span><span class="tag" style="right:2px;top:46px">6</span>
+    <div class="b" style="left:8px;top:404px;width:52px;height:66px">驛馬<br>車站</div>
+    <div class="fork" style="left:64px;top:392px"><div class="path"></div><div class="sign">住宅區↑</div><div class="post"></div></div>
+    <div class="fork" style="left:110px;top:392px"><div class="path"></div><div class="sign">冒險<br>準備區↑</div><div class="post"></div></div>
+    <div class="b ofc" style="left:160px;top:384px;width:82px;height:86px"><span class="sm"></span>你的<br>事務所<br><small style="font-size:9px">（看得到蓋了<br>哪些設施）</small></div>
+    <div class="b" style="left:252px;top:420px;width:60px;height:50px;background:#f9e0a0">廣場</div>
+    <div class="b" style="left:320px;top:398px;width:66px;height:72px">酒館</div>
+    <div class="hero" style="left:200px;top:470px"></div><div class="bub" style="left:150px;top:442px">（走進事務所）</div>
+    <span class="tag" style="left:218px;top:494px">3</span><span class="tag" style="left:40px;top:520px">2</span>
+    <div class="vil" style="left:280px;top:484px"></div><div class="vil" style="left:96px;top:486px"></div>
+    <div class="bub" style="left:60px;top:540px;font-size:10px;background:#fffaf0">點建築＝打開那個功能；點路標＝走進那一區</div>
+    <div class="strip"><div class="f"></div>老闆！我今天打倒精英野豬王了！<span class="up">▲ 點開對話</span></div>
+    <span class="tag" style="left:2px;bottom:96px">5</span>
+    <div class="tabsbar"><div class="bm r">他<small>檔案・人際</small></div><div class="bm b">案子<small>委託・日曆</small></div><div class="bm g">事務所<small>設施・助理</small></div><div class="bm e">倉庫<small>素材・鐵匠</small></div></div>
+    <span class="tag" style="left:2px;bottom:46px">4</span>
+  </div>
+</div>
+
+<!-- 2 對話中 -->
+<div class="col">
+  <div class="cap">② 對話中：從下面拉起來<small>上半還看得到地圖和他；多來回、你的話在右邊；說完自動收回成一條</small></div>
+  <div class="phone">
+    <div class="sky"></div><div class="hill"></div><div class="ground"></div><div class="road"></div>
+    <div class="top"><div class="av">你</div><span class="pill">3 年 5 月・14:20</span><span class="pill">💰 1,240</span><span class="sp"></span><div class="ib">🔔<i>3</i></div><div class="ib">⚙</div></div>
+    <div class="b ofc" style="left:150px;top:290px;width:82px;height:86px;z-index:1"><span class="sm"></span>你的<br>事務所</div>
+    <div class="chat">
+      <div class="hd">在事務所・他走進來找你<span style="margin-left:auto">（遊戲暫停中）</span></div>
+      <div class="msg"><div class="f"></div><div class="t">老闆！我今天打倒精英野豬王了！</div></div>
+      <div class="msg me"><div class="f"></div><div class="t">有受傷嗎？讓我看看。</div></div>
+      <div class="msg"><div class="f"></div><div class="t">（摸摸手臂）一點點啦……其實那時候差點撐不住。</div></div>
+      <div class="opts"><span>下次別硬撐。</span><span>這才是勇者！</span><span>明天放你一天假。</span><span>答應我，下次先撤。</span><span class="gr">（不說話）</span><span class="gr">先這樣</span></div>
+    </div>
+    <div class="tabsbar"><div class="bm r">他</div><div class="bm b">案子</div><div class="bm g">事務所</div><div class="bm e">倉庫</div></div>
+  </div>
+</div>
+
+<!-- 3 手帳打開 -->
+<div class="col">
+  <div class="cap">③ 點「案子」書籤：手帳翻開<small>上面一排小標籤（最多兩層）；排程用日曆看全年，點月份看那個月的事</small></div>
+  <div class="phone">
+    <div class="sky"></div><div class="ground"></div>
+    <div class="top"><div class="av">你</div><span class="pill">3 年 5 月・14:20</span><span class="pill">💰 1,240</span><span class="sp"></span><div class="ib">🔔<i>3</i></div><div class="ib">⚙</div></div>
+    <div class="book"><div class="page">
+      <div class="ptitle">📘 案子<span class="x">✕ 闔上</span></div>
+      <div class="chips"><span>委託</span><span class="on">日曆</span><span>跑業務</span><span>案件簿</span></div>
+      <div class="cal">
+        <div class="m past"><b>1 月</b></div>
+        <div class="m past"><b>2 月</b><span class="ev e3">商會案完成</span></div>
+        <div class="m past"><b>3 月</b></div>
+        <div class="m past"><b>4 月</b><span class="ev e4">他的生日</span></div>
+        <div class="m now"><b>5 月（現在）</b><span class="ev e2">賽馬大會</span><span class="ev e3">拜訪商會</span></div>
+        <div class="m"><b>6 月</b><span class="ev e1">約定：陪他看星星</span></div>
+        <div class="m"><b>7 月</b><span class="ev e2">武鬥大會報名</span></div>
+        <div class="m"><b>8 月</b><span class="ev e3">護送商隊（排程）</span></div>
+        <div class="m"><b>9 月</b><span class="ev e2">武鬥大會</span></div>
+        <div class="m"><b>10 月</b><span class="ev e5">簽約紀念日</span></div>
+        <div class="m"><b>11 月</b><span class="ev e2">拍賣會</span><span class="ev e2">年度大賞</span></div>
+        <div class="m"><b>12 月</b><span class="ev e3">商會合約到期</span></div>
+      </div>
+      <div class="legend"><span><i class="e2"></i>村子活動</span><span><i class="e3"></i>工作</span><span><i class="e1"></i>約定</span><span><i class="e4"></i>生日</span><span><i class="e5"></i>紀念日</span></div>
+      <div class="list"><b style="font-size:12.5px">5 月</b><div>・賽馬大會（他和「栗子」要參加嗎？）</div><div>・你：拜訪商會，還有 2 天</div></div>
+    </div></div>
+    <div class="tabsbar"><div class="bm r">他</div><div class="bm b on">案子</div><div class="bm g">事務所</div><div class="bm e">倉庫</div></div>
+  </div>
+</div>
+</div>
+
+<div class="notes">
+  <h3>跟上一張草圖比，改了什麼</h3>
+  ・地圖從上面一小塊改成<b>滿版</b>，上方資訊、角落小窗格都浮在地圖上，不另外佔一排。<br>
+  ・對話平常<b>收成一條</b>浮在書籤上方；有對話時從下面拉起來，上半還看得到地圖（②）。<br>
+  ・底部四格改成<b>經紀人手帳的書籤</b>（他＝紅、案子＝藍、事務所＝金、倉庫＝綠），點一下就翻開那頁（③），翻開後上面一排小標籤，最多兩層。<br>
+  ・「案子」裡的排程改成<b>日曆</b>：一年 12 格（遊戲裡一個月＝一天），村子活動、你排的工作、約定期限、他的生日、簽約紀念日都看得到。<br>
+  ・🔔 等你處理的事、點建築打開哪一頁的對照，照上一張草圖不變。
+</div>
+</body></html>
