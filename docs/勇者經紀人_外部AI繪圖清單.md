@@ -42,7 +42,7 @@ Cozy rustic fantasy countryside village. Transparent background, single object c
 
 | 狀態 | 名稱 | 提示詞（接在共用風格後面） |
 | --- | --- | --- |
-| 🟡 | 你的事務所（4 個等級＋陰暗版，共 5 張） | `a talent agency office for adventurers, the most important building in the village. Cream plaster walls with golden-yellow trim, blue tiled roof, a golden star emblem above the door, a small flag on the roof, a brass name plate by the door, potted plants. Level 1 = small one-story office with one door and two windows; level 2 = two stories, balcony railing on the 2nd floor; level 3 = two stories plus a small clock tower in the middle; level 4 = grand two-story hall with two side towers, double doors, banners hanging on both sides. Dark version = same shape as level 4 but walls gloomy purple-grey, cracked plaster, a crooked broken sign, dim greenish windows, wilted plants.` 〔07:23 收到第一張，76×64 格：藍屋頂、木樑白牆、招牌是握著合約卷軸的手＋月桂葉、紅旗、燈、拱門、門口木箱木桶公告板；跟公會都是藍屋頂；等開發者定它算第幾級、要不要換屋頂顏色〕 |
+| 🟡 | 你的事務所（4 個等級＋陰暗版） | 07:29 收到 1～4 級（開發者自己改成**酒紅屋頂**，招牌是合約卷軸，跟藍屋頂的公會分得開）。轉好：1 級 76×67、2 級 82×66、3 級 111×86、4 級 124×91 格（3、4 級 AI 畫得比較細，用較細的格子轉，讓等級越高越大、門還是跟小人差不多高）；design-wip `design/buildings_front/full/office_1～4.png`、對照圖 `design/ui/k2/事務所四級_對照.png`。**還差陰暗版**：把 4 級的圖丟給 AI，接 `Same building as the attached level-4 agency, but abandoned and sinister: walls turned gloomy purple-grey, cracked plaster, the contract-scroll sign hanging crooked and broken, banners torn, dim sickly green light in the windows, wilted dead plants in the pots, a few cobwebs, no fire in the braziers.`；等驗收 |
 | ✅ | 旅館 | （已驗收） |
 | ✅ | 酒館 | （已驗收） |
 | ✅ | 廣場噴水池 | （已驗收） |
