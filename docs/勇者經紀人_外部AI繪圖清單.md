@@ -61,7 +61,7 @@ Cozy rustic fantasy countryside village. Transparent background, single object c
 | 🟡 | 商店 | （06:38 收到 AI 圖，已轉好放進村莊，等開發者驗收） |
 | 🟡 | 診所 | （06:45 一張一棟重產，72×61 格，大小跟其他棟一致；等驗收） |
 | ❌ | 空房（出租） | **06:49 開發者：「空房改空地」→ 取消，住宅區那一格改放空地（用已驗收的工地圖）** |
-| 🟡 | 勇者的家 | 07:47 收到 3 張（普通小屋、門上戒指花圈的成家版、有屋頂窗柵欄木柴的大一點版本）。Claude 轉成越來越大：單身 63×54、成家 84×65、有孩子 109×81 格（第一張用較粗、第三張用較細的格子轉）；design-wip `design/buildings_front/full/home_1～3.png`、對照 `design/ui/k2/勇者的家_對照.png`。原本規劃 4 階段（租的、買的、兩人住、一家人），收到 3 張，Claude 建議改 3 階段：單身（租或買都用第一張）、成家、有孩子；等開發者確認 |
+| 🟡 | 勇者的家（4 階段） | 07:53 開發者回「乙」＋07:54 補一張兩層樓小屋 → 維持 4 階段：① 租的小屋 63×54 ② 買的房子（07:54 新的那張）75×56 ③ 成家（戒指花圈）84×65 ④ 有孩子 109×81 格，越來越大；design-wip `design/buildings_front/full/home_1～4.png`、對照 `design/ui/k2/勇者的家_對照.png`；等開發者確認順序和驗收 |
 
 ### 村莊・上層（山丘）
 
@@ -80,13 +80,14 @@ Cozy rustic fantasy countryside village. Transparent background, single object c
 | ⬜ | 招待所 | `a small elegant guest house annex that matches the agency office: cream walls with golden trim, blue tiled roof, a pretty arched door, warm lit windows with curtains, a hanging lantern, a welcome mat, potted flowers.` |
 | ⬜ | 員工宿舍 | `a modest two-room staff dormitory. Plain wooden plank walls, green tiled roof, two doors side by side, a short laundry line with work clothes beside it, a bucket and a broom by the door.` |
 | ✅ | 空地（工地樣子） | （06:46 收到，89×56 格；**06:47 開發者定：用在「空地」**——還沒蓋東西的位置，例如村民開店前那塊地、之後才解鎖的建築位置。設施／事務所「施工中」不用這張，照設-2 另外畫工人和鷹架） |
+| 🟡 | 長屋（紅屋頂兩層、三個屋頂窗） | （07:54 收到，94×63 格；用途等開發者說：員工宿舍？招待所？王都民宅？） |
 | — | 鴿子籠、紅十字招牌、煙、暖燈、木樁 | 小到不用 AI，Claude 自己畫 |
 
 ### 王都、據點
 
 | 狀態 | 名稱 | 提示詞 |
 | --- | --- | --- |
-| ⬜ | 王都城堡 | `a royal castle seen from the front: white stone walls, tall towers with pointed blue roofs and golden flags, a big arched gate with a lowered drawbridge, royal blue banners with a crown emblem, guards' lanterns.` |
+| 🟡 | 王都城堡 | （07:54 收到，100×66 格：藍尖塔、紅黃旗、盾徽、火盆、紅地毯；等驗收） |
 | ⬜ | 王都民宅（2 種） | `a city townhouse, narrow and tall, two to three stories, stone ground floor and plaster upper floors, tiled roof, window boxes with flowers, a shop sign on the ground floor; make 2 variations with different colors.` |
 | ⬜ | 王都車站 | `a city coach station building: stone walls, a big round clock above the entrance, arched windows, a ticket window, luggage trunks stacked by the door, a lamppost.` |
 | ⬜ | 獵人小屋（森林據點） | `a log cabin hunter's lodge: round log walls, green moss on the roof, deer antlers above the door, furs drying on a wooden rack, a bow and quiver hanging by the door, a chopping block with an axe, a small campfire.` |
