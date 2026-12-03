@@ -32,7 +32,9 @@ Cozy rustic fantasy countryside village. Transparent background, single object c
 
 ## 建築
 
-狀態：✅ 已驗收（不用再畫）、⬜ 要畫。
+狀態：✅ 已驗收（不用再畫）、🟡 收到等驗收、⬜ 要畫。
+
+06:38 第二批（商店、裁縫店、鐵匠鋪）轉好：商店 81×61、裁縫店 81×61、鐵匠鋪 88×70 格；轉換改成保留更多顏色（48 色，原本 16 色會讓遮雨棚等顏色變淡），8 張都用新設定重轉，原大小放 design-wip `design/buildings_front/full/`（程式 `ai_px_full.py`），試放 `design/ui/k2/試做_外部AI建築_第二批.html`。
 
 ### 村莊・下層（大街）
 
@@ -52,9 +54,9 @@ Cozy rustic fantasy countryside village. Transparent background, single object c
 | --- | --- | --- |
 | ✅ | 冒險者公會 | （已驗收） |
 | ✅ | 民宅 | （已驗收；Claude 用程式換屋頂顏色做出多種） |
-| ⬜ | 鐵匠鋪 | `a village blacksmith forge. Dark grey stone walls with a heavy wooden beam frame, dark slate roof, a big stone chimney with smoke, a wide open front with a glowing orange furnace inside, an iron anvil and a hammer in front of the door, a rack with a few swords and shields leaning on the wall, a water barrel, an anvil-shaped hanging sign.` |
-| ⬜ | 裁縫店 | `a small tailor shop. Timber frame with pale pink plaster walls, green tiled roof, a red-and-white striped awning over the shop window, a dress mannequin and rolls of colorful cloth visible in the window, a hanging sign with needle and thread, a flower box under the window, a small wooden step at the door.` |
-| ⬜ | 商店 | `a small general store. Warm wooden walls, red tiled roof, a blue-and-white striped awning, a display window with jars and bags, wooden crates of apples and potatoes in front, a barrel, a hanging sign with a coin bag icon, a little chalkboard price sign by the door.` |
+| 🟡 | 鐵匠鋪 | （06:38 收到 AI 圖，已轉好放進村莊，等開發者驗收） |
+| 🟡 | 裁縫店 | （06:38 收到 AI 圖，已轉好放進村莊，等開發者驗收） |
+| 🟡 | 商店 | （06:38 收到 AI 圖，已轉好放進村莊，等開發者驗收） |
 | ⬜ | 診所 | `a small village clinic. Clean white plaster walls, green tiled roof, a big red cross sign above the door, windows with little white curtains, a wooden bench by the door, potted medicinal herbs, a small sign with a potion bottle icon.` |
 | ⬜ | 空房（出租） | `a small empty cottage of the same style as the accepted cottage, but with closed wooden shutters, a little dusty, a wooden "FOR RENT" sign stuck in the ground in front, a bit of overgrown grass at the base.` |
 | ⬜ | 勇者的家（4 個階段，共 4 張） | `the hero's home. Stage 1 = a tiny rented one-room cottage, plain wooden walls, brown roof, one small window, a boot scraper at the door; stage 2 = a nicer bought cottage, cream walls, blue roof, chimney, flower box, a sword hung on the wall by the door; stage 3 = home for a couple, same cottage with a small porch, two chairs, hanging flower pots, warm lit windows; stage 4 = a bigger two-story family house, blue roof, porch, a small wooden toy horse and a ball in the front yard, laundry on a short line.` |
