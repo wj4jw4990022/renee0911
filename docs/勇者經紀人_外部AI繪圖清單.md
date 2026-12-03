@@ -68,7 +68,7 @@ Cozy rustic fantasy countryside village. Transparent background, single object c
 | 狀態 | 名稱 | 提示詞 |
 | --- | --- | --- |
 | 🟡 | 神殿 | （06:48 一張一棟重產，73×61 格，大小跟公會、診所一致；開發者重產時保留十字架；等驗收） |
-| 🟡 | 鬥技場 | （06:52 收到，81×68 格；圓形競技場、三座塔、紅旗、火盆、鐵柵門。角度略帶俯視（看得到牆頂一圈），其他棟是正面平視；等驗收） |
+| ✅ | 鬥技場 | （06:52 收到，81×68 格；角度略帶俯視看得到牆頂一圈；**07:10 開發者選甲：照這張用**） |
 | ⬜ | 村長家 | `the village chief's house. Cream plaster walls with wooden beams, blue tiled roof, a small flag on the roof, a wooden balcony, a notice board with pinned papers next to the door, a low white picket fence with a flower garden in front, a lantern over the door.` |
 | ⬜ | 歷代勇者紀念碑 | `a stone memorial for past heroes. A tall grey stone obelisk with rows of engraved names, a carved sword relief near the top, a small laurel wreath, lit candles and small bouquets of flowers at the base, a short stone step around it.` |
 | ⬜ | 墓園 | `a small peaceful countryside graveyard row: four rounded tombstones and two wooden crosses of different heights, small flowers in front of some of them, behind a low old wooden fence, a little tree stump.` |
