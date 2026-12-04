@@ -43,7 +43,7 @@ def page(popup=None):
     # 紙娃娃區
     PD=(G(14),top+G(96),G(LW-28),G(250)); pbox(g,*PD,WHITE,bevel=False)
     cx=PD[0]+PD[2]//2; 
-    SB=[]
+    SB=[]; CHIPS=[]
     sz=G(62)
     left=[0,1,2,3]; right=[4,5,6,7]
     for k,i in enumerate(left):
@@ -54,6 +54,8 @@ def page(popup=None):
         nm,rar,plus,_=SLOTS[i]; pbox(g,*bx,WHITE,r=3,shadow=1)
         dd=ImageDraw.Draw(g); dd.rectangle([bx[0]+2,bx[1]+2,bx[0]+bx[2]-3,bx[1]+bx[3]-3],outline=RAR[rar],width=2)
         if popup==nm: dd.rectangle([bx[0]-2,bx[1]-2,bx[0]+bx[2]+1,bx[1]+bx[3]+1],outline=GOLD,width=2)
+        if plus: CHIPS.append((plus,(bx[0]+bx[2]-G(20),bx[1]-G(8),G(28),G(18))))
+    for _,cb in CHIPS: pbox(g,*cb,GOLD,t=2,r=2,shadow=1)
     # 中間的他（站在一小塊草地上）
     HB=(cx-G(60),PD[1]+G(36),G(120),G(150)); pbox(g,*HB,P('#ffecd6'),r=3,shadow=0,bevel=False)
     FB=(cx-G(70),PD[1]+G(196),G(140),G(40)); pbox(g,*FB,P('#e2d2aa'),r=2,shadow=1)
@@ -75,7 +77,8 @@ def page(popup=None):
         nm,rar,plus,eq=SLOTS[i]; cxp,cyp=boxc(*bx)
         ic=gear(GK[nm],L(36))
         im.alpha_composite(ic,(int(cxp-ic.width/2),int(cyp-ic.height/2)))   # 圖示上下左右置中、不寫字
-        if plus: ImageDraw.Draw(im).text(((bx[0]+bx[2])*U-L(5),(bx[1]+bx[3])*U-L(3)),plus,font=FH(L(11)),fill=INKC,stroke_width=L(1),stroke_fill='white',anchor='rd')
+
+    for t,cb in CHIPS: mm(im,*boxc(*cb),t,11)
     # 他（大）
     hcx,hcy=boxc(*HB); big=HERO.resize((L(100),L(100)),Image.NEAREST); im.alpha_composite(big,(int(hcx-big.width/2),int(hcy-big.height/2)))
     mm(im,*boxc(*FB),'戰力 128',16)
@@ -112,7 +115,7 @@ def frame(im):
 a_=frame(page()); b_=frame(page('武器'))
 W=a_.width*2+L(60); H=a_.height+L(100)
 sh=Image.new('RGBA',(W,H),(250,246,236,255)); D=ImageDraw.Draw(sh)
-D.text((L(20),L(12)),'勇者 → 裝備與寶物',font=F(L(20),True),fill=INKC); D.text((L(20),L(42)),'8 格只放圖示（置中、不寫字），強化幾級寫右下角',font=F(L(14)),fill=SUBC)
+D.text((L(20),L(12)),'勇者 → 裝備與寶物',font=F(L(20),True),fill=INKC); D.text((L(20),L(42)),'8 格只放圖示；強化幾級＝右上角掛一個金色小牌',font=F(L(14)),fill=SUBC)
 D.text((a_.width+L(40),L(12)),'例：點「武器」跳小卡',font=F(L(20),True),fill=INKC); D.text((a_.width+L(40),L(42)),'看數字、去鐵匠強化、換別件',font=F(L(14)),fill=SUBC)
 sh.alpha_composite(a_,(L(20),L(80))); sh.alpha_composite(b_,(a_.width+L(40),L(80)))
 sh.convert('RGB').save('/home/claude/k4p/草圖_K4-1c_裝備與寶物.png'); print(sh.size)
