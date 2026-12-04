@@ -25,10 +25,11 @@ def bubble(D,x,y,w,txt,mine=False,fs=24):
     return y+h+12
 # ---------- 一、小事：不暫停，泡泡浮在他頭上，選項在下緣 ----------
 def ex_small(ph,D,bt):
-    hx_,hy=150*S2-40,96+(L2['ys'][2]-16)*S2-120
-    D.rounded_rectangle([hx_-120,hy,hx_+240,hy+92],radius=16,fill='white',outline=(60,40,30),width=3)
-    D.text((hx_-104,hy+10),'老闆，剛剛那隻蘑菇怪',font=F(24),fill=(60,40,30)); D.text((hx_-104,hy+48),'掉了一顆金色的蛋耶！',font=F(24),fill=(60,40,30))
-    D.polygon([(hx_+20,hy+92),(hx_+44,hy+92),(hx_+36,hy+116)],fill='white')
+    hx_,hy=int(HX*S2)-120,96+int((HY-26)*S2)-150
+    D.rounded_rectangle([hx_-60,hy,hx_+300,hy+92],radius=16,fill='white',outline=(60,40,30),width=3)
+    D.text((hx_-44,hy+10),'老闆，剛剛那隻蘑菇怪',font=F(24),fill=(60,40,30)); D.text((hx_-44,hy+48),'掉了一顆金色的蛋耶！',font=F(24),fill=(60,40,30))
+    D.polygon([(hx_+110,hy+92),(hx_+134,hy+92),(hx_+126,hy+116)],fill='white')
+    note(D,20,160,'視野縮小、鏡頭跟著他走（手指拖曳可以暫時看旁邊，放開回到他身上）',(74,47,27))
     # 選項條（蓋住「回村子／小地圖」那一條）
     y0=bt-160
     D.rounded_rectangle([12,y0,PW-12,bt+60],radius=14,fill=(250,240,220),outline=(120,90,60),width=2)
@@ -36,7 +37,13 @@ def ex_small(ph,D,bt):
     for i,o in enumerate(opts):
         yy=y0+12+i*68; D.rounded_rectangle([26,yy,PW-26,yy+56],radius=12,fill=(255,255,255),outline=(200,170,130),width=2); D.text((44,yy+12),o,font=F(24),fill=(60,40,30))
     note(D,20,110,'小事：遊戲不停，泡泡浮在他頭上；可以不理，過一陣子自己收起來')
-p1=phone(f,'回村子','他在：森林 ①　打蘑菇怪',ex_small)
+# 視野縮小、鏡頭跟著他：只取他周圍一塊放大
+Z=1.7; cw,ch=int(W/Z),int(H/Z); hxp,hyp=158,L2['ys'][2]-8
+fx=Image.new('RGBA',(W,H+120),(78,130,64,255)); fx.alpha_composite(f,(0,0))
+cx0=max(0,min(W-cw,hxp-cw//2)); cy0=hyp-int(ch*0.5)
+fz=fx.crop((cx0,cy0,cx0+cw,cy0+ch)).resize((W,H),Image.NEAREST)
+HX,HY=(hxp-cx0)*Z,(hyp-cy0)*Z
+p1=phone(fz,'回村子','他在：森林 ①　打蘑菇怪',ex_small)
 # ---------- 二、大事：他走進事務所，畫面上半是事務所，下半是聊天 ----------
 of=room('bg_office'); sc=Image.new('RGBA',(W,H),(60,45,40,255)); big=of.resize((W,int(of.height*W/of.width)),Image.NEAREST)
 sc.alpha_composite(big,(0,100-big.height)); put(sc,HERO,150,100-6+1); put(sc,AG,110,100-6+1)
