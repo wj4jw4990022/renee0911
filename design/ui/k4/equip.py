@@ -20,8 +20,19 @@ ICON={
 '戒指':["....####....","...#gGGg#...","..#g#rr#g#..",".#g#....#g#.",".#g#....#g#.","..#g#..#g#..","...#gggg#...","....####...."],
 '副手':["..########..",".#ssssssss#.",".#sSSbbSSs#.",".#sSbBBbSs#.",".#ssbBBbss#.","..#ssbbss#..","...#ssss#...","....####...."],
 }
+import re as _re, json as _json
+_ls=open('/home/claude/renee0911/js/loot.js',encoding='utf-8').read()
+GEARIC=_json.loads(_re.search(r'/\*GEARIC\*/(\{.*?\})/\*END\*/',_ls).group(1))
+def gear(key,size):
+    ic=GEARIC[key]; im=Image.new('RGBA',(16,16)); px=im.load()
+    for y,r in enumerate(ic['r']):
+        for x,ch in enumerate(r):
+            if ch=='.': continue
+            c=ic['d'][int(ch)-1] if ch in '123' else ic['p'][ch]; px[x,y]=hx(c)
+    return im.resize((size,size),Image.NEAREST)
+GK={'武器':'onehand','副手':'shield','衣服':'body','護額':'head','手套':'hand','鞋子':'foot','戒指':'acc'}
 RAR={'白':P('#f5f8fc'),'綠':P('#78be60'),'藍':P('#5ca0e8'),'紫':P('#8c6ec8'),'金':P('#fac846')}
-SLOTS=[('護額','白','',None),('衣服','綠','','armor1'),('手套','白','',None),('鞋子','藍','+2',None),('武器','綠','+3','sword1'),('副手','白','',None),('戒指','紫','',None)]
+SLOTS=[('護額','白','',None),('衣服','綠','',None),('手套','白','',None),('鞋子','藍','+2',None),('武器','綠','+3',None),('副手','白','',None),('戒指','紫','',None),('戒指','白','',None)]
 def page(popup=None):
     im=mapbg(); chrome2(im); im.alpha_composite(Image.new('RGBA',(OW,OH),(0,0,0,70))); g=lay(); hud(im,g)
     top=G(166); pbox(g,G(4),top,G(LW-8),GH-top+20,CREAM,bevel=False,r=4)
@@ -34,7 +45,7 @@ def page(popup=None):
     cx=PD[0]+PD[2]//2; 
     SB=[]
     sz=G(62)
-    left=[0,1,2,3]; right=[4,5,6]
+    left=[0,1,2,3]; right=[4,5,6,7]
     for k,i in enumerate(left):
         bx=(PD[0]+G(14),PD[1]+G(12)+k*G(58),sz,G(52)); SB.append((i,bx))
     for k,i in enumerate(right):
@@ -62,10 +73,9 @@ def page(popup=None):
     for t,x,w in TB_: mm(im,*boxc(x,ty,w,G(30)),t,13,'white' if t=='裝備與寶物' else INKC,stroke=L(1.2) if t=='裝備與寶物' else 0)
     for i,bx in SB:
         nm,rar,plus,eq=SLOTS[i]; cxp,cyp=boxc(*bx)
-        ic=eqimg(eq,L(30)) if eq else pix(ICON[nm if nm!='衣服' else '護額'],CM,4)
-        if ic.width>L(40): ic=ic.resize((L(40),int(ic.height*L(40)/ic.width)),Image.NEAREST)
-        im.alpha_composite(ic,(int(cxp-ic.width/2),int(cyp-L(7)-ic.height/2)))
-        mm(im,cxp,cyp+L(15),nm+(' '+plus if plus else ''),11,INKC)
+        ic=gear(GK[nm],L(28))
+        im.alpha_composite(ic,(int(cxp-ic.width/2),int(cyp-L(9)-ic.height/2)))
+        mm(im,cxp,cyp+L(16),nm+(' '+plus if plus else ''),11,INKC)
     # 他（大）
     hcx,hcy=boxc(*HB); big=HERO.resize((L(100),L(100)),Image.NEAREST); im.alpha_composite(big,(int(hcx-big.width/2),int(hcy-big.height/2)))
     mm(im,*boxc(*FB),'戰力 128',16)
@@ -90,7 +100,7 @@ def page(popup=None):
             bx=(G(36)+i*G(160),py+G(204),G(150),G(48)); pbox(g2,*bx,GOLD if i==0 else CREAM2,r=3); BB.append((t,bx))
         im.alpha_composite(Image.new('RGBA',(OW,OH),(0,0,0,110))); im.alpha_composite(up(g2))
         mm(im,(PB[0]+PB[2]/2)*U,(py+G(26))*U,'武器：野豬牙劍 +3',16); mm(im,*boxc(*X2),'×',18)
-        ic=eqimg('sword1',L(56)); cxp,cyp=boxc(*IB); im.alpha_composite(ic,(int(cxp-ic.width/2),int(cyp-ic.height/2)))
+        ic=gear('onehand',L(64)); cxp,cyp=boxc(*IB); im.alpha_composite(ic,(int(cxp-ic.width/2),int(cyp-ic.height/2)))
         twocol(im,G(126),py+G(48),G(LW-40-126+20-20),G(90),[('稀有度','綠'),('哪一區','草原・木材'),('攻擊','+18'),('爆擊','+2%')],ks=12,vs=13)
         mm(im,(PB[0]+PB[2]/2)*U,(py+G(166))*U,'裝備是他的（送給他的）；強化是事務所付工錢',11,SUBC)
         for t,bx in BB: mm(im,*boxc(*bx),t,15)
@@ -102,7 +112,7 @@ def frame(im):
 a_=frame(page()); b_=frame(page('武器'))
 W=a_.width*2+L(60); H=a_.height+L(100)
 sh=Image.new('RGBA',(W,H),(250,246,236,255)); D=ImageDraw.Draw(sh)
-D.text((L(20),L(12)),'勇者 → 裝備與寶物',font=F(L(20),True),fill=INKC); D.text((L(20),L(42)),'他站中間、7 格圍著他；下面帶著的 3 個寶物',font=F(L(14)),fill=SUBC)
+D.text((L(20),L(12)),'勇者 → 裝備與寶物',font=F(L(20),True),fill=INKC); D.text((L(20),L(42)),'他站中間、8 格圍著他（戒指兩個）；圖示用遊戲現在的裝備圖示',font=F(L(14)),fill=SUBC)
 D.text((a_.width+L(40),L(12)),'例：點「武器」跳小卡',font=F(L(20),True),fill=INKC); D.text((a_.width+L(40),L(42)),'看數字、去鐵匠強化、換別件',font=F(L(14)),fill=SUBC)
 sh.alpha_composite(a_,(L(20),L(80))); sh.alpha_composite(b_,(a_.width+L(40),L(80)))
 sh.convert('RGB').save('/home/claude/k4p/草圖_K4-1c_裝備與寶物.png'); print(sh.size)
