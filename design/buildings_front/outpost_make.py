@@ -1,5 +1,6 @@
 # 野外據點 v3：能用 Kenney 正版 16×16 素材的就用（Tiny Farm／Ski／City，CC0），沒有的才用 Claude 照同風格畫的
 from make2 import *
+from props_k import *
 K='/home/claude/kenney/'
 def kt(pack,n): return Image.open(f'{K}{pack}/Tiles/tile_{n:04d}.png').convert('RGBA')
 def kc(pack,n): im=kt(pack,n); return im.crop(im.getbbox())
