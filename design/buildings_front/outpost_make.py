@@ -112,7 +112,7 @@ def mine(c):
     put(c,ROCKS,PADL-32,G); put(c,CRATE,PADL-15,G); put(c,PICK,PADL+106,G-2)
     put(c,LANTERN,PADL+52,PADT+38,'top')
     return c
-def coast(c,wall=gray((70,68,62),0.52)):
+def coast(c,wall=None):
     if wall: recolor(c,(PADL,PADT+31,PADL+86,PADT+65),only(wall,iswood))
     put(c,NET,PADL+1,PADT+40,'top'); put(c,FISHB,PADL+88,G); put(c,GULL,PADL+28,PADT+4)
     y=G+1
