@@ -88,9 +88,9 @@ def treasure_card(im,top):
     im.alpha_composite(Image.new('RGBA',(OW,OH),(0,0,0,110))); im.alpha_composite(up(g2))
     mm(im,(PB[0]+PB[2]/2)*U,(py+G(26))*U,'寶物：四葉幸運草',16); mm(im,*boxc(*X2),'×',18)
     paste_c(im,ticon('clover',L(64)),*boxc(*IB))
-    twocol(im,G(126),py+G(48),G(LW-40-126),G(90),[('等級','2 級（再 3 個升 3 級）'),('效果','好事比較常發生'),('帶了多久','1 年 2 個月'),('他覺得','用習慣了')],ks=12,vs=13)
-    mm(im,(PB[0]+PB[2]/2)*U,(py+G(166))*U,'寶物是事務所的，借他帶；',11,SUBC)
-    mm(im,(PB[0]+PB[2]/2)*U,(py+G(186))*U,'拿走用很久的，他會有點不滿',11,SUBC)
+    twocol(im,G(126),py+G(48),G(LW-40-126),G(90),[('等級','2 級（再 3 個升 3 級）'),('效果','好事比較常發生'),('帶了多久','1 年 2 個月'),('阿雷覺得','用習慣了')],ks=12,vs=13)
+    mm(im,(PB[0]+PB[2]/2)*U,(py+G(166))*U,'寶物是事務所的，借阿雷帶；',11,SUBC)
+    mm(im,(PB[0]+PB[2]/2)*U,(py+G(186))*U,'拿走用很久的，阿雷會有點不滿',11,SUBC)
     for t,bx in BB: mm(im,*boxc(*bx),t,15)
     return im
 
@@ -161,7 +161,7 @@ def page(popup=None):
         if n: paste_c(im,ticon(n,L(40)),cxp,cyp)
         else: mm(im,cxp,cyp,'＋',24,SUBC)
     for t,cb in zip(['2 級','1 級'],TCH): mm(im,*boxc(*cb),t,10)
-    bcx,bcy=boxc(*BUB); mm(im,bcx,bcy-L(13),'他想帶',11,SUBC)
+    bcx,bcy=boxc(*BUB); mm(im,bcx,bcy-L(13),'阿雷想帶',11,SUBC)
     ic=ticon('necklace',L(22)); im.alpha_composite(ic,(int(bcx-L(40)),int(bcy+L(10)-ic.height/2))); mm(im,bcx+L(10),bcy+L(10),'月光項鍊',12)
     for a_,b_,bx in BT:
         cxp,cyp=boxc(*bx); mm(im,cxp,cyp-L(8),a_,15); mm(im,cxp,cyp+L(12),b_,11,SUBC)
@@ -179,7 +179,7 @@ def page(popup=None):
         mm(im,(PB[0]+PB[2]/2)*U,(py+G(26))*U,'武器：野豬牙劍 +3',16); mm(im,*boxc(*X2),'×',18)
         ic=gear('onehand',L(64)); cxp,cyp=boxc(*IB); im.alpha_composite(ic,(int(cxp-ic.width/2),int(cyp-ic.height/2)))
         twocol(im,G(126),py+G(48),G(LW-40-126+20-20),G(90),[('稀有度','綠'),('哪一區','草原・木材'),('攻擊','+18'),('爆擊','+2%')],ks=12,vs=13)
-        mm(im,(PB[0]+PB[2]/2)*U,(py+G(166))*U,'裝備是他的（送給他的）；強化是事務所付工錢',11,SUBC)
+        mm(im,(PB[0]+PB[2]/2)*U,(py+G(166))*U,'裝備是阿雷的（送的）；強化是事務所付工錢',11,SUBC)
         for t,bx in BB: mm(im,*boxc(*bx),t,15)
     return im
 def frame(im):

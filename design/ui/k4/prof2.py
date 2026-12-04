@@ -49,7 +49,7 @@ def page(popup=None):
     for k,yy in bars: D.text((L(52),(yy+G(11)/2)*U),k,font=FH(L(12)),fill=SUBC,anchor='rm')
     D.text((L(52),(BD[1]+G(66))*U),'傷病',font=FH(L(12)),fill=SUBC,anchor='rm'); D.text((L(64),(BD[1]+G(66))*U),'沒事（舊傷：左膝）',font=FH(L(13)),fill=INKC,anchor='lm')
     mm(im,L(300),(BD[1]+G(24))*U,'最近',12,SUBC); mm(im,L(300),(BD[1]+G(46))*U,'看起來很開心',13)
-    twocol(im,*MD,[('他怎麼看你','他覺得你還算可靠'),('心願','想吃遍酒館招牌菜（2 道）'),('個性','認真（主）・好勝（副）'),('人生目標','他說：置產家'),('特點','天生好運')])
+    twocol(im,*MD,[('阿雷怎麼看你','阿雷覺得你還算可靠'),('心願','想吃遍酒館招牌菜（2 道）'),('個性','認真（主）・好勝（副）'),('人生目標','阿雷說：置產家'),('特點','天生好運')])
     for a,b,bx in BT:
         cx,cy=boxc(*bx); mm(im,cx,cy-L(9),a,15); mm(im,cx,cy+L(13),b,11,SUBC)
     faces(im,g); paste_sprite(im,HERO,G(24),HC[1]+G(12),G(76))

@@ -53,7 +53,7 @@ def qtext(im,bx,q,ib,c1,c2,tags):
     cx=(c2[0]+c2[2]+bx[0]+bx[2])/2*U; cy=boxc(*c2)[1]
     ic=uic('金幣',L(11)); w=ImageDraw.Draw(im).textlength(q[5],font=FH(L(11))); x0=cx-(ic.width+L(3)+w)/2
     im.alpha_composite(ic,(int(x0),int(cy-ic.height/2))); ImageDraw.Draw(im).text((x0+ic.width+L(3),cy),q[5],font=FH(L(11)),fill=P('#c98a1c')[:3],anchor='lm')
-    for tb in tags: mm(im,*boxc(*tb),'他想接',10)
+    for tb in tags: mm(im,*boxc(*tb),'阿雷想接',10)
 
 def page_a(popup=None):
     im,g,top,TAG,XB,TB_,ty,BD=base2()
@@ -63,7 +63,7 @@ def page_a(popup=None):
     tabbar(im,g,active='案子')
     im=finish(im,g,[hud_text,lambda i:tab_text(i,'案子')]); text2(im,TAG,XB,TB_,ty,BD)
     for bx,q,r in CS: qtext(im,bx,q,*r)
-    mm(im,L(LW/2),(top+G(536))*U,'每個月換新・你幫他接的五五分',11,SUBC)
+    mm(im,L(LW/2),(top+G(536))*U,'每個月換新・你幫阿雷接的五五分',11,SUBC)
     faces(im,g)
     if popup: im=quest_card(im,top,popup)
     return im
@@ -75,13 +75,13 @@ def quest_card(im,top,who):
     IN=(G(124),py+G(48),G(LW-40-124),G(92))
     IN2=(G(32),py+G(146),G(LW-64),G(110)); pbox(g2,*IN2,WHITE,bevel=False)
     BB=[]
-    for i,t in enumerate(['幫他接','排進排程']):
+    for i,t in enumerate(['幫阿雷接','排進排程']):
         bx=(G(36)+i*G(164),py+G(268),G(152),G(46)); pbox(g2,*bx,GOLD if i==0 else CREAM2,r=3); BB.append((t,bx))
     im.alpha_composite(Image.new('RGBA',(OW,OH),(0,0,0,110))); im.alpha_composite(up(g2))
     mm(im,(PB[0]+PB[2]/2)*U,(py+G(26))*U,q[1],17); mm(im,*boxc(*X2),'×',18)
     paste_c(im,spr(q[0],L(56)),*boxc(*IB))
     twocol(im,*IN,[('地點','茂林草原 ②'),('期限','限時 3 天'),('報酬','260 金')],ks=12,vs=14)
-    twocol(im,*IN2,[('難度','簡單（戰力 128／建議 90）'),('限時','報酬多三成，逾期算失敗'),('分法','五五分（事務所 130）'),('他','想接（好勝：想打大隻的）')],ks=12,vs=13)
+    twocol(im,*IN2,[('難度','簡單（戰力 128／建議 90）'),('限時','報酬多三成，逾期算失敗'),('分法','五五分（事務所 130）'),('阿雷','想接（好勝：想打大隻的）')],ks=12,vs=13)
     for t,bx in BB: mm(im,*boxc(*bx),t,15)
     return im
 def page_b():

@@ -16,11 +16,11 @@ def text3(im,top,TAG,XB,TB_,ty,MB,act='排程'):
     mm(im,*boxc(*TAG),'案子',17,'white',stroke=L(1.5)); mm(im,*boxc(*XB),'×',20)
     for t,x,w in TB_: mm(im,*boxc(x,ty,w,G(30)),t,13,'white' if t==act else INKC,stroke=L(1.2) if t==act else 0)
     for i,(t,bx) in enumerate(MB): mm(im,*boxc(*bx),t,14,INKC)
-    mm(im,L(LW/2),(top+G(150))*U,'先問我：他想接的會先來問你，你點頭才去',11,SUBC)
+    mm(im,L(LW/2),(top+G(150))*U,'先問我：阿雷想接的會先來問你，你點頭才去',11,SUBC)
 SEA={'春':P('#78be60'),'夏':P('#5ca0e8'),'秋':P('#c98a1c'),'冬':P('#bebec8')}
 # 月、季、圖示、一句、條（任務藍、休假綠、你出門紫）、狀態
 MON=[(1,'春',None,'商會案（完成）',None,'過'),(2,'春',None,'休假',GRN,'過'),(3,'春','z0b','討伐野豬',BLUE,'now'),
-     (4,'夏','心願','他的生日',BLUE,''),(5,'夏','horse','賽馬大會',BLUE,''),(6,'夏','互動','約定：看星星',P('#8c6ec8'),''),
+     (4,'夏','心願','阿雷的生日',BLUE,''),(5,'夏','horse','賽馬大會',BLUE,''),(6,'夏','互動','約定：看星星',P('#8c6ec8'),''),
      (7,'秋','金牌','武鬥大會報名',None,''),(8,'秋','wagon','護送商隊',BLUE,'ask'),(9,'秋','金牌','武鬥大會',None,''),
      (10,'冬','歷代','簽約紀念日',None,''),(11,'冬','金幣','拍賣會',None,''),(12,'冬','鈴鐺','合約到期',None,'')]
 def micon(k,size):
@@ -49,7 +49,7 @@ def page_a(popup=None):
         mm(im,(bx[0]+bx[2]/2)*U,(bx[1]+(G(58) if m[2] else G(44)))*U,m[3],11 if len(m[3])<6 else 10,SUBC if past else INKC)
         for t,tb in tags: mm(im,*boxc(*tb),t,10)
     ImageDraw.Draw(im)
-    mm(im,L(LW/2),(top+G(536))*U,'藍＝他的工作　綠＝休假　紫＝約定　‹ 第 2 年 ›',11,SUBC)
+    mm(im,L(LW/2),(top+G(536))*U,'藍＝阿雷的工作　綠＝休假　紫＝約定　‹ 第 2 年 ›',11,SUBC)
     faces(im,g)
     if popup: im=month_card(im,top,popup)
     return im
@@ -62,8 +62,8 @@ def month_card(im,top,mo):
         bx=(G(36)+i*G(164),py+G(236),G(152),G(46)); pbox(g2,*bx,GOLD if i==0 else CREAM2,r=3); BB.append((t,bx))
     im.alpha_composite(Image.new('RGBA',(OW,OH),(0,0,0,110))); im.alpha_composite(up(g2))
     mm(im,(PB[0]+PB[2]/2)*U,(py+G(26))*U,'夏 6 月',17); mm(im,*boxc(*X2),'×',18)
-    twocol(im,*IN,[('他','討伐野豬做完，這個月還空著'),('約定','陪他去看星星（6 月底前）'),('村子','沒有活動'),('你','在事務所')],ks=12,vs=13)
-    mm(im,(PB[0]+PB[2]/2)*U,(py+G(216))*U,'遊戲裡一天＝一個月；空著的月他照個性自己安排',11,SUBC)
+    twocol(im,*IN,[('阿雷','討伐野豬做完，這個月還空著'),('約定','陪阿雷去看星星（6 月底前）'),('村子','沒有活動'),('你','在事務所')],ks=12,vs=13)
+    mm(im,(PB[0]+PB[2]/2)*U,(py+G(216))*U,'遊戲裡一天＝一個月；空著的月阿雷照個性自己安排',11,SUBC)
     for t,bx in BB: mm(im,*boxc(*bx),t,15)
     return im
 def page_b():
