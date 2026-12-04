@@ -47,7 +47,7 @@ Cozy rustic fantasy countryside village. Transparent background, single object c
 | ✅ | 酒館 | （已驗收） |
 | ✅ | 廣場噴水池 | （已驗收） |
 | 🟡 | 驛馬車站 | 12/4 08:06 收到（藍屋頂木亭、馬車招牌、時刻公告板、長椅、行李箱、馬蹄鐵旗），83×62 格；design-wip `design/buildings_front/full/coachstop.png`；等驗收 |
-| 🟡 | 馬廄（一隻馬） | 12/4 08:06 收到（紅屋頂、一匹棕馬探頭、馬蹄鐵招牌、乾草、水槽、草叉、燈），88×67 格；design-wip `design/buildings_front/full/stable.png`；等驗收 |
+| 🟡 | 馬廄（一隻馬） | 12/4 08:06 收到（紅屋頂、一匹棕馬探頭、馬蹄鐵招牌、乾草、水槽、草叉、燈），88×67 格 → **08:07 開發者「馬廄小一點」：改用較粗格子轉成 72×54 格**（比旅館 81 格小）；design-wip `design/buildings_front/full/stable.png`；等驗收 |
 | ⬜ | 村口大門（郊區村莊，柵欄） | `a rustic countryside village entrance gate, NOT a city or castle gate. Two rough wooden log posts with a simple wooden crossbeam arch on top, a hand-painted wooden name board hanging from the arch, a low wooden picket fence extending to both left and right sides of the gate, wildflowers and tall grass at the bottom of the posts, a small lantern hanging on one post, a little wooden signpost beside the gate. Warm, welcoming, farm-village feeling.` |
 
 ### 村莊・中層（台地）
