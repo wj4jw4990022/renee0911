@@ -73,9 +73,9 @@ def page(popup=None):
     for t,x,w in TB_: mm(im,*boxc(x,ty,w,G(30)),t,13,'white' if t=='裝備與寶物' else INKC,stroke=L(1.2) if t=='裝備與寶物' else 0)
     for i,bx in SB:
         nm,rar,plus,eq=SLOTS[i]; cxp,cyp=boxc(*bx)
-        ic=gear(GK[nm],L(28))
-        im.alpha_composite(ic,(int(cxp-ic.width/2),int(cyp-L(9)-ic.height/2)))
-        mm(im,cxp,cyp+L(16),nm+(' '+plus if plus else ''),11,INKC)
+        ic=gear(GK[nm],L(36))
+        im.alpha_composite(ic,(int(cxp-ic.width/2),int(cyp-ic.height/2)))   # 圖示上下左右置中、不寫字
+        if plus: ImageDraw.Draw(im).text(((bx[0]+bx[2])*U-L(5),(bx[1]+bx[3])*U-L(3)),plus,font=FH(L(11)),fill=INKC,stroke_width=L(1),stroke_fill='white',anchor='rd')
     # 他（大）
     hcx,hcy=boxc(*HB); big=HERO.resize((L(100),L(100)),Image.NEAREST); im.alpha_composite(big,(int(hcx-big.width/2),int(hcy-big.height/2)))
     mm(im,*boxc(*FB),'戰力 128',16)
@@ -112,7 +112,7 @@ def frame(im):
 a_=frame(page()); b_=frame(page('武器'))
 W=a_.width*2+L(60); H=a_.height+L(100)
 sh=Image.new('RGBA',(W,H),(250,246,236,255)); D=ImageDraw.Draw(sh)
-D.text((L(20),L(12)),'勇者 → 裝備與寶物',font=F(L(20),True),fill=INKC); D.text((L(20),L(42)),'他站中間、8 格圍著他（戒指兩個）；圖示用遊戲現在的裝備圖示',font=F(L(14)),fill=SUBC)
+D.text((L(20),L(12)),'勇者 → 裝備與寶物',font=F(L(20),True),fill=INKC); D.text((L(20),L(42)),'8 格只放圖示（置中、不寫字），強化幾級寫右下角',font=F(L(14)),fill=SUBC)
 D.text((a_.width+L(40),L(12)),'例：點「武器」跳小卡',font=F(L(20),True),fill=INKC); D.text((a_.width+L(40),L(42)),'看數字、去鐵匠強化、換別件',font=F(L(14)),fill=SUBC)
 sh.alpha_composite(a_,(L(20),L(80))); sh.alpha_composite(b_,(a_.width+L(40),L(80)))
 sh.convert('RGB').save('/home/claude/k4p/草圖_K4-1c_裝備與寶物.png'); print(sh.size)
