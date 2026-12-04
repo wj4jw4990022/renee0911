@@ -87,8 +87,8 @@ Cozy rustic fantasy countryside village. Transparent background, single object c
 | 狀態 | 名稱 | 提示詞 |
 | --- | --- | --- |
 | 🟡 | 王都城堡 | （07:54 收到，100×66 格：藍尖塔、紅黃旗、盾徽、火盆、紅地毯；等驗收） |
-| ⬜ | 王都民宅（2 種） | `a city townhouse, narrow and tall, two to three stories, stone ground floor and plaster upper floors, tiled roof, window boxes with flowers, a shop sign on the ground floor; make 2 variations with different colors.` |
-| ⬜ | 王都車站 | `a city coach station building: stone walls, a big round clock above the entrance, arched windows, a ticket window, luggage trunks stacked by the door, a lamppost.` |
+| 🟡 | 王都民宅（2 種）＝皇室房屋 | 12/4 08:00 收到兩張，08:02 開發者：「兩棟都是皇室房屋」。藍屋頂（金百合旗、陽台、條紋遮陽棚）74×67 格、紅屋頂（紅百合旗、兩個煙囪）76×73 格；design-wip `design/buildings_front/full/bluehouse.png`、`redhouse.png`；等驗收 |
+| ❌→⬜ | 王都車站（重畫） | 12/4 08:00 收到一張（鐘塔、藍屋頂、金邊，95×65 格，存 `station.png`），但招牌是**火車頭**、門裡有**火車車廂**，跟驛馬車的世界不合。08:02 開發者「甲」：請外部 AI 重畫，樓保留、只換這兩處。補給 AI 的話：`same building, but replace the train sign with a horse-drawn stagecoach sign, and show a parked stagecoach inside the archway instead of train cars. No trains anywhere.` |
 | ⬜ | 獵人小屋（森林據點） | `a log cabin hunter's lodge: round log walls, green moss on the roof, deer antlers above the door, furs drying on a wooden rack, a bow and quiver hanging by the door, a chopping block with an axe, a small campfire.` |
 | ⬜ | 綠洲營地（荒地據點） | `a desert oasis camp: two beige canvas tents with striped flaps, a small palm tree, a stone water well, clay pots, a camel saddle on a crate, a hanging lantern.` |
 | ⬜ | 礦工營地（礦坑據點） | `a miners' camp at a mine entrance: a dark tunnel opening framed by wooden support beams, a mine cart full of ore on rails, a pickaxe and shovel leaning on the frame, hanging lanterns, a small wooden shed with a tin roof.` |
