@@ -46,8 +46,8 @@ Cozy rustic fantasy countryside village. Transparent background, single object c
 | ✅ | 旅館 | （已驗收） |
 | ✅ | 酒館 | （已驗收） |
 | ✅ | 廣場噴水池 | （已驗收） |
-| ⬜ | 驛馬車站 | `a small countryside coach stop. A wooden shelter with a blue tiled roof held up by two thick wooden posts, a long wooden bench under it, a timetable notice board with pinned papers on the back wall, a hanging lantern, a wooden sign on top with a horse-and-carriage icon, a few travel trunks and a sack beside the bench, a small potted plant. No carriage in the picture (the game draws the carriage separately).` |
-| ⬜ | 馬廄（一隻馬） | `a cozy wooden horse stable with ONE horse. Red-brown plank walls, red tiled roof with a small hay loft window under the roof peak, one wide stall door in the middle with ONE brown horse with a dark mane looking out over the half door, a horseshoe sign above the door, a hay bale and a wooden water trough at the side, a pitchfork leaning on the wall, a lantern on a hook.` |
+| 🟡 | 驛馬車站 | 12/4 08:06 收到（藍屋頂木亭、馬車招牌、時刻公告板、長椅、行李箱、馬蹄鐵旗），83×62 格；design-wip `design/buildings_front/full/coachstop.png`；等驗收 |
+| 🟡 | 馬廄（一隻馬） | 12/4 08:06 收到（紅屋頂、一匹棕馬探頭、馬蹄鐵招牌、乾草、水槽、草叉、燈），88×67 格；design-wip `design/buildings_front/full/stable.png`；等驗收 |
 | ⬜ | 村口大門（郊區村莊，柵欄） | `a rustic countryside village entrance gate, NOT a city or castle gate. Two rough wooden log posts with a simple wooden crossbeam arch on top, a hand-painted wooden name board hanging from the arch, a low wooden picket fence extending to both left and right sides of the gate, wildflowers and tall grass at the bottom of the posts, a small lantern hanging on one post, a little wooden signpost beside the gate. Warm, welcoming, farm-village feeling.` |
 
 ### 村莊・中層（台地）
