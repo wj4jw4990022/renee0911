@@ -42,19 +42,20 @@ d.rectangle([0,292,W,H],fill=(150,150,160,255))
 for x in range(0,W,8): d.line([x,292,x,H],fill=(130,130,140,255))
 put(cap,Image.open(T+'redhouse.png'),10,292); put(cap,Image.open(T+'bluehouse.png'),100,292); put(cap,Image.open(T+'castle.png'),190,292)
 put(cap,AG,70,293); put(cap,spr('room','patron') if 'patron' in A['room'] else HERO,95,293)
+# 大畫面照樣看他（勇者），右下小格子是你（經紀人）在外面談事情
+capS=cap.copy()
 def ex2(ph,D,bt):
-    # 右下小格子：他現在的樣子（森林 ① 的一段）
     pw,phh=330,250; x0,y0=PW-pw-16,bt-phh-70
-    mini=f.crop((105,220,105+110,220+83)).resize((pw,phh),Image.NEAREST)
+    mini=capS.crop((40,220,40+110,220+83)).resize((pw,phh),Image.NEAREST)
     D.rounded_rectangle([x0-6,y0-40,x0+pw+6,y0+phh+6],radius=12,fill=(74,47,27))
-    ph.alpha_composite(mini,(x0,y0)); D.text((x0+8,y0-34),'他：森林 ① 打蘑菇怪',font=F(20),fill='white')
-    D.rectangle([x0,y0+phh-30,x0+pw,y0+phh],fill=(0,0,0,150)); D.text((x0+8,y0+phh-28),'體力 ■■■■□　藥水 3',font=F(18),fill='white')
+    ph.alpha_composite(mini,(x0,y0)); D.text((x0+8,y0-34),'你：王都　談合約中',font=F(20),fill='white')
+    D.rectangle([x0,y0+phh-30,x0+pw,y0+phh],fill=(0,0,0,150)); D.text((x0+8,y0+phh-28),'還要 2 天回村',font=F(18),fill='white')
     note(D,x0-330,y0+phh-40,'點小格子＝跟大畫面對調')
-    hx_,hy=70*S2,96+(292-16)*S2-56
-    D.rounded_rectangle([hx_-6,hy,hx_+150,hy+46],radius=12,fill='white',outline=(60,40,30),width=3); D.text((hx_+6,hy+8),'談生意中…',font=F(22),fill=(60,40,30))
     note(D,20,100,'外出提示：你在王都談合約，還要 2 天回來',(74,47,27))
-p2=phone(cap,'回村子（還要 2 天）','你在：王都談合約　他在：森林 ①',ex2)
+# 王都場景裡你頭上冒「談生意中…」
+d2=ImageDraw.Draw(capS)
+p2=phone(f,'回村子（還要 2 天）','你在：王都談合約　他在：森林 ①',ex2)
 sheet=Image.new('RGBA',(p1.width*2+60,p1.height+80),(250,246,236,255)); D=ImageDraw.Draw(sheet)
-D.text((20,14),'一、平常（你在村子，看他在野外）',font=F(28),fill=(60,40,30)); D.text((p1.width+50,14),'二、你出門談事情：右下小格子顯示他在幹嘛',font=F(28),fill=(60,40,30))
+D.text((20,14),'一、平常（你在村子，看他在野外）',font=F(28),fill=(60,40,30)); D.text((p1.width+50,14),'二、你出門談事情：大畫面照樣看他，右下小格子是你',font=F(28),fill=(60,40,30))
 sheet.alpha_composite(p1,(20,60)); sheet.alpha_composite(p2,(p1.width+40,60))
 sheet.save('/home/claude/out/草圖_K2-4_資訊列與小格子.png'); print(sheet.size)
