@@ -97,9 +97,15 @@ Cozy rustic fantasy countryside village. Transparent background, single object c
 | 🟡 | 小漁港（海岸據點） | （12/4 08:13 改用共用原木小屋基底，Claude 補細節，不再請 AI 畫） （12/4 08:10 開發者：AI 只畫基礎外型，細節由 Claude 補）`a plain small fishing hut on a short wooden pier: weathered blue wooden plank walls, a simple sloped roof, one door, one small window, wooden pier posts underneath. Keep it SIMPLE: only the basic structure, no props, no decorations, no signs, no plants, no animals, no people.`｜**Claude 補的細節**：見下方「據點細節」 |
 | 🟡 | 山屋（雪山據點） | （12/4 08:13 改用共用原木小屋基底，Claude 補細節，不再請 AI 畫） （12/4 08:10 開發者：AI 只畫基礎外型，細節由 Claude 補）`a plain mountain hut: lower half stone wall, upper half log wall, a steep wooden roof, a stone chimney, one thick wooden door, one small window. Keep it SIMPLE: only the basic structure, no props, no decorations, no signs, no plants, no animals, no people.`｜**Claude 補的細節**：見下方「據點細節」 |
 | 🟡 | 前線堡壘（魔王城前據點） | （12/4 08:13 改用共用原木小屋基底，Claude 補細節，不再請 AI 畫） （12/4 08:10 開發者：AI 只畫基礎外型，細節由 Claude 補）`a plain small frontline fort: dark grey stone wall with battlements on top, one heavy wooden gate with iron bands in the middle, one square watch tower on one side. Keep it SIMPLE: only the basic structure, no props, no decorations, no signs, no plants, no animals, no people.`｜**Claude 補的細節**：見下方「據點細節」 |
-| ⬜ | 安全點柵欄（路線入口） | （12/4 08:10 開發者：AI 只畫基礎外型，細節由 Claude 補）`a plain low wooden fence enclosing a small square of dirt ground, with an open gap in the front as the entrance. Nothing inside the fence. Keep it SIMPLE: only the basic structure, no props, no decorations, no signs, no plants, no animals, no people.`｜**Claude 補的細節**：見下方「據點細節」 |
+| 🟡 | 安全點柵欄（路線入口） | （12/4 08:23 開發者給圖當基底，Claude 放各區素材） （12/4 08:10 開發者：AI 只畫基礎外型，細節由 Claude 補）`a plain low wooden fence enclosing a small square of dirt ground, with an open gap in the front as the entrance. Nothing inside the fence. Keep it SIMPLE: only the basic structure, no props, no decorations, no signs, no plants, no animals, no people.`｜**Claude 補的細節**：見下方「據點細節」 |
 
 ### 據點細節（Claude 自己畫上去）
+
+**12/4 08:23 開發者給了安全點的圖（木柵欄圍一塊泥土地、前面開口）＋三包 Kenney 素材（Tiny Farm、Tiny Ski、Tiny City，都是 CC0 可以免費用）**：
+- 安全點：用開發者這張當 6 區共用的基底（`full/safe_base.png`，67×45 格），裡面放各區的素材，左下放木牌。
+- 據點和安全點的小東西：**Kenney 包裡有的就直接用正版的**（松樹、灌木、柴堆、斧頭、鏟子、石頭、水桶、木桶、麻袋、雪松、雪人、紅旗、藥草、麥子、莓果叢），沒有的才用 Claude 照同風格畫的（鹿角、毛皮、棕櫚樹、陶罐、石井、礦車、十字鎬、漁網、魚桶、海鷗、小船、雪橇、盾徽、尖木樁、火盆）。
+- 素材放 design-wip `design/kenney/tiny-farm、tiny-ski、tiny-city/`；Tiny Farm 的壓縮檔上傳不完整，132 張小圖都救回來了，只缺一張 Sample.png（範例圖，不影響）。
+- 08:26 圖：`design/ui/k2/野外據點_Kenney素材版.png`（程式 `design/buildings_front/outpost_make.py`）。
 
 **12/4 08:13 開發者：「據點統一用這個當基底，其餘各區域的細節你自己加」**——用開發者給的原木小屋（三角屋頂、兩扇窗、中間木門、石頭地基）當 6 個據點共用的基底，轉好 86×65 格（`design/buildings_front/full/outpost_base.png`）。**據點不用再請外部 AI 畫**，上面 7 段提示詞作廢。**12/4 08:18 開發者：「加的東西一樣要維持 16×16 像素 Kenney 風格」**→ 08:22 重畫：每樣小東西都放在 16×16 格子裡，粗胖、1 格深色外框、2～3 個色階（一覽 `design/ui/k2/據點小物件_16格.png`，24 樣）。海岸牆色 08:17 開發者要改，給了三選一（甲原木／乙漂流木灰（推薦）／丙白牆，`海岸據點_顏色三選一.png`），**08:20 開發者選甲：海岸小屋用原木色、不刷漆**。Claude 08:15 畫好初稿 `outpost_forest/oasis/mine/coast/snow/front.png`（程式 `design/buildings_front/outpost_make.py`，對照 `design/ui/k2/野外據點_六區.png`），等開發者看：
 
