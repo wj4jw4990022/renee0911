@@ -2,6 +2,8 @@
 SRC=open('/home/claude/k4/k4d.py',encoding='utf-8').read()
 exec(SRC[:SRC.index("def s_normal():")])
 import random
+exec(open('/home/claude/k2down/vine.py',encoding='utf-8').read().split("if __name__")[0])
+VT=vine_tile()
 def spr(cat,name):
     R=A[cat][name]; im=Image.new('RGBA',(R['w'],R['h'])); px=im.load()
     for i,ch in enumerate(R['px']):
@@ -17,7 +19,7 @@ def bld(name):
     return im
 CABIN=Image.open('/home/claude/dw/design/buildings_front/full/outpost_forest.png').convert('RGBA')
 SAFE=Image.open('/home/claude/dw/design/buildings_front/full/safe_forest.png').convert('RGBA')
-WW,FLH,TOP=300,74,46            # 寬、每層高、地面以上天空
+WW,FLH,TOP=330,74,46            # 寬、每層高、地面以上天空
 NF=4; HH=TOP+FLH*NF
 OUT=hx('#3f2631')
 def scene():
@@ -35,37 +37,31 @@ def scene():
             x=random.randint(0,WW); y=random.randint(g_(f-1)+16,g_(f)-4); d.rectangle([x,y,x+3,y+1],fill=tuple(int(v*0.85) for v in c)+(255,))
         for k in range(6):
             x=random.randint(4,WW-4); d.line([x,g_(f-1)+14,x+random.randint(-4,4),g_(f-1)+26],fill=(96,66,44,255))
-    slopes=[]
+    holes=[]
     for f in range(NF-1):
-        ya=g_(f); yb=g_(f+1); right=(f%2==0)
-        xa=WW-112 if right else 112; xb2=WW if right else 0
-        slopes.append((f,xa,ya,xb2,yb,right))
+        right=(f%2==0); hx_=WW-36 if right else 54
+        holes.append((f,hx_))
     # 3 每層的樹
     for f in range(NF):
         for x in range(-4,WW,12 if f<2 else 16):
             t=spr('wild',random.choice(['tree','treeD','treeM'])); t=dark(t,0.18*f+0.15); im.alpha_composite(t,(x,g_(f)-t.height+2))
-    # 4 坡：上一層的地到邊緣變成一片往下的土坡（實心，蓋在下一層的樹前面）
-    for f,xa,ya,xb2,yb,right in slopes:
-        ec=tuple(int(v*(1-0.12*f)) for v in (150,112,76))
-        d.polygon([(xa,ya),(xb2,yb),(xa,yb)],fill=ec+(255,))
-        for k in range(40):
-            t=random.random(); u=random.random(); x=xa+(xb2-xa)*t*u; y=ya+(yb-ya)*t+6
-            d.rectangle([x,y,x+3,y+1],fill=tuple(int(v*0.82) for v in ec)+(255,))
-    # 5 每層地面（往下走的那一側，地面只到坡頂）
+    # 4 每層地面（往下的洞口那段空著，洞口兩邊外框 2 格）
     for f in range(NF):
-        gy_=g_(f); x0,x1=0,WW
-        for ff,xa,ya,xb2,yb,right in slopes:
-            if ff==f: x0,x1=(0,xa) if right else (xa,WW)
-        d.rectangle([x0,gy_,x1,gy_+13],fill=gr[f]+(255,)); d.line([x0,gy_,x1,gy_],fill=OUT); d.rectangle([x0,gy_+3,x1,gy_+4],fill=(150,110,74,255))
-    # 6 坡面：一條長草的邊＋踩出來的泥土小路＋小石頭
-    for f,xa,ya,xb2,yb,right in slopes:
-        for k in range(5): d.line([(xa,ya+k),(xb2,yb+k)],fill=gr[f]+(255,) if k<4 else OUT)
-        d.line([(xa,ya-1),(xb2,yb-1)],fill=OUT)
-        for k in range(1,10):
-            t=k/10; x=xa+(xb2-xa)*t; y=ya+(yb-ya)*t; d.rectangle([x-2,y+1,x+2,y+2],fill=(176,136,92,255))
-        for k in (2,5,8):
-            t=k/10; x=xa+(xb2-xa)*t; y=ya+(yb-ya)*t
-            d.rectangle([x+3,y-3,x+5,y-1],fill=(150,150,150,255)); d.point((x+3,y-3),fill=OUT); d.line([(x-4,y),(x-4,y-4)],fill=(108,166,78,255))
+        gy_=g_(f); segs=[(0,WW)]
+        for ff,hx_ in holes:
+            if ff==f: segs=[(0,hx_-1),(hx_+17,WW)]
+        for x0,x1 in segs:
+            d.rectangle([x0,gy_,x1,gy_+13],fill=gr[f]+(255,)); d.rectangle([x0,gy_,x1,gy_+1],fill=OUT); d.rectangle([x0,gy_+4,x1,gy_+5],fill=(150,110,74,255))
+        for ff,hx_ in holes:
+            if ff==f:
+                d.rectangle([hx_-2,gy_,hx_-1,gy_+13],fill=OUT); d.rectangle([hx_+17,gy_,hx_+18,gy_+13],fill=OUT)
+    # 5 藤蔓：從洞口一路垂到下一層地面；洞口兩邊各一叢草
+    for f,hx_ in holes:
+        y=g_(f)-2
+        while y<g_(f+1)-2:
+            t=VT if y+16<=g_(f+1) else VT.crop((0,0,16,g_(f+1)-y))
+            im.alpha_composite(t,(hx_,y)); y+=16
+        b_=spr('wild','bush'); im.alpha_composite(b_,(hx_-14,g_(f)-14)); im.alpha_composite(b_,(hx_+16,g_(f)-14))
     return im
 SC=scene()
 def put(im,s,x,yfoot): im.alpha_composite(s,(int(x),int(yfoot-s.height)))
@@ -81,10 +77,10 @@ put(SC,AG.transpose(Image.FLIP_LEFT_RIGHT),fx+60,gy(0)-2)                    # �
 MON={f:[spr('mon',k) for k in ks] for f,ks in {0:['z1a','z1a'],1:['z1a','z1b'],2:['z1b','z1c'],3:['z1c','z1d','z1d']}.items()}
 for f,ms in MON.items():
     for i,m in enumerate(ms):
-        put(SC,dark(m,0.1*f),(250+i*22) if f==0 else (110+i*26 if f%2==0 else 70+i*26),gy(f)+1)
+        put(SC,dark(m,0.1*f),(258+i*22) if f==0 else (110+i*26 if f%2==0 else 70+i*26),gy(f)+1)
 put(SC,spr('wild','mush'),40,gy(1)+1); put(SC,spr('wild','rock'),150,gy(2)+1); put(SC,spr('wild','skull'),30,gy(3)+1)
-HERO_X,HERO_F=60,2
-put(SC,HERO,HERO_X,gy(HERO_F)+1)
+HERO_X,HERO_F=54,2
+put(SC,HERO,54,gy(1)+40)
 # 精英怪記號
 dd=ImageDraw.Draw(SC); ex=150; ey=gy(3)-22; dd.polygon([(ex,ey),(ex+4,ey+6),(ex-4,ey+6)],fill=(250,200,70,255),outline=OUT)
 # ---------- 左：整條路線剖面 ----------
@@ -102,7 +98,7 @@ D.text((10,(TOP-36)*K),'← 從草原的岔路口走進來',font=F(28,True),fill
 # ---------- 右：手機畫面（鏡頭跟著他）----------
 def phone_at(hx_,hf,label):
     vw,vh=OW/8,OH/8   # 一格畫素＝畫面 8 點（約 1.7 倍視野）
-    cx=hx_+8; cy=gy(hf)-8
+    cx=hx_+8; cy=gy(1)+30
     x0=max(0,min(WW-vw,cx-vw/2)); y0=max(0,min(HH-vh,cy-vh*0.55))
     crop=SC.crop((int(x0),int(y0),int(x0+vw)+1,int(y0+vh)+1)).resize(((int(vw)+1)*8,(int(vh)+1)*8),Image.NEAREST).crop((0,0,OW,OH))
     im=crop.copy(); chrome2(im); g=lay(); hud(im,g); nav(g); strip(g); tabbar(im,g)
@@ -112,13 +108,13 @@ def phone_at(hx_,hf,label):
     m=Image.new('L',im.size,0); ImageDraw.Draw(m).rounded_rectangle([0,0,OW,OH],radius=L(52),fill=255)
     fr=Image.new('RGBA',(OW+L(20),OH+L(20)),(0,0,0,0)); ImageDraw.Draw(fr).rounded_rectangle([0,0,fr.width,fr.height],radius=L(60),fill=(30,30,32,255))
     fr.paste(im,(L(10),L(10)),m); return fr
-p1=phone_at(HERO_X,HERO_F,'他在森林 ②：往上看得到 ①、往下看得到深處的邊')
+p1=phone_at(HERO_X,HERO_F,'他抓著藤蔓從 ① 爬下 ②')
 pr=prof
 scale=p1.height/pr.height
 if scale<1: pr=pr.resize((int(pr.width*scale),p1.height),Image.LANCZOS)
 W=pr.width+p1.width+L(80); H=max(pr.height,p1.height)+L(100)
 sh=Image.new('RGBA',(W,H),(250,246,236,255)); Dd=ImageDraw.Draw(sh)
-Dd.text((L(20),L(14)),'乙、越深越往下走（以森林為例）：整條路線剖面',font=F(L(20),True),fill=(63,38,49))
+Dd.text((L(20),L(14)),'越深越往下走（森林為例）：層和層之間爬藤蔓',font=F(L(20),True),fill=(63,38,49))
 Dd.text((pr.width+L(50),L(14)),'手機畫面（鏡頭跟著他）',font=F(L(20),True),fill=(63,38,49))
 sh.alpha_composite(pr,(L(20),L(70))); sh.alpha_composite(p1,(pr.width+L(50),L(70)))
 sh.convert('RGB').save('/home/claude/k2down/草圖_K2-3_野外越深越往下.png'); print(sh.size)
