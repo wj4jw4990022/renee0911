@@ -23,42 +23,61 @@ OUT=hx('#3f2631')
 def scene():
     random.seed(4)
     im=Image.new('RGBA',(WW,HH),(170,205,215,255)); d=ImageDraw.Draw(im)
-    for y in range(TOP+6): d.line([0,y,WW,y],fill=(170,205,215,255))
     gr=[(92,150,74),(78,132,64),(64,110,56),(50,86,50)]
-    for f in range(NF):
-        gy=TOP+FLH*f+FLH-14      # 這層地面
-        top=TOP+FLH*f-(0 if f else 30)
-        # 背景：上面那層地底的土牆（第一層是天空＋遠山）
-        if f==0:
-            pts=[(0,TOP-6)]+[(x,TOP-14-random.randint(0,10)) for x in range(10,WW,22)]+[(WW,TOP-8),(WW,gy),(0,gy)]
-            d.polygon(pts,fill=(118,160,118,255))
-        else:
-            c=tuple(int(v*(1-0.16*f)) for v in (120,90,64))
-            d.rectangle([0,TOP+FLH*f-14,WW,gy],fill=c+(255,))
-            for k in range(40):
-                x=random.randint(0,WW); y=random.randint(TOP+FLH*f-12,gy-4); d.rectangle([x,y,x+3,y+1],fill=tuple(int(v*0.85) for v in c)+(255,))
-            for k in range(6):      # 樹根
-                x=random.randint(4,WW-4); d.line([x,TOP+FLH*f-14,x+random.randint(-4,4),TOP+FLH*f-2],fill=(96,66,44,255))
-        # 背景樹
-        for x in range(-4,WW,12 if f<2 else 16):
-            t=spr('wild',random.choice(['tree','treeD','treeM'])); t=dark(t,0.18*f+0.15); im.alpha_composite(t,(x,gy-t.height+2))
-        # 地面
-        d.rectangle([0,gy,WW,gy+14],fill=gr[f]+(255,)); d.line([0,gy,WW,gy],fill=OUT); d.rectangle([0,gy+3,WW,gy+4],fill=(150,110,74,255))
-    # 層和層之間的坡（之字形：右、左、右）
+    def g_(f): return TOP+FLH*f+FLH-14
+    def wcol(f): return tuple(int(v*(1-0.16*f)) for v in (120,90,64))
+    # 1 背景：最上層天空遠山；下面每層是上一層的地底土牆
+    pts=[(0,TOP-6)]+[(x,TOP-14-random.randint(0,10)) for x in range(10,WW,22)]+[(WW,TOP-8),(WW,g_(0)),(0,g_(0))]
+    d.polygon(pts,fill=(118,160,118,255))
+    for f in range(1,NF):
+        c=wcol(f); d.rectangle([0,g_(f-1),WW,g_(f)],fill=c+(255,))
+        for k in range(50):
+            x=random.randint(0,WW); y=random.randint(g_(f-1)+16,g_(f)-4); d.rectangle([x,y,x+3,y+1],fill=tuple(int(v*0.85) for v in c)+(255,))
+        for k in range(6):
+            x=random.randint(4,WW-4); d.line([x,g_(f-1)+14,x+random.randint(-4,4),g_(f-1)+26],fill=(96,66,44,255))
+    slopes=[]
     for f in range(NF-1):
-        gy=TOP+FLH*f+FLH-14; ny=gy+FLH; right=(f%2==0)
-        x0=WW-44 if right else 4
-        for k in range(8):
-            yy=gy+k*9; xx=x0+(k*4 if right else 36-k*4)
-            d.rectangle([xx,yy,xx+12,yy+3],fill=gr[f]+(255,)); d.line([xx,yy,xx+12,yy],fill=OUT); d.rectangle([xx+11,yy+1,xx+12,yy+5],fill=(150,95,55,255))
+        ya=g_(f); yb=g_(f+1); right=(f%2==0)
+        xa=WW-112 if right else 112; xb2=WW if right else 0
+        slopes.append((f,xa,ya,xb2,yb,right))
+    # 3 每層的樹
+    for f in range(NF):
+        for x in range(-4,WW,12 if f<2 else 16):
+            t=spr('wild',random.choice(['tree','treeD','treeM'])); t=dark(t,0.18*f+0.15); im.alpha_composite(t,(x,g_(f)-t.height+2))
+    # 4 坡：上一層的地到邊緣變成一片往下的土坡（實心，蓋在下一層的樹前面）
+    for f,xa,ya,xb2,yb,right in slopes:
+        ec=tuple(int(v*(1-0.12*f)) for v in (150,112,76))
+        d.polygon([(xa,ya),(xb2,yb),(xa,yb)],fill=ec+(255,))
+        for k in range(40):
+            t=random.random(); u=random.random(); x=xa+(xb2-xa)*t*u; y=ya+(yb-ya)*t+6
+            d.rectangle([x,y,x+3,y+1],fill=tuple(int(v*0.82) for v in ec)+(255,))
+    # 5 每層地面（往下走的那一側，地面只到坡頂）
+    for f in range(NF):
+        gy_=g_(f); x0,x1=0,WW
+        for ff,xa,ya,xb2,yb,right in slopes:
+            if ff==f: x0,x1=(0,xa) if right else (xa,WW)
+        d.rectangle([x0,gy_,x1,gy_+13],fill=gr[f]+(255,)); d.line([x0,gy_,x1,gy_],fill=OUT); d.rectangle([x0,gy_+3,x1,gy_+4],fill=(150,110,74,255))
+    # 6 坡面：一條長草的邊＋踩出來的泥土小路＋小石頭
+    for f,xa,ya,xb2,yb,right in slopes:
+        for k in range(5): d.line([(xa,ya+k),(xb2,yb+k)],fill=gr[f]+(255,) if k<4 else OUT)
+        d.line([(xa,ya-1),(xb2,yb-1)],fill=OUT)
+        for k in range(1,10):
+            t=k/10; x=xa+(xb2-xa)*t; y=ya+(yb-ya)*t; d.rectangle([x-2,y+1,x+2,y+2],fill=(176,136,92,255))
+        for k in (2,5,8):
+            t=k/10; x=xa+(xb2-xa)*t; y=ya+(yb-ya)*t
+            d.rectangle([x+3,y-3,x+5,y-1],fill=(150,150,150,255)); d.point((x+3,y-3),fill=OUT); d.line([(x-4,y),(x-4,y-4)],fill=(108,166,78,255))
     return im
 SC=scene()
 def put(im,s,x,yfoot): im.alpha_composite(s,(int(x),int(yfoot-s.height)))
 def gy(f): return TOP+FLH*f+FLH-14
 # 入口：據點、安全點柵欄、採集點、弱怪
 put(SC,CABIN,6,gy(0)+1)
-fx=CABIN.width+10
-put(SC,SAFE,fx,gy(0)+1)
+fx=CABIN.width+14
+dd0=ImageDraw.Draw(SC)
+dd0.rectangle([fx,gy(0)-3,fx+78,gy(0)+2],fill=(150,110,70,255))              # 翻過的土
+for k in range(6): put(SC,spr('wild','sprout'),fx+2+k*12,gy(0)-1)
+put(SC,spr('wild','fence'),fx-1,gy(0)+3)
+put(SC,AG.transpose(Image.FLIP_LEFT_RIGHT),fx+60,gy(0)-2)                    # 採集工
 MON={f:[spr('mon',k) for k in ks] for f,ks in {0:['z1a','z1a'],1:['z1a','z1b'],2:['z1b','z1c'],3:['z1c','z1d','z1d']}.items()}
 for f,ms in MON.items():
     for i,m in enumerate(ms):
