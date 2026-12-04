@@ -27,23 +27,25 @@ def hud(im,g):
 def hud_text(im):
     txt(im,L(62),L(60),'春 3 月 12 日',15,INKC)
     txt(im,L(80),L(82),'1,240',13,P('#c98a1c')[:3]); txt(im,L(132),L(82),'晴・下午',13,SUBC)
-    txt(im,L(32),L(114),'他：森林 ①・打蘑菇怪',12,INKC)
+    txt(im,L(32),L(114),'勇者：森林 ①・打蘑菇怪',12,INKC)
     ctxt(im,(G(LW-30)+7)*U,G(50)*U+L(3),'3',11,'white')
-TABS=[('他','he',RED,REDL),('案子','case',BLUE,BLUEL),('事務所','office',GOLD,GOLDL),('倉庫','store',GRN,GRNL)]
+# 12/4 13:22 開發者：書籤太鮮豔 → 平常是淡卡其色，圖示用沉一點的顏色，翻開的那條才整塊上色
+TABS=[('勇者','he',P('#b0704a'),None),('案子','case',P('#4a6a8a'),None),('事務所','office',P('#c98a1c'),None),('倉庫','store',P('#3c8c46'),None)]
+TABOFF=P('#e2d2aa')
 def tabbar(im,g,active=None):
     y=G(LH-TB); pbox(g,G(8),y,G(LW-16),G(82),WOOD)
     w=(G(LW-16)-12)//4
     for i,(t,ic,c,cl) in enumerate(TABS):
         x=G(8)+6+i*w; on=(t==active)
         hh=G(66) if on else G(60); yy=y+G(82)-hh-6
-        pbox(g,x+1,yy,w-2,hh,c if (on or not active) else cl,r=3,shadow=1)
-        icon(g,ic,x+w//2-10,yy+4)
+        pbox(g,x+1,yy,w-2,hh,c if on else TABOFF,r=3,shadow=1)
+        icon(g,ic,x+w//2-10,yy+4,col=(TABOFF if on else c))
 def tab_text(im,active=None):
     w=(G(LW-16)-12)//4
     for i,(t,ic,c,cl) in enumerate(TABS):
         on=(t==active); x=(G(8)+6+i*w+w//2)*U
         y=(G(LH-TB)+G(82)-6)*U-L(22)
-        ctxt(im,x,y,t,13,'white',stroke=L(1.5))
+        ctxt(im,x,y,t,13,'white' if on else INKC,stroke=L(1.5) if on else 0)
 def strip(g):
     y=G(LH-TB-52); pbox(g,G(8),y,G(LW-16),G(44),CREAM); head(g,HERO,G(8)+4,y+4,G(44)-10,bg=P('#ffd6aa'))
     d=ImageDraw.Draw(g); x=G(LW-38); d.polygon([(x,y+G(26)),(x+8,y+G(26)),(x+4,y+G(16))],fill=OUTC)
@@ -72,7 +74,7 @@ def s_normal():
     faces(im,g); paste_sprite(im,HERO,G(8)+4,G(LH-TB-52)+4,G(44)-10)
     hint(im,14,150,'牌子、按鈕都是粗外框、胖胖短短')
     hint(im,14,560,'回村子、小地圖、對話條')
-    hint(im,14,588,'書籤：木頭底＋四塊彩色胖按鈕')
+    hint(im,14,588,'書籤：平常淡卡其色，翻開的那條才上色')
     return im
 def s_small():
     im=mapbg(); chrome2(im); g=lay(); hud(im,g); strip(g)
@@ -101,19 +103,19 @@ def s_sheet():
     g=lay(); hud(im,g)
     top=G(240); pbox(g,G(4),top,G(LW-8),GH-top+20,CREAM,bevel=False,r=4)
     d=ImageDraw.Draw(g); d.rectangle([GW//2-14,top+5,GW//2+14,top+7],fill=PAPER2)
-    pbox(g,G(16),top+G(16),G(58),G(36),RED)               # 「他」名牌
+    pbox(g,G(16),top+G(16),G(70),G(36),P('#b0704a'))               # 「勇者」名牌
     pbox(g,G(LW-56),top+G(14),G(38),G(38),CREAM2)         # ×
     tabs=['檔案','裝備與寶物','人際','相簿','約定本']; tw=[52,96,52,52,64]; x=G(16); ty=top+G(62)
-    for t,w in zip(tabs,tw): pbox(g,x,ty,G(w),G(32),RED if t=='檔案' else PAPER2,r=2,shadow=1); x+=G(w)+4
+    for t,w in zip(tabs,tw): pbox(g,x,ty,G(w),G(32),P('#b0704a') if t=='檔案' else PAPER2,r=2,shadow=1); x+=G(w)+4
     cy=top+G(108); pbox(g,G(16),cy,G(LW-32),G(104),WHITE,bevel=False); head(g,HERO,G(28),cy+G(12),G(80),bg=P('#ffd6aa'))
     ry=cy+G(116); pbox(g,G(16),ry,G(LW-32),G(5*40+10),WHITE,bevel=False)
     for k in range(1,5): d.rectangle([G(28),ry+G(5+k*40),G(LW-28),ry+G(5+k*40)],fill=CREAM2)
-    tabbar(im,g,active='他')
+    tabbar(im,g,active='勇者')
     rows=[('最近','看起來很開心'),('他怎麼看你','他覺得你還算可靠'),('個性','認真（主）・好勝（副）'),('特點','天生好運'),('人生目標','變最強')]
     def t3(im):
         D=ImageDraw.Draw(im)
-        ctxt(im,(G(16)+G(29))*U,(top+G(16))*U+L(7),'他',17,'white',stroke=L(1.5))
-        txt(im,(G(80))*U,(top+G(16))*U+L(10),'阿雷',14,SUBC)
+        ctxt(im,(G(16)+G(35))*U,(top+G(16))*U+L(7),'勇者',17,'white',stroke=L(1.5))
+        txt(im,(G(94))*U,(top+G(16))*U+L(10),'阿雷',14,SUBC)
         ctxt(im,(G(LW-56)+G(19))*U,(top+G(14))*U+L(6),'×',20,INKC)
         x=G(16)
         for t,w in zip(tabs,tw):
@@ -121,7 +123,7 @@ def s_sheet():
         txt(im,L(120),cy*U+L(18),'阿雷',20,INKC); txt(im,L(120),cy*U+L(48),'人類・劍士・Lv 12・24 歲',13,SUBC); txt(im,L(120),cy*U+L(70),'簽約第 2 年',13,SUBC)
         for i,(k,v) in enumerate(rows):
             yy=ry*U+L(14+i*40); txt(im,L(30),yy+L(2),k,13,SUBC); txt(im,L(128),yy,v,15,INKC)
-    im=finish(im,g,[hud_text,t3,lambda i:tab_text(i,'他')])
+    im=finish(im,g,[hud_text,t3,lambda i:tab_text(i,'勇者')])
     faces(im,g); paste_sprite(im,HERO,G(28),cy+G(12),G(80))
     hint(im,150,206,'手帳：奶油色紙＋粗外框')
     return im
@@ -168,7 +170,7 @@ def frame(im):
     fr=Image.new('RGBA',(OW+L(20),OH+L(20)),(0,0,0,0)); ImageDraw.Draw(fr).rounded_rectangle([0,0,fr.width,fr.height],radius=L(60),fill=(30,30,32,255))
     fr.paste(im,(L(10),L(10)),m); return fr
 ims=[frame(s_normal()),frame(s_small()),frame(s_sheet()),frame(s_big())]
-titles=[('平常','資訊列、對話條、書籤'),('小事','泡泡＋選項'),('手帳翻開（甲）','他 → 檔案'),('大事（劇場式）','選項、名牌照同一套')]
+titles=[('平常','資訊列、對話條、書籤'),('小事','泡泡＋選項'),('手帳翻開（甲）','勇者 → 檔案'),('大事（劇場式）','選項、名牌照同一套')]
 W=sum(i.width for i in ims)+L(100); H=ims[0].height+L(150)
 sh=Image.new('RGBA',(W,H),(250,246,236,255)); D=ImageDraw.Draw(sh)
 D.text((L(20),L(10)),'介面照遊戲畫風：粗外框、Q 版、肥肥短短（字用遊戲的粉圓體，顏色只用遊戲調色盤）',font=F(L(22),True),fill=INKC)
