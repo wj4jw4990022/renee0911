@@ -91,24 +91,26 @@ Cozy rustic fantasy countryside village. Transparent background, single object c
 | 🟡 | 王都城堡 | （07:54 收到，100×66 格：藍尖塔、紅黃旗、盾徽、火盆、紅地毯；等驗收） |
 | 🟡 | 王都民宅（2 種）＝皇室房屋 | 12/4 08:00 收到兩張，08:02 開發者：「兩棟都是皇室房屋」。藍屋頂（金百合旗、陽台、條紋遮陽棚）74×67 格、紅屋頂（紅百合旗、兩個煙囪）76×73 格；design-wip `design/buildings_front/full/bluehouse.png`、`redhouse.png`；等驗收 |
 | ❌→⬜ | 王都車站（重畫） | 12/4 08:00 收到一張（鐘塔、藍屋頂、金邊，95×65 格，存 `station.png`），但招牌是**火車頭**、門裡有**火車車廂**，跟驛馬車的世界不合。08:02 開發者「甲」：請外部 AI 重畫，樓保留、只換這兩處。補給 AI 的話：`same building, but replace the train sign with a horse-drawn stagecoach sign, and show a parked stagecoach inside the archway instead of train cars. No trains anywhere.` |
-| ⬜ | 獵人小屋（森林據點） | （12/4 08:10 開發者：AI 只畫基礎外型，細節由 Claude 補）`a plain log cabin: round log walls, a simple wooden gable roof, one wooden door in the middle, one small window on each side, a stone foundation strip. Keep it SIMPLE: only the basic structure, no props, no decorations, no signs, no plants, no animals, no people.`｜**Claude 補的細節**：見下方「據點細節」 |
-| ⬜ | 綠洲營地（荒地據點） | （12/4 08:10 開發者：AI 只畫基礎外型，細節由 Claude 補）`one plain beige canvas tent: a large A-shaped tent with a tied-open front flap showing a dark entrance, wooden poles and ropes pegged to the ground. Keep it SIMPLE: only the basic structure, no props, no decorations, no signs, no plants, no animals, no people.`｜**Claude 補的細節**：見下方「據點細節」 |
-| ⬜ | 礦工營地（礦坑據點） | （12/4 08:10 開發者：AI 只畫基礎外型，細節由 Claude 補）`a plain mine entrance: a dark tunnel opening in a rocky hillside, framed by thick wooden support beams on both sides and across the top. Keep it SIMPLE: only the basic structure, no props, no decorations, no signs, no plants, no animals, no people.`｜**Claude 補的細節**：見下方「據點細節」 |
-| ⬜ | 小漁港（海岸據點） | （12/4 08:10 開發者：AI 只畫基礎外型，細節由 Claude 補）`a plain small fishing hut on a short wooden pier: weathered blue wooden plank walls, a simple sloped roof, one door, one small window, wooden pier posts underneath. Keep it SIMPLE: only the basic structure, no props, no decorations, no signs, no plants, no animals, no people.`｜**Claude 補的細節**：見下方「據點細節」 |
-| ⬜ | 山屋（雪山據點） | （12/4 08:10 開發者：AI 只畫基礎外型，細節由 Claude 補）`a plain mountain hut: lower half stone wall, upper half log wall, a steep wooden roof, a stone chimney, one thick wooden door, one small window. Keep it SIMPLE: only the basic structure, no props, no decorations, no signs, no plants, no animals, no people.`｜**Claude 補的細節**：見下方「據點細節」 |
-| ⬜ | 前線堡壘（魔王城前據點） | （12/4 08:10 開發者：AI 只畫基礎外型，細節由 Claude 補）`a plain small frontline fort: dark grey stone wall with battlements on top, one heavy wooden gate with iron bands in the middle, one square watch tower on one side. Keep it SIMPLE: only the basic structure, no props, no decorations, no signs, no plants, no animals, no people.`｜**Claude 補的細節**：見下方「據點細節」 |
+| 🟡 | 獵人小屋（森林據點） | （12/4 08:13 改用共用原木小屋基底，Claude 補細節，不再請 AI 畫） （12/4 08:10 開發者：AI 只畫基礎外型，細節由 Claude 補）`a plain log cabin: round log walls, a simple wooden gable roof, one wooden door in the middle, one small window on each side, a stone foundation strip. Keep it SIMPLE: only the basic structure, no props, no decorations, no signs, no plants, no animals, no people.`｜**Claude 補的細節**：見下方「據點細節」 |
+| 🟡 | 綠洲營地（荒地據點） | （12/4 08:13 改用共用原木小屋基底，Claude 補細節，不再請 AI 畫） （12/4 08:10 開發者：AI 只畫基礎外型，細節由 Claude 補）`one plain beige canvas tent: a large A-shaped tent with a tied-open front flap showing a dark entrance, wooden poles and ropes pegged to the ground. Keep it SIMPLE: only the basic structure, no props, no decorations, no signs, no plants, no animals, no people.`｜**Claude 補的細節**：見下方「據點細節」 |
+| 🟡 | 礦工營地（礦坑據點） | （12/4 08:13 改用共用原木小屋基底，Claude 補細節，不再請 AI 畫） （12/4 08:10 開發者：AI 只畫基礎外型，細節由 Claude 補）`a plain mine entrance: a dark tunnel opening in a rocky hillside, framed by thick wooden support beams on both sides and across the top. Keep it SIMPLE: only the basic structure, no props, no decorations, no signs, no plants, no animals, no people.`｜**Claude 補的細節**：見下方「據點細節」 |
+| 🟡 | 小漁港（海岸據點） | （12/4 08:13 改用共用原木小屋基底，Claude 補細節，不再請 AI 畫） （12/4 08:10 開發者：AI 只畫基礎外型，細節由 Claude 補）`a plain small fishing hut on a short wooden pier: weathered blue wooden plank walls, a simple sloped roof, one door, one small window, wooden pier posts underneath. Keep it SIMPLE: only the basic structure, no props, no decorations, no signs, no plants, no animals, no people.`｜**Claude 補的細節**：見下方「據點細節」 |
+| 🟡 | 山屋（雪山據點） | （12/4 08:13 改用共用原木小屋基底，Claude 補細節，不再請 AI 畫） （12/4 08:10 開發者：AI 只畫基礎外型，細節由 Claude 補）`a plain mountain hut: lower half stone wall, upper half log wall, a steep wooden roof, a stone chimney, one thick wooden door, one small window. Keep it SIMPLE: only the basic structure, no props, no decorations, no signs, no plants, no animals, no people.`｜**Claude 補的細節**：見下方「據點細節」 |
+| 🟡 | 前線堡壘（魔王城前據點） | （12/4 08:13 改用共用原木小屋基底，Claude 補細節，不再請 AI 畫） （12/4 08:10 開發者：AI 只畫基礎外型，細節由 Claude 補）`a plain small frontline fort: dark grey stone wall with battlements on top, one heavy wooden gate with iron bands in the middle, one square watch tower on one side. Keep it SIMPLE: only the basic structure, no props, no decorations, no signs, no plants, no animals, no people.`｜**Claude 補的細節**：見下方「據點細節」 |
 | ⬜ | 安全點柵欄（路線入口） | （12/4 08:10 開發者：AI 只畫基礎外型，細節由 Claude 補）`a plain low wooden fence enclosing a small square of dirt ground, with an open gap in the front as the entrance. Nothing inside the fence. Keep it SIMPLE: only the basic structure, no props, no decorations, no signs, no plants, no animals, no people.`｜**Claude 補的細節**：見下方「據點細節」 |
 
 ### 據點細節（Claude 自己畫上去）
 
+**12/4 08:13 開發者：「據點統一用這個當基底，其餘各區域的細節你自己加」**——用開發者給的原木小屋（三角屋頂、兩扇窗、中間木門、石頭地基）當 6 個據點共用的基底，轉好 86×65 格（`design/buildings_front/full/outpost_base.png`）。**據點不用再請外部 AI 畫**，上面 7 段提示詞作廢。Claude 08:15 畫好初稿 `outpost_forest/oasis/mine/coast/snow/front.png`（程式 `design/buildings_front/outpost_make.py`，對照 `design/ui/k2/野外據點_六區.png`），等開發者看：
+
 12/4 08:10 開發者：「野外據點只要畫一棟基礎，其餘由你補上細節」。AI 圖轉好、補外框後，Claude 再畫上：
 
 - 獵人小屋：門上鹿角、牆上晒的毛皮、屋頂青苔、門邊柴堆、弓靠牆
-- 綠洲營地：第二頂小帳篷、小棕櫚樹、石井、陶罐、駱駝鞍袋
-- 礦工營地：載礦石的礦車和鐵軌、十字鎬、油燈、木箱
-- 小漁港：牆上掛的漁網、魚桶、小船繫在碼頭、海鷗
-- 山屋：屋頂厚雪和冰柱、煙囪冒煙、柴堆、雪橇
-- 前線堡壘：塔上的旗子、尖木樁柵欄、火盆、武器架
+- 綠洲營地：木頭晒白、屋頂蓋紅白條紋布、棕櫚樹、陶罐、石井
+- 礦工營地：屋頂蒙灰、載金礦的礦車和鐵軌、十字鎬、門邊油燈、木箱、石堆
+- 小漁港：牆刷褪色藍、整棟站在木碼頭上、漁網、魚桶、小船、屋頂海鷗
+- 山屋：屋頂積雪、屋簷冰柱、煙囪冒煙、柴堆、紅雪橇
+- 前線堡壘：木頭變暗、屋頂紅旗、門上盾徽、兩側尖木樁柵欄、門口兩個火盆
 - 安全點柵欄：裡面的藥草叢、一小堆礦石、木牌（各區換成該區的素材）
 
 ## 小物件（每張一個，比建築小）
