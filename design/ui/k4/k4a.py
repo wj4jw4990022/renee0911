@@ -5,17 +5,21 @@ def L(v): return int(v*Z)
 # ---- 地圖底圖：拿 K2-4 草圖的地圖部分，上面補天空、下面補草地 ----
 _k=Image.open('/tmp/k3/k24.png').convert('RGBA')
 _k.paste(_k.crop((1380,935,1665,995)),(565,935))  # 蓋掉舊草圖的紅色說明
+_k.paste(_k.crop((1450,935,1525,1000)),(490,935))  # 蓋掉舊的「…」泡泡
 src=_k.crop((40,222,940,1105))
-mp=src.resize((OW,int(src.height*OW/src.width)),Image.NEAREST)
+# 12/4 12:07 已定：視野放大約 1.7 倍、鏡頭跟著他（他在畫面中間偏下）
+ZM=OW/900*1.7; HX,HY=475,808   # 他在這張圖上的位置
+mp=src.resize((int(src.width*ZM),int(src.height*ZM)),Image.NEAREST)
 def mapbg():
-    im=Image.new('RGBA',(OW,OH),mp.getpixel((10,10)))
-    top=L(150); im.alpha_composite(mp,(0,top))
-    y=top+mp.height; gc=mp.getpixel((OW//2,mp.height-4)); d=ImageDraw.Draw(im)
-    d.rectangle([0,y,OW,OH],fill=gc)
-    import random; r=random.Random(3)
-    for k in range(60):
-        x=r.randint(0,OW); yy=r.randint(y+10,OH); d.rectangle([x,yy,x+6,yy+2],fill=tuple(int(c*0.85) for c in gc[:3])+(255,))
+    gc=mp.getpixel((mp.width//2,mp.height-6))
+    im=Image.new('RGBA',(OW,OH),gc)
+    ox=int(OW/2-HX*ZM); oy=int(OH*0.56-HY*ZM)
+    im.alpha_composite(mp,(ox,oy))
+    d=ImageDraw.Draw(im); import random; r=random.Random(3); y=oy+mp.height
+    for k in range(40):
+        x=r.randint(0,OW); yy=r.randint(y+10,OH); d.rectangle([x,yy,x+8,yy+3],fill=tuple(int(c*0.85) for c in gc[:3])+(255,))
     return im
+HEAD=(OW/2,OH*0.56-L(40))   # 他頭頂在畫面上的位置
 def shadowbox(im,box,r,fill,blur=14,off=6,sa=110,outline=None,w=2):
     sh=Image.new('RGBA',(OW,OH),(0,0,0,0)); ImageDraw.Draw(sh).rounded_rectangle([box[0],box[1]+off,box[2],box[3]+off],radius=r,fill=(0,0,0,sa))
     im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(blur)))
@@ -62,6 +66,13 @@ def icon(D,k,cx,cy,col):
         D.polygon([(cx-L(11),cy-L(1)),(cx,cy-L(11)),(cx+L(11),cy-L(1))],outline=col,width=w); D.rectangle([cx-L(8),cy-L(1),cx+L(8),cy+L(10)],outline=col,width=w); D.rectangle([cx-L(2),cy+L(3),cx+L(2),cy+L(10)],fill=col)
     else:
         D.rounded_rectangle([cx-L(10),cy-L(6),cx+L(10),cy+L(10)],radius=L(2),outline=col,width=w); D.line([cx-L(10),cy-L(1),cx+L(10),cy-L(1)],fill=col,width=w); D.rectangle([cx-L(3),cy-L(3),cx+L(3),cy+L(2)],fill=col)
+def navpills(im):
+    y=L(LH-124)
+    for x0,t in [(12,'◀ 回村子'),(None,'小地圖 ▶')]:
+        D=ImageDraw.Draw(im); w=D.textlength(t,font=F(L(13)))+L(28)
+        X0=L(x0) if x0 else L(LW-12)-w
+        shadowbox(im,[X0,y,X0+w,y+L(30)],L(15),(28,18,14,190),blur=6,off=2,sa=50)
+        D=ImageDraw.Draw(im); D.text((X0+L(14),y+L(5)),t,font=F(L(13)),fill='white')
 def tabbar(im,active=None,y0=None):
     y0=y0 or L(LH-86)
     shadowbox(im,[L(12),y0,L(LW-12),y0+L(60)],L(22),(28,18,14,215),blur=10,off=4,sa=90)
@@ -112,9 +123,11 @@ def hint(im,x,y,t):
     D.rounded_rectangle([L(x),L(y),L(x)+tw+L(14),L(y+22)],radius=L(6),fill=(200,60,60,235)); D.text((L(x+7),L(y+3)),t,font=F(L(11)),fill='white')
 # ===== 一、平常（新的浮動資訊列和書籤）=====
 def normal():
-    im=mapbg(); chrome(im); hud(im); tabbar(im)
+    im=mapbg(); chrome(im); hud(im); navpills(im); tabbar(im)
     hint(im,14,140,'資訊列改成浮在地圖上的膠囊和圓鈕')
-    hint(im,14,740,'書籤改成浮在下面的一條，有圖示和顏色')
+    hint(im,14,640,'回村子／小地圖：書籤上方兩顆小膠囊')
+    hint(im,14,612,'書籤改成浮在下面的一條，有圖示和顏色')
+    hint(im,120,520,'鏡頭跟著他（放大約 1.7 倍）')
     return im
 # ===== 甲：從下面拉起來（上面還看得到地圖）=====
 def sheetA():
