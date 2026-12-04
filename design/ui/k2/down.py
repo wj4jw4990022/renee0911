@@ -52,10 +52,6 @@ def scene():
         top=dark(top,0.14*f+0.1); mid=dark(mid,0.14*f+0.18)
         for x in range(0,WW,16):
             im.alpha_composite(top,(x,gy_-2))
-        hole=[hx_ for ff,hx_ in holes if ff==f]
-        for hx_ in hole:
-            wc=wcol(f+1); d.rectangle([hx_,gy_-2,hx_+15,gy_+14],fill=wc+(255,))
-            d.rectangle([hx_-2,gy_-2,hx_-1,gy_+14],fill=OUT); d.rectangle([hx_+16,gy_-2,hx_+17,gy_+14],fill=OUT)
         d.rectangle([0,gy_+14,WW,gy_+15],fill=OUT)    # 土塊下緣（下一層的天花板邊）
     # 5 藤蔓：從洞口一路垂到下一層地面；洞口兩邊各一叢草
     for f,hx_ in holes:
