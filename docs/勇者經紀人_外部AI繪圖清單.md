@@ -48,7 +48,7 @@ Cozy rustic fantasy countryside village. Transparent background, single object c
 | ✅ | 廣場噴水池 | （已驗收） |
 | 🟡 | 驛馬車站 | 12/4 08:06 收到（藍屋頂木亭、馬車招牌、時刻公告板、長椅、行李箱、馬蹄鐵旗），83×62 格；design-wip `design/buildings_front/full/coachstop.png`；等驗收 |
 | 🟡 | 馬廄（一隻馬） | 12/4 08:06 收到（紅屋頂、一匹棕馬探頭、馬蹄鐵招牌、乾草、水槽、草叉、燈），88×67 格 → **08:07 開發者「馬廄小一點」：改用較粗格子轉成 72×54 格**（比旅館 81 格小）；design-wip `design/buildings_front/full/stable.png`；等驗收 |
-| ⬜ | 村口大門（郊區村莊，柵欄） | `a rustic countryside village entrance gate, NOT a city or castle gate. Two rough wooden log posts with a simple wooden crossbeam arch on top, a hand-painted wooden name board hanging from the arch, a low wooden picket fence extending to both left and right sides of the gate, wildflowers and tall grass at the bottom of the posts, a small lantern hanging on one post, a little wooden signpost beside the gate. Warm, welcoming, farm-village feeling.` |
+| 🟡 | 村口大門（郊區村莊，柵欄） | 12/4 08:07 收到（原木拱門、房子＋樹的吊牌、藤蔓、燈、麥穗路標、兩側木柵欄和花草），118×57 格，中間空的、小人走得過去；design-wip `design/buildings_front/full/gate.png`；等驗收 |
 
 ### 村莊・中層（台地）
 
@@ -69,7 +69,7 @@ Cozy rustic fantasy countryside village. Transparent background, single object c
 | --- | --- | --- |
 | 🟡 | 神殿 | （06:48 一張一棟重產，73×61 格，大小跟公會、診所一致；開發者重產時保留十字架；等驗收） |
 | ✅ | 鬥技場 | （06:52 收到，81×68 格；角度略帶俯視看得到牆頂一圈；**07:10 開發者選甲：照這張用**） |
-| ⬜ | 村長家 | `the village chief's house. Cream plaster walls with wooden beams, blue tiled roof, a small flag on the roof, a wooden balcony, a notice board with pinned papers next to the door, a low white picket fence with a flower garden in front, a lantern over the door.` |
+| 🟡 | 村長家 | 12/4 08:07 收到（綠屋頂、紅旗、陽台、房子麥穗招牌、公告板、白柵欄花圃），96×69 格，比旅館大一點、是村裡的大戶；design-wip `design/buildings_front/full/chief.png`；等驗收 |
 | 🟡 | 歷代勇者紀念碑 | （07:14 收到，72×64 格；石碑浮雕勇者持劍、月桂葉、星、兩旁火盆紅旗、石階。沒刻名字，名字點紀念碑時在歷代勇者頁顯示；等驗收） |
 | 🟡 | 墓園 | （07:14 收到，98×66 格；石拱門鐵柵門、墓碑、枯樹、石板小路。小路往畫面裡面延伸，像鬥技場一樣略帶俯視，當成「走進去的入口」；等驗收） |
 
