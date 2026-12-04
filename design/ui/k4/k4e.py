@@ -24,6 +24,20 @@ def radial(im,g,r=L(108),sel=None):
         pbox(g,bx,by,s,s,GOLD if t==sel else CREAM,r=4)
         pos.append((bx,by,s,t,ic))
     return pos
+def fan(im,g,sel=None):
+    d=ImageDraw.Draw(g); cx,cy=int(MX/U),int((MY+L(24))/U); d.ellipse([cx-16,cy-4,cx+16,cy+4],outline=GOLD,width=2)
+    pos=[]; w,h=G(118),G(40)
+    for i,(t,ic) in enumerate(BTN):
+        side=-1 if i<3 else 1; k=i%3
+        x=MX+side*(L(32)+L(14)*(1-abs(k-1)))+(-w*U if side<0 else 0)
+        y=MY-L(150)+k*L(50)
+        bx,by=int(x/U),int(y/U); pbox(g,bx,by,w,h,GOLD if t==sel else CREAM,r=3)
+        pos.append((bx,by,w,h,t,ic))
+    return pos
+def fan_draw(im,pos):
+    for bx,by,w,h,t,ic in pos:
+        ii=uic(ic,L(24)); im.alpha_composite(ii,(bx*U+L(8),by*U+(h*U-ii.height)//2))
+        txt(im,bx*U+L(38),by*U+(h*U)//2-L(10),t,15,INKC)
 def radial_draw(im,pos):
     for bx,by,s,t,ic in pos:
         ii=uic(ic,L(30)); im.alpha_composite(ii,(bx*U+(s*U-ii.width)//2,by*U+(s*U-ii.height)//2-L(2)))
@@ -34,15 +48,15 @@ def namechip(im,g):
     return lambda im: ctxt(im,MX,y*U+L(6),'阿雷・森林 ①・打怪中',12,INKC)
 def s_A():
     im,g=base()
-    pos=radial(im,g); nm=namechip(im,g)
+    pos=fan(im,g); nm=namechip(im,g)
     im=finish(im,g,[hud_text,nav_text,strip_text,lambda i:tab_text(i),nm])
-    faces(im,g); paste_sprite(im,HERO,G(8)+4,G(LH-TB-52)+4,G(44)-10); radial_draw(im,pos)
-    hint(im,14,150,'點他：身邊冒出 6 顆胖圓鈕（地圖照走）')
+    faces(im,g); paste_sprite(im,HERO,G(8)+4,G(LH-TB-52)+4,G(44)-10); fan_draw(im,pos)
+    hint(im,14,150,'點他：左右各冒出 3 顆胖鈕，字寫在鈕裡')
     hint(im,14,560,'點旁邊空的地方就收起來')
     return im
 def s_A2():
     im,g=base()
-    pos=radial(im,g,sel='戰術方針')
+    pos=fan(im,g,sel='戰術方針')
     # 點了戰術方針：下方升起一張小卡
     y0=G(LH-TB-52)-8-G(170); pbox(g,G(14),y0,G(LW-28),G(170),CREAM)
     opts=[('這次保守一點','撤退、喝藥水都提早一成'),('照你的習慣','（現在）'),('這次拚一點','都晚一成，壓力會漲')]
@@ -52,9 +66,9 @@ def s_A2():
         for i,(a,b) in enumerate(opts):
             yy=(y0+G(36)+i*G(44))*U; txt(im,L(42),yy+L(9),a,15,INKC); txt(im,L(200),yy+L(11),b,12,SUBC)
     im=finish(im,g,[hud_text,strip_text,lambda i:tab_text(i),t])
-    faces(im,g); paste_sprite(im,HERO,G(8)+4,G(LH-TB-52)+4,G(44)-10); radial_draw(im,pos)
+    faces(im,g); paste_sprite(im,HERO,G(8)+4,G(LH-TB-52)+4,G(44)-10); fan_draw(im,pos)
     hint(im,14,150,'點了要再選的：下面升起小卡')
-    hint(im,200,300,'聽不聽看個性和信任')
+    hint(im,200,226,'聽不聽看個性和信任')
     return im
 def s_B():
     im,g=base()
@@ -91,11 +105,11 @@ def frame(im):
     m=Image.new('L',im.size,0); ImageDraw.Draw(m).rounded_rectangle([0,0,OW,OH],radius=L(52),fill=255)
     fr=Image.new('RGBA',(OW+L(20),OH+L(20)),(0,0,0,0)); ImageDraw.Draw(fr).rounded_rectangle([0,0,fr.width,fr.height],radius=L(60),fill=(30,30,32,255))
     fr.paste(im,(L(10),L(10)),m); return fr
-ims=[frame(s_A()),frame(s_A2()),frame(s_states()),frame(s_B())]
-titles=[('甲、圍著他冒出圓鈕（推薦）','像模擬市民點人；地圖照走'),('甲：點了要再選的','例：戰術方針，下面升起小卡'),('甲：不同時候冒出不同的鈕','照他在做什麼換'),('乙、下方半高卡片','跟手帳同一種開法')]
+ims=[frame(s_A()),frame(s_A2()),frame(s_states())]
+titles=[('甲第二版：字寫在鈕裡','左右各 3 顆，字不會被擋'),('點了要再選的','例：戰術方針，下面升起小卡'),('不同時候冒出不同的鈕','照他在做什麼換')]
 W=sum(i.width for i in ims)+L(100); H=ims[0].height+L(110)
 sh=Image.new('RGBA',(W,H),(250,246,236,255)); D=ImageDraw.Draw(sh); x=L(20)
 for im,(t1,t2) in zip(ims,titles):
     D.text((x,L(14)),t1,font=F(L(20),True),fill=INKC); D.text((x,L(44)),t2,font=F(L(14)),fill=SUBC)
     sh.alpha_composite(im,(x,L(90))); x+=im.width+L(20)
-sh.convert('RGB').save('/home/claude/k4/草圖_K4-1_點勇者的選單.png'); print(sh.size)
+sh.convert('RGB').save('/home/claude/k4/草圖_K4-1_點勇者的選單_第二版.png'); print(sh.size)
