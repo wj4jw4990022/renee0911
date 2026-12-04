@@ -40,18 +40,17 @@ def page_a(popup=False):
     AB=[]
     for i,t in enumerate(['談案子','應酬','無酬協助']):
         bx=(TP[0]+G(10)+i*G(117),TP[1]+G(30),G(109),G(34)); pbox(g,*bx,P('#badaf6') if i==0 else CREAM2,r=3,shadow=2 if i==0 else 1); AB.append((t,bx))
-    KB=[]; x=TP[0]+G(10)
-    for i,(t,w) in enumerate([('討伐',48),('護送',48),('採集',48),('代言',48),('特殊',48)]):
-        bx=(x,TP[1]+G(76),G(w),G(28)); pbox(g,*bx,P('#badaf6') if t=='護送' else WHITE,r=2,shadow=1); KB.append((t,bx)); x+=G(w)+5
+    KB=[]   # 12/4 16:24 開發者：談案子不能選類型，對方給什麼就是什麼
+    HB=(TP[0]+G(10),TP[1]+G(76),TP[2]-G(20)-G(74),G(28)); pbox(g,*HB,P('#f0e6d0'),r=2,shadow=0,bevel=False)
     GB=(TP[0]+TP[2]-G(10)-G(66),TP[1]+G(76),G(66),G(28)); pbox(g,*GB,CREAM2,r=2,shadow=1)
     GO=(G(14),top+G(492),G(LW-28),G(46)); pbox(g,*GO,GOLD,r=3)
     tabbar(im,g,active='案子')
     im=finish(im,g,[hud_text,lambda i:tab_text(i,'案子')]); text4(im,TAG,XB,TB_,ty); objtext(im,OT)
     mm(im,(TP[0]+TP[2]/2)*U,(TP[1]+G(16))*U,'這一趟：商會（搭驛站去王都）',12,SUBC)
     for t,bx in AB: mm(im,*boxc(*bx),t,14)
-    for t,bx in KB: mm(im,*boxc(*bx),t,12)
+    mm(im,*boxc(*HB),'商會常給：採購單・護送商隊・代言',11,SUBC)
     mm(im,*boxc(*GB),'＋送禮',11)
-    twocol(im,TP[0],TP[1]+G(112),TP[2],G(76),[('要多久','來回 2 天＋談 1 天'),('花多少','80 金＋車費 60'),('會帶回','1 件護送案（一般）')],ks=12,vs=13)
+    twocol(im,TP[0],TP[1]+G(112),TP[2],G(76),[('要多久','來回 2 天＋談 1 天'),('花多少','80 金＋車費 60'),('會帶回','1 件案子（一般，給什麼看對方）')],ks=12,vs=13)
     mm(im,*boxc(*GO),'出發',17)
     faces(im,g)
     if popup: im=case_card(im,top)
@@ -94,7 +93,7 @@ def frame(im):
     fr=Image.new('RGBA',(OW+L(20),OH+L(20)),(0,0,0,0)); ImageDraw.Draw(fr).rounded_rectangle([0,0,fr.width,fr.height],radius=L(60),fill=(30,30,32,255))
     fr.paste(im,(L(10),L(10)),m); return fr
 ims=[frame(page_a()),frame(page_a(True)),frame(page_b())]
-TT=[('甲（推薦）：一頁選完就出發','上面 6 個對象（小牌＝拿得到的等級）；下面這一趟'),('甲：帶回來的案子跳小卡','看條件、選一項爭取，或就這樣接'),('乙：一步一頁','比較不會亂，但要多點兩下')]
+TT=[('甲（推薦）：一頁選完就出發','類型不能選：對方給什麼就是什麼'),('甲：帶回來的案子跳小卡','看條件、選一項爭取，或就這樣接'),('乙：一步一頁','比較不會亂，但要多點兩下')]
 fw=ims[0].width; W=fw*3+L(80); H=ims[0].height+L(100)
 sh=Image.new('RGBA',(W,H),(250,246,236,255)); D=ImageDraw.Draw(sh)
 for i,(a_,b_) in enumerate(TT):
