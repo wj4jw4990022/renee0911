@@ -1,0 +1,16 @@
+# K3／K4／K2-3（12/4）草圖的產生程式
+
+這些 `.py` 是 Claude 在 12/4 對話裡畫草圖用的，路徑寫死在 Claude 的暫存資料夾，接手的人要重畫時照下面對應好再跑。
+
+| 程式裡寫的路徑 | 換成 repo 裡的檔案 |
+| --- | --- |
+| `/home/claude/k3new/base.py`、`k3core.py` | `design/ui/k4/lib/base.py`、`lib/k3core.py`（讀 main 的 `js/art.js`） |
+| `/home/claude/k4/k4a.py`、`k4d.py`、`pxui.py` | `design/ui/k4/lib/` 同名檔 |
+| `/home/claude/k4/jf-openhuninn-2.0.ttf`、`cubic11.ttf` | `design/fonts/jf-openhuninn-2.0.ttf`、`design/rooms/cubic11.ttf` |
+| `/tmp/k3/k24.png` | `design/ui/k2/草圖_K2-4_資訊列與小格子.png` |
+| `/tmp/k3/hero.png`、`agent.png`、`t_08_02.png` | `design/assets/kenney-tiny-dungeon/tiles/08_02.png`（勇者）、`08_03.png`（經紀人） |
+| `/home/claude/renee0911/js/...` | main 分支的 `js/` |
+| `/home/claude/k2down/*.py` | `design/ui/k2/` 同名檔（down.py、vine.py、conn.py、aff.py、mini2.py、grow.py） |
+| `/home/claude/k4p/*.py` | `design/ui/k4/` 同名檔（prof.py、prof2.py、equip.py） |
+
+畫圖原則（開發者 12/4 定）：粗外框 2 格（#3f2631）、Q 版胖短、只用 Kenney／遊戲調色盤；字用粉圓體；框裡的字一律置中；各頁盡量一個畫面放完、細節點了跳小卡；手機看不到網頁檔，草圖一律給圖片（PNG）。

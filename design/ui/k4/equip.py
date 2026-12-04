@@ -54,7 +54,9 @@ def page(popup=None):
         nm,rar,plus,_=SLOTS[i]; pbox(g,*bx,WHITE,r=3,shadow=1)
         dd=ImageDraw.Draw(g); dd.rectangle([bx[0]+2,bx[1]+2,bx[0]+bx[2]-3,bx[1]+bx[3]-3],outline=RAR[rar],width=2)
         if popup==nm: dd.rectangle([bx[0]-2,bx[1]-2,bx[0]+bx[2]+1,bx[1]+bx[3]+1],outline=GOLD,width=2)
-        if plus: CHIPS.append((plus,(bx[0]+bx[2]-G(20),bx[1]-G(8),G(28),G(18))))
+        if plus:   # 小牌掛在外側的角（左排掛左上、右排掛右上），壓在那一格自己的框上，不會靠近別格
+            outer_left = bx[0] < PD[0]+PD[2]//2
+            CHIPS.append((plus,((bx[0]-G(6)) if outer_left else (bx[0]+bx[2]-G(22)),bx[1]+G(2),G(28),G(18))))
     for _,cb in CHIPS: pbox(g,*cb,GOLD,t=2,r=2,shadow=1)
     # 中間的他（站在一小塊草地上）
     HB=(cx-G(60),PD[1]+G(36),G(120),G(150)); pbox(g,*HB,P('#ffecd6'),r=3,shadow=0,bevel=False)
