@@ -32,7 +32,7 @@ def gear(key,size):
     return im.resize((size,size),Image.NEAREST)
 GK={'武器':'onehand','副手':'shield','衣服':'body','護額':'head','手套':'hand','鞋子':'foot','戒指':'acc'}
 RAR={'白':P('#f5f8fc'),'綠':P('#78be60'),'藍':P('#5ca0e8'),'紫':P('#8c6ec8'),'金':P('#fac846')}
-SLOTS=[('護額','白','',None),('衣服','綠','',None),('手套','白','',None),('鞋子','藍','+2',None),('武器','綠','+3',None),('副手','白','',None),('戒指','紫','',None),('戒指','白','',None)]
+SLOTS=[('護額','白','+1',None),('衣服','綠','+4',None),('手套','白','+2',None),('鞋子','藍','+2',None),('武器','綠','+3',None),('副手','白','+1',None),('戒指','紫','+5',None),('戒指','白','+1',None)]
 def page(popup=None):
     im=mapbg(); chrome2(im); im.alpha_composite(Image.new('RGBA',(OW,OH),(0,0,0,70))); g=lay(); hud(im,g)
     top=G(166); pbox(g,G(4),top,G(LW-8),GH-top+20,CREAM,bevel=False,r=4)
@@ -54,9 +54,9 @@ def page(popup=None):
         nm,rar,plus,_=SLOTS[i]; pbox(g,*bx,WHITE,r=3,shadow=1)
         dd=ImageDraw.Draw(g); dd.rectangle([bx[0]+2,bx[1]+2,bx[0]+bx[2]-3,bx[1]+bx[3]-3],outline=RAR[rar],width=2)
         if popup==nm: dd.rectangle([bx[0]-2,bx[1]-2,bx[0]+bx[2]+1,bx[1]+bx[3]+1],outline=GOLD,width=2)
-        if plus:   # 小牌掛在外側的角（左排掛左上、右排掛右上），壓在那一格自己的框上，不會靠近別格
+        if plus:   # 12/4 16:01 開發者：小牌改掛外側下角（左排左下、右排右下），壓在那一格自己的框上，不會靠近別格
             outer_left = bx[0] < PD[0]+PD[2]//2
-            CHIPS.append((plus,((bx[0]-G(6)) if outer_left else (bx[0]+bx[2]-G(22)),bx[1]+G(2),G(28),G(18))))
+            CHIPS.append((plus,((bx[0]-G(6)) if outer_left else (bx[0]+bx[2]-G(22)),bx[1]+bx[3]-G(20),G(28),G(18))))
     for _,cb in CHIPS: pbox(g,*cb,GOLD,t=2,r=2,shadow=1)
     # 中間的他（站在一小塊草地上）
     HB=(cx-G(60),PD[1]+G(36),G(120),G(150)); pbox(g,*HB,P('#ffecd6'),r=3,shadow=0,bevel=False)
@@ -117,7 +117,7 @@ def frame(im):
 a_=frame(page()); b_=frame(page('武器'))
 W=a_.width*2+L(60); H=a_.height+L(100)
 sh=Image.new('RGBA',(W,H),(250,246,236,255)); D=ImageDraw.Draw(sh)
-D.text((L(20),L(12)),'勇者 → 裝備與寶物',font=F(L(20),True),fill=INKC); D.text((L(20),L(42)),'8 格只放圖示；強化幾級＝右上角掛一個金色小牌',font=F(L(14)),fill=SUBC)
+D.text((L(20),L(12)),'勇者 → 裝備與寶物',font=F(L(20),True),fill=INKC); D.text((L(20),L(42)),'8 格只放圖示；強化幾級＝外側下角的金色小牌',font=F(L(14)),fill=SUBC)
 D.text((a_.width+L(40),L(12)),'例：點「武器」跳小卡',font=F(L(20),True),fill=INKC); D.text((a_.width+L(40),L(42)),'看數字、去鐵匠強化、換別件',font=F(L(14)),fill=SUBC)
 sh.alpha_composite(a_,(L(20),L(80))); sh.alpha_composite(b_,(a_.width+L(40),L(80)))
 sh.convert('RGB').save('/home/claude/k4p/草圖_K4-1c_裝備與寶物.png'); print(sh.size)
