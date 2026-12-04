@@ -63,7 +63,7 @@ def page_a(popup=None):
     tabbar(im,g,active='案子')
     im=finish(im,g,[hud_text,lambda i:tab_text(i,'案子')]); text2(im,TAG,XB,TB_,ty,BD)
     for bx,q,r in CS: qtext(im,bx,q,*r)
-    mm(im,L(LW/2),(top+G(536))*U,'每月 1 日換新・你幫他接的五五分',11,SUBC)
+    mm(im,L(LW/2),(top+G(536))*U,'每個月換新・你幫他接的五五分',11,SUBC)
     faces(im,g)
     if popup: im=quest_card(im,top,popup)
     return im
