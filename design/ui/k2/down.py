@@ -27,7 +27,7 @@ def scene():
     im=Image.new('RGBA',(WW,HH),(170,205,215,255)); d=ImageDraw.Draw(im)
     gr=[(92,150,74),(78,132,64),(64,110,56),(50,86,50)]
     def g_(f): return TOP+FLH*f+FLH-14
-    def wcol(f): return tuple(int(v*(1-0.16*f)) for v in (120,90,64))
+    def wcol(f): return tuple(int(v*(1-0.13*f)) for v in (92,66,50))
     # 1 背景：最上層天空遠山；下面每層是上一層的地底土牆
     pts=[(0,TOP-6)]+[(x,TOP-14-random.randint(0,10)) for x in range(10,WW,22)]+[(WW,TOP-8),(WW,g_(0)),(0,g_(0))]
     d.polygon(pts,fill=(118,160,118,255))
@@ -45,16 +45,18 @@ def scene():
     for f in range(NF):
         for x in range(-4,WW,12 if f<2 else 16):
             t=spr('wild',random.choice(['tree','treeD','treeM'])); t=dark(t,0.18*f+0.15); im.alpha_composite(t,(x,g_(f)-t.height+2))
-    # 4 每層地面（往下的洞口那段空著，洞口兩邊外框 2 格）
+    # 4 每層地面：不用綠色帶子隔開，改成 Kenney 的土塊一排（地面那層上緣一點點草，地底下幾層是深色土邊），洞口那段挖空
     for f in range(NF):
-        gy_=g_(f); segs=[(0,WW)]
-        for ff,hx_ in holes:
-            if ff==f: segs=[(0,hx_-1),(hx_+17,WW)]
-        for x0,x1 in segs:
-            d.rectangle([x0,gy_,x1,gy_+13],fill=gr[f]+(255,)); d.rectangle([x0,gy_,x1,gy_+1],fill=OUT); d.rectangle([x0,gy_+4,x1,gy_+5],fill=(150,110,74,255))
-        for ff,hx_ in holes:
-            if ff==f:
-                d.rectangle([hx_-2,gy_,hx_-1,gy_+13],fill=OUT); d.rectangle([hx_+17,gy_,hx_+18,gy_+13],fill=OUT)
+        gy_=g_(f)
+        top=spr('wild','frT' if f==0 else 'sT'); mid=spr('wild','frM' if f==0 else 'sM')
+        top=dark(top,0.14*f+0.1); mid=dark(mid,0.14*f+0.18)
+        for x in range(0,WW,16):
+            im.alpha_composite(top,(x,gy_-2))
+        hole=[hx_ for ff,hx_ in holes if ff==f]
+        for hx_ in hole:
+            wc=wcol(f+1); d.rectangle([hx_,gy_-2,hx_+15,gy_+14],fill=wc+(255,))
+            d.rectangle([hx_-2,gy_-2,hx_-1,gy_+14],fill=OUT); d.rectangle([hx_+16,gy_-2,hx_+17,gy_+14],fill=OUT)
+        d.rectangle([0,gy_+14,WW,gy_+15],fill=OUT)    # 土塊下緣（下一層的天花板邊）
     # 5 藤蔓：從洞口一路垂到下一層地面；洞口兩邊各一叢草
     for f,hx_ in holes:
         y=g_(f)-2
