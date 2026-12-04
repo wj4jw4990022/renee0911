@@ -37,10 +37,12 @@ def put(im,s,x,yfoot): im.alpha_composite(s,(x,yfoot-s.height))
 for x in (38,58): d.ellipse([x+2,FY-2,x+14,FY+1],fill=(80,30,30,120))
 put(sc,AG,38,FY); put(sc,HERO.transpose(Image.FLIP_LEFT_RIGHT),58,FY)
 # ---------- 手機畫面（邏輯 393×852，輸出 2 倍）----------
+SHORT=LH<700  # 換算成手機大小後畫面比較矮（平板）
+OPT_TOP=340 if SHORT else 374; SUB_TOP=126 if SHORT else 158; FEET=376 if SHORT else 414
 K=globals().get('KK',8)  # 每個畫素在輸出上 8 點（＝邏輯 4 點）
 vw,vh=OW/K,OH/K
 def scene_shot(cx,cy,dim=0.0):
-    x0=int(cx-vw/2); y0=max(int(cy-vh*0.42),int(FY-L(LH-414)/K)+1)
+    x0=int(cx-vw/2); y0=max(int(cy-vh*0.42),int(FY-L(LH-FEET)/K)+1)
     im=sc.crop((x0,y0,x0+math.ceil(vw)+1,y0+math.ceil(vh)+1)).resize(((math.ceil(vw)+1)*K,(math.ceil(vh)+1)*K),Image.NEAREST).crop((0,0,OW,OH))
     # 吊燈的暖光、四周暗角
     glow=Image.new('RGBA',(OW,OH),(0,0,0,0)); g=ImageDraw.Draw(glow)
@@ -105,10 +107,10 @@ def mockA():
     hx_,hy=toS(66,FY-16,org)
     # 說話的人頭上小小的表情
     e=emo('認真',0); e=e.resize((e.width*5,e.height*5),Image.NEAREST); im.alpha_composite(e,(int(hx_-e.width/2),int(hy-e.height-12)))
-    grad(im,L(LH-382),L(LH-292),(18,10,8),0,170); grad(im,L(LH-292),OH,(18,10,8),170,235)
+    grad(im,L(LH-OPT_TOP-8),L(LH-OPT_TOP+82),(18,10,8),0,170); grad(im,L(LH-OPT_TOP+82),OH,(18,10,8),170,235)
     D=ImageDraw.Draw(im)
     # 選項：靠右浮起的長條
-    oy=L(LH-374)
+    oy=L(LH-OPT_TOP)
     colw=min(LW-48,520); cx0=(LW-colw)/2; mid=L(LW/2)
     for i,(tag,t) in enumerate(OPTS):
         y=oy+i*L(50); x0=L(cx0); x1=L(cx0+colw)
@@ -120,7 +122,7 @@ def mockA():
         D.text((mid-D.textlength(t,font=F(L(14)))/2,y+L(17)),t,font=F(L(14)),fill='white')
     y=oy+3*L(50); D.text((mid-D.textlength('（不說話）',font=F(L(13)))/2,y+L(2)),'（不說話）',font=F(L(13)),fill=(255,255,255,170))
     # 名字＋這一句（下方字幕）
-    ny=L(LH-158); sx=max(24,(LW-520)/2)
+    ny=L(LH-SUB_TOP); sx=max(24,(LW-520)/2)
     D.text((L(sx),ny),'阿雷',font=F(L(18),True),fill=(250,200,70))
     D.text((L(sx)+D.textlength('阿雷',font=F(L(18),True))+L(10),ny+L(5)),'信任 高・有點緊張',font=F(L(11)),fill=(255,255,255,170))
     D.line([L(sx),ny+L(30),L(sx+116),ny+L(30)],fill=(250,200,70,160),width=2)
