@@ -45,12 +45,12 @@ put(cap,AG,70,293); put(cap,spr('room','patron') if 'patron' in A['room'] else H
 # 大畫面照樣看他（勇者），右下小格子是你（經紀人）在外面談事情
 capS=cap.copy()
 def ex2(ph,D,bt):
-    pw,phh=330,250; x0,y0=PW-pw-16,bt-phh-70
-    mini=capS.crop((40,220,40+110,220+83)).resize((pw,phh),Image.NEAREST)
+    pw,phh=210,160; x0,y0=PW-pw-16,bt-phh-70
+    mini=capS.crop((50,236,50+84,236+64)).resize((pw,phh),Image.NEAREST)
     D.rounded_rectangle([x0-6,y0-40,x0+pw+6,y0+phh+6],radius=12,fill=(74,47,27))
-    ph.alpha_composite(mini,(x0,y0)); D.text((x0+8,y0-34),'你：王都　談合約中',font=F(20),fill='white')
-    D.rectangle([x0,y0+phh-30,x0+pw,y0+phh],fill=(0,0,0,150)); D.text((x0+8,y0+phh-28),'還要 2 天回村',font=F(18),fill='white')
-    note(D,x0-330,y0+phh-40,'點小格子＝跟大畫面對調')
+    ph.alpha_composite(mini,(x0,y0)); D.text((x0+6,y0-32),'你：王都談合約',font=F(18),fill='white')
+    D.rectangle([x0,y0+phh-26,x0+pw,y0+phh],fill=(0,0,0,150)); D.text((x0+6,y0+phh-25),'還要 2 天回村',font=F(16),fill='white')
+    note(D,x0-300,y0+phh-36,'點小窗＝跟大畫面對調')
     note(D,20,100,'外出提示：你在王都談合約，還要 2 天回來',(74,47,27))
 # 王都場景裡你頭上冒「談生意中…」
 d2=ImageDraw.Draw(capS)
