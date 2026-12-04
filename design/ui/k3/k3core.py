@@ -37,7 +37,7 @@ def put(im,s,x,yfoot): im.alpha_composite(s,(x,yfoot-s.height))
 for x in (38,58): d.ellipse([x+2,FY-2,x+14,FY+1],fill=(80,30,30,120))
 put(sc,AG,38,FY); put(sc,HERO.transpose(Image.FLIP_LEFT_RIGHT),58,FY)
 # ---------- 手機畫面（邏輯 393×852，輸出 2 倍）----------
-K=8  # 每個畫素在輸出上 8 點（＝邏輯 4 點）
+K=globals().get('KK',8)  # 每個畫素在輸出上 8 點（＝邏輯 4 點）
 vw,vh=OW/K,OH/K
 def scene_shot(cx,cy,dim=0.0):
     x0=int(cx-vw/2); y0=max(int(cy-vh*0.42),int(FY-L(LH-414)/K)+1)
@@ -109,21 +109,22 @@ def mockA():
     D=ImageDraw.Draw(im)
     # 選項：靠右浮起的長條
     oy=L(LH-374)
+    colw=min(LW-48,520); cx0=(LW-colw)/2; mid=L(LW/2)
     for i,(tag,t) in enumerate(OPTS):
-        y=oy+i*L(50); x0=L(56); x1=L(LW-14)
+        y=oy+i*L(50); x0=L(cx0); x1=L(cx0+colw)
         shadowbox(im,[x0,y,x1,y+L(42)],L(21),(30,18,14,215),blur=10,off=4,sa=90)
         D=ImageDraw.Draw(im)
         D.rounded_rectangle([x0,y,x1,y+L(42)],radius=L(21),outline=(250,200,70,200) if i==0 else (255,255,255,70),width=3)
         D.ellipse([x0+L(10),y+L(9),x0+L(34),y+L(33)],fill=(250,200,70,255)); D.text((x0+L(22)-D.textlength('◆',font=F(L(11)))/2,y+L(12)),'◆',font=F(L(11)),fill=(60,35,20))
-        D.text((x0+L(44),y+L(5)),tag,font=F(L(10)),fill=(250,200,70,255))
-        D.text((x0+L(44),y+L(17)),t,font=F(L(14)),fill='white')
-    y=oy+3*L(50); D.text((L(LW-14)-D.textlength('（不說話）',font=F(L(13))),y+L(2)),'（不說話）',font=F(L(13)),fill=(255,255,255,170))
+        D.text((mid-D.textlength(tag,font=F(L(10)))/2,y+L(5)),tag,font=F(L(10)),fill=(250,200,70,255))
+        D.text((mid-D.textlength(t,font=F(L(14)))/2,y+L(17)),t,font=F(L(14)),fill='white')
+    y=oy+3*L(50); D.text((mid-D.textlength('（不說話）',font=F(L(13)))/2,y+L(2)),'（不說話）',font=F(L(13)),fill=(255,255,255,170))
     # 名字＋這一句（下方字幕）
-    ny=L(LH-158)
-    D.text((L(24),ny),'阿雷',font=F(L(18),True),fill=(250,200,70))
-    D.text((L(24)+D.textlength('阿雷',font=F(L(18),True))+L(10),ny+L(5)),'信任 高・有點緊張',font=F(L(11)),fill=(255,255,255,170))
-    D.line([L(24),ny+L(30),L(140),ny+L(30)],fill=(250,200,70,160),width=2)
-    for i,l in enumerate(wrap(D,''.join(LINE),L(LW-48),F(L(17)))): D.text((L(24),ny+L(40)+i*L(27)),l,font=F(L(17)),fill='white')
+    ny=L(LH-158); sx=max(24,(LW-520)/2)
+    D.text((L(sx),ny),'阿雷',font=F(L(18),True),fill=(250,200,70))
+    D.text((L(sx)+D.textlength('阿雷',font=F(L(18),True))+L(10),ny+L(5)),'信任 高・有點緊張',font=F(L(11)),fill=(255,255,255,170))
+    D.line([L(sx),ny+L(30),L(sx+116),ny+L(30)],fill=(250,200,70,160),width=2)
+    for i,l in enumerate(wrap(D,''.join(LINE),L(min(LW-48,520)),F(L(17)))): D.text((L(sx),ny+L(40)+i*L(27)),l,font=F(L(17)),fill='white')
     hint(im,10,160,'資訊列、底部書籤收起；鏡頭推近你們兩個')
     hint(im,70,434,'輪到你：選項從右邊浮出，蓋在畫面上')
     hint(im,10,662,'他說的話：下方字幕，點一下換下一句')
