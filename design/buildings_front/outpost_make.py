@@ -1,20 +1,30 @@
-# 野外據點：同一棟原木小屋當基底，Claude 依區域補細節
-import numpy as np, colorsys, sys
+# 野外據點 v2：加上去的東西都照 16×16 Kenney 風格（粗胖、1 格深色外框、2～3 個色階）
+import numpy as np, colorsys
 from PIL import Image
 BASE='/home/claude/sketch/ai/thick/cabin.png'
 O=(63,38,49,255)
-PADL,PADT,PADR=26,16,30
+PADL,PADT,PADR=34,18,38
 def load():
     b=Image.open(BASE).convert('RGBA'); W,H=b.size
-    c=Image.new('RGBA',(W+PADL+PADR,H+PADT+8),(0,0,0,0)); c.alpha_composite(b,(PADL,PADT)); return c
-def P(c,x,y,col): 
-    if 0<=x<c.width and 0<=y<c.height: c.putpixel((x,y),col if len(col)==4 else col+(255,))
-def spr(c,x0,y0,art,leg):
-    rows=[r for r in art.strip('\n').split('\n')]
+    c=Image.new('RGBA',(W+PADL+PADR,H+PADT+10),(0,0,0,0)); c.alpha_composite(b,(PADL,PADT)); return c
+def P(c,x,y,col):
+    if 0<=x<c.width and 0<=y<c.height: c.putpixel((x,y),tuple(col)+((255,) if len(col)==3 else ()))
+def prop(art,leg):
+    """只畫填色，外框自動加（Kenney 式 1 格深色外框）；回傳 16 格寬的小圖"""
+    rows=[r for r in art if r is not None]
+    h=len(rows); w=max(len(r) for r in rows)
+    im=Image.new('RGBA',(w+2,h+2),(0,0,0,0))
     for j,r in enumerate(rows):
         for i,ch in enumerate(r):
             if ch in ' .': continue
-            P(c,x0+i,y0+j,O if ch=='o' else leg[ch])
+            P(im,i+1,j+1,O if ch=='o' else leg[ch])
+    a=np.array(im); op=a[...,3]>0; add=np.zeros_like(op)
+    for dy,dx in [(0,1),(0,-1),(1,0),(-1,0)]:
+        add|=np.roll(np.roll(op,dy,0),dx,1)
+    add&=~op; a[add]=O; return Image.fromarray(a)
+def put(c,im,x,y,anchor='bottom'):
+    c.alpha_composite(im,(x,y-im.height+1) if anchor=='bottom' else (x,y))
+G=PADT+64   # 地面那一列
 def recolor(c,box,fn):
     x0,y0,x1,y1=box
     for y in range(y0,y1):
@@ -28,375 +38,128 @@ def hsv(dh=0,ds=1,dv=1):
         r,g,b=colorsys.hsv_to_rgb((h+dh)%1,min(1,s*ds),min(1,v*dv)); return (int(r*255),int(g*255),int(b*255),255)
     return f
 def iswood(p):
-    h,s,v=colorsys.rgb_to_hsv(*[q/255 for q in p[:3]]); return 0.0<=h<=0.12 and s>0.3
-def only(fn,cond):
-    return lambda p: fn(p) if cond(p) else p
+    h,s,v=colorsys.rgb_to_hsv(*[q/255 for q in p[:3]]); return h<=0.12 and s>0.3
+def only(fn,cond): return lambda p: fn(p) if cond(p) else p
+def gray(base,k):  return lambda p:(lambda v:(int(base[0]+v*k),int(base[1]+v*k),int(base[2]+v*k),255))(sum(p[:3])/3)
 def top(c,x):
     for y in range(c.height):
         if c.getpixel((x,y))[3]>0: return y
-    return None
-# 屋頂上緣（基底座標 + 偏移）
-RX0,RX1=PADL+0,PADL+86
-def capline(c,cols,thick,leg,chance=1.0,seed=1):
+def capline(c,cols,lo,hi,chance=1.0,seed=1):
     rng=np.random.default_rng(seed)
-    for x in range(RX0,RX1):
+    for x in range(PADL,PADL+86):
         t=top(c,x)
-        if t is None or t>PADT+34: continue
-        if rng.random()>chance: continue
-        k=thick if isinstance(thick,int) else int(rng.integers(thick[0],thick[1]+1))
-        for d in range(1,k+1):
-            P(c,x,t+d,cols[min(d-1,len(cols)-1)])
-        P(c,x,t,O)
-def ground(c): return c
+        if t is None or t>PADT+34 or rng.random()>chance: continue
+        k=int(rng.integers(lo,hi+1))
+        for d in range(1,k+1): P(c,x,t+d,cols[min(d-1,len(cols)-1)])
 
-# ---------- 共用小物件 ----------
-WOODPILE='''
-.oooooooo.
-oaoaoaoaoo
-obobobobob
-oooooooooo
-oaoaoaoaoo
-obobobobob
-oooooooooo
-.oaoaoaoao
-.obobobobo
-.ooooooooo'''
-WP={'a':(214,160,104),'b':(150,90,55)}
-BARREL='''
-.oooooo.
-oabbbbao
-occcccco
-oabbbbao
-oabbbbao
-occcccco
-oabbbbao
-.oooooo.'''
-BR={'a':(120,70,45),'b':(176,112,70),'c':(160,160,170)}
-CRATE='''
-oooooooo
-oabbbbao
-oboaaobo
-obaoobao
-obaoobao
-oboaaobo
-oabbbbao
-oooooooo'''
-CR={'a':(150,95,55),'b':(205,145,90)}
-LANTERN='''
-.ooo.
-oaaao
-oyyyo
-oyYyo
-oyyyo
-ooooo'''
-LT={'a':(90,90,100),'y':(250,200,80),'Y':(255,245,190)}
+# ---------- 16×16 小物件（只寫填色） ----------
+WOOD={'c':(222,168,110),'d':(176,112,66),'b':(140,84,50)}
+def woodpile():
+    im=Image.new('RGBA',(16,16),(0,0,0,0))
+    log=prop(['.cc.','cddc','cddc','.cc.'],WOOD)
+    for (x,y) in [(0,10),(5,10),(10,10),(2,5),(7,5),(5,0)]: im.alpha_composite(log,(x,y))
+    return im
+BARREL=prop(['...bbbbbb...','..bccddddb..','.iiiiiiiiii.','.bccdddddbb.','.bccdddddbb.','.bccdddddbb.','.iiiiiiiiii.','.bccdddddbb.','..bccdddbb..','...bbbbbb...'],{**WOOD,'i':(150,150,165)})
+CRATE=prop(['dddddddddddd','dccccccccccd','dcboooooobcd','dcobcccccocd','dcocbcccbocd','dcoccbbccocd','dcoccbbccocd','dcocbcccbocd','dcobcccccocd','dcboooooobcd','dccccccccccd','dddddddddddd'],{'c':(214,158,96),'d':(160,100,58),'b':(190,130,75)})
+ANTLER=prop(['c.c........c.c','c.c.c....c.c.c','ccc.c....c.ccc','.cccc....cccc.','...ccc..ccc...','.....cbbc.....','.....bbbb.....','......bb......'],{'c':(238,224,196),'b':(150,95,60)})
+PELT=prop(['bb........bb','bbbbbbbbbbbb','.bbccccccbb.','..bccccccb..','..bcceeccb..','..bccccccb..','.bbccccccbb.','bbbbbbbbbbbb','bb........bb'],{'b':(120,74,46),'c':(176,120,76),'e':(214,170,120)})
+RACK=prop(['pppppppppppppp','p............p','p............p','p............p','p............p','p............p','p............p','p............p','p............p','p............p','p............p','p............p','p............p','p............p'],{'p':(150,92,54)})
+STUMP=prop(['.....ss.......','....sssh......','....ssshh.....','.......hh.....','..cccccccccc..','.cddddddddddc.','.cdccccccccdc.','.bbbbbbbbbbbb.','.bbabbbbbabbb.','.bbabbbbbabbb.','bbbbbbbbbbbbbb'],{'s':(180,185,195),'h':(150,92,54),'c':(222,168,110),'d':(176,112,66),'b':(140,84,50),'a':(110,64,40)})
+PALM=prop(['..gg......gg..','.ggggg..ggggg.','gggGgggggGgggg','gG..ggGGgg..Gg','g..gg.tt.gg..g','...g..tt..g...','......tT......','.....ttT......','.....tT.......','.....tt.......','......tt......','......tT......','.....ttT......','.....tT.......','......tt......','......tT......','.....tttt.....'],{'g':(110,180,80),'G':(70,135,60),'t':(190,135,80),'T':(140,95,55)})
+POT=prop(['...aaaa...','..aaaaaa..','..dbbbbd..','.cbbbbbbd.','cbbbbbbbbd','cbbbbbbbbd','cbbbbbbbbd','.cbbbbbbd.','..dddddd..'],{'a':(150,80,50),'b':(205,122,76),'c':(235,160,110),'d':(160,90,55)})
+WELL=prop(['aaaaaaaaaaaaaa','.aaaaaaaaaaaa.','..p...r....p..','..p...r....p..','..p..kkk...p..','..p..kkk...p..','ssssssssssssss','sSsSsSsSsSsSsS','SsSsSsSsSsSsSs','sSsSsSsSsSsSsS','ssssssssssssss'],{'a':(176,112,66),'p':(150,92,54),'r':(225,210,170),'k':(130,90,60),'s':(205,195,175),'S':(160,150,135)})
+CART=prop(['..y.yy.yy.y...','.yYyyYyyYyyy..','mmmmmmmmmmmmmm','mMMMMMMMMMMMMm','mMMMMMMMMMMMMm','mmmmmmmmmmmmmm','.ww......ww...','wWWw....wWWw..','.ww......ww...'],{'y':(250,205,70),'Y':(200,150,40),'m':(110,110,125),'M':(150,150,165),'w':(80,80,95),'W':(130,130,145)})
+PICK=prop(['.sssss......','s....hss....','.....h..s...','....h.......','...h........','..h.........','.h..........','h...........'],{'s':(175,180,195),'h':(150,92,54)})
+ROCKS=prop(['....sss.......','...sSSss..ss..','..sSSSSssSSss.','.sSSSSSSsSSSSs','sSSSSSSSSSSSSs'],{'s':(175,170,175),'S':(130,125,135)})
+LANTERN=prop(['.mm.','mmmm','myym','myym','mmmm'],{'m':(90,90,105),'y':(255,215,90)})
+NET=prop(['pppppppppppp','n.n.n.n.n.n.','.n.n.n.n.n.n','n.n.n.n.n.n.','.n.n.n.n.n.n','n.n.n.n.n.n.','.n.n.n.n.n..','..n.n.n.n...'],{'p':(150,92,54),'n':(230,215,175)})
+FISHB=prop(['.f.ff...ff.f','fFffF..fFffF','...bbbbbb...','..bccddddb..','.iiiiiiiiii.','.bccdddddbb.','.bccdddddbb.','.iiiiiiiiii.','..bccdddbb..','...bbbbbb...'],{**WOOD,'i':(150,150,165),'f':(170,195,215),'F':(120,145,170)})
+GULL=prop(['......ww....','.....wwwy...','ww..wwww....','.wwwwwww....','..gwwww.....','....w.w.....'],{'w':(250,250,250),'g':(200,200,210),'y':(250,190,60)})
+BOAT=prop(['b............b','bbbbbbbbbbbbbb','.cbbbbbbbbbbc.','..cccccccccc..'],{'b':(200,115,70),'c':(150,80,50)})
+SLED=prop(['rrrrrrrrrrrr..','RRRRRRRRRRRRr.','.s..s....s..s.','ssssssssssssss','............ss'],{'r':(210,70,60),'R':(160,45,45),'s':(175,180,195)})
+SMOKE=prop(['..ww..','.wwww.','.wwww.','..ww..','ww....','ww....'],{'w':(225,225,232)})
+CHIM=prop(['ssssss','sSsSss','ssSsSs','sSssSs','ssSsss','sSssSs','ssssss'],{'s':(160,155,160),'S':(120,115,125)})
+FLAG=prop(['p.........','prrrrrr...','prryrrrr..','prrrrrr...','p.........','p.........','p.........','p.........'],{'p':(150,92,54),'r':(190,50,50),'y':(245,205,80)})
+SHIELD=prop(['ssssssss','srryyrrs','srryyrrs','syyyyyys','.srryrs.','..sRRs..','...ss...'],{'s':(150,150,165),'r':(190,50,50),'R':(140,35,35),'y':(245,205,80)})
+STAKE=prop(['.w.','www','wWw','wWw','wWw','wWw','wWw','wWw','wWw','wWw','wWw','www'],{'w':(165,110,65),'W':(120,76,46)})
+BRAZ=prop(['..y..y..','.yYyyYy.','.yRRRRy.','iiiiiiii','.iIIIIi.','..i..i..','.ii..ii.'],{'y':(255,200,70),'Y':(255,245,180),'R':(235,90,40),'i':(80,78,92),'I':(120,118,132)})
+HERB=prop(['.g..g..g.','gGg.gGgg.','.gGgGgGg.','..gGGGg..','...ggg...'],{'g':(110,180,80),'G':(70,135,60)})
+ORE=prop(['...ss.....','..sySs.ss.','.ssSyssSys','sSSSSSSSSs'],{'s':(160,155,165),'S':(120,115,125),'y':(250,205,70)})
+SIGN=prop(['pppppppp','pccccccp','pcoccocp','pccccccp','pppppppp','...pp...','...pp...','...pp...'],{'p':(150,92,54),'c':(214,158,96)})
 
 def forest(c):
-    capline(c,[(110,160,70),(80,125,55)],(1,3),{},chance=0.55,seed=3)
-    ANT='''
-o.o.......o.o
-oao.o...o.oao
-.oaoao.oaoao.
-..oaaaoaaao..
-....oaaao....
-.....ooo.....'''
-    spr(c,PADL+36,PADT+30,ANT,{'a':(235,220,190)})
-    PELT='''
-..oo...oo..
-.oaaoooaao.
-.oabbbbbao.
-..obbbbbo..
-..obbcbbo..
-..obbbbbo..
-...obbbo...
-...oaoao...
-...oo.oo...'''
-    # 晒毛皮的木架
-    for y in range(PADT+36,PADT+65): P(c,PADL-6,y,O); P(c,PADL-5,y,(140,85,50)); P(c,PADL-4,y,O)
-    for x in range(PADL-12,PADL+2): P(c,x,PADT+36,O); P(c,x,PADT+37,(170,105,60)); P(c,x,PADT+38,O)
-    spr(c,PADL-16,PADT+39,PELT,{'a':(120,75,45),'b':(165,110,70),'c':(205,160,115)})
-    spr(c,PADL+88,PADT+55,WOODPILE,WP)
-    BOW='''
-.oo...
-oaoo..
-oa.oo.
-oa..oo
-oa...o
-oa...o
-oa...o
-oa..oo
-oa.oo.
-oaoo..
-.oo...'''
-    spr(c,PADL+82,PADT+43,BOW,{'a':(150,90,50)})
+    capline(c,[(110,170,75),(75,130,60)],1,3,chance=0.55,seed=3)
+    put(c,ANTLER,PADL+35,PADT+28,'top')
+    put(c,RACK,PADL-20,G); put(c,PELT,PADL-19,PADT+51,'top')
+    put(c,STUMP,PADL+86,G); put(c,woodpile(),PADL+102,G)
     return c
-
 def oasis(c):
     recolor(c,(0,0,c.width,c.height),only(hsv(0.02,0.55,1.18),iswood))
-    # 屋頂蓋上條紋布
-    rng=np.random.default_rng(2)
-    for x in range(RX0,RX1):
+    for x in range(PADL,PADL+86):
         t=top(c,x)
         if t is None or t>PADT+34: continue
-        col=(235,215,170) if ((x-RX0)//4)%2==0 else (200,90,70)
+        col=(240,225,185) if ((x-PADL)//5)%2==0 else (205,85,70)
         for d in range(1,3): P(c,x,t+d,col)
-    PALM='''
-...oo....oo...
-..oggo..oggo..
-.oggggooggggo.
-oggo.oggo.oggo
-.oo.oggggo.oo.
-...oggoogg o..
-..ogo.ob.ogo..
-..oo..ob..oo..
-......ob......
-......oco.....
-......ob......
-......ob......
-......oco.....
-......ob......
-......ob......
-......oco.....
-......ob......
-......ob......
-.....oobo.....
-....ooooo.....'''
-    spr(c,0,PADT+45,PALM,{'g':(95,160,70),'b':(170,120,70),'c':(130,85,50)})
-    POT='''
-..oooo..
-.oaaaao.
-oooooooo
-obbbbbbo
-oabbbbbo
-obbbbbbo
-.obbbbo.
-..oooo..'''
-    PT={'a':(150,80,50),'b':(205,120,75)}
-    spr(c,PADL+84,PADT+57,POT,PT); spr(c,PADL+93,PADT+59,POT[:0]+'''
-.oooo.
-oaaaao
-obbbbo
-obbbbo
-.oooo.''',PT)
-    WELL='''
-.oooooooooo.
-oaaaaaaaaaao
-oo..o..o..oo
-.o..o..o..o.
-.o.oooooo.o.
-oooooooooooo
-obcbcbcbcbco
-occbccbccbco
-obcbcbcbcbco
-oooooooooooo'''
-    spr(c,PADL+98,PADT+54,WELL,{'a':(170,110,65),'b':(200,190,170),'c':(160,150,135)})
+    put(c,PALM,PADL-20,G); put(c,POT,PADL+86,G); put(c,WELL,PADL+99,G)
     return c
-
 def mine(c):
     recolor(c,(0,0,c.width,PADT+34),hsv(0,0.6,0.85))
-    # 鐵軌
-    gy=PADT+64
-    for x in range(PADL+80,c.width):
-        P(c,x,gy-1,(110,110,120)); P(c,x,gy-2,O)
-    for x in range(PADL+82,c.width,5):
-        for y in range(gy-2,gy+1): P(c,x,y,(120,75,45))
-    CART='''
-..o.oo.o.oo...
-.ocoddocddcoo.
-.odddcdddcddo.
-oooooooooooooo
-oaaaaaaaaaaaao
-oabbbbbbbbbbao
-oabbbbbbbbbbao
-oaaaaaaaaaaaao
-.ooooooooooooo.
-..ooo....ooo..
-.oeeeo..oeeeo.
-..ooo....ooo..'''
-    spr(c,PADL+86,PADT+51,CART,{'a':(90,90,100),'b':(130,130,140),'c':(240,190,70),'d':(110,105,115),'e':(70,70,80)})
-    PICK='''
-.oooo.....
-oaaaaoo...
-.ooooaao..
-....obo.o.
-....obo..o
-....obo...
-....obo...
-....obo...
-....obo...
-....obo...
-....obo...
-.....o....'''
-    spr(c,PADL-10,PADT+52,PICK,{'a':(160,165,175),'b':(150,95,55)})
-    spr(c,PADL-2,PADT+57,CRATE,CR)
-    spr(c,PADL+52,PADT+39,LANTERN,LT)
-    ROCK='''
-...ooo....
-..oaabo...
-.oaabbooo.
-oaabbbabbo
-oabbbbbbbo
-oooooooooo'''
-    spr(c,PADL-20,PADT+59,ROCK,{'a':(160,155,160),'b':(120,115,125)})
+    for x in range(PADL+84,c.width):
+        P(c,x,G-1,(130,130,145)); P(c,x,G-2,O)
+    for x in range(PADL+86,c.width,5):
+        for y in range(G-1,G+1): P(c,x,y,(120,75,45))
+    put(c,CART,PADL+88,G-2)
+    put(c,ROCKS,PADL-32,G); put(c,CRATE,PADL-15,G); put(c,PICK,PADL+106,G-2)
+    put(c,LANTERN,PADL+52,PADT+38,'top')
     return c
-
-def coast(c):
-    # 牆刷成褪色藍
-    recolor(c,(PADL,PADT+31,PADL+86,PADT+59),only(lambda p:(lambda v:(int(80+v*0.45),int(120+v*0.5),int(150+v*0.45),255))(sum(p[:3])/3),iswood))
-    # 碼頭：整棟往上墊
-    NET='''
-oooooooo
-oaoaoaoo
-o.o.o.ao
-oaoaoaoo
-.o.o.ao.
-.oaoaoo.
-..o.ao..
-..oooo..'''
-    spr(c,PADL+2,PADT+38,NET,{'a':(225,210,170)})
-    spr(c,PADL+88,PADT+57,BARREL,BR)
-    FISH='''
-.o.oo.o.
-oaoaaoao
-.ooooo..'''
-    spr(c,PADL+88,PADT+54,FISH,{'a':(170,190,210)})
-    GULL='''
-oo...oo
-oaooobo
-.oaaao.
-..ooooo
-...oo..'''
-    spr(c,PADL+30,PADT+3,GULL,{'a':(245,245,245),'b':(200,200,210)})
-    # 碼頭板與柱
-    y=PADT+64
-    for x in range(PADL-14,c.width-4):
+def coast(c,wall=gray((70,68,62),0.52)):
+    if wall: recolor(c,(PADL,PADT+31,PADL+86,PADT+65),only(wall,iswood))
+    put(c,NET,PADL+1,PADT+40,'top'); put(c,FISHB,PADL+88,G); put(c,GULL,PADL+28,PADT+4)
+    y=G+1
+    for x in range(PADL-18,c.width-2):
         P(c,x,y,O); P(c,x,y+1,(170,120,75) if (x//6)%2 else (150,100,60)); P(c,x,y+2,O)
-    for x in [PADL-10,PADL+20,PADL+60,PADL+100]:
-        for yy in range(y+3,y+8): P(c,x,yy,O); P(c,x+1,yy,(120,80,50)); P(c,x+2,yy,O)
-    for x in range(PADL-14,c.width-4):
-        for yy in range(y+5,y+8):
+    for x in [PADL-14,PADL+20,PADL+60,PADL+100]:
+        for yy in range(y+3,y+9): P(c,x,yy,O); P(c,x+1,yy,(120,80,50)); P(c,x+2,yy,(120,80,50)); P(c,x+3,yy,O)
+    for x in range(PADL-18,c.width-2):
+        for yy in range(y+6,y+9):
             if c.getpixel((x,yy))[3]==0: P(c,x,yy,(110,170,220) if (x+yy)%5 else (190,225,245))
-    BOAT='''
-o.........o
-oaoooooooao
-.oaaaaaaao.
-..ooooooo..'''
-    spr(c,PADL+92,PADT+66,BOAT,{'a':(190,110,70)})
+    put(c,BOAT,PADL+104,y+7)
     return c
-
 def snow(c):
-    # 煙囪
-    CH='''
-oooooo
-oaabao
-oaabao
-oaaaao
-oabaao
-oaabao
-oaaaao'''
-    spr(c,PADL+58,PADT+4,CH,{'a':(150,145,150),'b':(115,110,120)})
-    capline(c,[(250,252,255),(250,252,255),(215,230,245)],(2,4),{},seed=5)
-    for x in range(PADL+58,PADL+64): P(c,x,PADT+3,O); P(c,x,PADT+4,(250,252,255))
-    SMOKE='''
-...oo..
-..oaao.
-.oaaao.
-..ooo..
-.oo....
-oaao...
-.oo....'''
-    spr(c,PADL+59,PADT-4,SMOKE,{'a':(220,220,225)})
-    # 冰柱：屋簷下
-    for x in list(range(PADL+1,PADL+13,3))+list(range(PADL+73,PADL+85,3)):
-        for d,col in enumerate([(200,230,250),(200,230,250),(170,210,240)]):
-            P(c,x,PADT+33+d,col)
-        P(c,x,PADT+36,O)
-    spr(c,PADL+88,PADT+55,WOODPILE,WP)
-    SLED='''
-oooooooooooo.
-oaaaaaaaaaaoo
-.o.o....o.o..
-oooooooooooo.
-.obbbbbbbbbbo
-..oooooooooo.'''
-    spr(c,PADL-15,PADT+59,SLED,{'a':(180,60,55),'b':(170,170,180)})
-    # 地上積雪
-    for x in range(c.width):
-        if c.getpixel((x,PADT+64))[3]>0 or x<PADL-16 or x>PADL+100: continue
+    put(c,CHIM,PADL+57,PADT+10)
+    capline(c,[(252,253,255),(252,253,255),(215,230,245)],2,4,seed=5)
+    put(c,SMOKE,PADL+59,PADT+1)
+    for x in list(range(PADL+2,PADL+14,4))+list(range(PADL+73,PADL+85,4)):
+        for d,col in enumerate([(205,232,250),(205,232,250),(170,210,240)]): P(c,x,PADT+33+d,col)
+        P(c,x,PADT+36,O); P(c,x-1,PADT+34,O); P(c,x+1,PADT+34,O); P(c,x-1,PADT+35,O); P(c,x+1,PADT+35,O)
+    put(c,woodpile(),PADL+88,G); put(c,SLED,PADL-20,G)
     return c
-
 def front(c):
     recolor(c,(0,0,c.width,c.height),only(hsv(-0.02,0.6,0.7),iswood))
-    FLAG='''
-o.......
-oooooo..
-oaaaaaoo
-oabbbaao
-oaaaaaoo
-oooooo..
-o.......
-o.......
-o.......
-o.......'''
-    spr(c,PADL+42,PADT-9,FLAG,{'a':(170,45,45),'b':(240,200,80)})
-    SH='''
-.oooooo.
-oaabbaao
-oabccbao
-oabccbao
-.oabbao.
-..oaao..
-...oo...'''
-    spr(c,PADL+39,PADT+28,SH,{'a':(120,120,130),'b':(170,45,45),'c':(240,200,80)})
-    STAKE='''
-..o..
-.oao.
-.oao.
-oabao
-oabao
-oabao
-oabao
-oabao
-oabao
-oabao
-oooooo'''
-    for x in list(range(PADL-24,PADL+4,5))+list(range(PADL+84,c.width-4,5)):
-        spr(c,x,PADT+54,STAKE,{'a':(150,100,60),'b':(110,70,45)})
-    BRZ='''
-.o.oo.o.
-oyoyyoyo
-.oyRRyo.
-oooooooo
-oaaaaaao
-.oaaaao.
-..o..o..
-.oo..oo.'''
-    spr(c,PADL+22,PADT+57,BRZ,{'y':(255,190,60),'R':(230,80,40),'a':(80,75,85)})
-    spr(c,PADL+57,PADT+57,BRZ,{'y':(255,190,60),'R':(230,80,40),'a':(80,75,85)})
+    put(c,FLAG,PADL+42,PADT+1)
+    put(c,SHIELD,PADL+38,PADT+27,'top')
+    for x in list(range(PADL-34,PADL+2,4))+list(range(PADL+86,c.width-4,4)): put(c,STAKE,x,G)
+    put(c,BRAZ,PADL+24,G); put(c,BRAZ,PADL+52,G)
     return c
-
-def safe(c=None):
-    # 安全點：矮木柵欄圍一塊空地，裡面放該區素材（這裡放藥草和礦石）
-    c=Image.new('RGBA',(70,30),(0,0,0,0))
-    for x in range(2,68):
-        if 28<=x<=40: continue
-        for y in (16,21): P(c,x,y,O); P(c,x,y+1,(200,140,85)); P(c,x,y+2,O)
-    for x in list(range(2,28,6))+list(range(41,68,6)):
-        if x>66: x=66
-        for y in range(12,28): P(c,x,y,O); P(c,x+1,y,(180,120,70)); P(c,x+2,y,O)
-        P(c,x+1,11,O)
-    for x in range(0,70): P(c,x,28,(150,110,70)); P(c,x,29,O)
-    HERB='''
-.o.o.o.
-oaoaoao
-.oaaao.
-oaaaaao
-.ooooo.'''
-    spr(c,10,22,HERB,{'a':(100,170,80)}); spr(c,50,22,HERB,{'a':(100,170,80)})
+def safe():
+    c=Image.new('RGBA',(80,34),(0,0,0,0))
+    for x in range(2,78):
+        if 32<=x<=46: continue
+        for y in (18,24): P(c,x,y,O); P(c,x,y+1,(205,145,88)); P(c,x,y+2,O)
+    for x in [2,10,18,26,47,55,63,71]:
+        for y in range(13,32): P(c,x,y,O); P(c,x+1,y,(180,120,70)); P(c,x+2,y,(150,95,55)); P(c,x+3,y,O)
+        for i in range(4): P(c,x+i,12,O)
+    for x in range(80): P(c,x,32,(150,110,70)); P(c,x,33,O)
+    put(c,HERB,8,31); put(c,ORE,58,31); put(c,SIGN,34,31)
     return c
-
-names={'forest':('獵人小屋（森林）',forest),'oasis':('綠洲營地（荒地）',oasis),'mine':('礦工營地（礦坑）',mine),
-       'coast':('小漁港（海岸）',coast),'snow':('山屋（雪山）',snow),'front':('前線堡壘（魔王城前）',front)}
-for k,(n,f) in names.items():
-    im=f(load()); im=im.crop(im.getbbox()); im.save(f'/home/claude/sketch/outpost/{k}.png'); print(k,im.size)
-s=safe(); s.save('/home/claude/sketch/outpost/safe.png')
+if __name__=='__main__':
+    out='/home/claude/sketch/outpost/'
+    for k,f in [('forest',forest),('oasis',oasis),('mine',mine),('coast',coast),('snow',snow),('front',front)]:
+        im=f(load()); im=im.crop(im.getbbox()); im.save(out+k+'.png'); print(k,im.size)
+    for k,w in [('a',None),('b',gray((70,68,62),0.52)),('c',gray((140,135,125),0.45))]:
+        im=coast(load(),w); im=im.crop(im.getbbox()); im.save(out+'coast_'+k+'.png')
+    safe().save(out+'safe.png')
+    # 小物件一覽（每格 16×16）
+    items=[('鹿角',ANTLER),('毛皮',PELT),('樹樁斧頭',STUMP),('柴堆',woodpile()),('棕櫚樹',PALM),('陶罐',POT),('石井',WELL),('礦車',CART),('十字鎬',PICK),('石堆',ROCKS),('木箱',CRATE),('漁網',NET),('魚桶',FISHB),('海鷗',GULL),('小船',BOAT),('雪橇',SLED),('煙',SMOKE),('旗子',FLAG),('盾徽',SHIELD),('尖木樁',STAKE),('火盆',BRAZ),('藥草',HERB),('礦石',ORE),('木牌',SIGN)]
+    import pickle; pickle.dump([(n,np.array(i)) for n,i in items],open(out+'items.pkl','wb'))
+    for n,i in items: print(n,i.size)
