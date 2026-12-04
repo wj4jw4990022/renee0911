@@ -13,15 +13,19 @@ def prop(art,leg):
     """只畫填色，外框自動加（Kenney 式 1 格深色外框）；回傳 16 格寬的小圖"""
     rows=[r for r in art if r is not None]
     h=len(rows); w=max(len(r) for r in rows)
-    im=Image.new('RGBA',(w+2,h+2),(0,0,0,0))
+    # 外框 2 格（量過 Kenney Tiny 的外框大多是 2 格）
+    im=Image.new('RGBA',(w+4,h+4),(0,0,0,0))
     for j,r in enumerate(rows):
         for i,ch in enumerate(r):
             if ch in ' .': continue
-            P(im,i+1,j+1,O if ch=='o' else leg[ch])
-    a=np.array(im); op=a[...,3]>0; add=np.zeros_like(op)
-    for dy,dx in [(0,1),(0,-1),(1,0),(-1,0)]:
-        add|=np.roll(np.roll(op,dy,0),dx,1)
-    add&=~op; a[add]=O; return Image.fromarray(a)
+            P(im,i+2,j+2,O if ch=='o' else leg[ch])
+    a=np.array(im); op=a[...,3]>0
+    for _ in range(2):
+        add=np.zeros_like(op)
+        for dy,dx in [(0,1),(0,-1),(1,0),(-1,0)]:
+            add|=np.roll(np.roll(op,dy,0),dx,1)
+        add&=~op; a[add]=O; op=op|add
+    return Image.fromarray(a)
 def put(c,im,x,y,anchor='bottom'):
     c.alpha_composite(im,(x,y-im.height+1) if anchor=='bottom' else (x,y))
 G=PADT+64   # 地面那一列
