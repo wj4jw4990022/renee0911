@@ -2,9 +2,9 @@
 SRCB=open('/home/claude/k4p/biz.py',encoding='utf-8').read()
 exec(SRCB[:SRCB.index("def page_a(")])
 CA=P('#8c6ec8')   # 經紀人自己的顏色（紫）
-FAM={'生疏':P('#f0e6d0'),'熟面孔':BLUEL,'老交情':GRN,'知根知底':GOLD}
+FAM={'生疏':P('#f0e6d0'),'熟面孔':BLUEL,'熟悉':GRN,'老交情':GOLD}   # 12/4 16:36 開發者改四段名字
 AB=[('口才',6,4,'上課 ›',''),('人脈',4,7,'上課 ›',''),('眼光',7,2,'','只能實際做')]
-FM=[('公會','guild','老交情'),('村民','house','知根知底'),('商會','shop','熟面孔'),('據點的人','outpost_base','生疏')]
+FM=[('公會','guild','熟悉'),('村民','house','老交情'),('商會','shop','熟面孔'),('據點的人','outpost_base','生疏')]
 def sheet_agent():
     im=mapbg(); chrome2(im); im.alpha_composite(Image.new('RGBA',(OW,OH),(0,0,0,70))); g=lay(); hud(im,g)
     top=G(166); pbox(g,G(4),top,G(LW-8),GH-top+20,CREAM,bevel=False,r=4)
@@ -45,7 +45,7 @@ def page_info():
         else: mm(im,*boxc(*bb),note,10,SUBC)
     mm(im,(FC[0]+FC[2]/2)*U,(FC[1]+G(15))*U,'熟能生巧：跟誰打交道越多越熟',12,SUBC)
     for n,b,f,bx,cb in FT:
-        cx=(bx[0]+bx[2]/2)*U; paste_c(im,bld(b,L(44)),cx,(bx[1]+G(30))*U); mm(im,cx,(bx[1]+G(62))*U,n,11 if len(n)<4 else 10); mm(im,*boxc(*cb),f,10,'white' if f=='老交情' else INKC)
+        cx=(bx[0]+bx[2]/2)*U; paste_c(im,bld(b,L(44)),cx,(bx[1]+G(30))*U); mm(im,cx,(bx[1]+G(62))*U,n,11 if len(n)<4 else 10); mm(im,*boxc(*cb),f,10,'white' if f=='熟悉' else INKC)
     for a_,b_,bx in BT:
         c=boxc(*bx); mm(im,c[0],c[1]-L(9),a_,14); mm(im,c[0],c[1]+L(13),b_,11,SUBC)
     faces(im,g)
