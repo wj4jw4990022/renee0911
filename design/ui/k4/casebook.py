@@ -29,7 +29,7 @@ def book(g,bx,b,on=False):
     return cv,sc
 def booktext(im,bx,b,cv,sc):
     lock=b[5]=='還不能接'
-    paste_c(im,bld(b[2],L(34),dark=lock),*boxc(*cv))
+    paste_c(im,fic(b[1],L(34),dark=lock),*boxc(*cv))
     tx=(bx[0]+G(66)+bx[0]+bx[2]-G(6))/2*U
     mm(im,tx,(bx[1]+G(20))*U,b[0],12 if len(b[0])<6 else 11,SUBC if b[0]=='？？？' else INKC)
     mm(im,tx,(bx[1]+G(37))*U,b[1],10,SUBC)

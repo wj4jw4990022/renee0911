@@ -2,6 +2,7 @@
 SRCS=open('/home/claude/k4p/sched.py',encoding='utf-8').read()
 exec(SRCS[:SRCS.index("SEA={")])
 BF='/home/claude/dw/design/buildings_front/full/'   # 12/4 16:26 開發者：房子用最新的（外部 AI 建築、外框統一 2 格）
+exec(open('/home/claude/k4p/facicons.py',encoding='utf-8').read().split("if __name__")[0])   # 12/4 16:40 對象改用代表勢力的圖示
 def bld(k,size,dark=False):
     im=Image.open(BF+k+'.png').convert('RGBA'); im=im.crop(im.getbbox())
     if dark: im=Image.merge('RGBA',[c.point(lambda p:int(p*.55)) for c in im.split()[:3]]+[im.split()[3]])
@@ -29,7 +30,7 @@ def objtiles(g,top,sel='商會'):
 def objtext(im,OT):
     for o,bx,cb in OT:
         cx=(bx[0]+bx[2]/2)*U; lock=o[3]>0
-        paste_c(im,bld(o[1],L(50),dark=lock),cx,(bx[1]+G(30))*U)
+        paste_c(im,fic(o[0],L(40),dark=lock),cx,(bx[1]+G(30))*U)
         mm(im,cx,(bx[1]+G(62))*U,o[0],12,SUBC if lock else INKC)
         if lock: mm(im,cx,(bx[1]+G(77))*U,o[4],9,SUBC)
         else: mm(im,*boxc(*cb),o[2],10)

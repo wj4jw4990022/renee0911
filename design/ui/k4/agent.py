@@ -45,7 +45,7 @@ def page_info():
         else: mm(im,*boxc(*bb),note,10,SUBC)
     mm(im,(FC[0]+FC[2]/2)*U,(FC[1]+G(15))*U,'熟能生巧：跟誰打交道越多越熟',12,SUBC)
     for n,b,f,bx,cb in FT:
-        cx=(bx[0]+bx[2]/2)*U; paste_c(im,bld(b,L(44)),cx,(bx[1]+G(30))*U); mm(im,cx,(bx[1]+G(62))*U,n,11 if len(n)<4 else 10); mm(im,*boxc(*cb),f,10,'white' if f=='熟悉' else INKC)
+        cx=(bx[0]+bx[2]/2)*U; paste_c(im,fic(n,L(36)),cx,(bx[1]+G(30))*U); mm(im,cx,(bx[1]+G(62))*U,n,11 if len(n)<4 else 10); mm(im,*boxc(*cb),f,10,'white' if f=='熟悉' else INKC)
     for a_,b_,bx in BT:
         c=boxc(*bx); mm(im,c[0],c[1]-L(9),a_,14); mm(im,c[0],c[1]+L(13),b_,11,SUBC)
     faces(im,g)
