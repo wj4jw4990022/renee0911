@@ -218,15 +218,15 @@ groups=[]
 for g,n,d,h in SCREENS:
     if g not in groups: groups.append(g)
 for g in groups:
-    html_body+=f'<h2>{g}</h2><div class="grid">'
+    html_body+=f'<section><h2>{g}</h2><div class="grid">'
     for gg,n,d,h in SCREENS:
         if gg!=g: continue
         html_body+=f'<div class="item"><div class="cap"><b>{n}</b><span>{d}</span></div><div class="zoom">{h}</div></div>'
-    html_body+='</div>'
+    html_body+='</div></section>'
 CSS='''
 @font-face{font-family:HN;src:url(__FONT__) format("truetype")}
 *{box-sizing:border-box}body{margin:0;background:#faf6ec;color:#3f2631;font-family:HN,"PingFang TC",sans-serif;padding:16px}
-h1{font-size:22px;margin:0 0 4px}h2{font-size:19px;margin:26px 0 8px;border-bottom:3px solid #3f2631;padding-bottom:4px}
+h1{font-size:22px;margin:0 0 4px}section{padding:4px 8px 12px;background:#faf6ec}h2{font-size:19px;margin:26px 0 8px;border-bottom:3px solid #3f2631;padding-bottom:4px}
 .intro{color:#784e2c;font-size:14px;line-height:1.6;max-width:900px}
 .grid{display:flex;flex-wrap:wrap;gap:14px}.item{width:244px}.cap{font-size:13px;line-height:1.35;margin-bottom:6px;min-height:52px}.cap b{display:block;font-size:15px}.cap span{color:#784e2c}
 .zoom{width:244px;height:529px;overflow:hidden}.phone{transform:scale(.6);transform-origin:0 0}
