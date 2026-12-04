@@ -1,16 +1,15 @@
 # K4-2c 案子 → 跑業務：甲＝上面 6 個對象、下面這一趟怎麼跑，一頁放完；帶回來的案子跳小卡談條件；乙＝一步一頁
 SRCS=open('/home/claude/k4p/sched.py',encoding='utf-8').read()
 exec(SRCS[:SRCS.index("SEA={")])
+BF='/home/claude/dw/design/buildings_front/full/'   # 12/4 16:26 開發者：房子用最新的（外部 AI 建築、外框統一 2 格）
 def bld(k,size,dark=False):
-    v=A['bld'][k]; pal=[{'W':'#dea070','Wh':'#f2c14e'}.get(c,c) for c in A['bpal']]; im=Image.new('RGBA',(v['w'],v['h'])); px=im.load()
-    for i,ch in enumerate(v['px']):
-        if ch!=' ': px[i%v['w'],i//v['w']]=hx(pal[A['bch'].index(ch)])
-    im=im.crop(im.getbbox())
+    im=Image.open(BF+k+'.png').convert('RGBA'); im=im.crop(im.getbbox())
     if dark: im=Image.merge('RGBA',[c.point(lambda p:int(p*.55)) for c in im.split()[:3]]+[im.split()[3]])
-    s=size/max(im.size); return im.resize((int(im.width*s),int(im.height*s)),Image.NEAREST)
+    s=size/max(im.size); k2=max(1,int(s)) if s>=1 else s
+    return im.resize((int(im.width*s),int(im.height*s)),Image.NEAREST)
 LVC={'一般':PAPER2,'內部':BLUEL,'機密':GOLD}
-OBJ=[('公會','guild','內部',0,''),('村民','house_1','內部',0,''),('商會','shop_0','一般',0,''),
-     ('據點的人','stable','一般',0,''),('貴族王室','cap_castle','',1,'第 9 級開放'),('地下勢力','tavern','',2,'還不知道門路')]
+OBJ=[('公會','guild','內部',0,''),('村民','house','內部',0,''),('商會','shop','一般',0,''),
+     ('據點的人','outpost_base','一般',0,''),('貴族王室','castle','',1,'第 9 級開放'),('地下勢力','tavern','',2,'還不知道門路')]
 def base4():
     im,g,top,TAG,XB,TB_,ty,MB=base3('跑業務')
     return im,g,top,TAG,XB,TB_,ty
@@ -30,7 +29,7 @@ def objtiles(g,top,sel='商會'):
 def objtext(im,OT):
     for o,bx,cb in OT:
         cx=(bx[0]+bx[2]/2)*U; lock=o[3]>0
-        paste_c(im,bld(o[1],L(40),dark=lock),cx,(bx[1]+G(30))*U)
+        paste_c(im,bld(o[1],L(50),dark=lock),cx,(bx[1]+G(30))*U)
         mm(im,cx,(bx[1]+G(62))*U,o[0],12,SUBC if lock else INKC)
         if lock: mm(im,cx,(bx[1]+G(77))*U,o[4],9,SUBC)
         else: mm(im,*boxc(*cb),o[2],10)
