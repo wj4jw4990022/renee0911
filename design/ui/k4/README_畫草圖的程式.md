@@ -20,3 +20,4 @@
 - tourney.py：K4-6a 武鬥大會報名（接 log.py）
 - tourney2.py：K4-6a 合併版（乙的對戰表＋甲的阿雷對話）
 - auction.py：K4-6b 拍賣會（接 log.py；月光項鍊用 equip.py 的 ticon）
+- auction3.py：K4-6b 主持人爆炸框泡泡＋三種時候（由 auction.py 改出，自己獨立一份）
