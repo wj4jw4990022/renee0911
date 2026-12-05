@@ -18,3 +18,4 @@
 - away.py：K4-5d 你不在的這段時間（接 log.py、quest.py）
 - settings.py：K4-5e 設定（接 log.py）
 - tourney.py：K4-6a 武鬥大會報名（接 log.py）
+- tourney2.py：K4-6a 合併版（乙的對戰表＋甲的阿雷對話）
