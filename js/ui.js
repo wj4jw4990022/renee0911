@@ -150,7 +150,7 @@ function renderTop(){
   { const z = h.act === 'hunt' && h.zone >= 0 ? h.zone : -1, m = h.act === 'mission' && h.mission ? h.mission : null, at = at0; let extra = '';
     if (m && m.days > 1) { const pg = clamp(1 - (h.actDays - 1 + S.t / DAY_SEC) / m.days, 0, 1); extra = `<i class="apg"><b style="width:${Math.round(pg * 100)}%"></b></i>`; }
     { let me = $('meRow'); const o = S.agOut; if (!me) { me = document.createElement('div'); me.className = 'act'; me.id = 'meRow'; me.innerHTML = '<span class="pb" id="mew"><i class="hdot me"></i><span id="meT"></span></span>'; $('tcol').insertBefore(me, $('actRow')); }   // v19.36（定案草圖 02-08 二）：你出門時，資訊牌下面多一條「你：在哪做什麼」
-      me.hidden = !o; if (o && typeof BIZ !== 'undefined') $('meT').textContent = '你：' + (o.k === 'class' ? `上課：${AG_CLASS[o.sk]}` : `${BIZ[o.k].n}・${BIZ_ACT[o.a]}`); }
+      me.hidden = !o; if (o && typeof BIZ !== 'undefined') $('meT').textContent = agName() + '：' + (o.k === 'class' ? `上課：${AG_CLASS[o.sk]}` : `${BIZ[o.k].n}・${BIZ_ACT[o.a]}`); }
     setH($('act'), '勇者：' + esc(at) + extra); setH($('actI'), IC(actIc(h, at), 2)); $('ztag').style.display = 'none'; }
   drawFace($('face'), undefined, true);   // 表情泡泡放頭像右上角，不蓋臉
   if (typeof renderCaps === 'function') renderCaps();
@@ -1440,7 +1440,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${pushMsg ? `<div class="f14 dg">${esc(pushMsg)}</div>` : ''}
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v19.37</div>`;
+    html += `<div class="stFoot">勇者經紀人 v19.38</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });

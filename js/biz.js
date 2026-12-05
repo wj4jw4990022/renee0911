@@ -234,7 +234,7 @@ function agWinUpd(){ let w = $('agwin'); const o = S && S.agOut;
   const he = `<div class="aghe"><b>${esc(h.name)}</b><small>${esc(($('act') && $('act').textContent) || '')}</small><small>體力 ${Math.round(h.sta)}・血量藥水 ${(h.pots || 0) + (h.potM || 0) + (h.potL || 0)}</small></div>`;
   w.hidden = false; const big = $('agbig'); big.hidden = !S.agSwap;
   const key = [o.k, o.a, left, S.agSwap, S.agSwap ? h.sta | 0 : 0, S.agSwap ? $('act') && $('act').textContent : ''].join('|'); if (w._k === key) return; w._k = key;
-  w.innerHTML = S.agSwap ? `<span class="agwt">${esc(h.name)}</span>${he}<span class="agwf">點這裡換回來</span>` : `<span class="agwt">你：${esc(what)}</span>${me}<span class="agwf">還要 ${left}回村</span>`;
-  big.innerHTML = S.agSwap ? `<div class="agbt pb ns">你在${o.k === 'class' ? '上課' : esc(BIZ[o.k].at)}・${esc(what)}，還要 ${left}回村</div>${me}` : '';
+  w.innerHTML = S.agSwap ? `<span class="agwt">${esc(h.name)}</span>${he}<span class="agwf">點這裡換回來</span>` : `<span class="agwt">${esc(agName())}：${esc(what)}</span>${me}<span class="agwf">還要 ${left}回村</span>`;
+  big.innerHTML = S.agSwap ? `<div class="agbt pb ns">${esc(agName())}在${o.k === 'class' ? '上課' : esc(BIZ[o.k].at)}・${esc(what)}，還要 ${left}回村</div>${me}` : '';
   [w, big].forEach(el => el.querySelectorAll('.agme').forEach(c => { try { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(kenCanvas(ME_LOOK, 'idle', 0, 'normal'), KEN_OX, KEN_OY + 1, 16, 16, 0, 0, 32, 32); } catch (e) {} })); }
 setInterval(() => { try { if (S) agWinUpd(); } catch (e) {} }, 1000);
