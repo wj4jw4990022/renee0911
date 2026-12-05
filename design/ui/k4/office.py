@@ -62,7 +62,7 @@ def page_a(popup=None):
     BT=(G(14),top+G(492),G(LW-28),G(44)); pbox(g,*BT,WHITE,bevel=False)
     tabbar(im,g,active='事務所')
     im=finish(im,g,[hud_text,lambda i:tab_text(i,'事務所')]); text6(im,TAG,XB,TB_,ty)
-    mm(im,L(LW/2),(RY+G(32))*U,'阿雷事務所・第 3 級',12,'white',stroke=L(1.2))
+    mm(im,L(LW/2),(RY+G(32))*U,'莉絲事務所・第 3 級',12,'white',stroke=L(1.2))
     for bx,f,tg in RM: roomtext(im,bx,f,tg)
     paste_c(im,HERO.resize((L(20),L(20)),Image.NEAREST),(RM[4][0][0]+RM[4][0][2]-G(14))*U,(RM[4][0][1]+G(22))*U)
     mm(im,*boxc(*BT),'每月維護 45 金・點一間看效果、升級',12,SUBC)
@@ -109,7 +109,11 @@ def interior(n,w,h,dark=False):
 def page_a2(popup=None):
     im,g,top,TAG,XB,TB_,ty=base6(); d=ImageDraw.Draw(g)
     X0,X1=G(26),G(LW-26); TOPY=top+G(184)
-    WB=(X0,TOPY,X1-X0,G(296)); pbox(g,*WB,P('#784e2c'),r=0,shadow=2,bevel=False)
+    WB=(X0,TOPY,X1-X0,G(296)); pbox(g,*WB,P('#b07848'),r=0,shadow=0,bevel=False)
+    # 石頭地基
+    FB=(X0-G(6),TOPY+WB[3]-G(4),WB[2]+G(12),G(16)); pbox(g,*FB,P('#bebec8'),r=0,shadow=2,bevel=False)
+    for k,xx in enumerate(range(FB[0]+G(12),FB[0]+FB[2]-G(4),G(22))): d.rectangle([xx,FB[1]+2,xx+1,FB[1]+FB[3]-3],fill=P('#8b9bb4'))
+    d.rectangle([FB[0]+2,FB[1]+FB[3]//2,FB[0]+FB[2]-3,FB[1]+FB[3]//2+1],fill=P('#8b9bb4'))
     # 屋頂（Kenney 風：粗外框、紅瓦一排一排、煙囪冒煙）
     RT=TOPY-G(70); ex=G(16); tw=G(110)
     CH=(X1-G(78),RT-G(8),G(28),G(40)); pbox(g,*CH,P('#bebec8'),r=0,shadow=0,bevel=False)
@@ -124,11 +128,18 @@ def page_a2(popup=None):
         off=G(7) if k%2 else 0
         for xx in range(int(xl)+off,int(xr),G(14)): d.rectangle([xx,yy-G(9),xx+1,yy],fill=P('#a02830'))
     d.rectangle([X0+tw,RT+G(3),X1-tw,RT+G(6)],fill=P('#f49696'))   # 屋脊亮邊
+    d.rectangle([X0-ex+G(2),TOPY-G(5),X1+ex-G(2),TOPY],fill=OUTC); d.rectangle([X0-ex+G(4),TOPY-G(4),X1+ex-G(4),TOPY-G(2)],fill=P('#784e2c'))   # 屋簷木條
+    for cx_ in ((X0+X1)//2-G(50),(X0+X1)//2+G(40)):   # 閣樓小窗（亮燈）
+        wb=(cx_-G(14),RT+G(18),G(28),G(26)); pbox(g,*wb,P('#fac846'),t=2,r=1,shadow=0,bevel=False)
+        d.rectangle([wb[0]+wb[2]//2-1,wb[1],wb[0]+wb[2]//2,wb[1]+wb[3]],fill=OUTC); d.rectangle([wb[0],wb[1]+wb[3]//2-1,wb[0]+wb[2],wb[1]+wb[3]//2],fill=OUTC)
+    for yy in range(CH[1]+G(8),CH[1]+G(20),G(8)): d.rectangle([CH[0]+2,yy,CH[0]+CH[2]-3,yy+1],fill=P('#8b9bb4'))
+    pbox(g,CH[0]-G(3),CH[1]-G(4),CH[2]+G(6),G(8),P('#8b9bb4'),t=2,r=0,shadow=0,bevel=False)
     FL=[[0,1],[2,3],[4,5,6]]; RM=[]; fy=TOPY+G(8)
     for row in FL:
         n=len(row); w=(WB[2]-G(16)-(n-1)*G(8))//n
         for k,i in enumerate(row):
             bx=(WB[0]+G(8)+k*(w+G(8)),fy,w,G(88)); pbox(g,*bx,OUTC,r=0,shadow=0,bevel=False); RM.append((bx,FAC[i]))
+        d.rectangle([WB[0]+2,fy-G(8)+G(96),WB[0]+WB[2]-3,fy-G(8)+G(96)+1],fill=P('#dea070'))
         fy+=G(96)
     tabbar(im,g,active='事務所')
     im=finish(im,g,[hud_text,lambda i:tab_text(i,'事務所')]); text6(im,TAG,XB,TB_,ty)
@@ -146,10 +157,11 @@ def page_a2(popup=None):
             tg=(bx[0]+bx[2]-G(60),bx[1]+bx[3]-G(14),G(64),G(18)); pbox(g3,*tg,GOLD,t=2,r=2,shadow=1)
         if not lock: pips(g3,pl[0]+pl[2]//2-(mx*G(16)-G(3))//2,pl[1]+pl[3]-G(15),lv,mx,w=G(13))
         PL.append((bx,f,pl,tg))
-    SG=(G(LW//2-90),TOPY-G(13),G(180),G(24)); pbox(g3,*SG,P('#fac846'),r=2,shadow=1)
+    SG=(G(LW//2-86),TOPY-G(15),G(172),G(26)); pbox(g3,*SG,P('#fac846'),r=2,shadow=1)
+    for lx in (SG[0]-G(16),SG[0]+SG[2]+G(4)): pbox(g3,lx,SG[1]+G(4),G(12),G(16),P('#ffec96'),t=2,r=1,shadow=1)   # 兩邊小燈
     BT=(G(14),top+G(494),G(LW-28),G(36)); pbox(g3,*BT,WHITE,bevel=False)
     im.alpha_composite(up(g3))
-    mm(im,*boxc(*SG),'阿雷事務所・第 3 級',12)
+    mm(im,*boxc(*SG),'莉絲事務所・第 3 級',12)
     for bx,f,pl,tg in PL:
         lock=f[3]=='鎖'; cx=(pl[0]+pl[2]/2)*U
         if lock:
