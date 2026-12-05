@@ -43,7 +43,7 @@ def page_info():
         mm(im,*boxc(*lb),f'{n} {lv}',14)
         if btn: mm(im,*boxc(*bb),btn,12)
         else: mm(im,*boxc(*bb),note,10,SUBC)
-    mm(im,(FC[0]+FC[2]/2)*U,(FC[1]+G(15))*U,'熟能生巧：跟誰打交道越多越熟',12,SUBC)
+    mm(im,(FC[0]+FC[2]/2)*U,(FC[1]+G(15))*U,'跟誰打交道越多次，就跟他越熟',12,SUBC)
     for n,b,f,bx,cb in FT:
         cx=(bx[0]+bx[2]/2)*U; paste_c(im,fic(n,L(36)),cx,(bx[1]+G(30))*U); mm(im,cx,(bx[1]+G(62))*U,n,11 if len(n)<4 else 10); mm(im,*boxc(*cb),f,10,'white' if f=='熟悉' else INKC)
     for a_,b_,bx in BT:
@@ -94,7 +94,7 @@ def frame(im):
     fr=Image.new('RGBA',(OW+L(20),OH+L(20)),(0,0,0,0)); ImageDraw.Draw(fr).rounded_rectangle([0,0,fr.width,fr.height],radius=L(60),fill=(30,30,32,255))
     fr.paste(im,(L(10),L(10)),m); return fr
 ims=[frame(page_info()),frame(page_lesson()),frame(page_nego())]
-TT=[('經紀人資料（點左上你的小頭像）','三種能力＝經驗條；下面熟能生巧'),('點「上課」跳小卡','給一筆經驗、花錢、那天你不在'),('談條件小卡','每項爭取寫談成的機會、為什麼')]
+TT=[('經紀人資料（點左上你的小頭像）','三種能力＝經驗條；下面跟誰比較熟'),('點「上課」跳小卡','給一筆經驗、花錢、那天你不在'),('談條件小卡','每項爭取寫談成的機會、為什麼')]
 fw=ims[0].width; W=fw*3+L(80); H=ims[0].height+L(100)
 sh=Image.new('RGBA',(W,H),(250,246,236,255)); D=ImageDraw.Draw(sh)
 for i,(a_,b_) in enumerate(TT):
