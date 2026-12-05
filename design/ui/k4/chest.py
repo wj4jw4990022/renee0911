@@ -18,13 +18,8 @@ def chest(kind,size,open_=False,zone='草原'):
                 h='#%02x%02x%02x'%(r,g_,b_)
                 if h in m: px[x,y]=hx(m[h])
     return im.resize((size,size),Image.NEAREST)
-def key(size):
-    def f(x,y):
-        dx,dy=x+.5-5,y+.5-6
-        if 4<=dx*dx+dy*dy<=9: return '#fac846'
-        if 7<=x<=13 and 5<=y<=6: return '#fac846'
-        if x in (10,12) and 7<=y<=8: return '#fac846'
-    return _icon(f).resize((size,size),Image.NEAREST)
+def key(size):   # 12/5 17:10 開發者：Kenney 有鑰匙圖示 → 用 Kenney Tiny Town 09_09
+    return Image.open('/home/claude/dw/design/assets/kenney-tiny-town/tiles/09_09.png').convert('RGBA').resize((size,size),Image.NEAREST)
 SH=[('金',[('森林',1)]),('銀',[('草原',2),('森林',1)]),('木',[('草原',4),('森林',3)])]
 def page_a(popup=False):
     im,g,top,TAG,XB,TB_,ty=base8('寶箱')
