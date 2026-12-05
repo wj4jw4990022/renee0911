@@ -43,9 +43,11 @@ function albumView(h){ const L = (typeof albLoad === 'function' ? albLoad() : []
 function questListView(h){ if (typeof tmSweep === 'function') tmSweep(); cellTagAll();
   const all = QPZ ? S.offers.filter(o => o.post === QPZ).map(o => [o, false]) : [...S.offers.filter(o => !o.post).map(o => [o, false]), ...S.agTasks.map(o => [o, true])], want = (S.wantQ || []).map(x => x.o.id);
   const card = ([o, ag]) => { const d = o.D ? danger(ratio(h, o.D)) : null, tk = typeof tmKind === 'function' ? tmKind(o) : null, Z = o.z >= 0 ? ZONES[o.z] : null, hard = o.boss || o.boss2 || o.hard || (o.cell === 3 && /精英|強敵/.test(o.n));
-    return `<button class="pb ns qk${hard ? ' hard' : ''}" ${ag ? `data-ag="${o.id}"` : `data-o="${o.id}"`}>${want.includes(o.id) ? `<span class="qkw">${esc(h.name)}想接</span>` : ''}<span class="qki">${Z ? `<img src="${matSrcURL(matKey(o.z, 3)) || ''}" width="28" height="28" style="image-rendering:pixelated" alt="">` : IC('任務', 2)}</span>
-      <div class="qkm"><b>${esc((o.n || '').replace(/^[^：]*：/, ''))}</b><small>${Z ? (o.cell != null ? CELL_N[o.z][o.cell] : Z.n) : '村子'}</small></div>
-      <div class="qkb"><span class="qkt">${tk === 'timed' ? `限時 ${Math.max(1, o.days || 1)} 月` : tk === 'open' ? '不限時' : `約 ${Math.max(1, o.days || 1)} 月`}</span>${d ? `<span class="qkd d${d.i}">${['簡單', '普通', '困難'][d.i]}</span>` : '<span class="qkd d0">不用打</span>'}<b>${IC('金幣', 1)}${fmt(ag ? o.gold || 0 : o.reward || o.gold || 0)}</b></div></button>`; };
+    const src = ag ? ['事務所', 'qtg'] : o.post ? ['據點', 'qtp'] : hard ? ['強敵', 'qtr'] : ['公會', 'qtb'], rw = fmt(ag ? o.gold || 0 : o.reward || o.gold || 0);   // v19.27（K4-2a）：一張一行的長卡
+    return `<button class="pb ns qk ql${hard ? ' hard' : ''}" ${ag ? `data-ag="${o.id}"` : `data-o="${o.id}"`}>${want.includes(o.id) ? `<span class="qkw">${esc(h.name)}想接</span>` : ''}
+      <div class="qlh"><span class="qtag ${src[1]}">${src[0]}</span><b>${esc((o.n || '').replace(/^[^：]*：/, ''))}</b></div>
+      <small class="qls">${Z ? (o.cell != null ? CELL_N[o.z][o.cell] : Z.n) : '村子'}・${tk === 'timed' ? `限時 ${Math.max(1, o.days || 1)} 月` : tk === 'open' ? '不限時' : `約 ${Math.max(1, o.days || 1)} 月`}・${d ? `<span class="qkd d${d.i}">${['簡單', '普通', '困難'][d.i]}</span>` : '<span class="qkd d0">不用打</span>'}・報酬 ${rw} 金</small>
+      <span class="qgo">${ag ? '看看' : '幫他接'}</span></button>`; };
   if (QPZ && !S.offers.some(o => o.post === QPZ)) QPZ = 0;
   return `<div class="smz"><button class="pb${QPZ ? '' : ' g'}" data-pz="0">公會</button>${[...Array(Math.min(6, topZ()) + 1).keys()].slice(1).map(z => { const on = S.offers.some(o => o.post === z); return `<button class="pb${QPZ === z ? ' g' : ''}" data-pz="${z}"${on ? '' : ' disabled'}>${OUTPOST_N[z]}</button>`; }).join('')}</div>
     <div class="qkg">${all.map(card).join('') || '<div class="pb ofc f14 mu" style="grid-column:1/-1;text-align:center">目前沒有委託</div>'}</div>

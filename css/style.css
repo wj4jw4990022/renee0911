@@ -1490,3 +1490,21 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mission #mBox .mh .mtag { flex:none; max-width:60%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:2px 12px; border:3px solid #3f2631; border-radius:6px; background:var(--ptc); color:#fff; font-size:17px; font-weight:400; text-shadow:0 2px 0 rgba(0,0,0,.25); box-shadow:0 3px 0 rgba(63,38,49,.3); }
 #mission #mBox .mh .mtr { min-width:0; color:#7a6650; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #mission #mBox .mx { border:3px solid #3f2631; border-radius:6px; background:#fff; color:#3f2631; box-shadow:0 3px 0 rgba(63,38,49,.3); flex:none; }
+/* v19.27 紀錄上面三顆鈕：放鈕的那格照內容寬、不被擠；藏起來的鈕真的藏起來；「收合」不換行 */
+#app .chh .ff { flex:none; width:auto; max-width:none; overflow:visible; }
+#app .chh [hidden] { display:none !important; }
+#app .chh .chx { white-space:nowrap; flex:none; }
+/* v19.27 排程 12 個月照 K4-2b：每個月一格白底粗框 */
+#app .sb .scl { background:#fff; border:3px solid #3f2631; border-radius:6px; box-shadow:0 3px 0 rgba(63,38,49,.25); color:#3f2631; }
+#app .sb .scl.now { background:#fff8c8; border-color:#c0563f; }
+#app .sb .scl.sel { background:#ffe9a8; }
+/* v19.27 委託照 K4-2a：一張一行的長卡（來源小標籤＋名字／地點期限難度報酬／黃色「幫他接」） */
+#app .sb .qkg { display:flex; flex-direction:column; gap:10px; }
+#app .sb .qk.ql { display:flex; flex-direction:column; align-items:flex-start; gap:4px; padding:10px 12px; background:#fff; border:3px solid #3f2631; border-radius:8px; text-align:left; color:#3f2631; position:relative; min-height:0; }
+#app .sb .qk.ql.hard { box-shadow:inset 0 0 0 3px #d8a02e; }
+#app .sb .ql .qlh { display:flex; align-items:center; gap:8px; } #app .sb .ql .qlh b { font-size:16px; }
+#app .sb .ql .qtag { flex:none; padding:0 8px; border:2px solid #3f2631; border-radius:4px; color:#fff; font-size:13px; }
+#app .sb .ql .qtb { background:#3f6ea0; } #app .sb .ql .qtp { background:#4f9a4f; } #app .sb .ql .qtr { background:#c0563f; } #app .sb .ql .qtg { background:#d8a02e; }
+#app .sb .ql .qls { font-size:13px; color:#5a4650; }
+#app .sb .ql .qgo { margin-top:4px; padding:3px 14px; background:#f0b429; border:3px solid #3f2631; border-radius:6px; font-size:14px; box-shadow:0 3px 0 rgba(63,38,49,.3); }
+#app .sb .ql .qkw { position:absolute; top:-8px; right:8px; }
