@@ -1539,3 +1539,10 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #alerts .ali { flex:none; width:30px; height:30px; display:flex; align-items:center; justify-content:center; background:#fff; border:2px solid #3f2631; border-radius:4px; }
 #alerts .alt { flex:1; min-width:0; }
 #alerts .alb { flex:none; padding:0 6px; background:#3f2631; color:#fff; border-radius:4px; font-size:11px; }
+/* v19.31 結束畫面（他的一生、接班）照定案草圖 08-07、08-08：疊在遊戲畫面上的一張米色卡、粗外框；標題變成左上小標籤 */
+#end.on { background:rgba(18,21,29,.55); padding:calc(92px + env(safe-area-inset-top)) 6px 0; }
+#end > .eh, #end > .ebd { background:#fff6e0; border-left:4px solid #3f2631; border-right:4px solid #3f2631; }
+#end > .eh { position:relative; top:auto; border-top:4px solid #3f2631; border-radius:14px 14px 0 0; border-bottom:0; background:#fff6e0; color:#3f2631; text-shadow:none; padding:16px 12px 6px; }
+#end > .eh > img.ic { display:none; }
+#end > .eh > b { padding:2px 12px; border:3px solid #3f2631; border-radius:6px; background:#8c6ec8; color:#fff; font-size:17px; font-weight:400; text-shadow:0 2px 0 rgba(0,0,0,.25); box-shadow:0 3px 0 rgba(63,38,49,.3); }
+#end > .ebd { min-height:calc(100% - 60px); }
