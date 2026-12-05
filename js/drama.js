@@ -29,7 +29,7 @@ function bigFx(fx, ctx, you){ if (!fx) return; const h = H(), cnt = (k, s) => { 
 function bigQueue(no, ctx = {}){ if (offline || !BIGT[no]) return; S.bigQ = S.bigQ || []; S.bigSeen = S.bigSeen || {};
   if (S.bigQ.some(x => x.no === no)) return; if (!ctx.force && S.day - (S.bigSeen[no] ?? -99) < (ctx.cd || 12)) return;
   S.bigQ.push({ no, ctx, d:S.day }); }
-function bigTick(){ if (!S || !S.bigQ || !S.bigQ.length || DR) return; const h = H();
+function bigTick(){ if (!S || !S.bigQ || !S.bigQ.length || DR || S.agOut) return; const h = H();   // v19.9：你出門時大事等你回來
   S.bigQ = S.bigQ.filter(x => S.day - x.d <= 6);
   if (!S.bigQ.length || S.q || sheetT || $('mission').classList.contains('on') || $('evp').classList.contains('on') || busyAway(h) || heroHidden(h) || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   const hr = hourOf(); if (hr < 8 || hr > 21.5) return;

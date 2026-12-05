@@ -754,7 +754,7 @@ const Q_NAMES = [   // v18.33：搬到外面，加班找委託（offerOne）也�
   ['討伐雪山的雪怪', '護送翻山的商隊', '尋找冰原上的遇難者', '趕走冰狼群', '打碎冰晶', '清除雪球怪', '救出雪崩困住的登山客', '調查冰洞裡的腳印', '採集雪蓮', '守衛山腰的小屋'],
   ['潛入魔王城偵察', '擊退魔王城的黑騎士', '奪回被搶走的聖物', '消滅小惡魔群', '打倒惡魔之眼', '討伐暗黑法師', '救出被抓走的騎士', '調查魔王城的地下室', '找回失竊的王冠', '守衛前線營地']];
 function refreshOffers(){
-  const h = H(); S.offers = []; S.offerDay = S.day;
+  const h = H(); S.offers = (S.offers || []).filter(o => o.biz && o.until > S.day); S.offerDay = S.day;   // v19.9：跑業務帶回、還沒排的留著
   const zs = [bestSafeZone(), Math.min(topZ(), bestSafeZone() + 1), Math.min(topZ(), bestSafeZone() + ri(0, 2))];
   const NAMES = Q_NAMES;
   // 很困難的委託（每區都可能出現）：建議戰力約 2 倍、怪也比較強，報酬約 2.6 倍
@@ -857,7 +857,7 @@ function queueComment(){
 }
 const AG_POOL0 = ['endorse', 'variety', 'meet', 'arena', 'trial', 'smith', 'coach', 'charity', 'herb', 'patrol', 'spy', 'border', 'hunt', 'harvest', 'banquet'];
 function refreshAg(n){   // v18.55：n＝這次要幾件（公會委託刷新時一起出，佔 40%）；一般的事務所任務整批換新，地下委託、升格考核留著
-  if (n == null) return; const h = H(), rk = rkx(); S.agDay = S.day; S.agTasks = S.agTasks.filter(it => S.day <= it.until && (it.ug || !AG_POOL0.includes(it.ag)));
+  if (n == null) return; const h = H(), rk = rkx(); S.agDay = S.day; S.agTasks = S.agTasks.filter(it => S.day <= it.until && (it.ug || it.biz || !AG_POOL0.includes(it.ag)));
   const pool = ['endorse', 'variety', 'meet', 'arena', 'trial', 'smith', 'coach', 'charity', 'herb', 'patrol']; if (rk >= 1) pool.push('spy', 'border'); if (rk >= 2) pool.push('hunt', 'border');
   if ([9, 10].includes(S.day % 12 + 1)) pool.push('harvest', 'harvest'); if (stageOf() >= 2) pool.push('banquet');   // v17.90
   const m = 1 + rk * .3, P = power(h);
@@ -1044,7 +1044,7 @@ function heroPlan(){
   const p = ({ etf:.35, cert:.35, shop:.35, seiko:.1, health:.1 }[h.goal] ?? .2) + (h.wallet < 60 ? .25 : 0) + (hx(h, 'C') - .5) * .2 + (pol === 'free' ? .2 : pol === 'mine' ? -.15 : 0);   // v19.8（F3）：積極度看想要的人生；錢包快見底誰都變積極
   if (!chance(clamp(p, .03, .8))) return;
   let best = null, bs = .35;
-  [...S.offers.map(o => [o, false]), ...S.agTasks.map(o => [o, true])].forEach(([o, ag]) => { if (o.D && ratio(h, o.D) * (h.overconf || 1) < .6) return;   // 明顯打不贏的不會挑
+  [...S.offers.map(o => [o, false]), ...S.agTasks.map(o => [o, true])].forEach(([o, ag]) => { if (o.biz) return; if (o.D && ratio(h, o.D) * (h.overconf || 1) < .6) return;   // 明顯打不贏的不會挑
     if (offline && (o.exam || (o.D && danger(ratio(h, o.D)).i > 0))) return;   // 離線只挑安全的（跟每天去哪一樣），升格考核留給你
     const v = scoreTask(h, o, ag); if (v > bs) { bs = v; best = [o, ag]; } });
   if (!best) return;

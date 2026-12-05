@@ -1287,3 +1287,46 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .scl { position:relative; min-height:72px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:6px 4px 10px; font-size:12px; text-align:center; } #app .sb .scl.now { box-shadow:inset 0 0 0 3px #c8372b; } #app .sb .scl.sel { box-shadow:inset 0 0 0 3px #f0b429; }
 #app .sb .scn, #app .sb .scw { position:absolute; top:-8px; padding:0 6px; font-size:11px; border:2px solid #3a2a1a; border-radius:6px; } #app .sb .scn { left:4px; background:#c8372b; color:#fff; } #app .sb .scw { right:4px; background:#ffecaa; color:#966410; }
 #app .sb .scb { position:absolute; left:6px; right:6px; bottom:4px; height:5px; border-radius:3px; } #app .sb .scb.w { background:#5b8fd0; } #app .sb .scb.g { background:#3c8c46; } #app .sb .scb.p { background:#8a6ad0; }
+/* v19.9 第 8 批：跑業務（K4-2c 甲）、帶回來的案子、經紀人資料（經-4）、線索板（K4-2d 甲）、右下小窗（K2-4） */
+#app .sh #shT.agt { background:#8c6ec8; border:3px solid var(--ol); padding:0 14px; }
+#app :is(.sb, #mission) .etag.k { background-color:#efe2c0; color:#7a5a3a; } #app :is(.sb, #mission) .etag.b { background-color:#cfe6fb; color:#2d6aa8; } #app :is(.sb, #mission) .etag.y { background-color:#ffe08a; color:#8a5a10; } #app :is(.sb, #mission) .etag.g { background-color:#d6f0d6; color:#2f7a3a; }
+#app #mission .etag { display:inline-flex; align-items:center; padding:1px 10px; font-size:14px; white-space:nowrap; }
+#app .sb .bzg { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:12px; }
+#app .sb .bzk { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-height:92px; padding:8px 4px 14px; background-color:#fff; }
+#app .sb .bzk.on { background-color:#ffe98f; } #app .sb .bzk.off { background-color:#ece0c4; color:var(--muted); }
+#app .sb .bzk b { font-size:16px; } #app .sb .bzk small { font-size:12px; color:var(--muted); }
+#app .sb .bzk .bzt { position:absolute; right:-6px; bottom:-8px; font-size:12px; padding:0 8px; }
+#app .sb .bztr { background-color:#fff; } #app .sb .bzc, #mission .bzc { text-align:center; line-height:1.6; }
+#app .sb .bzgv { display:flex; gap:8px; } #app .sb .bzgv span { flex:1; display:flex; align-items:center; justify-content:center; font-size:13px; padding:4px 6px; background-color:#f5ead0; text-align:center; } #app .sb .bzgv button { flex:none; padding:4px 12px; font-size:15px; } #app .sb .bzgv button.g { background-color:#b9dcf7; }
+#app .sb .bzgo { width:100%; min-height:52px; font-size:20px; margin:4px 0 12px; background-color:#f7c94a; } #app .sb .bzgo:disabled { background-color:#e6d6ae; color:var(--muted); }
+#app .sb .bzout { text-align:center; background-color:#efe4ff; }
+#app .sb .bzpol { width:100%; min-height:40px; font-size:15px; background-color:#f5ead0; margin-bottom:8px; }
+#app .sb .bzbks { display:flex; flex-direction:column; gap:6px; margin-bottom:10px; }
+#app .sb .bzbk { display:flex; align-items:center; gap:8px; padding:6px 10px; background-color:#ffd9d2; text-align:left; } #app .sb .bzbk b { flex:1; font-size:15px; } #app .sb .bzbk small { font-size:13px; color:#c8372b; }
+#mission .bzhd { display:flex; align-items:center; gap:10px; margin-bottom:10px; } #mission .bzhd > div { flex:1; display:flex; flex-direction:column; align-items:center; text-align:center; } #mission .bzhd small { color:var(--muted); font-size:13px; }
+#mission .bzic { padding:6px; background-color:#fff; }
+#mission .bzeye { text-align:center; padding:8px; margin:0 0 10px; background-color:#e8def6; color:#4a3480; font-size:14px; }
+#mission .bzrv { padding:8px; margin-bottom:10px; background-color:#ffe3d6; text-align:center; } #mission .bzrv small { display:block; font-size:12px; color:var(--muted); margin-top:6px; }
+#mission .bzrv .smt, #mission .smt { display:flex; gap:8px; margin-top:6px; } #mission .smt button { flex:1; min-height:40px; font-size:15px; }
+#mission .bzask { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin:6px 0; } #mission .bzask button { display:flex; flex-direction:column; align-items:center; padding:6px 0; } #mission .bzask button.on { background-color:#b9dcf7; } #mission .bzask small { color:#6a4fb0; font-size:14px; }
+#mission .bzbt { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; } #mission .bzbt button { min-height:50px; font-size:18px; } #mission .bzbt button.au { background-color:#f7c94a; } #mission .bzbt button:only-child { grid-column:1 / -1; }
+#mission .bzpo { display:flex; align-items:center; gap:10px; padding:8px; margin-bottom:8px; } #mission .bzpo > div { flex:1; display:flex; flex-direction:column; } #mission .bzpo small { color:var(--muted); font-size:13px; } #mission .bzpo button { padding:6px 12px; background-color:#f7c94a; }
+#app .sb .aghd { flex-direction:row; align-items:center; gap:12px; background-color:#fff; } #app .sb .aghd canvas { width:64px; height:64px; image-rendering:pixelated; border:3px solid var(--ol); background:#e8def6; } #app .sb .aghd > div { flex:1; display:flex; flex-direction:column; align-items:center; text-align:center; } #app .sb .aghd small { color:#6a4fb0; font-size:14px; }
+#app .sb .agr { display:flex; align-items:center; gap:8px; } #app .sb .agl { flex:none; width:76px; text-align:center; padding:4px 0; background-color:#e8def6; font-size:16px; }
+#app .sb .agb { flex:1; display:flex; gap:3px; } #app .sb .agb i { flex:1; height:16px; border:2px solid var(--ol); background:#fff; } #app .sb .agb i.on { background:#8c6ec8; }
+#app .sb .agr button { flex:none; padding:4px 10px; font-size:14px; } #app .sb .agr small { flex:none; width:72px; text-align:center; font-size:12px; color:var(--muted); }
+#app .sb .agfs { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; } #app .sb .agf { display:flex; flex-direction:column; align-items:center; gap:4px; padding:6px 2px; background-color:#fff; } #app .sb .agf small { font-size:13px; } #app .sb .agf .etag { font-size:12px; padding:0 6px; }
+#app .sb .clb { display:grid; grid-template-columns:1fr 1fr; gap:14px 12px; padding:16px 12px; margin-bottom:10px; background-color:#c98a54; background-image:radial-gradient(#b57442 1.2px, transparent 1.4px); background-size:9px 9px; }
+#app .sb .clc { position:relative; display:flex; flex-direction:column; align-items:center; gap:4px; padding:12px 6px 18px; background-color:#fff; } #app .sb .clc.off { background-color:#ece7dc; }
+#app .sb .clc .clp { position:absolute; top:-7px; left:50%; width:12px; height:12px; margin-left:-6px; border-radius:50%; background:#de4646; border:2px solid var(--ol); }
+#app .sb .clc .clic { padding:3px; background-color:#fff; } #app .sb .clc b { font-size:15px; } #app .sb .clc small { font-size:13px; color:var(--muted); }
+#app .sb .clch { display:flex; gap:3px; } #app .sb .clch i { width:16px; height:16px; border:2px solid var(--ol); background:#fff; }
+#app .sb .clst { position:absolute; right:-6px; bottom:-8px; font-size:12px; padding:0 8px; } #app .sb .clst.w { background-color:#f5ead0; } #app .sb .clst.g { background-color:#ddd6c8; color:var(--muted); }
+#app .agwin { position:absolute; right:8px; bottom:64px; z-index:6; width:26%; min-width:96px; max-width:180px; padding:0; display:flex; flex-direction:column; background-color:#3b2616; color:#fff3d6; font-size:11px; text-align:left; }
+#app .agwin[hidden], #app .agbig[hidden] { display:none; }
+#app .agwin .agwt { padding:3px 6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #app .agwin .agwf { padding:2px 6px; background:#1e130c; }
+#app .agwin .agsc, #app .agbig .agsc { position:relative; display:flex; justify-content:center; align-items:flex-end; background:#8fb7c8; padding:4px 0 0; }
+#app .agwin .agsc img { width:80%; } #app .agwin .agme { position:absolute; right:4px; bottom:0; width:28px; height:28px; image-rendering:pixelated; }
+#app .agwin .aghe { display:flex; flex-direction:column; gap:2px; padding:4px 6px; background:#fbf0d2; color:var(--text); } #app .agwin .aghe b { font-size:13px; }
+#app .agbig { position:absolute; inset:0; z-index:5; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:12px; background:#8fb7c8; }
+#app .agbig .agbt { padding:6px 12px; font-size:15px; text-align:center; max-width:90%; } #app .agbig .agsc { background:none; } #app .agbig .agsc img { width:min(60vw, 300px); image-rendering:pixelated; } #app .agbig .agme { position:absolute; right:-20px; bottom:0; width:64px; height:64px; image-rendering:pixelated; }
