@@ -39,8 +39,8 @@ def page_make():
     NMS={'1_0':'鐵錠（材料架）','1_2':'哥布林耳環','1_3':'蜘蛛絲','e1':'哥布林首領的金耳環'}
     for lab,mk,have,need,ok,bx in SLT:
         cx=(bx[0]+bx[2]/2)*U; mm(im,cx,(bx[1]+G(12))*U,lab,10,SUBC)
-        paste_c(im,(uic('鐵匠',L(26)) if mk=='1_0' else mic(mk,L(26))),cx,(bx[1]+G(38))*U); n=NMS[mk]; mm(im,cx,(bx[1]+G(60))*U,n if len(n)<6 else n[:5]+'…',9)
-        mm(im,cx,(bx[1]+G(75))*U,f'{have}／{need}' if lab!='加成' else '可不放',10,P('#3c8c46')[:3] if ok else P('#a02830')[:3])
+        paste_c(im,(uic('鐵匠',L(26)) if mk=='1_0' else mic(mk,L(26))),cx,(bx[1]+G(34))*U); n=NMS[mk]; mm(im,cx,(bx[1]+G(54))*U,n if len(n)<6 else n[:5]+'…',9)
+        mm(im,cx,(bx[1]+G(68))*U,f'{have}／{need}' if lab!='加成' else '可不放',10,P('#3c8c46')[:3] if ok else P('#a02830')[:3])
     mm(im,(RB[0]+RB[2]/2)*U,(RB[1]+G(140))*U,'工錢 48 金（事務所付）・本體要先熔好放在材料架',10,SUBC)
     mm(im,(OD[0]+OD[2]/2)*U,(OD[1]+G(14))*U,'放了加成，做出來的機會',10,SUBC)
     for n,p,x,ww in BRS:
