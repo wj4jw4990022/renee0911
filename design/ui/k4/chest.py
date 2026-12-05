@@ -27,7 +27,7 @@ def page_a(popup=False):
     CB=(G(14),top+G(168),G(LW-28),G(300)); pbox(g,*CB,WHITE,bevel=False)   # 12/5 17:12 開發者：不要咖啡色底
     d=ImageDraw.Draw(g); SL=[]
     for r_,(k,lst) in enumerate(SH):
-        y=CB[1]+G(36)+r_*G(90); d.rectangle([CB[0]+G(6),y+G(62),CB[0]+CB[2]-G(6),y+G(68)],fill=P('#dea070'))
+        y=CB[1]+G(36)+r_*G(90); pbox(g,CB[0]+G(6),y+G(62),CB[2]-G(12),G(10),P('#dea070'),t=2,r=0,shadow=1,bevel=False)   # 層板（粗外框）
         x=CB[0]+G(88)
         for z,n in lst:   # 同一區同一種疊一格，右下寫幾個
             bx=(x,y+G(10),G(48),G(48)); SL.append((k,z,bx,n)); x+=G(70)
@@ -42,7 +42,7 @@ def page_a(popup=False):
         if k=='label':
             mm(im,(bx[0]+bx[2]/2)*U,(bx[1]+G(6))*U,z+'箱',14); mm(im,(bx[0]+bx[2]/2)*U,(bx[1]+G(26))*U,{'金':'要鑰匙・斷 25%','銀':'要鑰匙・斷 10%','木':'不用鑰匙'}[z],8,SUBC)
         else:
-            paste_c(im,chest(k,L(40),zone=z),*boxc(*bx)); mm(im,(bx[0]+bx[2]/2)*U,(bx[1]+bx[3]+G(2))*U,z,9,SUBC)
+            ci=chest(k,L(44),zone=z); im.alpha_composite(ci,(int((bx[0]+bx[2]/2)*U-ci.width/2),int((bx[1]+G(52))*U-ci.height)+L(2))); mm(im,(bx[0]+bx[2]/2)*U,(bx[1]-G(2))*U,z,10)   # 12/5 17:13 開發者：名字放上面、像放在架子上
             if on>1: mm(im,(bx[0]+bx[2]+G(4))*U,(bx[1]+bx[3]-G(6))*U,f'×{on}',12)
     c=boxc(*NT); mm(im,c[0],c[1]-L(10),'木：金幣、素材包、卷軸｜銀：卷軸、精英素材、方塊',10); mm(im,c[0],c[1]+L(11),'金：那一區的寶物＋方塊或好卷軸',10)
     faces(im,g)
