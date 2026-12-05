@@ -131,13 +131,14 @@ function renderTop(){
     setH($('act'), '勇者：' + esc(at) + extra); setH($('actI'), IC(actIc(h, at), 2)); $('ztag').style.display = 'none'; }
   drawFace($('face'), undefined, true);   // 表情泡泡放頭像右上角，不蓋臉
   if (typeof renderCaps === 'function') renderCaps();
+  if (typeof bigTick === 'function') try { bigTick(); } catch (e) { console.error(e); }
 }
 let feedN = 0;
-const FF = [['all', '全部', ''], ['hero', '他說的話', '說話'], ['ev', '大事', '驚嘆'], ['vil', '村子', '村子']];   // v17.58：篩選只放圖示
-const ffOk = m => { const f = S.feedF || 'all'; return f === 'all' || (f === 'hero' ? m.k === 'hero' || m.k === 'me' : f === 'vil' ? m.g === '村子' : m.k.startsWith('ev') && m.g !== '村子'); };
+const FF = [['hero', '對話', '說話'], ['ev', '動態', '驚嘆'], ['mail', '信', '近況']];   // v19.2：紀錄三個小標籤（K4-5c 甲）   // v17.58：篩選只放圖示
+const ffOk = m => { const f = ['hero', 'ev', 'mail'].includes(S.feedF) ? S.feedF : 'hero'; return f === 'hero' ? m.k === 'hero' || m.k === 'me' : f === 'mail' ? /信/.test(m.g || '') : m.k.startsWith('ev') && !/信/.test(m.g || ''); };
 function renderFeed(){
   const f = $('feed'); const atBottom = f.scrollHeight - f.scrollTop - f.clientHeight < 40;
-  setH($('ff'), FF.map(([k, n, ic]) => `<button class="pb fbtn${(S.feedF || 'all') === k ? ' g' : ''}" data-ff="${k}" aria-label="${n}">${ic ? IC(ic, 2) : '全'}</button>`).join(''));
+  setH($('ff'), FF.map(([k, n, ic]) => `<button class="pb fbtn${(['hero', 'ev', 'mail'].includes(S.feedF) ? S.feedF : 'hero') === k ? ' g' : ''}" data-ff="${k}" aria-label="${n}"><b>${n}</b></button>`).join(''));
   $('ff').querySelectorAll('[data-ff]').forEach(b => b.onclick = () => { S.feedF = b.dataset.ff; renderFeed(); f.scrollTop = f.scrollHeight; });
   const h = H(), list = S.msgs.filter(ffOk).slice(-50);
   let askI = -1; if (S.q) for (let i = list.length - 1; i >= 0; i--) if (list[i].t === S.q.text) { askI = i; break; }
@@ -990,7 +991,7 @@ function evPage(){
 // ---------- 底部頁籤 ----------
 let sheetT = null, hexSel = null;
 const SUBS = {
-  hero:[['state', '狀態'], ['mind', '個性'], ['life', '生平'], ['charm', '寶物'], ['ppl', '人際'], ['ledger', '人情']],   // v19.0：書籤「勇者」＝原本的他＋人際（K4-0）   // v17.23：標籤縮短，手機上五個都放得下
+  hero:[['state', '狀態'], ['mind', '個性'], ['life', '生平'], ['charm', '寶物'], ['ppl', '人際'], ['ledger', '人情'], ['promise', '約定本']],   // v19.0：書籤「勇者」＝原本的他＋人際（K4-0）   // v17.23：標籤縮短，手機上五個都放得下
   quest:[['q', '任務']],   // v17.66：排程和接任務合成一頁
   gear:[['gear', '裝備'], ['mat', '素材'], ['care', '照顧'], ['caravan', '商隊']],   // v18.47：素材   // v17.59：「他自己買的」搬到勇者檔案生平
   office:[['main', '概況'], ['comp', '名聲'], ['fac', '設施'], ['wall', '歷代'], ['news', '近況']],   // v19.0：旗下藝人取消、對手只比名聲
@@ -1157,7 +1158,8 @@ function renderSheet(){
   else $('shS').innerHTML = inTabs ? '' : (SUBS[sheetT] || []).length > 1 ? SUBS[sheetT].map(([k, n]) => `<button role="tab" data-s="${k}" class="${SS(k) ? 'on' : ''}">${n}${sheetT === 'quest' && subDot[k] && !SS(k) ? '<i></i>' : ''}</button>`).join('') : '';
   $('shS').querySelectorAll('[data-s]').forEach(b => b.onclick = () => { sub[sheetT] = b.dataset.s; B.scrollTop = 0; renderSheet(); });
   let html = '';
-  if (sheetT === 'hero') html += heroCard(h) + `<div class="ptabs intabs">${SUBS.hero.map(([k, n]) => `<button role="tab" data-s="${k}" class="pb ptab${SS(k) ? ' on' : ''}">${IC({ state:'心情', mind:'個性', life:'生平', charm:'寶物', ppl:'人際', ledger:'人情帳' }[k], 2)}<span>${n}</span></button>`).join('')}</div>`;
+  if (sheetT === 'hero') html += heroCard(h) + `<div class="ptabs intabs">${SUBS.hero.map(([k, n]) => `<button role="tab" data-s="${k}" class="pb ptab${SS(k) ? ' on' : ''}">${IC({ state:'心情', mind:'個性', life:'生平', charm:'寶物', ppl:'人際', ledger:'人情帳', promise:'排程' }[k], 2)}<span>${n}</span></button>`).join('')}</div>`;
+  if (SS('promise')) html += promiseView();   // v19.2：約定本（I8、K4-1f）
   if (sheetT === 'hero' && SS('state')) {   // v17.69 狀態：心願、人生目標、看他現在的樣子
     const w = h.wish, wp = !w ? 0 : w.k === 'money' ? h.wallet / w.t : (w.k === 'zone' || w.k === 'cnt') ? w.p / w.t : w.k === 'steady' ? (S.day - Math.max(w.from || 0, S.planSet || -99)) / 10 : w.p ? 1 : 0;
     html += `<div class="pb ofc"><div class="ofr">${IC('心願', 2)}<b class="f16">${w ? esc(w.n) : '沒有特別的心願'}</b>${w ? `<span class="rsp"></span><span class="num s">${IC('時間', 1)}<b class="f14">${Math.max(0, w.until - S.day)} 月</b></span>` : ''}</div>${w ? `<span class="pbar"><i style="width:${clamp(wp * 100, 3, 100)}%;background:var(--gold)"></i></span>` : ''}</div>`;
@@ -1367,7 +1369,7 @@ function renderSheet(){
         ${pushMsg ? `<div class="f14 dg">${esc(pushMsg)}</div>` : ''}
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v19.1</div>`;
+    html += `<div class="stFoot">勇者經紀人 v19.2</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });

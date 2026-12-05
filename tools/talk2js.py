@@ -1,0 +1,69 @@
+# 用法：python3 tools/talk2js.py <repo 資料夾>
+# 把 docs/台詞/0x_大事_*.md 轉成 js/talk.js（大事台詞資料）
+import re, json, glob, sys
+root = sys.argv[1]
+out = {}
+for f in sorted(glob.glob(root + '/docs/台詞/0[1-9]_大事_*.md')):
+    txt = open(f, encoding='utf-8').read()
+    for sec in re.split(r'\n## ', txt)[1:]:
+        head, body = sec.split('\n', 1)
+        m = re.match(r'(\d+)\.\s*(.+)', head.strip())
+        if not m: continue
+        no, name = int(m.group(1)), m.group(2).strip()
+        ev = {'n': name, 'open': [], 'tone': {}, 'rounds': [], 'end': []}
+        parts = re.split(r'\n### ', '\n' + body)
+        cur_round = None
+        for p in parts[1:]:
+            ph, pb = (p.split('\n', 1) + [''])[:2]
+            ph = ph.strip()
+            lines = [l.rstrip() for l in pb.split('\n')]
+            if ph.startswith('開場'):
+                for l in lines:
+                    l = l.strip()
+                    if l.startswith('- 語氣'):
+                        for k, v in re.findall(r'【(.+?)】「(.+?)」', l): ev['tone'][k] = v
+                    elif l.startswith('- **他：**'): ev['open'].append(l[len('- **他：**'):].strip())
+                    else:
+                        mb = re.match(r'- \*\*(.+?)\*\*：(.+)', l)
+                        if mb: ev.setdefault('openBy', {})[mb.group(1)] = mb.group(2).strip()
+            elif ph.startswith('你'):
+                cur_round = {'you': [], 'him': []}; ev['rounds'].append(cur_round)
+                for l in lines:
+                    mm = re.match(r'\s*\d+\.\s*(?:\[(.+?)\]\s*)?(.+)', l)
+                    if mm: cur_round['you'].append({'a': mm.group(1) or '', 't': mm.group(2).strip()})
+            elif ph.startswith('他') and cur_round is not None:
+                item = None
+                for l in lines:
+                    mm = re.match(r'\s*(\d+)\.\s*(.*)', l)
+                    if mm:
+                        item = []; cur_round['him'].append(item); rest = mm.group(2).strip()
+                        if rest: item.append(rest)
+                    elif l.strip().startswith('▸') and item is not None: item.append(l.strip())
+                    elif l.strip() and item is not None and not l.strip().startswith('#'): item.append(l.strip())
+            elif ph.startswith('收尾'):
+                for l in lines:
+                    l = l.strip()
+                    if l.startswith('- '): ev['end'].append(l[2:].strip())
+        out[no] = ev
+def br(s):  # 一行回話 → {c:條件, t:台詞, fx:效果}
+    c = ''
+    mm = re.match(r'▸\s*(.+?)：(.*)', s)
+    if mm: c, s = mm.group(1).strip(), mm.group(2).strip()
+    fx = '；'.join(re.findall(r'〔(.+?)〕', s)); s = re.sub(r'〔.+?〕', '', s).strip()
+    s = s.replace('**他：**', '').strip()
+    return {'c': c, 't': s, 'fx': fx}
+for no, ev in out.items():
+    for r in ev['rounds']:
+        r['him'] = [[br(x) for x in it] for it in r['him']]
+    E = []
+    for e in ev['end']:
+        cond = ''
+        mm = re.match(r'〔(.+?)〕\s*(.*)', e)
+        if mm: cond, e = mm.group(1), mm.group(2)
+        mm = re.match(r'(.+?)時多一來回：(.*)', e)
+        if mm: cond, e = mm.group(1), mm.group(2)
+        E.append({'c': cond, 't': e.replace('**他：**', '').strip(), 'fx': ''})
+    ev['end'] = E
+js = '// 自動產生（design 工具 talk2js.py 從 docs/台詞/ 轉的），不要手改；台詞改了就重轉\n// v19.2：大事台詞（第一批 28 種），記號見 docs/台詞/00_寫法說明.md\nconst BIGT = ' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n'
+open(root + '/js/talk.js', 'w', encoding='utf-8').write(js)
+print(len(out), sum(len(e['rounds']) for e in out.values()), len(js))

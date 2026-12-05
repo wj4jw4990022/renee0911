@@ -19,7 +19,7 @@ function revealOne(h, why){
 }
 function revealGoal(h, why){
   if (h.revealed) return revealOne(h, why);
-  h.revealed = true; remember('reveal'); ev('good', '真心話', `${why}，${h.name}說出了真正的人生目標：「${GOALS[h.goal].n}」`); logLife(`跟你說了真正想過的人生：${GOALS[h.goal].n}`); return true;
+  h.revealed = true; remember('reveal'); if (typeof bigQueue === 'function') bigQueue(17, { force:1 }); ev('good', '真心話', `${why}，${h.name}說出了真正的人生目標：「${GOALS[h.goal].n}」`); logLife(`跟你說了真正想過的人生：${GOALS[h.goal].n}`); return true;
 }
 
 // =====================================================================
@@ -865,7 +865,7 @@ function pickHero(i){
   say(`你好！我是${h.name}，${CLS[h.cls].n}。聽說你會幫我安排一切？請多指教！`);
   ask('hello', '我們先從草原開始，可以嗎？', ['當然，慢慢來', '嗯', '別廢話，賺錢要緊'], {}, 2);
   S.plan = 1; save(); renderFeed(); renderAll();
-  if (typeof wipeNow !== 'undefined' && wipeNow) openPop(`<div class="f16" style="line-height:1.7">v19.1 改版第 2 批：新的版面——地圖整個畫面、下面四條書籤（勇者、案子、事務所、倉庫）、右上齒輪是設定、鈴鐺是待辦；點勇者，他左右會冒出按鈕；書籤上方一條是最近一句話，點了看全部。你不在的時候勇者放假過生活、不打架，想接的任務等你回來決定。<br>舊的進度已經收起來（設定 › 存檔看得到），這一局從頭開始。</div>`, '新版本', IC('驚嘆', 2), true);
+  if (typeof wipeNow !== 'undefined' && wipeNow) openPop(`<div class="f16" style="line-height:1.7">v19.2 改版第 3 批：新的對話——大事（受重傷、差點回不來、太累、很久沒陪、心願、朋友出事……）會變成劇場：鏡頭拉進事務所，你們兩個面對面，下面是字幕，輪到你時選項從右邊出來，一段聊好幾句。答應他的事記在「勇者 › 約定本」。書籤上方那條點開是紀錄（對話、動態、信）。<br>舊的進度已經收起來（設定 › 存檔看得到），這一局從頭開始。</div>`, '新版本', IC('驚嘆', 2), true);
 }
 // v18.44：體力、魔力藥水圖示（kenney-tiny-dungeon 09_06 綠、09_08 藍；血量藥水沿用「照顧」的紅藥水）
 if (typeof ART !== 'undefined' && ART.ui) Object.assign(ART.ui, {
