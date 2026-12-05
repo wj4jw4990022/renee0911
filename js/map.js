@@ -457,10 +457,15 @@ function vilTrees(x0, x1, y, t){   // v19.45：跟野外森林後排同一套（
 const TIER_G = ['#76a94f', '#82b45c', '#8ebd6b'];
 function pxBands(x0, x1, y, bands){ bands.forEach(([c, h, dith]) => { ctx.fillStyle = c; if (!dith) ctx.fillRect(x0, y, x1 - x0, h); else for (let yy = 0; yy < h; yy++) for (let x = x0 + ((yy + (y | 0)) % 2); x < x1; x += 2) ctx.fillRect(x, y + yy, 1, 1); y += h; }); return y; }
 function vilTier(t, now){ const [x0, x1] = TIERX[t], back = V_BASE + VOFF[t] - 10, bot = t ? V_BASE + VOFF[t - 1] - 8 : VH, G = TIER_G[t], D = k => monMix(G, '#1e3a14', k);
-  if (t > 0) vilTrees(x0 - 6, x1 + 6, back + 2, t);   // 樹只在山丘、台地後面（大街後面只有草坡，開發者 02:51「第一層背景不用植物」）
+  if (t > 1) vilTrees(x0 - 6, x1 + 6, back + 2, t);   // 樹只在最上面山丘後面（v19.51 開發者 03:01「第二層（台地）背景不要樹」；大街 02:51 也不要）
   ctx.fillStyle = G; ctx.fillRect(x0, back, x1 - x0, bot - back);
   if (t > 0) { const R = 6, N = Math.ceil((bot - back) / R); for (let i = 0; i < N; i++) { const yy = back + i * R, q = i / Math.max(1, N - 1), ww = Math.round(6 + 64 * Math.sin(q * Math.PI / 2)); ctx.fillStyle = G; ctx.fillRect(x1, yy, ww, Math.min(R, bot - yy)); ctx.fillStyle = D(.35); ctx.fillRect(x1 + ww - 2, yy, 2, Math.min(R, bot - yy)); ctx.fillStyle = monMix(G, '#ffffff', .12); ctx.fillRect(x1 + ww - 10, yy, 8, 1); } }   // 右端：一階一階圓圓地降下去
   if (t < 2) pxBands(x0, x1, back, [[D(.45), 2], [D(.3), 2], [D(.3), 2, 1], [D(.15), 3, 1]]);   // 後面那層山丘的坡腳壓在這層上面：一條陰影
+  { const FL = ['#ffffff', '#fac846', '#f49696', '#badaf6', '#ffec96'], H2 = bot - back - 14; if (H2 > 6) for (let x = x0 + 3, i = 0; x < x1; x += 2.5, i++) {   // v19.51（開發者 03:01「山丘上有小花小草的小點點」）：草坡上撒小草、小花（像素點）
+      const r = ((Math.round(x * 4) * 9301 + t * 4973 + i * 131) % 9973) / 9973, yy = Math.round(back + 10 + ((i * 7919 + t * 31) % 997) / 997 * H2); x = Math.round(x);
+      if (r < .55) { ctx.fillStyle = D(.32); ctx.fillRect(x, yy, 1, 2); ctx.fillRect(x + 2, yy - 1, 1, 3); }   // 小草
+      else if (r < .8) { const c = FL[i % FL.length]; ctx.fillStyle = c; ctx.fillRect(x, yy - 1, 1, 1); ctx.fillRect(x - 1, yy, 3, 1); ctx.fillRect(x, yy + 1, 1, 1); ctx.fillStyle = '#fac846'; ctx.fillRect(x, yy, 1, 1); }   // 小花
+      else { ctx.fillStyle = monMix(G, '#ffffff', .25); ctx.fillRect(x, yy, 1, 1); } } }
   for (let x = x0 + 4; x < x1; x += 17) { const yy = back + 14 + (x * 7 % (bot - back - 20 > 0 ? bot - back - 20 : 10)); ctx.fillStyle = D(.25); ctx.fillRect(x + (x * 13 % 11), yy, 2, 2); ctx.fillRect(x + (x * 13 % 11) + 3, yy - 2, 1, 2); if (x * 11 % 5 === 0) { ctx.fillStyle = VC.spot; ctx.fillRect(x + 2, yy + 5, 8, 2); ctx.fillRect(x + 4, yy + 4, 4, 1); } }
   if (t === 0) { ctx.fillStyle = VC.st; ctx.fillRect(x0, V_BASE + 2, VW, VROAD_B - V_BASE - 2); ctx.fillStyle = VC.st2; for (let y = V_BASE + 5; y < VROAD_B; y += 5) for (let x = (y / 5 % 2) * 5; x < VW; x += 10) ctx.fillRect(x, y, 8, 1); ctx.fillStyle = VC.dirt2; ctx.fillRect(0, VROAD_B, VW, 1.5);
     ctx.fillStyle = G; ctx.fillRect(-20, VROAD_B + 1.5, VW + 40, VH - VROAD_B + 30); pxBands(-20, VW + 20, VROAD_B + 1.5, [[D(.3), 2], [D(.15), 2, 1]]); return; }   // 大街前面：草地（不放樹叢）
@@ -474,6 +479,8 @@ function vilStair(a){ const S2 = VSTAIR[a], ylo = V_BASE + VOFF[a] + 2, yhi = VR
   const rnd = i => ((i * 9301 + a * 49297 + 233) % 233280) / 233280;
   for (let i = 0; i < n; i++) { const k0 = i / n, k1 = (i + 1) / n, cx = S2.lo + (S2.hi - S2.lo) * (k0 + k1) / 2 + Math.round((rnd(i) - .5) * 4), yb = Math.round(ylo + (yhi - ylo) * k0), yt = Math.round(ylo + (yhi - ylo) * k1), h = Math.max(3, yb - yt);
     const w = Math.round((i === 0 || i === n - 1 ? 22 : 14) + rnd(i + 7) * 6), x = Math.round(cx - w / 2);
+    ctx.fillStyle = monMix(TIER_G[a + 1] || TIER_G[a], '#1e3a14', .6); ctx.fillRect(x + 2, yb, w, 2); ctx.fillRect(x + w, yt + 2, 3, h);   // v19.51（開發者 03:01「階梯也要有陰影」）：每階右下落一條影子
+    ctx.fillStyle = monMix(TIER_G[a + 1] || TIER_G[a], '#1e3a14', .25); ctx.fillRect(x + 3, yb + 2, w - 1, 1);
     ctx.fillStyle = '#a8804f'; ctx.fillRect(x, yt, w, h);   // 踩出來的土
     ctx.fillStyle = '#c9a571'; ctx.fillRect(x + 1, yt, w - 2, Math.max(2, h - 2));   // 踏面
     ctx.fillStyle = '#d8bb8a'; ctx.fillRect(x + 2, yt, w - 5, 1);   // 階緣亮一點
