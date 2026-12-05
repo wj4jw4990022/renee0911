@@ -1439,3 +1439,16 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #trp .trw.g { background-color:#4f9a4f; } #trp .trw.r { background-color:#c0563f; }
 #trp .trb { display:block; text-align:center; padding:8px 10px; background-color:#ffffff; border-radius:12px; margin:4px 0 8px; }
 #trp .trbt { display:flex; gap:8px; } #trp .trbt .pb { flex:1; justify-content:center; padding:10px 6px; }
+
+/* v19.24 頁面外框照 K4 草圖：米色卡片、粗外框、上面小把手；左上有顏色的小標籤＋灰色名字；方形關閉鈕；分頁一排小字方塊（選到的塗標籤色） */
+#app #sheet { left:6px; right:6px; background:#fff6e0; border:4px solid #3f2631; border-bottom:0; border-radius:14px 14px 0 0; --tagc:#8a5a36; }
+#app #sheet[data-t="hero"] { --tagc:#a0603a; } #app #sheet[data-t="quest"] { --tagc:#3f6ea0; } #app #sheet[data-t="office"] { --tagc:#d8a02e; } #app #sheet[data-t="gear"] { --tagc:#4f9a4f; } #app #sheet[data-t="agent"] { --tagc:#c8609a; } #app #sheet[data-t="set"] { --tagc:#5a6988; }
+#app #sheet::before { content:''; position:absolute; top:6px; left:50%; width:46px; height:5px; margin-left:-23px; border-radius:3px; background:#e3cfa6; }
+#app #sheet .sh { background:none; border-bottom:0; padding:18px 12px 6px; margin:0; }
+#app #sheet #shT { display:flex; align-items:center; gap:10px; color:#3f2631; text-shadow:none; }
+#app #sheet .shTag { padding:2px 12px; border:3px solid #3f2631; border-radius:6px; background:var(--tagc); color:#fff; font-size:17px; text-shadow:0 2px 0 rgba(0,0,0,.25); box-shadow:0 3px 0 rgba(63,38,49,.3); }
+#app #sheet .shNm { color:#7a6650; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#app #sheet #shX { width:40px; height:40px; flex:none; border:3px solid #3f2631; border-radius:6px; background:#fff; color:#3f2631; font-size:18px; box-shadow:0 3px 0 rgba(63,38,49,.3); }
+#app #sheet #shS.subs { gap:6px; padding:2px 12px 10px; }
+#app #sheet #shS.subs button { font-size:14px; padding:2px 10px; min-height:30px; border:3px solid #3f2631; border-radius:6px; background:#f1e2c2; color:#3f2631; box-shadow:0 2px 0 rgba(63,38,49,.25); text-shadow:none; clip-path:none; }
+#app #sheet #shS.subs button.on { background:var(--tagc); color:#fff; text-shadow:0 2px 0 rgba(0,0,0,.25); }
