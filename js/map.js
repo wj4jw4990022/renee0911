@@ -2308,6 +2308,7 @@ function bubbleTick(now){ const h = H(); if (!h) return;
 function staSleep(h, hr){
   if (isAsleep()) return true;
   if (h.act === 'bed' && hr >= 22.5) return true;
+  if (h.act === 'post' && (hr >= 20.5 || hr < 6.5)) return true;   // v19.18：據點裡睡
   const z = lzOn(h); return !!z && z.k === 'sleep' && hr >= 19 && (offline || V.inside === 'home'); }
 function staRate(h, hr){ const a = h.act;
   if (a === 'dying' || h.leg) return 0;
@@ -2333,7 +2334,7 @@ function isAsleep(){ try { const h = H(), hr = hourOf(); if (!h || hr < 22.5 || 
   if (!offline && heroMapRaw(h) === 'vil' && V.x != null && !V.inside) return false;   // v17.93：人還在村子路上走，就還沒睡，不加速
   if (sleeping()) return true;
   if (h.act === 'mission') { const ph = mPhase(h); return ph === 'camp' || ph === 'home' || ph === 'prep' || (ph === 'free' && !(h.mission.ug && hr < 24)); }
-  return ['bed', 'slack', 'rest', 'idle', 'home'].includes(h.act); } catch (e) { return false; } }
+  return ['bed', 'slack', 'rest', 'idle', 'home', 'post'].includes(h.act); } catch (e) { return false; } }
 
 // ================= v17.17：村子的交通設施、左端景色 =================
 Object.assign(BLD_ART, {
@@ -2375,6 +2376,7 @@ const pipTired = h => !pipHurt(h) && (h.hp < .4 || h.stress > 70);
 function pipCtx(h){
   if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return null;
   const hr = hourOf(), m = h.mission;
+  if (h.act === 'post' && isAsleep()) return { k:'camp', sig:'p' + (h.mood >= 70 ? 2 : h.mood < 35 ? 0 : 1) };   // v19.18
   if (h.act === 'mission' && m) {
     if (m.ag === 'spy') return { k:'spy' };
     if (m.ug && hr >= 20 && hr < 24) return { k:'ug' };

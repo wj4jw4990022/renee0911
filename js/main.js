@@ -185,12 +185,12 @@ function simulate(dt){
   if (typeof ev10Tick === 'function') ev10Tick();   // v19.11：挖角、前代晚年、防衛戰、重播   // v19.10：施工、助理、採集工、情報   // v19.9：跑業務回來、搶客人、採購單
   if (!offline && typeof lifeHour === 'function') lifeHour(h, hr);   // v17.102：每天一件小事、半天、相簿   // v17.87：收工後的休閒；v17.90：抓小偷
   if (S.evening) { if (S.evening.day !== S.day || offline) S.evening = null; else if (hr >= S.evening.at && S.evening.lines.length) { say(S.evening.lines.shift()); S.evening.at = hr + .4; } }
-  if (mPhase(h) === 'camp' && hr >= 18.5 && h.postBuy !== S.day && typeof postStall === 'function') { h.postBuy = S.day; postStall(h); }   // v19.16：據點小攤
+  if ((mPhase(h) === 'camp' || h.act === 'post') && hr >= 18.5 && h.postBuy !== S.day && typeof postStall === 'function') { h.postBuy = S.day; postStall(h); }   // v19.16：據點小攤
   if (!offline && mPhase(h) === 'camp' && hr >= 19.5 && hr < 21 && h.campMsg !== S.day) { h.campMsg = S.day; if (chance(.6)) say(campLine(h)); }
   if (S.tev && hr >= S.tev.at) { const e = TEV.find(x => x.k === S.tev.k); S.tev = null; if (e && !offline && e.cond(h)) { try { e.fire(h); } catch (err) { console.error(err); } renderAll(); } }
   huntMark(h);
   if (!offline && ((h.bag && h.bag.length) || (typeof matAny === 'function' && matAny(h))) && typeof V !== 'undefined' && V.inside === 'home' && typeof bagHome === 'function') bagHome();   // v18.42：進家門就把寶箱放進倉庫
-  if (h.act === 'hunt' && hr >= 17.5) { huntBanner(h); goHome(); if (!offline && chance(.25)) say(pickS(['收工！', '今天到這裡，回去吃飯'])); }   // v17.10：照通勤作息，17:30 收工
+  if (h.act === 'hunt' && hr >= 17.5) { huntBanner(h); if (typeof postStayOk === 'function' && postStayOk(h)) postStay(h); else { goHome(); if (!offline && chance(.25)) say(pickS(['收工！', '今天到這裡，回去吃飯'])); } }   // v19.18：太累、受傷、太遠就住據點   // v17.10：照通勤作息，17:30 收工
   const STp = STEP / (H().aspdC || 1);   // v18.14：攻速快，出手間隔短
   while (stepAcc >= STp) { stepAcc -= STp; if ((hr >= 7 && hr < 18.5) || escortOT(H())) step();   /* v18.41：護送加班到晚上也照樣交手 */ if (H().credit) { stepAcc += STp * H().credit; H().credit = 0; } if (H().act === 'dying' || S.paused) return; }   // v18.2：打倒怪時沒揮完的，下一次交手提早開始
   if (S.t >= DAY_SEC) {

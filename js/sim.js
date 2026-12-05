@@ -1046,9 +1046,9 @@ function heroPlan(){
   const p = ({ etf:.35, cert:.35, shop:.35, seiko:.1, health:.1 }[h.goal] ?? .2) + (h.wallet < 60 ? .25 : 0) + (hx(h, 'C') - .5) * .2 + (pol === 'free' ? .2 : pol === 'mine' ? -.15 : 0);   // v19.8（F3）：積極度看想要的人生；錢包快見底誰都變積極
   if (!chance(clamp(p, .03, .8))) return;
   let best = null, bs = .35;
-  [...S.offers.map(o => [o, false]), ...S.agTasks.map(o => [o, true])].forEach(([o, ag]) => { if (o.biz) return; if (o.D && ratio(h, o.D) * (h.overconf || 1) < .6) return;   // 明顯打不贏的不會挑
+  [...S.offers.map(o => [o, false]), ...S.agTasks.map(o => [o, true])].forEach(([o, ag]) => { if (o.biz) return; if (o.post && !(h.postZ === o.post && S.day - (h.postD ?? -9) <= 1)) return;   // v19.18：據點板的委託，住在那個據點才看得到 if (o.D && ratio(h, o.D) * (h.overconf || 1) < .6) return;   // 明顯打不贏的不會挑
     if (offline && (o.exam || (o.D && danger(ratio(h, o.D)).i > 0))) return;   // 離線只挑安全的（跟每天去哪一樣），升格考核留給你
-    const v = scoreTask(h, o, ag); if (v > bs) { bs = v; best = [o, ag]; } });
+    const v = scoreTask(h, o, ag) + (o.post ? .12 : 0); if (v > bs) { bs = v; best = [o, ag]; } });
   if (!best) return;
   const [o, ag] = best, it = { ...o, kind:ag ? 'ag' : 'offer', share:o.share || .1, by:'hero' };
   if (ag) S.agTasks = S.agTasks.filter(x => x.id !== o.id); else S.offers = S.offers.filter(x => x.id !== o.id);
@@ -1222,6 +1222,7 @@ function dayEnd(){
   if (h.health <= 0 && !offline) { die('積勞成疾，病倒後再也沒有起來', 'dead'); return; }
   // 回村
   if (was === 'hunt' || was === 'home') { goHome(); h.x = GX; h.y = GY; h.act = 'idle'; }
+  if (was === 'post') { h.act = 'idle'; h.zone = -1; h.tx = h.x; h.ty = h.y; }   // v19.18：住據點的早上從據點出發
   // 勇者自己花錢
   heroShop();
   if (h.act !== 'mission') h.tac = 0;   // v19.0：方針只管這一趟

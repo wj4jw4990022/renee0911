@@ -77,8 +77,13 @@ function drawUnder(z, now, L, R){ const Z = ZONES[z], [x0, , x1] = Z.rect0, top 
     ctx.fillStyle = WC.ol; ctx.fillRect(px - 9, RY0 - 20, 18, 9); ctx.fillStyle = '#c0783c'; ctx.fillRect(px - 7, RY0 - 18, 14, 5); ctx.fillStyle = '#8a4a26'; ctx.fillRect(px - 5, RY0 - 16, 10, 1);
     nameTag(ctx, '往' + FORK_N[k], sx, yt - 2, 'npc'); }); }
 // ---------- v19.16 據點（A3-4）：過夜、小攤（貴兩成）、委託板 ----------
-const postZ = h => { const m = h && h.act === 'mission' && h.mission; return m && m.z >= 1 && OUTPOST[m.z] ? m.z : 0; };
-const postSleep = h => { if (!postZ(h)) return false; const hr = hourOf(); return mPhase(h) === 'camp' && (hr >= 21 || hr < 6.5); };   // 晚上進據點睡
+const postZ = h => { if (h && h.act === 'post') return h.postZ || 0; const m = h && h.act === 'mission' && h.mission; return m && m.z >= 1 && OUTPOST[m.z] ? m.z : 0; };
+const postSleep = h => { if (!postZ(h)) return false; const hr = hourOf(); return (h.act === 'post' ? hr >= 19.5 : mPhase(h) === 'camp' && hr >= 21) || hr < 6.5; };   // 晚上進據點睡
+// v19.18：打怪收工時住據點——王都以後的路線一律住；森林、荒地只有太累（體力不到 30）或血不到四成才住；住一晚 8 金（他自己付）
+function postStayOk(h){ const z = h.zone; if (!(z >= 1 && OUTPOST[z])) return false; return z >= 3 || h.sta < 30 || h.hp < .45; }
+function postStay(h){ const z = h.zone, [x, y] = campPos(z); h.act = 'post'; h.postZ = z; h.postD = S.day; h.target = null; h.fighting = false; h.tx = x + 9; h.ty = y + 1;
+  const fee = Math.min(8, h.wallet); h.wallet -= fee;
+  if (!offline) say(pickS(z >= 3 ? [`今晚住${OUTPOST_N[z]}，明天直接從這裡出發`, `回村太遠了，在${OUTPOST_N[z]}睡一晚`] : [`走不動了……今晚住${OUTPOST_N[z]}`, `腳在抖，先在${OUTPOST_N[z]}睡一晚，明天再回去`])); }
 function postStall(h){ const z = postZ(h); if (!z) return; let n = 0, g = 0;
   const buy = (f, want, pr) => { pr = Math.round(pr * 1.2); while ((h[f] || 0) < want && h.wallet >= pr * 1.5) { h.wallet -= pr; h[f] = (h[f] || 0) + 1; n++; g += pr; } };
   buy('pots', 3, potP()); buy('staPots', 2, staPotP()); if (typeof skMinCost !== 'function' || skMinCost(h)) buy('mpPots', 1, mpPotP());

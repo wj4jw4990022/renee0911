@@ -84,7 +84,7 @@ function hpMpTick(h, hr, dt){
   if (h.hp >= 1) return;
   const ph = h.act === 'mission' && typeof mPhase === 'function' ? mPhase(h) : null, fight = (h.act === 'hunt' && hr >= 7 && hr < 17.5) || ['work', 'nwork', 'slot'].includes(ph);
   if (fight) return;   // 打怪中不會自己回（靠回復、技能、藥水）
-  const rest = ['rest', 'bed', 'slack', 'strike'].includes(h.act) || (!offline && typeof V !== 'undefined' && V.inside === 'home');
+  const rest = ['rest', 'bed', 'slack', 'strike', 'post'].includes(h.act) || (!offline && typeof V !== 'undefined' && V.inside === 'home');
   h.hp = Math.min(1, h.hp + (sl ? HP_SLEEP : rest ? HP_REST : HP_AWAKE) * hrs); }
 const SKCOST = { 重擊:5, 偷襲:5, 二連射:5, 火球:5, 鐵壁:8, 旋風斬:12, 突刺:8, 龍之咆哮:12, 犧牲:20, 箭雨:8, 暴風箭雨:20, 瞄準:8, 致命一箭:20, 爆炎:6, 隕石:10, 冰凍:8, 暴風雪:20,
   治癒:8, 淨化:12, 影分身:8, 背刺:12, 煙霧彈:8, 金錢鏢:20, 逆守之刃:10 };   // v18.55：逆守之刃
