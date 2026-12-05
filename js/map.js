@@ -32,12 +32,12 @@ const VH = 170, V_BASE = 118, V_WALK = 144, V_DOOR = 122, V_GAP = 6;
 //   每一層都用同一套「街上座標」（地面 V_BASE、走路 V_WALK），畫的時候往上平移 VOFF[層]；下層＝大街（村口接野外），中層＝住宅區＋冒險準備區，上層＝山丘
 const V_GROUND = V_BASE - 3, V_ROAD = 124, V_ROAD_B = 150, VD = {};   // V_ROAD～V_ROAD_B：車道（人行道在上面 V_BASE～V_ROAD）
 const VOFF = [0, -96, -186], VTOP = -290;
-const VFRONT = { gate:'gate', station:'station', stable:'stable', smith:'smith', guild:'guild', tavern:'tavern', stage:'fountain', inn:'inn', clinic:'clinic', temple:'temple', arena:'arena', mayor:'chief', tailor:'tailor', shop:'shop', monument:'monument', grave:'graveyard', rent:'rent' };
+const VFRONT = { gate:'gate', station:'station', stable:'stable', smith:'smith', guild:'guild', tavern:'tavern', stage:'fountain', inn:'inn', clinic:'clinic', temple:'temple', arena:'arena', mayor:'chief', tailor:'tailor', shop:'shop', monument:'monument', grave:'graveyard', rent:'rent', lot:'site' };
 const HOUSE_IMG = ['house', 'bluehouse', 'redhouse', 'longhouse'];
 const fName = (k, i, st, hm) => k === 'office' ? 'office_' + clamp(st || 1, 1, 4) : k === 'home' ? 'home_' + clamp((hm || 0) + 1, 1, 4) : k === 'house' ? HOUSE_IMG[i] : VFRONT[k];
 const fW = (k, i) => k === 'office' ? Math.max(...[1, 2, 3, 4].map(j => BFRONT['office_' + j][0])) : k === 'home' ? Math.max(...[1, 2, 3, 4].map(j => BFRONT['home_' + j][0])) : BFRONT[fName(k, i)][0];
 const VLAY = [
-  [1, [['garden', '菜園', 0, 56], ['house', '民宅', 0], ['well', '水井', 0, 30], ['house', '民宅', 1], ['laundry', '晒衣繩', 0, 44], ['gapT', '', 0, 70], ['rent', '空房'], ['house', '民宅', 2], ['home', '勇者的家'], ['gapL', '', 0, 84], ['guild', '冒險者公會'], ['smith', '鐵匠鋪'], ['tailor', '裁縫店'], ['shop', '商店'], ['clinic', '診所']]],
+  [1, [['garden', '菜園', 0, 56], ['house', '民宅', 0], ['well', '水井', 0, 30], ['house', '民宅', 1], ['laundry', '晒衣繩', 0, 44], ['gapT', '', 0, 70], ['lot', '空地'], ['house', '民宅', 2], ['home', '勇者的家'], ['gapL', '', 0, 84], ['guild', '冒險者公會'], ['smith', '鐵匠鋪'], ['tailor', '裁縫店'], ['shop', '商店'], ['clinic', '診所']]],
   [2, [['grave', '墓園'], ['monument', '歷代勇者紀念碑'], ['mayor', '村長家'], ['temple', '神殿'], ['arena', '鬥技場']]],
   [0, [['inn', '旅館'], ['tavern', '酒館'], ['stage', '廣場'], ['office', '你的事務所'], ['pond', '池塘', 0, 70], ['stable', '馬廄'], ['station', '驛馬車站'], ['gate', '村口']]],
 ];
@@ -416,10 +416,15 @@ function patrolDraw(now){ const h = H(); if (!patrolOn(h) || heroMap(h) !== 'vil
 // 釣魚：村口外的小池塘（畫在人物前面），勇者蹲在岸邊甩竿，浮標上下動，偶爾沉下去＋驚訝
 // v19.42（定案草圖 02-01 村莊三層第四版）：瀑布（山丘流下來、穿過台地、落進大街前面的池塘）、公會門口的委託板、診所右邊往大街的階梯式草坡、大街上的柵欄小樹乾草、最前面一排圓樹叢
 function vilExtras(now){ const hw = 180 / cam.z, see = (x0, x1) => x1 > cam.x - hw - 20 && x0 < cam.x + hw + 20;
-  { const x = VD.pond + 30, y0 = V_WALK + VOFF[2] + 9, y1 = V_ROAD_B + 8; if (see(x - 8, x + 8)) {   // 瀑布
+  { const x = Math.min(VD.pond + 30, VSTAIR[1].lo - 18), y0 = V_WALK + VOFF[2] + 9, y1 = V_ROAD_B + 8; if (see(x - 8, x + 8)) {   // 瀑布
       ctx.fillStyle = VC.ol; ctx.fillRect(x - 6, y0, 12, y1 - y0); ctx.fillStyle = '#4f97da'; ctx.fillRect(x - 5, y0, 10, y1 - y0); ctx.fillStyle = '#7cc0f0'; ctx.fillRect(x - 3, y0, 3, y1 - y0);
       ctx.fillStyle = '#d6f0fc'; for (let y = y0 + ((now / 40) % 12); y < y1 - 2; y += 12) { ctx.fillRect(x - 4, y, 2, 4); ctx.fillRect(x + 1, y + 6, 2, 3); }
-      ctx.fillStyle = '#fff'; for (let i = 0; i < 4; i++) { const q = ((now / 500) + i / 4) % 1; ctx.fillRect(x - 8 + i * 5, y1 - 2 - q * 5, 2, 2); } } }
+      ctx.fillStyle = '#fff'; for (let i = 0; i < 4; i++) { const q = ((now / 500) + i / 4) % 1; ctx.fillRect(x - 8 + i * 5, y1 - 2 - q * 5, 2, 2); }
+      const by = V_BASE + VOFF[1] + 4, bh = V_WALK - V_BASE + 2; ctx.fillStyle = VC.ol; ctx.fillRect(x - 13, by - 1, 26, bh + 2); ctx.fillStyle = '#b07848'; ctx.fillRect(x - 12, by, 24, bh);   // 台地的路過溪：小木橋
+      ctx.fillStyle = '#8a5a36'; for (let k = x - 12; k < x + 12; k += 5) ctx.fillRect(k, by, 1, bh); ctx.fillStyle = VC.ol; ctx.fillRect(x - 13, by - 7, 2, 7); ctx.fillRect(x + 11, by - 7, 2, 7); ctx.fillRect(x - 13, by - 6, 26, 1.5); } }
+  { const c = VSLOTS.find(b => b.k === 'clinic'); if (c && c.r) { const x = c.r[0] + c.r[2] + 4, gy = V_BASE + VOFF[c.t] + 2; if (see(x, x + 30)) {   // 診所旁：長椅、練習木樁
+      ctx.fillStyle = VC.ol; ctx.fillRect(x, gy - 8, 14, 3); ctx.fillRect(x + 1, gy - 5, 2, 5); ctx.fillRect(x + 11, gy - 5, 2, 5); ctx.fillStyle = '#b07848'; ctx.fillRect(x + 1, gy - 7, 12, 1);
+      const px = x + 22; ctx.fillStyle = VC.ol; ctx.fillRect(px - 1, gy - 22, 5, 22); ctx.fillRect(px - 6, gy - 16, 15, 4); ctx.fillStyle = '#c98a54'; ctx.fillRect(px, gy - 21, 3, 20); ctx.fillRect(px - 5, gy - 15, 13, 2); ctx.fillStyle = '#e8dcc0'; ctx.fillRect(px - 1, gy - 26, 5, 5); ctx.fillStyle = VC.ol; ctx.fillRect(px - 1, gy - 27, 5, 1); } } }
   { const g = VSLOTS.find(b => b.k === 'guild'); if (g && g.r) { const bx = g.r[0] + g.r[2] + 3, gy = V_BASE + VOFF[g.t] + 2; if (see(bx, bx + 20)) {   // 委託板：委託越多紙越多
       ctx.fillStyle = '#7a4a2a'; ctx.fillRect(bx + 2, gy - 20, 2, 20); ctx.fillRect(bx + 15, gy - 20, 2, 20); ctx.fillStyle = VC.ol; ctx.fillRect(bx, gy - 24, 19, 14); ctx.fillStyle = '#b07848'; ctx.fillRect(bx + 1, gy - 23, 17, 12);
       const n = Math.min(4, Math.max(1, ((S.offers || []).length + 1) >> 1)); for (let i = 0; i < n; i++) { ctx.fillStyle = i % 2 ? '#fff6c8' : '#ffffff'; ctx.fillRect(bx + 2 + i * 4, gy - 22 + (i % 2), 3, 5); } } } }
@@ -559,7 +564,7 @@ const VPROPS = []; for (let x = 124, i = 0; x < VW - 40; x += 46 + (i * 29) % 30
 function drawVilFront(now){
   const hr = hourOf(), bm = hr >= 23 || hr < 6 ? 'late' : hr >= 18.5 ? 'night' : 'day', hw = 180 / cam.z;
   const h = H(), hv = heroMap(h) === 'vil' && !V.inside && V.x != null ? V.x : null;
-  if (0) VPROPS.forEach(([x, k]) => { if (x < cam.x - hw - 30 || x > cam.x + hw + 30) return;   // v19.42：定案草圖 02-01 沒有路燈、木箱、花圃，最前面改一排圓樹叢
+  VPROPS.forEach(([x, k]) => { if (k !== 'lamp' || x < cam.x - hw - 30 || x > cam.x + hw + 30) return;   // v19.43：路燈留著（開發者 12/6 02:18「晚上的路燈要」）；木箱、花圃、木桶、長椅照草圖 02-01 不放
     const beh = k === 'lamp' && hv != null && Math.abs(x - hv) < 13;   // v17.107：勇者走到路燈後面時，路燈變半透明（不擋住勇者）
     if (beh) ctx.globalAlpha = .4; drawIso(ctx, 'p_' + k, x, VH - 4, k === 'lamp' ? bm : 'day'); if (beh) ctx.globalAlpha = 1; });
   vilHedge(now); pondDraw(now);   // v17.90

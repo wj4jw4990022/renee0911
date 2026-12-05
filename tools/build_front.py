@@ -4,7 +4,7 @@ import base64, glob, json, os, sys
 from PIL import Image
 src = sys.argv[1]; root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KEEP = ['arena', 'bluehouse', 'chief', 'clinic', 'fountain', 'gate', 'graveyard', 'guild', 'home_1', 'home_2', 'home_3', 'home_4', 'house', 'inn', 'longhouse', 'monument',
-        'office_1', 'office_2', 'office_3', 'office_4', 'redhouse', 'rent', 'shop', 'smith', 'stable', 'station', 'tailor', 'tavern', 'temple',
+        'office_1', 'office_2', 'office_3', 'office_4', 'redhouse', 'rent', 'site', 'shop', 'smith', 'stable', 'station', 'tailor', 'tavern', 'temple',
         'outpost_forest', 'outpost_oasis', 'outpost_mine', 'outpost_coast', 'outpost_snow', 'outpost_front', 'safe_wild', 'safe_forest', 'safe_base', 'safe_mine', 'safe_coast', 'safe_snow', 'safe_front']
 out = {}
 for k in KEEP:
