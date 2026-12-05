@@ -60,7 +60,8 @@ function bigOpen(no, ctx = {}){ const E = BIGT[no], h = H(); if (!E || DR) retur
   thSay(bigFill(op, ctx), () => thRound()); }
 function thDraw(){ const c = $('thCv'); if (!c || !DR) return; const h = H(), W = 180, Hh = Math.round(180 * c.clientHeight / Math.max(1, c.clientWidth)) || 320;
   c.width = W; c.height = Hh; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#5a3a2a'; g.fillRect(0, 0, W, Hh);
-  try { const bg = rideCanvas('bg_office', 'room'), sc = Math.max(W / bg.width, Hh * .78 / bg.height); g.drawImage(bg, Math.round((W - bg.width * sc) / 2), Math.round(Hh * .62 - bg.height * sc), bg.width * sc, bg.height * sc); } catch (e) {}
+  try { const bg = rideCanvas('bg_office', 'room'), sc = W / bg.width * 1.1, bw = bg.width * sc, bh = bg.height * sc, bx = Math.round((W - bw) / 2), by = Math.round(Hh * .5 + 10 - bh);   // v19.23：照寬度放大（原本照高度放大到 5 倍多，左右被切掉只剩一角；K3 第三版草圖是整間辦公室看得到）
+    g.drawImage(bg, bx, by, bw, bh); if (by > 0) g.drawImage(bg, 0, 0, bg.width, 1, bx, 0, bw, by + 1); } catch (e) {}   // 房間上面用牆的最上面一排往上延伸
   g.fillStyle = '#8f2430'; g.fillRect(36, Math.round(Hh * .5), 108, 26); g.fillStyle = '#e8b84a'; g.fillRect(40, Math.round(Hh * .5) + 4, 100, 2); g.fillRect(40, Math.round(Hh * .5) + 20, 100, 2);
   try { const y = Math.round(Hh * .5) - 18; g.drawImage(kenCanvas(ME_LOOK, 'idle', 0, 'normal'), KEN_OX, KEN_OY + 1, 16, 16, 58, y, 32, 32);
     g.save(); g.translate(122, y); g.scale(-1, 1); g.drawImage(kenCanvas(h, 'idle', 0, exprOf(h)), KEN_OX, KEN_OY + 1, 16, 16, 0, 0, 32, 32); g.restore(); } catch (e) {} }
