@@ -94,8 +94,9 @@ function renderAlerts(){
   if (S.mt && S.mt.elite) a.push(['', `${ZONES[S.mt.elite.z].n}有精英怪`, 'map', S.mt.elite.z]);
   if (h.wish) a.push(['', `心願：${h.wish.n.replace(/^想/, '')}（剩 ${Math.max(0, h.wish.until - S.day)} 個月）`, 'hero', 'state']);
   if ($('dQuest').classList.contains('on') && S.agTasks.length) a.push(['', `新的事務所任務 ${S.agTasks.length}`, 'quest', 'ag']);
-  const up = Object.keys(OFFICE).filter(k => (S.office[k] || 0) < officeMax() && S.gold >= officeCost(k, S.office[k] || 0) * 1.5);
-  if (up.length) a.push(['g', `有設施可以升級`, 'office', 'fac']);
+  const up = S.build ? [] : Object.keys(OFFICE).filter(k => (S.office[k] || 0) < officeMax(k) && S.gold >= officeCost(k, S.office[k] || 0) * 1.5);
+  if (up.length) a.push(['g', `有設施可以升級`, 'office', 'fac9']);
+  if (S.hireC) a.push(['', `有 ${S.hireC.length} 個人來應徵助理`, 'office', 'asst']);   // v19.10
   const key = a.map(x => x[1]).join('|');
   if (key === renderAlerts.k) return; renderAlerts.k = key;
   $('alerts').innerHTML = a.map((x, i) => `<button class="al ${x[0]}" data-al="${i}">${esc(x[1])}</button>`).join('');
@@ -393,7 +394,7 @@ function updBadges(h){
   const fresh = S.gen === 1 && S.day < 2, ok$ = p => !fresh && S.gold - p >= upkeep() * 3;
   const aff = ((S.keys || 0) > 0 ? Math.min((S.ware || []).length, S.keys) : 0) + (S.mt && S.mt.caravan ? 1 : 0);   // v18.6：有鑰匙能開的寶箱
   set('gear', aff, 'g');
-  const up = Object.keys(OFFICE).filter(k => (S.office[k] || 0) < officeMax() && ok$(officeCost(k, S.office[k] || 0))).length + ($('dOffice').classList.contains('on') ? 1 : 0) + (S.q && /^rv/.test(S.q.key) ? 1 : 0);
+  const up = (S.build ? [] : Object.keys(OFFICE).filter(k => (S.office[k] || 0) < officeMax(k) && ok$(officeCost(k, S.office[k] || 0)))).length + ($('dOffice').classList.contains('on') ? 1 : 0) + (S.q && /^rv/.test(S.q.key) ? 1 : 0);
   set('office', up, up && $('dOffice').classList.contains('on') ? 'y' : 'g');
   const cr = typeof cloud !== 'undefined' && cloud.remote, newer = cr && (cr.at || 0) > (S.lastSave || 0) + 5 * 60000 && (cr.gen !== S.gen || cr.day !== S.day);
   set('set', newer ? '!' : 0, '');
@@ -998,19 +999,19 @@ const SUBS = {
     // v19.0：書籤「勇者」＝原本的他＋人際（K4-0）   // v17.23：標籤縮短，手機上五個都放得下
   quest:[['q', '委託'], ['sch', '排程'], ['biz', '跑業務'], ['book', '案件簿']],   // v19.8（K4-2）   // v17.66：排程和接任務合成一頁
   gear:[['mat', '素材'], ['pot', '藥水'], ['chest', '寶箱'], ['smith', '鐵匠'], ['proc', '加工'], ['shop', '商店']],   // v19.7（K4-4）：倉庫 6 個小標籤；原本的裝備、照顧、商隊先放在「勇者」（第 7 批照 K4-1 重做）   // v18.47：素材   // v17.59：「他自己買的」搬到勇者檔案生平
-  office:[['main', '概況'], ['comp', '名聲'], ['fac', '設施'], ['wall', '歷代'], ['news', '近況']],   // v19.0：旗下藝人取消、對手只比名聲
+  office:[['fac9', '設施'], ['asst', '助理'], ['vault', '寶物庫'], ['fame', '名聲'], ['money', '收支'], ['gens', '歷代']],   // v19.10（K4-3）：事務所 6 頁   // v19.0：旗下藝人取消、對手只比名聲
   set:[['set', '設定']],
   agent:[['me', '經紀人']],   // v19.9（經-4）：點左上你的小頭像
 };
 // v17.59：新版分頁（大圖示＋一行小字）；第二格回傳 true＝整顆變灰不能按
-const PTAB = { gear:{ mat:['素材'], pot:['照顧'], chest:['寶物'], smith:['鐵匠'], proc:['布衣'], shop:['金幣'], gear:['戰力'], care:['照顧'], caravan:['商隊', () => !(S.mt && S.mt.caravan)] }, office:{ main:['事務所'], comp:['名聲'], fac:['設定'], wall:['歷代'], news:['近況'] } };
+const PTAB = { gear:{ mat:['素材'], pot:['照顧'], chest:['寶物'], smith:['鐵匠'], proc:['布衣'], shop:['金幣'], gear:['戰力'], care:['照顧'], caravan:['商隊', () => !(S.mt && S.mt.caravan)] } };
 const sub = {};
 const SS = k => (sub[sheetT] || SUBS[sheetT][0][0]) === k;
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => { const t = b.dataset.t; if (sheetT === t) closeSheet(); else openSheet(t); });
 $('shX').onclick = closeSheet;
 $('shHelp').onclick = e => { e.stopPropagation(); const h = H(); popAt($('shHelp'), `<b class="f16">怎麼玩</b><div class="f14" style="line-height:1.6">你是勇者的經紀人，不能直接操控${pron(h)}。設定方針、接委託、花錢、說話來影響${pron(h)}。${pron(h)}會累、會煩、會受傷、會逃跑，也可能死掉。死亡或退休後，選下一代繼續。</div><b class="f16">信任與提示</b><div class="f14" style="line-height:1.6">${pron(h)}越信任你，大事件的後果提示就說得越清楚：信任 40 以上看得到大方向，70 以上看得到實際機率。聊心事要信任 30 以上才有用。</div>`); };
 $('cap').onclick = () => { if (sheetT === 'hero') closeSheet(); else openSheet('hero', 'state'); };
-function openSheet(t, sb){ if (typeof closeHMenu === 'function') closeHMenu(); sheetT = t; if (t === 'quest' && ['ag', 'offer', 'due'].includes(sb)) { S.takeF = sb; sb = 'take'; } if (sb) sub[t] = sb; if (t === 'quest') $('dQuest').classList.remove('on'); if (t === 'office') $('dOffice').classList.remove('on'); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); renderSheet(); $('sheet').style.bottom = $('nav').offsetHeight + 'px'; sheetMax(); $('sheet').classList.add('on'); }
+function openSheet(t, sb){ if (typeof closeHMenu === 'function') closeHMenu(); sheetT = t; if (t === 'office' && sb && !SUBS.office.some(x => x[0] === sb)) sb = { main:'money', comp:'fame', wall:'gens', news:'fame', art:'fac9' }[sb] || 'fac9'; /* v19.10：舊的事務所頁名對到新頁 */ if (t === 'quest' && ['ag', 'offer', 'due'].includes(sb)) { S.takeF = sb; sb = 'take'; } if (sb) sub[t] = sb; if (t === 'quest') $('dQuest').classList.remove('on'); if (t === 'office') $('dOffice').classList.remove('on'); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); renderSheet(); $('sheet').style.bottom = $('nav').offsetHeight + 'px'; sheetMax(); $('sheet').classList.add('on'); }
 // v17.65：面板高度看內容，最高長到勇者卡下面（勇者卡一直看得到）
 function sheetMax(){ try { const c = $('actRow').getBoundingClientRect(), n = $('nav').getBoundingClientRect(); if (c.height && n.height) $('sheet').style.maxHeight = Math.max(240, (n.top - c.bottom - 8) / UIZ) + 'px'; } catch (e) {}  fixH(); }
 // v17.73 有分頁的面板（人際、花錢、事務所）：換分頁時高度不變，固定撐到最高（勇者卡下面）
@@ -1335,7 +1336,8 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         <div class="f14 mu">第 ${w.gen} 代・${esc(w.cls)}・Lv${w.lv}・${w.age} 歲</div>${w.happy != null ? `<span class="num s">${IC('心情', 1)}<b class="f16 ${hc}">幸福 ${w.happy}</b></span>` : ''}
         <div class="f14">${esc(w.why)}</div>${typeof wallAlbum === 'function' ? wallAlbum(w) : ''}</div></div>`; }).join('') + `<div class="wlk f14">${esc(h.rel || '')}</div><div class="pb wc2 now"><span class="wav">${pimg(h)}</span><div><div class="enm"><b class="f22">${esc(h.name)}</b><span class="pb ns etag y">現在</span></div><div class="f14 mu">第 ${h.gen} 代・${jobName(h)}・Lv${h.lv}・${Math.floor(h.age)} 歲</div></div></div></div>`;
   }
-  if (sheetT === 'office') {   // v17.68：事務所新版（design/ui/草圖_事務所.png）
+  if (sheetT === 'office') html += officeView(h);   // v19.10（K4-3）：事務所 6 頁（office9.js）
+  if (false) {   // v17.68：事務所新版（design/ui/草圖_事務所.png）
     const rk = rankOf(), nx = RANKS[rk + 1];
     if (SS('main')) {
       const req = nx ? rankReqL(rk + 1) : [];
@@ -1390,7 +1392,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${pushMsg ? `<div class="f14 dg">${esc(pushMsg)}</div>` : ''}
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v19.9</div>`;
+    html += `<div class="stFoot">勇者經紀人 v19.10</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });
@@ -1425,6 +1427,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
   B.querySelectorAll('[data-hx]').forEach(b => b.onclick = () => { hexSel = b.dataset.hx; renderSheet(); });
   B.querySelectorAll('[data-b]').forEach(b => b.onclick = () => buy(b.dataset.b));
   if (typeof bizBind === 'function') { bizBind(B); agentDraw(); }   // v19.9
+  if (typeof ofBind === 'function') ofBind(B);   // v19.10
   const pc = $('pcv'); if (pc) drawPortrait(pc);
   B.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { const k = b.dataset.up, l = S.office[k] || 0, c = officeCost(k, l); if (S.gold < c || l >= officeMax()) return; S.gold -= c; finAdd('office', -c); S.office[k] = l + 1; toast(`${OFFICE[k].n}升到 Lv${l + 1}`); renderAll(); });
   const cr = $('cutR'); if (cr) cr.oninput = () => { const v = +cr.value; S.cutNext = v === S.cut ? null : v; const t = $('cutT'); if (t) t.innerHTML = `抽成 ${S.cut}%${S.cutNext != null ? `<small class="mu">（下個月起 ${v}%）</small>` : ''}`; };   // v17.96：下個月才生效，信任也那時候才變

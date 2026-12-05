@@ -868,7 +868,7 @@ function pickHero(i){
   say(`你好！我是${h.name}，${CLS[h.cls].n}。聽說你會幫我安排一切？請多指教！`);
   ask('hello', '我們先從草原開始，可以嗎？', ['當然，慢慢來', '嗯', '別廢話，賺錢要緊'], {}, 2);
   S.plan = 1; save(); renderFeed(); renderAll();
-  if (typeof wipeNow !== 'undefined' && wipeNow) openPop(`<div class="f16" style="line-height:1.7">v19.9 改版第 8 批：可以跑業務了（案子 › 跑業務）：選一個對象，談案子、應酬或無酬協助，你本人出門幾天，帶回的案子 3 天內決定、可以試著談條件；點左上你的小頭像看經紀人能力（口才、人脈、眼光，做了就長，也能上課）；你出門時右下角有小窗，點了跟大畫面互換；案件簿改成線索板；很久沒顧的客戶會被對手拉走；地下勢力要先知道門路；商會會下採購單收購素材。存檔重新開始。</div>`, '新版本', IC('驚嘆', 2), true);
+  if (typeof wipeNow !== 'undefined' && wipeNow) openPop(`<div class="f16" style="line-height:1.7">v19.10 改版第 9 批：事務所改成 6 頁：設施（7 種，蓋和升級要施工幾天）、助理（貼徵人雇用，會自己搬貨加工、補藥水、賣素材、交委託、記帳、提醒；安全點可以請採集工）、寶物庫（撿到的寶物都放這裡，重複拿到會升級，在這裡挑給勇者帶）、名聲、收支（一年長條、月報）、歷代。事務所外面會照蓋了什麼多一些小東西。存檔重新開始。</div>`, '新版本', IC('驚嘆', 2), true);
 }
 // v18.44：體力、魔力藥水圖示（kenney-tiny-dungeon 09_06 綠、09_08 藍；血量藥水沿用「照顧」的紅藥水）
 if (typeof ART !== 'undefined' && ART.ui) Object.assign(ART.ui, {

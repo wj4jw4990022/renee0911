@@ -180,7 +180,8 @@ function simulate(dt){
   staTick(h, hr, dt);   // v17.94：體力照時數
   if (typeof hpMpTick === 'function') hpMpTick(h, hr, dt);   // v18.44：血量、魔力照時間慢慢回
   lzTick(h, hr); dayOutTick(h, hr); chaseTick(h, hr, performance.now());   // v18.7：夜間任務的白天
-  if (typeof bizTick === 'function') bizTick();   // v19.9：跑業務回來、搶客人、採購單
+  if (typeof bizTick === 'function') bizTick();
+  if (typeof officeTick === 'function') officeTick();   // v19.10：施工、助理、採集工、情報   // v19.9：跑業務回來、搶客人、採購單
   if (!offline && typeof lifeHour === 'function') lifeHour(h, hr);   // v17.102：每天一件小事、半天、相簿   // v17.87：收工後的休閒；v17.90：抓小偷
   if (S.evening) { if (S.evening.day !== S.day || offline) S.evening = null; else if (hr >= S.evening.at && S.evening.lines.length) { say(S.evening.lines.shift()); S.evening.at = hr + .4; } }
   if (!offline && mPhase(h) === 'camp' && hr >= 19.5 && hr < 21 && h.campMsg !== S.day) { h.campMsg = S.day; if (chance(.6)) say(campLine(h)); }
@@ -254,7 +255,7 @@ function catchUp(base){
 // v17.24（B4）清除前先把進度收進「清除前的進度」（設定 › 存檔可以找回），顯示偏好不清；
 //   只算 WIPE_AT 以前的存檔：全新裝置、或清除之後才存的雲端進度都不會被當成舊紀錄丟掉。
 //   ⚠ 要再清一次：WIPE_ID 和 WIPE_AT 一起改，WIPE_AT 設成「這個時間以前的存檔才清」。
-const WIPE_ID = 'w20261205v199', WIPE_AT = Date.parse('2026-12-06T03:00:00+08:00');   // v19.0（12/5 開發者「存檔可以刪」）：每一批改版都清一次，舊進度收進「清除前的進度」   // v18：新戰鬥系統，舊存檔（v 不是 3）全部歸 0（收進「清除前的進度」當備份）
+const WIPE_ID = 'w20261205v1910', WIPE_AT = Date.parse('2026-12-06T05:00:00+08:00');   // v19.0（12/5 開發者「存檔可以刪」）：每一批改版都清一次，舊進度收進「清除前的進度」   // v18：新戰鬥系統，舊存檔（v 不是 3）全部歸 0（收進「清除前的進度」當備份）
 const isOldSave = o => !o || o.v !== 3 || (o.lastSave || 0) < WIPE_AT;
 const ARCH_KEY = 'guyongzhe_arch';
 let wipeNow = false;

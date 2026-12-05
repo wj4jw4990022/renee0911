@@ -23,8 +23,8 @@ function heroGearView(h){ const g = gearOf(h), slot = (s, side) => { const it = 
   const L = ['head', 'body', 'hand', 'foot'], R = ['w', 'sub', 'acc', 'acc2'].filter(s => s !== 'sub' || subOf(h));
   const ch = (h.charms || []).slice(0, CHARM_MAX);
   return `<div class="pb ofc gdoll"><div class="gcol">${L.map(s => slot(s, 'l')).join('')}</div><div class="gmid"><span class="gbig">${pimg(h)}</span><button class="pb" data-b="hf_pw"><b class="f16">戰力 ${fmt(Math.round(power(h)))}</b></button></div><div class="gcol">${R.map(s => slot(s, 'r')).join('')}</div></div>
-    <div class="pb ofc"><div class="f14 mu" style="text-align:center">帶著的寶物（在村子裡才能換）</div><div class="gtr">${[0, 1, 2].map(i => { const k = ch[i], T0 = k && TREASURES[k]; return T0 ? `<button class="pb ns gtc" data-b="hf_charm" title="${esc(T0.n)}">${IC('寶物', 2)}<small>${esc(T0.n)}</small></button>` : `<button class="pb ns gtc e" data-b="hf_charm">＋</button>`; }).join('')}</div></div>
-    <div class="hf4"><button class="pb" data-b="hg_smith"><b>鐵匠</b><small>強化・打造 ›</small></button><button class="pb" data-b="hf_charm"><b>寶物庫</b><small>換寶物 ›</small></button><button class="pb" data-b="hf_pw"><b>能力</b><small>九種能力 ›</small></button></div>`; }
+    <div class="pb ofc"><div class="f14 mu" style="text-align:center">帶著的寶物（在村子裡才能換）</div><div class="gtr">${[0, 1, 2].map(i => { const k = ch[i], T0 = k && TREASURES[k]; return T0 ? `<button class="pb ns gtc" data-b="hg_vault" title="${esc(T0.n)}">${IC('寶物', 2)}<small>${esc(T0.n)}</small></button>` : `<button class="pb ns gtc e" data-b="hg_vault">＋</button>`; }).join('')}</div></div>
+    <div class="hf4"><button class="pb" data-b="hg_smith"><b>鐵匠</b><small>強化・打造 ›</small></button><button class="pb" data-b="hg_vault"><b>寶物庫</b><small>換寶物 ›</small></button><button class="pb" data-b="hf_pw"><b>能力</b><small>九種能力 ›</small></button></div>`; }
 // ---------- 勇者 → 人際：上面家人戀人、馬；下面認識的人（交情好的排前面） ----------
 const affWord = n => n.role === 'rival' ? ['cr', '勁敵'] : n.aff >= 85 ? ['cp', '摯友'] : n.aff >= 65 ? ['cg', '好朋友'] : n.aff >= 40 ? ['cb', '朋友'] : ['mu', '認識'];
 function heroPplView(h){ const mate = h.partner ? npc(h.partner) : null, hs = h.horse;
@@ -66,7 +66,7 @@ function schedView(h, acts){ const pol = S.autonomy || 'ask', PN = { mine:'由�
     <div class="f14 mu" style="text-align:center">藍＝${esc(h.name)}的工作　綠＝休假　紫＝約定　點空的月份排休息或挑委託</div>${acts}`; }
 function pageBtn(k){ const h = H(), [a, b, c] = k.split('_');
   if (a === 'hf') { if (b === 'pw') return statsPop(h), true; if (b === 'hex') return hexPop(h), true; if (b === 'ttl') { sub.hero = 'life'; S.lifeT = 'ach'; renderSheet(); return true; } sub.hero = b; renderSheet(); return true; }
-  if (a === 'hg') { if (b === 's') { gearPop(c); return true; } if (b === 'smith') { openSheet('gear', 'smith'); return true; } }
+  if (a === 'hg') { if (b === 's') { gearPop(c); return true; } if (b === 'vault') { openSheet('office', 'vault'); return true; } if (b === 'smith') { openSheet('gear', 'smith'); return true; } }
   if (a === 'hp') { if (b === 'n') { openNpcPop(k.slice(5)); return true; } if (b === 'all') { sub.hero = 'pplall'; renderSheet(); return true; } }
   if (a === 'al') { ALBP += b === 'n' ? 1 : -1; renderSheet(); return true; }
   return false; }

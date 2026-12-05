@@ -34,15 +34,17 @@ function bzTier(k){ const b = bzS(k), r = agLv('ren') - 2, inf = S.infamy || 0;
   if (t === 2 && inf >= 50 && ['guild', 'vil', 'noble', 'out'].includes(k)) t = 1;   // 惡-4：黑心起正派客戶不給機密案
   return t; }
 function bzLock(k){ if (k === 'mer' && rankOf() < 4) return '第 5 級開放'; if (k === 'noble' && (rankOf() < 8 || (S.infamy || 0) >= 70)) return (S.infamy || 0) >= 70 ? '不跟你往來' : '第 9 級開放'; if (k === 'under' && !S.ugKnow && !S.underworld) return '還不知道門路'; return ''; }
-function bzDays(k, a){ const B = BIZ[k]; return B.go * 2 + B.t[a === 'talk' ? 0 : a === 'wine' ? 1 : 2]; }
-function bzCost(k, a, g){ const B = BIZ[k]; return (a === 'help' ? 0 : B.cost[a === 'wine' ? 1 : 0]) + B.fare + (g && !giftHave() ? Math.round(B.cost[1] / 2) : 0); }
+const bzHost = (k, a) => a === 'wine' && (S.office.guest || 0) >= 1 && k !== 'under';   // v19.10（招待所 1 級）：應酬請客戶來住，不用出門
+function bzDays(k, a){ const B = BIZ[k]; if (bzHost(k, a)) return 0; return B.go * 2 + B.t[a === 'talk' ? 0 : a === 'wine' ? 1 : 2]; }
+function bzCost(k, a, g){ const B = BIZ[k]; return (a === 'help' ? 0 : B.cost[a === 'wine' ? 1 : 0]) + (bzHost(k, a) ? 0 : B.fare) + (g && !giftHave() ? Math.round(B.cost[1] / 2) : 0); }
 const giftHave = () => ['gift_cake', 'gift_wine', 'gift_flower'].find(k => (S.mat || {})[k] > 0);
 const dayTxt = d => d < 1 ? '半天' : `${Math.round(d * 2) / 2} 天`;
 // ---------- 出門（業-1）：你本人出門，那幾天不能陪他、聊心事、當面給指示 ----------
 function bizGo(k, a, g){ const h = H(); if (bzAway()) { toast('你已經在外面了'); return; } if (bzLock(k)) { toast(bzLock(k)); return; }
   const c = bzCost(k, a, g); if (S.gold < c) { toast('錢不夠'); return; }
   S.gold -= c; finAdd('biz', -c); let gk = null; if (g) { gk = giftHave(); if (gk) { S.mat[gk]--; if (!(S.mat[gk] > 0)) delete S.mat[gk]; } }
-  const d = bzDays(k, a); S.agOut = { k, a, g:g ? 1 : 0, gk, back:bzNow() + d, d };
+  const d = bzDays(k, a); S.agOut = { k, a, g:g ? 1 : 0, gk, back:bzNow() + d, d, host:bzHost(k, a) ? 1 : 0 };
+  if (S.agOut.host) { sys(`你請${BIZ[k].n}的人來招待所住一晚（花 ${c} 金）`); closeMission(); bizReturn(); return; }
   addMsg('me', `我去${BIZ[k].at}${BIZ_ACT[a]}，${dayTxt(d)}後回來`); sys(`你出門跑業務：${BIZ[k].n}・${BIZ_ACT[a]}（${dayTxt(d)}，花 ${c} 金）`);
   if (!offline && h && ['idle', 'rest', 'home'].includes(h.act) && chance(.5)) say(pickS([`${agName()}要出門啊？路上小心`, '你不在，我也會乖乖的啦', '帶點好吃的回來！']));
   closeMission(); renderAll(); }
@@ -50,7 +52,7 @@ function classGo(k){ if (bzAway()) { toast('你已經在外面了'); return; } c
   S.gold -= c; finAdd('biz', -c); S.agOut = { k:'class', sk:k, back:bzNow() + 1, d:1 }; sys(`你去上課：${AG_CLASS[k]}（1 天，花 ${c} 金）`); closeMission(); renderAll(); }
 function bizReturn(){ const o = S.agOut, h = H(); S.agOut = null; S.agSwap = 0;
   if (o.k === 'class') { agXp(o.sk, agXpNeed(agLv(o.sk)) * .4, true); ev('good', '上課', `${AG_CLASS[o.sk]}上完了，${AGN[o.sk]}經驗 +4 成`); renderAll(); return; }
-  const b = bzS(o.k), B = BIZ[o.k], mul = 1 + agLv('ren') * .08;
+  const b = bzS(o.k), B = BIZ[o.k], mul = (1 + agLv('ren') * .08) * (o.host ? 1.5 * ((S.office.kitchen || 0) >= 2 ? 1.2 : 1) : 1) * (o.k === 'noble' && S.vault && S.vault.elf ? 1 + .3 * S.vault.elf.lv : 1);
   b.v++; b.last = S.day;
   const g = ({ talk:4, wine:12, help:10 }[o.a] + (o.g ? 5 : 0)) * mul; b.a = clamp(b.a + g, 0, 100);
   if (o.a === 'wine') { agXp('ren', 25); agXp('kou', 5); } if (o.a === 'help') { agXp('ren', 15); if (o.k !== 'under' && o.k !== 'mer' && (S.infamy || 0) > 0) S.infamy = Math.max(0, S.infamy - 2); } if (o.g) agXp('ren', 8);
@@ -171,7 +173,7 @@ function bizView(h){ agS(); const sel = BZSEL, B = BIZ[sel.k], lk = bzLock(sel.k
   const trip = `<div class="pb ofc bztr"><div class="f14 mu bzc">這一趟：${esc(B.n)}（${esc(B.at)}）</div>
     <div class="smt">${Object.keys(BIZ_ACT).map(a => `<button class="pb${sel.a === a ? ' g' : ''}" data-bz="a_${a}">${BIZ_ACT[a]}</button>`).join('')}</div>
     <div class="bzgv"><span class="pb ns">${esc(B.n)}常給：${esc(B.gives)}</span><button class="pb${sel.g ? ' g' : ''}" data-bz="gift">＋送禮</button></div>
-    <div class="mtb"><div><span>要多久</span><b>${B.go ? `來回 ${dayTxt(B.go * 2)}＋` : ''}${{ talk:'談', wine:'應酬', help:'幫忙' }[sel.a]} ${dayTxt(d - B.go * 2)}</b></div><div><span>花多少</span><b>${sel.a === 'help' && !B.fare && !(sel.g && !gh) ? '只花時間' : `${fmt(c)} 金`}${sel.g ? (gh ? `（禮物用倉庫的${GIFT_N[gh]}）` : '（含禮物）') : ''}</b></div>
+    <div class="mtb"><div><span>要多久</span><b>${bzHost(sel.k, sel.a) ? '不用出門（請來招待所住一晚）' : `${B.go ? `來回 ${dayTxt(B.go * 2)}＋` : ''}${{ talk:'談', wine:'應酬', help:'幫忙' }[sel.a]} ${dayTxt(d - B.go * 2)}`}</b></div><div><span>花多少</span><b>${sel.a === 'help' && !B.fare && !(sel.g && !gh) ? '只花時間' : `${fmt(c)} 金`}${sel.g ? (gh ? `（禮物用倉庫的${GIFT_N[gh]}）` : '（含禮物）') : ''}</b></div>
     <div><span>會帶回</span><b>${sel.a === 'talk' ? `1 件案子（${TIER_N[bzTier(sel.k)]}，給什麼看對方）` : sel.a === 'wine' ? '交情大漲，常聽到消息' : '交情變好、惡名淡一點（你自己去幫忙）'}</b></div></div></div>`;
   const out = o ? `<div class="pb ofc f16 bzout">${o.k === 'class' ? `你在上課：${AG_CLASS[o.sk]}` : `你在${BIZ[o.k].at}${BIZ_ACT[o.a]}`}，還要 ${dayTxt(Math.max(.5, o.back - bzNow()))}回來</div>` : '';
   return `${back ? `<div class="bzbks">${back}</div>` : ''}<div class="bzg">${grid}</div>${out}${trip}<button class="pb bzgo au" data-bz="go" ${o || lk ? 'disabled' : ''}>${lk ? lk : o ? '你還在外面' : '出發'}</button>
@@ -217,6 +219,7 @@ function bizTick(){ if (!S || !H()) return;
       else if (!offline && h && hx(h, 'H') < .35 && h.wallet < 100 && chance(.03) && !$('mission').classList.contains('on')) bzPop(`${pSay(h, '老闆，我認識一些人……錢很好賺，就是不太乾淨。要我幫你牽線嗎？')}<div class="bzbt"><button class="pb" data-bz="ugk_n">當作沒聽到</button><button class="pb au" data-bz="ugk_y">先知道也好</button></div>`, '門路', '問號'); } } }
 // 案子做完（map.js resolveMission 呼叫）
 function bizAfter(h, o, win){ const b = bzS(o.bizK || 'guild'), nm = (o.n || '').replace(/^[^：]*：/, '');
+  if (win && typeof vaultAdd === 'function') { if (o.tier === 2) vaultAdd({ noble:'elf', mer:'scale', under:'crystal' }[o.bizK] || '', true); if (o.bizK === 'noble') vaultAdd('medal', true); }
   if (win) { b.a = clamp(b.a + 6 + (o.tier || 0) * 2, 0, 100); if (o.inf) infamyAdd(o.inf, `地下的案子「${nm}」`, true); if (o.fameX) { const f = 10 * ((o.tier || 0) + 1); addFame(f); ev('good', '名聲', `「${nm}」談好的名聲加倍（+${f}）`); } }
   else { b.a = Math.max(0, b.a - (o.tier === 2 ? 8 : 3)); if (o.inf) { addFame(-30); ev('bad', '出包', `地下的案子「${nm}」出包了，名聲大跌`); } }
   if (o.safe && (h.bedDays > 0 || !win)) { const m = 80 * ((o.tier || 0) + 1); S.gold += m; finAdd('biz', m); ev('good', '醫藥費', `照談好的，醫藥費客戶出（${m} 金）`); } }

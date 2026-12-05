@@ -471,6 +471,7 @@ function drawVillage(now){
       const nm = fName(b.k, b.i, st, hmS), F = BFRONT[nm], im = BFIMG[nm]; if (!F) return;
       const ix = Math.round(b.x + (b.w - F[0]) / 2), iy = gy - F[1]; b.r = [ix, iy, F[0], F[1]];
       if (im && im.complete) ctx.drawImage(im, ix, iy);
+      if (b.k === 'office' && typeof officeProps === 'function') officeProps(ix, iy, F[0], F[1], now);   // v19.10（設-5）：蓋了哪些設施，外面就多小東西
       if (b.k === 'smith') for (let i = 0; i < 3; i++) { const q = (now / 900 + i / 3) % 1; ctx.fillStyle = `rgba(210,210,210,${.55 - q * .55})`; ctx.fillRect(ix + 14 + Math.sin(q * 6) * 2, iy + 4 - q * 20, 3 + q * 3, 3 + q * 3); }
       if (b.k === 'stable' && h.horse && heroMap(h) === 'vil' && !(h.leg && h.leg.mode === 'horse') && !lzAt(h, 'horse')) drawRideSpr(ctx, 'horse_stand', ix + F[0] - 10, gy - 1, false);
       const label = b.k === 'home' ? `${h.name}${h.married ? '家' : '的家'}` : b.k === 'office' ? `${agName()}事務所` : sh ? sh.shop.slice(0, 4) : b.k === 'house' ? '' : b.n;
@@ -1967,7 +1968,7 @@ function tourApply(pl){
     if (champ && champ.ai != null) S.rivals[champ.ai].fame += 60;
     ev(place >= 2 ? 'good' : 'warn', '武鬥大會', `${h.name}${['首輪就被淘汰', '止步四強', '拿下亞軍'][place]}，名聲 +${fame}。冠軍是${champ.ag ? champ.ag + '的' : ''}${champ.n}`); }
   S.tourBet = 0;
-  S.tHist = S.tHist || []; S.tHist.push({ y, place, champ:(champ.ag ? champ.ag + '的' : '') + champ.n, me:place === 3, hero:h.name });
+  S.tHist = S.tHist || []; S.tHist.push({ y, place, champ:(champ.ag ? champ.ag + '的' : '') + champ.n, me:place === 3, hero:h.name }); if (place === 3 && typeof vaultAdd === 'function') vaultAdd('belt');
   news('good', `第 ${y} 年武鬥大會由${champ.me ? h.name : (champ.ag ? champ.ag + '的' : '') + champ.n}奪冠`);
   if (!offline) tourPop(y, log, place, champ, fame);
 }
