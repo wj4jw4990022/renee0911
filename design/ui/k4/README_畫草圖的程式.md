@@ -24,3 +24,4 @@
 - race.py：K4-6c 賽馬（接 log.py；馬用 art.js ride/horse_run_0 換色）
 - award.py：K4-6d 年度大賞（接 auction3.py 的爆炸框）
 - succ.py：K4-6e 接班候選人（接 log.py）
+- life.py：K4-6f 阿雷的一生（接 log.py；乙借用 legacy.py 的小卡）
