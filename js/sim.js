@@ -1466,7 +1466,7 @@ function runTour(st){
   [['rival', 0], ['rival2', 1]].forEach(([id, i]) => { const n = npc(id); if (n && n.alive) ppl.push({ n:n.name, ag:S.rivals[i].n, ai:i, P:P * rand(.85, 1.2) * clamp(1 + (S.rivals[i].fame - S.fame) / 2500, .85, 1.2) }); });
   const pool = [...TOUR_NAMES].sort(() => Math.random() - .5);
   while (ppl.length < 8) ppl.push({ n:pool.pop(), P:P * rand(.55, 1.15) });
-  let round = T0 && T0.ppl && typeof tourPpl === 'function' ? T0.ppl.map(x => ({ ...x, P:x.me ? P : P * x.k })) : ppl.sort(() => Math.random() - .5), place = 0, out = false, hurt = null; const log = [];
+  let round = T0 && T0.ppl && typeof tourPpl === 'function' ? T0.ppl.map(x => ({ ...x, P:x.me ? P : P * x.k })) : ppl.sort(() => Math.random() - .5), place = 0, out = false, hurt = null; const log = [], my = [];
   const RN = ['八強', '四強', '決賽'], m = [.9, 1, 1.15][st];
   for (let r = 0; r < 3; r++) {
     const next = [];
@@ -1474,7 +1474,7 @@ function runTour(st){
       const a = round[i], b = round[i + 1];
       if (a.me || b.me) {
         const o = a.me ? b : a, win = chance(clamp(.5 + (P * m - o.P) / (P * m + o.P) * 1.8, .05, .95));
-        log.push(`${RN[r]}：對上${o.ag ? o.ag + '的' : ''}${o.n}——${win ? '<b class="dg g">勝</b>' : '<b class="dg r">敗</b>'}`);
+        log.push(`${RN[r]}：對上${o.ag ? o.ag + '的' : ''}${o.n}——${win ? '<b class="dg g">勝</b>' : '<b class="dg r">敗</b>'}`); my.push({ r, n:o.n, ag:o.ag || '', win });
         if (win) { next.push(a.me ? a : b); place = r + 1; if (!offline && r < 2) say(o.ag ? pickS([`贏了${o.n}！${o.ag}的人臉都綠了`, `終於贏了${o.n}一次`]) : L('tWin')); if (!hurt && chance([0, .05, .15][st])) hurt = ['light', '比賽時挨了幾下重擊']; }
         else { next.push(o); out = true; if (!offline) say(L('tLose')); if (chance([.2, .4, .7][st])) hurt = [chance([0, .3, .6][st]) ? 'heavy' : 'light', `在武鬥大會${RN[r]}被${o.n}打傷`]; }
       } else next.push(chance(a.P / (a.P + b.P)) ? a : b);
@@ -1488,14 +1488,30 @@ function runTour(st){
   if (place === 3) { const g = 600 + rkx() * 400; TOUR_G = g; S.gold += g; h.wallet += Math.round(g * .2); adj('mood', 30); adj('trust', 8); remember('champ'); logLife(`第 ${y} 年武鬥大會冠軍`); wishHook('hero');
     if (S.tourBet) { S.gold += S.tourBet * 4; ev('good', '賭注', `你押的 ${fmt(S.tourBet)} 金變成 ${fmt(S.tourBet * 4)} 金`); }
     ev('good', '武鬥大會', `${h.name}拿下第 ${y} 年武鬥大會冠軍！獎金 ${fmt(g)} 金，名聲 +${fame}`); if (!offline) say(L('tChamp')); }
-  else { if (place === 2) { S.gold += 200 + rkx() * 120; logLife(`第 ${y} 年武鬥大會亞軍`); } adj('mood', place >= 2 ? 5 : -8);
+  let g2 = 0;
+  if (place < 3) { if (place === 2) { g2 = Math.round(200 + rkx() * 120); S.gold += g2; logLife(`第 ${y} 年武鬥大會亞軍`); } adj('mood', place >= 2 ? 5 : -8);
     if (champ && champ.ai != null) S.rivals[champ.ai].fame += 60;
     ev(place >= 2 ? 'good' : 'warn', '武鬥大會', `${h.name}${['首輪就被淘汰', '止步四強', '拿下亞軍'][place]}，名聲 +${fame}。冠軍是${champ.ag ? champ.ag + '的' : ''}${champ.n}`); }
   S.tourBet = 0;
   S.tHist = S.tHist || []; S.tHist.push({ y, place, champ:(champ.ag ? champ.ag + '的' : '') + champ.n, me:place === 3, hero:h.name }); if (place === 3 && typeof vaultAdd === 'function') vaultAdd('belt');
   news('good', `第 ${y} 年武鬥大會由${champ.me ? h.name : (champ.ag ? champ.ag + '的' : '') + champ.n}奪冠`);
-  if (!offline) tourPop(y, log, place, champ, fame); else S.tourRep = { y, log, place, champ, fame };   // v19.11：你不在時照樣比，回來看重播
+  if (!offline) tourPop(y, log, place, champ, fame); else S.tourRep = { y, log, place, champ, fame, my, gold:place === 3 ? TOUR_G : g2 };   // v19.20：記下每一場，回來一場一場重播   // v19.11：你不在時照樣比，回來看重播
 }
+// v19.20 重播（草圖 K4-6a 補 12/5 23:47 開發者「可以」）：你不在時比完的，回來三場先蓋著；一場一場翻（阿雷說一句）或直接看結果，翻完揭曉名次
+function tourReplay(R){ const h = H(), my = R.my, cn = (R.champ.ag ? R.champ.ag + '的' : '') + R.champ.n; let sh = 0; const said = [];
+  const fc = mm => { const n = (S.npcs || []).find(x => x.name === mm.n); return n ? `<img class="trf" src="${faceURL(n)}" alt="">` : `<span class="trf trq">${IC('戰力', 2)}</span>`; };
+  const line = mm => mm.win ? (mm.r === 2 ? L('tChamp') : mm.ag ? pickS([`贏了${mm.n}！${mm.ag}的人臉都綠了`, `終於贏了${mm.n}一次`]) : L('tWin')) : L('tLose');
+  const draw = () => { const done = sh >= my.length, B = $('trp'); if (!B) return;
+    const head = done ? `<div class="pb pres">${IC(['打叉', '銅牌', '銀牌', '金牌'][R.place], 3)}<div><b class="f22">${esc(h.name)}${['首輪淘汰', '止步四強', '拿下亞軍', '奪冠了！'][R.place]}</b><div style="color:#5a4650">${R.place === 3 ? '冠軍就是' + esc(h.name) : '冠軍是' + esc(cn)}</div></div></div>`
+      : `<div class="pb trh"><b>你不在的時候，${esc(h.name)}照樣比完了</b><div style="color:#5a4650">${sh ? `${TRN[sh - 1]}：${my[sh - 1].win ? '贏了！' : '輸了……'}要看下一場嗎？` : '結果還沒看——要一場一場看嗎？'}</div></div>`;
+    const rows = my.map((mm, i) => { const on = i < sh, cur = i === sh && sh > 0 && !done;
+      return `<div class="prw trr${on || cur ? '' : ' trc'}${cur ? ' trn' : ''}"><b class="trk">${TRN[mm.r]}</b><img class="trf" src="${faceURL(h)}" alt=""><b class="cr">VS</b>${on || cur ? fc(mm) : `<span class="trf trq"><b>？</b></span>`}<div class="trnm">${on || cur ? `<small>${esc(mm.ag || '外地')}</small><b>${esc(mm.n)}</b>` : '<b style="color:#5a4650">？？？</b>'}</div>${on ? `<b class="trw ${mm.win ? 'g' : 'r'}">${mm.win ? '勝' : '敗'}</b>` : ''}</div>`; }).join('');
+    const bub = said.length ? `<div class="pb trb">${esc(h.name)}：「${esc(said[said.length - 1])}」</div>` : '';
+    const btn = done ? `<div class="pb trh"><b>名聲 <span class="cg">+${R.fame}</span>${R.gold ? `　獎金 <span class="cg">+${fmt(R.gold)}</span>` : ''}</b></div>`
+      : `<div class="trbt"><button class="pb au" data-tr="1">${sh ? '翻開這場' : '一場一場看'}</button><button class="pb" data-tr="all">直接看結果</button></div>`;
+    B.innerHTML = head + rows + bub + btn; $('popOk').style.display = done ? '' : 'none';
+    B.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => { if (b.dataset.tr === 'all') { sh = my.length; said.length = 0; } else { said.push(line(my[sh])); sh++; } draw(); }); };
+  openPop(`<div id="trp"></div>`, `第 ${R.y} 年武鬥大會．重播`, '戰力'); draw(); }
 // ================= v9：年度勇者大賞 =================
 function yearAwards(){
   const h = H(), y = yr(), Y = curY(), n = Math.max(1, y.n), am = y.mood / n, ab = y.burn / n;

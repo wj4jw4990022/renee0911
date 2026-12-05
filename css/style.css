@@ -1424,3 +1424,18 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #end .agg2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; } #end .agg2 button { display:flex; flex-direction:column; align-items:center; padding:6px 2px; background-color:#fff; } #end .agg2 small { font-size:12px; color:var(--muted); }
 #end .agsw { flex:1; display:flex; flex-wrap:wrap; gap:6px; } #end .agsw button { width:32px; height:32px; padding:0; } #end .agsw button.on { box-shadow:0 0 0 3px #f7c94a; }
 #end .tgo { width:100%; min-height:52px; font-size:20px; background-color:#7cc85a; color:#fff; text-shadow:0 2px 0 #3f6a2a; }
+
+/* v19.20 武鬥大會重播（草圖 K4-6a 補） */
+#trp .trh { display:block; text-align:center; padding:8px 10px; background-color:#fffaf0; margin-bottom:8px; }
+#trp .trr { display:flex; align-items:center; gap:8px; padding:6px 10px; margin-bottom:6px; background-color:#fffaf0; border:2px solid #3f2631; border-radius:8px; }
+#trp .trr.trc { background-color:#d9c8a8; }
+#trp .trr.trn { border-color:#d8a02e; border-width:3px; }
+#trp .trk { width:34px; text-align:center; }
+#trp .trf { width:32px; height:32px; image-rendering:pixelated; border:2px solid #3f2631; border-radius:6px; background-color:#e8d0a0; display:inline-flex; align-items:center; justify-content:center; }
+#trp .trq { background-color:#a8977a; color:#fff6e0; }
+#trp .trnm { flex:1; display:flex; flex-direction:column; line-height:1.2; }
+#trp .trnm small { font-size:11px; color:#5a4650; }
+#trp .trw { width:28px; height:28px; border-radius:50%; border:2px solid #3f2631; color:#fff; display:flex; align-items:center; justify-content:center; }
+#trp .trw.g { background-color:#4f9a4f; } #trp .trw.r { background-color:#c0563f; }
+#trp .trb { display:block; text-align:center; padding:8px 10px; background-color:#ffffff; border-radius:12px; margin:4px 0 8px; }
+#trp .trbt { display:flex; gap:8px; } #trp .trbt .pb { flex:1; justify-content:center; padding:10px 6px; }

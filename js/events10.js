@@ -229,4 +229,4 @@ function ev10Tick(){ if (!S || !H() || S.e10Day === S.day) return; S.e10Day = S.
   try { poachTick(h); } catch (e) { console.error(e); } try { elderTick(h); exHeroLetter(); } catch (e) { console.error(e); }
   if (S.defPend && S.day > S.defPend.until) { S.defPend = null; S.queue = S.queue.filter(x => !x.defW); defenseRun(h); }
   if (S.tour && S.tour.delayed && !S.agOut && !offline && !S.q) { S.tour.delayed = 0; S.tour.wait = 1; ask('tStrat', '武鬥大會就要開始了……你覺得我該怎麼打？', ['穩穩打，別受傷', '全力以赴', '不惜代價，拿下冠軍'], {}, 1); }
-  if (S.tourRep && !offline && !S.agOut && !$('mission').classList.contains('on')) { const r = S.tourRep; S.tourRep = null; tourPop(r.y, r.log, r.place, r.champ, r.fame); } }
+  if (S.tourRep && !offline && !S.agOut && !$('mission').classList.contains('on')) { const r = S.tourRep; S.tourRep = null; if (r.my && r.my.length && typeof tourReplay === 'function') tourReplay(r); else tourPop(r.y, r.log, r.place, r.champ, r.fame); } }
