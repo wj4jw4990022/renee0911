@@ -71,9 +71,17 @@ const ym = d => `${Math.floor(d / 12) + 1} 年 ${d % 12 + 1} 月`;
 const pron = h => '他';   // v18.19（11/30 20:30 開發者）：不分男女，統一用「他」
 
 // ================= 訊息 =================
+// v19.36（定案草圖 07-03）：紀錄分隔線寫「時段・地點」：野外寫「森林 ①」、村子裡寫在哪棟（家寫「阿雷的家」）、大事寫事務所
+function locName(h){ try { if (!h) return ''; try { if (DR) return '事務所'; } catch (e) {}
+  const mp = typeof inVil === 'function' && inVil(h) ? 'vil' : typeof heroMap === 'function' ? heroMap(h) : 'vil';
+  if (mp !== 'vil') { const m = h.act === 'mission' && h.mission ? h.mission : null, z = m ? m.z : h.zone, c = m ? (m.cell || 0) : (h.cell || 0); return z >= 0 && ZONES[z] ? `${ZONES[z].n} ${'①②③④'[c] || ''}`.trim() : '野外'; }
+  const k = typeof V !== 'undefined' && V ? V.inside : null; if (k === 'home') return `${h.name}的家`; if (k === 'office') return '事務所';
+  if (k && typeof VLAY !== 'undefined') for (const L of VLAY) { const f = (L[1] || []).find(x => x[0] === k); if (f) return String(f[1]).replace(/^你的/, ''); }
+  return '村子'; } catch (e) { return ''; } }
 function addMsg(kind, text, tag){
   if (tag) { S.stat = S.stat || {}; S.stat[tag] = (S.stat[tag] || 0) + 1; if (/^自己|^自費/.test(tag) && S.hero) { const hb = S.hero.buys = S.hero.buys || []; hb.push({ d:S.day, t:text }); if (hb.length > 30) hb.shift(); } }
-  S.msgs.push({ k:kind, t:text, g:tag || '', d:S.day, hr:Math.round(hourOf() * 6) / 6 });
+  const M = { k:kind, t:text, g:tag || '', d:S.day, hr:Math.round(hourOf() * 6) / 6 }; if (kind === 'hero' || kind === 'me') M.loc = locName(H()); try { if (DR && DR.id) M.bg = DR.id; } catch (e) {}   // v19.36（定案草圖 07-03）：對話記地點；大事裡的話收成一張卡
+  S.msgs.push(M);
   if (S.msgs.length > 80) S.msgs.splice(0, S.msgs.length - 80);
   if (!offline) renderFeed(true);
 }

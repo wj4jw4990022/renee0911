@@ -48,6 +48,7 @@ function bigTick(){ if (!S || !S.bigQ || !S.bigQ.length || DR || S.agOut) return
 let DR = null;
 function bigOpen(no, ctx = {}){ const E = BIGT[no], h = H(); if (!E || DR) return; S.bigSeen = S.bigSeen || {};
   S.bigSeen[no] = S.day; DR = { no, E, ctx, r:0, step:'open', paused:S.paused }; S.paused = true;
+  DR.id = S.bigN = (S.bigN || 0) + 1; S.msgs.push({ k:'big', t:E.n.replace(/（.*?）/g, ''), id:DR.id, d:S.day, hr:Math.round(hourOf() * 6) / 6, loc:'事務所' });   // v19.36（定案草圖 07-03）：大事在紀錄裡收成一張卡
   let op = null; if (E.openBy && ctx.by && E.openBy[ctx.by]) op = E.openBy[ctx.by];
   if (!op && E.tone && chance(.4)) { const tg = hasT(h, 'brave') || hasT(h, 'hot') || hasT(h, 'proud') ? '熱血' : hasT(h, 'calm') || hasT(h, 'careful') ? '冷靜' : hasT(h, 'rash') ? '急躁' : hx(h, 'E') >= .65 ? '敏感' : null; if (tg && E.tone[tg]) op = E.tone[tg]; }
   if (!op && E.openF) { const fk = Object.keys(E.openF).find(k => (ctx.flags || []).includes(k)); if (fk || !E.open.length) op = pick(E.openF[fk || Object.keys(E.openF)[0]]); }   // v19.15

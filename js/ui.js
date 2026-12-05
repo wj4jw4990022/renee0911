@@ -74,8 +74,8 @@ function huntTxt(h){ if (h.zone < 0) return '打怪'; const Z = ZONES[h.zone], h
   if (hr >= 17.5) return '收工回家';
   if (heroMap(h) === 'vil') return hr < 7 ? '準備出門' : `走去${Z.n}`;
   const [x0, y0, x1, y1] = Z.rect; if (h.x < x0 - 2 || h.x > x1 + 14 || h.y < y0 - 2 || h.y > y1 + 2) return `走去${Z.n}`;
-  const tg = h.target; if (tg && tg.elite) return `在${Z.n}和精英怪對戰`;
-  return `在${Z.n}打${tg && tg.ph != null && MON_NAMES[h.zone] ? MON_NAMES[h.zone][monIdx(tg)] : Z.mon}`; }   // v17.107：寫正在打的那隻
+  const tg = h.target, at = `${Z.n} ${'①②③④'[h.cell || 0] || ''}・`; if (tg && tg.elite) return `${at}和強敵對戰`;   // v19.36（定案草圖 01-01）：寫成「森林 ①・打蘑菇怪」
+  return `${at}打${tg && tg.ph != null && MON_NAMES[h.zone] ? MON_NAMES[h.zone][monIdx(tg)] : Z.mon}`; }   // v17.107：寫正在打的那隻
 function chipsOf(h){
   const c = [];
   if (h.burn > 70) c.push(['r', '倦怠']); else if (h.burn > 45) c.push(['o', '有點倦']);
@@ -148,9 +148,9 @@ function renderTop(){
   if (['idle', 'rest', 'home', 'slack', 'drink', 'train', 'strike', 'side'].includes(h.act) && heroMap(h) !== 'vil' && !legTxt(h) && tourRound() < 0) at0 = '回村子的路上';   // v18.10：收工後人還在野外，不寫「在村子裡閒晃」「在家休息」
   if (mPhase(h) === 'work' && SCN && !SCN.off) { const c = scnCnt(); if (c && !at0.includes(c)) at0 += ' · ' + c; }   // v18.53：任務那行已經有進度就不再加   // v17.9：進度數字
   { const z = h.act === 'hunt' && h.zone >= 0 ? h.zone : -1, m = h.act === 'mission' && h.mission ? h.mission : null, at = at0; let extra = '';
-    if (z >= 0) { const d = danger(ratio(h, zD(z))); extra = ` · <span class="dg ${d.k}">${d.n}</span>`; }
-    else if (m && m.days > 1) { const pg = clamp(1 - (h.actDays - 1 + S.t / DAY_SEC) / m.days, 0, 1); extra = `<i class="apg"><b style="width:${Math.round(pg * 100)}%"></b></i>`; }
-    else if (m && m.z >= 0 && m.D && !['home', 'camp', 'back', 'prep'].includes(mPhase(m ? h : null) || '')) { const d = danger(ratio(h, m.D) * compMul(m.comp)); extra = ` · <span class="dg ${d.k}">${d.n}</span>`; }
+    if (m && m.days > 1) { const pg = clamp(1 - (h.actDays - 1 + S.t / DAY_SEC) / m.days, 0, 1); extra = `<i class="apg"><b style="width:${Math.round(pg * 100)}%"></b></i>`; }
+    { let me = $('meRow'); const o = S.agOut; if (!me) { me = document.createElement('div'); me.className = 'act'; me.id = 'meRow'; me.innerHTML = '<span class="pb" id="mew"><i class="hdot me"></i><span id="meT"></span></span>'; $('tcol').insertBefore(me, $('actRow')); }   // v19.36（定案草圖 02-08 二）：你出門時，資訊牌下面多一條「你：在哪做什麼」
+      me.hidden = !o; if (o && typeof BIZ !== 'undefined') $('meT').textContent = '你：' + (o.k === 'class' ? `上課：${AG_CLASS[o.sk]}` : `${BIZ[o.k].n}・${BIZ_ACT[o.a]}`); }
     setH($('act'), '勇者：' + esc(at) + extra); setH($('actI'), IC(actIc(h, at), 2)); $('ztag').style.display = 'none'; }
   drawFace($('face'), undefined, true);   // 表情泡泡放頭像右上角，不蓋臉
   if (typeof renderCaps === 'function') renderCaps();
@@ -159,31 +159,49 @@ function renderTop(){
 }
 let feedN = 0;
 const FF = [['hero', '對話', '說話'], ['ev', '動態', '驚嘆'], ['mail', '信', '近況']];   // v19.2：紀錄三個小標籤（K4-5c 甲）   // v17.58：篩選只放圖示
-const ffOk = m => { const f = ['hero', 'ev', 'mail'].includes(S.feedF) ? S.feedF : 'hero'; return f === 'hero' ? m.k === 'hero' || m.k === 'me' : f === 'mail' ? /信/.test(m.g || '') : m.k.startsWith('ev') && !/信/.test(m.g || ''); };
+const ffOk = m => { const f = ['hero', 'ev', 'mail'].includes(S.feedF) ? S.feedF : 'hero'; return f === 'hero' ? m.k === 'hero' || m.k === 'me' || m.k === 'big' : f === 'mail' ? /信/.test(m.g || '') : m.k.startsWith('ev') && !/信/.test(m.g || ''); };
+const bigOpenSet = new Set();
+// v19.36（定案草圖 07-03 甲、07-04 甲）：動態一件一格，左邊圖示照是什麼事
+function evIcon(m){ const g = (m.g || '') + (m.t || ''), h = H();
+  if (/強敵|魔王|精英|打倒/.test(m.g || '') && typeof monPic === 'function') { const z = h && h.zone >= 0 ? h.zone : 0; return monPic(z, 0, true, 28); }
+  const k = /改變|心裡話|個性|謹慎|好勝/.test(g) ? '心情' : /金|錢|收入|報酬|醫藥費|收支|薪水/.test(m.g || '') ? '金幣' : /朋友|交情|人際|戀|婚/.test(m.g || '') ? '人際' : /助理|加工|鐵匠|素材|打造|強化/.test(m.g || '') ? '鐵匠'
+    : /前代|歷代|祝賀|坐坐/.test(m.g || '') ? '歷代' : /名聲|口碑|醜聞/.test(m.g || '') ? '名聲' : /寶|禮物/.test(m.g || '') ? '寶物' : /受傷|生病|病|傷/.test(m.g || '') ? '生病' : /good/.test(m.k) ? '打勾' : '驚嘆';
+  return IC(k, 2); }
+const mailWho = m => { const t = m.t || '', w = t.match(/^(.+?)(?:寄來|從|留了)/); return w ? w[1] : (m.g || '信'); };
+const mailQ = m => { const q = (m.t || '').match(/「([\s\S]*)」/); return q ? q[1] : (m.t || ''); };
+function mailOpen(i){ const m = S.msgs[i]; if (!m) return; m.rd = 1; const who = mailWho(m).replace(/（.*?）/, ''), lines = mailQ(m).split(/(?<=[，。！？])/).filter(Boolean).reduce((a, x) => { if (a.length && (a[a.length - 1] + x).length <= 15) a[a.length - 1] += x; else a.push(x); return a; }, []);   // 點一封信：攤開一張信紙（定案草圖 07-03 甲：信），點一下收起
+  let d = $('ltrov'); if (!d) { d = document.createElement('div'); d.id = 'ltrov'; $('chat').appendChild(d); d.onclick = () => d.remove(); }
+  d.innerHTML = `<div class="ltr"><b class="ltt">${esc(who)}的信</b><div class="ltl">${esc(agName())}老闆：</div>${lines.map(l => `<div class="ltl">${esc(l)}</div>`).join('')}<div class="ltl lts">${esc(who)}</div></div>`; renderFeed(); }
 function renderFeed(){
-  const f = $('feed'); const atBottom = f.scrollHeight - f.scrollTop - f.clientHeight < 40;
-  setH($('ff'), FF.map(([k, n, ic]) => `<button class="pb fbtn${(['hero', 'ev', 'mail'].includes(S.feedF) ? S.feedF : 'hero') === k ? ' g' : ''}" data-ff="${k}" aria-label="${n}"><b>${n}</b></button>`).join(''));
-  $('ff').querySelectorAll('[data-ff]').forEach(b => b.onclick = () => { S.feedF = b.dataset.ff; renderFeed(); f.scrollTop = f.scrollHeight; });
-  const h = H(), list = S.msgs.filter(ffOk).slice(-50);
-  let askI = -1; if (S.q) for (let i = list.length - 1; i >= 0; i--) if (list[i].t === S.q.text) { askI = i; break; }
-  const qDup = askI >= 0 && !$('app').classList.contains('chatx');   // v17.23：下方提問框已經寫了同一句，收合時對話裡就不再重複
-  let pv = null; const per = m => m.hr == null ? '' : clockTxt(m.hr).split(' ')[0];   // v19.30（定案草圖 07-03 紀錄）：時段換了就插分隔線
-  f.innerHTML = list.map((m, i) => {
-    if (qDup && i === askI) return '';
-    let dv = ''; { const key = m.d + '|' + per(m); if ((m.k === 'hero' || m.k === 'me') && key !== pv && per(m)) dv = `<div class="mdiv">— ${m.d !== S.day && typeof ym === 'function' ? ym(m.d) + '・' : ''}${per(m)} —</div>`; if (m.k === 'hero' || m.k === 'me') pv = key; }
-    return dv + (() => {
-    if (m.k === 'hero') return `<div class="mrow"><span class="mav">${pimg(h)}</span><div class="msg hero${i === askI ? ' ask' : ''}">${esc(m.t)}</div></div>`;
-    if (m.k === 'me') return `<div class="msg me">${esc(m.t)}</div>`;
-    if (m.k === 'arep') { const op = arepOpen.has(m.d); return `<div class="msg arep" data-arp="${m.d}" role="button" aria-expanded="${op}"><div class="ah2"><b>${esc(m.t)}</b><span>${op ? '收合' : '展開 ›'}</span></div>${op ? `<div class="ar2">${(m.L || []).map(esc).join('<br>')}</div>` : `<div class="ar1">${esc((m.L || [])[0] || '')}</div>`}</div>`; }
-    if (m.k === 'sys') return `<div class="msg sys">${esc(m.t)}</div>`;
-    const gd = /good/.test(m.k), ic = /信/.test(m.g) ? '說明書' : gd ? '打勾' : '驚嘆';
-    return `<div class="msg ${m.k} evbox"><span class="evi">${IC(ic, 2)}</span><div class="evc">${m.hr != null ? `<span class="evtm">${m.d !== S.day && typeof ym === 'function' ? ym(m.d) + ' ' : ''}${per(m)}</span>` : ''}<div class="evb"><b>${esc(m.g)}</b>　${esc(m.t)}</div></div></div>`;
-    })();
-  }).join('');
-  f.querySelectorAll('[data-arp]').forEach(b => b.onclick = () => { const d = +b.dataset.arp, st = f.scrollTop; arepOpen.has(d) ? arepOpen.delete(d) : arepOpen.add(d); renderFeed(); f.scrollTop = st; });
+  const f = $('feed');
+  setH($('ff'), FF.map(([k, n, ic]) => `<button class="pb fbtn${(['hero', 'ev', 'mail'].includes(S.feedF) ? S.feedF : 'hero') === k ? ' g' : ''}${k === 'mail' && S.msgs.some(m => /信/.test(m.g || '') && !m.rd) ? ' nw' : ''}" data-ff="${k}" aria-label="${n}"><b>${n}</b></button>`).join(''));
+  $('ff').querySelectorAll('[data-ff]').forEach(b => b.onclick = () => { S.feedF = b.dataset.ff; renderFeed(); f.scrollTop = 0; });
+  const h = H(), FFk = ['hero', 'ev', 'mail'].includes(S.feedF) ? S.feedF : 'hero', all = S.msgs.map((m, i) => Object.assign({ i }, m)).filter(ffOk).slice(-60);
+  const per = m => m.hr == null ? '' : clockTxt(m.hr).split(' ')[0], when = m => m.d !== S.day ? (S.day - m.d === 1 ? '昨天' : typeof ym === 'function' ? ym(m.d) : '') : per(m);
+  let html = '';
+  if (FFk === 'hero') {   // 對話：同一段（同一天、同時段、同地點）照先後；段和段新的在上面
+    const segs = []; let cur = null;
+    all.forEach(m => { if (m.bg && m.k !== 'big') { const c = segs.length ? segs[segs.length - 1] : null; if (c && c.big === m.bg) c.L.push(m); return; }
+      const key = m.d + '|' + per(m) + '|' + (m.loc || ''); if (m.k === 'big') { cur = { key:'big' + m.id, head:m, L:[m], big:m.id }; segs.push(cur); cur = null; return; }
+      if (!cur || cur.key !== key) { cur = { key, head:m, L:[] }; segs.push(cur); } cur.L.push(m); });
+    const youSaid = id => { const L = S.msgs.filter(x => x.bg === id && x.k === 'me'); return L.length ? L[L.length - 1].t : ''; };
+    const row = m => m.k === 'hero' ? `<div class="mrow"><span class="mav">${pimg(h)}</span><div class="msg hero">${esc(m.t)}</div></div>` : `<div class="msg me">${esc(m.t)}</div>`;
+    let prevKey = null;
+    html = segs.reverse().map(sg => { const m = sg.head, dk = m.d + '|' + per(m) + '|' + (m.loc || ''), dv = dk !== prevKey ? `<div class="mdiv">— ${m.d !== S.day ? when(m) + '・' : ''}${per(m)}${m.loc ? '・' + esc(m.loc) : ''} —</div>` : ''; prevKey = dk;
+      if (sg.big) { const op = bigOpenSet.has(sg.big), ys = youSaid(sg.big);
+        return dv + `<div class="msg bigc" data-big="${sg.big}" role="button" aria-expanded="${op}"><b>大事：${esc(m.t)}　${op ? '收起' : '展開 ›'}</b><small>${ys ? `你選了「${esc(ys)}」` : '還沒談完'}</small></div>` + (op ? `<div class="bigl">${sg.L.slice(1).map(row).join('')}</div>` : ''); }
+      return dv + sg.L.map(row).join(''); }).join('') + (all.length ? '<div class="ffoot">往上滑看更早的日子</div>' : '');
+  } else if (FFk === 'ev') {
+    html = all.slice().reverse().map(m => `<div class="msg ${m.k} evbox"><span class="evi">${evIcon(m)}</span><div class="evc">${m.hr != null ? `<span class="evtm">${when(m)}</span>` : ''}<div class="evb">${esc(m.t)}</div></div></div>`).join('') + `<div class="ffoot">${esc(h.name)}做了什麼、變了什麼，都寫在這裡</div>`;
+  } else {
+    html = all.slice().reverse().map(m => `<div class="msg mailr${m.rd ? '' : ' nw'}" data-mail="${m.i}" role="button"><span class="evi">${IC('歷代', 2)}</span><div class="evc"><b>${esc(mailWho(m))}${m.rd ? '' : '<span class="mnew">新的</span>'}</b><small>「${esc(mailQ(m).length > 18 ? mailQ(m).slice(0, 18) + '…' : mailQ(m))}」</small></div></div>`).join('') || '<div class="ffoot">還沒有信</div>';
+  }
+  f.innerHTML = html;
+  f.querySelectorAll('[data-big]').forEach(b => b.onclick = () => { const d = +b.dataset.big, st = f.scrollTop; bigOpenSet.has(d) ? bigOpenSet.delete(d) : bigOpenSet.add(d); renderFeed(); f.scrollTop = st; });
+  f.querySelectorAll('[data-mail]').forEach(b => b.onclick = () => mailOpen(+b.dataset.mail));
   { const lm = [...S.msgs].reverse().find(m => m.k === 'hero' || m.k === 'me' || (m.k.startsWith('ev') && m.g !== '日記')), nw = S.msgs.length > (S.clineSeen || 0) && !$('app').classList.contains('chatx');   // v19.0：書籤上方留最近一句（K4-0）
     setH($('cline'), lm ? `${lm.k === 'hero' ? `<span class="mav">${pimg(h)}</span>` : IC(lm.k === 'me' ? '說話' : /good/.test(lm.k) ? '打勾' : '驚嘆', 2)}<span class="ct"><b>${esc(lm.k === 'hero' ? h.name : lm.k === 'me' ? agName() : lm.g)}</b>：${esc(lm.t)}</span><i class="cdot${nw ? ' on' : ''}"></i><span class="tri"></span>` : `<span class="ct mu">還沒有新的事</span><span class="tri"></span>`); }
-  if (atBottom || S.msgs.length !== feedN) f.scrollTop = f.scrollHeight;
+  if (S.msgs.length !== feedN) f.scrollTop = 0;   // 新的在上面
   feedN = S.msgs.length;
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
@@ -205,10 +223,10 @@ function renderReplies(){
 $('tOpen').onclick = () => openTalkMenu();
 $('bSet').onclick = () => { if (sheetT === 'set') closeSheet(); else openSheet('set'); };
 $('tcard').onclick = () => { if (sheetT === 'agent') closeSheet(); else openSheet('agent'); };   // v19.9（經-4）：點你的小頭像看經紀人資料
-$('cline').onclick = () => $('chX').onclick();
+$('cline').onclick = () => { $('chX').onclick(); $('feed').scrollTop = 0; };   // v19.36：新的在上面，拉起來先看最上面
 $('bVil').onclick = e => { e.stopPropagation(); if (V.pan != null && V.panT > performance.now()) { V.pan = null; V.drag = null; } else { const b = VSLOTS.find(x => x.k === 'office'); V.pan = b ? b.x : 300; V.panT = performance.now() + 1e9; } renderCaps(); };
 $('bMini').onclick = e => { e.stopPropagation(); cellCard('view'); };   // v19.4：小地圖＝換地方小卡同一套
-function renderCaps(){ const away = V.pan != null && V.panT > performance.now(); $('bVilT').textContent = away ? `去找${H().name}` : '回村子'; }
+function renderCaps(){ const away = V.pan != null && V.panT > performance.now(), o = S && S.agOut; $('bVilT').textContent = away ? `去找${H().name}` : o && typeof bzNow === 'function' ? (x => `回村子（還要${x.startsWith('半') ? '' : ' '}${x}）`)(dayTxt(Math.max(.5, o.back - bzNow()))) : '回村子'; }   // v19.36（定案草圖 02-08 二）：你出門時寫還要幾天
 function renderAll(){ renderTop(); renderArow(); renderReplies(); if (sheetT) renderSheet(); }
 $('bell').onclick = e => { e.stopPropagation(); const on = $('alerts').classList.toggle('open'); $('bell').classList.toggle('open', on); };
 $('chH').onclick = () => $('chX').onclick(); if (typeof S !== 'undefined' && S) S.clineSeen = S.clineSeen || 0;
@@ -1422,7 +1440,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${pushMsg ? `<div class="f14 dg">${esc(pushMsg)}</div>` : ''}
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v19.35</div>`;
+    html += `<div class="stFoot">勇者經紀人 v19.36</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });
