@@ -22,3 +22,4 @@
 - auction.py：K4-6b 拍賣會（接 log.py；月光項鍊用 equip.py 的 ticon）
 - auction3.py：K4-6b 主持人爆炸框泡泡＋三種時候（由 auction.py 改出，自己獨立一份）
 - race.py：K4-6c 賽馬（接 log.py；馬用 art.js ride/horse_run_0 換色）
+- award.py：K4-6d 年度大賞（接 auction3.py 的爆炸框）
