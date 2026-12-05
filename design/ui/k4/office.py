@@ -132,9 +132,7 @@ def page_a2(popup=None):
     g.paste(tl,(0,0),Image.composite(tl.split()[3],Image.new('L',g.size,0),mk))
     d.rectangle([X0+tw,RT+G(3),X1-tw,RT+G(6)],fill=P('#f49696'))   # 屋脊亮邊
     d.rectangle([X0-ex+G(2),TOPY-G(5),X1+ex-G(2),TOPY],fill=OUTC); d.rectangle([X0-ex+G(4),TOPY-G(4),X1+ex-G(4),TOPY-G(2)],fill=P('#784e2c'))   # 屋簷木條
-    for cx_ in ((X0+X1)//2-G(50),(X0+X1)//2+G(40)):   # 閣樓小窗（亮燈）
-        wb=(cx_-G(14),RT+G(18),G(28),G(26)); pbox(g,*wb,P('#fac846'),t=2,r=1,shadow=0,bevel=False)
-        d.rectangle([wb[0]+wb[2]//2-1,wb[1],wb[0]+wb[2]//2,wb[1]+wb[3]],fill=OUTC); d.rectangle([wb[0],wb[1]+wb[3]//2-1,wb[0]+wb[2],wb[1]+wb[3]//2],fill=OUTC)
+    # 12/5 16:22 開發者：用沒窗戶的版本（閣樓小窗拿掉）
     for yy in range(CH[1]+G(8),CH[1]+G(20),G(8)): d.rectangle([CH[0]+2,yy,CH[0]+CH[2]-3,yy+1],fill=P('#8b9bb4'))
     pbox(g,CH[0]-G(3),CH[1]-G(4),CH[2]+G(6),G(8),P('#8b9bb4'),t=2,r=0,shadow=0,bevel=False)
     FL=[[0,1],[2,3],[4,5,6]]; RM=[]; fy=TOPY+G(8)
