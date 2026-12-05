@@ -16,7 +16,7 @@ const TIPA = (n, nm, d) => { const t = TIP[n] || [nm || n, d || '']; return ` da
 const setH = (el, html) => { if (el && el._h !== html) { el._h = html; el.innerHTML = html; } };   // 一樣就不重畫（圖示是 data URL，重畫會閃）
 document.querySelectorAll('[data-ic]').forEach(e => { e.outerHTML = IC(e.dataset.ic, +(e.dataset.sc || 1)); });
 try { $('icWare').outerHTML = `<img class="ic" src="${CHEST_IMG.wood[0]}" width="32" height="32" alt="倉庫" draggable="false">`; } catch (e) {}   // v19.0：書籤「倉庫」用 Kenney 寶箱
-$('pGold').setAttribute('data-tip', '金幣|金庫|事務所現在有的錢'); $('pFame').setAttribute('data-tip', '名聲|名聲|勇者的名氣，越高委託越好');
+[['pGold', '金幣|金庫|事務所現在有的錢'], ['pFame', '名聲|名聲|勇者的名氣，越高委託越好']].forEach(([id, t]) => { const e = $(id); if (e) e.setAttribute('data-tip', t); });   // v19.12：pGold 第 2 批已拿掉，找不到不要整支停掉
 // 「正在做什麼」前面的圖示
 function actIc(h, t){
   if (/睡|休息|臥床|躺|擺爛|診所/.test(t)) return '休息';
@@ -187,7 +187,7 @@ $('bMini').onclick = e => { e.stopPropagation(); cellCard('view'); };   // v19.4
 function renderCaps(){ const away = V.pan != null && V.panT > performance.now(); $('bVilT').textContent = away ? `去找${H().name}` : '回村子'; }
 function renderAll(){ renderTop(); renderArow(); renderReplies(); if (sheetT) renderSheet(); }
 $('bell').onclick = e => { e.stopPropagation(); const on = $('alerts').classList.toggle('open'); $('bell').classList.toggle('open', on); };
-$('chH').onclick = () => $('chX').onclick(); S.clineSeen = S.clineSeen || 0;
+$('chH').onclick = () => $('chX').onclick(); if (typeof S !== 'undefined' && S) S.clineSeen = S.clineSeen || 0;
 $('chX').onclick = () => { const on = $('app').classList.toggle('chatx'); $('chX').textContent = '收合'; if (on) S.clineSeen = S.msgs.length; $('chT').textContent = on ? H().name : '最新動態'; if (!on) { S.feedF = 'all'; } renderFeed(); $('feed').scrollTop = $('feed').scrollHeight; };
 // v17.62 響應式：介面照螢幕寬度等比例縮放（以 390 寬為 1 倍，0.8～1.25）；地圖畫布本來就會自己撐滿，不縮放
 let UIZ = 1, UIK = .82;   // UIK：整體再縮小（手機上照草圖原尺寸太大）
@@ -1392,7 +1392,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${pushMsg ? `<div class="f14 dg">${esc(pushMsg)}</div>` : ''}
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v19.12</div>`;
+    html += `<div class="stFoot">勇者經紀人 v19.13</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });
