@@ -208,11 +208,11 @@ function lzPick(h){
   const X = hx(h, 'X'), O = hx(h, 'O'), C = hx(h, 'C'), w = h.wallet || 0, ok = n => n && n.alive && !n.dark && !['rival', 'rival2'].includes(n.role) && !((n.sick || 0) > S.day);
   if (h.sta < 25) return { k:'sleep' };
   const pt = h.partner && npc(h.partner), fr = S.npcs.filter(n => ok(n) && n.aff >= 50 && n.id !== h.partner), any = S.npcs.filter(ok);
-  const W = { chat:fr.length ? .5 + X * 1.5 + (hasP(h, 'social') ? .5 : 0) + dw(h, 'social') : 0,
+  const W = { chat:fr.length ? .5 + X * 1.5 + dw(h, 'social') : 0,
     date:ok(pt) && w >= 20 ? 1.2 + dw(h, 'romance') : 0,
     drink:w >= 30 ? .3 + (hasP(h, 'drinker') ? 1.5 : 0) + (h.mood < 35 ? .8 : 0) + (h.stress > 60 ? .6 : 0) : 0,
     tchat:w >= 15 && any.length ? .3 + X : 0, walk:.5 + (1 - X) * .6 + (h.trait === 'calm' ? .4 : 0),
-    fish:.3 + (1 - X) * .5 + (h.trait === 'lazy' ? .4 : 0), shop:w >= 60 && h.trait !== 'greedy' ? .3 + (h.goal === 'seiko' ? 1 : 0) : 0,
+    fish:.3 + (1 - X) * .5 + (hx(h, 'C') < .3 ? .4 : 0), shop:w >= 60 && hx(h, 'H') >= .3 ? .3 + (h.goal === 'seiko' ? 1 : 0) : 0,
     pray:.15 + (h.mood < 40 ? .8 : 0) + (h.stress > 60 ? .4 : 0), horse:typeof horseOk === 'function' && horseOk(h) ? .35 + (h.trait === 'calm' ? .3 : 0) : 0, kids:.2 + X * .6,
     guild:.25 + C * .3 + O * .3, stars:hourOf() >= 17 ? .2 + (1 - X) * .4 : 0,   /* v18.33：看星星只排在傍晚以後 */ arm:w >= 10 ? .05 + (h.trait === 'hot' ? .8 : 0) + X * .2 : 0,
     train:h.sta >= 40 ? .2 + C * .8 + (h.trait === 'hot' ? .4 : 0) + dw(h, 'status') * .5 : 0, read:.3 + (1 - X) * .5 + O * .5, sleep:h.sta < 45 ? .8 : .15 };
@@ -311,7 +311,7 @@ const nightJob = o => !!o && (!!o.ug || mWin(o)[0] >= 19);
 const DAY_OUT_BACK = 19.25;   // 最晚這時候回到村子（19:45 出門上工）
 function dayOutPlan(h){
   if (h.sta < 60 || h.health < 50 || (h.burn || 0) > 70 || (h.bedDays || 0) > 0 || S.weather === 'storm' || (h.goal === 'health' && h.sta < 75)) return null;
-  const p = .25 + (['hot', 'brave'].includes(h.trait) ? .2 : 0) + (h.trait === 'greedy' || h.goal === 'etf' ? .2 : 0) + (hx(h, 'C') - .5) * .4 - (h.trait === 'lazy' ? .3 : 0) - (h.goal === 'health' ? .15 : 0) + (h.sta - 60) / 200;
+  const p = .25 + (['hot', 'brave'].includes(h.trait) ? .2 : 0) + (hx(h, 'H') < .3 || h.goal === 'etf' ? .2 : 0) + (hx(h, 'C') - .5) * .4 - (hx(h, 'C') < .3 ? .3 : 0) - (h.goal === 'health' ? .15 : 0) + (h.sta - 60) / 200;
   if (!chance(clamp(p, .05, .8))) return null;
   for (let z = ownChoice() - 1; z >= 0; z--) { if (danger(ratio(h, zD(z))).i > 0) continue;   // 白天順便打：只去安全的區域
     const tg = missionTGo(h, { z }), end = Math.min(17.5, DAY_OUT_BACK - tg - .25); if (end - (7 + tg) >= 3) return { z, end }; }
@@ -441,7 +441,7 @@ function drawVillage(now){
   vilHits = [];
   const shops = S.npcs.filter(n => n.alive && n.shop).slice(0, 4), homeO = { own:h.house ? 1 : 0, mar:h.married ? 1 : 0, kid:h.child ? 1 : 0 };
   VSLOTS.forEach(b => { const sh = b.k === 'house' ? shops[b.i] : null, st = stageOf();
-    const nm = b.k === 'telepad' ? (teleOpen() ? 'telepad' : 'lot') : b.k === 'office' ? ((S.infamy || 0) >= 60 ? 'office_dark' : 'office_' + Math.max(1, Math.min(4, st))) : b.k === 'home' ? 'home_' + (homeO.kid ? 3 : homeO.mar ? 2 : homeO.own ? 1 : 0) : b.k === 'house' ? (sh ? 'shop_' : 'house_') + b.i : b.k;
+    const nm = b.k === 'telepad' ? (teleOpen() ? 'telepad' : 'lot') : b.k === 'office' ? 'office_' + Math.max(1, Math.min(4, st)) : b.k === 'home' ? 'home_' + (homeO.kid ? 3 : homeO.mar ? 2 : homeO.own ? 1 : 0) : b.k === 'house' ? (sh ? 'shop_' : 'house_') + b.i : b.k;
     if (b.iso !== nm) isoPlace(b, nm);
     const [x, y, w, hh] = b.r; if (x > cam.x + hw + 30 || x + w < cam.x - hw - 30) { if (b.k !== 'house') vilHits.push({ r:b.r, k:b.k }); return; }
     if (b.k === 'gate') { drawIso(ctx, 'post', b.ax, V_ROAD + 1, 'day'); nameTag(ctx, b.n, b.ax, V_ROAD - 26, 'npc'); vilHits.push({ r:b.r, k:b.k }); return; }
@@ -618,7 +618,7 @@ function drawThings(now, view){
     // v17.45：勇者在同一區打怪、走到 60 以內：頭上冒「驚訝」、轉過來、往勇者踏兩步；走遠（90 以外）才重來
     if (hz && Math.abs(h.x - e.x) < 60 && ELS.e !== e) { ELS.e = e; ELS.t = now; } else if (ELS.e === e && !(hz && Math.abs(h.x - e.x) < 90)) ELS.e = null;
     const seen = ELS.e === e, p = seen ? (now - ELS.t) / 1000 : 0, left = seen ? h.x < e.x : true, ox = seen ? (left ? -1 : 1) * Math.round(Math.min(1, p / .5) * 4) : 0, hop = seen && ((p > .08 && p < .2) || (p > .3 && p < .42)) ? -1 : 0;
-    ctx.fillStyle = `rgba(242,193,78,${a})`; ctx.beginPath(); ctx.ellipse(e.x + ox, e.y + 4, monHalf(zoneMon(e.z)) + 4, 5, 0, 0, 7); ctx.fill(); drawMonster(ctx, zoneMon(e.z), e.x + ox, e.y + 4 + hop, 'idle', Math.floor(now / 200) % 4, true, left);
+    ctx.fillStyle = `rgba(242,193,78,${a})`; ctx.beginPath(); ctx.ellipse(e.x + ox, e.y + 4, monHalf(zoneMon(e.z)) + 4, 5, 0, 0, 7); ctx.fill(); drawMonster(ctx, lvType(e.z, 3), e.x + ox, e.y + 4 + hop, 'idle', Math.floor(now / 200) % 4, true, left);
     if (seen && p < 1.8) emoAt('驚訝', e.x + ox, e.y + 4 - monH(zoneMon(e.z)) - 2, now - ELS.t); }
   if (ELX && ZONES[ELX.e.z].map === view) { const X = ELX, e = X.e, left = h.x < e.x, d = left ? 1 : -1, fx = hfxOn(h, now, 2); let kind = 'idle', f = Math.floor(now / 200) % 4, dx = 0, a = 1;
     if (fx && fx.tg === e) { const p = Math.max(0, now - fx.t) / 1000;
@@ -626,7 +626,7 @@ function drawThings(now, view){
       else if (p > .3 && p < .55) { kind = 'hurt'; f = p < .42 ? 1 : 0; dx = d * 2; }
       else if (fx.hurt && p > .65 && p < .9) { kind = 'attack'; f = Math.min(2, Math.floor((p - .65) / .08)); } }
     else if (X.win && X.r >= 3) a = 0;
-    if (a > 0) { ctx.globalAlpha = a; ctx.fillStyle = `rgba(242,193,78,${.3 * a})`; ctx.beginPath(); ctx.ellipse(e.x + dx, e.y + 4, monHalf(zoneMon(e.z)) + 4, 5, 0, 0, 7); ctx.fill(); drawMonster(ctx, zoneMon(e.z), e.x + dx, e.y + 4, kind, f, true, left); ctx.globalAlpha = 1; } }
+    if (a > 0) { ctx.globalAlpha = a; ctx.fillStyle = `rgba(242,193,78,${.3 * a})`; ctx.beginPath(); ctx.ellipse(e.x + dx, e.y + 4, monHalf(zoneMon(e.z)) + 4, 5, 0, 0, 7); ctx.fill(); drawMonster(ctx, lvType(e.z, 3), e.x + dx, e.y + 4, kind, f, true, left); ctx.globalAlpha = 1; } }
   if (mt.lost && ZONES[mt.lost.z].map === view) { const l = mt.lost, P = PXP['#b07a4a|lost'] || (PXP['#b07a4a|lost'] = { seed:'px#b07a4a|lost', name:'', sex:'m', age:30, _cloth:'#b07a4a' });   // v18.57：迷路的旅人改成褐色斗篷的 Kenney 小人＋疑惑泡泡（原本藍色方塊）
     const ph = (now / 1000) % 8, k = ph < 3 ? ph / 3 : ph < 4 ? 1 : ph < 7 ? 1 - (ph - 4) / 3 : 0, mv = ph < 3 || (ph >= 4 && ph < 7);   // 左右慢慢走來走去（各 3 秒、停 1 秒）
     drawSprite(ctx, P, Math.round(l.x - 6 + 12 * k), l.y, false, now, { moving:mv, left:ph >= 4 && ph < 8, scale:1, noEmo:true }); emoAt('疑惑', Math.round(l.x - 6 + 12 * k), l.y - 20, now); }
@@ -761,7 +761,7 @@ function mapClick(x, y){
   }
   const mt = S.mt || {};
   if (mt.caravan && Math.hypot(x - CARX, y - 144) < 18) return openCaravan();
-  if (mt.elite && ZONES[mt.elite.z].map === view && Math.hypot(x - mt.elite.x, y - mt.elite.y) < 16) return toast(`精英${ZONES[mt.elite.z].mon}王：在${ZONES[mt.elite.z].n}打怪時可能遇上，打贏有大獎，打輸可能重傷`);
+  if (mt.elite && ZONES[mt.elite.z].map === view && Math.hypot(x - mt.elite.x, y - mt.elite.y) < 16) return toast(`${ELITE_N[mt.elite.z]}：在${ZONES[mt.elite.z].n}打怪時可能遇上，打贏有大獎，打輸可能重傷`);
   if (mt.lost && ZONES[mt.lost.z].map === view && Math.hypot(x - mt.lost.x, y - mt.lost.y) < 14) return toast(`迷路的旅人：讓${h.name}去${ZONES[mt.lost.z].n}打怪就有機會找到他`);
   if ((mt.chests || []).some(c => ZONES[c.z].map === view && Math.hypot(x - c.x, y - c.y) < 12)) return toast(`寶箱：去那一區打怪時有機會打開`);
   if (x >= CAP.x0 && x <= CAP.x1) return toast('王都：事務所任務的大客戶和武鬥大會都在這裡');
@@ -786,7 +786,7 @@ function mapTick(){
   if (mt.caravan && S.day > mt.caravan.until) mt.caravan = null;
   mt.chests = mt.chests.filter(c => c.z <= tz);
   if (mt.chests.length < 3 && chance(.1)) { const z = near(); mt.chests.push({ z, ...rp(z) }); }
-  if (!mt.elite && chance(.04)) { const z = Math.min(tz, bz + (chance(.5) ? 1 : 0)); mt.elite = { z, until:S.day + ri(4, 8), ...rp(z) }; if (!offline) ev('warn', '精英怪', `${ZONES[z].n}出現了精英${ZONES[z].mon}王，打贏有大獎，但很危險`); }
+  if (!mt.elite && chance(.04)) { const z = Math.min(tz, bz + (chance(.5) ? 1 : 0)); mt.elite = { z, until:S.day + ri(4, 8), ...rp(z) }; if (!offline) ev('warn', '精英怪', `${ZONES[z].n}出現了${ELITE_N[z]}，打贏有大獎，但很危險`); }
   if (!mt.lost && chance(.035)) { const z = near(); mt.lost = { z, until:S.day + ri(3, 6), ...rp(z) }; if (!offline) ev('warn', '迷路', `聽說有旅人在${ZONES[z].n}迷路了`); }
   if (!mt.caravan && chance(.04)) { const tk = Object.keys(TREASURES).filter(k => TREASURES[k].z <= tz && !H().charms.includes(k));
     mt.caravan = { until:S.day + ri(2, 4), t:tk.length ? pick(tk) : null }; if (!offline) ev('good', '商隊', '一支遠方來的商隊在草原紮營，點地圖上的商隊可以逛逛'); }
@@ -810,8 +810,8 @@ function huntThings(h){
     ev('good', '救人', `${h.name}在${Z.n}找到迷路的旅人，對方塞了 ${g} 金當謝禮`); if (!offline) say(pickS(['找到迷路的人了，還好沒事', '他說他已經在裡面繞三天了'])); }
   if (mt.elite && mt.elite.z === z && chance(.25)) { const e0 = mt.elite; mt.elite = null;
     const EF = eliteFight(h, z), win = EF.cleared;   // v18：真的打（普通怪 4 倍血、1.5 倍攻擊）
-    const res = () => { if (win) { const g = Math.round(Z.gold * 30); earn(g); gainExp(Z.exp * 12 * EXP_X); addFame(8); remember('elite', { n:Z.mon }); if (typeof dexAdd === 'function') dexAdd(ZONES.indexOf(Z), 'e'); ev('good', '精英怪', `${h.name}在${Z.n}打倒了精英${Z.mon}王！拿到 ${fmt(g)} 金`); logLife(`打倒${Z.n}的精英${Z.mon}王`); if (!offline) say(pickS(['精英怪被我打倒了！', '剛剛那隻好大……但我贏了'])); giveChest(h, Math.min(2, rollChestT(z) + 1), z, `從精英${Z.mon}王身上`); gainKey(1); matElite(h, z); }
-    else if (EF.light || EF.heavy || EF.nd) injure(EF.heavy || EF.nd ? 'heavy' : 'light', `在${Z.n}被精英${Z.mon}王打傷`); else { h.hp = Math.max(.05, EF.hp); ev('warn', '精英怪', `${h.name}打不過${Z.n}的精英${Z.mon}王，先撤了`); }
+    const res = () => { if (win) { const g = Math.round(Z.gold * 30); earn(g); gainExp(Z.exp * 12 * EXP_X); addFame(8); remember('elite', { n:ELITE_N[z] }); if (typeof dexAdd === 'function') dexAdd(ZONES.indexOf(Z), 'e'); ev('good', '精英怪', `${h.name}在${Z.n}打倒了${ELITE_N[z]}！拿到 ${fmt(g)} 金`); logLife(`打倒${Z.n}的${ELITE_N[z]}`); if (!offline) say(pickS(['精英怪被我打倒了！', '剛剛那隻好大……但我贏了'])); giveChest(h, Math.min(2, rollChestT(z) + 1), z, `從${ELITE_N[z]}身上`); gainKey(1); matElite(h, z); }
+    else if (EF.light || EF.heavy || EF.nd) injure(EF.heavy || EF.nd ? 'heavy' : 'light', `在${Z.n}被${ELITE_N[z]}打傷`); else { h.hp = Math.max(.05, EF.hp); ev('warn', '精英怪', `${h.name}打不過${Z.n}的${ELITE_N[z]}，先撤了`); }
     if (win) h.hp = Math.max(.05, EF.hp); };
     if (!offline) { eliteDuel(h, e0, win, res); return true; }   // v17.45：當場演完再出結果
     res(); if (!win) return true; }
@@ -2112,7 +2112,7 @@ function pickMode(h, fromX, toX){
   const dist = Math.abs(toX - fromX); if (dist < 60) return 'walk';
   const far = Math.max(fromX, toX) > CAP.x1 + 20;
   if (teleOpen() && far && dist > 900 && S.gold >= TELE_FEE * 4) return 'tele';
-  const thrift = h.goal === 'etf' || h.trait === 'greedy', fancy = h.goal === 'seiko', health = h.goal === 'health';
+  const thrift = h.goal === 'etf' || hx(h, 'H') < .3, fancy = h.goal === 'seiko', health = h.goal === 'health';
   if (h.horse && !((h.horse.hurt || 0) > S.day) && !(health && dist < 500)) return 'horse';
   const lo = Math.min(fromX, toX), hi = Math.max(fromX, toX), coachOk = lo <= COACH_A() + 4 && hi >= COACH_B() - 10 && h.wallet >= COACH_FARE;
   if (coachOk && (fancy || dist > 700 || (!thrift && dist > 450))) return 'coach';
@@ -2212,7 +2212,7 @@ function travelMonthly(h){
   h.trM = 0;
   if (h.horse && h.horse.by === 'you') return;   // v17.102：你送的馬，飼料由事務所付（life.js horseMonthly）
   if (h.horse) { if (h.wallet >= HORSE_FEED) { h.wallet -= HORSE_FEED; trPay(h, HORSE_FEED); } else { h.horse = null; ev('warn', '賣馬', `${h.name}養不起馬，只好把馬賣了`); if (!offline) say('……馬賣掉了，以後又要走路了'); } return; }
-  const want = h.goal === 'etf' ? h.wallet >= 2600 : h.goal === 'health' ? h.wallet >= 1800 : h.wallet >= 900 + (h.trait === 'greedy' ? 600 : 0);
+  const want = h.goal === 'etf' ? h.wallet >= 2600 : h.goal === 'health' ? h.wallet >= 1800 : h.wallet >= 900 + (hx(h, 'H') < .3 ? 600 : 0);
   if (want && chance(.25)) { h.wallet -= HORSE_PRICE; trPay(h, HORSE_PRICE); h.horse = typeof newHorse === 'function' ? newHorse('self') : { since:S.day, name:'栗子' }; /* v18.19：自己買的馬也有名字（原本賽馬顯示 undefined） */ ev('good', '買馬', `${h.name}用自己的錢買了一匹馬（${HORSE_PRICE} 金），以後出門快多了`); if (!offline) say(pickS(['我買馬了！以後通勤快好多', '存了好久，終於有自己的馬了'])); }
 }
 function trLine(){ const h = H(); if (!h || !(h.trSpent > 0)) return ''; return `<div class="k" style="font-size:12px;margin-top:6px">${h.name}自己付的交通費（車資、養馬）：這個月 ${fmt(h.trM || 0)} 金，累計 ${fmt(h.trSpent)} 金${h.horse ? ' · 有一匹馬' : ''}</div>`; }
@@ -2277,7 +2277,7 @@ function staRate(h, hr){ const a = h.act;
   if (a === 'dying' || h.leg) return 0;
   if (staSleep(h, hr)) return 3;
   if (['rest', 'bed', 'slack', 'strike'].includes(a)) return 2.5;
-  if (a === 'hunt') return hr >= 7 && hr < 17.5 ? (h.trait === 'lazy' ? -2.85 : -3.5) : 0;
+  if (a === 'hunt') return hr >= 7 && hr < 17.5 ? (hx(h, 'C') < .3 ? -2.85 : -3.5) : 0;
   if (a === 'train') return hr >= 9 && hr < 17 ? -3 : 0;
   if (a === 'side') return hr >= 9 && hr < 17 ? -2 : 0;
   if (a === 'drink') return .5;
@@ -2551,7 +2551,7 @@ function calStrip(h, eta){
       if (it.kind === 'offer' && en <= yCol) offersBefore++;
       add(st, len, it.n, k, late || tour); });
     const done = yr().mis, need = quotaNeed(), cur = h.act === 'mission' && h.mission && !h.mission.ag && h.actDays - 1 <= yCol ? 1 : 0;
-    if (done < need && done + offersBefore + cur < need) warn.push(`年度配額可能不夠：今年完成 ${done}/${need} 件，年底前排到的委託 ${offersBefore + cur} 件`);
+    if (false && done + offersBefore + cur < need) warn.push(`年度配額可能不夠：今年完成 ${done}/${need} 件，年底前排到的委託 ${offersBefore + cur} 件`);
     let head = '', marks = '';
     for (let c = 0; c < N; c++) { const mo = (mo0 + c) % 12, y = Math.floor((d0 + c) / 12) + 1;
       head += `<div class="cm${c === 0 ? ' now' : ''}"><i>${mo === 0 || c === 0 ? y + '年' : ''}</i><b>${mo + 1}月</b></div>`;

@@ -14,7 +14,7 @@ function revealOne(h, why){
   const km = S.day - h.born, early = h.hexEarly || (h.hexEarly = []);
   const k = Object.keys(HEX).filter(x => km < HEX_REVEAL[x] && !early.includes(x) && !(x === 'H' && h.revealed)).sort((a, b) => HEX_REVEAL[a] - HEX_REVEAL[b])[0];
   if (k) { early.push(k); ev('good', '心裡話', `${why}，你發現${h.name}其實是個「${hexWord(k, h.hex[k]).replace(/^比較/, '')}」的人`); return true; }
-  const d = h.desEarly || 0; if (d < 3 && km < DES_REVEAL[d]) { h.desEarly = d + 1; ev('good', '心裡話', `${why}，你知道了${h.name}最在乎的事：「${DESIRES[h.des[d]].n}」`); return true; }
+  const d = h.desEarly || 0; if (d < 2 && km < DES_REVEAL[d]) { h.desEarly = d + 1; ev('good', '心裡話', `${why}，你知道了${h.name}最在乎的事：「${DESIRES[h.des[d]].n}」`); return true; }
   return false;
 }
 function revealGoal(h, why){
@@ -30,8 +30,8 @@ const DQ = [
   { id:'zone', am:1, c:h => h.act === 'hunt' && h.zone >= 0 && h.zone + 1 <= topZ() && zoneOpen(h.zone + 1) && ratio(h, zD(h.zone + 1)) >= .85 && (hx(h, 'O') > .5 || h.trait === 'brave' || dw(h, 'curiosity')),
     t:h => `今天想去${ZONES[h.zone + 1].n}試試，可以嗎？`, o:['去吧', '照原本的', '你自己決定'], def:2,
     r:[h => { startHunt(h.zone + 1); adj('trust', 1); adj('mood', 3); }, h => { adj('mood', dw(h, 'independence') ? -4 : -1); if (dw(h, 'independence')) adj('trust', -1); }, h => { if (chance(.5)) startHunt(h.zone + 1); adj('trust', 1); }] },
-  { id:'tired', am:1, c:h => h.act === 'hunt' && h.sta < 45, t:() => '今天好累……可以休息一天嗎？', o:['休息吧', '撐一下', '只打半天'], def:h => h.trait === 'lazy' ? 0 : 2,
-    r:[h => { goHome(); setAct('rest'); adj('trust', 2); adj('mood', 3); }, h => { adj('stress', 4); adj('trust', -2); if (h.trait === 'lazy') adj('mood', -4); }, h => { h.halfDay = S.day; adj('trust', 1); }] },
+  { id:'tired', am:1, c:h => h.act === 'hunt' && h.sta < 45, t:() => '今天好累……可以休息一天嗎？', o:['休息吧', '撐一下', '只打半天'], def:h => hx(h, 'C') < .3 ? 0 : 2,
+    r:[h => { goHome(); setAct('rest'); adj('trust', 2); adj('mood', 3); }, h => { adj('stress', 4); adj('trust', -2); if (hx(h, 'C') < .3) adj('mood', -4); }, h => { h.halfDay = S.day; adj('trust', 1); }] },
   { id:'sharpen', am:1, c:h => h.wpn >= 1 && (h.sharp || 0) <= S.day && chance(.5), t:() => '劍有點鈍了，可以拿去磨嗎？（80 金）', o:['去磨吧', '再撐一下'], def:1,
     r:[h => { if (S.gold < 80) { say('……事務所好像沒錢了'); return; } S.gold -= 80; finAdd('shop', -80); h.sharp = S.day + 3; adj('trust', 1); say('磨好了，砍起來順多了'); }, h => { adj('trust', -1); }] },
   { id:'meal', am:1, c:() => true, t:() => '今天早餐想吃好一點，可以嗎？（20 金）', o:['吃吧，我請', '你自己付', '吃簡單點'], def:1,
@@ -47,7 +47,7 @@ const DQ = [
   { id:'rival', am:1, c:h => h.lv >= 8 && S.rivals && S.rivals.length, t:() => `聽說${S.rivals[0].n}的勇者最近很紅……我是不是輸給他了？`, o:['你比他強', '別管別人', '那就更努力'], def:1,
     r:[h => { adj('mood', 4); adj('stress', -2); }, h => { adj('stress', -3); }, h => { adj('stress', 3); gainExp(expNeed(h.lv) * .03); adj('mood', hx(h, 'C') > .55 ? 2 : -3); }] },
   // ---- 早上（v17.104 補） ----
-  { id:'rain', am:1, c:h => h.act === 'hunt' && chance(.3), t:() => '外面在下雨……今天還要出門嗎？', o:['帶傘出門', '今天休息', '下雨天怪比較少，去吧'], def:h => h.trait === 'lazy' || hx(h, 'C') < .4 ? 1 : 0,
+  { id:'rain', am:1, c:h => h.act === 'hunt' && chance(.3), t:() => '外面在下雨……今天還要出門嗎？', o:['帶傘出門', '今天休息', '下雨天怪比較少，去吧'], def:h => hx(h, 'C') < .3 || hx(h, 'C') < .4 ? 1 : 0,
     r:[h => { adj('mood', -1); }, h => { goHome(); setAct('rest'); adj('mood', 3); adj('trust', 1); }, h => { gainExp(expNeed(h.lv) * .02); if (chance(.1)) injure('light', '雨天路滑跌了一跤'); }] },
   { id:'pot', am:1, c:h => h.act === 'hunt' && h.lv >= 3 && (h.pots || 0) < 1, t:() => '藥水用完了，可以先買一瓶再出門嗎？（30 金）', o:['買吧', '省著點'], def:0,
     r:[h => { if (S.gold < 30) { say('……事務所好像沒錢了'); return; } S.gold -= 30; finAdd('shop', -30); h.pots = Math.min(POT_MAX, (h.pots || 0) + 1); adj('trust', 1); }, h => { adj('stress', 3); }] },
@@ -97,7 +97,7 @@ const DQ = [
     r:[h => { h.lzWant = { day:S.day, k:'read' }; adj('mood', 5); adj('stress', -5); }, h => { h.lzWant = { day:S.day, k:'train' }; adj('mood', dw(h, 'family') ? -7 : -4); }] },
   { id:'groom', pm:1, c:h => typeof horseOk === 'function' && horseOk(h), t:h => `${h.horse.name}今天好像有點累，我想幫牠刷刷毛`, o:['去吧', '早點睡'], def:0,
     r:[h => { h.horse.bond = Math.min(100, (h.horse.bond || 0) + 4); adj('mood', 2); h.lzWant = { day:S.day, k:'horse' }; }, h => { h.lzWant = { day:S.day, k:'sleep' }; }] },   // v18.33：答應就去馬廄照顧馬
-  { id:'dice', pm:1, c:h => (h.wallet || 0) >= 100 && (hx(h, 'C') < .45 || h.trait === 'lazy'), t:() => '酒館有人在擲骰子，我想玩兩把……', o:['玩一點點就好', '不准賭', '你自己的錢你決定'], def:2,
+  { id:'dice', pm:1, c:h => (h.wallet || 0) >= 100 && (hx(h, 'C') < .45 || hx(h, 'C') < .3), t:() => '酒館有人在擲骰子，我想玩兩把……', o:['玩一點點就好', '不准賭', '你自己的錢你決定'], def:2,
     r:[h => { const w = chance(.45) ? 30 : -30; h.wallet = Math.max(0, h.wallet + w); adj('mood', w > 0 ? 4 : -2); h.lzWant = { day:S.day, k:'drink' }; },
        h => { adj('mood', -3); if (dw(h, 'independence')) adj('trust', -2); },
        h => { const w = chance(.45) ? 60 : -60; h.wallet = Math.max(0, h.wallet + w); adj('mood', w > 0 ? 6 : -5); h.lzWant = { day:S.day, k:'drink' }; say(w > 0 ? '贏了！今天手氣真好' : '……輸光了，下次不玩了'); }] },
@@ -140,8 +140,8 @@ function dqPlan(h){
 function cmdTol(h){ const e = h.entrust ? 1 : 0;   // v17.103：託付之後比較有主見，能忍的次數 -1
   if (dw(h, 'independence') || hx(h, 'A') < .35 || ['hot', 'proud'].includes(h.trait)) return 1; if (hx(h, 'A') > .65) return 5 - e; return 3 - e; }
 function cmdOptions(h){
-  if (h.act === 'mission') return [['cheer', '加油', '心情']];
-  if (h.act === 'hunt') return [['retreat', '撤退回村', '村子'], ['zone', '換一區', '往上'], ['breath', '休息一下', '休息'], ['cheer', '加油', '心情']];
+  if (h.act === 'mission') return [['cheer', '加油', '心情'], ['tac', '方針', '危險']];
+  if (h.act === 'hunt') return [['retreat', '撤退回村', '村子'], ['zone', '換一區', '往上'], ['breath', '休息一下', '休息'], ['cheer', '加油', '心情'], ['tac', '方針', '危險']];
   if (lzFree(h)) return [['l:tavern', '去酒館', '酒窖'], ['l:friend', '去找朋友', '人際'], ['l:sleep', '回家睡', '休息'], ['l:train', '去練劍', '訓練室']];
   if (['idle', 'rest', 'home', 'train'].includes(h.act)) return [['d:rest', '回家休息', '休息'], ['d:train', '去練劍', '訓練室'], ['cheer', '加油', '心情']];
   return [];
@@ -152,10 +152,22 @@ function openCmd(){
   openPop(body, `叫${h.name}…`, '互動', 1);
   $('mBox').querySelectorAll('[data-cmd]').forEach(b => b.onclick = () => { closeMission(); doCmd(b.dataset.cmd); });
 }
+// v19.0：戰術方針（D7）：叮嚀一句，聽不聽看個性和信任；一直叫他拚壓力會漲，叫謹慎的人拚他不高興
+function tacPick(){ const h = H();
+  openPop(`${pSay(h, `現在是「${TAC_N[h.tac === 1 ? 1 : h.tac === -1 ? 2 : 0]}」`)}<div class="cmdg">${[[1, '這次保守一點', '休息'], [0, '照你的習慣', '心情'], [-1, '這次拚一點', '危險']].map(([v, n, ic]) => `<button class="pb ns cmdb" data-tac="${v}">${IC(ic, 2)}<b class="f16">${n}</b></button>`).join('')}</div>`, '方針', '互動', 1);
+  $('mBox').querySelectorAll('[data-tac]').forEach(b => b.onclick = () => { closeMission(); const v = +b.dataset.tac;
+    const ok = hasT(h, 'loyal') || (!(hasT(h, 'calm') || hasT(h, 'rash') || hasT(h, 'curious')) || chance(.5)) && heeds();
+    if (!ok) { h.tac = 0; say(pickS(['我照我的習慣就好', '放心，我知道分寸', '我自己看著辦'])); renderAll(); return; }
+    h.tac = v;
+    if (v === -1) { adj('stress', 3); if (hasT(h, 'careful')) { adj('mood', -4); say('……好啦，我盡量'); } else say(pickS(['好，拚了！', '包在我身上'])); }
+    else if (v === 1) say(pickS(['好，我小心一點', '嗯，不勉強']));
+    else say('好，照平常那樣');
+    renderAll(); }); }
 function doCmd(k){
   const h = H(); if (h.cmdDay !== S.day) { h.cmdDay = S.day; h.cmdN = 0; }
   h.cmdN++; const over = h.cmdN - cmdTol(h);
   if (over > 0) { adj('mood', -3 * over); adj('trust', -2 * over); sorryMark(h, 2 * over); say(pickS(['你很囉嗦耶……', '讓我自己決定好嗎', '又來了？我知道啦', '……不要一直叫我'])); renderAll(); return; }
+  if (k === 'tac') { tacPick(); return; }
   if (k === 'cheer') { if (h.cheerDay === S.day) { say('知道啦，我會加油的'); return; } h.cheerDay = S.day; adj('mood', 2); say(pickS(['好！', '交給我吧', '嘿嘿，有你在真好'])); renderAll(); return; }
   const p = h.trust >= 70 ? 1 : h.trust >= 40 ? .7 : .35, pp = p - (dw(h, 'independence') ? .15 : 0);
   if (!chance(pp)) { adj('mood', -1); say(pickS(['我想自己決定', '……不要', '現在這樣比較好', '你不用管我啦'])); renderAll(); return; }
@@ -223,13 +235,13 @@ const LZ_TALK = {
   drink:{ pre:h => revealGoal(h, '喝到一半說溜嘴'), t:'啊……我剛剛是不是說太多了？你會笑我嗎？', o:['不會，我幫你', '先喝吧', '想太多了'],
     r:[h => { adj('trust', 3); adj('mood', 3); say('……謝謝你'); }, h => { adj('mood', 1); }, h => { adj('mood', -4); adj('trust', -1); say('……喔'); }] },
   stars:{ t:'欸，你當初為什麼想開事務所？', o:['想讓勇者過好日子', '為了賺錢啊', '因為遇到你'],
-    r:[h => { adj('trust', 4); adj('mood', 2); say('……原來是這樣'); }, h => { if (h.trait === 'greedy') { adj('mood', 2); say('哈哈，我也是'); } else { adj('mood', -3); say('……喔，這樣啊'); } }, h => { adj('mood', 5); adj('trust', 2); say('突、突然講這個幹嘛啦'); }] },
+    r:[h => { adj('trust', 4); adj('mood', 2); say('……原來是這樣'); }, h => { if (hx(h, 'H') < .3) { adj('mood', 2); say('哈哈，我也是'); } else { adj('mood', -3); say('……喔，這樣啊'); } }, h => { adj('mood', 5); adj('trust', 2); say('突、突然講這個幹嘛啦'); }] },
   arm:{ t:'你在旁邊幫我加油的話，我一定贏！', o:['加油！你最強！', '輸了也沒關係', '我賭你贏 20 金'],
     r:[(h, z) => { z.cheer = 1; say('好！看我的！'); }, (h, z) => { adj('stress', -2); say('嗯，放輕鬆打'); }, (h, z) => { z.cheer = 1; if (S.gold >= 20) z.bet = 20; say('你都賭了，我不能輸！'); }] },
   horse:{ t:h => `${(h.horse || {}).name || '牠'}的毛好亂，一起幫牠刷吧？`, o:['好，我刷這邊', '你刷就好，我看著'],
     r:[h => { if (h.horse) h.horse.bond = Math.min(100, (h.horse.bond || 0) + 5); adj('mood', 3); say('兩個人刷快多了！'); }, h => { if (h.horse) h.horse.bond = Math.min(100, (h.horse.bond || 0) + 1); }] },
   pray:{ t:'你都祈禱什麼？', o:['祈禱你平安回來', '生意興隆', '不告訴你'],
-    r:[h => { adj('trust', 3); adj('mood', 4); say('……我會的'); }, h => { adj('mood', h.trait === 'greedy' ? 2 : -1); }, h => { adj('mood', 1); say('小氣'); }] },
+    r:[h => { adj('trust', 3); adj('mood', 4); say('……我會的'); }, h => { adj('mood', hx(h, 'H') < .3 ? 2 : -1); }, h => { adj('mood', 1); say('小氣'); }] },
   kids:{ t:'小孩說長大也要當勇者耶，我要跟他們說什麼？', o:['說你打怪的故事', '叫他們好好讀書', '讓他們摸摸你的劍'],
     r:[h => { pfAdd(h, 1); adj('mood', 3); say('好，那我講打野豬那次！'); }, h => { adj('mood', 1); say('哈哈，你好像老師'); }, h => { adj('mood', 4); say('小心喔，很重的'); }] },
   guild:{ t:'公會的人說最近有個不錯的委託，要不要去問問看？', o:['去問問看', '今天先休息'],
@@ -403,8 +415,8 @@ function endorseAsk(h, it){
 QH.endorse = function(i){
   const h = H(), o = h.mission; if (!o || o.ag !== 'endorse') return;
   if (i <= 0) return;
-  if (i === 1) { if (chance(Math.min(.9, .5 + S.fame / 2000))) { o.gold = Math.round(o.gold * 1.5); sys('（商會答應了）'); if (h.trait === 'greedy') adj('mood', 5); } else { o.gold = Math.round(o.gold * 1.2); sys('（商會殺價，最後談成 1.2 倍）'); } }
-  if (i === 2) { if (chance(Math.min(.6, .15 + S.fame / 4000))) { o.gold = Math.round(o.gold * 2.5); sys('（商會咬牙答應了！）'); if (h.trait === 'greedy') adj('mood', 5); if (dw(h, 'independence')) adj('mood', -8); }
+  if (i === 1) { if (chance(Math.min(.9, .5 + S.fame / 2000))) { o.gold = Math.round(o.gold * 1.5); sys('（商會答應了）'); if (hx(h, 'H') < .3) adj('mood', 5); } else { o.gold = Math.round(o.gold * 1.2); sys('（商會殺價，最後談成 1.2 倍）'); } }
+  if (i === 2) { if (chance(Math.min(.6, .15 + S.fame / 4000))) { o.gold = Math.round(o.gold * 2.5); sys('（商會咬牙答應了！）'); if (hx(h, 'H') < .3) adj('mood', 5); if (dw(h, 'independence')) adj('mood', -8); }
     else { affAdd('guild', -3); h.mission = null; setAct('rest'); ev('bad', '談判破裂', '商會覺得你開價太離譜，代言取消了'); } }
 };
 
@@ -482,7 +494,6 @@ const ACH = [
   { k:'elite', n:'第一次打倒精英怪', t:'精英獵人', c:() => Object.keys(S.dex || {}).some(k => k.endsWith('_e')), g:300 },
   { k:'champ', n:'武鬥大會冠軍', t:'武鬥王', c:() => (S.tHist || []).some(t => t.me), f:30 },
   { k:'safe', n:'一年沒有受傷', t:'不倒翁', c:h => S.day - (h.lastHurt ?? h.born) >= 12 && S.day - h.born >= 12, g:200 },
-  { k:'art3', n:'簽滿 3 位旗下藝人', t:'大經紀人', c:() => AR().length >= 3, f:20 },
   { k:'forge', n:'鍛造到 +10', t:'神兵持有者', c:h => (h.wf || 0) >= 10, f:40 },
   { k:'rich', n:'事務所存款 10 萬', t:'大富翁', c:() => S.gold >= 100000, f:20 },
   { k:'gen3', n:'傳承到第三代', t:'傳承者', c:() => S.gen >= 3, g:1000 },
@@ -656,7 +667,7 @@ function lifeTick(h){   // sim.js dayStart（月初）呼叫
   try { achTick(h); } catch (e) { console.error(e); }
   try { defenseTick(h); } catch (e) { console.error(e); }
   if (offline) return;
-  try { if (moNow() === 2) draftOpen(); } catch (e) { console.error(e); }
+  // v19.0：選秀取消
   try { raceTick(h); } catch (e) { console.error(e); }
   try { auctionTick(h); } catch (e) { console.error(e); }
   try { interviewTick(h); } catch (e) { console.error(e); }
@@ -740,7 +751,7 @@ const BOND = [
       if (chance(Math.min(1, (n.aff >= 75 ? 1 : .6) + .3))) { adj('trust', 5); say(`謝謝老闆……我去了！`); wedding(n); }
       else { adj('mood', -10); affAdd(n.id, -5); ev('warn', '求婚', `${n.name}說還沒準備好，拒絕了${h.name}的求婚`); say('……戒指先收著吧'); } } },
 ];
-function bondDesire(h, why){ const km = S.day - h.born, d = h.desEarly || 0; if (d < 3 && km < DES_REVEAL[d]) { h.desEarly = d + 1; ev('good', '心裡話', `${why}，你知道了${h.name}最在乎的事：「${DESIRES[h.des[d]].n}」`); return true; } return false; }
+function bondDesire(h, why){ const km = S.day - h.born, d = h.desEarly || 0; if (d < 2 && km < DES_REVEAL[d]) { h.desEarly = d + 1; ev('good', '心裡話', `${why}，你知道了${h.name}最在乎的事：「${DESIRES[h.des[d]].n}」`); return true; } return false; }
 function sorryMark(h, t){ if (!h || !(t > 0)) return; const o = h.sorry && S.day - h.sorry.d <= 1 ? h.sorry.t : 0; h.sorry = { d:S.day, t:Math.round((o + t) * 10) / 10 }; }
 const entrustP = h => h && h.entrust ? .05 : 0;
 const bondOpen = (h, b) => h.trust >= b.need;
@@ -835,7 +846,7 @@ function pickHero(i){
   say(`你好！我是${h.name}，${CLS[h.cls].n}。聽說你會幫我安排一切？請多指教！`);
   ask('hello', '我們先從草原開始，可以嗎？', ['當然，慢慢來', '嗯', '別廢話，賺錢要緊'], {}, 2);
   S.plan = 1; save(); renderFeed(); renderAll();
-  if (typeof wipeNow !== 'undefined' && wipeNow) openPop(`<div class="f16" style="line-height:1.7">遊戲換成新的戰鬥系統：勇者有了十種能力（攻擊、血量、防禦、速度、爆擊、閃避、連擊、回復、格擋），怪物有血、會跳傷害數字，轉職有 10 條路、每條路有自己的技能，裝備變成 7 格。<br>舊的進度、歷代和相簿已經收起來（設定 › 存檔看得到），這一局從頭開始。</div>`, '新版本', IC('驚嘆', 2), true);
+  if (typeof wipeNow !== 'undefined' && wipeNow) openPop(`<div class="f16" style="line-height:1.7">v19.0 改版第 1 批：旗下藝人、選秀、年度配額、任務頭目拿掉了；對手不再出招，只比三家名聲；勇者的個性換成新的 8 種，人生目標、在乎的事、特點也換新；撤退和喝藥水照個性；點勇者可以叮嚀「方針」；心情、壓力、信任改寫一句話。<br>舊的進度已經收起來（設定 › 存檔看得到），這一局從頭開始。</div>`, '新版本', IC('驚嘆', 2), true);
 }
 // v18.44：體力、魔力藥水圖示（kenney-tiny-dungeon 09_06 綠、09_08 藍；血量藥水沿用「照顧」的紅藥水）
 if (typeof ART !== 'undefined' && ART.ui) Object.assign(ART.ui, {

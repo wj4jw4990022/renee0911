@@ -193,7 +193,7 @@ function forgeItem(slot){ const h = H(), it = gearOf(h)[slot]; if (!it || (it.f 
 
 // v18.54：勇者自己強化（不用卷軸）。武器優先，再挑強化最少的；錢要夠多才捨得（看人生目標），素材從倉庫拿
 function heroForge(h, spare, off){ const g = gearOf(h), sm = typeof npc === 'function' ? npc('chen') : null; if (sm && !sm.alive) return;
-  const m = { cert:1.5, slash:1.5, health:2, filial:2.5, seiko:3, etf:4 }[h.goal] || 2;
+  const m = { cert:1.5, slash:1.5, health:2, filial:2.5, seiko:3, etf:4, shop:3 }[h.goal] || 2;
   const L = ['w', 'body', 'head', 'hand', 'foot', 'acc', 'acc2', 'sub'].filter(sl => g[sl] && (g[sl].f || 0) < 10)
     .sort((a, b) => (g[a].f || 0) + (a === 'w' ? -.5 : 0) - ((g[b].f || 0) + (b === 'w' ? -.5 : 0)));
   for (const sl of L) { const it = g[sl], p = forgeP(it), need = forgeNeed(it); if (forgeLack(need) || spare() < p * m) continue;
@@ -256,7 +256,7 @@ const MAT_N = [['史萊姆黏液', '蜂蜜', '野豬牙', '稻草'], ['蘑菇孢
   ['章魚墨汁', '海星碎片', '魚鱗', '蟹殼'], ['萬年雪', '冰狼毛皮', '雪怪的毛', '冰晶碎片'], ['小惡魔角', '魔眼', '黑鐵碎片', '暗黑魔法書頁']];
 const MAT_TIER = ['弱', '普通', '偏強', '強敵'];
 const MAT_TP = [[3, 5, 7, 12], [8, 14, 20, 30], [22, 37, 52, 80], [40, 65, 90, 145], [65, 110, 155, 240], [90, 150, 210, 330], [95, 155, 220, 345]];   // 賣價（照強弱），約那隻怪金幣的四成
-const MAT_EN = ['金色野豬牙', '哥布林首領的金耳環', '法老護符', '礦工頭燈', '魚人王的鱗片', '雪怪王之心', '黑騎士的徽章'], MAT_EP = [60, 150, 400, 700, 1200, 1600, 1700];
+const MAT_EN = ['金穗稻草', '蛛后的毒牙', '法老護符', '符文核心', '螃蟹王的金鉗', '永凍冰晶', '禁忌魔導書'], MAT_EP = [60, 150, 400, 700, 1200, 1600, 1700];
 const MAT_BN = ['魔王的骸骨', '深淵結晶'], MAT_BP = [3000, 8000];
 const MAT_DROP = [.15, .15, .2, .2], MAT_ELITE = .01, POT_DROP = .02;   // 自己的素材（弱、普通 15%，偏強、強敵 20%）；強敵另外 1% 精英素材；所有怪 2% 血量藥水
 const MAT_CAP0 = 30, MAT_UP = [500, 1500, 3000, 5000, 8000];   // 倉庫一開始 30 格（同種一格），每次擴充 +10 格
@@ -272,7 +272,7 @@ const scrSlots = it => SCR_SLOTS[it.c || 0];
 const matName = k => k[0] === 's' ? SCR_N[+k.slice(1)] : k[0] === 'e' ? MAT_EN[+k.slice(1)] : k[0] === 'b' ? MAT_BN[+k.slice(1)] : MAT_N[matZI(k)[0]][matZI(k)[1]];
 const matPrice = k => k[0] === 's' ? SCR_PRICE[+k.slice(1)] : k[0] === 'e' ? MAT_EP[+k.slice(1)] : k[0] === 'b' ? MAT_BP[+k.slice(1)] : MAT_TP[matZI(k)[0]][matTier(...matZI(k))];
 const matRare = k => k[0] === 'e' || k[0] === 'b' || k === 's2';
-const matSrc = k => k[0] === 's' ? '打怪偶爾掉；精英怪、魔王比較會掉' : k[0] === 'e' ? `${ZONES[+k.slice(1)].n}・精英${ZONES[+k.slice(1)].mon}王（強敵偶爾也會掉）` : k[0] === 'b' ? (k === 'b0' ? '骸骨魔王' : '深淵魔王') : `${ZONES[matZI(k)[0]].n}・${MON2[matZI(k)[0]][matZI(k)[1]][0]}掉的`;
+const matSrc = k => k[0] === 's' ? '打怪偶爾掉；精英怪、魔王比較會掉' : k[0] === 'e' ? `${ZONES[+k.slice(1)].n}・${ELITE_N[+k.slice(1)]}（強敵偶爾也會掉）` : k[0] === 'b' ? (k === 'b0' ? '骸骨魔王' : '深淵魔王') : `${ZONES[matZI(k)[0]].n}・${MON2[matZI(k)[0]][matZI(k)[1]][0]}掉的`;
 const matUse = k => { if (k[0] === 's') return `任何裝備（點身上的裝備格子用），成功主要能力 +${Math.round(SCR_V[+k.slice(1)] * 100)}%，失敗只用掉一次、裝備不會壞`; if (k[0] === 'b') return '鐵匠（魔王城裝備 +10，可以代替黑騎士的徽章）'; if (k[0] === 'e') return `鐵匠（${ZONES[+k.slice(1)].n}裝備 +10）`;
   const [z, i] = matZI(k), t = matTier(z, i); return `鐵匠（${ZONES[z].n}裝備 ${['+1、+2', '+3、+4', '+5、+6', '+7～+10'][t]}）`; };
 const MAT_IMGEL = {};
@@ -290,7 +290,7 @@ function matTake(k, n){ const M = S.mat = S.mat || {}; const L = k === 'e6' ? ['
 function matKill(h, z, m, pos, bossK){
   if (!h || z == null || z < 0 || !m) return; z = clamp(z, 0, 6);
   if (m.boss) { gainMat(h, 'b' + (bossK || 0), 1, pos, '魔王'); gainMat(h, 's2', 1, pos, '魔王'); return; }
-  if (m.el) { gainMat(h, 'e' + z, 1, pos, `精英${ZONES[z].mon}王`); gainMat(h, matKey(z, 3), 2, pos); if (chance(.3)) gainMat(h, 's1', 1, pos); return; }
+  if (m.el) { gainMat(h, 'e' + z, 1, pos, ELITE_N[z]); gainMat(h, matKey(z, 3), 2, pos); if (chance(.3)) gainMat(h, 's1', 1, pos); return; }
   const i = clamp(m.i || 0, 0, 3), t = matTier(z, i), k = z + '_' + i;
   if (m.head) gainMat(h, k, 2, pos);
   else if (chance(MAT_DROP[t])) gainMat(h, k, 1, pos);

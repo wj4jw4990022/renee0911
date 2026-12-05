@@ -97,6 +97,7 @@ const ZONES = [   // v17.33：mon＝各區代表怪（有菁英版的那隻強�
   { n:'魔王城', D:649,  exp:265, gold:255, mon:'黑騎士', rect:[220, 145, 360, 270], c:'#3a2a4a', mc:'#c06cff', map:'far' },
 ];
 // v18.20（11/30 20:36 開發者選 A：半年到一年去森林）：森林以後的建議戰力打折（D0＝原本的數字）；怪物本身不變，只是勇者比較早敢去
+const ELITE_N = ['精英稻草人王', '精英毒蜘蛛女王', '精英木乃伊王', '精英石魔像王', '精英螃蟹王', '精英冰晶王', '精英暗黑法師王'];   // v19.0（C2）：精英怪改用每區強敵那隻
 const ZONE_DX = .55; ZONES.forEach((z, i) => { z.D0 = z.D; if (i > 0) z.D = Math.round(z.D * ZONE_DX); });
 
 const ZGATE = [null, null, null,
@@ -115,31 +116,45 @@ const CLS = {
   mage:   { n:'法師', hp:0.8,  pw:1.25, A:['大法師','賢者'], B:['冰法師','寒冰君主'], col:'#a08bff' },
   thief:  { n:'盜賊', hp:0.9,  pw:1.0,  A:['刺客','暗影刺客'], B:['毒師','瘟疫使者'], col:'#8f97b8', gold:1.3 },
 };
+// v19.0（B4、D4 12/2～12/3 定）：個性 8 種，只管打怪和壓力；retreat＝撤退線、喝藥水＝撤退線再多一成；副個性往它的方向拉一半
 const TRAITS = {
-  brave:   { n:'勇敢', retreat:.15, stress:.8,  obey:.05,  d:'壓力大時不逃，改成硬拚' },
-  careful: { n:'謹慎', retreat:.5,  stress:1.15, obey:0,   d:'很少受傷，但壓力大會躲著不出門' },
-  greedy:  { n:'貪財', retreat:.3,  stress:1,   obey:0,    d:'沒錢時最容易做壞事，但最會存錢' },
-  lazy:    { n:'懶散', retreat:.4,  stress:.9,  obey:-.05, d:'擺爛機率最高，但幾乎不會過勞' },
-  hot:     { n:'熱血', retreat:.22, stress:1,   obey:0,    d:'心情起伏最大，大贏大輸' },
-  calm:    { n:'冷靜', retreat:.35, stress:.6,  obey:-.1,  d:'壓力累積最慢，但最難被說服' },
-  curious: { n:'好奇', retreat:.3,  stress:1,   obey:-.05, d:'常常自己跑去沒去過的地方' },
-  loyal:   { n:'忠誠', retreat:.3,  stress:1,   obey:.15,  d:'幾乎不會解約，但會為了你捨命' },
+  brave:   { n:'勇敢', retreat:.15, stress:.8,  obey:.05,  d:'撤退很晚、壓力累積慢；壓力大時不逃，改成硬拚' },
+  careful: { n:'謹慎', retreat:.45, stress:1.15, obey:0,   d:'撤退很早、藥水喝得早，很少受傷；壓力累積稍快' },
+  hot:     { n:'熱血', retreat:.2,  stress:1,   obey:0,    d:'撤退晚；連勝越打越勇，輸了心情掉很多' },
+  calm:    { n:'冷靜', retreat:.3,  stress:.6,  obey:-.1,  d:'壓力累積最慢、不慌；不太會被激怒，也不太會被你說動' },
+  curious: { n:'探路', retreat:.3,  stress:1,   obey:-.05, d:'開下一格要打倒的數量少兩成；新地方開了一定先去看一次' },
+  loyal:   { n:'忠誠', retreat:.3,  stress:1,   obey:.15,  d:'很聽你的話，你指定的地方都願意去，危急時會為你硬撐' },
+  proud:   { n:'好勝', retreat:.2,  stress:1,   obey:0,    d:'撤退晚；碰上精英怪、比賽、被搶主角時特別拚，輸了壓力大' },
+  rash:    { n:'急躁', retreat:.3,  stress:1.1, obey:-.05, d:'出手稍快，到撤退線還會再打一下才走，比較容易帶輕傷' },
 };
+const hasT = (h, k) => !!h && (h.trait === k || h.trait2 === k);
+// 撤退線：主個性＋副個性拉一半；壓力高提早一成；戰術方針 ±一成；魔王戰少 5%；忠誠在你指定的地方、好勝在大場面撐更久
+function rtLine(h, c = {}){ const t1 = TRAITS[h.trait] || TRAITS.calm, t2 = TRAITS[h.trait2];
+  let r = t1.retreat + (t2 ? (t2.retreat - t1.retreat) * .5 : 0);
+  if (h.stress > 70) r += .1; r += (h.tac || 0) * .1; if (c.boss) r -= .05;
+  if (c.mine && hasT(h, 'loyal')) r = Math.min(r, .2); if (c.big && hasT(h, 'proud')) r = Math.min(r, .1); if (hasT(h, 'hot') && (h.streak || 0) >= 3) r = Math.min(r, .15);
+  return clamp(r, .05, .6); }
+const potLine = (h, c) => rtLine(h, c) + .1;
+// v19.0（B5-3、I1）：心情、壓力、信任不顯示數字，改寫一句話
+const moodTxt = h => h.mood >= 75 ? '看起來很開心' : h.mood >= 50 ? '心情還不錯' : h.mood >= 30 ? '有點悶悶的' : '心情很差';
+const stressTxt = h => h.stress >= 85 ? '快撐不住了' : h.stress >= 65 ? '最近好像有心事' : h.stress >= 40 ? '有點累' : '很放鬆';
+const trustTxt = h => h.trust < 30 ? `${h.name}最近好像有話想說` : h.trust < 50 ? `${h.name}還在觀察你` : h.trust < 70 ? `${h.name}覺得你還算可靠` : h.trust < 88 ? `${h.name}很信任你` : `${h.name}覺得你是可以把命交給你的人`;
+const TAC_N = ['照你的習慣', '這次保守一點', '這次拚一點'];   // h.tac：0 習慣、1 保守、-1 拚（D7）
 const TK = Object.keys(TRAITS);
-const PERKS = {
+const PERKS = {   // v19.0：天生特質改叫「特點」（B4 12/2 23:28）
   genius: { n:'天才', d:'經驗 +30%' },
   lucky:  { n:'幸運兒', d:'好事比較常發生' },
   iron:   { n:'皮粗肉厚', d:'受到的傷害 -15%' },
-  coward: { n:'怕痛', d:'比較早撤退，也比較容易逃跑' },
-  lost:   { n:'路痴', d:'常常迷路' },
-  social: { n:'好人緣', d:'交朋友快，瀕死時比較容易有人救' },
+  lost:   { n:'路痴', d:'岔路口偶爾走錯路，浪費半天' },
+  social: { n:'命硬', d:'瀕死時比較容易有人救' },
   drinker:{ n:'酒鬼', d:'心情差就想喝酒' },
-  glass:  { n:'玻璃心', d:'挨罵或失敗時心情掉更多' },
+  night:  { n:'夜貓子', d:'晚上的任務打得好，早上第一個小時打得慢' },
+  compass:{ n:'方向感好', d:'不太會迷路，走越遠的地方越省時間' },
   scar:   { n:'舊傷', d:'同一個地方再受重傷就會殘疾；5 年沒再受重傷會自己好，也可以做復健療程', bad:1 },
   lame:   { n:'跛腳', d:'戰力 -15%、走得慢；治不好，但輔具可以減輕', bad:1 },
   side:   { n:'後遺症', d:'健康回復變慢；可以做復健療程', bad:1 },
 };
-const START_PERKS = ['genius','lucky','iron','coward','lost','social','drinker','glass'];
+const START_PERKS = ['genius','lucky','iron','lost','social','drinker','night','compass'];
 const WPN = { n:['木製','鐵製','鋼製','秘銀'], mul:[1, 1.6, 2.6, 4.2], price:[0, 300, 1500, 3500] };
 const ARM = { n:['布衣','皮甲','鎖子甲','板甲'], mul:[1, 1.4, 2.0, 3.0], price:[0, 250, 1200, 3000] };
 const WNAME = { warrior:'劍', archer:'弓', mage:'杖', thief:'匕首' };
@@ -162,51 +177,51 @@ const TREASURES = {
   abyss:   { n:'深淵王冠',     z:10, d:'戰力 +30%', pw:.3 },
 };
 const CHARM_MAX = 3;
-// v4：六種 90 後勇者原型（奇幻外皮、現代心態），決定他怎麼花錢、怎麼看待你
+// v19.0（B4 12/2 23:24）：想要的人生 7 種（奇幻風格；行為照舊、只換說法，加開店夢）
 const GOALS = {
-  seiko: { n:'精緻窮族',    d:'買不起未來，就買現在的快樂。有錢就花，討厭被抽太多' },
-  etf:   { n:'等房＋ETF族', d:'先存頭期款買房、閒錢放 ETF，房子到手才談結婚' },
-  slash: { n:'斜槓副業族',  d:'不喜歡被綁死，常常自己接外快' },
-  cert:  { n:'證照進修族',  d:'錢都拿去進修和買裝備，待遇不對就想跳槽' },
-  health:{ n:'健康優先族',  d:'身心健康才是成功，拒絕過勞和太危險的工作' },
-  filial:{ n:'孝順拉扯族',  d:'賺的錢先寄三成回家，常被爸媽的意見拉著走' },
+  seiko: { n:'浪子',     d:'錢花在酒館、新衣服、到處玩，討厭被抽太多' },
+  etf:   { n:'置產家',   d:'先存錢在村裡買房、再買商會股份，房子到手才談成家' },
+  slash: { n:'自由傭兵', d:'不想被綁死，常自己接私活' },
+  cert:  { n:'求道者',   d:'錢拿去拜師、修練、買裝備，想拿王國騎士團認證；待遇不對想跳槽' },
+  health:{ n:'歸田者',   d:'只想平安存夠錢回鄉種田，拒絕過勞和太危險的事' },
+  filial:{ n:'家族之光', d:'賺的錢先寄三成回老家，常被爸媽的意見拉著走' },
+  shop:  { n:'開店夢',   d:'存錢想開自己的武器店或酒館' },
 };
 // v5：HEXACO 六個個性值（0–100），經紀人要相處一段時間才看得出來
-const HEX = {
-  H:{ n:'誠實謙遜', hi:'真誠、不貪', lo:'圓滑、貪心' }, E:{ n:'情緒性', hi:'容易焦慮、重感情', lo:'冷靜、獨立' },
-  X:{ n:'外向性', hi:'活潑、愛社交', lo:'內斂、安靜' }, A:{ n:'和善性', hi:'寬容、好商量', lo:'記仇、易怒' },
-  C:{ n:'盡責性', hi:'自律、勤奮', lo:'隨性、拖延' }, O:{ n:'開放性', hi:'好奇、敢冒險', lo:'保守、務實' },
+const HEX = {   // v19.0：內在 6 值改名（B4 12/2 23:16～23:20）
+  H:{ n:'誠實', hi:'老實', lo:'圓滑' }, E:{ n:'敏感', hi:'敏感', lo:'不太有感' },
+  X:{ n:'外向', hi:'外向', lo:'內向' }, A:{ n:'隨和', hi:'隨和', lo:'記仇' },
+  C:{ n:'自律', hi:'自律', lo:'隨性' }, O:{ n:'保守／敢嘗試', hi:'敢嘗試', lo:'保守' },
 };
 const HEX_TXT = {
   H:{ lo:'圓滑', hi:'老實', loE:'可能對你說謊、瞞著你接私活，也比較容易被詐騙拖下水', hiE:'不太會說謊，不會私吞，但叫他去臥底會很痛苦' },
-  E:{ lo:'冷靜', hi:'敏感', loE:'壓力大也撐得住，很少崩潰或逃跑', hiE:'壓力累積快、容易臨陣逃跑，被罵或出事會特別受傷' },
+  E:{ lo:'不太有感', hi:'敏感', loE:'被罵被誇都不太有感，很獨立', hiE:'被罵特別受傷、被誇特別開心，朋友戀人出事影響很大' },
   X:{ lo:'內向', hi:'外向', loE:'交朋友慢，綜藝通告、見面會會讓他很痛苦', hiE:'交朋友快，喜歡上節目、見面會' },
-  A:{ lo:'記仇', hi:'隨和', loE:'不喜歡被指揮，被罵會記仇，容易跟人起衝突', hiE:'比較願意照你的安排，被罵也不太記仇' },
-  C:{ lo:'隨性', hi:'自律', loE:'容易拖延、擺爛，偶爾睡過頭放鴿子', hiE:'練功效率好、會存錢，很少擺爛' },
-  O:{ lo:'保守', hi:'愛冒險', loE:'喜歡待在熟悉、安全的地方', hiE:'敢往危險的地方跑，收穫多，也容易出事' },
+  A:{ lo:'記仇', hi:'隨和', loE:'被罵會記仇，容易跟村民起衝突，談抽成很硬', hiE:'不記仇、好商量' },
+  C:{ lo:'隨性', hi:'自律', loE:'容易拖延、擺爛，偶爾睡過頭', hiE:'練功效率好，很少擺爛' },
+  O:{ lo:'保守', hi:'敢嘗試', loE:'不太想碰沒做過的事（新的任務種類、新客戶、去據點過夜）', hiE:'很願意嘗試沒做過的事' },
 };
-const DES_FX = { acceptance:'被稱讚特別開心，被罵特別受傷', curiosity:'喜歡去沒去過的地方', eating:'請他吃喝的效果特別好', family:'比較想結婚生子', honor:'想讓家人驕傲，常被爸媽的意見影響', idealism:'看到有人有難會衝出去', independence:'不喜歡被安排，常自己做決定', order:'不喜歡你一直換方針', physical:'想變強，敢往危險的地方去', power:'想打倒魔王、讓大家聽他的', romance:'容易愛上別人', saving:'很捨不得花錢', social:'想要很多朋友', status:'想出名，很在乎排名和名聲', tranquility:'怕危險，喜歡安穩的日子', vengeance:'不服輸，有仇必報' };
+const DES_FX = { family:'容易談戀愛，有家之後撤退早、少出遠門', honor:'升級轉職上報很開心，常寫信回家，爸媽一句話影響很大', status:'喜歡有名的任務和代言', eating:'吃飯效果加倍，請他吃飯最有用', idealism:'特別願意接救援，表現也比較好', social:'喜歡交朋友、帶夥伴出任務', physical:'練功很勤，打倒精英怪、贏比賽很開心', vengeance:'朋友出事或被欺負時會主動去報仇' };
 function hexWord(k, v){ const T0 = HEX_TXT[k]; const s = v >= 75 || v <= 25 ? '非常' : '比較'; return v >= 60 ? `${s}${T0.hi}` : v <= 40 ? `${s}${T0.lo}` : `介於${T0.lo}和${T0.hi}之間`; }
 const HEX_REVEAL = { X:3, A:6, C:10, E:15, O:20, H:30 };   // 相處幾個月後看得出來
-const TRAIT_HEX = { brave:{ E:-15, O:15 }, careful:{ C:15, E:10, O:-10 }, greedy:{ H:-25 }, lazy:{ C:-25 }, hot:{ E:15, A:-10, X:10 }, calm:{ E:-20, A:5 }, curious:{ O:25 }, loyal:{ H:15, A:15 } };
+const TRAIT_HEX = { brave:{ E:-15, O:15 }, careful:{ C:15, E:10, O:-10 }, proud:{ E:10, A:-10 }, rash:{ C:-15, A:-5 }, hot:{ E:15, A:-10, X:10 }, calm:{ E:-20, A:5 }, curious:{ O:25 }, loyal:{ H:15, A:15 } };
 function rollHex(t1, t2){ const o = {}; for (const k of 'HEXACO') { let v = 50 + rand(-18, 18) + ((TRAIT_HEX[t1] || {})[k] || 0) + ((TRAIT_HEX[t2] || {})[k] || 0) * .5; o[k] = Math.round(clamp(v, 5, 95)); } return o; }
 const hx = (x, k) => (((x && x.hex) || {})[k] ?? 50) / 100;
-// v5：Reiss 16 種基本慾望，每位勇者最在乎前三種
+// v19.0（B4 12/2 23:26）：在乎的事 8 種，每人 2 種；找到真愛併入成家、有影響力併入出名
 const DESIRES = {
-  acceptance:{ n:'接納', d:'想被認可、怕被批評' }, curiosity:{ n:'好奇', d:'想知道世界的秘密' }, eating:{ n:'飲食', d:'想吃遍美食' },
-  family:{ n:'家庭', d:'想養育子女' }, honor:{ n:'榮譽', d:'想讓家人以自己為榮' }, idealism:{ n:'理想', d:'想保護弱小' },
-  independence:{ n:'獨立', d:'不想聽任何人的命令' }, order:{ n:'秩序', d:'想過規律穩定的日子' }, physical:{ n:'運動', d:'想成為最強的戰士' },
-  power:{ n:'權力', d:'想要影響力' }, romance:{ n:'浪漫', d:'想找到真愛' }, saving:{ n:'儲蓄', d:'想存錢、收藏' },
-  social:{ n:'社交', d:'想要一群生死之交' }, status:{ n:'地位', d:'想出名、被尊敬' }, tranquility:{ n:'安寧', d:'想遠離危險、平安過日子' }, vengeance:{ n:'報復', d:'有仇必報、不服輸' },
+  family:{ n:'成家', d:'想談戀愛、想有自己的家' }, honor:{ n:'光宗耀祖', d:'想讓爸媽以我為榮' }, status:{ n:'出名', d:'想讓全村聽過我、想打倒魔王' },
+  eating:{ n:'美食', d:'想吃遍酒館招牌菜' }, idealism:{ n:'保護弱小', d:'想保護村子的人' }, social:{ n:'夥伴', d:'想多交朋友' },
+  physical:{ n:'變最強', d:'想再變強' }, vengeance:{ n:'恩怨分明', d:'想打敗某個對手、替誰報仇' },
 };
-const DES_REVEAL = [8, 25, 45];
-const GOAL_DES = { seiko:['eating', 'romance', 'status'], etf:['saving', 'order', 'family'], slash:['independence', 'curiosity'], cert:['curiosity', 'acceptance', 'physical'], health:['tranquility', 'physical'], filial:['honor', 'family', 'independence'] };
-function rollDes(goal){ const out = [], pref = GOAL_DES[goal] || []; if (pref.length && chance(.7)) out.push(pick(pref)); while (out.length < 3) { const k = pick(Object.keys(DESIRES)); if (!out.includes(k)) out.push(k); } return out; }
-const dw = (h, k) => { const i = (h.des || []).indexOf(k); return i < 0 ? 0 : [1, .7, .5][i]; };
+const DES_REVEAL = [8, 25];
+const GOAL_DES = { seiko:['eating', 'family', 'status'], etf:['family', 'honor'], slash:['social', 'physical'], cert:['physical', 'status', 'honor'], health:['family', 'eating'], filial:['honor', 'family'], shop:['eating', 'status'] };
+function rollDes(goal){ const out = [], pref = GOAL_DES[goal] || []; if (pref.length && chance(.7)) out.push(pick(pref)); while (out.length < 2) { const k = pick(Object.keys(DESIRES)); if (!out.includes(k)) out.push(k); } return out; }
+const DES_ALIAS = { romance:'family', power:'status' };   // 舊的名字：找到真愛→成家、有影響力→出名；其他拿掉的（想被認可、好奇、獨立、想存錢、想平安、規律）不再算
+const dw = (h, k) => { k = DES_ALIAS[k] || k; const i = (h.des || []).indexOf(k); return i < 0 ? 0 : [1, .7][i] || 0; };
 // 兩個人合不合：開放、盡責、情緒性越接近越合，對方越和善越好相處
 const compat = (h, n) => (1.3 - (Math.abs(hx(h, 'O') - hx(n, 'O')) + Math.abs(hx(h, 'C') - hx(n, 'C')) + Math.abs(hx(h, 'E') - hx(n, 'E'))) / 3 * 1.4) * (.7 + .6 * hx(n, 'A'));
 const KIDW = { want:'想要小孩', maybe:'看情況', no:'不想生（頂客）' };
-const GOAL_BY_TRAIT = { brave:['cert', 'seiko', 'slash'], careful:['etf', 'health', 'etf'], greedy:['etf', 'slash', 'slash'], lazy:['seiko', 'health', 'seiko'],
+const GOAL_BY_TRAIT = { brave:['cert', 'seiko', 'slash'], careful:['etf', 'health', 'etf'], proud:['cert', 'shop', 'slash'], rash:['seiko', 'slash', 'shop'],
   hot:['seiko', 'cert', 'slash'], calm:['etf', 'health', 'cert'], curious:['slash', 'seiko', 'cert'], loyal:['filial', 'filial', 'etf'] };
 const pickGoal = t => chance(.75) ? pick(GOAL_BY_TRAIT[t] || ['etf']) : pick(Object.keys(GOALS));
 const pickKid = () => { const x = Math.random(); return x < .35 ? 'want' : x < .75 ? 'maybe' : 'no'; };
@@ -229,11 +244,11 @@ const STAGES = ['起步', '地方', '王都', '王國', '大陸'];
 const STAGE_DARK = ['地下小咖', '地方角頭', '王都地下勢力', '王國暗面', '地下世界之王'];   // v15 惡名高時的稱號（惡名系統做好後生效）
 const stageOf = (r = rankOf()) => Math.floor(r / 3);
 const rkx = () => rankOf() / 2;   // 報酬、罰款、價格的倍率用：大致對上舊版 5 級的刻度，往上延伸到 7
-const rankName = (r = rankOf()) => (S && (S.infamy || 0) >= 60) ? STAGE_DARK[stageOf(r)] + (r % 3 ? '·' + (r % 3 + 1) : '') : RANKS[r][1];
+const rankName = (r = rankOf()) => RANKS[r][1];   // v19.0：惡名高不再換黑名字、外觀不變（H5 惡-4）
 // 各級解鎖（索引從 0 開始）
 const UNLOCK = { contract:1, moreAg:2, artist1:3, intel:4, nominate:5, artist2:6, judge:7, royal:8, draftPass:9, artist3:10, coach:11, abroad:12, foreign:13, legend:14 };
 const hasU = k => rankOf() >= UNLOCK[k];
-const artistSlots = () => hasU('artist3') ? 3 : hasU('artist2') ? 2 : hasU('artist1') ? 1 : 0;
+const artistSlots = () => 0;   // v19.0：旗下藝人取消（12/3 23:57）
 const officeMax = () => hasU('coach') ? 5 : hasU('royal') ? 4 : 3;
 const OFFICE = {
   clinic:{ n:'醫務室', d:l => `重傷少躺 ${l} 個月、急救費 -${Math.min(75, l * 15)}%`, base:800 },

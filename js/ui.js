@@ -84,7 +84,7 @@ function renderAlerts(){
   if (due) a.push(['r', `${due} 個任務快到期`, 'quest', 'due']);
   if (!S.queue.length && !['dead', 'retired', 'left'].includes(h.act)) a.push(['', '排程是空的', 'quest', 'queue']);
   else if (S.queue.length) a.push(['g', `排程 ${S.queue.length}/${Q_MAX}：下一個「${S.queue[0].n}」`, 'quest', 'queue']);
-  if (S.day >= 11 && yr().mis < quotaNeed() && 11 - S.day % 12 + 1 <= 3) a.push(['r', `年度配額 ${yr().mis}/${quotaNeed()}，剩 ${11 - S.day % 12 + 1} 個月`, 'quest', 'queue']);
+  if (false && 11 - S.day % 12 + 1 <= 3) a.push(['r', `年度配額 ${yr().mis}/${quotaNeed()}，剩 ${11 - S.day % 12 + 1} 個月`, 'quest', 'queue']);
   if (S.contract && S.contract.done < S.contract.need && S.contract.until - S.day <= 3) a.push(['r', `代言合約 ${S.contract.done}/${S.contract.need}，剩 ${S.contract.until - S.day} 個月`, 'quest', 'queue']);
   if (S.agTasks.some(t => t.exam)) a.push(['', '升格考核可以接了', 'quest', 'ag']);
   if (S.mt && S.mt.caravan) a.push(['g', '商隊來了', 'caravan']);
@@ -111,7 +111,7 @@ function renderTop(){
   const h = H(); renderAlerts(); fxMoney();
   updBadges(h);
   $('gold').textContent = fmt(S.gold); $('fame').textContent = fmt(Math.round(S.fame));
-  setH($('bars'), [['體力', h.sta, '#43c878'], ['心情', h.mood, '#f7c94a'], ['壓力', h.stress, '#e84537']].map(([n, v, c]) => `<span class="bi"${TIPA(n)}>${IC(n, 1)}<i><b style="width:${Math.round(clamp(v, 0, 100))}%;background:${c}"></b></i></span>`).join(''));
+  setH($('bars'), [['體力', h.sta, '#43c878']].map(([n, v, c]) => `<span class="bi"${TIPA(n)}>${IC(n, 1)}<i><b style="width:${Math.round(clamp(v, 0, 100))}%;background:${c}"></b></i></span>`).join(''));
   { const hr = hourOf(), H24 = Math.floor(hr) % 24; $('date').textContent = `${ym(S.day).replace(/ /g, '')} ${H24}:${String(Math.floor((hr % 1) * 6) * 10).padStart(2, '0')}${{ rain:' · 雨', snow:' · 雪', storm:' · 颱風' }[S.weather] || ''}`; }
   const mk0 = menuMul(), sp = !S.paused && mk0 < 1 ? (mk0 ? '慢' : '停') : S.speed > 1 ? '×' + S.speed : '';
   setH($('bSpeed'), IC('快轉', 2) + (sp ? `<small>${sp}</small>` : '')); setH($('bPause'), IC(S.paused ? '播放' : '暫停', 2)); $('bPause').classList.toggle('on', !!S.paused);
@@ -189,7 +189,7 @@ function heroCard(h){   // v17.69：勇者檔案上方共用（design/ui/草圖_
     <div class="ofr f14"><span class="num s">${IC('戰力', 1)}<b class="f14">${esc(jobName(h))}</b></span><b>Lv${h.lv}</b><b>${Math.floor(h.age)} 歲</b>${h.master ? `<span class="mu">${esc(h.master)}的徒弟</span>` : ''}</div>
     <div class="ofr"><span class="htg"${TIPA('個性', TRAITS[h.trait].n, TRAITS[h.trait].d)}>${TRAITS[h.trait].n}</span><span class="htg"${TIPA('個性', TRAITS[h.trait2].n, TRAITS[h.trait2].d)}>${TRAITS[h.trait2].n}</span><span class="htg g"${TIPA('心願', '人生目標', (h.revealed ? '' : `${pron(h)}自己說的：`) + GOALS[showG].d)}>${h.revealed ? '' : '自稱'}${GOALS[showG].n}</span></div>
     <div class="ofl"${TIPA('經驗')}>${IC('經驗', 1)}<span class="pbar"><i style="width:${clamp(h.exp / need * 100, 0, 100)}%;background:var(--ok)"></i></span><span class="f14">${fmt(Math.floor(h.exp))}/${fmt(need)}</span></div></div></div>
-    <div class="h4n">${[['體力', h.sta, '#2f7a3a'], ['心情', h.mood, '#c8901a'], ['壓力', h.stress, '#b03a30'], ['信任', h.trust, '#2f64a3']].map(([n, v, c]) => `<span class="pb num"${TIPA(n)}>${IC(n, 2)}<b style="color:${c}">${Math.round(v)}</b></span>`).join('')}</div>`;
+    <div class="h4n">${[['體力', Math.round(h.sta), '#2f7a3a'], ['心情', moodTxt(h), '#c8901a'], ['壓力', stressTxt(h), '#b03a30']].map(([n, v, c]) => `<span class="pb num"${TIPA(n)}>${IC(n, 2)}<b style="color:${c}">${v}</b></span>`).join('')}</div><div class="f14 mu" style="text-align:center">${IC('信任', 1)} ${esc(trustTxt(h))}</div>`;
 }
 function gearSlots(h){   // v17.69 寶物頁：身上（武器、防具、寶物三格）、戰力、各區危險
   const AIC = ['布衣', '皮甲'], wn = WPN.n[h.wpn] + WNAME[h.cls], an = ARM.n[h.arm];
@@ -416,7 +416,7 @@ function viceTick(){
   // 改過的三步
   if (h.reform) reformTick(h, cause);
   else if (cause && h.vice < 4) {
-    const p = .015 * (1.4 - hx(h, 'H')) * (1 + (h.stress > 70 ? .5 : 0)) * (S.underworld ? 1.4 : 1) * (h.trait === 'greedy' ? 1.3 : 1);
+    const p = .015 * (1.4 - hx(h, 'H')) * (1 + (h.stress > 70 ? .5 : 0)) * (S.underworld ? 1.4 : 1) * (hx(h, 'H') < .3 ? 1.3 : 1);
     if (chance(p)) viceUp(h, cause);
   }
   // 通緝中被包庇：每月可能被抓
@@ -679,7 +679,7 @@ function artistTick(){
   // 名額變少：超過的人被迫離開
   while (AR().length > artistSlots()) { const a = AR()[AR().length - 1]; releaseArtist(a.uid, 'release'); if (!offline) ev('bad', '名額', `事務所規模縮小，${a.name}只能離開`); }
   // 階級解鎖的一次性效果
-  if (hasU('abroad') && !S.rivals.some(r => r.abroad)) { S.rivals.push({ n:'東方龍門經紀', fame:Math.round(S.fame * .7), abroad:1 }); if (!offline) ev('warn', '新對手', '跨國的「東方龍門經紀」進入王國，開始搶生意'); }
+  if (false) { S.rivals.push({ n:'東方龍門經紀', fame:Math.round(S.fame * .7), abroad:1 }); if (!offline) ev('warn', '新對手', '跨國的「東方龍門經紀」進入王國，開始搶生意'); }
   if (hasU('coach') && S.coachUntil > S.day && S.coachUntil < 1e8) S.coachUntil = 1e9;
   const lines = [];
   AR().slice().forEach(a => {
@@ -693,7 +693,7 @@ function artistTick(){
     let act = a.policy;
     if (a.task) act = 'task';
     else if (act !== 'rest' && (a.burn > 80 || a.sta < 20)) act = 'rest';
-    else if (act !== 'rest' && (a.trait === 'lazy' || hx(a, 'C') < .3) && chance(.25)) act = 'slack';
+    else if (act !== 'rest' && (hx(a, 'C') < .3 || hx(a, 'C') < .3) && chance(.25)) act = 'slack';
     let txt = '';
     if (act === 'rest' || act === 'slack') {
       aAdj(a, 'stress', -10); a.burn = clamp((a.burn || 0) - 8, 0, 100); a.sta = 100; aAdj(a, 'mood', act === 'slack' ? 3 : 5);
@@ -824,7 +824,7 @@ function talkArtist(id, k, otherId){
   if (k === 'cheer') { aAdj(a, 'mood', 8); aAdj(a, 'trust', 2); }
   if (k === 'meal') { S.gold -= 30; aAdj(a, 'mood', 10); aAdj(a, 'stress', -8); aAdj(a, 'trust', 4); }
   if (k === 'praise') { aAdj(a, 'mood', 8); aAdj(a, 'trust', 2); if (a.sulk > S.day) { a.sulk = 0; aAdj(a, 'trust', 3); } }
-  if (k === 'scold') { aAdj(a, 'mood', -10); aAdj(a, 'stress', 6); aAdj(a, 'trust', hx(a, 'A') < .4 || a.trait === 'hot' ? -8 : -2); a.burn = clamp((a.burn || 0) - 5, 0, 100); if (a.policy === 'rest' && a.trait === 'lazy') a.policy = 'safe'; }
+  if (k === 'scold') { aAdj(a, 'mood', -10); aAdj(a, 'stress', 6); aAdj(a, 'trust', hx(a, 'A') < .4 || a.trait === 'hot' ? -8 : -2); a.burn = clamp((a.burn || 0) - 5, 0, 100); if (a.policy === 'rest' && hx(a, 'C') < .3) a.policy = 'safe'; }
   if (k === 'drink') { S.gold -= 80; aAdj(a, 'mood', 14); aAdj(a, 'stress', -14); aAdj(a, 'trust', 5); }
   if (k === 'gift') { S.gold -= 150; aAdj(a, 'mood', 10); aAdj(a, 'trust', 3); if (a.sulk > S.day) a.sulk = 0; }
   if (k === 'talk') {
@@ -965,7 +965,7 @@ function evPage(){
     <div class="evb">
       ${q.key === 'scandal' && q.data && q.data.head ? `<div class="pb ns evnews"${TIPA('近況', '報紙', '外面現在在傳的事')}>${IC('近況', 2)}<b>${esc(q.data.head)}${q.data.leak ? '。而且有人爆料你花錢壓新聞' : ''}</b></div>` : ''}
       <div class="pb ns evbox">${sys0 ? '' : `<span class="evn">${esc(h.name)}</span>`}<div>${esc(sys0 ? q.text.replace(/^（|）$/g, '') : q.text)}</div></div>
-      ${hs ? `<div class="evh"><span class="num s"${TIPA('信任', '信任 ' + Math.round(h.trust), '信任 40 以上才會說後果，70 以上會說清楚' + (q.key === 'scandal' ? '；90 以上看得出他是不是在說謊' : ''))}>${IC('信任', 2)}<b>${Math.round(h.trust)}</b></span><span class="mu f14">${q.key === 'scandal' && q.data && q.data.att === 'unfair' && h.trust >= 90 ? (q.data.fake ? '他看起來是真的冤枉' : '他眼神有點閃躲') : ['看不出後果', '只透露大概', '把話說清楚了'][lv]}</span></div>` : ''}
+      ${hs ? `<div class="evh"><span class="num s"${TIPA('信任', trustTxt(h), '信任 40 以上才會說後果，70 以上會說清楚' + (q.key === 'scandal' ? '；90 以上看得出他是不是在說謊' : ''))}>${IC('信任', 2)}</span><span class="mu f14">${q.key === 'scandal' && q.data && q.data.att === 'unfair' && h.trust >= 90 ? (q.data.fake ? '他看起來是真的冤枉' : '他眼神有點閃躲') : ['看不出後果', '只透露大概', '把話說清楚了'][lv]}</span></div>` : ''}
       <div class="evo">${q.opts.map((o, i) => `<button class="pb au opt2" data-ea="${i}"><b>${esc(o)}</b>${hs && lv && hs[lv - 1][i] ? `<small class="${lv === 2 ? 'cg' : 'co'}">${esc(hs[lv - 1][i].replace(/他/g, pron(h)))}</small>` : ''}</button>`).join('')}</div>
       <div class="qtime evq"${TIPA('時間', '限時回答', `時間到了，${pron(h)}會自己決定`)}>${IC('時間', 2)}<span class="pbar"><i id="evBar" style="width:${rem / tot * 100}%"></i></span><b id="evCd">${Math.ceil(rem / 1000)} 秒</b></div>
       <button class="pb ns evl" id="evLater">晚點再回答</button></div>`;
@@ -978,10 +978,10 @@ function evPage(){
 let sheetT = null, hexSel = null;
 const SUBS = {
   hero:[['state', '狀態'], ['mind', '個性'], ['life', '生平'], ['charm', '寶物']],
-  people:[['ppl', '身邊'], ['team', '事務所'], ['wall', '歷代'], ['news', '近況'], ['ledger', '人情帳']],   // v17.23：標籤縮短，手機上五個都放得下
+  people:[['ppl', '身邊'], ['wall', '歷代'], ['news', '近況'], ['ledger', '人情帳']],   // v17.23：標籤縮短，手機上五個都放得下
   quest:[['q', '任務']],   // v17.66：排程和接任務合成一頁
   gear:[['gear', '裝備'], ['mat', '素材'], ['care', '照顧'], ['caravan', '商隊']],   // v18.47：素材   // v17.59：「他自己買的」搬到勇者檔案生平
-  office:[['main', '概況'], ['art', '旗下'], ['comp', '競爭'], ['fac', '設施']],
+  office:[['main', '概況'], ['comp', '名聲比較'], ['fac', '設施']],   // v19.0：旗下藝人取消、對手只比名聲
   set:[['set', '設定']],
 };
 // v17.59：新版分頁（大圖示＋一行小字）；第二格回傳 true＝整顆變灰不能按
@@ -1321,10 +1321,8 @@ function renderSheet(){
     }
     if (SS('art')) html += artistView();
     if (SS('comp')) {   // 線上排名開放前：預設 100 家事務所（名字和名聲是暫時的，之後再討論）；不顯示敵意、先隱藏攻擊手段
-      const all = [...agencyField(), ...S.rivals.map(r => ({ n:r.n, fame:r.fame })), { n:'你的事務所', fame:S.fame, me:1 }].sort((a, b) => b.fame - a.fame), mi = all.findIndex(x => x.me);
-      const show = [...new Set([0, 1, 2, mi - 1, mi, mi + 1].filter(i => i >= 0 && i < all.length))].sort((a, b) => a - b);
-      html += `<div class="pb ofc g2c"><div class="f14">你的事務所</div><div class="ofr"><b class="f22 cg">第 ${mi + 1} 名</b><span class="f14 mu">/ ${all.length}</span><span class="rsp"></span><span class="num">${IC('名聲', 2)}<b>${fmt(Math.round(S.fame))}</b></span></div></div>`;
-      html += `<div class="pb ofc">${show.map((i, k) => `${k && i - show[k - 1] > 1 ? '<div class="rkdot">…</div>' : ''}<div class="rkr${all[i].me ? ' me' : ''}"><b class="f14">第 ${i + 1} 名</b><span class="f16">${esc(all[i].n)}</span><span class="rsp"></span><span class="num s">${IC('名聲', 1)}<b>${fmt(Math.round(all[i].fame))}</b></span></div>`).join('')}</div>`;
+      { const all = [...S.rivals.filter(r => !r.abroad).map(r => ({ n:r.n, fame:r.fame })), { n:'你的事務所', fame:S.fame, me:1 }].sort((a, b) => b.fame - a.fame), mx = Math.max(1, ...all.map(x => x.fame));   // v19.0：只比你、金獅、銀月三家（H4 對-5）
+        html += `<div class="pb ofc">${all.map((x, i) => `<div class="rkr${x.me ? ' me' : ''}"><b class="f14">第 ${i + 1}</b><span class="f16">${esc(x.n)}</span><span class="rsp"></span><span class="num s">${IC('名聲', 1)}<b class="f14">${fmt(Math.round(x.fame))}</b></span></div><span class="pbar"><i style="width:${x.fame / mx * 100}%;background:var(--gold)"></i></span>`).join('')}</div>`; }
       html += eventView(h);
     }
     if (SS('fac')) {
@@ -1357,7 +1355,7 @@ function renderSheet(){
         ${pushMsg ? `<div class="f14 dg">${esc(pushMsg)}</div>` : ''}
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v18.57</div>`;
+    html += `<div class="stFoot">勇者經紀人 v19.0</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });
@@ -1466,7 +1464,7 @@ function buy0(k){
   if (k === 'sp') { const pp = staPotP(); if (S.gold < pp || (h.staPots || 0) >= POT_MAX) return; S.gold -= pp; h.staPots = (h.staPots || 0) + 1; }   // v18.44
   if (k === 'mp') { const pp = mpPotP(); if (S.gold < pp || (h.mpPots || 0) >= POT_MAX) return; S.gold -= pp; h.mpPots = (h.mpPots || 0) + 1; }
   if (k === 'd') { const c = 80 + h.lv * 20; if (S.gold < c || h.docM === S.day) return; h.docM = S.day; /* v17.96：一個月看一次 */ S.gold -= c; h.health = clamp(h.health + 35, 0, 100); if (h.bedDays > 0) h.bedDays--; adj('trust', 3); sys('你帶' + pron(h) + '去看了醫生'); }
-  if (k === 'c') { const c = 150 + h.lv * 40; if (S.gold < c) return; S.gold -= c; h.trainDays = 0; setAct('train');   /* v18.8 開發者：改成 1 個月、經驗砍半（原本 v17.110 的 2 個月） */ h.tx = 250; h.ty = 255; say(h.trait === 'lazy' ? '咦……特訓？非去不可嗎' : '特訓！來吧！'); }
+  if (k === 'c') { const c = 150 + h.lv * 40; if (S.gold < c) return; S.gold -= c; h.trainDays = 0; setAct('train');   /* v18.8 開發者：改成 1 個月、經驗砍半（原本 v17.110 的 2 個月） */ h.tx = 250; h.ty = 255; say(hx(h, 'C') < .3 ? '咦……特訓？非去不可嗎' : '特訓！來吧！'); }
   if (k === 'rehab') { const c = 1500 + h.lv * 80; if (S.gold < c || (S.office.clinic || 0) < 3) return; const what = hasP(h, 'scar') ? 'scar' : 'side'; if (!hasP(h, what)) return;
     S.gold -= c; h.perks = h.perks.filter(x => x !== what); h.bedDays = Math.max(h.bedDays, 3); setAct('bed'); adj('trust', 6); adj('mood', 8);
     ev('good', '復健', `${h.name}做完復健療程，${what === 'scar' ? '舊傷' : '後遺症'}治好了`); logLife(`做了復健療程，治好${what === 'scar' ? '舊傷' : '後遺症'}`); say('謝謝老闆……我還以為這輩子都好不了了'); }

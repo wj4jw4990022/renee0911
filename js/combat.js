@@ -75,6 +75,8 @@ function hStats(h){
   atk *= 1 + ch(h, 'pw') + (h.boost || 0) + ((h.sharp || 0) > S.day ? .03 : 0) + ((h.tune || 0) > S.day ? .05 : 0);   // v18.33：你加班幫他保養裝備，隔天攻擊 +5%
   if (h.sta < 20) atk *= .7; else if (h.sta < 40) atk *= .88;
   if (h.health < 50) atk *= .85;
+  if (hasT(h, 'rash')) s.aspd += h.trait === 'rash' ? 5 : 2.5;   // v19.0：急躁出手稍快
+  if (hasP(h, 'night') && typeof hourOf === 'function' && S) { const hr = hourOf(); if (hr >= 18 || hr < 6) atk *= 1.1; else if (hr < 8) atk *= .9; }   // 夜貓子：晚上打得好、早上第一個小時慢
   const hp = (60 + h.lv * 12) * c.hp * (1 + (b && b.b.hp || 0)) * JOB_HP[job] * (1 + hpp / 100) * (1 + ch(h, 'hp'));
   s.atk = atk; s.hp = hp; s.crd = b ? b.crd : 2; s.br = b ? h.br : null; s.job = job;
   return s;
@@ -310,15 +312,17 @@ function step2(){
   if (br === 'priest') h.hp = Math.min(1, h.hp + .01 / asp / TEMPO);
   if (br === 'knight' && L30) h.hp = Math.min(1, h.hp + .015 / asp / TEMPO);   // 聖光護體
   if (br === 'priest' && h.hp < .5 && st.heal > 0 && use('治癒')) { st.heal--; fx.heal = Math.round(.25 * s.hp); h.hp = Math.min(1, h.hp + .25); }
-  if (h.hp < .35 && h.pots > 0) { h.pots--; h.hp = Math.min(1, h.hp + .4); fx.pot = 1; }
+  if (h.hp < potLine(h) && h.pots > 0) { h.pots--; h.hp = Math.min(1, h.hp + .4); fx.pot = 1; }   // v19.0：照個性的撤退線再多一成時喝（D4）
   if (h.hp <= 0 && br === 'knight' && L45 && st.guard > 0) { st.guard = 0; h.hp = .01; sk('神聖守護'); }
   if (h.hp <= 0 && br === 'priest' && L45 && h.revDay !== S.day) { h.revDay = S.day; h.hp = .3; sk('復活'); }
   if (h.hp <= 0) { h.hp = 0; nearDeath(`在${Z.n}被${M.nm}圍攻`, h.zone); return; }
   if (chance(.001 / TEMPO)) { injure('light', pick([`在${Z.n}踩空扭到腳`, `在${Z.n}的亂石堆摔了一跤`])); return; }
-  const retreat = T(h).retreat + (hasP(h, 'coward') ? .15 : 0) + (h.carefulNext ? .1 : 0);
-  if (h.hp < retreat) {
+  const retreat = rtLine(h) + (h.carefulNext ? .1 : 0);
+  if (h.hp >= retreat) h.rashHit = 0;
+  else if (hasT(h, 'rash') && !h.rashHit) h.rashHit = 1;   // 急躁：到撤退線再打一下才走
+  else { h.rashHit = 0;
     const inj = injByHp(h.hp); if (inj) { injure(inj, `在${Z.n}被${M.nm}${inj === 'heavy' ? '打成重傷' : '打傷'}`); return; }   // v18.37：撤退時看剩多少血
-    if ((h.stress > 70 || hasP(h, 'coward') || hx(h, 'E') > .72) && r < 1 && chance(.35 + hx(h, 'E') * .3) && !offline) {
+    if (h.stress > 70 && !hasT(h, 'brave') && !hasT(h, 'loyal') && r < 1 && chance(.35) && !offline) {   // v19.0：臨陣逃跑歸個性（勇敢、忠誠不逃）
       ev('warn', '臨陣逃跑', `${h.name}在${Z.n}嚇到丟下戰利品跑回村子`);
       adj('mood', -8); adj('stress', 6); logLife(`在${Z.n}臨陣逃跑`);
       say(pickS(['對不起…我真的打不下去了', '那些怪太可怕了，我不要再去了']));
@@ -490,7 +494,7 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
     if (br === 'priest' && hp < .5 && st.heal) { st.heal--; hp = Math.min(1, hp + .25); }
     if (inj) break;
     if (hp <= 0) { if (br === 'knight' && L45 && st.guard) { st.guard = 0; hp = .01; } else if (br === 'priest' && L45 && st.rev) { st.rev = 0; hp = .3; } else { nd = 1; break; } }
-    if (hp < .35 && pots) { pots--; hp = Math.min(1, hp + .4); }
+    if (hp < rtl + .1 && pots) { pots--; hp = Math.min(1, hp + .4); }   // v19.0：撤退線再多一成時喝
     if (hp < rtl) { rt = 1; inj = injByHp(hp); break; }   // v18.37：撤退時看剩多少血決定輕傷、重傷
   }
   return { cleared:!cur && !nd && !rt, hp:Math.max(0, hp), light:inj === 'light', heavy:inj === 'heavy', nd, rt, pots, left:cur ? mhp / cur.hp : 0, kills, gold, mp, mpots };
@@ -507,16 +511,16 @@ function simMission(h, o){
   if (o.boss || o.boss2) { const B = BOSS_ST[o.boss2 ? 1 : 0], f = o.rv ? o.D / BOSS.D : 1;
     const foes = [{ hp:B.hp * f, atk:B.atk * Math.sqrt(f), df:B.df, ev:0, sp:1, ud:B.ud, fx:'', boss:1, every:B.every, rage:B.rage }];
     let hp = h.hp || 1, pots = h.pots || 0, r;
-    for (let d = 0; d < 2; d++) { r = fightSim(h, s, foes, 13, hp, pots, .2); if (r.cleared) return { ok:1, ...r }; if (r.nd || r.light || r.heavy || r.rt) break; foes[0].hp *= r.left; hp = Math.min(1, r.hp + .5); pots = r.pots; }
+    for (let d = 0; d < 2; d++) { r = fightSim(h, s, foes, 13, hp, pots, rtLine(h, { boss:1, mine:1, big:1 })); if (r.cleared) return { ok:1, ...r }; if (r.nd || r.light || r.heavy || r.rt) break; foes[0].hp *= r.left; hp = Math.min(1, r.hp + .5); pots = r.pots; }
     return { ok:0, ...r };
   }
   const z = o.z >= 0 ? o.z : 2, k = clamp(o.D / ZONES[z].D, .5, 4), days = clamp(o.days || 3, 1, 4), q = [];
-  for (let d = 0; d < days; d++) { for (let i = 0; i < 4; i++) q.push(zRand(z)); if (d === days - 1) { const b = zMon(z, 2); b.hp *= 3; b.atk *= 1.5; q.push(b); } }
+  for (let d = 0; d < days; d++) { for (let i = 0; i < 4; i++) q.push(zRand(z)); }   // v19.0：任務頭目拿掉（C4）
   q.forEach(m => { m.hp *= k; m.atk *= 1 + (k - 1) / 2; });
   let hp = h.hp || 1, pots = h.pots || 0, r = null, left = q.slice(), kills = 0;
   const info = why => ({ why, kills, total:q.length, foe:left[0] ? (left[0] === q[q.length - 1] ? '頭目' : '') + (left[0].nm || '') : '' });   // v18.22：失敗原因
   for (let d = 0; d <= days; d++) {   // 打不完可以延長一天
-    r = fightSim(h, s, left, 13, hp, pots, .25);
+    r = fightSim(h, s, left, 13, hp, pots, rtLine(h, { mine:1 }));
     if (r.cleared) return { ok:1, ...r };
     if (r.light || r.heavy || r.nd || r.rt) { kills += r.kills || 0; left = left.slice(r.kills || 0); return { ok:0, ...r, light:r.light, heavy:r.heavy || (r.nd && chance(.6)), nd:r.nd && chance(.4), ...info('hp') }; }
     kills += r.kills || 0; left = left.slice(r.kills || 0); if (left[0]) left[0] = Object.assign({}, left[0], { hp:left[0].hp * Math.max(.05, r.left || 1) }); hp = Math.min(1, r.hp + .5); pots = r.pots + (d % 2 ? 1 : 0);   // v18.22：原本這裡切錯，前一天打倒的怪沒拿掉
@@ -529,7 +533,8 @@ function missionP(h, o){ if (!o || !o.D) return 1; const key = (o.id || o.n) + '
   if (MP_CACHE.has(key)) return MP_CACHE.get(key); let w = 0; for (let i = 0; i < 40; i++) w += simMission(h, o).ok; const p = clamp(w / 40, .01, .99);
   if (MP_CACHE.size > 300) MP_CACHE.clear(); MP_CACHE.set(key, p); return p; }
 // 精英怪：普通怪的 4 倍血、1.5 倍攻擊，打一次交手 13 回
-function eliteFight(h, z){ const e = zMon(z, 1); e.hp *= 4; e.atk *= 1.5; return fightSim(h, hStats(h), [e], 13, h.hp || 1, h.pots || 0, .2); }
+function eliteFight(h, z){ const e = zMon(z, 3); e.hp *= 3; e.atk *= 1.3;   // v19.0：精英怪改強敵那隻（數字先抓）
+  return fightSim(h, hStats(h), [e], 13, h.hp || 1, h.pots || 0, rtLine(h, { mine:1, big:1 })); }
 // 任務報酬：×2.2；魔王城再 ×0.85（11/29 17:57、18:09 定案）
 const qRew = z => 2.2 * (z === 6 ? .85 : 1);
 // 藝人一個月的打怪（照職業真的打一天 13 次交手；收穫照打倒的怪）
@@ -548,11 +553,10 @@ function lvInit(h, o){
   if (!lvOk(o) || o.lv) return; const z = o.z, k = clamp(o.D / ZONES[z].D, .5, 4), q = [];
   if (o.boss || o.boss2) { const B = BOSS_ST[o.boss2 ? 1 : 0], f = o.rv ? o.D / BOSS.D : 1;
     q.push({ hp:B.hp * f, atk:B.atk * Math.sqrt(f), df:B.df, ev:0, sp:1, ud:B.ud, fx:'', boss:1, every:B.every, rage:B.rage }); }
-  else if (o.ag === 'exam') { const e = zMon(z, 1); e.hp *= 4 * k; e.atk *= 1.5 * (1 + (k - 1) / 2); e.i = 1; e.el = 1; q.push(e); }
+  else if (o.ag === 'exam') { const e = zMon(z, 3); e.hp *= 3 * k; e.atk *= 1.3 * (1 + (k - 1) / 2); e.i = 3; e.el = 1; q.push(e); }
   else { const days = clamp(o.days || 3, 1, 4), oi = MON2[z].findIndex(r => (o.n || '').includes(r[0]));
     const pickI = () => { if (oi >= 0) return oi; const x = Math.random(); return x < .4 ? 0 : x < .7 ? 1 : x < (z === 2 ? .8 : .9) ? 2 : 3; };
-    for (let d = 0; d < days; d++) { for (let i = 0; i < 4; i++) { const ii = pickI(), m = zMon(z, ii); m.i = ii; q.push(m); }
-      if (d === days - 1) { const ii = oi >= 0 ? oi : 2, b = zMon(z, ii); b.hp *= 3; b.atk *= 1.5; b.i = ii; b.head = 1; q.push(b); } }
+    for (let d = 0; d < days; d++) { for (let i = 0; i < 4; i++) { const ii = pickI(), m = zMon(z, ii); m.i = ii; q.push(m); } }
     q.forEach(m => { m.hp *= k; m.atk *= 1 + (k - 1) / 2; }); }
   o.lv = { q, fi:0, mhp:q[0].hp, kills:0, total:q.length, n:0, first:1 };
 }
@@ -651,13 +655,14 @@ function mStep(){
   if (h.poison && h.poison.length) h.hp -= h.poison.shift();
   if (br === 'priest') h.hp = Math.min(1, h.hp + .01 / asp / TEMPO); if (br === 'knight' && L30) h.hp = Math.min(1, h.hp + .015 / asp / TEMPO);
   if (br === 'priest' && h.hp < .5 && st.heal > 0 && use('治癒')) { st.heal--; fx.heal = Math.round(.25 * s.hp); h.hp = Math.min(1, h.hp + .25); }
-  if (h.hp < .35 && h.pots > 0) { h.pots--; h.hp = Math.min(1, h.hp + .4); fx.pot = 1; }
+  if (h.hp < potLine(h, { boss:cur.boss, mine:1, big:cur.boss || cur.el }) && h.pots > 0) { h.pots--; h.hp = Math.min(1, h.hp + .4); fx.pot = 1; }
   if (h.hp <= 0 && br === 'knight' && L45 && st.guard > 0) { st.guard = 0; h.hp = .01; sk('神聖守護'); }
   if (h.hp <= 0 && br === 'priest' && L45 && h.revDay !== S.day) { h.revDay = S.day; h.hp = .3; sk('復活'); }
   scFx();
   if (L.mhp <= 0) { L.mhp = 1; }   // 盾擊把牠打到見底：下一回合再收掉
   if (h.hp <= 0) { h.hp = 0; lvEnd(o, false, { nd:1 }); return; }
-  if (h.hp < (cur.boss ? .2 : .25)) { const inj = injByHp(h.hp); lvEnd(o, false, { why:'hp', light:inj === 'light' ? 1 : 0, heavy:inj === 'heavy' ? 1 : 0 }); /* v18.37：撤退時看剩多少血 */ if (chance(.6)) say(pickS(['撐不住了，先撤！', '……這樣下去會死，我先退'])); }   // 撤退
+  if (h.hp < rtLine(h, { boss:cur.boss, mine:1, big:cur.boss || cur.el })) {   // v19.0：任務也照個性（D4）
+ const inj = injByHp(h.hp); lvEnd(o, false, { why:'hp', light:inj === 'light' ? 1 : 0, heavy:inj === 'heavy' ? 1 : 0 }); /* v18.37：撤退時看剩多少血 */ if (chance(.6)) say(pickS(['撐不住了，先撤！', '……這樣下去會死，我先退'])); }   // 撤退
 }
 // 離線（或畫面沒在跑）：從目前的進度用模擬一次算完
 function lvFinish(h, o, nd){ const L = o.lv;   // v18.52：nd＝只算幾天（不限時用，沒打完就停在那、不算失敗）
@@ -666,7 +671,7 @@ function lvFinish(h, o, nd){ const L = o.lv;   // v18.52：nd＝只算幾天（�
   const esc = typeof scnType === 'function' && scnType(o) === 'escort';   // v18.38：護送類沒有時間限制，算到打完或失敗
   const tmd = typeof tmKind === 'function' ? tmKind(o) : null;
   for (let d = 0; d < (nd != null ? nd : esc || tmd === 'open' ? 30 : tmd === 'timed' ? (offline ? tmEst(o) : 1) : Math.max(1, h.actDays || 1) + (L.ext ? 0 : 1)); d++) {   // 限時：離線照預計月數算、線上只補今天，不多給一天
-    r = fightSim(h, s, left, 13, hp, pots, o.boss || o.boss2 ? .2 : .25, { mpots:h.mpPots || 0 }); h.mpv = r.mp; h.mpPots = r.mpots;   // v18.44：魔力、魔力藥水帶過去
+    r = fightSim(h, s, left, 13, hp, pots, rtLine(h, { boss:o.boss || o.boss2, mine:1, big:o.boss || o.boss2 }), { mpots:h.mpPots || 0 }); h.mpv = r.mp; h.mpPots = r.mpots;   // v18.44：魔力、魔力藥水帶過去
     if (r.cleared) { drop(L.q.length - fi0); lvEnd(o, true); return; }
     if (r.light || r.heavy || r.nd || r.rt) { drop(kd + (r.kills || 0)); L.kills = (L.kills || 0) + (r.kills || 0); L.fi = Math.min(L.q.length - 1, L.fi + (r.kills || 0)); lvEnd(o, false, { why:'hp', light:r.light ? 1 : 0, heavy:r.heavy || (r.nd && chance(.6)) ? 1 : 0, nd:r.nd && chance(.4) ? 1 : 0 }); return; }
     kd += r.kills; L.kills = (L.kills || 0) + r.kills; L.fi = Math.min(L.q.length - 1, L.fi + r.kills); left = left.slice(r.kills); if (left[0]) left[0].hp *= Math.max(.05, r.left || 1); hp = Math.min(1, r.hp + .5); pots = r.pots;
