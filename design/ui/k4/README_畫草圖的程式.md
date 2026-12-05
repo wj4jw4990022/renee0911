@@ -25,3 +25,4 @@
 - award.py：K4-6d 年度大賞（接 auction3.py 的爆炸框）
 - succ.py：K4-6e 接班候選人（接 log.py）
 - life.py：K4-6f 阿雷的一生（接 log.py；乙借用 legacy.py 的小卡）
+- k6gear.py：K6-1 裝備地區材質（讀 js/loot.js 的 GEARIC，七區換色）
