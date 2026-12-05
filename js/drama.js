@@ -33,6 +33,7 @@ function bigTick(){ if (!S || !S.bigQ || !S.bigQ.length || DR) return; const h =
   S.bigQ = S.bigQ.filter(x => S.day - x.d <= 6);
   if (!S.bigQ.length || S.q || sheetT || $('mission').classList.contains('on') || $('evp').classList.contains('on') || busyAway(h) || heroHidden(h) || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   const hr = hourOf(); if (hr < 8 || hr > 21.5) return;
+  if (heroMap(h) === 'vil' && !(V.t === 0 && !V.st && Math.abs((V.x ?? -999) - VD.office) < 8) && !(S.bigQ[0].d < S.day - 1)) return;   // v19.3：等他走到事務所門口（最多等一天）
   const x = S.bigQ.shift(); bigOpen(x.no, x.ctx); }
 // ---------- 劇場畫面 ----------
 let DR = null;

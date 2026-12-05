@@ -26,42 +26,34 @@ const MAPN = { vil:'村子', out:'周邊', far:'遠方' };
 // 依照他正在做的事走到對應建築的門口；要進屋的事（睡覺、看病、在家耍廢……）走到門口就進去。
 const VH = 170, V_BASE = 118, V_WALK = 144, V_DOOR = 122, V_GAP = 6;
 // 依勇者一天的動線排：村口 → 出門前會經過的鐵匠、公會 → 中間的事務所 → 休閒、休息、看病 → 住宅區
-const VSLOTS = [   // v17.17：家和民宅搬到村口旁；交通設施在家和村口之間；商店和事務所往左
-  { k:'gate',    n:'村口',       w:44, h:58 },
-  { k:'station', n:'驛馬車站',   w:46, h:54 },
-  { k:'stable',  n:'馬廄',       w:52, h:50 },
-  { k:'home',    n:'勇者的家',   w:50, h:52 },
-  { k:'house',   n:'民宅', i:0,  w:42, h:44 },
-  { k:'house',   n:'民宅', i:1,  w:42, h:44 },
-  { k:'house',   n:'民宅', i:2,  w:42, h:44 },
-  { k:'house',   n:'民宅', i:3,  w:42, h:44 },
-  { k:'smith',   n:'鐵匠鋪',     w:54, h:62 },
-  { k:'guild',   n:'冒險者公會', w:66, h:72 },
-  { k:'tavern',  n:'酒館',       w:46, h:64 },
-  { k:'office',  n:'你的事務所', w:66, h:74 },
-  { k:'stage',   n:'廣場',       w:56, h:46 },
-  { k:'inn',     n:'旅館',       w:50, h:66 },
-  { k:'clinic',  n:'診所',       w:44, h:58 },
-  { k:'temple',  n:'神殿',       w:62, h:88 },
-  { k:'arena',   n:'鬥技場',     w:60, h:58 },
-  { k:'mayor',   n:'村長家',     w:56, h:66 },
+// v19.3（K2 村莊第四版 design-wip design/ui/k2/tiers4.png，12/4 06:13 定）：楓之谷式一張連續村子、上下三層、走階梯上下；建築改正面（design/buildings_front/full，照 AI 原大小）
+//   每一層都用同一套「街上座標」（地面 V_BASE、走路 V_WALK），畫的時候往上平移 VOFF[層]；下層＝大街（村口接野外），中層＝住宅區＋冒險準備區，上層＝山丘
+const V_GROUND = V_BASE - 3, V_ROAD = 124, V_ROAD_B = 150, VD = {};   // V_ROAD～V_ROAD_B：車道（人行道在上面 V_BASE～V_ROAD）
+const VOFF = [0, -96, -186], VTOP = -290;
+const VFRONT = { gate:'gate', station:'station', stable:'stable', smith:'smith', guild:'guild', tavern:'tavern', stage:'fountain', inn:'inn', clinic:'clinic', temple:'temple', arena:'arena', mayor:'chief', tailor:'tailor', shop:'shop', monument:'monument', grave:'graveyard', rent:'rent' };
+const HOUSE_IMG = ['house', 'bluehouse', 'redhouse', 'longhouse'];
+const fName = (k, i, st, hm) => k === 'office' ? 'office_' + clamp(st || 1, 1, 4) : k === 'home' ? 'home_' + clamp((hm || 0) + 1, 1, 4) : k === 'house' ? HOUSE_IMG[i] : VFRONT[k];
+const fW = (k, i) => k === 'office' ? Math.max(...[1, 2, 3, 4].map(j => BFRONT['office_' + j][0])) : k === 'home' ? Math.max(...[1, 2, 3, 4].map(j => BFRONT['home_' + j][0])) : BFRONT[fName(k, i)][0];
+const VLAY = [
+  [1, [['garden', '菜園', 0, 56], ['house', '民宅', 0], ['well', '水井', 0, 30], ['house', '民宅', 1], ['laundry', '晒衣繩', 0, 44], ['gapT', '', 0, 70], ['rent', '空房'], ['house', '民宅', 2], ['house', '民宅', 3], ['home', '勇者的家'], ['gapL', '', 0, 84], ['guild', '冒險者公會'], ['smith', '鐵匠鋪'], ['tailor', '裁縫店'], ['shop', '商店'], ['clinic', '診所']]],
+  [2, [['grave', '墓園'], ['monument', '歷代勇者紀念碑'], ['mayor', '村長家'], ['temple', '神殿'], ['arena', '鬥技場']]],
+  [0, [['inn', '旅館'], ['tavern', '酒館'], ['stage', '廣場'], ['office', '你的事務所'], ['pond', '池塘', 0, 70], ['stable', '馬廄'], ['station', '驛馬車站'], ['gate', '村口']]],
 ];
-VSLOTS.reverse();   // v17.11：村口在右端，接著野外
-// v17.32：建築換成斜 45 度圖（ART.bld，design/buildings）。每格的寬度取所有造型裡最寬的，升級時整條街不會位移
-const V_GROUND = V_BASE - 3, V_ROAD = 124, V_ROAD_B = 150, VD = {};   // V_ROAD～V_ROAD_B：車道（人行道在上面 V_BASE～V_ROAD）   // 建築地基最前面那個角對齊這條線
-const ISO_VAR = { office:['office_1', 'office_2', 'office_3', 'office_4', 'office_dark'], home:['home_0', 'home_1', 'home_2', 'home_3'], station:['station'], gate:['post'] };   // v17.32：村口只是道路上下兩根木樁；傳送陣不放在村子裡
-const isoVars = b => b.k === 'house' ? ['house_' + b.i, 'shop_' + b.i] : ISO_VAR[b.k] || [b.k];
-VSLOTS.forEach(b => { b.w = Math.max(...isoVars(b).map(n => ART.bld[n].w)) + (b.k === 'station' ? 62 : b.k === 'gate' ? 12 : 0); b.h = Math.max(...isoVars(b).map(n => ART.bld[n].h)); });
-let VW = 116; VSLOTS.forEach(b => { b.x = VW; VW += b.w + V_GAP; isoPlace(b, isoVars(b)[0]); }); VW += 18;
-// 把某個造型擺進這一格：圖置中、地基角放在 V_GROUND，整張圖（含門口的木桶、花圃）都不壓到人行道；算出點擊範圍 b.r、門口 b.door（門前小路接到人行道的位置）
-function isoPlace(b, name){ const B = ART.bld[name], cx = b.x + (b.k === 'station' ? (b.w - 62) / 2 : b.w / 2), wx = Math.round(cx - B.w / 2 + B.ax), gy = Math.min(V_GROUND, V_BASE - 2 - (B.h - 1 - B.ay));
-  b.iso = name; b.ax = wx; b.gy = gy; b.r = [wx - B.ax, gy - B.ay, B.w, B.h];
-  b.dx = wx - B.ax + B.door; b.dy = gy - B.ay + B.dy; b.dw = B.dw;   // 門口（牆腳）在世界座標的位置
-  b.path = ['gate', 'stage', 'telepad'].includes(b.k) || B.door === B.ax ? 0 : Math.max(0, V_BASE - b.dy);   // 門前小路往右下延伸到人行道
-  b.door = Math.round(b.dx + b.path * 2); if (b.k !== 'house') VD[b.k] = b.door; }
-VSLOTS.forEach(b => { if (b.k !== 'house') VD[b.k] = b.door; });
-{ const b = VSLOTS.find(b => b.k === 'house' && b.i === 0); if (b) VD.shop = b.door; }
-VD.pond = VD.gate - 64;   // v17.90：釣魚的位置（村口內側、驛馬車站前，池塘在右下的草地）   // v17.87：逛街＝第一間民宅（有村民開店時是店面）
+const VSLOTS = [], VT = {}, VSTAIR = [];   // VSTAIR[a]＝第 a 層和第 a+1 層之間的階梯：lo＝下面那層的 x、hi＝上面那層的 x
+{ const put = (t, [k, n, i, w], x) => { const b = { k, n, i:i || 0, t, w:w || fW(k, i || 0), x }; b.h = BFRONT[fName(k, b.i, 1, 0)] ? BFRONT[fName(k, b.i, 1, 0)][1] : 20; VSLOTS.push(b); return b; };
+  let x = 150, gT = 0, gL = 0;
+  VLAY[0][1].forEach(e => { const b = put(1, e, x); if (e[0] === 'gapT') gT = x + b.w / 2; if (e[0] === 'gapL') gL = x + b.w / 2; x += b.w + 10; });
+  const midEnd = x;
+  let r = gT - 40; [...VLAY[1][1]].reverse().forEach(e => { const w = fW(e[0], e[2] || 0); r -= w; put(2, e, r); r -= 12; });
+  VSTAIR[1] = { lo:gT - 26, hi:gT + 22 };   // 中層 ↔ 上層：草坡上的土階
+  VSTAIR[0] = { lo:gL + 34, hi:gL - 14 };   // 大街 ↔ 中層：勇者的家旁邊的木階梯
+  x = 20; VLAY[2][1].forEach(e => { if (e[0] === 'stable') x = Math.max(x, VSTAIR[0].lo + 40); if (e[0] === 'gate') x = Math.max(x + 30, midEnd + 20); const b = put(0, e, x); x += b.w + 14; });
+}
+let VW = Math.max(...VSLOTS.map(b => b.x + b.w)) + 18;
+VSLOTS.forEach(b => { b.door = Math.round(b.x + b.w / 2); b.dx = b.door; b.dy = V_DOOR; b.r = [b.x, V_BASE + VOFF[b.t] - b.h, b.w, b.h]; if (!['house', 'gapT', 'gapL'].includes(b.k)) { VD[b.k] = b.door; VT[b.k] = b.t; } });
+VSLOTS.splice(0, VSLOTS.length, ...VSLOTS.filter(b => !b.k.startsWith('gap')));
+VD.pond = VD.pond - 30;   // v17.90：釣魚的位置（pondDraw 畫在 VD.pond + 30）
+
 // ================= v17.11：一條長路（村子在最左邊，村口在右端直接接著野外） =================
 // 村子和野外共用同一條橫軸。勇者「在村子裡」時，模擬座標就停在村口（GX, GY）；x 超過村口就是在野外。
 const GX = VD.gate, GY = V_WALK;
@@ -75,7 +67,7 @@ WSEG.forEach(([t, z, w]) => { const x0 = WW, x1 = WW + w; if (t === 'z') { ZONES
 WW += 40;
 const CARX = CAP.x1 - 24;   // 旅行商隊停在王都出口
 const MSPOT_B = { endorse:'stage', variety:'stage', meet:'stage', arena:'arena', trial:'clinic', smith:'smith', coach:'arena', charity:'stage', banquet:'station' };   // 村子裡的事務所任務在哪棟
-const V = { x:null, y:V_WALK, mv:false, left:false, inside:null, pk:null, p:0, fa:1, cx:null, tagId:null, tagT:0, exiting:0, wander:null, wait:0, pan:null, panT:0, drag:null, noClick:0 };
+const V = { t:0, st:null, x:null, y:V_WALK, mv:false, left:false, inside:null, pk:null, p:0, fa:1, cx:null, tagId:null, tagT:0, exiting:0, wander:null, wait:0, pan:null, panT:0, drag:null, noClick:0 };
 const vilPos = new Map();
 let vilHits = [];
 // 原本的判斷（照模擬座標）；外面包一層：勇者要出村子時，畫面上先讓他走到村口
@@ -87,10 +79,12 @@ function heroMapRaw(h){
   return inVil(h) ? 'vil' : 'wild';
 }
 function heroMap(h){ const m = heroMapRaw(h); return m !== 'vil' && h === H() && V.exiting && performance.now() < V.exiting ? 'vil' : m; }
-const villagePos = h => [V.x ?? VD.office, V.y];
+// v19.3：勇者在第幾層（V.t）、正在走階梯（V.st）；畫面座標＝街上座標往上平移 VOFF[層]
+const villagePos = h => { if (V.st) { const q = V.st, k = clamp(q.p, 0, 1); return [q.x0 + (q.x1 - q.x0) * k, V_WALK + VOFF[q.from] + (VOFF[q.to] - VOFF[q.from]) * k]; } return [V.x ?? VD.office, V.y + VOFF[V.t || 0]]; };
 // 這件事要去哪棟、要不要進屋
 function vilGoal(h){
   const hr = hourOf();
+  if (typeof DR !== 'undefined' && !DR && S.bigQ && S.bigQ.length && hr >= 8 && hr <= 21.5 && !busyAway(h) && !sleeping()) return ['office', 0];   // v19.3（A3-2）：有事才進事務所：要談大事時他先走到事務所門口
   if (vCarry()) return ['clinic', 1];   // v17.9：失敗受傷，被擡去診所
   if (tourRound() >= 0) return ['arena', 0];   // 武鬥大會
   if (sleeping()) return h.act === 'drink' ? ['tavern', 1] : ['home', 1];
@@ -122,7 +116,7 @@ function insideEmo(h){ const k = V.inside;
   if (k === 'clinic') return h.act === 'mission' && h.mission && h.mission.ag === 'trial' ? '緊張' : '好痛';
   if (k === 'office') return '認真';
   return '開心'; }
-function doorEmo(now){ const h = H(), wx = VD[V.inside]; if (wx == null) return; const wy = V_BASE - 22 + Math.sin(now / 500) * 1.5, sx = 180 + (wx - cam.x) * cam.z, sy = SH / 2 + (wy - cam.y) * cam.z;
+function doorEmo(now){ const h = H(), wx = VD[V.inside]; if (wx == null) return; const wy = V_BASE - 22 + VOFF[VT[V.inside] || 0] + Math.sin(now / 500) * 1.5, sx = 180 + (wx - cam.x) * cam.z, sy = SH / 2 + (wy - cam.y) * cam.z;
   drawEmo(ctx, insideEmo(h), sx + 14, sy, now, .8 * cam.z); }
 // 每一格畫面更新勇者在街上的位置
 // v17.38：門前小路。sx＝小路接到人行道的點（VD[k]），dx、dy＝真正的門口
@@ -136,13 +130,13 @@ let G_MUL = 1;
 function vilTick(dt0, now){
   const dt = dt0 * Math.max(0, Math.min(G_MUL, 30)), h = H(), raw = heroMapRaw(h), alive = !['dead', 'retired', 'left'].includes(h.act) && !heroHidden(h);
   if (V.lastRaw === 'vil' && raw !== 'vil' && alive && V.x != null && !offline) V.exiting = now + 9000 / Math.max(1, G_MUL);   // 要出門：先走到村口（v17.107：小跑變慢，多給 2 秒）
-  if (V.lastRaw && V.lastRaw !== 'vil' && raw === 'vil') { V.x = VD.gate; V.y = V_WALK; V.exiting = 0; V.pk = null; V.p = 0; V.fa = 1; }   // 回村：從村口走進來
+  if (V.lastRaw && V.lastRaw !== 'vil' && raw === 'vil') { V.x = VD.gate; V.y = V_WALK; V.t = 0; V.st = null; V.exiting = 0; V.pk = null; V.p = 0; V.fa = 1; }   // 回村：從村口走進來
   V.lastRaw = raw; if (CH) CH.e += dt * 1000;
   if (raw !== 'vil' && !V.exiting) { V.inside = null; V.pk = null; V.p = 0; V.fa = 1; return; }
-  if (CH && !V.inside) { const c = chasePos(now); V.x = c.hx; V.y += clamp(V_WALK - V.y, -40 * dt, 40 * dt); V.mv = c.run; V.left = false; V.pk = null; V.p = 0; V.fa = 1; return; }   // v17.90：抓小偷
+  if (CH && !V.inside) { const c = chasePos(now); V.t = 0; V.st = null; V.x = c.hx; V.y += clamp(V_WALK - V.y, -40 * dt, 40 * dt); V.mv = c.run; V.left = false; V.pk = null; V.p = 0; V.fa = 1; return; }   // v17.90：抓小偷
   let goal = V.exiting ? ['gate', 0] : vilGoal(h), tx;
   const inGoal = goal && goal[1] ? goal[0] : null;
-  if (V.x == null && inGoal && vDoor(inGoal)) { V.pk = inGoal; V.p = 1; V.fa = 0; vOnPath(); V.inside = inGoal; return; }   // 剛載入：直接在屋裡
+  if (V.x == null && inGoal && vDoor(inGoal)) { V.t = VT[inGoal] || 0; V.pk = inGoal; V.p = 1; V.fa = 0; vOnPath(); V.inside = inGoal; return; }   // 剛載入：直接在屋裡
   // 在門前小路上（或屋裡），但現在要去別的地方：先在門口淡入，再沿小路走出來
   if (V.pk && V.pk !== inGoal) { V.inside = null;
     if (V.fa < 1) { V.fa = Math.min(1, V.fa + dt / .4); V.mv = false; vOnPath(); return; }
@@ -153,16 +147,22 @@ function vilTick(dt0, now){
     if (V.p < 1) { V.p = Math.min(1, V.p + dt * 26 / vPathLen(V.pk)); vOnPath(); V.mv = true; const d = vDoor(V.pk); V.left = d ? d.dx < d.sx : true; V.inside = null; return; }
     V.mv = false; V.fa = Math.max(0, V.fa - dt / .4); vOnPath(); V.inside = V.fa <= 0 ? V.pk : null;
     if (V.inside === 'clinic' && vCarry()) S.carry.done = 1; return; }
+  // v19.3：走階梯：一階一階往上／往下，走完換到那一層
+  if (V.st) { const q = V.st; q.p += dt * 34 / Math.max(20, Math.hypot(q.x1 - q.x0, VOFF[q.to] - VOFF[q.from])); V.mv = true; V.left = q.x1 < q.x0; V.inside = null;
+    if (q.p >= 1) { V.t = q.to; V.x = q.x1; V.y = V_WALK; V.st = null; } return; }
   if (goal) { tx = VD[goal[0]]; V.wander = null; }
-  else { if (!V.wander || (Math.abs(V.x - V.wander) < 2 && (V.wait -= dt) <= 0)) { V.wait = rand(2, 6); V.wander = Math.random() < .5 ? pick(VSLOTS).door + rand(-10, 10) : clamp((V.x ?? VD.office) + rand(-60, 60), 20, VW - 20); } tx = V.wander; }
-  if (V.x == null) { V.x = tx; }
+  else { if (!V.wander || (Math.abs(V.x - V.wander) < 2 && (V.wait -= dt) <= 0)) { V.wait = rand(2, 6); const tl = VSLOTS.filter(b => b.t === (V.t || 0)), [a0, a1] = TIERX[V.t || 0]; V.wander = Math.random() < .5 && tl.length ? pick(tl).door + rand(-10, 10) : clamp((V.x ?? VD.office) + rand(-60, 60), a0 + 20, a1 - 20); } tx = V.wander; }
+  if (V.x == null) { V.x = tx; if (goal) V.t = VT[goal[0]] || 0; }
+  { const tt = goal ? (VT[goal[0]] ?? 0) : (V.t || 0);
+    if (tt !== (V.t || 0)) { const nx = V.t + Math.sign(tt - V.t), a = Math.min(V.t, nx), here = V.t === a ? VSTAIR[a].lo : VSTAIR[a].hi, there = V.t === a ? VSTAIR[a].hi : VSTAIR[a].lo;
+      tx = here; if (Math.abs(V.x - here) < 2 && Math.abs(V.y - V_WALK) < 1) { V.st = { from:V.t, to:nx, p:0, x0:here, x1:there }; return; } } }
   const d = tx - V.x, far = Math.abs(d), sp = (V.exiting ? 150 : far > 150 ? 130 : 70) * dt;   // 遠的地方用小跑的；v17.107：從 230／210 降下來（一天已經是 130 秒，不用衝刺，原本看起來像瞬間滑過去）
   V.mv = far > 1.5; if (V.mv) { V.left = d < 0; V.x += Math.sign(d) * Math.min(far, sp); }
   const atDoor = goal && far < 3, ty = atDoor && goal[1] ? V_DOOR : atDoor && goal[2] ? goal[2] : V_WALK;
   V.y += clamp(ty - V.y, -40 * dt, 40 * dt); if (Math.abs(ty - V.y) > .5) V.mv = true;
   V.inside = null;
   if (atDoor && inGoal && Math.abs(V.y - V_DOOR) < 1) { if (vDoor(inGoal)) { V.pk = inGoal; V.p = 0; } else { V.inside = inGoal; V.fa = 1; } }   // 走到小路口：接著走小路
-  if (V.exiting && Math.abs(V.x - VD.gate) < 3) V.exiting = 0;
+  if (V.exiting && !V.t && Math.abs(V.x - VD.gate) < 3) V.exiting = 0;
 }
 // 狀態字：要進屋的事（睡覺、喝酒、看病）在勇者還沒進門前寫「回家中」「走去酒館」
 function vWalkTxt(h){ if (offline || heroMap(h) !== 'vil' || V.x == null || V.exiting) return ''; const g = vilGoal(h); if (!g || !g[1] || V.inside === g[0]) return '';
@@ -282,7 +282,7 @@ const KID_P = [{ seed:'kid-a', name:'', sex:'f', age:9, _cloth:'#f28fb0' }, { se
 const GUILD_P = { seed:'guild-adv', name:'', sex:'m', age:28, _cloth:'#9a6a3a' };
 function sprSmall(p, x, y, now, opt, k){ ctx.save(); ctx.translate(x, y); ctx.scale(k, k); drawSprite(ctx, p, 0, 0, false, now, opt); ctx.restore(); }
 function lzShow(now){ const h = H(), z = lzOn(h); if (!z || heroMap(h) !== 'vil' || V.x == null || V.mv || V.inside) return; const k = z.k, g = LZ[k] && LZ[k].g; if (!g || g[1] || Math.abs(V.x - VD[g[0]]) >= 4) return;
-  const x = V.x, y = V_WALK, t = Math.floor(now / 1600) % 2;
+  const x = V.x, y = (V_WALK + VOFF[V.t || 0]), t = Math.floor(now / 1600) % 2;
   if (k === 'pray') emoAt(t ? '認真' : '想到了', x, y - 24, now);   // 金光改到夜色之後畫（lzTopFx）
   if (k === 'horse') { const up = Math.floor(now / 400) % 2; drawRideSpr(ctx, 'horse_stand', x + 18, y + 1, true); pR2(x + 7, y - 9 - up * 2, 3, 2, '#8a5a3a'); if (t) emoAt('戀愛', x + 18, y - 20, now); }   // 牽出來刷毛
   if (k === 'kids') { const j = Math.floor(now / 260) % 2; sprSmall(KID_P[0], x + 15, y - j * 2, now, { moving:true, left:true, noEmo:true }, .58); sprSmall(KID_P[1], x + 27, y - (1 - j) * 2, now, { moving:true, left:true, noEmo:true }, .58); if (t) emoAt('開心', x + 21, y - 13, now); }   // 12/1 草圖修改：小孩縮小
@@ -291,7 +291,7 @@ function lzShow(now){ const h = H(), z = lzOn(h); if (!z || heroMap(h) !== 'vil'
   if (z.with) { const bx = k === 'horse' || k === 'kids' || k === 'guild' ? x - 16 : x + 16; drawSprite(ctx, BOSS_P, bx, y, k === 'stars', now, { moving:false, left:bx > x, noEmo:true }); if (!t) emoAt('開心', bx, y - 18, now); }
 }
 // 12/1 草圖修改：祈禱的金光、看星星的星星畫在夜色之後（才亮得起來）
-function lzTopFx(now){ const h = H(), pray = lzAt(h, 'pray'), stars = lzAt(h, 'stars') && hourOf() >= 18.5; if (!pray && !stars) return; const z = cam.z, sx = 180 + (V.x - cam.x) * z, sy = SH / 2 + (V_WALK - cam.y) * z;
+function lzTopFx(now){ const h = H(), pray = lzAt(h, 'pray'), stars = lzAt(h, 'stars') && hourOf() >= 18.5; if (!pray && !stars) return; const z = cam.z, sx = 180 + (V.x - cam.x) * z, sy = SH / 2 + ((V_WALK + VOFF[V.t || 0]) - cam.y) * z;
   ctx.save();
   if (pray) { const gl = .55 + .2 * Math.sin(now / 500), gr = ctx.createRadialGradient(sx, sy - 10 * z, z, sx, sy - 10 * z, 20 * z); gr.addColorStop(0, `rgba(255,232,140,${gl})`); gr.addColorStop(1, 'rgba(255,232,140,0)'); ctx.fillStyle = gr; ctx.fillRect(sx - 20 * z, sy - 30 * z, 40 * z, 40 * z);
     for (let i = 0; i < 6; i++) { const a = ((now / 1100) + i / 6) % 1; ctx.fillStyle = `rgba(255,240,170,${1 - a})`; ctx.fillRect(sx + (-12 + i * 5 + Math.sin(now / 300 + i) * 1.5) * z, sy - (12 + a * 24) * z, 2 * z, 2 * z); } }
@@ -300,8 +300,8 @@ function lzTopFx(now){ const h = H(), pray = lzAt(h, 'pray'), stars = lzAt(h, 's
     const f = (now % 6000) / 6000; if (f < .15) { const p = f / .15, x0 = sx + (40 - p * 70) * z, y0 = sy - (128 - p * 24) * z; ctx.strokeStyle = `rgba(255,255,255,${1 - p})`; ctx.lineWidth = z * .8; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + 12 * z, y0 - 4 * z); ctx.stroke(); } }
   ctx.restore(); }
 function lzGuest(now){ const h = H(); for (const k of ['chat', 'date']) { if (!lzAt(h, k)) continue; const n = npc(S.lz.id); if (!n || !n.alive) return;
-  const x = V.x + 16; V.left = false; drawSprite(ctx, n, x, V_WALK, false, now, { moving:false, left:true });
-  const t = Math.floor(now / 1600) % 2; emoAt(k === 'date' ? '戀愛' : t ? '開心' : '想到了', t ? x : V.x, V_WALK - 22, now); } }
+  const x = V.x + 16; V.left = false; drawSprite(ctx, n, x, (V_WALK + VOFF[V.t || 0]), false, now, { moving:false, left:true });
+  const t = Math.floor(now / 1600) % 2; emoAt(k === 'date' ? '戀愛' : t ? '開心' : '想到了', t ? x : V.x, (V_WALK + VOFF[V.t || 0]) - 22, now); } }
 
 // ================= v18.7：接了夜間任務，白天勇者自己決定做什麼（開發者 11/29 22:28「也可以出去打怪」） =================
 // 夜間任務＝地下委託、王都晚宴、夜間巡邏（19 點以後才開工）。早上 6:30～9:00 決定一次：
@@ -406,25 +406,25 @@ function chaseDraw(now){ if (!CH) return; const c = chasePos(now), y = V_WALK, v
   if (c.run) { for (let i = 0; i < 3; i++) pR2(c.tx - 14 - i * 2, y - 8 + i * 3, 6, 1, 'rgba(255,255,255,.6)'); if (Math.floor(now / 1500) % 2 === 0) emoAt('生氣', c.hx, y - 22, now % 1500); } }
 // 夜間巡邏：勇者手上的提燈照出一圈光
 // 提燈的光（畫在夜色之後，螢幕座標）
-function patrolLight(now){ const h = H(); if (!patrolOn(h) || heroMap(h) !== 'vil' || V.inside || V.x == null) return; const wx = V.x + (V.left ? -7 : 7), wy = V_WALK - 6, f = .85 + .15 * Math.sin(now / 180);
+function patrolLight(now){ const h = H(); if (!patrolOn(h) || heroMap(h) !== 'vil' || V.inside || V.x == null) return; const wx = V.x + (V.left ? -7 : 7), wy = (V_WALK + VOFF[V.t || 0]) - 6, f = .85 + .15 * Math.sin(now / 180);
   const x = 180 + (wx - cam.x) * cam.z, y = SH / 2 + (wy - cam.y) * cam.z, r = 40 * cam.z; ctx.save(); ctx.globalCompositeOperation = 'lighter';
   const g = ctx.createRadialGradient(x, y, 2, x, y, r); g.addColorStop(0, `rgba(255,200,110,${.5 * f})`); g.addColorStop(1, 'rgba(255,200,110,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, r, r * .7, 0, 0, 7); ctx.fill(); ctx.restore(); }
-function patrolDraw(now){ const h = H(); if (!patrolOn(h) || heroMap(h) !== 'vil' || V.inside || V.x == null) return; const x = V.x + (V.left ? -7 : 7), y = V_WALK - 9, f = .85 + .15 * Math.sin(now / 180);
+function patrolDraw(now){ const h = H(); if (!patrolOn(h) || heroMap(h) !== 'vil' || V.inside || V.x == null) return; const x = V.x + (V.left ? -7 : 7), y = (V_WALK + VOFF[V.t || 0]) - 9, f = .85 + .15 * Math.sin(now / 180);
   pR2(x - 2, y - 3, 5, 7, '#3f2631'); pR2(x - 1, y - 2, 3, 5, '#fadc6e'); pR2(x - 1, y - 4, 3, 1, '#8b9bb4'); }
 // 釣魚：村口外的小池塘（畫在人物前面），勇者蹲在岸邊甩竿，浮標上下動，偶爾沉下去＋驚訝
 function pondDraw(now){ const cx = VD.pond + 30, cy = V_ROAD_B + 11, hw = 180 / cam.z; if (Math.abs(cx - cam.x) > hw + 40) return;
   ctx.fillStyle = '#3f2631'; ctx.beginPath(); ctx.ellipse(cx, cy, 25, 7, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#4082c8'; ctx.beginPath(); ctx.ellipse(cx, cy, 23.5, 5.6, 0, 0, 7); ctx.fill();
   ctx.fillStyle = '#549cdc'; ctx.beginPath(); ctx.ellipse(cx + 2, cy + 1, 16, 3.4, 0, 0, 7); ctx.fill(); pR2(cx - 10, cy - 1, 5, 1, '#bee6fa'); pR2(cx + 8, cy + 2, 4, 1, '#bee6fa');
   [[cx - 24, 0], [cx + 22, 1]].forEach(([x, k]) => { for (let i = 0; i < 3; i++) pR2(x + i * 2, cy - 7 - (i + k) % 2 * 2, 1, 7 + (i + k) % 2 * 2, '#3c783c'); });
-  const h = H(); if (!lzAt(h, 'fish')) return; const t = (now % 6000) / 6000, bite = t > .8, hx = V.x + 6, hy = V_WALK - 8, bx = cx - 6, by = cy - 1 + (bite ? 2 : Math.round(Math.sin(now / 300)));
+  const h = H(); if (!lzAt(h, 'fish')) return; const t = (now % 6000) / 6000, bite = t > .8, hx = V.x + 6, hy = (V_WALK + VOFF[V.t || 0]) - 8, bx = cx - 6, by = cy - 1 + (bite ? 2 : Math.round(Math.sin(now / 300)));
   ctx.strokeStyle = '#8a5a3a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + 14, hy - 12); ctx.stroke(); ctx.strokeStyle = 'rgba(240,240,240,.85)'; ctx.beginPath(); ctx.moveTo(hx + 14, hy - 12); ctx.lineTo(bx, by - 1); ctx.stroke();
-  pR2(bx - 1, by - 2, 3, 2, '#e84537'); pR2(bx - 1, by, 3, 1, '#f4eee0'); if (bite) emoAt('驚訝', V.x, V_WALK - 18, (t - .8) * 6000); }
+  pR2(bx - 1, by - 2, 3, 2, '#e84537'); pR2(bx - 1, by, 3, 1, '#f4eee0'); if (bite) emoAt('驚訝', V.x, (V_WALK + VOFF[V.t || 0]) - 18, (t - .8) * 6000); }
 // 鏡頭：村子永遠讓整條街的高度剛好塞滿畫面，左右跟著勇者（或玩家滑到的地方）
 function vilCam(h, hm, now){
   const z = SH / VH, panning = V.drag || (V.pan != null && now - V.panT < 3500);
   if (!panning) V.pan = null;
-  const x = panning ? V.pan : hm === 'vil' && V.x != null ? V.x : VD.office;
-  return [x, VH / 2, z];
+  const x = panning ? V.pan : hm === 'vil' && V.x != null ? villagePos(h)[0] : VD.office;
+  return [x, hm === 'vil' ? villagePos(h)[1] - 20 : VH / 2, z];
 }
 // 手指左右滑：逛街；放開 3.5 秒後鏡頭回到勇者身上
 cv.style.touchAction = 'pan-y';
@@ -434,27 +434,52 @@ cv.addEventListener('pointermove', e => { const g = V.drag; if (!g) return; cons
   if (g.moved) { V.pan = clamp(g.c0 - dx, 0, WW); V.panT = performance.now(); } });
 const vEnd = () => { if (V.drag && V.drag.moved) { V.noClick = performance.now(); V.panT = performance.now(); } V.drag = null; };
 cv.addEventListener('pointerup', vEnd); cv.addEventListener('pointercancel', vEnd); cv.addEventListener('pointerleave', vEnd);
+// v19.3：三層村子的地形（照 tiers4：階梯式草坡、泥土路邊長草、商業區鋪石；只用 Kenney 顏色、外框 #3f2631）
+const VC = { sky0:'#9fd0f0', sky1:'#cfe9f7', mt:'#a9bcd6', mt2:'#bfcfe2', g:'#74c058', g2:'#5aa645', gd:'#3f8a3a', dirt:'#c79a5a', dirt2:'#a8774a', st:'#b9b4ad', st2:'#9c968e', ol:'#3f2631', tree:'#4f9a48', tree2:'#3c7d3b' };
+const tierX = t => t === 0 ? [0, VW] : t === 1 ? [Math.min(...VSLOTS.filter(b => b.t === 1).map(b => b.x)) - 60, Math.max(...VSLOTS.filter(b => b.t === 1).map(b => b.x + b.w)) + 40] : [Math.min(...VSLOTS.filter(b => b.t === 2).map(b => b.x)) - 40, VSTAIR[1].hi + 34];
+const TIERX = [0, 1, 2].map(tierX);
+function vilSky(now){ const y0 = VTOP - 120, y1 = V_BASE + VOFF[2]; const g = ctx.createLinearGradient(0, y0, 0, y1 + 60); g.addColorStop(0, VC.sky0); g.addColorStop(1, VC.sky1); ctx.fillStyle = g; ctx.fillRect(-20, y0, VW + 40, VH - y0);
+  ctx.fillStyle = VC.mt; ctx.beginPath(); ctx.moveTo(-20, y1); for (let x = -20; x <= VW + 40; x += 120) ctx.lineTo(x + 60, y1 - 70 - (x * 37 % 50)), ctx.lineTo(x + 120, y1 - 20); ctx.lineTo(VW + 40, VH); ctx.lineTo(-20, VH); ctx.fill();
+  ctx.fillStyle = '#fff'; [[60, 40], [330, 24], [620, 46], [900, 30]].forEach(([x, dy]) => { const cx = (x - now / 900) % (VW + 80) + 40, cy = VTOP + dy; ctx.fillRect(cx, cy, 26, 6); ctx.fillRect(cx + 5, cy - 4, 15, 4); }); }
+function vilTrees(x0, x1, y){ for (let x = x0; x < x1; x += 13) { const hh = 18 + (x * 7 % 9); ctx.fillStyle = VC.tree2; ctx.fillRect(x + 5, y - 3, 3, 4); ctx.fillStyle = (x / 13 | 0) % 2 ? VC.tree : VC.tree2; ctx.beginPath(); ctx.moveTo(x + 6.5, y - hh); ctx.lineTo(x + 13, y - 2); ctx.lineTo(x, y - 2); ctx.fill(); } }
+function vilTier(t, now){ const [x0, x1] = TIERX[t], back = V_BASE + VOFF[t] - 10, front = V_WALK + VOFF[t] + 10, bot = t ? V_BASE + VOFF[t - 1] - 8 : VH;
+  vilTrees(x0 - 6, x1 + 6, back + 2);
+  ctx.fillStyle = VC.g; ctx.fillRect(x0, back, x1 - x0, bot - back);
+  for (let x = x0 + 4; x < x1; x += 23) { ctx.fillStyle = VC.g2; ctx.fillRect(x + (x * 13 % 11), back + 6 + (x * 7 % 14), 2, 2); }
+  if (t === 0) { ctx.fillStyle = VC.st; ctx.fillRect(x0, V_BASE + 2, VW, V_ROAD_B - V_BASE + 2); ctx.fillStyle = VC.st2; for (let y = V_BASE + 6; y < V_ROAD_B + 2; y += 6) for (let x = (y / 6 % 2) * 6; x < VW; x += 12) ctx.fillRect(x, y, 10, 1); ctx.fillStyle = VC.ol; ctx.fillRect(0, V_ROAD_B + 3, VW, 1); return; }
+  ctx.fillStyle = VC.dirt; ctx.fillRect(x0 + 6, V_BASE + VOFF[t] + 4, x1 - x0 - 12, V_WALK - V_BASE + 2); ctx.fillStyle = VC.g2; for (let x = x0 + 8; x < x1 - 8; x += 9) ctx.fillRect(x, V_BASE + VOFF[t] + 3, 3, 2);
+  ctx.fillStyle = VC.gd; ctx.fillRect(x0, front, x1 - x0, 3); ctx.fillStyle = VC.dirt2; ctx.fillRect(x0, front + 3, x1 - x0, 3); ctx.fillStyle = VC.ol; ctx.fillRect(x0, front + 6, x1 - x0, 1);
+  ctx.fillStyle = VC.dirt2; for (let x = x0 + 4; x < x1; x += 14) ctx.fillRect(x, front - 4, 2, 5); }
+function vilStair(a){ const S2 = VSTAIR[a], ylo = V_WALK + VOFF[a], yhi = V_WALK + VOFF[a + 1], n = 9;
+  for (let i = 0; i <= n; i++) { const k = i / n, x = S2.lo + (S2.hi - S2.lo) * k, y = ylo + (yhi - ylo) * k; ctx.fillStyle = a === 0 ? '#b07a4a' : VC.dirt; ctx.fillRect(Math.round(x - 8), Math.round(y - 1), 16, 4); ctx.fillStyle = VC.ol; ctx.fillRect(Math.round(x - 8), Math.round(y + 3), 16, 1); } }
+function vilProp(b, gy, now){ const cx = b.x + b.w / 2;
+  if (b.k === 'garden') { for (let r = 0; r < 3; r++) for (let x = b.x + 4; x < b.x + b.w - 4; x += 7) { ctx.fillStyle = VC.dirt2; ctx.fillRect(x, gy - 4 - r * 6, 6, 3); ctx.fillStyle = r === 1 ? '#e05a3a' : VC.gd; ctx.fillRect(x + 1, gy - 7 - r * 6, 3, 3); } }
+  if (b.k === 'well') { ctx.fillStyle = VC.ol; ctx.fillRect(cx - 11, gy - 13, 22, 13); ctx.fillStyle = VC.st; ctx.fillRect(cx - 10, gy - 12, 20, 11); ctx.fillStyle = '#3a7fd0'; ctx.fillRect(cx - 7, gy - 12, 14, 3); ctx.fillStyle = '#8a5a36'; ctx.fillRect(cx - 10, gy - 30, 2, 18); ctx.fillRect(cx + 8, gy - 30, 2, 18); ctx.fillStyle = '#c0392b'; ctx.fillRect(cx - 13, gy - 33, 26, 4); nameTag(ctx, b.n, cx, gy + 9, 'npc'); }
+  if (b.k === 'laundry') { ctx.fillStyle = '#8a5a36'; ctx.fillRect(b.x + 3, gy - 22, 2, 22); ctx.fillRect(b.x + b.w - 5, gy - 22, 2, 22); ctx.fillStyle = VC.ol; ctx.fillRect(b.x + 4, gy - 21, b.w - 8, 1); ['#fff', '#5b8fd0', '#f7c94a'].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(b.x + 9 + i * 11, gy - 20 + Math.round(Math.sin(now / 600 + i)), 8, 9); }); }
+  if (b.k === 'garden') nameTag(ctx, b.n, cx, gy + 9, 'npc'); }
 function drawVillage(now){
   const hr = hourOf(), night = hr >= 20 || hr < 6, bm = night ? (hr >= 23 || hr < 6 ? 'late' : 'night') : 'day', h = H();
   const hw = 180 / cam.z;
-  ctx.drawImage(vilStreet(), 0, 0, VW, VH);
   vilHits = [];
-  const shops = S.npcs.filter(n => n.alive && n.shop).slice(0, 4), homeO = { own:h.house ? 1 : 0, mar:h.married ? 1 : 0, kid:h.child ? 1 : 0 };
-  VSLOTS.forEach(b => { const sh = b.k === 'house' ? shops[b.i] : null, st = stageOf();
-    const nm = b.k === 'telepad' ? (teleOpen() ? 'telepad' : 'lot') : b.k === 'office' ? 'office_' + Math.max(1, Math.min(4, st)) : b.k === 'home' ? 'home_' + (homeO.kid ? 3 : homeO.mar ? 2 : homeO.own ? 1 : 0) : b.k === 'house' ? (sh ? 'shop_' : 'house_') + b.i : b.k;
-    if (b.iso !== nm) isoPlace(b, nm);
-    const [x, y, w, hh] = b.r; if (x > cam.x + hw + 30 || x + w < cam.x - hw - 30) { if (b.k !== 'house') vilHits.push({ r:b.r, k:b.k }); return; }
-    if (b.k === 'gate') { drawIso(ctx, 'post', b.ax, V_ROAD + 1, 'day'); nameTag(ctx, b.n, b.ax, V_ROAD - 26, 'npc'); vilHits.push({ r:b.r, k:b.k }); return; }
-    if (b.path) isoPath(b.dx, b.dy, b.path, b.dw);
-    drawIso(ctx, nm, b.ax, b.gy, b.k === 'home' && heroMap(h) !== 'vil' ? 'day' : bm);
-    if (b.k === 'smith') for (let i = 0; i < 3; i++) { const t = (now / 900 + i / 3) % 1; ctx.fillStyle = `rgba(210,210,210,${.55 - t * .55})`; ctx.fillRect(x + 13 + Math.sin(t * 6) * 2, y + 6 - t * 20, 3 + t * 3, 3 + t * 3); }
-    if (b.k === 'stable' && h.horse && heroMap(h) === 'vil' && !(h.leg && h.leg.mode === 'horse') && !lzAt(h, 'horse')) drawRideSpr(ctx, 'horse_stand', b.ax + 26, V_BASE - 2, false);   // v17.39：勇者的馬
-    if (b.k === 'station') { const B = ART.bld[nm]; drawRideSpr(ctx, 'coach_0', b.ax - B.ax + B.w + 4 + 31, V_BASE - 2, false); }   // v17.39：馬車停在站房旁邊，留一段空
-    const label = b.k === 'telepad' && !teleOpen() ? '傳送陣預定地' : b.k === 'home' ? `${h.name}${h.married ? '家' : '的家'}` : sh ? sh.shop.slice(0, 4) : b.k === 'house' ? '' : b.n;
-    if (label) nameTag(ctx, label, x + w / 2, y - 3, b.k === 'office' || b.k === 'home' ? 'hero' : 'npc');
-    if (sh) vilHits.push({ r:b.r, k:'npc', id:sh.id }); else if (b.k !== 'house') vilHits.push({ r:b.r, k:b.k }); });
-  drawVilShow(now); drawTourShow(now); if (H().act === 'train' || lzAt(H(), 'train')) arenaShow(now, 'train'); if (H().act === 'strike' || H().act === 'side') plazaShow(now, H().act); drawVilGuests(now); drawEpisode(now);
-  drawVilEnd(now);   // v17.17：左端的河、橋、小山
+  const shops = S.npcs.filter(n => n.alive && n.shop).slice(0, 4), st = stageOf(), hmS = h.child ? 3 : h.married ? 2 : h.house ? 1 : 0;
+  const inV = (x, w) => x + w > cam.x - hw - 30 && x < cam.x + hw + 30;
+  vilSky(now);
+  [2, 1, 0].forEach(t => { vilTier(t, now);
+    VSLOTS.forEach(b => { if (b.t !== t) return; const sh = b.k === 'house' ? shops[b.i] : null, gy = V_BASE + VOFF[t] + 2;
+      if (!inV(b.x, b.w)) { if (b.k !== 'house' && BFRONT[fName(b.k, b.i, st, hmS)]) vilHits.push({ r:b.r, k:b.k }); return; }
+      if (b.k === 'garden' || b.k === 'well' || b.k === 'laundry' || b.k === 'pond') { vilProp(b, gy, now); return; }
+      const nm = fName(b.k, b.i, st, hmS), F = BFRONT[nm], im = BFIMG[nm]; if (!F) return;
+      const ix = Math.round(b.x + (b.w - F[0]) / 2), iy = gy - F[1]; b.r = [ix, iy, F[0], F[1]];
+      if (im && im.complete) ctx.drawImage(im, ix, iy);
+      if (b.k === 'smith') for (let i = 0; i < 3; i++) { const q = (now / 900 + i / 3) % 1; ctx.fillStyle = `rgba(210,210,210,${.55 - q * .55})`; ctx.fillRect(ix + 14 + Math.sin(q * 6) * 2, iy + 4 - q * 20, 3 + q * 3, 3 + q * 3); }
+      if (b.k === 'stable' && h.horse && heroMap(h) === 'vil' && !(h.leg && h.leg.mode === 'horse') && !lzAt(h, 'horse')) drawRideSpr(ctx, 'horse_stand', ix + F[0] - 10, gy - 1, false);
+      const label = b.k === 'home' ? `${h.name}${h.married ? '家' : '的家'}` : b.k === 'office' ? `${agName()}事務所` : sh ? sh.shop.slice(0, 4) : b.k === 'house' ? '' : b.n;
+      if (label) nameTag(ctx, label, ix + F[0] / 2, gy + 9, b.k === 'office' || b.k === 'home' ? 'hero' : 'npc');
+      if (sh) vilHits.push({ r:b.r, k:'npc', id:sh.id }); else if (b.k !== 'house') vilHits.push({ r:b.r, k:b.k }); });
+    if (t > 0) vilStair(t - 1); });
+  if (bm !== 'day') { ctx.fillStyle = bm === 'late' ? 'rgba(16,18,48,.45)' : 'rgba(30,30,70,.28)'; ctx.fillRect(cam.x - hw - 40, VTOP - 200, hw * 2 + 80, VH - VTOP + 260); }   // v19.3：晚上整個村子暗一點（正面建築圖沒有夜間版）
+  drawVilShow(now); ctx.save(); ctx.translate(0, VOFF[VT.arena]); drawTourShow(now); if (H().act === 'train' || lzAt(H(), 'train')) arenaShow(now, 'train'); ctx.restore(); if (H().act === 'strike' || H().act === 'side') plazaShow(now, H().act); drawVilGuests(now); drawEpisode(now);
+  // v19.3：左端的河、橋、小山拿掉（三層村子的左邊是菜園和墓園）
   // 村民：各自在工作的地方附近，偶爾去別棟；晚上去酒館
   const WORK = { tavern:'tavern', smith:'smith', guild:'guild', priest:'temple', mayor:'mayor', reporter:'stage', fan:'office', merc:'guild', elder:'temple' };
   const ppl = S.npcs.filter(n => n.alive && !n.dark && !['rival', 'rival2'].includes(n.role) && !((n.sick || 0) > S.day));
@@ -466,7 +491,7 @@ function drawVillage(now){
   const gIds = guestIds(), dt = Math.min(.1, (now - (V.vt || now)) / 1000); V.vt = now;
   // v17.38：每人固定在自己工作的那棟門口附近，同一棟的人左右錯開；大多待在原地，偶爾去別棟晃一下；走路時互相讓開
   const LANES = [130, 136, 142, 148], homeOf = {}, cnt = {};
-  vis.forEach((n, i) => { const k = WORK[n.role] ? VD[WORK[n.role]] : VSLOTS.filter(b => b.k === 'house')[i % 4].door; homeOf[n.id] = [k, cnt[k] = (cnt[k] || 0) + 1]; });
+  vis.forEach((n, i) => { const k = WORK[n.role] ? VD[WORK[n.role]] : VSLOTS.filter(b => b.k === 'house')[i % 4].door; homeOf[n.id] = [k, cnt[k] = (cnt[k] || 0) + 1, WORK[n.role] ? VT[WORK[n.role]] || 0 : 1]; });   // v19.3：第三個＝在哪一層
   const list = [];
   vis.forEach((n, i) => {
     if (gIds.includes(n.id)) return;   // 在村口迎接、來道謝的村民另外畫
@@ -474,21 +499,22 @@ function drawVillage(now){
     let p = vilPos.get(n.id);
     const ai = all16.indexOf(n), sc = vSch(n, ai);
     if (!p || p.v !== 177) { p = { v:177, x:home + rand(-4, 4), tx:home, y:LANES[i % 4], ty:LANES[i % 4], w:rand(2, 8) }; vilPos.set(n.id, p); }
-    if (p.in) { p.in = 0; p.x = sc.door; p.tx = home; p.y = LANES[i % 4]; p.ty = p.y; p.outT = hrV; }   // 從家門口走出來
+    const myT = homeOf[n.id][2]; if (p.t == null) p.t = myT;
+    if (p.in) { p.in = 0; p.t = myT; p.x = sc.door; p.tx = home; p.y = LANES[i % 4]; p.ty = p.y; p.outT = hrV; }   // 從家門口走出來
     p.a = p.outT != null && hrV - p.outT < .1 ? clamp((hrV - p.outT) / .1, 0, 1) : 1;
     if (hrV >= sc.l) { p.tx = sc.door; p.a = clamp(Math.abs(p.x - sc.door) / 8, 0, 1); if (Math.abs(p.x - sc.door) < 2) { p.in = 1; return; } }   // 走回家，到門口淡出進屋
-    else if (night && tavSet.includes(n.id)) { const j = tavSet.indexOf(n.id); p.tx = VD.tavern - 21 + j * 14; p.ty = LANES[j % 2]; }
+    else if (night && tavSet.includes(n.id)) { const j = tavSet.indexOf(n.id); if (p.t !== 0) { p.t = 0; p.x = VSTAIR[0].lo; } p.tx = VD.tavern - 21 + j * 14; p.ty = LANES[j % 2]; }
     else if (hrV >= 19 && !tavSet.includes(n.id)) { /* 準備回家，不再亂晃 */ }
-    else if (Math.abs(p.tx - p.x) < 2 && (p.w -= dt) <= 0) { p.w = rand(4, 10); p.tx = Math.random() < .8 ? home + rand(-6, 6) : pick(VSLOTS).door + rand(-6, 6); }
+    else if (Math.abs(p.tx - p.x) < 2 && (p.w -= dt) <= 0) { p.w = rand(4, 10); p.tx = Math.random() < .8 || p.t !== myT ? home + rand(-6, 6) : pick(VSLOTS.filter(b => b.t === p.t)).door + rand(-6, 6); }
     list.push([n, p, i]); });
   // 互相讓開：靠太近（左右 14、上下 5 以內）就各自往旁邊推，走路的人換一條線
-  list.forEach(([n, p]) => list.forEach(([n2, q]) => { if (n === n2) return; const dx = p.x - q.x, dy = p.y - q.y;
+  list.forEach(([n, p]) => list.forEach(([n2, q]) => { if (n === n2 || (p.t || 0) !== (q.t || 0)) return; const dx = p.x - q.x, dy = p.y - q.y;
     if (Math.abs(dx) < 14 && Math.abs(dy) < 5) { const push = (dx >= 0 ? 1 : -1) * 6 * dt; p.x += push; if (Math.abs(p.tx - p.x) < 4) p.tx += push; const mv = Math.abs(p.tx - p.x) > 2; if (mv && n.id > n2.id && Math.abs(p.ty - q.ty) < 5) p.ty = LANES[(LANES.indexOf(p.ty) + 1 + LANES.length) % LANES.length] ?? LANES[0]; } }));
   // 誰的名牌要顯示：最近點到的那位，或勇者身邊最近的那位（只有一個，不會疊在一起）
   const hv = heroMap(h) === 'vil' && !V.inside ? villagePos(h)[0] : null, hvy = hv != null ? villagePos(h)[1] : 0;
   // v17.107：村民也讓勇者（原本只互相讓開，常和勇者站在同一格）：靠太近就往旁邊退，要往那邊走的就換一條線
   // v18.1：要從勇者旁邊走過去的人，改走離勇者最遠的那條線繞過去（原本一直被往回推，卡在勇者旁邊走不過去）
-  if (hv != null && V.fa > .5) list.forEach(([n, p]) => { const dx = p.x - hv; if (Math.abs(dx) < 15 && Math.abs(p.y - hvy) < 7) {
+  if (hv != null && V.fa > .5) list.forEach(([n, p]) => { const dx = p.x - hv; if (Math.abs(dx) < 15 && Math.abs(p.y + VOFF[p.t || 0] - hvy) < 7) {
     const passing = Math.abs(p.tx - p.x) > 2 && Math.abs(p.tx - hv) >= 15 && Math.sign(p.tx - p.x) === Math.sign(hv - p.x);
     if (passing) { p.ty = LANES.reduce((a, b) => Math.abs(b - hvy) > Math.abs(a - hvy) ? b : a); return; }
     const push = (dx >= 0 ? 1 : -1) * 30 * dt; p.x += push; if (Math.abs(p.tx - hv) < 15) p.tx = hv + (dx >= 0 ? 1 : -1) * 16; } });
@@ -497,7 +523,7 @@ function drawVillage(now){
   list.sort((a, b) => a[1].y - b[1].y).forEach(([n, p, i]) => {
     const mv = Math.abs(p.tx - p.x) > 2; if (mv) p.x += Math.sign(p.tx - p.x) * Math.min(Math.abs(p.tx - p.x), 21 * dt * clamp(G_MUL || 1, 1, 3));   // v18.22：快轉時走快一點，才趕得及回家
     p.y += clamp(p.ty - p.y, -12 * dt, 12 * dt);
-    const x = Math.round(p.x), y = Math.round(p.y); if (x < cam.x - hw - 20 || x > cam.x + hw + 20) return;
+    const x = Math.round(p.x), y = Math.round(p.y + VOFF[p.t || 0]); if (x < cam.x - hw - 20 || x > cam.x + hw + 20) return;
     ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(x - 6, y, 12, 2);
     if ((p.a ?? 1) < 1) ctx.globalAlpha = p.a; drawSprite(ctx, n, x, y, false, now + i * 137, { moving:mv || Math.abs(p.ty - p.y) > .5, left:mv ? p.tx < p.x : hv != null ? hv < x : false, expr:(n.sick || 0) > S.day ? 'sick' : 'normal' });
     ctx.globalAlpha = 1; if (n.id === tagId) nameTag(ctx, n.name.slice(0, 4), x, y - KEN_TAG - (hv != null && Math.abs(x - hv) < 30 && Math.abs(y - hvy) < 12 ? 10 : 0), n.aff >= 50 ? 'friend' : 'npc');   // v17.107：靠近勇者時名牌往上抬，不和勇者的疊在一起
@@ -512,7 +538,6 @@ function drawVilFront(now){
   VPROPS.forEach(([x, k]) => { if (x < cam.x - hw - 30 || x > cam.x + hw + 30) return;
     const beh = k === 'lamp' && hv != null && Math.abs(x - hv) < 13;   // v17.107：勇者走到路燈後面時，路燈變半透明（不擋住勇者）
     if (beh) ctx.globalAlpha = .4; drawIso(ctx, 'p_' + k, x, VH - 4, k === 'lamp' ? bm : 'day'); if (beh) ctx.globalAlpha = 1; });
-  const g = VSLOTS.find(b => b.k === 'gate'); if (g && Math.abs(g.ax - cam.x) < hw + 30) drawIso(ctx, 'post', g.ax, V_ROAD_B + 3, 'day');   // 村口前面那根木樁（蓋在人物前面）
   pondDraw(now);   // v17.90
 }
 // 小地圖：畫面最上方一條細長條，標出每棟建築、勇者位置和目前看到的範圍；點一下跳過去
@@ -659,7 +684,7 @@ function drawMap(now){
   const [tx, ty, tz] = camTarget(h, view, hm), k = cam.snap ? 1 : 1 - Math.exp(-dt * 3.5); cam.snap = 0;
   cam.z += (tz - cam.z) * k; cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
   if (V.drag && V.drag.moved) cam.x = V.pan;
-  const MW = WW, MH = VH, hw = 180 / cam.z, hh0 = SH / 2 / cam.z; cam.x = clamp(cam.x, hw, MW - hw); cam.y = hh0 * 2 >= MH ? MH / 2 : clamp(cam.y, hh0, MH - hh0);
+  const MW = WW, MY0 = cam.x < VW + 60 ? VTOP : 0, MH = VH, hw = 180 / cam.z, hh0 = SH / 2 / cam.z; cam.x = clamp(cam.x, hw, MW - hw); cam.y = hh0 * 2 >= MH - MY0 ? (MH + MY0) / 2 : clamp(cam.y, MY0 + hh0, MH - hh0);
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#12161f'; ctx.fillRect(0, 0, cv.width, cv.height);
   const shk = SCN && !SCN.off && SCN.fx && SCN.fx.charge && now - SCN.fx.t > 1450 && now - SCN.fx.t < 1750 ? (Math.floor(now / 40) % 2 ? 1.5 : -1.5) : 0;   // v17.45：魔王反擊，畫面晃一下
   ctx.setTransform(sc * cam.z, 0, 0, sc * cam.z, sc * (180 - cam.x * cam.z + shk), sc * (SH / 2 - cam.y * cam.z));
@@ -756,6 +781,7 @@ function mapClick(x, y){
        gate:() => { V.pan = VW + 80; V.panT = performance.now(); },
        stable:() => toast(h.horse ? `${h.name}的馬，每月飼料 ${HORSE_FEED} 金` : `馬一匹 ${HORSE_PRICE} 金，${h.name}存夠錢會自己來買`),
        station:() => toast(`驛馬車：村口 ↔ 王都，一趟 ${COACH_FARE} 金（由${h.name}自己付）`),
+       tailor:() => toast('裁縫店：皮布做成皮革、布料（之後開放）'), shop:() => openSheet('gear', 'care'), grave:() => toast('墓園'), monument:() => toast(S.wall && S.wall.length ? `歷代勇者紀念碑：${S.wall.map(w => w.name).join('、')}` : '歷代勇者紀念碑：還沒有刻上名字'), rent:() => toast('空房：出租給外地人、新來的助理'), well:() => toast('水井'), garden:() => toast('菜園'), laundry:() => toast('晒衣繩'), pond:() => toast('池塘：可以釣魚'),
        telepad:() => toast(teleOpen() ? `傳送陣：一次 ${TELE_FEE} 金（事務所付），去王都以後很遠的地方時會用` : '傳送陣預定地：事務所升到「王國」階段才會蓋好'), home:() => toast(`${h.name}${h.house ? '自己買的房子' : '租的小房子'}${h.child ? '，一家人住在這裡' : h.married ? '，和另一半一起住' : ''}${V.inside === 'home' ? '（現在在家）' : ''}`) })[o.k]();
     return;
   }
@@ -1867,7 +1893,7 @@ function arenaShow(now, kind){
   } catch (e) { if (!scnErr++) console.error(e); }
 }
 // v17.90：鐵匠鋪試刀：門口的稻草木樁被砍到會晃、掉稻草；老陳在旁邊看，路人圍觀
-function smithShow(now){ const h = H(), am = arenaMode(h); if (!am || am.kind !== 'smith') return; const hx = V.x, y = V_WALK, R = arenaRound(now, 'smith'), p = R.p, px = hx + 22, tilt = p > .3 && p < .55 ? (p < .42 ? 8 : 4) : 0;
+function smithShow(now){ const h = H(), am = arenaMode(h); if (!am || am.kind !== 'smith') return; const hx = V.x, y = (V_WALK + VOFF[V.t || 0]), R = arenaRound(now, 'smith'), p = R.p, px = hx + 22, tilt = p > .3 && p < .55 ? (p < .42 ? 8 : 4) : 0;
   ctx.save(); ctx.translate(px, y + 1); ctx.rotate(tilt * Math.PI / 180); pR2(-2, -22, 5, 22, '#3f2631'); pR2(-1, -21, 3, 21, '#8a5a3a'); pR2(-4, -19, 9, 12, '#3f2631'); pR2(-3, -18, 7, 10, '#e2c46e'); pR2(-3, -14, 7, 1, '#a07a3a'); pR2(-3, -11, 7, 1, '#a07a3a'); ctx.restore();
   if (p > .3 && p < .45) { const k = (p - .3) / .15; for (let i = 0; i < 4; i++) pR2(Math.round(px + 2 + i * 2 + k * 4), Math.round(y - 16 - i + k * (i - 1) * 3), 1, 1, '#eac46e'); }
   const sm = npc('chen'); if (sm && sm.alive) { drawSprite(ctx, sm, hx + 44, y, false, now, { moving:false, left:true, noEmo:true }); if (Math.floor(now / 2400) % 2 === 0) emoAt('開心', hx + 44, y - 22, now % 2400); }
@@ -2089,12 +2115,14 @@ function drawWorldMini(now){
 function worldCam(h, hm, now){
   const z = SH / VH, panning = V.drag || (V.pan != null && now - V.panT < 3500); if (!panning) V.pan = null;
   const gone = ['dead', 'retired', 'left'].includes(h.act) || heroHidden(h);
-  let x = panning ? V.pan : hm === 'vil' ? (V.x ?? VD.office) : gone ? VD.office : h.x;
+  const vp = hm === 'vil' ? villagePos(h) : null; let x = panning ? V.pan : hm === 'vil' ? vp[0] : gone ? VD.office : h.x;
   // v17.38：村子裡鏡頭先不動，勇者快走出畫面（離中心超過半個畫面的 55%）才跟過去
   if (!panning && hm === 'vil' && !gone && V.x != null) { const m = 180 / z * .55; if (V.cx == null) V.cx = x; if (x > V.cx + m) V.cx = x - m; else if (x < V.cx - m) V.cx = x + m;
     if (arenaMode(h) || plazaMode(h)) V.cx += (x + 14 - V.cx) * .04;   // v18.10：表演中鏡頭慢慢移到勇者身上（原本勇者在畫面邊緣、對手或舞台在畫面外）
     x = V.cx; }
   else V.cx = null;   // 滑動畫面或不在村子時，下次回來重新以勇者為中心
+  // v19.3（12/4 12:07）：村子裡畫面放大、鏡頭上下也跟著他（看得到約 160 寬）；野外照舊（第 5 批改）
+  if (x < VW + 40 && !gone) return [x, vp && !panning ? vp[1] - 24 : V_BASE + VOFF[1], Math.max(360 / 160, SH / (VH - VTOP))];
   return [x, VH / 2, z];
 }
 // 舊存檔：寶箱、精英怪、迷路旅人不在新的路上的話，重新放到該區的路上

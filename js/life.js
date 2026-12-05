@@ -148,7 +148,7 @@ function cmdOptions(h){
   return [['file', '檔案', '個性']];
 }
 function heroScr(){ const h = H(); if (!h || heroHidden(h)) return null; let p;
-  if (heroMap(h) === 'vil') { if (V.x == null || V.inside) return null; p = [V.x, V_WALK - 9]; } else p = [h.x, h.y - 8];
+  if (heroMap(h) === 'vil') { if (V.x == null || V.inside) return null; const vp = villagePos(h); p = [vp[0], vp[1] - 9]; } else p = [h.x, h.y - 8];
   const k = cv.clientWidth / 360; return { x:(180 + (p[0] - cam.x) * cam.z) * k, y:(SH / 2 + (p[1] - cam.y) * cam.z) * k }; }
 function closeHMenu(){ const m = $('hmenu'); if (m) m.remove(); }
 function openCmd(){
@@ -207,7 +207,7 @@ function doCmd(k){
 function heroTapHit(x, y){
   const h = H(); if (!h || heroHidden(h)) return false;
   let p = null;
-  if (heroMap(h) === 'vil') { if (V.x == null || V.inside) return false; p = [V.x, V_WALK - 9]; }
+  if (heroMap(h) === 'vil') { if (V.x == null || V.inside) return false; const vp = villagePos(h); p = [vp[0], vp[1] - 9]; }
   else p = [h.x, h.y - 8];
   return Math.hypot(x - p[0], y - p[1]) < 14;
 }
@@ -865,7 +865,7 @@ function pickHero(i){
   say(`你好！我是${h.name}，${CLS[h.cls].n}。聽說你會幫我安排一切？請多指教！`);
   ask('hello', '我們先從草原開始，可以嗎？', ['當然，慢慢來', '嗯', '別廢話，賺錢要緊'], {}, 2);
   S.plan = 1; save(); renderFeed(); renderAll();
-  if (typeof wipeNow !== 'undefined' && wipeNow) openPop(`<div class="f16" style="line-height:1.7">v19.2 改版第 3 批：新的對話——大事（受重傷、差點回不來、太累、很久沒陪、心願、朋友出事……）會變成劇場：鏡頭拉進事務所，你們兩個面對面，下面是字幕，輪到你時選項從右邊出來，一段聊好幾句。答應他的事記在「勇者 › 約定本」。書籤上方那條點開是紀錄（對話、動態、信）。<br>舊的進度已經收起來（設定 › 存檔看得到），這一局從頭開始。</div>`, '新版本', IC('驚嘆', 2), true);
+  if (typeof wipeNow !== 'undefined' && wipeNow) openPop(`<div class="f16" style="line-height:1.7">v19.3 改版第 4 批：村子改成上下三層——下面是大街（旅館、酒館、廣場、事務所、馬廄、驛馬車站、村口），中間是住宅區和冒險準備區（公會、鐵匠、裁縫店、商店、診所），上面山丘是神殿、鬥技場、村長家、紀念碑和墓園；建築都換成正面的新圖，勇者走階梯上下，鏡頭放大、跟著他。要找你談大事時，他會先走到事務所門口。<br>舊的進度已經收起來（設定 › 存檔看得到），這一局從頭開始。</div>`, '新版本', IC('驚嘆', 2), true);
 }
 // v18.44：體力、魔力藥水圖示（kenney-tiny-dungeon 09_06 綠、09_08 藍；血量藥水沿用「照顧」的紅藥水）
 if (typeof ART !== 'undefined' && ART.ui) Object.assign(ART.ui, {
