@@ -1515,3 +1515,27 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mission .tbm .tbl path { fill:none; stroke:#3f2631; stroke-width:3; vector-effect:non-scaling-stroke; }
 #mission .tbm .tbt { position:absolute; left:50%; top:50%; transform:translate(-50%, -50%); display:flex; padding:3px; background:#fff8c8; border:3px solid #3f2631; border-radius:6px; }
 #mission .tbc .tbk { height:44px; box-sizing:border-box; }
+/* v19.30 紀錄照定案草圖 07-03：上面「紀錄」藍色小標籤＋關閉鈕、分頁在第二排；對話有時段分隔線、你說的靠右；動態和信一件一個白框（左小圖示、左上藍色時間牌） */
+#app .chh { flex-wrap:wrap; row-gap:8px; }
+#app.chatx .chh::before { content:'紀錄'; order:0; padding:2px 12px; border:3px solid #3f2631; border-radius:6px; background:#3f6ea0; color:#fff; font-size:17px; text-shadow:0 2px 0 rgba(0,0,0,.25); box-shadow:0 3px 0 rgba(63,38,49,.3); }
+#app.chatx .chh .chx { order:1; margin-left:auto; width:40px; height:40px; padding:0; border:3px solid #3f2631; border-radius:6px; background:#fff; color:#3f2631; font-size:18px; }
+#app.chatx .chh .ff { order:2; flex-basis:100%; }
+#app #feed .mdiv { text-align:center; font-size:12px; color:#8a7560; margin:6px 0 2px; }
+#app #feed .msg.me { align-self:flex-end; margin-left:auto; max-width:78%; background:#fff3c4; border:3px solid #3f2631; border-radius:8px; padding:6px 10px; color:#3f2631; }
+#app #feed .msg.evbox { display:flex; align-items:stretch; gap:8px; padding:6px 8px; margin:0 0 8px; background:#fff; border:3px solid #3f2631; border-radius:8px; border-bottom-width:3px; }
+#app #feed .evbox .evi { flex:none; width:40px; display:flex; align-items:center; justify-content:center; border:2px solid #3f2631; border-radius:6px; background:#f6e7c8; }
+#app #feed .evbox .evc { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+#app #feed .evbox .evtm { align-self:flex-start; padding:0 8px; background:#3f6ea0; color:#fff; border:2px solid #3f2631; border-radius:4px; font-size:11px; }
+#app #feed .evbox .evb { text-align:center; font-size:13px; color:#3f2631; }
+#app #feed .evbox .evb b { color:#4f9a4f; font-weight:400; }
+#app #feed .evbox .evi { width:40px; height:40px; align-self:center; } #app #feed .evbox .evi img { width:28px; height:auto; }
+#app.chatx .chh .fbtn.g { background:#3f6ea0; color:#fff; }
+/* v19.30 待辦照定案草圖 07-02 甲：鈴鐺下面掉下一張清單，三段顏色 */
+#alerts.open { background:#fff6e0; border:4px solid #3f2631; border-radius:10px; padding:8px; box-shadow:0 4px 0 rgba(63,38,49,.3); }
+#alerts .alh { display:flex; align-items:baseline; gap:8px; justify-content:center; padding:2px 0 6px; color:#3f2631; } #alerts .alh small { color:#7a6650; font-size:12px; }
+#alerts .als { font-size:12px; color:#7a6650; margin:6px 2px 4px; }
+#alerts .al { display:flex; align-items:center; gap:8px; width:100%; margin:0 0 6px; padding:6px 8px; border:3px solid #3f2631; border-radius:6px; color:#3f2631; text-align:left; font-size:13px; }
+#alerts .ald { background:#f9c9c4; } #alerts .alw { background:#fbe8a8; } #alerts .alg { background:#cfe8b8; }
+#alerts .ali { flex:none; width:30px; height:30px; display:flex; align-items:center; justify-content:center; background:#fff; border:2px solid #3f2631; border-radius:4px; }
+#alerts .alt { flex:1; min-width:0; }
+#alerts .alb { flex:none; padding:0 6px; background:#3f2631; color:#fff; border-radius:4px; font-size:11px; }

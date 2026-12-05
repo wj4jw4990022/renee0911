@@ -99,7 +99,12 @@ function renderAlerts(){
   if (S.hireC) a.push(['', `有 ${S.hireC.length} 個人來應徵助理`, 'office', 'asst']);   // v19.10
   const key = a.map(x => x[1]).join('|');
   if (key === renderAlerts.k) return; renderAlerts.k = key;
-  $('alerts').innerHTML = a.map((x, i) => `<button class="al ${x[0]}" data-al="${i}">${esc(x[1])}</button>`).join('');
+  // v19.30（定案草圖 07-02 待辦）：鈴鐺下面掉下一張清單，分三段（要你決定粉紅、快到期黃、好消息綠），每條小圖示＋右邊剩幾天小牌
+  const sec = x => /跑業務帶回|應徵|考核|雲端|赤字|排程是空|新的事務所任務/.test(x[1]) ? 'd' : /快到期|剩 \d+ ?(個月|天)|心願|代言/.test(x[1]) ? 'w' : x[0] === 'g' || /精英怪|商隊/.test(x[1]) ? 'g' : 'd';
+  const SEC = [['d', '要你決定', '驚嘆'], ['w', '快到期', '時間'], ['g', '好消息', '打勾']];
+  $('alerts').innerHTML = `<div class="alh"><b>待辦（${a.length} 件）</b><small>點一條直接去那裡</small></div>` + SEC.map(([k, n, ic]) => { const L = a.map((x, i) => [x, i]).filter(([x]) => sec(x) === k); if (!L.length) return '';
+    return `<div class="als">${n}</div>` + L.map(([x, i]) => { const m = x[1].match(/[（(]?剩 ?(\d+) ?(個月|天)[^）)]*[）)]?/), t = m ? x[1].replace(m[0], '').trim() : x[1];
+      return `<button class="al al${k}" data-al="${i}"><span class="ali">${IC(ic, 2)}</span><span class="alt">${esc(t)}</span>${m ? `<span class="alb">剩 ${m[1]} ${m[2]}</span>` : ''}</button>`; }).join(''); }).join('');
   const bn = $('bellN'), urg = a.some(x => x[0] === 'r'); bn.textContent = a.length; bn.className = a.length ? 'on' + (urg ? ' r' : '') : '';
   $('alerts').querySelectorAll('[data-al]').forEach(b => b.onclick = () => { const x = a[+b.dataset.al]; $('alerts').classList.remove('open'); $('bell').classList.remove('open'); if (x[2] === 'caravan') openCaravan(); else if (x[2] === 'map') { userView = ZONES[x[3]].map; viewMan = performance.now(); } else openSheet(x[2], x[3]); });
 }
@@ -147,14 +152,18 @@ function renderFeed(){
   const h = H(), list = S.msgs.filter(ffOk).slice(-50);
   let askI = -1; if (S.q) for (let i = list.length - 1; i >= 0; i--) if (list[i].t === S.q.text) { askI = i; break; }
   const qDup = askI >= 0 && !$('app').classList.contains('chatx');   // v17.23：下方提問框已經寫了同一句，收合時對話裡就不再重複
+  let pv = null; const per = m => m.hr == null ? '' : clockTxt(m.hr).split(' ')[0];   // v19.30（定案草圖 07-03 紀錄）：時段換了就插分隔線
   f.innerHTML = list.map((m, i) => {
     if (qDup && i === askI) return '';
+    let dv = ''; { const key = m.d + '|' + per(m); if ((m.k === 'hero' || m.k === 'me') && key !== pv && per(m)) dv = `<div class="mdiv">— ${m.d !== S.day && typeof ym === 'function' ? ym(m.d) + '・' : ''}${per(m)} —</div>`; if (m.k === 'hero' || m.k === 'me') pv = key; }
+    return dv + (() => {
     if (m.k === 'hero') return `<div class="mrow"><span class="mav">${pimg(h)}</span><div class="msg hero${i === askI ? ' ask' : ''}">${esc(m.t)}</div></div>`;
     if (m.k === 'me') return `<div class="msg me">${esc(m.t)}</div>`;
     if (m.k === 'arep') { const op = arepOpen.has(m.d); return `<div class="msg arep" data-arp="${m.d}" role="button" aria-expanded="${op}"><div class="ah2"><b>${esc(m.t)}</b><span>${op ? '收合' : '展開 ›'}</span></div>${op ? `<div class="ar2">${(m.L || []).map(esc).join('<br>')}</div>` : `<div class="ar1">${esc((m.L || [])[0] || '')}</div>`}</div>`; }
     if (m.k === 'sys') return `<div class="msg sys">${esc(m.t)}</div>`;
-    const gd = /good/.test(m.k);
-    return `<div class="msg ${m.k}"><div class="evt">${IC(gd ? '打勾' : '驚嘆', 2)}<b>${esc(m.g)}</b>${m.hr != null ? `<span class="tm">${clockTxt(m.hr)}</span>` : ''}</div><div class="evb">${esc(m.t)}</div></div>`;
+    const gd = /good/.test(m.k), ic = /信/.test(m.g) ? '說明書' : gd ? '打勾' : '驚嘆';
+    return `<div class="msg ${m.k} evbox"><span class="evi">${IC(ic, 2)}</span><div class="evc">${m.hr != null ? `<span class="evtm">${m.d !== S.day && typeof ym === 'function' ? ym(m.d) + ' ' : ''}${per(m)}</span>` : ''}<div class="evb"><b>${esc(m.g)}</b>　${esc(m.t)}</div></div></div>`;
+    })();
   }).join('');
   f.querySelectorAll('[data-arp]').forEach(b => b.onclick = () => { const d = +b.dataset.arp, st = f.scrollTop; arepOpen.has(d) ? arepOpen.delete(d) : arepOpen.add(d); renderFeed(); f.scrollTop = st; });
   { const lm = [...S.msgs].reverse().find(m => m.k === 'hero' || m.k === 'me' || (m.k.startsWith('ev') && m.g !== '日記')), nw = S.msgs.length > (S.clineSeen || 0) && !$('app').classList.contains('chatx');   // v19.0：書籤上方留最近一句（K4-0）
@@ -188,7 +197,7 @@ function renderCaps(){ const away = V.pan != null && V.panT > performance.now();
 function renderAll(){ renderTop(); renderArow(); renderReplies(); if (sheetT) renderSheet(); }
 $('bell').onclick = e => { e.stopPropagation(); const on = $('alerts').classList.toggle('open'); $('bell').classList.toggle('open', on); };
 $('chH').onclick = () => $('chX').onclick(); if (typeof S !== 'undefined' && S) S.clineSeen = S.clineSeen || 0;
-$('chX').onclick = () => { const on = $('app').classList.toggle('chatx'); $('chX').textContent = '收合'; if (on) S.clineSeen = S.msgs.length; $('chT').textContent = on ? H().name : '最新動態'; if (!on) { S.feedF = 'all'; } renderFeed(); $('feed').scrollTop = $('feed').scrollHeight; };
+$('chX').onclick = () => { const on = $('app').classList.toggle('chatx'); $('chX').textContent = '✕'; if (on) S.clineSeen = S.msgs.length; $('chT').textContent = on ? H().name : '最新動態'; if (!on) { S.feedF = 'all'; } renderFeed(); $('feed').scrollTop = $('feed').scrollHeight; };
 // v17.62 響應式：介面照螢幕寬度等比例縮放（以 390 寬為 1 倍，0.8～1.25）；地圖畫布本來就會自己撐滿，不縮放
 let UIZ = 1, UIK = .82;   // UIK：整體再縮小（手機上照草圖原尺寸太大）
 function fitZoom(){ UIZ = clamp(($('app').clientWidth || 393) / 393, .8, 2.2) * UIK; document.documentElement.style.setProperty('--z', UIZ); }
@@ -1393,7 +1402,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${pushMsg ? `<div class="f14 dg">${esc(pushMsg)}</div>` : ''}
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v19.29</div>`;
+    html += `<div class="stFoot">勇者經紀人 v19.30</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });
