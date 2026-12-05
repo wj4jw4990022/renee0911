@@ -110,7 +110,7 @@ function openChest(id){ const h = H(); S.ware = S.ware || []; const i = S.ware.f
   const ch = S.ware[i]; S.keys--;
   if (!chance(CHEST[ch.t].p)) { S.keyBroken = (S.keyBroken || 0) + 1; renderAll(); openPop(`<div style="text-align:center">${chestSvg(ch.t, 6)}<div class="f16" style="margin-top:6px">鑰匙斷掉了……${CHEST[ch.t].n}還鎖著。</div><div class="f14 mu">斷掉的鑰匙可以請鎖匠修（${KEY_FIX} 金）。</div></div>`, '開箱', IC('寶物', 2), true); return; }
   S.ware.splice(i, 1);
-  if (ch.t === 2 && chance(.1)) { const before = h.charms.length; findTreasure(clamp(ch.z, 0, 6)); renderAll(); openPop(`<div style="text-align:center">${chestSvg(ch.t, 6, true)}<div class="f16" style="margin-top:6px">${h.charms.length > before ? `開出了寶物「${TREASURES[h.charms[h.charms.length - 1]].n}」！` : '開出了寶物（帶不下，換成錢了）'}</div></div>`, '開箱', IC('寶物', 2), true); return; }
+  if (ch.t === 2 && chance(.1)) { const before = h.charms.length; findTreasure(clamp(ch.z, 0, 6)); renderAll(); openPop(`<div style="text-align:center">${chestSvg(ch.t, 6, true)}<div class="f16" style="margin-top:6px">${h.charms.length > before ? `${treIc(h.charms[h.charms.length - 1], 2)}開出了寶物「${TREASURES[h.charms[h.charms.length - 1]].n}」！` : '開出了寶物（帶不下，換成錢了）'}</div></div>`, '開箱', IC('寶物', 2), true); return; }
   const it = rollItem(h, Math.min(6, ch.z + (chance(CHEST_UP) ? 1 : 0)), wpick(CHEST_COL[ch.t])); showLoot(h, it, ch);   // v18.20：3 成開出下一區的裝備（戰力才跟得上去下一區）
 }
 // ---------- v18.17 裝備圖示（11/30 定案，design-wip design/ui/gear/tools/final.py 產生） ----------

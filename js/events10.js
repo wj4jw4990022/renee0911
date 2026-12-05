@@ -33,7 +33,7 @@ function auctionTick(h){
   lots.push(!h.horse && chance(.5) ? { k:'horse', n:'名馬', d:'起始感情 30 的好馬', base:2500 } : { k:'gold', n:'古金幣袋', d:'轉賣大約值 1.3 倍', base:ri(10, 30) * 100 });
   const bidders = S.rivals.slice(0, 2).map(r => ({ n:r.n, r, mul:rand(1.05, 1.5) + r.fame / Math.max(200, S.fame + r.fame) * .6 })).concat({ n:'神秘買家', mul:rand(1.1, 2) });
   S.auc = { lots, i:0, cur:lots[0].base, by:null, bidders, log:[], last:{} }; aucShow(); }
-const lotIc = L => L.k === 'tr' ? IC('寶物', 4) : L.k === 'horse' ? IC('商隊', 4) : L.k === 'gold' ? IC('金幣', 4) : typeof matImgTag === 'function' ? matImgTag(L.k === 'cube' ? 'cube' : 's2', 56) : IC('寶物', 4);
+const lotIc = L => L.k === 'tr' ? treIc(L.v, 3.5) : L.k === 'horse' ? IC('商隊', 4) : L.k === 'gold' ? IC('金幣', 4) : typeof matImgTag === 'function' ? matImgTag(L.k === 'cube' ? 'cube' : 's2', 56) : IC('寶物', 4);
 function aucShow(sold){
   aucStop();
   const A = S.auc, L = A && A.lots[A.i]; if (!L) { if (A) aucEnd(); return; }

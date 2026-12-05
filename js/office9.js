@@ -72,7 +72,7 @@ function asWork(a, j){ const h = H(), bag = (a.sp === 'fast' ? 12 : 9) + (a.lv -
     if (did) { a.st.pot = (a.st.pot || 0) + 1; a.doing = `在商店補藥水（給${h.name} ${did} 瓶）`; } return did; }
   if (j === 'sell') { if (matUsed() < matCap() * .9 && !a.force) return 0; a.force = 0; let g = 0;
     const ks = Object.keys(M).filter(k => M[k] > mSet(k).keep && mSet(k).sell).sort((x, y) => M[y] - M[x] || matPrice(x) - matPrice(y));
-    for (const k of ks) { if (matUsed() <= matCap() * .7 && g) break; const n = M[k] - mSet(k).keep, v = Math.round(matPrice(k) * n * (1 + haggle) * (1 + .1 * ((S.vault && S.vault.scale) ? S.vault.scale.lv : 0))); M[k] -= n; if (!(M[k] > 0)) delete M[k]; g += v; }
+    for (const k of ks) { if (matUsed() <= matCap() * .7 && g) break; const n = M[k] - mSet(k).keep, v = Math.round(matPrice(k) * n * (1 + haggle) * (1 + .1 * ((S.vault && S.vault.mscale) ? S.vault.mscale.lv : 0))); M[k] -= n; if (!(M[k] > 0)) delete M[k]; g += v; }
     if (g) { S.gold += g; finAdd('mat', g); a.st.sell = (a.st.sell || 0) + 1; a.doing = `賣素材（+${fmt(g)} 金）`; } return g; }
   if (j === 'req') { let did = 0; (S.mreq || []).filter(q => q.until > S.day && mSet(q.k).give && ['common', 'gath'].includes(matKind(q.k)) && (M[q.k] || 0) >= q.n && q.reward > matPrice(q.k) * q.n).forEach(q => { matReqGive(q.id); did++; });
     S.po = (S.po || []).filter(c => { if ((M[c.mat] || 0) < c.cnt) return true; matTake(c.mat, c.cnt); S.gold += c.price; finAdd('mat', c.price); ev('good', '採購單', `${a.name}把${matName(c.mat)} ×${c.cnt}交給商會，${fmt(c.price)} 金`); did++; return false; });
@@ -111,7 +111,7 @@ function yearSum(){ const L = (S.finH || []).slice(-12), inc = L.reduce((a, x) =
   ev('good', '年度總結', `${a ? a.name : '你'}整理了今年的帳：進來 ${fmt(inc)} 金、出去 ${fmt(out)} 金`); }
 // ================= 寶物庫（H8）：帶在身上的、鎮店之寶 =================
 Object.assign(TREASURES, { compass:{ n:'旅人的指南針', z:-1, d:'岔路不會走錯，連路痴也不會' }, harp:{ n:'吟遊詩人的豎琴', z:-1, d:'每天心情好一點' }, moon:{ n:'月光項鍊', z:-1, d:'晚上的任務表現好' } });
-const SHOPT = { elf:['精靈伯爵的信物', '跟貴族王室的交情漲得快', '貴族的機密案偶爾謝禮'], scale:['商會的金秤', '助理賣素材多一成', '商會的機密案做完'], medal:['王國勳章', '名聲漲得快一點', '貴族王室的案子做完、打倒魔王'],
+const SHOPT = { elf:['精靈伯爵的信物', '跟貴族王室的交情漲得快', '貴族的機密案偶爾謝禮'], mscale:['商會的金秤', '助理賣素材多一成', '商會的機密案做完'], medal:['王國勳章', '名聲漲得快一點', '貴族王室的案子做完、打倒魔王'],
   crystal:['預言水晶', '情報站的情報多一點', '地下的機密案'], belt:['老舊的冠軍腰帶', '新勇者一進來比較信任你', '每拿一次武鬥大會冠軍'], rack:['歷代勇者的劍架', '每送走一位，口碑好一點', '送走第一位勇者時'] };
 const V_NEED = [0, 1, 3, 5, 7];
 const vault = () => (S.vault = S.vault || {});
@@ -126,14 +126,14 @@ function vaultLeave(h){ const yrs = Math.max(1, Math.round((S.day - (h.joined ??
 const heroWant = h => { const own = Object.keys(vault()).filter(k => TREASURES[k] && !(h.charms || []).includes(k)); if (!own.length) return null; const by = f => own.sort((a, b) => (TREASURES[b][f] || 0) - (TREASURES[a][f] || 0))[0];
   return h.stress > 60 ? by('calm') : hasT(h, 'proud') || hasT(h, 'brave') ? by('pw') : dw(h, 'wealth') ? by('gold') : by('pw'); };
 function vaultView(h){ const V = vault(), carry = (h.charms || []).slice(0, CHARM_MAX), ks = Object.keys(TREASURES), got = ks.filter(k => V[k]).length;
-  const tic = k => typeof TRE_IMG !== 'undefined' && TRE_IMG[k] ? `<img src="${TRE_IMG[k]}" width="36" height="36" style="image-rendering:pixelated" alt="">` : IC('寶物', 2, !V[k]);
+  const tic = k => treIc(k, 2.25, !V[k]);
   const cell = k => `<button class="pb ns vtc${V[k] ? '' : ' no'}" data-of="tre_${k}" ${V[k] ? '' : 'disabled'}>${carry.includes(k) ? `<span class="vtw">${pimg(h)}</span>` : ''}${V[k] ? tic(k) : '<b class="mu">？</b>'}${V[k] ? `<span class="pb ns vtl">${V[k].lv} 級</span>` : ''}</button>`;
   const sk = Object.keys(SHOPT), show = sk.filter(k => V[k]).slice(0, S.office.guest || 0);
   return `<div class="pb ofc vtop"><div><b class="f16">${esc(h.name)}帶著</b><small>（在村子裡才能換）</small></div>${[0, 1, 2].map(i => carry[i] ? `<button class="pb ns vtc on" data-of="tre_${carry[i]}">${tic(carry[i])}</button>` : `<button class="pb ns vtc e" data-of="trepick">＋</button>`).join('')}</div>
     <div class="pb ofc"><div class="f14 mu bzc">帶在身上的（拿到 ${got}／${ks.length} 種）</div><div class="vtg">${ks.map(cell).join('')}</div></div>
-    <div class="pb ns vsh"><div class="f14 bzc">鎮店之寶（放著就有用；粉紅＝招待所展示中）</div><div class="vshg">${sk.map(k => `<button class="vsi" data-of="shp_${k}" ${V[k] ? '' : 'disabled'}><span class="pb ns">${V[k] ? IC('金牌', 2) : '<b>？</b>'}</span><small>${V[k] ? `${show.includes(k) ? '<i>展示中</i>' : ''}${SHOPT[k][0]}・${V[k].lv} 級` : '？？？'}</small></button>`).join('')}</div></div>`; }
+    <div class="pb ns vsh"><div class="f14 bzc">鎮店之寶（放著就有用；粉紅＝招待所展示中）</div><div class="vshg">${sk.map(k => `<button class="vsi" data-of="shp_${k}" ${V[k] ? '' : 'disabled'}><span class="pb ns">${V[k] ? treIc(k, 2) : '<b>？</b>'}</span><small>${V[k] ? `${show.includes(k) ? '<i>展示中</i>' : ''}${SHOPT[k][0]}・${V[k].lv} 級` : '？？？'}</small></button>`).join('')}</div></div>`; }
 function trePop(k){ const h = H(), e = vault()[k], T0 = TREASURES[k], on = (h.charms || []).includes(k), want = heroWant(h) === k, inVil = !['mission', 'dying'].includes(h.act) && !(h.zone >= 0);
-  ofPop(`<div class="bzhd"><span class="pb ns bzic">${IC('寶物', 4)}</span><div><b class="f16">${e.lv} 級${e.lv < 5 ? `（再 ${V_NEED[e.lv] - e.dup} 個升 ${e.lv + 1} 級）` : '（滿級）'}</b>${sqN(5, e.lv)}</div></div>
+  ofPop(`<div class="bzhd"><span class="pb ns bzic">${treIc(k, 3)}</span><div><b class="f16">${e.lv} 級${e.lv < 5 ? `（再 ${V_NEED[e.lv] - e.dup} 個升 ${e.lv + 1} 級）` : '（滿級）'}</b>${sqN(5, e.lv)}</div></div>
     <div class="pb ofc mtb"><div><span>效果</span><b>${esc(T0.d)}${e.lv > 1 ? `（+${(e.lv - 1) * 20}%）` : ''}</b></div><div><span>怎麼拿到</span><b>${T0.z >= 0 && ZONES[T0.z] ? `${ZONES[T0.z].n}的金寶箱、強敵` : T0.z >= 9 ? '打倒魔王' : '偶爾的謝禮、金寶箱'}</b></div><div><span>帶過的人</span><b>${esc((e.who || []).join('、') || '還沒有')}</b></div>${want ? `<div><span>${esc(h.name)}</span><b>想帶這個</b></div>` : ''}</div>
     <div class="bzbt"><button class="pb au" data-of="${on ? 'treoff' : 'treon'}_${k}" ${inVil && (on || (h.charms || []).length < CHARM_MAX) ? '' : 'disabled'}>${on ? '收回來' : `給${esc(h.name)}帶`}</button><button class="pb" data-of="no">先不要</button></div>${inVil ? '' : '<div class="f14 mu bzc">他在外面，回村子才能換</div>'}`, T0.n, '寶物'); }
 function treSet(k, on){ const h = H(); h.charms = h.charms || []; if (on) { if (h.charms.length >= CHARM_MAX) return; h.charms.push(k); if (heroWant(h) === null || k === h.lastWant) adj('mood', 4); say(pickS(['謝啦，我會好好帶著', '這個我喜歡'])); }
