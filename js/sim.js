@@ -597,7 +597,8 @@ const QH = {
       else { it.agreed = 1; remember('used', { n:it.n }); say(pickS(['……知道了', '你眼裡只有事務所吧'])); } }
     else adj('mood', -3); },
   scandal(i, d){ const h = H(), att = d.att || 'sorry';   // v17.77：他的態度（慚愧／喊冤／不在乎）影響後果；被誣陷的話之後會真相大白
-    if (i === 0) { addFame(Math.round(d.hit * .5)); repAdd(2, '醜聞後讓勇者公開道歉');
+    if (i === 0 && (hasT(h, 'proud') || hx(h, 'X') >= .75) && att !== 'sorry' && !heeds()) { addFame(Math.round(d.hit * .15)); adj('trust', -4); adj('stress', 6); say(pickS(['要我低頭？……我不要', '我去了，可是我一句對不起都說不出口', '道歉可以，但我不會說是我的錯'])); }   // v19.21：好勝、自尊心強的不太肯
+    else if (i === 0) { addFame(Math.round(d.hit * .5)); repAdd(2, '醜聞後讓勇者公開道歉');
       if (att === 'sorry') { adj('mood', -6); adj('trust', 3); say('……是我不對，我去道歉'); }
       else if (att === 'unfair') { adj('mood', -15); adj('trust', -10); say(d.fake ? '我明明沒做……你寧願相信報紙？' : '我又沒錯，為什麼要我低頭……'); }
       else { adj('mood', -5); adj('trust', -2); say('好啦好啦，道歉就道歉'); } }
@@ -606,7 +607,11 @@ const QH = {
       if (chance(att === 'unfair' ? .5 : .4)) die('醜聞後被事務所公開切割，傷心地離開', 'left'); }
     else if (i === 3) { addFame(-Math.round(d.hit * .3)); adj('trust', att === 'unfair' ? 20 : att === 'shrug' ? 8 : 15); adj('mood', att === 'unfair' ? 15 : 10); repAdd(6, '醜聞時力挺勇者'); remember('backed'); logLife('醜聞時經紀人力挺到底'); say(att === 'shrug' ? '我就說沒事吧！不過……謝啦' : L('backed')); }
     else { addFame(-Math.round(d.hit * .2)); adj('trust', -3); }
-    if (d.fake && h.act !== 'left') h.scTruth = { d:S.day + ri(3, 6), hit:d.hit, i, ag:pick(RIVAL_AG) };
+    if (i === 4) { const R = S.rivals[d.ai || 0], won = chance(.6 + (S.fame > R.fame ? .1 : 0));   // v19.21（惡-6）：告誹謗——贏了對方賠錢名聲掉，輸了你賠錢名聲掉更多
+      if (won) { const g = 300 + rkx() * 200; S.gold += g; finAdd('other', g); R.fame = Math.max(0, R.fame - 80); addFame(Math.round(d.hit * 1.1)); adj('trust', 10); adj('mood', 10); ev('good', '告誹謗', `法院判${R.n}賠 ${fmt(g)} 金，報紙登了更正，${R.n}名聲大跌`); say('哈！我就說不是我！'); }
+      else { const g = 300 + rkx() * 200; S.gold -= g; finAdd('other', -g); addFame(-Math.round(d.hit * .5)); adj('trust', 3); ev('bad', '告誹謗', `官司輸了，事務所賠了 ${fmt(g)} 金，報紙又寫了一次`); say('……謝謝你替我出頭，雖然輸了'); }
+      return; }
+    if (d.fake && h.act !== 'left') h.scTruth = { d:S.day + ri(3, 6), hit:d.hit, i, ag:S.rivals[d.ai || 0].n, ai:d.ai || 0 };
     if (!d.fake && att === 'unfair' && i === 3 && chance(.3)) h.scLie = { d:S.day + ri(3, 8), hit:d.hit, k:d.k }; },   // v17.78：真的有做卻喊冤，你又力挺 → 三成機率之後證據曝光
   crisis(i, d){ const h = H();
     if (i < 0 && !d.warned) { ask('crisis', '（最後通知：銀行說再不處理，就要拍賣事務所的設備。你再不決定，會自動幫你借高利貸。）', ['賣掉一項設施', '借高利貸 1,500 金', '接受銀月經紀社的收購', '接受地下商會的幫忙'], { warned:1 }, 3); return; }
@@ -1094,18 +1099,20 @@ function scandalTick(){
   if (h.scLie && S.day >= h.scLie.d) { const t = h.scLie; h.scLie = null; const loss = Math.round(t.hit * .6); addFame(-loss); repAdd(-5, '力挺的勇者被拆穿說謊');
     ev('bad', '證據曝光', `${h.name}當初喊冤的那件事，被人拿出了證據，事務所名聲 -${loss}`); logLife('喊冤被拆穿'); adj('mood', -8); say(pickS(['……對不起，我那時候不敢承認', '老闆……你還願意相信我嗎', '我以為不會被發現的……'])); return; }
   if (h.scTruth && S.day >= h.scTruth.d) { const t = h.scTruth; h.scTruth = null; const back = Math.round(t.hit * (t.i === 3 ? 1.2 : t.i === 1 ? .3 : .6)); addFame(back);
-    ev('good', '真相大白', `原來${h.name}的醜聞是${t.ag}放的假消息，事務所名聲 +${back}`); logLife('醜聞真相大白：是被誣陷的');
+    ev('good', '真相大白', `原來${h.name}的醜聞是${t.ag}放的假消息，事務所名聲 +${back}`); if (t.ai != null && S.rivals[t.ai]) S.rivals[t.ai].fame = Math.max(0, S.rivals[t.ai].fame - Math.round(back * .8));   // v19.21：換對手名聲掉 logLife('醜聞真相大白：是被誣陷的');
     if (t.i === 3) { adj('trust', 5); repAdd(4, '力挺被誣陷的勇者'); say('看吧！我就說不是我！老闆，謝謝你當時相信我'); }
     else if (t.i === 0) { adj('trust', -5); say('……我早就說了不是我'); }
     else if (t.i === 2) { repAdd(-6, '公開切割了被誣陷的勇者'); }
     return; }
-  if (h.pendingSc) { if (S.day >= h.pendingSc.d && !S.q) { const q = h.pendingSc; h.pendingSc = null; revealScandal(q.k, q.leak, q.fake); } return; }
+  if (h.pendingSc) { if (S.day >= h.pendingSc.d && !S.q) { const q = h.pendingSc; h.pendingSc = null; revealScandal(q.k, q.leak, q.fake, q.ai || 0); } return; }
   if (!chance(.012 + h.stress / 4000 + (h.burn || 0) / 4000 + (S.fame > 200 ? .006 : 0))) return;
   const pool = SCANDALS.map(x => [x, Math.max(0, x.w(h))]).filter(x => x[1] > 0); if (!pool.length) return;
   let r = Math.random() * pool.reduce((a, x) => a + x[1], 0), sc = pool[0][0];
   for (const [x, w] of pool) { r -= w; if (r <= 0) { sc = x; break; } }
-  const fake = chance(.2);   // v17.77：兩成是對手事務所放的假消息
-  if (chance(.5) || S.q) h.pendingSc = { k:sc.k, d:S.day + ri(3, 10), fake }; else revealScandal(sc.k, 0, fake);
+  const ai = S.rivals.findIndex(r => S.fame > r.fame && S.fame - r.fame < 150), fake = chance(ai >= 0 ? .35 : .04);   // v19.21（惡-6）：抹黑要對手有理由（你剛超過他們），不然很少
+  const rp = npc('reporter'); if (fake && rp && rp.alive && rp.aff >= 60 && chance(.7)) { ev('good', '記者', `${rp.name}先打聽到有人要抹黑${h.name}，幫忙擋了下來`); return; }
+  if (chance(.5) || S.q) { h.pendingSc = { k:sc.k, d:S.day + ri(3, 10), fake, ai:Math.max(0, ai) }; ev('warn', '風聲', fake ? `有人在打聽${h.name}最近的行蹤` : pick([`有記者守在旅館外面`, `酒館裡有人在打聽${h.name}的事`, `${h.name}說最近出門老覺得有人跟著`])); }   // 爆之前的徵兆
+  else revealScandal(sc.k, 0, fake, Math.max(0, ai));
 }
 // v17.77 醜聞時他的態度：慚愧（sorry）／喊冤（unfair）／不在乎（shrug）。看醜聞種類和個性；被誣陷一定喊冤
 const SC_LEAN = { affair:[.8, 1.2, 1], drunk:[.8, 1.3, .9], fight:[.6, 1.6, .5], bribe:[1.3, .5, .6], noshow:[.9, .6, 1.4], fraud:[1.2, .8, .5] };
@@ -1118,17 +1125,20 @@ function scLine(h, k, att, fake){
   if (att === 'sorry') return L('scandalAsk');
   if (att === 'shrug') return pickS(['上新聞而已，過幾天大家就忘了', '反正有人罵就有人愛', '老闆，你看起來比我還緊張', '欸，我上報紙了耶'].concat(k === 'noshow' ? ['那個活動本來就很無聊嘛'] : []));
   return pickS(['又不是我的錯！', '報紙只寫了一半……', '那些記者根本沒問過我'].concat(SC_UNFAIR[k] || [], fake ? ['我根本沒做這種事！', '這是誰編的？那天我人根本不在那裡'] : [])); }
-function revealScandal(k, leak, fake){
+function revealScandal(k, leak, fake, ai = 0){
   const h = H(), sc = SCANDALS.find(x => x.k === k); if (!sc) return; if (!fake) h.misDay = S.day; S.scN = (S.scN || 0) + 1;
   const rp = npc('reporter'), rpm = rp && rp.alive ? (rp.aff >= 50 ? .7 : rp.aff < 15 ? 1.25 : 1) : 1;
   const hit = Math.round(sc.fame * (1 + rkx() * .3) * (leak ? 1.8 : 1) * rpm);
   addFame(-hit); h.scandals = (h.scandals || 0) + 1; yr().sc++;
   if (k === 'affair' && h.partner) affAdd(h.partner, -25);
+  if (k === 'ug') { infamyAdd(8, '地下的事曝光', true); h.ugExpT = null; }   // v19.21：地下相關加惡名
+  if (typeof bzS === 'function') ['guild', 'noble', 'mer'].forEach(c => { try { const b = bzS(c); b.a = Math.max(0, b.a - 3); } catch (e) {} });   // 正派客戶交情小掉
+  adj('mood', -Math.round(hx(h, 'H') * 10)); adj('stress', Math.round(hx(h, 'H') * 8));   // 敏感的特別受傷
   ev('bad', leak ? '醜聞（壓不住了）' : '醜聞', `${sc.t(h)}${leak ? '。而且有人爆料你花錢壓新聞' : ''}，事務所名聲 -${hit}`);
   logLife(`爆出醜聞：${sc.n}`);
   const cost = 300 + rkx() * 300;
   const att = leak ? 'sorry' : scAtt(h, k, fake);
-  ask('scandal', leak ? '……老闆，對不起，又上新聞了' : scLine(h, k, att, fake), [`讓${pron(h)}公開道歉`, `花 ${fmt(cost)} 金壓新聞`, '公開和他切割', '力挺到底'], { hit, cost, k, head:sc.t(h), leak:leak ? 1 : 0, att, fake:fake ? 1 : 0 }, 2);
+  ask('scandal', leak ? '……老闆，對不起，又上新聞了' : scLine(h, k, att, fake), [`讓${pron(h)}公開道歉`, `花 ${fmt(cost)} 金壓新聞`, '公開和他切割', '力挺到底'].concat(fake ? [`告${S.rivals[ai].n}誹謗`] : []), { hit, cost, k, head:sc.t(h), leak:leak ? 1 : 0, att, fake:fake ? 1 : 0, ai }, 2);   // v19.21：被抹黑時多一個「告誹謗」
 }
 function closeMission(){ clearInterval(mTimer); $('mission').classList.remove('on'); S.paused = false; mHold = 0; }
 function startMission(o){
