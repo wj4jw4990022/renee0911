@@ -72,3 +72,9 @@ function cellCard(mode){ const h = H(); if (MAPZ == null) MAPZ = h.act === 'hunt
     if (h.act === 'hunt') { startHunt(z); say(h.zone === z && h.cell === c ? `好，我去${CELL_N[z][c]}` : `……我還是先在${CELL_N[z][h.cell || 0]}`); }
     else say(`好，下次去${CELL_N[z][c]}`); renderAll(); });
   $('popOk').onclick = $('popX').onclick = () => { MAPZ = null; closeMission(); }; }
+// ---------- v19.5（E1-1b）採集：每格路邊的礦石、草叢；平常打怪途中順便採，採集日一整天只採（約 15 個） ----------
+function gatherOne(h){ const z = h.zone, c = h.cell || 0; if (z == null || z < 0) return; const herb = chance([.8, .6, .3, .2][c]);
+  gainMat(h, 'g' + z + '_' + (herb ? 1 : 0), 1, { x:h.x, y:h.y - 6 }); h.gatherT = performance.now(); }
+function gatherDayStep(h){ h.target = null; h.fighting = false; const hr = hourOf(); if (hr < 7.5 || hr > 17.5) return;
+  if (!h.gNext) h.gNext = hr + .3; if (hr < h.gNext) return; h.gNext = hr + .65;
+  const R = ZONES[h.zone].rect; h.tx = rand(R[0] + 20, R[2] - 20); h.ty = rand(R[1] + 6, R[3] - 6); gatherOne(h); }

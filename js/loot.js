@@ -252,9 +252,16 @@ const MAT_IMG = {"0_0":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCA
 // ================= v18.47：怪物掉素材、倉庫素材頁、鐵匠要素材（12/1 20:35～20:45 開發者，docs/勇者經紀人_掉落與素材_討論.md「數字表」「第一批草圖」） =================
 // 每種怪一種素材（MON2 的順序 a、c、b、d）；精英素材每區一種；魔王素材兩種。勇者身上 h.mats、事務所倉庫 S.mat（{ 'z_i' / 'e區' / 'b0' 'b1': 個數 }）。
 // 圖示：design-wip design/ui/material/icons（mat_icons.py 產生；Kenney 風格）
-const MAT_N = [['史萊姆黏液', '蜂蜜', '野豬牙', '稻草'], ['蘑菇孢子', '樹皮', '哥布林耳環', '蜘蛛絲'], ['仙人掌刺', '沙蟲殼', '古老繃帶', '禿鷹羽毛'], ['碎石塊', '蝙蝠翅膀', '生鏽礦鎬', '魔像核心'],
+const MAT_N = [['史萊姆黏液', '蜂蜜', '野豬皮', '稻草'], ['蘑菇孢子', '樹皮', '哥布林耳環', '蜘蛛絲'], ['仙人掌刺', '沙蟲殼', '古老繃帶', '禿鷹羽毛'], ['碎石塊', '蝙蝠翅膀', '白骨', '魔像石板'],   // v19.5（E1-1a）：野豬、骷髏礦工、石魔像的常見和少見對調
   ['章魚墨汁', '海星碎片', '魚鱗', '蟹殼'], ['萬年雪', '冰狼毛皮', '雪怪的毛', '冰晶碎片'], ['小惡魔角', '魔眼', '黑鐵碎片', '暗黑魔法書頁']];
 const MAT_TIER = ['弱', '普通', '偏強', '強敵'];
+// v19.5（E1-1 素材 79 種）：少見部位 r（每隻怪 5%）、採集 g（材料 _0、草藥 _1）、加工品 p（金屬錠、木材）、l（皮革、布料，裁縫做）
+const MATR_N = [['史萊姆核', '蜂針', '野豬牙', '粗麻布'], ['毒菇傘', '古木心', '哥布林皮帶', '毒囊'], ['仙人掌花', '沙蟲牙', '古代金飾', '禿鷹利爪'], ['原石結晶', '蝠翼膜', '生鏽礦鎬', '魔像核心'], ['章魚吸盤', '海星核', '魚叉頭', '巨鉗'], ['雪精結晶', '冰狼牙', '雪怪的角', '冰晶核心'], ['惡魔翅膀', '魔眼淚', '斷劍', '暗黑水晶']];
+const MATR_C = ['CBBP', 'CCPB', 'CBCB', 'CPBC', 'PCBB', 'CBBC', 'PCBC'], RCAT_N = { C:'晶核', B:'牙骨', P:'皮布' }, MAT_RARE = .05;
+const GATH_N = [['硬木', '止血草'], ['銅礦', '月光菇'], ['鐵礦', '沙漠薄荷'], ['精鋼礦', '夜光苔'], ['銀礦', '海鹽結晶'], ['秘銀礦', '雪蓮'], ['暗鐵礦', '魔血花']];
+const PROC_N = ['草原木材', '銅錠', '鐵錠', '鋼錠', '銀錠', '秘銀錠', '暗鐵錠'], LEA_N = ['野豬皮革', '蛛絲布', '舊亞麻布', '蝠皮', '魚鱗皮', '狼皮'];
+const mKind = k => k[0] === 'r' ? 'rare' : k[0] === 'g' ? 'gath' : k[0] === 'p' || k[0] === 'l' ? 'proc' : k[0] === 'e' || k[0] === 'b' ? 'elite' : k[0] === 's' ? 'scroll' : 'common';
+const mZI = k => (/^[rgpl]/.test(k) ? k.slice(1) : k).split('_').map(Number);
 const MAT_TP = [[3, 5, 7, 12], [8, 14, 20, 30], [22, 37, 52, 80], [40, 65, 90, 145], [65, 110, 155, 240], [90, 150, 210, 330], [95, 155, 220, 345]];   // 賣價（照強弱），約那隻怪金幣的四成
 const MAT_EN = ['金穗稻草', '蛛后的毒牙', '法老護符', '符文核心', '螃蟹王的金鉗', '永凍冰晶', '禁忌魔導書'], MAT_EP = [60, 150, 400, 700, 1200, 1600, 1700];
 const MAT_BN = ['魔王的骸骨', '深淵結晶'], MAT_BP = [3000, 8000];
@@ -269,11 +276,11 @@ const SCR_N = ['強化卷軸 100%', '強化卷軸 60%', '強化卷軸 10%'], SCR
 const SCR_SLOTS = [5, 6, 7, 8, 10];   // 能用幾次卷軸：照裝備等級（白、綠、藍、紫、金）
 const SCR_DROP = [.01, .005, .001];   // 每隻怪；精英怪三成給 60%、魔王給一張 10%、任務頭目一成給 100%
 const scrSlots = it => SCR_SLOTS[it.c || 0];
-const matName = k => k[0] === 's' ? SCR_N[+k.slice(1)] : k[0] === 'e' ? MAT_EN[+k.slice(1)] : k[0] === 'b' ? MAT_BN[+k.slice(1)] : MAT_N[matZI(k)[0]][matZI(k)[1]];
-const matPrice = k => k[0] === 's' ? SCR_PRICE[+k.slice(1)] : k[0] === 'e' ? MAT_EP[+k.slice(1)] : k[0] === 'b' ? MAT_BP[+k.slice(1)] : MAT_TP[matZI(k)[0]][matTier(...matZI(k))];
-const matRare = k => k[0] === 'e' || k[0] === 'b' || k === 's2';
-const matSrc = k => k[0] === 's' ? '打怪偶爾掉；精英怪、魔王比較會掉' : k[0] === 'e' ? `${ZONES[+k.slice(1)].n}・${ELITE_N[+k.slice(1)]}（強敵偶爾也會掉）` : k[0] === 'b' ? (k === 'b0' ? '骸骨魔王' : '深淵魔王') : `${ZONES[matZI(k)[0]].n}・${MON2[matZI(k)[0]][matZI(k)[1]][0]}掉的`;
-const matUse = k => { if (k[0] === 's') return `任何裝備（點身上的裝備格子用），成功主要能力 +${Math.round(SCR_V[+k.slice(1)] * 100)}%，失敗只用掉一次、裝備不會壞`; if (k[0] === 'b') return '鐵匠（魔王城裝備 +10，可以代替黑騎士的徽章）'; if (k[0] === 'e') return `鐵匠（${ZONES[+k.slice(1)].n}裝備 +10）`;
+const matName = k => k[0] === 'r' ? MATR_N[mZI(k)[0]][mZI(k)[1]] : k[0] === 'g' ? GATH_N[mZI(k)[0]][mZI(k)[1]] : k[0] === 'p' ? PROC_N[+k.slice(1)] : k[0] === 'l' ? LEA_N[+k.slice(1)] : k[0] === 's' ? SCR_N[+k.slice(1)] : k[0] === 'e' ? MAT_EN[+k.slice(1)] : k[0] === 'b' ? MAT_BN[+k.slice(1)] : MAT_N[matZI(k)[0]][matZI(k)[1]];
+const matPrice = k => k[0] === 'r' ? MAT_TP[mZI(k)[0]][matTier(...mZI(k))] * 3 : k[0] === 'g' ? MAT_TP[+k[1]][+k[3] ? 1 : 2] : k[0] === 'p' ? MAT_TP[+k.slice(1)][2] * 3 + 4 : k[0] === 'l' ? MAT_TP[+k.slice(1)][0] * 3 + 4 : k[0] === 's' ? SCR_PRICE[+k.slice(1)] : k[0] === 'e' ? MAT_EP[+k.slice(1)] : k[0] === 'b' ? MAT_BP[+k.slice(1)] : MAT_TP[matZI(k)[0]][matTier(...matZI(k))];
+const matRare = k => k[0] === 'e' || k[0] === 'b' || k === 's2' || k[0] === 'r';
+const matSrc = k => k[0] === 'r' ? `${ZONES[mZI(k)[0]].n}・${MON2[mZI(k)[0]][mZI(k)[1]][0]}偶爾掉的（少見，${RCAT_N[MATR_C[mZI(k)[0]][mZI(k)[1]]]}）` : k[0] === 'g' ? `${ZONES[mZI(k)[0]].n}路邊採的（${mZI(k)[1] ? '草藥' : '材料'}）` : k[0] === 'p' ? `鐵匠老陳用${GATH_N[+k.slice(1)][0]}做的` : k[0] === 'l' ? '裁縫店做的' : k[0] === 's' ? '打怪偶爾掉；精英怪、魔王比較會掉' : k[0] === 'e' ? `${ZONES[+k.slice(1)].n}・${ELITE_N[+k.slice(1)]}（強敵偶爾也會掉）` : k[0] === 'b' ? (k === 'b0' ? '骸骨魔王' : '深淵魔王') : `${ZONES[matZI(k)[0]].n}・${MON2[matZI(k)[0]][matZI(k)[1]][0]}掉的`;
+const matUse = k => { const [z1, i1] = mZI(k); if (k[0] === 'r') return `打造的加成（${RCAT_N[MATR_C[z1][i1]]}：${{ C:'戒指、法杖', B:'武器、副手', P:'衣服、護額、手套、鞋子' }[MATR_C[z1][i1]]}），做出好東西的機會變高`; if (k[0] === 'g') return i1 ? '請診所做中、大級藥水' : `熔成${PROC_N[z1]}（加工），打造${ZONES[z1].n}裝備的本體`; if (k[0] === 'p') return `打造${ZONES[+k.slice(1)].n}裝備的本體`; if (k[0] === 'l') return `打造${ZONES[+k.slice(1)].n}防具的本體`; if (k[0] === 's') return `任何裝備（點身上的裝備格子用），成功主要能力 +${Math.round(SCR_V[+k.slice(1)] * 100)}%，失敗只用掉一次、裝備不會壞`; if (k[0] === 'b') return '鐵匠（魔王城裝備 +10，可以代替黑騎士的徽章）'; if (k[0] === 'e') return `鐵匠（${ZONES[+k.slice(1)].n}裝備 +10）`;
   const [z, i] = matZI(k), t = matTier(z, i); return `鐵匠（${ZONES[z].n}裝備 ${['+1、+2', '+3、+4', '+5、+6', '+7～+10'][t]}）`; };
 const MAT_IMGEL = {};
 const matSrcURL = k => k === 'pot' ? (typeof ART !== 'undefined' && ART.ui['照顧'] ? ART.ui['照顧'][2] : '') : MAT_IMG[k] || '';
@@ -294,6 +301,7 @@ function matKill(h, z, m, pos, bossK){
   const i = clamp(m.i || 0, 0, 3), t = matTier(z, i), k = z + '_' + i;
   if (m.head) gainMat(h, k, 2, pos);
   else if (chance(MAT_DROP[t])) gainMat(h, k, 1, pos);
+  if (chance(MAT_RARE)) gainMat(h, 'r' + k, 1, pos);   // v19.5：少見部位 5%
   if (t === 3 && !m.head && chance(MAT_ELITE)) gainMat(h, 'e' + z, 1, pos, MON2[z][i][0]);
   if (m.head && chance(.1)) gainMat(h, 's0', 1, pos);
   for (let j = 2; j >= 0; j--) if (chance(SCR_DROP[j])) { gainMat(h, 's' + j, 1, pos, MON2[z][i][0]); break; }   // 卷軸
@@ -302,7 +310,7 @@ function matKill(h, z, m, pos, bossK){
 // 撿到：放進勇者身上（回家自動放進倉庫）；稀有的寫一句動態
 function gainMat(h, k, n, pos, from){ h.mats = h.mats || {}; h.mats[k] = (h.mats[k] || 0) + n;
   matFx(k, pos, matName(k) + (n > 1 ? ` ×${n}` : ''));
-  if (matRare(k)) ev('good', '素材', `${h.name}${from ? `打倒${from}，` : ''}撿到${matName(k)}！`); }
+  if (matRare(k) && k[0] !== 'r') ev('good', '素材', `${h.name}${from ? `打倒${from}，` : ''}撿到${matName(k)}！`); }
 // 精英怪（地圖上的）打倒：1 個精英素材＋2 個那一區強敵的素材
 function matElite(h, z){ matKill(h, z, { el:1 }, null); }
 // 任務離線一次算完時，打倒的那幾隻也照樣掉
@@ -360,26 +368,36 @@ function forgeBox(it){ const need = forgeNeed(it), p = forgeP(it);
 
 // ---------- 花錢頁「素材」（草圖 design-wip design/ui/material/草圖_倉庫素材頁.png） ----------
 let MAT_SEL = null;
-function matOrder(){ const L = ['s0', 's1', 's2']; for (let z = 0; z < 7; z++) { for (let t = 0; t < 4; t++) L.push(matKey(z, t)); L.push('e' + z); } L.push('b0', 'b1'); return L; }
-function matView(h){ S.mat = S.mat || {}; const ks = matOrder().filter(k => S.mat[k] > 0), cap = matCap(), up = MAT_UP[S.matUp || 0];
-  if (MAT_SEL && !(S.mat[MAT_SEL] > 0)) MAT_SEL = null;
-  const cell = k => `<button class="pb ns cbx" data-b="mt_s_${k}" aria-label="${matName(k)}" style="width:66px;height:66px;max-width:none;flex:none;position:relative;padding:0;${matRare(k) ? 'box-shadow:inset 0 0 0 3px #f2c14e;' : ''}${MAT_SEL === k ? 'outline:3px solid #3b2616;outline-offset:-1px;' : ''}">${matImgTag(k, 48)}<b class="f14" style="position:absolute;right:3px;bottom:1px;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 2px #fff">${fmt(S.mat[k])}</b></button>`;
-  const nEmpty = Math.min(cap - ks.length, ks.length % 5 ? 5 - ks.length % 5 : ks.length ? 0 : 5);
-  const empty = '<span class="pb ns cbx" style="width:66px;height:66px;max-width:none;flex:none;opacity:.35"></span>';
+function matOrder(){ const L = []; for (let z = 0; z < 7; z++) { for (let t = 0; t < 4; t++) L.push(matKey(z, t)); for (let t = 0; t < 4; t++) L.push('r' + matKey(z, t)); L.push('g' + z + '_0', 'g' + z + '_1', 'e' + z); } L.push('b0', 'b1', 's0', 's1', 's2'); return L; }   // v19.5：79 種
+// v19.5（K4-4a 甲，草圖 design-wip design/ui/k4/草圖_K4-4a_素材.png）：格子一頁放完；上面格子用了多少、分類小鈕；一格一種、數量在右下、金幣小圖＝可以賣；點一格跳小卡
+let MAT_CAT = 'all';
+const MCATS = [['all', '全部'], ['common', '常見'], ['rare', '少見'], ['gath', '採集'], ['elite', '精英魔王']];
+const mSet = k => Object.assign({ sell:['common', 'gath'].includes(mKind(k)), give:true, keep:0 }, (S.matSet || {})[k] || {});
+function matView(h){ S.mat = S.mat || {}; const all = matOrder().filter(k => S.mat[k] > 0), ks = all.filter(k => MAT_CAT === 'all' || mKind(k) === MAT_CAT), cap = matCap(), up = MAT_UP[S.matUp || 0];
+  const coin = typeof ART !== 'undefined' && ART.ui['金幣'] ? `<img src="${ART.ui['金幣'][2]}" width="14" height="14" style="position:absolute;left:3px;top:3px;image-rendering:pixelated" alt="">` : '';
+  const cell = k => `<button class="pb ns mcl" data-b="mt_s_${k}" aria-label="${matName(k)}">${mSet(k).sell ? coin : ''}${matImgTag(k, 44)}<b class="mcn">${fmt(S.mat[k])}</b></button>`;
+  const nEmpty = Math.max(0, Math.max(18, Math.ceil(ks.length / 6) * 6) - ks.length);
   const onBody = h.mats ? Object.values(h.mats).reduce((a, b) => a + (b > 0 ? b : 0), 0) : 0;
-  let html = `<div class="pb ofc"><div class="ofr" style="gap:8px"><b class="f16">素材</b><span class="f14 mu">${ks.length}／${cap} 格</span><span class="rsp"></span>${up ? `<button class="pb" data-b="mt_up" ${S.gold < up ? 'disabled' : ''} style="min-height:40px;font-size:15px">擴充 +10 格（${fmt(up)} 金）</button>` : ''}</div>
-    <div class="f14 mu" style="margin:2px 0 6px">打怪自動撿，勇者回家放進來；同一種疊成一格</div>
-    ${ks.length ? `<div style="display:grid;grid-template-columns:repeat(5,66px);gap:6px;justify-content:center">${ks.map(cell).join('')}${empty.repeat(Math.max(0, nEmpty))}</div>` : '<div class="f14 mu">還沒有素材。打怪會掉，勇者回家會放進來。</div>'}
-    ${onBody ? `<div class="f14 mu" style="margin-top:6px">${esc(h.name)}身上還帶著 ${onBody} 個（回家會放進來）</div>` : ''}</div>`;
-  if (MAT_SEL) { const k = MAT_SEL, n = S.mat[k], p = matPrice(k);
-    html += `<div class="pb ofc" style="background:#fff8e8;box-shadow:inset 0 0 0 3px #3b2616"><div class="ofr" style="gap:10px">${matImgTag(k, 56)}<div style="min-width:0"><b class="f22">${matName(k)} ×${fmt(n)}</b><div class="f14 mu">${matSrc(k)}</div></div></div>
-      <div class="f16" style="margin-top:6px">用在：${matUse(k)}</div>
-      <div class="ofr" style="gap:8px;margin-top:8px"><button class="pb" data-b="mt_1_${k}" style="flex:1;min-height:46px;font-size:16px">賣 1 個（+${fmt(p)} 金）</button><button class="pb" data-b="mt_a_${k}" style="flex:1;min-height:46px;font-size:16px">全部賣（+${fmt(p * n)} 金）</button></div></div>`; }
-  else if (ks.length) html += '<div class="f14 mu" style="margin:4px 4px 10px">點一格看詳細、賣掉</div>';
-  return html; }
+  return `<div class="pb ofc mrow2"><span class="f14">倉庫格子</span><span class="pbar mbar"><i style="width:${Math.min(100, all.length / cap * 100)}%;background:var(--ok)"></i><b>${all.length}／${cap}</b></span>${up ? `<button class="pb mexp" data-b="mt_up" ${S.gold < up ? 'disabled' : ''}>擴充 ›<small>${fmt(up)} 金</small></button>` : ''}</div>
+    <div class="mcats">${MCATS.map(([k, n]) => `<button class="pb${MAT_CAT === k ? ' g' : ''}" data-b="mt_c_${k}">${n}</button>`).join('')}</div>
+    <div class="pb ofc"><div class="mgrid">${ks.map(cell).join('')}${'<span class="pb ns mcl e"></span>'.repeat(nEmpty)}</div>${!ks.length ? `<div class="f14 mu" style="text-align:center;margin-top:6px">${all.length ? '這一類還沒有' : '還沒有素材。打怪會掉、路邊會採，勇者回家會放進來'}</div>` : ''}</div>
+    <div class="pb ofc mnote f14">金幣小圖＝可以賣<br>點一格設定：可以賣、留幾個、能不能拿去交委託${onBody ? `<br>${esc(h.name)}身上還帶著 ${onBody} 個，回家會放進來` : ''}</div>`; }
+function matCard(k){ const n = (S.mat || {})[k] || 0, st = mSet(k), sellN = Math.max(0, n - st.keep), req = (S.mreq || []).find(q => q.k === k && q.until > S.day);
+  const set = (key, v) => { S.matSet = S.matSet || {}; S.matSet[k] = Object.assign(mSet(k), { [key]:v }); matCard(k); renderAll(); };
+  openPop(`<div class="mcd"><span class="pb ns mci">${matImgTag(k, 64)}</span><div><b class="f16">有 ${fmt(n)} 個・${{ common:'常見', rare:'少見', gath:'採集', elite:'精英魔王', scroll:'卷軸', proc:'加工品' }[mKind(k)]}</b><div class="f14 mu">${matSrc(k)}</div></div></div>
+    <div class="pb ofc mtb"><div><span>賣價</span><b>一個 ${fmt(matPrice(k))} 金</b></div><div><span>能做什麼</span><b>${matUse(k)}</b></div>${req ? `<div><span>委託要</span><b>${esc(req.who || req.w || '')}「交${matName(k)} ${req.n} 個」</b></div>` : ''}</div>
+    <div class="pb ofc mtb"><div><span>可以賣</span><button class="pb tg${st.sell ? ' g' : ''}" id="mcSell">${st.sell ? '開' : '關'}</button></div><div><span>能拿去交委託</span><button class="pb tg${st.give ? ' g' : ''}" id="mcGive">${st.give ? '開' : '關'}</button></div>
+      <div><span>至少留幾個（不賣、不加工）</span><span class="mkp"><button class="pb" id="mcK0">－</button><b>${st.keep}</b><button class="pb" id="mcK1">＋</button></span></div></div>
+    <div class="mcb"><button class="pb au" id="mcNow" ${sellN ? '' : 'disabled'}>現在賣 ${sellN} 個</button><button class="pb" id="mcNo">先不要</button></div>`, matName(k), '照顧', true);
+  $('popOk').style.display = 'none';
+  $('mcSell').onclick = () => set('sell', !st.sell); $('mcGive').onclick = () => set('give', !st.give);
+  $('mcK0').onclick = () => set('keep', Math.max(0, st.keep - 1)); $('mcK1').onclick = () => set('keep', st.keep + 1);
+  $('mcNo').onclick = closeMission;
+  $('mcNow').onclick = () => { const have = S.mat[k] || 0, m = Math.max(0, have - st.keep); if (!m) return; S.mat[k] = have - m; if (!(S.mat[k] > 0)) delete S.mat[k]; const g = matPrice(k) * m; S.gold += g; finAdd('mat', g); toast(`賣了 ${m} 個${matName(k)}，+${fmt(g)} 金`); closeMission(); renderAll(); }; }
 function matBuy(c){ S.mat = S.mat || {};
   if (c === 'up') { const p = MAT_UP[S.matUp || 0]; if (!p || S.gold < p) return; S.gold -= p; finAdd('office', -p); S.matUp = (S.matUp || 0) + 1; toast(`素材倉庫擴充到 ${matCap()} 格`); }
-  else if (c.startsWith('s_')) { const k = c.slice(2); MAT_SEL = MAT_SEL === k ? null : k; }
+  else if (c.startsWith('s_')) { matCard(c.slice(2)); return; }
+  else if (c.startsWith('c_')) MAT_CAT = c.slice(2);
   else if (c.startsWith('q_')) matReqGive(+c.slice(2));   // v18.48 素材委託
   else if (c.startsWith('p_')) potCraft(+c.slice(2));   // v18.48 做藥水
   else if (c.startsWith('1_') || c.startsWith('a_')) { const k = c.slice(2), have = S.mat[k] || 0; if (!have) return; const n = c[0] === '1' ? 1 : have, g = matPrice(k) * n;

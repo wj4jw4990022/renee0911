@@ -180,6 +180,7 @@ function monKilled(h, m, M, r, fx, side){
   if (h.br === 'rogue' && h.job >= 2 && chance(.3)) g *= 1.5;   // 神偷
   if (chance(DROP_CHEST * chestMul(h) * CELL_CHEST[h.cell || 0])) giveChest(h, rollChestT(h.zone), h.zone, `在${Z.n}`);   // v19.4：越深寶箱越多   // v18.6：寶箱、鑰匙（v18.15 盜賊眼尖 ×1.5）
   if (chance(DROP_KEY)) gainKey(1);
+  if (typeof gatherOne === 'function' && chance(.18)) gatherOne(h);   // v19.5（E1-1b）：打怪途中順便採（每天約 3～5 個）
   matKill(h, h.zone, M, { x:m.x, y:m.y });   // v18.47：掉素材、偶爾掉藥水
   earn(g); gainExp(e * EXP_X);
   const s = hStats(h), heal = s.reg / 100; if (heal > 0 && h.hp < 1) { fx.heal = Math.round(Math.min(1 - h.hp, heal) * s.hp); h.hp = Math.min(1, h.hp + heal); }
@@ -189,6 +190,7 @@ function monKilled(h, m, M, r, fx, side){
 function step2(){
   const h = H();
   if (h.act !== 'hunt') return;
+  if (h.gathering && typeof gatherDayStep === 'function') { gatherDayStep(h); return; }   // v19.5：採集日不打怪
   if (typeof ELX !== 'undefined' && ELX) return;   // 正在和精英怪對戰（演出中）
   if (h.target && h.target.elite) { h.target = null; h.fighting = false; }
   if (Math.hypot(h.tx - h.x, h.ty - h.y) > 8 && !h.fighting) return;   // 還在路上

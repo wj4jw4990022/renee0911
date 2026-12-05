@@ -144,7 +144,7 @@ function cmdOptions(h){
   if (h.act === 'mission') return [['cheer', '加油', '說話'], ['tac', '方針', '危險'], ['quit', '撤退', '村子'], ['file', '檔案', '個性']];
   if (h.act === 'hunt') return [['cheer', '加油', '說話'], ['breath', '休息', '休息'], ['retreat', '回村', '村子'], ['zone', '換地方', '往上'], ['tac', '方針', '危險'], ['file', '檔案', '個性']];
   const lz = lzFree(h);
-  if (lz || ['idle', 'rest', 'home', 'train'].includes(h.act)) return [['talk', '陪他去…', '互動'], ['heart', '聊心事', '心情'], [lz ? 'l:sleep' : 'd:rest', '回家睡', '休息'], lz ? ['l:friend', '找朋友', '人際'] : ['cheer', '加油', '說話'], [lz ? 'l:train' : 'd:train', '去練劍', '訓練室'], ['file', '檔案', '個性']];
+  if (lz || ['idle', 'rest', 'home', 'train'].includes(h.act)) return [['talk', '陪他去…', '互動'], ['heart', '聊心事', '心情'], [lz ? 'l:sleep' : 'd:rest', '回家睡', '休息'], lz ? ['l:friend', '找朋友', '人際'] : ['gday', '採集日', '森林'], [lz ? 'l:train' : 'd:train', '去練劍', '訓練室'], ['file', '檔案', '個性']];
   return [['file', '檔案', '個性']];
 }
 function heroScr(){ const h = H(); if (!h || heroHidden(h)) return null; let p;
@@ -196,6 +196,7 @@ function doCmd(k){
     case 'retreat': goHome(); setAct('rest'); say('好，我先回去'); break;
     case 'zone': { const z = bestSafeZone(), nz = z !== h.zone ? z : Math.max(0, h.zone - 1); startHunt(nz); say(`那我去${ZONES[nz].n}`); break; }
     case 'breath': adj('sta', 8); h.target = null; say('呼……喘口氣'); break;
+    case 'gday': S.gatherDay = S.day + (hourOf() >= 7 ? 1 : 0); say(pickS(['好，明天不打怪，專心採東西', '採集日嗎？我會多帶幾個袋子'])); break;   // v19.5（E1-1b）
     case 'l:tavern': lw('drink'); say('好，去喝一杯'); break;
     case 'l:friend': { const n = dqFriend(h); if (!n) { say('……我好像沒有可以找的朋友'); break; } lw('chat', { id:n.id, nm:n.name }); say(`那我去找${n.name}`); break; }
     case 'l:sleep': lw('sleep'); say('嗯，早點睡'); break;
@@ -866,7 +867,7 @@ function pickHero(i){
   say(`你好！我是${h.name}，${CLS[h.cls].n}。聽說你會幫我安排一切？請多指教！`);
   ask('hello', '我們先從草原開始，可以嗎？', ['當然，慢慢來', '嗯', '別廢話，賺錢要緊'], {}, 2);
   S.plan = 1; save(); renderFeed(); renderAll();
-  if (typeof wipeNow !== 'undefined' && wipeNow) openPop(`<div class="f16" style="line-height:1.7">v19.4 改版第 5 批：野外每區分 4 格，越深越往下，層和層之間爬藤蔓；在一格打倒夠多隻，藤蔓從土裡長出來、下一格才開。勇者每天挑打得安全的最深那格，你也可以點他「換地方」指定。越深怪越強、寶箱越多，精英怪只在最深處。每條路線入口有據點和安全點。「小地圖」看各區各格。<br>舊的進度已經收起來（設定 › 存檔看得到），這一局從頭開始。</div>`, '新版本', IC('驚嘆', 2), true);
+  if (typeof wipeNow !== 'undefined' && wipeNow) openPop(`<div class="f16" style="line-height:1.7">v19.5 改版第 6 批之一：素材變多——每種怪多一種少見部位（5%），路邊可以採礦石、硬木和草藥（打怪途中順便採，或點勇者叫他明天「採集日」一整天只採）；野豬、骷髏礦工、石魔像的常見和少見對調；素材圖示換新；倉庫素材頁可以設定可以賣、留幾個、能不能交委託。<br>舊的進度已經收起來（設定 › 存檔看得到），這一局從頭開始。</div>`, '新版本', IC('驚嘆', 2), true);
 }
 // v18.44：體力、魔力藥水圖示（kenney-tiny-dungeon 09_06 綠、09_08 藍；血量藥水沿用「照顧」的紅藥水）
 if (typeof ART !== 'undefined' && ART.ui) Object.assign(ART.ui, {
