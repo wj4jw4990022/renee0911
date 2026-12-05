@@ -3,10 +3,14 @@ SRCP=open('/home/claude/k4p/potion.py',encoding='utf-8').read()
 exec(SRCP[:SRCP.index("STOCK=")])
 KT='/home/claude/dw/design/assets/kenney-tiny-dungeon/tiles/'
 # 12/5 16:47 開發者：寶箱圖示用 Kenney 的（07_06 關著、07_07 打開）；銀箱、金箱只換顏色（Kenney 同一套調色盤）
-RC={'木':{},'銀':{'#eaa56c':'#c0cbdc','#bd6c4a':'#8b9bb4','#763b36':'#5a6988','#c0cbdc':'#fee761','#8b9bb4':'#feae34','#5a6988':'#f77622'},
-    '金':{'#eaa56c':'#fee761','#bd6c4a':'#feae34','#763b36':'#f77622','#c0cbdc':'#ffffff','#8b9bb4':'#c0cbdc','#5a6988':'#8b9bb4'}}
-def chest(kind,size,open_=False):
-    im=Image.open(KT+('07_07' if open_ else '07_06')+'.png').convert('RGBA'); px=im.load(); m=RC[kind]
+# 12/5 16:50 開發者選甲：木頭顏色＝哪一區（照遊戲各區的配色，換成 Kenney 調色盤裡最近的），鐵條＝木、銀、金
+CWOOD=['#eaa56c','#bd6c4a','#763b36']; BAND=['#c0cbdc','#8b9bb4','#5a6988']
+ZONEC={'草原':['#63c74d','#3e8948','#265c42'],'森林':['#3e8948','#265c42','#193c3e'],'荒地':['#ead4aa','#e4a672','#b86f50'],
+    '礦坑':['#8b9bb4','#5a6988','#3a4466'],'海岸':['#2ce8f5','#0099db','#124e89'],'雪山':['#ffffff','#c0cbdc','#8b9bb4'],'魔王城':['#b55088','#68386c','#3e2731']}
+TIERC={'木':['#b86f50','#743f39','#3f2631'],'銀':['#c0cbdc','#8b9bb4','#5a6988'],'金':['#fee761','#feae34','#f77622']}
+def chest(kind,size,open_=False,zone='草原'):
+    im=Image.open(KT+('07_07' if open_ else '07_05')+'.png').convert('RGBA'); px=im.load()
+    m=dict(zip(CWOOD,ZONEC[zone])); m.update(dict(zip(BAND,TIERC[kind])))
     for y in range(im.height):
         for x in range(im.width):
             r,g_,b_,a_=px[x,y]
@@ -43,7 +47,7 @@ def page_a(popup=False):
         if k=='label':
             mm(im,(bx[0]+bx[2]/2)*U,(bx[1]+G(6))*U,z+'箱',14,'white',stroke=L(1.2)); mm(im,(bx[0]+bx[2]/2)*U,(bx[1]+G(26))*U,{'金':'要鑰匙・斷 25%','銀':'要鑰匙・斷 10%','木':'不用鑰匙'}[z],8,'white')
         else:
-            paste_c(im,chest(k,L(40)),*boxc(*bx)); mm(im,(bx[0]+bx[2]/2)*U,(bx[1]+bx[3]+G(2))*U,z,9,'white')
+            paste_c(im,chest(k,L(40),zone=z),*boxc(*bx)); mm(im,(bx[0]+bx[2]/2)*U,(bx[1]+bx[3]+G(2))*U,z,9,'white')
             if on>1: mm(im,(bx[0]+bx[2]+G(2))*U,(bx[1]+bx[3]-G(6))*U,f'×{on}',12,'white',stroke=L(1.2))
     c=boxc(*NT); mm(im,c[0],c[1]-L(10),'木：金幣、素材包、卷軸｜銀：卷軸、精英素材、方塊',10); mm(im,c[0],c[1]+L(11),'金：那一區的寶物＋方塊或好卷軸',10)
     faces(im,g)
@@ -58,7 +62,7 @@ def open_card(im,top):
         bx=(G(36)+i*G(164),py+G(286),G(152),G(46)); pbox(g2,*bx,CREAM2 if i==0 else GOLD,r=3); BB.append((t,bx))
     im.alpha_composite(Image.new('RGBA',(OW,OH),(0,0,0,110))); im.alpha_composite(up(g2))
     mm(im,(PB[0]+PB[2]/2)*U,(py+G(26))*U,'森林的金箱',17); mm(im,*boxc(*X2),'×',18)
-    paste_c(im,chest('金',L(84),open_=True),(PB[0]+PB[2]/2)*U,(py+G(100))*U)
+    paste_c(im,chest('金',L(84),open_=True,zone='森林'),(PB[0]+PB[2]/2)*U,(py+G(100))*U)
     for k in range(6):
         import math
         a=k*math.pi/3; paste_c(im,Image.new('RGBA',(L(6),L(6)),hx('#ffec96')),(PB[0]+PB[2]/2+math.cos(a)*G(60))*U,(py+G(96)+math.sin(a)*G(40))*U)
@@ -75,7 +79,7 @@ def page_b():
     tabbar(im,g,active='倉庫')
     im=finish(im,g,[hud_text,lambda i:tab_text(i,'倉庫')]); text8(im,TAG,XB,TB_,ty,'寶箱')
     for k,z,bx,ob in RW:
-        paste_c(im,chest(k,L(30)),(bx[0]+G(26))*U,(bx[1]+bx[3]/2)*U); mm(im,(bx[0]+G(52)+ob[0])/2*U,(bx[1]+bx[3]/2)*U,f'{z}的{k}箱',13); mm(im,*boxc(*ob),'開',13)
+        paste_c(im,chest(k,L(30),zone=z),(bx[0]+G(26))*U,(bx[1]+bx[3]/2)*U); mm(im,(bx[0]+G(52)+ob[0])/2*U,(bx[1]+bx[3]/2)*U,f'{z}的{k}箱',13); mm(im,*boxc(*ob),'開',13)
     mm(im,L(LW/2),(top+G(520))*U,'往下滑看其他 3 個',12,SUBC)
     faces(im,g); return im
 def frame(im):
@@ -85,7 +89,7 @@ def frame(im):
 SRCV=open('/home/claude/k4p/vault.py',encoding='utf-8').read()
 exec(SRCV[SRCV.index("def tic("):SRCV.index("def page_a(")])
 ims=[frame(page_a()),frame(page_a(True)),frame(page_b())]
-TT=[('甲（推薦）：寶箱架','上面鑰匙和格子；金銀木三層，下面寫是哪區的'),('甲：點一個開箱','箱子打開發光，跳出開到什麼'),('乙：一個一行清單','每個旁邊一顆「開」，但要滑')]
+TT=[('甲（推薦）：寶箱架','箱子顏色＝哪一區、鐵條＝木銀金；架上放關著的'),('甲：點一個開箱','箱子打開發光，跳出開到什麼'),('乙：一個一行清單','每個旁邊一顆「開」，但要滑')]
 fw=ims[0].width; W=fw*3+L(80); H=ims[0].height+L(100)
 sh=Image.new('RGBA',(W,H),(250,246,236,255)); D=ImageDraw.Draw(sh)
 for i,(a_,b_) in enumerate(TT):
