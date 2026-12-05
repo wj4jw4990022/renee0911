@@ -1482,3 +1482,11 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mBox .mzdt { display:flex; flex-direction:column; align-items:center; } #mBox .mzdw { grid-column:1 / 3; text-align:center; font-size:11px; color:#7a6650; }
 #mBox .mzmb { display:flex; gap:12px; align-items:center; justify-content:center; margin:6px 0; } #mBox .mzmb > div { display:flex; flex-direction:column; gap:2px; }
 #mBox .mzbig { width:96px; height:96px; display:flex; align-items:center; justify-content:center; background:#fbe3c0; }
+
+/* v19.26 跳出來的視窗照 K4 小卡：米色卡片、粗外框；左上有顏色的小標籤＋灰字；方形關閉鈕 */
+#mission #mBox.box { left:6px; right:6px; background:#fff6e0; border:4px solid #3f2631; border-bottom:0; border-radius:14px 14px 0 0; --ptc:#3f6ea0; }
+#mission #mBox[data-pt="gold"] { --ptc:#d8a02e; } #mission #mBox[data-pt="purple"] { --ptc:#8c6ec8; } #mission #mBox[data-pt="red"] { --ptc:#c0563f; } #mission #mBox[data-pt="green"] { --ptc:#4f9a4f; }
+#mission #mBox .mh { background:#fff6e0; border-bottom:0; color:#3f2631; text-shadow:none; padding:14px 12px 8px; gap:10px; }
+#mission #mBox .mh .mtag { flex:none; max-width:60%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:2px 12px; border:3px solid #3f2631; border-radius:6px; background:var(--ptc); color:#fff; font-size:17px; font-weight:400; text-shadow:0 2px 0 rgba(0,0,0,.25); box-shadow:0 3px 0 rgba(63,38,49,.3); }
+#mission #mBox .mh .mtr { min-width:0; color:#7a6650; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#mission #mBox .mx { border:3px solid #3f2631; border-radius:6px; background:#fff; color:#3f2631; box-shadow:0 3px 0 rgba(63,38,49,.3); flex:none; }
