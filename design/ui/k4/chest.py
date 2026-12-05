@@ -1,25 +1,18 @@
 # K4-4c 倉庫 → 寶箱：甲＝上面鑰匙、下面寶箱架（木、銀、金三層），點一個開箱；乙＝一個一行清單
 SRCP=open('/home/claude/k4p/potion.py',encoding='utf-8').read()
 exec(SRCP[:SRCP.index("STOCK=")])
-CC={'木':('#b07848','#dea070','#784e2c','#c8961e'),'銀':('#bebec8','#f5f8fc','#8b9bb4','#5ca0e8'),'金':('#fac846','#ffec96','#c8961e','#de4646')}
+KT='/home/claude/dw/design/assets/kenney-tiny-dungeon/tiles/'
+# 12/5 16:47 開發者：寶箱圖示用 Kenney 的（07_06 關著、07_07 打開）；銀箱、金箱只換顏色（Kenney 同一套調色盤）
+RC={'木':{},'銀':{'#eaa56c':'#c0cbdc','#bd6c4a':'#8b9bb4','#763b36':'#5a6988','#c0cbdc':'#fee761','#8b9bb4':'#feae34','#5a6988':'#f77622'},
+    '金':{'#eaa56c':'#fee761','#bd6c4a':'#feae34','#763b36':'#f77622','#c0cbdc':'#ffffff','#8b9bb4':'#c0cbdc','#5a6988':'#8b9bb4'}}
 def chest(kind,size,open_=False):
-    c,l,dk,lock=CC[kind]
-    def f(x,y):
-        if not (2<=x<=13): return None
-        if open_:
-            if 1<=y<=3: return l if y<3 else dk     # 掀起來的蓋子
-            if 5<=y<=7 and 4<=x<=11: return '#ffec96' if y<7 else '#fac846'   # 裡面發光
-            if 4<=y<=7: return None
-        else:
-            if 3<=y<=6: return l if y<=4 else c
-            if y==7: return dk
-        if 8<=y<=13: return dk if y==13 else c
-        return None
-    im=_icon(f); px=im.load()
-    if not open_:
-        for (x,y) in [(7,6),(8,6),(7,7),(8,7),(7,8),(8,8)]: px[x,y]=hx(lock)
-    for x in (4,11):
-        for y in range(8 if open_ else 3,13): px[x,y]=hx(dk)
+    im=Image.open(KT+('07_07' if open_ else '07_06')+'.png').convert('RGBA'); px=im.load(); m=RC[kind]
+    for y in range(im.height):
+        for x in range(im.width):
+            r,g_,b_,a_=px[x,y]
+            if a_:
+                h='#%02x%02x%02x'%(r,g_,b_)
+                if h in m: px[x,y]=hx(m[h])
     return im.resize((size,size),Image.NEAREST)
 def key(size):
     def f(x,y):
