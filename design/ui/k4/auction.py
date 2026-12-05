@@ -19,15 +19,15 @@ def btn_text(im,B):
         else: mm(im,*boxc(*bx),t,14)
 def page_a():
     im=mapbg(); chrome2(im); im.alpha_composite(Image.new('RGBA',(OW,OH),(0,0,0,110))); g=lay(); hud(im,g)
-    C=(G(8),G(146),G(LW-16),G(500)); pbox(g,*C,CREAM,r=4,shadow=3)
+    C=(G(8),G(146),G(LW-16),G(512)); pbox(g,*C,CREAM,r=4,shadow=3)
     T=(C[0]+G(10),C[1]+G(8),G(150),G(30)); pbox(g,*T,CUR); XB=(C[0]+C[2]-G(42),C[1]+G(6),G(34),G(34)); pbox(g,*XB,CREAM2)
     d=ImageDraw.Draw(g)
     # 舞台：紅布幕＋木台＋展示台
-    ST=(C[0]+G(10),C[1]+G(46),C[2]-G(20),G(170)); pbox(g,*ST,CUR,r=2,shadow=0,bevel=False)
+    ST=(C[0]+G(10),C[1]+G(46),C[2]-G(20),G(182)); pbox(g,*ST,CUR,r=2,shadow=0,bevel=False)
     for k in range(9):
-        x=ST[0]+G(8)+k*(ST[2]-G(16))//9; d.rectangle([x,ST[1]+G(6),x+G(3),ST[1]+ST[3]-G(40)],fill=CURD)
-    pbox(g,ST[0],ST[1]+ST[3]-G(34),ST[2],G(34),WOOD,r=0,shadow=0)
-    PD=(ST[0]+ST[2]//2-G(34),ST[1]+G(52),G(68),G(70)); pbox(g,*PD,P('#f4e7c6'),r=2,shadow=1)
+        x=ST[0]+G(8)+k*(ST[2]-G(16))//9; d.rectangle([x,ST[1]+G(6),x+G(3),ST[1]+ST[3]-G(54)],fill=CURD)
+    pbox(g,ST[0],ST[1]+ST[3]-G(48),ST[2],G(48),WOOD,r=0,shadow=0)
+    PD=(ST[0]+ST[2]//2-G(34),ST[1]+G(50),G(68),G(70)); pbox(g,*PD,P('#f4e7c6'),r=2,shadow=1)
     LT=[]
     for i,(k,n,on) in enumerate(LOTS):
         bx=(ST[0]+G(8)+i*G(40),ST[1]+G(8),G(34),G(34)); pbox(g,*bx,GOLDL if on else (PAPER2 if i else WHITE),r=2,shadow=0,bevel=False); LT.append((k,bx))
@@ -44,7 +44,7 @@ def page_a():
     mm(im,(T[0]+T[2]+XB[0])/2*U,(T[1]+T[3]/2)*U,'11 月・第 1／3 件',11,SUBC)
     for k,bx in LT: paste_c(im,lic(k,L(24)),*boxc(*bx))
     paste_c(im,ticon('necklace',L(48)),*boxc(*PD))
-    mm(im,(ST[0]+ST[2]/2)*U,(ST[1]+ST[3]-G(17))*U,'月光項鍊・晚上的任務完成偶爾多給',11,'white',stroke=L(1))
+    mm(im,(ST[0]+ST[2]/2)*U,(ST[1]+ST[3]-G(32))*U,'月光項鍊',15,'white',stroke=L(1.3)); mm(im,(ST[0]+ST[2]/2)*U,(ST[1]+ST[3]-G(12))*U,'效果：晚上的任務完成，偶爾多給',10,P('#fff8c8'))
     paste_c(im,uic('金幣',L(26)),(PR[0]+G(22))*U,(PR[1]+PR[3]/2)*U)
     mm(im,(PR[0]+PR[2]/2-G(20))*U,(PR[1]+PR[3]/2)*U,'8,800 金',20); ImageDraw.Draw(im).text(((PR[0]+PR[2]-G(10))*U,(PR[1]+PR[3]/2)*U),'金獅出價最高',font=FH(L(11)),fill=SUBC,anchor='rm')
     for b,bx,tg in BD:
