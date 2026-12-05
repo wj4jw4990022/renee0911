@@ -28,3 +28,4 @@
 - k6gear.py：K6-1 裝備地區材質（讀 js/loot.js 的 GEARIC，七區換色）
 - k6gear2.py～k6gear5.py：K6-1 第二輪～定稿（k6gear5.py 會寫出 k6_zone_ramp.json＝七區定稿顏色，給 K6-2 用）
 - k6icons.py、k6mat.py：K6-2 採集素材 14 個圖示（內部用字母畫、外框 2 格自動加；讀 /home/claude/k4p/k6_zone_ramp.json，字型 /home/claude/k4/jf-openhuninn-2.0.ttf）
+- k6proc.py：K6-3a 加工品（金屬錠、木材 7＋皮革、布料 6；接 k6icons.py）
