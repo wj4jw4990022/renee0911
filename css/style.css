@@ -1546,3 +1546,9 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #end > .eh > img.ic { display:none; }
 #end > .eh > b { padding:2px 12px; border:3px solid #3f2631; border-radius:6px; background:#8c6ec8; color:#fff; font-size:17px; font-weight:400; text-shadow:0 2px 0 rgba(0,0,0,.25); box-shadow:0 3px 0 rgba(63,38,49,.3); }
 #end > .ebd { min-height:calc(100% - 60px); }
+/* v19.32 倉庫照定案草圖 06：這幾行本來就照草圖排成一行，是 .ofc 的直排把它壓成直的（素材格子＋進度條＋擴充、藥水「阿雷身上」＋三瓶、寶箱鑰匙｜寶箱數、商店老闆＋一句話） */
+#app .sb .ofc.mrow2, #app .sb .ofc.pcar, #app .sb .ofc.ckt { flex-direction:row; align-items:center; gap:10px; }
+#app .sb .ofc.mrow2 .mbar { flex:1; }
+#app .sb .ofc.pcar > .pb { flex:1; display:flex; flex-direction:column; align-items:center; padding:4px 0; }
+#app .sb .ofc.pcar .pcf { display:flex; flex-direction:column; align-items:center; flex:none; }
+#app .sb .ofc.ckt > div { flex:1; display:flex; flex-direction:column; align-items:center; text-align:center; }
