@@ -16,7 +16,7 @@ function tourRegPop(fee){ const h = H(), L = S.tourPre = S.tourPre || tourMkPpl(
   const line = want ? (npc('rival') && npc('rival').alive ? `老闆，我想參加！<br>這次一定要贏${esc(npc('rival').name)}那傢伙。` : '老闆，我想參加！') : no ? '……我可以不要去嗎？' : '武鬥大會啊……你覺得呢？';
   const card = x => `<div class="pb ns tbk${x.me ? ' me' : ''}">${x.me ? pimg(h) : x.npc ? pimg(npc(x.npc)) : faceOf(null, x.n)}<div><b>${esc(x.n)}</b><small>${x.tag}</small></div></div>`;
   e10Pop(`<div class="tbh"><span class="pb ns">${pimg(h)}</span><div class="pb ns">${line}</div></div>
-    <div class="tbr"><div class="tbc">${L.slice(0, 4).map(card).join('')}</div><div class="tbm">${IC('金牌', 3)}</div><div class="tbc">${L.slice(4).map(card).join('')}</div></div>
+    <div class="tbr"><div class="tbc">${L.slice(0, 4).map(card).join('')}</div><div class="tbm"><svg class="tbl" viewBox="0 0 64 100" preserveAspectRatio="none">${[1, -1].map(k => { const X = x => k > 0 ? x : 64 - x; return `<path d="M${X(0)} 12.5H${X(10)}V37.5H${X(0)}M${X(10)} 25H${X(20)}M${X(0)} 62.5H${X(10)}V87.5H${X(0)}M${X(10)} 75H${X(20)}M${X(20)} 25V75M${X(20)} 50H${X(28)}"/>`; }).join('')}</svg><span class="tbt">${IC('金牌', 3)}</span></div><div class="tbc">${L.slice(4).map(card).join('')}</div></div>
     <div class="pb ns tbet">${IC('金幣', 2)}<div><b>押${esc(h.name)}贏</b><small>贏了拿 4 倍</small></div><button class="pb" data-tb="-">－</button><b class="pb ns">${fmt(TBET)} 金</b><button class="pb" data-tb="+">＋</button></div>
     <button class="pb tgo" data-tb="go">報名（${fmt(fee)} 金${TBET ? `＋押 ${fmt(TBET)}` : ''}）</button><div class="bzbt"><button class="pb" data-tb="no">不報名</button><button class="pb" data-tb="wait">等我回來才開打</button></div>
     <div class="f14 mu bzc">你不在時照樣比，全部錄下來，回來看重播</div>`, `武鬥大會・第 ${curY()} 年・8 月・村子鬥技場`, '對手');

@@ -1508,3 +1508,10 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .ql .qls { font-size:13px; color:#5a4650; }
 #app .sb .ql .qgo { margin-top:4px; padding:3px 14px; background:#f0b429; border:3px solid #3f2631; border-radius:6px; font-size:14px; box-shadow:0 3px 0 rgba(63,38,49,.3); }
 #app .sb .ql .qkw { position:absolute; top:-8px; right:8px; }
+/* v19.28 武鬥大會對戰表照 K4-6a 合併：中間畫樹狀連線、獎盃在正中間 */
+#mission .tbr { grid-template-columns:1fr 64px 1fr; gap:0; align-items:stretch; }
+#mission .tbm { position:relative; align-self:stretch; display:block; }
+#mission .tbm .tbl { position:absolute; inset:0; width:100%; height:100%; }
+#mission .tbm .tbl path { fill:none; stroke:#3f2631; stroke-width:3; vector-effect:non-scaling-stroke; }
+#mission .tbm .tbt { position:absolute; left:50%; top:50%; transform:translate(-50%, -50%); display:flex; padding:3px; background:#fff8c8; border:3px solid #3f2631; border-radius:6px; }
+#mission .tbc .tbk { height:44px; box-sizing:border-box; }
