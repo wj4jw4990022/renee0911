@@ -1429,11 +1429,12 @@ function seasonTick(){
   if (mo === 7 && tourYear(curY()) && h.lv >= 3 && !offline) {
     const fee = 100 + rkx() * 100, bet = Math.max(100, Math.min(1000, Math.round(S.gold * .2 / 100) * 100));
     if (tWants(h)) say(L('tWant')); else if (tHates(h)) say(L('tNo'));
-    ask('tReg', `（四年一度的武鬥大會開放報名了。報名費 ${fmt(fee)}，冠軍有 ${fmt(600 + rkx() * 400)} 金獎金和大量名聲）`, [`幫${pron(h)}報名（${fmt(fee)}）`, `報名，再押 ${fmt(bet)} 金賭${pron(h)}奪冠（4 倍）`, '今年不參加'], { fee, bet }, 3);
+    if (typeof tourRegPop === 'function') tourRegPop(fee); else ask('tReg', `（四年一度的武鬥大會開放報名了。報名費 ${fmt(fee)}，冠軍有 ${fmt(600 + rkx() * 400)} 金獎金和大量名聲）`, [`幫${pron(h)}報名（${fmt(fee)}）`, `報名，再押 ${fmt(bet)} 金賭${pron(h)}奪冠（4 倍）`, '今年不參加'], { fee, bet }, 3);
   }
   if (mo === 8 && S.tour && S.tour.y === curY() && !offline) ev('warn', '武鬥大會', `下個月就是武鬥大會，${h.name}會留在村裡準備，排程上的長任務會延後`);
   if (mo === 9 && S.tour && S.tour.y === curY()) {
     if (busyAway(h) || h.bedDays > 0) { ev('warn', '武鬥大會', `${h.name}${h.bedDays > 0 ? '還在養傷' : '人不在村裡'}，只好棄權`); S.tour = null; if (!offline) say(L('tSad')); }
+    else if (S.tour.waitMe && S.agOut) { S.tour.delayed = 1; ev('warn', '武鬥大會', `武鬥大會等你回來才開打`); }   // v19.11：等我回來才開打
     else if (offline) runTour(1);
     else { S.tour.wait = 1; ask('tStrat', '武鬥大會就要開始了……你覺得我該怎麼打？', ['穩穩打，別受傷', '全力以赴', '不惜代價，拿下冠軍'], {}, 1); }
   }
@@ -1450,12 +1451,12 @@ function tourPop(y, log, place, champ, fame){
     `第 ${y} 年武鬥大會`, '戰力');
 }
 function runTour(st){
-  const h = H(), P = power(h), y = curY(); S.tour = null;
+  const h = H(), P = power(h), y = curY(), T0 = S.tour; S.tour = null;
   const ppl = [{ n:h.name, me:1, P }];
   [['rival', 0], ['rival2', 1]].forEach(([id, i]) => { const n = npc(id); if (n && n.alive) ppl.push({ n:n.name, ag:S.rivals[i].n, ai:i, P:P * rand(.85, 1.2) * clamp(1 + (S.rivals[i].fame - S.fame) / 2500, .85, 1.2) }); });
   const pool = [...TOUR_NAMES].sort(() => Math.random() - .5);
   while (ppl.length < 8) ppl.push({ n:pool.pop(), P:P * rand(.55, 1.15) });
-  let round = ppl.sort(() => Math.random() - .5), place = 0, out = false, hurt = null; const log = [];
+  let round = T0 && T0.ppl && typeof tourPpl === 'function' ? T0.ppl.map(x => ({ ...x, P:x.me ? P : P * x.k })) : ppl.sort(() => Math.random() - .5), place = 0, out = false, hurt = null; const log = [];
   const RN = ['八強', '四強', '決賽'], m = [.9, 1, 1.15][st];
   for (let r = 0; r < 3; r++) {
     const next = [];
@@ -1483,7 +1484,7 @@ function runTour(st){
   S.tourBet = 0;
   S.tHist = S.tHist || []; S.tHist.push({ y, place, champ:(champ.ag ? champ.ag + '的' : '') + champ.n, me:place === 3, hero:h.name }); if (place === 3 && typeof vaultAdd === 'function') vaultAdd('belt');
   news('good', `第 ${y} 年武鬥大會由${champ.me ? h.name : (champ.ag ? champ.ag + '的' : '') + champ.n}奪冠`);
-  if (!offline) tourPop(y, log, place, champ, fame);
+  if (!offline) tourPop(y, log, place, champ, fame); else S.tourRep = { y, log, place, champ, fame };   // v19.11：你不在時照樣比，回來看重播
 }
 // ================= v9：年度勇者大賞 =================
 function yearAwards(){
@@ -1514,6 +1515,8 @@ function yearAwards(){
   if (hasU('judge')) { const c = AR().filter(a => !['dead', 'retired', 'left'].includes(a.act) && S.day - (a.joined ?? -99) <= 24).sort((a, b) => b.lv - a.lv)[0];
     if (c) { const win = chance(clamp(.35 + (c.lv - 10) * .03, .2, .75)); rookie = c; aw.push(['年度新人獎（評審席提名）', win, win ? c.name : '別家的新人']);
       if (win) { addFame(12); aAdj(c, 'mood', 12); aAdj(c, 'trust', 5); aLog(c, `獲得第 ${Y} 年「年度新人獎」`); } } }
+  { const pal = nom && S.day - (h.joined ?? h.born) >= 36 && h.trust >= 85 && !(S.prom || []).some(p => p.st === 2);   // v19.11（名-3）：最佳搭檔
+    aw.push(['年度最佳搭檔', pal, pal ? `${agName()}＆${h.name}` : '從缺']); if (pal) { adj('trust', 5); logLife(`和${agName()}獲選「年度最佳搭檔」`); } }
   // 最操事務所（不名譽）：沒入圍也會被點名
   const harsh = ab >= 55 || y.hurt >= 4; aw.push(['年度最操事務所', harsh, harsh ? '你的事務所' : agN(1 + (chance(.5) ? 1 : 0)), 1]);
   if (harsh) { repAdd(-6, '被選為「年度最操事務所」'); adj('trust', -5); adj('mood', -5); }
@@ -1522,7 +1525,7 @@ function yearAwards(){
   ev(won ? 'good' : harsh ? 'bad' : 'warn', '年度大賞', nom ? `第 ${Y} 年勇者大賞：你的事務所拿下 ${won} 座${harsh ? '，還被選為「年度最操事務所」' : ''}` : `第 ${Y} 年勇者大賞：事務所還沒打進地方圈，沒有入圍${harsh ? '，卻被選為「年度最操事務所」' : ''}`);
   news('', `第 ${Y} 年勇者大賞揭曉`);
   if (!offline && (nom || harsh)) { say(harsh ? pickS(['「最操事務所」……老闆，大家都知道了喔', '被頒這種獎，我出門都不好意思']) : won >= 2 ? pickS(['今年真的是我們的一年！', '拿了好多獎，好不真實']) : won ? '有拿到獎，真好' : pickS(['今年什麼都沒拿到……', '明年再來吧']));
-    openPop(`${nom ? '' : '<div class="f14 mu">事務所升到「地方」階段才會入圍</div>'}
+    if (typeof awardShow === 'function') awardShow(aw); else openPop(`${nom ? '' : '<div class="f14 mu">事務所升到「地方」階段才會入圍</div>'}
       ${pList(aw.map(a => `<div class="prw">${a[1] && a[3] ? IC('驚嘆', 2) : IC('代表作', 2, !a[1])}<div>${esc(a[0])}</div><b class="${a[1] ? (a[3] ? 'cr' : 'cg') : 'mu'}">${esc(a[2])}</b></div>`))}
       ${pSec('排程', '這一年')}<div class="ptls">${[['任務', y.mis, '委託'], ['事務所', y.ag, '事務所任務'], ['跟拍', y.show, '通告'], ['生病', y.hurt, '重傷'], ['心情', Math.round(am), '平均心情'], ['壓力', Math.round(ab), '平均倦怠']].map(([ic, v, n]) => pTile(IC(ic, 2), `<b>${v}</b>`, TIPA(ic, n, `這一年${n}：${v}`))).join('')}</div>`,
       `第 ${Y} 年勇者大賞`, '代表作'); }
@@ -2316,7 +2319,7 @@ function makeCands(){
   if (S.fame >= 800) out.push({ tag:'慕名而來的新人', trust:60 });
   const keep = (S.rep < 15 ? 1 : S.rep < 30 ? 2 : 3) + (fanOk ? 1 : 0) + (S.fame >= 800 ? 1 : 0);
   const arC = AR().filter(a => !a.away && !a.bed).map(a => { const m = relGet(uidOf(h), uidOf(a)); a.tag = '旗下藝人' + (m.t === 'mentor' && m.jr === a.uid ? `（${h.name}的徒弟）` : ''); a.gen = h.gen + 1; return a; });
-  return [...arC, ...fameRecruit(out.slice(0, keep).map(o => { const heir = !!(o.master || o.kid), n = newHero({ ...o, wpn:heir ? h.wpn : 0, gen:h.gen + 1, charms:heir && h.charms.length ? [h.charms[0]] : [] });   /* v17.83：只有徒弟和孩子繼承遺物 */ if (heir && (h.wpn || h.charms.length)) n.heir = 1; if (o.fanId) n.fanId = o.fanId; n.tag = o.tag + (S.rep < 35 ? '（聽過你的傳聞）' : ''); if (o.shadow) { n.stress = 35; n.trust = 70; } n.trust = clamp(n.trust + (S.rep - 60) / 2, 5, 95); return n; }))];
+  return [...arC, ...fameRecruit(out.slice(0, keep).map(o => { const heir = !!(o.master || o.kid), n = newHero({ ...o, wpn:heir ? h.wpn : 0, gen:h.gen + 1, charms:[] });   /* v19.11（J3）：寶物留寶物庫，新勇者再挑 */   /* v17.83：只有徒弟和孩子繼承遺物 */ if (heir && (h.wpn || h.charms.length)) n.heir = 1; if (o.fanId) n.fanId = o.fanId; n.tag = o.tag + (S.rep < 35 ? '（聽過你的傳聞）' : ''); if (o.shadow) { n.stress = 35; n.trust = 70; } n.trust = clamp(n.trust + (S.rep - 60) / 2, 5, 95); return n; }))];
 }
 function nextGen(i){
   const n = S.cands[i], old = H(); n.rel = (n.tag || '').replace(/（.*）/g, ''); delete n.tag;
@@ -2358,7 +2361,7 @@ function lateTick(h){
       S.rv = { n, D, until:S.day + 8, reward:Math.round(BOSS.reward * (1 + n * .5)) };
       if (!S.offers.some(o => o.rv)) S.offers.push(rvOffer());
       ev('bad', '魔王復活', `${BOSS.n}又復活了（第 ${n} 次），比上次更強。8 個月內沒人打倒牠，就會攻進村子`); }
-    else if (S.rv && S.day > S.rv.until) { const loss = Math.max(2000, Math.round(Math.max(0, S.gold) * .15)), n = S.rv.n;
+    else if (S.rv && S.day > S.rv.until && !(!S.rv.def && typeof defStart === 'function' && (S.rv.def = 1) && defStart('boss'))) {   // v19.11：第一次到期先在村口當場打 const loss = Math.max(2000, Math.round(Math.max(0, S.gold) * .15)), n = S.rv.n;
       S.gold -= loss; finAdd('other', -loss); repAdd(-8, `沒擋住復活的${BOSS.n}`); addFame(-60);
       const vs = S.npcs.filter(x => x.alive && !x.dark && !['rival', 'rival2'].includes(x.role)), v = vs.length ? pick(vs) : null;
       if (v) { if (chance(.15)) npcDies(v, `在${BOSS.n}攻村時喪命`); else { v.sick = S.day + ri(2, 4); news('warn', `${v.name}在魔王攻村時受了傷`, true); } }
@@ -2373,6 +2376,7 @@ function lateTick(h){
 Object.assign(QH, {
   rookie(i, d){ const h = H(); let go = i === 0;
     if (i < 0) go = h.trait === 'brave' || h.trait === 'hot' || dw(h, 'status');
+    if (go && typeof rookieGo === 'function' && !offline && !S.agOut) { rookieGo(d); return; }   // v19.11：新秀挑戰改在鬥技場當場打
     if (!go) { addFame(-10); if (dw(h, 'status') || h.trait === 'hot') adj('mood', -8); ev('warn', '新秀', `${d.nm}到處說${h.name}不敢應戰`); return; }
     if (chance(winP(power(h) / d.rp))) { addFame(25); adj('mood', 10); remember('duelWin', { n:d.nm }); ev('good', '新秀挑戰', `${h.name}擊敗了來挑戰的新人${d.nm}`); logLife(`擊敗來挑戰的新人${d.nm}`); say(pickS(['還早十年呢', '不錯的新人，再練練吧'])); }
     else { addFame(-40); adj('mood', -15); adj('stress', 10); const r = pick(S.rivals); if (r) r.fame += 30; ev('bad', '新秀挑戰', `${h.name}輸給了新人${d.nm}，${d.nm}被${r ? r.n : '別家事務所'}簽走了`); logLife(`輸給新人${d.nm}`); if (chance(.3)) injure('light', `和${d.nm}比試時受傷`); say(pickS(['……我老了嗎', '可惡，下次不會輸'])); } },

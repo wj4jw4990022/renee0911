@@ -612,7 +612,7 @@ function defenseTick(h){
   if (!lifeOk(h)) return;
   if (S.defNext == null) S.defNext = Math.max(S.day + ri(24, 36), 30);
   if (S.day === S.defNext - 1 && !S.defPrep) { S.defPrep = { m:0 }; ev('warn', '預兆', '村民說森林裡的魔物越來越多，下個月可能會有怪物潮'); if (!offline) ask('defPrep', '（怪物潮下個月就要來了，要怎麼準備？）', ['全力準備（柵欄＋2 個傭兵，1,400 金）', '只蓋柵欄（800 金）', '叫旗下藝人回來守', '不準備'], {}, 1); }
-  if (S.day >= S.defNext) defenseRun(h);
+  if (S.day >= S.defNext && !S.defPend) { if (typeof defStart === 'function' && defStart('wave')) return; defenseRun(h); }   // v19.11：防衛戰在村口當場打
 }
 QH.defPrep = function(i){ const P = S.defPrep || (S.defPrep = {});
   if (i === 0 && S.gold >= 1400) { S.gold -= 1400; finAdd('other', -1400); P.fence = 1; P.merc = 2; P.art = 1; }
@@ -868,7 +868,7 @@ function pickHero(i){
   say(`你好！我是${h.name}，${CLS[h.cls].n}。聽說你會幫我安排一切？請多指教！`);
   ask('hello', '我們先從草原開始，可以嗎？', ['當然，慢慢來', '嗯', '別廢話，賺錢要緊'], {}, 2);
   S.plan = 1; save(); renderFeed(); renderAll();
-  if (typeof wipeNow !== 'undefined' && wipeNow) openPop(`<div class="f16" style="line-height:1.7">v19.10 改版第 9 批：事務所改成 6 頁：設施（7 種，蓋和升級要施工幾天）、助理（貼徵人雇用，會自己搬貨加工、補藥水、賣素材、交委託、記帳、提醒；安全點可以請採集工）、寶物庫（撿到的寶物都放這裡，重複拿到會升級，在這裡挑給勇者帶）、名聲、收支（一年長條、月報）、歷代。事務所外面會照蓋了什麼多一些小東西。存檔重新開始。</div>`, '新版本', IC('驚嘆', 2), true);
+  if (typeof wipeNow !== 'undefined' && wipeNow) openPop(`<div class="f16" style="line-height:1.7">v19.11 改版第 10 批（最後一批）：武鬥大會報名改成整頁對戰表、可以押注；拍賣會有主持人喊價；賽馬看得到一條一條跑道；年度大賞在舞台上一個獎一個獎揭曉（多了最佳搭檔）；勇者心裡不滿時可能被金獅、銀月挖角，他會來找你談；新秀挑戰、怪物潮、魔王攻村改成當場打；這一代結束時看「他的一生」，再選下一代；退休的前代勇者會每年回來坐坐，老了想見你最後一面。存檔重新開始。</div>`, '新版本', IC('驚嘆', 2), true);
 }
 // v18.44：體力、魔力藥水圖示（kenney-tiny-dungeon 09_06 綠、09_08 藍；血量藥水沿用「照顧」的紅藥水）
 if (typeof ART !== 'undefined' && ART.ui) Object.assign(ART.ui, {

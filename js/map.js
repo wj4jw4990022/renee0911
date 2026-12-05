@@ -1766,7 +1766,8 @@ function resolveMission(){
   const w0 = h.wallet;
   if (o.lv && !o.lv.done && typeof lvFinish === 'function') lvFinish(h, o);   // v18.11：還沒打完就結算（離線）：從目前進度模擬算完
   try { resolveMission0(); } finally { const q = SAYQ; SAYQ = null; if (live && q && q.length) S.evening = { day:S.day, lines:q.slice(0, 3), at:19 }; }
-  if (o.biz && typeof bizAfter === 'function') bizAfter(h, o, S.gold > g0);   // v19.9：跑業務找來的案子做完
+  if (o.biz && typeof bizAfter === 'function') bizAfter(h, o, S.gold > g0);
+  if ((o.rookie || o.defW) && typeof ev10After === 'function') ev10After(h, o, o.win != null ? !!o.win : S.fame > f0);   // v19.9：跑業務找來的案子做完
   if (o.tired) dayOutTired(h, o);   // v18.7：白天打怪打太累，晚上的工作出錯
   if (o.team && typeof teamAfter === 'function') try { teamAfter(o, h, h.wallet - w0, o.win != null ? !!o.win : S.fame >= f0); } catch (e) { console.error(e); }   // v17.102：組隊
   if (!live || H() !== h) return;
@@ -1805,7 +1806,7 @@ function tourPlan(st){
   [['rival', 0], ['rival2', 1]].forEach(([id, i]) => { const n = npc(id); if (n && n.alive) ppl.push({ n:n.name, ag:S.rivals[i].n, ai:i, P:P * rand(.85, 1.2) * clamp(1 + (S.rivals[i].fame - S.fame) / 2500, .85, 1.2) }); });
   const pool = [...TOUR_NAMES].sort(() => Math.random() - .5);
   while (ppl.length < 8) ppl.push({ n:pool.pop(), P:P * rand(.55, 1.15) });
-  let round = ppl.sort(() => Math.random() - .5), place = 0, hurt = null; const log = [], my = [], m = [.9, 1, 1.15][st];
+  let round = S.tour && S.tour.ppl ? S.tour.ppl.map(x => ({ ...x, P:x.me ? P : P * x.k })) : ppl.sort(() => Math.random() - .5), place = 0, hurt = null; const log = [], my = [], m = [.9, 1, 1.15][st];
   for (let r = 0; r < 3; r++) { const next = [];
     for (let i = 0; i < round.length; i += 2) { const a = round[i], b = round[i + 1];
       if (a.me || b.me) { const o = a.me ? b : a, win = chance(clamp(.5 + (P * m - o.P) / (P * m + o.P) * 1.8, .05, .95));
@@ -1970,7 +1971,7 @@ function tourApply(pl){
   S.tourBet = 0;
   S.tHist = S.tHist || []; S.tHist.push({ y, place, champ:(champ.ag ? champ.ag + '的' : '') + champ.n, me:place === 3, hero:h.name }); if (place === 3 && typeof vaultAdd === 'function') vaultAdd('belt');
   news('good', `第 ${y} 年武鬥大會由${champ.me ? h.name : (champ.ag ? champ.ag + '的' : '') + champ.n}奪冠`);
-  if (!offline) tourPop(y, log, place, champ, fame);
+  if (!offline) tourPop(y, log, place, champ, fame); else S.tourRep = { y, log, place, champ, fame };
 }
 
 // ---- v17.11：長路的畫法 ----
