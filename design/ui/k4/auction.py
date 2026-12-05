@@ -32,7 +32,7 @@ def page_a():
     for i,(k,n,on) in enumerate(LOTS):
         bx=(ST[0]+G(8)+i*G(40),ST[1]+G(8),G(34),G(34)); pbox(g,*bx,GOLDL if on else (PAPER2 if i else WHITE),r=2,shadow=0,bevel=False); LT.append((k,bx))
     HS=(PD[0]+PD[2]+G(30),ST[1]+ST[3]-G(48)-G(56),G(52),G(56))
-    SB=(PD[0]+PD[2]+G(8),ST[1]+G(10),ST[0]+ST[2]-PD[0]-PD[2]-G(16),G(44)); pbox(g,*SB,WHITE,r=3,shadow=1)
+    SB=(PD[0]+PD[2]+G(8),PD[1]+G(4),ST[0]+ST[2]-PD[0]-PD[2]-G(16),G(62)); pbox(g,*SB,WHITE,r=3,shadow=1)
     PR=(C[0]+G(10),ST[1]+ST[3]+G(8),C[2]-G(20),G(44)); pbox(g,*PR,P('#fff8c8'),r=3,shadow=1)
     BD=[]; bw=(C[2]-G(20)-G(18))//4
     for i,b in enumerate(BID):
@@ -46,7 +46,7 @@ def page_a():
     mm(im,(T[0]+T[2]+XB[0])/2*U,(T[1]+T[3]/2)*U,'11 月・第 1／3 件',11,SUBC)
     for k,bx in LT: paste_c(im,lic(k,L(24)),*boxc(*bx))
     paste_c(im,ticon('necklace',L(48)),*boxc(*PD))
-    paste_c(im,tile('07_02',L(46)),*boxc(*HS)); c=boxc(*SB); mm(im,c[0],c[1]-L(8),'8,800！',12); mm(im,c[0],c[1]+L(9),'還有人要加嗎？',11)
+    c=boxc(*SB); mm(im,c[0],c[1]-L(17),'主持人',9,SUBC); mm(im,c[0],c[1]+L(1),'8,800！',13); mm(im,c[0],c[1]+L(18),'還有人要加嗎？',11)
     mm(im,(ST[0]+ST[2]/2)*U,(ST[1]+ST[3]-G(32))*U,'月光項鍊',15,'white',stroke=L(1.3)); mm(im,(ST[0]+ST[2]/2)*U,(ST[1]+ST[3]-G(12))*U,'效果：晚上的任務完成，偶爾多給',10,P('#fff8c8'))
     paste_c(im,uic('金幣',L(26)),(PR[0]+G(22))*U,(PR[1]+PR[3]/2)*U)
     mm(im,(PR[0]+PR[2]/2-G(20))*U,(PR[1]+PR[3]/2)*U,'8,800 金',20); ImageDraw.Draw(im).text(((PR[0]+PR[2]-G(10))*U,(PR[1]+PR[3]/2)*U),'金獅出價最高',font=FH(L(11)),fill=SUBC,anchor='rm')
@@ -78,7 +78,7 @@ def page_b():
     btn_text(im,B)
     faces(im,g); return im
 ims=[frame(page_a()),frame(page_b())]
-TT=[('甲（推薦）：拍賣台演出＋主持人','主持人站在展示台旁邊喊價；阿雷在下面說一句'),('乙：一張出價卡','照遊戲現在的樣子，只多畫風；出價用文字一行一行列')]
+TT=[('甲（推薦）：拍賣台演出','展示台旁是主持人說的話（人不畫出來）；阿雷在下面說一句'),('乙：一張出價卡','照遊戲現在的樣子，只多畫風；出價用文字一行一行列')]
 fw=ims[0].width; W=fw*2+L(60); H=ims[0].height+L(100)
 sh=Image.new('RGBA',(W,H),(250,246,236,255)); D=ImageDraw.Draw(sh)
 for i,(a_,b_) in enumerate(TT):
