@@ -11,6 +11,22 @@ def hcol(c):
     return im
 HC={'栗':((0xbd,0x6c,0x4a),(0xea,0xa5,0x6c),(0x76,0x3b,0x36)),'白':((0xc0,0xcb,0xdc),(0xff,0xff,0xff),(0x8b,0x9b,0xb4)),'黑':((0x3a,0x44,0x66),(0x5a,0x69,0x88),(0x26,0x2b,0x44)),'灰':((0x8b,0x9b,0xb4),(0xc0,0xcb,0xdc),(0x5a,0x69,0x88)),'金':((0xe4,0xa6,0x72),(0xf7,0xc2,0x82),(0xb8,0x6f,0x50))}
 RUN=[('he','阿雷・栗子','栗',0.62,'你家',BLUE),('08_03','雪兒・月影','白',0.70,'銀月',P('#9aa8c8')),('07_04','格魯・黑風','黑',0.55,'外地',PAPER2),('07_02','索恩・灰石','灰',0.47,'外地',PAPER2),('09_04','米菈・金穗','金',0.40,'外地',PAPER2)]
+def hcol2(name,c):
+    im=dec(A['ride'][name]).copy(); px=im.load(); src={(0xbd,0x6c,0x4a):c[0],(0xea,0xa5,0x6c):c[1],(0x76,0x3b,0x36):c[2]}
+    for y in range(im.height):
+        for x in range(im.width):
+            p=px[x,y]
+            if p[3] and p[:3] in src: px[x,y]=src[p[:3]]+(255,)
+    return im
+def riding(k,coat):
+    """照遊戲裡騎馬的畫法：先畫馬，人坐上去，再把馬背和馬頭那一層蓋在人前面（腿被馬身擋住）"""
+    hb=hcol2('horse_run_0',coat); hf=hcol2('horse_runF_0',coat)
+    f=(HERO.resize((16,16),Image.NEAREST) if k=='he' else tile(k,16))
+    W_=max(hb.width,24); H_=hb.height+8; c=Image.new('RGBA',(W_,H_),(0,0,0,0)); gy=H_
+    c.alpha_composite(hb,(0,gy-hb.height))
+    c.alpha_composite(f,(11-8,gy-9-16))
+    c.alpha_composite(hf,(0,gy-hf.height))
+    return c,0
 def face(k,s): return HERO.resize((s,s),Image.NEAREST) if k=='he' else tile(k,s)
 def page_a():
     im=mapbg(); chrome2(im); g=lay(); hud(im,g); d=ImageDraw.Draw(g)
@@ -42,10 +58,8 @@ def page_a():
         except Exception: pass
     for (r,y) in L_:
         x=TR[0]+G(40)+int((TR[2]-G(110))*r[3])
-        h=hcol(HC[r[2]]); h=h.resize((L(48),int(L(48)*h.height/h.width)),Image.NEAREST)
-        hx=int(x*U-h.width/2); hy=int((y+G(44))*U-h.height)
-        f=face(r[0],L(24)); f=f.crop((0,0,f.width,int(f.height*0.72)))   # 只露腰以上，像坐在馬背上
-        im.alpha_composite(h,(hx,hy)); im.alpha_composite(f,(int(hx+h.width*0.42-f.width/2),int(hy+h.height*0.40-f.height)))
+        rc,oy=riding(r[0],HC[r[2]]); sc=L(48)/rc.width; rc=rc.resize((L(48),round(rc.height*sc)),Image.NEAREST)
+        im.alpha_composite(rc,(int(x*U-rc.width/2),int((y+G(45))*U-rc.height)))
         ImageDraw.Draw(im).text(((TR[0]+G(8))*U,(y+G(24))*U),str(RUN.index(r)+1),font=FH(L(11)),fill=WHITE,stroke_width=L(1),stroke_fill=OUTC,anchor='lm')
         if r[0]=='he': ImageDraw.Draw(im).rectangle([(x-G(14))*U,(y+G(46))*U,(x+G(18))*U,(y+G(47))*U],fill=P('#5ca0e8'))
     mm(im,(fx+G(6))*U,(TR[1]-G(0))*U,'終點',9,'white',stroke=L(1))
