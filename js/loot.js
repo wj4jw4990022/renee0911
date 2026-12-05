@@ -273,7 +273,7 @@ const MATR_C = ['CBBP', 'CCPB', 'CBCB', 'CPBC', 'PCBB', 'CBBC', 'PCBC'], RCAT_N 
 const GATH_N = [['硬木', '止血草'], ['銅礦', '月光菇'], ['鐵礦', '沙漠薄荷'], ['精鋼礦', '夜光苔'], ['銀礦', '海鹽結晶'], ['秘銀礦', '雪蓮'], ['暗鐵礦', '魔血花']];
 const PROC_N = ['草原木材', '銅錠', '鐵錠', '鋼錠', '銀錠', '秘銀錠', '暗鐵錠'], LEA_N = ['野豬皮革', '蛛絲布', '舊亞麻布', '蝠皮', '魚鱗皮', '狼皮'];
 const MISC_N = { cube:'方塊', gift_cake:'甜點禮盒', gift_wine:'好酒', gift_flower:'花束', gift_bento:'便當' }, MISC_P = { cube:300, gift_cake:15, gift_wine:30, gift_flower:7, gift_bento:10 };
-const mKind = k => MISC_N[k] ? 'misc' : k[0] === 'r' ? 'rare' : k[0] === 'g' ? 'gath' : k[0] === 'p' || k[0] === 'l' ? 'proc' : k[0] === 'e' || k[0] === 'b' ? 'elite' : k[0] === 's' ? 'scroll' : 'common';
+const matKind = k => MISC_N[k] ? 'misc' : k[0] === 'r' ? 'rare' : k[0] === 'g' ? 'gath' : k[0] === 'p' || k[0] === 'l' ? 'proc' : k[0] === 'e' || k[0] === 'b' ? 'elite' : k[0] === 's' ? 'scroll' : 'common';
 const mZI = k => (/^[rgpl]/.test(k) ? k.slice(1) : k).split('_').map(Number);
 const MAT_TP = [[3, 5, 7, 12], [8, 14, 20, 30], [22, 37, 52, 80], [40, 65, 90, 145], [65, 110, 155, 240], [90, 150, 210, 330], [95, 155, 220, 345]];   // 賣價（照強弱），約那隻怪金幣的四成
 const MAT_EN = ['金穗稻草', '蛛后的毒牙', '法老護符', '符文核心', '螃蟹王的金鉗', '永凍冰晶', '禁忌魔導書'], MAT_EP = [60, 150, 400, 700, 1200, 1600, 1700];
@@ -385,8 +385,8 @@ function matOrder(){ const L = []; for (let z = 0; z < 7; z++) { for (let t = 0;
 // v19.5（K4-4a 甲，草圖 design-wip design/ui/k4/草圖_K4-4a_素材.png）：格子一頁放完；上面格子用了多少、分類小鈕；一格一種、數量在右下、金幣小圖＝可以賣；點一格跳小卡
 let MAT_CAT = 'all';
 const MCATS = [['all', '全部'], ['common', '常見'], ['rare', '少見'], ['gath', '採集'], ['elite', '精英魔王']];
-const mSet = k => Object.assign({ sell:['common', 'gath'].includes(mKind(k)), give:true, keep:0 }, (S.matSet || {})[k] || {});
-function matView(h){ S.mat = S.mat || {}; const all = matOrder().filter(k => S.mat[k] > 0), ks = all.filter(k => MAT_CAT === 'all' || mKind(k) === MAT_CAT), cap = matCap(), up = MAT_UP[S.matUp || 0];
+const mSet = k => Object.assign({ sell:['common', 'gath'].includes(matKind(k)), give:true, keep:0 }, (S.matSet || {})[k] || {});
+function matView(h){ S.mat = S.mat || {}; const all = matOrder().filter(k => S.mat[k] > 0), ks = all.filter(k => MAT_CAT === 'all' || matKind(k) === MAT_CAT), cap = matCap(), up = MAT_UP[S.matUp || 0];
   const coin = typeof ART !== 'undefined' && ART.ui['金幣'] ? `<img src="${ART.ui['金幣'][2]}" width="14" height="14" style="position:absolute;left:3px;top:3px;image-rendering:pixelated" alt="">` : '';
   const cell = k => `<button class="pb ns mcl" data-b="mt_s_${k}" aria-label="${matName(k)}">${mSet(k).sell ? coin : ''}${matImgTag(k, 44)}<b class="mcn">${fmt(S.mat[k])}</b></button>`;
   const nEmpty = Math.max(0, Math.max(18, Math.ceil(ks.length / 6) * 6) - ks.length);
@@ -397,7 +397,7 @@ function matView(h){ S.mat = S.mat || {}; const all = matOrder().filter(k => S.m
     <div class="pb ofc mnote f14">金幣小圖＝可以賣<br>點一格設定：可以賣、留幾個、能不能拿去交委託${onBody ? `<br>${esc(h.name)}身上還帶著 ${onBody} 個，回家會放進來` : ''}</div>`; }
 function matCard(k){ const n = (S.mat || {})[k] || 0, st = mSet(k), sellN = Math.max(0, n - st.keep), req = (S.mreq || []).find(q => q.k === k && q.until > S.day);
   const set = (key, v) => { S.matSet = S.matSet || {}; S.matSet[k] = Object.assign(mSet(k), { [key]:v }); matCard(k); renderAll(); };
-  openPop(`<div class="mcd"><span class="pb ns mci">${matImgTag(k, 64)}</span><div><b class="f16">有 ${fmt(n)} 個・${{ common:'常見', rare:'少見', gath:'採集', elite:'精英魔王', scroll:'卷軸', proc:'加工品' }[mKind(k)]}</b><div class="f14 mu">${matSrc(k)}</div></div></div>
+  openPop(`<div class="mcd"><span class="pb ns mci">${matImgTag(k, 64)}</span><div><b class="f16">有 ${fmt(n)} 個・${{ common:'常見', rare:'少見', gath:'採集', elite:'精英魔王', scroll:'卷軸', proc:'加工品' }[matKind(k)]}</b><div class="f14 mu">${matSrc(k)}</div></div></div>
     <div class="pb ofc mtb"><div><span>賣價</span><b>一個 ${fmt(matPrice(k))} 金</b></div><div><span>能做什麼</span><b>${matUse(k)}</b></div>${req ? `<div><span>委託要</span><b>${esc(req.who || req.w || '')}「交${matName(k)} ${req.n} 個」</b></div>` : ''}</div>
     <div class="pb ofc mtb"><div><span>可以賣</span><button class="pb tg${st.sell ? ' g' : ''}" id="mcSell">${st.sell ? '開' : '關'}</button></div><div><span>能拿去交委託</span><button class="pb tg${st.give ? ' g' : ''}" id="mcGive">${st.give ? '開' : '關'}</button></div>
       <div><span>至少留幾個（不賣、不加工）</span><span class="mkp"><button class="pb" id="mcK0">－</button><b>${st.keep}</b><button class="pb" id="mcK1">＋</button></span></div></div>

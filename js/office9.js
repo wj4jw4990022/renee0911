@@ -74,7 +74,7 @@ function asWork(a, j){ const h = H(), bag = (a.sp === 'fast' ? 12 : 9) + (a.lv -
     const ks = Object.keys(M).filter(k => M[k] > mSet(k).keep && mSet(k).sell).sort((x, y) => M[y] - M[x] || matPrice(x) - matPrice(y));
     for (const k of ks) { if (matUsed() <= matCap() * .7 && g) break; const n = M[k] - mSet(k).keep, v = Math.round(matPrice(k) * n * (1 + haggle) * (1 + .1 * ((S.vault && S.vault.scale) ? S.vault.scale.lv : 0))); M[k] -= n; if (!(M[k] > 0)) delete M[k]; g += v; }
     if (g) { S.gold += g; finAdd('mat', g); a.st.sell = (a.st.sell || 0) + 1; a.doing = `賣素材（+${fmt(g)} 金）`; } return g; }
-  if (j === 'req') { let did = 0; (S.mreq || []).filter(q => q.until > S.day && mSet(q.k).give && ['common', 'gath'].includes(mKind(q.k)) && (M[q.k] || 0) >= q.n && q.reward > matPrice(q.k) * q.n).forEach(q => { matReqGive(q.id); did++; });
+  if (j === 'req') { let did = 0; (S.mreq || []).filter(q => q.until > S.day && mSet(q.k).give && ['common', 'gath'].includes(matKind(q.k)) && (M[q.k] || 0) >= q.n && q.reward > matPrice(q.k) * q.n).forEach(q => { matReqGive(q.id); did++; });
     S.po = (S.po || []).filter(c => { if ((M[c.mat] || 0) < c.cnt) return true; matTake(c.mat, c.cnt); S.gold += c.price; finAdd('mat', c.price); ev('good', '採購單', `${a.name}把${matName(c.mat)} ×${c.cnt}交給商會，${fmt(c.price)} 金`); did++; return false; });
     if (did) { a.st.req = (a.st.req || 0) + 1; a.doing = '交素材委託'; } return did; }
   if (j === 'send') { if (!(h.zone >= 3) || h.act === 'mission') return 0; const did = asWork(a, 'pot'); if (did) { adj('mood', 5); h.sta = Math.min(100, h.sta + 10); S.gold -= 20; finAdd('shop', -20); a.doing = `搭驛站送補給給${h.name}`; } return did; }
