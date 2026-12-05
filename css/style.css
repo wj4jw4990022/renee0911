@@ -1656,3 +1656,8 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #thea .thN { align-items:center; gap:12px; margin-bottom:8px; } #thea .thN b { font-size:17px; font-weight:400; padding:0 12px; background:#fac846; color:#fff; border:3px solid #3f2631; border-radius:3px; text-shadow:-1.5px 0 #3f2631, 1.5px 0 #3f2631, 0 -1.5px #3f2631, 0 1.5px #3f2631; box-shadow:inset 0 -3px 0 #d29628; } #thea .thN small { font-size:12px; color:#fff6e8; }
 #thea .thL { font-size:16px; line-height:1.75; text-align:left; color:#fff; }
 #thea .thO span, #thea .thO small, #thea .thN b, #thea .thL { font-weight:400; }
+/* v19.40（開發者 02:05「大事的下方漸層黑要深一點，跟草圖一樣」）：從畫面一半往下慢慢變暗，字幕那段幾乎全黑（定案草圖 01-01、01-05） */
+#thea::after { content:''; position:absolute; left:0; right:0; bottom:0; height:58%; pointer-events:none; background:linear-gradient(to bottom, rgba(26,15,10,0) 0%, rgba(26,15,10,.35) 30%, rgba(26,15,10,.78) 62%, rgba(26,15,10,.94) 85%, rgba(20,12,8,.97) 100%); }
+#thea .thTop, #thea .thOpts, #thea .thSub { z-index:1; }
+#thea .thSub { background:none; }
+#thea .thT { min-width:175px; box-sizing:border-box; }
