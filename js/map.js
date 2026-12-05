@@ -26,12 +26,12 @@ const MAPN = { vil:'村子', out:'周邊', far:'遠方' };
 // ================= v17.5：村子＝一條橫向街道（建築全排在上方，鏡頭跟著勇者左右捲動） =================
 // 勇者在模擬裡的座標（h.x / h.y）不動，村子裡另外有一個「街上的位置」V.x / V.y，
 // 依照他正在做的事走到對應建築的門口；要進屋的事（睡覺、看病、在家耍廢……）走到門口就進去。
-const VH = 170, V_BASE = 118, V_WALK = 132, V_DOOR = 122, V_GAP = 6;   // v19.44：人走在建築前面一點（參考圖 02-02 勇者站在房子腳下），原本 144
+const VH = 170, V_BASE = 118, V_WALK = 130, V_DOOR = 122, V_GAP = 6, VROAD_B = V_WALK + 4;   // v19.45（開發者 02:29「道路的寬度只有兩條走道」）：村子的路＝建築腳下 V_BASE+2 到 VROAD_B，兩條走道（124、130），勇者走外面那條
 // 依勇者一天的動線排：村口 → 出門前會經過的鐵匠、公會 → 中間的事務所 → 休閒、休息、看病 → 住宅區
 // v19.3（K2 村莊第四版 design-wip design/ui/k2/tiers4.png，12/4 06:13 定）：楓之谷式一張連續村子、上下三層、走階梯上下；建築改正面（design/buildings_front/full，照 AI 原大小）
 //   每一層都用同一套「街上座標」（地面 V_BASE、走路 V_WALK），畫的時候往上平移 VOFF[層]；下層＝大街（村口接野外），中層＝住宅區＋冒險準備區，上層＝山丘
 const V_GROUND = V_BASE - 3, V_ROAD = 124, V_ROAD_B = 150, VD = {};   // V_ROAD～V_ROAD_B：車道（人行道在上面 V_BASE～V_ROAD）
-const VOFF = [0, -96, -186], VTOP = -290;
+const VOFF = [0, -114, -218], VTOP = -320;   // v19.45（開發者 02:29「層與層之間不重疊建築」）：每層拉開到最高的建築（事務所 4 級 92、勇者的家 4 階 83）也碰不到上一層的路
 const VFRONT = { gate:'gate', station:'station', stable:'stable', smith:'smith', guild:'guild', tavern:'tavern', stage:'fountain', inn:'inn', clinic:'clinic', temple:'temple', arena:'arena', mayor:'chief', tailor:'tailor', shop:'shop', monument:'monument', grave:'graveyard', rent:'rent', lot:'site' };
 const HOUSE_IMG = ['house', 'bluehouse', 'redhouse', 'longhouse'];
 const fName = (k, i, st, hm) => k === 'office' ? 'office_' + clamp(st || 1, 1, 4) : k === 'home' ? 'home_' + clamp((hm || 0) + 1, 1, 4) : k === 'house' ? HOUSE_IMG[i] : VFRONT[k];
@@ -416,11 +416,11 @@ function patrolDraw(now){ const h = H(); if (!patrolOn(h) || heroMap(h) !== 'vil
 // 釣魚：村口外的小池塘（畫在人物前面），勇者蹲在岸邊甩竿，浮標上下動，偶爾沉下去＋驚訝
 // v19.42（定案草圖 02-01 村莊三層第四版）：瀑布（山丘流下來、穿過台地、落進大街前面的池塘）、公會門口的委託板、診所右邊往大街的階梯式草坡、大街上的柵欄小樹乾草、最前面一排圓樹叢
 function vilExtras(now){ const hw = 180 / cam.z, see = (x0, x1) => x1 > cam.x - hw - 20 && x0 < cam.x + hw + 20;
-  { const x = Math.min(VD.pond + 30, VSTAIR[1].lo - 18), y0 = V_WALK + VOFF[2] + 9, y1 = V_ROAD_B + 8; if (see(x - 8, x + 8)) {   // 瀑布
+  { const x = Math.min(VD.pond + 30, VSTAIR[1].lo - 18), y0 = VROAD_B + VOFF[2], y1 = VROAD_B + 2; if (see(x - 8, x + 8)) {   // 瀑布
       ctx.fillStyle = VC.ol; ctx.fillRect(x - 6, y0, 12, y1 - y0); ctx.fillStyle = '#4f97da'; ctx.fillRect(x - 5, y0, 10, y1 - y0); ctx.fillStyle = '#7cc0f0'; ctx.fillRect(x - 3, y0, 3, y1 - y0);
       ctx.fillStyle = '#d6f0fc'; for (let y = y0 + ((now / 40) % 12); y < y1 - 2; y += 12) { ctx.fillRect(x - 4, y, 2, 4); ctx.fillRect(x + 1, y + 6, 2, 3); }
       ctx.fillStyle = '#fff'; for (let i = 0; i < 4; i++) { const q = ((now / 500) + i / 4) % 1; ctx.fillRect(x - 8 + i * 5, y1 - 2 - q * 5, 2, 2); }
-      const by = V_BASE + VOFF[1] + 4, bh = V_WALK - V_BASE + 2; ctx.fillStyle = VC.ol; ctx.fillRect(x - 13, by - 1, 26, bh + 2); ctx.fillStyle = '#b07848'; ctx.fillRect(x - 12, by, 24, bh);   // 台地的路過溪：小木橋
+      const by = V_BASE + VOFF[1] + 2, bh = VROAD_B - V_BASE - 2; ctx.fillStyle = VC.ol; ctx.fillRect(x - 13, by - 1, 26, bh + 2); ctx.fillStyle = '#b07848'; ctx.fillRect(x - 12, by, 24, bh);   // 台地的路過溪：小木橋
       ctx.fillStyle = '#8a5a36'; for (let k = x - 12; k < x + 12; k += 5) ctx.fillRect(k, by, 1, bh); ctx.fillStyle = VC.ol; ctx.fillRect(x - 13, by - 7, 2, 7); ctx.fillRect(x + 11, by - 7, 2, 7); ctx.fillRect(x - 13, by - 6, 26, 1.5); } }
   { const c = VSLOTS.find(b => b.k === 'clinic'); if (c && c.r) { const x = c.r[0] + c.r[2] + 4, gy = V_BASE + VOFF[c.t] + 2; if (see(x, x + 30)) {   // 診所旁：長椅、練習木樁
       ctx.fillStyle = VC.ol; ctx.fillRect(x, gy - 8, 14, 3); ctx.fillRect(x + 1, gy - 5, 2, 5); ctx.fillRect(x + 11, gy - 5, 2, 5); ctx.fillStyle = '#b07848'; ctx.fillRect(x + 1, gy - 7, 12, 1);
@@ -428,7 +428,7 @@ function vilExtras(now){ const hw = 180 / cam.z, see = (x0, x1) => x1 > cam.x - 
   { const g = VSLOTS.find(b => b.k === 'guild'); if (g && g.r) { const bx = g.r[0] + g.r[2] + 3, gy = V_BASE + VOFF[g.t] + 2; if (see(bx, bx + 20)) {   // 委託板：委託越多紙越多
       ctx.fillStyle = '#7a4a2a'; ctx.fillRect(bx + 2, gy - 20, 2, 20); ctx.fillRect(bx + 15, gy - 20, 2, 20); ctx.fillStyle = VC.ol; ctx.fillRect(bx, gy - 24, 19, 14); ctx.fillStyle = '#b07848'; ctx.fillRect(bx + 1, gy - 23, 17, 12);
       const n = Math.min(4, Math.max(1, ((S.offers || []).length + 1) >> 1)); for (let i = 0; i < n; i++) { ctx.fillStyle = i % 2 ? '#fff6c8' : '#ffffff'; ctx.fillRect(bx + 2 + i * 4, gy - 22 + (i % 2), 3, 5); } } } }
-  { const [, x1] = TIERX[1], ya = V_WALK + VOFF[1] + 10, yb = V_BASE + 2, n = 6; if (see(x1 - 10, x1 + 140)) for (let i = 0; i < n; i++) {   // 台地右端往大街的階梯式草坡
+  { const [, x1] = TIERX[1], ya = VROAD_B + VOFF[1], yb = V_BASE + 2, n = 7; if (see(x1 - 10, x1 + 140)) for (let i = 0; i < n; i++) {   // 台地右端往大街的階梯式草坡
       const x = x1 - 4 + i * 20, y = ya + (yb - ya) * (i + 1) / (n + 1); ctx.fillStyle = VC.g; ctx.fillRect(x, y, 140 - i * 20, yb - y); ctx.fillStyle = VC.gd; ctx.fillRect(x, y, 22, 2); ctx.fillStyle = VC.dirt2; ctx.fillRect(x, y + 2, 22, 2); ctx.fillStyle = VC.ol; ctx.fillRect(x, y + 4, 22, 1); } }
   const fence = (x0, x1) => { if (!see(x0, x1)) return; const y = V_BASE + 1; ctx.fillStyle = VC.ol; ctx.fillRect(x0, y - 9, x1 - x0, 1); ctx.fillRect(x0, y - 5, x1 - x0, 1); ctx.fillStyle = '#b07848'; ctx.fillRect(x0, y - 8, x1 - x0, 2); ctx.fillRect(x0, y - 4, x1 - x0, 2); for (let x = x0; x <= x1; x += 8) { ctx.fillStyle = VC.ol; ctx.fillRect(x, y - 12, 3, 12); ctx.fillStyle = '#c98a54'; ctx.fillRect(x + 1, y - 11, 1, 10); } };
   const tree = x => { if (!see(x - 8, x + 8)) return; const y = V_BASE + 1; ctx.fillStyle = VC.ol; ctx.fillRect(x - 1, y - 6, 4, 6); ctx.beginPath(); ctx.moveTo(x + 1, y - 30); ctx.lineTo(x + 9, y - 5); ctx.lineTo(x - 7, y - 5); ctx.fill(); ctx.fillStyle = VC.tree; ctx.beginPath(); ctx.moveTo(x + 1, y - 28); ctx.lineTo(x + 7.5, y - 6); ctx.lineTo(x - 5.5, y - 6); ctx.fill(); ctx.fillStyle = '#8fd07a'; ctx.fillRect(x - 1, y - 20, 2, 6); };
@@ -438,9 +438,9 @@ function vilExtras(now){ const hw = 180 / cam.z, see = (x0, x1) => x1 > cam.x - 
     if (sn && gt) { const a = sn.x + sn.w + 40, b2 = gt.x - 30; tree(a); if (b2 - a > 60) fence(a + 20, b2 - 20); hay(gt.x - 16); } }
 }
 function vilHedge(now){ const hw = 180 / cam.z, see = (x0, x1) => x1 > cam.x - hw - 20 && x0 < cam.x + hw + 20;
-  { const y = VH - 4; for (let x = -6; x < VW + 20; x += 24) { if (!see(x - 12, x + 12)) continue; ctx.fillStyle = VC.ol; ctx.beginPath(); ctx.arc(x, y, 12, Math.PI, 0); ctx.fill(); ctx.fillRect(x - 12, y, 24, 6); ctx.fillStyle = VC.g2; ctx.beginPath(); ctx.arc(x, y + 1, 10.5, Math.PI, 0); ctx.fill(); ctx.fillRect(x - 10.5, y + 1, 21, 5); ctx.fillStyle = VC.g; ctx.fillRect(x - 6, y - 6, 3, 3); ctx.fillRect(x + 2, y - 3, 3, 3); } }   // 最前面一排圓樹叢
+  { const y = VROAD_B + 14; ctx.fillStyle = VC.g; ctx.fillRect(-20, y, VW + 40, VH - y + 30); for (let x = -6; x < VW + 20; x += 24) { if (!see(x - 12, x + 12)) continue; ctx.fillStyle = VC.ol; ctx.beginPath(); ctx.arc(x, y, 12, Math.PI, 0); ctx.fill(); ctx.fillRect(x - 12, y, 24, 6); ctx.fillStyle = VC.g2; ctx.beginPath(); ctx.arc(x, y + 1, 10.5, Math.PI, 0); ctx.fill(); ctx.fillRect(x - 10.5, y + 1, 21, 5); ctx.fillStyle = VC.g; ctx.fillRect(x - 6, y - 6, 3, 3); ctx.fillRect(x + 2, y - 3, 3, 3); } }   // 最前面一排圓樹叢
 }
-function pondDraw(now){ const cx = VD.pond + 30, cy = V_ROAD_B + 11, hw = 180 / cam.z; if (Math.abs(cx - cam.x) > hw + 40) return;
+function pondDraw(now){ const cx = VD.pond + 30, cy = VROAD_B + 3, hw = 180 / cam.z; if (Math.abs(cx - cam.x) > hw + 40) return;
   ctx.fillStyle = '#3f2631'; ctx.beginPath(); ctx.ellipse(cx, cy, 25, 7, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#4082c8'; ctx.beginPath(); ctx.ellipse(cx, cy, 23.5, 5.6, 0, 0, 7); ctx.fill();
   ctx.fillStyle = '#549cdc'; ctx.beginPath(); ctx.ellipse(cx + 2, cy + 1, 16, 3.4, 0, 0, 7); ctx.fill(); pR2(cx - 10, cy - 1, 5, 1, '#bee6fa'); pR2(cx + 8, cy + 2, 4, 1, '#bee6fa');
   [[cx - 24, 0], [cx + 22, 1]].forEach(([x, k]) => { for (let i = 0; i < 3; i++) pR2(x + i * 2, cy - 7 - (i + k) % 2 * 2, 1, 7 + (i + k) % 2 * 2, '#3c783c'); });
@@ -469,18 +469,18 @@ const TIERX = [0, 1, 2].map(tierX);
 function vilSky(now){ const y0 = VTOP - 120, y1 = V_BASE + VOFF[2]; const g = ctx.createLinearGradient(0, y0, 0, y1 + 60); g.addColorStop(0, VC.sky0); g.addColorStop(1, VC.sky1); ctx.fillStyle = g; ctx.fillRect(-20, y0, WW + 40, VH - y0);   /* v19.29：天空往右鋪到整張地圖（原本只到村子尾巴，村口到草原之間上面沒畫，露出深色底） */ ctx.fillStyle = '#4a352e'; ctx.fillRect(VW - 20, VH, ZONES[0].rect0[0] - VW + 24, 3 * DH + 400);   /* 村口到草原之間的地底也補土色 */
   ctx.fillStyle = VC.mt; ctx.beginPath(); ctx.moveTo(-20, y1 + 30); for (let x = -20, i = 0; x <= VW + 400; x += 420, i++) ctx.lineTo(x + 210, y1 - 120 - (i * 53 % 60)), ctx.lineTo(x + 420, y1 + 10); ctx.lineTo(VW + 400, VH); ctx.lineTo(-20, VH); ctx.fill();   // v19.44：參考圖是幾座大的淡藍山
   ctx.fillStyle = '#fff'; [[60, 40], [330, 24], [620, 46], [900, 30]].forEach(([x, dy]) => { const cx = (x - now / 900) % (VW + 80) + 40, cy = VTOP + dy; ctx.fillRect(cx, cy, 26, 6); ctx.fillRect(cx + 5, cy - 4, 15, 4); }); }
-function vilTrees(x0, x1, y){ for (let row = 0; row < 2; row++) for (let x = x0 + row * 7; x < x1; x += 14) { const hh = (row ? 28 : 36) + (x * 7 % 9), yy = y - (row ? 0 : 4);   // v19.44（參考圖 02-02）：Kenney 式的樹：尖圓頂、灰色外框、淡綠、中間一個小方塊；兩排錯開
-    const sh = (dx, d) => { ctx.beginPath(); ctx.moveTo(x + d, yy - 3); ctx.lineTo(x + 2 + d, yy - hh + 10); ctx.quadraticCurveTo(x + 6, yy - hh - 1 + d * 1.6, x + 10 - d, yy - hh + 10); ctx.lineTo(x + 12 - d, yy - 3); ctx.fill(); };
-    ctx.fillStyle = VC.treeO; ctx.fillRect(x + 4.5, yy - 4, 3, 5); sh(0, 0); ctx.fillStyle = row ? VC.tree : '#a8d39f'; sh(0, 1.5);
-    ctx.fillStyle = VC.tree2; ctx.fillRect(x + 5, yy - hh / 2, 2, 2); ctx.fillRect(x + 4, yy - hh / 2 + 6, 2, 2); } }
+function vilTrees(x0, x1, y){   // v19.45（開發者 12/6 02:29「遠景的樹木是 Kenney 的樹，也就是森林的樹」）：跟野外森林後排同一套（treeD 深、treeM 中），兩排錯開
+  try { const put = (n, x, b) => { const cv = rideCanvas(n, 'wild'); ctx.drawImage(cv, Math.round(x), Math.round(b) - cv.height); };
+    for (let i = 0, x = x0 - 6; x < x1; x += 13, i++) put(['treeD', 'treeD', 'atreeD', 'treeD', 'streeD'][i % 5], x, y - 6 + (i * 5) % 7);
+    for (let i = 0, x = x0 + 4; x < x1; x += 17, i++) put(['treeM', 'streeM', 'treeM', 'atreeM', 'treeM', 'satreeM'][i % 6], x, y + 2 + (i * 3) % 5); } catch (e) {} }
 function vilTier(t, now){ const [x0, x1] = TIERX[t], back = V_BASE + VOFF[t] - 10, bot = t ? V_BASE + VOFF[t - 1] - 8 : VH;   // v19.44（開發者 02:24 參考圖 02-02「應該是這種感覺」）：一整片自然的草坡，不分一條一條的土路帶
   if (t > 0) vilTrees(x0 - 6, x1 + 6, back + 2);   // 樹只在山丘、台地後面（大街後面是草坡）
   ctx.fillStyle = VC.g; ctx.fillRect(x0, back, x1 - x0, bot - back);
   for (let x = x0 + 4; x < x1; x += 17) { const yy = back + 14 + (x * 7 % (bot - back - 20 > 0 ? bot - back - 20 : 10)); ctx.fillStyle = VC.g2; ctx.fillRect(x + (x * 13 % 11), yy, 2, 2); ctx.fillRect(x + (x * 13 % 11) + 3, yy - 2, 1, 2); if (x * 11 % 5 === 0) { ctx.fillStyle = VC.spot; ctx.beginPath(); ctx.ellipse(x + 6, yy + 6, 5, 1.8, 0, 0, 7); ctx.fill(); } }
-  if (t === 0) { ctx.fillStyle = VC.st; ctx.fillRect(x0, V_BASE + 2, VW, V_ROAD_B - V_BASE + 2); ctx.fillStyle = VC.st2; for (let y = V_BASE + 5; y < V_ROAD_B + 2; y += 5) for (let x = (y / 5 % 2) * 5; x < VW; x += 10) ctx.fillRect(x, y, 8, 1); ctx.fillStyle = VC.dirt2; ctx.fillRect(0, V_ROAD_B + 3, VW, 1.5); return; }
+  if (t === 0) { ctx.fillStyle = VC.st; ctx.fillRect(x0, V_BASE + 2, VW, VROAD_B - V_BASE - 2); ctx.fillStyle = VC.st2; for (let y = V_BASE + 5; y < VROAD_B; y += 5) for (let x = (y / 5 % 2) * 5; x < VW; x += 10) ctx.fillRect(x, y, 8, 1); ctx.fillStyle = VC.dirt2; ctx.fillRect(0, VROAD_B, VW, 1.5); return; }
   const gy = V_BASE + VOFF[t] + 2; ctx.fillStyle = VC.dirt2; ctx.fillRect(x0 + 2, gy, x1 - x0 - 4, 2);   // 建築底下一條細土邊
   for (let x = x0 + 6; x < x1 - 6; x += 11) { ctx.fillStyle = VC.g2; ctx.fillRect(x, gy - 1, 2, 2); }
-  const py = gy + 2, ph = V_WALK - V_BASE + 6, cx0 = t === 1 ? (VSLOTS.find(b => b.k === 'guild') || { x:x1 }).x - 20 : x1; ctx.fillStyle = VC.dirt; ctx.fillRect(x0 + 4, py, cx0 - x0 - 4, ph);   // 建築腳下的路：住宅區泥土、冒險準備區鋪石（K2 第四版商業區鋪石）
+  const py = gy, ph = VROAD_B - V_BASE - 2, cx0 = t === 1 ? (VSLOTS.find(b => b.k === 'guild') || { x:x1 }).x - 20 : x1; ctx.fillStyle = VC.dirt; ctx.fillRect(x0 + 4, py, cx0 - x0 - 4, ph);   // 建築腳下的路：住宅區泥土、冒險準備區鋪石（K2 第四版商業區鋪石）
   if (cx0 < x1) { ctx.fillStyle = VC.st; ctx.fillRect(cx0, py, x1 - cx0 - 4, ph); ctx.fillStyle = VC.st2; for (let y = py + 4; y < py + ph; y += 5) for (let x = cx0 + ((y / 5 | 0) % 2) * 5; x < x1 - 8; x += 10) ctx.fillRect(x, y, 8, 1); }
   ctx.fillStyle = VC.g2; for (let x = x0 + 6; x < cx0 - 6; x += 7) { ctx.fillRect(x, py + ph - 1, 2, 2); if (x % 3 === 0) ctx.fillRect(x + 3, py + 4 + (x % 5), 1, 1); } ctx.fillStyle = VC.dirt2; ctx.fillRect(x0 + 4, py + ph, x1 - x0 - 8, 1.5); }
 function vilStair(a){ const S2 = VSTAIR[a], ylo = V_WALK + VOFF[a], yhi = V_WALK + VOFF[a + 1], n = 9;
@@ -524,7 +524,7 @@ function drawVillage(now){
   const vis = all16.filter((n, i) => { const sc = vSch(n, i), p = vilPos.get(n.id); if (hrV < sc.o) { if (p) p.in = 1; return false; } if (hrV >= sc.l && (!p || p.in || hrV >= sc.l + 1)) { if (p) p.in = 1; return false; } return true; });
   const gIds = guestIds(), dt = Math.min(.1, (now - (V.vt || now)) / 1000); V.vt = now;
   // v17.38：每人固定在自己工作的那棟門口附近，同一棟的人左右錯開；大多待在原地，偶爾去別棟晃一下；走路時互相讓開
-  const LANES = [124, 128, 132, 136], homeOf = {}, cnt = {};   // v19.44：跟著 V_WALK 往上
+  const LANES = [124, 130, 124, 130], homeOf = {}, cnt = {};   // v19.45：只有兩條走道
   vis.forEach((n, i) => { const k = WORK[n.role] ? VD[WORK[n.role]] : (H0 => H0[i % H0.length].door)(VSLOTS.filter(b => b.k === 'house')); homeOf[n.id] = [k, cnt[k] = (cnt[k] || 0) + 1, WORK[n.role] ? VT[WORK[n.role]] || 0 : 1]; });   // v19.3：第三個＝在哪一層
   const list = [];
   vis.forEach((n, i) => {
@@ -571,7 +571,7 @@ function drawVilFront(now){
   const h = H(), hv = heroMap(h) === 'vil' && !V.inside && V.x != null ? V.x : null;
   VPROPS.forEach(([x, k]) => { if (k !== 'lamp' || x < cam.x - hw - 30 || x > cam.x + hw + 30) return;   // v19.43：路燈留著（開發者 12/6 02:18「晚上的路燈要」）；木箱、花圃、木桶、長椅照草圖 02-01 不放
     const beh = k === 'lamp' && hv != null && Math.abs(x - hv) < 13;   // v17.107：勇者走到路燈後面時，路燈變半透明（不擋住勇者）
-    if (beh) ctx.globalAlpha = .4; drawIso(ctx, 'p_' + k, x, VH - 4, k === 'lamp' ? bm : 'day'); if (beh) ctx.globalAlpha = 1; });
+    if (beh) ctx.globalAlpha = .4; drawIso(ctx, 'p_' + k, x, VROAD_B + 10, k === 'lamp' ? bm : 'day'); if (beh) ctx.globalAlpha = 1; });
   vilHedge(now); pondDraw(now);   // v17.90
 }
 // 小地圖：畫面最上方一條細長條，標出每棟建築、勇者位置和目前看到的範圍；點一下跳過去
