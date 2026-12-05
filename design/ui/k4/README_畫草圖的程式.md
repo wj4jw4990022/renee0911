@@ -11,6 +11,6 @@
 | `/tmp/k3/hero.png`、`agent.png`、`t_08_02.png` | `design/assets/kenney-tiny-dungeon/tiles/08_02.png`（勇者）、`08_03.png`（經紀人） |
 | `/home/claude/renee0911/js/...` | main 分支的 `js/` |
 | `/home/claude/k2down/*.py` | `design/ui/k2/` 同名檔（down.py、vine.py、conn.py、aff.py、mini2.py、grow.py） |
-| `/home/claude/k4p/*.py` | `design/ui/k4/` 同名檔（prof.py、prof2.py、equip.py、rel.py、album.py、promise.py、quest.py、sched.py、biz.py、agent.py、casebook.py、facicons.py） |
+| `/home/claude/k4p/*.py` | `design/ui/k4/` 同名檔（prof.py、prof2.py、equip.py、rel.py、album.py、promise.py、quest.py、sched.py、biz.py、agent.py、casebook.py、cb2.py、facicons.py） |
 
 畫圖原則（開發者 12/4 定）：粗外框 2 格（#3f2631）、Q 版胖短、只用 Kenney／遊戲調色盤；字用粉圓體；框裡的字一律置中；各頁盡量一個畫面放完、細節點了跳小卡；手機看不到網頁檔，草圖一律給圖片（PNG）。
