@@ -223,7 +223,10 @@ function setAct(a){ const h = H(); h.act = a; if (a === 'slack' || a === 'strike
 // v19.0（A1 離線-2）：你不在時放假過生活、不打架
 const isFight = o => !!o && o.D > 0 && !MSPOT[o.ag] && o.ag !== 'spy';
 function startHunt(z){
-  const h = H(); if (offline) { setAct('rest'); h.offRest = (h.offRest || 0) + 1; return; } h.act = 'hunt'; h.zone = z; h.restStreak = 0; h.zonesSeen[z] = 1;   // v18.44：出門不再補到 6 成血
+  const h = H(); if (offline) { setAct('rest'); h.offRest = (h.offRest || 0) + 1; return; } h.restStreak = 0;
+  if (z > 0 && hasP(h, 'lost') && chance(.08) && h.lostDay !== S.day) { const alt = [...Array(topZ() + 1).keys()].filter(i => i !== z && zoneOpen(i)); if (alt.length) { h.lostDay = S.day; const z2 = pick(alt); ev('warn', '迷路', `${h.name}在岔路口走錯，跑到${ZONES[z2].n}去了，浪費了半天`); z = z2; adj('sta', -10); } }   // v19.4：路痴（B4 特點）
+  h.act = 'hunt'; h.zone = z; h.zonesSeen[z] = 1; h.cell = typeof pickCell === 'function' ? pickCell(h, z) : 0;   // v19.4：每天挑一格
+  try { mons.filter(m => m.z === z).forEach(m => respawn(m)); } catch (e) {}
   h.tx = rand(ZONES[z].rect[0] + 20, ZONES[z].rect[2] - 20); h.ty = rand(ZONES[z].rect[1] + 20, ZONES[z].rect[3] - 20);
   h.huntGain = 0; h.huntKills = 0;
 }
@@ -1620,7 +1623,7 @@ function quotaYear(mo){ return;   // v19.0：年度配額取消（12/2 23:57）
     } else { S.quotaFail = 0; ev('good', '配額達標', `今年完成 ${done}/${need} 件委託，公會很滿意`); }
   }
 }
-function dutyTick(){
+function dutyTick(){ if (typeof cellTagAll === 'function') cellTagAll();
   const h = H(); if (['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   const mo = S.day % 12;
   if (offline) {   // 你不在的時候，期限都會等你

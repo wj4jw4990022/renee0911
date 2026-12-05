@@ -173,12 +173,12 @@ function pickTarget(h){
 }
 function monKilled(h, m, M, r, fx, side){
   const Z = ZONES[h.zone], rm = RISK_MUL[danger(r).i];
-  h.kills++; h.huntKills++; if (typeof dexAdd === 'function') dexAdd(h.zone, m);
+  h.kills++; h.huntKills++; if (typeof dexAdd === 'function') dexAdd(h.zone, m); if (typeof cellKill === 'function') cellKill(h.zone, h.cell || 0);
   const mst = ((S.dex || {})[h.zone + '_' + M.i] || 0) >= 100 ? 1.1 : 1;   // 圖鑑熟練（同種打滿 100 隻）
   let g = M.gold * rand(.85, 1.15) * rm * mst; const e = M.exp * (r > 2 ? .5 : 1) * rm * mst;
   if (h.cls === 'thief' && chance(.3)) g *= 1.5;   // 偷竊
   if (h.br === 'rogue' && h.job >= 2 && chance(.3)) g *= 1.5;   // 神偷
-  if (chance(DROP_CHEST * chestMul(h))) giveChest(h, rollChestT(h.zone), h.zone, `在${Z.n}`);   // v18.6：寶箱、鑰匙（v18.15 盜賊眼尖 ×1.5）
+  if (chance(DROP_CHEST * chestMul(h) * CELL_CHEST[h.cell || 0])) giveChest(h, rollChestT(h.zone), h.zone, `在${Z.n}`);   // v19.4：越深寶箱越多   // v18.6：寶箱、鑰匙（v18.15 盜賊眼尖 ×1.5）
   if (chance(DROP_KEY)) gainKey(1);
   matKill(h, h.zone, M, { x:m.x, y:m.y });   // v18.47：掉素材、偶爾掉藥水
   earn(g); gainExp(e * EXP_X);
@@ -625,7 +625,7 @@ function mStep(){
       L.mhp -= d; fx.hits.push({ d:Math.max(1, Math.round(d)), crit:cr, p:P, q:1, cp:1 }); } }
   const scFx = () => { sc.fx = { t:now, tg:mob, kill:fx.kill ? 1 : 0, hurt:fx.hurt, dmg:1, hx:fx }; };
   if (L.mhp <= 0) {   // 打倒：下一隻上來（連鎖閃電把多的傷害留給下一隻）
-    if (chance(DROP_CHEST * chestMul(h))) giveChest(h, rollChestT(o.z), o.z, `在${ZONES[o.z].n}`); if (chance(DROP_KEY)) gainKey(1);   // v18.15：任務裡打倒的怪也會掉寶箱、鑰匙
+    if (chance(DROP_CHEST * chestMul(h) * CELL_CHEST[o.cell || 0])) giveChest(h, rollChestT(o.z), o.z, `在${ZONES[o.z].n}`); if (chance(DROP_KEY)) gainKey(1);   // v18.15：任務裡打倒的怪也會掉寶箱、鑰匙
     matKill(h, o.z, cur, { x:mob.x, y:mob.y }, o.boss2 ? 1 : 0);   // v18.47：素材（頭目 2 個、升格考核的精英怪給精英素材、魔王給魔王素材）
     const over = br === 'ice' && L30 ? Math.min(-L.mhp, cur.hp) : 0; L.kills++; fx.kill = 1; fx.seg[0].dead = 1; mob.kt = now + fxDly(fx) * 1000; sc.kills = L.kills; if (cur.boss) sc.bossKt = now;   // v18.12：最後一下打完才倒（v18.13 修：後半段原本被當成註解）
     const heal = s.reg / 100; if (heal > 0 && h.hp < 1) { fx.heal = Math.round(Math.min(1 - h.hp, heal) * s.hp); h.hp = Math.min(1, h.hp + heal); }

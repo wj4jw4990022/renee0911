@@ -143,7 +143,8 @@ function simulate(dt){
     if (h.act === 'hunt' && hourOf() < 7) h.leg = null; else legTick(h, d);   // v17.12：遠路照交通工具的速度走；v17.107：7 點出門前不算路程（狀態寫「準備出門」，預計到達時間才準）
     if (V.exiting && performance.now() < V.exiting) { /* 畫面上還在村子裡走向村口，先不出發 */ }
     else if (h.leg && h.leg.stop > performance.now()) { /* v17.45：路上被偷襲，停下打一回合 */ }
-    else if (d > 1) { const L = h.leg, s2 = L ? Math.max(sp, L.spd * dt) : sp; h.x += dx / d * Math.min(d, s2); h.y += dy / d * Math.min(d, s2); }
+    else if (d > 1) { const L = h.leg, s2 = L ? Math.max(sp, L.spd * dt) : sp, w = typeof wildWay === 'function' ? wildWay(h) : null;   // v19.4：換格子先走到藤蔓再爬
+      if (w) { const ex = w[0] - h.x, ey = w[1] - h.y, ed = Math.hypot(ex, ey) || 1; h.x += ex / ed * Math.min(ed, s2); h.y += ey / ed * Math.min(ed, s2); } else { h.x += dx / d * Math.min(d, s2); h.y += dy / d * Math.min(d, s2); } }
     else if ((h.act === 'idle' || h.act === 'rest' || h.act === 'train') && !sleeping()) { if (Math.random() < dt * .4) { h.tx = clamp(h.x + rand(-30, 30), GX - 300, GX); h.ty = GY; } }
     if (h.act === 'hunt' && h.target) { const sd = h.x > h.target.x ? 1 : -1, g0 = monHalf(zoneMon(h.target.z)) + 13, far = g0 + RANGE_FAR;
       if (!RANGED(h)) h.tx = h.target.x + sd * g0;
@@ -252,7 +253,7 @@ function catchUp(base){
 // v17.24（B4）清除前先把進度收進「清除前的進度」（設定 › 存檔可以找回），顯示偏好不清；
 //   只算 WIPE_AT 以前的存檔：全新裝置、或清除之後才存的雲端進度都不會被當成舊紀錄丟掉。
 //   ⚠ 要再清一次：WIPE_ID 和 WIPE_AT 一起改，WIPE_AT 設成「這個時間以前的存檔才清」。
-const WIPE_ID = 'w20261205v193', WIPE_AT = Date.parse('2026-12-05T22:30:00+08:00');   // v19.0（12/5 開發者「存檔可以刪」）：每一批改版都清一次，舊進度收進「清除前的進度」   // v18：新戰鬥系統，舊存檔（v 不是 3）全部歸 0（收進「清除前的進度」當備份）
+const WIPE_ID = 'w20261205v194', WIPE_AT = Date.parse('2026-12-05T23:00:00+08:00');   // v19.0（12/5 開發者「存檔可以刪」）：每一批改版都清一次，舊進度收進「清除前的進度」   // v18：新戰鬥系統，舊存檔（v 不是 3）全部歸 0（收進「清除前的進度」當備份）
 const isOldSave = o => !o || o.v !== 3 || (o.lastSave || 0) < WIPE_AT;
 const ARCH_KEY = 'guyongzhe_arch';
 let wipeNow = false;

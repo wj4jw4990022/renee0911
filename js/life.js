@@ -177,8 +177,9 @@ function tacPick(){ const h = H(), cur = h.tac || 0;
     else say('好，照平常那樣');
     renderAll(); }); }
 function doCmd(k){
-  if (['tac', 'file', 'talk', 'heart', 'quit'].includes(k)) { const h = H();
+  if (['tac', 'file', 'talk', 'heart', 'quit', 'zone'].includes(k)) { const h = H();
   if (k === 'tac') { tacPick(); return; }
+  if (k === 'zone') { cellCard('go'); return; }
   if (k === 'file') { openSheet('hero', 'state'); return; }
   if (k === 'talk') { openTalkMenu(); return; }
   if (k === 'heart') { const i = TALK.findIndex(t => t.k === 'heart'); if (i >= 0) { const st = talkState(h, TALK[i]); if (st.off) toast(st.cd ? `聊心事還要等 ${talkLeft(h, 'heart')} 個月` : st.t); else talk(i); } return; }
@@ -865,7 +866,7 @@ function pickHero(i){
   say(`你好！我是${h.name}，${CLS[h.cls].n}。聽說你會幫我安排一切？請多指教！`);
   ask('hello', '我們先從草原開始，可以嗎？', ['當然，慢慢來', '嗯', '別廢話，賺錢要緊'], {}, 2);
   S.plan = 1; save(); renderFeed(); renderAll();
-  if (typeof wipeNow !== 'undefined' && wipeNow) openPop(`<div class="f16" style="line-height:1.7">v19.3 改版第 4 批：村子改成上下三層——下面是大街（旅館、酒館、廣場、事務所、馬廄、驛馬車站、村口），中間是住宅區和冒險準備區（公會、鐵匠、裁縫店、商店、診所），上面山丘是神殿、鬥技場、村長家、紀念碑和墓園；建築都換成正面的新圖，勇者走階梯上下，鏡頭放大、跟著他。要找你談大事時，他會先走到事務所門口。<br>舊的進度已經收起來（設定 › 存檔看得到），這一局從頭開始。</div>`, '新版本', IC('驚嘆', 2), true);
+  if (typeof wipeNow !== 'undefined' && wipeNow) openPop(`<div class="f16" style="line-height:1.7">v19.4 改版第 5 批：野外每區分 4 格，越深越往下，層和層之間爬藤蔓；在一格打倒夠多隻，藤蔓從土裡長出來、下一格才開。勇者每天挑打得安全的最深那格，你也可以點他「換地方」指定。越深怪越強、寶箱越多，精英怪只在最深處。每條路線入口有據點和安全點。「小地圖」看各區各格。<br>舊的進度已經收起來（設定 › 存檔看得到），這一局從頭開始。</div>`, '新版本', IC('驚嘆', 2), true);
 }
 // v18.44：體力、魔力藥水圖示（kenney-tiny-dungeon 09_06 綠、09_08 藍；血量藥水沿用「照顧」的紅藥水）
 if (typeof ART !== 'undefined' && ART.ui) Object.assign(ART.ui, {

@@ -1,0 +1,74 @@
+// 勇者經紀人 · wild.js：v19.4 野外每區 4 格、越深越往下爬藤蔓（K2-3 12/4 14:17 定，草圖 design-wip design/ui/k2/草圖_K2-3_野外越深越往下.png）
+// 每格一層：入口那層在路上（據點、安全點、弱的怪），往下爬藤蔓到下一格；還沒開放的格子藤蔓不長，打倒夠多隻後藤蔓從土裡長出來
+'use strict';
+const VINEX = (z, c) => { const R = ZONES[z].rect0; return c % 2 ? R[2] - 30 : R[0] + 46; };   // 之字形：左右交替
+const layY = y => clamp(Math.floor((y - RY0 + 30) / DH), 0, 3);
+const routeOf = x => ZONES.findIndex(Z => Z.rect0 && x >= Z.rect0[0] - 8 && x <= Z.rect0[2] + 14);
+// 勇者往下一層、往上一層：先走到藤蔓那裡，再沿藤蔓爬
+function wildWay(h){ const Lh = layY(h.y), zt = routeOf(h.tx), zh = routeOf(h.x); let Lt = layY(h.ty);
+  if (zh < 0 || (Lh === 0 && Lt === 0)) return null;
+  if (zt !== zh) Lt = 0; if (Lh === Lt) return null;
+  const down = Lt > Lh, c = down ? Lh : Lh - 1, vx = VINEX(zh, c);
+  if (Math.abs(h.x - vx) > 1.5) return [vx, clamp(h.y, RY0 + Lh * DH, RY1 + Lh * DH)];
+  return [vx, down ? RY0 + (c + 1) * DH + 4 : RY1 + c * DH - 4]; }
+// 這格的怪照比例出（入口弱六成普通四成……最深處偏強三成強敵七成）
+function cellSpecies(z, ph){ const c = cellOf(z), mix = CELL_MIX[c], x = Math.random(); let want = 0, acc = 0; for (let i = 0; i < 4; i++) { acc += mix[i]; if (x < acc) { want = i; break; } }
+  for (let k = 0; k < 80; k++) { const p = Math.random() * 6, idx = 'acbd'.indexOf(monKey('z' + z, p).slice(-1)); if (typeof matTier === 'function' ? matTier(z, idx) === want : idx === want) return p; }
+  return ph; }
+// 勇者今天去哪一格：打得安全的格子裡最深的那格；你指定的看個性信任；探路的人新格開的那天一定去看一次；路痴偶爾走錯
+function pickCell(h, z){ const top = cellOpen(z); let c = 0;
+  for (let i = 0; i <= top; i++) if (ratio(h, cellD(z, i)) >= 1.3) c = i;
+  if (S.cellNew && S.cellNew[z] != null && hasT(h, 'curious')) { c = S.cellNew[z]; S.cellNew[z] = null; }
+  const pin = S.pinCell; if (pin && pin.z === z && pin.day >= S.day - 1 && pin.c <= top) { const risky = danger(ratio(h, cellD(z, pin.c))).i;
+    if (!risky || hasT(h, 'loyal') || hasT(h, 'brave') || (h.trust >= 60 && heeds())) c = pin.c; else if (!offline) say(pickS([`${CELL_N[z][pin.c]}太危險了，我先在${CELL_N[z][c]}打`, '那一格我還打不贏啦'])); }
+  return c; }
+function cellKill(z, c){ if (z == null || z < 0) return; S.cellK = S.cellK || {}; const k = z + '_' + c; S.cellK[k] = (S.cellK[k] || 0) + 1;
+  if (c === cellOpen(z) && c < 3 && S.cellK[k] >= Math.round(CELL_NEED * (hasT(H(), 'curious') ? .8 : 1))) cellOpenUp(z, c + 1); }
+function cellOpenUp(z, c){ S.cellOpen = S.cellOpen || {}; if ((S.cellOpen[z] || 0) >= c) return; S.cellOpen[z] = c; S.cellNew = S.cellNew || {}; S.cellNew[z] = c;
+  S.vineGrow = { z, c, t:performance.now() }; ev('good', '新地方', `${CELL_N[z][c - 1]}的地上冒出藤蔓，可以往下到「${CELL_N[z][c]}」了`);
+  if (!offline) say(pickS([`${CELL_N[z][c]}開了！下面好像更深`, '藤蔓長出來了，下面還有路', '我聽到下面有聲音……'])); }
+const cellKills = (z, c) => ((S.cellK || {})[z + '_' + c]) || 0;
+// 委託寫到格子（F1：「茂林草原：討伐野豬 20 隻」）；還沒開的格子不出委託
+function cellTag(o){ if (!o || o.cell != null || o.z == null || o.z < 0 || !ZONES[o.z]) return; const top = cellOpen(o.z);
+  o.cell = o.boss || o.boss2 || o.rv ? 3 : o.ag === 'exam' ? Math.min(3, top) : ri(0, top);
+  if (!(o.boss || o.boss2 || o.rv)) { if (o.D) o.D = Math.round(o.D * CELL_D[o.cell]); if (o.reward) o.reward = Math.round(o.reward * [.9, 1, 1.15, 1.3][o.cell]); if (o.n && !o.n.includes('：')) o.n = `${CELL_N[o.z][o.cell]}：${o.n}`; } }
+function cellTagAll(){ try { (S.offers || []).forEach(cellTag); (S.agTasks || []).forEach(cellTag); } catch (e) { console.error(e); } }
+// ---------- 畫：地底的層、土塊地板、藤蔓、據點、安全點、岔路口木牌 ----------
+const WC = { wall:['#5a3a2a', '#4a2f22', '#3d261c', '#311f18'], blk:'#8a5a36', blk2:'#6a4228', top:'#74c058', ol:'#3f2631', vine:'#3c8c46', vine2:'#5bb05a', leaf:'#74c058' };
+const OUTPOST = ['', 'outpost_forest', 'outpost_oasis', 'outpost_mine', 'outpost_coast', 'outpost_snow', 'outpost_front'], SAFEP = ['safe_wild', 'safe_forest', 'safe_base', 'safe_mine', 'safe_coast', 'safe_snow', 'safe_front'];
+function drawUnder(z, now, L, R){ const Z = ZONES[z], [x0, , x1] = Z.rect0, top = cellOpen(z), cur = cellOf(z);
+  for (let c = 1; c <= 3; c++) { const y0 = RY1 + 16 + (c - 1) * DH, y1 = RY1 + 6 + c * DH;
+    ctx.fillStyle = WC.wall[c] || WC.wall[3]; ctx.fillRect(x0 - 6, y0 - 6, x1 - x0 + 20, y1 - y0 + 16);
+    if (c <= top) { ctx.fillStyle = 'rgba(255,230,180,.08)'; ctx.fillRect(x0, RY0 + c * DH - 30, x1 - x0, 66);
+      for (let x = x0 + 6; x < x1; x += 37) { ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(x + (x * 7 % 13), RY0 + c * DH - 24 + (x * 5 % 17), 4, 3); } }
+    else { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(x0 - 6, y0 - 6, x1 - x0 + 20, y1 - y0 + 16); }
+    if (c <= top || c === top + 1) nameTag(ctx, CELL_N[z][c] + (c > top ? '（還沒開）' : ''), (x0 + x1) / 2, RY0 + c * DH - 30, c === cur && cur ? 'hero' : 'npc'); }
+  // 土塊地板：每一格底下一排（地面那層上緣一點草）
+  for (let c = 0; c <= 3; c++) { const y = RY1 + 6 + c * DH; for (let x = x0 - 6; x < x1 + 14; x += 12) { ctx.fillStyle = WC.ol; ctx.fillRect(x, y, 12, 10); ctx.fillStyle = c ? WC.blk2 : WC.blk; ctx.fillRect(x + 1, y + 1, 10, 8); if (!c) { ctx.fillStyle = WC.top; ctx.fillRect(x + 1, y + 1, 10, 2); } } }
+  // 藤蔓：開了的才長；剛開的從土裡慢慢長出來
+  for (let c = 0; c < 3; c++) { if (c + 1 > top) { ctx.fillStyle = '#2a1a12'; ctx.fillRect(VINEX(z, c) - 6, RY1 + 4 + c * DH, 12, 6); continue; }
+    const vx = VINEX(z, c), ya = RY1 + 2 + c * DH, yb = RY0 + (c + 1) * DH + 6, g = S.vineGrow && S.vineGrow.z === z && S.vineGrow.c === c + 1 ? clamp((now - S.vineGrow.t) / 3500, 0, 1) : 1, yl = ya + (yb - ya) * g;
+    for (let y = ya; y < yl; y += 8) { ctx.fillStyle = WC.ol; ctx.fillRect(vx - 3, y, 6, 8); ctx.fillStyle = (y / 8 | 0) % 2 ? WC.vine : WC.vine2; ctx.fillRect(vx - 2, y, 4, 8); ctx.fillStyle = WC.leaf; ctx.fillRect(vx + ((y / 8 | 0) % 2 ? 2 : -6), y + 2, 4, 3); }
+    if (g < 1 && Math.floor(now / 150) % 2) { ctx.fillStyle = '#fff6c8'; ctx.fillRect(vx - 1, yl - 2, 2, 2); } }
+  // 入口那層最左邊：據點＋安全點（草藥田＋低柵欄）
+  const put = (nm, x) => { const F = BFRONT[nm], im = BFIMG[nm]; if (F && im && im.complete) ctx.drawImage(im, Math.round(x), RY0 + 4 - F[1]); return F ? F[0] : 0; };
+  if (x0 < R && x0 + 240 > L) { let x = x0 + 2; if (OUTPOST[z]) x += put(OUTPOST[z], x) + 6; put(SAFEP[z], x); }
+  if (z === 0) [['森林', 0.45], ['荒地', 0.62], ['王都', 0.8]].forEach(([n, k]) => { const sx = x0 + (x1 - x0) * k; ctx.fillStyle = '#c79a5a'; ctx.fillRect(sx - 6, RY0 - 26, 12, 26); ctx.fillStyle = WC.ol; ctx.fillRect(sx - 1, RY0 - 20, 2, 20); ctx.fillStyle = '#8a5a36'; ctx.fillRect(sx - 9, RY0 - 24, 18, 7); nameTag(ctx, '往' + n, sx, RY0 - 26, 'npc'); }); }
+// ---------- 小地圖＝換地方小卡（K2-3、K4-1a）：上面選路線，下面那條路線一層一層錯開、藤蔓連起來；點一層看詳細 ----------
+let MAPZ = null;
+function cellCard(mode){ const h = H(); if (MAPZ == null) MAPZ = h.act === 'hunt' && h.zone >= 0 ? h.zone : h.act === 'mission' && h.mission && h.mission.z >= 0 ? h.mission.z : 0;
+  const z = MAPZ, top = cellOpen(z), here = (h.act === 'hunt' && h.zone === z) || (h.act === 'mission' && h.mission && h.mission.z === z) ? cellOf(z) : -1;
+  const tabs = ZONES.map((Z, i) => `<button class="pb mzt${i === z ? ' g' : ''}${zoneOpen(i) ? '' : ' gy'}" data-mz="${i}">${Z.n}</button>`).join('');
+  const rows = [0, 1, 2, 3].map(c => { const open = c <= top && zoneOpen(z), d = danger(ratio(h, cellD(z, c))), mons = MON2[z].map((r, i) => [r[0], CELL_MIX[c][typeof matTier === 'function' ? matTier(z, i) : i]]).filter(x => x[1] > 0).map(x => x[0]).join('、');
+    return `${c ? '<div class="mzv"></div>' : ''}<button class="pb mzr${c === here ? ' g' : ''}${open ? '' : ' gy'}" data-mc="${c}" style="margin-left:${c % 2 ? 26 : 0}px;margin-right:${c % 2 ? 0 : 26}px">
+      <b class="f16">${CELL_N[z][c]}${c === here ? `・${esc(h.name)}在這` : ''}</b>
+      <small>${open ? `<span class="dg ${d.k}">${d.n}</span>・建議戰力 ${fmt(Math.round(cellD(z, c)))}` : c === top + 1 ? `還沒開：在${CELL_N[z][c - 1]}打倒 ${cellKills(z, c - 1)}／${CELL_NEED} 隻` : '還沒開'}</small>
+      <small>出沒：${mons}${c === 3 ? '・精英怪' + (z === 2 ? '・骸骨魔王' : z === 6 ? '・深淵魔王' : '') : ''}${c === 0 && z ? '・據點、安全點' : ''}</small></button>`; }).join('');
+  openPop(`<div class="mzts">${tabs}</div>${zoneOpen(z) ? rows : `<div class="f14 mu" style="text-align:center">${ZONES[z].n}還沒開放</div>`}${mode === 'go' ? `<div class="f14 mu" style="text-align:center">點一格叫${esc(h.name)}去那裡（太危險時看個性和信任）</div>` : ''}`, mode === 'go' ? '換地方' : '小地圖', '往上');
+  $('mBox').querySelectorAll('[data-mz]').forEach(b => b.onclick = () => { MAPZ = +b.dataset.mz; cellCard(mode); });
+  $('mBox').querySelectorAll('[data-mc]').forEach(b => b.onclick = () => { const c = +b.dataset.mc; if (c > top || !zoneOpen(z)) { toast('還沒開'); return; }
+    if (mode !== 'go') { toast(`${CELL_N[z][c]}：${danger(ratio(h, cellD(z, c))).n}`); return; }
+    S.pinCell = { z, c, day:S.day }; closeMission(); MAPZ = null;
+    if (h.act === 'hunt') { startHunt(z); say(h.zone === z && h.cell === c ? `好，我去${CELL_N[z][c]}` : `……我還是先在${CELL_N[z][h.cell || 0]}`); }
+    else say(`好，下次去${CELL_N[z][c]}`); renderAll(); });
+  $('popOk').onclick = $('popX').onclick = () => { MAPZ = null; closeMission(); }; }

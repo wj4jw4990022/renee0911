@@ -179,7 +179,7 @@ $('bSet').onclick = () => { if (sheetT === 'set') closeSheet(); else openSheet('
 $('tcard').onclick = () => toast(`${agName()}事務所・第 ${S.gen} 代`);
 $('cline').onclick = () => $('chX').onclick();
 $('bVil').onclick = e => { e.stopPropagation(); if (V.pan != null && V.panT > performance.now()) { V.pan = null; V.drag = null; } else { const b = VSLOTS.find(x => x.k === 'office'); V.pan = b ? b.x : 300; V.panT = performance.now() + 1e9; } renderCaps(); };
-$('bMini').onclick = e => { e.stopPropagation(); S.miniOn = !S.miniOn; };
+$('bMini').onclick = e => { e.stopPropagation(); cellCard('view'); };   // v19.4：小地圖＝換地方小卡同一套
 function renderCaps(){ const away = V.pan != null && V.panT > performance.now(); $('bVilT').textContent = away ? `去找${H().name}` : '回村子'; }
 function renderAll(){ renderTop(); renderArow(); renderReplies(); if (sheetT) renderSheet(); }
 $('bell').onclick = e => { e.stopPropagation(); const on = $('alerts').classList.toggle('open'); $('bell').classList.toggle('open', on); };
@@ -1143,7 +1143,7 @@ function teamView(){
   o += `<div class="f14 mu" style="margin:4px 2px 8px">一起出任務會拉近距離；調解用「談談」（和主力共用時間）</div>`;
   return o;
 }
-function renderSheet(){
+function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll();
   const h = H(), B = $('shB'), st = B.scrollTop;
   { const sh = $('sheet'); if (sh.classList.contains('on') && sh._t === sheetT) sh.style.minHeight = Math.max(parseFloat(sh.style.minHeight) || 0, sh.offsetHeight) + 'px'; else sh.style.minHeight = ''; sh._t = sheetT; B.classList.toggle('sm', sheetT === 'gear'); fixH(); }   // v17.72：花錢頁內容縮小、人際固定高度；v17.69：同一個面板換分頁時不縮回去（高度只長不縮，免得跳動）
   const title = { hero:'勇者・' + H().name, quest:'案子', gear:'倉庫', life:'生平', office:esc(agName()) + '事務所', set:'設定' }[sheetT];
@@ -1369,7 +1369,7 @@ function renderSheet(){
         ${pushMsg ? `<div class="f14 dg">${esc(pushMsg)}</div>` : ''}
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v19.3</div>`;
+    html += `<div class="stFoot">勇者經紀人 v19.4</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });
