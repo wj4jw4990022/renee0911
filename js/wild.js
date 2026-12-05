@@ -5,7 +5,25 @@ const VINEX = (z, c) => { const R = ZONES[z].rect0; return c % 2 ? R[2] - 30 : R
 const layY = y => clamp(Math.floor((y - RY0 + 30) / DH), 0, 3);
 const routeOf = x => ZONES.findIndex(Z => Z.rect0 && x >= Z.rect0[0] - 8 && x <= Z.rect0[2] + 14);
 // 勇者往下一層、往上一層：先走到藤蔓那裡，再沿藤蔓爬
-function wildWay(h){ const Lh = layY(h.y), zt = routeOf(h.tx), zh = routeOf(h.x); let Lt = layY(h.ty);
+function wildWay(h){ return layWay(h) || forkWay(h); }
+// v19.16 岔路口（A2-4、K2-3 12/4 14:17 草圖「跟著改的三個地方」）：草原地面三個木牌＋往上的小土路（往森林、往荒地、往王都）；
+//   要去別條路線先走到那個木牌、轉進小路淡出，從那條路線入口最左邊出現；回來從入口最左邊走出去、從小路走回那個路口
+const FORKK = { f:.45, w:.62, c:.8 }, FORK_N = { f:'森林', w:'荒地', c:'王都' };
+function wGroup(x){ const g = ZONES[0].rect0, f = ZONES[1].rect0, w2 = ZONES[2].rect0; return x <= g[2] + 14 ? 'g' : x <= f[2] + 14 ? 'f' : x < w2[0] - 8 ? 'c' : 'w'; }
+const forkX = k => { const R = ZONES[0].rect0; return R[0] + (R[2] - R[0]) * FORKK[k]; };
+const entX = k => k === 'f' ? ZONES[1].rect0[0] + 4 : k === 'c' ? CAP.x0 + 4 : ZONES[2].rect0[0] + 4;
+let FORKFX = null;   // 畫面：小路上淡出的那個他（不存檔）
+function forkJump(h, nx){ const d0 = Math.hypot(h.tx - h.x, h.ty - h.y); FORKFX = { t:performance.now(), x:h.x, y:h.y, up:wGroup(h.x) === 'g' }; h.x = nx;
+  const d1 = Math.hypot(h.tx - h.x, h.ty - h.y); if (h.leg && d0 > 1) { h.leg.dist *= d1 / d0; h.leg.spd *= d1 / d0; } }   // 抄近路：剩下的路程照比例縮，到的時間不變
+function forkWay(h){ if (layY(h.y) !== 0 || (h.leg && h.leg.mode === 'tele')) return null;
+  if (h.act === 'mission' && h.mission && !['go', 'back', 'home', 'free', 'nout', 'prep', 'camp'].includes(mPhase(h))) return null;   // 護送、救援這些照劇情走
+  const gh = wGroup(h.x), gt = wGroup(h.tx); if (gh === gt) return null; const y = clamp(h.y, RY0, RY1);
+  if (gh === 'g') { const fx = forkX(gt); if (Math.abs(h.x - fx) > 1.5) return [fx, y]; forkJump(h, entX(gt)); return [h.x, h.y]; }
+  const ex = entX(gh); if (h.x - ex > 1.5) return [ex, y]; forkJump(h, forkX(gh)); return [h.x, h.y]; }
+// 畫面：小路上的他淡出、新地方的他淡入（map.js 畫勇者前呼叫；回傳他自己要乘的透明度）
+function forkFx(h, now){ const F = FORKFX; if (!F) return 1; const a = (now - F.t) / 700; if (a < 0 || a >= 1) { FORKFX = null; return 1; }
+  const al = ctx.globalAlpha; ctx.globalAlpha = al * (1 - a); try { drawSprite(ctx, h, Math.round(F.x + (F.up ? 0 : -4 * a)), Math.round(F.y - (F.up ? 12 * a : 0)), false, now, { moving:true, left:!F.up }); } catch (e) {} ctx.globalAlpha = al; return a; }
+function layWay(h){ const Lh = layY(h.y), zt = routeOf(h.tx), zh = routeOf(h.x); let Lt = layY(h.ty);
   if (zh < 0 || (Lh === 0 && Lt === 0)) return null;
   if (zt !== zh) Lt = 0; if (Lh === Lt) return null;
   const down = Lt > Lh, c = down ? Lh : Lh - 1, vx = VINEX(zh, c);
@@ -53,7 +71,24 @@ function drawUnder(z, now, L, R){ const Z = ZONES[z], [x0, , x1] = Z.rect0, top 
   // 入口那層最左邊：據點＋安全點（草藥田＋低柵欄）
   const put = (nm, x) => { const F = BFRONT[nm], im = BFIMG[nm]; if (F && im && im.complete) ctx.drawImage(im, Math.round(x), RY0 + 4 - F[1]); return F ? F[0] : 0; };
   if (x0 < R && x0 + 240 > L) { let x = x0 + 2; if (OUTPOST[z]) x += put(OUTPOST[z], x) + 6; put(SAFEP[z], x); }
-  if (z === 0) [['森林', 0.45], ['荒地', 0.62], ['王都', 0.8]].forEach(([n, k]) => { const sx = x0 + (x1 - x0) * k; ctx.fillStyle = '#c79a5a'; ctx.fillRect(sx - 6, RY0 - 26, 12, 26); ctx.fillStyle = WC.ol; ctx.fillRect(sx - 1, RY0 - 20, 2, 20); ctx.fillStyle = '#8a5a36'; ctx.fillRect(sx - 9, RY0 - 24, 18, 7); nameTag(ctx, '往' + n, sx, RY0 - 26, 'npc'); }); }
+  if (z === 0) Object.keys(FORKK).forEach(k => { const sx = Math.round(forkX(k)), yb = RY0 + 6, yt = RY0 - 34;   // v19.16：往上延伸的小土路（下寬上窄）＋右邊木牌
+    for (let y = yt; y <= yb; y += 2) { const w = Math.round(3 + (y - yt) / (yb - yt) * 9); ctx.fillStyle = WC.ol; ctx.fillRect(sx - w - 2, y, w * 2 + 4, 2); ctx.fillStyle = '#c79a5a'; ctx.fillRect(sx - w, y, w * 2, 2); }
+    const px = sx + 16; ctx.fillStyle = WC.ol; ctx.fillRect(px - 2, RY0 - 14, 4, 18); ctx.fillStyle = '#8a5a36'; ctx.fillRect(px - 1, RY0 - 13, 2, 16);
+    ctx.fillStyle = WC.ol; ctx.fillRect(px - 9, RY0 - 20, 18, 9); ctx.fillStyle = '#c0783c'; ctx.fillRect(px - 7, RY0 - 18, 14, 5); ctx.fillStyle = '#8a4a26'; ctx.fillRect(px - 5, RY0 - 16, 10, 1);
+    nameTag(ctx, '往' + FORK_N[k], sx, yt - 2, 'npc'); }); }
+// ---------- v19.16 據點（A3-4）：過夜、小攤（貴兩成）、委託板 ----------
+const postZ = h => { const m = h && h.act === 'mission' && h.mission; return m && m.z >= 1 && OUTPOST[m.z] ? m.z : 0; };
+const postSleep = h => { if (!postZ(h)) return false; const hr = hourOf(); return mPhase(h) === 'camp' && (hr >= 21 || hr < 6.5); };   // 晚上進據點睡
+function postStall(h){ const z = postZ(h); if (!z) return; let n = 0, g = 0;
+  const buy = (f, want, pr) => { pr = Math.round(pr * 1.2); while ((h[f] || 0) < want && h.wallet >= pr * 1.5) { h.wallet -= pr; h[f] = (h[f] || 0) + 1; n++; g += pr; } };
+  buy('pots', 3, potP()); buy('staPots', 2, staPotP()); if (typeof skMinCost !== 'function' || skMinCost(h)) buy('mpPots', 1, mpPotP());
+  if (n) { ev('', '據點', `${h.name}在${OUTPOST_N[z]}的小攤補了 ${n} 瓶藥水（${fmt(g)} 金，比村子貴兩成）`); } }
+// 委託板：每條開了的路線（有據點的）2 件小委託，跟公會委託一起換新；抽成照公會委託
+const POST_N = [[], ['清掉小屋旁的毒蘑菇', '幫獵人趕走哥布林', '護送獵人到林子裡'], ['綠洲水邊的蠍子', '護送商人穿過沙丘', '清掉營地外的沙蟲'], ['礦工營地的骷髏', '護送礦車到下一層', '清掉坑道口的石魔像'],
+  ['漁港碼頭的螃蟹', '護送漁夫到暗礁', '清掉岸邊的魚人'], ['山屋門口的冰狼', '護送登山客上山', '清掉步道上的雪怪'], ['堡壘外的黑騎士', '護送補給到前線', '清掉城牆下的暗黑法師']];
+function postOffers(){ const rk = 1 + rkx() * .25;
+  for (let z = 1; z <= Math.min(6, topZ()); z++) { if (!zoneOpen(z) || !OUTPOST[z]) continue; const Z = ZONES[z], L = POST_N[z].slice().sort(() => Math.random() - .5);
+    for (let j = 0; j < 2; j++) { const k = rand(.75, 1.1); S.offers.push({ id:S.day * 10 + 5 + z / 10 + j / 100, z, n:L[j], D:Math.max(1, Math.round(Z.D * k)), days:ri(1, 2), reward:Math.round(qRew(z) * Z.gold * 12 * k * ri(2, 3) / 2 * rk), post:z }); } } }
 // ---------- 小地圖＝換地方小卡（K2-3、K4-1a）：上面選路線，下面那條路線一層一層錯開、藤蔓連起來；點一層看詳細 ----------
 let MAPZ = null;
 function cellCard(mode){ const h = H(); if (MAPZ == null) MAPZ = h.act === 'hunt' && h.zone >= 0 ? h.zone : h.act === 'mission' && h.mission && h.mission.z >= 0 ? h.mission.z : 0;

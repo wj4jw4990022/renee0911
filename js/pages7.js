@@ -41,14 +41,16 @@ function albumView(h){ const L = (typeof albLoad === 'function' ? albLoad() : []
     <div class="alnav"><button class="pb" data-b="al_p" ${ALBP > 0 ? '' : 'disabled'}>‹</button><div><b class="f16">第 ${ALBP + 1} 頁／共 ${pages} 頁</b><small>共 ${L.length} 張・最新的在最後一頁</small></div><button class="pb" data-b="al_n" ${ALBP < pages - 1 ? '' : 'disabled'}>›</button></div>`; }
 // ---------- 案子 → 委託：難度簡單綠、普通金、困難紅；強敵委託金框 ----------
 function questListView(h){ if (typeof tmSweep === 'function') tmSweep(); cellTagAll();
-  const all = [...S.offers.map(o => [o, false]), ...S.agTasks.map(o => [o, true])], want = (S.wantQ || []).map(x => x.o.id);
+  const all = QPZ ? S.offers.filter(o => o.post === QPZ).map(o => [o, false]) : [...S.offers.filter(o => !o.post).map(o => [o, false]), ...S.agTasks.map(o => [o, true])], want = (S.wantQ || []).map(x => x.o.id);
   const card = ([o, ag]) => { const d = o.D ? danger(ratio(h, o.D)) : null, tk = typeof tmKind === 'function' ? tmKind(o) : null, Z = o.z >= 0 ? ZONES[o.z] : null, hard = o.boss || o.boss2 || o.hard || (o.cell === 3 && /精英|強敵/.test(o.n));
     return `<button class="pb ns qk${hard ? ' hard' : ''}" ${ag ? `data-ag="${o.id}"` : `data-o="${o.id}"`}>${want.includes(o.id) ? `<span class="qkw">${esc(h.name)}想接</span>` : ''}<span class="qki">${Z ? `<img src="${matSrcURL(matKey(o.z, 3)) || ''}" width="28" height="28" style="image-rendering:pixelated" alt="">` : IC('任務', 2)}</span>
       <div class="qkm"><b>${esc((o.n || '').replace(/^[^：]*：/, ''))}</b><small>${Z ? (o.cell != null ? CELL_N[o.z][o.cell] : Z.n) : '村子'}</small></div>
       <div class="qkb"><span class="qkt">${tk === 'timed' ? `限時 ${Math.max(1, o.days || 1)} 月` : tk === 'open' ? '不限時' : `約 ${Math.max(1, o.days || 1)} 月`}</span>${d ? `<span class="qkd d${d.i}">${['簡單', '普通', '困難'][d.i]}</span>` : '<span class="qkd d0">不用打</span>'}<b>${IC('金幣', 1)}${fmt(ag ? o.gold || 0 : o.reward || o.gold || 0)}</b></div></button>`; };
-  return `<div class="smz"><button class="pb g">公會</button>${[...Array(Math.min(6, topZ()) + 1).keys()].slice(1).map(z => `<button class="pb" disabled title="據點委託板還沒開">${OUTPOST_N[z]}</button>`).join('')}</div>
+  if (QPZ && !S.offers.some(o => o.post === QPZ)) QPZ = 0;
+  return `<div class="smz"><button class="pb${QPZ ? '' : ' g'}" data-pz="0">公會</button>${[...Array(Math.min(6, topZ()) + 1).keys()].slice(1).map(z => { const on = S.offers.some(o => o.post === z); return `<button class="pb${QPZ === z ? ' g' : ''}" data-pz="${z}"${on ? '' : ' disabled'}>${OUTPOST_N[z]}</button>`; }).join('')}</div>
     <div class="qkg">${all.map(card).join('') || '<div class="pb ofc f14 mu" style="grid-column:1/-1;text-align:center">目前沒有委託</div>'}</div>
     <div class="f14 mu" style="text-align:center">每個月換新・你幫${esc(h.name)}接的五五分・${esc(h.name)}自己接的事務所拿三成五</div>${typeof matReqView === 'function' ? matReqView(h) : ''}`; }
+let QPZ = 0;   // v19.16：委託頁看哪塊板（0＝公會）
 const OUTPOST_N = ['', '獵人小屋', '綠洲營地', '礦工營地', '小漁港', '山屋', '前線堡壘'];
 // ---------- 案子 → 排程：上面三種模式；一格＝一個月，條＝那段在做什麼（藍＝工作、綠＝休假、紫＝約定） ----------
 function schedView(h, acts){ const pol = S.autonomy || 'ask', PN = { mine:'由我安排', ask:'先問我', free:'放手' }, PD = { mine:`由我安排：${h.name}不會自己接案`, ask:`先問我：${h.name}想接的會先來問你，你點頭才去`, free:`放手：${h.name}自己決定接什麼` };
