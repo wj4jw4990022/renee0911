@@ -1552,3 +1552,9 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .ofc.pcar > .pb { flex:1; display:flex; flex-direction:column; align-items:center; padding:4px 0; }
 #app .sb .ofc.pcar .pcf { display:flex; flex-direction:column; align-items:center; flex:none; }
 #app .sb .ofc.ckt > div { flex:1; display:flex; flex-direction:column; align-items:center; text-align:center; }
+/* v19.33 活動小卡照定案草圖 08：跟抽屜一樣浮在下排按鈕上方、左右留邊、地圖不壓暗 */
+#app #mission:has(.ppop) { bottom:var(--nvh, 0px); background:rgba(8,10,16,.25); }
+#app #mission:has(.ppop) .box { left:6px; right:6px; bottom:0; max-height:calc(100% - 96px); border:4px solid var(--ol); border-bottom:0; border-radius:14px 14px 0 0; overflow:auto; }
+#app #mission .auc3 > button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0; width:100%; min-height:54px; padding:4px 2px; }
+#app #mission .auc3 > button b { font-size:18px; } #app #mission .auc3 > button small { font-size:12px; opacity:.85; }
+#app #mission .auc3 > button.aug1 { background-color:#7bc45a; color:#fff; text-shadow:0 2px 0 var(--ol); }
