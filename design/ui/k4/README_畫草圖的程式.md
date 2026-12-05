@@ -37,3 +37,4 @@
 - k6rare.py：K6-3b 少見部位（25 個新畫＋常見新畫野豬皮、白骨、魔像石板；常見圖從 /tmp/matimg.json 讀）
 - k6misc.py：K6-3c 其他（方塊、素材包、商會採購單、古金幣袋；接 k6rare.py 的顏色）
 - tourney_replay.py：K4-6a 補 武鬥大會重播（自己獨立一份，字型 /tmp/full.ttf＝design/fonts/jf-openhuninn-2.0.ttf、勇者圖 /tmp/sk/hero.png＝tiles/08_02.png）
+- treicons.py、tresheet.py：K4-3c 補 寶物圖示 17 種第二版（外框兩格粗、Kenney 色盤；字型 /tmp/full.ttf＝design/fonts/jf-openhuninn-2.0.ttf）；遊戲裡的 TRE_IMG 就是 treicons.py 的 icon() 存成的圖
