@@ -9,7 +9,7 @@ def rdec(k):
     im=im.crop(im.getbbox()); return im
 def fit(im,size): s=size/max(im.size); return im.resize((max(1,int(im.width*s)),max(1,int(im.height*s))),Image.NEAREST)
 IT={'血量藥水（小）':(lambda s:ken('09_07',s),'20'),'體力藥水（小）':(lambda s:ken('09_06',s),'20'),'魔力藥水（小）':(lambda s:ken('09_08',s),'25'),
-    '強化卷軸・一定成功':(lambda s:uic('說明書',s),'40'),'強化卷軸・六成':(lambda s:uic('說明書',s),'120'),
+    '強化卷軸・一定成功':(lambda s:mic('s0',s),'40'),'強化卷軸・六成':(lambda s:mic('s1',s),'120'),
     '甜點禮盒':(lambda s:fit(rdec('dish'),s),'30'),'好酒':(lambda s:fit(rdec('mug'),s),'60'),'花束':(lambda s:uic('心願',s),'15'),
     '便當':(lambda s:fit(rdec('dish'),s),'20'),'鑰匙':(lambda s:key(s),'300')}
 SETS={'甲':[('藥水',['血量藥水（小）','體力藥水（小）','魔力藥水（小）']),('強化卷軸',['強化卷軸・一定成功','強化卷軸・六成']),('禮物、便當',['甜點禮盒','好酒','花束','便當'])],
@@ -42,7 +42,7 @@ def frame(im):
     fr=Image.new('RGBA',(OW+L(20),OH+L(20)),(0,0,0,0)); ImageDraw.Draw(fr).rounded_rectangle([0,0,fr.width,fr.height],radius=L(60),fill=(30,30,32,255))
     fr.paste(im,(L(10),L(10)),m); return fr
 ims=[frame(page('甲')),frame(page('乙')),frame(page('丙'))]
-TT=[('甲（推薦）：藥水、卷軸、禮物、便當','鑰匙、方塊、寶物、裝備不賣'),('乙：甲＋鑰匙','鑰匙很貴、一個月限買幾把'),('丙：只賣藥水和禮物','卷軸、便當都要另外拿')]
+TT=[('甲（定案）：藥水、卷軸、禮物、便當','卷軸用遊戲裡的卷軸圖示'),('乙：甲＋鑰匙','鑰匙很貴、一個月限買幾把'),('丙：只賣藥水和禮物','卷軸、便當都要另外拿')]
 fw=ims[0].width; W=fw*3+L(80); H=ims[0].height+L(100)
 sh=Image.new('RGBA',(W,H),(250,246,236,255)); D=ImageDraw.Draw(sh)
 for i,(a_,b_) in enumerate(TT):
