@@ -15,6 +15,7 @@ const TIP = {
 const TIPA = (n, nm, d) => { const t = TIP[n] || [nm || n, d || '']; return ` data-tip="${esc(n + '|' + (nm || t[0]) + '|' + (d || t[1]))}"`; };
 const setH = (el, html) => { if (el && el._h !== html) { el._h = html; el.innerHTML = html; } };   // 一樣就不重畫（圖示是 data URL，重畫會閃）
 document.querySelectorAll('[data-ic]').forEach(e => { e.outerHTML = IC(e.dataset.ic, +(e.dataset.sc || 1)); });
+try { $('icWare').outerHTML = `<img class="ic" src="${CHEST_IMG.wood[0]}" width="32" height="32" alt="倉庫" draggable="false">`; } catch (e) {}   // v19.0：書籤「倉庫」用 Kenney 寶箱
 $('pGold').setAttribute('data-tip', '金幣|金庫|事務所現在有的錢'); $('pFame').setAttribute('data-tip', '名聲|名聲|勇者的名氣，越高委託越好');
 // 「正在做什麼」前面的圖示
 function actIc(h, t){
@@ -112,7 +113,10 @@ function renderTop(){
   updBadges(h);
   $('gold').textContent = fmt(S.gold); $('fame').textContent = fmt(Math.round(S.fame));
   setH($('bars'), [['體力', h.sta, '#43c878']].map(([n, v, c]) => `<span class="bi"${TIPA(n)}>${IC(n, 1)}<i><b style="width:${Math.round(clamp(v, 0, 100))}%;background:${c}"></b></i></span>`).join(''));
-  { const hr = hourOf(), H24 = Math.floor(hr) % 24; $('date').textContent = `${ym(S.day).replace(/ /g, '')} ${H24}:${String(Math.floor((hr % 1) * 6) * 10).padStart(2, '0')}${{ rain:' · 雨', snow:' · 雪', storm:' · 颱風' }[S.weather] || ''}`; }
+  { const hr = hourOf(), H24 = Math.floor(hr) % 24, mo = S.day % 12;   // v19.0：資訊牌（K2-4）：季節＋月、錢、天氣・時段
+    $('date').textContent = `${['冬', '冬', '春', '春', '春', '夏', '夏', '夏', '秋', '秋', '秋', '冬'][mo]} ${mo + 1} 月・第 ${Math.floor(S.day / 12) + 1} 年`;
+    $('wx').textContent = `${{ rain:'雨', snow:'雪', storm:'颱風' }[S.weather] || '晴'}・${H24 >= 5 && H24 < 11 ? '早上' : H24 < 13 ? '中午' : H24 < 18 ? '下午' : H24 < 22 ? '晚上' : '深夜'}`;
+    if (typeof drawMe === 'function') drawMe($('meFace')); }
   const mk0 = menuMul(), sp = !S.paused && mk0 < 1 ? (mk0 ? '慢' : '停') : S.speed > 1 ? '×' + S.speed : '';
   setH($('bSpeed'), IC('快轉', 2) + (sp ? `<small>${sp}</small>` : '')); setH($('bPause'), IC(S.paused ? '播放' : '暫停', 2)); $('bPause').classList.toggle('on', !!S.paused);
   $('hname').textContent = h.name;
@@ -124,8 +128,9 @@ function renderTop(){
     if (z >= 0) { const d = danger(ratio(h, zD(z))); extra = ` · <span class="dg ${d.k}">${d.n}</span>`; }
     else if (m && m.days > 1) { const pg = clamp(1 - (h.actDays - 1 + S.t / DAY_SEC) / m.days, 0, 1); extra = `<i class="apg"><b style="width:${Math.round(pg * 100)}%"></b></i>`; }
     else if (m && m.z >= 0 && m.D && !['home', 'camp', 'back', 'prep'].includes(mPhase(m ? h : null) || '')) { const d = danger(ratio(h, m.D) * compMul(m.comp)); extra = ` · <span class="dg ${d.k}">${d.n}</span>`; }
-    setH($('act'), esc(at) + extra); setH($('actI'), IC(actIc(h, at), 2)); $('ztag').style.display = 'none'; }
+    setH($('act'), '勇者：' + esc(at) + extra); setH($('actI'), IC(actIc(h, at), 2)); $('ztag').style.display = 'none'; }
   drawFace($('face'), undefined, true);   // 表情泡泡放頭像右上角，不蓋臉
+  if (typeof renderCaps === 'function') renderCaps();
 }
 let feedN = 0;
 const FF = [['all', '全部', ''], ['hero', '他說的話', '說話'], ['ev', '大事', '驚嘆'], ['vil', '村子', '村子']];   // v17.58：篩選只放圖示
@@ -147,6 +152,8 @@ function renderFeed(){
     return `<div class="msg ${m.k}"><div class="evt">${IC(gd ? '打勾' : '驚嘆', 2)}<b>${esc(m.g)}</b>${m.hr != null ? `<span class="tm">${clockTxt(m.hr)}</span>` : ''}</div><div class="evb">${esc(m.t)}</div></div>`;
   }).join('');
   f.querySelectorAll('[data-arp]').forEach(b => b.onclick = () => { const d = +b.dataset.arp, st = f.scrollTop; arepOpen.has(d) ? arepOpen.delete(d) : arepOpen.add(d); renderFeed(); f.scrollTop = st; });
+  { const lm = [...S.msgs].reverse().find(m => m.k === 'hero' || m.k === 'me' || (m.k.startsWith('ev') && m.g !== '日記')), nw = S.msgs.length > (S.clineSeen || 0) && !$('app').classList.contains('chatx');   // v19.0：書籤上方留最近一句（K4-0）
+    setH($('cline'), lm ? `${lm.k === 'hero' ? `<span class="mav">${pimg(h)}</span>` : IC(lm.k === 'me' ? '說話' : /good/.test(lm.k) ? '打勾' : '驚嘆', 2)}<span class="ct"><b>${esc(lm.k === 'hero' ? h.name : lm.k === 'me' ? agName() : lm.g)}</b>：${esc(lm.t)}</span><i class="cdot${nw ? ' on' : ''}"></i><span class="tri"></span>` : `<span class="ct mu">還沒有新的事</span><span class="tri"></span>`); }
   if (atBottom || S.msgs.length !== feedN) f.scrollTop = f.scrollHeight;
   feedN = S.msgs.length;
 }
@@ -167,13 +174,19 @@ function renderReplies(){
   } else { r.className = ''; r.innerHTML = ''; }
 }
 $('tOpen').onclick = () => openTalkMenu();
+$('bSet').onclick = () => { if (sheetT === 'set') closeSheet(); else openSheet('set'); };
+$('tcard').onclick = () => toast(`${agName()}事務所・第 ${S.gen} 代`);
+$('cline').onclick = () => $('chX').onclick();
+$('bVil').onclick = e => { e.stopPropagation(); if (V.pan != null && V.panT > performance.now()) { V.pan = null; V.drag = null; } else { const b = VSLOTS.find(x => x.k === 'office'); V.pan = b ? b.x : 300; V.panT = performance.now() + 1e9; } renderCaps(); };
+$('bMini').onclick = e => { e.stopPropagation(); S.miniOn = !S.miniOn; };
+function renderCaps(){ const away = V.pan != null && V.panT > performance.now(); $('bVilT').textContent = away ? `去找${H().name}` : '回村子'; }
 function renderAll(){ renderTop(); renderArow(); renderReplies(); if (sheetT) renderSheet(); }
 $('bell').onclick = e => { e.stopPropagation(); const on = $('alerts').classList.toggle('open'); $('bell').classList.toggle('open', on); };
-$('chH').onclick = () => $('chX').onclick();
-$('chX').onclick = () => { const on = $('app').classList.toggle('chatx'); $('chX').textContent = on ? '收合' : '展開 ›'; $('chT').textContent = on ? H().name : '最新動態'; if (!on) { S.feedF = 'all'; } renderFeed(); $('feed').scrollTop = $('feed').scrollHeight; };
+$('chH').onclick = () => $('chX').onclick(); S.clineSeen = S.clineSeen || 0;
+$('chX').onclick = () => { const on = $('app').classList.toggle('chatx'); $('chX').textContent = '收合'; if (on) S.clineSeen = S.msgs.length; $('chT').textContent = on ? H().name : '最新動態'; if (!on) { S.feedF = 'all'; } renderFeed(); $('feed').scrollTop = $('feed').scrollHeight; };
 // v17.62 響應式：介面照螢幕寬度等比例縮放（以 390 寬為 1 倍，0.8～1.25）；地圖畫布本來就會自己撐滿，不縮放
 let UIZ = 1, UIK = .82;   // UIK：整體再縮小（手機上照草圖原尺寸太大）
-function fitZoom(){ UIZ = clamp(($('app').clientWidth || 390) / 390, .8, 1.25) * UIK; document.documentElement.style.setProperty('--z', UIZ); }
+function fitZoom(){ UIZ = clamp(($('app').clientWidth || 393) / 393, .8, 2.2) * UIK; document.documentElement.style.setProperty('--z', UIZ); }
 // v17.71 iPhone 主畫面 App：畫面高度有時少了狀態列那一截（底下露出深色條），改用螢幕高度撐滿
 function fitH(){ try { if (!navigator.standalone) return; const port = innerHeight >= innerWidth, full = port ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
   const h = Math.max(innerHeight, full) + 'px', a = $('app'); a.style.bottom = 'auto'; a.style.height = h; document.documentElement.style.height = h; document.body.style.height = h; } catch (e) {} }
@@ -381,7 +394,7 @@ function updBadges(h){
   const cr = typeof cloud !== 'undefined' && cloud.remote, newer = cr && (cr.at || 0) > (S.lastSave || 0) + 5 * 60000 && (cr.gen !== S.gen || cr.day !== S.day);
   set('set', newer ? '!' : 0, '');
   const pq = S.q && ['wedding', 'visitNpc', 'favor', 'npcLoan', 'kidnap', 'love', 'propose'].includes(S.q.key) ? 1 : 0, sk = S.npcs.filter(n => n.alive && (n.sick || 0) > S.day && n.aff >= 50).length;
-  set('people', pq + sk, pq ? '' : 'y');
+  set('hero', pq + sk, pq ? '' : 'y');
   const ring = $('qRing'); if (ring) { const n = S.queue.length; ring.setAttribute('stroke-dashoffset', 182.2 * (1 - n / Q_MAX)); ring.parentNode.parentNode.classList.toggle('empty', !n && !['dead', 'retired', 'left'].includes(h.act)); ring.parentNode.parentNode.dataset.q = Math.min(n, Q_MAX); }   // v17.29：任務方塊下方 4 格進度
 }
 // 大事件：整頁劇情
@@ -977,26 +990,25 @@ function evPage(){
 // ---------- 底部頁籤 ----------
 let sheetT = null, hexSel = null;
 const SUBS = {
-  hero:[['state', '狀態'], ['mind', '個性'], ['life', '生平'], ['charm', '寶物']],
-  people:[['ppl', '身邊'], ['wall', '歷代'], ['news', '近況'], ['ledger', '人情帳']],   // v17.23：標籤縮短，手機上五個都放得下
+  hero:[['state', '狀態'], ['mind', '個性'], ['life', '生平'], ['charm', '寶物'], ['ppl', '人際'], ['ledger', '人情']],   // v19.0：書籤「勇者」＝原本的他＋人際（K4-0）   // v17.23：標籤縮短，手機上五個都放得下
   quest:[['q', '任務']],   // v17.66：排程和接任務合成一頁
   gear:[['gear', '裝備'], ['mat', '素材'], ['care', '照顧'], ['caravan', '商隊']],   // v18.47：素材   // v17.59：「他自己買的」搬到勇者檔案生平
-  office:[['main', '概況'], ['comp', '名聲比較'], ['fac', '設施']],   // v19.0：旗下藝人取消、對手只比名聲
+  office:[['main', '概況'], ['comp', '名聲'], ['fac', '設施'], ['wall', '歷代'], ['news', '近況']],   // v19.0：旗下藝人取消、對手只比名聲
   set:[['set', '設定']],
 };
 // v17.59：新版分頁（大圖示＋一行小字）；第二格回傳 true＝整顆變灰不能按
-const PTAB = { gear:{ gear:['戰力'], mat:['素材'], care:['照顧'], caravan:['商隊', () => !(S.mt && S.mt.caravan)] }, people:{ ppl:['人際'], team:['事務所'], wall:['歷代'], news:['近況'], ledger:['人情帳'] }, office:{ main:['事務所'], art:['人際'], comp:['對手'], fac:['設定'] } };
+const PTAB = { gear:{ gear:['戰力'], mat:['素材'], care:['照顧'], caravan:['商隊', () => !(S.mt && S.mt.caravan)] }, office:{ main:['事務所'], comp:['名聲'], fac:['設定'], wall:['歷代'], news:['近況'] } };
 const sub = {};
 const SS = k => (sub[sheetT] || SUBS[sheetT][0][0]) === k;
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => { const t = b.dataset.t; if (sheetT === t) closeSheet(); else openSheet(t); });
 $('shX').onclick = closeSheet;
 $('shHelp').onclick = e => { e.stopPropagation(); const h = H(); popAt($('shHelp'), `<b class="f16">怎麼玩</b><div class="f14" style="line-height:1.6">你是勇者的經紀人，不能直接操控${pron(h)}。設定方針、接委託、花錢、說話來影響${pron(h)}。${pron(h)}會累、會煩、會受傷、會逃跑，也可能死掉。死亡或退休後，選下一代繼續。</div><b class="f16">信任與提示</b><div class="f14" style="line-height:1.6">${pron(h)}越信任你，大事件的後果提示就說得越清楚：信任 40 以上看得到大方向，70 以上看得到實際機率。聊心事要信任 30 以上才有用。</div>`); };
 $('cap').onclick = () => { if (sheetT === 'hero') closeSheet(); else openSheet('hero', 'state'); };
-function openSheet(t, sb){ sheetT = t; if (t === 'quest' && ['ag', 'offer', 'due'].includes(sb)) { S.takeF = sb; sb = 'take'; } if (sb) sub[t] = sb; if (t === 'quest') $('dQuest').classList.remove('on'); if (t === 'office') $('dOffice').classList.remove('on'); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); renderSheet(); $('sheet').style.bottom = $('nav').offsetHeight + 'px'; sheetMax(); $('sheet').classList.add('on'); }
+function openSheet(t, sb){ if (typeof closeHMenu === 'function') closeHMenu(); sheetT = t; if (t === 'quest' && ['ag', 'offer', 'due'].includes(sb)) { S.takeF = sb; sb = 'take'; } if (sb) sub[t] = sb; if (t === 'quest') $('dQuest').classList.remove('on'); if (t === 'office') $('dOffice').classList.remove('on'); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); renderSheet(); $('sheet').style.bottom = $('nav').offsetHeight + 'px'; sheetMax(); $('sheet').classList.add('on'); }
 // v17.65：面板高度看內容，最高長到勇者卡下面（勇者卡一直看得到）
-function sheetMax(){ try { const c = $('cap').getBoundingClientRect(), n = $('nav').getBoundingClientRect(); if (c.height && n.height) $('sheet').style.maxHeight = Math.max(240, (n.top - c.bottom - 8) / UIZ) + 'px'; } catch (e) {}  fixH(); }
+function sheetMax(){ try { const c = $('actRow').getBoundingClientRect(), n = $('nav').getBoundingClientRect(); if (c.height && n.height) $('sheet').style.maxHeight = Math.max(240, (n.top - c.bottom - 8) / UIZ) + 'px'; } catch (e) {}  fixH(); }
 // v17.73 有分頁的面板（人際、花錢、事務所）：換分頁時高度不變，固定撐到最高（勇者卡下面）
-function fixH(){ const sh = $('sheet'), on = ['people', 'gear', 'office'].includes(sheetT); sh.style.height = on && sh.style.maxHeight ? sh.style.maxHeight : ''; if (on) sh.style.minHeight = ''; }
+function fixH(){ const sh = $('sheet'), on = ['hero', 'gear', 'office'].includes(sheetT); sh.style.height = on && sh.style.maxHeight ? sh.style.maxHeight : ''; if (on) sh.style.minHeight = ''; }
 let archArm = false;
 function closeSheet(){ qSel = null; $('sheet')._t = null; resetArm = false; archArm = false; artScroll = null; sheetT = null; $('sheet').classList.remove('on'); document.querySelectorAll('nav button').forEach(b => b.classList.remove('on')); }
 
@@ -1133,8 +1145,8 @@ function teamView(){
 function renderSheet(){
   const h = H(), B = $('shB'), st = B.scrollTop;
   { const sh = $('sheet'); if (sh.classList.contains('on') && sh._t === sheetT) sh.style.minHeight = Math.max(parseFloat(sh.style.minHeight) || 0, sh.offsetHeight) + 'px'; else sh.style.minHeight = ''; sh._t = sheetT; B.classList.toggle('sm', sheetT === 'gear'); fixH(); }   // v17.72：花錢頁內容縮小、人際固定高度；v17.69：同一個面板換分頁時不縮回去（高度只長不縮，免得跳動）
-  const title = { hero:H().name, quest:'任務', gear:'花錢', life:'生平', people:'人際', office:'事務所', set:'設定' }[sheetT];
-  const TIC = { gear:'金幣', people:'人際', quest:'排程', office:'事務所', set:'設定' }[sheetT];
+  const title = { hero:'勇者・' + H().name, quest:'案子', gear:'倉庫', life:'生平', office:esc(agName()) + '事務所', set:'設定' }[sheetT];
+  const TIC = { quest:'排程', office:'事務所', set:'設定' }[sheetT];
   setH($('shT'), (TIC ? IC(TIC, 2) : '') + `<span>${esc(title)}</span>`);
   $('shHelp').hidden = sheetT !== 'set'; if (sheetT === 'set') setH($('shHelp'), IC('生平', 2));
   const subDot = { take:S.agTasks.some(o => o.until - S.day <= 2) || $('dQuest').classList.contains('on'), queue:!S.queue.length };
@@ -1145,7 +1157,7 @@ function renderSheet(){
   else $('shS').innerHTML = inTabs ? '' : (SUBS[sheetT] || []).length > 1 ? SUBS[sheetT].map(([k, n]) => `<button role="tab" data-s="${k}" class="${SS(k) ? 'on' : ''}">${n}${sheetT === 'quest' && subDot[k] && !SS(k) ? '<i></i>' : ''}</button>`).join('') : '';
   $('shS').querySelectorAll('[data-s]').forEach(b => b.onclick = () => { sub[sheetT] = b.dataset.s; B.scrollTop = 0; renderSheet(); });
   let html = '';
-  if (sheetT === 'hero') html += heroCard(h) + `<div class="ptabs intabs">${SUBS.hero.map(([k, n]) => `<button role="tab" data-s="${k}" class="pb ptab${SS(k) ? ' on' : ''}">${IC({ state:'心情', mind:'個性', life:'生平', charm:'寶物' }[k], 2)}<span>${n}</span></button>`).join('')}</div>`;
+  if (sheetT === 'hero') html += heroCard(h) + `<div class="ptabs intabs">${SUBS.hero.map(([k, n]) => `<button role="tab" data-s="${k}" class="pb ptab${SS(k) ? ' on' : ''}">${IC({ state:'心情', mind:'個性', life:'生平', charm:'寶物', ppl:'人際', ledger:'人情帳' }[k], 2)}<span>${n}</span></button>`).join('')}</div>`;
   if (sheetT === 'hero' && SS('state')) {   // v17.69 狀態：心願、人生目標、看他現在的樣子
     const w = h.wish, wp = !w ? 0 : w.k === 'money' ? h.wallet / w.t : (w.k === 'zone' || w.k === 'cnt') ? w.p / w.t : w.k === 'steady' ? (S.day - Math.max(w.from || 0, S.planSet || -99)) / 10 : w.p ? 1 : 0;
     html += `<div class="pb ofc"><div class="ofr">${IC('心願', 2)}<b class="f16">${w ? esc(w.n) : '沒有特別的心願'}</b>${w ? `<span class="rsp"></span><span class="num s">${IC('時間', 1)}<b class="f14">${Math.max(0, w.until - S.day)} 月</b></span>` : ''}</div>${w ? `<span class="pbar"><i style="width:${clamp(wp * 100, 3, 100)}%;background:var(--gold)"></i></span>` : ''}</div>`;
@@ -1167,11 +1179,11 @@ function renderSheet(){
         : `<span class="pb ns hxc lk"${TIPA('鎖', `${T0.lo}／${T0.hi}`, `再相處 ${HEX_REVEAL[k] - km} 個月才看得出來`)}>${IC('鎖', 1)}${IC('時間', 1)}<b class="f14">${HEX_REVEAL[k] - km}月</b></span>`; }).join('')}</div></div>`;
     html += `<div class="pb ofc"><div class="ofr">${IC('心情', 2)}<b class="f16">最在乎的事</b></div>${h.des.map((k, i) => `<div class="ofr dsr"><b class="f22 mu">${i + 1}</b>${km >= DES_REVEAL[i] || i < (h.desEarly || 0) ? `<b class="f16"${TIPA('心情', DESIRES[k].n, DESIRES[k].d + '。會怎樣：' + DES_FX[k])}>${DESIRES[k].n}</b><span class="f14 mu">${DESIRES[k].d}</span>` : `${IC('鎖', 1)}${IC('時間', 1)}<b class="f14">${DES_REVEAL[i] - km}月</b>`}</div>`).join('')}</div>`;
   }
-  if (sheetT === 'people' && SS('team')) html += teamView();
-  if (sheetT === 'people' && SS('news')) { const nw = (S.news || []).slice().reverse();
+  if (SS('team')) html += teamView();
+  if (SS('news')) { const nw = (S.news || []).slice().reverse();
     const nic = t => /病好|康復|出院/.test(t) ? '打勾' : /病|受傷|過世|離世|倒下/.test(t) ? '生病' : /交往|結婚|告白|喜歡/.test(t) ? '戀人' : /金獅|銀月|對手|雷恩|凱爾|亞斯|蒂娜/.test(t) ? '對手' : /大賞|武鬥|冠軍|獎/.test(t) ? '代表作' : /退休|出生|長大/.test(t) ? '心情' : '近況';   // v17.83
     html += `<div class="sec2 f16 mu">村子近況</div>` + (nw.length ? `<div class="pb nwl">${nw.map(x => `<div>${IC(nic(x.t), 2)}<span class="f16">${esc(x.t)}</span><small class="mu">${S.day - x.d <= 0 ? '這個月' : (S.day - x.d) + ' 月前'}</small></div>`).join('')}</div>` : '<div class="pb ofc f14 mu">最近很平靜</div>'); }
-  if (sheetT === 'people' && SS('ledger')) {   // v17.67：人情帳新版，一組一張卡
+  if (SS('ledger')) {   // v17.67：人情帳新版，一組一張卡
     const owe = S.npcs.filter(n => n.alive && n.owe), fav = S.queue.filter(it => it.favor), comps = S.npcs.filter(canComp), helped = (h.mem || []).filter(m => m.k === 'helped').slice(-5).reverse();
     const pa = h.partner && npc(h.partner), sick = S.npcs.filter(n => n.alive && (n.sick || 0) > S.day && n.aff >= 35);
     const grp = (ic, t, rows) => rows.length ? `<div class="pb lgc"><div class="lgh">${IC(ic, 2)}<b class="f16">${t}</b></div>${rows.join('')}</div>` : '';
@@ -1184,7 +1196,7 @@ function renderSheet(){
     html += out || `<div class="pb care f16 mu">目前沒有人情往來</div>`;
     if (helped.length) html += grp('幫忙', `${h.name}幫過的人`, helped.map(m => `<div class="lgr f14"><span>${esc(m.n)}</span><span class="rsp"></span><span class="mu">${ym(m.d)}</span></div>`));
   }
-  if (sheetT === 'people' && SS('ppl')) {   // v17.67：身邊新版：頭像一排四個、關係用愛心；點頭像跳小框
+  if (SS('ppl')) {   // v17.67：身邊新版：頭像一排四個、關係用愛心；點頭像跳小框
     const live = S.npcs.filter(n => n.alive).sort((a, b) => (b.id === h.partner) - (a.id === h.partner) || b.aff - a.aff), gone = S.npcs.filter(n => !n.alive).slice(-8);
     html += `<div class="pgrid2">` + live.map(n => { const r = relKind(n), sk = (n.sick || 0) > S.day;
       return `<button class="pb pt2 r-${r}" data-np="${n.id}"><span class="pa2" style="background:${roleBg(n)}">${pimg(n, sk ? 'sick' : 'normal')}${sk ? `<i class="psk">${IC('生病', 1)}</i>` : ''}</span><b>${esc(n.name)}</b><span class="hts">${relIcons(n)}</span></button>`; }).join('') + '</div>';
@@ -1293,7 +1305,7 @@ function renderSheet(){
     html += `<div class="pb ofc rgh"${TIPA('心情', '幸福感', '每個遺憾扣 10～20 分，結局時會寫進勇者牆')}><div class="ofr">${IC('心情', 3)}<b class="f22 ${hc}" style="font-size:30px">${hp}</b><span class="f14 mu">如果現在結束，${pron(h)}的幸福感</span></div><span class="pbar"><i style="width:${clamp(hp, 2, 100)}%;background:${hb}"></i></span></div>`;
     html += rg.map((r, i) => `<div class="pb rgc2"><div class="rgt">${r.lv ? IC('打叉', 2) : IC('打勾', 2)}<b class="f16">${r.n}</b><span class="lv3"${TIPA('危險', ['沒有遺憾', '有點遺憾', '很遺憾'][r.lv], '')}>${[0, 1, 2].map(k => `<i class="${k < r.lv + (r.lv ? 1 : 0) ? 'on' : ''}"></i>`).join('')}</span></div><div class="f14 mu">${r.why}</div>${r.lv ? `<div class="f14 cg rgf">${IC('上升', 1)}<b>${TIP[i]}</b></div>` : ''}</div>`).join('');
   }
-  if (sheetT === 'people' && SS('wall')) {
+  if (SS('wall')) {
     if (!S.wall.length) html += '<div class="pb ofc f14 mu">還沒有前人。你現在帶的是第一代。</div>';   // v17.83 新版：一代一張卡，中間的線寫怎麼接班
     else html += `<div class="wl2">` + [...S.wall].map((w, i) => { const ec = /戰死|離世/.test(w.end) ? 'r' : /離開/.test(w.end) ? 'o' : /傳奇/.test(w.end) ? 'p' : 'g', hc = w.happy >= 70 ? 'cg' : w.happy >= 40 ? 'co' : 'cr';
       return `${i ? `<div class="wlk f14">${esc(w.rel || '公會介紹的新人')}</div>` : ''}<div class="pb wc2"><span class="wav">${IC('歷代', 2)}</span><div><div class="enm"><b class="f22">${esc(w.name)}</b><span class="pb ns etag ${ec}">${esc(w.end)}</span></div>
@@ -1342,7 +1354,7 @@ function renderSheet(){
       ${newer ? `<div class="f14 cr">雲端有比較新的進度：第 ${cr.gen} 代「${esc(cr.name || '')}」，${ym(cr.day || 0)}</div><button class="pb sbtn" id="bCloud">載入雲端存檔（會覆蓋這台裝置）</button>` : ''}</div>`;
     html += `<div class="ssec">遊戲</div><div class="pb sgp">${li('時間', '速度', seg([[1, '×1'], [3, '×3'], [10, '×10']], S.speed, 'data-spd'), 'x1：約現實 60 秒＝1 個月（睡覺時加快）')}
       ${li('設定', '看選單時', seg([[0, IC('播放', 2)], [1, '慢'], [2, IC('暫停', 2)]], pref.sl ?? 1, 'data-sl'), '打開下方選單時，時間照常走／放慢成 1/4／先停住')}
-      ${li('暫停', '暫停', tgl(S.paused, 'data-pz'), `暫停時${pron(h)}不會過日子。離線時：每 ${OFF_MIN_PER_DAY} 分鐘＝1 個月，最多 ${OFF_MAX_DAYS} 個月，照常會受傷、遇到事情${pron(h)}自己決定`)}</div>`;
+      ${li('暫停', '暫停', tgl(S.paused, 'data-pz'), `暫停時${pron(h)}不會過日子。離線時：每 ${OFF_MIN_PER_DAY} 分鐘＝1 個月，最多 ${OFF_MAX_DAYS} 個月；你不在時${pron(h)}放假過生活、不打架，想接的任務等你回來決定`)}</div>`;
     html += `<div class="ssec">顯示</div><div class="pb sgp">${li('文字', '字的大小', seg([[0, '中'], [1, '大']], pref.fz, 'data-fz'), '影響選單和對話')}${li('飄字', '飄字', tgl(pref.fx, 'data-fx'), '說話後在地圖上顯示數值和表情')}</div>`;
     let arch = null; try { arch = JSON.parse(localStorage.getItem(ARCH_KEY) || 'null'); } catch (e) {}
     html += `<div class="ssec">存檔</div><div class="pb sgp">${li('還原', '清除前的進度', arch && arch.js ? `<button class="pb sbs${archArm ? ' warn' : ''}" id="bArch">${archArm ? '確定？' : '還原'}</button>` : `<button class="pb sbs" disabled>還原</button>`, arch && arch.js ? `改版清除舊紀錄時先收起來的：第 ${arch.gen || 1} 代「${arch.name}」，${ym(arch.day || 0)}。找回會取代現在這一局（現在這一局會先放進備份）` : '目前沒有收起來的舊進度')}
@@ -1355,13 +1367,13 @@ function renderSheet(){
         ${pushMsg ? `<div class="f14 dg">${esc(pushMsg)}</div>` : ''}
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v19.0</div>`;
+    html += `<div class="stFoot">勇者經紀人 v19.1</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });
   B.querySelectorAll('[data-lt]').forEach(b => b.onclick = () => { S.lifeT = b.dataset.lt; renderSheet(); });
   if (typeof lifeBind === 'function') lifeBind(B);
-  B.querySelectorAll('[data-ps]').forEach(b => b.onclick = () => { sub.people = b.dataset.ps; B.scrollTop = 0; renderSheet(); });
+  B.querySelectorAll('[data-ps]').forEach(b => b.onclick = () => { sub.hero = b.dataset.ps; B.scrollTop = 0; renderSheet(); });
   B.querySelectorAll('[data-lf]').forEach(b => b.onclick = () => { S.lifeF = b.dataset.lf; renderSheet(); });
   B.querySelectorAll('[data-cv]').forEach(b => b.onclick = () => cvBuy(b.dataset.cv, +b.dataset.cp));
   B.querySelectorAll('[data-tf]').forEach(b => b.onclick = () => { S.takeF = b.dataset.tf; renderSheet(); });

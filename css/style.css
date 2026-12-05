@@ -1118,3 +1118,65 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 @keyframes pwUp { 0% { transform:translate(0,0) scale(.4); opacity:0 } 15% { transform:translate(0,-6px) scale(1.35); opacity:1 } 30% { transform:translate(0,-10px) scale(1) } 80% { opacity:1 } 100% { transform:translate(0,-46px) scale(1); opacity:0 } }
 .pwbump { display:inline-block; animation:pwBump .5s; }
 @keyframes pwBump { 0%, 100% { transform:scale(1) } 20% { transform:scale(1.4) } }
+
+/* ===== v19.0 第 2 批：新版面（K1 地圖滿版＋四條書籤、K2-4 資訊牌、K4-0 照遊戲畫風、K4-1a 點勇者的選單） ===== */
+#app .rbar[hidden], #app .hud[hidden], #app .arow[hidden], #app .mtabs[hidden] { display:none; }
+#app .stage { flex:1 1 auto; min-height:0; }
+#app .tcol { position:absolute; left:8px; top:calc(8px + env(safe-area-inset-top) / var(--z, 1)); z-index:6; display:flex; flex-direction:column; align-items:flex-start; gap:8px; zoom:var(--z, 1); max-width:62%; }
+#app .tcard { display:flex; align-items:center; gap:8px; padding:4px 14px 4px 4px; color:var(--text); text-align:left; min-width:0; }
+#app #meFace { width:44px; height:44px; image-rendering:pixelated; background:#cfe6f5; border:2px solid var(--ol); flex:none; }
+#app .tci { display:flex; flex-direction:column; gap:1px; min-width:0; }
+#app .tci #date { font-size:16px; white-space:nowrap; }
+#app .tcl { display:flex; align-items:center; gap:5px; font-size:14px; color:var(--muted); white-space:nowrap; }
+#app .tcl #gold { color:var(--gold2); font-size:14px; }
+#app .tcl #wx { margin-left:8px; }
+#app .tcol .act { position:static; display:block; pointer-events:auto; }
+#app .tcol #actw { display:inline-flex; align-items:center; gap:6px; padding:2px 10px 2px 6px; font-size:14px; max-width:100%; }
+#app .hdot { width:9px; height:9px; flex:none; background:var(--grn); border:2px solid var(--ol); }
+#app .tbig { position:absolute; top:calc(8px + env(safe-area-inset-top) / var(--z, 1)); right:66px; width:48px; height:48px; padding:0; display:flex; align-items:center; justify-content:center; z-index:6; zoom:var(--z, 1); }
+#app .tbig .bdg { position:absolute; right:-8px; top:-8px; display:none; min-width:18px; height:18px; font-size:12px; font-style:normal; background:var(--bad); color:#fff; border:2px solid var(--ol); text-align:center; line-height:14px; }
+#app .tbig .bdg.on { display:block; }
+#app .bell.pb { top:calc(8px + env(safe-area-inset-top) / var(--z, 1)); right:8px; background-color:#f7c94a; }
+#app .stage .alerts { top:calc(66px + env(safe-area-inset-top) / var(--z, 1)); }
+#app .caps { position:absolute; left:8px; right:8px; bottom:6px; display:flex; justify-content:space-between; z-index:5; zoom:var(--z, 1); pointer-events:none; }
+#app .cap2 { pointer-events:auto; display:flex; align-items:center; gap:6px; padding:3px 12px; font-size:14px; color:var(--text); }
+#app .tri { width:0; height:0; border-top:7px solid transparent; border-bottom:7px solid transparent; }
+#app .tri.l { border-right:9px solid var(--ol); } #app .tri.r { border-left:9px solid var(--ol); }
+/* 對話：平常只留書籤上方一條最近一句，點了拉起紀錄 */
+#app .chat, #app:not(.chatx) .chat { height:auto; max-height:none; margin:0; padding:6px 8px 4px; background:var(--pap2); border:none; border-top:3px solid var(--ol); box-shadow:none; flex:none; overflow:visible; }
+#app:not(.chatx) .chat:has(#replies.asking) { height:auto; }
+#app:not(.chatx) #feed, #app:not(.chatx) .chh { display:none; }
+#app .cline { display:flex; align-items:center; gap:8px; width:100%; padding:3px 10px 3px 4px; min-height:40px; font-size:15px; color:var(--text); text-align:left; }
+#app .cline .mav { width:30px; height:30px; flex:none; border:2px solid var(--ol); background:#cdbd9c; } #app .cline .mav .pimg { width:100%; height:100%; border-radius:0; }
+#app .cline .ct { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #app .cline .ct b { color:var(--gold2); }
+#app .cline .cdot { width:10px; height:10px; border-radius:50%; background:var(--bad); flex:none; visibility:hidden; } #app .cline .cdot.on { visibility:visible; }
+#app .cline .tri { border-left:7px solid transparent; border-right:7px solid transparent; border-top:none; border-bottom:10px solid var(--ol); }
+#app.chatx .cline { display:none; }
+#app.chatx .chat { position:absolute; left:0; right:0; top:22%; bottom:var(--navh, 72px); padding:0; border:3px solid var(--ol); z-index:15; display:flex; flex-direction:column; }
+#app.chatx .chh { display:flex; } #app .chx { margin-left:auto; padding:2px 12px; font-size:14px; color:var(--text); }
+#app #replies:not(:empty) { margin-bottom:6px; }
+/* 書籤：平常淡卡其色，翻開的那條才上色（K4-0 12/4 13:22） */
+#app nav { grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px; padding:8px 10px calc(10px + env(safe-area-inset-bottom) / var(--z, 1)); background:#b07a4a; border-top:3px solid var(--ol); }
+#app nav button { border:3px solid var(--ol); background:#e2d2aa; color:var(--text); text-shadow:none; font-size:15px; min-height:58px; box-shadow:inset 0 -4px 0 #c9b488; }
+#app nav button.on { color:#fff; text-shadow:0 2px 0 var(--ol); }
+#app nav button.on:before { display:none; }
+#app nav button[data-t="hero"].on { background:#b0704a; } #app nav button[data-t="quest"].on { background:#4a6a8a; } #app nav button[data-t="office"].on { background:#c98a1c; } #app nav button[data-t="gear"].on { background:#3c8c46; }
+#app nav .bdg { top:-8px; left:auto; right:-6px; }
+/* 點勇者：左右各 3 顆胖膠囊鈕，字寫在鈕裡 */
+#app .hmenu { position:absolute; inset:0; z-index:9; }
+#app .hmb { position:absolute; display:flex; align-items:center; gap:6px; padding:4px 12px 4px 6px; font-size:15px; color:var(--text); white-space:nowrap; zoom:var(--z, 1); }
+#app .hmb.g { background-color:var(--gold); }
+#app .htag { position:absolute; transform:translateX(-50%); padding:1px 10px; font-size:13px; color:var(--text); white-space:nowrap; zoom:var(--z, 1); pointer-events:none; }
+#app .hcard { position:absolute; left:8px; right:8px; bottom:8px; padding:8px 10px 10px; display:flex; flex-direction:column; gap:8px; z-index:10; zoom:var(--z, 1); }
+#app .hcard .hct { font-size:14px; color:var(--muted); text-align:center; }
+#app .hcard button { display:flex; align-items:center; justify-content:center; gap:10px; padding:6px 10px; font-size:15px; color:var(--text); }
+#app .hcard button small { color:var(--muted); font-size:12px; } #app .hcard button.g { background-color:var(--gold); }
+/* 你不在的這段時間（K4-5d 甲） */
+#mission .awr { display:flex; align-items:center; gap:10px; padding:8px 10px; width:100%; text-align:center; color:var(--text); }
+#mission .awr > div { flex:1; display:flex; flex-direction:column; gap:2px; } #mission .awr small { color:var(--muted); font-size:12px; }
+#mission .awr.pk { background-color:#f8d6cf; } #mission .awr .awb { flex:none; padding:2px 8px; font-size:13px; border:2px solid var(--ol); background:#fff8e6; }
+#mission .awr.pk .awb { background:#e8743a; color:#fff; }
+#mission .awl { display:flex; flex-direction:column; gap:8px; margin:6px 0; }
+#mission .awq { display:flex; align-items:center; gap:8px; padding:8px 10px; } #mission .awq > div { flex:1; text-align:center; } #mission .awq button { padding:2px 10px; font-size:14px; } #mission .awq button.g { background-color:var(--ok); color:#fff; }
+#app .tcol .act { zoom:1; }
+#app { max-width:min(100%, 75vh); }

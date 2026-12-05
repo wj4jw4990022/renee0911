@@ -526,7 +526,7 @@ function drawVilMini(now){
   // 勇者在屋裡：門口上方冒一個小泡泡（畫在夜色之後，晚上也看得清楚）
   if (V.inside && hm === 'vil') doorEmo(now);   // v17.56：門口上方冒 Kenney 表情泡泡
 }
-function vilMiniHit(sx, sy){ const { x0, x1, y, h: mh } = MINI; if (sy > y + mh + 8 || sx < x0 - 6 || sx > x1 + 6) return false; V.pan = clamp((sx - x0) / (x1 - x0) * WW, 0, WW); V.panT = performance.now(); return true; }
+function vilMiniHit(sx, sy){ if (!S.miniOn) return false; const { x0, x1, y, h: mh } = MINI; if (sy < y - 8) return false; if (sy > y + mh + 8 || sx < x0 - 6 || sx > x1 + 6) return false; V.pan = clamp((sx - x0) / (x1 - x0) * WW, 0, WW); V.panT = performance.now(); return true; }
 function drawFar(now){
   const W = 360, Hh = 270;
   ctx.fillStyle = '#4a5a3a'; ctx.fillRect(0, 0, W, Hh);
@@ -2070,6 +2070,7 @@ function drawWild(now){
 }
 // 小地圖：整條路（村子＋野外），白框是目前看到的範圍，紅點是勇者（MINI 沿用村子模組的設定）
 function drawWorldMini(now){
+  if (!S.miniOn) return; MINI.x0 = 20; MINI.x1 = 340; MINI.y = SH - 40; MINI.h = 8;   // v19.0：按「小地圖」才出現，放在下面（K2-4）
   try {
     const { x0, x1, y, h: mh } = MINI, k = (x1 - x0) / WW, hw = 180 / cam.z, hh = H(), hm = heroMap(hh);
     ctx.fillStyle = 'rgba(16,20,30,.6)'; ctx.fillRect(x0 - 2, y - 2, x1 - x0 + 4, mh + 4);
@@ -2823,6 +2824,9 @@ function drawBubble(t, x, y){
   const tx = clamp(x, bx + 7, bx + w - 7); ctx.beginPath(); ctx.moveTo(tx - 3, by + hh - .5); ctx.lineTo(tx + 3, by + hh - .5); ctx.lineTo(tx, y); ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#161b27'; L.forEach((s, i) => ctx.fillText(s, bx + 6, by + 14 + i * 13));
 }
+// v19.0：資訊牌左上角的經紀人頭像（H1 經紀人人物做進來前先用固定的樣子）
+const ME_LOOK = { id:'me', name:'', sex:'f', role:'villager', age:28, hex:{ H:60, E:50, X:60, A:60, C:60, O:50 } };
+function drawMe(c){ if (!c || drawMe.ok) return; try { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 32, 32); g.drawImage(kenCanvas(ME_LOOK, 'idle', 0, 'happy'), KEN_OX, KEN_OY + 1, 16, 16, 0, 0, 32, 32); drawMe.ok = 1; } catch (e) {} }
 function drawFace(c, force, roomy){
   if (!c) return; const h = H(); if (!h) return;
   const e = typeof force === 'string' ? force : force === -1 ? 'nervous' : exprOf(h);

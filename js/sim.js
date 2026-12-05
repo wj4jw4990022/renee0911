@@ -152,7 +152,8 @@ function dayStart(){
   try { lateTick(h); } catch (e) { console.error(e); }   // v17.97：後期（魔王復活、新秀挑戰、年紀）
   try { if (typeof lifeTick === 'function') lifeTick(h); } catch (e) { console.error(e); }   // v17.102：新玩法（life.js）
   if (h.act === 'dead' || h.act === 'retired' || h.act === 'left') return;
-  if (h.act === 'mission') { if (--h.actDays > 0) { setAct('mission'); return; }
+  if (h.act === 'mission') { if (offline && isFight(h.mission)) { setAct('mission'); return; }   // v19.0：離線不打架：要打的任務停在原地，等你回來接著打
+    if (--h.actDays > 0) { setAct('mission'); return; }
     { const o = h.mission; if (o && o.lv && !o.lv.done && tmKind(o) === 'open') { if (offline) { lvFinish(h, o, o.lvSim ? 1 : tmEst(o)); o.lvSim = 1; } if (!o.lv.done) { h.actDays = 1; setAct('mission'); return; } } }   // v18.52：不限時，沒做完明天接著做（離線一天一天算）
     resolveMission(); if (h.act !== 'idle' || H() !== h) return; }   // v17.20：做完不累的話，這個月接著做別的
   if (h.goneDays > 0) { if (--h.goneDays <= 0) (h.jailed ? jailRelease() : goneReturn()); else setAct('gone'); return; }
@@ -219,8 +220,10 @@ function ownChoice(){
   return z + 1;
 }
 function setAct(a){ const h = H(); h.act = a; if (a === 'slack' || a === 'strike') h.misDay = S.day;   /* v17.101：擺爛、罷工的日子（責備看時機） */ if (a !== 'hunt') h.zone = -1; if (a === 'rest') h.restStreak++; else if (a !== 'bed') h.restStreak = 0; }
+// v19.0（A1 離線-2）：你不在時放假過生活、不打架
+const isFight = o => !!o && o.D > 0 && !MSPOT[o.ag] && o.ag !== 'spy';
 function startHunt(z){
-  const h = H(); h.act = 'hunt'; h.zone = z; h.restStreak = 0; h.zonesSeen[z] = 1;   // v18.44：出門不再補到 6 成血
+  const h = H(); if (offline) { setAct('rest'); h.offRest = (h.offRest || 0) + 1; return; } h.act = 'hunt'; h.zone = z; h.restStreak = 0; h.zonesSeen[z] = 1;   // v18.44：出門不再補到 6 成血
   h.tx = rand(ZONES[z].rect[0] + 20, ZONES[z].rect[2] - 20); h.ty = rand(ZONES[z].rect[1] + 20, ZONES[z].rect[3] - 20);
   h.huntGain = 0; h.huntKills = 0;
 }
@@ -931,6 +934,7 @@ function runQueue(){
     if (it.by === 'hero' && !it.agreed && S.q && S.q.key === 'selfTask' && S.q.data.id === it.id) return false;   // 還在等你回覆
     const r = it.agreed ? 'go' : reactTo(it);
     if (r === 'go' && S.tour && S.tour.y === curY() && S.day % 12 <= 9 && it.days > 9 - S.day % 12) { setAct('rest'); if (!offline && chance(.5)) say(pickS(['武鬥大會快到了，我先不出遠門', '大會前我想留在村裡調整狀態'])); return true; }
+    if (r === 'go' && offline && isFight(it)) { setAct('rest'); return true; }   // v19.0：離線不打架，要打的等你回來
     if (r === 'go') { S.queue.shift(); startTask(it); return true; }
     if (r === 'skip') { setAct('rest'); ev('warn', '放鴿子', `${h.name}睡過頭，沒去「${it.n}」`); return true; }
     if (r === 'nego' && offline) {   // v18.46：離線沒人跟他談：今天先休息，明天再想；連 3 天不想做就退掉
@@ -1040,6 +1044,7 @@ function heroPlan(){
   if (!best) return;
   const [o, ag] = best, it = { ...o, kind:ag ? 'ag' : 'offer', share:o.share || .1, by:'hero' };
   if (ag) S.agTasks = S.agTasks.filter(x => x.id !== o.id); else S.offers = S.offers.filter(x => x.id !== o.id);
+  if (offline && isFight(o)) { (S.wantQ = S.wantQ || []).push({ o, ag }); return; }   // v19.0（A1 離線-4）：想接的先記下，等你回來決定
   S.queue.push(it); S.qKey = S.queue.map(x => x.id).join(',');
   const why = taskWhy(h, it);
   if (offline) { it.agreed = 1; h.st.self += 2; ev('good', '自己安排', `你不在的時候，${h.name}自己接了「${it.n}」`); }   // 「先問我」離線沒人回答，當成同意
@@ -1560,21 +1565,42 @@ const pSec = (ic, t) => `<div class="psec f16 mu">${IC(ic, 2)}<b>${t}</b></div>`
 const pList = rows => `<div class="pb plst">${rows.join('')}</div>`;
 const pSay = (n, t) => `<div class="msay">${n ? `<span class="mfc s">${pimg(n)}</span>` : ''}<div class="pb ns mbub f16">${esc(t)}</div></div>`;
 function snapOf(){ const h = H(); return { day:S.day, gold:S.gold, fame:S.fame, lv:h.lv, wallet:h.wallet, mood:h.mood, trust:h.trust, health:h.health, n:S.msgs.length, nw:(S.news || []).length, name:h.name, gen:S.gen }; }
+// v19.0（K4-5d 甲，草圖 design-wip design/ui/k4/草圖_K4-5d_你不在的這段時間.png）：他先說一句，下面一件一行；要你決定的粉紅
 function showSummary(a){
   const h = H(), b = snapOf(); if (b.gen !== a.gen || ['dead', 'retired', 'left'].includes(h.act)) return;
   const months = b.day - a.day; if (months < 1) return;
-  const evs = S.msgs.filter(m => m.d >= a.day && m.k.startsWith('ev') && m.g !== '村子' && m.g !== '日記').slice(-7);
+  const evs = S.msgs.filter(m => m.d >= a.day && m.k.startsWith('ev') && m.g !== '村子' && m.g !== '日記').slice(-8);
   const nws = (S.news || []).slice(a.nw).slice(-3);
-  const greet = h.trust > 70 ? (h.mood > 60 ? `老闆你回來啦！${pickS(['我有乖乖工作喔', '有好多事想跟你說', '等你好久了'])}` : '你回來了……最近有點累') : h.trust < 35 ? pickS(['喔，你還記得我啊', '……回來了喔']) : h.mood > 60 ? pickS(['回來啦，一切都好', '你不在的時候也還行啦']) : '你回來了。最近不太順';
-  const gd = m => /good/.test(m.k), tiles = [
-    pTile(IC('金幣', 2), pDl(b.gold - a.gold), TIPA('金幣', '金庫', '事務所的錢')), pTile(IC('名聲', 2), pDl(b.fame - a.fame), TIPA('名聲')),
-    pTile(`<span class="pwl">${pimg(h)}${IC('金幣', 1)}</span>`, pDl(b.wallet - a.wallet), TIPA('金幣', `${h.name}的錢包`, `${h.name}自己的錢`)),
-    pTile(IC('心情', 2), pDl(b.mood - a.mood), TIPA('心情')), pTile(IC('信任', 2), pDl(b.trust - a.trust), TIPA('信任'))];
-  if (b.lv > a.lv) tiles.push(pTile(IC('經驗', 2), `<b class="cg f16">Lv${a.lv}→Lv${b.lv}</b>`, TIPA('經驗', '升級', `從 Lv${a.lv} 升到 Lv${b.lv}`)));
-  openPop(`${pSay(h, greet)}<div class="ptls">${tiles.join('')}</div>
-    ${evs.length ? pSec('驚嘆', '發生的事') + pList(evs.map(m => `<div class="prw tp">${IC(gd(m) ? '打勾' : '驚嘆', 2)}<div><b class="${gd(m) ? 'cg' : 'co'}">${esc(m.g)}</b><div>${esc(m.t)}</div></div></div>`)) : ''}
-    ${nws.length ? pSec('近況', '村子裡') + pList(nws.map(x => `<div class="prw">${esc(x.t)}</div>`)) : ''}`,
-    `過了 ${months} 個月`, `<span${TIPA('時間', '你不在的這段時間', `過了 ${months} 個月`)}>${IC('時間', 2)}</span>`);
+  const greet = h.trust > 70 ? (h.mood > 60 ? `${pickS(['老闆你回來啦！', '你回來啦！'])}${pickS(['這幾天我過得很悠閒', '有好多事想跟你說', '等你好久了'])}` : '你回來了……最近有點累') : h.trust < 35 ? pickS(['喔，你還記得我啊', '……回來了喔']) : h.mood > 60 ? pickS(['回來啦，一切都好', '你不在的時候我有好好休息']) : '你回來了';
+  const al = (typeof albLoad === 'function' ? albLoad() : []).filter(p => (p.d || 0) >= a.day && p.g === S.gen);
+  const want = () => (S.wantQ || []).length;
+  const row = (k, ic, t, sub, tag, pk) => `<button class="pb awr${pk ? ' pk' : ''}" data-aw="${k}">${IC(ic, 2)}<div><b class="f16">${t}</b><small>${sub}</small></div><span class="awb">${tag}</span></button>`;
+  const show = () => {
+    openPop(`${pSay(h, greet)}${pSec('時間', `你不在的這段時間・${months} 個月`)}<div class="awl">
+      ${row('life', '心情', `${h.name}的生活`, `休息、過自己的日子${h.offRest ? `（${h.offRest} 天沒出門打怪）` : ''}`, moodTxt(h))}
+      ${want() ? row('want', '任務', `${h.name}想接的委託`, `${want()} 件，沒點頭的放回公會`, '你決定', 1) : ''}
+      ${row('gold', '金幣', '收支', `事務所 ${b.gold - a.gold >= 0 ? '+' : ''}${fmt(b.gold - a.gold)}・${h.name}的錢包 ${b.wallet - a.wallet >= 0 ? '+' : ''}${fmt(b.wallet - a.wallet)}`, `${b.gold - a.gold >= 0 ? '+' : ''}${fmt(b.gold - a.gold)}`)}
+      ${al.length ? row('alb', '生平', '相簿新照片', esc(al.slice(-2).map(p => p.t).join('、')).slice(0, 40), `${al.length} 張`) : ''}
+      ${evs.length || nws.length ? row('etc', '近況', '其他', esc((evs[evs.length - 1] || nws[nws.length - 1]).t).slice(0, 30), `${evs.length + nws.length} 件`) : ''}</div>`,
+      '你不在的這段時間', '時間');
+    $('popOk').querySelector('b').textContent = '都看完了';
+    const done = () => { (S.wantQ || []).forEach(x => (x.ag ? S.agTasks : S.offers).push(x.o)); S.wantQ = []; h.offRest = 0; closeMission(); };
+    $('popOk').onclick = $('popX').onclick = done;
+    $('mBox').querySelectorAll('[data-aw]').forEach(x => x.onclick = () => {
+      const k = x.dataset.aw;
+      if (k === 'want') wantCard();
+      else if (k === 'etc') openPop(pList([...evs.map(m => `<div class="prw tp">${IC(/good/.test(m.k) ? '打勾' : '驚嘆', 2)}<div><b>${esc(m.g)}</b><div>${esc(m.t)}</div></div></div>`), ...nws.map(n => `<div class="prw">${esc(n.t)}</div>`)]), '其他', '近況');
+      else if (k === 'alb') { closeMission(); openSheet('hero', 'life'); return; }
+      else return;
+      if ($('popOk')) $('popOk').onclick = $('popX').onclick = show; });
+  };
+  const wantCard = () => { const L = S.wantQ || [];
+    openPop(`<div class="f14 mu" style="text-align:center">沒點頭的，放回公會的委託板</div><div class="awl">${L.map((x, i) => `<div class="pb awq"><div><b class="f16">${esc(x.o.n)}</b><div class="f14 mu">${x.o.days || 1} 個月${x.o.reward ? `・報酬 ${fmt(x.o.reward)}` : ''}</div></div><button class="pb g" data-wy="${i}">接</button><button class="pb" data-wn="${i}">不接</button></div>`).join('')}</div>`, `${h.name}想接的委託`, '任務');
+    $('popOk').onclick = $('popX').onclick = show;
+    $('mBox').querySelectorAll('[data-wy]').forEach(x => x.onclick = () => { const it = L.splice(+x.dataset.wy, 1)[0]; S.queue.push({ ...it.o, kind:it.ag ? 'ag' : 'offer', share:it.o.share || .1, by:'hero', agreed:1 }); S.qKey = S.queue.map(q => q.id).join(','); h.st.self += 2; adj('mood', 3); wantCard(); });
+    $('mBox').querySelectorAll('[data-wn]').forEach(x => x.onclick = () => { const it = L.splice(+x.dataset.wn, 1)[0]; (it.ag ? S.agTasks : S.offers).push(it.o); adj('mood', -1); wantCard(); });
+  };
+  show();
 }
 // ================= v14：必做的事（年度配額、代言合約、升格考核、王國徵召） =================
 const quotaNeed = () => 3 + stageOf();   // v16：2＋階段（階段從 1 算起）

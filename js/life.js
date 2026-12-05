@@ -139,23 +139,36 @@ function dqPlan(h){
 // =====================================================================
 function cmdTol(h){ const e = h.entrust ? 1 : 0;   // v17.103：託付之後比較有主見，能忍的次數 -1
   if (dw(h, 'independence') || hx(h, 'A') < .35 || ['hot', 'proud'].includes(h.trait)) return 1; if (hx(h, 'A') > .65) return 5 - e; return 3 - e; }
+// v19.0（K4-1a 草圖 design-wip design/ui/k4/草圖_K4-1_點勇者的選單_第二版.png）：點他，左右各 3 顆胖膠囊鈕，字寫在鈕裡；要再選的下面升起小卡；點旁邊空的地方收起來
 function cmdOptions(h){
-  if (h.act === 'mission') return [['cheer', '加油', '心情'], ['tac', '方針', '危險']];
-  if (h.act === 'hunt') return [['retreat', '撤退回村', '村子'], ['zone', '換一區', '往上'], ['breath', '休息一下', '休息'], ['cheer', '加油', '心情'], ['tac', '方針', '危險']];
-  if (lzFree(h)) return [['l:tavern', '去酒館', '酒窖'], ['l:friend', '去找朋友', '人際'], ['l:sleep', '回家睡', '休息'], ['l:train', '去練劍', '訓練室']];
-  if (['idle', 'rest', 'home', 'train'].includes(h.act)) return [['d:rest', '回家休息', '休息'], ['d:train', '去練劍', '訓練室'], ['cheer', '加油', '心情']];
-  return [];
+  if (h.act === 'mission') return [['cheer', '加油', '說話'], ['tac', '方針', '危險'], ['quit', '撤退', '村子'], ['file', '檔案', '個性']];
+  if (h.act === 'hunt') return [['cheer', '加油', '說話'], ['breath', '休息', '休息'], ['retreat', '回村', '村子'], ['zone', '換地方', '往上'], ['tac', '方針', '危險'], ['file', '檔案', '個性']];
+  const lz = lzFree(h);
+  if (lz || ['idle', 'rest', 'home', 'train'].includes(h.act)) return [['talk', '陪他去…', '互動'], ['heart', '聊心事', '心情'], [lz ? 'l:sleep' : 'd:rest', '回家睡', '休息'], lz ? ['l:friend', '找朋友', '人際'] : ['cheer', '加油', '說話'], [lz ? 'l:train' : 'd:train', '去練劍', '訓練室'], ['file', '檔案', '個性']];
+  return [['file', '檔案', '個性']];
 }
+function heroScr(){ const h = H(); if (!h || heroHidden(h)) return null; let p;
+  if (heroMap(h) === 'vil') { if (V.x == null || V.inside) return null; p = [V.x, V_WALK - 9]; } else p = [h.x, h.y - 8];
+  const k = cv.clientWidth / 360; return { x:(180 + (p[0] - cam.x) * cam.z) * k, y:(SH / 2 + (p[1] - cam.y) * cam.z) * k }; }
+function closeHMenu(){ const m = $('hmenu'); if (m) m.remove(); }
 function openCmd(){
-  const h = H(), ops = cmdOptions(h); if (!ops.length) { toast(`${h.name}現在沒辦法`); return; }
-  const body = `${pSay(h, pickS(['嗯？什麼事？', '要我做什麼嗎？', '怎麼了？']))}<div class="cmdg">${ops.map(([k, n, ic]) => `<button class="pb ns cmdb" data-cmd="${k}">${IC(ic, 2)}<b class="f16">${n}</b></button>`).join('')}</div>`;
-  openPop(body, `叫${h.name}…`, '互動', 1);
-  $('mBox').querySelectorAll('[data-cmd]').forEach(b => b.onclick = () => { closeMission(); doCmd(b.dataset.cmd); });
+  closeHMenu(); const h = H(), ops = cmdOptions(h), pt = heroScr(); if (!pt) { openSheet('hero', 'state'); return; }
+  const st = $('mapw'), W = st.clientWidth, z = UIZ, m = document.createElement('div'); m.className = 'hmenu'; m.id = 'hmenu';
+  const half = Math.ceil(ops.length / 2), y0 = clamp(pt.y - 128 * z, 70 * z, st.clientHeight - 200 * z);
+  m.innerHTML = ops.map(([k, n, ic], i) => { const L = i < half, r = L ? i : i - half, top = (y0 + r * 40 * z) / z, x = L ? `right:${(W - pt.x + 22 * z) / z}px` : `left:${(pt.x + 22 * z) / z}px`;
+    return `<button class="pb hmb" data-cmd="${k}" style="top:${top}px;${x}">${IC(ic, 2)}<b>${n}</b></button>`; }).join('')
+    + `<span class="pb ns htag" style="left:${pt.x / z}px;top:${(pt.y + 14 * z) / z}px">${esc(h.name)}・${esc(($('act').textContent || '').replace(/^勇者：/, ''))}</span>`;
+  st.appendChild(m);
+  m.onclick = e => { if (e.target === m) closeHMenu(); };
+  m.querySelectorAll('[data-cmd]').forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.cmd; if (k !== 'tac' && k !== 'quit') closeHMenu(); doCmd(k); });
 }
+function hCard(title, rows, on){ const m = $('hmenu') || (() => { const d = document.createElement('div'); d.className = 'hmenu'; d.id = 'hmenu'; d.onclick = e => { if (e.target === d) closeHMenu(); }; $('mapw').appendChild(d); return d; })();
+  const old = m.querySelector('.hcard'); if (old) old.remove();
+  const c = document.createElement('div'); c.className = 'pb hcard'; c.innerHTML = `<div class="hct">${title}</div>` + rows.map(([v, n, d, g]) => `<button class="pb${g ? ' g' : ''}" data-hv="${v}"><b>${n}</b>${d ? `<small>${d}</small>` : ''}</button>`).join('');
+  m.appendChild(c); c.querySelectorAll('[data-hv]').forEach(b => b.onclick = e => { e.stopPropagation(); closeHMenu(); on(b.dataset.hv); }); }
 // v19.0：戰術方針（D7）：叮嚀一句，聽不聽看個性和信任；一直叫他拚壓力會漲，叫謹慎的人拚他不高興
-function tacPick(){ const h = H();
-  openPop(`${pSay(h, `現在是「${TAC_N[h.tac === 1 ? 1 : h.tac === -1 ? 2 : 0]}」`)}<div class="cmdg">${[[1, '這次保守一點', '休息'], [0, '照你的習慣', '心情'], [-1, '這次拚一點', '危險']].map(([v, n, ic]) => `<button class="pb ns cmdb" data-tac="${v}">${IC(ic, 2)}<b class="f16">${n}</b></button>`).join('')}</div>`, '方針', '互動', 1);
-  $('mBox').querySelectorAll('[data-tac]').forEach(b => b.onclick = () => { closeMission(); const v = +b.dataset.tac;
+function tacPick(){ const h = H(), cur = h.tac || 0;
+  hCard('戰術方針（今天出門前／打怪中都能改）', [[1, '這次保守一點', '撤退、喝藥水都提早一成', cur === 1], [0, '照你的習慣', cur === 0 ? '（現在）' : '', cur === 0], [-1, '這次拚一點', '都晚一成，壓力會漲', cur === -1]], v => { v = +v;
     const ok = hasT(h, 'loyal') || (!(hasT(h, 'calm') || hasT(h, 'rash') || hasT(h, 'curious')) || chance(.5)) && heeds();
     if (!ok) { h.tac = 0; say(pickS(['我照我的習慣就好', '放心，我知道分寸', '我自己看著辦'])); renderAll(); return; }
     h.tac = v;
@@ -164,10 +177,16 @@ function tacPick(){ const h = H();
     else say('好，照平常那樣');
     renderAll(); }); }
 function doCmd(k){
+  if (['tac', 'file', 'talk', 'heart', 'quit'].includes(k)) { const h = H();
+  if (k === 'tac') { tacPick(); return; }
+  if (k === 'file') { openSheet('hero', 'state'); return; }
+  if (k === 'talk') { openTalkMenu(); return; }
+  if (k === 'heart') { const i = TALK.findIndex(t => t.k === 'heart'); if (i >= 0) { const st = talkState(h, TALK[i]); if (st.off) toast(st.cd ? `聊心事還要等 ${talkLeft(h, 'heart')} 個月` : st.t); else talk(i); } return; }
+  if (k === 'quit') { hCard(`撤退＝這次任務失敗，沒有報酬`, [['y', '叫他撤退', '', 0], ['n', '再撐一下', '', 1]], v => { if (v === 'y' && h.mission && h.mission.lv && !h.mission.lv.done) { tmQuit(h, h.mission, 'boss'); say('……好，我先撤'); } }); return; }
+  }
   const h = H(); if (h.cmdDay !== S.day) { h.cmdDay = S.day; h.cmdN = 0; }
   h.cmdN++; const over = h.cmdN - cmdTol(h);
   if (over > 0) { adj('mood', -3 * over); adj('trust', -2 * over); sorryMark(h, 2 * over); say(pickS(['你很囉嗦耶……', '讓我自己決定好嗎', '又來了？我知道啦', '……不要一直叫我'])); renderAll(); return; }
-  if (k === 'tac') { tacPick(); return; }
   if (k === 'cheer') { if (h.cheerDay === S.day) { say('知道啦，我會加油的'); return; } h.cheerDay = S.day; adj('mood', 2); say(pickS(['好！', '交給我吧', '嘿嘿，有你在真好'])); renderAll(); return; }
   const p = h.trust >= 70 ? 1 : h.trust >= 40 ? .7 : .35, pp = p - (dw(h, 'independence') ? .15 : 0);
   if (!chance(pp)) { adj('mood', -1); say(pickS(['我想自己決定', '……不要', '現在這樣比較好', '你不用管我啦'])); renderAll(); return; }
@@ -846,7 +865,7 @@ function pickHero(i){
   say(`你好！我是${h.name}，${CLS[h.cls].n}。聽說你會幫我安排一切？請多指教！`);
   ask('hello', '我們先從草原開始，可以嗎？', ['當然，慢慢來', '嗯', '別廢話，賺錢要緊'], {}, 2);
   S.plan = 1; save(); renderFeed(); renderAll();
-  if (typeof wipeNow !== 'undefined' && wipeNow) openPop(`<div class="f16" style="line-height:1.7">v19.0 改版第 1 批：旗下藝人、選秀、年度配額、任務頭目拿掉了；對手不再出招，只比三家名聲；勇者的個性換成新的 8 種，人生目標、在乎的事、特點也換新；撤退和喝藥水照個性；點勇者可以叮嚀「方針」；心情、壓力、信任改寫一句話。<br>舊的進度已經收起來（設定 › 存檔看得到），這一局從頭開始。</div>`, '新版本', IC('驚嘆', 2), true);
+  if (typeof wipeNow !== 'undefined' && wipeNow) openPop(`<div class="f16" style="line-height:1.7">v19.1 改版第 2 批：新的版面——地圖整個畫面、下面四條書籤（勇者、案子、事務所、倉庫）、右上齒輪是設定、鈴鐺是待辦；點勇者，他左右會冒出按鈕；書籤上方一條是最近一句話，點了看全部。你不在的時候勇者放假過生活、不打架，想接的任務等你回來決定。<br>舊的進度已經收起來（設定 › 存檔看得到），這一局從頭開始。</div>`, '新版本', IC('驚嘆', 2), true);
 }
 // v18.44：體力、魔力藥水圖示（kenney-tiny-dungeon 09_06 綠、09_08 藍；血量藥水沿用「照顧」的紅藥水）
 if (typeof ART !== 'undefined' && ART.ui) Object.assign(ART.ui, {
