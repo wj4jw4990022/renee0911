@@ -85,6 +85,83 @@ def fac_card(im,top):
     twocol(im,*IN,[('現在','重傷少躺 2 天、急救費 7 折、輕傷當天好'),('下一級','少躺 3 天、55 折、留舊傷機會減半'),('升級','5,000 金・施工 3 天（這段不能用）'),('維護','每月 +5 金')],ks=12,vs=12)
     for t,bx in BB: mm(im,*boxc(*bx),t,15)
     return im
+
+def rdec(k):
+    v=A['room'][k]; im=Image.new('RGBA',(v['w'],v['h'])); px=im.load()
+    for i,ch in enumerate(v['px']):
+        if ch!=' ': px[i%v['w'],i//v['w']]=hx(v['pal'][ord(ch)-35])
+    return im
+INT={'醫務室':('bg_clinic',[('cross',44,6),('bed_clinic',8,None),('bed_clinic',56,None)]),
+     '訓練室':('bg_house',[('dummy',40,None)]),
+     '情報站':('bg_office',[]),
+     '交誼廳':('bg_tavern',[('ctable',10,None),('ctable',60,None),('mug',18,None)]),
+     '廚房':('bg_tavern',[('fire0',38,None),('dish',14,None)]),
+     '招待所':('bg_private',[('bed_rent',8,None)]),
+     '員工宿舍':('bg_rent',[('bed_house',10,None),('bed_house',56,None)])}
+def interior(n,w,h,dark=False):
+    bg,props=INT[n]; im=rdec(bg).copy()
+    for k,x,y in props:
+        sp=rdec(k); im.alpha_composite(sp,(x,(im.height-6-sp.height) if y is None else y))
+    s=max(w/im.width,h/im.height); im=im.resize((int(im.width*s)+1,int(im.height*s)+1),Image.NEAREST)
+    im=im.crop(((im.width-w)//2,im.height-h,(im.width-w)//2+w,im.height))
+    if dark: im=Image.merge('RGBA',[c.point(lambda p:int(p*.35)) for c in im.split()[:3]]+[im.split()[3]])
+    return im
+def page_a2(popup=None):
+    im,g,top,TAG,XB,TB_,ty=base6(); d=ImageDraw.Draw(g)
+    X0,X1=G(26),G(LW-26); TOPY=top+G(184)
+    WB=(X0,TOPY,X1-X0,G(296)); pbox(g,*WB,P('#784e2c'),r=0,shadow=2,bevel=False)
+    # 屋頂（Kenney 風：粗外框、紅瓦一排一排、煙囪冒煙）
+    RT=TOPY-G(70); ex=G(16); tw=G(110)
+    CH=(X1-G(78),RT-G(8),G(28),G(40)); pbox(g,*CH,P('#bebec8'),r=0,shadow=0,bevel=False)
+    for k,(dx,dy,rr) in enumerate([(2,-12,6),(16,-20,5)]): d.ellipse([CH[0]+G(dx),CH[1]+G(dy),CH[0]+G(dx)+G(rr*2),CH[1]+G(dy)+G(rr*2)],fill=P('#f5f8fc'),outline=OUTC,width=2)
+    poly=[(X0-ex,TOPY),(X0+tw,RT),(X1-tw,RT),(X1+ex,TOPY)]
+    d.polygon([(x,y) for x,y in poly],fill=OUTC)
+    inner=[(X0-ex+G(5),TOPY-G(2)),(X0+tw+G(1),RT+G(3)),(X1-tw-G(1),RT+G(3)),(X1+ex-G(5),TOPY-G(2))]
+    d.polygon(inner,fill=P('#c84848'))
+    for k in range(1,6):   # 一排排瓦片
+        yy=RT+G(3)+k*G(11); t=(yy-RT)/(TOPY-RT); xl=X0+tw-(tw+ex)*t+G(4); xr=X1-tw+(tw+ex)*t-G(4)
+        d.rectangle([xl,yy,xr,yy+1],fill=P('#a02830'))
+        off=G(7) if k%2 else 0
+        for xx in range(int(xl)+off,int(xr),G(14)): d.rectangle([xx,yy-G(9),xx+1,yy],fill=P('#a02830'))
+    d.rectangle([X0+tw,RT+G(3),X1-tw,RT+G(6)],fill=P('#f49696'))   # 屋脊亮邊
+    FL=[[0,1],[2,3],[4,5,6]]; RM=[]; fy=TOPY+G(8)
+    for row in FL:
+        n=len(row); w=(WB[2]-G(16)-(n-1)*G(8))//n
+        for k,i in enumerate(row):
+            bx=(WB[0]+G(8)+k*(w+G(8)),fy,w,G(88)); pbox(g,*bx,OUTC,r=0,shadow=0,bevel=False); RM.append((bx,FAC[i]))
+        fy+=G(96)
+    tabbar(im,g,active='事務所')
+    im=finish(im,g,[hud_text,lambda i:tab_text(i,'事務所')]); text6(im,TAG,XB,TB_,ty)
+    for bx,f in RM:
+        x,y=int((bx[0]+2)*U),int((bx[1]+2)*U); w,h=int((bx[2]-4)*U),int((bx[3]-4)*U)
+        im.alpha_composite(interior(f[0],w,h,dark=f[3]=='鎖'),(x,y))
+    g3=lay(); PL=[]
+    for bx,f in RM:
+        n,lv,mx,st,note=f; lock=st=='鎖'
+        pw=min(G(108),bx[2]-G(14)); pl=(bx[0]+(bx[2]-pw)//2,bx[1]+G(6),pw,G(34)); pbox(g3,*pl,P('#fff0d0') if not lock else P('#d8c8b0'),r=2,shadow=1)
+        tg=None
+        if st=='施工中':
+            dd=ImageDraw.Draw(g3)
+            for k in range(0,bx[2]-G(8),G(16)): pbox(g3,bx[0]+G(4)+k,bx[1]+bx[3]-G(30),G(8),G(8),GOLD if (k//G(16))%2==0 else OUTC,t=1,r=0,shadow=0,bevel=False)
+            tg=(bx[0]+bx[2]-G(60),bx[1]+bx[3]-G(14),G(64),G(18)); pbox(g3,*tg,GOLD,t=2,r=2,shadow=1)
+        if not lock: pips(g3,pl[0]+pl[2]//2-(mx*G(16)-G(3))//2,pl[1]+pl[3]-G(15),lv,mx,w=G(13))
+        PL.append((bx,f,pl,tg))
+    SG=(G(LW//2-90),TOPY-G(13),G(180),G(24)); pbox(g3,*SG,P('#fac846'),r=2,shadow=1)
+    BT=(G(14),top+G(494),G(LW-28),G(36)); pbox(g3,*BT,WHITE,bevel=False)
+    im.alpha_composite(up(g3))
+    mm(im,*boxc(*SG),'阿雷事務所・第 3 級',12)
+    for bx,f,pl,tg in PL:
+        lock=f[3]=='鎖'; cx=(pl[0]+pl[2]/2)*U
+        if lock:
+            paste_c(im,uic('鎖',L(26)),(bx[0]+bx[2]/2)*U,(bx[1]+G(62))*U)
+            mm(im,cx,(pl[1]+G(11))*U,f[0],11,SUBC); mm(im,cx,(pl[1]+G(26))*U,f[4],9,SUBC)
+        else: mm(im,cx,(pl[1]+G(11))*U,f[0],11)
+        if tg: mm(im,*boxc(*tg),'施工中',10)
+    paste_c(im,HERO.resize((L(22),L(22)),Image.NEAREST),(RM[4][0][0]+RM[4][0][2]-G(18))*U,(RM[4][0][1]+G(68))*U)
+    mm(im,*boxc(*BT),'每月維護 45 金・點一間看效果、升級',12,SUBC)
+    faces(im,g)
+    if popup: im=fac_card(im,top)
+    return im
 def page_b():
     im,g,top,TAG,XB,TB_,ty=base6(); CS=[]
     for i,f in enumerate(FAC):
@@ -104,10 +181,10 @@ def frame(im):
     m=Image.new('L',im.size,0); ImageDraw.Draw(m).rounded_rectangle([0,0,OW,OH],radius=L(52),fill=255)
     fr=Image.new('RGBA',(OW+L(20),OH+L(20)),(0,0,0,0)); ImageDraw.Draw(fr).rounded_rectangle([0,0,fr.width,fr.height],radius=L(60),fill=(30,30,32,255))
     fr.paste(im,(L(10),L(10)),m); return fr
-ims=[frame(page_a()),frame(page_a('醫務室')),frame(page_b())]
-TT=[('甲（推薦）：事務所剖面','像娃娃屋，一間房一種設施；金格＝等級'),('甲：點一間跳小卡','現在、下一級、升級價錢和施工天數'),('乙：兩欄卡片','清楚，但比較像清單')]
+ims=[frame(page_a2()),frame(page_a2('醫務室')),frame(page_a())]
+TT=[('甲第二版：房間裡看得到擺設','屋頂用事務所建築圖；名牌＋金格＝等級'),('點一間跳小卡（不變）','現在、下一級、升級價錢和施工天數'),('對照：第一版','')]
 fw=ims[0].width; W=fw*3+L(80); H=ims[0].height+L(100)
 sh=Image.new('RGBA',(W,H),(250,246,236,255)); D=ImageDraw.Draw(sh)
 for i,(a_,b_) in enumerate(TT):
     x=L(20)+i*(fw+L(20)); D.text((x,L(12)),a_,font=F(L(20),True),fill=INKC); D.text((x,L(42)),b_,font=F(L(14)),fill=SUBC); sh.alpha_composite(ims[i],(x,L(80)))
-sh.convert('RGB').save('/home/claude/k4p/草圖_K4-3a_設施.png'); print(sh.size)
+sh.convert('RGB').save('/home/claude/k4p/草圖_K4-3a_設施_第二版.png'); print(sh.size)
