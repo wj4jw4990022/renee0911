@@ -18,9 +18,9 @@ def page_a(popup=False):
     BD=(LV[0]+G(10),LV[1]+G(12),G(64),G(72)); pbox(g,*BD,GOLD,r=3,shadow=1)
     PBR=(LV[0]+G(88),LV[1]+G(50),LV[2]-G(100),G(16)); pbox(g,*PBR,P('#f0e6d0'),t=2,r=1,shadow=0,bevel=False)
     pbox(g,PBR[0],PBR[1],int(PBR[2]*.47),PBR[3],P('#fac846'),t=2,r=1,shadow=0,bevel=False)
-    MB=(G(14),top+G(202),G(LW-28),G(112)); pbox(g,*MB,WHITE,bevel=False)
+    MB=(G(14),top+G(202),G(LW-28),G(112)); pbox(g,*MB,WHITE,bevel=False)   # 12/5 16:31 開發者：惡名不顯示，只留口碑
     kc=[GRN,P('#78be60'),GOLD,P('#f49696'),RED]; ec=[GRN,GOLD,P('#dea070'),P('#8c6ec8'),P('#3f2631')]
-    K1=scale(g,MB[0]+G(70),MB[1]+G(30),MB[2]-G(84),5,1,kc); K2=scale(g,MB[0]+G(70),MB[1]+G(72),MB[2]-G(84),5,0,ec)
+    K1=scale(g,MB[0]+G(14),MB[1]+G(54),MB[2]-G(28),5,1,kc)
     CP=(G(14),top+G(324),G(LW-28),G(96)); pbox(g,*CP,WHITE,bevel=False)
     BR=[]
     for i,(n,v,c) in enumerate([('莉絲事務所',220,GOLD),('金獅事務所',260,P('#c98a1c')),('銀月經紀社',180,P('#bebec8'))]):
@@ -37,10 +37,11 @@ def page_a(popup=False):
     mm(im,tx,(LV[1]+G(24))*U,'新銳經紀人',17); mm(im,*boxc(*PBR),'名聲 220／300',10)
     mm(im,tx,(LV[1]+G(82))*U,'下一級「地方名經紀」：第 1 位助理、員工宿舍 ›',10,SUBC)
     ImageDraw.Draw(im)
-    mm(im,(MB[0]+G(36))*U,(MB[1]+G(38))*U,'口碑',13); mm(im,(MB[0]+G(36))*U,(MB[1]+G(80))*U,'惡名',13)
-    for bxs,names,cur,sub in [(K1,KB,1,'阿雷和來應徵的人看這個'),(K2,EB,0,'做了多少黑事；不顯示數字')]:
-        b=bxs[cur]; mm(im,(b[0]+b[2]/2)*U,(b[1]-G(9))*U,names[cur],11)
-    mm(im,(MB[0]+MB[2]/2)*U,(MB[1]+G(100))*U,'口碑看你怎麼對勇者；惡名看你做了多少黑事',10,SUBC)
+    mm(im,(MB[0]+MB[2]/2)*U,(MB[1]+G(16))*U,'口碑',12,SUBC)
+    b=K1[1]; mm(im,(b[0]+b[2]/2)*U,(b[1]-G(11))*U,KB[1],13)
+    for k,bx in enumerate(K1):
+        if k!=1: mm(im,(bx[0]+bx[2]/2)*U,(bx[1]+G(28))*U,KB[k],9,SUBC)
+    mm(im,(MB[0]+MB[2]/2)*U,(MB[1]+G(98))*U,'看你怎麼對勇者；阿雷和來應徵的人都看這個',10,SUBC)
     mm(im,(CP[0]+CP[2]/2)*U,(CP[1]+G(12))*U,'三家名聲',11,SUBC)
     for n,v,y,w in BR:
         mm(im,(CP[0]+G(50))*U,(y+G(8))*U,n,10); ImageDraw.Draw(im).text(((CP[0]+G(102)+w)*U,(y+G(8))*U),str(v),font=FH(L(10)),fill=INKC,anchor='lm')
@@ -70,7 +71,7 @@ def ladder_card(im,top):
     return im
 def page_b():
     im,g,top,TAG,XB,TB_,ty=base7('名聲'); BS=[]
-    for i,(t,v,sub) in enumerate([('事務所等級','第 3 級 新銳經紀人','名聲 220／300，下一級開放第 1 位助理'),('口碑','風評不錯','阿雷和來應徵的人看這個'),('惡名','乾淨','做了多少黑事；不顯示數字'),('三家名聲','金獅 260＞你 220＞銀月 180','你衝前面他們也會漲快一點')]):
+    for i,(t,v,sub) in enumerate([('事務所等級','第 3 級 新銳經紀人','名聲 220／300，下一級開放第 1 位助理'),('口碑','風評不錯','阿雷和來應徵的人看這個'),('事務所的成就','4／30','點了看全部'),('三家名聲','金獅 260＞你 220＞銀月 180','你衝前面他們也會漲快一點')]):
         bx=(G(14),top+G(96)+i*G(112),G(LW-28),G(104)); pbox(g,*bx,WHITE,r=3,shadow=1); BS.append((t,v,sub,bx))
     tabbar(im,g,active='事務所')
     im=finish(im,g,[hud_text,lambda i:tab_text(i,'事務所')]); text7(im,TAG,XB,TB_,ty,'名聲')
@@ -83,7 +84,7 @@ def frame(im):
     fr=Image.new('RGBA',(OW+L(20),OH+L(20)),(0,0,0,0)); ImageDraw.Draw(fr).rounded_rectangle([0,0,fr.width,fr.height],radius=L(60),fill=(30,30,32,255))
     fr.paste(im,(L(10),L(10)),m); return fr
 ims=[frame(page_a()),frame(page_a(True)),frame(page_b())]
-TT=[('甲（推薦）：一頁放完','等級進度、口碑惡名兩把尺、三家比較、成就徽章'),('甲：點等級跳階梯小卡','15 級各叫什麼、要多少名聲、開放什麼'),('乙：一項一大塊往下滑','字大，但比較和成就要滑')]
+TT=[('甲（定案）：一頁放完','惡名不顯示；口碑一把尺、三家比較、成就徽章'),('甲：點等級跳階梯小卡','15 級各叫什麼、要多少名聲、開放什麼'),('乙：一項一大塊往下滑','字大，但比較和成就要滑')]
 fw=ims[0].width; W=fw*3+L(80); H=ims[0].height+L(100)
 sh=Image.new('RGBA',(W,H),(250,246,236,255)); D=ImageDraw.Draw(sh)
 for i,(a_,b_) in enumerate(TT):
