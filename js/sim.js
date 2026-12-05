@@ -139,7 +139,8 @@ function repAdd(v, why, quiet){
 function repFlush(){ const a = S.repAcc || {}; Object.keys(a).forEach(k => { if (Math.abs(a[k]) >= 1) { S.repLog = S.repLog || []; S.repLog.push({ d:S.day, v:Math.round(a[k] * 10) / 10, why:k + '（這一年）' }); if (S.repLog.length > 20) S.repLog.shift(); } }); S.repAcc = {}; }
 function earn(g, src){
   const h = H(); g *= (CLS[h.cls].gold || 1) * (1 + ch(h, 'gold'));
-  const mine = Math.round(g * S.cut / 100), his = Math.round(g) - mine;
+  const cut = src === 'hunt' ? 0 : src === 'self' ? 35 : src === 'board' ? 50 : src === 'biz' ? 70 : S.cut;   // v19.8（G2、F3）：打怪的錢全歸勇者；他自己接的事務所三成五、你幫他接的五五、你跑業務找來的七成
+  const mine = Math.round(g * cut / 100), his = Math.round(g) - mine;
   S.gold += mine; finAdd('cut', mine); h.wallet += his; h.earnToday = (h.earnToday || 0) + g;
   return mine;
 }
@@ -1040,7 +1041,7 @@ function heroPlan(){
   }
   if (S.queue.filter(it => it.kind !== 'rest').length >= 2 || S.queue.length >= Q_MAX) return;
   if (offline && pol === 'mine') return;   // v18.36（12/1 15:14 開發者「改」）：離線也自己接任務；「由我安排」離線不接
-  const p = .2 + dw(h, 'independence') * .3 + (hx(h, 'C') - .5) * .2 + (pol === 'free' ? .2 : pol === 'mine' ? -.15 : 0);
+  const p = ({ etf:.35, cert:.35, shop:.35, seiko:.1, health:.1 }[h.goal] ?? .2) + (h.wallet < 60 ? .25 : 0) + (hx(h, 'C') - .5) * .2 + (pol === 'free' ? .2 : pol === 'mine' ? -.15 : 0);   // v19.8（F3）：積極度看想要的人生；錢包快見底誰都變積極
   if (!chance(clamp(p, .03, .8))) return;
   let best = null, bs = .35;
   [...S.offers.map(o => [o, false]), ...S.agTasks.map(o => [o, true])].forEach(([o, ag]) => { if (o.D && ratio(h, o.D) * (h.overconf || 1) < .6) return;   // 明顯打不贏的不會挑
@@ -1148,7 +1149,7 @@ function resolveMission0(){
     if (o.boss || o.boss2 || o.rv) { giveChest(h, 2, 6, `打倒魔王後`); giveChest(h, 2, 6, `打倒魔王後`); gainKey(3, '打倒魔王'); }   // v18.6：寶箱、鑰匙
     else if (o.z >= 0 && !o.ag) { if (chance(.1)) gainMat(h, 's0', 1, null); const i0 = ri(0, 3); gainMat(h, o.z + '_' + i0, ri(1, 2), null); }   // v19.0：頭目拿掉，任務完成一成給普通卷軸、多給 1～2 個素材（E1）
     if (!(o.boss || o.boss2 || o.rv) && o.z >= 0 && chance(.6)) { giveChest(h, Math.min(2, rollChestT(o.z) + (d.i >= 1 ? 1 : 0)), o.z, `完成「${o.n}」`); gainKey(ri(1, 2)); }
-    const mine = o.reward ? earn(o.reward) : 0; gainExp(ZONES[o.z].exp * 8 * (o.D / zD(o.z)) * EXP_X);
+    const mine = o.reward ? earn(o.reward, o.biz ? 'biz' : o.by === 'hero' ? 'self' : 'board') : 0; gainExp(ZONES[o.z].exp * 8 * (o.D / zD(o.z)) * EXP_X);
     addFame(o.boss ? 80 : o.rescue ? 15 : [3, 8, 20][d.i]);
     adj('mood', 15 + dw(h, 'status') * 10); adj('trust', d.i === 2 ? 10 : 4); adj('stress', d.i === 2 ? 8 : 0); wishHook('mission');
     if ((o.boss || o.boss2 || o.rv) && typeof dropGear === 'function') dropGear(h, o.boss2 ? 6 : 2, 1);   // v19.6：魔王一定掉一件

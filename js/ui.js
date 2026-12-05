@@ -992,8 +992,9 @@ function evPage(){
 // ---------- 底部頁籤 ----------
 let sheetT = null, hexSel = null;
 const SUBS = {
-  hero:[['state', '狀態'], ['mind', '個性'], ['life', '生平'], ['charm', '寶物'], ['ppl', '人際'], ['ledger', '人情'], ['promise', '約定本'], ['gear', '裝備'], ['care', '照顧'], ['caravan', '商隊']],   // v19.0：書籤「勇者」＝原本的他＋人際（K4-0）   // v17.23：標籤縮短，手機上五個都放得下
-  quest:[['q', '任務']],   // v17.66：排程和接任務合成一頁
+  hero:[['state', '檔案'], ['gear', '裝備與寶物'], ['ppl', '人際'], ['album', '相簿'], ['promise', '約定本']],   // v19.8（K4-1）：5 頁；舊頁 mind／life／charm／care／caravan／ledger／pplall 留著從按鈕進去
+    // v19.0：書籤「勇者」＝原本的他＋人際（K4-0）   // v17.23：標籤縮短，手機上五個都放得下
+  quest:[['q', '委託'], ['sch', '排程'], ['biz', '跑業務'], ['book', '案件簿']],   // v19.8（K4-2）   // v17.66：排程和接任務合成一頁
   gear:[['mat', '素材'], ['pot', '藥水'], ['chest', '寶箱'], ['smith', '鐵匠'], ['proc', '加工'], ['shop', '商店']],   // v19.7（K4-4）：倉庫 6 個小標籤；原本的裝備、照顧、商隊先放在「勇者」（第 7 批照 K4-1 重做）   // v18.47：素材   // v17.59：「他自己買的」搬到勇者檔案生平
   office:[['main', '概況'], ['comp', '名聲'], ['fac', '設施'], ['wall', '歷代'], ['news', '近況']],   // v19.0：旗下藝人取消、對手只比名聲
   set:[['set', '設定']],
@@ -1159,9 +1160,10 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
   else $('shS').innerHTML = inTabs ? '' : (SUBS[sheetT] || []).length > 1 ? SUBS[sheetT].map(([k, n]) => `<button role="tab" data-s="${k}" class="${SS(k) ? 'on' : ''}">${n}${sheetT === 'quest' && subDot[k] && !SS(k) ? '<i></i>' : ''}</button>`).join('') : '';
   $('shS').querySelectorAll('[data-s]').forEach(b => b.onclick = () => { sub[sheetT] = b.dataset.s; B.scrollTop = 0; renderSheet(); });
   let html = '';
-  if (sheetT === 'hero') html += heroCard(h) + `<div class="ptabs intabs">${SUBS.hero.map(([k, n]) => `<button role="tab" data-s="${k}" class="pb ptab${SS(k) ? ' on' : ''}">${IC({ state:'心情', mind:'個性', life:'生平', charm:'寶物', ppl:'人際', ledger:'人情帳', promise:'排程', gear:'戰力', care:'照顧', caravan:'商隊' }[k], 2)}<span>${n}</span></button>`).join('')}</div>`;
+  if (sheetT === 'hero') html += heroCard(h) + `<div class="ptabs intabs">${SUBS.hero.map(([k, n]) => `<button role="tab" data-s="${k}" class="pb ptab${SS(k) ? ' on' : ''}">${IC({ state:'心情', mind:'個性', life:'生平', charm:'寶物', ppl:'人際', ledger:'人情帳', promise:'排程', gear:'戰力', album:'生平', care:'照顧', caravan:'商隊' }[k], 2)}<span>${n}</span></button>`).join('')}</div>`;
   if (SS('promise')) html += promiseView();   // v19.2：約定本（I8、K4-1f）
-  if (sheetT === 'hero' && SS('state')) {   // v17.69 狀態：心願、人生目標、看他現在的樣子
+  if (sheetT === 'hero' && SS('state')) html += heroFileView(h);   // v19.8（K4-1b）
+  if (sheetT === 'hero' && SS('state0')) {   // v17.69 狀態：心願、人生目標、看他現在的樣子
     const w = h.wish, wp = !w ? 0 : w.k === 'money' ? h.wallet / w.t : (w.k === 'zone' || w.k === 'cnt') ? w.p / w.t : w.k === 'steady' ? (S.day - Math.max(w.from || 0, S.planSet || -99)) / 10 : w.p ? 1 : 0;
     html += `<div class="pb ofc"><div class="ofr">${IC('心願', 2)}<b class="f16">${w ? esc(w.n) : '沒有特別的心願'}</b>${w ? `<span class="rsp"></span><span class="num s">${IC('時間', 1)}<b class="f14">${Math.max(0, w.until - S.day)} 月</b></span>` : ''}</div>${w ? `<span class="pbar"><i style="width:${clamp(wp * 100, 3, 100)}%;background:var(--gold)"></i></span>` : ''}</div>`;
     const tg = saveTarget(h), known = h.revealed || h.said === h.goal, showG = h.revealed ? h.goal : h.said;
@@ -1199,13 +1201,17 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
     html += out || `<div class="pb care f16 mu">目前沒有人情往來</div>`;
     if (helped.length) html += grp('幫忙', `${h.name}幫過的人`, helped.map(m => `<div class="lgr f14"><span>${esc(m.n)}</span><span class="rsp"></span><span class="mu">${ym(m.d)}</span></div>`));
   }
-  if (SS('ppl')) {   // v17.67：身邊新版：頭像一排四個、關係用愛心；點頭像跳小框
+  if (sheetT === 'hero' && SS('ppl')) html += heroPplView(h);   // v19.8（K4-1d）
+  if (sheetT === 'hero' && SS('album')) html += albumView(h);   // v19.8（K4-1e）
+  if (SS('pplall')) {   // v17.67：身邊新版：頭像一排四個、關係用愛心；點頭像跳小框
     const live = S.npcs.filter(n => n.alive).sort((a, b) => (b.id === h.partner) - (a.id === h.partner) || b.aff - a.aff), gone = S.npcs.filter(n => !n.alive).slice(-8);
     html += `<div class="pgrid2">` + live.map(n => { const r = relKind(n), sk = (n.sick || 0) > S.day;
       return `<button class="pb pt2 r-${r}" data-np="${n.id}"><span class="pa2" style="background:${roleBg(n)}">${pimg(n, sk ? 'sick' : 'normal')}${sk ? `<i class="psk">${IC('生病', 1)}</i>` : ''}</span><b>${esc(n.name)}</b><span class="hts">${relIcons(n)}</span></button>`; }).join('') + '</div>';
     if (gone.length) html += `<div class="f14 mu" style="margin:4px 2px 8px">已經不在：${gone.map(n => `${esc(n.name)}（${relWord(n)}）`).join('、')}</div>`;
   }
-  if (sheetT === 'quest') {   // v17.66：排程和挑任務合成一頁（design/ui/草圖_任務.png）
+  if (sheetT === 'quest' && SS('q')) html += questListView(h);   // v19.8（K4-2a）
+  if (sheetT === 'quest' && (SS('biz') || SS('book'))) html += `<div class="pb ofc f16 mu" style="text-align:center">${SS('biz') ? '跑業務' : '案件簿'}下一版做</div>`;
+  if (sheetT === 'quest' && SS('sch')) {   // v17.66：排程和挑任務合成一頁（design/ui/草圖_任務.png）
     const eta = etaList(), busyD = h.act === 'mission' ? Math.max(0, h.actDays) : (h.bedDays || 0) + (h.visit || 0) + (h.goneDays || 0), mo0 = S.day % 12;
     const qIc = it => it.kind === 'rest' ? '休息' : it.kind === 'ag' ? '事務所' : '任務';
     const zIc = i => i === 0 ? '休息' : ['草原', '森林', '荒地'][i - 1] || '危險';
@@ -1216,7 +1222,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
       if (!it) { top += `<button class="qslot em${qSel === 'add' && i === S.queue.length ? ' sel' : ''}" data-qs="add" aria-label="排進排程">${IC('加號', 3)}</button>`; continue; }
       const st = eta[i] - S.day, en = st + estDays(h, it) - 1, late = lateOf(i);
       top += `<button class="pb qslot ${it.kind === 'rest' ? 'b' : 'gn'}${qSel === i ? ' sel' : ''}${late ? ' late' : ''}" data-qs="${i}">${IC(qIc(it), 2)}<b>${esc(it.n.replace(/^升格考核：/, '考核：'))}</b><small>${(mo0 + st) % 12 + 1}${en > st ? '～' + ((mo0 + en) % 12 + 1) : ''}月</small></button>`; }
-    top += `</div>`;
+    top += `</div>`; const t0 = top.length;
     // 點了才出現的一行：排程格（往前移、刪除）、空格（休息、挑任務）、沒排程時去哪、自己接任務
     if (typeof qSel === 'number' && S.queue[qSel]) { const it = S.queue[qSel];
       top += `<div class="qact"><span class="f14">${esc(it.n)}${lateOf(qSel) ? ' <b class="cr">會趕不上期限</b>' : it.until ? ` · ${dueTxt(it.until)}` : ''}${it.by === 'hero' ? ` · ${pron(h)}自己排的` : ''}</span><span class="rsp"></span>${qSel ? `<button class="pb qib" data-q="up" data-i="${qSel}" aria-label="往前移">${IC('往上', 2)}</button>` : ''}<button class="pb qib" data-q="del" data-i="${qSel}" aria-label="刪除">${IC('刪除', 2)}</button></div>`; }
@@ -1225,12 +1231,14 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
       top += `<div class="qact wrap"><span class="f14 mu">沒排程時，每天去哪（${pron(h)}不一定會照做）</span><div class="qzs">${[-1, ...ZONES.slice(0, tz + 1).map((_, i) => i)].map(z => { const i = z + 1, d = z >= 0 ? danger(ratio(h, zD(z))) : null;
         return `<button class="pb qz${(S.plan || 0) === i ? ' g' : ''}" data-p="${i}">${IC(zIc(i), 2)}<b>${z >= 0 ? ZONES[z].n : '休息'}</b><span>${d ? Array.from({ length:d.i + 1 }, () => IC('危險', 1)).join('') : IC('體力', 1)}</span></button>`; }).join('')}</div></div>`; }
     if (qSel === 'auto') top += `<div class="qact wrap"><span class="f14 mu">${pron(h)}可以自己接任務嗎？</span><div class="qzs">${Object.keys(PN).map(k => `<button class="pb qz${pol === k ? ' g' : ''}" data-auto="${k}">${IC(PIC[k], 2)}<b>${PN[k]}</b></button>`).join('')}</div></div>`;
+    const acts = top.slice(t0);   // v19.8（K4-2b）：點格子出現的那一行，接在新排程表下面
     // 12 個月小條：綠＝任務、藍＝休息、灰＝臥床或不在；紅字＝這個月
     const cells = Array(12).fill('');
     for (let c = 0; c < Math.min(12, busyD); c++) cells[c] = h.act === 'mission' ? 'gn' : 'gy';
     S.queue.forEach((it, i) => { const st = eta[i] - S.day, en = st + estDays(h, it) - 1; for (let c = Math.max(0, st); c <= Math.min(11, en); c++) cells[c] = lateOf(i) ? 'rd' : it.kind === 'rest' ? 'b' : 'gn'; });
     top += `<div class="qcal">${cells.map((k, c) => `<span><i class="${k}"></i><small class="${c ? '' : 'cr'}">${(mo0 + c) % 12 + 1}</small></span>`).join('')}</div></div>`;
-    html += top + dutyCard(h);
+    html += schedView(h, acts) + dutyCard(h);
+    if (false) {
     // 挑任務
     if (typeof tmSweep === 'function') tmSweep();   // v18.52：限時／不限時標記（限時報酬 ×1.3）
     const F = S.takeF || 'all', all = [...S.agTasks.map(o => [o, true, 0]), ...S.offers.map(o => [o, false, 0]), ...S.queue.filter(it => it.kind !== 'rest').map(o => [o, o.kind === 'ag', 1])];
@@ -1240,7 +1248,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
     const list = all.filter(([o, ag]) => F === 'all' || (F === 'ag' ? ag : F === 'offer' ? !ag : due(o))).sort((x, y) => x[2] - y[2] || (x[0].until || 1e9) - (y[0].until || 1e9));
     html += list.length ? `<div class="qgrid2">${list.map(([o, ag, inQ]) => qCard2(h, o, ag, inQ)).join('')}</div>` : `<div class="pb care f16 mu">這一類目前沒有任務</div>`;
     if (typeof matReqView === 'function') html += matReqView(h);   // v18.48：素材委託
-  }
+  } }
   if (false) {
     html += `<div class="sec">事務所任務（替事務所賺名聲和代表作，${pron(h)}只拿一成）</div>`;
     if (!S.agTasks.length) html += '<div class="card k">目前沒有事務所任務，每 6 天會有新的</div>';
@@ -1255,7 +1263,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
     { const up = upkeep() + (S.loan ? Math.min(60, S.loan) : 0), mo = up > 0 ? Math.floor(Math.max(0, S.gold) / up) : 99;
       html += `<div class="g3"><span class="pb num"${TIPA('金幣')}>${IC('金幣', 2)}<b>${fmt(S.gold)}</b></span><span class="pb num cr"${TIPA('下降', '每月開銷', '每個月固定花掉的錢（含還債）')}>${IC('下降', 2)}<b>${fmt(up)}/月</b></span><span class="pb num${mo < 6 ? ' cr' : ''}"${TIPA('時間', '還能撐多久', '不賺錢的話，金庫還能付幾個月開銷')}>${IC('時間', 2)}<b>${mo >= 99 ? '很久' : mo + ' 月'}</b></span></div>`; }
     }
-    if (SS('gear')) html += shopView(h);
+    if (SS('gear')) html += sheetT === 'hero' ? heroGearView(h) : shopView(h);   // v19.8（K4-1c）
     if (SS('pot')) html += potView(h);   // v19.7（K4-4b）
     if (SS('chest')) html += chestView(h);   // v19.7（K4-4c）
     if (SS('shop')) html += storeView(h);   // v19.7（K4-4f）
@@ -1376,7 +1384,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${pushMsg ? `<div class="f14 dg">${esc(pushMsg)}</div>` : ''}
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v19.7</div>`;
+    html += `<div class="stFoot">勇者經紀人 v19.8</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });
@@ -1387,7 +1395,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
   B.querySelectorAll('[data-cv]').forEach(b => b.onclick = () => cvBuy(b.dataset.cv, +b.dataset.cp));
   B.querySelectorAll('[data-tf]').forEach(b => b.onclick = () => { S.takeF = b.dataset.tf; renderSheet(); });
   B.querySelectorAll('[data-qs]').forEach(b => b.onclick = () => { const v = b.dataset.qs;
-    if (v === 'pick') { qSel = null; renderSheet(); const f = $('qflt'); if (f) B.scrollTop = f.offsetTop - B.querySelector('.qsch').offsetHeight - 6; return; }
+    if (v === 'pick') { qSel = null; sub.quest = 'q'; B.scrollTop = 0; renderSheet(); return; }
     const k = /^\d+$/.test(v) ? +v : v; qSel = qSel === k ? null : k; renderSheet(); });
   B.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { sub.quest = b.dataset.go; B.scrollTop = 0; renderSheet(); });
   B.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { const o = S.offers.find(x => x.id === +b.dataset.o); if (o) openMission(o); });
@@ -1472,7 +1480,7 @@ function describe(h){
   const ps = h.perks.map(p => `「${PERKS[p].n}」${PERKS[p].d}`).join('；');
   return `${h.name}${a.join('，')}。<br><span class="k" style="font-size:12px">個性：${TRAITS[h.trait].n}——${TRAITS[h.trait].d}；${TRAITS[h.trait2].n}——${TRAITS[h.trait2].d}${ps ? '<br>特質：' + ps : ''}</span>`;
 }
-function buy(k){ if (k === 'recall') { tmRecall(); renderAll(); return; }   // v18.52：叫回來
+function buy(k){ if (typeof pageBtn === 'function' && /^(hf|hg|hp|al)_/.test(k) && pageBtn(k)) return; if (k === 'recall') { tmRecall(); renderAll(); return; }   // v18.52：叫回來
   if (/^(ck_|kfix|gs_|fg_|mt_)/.test(k)) { buy0(k); return; } const g0 = S.gold; buy0(k); finAdd('shop', S.gold - g0); }   // v18.47：寶箱、鐵匠、素材自己記帳（原本會再記一次「買裝備與照顧」）
 function buy0(k){
   const h = H();

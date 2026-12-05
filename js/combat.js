@@ -182,7 +182,7 @@ function monKilled(h, m, M, r, fx, side){
   if (chance(DROP_KEY)) gainKey(1);
   if (typeof gatherOne === 'function' && chance(.18)) gatherOne(h);   // v19.5（E1-1b）：打怪途中順便採（每天約 3～5 個）
   matKill(h, h.zone, M, { x:m.x, y:m.y });   // v18.47：掉素材、偶爾掉藥水
-  earn(g); gainExp(e * EXP_X);
+  earn(g, 'hunt'); gainExp(e * EXP_X);
   const s = hStats(h), heal = s.reg / 100; if (heal > 0 && h.hp < 1) { fx.heal = Math.round(Math.min(1 - h.hp, heal) * s.hp); h.hp = Math.min(1, h.hp + heal); }
   const gh = { x:m.x, y:m.y, z:m.z, ph:m.ph }; if (!fx.kill) fx.ghost = gh; else (fx.ghosts = fx.ghosts || []).push(gh); fx.kill = (fx.kill || 0) + 1; respawn(m, !offline); if (!side) h.target = null;
   if (h.wish && h.wish.k === 'zone' && h.zone === h.wish.z) h.wish.p++;

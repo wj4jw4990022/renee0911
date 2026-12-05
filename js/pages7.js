@@ -1,0 +1,72 @@
+// 勇者經紀人 · pages7.js：v19.8 勇者 5 頁、案子的委託和排程（K4-1b 第三版、K4-1c、K4-1d 甲、K4-1e 甲、K4-2a 甲、K4-2b 甲）
+'use strict';
+const sq10 = (v, c) => `<span class="sq10">${Array.from({ length:10 }, (_, i) => `<i class="${i < Math.round(v / 10) ? 'on' : ''}" style="${i < Math.round(v / 10) ? `background:${c}` : ''}"></i>`).join('')}</span>`;
+// ---------- 勇者 → 檔案：一個畫面放完，細節點了跳小卡；框裡的字置中 ----------
+function heroFileView(h){ const need = typeof expNeed === 'function' ? expNeed(h.lv) : 100, yrs = Math.floor((S.day - (h.joined ?? h.born)) / 12) + 1, km = S.day - h.born;
+  const okHex = k => km >= HEX_REVEAL[k] || (k === 'H' && h.revealed) || (h.hexEarly || []).includes(k), seen = Object.keys(HEX).filter(okHex).length;
+  const titles = Object.keys(S.ach || {}).length, hurt = h.bedDays > 0 ? `養傷中（還要 ${h.bedDays} 個月）` : h.health < 50 ? '身體不太好' : '沒事', scar = (h.perks || []).filter(p => PERKS[p] && PERKS[p].bad).map(p => PERKS[p].n);
+  const w = h.wish ? `${h.wish.n}${h.wish.t ? `（${Math.min(h.wish.p || 0, h.wish.t)}／${h.wish.t}）` : ''}` : '還沒有';
+  const goal = h.revealed ? `其實是：${GOALS[h.goal].n}` : `${h.name}說：${GOALS[h.said || h.goal].n}`;
+  return `<div class="pb ofc hf1"><span class="hfav">${pimg(h)}</span><div class="hfm"><div class="hfn"><b class="f22">${esc(h.name)}</b><span class="num s">${IC('金幣', 1)}<b>${fmt(h.wallet)}</b></span></div>${h.title ? `<span class="pb ns hft">${esc(h.title)}</span>` : ''}<small>人類・${esc(jobName(h))}・Lv ${h.lv}・${Math.floor(h.age)} 歲・第 ${yrs} 年</small>${sq10(clamp(h.exp / need * 100, 0, 100), '#5b8fd0')}</div></div>
+    <div class="pb ofc hf2"><div><div class="hfr"><span>體力</span>${sq10(h.sta, '#3c8c46')}</div><div class="hfr"><span>健康</span>${sq10(h.health, '#4a6a8a')}</div><div class="hfr"><span>傷病</span><b>${hurt}${scar.length ? `（${scar.join('、')}）` : ''}</b></div></div><div class="hfl"><small>最近</small><b>${moodTxt(h)}・${stressTxt(h)}</b></div></div>
+    <div class="pb ofc hf3">${[[`${h.name}怎麼看你`, trustTxt(h).replace(h.name, '')], ['心願', w], ['個性', `${TRAITS[h.trait].n}（主）・${TRAITS[h.trait2].n}（副）`], ['人生目標', goal], ['特點', (h.perks || []).filter(p => PERKS[p] && !PERKS[p].bad).map(p => PERKS[p].n).join('・') || '沒有']].map(([a, b]) => `<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div>
+    <div class="hf4"><button class="pb" data-b="hf_pw"><b>戰力 ${fmt(Math.round(power(h)))}</b><small>九種能力 ›</small></button><button class="pb" data-b="hf_hex"><b>內在 ${seen}/6</b><small>看出來的 ›</small></button><button class="pb" data-b="hf_ttl"><b>稱號 ${titles}</b><small>全部稱號 ›</small></button></div>
+    <div class="hf5"><button class="pb" data-b="hf_care">照顧 ›</button><button class="pb" data-b="hf_life">生平 ›</button><button class="pb" data-b="hf_charm">寶物 ›</button></div>`; }
+function statsPop(h){ const s = hStats(h), z = h.zone >= 0 ? h.zone : bestSafeZone();
+  const L = [['攻擊', Math.round(s.atk)], ['血量', Math.round(s.hp)], ['防禦', Math.round(s.df) + '%'], ['速度', Math.round(s.aspd) + '%'], ['爆擊', Math.round(s.cri) + '%'], ['閃避', Math.round(s.eva) + '%'], ['連擊', Math.round(s.cmb) + '%'], ['回復', Math.round(s.reg) + '%'], ['格擋', Math.round(s.blk) + '%']];
+  openPop(`<div class="f16" style="text-align:center;margin-bottom:8px">戰力 ${fmt(Math.round(power(h)))}（建議：${CELL_N[z][cellOf(z)]} ${fmt(Math.round(zD(z)))}）</div><div class="st9">${L.map(([a, b]) => `<span class="pb ns"><small>${a}</small><b>${b}</b></span>`).join('')}</div><div class="f14 mu" style="text-align:center;margin-top:8px">裝備、寶物、等級、年紀都會影響</div>`, '九種能力', '戰力'); }
+function hexPop(h){ const km = S.day - h.born, ok = k => km >= HEX_REVEAL[k] || (k === 'H' && h.revealed) || (h.hexEarly || []).includes(k);
+  openPop(`<div class="pb ofc mtb">${Object.keys(HEX).map(k => `<div><span>${HEX[k].n}</span><b>${ok(k) ? `${hexWord(k, h.hex[k])}：${h.hex[k] >= 60 ? HEX_TXT[k].hiE : h.hex[k] <= 40 ? HEX_TXT[k].loE : '兩種情況都可能'}` : `？（再相處 ${Math.max(1, HEX_REVEAL[k] - km)} 個月看得出來）`}</b></div>`).join('')}</div>
+    <div class="pb ofc mtb">${(h.des || []).map((k, i) => `<div><span>在乎的事 ${i + 1}</span><b>${km >= DES_REVEAL[i] || i < (h.desEarly || 0) ? `${DESIRES[k].n}：${DES_FX[k] || DESIRES[k].d}` : '？（許心願、聊心事時會知道）'}</b></div>`).join('')}</div>`, '內在', '個性'); }
+// ---------- 勇者 → 裝備與寶物：8 格只放圖示（外框照稀有度、強化等級＝外側下角金色小牌）；帶著的寶物 3 格；下面鐵匠、寶物庫、能力 ----------
+function heroGearView(h){ const g = gearOf(h), slot = (s, side) => { const it = g[s]; return `<button class="pb ns ges ${side}" data-b="hg_s_${s}" style="${it ? `box-shadow:inset 0 0 0 3px ${ICOL[it.c].c}` : 'opacity:.55'}">${it ? gearImg(h, s, it, 40) : `<img src="${gearURL(icKey(h, s), null)}" width="40" height="40" style="image-rendering:pixelated;opacity:.35" alt="">`}${it && it.f ? `<b class="gef">+${it.f}</b>` : ''}</button>`; };
+  const L = ['head', 'body', 'hand', 'foot'], R = ['w', 'sub', 'acc', 'acc2'].filter(s => s !== 'sub' || subOf(h));
+  const ch = (h.charms || []).slice(0, CHARM_MAX);
+  return `<div class="pb ofc gdoll"><div class="gcol">${L.map(s => slot(s, 'l')).join('')}</div><div class="gmid"><span class="gbig">${pimg(h)}</span><button class="pb" data-b="hf_pw"><b class="f16">戰力 ${fmt(Math.round(power(h)))}</b></button></div><div class="gcol">${R.map(s => slot(s, 'r')).join('')}</div></div>
+    <div class="pb ofc"><div class="f14 mu" style="text-align:center">帶著的寶物（在村子裡才能換）</div><div class="gtr">${[0, 1, 2].map(i => { const k = ch[i], T0 = k && TREASURES[k]; return T0 ? `<button class="pb ns gtc" data-b="hf_charm" title="${esc(T0.n)}">${IC('寶物', 2)}<small>${esc(T0.n)}</small></button>` : `<button class="pb ns gtc e" data-b="hf_charm">＋</button>`; }).join('')}</div></div>
+    <div class="hf4"><button class="pb" data-b="hg_smith"><b>鐵匠</b><small>強化・打造 ›</small></button><button class="pb" data-b="hf_charm"><b>寶物庫</b><small>換寶物 ›</small></button><button class="pb" data-b="hf_pw"><b>能力</b><small>九種能力 ›</small></button></div>`; }
+// ---------- 勇者 → 人際：上面家人戀人、馬；下面認識的人（交情好的排前面） ----------
+const affWord = n => n.role === 'rival' ? ['cr', '勁敵'] : n.aff >= 85 ? ['cp', '摯友'] : n.aff >= 65 ? ['cg', '好朋友'] : n.aff >= 40 ? ['cb', '朋友'] : ['mu', '認識'];
+function heroPplView(h){ const mate = h.partner ? npc(h.partner) : null, hs = h.horse;
+  const ppl = S.npcs.filter(n => n.alive && !n.gone && n.id !== h.partner && n.role !== 'fan2').sort((a, b) => b.aff - a.aff), top = ppl.slice(0, 7);
+  return `<div class="hp2"><div class="pb ofc hpc"><small>家人・戀人</small>${mate ? `<span class="hpa">${pimg(mate)}</span><b class="f16">${esc(mate.name)}</b><span class="pb ns etag ${h.married ? 'p' : 'r'}">${h.married ? '結婚了' : '交往中'}</span><small>${esc(mate.title || '')}</small>` : `<b class="f14 mu">還沒有</b>`}</div>
+    <div class="pb ofc hpc"><small>${esc(h.name)}的馬</small>${hs ? `<span class="hpa">${typeof ART !== 'undefined' ? IC('商隊', 3) : ''}</span><b class="f16">${esc(hs.name || '馬')}</b><span class="pb ns etag g">${(hs.bond || 0) >= 100 ? '心意相通' : (hs.bond || 0) >= 50 ? '默契' : '還在熟悉'}</span><small>${hs.by === 'you' ? '你送的' : '自己買的'}</small>` : `<b class="f14 mu">還沒有馬</b>`}</div></div>
+    <div class="pb ofc"><div class="f14 mu" style="text-align:center">認識的人（交情好的排前面）</div><div class="hpg">${top.map(n => { const [c, t] = affWord(n); return `<button class="pb ns hpp" data-b="hp_n_${n.id}"><span class="hpa">${pimg(n)}</span><small>${esc(n.name)}</small><span class="pb ns etag ${c}">${t}</span></button>`; }).join('')}${ppl.length > 7 ? `<button class="pb ns hpp" data-b="hp_all"><small>還有</small><b>${ppl.length - 7} 人 ›</b></button>` : ''}</div></div>
+    <div class="hf4 two"><button class="pb" data-b="hp_all"><b>全部 ${ppl.length} 人</b><small>照交情排 ›</small></button><button class="pb" disabled><b>約朋友來</b><small>交誼廳 2 級起 ›</small></button></div>`; }
+// ---------- 勇者 → 相簿：像翻真的相簿，一頁 6 張 ----------
+let ALBP = null;
+function albumView(h){ const L = (typeof albLoad === 'function' ? albLoad() : []).filter(p => p.g === (h.gen || S.gen)), pages = Math.max(1, Math.ceil(L.length / 6)); if (ALBP == null || ALBP >= pages) ALBP = pages - 1;
+  const pg = L.slice(ALBP * 6, ALBP * 6 + 6), when = d => `第 ${Math.floor(d / 12) + 1} 年 ${['冬', '冬', '春', '春', '春', '夏', '夏', '夏', '秋', '秋', '秋', '冬'][d % 12]}`;
+  return `<div class="pb ofc albg">${pg.map(p => `<div class="pb ns alc">${p.img ? `<img src="${p.img}" alt="" style="image-rendering:pixelated">` : `<span class="alph">${pimg(h)}</span>`}<b>${esc(p.t || '')}</b><small>${when(p.d || 0)}</small></div>`).join('') || `<div class="f14 mu" style="grid-column:1/-1;text-align:center">還沒有照片。重要的時刻會自己記下來</div>`}</div>
+    <div class="alnav"><button class="pb" data-b="al_p" ${ALBP > 0 ? '' : 'disabled'}>‹</button><div><b class="f16">第 ${ALBP + 1} 頁／共 ${pages} 頁</b><small>共 ${L.length} 張・最新的在最後一頁</small></div><button class="pb" data-b="al_n" ${ALBP < pages - 1 ? '' : 'disabled'}>›</button></div>`; }
+// ---------- 案子 → 委託：難度簡單綠、普通金、困難紅；強敵委託金框 ----------
+function questListView(h){ if (typeof tmSweep === 'function') tmSweep(); cellTagAll();
+  const all = [...S.offers.map(o => [o, false]), ...S.agTasks.map(o => [o, true])], want = (S.wantQ || []).map(x => x.o.id);
+  const card = ([o, ag]) => { const d = o.D ? danger(ratio(h, o.D)) : null, tk = typeof tmKind === 'function' ? tmKind(o) : null, Z = o.z >= 0 ? ZONES[o.z] : null, hard = o.boss || o.boss2 || o.hard || (o.cell === 3 && /精英|強敵/.test(o.n));
+    return `<button class="pb ns qk${hard ? ' hard' : ''}" ${ag ? `data-ag="${o.id}"` : `data-o="${o.id}"`}>${want.includes(o.id) ? `<span class="qkw">${esc(h.name)}想接</span>` : ''}<span class="qki">${Z ? `<img src="${matSrcURL(matKey(o.z, 3)) || ''}" width="28" height="28" style="image-rendering:pixelated" alt="">` : IC('任務', 2)}</span>
+      <div class="qkm"><b>${esc((o.n || '').replace(/^[^：]*：/, ''))}</b><small>${Z ? (o.cell != null ? CELL_N[o.z][o.cell] : Z.n) : '村子'}</small></div>
+      <div class="qkb"><span class="qkt">${tk === 'timed' ? `限時 ${Math.max(1, o.days || 1)} 月` : tk === 'open' ? '不限時' : `約 ${Math.max(1, o.days || 1)} 月`}</span>${d ? `<span class="qkd d${d.i}">${['簡單', '普通', '困難'][d.i]}</span>` : '<span class="qkd d0">不用打</span>'}<b>${IC('金幣', 1)}${fmt(ag ? o.gold || 0 : o.reward || o.gold || 0)}</b></div></button>`; };
+  return `<div class="smz"><button class="pb g">公會</button>${[...Array(Math.min(6, topZ()) + 1).keys()].slice(1).map(z => `<button class="pb" disabled title="據點委託板還沒開">${OUTPOST_N[z]}</button>`).join('')}</div>
+    <div class="qkg">${all.map(card).join('') || '<div class="pb ofc f14 mu" style="grid-column:1/-1;text-align:center">目前沒有委託</div>'}</div>
+    <div class="f14 mu" style="text-align:center">每個月換新・你幫${esc(h.name)}接的五五分・${esc(h.name)}自己接的事務所拿三成五</div>${typeof matReqView === 'function' ? matReqView(h) : ''}`; }
+const OUTPOST_N = ['', '獵人小屋', '綠洲營地', '礦工營地', '小漁港', '山屋', '前線堡壘'];
+// ---------- 案子 → 排程：上面三種模式；一格＝一個月，條＝那段在做什麼（藍＝工作、綠＝休假、紫＝約定） ----------
+function schedView(h, acts){ const pol = S.autonomy || 'ask', PN = { mine:'由我安排', ask:'先問我', free:'放手' }, PD = { mine:`由我安排：${h.name}不會自己接案`, ask:`先問我：${h.name}想接的會先來問你，你點頭才去`, free:`放手：${h.name}自己決定接什麼` };
+  const eta = etaList(), mo0 = S.day % 12, cells = Array.from({ length:12 }, () => ({ t:'', c:'', i:null, ic:'' }));
+  const busy = h.act === 'mission' ? Math.max(0, h.actDays) : (h.bedDays || 0);
+  for (let c = 0; c < Math.min(12, busy); c++) Object.assign(cells[c], { t:h.act === 'mission' && h.mission ? h.mission.n.replace(/^[^：]*：/, '') : '養傷', c:h.act === 'mission' ? 'w' : 'g' });
+  S.queue.forEach((it, i) => { const st = eta[i] - S.day, en = st + Math.max(1, estDays(h, it)) - 1; for (let c = Math.max(0, st); c <= Math.min(11, en); c++) Object.assign(cells[c], { t:it.kind === 'rest' ? '休假' : it.n.replace(/^[^：]*：/, ''), c:it.kind === 'rest' ? 'g' : 'w', i }); });
+  const ev = (m, t, ic) => { const c = (m - mo0 + 12) % 12; if (!cells[c].t) Object.assign(cells[c], { t, ic }); else if (!cells[c].ic) cells[c].ic = ic; };
+  ev(h.born % 12, `${h.name}的生日`, '心願'); ev(4, '賽馬大會', '商隊'); ev(10, '拍賣會', '金幣'); if (S.tour && S.tour.y === curY()) { ev(6, '武鬥大會報名', '對手'); ev(8, '武鬥大會', '對手'); }
+  (S.prom || []).filter(p => !p.st && p.until - S.day < 12).forEach(p => { const c = clamp(p.until - S.day, 0, 11); if (!cells[c].t) Object.assign(cells[c], { t:'約定：' + p.t.slice(0, 6), c:'p' }); else cells[c].c = cells[c].c || 'p'; });
+  const sea = m => ['冬', '冬', '春', '春', '春', '夏', '夏', '夏', '秋', '秋', '秋', '冬'][m];
+  return `<div class="smt">${Object.keys(PN).map(k => `<button class="pb${pol === k ? ' g' : ''}" data-auto="${k}">${PN[k]}</button>`).join('')}</div><div class="f14 mu" style="text-align:center;margin-bottom:8px">${PD[pol]}</div>
+    <div class="scal">${cells.map((x, c) => { const m = (mo0 + c) % 12, wait = x.i != null && S.queue[x.i] && S.queue[x.i].by === 'hero' && !S.queue[x.i].agreed;
+      return `<button class="pb ns scl${c === 0 ? ' now' : ''}${qSel === x.i && x.i != null ? ' sel' : ''}" data-qs="${x.i != null ? x.i : c === 0 ? 'none' : 'add'}">${c === 0 ? '<span class="scn">現在</span>' : ''}${wait ? '<span class="scw">等你點頭</span>' : ''}<small>${sea(m)} ${m + 1} 月</small>${x.ic ? IC(x.ic, 2) : ''}<b>${esc(x.t || '')}</b>${x.c ? `<i class="scb ${x.c}"></i>` : ''}</button>`; }).join('')}</div>
+    <div class="f14 mu" style="text-align:center">藍＝${esc(h.name)}的工作　綠＝休假　紫＝約定　點空的月份排休息或挑委託</div>${acts}`; }
+function pageBtn(k){ const h = H(), [a, b, c] = k.split('_');
+  if (a === 'hf') { if (b === 'pw') return statsPop(h), true; if (b === 'hex') return hexPop(h), true; if (b === 'ttl') { sub.hero = 'life'; S.lifeT = 'ach'; renderSheet(); return true; } sub.hero = b; renderSheet(); return true; }
+  if (a === 'hg') { if (b === 's') { gearPop(c); return true; } if (b === 'smith') { openSheet('gear', 'smith'); return true; } }
+  if (a === 'hp') { if (b === 'n') { openNpcPop(k.slice(5)); return true; } if (b === 'all') { sub.hero = 'pplall'; renderSheet(); return true; } }
+  if (a === 'al') { ALBP += b === 'n' ? 1 : -1; renderSheet(); return true; }
+  return false; }

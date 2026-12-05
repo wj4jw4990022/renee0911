@@ -867,7 +867,7 @@ function pickHero(i){
   say(`你好！我是${h.name}，${CLS[h.cls].n}。聽說你會幫我安排一切？請多指教！`);
   ask('hello', '我們先從草原開始，可以嗎？', ['當然，慢慢來', '嗯', '別廢話，賺錢要緊'], {}, 2);
   S.plan = 1; save(); renderFeed(); renderAll();
-  if (typeof wipeNow !== 'undefined' && wipeNow) openPop(`<div class="f16" style="line-height:1.7">v19.7 改版第 6 批之三：倉庫整理成 6 個小標籤（素材、藥水、寶箱、鐵匠、加工、商店）；藥水分小中大（小的商店買、中大用草藥請診所做），放事務所的藥水櫃再給阿雷；寶箱不再開出裝備，改開金幣、素材包、卷軸、精英素材、方塊、寶物；木箱不用鑰匙，鑰匙斷了不能修；方塊可以重擲裝備的附帶能力；商店賣小藥水、卷軸、禮物和便當。原本的裝備、照顧、商隊先放在「勇者」書籤裡。<br>舊的進度已經收起來（設定 › 存檔看得到），這一局從頭開始。</div>`, '新版本', IC('驚嘆', 2), true);
+  if (typeof wipeNow !== 'undefined' && wipeNow) openPop(`<div class="f16" style="line-height:1.7">v19.8 改版第 7 批：勇者頁改成 5 頁（檔案、裝備與寶物、人際、相簿、約定本），檔案一個畫面看完，戰力、內在、稱號點了跳小卡；案子頁分成委託、排程（跑業務、案件簿下一版做）；委託分錢改成：你幫勇者接的五五分、勇者自己接的事務所拿三成五、打怪的錢全歸勇者。存檔重新開始。</div>`, '新版本', IC('驚嘆', 2), true);
 }
 // v18.44：體力、魔力藥水圖示（kenney-tiny-dungeon 09_06 綠、09_08 藍；血量藥水沿用「照顧」的紅藥水）
 if (typeof ART !== 'undefined' && ART.ui) Object.assign(ART.ui, {
