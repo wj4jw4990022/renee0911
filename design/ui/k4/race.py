@@ -43,8 +43,9 @@ def page_a():
     for (r,y) in L_:
         x=TR[0]+G(40)+int((TR[2]-G(110))*r[3])
         h=hcol(HC[r[2]]); h=h.resize((L(48),int(L(48)*h.height/h.width)),Image.NEAREST)
-        im.alpha_composite(h,(int(x*U-h.width/2),int((y+G(44))*U-h.height)))
-        paste_c(im,face(r[0],L(22)),(x+G(2))*U,(y+G(12))*U)
+        hx=int(x*U-h.width/2); hy=int((y+G(44))*U-h.height)
+        f=face(r[0],L(24)); f=f.crop((0,0,f.width,int(f.height*0.72)))   # 只露腰以上，像坐在馬背上
+        im.alpha_composite(h,(hx,hy)); im.alpha_composite(f,(int(hx+h.width*0.42-f.width/2),int(hy+h.height*0.40-f.height)))
         ImageDraw.Draw(im).text(((TR[0]+G(8))*U,(y+G(24))*U),str(RUN.index(r)+1),font=FH(L(11)),fill=WHITE,stroke_width=L(1),stroke_fill=OUTC,anchor='lm')
         if r[0]=='he': ImageDraw.Draw(im).rectangle([(x-G(14))*U,(y+G(46))*U,(x+G(18))*U,(y+G(47))*U],fill=P('#5ca0e8'))
     mm(im,(fx+G(6))*U,(TR[1]-G(0))*U,'終點',9,'white',stroke=L(1))
