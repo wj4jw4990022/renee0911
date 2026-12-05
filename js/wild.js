@@ -71,8 +71,8 @@ function drawUnder(z, now, L, R){ const Z = ZONES[z], [x0, , x1] = Z.rect0, top 
   // 入口那層最左邊：據點＋安全點（草藥田＋低柵欄）
   const put = (nm, x) => { const F = BFRONT[nm], im = BFIMG[nm]; if (F && im && im.complete) ctx.drawImage(im, Math.round(x), RY0 + 4 - F[1]); return F ? F[0] : 0; };
   if (x0 < R && x0 + 240 > L) { let x = x0 + 2; if (OUTPOST[z]) x += put(OUTPOST[z], x) + 6; put(SAFEP[z], x); }
-  if (z === 0) Object.keys(FORKK).forEach(k => { const sx = Math.round(forkX(k)), yb = RY0 + 6, yt = RY0 - 34;   // v19.16：往上延伸的小土路（下寬上窄）＋右邊木牌
-    for (let y = yt; y <= yb; y += 2) { const w = Math.round(3 + (y - yt) / (yb - yt) * 9); ctx.fillStyle = WC.ol; ctx.fillRect(sx - w - 2, y, w * 2 + 4, 2); ctx.fillStyle = '#c79a5a'; ctx.fillRect(sx - w, y, w * 2, 2); }
+  if (z === 0) Object.keys(FORKK).forEach(k => { const sx = Math.round(forkX(k)), yb = RY0 + 6, yt = RY0 - 22;   // v19.16：往上延伸的小土路（下寬上窄）＋右邊木牌
+    for (let y = yt; y <= yb; y += 2) { const f = (y - yt) / (yb - yt), w = Math.round(2 + f * 8); ctx.globalAlpha = .35 + f * .65; ctx.fillStyle = '#d9b27a'; ctx.fillRect(sx - w, y, w * 2, 2); ctx.fillStyle = '#b8895a'; ctx.fillRect(sx - w, y, 1, 2); ctx.fillRect(sx + w - 1, y, 1, 2); } ctx.globalAlpha = 1;   // v19.29：小路淡一點、越遠越淡，不畫深色外框（原本像三個尖帳篷）
     const px = sx + 16; ctx.fillStyle = WC.ol; ctx.fillRect(px - 2, RY0 - 14, 4, 18); ctx.fillStyle = '#8a5a36'; ctx.fillRect(px - 1, RY0 - 13, 2, 16);
     ctx.fillStyle = WC.ol; ctx.fillRect(px - 9, RY0 - 20, 18, 9); ctx.fillStyle = '#c0783c'; ctx.fillRect(px - 7, RY0 - 18, 14, 5); ctx.fillStyle = '#8a4a26'; ctx.fillRect(px - 5, RY0 - 16, 10, 1);
     nameTag(ctx, '往' + FORK_N[k], sx, yt - 2, 'npc'); }); }

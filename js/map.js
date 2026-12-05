@@ -2,9 +2,11 @@
 // 這幾個檔案共用同一個全域範圍，要照 index.html 裡的順序載入
 'use strict';
 // ================= 地圖 =================
-const cv = $('cv'), ctx = cv.getContext('2d');
+const cv = $('cv'), ctx = cv.getContext('2d'); let HERO_SCR = null;
 cv.addEventListener('click', e => { $('alerts').classList.remove('open'); $('bell').classList.remove('open'); const r = cv.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * 360, sy = (e.clientY - r.top) / r.height * SH;
-  if (performance.now() - V.noClick < 350) return; if (pipHit()) return; if (vilMiniHit(sx, sy)) return; mapClick(cam.x + (sx - 180) / cam.z, cam.y + (sy - SH / 2) / cam.z); });
+  if (performance.now() - V.noClick < 350) return; if (pipHit()) return;
+  { const px = (e.clientX - r.left) * cv.width / r.width, py = (e.clientY - r.top) * cv.height / r.height; if (HERO_SCR && performance.now() - HERO_SCR.at < 400 && Math.hypot(px - HERO_SCR.x, py - HERO_SCR.y) < HERO_SCR.r && typeof openCmd === 'function' && !heroHidden(H())) { openCmd(); return; } }   // v19.29：照畫面上他的位置判斷有沒有點到他（村子上面幾層、樓梯上原本點不到）
+  if (vilMiniHit(sx, sy)) return; mapClick(cam.x + (sx - 180) / cam.z, cam.y + (sy - SH / 2) / cam.z); });
 let mons = [];
 // v17.36：每區 4 隻，區域橫切成 4 格、一隻一格，不會擠在一起（打倒的那隻重生前看不到，所以畫面上通常 3～4 隻）
 const MON_N = 4;
@@ -438,7 +440,7 @@ cv.addEventListener('pointerup', vEnd); cv.addEventListener('pointercancel', vEn
 const VC = { sky0:'#9fd0f0', sky1:'#cfe9f7', mt:'#a9bcd6', mt2:'#bfcfe2', g:'#74c058', g2:'#5aa645', gd:'#3f8a3a', dirt:'#c79a5a', dirt2:'#a8774a', st:'#b9b4ad', st2:'#9c968e', ol:'#3f2631', tree:'#4f9a48', tree2:'#3c7d3b' };
 const tierX = t => t === 0 ? [0, VW] : t === 1 ? [Math.min(...VSLOTS.filter(b => b.t === 1).map(b => b.x)) - 60, Math.max(...VSLOTS.filter(b => b.t === 1).map(b => b.x + b.w)) + 40] : [Math.min(...VSLOTS.filter(b => b.t === 2).map(b => b.x)) - 40, VSTAIR[1].hi + 34];
 const TIERX = [0, 1, 2].map(tierX);
-function vilSky(now){ const y0 = VTOP - 120, y1 = V_BASE + VOFF[2]; const g = ctx.createLinearGradient(0, y0, 0, y1 + 60); g.addColorStop(0, VC.sky0); g.addColorStop(1, VC.sky1); ctx.fillStyle = g; ctx.fillRect(-20, y0, VW + 40, VH - y0);
+function vilSky(now){ const y0 = VTOP - 120, y1 = V_BASE + VOFF[2]; const g = ctx.createLinearGradient(0, y0, 0, y1 + 60); g.addColorStop(0, VC.sky0); g.addColorStop(1, VC.sky1); ctx.fillStyle = g; ctx.fillRect(-20, y0, WW + 40, VH - y0);   /* v19.29：天空往右鋪到整張地圖（原本只到村子尾巴，村口到草原之間上面沒畫，露出深色底） */ ctx.fillStyle = '#4a352e'; ctx.fillRect(VW - 20, VH, ZONES[0].rect0[0] - VW + 24, 3 * DH + 400);   /* 村口到草原之間的地底也補土色 */
   ctx.fillStyle = VC.mt; ctx.beginPath(); ctx.moveTo(-20, y1); for (let x = -20; x <= VW + 40; x += 120) ctx.lineTo(x + 60, y1 - 70 - (x * 37 % 50)), ctx.lineTo(x + 120, y1 - 20); ctx.lineTo(VW + 40, VH); ctx.lineTo(-20, VH); ctx.fill();
   ctx.fillStyle = '#fff'; [[60, 40], [330, 24], [620, 46], [900, 30]].forEach(([x, dy]) => { const cx = (x - now / 900) % (VW + 80) + 40, cy = VTOP + dy; ctx.fillRect(cx, cy, 26, 6); ctx.fillRect(cx + 5, cy - 4, 15, 4); }); }
 function vilTrees(x0, x1, y){ for (let x = x0; x < x1; x += 13) { const hh = 18 + (x * 7 % 9); ctx.fillStyle = VC.tree2; ctx.fillRect(x + 5, y - 3, 3, 4); ctx.fillStyle = (x / 13 | 0) % 2 ? VC.tree : VC.tree2; ctx.beginPath(); ctx.moveTo(x + 6.5, y - hh); ctx.lineTo(x + 13, y - 2); ctx.lineTo(x, y - 2); ctx.fill(); } }
@@ -671,6 +673,8 @@ function drawWeather(now){
 const cam = { x:180, y:135, z:1, t:0 }, ZOOM = 2.5;   // v17.1：鏡頭拉近一點
 let SH = 270;
 function fitCanvas(){ const cw = cv.clientWidth, ch = cv.clientHeight; if (!cw || !ch) return; const d = Math.min(2, window.devicePixelRatio || 1), W = Math.round(cw * d), Hc = Math.round(ch * d); if (cv.width !== W || cv.height !== Hc) { cv.width = W; cv.height = Hc; } SH = 360 * ch / cw; }
+function scnFade(){ if (offline) return; let d = $('scnFade'); if (!d) { d = document.createElement('div'); d.id = 'scnFade'; d.style.cssText = 'position:absolute;inset:0;background:#12161f;pointer-events:none;z-index:4;opacity:0'; cv.parentElement.appendChild(d); }
+  d.style.transition = 'none'; d.style.opacity = '1'; void d.offsetWidth; d.style.transition = 'opacity .45s ease-out'; d.style.opacity = '0'; }   // v19.29：換場景暗一下
 function camTarget(h, view, hm){
   return worldCam(h, hm, performance.now());   // v17.11：整條路
   const zf = Math.max(1, SH / 270);   // 至少要把畫面塞滿
@@ -682,7 +686,9 @@ function drawMap(now){
   fitCanvas(); BLD_LIT.length = 0;
   const h = H(), W = 360, Hh = SH, view = curView(), hm = heroMap(h), sc = cv.width / 360;
   const dt = Math.min(.1, (now - (cam.t || now)) / 1000); cam.t = now; vilTick(dt, now); scnTick(dt, now); elxTick(now, dt); bubbleTick(now);
-  const [tx, ty, tz] = camTarget(h, view, hm), k = cam.snap ? 1 : 1 - Math.exp(-dt * 3.5); cam.snap = 0;
+  const [tx, ty, tz] = camTarget(h, view, hm);
+  { const side = tx < VW + 60 ? 'v' : 'w', big = (cam.tz && Math.abs(tz - cam.tz) / cam.tz > .2) || (cam.ty != null && Math.abs(ty - cam.ty) > 40 && Math.abs(cam.y - ty) > 40); if (((cam.side && cam.side !== side) || big) && !(V.drag && V.drag.moved)) { cam.snap = 1; scnFade(); } cam.side = side; cam.tz = tz; cam.ty = ty; }   // 鏡頭遠近一下子要變很多也算換場景   // v19.29：村子⇄野外換場景——畫面暗一下、鏡頭直接跳到新場景（原本慢慢拉，中間會拍到地圖外沒畫的地方）
+  const k = cam.snap ? 1 : 1 - Math.exp(-dt * 3.5); cam.snap = 0;
   cam.z += (tz - cam.z) * k; cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
   if (V.drag && V.drag.moved) cam.x = V.pan;
   const MW = WW, MY0 = cam.x < VW + 60 ? VTOP : 0, MH = cam.x < VW + 60 ? VH : RY1 + 3 * DH + 30, hw = 180 / cam.z, hh0 = SH / 2 / cam.z; cam.x = clamp(cam.x, hw, MW - hw); cam.y = hh0 * 2 >= MH - MY0 ? (MH + MY0) / 2 : clamp(cam.y, MY0 + hh0, MH - hh0);
@@ -705,6 +711,7 @@ function drawMap(now){
       if (view === 'vil' && vCarry()) drawCarry(now, Math.round(hx0), Math.round(hy0));
       RIDE_FRONT = null; RIDE_HA = 1; const ride = view === 'vil' ? 0 : drawRide(now, h, Math.round(hx0), Math.round(hy0));   // v17.12：馬、驛馬車、傳送陣
       ctx.globalAlpha = h.alpha * vfa * RIDE_HA;
+      { const t = ctx.getTransform(), Y = Math.round(hy0) - 8; HERO_SCR = { x:t.a * Math.round(hx0) + t.e, y:t.d * Y + t.f, r:18 * t.a, at:now }; }   // v19.29：記住他畫在畫面哪裡（村子、野外都記），點他用這個判斷
       const am = view === 'vil' && !lying ? arenaMode(h) : null, pm = view === 'vil' && !lying && !am ? plazaPose(h, now) : null;
       if (pm) { drawSprite(ctx, h, Math.round(hx0), Math.round(hy0) - pm.hop, false, now, { moving:false, left:pm.left, expr:pm.expr || 'happy', noEmo:!!pm.expr }); if (pm.hand) pm.hand(Math.round(hx0), Math.round(hy0)); }   // v17.51：代言、綜藝、見粉絲
       else if (am && am.fight) { const R = arenaRound(now, am.kind); let ox = 0; if (R.p > .1 && R.p < .38) ox = 3;   // v17.49：鬥技場：踏步揮擊；對手回擊時後退＋閃

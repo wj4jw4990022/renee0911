@@ -148,6 +148,7 @@ function cmdOptions(h){
   return [['file', '檔案', '個性']];
 }
 function heroScr(){ const h = H(); if (!h || heroHidden(h)) return null; let p;
+  if (typeof HERO_SCR !== 'undefined' && HERO_SCR && performance.now() - HERO_SCR.at < 400) return { x:HERO_SCR.x * cv.clientWidth / cv.width, y:HERO_SCR.y * cv.clientHeight / cv.height };   // v19.29：照畫面上實際的位置
   if (heroMap(h) === 'vil') { if (V.x == null || V.inside) return null; const vp = villagePos(h); p = [vp[0], vp[1] - 9]; } else p = [h.x, h.y - 8];
   const k = cv.clientWidth / 360; return { x:(180 + (p[0] - cam.x) * cam.z) * k, y:(SH / 2 + (p[1] - cam.y) * cam.z) * k }; }
 function closeHMenu(){ const m = $('hmenu'); if (m) m.remove(); }
@@ -155,7 +156,8 @@ function openCmd(){
   closeHMenu(); const h = H(), ops = cmdOptions(h), pt = heroScr(); if (!pt) { openSheet('hero', 'state'); return; }
   const st = $('mapw'), W = st.clientWidth, z = UIZ, m = document.createElement('div'); m.className = 'hmenu'; m.id = 'hmenu';
   const half = Math.ceil(ops.length / 2), y0 = clamp(pt.y - 128 * z, 70 * z, st.clientHeight - 200 * z);
-  m.innerHTML = ops.map(([k, n, ic], i) => { const L = i < half, r = L ? i : i - half, top = (y0 + r * 40 * z) / z, x = L ? `right:${(W - pt.x + 22 * z) / z}px` : `left:${(pt.x + 22 * z) / z}px`;
+  const cx = clamp(pt.x, 128 * z, W - 128 * z);   // v19.29：他站在畫面邊邊時，選單不要被切掉
+  m.innerHTML = ops.map(([k, n, ic], i) => { const L = i < half, r = L ? i : i - half, top = (y0 + r * 40 * z) / z, x = L ? `right:${(W - cx + 22 * z) / z}px` : `left:${(cx + 22 * z) / z}px`;
     return `<button class="pb hmb" data-cmd="${k}" style="top:${top}px;${x}">${IC(ic, 2)}<b>${n}</b></button>`; }).join('')
     + `<span class="pb ns htag" style="left:${pt.x / z}px;top:${(pt.y + 14 * z) / z}px">${esc(h.name)}・${esc(($('act').textContent || '').replace(/^勇者：/, ''))}</span>`;
   st.appendChild(m);
