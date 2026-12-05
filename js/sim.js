@@ -164,7 +164,7 @@ function dayStart(){
   if (h.slackDays > 0) { h.slackDays--; setAct('slack'); return; }
   if (h.trainDays > 0) { h.trainDays--; setAct('train'); return; }
   // v18.44：早上血不到一半：有血量藥水先喝一瓶；沒有就在家休息（排程的任務延後）。體力不夠出門：有體力藥水先喝
-  if (h.hp < .5) { if (h.pots > 0) { h.pots--; h.hp = Math.min(1, h.hp + .4); if (!offline && chance(.4)) say(pickS(['先喝瓶藥水再出門', '傷還沒好，喝瓶藥水撐一下'])); }
+  if (h.hp < .5) { if (potTot(h) > 0) { drinkHp(h); if (!offline && chance(.4)) say(pickS(['先喝瓶藥水再出門', '傷還沒好，喝瓶藥水撐一下'])); }
     else { setAct('rest'); if (!offline && chance(.6)) say(pickS(['傷還沒好，今天在家休息', '血還沒回來……今天先躺著'])); return; } }
   if (h.sta < 35 && (h.staPots || 0) > 0) { h.staPots--; adj('sta', STA_POT_V); if (!offline && chance(.4)) say('喝瓶體力藥水，精神來了！'); }
   if (!offline && humanEvent()) return;
@@ -2127,7 +2127,7 @@ const TALK = [
       const like = hx(h, 'C') > .6 || h.goal === 'cert' || h.trait === 'brave', hate = hx(h, 'C') < .35 || hx(h, 'C') < .3;
       adj('mood', like ? 6 : hate ? -5 : 1); adj('trust', like ? 3 : 1);
       say(like ? pickS(['再來一次！', '你的指點很有用', '流汗的感覺真好']) : hate ? pickS(['練完腰好痠……', '一定要現在練嗎', '……好累']) : pickS(['有進步嗎？', '好，今天就到這裡'])); } },
-  { k:'gift', n:'送禮物', cost:150, more:1, f(){ const h = H(); S.gold -= 150;
+  { k:'gift', n:'送禮物', cost:150, more:1, f(){ const h = H(); const gk = ['gift_cake', 'gift_flower', 'gift_wine'].find(k => (S.mat || {})[k] > 0); if (gk) { S.mat[gk]--; if (!(S.mat[gk] > 0)) delete S.mat[gk]; } else S.gold -= 150;   // v19.7：倉庫有商店買的禮物就送那個
       if (h.goal === 'etf' || dw(h, 'saving')) { h.wallet += 150; adj('mood', 6); adj('trust', 2); say(pickS(['禮物？……不如直接給錢，我存起來', '謝謝！這個我可以拿去換錢嗎？'])); return; }
       adj('mood', 10 + (h.goal === 'seiko' ? 5 : 0)); adj('trust', 3); say(pickS(['哇！你怎麼知道我想要這個', '謝謝老闆！我會好好珍惜', '……突然送禮物，有點不好意思'])); } },
 ];
@@ -2192,7 +2192,7 @@ let talkFx = null, talkMore = false;
 function talk(i){
   const h = H(), T0 = TALK[i];
   if (talkLeft(h, T0.k) > 0) { toast(`${T0.n}還要等 ${talkLeft(h, T0.k)} 個月`); return; }
-  if (T0.cost && S.gold < T0.cost) { toast('錢不夠'); return; }
+  if (T0.cost && S.gold < T0.cost && !(T0.k === 'gift' && ['gift_cake', 'gift_flower', 'gift_wine'].some(k => (S.mat || {})[k] > 0))) { toast('錢不夠'); return; }
   if (['gone', 'private', 'dying', 'visit'].includes(h.act) || (h.act === 'mission' && (heroHidden(h) || !mKind(h.mission)))) { toast(`${pron(h)}現在不在`); return; }
   if (h.act === 'mission' && !mHome(h) && !MSG_TALK.includes(T0.k)) { toast(`${pron(h)}出門在外，只能傳訊息`); return; }   // v17.7
   h.talked[T0.k] = S.day; if (h.st && ['praise', 'cheer', 'drink'].includes(T0.k)) h.st.cared++;

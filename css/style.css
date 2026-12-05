@@ -1238,3 +1238,16 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .prr { display:flex; align-items:center; gap:8px; } #app .sb .prr > button:not(.au) { padding:0 10px; min-height:34px; color:var(--text); } #app .sb .prr > span { flex:1; } #app .sb .prr .au { display:flex; flex-direction:column; padding:2px 14px; color:var(--text); } #app .sb .prr .au small { font-size:11px; }
 #app .sb .prauto { display:flex; align-items:center; gap:10px; background-color:#dff2d0; } #app .sb .prauto > div { flex:1; text-align:center; }
 #mission .rarRun { display:flex; gap:6px; justify-content:center; margin:14px 0; } #mission .rarRun i { width:34px; height:34px; border:3px solid var(--ol); opacity:.35; } #mission .rarRun i.on { opacity:1; transform:scale(1.15); }
+/* ===== v19.7 第 6 批之三：藥水（K4-4b 甲）、寶箱（K4-4c 甲）、商店（K4-4f 甲） ===== */
+#app .sb .pcar { display:flex; align-items:center; gap:8px; background-color:#fff6c8; } #app .sb .pcar > span { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; padding:4px; } #app .sb .pcar small { font-size:11px; }
+#app .sb .pcf { flex:1.2 !important; } #app .sb .pcf .pimg { width:30px; height:30px; border-radius:0; }
+#app .sb .pcab { background-color:#8a5a36; } #app .sb .pcr { display:flex; align-items:center; gap:8px; padding:6px 0; border-bottom:4px solid #e8b884; } #app .sb .pcr > b { width:40px; color:#fff3d6; font-size:14px; text-align:center; }
+#app .sb .pbx { flex:1; position:relative; display:flex; flex-direction:column; align-items:center; padding:4px 2px 8px; } #app .sb .pbx small { position:absolute; right:4px; top:2px; font-size:11px; color:var(--muted); } #app .sb .pbx.dim img { opacity:.4; } #app .sb .pbx.lock { opacity:.5; }
+#app .sb .pbrew .prr .au { min-height:40px; padding:2px 14px; }
+#app .sb .ckt { display:flex; align-items:center; gap:10px; } #app .sb .ckt > div { flex:1; display:flex; flex-direction:column; align-items:center; } #app .sb .ckt small { font-size:11px; color:var(--muted); }
+#app .sb .cshelf { background-color:#fff; } #app .sb .csr { display:flex; align-items:flex-end; gap:8px; padding:6px 0 0; border-bottom:6px solid #d8b07a; box-shadow:0 3px 0 var(--ol); margin-bottom:12px; }
+#app .sb .csl { width:66px; display:flex; flex-direction:column; align-items:center; padding-bottom:6px; } #app .sb .csl small { font-size:10px; color:var(--muted); text-align:center; }
+#app .sb .csb { flex:1; display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; } #app .sb .csx { display:flex; flex-direction:column; align-items:center; background:none; border:none; padding:0; position:relative; } #app .sb .csx small { font-size:11px; } #app .sb .csx b { position:absolute; right:-14px; bottom:0; font-size:12px; }
+#app .sb .shh { text-align:center; font-size:14px; padding:2px; margin:4px 0 8px; } #app .sb .shg { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px; margin-bottom:10px; }
+#app .sb .shc2 { display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 2px; color:var(--text); } #app .sb .shc2 small { font-size:11px; text-align:center; line-height:1.2; } #app .sb .shc2 b { font-size:12px; background:var(--gold); border:2px solid var(--ol); padding:0 6px; }
+#app .sb .shw { width:32px; height:32px; image-rendering:pixelated; }
