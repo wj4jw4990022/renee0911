@@ -39,7 +39,7 @@ const fW = (k, i) => k === 'office' ? Math.max(...[1, 2, 3, 4].map(j => BFRONT['
 const VLAY = [
   [1, [['garden', '菜園', 0, 56], ['house', '民宅', 0], ['well', '水井', 0, 30], ['house', '民宅', 1], ['laundry', '晒衣繩', 0, 44], ['gapT', '', 0, 70], ['lot', '空地'], ['house', '民宅', 2], ['home', '勇者的家'], ['gapL', '', 0, 84]]],   // v19.48（開發者 12/6 02:42）：冒險準備區（公會、鐵匠、裁縫、商店、診所）搬到大街中間
   [2, [['grave', '墓園'], ['monument', '歷代勇者紀念碑'], ['mayor', '村長家'], ['temple', '神殿'], ['arena', '鬥技場']]],
-  [0, [['inn', '旅館'], ['tavern', '酒館'], ['stage', '廣場'], ['office', '你的事務所'], ['pond', '池塘', 0, 70], ['guild', '冒險者公會'], ['smith', '鐵匠鋪'], ['tailor', '裁縫店'], ['shop', '商店'], ['clinic', '診所'], ['stable', '馬廄'], ['station', '驛馬車站'], ['gate', '村口']]],
+  [0, [['inn', '旅館'], ['tavern', '酒館'], ['stage', '廣場'], ['office', '你的事務所'], ['pond', '池塘', 0, 70], ['guild', '冒險者公會'], ['smith', '鐵匠鋪'], ['tailor', '裁縫店'], ['shop', '商店'], ['gapS', '', 0, 44], ['clinic', '診所'], ['stable', '馬廄'], ['station', '驛馬車站'], ['gate', '村口']]],
 ];
 const VSLOTS = [], VT = {}, VSTAIR = [];   // VSTAIR[a]＝第 a 層和第 a+1 層之間的階梯：lo＝下面那層的 x、hi＝上面那層的 x
 { const put = (t, [k, n, i, w], x) => { const b = { k, n, i:i || 0, t, w:w || fW(k, i || 0), x }; b.h = BFRONT[fName(k, b.i, 1, 0)] ? BFRONT[fName(k, b.i, 1, 0)][1] : 20; VSLOTS.push(b); return b; };
@@ -49,7 +49,7 @@ const VSLOTS = [], VT = {}, VSTAIR = [];   // VSTAIR[a]＝第 a 層和第 a+1 �
   let r = gT - 40; [...VLAY[1][1]].reverse().forEach(e => { const w = fW(e[0], e[2] || 0); r -= w; put(2, e, r); r -= 12; });
   VSTAIR[1] = { lo:gT - 26, hi:gT + 22 };   // 中層 ↔ 上層：草坡上的土階
   VSTAIR[0] = { lo:gL + 34, hi:gL - 14 };   // 大街 ↔ 中層：勇者的家旁邊的木階梯
-  x = 20; VLAY[2][1].forEach(e => { if (e[0] === 'stable') x = Math.max(x + 70, VSTAIR[0].lo + 40); if (e[0] === 'gate') x += 6;   /* v19.48：馬廄、驛站往村口靠 */ const b = put(0, e, x); x += b.w + 14; });
+  x = 20; VLAY[2][1].forEach(e => { if (e[0] === 'stable') x = Math.max(x + 70, VSTAIR[0].lo + 40); if (e[0] === 'gate') x += 6;   /* v19.48：馬廄、驛站往村口靠 */ const b = put(0, e, x); if (e[0] === 'gapS') { VSTAIR[0].lo = x + b.w / 2; VSTAIR[0].hi = VSTAIR[0].lo - 46; }   /* v19.50：台地↔大街的階梯落在商店和診所中間的空地 */ x += b.w + 14; });
 }
 let VW = Math.max(...VSLOTS.map(b => b.x + b.w)) + 18;
 VSLOTS.forEach(b => { b.door = Math.round(b.x + b.w / 2); b.dx = b.door; b.dy = V_DOOR; b.r = [b.x, V_BASE + VOFF[b.t] - b.h, b.w, b.h]; if (!['house', 'gapT', 'gapL'].includes(b.k)) { VD[b.k] = b.door; VT[b.k] = b.t; } });
@@ -415,13 +415,7 @@ function patrolDraw(now){ const h = H(); if (!patrolOn(h) || heroMap(h) !== 'vil
   pR2(x - 2, y - 3, 5, 7, '#3f2631'); pR2(x - 1, y - 2, 3, 5, '#fadc6e'); pR2(x - 1, y - 4, 3, 1, '#8b9bb4'); }
 // 釣魚：村口外的小池塘（畫在人物前面），勇者蹲在岸邊甩竿，浮標上下動，偶爾沉下去＋驚訝
 // v19.42（定案草圖 02-01 村莊三層第四版）：瀑布（山丘流下來、穿過台地、落進大街前面的池塘）、公會門口的委託板、診所右邊往大街的階梯式草坡、大街上的柵欄小樹乾草、最前面一排圓樹叢
-function vilExtras(now){ const hw = 180 / cam.z, see = (x0, x1) => x1 > cam.x - hw - 20 && x0 < cam.x + hw + 20;   // v19.49（開發者 02:51「村莊內所有你繪製的小物都拿掉」）：只留瀑布（從路下面穿過去）
-  const x = Math.min(VD.pond + 30, VSTAIR[1].lo - 18); if (!see(x - 8, x + 8)) return;
-  const seg = (y0, y1) => { if (y1 <= y0) return; ctx.fillStyle = VC.ol; ctx.fillRect(x - 6, y0, 12, y1 - y0); ctx.fillStyle = '#4f97da'; ctx.fillRect(x - 5, y0, 10, y1 - y0); ctx.fillStyle = '#7cc0f0'; ctx.fillRect(x - 3, y0, 3, y1 - y0);
-    ctx.fillStyle = '#d6f0fc'; for (let y = y0 + ((now / 40) % 12); y < y1 - 2; y += 12) { ctx.fillRect(x - 4, y, 2, 4); ctx.fillRect(x + 1, y + 6, 2, 3); } };
-  const mr0 = V_BASE + VOFF[1] + 1, mr1 = VROAD_B + VOFF[1] + 2;
-  seg(VROAD_B + VOFF[2] + 2, mr0); seg(mr1, VROAD_B + 2);
-  ctx.fillStyle = '#fff'; for (let i = 0; i < 4; i++) { const q = ((now / 500) + i / 4) % 1; ctx.fillRect(x - 8 + i * 5, VROAD_B - q * 5, 2, 2); } }
+function vilExtras(now){}   // v19.50（開發者 12/6 02:58「瀑布拿掉」）
 function vilHedge(now){}   // v19.49：大街前面的圓樹叢拿掉（開發者 02:51）
 function pondDraw(now){ const cx = VD.pond + 30, cy = VROAD_B + 3, hw = 180 / cam.z; if (Math.abs(cx - cam.x) > hw + 40) return;
   ctx.fillStyle = '#3f2631'; ctx.beginPath(); ctx.ellipse(cx, cy, 25, 7, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#4082c8'; ctx.beginPath(); ctx.ellipse(cx, cy, 23.5, 5.6, 0, 0, 7); ctx.fill();
@@ -476,14 +470,16 @@ function vilTier(t, now){ const [x0, x1] = TIERX[t], back = V_BASE + VOFF[t] - 1
   ctx.fillStyle = VC.dirt2; ctx.fillRect(x0 + 2, gy, x1 - x0 - 4, 2); ctx.fillRect(x0 + 4, py + ph, x1 - x0 - 8, 2);
   pxBands(x0, x1, py + ph + 2, [[D(.5), 2], [D(.4), 3], [D(.4), 2, 1], [D(.28), 4], [D(.28), 2, 1], [D(.16), 5], [D(.16), 3, 1]]);   // 路下面的山丘坡面：深→淺一條一條
 }
-function vilStair(a){ const S2 = VSTAIR[a], ylo = VROAD_B + VOFF[a] - 1, yhi = VROAD_B + VOFF[a + 1], n = Math.max(8, Math.round((ylo - yhi) / 9)), W2 = 22;   // v19.47（開發者 02:38「階梯從草坪延伸」）：階梯是從草坡長出來的一條草階，從下面那層的路邊一路接到上面那層的路
-  const P = k => [Math.round(S2.lo + (S2.hi - S2.lo) * k - W2 / 2), Math.round(ylo + (yhi - ylo) * k)];
-     // 側面陰影
-  for (let i = 0; i < n; i++) { const [x, y] = P(i / n), [, y2] = P((i + 1) / n), h = Math.max(3, y - y2);
-    ctx.fillStyle = '#5f8f3e'; ctx.fillRect(x, y2, W2, h);   // 立面（暗）
-    ctx.fillStyle = '#93c46c'; ctx.fillRect(x, y2, W2, Math.min(3, h));   // 踏面（亮）
-    ctx.fillStyle = '#4f7a33'; ctx.fillRect(x, y - 1, W2, 1); ctx.fillStyle = '#6f9f4a'; ctx.fillRect(x - 1, y2, 1, h); ctx.fillRect(x + W2, y2, 1, h); }
-  ctx.fillStyle = '#62943f'; for (let k = 0; k <= 1; k += .25) { const [x, y] = P(k); ctx.fillRect(x - 3, y - 2, 2, 2); ctx.fillRect(x + W2 + 2, y - 4, 2, 2); } }   // 兩邊草點
+function vilStair(a){ const S2 = VSTAIR[a], ylo = V_BASE + VOFF[a] + 2, yhi = VROAD_B + VOFF[a + 1] + 1, n = Math.max(9, Math.round((ylo - yhi) / 7));   // v19.50（開發者 02:58「階梯是由下方道路的最上端，連接到上方道路的最下端，並且像是在山丘上，因來回走動很多次而留下的自然人為形成階梯」）：被走出來的土階，每階寬窄、位置有點不一樣，邊上長草
+  const rnd = i => ((i * 9301 + a * 49297 + 233) % 233280) / 233280;
+  for (let i = 0; i < n; i++) { const k0 = i / n, k1 = (i + 1) / n, cx = S2.lo + (S2.hi - S2.lo) * (k0 + k1) / 2 + Math.round((rnd(i) - .5) * 4), yb = Math.round(ylo + (yhi - ylo) * k0), yt = Math.round(ylo + (yhi - ylo) * k1), h = Math.max(3, yb - yt);
+    const w = Math.round((i === 0 || i === n - 1 ? 22 : 14) + rnd(i + 7) * 6), x = Math.round(cx - w / 2);
+    ctx.fillStyle = '#a8804f'; ctx.fillRect(x, yt, w, h);   // 踩出來的土
+    ctx.fillStyle = '#c9a571'; ctx.fillRect(x + 1, yt, w - 2, Math.max(2, h - 2));   // 踏面
+    ctx.fillStyle = '#d8bb8a'; ctx.fillRect(x + 2, yt, w - 5, 1);   // 階緣亮一點
+    ctx.fillStyle = '#8f6a40'; ctx.fillRect(x + 1, yb - 1, w - 2, 1);   // 階下緣暗
+    if (rnd(i + 3) > .6) { ctx.fillStyle = '#9c968e'; ctx.fillRect(x + 2 + Math.round(rnd(i + 5) * (w - 6)), yt + 1, 3, 2); }   // 偶爾一顆石頭
+    ctx.fillStyle = monMix(TIER_G[a + 1] || TIER_G[a], '#1e3a14', .3); ctx.fillRect(x - 1, yt + 1, 2, 2); ctx.fillRect(x + w - 1, yt + (i % 2) + 1, 2, 2); if (i % 3 === 0) ctx.fillRect(x + 3, yt + h - 2, 1, 2); } }
 function vilProp(b, gy, now){ const cx = b.x + b.w / 2;
   if (b.k === 'garden') { for (let r = 0; r < 3; r++) for (let x = b.x + 4; x < b.x + b.w - 4; x += 7) { ctx.fillStyle = VC.dirt2; ctx.fillRect(x, gy - 4 - r * 6, 6, 3); ctx.fillStyle = r === 1 ? '#e05a3a' : VC.gd; ctx.fillRect(x + 1, gy - 7 - r * 6, 3, 3); } }
   if (b.k === 'well') { ctx.fillStyle = VC.ol; ctx.fillRect(cx - 11, gy - 13, 22, 13); ctx.fillStyle = VC.st; ctx.fillRect(cx - 10, gy - 12, 20, 11); ctx.fillStyle = '#3a7fd0'; ctx.fillRect(cx - 7, gy - 12, 14, 3); ctx.fillStyle = '#8a5a36'; ctx.fillRect(cx - 10, gy - 30, 2, 18); ctx.fillRect(cx + 8, gy - 30, 2, 18); ctx.fillStyle = '#c0392b'; ctx.fillRect(cx - 13, gy - 33, 26, 4); nameTag(ctx, b.n, cx, gy + 9, 'npc'); }
