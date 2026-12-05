@@ -7,22 +7,22 @@ NOM=[('07_03','雷歐','金獅',GOLD,0),('he','阿雷','你家',BLUE,1),('08_03'
 def face(k,s): return HERO.resize((s,s),Image.NEAREST) if k=='he' else tile(k,s)
 def page_a():
     im=mapbg(); chrome2(im); im.alpha_composite(Image.new('RGBA',(OW,OH),(0,0,0,120))); g=lay(); hud(im,g); d=ImageDraw.Draw(g)
-    C=(G(8),G(146),G(LW-16),G(468)); pbox(g,*C,CREAM,r=4,shadow=3)
+    C=(G(8),G(146),G(LW-16),G(480)); pbox(g,*C,CREAM,r=4,shadow=3)
     T=(C[0]+G(10),C[1]+G(8),G(160),G(30)); pbox(g,*T,GOLD); XB=(C[0]+C[2]-G(42),C[1]+G(6),G(34),G(34)); pbox(g,*XB,CREAM2)
     ST=(C[0]+G(10),C[1]+G(46),C[2]-G(20),G(250)); pbox(g,*ST,NAVY,r=2,shadow=0,bevel=False)
     for k in range(9):
         x=ST[0]+G(8)+k*(ST[2]-G(16))//9; d.rectangle([x,ST[1]+G(6),x+G(3),ST[1]+ST[3]-G(40)],fill=NAVYD)
-    pbox(g,ST[0],ST[1]+ST[3]-G(34),ST[2],G(34),WOOD,r=0,shadow=0)
+    FL=ST[1]+ST[3]-G(66); pbox(g,ST[0],FL,ST[2],G(66),WOOD,r=0,shadow=0)
     AWB=(ST[0]+ST[2]//2-G(80),ST[1]+G(10),G(160),G(32)); pbox(g,*AWB,GOLDL,r=2,shadow=1)
-    NB=[]; nw=G(92)
+    NB=[]; cw=(ST[2]-G(20))//3
     for i,n in enumerate(NOM):
-        bx=(ST[0]+G(14)+i*(nw+G(12)),ST[1]+G(116),nw,G(92))
+        cx=ST[0]+G(10)+cw*i+cw//2; fy=FL+G(12)
         if n[4]:
-            d.polygon([(bx[0]+G(10),ST[1]+G(46)),(bx[0]+bx[2]-G(10),ST[1]+G(46)),(bx[0]+bx[2]+G(6),bx[1]+bx[3]),(bx[0]-G(6),bx[1]+bx[3])],fill=P('#5a5f8a'))
-        pbox(g,*bx,GOLDL if n[4] else WHITE,r=2,shadow=1)
-        tg=(bx[0]+G(8),bx[1]+bx[3]-G(22),bx[2]-G(16),G(16)); pbox(g,*tg,n[3],r=2,shadow=0,bevel=False); NB.append((n,bx,tg))
+            d.polygon([(cx-G(14),ST[1]+G(44)),(cx+G(14),ST[1]+G(44)),(cx+G(46),fy+G(2)),(cx-G(46),fy+G(2))],fill=P('#6a70a0'))
+            d.ellipse([cx-G(40),fy-G(8),cx+G(40),fy+G(8)],fill=GOLDL)
+        tg=(cx-G(40),FL+G(28),G(80),G(26)); pbox(g,*tg,n[3],r=2,shadow=1); NB.append((n,cx,fy,tg))
     SB=(ST[0]+G(4),ST[1]+G(40),G(170),G(74)); burst(g,SB,P('#fff3a8'),n=10)
-    HB=(C[0]+G(58),ST[1]+ST[3]+G(10),C[2]-G(68),G(52)); pbox(g,*HB,WHITE,r=3,shadow=1); FB=(C[0]+G(10),HB[1]+G(4),G(42),G(42)); pbox(g,*FB,P('#ffd6aa'),r=2,shadow=0,bevel=False)
+    HB=(C[0]+G(58),ST[1]+ST[3]+G(22),C[2]-G(68),G(52)); pbox(g,*HB,WHITE,r=3,shadow=1); FB=(C[0]+G(10),HB[1]+G(4),G(42),G(42)); pbox(g,*FB,P('#ffd6aa'),r=2,shadow=0,bevel=False)
     DT=[]
     for k in range(6):
         b=(C[0]+C[2]//2-G(88)+k*G(30),HB[1]+HB[3]+G(16),G(14),G(14)); pbox(g,*b,GOLD if k<2 else PAPER2,t=2,r=2,shadow=0,bevel=False)
@@ -30,13 +30,13 @@ def page_a():
     tabbar(im,g); im=finish(im,g,[hud_text,lambda i:tab_text(i)])
     mm(im,*boxc(*T),'年度大賞・王都',13,'white',stroke=L(1.2)); mm(im,*boxc(*XB),'×',20)
     mm(im,*boxc(*AWB),'最佳勇者',15)
-    for n,bx,tg in NB:
-        paste_c(im,face(n[0],L(36)),(bx[0]+bx[2]/2)*U,(bx[1]+G(28))*U); mm(im,(bx[0]+bx[2]/2)*U,(bx[1]+G(58))*U,n[1],13)
-        mm(im,*boxc(*tg),n[2],9,'white' if n[2]=='你家' else INKC)
-        if n[4]: paste_c(im,uic('金牌',L(26)),(bx[0]+bx[2]-G(4))*U,(bx[1]+G(4))*U)
+    for n,cx,fy,tg in NB:
+        sp=face(n[0],L(60)); im.alpha_composite(sp,(int(cx*U-sp.width/2),int(fy*U-sp.height)))
+        mm(im,*boxc(*tg),n[1]+'・'+n[2],11,'white' if n[2]=='你家' else INKC,stroke=L(1) if n[2]=='你家' else 0)
+        if n[4]: paste_c(im,uic('金牌',L(26)),(cx+G(26))*U,(fy-G(44))*U)
     c=boxc(*SB); mm(im,c[0],c[1]-L(14),'主持人：得獎的是……',9,SUBC)
     ImageDraw.Draw(im).text((c[0],c[1]+L(7)),'阿雷！',font=FH(L(17)),fill=RED,stroke_width=L(1.5),stroke_fill=OUTC,anchor='mm')
-    mm(im,(ST[0]+ST[2]/2)*U,(ST[1]+ST[3]-G(17))*U,'入圍：等級、做完的案子、武鬥大會名次',10,'white',stroke=L(1))
+    mm(im,(ST[0]+ST[2]/2)*U,(ST[1]+ST[3]+G(10))*U,'入圍：等級、做完的案子、武鬥大會名次',10,SUBC)
     paste_c(im,HERO.resize((L(32),L(32)),Image.NEAREST),*boxc(*FB)); c=boxc(*HB)
     mm(im,c[0],c[1]-L(10),'（上台）謝謝大家……',12); mm(im,c[0],c[1]+L(10),'最要謝謝的，是莉絲老闆。',12)
     mm(im,(C[0]+C[2]//2)*U,(HB[1]+HB[3]+G(36))*U,'第 2／6 個獎',10,SUBC)
@@ -58,7 +58,7 @@ def page_b():
     mm(im,*boxc(*OK),'知道了',14,'white',stroke=L(1.2))
     faces(im,g); return im
 ims=[frame(page_a()),frame(page_b())]
-TT=[('甲（推薦）：舞台一個獎一個獎揭曉','主持人爆炸框喊名字、入圍三人、得獎的人打燈；阿雷上台說感言'),('乙：一張得獎名單','六個獎一次列完；你家得的淡藍')]
+TT=[('甲（推薦）：舞台一個獎一個獎揭曉','入圍三人站在台上、得獎的人打燈；主持人喊名字；阿雷說感言'),('乙：一張得獎名單','六個獎一次列完；你家得的淡藍')]
 fw=ims[0].width; W=fw*2+L(60); H=ims[0].height+L(100)
 sh=Image.new('RGBA',(W,H),(250,246,236,255)); D=ImageDraw.Draw(sh)
 for i,(a_,b_) in enumerate(TT):
