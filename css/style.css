@@ -1627,3 +1627,32 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app.chatx .ff .fbtn.g { background:#5ca0e8; color:#fff; box-shadow:inset 0 2px 0 #badaf6, inset 0 -4px 0 #3468c4, 0 3px 0 rgba(63,38,49,.55); text-shadow:-1px 0 #3f2631, 1px 0 #3f2631, 0 -1px #3f2631, 0 1px #3f2631; }
 #app.chatx .ff .fbtn.nw::after { right:-7px; top:-7px; width:8px; height:8px; background:#de4646; border:2px solid #3f2631; border-radius:2px; }
 #app.chatx .ff .fbtn.nw::after { width:7px; height:7px; border-radius:50%; right:-6px; top:-6px; }
+/* v19.39（定案草圖 01-01 小事、01-03）：你的回答從最近一句上方浮起——上面一條金色時間條，下面選項直的一排（滿寬、高 36、字 14 置中），第一個金色、其他奶油色，最後（不說話）字淡一點 */
+#app .chat { display:flex; flex-direction:column; }
+#app:not(.chatx) #replies { order:-1; border:none; padding:0 6px 8px; background:none; }
+#app #replies.asking { display:flex; flex-direction:column; gap:8px; }
+#app #replies .qtime { display:flex; justify-content:center; padding:0 22px; margin-bottom:2px; } #app #replies .qtime .pbar { flex:1; height:10px; border:2px solid #3f2631; background:#fff; } #app #replies .qtime .pbar i { background:#fac846; } #app #replies .qtime b { display:none; }
+#app .qopts3.v { display:flex; flex-direction:column; gap:8px; }
+#app .qopts3.v button { width:100%; min-height:36px; padding:4px 10px; font-size:14px; line-height:1.3; color:#3f2631; border:3px solid #3f2631; border-image:none; border-radius:4px; background:#fff6e8; filter:none; box-shadow:inset 0 -4px 0 #e6d6bc, 0 3px 0 rgba(63,38,49,.55); white-space:normal; }
+#app .qopts3.v button.q1 { background:#fac846; box-shadow:inset 0 2px 0 #ffec96, inset 0 -4px 0 #d29628, 0 3px 0 rgba(63,38,49,.55); }
+#app .qopts3.v button.q0 { color:#7a5a48; }
+#app.chatx #replies { display:none; }
+#app .qopts3.v button, #app .qopts3.v button * { font-weight:400; }
+#app.asking:not(.chatx) .caps { visibility:hidden; }
+/* v19.39（定案草圖 01-01 大事、01-06）：標題卡奶油色 2 行；右上沙漏、三條線兩個方鈕，字寫在鈕下面；選項滿寬、每個上面一行小字，第一個金色其他奶油色；（不說話）白字；下面名牌金色白字描邊、字幕靠左 16 */
+#thea .thTop { padding:calc(12px + env(safe-area-inset-top)) 12px 0; gap:8px; }
+#thea .thT { flex:none; max-width:60%; padding:4px 12px 6px; background:#fff6e8; border:3px solid #3f2631; border-radius:4px; box-shadow:inset 0 -4px 0 #e6d6bc, 0 3px 0 rgba(63,38,49,.55); }
+#thea .thT small { font-size:11px; color:#7a4e2c; } #thea .thT b { font-size:16px; font-weight:400; color:#3f2631; }
+#thea .thb { margin-left:auto; position:relative; width:42px; height:42px; padding:0; justify-content:center; background:#fff6e8; border:3px solid #3f2631; border-radius:4px; box-shadow:inset 0 -4px 0 #e6d6bc, 0 3px 0 rgba(63,38,49,.55); }
+#thea .thb + .thb { margin-left:8px; }
+#thea .thb small { position:absolute; top:100%; margin-top:5px; left:50%; transform:translateX(-50%); white-space:nowrap; font-size:11px; color:#fff; text-shadow:0 1px 0 #3f2631, 0 -1px 0 #3f2631, 1px 0 0 #3f2631, -1px 0 0 #3f2631; }
+#thea .thb .tpx { display:block; background-size:100% 100%; image-rendering:pixelated; }
+#thea .thOpts { left:22px; right:22px; bottom:22.5%; gap:8px; }
+#thea .thO { display:flex; flex-direction:column; align-items:center; gap:0; padding:3px 10px 5px; min-height:44px; justify-content:center; background:#fff6e8; border:3px solid #3f2631; border-radius:4px; box-shadow:inset 0 -4px 0 #e6d6bc, 0 3px 0 rgba(63,38,49,.55); color:#3f2631; font-family:inherit; }
+#thea .thO.q1 { background:#fac846; box-shadow:inset 0 2px 0 #ffec96, inset 0 -4px 0 #d29628, 0 3px 0 rgba(63,38,49,.55); }
+#thea .thO small { font-size:10px; color:#7a4e2c; line-height:1.2; } #thea .thO span { font-size:15px; line-height:1.3; }
+#thea .thO2 { font-size:14px; color:#fff6e8; text-shadow:0 1px 0 #3f2631; margin-top:4px; }
+#thea .thSub { padding:14px 22px calc(22px + env(safe-area-inset-bottom)); background:linear-gradient(to bottom, rgba(30,18,12,0), rgba(30,18,12,.55) 25%, rgba(30,18,12,.85)); min-height:20%; }
+#thea .thN { align-items:center; gap:12px; margin-bottom:8px; } #thea .thN b { font-size:17px; font-weight:400; padding:0 12px; background:#fac846; color:#fff; border:3px solid #3f2631; border-radius:3px; text-shadow:-1.5px 0 #3f2631, 1.5px 0 #3f2631, 0 -1.5px #3f2631, 0 1.5px #3f2631; box-shadow:inset 0 -3px 0 #d29628; } #thea .thN small { font-size:12px; color:#fff6e8; }
+#thea .thL { font-size:16px; line-height:1.75; text-align:left; color:#fff; }
+#thea .thO span, #thea .thO small, #thea .thN b, #thea .thL { font-weight:400; }

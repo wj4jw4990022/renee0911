@@ -22,6 +22,8 @@ const TAB_PX = {
   office:['....##....', '...#rr#...', '..#rrrr#..', '.#rrrrrr#.', '##########', '.#wwwwww#.', '.#ww##ww#.', '.#ww#bw#.', '.########.'],
   store:['##########', '#bbbbbbbb#', '##########', '#bbb##bbb#', '#bbb##bbb#', '#bbbbbbbb#', '#bbbbbbbb#', '##########'],
   gear:['...#..#...', '..######..', '.##gggg##.', '##gg##gg##', '.#g#..#g#.', '.#g#..#g#.', '##gg##gg##', '.##gggg##.', '..######..', '...#..#...'],
+  hour:['#########', '.#######.', '..#####..', '...###...', '....#....', '...###...', '..#####..', '.#######.', '#########'],
+  menu:['#########', '#########', '.........', '#########', '#########', '.........', '#########', '#########'],
   bell:['....##....', '...#yy#...', '..#yyyy#..', '..#yyyy#..', '.#yyyyyy#.', '.#yyyyyy#.', '##########', '....##....', '....##....'],
 };
 function tabPx(name, col){ const R = TAB_PX[name], w = Math.max(...R.map(r => r.length)), c = document.createElement('canvas'); c.width = w; c.height = R.length; const g = c.getContext('2d');
@@ -151,7 +153,7 @@ function renderTop(){
     if (m && m.days > 1) { const pg = clamp(1 - (h.actDays - 1 + S.t / DAY_SEC) / m.days, 0, 1); extra = `<i class="apg"><b style="width:${Math.round(pg * 100)}%"></b></i>`; }
     { let me = $('meRow'); const o = S.agOut; if (!me) { me = document.createElement('div'); me.className = 'act'; me.id = 'meRow'; me.innerHTML = '<span class="pb" id="mew"><i class="hdot me"></i><span id="meT"></span></span>'; $('tcol').insertBefore(me, $('actRow')); }   // v19.36（定案草圖 02-08 二）：你出門時，資訊牌下面多一條「你：在哪做什麼」
       me.hidden = !o; if (o && typeof BIZ !== 'undefined') $('meT').textContent = agName() + '：' + (o.k === 'class' ? `上課：${AG_CLASS[o.sk]}` : `${BIZ[o.k].n}・${BIZ_ACT[o.a]}`); }
-    setH($('act'), '勇者：' + esc(at) + extra); setH($('actI'), IC(actIc(h, at), 2)); $('ztag').style.display = 'none'; }
+    setH($('act'), esc(h.name) + '：' + esc(at) + extra); setH($('actI'), IC(actIc(h, at), 2)); $('ztag').style.display = 'none'; }   // v19.39（開發者 12/6 02:00）：寫勇者名字
   drawFace($('face'), undefined, true);   // 表情泡泡放頭像右上角，不蓋臉
   if (typeof renderCaps === 'function') renderCaps();
   if (typeof bigTick === 'function') try { bigTick(); } catch (e) { console.error(e); }
@@ -212,13 +214,13 @@ function renderReplies(){
   if (S.q) {
     const q = S.q, sys0 = q.text.startsWith('（'), tot = qTot(q), rem = q.rem ?? tot;
     r.className = 'asking';
-    r.innerHTML = `<div class="qask">${esc(sys0 ? q.text.replace(/^（|）$/g, '') : q.text)}</div>
-      <div class="qopts3 n${q.opts.length}">${q.opts.map((o, i) => `<button class="pb au" data-a="${i}">${esc(o)}</button>`).join('')}</div>
-      <div class="qtime"${TIPA('時間', '限時回答', `時間到了，${pron(h)}會自己決定`)}>${IC('時間', 2)}<span class="pbar"><i id="qBar" style="width:${rem / tot * 100}%"></i></span><b id="qCd">${Math.ceil(rem / 1000)} 秒</b></div>`;
-    r.querySelectorAll('[data-a]').forEach(b => b.onclick = () => answer(+b.dataset.a));
+    r.innerHTML = `${sys0 ? `<div class="qask">${esc(q.text.replace(/^（|）$/g, ''))}</div>` : ''}<div class="qtime"><span class="pbar"><i id="qBar" style="width:${rem / tot * 100}%"></i></span><b id="qCd" hidden></b></div>
+      <div class="qopts3 v n${q.opts.length}">${q.opts.map((o, i) => `<button class="pb${i === 0 ? ' q1' : ''}" data-a="${i}">${esc(o)}</button>`).join('')}<button class="pb q0" data-a="-1">（不說話）</button></div>`;   // v19.39（定案草圖 01-01 小事）：他的話在頭上泡泡；你的回答直的一排從書籤上方浮起，第一個金色，最後一個（不說話），上面一條金色時間條
+    r.querySelectorAll('[data-a]').forEach(b => b.onclick = () => answer(+b.dataset.a, +b.dataset.a < 0));
     $('feed').scrollTop = $('feed').scrollHeight;
     evPage();
   } else { r.className = ''; r.innerHTML = ''; }
+  $('app').classList.toggle('asking', !!S.q);   // v19.39（定案草圖 01-03）：選項浮起時暫時蓋住回村子／小地圖
 }
 $('tOpen').onclick = () => openTalkMenu();
 $('bSet').onclick = () => { if (sheetT === 'set') closeSheet(); else openSheet('set'); };
@@ -1440,7 +1442,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${pushMsg ? `<div class="f14 dg">${esc(pushMsg)}</div>` : ''}
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v19.38</div>`;
+    html += `<div class="stFoot">勇者經紀人 v19.39</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });

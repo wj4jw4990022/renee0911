@@ -158,7 +158,7 @@ function openCmd(){
   const cx = clamp(pt.x, 128 * z, W - 128 * z);   // v19.29：他站在畫面邊邊時，選單不要被切掉
   m.innerHTML = ops.map(([k, n, ic], i) => { const L = i < half, r = L ? i : i - half, top = (y0 + r * 40 * z) / z, x = L ? `right:${(W - cx + 22 * z) / z}px` : `left:${(cx + 22 * z) / z}px`;
     return `<button class="pb hmb" data-cmd="${k}" style="top:${top}px;${x}">${IC(ic, 2)}<b>${n}</b></button>`; }).join('')
-    + `<span class="pb ns htag" style="left:${pt.x / z}px;top:${(pt.y + 14 * z) / z}px">${esc(h.name)}・${esc(($('act').textContent || '').replace(/^勇者：/, ''))}</span>`;
+    + `<span class="pb ns htag" style="left:${pt.x / z}px;top:${(pt.y + 14 * z) / z}px">${esc(h.name)}・${esc(($('act').textContent || '').replace(/^[^：]*：/, ''))}</span>`;
   st.appendChild(m);
   m.onclick = e => { if (e.target === m) closeHMenu(); };
   m.querySelectorAll('[data-cmd]').forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.cmd; if (k !== 'tac' && k !== 'quit') closeHMenu(); doCmd(k); });

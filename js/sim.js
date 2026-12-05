@@ -100,11 +100,12 @@ function ask(key, text, opts, data, days = 2){
   if (S.q) { S.qq.push(q); return; }
   S.q = q; (text.startsWith('（') ? sys : say)(text); renderReplies();
 }
-function answer(i){
+function answer(i, silent){
   const q = S.q; if (!q) return;
   S.q = null; S.qEnd = S.t;   // v18.19：記下剛回答完的時間（休閒的「陪不陪」不會緊接著問）
   const st = H().st; if (st) { if (i >= 0) st.heard++; else st.ignored++; }
   if (i >= 0) addMsg('me', q.opts[i]);
+  else if (silent) addMsg('me', '（不說話）');   // v19.39：選了（不說話），跟時間到一樣由他自己決定
   else sys(`（來不及回，${H().name}自己決定了）`);
   try { (QH[q.key] || (() => {}))(i, q.data); } catch (e) { console.error(e); }
   if (!S.q && S.qq.length) { const n = S.qq.shift(); n.until = S.day + 2; S.q = n; (n.text.startsWith('（') ? sys : say)(n.text); }

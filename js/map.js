@@ -2865,18 +2865,18 @@ Object.assign(BLD_ART, {
   sign(P){ const { W, H } = P; P.rect(2, 0, W - 3, H - 6, '#f2e2b0'); P.rect(2, 0, W - 3, 1, '#c89a5a'); P.ell(W / 2 - .5, (H - 6) / 2, 3, 3, '#f2c14e'); P.set(W / 2 - 1, (H - 6) / 2 - 1, '#fff6d0'); P.rect(4, H - 6, 4, H - 1, '#6a4428'); P.rect(W - 5, H - 6, W - 5, H - 1, '#6a4428'); },
 });
 // v17.110：泡泡貼在頭頂正上方（y＝尖角的底），長句換兩行，不再截斷
-function bubLines(t){ const MW = 140; if (ctx.measureText(t).width <= MW) return [t];
+function bubLines(t){ const MW = 150; if (ctx.measureText(t).width <= MW) return [t];
   const ch = [...t]; let a = '', k = 0; for (; k < ch.length; k++) { if (ctx.measureText(a + ch[k]).width > Math.max(MW, ctx.measureText(t).width / 2 + 6)) break; a += ch[k]; }
   while (k < ch.length && '，。！？、…）」'.includes(ch[k])) a += ch[k++];   // 標點不放第二行開頭
   let b = ch.slice(k).join(''); if (ctx.measureText(b).width > MW + 8) { while (b.length > 1 && ctx.measureText(b + '…').width > MW + 8) b = [...b].slice(0, -1).join(''); b += '…'; }
   return b ? [a, b] : [a]; }
-function drawBubble(t, x, y){
-  ctx.font = '11px Cubic11, sans-serif';
-  const L = bubLines(t), w = Math.max(...L.map(s => ctx.measureText(s).width)) + 12, hh = 6 + L.length * 13, bx = clamp(x - w / 2, 2, 358 - w), by = y - 3 - hh;
-  ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(bx + 2, by + hh, w - 4, 1.5);
-  ctx.fillStyle = '#f1ece0'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, by, w, hh, 7) : ctx.rect(bx, by, w, hh); ctx.fill();
-  const tx = clamp(x, bx + 7, bx + w - 7); ctx.beginPath(); ctx.moveTo(tx - 3, by + hh - .5); ctx.lineTo(tx + 3, by + hh - .5); ctx.lineTo(tx, y); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#161b27'; L.forEach((s, i) => ctx.fillText(s, bx + 6, by + 14 + i * 13));
+function drawBubble(t, x, y){   // v19.39（定案草圖 01-01 小事）：白底、3 點深色粗框、方角、下面尖角也描邊；字用粉圓 13（約手機 14 點）
+  ctx.font = '13px Huninn, Cubic11, sans-serif';
+  const L = bubLines(t), O = 2.6, w = Math.max(...L.map(s => ctx.measureText(s).width)) + 22, hh = 12 + L.length * 17, bx = Math.round(clamp(x - w / 2, 3, 357 - w)), by = Math.round(y - 7 - hh), tx = clamp(x, bx + 12, bx + w - 12);
+  ctx.fillStyle = 'rgba(63,38,49,.35)'; ctx.fillRect(bx + 2, by + hh + 1, w - 2, 2.5);
+  ctx.fillStyle = '#3f2631'; ctx.fillRect(bx, by, w, hh); ctx.beginPath(); ctx.moveTo(tx - 6 - O, by + hh - 1); ctx.lineTo(tx + 6 + O, by + hh - 1); ctx.lineTo(tx, y + O * .6); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(bx + O, by + O, w - 2 * O, hh - 2 * O); ctx.beginPath(); ctx.moveTo(tx - 6, by + hh - O - .5); ctx.lineTo(tx + 6, by + hh - O - .5); ctx.lineTo(tx, y - O * .8); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#3f2631'; L.forEach((s, i) => ctx.fillText(s, bx + 11, by + 19 + i * 17));
 }
 // v19.0：資訊牌左上角的經紀人頭像（H1 經紀人人物做進來前先用固定的樣子）
 const ME_LOOK = { id:'me', name:'', sex:'f', role:'villager', age:28, hex:{ H:60, E:50, X:60, A:60, C:60, O:50 } };
