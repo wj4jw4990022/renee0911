@@ -686,18 +686,19 @@ function drawMap(now){
   fitCanvas(); BLD_LIT.length = 0;
   const h = H(), W = 360, Hh = SH, view = curView(), hm = heroMap(h), sc = cv.width / 360;
   const dt = Math.min(.1, (now - (cam.t || now)) / 1000); cam.t = now; vilTick(dt, now); scnTick(dt, now); elxTick(now, dt); bubbleTick(now);
-  const [tx, ty, tz] = camTarget(h, view, hm);
+  const [tx, ty0, tz] = camTarget(h, view, hm), dW = (typeof DOCKPX === 'number' && cv.clientWidth ? DOCKPX * 360 / cv.clientWidth : 0) / (tz || 1), ty = ty0 + dW / 2;   // v19.35：下面浮著最近一句和書籤，鏡頭往下挪半個，人留在看得到的地方
   { const side = tx < VW + 60 ? 'v' : 'w', big = (cam.tz && Math.abs(tz - cam.tz) / cam.tz > .2) || (cam.ty != null && Math.abs(ty - cam.ty) > 40 && Math.abs(cam.y - ty) > 40); if (((cam.side && cam.side !== side) || big) && !(V.drag && V.drag.moved)) { cam.snap = 1; scnFade(); } cam.side = side; cam.tz = tz; cam.ty = ty; }   // 鏡頭遠近一下子要變很多也算換場景   // v19.29：村子⇄野外換場景——畫面暗一下、鏡頭直接跳到新場景（原本慢慢拉，中間會拍到地圖外沒畫的地方）
   const k = cam.snap ? 1 : 1 - Math.exp(-dt * 3.5); cam.snap = 0;
   cam.z += (tz - cam.z) * k; cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
   if (V.drag && V.drag.moved) cam.x = V.pan;
-  const MW = WW, MY0 = cam.x < VW + 60 ? VTOP : 0, MH = cam.x < VW + 60 ? VH : RY1 + 3 * DH + 30, hw = 180 / cam.z, hh0 = SH / 2 / cam.z; cam.x = clamp(cam.x, hw, MW - hw); cam.y = hh0 * 2 >= MH - MY0 ? (MH + MY0) / 2 : clamp(cam.y, MY0 + hh0, MH - hh0);
+  const MW = WW, MY0 = cam.x < VW + 60 ? VTOP : 0, MH = cam.x < VW + 60 ? VH : RY1 + 3 * DH + 30, hw = 180 / cam.z, hh0 = SH / 2 / cam.z; cam.x = clamp(cam.x, hw, MW - hw); const dWz = (typeof DOCKPX === 'number' && cv.clientWidth ? DOCKPX * 360 / cv.clientWidth : 0) / cam.z; cam.y = hh0 * 2 >= MH - MY0 + dWz ? (MH + MY0 + dWz) / 2 : clamp(cam.y, MY0 + hh0, MH - hh0 + dWz);
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#12161f'; ctx.fillRect(0, 0, cv.width, cv.height);
   const shk = SCN && !SCN.off && SCN.fx && SCN.fx.charge && now - SCN.fx.t > 1450 && now - SCN.fx.t < 1750 ? (Math.floor(now / 40) % 2 ? 1.5 : -1.5) : 0;   // v17.45：魔王反擊，畫面晃一下
   ctx.setTransform(sc * cam.z, 0, 0, sc * cam.z, sc * (180 - cam.x * cam.z + shk), sc * (SH / 2 - cam.y * cam.z));
   ctx.imageSmoothingEnabled = false;
   let bub = null;
   drawSky(now); drawVillage(now); drawWild(now);   // v17.11：村子和野外畫在同一條路上
+  { const sy = Math.floor(sc * (SH / 2 - cam.y * cam.z) + sc * cam.z * MH) - 2; if (sy > 0 && sy < cv.height) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(cv, 0, sy - 2, cv.width, 2, 0, sy, cv.width, cv.height - sy); ctx.restore(); } }   // v19.35：地圖最下面被書籤蓋住的那段，用最下面那排地面接下去
   drawMons(now, 'wild');
   drawThings(now, 'wild');
   drawScene(now, 'wild'); drawCamp(now, 'wild');

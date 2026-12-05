@@ -15,7 +15,22 @@ const TIP = {
 const TIPA = (n, nm, d) => { const t = TIP[n] || [nm || n, d || '']; return ` data-tip="${esc(n + '|' + (nm || t[0]) + '|' + (d || t[1]))}"`; };
 const setH = (el, html) => { if (el && el._h !== html) { el._h = html; el.innerHTML = html; } };   // 一樣就不重畫（圖示是 data URL，重畫會閃）
 document.querySelectorAll('[data-ic]').forEach(e => { e.outerHTML = IC(e.dataset.ic, +(e.dataset.sc || 1)); });
-try { $('icWare').outerHTML = `<img class="ic" src="${CHEST_IMG.wood[0]}" width="32" height="32" alt="倉庫" draggable="false">`; } catch (e) {}   // v19.0：書籤「倉庫」用 Kenney 寶箱
+// v19.35（K4-0 定案草圖 01-01）：書籤四個圖示照草圖的畫素圖（外框 #3f2631），平常圖示塗書籤色、翻開的那條圖示塗淡卡其
+const TAB_PX = {
+  he:['...####....', '..#yyyy#...', '..#ysys#...', '..#yyyy#...', '...####....', '..#rrrr#...', '.#rrrrrr#..', '.#rrrrrr#..', '.########..'],
+  case:['.########.', '.#wwwwww#.', '.#w####w#.', '.#wwwwww#.', '.#w###ww#.', '.#wwwwww#.', '.#w####w#.', '.#wwwwww#.', '.########.'],
+  office:['....##....', '...#rr#...', '..#rrrr#..', '.#rrrrrr#.', '##########', '.#wwwwww#.', '.#ww##ww#.', '.#ww#bw#.', '.########.'],
+  store:['##########', '#bbbbbbbb#', '##########', '#bbb##bbb#', '#bbb##bbb#', '#bbbbbbbb#', '#bbbbbbbb#', '##########'],
+  gear:['...#..#...', '..######..', '.##gggg##.', '##gg##gg##', '.#g#..#g#.', '.#g#..#g#.', '##gg##gg##', '.##gggg##.', '..######..', '...#..#...'],
+  bell:['....##....', '...#yy#...', '..#yyyy#..', '..#yyyy#..', '.#yyyyyy#.', '.#yyyyyy#.', '##########', '....##....', '....##....'],
+};
+function tabPx(name, col){ const R = TAB_PX[name], w = Math.max(...R.map(r => r.length)), c = document.createElement('canvas'); c.width = w; c.height = R.length; const g = c.getContext('2d');
+  R.forEach((row, j) => [...row].forEach((ch, i) => { if (ch === '.') return; g.fillStyle = ch === '#' || ch === 's' ? '#3f2631' : col; g.fillRect(i, j, 1, 1); })); return [c.toDataURL(), w, R.length]; }
+try { const css = []; [['hero', 'he', '#b0704a'], ['quest', 'case', '#4a6a8a'], ['office', 'office', '#c98a1c'], ['gear', 'store', '#3c8c46']].forEach(([t, nm, col]) => {
+    const [off, w, h] = tabPx(nm, col), [on] = tabPx(nm, '#e2d2aa');
+    css.push(`#app nav button[data-t="${t}"] .tbi{width:${w * 3}px;height:${h * 3}px;background-image:url(${off})}#app nav button[data-t="${t}"].on .tbi{background-image:url(${on})}`); });
+  [['bSet', 'gear', '#bebec8'], ['bell', 'bell', '#fac846']].forEach(([id, nm, col]) => { const [u, w, h] = tabPx(nm, col), el = $(id) && $(id).firstElementChild; if (el) el.outerHTML = `<span class="tpx" style="width:${w * 3}px;height:${h * 3}px;background-image:url(${u})"></span>`; });   // 右上齒輪、鈴鐺也照草圖的畫素圖
+  const st = document.createElement('style'); st.textContent = css.join(''); document.head.appendChild(st); } catch (e) {}
 [['pGold', '金幣|金庫|事務所現在有的錢'], ['pFame', '名聲|名聲|勇者的名氣，越高委託越好']].forEach(([id, t]) => { const e = $(id); if (e) e.setAttribute('data-tip', t); });   // v19.12：pGold 第 2 批已拿掉，找不到不要整支停掉
 // 「正在做什麼」前面的圖示
 function actIc(h, t){
@@ -199,13 +214,18 @@ $('bell').onclick = e => { e.stopPropagation(); const on = $('alerts').classList
 $('chH').onclick = () => $('chX').onclick(); if (typeof S !== 'undefined' && S) S.clineSeen = S.clineSeen || 0;
 $('chX').onclick = () => { const on = $('app').classList.toggle('chatx'); $('chX').textContent = '✕'; if (on) S.clineSeen = S.msgs.length; $('chT').textContent = on ? H().name : '最新動態'; if (!on) { S.feedF = 'all'; } renderFeed(); $('feed').scrollTop = $('feed').scrollHeight; };
 // v17.62 響應式：介面照螢幕寬度等比例縮放（以 390 寬為 1 倍，0.8～1.25）；地圖畫布本來就會自己撐滿，不縮放
-let UIZ = 1, UIK = .82;   // UIK：整體再縮小（手機上照草圖原尺寸太大）
+let UIZ = 1, UIK = 1;   // v19.35：照 K3 螢幕大小定案，寬 393 就是草圖原尺寸（原本整體再縮成 0.82）
 function fitZoom(){ UIZ = clamp(($('app').clientWidth || 393) / 393, .8, 2.2) * UIK; document.documentElement.style.setProperty('--z', UIZ); }
 // v17.71 iPhone 主畫面 App：畫面高度有時少了狀態列那一截（底下露出深色條），改用螢幕高度撐滿
 function fitH(){ try { if (!navigator.standalone) return; const port = innerHeight >= innerWidth, full = port ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
   const h = Math.max(innerHeight, full) + 'px', a = $('app'); a.style.bottom = 'auto'; a.style.height = h; document.documentElement.style.height = h; document.body.style.height = h; } catch (e) {} }
 fitH();
-function setNavH(){ fitZoom(); document.documentElement.style.setProperty('--navh', $('nav').offsetHeight + 'px'); }
+function setNavH(){ fitZoom(); document.documentElement.style.setProperty('--navh', $('nav').offsetHeight + 'px'); dockVars(); }
+// v19.35（定案草圖 01-01）：地圖鋪滿整個畫面，最近一句、書籤浮在地圖上；記下它們佔了下面多高（畫面點）
+function dockVars(){ try { const A = $('app').getBoundingClientRect(), n = $('nav').getBoundingClientRect(), c = $('chat').getBoundingClientRect(), R = document.documentElement.style;
+  R.setProperty('--navb', Math.max(0, A.bottom - n.top) + 'px'); if (!$('app').classList.contains('chatx') && c.height) { R.setProperty('--chb', Math.max(0, A.bottom - c.top) + 'px'); DOCKPX = Math.max(0, A.bottom - c.top); } } catch (e) {} }
+var DOCKPX = 0;   // 下面浮著的最近一句＋書籤有多高（畫面點），地圖鏡頭用
+try { const ro = new ResizeObserver(() => dockVars()); ro.observe($('nav')); ro.observe($('chat')); } catch (e) {}
 fitZoom(); window.addEventListener('resize', () => { fitH(); setNavH(); if (sheetT) sheetMax(); }); setTimeout(setNavH, 50);
 // ================= v12：分頁的小元件 =================
 function drawPortrait(c){ drawFace(c); }
@@ -1022,7 +1042,7 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => { const t
 $('shX').onclick = closeSheet;
 $('shHelp').onclick = e => { e.stopPropagation(); const h = H(); popAt($('shHelp'), `<b class="f16">怎麼玩</b><div class="f14" style="line-height:1.6">你是勇者的經紀人，不能直接操控${pron(h)}。設定方針、接委託、花錢、說話來影響${pron(h)}。${pron(h)}會累、會煩、會受傷、會逃跑，也可能死掉。死亡或退休後，選下一代繼續。</div><b class="f16">信任與提示</b><div class="f14" style="line-height:1.6">${pron(h)}越信任你，大事件的後果提示就說得越清楚：信任 40 以上看得到大方向，70 以上看得到實際機率。聊心事要信任 30 以上才有用。</div>`); };
 $('cap').onclick = () => { if (sheetT === 'hero') closeSheet(); else openSheet('hero', 'state'); };
-function openSheet(t, sb){ if (typeof closeHMenu === 'function') closeHMenu(); sheetT = t; if (t === 'office' && sb && !SUBS.office.some(x => x[0] === sb)) sb = { main:'money', comp:'fame', wall:'gens', news:'fame', art:'fac9' }[sb] || 'fac9'; /* v19.10：舊的事務所頁名對到新頁 */ if (t === 'quest' && ['ag', 'offer', 'due'].includes(sb)) { S.takeF = sb; sb = 'take'; } if (sb) sub[t] = sb; if (t === 'quest') $('dQuest').classList.remove('on'); if (t === 'office') $('dOffice').classList.remove('on'); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); renderSheet(); $('sheet').style.bottom = $('nav').offsetHeight + 'px'; sheetMax(); $('sheet').classList.add('on'); }
+function openSheet(t, sb){ if (typeof closeHMenu === 'function') closeHMenu(); sheetT = t; if (t === 'office' && sb && !SUBS.office.some(x => x[0] === sb)) sb = { main:'money', comp:'fame', wall:'gens', news:'fame', art:'fac9' }[sb] || 'fac9'; /* v19.10：舊的事務所頁名對到新頁 */ if (t === 'quest' && ['ag', 'offer', 'due'].includes(sb)) { S.takeF = sb; sb = 'take'; } if (sb) sub[t] = sb; if (t === 'quest') $('dQuest').classList.remove('on'); if (t === 'office') $('dOffice').classList.remove('on'); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); renderSheet(); dockVars(); $('sheet').style.bottom = 'var(--navb)'; sheetMax(); $('sheet').classList.add('on'); }
 // v17.65：面板高度看內容，最高長到勇者卡下面（勇者卡一直看得到）
 function sheetMax(){ try { const c = $('actRow').getBoundingClientRect(), n = $('nav').getBoundingClientRect(); if (c.height && n.height) $('sheet').style.maxHeight = Math.max(240, (n.top - c.bottom - 8) / UIZ) + 'px'; } catch (e) {}  fixH(); }
 // v17.73 有分頁的面板（人際、花錢、事務所）：換分頁時高度不變，固定撐到最高（勇者卡下面）
@@ -1402,7 +1422,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${pushMsg ? `<div class="f14 dg">${esc(pushMsg)}</div>` : ''}
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v19.34</div>`;
+    html += `<div class="stFoot">勇者經紀人 v19.35</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });

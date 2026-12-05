@@ -1558,3 +1558,29 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app #mission .auc3 > button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0; width:100%; min-height:54px; padding:4px 2px; }
 #app #mission .auc3 > button b { font-size:18px; } #app #mission .auc3 > button small { font-size:12px; opacity:.85; }
 #app #mission .auc3 > button.aug1 { background-color:#7bc45a; color:#fff; text-shadow:0 2px 0 var(--ol); }
+
+/* v19.35（定案草圖 01-01 書籤）：淡卡其書籤、畫素圖示、字 13；翻開的那條上色、高 6 點、白字加深色描邊 */
+#app nav { align-items:end; }
+#app nav button { font-size:13px; min-height:60px; gap:4px; justify-content:center; }
+#app nav button.on { min-height:66px; text-shadow:-1.5px 0 var(--ol), 1.5px 0 var(--ol), 0 -1.5px var(--ol), 0 1.5px var(--ol), 0 2px 0 var(--ol); }
+#app nav .tbi { display:block; background-size:100% 100%; image-rendering:pixelated; flex:none; }
+
+/* v19.35（定案草圖 01-01）：地圖鋪滿；回村子／小地圖、最近一句、書籤都浮在地圖上（書籤是左右下各留 8 點的木頭框） */
+#app .stage { position:absolute; left:0; right:0; top:0; bottom:0; }
+#app nav { position:absolute; left:8px; right:8px; bottom:calc(8px + env(safe-area-inset-bottom) / var(--z, 1)); z-index:9; padding:8px 8px 10px; border:3px solid var(--ol); border-radius:6px; box-shadow:0 3px 0 rgba(63,38,49,.45); }
+#app:not(.chatx) .chat { position:absolute; left:0; right:0; bottom:calc(var(--navb, 90px) / var(--z, 1) + 6px); z-index:8; background:transparent; border:none; padding:0 8px; }
+#app .caps { bottom:calc(var(--chb, 150px) / var(--z, 1) + 6px); }
+#app .hcard { bottom:calc(var(--chb, 150px) / var(--z, 1) + 8px); }
+#app .agwin { bottom:calc(var(--chb, 150px) + 50px); }
+#app .tbig, #app .bell.pb { width:44px; height:44px; } #app .tbig { right:62px; } #app .bell.pb { background-color:#ffec96; }
+#app .tpx { display:block; background-size:100% 100%; image-rendering:pixelated; }
+/* v19.35（定案草圖 01-01 資訊牌）：日期 15、錢天氣 13、他在做什麼 12，不加粗；牌子 196×50、他在哪那條 188×28 */
+#app .bell.pb { display:flex; align-items:center; justify-content:center; padding:0; }
+#app .tcard { width:196px; min-height:50px; box-sizing:border-box; }
+#app .tci #date { font-size:15px; font-weight:400; } #app .tcl, #app .tcl #gold { font-size:13px; } #app .tcl #gold { font-weight:400; }
+#app .tcol #actw { min-width:188px; min-height:28px; box-sizing:border-box; font-size:12px; font-weight:400; }
+#app .tcol #act, #app .tcol #act * { font-weight:400; }
+/* v19.35（定案草圖 01-01）：回村子／小地圖 92×34、字 13；最近一句高 44、字 14 */
+#app .caps .cap2 { width:92px; height:34px; box-sizing:border-box; justify-content:center; font-size:13px; } #app .caps .cap2 b { font-weight:400; }
+#app .cline { min-height:44px; font-size:14px; }
+#app nav button { font-weight:400; }
