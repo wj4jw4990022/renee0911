@@ -836,7 +836,7 @@ function huntThings(h){
     ev('good', '救人', `${h.name}在${Z.n}找到迷路的旅人，對方塞了 ${g} 金當謝禮`); if (!offline) say(pickS(['找到迷路的人了，還好沒事', '他說他已經在裡面繞三天了'])); }
   if (mt.elite && mt.elite.z === z && (h.cell || 0) === 3 && chance(.25)) { const e0 = mt.elite; mt.elite = null;   // v19.4：精英怪只在最深處
     const EF = eliteFight(h, z), win = EF.cleared;   // v18：真的打（普通怪 4 倍血、1.5 倍攻擊）
-    const res = () => { if (win && !S.big6 && typeof bigQueue === 'function') { S.big6 = 1; bigQueue(6, { force:1 }); } if (win) { const g = Math.round(Z.gold * 30); earn(g); gainExp(Z.exp * 12 * EXP_X); addFame(8); remember('elite', { n:ELITE_N[z] }); if (typeof dexAdd === 'function') dexAdd(ZONES.indexOf(Z), 'e'); ev('good', '精英怪', `${h.name}在${Z.n}打倒了${ELITE_N[z]}！拿到 ${fmt(g)} 金`); logLife(`打倒${Z.n}的${ELITE_N[z]}`); if (!offline) say(pickS(['精英怪被我打倒了！', '剛剛那隻好大……但我贏了'])); giveChest(h, Math.min(2, rollChestT(z) + 1), z, `從${ELITE_N[z]}身上`); gainKey(1); matElite(h, z); }
+    const res = () => { if (win && !S.big6 && typeof bigQueue === 'function') { S.big6 = 1; bigQueue(6, { force:1 }); } if (win && typeof dropGear === 'function' && chance(.25)) dropGear(h, z, 0); if (win) { const g = Math.round(Z.gold * 30); earn(g); gainExp(Z.exp * 12 * EXP_X); addFame(8); remember('elite', { n:ELITE_N[z] }); if (typeof dexAdd === 'function') dexAdd(ZONES.indexOf(Z), 'e'); ev('good', '精英怪', `${h.name}在${Z.n}打倒了${ELITE_N[z]}！拿到 ${fmt(g)} 金`); logLife(`打倒${Z.n}的${ELITE_N[z]}`); if (!offline) say(pickS(['精英怪被我打倒了！', '剛剛那隻好大……但我贏了'])); giveChest(h, Math.min(2, rollChestT(z) + 1), z, `從${ELITE_N[z]}身上`); gainKey(1); matElite(h, z); }
     else if (EF.light || EF.heavy || EF.nd) injure(EF.heavy || EF.nd ? 'heavy' : 'light', `在${Z.n}被${ELITE_N[z]}打傷`); else { h.hp = Math.max(.05, EF.hp); ev('warn', '精英怪', `${h.name}打不過${Z.n}的${ELITE_N[z]}，先撤了`); }
     if (win) h.hp = Math.max(.05, EF.hp); };
     if (!offline) { eliteDuel(h, e0, win, res); return true; }   // v17.45：當場演完再出結果
@@ -1167,11 +1167,11 @@ const KEN_ATK = {
   bow:[{}, { pull:1 }, { pull:2 }, { fx:'shot' }, {}, {}],   // pull：往後拉、人往後靠 1 格
 };
 // v18.17：自己的勇者用新武器圖示（裝備頁同一張）；armed＝走出村子時手上握著武器（11/30 16:27「村莊走路不拿、出村拿新武器」）
-const myWpn = h => h === (typeof H === 'function' && H()) && typeof gearGrid === 'function' && gearOf(h).w ? { t:wTypeOf(h), ab:topAb(gearOf(h).w) } : null;
-function myWGrid(W, rot){ const G = gearGrid(W.t, W.ab); return rot ? G.map((row, y) => row.map((_, x) => G[15 - x][y])) : G; }
+const myWpn = h => h === (typeof H === 'function' && H()) && typeof gearGrid === 'function' && gearOf(h).w ? { t:wTypeOf(h), ab:topAb(gearOf(h).w), z:gearOf(h).w.z } : null;
+function myWGrid(W, rot){ const G = gearGrid(W.t, W.ab, W.z); return rot ? G.map((row, y) => row.map((_, x) => G[15 - x][y])) : G; }
 function kenCanvas(h, kind, f, expr, armed){
   const W = myWpn(h);
-  const key = 'K|' + sprSig(h) + '|' + (h.sex || '') + '|' + (h._cloth || '') + '|' + (h.wpn || 0) + '|' + kind + '|' + f + '|' + (expr === 'sick' || expr === 'angry' ? expr : '') + '|' + (W ? W.t + W.ab : '') + (armed ? '|A' : '');
+  const key = 'K|' + sprSig(h) + '|' + (h.sex || '') + '|' + (h._cloth || '') + '|' + (h.wpn || 0) + '|' + kind + '|' + f + '|' + (expr === 'sick' || expr === 'angry' ? expr : '') + '|' + (W ? W.t + W.ab + W.z : '') + (armed ? '|A' : '');
   let cv = SPR_CACHE.get(key); if (cv) return cv;
   if (SPR_CACHE.size > 900) SPR_CACHE.clear();
   const B = kenGrid(h, expr), O = Array.from({ length:KEN_H }, () => Array(KEN_W).fill(null));

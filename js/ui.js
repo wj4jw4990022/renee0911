@@ -132,6 +132,7 @@ function renderTop(){
   drawFace($('face'), undefined, true);   // 表情泡泡放頭像右上角，不蓋臉
   if (typeof renderCaps === 'function') renderCaps();
   if (typeof bigTick === 'function') try { bigTick(); } catch (e) { console.error(e); }
+  if (typeof procTick === 'function') procTick();
 }
 let feedN = 0;
 const FF = [['hero', '對話', '說話'], ['ev', '動態', '驚嘆'], ['mail', '信', '近況']];   // v19.2：紀錄三個小標籤（K4-5c 甲）   // v17.58：篩選只放圖示
@@ -993,12 +994,12 @@ let sheetT = null, hexSel = null;
 const SUBS = {
   hero:[['state', '狀態'], ['mind', '個性'], ['life', '生平'], ['charm', '寶物'], ['ppl', '人際'], ['ledger', '人情'], ['promise', '約定本']],   // v19.0：書籤「勇者」＝原本的他＋人際（K4-0）   // v17.23：標籤縮短，手機上五個都放得下
   quest:[['q', '任務']],   // v17.66：排程和接任務合成一頁
-  gear:[['gear', '裝備'], ['mat', '素材'], ['care', '照顧'], ['caravan', '商隊']],   // v18.47：素材   // v17.59：「他自己買的」搬到勇者檔案生平
+  gear:[['mat', '素材'], ['smith', '鐵匠'], ['proc', '加工'], ['gear', '裝備'], ['care', '照顧'], ['caravan', '商隊']],   // v19.6：第 6 批之三再整理成 素材／藥水／寶箱／鐵匠／加工／商店   // v18.47：素材   // v17.59：「他自己買的」搬到勇者檔案生平
   office:[['main', '概況'], ['comp', '名聲'], ['fac', '設施'], ['wall', '歷代'], ['news', '近況']],   // v19.0：旗下藝人取消、對手只比名聲
   set:[['set', '設定']],
 };
 // v17.59：新版分頁（大圖示＋一行小字）；第二格回傳 true＝整顆變灰不能按
-const PTAB = { gear:{ gear:['戰力'], mat:['素材'], care:['照顧'], caravan:['商隊', () => !(S.mt && S.mt.caravan)] }, office:{ main:['事務所'], comp:['名聲'], fac:['設定'], wall:['歷代'], news:['近況'] } };
+const PTAB = { gear:{ gear:['戰力'], mat:['素材'], smith:['鐵匠'], proc:['布衣'], care:['照顧'], caravan:['商隊', () => !(S.mt && S.mt.caravan)] }, office:{ main:['事務所'], comp:['名聲'], fac:['設定'], wall:['歷代'], news:['近況'] } };
 const sub = {};
 const SS = k => (sub[sheetT] || SUBS[sheetT][0][0]) === k;
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => { const t = b.dataset.t; if (sheetT === t) closeSheet(); else openSheet(t); });
@@ -1255,6 +1256,8 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll();
       html += `<div class="g3"><span class="pb num"${TIPA('金幣')}>${IC('金幣', 2)}<b>${fmt(S.gold)}</b></span><span class="pb num cr"${TIPA('下降', '每月開銷', '每個月固定花掉的錢（含還債）')}>${IC('下降', 2)}<b>${fmt(up)}/月</b></span><span class="pb num${mo < 6 ? ' cr' : ''}"${TIPA('時間', '還能撐多久', '不賺錢的話，金庫還能付幾個月開銷')}>${IC('時間', 2)}<b>${mo >= 99 ? '很久' : mo + ' 月'}</b></span></div>`; }
     if (SS('gear')) html += shopView(h);
     if (SS('mat')) html += matView(h);   // v18.47
+    if (SS('smith')) html += smithView(h);   // v19.6（K4-4d）
+    if (SS('proc')) html += procView(h);   // v19.6（K4-4e）
     if (SS('caravan')) html += caravanView(h);
     if (SS('care')) {
       const docC = 80 + h.lv * 20, coachC = 150 + h.lv * 40, rows = [];
@@ -1369,7 +1372,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll();
         ${pushMsg ? `<div class="f14 dg">${esc(pushMsg)}</div>` : ''}
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v19.5</div>`;
+    html += `<div class="stFoot">勇者經紀人 v19.6</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });

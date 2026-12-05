@@ -1151,6 +1151,7 @@ function resolveMission0(){
     const mine = o.reward ? earn(o.reward) : 0; gainExp(ZONES[o.z].exp * 8 * (o.D / zD(o.z)) * EXP_X);
     addFame(o.boss ? 80 : o.rescue ? 15 : [3, 8, 20][d.i]);
     adj('mood', 15 + dw(h, 'status') * 10); adj('trust', d.i === 2 ? 10 : 4); adj('stress', d.i === 2 ? 8 : 0); wishHook('mission');
+    if ((o.boss || o.boss2 || o.rv) && typeof dropGear === 'function') dropGear(h, o.boss2 ? 6 : 2, 1);   // v19.6：魔王一定掉一件
     if (o.boss2) { S.boss2Done = 1; addFame(300); findTreasure(10); remember('boss2'); ev('good', '傳說', `${h.name}打倒了${BOSS2.n}！全國都在傳頌${pron(h)}的名字`); logLife(`打倒${BOSS2.n}，成為傳說`); say('……結束了。老闆，我們做到了'); }
     else if (o.rescue) { rescued(npc(o.rescue), true); }
     else if (o.favor) { favorDone(o, true); S.thank = { id:o.favor, day:S.day }; }
@@ -1226,6 +1227,7 @@ function dayEnd(){
     { const last = Math.max(h.born, ...Object.values(h.talked || {}).map(Number).filter(x => !isNaN(x))); if (S.day - last >= 8) bigQueue(12, { cd:12 }); }
     if (Math.floor(h.age) === 40 && !S.big28) { S.big28 = 1; bigQueue(28); } }
   if (typeof promiseTick === 'function') try { promiseTick(); } catch (e) { console.error(e); }
+  if (typeof procTick === 'function') procTick();
   // 年紀
   h.age = (h.age0 ?? START_AGE) + (S.day + 1 - h.born) / 12;
   if ((S.day + 1 - h.born) % 12 === 0) { sys(`${h.name} ${Math.floor(h.age)} 歲了`); adj('mood', 5); h.stab = Math.min(.3, (h.stab || 0) + .015); if (h.age < 41 && h.hex) { h.hex.C = Math.min(95, h.hex.C + 1); h.hex.E = Math.max(5, h.hex.E - 1); } }
@@ -1957,6 +1959,7 @@ function heroShop(){
   // v18.6：裝備只從寶箱開，勇者不會自己買裝備
   // v18.54（12/2 開發者「勇者也會自己強化裝備，但不使用強化卷」）：每個月最多強化一級，用自己的錢＋倉庫的素材，只到鐵匠強化（不用卷軸）
   if (typeof heroForge === 'function') heroForge(h, spare, offline);
+  if (typeof heroCraft === 'function') try { heroCraft(h); } catch (e) { console.error(e); }   // v19.6：勇者月底自己做裝備
   // 證照進修：自費進修
   const coachC = 150 + h.lv * 40;
   if (h.goal === 'cert' && spare() >= coachC * 1.3 && h.sta > 60 && ['idle', 'rest', 'home'].includes(h.act) && !h.trainDays && chance(.12)) {

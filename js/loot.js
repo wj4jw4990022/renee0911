@@ -2,7 +2,7 @@
 // 裝備只從寶箱開。勇者撿到寶箱背在身上（最多 5 個），回村睡覺時放進事務所倉庫（20 個）；鑰匙一種，開銀箱八成、金箱五成會成功，失敗鑰匙斷掉（鎖匠 30 金修好）。
 // 裝備：{ slot, z:寶箱的區域 0～6, c:顏色 0 白 1 綠 2 藍 3 紫 4 金, x:[[能力, 數值]] 附帶, f:強化 0～10 }；勇者身上 h.gear = { w, body, head, hand, foot, acc, sub }
 
-const ICOL = [{ n:'普通', c:'#e8e2d4', tx:'#8a8070' }, { n:'優良', c:'#6ccf6a', tx:'#3f9a3d' }, { n:'稀有', c:'#59a8ff', tx:'#2f7fd6' }, { n:'罕見', c:'#b77cff', tx:'#8a4fd6' }, { n:'傳說', c:'#f2c14e', tx:'#b8860b' }];
+const ICOL = [{ n:'普通', c:'#e8e2d4', tx:'#8a8070' }, { n:'優良', c:'#6ccf6a', tx:'#3f9a3d' }, { n:'菁英', c:'#59a8ff', tx:'#2f7fd6' }, { n:'英雄', c:'#b77cff', tx:'#8a4fd6' }, { n:'傳說', c:'#f2c14e', tx:'#b8860b' }];
 const COL_BASE = [1, 1.1, 1.2, 1.35, 1.5], COL_EXTRA = [0, 1, 1, 2, 3], COL_RANGE = [null, [2, 4], [4, 7], [4, 7], [6, 10]];
 const ZMAT = [0, 0, 1, 1, 2, 2, 3];
 const WATK_Z = [1, 1.3, 1.6, 2.1, 2.6, 3.4, 4.2];
@@ -46,9 +46,11 @@ function itemMain(h, it){ if (!it) return []; const sc = 1 + (it.sc || 0), m = C
   if (it.slot === 'w') return [['atkx', WATK_Z[it.z] * COL_BASE[it.c] * (1 + .06 * (it.f || 0)) * sc]];
   const B = it.slot === 'sub' ? SUB_BASE[subOf(h)] : SLOT_BASE[it.slot]; if (!B) return [];
   return [[B.k, B.v[it.z] * m], ...(B.k2 ? [[B.k2, B.v2[it.z] * m]] : [])]; }
+const ZMAT7 = ['木製', '銅製', '鐵製', '鋼製', '銀製', '秘銀', '暗鋼'], ZLV = [1, 10, 20, 30, 40, 50, 60], ZBASE = [150, 450, 850, 1400, 2000, 2600, 3400];   // v19.6（E3、K6-1）：一區一種材質、需要等級照區、區域基本價
 function itemName(h, it){ if (!it) return '（沒有）'; const mt = ZMAT[it.z];
-  const base = it.slot === 'w' ? ['木製', '鐵製', '鋼製', '秘銀'][mt] + WTYPE[wTypeOf(h)].n : it.slot === 'sub' ? (SUB2[subOf(h)] ? SUB2[subOf(h)].ln[mt] : '副手') : GEAR2[it.slot].ln[mt];
-  return base + (it.f ? ` +${it.f}` : ''); }
+  const base = it.slot === 'w' ? ZMAT7[clamp(it.z, 0, 6)] + WTYPE[wTypeOf(h)].n : it.slot === 'sub' ? (SUB2[subOf(h)] ? SUB2[subOf(h)].ln[mt] : '副手') : GEAR2[it.slot].ln[mt];
+  const m7 = ZMAT7[clamp(it.z, 0, 6)].replace('製', '');
+  return (it.slot === 'w' ? base : it.slot === 'sub' ? m7 + (SUB2[subOf(h)] ? SUB2[subOf(h)].ln[0].slice(1) : '副手') : m7 + SLOT_N[it.slot]) + (it.f ? ` +${it.f}` : ''); }
 const itemTxt = (h, it) => [...itemMain(h, it), ...(it.x || [])].map(([k, v]) => k === 'atkx' ? `威力 ×${v.toFixed(1)}` : statTxt(k, v)).join('・');
 // 勇者身上的裝備；舊存檔（武器、衣服用錢買的、h.eq）照材質換成白色同等級
 function gearOf(h){
@@ -119,12 +121,16 @@ const GEAR_AB = { cri:['#ff8a7a', '#e84537', '#a8281f'], reg:['#8ee08a', '#3fae4
 const topAb = it => { let b = null, bv = -1; (it && it.x || []).forEach(([k, v]) => { const w = k === 'hpp' || k === 'mp' ? v / 2 : v; if (GEAR_AB[k] && w > bv) { bv = w; b = k; } }); return b; };
 const icKey = (h, sl) => sl === 'w' ? wTypeOf(h) : sl === 'sub' ? subOf(h) : sl === 'acc2' ? 'acc' : sl;
 const GIC_URL = {};
-function gearGrid(key, ab){ const ic = GEARIC[key]; if (!ic) return null; const c3 = ab ? GEAR_AB[ab] : ic.d;
-  return ic.r.map(r => [...r].map(ch => ch === '.' ? null : '123'.includes(ch) ? c3[+ch - 1] : ic.p[ch])); }
-function gearURL(key, ab){ const k = key + '|' + ab; if (GIC_URL[k]) return GIC_URL[k]; const g = gearGrid(key, ab); if (!g) return '';
+// v19.6（K6-1 定稿 design-wip design/ui/k4/草圖_K6-1_裝備地區材質_定稿.png）：本體顏色＝哪一區；弓身、杖身的木頭也換色；格子左下角一顆那區顏色的小寶石
+const ZRAMP = [['#bd6c4a', '#763b36', '#3f2631'], ['#e38628', '#ba662a', '#7a3123'], ['#5a6988', '#3e4e6e', '#262b44'], ['#79a7e8', '#4f749c', '#3d5782'], ['#ebf3f6', '#c0cbdc', '#8c9cb5'], ['#99d8f8', '#00c6f4', '#009adc'], ['#d176d0', '#9b4ca3', '#3d212d']];
+const GWOOD = { '#eaa56c':0, '#bd6c4a':1, '#763b36':2 };
+function gearGrid(key, ab, z){ const ic = GEARIC[key]; if (!ic) return null; const c3 = z != null && ZRAMP[z] ? ZRAMP[z] : ab ? GEAR_AB[ab] : ic.d, wood = z != null && (key === 'bow' || key === 'staff');
+  return ic.r.map(r => [...r].map(ch => ch === '.' ? null : '123'.includes(ch) ? c3[+ch - 1] : wood && GWOOD[ic.p[ch]] != null ? c3[GWOOD[ic.p[ch]]] : ic.p[ch])); }
+function gearURL(key, ab, z){ const k = key + '|' + ab + '|' + z; if (GIC_URL[k]) return GIC_URL[k]; const g = gearGrid(key, ab, z); if (!g) return '';
   const cv = document.createElement('canvas'); cv.width = 16; cv.height = 16; const x = cv.getContext('2d');
   g.forEach((r, y) => r.forEach((c, xx) => { if (c) { x.fillStyle = c; x.fillRect(xx, y, 1, 1); } })); return GIC_URL[k] = cv.toDataURL(); }
-const gearImg = (h, sl, it, z = 48) => `<img src="${gearURL(icKey(h, sl), topAb(it))}" width="${z}" height="${z}" alt="" style="image-rendering:pixelated;display:block">`;
+const gemSvg = (z, w) => { const c = ZRAMP[clamp(z, 0, 6)]; return `<svg width="${w}" height="${w}" viewBox="0 0 8 8" style="position:absolute;left:-2px;bottom:-2px;image-rendering:pixelated" shape-rendering="crispEdges"><path d="M2 0h4v1h1v1h1v4h-1v1h-1v1h-4v-1h-1v-1h-1v-4h1v-1h1z" fill="#fff"/><path d="M2 1h4v1h1v4h-1v1h-4v-1h-1v-4h1z" fill="#3f2631"/><path d="M2 2h4v2h-4z" fill="${c[0]}"/><path d="M2 4h4v2h-4z" fill="${c[1]}"/></svg>`; };
+const gearImg = (h, sl, it, z = 48) => `<span style="position:relative;display:block;width:${z}px;height:${z}px"><img src="${gearURL(icKey(h, sl), topAb(it), it ? clamp(it.z, 0, 6) : undefined)}" width="${z}" height="${z}" alt="" style="image-rendering:pixelated;display:block">${it ? gemSvg(it.z, Math.round(z * .38)) : ''}</span>`;
 // 戒指兩格：有空格放空格；都戴著就換掉比較弱的那個
 function slotFor(h, it){ if (it.slot !== 'acc') return it.slot; const g = gearOf(h); if (!g.acc) return 'acc'; if (!g.acc2) return 'acc2';
   const p = sl => { const o = g[sl]; g[sl] = it; const v = power2(h); g[sl] = o; return v; }; return p('acc2') >= p('acc') ? 'acc2' : 'acc'; }
@@ -150,11 +156,11 @@ function lootCard(h, t, it, sl, vs){ const col = it ? ICOL[it.c] : ICOL[0], me =
     <div style="min-width:0"><b class="f16" style="color:${col.tx}">${it ? esc(itemName(h, it)) : SLOT_N[sl]}</b><div class="f14 mu">${it ? col.n : ''}</div></div></div>${lines}</div>`; }
 function showLoot(h, it, ch){
   const sl = slotFor(h, it), cur = gearOf(h)[sl], two = it.slot === 'acc' && gearOf(h).acc && gearOf(h).acc2;
-  const html = `<div style="text-align:center;margin-bottom:6px">${chestSvg(ch.t, 6, true)}<div class="f14 mu">打開了${CHEST[ch.t].n}・${ZONES[ch.z].n}</div></div>
+  const html = `<div style="text-align:center;margin-bottom:6px">${ch.t != null ? `${chestSvg(ch.t, 6, true)}<div class="f14 mu">打開了${CHEST[ch.t].n}・${ZONES[ch.z].n}</div>` : `<div class="f16">${ch.title}</div>`}</div>
     <div class="ofr" style="gap:6px;align-items:stretch">${lootCard(h, two ? '身上（比較弱的戒指）' : '身上', cur, sl)}<b class="f22" style="align-self:center">→</b>${lootCard(h, '新的', it, sl, cur || null)}</div>
     <div style="height:8px"></div>
     <div class="ofr" style="gap:8px"><button class="pb au" id="lootEq" style="flex:1;min-height:52px;font-size:16px;padding:4px 6px">換上${cur ? `<div class="f14">舊的回收 +${fmt(recycleP(cur))} 金</div>` : ''}</button><button class="pb" id="lootRc" style="flex:1;min-height:52px;font-size:16px;padding:4px 6px">不換<div class="f14">新的回收 +${fmt(recycleP(it))} 金</div></button></div>`;
-  openPop(html, '開箱', IC('寶物', 2), true);
+  openPop(html, ch.t != null ? '開箱' : (ch.head || '打造好了'), IC('寶物', 2), true);
   $('popOk').style.display = 'none';
   $('lootEq').onclick = () => { const p0 = Math.round(power(h)), pr = power(h), old = equipItem(h, it, sl); if (old) { S.gold += recycleP(old); finAdd('recycle', recycleP(old)); } const pa = power(h), dd = !old || pa > pr + .05 ? 1 : pa < pr - .05 ? -1 : 0, nm = itemName(h, it);   // 原本空著＝一定是變強   // v18.19：台詞看換上之後是變強、差不多、還是變弱
     if (dd > 0) { adj('mood', 4); say(pickS([`${nm}！謝謝老闆`, `${nm}好順手！`, '穿起來剛剛好，感覺變強了', '有這個，下次可以打更遠的地方了'])); }
@@ -229,7 +235,9 @@ function lootBuy(k){
   if (k === 'kfix') { fixKey(); return true; }
   if (k.startsWith('gs_')) { gearPop(k.slice(3)); return true; }
   if (k.startsWith('fg_')) { forgeItem(k.slice(3)); return true; }
-  if (k.startsWith('mt_')) { matBuy(k.slice(3)); return true; }   // v18.47：素材頁
+  if (k.startsWith('mt_')) { matBuy(k.slice(3)); return true; }
+  if (k.startsWith('sm_')) { smithBtn(k.slice(3)); return true; }   // v19.6 鐵匠
+  if (k.startsWith('pr_')) { procBtn(k.slice(3)); return true; }   // v19.6 加工   // v18.47：素材頁
   return false;
 }
 
@@ -272,7 +280,7 @@ const matIdx = (z, t) => Math.max(0, MON2[z].findIndex(r => r[1] === MAT_TIER[t]
 const matKey = (z, t) => z + '_' + matIdx(z, t);   // 這一區某個強弱的素材
 const matZI = k => k.split('_').map(Number);
 // v18.48（12/1 20:53 開發者「全部都執行」）：卷軸（楓之谷式）：100%／60%／10%，成功率越低加越多；失敗只用掉一次，裝備不會壞
-const SCR_N = ['強化卷軸 100%', '強化卷軸 60%', '強化卷軸 10%'], SCR_P = [1, .6, .1], SCR_V = [.03, .07, .15], SCR_PRICE = [40, 120, 600];   // 成功：主要能力 +3%／+7%／+15%
+const SCR_N = ['卷軸 +2%', '卷軸 +6%', '卷軸 +12%'], SCR_P = [1, .6, .3], SCR_V = [.02, .06, .12], SCR_PRICE = [40, 120, 600];   // v19.6（卷-1 乙）：一定成功 +2%、六成 +6%、三成 +12%   // 成功：主要能力 +3%／+7%／+15%
 const SCR_SLOTS = [5, 6, 7, 8, 10];   // 能用幾次卷軸：照裝備等級（白、綠、藍、紫、金）
 const SCR_DROP = [.01, .005, .001];   // 每隻怪；精英怪三成給 60%、魔王給一張 10%、任務頭目一成給 100%
 const scrSlots = it => SCR_SLOTS[it.c || 0];
