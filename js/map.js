@@ -469,13 +469,17 @@ const TIERX = [0, 1, 2].map(tierX);
 function vilSky(now){ const y0 = VTOP - 120, y1 = V_BASE + VOFF[2]; const g = ctx.createLinearGradient(0, y0, 0, y1 + 60); g.addColorStop(0, VC.sky0); g.addColorStop(1, VC.sky1); ctx.fillStyle = g; ctx.fillRect(-20, y0, WW + 40, VH - y0);   /* v19.29：天空往右鋪到整張地圖（原本只到村子尾巴，村口到草原之間上面沒畫，露出深色底） */ ctx.fillStyle = '#4a352e'; ctx.fillRect(VW - 20, VH, ZONES[0].rect0[0] - VW + 24, 3 * DH + 400);   /* 村口到草原之間的地底也補土色 */
   ctx.fillStyle = VC.mt; ctx.beginPath(); ctx.moveTo(-20, y1 + 30); for (let x = -20, i = 0; x <= VW + 400; x += 420, i++) ctx.lineTo(x + 210, y1 - 120 - (i * 53 % 60)), ctx.lineTo(x + 420, y1 + 10); ctx.lineTo(VW + 400, VH); ctx.lineTo(-20, VH); ctx.fill();   // v19.44：參考圖是幾座大的淡藍山
   ctx.fillStyle = '#fff'; [[60, 40], [330, 24], [620, 46], [900, 30]].forEach(([x, dy]) => { const cx = (x - now / 900) % (VW + 80) + 40, cy = VTOP + dy; ctx.fillRect(cx, cy, 26, 6); ctx.fillRect(cx + 5, cy - 4, 15, 4); }); }
-function vilTrees(x0, x1, y){   // v19.45（開發者 12/6 02:29「遠景的樹木是 Kenney 的樹，也就是森林的樹」）：跟野外森林後排同一套（treeD 深、treeM 中），兩排錯開
-  try { const put = (n, x, b) => { const cv = rideCanvas(n, 'wild'); ctx.drawImage(cv, Math.round(x), Math.round(b) - cv.height); };
+const VTREE = {};   // v19.47（開發者 12/6 02:38「背景後面的樹是較暗的，呈現遠景的感覺，加點模糊也可以」）：森林的樹先暗化、淡淡糊一點再存起來
+function vTree(n, t){ const k = n + t; if (VTREE[k]) return VTREE[k]; const src = rideCanvas(n, 'wild'), c = document.createElement('canvas'); c.width = src.width + 2; c.height = src.height + 2; const g = c.getContext('2d');
+  if ('filter' in g) g.filter = `blur(${t === 2 ? .7 : .45}px)`; g.drawImage(src, 1, 1); g.filter = 'none'; g.globalCompositeOperation = 'source-atop'; g.fillStyle = t === 2 ? 'rgba(52,78,92,.42)' : 'rgba(40,62,56,.34)'; g.fillRect(0, 0, c.width, c.height); return VTREE[k] = c; }
+function vilTrees(x0, x1, y, t){   // v19.45：跟野外森林後排同一套（treeD 深、treeM 中），兩排錯開；v19.47 暗化＋淡淡糊，越高的層越淡越遠
+  try { const put = (n, x, b) => { const cv = vTree(n, t); ctx.drawImage(cv, Math.round(x) - 1, Math.round(b) - cv.height + 1); };
     for (let i = 0, x = x0 - 6; x < x1; x += 13, i++) put(['treeD', 'treeD', 'atreeD', 'treeD', 'streeD'][i % 5], x, y - 6 + (i * 5) % 7);
     for (let i = 0, x = x0 + 4; x < x1; x += 17, i++) put(['treeM', 'streeM', 'treeM', 'atreeM', 'treeM', 'satreeM'][i % 6], x, y + 2 + (i * 3) % 5); } catch (e) {} }
 function vilTier(t, now){ const [x0, x1] = TIERX[t], back = V_BASE + VOFF[t] - 10, bot = t ? V_BASE + VOFF[t - 1] - 8 : VH;   // v19.44（開發者 02:24 參考圖 02-02「應該是這種感覺」）：一整片自然的草坡，不分一條一條的土路帶
-  if (t > 0) vilTrees(x0 - 6, x1 + 6, back + 2);   // 樹只在山丘、台地後面（大街後面是草坡）
-  ctx.fillStyle = VC.g; ctx.fillRect(x0, back, x1 - x0, bot - back);
+  if (t > 0) vilTrees(x0 - 6, x1 + 6, back + 2, t);   // 樹只在山丘、台地後面（大街後面是草坡）
+  ctx.fillStyle = ['#76a94f', '#82b45c', '#8ebd6b'][t]; ctx.fillRect(x0, back, x1 - x0, bot - back);   // v19.47（開發者 02:38「因為是山丘，所以高低層會有層次感」）：越高越遠、越淡
+  if (t < 2) { const sg = ctx.createLinearGradient(0, back - 2, 0, back + 12); sg.addColorStop(0, 'rgba(40,66,30,.35)'); sg.addColorStop(1, 'rgba(40,66,30,0)'); ctx.fillStyle = sg; ctx.fillRect(x0, back - 2, x1 - x0, 14); }
   for (let x = x0 + 4; x < x1; x += 17) { const yy = back + 14 + (x * 7 % (bot - back - 20 > 0 ? bot - back - 20 : 10)); ctx.fillStyle = VC.g2; ctx.fillRect(x + (x * 13 % 11), yy, 2, 2); ctx.fillRect(x + (x * 13 % 11) + 3, yy - 2, 1, 2); if (x * 11 % 5 === 0) { ctx.fillStyle = VC.spot; ctx.beginPath(); ctx.ellipse(x + 6, yy + 6, 5, 1.8, 0, 0, 7); ctx.fill(); } }
   if (t === 0) { ctx.fillStyle = VC.st; ctx.fillRect(x0, V_BASE + 2, VW, VROAD_B - V_BASE - 2); ctx.fillStyle = VC.st2; for (let y = V_BASE + 5; y < VROAD_B; y += 5) for (let x = (y / 5 % 2) * 5; x < VW; x += 10) ctx.fillRect(x, y, 8, 1); ctx.fillStyle = VC.dirt2; ctx.fillRect(0, VROAD_B, VW, 1.5); return; }
   const gy = V_BASE + VOFF[t] + 2; ctx.fillStyle = VC.dirt2; ctx.fillRect(x0 + 2, gy, x1 - x0 - 4, 2);   // 建築底下一條細土邊
@@ -484,9 +488,14 @@ function vilTier(t, now){ const [x0, x1] = TIERX[t], back = V_BASE + VOFF[t] - 1
   if (cx0 < x1) { ctx.fillStyle = VC.st; ctx.fillRect(cx0, py, x1 - cx0 - 4, ph); ctx.fillStyle = VC.st2; for (let y = py + 4; y < py + ph; y += 5) for (let x = cx0 + ((y / 5 | 0) % 2) * 5; x < x1 - 8; x += 10) ctx.fillRect(x, y, 8, 1); }
   ctx.fillStyle = VC.g2; for (let x = x0 + 6; x < cx0 - 6; x += 7) { ctx.fillRect(x, py + ph - 1, 2, 2); if (x % 3 === 0) ctx.fillRect(x + 3, py + 4 + (x % 5), 1, 1); } ctx.fillStyle = VC.dirt2; ctx.fillRect(x0 + 4, py + ph, x1 - x0 - 8, 1.5);
   { const hb = py + ph + 1.5, gr = ctx.createLinearGradient(0, hb, 0, hb + 46); gr.addColorStop(0, 'rgba(45,80,30,.26)'); gr.addColorStop(1, 'rgba(45,80,30,0)'); ctx.fillStyle = gr; ctx.fillRect(x0, hb, x1 - x0, 46); const g2 = ctx.createLinearGradient(0, bot - 34, 0, bot); g2.addColorStop(0, 'rgba(255,255,220,0)'); g2.addColorStop(1, 'rgba(255,255,220,.12)'); ctx.fillStyle = g2; ctx.fillRect(x0, bot - 34, x1 - x0, 34); } }   // v19.46：路下面是小山丘的坡面，上面陰影、往下慢慢變亮
-function vilStair(a){ const S2 = VSTAIR[a], ylo = V_WALK + VOFF[a], yhi = VROAD_B + VOFF[a + 1], n = Math.max(8, Math.round((ylo - yhi) / 9));   // v19.46（開發者 12/6 02:34「上下層之間是小山丘，在小山丘上畫陰影顯示可以走路上下的階梯」）：草坡上一階一階，亮面＋下面一條陰影
-  for (let i = 0; i < n; i++) { const k = i / (n - 1), x = Math.round(S2.lo + (S2.hi - S2.lo) * k - 10), y = Math.round(ylo - 4 + (yhi - ylo + 4) * k);
-    ctx.fillStyle = 'rgba(40,70,30,.30)'; ctx.fillRect(x + 2, y + 3, 22, 4); ctx.fillStyle = '#5c8a3c'; ctx.fillRect(x, y + 2, 20, 3); ctx.fillStyle = '#8fc068'; ctx.fillRect(x, y, 20, 2); ctx.fillStyle = 'rgba(40,70,30,.22)'; ctx.fillRect(x + 20, y, 2, 5); } }
+function vilStair(a){ const S2 = VSTAIR[a], ylo = VROAD_B + VOFF[a] - 1, yhi = VROAD_B + VOFF[a + 1], n = Math.max(8, Math.round((ylo - yhi) / 9)), W2 = 22;   // v19.47（開發者 02:38「階梯從草坪延伸」）：階梯是從草坡長出來的一條草階，從下面那層的路邊一路接到上面那層的路
+  const P = k => [Math.round(S2.lo + (S2.hi - S2.lo) * k - W2 / 2), Math.round(ylo + (yhi - ylo) * k)];
+  ctx.fillStyle = 'rgba(40,66,30,.28)'; ctx.beginPath(); { const [ax, ay] = P(0), [bx, by] = P(1); ctx.moveTo(ax + W2 + 3, ay); ctx.lineTo(bx + W2 + 3, by); ctx.lineTo(bx + W2 + 3, by + 6); ctx.lineTo(ax + W2 + 3, ay + 2); ctx.fill(); }   // 側面陰影
+  for (let i = 0; i < n; i++) { const [x, y] = P(i / n), [, y2] = P((i + 1) / n), h = Math.max(3, y - y2);
+    ctx.fillStyle = '#5f8f3e'; ctx.fillRect(x, y2, W2, h);   // 立面（暗）
+    ctx.fillStyle = '#93c46c'; ctx.fillRect(x, y2, W2, Math.min(3, h));   // 踏面（亮）
+    ctx.fillStyle = '#4f7a33'; ctx.fillRect(x, y - 1, W2, 1); ctx.fillStyle = '#6f9f4a'; ctx.fillRect(x - 1, y2, 1, h); ctx.fillRect(x + W2, y2, 1, h); }
+  ctx.fillStyle = '#62943f'; for (let k = 0; k <= 1; k += .25) { const [x, y] = P(k); ctx.fillRect(x - 3, y - 2, 2, 2); ctx.fillRect(x + W2 + 2, y - 4, 2, 2); } }   // 兩邊草點
 function vilProp(b, gy, now){ const cx = b.x + b.w / 2;
   if (b.k === 'garden') { for (let r = 0; r < 3; r++) for (let x = b.x + 4; x < b.x + b.w - 4; x += 7) { ctx.fillStyle = VC.dirt2; ctx.fillRect(x, gy - 4 - r * 6, 6, 3); ctx.fillStyle = r === 1 ? '#e05a3a' : VC.gd; ctx.fillRect(x + 1, gy - 7 - r * 6, 3, 3); } }
   if (b.k === 'well') { ctx.fillStyle = VC.ol; ctx.fillRect(cx - 11, gy - 13, 22, 13); ctx.fillStyle = VC.st; ctx.fillRect(cx - 10, gy - 12, 20, 11); ctx.fillStyle = '#3a7fd0'; ctx.fillRect(cx - 7, gy - 12, 14, 3); ctx.fillStyle = '#8a5a36'; ctx.fillRect(cx - 10, gy - 30, 2, 18); ctx.fillRect(cx + 8, gy - 30, 2, 18); ctx.fillStyle = '#c0392b'; ctx.fillRect(cx - 13, gy - 33, 26, 4); nameTag(ctx, b.n, cx, gy + 9, 'npc'); }
