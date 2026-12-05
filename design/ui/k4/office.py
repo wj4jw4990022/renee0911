@@ -122,11 +122,14 @@ def page_a2(popup=None):
     d.polygon([(x,y) for x,y in poly],fill=OUTC)
     inner=[(X0-ex+G(5),TOPY-G(2)),(X0+tw+G(1),RT+G(3)),(X1-tw-G(1),RT+G(3)),(X1+ex-G(5),TOPY-G(2))]
     d.polygon(inner,fill=P('#c84848'))
+    tl=Image.new('RGBA',g.size,(0,0,0,0)); td=ImageDraw.Draw(tl)   # 瓦片畫在另一層，再用屋頂形狀裁掉，不會冒出邊外
     for k in range(1,6):   # 一排排瓦片
-        yy=RT+G(3)+k*G(11); t=(yy-RT)/(TOPY-RT); xl=X0+tw-(tw+ex)*t+G(4); xr=X1-tw+(tw+ex)*t-G(4)
-        d.rectangle([xl,yy,xr,yy+1],fill=P('#a02830'))
+        yy=RT+G(3)+k*G(11)
+        td.rectangle([0,yy,g.size[0],yy+1],fill=P('#a02830'))
         off=G(7) if k%2 else 0
-        for xx in range(int(xl)+off,int(xr),G(14)): d.rectangle([xx,yy-G(9),xx+1,yy],fill=P('#a02830'))
+        for xx in range(off,g.size[0],G(14)): td.rectangle([xx,yy-G(9),xx+1,yy],fill=P('#a02830'))
+    mk=Image.new('L',g.size,0); ImageDraw.Draw(mk).polygon([(X0-ex+G(8),TOPY-G(5)),(X0+tw+G(3),RT+G(6)),(X1-tw-G(3),RT+G(6)),(X1+ex-G(8),TOPY-G(5))],fill=255)
+    g.paste(tl,(0,0),Image.composite(tl.split()[3],Image.new('L',g.size,0),mk))
     d.rectangle([X0+tw,RT+G(3),X1-tw,RT+G(6)],fill=P('#f49696'))   # 屋脊亮邊
     d.rectangle([X0-ex+G(2),TOPY-G(5),X1+ex-G(2),TOPY],fill=OUTC); d.rectangle([X0-ex+G(4),TOPY-G(4),X1+ex-G(4),TOPY-G(2)],fill=P('#784e2c'))   # 屋簷木條
     for cx_ in ((X0+X1)//2-G(50),(X0+X1)//2+G(40)):   # 閣樓小窗（亮燈）
