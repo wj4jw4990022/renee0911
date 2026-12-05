@@ -2341,7 +2341,7 @@ function nextGen(i){
   const opa = old.partner && npc(old.partner); if (opa && opa.alive) opa.nodate = 1;
   if (old.act === 'retired') { S.coachUntil = hasU('coach') ? 1e9 : S.day + 60;
     const e = mkNpc({ id:'elder' + old.gen, title:'退休的前代勇者', name:old.name, sex:old.sex, role:'elder', age:old.age, pw:clamp(.5 - (old.age - 40) * .012, .12, .5) }, n.kid ? 85 : n.master ? 70 : 45);
-    if (old.hex) e.hex = { ...old.hex };
+    if (old.hex) e.hex = { ...old.hex }; e.goal = old.goal; e.trust0 = old.trust;   // v19.16：來信、遺產用
     if (opa && opa.alive) { e.mate = opa.id; opa.mate = e.id; e.wed = opa.wed = old.married || 1; e.dating = opa.dating = S.day; if (old.child) e.kids = opa.kids = 1; }
     S.npcs.push(e); news('good', `${old.name}退休了，留在村子裡生活`); }
   $('end').classList.remove('on');

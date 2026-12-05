@@ -178,12 +178,37 @@ function poachEnd(stay){ closeMission(); const P = S.poach; P.st = 2; P.stay = s
 // ================= 前代晚年（J2、J4）：壽命看一生操勞、每年回來坐坐、最後一面 =================
 function elderTick(h){ (S.npcs || []).filter(n => n.role === 'elder').forEach(e => { const w = (S.wall || []).find(x => 'elder' + x.gen === e.id);
   if (e.lifeEnd == null) { const t = w ? (w.happy >= 70 ? 0 : w.happy >= 40 ? 1 : 2) : 1; e.lifeEnd = [ri(65, 70), ri(60, 65), ri(55, 60)][t]; e.bmo = S.day % 12; }
-  if (!e.alive) { if (w && !w.died) { w.died = Math.floor(e.age); (w.log = w.log || []).push({ a:w.died, t:'在村子裡過世' }); if (!e.met) w.regret = '最後一面沒見到'; ev('bad', '前代', `${e.name}過世了，${w.died} 歲。紀念碑上的名字旁邊多了一束花`); } return; }
+  if (!e.alive) { if (w && !w.died) { w.died = Math.floor(e.age); (w.log = w.log || []).push({ a:w.died, t:'在村子裡過世' }); if (!e.met) w.regret = '最後一面沒見到'; ev('bad', '前代', `${e.name}過世了，${w.died} 歲。紀念碑上的名字旁邊多了一束花`); elderWill(e, w, h); } return; }
+  if (S.day % 12 === (e.bmo + 6) % 12 && e.lastLt !== S.day && !e.ill) { e.lastLt = S.day; ev('good', '前代來信', `${e.name}寄來一封信：「${pick(ELDER_LT[e.goal] || ELDER_LT.x)}代我跟${h && h.name ? h.name : '大家'}問好。」`); }   // v19.16：每年一封信
   if (S.day % 12 === e.bmo && e.lastVis !== S.day && S.day - (e.lastVis || -99) >= 6 && !offline && !e.ill) { e.lastVis = S.day; adj('mood', 3); ev('good', '前代', `${e.name}來事務所坐坐，聊起當年的事${h && h.name ? `，還跟${h.name}說了幾句` : ''}`); }
   if (e.age >= e.lifeEnd - .5 && !e.ill) { e.ill = S.day; ev('warn', '前代', `有人來說：${e.name}病得很重，想見你一面`); }
   if (e.ill && !e.met && !offline && !S.agOut && !$('mission').classList.contains('on') && S.day - e.ill <= 1) { e.met = 1; const L = (w && w.log || []).slice(0, 3).map(x => x.t);
     e10Pop(`${pSay(e, `……你來了。還記得嗎？${L.length ? L[Math.min(1, L.length - 1)] + '那時候' : '剛簽約那時候'}，我們都還好年輕。`)}${pSay(e, '謝謝你……讓我過了這一生。')}<button class="pb tgo" onclick="closeMission()">握著他的手</button>`, '最後一面', '歷代'); }
   if (e.ill && S.day - e.ill >= 1 && e.alive) npcDies(e, '老了，安靜地走了'); }); }
+// ================= v19.16（J2、J4）：前代來信、遺產、來祝賀 =================
+const ELDER_LT = { seiko:['上個月把退休金花在一雙會發光的靴子上。晚上走路很方便，就是蚊子都跟著我。', '我去王都玩了一趟，錢花完了，所以這封信沒貼郵票。'],
+  etf:['我在村子東邊買了第二間房子。現在每天的煩惱是：今天要睡哪一間。', '房租收進來了。我第一次覺得，原來不用打怪也有錢，好不習慣。'],
+  slash:['最近幫商隊顧貨，老闆想簽我。我說我已經被簽過一次了，那次就夠了。', '接了一個顧倉庫的工作。倉庫很安全，因為裡面什麼都沒有。'],
+  cert:['我還在練劍。師父說我現在的程度，可以去教他了。我說不要，他說好險。', '今天早上揮了一千下。中午手抬不起來，晚飯是用嘴巴叼著碗吃的。'],
+  health:['今年種的蘿蔔長得比當年的史萊姆還大。我拍了照附在信裡（照片被雞吃掉了）。', '田裡很安靜。偶爾會想念怪物，但不會想念太久。'],
+  filial:['我媽說謝謝你這些年照顧我。我爸說：「那他什麼時候來吃飯？」請自己決定要不要來。', '我把錢都拿回家了，現在家裡的屋頂不會漏水，換我爸會漏話。'],
+  shop:['我的店開了！第一個客人買了一把劍，第二個客人來退那把劍。生意很好。', '店裡最暢銷的是「前代勇者用過的杯子」。其實那是昨天才買的。'],
+  x:['最近很好。膝蓋偶爾會預報天氣，準度比氣象站高。', '每天早上散步，晚上早睡。原來不用早起打怪的人生是這樣，好奢侈。'] };
+const EX_LT = ['那邊的辦公室比較大，但是咖啡比較難喝。……你那邊還好嗎？', '今天又被排了三個案子。我突然想起你以前會叫我休息。', '他們的經紀人說話很好聽，可是我還是比較習慣你兇我。'];
+function exHeroLetter(){ const X = S.exHero; if (!X || !X.n) return; if (X.m == null) X.m = (S.day + 6) % 12;
+  if (S.day % 12 === X.m && X.ld !== S.day && (X.cnt || 0) < 15) { X.ld = S.day; X.cnt = (X.cnt || 0) + 1; ev('', '前代來信', `${X.n}從${X.r}寄來一封信：「${pick(EX_LT)}」`); } }
+// 遺產（J4）：有家人留給家人；沒家人又很信任你 → 給事務所、給徒弟、或捐孤兒院
+function elderWill(e, w, h){ const fam = (e.mate && npc(e.mate) && npc(e.mate).alive) || e.kids, amt = 200 + ((w && w.lv) || 10) * 25, pupil = h && h.master === e.name;
+  ev('', '前代的信', `${e.name}留了一封信給你：「${pick(['如果你看到這封信，代表我終於不用早起了。謝謝你，這些年。', '我這一生最好的決定，是那天簽了約。第二好的是今天早上那碗粥。', '不要哭。要哭也等我的名字刻好再哭，不然刻字的人會看錯。'])}」`);
+  if (fam) { ev('', '前代', `${e.name}的遺產留給了家人${pupil ? `，武器留給了徒弟${h.name}` : '，武器放在紀念碑前'}`); return; }
+  if ((e.trust0 ?? 50) < 60) { ev('', '前代', `${e.name}的遺產照他的意思捐給了神殿，武器放在紀念碑前`); return; }
+  if (pupil) { h.wallet += amt; ev('good', '前代', `${e.name}把遺產 ${fmt(amt)} 金和武器都留給了徒弟${h.name}`); return; }
+  if (chance(.5)) { S.gold += amt; finAdd('other', amt); ev('good', '前代', `${e.name}把遺產 ${fmt(amt)} 金留給了事務所，說「拿去給下一個傻瓜買藥水」`); }
+  else { repAdd(4, `${e.name}把遺產捐給孤兒院`); ev('good', '前代', `${e.name}把遺產捐給了孤兒院，大家都說${agName()}事務所帶出來的人真好（口碑 +4）`); } }
+// 新勇者做大事時，住村裡的前代來祝賀（每位隔 3 個月以上）
+function elderCheer(what){ const h = H(); if (!h || offline) return; const e = (S.npcs || []).find(n => n.role === 'elder' && n.alive && !n.ill && S.day - (n.cheerD ?? -99) >= 3); if (!e) return;
+  e.cheerD = S.day; adj('mood', 4); affAdd(e.id, 3);
+  ev('good', '前代', `${e.name}聽說${h.name}${what}，特地跑來事務所：「${pick([`我當年花了三年才做到，你怎麼這麼快？……不准驕傲。`, '做得好。回來的路要比去的路走得慢一點，才看得到風景。', '很好。我第一次做到的時候，高興到把頭盔丟進河裡，你不要學。', `（拍拍${h.name}的肩膀）有我年輕時候的樣子。差一點點，我比較帥。`])}」`); }
 // ================= 當場打：新秀挑戰（鬥技場一對一）、防衛戰與魔王攻村（村口一波一波） =================
 function rookieGo(d){ const h = H(); S.queue.unshift({ id:S.day * 100 + 77, ag:'arena', kind:'ag', n:`新秀挑戰：${d.nm}`, days:1, D:d.rp, z:-1, fame:25, gold:0, share:0, rookie:d.nm, until:S.day + 2 }); ev('good', '新秀挑戰', `${h.name}接下了${d.nm}的戰帖，明天在鬥技場打`); say(pickS(['好啊，來吧', '讓你見識一下'])); }
 const elderHelp = () => (S.npcs || []).some(n => n.role === 'elder' && n.alive && !n.ill) ? .85 : 1;
@@ -201,7 +226,7 @@ function ev10After(h, o, win){
     else { const loss = Math.max(1500, Math.round(Math.max(0, S.gold) * .12)); S.gold -= loss; finAdd('other', -loss); repAdd(-6, '沒守住村子'); addFame(-40); ev('bad', '防衛戰', `沒擋住怪物潮，村子被破壞，重建花了 ${fmt(loss)} 金`); } } }
 // ================= 每天 =================
 function ev10Tick(){ if (!S || !H() || S.e10Day === S.day) return; S.e10Day = S.day; const h = H(); if (['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
-  try { poachTick(h); } catch (e) { console.error(e); } try { elderTick(h); } catch (e) { console.error(e); }
+  try { poachTick(h); } catch (e) { console.error(e); } try { elderTick(h); exHeroLetter(); } catch (e) { console.error(e); }
   if (S.defPend && S.day > S.defPend.until) { S.defPend = null; S.queue = S.queue.filter(x => !x.defW); defenseRun(h); }
   if (S.tour && S.tour.delayed && !S.agOut && !offline && !S.q) { S.tour.delayed = 0; S.tour.wait = 1; ask('tStrat', '武鬥大會就要開始了……你覺得我該怎麼打？', ['穩穩打，別受傷', '全力以赴', '不惜代價，拿下冠軍'], {}, 1); }
   if (S.tourRep && !offline && !S.agOut && !$('mission').classList.contains('on')) { const r = S.tourRep; S.tourRep = null; tourPop(r.y, r.log, r.place, r.champ, r.fame); } }

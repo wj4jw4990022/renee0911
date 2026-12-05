@@ -35,6 +35,7 @@ function bigFx(fx, ctx, you){ if (!fx) return; const h = H(), cnt = (k, s) => { 
   if (/承諾|約定本/.test(fx)) promiseAdd(you || '', ctx); }
 // ---------- 大事排隊：他有空、你在、沒有別的事才開始 ----------
 function bigQueue(no, ctx = {}){ if (offline || !BIGT[no]) return; S.bigQ = S.bigQ || []; S.bigSeen = S.bigSeen || {};
+  if (typeof elderCheer === 'function') { const fl = ctx.flags || [], w = no === 6 ? (fl.includes('魔王') ? '打倒了魔王' : '第一次打倒強敵') : no === 8 ? `可以去${(ctx.v || {}).下一區 || '下一區'}了` : no === 10 && fl.includes('得獎') ? '在年度大賞得獎' : null; if (w) elderCheer(w); }   // v19.16：前代來祝賀
   if (S.bigQ.some(x => x.no === no)) return; if (!ctx.force && S.day - (S.bigSeen[no] ?? -99) < (ctx.cd || 12)) return;
   S.bigQ.push({ no, ctx, d:S.day }); }
 function bigTick(){ if (!S || !S.bigQ || !S.bigQ.length || DR || S.agOut) return; const h = H();   // v19.9：你出門時大事等你回來
