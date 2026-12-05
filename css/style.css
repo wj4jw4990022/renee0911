@@ -1414,3 +1414,13 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #end .ecb { display:flex; flex-direction:column; align-items:center; gap:4px; } #end .ecb small { color:#c46a12; } #end .ecd { padding:10px; background-color:#fbf0d2; } #end .ecd .mtb > div { display:flex; gap:10px; padding:4px 0; font-size:14px; } #end .ecd .mtb span { width:70px; text-align:right; color:var(--muted); }
 #end .etag.k { background-color:#efe2c0; color:#7a5a3a; } #end .etag.p { background-color:#e8def6; color:#6a4fb0; }
 #mission .pch { grid-template-columns:1fr !important; } #mission .pch button { min-height:44px; font-size:16px; }
+/* v19.14：開新遊戲先搭配經紀人 */
+#end .agmk { display:flex; flex-direction:column; gap:10px; }
+#end .agpv { display:flex; align-items:center; gap:12px; padding:10px; background-color:#fff; } #end .agpv canvas { width:112px; height:112px; image-rendering:pixelated; background:#e8def6; border:3px solid var(--ol); } #end .agpv > div { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; text-align:center; } #end .agpv small { font-size:13px; color:#6a4fb0; } #end .agpv small.mu { color:var(--muted); }
+#end .agrw { display:flex; align-items:center; gap:8px; } #end .agrw.col { flex-direction:column; align-items:stretch; } #end .agrw > span { flex:none; width:44px; font-size:14px; color:var(--muted); } #end .agrw.col > span { width:auto; text-align:center; }
+#end .agrw input { flex:1; min-width:0; height:40px; padding:0 10px; font:inherit; font-size:18px; border:3px solid var(--ol); background:#fff; color:var(--text); }
+#end .agrw > button { padding:6px 10px; font-size:15px; } #end .agrw > button.on, #end .agg3 button.on, #end .agg2 button.on { background-color:#b9dcf7; } #end .agst { min-width:54px; text-align:center; }
+#end .agg3 { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; } #end .agg3 button { display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 2px; background-color:#fff; } #end .agg3 canvas { width:48px; height:48px; image-rendering:pixelated; }
+#end .agg2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; } #end .agg2 button { display:flex; flex-direction:column; align-items:center; padding:6px 2px; background-color:#fff; } #end .agg2 small { font-size:12px; color:var(--muted); }
+#end .agsw { flex:1; display:flex; flex-wrap:wrap; gap:6px; } #end .agsw button { width:32px; height:32px; padding:0; } #end .agsw button.on { box-shadow:0 0 0 3px #f7c94a; }
+#end .tgo { width:100%; min-height:52px; font-size:20px; background-color:#7cc85a; color:#fff; text-shadow:0 2px 0 #3f6a2a; }

@@ -889,7 +889,7 @@ const sprRng = seed => { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D
 const sprSeed = h => h.seed || (h.seed = (h.name || '') + '#' + Math.floor(Math.random() * 1e9).toString(36));
 function sprLooks(h){
   const r = sprRng(sprHash(sprSeed(h))), p = a => a[Math.floor(r() * a.length)];
-  return { skin:p(SPR_SKIN), hair:p(SPR_HAIR), pants:p(['#5a4a3a', '#3a4a6a', '#6a6a5a', '#4a3a3a']), style:p(SPR_STYLES) };
+  return Object.assign({ skin:p(SPR_SKIN), hair:p(SPR_HAIR), pants:p(['#5a4a3a', '#3a4a6a', '#6a6a5a', '#4a3a3a']), style:p(SPR_STYLES) }, h.look || {});   // v19.14：經紀人自己搭配的外觀
 }
 // 動作關鍵格
 const SA = o => ({ by:0, dx:0, lean:0, ra:null, wa:null, lf:0, rf:0, ly:0, ry:0, ...o });
@@ -1202,6 +1202,7 @@ function kenCanvas(h, kind, f, expr, armed){
   else { const fr = kind === 'walk' ? f % 4 : 0; bex(KEN_OX, KEN_OY + (fr % 2 ? 0 : 1)); blit(kenWalk(B, fr), KEN_OX, KEN_OY);
     if (armed && W) { const G = myWGrid(W, 0); let br = 0, lx = 16, wb = 0; B.forEach(r => r.forEach((c, x) => { if (c) br = Math.max(br, x); })); G.forEach((r, y) => r.forEach((c, x) => { if (c) { lx = Math.min(lx, x); wb = Math.max(wb, y); } }));
       blit(G, KEN_OX + br - lx - (['bow', 'xbow'].includes(W.t) ? 2 : 4), KEN_OY + 15 - wb + (fr % 2 ? 0 : 1)); } }   // 跟裝備頁一樣的握法，跟著身體上下晃
+  if (h.race && typeof raceFx === 'function') raceFx(O, h.race, (h.look && h.look.skin) || KEN_COL.S);   // v19.14：經紀人的種族特徵
   cv = document.createElement('canvas'); cv.width = KEN_W; cv.height = KEN_H;
   const g = cv.getContext('2d'); O.forEach((row, y) => row.forEach((c, x) => { if (c) { g.fillStyle = c; g.fillRect(x, y, 1, 1); } }));
   SPR_CACHE.set(key, cv); return cv;
@@ -1239,7 +1240,7 @@ function drawEmo(c, nm, x, yBottom, now, pe){
 }
 // 快取：同一個人同一格只畫一次
 const SPR_CACHE = new Map();
-function sprSig(h){ return [sprSeed(h), h.cls || h.role || '', (h.job || 0) > 0 ? 1 : 0, h.age >= 60 ? 2 : h.age >= 52 ? 1 : 0, h.age >= 62 ? 1 : 0, h.age >= 42 ? 1 : 0, h.married ? 1 : 0, (h.perks && h.perks.includes('scar')) ? 1 : 0, h.record ? 1 : 0, h.addict ? 1 : 0, h.hex ? [h.hex.X > 65, h.hex.E > 70, h.hex.A < 30].join('') : ''].join('|'); }
+function sprSig(h){ return [h.look ? JSON.stringify(h.look) + (h.race || '') + (h._cloth || '') : '', sprSeed(h), h.cls || h.role || '', (h.job || 0) > 0 ? 1 : 0, h.age >= 60 ? 2 : h.age >= 52 ? 1 : 0, h.age >= 62 ? 1 : 0, h.age >= 42 ? 1 : 0, h.married ? 1 : 0, (h.perks && h.perks.includes('scar')) ? 1 : 0, h.record ? 1 : 0, h.addict ? 1 : 0, h.hex ? [h.hex.X > 65, h.hex.E > 70, h.hex.A < 30].join('') : ''].join('|'); }
 function sprCanvas(h, kind, f, expr){
   const key = sprSig(h) + '|' + kind + '|' + f + '|' + expr;
   let cv = SPR_CACHE.get(key); if (cv) return cv;
