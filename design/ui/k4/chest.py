@@ -24,7 +24,7 @@ SH=[('金',[('森林',1)]),('銀',[('草原',2),('森林',1)]),('木',[('草原'
 def page_a(popup=False):
     im,g,top,TAG,XB,TB_,ty=base8('寶箱')
     KB=(G(14),top+G(96),G(LW-28),G(62)); pbox(g,*KB,P('#fff8c8'),r=3,shadow=1)
-    CB=(G(14),top+G(168),G(LW-28),G(300)); pbox(g,*CB,P('#784e2c'),r=2,shadow=2,bevel=False)
+    CB=(G(14),top+G(168),G(LW-28),G(300)); pbox(g,*CB,WHITE,bevel=False)   # 12/5 17:12 開發者：不要咖啡色底
     d=ImageDraw.Draw(g); SL=[]
     for r_,(k,lst) in enumerate(SH):
         y=CB[1]+G(36)+r_*G(90); d.rectangle([CB[0]+G(6),y+G(62),CB[0]+CB[2]-G(6),y+G(68)],fill=P('#dea070'))
@@ -37,13 +37,13 @@ def page_a(popup=False):
     im=finish(im,g,[hud_text,lambda i:tab_text(i,'倉庫')]); text8(im,TAG,XB,TB_,ty,'寶箱')
     paste_c(im,key(L(34)),(KB[0]+G(40))*U,(KB[1]+KB[3]/2)*U); mm(im,(KB[0]+G(130))*U,(KB[1]+G(22))*U,'鑰匙 3 把',15); mm(im,(KB[0]+G(130))*U,(KB[1]+G(44))*U,'斷了不能修',10,SUBC)
     mm(im,(KB[0]+G(270))*U,(KB[1]+G(22))*U,'寶箱 11／20',13); mm(im,(KB[0]+G(270))*U,(KB[1]+G(44))*U,'阿雷身上還背 2 個',10,SUBC)
-    mm(im,(CB[0]+CB[2]/2)*U,(CB[1]+G(16))*U,'寶箱架（點一個開）',11,'white',stroke=L(1))
+    mm(im,(CB[0]+CB[2]/2)*U,(CB[1]+G(16))*U,'寶箱架（點一個開）',11,SUBC)
     for k,z,bx,on in SL:
         if k=='label':
-            mm(im,(bx[0]+bx[2]/2)*U,(bx[1]+G(6))*U,z+'箱',14,'white',stroke=L(1.2)); mm(im,(bx[0]+bx[2]/2)*U,(bx[1]+G(26))*U,{'金':'要鑰匙・斷 25%','銀':'要鑰匙・斷 10%','木':'不用鑰匙'}[z],8,'white')
+            mm(im,(bx[0]+bx[2]/2)*U,(bx[1]+G(6))*U,z+'箱',14); mm(im,(bx[0]+bx[2]/2)*U,(bx[1]+G(26))*U,{'金':'要鑰匙・斷 25%','銀':'要鑰匙・斷 10%','木':'不用鑰匙'}[z],8,SUBC)
         else:
-            paste_c(im,chest(k,L(40),zone=z),*boxc(*bx)); mm(im,(bx[0]+bx[2]/2)*U,(bx[1]+bx[3]+G(2))*U,z,9,'white')
-            if on>1: mm(im,(bx[0]+bx[2]+G(2))*U,(bx[1]+bx[3]-G(6))*U,f'×{on}',12,'white',stroke=L(1.2))
+            paste_c(im,chest(k,L(40),zone=z),*boxc(*bx)); mm(im,(bx[0]+bx[2]/2)*U,(bx[1]+bx[3]+G(2))*U,z,9,SUBC)
+            if on>1: mm(im,(bx[0]+bx[2]+G(4))*U,(bx[1]+bx[3]-G(6))*U,f'×{on}',12)
     c=boxc(*NT); mm(im,c[0],c[1]-L(10),'木：金幣、素材包、卷軸｜銀：卷軸、精英素材、方塊',10); mm(im,c[0],c[1]+L(11),'金：那一區的寶物＋方塊或好卷軸',10)
     faces(im,g)
     if popup: im=open_card(im,top)
