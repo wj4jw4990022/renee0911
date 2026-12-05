@@ -976,7 +976,8 @@ function thiefCaught(h, quiet){ addFame(6); repAdd(1, '抓到小偷', true); adj
 function resolveAg(){
   const h = H(), o = h.mission; h.mission = null; h.alpha = 1;
   if (o.ug || !(o.z >= 0)) { h.x = GX; h.y = GY; } else if (offline) { h.x = ZONES[o.z].rect[0] + 10; h.y = ZONES[o.z].rect[1] + 10; } h.leg = null; h.tx = GX; h.ty = GY;   // v18.10：地下委託、村子裡的工作收工就在村子（原本地下委託被移到野外、半夜坐驛馬車回來）
-  if (o.ug) { resolveUg(h, o); if (o.last) { S.underworld = 0; S.ugSkip = 0; S.quitAfter = 0; S.agTasks = S.agTasks.filter(t => !t.ug); ev('good', '抽身', '最後一件事辦完了，地下商會放你走了'); } if (h.act !== 'dying' && h.bedDays <= 0 && !h.jailed) setAct('rest'); return; }
+  if (o.ug) { if (!h.ugTalk && typeof bigQueue === 'function' && (hx(h, 'H') >= .45 || chance(.5))) { h.ugTalk = 1; bigQueue(16, { force:1 }); }   // v19.15：他發現你接了地下委託
+    resolveUg(h, o); if (o.last) { S.underworld = 0; S.ugSkip = 0; S.quitAfter = 0; S.agTasks = S.agTasks.filter(t => !t.ug); ev('good', '抽身', '最後一件事辦完了，地下商會放你走了'); } if (h.act !== 'dying' && h.bedDays <= 0 && !h.jailed) setAct('rest'); return; }
   const pay = () => { const his = Math.round(o.gold * o.share); S.gold += o.gold - his; finAdd('ag', o.gold - his); h.wallet += his; addFame(o.fame); S.agDone = (S.agDone || 0) + 1; yr().ag++; };
   if (o.ag === 'endorse' || o.ag === 'variety' || o.ag === 'meet') {
     pay(); yr().show++; if (S.contract) S.contract.done++; const like = o.ag === 'endorse' ? .6 - dw(h, 'independence') * .5 + dw(h, 'status') * .3 : hx(h, 'X') - .3 + dw(h, 'status') * .3 + dw(h, 'acceptance') * .2;
@@ -1226,7 +1227,9 @@ function dayEnd(){
   if (typeof bigQueue === 'function') {   // v19.2：大事對話的時機
     if (h.stress >= 85) bigQueue(3, { cd:12 });
     { const last = Math.max(h.born, ...Object.values(h.talked || {}).map(Number).filter(x => !isNaN(x))); if (S.day - last >= 8) bigQueue(12, { cd:12 }); }
-    if (Math.floor(h.age) === 40 && !S.big28) { S.big28 = 1; bigQueue(28); } }
+    if (Math.floor(h.age) === 40 && !S.big28) { S.big28 = 1; bigQueue(28); }
+    { const tz = topZ(); if (h.big8z == null) h.big8z = tz; else if (tz > h.big8z) { h.big8z = tz; const fear = hasT(h, 'careful') || hx(h, 'E') >= .65 || h.goal === 'health'; bigQueue(8, { force:1, flags:[fear ? '怕去' : '想去'], v:{ 下一區:ZONES[tz].n, 怪:(typeof ELITE_N !== 'undefined' && ELITE_N[tz]) || '那邊的怪' } }); } }   // v19.15：下一區開了
+    { const rv = typeof npc === 'function' && npc('rival'); if (rv && rv.alive && h.lv >= 8 && chance(.03)) bigQueue(24, { cd:36, v:{ 勁敵:rv.name } }); } }   // v19.15：勁敵
   if (typeof promiseTick === 'function') try { promiseTick(); } catch (e) { console.error(e); }
   if (typeof procTick === 'function') procTick();
   // 年紀
@@ -1429,7 +1432,7 @@ function seasonTick(){
   if (mo === 7 && tourYear(curY()) && h.lv >= 3 && !offline) {
     const fee = 100 + rkx() * 100, bet = Math.max(100, Math.min(1000, Math.round(S.gold * .2 / 100) * 100));
     if (tWants(h)) say(L('tWant')); else if (tHates(h)) say(L('tNo'));
-    if (typeof tourRegPop === 'function') tourRegPop(fee); else ask('tReg', `（四年一度的武鬥大會開放報名了。報名費 ${fmt(fee)}，冠軍有 ${fmt(600 + rkx() * 400)} 金獎金和大量名聲）`, [`幫${pron(h)}報名（${fmt(fee)}）`, `報名，再押 ${fmt(bet)} 金賭${pron(h)}奪冠（4 倍）`, '今年不參加'], { fee, bet }, 3);
+    if (typeof tourRegPop === 'function') { if (typeof bigPre === 'function') bigPre(9, { v:{ 勁敵:(npc('rival') || {}).name || '金獅的勇者' } }, () => tourRegPop(fee), 0); else tourRegPop(fee); } else ask('tReg', `（四年一度的武鬥大會開放報名了。報名費 ${fmt(fee)}，冠軍有 ${fmt(600 + rkx() * 400)} 金獎金和大量名聲）`, [`幫${pron(h)}報名（${fmt(fee)}）`, `報名，再押 ${fmt(bet)} 金賭${pron(h)}奪冠（4 倍）`, '今年不參加'], { fee, bet }, 3);
   }
   if (mo === 8 && S.tour && S.tour.y === curY() && !offline) ev('warn', '武鬥大會', `下個月就是武鬥大會，${h.name}會留在村裡準備，排程上的長任務會延後`);
   if (mo === 9 && S.tour && S.tour.y === curY()) {
@@ -1524,6 +1527,7 @@ function yearAwards(){
   S.awHist = S.awHist || []; S.awHist.push({ y:Y, won, harsh, hero:h.name, nom });
   ev(won ? 'good' : harsh ? 'bad' : 'warn', '年度大賞', nom ? `第 ${Y} 年勇者大賞：你的事務所拿下 ${won} 座${harsh ? '，還被選為「年度最操事務所」' : ''}` : `第 ${Y} 年勇者大賞：事務所還沒打進地方圈，沒有入圍${harsh ? '，卻被選為「年度最操事務所」' : ''}`);
   news('', `第 ${Y} 年勇者大賞揭曉`);
+  if (nom && typeof bigQueue === 'function') bigQueue(10, { force:1, flags:[won ? '得獎' : '落選'], vi:won ? 0 : 1 });   // v19.15：頒完回事務所聊
   if (!offline && (nom || harsh)) { say(harsh ? pickS(['「最操事務所」……老闆，大家都知道了喔', '被頒這種獎，我出門都不好意思']) : won >= 2 ? pickS(['今年真的是我們的一年！', '拿了好多獎，好不真實']) : won ? '有拿到獎，真好' : pickS(['今年什麼都沒拿到……', '明年再來吧']));
     if (typeof awardShow === 'function') awardShow(aw); else openPop(`${nom ? '' : '<div class="f14 mu">事務所升到「地方」階段才會入圍</div>'}
       ${pList(aw.map(a => `<div class="prw">${a[1] && a[3] ? IC('驚嘆', 2) : IC('代表作', 2, !a[1])}<div>${esc(a[0])}</div><b class="${a[1] ? (a[3] ? 'cr' : 'cg') : 'mu'}">${esc(a[2])}</b></div>`))}
@@ -2250,6 +2254,9 @@ const happyOf = rg => 100 - rg.reduce((a, r) => a + r.lv, 0) * 10;
 // ================= 結局與下一代 =================
 function openEnd(){
   const h = H();
+  if (typeof DR !== 'undefined' && DR) { DR.after = openEnd; return; }   // v19.15：劇場還在演（例如剛答應退休），演完再出結束畫面
+  S.paused = true;
+  if (h.act === 'retired' && !h.bye && typeof bigPre === 'function') { h.bye = 1; bigPre(27, {}, openEnd, 1); return; }   // v19.15：退休先來說再見
   const title = { dead:'戰死', retired:'安穩退休', left:'離開' }[h.act] || '結束';
   const tag = h.bossKill ? '傳奇勇者' : title;
   const rg = regrets(h), happy = happyOf(rg);

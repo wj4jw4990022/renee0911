@@ -972,6 +972,7 @@ function evFig(c, h, e){ if (!c || !h) return; const g = c.getContext('2d'); g.i
   g.drawImage(kenCanvas(h, 'idle', 0, e), KEN_OX, KEN_OY + 1, 16, 16, 2, 30, 48, 48);
   const nm = e !== 'normal' && EMO_OF[e]; if (nm) { const s = emoStrip(nm); if (s) { const i = s.e.n > 1 ? ART_STILL(s) : 0; g.drawImage(s.cv, i * s.e.w, 0, s.e.w, s.e.h, 90 - s.e.w * 2, 0, s.e.w * 2, s.e.h * 2); } } }
 function evPage(){
+  { const q0 = S.q; if (q0 && evShown !== q0 && typeof bigAsk === 'function' && !$('end').classList.contains('on') && !$('dying').classList.contains('on') && !$('mission').classList.contains('on') && bigAsk(q0)) { evShown = q0; return; } }   // v19.15：對得到大事台詞的問答，改成劇場演
   const q = S.q; if (!q || !BIG_Q.has(q.key) || evShown === q || offline || $('end').classList.contains('on') || $('dying').classList.contains('on')) return;
   evShown = q; const sb = evSubject(q), h = sb || H(), sys0 = q.text.startsWith('（'), [tt, bg0] = EVT[q.key] || ['大事', '#22283a'], bg = sb ? '#16303a' : bg0;
   // v17.76 大事件新版（design-wip design/ui/草圖_大事件.png）：事件色場景＋大大的勇者＋表情泡泡；粗框紙卡、金框選項、和主畫面一樣的倒數條
@@ -1392,7 +1393,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${pushMsg ? `<div class="f14 dg">${esc(pushMsg)}</div>` : ''}
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v19.14</div>`;
+    html += `<div class="stFoot">勇者經紀人 v19.15</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });

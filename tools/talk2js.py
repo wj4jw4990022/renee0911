@@ -18,11 +18,12 @@ for f in sorted(glob.glob(root + '/docs/台詞/0[1-9]_大事_*.md')):
             ph = ph.strip()
             lines = [l.rstrip() for l in pb.split('\n')]
             if ph.startswith('開場'):
+                mf = re.match(r'開場（(.+?)）', ph); fk = mf.group(1) if mf and mf.group(1) not in ('三選一', '共用', '照在乎的事', '轉職前') else None   # v19.15：分情況的開場（得獎／落選、想去／怕去……）
                 for l in lines:
                     l = l.strip()
                     if l.startswith('- 語氣'):
                         for k, v in re.findall(r'【(.+?)】「(.+?)」', l): ev['tone'][k] = v
-                    elif l.startswith('- **他：**'): ev['open'].append(l[len('- **他：**'):].strip())
+                    elif l.startswith('- **他：**'): (ev.setdefault('openF', {}).setdefault(fk, []) if fk else ev['open']).append(l[len('- **他：**'):].strip())
                     else:
                         mb = re.match(r'- \*\*(.+?)\*\*：(.+)', l)
                         if mb: ev.setdefault('openBy', {})[mb.group(1)] = mb.group(2).strip()

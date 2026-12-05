@@ -162,7 +162,7 @@ function poachTick(h){ const P = S.poach;
     const k = W.includes('money') ? 'money' : W[0], r = POACH_WHY[k][1]; S.poachY = curY();
     if (h.trust >= 85) { adj('trust', 3); ev('good', '挖角', `${h.name}說：「${r}的人來找我，我回絕了。」`); return; }
     S.poach = { k, W, r, st:0, at:S.day + ri(1, 2) }; ev('warn', '挖角', `${h.name}：「${r}的人今天請我喝酒。」`); if ((S.office.intel || 0) >= 4) ev('warn', '情報', `情報站：${r}在找${h.name}談`); return; }
-  if (P.st === 0 && S.day >= P.at && !offline && !S.agOut && !$('mission').classList.contains('on') && h.act !== 'mission') { P.st = 1; poachPop(); return; }
+  if (P.st === 0 && S.day >= P.at && !offline && !S.agOut && !$('mission').classList.contains('on') && h.act !== 'mission') { P.st = 1; if (typeof bigPre === 'function') bigPre(14, { v:{ 人:P.r } }, poachPop, 1); else poachPop(); return; }   // v19.15：先演劇場再開條件
   if (P.st === 2 && S.day >= P.at) { S.poach = null; const r = S.rivals.find(x => x.n === P.r);
     if (P.stay) { adj('trust', 6); remember('stayed', { r:P.r }); ev('good', '挖角', `${h.name}：「我想了想，還是留下來。」`); if (!offline) say(pickS(['我留下來。但你答應的要做到喔', '……我還是想跟你一起走下去'])); }
     else { if (r) r.fame += 40; S.exHero = { n:h.name, r:P.r }; die(`被${P.r}挖角，跳槽了`, 'left'); } } }
@@ -195,7 +195,7 @@ function defStart(k){ const h = H(); if (offline || ['dead', 'retired', 'left', 
   S.queue.unshift({ id:S.day * 100 + 88, z:0, cell:0, n:'草原入口：村口防衛戰・怪物潮', D:Math.round(str), days:1, reward:Math.round(qRew(0) * ZONES[0].gold * 40), defW:1, kind:'offer', share:.1, until:S.day + 2 });
   ev('bad', '防衛戰', `怪物潮來了！${h.name}去村口擋住牠們`); return true; }
 function ev10After(h, o, win){
-  if (o.rookie) { if (win) { remember('duelWin', { n:o.rookie }); logLife(`擊敗來挑戰的新人${o.rookie}`); if (chance(.3)) { S.pupilWant = o.rookie; ev('good', '新秀挑戰', `${o.rookie}輸了之後說想跟${h.name}學劍`); } }
+  if (o.rookie) { if (win) { remember('duelWin', { n:o.rookie }); logLife(`擊敗來挑戰的新人${o.rookie}`); if (chance(.3)) { S.pupilWant = o.rookie; if (typeof bigQueue === 'function') bigQueue(26, { force:1, v:{ 徒弟:o.rookie } }); ev('good', '新秀挑戰', `${o.rookie}輸了之後說想跟${h.name}學劍`); } }
     else { addFame(-40); const r = pick(S.rivals); if (r) { r.fame += 30; S.rvRookies = (S.rvRookies || []).concat(o.rookie); } ev('bad', '新秀挑戰', `${h.name}輸給了新人${o.rookie}，${o.rookie}被${r ? r.n : '別家'}簽走了`); logLife(`輸給新人${o.rookie}`); } }
   if (o.defW) { S.defPend = null; if (win) { S.npcs.forEach(n => { if (n.alive && !['rival', 'rival2'].includes(n.role)) n.aff = clamp(n.aff + 3, 0, 100); }); addFame(40); repAdd(5, '守住了村子'); ev('good', '防衛戰', `${h.name}在村口擋住了怪物潮，全村都在歡呼`); logLife('在村口擋住了怪物潮'); }
     else { const loss = Math.max(1500, Math.round(Math.max(0, S.gold) * .12)); S.gold -= loss; finAdd('other', -loss); repAdd(-6, '沒守住村子'); addFame(-40); ev('bad', '防衛戰', `沒擋住怪物潮，村子被破壞，重建花了 ${fmt(loss)} 金`); } } }

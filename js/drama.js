@@ -3,7 +3,14 @@
 // I7 話-2～話-5：一段 2～4 來回、選項跟著當下變、他怎麼回看個性信任心情；台詞照 docs/台詞（js/talk.js 的 BIGT）
 'use strict';
 const callYou = h => h.trust >= 75 && S.day - h.born >= 12 ? (hasT(h, 'calm') || hasT(h, 'careful') ? agName() : '頭兒') : '老闆';
-function bigFill(t, ctx){ const h = H(), V2 = Object.assign({ 名字:h.name, 叫你:callYou(h), 經紀人:agName(), 事務所:agName() + '事務所', 怪:'那隻怪', 地方:h.zone >= 0 ? ZONES[h.zone].n : '那裡', 格:h.zone >= 0 ? ZONES[h.zone].n : '那一格', 錢:'一筆錢', 人:'那個人', 天:'三', 救他的人:'路過的冒險者' }, (ctx && ctx.v) || {});
+// v19.15：分情況的句子「得獎：…／落選：…」照 flags 挑；沒寫情況的「A／B」照 ctx.vi 挑
+const VLBL = /^(快到期|過期了|得獎|落選)：/;
+function varPick(t, ctx){ let s = String(t); const fl = (ctx && ctx.flags) || [];
+  if (s.includes('／') && (/(快到期|過期了|得獎|落選)：/.test(s) || (ctx && ctx.vi != null))) { const ps = s.split('／').map(x => x.trim());
+    s = ps.find(x => { const m = x.match(VLBL); return m && fl.includes(m[1]); }) || (ctx && ctx.vi != null && ps[ctx.vi]) || ps[0]; }
+  return s.replace(VLBL, ''); }
+const optOk = (t, ctx) => { const m = String(t).match(/^(快到期|過期了)：/), fl = (ctx && ctx.flags) || []; return !m || fl.includes(m[1]) || !fl.some(f => f === '快到期' || f === '過期了'); };
+function bigFill(t, ctx){ t = varPick(t, ctx); const h = H(), V2 = Object.assign({ 名字:h.name, 叫你:callYou(h), 經紀人:agName(), 事務所:agName() + '事務所', 怪:'那隻怪', 地方:h.zone >= 0 ? ZONES[h.zone].n : '那裡', 格:h.zone >= 0 ? ZONES[h.zone].n : '那一格', 錢:'一筆錢', 人:'那個人', 天:'三', 救他的人:'路過的冒險者' }, (ctx && ctx.v) || {});
   return String(t).replace(/\{(.+?)\}/g, (m, k) => V2[k] != null ? V2[k] : k); }
 // 條件（▸ 後面那段）：一個詞一個詞看，對上越多越優先；「其他」「平常」是預設
 function condScore(c, ctx){ if (!c) return .5; if (c === '其他' || c === '平常') return .3; const h = H(), fl = (ctx && ctx.flags) || [];
@@ -24,6 +31,7 @@ function bigFx(fx, ctx, you){ if (!fx) return; const h = H(), cnt = (k, s) => { 
   const tr = cnt('信任'), md = cnt('心情'), st = cnt('壓力');
   if (tr) adj('trust', tr * 3); if (md) adj('mood', md * 4); if (st) adj('stress', st * 4);
   if (/放假|排休/.test(fx) && !S.queue.some(it => it.kind === 'rest')) { S.queue.unshift({ id:Date.now(), kind:'rest', n:'休息', days:1, by:'you' }); S.qKey = S.queue.map(x => x.id).join(','); }
+  if (/延一次/.test(fx) && ctx && ctx.pid != null) { const p = (S.prom || []).find(x => x.d === ctx.pid && !x.st); if (p) { p.until += 2; p.ext = 1; } return; }   // v19.15：約定延一次
   if (/承諾|約定本/.test(fx)) promiseAdd(you || '', ctx); }
 // ---------- 大事排隊：他有空、你在、沒有別的事才開始 ----------
 function bigQueue(no, ctx = {}){ if (offline || !BIGT[no]) return; S.bigQ = S.bigQ || []; S.bigSeen = S.bigSeen || {};
@@ -41,10 +49,12 @@ function bigOpen(no, ctx = {}){ const E = BIGT[no], h = H(); if (!E || DR) retur
   S.bigSeen[no] = S.day; DR = { no, E, ctx, r:0, step:'open', paused:S.paused }; S.paused = true;
   let op = null; if (E.openBy && ctx.by && E.openBy[ctx.by]) op = E.openBy[ctx.by];
   if (!op && E.tone && chance(.4)) { const tg = hasT(h, 'brave') || hasT(h, 'hot') || hasT(h, 'proud') ? '熱血' : hasT(h, 'calm') || hasT(h, 'careful') ? '冷靜' : hasT(h, 'rash') ? '急躁' : hx(h, 'E') >= .65 ? '敏感' : null; if (tg && E.tone[tg]) op = E.tone[tg]; }
+  if (!op && E.openF) { const fk = Object.keys(E.openF).find(k => (ctx.flags || []).includes(k)); if (fk || !E.open.length) op = pick(E.openF[fk || Object.keys(E.openF)[0]]); }   // v19.15
   if (!op) op = E.open.length ? pick(E.open) : (E.openBy ? Object.values(E.openBy)[0] : '……');
   const d = document.createElement('div'); d.id = 'thea'; d.innerHTML = `<canvas id="thCv"></canvas><div class="thTop"><div class="thT"><small>事務所・大事</small><b>${esc(E.n.replace(/（.*?）/g, ''))}</b></div><button class="thb" id="thLater">${IC('時間', 2)}<small>晚點再談</small></button><button class="thb" id="thLog">${IC('近況', 2)}<small>紀錄</small></button></div><div class="thOpts" id="thOpts"></div><div class="thSub" id="thSub"></div>`;
   $('app').appendChild(d); $('app').classList.add('drama');
-  thDraw(); $('thLater').onclick = () => { S.bigQ = S.bigQ || []; S.bigQ.push({ no, ctx:Object.assign({}, ctx, { force:1 }), d:S.day + 1 }); bigClose(); say('好，那我們晚點再說'); };
+  thDraw(); if (ctx.fin) { $('thLater').onclick = () => { if (ctx.fin.page) { const f = ctx.fin.page; bigClose(); f(); } else { evShown = ctx.fin.q; bigClose(); } }; }   // v19.15：舊問答換成劇場時，晚點再談＝回到原本的回答列（活動直接打開那一頁）
+  else $('thLater').onclick = () => { S.bigQ = S.bigQ || []; S.bigQ.push({ no, ctx:Object.assign({}, ctx, { force:1 }), d:S.day + 1 }); bigClose(); say('好，那我們晚點再說'); };
   $('thLog').onclick = () => { $('app').classList.add('chatx'); S.clineSeen = S.msgs.length; renderFeed(); };
   thSay(bigFill(op, ctx), () => thRound()); }
 function thDraw(){ const c = $('thCv'); if (!c || !DR) return; const h = H(), W = 180, Hh = Math.round(180 * c.clientHeight / Math.max(1, c.clientWidth)) || 320;
@@ -57,9 +67,9 @@ function thDraw(){ const c = $('thCv'); if (!c || !DR) return; const h = H(), W 
 function thSay(t, next){ const h = H(); addMsg('hero', t.replace(/（.*?）/g, '').trim() || t);
   $('thOpts').innerHTML = ''; $('thSub').innerHTML = `<div class="thN"><b>${esc(h.name)}</b><small>${esc(trustTxt(h).replace(h.name, '').replace(/^覺得/, ''))}・${esc(moodTxt(h))}</small></div><div class="thL">${esc(t)}</div><div class="thTap">點一下繼續 ▾</div>`;
   $('thSub').onclick = () => { $('thSub').onclick = null; thDraw(); next(); }; }
-function thRound(){ const R = DR.E.rounds[DR.r]; if (!R) return thEnd();
+function thRound(){ if (DR.ctx.fin && DR.r >= (DR.ctx.pre || 0)) return thFin(); const R = DR.E.rounds[DR.r]; if (!R) return thEnd();
   $('thSub').onclick = null; $('thSub').querySelector('.thTap') && ($('thSub').querySelector('.thTap').textContent = '');
-  $('thOpts').innerHTML = R.you.map((y, i) => `<button class="pb thO" data-o="${i}">${esc(bigFill(y.t, DR.ctx))}</button>`).join('') + `<button class="thO2" data-o="-1">（不說話）</button>`;
+  $('thOpts').innerHTML = R.you.map((y, i) => !optOk(y.t, DR.ctx) ? '' : `<button class="pb thO" data-o="${i}">${esc(bigFill(y.t, DR.ctx))}</button>`).join('') + `<button class="thO2" data-o="-1">（不說話）</button>`;
   $('thOpts').querySelectorAll('[data-o]').forEach(b => b.onclick = () => { const i = +b.dataset.o; $('thOpts').innerHTML = '';
     if (i < 0) { addMsg('me', '（不說話）'); adj('mood', -1); DR.r++; return thSay(pick(['（等了一下）……好吧。', '（看著你）……你不說話喔。', '……嗯。']), thRound); }
     const you = bigFill(R.you[i].t, DR.ctx); addMsg('me', you);
@@ -69,7 +79,27 @@ function thRound(){ const R = DR.E.rounds[DR.r]; if (!R) return thEnd();
 function thEnd(){ const E = DR.E, ok = E.end.filter(e => !e.c || condScore(e.c, DR.ctx) > 0 || /很高/.test(e.c) && DR.ctx.flags && DR.ctx.flags.includes(e.c));
   const e = ok.length ? pick(ok.filter(x => !x.c).length && chance(.6) ? ok.filter(x => !x.c) : ok) : null;
   if (e && e.t) thSay(bigFill(e.t, DR.ctx), bigClose); else bigClose(); }
-function bigClose(){ const d = $('thea'); if (d) d.remove(); $('app').classList.remove('drama'); if (DR) S.paused = DR.paused; DR = null; renderAll(); }
+// v19.15：劇場最後一步——原本的選項（舊問答的 opts）或打開活動那一頁；選了照原本的規則算
+function thFin(){ const F = DR.ctx.fin, h = H();
+  if (F.page) { const f = F.page; bigClose(); f(); return; }
+  const q = F.q; if (S.q !== q) return bigClose();
+  const go = () => { const hs = typeof HINT !== 'undefined' && HINT[q.key] ? HINT[q.key](q.data || {}, h) : null, lv = h.trust >= 70 ? 2 : h.trust >= 40 ? 1 : 0;
+    $('thSub').onclick = null; const tp = $('thSub').querySelector('.thTap'); if (tp) tp.textContent = '';
+    $('thOpts').innerHTML = q.opts.map((o, i) => `<button class="pb thO" data-o="${i}">${esc(o)}${hs && lv && hs[lv - 1][i] ? `<small class="${lv === 2 ? 'cg' : 'co'}" style="display:block">${esc(hs[lv - 1][i].replace(/他/g, pron(h)))}</small>` : ''}</button>`).join('');
+    $('thOpts').querySelectorAll('[data-o]').forEach(b => b.onclick = () => { $('thOpts').innerHTML = ''; if (S.q !== q) return bigClose();
+      const last = S.msgs[S.msgs.length - 1]; evShown = q; answer(+b.dataset.o); save();
+      const nw = S.msgs.slice(S.msgs.lastIndexOf(last) + 1).filter(m => m.k === 'hero' || m.k === 'sys').pop();
+      if (nw && nw.t) thSay(nw.t, bigClose); else bigClose(); }); };
+  const t = q.text.replace(/^（|）$/g, ''); if (t && !DR.said) { DR.said = 1; thSay(t, go); } else go(); }
+// 舊問答 → 劇場：key 對到哪一種大事、先演幾輪台詞
+const TALK_OF = { cut:[4, 1], retire:[5, 1], job:[7, 1], reveal:[15, 0], rvPoach:[14, 1], love:[20, 1], propose:[21, 1], family:[22, 0], scandal:[25, 1] };
+function bigAsk(q){ const m = TALK_OF[q.key]; if (!m || DR || offline || S.agOut || !BIGT[m[0]]) return false;
+  const nn = id => ((S.npcs || []).find(n => n.id === id) || {}).name, d = q.data || {}, v = {};
+  if (d.id && nn(d.id)) v.人 = nn(d.id);
+  bigOpen(m[0], { fin:{ q }, pre:m[1], v, flags:q.key === 'reveal' ? ['你找他'] : [] }); return !!DR; }
+// 活動前先演一段（武鬥大會報名、挖角、告別），演完打開那一頁
+function bigPre(no, ctx, page, pre = 1){ if (DR || offline || S.agOut || !BIGT[no]) { page(); return; } bigOpen(no, Object.assign({}, ctx, { fin:{ page }, pre })); if (!DR) page(); }
+function bigClose(){ const d = $('thea'); if (d) d.remove(); $('app').classList.remove('drama'); const af = DR && DR.after; if (DR) S.paused = DR.paused; DR = null; renderAll(); if (af) af(); }
 // ---------- 約定本（I8）：答應他的事、剩多久、做到沒 ----------
 function promiseAdd(t, ctx){ const h = H(), k = /放假|休息|休假|躺/.test(t) ? 'rest' : /陪|喝|吃|一起/.test(t) ? 'company' : 'other';
   (S.prom = S.prom || []).push({ t:t.replace(/（.*?）/g, '').slice(0, 40), k, d:S.day, until:S.day + (k === 'other' ? 12 : 3), st:0, uid:h.uid || h.name });
@@ -79,8 +109,8 @@ function promiseTick(){ const h = H(); if (!S.prom) return;
     if (p.k === 'rest' && ['rest', 'bed', 'home'].includes(h.act)) p.st = 1;
     if (p.k === 'company' && Object.values(h.talked || {}).some(d => d >= p.d && d <= S.day) && ['drink', 'meal', 'train', 'heart'].some(k => (h.talked || {})[k] >= p.d)) p.st = 1;
     if (p.st === 1) { adj('trust', 4); remember('promiseKept', { t:p.t }); ev('good', '約定', `你做到了答應${h.name}的事：「${p.t.slice(0, 20)}」`); return; }
-    if (S.day > p.until) { if (p.k === 'other') { p.st = 3; return; } p.st = 2; adj('trust', -6); adj('mood', -5); remember('promiseBroken', { t:p.t }); ev('bad', '約定', `答應${h.name}的事沒做到：「${p.t.slice(0, 20)}」`); }
-    else if (p.until - S.day === 1 && !offline) say(pickS(['你還記得答應我的事嗎？', '那件事……你沒忘吧？'])); });
+    if (S.day > p.until) { if (p.k === 'other') { p.st = 3; return; } p.st = 2; adj('trust', -6); adj('mood', -5); remember('promiseBroken', { t:p.t }); ev('bad', '約定', `答應${h.name}的事沒做到：「${p.t.slice(0, 20)}」`); bigQueue(11, { force:1, flags:['過期了', '食言'].concat((S.prom || []).filter(x => x.st === 2).length >= 2 ? ['常食言'] : []), v:{ 約定:'「' + p.t.slice(0, 20) + '」' } }); }
+    else if (p.until - S.day === 1 && !offline) bigQueue(11, { force:1, pid:p.d, flags:['快到期', p.ext ? '已經延過一次' : '第一次延'], v:{ 約定:'「' + p.t.slice(0, 20) + '」', 天:'一' } }); });   // v19.15：改成劇場
   S.prom = S.prom.filter(p => !p.st || S.day - p.until < 24); }
 function promiseView(){ const L = (S.prom || []).slice().reverse();
   if (!L.length) return `<div class="pb ofc f14 mu" style="text-align:center">還沒有答應${esc(H().name)}什麼事。大事對話裡答應他的，會記在這裡。</div>`;
