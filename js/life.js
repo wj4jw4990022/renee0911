@@ -14,7 +14,6 @@ function revealOne(h, why){
   const km = S.day - h.born, early = h.hexEarly || (h.hexEarly = []);
   const k = Object.keys(HEX).filter(x => km < HEX_REVEAL[x] && !early.includes(x) && !(x === 'H' && h.revealed)).sort((a, b) => HEX_REVEAL[a] - HEX_REVEAL[b])[0];
   if (k) { early.push(k); ev('good', '心裡話', `${why}，你發現${h.name}其實是個「${hexWord(k, h.hex[k]).replace(/^比較/, '')}」的人`); return true; }
-  const d = h.desEarly || 0; if (d < 2 && km < DES_REVEAL[d]) { h.desEarly = d + 1; ev('good', '心裡話', `${why}，你知道了${h.name}最在乎的事：「${DESIRES[h.des[d]].n}」`); return true; }
   return false;
 }
 function revealGoal(h, why){
@@ -314,7 +313,9 @@ QH.heart = function(i, d){
   adj('trust', 2); adj('mood', 2); adj('stress', -4);
   if (d.r === 1) { ask('heart', T.b, T.o2, { k:d.k, r:2 }, 1); return; }
   adj('trust', 3); adj('stress', -6); say(pickS(['謝謝你聽我說', '說出來輕鬆多了', '……有你真好']));
-  if (d.k === 'goal') revealGoal(h, '聊了很久之後'); else if (chance(.6)) revealOne(h, '聊著聊著');
+  const dd = desShow(h, 1, '聊著聊著');   // v19.34（B4-3）：聊心事露出第二種在乎的事
+  h.heartN = (h.heartN || 0) + 1; if (h.heartN % 5 === 0) hexDrift(h, 'E', -2);   // v19.34（B4-4）：常陪聊心事，敏感慢慢降
+  if (d.k === 'goal') revealGoal(h, '聊了很久之後'); else if (!dd && chance(.6)) revealOne(h, '聊著聊著');
 };
 function heartHook(){   // 換掉九格裡「聊心事」的一般情況（特殊情況：信任太低、要坦白壞事，照舊）
   const t = TALK.find(x => x.k === 'heart'); if (!t || t.f0) return;
@@ -760,7 +761,7 @@ const BOND = [
   { k:'future', n:'聊未來', need:85, pix:'心願', me:'你以後想過什麼樣的日子？', f(h){
       adj('trust', 3); adj('mood', 3);
       const why = '聊到很晚，說到以後想過的日子';
-      const got = !h.revealed ? revealGoal(h, why) : bondDesire(h, why) || revealOne(h, why);
+      const got = !h.revealed ? revealGoal(h, why) : revealOne(h, why);   // v19.34：在乎的事只在許心願、聊心事露出
       say(got ? pickS(['這些話，我只跟你說過', '說出來之後，好像更確定了', '……你不要笑我喔']) : pickS(['該說的我都跟你說過啦', '以後的事，就交給以後的我吧'])); } },
   { k:'entrust', n:'託付', need:85, pix:'信任', me:'事務所的未來，就交給你了', once:1, f(h){
       h.entrust = 1; adj('trust', 5); adj('mood', 6);
@@ -775,7 +776,7 @@ const BOND = [
       if (chance(Math.min(1, (n.aff >= 75 ? 1 : .6) + .3))) { adj('trust', 5); say(`謝謝老闆……我去了！`); wedding(n); }
       else { adj('mood', -10); affAdd(n.id, -5); ev('warn', '求婚', `${n.name}說還沒準備好，拒絕了${h.name}的求婚`); say('……戒指先收著吧'); } } },
 ];
-function bondDesire(h, why){ const km = S.day - h.born, d = h.desEarly || 0; if (d < 2 && km < DES_REVEAL[d]) { h.desEarly = d + 1; ev('good', '心裡話', `${why}，你知道了${h.name}最在乎的事：「${DESIRES[h.des[d]].n}」`); return true; } return false; }
+function bondDesire(h, why){ return false; }   // v19.34（B4-3）：在乎的事改成只在許心願、聊心事露出
 function sorryMark(h, t){ if (!h || !(t > 0)) return; const o = h.sorry && S.day - h.sorry.d <= 1 ? h.sorry.t : 0; h.sorry = { d:S.day, t:Math.round((o + t) * 10) / 10 }; }
 const entrustP = h => h && h.entrust ? .05 : 0;
 const bondOpen = (h, b) => h.trust >= b.need;

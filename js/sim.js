@@ -24,7 +24,7 @@ function newHero(o = {}){
     zonesSeen:[0,0,0,0,0,0,0], wish:null, nextWish:6, humanCd:3, carefulNext:0, scolded:0, talked:{}, lastHurt:-99,
     x:GX, y:GY, tx:GX, ty:GY, target:null, flash:0, bubble:null, alpha:1, log:[], gen:o.gen || 1, master:o.master || null,
   };
-  hh.hex = rollHex(t1, t2); hh.honest = hh.hex.H; hh.des = rollDes(hh.goal);
+  hh.hex = rollHex(t1, t2); hh.honest = hh.hex.H; hh.des = rollDes(hh.goal); hh.desK = [0, 0];   // v19.34（B4-3）：在乎的事露出了沒
   if (!o.kidWish && dw(hh, 'family') && chance(.7)) hh.kidWish = 'want';
   hh.said = sayGoal(hh.goal, hh.honest);
   return hh;
@@ -226,7 +226,7 @@ const isFight = o => !!o && o.D > 0 && !MSPOT[o.ag] && o.ag !== 'spy';
 function startHunt(z){
   const h = H(); if (offline) { setAct('rest'); h.offRest = (h.offRest || 0) + 1; return; } h.restStreak = 0;
   if (z > 0 && hasP(h, 'lost') && !(h.charms || []).includes('compass') && chance(.08) && h.lostDay !== S.day) { const alt = [...Array(topZ() + 1).keys()].filter(i => i !== z && zoneOpen(i)); if (alt.length) { h.lostDay = S.day; const z2 = pick(alt); ev('warn', '迷路', `${h.name}在岔路口走錯，跑到${ZONES[z2].n}去了，浪費了半天`); z = z2; adj('sta', -10); } }   // v19.4：路痴（B4 特點）
-  h.act = 'hunt'; h.zone = z; h.zonesSeen[z] = 1; h.cell = typeof pickCell === 'function' ? pickCell(h, z) : 0;   // v19.4：每天挑一格
+  h.act = 'hunt'; h.zone = z; h.zonesSeen[z] = 1; h.cell = typeof pickCell === 'function' ? pickCell(h, z) : 0; cellMark(h, z, h.cell);   // v19.4：每天挑一格
   h.gathering = S.gatherDay === S.day; h.gNext = 0;   // v19.5：採集日
   try { mons.filter(m => m.z === z).forEach(m => respawn(m)); } catch (e) {}
   h.tx = rand(ZONES[z].rect[0] + 20, ZONES[z].rect[2] - 20); h.ty = rand(ZONES[z].rect[1] + 20, ZONES[z].rect[3] - 20);
@@ -282,12 +282,36 @@ function injure(kind, why){ if (kind === 'heavy') { lifeShift(H(), 'health'); if
 // ================= 瀕死 / 死亡 =================
 let dyingTimer = null, dyingLeft = 0;
 // v19.0（B4-4）：本性不變，人生大事改變一部分；一輩子副個性最多換兩次，每次動態寫一句
-function lifeShift(h, k){ if (!h) return;
+function lifeShift(h, k, who){ if (!h) return;
   if (k === 'careful' && h.trait !== 'careful' && h.trait2 !== 'careful' && (h.t2n || 0) < 2 && chance(.3)) { h.trait2 = 'careful'; h.t2n = (h.t2n || 0) + 1; ev('warn', '改變', `經過那次差點回不來，${h.name}變得謹慎多了`); logLife('差點回不來之後，變得謹慎多了'); if (typeof bigQueue === 'function') bigQueue(19, { flags:['變謹慎的（受過重傷）'], cd:24 }); }
   if (k === 'proud' && h.trait !== 'proud' && h.trait2 !== 'proud' && (h.t2n || 0) < 2 && chance(.3)) { h.trait2 = 'proud'; h.t2n = (h.t2n || 0) + 1; ev('warn', '改變', `朋友出事之後，${h.name}變得很好勝`); logLife('朋友出事之後，變得好勝'); }
   if (k === 'health' && h.goal !== 'health' && chance(.2)) { h.goal = 'health'; ev('warn', '改變', `受了那次重傷，${h.name}開始想著平安回鄉種田`); logLife('受了重傷之後，開始想平安回鄉'); }
   if (k === 'wed' && h.goal === 'seiko' && chance(.5)) { h.goal = 'etf'; ev('good', '改變', `結婚之後，${h.name}開始存錢想買房子了`); logLife('結婚之後開始存錢買房'); }
+  // v19.34（B4-4）：在乎的事，有小孩、失去親友後可能換掉一種（三成，一輩子最多一次；換掉第二種，換完就知道）
+  if ((k === 'kid' || k === 'loss') && h.des && !h.desSw && chance(.3)) {
+    const to = k === 'kid' ? (h.des.includes('family') ? null : 'family') : pick(['idealism', 'vengeance'].filter(x => !h.des.includes(x)));
+    if (to) { h.des[1] = to; h.desK = h.desK || [0, 0]; h.desK[1] = 1; h.desSw = 1;
+      const why = k === 'kid' ? '有了孩子之後' : `失去${who || '朋友'}之後`;
+      ev('good', '改變', `${why}，${h.name}最在乎的事變成「${DESIRES[to].n}」`); logLife(`${why}，最在乎的事變成${DESIRES[to].n}`); }
+  }
 }
+// v19.34（B4-3）：在乎的事 2 種——許心願時露出第一種、聊心事時露出第二種（不再照相處月數自動露出）
+const desKn = (h, i) => !!(h && (h.desK || [])[i]);
+function desShow(h, i, why){ if (!h || !h.des || !h.des[i]) return false; h.desK = h.desK || [0, 0]; if (h.desK[i]) return false;
+  h.desK[i] = 1; ev('good', '心裡話', `${why}，你知道了${h.name}最在乎的事：「${DESIRES[h.des[i]].n}」`); return true; }
+// v19.34（B4-4）：長期做某件事得到好的特點（好的特點最多兩個）
+function perkGain(h, k, why){ if (!h || hasP(h, k)) return; if (h.perks.filter(p => PERKS[p] && !PERKS[p].bad).length >= 2) return;
+  if (k === 'compass' && hasP(h, 'lost')) return;   // 路痴不會變成方向感好
+  h.perks.push(k); ev('good', '改變', `${why}，${h.name}${k === 'night' ? '變成夜貓子了' : '的方向感變得很好'}`); logLife(k === 'night' ? '常接晚上的任務，變成夜貓子' : '走遍了 28 格，方向感變得很好'); }
+function cellMark(h, z, c){ if (!h || !(z >= 0) || c == null || z >= CELL_N.length) return; h.cellsSeen = h.cellsSeen || {}; h.cellsSeen[z * 4 + c] = 1;
+  if (Object.keys(h.cellsSeen).length >= CELL_N.length * 4) perkGain(h, 'compass', '走遍了全部 28 格'); }
+function nightMark(h){ if (!h) return; h.nightLog = (h.nightLog || []).filter(d => S.day - d < 12); h.nightLog.push(S.day);   // 遊戲裡一天＝一個月，一年＝12 天
+  if (h.nightLog.length >= 10) perkGain(h, 'night', '一年裡接了十幾次晚上的任務'); }
+// v19.34（B4-4）：你怎麼對他，內在慢慢變（每罵 5 次隨和 -2、每聊心事 5 次敏感 -2；一種一輩子最多變 20；不顯示數字）
+const HEX_DRIFT_TXT = { A:h => `常被你罵，${h.name}好像開始有點記仇了`, E:h => `${h.name}最近好像不太把話放心上了` };
+function hexDrift(h, k, d){ if (!h || !h.hex) return; h.hexDr = h.hexDr || {}; const used = Math.abs(h.hexDr[k] || 0); if (used >= 20) return;
+  const v = Math.max(-(20 - used), Math.min(20 - used, d)); h.hexDr[k] = (h.hexDr[k] || 0) + v; h.hex[k] = Math.round(clamp(h.hex[k] + v, 5, 95)); if (k === 'H') h.honest = h.hex.H;
+  if (HEX_DRIFT_TXT[k]) ev('warn', '改變', HEX_DRIFT_TXT[k](h)); }
 function nearDeath(why, z){ lifeShift(H(), 'careful');
   const h = H(); if (z != null && z >= 0) remember('nearDeath', { z });
   if (offline) { injure('heavy', why); const h2 = H(); h2.health = clamp(h2.health - 30, 1, 100); return; }   // v17.96：離線不會死，但是重傷＋健康 -30
@@ -491,7 +515,7 @@ function rescued(n, self){
 }
 function npcDies(n, why){
   if (!n || !n.alive) return; const h = H();
-  n.alive = false; n.diedAt = S.day; const close = n.aff / 100 + (n.id === h.partner ? .8 : 0); if (n.aff >= 50) { lifeShift(h, 'proud'); if (typeof bigQueue === 'function') bigQueue(23, { force:1, v:{ 人:n.name } }); }
+  n.alive = false; n.diedAt = S.day; const close = n.aff / 100 + (n.id === h.partner ? .8 : 0); if (n.aff >= 50) { lifeShift(h, 'proud'); lifeShift(h, 'loss', n.name); if (typeof bigQueue === 'function') bigQueue(23, { force:1, v:{ 人:n.name } }); }
   ev('bad', '噩耗', `${n.title}${n.name}${why}`); logLife(`${n.name}${why}`); remember('npcDied', { n:n.name });
   adj('mood', -10 - 25 * close); adj('stress', 8 + 20 * close);
   if (dw(h, 'vengeance') && !h.wish && h.zone >= 0 || dw(h, 'vengeance') && /遇害|救/.test(why)) { const z = Math.min(topZ(), bestSafeZone() + 1); h.wish = { k:'zone', z, t:20, p:0, n:`想替${n.name}報仇`, until:S.day + 24 }; }
@@ -1157,7 +1181,8 @@ function startMission(o){
   renderAll();
 }
 function resolveMission0(){
-  { const h0 = H(), o0 = h0.mission; if (o0 && o0.res && o0.res.why === 'quit') { tmQuitDone(h0, o0); return; } }   // v18.52：叫回來／勇者放棄
+  { const h0 = H(), o0 = h0.mission; if (o0 && o0.res && o0.res.why === 'quit') { tmQuitDone(h0, o0); return; }
+    if (o0) { if (o0.z >= 0 && o0.cell != null) cellMark(h0, o0.z, o0.cell); if (typeof mKind === 'function' && mKind(o0) === 'night') nightMark(h0); } }   // v19.34（B4-4）   // v18.52：叫回來／勇者放棄
   if (H().mission && H().mission.ag) { resolveAg(); return; }
   const h = H(), o = h.mission; h.mission = null; h.alpha = 1; if (offline) { h.x = ZONES[o.z].rect[0] + 10; h.y = ZONES[o.z].rect[1] + 10; } h.leg = null; h.tx = GX; h.ty = GY;   // v18.10：畫面上勇者原地收工往回走（原本瞬間移到區域左上角）
   const r = ratio(h, o.D) * compMul(o.comp) * teamMul(o), d = danger(r);
@@ -1251,7 +1276,7 @@ function dayEnd(){
   if (typeof procTick === 'function') procTick();
   // 年紀
   h.age = (h.age0 ?? START_AGE) + (S.day + 1 - h.born) / 12;
-  if ((S.day + 1 - h.born) % 12 === 0) { sys(`${h.name} ${Math.floor(h.age)} 歲了`); adj('mood', 5); h.stab = Math.min(.3, (h.stab || 0) + .015); if (h.age < 41 && h.hex) { h.hex.C = Math.min(95, h.hex.C + 1); h.hex.E = Math.max(5, h.hex.E - 1); } }
+  if ((S.day + 1 - h.born) % 12 === 0) { sys(`${h.name} ${Math.floor(h.age)} 歲了`); adj('mood', 5); h.stab = Math.min(.3, (h.stab || 0) + .015); if (h.age < 41 && h.hex) { h.hex.C = Math.min(95, h.hex.C + 1); h.hex.O = Math.max(5, h.hex.O - 1);   /* v19.34（B4-4）：年紀大更自律、更保守（原本誤寫成敏感降） */ } }
   if (h.age >= 40 && !offline && S.day >= (h.retireAsk || 0) && chance(h.stress > 50 || h.health < 60 || hasP(h, 'lame') ? .12 : .04) && !S.q) {
     h.retireAsk = S.day + 12;
     ask('retire', `老闆……我 ${Math.floor(h.age)} 歲了，身體大不如前。我想退休了，可以嗎？`, ['好，你辛苦了', '再拚一年就好', '不行，你還能打'], {}, 3);
@@ -1270,7 +1295,7 @@ function dayEnd(){
     const sex = chance(.5) ? 'm' : 'f', p = npc(h.partner);
     h.child = { name:pick((sex === 'm' ? MALE : FEMALE).filter(x => x !== h.name)), sex };
     ev('good', '喜事', `${h.name}和${p ? p.name : '伴侶'}的${sex === 'm' ? '兒子' : '女兒'}「${h.child.name}」出生了`); logLife(`${sex === 'm' ? '兒子' : '女兒'}${h.child.name}出生`);
-    adj('mood', 25); adj('stress', -10); if (!offline) say('老闆！我當爸媽了！我以後……是不是該小心一點');
+    adj('mood', 25); adj('stress', -10); if (!offline) say('老闆！我當爸媽了！我以後……是不是該小心一點'); lifeShift(h, 'kid');
   }
   // 事務所開銷與周轉
   { const u = offline ? Math.min(upkeep(), Math.max(0, S.gold)) : upkeep(); S.gold -= u; finAdd('upkeep', -u); }
@@ -2117,7 +2142,7 @@ function newWish(){
   if (nz >= 0) add('curiosity', { k:'zone', z:nz, t:5, p:0, n:`想去${ZONES[nz].n}看看` });
   const tot = pool.reduce((a, w) => a + w.wt, 0); let r = Math.random() * tot, w = pool[0];
   for (const x of pool) { r -= x.wt; if (r <= 0) { w = x; break; } }
-  delete w.wt; w.p = w.p || 0; w.until = S.day + 18; h.wish = w; if (typeof bigQueue === 'function' && h.des && h.des[0]) bigQueue(18, { by:DESIRES[h.des[0]].n, cd:6 });
+  delete w.wt; w.p = w.p || 0; w.until = S.day + 18; h.wish = w; desShow(h, 0, '許心願的時候'); if (typeof bigQueue === 'function' && h.des && h.des[0]) bigQueue(18, { by:DESIRES[h.des[0]].n, cd:6 });
   if (!offline) { say(`老闆，我有個心願……${w.n.replace('想', '我想')}`); }
 }
 
@@ -2146,7 +2171,7 @@ const TALK = [
   { k:'praise', n:'稱讚', f(){ const h = H(); const did = h.lastGood >= S.day - 1 || (h.earnToday || 0) > 0; adj('mood', 8 * (1 + dw(h, 'acceptance')) * (S.day - (h.lastPraise ?? -99) < 3 ? .4 : 1)); h.lastPraise = S.day; adj('trust', did ? 3 : -1); wishHook('praise'); say(did ? L('praised') : L('praisedOdd')); } },
   { k:'warn', n:'提醒小心', f(){ const h = H(); h.carefulNext = 1; adj('trust', S.day - h.lastHurt < 5 ? 3 : 0); say(h.trait === 'brave' ? '知道啦知道啦，囉嗦' : '嗯，我會小心'); } },
   { k:'cheer', n:'鼓勵', f(){ adj('stress', -8); adj('mood', 4); say(L('cheered')); } },
-  { k:'scold', n:'責備', f(){ const h = H(), tm = TALK_TM; h.scolded = 2; h.scoldGood = tm === 'good' ? 1 : 0;   // v17.101：看時機
+  { k:'scold', n:'責備', f(){ const h = H(), tm = TALK_TM; h.scolded = 2; h.scoldGood = tm === 'good' ? 1 : 0; h.scoldN = (h.scoldN || 0) + 1; if (h.scoldN % 5 === 0) hexDrift(h, 'A', -2);   // v17.101：看時機
       const mm = tm === 'bad' ? 1.5 : 1; adj('mood', -12 * mm); adj('stress', 8);
       if (dw(h, 'acceptance')) adj('mood', -8 * mm);
       const touchy = h.trait === 'hot' || h.trait === 'brave' || hx(h, 'A') < .4;
