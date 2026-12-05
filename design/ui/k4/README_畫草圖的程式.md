@@ -36,3 +36,4 @@
 - k6proc6.py：K6-3a 加工品第六版（每個圖示照實際大小放在 16 格正中間，center()；之後的圖示都要置中）
 - k6rare.py：K6-3b 少見部位（25 個新畫＋常見新畫野豬皮、白骨、魔像石板；常見圖從 /tmp/matimg.json 讀）
 - k6misc.py：K6-3c 其他（方塊、素材包、商會採購單、古金幣袋；接 k6rare.py 的顏色）
+- tourney_replay.py：K4-6a 補 武鬥大會重播（自己獨立一份，字型 /tmp/full.ttf＝design/fonts/jf-openhuninn-2.0.ttf、勇者圖 /tmp/sk/hero.png＝tiles/08_02.png）
