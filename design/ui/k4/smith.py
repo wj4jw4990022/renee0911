@@ -59,7 +59,7 @@ def page_up():
     IT=(G(14),top+G(198),G(LW-28),G(110)); pbox(g,*IT,WHITE,bevel=False)
     IB=(IT[0]+G(10),IT[1]+G(14),G(80),G(80)); pbox(g,*IB,WHITE,r=3,shadow=1); ImageDraw.Draw(g).rectangle([IB[0]+2,IB[1]+2,IB[0]+IB[2]-3,IB[1]+IB[3]-3],outline=RAR['綠'],width=3)
     SC=[]
-    for i,(t,p,price,have) in enumerate([('一定成功',100,40,2),('六成',60,120,1),('一成',10,600,0)]):
+    for i,(t,p,price,have) in enumerate([('+2%',100,40,2),('+6%',60,120,1),('+12%',30,600,0)]):
         bx=(G(14)+i*G(123),top+G(318),G(117),G(92)); pbox(g,*bx,P('#badaf6') if i==1 else (WHITE if have else P('#f0e6d0')),r=2,shadow=2 if i==1 else 1); SC.append((t,p,price,have,bx))
     GO=(G(14),top+G(466),G(LW-28),G(56)); pbox(g,*GO,GOLD,r=3)
     tabbar(im,g,active='倉庫')
@@ -68,12 +68,12 @@ def page_up():
     for p,pl,bx,cb in SL: paste_c(im,gear(GK[p],L(28)),*boxc(*bx)); mm(im,*boxc(*cb),pl,8)
     paste_c(im,gear('onehand',L(60)),*boxc(*IB))
     tx=(IB[0]+IB[2]+IT[0]+IT[2])/2*U
-    mm(im,tx,(IT[1]+G(26))*U,'森林的鐵劍　+3 → +4',15); mm(im,tx,(IT[1]+G(52))*U,'攻擊 38 → 41',13,P('#3c8c46')[:3]); mm(im,tx,(IT[1]+G(76))*U,'阿雷的・事務所付工錢＝送他',10,SUBC)
+    mm(im,tx,(IT[1]+G(26))*U,'森林的鐵劍　+3 → +4',15); mm(im,tx,(IT[1]+G(52))*U,'攻擊 38 → 40（+6%）',13,P('#3c8c46')[:3]); mm(im,tx,(IT[1]+G(76))*U,'阿雷的・事務所付工錢＝送他',10,SUBC)
     mm(im,L(LW/2),(top+G(312))*U,'',1)
     for t,p,price,have,bx in SC:
-        cx=(bx[0]+bx[2]/2)*U; mm(im,cx,(bx[1]+G(18))*U,'強化卷軸',10,SUBC); mm(im,cx,(bx[1]+G(40))*U,t,15); mm(im,cx,(bx[1]+G(62))*U,f'倉庫有 {have} 張',10,INKC if have else SUBC); mm(im,cx,(bx[1]+G(80))*U,f'買一張 {price} 金',9,SUBC)
-    mm(im,L(LW/2),(top+G(432))*U,'失敗不會壞掉，只是卷軸用掉；到 +10 為止',11,SUBC)
-    c=boxc(*GO); mm(im,c[0],c[1]-L(9),'用六成卷軸強化',15); mm(im,c[0],c[1]+L(13),'工錢 30 金・老陳敲 3 下',10,SUBC)
+        cx=(bx[0]+bx[2]/2)*U; mm(im,cx,(bx[1]+G(18))*U,{100:'一定成功',60:'六成',30:'三成'}[p],10,SUBC); mm(im,cx,(bx[1]+G(40))*U,'卷軸 '+t,15); mm(im,cx,(bx[1]+G(62))*U,f'倉庫有 {have} 張',10,INKC if have else SUBC); mm(im,cx,(bx[1]+G(80))*U,f'買一張 {price} 金' if p>30 else '商店不賣',9,SUBC)
+    mm(im,L(LW/2),(top+G(432))*U,'成功失敗都用掉一次機會；綠色裝備能用 6 次',11,SUBC)
+    c=boxc(*GO); mm(im,c[0],c[1]-L(9),'用 +6% 卷軸強化（六成）',15); mm(im,c[0],c[1]+L(13),'工錢 30 金・老陳敲 3 下',10,SUBC)
     faces(im,g); return im
 def page_b():
     im,g,top,TAG,XB,TB_,ty=base8('鐵匠')

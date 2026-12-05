@@ -8,12 +8,39 @@ def rdec(k):
         if ch!=' ': px[i%v['w'],i//v['w']]=hx(v['pal'][ord(ch)-35])
     im=im.crop(im.getbbox()); return im
 def fit(im,size): s=size/max(im.size); return im.resize((max(1,int(im.width*s)),max(1,int(im.height*s))),Image.NEAREST)
+
+# 12/5 17:08 開發者：甜點禮盒、花束、便當圖示要改 → 照 Kenney 畫法新畫（16 格、外框 2 格、Kenney 調色盤）；鑰匙改用 Kenney Tiny Town 的鑰匙
+def _gift(x,y):
+    if y in (2,3) and x in (5,6,9,10): return '#fee761'
+    if y==4 and 4<=x<=11: return '#fee761' if x in (7,8) else None
+    if 5<=y<=6 and 2<=x<=13: return '#fee761' if x in (7,8) else '#ff9493'
+    if 7<=y<=13 and 3<=x<=12:
+        if x in (7,8): return '#feae34' if y>11 else '#fee761'
+        return '#b55088' if y>=12 else '#f6757a'
+def _flower(x,y):
+    for cx,cy,c,l in [(5,4.5,'#e43b44','#ff9493'),(10.5,4.5,'#fee761','#ffffff'),(7.8,2.8,'#f6757a','#ffffff')]:
+        dx,dy=x+.5-cx,y+.5-cy
+        if dx*dx+dy*dy<=3.4: return l if dx+dy<-1 else c
+    if 6<=y<=8 and 4<=x<=11: return '#63c74d' if (x+y)%3 else '#3e8948'
+    if 9<=y<=13:
+        w=(13-y)//2+1
+        if 7-w<=x<=8+w: return '#e43b44' if y==10 else ('#ffffff' if x<=7 else '#c0cbdc')
+def _bento(x,y):
+    if not (2<=x<=13 and 4<=y<=12): return None
+    if y in (4,12) or x in (2,13): return '#a22633'
+    if x==8: return '#a22633'
+    if x<8: return '#262b44' if (x,y) in ((4,6),(6,9),(5,10)) else '#ffffff'
+    if y<=7: return '#fee761'
+    if y<=9: return '#63c74d'
+    return '#e43b44'
+KTT='/home/claude/dw/design/assets/kenney-tiny-town/tiles/'
+def ikon(f,s): return _icon(f).resize((s,s),Image.NEAREST)
 IT={'血量藥水（小）':(lambda s:ken('09_07',s),'20'),'體力藥水（小）':(lambda s:ken('09_06',s),'20'),'魔力藥水（小）':(lambda s:ken('09_08',s),'25'),
-    '強化卷軸・一定成功':(lambda s:mic('s0',s),'40'),'強化卷軸・六成':(lambda s:mic('s1',s),'120'),
-    '甜點禮盒':(lambda s:fit(rdec('dish'),s),'30'),'好酒':(lambda s:fit(rdec('mug'),s),'60'),'花束':(lambda s:uic('心願',s),'15'),
-    '便當':(lambda s:fit(rdec('dish'),s),'20'),'鑰匙':(lambda s:key(s),'300')}
-SETS={'甲':[('藥水',['血量藥水（小）','體力藥水（小）','魔力藥水（小）']),('強化卷軸',['強化卷軸・一定成功','強化卷軸・六成']),('禮物、便當',['甜點禮盒','好酒','花束','便當'])],
-      '乙':[('藥水',['血量藥水（小）','體力藥水（小）','魔力藥水（小）']),('強化卷軸、鑰匙（鑰匙這個月還能買 2 把）',['強化卷軸・一定成功','強化卷軸・六成','鑰匙']),('禮物、便當',['甜點禮盒','好酒','花束','便當'])],
+    '強化卷軸 +2%':(lambda s:mic('s0',s),'40'),'強化卷軸 +6%':(lambda s:mic('s1',s),'120'),
+    '甜點禮盒':(lambda s:ikon(_gift,s),'30'),'好酒':(lambda s:fit(rdec('mug'),s),'60'),'花束':(lambda s:ikon(_flower,s),'15'),
+    '便當':(lambda s:ikon(_bento,s),'20'),'鑰匙':(lambda s:Image.open(KTT+'09_08.png').convert('RGBA').resize((s,s),Image.NEAREST),'300')}
+SETS={'甲':[('藥水',['血量藥水（小）','體力藥水（小）','魔力藥水（小）']),('強化卷軸',['強化卷軸 +2%','強化卷軸 +6%']),('禮物、便當',['甜點禮盒','好酒','花束','便當'])],
+      '乙':[('藥水',['血量藥水（小）','體力藥水（小）','魔力藥水（小）']),('強化卷軸、鑰匙（鑰匙這個月還能買 2 把）',['強化卷軸 +2%','強化卷軸 +6%','鑰匙']),('禮物、便當',['甜點禮盒','好酒','花束','便當'])],
       '丙':[('藥水',['血量藥水（小）','體力藥水（小）','魔力藥水（小）']),('禮物',['甜點禮盒','好酒','花束'])]}
 def page(k):
     im,g,top,TAG,XB,TB_,ty=base8('商店')
@@ -34,7 +61,7 @@ def page(k):
         mm(im,*boxc(*hb),title,11)
         for n,bx,bb in cells:
             f,price=IT[n]; paste_c(im,f(L(30)),(bx[0]+bx[2]/2)*U,(bx[1]+G(22))*U)
-            nm=n.replace('強化卷軸・','卷軸・'); mm(im,(bx[0]+bx[2]/2)*U,(bx[1]+G(46))*U,nm,9 if len(nm)>5 else 10)
+            nm=n.replace('強化卷軸 ','卷軸 '); mm(im,(bx[0]+bx[2]/2)*U,(bx[1]+G(46))*U,nm,9 if len(nm)>5 else 10)
             mm(im,*boxc(*bb),f'{price} 金',9)
     faces(im,g); return im
 def frame(im):
