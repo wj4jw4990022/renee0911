@@ -519,6 +519,11 @@ const QH = {
     if (i === 2 && (h.trait === 'careful' || dw(h, 'tranquility')) && !heeds()) { st = 1; say('不惜代價……我做不到，我會全力打，但不拚命'); }
     if (i === 0 && (h.trait === 'brave' || h.trait === 'hot') && !heeds()) { st = 2; say('穩穩打？那多無聊！'); }
     if (S.tour) tourStart(st); },
+  tAdv(i, d){ const h = H(), T = S.tourShow, pf = tourPref(h); if (T) { T.pz = 0; S.paused = false; } if (!T || !T.pl.rnd) return;   // v19.19：每場開打前的叮嚀
+    const mm = T.pl.my.find(x => x.r === d.k); if (!mm) return; let st = i < 0 ? pf : i;
+    if (i >= 0 && i !== pf && !heeds()) { st = pf; say(pf === 2 ? '穩穩打？那多無聊！這場我要贏得漂亮' : pf === 0 ? '不惜代價……我做不到，我會好好打，但不拚命' : '我照自己的節奏打就好'); }
+    else if (i >= 0) say(pickS(['好，照你說的', '知道了，交給我', '嗯……我試試看']));
+    if (st !== mm.st) { mm.st = st; tourRoll(T.pl, mm); } T.pl.st = st; },
   rvSteal(i, d){ const r = S.rivals[d.i];
     if (i === 0 && S.gold >= d.c) { S.gold -= d.c; r.hostile = (r.hostile || 0) + 1; ev('good', '搶單', '你加碼留住了客戶'); return; }
     S.offers = S.offers.filter(o => o.id !== d.id); r.fame += 10; ev('warn', '搶單', `委託被${r.n}搶走了`); renderAll(); },

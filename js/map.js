@@ -1804,23 +1804,28 @@ function scnCnt(){ const s = SCN; if (!s) return ''; const pct = v => Math.round
   return `${s.only ? MON_FULL[+s.only[1]]['acbd'.indexOf(s.only[2])] : '打倒'} ${s.kills}/${s.total}`; }   // v18.35（12/1 14:39 開發者）：沒點名哪種怪的任務寫「打倒」，打哪一種都算（原本寫區域代表怪，像「野豬」）
 // ---- 武鬥大會：先把整個賽程算好，再在鬥技場一場一場演，打完才公布 ----
 const TRN = ['八強', '四強', '決賽'];
+// v19.19（H6、12/3 定「每場開打前可叮嚀三種打法」）：三場改成一場一場算；第二、三場開打前停下來問怎麼打，聽不聽看個性和信任
 function tourPlan(st){
   const h = H(), P = power(h);
   const ppl = [{ n:h.name, me:1, P }];
   [['rival', 0], ['rival2', 1]].forEach(([id, i]) => { const n = npc(id); if (n && n.alive) ppl.push({ n:n.name, ag:S.rivals[i].n, ai:i, P:P * rand(.85, 1.2) * clamp(1 + (S.rivals[i].fame - S.fame) / 2500, .85, 1.2) }); });
   const pool = [...TOUR_NAMES].sort(() => Math.random() - .5);
   while (ppl.length < 8) ppl.push({ n:pool.pop(), P:P * rand(.55, 1.15) });
-  let round = S.tour && S.tour.ppl ? S.tour.ppl.map(x => ({ ...x, P:x.me ? P : P * x.k })) : ppl.sort(() => Math.random() - .5), place = 0, hurt = null; const log = [], my = [], m = [.9, 1, 1.15][st];
-  for (let r = 0; r < 3; r++) { const next = [];
-    for (let i = 0; i < round.length; i += 2) { const a = round[i], b = round[i + 1];
-      if (a.me || b.me) { const o = a.me ? b : a, win = chance(clamp(.5 + (P * m - o.P) / (P * m + o.P) * 1.8, .05, .95));
-        log.push(`${TRN[r]}：對上${o.ag ? o.ag + '的' : ''}${o.n}——${win ? '<b class="dg g">勝</b>' : '<b class="dg r">敗</b>'}`); my.push({ r, n:o.n, ag:o.ag || '', win });
-        if (win) { next.push(a.me ? a : b); place = r + 1; if (!hurt && chance([0, .05, .15][st])) hurt = ['light', '比賽時挨了幾下重擊']; }
-        else { next.push(o); if (chance([.2, .4, .7][st])) hurt = [chance([0, .3, .6][st]) ? 'heavy' : 'light', `在武鬥大會${TRN[r]}被${o.n}打傷`]; } }
-      else next.push(chance(a.P / (a.P + b.P)) ? a : b); }
-    round = next; }
-  const c = round[0]; return { st, log, my, place, hurt, champ:{ n:c.n, ag:c.ag || '', ai:c.ai ?? null, me:!!c.me } };
-}
+  const pl = { st, my:[], log:[], place:0, hurt:null, champ:null, done:0, P, rnd:S.tour && S.tour.ppl ? S.tour.ppl.map(x => ({ ...x, P:x.me ? P : P * x.k })) : ppl.sort(() => Math.random() - .5) };
+  tourCalc(pl); return pl; }
+const tourPref = h => hasT(h, 'brave') || hasT(h, 'hot') || dw(h, 'status') ? 2 : hasT(h, 'careful') || dw(h, 'tranquility') ? 0 : 1;
+function tourRoll(pl, mm){ const st = mm.st, m = [.9, 1, 1.15][st]; mm.win = chance(clamp(.5 + (pl.P * m - mm.P) / (pl.P * m + mm.P) * 1.8, .05, .95));
+  mm.hurt = mm.win ? (chance([0, .05, .15][st]) ? ['light', '比賽時挨了幾下重擊'] : null) : (chance([.2, .4, .7][st]) ? [chance([0, .3, .6][st]) ? 'heavy' : 'light', `在武鬥大會${TRN[mm.r]}被${mm.n}打傷`] : null);
+  pl.rnd[mm.idx] = mm.win ? mm.me : mm.o; }
+function tourCalc(pl){ const r = pl.done; if (r >= 3) return; const next = [];
+  for (let i = 0; i < pl.rnd.length; i += 2) { const a = pl.rnd[i], b = pl.rnd[i + 1];
+    if (a.me || b.me) { const o = a.me ? b : a, mm = { r, n:o.n, ag:o.ag || '', P:o.P, st:pl.st, idx:next.length, me:a.me ? a : b, o }; next.push(null); pl.my.push(mm); }
+    else next.push(chance(a.P / (a.P + b.P)) ? a : b); }
+  pl.rnd = next; const mm = pl.my.find(x => x.r === r); if (mm) tourRoll(pl, mm); pl.done = r + 1; }
+function tourFin(pl){ while (pl.done < 3) tourCalc(pl);
+  pl.log = pl.my.map(mm => `${TRN[mm.r]}：對上${mm.ag ? mm.ag + '的' : ''}${mm.n}——${mm.win ? '<b class="dg g">勝</b>' : '<b class="dg r">敗</b>'}`);
+  pl.place = pl.my.filter(x => x.win).length; pl.hurt = null; pl.my.forEach(x => { if (x.hurt && (!pl.hurt || !x.win)) pl.hurt = x.hurt; });
+  const c = pl.rnd[0]; pl.champ = { n:c.n, ag:c.ag || '', ai:c.ai ?? null, me:!!c.me }; }
 function tourStart(st){ const h = H(), hr = hourOf();
   if (offline || hr >= 15 || busyAway(h) || h.act === 'mission') { runTour(st); return; }   // 來不及演就照舊直接算
   S.tourShow = { day:S.day, pl:tourPlan(st), said:0, start:Math.max(10, Math.ceil(hr + .5)) };
@@ -1832,6 +1837,9 @@ function tourTick(hr){ const T = S.tourShow; if (!T) return;
   if (T.day !== S.day || offline) { tourApply(T.pl); return; }
   while (T.said < T.pl.my.length && hr >= tR(T.said) + 2) { const mm = T.pl.my[T.said]; T.said++;
     if (mm.win && mm.r < 2) say(mm.ag ? pickS([`贏了${mm.n}！${mm.ag}的人臉都綠了`, `終於贏了${mm.n}一次`]) : L('tWin')); else if (!mm.win) say(L('tLose')); }
+  if (T.pl.rnd && T.pl.done < 3 && hr >= tR(T.pl.done) - .5) { const k = T.pl.done; tourCalc(T.pl); const mm = T.pl.my.find(x => x.r === k);   // v19.19：下一場要開打了，先問怎麼打
+    if (mm && !S.agOut) { T.pz = 1; S.paused = true; ask('tAdv', `${TRN[k]}要對上${mm.ag ? mm.ag + '的' : ''}${mm.n}了……這場我該怎麼打？`, ['穩穩打，別受傷', '全力以赴', '不惜代價，拿下這場'], { k }, 1); } }
+  if (T.pz && !(S.q && S.q.key === 'tAdv') && !(S.qq || []).some(q => q.key === 'tAdv')) { T.pz = 0; S.paused = false; }
   if (hr >= T.start + 7) { tourApply(T.pl); save(); renderAll(); } }
 function tourTxt(){ const T = S.tourShow, k = tourRound(), hr = hourOf(), mm = T.pl.my[k];
   if (hr < T.start) return `武鬥大會 ${fmtH(T.start)} 開打，在鬥技場準備`;
@@ -1962,6 +1970,7 @@ const guestIds = () => { const hr = hourOf(), a = EPC ? [EPC.npc] : []; if (S.we
 
 // 武鬥大會打完才公布（內容和原本的 runTour 後半段一樣）
 function tourApply(pl){
+  if (pl.rnd) tourFin(pl);   // v19.19：一場一場算的，收尾時補完沒打的場次
   const h = H(), y = curY(), place = pl.place, hurt = pl.hurt, champ = pl.champ, log = pl.log; S.tour = null; S.tourShow = null;
   if (hurt) { injure(hurt[0], hurt[1]); if (hurt[0] === 'light') setAct('rest'); }
   const rk = 1 + rkx() * .3, fame = Math.round([5, 15, 35, 80][place] * rk);
