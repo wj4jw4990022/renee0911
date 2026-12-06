@@ -443,8 +443,8 @@ cv.addEventListener('pointerup', vEnd); cv.addEventListener('pointercancel', vEn
 const VC = { sky0:'#a7cdea', sky1:'#cfe3f2', mt:'#b4cbe0', mt2:'#c4d6e8', g:'#76a94f', g2:'#62943f', gd:'#557f37', dirt:'#c9a571', dirt2:'#b08a5e', spot:'#c49a68', st:'#a8a29b', st2:'#8f8a84', ol:'#3f2631', tree:'#97c793', tree2:'#7fb77a', treeO:'#747777' };   // v19.44：照開發者 12/6 02:24 傳的參考圖（02-02）的顏色
 const tierX = t => t === 0 ? [0, VW] : t === 1 ? [-30,   /* v19.44：左邊一路是草坡，不露天空 */ Math.max(...VSLOTS.filter(b => b.t === 1).map(b => b.x + b.w)) + 70] : [Math.min(...VSLOTS.filter(b => b.t === 2).map(b => b.x)) - 40, VSTAIR[1].hi + 34];
 const TIERX = [0, 1, 2].map(tierX);
-function vilSky(now){ const y0 = VTOP - 120, y1 = V_BASE + VOFF[2]; const g = ctx.createLinearGradient(0, y0, 0, y1 + 60); g.addColorStop(0, VC.sky0); g.addColorStop(1, VC.sky1); ctx.fillStyle = g; ctx.fillRect(-20, y0, WW + 40, VH - y0);   /* v19.29：天空往右鋪到整張地圖（原本只到村子尾巴，村口到草原之間上面沒畫，露出深色底） */ ctx.fillStyle = '#4a352e'; ctx.fillRect(VW - 20, VH, ZONES[0].rect0[0] - VW + 24, 3 * DH + 400);   /* 村口到草原之間的地底也補土色 */
-  ctx.fillStyle = VC.mt; ctx.beginPath(); ctx.moveTo(-20, y1 + 30); for (let x = -20, i = 0; x <= VW + 400; x += 420, i++) ctx.lineTo(x + 210, y1 - 120 - (i * 53 % 60)), ctx.lineTo(x + 420, y1 + 10); ctx.lineTo(VW + 400, VH); ctx.lineTo(-20, VH); ctx.fill();   // v19.44：參考圖是幾座大的淡藍山
+function vilSky(now){ const y0 = VTOP - 120, y1 = V_BASE + VOFF[2]; const g = ctx.createLinearGradient(0, y0, 0, y1 + 60); g.addColorStop(0, VC.sky0); g.addColorStop(1, VC.sky1); ctx.fillStyle = g; ctx.fillRect(-240, y0, WW + 260, VH - y0);   /* v19.29：天空往右鋪到整張地圖（原本只到村子尾巴，村口到草原之間上面沒畫，露出深色底） */ ctx.fillStyle = '#4a352e'; ctx.fillRect(VW - 20, VH, ZONES[0].rect0[0] - VW + 24, 3 * DH + 400);   /* 村口到草原之間的地底也補土色 */
+  ctx.fillStyle = VC.mt; ctx.beginPath(); ctx.moveTo(-240, y1 + 30); for (let x = -240, i = 0; x <= VW + 400; x += 420, i++) ctx.lineTo(x + 210, y1 - 120 - (i * 53 % 60)), ctx.lineTo(x + 420, y1 + 10); ctx.lineTo(VW + 400, VH); ctx.lineTo(-240, VH); ctx.fill();   // v19.44：參考圖是幾座大的淡藍山
   ctx.fillStyle = '#fff'; [[60, 40], [330, 24], [620, 46], [900, 30]].forEach(([x, dy]) => { const cx = (x - now / 900) % (VW + 80) + 40, cy = VTOP + dy; ctx.fillRect(cx, cy, 26, 6); ctx.fillRect(cx + 5, cy - 4, 15, 4); }); }
 const VTREE = {};   // v19.47（開發者 12/6 02:38「背景後面的樹是較暗的，呈現遠景的感覺，加點模糊也可以」）：森林的樹先暗化、淡淡糊一點再存起來
 function vTree(n, t){ const k = n + t; if (VTREE[k]) return VTREE[k]; const src = rideCanvas(n, 'wild'), c = document.createElement('canvas'); c.width = src.width + 2; c.height = src.height + 2; const g = c.getContext('2d');
@@ -456,7 +456,7 @@ function vilTrees(x0, x1, y, t){   // v19.45：跟野外森林後排同一套（
 // v19.49（開發者 12/6 02:51）：山丘的陰影改成像素畫法（一條一條色帶＋格子混色），比較深、遊戲裡看得出來；台地、山丘的右端不是一刀切，是圓圓地一階一階降到下面那層
 const TIER_G = ['#76a94f', '#82b45c', '#8ebd6b'];
 function pxBands(x0, x1, y, bands){ bands.forEach(([c, h, dith]) => { ctx.fillStyle = c; if (!dith) ctx.fillRect(x0, y, x1 - x0, h); else for (let yy = 0; yy < h; yy++) for (let x = x0 + ((yy + (y | 0)) % 2); x < x1; x += 2) ctx.fillRect(x, y + yy, 1, 1); y += h; }); return y; }
-function vilTier(t, now){ const [x0, x1] = TIERX[t], back = V_BASE + VOFF[t] - 10, bot = t ? V_BASE + VOFF[t - 1] - 8 : VH, G = TIER_G[t], D = k => monMix(G, '#1e3a14', k);
+function vilTier(t, now){ const x0 = Math.min(TIERX[t][0], -220), x1 = TIERX[t][1],   /* v19.54：鏡頭一直在勇者中間，村子左邊再往外補一段草坡和路 */ back = V_BASE + VOFF[t] - 10, bot = t ? V_BASE + VOFF[t - 1] - 8 : VH, G = TIER_G[t], D = k => monMix(G, '#1e3a14', k);
   if (t > 1) vilTrees(x0 - 6, x1 + 6, back + 2, t);   // 樹只在最上面山丘後面（v19.51 開發者 03:01「第二層（台地）背景不要樹」；大街 02:51 也不要）
   ctx.fillStyle = G; ctx.fillRect(x0, back, x1 - x0, bot - back);
   if (t > 0) { const R = 6, N = Math.ceil((bot - back) / R); for (let i = 0; i < N; i++) { const yy = back + i * R, q = i / Math.max(1, N - 1), ww = Math.round(6 + 64 * Math.sin(q * Math.PI / 2)); ctx.fillStyle = G; ctx.fillRect(x1, yy, ww, Math.min(R, bot - yy)); ctx.fillStyle = D(.35); ctx.fillRect(x1 + ww - 2, yy, 2, Math.min(R, bot - yy)); ctx.fillStyle = monMix(G, '#ffffff', .12); ctx.fillRect(x1 + ww - 10, yy, 8, 1); } }   // 右端：一階一階圓圓地降下去
@@ -467,8 +467,8 @@ function vilTier(t, now){ const [x0, x1] = TIERX[t], back = V_BASE + VOFF[t] - 1
       else if (r < .8) { const c = FL[i % FL.length]; ctx.fillStyle = c; ctx.fillRect(x, yy - 1, 1, 1); ctx.fillRect(x - 1, yy, 3, 1); ctx.fillRect(x, yy + 1, 1, 1); ctx.fillStyle = '#fac846'; ctx.fillRect(x, yy, 1, 1); }   // 小花
       else { ctx.fillStyle = monMix(G, '#ffffff', .25); ctx.fillRect(x, yy, 1, 1); } } }
   for (let x = x0 + 4; x < x1; x += 17) { const yy = back + 14 + (x * 7 % (bot - back - 20 > 0 ? bot - back - 20 : 10)); ctx.fillStyle = D(.25); ctx.fillRect(x + (x * 13 % 11), yy, 2, 2); ctx.fillRect(x + (x * 13 % 11) + 3, yy - 2, 1, 2); if (x * 11 % 5 === 0) { ctx.fillStyle = VC.spot; ctx.fillRect(x + 2, yy + 5, 8, 2); ctx.fillRect(x + 4, yy + 4, 4, 1); } }
-  if (t === 0) { ctx.fillStyle = VC.st; ctx.fillRect(x0, V_BASE + 2, VW, VROAD_B - V_BASE - 2); ctx.fillStyle = VC.st2; for (let y = V_BASE + 5; y < VROAD_B; y += 5) for (let x = (y / 5 % 2) * 5; x < VW; x += 10) ctx.fillRect(x, y, 8, 1); ctx.fillStyle = VC.dirt2; ctx.fillRect(0, VROAD_B, VW, 1.5);
-    ctx.fillStyle = G; ctx.fillRect(-20, VROAD_B + 1.5, VW + 40, VH - VROAD_B + 30); pxBands(-20, VW + 20, VROAD_B + 1.5, [[D(.3), 2], [D(.15), 2, 1]]); return; }   // 大街前面：草地（不放樹叢）
+  if (t === 0) { ctx.fillStyle = VC.st; ctx.fillRect(x0, V_BASE + 2, VW - x0, VROAD_B - V_BASE - 2); ctx.fillStyle = VC.st2; for (let y = V_BASE + 5; y < VROAD_B; y += 5) for (let x = x0 + (y / 5 % 2) * 5; x < VW; x += 10) ctx.fillRect(x, y, 8, 1); ctx.fillStyle = VC.dirt2; ctx.fillRect(x0, VROAD_B, VW - x0, 1.5);
+    ctx.fillStyle = G; ctx.fillRect(-240, VROAD_B + 1.5, VW + 260, VH - VROAD_B + 30); pxBands(-240, VW + 20, VROAD_B + 1.5, [[D(.3), 2], [D(.15), 2, 1]]); return; }   // 大街前面：草地（不放樹叢）
   const gy = V_BASE + VOFF[t] + 2, py = gy, ph = VROAD_B - V_BASE - 2, cx0 = (g0 => g0 && g0.t === t ? g0.x - 20 : x1)(VSLOTS.find(b => b.k === 'guild'));
   ctx.fillStyle = VC.dirt; ctx.fillRect(x0 + 4, py, cx0 - x0 - 4, ph);   // 建築腳下的路
   if (cx0 < x1) { ctx.fillStyle = VC.st; ctx.fillRect(cx0, py, x1 - cx0 - 4, ph); ctx.fillStyle = VC.st2; for (let y = py + 4; y < py + ph; y += 5) for (let x = cx0 + ((y / 5 | 0) % 2) * 5; x < x1 - 8; x += 10) ctx.fillRect(x, y, 8, 1); }
@@ -726,12 +726,12 @@ function drawMap(now){
   fitCanvas(); BLD_LIT.length = 0;
   const h = H(), W = 360, Hh = SH, view = curView(), hm = heroMap(h), sc = cv.width / 360;
   const dt = Math.min(.1, (now - (cam.t || now)) / 1000); cam.t = now; vilTick(dt, now); scnTick(dt, now); elxTick(now, dt); bubbleTick(now);
-  const [tx, ty0, tz] = camTarget(h, view, hm), dW = (typeof DOCKPX === 'number' && cv.clientWidth ? DOCKPX * 360 / cv.clientWidth : 0) / (tz || 1), ty = ty0 + dW / 2;   // v19.35：下面浮著最近一句和書籤，鏡頭往下挪半個，人留在看得到的地方
+  const [tx, ty0, tz] = camTarget(h, view, hm), dW = CAMLOCK ? 0 : (typeof DOCKPX === 'number' && cv.clientWidth ? DOCKPX * 360 / cv.clientWidth : 0) / (tz || 1), ty = ty0 + dW / 2;   /* v19.54：跟著勇者時不讓開下面那塊，選項、最近一句浮出來鏡頭都不動 */   // v19.35：下面浮著最近一句和書籤，鏡頭往下挪半個，人留在看得到的地方
   { const side = tx < VW + 60 ? 'v' : 'w', big = (cam.tz && Math.abs(tz - cam.tz) / cam.tz > .2) || (cam.ty != null && Math.abs(ty - cam.ty) > 40 && Math.abs(cam.y - ty) > 40); if (((cam.side && cam.side !== side) || big) && !(V.drag && V.drag.moved)) { cam.snap = 1; scnFade(); } cam.side = side; cam.tz = tz; cam.ty = ty; }   // 鏡頭遠近一下子要變很多也算換場景   // v19.29：村子⇄野外換場景——畫面暗一下、鏡頭直接跳到新場景（原本慢慢拉，中間會拍到地圖外沒畫的地方）
   const k = cam.snap ? 1 : 1 - Math.exp(-dt * 3.5); cam.snap = 0;
   cam.z += (tz - cam.z) * k; cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
   if (V.drag && V.drag.moved) cam.x = V.pan;
-  const MW = WW, MY0 = cam.x < VW + 60 ? VTOP : 0, MH = cam.x < VW + 60 ? VH : RY1 + 3 * DH + 30, hw = 180 / cam.z, hh0 = SH / 2 / cam.z; cam.x = clamp(cam.x, hw, MW - hw); const dWz = (typeof DOCKPX === 'number' && cv.clientWidth ? DOCKPX * 360 / cv.clientWidth : 0) / cam.z; cam.y = hh0 * 2 >= MH - MY0 + dWz ? (MH + MY0 + dWz) / 2 : clamp(cam.y, MY0 + hh0, MH - hh0 + dWz);
+  const MW = WW, MY0 = cam.x < VW + 60 ? VTOP : 0, MH = cam.x < VW + 60 ? VH : RY1 + 3 * DH + 30, hw = 180 / cam.z, hh0 = SH / 2 / cam.z; if (!CAMLOCK) cam.x = clamp(cam.x, hw, MW - hw); else cam.x = clamp(cam.x, -200 + hw, MW + 60 - hw); const dWz = (typeof DOCKPX === 'number' && cv.clientWidth ? DOCKPX * 360 / cv.clientWidth : 0) / cam.z; if (!CAMLOCK) cam.y = hh0 * 2 >= MH - MY0 + dWz ? (MH + MY0 + dWz) / 2 : clamp(cam.y, MY0 + hh0, MH - hh0 + dWz);
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#12161f'; ctx.fillRect(0, 0, cv.width, cv.height);
   const shk = SCN && !SCN.off && SCN.fx && SCN.fx.charge && now - SCN.fx.t > 1450 && now - SCN.fx.t < 1750 ? (Math.floor(now / 40) % 2 ? 1.5 : -1.5) : 0;   // v17.45：魔王反擊，畫面晃一下
   ctx.setTransform(sc * cam.z, 0, 0, sc * cam.z, sc * (180 - cam.x * cam.z + shk), sc * (SH / 2 - cam.y * cam.z));
@@ -2176,18 +2176,17 @@ function drawWorldMini(now){
   } catch (e) { console.error(e); }
 }
 // 鏡頭：整條路高度剛好塞滿畫面，左右跟著勇者（或玩家滑到的地方）
+var CAMLOCK = false;   // v19.54：鏡頭鎖在勇者身上（他的腳固定在螢幕正中間的高度）
 function worldCam(h, hm, now){
   const z = SH / VH, panning = V.drag || (V.pan != null && now - V.panT < 3500); if (!panning) V.pan = null;
   const gone = ['dead', 'retired', 'left'].includes(h.act) || heroHidden(h);
   const vp = hm === 'vil' ? villagePos(h) : null; let x = panning ? V.pan : hm === 'vil' ? vp[0] : gone ? VD.office : h.x;
   // v17.38：村子裡鏡頭先不動，勇者快走出畫面（離中心超過半個畫面的 55%）才跟過去
-  if (!panning && hm === 'vil' && !gone && V.x != null) { const m = 180 / z * .55; if (V.cx == null) V.cx = x; if (x > V.cx + m) V.cx = x - m; else if (x < V.cx - m) V.cx = x + m;
-    if (arenaMode(h) || plazaMode(h)) V.cx += (x + 14 - V.cx) * .04;   // v18.10：表演中鏡頭慢慢移到勇者身上（原本勇者在畫面邊緣、對手或舞台在畫面外）
-    x = V.cx; }
-  else V.cx = null;   // 滑動畫面或不在村子時，下次回來重新以勇者為中心
+  // v19.54（開發者 12/6 10:51 依推薦）：鏡頭一直把勇者放在左右正中間（拿掉原本快出畫面才跟的做法），慢半拍跟上
+  V.cx = null; CAMLOCK = !panning && !gone;
   // v19.3（12/4 12:07）：村子裡畫面放大、鏡頭上下也跟著他（看得到約 160 寬）；野外照舊（第 5 批改）
-  if (x < VW + 40 && !gone) return [x, vp && !panning ? vp[1] - 24 : V_BASE + VOFF[1], Math.max(360 / 160, SH / (VH - VTOP))];
-  return [x, !gone && !panning && hm !== 'vil' ? h.y - 20 : VH / 2, Math.max(360 / 160, SH / (VH + 3 * DH + 40))];   // v19.4：野外也放大、上下跟著他（往下的格子看得到）
+  if (x < VW + 40 && !gone) return [x, vp && !panning ? vp[1] : V_BASE + VOFF[1], Math.max(360 / 160, SH / (VH - VTOP))];
+  return [x, !gone && !panning && hm !== 'vil' ? h.y : VH / 2, Math.max(360 / 160, SH / (VH + 3 * DH + 40))];   // v19.4：野外也放大、上下跟著他（往下的格子看得到）
 }
 // 舊存檔：寶箱、精英怪、迷路旅人不在新的路上的話，重新放到該區的路上
 function mtFix(mt){ const fix = o => { if (!o || !ZONES[o.z]) return; const R = ZONES[o.z].rect; if (!(o.x >= R[0] && o.x <= R[2] && o.y >= R[1] - 2 && o.y <= R[3] + 2)) { o.x = rand(R[0] + 14, R[2] - 14); o.y = rand(R[1] + 6, R[3] - 4); } };
