@@ -60,7 +60,7 @@ VD.pond = VD.pond - 30;   // v17.90：釣魚的位置（pondDraw 畫在 VD.pond 
 // 村子和野外共用同一條橫軸。勇者「在村子裡」時，模擬座標就停在村口（GX, GY）；x 超過村口就是在野外。
 const GX = VD.gate, GY = V_WALK;
 const inVil = h => h.x <= GX + 1.5;
-const RY0 = 112, RY1 = 148;   // 野外勇者和怪物活動的範圍（v17.34：路面縮成和村子一樣 124～150，怪物站在路上）
+const RY0 = 136, RY1 = 148;   // v19.59（12/6 14:24 開發者選甲：照草圖 02-03 改成樹腳下一條細路）：勇者和怪物走在細路上；野外勇者和怪物活動的範圍（v17.34：路面縮成和村子一樣 124～150，怪物站在路上）
 // 依序：草原、森林、王都、荒地、礦坑、海岸、雪山、魔王城；越遠越長
 const WSEG = [['z', 0, 230], ['z', 1, 260], ['cap', -1, 140], ['z', 2, 290], ['z', 3, 320], ['z', 4, 350], ['z', 5, 390], ['z', 6, 460]];
 const CAP = { x0:0, x1:0 };
@@ -2134,6 +2134,7 @@ function drawZoneBack(z, x0, x1, bm){
 function drawWild(now){
   const hw = 180 / cam.z, L = cam.x - hw - 40, R = cam.x + hw + 40; if (R < VW) return;
   const hr = hourOf(), bm = hr >= 20 || hr < 6 ? (hr >= 23 || hr < 6 ? 'late' : 'night') : 'day', h = H();
+  { ctx.fillStyle = '#76a076'; ctx.beginPath(); ctx.moveTo(VW, 100); for (let x = VW, i = 0; x <= WW + 22; x += 22, i++) ctx.lineTo(x, 70 - ((i * 7919) % 11)); ctx.lineTo(WW + 22, 100); ctx.fill(); }   // v19.59：野外天空下面一排綠色遠山（草圖 02-03、02-05）
   ctx.drawImage(wildGround(), VW, 0, WW - VW, VH);
   // 王都：城堡、民房、驛站
   if (CAP.x1 > L && CAP.x0 < R) {   // v17.34：王都換成斜角圖：城堡在後、民房在左前、驛站在右前

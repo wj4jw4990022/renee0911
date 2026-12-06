@@ -88,7 +88,7 @@ const $ = id => document.getElementById(id);
 // ================= 資料 =================
 // v19.4（A2-2、A2-3、C1）：每區 4 格，越深越往下；cellOf＝勇者現在在那區的第幾格（0 入口～3 最深處）
 const CELL_N = [['草原', '草原平地', '茂林草原', '草原深處'], ['森林入口', '林間小徑', '幽暗密林', '森林深處'], ['荒地入口', '乾涸河床', '沙丘地帶', '荒地深處'], ['礦坑入口', '廢棄坑道', '地底水脈', '礦坑深處'], ['海岸入口', '礁岩灘', '退潮洞窟', '海岸深處'], ['雪山入口', '冰封山道', '暴風雪原', '雪山深處'], ['城門前', '外城迴廊', '內城大廳', '魔王城深處']];
-const CELL_D = [.8, 1, 1.25, 1.55], CELL_MIX = [[.6, .4, 0, 0], [.2, .5, .3, 0], [0, .2, .5, .3], [0, 0, .3, .7]], CELL_CHEST = [1, 1.2, 1.4, 1.6], DH = 110, CELL_NEED = 45;   // 開下一格要在這格打倒幾隻（約 3 個月，數字玩過再調）
+const CELL_D = [.8, 1, 1.25, 1.55], CELL_MIX = [[.6, .4, 0, 0], [.2, .5, .3, 0], [0, .2, .5, .3], [0, 0, .3, .7]], CELL_CHEST = [1, 1.2, 1.4, 1.6], DH = 74,   /* v19.59：每層照草圖 02-03 變矮（樹一排＋細路＋土） */ CELL_NEED = 45;   // 開下一格要在這格打倒幾隻（約 3 個月，數字玩過再調）
 function cellOf(z){ const h = typeof S !== 'undefined' && S && S.hero; if (!h) return 0; if (h.act === 'mission' && h.mission && h.mission.z === z) return h.mission.cell || 0; if (h.act === 'hunt' && h.zone === z) return h.cell || 0; return 0; }
 const cellOpen = z => (S && S.cellOpen && S.cellOpen[z]) || 0;
 const cellD = (z, c) => ZONES[z].D * CELL_D[c] * (S && S.surge > S.day ? 1.5 : 1) * (S && S.weather === 'storm' ? 1.25 : S && S.weather === 'snow' ? 1.1 : 1);
