@@ -2316,7 +2316,7 @@ function encResult(h, L){ const z = Math.max(0, ZONES.findIndex(Z => h.x >= Z.re
     earn(g, 'hunt'); gainExp(e); L.gain = `+${g} 金`; if (chance(.04)) { injure('light', '趕路時被怪物抓傷'); say('嘶……被抓了一下'); } else say(pickS(['路上被怪物偷襲，打跑了', '趕路時跳出一隻怪，嚇我一跳', '擋路的，一下解決'])); return; }
   if (L.enc === 'merc') { if (h.wallet >= 5 && chance(.6)) { h.wallet -= 5; adj('sta', 8); L.gain = '體力 +8'; say(pickS(['熱茶好暖，精神都來了', '喝杯熱茶再上路'])); }
     else { const t = S.mt && S.mt.elite ? `聽說${ZONES[S.mt.elite.z].n}出現了精英怪` : S.mt && S.mt.lost ? `聽說有人在${ZONES[S.mt.lost.z].n}迷路了` : '聽說最近王都的鐵很貴'; say(`商人說：${t}`); } return; }
-  if (chance(.5)) { const g = ri(10, 30) + z * 15; h.wallet += g; adj('mood', 4); L.gain = `+${g} 金`; say(pickS([`幫他指了路，他塞了 ${g} 金給我`, `他說謝謝，硬塞了 ${g} 金`])); }
+  if (chance(.5)) { const g = ri(10, 30) + z * 15; h.wallet += g; adj('mood', 4); L.gain = `+${g} 金`; say(pickS([`幫迷路的旅人指了路，他塞了 ${g} 金給我`, `迷路的旅人說謝謝，硬塞了 ${g} 金`]));   /* v20.47：原本沒頭沒尾的「他」 */ }
   else { adj('mood', 5); addFame(1); L.gain = '心情 +5'; say(pickS(['幫他指了路，他一直跟我道謝', '順路帶他走了一段，聊得很開心'])); }
 }
 // 狀態列：「走路去森林，預計 9:40 到」

@@ -811,7 +811,7 @@ const openCells = () => { const L = []; for (let z = 0; z <= topZ(); z++) { if (
 // 勇者能安全去的最深那層（王國徵召、限期討伐用）
 function deepSafe(h){ let b = [0, 0]; openCells().forEach(([z, c]) => { if (ratio(h, cellD(z, c)) >= 1.3) b = [z, c]; }); return b; }
 // 那一層打怪一個月大約賺多少（報酬用：同樣天數的約 2 倍）
-const Q_KPM = 12;
+const Q_KPM = BAL_KPM;   // v20.47：委託報酬照實測一個月打倒的隻數算
 // 升格考核地點：要升到第幾級 → [路線, 層]
 const EXAM_AT = [[0, 0], [0, 3], [2, 3], [3, 3], [4, 1], [4, 2], [4, 3], [5, 1], [5, 2], [5, 3], [5, 3], [6, 1], [6, 2], [6, 3]];
 function layerGold(z, c){ const M = MON2[z]; return CELL_MIX[c].reduce((a, p, t) => { const i = M.findIndex(r => r[1] === ['弱', '普通', '偏強', '強敵'][t]); return a + p * (i >= 0 ? M[i][7] : 0); }, 0) * MON_HPX * BAL_GOLD * Q_KPM; }
