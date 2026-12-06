@@ -208,7 +208,7 @@ input[type=range] { width:100%; accent-color:#f2c14e; }
 .ov.on { display:block; }
 /* 任務卡 */
 #mission { background:rgba(8,10,16,.72); }
-#mission .box { position:absolute; left:0; right:0; bottom:0; background:#f3e0b2; border-top:1px solid #b08a55; border-radius:22px 22px 0 0; padding:14px 18px 24px; display:flex; flex-direction:column; gap:12px; max-height:92%; overflow-y:auto; }
+:is(#mission, #mIn) .box { position:absolute; left:0; right:0; bottom:0; background:#f3e0b2; border-top:1px solid #b08a55; border-radius:22px 22px 0 0; padding:14px 18px 24px; display:flex; flex-direction:column; gap:12px; max-height:92%; overflow-y:auto; }
 .seg3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; margin-top:8px; }
 .seg3 i { display:block; height:8px; border-radius:4px; opacity:.3; }
 .seg3 i.on { opacity:1; }
@@ -529,7 +529,7 @@ nav button.mid .bdg { top:-26px; }
 .pcard { background:#d9ebf2; } .pcard:before { display:none; }
 .shopk .sp { background:#fffaf0; color:var(--text); border:2px solid var(--edge); border-radius:0; }
 .toast { background:#3b2616; color:#fff3d6; border:2px solid var(--gold); border-radius:0; }
-#mission .box { border-top:4px solid var(--edge); border-radius:0; }
+:is(#mission, #mIn) .box { border-top:4px solid var(--edge); border-radius:0; }
 
 /* 整頁劇情（大事件、瀕死、結局）維持深色；裡面借用的面板元件改回深字 */
 #evp, #dying, #end { --text:#f1ece0; --muted:#a3abbd; color:var(--text); }
@@ -714,7 +714,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .mbtn { width:36px; height:36px; }
 #app .bars .bi > i { width:clamp(22px, 7.5vw, 34px); } #app .cap .bars { gap:6px; }
 /* v17.62 響應式：介面零件照螢幕寬度縮放（--z 由 ui.js fitZoom 算） */
-#app .rbar, #app .hud, #app .bell, #app .mtabs, #app .act, #app .stage .alerts, #app .arow, #app .chat, #app nav, #app .sheet, #app .tipbox, #app .toast, #tmenu .tbox, #mission .box, #evp > * { zoom:var(--z, 1); }
+#app .rbar, #app .hud, #app .bell, #app .mtabs, #app .act, #app .stage .alerts, #app .arow, #app .chat, #app nav, #app .sheet, #app .tipbox, #app .toast, #tmenu .tbox, :is(#mission, #mIn) .box, #evp > * { zoom:var(--z, 1); }
 /* v17.63：對話區的按鈕縮小（篩選、互動、三個選項） */
 #app .ff, #app:not(.chatx) .ff { gap:6px; }
 #app .ff .fbtn { width:36px; height:30px; font-size:14px; filter:drop-shadow(2px 2px 0 var(--shd)); }
@@ -891,46 +891,46 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app #shB.sm > * { zoom:.8; }
 /* v17.75 出發卡新版（design-wip design/ui/草圖_出發卡.png） */
 .co { color:#c46a12; }
-#mission .box { padding:0 0 calc(14px + env(safe-area-inset-bottom) / var(--z, 1)); gap:0; background:var(--paper2); border-top:3px solid var(--ol); border-radius:0; max-height:94%; }
-#mission .mh { position:sticky; top:0; z-index:2; display:flex; align-items:center; gap:8px; padding:8px 12px; background:var(--wood); border-bottom:3px solid var(--ol); color:#fff3d6; font-size:22px; text-shadow:0 2px 0 #3b2616; }
-#mission .mh .rsp { flex:1; }
-#mission .mx { width:40px; height:40px; min-width:0; padding:0; font-size:20px; color:var(--text); text-shadow:none; filter:none; }
-#mission .mbd { display:flex; flex-direction:column; gap:10px; padding:12px 14px 4px; }
-#mission .mcard { cursor:default; }
-#mission .mcard .qch { gap:6px; padding:4px 10px; font-size:16px; }
-#mission .mcard .qch .rsp, #mission .mdg .rsp { flex:1; }
-#mission .mgap { width:14px; }
-#mission .mdue { display:inline-flex; align-items:center; gap:5px; } #mission .mdue.r b { color:#ffc8be; }
-#mission .mcard .qcb { min-height:0; gap:8px; padding:8px 12px 10px; }
-#mission .mcard .qcr { display:flex; align-items:center; gap:18px; }
-#mission .mdg { gap:6px !important; }
-#mission .mdg > span { display:inline-flex; gap:3px; align-items:center; }
-#mission .mwin { font-size:22px; }
-#mission .mlate { display:flex; align-items:center; gap:6px; }
-#mission .msec { margin:2px 2px -4px; }
-#mission .mparty { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-#mission .mslot { position:relative; display:flex; align-items:center; gap:10px; padding:8px 10px; min-height:84px; }
-#mission .mslot > div { display:flex; flex-direction:column; gap:4px; min-width:0; }
-#mission .mslot.me { background-color:#e8def6; }
-#mission .mslot.e { justify-content:center; flex-direction:column; gap:4px; border:3px dashed #b08a55; }
-#mission .mfc { width:52px; height:52px; flex:none; background:#cdbd9c; border:2px solid var(--ol); overflow:hidden; }
-#mission .mfc.s { width:34px; height:34px; }
-#mission .mfc .pimg { border-radius:0; }
-#mission .mrm { position:absolute; right:6px; top:6px; width:30px; height:30px; padding:0; display:flex; align-items:center; justify-content:center; }
-#mission .mpicks { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px; }
-#mission .mpick { display:flex; align-items:flex-start; gap:6px; padding:6px; text-align:left; min-width:0; color:var(--text); }
-#mission .mpick > span:last-child { display:flex; flex-direction:column; gap:2px; min-width:0; }
-#mission .mpick > span:last-child > b:first-child { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-#mission .mpick .num { gap:3px; }
-#mission .mcard .qcn { font-size:22px; }
-#mission .mpick.g { background-color:#d6f0d6; }
-#mission .mst { display:flex; flex-wrap:wrap; gap:8px; }
-#mission .mchip { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; font-size:16px; }
-#mission .msay { display:flex; align-items:center; gap:10px; }
-#mission .mbub { padding:6px 14px; background-color:#fffaf0; }
-#mission .mgo { display:flex; align-items:center; justify-content:center; gap:10px; min-height:52px; margin-top:6px; background-color:var(--gold); font-size:22px; color:var(--text); }
-#mission .mgo:disabled { background-color:#dcd2be; }
-#mission .mslot.g { background-color:#d6f0d6; }
+:is(#mission, #mIn) .box { padding:0 0 calc(14px + env(safe-area-inset-bottom) / var(--z, 1)); gap:0; background:var(--paper2); border-top:3px solid var(--ol); border-radius:0; max-height:94%; }
+:is(#mission, #mIn) .mh { position:sticky; top:0; z-index:2; display:flex; align-items:center; gap:8px; padding:8px 12px; background:var(--wood); border-bottom:3px solid var(--ol); color:#fff3d6; font-size:22px; text-shadow:0 2px 0 #3b2616; }
+:is(#mission, #mIn) .mh .rsp { flex:1; }
+:is(#mission, #mIn) .mx { width:40px; height:40px; min-width:0; padding:0; font-size:20px; color:var(--text); text-shadow:none; filter:none; }
+:is(#mission, #mIn) .mbd { display:flex; flex-direction:column; gap:10px; padding:12px 14px 4px; }
+:is(#mission, #mIn) .mcard { cursor:default; }
+:is(#mission, #mIn) .mcard .qch { gap:6px; padding:4px 10px; font-size:16px; }
+:is(#mission, #mIn) .mcard .qch .rsp, :is(#mission, #mIn) .mdg .rsp { flex:1; }
+:is(#mission, #mIn) .mgap { width:14px; }
+:is(#mission, #mIn) .mdue { display:inline-flex; align-items:center; gap:5px; } :is(#mission, #mIn) .mdue.r b { color:#ffc8be; }
+:is(#mission, #mIn) .mcard .qcb { min-height:0; gap:8px; padding:8px 12px 10px; }
+:is(#mission, #mIn) .mcard .qcr { display:flex; align-items:center; gap:18px; }
+:is(#mission, #mIn) .mdg { gap:6px !important; }
+:is(#mission, #mIn) .mdg > span { display:inline-flex; gap:3px; align-items:center; }
+:is(#mission, #mIn) .mwin { font-size:22px; }
+:is(#mission, #mIn) .mlate { display:flex; align-items:center; gap:6px; }
+:is(#mission, #mIn) .msec { margin:2px 2px -4px; }
+:is(#mission, #mIn) .mparty { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+:is(#mission, #mIn) .mslot { position:relative; display:flex; align-items:center; gap:10px; padding:8px 10px; min-height:84px; }
+:is(#mission, #mIn) .mslot > div { display:flex; flex-direction:column; gap:4px; min-width:0; }
+:is(#mission, #mIn) .mslot.me { background-color:#e8def6; }
+:is(#mission, #mIn) .mslot.e { justify-content:center; flex-direction:column; gap:4px; border:3px dashed #b08a55; }
+:is(#mission, #mIn) .mfc { width:52px; height:52px; flex:none; background:#cdbd9c; border:2px solid var(--ol); overflow:hidden; }
+:is(#mission, #mIn) .mfc.s { width:34px; height:34px; }
+:is(#mission, #mIn) .mfc .pimg { border-radius:0; }
+:is(#mission, #mIn) .mrm { position:absolute; right:6px; top:6px; width:30px; height:30px; padding:0; display:flex; align-items:center; justify-content:center; }
+:is(#mission, #mIn) .mpicks { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px; }
+:is(#mission, #mIn) .mpick { display:flex; align-items:flex-start; gap:6px; padding:6px; text-align:left; min-width:0; color:var(--text); }
+:is(#mission, #mIn) .mpick > span:last-child { display:flex; flex-direction:column; gap:2px; min-width:0; }
+:is(#mission, #mIn) .mpick > span:last-child > b:first-child { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+:is(#mission, #mIn) .mpick .num { gap:3px; }
+:is(#mission, #mIn) .mcard .qcn { font-size:22px; }
+:is(#mission, #mIn) .mpick.g { background-color:#d6f0d6; }
+:is(#mission, #mIn) .mst { display:flex; flex-wrap:wrap; gap:8px; }
+:is(#mission, #mIn) .mchip { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; font-size:16px; }
+:is(#mission, #mIn) .msay { display:flex; align-items:center; gap:10px; }
+:is(#mission, #mIn) .mbub { padding:6px 14px; background-color:#fffaf0; }
+:is(#mission, #mIn) .mgo { display:flex; align-items:center; justify-content:center; gap:10px; min-height:52px; margin-top:6px; background-color:var(--gold); font-size:22px; color:var(--text); }
+:is(#mission, #mIn) .mgo:disabled { background-color:#dcd2be; }
+:is(#mission, #mIn) .mslot.g { background-color:#d6f0d6; }
 /* v17.76 大事件新版（design-wip design/ui/草圖_大事件.png） */
 #evp { --text:#3b2616; --muted:#7a5a3a; background:var(--paper2); color:var(--text); }
 #evp .evs { height:auto; min-height:0; aspect-ratio:780 / 560; max-height:46%; align-items:flex-end; }
@@ -1043,7 +1043,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .aas { display:flex; flex-direction:column; gap:8px; } #app .sb .aas button { display:flex; align-items:center; gap:10px; padding:8px 10px; text-align:left; color:var(--text); } #app .sb .aas span { flex:1; display:flex; flex-direction:column; gap:2px; } #app .sb .aas small { font-size:13px; color:var(--muted); font-weight:700; display:flex; align-items:center; gap:3px; }
 
 /* v17.84 小框（openPop）新版：離線摘要、村民、商隊、武鬥大會、年度大賞（design-wip design/ui/草圖_離線摘要.png） */
-#mission .mgo.pl { background-color:var(--paper); }
+:is(#mission, #mIn) .mgo.pl { background-color:var(--paper); }
 .ppop { --text:#3b2616; color:var(--text); }
 .ppop .ptls { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:7px; }
 .ppop .ptl { display:flex; align-items:center; gap:8px; height:42px; padding:0 9px; min-width:0; white-space:nowrap; overflow:hidden; }
@@ -1094,14 +1094,14 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .walb.on { background-color:var(--paper2); }
 #app .sb .walg { margin-top:6px; }
 /* v17.105：拍賣會倒數 */
-#mission .auct { display:flex; align-items:center; gap:6px; margin-top:8px; }
-#mission .auct .pbar { flex:1; } #mission .auct .pbar i { background:var(--gold); transition:width .1s linear; }
-#mission .auct b { min-width:36px; text-align:right; }
-#mission .auc3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin:10px 0 2px; }
-#mission .auc3 .pbw { display:flex; flex-direction:column; align-items:stretch; gap:2px; text-align:center; margin:0; min-width:0; }
-#mission .auc3 .pbtn b { font-size:18px; }
-#mission .auc3 .pbtn, #mission .auc3 .cmdb { width:100%; justify-content:center; min-height:44px; }
-#mission .auc3 small { color:var(--mu, #8a6f55); font-size:12px; }
+:is(#mission, #mIn) .auct { display:flex; align-items:center; gap:6px; margin-top:8px; }
+:is(#mission, #mIn) .auct .pbar { flex:1; } :is(#mission, #mIn) .auct .pbar i { background:var(--gold); transition:width .1s linear; }
+:is(#mission, #mIn) .auct b { min-width:36px; text-align:right; }
+:is(#mission, #mIn) .auc3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin:10px 0 2px; }
+:is(#mission, #mIn) .auc3 .pbw { display:flex; flex-direction:column; align-items:stretch; gap:2px; text-align:center; margin:0; min-width:0; }
+:is(#mission, #mIn) .auc3 .pbtn b { font-size:18px; }
+:is(#mission, #mIn) .auc3 .pbtn, :is(#mission, #mIn) .auc3 .cmdb { width:100%; justify-content:center; min-height:44px; }
+:is(#mission, #mIn) .auc3 small { color:var(--mu, #8a6f55); font-size:12px; }
 /* v18.17 新裝備頁：勇者站中間、左右各三格、武器副手在下面（design-wip design/ui/gear/sketch/layout6.png） */
 .gdoll { display:flex; align-items:stretch; justify-content:space-between; gap:4px; margin-top:4px; }
 .gcol { display:flex; flex-direction:column; gap:8px; }
@@ -1172,12 +1172,12 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .hcard button { display:flex; align-items:center; justify-content:center; gap:10px; padding:6px 10px; font-size:15px; color:var(--text); }
 #app .hcard button small { color:var(--muted); font-size:12px; } #app .hcard button.g { background-color:var(--gold); }
 /* 你不在的這段時間（K4-5d 甲） */
-#mission .awr { display:flex; align-items:center; gap:10px; padding:8px 10px; width:100%; text-align:center; color:var(--text); }
-#mission .awr > div { flex:1; display:flex; flex-direction:column; gap:2px; } #mission .awr small { color:var(--muted); font-size:12px; }
-#mission .awr.pk { background-color:#f8d6cf; } #mission .awr .awb { flex:none; padding:2px 8px; font-size:13px; border:2px solid var(--ol); background:#fff8e6; }
-#mission .awr.pk .awb { background:#e8743a; color:#fff; }
-#mission .awl { display:flex; flex-direction:column; gap:8px; margin:6px 0; }
-#mission .awq { display:flex; align-items:center; gap:8px; padding:8px 10px; } #mission .awq > div { flex:1; text-align:center; } #mission .awq button { padding:2px 10px; font-size:14px; } #mission .awq button.g { background-color:var(--ok); color:#fff; }
+:is(#mission, #mIn) .awr { display:flex; align-items:center; gap:10px; padding:8px 10px; width:100%; text-align:center; color:var(--text); }
+:is(#mission, #mIn) .awr > div { flex:1; display:flex; flex-direction:column; gap:2px; } :is(#mission, #mIn) .awr small { color:var(--muted); font-size:12px; }
+:is(#mission, #mIn) .awr.pk { background-color:#f8d6cf; } :is(#mission, #mIn) .awr .awb { flex:none; padding:2px 8px; font-size:13px; border:2px solid var(--ol); background:#fff8e6; }
+:is(#mission, #mIn) .awr.pk .awb { background:#e8743a; color:#fff; }
+:is(#mission, #mIn) .awl { display:flex; flex-direction:column; gap:8px; margin:6px 0; }
+:is(#mission, #mIn) .awq { display:flex; align-items:center; gap:8px; padding:8px 10px; } :is(#mission, #mIn) .awq > div { flex:1; text-align:center; } :is(#mission, #mIn) .awq button { padding:2px 10px; font-size:14px; } :is(#mission, #mIn) .awq button.g { background-color:var(--ok); color:#fff; }
 #app .tcol .act { zoom:1; }
 #app { max-width:min(100%, 75vh); }
 /* ===== v19.2 第 3 批：大事劇場式（K3 第三版甲＋K4-0 照遊戲畫風）、小事頭上泡泡、紀錄三標籤 ===== */
@@ -1202,11 +1202,11 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app #replies .qask { display:none; }
 #app .ff .fbtn { width:auto; padding:0 12px; }
 /* ===== v19.4 第 5 批：小地圖＝換地方小卡（上面選路線、下面一層一層錯開、藤蔓連起來） ===== */
-#mission .mzts { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-bottom:10px; }
-#mission .mzt { padding:2px 10px; font-size:14px; color:var(--text); } #mission .mzt.g { background-color:var(--gold); } #mission .mzt.gy { opacity:.45; }
-#mission .mzr { display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 10px; color:var(--text); text-align:center; width:auto; }
-#mission .mzr small { font-size:12px; color:var(--muted); } #mission .mzr.g { background-color:#fff1c2; } #mission .mzr.gy { opacity:.5; }
-#mission .mzv { width:6px; height:14px; margin:0 auto; background:#3c8c46; border-left:2px solid var(--ol); border-right:2px solid var(--ol); }
+:is(#mission, #mIn) .mzts { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-bottom:10px; }
+:is(#mission, #mIn) .mzt { padding:2px 10px; font-size:14px; color:var(--text); } :is(#mission, #mIn) .mzt.g { background-color:var(--gold); } :is(#mission, #mIn) .mzt.gy { opacity:.45; }
+:is(#mission, #mIn) .mzr { display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 10px; color:var(--text); text-align:center; width:auto; }
+:is(#mission, #mIn) .mzr small { font-size:12px; color:var(--muted); } :is(#mission, #mIn) .mzr.g { background-color:#fff1c2; } :is(#mission, #mIn) .mzr.gy { opacity:.5; }
+:is(#mission, #mIn) .mzv { width:6px; height:14px; margin:0 auto; background:#3c8c46; border-left:2px solid var(--ol); border-right:2px solid var(--ol); }
 /* ===== v19.5 第 6 批之一：素材頁（K4-4a 甲） ===== */
 #app .sb .mrow2 { display:flex; align-items:center; gap:10px; } #app .sb .mbar { flex:1; position:relative; height:18px; } #app .sb .mbar b { position:absolute; inset:0; text-align:center; font-size:12px; line-height:14px; }
 #app .sb .mexp { display:flex; flex-direction:column; align-items:center; padding:2px 10px; font-size:14px; color:var(--text); } #app .sb .mexp small { font-size:11px; color:var(--muted); }
@@ -1215,11 +1215,11 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .mcl { position:relative; aspect-ratio:1; padding:0; display:flex; align-items:center; justify-content:center; } #app .sb .mcl.e { opacity:.4; }
 #app .sb .mcn { position:absolute; right:2px; bottom:1px; font-size:12px; background:#fff; border:2px solid var(--ol); padding:0 3px; line-height:13px; }
 #app .sb .mnote { background-color:#fff6c8; text-align:center; }
-#mission .mcd { display:flex; align-items:center; gap:12px; margin-bottom:8px; } #mission .mcd > div { flex:1; text-align:center; }
-#mission .mtb > div { display:flex; align-items:center; gap:10px; padding:5px 2px; } #mission .mtb > div + div { border-top:2px solid #ead7b0; } #mission .mtb span { flex:none; width:40%; text-align:right; color:var(--muted); font-size:14px; } #mission .mtb b { flex:1; font-size:14px; }
-#mission .mtb .tg { margin-left:auto; padding:2px 14px; font-size:14px; } #mission .mtb .tg.g { background-color:var(--ok); color:#fff; }
-#mission .mkp { margin-left:auto; display:flex; align-items:center; gap:6px; width:auto !important; } #mission .mkp button { padding:0 10px; }
-#mission .mcb { display:flex; gap:10px; margin-top:8px; } #mission .mcb button { flex:1; min-height:44px; font-size:16px; color:var(--text); }
+:is(#mission, #mIn) .mcd { display:flex; align-items:center; gap:12px; margin-bottom:8px; } :is(#mission, #mIn) .mcd > div { flex:1; text-align:center; }
+:is(#mission, #mIn) .mtb > div { display:flex; align-items:center; gap:10px; padding:5px 2px; } :is(#mission, #mIn) .mtb > div + div { border-top:2px solid #ead7b0; } :is(#mission, #mIn) .mtb span { flex:none; width:40%; text-align:right; color:var(--muted); font-size:14px; } :is(#mission, #mIn) .mtb b { flex:1; font-size:14px; }
+:is(#mission, #mIn) .mtb .tg { margin-left:auto; padding:2px 14px; font-size:14px; } :is(#mission, #mIn) .mtb .tg.g { background-color:var(--ok); color:#fff; }
+:is(#mission, #mIn) .mkp { margin-left:auto; display:flex; align-items:center; gap:6px; width:auto !important; } :is(#mission, #mIn) .mkp button { padding:0 10px; }
+:is(#mission, #mIn) .mcb { display:flex; gap:10px; margin-top:8px; } :is(#mission, #mIn) .mcb button { flex:1; min-height:44px; font-size:16px; color:var(--text); }
 /* ===== v19.6 第 6 批之二：鐵匠（K4-4d 甲）、加工（K4-4e 甲） ===== */
 #app .sb .smt { display:flex; gap:10px; margin-bottom:10px; } #app .sb .smt button { flex:1; min-height:42px; font-size:17px; color:var(--text); } #app .sb .smt button.g { background-color:#b9dcf7; }
 #app .sb .sms { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:6px; margin-bottom:10px; } #app .sb .sms button { position:relative; aspect-ratio:1; padding:0; display:flex; align-items:center; justify-content:center; } #app .sb .sms button.g { background-color:#fff1a8; }
@@ -1237,7 +1237,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .prc { display:flex; flex-direction:column; gap:6px; } #app .sb .prh { display:flex; align-items:center; gap:10px; justify-content:center; } #app .sb .prf { width:40px; height:40px; border:2px solid var(--ol); display:inline-block; } #app .sb .prf .pimg { width:100%; height:100%; border-radius:0; }
 #app .sb .prr { display:flex; align-items:center; gap:8px; } #app .sb .prr > button:not(.au) { padding:0 10px; min-height:34px; color:var(--text); } #app .sb .prr > span { flex:1; } #app .sb .prr .au { display:flex; flex-direction:column; padding:2px 14px; color:var(--text); } #app .sb .prr .au small { font-size:11px; }
 #app .sb .prauto { display:flex; align-items:center; gap:10px; background-color:#dff2d0; } #app .sb .prauto > div { flex:1; text-align:center; }
-#mission .rarRun { display:flex; gap:6px; justify-content:center; margin:14px 0; } #mission .rarRun i { width:34px; height:34px; border:3px solid var(--ol); opacity:.35; } #mission .rarRun i.on { opacity:1; transform:scale(1.15); }
+:is(#mission, #mIn) .rarRun { display:flex; gap:6px; justify-content:center; margin:14px 0; } :is(#mission, #mIn) .rarRun i { width:34px; height:34px; border:3px solid var(--ol); opacity:.35; } :is(#mission, #mIn) .rarRun i.on { opacity:1; transform:scale(1.15); }
 /* ===== v19.7 第 6 批之三：藥水（K4-4b 甲）、寶箱（K4-4c 甲）、商店（K4-4f 甲） ===== */
 #app .sb .pcar { display:flex; align-items:center; gap:8px; background-color:#fff6c8; } #app .sb .pcar > span { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; padding:4px; } #app .sb .pcar small { font-size:11px; }
 #app .sb .pcf { flex:1.2 !important; } #app .sb .pcf .pimg { width:30px; height:30px; border-radius:0; }
@@ -1290,27 +1290,27 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 /* v19.9 第 8 批：跑業務（K4-2c 甲）、帶回來的案子、經紀人資料（經-4）、線索板（K4-2d 甲）、右下小窗（K2-4） */
 #app .sh #shT.agt { background:#8c6ec8; border:3px solid var(--ol); padding:0 14px; }
 #app :is(.sb, #mission) .etag.k { background-color:#efe2c0; color:#7a5a3a; } #app :is(.sb, #mission) .etag.b { background-color:#cfe6fb; color:#2d6aa8; } #app :is(.sb, #mission) .etag.y { background-color:#ffe08a; color:#8a5a10; } #app :is(.sb, #mission) .etag.g { background-color:#d6f0d6; color:#2f7a3a; }
-#app #mission .etag { display:inline-flex; align-items:center; padding:1px 10px; font-size:14px; white-space:nowrap; }
+#app :is(#mission, #mIn) .etag { display:inline-flex; align-items:center; padding:1px 10px; font-size:14px; white-space:nowrap; }
 #app .sb .bzg { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:12px; }
 #app .sb .bzk { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-height:92px; padding:8px 4px 14px; background-color:#fff; }
 #app .sb .bzk.on { background-color:#ffe98f; } #app .sb .bzk.off { background-color:#ece0c4; color:var(--muted); }
 #app .sb .bzk b { font-size:16px; } #app .sb .bzk small { font-size:12px; color:var(--muted); }
 #app .sb .bzk .bzt { position:absolute; right:-6px; bottom:-8px; font-size:12px; padding:0 8px; }
-#app .sb .bztr { background-color:#fff; } #app .sb .bzc, #mission .bzc { text-align:center; line-height:1.6; }
+#app .sb .bztr { background-color:#fff; } #app .sb .bzc, :is(#mission, #mIn) .bzc { text-align:center; line-height:1.6; }
 #app .sb .bzgv { display:flex; gap:8px; } #app .sb .bzgv span { flex:1; display:flex; align-items:center; justify-content:center; font-size:13px; padding:4px 6px; background-color:#f5ead0; text-align:center; } #app .sb .bzgv button { flex:none; padding:4px 12px; font-size:15px; } #app .sb .bzgv button.g { background-color:#b9dcf7; }
 #app .sb .bzgo { width:100%; min-height:52px; font-size:20px; margin:4px 0 12px; background-color:#f7c94a; } #app .sb .bzgo:disabled { background-color:#e6d6ae; color:var(--muted); }
 #app .sb .bzout { text-align:center; background-color:#efe4ff; }
 #app .sb .bzpol { width:100%; min-height:40px; font-size:15px; background-color:#f5ead0; margin-bottom:8px; }
 #app .sb .bzbks { display:flex; flex-direction:column; gap:6px; margin-bottom:10px; }
 #app .sb .bzbk { display:flex; align-items:center; gap:8px; padding:6px 10px; background-color:#ffd9d2; text-align:left; } #app .sb .bzbk b { flex:1; font-size:15px; } #app .sb .bzbk small { font-size:13px; color:#c8372b; }
-#mission .bzhd { display:flex; align-items:center; gap:10px; margin-bottom:10px; } #mission .bzhd > div { flex:1; display:flex; flex-direction:column; align-items:center; text-align:center; } #mission .bzhd small { color:var(--muted); font-size:13px; }
-#mission .bzic { padding:6px; background-color:#fff; }
-#mission .bzeye { text-align:center; padding:8px; margin:0 0 10px; background-color:#e8def6; color:#4a3480; font-size:14px; }
-#mission .bzrv { padding:8px; margin-bottom:10px; background-color:#ffe3d6; text-align:center; } #mission .bzrv small { display:block; font-size:12px; color:var(--muted); margin-top:6px; }
-#mission .bzrv .smt, #mission .smt { display:flex; gap:8px; margin-top:6px; } #mission .smt button { flex:1; min-height:40px; font-size:15px; }
-#mission .bzask { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin:6px 0; } #mission .bzask button { display:flex; flex-direction:column; align-items:center; padding:6px 0; } #mission .bzask button.on { background-color:#b9dcf7; } #mission .bzask small { color:#6a4fb0; font-size:14px; }
-#mission .bzbt { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; } #mission .bzbt button { min-height:50px; font-size:18px; } #mission .bzbt button.au { background-color:#f7c94a; } #mission .bzbt button:only-child { grid-column:1 / -1; }
-#mission .bzpo { display:flex; align-items:center; gap:10px; padding:8px; margin-bottom:8px; } #mission .bzpo > div { flex:1; display:flex; flex-direction:column; } #mission .bzpo small { color:var(--muted); font-size:13px; } #mission .bzpo button { padding:6px 12px; background-color:#f7c94a; }
+:is(#mission, #mIn) .bzhd { display:flex; align-items:center; gap:10px; margin-bottom:10px; } :is(#mission, #mIn) .bzhd > div { flex:1; display:flex; flex-direction:column; align-items:center; text-align:center; } :is(#mission, #mIn) .bzhd small { color:var(--muted); font-size:13px; }
+:is(#mission, #mIn) .bzic { padding:6px; background-color:#fff; }
+:is(#mission, #mIn) .bzeye { text-align:center; padding:8px; margin:0 0 10px; background-color:#e8def6; color:#4a3480; font-size:14px; }
+:is(#mission, #mIn) .bzrv { padding:8px; margin-bottom:10px; background-color:#ffe3d6; text-align:center; } :is(#mission, #mIn) .bzrv small { display:block; font-size:12px; color:var(--muted); margin-top:6px; }
+:is(#mission, #mIn) .bzrv .smt, :is(#mission, #mIn) .smt { display:flex; gap:8px; margin-top:6px; } :is(#mission, #mIn) .smt button { flex:1; min-height:40px; font-size:15px; }
+:is(#mission, #mIn) .bzask { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin:6px 0; } :is(#mission, #mIn) .bzask button { display:flex; flex-direction:column; align-items:center; padding:6px 0; } :is(#mission, #mIn) .bzask button.on { background-color:#b9dcf7; } :is(#mission, #mIn) .bzask small { color:#6a4fb0; font-size:14px; }
+:is(#mission, #mIn) .bzbt { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; } :is(#mission, #mIn) .bzbt button { min-height:50px; font-size:18px; } :is(#mission, #mIn) .bzbt button.au { background-color:#f7c94a; } :is(#mission, #mIn) .bzbt button:only-child { grid-column:1 / -1; }
+:is(#mission, #mIn) .bzpo { display:flex; align-items:center; gap:10px; padding:8px; margin-bottom:8px; } :is(#mission, #mIn) .bzpo > div { flex:1; display:flex; flex-direction:column; } :is(#mission, #mIn) .bzpo small { color:var(--muted); font-size:13px; } :is(#mission, #mIn) .bzpo button { padding:6px 12px; background-color:#f7c94a; }
 #app .sb .aghd { flex-direction:row; align-items:center; gap:12px; background-color:#fff; } #app .sb .aghd canvas { width:64px; height:64px; image-rendering:pixelated; border:3px solid var(--ol); background:#e8def6; } #app .sb .aghd > div { flex:1; display:flex; flex-direction:column; align-items:center; text-align:center; } #app .sb .aghd small { color:#6a4fb0; font-size:14px; }
 #app .sb .agr { display:flex; align-items:center; gap:8px; } #app .sb .agl { flex:none; width:76px; text-align:center; padding:4px 0; background-color:#e8def6; font-size:16px; }
 #app .sb .agb { flex:1; display:flex; gap:3px; } #app .sb .agb i { flex:1; height:16px; border:2px solid var(--ol); background:#fff; } #app .sb .agb i.on { background:#8c6ec8; }
@@ -1331,7 +1331,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .agbig { position:absolute; inset:0; z-index:5; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:12px; background:#8fb7c8; }
 #app .agbig .agbt { padding:6px 12px; font-size:15px; text-align:center; max-width:90%; } #app .agbig .agsc { background:none; } #app .agbig .agsc img { width:min(60vw, 300px); image-rendering:pixelated; } #app .agbig .agme { position:absolute; right:-20px; bottom:0; width:64px; height:64px; image-rendering:pixelated; }
 /* v19.10 第 9 批：事務所 6 頁（K4-3a 第二版、K4-3b～f 甲） */
-#app .sb .osq, #mission .osq { display:inline-flex; gap:3px; } #app .sb .osq i, #mission .osq i { width:14px; height:11px; border:2px solid var(--ol); background:#fff; } #app .sb .osq i.on, #mission .osq i.on { background:#f7c94a; }
+#app .sb .osq, :is(#mission, #mIn) .osq { display:inline-flex; gap:3px; } #app .sb .osq i, :is(#mission, #mIn) .osq i { width:14px; height:11px; border:2px solid var(--ol); background:#fff; } #app .sb .osq i.on, :is(#mission, #mIn) .osq i.on { background:#f7c94a; }
 #app .sb .ofhs { position:relative; margin:4px 6px 12px; }
 #app .sb .ofrf { position:relative; height:70px; background:#de4646; clip-path:polygon(50% 0, 100% 78%, 100% 100%, 0 100%, 0 78%); display:flex; align-items:flex-end; justify-content:center; padding-bottom:6px; border-bottom:4px solid var(--ol); }
 #app .sb .ofsg { padding:2px 14px; background-color:#f7c94a; font-size:15px; }
@@ -1346,10 +1346,10 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .asg { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:12px; }
 #app .sb .asc { display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 4px; background-color:#fff; min-height:130px; justify-content:center; } #app .sb .asc.e { background-color:#efe4cc; } #app .sb .asc.off { opacity:.6; }
 #app .sb .asc small { font-size:12px; color:var(--muted); text-align:center; } #app .sb .asc .etag { font-size:12px; padding:0 6px; }
-#app .asf img.pimg, #mission .asf img.pimg { width:44px; height:44px; image-rendering:pixelated; border:3px solid var(--ol); background:#cfe6c0; }
+#app .asf img.pimg, :is(#mission, #mIn) .asf img.pimg { width:44px; height:44px; image-rendering:pixelated; border:3px solid var(--ol); background:#cfe6c0; }
 #app .sb .asm button { font-size:15px; } #app .sb .asl { display:flex; justify-content:space-between; gap:8px; padding:6px 10px; background:#f8e8c8; border:2px solid var(--ol); font-size:14px; } #app .sb .asl span { color:var(--muted); }
 #app .sb .asg2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; } #app .sb .ass { display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 4px; background-color:#d8efc8; } #app .sb .ass small { font-size:12px; color:#3d6b2a; } #app .sb .ass.e { background-color:#f5ead0; }
-#mission .asj { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin:6px 0; } #mission .asj button { padding:6px 2px; font-size:14px; } #mission .asj button.on { background-color:#b9dcf7; }
+:is(#mission, #mIn) .asj { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin:6px 0; } :is(#mission, #mIn) .asj button { padding:6px 2px; font-size:14px; } :is(#mission, #mIn) .asj button.on { background-color:#b9dcf7; }
 #app .sb .vtop { flex-direction:row; align-items:center; gap:10px; background-color:#fff6c8; } #app .sb .vtop > div { flex:1; display:flex; flex-direction:column; align-items:center; } #app .sb .vtop small { font-size:12px; color:var(--muted); }
 #app .sb .vtc { position:relative; width:54px; height:54px; display:flex; align-items:center; justify-content:center; background-color:#fff; padding:0; } #app .sb .vtc.on { box-shadow:inset 0 0 0 3px #f7c94a; } #app .sb .vtc.e { background-color:#efe4cc; font-size:22px; } #app .sb .vtc.no { background-color:#e2d9c4; }
 #app .sb .vtg { display:grid; grid-template-columns:repeat(5, 1fr); gap:8px; justify-items:center; }
@@ -1363,7 +1363,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .fmt { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); }
 #app .sb .fm3 { display:flex; align-items:center; gap:8px; font-size:13px; } #app .sb .fm3 span { width:86px; flex:none; } #app .sb .fm3 i { height:14px; border:2px solid var(--ol); }
 #app .sb .fmah { background:none; border:0; font-family:inherit; width:100%; } #app .sb .fmag { display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; } #app .sb .fmag span { display:flex; justify-content:center; padding:4px 0; background-color:#fff; } #app .sb .fmag span.off { background-color:#e2d9c4; }
-#mission .fml { display:flex; align-items:center; gap:10px; padding:6px 10px; margin-bottom:6px; } #mission .fml.on { background-color:#fff0a8; } #mission .fml > span { padding:2px 8px; } #mission .fml > div { flex:1; display:flex; flex-direction:column; align-items:center; } #mission .fml small { font-size:12px; color:var(--muted); }
+:is(#mission, #mIn) .fml { display:flex; align-items:center; gap:10px; padding:6px 10px; margin-bottom:6px; } :is(#mission, #mIn) .fml.on { background-color:#fff0a8; } :is(#mission, #mIn) .fml > span { padding:2px 8px; } :is(#mission, #mIn) .fml > div { flex:1; display:flex; flex-direction:column; align-items:center; } :is(#mission, #mIn) .fml small { font-size:12px; color:var(--muted); }
 #app .sb .mny { flex-direction:row; align-items:center; gap:10px; background-color:#fff6c8; } #app .sb .mny > div { flex:1; display:flex; flex-direction:column; align-items:center; } #app .sb .mny small { font-size:12px; color:var(--muted); }
 #app .sb .mnc { display:grid; grid-template-columns:repeat(12, 1fr); gap:3px; height:120px; border-bottom:3px solid var(--ol); }
 #app .sb .mnb { display:flex; flex-direction:column; justify-content:flex-end; align-items:center; background:none; border:2px solid transparent; padding:0; font-family:inherit; } #app .sb .mnb.now { border-color:#f7c94a; }
@@ -1375,34 +1375,34 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .gnf + .gnf::before { content:''; position:absolute; left:50%; top:-19px; width:4px; height:16px; background:var(--ol); }
 #app .sb .gnf > div { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; } #app .sb .gnf small { font-size:12px; color:var(--muted); }
 #app .sb .gnt { position:absolute; left:-4px; top:-12px; font-size:11px; padding:0 6px; background-color:#f7c94a; }
-#app .sb .gnp img, #mission .bzic img.pimg { width:56px; height:56px; image-rendering:pixelated; border:4px solid #8a5a36; background:#8fb7e8; }
+#app .sb .gnp img, :is(#mission, #mIn) .bzic img.pimg { width:56px; height:56px; image-rendering:pixelated; border:4px solid #8a5a36; background:#8fb7e8; }
 #app .sb .gnm { width:100%; align-items:center; background-color:#c8ccd4; } #app .sb .gnm small { font-size:12px; color:var(--muted); }
-#mission .gnlog > div { display:flex; align-items:center; gap:10px; font-size:14px; padding:3px 0; } #mission .gnlog i { width:12px; height:12px; border-radius:50%; background:#f7c94a; border:2px solid var(--ol); flex:none; } #mission .gnlog span { width:52px; flex:none; color:var(--muted); }
+:is(#mission, #mIn) .gnlog > div { display:flex; align-items:center; gap:10px; font-size:14px; padding:3px 0; } :is(#mission, #mIn) .gnlog i { width:12px; height:12px; border-radius:50%; background:#f7c94a; border:2px solid var(--ol); flex:none; } :is(#mission, #mIn) .gnlog span { width:52px; flex:none; color:var(--muted); }
 /* v19.11 第 10 批：武鬥大會報名、拍賣會、賽馬、年度大賞、一生、接班 */
-#mission .boom { position:relative; display:inline-flex; flex-direction:column; align-items:center; padding:16px 22px; background:#ffec96; clip-path:polygon(50% 0, 60% 14%, 76% 4%, 76% 20%, 96% 16%, 86% 34%, 100% 50%, 86% 62%, 96% 84%, 76% 78%, 74% 96%, 58% 84%, 48% 100%, 40% 84%, 22% 96%, 24% 78%, 4% 84%, 14% 62%, 0 46%, 14% 34%, 4% 16%, 24% 20%, 24% 4%, 40% 14%); text-align:center; }
-#mission .boom b { color:#de4646; font-size:20px; text-shadow:0 2px 0 #fff; } #mission .boom small { font-size:11px; color:#5a3a20; } #mission .boom.o { background:#ffc98a; } #mission .boom.r { background:#e84537; } #mission .boom.r b, #mission .boom.r small { color:#fff; text-shadow:none; }
-#mission .tbh { display:flex; align-items:center; gap:8px; margin:8px 0; } #mission .tbh > span { padding:3px; flex:none; } #mission .tbh img.pimg { width:40px; height:40px; image-rendering:pixelated; } #mission .tbh > div { flex:1; padding:8px; text-align:center; font-size:15px; background-color:#fff; }
-#mission .tbr { display:grid; grid-template-columns:1fr 44px 1fr; gap:6px; align-items:center; margin:8px 0; } #mission .tbc { display:flex; flex-direction:column; gap:6px; } #mission .tbm { display:flex; justify-content:center; }
-#mission .tbk { display:flex; align-items:center; gap:6px; padding:4px 6px; background-color:#fff; } #mission .tbk.me { background-color:#d6e8fb; } #mission .tbk img.pimg { width:30px; height:30px; image-rendering:pixelated; } #mission .tbk > div { display:flex; flex-direction:column; } #mission .tbk b { font-size:14px; } #mission .tbk small { font-size:11px; color:var(--muted); }
-#mission .tbet { display:flex; align-items:center; gap:8px; padding:6px 8px; background-color:#fff6c8; } #mission .tbet > div { flex:1; display:flex; flex-direction:column; align-items:center; } #mission .tbet small { font-size:11px; color:var(--muted); } #mission .tbet button { width:36px; height:32px; padding:0; } #mission .tbet > b { padding:4px 10px; background-color:#fff; }
-#mission .tgo { width:100%; min-height:48px; margin:8px 0 4px; font-size:19px; background-color:#7cc85a; color:#fff; text-shadow:0 2px 0 #3f6a2a; }
-#mission .auh { position:relative; display:flex; align-items:center; justify-content:center; min-height:150px; padding:8px; background:repeating-linear-gradient(90deg, #b33b3b 0 18px, #9c2f2f 18px 22px); border:3px solid var(--ol); }
-#mission .auh > span:first-child { position:absolute; left:6px; top:6px; display:flex; gap:4px; } #mission .auh > span:first-child .pb { padding:2px; background-color:#fbf0d2; } #mission .auh > span:first-child img { width:22px; height:22px; } #mission .auh > span:first-child .on { box-shadow:inset 0 0 0 2px #f7c94a; }
-#mission .aub { padding:8px; background-color:#fbf0d2; } #mission .auh #aucBoom { position:absolute; right:0; top:20px; transform:scale(.85); }
-#mission .aun { display:flex; flex-direction:column; align-items:center; padding:6px; background:#b07848; color:#fff3d6; border:3px solid var(--ol); border-top:0; margin-bottom:8px; } #mission .aun small { font-size:12px; }
-#mission .aup { display:flex; align-items:center; gap:10px; padding:6px 10px; background-color:#fff6c8; margin-bottom:8px; } #mission .aup b { flex:1; text-align:center; } #mission .aup small { font-size:12px; color:var(--muted); }
-#mission .aug { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; } #mission .aug > div { display:flex; flex-direction:column; align-items:center; gap:2px; padding:4px 2px; background-color:#fff; } #mission .aug > div.me { background-color:#d6e8fb; } #mission .aug img.pimg { width:30px; height:30px; image-rendering:pixelated; } #mission .aug span { font-size:11px; padding:0 6px; background-color:#f7c94a; } #mission .aug1 { background-color:#7cc85a !important; color:#fff; }
-#mission .rch { display:flex; justify-content:space-around; } #mission .rch span { padding:2px 8px; font-size:13px; background-color:#fff; }
-#mission .rcs { display:flex; justify-content:space-around; padding:4px; background-color:#b07848; } #mission .rcs img.pimg { width:26px; height:26px; image-rendering:pixelated; }
-#mission .rct { position:relative; background:#62a05c; border:3px solid var(--ol); margin:6px 0; } #mission .rcl { position:relative; height:40px; border-bottom:2px solid #e8f4d8; } #mission .rcl:nth-child(even) { background:#57924f; } #mission .rcl > small { position:absolute; left:4px; top:12px; color:#fff; font-size:12px; }
-#mission .rcr { position:absolute; left:0; top:2px; width:34px; height:36px; transition:left .12s linear; margin-left:16px; } #mission .rcr canvas { position:absolute; left:0; bottom:0; width:32px; height:30px; image-rendering:pixelated; } #mission .rcr img.pimg { position:absolute; left:8px; top:-2px; width:18px; height:18px; image-rendering:pixelated; }
-#mission .rcf { position:absolute; right:8px; top:0; bottom:0; width:6px; background:repeating-linear-gradient(#fff 0 6px, #3f2631 6px 12px); }
-#mission .rcn, #mission .rcb { padding:6px; text-align:center; font-size:14px; background-color:#fff6c8; margin-bottom:6px; } #mission .rcb { background-color:#fbf0d2; }
-#mission .aws { position:relative; display:flex; flex-direction:column; align-items:center; gap:4px; padding:10px 6px 0; background:repeating-linear-gradient(90deg, #3c4a8a 0 20px, #33407a 20px 24px); border:3px solid var(--ol); }
-#mission .awt { padding:2px 20px; background-color:#ffec96; font-size:18px; } #mission .aws .boom { transform:scale(.85); }
-#mission .awp { display:grid; grid-template-columns:repeat(3, 1fr); width:100%; padding:10px 0 8px; background:linear-gradient(transparent 55%, #b07848 55%); } #mission .awp > div { display:flex; flex-direction:column; align-items:center; gap:4px; } #mission .awp img.pimg, #mission .awp img.ic { width:48px; height:48px; image-rendering:pixelated; }
-#mission .awp > div.lit img { filter:drop-shadow(0 0 6px #fff6a0); } #mission .awp > div.lit::before { content:''; display:block; height:0; } #mission .awp span { font-size:12px; padding:1px 6px; background-color:#f7c94a; } #mission .awp span.me { background-color:#5ca0e8; color:#fff; } #mission .awp > div:not(.lit) { opacity:.75; }
-#mission .awd { display:flex; justify-content:center; gap:16px; margin-top:6px; } #mission .awd i { width:14px; height:14px; border-radius:50%; border:3px solid var(--ol); background:#fff; } #mission .awd i.on { background:#f7c94a; }
+:is(#mission, #mIn) .boom { position:relative; display:inline-flex; flex-direction:column; align-items:center; padding:16px 22px; background:#ffec96; clip-path:polygon(50% 0, 60% 14%, 76% 4%, 76% 20%, 96% 16%, 86% 34%, 100% 50%, 86% 62%, 96% 84%, 76% 78%, 74% 96%, 58% 84%, 48% 100%, 40% 84%, 22% 96%, 24% 78%, 4% 84%, 14% 62%, 0 46%, 14% 34%, 4% 16%, 24% 20%, 24% 4%, 40% 14%); text-align:center; }
+:is(#mission, #mIn) .boom b { color:#de4646; font-size:20px; text-shadow:0 2px 0 #fff; } :is(#mission, #mIn) .boom small { font-size:11px; color:#5a3a20; } :is(#mission, #mIn) .boom.o { background:#ffc98a; } :is(#mission, #mIn) .boom.r { background:#e84537; } :is(#mission, #mIn) .boom.r b, :is(#mission, #mIn) .boom.r small { color:#fff; text-shadow:none; }
+:is(#mission, #mIn) .tbh { display:flex; align-items:center; gap:8px; margin:8px 0; } :is(#mission, #mIn) .tbh > span { padding:3px; flex:none; } :is(#mission, #mIn) .tbh img.pimg { width:40px; height:40px; image-rendering:pixelated; } :is(#mission, #mIn) .tbh > div { flex:1; padding:8px; text-align:center; font-size:15px; background-color:#fff; }
+:is(#mission, #mIn) .tbr { display:grid; grid-template-columns:1fr 44px 1fr; gap:6px; align-items:center; margin:8px 0; } :is(#mission, #mIn) .tbc { display:flex; flex-direction:column; gap:6px; } :is(#mission, #mIn) .tbm { display:flex; justify-content:center; }
+:is(#mission, #mIn) .tbk { display:flex; align-items:center; gap:6px; padding:4px 6px; background-color:#fff; } :is(#mission, #mIn) .tbk.me { background-color:#d6e8fb; } :is(#mission, #mIn) .tbk img.pimg { width:30px; height:30px; image-rendering:pixelated; } :is(#mission, #mIn) .tbk > div { display:flex; flex-direction:column; } :is(#mission, #mIn) .tbk b { font-size:14px; } :is(#mission, #mIn) .tbk small { font-size:11px; color:var(--muted); }
+:is(#mission, #mIn) .tbet { display:flex; align-items:center; gap:8px; padding:6px 8px; background-color:#fff6c8; } :is(#mission, #mIn) .tbet > div { flex:1; display:flex; flex-direction:column; align-items:center; } :is(#mission, #mIn) .tbet small { font-size:11px; color:var(--muted); } :is(#mission, #mIn) .tbet button { width:36px; height:32px; padding:0; } :is(#mission, #mIn) .tbet > b { padding:4px 10px; background-color:#fff; }
+:is(#mission, #mIn) .tgo { width:100%; min-height:48px; margin:8px 0 4px; font-size:19px; background-color:#7cc85a; color:#fff; text-shadow:0 2px 0 #3f6a2a; }
+:is(#mission, #mIn) .auh { position:relative; display:flex; align-items:center; justify-content:center; min-height:150px; padding:8px; background:repeating-linear-gradient(90deg, #b33b3b 0 18px, #9c2f2f 18px 22px); border:3px solid var(--ol); }
+:is(#mission, #mIn) .auh > span:first-child { position:absolute; left:6px; top:6px; display:flex; gap:4px; } :is(#mission, #mIn) .auh > span:first-child .pb { padding:2px; background-color:#fbf0d2; } :is(#mission, #mIn) .auh > span:first-child img { width:22px; height:22px; } :is(#mission, #mIn) .auh > span:first-child .on { box-shadow:inset 0 0 0 2px #f7c94a; }
+:is(#mission, #mIn) .aub { padding:8px; background-color:#fbf0d2; } :is(#mission, #mIn) .auh #aucBoom { position:absolute; right:0; top:20px; transform:scale(.85); }
+:is(#mission, #mIn) .aun { display:flex; flex-direction:column; align-items:center; padding:6px; background:#b07848; color:#fff3d6; border:3px solid var(--ol); border-top:0; margin-bottom:8px; } :is(#mission, #mIn) .aun small { font-size:12px; }
+:is(#mission, #mIn) .aup { display:flex; align-items:center; gap:10px; padding:6px 10px; background-color:#fff6c8; margin-bottom:8px; } :is(#mission, #mIn) .aup b { flex:1; text-align:center; } :is(#mission, #mIn) .aup small { font-size:12px; color:var(--muted); }
+:is(#mission, #mIn) .aug { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; } :is(#mission, #mIn) .aug > div { display:flex; flex-direction:column; align-items:center; gap:2px; padding:4px 2px; background-color:#fff; } :is(#mission, #mIn) .aug > div.me { background-color:#d6e8fb; } :is(#mission, #mIn) .aug img.pimg { width:30px; height:30px; image-rendering:pixelated; } :is(#mission, #mIn) .aug span { font-size:11px; padding:0 6px; background-color:#f7c94a; } :is(#mission, #mIn) .aug1 { background-color:#7cc85a !important; color:#fff; }
+:is(#mission, #mIn) .rch { display:flex; justify-content:space-around; } :is(#mission, #mIn) .rch span { padding:2px 8px; font-size:13px; background-color:#fff; }
+:is(#mission, #mIn) .rcs { display:flex; justify-content:space-around; padding:4px; background-color:#b07848; } :is(#mission, #mIn) .rcs img.pimg { width:26px; height:26px; image-rendering:pixelated; }
+:is(#mission, #mIn) .rct { position:relative; background:#62a05c; border:3px solid var(--ol); margin:6px 0; } :is(#mission, #mIn) .rcl { position:relative; height:40px; border-bottom:2px solid #e8f4d8; } :is(#mission, #mIn) .rcl:nth-child(even) { background:#57924f; } :is(#mission, #mIn) .rcl > small { position:absolute; left:4px; top:12px; color:#fff; font-size:12px; }
+:is(#mission, #mIn) .rcr { position:absolute; left:0; top:2px; width:34px; height:36px; transition:left .12s linear; margin-left:16px; } :is(#mission, #mIn) .rcr canvas { position:absolute; left:0; bottom:0; width:32px; height:30px; image-rendering:pixelated; } :is(#mission, #mIn) .rcr img.pimg { position:absolute; left:8px; top:-2px; width:18px; height:18px; image-rendering:pixelated; }
+:is(#mission, #mIn) .rcf { position:absolute; right:8px; top:0; bottom:0; width:6px; background:repeating-linear-gradient(#fff 0 6px, #3f2631 6px 12px); }
+:is(#mission, #mIn) .rcn, :is(#mission, #mIn) .rcb { padding:6px; text-align:center; font-size:14px; background-color:#fff6c8; margin-bottom:6px; } :is(#mission, #mIn) .rcb { background-color:#fbf0d2; }
+:is(#mission, #mIn) .aws { position:relative; display:flex; flex-direction:column; align-items:center; gap:4px; padding:10px 6px 0; background:repeating-linear-gradient(90deg, #3c4a8a 0 20px, #33407a 20px 24px); border:3px solid var(--ol); }
+:is(#mission, #mIn) .awt { padding:2px 20px; background-color:#ffec96; font-size:18px; } :is(#mission, #mIn) .aws .boom { transform:scale(.85); }
+:is(#mission, #mIn) .awp { display:grid; grid-template-columns:repeat(3, 1fr); width:100%; padding:10px 0 8px; background:linear-gradient(transparent 55%, #b07848 55%); } :is(#mission, #mIn) .awp > div { display:flex; flex-direction:column; align-items:center; gap:4px; } :is(#mission, #mIn) .awp img.pimg, :is(#mission, #mIn) .awp img.ic { width:48px; height:48px; image-rendering:pixelated; }
+:is(#mission, #mIn) .awp > div.lit img { filter:drop-shadow(0 0 6px #fff6a0); } :is(#mission, #mIn) .awp > div.lit::before { content:''; display:block; height:0; } :is(#mission, #mIn) .awp span { font-size:12px; padding:1px 6px; background-color:#f7c94a; } :is(#mission, #mIn) .awp span.me { background-color:#5ca0e8; color:#fff; } :is(#mission, #mIn) .awp > div:not(.lit) { opacity:.75; }
+:is(#mission, #mIn) .awd { display:flex; justify-content:center; gap:16px; margin-top:6px; } :is(#mission, #mIn) .awd i { width:14px; height:14px; border-radius:50%; border:3px solid var(--ol); background:#fff; } :is(#mission, #mIn) .awd i.on { background:#f7c94a; }
 #end .lfh { display:flex; align-items:center; gap:12px; padding:10px; background-color:#fff; margin-bottom:10px; } #end .lfp img.pimg { width:72px; height:72px; image-rendering:pixelated; border:5px solid #8a5a36; background:#d6e8fb; } #end .lfh > div { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; } #end .lfh small { color:var(--muted); }
 #end .lfw { text-align:center; padding:8px; margin-bottom:10px; font-size:17px; } #end .lfw.g { background-color:#e2f2d6; color:#2f7a3a; } #end .lfw.y { background-color:#fff0c0; color:#8a5a10; } #end .lfw.r { background-color:#f8d6cf; color:#c8372b; }
 #end .lfl > div { display:flex; align-items:center; gap:10px; padding:4px 0; } #end .lfl small { width:24px; text-align:right; color:var(--muted); } #end .lfl i { width:12px; height:12px; border-radius:50%; border:3px solid var(--ol); background:#fff; flex:none; } #end .lfl span { padding:2px; background-color:#fff; } #end .lfl b { font-size:15px; }
@@ -1413,7 +1413,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #end .ecr > div { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; text-align:center; } #end .ecr small { font-size:12px; color:var(--muted); } #end .ecr .eav img.pimg { width:48px; height:48px; image-rendering:pixelated; border:3px solid var(--ol); }
 #end .ecb { display:flex; flex-direction:column; align-items:center; gap:4px; } #end .ecb small { color:#c46a12; } #end .ecd { padding:10px; background-color:#fbf0d2; } #end .ecd .mtb > div { display:flex; gap:10px; padding:4px 0; font-size:14px; } #end .ecd .mtb span { width:70px; text-align:right; color:var(--muted); }
 #end .etag.k { background-color:#efe2c0; color:#7a5a3a; } #end .etag.p { background-color:#e8def6; color:#6a4fb0; }
-#mission .pch { grid-template-columns:1fr !important; } #mission .pch button { min-height:44px; font-size:16px; }
+:is(#mission, #mIn) .pch { grid-template-columns:1fr !important; } :is(#mission, #mIn) .pch button { min-height:44px; font-size:16px; }
 /* v19.14：開新遊戲先搭配經紀人 */
 #end .agmk { display:flex; flex-direction:column; gap:10px; }
 #end .agpv { display:flex; align-items:center; gap:12px; padding:10px; background-color:#fff; } #end .agpv canvas { width:112px; height:112px; image-rendering:pixelated; background:#e8def6; border:3px solid var(--ol); } #end .agpv > div { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; text-align:center; } #end .agpv small { font-size:13px; color:#6a4fb0; } #end .agpv small.mu { color:var(--muted); }
@@ -1510,12 +1510,12 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .ql .qgo { margin-top:4px; padding:3px 14px; background:#f0b429; border:3px solid #3f2631; border-radius:6px; font-size:14px; box-shadow:0 3px 0 rgba(63,38,49,.3); }
 #app .sb .ql .qkw { position:absolute; top:-8px; right:8px; }
 /* v19.28 武鬥大會對戰表照 K4-6a 合併：中間畫樹狀連線、獎盃在正中間 */
-#mission .tbr { grid-template-columns:1fr 64px 1fr; gap:0; align-items:stretch; }
-#mission .tbm { position:relative; align-self:stretch; display:block; }
-#mission .tbm .tbl { position:absolute; inset:0; width:100%; height:100%; }
-#mission .tbm .tbl path { fill:none; stroke:#3f2631; stroke-width:3; vector-effect:non-scaling-stroke; }
-#mission .tbm .tbt { position:absolute; left:50%; top:50%; transform:translate(-50%, -50%); display:flex; padding:3px; background:#fff8c8; border:3px solid #3f2631; border-radius:6px; }
-#mission .tbc .tbk { height:44px; box-sizing:border-box; }
+:is(#mission, #mIn) .tbr { grid-template-columns:1fr 64px 1fr; gap:0; align-items:stretch; }
+:is(#mission, #mIn) .tbm { position:relative; align-self:stretch; display:block; }
+:is(#mission, #mIn) .tbm .tbl { position:absolute; inset:0; width:100%; height:100%; }
+:is(#mission, #mIn) .tbm .tbl path { fill:none; stroke:#3f2631; stroke-width:3; vector-effect:non-scaling-stroke; }
+:is(#mission, #mIn) .tbm .tbt { position:absolute; left:50%; top:50%; transform:translate(-50%, -50%); display:flex; padding:3px; background:#fff8c8; border:3px solid #3f2631; border-radius:6px; }
+:is(#mission, #mIn) .tbc .tbk { height:44px; box-sizing:border-box; }
 /* v19.30 紀錄照定案草圖 07-03：上面「紀錄」藍色小標籤＋關閉鈕、分頁在第二排；對話有時段分隔線、你說的靠右；動態和信一件一個白框（左小圖示、左上藍色時間牌） */
 #app .chh { flex-wrap:wrap; row-gap:8px; }
 #app.chatx .chh::before { content:'紀錄'; order:0; padding:2px 12px; border:3px solid #3f2631; border-radius:6px; background:#3f6ea0; color:#fff; font-size:17px; text-shadow:0 2px 0 rgba(0,0,0,.25); box-shadow:0 3px 0 rgba(63,38,49,.3); }
@@ -1556,9 +1556,9 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 /* v19.33 活動小卡照定案草圖 08：跟抽屜一樣浮在下排按鈕上方、左右留邊、地圖不壓暗 */
 #app #mission:has(.ppop) { bottom:var(--nvh, 0px); background:rgba(8,10,16,.25); }
 #app #mission:has(.ppop) .box { left:6px; right:6px; bottom:0; max-height:calc(100% - 96px); border:4px solid var(--ol); border-bottom:0; border-radius:14px 14px 0 0; overflow:auto; }
-#app #mission .auc3 > button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0; width:100%; min-height:54px; padding:4px 2px; }
-#app #mission .auc3 > button b { font-size:18px; } #app #mission .auc3 > button small { font-size:12px; opacity:.85; }
-#app #mission .auc3 > button.aug1 { background-color:#7bc45a; color:#fff; text-shadow:0 2px 0 var(--ol); }
+#app :is(#mission, #mIn) .auc3 > button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0; width:100%; min-height:54px; padding:4px 2px; }
+#app :is(#mission, #mIn) .auc3 > button b { font-size:18px; } #app :is(#mission, #mIn) .auc3 > button small { font-size:12px; opacity:.85; }
+#app :is(#mission, #mIn) .auc3 > button.aug1 { background-color:#7bc45a; color:#fff; text-shadow:0 2px 0 var(--ol); }
 
 /* v19.35（定案草圖 01-01 書籤）：淡卡其書籤、畫素圖示、字 13；翻開的那條上色、高 6 點、白字加深色描邊 */
 #app nav { align-items:end; }
@@ -1726,9 +1726,9 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .gtw { position:relative; flex:1; min-height:58px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; margin-left:4px; border:3px solid #3f2631; border-image:none; border-radius:6px; background:#fff6c8; box-shadow:0 3px 0 #a8949a; color:#3f2631; }
 #app .sb .gtw::before { content:''; position:absolute; left:-9px; top:50%; margin-top:-6px; border:6px solid transparent; border-right:8px solid #3f2631; border-left:0; }
 #app .sb .gtw small { font-size:11px; color:#8a5a3c; } #app .sb .gtw span { display:flex; align-items:center; gap:4px; } #app .sb .gtw b { font-size:13px; font-weight:normal; }
-#mission .chp { display:flex; align-items:center; gap:12px; } #mission .chpi { flex:none; padding:6px; border:3px solid #f8c844; border-radius:4px; box-shadow:0 0 0 3px #3f2631; background:#fffdf7; }
-#mission .chpt { flex:1; } #mission .chpt > div { display:flex; gap:12px; padding:3px 0; font-size:14px; } #mission .chpt span { width:68px; flex:none; text-align:right; color:#8a5a3c; } #mission .chpt b { flex:1; font-weight:normal; }
-#mission .chpn { text-align:center; color:#8a5a3c; margin-top:12px; line-height:1.7; } #mission .chpb button:not(.au) { background-color:#fde8cf; }
+:is(#mission, #mIn) .chp { display:flex; align-items:center; gap:12px; } :is(#mission, #mIn) .chpi { flex:none; padding:6px; border:3px solid #f8c844; border-radius:4px; box-shadow:0 0 0 3px #3f2631; background:#fffdf7; }
+:is(#mission, #mIn) .chpt { flex:1; } :is(#mission, #mIn) .chpt > div { display:flex; gap:12px; padding:3px 0; font-size:14px; } :is(#mission, #mIn) .chpt span { width:68px; flex:none; text-align:right; color:#8a5a3c; } :is(#mission, #mIn) .chpt b { flex:1; font-weight:normal; }
+:is(#mission, #mIn) .chpn { text-align:center; color:#8a5a3c; margin-top:12px; line-height:1.7; } :is(#mission, #mIn) .chpb button:not(.au) { background-color:#fde8cf; }
 /* v19.93 勇者 → 人際：照定案草圖 03-03 甲（卡片同檔案頁；上面兩格＝左頭像右名字標籤；認識的人每人一張白卡；點人跳小卡） */
 #app .sb :is(.hpc, .hpw) { border:3px solid #3f2631; border-image:none; border-radius:8px; background:#fffdf7; box-shadow:0 4px 0 #a8949a; filter:none; }
 #app .sb .hp2 { gap:10px; margin-bottom:16px; } #app .sb .hpc { padding:8px 8px 10px; gap:6px; }
@@ -1742,12 +1742,12 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .hpp.more { background:#ece2bf; color:#8a5a3c; } #app .sb .hpp.more b { font-size:14px; font-weight:normal; }
 #app .sb .hpst { position:absolute; top:-10px; right:-4px; padding:0 6px; font-size:10px; font-style:normal; background:#c8c0c8; color:#3f2631; border:2px solid #3f2631; border-radius:4px; }
 #app .sb .etag.cp { background-color:#f8c844; color:#3f2631; } #app .sb .etag.cg { background-color:#6cc060; color:#fff; } #app .sb .etag.cb { background-color:#a8c8f0; color:#3f2631; } #app .sb .etag.cr { background-color:#d8402e; color:#fff; } #app .sb .etag.mu { background-color:#ece2bf; color:#3f2631; }
-#mission .pph { display:flex; align-items:center; gap:12px; margin-bottom:10px; } #mission .ppa { flex:none; display:flex; padding:4px; border:3px solid #3f2631; border-radius:6px; background:#fde8cf; } #mission .ppa .pimg { width:64px; height:64px; }
-#mission .ppi { flex:1; display:flex; flex-direction:column; align-items:center; gap:8px; } #mission .ppi small { color:#8a5a3c; font-size:13px; }
-#mission .ppl4 { display:flex; gap:4px; } #mission .ppl4 .etag { padding:1px 8px; font-size:12px; border:2px solid #3f2631; border-radius:4px; opacity:.45; } #mission .ppl4 .etag.on { opacity:1; }
-#mission .ppl4 .etag.mu { background:#ece2bf; } #mission .ppl4 .etag.cb { background:#a8c8f0; } #mission .ppl4 .etag.cg { background:#6cc060; color:#fff; } #mission .ppl4 .etag.cp { background:#f8c844; } #mission .ppl4 .etag.cr { background:#d8402e; color:#fff; }
-#mission .ppm { padding:6px 10px; border:3px solid #3f2631; border-radius:8px; background:#fffdf7; } #mission .ppm > div { display:flex; gap:12px; padding:5px 0; font-size:14px; } #mission .ppm span { width:84px; flex:none; text-align:right; color:#8a5a3c; } #mission .ppm b { flex:1; font-weight:normal; }
-#mission .ppb button:not(.au) { background-color:#fde8cf; }
+:is(#mission, #mIn) .pph { display:flex; align-items:center; gap:12px; margin-bottom:10px; } :is(#mission, #mIn) .ppa { flex:none; display:flex; padding:4px; border:3px solid #3f2631; border-radius:6px; background:#fde8cf; } :is(#mission, #mIn) .ppa .pimg { width:64px; height:64px; }
+:is(#mission, #mIn) .ppi { flex:1; display:flex; flex-direction:column; align-items:center; gap:8px; } :is(#mission, #mIn) .ppi small { color:#8a5a3c; font-size:13px; }
+:is(#mission, #mIn) .ppl4 { display:flex; gap:4px; } :is(#mission, #mIn) .ppl4 .etag { padding:1px 8px; font-size:12px; border:2px solid #3f2631; border-radius:4px; opacity:.45; } :is(#mission, #mIn) .ppl4 .etag.on { opacity:1; }
+:is(#mission, #mIn) .ppl4 .etag.mu { background:#ece2bf; } :is(#mission, #mIn) .ppl4 .etag.cb { background:#a8c8f0; } :is(#mission, #mIn) .ppl4 .etag.cg { background:#6cc060; color:#fff; } :is(#mission, #mIn) .ppl4 .etag.cp { background:#f8c844; } :is(#mission, #mIn) .ppl4 .etag.cr { background:#d8402e; color:#fff; }
+:is(#mission, #mIn) .ppm { padding:6px 10px; border:3px solid #3f2631; border-radius:8px; background:#fffdf7; } :is(#mission, #mIn) .ppm > div { display:flex; gap:12px; padding:5px 0; font-size:14px; } :is(#mission, #mIn) .ppm span { width:84px; flex:none; text-align:right; color:#8a5a3c; } :is(#mission, #mIn) .ppm b { flex:1; font-weight:normal; }
+:is(#mission, #mIn) .ppb button:not(.au) { background-color:#fde8cf; }
 /* v19.94 勇者 → 相簿：照定案草圖 03-04 甲（米色相簿底；一張一張白卡、照片深框、標題＋第幾年哪季；下面左右翻；點一張放大） */
 #app .sb .albg { padding:12px; gap:10px; margin-bottom:14px; border:3px solid #3f2631; border-image:none; border-radius:8px; background:#efe4c8; box-shadow:0 4px 0 #a8949a; filter:none; }
 #app .sb .alc { padding:6px 6px 4px; gap:2px; border:3px solid #3f2631; border-image:none; border-radius:4px; background:#fffdf7; box-shadow:0 3px 0 #a8949a; color:#3f2631; }
@@ -1756,10 +1756,10 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .alnone { grid-column:1/-1; text-align:center; font-size:14px; color:#8a5a3c; padding:24px 0; }
 #app .sb .alnav button { width:44px; min-height:44px; border:3px solid #3f2631; border-image:none; border-radius:6px; background:#fffdf7; box-shadow:0 3px 0 #a8949a; color:#3f2631; font-size:20px; }
 #app .sb .alnav b { font-size:15px; font-weight:normal; color:#3f2631; } #app .sb .alnav small { font-size:11px; color:#8a5a3c; }
-#mission .alpi { padding:6px; border:3px solid #3f2631; border-radius:6px; background:#fffdf7; margin-bottom:10px; } #mission .alpi img { width:100%; aspect-ratio:120/68; image-rendering:pixelated; display:block; border:3px solid #3f2631; box-sizing:border-box; }
-#mission .alpm { padding:6px 10px; border:3px solid #3f2631; border-radius:8px; background:#fffdf7; } #mission .alpm > div { display:flex; gap:12px; padding:4px 0; font-size:14px; } #mission .alpm span { width:84px; flex:none; text-align:right; color:#8a5a3c; } #mission .alpm b { flex:1; font-weight:normal; }
-#mission .alpb button:not(.au) { background-color:#fde8cf; }
-#app .sb .alc img, #mission .alpi img { image-rendering:auto; }   /* v19.95：照片改大張，縮小顯示用平滑，不用像素放大 */
+:is(#mission, #mIn) .alpi { padding:6px; border:3px solid #3f2631; border-radius:6px; background:#fffdf7; margin-bottom:10px; } :is(#mission, #mIn) .alpi img { width:100%; aspect-ratio:120/68; image-rendering:pixelated; display:block; border:3px solid #3f2631; box-sizing:border-box; }
+:is(#mission, #mIn) .alpm { padding:6px 10px; border:3px solid #3f2631; border-radius:8px; background:#fffdf7; } :is(#mission, #mIn) .alpm > div { display:flex; gap:12px; padding:4px 0; font-size:14px; } :is(#mission, #mIn) .alpm span { width:84px; flex:none; text-align:right; color:#8a5a3c; } :is(#mission, #mIn) .alpm b { flex:1; font-weight:normal; }
+:is(#mission, #mIn) .alpb button:not(.au) { background-color:#fde8cf; }
+#app .sb .alc img, :is(#mission, #mIn) .alpi img { image-rendering:auto; }   /* v19.95：照片改大張，縮小顯示用平滑，不用像素放大 */
 /* v19.97 勇者 → 約定本：照定案草圖 03-05 甲（白卡兩塊；進行中一條一列：左圖示框、中標題＋第幾年・哪件事、右期限小牌；以前的三欄小卡打勾打叉） */
 #app .sb .pmw { padding:8px 10px 12px; gap:8px; margin-bottom:16px; border:3px solid #3f2631; border-image:none; border-radius:8px; background:#fffdf7; box-shadow:0 4px 0 #a8949a; filter:none; }
 #app .sb .pmnone { text-align:center; font-size:14px; color:#8a5a3c; padding:24px 12px; }
@@ -1773,8 +1773,8 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .pmg { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
 #app .sb .pmo { display:flex; align-items:center; gap:4px; padding:4px; border:3px solid #3f2631; border-image:none; border-radius:6px; background:#ece2bf; box-shadow:0 3px 0 #a8949a; color:#3f2631; min-width:0; }
 #app .sb .pmo .pmi { width:34px; height:34px; } #app .sb .pmo small { flex:1; font-size:11px; text-align:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-#mission .pmm { padding:6px 10px; border:3px solid #3f2631; border-radius:8px; background:#fffdf7; } #mission .pmm > div { display:flex; gap:12px; padding:6px 0; font-size:14px; } #mission .pmm span { width:96px; flex:none; text-align:right; color:#8a5a3c; } #mission .pmm b { flex:1; font-weight:normal; }
-#mission .pmn { text-align:center; color:#8a5a3c; margin-top:12px; line-height:1.8; } #mission .pmb button:not(.au) { background-color:#fde8cf; }
+:is(#mission, #mIn) .pmm { padding:6px 10px; border:3px solid #3f2631; border-radius:8px; background:#fffdf7; } :is(#mission, #mIn) .pmm > div { display:flex; gap:12px; padding:6px 0; font-size:14px; } :is(#mission, #mIn) .pmm span { width:96px; flex:none; text-align:right; color:#8a5a3c; } :is(#mission, #mIn) .pmm b { flex:1; font-weight:normal; }
+:is(#mission, #mIn) .pmn { text-align:center; color:#8a5a3c; margin-top:12px; line-height:1.8; } :is(#mission, #mIn) .pmb button:not(.au) { background-color:#fde8cf; }
 /* v19.98 倉庫 → 素材：照定案草圖 06-01 甲的樣子（白底圓角深框、下緣陰影；格子米色深框、數量白色小牌右下；分類小鈕選中淡藍；說明淡黃） */
 #app .sb .wk { border:3px solid #3f2631; border-image:none; border-radius:8px; background:#fffdf7; box-shadow:0 4px 0 #a8949a; filter:none; margin-bottom:14px; }
 #app .sb .mrow2.wk { padding:6px 8px 6px 14px; } #app .sb .mrow2.wk > .f14 { font-size:13px; color:#8a5a3c; flex:none; }
@@ -1799,11 +1799,11 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .pbrew { background:#fffdf7; } #app .sb .pbrew .mu { color:#8a5a3c; }
 #app .sb .pbrew .smz button { background:#fde8cf; border:3px solid #3f2631; border-image:none; border-radius:6px; color:#3f2631; } #app .sb .pbrew .smz button.g { background:#a8c8f0; color:#3f2631; }
 #app .sb .pbrew .au { background:#f8c844; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; color:#3f2631; }
-#mission .pcd .mci { border:3px solid #3f2631; border-image:none; border-radius:6px; background:#fffdf7; box-shadow:0 3px 0 #a8949a; filter:none; }
-#mission .pcd .mu { color:#8a5a3c; }
-#mission .pctb { background:#fff; border:3px solid #3f2631; border-image:none; border-radius:8px; filter:none; } #mission .pctb > div + div { border-top:0; } #mission .pctb span { color:#8a5a3c; }
-#mission .mcb #pcG { background:#f8c844; } #mission .mcb #pcN { background:#fde8cf; }
-#mission .mcb #pcG, #mission .mcb #pcN { border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; }
+:is(#mission, #mIn) .pcd .mci { border:3px solid #3f2631; border-image:none; border-radius:6px; background:#fffdf7; box-shadow:0 3px 0 #a8949a; filter:none; }
+:is(#mission, #mIn) .pcd .mu { color:#8a5a3c; }
+:is(#mission, #mIn) .pctb { background:#fff; border:3px solid #3f2631; border-image:none; border-radius:8px; filter:none; } :is(#mission, #mIn) .pctb > div + div { border-top:0; } :is(#mission, #mIn) .pctb span { color:#8a5a3c; }
+:is(#mission, #mIn) .mcb #pcG { background:#f8c844; } :is(#mission, #mIn) .mcb #pcN { background:#fde8cf; }
+:is(#mission, #mIn) .mcb #pcG, :is(#mission, #mIn) .mcb #pcN { border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; }
 /* v20.01 倉庫 → 寶箱：照定案草圖 06-03 甲（鑰匙那塊淡黃、寶箱架白框、木板架、開箱小卡箱子發光＋白色結果框） */
 #app .sb .cktk, #app .sb .cshelf { border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; }
 #app .sb .cktk { background:#fff6c8; padding:10px 12px; } #app .sb .cktk small { color:#8a5a3c; font-size:12px; } #app .sb .cktk b { font-weight:normal; }
@@ -1812,10 +1812,10 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .csr::after { content:''; position:absolute; left:-4px; right:-4px; bottom:-10px; height:6px; background:#e8a874; border:2px solid #3f2631; }
 #app .sb .csl b { font-weight:normal; font-size:16px; } #app .sb .csl small { color:#8a5a3c; }
 #app .sb .csx small { color:#3f2631; } #app .sb .csx b { font-weight:normal; color:#3f2631; }
-#mission .ckglow { position:relative; display:flex; justify-content:center; padding:10px 0 14px; } #mission .ckglow::before, #mission .ckglow::after { content:''; position:absolute; top:50%; width:8px; height:8px; background:#f8e07a; } #mission .ckglow::before { left:22%; } #mission .ckglow::after { right:22%; }
-#mission .ckres { background:#fff; border:3px solid #3f2631; border-image:none; border-radius:8px; filter:none; text-align:center; padding:12px; } #mission .ckres .mu { color:#8a5a3c; margin-top:6px; }
-#mission .mcb #ckMore { background:#fde8cf; } #mission .mcb #ckOk { background:#f8c844; }
-#mission .mcb #ckMore, #mission .mcb #ckOk { border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; }
+:is(#mission, #mIn) .ckglow { position:relative; display:flex; justify-content:center; padding:10px 0 14px; } :is(#mission, #mIn) .ckglow::before, :is(#mission, #mIn) .ckglow::after { content:''; position:absolute; top:50%; width:8px; height:8px; background:#f8e07a; } :is(#mission, #mIn) .ckglow::before { left:22%; } :is(#mission, #mIn) .ckglow::after { right:22%; }
+:is(#mission, #mIn) .ckres { background:#fff; border:3px solid #3f2631; border-image:none; border-radius:8px; filter:none; text-align:center; padding:12px; } :is(#mission, #mIn) .ckres .mu { color:#8a5a3c; margin-top:6px; }
+:is(#mission, #mIn) .mcb #ckMore { background:#fde8cf; } :is(#mission, #mIn) .mcb #ckOk { background:#f8c844; }
+:is(#mission, #mIn) .mcb #ckMore, :is(#mission, #mIn) .mcb #ckOk { border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; }
 /* v20.03（開發者 12/6「看不見寶箱的數量」）：×數字被右邊那個箱子蓋住 → 有數字的箱子右邊留位置；左邊說明不換行、不加粗 */
 #app .sb .csb { gap:14px; } #app .sb .csx.cm { margin-right:20px; } #app .sb .csx b { right:-20px; bottom:2px; font-size:13px; z-index:1; }
 #app .sb .csl { width:84px; } #app .sb .csl small { white-space:nowrap; font-weight:normal; font-size:10px; } #app .sb .csx small { font-weight:normal; }
@@ -1908,18 +1908,18 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .ofsg2 { position:absolute; display:flex; align-items:center; justify-content:center; background:#f8c844; font-size:3.8cqw; color:#3f2631; pointer-events:none; white-space:nowrap; }
 #app .sb .offt { background:#fff; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 4px 0 #a8949a; filter:none; color:#8a5a3c; text-align:center; }
 /* v20.12 小卡共用（跑業務、事務所、案件簿跳出來的）：表格白底深框、左邊字咖啡色靠右；黃色主鈕＋淡橘次鈕都深框圓角 */
-#mission .bzic { border:3px solid #3f2631; border-image:none; border-radius:6px; background:#fff; filter:none; box-shadow:0 3px 0 #a8949a; } #mission .bzhd b { font-weight:normal; } #mission .bzhd small { color:#8a5a3c; }
-#mission .mtb.ofc { background:#fff; border:3px solid #3f2631; border-image:none; border-radius:8px; filter:none; } #mission .mtb.ofc > div + div { border-top:0; } #mission .mtb.ofc span { color:#8a5a3c; } #mission .mtb.ofc b { font-weight:normal; }
-#mission .bzbt button { background:#fde8cf; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; color:#3f2631; } #mission .bzbt button.au { background:#f8c844; } #mission .bzc { color:#8a5a3c; }
+:is(#mission, #mIn) .bzic { border:3px solid #3f2631; border-image:none; border-radius:6px; background:#fff; filter:none; box-shadow:0 3px 0 #a8949a; } :is(#mission, #mIn) .bzhd b { font-weight:normal; } :is(#mission, #mIn) .bzhd small { color:#8a5a3c; }
+:is(#mission, #mIn) .mtb.ofc { background:#fff; border:3px solid #3f2631; border-image:none; border-radius:8px; filter:none; } :is(#mission, #mIn) .mtb.ofc > div + div { border-top:0; } :is(#mission, #mIn) .mtb.ofc span { color:#8a5a3c; } :is(#mission, #mIn) .mtb.ofc b { font-weight:normal; }
+:is(#mission, #mIn) .bzbt button { background:#fde8cf; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; color:#3f2631; } :is(#mission, #mIn) .bzbt button.au { background:#f8c844; } :is(#mission, #mIn) .bzc { color:#8a5a3c; }
 /* v20.12 事務所 → 助理：照定案草圖 05-02 甲（助理卡白底深框、專長淡藍小牌；空位米色＋大加號；怎麼做白卡、模式淡橘選中淡藍；規則三行淡橘條；採集工淡綠卡；小卡負責項目淡藍＝有做、米色＝沒做） */
 #app .sb .asc { background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 4px 0 #a8949a; filter:none; color:#3f2631; } #app .sb .asc b { font-weight:normal; font-size:16px; } #app .sb .asc.e { background:#ece2bf; } #app .sb .asc.e b:first-child { font-size:28px; color:#c46a12; }
 #app .sb .asc small { color:#3f2631; } #app .sb .asc .etag { background:#a8c8f0 !important; color:#3f2631 !important; border:2px solid #3f2631; border-radius:4px; align-self:stretch; margin:0 6px; text-align:center; box-shadow:0 2px 0 #a8949a; }
-#app .asf img.pimg, #mission .asf img.pimg { border-radius:4px; background:#d8f0c8; }
+#app .asf img.pimg, :is(#mission, #mIn) .asf img.pimg { border-radius:4px; background:#d8f0c8; }
 #app .sb .asw { background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; } #app .sb .asw .bzc { color:#8a5a3c; text-align:center; }
 #app .sb .asm button { background:#fde8cf; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; } #app .sb .asm button.g { background:#a8c8f0; color:#3f2631; }
 #app .sb .asl { background:#fde8cf; border:3px solid #3f2631; border-radius:6px; box-shadow:0 3px 0 #a8949a; margin-top:8px; } #app .sb .asl span { color:#8a5a3c; } #app .sb .asl b { font-weight:normal; }
 #app .sb .ass { background:#d8f0c8; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; color:#3f2631; } #app .sb .ass b { font-weight:normal; } #app .sb .ass small { color:#c46a12; } #app .sb .ass.e { background:#ece2bf; } #app .sb .ass.e small { color:#8a5a3c; }
-#mission .asj button { background:#ece2bf; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; color:#3f2631; } #mission .asj button.on { background:#a8c8f0; }
+:is(#mission, #mIn) .asj button { background:#ece2bf; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; color:#3f2631; } :is(#mission, #mIn) .asj button.on { background:#a8c8f0; }
 /* v20.13 事務所 → 寶物庫：照定案草圖 05-03 甲（他帶著淡黃深框、三格白格金框；帶在身上的白卡、寶物格白底深框、沒拿到的米灰、等級金色小牌；鎮店之寶木架：圖框在左、名字在右、展示中粉紅小牌、淺橘木板隔層、沒拿到的咖啡色問號） */
 #app .sb .vtop, #app .sb .vtw2 { border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; }
 #app .sb .vtop { background:#fff6c8; } #app .sb .vtop b { font-weight:normal; } #app .sb .vtop small { color:#8a5a3c; }
@@ -1945,8 +1945,8 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .fmt { display:grid; } #app .sb .fmt small { text-align:center; font-size:10px; color:#8a5a3c; white-space:nowrap; }
 #app .sb .fm3 { margin:6px 0; } #app .sb .fm3 span { color:#3f2631; } #app .sb .fm3 i { height:18px; border:3px solid #3f2631; border-radius:3px; } #app .sb .fm3 b { font-weight:normal; color:#3f2631; }
 #app .sb .fmag span { background:#fde58a; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; } #app .sb .fmag span.off { background:#ddd5c4; }
-#mission .fml { background:#fff; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; } #mission .fml.on { background:#fff6c8; } #mission .fml b { font-weight:normal; } #mission .fml small { color:#8a5a3c; }
-#mission .fml > span { background:#ece2bf; border:3px solid #3f2631; border-image:none; border-radius:4px; filter:none; min-width:34px; text-align:center; } #mission .fml.on > span { background:#f8c844; }
+:is(#mission, #mIn) .fml { background:#fff; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; } :is(#mission, #mIn) .fml.on { background:#fff6c8; } :is(#mission, #mIn) .fml b { font-weight:normal; } :is(#mission, #mIn) .fml small { color:#8a5a3c; }
+:is(#mission, #mIn) .fml > span { background:#ece2bf; border:3px solid #3f2631; border-image:none; border-radius:4px; filter:none; min-width:34px; text-align:center; } :is(#mission, #mIn) .fml.on > span { background:#f8c844; }
 /* v20.15 事務所 → 收支：照定案草圖 05-05 甲（錢那塊淡黃深框；一年長條白卡、綠進粉紅出深框、這個月黃框；這個月白卡、名稱咖啡色靠右、數字跟在後面；報告本／年度總結淡橘鈕） */
 #app .sb .mnc0 { border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; } #app .sb .mny.mnc0 { background:#fff6c8; } #app .sb .mny b { font-weight:normal; } #app .sb .mny small { color:#8a5a3c; } #app .sb .mny .cg { color:#3e8948; }
 #app .sb .mnw { background:#fffdf7; } #app .sb .mnw .bzc { color:#8a5a3c; text-align:center; }
@@ -1964,9 +1964,9 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .gnt { background:#f8c844; border:2px solid #3f2631; border-image:none; border-radius:4px; filter:none; color:#3f2631; top:-14px; left:4px; }
 #app .sb .gnp img { width:76px; height:84px; object-fit:cover; border:6px solid #8a5a36; outline:2px solid #3f2631; background:#f6c8a0; } #app .sb .gnf.now .gnp img { background:#8fb7e8; }
 #app .sb .gnm { background:#c8ccd4; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 4px 0 #a8949a; filter:none; color:#3f2631; gap:6px; padding:14px; } #app .sb .gnm b { font-weight:normal; } #app .sb .gnm small { color:#3f2631; font-size:13px; }
-#mission .gnlog { background:none; border:0; box-shadow:none; filter:none; position:relative; padding-left:10px; } #mission .gnlog::before { content:''; position:absolute; left:16px; top:14px; bottom:14px; width:4px; background:#3f2631; }
-#mission .gnlog > div { position:relative; padding:8px 0; } #mission .gnlog i { width:16px; height:16px; z-index:1; } #mission .gnlog span { width:80px; color:#8a5a3c; } #mission .gnlog b { font-weight:normal; }
-#mission .bzeye { background:#fff6c8; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; text-align:center; padding:10px; }
+:is(#mission, #mIn) .gnlog { background:none; border:0; box-shadow:none; filter:none; position:relative; padding-left:10px; } :is(#mission, #mIn) .gnlog::before { content:''; position:absolute; left:16px; top:14px; bottom:14px; width:4px; background:#3f2631; }
+:is(#mission, #mIn) .gnlog > div { position:relative; padding:8px 0; } :is(#mission, #mIn) .gnlog i { width:16px; height:16px; z-index:1; } :is(#mission, #mIn) .gnlog span { width:80px; color:#8a5a3c; } :is(#mission, #mIn) .gnlog b { font-weight:normal; }
+:is(#mission, #mIn) .bzeye { background:#fff6c8; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; text-align:center; padding:10px; }
 /* v20.17 經紀人資料：照定案草圖 05-07（白卡深框；頭像大框淡紫底；能力名牌淡紫深框、經驗格紫色深框；上課淡橘鈕；熟悉度卡白底、熟度小牌〔熟悉綠、老交情金、熟面孔藍、生疏米〕；下面兩顆淡橘鈕） */
 #app .sb .agc { background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; } #app .sb .agc .bzc { color:#8a5a3c; text-align:center; }
 #app .sb .aghd canvas { width:76px; height:76px; border-radius:4px; } #app .sb .aghd b { font-weight:normal; } #app .sb .aghd small { color:#8a5a3c; }
@@ -2048,3 +2048,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app nav #bMenu, #app nav #bMenu.on { width:44px; height:44px; min-height:44px; padding:0; border:3px solid transparent; border-image:var(--pb-dk) 3; border-radius:0; clip-path:none; box-shadow:none; background:#ffec96; background-clip:padding-box; filter:drop-shadow(6px 6px 0 var(--shd)); }
 #app nav #bMenu.on { background-color:#fff1cf; }
 #app nav #bMenu .bdg { top:-9px; right:-9px; }
+/* v20.30（開發者「出發前跟選單裡的畫面做在一起，不要另外跳出視窗」）：在委託 › 可接的頁裡直接打開，上面一顆「回列表」 */
+#mIn .mbd { padding:4px 0 8px; }
+#mIn .mback { align-self:flex-start; margin:0 0 4px; padding:3px 10px; font-size:14px; background:#fde8cf; border:2px solid #3f2631; border-image:none; border-radius:6px; box-shadow:none; clip-path:none; }
+#mIn { display:flex; flex-direction:column; }

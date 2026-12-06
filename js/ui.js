@@ -1130,7 +1130,7 @@ function sheetMax(){ const k = sheetDock() || UIZ; try { const c = $('actRow').g
 // v17.73 有分頁的面板（人際、花錢、事務所）：換分頁時高度不變，固定撐到最高（勇者卡下面）
 function fixH(){ const sh = $('sheet'), on = ['hero', 'gear', 'office'].includes(sheetT); sh.style.height = on && sh.style.maxHeight ? sh.style.maxHeight : ''; if (on) sh.style.minHeight = ''; }
 let archArm = false;
-function closeSheet(){ mbK = null; if ($('bMenuT')) $('bMenuT').textContent = '選單'; qSel = null; $('sheet')._t = null; resetArm = false; archArm = false; artScroll = null; sheetT = null; $('sheet').classList.remove('on'); document.querySelectorAll('nav button').forEach(b => b.classList.remove('on')); }
+function closeSheet(){ mbK = null; if (typeof mIn !== 'undefined') mIn = null; if ($('bMenuT')) $('bMenuT').textContent = '選單'; qSel = null; $('sheet')._t = null; resetArm = false; archArm = false; artScroll = null; sheetT = null; $('sheet').classList.remove('on'); document.querySelectorAll('nav button').forEach(b => b.classList.remove('on')); }
 
 // ================= v16 介面：旗下藝人、事務所內 =================
 let arArm = null, artScroll = null; const arepOpen = new Set();   // 解約要按兩次
@@ -1330,7 +1330,8 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
       return `<button class="pb pt2 r-${r}" data-np="${n.id}"><span class="pa2" style="background:${roleBg(n)}">${pimg(n, sk ? 'sick' : 'normal')}${sk ? `<i class="psk">${IC('生病', 1)}</i>` : ''}</span><b>${esc(n.name)}</b><span class="hts">${relIcons(n)}</span></button>`; }).join('') + '</div>';
     if (gone.length) html += `<div class="f14 mu" style="margin:4px 2px 8px">已經不在：${gone.map(n => `${esc(n.name)}（${relWord(n)}）`).join('、')}</div>`;
   }
-  if (sheetT === 'quest' && SS('q')) html += questListView(h);   // v19.8（K4-2a）
+  if (typeof mIn !== 'undefined' && mIn && !(sheetT === 'quest' && SS('q') && (S.offers.includes(mIn) || S.agTasks.includes(mIn)))) mIn = null;   // v20.30：離開可接的、或委託被搶走了，就回列表
+  if (sheetT === 'quest' && SS('q')) html += typeof mIn !== 'undefined' && mIn ? `<div id="mIn" class="mIn"></div>` : questListView(h);   // v20.30：出發前直接在這頁打開   // v19.8（K4-2a）
   if (sheetT === 'quest' && SS('biz')) html += bizView(h);   // v19.9（K4-2c 甲）
   if (sheetT === 'quest' && SS('book')) html += clueView();
   if (typeof tabs8 === 'function') html += tabs8(h);   // v20.25：選單補的新分支（tabs8.js）   // v19.9（K4-2d 甲：線索板）
@@ -1516,7 +1517,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v20.29</div>`;
+    html += `<div class="stFoot">勇者經紀人 v20.30</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });
@@ -1552,7 +1553,8 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
   B.querySelectorAll('[data-hx]').forEach(b => b.onclick = () => { hexSel = b.dataset.hx; renderSheet(); });
   B.querySelectorAll('[data-b]').forEach(b => b.onclick = () => buy(b.dataset.b));
   if (typeof bizBind === 'function') { bizBind(B); agentDraw(); }
-  if (typeof tabs8Bind === 'function') tabs8Bind(B);   // v19.9
+  if (typeof tabs8Bind === 'function') tabs8Bind(B);
+  if (typeof mIn !== 'undefined' && mIn && $('mIn')) openMission(mIn, true);   // v20.30   // v19.9
   if (typeof ofBind === 'function') ofBind(B);   // v19.10
   const pc = $('pcv'); if (pc) drawPortrait(pc);
   B.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { const k = b.dataset.up, l = S.office[k] || 0, c = officeCost(k, l); if (S.gold < c || l >= officeMax()) return; S.gold -= c; finAdd('office', -c); S.office[k] = l + 1; toast(`${OFFICE[k].n}升到 Lv${l + 1}`); renderAll(); });

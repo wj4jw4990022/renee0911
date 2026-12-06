@@ -359,7 +359,7 @@ function teamPicker(o){   // 只看主力自己（不算隊友）的危險度：
   return `<div class="msec f14 mu">帶旗下藝人一起去（最多 2 位，每人分走${pron(H())}那份的 20%）</div><div class="mpicks">${as.map(a => { const on = mTeam.includes(a.uid);
     return `<button class="pb mpick${on ? ' g' : ''}" data-tm="${a.uid}"><span class="mfc s">${pimg(a)}</span><span><b class="f16">${esc(a.name)}</b><b class="f16 cg">+${Math.round(power(a) * .6 / Math.max(1, power(H())) * 100)}%</b></span></button>`; }).join('')}</div>`;
 }
-function teamBind(o){ $('mBox').querySelectorAll('[data-tm]').forEach(b => b.onclick = () => { const id = b.dataset.tm; mTeam = mTeam.includes(id) ? mTeam.filter(x => x !== id) : mTeam.concat(id).slice(-2); openMission(o, true); }); }
+function teamBind(o){ mRoot().querySelectorAll('[data-tm]').forEach(b => b.onclick = () => { const id = b.dataset.tm; mTeam = mTeam.includes(id) ? mTeam.filter(x => x !== id) : mTeam.concat(id).slice(-2); openMission(o, true); }); }
 function teamStart(it){ (it.team || []).forEach(id => { const a = arById(id); if (a) { a.onTeam = S.day + Math.max(1, it.days || 1) - 1; a.mlog = `跟${H().name}一起出任務「${it.n}」`; } }); }
 function teamAfter(o, h, gotWallet, ok){
   const ts = (o.team || []).map(arById).filter(Boolean); if (!ts.length) return;

@@ -834,8 +834,13 @@ function offerOne(){ const z = Math.min(topZ(), bestSafeZone() + ri(0, 1)), Z = 
   const used = S.offers.map(x => x.n), fr = Q_NAMES[z].filter(x => !used.includes(x)), nm = pick(fr.length ? fr : Q_NAMES[z]);
   const o = { id:S.day * 10 + 7 + (S.offers.length % 10) / 10, z, n:nm, D:Math.round(Z.D * k), days:z === 0 ? ri(1, 2) : z === 1 ? ri(1, 3) : ri(2, 4), reward:Math.round(qRew(z) * Z.gold * 12 * k * ri(2, 4) / 2 * rk) };
   S.offers.push(o); $('dQuest').classList.add('on'); return o; }
-let mHold = 0, mTimer = null, mOffer = null, mComp = null;
+let mHold = 0, mTimer = null, mOffer = null, mComp = null, mIn = null;   // v20.30：mIn＝在選單「委託 › 可接的」裡面打開的出發前（不另外跳視窗）
+const mRoot = () => (mIn && $('mIn')) || $('mBox');
+function mBack(){ mIn = null; if (typeof renderSheet === 'function' && sheetT) renderSheet(); }
 function openMission(o, keep){
+  const inS = typeof sheetT !== 'undefined' && sheetT === 'quest' && typeof SS === 'function' && SS('q');   // v20.30（開發者「出發前跟選單裡的畫面做在一起，不要另外跳出視窗」）
+  if (inS && !$('mIn')) { if (!keep || !mOffer || mOffer.id !== o.id) { mComp = null; mTeam = []; } mOffer = o; mIn = o; renderSheet(); const B = $('shB'); if (B) B.scrollTop = 0; return; }
+  if (!inS) mIn = null;
   const h = H(); if (!keep || !mOffer || mOffer.id !== o.id) { mComp = null; mTeam = []; } mOffer = o;
   const showComp = canFightComp(o), cm = (showComp ? compMul(mComp) : 1) * teamMul({ team:mTeam }), De = o.D / cm;   // v17.102：組隊
   const r = ratio(h, De), d = danger(r), fd = feelDanger(h, De);   // v18.11：不再顯示成功率（只顯示建議戰力）
@@ -851,8 +856,8 @@ function openMission(o, keep){
   const left = o.until ? o.until - S.day : null, dur = durTxt(h, o).replace(/ ?個月/, ' 月');
   const pct = o.ag ? Math.round((o.share || .1) * 100) : S.cut;
   const who = (n, cls) => `<span class="mfc${cls ? ' ' + cls : ''}">${pimg(n)}</span>`;
-  $('mBox').innerHTML = `
-    <div class="mh">${IC('任務', 2)}<b>出發前</b><span class="rsp"></span><button class="pb mx" id="mNo" aria-label="關閉">✕</button></div>
+  mRoot().innerHTML = `
+    ${mIn ? `<button class="pb ns mback" id="mNo">‹ 回列表</button>` : `<div class="mh">${IC('任務', 2)}<b>出發前</b><span class="rsp"></span><button class="pb mx" id="mNo" aria-label="關閉">✕</button></div>`}
     <div class="mbd">
     <div class="pb qc2 mcard${o.ag ? ' ag' : ''}${o.boss || o.boss2 ? ' boss' : ''}">
       <div class="qch"><span${TIPA(o.ag ? '事務所' : '任務', o.ag ? '事務所任務' : o.boss || o.boss2 ? '村長的懸賞' : '冒險者公會的委託', o.ag ? AGT[o.ag].d : typeTag(o) + (Z ? Z.n : '村子'))}>${IC(o.ag ? '事務所' : '任務', 2)}</span><b>${Z ? Z.n : '村子'}</b><span class="mgap"></span>${IC('時間', 2)}<b>${dur}</b><span class="rsp"></span>${left != null ? `<span class="${left <= 1 ? 'mdue r' : 'mdue'}">${IC('時間', 2)}<b>剩 ${Math.max(0, left)} 月</b></span>` : ''}</div>
@@ -877,14 +882,14 @@ function openMission(o, keep){
     <div class="msay">${who(h, 's')}<div class="pb ns mbub f16">${esc(fear)}</div></div>
     <button class="pb au mgo" id="mGo" ${S.queue.length >= Q_MAX ? 'disabled' : ''}>${IC('排程', 2)}<b>${S.queue.length >= Q_MAX ? '排程滿了' : '排進排程'}</b></button>
     </div>`;
-  $('mission').classList.add('on'); S.paused = true;
-  $('mNo').onclick = closeMission; $('mGo').onclick = () => enqueue(o);
-  $('mBox').querySelectorAll('[data-cmp]').forEach(b => b.onclick = () => { mComp = b.dataset.cmp || null; openMission(o, true); });
+  if (!mIn) { $('mission').classList.add('on'); S.paused = true; }
+  $('mNo').onclick = mIn ? mBack : closeMission; $('mGo').onclick = () => enqueue(o);
+  mRoot().querySelectorAll('[data-cmp]').forEach(b => b.onclick = () => { mComp = b.dataset.cmp || null; openMission(o, true); });
   teamBind(o);
   $('mission').onclick = e => { if (e.target.id === 'mission') closeMission(); };
 }
 function enqueue(o){
-  closeMission();
+  if (mIn) mIn = null; else closeMission();
   if (S.queue.length >= Q_MAX) { toast('排程滿了'); return; }
   S.queue.push({ ...o, kind:o.ag ? 'ag' : 'offer', share:o.share || .1, comp:canFightComp(o) ? mComp : null, team:mTeam.length && !o.ug ? mTeam.slice() : null }); mTeam = [];
   if (o.ag) S.agTasks = S.agTasks.filter(x => x.id !== o.id); else S.offers = S.offers.filter(x => x.id !== o.id);
