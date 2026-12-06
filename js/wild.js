@@ -16,7 +16,9 @@ function gateWay(h){ if (h.leg && h.leg.mode === 'tele') return null; const z0 =
 // v19.16 岔路口（A2-4、K2-3 12/4 14:17 草圖「跟著改的三個地方」）：草原地面三個木牌＋往上的小土路（往森林、往荒地、往王都）；
 //   要去別條路線先走到那個木牌、轉進小路淡出，從那條路線入口最左邊出現；回來從入口最左邊走出去、從小路走回那個路口
 const FORKK = { f:.75, w:.835, c:.92 },   /* v19.66（開發者 15:57「三岔路放在最右端，才能配合護送 xx 去森林之類的任務」）：要穿過整片草原才到岔路口 */   /* v19.64：大門和岔路中間放草原的草藥田 */   /* v19.63（15:43「三岔路要往右移動」）：左邊讓給草原那頭的村口大門 */   /* v19.61 照草圖 02-05：三個岔路口靠村口這邊、一樣的間隔，右邊是草原自己往下的藤蔓 */ FORK_N = { f:'森林', w:'荒地', c:'王都' };
-function wGroup(x){ const g = ZONES[0].rect0, f = ZONES[1].rect0, w2 = ZONES[2].rect0; return x <= g[2] + 14 ? 'g' : x <= f[2] + 14 ? 'f' : x < w2[0] - 8 ? 'c' : 'w'; }
+function wGroup(x){ if (x <= ZONES[0].rect0[2] + 14) return 'g'; if (x <= ZONES[1].rect0[2] + 14) return 'f'; if (x <= CAP.x1 + 14) return 'c'; if (x <= ZONES[2].rect0[2] + 14) return 'w';
+  for (let z = 3; z < ZONES.length; z++) if (x <= ZONES[z].rect0[2] + 14) return 'm' + z; return 'm' + (ZONES.length - 1); }   // v19.70：礦坑、海岸、雪山、魔王城（m3～m6）要從王都坐馬車去
+const entM = k => ZONES[+k.slice(1)].rect0[0] + 4;
 const forkX = k => { const R = ZONES[0].rect0; return R[0] + (R[2] - R[0]) * FORKK[k]; };
 const entX = k => k === 'f' ? ZONES[1].rect0[0] + 4 : k === 'c' ? CAP.x0 + 4 : ZONES[2].rect0[0] + 4;
 let FORKFX = null;   // 畫面：小路上淡出的那個他（不存檔）
@@ -24,8 +26,13 @@ function forkJump(h, nx, plain){ const d0 = Math.hypot(h.tx - h.x, h.ty - h.y); 
   const d1 = Math.hypot(h.tx - h.x, h.ty - h.y); if (h.leg && d0 > 1) { h.leg.dist *= d1 / d0; h.leg.spd *= d1 / d0; } }   // 抄近路：剩下的路程照比例縮，到的時間不變
 function forkWay(h){ if (layY(h.y) !== 0 || (h.leg && h.leg.mode === 'tele')) return null;
   if (h.act === 'mission' && h.mission && !['go', 'back', 'home', 'free', 'nout', 'prep', 'camp'].includes(mPhase(h))) return null;   // 護送、救援這些照劇情走
-  const gh = wGroup(h.x), gt = wGroup(h.tx); if (gh === gt) return null; const y = clamp(h.y, RY0, RY1);
-  if (gh === 'g') { const fx = forkX(gt); if (Math.abs(h.x - fx) > 1.5) return [fx, y]; forkJump(h, entX(gt)); return [h.x, h.y]; }
+  const gh = wGroup(h.x), gt = wGroup(h.tx); if (gh === gt) return null; const y = clamp(h.y, RY0, RY1), far = k => k[0] === 'm';
+  if (gh === 'g') { const k = far(gt) ? 'c' : gt, fx = forkX(k); if (Math.abs(h.x - fx) > 1.5) return [fx, y]; forkJump(h, entX(k)); return [h.x, h.y]; }
+  if (gh === 'c' && far(gt)) { const cx = CAPCOACH(), now = performance.now(), zn = ZONES[+gt.slice(1)].n;   // v19.70：走到馬車旁，冒泡泡說要去哪，再坐上去
+    if (Math.abs(h.x - cx) > 1.5) return [cx, y];
+    if (typeof offline === 'undefined' || !offline) { if (!CAPB || CAPB.k !== gt) { CAPB = { k:gt, t:now, text:pickS([`去${zn}！`, `麻煩載我去${zn}`, `${zn}，出發！`]) }; return [h.x, h.y]; } if (now - CAPB.t < 1400) return [h.x, h.y]; }
+    CAPB = null; forkJump(h, entM(gt), true); return [h.x, h.y]; }
+  if (far(gh)) { const ex = entM(gh); if (h.x - ex > 1.5) return [ex, y]; forkJump(h, CAPCOACH(), true); return [h.x, h.y]; }   // 從遠的路線回來：走到入口，坐馬車回王都
   const ex = entX(gh); if (h.x - ex > 1.5) return [ex, y]; forkJump(h, forkX(gh)); return [h.x, h.y]; }
 // 畫面：小路上的他淡出、新地方的他淡入（map.js 畫勇者前呼叫；回傳他自己要乘的透明度）
 function forkFx(h, now){ const F = FORKFX; if (!F) return 1; const a = (now - F.t) / 700; if (a < 0 || a >= 1) { FORKFX = null; return 1; }

@@ -9,6 +9,7 @@ function fixHero(h){
   if (h.wv === 61) { if (h.x > 1827) h.x += 100; if (h.tx > 1827) h.tx += 100; h.wv = 64; }   // v19.64：草原再加寬 100
   if (h.wv === 64) { const mapX = x => { let o0 = VW + 24, n0 = VW + 24; for (let i = 0; i < WSEG.length; i++) { const ow = WSEG_OLD64[i], nw = WSEG[i][2]; if (x < o0 + ow + 14) return x < o0 ? x : n0 + Math.min(x - o0, nw); o0 += ow + 14; n0 += nw + 14; } return x - o0 + n0; }; h.x = mapX(h.x); h.tx = mapX(h.tx); h.wv = 65; }   // v19.65：路線加寬，舊存檔位置跟著挪
   if (h.wv === 65) { if (h.x > 1941) h.x += 200; if (h.tx > 1941) h.tx += 200; h.wv = 67; }   // v19.67：草原再加寬 200
+  if (h.wv === 67) { if (h.x > 2595) h.x += 340; if (h.tx > 2595) h.tx += 340; h.wv = 70; }   // v19.70：王都加寬 340
   h.mem = h.mem || []; h.charms = h.charms || [];
   if (!h.kidWish) h.kidWish = h.goal === 'family' ? 'want' : h.goal === 'dink' ? 'no' : pickKid();
   if (!GOALS[h.goal]) h.goal = V3MAP[h.goal] || pickGoal(h.trait);

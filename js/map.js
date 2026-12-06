@@ -67,13 +67,15 @@ const GX = VD.gate, GY = V_WALK;
 const inVil = h => h.x <= GX + 1.5;
 const RY0 = 136, RY1 = 148;   // v19.59（12/6 14:24 開發者選甲：照草圖 02-03 改成樹腳下一條細路）：勇者和怪物走在細路上；野外勇者和怪物活動的範圍（v17.34：路面縮成和村子一樣 124～150，怪物站在路上）
 // 依序：草原、森林、王都、荒地、礦坑、海岸、雪山、魔王城；越遠越長
-const WSEG = [['z', 0, 630], ['z', 1, 440], ['cap', -1, 140], ['z', 2, 470], ['z', 3, 500], ['z', 4, 530], ['z', 5, 570], ['z', 6, 640]];   // v19.61 草原加寬（02-05）、v19.64 再加寬放草藥田、v19.65 每條路線加寬 180、v19.67（開發者 16:01 選甲）草原再加寬 200，農田和岔路口中間一片打怪區
+const WSEG = [['z', 0, 630], ['z', 1, 440], ['cap', -1, 480], ['z', 2, 470], ['z', 3, 500], ['z', 4, 530], ['z', 5, 570], ['z', 6, 640]];   // v19.61 草原加寬（02-05）、v19.64 再加寬放草藥田、v19.65 每條路線加寬 180、v19.67（開發者 16:01 選甲）草原再加寬 200，農田和岔路口中間一片打怪區   // v19.70：王都加寬（城堡、兩棟皇室房屋、驛站、一台馬車）
 const WSEG_OLD64 = [430, 260, 140, 290, 320, 350, 390, 460];   // 舊存檔換算位置用
 const CAP = { x0:0, x1:0 };
 let WW = VW + 24;
 WSEG.forEach(([t, z, w]) => { const x0 = WW, x1 = WW + w; if (t === 'z') { ZONES[z].rect0 = [x0, RY0, x1, RY1]; Object.defineProperty(ZONES[z], 'rect', { configurable:true, get(){ const c = cellOf(z); return [x0, RY0 + c * DH, x1, RY1 + c * DH]; } }); ZONES[z].map = 'wild'; } else { CAP.x0 = x0; CAP.x1 = x1; } WW = x1 + 14; });   // v19.4：rect 跟著勇者在第幾格往下移
 WW += 40;
-const CARX = CAP.x1 - 24;   // 旅行商隊停在王都出口
+const CARX = CAP.x1 - 24;
+const CAPCOACH = () => CAP.x0 + 440;   // v19.70：王都那台馬車的位置
+let CAPB = null;   // 勇者在馬車旁說要去哪（不存檔）   // 旅行商隊停在王都出口
 const MSPOT_B = { endorse:'stage', variety:'stage', meet:'stage', arena:'arena', trial:'clinic', smith:'smith', coach:'arena', charity:'stage', banquet:'station' };   // 村子裡的事務所任務在哪棟
 const V = { t:0, st:null, x:null, y:V_WALK, mv:false, left:false, inside:null, pk:null, p:0, fa:1, cx:null, tagId:null, tagT:0, exiting:0, wander:null, wait:0, pan:null, panT:0, drag:null, noClick:0 };
 const vilPos = new Map();
@@ -2152,11 +2154,17 @@ function drawWild(now){
   const hr = hourOf(), bm = hr >= 20 || hr < 6 ? (hr >= 23 || hr < 6 ? 'late' : 'night') : 'day', h = H();
   { ctx.fillStyle = '#76a076'; ctx.beginPath(); ctx.moveTo(VW, 100); for (let x = VW, i = 0; x <= WW + 22; x += 22, i++) ctx.lineTo(x, 70 - Math.round(Math.sin(i * .9) * 4 + Math.sin(i * .37 + 1) * 6)); ctx.lineTo(WW + 22, 100); ctx.fill(); }   // v19.59：野外天空下面一排綠色遠山（草圖 02-03、02-05）
   ctx.drawImage(wildGround(), VW, 0, WW - VW, VH);
-  // 王都：城堡、民房、驛站
-  if (CAP.x1 > L && CAP.x0 < R) {   // v17.34：王都換成斜角圖：城堡在後、民房在左前、驛站在右前
-    const put = (nm, left, back) => { const B = ART.bld[nm], wx = Math.round(left + B.ax), gy = V_BASE - 2 - (B.h - 1 - B.ay) - back; drawIso(ctx, nm, wx, gy, bm); return [left + B.w / 2, gy - B.ay]; };
-    const ct = put('cap_castle', CAP.x0 + 20, 6); put('cap_house_0', CAP.x0 - 4, 0); const st = put('cap_station', CAP.x1 - 40, 0);
-    nameTag(ctx, '王都', ct[0], ct[1] - 2, 'hero'); nameTag(ctx, '驛站', st[0], st[1] - 2, 'npc'); }
+  // v19.70（開發者 16:19 草圖_王都＋「馬車一輛就好，要去哪就跳出對話泡泡說要去哪裡」）：王都＝天空、灰色城牆、石板路；左邊「王都」路牌（入口）、紅色皇室房屋、城堡、藍色皇室房屋、驛站、一台馬車
+  if (CAP.x1 + 14 > L && CAP.x0 < R) { const a = CAP.x0, b = CAP.x1 + 14, G = RY1, put = (nm, x, sc) => { const F = BFRONT[nm], im = BFIMG[nm]; if (!F || !im || !im.complete) return; const w = F[0] * (sc || 1), hh = F[1] * (sc || 1); ctx.drawImage(im, Math.round(x), Math.round(G - 2 - hh), Math.round(w), Math.round(hh)); };
+    ctx.fillStyle = VC.sky1; ctx.fillRect(a, -2000, b - a, 2000 + G - 50);
+    ctx.fillStyle = '#b0aaa0'; ctx.fillRect(a, G - 50, b - a, 44); for (let x = a; x < b; x += 12) ctx.fillRect(x, G - 56, 6, 6);   // 城牆
+    ctx.fillStyle = '#969088'; ctx.fillRect(a, G - 50, b - a, 1); ctx.strokeStyle = '#a19b92'; ctx.lineWidth = 1; for (let y = G - 44; y < G - 8; y += 8) for (let x = a + ((y / 8 | 0) % 2) * 8; x < b; x += 16) ctx.strokeRect(x + .5, y + .5, 14, 6);
+    ctx.fillStyle = VC.st; ctx.fillRect(a, G - 8, b - a, 14); ctx.fillStyle = VC.st2; for (let y = G - 5; y < G + 6; y += 5) for (let x = a + ((y / 5 | 0) % 2) * 5; x < b; x += 10) ctx.fillRect(x, y, 7, 1);   // 石板路
+    ctx.fillStyle = WC.ol; ctx.fillRect(a, G + 6, b - a, 2); ctx.fillStyle = '#786f66'; ctx.fillRect(a, G + 8, b - a, 3 * DH + 60); ctx.strokeStyle = '#645c54'; for (let y = G + 12; y < G + 3 * DH + 60; y += 8) for (let x = a + ((y / 8 | 0) % 2) * 10; x < b; x += 20) ctx.strokeRect(x + .5, y + .5, 18, 6);   // 地基石
+    const sg = rideCanvas('sign', 'wild'); ctx.drawImage(sg, a + 6, G - sg.height); nameTag(ctx, '王都', a + 14, G - sg.height - 6, 'hero');
+    put('redhouse', a + 30); put('castle', a + 117); put('bluehouse', a + 228); put('coachstop', a + 314); nameTag(ctx, '驛站', a + 356, G - 70, 'npc');
+    const co = rideCanvas('coach_0', 'ride'); ctx.drawImage(co, Math.round(CAPCOACH() - co.width / 2), G + 2 - co.height);   // 一台馬車
+    if (CAPB && performance.now() - CAPB.t < 1600 && h && !heroHidden(h)) ENC_BUB = [CAPB.text, h.x, h.y, 24]; }
   ZONES.forEach((Z, z) => { const [x0, , x1] = Z.rect; if (x1 < L || x0 > R) return;
     drawZoneBack(z, x0, x1, bm); if (typeof drawUnder === 'function') drawUnder(z, now, L, R);
     // 路標（還沒開放的區域：名字寫在柵欄上方，不立路標）
@@ -2214,7 +2222,7 @@ function mtFix(mt){ const fix = o => { if (!o || !ZONES[o.z]) return; const R = 
 const UPH = { walk:160, horse:400, coach:700 };   // 每小時走幾個世界單位（草原入口走路約 1 小時）
 const MODE_N = { walk:'走路', horse:'騎馬', coach:'坐驛馬車', tele:'用傳送陣' };
 const COACH_FARE = 20, TELE_FEE = 150, HORSE_PRICE = 600, HORSE_FEED = 15;
-const COACH_A = () => GX, COACH_B = () => CAP.x1 - 28;   // 驛馬車：村口 ↔ 王都驛站
+const COACH_A = () => GX, COACH_B = () => CAPCOACH();   // 驛馬車：村口 ↔ 王都驛站
 const teleOpen = () => stageOf() >= 3;   // 事務所到「王國」階段才有傳送陣
 // 勇者自己挑交通工具
 function pickMode(h, fromX, toX){
