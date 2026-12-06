@@ -1786,3 +1786,21 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .mcl { border:3px solid #3f2631; border-image:none; border-radius:4px; background:#fde8cf; box-shadow:0 3px 0 #a8949a; } #app .sb .mcl.e { opacity:1; background:#ece2bf; box-shadow:none; }
 #app .sb .mcn { right:-6px; bottom:-6px; min-width:46%; box-sizing:border-box; text-align:center; padding:1px 4px; font-size:11px; font-weight:normal; line-height:12px; color:#3f2631; background:#fffdf7; border:2px solid #3f2631; border-radius:6px; box-shadow:0 2px 0 #a8949a; }
 #app .sb .mnote.wk { background:#fff6c8; color:#8a5a3c; font-size:12px; line-height:1.9; padding:6px 10px; }
+/* v20.00 倉庫 → 藥水：照定案草圖 06-02 甲（身上淡黃框、白格；木頭藥水櫃深咖啡、淺橘隔板、有貨米色格／沒貨深米色格；做藥水白框、黃鈕；小卡白表格） */
+#app .sb .pcar, #app .sb .pcab, #app .sb .pbrew { border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; }
+#app .sb .pcar { background:#fff6c8; padding:8px; } #app .sb .pcf small { color:#3f2631; font-size:13px !important; }
+#app .sb .pcc { background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; padding:6px 2px !important; }
+#app .sb .pcc small { font-size:12px !important; color:#3f2631; }
+#app .sb .pcab { background:#a0663c; padding:8px 8px 0; } #app .sb .pct { text-align:center; color:#fff3d6; font-size:13px; margin-bottom:4px; }
+#app .sb .pcr { border-bottom:8px solid #e8a874; padding:8px 0; gap:10px; } #app .sb .pcr > b { color:#fff3d6; font-weight:normal; font-size:15px; }
+#app .sb .pbx { background:#fdf0d8; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 rgba(63,38,49,.45); min-height:56px; justify-content:center; padding:6px 2px; }
+#app .sb .pbx.dim { background:#c8a27c; } #app .sb .pbx.dim img { opacity:1; filter:brightness(.55); }
+#app .sb .pbx small { color:#8a5a3c; font-size:12px; right:6px; top:3px; }
+#app .sb .pbrew { background:#fffdf7; } #app .sb .pbrew .mu { color:#8a5a3c; }
+#app .sb .pbrew .smz button { background:#fde8cf; border:3px solid #3f2631; border-image:none; border-radius:6px; color:#3f2631; } #app .sb .pbrew .smz button.g { background:#a8c8f0; color:#3f2631; }
+#app .sb .pbrew .au { background:#f8c844; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; color:#3f2631; }
+#mission .pcd .mci { border:3px solid #3f2631; border-image:none; border-radius:6px; background:#fffdf7; box-shadow:0 3px 0 #a8949a; filter:none; }
+#mission .pcd .mu { color:#8a5a3c; }
+#mission .pctb { background:#fff; border:3px solid #3f2631; border-image:none; border-radius:8px; filter:none; } #mission .pctb > div + div { border-top:0; } #mission .pctb span { color:#8a5a3c; }
+#mission .mcb #pcG { background:#f8c844; } #mission .mcb #pcN { background:#fde8cf; }
+#mission .mcb #pcG, #mission .mcb #pcN { border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; }
