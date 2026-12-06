@@ -1673,3 +1673,5 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .cline .clr.me .ct { text-align:right; }
 #app .cline .clr .cpad { width:32px; flex:none; }
 #app .cline .clr .cdot, #app .cline .clr .tri { margin-top:9px; }
+/* v19.56（開發者 12/6 14:14「經紀人的回答不用頭像，但需要字體換色」）：經紀人那句不放小圖示，字改藍色（名字照舊金色） */
+#app .cline .clr.me .ct { color:#2f5d8f; }
