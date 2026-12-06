@@ -238,8 +238,8 @@ function agWinUpd(){ let w = $('agwin'); const o = S && S.agOut;
   const me = `<div class="agsc"><canvas class="agme" width="100" height="54"></canvas></div>`;   // v20.34（開發者「畫建築內部加上客戶」）：整格都是室內場景
   const he = `<div class="aghe"><b>${esc(h.name)}</b><small>${esc(($('act') && $('act').textContent) || '')}</small><small>體力 ${Math.round(h.sta)}・血量藥水 ${(h.pots || 0) + (h.potM || 0) + (h.potL || 0)}</small></div>`;
   w.hidden = false; const big = $('agbig'); big.hidden = !S.agSwap;
-  const key = [o.k, o.a, left, S.agSwap, S.agSwap ? h.sta | 0 : 0, S.agSwap ? $('act') && $('act').textContent : ''].join('|'); if (w._k === key) return; w._k = key;
-  w.innerHTML = S.agSwap ? `<span class="agwt">${esc(h.name)}</span>${he}<span class="agwf">點這裡換回來</span>` : `<span class="agwt">${esc(agName())}：${esc(what)}</span>${me}<span class="agwf">還要 ${left}回村</span>`;
+  const key = [o.k, o.a, left, agPhaseTxt(o), S.agSwap, S.agSwap ? h.sta | 0 : 0, S.agSwap ? $('act') && $('act').textContent : ''].join('|'); if (w._k === key) return; w._k = key;
+  w.innerHTML = S.agSwap ? `<span class="agwt">${esc(h.name)}</span>${he}<span class="agwf">點這裡換回來</span>` : `<span class="agwt">${esc(agName())}：${esc(what)}</span>${me}<span class="agwf">${esc(agPhaseTxt(o))}・還要 ${left}</span>`;
   big.innerHTML = S.agSwap ? `<div class="agbt pb ns">${esc(agName())}在${o.k === 'class' ? '上課' : esc(BIZ[o.k].at)}・${esc(what)}，還要 ${left}回村</div>${me}` : '';
   agAnim(); }
 // v20.34（開發者「畫建築內部加上客戶」）：小窗是那個地方的室內（用勇者小窗格同一套房間圖），客戶站在右邊；
@@ -259,18 +259,38 @@ function agBub(g, bx, by, kind, p){ g.fillStyle = '#3f2631'; g.fillRect(bx - 1, 
   if (kind === 'book') { g.fillStyle = '#8a5a3c'; g.fillRect(bx + 3, by + 2, 3, 4); g.fillRect(bx + 7, by + 2, 3, 4); g.fillStyle = '#3f2631'; g.fillRect(bx + 6, by + 2, 1, 4); }
   else if (kind === 'note') { g.fillStyle = '#d8402e'; g.fillRect(bx + 7, by + 1, 1, 5); g.fillRect(bx + 8, by + 1, 2, 1); g.fillRect(bx + 5, by + 5, 3, 2); }
   else { g.fillStyle = '#3f2631'; const n = 1 + Math.floor(p / 400) % 3; for (let i = 0; i < n; i++) g.fillRect(bx + 3 + i * 3, by + 4, 2, 2); } }
-function agAnim(){ const o = S && S.agOut; if (!o) return; const t = performance.now(), p = t % 6000, cls = o.k === 'class';
+// v20.35（開發者「像勇者一樣：從事務所走出來 → 前往那地點（村子以外一律搭馬車，要有馬車在走的畫面）→ 到達、進建築、坐在椅子上對話 → 離開走回事務所，回到事務所才算真的回來」）
+//   整趟照出門到回來的時間分段（回來的時間點＝走進事務所的那一刻）；建築內靠擺設辨識
+const AG_FAC = {}; function agFac(k){ const F = BFRONT[k]; if (!F) return null; let im = AG_FAC[k]; if (!im) { im = AG_FAC[k] = new Image(); im.src = F[2]; } return im.complete && im.naturalWidth ? im : null; }
+function agDest(o){ return o.k === 'class' ? (o.sk === 'yan' ? 'temple' : o.sk === 'ren' ? 'tavern' : 'guild') : BIZ[o.k].img; }
+function agPhase(o){ const far = o.k !== 'class' && BIZ[o.k] && BIZ[o.k].go > 0, d = Math.max(.01, o.d || 1), f = clamp(1 - (o.back - bzNow()) / d, 0, 1);
+  const P = far ? [['office', .05], ['stop', .06], ['coach', .16], ['arrive', .06], ['in', .34], ['arrive_b', .06], ['coach_b', .16], ['stop_b', .06], ['office_b', .05]]
+    : [['office', .07], ['street', .13], ['in', .6], ['street_b', .13], ['office_b', .07]];
+  let a = 0; for (const [k, w] of P) { if (f < a + w || k === 'office_b') return { k, q:clamp((f - a) / w, 0, 1), far }; a += w; } }
+function agPhaseTxt(o){ const ph = agPhase(o), at = o.k === 'class' ? '上課的地方' : BIZ[o.k].n, k = ph.k.replace('_b', ''), back = ph.k.endsWith('_b');
+  return k === 'office' ? (back ? '走進事務所' : '走出事務所') : k === 'stop' ? (back ? '下了馬車，走回事務所' : '走去搭馬車') : k === 'coach' ? (back ? '搭馬車回村子' : '搭馬車去' + at) : k === 'arrive' ? (back ? '走回馬車' : '到了，走去' + at) : k === 'street' ? (back ? '走回事務所' : '走去' + at) : o.k === 'class' ? '在上課' : '坐下來談事情'; }
+function agMe(g, x, kind, t, expr, left){ const c = kenCanvas(ME_LOOK, kind, kind === 'walk' ? Math.floor(t / 160) % 4 : 0, expr || 'normal'); g.save(); if (left) { g.translate(Math.round(x) * 2, 0); g.scale(-1, 1); } g.drawImage(c, Math.round(x) - 24, 48 - KEN_FOOT, KEN_W, KEN_H); g.restore(); }
+function agSky(g, t, dark){ g.fillStyle = dark ? '#2a2f4a' : '#8fb7c8'; g.fillRect(0, 0, 100, 40); g.fillStyle = dark ? '#3c5030' : '#7a9a4a'; g.fillRect(0, 36, 100, 18); g.fillStyle = dark ? '#6a5a40' : '#c9a466'; g.fillRect(0, 42, 100, 9); }
+function agFront(g, k, x, dark){ const im = agFac(k); if (!im) return; const F = BFRONT[k], hh = 40, w = F[0] * hh / F[1]; g.save(); if (dark) g.filter = 'brightness(.55)'; g.drawImage(im, Math.round(x - w / 2), 44 - hh, Math.round(w), hh); g.restore(); }
+function agAnim(){ const o = S && S.agOut; if (!o || !(o.d > 0)) return; const t = performance.now(), ph = agPhase(o), q = ph.q, back = ph.k.endsWith('_b'), k = ph.k.replace('_b', ''), cls = o.k === 'class', night = o.k === 'under';
   document.querySelectorAll('#agwin:not([hidden]) .agme, #agbig:not([hidden]) .agme').forEach(c => { try {
     const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 100, 54);
-    const who = agScene(g, o, t), cx = 72;
-    if (who) agRM(g, who, cx, who === 'hooded' ? 46 : 47);
-    const walk = !cls && p < 2400, x = walk ? -10 + (p / 2400) * 62 : 52;
-    g.drawImage(kenCanvas(ME_LOOK, walk ? 'walk' : 'idle', walk ? Math.floor(t / 160) % 4 : 0, p > 5000 ? 'happy' : 'normal'), Math.round(x) - 24, 48 - KEN_FOOT, KEN_W, KEN_H);
-    if (walk) return;
-    if (cls) { agBub(g, Math.round(x) - 6, 14, 'book', p); return; }
-    if (p > 5000) { agBub(g, Math.round(x) - 6, 14, 'note', p); if (who) agBub(g, cx + 2, 10, 'note', p); }
-    else if (Math.floor((p - 2400) / 1300) % 2 === 0) { if (who) agBub(g, cx + 2, 10, 'dots', p); }
-    else agBub(g, Math.round(x) - 6, 14, 'dots', p);
+    if (k === 'office') {   // 事務所裡：從桌子走到右邊門口出去（回來就反過來）
+      agRM(g, 'bg_office', 0, 54); const x = back ? 108 - q * 70 : 38 + q * 70; agMe(g, x, q > .97 && back ? 'idle' : 'walk', t, back && q > .9 ? 'happy' : 'normal', back); return; }
+    if (k === 'street' || k === 'stop' || k === 'arrive') {   // 外面：走到那棟的門口進去（回程從門口出來往左走）
+      const dest = k === 'stop' ? 'coachstop' : agDest(o), dark = night && k !== 'stop'; agSky(g, t, dark); agFront(g, dest, 76, dark);
+      if (k === 'arrive') drawRideSpr(g, 'coach_0', 18, 49, true);   // 馬車停在左邊
+      const x = back ? 76 - q * 90 : -10 + q * 86; g.globalAlpha = back ? clamp(q * 6, 0, 1) : clamp((1 - q) * 6, 0, 1); agMe(g, x, 'walk', t, 'normal', back); g.globalAlpha = 1; return; }
+    if (k === 'coach') {   // 馬車在路上走：地面往後跑、馬車上下晃
+      agSky(g, t, false); g.fillStyle = '#5f7f3a'; const sp = (t / 12) % 100; for (let i = 0; i < 6; i++) { const xx = back ? (i * 20 + sp) % 120 - 10 : 110 - (i * 20 + sp) % 120; g.fillRect(Math.round(xx), 38 + (i % 2) * 2, 3, 2); g.fillStyle = '#a88a50'; g.fillRect(Math.round(xx) + 6, 46 + (i % 3), 4, 1); g.fillStyle = '#5f7f3a'; }
+      drawRideSpr(g, 'coach_' + (Math.floor(t / 170) % 4), 50, 49 - (Math.floor(t / 340) % 2), back); return; }
+    // 建築裡面：走進來 → 坐在椅子上，跟客戶輪流冒泡泡 → 談完開心 → 起身往左走出去
+    const p = t % 6000, who = agScene(g, o, t), cx = 72; if (who) agRM(g, who, cx, who === 'hooded' ? 46 : 47);
+    if (q < .06 || q > .94) { const x = q < .06 ? -10 + q / .06 * 58 : 48 - (q - .94) / .06 * 58; agMe(g, x, 'walk', t, 'normal', q > .94); return; }
+    agRM(g, 'stool', 44, 50); agMe(g, 50, 'crouch', t, q > .85 ? 'happy' : 'normal');
+    if (cls) { agBub(g, 44, 14, 'book', p); if (who) agBub(g, cx + 2, 10, 'dots', p); return; }
+    if (q > .85) { agBub(g, 44, 14, 'note', p); if (who) agBub(g, cx + 2, 10, 'note', p); }
+    else if (Math.floor(p / 1500) % 2 === 0) { if (who) agBub(g, cx + 2, 10, 'dots', p); } else agBub(g, 44, 14, 'dots', p);
   } catch (e) {} }); }
 setInterval(() => { try { agAnim(); } catch (e) {} }, 120);
 setInterval(() => { try { if (S) agWinUpd(); } catch (e) {} }, 1000);
