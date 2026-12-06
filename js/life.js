@@ -119,13 +119,14 @@ function dqAsk(h, slot){
   const pool = DQ.filter(q => q[slot] && (() => { try { return q.c(h); } catch (e) { return false; } })());
   if (!pool.length) return false;
   const q = pool[Math.floor(Math.random() * pool.length)];
-  ask('daily', q.t(h), q.o, { id:q.id }, 1); return true;
+  ask('daily', typeof dqText === 'function' ? dqText(q, h) : q.t(h), q.o, { id:q.id }, 1); return true;   // v20.51：照個性換問法
 }
 QH.daily = function(i, d){
   const h = H(), q = DQ.find(x => x.id === d.id); if (!q) return;
   const yes = i >= 0, def = typeof q.def === 'function' ? q.def(h) : q.def, k = yes ? i : def;
   if (yes) { if (k === def) adj('trust', 1); else h.dqNo = (h.dqNo || 0) + 1; }   // 答應他想要的（他自己會選的那個）信任 +1；常拒絕他就比較少開口
   try { q.r[k] && q.r[k](h); } catch (e) { console.error(e); }
+  if (typeof dqReact === 'function') dqReact(q, h, k, def, yes);   // v20.51：回答後照個性接一句
 };
 // 一天決定一次：問不問、早上還是收工後
 function dqPlan(h){
