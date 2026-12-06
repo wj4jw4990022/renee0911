@@ -1935,3 +1935,15 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .vsi:disabled span { background:#a0663c; color:#fff3d6; } #app .sb .vsi span b { font-weight:normal; font-size:18px; }
 #app .sb .vsi small { flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; gap:2px; font-size:10px; line-height:1.2; color:#fff3d6; }
 #app .sb .vsi small i { font-style:normal; background:#f8c8d0; color:#b8404e; border:2px solid #3f2631; border-radius:4px; padding:0 4px; font-size:10px; }
+/* v20.14 事務所 → 名聲：照定案草圖 05-04 甲（等級卡淡黃、左邊黃色大等級牌、名聲條；口碑五格選中綠、評語寫在那格上面、五格下面各寫名字；三家名聲條；成就 6×2 有的淡黃、沒有的灰；階梯小卡拿到的淡黃、現在那級亮黃、還沒的白） */
+#app .sb .fmc { background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; } #app .sb .fmc .bzc { color:#8a5a3c; text-align:center; }
+#app .sb .fmlv.fmc { background:#fff6c8; } #app .sb .fmlv b { font-weight:normal; } #app .sb .fmlv small { color:#8a5a3c; }
+#app .sb .fmn { background:#f8c844; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; padding:10px 14px; } #app .sb .fmn b { font-weight:normal; font-size:22px; } #app .sb .fmn small { color:#3f2631; }
+#app .sb .fmb { height:20px; border:3px solid #3f2631; border-radius:3px; background:#ece2bf; } #app .sb .fmb i { background:#f8c844; border-right:2px solid #3f2631; } #app .sb .fmb em { font-style:normal; font-size:12px; line-height:14px; }
+#app .sb .fmr { gap:6px; } #app .sb .fmr i { height:18px; border:3px solid #3f2631; border-radius:3px; background:#ece2bf; } #app .sb .fmr i.on { background:#6cc060; }
+#app .sb .fmw b { font-weight:normal; font-size:16px; text-align:center; white-space:nowrap; margin-top:6px; }
+#app .sb .fmt { display:grid; } #app .sb .fmt small { text-align:center; font-size:10px; color:#8a5a3c; white-space:nowrap; }
+#app .sb .fm3 { margin:6px 0; } #app .sb .fm3 span { color:#3f2631; } #app .sb .fm3 i { height:18px; border:3px solid #3f2631; border-radius:3px; } #app .sb .fm3 b { font-weight:normal; color:#3f2631; }
+#app .sb .fmag span { background:#fde58a; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; } #app .sb .fmag span.off { background:#ddd5c4; }
+#mission .fml { background:#fff; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; } #mission .fml.on { background:#fff6c8; } #mission .fml b { font-weight:normal; } #mission .fml small { color:#8a5a3c; }
+#mission .fml > span { background:#ece2bf; border:3px solid #3f2631; border-image:none; border-radius:4px; filter:none; min-width:34px; text-align:center; } #mission .fml.on > span { background:#f8c844; }
