@@ -1759,3 +1759,4 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mission .alpi { padding:6px; border:3px solid #3f2631; border-radius:6px; background:#fffdf7; margin-bottom:10px; } #mission .alpi img { width:100%; aspect-ratio:120/68; image-rendering:pixelated; display:block; border:3px solid #3f2631; box-sizing:border-box; }
 #mission .alpm { padding:6px 10px; border:3px solid #3f2631; border-radius:8px; background:#fffdf7; } #mission .alpm > div { display:flex; gap:12px; padding:4px 0; font-size:14px; } #mission .alpm span { width:84px; flex:none; text-align:right; color:#8a5a3c; } #mission .alpm b { flex:1; font-weight:normal; }
 #mission .alpb button:not(.au) { background-color:#fde8cf; }
+#app .sb .alc img, #mission .alpi img { image-rendering:auto; }   /* v19.95：照片改大張，縮小顯示用平滑，不用像素放大 */

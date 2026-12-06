@@ -645,8 +645,9 @@ let ALB = null;
 function albLoad(){ if (ALB) return ALB; try { ALB = JSON.parse(localStorage.getItem(ALB_KEY) || '[]'); } catch (e) { ALB = []; } return ALB; }
 function albSave(){ try { localStorage.setItem(ALB_KEY, JSON.stringify(ALB)); } catch (e) { if (ALB.length > 60) { ALB.splice(0, Math.floor(ALB.length / 4)); try { localStorage.setItem(ALB_KEY, JSON.stringify(ALB)); } catch (e2) {} } } }
 function snapNow(){
-  try { const c = document.createElement('canvas'); c.width = 120; c.height = 68; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
-    const sh = cv.width * 68 / 120, sy = Math.max(0, (cv.height - sh) / 2); x.drawImage(cv, 0, sy, cv.width, sh, 0, 0, 120, 68); return c.toDataURL('image/jpeg', .62); } catch (e) { return null; }
+  // v19.95（開發者 12/6「相簿裡的照片很模糊」）：原本 120×68、JPEG 0.62，放到卡片和放大小卡上被拉大變糊 → 改 360×204、0.82，縮小時平滑取樣（不會鋸齒）
+  try { const W = 360, Hh = 204, c = document.createElement('canvas'); c.width = W; c.height = Hh; const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    const sh = cv.width * Hh / W, sy = Math.max(0, (cv.height - sh) / 2); x.drawImage(cv, 0, sy, cv.width, sh, 0, 0, W, Hh); return c.toDataURL('image/jpeg', .82); } catch (e) { return null; }
 }
 function shotTry(txt, score){
   if (offline || !S || !H()) return; const m = S.mShot;
