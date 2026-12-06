@@ -1775,3 +1775,14 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .pmo .pmi { width:34px; height:34px; } #app .sb .pmo small { flex:1; font-size:11px; text-align:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 #mission .pmm { padding:6px 10px; border:3px solid #3f2631; border-radius:8px; background:#fffdf7; } #mission .pmm > div { display:flex; gap:12px; padding:6px 0; font-size:14px; } #mission .pmm span { width:96px; flex:none; text-align:right; color:#8a5a3c; } #mission .pmm b { flex:1; font-weight:normal; }
 #mission .pmn { text-align:center; color:#8a5a3c; margin-top:12px; line-height:1.8; } #mission .pmb button:not(.au) { background-color:#fde8cf; }
+/* v19.98 倉庫 → 素材：照定案草圖 06-01 甲的樣子（白底圓角深框、下緣陰影；格子米色深框、數量白色小牌右下；分類小鈕選中淡藍；說明淡黃） */
+#app .sb .wk { border:3px solid #3f2631; border-image:none; border-radius:8px; background:#fffdf7; box-shadow:0 4px 0 #a8949a; filter:none; margin-bottom:14px; }
+#app .sb .mrow2.wk { padding:6px 8px 6px 14px; } #app .sb .mrow2.wk > .f14 { font-size:13px; color:#8a5a3c; flex:none; }
+#app .sb .mrow2 .mbar { height:20px; border:3px solid #3f2631; border-radius:4px; background:#f3ead2; overflow:hidden; box-sizing:border-box; } #app .sb .mrow2 .mbar i { display:block; height:100%; background:#6cc060 !important; } #app .sb .mrow2 .mbar b { font-weight:normal; color:#3f2631; line-height:14px; }
+#app .sb .mexp { border:3px solid #3f2631; border-image:none; border-radius:6px; background:#fde8cf; box-shadow:0 3px 0 #a8949a; font-size:13px; padding:2px 12px; }
+#app .sb .mcats button { padding:3px 14px; font-size:13px; border:3px solid #3f2631; border-image:none; border-radius:6px; background:#fffdf7; box-shadow:0 3px 0 #a8949a; color:#3f2631; text-shadow:none; }
+#app .sb .mcats button.g { background:#a8c8f0; color:#3f2631; text-shadow:none; }
+#app .sb .mgw { padding:10px; } #app .sb .mgrid { gap:8px; }
+#app .sb .mcl { border:3px solid #3f2631; border-image:none; border-radius:4px; background:#fde8cf; box-shadow:0 3px 0 #a8949a; } #app .sb .mcl.e { opacity:1; background:#ece2bf; box-shadow:none; }
+#app .sb .mcn { right:-5px; bottom:-7px; padding:0 5px; font-size:11px; font-weight:normal; line-height:13px; color:#3f2631; background:#fffdf7; border:2px solid #3f2631; border-radius:4px; }
+#app .sb .mnote.wk { background:#fff6c8; color:#8a5a3c; font-size:12px; line-height:1.9; padding:6px 10px; }

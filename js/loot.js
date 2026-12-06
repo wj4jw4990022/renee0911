@@ -391,10 +391,10 @@ function matView(h){ S.mat = S.mat || {}; const all = matOrder().filter(k => S.m
   const cell = k => `<button class="pb ns mcl" data-b="mt_s_${k}" aria-label="${matName(k)}">${mSet(k).sell ? coin : ''}${matImgTag(k, 44)}<b class="mcn">${fmt(S.mat[k])}</b></button>`;
   const nEmpty = Math.max(0, Math.max(18, Math.ceil(ks.length / 6) * 6) - ks.length);
   const onBody = h.mats ? Object.values(h.mats).reduce((a, b) => a + (b > 0 ? b : 0), 0) : 0;
-  return `<div class="pb ofc mrow2"><span class="f14">倉庫格子</span><span class="pbar mbar"><i style="width:${Math.min(100, all.length / cap * 100)}%;background:var(--ok)"></i><b>${all.length}／${cap}</b></span>${up ? `<button class="pb mexp" data-b="mt_up" ${S.gold < up ? 'disabled' : ''}>擴充 ›<small>${fmt(up)} 金</small></button>` : ''}</div>
-    <div class="mcats">${MCATS.map(([k, n]) => `<button class="pb${MAT_CAT === k ? ' g' : ''}" data-b="mt_c_${k}">${n}</button>`).join('')}</div>
-    <div class="pb ofc"><div class="mgrid">${ks.map(cell).join('')}${'<span class="pb ns mcl e"></span>'.repeat(nEmpty)}</div>${!ks.length ? `<div class="f14 mu" style="text-align:center;margin-top:6px">${all.length ? '這一類還沒有' : '還沒有素材。打怪會掉、路邊會採，勇者回家會放進來'}</div>` : ''}</div>
-    <div class="pb ofc mnote f14">金幣小圖＝可以賣<br>點一格設定：可以賣、留幾個、能不能拿去交委託${onBody ? `<br>${esc(h.name)}身上還帶著 ${onBody} 個，回家會放進來` : ''}</div>`; }
+  return `<div class="pb ns ofc mrow2 wk"><span class="f14">倉庫格子</span><span class="pbar mbar"><i style="width:${Math.min(100, all.length / cap * 100)}%;background:var(--ok)"></i><b>${all.length}／${cap}</b></span>${up ? `<button class="pb ns mexp" data-b="mt_up" ${S.gold < up ? 'disabled' : ''}>擴充 ›<small>${fmt(up)} 金</small></button>` : ''}</div>
+    <div class="mcats">${MCATS.map(([k, n]) => `<button class="pb ns${MAT_CAT === k ? ' g' : ''}" data-b="mt_c_${k}">${n}</button>`).join('')}</div>
+    <div class="pb ns ofc wk mgw"><div class="mgrid">${ks.map(cell).join('')}${'<span class="pb ns mcl e"></span>'.repeat(nEmpty)}</div>${!ks.length ? `<div class="f14 mu" style="text-align:center;margin-top:6px">${all.length ? '這一類還沒有' : '還沒有素材。打怪會掉、路邊會採，勇者回家會放進來'}</div>` : ''}</div>
+    <div class="pb ns ofc mnote wk">金幣小圖＝可以賣<br>點一格設定：可以賣、留幾個、能不能拿去交委託${onBody ? `<br>${esc(h.name)}身上還帶著 ${onBody} 個，回家會放進來` : ''}</div>`; }
 function matCard(k){ const n = (S.mat || {})[k] || 0, st = mSet(k), sellN = Math.max(0, n - st.keep), req = (S.mreq || []).find(q => q.k === k && q.until > S.day);
   const set = (key, v) => { S.matSet = S.matSet || {}; S.matSet[k] = Object.assign(mSet(k), { [key]:v }); matCard(k); renderAll(); };
   openPop(`<div class="mcd"><span class="pb ns mci">${matImgTag(k, 64)}</span><div><b class="f16">有 ${fmt(n)} 個・${{ common:'常見', rare:'少見', gath:'採集', elite:'精英魔王', scroll:'卷軸', proc:'加工品' }[matKind(k)]}</b><div class="f14 mu">${matSrc(k)}</div></div></div>
