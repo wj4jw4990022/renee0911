@@ -98,6 +98,7 @@ function thFin(){ const F = DR.ctx.fin, h = H();
   const q = F.q; if (S.q !== q) return bigClose();
   const go = () => { const hs = typeof HINT !== 'undefined' && HINT[q.key] ? HINT[q.key](q.data || {}, h) : null, lv = h.trust >= 70 ? 2 : h.trust >= 40 ? 1 : 0;
     $('thSub').onclick = null; const tp = $('thSub').querySelector('.thTap'); if (tp) tp.textContent = '';
+    if (q.key === 'scandal' && typeof scCluesHTML === 'function' && q.data && q.data.si != null && !$('thea').querySelector('.scCw')) { const c = document.createElement('div'); c.className = 'scCw'; c.innerHTML = scCluesHTML(q.data, h); $('thea').appendChild(c); }   // v20.54：你打聽到的
     $('thOpts').innerHTML = q.opts.map((o, i) => `<button class="pb thO" data-o="${i}">${esc(o)}${hs && lv && hs[lv - 1][i] ? `<small class="${lv === 2 ? 'cg' : 'co'}" style="display:block">${esc(hs[lv - 1][i].replace(/他/g, pron(h)))}</small>` : ''}</button>`).join('');
     $('thOpts').querySelectorAll('[data-o]').forEach(b => b.onclick = () => { $('thOpts').innerHTML = ''; if (S.q !== q) return bigClose();
       const last = S.msgs[S.msgs.length - 1]; evShown = q; answer(+b.dataset.o); save();
@@ -107,6 +108,8 @@ function thFin(){ const F = DR.ctx.fin, h = H();
 // 舊問答 → 劇場：key 對到哪一種大事、先演幾輪台詞
 const TALK_OF = { cut:[4, 1], retire:[5, 1], job:[7, 1], reveal:[15, 0], rvPoach:[14, 1], love:[20, 1], propose:[21, 1], family:[22, 0], scandal:[25, 1] };
 function bigAsk(q){ const m = TALK_OF[q.key]; if (!m || DR || offline || S.agOut || !BIGT[m[0]]) return false;
+  if (q.key === 'scandal' && typeof scEvent === 'function' && q.data && q.data.si != null) { const h = H(); BIGT.sc = scEvent(q.data, h); bigOpen('sc', { fin:{ q }, pre:1, v:{}, flags:[] }); if (!DR) return false;   // v20.54：醜聞先看報紙，他的話照這則醜聞講
+    DR.said = 1; const nw = document.createElement('div'); nw.className = 'scOv'; nw.innerHTML = scNewsHTML(q.data, h) + '<div class="scTap">點一下聽他怎麼說 ▾</div>'; nw.onclick = () => nw.remove(); $('thea').appendChild(nw); return true; }
   const nn = id => ((S.npcs || []).find(n => n.id === id) || {}).name, d = q.data || {}, v = {};
   if (d.id && nn(d.id)) v.人 = nn(d.id);
   bigOpen(m[0], { fin:{ q }, pre:m[1], v, flags:q.key === 'reveal' ? ['你找他'] : [] }); return !!DR; }

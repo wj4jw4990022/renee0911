@@ -1061,9 +1061,10 @@ function evPage(){
       <div class="pb evdue"${TIPA('時間', '還能想多久', '過了這幾個月沒回答，' + pron(h) + '會自己決定')}>${IC('時間', 2)}<b>剩 ${Math.max(0, q.until - S.day) + 1} 月</b></div>
       <canvas id="evFig" width="90" height="78" aria-label="${esc(h.name)}"></canvas></div>
     <div class="evb">
-      ${q.key === 'scandal' && q.data && q.data.head ? `<div class="pb ns evnews"${TIPA('近況', '報紙', '外面現在在傳的事')}>${IC('近況', 2)}<b>${esc(q.data.head)}${q.data.leak ? '。而且有人爆料你花錢壓新聞' : ''}</b></div>` : ''}
+      ${q.key === 'scandal' && q.data && q.data.si != null && typeof scNewsHTML === 'function' ? scNewsHTML(q.data, h) : q.key === 'scandal' && q.data && q.data.head ? `<div class="pb ns evnews"${TIPA('近況', '報紙', '外面現在在傳的事')}>${IC('近況', 2)}<b>${esc(q.data.head)}${q.data.leak ? '。而且有人爆料你花錢壓新聞' : ''}</b></div>` : ''}
       <div class="pb ns evbox">${sys0 ? '' : `<span class="evn">${esc(h.name)}</span>`}<div>${esc(sys0 ? q.text.replace(/^（|）$/g, '') : q.text)}</div></div>
       ${hs ? `<div class="evh"><span class="num s"${TIPA('信任', trustTxt(h), '信任 40 以上才會說後果，70 以上會說清楚' + (q.key === 'scandal' ? '；90 以上看得出他是不是在說謊' : ''))}>${IC('信任', 2)}</span><span class="mu f14">${q.key === 'scandal' && q.data && q.data.att === 'unfair' && h.trust >= 90 ? (q.data.fake ? '他看起來是真的冤枉' : '他眼神有點閃躲') : ['看不出後果', '只透露大概', '把話說清楚了'][lv]}</span></div>` : ''}
+      ${q.key === 'scandal' && q.data && q.data.si != null && typeof scCluesHTML === 'function' ? scCluesHTML(q.data, h) : ''}
       <div class="evo">${q.opts.map((o, i) => `<button class="pb au opt2" data-ea="${i}"><b>${esc(o)}</b>${hs && lv && hs[lv - 1][i] ? `<small class="${lv === 2 ? 'cg' : 'co'}">${esc(hs[lv - 1][i].replace(/他/g, pron(h)))}</small>` : ''}</button>`).join('')}</div>
       <div class="qtime evq"${TIPA('時間', '限時回答', `時間到了，${pron(h)}會自己決定`)}>${IC('時間', 2)}<span class="pbar"><i id="evBar" style="width:${rem / tot * 100}%"></i></span><b id="evCd">${Math.ceil(rem / 1000)} 秒</b></div>
       <button class="pb ns evl" id="evLater">晚點再回答</button></div>`;
@@ -1537,7 +1538,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v20.53</div>`;
+    html += `<div class="stFoot">勇者經紀人 v20.54</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });

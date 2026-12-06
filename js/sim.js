@@ -1190,6 +1190,7 @@ function scLine(h, k, att, fake){
   return pickS(['又不是我的錯！', '報紙只寫了一半……', '那些記者根本沒問過我'].concat(SC_UNFAIR[k] || [], fake ? ['我根本沒做這種事！', '這是誰編的？那天我人根本不在那裡'] : [])); }
 function revealScandal(k, leak, fake, ai = 0){
   const h = H(), sc = SCANDALS.find(x => x.k === k); if (!sc) return; if (!fake) h.misDay = S.day; S.scN = (S.scN || 0) + 1;
+  const ugT = k === 'ug' ? h.ugExpT : null, si = typeof scPick === 'function' ? scPick(k) : null, st = si != null ? scStory({ k, si, ai, ugT, fake }, h) : null;   // v20.54：醜聞挑一則有經過的報導
   const rp = npc('reporter'), rpm = rp && rp.alive ? (rp.aff >= 50 ? .7 : rp.aff < 15 ? 1.25 : 1) : 1;
   const hit = Math.round(sc.fame * (1 + rkx() * .3) * (leak ? 1.8 : 1) * rpm);
   addFame(-hit); h.scandals = (h.scandals || 0) + 1; yr().sc++;
@@ -1197,11 +1198,12 @@ function revealScandal(k, leak, fake, ai = 0){
   if (k === 'ug') { infamyAdd(8, '地下的事曝光', true); h.ugExpT = null; }   // v19.21：地下相關加惡名
   if (typeof bzS === 'function') ['guild', 'noble', 'mer'].forEach(c => { try { const b = bzS(c); b.a = Math.max(0, b.a - 3); } catch (e) {} });   // 正派客戶交情小掉
   adj('mood', -Math.round(hx(h, 'H') * 10)); adj('stress', Math.round(hx(h, 'H') * 8));   // 敏感的特別受傷
-  ev('bad', leak ? '醜聞（壓不住了）' : '醜聞', `${sc.t(h)}${leak ? '。而且有人爆料你花錢壓新聞' : ''}，事務所名聲 -${hit}`);
+  ev('bad', leak ? '醜聞（壓不住了）' : '醜聞', `${st ? `《勇者週報》：${st.head}` : sc.t(h)}${leak ? '。而且有人爆料你花錢壓新聞' : ''}，事務所名聲 -${hit}`);
   logLife(`爆出醜聞：${sc.n}`);
   const cost = 300 + rkx() * 300;
   const att = leak ? 'sorry' : scAtt(h, k, fake);
-  ask('scandal', leak ? '……老闆，對不起，又上新聞了' : scLine(h, k, att, fake), [`讓${pron(h)}公開道歉`, `花 ${fmt(cost)} 金壓新聞`, '公開和他切割', '力挺到底'].concat(fake ? [`告${S.rivals[ai].n}誹謗`] : []), { hit, cost, k, head:sc.t(h), leak:leak ? 1 : 0, att, fake:fake ? 1 : 0, ai }, 2);   // v19.21：被抹黑時多一個「告誹謗」
+  const d0 = { k, si, ai, ugT, fake:fake ? 1 : 0, att, leak:leak ? 1 : 0 };
+  ask('scandal', st ? scOpen(d0, h) : leak ? '……老闆，對不起，又上新聞了' : scLine(h, k, att, fake), [`讓${pron(h)}公開道歉`, `花 ${fmt(cost)} 金壓新聞`, '公開和他切割', '力挺到底'].concat(fake ? [`告${S.rivals[ai].n}誹謗`] : []), { hit, cost, k, head:st ? st.head : sc.t(h), leak:leak ? 1 : 0, att, fake:fake ? 1 : 0, ai, si, ugT }, 2);   // v19.21：被抹黑時多一個「告誹謗」
 }
 function closeMission(){ clearInterval(mTimer); $('mission').classList.remove('on'); S.paused = false; mHold = 0; }
 function startMission(o){

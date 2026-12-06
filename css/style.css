@@ -1,7 +1,7 @@
 /* 字型：俐方體11號（Cubic 11，SIL OFL，見 fonts/Cubic_11-OFL.txt） */
 @font-face { font-family:'Cubic11'; src:url('../fonts/Cubic_11.woff2') format('woff2'); font-display:swap; }   /* 地圖上的小字（canvas）還用這個 */
 /* v17.74 介面字型：jf open 粉圓 2.0（SIL OFL，見 fonts/jf-openhuninn-OFL.txt；子集由 tools/font_subset.py 產生） */
-@font-face { font-family:'Huninn'; src:url('../fonts/jf-openhuninn-2.0-sub.woff2?v=20.53') format('woff2'); font-display:swap; }
+@font-face { font-family:'Huninn'; src:url('../fonts/jf-openhuninn-2.0-sub.woff2?v=20.54') format('woff2'); font-display:swap; }
 /* 孤勇者 樣式 */
 :root { --bg:#f3e0b2; --panel:#fbf0d2; --panel2:#fbf0d2; --line:#b08a55; --text:#3b2616; --muted:#7a5a3a; --gold:#f2c14e; --green:#6fcf97; --red:#ff7b7b; --orange:#ffb347; --blue:#59a8ff; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }   /* v17.21：雙點擊不縮放 */
@@ -2056,3 +2056,18 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .agwin .agsc, #app .agbig .agsc { padding:0; background:#3b2616; }
 #app .agwin .agme, #app .agbig .agme { position:static; display:block; width:100%; height:auto; aspect-ratio:100 / 54; image-rendering:pixelated; }
 #app .agbig .agme { width:min(80vw, 360px); }
+/* v20.54 醜聞的報紙、你打聽到的 */
+.scN { background:#f3ead6; border:3px solid #3f2631; border-radius:4px; box-shadow:inset 0 -4px 0 #e0d2b4, 0 3px 0 rgba(63,38,49,.55); padding:8px 12px 10px; color:#3f2631; text-align:left; }
+.scM { display:flex; justify-content:space-between; align-items:baseline; border-bottom:2px solid #3f2631; padding-bottom:3px; margin-bottom:6px; }
+.scM b { font-size:15px; font-weight:400; } .scM small { font-size:11px; color:#7a4e2c; }
+.scH { font-size:18px; line-height:1.35; margin-bottom:6px; }
+.scB { font-size:14px; line-height:1.6; margin-bottom:6px; }
+.scW { font-size:13px; line-height:1.5; color:#5a3a2a; padding-left:8px; border-left:3px solid #c9a878; margin-bottom:3px; }
+.scW.scX { color:#9a2433; border-left-color:#9a2433; }
+.scBy { font-size:11px; color:#7a4e2c; text-align:right; margin-top:4px; }
+.scOv { position:absolute; inset:0; z-index:5; display:flex; flex-direction:column; justify-content:center; gap:10px; padding:0 22px; background:rgba(30,18,12,.6); zoom:var(--z, 1); }
+.scTap { font-size:13px; color:#fff6e8; text-align:center; text-shadow:0 1px 0 #3f2631; }
+.scC { background:#fff6e8; border:3px solid #3f2631; border-radius:4px; padding:6px 12px; font-size:13px; line-height:1.55; color:#3f2631; text-align:left; }
+.scC b { display:block; font-size:12px; font-weight:400; color:#7a4e2c; margin-bottom:2px; }
+#thea .scCw { position:absolute; left:22px; right:22px; top:calc(78px + env(safe-area-inset-top)); zoom:var(--z, 1); }
+#evp .scN, #evp .scC { margin-bottom:8px; }
