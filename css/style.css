@@ -1819,3 +1819,15 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 /* v20.03（開發者 12/6「看不見寶箱的數量」）：×數字被右邊那個箱子蓋住 → 有數字的箱子右邊留位置；左邊說明不換行、不加粗 */
 #app .sb .csb { gap:14px; } #app .sb .csx.cm { margin-right:20px; } #app .sb .csx b { right:-20px; bottom:2px; font-size:13px; z-index:1; }
 #app .sb .csl { width:84px; } #app .sb .csl small { white-space:nowrap; font-weight:normal; font-size:10px; } #app .sb .csx small { font-weight:normal; }
+/* v20.04 倉庫 → 鐵匠：照定案草圖 06-05 甲（打造／強化淡橘、選中淡藍；部位格白、選中淡黃；地區鈕白、選中淡藍、缺的米色；配方格淡綠／淡粉／淡黃深框；機會條白底；卷軸卡白、選中淡藍、沒有的米色；大鈕黃色） */
+#app .sb .smv button { background:#fde8cf; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; } #app .sb .smv button.g { background:#a8c8f0; color:#3f2631; }
+#app .sb .sms button { background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; } #app .sb .sms button.g { background:#fbe7a0; }
+#app .sb .smf { background:#f8c844; border-radius:4px; font-weight:normal; color:#3f2631; }
+#app .sb .smz button { background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:6px; filter:none; box-shadow:0 3px 0 #a8949a; } #app .sb .smz button.g { background:#a8c8f0; color:#3f2631; } #app .sb .smz button.lk:not(.g) { background:#ece2bf; color:#8a5a3c; } #app .sb .smz .mu { color:#8a5a3c; }
+#app .sb .smc { background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; } #app .sb .smc .mu, #app .sb .smn { color:#8a5a3c; }
+#app .sb .rc { border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; } #app .sb .rc small { color:#8a5a3c; } #app .sb .rc b { font-weight:normal; }
+#app .sb .rc.ok { background:#d8f0c8; } #app .sb .rc.ok b, #app .sb .rc.add b { color:#3e8948; } #app .sb .rc.no { background:#f8d8dc; } #app .sb .rc.no b { color:#d8402e; } #app .sb .rc.add { background:#fff6c8; }
+#app .sb .rbar5 { background:#fff; border-radius:4px; overflow:hidden; } #app .sb .rbar5 i { color:#3f2631; border-right:2px solid #3f2631; } #app .sb .rbar5 i:last-child { border-right:0; }
+#app .sb .smgo { background:#f8c844; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; } #app .sb .smgo b { font-weight:normal; } #app .sb .smgo small { color:#8a5a3c; } #app .sb .smgo:disabled { opacity:1; background:#f8c844; }
+#app .sb .smi > span { background:#fff; border:3px solid #3f2631; border-image:none; border-radius:4px; filter:none; } #app .sb .smi b { font-weight:normal; } #app .sb .smi .cg { color:#3e8948; }
+#app .sb .scc { background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; } #app .sb .scc.dim { background:#ece2bf; } #app .sb .scc.g { background:#a8c8f0; } #app .sb .scc small { color:#8a5a3c; } #app .sb .scc b { font-weight:normal; }

@@ -45,32 +45,32 @@ function smithForge(h){ const it = gearOf(h)[SM.fs], t = SM.scr, k = 's' + t; S.
 // ---------- 鐵匠頁（K4-4d 甲）、加工頁（K4-4e 甲） ----------
 const gk = (h, sl) => icKey(h, sl);
 function smithView(h){ const top = Math.min(6, topZ()); if (SM.z == null) SM.z = Math.min(top, bestSafeZone());
-  let o = `<div class="smt"><button class="pb${SM.tab === 'make' ? ' g' : ''}" data-b="sm_t_make">打造</button><button class="pb${SM.tab === 'up' ? ' g' : ''}" data-b="sm_t_up">強化</button></div>`;
+  let o = `<div class="smt smv"><button class="pb ns${SM.tab === 'make' ? ' g' : ''}" data-b="sm_t_make">打造</button><button class="pb ns${SM.tab === 'up' ? ' g' : ''}" data-b="sm_t_up">強化</button></div>`;
   if (SM.tab === 'make') {
     const sls = CRAFT_SLOTS.filter(s => s !== 'sub' || subOf(h)); if (!sls.includes(SM.sl)) SM.sl = 'w';
     o += `<div class="sms">${sls.map(s => `<button class="pb ns${SM.sl === s ? ' g' : ''}" data-b="sm_s_${s}">${`<img src="${gearURL(gk(h, s), null, SM.z)}" width="36" height="36" style="image-rendering:pixelated" alt="${SLOT_N[s]}">`}</button>`).join('')}</div>`;
-    o += `<div class="smz">${[...Array(top + 1).keys()].map(z => { const lack = rcpOf(SM.sl, z).list.some(x => haveOf(x.k) < x.n); return `<button class="pb${SM.z === z ? ' g' : ''}" data-b="sm_z_${z}">${ZONES[z].n}${lack ? '（缺）' : ''}</button>`; }).join('')}<span class="f14 mu">要 ${ZLV[SM.z]} 級</span></div>`;
+    o += `<div class="smz">${[...Array(top + 1).keys()].map(z => { const lack = rcpOf(SM.sl, z).list.some(x => haveOf(x.k) < x.n); return `<button class="pb ns${SM.z === z ? ' g' : ''}${lack ? ' lk' : ''}" data-b="sm_z_${z}">${ZONES[z].n}${lack ? '（缺）' : ''}</button>`; }).join('')}<span class="f14 mu">要 ${ZLV[SM.z]} 級</span></div>`;
     const R = rcpOf(SM.sl, SM.z), adds = Object.keys(S.mat || {}).filter(k => S.mat[k] > 0 && (k[0] === 'r' ? addOk(SM.sl, k) : k[0] === 'e' || k[0] === 'b'));
     if (SM.add && !adds.includes(SM.add)) SM.add = null;
     const cellR = (lab, k, n) => { const ok = haveOf(k) >= n; return `<div class="pb ns rc ${ok ? 'ok' : 'no'}"><small>${lab}</small>${matImgTag(k, 32)}<span>${matName(k)}</span><b>${haveOf(k)}／${n}</b></div>`; };
-    o += `<div class="pb ofc"><div class="f14 mu" style="text-align:center">${ZONES[SM.z].n}的${SLOT_N[SM.sl]}：要放什麼（綠＝夠、紅＝不夠）</div><div class="rcg">${R.list.map(x => cellR(x.k[0] === 'p' || x.k[0] === 'l' ? '本體' : '零件', x.k, x.n)).join('')}
+    o += `<div class="pb ns ofc smc"><div class="f14 mu" style="text-align:center">${ZONES[SM.z].n}的${SLOT_N[SM.sl]}：要放什麼（綠＝夠、紅＝不夠）</div><div class="rcg">${R.list.map(x => cellR(x.k[0] === 'p' || x.k[0] === 'l' ? '本體' : '零件', x.k, x.n)).join('')}
       <button class="pb ns rc add" data-b="sm_a">${SM.add ? `<small>加成</small>${matImgTag(SM.add, 32)}<span>${matName(SM.add)}</span><b>換一個</b>` : `<small>加成</small><span>${adds.length ? '點一下放' : '倉庫沒有'}</span><b>可不放</b>`}</button></div>
       <div class="f14 mu" style="text-align:center">工錢 ${fmt(R.gold)} 金（事務所付）・本體要先在「加工」做好放材料架</div></div>`;
     const rr = rarOf(SM.sl, SM.z, SM.add);
-    o += `<div class="pb ofc"><div class="f14 mu" style="text-align:center">${SM.add ? '放了加成，' : ''}做出來的機會</div><div class="rbar5">${rr.map((v, i) => v > 0 ? `<i style="flex:${Math.max(v, .03)};background:${ICOL[i].c}">${v >= .1 ? `${ICOL[i].n} ${Math.round(v * 100)}%` : ''}</i>` : '').join('')}</div></div>`;
+    o += `<div class="pb ns ofc smc"><div class="f14 mu" style="text-align:center">${SM.add ? '放了加成，' : ''}做出來的機會</div><div class="rbar5">${rr.map((v, i) => v > 0 ? `<i style="flex:${Math.max(v, .03)};background:${ICOL[i].c}">${v >= .1 ? `${ICOL[i].n} ${Math.round(v * 100)}%` : ''}</i>` : '').join('')}</div></div>`;
     const lack = R.list.filter(x => haveOf(x.k) < x.n).reduce((a, x) => a + x.n - haveOf(x.k), 0);
-    o += `<button class="pb au smgo" data-b="sm_go" ${lack || S.gold < R.gold ? 'disabled' : ''}><b>${lack ? `材料還差 ${lack} 個` : S.gold < R.gold ? '錢不夠' : '請老陳打造'}</b><small>${lack ? '湊齊了再來；本體到「加工」做' : `做好給${esc(h.name)}・事務所付工錢＝送他`}</small></button>`;
+    o += `<button class="pb ns au smgo" data-b="sm_go" ${lack || S.gold < R.gold ? 'disabled' : ''}><b>${lack ? `材料還差 ${lack} 個` : S.gold < R.gold ? '錢不夠' : '請老陳打造'}</b><small>${lack ? '湊齊了再來；本體到「加工」做' : `做好給${esc(h.name)}・事務所付工錢＝送他`}</small></button>`;
   } else {
     const g = gearOf(h), sls = SLOTS7.filter(s => g[s]); if (!g[SM.fs]) SM.fs = sls[0];
     o += `<div class="sms">${sls.map(s => `<button class="pb ns${SM.fs === s ? ' g' : ''}" data-b="sm_f_${s}" style="box-shadow:inset 0 0 0 3px ${ICOL[g[s].c].c}">${gearImg(h, s, g[s], 36)}${g[s].f ? `<b class="smf">+${g[s].f}</b>` : ''}</button>`).join('')}</div>`;
     const it = g[SM.fs];
     if (it) { const m0 = itemMain(h, it)[0], f = it.f || 0, left = scrSlots(it) - (it.su || 0), need = forgeNeed(it), p = forgeP(it);
       const mv = (sc) => { const t = Object.assign({}, it, { f:f + 1, sc:(it.sc || 0) + sc }); return itemMain(h, t)[0]; };
-      o += `<div class="pb ofc smi"><span class="pb ns" style="box-shadow:inset 0 0 0 3px ${ICOL[it.c].c}">${gearImg(h, SM.fs, it, 56)}</span><div><b class="f16">${esc(itemName(h, it))}${f < 10 ? `　+${f} → +${f + 1}` : '（已經 +10）'}</b>
+      o += `<div class="pb ns ofc smi smc"><span class="pb ns" style="box-shadow:inset 0 0 0 3px ${ICOL[it.c].c}">${gearImg(h, SM.fs, it, 56)}</span><div><b class="f16">${esc(itemName(h, it))}${f < 10 ? `　+${f} → +${f + 1}` : '（已經 +10）'}</b>
         ${m0 && f < 10 ? `<div class="cg f14">${m0[0] === 'atkx' ? `威力 ×${m0[1].toFixed(2)} → ×${mv(SCR_V[SM.scr])[1].toFixed(2)}` : `${statTxt(m0[0], m0[1])} → ${statTxt(m0[0], mv(SCR_V[SM.scr])[1])}`}（+${Math.round(SCR_V[SM.scr] * 100)}%）</div>` : ''}<div class="f14 mu">${esc(h.name)}的・事務所付工錢＝送他・還能用 ${left} 次</div></div></div>`;
-      o += `<div class="scg">${[0, 1, 2].map(t => `<button class="pb ns scc${SM.scr === t ? ' g' : ''}" data-b="sm_c_${t}"><small>${['一定成功', '六成', '三成'][t]}</small><b>${SCR_N[t]}</b><small>倉庫有 ${(S.mat || {})['s' + t] || 0} 張</small><small>${t < 2 ? `買一張 ${SCR_PRICE[t]} 金` : '商店不賣'}</small></button>`).join('')}</div>
-        <div class="f14 mu" style="text-align:center">成功失敗都用掉一次機會；${ICOL[it.c].n}裝備能用 ${scrSlots(it)} 次${need.length ? `・還要 ${need.map(x => `${matName(x.k)} ${x.n}`).join('、')}` : ''}</div>
-        <button class="pb au smgo" data-b="sm_up" ${f >= 10 || left <= 0 ? 'disabled' : ''}><b>用 ${SCR_N[SM.scr]} 強化（${['一定成功', '六成', '三成'][SM.scr]}）</b><small>工錢 ${fmt(p)} 金・老陳敲 3 下</small></button>`; }
+      o += `<div class="scg">${[0, 1, 2].map(t => `<button class="pb ns scc${SM.scr === t ? ' g' : ''}${(S.mat || {})['s' + t] ? '' : ' dim'}" data-b="sm_c_${t}"><small>${['一定成功', '六成', '三成'][t]}</small><b>${SCR_N[t]}</b><small>倉庫有 ${(S.mat || {})['s' + t] || 0} 張</small><small>${t < 2 ? `買一張 ${SCR_PRICE[t]} 金` : '商店不賣'}</small></button>`).join('')}</div>
+        <div class="f14 mu smn" style="text-align:center">成功失敗都用掉一次機會；${ICOL[it.c].n}裝備能用 ${scrSlots(it)} 次${need.length ? `・還要 ${need.map(x => `${matName(x.k)} ${x.n}`).join('、')}` : ''}</div>
+        <button class="pb ns au smgo" data-b="sm_up" ${f >= 10 || left <= 0 ? 'disabled' : ''}><b>用 ${SCR_N[SM.scr]} 強化（${['一定成功', '六成', '三成'][SM.scr]}）</b><small>工錢 ${fmt(p)} 金・老陳敲 3 下</small></button>`; }
     else o += '<div class="pb ofc f14 mu" style="text-align:center">身上還沒有裝備</div>'; }
   return o; }
 let PRZ = { p:null, l:null };
