@@ -29,7 +29,18 @@ const CHEST_IMG = {
 const KEY_IMG = ['data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAMCAYAAABr5z2BAAAAoUlEQVR42mNkgAJ7NcP/DFjAwVvnGRnwACZ8mgnJMTAwMDAiK/ApbWYwNdBgYGBgYDh94QbDlu5agi6BG4CsGQbQDcHmPSYYB6a5PjqUoT46FEUMn/dYGAiAxqWrsYrDLGFioBAQdAHMJp/SZvwGnL5wg8HUQAPFyacv3GBADyMY2IKcDhgYGBi2dNeiaMAWA8gBDI9GYhILwZSIL7kSkgMAXyRB3HjlCBEAAAAASUVORK5CYII=', 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABEAAAANCAYAAABPeYUaAAAAsUlEQVR42qWSMQ6DMAxFXxD3YImQN8SOxMAhuADH4gI9RAek7qibhVh6Ero0KKhpE8Sfovj72/624YO2rDcCmJbZEEH2TyAWc8h9UtUUiFgAVFeejxcpyEICACKWqimSRHI/CeA23gHohw4Re+gmNNq0zCbjItqy3vKzSf3Q7W/X9eVODp6orojYQyXV9Ssh9LeLOANjK/Y36OIm5aDc1fq8fuh2T8yZs//FMWfXGSryBhjAReU9BMf0AAAAAElFTkSuQmCC'];
 const pxImg = (src, w, h) => `<img src="${src}" width="${w}" height="${h}" alt="" style="image-rendering:pixelated;vertical-align:middle;flex:none">`;
 // s：沿用原本的大小參數（3＝清單一列、6＝視窗）；16×16 的圖照 s×2/3 倍放大
-function chestSvg(t, s = 3, open){ const z = Math.max(1, Math.round(s * 2 / 3)); return pxImg(CHEST_IMG[CHEST[t].ic][open ? 1 : 0], 16 * z, 16 * z); }
+// v20.02（定案草圖 06-04「寶箱顏色」）：木頭顏色＝哪一區、鐵條＝木銀金；同一張 16×16 圖（kenney 07_05／07_07 的形狀），照區換顏色，畫一次存起來
+const CH_T = [["................","................",".AAAAAAAAAAAAAA.","AAAAAAAAAAAAAAAA","AACEECCCCCCEECAA","AACBBDDDDDDBBCAA","AACBBDDDDDDBBCAA","AACBBDDDDDDBBCAA","AACBBDDDDDDBBCAA","AACEECCCCCCEECAA","AACEECBBBBCEECAA","AABBBGBHHBGBBBAA","AABBBGBHHBGBBBAA","AAGFFFBBBBFFFGAA","AABCCCFFFFCCCBAA","AABBBBBBBBBBBBAA"],
+  [".AAAAAAAAAAAAAA.","AAAAAAAAAAAAAAAA","AACEECCCCCCEECAA","AACBBFFFFFFBBCAA","AACEECBBBBCEECAA","AABBBGBHHBGBBBAA","AABBBGBHHBGBBBAA","AADAAABBBBAAADAA","AADAAAAAAAAAADAA","AADAAAAAAAAAADAA","AACAAAAAAAAAACAA","AACAAAAAAAAAACAA","AACCCCCCCCCCCCAA","AAGDDDDDDDDDDGAA","AABCCCCCCCCCCBAA","AABBBBBBBBBBBBAA"]];
+const CH_W = ['3e8948,63c74d,265c42', '265c42,3e8948,193c3e', 'e4a672,ead4aa,b86f50', '5a6988,8b9bb4,3a4466', '0099db,2ce8f5,124e89', 'c0cbdc,ffffff,8b9bb4', '68386c,b55088,3e2731'];   // 每區木頭：中、亮、暗
+const CH_M = ['b86f50,743f39,3f2631', 'c0cbdc,8b9bb4,5a6988', 'fee761,feae34,f77622'];   // 鐵條：亮、暗、鎖旁
+const CH_C = {};
+function chestURL(t, z, open){ const key = t + '_' + z + (open ? 'o' : ''); if (CH_C[key]) return CH_C[key];
+  try { const [mB, mE, mG] = CH_M[t].split(','), [wC, wD, wF] = CH_W[z].split(','), P = { A:'3f2631', B:mB, C:wC, D:wD, E:mE, F:wF, G:mG, H:'262b44' };
+    const cv = document.createElement('canvas'); cv.width = cv.height = 16; const g = cv.getContext('2d');
+    CH_T[open ? 1 : 0].forEach((r, y) => [...r].forEach((L, x) => { if (P[L]) { g.fillStyle = '#' + P[L]; g.fillRect(x, y, 1, 1); } }));
+    return (CH_C[key] = cv.toDataURL()); } catch (e) { return CHEST_IMG[CHEST[t].ic][open ? 1 : 0]; } }
+function chestSvg(t, s = 3, open, zn){ const z = Math.max(1, Math.round(s * 2 / 3)); return pxImg(zn != null && CH_W[zn] ? chestURL(t, zn, open) : CHEST_IMG[CHEST[t].ic][open ? 1 : 0], 16 * z, 16 * z); }
 function keySvg(broken, s = 3){ const z = Math.max(1, Math.round(s * 2 / 3)); return pxImg(KEY_IMG[broken ? 1 : 0], (broken ? 17 : 16) * z, (broken ? 13 : 12) * z); }
 const CHEST_MAP = (() => { if (typeof Image === 'undefined') return null; const im = new Image(); im.src = CHEST_IMG.wood[0]; return im; })();   // 大地圖上的寶箱記號
 
@@ -108,9 +119,9 @@ function lootDay(){ const h = H(); S.ware = S.ware || []; h.bag = h.bag || [];
 function openChest(id){ const h = H(); S.ware = S.ware || []; const i = S.ware.findIndex(c => c.id === id); if (i < 0) return;
   if ((S.keys || 0) < 1) { toast('沒有鑰匙'); return; }
   const ch = S.ware[i]; S.keys--;
-  if (!chance(CHEST[ch.t].p)) { S.keyBroken = (S.keyBroken || 0) + 1; renderAll(); openPop(`<div style="text-align:center">${chestSvg(ch.t, 6)}<div class="f16" style="margin-top:6px">鑰匙斷掉了……${CHEST[ch.t].n}還鎖著。</div><div class="f14 mu">斷掉的鑰匙可以請鎖匠修（${KEY_FIX} 金）。</div></div>`, '開箱', IC('寶物', 2), true); return; }
+  if (!chance(CHEST[ch.t].p)) { S.keyBroken = (S.keyBroken || 0) + 1; renderAll(); openPop(`<div style="text-align:center">${chestSvg(ch.t, 6, false, ch.z)}<div class="f16" style="margin-top:6px">鑰匙斷掉了……${CHEST[ch.t].n}還鎖著。</div><div class="f14 mu">斷掉的鑰匙可以請鎖匠修（${KEY_FIX} 金）。</div></div>`, '開箱', IC('寶物', 2), true); return; }
   S.ware.splice(i, 1);
-  if (ch.t === 2 && chance(.1)) { const before = h.charms.length; findTreasure(clamp(ch.z, 0, 6)); renderAll(); openPop(`<div style="text-align:center">${chestSvg(ch.t, 6, true)}<div class="f16" style="margin-top:6px">${h.charms.length > before ? `${treIc(h.charms[h.charms.length - 1], 2)}開出了寶物「${TREASURES[h.charms[h.charms.length - 1]].n}」！` : '開出了寶物（帶不下，換成錢了）'}</div></div>`, '開箱', IC('寶物', 2), true); return; }
+  if (ch.t === 2 && chance(.1)) { const before = h.charms.length; findTreasure(clamp(ch.z, 0, 6)); renderAll(); openPop(`<div style="text-align:center">${chestSvg(ch.t, 6, true, ch.z)}<div class="f16" style="margin-top:6px">${h.charms.length > before ? `${treIc(h.charms[h.charms.length - 1], 2)}開出了寶物「${TREASURES[h.charms[h.charms.length - 1]].n}」！` : '開出了寶物（帶不下，換成錢了）'}</div></div>`, '開箱', IC('寶物', 2), true); return; }
   const it = rollItem(h, Math.min(6, ch.z + (chance(CHEST_UP) ? 1 : 0)), wpick(CHEST_COL[ch.t])); showLoot(h, it, ch);   // v18.20：3 成開出下一區的裝備（戰力才跟得上去下一區）
 }
 // ---------- v18.17 裝備圖示（11/30 定案，design-wip design/ui/gear/tools/final.py 產生） ----------
@@ -156,7 +167,7 @@ function lootCard(h, t, it, sl, vs){ const col = it ? ICOL[it.c] : ICOL[0], me =
     <div style="min-width:0"><b class="f16" style="color:${col.tx}">${it ? esc(itemName(h, it)) : SLOT_N[sl]}</b><div class="f14 mu">${it ? col.n : ''}</div></div></div>${lines}</div>`; }
 function showLoot(h, it, ch){
   const sl = slotFor(h, it), cur = gearOf(h)[sl], two = it.slot === 'acc' && gearOf(h).acc && gearOf(h).acc2;
-  const html = `<div style="text-align:center;margin-bottom:6px">${ch.t != null ? `${chestSvg(ch.t, 6, true)}<div class="f14 mu">打開了${CHEST[ch.t].n}・${ZONES[ch.z].n}</div>` : `<div class="f16">${ch.title}</div>`}</div>
+  const html = `<div style="text-align:center;margin-bottom:6px">${ch.t != null ? `${chestSvg(ch.t, 6, true, ch.z)}<div class="f14 mu">打開了${CHEST[ch.t].n}・${ZONES[ch.z].n}</div>` : `<div class="f16">${ch.title}</div>`}</div>
     <div class="ofr" style="gap:6px;align-items:stretch">${lootCard(h, two ? '身上（比較弱的戒指）' : '身上', cur, sl)}<b class="f22" style="align-self:center">→</b>${lootCard(h, '新的', it, sl, cur || null)}</div>
     <div style="height:8px"></div>
     <div class="ofr" style="gap:8px"><button class="pb au" id="lootEq" style="flex:1;min-height:52px;font-size:16px;padding:4px 6px">換上${cur ? `<div class="f14">舊的回收 +${fmt(recycleP(cur))} 金</div>` : ''}</button><button class="pb" id="lootRc" style="flex:1;min-height:52px;font-size:16px;padding:4px 6px">不換<div class="f14">新的回收 +${fmt(recycleP(it))} 金</div></button></div>`;
@@ -222,7 +233,7 @@ function lootView(h){
       <div class="gcol">${['hand', 'acc', 'acc2'].map(slot).join('')}</div></div>
     <div class="f14 mu" style="margin-top:6px">點格子看詳細、強化。外框顏色＝等級：<b style="color:${ICOL[0].tx}">白</b>・<b style="color:${ICOL[1].tx}">綠</b>・<b style="color:${ICOL[2].tx}">藍</b>・<b style="color:${ICOL[3].tx}">紫</b>・<b style="color:${ICOL[4].tx}">金</b></div></div>`;
   const st = statPanel(h), stats = st.slice(0, st.indexOf('<div class="pb ofc"><b class="f16">技能</b>'));
-  const chestRow = c => `<div class="ofr zr" style="gap:8px">${chestSvg(c.t, 3)}<div style="flex:1"><b class="f16">${CHEST[c.t].n}</b><div class="f14 mu">${ZONES[c.z].n}・成功率 ${Math.round(CHEST[c.t].p * 100)}%</div></div><button class="pb au" data-b="ck_${c.id}" ${(S.keys || 0) < 1 ? 'disabled' : ''} style="min-width:72px;min-height:40px;font-size:16px">開箱</button></div>`;
+  const chestRow = c => `<div class="ofr zr" style="gap:8px">${chestSvg(c.t, 3, false, c.z)}<div style="flex:1"><b class="f16">${CHEST[c.t].n}</b><div class="f14 mu">${ZONES[c.z].n}・成功率 ${Math.round(CHEST[c.t].p * 100)}%</div></div><button class="pb au" data-b="ck_${c.id}" ${(S.keys || 0) < 1 ? 'disabled' : ''} style="min-width:72px;min-height:40px;font-size:16px">開箱</button></div>`;
   const ware = [...S.ware].sort((a, b) => b.t - a.t || b.z - a.z);
   const box = `<div class="pb ofc"><div class="ofr" style="gap:8px"><b class="f16">寶箱</b><span class="f14 mu">${S.ware.length}／${WARE_MAX}</span><span class="rsp"></span>${keySvg(false)}<b class="f16">×${S.keys || 0}</b></div>
       ${S.keyBroken ? `<div class="ofr zr" style="gap:8px">${keySvg(true)}<span class="f14" style="flex:1">斷掉的鑰匙 ×${S.keyBroken}</span>${priceBtn('data-b="kfix"', KEY_FIX, S.gold < KEY_FIX, '鎖匠修')}</div>` : ''}
