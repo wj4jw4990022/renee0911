@@ -2040,3 +2040,11 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app nav #bMenu #bMenuT { display:none; }
 #app:not(.chatx) .chat { padding-bottom:calc(4px + env(safe-area-inset-bottom) / var(--z, 1)); }
 #app.chatx .chat { bottom:0; }
+/* v20.28（開發者「選單跟提醒交換位置，並且移植提醒的框格，只留下圖示」「對話框沒有正確置底」）：
+   選單在最右上、提醒在它左邊；選單用跟提醒一樣的框（黃底方塊），只有圖示；對話框一律貼畫面最底 */
+#app:not(.chatx) .chat { bottom:0 !important; }
+#app .bell.pb { right:62px; }
+#app nav { right:8px; }
+#app nav #bMenu, #app nav #bMenu.on { width:44px; height:44px; min-height:44px; padding:0; border:3px solid transparent; border-image:var(--pb-dk) 3; border-radius:0; clip-path:none; box-shadow:none; background:#ffec96; background-clip:padding-box; filter:drop-shadow(6px 6px 0 var(--shd)); }
+#app nav #bMenu.on { background-color:#fff1cf; }
+#app nav #bMenu .bdg { top:-9px; right:-9px; }
