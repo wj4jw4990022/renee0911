@@ -1094,8 +1094,8 @@ const MB = {
   sch:{ g:1, n:'排程', ic:'排程', tabs:[['quest', 'sch', '排程']] },
   biz:{ g:1, n:'交際', ic:'互動', tabs:[['quest', 'biz', '跑業務']] },
   book:{ g:1, n:'案件簿', ic:'說明書', tabs:[['quest', 'book', '線索板']] },
-  office:{ g:2, n:'事務所', ic:'事務所', tabs:[['office', 'fac9', '設施'], ['office', 'asst', '助理'], ['office', 'gens', '歷代']] },
-  fin:{ g:2, n:'財務', ic:'名聲', tabs:[['office', 'money', '收支'], ['office', 'fame', '名聲']] },
+  office:{ g:2, n:'事務所', ic:'事務所', tabs:[['office', 'fac9', '設施'], ['office', 'asst', '助理'], ['office', 'gens', '歷代'], ['office', 'news', '動態']] },
+  fin:{ g:2, n:'財務', ic:'名聲', tabs:[['office', 'money', '收支'], ['office', 'fame', '名聲'], ['office', 'comp', '同業排名']] },
   ware:{ g:2, n:'倉庫', ic:'寶物', tabs:[['gear', 'mat', '素材'], ['gear', 'pot', '藥水'], ['gear', 'chest', '寶箱'], ['office', 'vault', '寶物庫']] },
   craft:{ g:2, n:'打造', ic:'鐵匠', tabs:[['gear', 'smith', '鐵匠'], ['gear', 'proc', '加工']] },
   shop:{ g:3, n:'商店', ic:'金幣', tabs:[['gear', 'shop', '商店']] },
@@ -1452,7 +1452,11 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         <div class="f14 mu">第 ${w.gen} 代・${esc(w.cls)}・Lv${w.lv}・${w.age} 歲</div>${w.happy != null ? `<span class="num s">${IC('心情', 1)}<b class="f16 ${hc}">幸福 ${w.happy}</b></span>` : ''}
         <div class="f14">${esc(w.why)}</div>${typeof wallAlbum === 'function' ? wallAlbum(w) : ''}</div></div>`; }).join('') + `<div class="wlk f14">${esc(h.rel || '')}</div><div class="pb wc2 now"><span class="wav">${pimg(h)}</span><div><div class="enm"><b class="f22">${esc(h.name)}</b><span class="pb ns etag y">現在</span></div><div class="f14 mu">第 ${h.gen} 代・${jobName(h)}・Lv${h.lv}・${Math.floor(h.age)} 歲</div></div></div></div>`;
   }
-  if (sheetT === 'office') html += officeView(h);   // v19.10（K4-3）：事務所 6 頁（office9.js）
+  if (sheetT === 'office') html += officeView(h);
+  if (sheetT === 'office' && SS('comp')) {   // v20.24：財務 › 同業排名（舊的排名卡搬出來）
+    const all = [...S.rivals.filter(r => !r.abroad).map(r => ({ n:r.n, fame:r.fame })), { n:agName() + '事務所', fame:S.fame, me:1 }].sort((a, b) => b.fame - a.fame), mx = Math.max(1, ...all.map(x => x.fame)), my = all.findIndex(x => x.me);
+    html += `<div class="pb ofc"><div class="ofr">${IC('名聲', 2)}<b class="f16">你排第 ${my + 1}／${all.length}</b>${my > 0 ? `<span class="rsp"></span><span class="f14 mu">離上一名還差 ${fmt(Math.round(all[my - 1].fame - S.fame))} 名聲</span>` : ''}</div></div>`;
+    html += `<div class="pb ofc">${all.map((x, i) => `<div class="rkr${x.me ? ' me' : ''}"><b class="f14">第 ${i + 1}</b><span class="f16">${esc(x.n)}</span><span class="rsp"></span><span class="num s">${IC('名聲', 1)}<b class="f14">${fmt(Math.round(x.fame))}</b></span></div><span class="pbar"><i style="width:${x.fame / mx * 100}%;background:var(--gold)"></i></span>`).join('')}</div>`; }   // v19.10（K4-3）：事務所 6 頁（office9.js）
   if (false) {   // v17.68：事務所新版（design/ui/草圖_事務所.png）
     const rk = rankOf(), nx = RANKS[rk + 1];
     if (SS('main')) {
@@ -1509,7 +1513,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v20.23</div>`;
+    html += `<div class="stFoot">勇者經紀人 v20.24</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });
