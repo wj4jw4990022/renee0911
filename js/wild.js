@@ -8,7 +8,7 @@ const routeOf = x => ZONES.findIndex(Z => Z.rect0 && x >= Z.rect0[0] - 8 && x <=
 function wildWay(h){ return layWay(h) || forkWay(h); }
 // v19.16 岔路口（A2-4、K2-3 12/4 14:17 草圖「跟著改的三個地方」）：草原地面三個木牌＋往上的小土路（往森林、往荒地、往王都）；
 //   要去別條路線先走到那個木牌、轉進小路淡出，從那條路線入口最左邊出現；回來從入口最左邊走出去、從小路走回那個路口
-const FORKK = { f:.45, w:.62, c:.8 }, FORK_N = { f:'森林', w:'荒地', c:'王都' };
+const FORKK = { f:.24, w:.44, c:.64 },   /* v19.61 照草圖 02-05：三個岔路口靠村口這邊、一樣的間隔，右邊是草原自己往下的藤蔓 */ FORK_N = { f:'森林', w:'荒地', c:'王都' };
 function wGroup(x){ const g = ZONES[0].rect0, f = ZONES[1].rect0, w2 = ZONES[2].rect0; return x <= g[2] + 14 ? 'g' : x <= f[2] + 14 ? 'f' : x < w2[0] - 8 ? 'c' : 'w'; }
 const forkX = k => { const R = ZONES[0].rect0; return R[0] + (R[2] - R[0]) * FORKK[k]; };
 const entX = k => k === 'f' ? ZONES[1].rect0[0] + 4 : k === 'c' ? CAP.x0 + 4 : ZONES[2].rect0[0] + 4;
@@ -62,16 +62,22 @@ function wDark(n, f){ const k = n + f.toFixed(2); if (WDK[k]) return WDK[k]; con
 let VINET = null;
 function vineTile(){ if (VINET) return VINET; const R = ['....aabcbbaa....', '..aaaabcbbaa....', '.aaaaabcbbaa....', 'aaadccbcbbaa....', 'aacccccbcbbaa...', 'aaacccabcbbaa...', '.aaaaaabcbbaa...', '..aaaaabcbbaa...', '.....aabcbbaa...', '.....aabcbbaaa..', '.....aabcbbaaaa.', '.....aabcbbdcaaa', '....aabcbbccccaa', '....aabcbbcccaaa', '....aabcbbaaaaa.', '....aabcbbaaaa..'], P = { a:'#3f2631', b:'#3c8c46', c:'#78be60', d:'#aadc82' };
   const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'); R.forEach((r, y) => [...r].forEach((ch, x) => { if (P[ch]) { g.fillStyle = P[ch]; g.fillRect(x, y, 1, 1); } })); return VINET = c; }
-function drawUnder(z, now, L, R){ const Z = ZONES[z], [x0, , x1] = Z.rect0, top = cellOpen(z), cur = cellOf(z);
+function drawUnder(z, now, L, R){ const Z = ZONES[z], [xr0, , x1] = Z.rect0, x0 = z ? xr0 : VW - 2,   /* 草原從村子尾巴就接上（不留一段怪怪的空地） */ top = cellOpen(z), cur = cellOf(z);
   // v19.59（照定案草圖 02-03，程式 design-wip design/ui/k2/down.py）：每層＝後面一排樹＋腳下一排 Kenney 土塊（細路）；層和層之間是土牆（越深越暗、有小點和樹根）；還沒開的層照樣畫，只是沒有藤蔓
   const gl = c => RY1 + c * DH, rnd = i => ((i * 9301 + z * 49297 + 233) % 233280) / 233280;
+  if (z === 0) { const yF = gl(0) - 2;   // v19.61（照草圖 02-05／aff.py）：草原入口＝天空、淡綠遠山、一條草地、腳下兩排土塊（寬的橘色路），下面接土
+    ctx.save(); ctx.beginPath(); ctx.rect(x0, 0, x1 - x0 + 14, yF + 4); ctx.clip(); ctx.fillStyle = VC.sky1; ctx.fillRect(x0, 20, x1 - x0 + 14, yF + 4 - 20);
+    ctx.fillStyle = '#aac896'; ctx.beginPath(); ctx.moveTo(x0, yF); for (let x = x0 - (x0 % 26), i = Math.floor(x0 / 26); x <= x1 + 40; x += 26, i++) ctx.lineTo(x, gl(0) - 56 + ((i * 7919) % 15)); ctx.lineTo(x1 + 40, yF); ctx.fill();
+    ctx.fillStyle = '#96c46e'; ctx.fillRect(x0, gl(0) - 20, x1 - x0 + 14, 20); ctx.restore();
+    const ft = rideCanvas('frT', 'wild'), fm = rideCanvas('frM', 'wild'); for (let x = x0; x < x1 + 14; x += 16) { const w = Math.min(16, x1 + 14 - x); ctx.drawImage(ft, 0, 0, w, 16, x, gl(0) - 2, w, 16); ctx.drawImage(fm, 0, 0, w, 16, x, gl(0) + 14, w, 16); }
+    ctx.fillStyle = WC.ol; ctx.fillRect(x0, gl(0) + 30, x1 - x0 + 14, 2); }
   if (z >= 1) { const GB = ['', '#76a076', '#d9bd86', '#6e6458', '#86b4c4', '#dfe8ef', '#4e3f5a'][z], yT = 92, yF = gl(0) - 2;   // v19.59（照草圖 02-03 森林入口）：路線的地面那層也是細路——後面遠景、一排樹，腳下一排土塊（草原地面照 02-05 留寬路）
     ctx.save(); ctx.beginPath(); ctx.rect(x0, 0, x1 - x0 + 14, yF + 4); ctx.clip(); ctx.fillStyle = VC.sky1; ctx.fillRect(x0, 20, x1 - x0 + 14, 80); ctx.fillStyle = '#76a076'; ctx.beginPath(); ctx.moveTo(x0, 100); for (let x = x0 - (x0 % 22), i = Math.floor(x0 / 22); x <= x1 + 36; x += 22, i++) ctx.lineTo(x, 70 - ((i * 7919) % 11)); ctx.lineTo(x1 + 36, 100); ctx.fill(); ctx.fillStyle = GB; ctx.fillRect(x0, yT, x1 - x0 + 14, yF + 4 - yT);   /* 蓋掉原本密密的樹，重畫天空和遠山 */
     if (z >= 3) { ctx.translate(0, yF - 118); try { drawZoneBack(z, x0, x1, 'day'); } catch (e) {} ctx.translate(0, 118 - yF); }
     const TS = WTREE[z] || WTREE[1]; for (let x = x0 - 4, i = 0; x < x1 + 14; x += 12, i++) { const t = wDark(TS[Math.floor(rnd(i * 7 + 5) * TS.length)], .15); ctx.drawImage(t, Math.round(x), gl(0) + 2 - t.height); }
     ctx.restore(); }
-  { const ft = wDark('frT', .05); for (let x = x0; x < x1 + 14; x += 16) ctx.drawImage(ft, x, gl(0) - 2, Math.min(16, x1 + 14 - x), 16); ctx.fillStyle = WC.ol; ctx.fillRect(x0, gl(0) + 14, x1 - x0 + 14, 2); }   // 地面那層腳下也是一排土塊（草圖 02-03）
-  for (let c = 1; c <= 3; c++) { const yA = gl(c - 1) + 14, yB = gl(c) + 2, col = monMix('#5c4232', '#000000', .13 * c);
+  if (z) { const ft = wDark('frT', .05); for (let x = x0; x < x1 + 14; x += 16) ctx.drawImage(ft, x, gl(0) - 2, Math.min(16, x1 + 14 - x), 16); ctx.fillStyle = WC.ol; ctx.fillRect(x0, gl(0) + 14, x1 - x0 + 14, 2); }   // 地面那層腳下也是一排土塊（草圖 02-03）
+  for (let c = 1; c <= 3; c++) { const yA = gl(c - 1) + (c === 1 && !z ? 32 : 14), yB = gl(c) + 2, col = monMix('#5c4232', '#000000', .13 * c);
     ctx.fillStyle = col; ctx.fillRect(x0, yA, x1 - x0 + 14, yB - yA);
     for (let i = 0; i < (x1 - x0) / 7; i++) { const x = x0 + rnd(i * 3 + c) * (x1 - x0 + 10), y = yA + 16 + rnd(i * 5 + c * 7) * Math.max(4, yB - yA - 20); ctx.fillStyle = monMix(col, '#000000', .15); ctx.fillRect(Math.round(x), Math.round(y), 3, 1); }   // 土裡的小點
     ctx.fillStyle = '#60422c'; for (let i = 0; i < (x1 - x0) / 55; i++) { const x = Math.round(x0 + 4 + rnd(i * 11 + c) * (x1 - x0 - 8)); for (let k = 0; k < 12; k++) ctx.fillRect(x + Math.round((rnd(i + k) - .5) * 2 * (k / 12)), yA + 14 + k, 1, 1); }   // 樹根
@@ -89,12 +95,12 @@ function drawUnder(z, now, L, R){ const Z = ZONES[z], [x0, , x1] = Z.rect0, top 
   const gb = z ? gl(0) + 1 : 116, put = (nm, x) => { const F = BFRONT[nm], im = BFIMG[nm]; if (F && im && im.complete) ctx.drawImage(im, Math.round(x), gb - F[1]); return F ? F[0] : 0; };
   // v19.60（開發者 14:30「農田也不一樣」→ 照草圖 02-03／down.py）：安全點＝平地上一塊翻過的土、一排小芽、前面一道 Kenney 低柵欄（不再用有木框的菜園圖）
   const herb = x => { const sp = rideCanvas('sprout', 'wild'), fc = rideCanvas('fence', 'wild'); ctx.fillStyle = '#966e46'; ctx.fillRect(Math.round(x), gb - 4, 78, 6); for (let k = 0; k < 6; k++) ctx.drawImage(sp, Math.round(x + 2 + k * 12), gb - 2 - sp.height); ctx.drawImage(fc, Math.round(x - 1), gb + 2 - fc.height); };
-  if (x0 < R && x0 + 260 > L) { let x = x0 + 2; if (OUTPOST[z]) x += put(OUTPOST[z], x) + 8; herb(x); }
-  if (z === 0) Object.keys(FORKK).forEach(k => { const sx = Math.round(forkX(k)), yb = 112 + 6, yt = 112 - 22;   // v19.16：往上延伸的小土路（下寬上窄）＋右邊木牌
-    for (let y = yt; y <= yb; y += 2) { const f = (y - yt) / (yb - yt), w = Math.round(2 + f * 8); ctx.globalAlpha = .35 + f * .65; ctx.fillStyle = '#d9b27a'; ctx.fillRect(sx - w, y, w * 2, 2); ctx.fillStyle = '#b8895a'; ctx.fillRect(sx - w, y, 1, 2); ctx.fillRect(sx + w - 1, y, 1, 2); } ctx.globalAlpha = 1;   // v19.29：小路淡一點、越遠越淡，不畫深色外框（原本像三個尖帳篷）
-    const px = sx + 16; ctx.fillStyle = WC.ol; ctx.fillRect(px - 2, 112 - 14, 4, 18); ctx.fillStyle = '#8a5a36'; ctx.fillRect(px - 1, 112 - 13, 2, 16);
-    ctx.fillStyle = WC.ol; ctx.fillRect(px - 9, 112 - 20, 18, 9); ctx.fillStyle = '#c0783c'; ctx.fillRect(px - 7, 112 - 18, 14, 5); ctx.fillStyle = '#8a4a26'; ctx.fillRect(px - 5, 112 - 16, 10, 1);
-    nameTag(ctx, '往' + FORK_N[k], sx, yt - 2, 'npc'); }); }
+  if (x0 < R && x0 + 260 > L) { let x = x0 + 2; if (OUTPOST[z]) x += put(OUTPOST[z], x) + 8; if (z) herb(x); }   /* 草原入口照草圖 02-05 不放草藥田 */
+  if (z === 0) Object.keys(FORKK).forEach(k => { const x = Math.round(forkX(k)), G0 = gl(0) - 1, bc = rideCanvas('bush', 'wild'), sg = rideCanvas('sign', 'wild');   // v19.61（照草圖 02-05）：往畫面上方遠處的小土路（下寬上窄、外框）、路的盡頭兩邊各一叢草、右邊一塊木牌
+    ctx.fillStyle = '#c49c68'; ctx.beginPath(); ctx.moveTo(x - 9, G0); ctx.lineTo(x + 9, G0); ctx.lineTo(x + 3, G0 - 34); ctx.lineTo(x - 3, G0 - 34); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = WC.ol; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 9, G0); ctx.lineTo(x - 3, G0 - 34); ctx.moveTo(x + 9, G0); ctx.lineTo(x + 3, G0 - 34); ctx.stroke();
+    ctx.drawImage(bc, x - 16 - 8, G0 - 38); ctx.drawImage(bc, x + 16 - 8, G0 - 38); ctx.drawImage(sg, x + 10, G0 + 2 - sg.height);
+    nameTag(ctx, '往' + FORK_N[k], x, G0 - 42, 'npc'); }); }
 // ---------- v19.16 據點（A3-4）：過夜、小攤（貴兩成）、委託板 ----------
 const postZ = h => { if (h && h.act === 'post') return h.postZ || 0; const m = h && h.act === 'mission' && h.mission; return m && m.z >= 1 && OUTPOST[m.z] ? m.z : 0; };
 const postSleep = h => { if (!postZ(h)) return false; const hr = hourOf(); return (h.act === 'post' ? hr >= 19.5 : mPhase(h) === 'camp' && hr >= 21) || hr < 6.5; };   // 晚上進據點睡
