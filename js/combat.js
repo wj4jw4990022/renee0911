@@ -169,7 +169,8 @@ const EXP_X = 2.6;   // v18.20（11/30 20:36 開發者選 A）：打怪、精英
 const RANGED = h => !!h && (h.cls === 'archer' || h.cls === 'mage'), RANGE_FAR = 36;
 function pickTarget(h){
   h.target = mons.filter(m => m.z === h.zone && !(m.born && performance.now() - m.born < 1500)).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0] || null;
-  if (h.target) { h.tx = h.target.x; h.ty = h.target.y; const M = monOf(h.zone, h.target); h.target.mhp = M.hp; h.target.mmax = M.hp; h.target.fresh = 1; }
+  if (h.target) { h.tx = h.target.x; h.ty = h.target.y; const M = monOf(h.zone, h.target); h.target.mhp = M.hp; h.target.mmax = M.hp; h.target.fresh = 1;
+    if (RANGED(h) && !offline && Math.abs(h.target.x - h.x) < monHalf(zoneMon(h.zone)) + 13 + 10) h.target.fresh = 0; }   // v20.43（開發者「弓手、法師：怪已經走到面前，攻擊後怪又後退」）：已經貼在面前的那隻直接打，不再退開拉距離、也不算先手
   h.fighting = true;
 }
 function monKilled(h, m, M, r, fx, side){

@@ -666,7 +666,7 @@ function drawMons(now, view){
         if (ha > .18 && ha < .43) { kind = 'hurt'; f = ha < .3 ? 1 : 0; dx = (left ? 1 : -1) * 2; }
         else if ((m.atkT === fx.t || (fx.hurt && !fx.kill)) && p > .65 && p < .9) { kind = 'attack'; f = Math.min(2, Math.floor((p - .65) / .08)); } } }
     else if (h && h.act === 'hunt' && h.fighting && h.zone === m.z && Math.hypot(m.x - h.x, m.y + 4 - h.y) < AGGRO_R * 1.4) {   // v18.3：附近的怪主動圍上來打勇者（不再繞開）
-      const sd = m.x >= h.x ? 1 : -1, gap = monHalf(type) + 13 + (tg && Math.sign(tg.x - h.x) === sd ? 12 : 0);
+      const sd = m.x >= h.x ? 1 : -1, gap = monHalf(type) + 13 + (tg && Math.sign(tg.x - h.x) === sd && !(RANGED(h) && Math.abs(tg.x - h.x) > monHalf(type) + 20) ? 12 : 0);   // v20.43：遠程對著遠處的目標射時，已經走到面前的其他怪不再被往後推
       left = h.x < m.x; m.mob = 1;
       if (Math.abs(h.x - m.x) > gap + 3 && !S.paused) { m.x += Math.sign(h.x - m.x) * 10 * dt; }
       else if (Math.abs(h.x - m.x) < gap - 3 && !S.paused) { m.x += sd * 10 * dt; }
