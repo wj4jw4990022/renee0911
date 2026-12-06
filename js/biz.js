@@ -197,7 +197,7 @@ function all6Pop(){ bzPop(`<div class="pb ofc mtb">${BIZ_K.map(k => { const b = 
 // ---------- 案子 → 案件簿＝線索板（K4-2d 甲）；故事線內容還在寫，先只有問號 ----------
 const CLUE = [['mer', '消失的商隊', 4], ['vil', '鐵匠的秘密', 3], ['guild', '被遺忘的勇者', 5], ['out', '最深處的聲音', 4], ['noble', '精靈伯爵的請託', 5], ['under', '雙面人', 4]];
 function clueView(){ return `<div class="pb ns clb">${CLUE.map(([k, n, ch]) => { const l = bzLock(k);
-  return `<button class="pb ns clc${l ? ' off' : ''}" data-bz="clue_${k}"><i class="clp"></i><span class="pb ns clic">${facImg(k, 32, !!l)}</span><b>？？？</b><small>${BIZ[k].n}</small><span class="clch">${Array.from({ length:ch }, () => '<i></i>').join('')}</span><span class="pb ns clst ${l ? 'g' : 'w'}">${l ? '還不能接' : '還沒開始'}</span></button>`; }).join('')}</div>
+  return `<button class="pb ns clc k-${k}${l ? ' off' : ''}" data-bz="clue_${k}"><i class="clp"></i><span class="pb ns clic">${facImg(k, 32, !!l)}</span><span class="clt"><b>？？？</b><small>${BIZ[k].n}</small></span><span class="clch">${Array.from({ length:ch }, () => '<i></i>').join('')}</span><span class="pb ns clst ${l ? 'g' : 'w'}">${l ? '還不能接' : '還沒開始'}</span></button>`; }).join('')}</div>
   <div class="f14 mu bzc">跑業務跟對方越熟，機密的案子會牽出一段故事</div>`; }
 function cluePop(k){ const C = CLUE.find(x => x[0] === k), l = bzLock(k);
   bzPop(`<div class="pb ofc mtb">${Array.from({ length:C[2] }, (_, i) => `<div><span>第 ${i + 1} 章</span><b>${i === 0 ? (l ? `${l}` : `要：跟${BIZ[k].n}「熟悉」，拿得到機密案`) : '？'}</b></div>`).join('')}<div><span>結局</span><b>？？？</b></div></div>

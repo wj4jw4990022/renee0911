@@ -1884,3 +1884,13 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .bzgv > span { background:#ece2bf; border:3px solid #3f2631; border-image:none; border-radius:6px; filter:none; color:#8a5a3c; } #app .sb .bzgv > button { background:#fde8cf; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; } #app .sb .bzgv > button.g { background:#a8c8f0; }
 #app .sb .bztr .mtb span { width:84px; text-align:right; color:#8a5a3c; } #app .sb .bztr .mtb > div { border:0; }
 #app .sb .bzgo { background:#f8c844; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; color:#3f2631; font-size:18px; }
+/* v20.10 案子 → 案件簿：照定案草圖 04-04 甲線索板（軟木板深框；線索卡白底深框、左上圖框照對象上色、名字＋對象在右、下面章數方格；狀態小牌右下；還不能接的灰卡灰框） */
+#app .sb .clb { background-color:#c98a54; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 4px 0 #a8949a; filter:none; padding:18px 10px 16px; gap:18px 10px; }
+#app .sb .clc { display:grid; grid-template-columns:auto 1fr; align-items:start; gap:8px 6px; padding:12px 8px 22px; background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:4px; box-shadow:0 4px 0 rgba(63,38,49,.45); filter:none; color:#3f2631; }
+#app .sb .clc.off { background:#ece7dc; } #app .sb .clc .clp { top:-9px; left:50%; width:14px; height:14px; background:#d8402e; }
+#app .sb .clc .clic { grid-row:1; padding:4px; border:3px solid #3f2631; border-image:none; border-radius:4px; filter:none; background:#ece2bf; }
+#app .sb .clc.k-mer .clic { background:#5b9ae0; } #app .sb .clc.k-vil .clic { background:#d8a02e; } #app .sb .clc.k-guild .clic { background:#3f6ea0; } #app .sb .clc.k-out .clic { background:#6cc060; } #app .sb .clc.off .clic { background:#c8ccd4; }
+#app .sb .clt { display:flex; flex-direction:column; align-items:center; gap:6px; padding-top:4px; } #app .sb .clc b { font-weight:normal; font-size:15px; } #app .sb .clc small { color:#8a5a3c; font-size:12px; }
+#app .sb .clch { grid-column:1 / -1; justify-content:center; gap:4px; } #app .sb .clch i { width:20px; height:20px; border:3px solid #3f2631; background:#fff; }
+#app .sb .clst { border:2px solid #3f2631; border-image:none; border-radius:4px; filter:none; box-shadow:0 2px 0 #a8949a; line-height:16px; } #app .sb .clst.w { background:#ece2bf; color:#3f2631; } #app .sb .clst.g { background:#ece2bf; color:#3f2631; }
+#app .sb .bzc { color:#8a5a3c; }
