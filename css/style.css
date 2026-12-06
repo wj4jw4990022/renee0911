@@ -1875,3 +1875,12 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .scl.now { background:#fde58a; box-shadow:0 0 0 3px #e8b020, 0 3px 0 3px #a8949a; } #app .sb .scl.sel { box-shadow:0 0 0 3px #a8c8f0, 0 3px 0 3px #a8949a; }
 #app .sb .scn { left:auto; right:-6px; top:-14px; background:#f8c844; color:#3f2631; border:2px solid #3f2631; } #app .sb .scw { right:6px; top:-14px; background:#f8c8d0; color:#b8404e; border:2px solid #3f2631; z-index:1; }
 #app .sb .scb { height:7px; border:2px solid #3f2631; border-radius:3px; bottom:4px; left:8px; right:8px; } #app .sb .scb.w { background:#5b8fd0; } #app .sb .scb.g { background:#6cc060; } #app .sb .scb.p { background:#8a6ad0; }
+/* v20.09 案子 → 跑業務：照定案草圖 04-03 甲（對象格白底深框、選中淡黃金框、還不能去的米色；類型小牌掛右下；這一趟白卡、談案子／應酬／無酬協助淡橘選中淡藍；常給米色條；出發大黃鈕） */
+#app .sb .bzk { background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 4px 0 #a8949a; filter:none; } #app .sb .bzk b { font-weight:normal; }
+#app .sb .bzk.on { background:#fde58a; box-shadow:0 0 0 3px #e8b020, 0 4px 0 3px #a8949a; } #app .sb .bzk.off { background:#ece2bf; color:#8a5a3c; } #app .sb .bzk small { color:#8a5a3c; font-size:10px; }
+#app .sb .bzt { position:absolute; right:-6px; bottom:-8px; background:#a8c8f0 !important; color:#3f2631 !important; border:2px solid #3f2631; border-radius:4px; font-size:11px; padding:0 6px; line-height:14px; box-shadow:0 2px 0 #a8949a; }
+#app .sb .bztr { background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; } #app .sb .bztr .bzc { color:#8a5a3c; }
+#app .sb .bztr .smt button { background:#fde8cf; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; } #app .sb .bztr .smt button.g { background:#a8c8f0; color:#3f2631; }
+#app .sb .bzgv > span { background:#ece2bf; border:3px solid #3f2631; border-image:none; border-radius:6px; filter:none; color:#8a5a3c; } #app .sb .bzgv > button { background:#fde8cf; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; } #app .sb .bzgv > button.g { background:#a8c8f0; }
+#app .sb .bztr .mtb span { width:84px; text-align:right; color:#8a5a3c; } #app .sb .bztr .mtb > div { border:0; }
+#app .sb .bzgo { background:#f8c844; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; color:#3f2631; font-size:18px; }
