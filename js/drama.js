@@ -82,7 +82,7 @@ function thSay(t, next){ const h = H(); addMsg('hero', t.replace(/（.*?）/g, '
   $('thSub').onclick = () => { $('thSub').onclick = null; thDraw(); next(); }; }
 function thRound(){ if (DR.ctx.fin && DR.r >= (DR.ctx.pre || 0)) return thFin(); const R = DR.E.rounds[DR.r]; if (!R) return thEnd();
   $('thSub').onclick = null; $('thSub').querySelector('.thTap') && ($('thSub').querySelector('.thTap').textContent = '');
-  let k1 = 0; $('thOpts').innerHTML = R.you.map((y, i) => !optOk(y.t, DR.ctx) ? '' : `<button class="thO${k1++ ? '' : ' q1'}" data-o="${i}">${y.a ? `<small>${esc(y.a)}</small>` : ''}<span>${esc(bigFill(y.t, DR.ctx))}</span></button>`).join('') + `<button class="thO2" data-o="-1">（不說話）</button>`;   // v19.39（定案草圖 01-01 大事）：每個選項上面一行小字寫是哪種說法，第一個金色
+  let k1 = 0; $('thOpts').innerHTML = R.you.map((y, i) => !optOk(y.t, DR.ctx) ? '' : `<button class="thO" data-o="${i}" data-k="${k1++}">${y.a ? `<small>${esc(y.a)}</small>` : ''}<span>${esc(bigFill(y.t, DR.ctx))}</span></button>`).join('') + `<button class="thO2" data-o="-1">（不說話）</button>`;   // v19.39（定案草圖 01-01 大事）：每個選項上面一行小字寫是哪種說法，第一個金色
   $('thOpts').querySelectorAll('[data-o]').forEach(b => b.onclick = () => { const i = +b.dataset.o; $('thOpts').innerHTML = '';
     if (i < 0) { addMsg('me', '（不說話）'); adj('mood', -1); DR.r++; return thSay(pick(['（等了一下）……好吧。', '（看著你）……你不說話喔。', '……嗯。']), thRound); }
     const you = bigFill(R.you[i].t, DR.ctx); addMsg('me', you);

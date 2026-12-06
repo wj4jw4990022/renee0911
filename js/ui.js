@@ -225,7 +225,7 @@ function renderReplies(){
     const q = S.q, sys0 = q.text.startsWith('（'), tot = qTot(q), rem = q.rem ?? tot;
     r.className = 'asking';
     r.innerHTML = `${sys0 ? `<div class="qask">${esc(q.text.replace(/^（|）$/g, ''))}</div>` : ''}<div class="qtime"><span class="pbar"><i id="qBar" style="width:${rem / tot * 100}%"></i></span><b id="qCd" hidden></b></div>
-      <div class="qopts3 v n${q.opts.length}">${q.opts.map((o, i) => `<button class="pb${i === 0 ? ' q1' : ''}" data-a="${i}">${esc(o)}</button>`).join('')}<button class="pb q0" data-a="-1">（不說話）</button></div>`;   // v19.39（定案草圖 01-01 小事）：他的話在頭上泡泡；你的回答直的一排從書籤上方浮起，第一個金色，最後一個（不說話），上面一條金色時間條
+      <div class="qopts3 v n${q.opts.length}">${q.opts.map((o, i) => `<button class="pb" data-a="${i}">${esc(o)}</button>`).join('')}<button class="pb q0" data-a="-1">（不說話）</button></div>`;   /* v20.53（開發者 12/7 選 A）：第一個選項不再塗金黃色，免得以為是正確答案 */   // v19.39（定案草圖 01-01 小事）：他的話在頭上泡泡；你的回答直的一排從書籤上方浮起，第一個金色，最後一個（不說話），上面一條金色時間條
     r.querySelectorAll('[data-a]').forEach(b => b.onclick = () => answer(+b.dataset.a, +b.dataset.a < 0));
     $('feed').scrollTop = $('feed').scrollHeight;
     evPage();
@@ -1537,7 +1537,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v20.52</div>`;
+    html += `<div class="stFoot">勇者經紀人 v20.53</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });
