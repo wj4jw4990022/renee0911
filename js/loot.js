@@ -365,7 +365,7 @@ function drawMatFx(now){
       const p = (a - hold) / fly, x = lx + (hx - lx) * p, y = ly + (hy - 8 * z - ly) * p - Math.sin(Math.PI * p) * 10 * z, s = sz * (1 - .5 * p);
       if (im.complete) ctx.drawImage(im, Math.round(x - s / 2), Math.round(y - s / 2), s, s);
     } else if (typeof dmgText === 'function') {   // 勇者頭上跳一下小字
-      const k = (a - hold - fly) / txtT; dmgText('+' + f.txt, hx, hy - 26 * z - tx * 16 - k * 18, '#ffffff', 16, k < .7 ? 1 : (1 - k) / .3); tx++; }
+      const k = (a - hold - fly) / txtT; dmgText('+' + f.txt, hx, hy - 44 * z - tx * 16 - k * 18,   /* v20.48（試跑）：原本跟技能黃框、傷害數字疊在一起，往上移到黃框上面 */ '#ffffff', 16, k < .7 ? 1 : (1 - k) / .3); tx++; }
     ctx.restore(); }
 }
 

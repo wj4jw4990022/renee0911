@@ -925,9 +925,9 @@ function chestOpen(h, c){ const mt = S.mt, z = c.z, Z = ZONES[z], t = c.t || 0; 
   if (!c.mimic) { adj('mood', 3); giveChest(h, t, z, `在${CELL_N[z][c.cell || 0]}`); if (chance(.5)) gainKey(1); if (!offline) { say(pickS(['有寶箱！', `是${chestName(t, z)}！`, '寶箱！我最喜歡開寶箱了', '今天運氣不錯'])); h.joyT = performance.now(); } return; }
   const e = zMon(z, 3); e.hp *= 2; e.atk *= 2; e.nm = '寶箱怪';   // 寶箱怪＝那區強敵的兩倍
   const EF = fightSim(h, hStats(h), [e], 13, h.hp || 1, potTot(h), rtLine(h, { mine:1, big:1 })), win = EF.cleared;
-  const res = () => { if (win) { if (typeof dropGear === 'function') dropGear(h, z, 0); const g = Math.round(Z.gold * 10); earn(g, 'hunt'); gainExp(Z.exp * 6 * EXP_X); adj('mood', 6); ev('good', '寶箱怪', `${h.name}打倒了${CELL_N[z][c.cell || 0]}的寶箱怪，開到一件裝備`); h.hp = Math.max(.05, EF.hp); }
+  const res = () => { if (win) { if (typeof dropGear === 'function') dropGear(h, z, 0, '寶箱怪'); const g = Math.round(Z.gold * 10); earn(g, 'hunt'); gainExp(Z.exp * 6 * EXP_X); adj('mood', 6); if (!offline) say(pickS(['寶箱怪裡面真的有寶物！', '嚇死我了……不過有賺到'])); h.hp = Math.max(.05, EF.hp); }
     else if (EF.light || EF.heavy || EF.nd) injure(EF.heavy || EF.nd ? 'heavy' : 'light', `在${Z.n}被寶箱怪咬傷`); else { h.hp = Math.max(.05, EF.hp); ev('warn', '寶箱怪', `${h.name}打不過寶箱怪，先撤了`); } };
-  if (!offline) { say(pickS(['寶箱……咬人！？', '這不是寶箱，是寶箱怪！'])); eliteDuel(h, { x:c.x, y:monGY(z), z }, win, res); ELX.e.mimic = 1; ELX.e.t = t; } else res(); }
+  if (!offline) { say(pickS(['寶箱……咬人！？', '這不是寶箱，是寶箱怪！'])); eliteDuel(h, { x:c.x + (monHalf(zoneMon(z)) + 13) * (h.x <= c.x ? 1 : -1), y:monGY(z), z }, win, res);   /* v20.48：寶箱怪跳到勇者前面（原本跟勇者站同一點被蓋住） */ ELX.e.mimic = 1; ELX.e.t = t; } else res(); }
 function mimicDraw(e, dx, kind, now){ const im = chestImg(e.t || 0, e.z), hop = kind === 'down' ? 0 : Math.abs(Math.sin(now / 160)) * 3, x = e.x + dx, y = e.y + 4 - hop;
   if (im) ctx.drawImage(im, x - 10, y - 18, 20, 20); const open = Math.floor(now / 260) % 2 && kind !== 'down';
   if (open) { ctx.fillStyle = '#3f2631'; ctx.fillRect(x - 7, y - 11, 14, 3); ctx.fillStyle = '#fff'; for (let i = 0; i < 4; i++) ctx.fillRect(x - 6 + i * 4, y - 11, 2, 2); ctx.fillStyle = '#d8402e'; ctx.fillRect(x - 2, y - 9, 4, 2); } }

@@ -96,8 +96,8 @@ function procBtn(c){ const [a, t, k] = c.split('_');
   else if (a === 'go') { const kk = PRZ[t]; if (kk) { const mx = Math.floor(((S.mat || {})[procSrc(kk)] || 0) / 3); procSend(kk, Math.min(PRZ[t + 'n'] || 1, mx)); } }
   renderAll(); }
 // ---------- 精英怪、魔王直接掉一件那區、顏色比較好的（鐵匠討論 4） ----------
-function dropGear(h, z, boss){ const c = wpick(boss ? [0, 0, .5, .4, .1] : [0, .5, .35, .13, .02]), sls = CRAFT_SLOTS.filter(s => s !== 'sub' || subOf(h)), it = mkItem(h, pick(sls), clamp(z, 0, 6), c);
-  if (offline) { S.gearBox = (S.gearBox || []).concat([it]); return; } ev('good', '掉寶', `打倒${boss ? '魔王' : '精英怪'}，掉了一件${ICOL[c].n}的${itemName(h, it)}`); setTimeout(() => showLoot(h, it, { title:`${ICOL[c].n}・${itemName(h, it)}`, head:'掉了一件裝備' }), 600); }
+function dropGear(h, z, boss, src){ const c = wpick(boss ? [0, 0, .5, .4, .1] : [0, .5, .35, .13, .02]), sls = CRAFT_SLOTS.filter(s => s !== 'sub' || subOf(h)), it = mkItem(h, pick(sls), clamp(z, 0, 6), c);
+  if (offline) { S.gearBox = (S.gearBox || []).concat([it]); return; } ev('good', '掉寶', `打倒${src || (boss ? '魔王' : '精英怪')}，掉了一件${ICOL[c].n}的${itemName(h, it)}`); setTimeout(() => showLoot(h, it, { title:`${ICOL[c].n}・${itemName(h, it)}`, head:'掉了一件裝備' }), 600); }
 // ---------- 勇者月底自己做（製-5）：自己的錢、倉庫和材料架的東西；不放加成；挑身上最差那格；動態寫一句 ----------
 function heroCraft(h){ if (offline && !S) return; const sm = typeof npc === 'function' ? npc('chen') : null; if (sm && !sm.alive) return; const g = gearOf(h);
   let best = null; for (let z = Math.min(6, topZ()); z >= 0 && !best; z--) { if (h.lv < ZLV[z]) continue; CRAFT_SLOTS.filter(s => s !== 'sub' || subOf(h)).forEach(sl => { const cur = g[sl]; if (best || (cur && cur.z >= z)) return; const R = rcpOf(sl, z); if (R.list.every(x => haveOf(x.k) >= x.n) && h.wallet >= R.gold * 1.5) best = [sl, z, R]; }); }

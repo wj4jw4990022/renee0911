@@ -249,7 +249,7 @@ function drawUnder(z, now, L, R){ if (z === 3) mineArt(); if (z === 6) demonArt(
     ctx.fillStyle = WC.ol; ctx.fillRect(x0, gl(c) + 14, x1 - x0 + 14, 2); }   // 土塊下緣（下一層的天花板邊）
   // 藤蔓：開了的才長；剛開的從土裡慢慢長出來（v19.59 照草圖 02-03：Kenney 風格 16 格一節、從這層的土塊垂到下一層，洞口兩邊各一叢草）
   for (let c = 0; c < 3; c++) { const vx = VINEX(z, c), ya = gl(c) - 2, yb = gl(c + 1) - 2;
-    if (c + 1 > top) { ctx.fillStyle = '#2a1a12'; ctx.fillRect(vx - 6, gl(c) - 1, 12, 4); continue; }
+    if (c + 1 > top) { const y = gl(c) - 2; ctx.fillStyle = '#3f2631'; ctx.fillRect(vx - 9, y - 1, 18, 6); ctx.fillStyle = '#9a6a42'; ctx.fillRect(vx - 7, y + 1, 14, 2); ctx.fillStyle = '#6b4428'; ctx.fillRect(vx - 1, y + 1, 1, 2); ctx.fillStyle = '#c9c4b8'; ctx.fillRect(vx - 6, y + 1, 1, 1); ctx.fillRect(vx + 5, y + 1, 1, 1); continue; }   // v20.48（試跑）：還沒開的洞口原本是一條黑線，像空的血條 → 改成釘住的木板蓋（外框兩格粗）
     const g = S.vineGrow && S.vineGrow.z === z && S.vineGrow.c === c + 1 ? clamp((now - S.vineGrow.t) / 3500, 0, 1) : 1, yl = Math.round(ya + (yb - ya) * g), rope = ZT[z] && ZT[z].rope, lad = ZT[z] && ZT[z].ladder, chn = ZT[z] && ZT[z].chain, clb = ZT[z] && ZT[z].climb, bon = ZT[z] && ZT[z].bone, VT = rope ? ropeTile() : lad ? ladderTile() : chn ? chainTile() : clb ? climbTile() : bon ? boneTile() : vineTile();
     for (let y = ya; y < yl; y += 16) ctx.drawImage(VT, 0, 0, 16, Math.min(16, yl - y), vx - 8, y, 16, Math.min(16, yl - y));
     if (g >= 1 && rope) { drawStake(vx - 9, gl(c) - 1); drawStake(vx + 9, gl(c) - 1); ctx.fillStyle = '#3f2631'; ctx.fillRect(vx - 9, gl(c) - 12, 18, 6); ctx.fillStyle = '#c9a26c'; ctx.fillRect(vx - 7, gl(c) - 10, 14, 2); }   // 兩根木樁、中間綁一條橫繩，繩索從這裡垂下去
