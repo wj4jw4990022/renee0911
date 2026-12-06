@@ -104,7 +104,8 @@ function ntTopics(){ const h = H(), L = (h.log || []).filter(x => S.day - x.d <=
   NT_TOP.forEach(T => { if (L.some(x => T.re.test(x.t))) out.push(T); }); return out; }
 function ntFresh(arr){ const ok = arr.filter(t => !NTS.rec.includes(t)); const t = pick(ok.length ? ok : arr); NTS.rec.push(t); if (NTS.rec.length > 30) NTS.rec.shift(); return t; }
 // 他會說的話；toHero＝對勇者說（看交情、最近的事）
-function ntLine(n, toHero){ const R = NT_ROLE[n.role] || {}, own = NT_NAME[n.name] || [], tops = ntTopics(), mo = S.day % 12, hr = hourOf(), C = [];
+function ntLine(n, toHero){ { const hc = typeof hidClue === 'function' ? hidClue(n) : null; if (hc) return ntFill(hc, n); }   // v20.56：傳聞
+  const R = NT_ROLE[n.role] || {}, own = NT_NAME[n.name] || [], tops = ntTopics(), mo = S.day % 12, hr = hourOf(), C = [];
   const top = tops.length && chance(.65) ? pick(tops) : null;
   if (top) { const rl = top.role && top.role[n.role]; if (rl && chance(.6)) C.push(...rl); else C.push(...(toHero && top.to ? top.to : top.any)); }
   else if (toHero) { const hi = n.aff >= 50, B = R.lo ? R : NT_VIL; C.push(...(hi ? B.hi : B.lo)); if (chance(.4)) C.push(...(R.d || own)); }

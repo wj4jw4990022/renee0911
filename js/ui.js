@@ -481,7 +481,7 @@ function updBadges(h){ setTimeout(menuBadge, 0);
   const ring = $('qRing'); if (ring) { const n = S.queue.length; ring.setAttribute('stroke-dashoffset', 182.2 * (1 - n / Q_MAX)); ring.parentNode.parentNode.classList.toggle('empty', !n && !['dead', 'retired', 'left'].includes(h.act)); ring.parentNode.parentNode.dataset.q = Math.min(n, Q_MAX); }   // v17.29：任務方塊下方 4 格進度
 }
 // 大事件：整頁劇情
-const BIG_Q = new Set(['draft2', 'kidnap', 'love', 'propose', 'retire', 'scandal', 'family', 'draft', 'rvPoach', 'plague', 'crisis', 'reveal', 'raid', 'tStrat', 'tAdv', 'aLeave', 'aPoach', 'aScandal', 'aBreak', 'aBully', 'aReport']);
+const BIG_Q = new Set(['hid', 'draft2', 'kidnap', 'love', 'propose', 'retire', 'scandal', 'family', 'draft', 'rvPoach', 'plague', 'crisis', 'reveal', 'raid', 'tStrat', 'tAdv', 'aLeave', 'aPoach', 'aScandal', 'aBreak', 'aBully', 'aReport']);
 // ================= v15：惡劣系統（惡名、惡行階梯、入獄、地下委託、稽查、抽身、改過）＋名聲的好處 =================
 // 口碑＝雇主風評（你怎麼對待勇者）；惡名＝地下風評（事務所對外做了多少壞事），20 以下不顯示
 const VICE_N = ['', '小毛病', '惡行', '犯罪', '失控'];
@@ -1023,7 +1023,7 @@ Object.assign(QH, {
     else { aAdj(b, 'trust', -10); aAdj(g, 'trust', 6); repAdd(2, '處理藝人的問題'); } },
 });
 
-const EVT = { vCrime:['罪行', '#3a1e24'], vWanted:['通緝令', '#3a1e24'], vAudit:['王國稽查', '#2e2a1e'], vQuit:['抽身', '#2a2030'], vWhistle:['吹哨', '#3a1e24'], aLeave:['旗下藝人想離開', '#16303a'], aPoach:['挖角', '#16303a'], aScandal:['醜聞', '#16303a'], aBreak:['分手', '#16303a'], aBully:['職場霸凌', '#16303a'], aReport:['舉報', '#16303a'], draft2:['王國徵召', '#2e2a1e'], kidnap:['急報', '#3a1e24'], raid:['魔物闖村', '#3a1e24'], draft:['徵召令', '#2e2a1e'], love:['心事', '#3a2440'], propose:['求婚', '#3a2440'], scandal:['醜聞', '#2a2a30'], retire:['退休', '#3a2e1e'],
+const EVT = { hid:['隱藏事件', '#2a2440'], vCrime:['罪行', '#3a1e24'], vWanted:['通緝令', '#3a1e24'], vAudit:['王國稽查', '#2e2a1e'], vQuit:['抽身', '#2a2030'], vWhistle:['吹哨', '#3a1e24'], aLeave:['旗下藝人想離開', '#16303a'], aPoach:['挖角', '#16303a'], aScandal:['醜聞', '#16303a'], aBreak:['分手', '#16303a'], aBully:['職場霸凌', '#16303a'], aReport:['舉報', '#16303a'], draft2:['王國徵召', '#2e2a1e'], kidnap:['急報', '#3a1e24'], raid:['魔物闖村', '#3a1e24'], draft:['徵召令', '#2e2a1e'], love:['心事', '#3a2440'], propose:['求婚', '#3a2440'], scandal:['醜聞', '#2a2a30'], retire:['退休', '#3a2e1e'],
   family:['家書', '#1e2a3a'], plague:['流行病', '#1e2e2a'], crisis:['周轉不靈', '#2e1e1e'], rvPoach:['挖角', '#24203a'], reveal:['真心話', '#2a2440'], tStrat:['武鬥大會', '#2e2a1e'], tAdv:['武鬥大會', '#2e2a1e'] };
 // v14.4：大事件選項的後果提示——他越信任你，說得越清楚
 const HINT = {
@@ -1538,7 +1538,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v20.55</div>`;
+    html += `<div class="stFoot">勇者經紀人 v20.56</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });

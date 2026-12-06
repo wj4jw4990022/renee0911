@@ -137,6 +137,7 @@ function simulate(dt){
   const h = H();
   if (S.paused || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   S.t += dt; stepAcc += dt;
+  if (typeof hidTick === 'function' && !offline) hidTick();   // v20.56：隱藏事件
   if (typeof mealTick === 'function') mealTick(h);   // v18.24：吃飯、洗澡的效果（離線也算）
   // 移動
   if (!offline) {
