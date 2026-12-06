@@ -1804,3 +1804,15 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mission .pctb { background:#fff; border:3px solid #3f2631; border-image:none; border-radius:8px; filter:none; } #mission .pctb > div + div { border-top:0; } #mission .pctb span { color:#8a5a3c; }
 #mission .mcb #pcG { background:#f8c844; } #mission .mcb #pcN { background:#fde8cf; }
 #mission .mcb #pcG, #mission .mcb #pcN { border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; }
+/* v20.01 倉庫 → 寶箱：照定案草圖 06-03 甲（鑰匙那塊淡黃、寶箱架白框、木板架、開箱小卡箱子發光＋白色結果框） */
+#app .sb .cktk, #app .sb .cshelf { border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; }
+#app .sb .cktk { background:#fff6c8; padding:10px 12px; } #app .sb .cktk small { color:#8a5a3c; font-size:12px; } #app .sb .cktk b { font-weight:normal; }
+#app .sb .cshelf { background:#fffdf7; } #app .sb .cshelf > .mu { color:#8a5a3c; }
+#app .sb .csr { border-bottom:0; box-shadow:none; margin-bottom:14px; padding-bottom:0; position:relative; }
+#app .sb .csr::after { content:''; position:absolute; left:-4px; right:-4px; bottom:-10px; height:6px; background:#e8a874; border:2px solid #3f2631; }
+#app .sb .csl b { font-weight:normal; font-size:16px; } #app .sb .csl small { color:#8a5a3c; }
+#app .sb .csx small { color:#3f2631; } #app .sb .csx b { font-weight:normal; color:#3f2631; }
+#mission .ckglow { position:relative; display:flex; justify-content:center; padding:10px 0 14px; } #mission .ckglow::before, #mission .ckglow::after { content:''; position:absolute; top:50%; width:8px; height:8px; background:#f8e07a; } #mission .ckglow::before { left:22%; } #mission .ckglow::after { right:22%; }
+#mission .ckres { background:#fff; border:3px solid #3f2631; border-image:none; border-radius:8px; filter:none; text-align:center; padding:12px; } #mission .ckres .mu { color:#8a5a3c; margin-top:6px; }
+#mission .mcb #ckMore { background:#fde8cf; } #mission .mcb #ckOk { background:#f8c844; }
+#mission .mcb #ckMore, #mission .mcb #ckOk { border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; }
