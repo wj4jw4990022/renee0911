@@ -231,12 +231,12 @@ function renderReplies(){
   $('app').classList.toggle('asking', !!S.q);   // v19.39（定案草圖 01-03）：選項浮起時暫時蓋住回村子／小地圖
 }
 $('tOpen').onclick = () => openTalkMenu();
-$('bSet').onclick = () => { if (sheetT === 'set') closeSheet(); else openSheet('set'); };
+if ($('bSet')) $('bSet').onclick = () => { if (sheetT === 'set') closeSheet(); else openSheet('set'); };
 $('tcard').onclick = () => { if (sheetT === 'agent') closeSheet(); else openSheet('agent'); };   // v19.9（經-4）：點你的小頭像看經紀人資料
 $('cline').onclick = () => { $('chX').onclick(); const f = $('feed'); f.scrollTop = (['ev', 'mail'].includes(S.feedF)) ? 0 : f.scrollHeight; };   // v19.79：對話拉起來先看最下面（最新）   // v19.36：新的在上面，拉起來先看最上面
-$('bVil').onclick = e => { e.stopPropagation(); if (V.pan != null && V.panT > performance.now()) { V.pan = null; V.drag = null; } else { const b = VSLOTS.find(x => x.k === 'office'); V.pan = b ? b.x : 300; V.panT = performance.now() + 1e9; } renderCaps(); };
-$('bMini').onclick = e => { e.stopPropagation(); cellCard('view'); };   // v19.4：小地圖＝換地方小卡同一套
-function renderCaps(){ const away = V.pan != null && V.panT > performance.now(), o = S && S.agOut, left = !away && o && typeof bzNow === 'function' ? dayTxt(Math.max(.5, o.back - bzNow())) : '';
+if ($('bVil')) $('bVil').onclick = e => { e.stopPropagation(); if (V.pan != null && V.panT > performance.now()) { V.pan = null; V.drag = null; } else { const b = VSLOTS.find(x => x.k === 'office'); V.pan = b ? b.x : 300; V.panT = performance.now() + 1e9; } renderCaps(); };
+if ($('bMini')) $('bMini').onclick = e => { e.stopPropagation(); cellCard('view'); };   // v19.4：小地圖＝換地方小卡同一套
+function renderCaps(){ if (!$('bVil')) return; const away = V.pan != null && V.panT > performance.now(), o = S && S.agOut, left = !away && o && typeof bzNow === 'function' ? dayTxt(Math.max(.5, o.back - bzNow())) : '';
   const full = away ? `去找${H().name}` : left ? `回村子（還要${left.startsWith('半') ? '' : ' '}${left}）` : '回村子', b = $('bVil'), t = $('bVilT');
   if (b.title !== full) { b.title = full; b.setAttribute('aria-label', full); }
   const tag = away ? '找勇者' : left; if (t.textContent !== tag) t.textContent = tag; t.hidden = !tag; }   // v20.22（開發者「回村子跟小地圖改到右上角，變成小圖示」）：完整文字放在提示，圖示下只留小標（還要幾天／找勇者）   // v19.36（定案草圖 02-08 二）：你出門時寫還要幾天
@@ -251,20 +251,20 @@ function fitZoom(){ const ah = $('app').clientHeight || innerHeight; UIZ = clamp
 function fitH(){ try { if (!navigator.standalone) return; const port = innerHeight >= innerWidth, full = port ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
   const h = Math.max(innerHeight, full) + 'px', a = $('app'); a.style.bottom = 'auto'; a.style.height = h; document.documentElement.style.height = h; document.body.style.height = h; } catch (e) {} }
 fitH();
-function setNavH(){ fitZoom(); document.documentElement.style.setProperty('--navh', $('nav').offsetHeight + 'px'); dockVars(); }
+function setNavH(){ fitZoom(); document.documentElement.style.setProperty('--navh', '0px'); dockVars(); }
 // v19.35（定案草圖 01-01）：地圖鋪滿整個畫面，最近一句、書籤浮在地圖上；記下它們佔了下面多高（畫面點）
 function dockVars(){ try { const A = $('app').getBoundingClientRect(), n = $('nav').getBoundingClientRect(), R = document.documentElement.style, ap = $('app'), ch = $('chat');
-  R.setProperty('--navb', Math.max(0, A.bottom - n.top) + 'px');
+  R.setProperty('--navb', '0px');   // v20.27（開發者「選單移到右上角，對話框置底」）：底下不再有功能列
   // v19.78（開發者 12/6「對話框直接卡在中間，但在手機上不會有這個問題，應該連在最底端的功能列上面，但不超過勇者的位置」）：
   //   原本用「功能列高度 ÷ 放大倍數」算，手機剛好 1 倍沒事，電腦視窗放大 1.4 倍就算錯、浮到中間 → 改成直接量畫面上的位置來貼（幾倍都對）
   const stick = (el, want) => { if (!el || !el.getClientRects().length) return; el.style.bottom = '0px'; const d0 = A.bottom - el.getBoundingClientRect().bottom; el.style.bottom = '100px'; const k = (A.bottom - el.getBoundingClientRect().bottom - d0) / 100 || 1; el.style.bottom = Math.max(0, (want - d0) / k) + 'px'; return k; };
   if (ap.classList.contains('chatx')) { ch.style.bottom = ''; ch.style.maxHeight = ''; ['caps', 'hcard'].forEach(id => { const e = $(id) || document.querySelector('#app .' + id); if (e) e.style.bottom = ''; }); return; }
-  const k = stick(ch, A.bottom - n.top + 6) || 1; dockCap(k);
+  const k = stick(ch, 0) || 1; dockCap(k);
   const c = ch.getBoundingClientRect(); if (c.height) { R.setProperty('--chb', Math.max(0, A.bottom - c.top) + 'px'); DOCKPX = Math.max(0, A.bottom - c.top);
     stick($('caps'), A.bottom - c.top + 6); stick(document.querySelector('#app .hcard'), A.bottom - c.top + 8); } } catch (e) {} }
 // 對話框最高到勇者腳下：量勇者現在畫在畫面哪裡，對話框太高就從上面裁掉（舊的話往上捲走），不蓋住勇者
 function dockCap(k){ const ch = $('chat'); if (!ch || $('app').classList.contains('chatx')) return; const n = $('nav').getBoundingClientRect(); let lim = '';
-  if (typeof HERO_SCR !== 'undefined' && HERO_SCR && performance.now() - HERO_SCR.at < 2000 && cv.width) { const r = cv.getBoundingClientRect(), f = r.height / cv.height, y = r.top + (HERO_SCR.y + HERO_SCR.r * .9) * f, room = n.top - 6 - y - 6;
+  if (typeof HERO_SCR !== 'undefined' && HERO_SCR && performance.now() - HERO_SCR.at < 2000 && cv.width) { const r = cv.getBoundingClientRect(), f = r.height / cv.height, y = r.top + (HERO_SCR.y + HERO_SCR.r * .9) * f, room = $('app').getBoundingClientRect().bottom - y - 6;
     if (room > 60) lim = room / (k || 1) + 'px'; }
   if (ch.style.maxHeight !== lim) { ch.style.maxHeight = lim; ch.style.overflow = lim ? 'hidden' : ''; const fd = $('feed'); if (fd && lim) fd.scrollTop = fd.scrollHeight; } }
 setInterval(() => { try { const ch = $('chat'), A = $('app').getBoundingClientRect(), k = parseFloat(ch.style.bottom) ? (A.bottom - ch.getBoundingClientRect().bottom) / parseFloat(ch.style.bottom) : 1; dockCap(k > 0 ? k : 1); } catch (e) {} }, 1000);   // 勇者走動、換場景時跟著調
@@ -459,7 +459,7 @@ function eventView(h){
 }
 function lifeColor(t){ return /冠軍|打倒|最佳|心願達成|傳說|守住|擊退/.test(t) ? '#f2c14e' : /重傷|倒下|跛|死|逃跑|醜聞|後遺症|分開|失戀/.test(t) ? '#ff7b7b' : /在一起|結婚|出生|求婚|戀/.test(t) ? '#e88aa8' : /找到|轉職|痊癒|朋友|買/.test(t) ? '#6fcf97' : '#59a8ff'; }
 // v20.23：「選單」按鈕的紅數字＝四顆舊書籤的加起來；沒有數字但有「新」就掛「新」
-function menuBadge(){ const e = $('bd_menu'); if (!e) return; let n = 0, nw = false; ['hero', 'quest', 'office', 'gear'].forEach(t => { const b = BDG[t]; if (!b || !b[0]) return; if (typeof b[0] === 'number') n += b[0]; else nw = true; });
+function menuBadge(){ const e = $('bd_menu'); if (!e) return; let n = 0, nw = false; ['hero', 'quest', 'office', 'gear', 'set'].forEach(t => { const b = BDG[t]; if (!b || !b[0]) return; if (typeof b[0] === 'number') n += b[0]; else nw = true; });
   const v = n || (nw ? '新' : ''), key = String(v); if (e._k === key) return; e._k = key; e.textContent = v; e.className = 'bdg' + (v ? ' on' : '') + (!n && nw ? ' y' : ''); if (sheetT === 'menu') renderSheet(); }
 // v12.5：底部徽章與排程進度
 function updBadges(h){ setTimeout(menuBadge, 0);
@@ -1084,7 +1084,7 @@ const SUBS = {
 };
 // v20.23（開發者「改成開羅那種選單」，草圖 ~/Desktop/勇者草圖_選單）：最下面四顆拿掉，右下一顆「選單」；打開一面大按鈕分五區，點一顆直接打開，上面一排是它的分支
 // 每顆按鈕的分支：[哪一個面板, 哪一頁, 名字]；同一顆按鈕可以跨面板（倉庫裡的寶物庫在事務所面板）
-const MB_G = ['照顧勇者', '接案子', '經營事務所', '買賣', '經紀人'];
+const MB_G = ['照顧勇者', '接案子', '經營事務所', '買賣', '經紀人', '其他'];
 const MB = {
   hero:{ g:0, n:'勇者', ic:'個性', tabs:[['hero', 'state', '狀態'], ['hero', 'mind', '個性'], ['hero', 'life', '生平']] },
   equip:{ g:0, n:'裝備', ic:'戰力', tabs:[['hero', 'gear', '身上裝備'], ['hero', 'care', '照顧用品']] },
@@ -1102,15 +1102,17 @@ const MB = {
   cara:{ g:3, n:'商隊', ic:'商隊', tabs:[['hero', 'caravan', '商隊']], lock:() => !(S.mt && S.mt.caravan) ? '還沒開放' : '' },
   me:{ g:4, n:'我的資料', ic:'互動', tabs:[['agent', 'me', '經紀人']] },
   cls:{ g:4, n:'上課', ic:'經驗', tabs:[['agent', 'cls', '上課']] },
+  mini:{ g:5, n:'小地圖', ic:'地圖', tabs:[], fn:() => { closeSheet(); cellCard('view'); } },   // v20.27（開發者「右上角只留提醒，其他都放進選單」）
+  set:{ g:5, n:'設定', ic:'設定', tabs:[['set', 'set', '設定']] },
 };
 let mbK = null;   // 現在是從選單哪一顆按鈕打開的（null＝舊的面板，例如設定）
 const mbFind = (t, s) => Object.keys(MB).find(k => MB[k].tabs.some(x => x[0] === t && x[1] === s)) || null;
-const MB_BD = { hero:'hero', q:'quest', office:'office', ware:'gear' };   // 原本四顆書籤的紅數字，掛到選單裡對應的按鈕
+const MB_BD = { hero:'hero', q:'quest', office:'office', ware:'gear', set:'set' };   // 原本四顆書籤的紅數字，掛到選單裡對應的按鈕
 const BDG = {};
 function menuView(){ const grp = gi => `<span class="mng">${MB_G[gi]}</span><div class="mngr${gi >= 3 ? ' two' : ''}">${Object.keys(MB).filter(k => MB[k].g === gi).map(k => { const b = MB[k], lk = b.lock && b.lock(), bd = MB_BD[k] && BDG[MB_BD[k]];
     return `<button class="pb ns mnb${lk ? ' lk' : ''}" data-mb="${k}" ${lk ? 'disabled' : ''}>${IC(b.ic, 3, !!lk)}<b>${b.n}</b>${lk ? `<small>${lk}</small>` : ''}${bd && bd[0] ? `<i class="bdg on ${bd[1] || ''}">${bd[0]}</i>` : ''}</button>`; }).join('')}</div>`;
-  return `<div class="mnu">${grp(0)}${grp(1)}${grp(2)}<div class="mnh"><div>${grp(3)}</div><div>${grp(4)}</div></div></div>`; }   // 買賣、經紀人各兩顆，並排一列
-function mbOpen(k){ const [t, s] = MB[k].tabs[0]; openSheet(t, s); }
+  return `<div class="mnu">${grp(0)}${grp(1)}${grp(2)}<div class="mnh"><div>${grp(3)}</div><div>${grp(4)}</div></div>${grp(5)}</div>`; }   // 買賣、經紀人各兩顆，並排一列
+function mbOpen(k){ if (MB[k].fn) return MB[k].fn(); const [t, s] = MB[k].tabs[0]; openSheet(t, s); }
 // v17.59：新版分頁（大圖示＋一行小字）；第二格回傳 true＝整顆變灰不能按
 const PTAB = { gear:{ mat:['素材'], pot:['照顧'], chest:['寶物'], smith:['鐵匠'], proc:['布衣'], shop:['金幣'], gear:['戰力'], care:['照顧'], caravan:['商隊', () => !(S.mt && S.mt.caravan)] } };
 const sub = {};
@@ -1122,9 +1124,9 @@ $('shHelp').onclick = e => { e.stopPropagation(); const h = H(); popAt($('shHelp
 $('cap').onclick = () => { if (sheetT === 'hero') closeSheet(); else openSheet('hero', 'state'); };
 function openSheet(t, sb){ if (typeof closeHMenu === 'function') closeHMenu(); sheetT = t; if (t === 'office' && sb && !['comp', 'news'].includes(sb) && !SUBS.office.some(x => x[0] === sb)) sb = { main:'money', comp:'fame', wall:'gens', news:'fame', art:'fac9' }[sb] || 'fac9'; /* v19.10：舊的事務所頁名對到新頁 */ if (t === 'quest' && ['ag', 'offer', 'due'].includes(sb)) { S.takeF = sb; sb = 'take'; } if (sb) sub[t] = sb; if (t === 'quest') $('dQuest').classList.remove('on'); if (t === 'office') $('dOffice').classList.remove('on'); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); mbK = t === 'menu' ? null : mbFind(t, sub[t] || (SUBS[t] ? SUBS[t][0][0] : '')); if ($('bMenuT')) $('bMenuT').textContent = '關閉'; document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', true)); renderSheet(); dockVars(); $('sheet').style.bottom = 'var(--navb)'; sheetMax(); $('sheet').classList.add('on'); }
 // v19.89（開發者 12/6「打開會不見底端功能列」）：功能列浮在地圖上（z 9），面板（z 20）原本固定離底 60 點，會把功能列蓋掉 → 面板底邊直接貼在功能列上緣（量畫面上的位置，放大幾倍都對）
-function sheetDock(){ try { const sh = $('sheet'), A = $('app').getBoundingClientRect(), n = $('nav').getBoundingClientRect(); if (!n.height) return; sh.style.bottom = '0px'; const d0 = A.bottom - sh.getBoundingClientRect().bottom; sh.style.bottom = '100px'; const k = (A.bottom - sh.getBoundingClientRect().bottom - d0) / 100 || 1; let ty = 0; try { ty = new DOMMatrix(getComputedStyle(sh).transform).m42 || 0; } catch (e) {} sh.style.bottom = Math.max(0, (A.bottom - n.top - d0 - ty * k) / k) + 'px'; return k; } catch (e) {} return 0; }   // v19.90：量的時候面板可能還在往上滑（transform 往下推），要把那段扣掉，不然滑完會被推出畫面上方
+function sheetDock(){ try { const sh = $('sheet'), A = $('app').getBoundingClientRect(), n = $('nav').getBoundingClientRect(); if (!n.height) return; sh.style.bottom = '0px'; const d0 = A.bottom - sh.getBoundingClientRect().bottom; sh.style.bottom = '100px'; const k = (A.bottom - sh.getBoundingClientRect().bottom - d0) / 100 || 1; let ty = 0; try { ty = new DOMMatrix(getComputedStyle(sh).transform).m42 || 0; } catch (e) {} sh.style.bottom = Math.max(0, (- d0 - ty * k) / k) + 'px'; return k; } catch (e) {} return 0; }   // v19.90：量的時候面板可能還在往上滑（transform 往下推），要把那段扣掉，不然滑完會被推出畫面上方
 // v17.65：面板高度看內容，最高長到勇者卡下面（勇者卡一直看得到）
-function sheetMax(){ const k = sheetDock() || UIZ; try { const c = $('actRow').getBoundingClientRect(), n = $('nav').getBoundingClientRect(); if (c.height && n.height) $('sheet').style.maxHeight = Math.max(160, (n.top - c.bottom - 8) / k) + 'px'; } catch (e) {}  fixH(); }   // v19.92（開發者 12/6「頁面打開不要遮擋到目前的進程，最高就到這個的下方」）：原本 ÷ UIZ，電腦視窗放大時算錯、面板長太高蓋到「勇者在做什麼」那條 → 改用 sheetDock 量出來的實際倍數；最低 160
+function sheetMax(){ const k = sheetDock() || UIZ; try { const c = $('actRow').getBoundingClientRect(), n = $('nav').getBoundingClientRect(); if (c.height && n.height) $('sheet').style.maxHeight = Math.max(160, ($('app').getBoundingClientRect().bottom - c.bottom - 8) / k) + 'px'; } catch (e) {}  fixH(); }   // v19.92（開發者 12/6「頁面打開不要遮擋到目前的進程，最高就到這個的下方」）：原本 ÷ UIZ，電腦視窗放大時算錯、面板長太高蓋到「勇者在做什麼」那條 → 改用 sheetDock 量出來的實際倍數；最低 160
 // v17.73 有分頁的面板（人際、花錢、事務所）：換分頁時高度不變，固定撐到最高（勇者卡下面）
 function fixH(){ const sh = $('sheet'), on = ['hero', 'gear', 'office'].includes(sheetT); sh.style.height = on && sh.style.maxHeight ? sh.style.maxHeight : ''; if (on) sh.style.minHeight = ''; }
 let archArm = false;
@@ -1514,7 +1516,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v20.26</div>`;
+    html += `<div class="stFoot">勇者經紀人 v20.27</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });

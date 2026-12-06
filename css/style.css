@@ -2033,3 +2033,10 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 .t8ib i { background:#d0505a; }
 .t8ib em { position:absolute; top:-2px; bottom:-2px; width:2px; background:#3f2631; }
 .t8q { width:100%; margin-top:8px; }
+/* v20.27（開發者「右上角只留下提醒，回村子刪掉，其他都放進選單」「選單移到右上角」「對話框置底」）：
+   選單縮成方形圖示放在鈴鐺左邊（原本齒輪的位置）；設定、小地圖進選單「其他」；對話框貼到畫面最底 */
+#app nav { top:calc(8px + env(safe-area-inset-top) / var(--z, 1)); bottom:auto; left:auto; right:62px; z-index:9; }
+#app nav #bMenu, #app nav #bMenu.on { width:44px; height:44px; min-height:44px; padding:0; gap:0; }
+#app nav #bMenu #bMenuT { display:none; }
+#app:not(.chatx) .chat { padding-bottom:calc(4px + env(safe-area-inset-bottom) / var(--z, 1)); }
+#app.chatx .chat { bottom:0; }
