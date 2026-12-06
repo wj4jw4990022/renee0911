@@ -1953,3 +1953,17 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .mnc { border-bottom:3px solid #3f2631; margin:6px 4px 0; } #app .sb .mnb.now { border:3px solid #f8c844; } #app .sb .mnb span i { border:2px solid #3f2631; width:38%; } #app .sb .mnb i.g { background:#6cc060; } #app .sb .mnb i.r { background:#f08a9a; } #app .sb .mnb small { color:#3f2631; }
 #app .sb .mn2 p { justify-content:flex-start; gap:12px; margin:8px 0; } #app .sb .mn2 span { width:56px; text-align:right; color:#8a5a3c; } #app .sb .mn2 b { font-weight:normal; color:#3f2631 !important; }
 #app .sb .mnbt button { background:#fde8cf; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 4px 0 #a8949a; filter:none; color:#3f2631; } #app .sb .mnbt b { font-weight:normal; } #app .sb .mnbt small { color:#8a5a3c; }
+/* v20.16 事務所 → 歷代：照定案草圖 05-06 甲（下一代米色條、線連到現在這代；相框卡白底深框、現在這代淡黃金框；頭像大、咖啡色粗框、現在藍底過去淡橘底；第幾代黃牌；紀念碑灰石卡；他的一生小卡：年歲一條線串起來、最後的話淡黃卡） */
+#app .sb .gnx { background:#ece2bf; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 4px 0 #a8949a; filter:none; color:#8a5a3c; margin-bottom:22px; position:relative; }
+#app .sb .gnx::after { content:''; position:absolute; left:50%; bottom:-26px; width:6px; height:22px; margin-left:-3px; background:#3f2631; }
+#app .sb .gnl { gap:22px; padding-left:0; }
+#app .sb .gnf { background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 4px 0 #a8949a; filter:none; color:#3f2631; padding:14px 10px 12px; }
+#app .sb .gnf.now { background:#fff6c8; box-shadow:0 0 0 3px #e8b020, 0 4px 0 3px #a8949a; }
+#app .sb .gnf + .gnf::before { top:-25px; width:6px; height:20px; margin-left:-3px; background:#3f2631; }
+#app .sb .gnf b { font-weight:normal; } #app .sb .gnf small { color:#8a5a3c; font-size:13px; } #app .sb .gnf small + small { color:#3f2631; }
+#app .sb .gnt { background:#f8c844; border:2px solid #3f2631; border-image:none; border-radius:4px; filter:none; color:#3f2631; top:-14px; left:4px; }
+#app .sb .gnp img { width:76px; height:84px; object-fit:cover; border:6px solid #8a5a36; outline:2px solid #3f2631; background:#f6c8a0; } #app .sb .gnf.now .gnp img { background:#8fb7e8; }
+#app .sb .gnm { background:#c8ccd4; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 4px 0 #a8949a; filter:none; color:#3f2631; gap:6px; padding:14px; } #app .sb .gnm b { font-weight:normal; } #app .sb .gnm small { color:#3f2631; font-size:13px; }
+#mission .gnlog { background:none; border:0; box-shadow:none; filter:none; position:relative; padding-left:10px; } #mission .gnlog::before { content:''; position:absolute; left:16px; top:14px; bottom:14px; width:4px; background:#3f2631; }
+#mission .gnlog > div { position:relative; padding:8px 0; } #mission .gnlog i { width:16px; height:16px; z-index:1; } #mission .gnlog span { width:80px; color:#8a5a3c; } #mission .gnlog b { font-weight:normal; }
+#mission .bzeye { background:#fff6c8; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; text-align:center; padding:10px; }
