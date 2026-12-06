@@ -188,6 +188,11 @@ function agentView(){ agS(); const yrs = Math.floor(S.day / 12) + 1;
     <div class="pb ns ofc agc"><div class="f14 mu bzc">你的能力（做了就長；上課只到 6 級）</div>${['kou', 'ren', 'yan'].map(row).join('')}</div>
     <div class="pb ns ofc agc"><div class="f14 mu bzc">跟誰打交道越多次，就跟他越熟</div><div class="agfs">${fam}</div></div>
     <div class="hf4 two mnbt"><button class="pb ns" data-bz="asks"><b>拿手的爭取</b><small>${ba ? ASK[ba][0] + '最順' : '還沒有'} ›</small></button><button class="pb ns" data-bz="all6"><b>全部 6 個對象</b><small>含還沒開的 ›</small></button></div>`; }
+// v20.23（選單 › 經紀人 › 上課）：三種能力各一張卡，點「去上課」跳原本的上課小卡
+function classView(){ agS(); const o = S.agOut;
+  return (o && o.k === 'class' ? `<div class="pb ns ofc f16 bzout">你在上課：${AG_CLASS[o.sk]}，還要 ${dayTxt(Math.max(.5, o.back - bzNow()))}回來</div>` : '') + ['kou', 'ren', 'yan'].map(k => { const [lv, xp] = S.ag[k], n = agXpNeed(lv), on = lv >= 10 ? 10 : Math.floor(xp / n * 10), c = classCost(k);
+    return `<div class="pb ns ofc agc clsc"><div class="agr"><span class="pb ns agl">${AGN[k]} ${lv}</span><span class="agb">${Array.from({ length:10 }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</span></div>
+      <div class="clsr"><span><b class="f16">${AG_CLASS[k]}</b><small>1 天・${fmt(c)} 金・經驗 +4 成</small></span>${lv >= 7 ? '<small class="mu">6 級以上只能實際去做</small>' : `<button class="pb ns" data-bz="cls_${k}" ${bzAway() ? 'disabled' : ''}>去上課 ›</button>`}</div></div>`; }).join('') + `<div class="f14 mu bzc">上課只算到 6 級；之後要實際去${'談、交朋友、看人'}才會再長</div>`; }
 function agentDraw(){ const c = $('agcv'); if (!c) return; try { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 64, 64); g.drawImage(kenCanvas(ME_LOOK, 'idle', 0, 'happy'), KEN_OX, KEN_OY + 1, 16, 16, 0, 0, 64, 64); } catch (e) {} }
 function classPop(k){ const lv = agLv(k), c = classCost(k);
   bzPop(`<div class="pb ofc mtb"><div><span>得到</span><b>${AGN[k]}經驗 +40%（一條的四成）</b></div><div><span>花費</span><b>${fmt(c)} 金（事務所付）</b></div><div><span>要多久</span><b>1 天，這天你不在事務所</b></div><div><span>上限</span><b>只算到 6 級，之後要實際去${k === 'kou' ? '談' : k === 'ren' ? '交朋友' : '看'}</b></div></div>

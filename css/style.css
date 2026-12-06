@@ -1994,3 +1994,21 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .tbtn .tsm b { position:absolute; left:50%; bottom:-14px; transform:translateX(-50%); padding:0 4px; font-size:11px; font-weight:400; white-space:nowrap; background:#fff6c8; border:2px solid #3f2631; line-height:14px; color:var(--text); }
 #app .tbtn .tsm b[hidden] { display:none; }
 #app.drama .tbtn { visibility:hidden; }
+/* v20.23（開發者「改成開羅那種選單」，草圖 ~/Desktop/勇者草圖_選單）：最下面只剩右下一顆「選單」；打開是一面大按鈕 */
+#app nav { left:auto; right:8px; display:flex; padding:0; border:0; background:none; box-shadow:none; pointer-events:none; }
+#app nav #bMenu { pointer-events:auto; width:96px; min-height:64px; padding:4px 0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:16px; background:#f8c844; border:3px solid #3f2631; border-radius:8px; box-shadow:0 4px 0 #a8949a; color:#3f2631; text-shadow:none; }
+#app nav #bMenu.on { min-height:64px; background:#fde8cf; color:#3f2631; text-shadow:none; }
+#app nav #bMenu .bdg { top:-9px; right:-8px; left:auto; }
+#app nav .dot { display:none !important; }
+#app .mnu { display:flex; flex-direction:column; gap:8px; padding:2px 2px 8px; }
+#app .mnu .mng { align-self:flex-start; font-size:13px; color:#fff; background:#8a5a3c; padding:2px 8px; border-radius:4px; }
+#app .mnu .mngr { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px; } #app .mnu .mngr.two { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+#app .mnu .mnh { display:grid; grid-template-columns:1fr 1fr; gap:8px; } #app .mnu .mnh > div { display:flex; flex-direction:column; gap:8px; }
+#app .mnu .mnb { position:relative; height:84px; padding:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; font-size:14px; color:#3f2631; background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 3px 0 #a8949a; clip-path:none; filter:none; }
+#app .mnu .mnb b { font-weight:400; } #app .mnu .mnb:active { transform:translateY(2px); box-shadow:0 1px 0 #a8949a; }
+#app .mnu .mnb.lk { background:#ece2bf; color:#a8949a; } #app .mnu .mnb small { font-size:10px; color:#8a5a3c; }
+#app .mnu .mnb .bdg { position:absolute; right:-7px; top:-8px; display:block; min-width:18px; height:18px; padding:0 3px; font-size:12px; font-style:normal; line-height:14px; text-align:center; background:var(--bad, #d8402e); color:#fff; border:2px solid #3f2631; }
+#app .mnu .mnb .bdg.y { background:#f8c844; color:#3f2631; } #app .mnu .mnb .bdg.g { background:#6cc060; }
+#app #sheet .mbk { margin-right:8px; padding:3px 8px; font-size:13px; background:#fde8cf; border:2px solid #3f2631; border-image:none; border-radius:6px; box-shadow:none; clip-path:none; }
+#app .clsc .clsr { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:6px; } #app .clsc .clsr > span { display:flex; flex-direction:column; gap:2px; }
+#app .clsc .clsr button { padding:4px 10px; font-size:14px; background:#fde8cf; }
