@@ -516,6 +516,7 @@ function drawVillage(now){
   const hr = hourOf(), night = hr >= 20 || hr < 6, bm = night ? (hr >= 23 || hr < 6 ? 'late' : 'night') : 'day', h = H();
   const hw = 180 / cam.z;
   vilHits = [];
+  if (cam.x - hw - 80 > VW) return;   // v20.50（試跑量到：人在野外時畫村子每格還要 4 毫秒）：整個村子都在畫面外就不畫
   const shops = S.npcs.filter(n => n.alive && n.shop).slice(0, 4), st = stageOf(), hmS = h.child ? 3 : h.married ? 2 : h.house ? 1 : 0;
   const inV = (x, w) => x + w > cam.x - hw - 30 && x < cam.x + hw + 30;
   vilSky(now);
@@ -684,6 +685,9 @@ function drawMons(now, view){
     m.oy = (m.oy || 0) + ((pass ? Math.min(0, h.y - 10 - (m.y + 4)) : 0) - (m.oy || 0)) * Math.min(1, dt * 14);   // 退到勇者後面（怪物畫在勇者前面一層會不對）
     if (m.x < monLo(m.z)) m.x = monLo(m.z);   // v19.84：打起來圍上來的怪也不進農田
     ctx.globalAlpha = a; drawMonster(ctx, type, m.x + dx, Math.round(m.y + 4 + m.oy), kind, f, false, left, m.ph); ctx.globalAlpha = 1; });
+  // v20.50（試跑截圖：圍上來的怪疊成一團）：圍著勇者的怪（含正在打的那隻），同一邊的照離勇者遠近排開，至少隔 13
+  if (h && h.act === 'hunt' && h.fighting && !S.paused) for (const sd of [-1, 1]) { const L = mons.filter(m => m.z === h.zone && (m.mob || m === tg) && Math.sign(m.x - h.x || 1) === sd).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x));
+    for (let i = 1; i < L.length; i++) { const p = L[i - 1], m = L[i]; if (Math.abs(m.x - p.x) < 13) { m.x = p.x + sd * 13; m.wx = m.x; } } }
   // 剛被打倒的那隻：原地被擊退、壓扁、淡出
   if (fx && fx.kill && fx.ghost && ZONES[fx.ghost.z] && ZONES[fx.ghost.z].map === view) { const g = fx.ghost, p = Math.max(0, now - fx.t) / 1000 - fxDly(fx), left = h.x < g.x, d = left ? 1 : -1;
     if (p < 1.1) { let kind = 'idle', f = 0, dx = 0, a = 1;
