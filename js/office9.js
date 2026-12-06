@@ -134,8 +134,8 @@ function vaultView(h){ const V = vault(), carry = (h.charms || []).slice(0, CHAR
   const tic = k => treIc(k, 2.25, !V[k]);
   const cell = k => `<button class="pb ns vtc${V[k] ? '' : ' no'}" data-of="tre_${k}" ${V[k] ? '' : 'disabled'}>${carry.includes(k) ? `<span class="vtw">${pimg(h)}</span>` : ''}${V[k] ? tic(k) : '<b class="mu">？</b>'}${V[k] ? `<span class="pb ns vtl">${V[k].lv} 級</span>` : ''}</button>`;
   const sk = Object.keys(SHOPT), show = sk.filter(k => V[k]).slice(0, S.office.guest || 0);
-  return `<div class="pb ofc vtop"><div><b class="f16">${esc(h.name)}帶著</b><small>（在村子裡才能換）</small></div>${[0, 1, 2].map(i => carry[i] ? `<button class="pb ns vtc on" data-of="tre_${carry[i]}">${tic(carry[i])}</button>` : `<button class="pb ns vtc e" data-of="trepick">＋</button>`).join('')}</div>
-    <div class="pb ofc"><div class="f14 mu bzc">帶在身上的（拿到 ${got}／${ks.length} 種）</div><div class="vtg">${ks.map(cell).join('')}</div></div>
+  return `<div class="pb ns ofc vtop"><div><b class="f16">${esc(h.name)}帶著</b><small>（在村子裡才能換）</small></div>${[0, 1, 2].map(i => carry[i] ? `<button class="pb ns vtc on" data-of="tre_${carry[i]}">${tic(carry[i])}</button>` : `<button class="pb ns vtc e" data-of="trepick">＋</button>`).join('')}</div>
+    <div class="pb ns ofc vtw2"><div class="f14 mu bzc">帶在身上的（拿到 ${got}／${ks.length} 種）</div><div class="vtg">${ks.map(cell).join('')}</div></div>
     <div class="pb ns vsh"><div class="f14 bzc">鎮店之寶（放著就有用；粉紅＝招待所展示中）</div><div class="vshg">${sk.map(k => `<button class="vsi" data-of="shp_${k}" ${V[k] ? '' : 'disabled'}><span class="pb ns">${V[k] ? treIc(k, 2) : '<b>？</b>'}</span><small>${V[k] ? `${show.includes(k) ? '<i>展示中</i>' : ''}${SHOPT[k][0]}・${V[k].lv} 級` : '？？？'}</small></button>`).join('')}</div></div>`; }
 function trePop(k){ const h = H(), e = vault()[k], T0 = TREASURES[k], on = (h.charms || []).includes(k), want = heroWant(h) === k, inVil = !['mission', 'dying'].includes(h.act) && !(h.zone >= 0);
   ofPop(`<div class="bzhd"><span class="pb ns bzic">${treIc(k, 3)}</span><div><b class="f16">${e.lv} 級${e.lv < 5 ? `（再 ${V_NEED[e.lv] - e.dup} 個升 ${e.lv + 1} 級）` : '（滿級）'}</b>${sqN(5, e.lv)}</div></div>
