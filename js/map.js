@@ -485,7 +485,7 @@ function hillK(a, y){ const yr = VROAD_B + VOFF[a + 1] + 2, dy = y - yr, back = 
 function vilStair(a){ const S2 = VSTAIR[a], ylo = V_BASE + VOFF[a] + 2, yhi = VROAD_B + VOFF[a + 1] + 1, n = Math.max(9, Math.round((ylo - yhi) / 7));
   const rnd = i => ((i * 9301 + a * 49297 + 233) % 233280) / 233280, DK = '#1e3a14', sh = (c, y, extra) => monMix(c, DK, Math.min(.85, hillK(a, y) * .9 + (extra || 0)));
   for (let i = 0; i < n; i++) { const k0 = i / n, k1 = (i + 1) / n, cx = S2.lo + (S2.hi - S2.lo) * (k0 + k1) / 2 + Math.round((rnd(i) - .5) * 4), yb = Math.round(ylo + (yhi - ylo) * k0), yt = Math.round(ylo + (yhi - ylo) * k1), h = Math.max(3, yb - yt);
-    const w = Math.round((i === 0 || i === n - 1 ? 22 : 14) + rnd(i + 7) * 6), x = Math.round(cx - w / 2), ym = yt + h / 2;
+    const w = Math.round((i === 0 || i === n - 1 ? 13 : 9) + rnd(i + 7) * 3), x = Math.round(cx - w / 2), ym = yt + h / 2;
     ctx.fillStyle = sh('#c9a571', ym); ctx.fillRect(x, yt, w, h);   // 踏面（跟著山坡明暗）
     ctx.fillStyle = sh('#8f6a40', yt); ctx.fillRect(x, yt, w, 2);   // 上緣：上一階的邊擋住光，影子落在這裡
     ctx.fillStyle = sh('#a8804f', yt + 2); ctx.fillRect(x, yt + 2, w, 1);
