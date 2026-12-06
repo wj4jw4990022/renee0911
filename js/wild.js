@@ -1,7 +1,7 @@
 // 勇者經紀人 · wild.js：v19.4 野外每區 4 格、越深越往下爬藤蔓（K2-3 12/4 14:17 定，草圖 design-wip design/ui/k2/草圖_K2-3_野外越深越往下.png）
 // 每格一層：入口那層在路上（據點、安全點、弱的怪），往下爬藤蔓到下一格；還沒開放的格子藤蔓不長，打倒夠多隻後藤蔓從土裡長出來
 'use strict';
-const VINEX = (z, c) => { const R = ZONES[z].rect0; if (!z && !c) return R[0] + 262; return c % 2 ? R[0] + 46 : R[2] - 30; };   // v19.66：草原往下的藤蔓讓給岔路口，放在草藥田和岔路中間   // v19.58 照草圖 02-03：地面往下的在右邊、①往②在左邊、②往深處在右邊   // 之字形：左右交替
+const VINEX = (z, c) => { const R = ZONES[z].rect0; if (!z && !c) return R[0] + 432; return c % 2 ? R[0] + 46 : R[2] - 30; };   // v19.66：草原往下的藤蔓讓給岔路口，放在草藥田和岔路中間   // v19.58 照草圖 02-03：地面往下的在右邊、①往②在左邊、②往深處在右邊   // 之字形：左右交替
 const layY = y => clamp(Math.floor((y - RY0 + 30) / DH), 0, 3);
 const routeOf = x => ZONES.findIndex(Z => Z.rect0 && x >= Z.rect0[0] - 8 && x <= Z.rect0[2] + 14);
 // 勇者往下一層、往上一層：先走到藤蔓那裡，再沿藤蔓爬
@@ -15,7 +15,7 @@ function gateWay(h){ if (h.leg && h.leg.mode === 'tele') return null; const z0 =
   return null; }
 // v19.16 岔路口（A2-4、K2-3 12/4 14:17 草圖「跟著改的三個地方」）：草原地面三個木牌＋往上的小土路（往森林、往荒地、往王都）；
 //   要去別條路線先走到那個木牌、轉進小路淡出，從那條路線入口最左邊出現；回來從入口最左邊走出去、從小路走回那個路口
-const FORKK = { f:.7, w:.8, c:.9 },   /* v19.66（開發者 15:57「三岔路放在最右端，才能配合護送 xx 去森林之類的任務」）：要穿過整片草原才到岔路口 */   /* v19.64：大門和岔路中間放草原的草藥田 */   /* v19.63（15:43「三岔路要往右移動」）：左邊讓給草原那頭的村口大門 */   /* v19.61 照草圖 02-05：三個岔路口靠村口這邊、一樣的間隔，右邊是草原自己往下的藤蔓 */ FORK_N = { f:'森林', w:'荒地', c:'王都' };
+const FORKK = { f:.75, w:.835, c:.92 },   /* v19.66（開發者 15:57「三岔路放在最右端，才能配合護送 xx 去森林之類的任務」）：要穿過整片草原才到岔路口 */   /* v19.64：大門和岔路中間放草原的草藥田 */   /* v19.63（15:43「三岔路要往右移動」）：左邊讓給草原那頭的村口大門 */   /* v19.61 照草圖 02-05：三個岔路口靠村口這邊、一樣的間隔，右邊是草原自己往下的藤蔓 */ FORK_N = { f:'森林', w:'荒地', c:'王都' };
 function wGroup(x){ const g = ZONES[0].rect0, f = ZONES[1].rect0, w2 = ZONES[2].rect0; return x <= g[2] + 14 ? 'g' : x <= f[2] + 14 ? 'f' : x < w2[0] - 8 ? 'c' : 'w'; }
 const forkX = k => { const R = ZONES[0].rect0; return R[0] + (R[2] - R[0]) * FORKK[k]; };
 const entX = k => k === 'f' ? ZONES[1].rect0[0] + 4 : k === 'c' ? CAP.x0 + 4 : ZONES[2].rect0[0] + 4;
@@ -63,6 +63,7 @@ const WC = { wall:['#5a3a2a', '#4a2f22', '#3d261c', '#311f18'], blk:'#8a5a36', b
 const OUTPOST = ['', 'outpost_forest', 'outpost_oasis', 'outpost_mine', 'outpost_coast', 'outpost_snow', 'outpost_front'], SAFEP = ['safe_wild', 'safe_forest', 'safe_base', 'safe_mine', 'safe_coast', 'safe_snow', 'safe_front'];
 // v19.59 野外每層的樹（照草圖 02-03：森林是 Kenney 樹一排；其他路線用自己的東西）、變暗的小圖、藤蔓一節（design-wip design/ui/k2/vine.py）
 const WTREE = [['tree', 'bush', 'treeM'], ['tree', 'treeD', 'treeM'], ['cactus', 'rock', 'satree'], ['rock', 'pillar2', 'rock'], ['tree', 'rock', 'bush'], ['stree', 'streeD', 'streeM'], ['pillar2', 'skull', 'rock']];
+const WLAY = { 0:[null, [['bush', 'bush', 'sprout'], 22], [['tree', 'bush', 'treeM', 'tree'], 13], [['treeD', 'treeM', 'treeD'], 9]] };   // v19.67：草原平地＝矮草叢、茂林草原＝樹叢、草原深處＝又密又暗的樹
 const WDK = {};
 function wDark(n, f){ const k = n + f.toFixed(2); if (WDK[k]) return WDK[k]; const src = rideCanvas(n, 'wild'), c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const g = c.getContext('2d');
   g.drawImage(src, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(20,14,40,${f})`; g.fillRect(0, 0, c.width, c.height); return WDK[k] = c; }
@@ -74,13 +75,13 @@ function drawUnder(z, now, L, R){ const Z = ZONES[z], [xr0, , x1] = Z.rect0, x0 
   const gl = c => RY1 + c * DH, rnd = i => ((i * 9301 + z * 49297 + 233) % 233280) / 233280;
   if (z === 0) { const yF = gl(0) - 2;   // v19.61（照草圖 02-05／aff.py）：草原入口＝天空、淡綠遠山、一條草地、腳下兩排土塊（寬的橘色路），下面接土
     ctx.save(); ctx.beginPath(); ctx.rect(x0, -2000, x1 - x0 + 14, yF + 2004); ctx.clip(); ctx.fillStyle = VC.sky1; ctx.fillRect(x0, -2000, x1 - x0 + 14, yF + 2004);
-    ctx.fillStyle = '#aac896'; ctx.beginPath(); ctx.moveTo(x0, yF); for (let x = x0 - (x0 % 26), i = Math.floor(x0 / 26); x <= x1 + 40; x += 26, i++) ctx.lineTo(x, gl(0) - 56 + ((i * 7919) % 15)); ctx.lineTo(x1 + 40, yF); ctx.fill();
+    ctx.fillStyle = '#aac896'; ctx.beginPath(); ctx.moveTo(x0, yF); for (let x = x0 - (x0 % 26), i = Math.floor(x0 / 26); x <= x1 + 40; x += 26, i++) ctx.lineTo(x, gl(0) - 50 - Math.round(Math.sin(i * .9) * 5 + Math.sin(i * .37 + 1) * 7)); ctx.lineTo(x1 + 40, yF); ctx.fill();
     ctx.fillStyle = '#96c46e'; ctx.fillRect(x0, gl(0) - 20, x1 - x0 + 14, 20); ctx.restore();
     const ft = rideCanvas('frT', 'wild'), fm = rideCanvas('frM', 'wild'); for (let x = x0; x < x1 + 14; x += 16) { const w = Math.min(16, x1 + 14 - x); ctx.drawImage(ft, 0, 0, w, 16, x, gl(0) - 2, w, 16); ctx.drawImage(fm, 0, 0, w, 16, x, gl(0) + 14, w, 16); }
     ctx.fillStyle = WC.ol; ctx.fillRect(x0, gl(0) + 30, x1 - x0 + 14, 2);
     { const F = BFRONT.gate, im = BFIMG.gate; if (F && im && im.complete) ctx.drawImage(im, Math.round(ENTX() - F[0] / 2), gl(0) - 1 - F[1]); } }   // v19.63：草原這頭也立著村口大門（走進去回村子）
   if (z >= 1) { const GB = ['', '#76a076', '#d9bd86', '#6e6458', '#86b4c4', '#dfe8ef', '#4e3f5a'][z], yT = 92, yF = gl(0) - 2;   // v19.59（照草圖 02-03 森林入口）：路線的地面那層也是細路——後面遠景、一排樹，腳下一排土塊（草原地面照 02-05 留寬路）
-    ctx.save(); ctx.beginPath(); ctx.rect(x0, -2000, x1 - x0 + 14, yF + 2004); ctx.clip(); ctx.fillStyle = VC.sky1; ctx.fillRect(x0, -2000, x1 - x0 + 14, 2100); ctx.fillStyle = '#76a076'; ctx.beginPath(); ctx.moveTo(x0, 100); for (let x = x0 - (x0 % 22), i = Math.floor(x0 / 22); x <= x1 + 36; x += 22, i++) ctx.lineTo(x, 70 - ((i * 7919) % 11)); ctx.lineTo(x1 + 36, 100); ctx.fill(); ctx.fillStyle = GB; ctx.fillRect(x0, yT, x1 - x0 + 14, yF + 4 - yT);   /* 蓋掉原本密密的樹，重畫天空和遠山 */
+    ctx.save(); ctx.beginPath(); ctx.rect(x0, -2000, x1 - x0 + 14, yF + 2004); ctx.clip(); ctx.fillStyle = VC.sky1; ctx.fillRect(x0, -2000, x1 - x0 + 14, 2100); ctx.fillStyle = '#76a076'; ctx.beginPath(); ctx.moveTo(x0, 100); for (let x = x0 - (x0 % 22), i = Math.floor(x0 / 22); x <= x1 + 36; x += 22, i++) ctx.lineTo(x, 70 - Math.round(Math.sin(i * .9) * 4 + Math.sin(i * .37 + 1) * 6)); ctx.lineTo(x1 + 36, 100); ctx.fill(); ctx.fillStyle = GB; ctx.fillRect(x0, yT, x1 - x0 + 14, yF + 4 - yT);   /* 蓋掉原本密密的樹，重畫天空和遠山 */
     if (z >= 3) { ctx.translate(0, yF - 118); try { drawZoneBack(z, x0, x1, 'day'); } catch (e) {} ctx.translate(0, 118 - yF); }
     const TS = WTREE[z] || WTREE[1]; for (let x = x0 - 4, i = 0; x < x1 + 14; x += 12, i++) { const t = wDark(TS[Math.floor(rnd(i * 7 + 5) * TS.length)], .15); ctx.drawImage(t, Math.round(x), gl(0) + 2 - t.height); }
     ctx.restore(); }
@@ -89,7 +90,7 @@ function drawUnder(z, now, L, R){ const Z = ZONES[z], [xr0, , x1] = Z.rect0, x0 
     ctx.fillStyle = col; ctx.fillRect(x0, yA, x1 - x0 + 14, yB - yA);
     for (let i = 0; i < (x1 - x0) / 7; i++) { const x = x0 + rnd(i * 3 + c) * (x1 - x0 + 10), y = yA + 16 + rnd(i * 5 + c * 7) * Math.max(4, yB - yA - 20); ctx.fillStyle = monMix(col, '#000000', .15); ctx.fillRect(Math.round(x), Math.round(y), 3, 1); }   // 土裡的小點
     ctx.fillStyle = '#60422c'; for (let i = 0; i < (x1 - x0) / 55; i++) { const x = Math.round(x0 + 4 + rnd(i * 11 + c) * (x1 - x0 - 8)); for (let k = 0; k < 12; k++) ctx.fillRect(x + Math.round((rnd(i + k) - .5) * 2 * (k / 12)), yA + 14 + k, 1, 1); }   // 樹根
-    const TS = WTREE[z] || WTREE[1]; for (let x = x0 - 4, i = 0; x < x1 + 14; x += c < 2 ? 12 : 16, i++) { const t = wDark(TS[Math.floor(rnd(i * 7 + c * 13) * TS.length)], .18 * c + .15); ctx.drawImage(t, Math.round(x), yB - t.height); }   // 後面一排樹（越深越暗）
+    const LK = WLAY[z] && WLAY[z][c], TS = LK ? LK[0] : (WTREE[z] || WTREE[1]), stp = LK ? LK[1] : c < 2 ? 12 : 16; for (let x = x0 - 4, i = 0; x < x1 + 14; x += stp, i++) { const t = wDark(TS[Math.floor(rnd(i * 7 + c * 13) * TS.length)], .18 * c + .15); ctx.drawImage(t, Math.round(x), yB - t.height); }   // 後面一排樹（越深越暗）
     const tt = wDark('sT', .14 * c + .1); for (let x = x0; x < x1 + 14; x += 16) ctx.drawImage(tt, x, gl(c) - 2, Math.min(16, x1 + 14 - x), 16);   // 腳下的土塊
     ctx.fillStyle = WC.ol; ctx.fillRect(x0, gl(c) + 14, x1 - x0 + 14, 2); }   // 土塊下緣（下一層的天花板邊）
   // 藤蔓：開了的才長；剛開的從土裡慢慢長出來（v19.59 照草圖 02-03：Kenney 風格 16 格一節、從這層的土塊垂到下一層，洞口兩邊各一叢草）
@@ -102,7 +103,9 @@ function drawUnder(z, now, L, R){ const Z = ZONES[z], [xr0, , x1] = Z.rect0, x0 
   // 入口那層最左邊：據點＋安全點（草藥田＋低柵欄）
   const gb = gl(0) + 1, put = (nm, x) => { const F = BFRONT[nm], im = BFIMG[nm]; if (F && im && im.complete) ctx.drawImage(im, Math.round(x), gb - F[1]); return F ? F[0] : 0; };
   // v19.60（開發者 14:30「農田也不一樣」→ 照草圖 02-03／down.py）：安全點＝平地上一塊翻過的土、一排小芽、前面一道 Kenney 低柵欄（不再用有木框的菜園圖）
-  const herb = x => { const sp = rideCanvas('sprout', 'wild'), fc = rideCanvas('fence', 'wild'); ctx.fillStyle = '#966e46'; ctx.fillRect(Math.round(x), gb - 4, 78, 6); for (let k = 0; k < 6; k++) ctx.drawImage(sp, Math.round(x + 2 + k * 12), gb - 2 - sp.height); ctx.drawImage(fc, Math.round(x - 1), gb + 2 - fc.height); };
+  const gath = x => { const sf = S.safe && S.safe[z], n = sf ? sf.w || 0 : 0, pool = (S.npcs || []).filter(p => p.alive !== false && !p.shop); if (!n || !pool.length) return;   // v19.67：雇了採集工，他們就在草藥田裡（背景人物，不掛名字）
+    for (let i = 0; i < n; i++) { const p = pool[(z * 3 + i) % pool.length]; try { ctx.save(); ctx.translate(Math.round(x + 18 + i * 22), gb - 4); drawSprite(ctx, p, 0, 0, false, now + i * 300, { moving:false, left:i % 2 === 1, noEmo:true }); ctx.restore(); } catch (e) { ctx.restore(); } } };
+  const herb = x => { const sp = rideCanvas('sprout', 'wild'), fc = rideCanvas('fence', 'wild'); ctx.fillStyle = '#966e46'; ctx.fillRect(Math.round(x), gb - 4, 78, 6); for (let k = 0; k < 6; k++) ctx.drawImage(sp, Math.round(x + 2 + k * 12), gb - 2 - sp.height); gath(x); ctx.drawImage(fc, Math.round(x - 1), gb + 2 - fc.height); };   /* 採集工在柵欄後面 */
   if (x0 < R && x0 + 300 > L) { let x = x0 + 2; if (OUTPOST[z]) x += put(OUTPOST[z], x) + 8; herb(z ? x : ENTX() + 70); }   /* v19.64（開發者 15:49 選甲）：草原的安全點放在大門和岔路中間 */   /* 草原入口照草圖 02-05 不放草藥田 */
   if (z === 0) Object.keys(FORKK).forEach(k => { const x = Math.round(forkX(k)), G0 = gl(0) - 1, x1 = x + 40, y1 = G0 - 34, bc = rideCanvas('bush', 'wild'), sg = rideCanvas('sign', 'wild');   // v19.62（開發者 15:29「岔路要直接從大路往右邊分出去」，草圖 草圖_草原岔路往右分）：從大路上緣往右上斜著伸向遠處、越遠越窄；盡頭兩邊各一叢草；木牌立在岔口左邊
     ctx.fillStyle = '#c49c68'; ctx.beginPath(); ctx.moveTo(x - 6, G0); ctx.lineTo(x + 14, G0); ctx.lineTo(x1 + 3, y1); ctx.lineTo(x1 - 2, y1); ctx.closePath(); ctx.fill();
