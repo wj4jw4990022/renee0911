@@ -74,7 +74,9 @@ let WW = VW + 24;
 WSEG.forEach(([t, z, w]) => { const x0 = WW, x1 = WW + w; if (t === 'z') { ZONES[z].rect0 = [x0, RY0, x1, RY1]; Object.defineProperty(ZONES[z], 'rect', { configurable:true, get(){ const c = cellOf(z); return [x0, RY0 + c * DH, x1, RY1 + c * DH]; } }); ZONES[z].map = 'wild'; } else { CAP.x0 = x0; CAP.x1 = x1; } WW = x1 + 14; });   // v19.4：rect 跟著勇者在第幾格往下移
 WW += 40;
 const CARX = CAP.x1 - 24;
-const CAPCOACH = () => CAP.x0 + 160;   // v19.70：王都那台馬車的位置
+const CAPCOACH = () => CAP.x0 + 262;
+// v19.73（開發者 16:47「王都跟村子一樣是有拱門的」）：王都入口的石拱門（兩根石柱、藍色尖頂、火把、藍底金冠掛旗；Claude 照村口大門的大小和外框畫）
+BFRONT.capgate = [124, 74, 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHwAAABKCAYAAAB5PTAOAAAE7ElEQVR4Xu2cPWgUQRiGL5IItpJKglgcktZOREgQTZ3KIlWKFFERUqggEQtBA2ohBDVFilQBbUwdRCKIioV2EkIKDdFCgp0KpojMxW8ztzc/3/zu/D3Nkezc3u773DczN7e3fS2H/H0/tge7P3x6tc/hSyWBj7wOJZFUAU0RnhnOutmRk6eq7hx4vfHJ2evFjq+8nFQ4ffC7Z25WLlgnVWh5zcuJcIDI/vl9vUt6gY+PvKwLr1fx0WPDHelAqfJufOdlVTivKyeUrr2XJvKyKpzuymmgymnphQPqubjMy5pweLfypNZPIveuvam8rAjXlaf7vNjRPW/d59EYCxeNQ3VYXZWNk4iJpvMyFs4bt3m4HJ9iAjufsZ2XkXDZOCQDTjqXKg8hL23hJpLqn80JJvuLAZPzs5mXtnDVrpw1nhOwXVsq6J4vkW4jL+UvM0zeqVhS+pIltLyMK5yGiJLJwrTJBUwWmDYq9Ks0pnn6/HH156WLV5i7sdXGBJ0Kk71pdbCVBWY/IqxWeCF8tCs8NmYfXpce8t1rD6RtYqdUeGZYrXDMeFlvwxr/MftxiYvX1z1P28cS5McyF6TcpatMMpUrHHYO7zxMkCxgvKRnnYS1Vy9bo+fOc52rbud9ghBRPyYa1ddnAcdkmp2KaEBZeJ3NzU2hIIAOanvrS89+cmTo+AnUG9tmXmXSlhlFeGYU4ZlRhGeG8aSt3W6jJhXYdjkhmoy5ystYOGumKfvoYnPWGTOQnc+8SpeeGcYVLqK9caPavHnyvnARgubZwgtmW8B0uwzZYo2r18fkZYoz4fTBE8jfPOk2mJ/5I97N9h3py8zPiJtcfXREug9dfOXlRPjU0Gp13gNjE63d1eUe6fSyIiyz6iwVHjDc83t025gcHyxFs5ZtMXnZwlg4awLW/n90RDaBlp77hK3pvIyFM9fSN/jvRzIzdSEdulvdq0JFDLyds1VgjedVZumZ4UQ4TM5g7IZHl5O2mPGZlxPhhAu3fnUeQTb8HQpr04uhHIrXvIzHcBG3l38HFSoAssnj6MJUMMfoIy9j4Sprvi4mazJUpaq2V6XpvIyF89bSWUBb3+JpifWuXLTNBU3n5WwMDw3ZmC3bngrZCCfwpOYim8Ds0ieWxruWKZcnV5QvZy74B+Otp8LrTyKw/lcIC6y3rgoXiSXbWJXOXBtu76+mv/vc/X2G78kaYf3jVlBmXOSl4q0STj9p6exwa/LNwe0yAZZ03nXprB8YNDVLDwnbeal6Y07aaNlLO+Mh5VUQgPEm/Rw+ObgSdcjTH+QXPqQIz1tV4d/ufZWeN6ZNwS8YJ3Sbri798uIO92hF2wrNouKtp0snT34yNdh1BqIdYteGse1SB5sDth2A9cYcw1WquVyXrobLvDDekltatXk5EsH2/ppGOkuPEZBkcn1baqKBfvoeIrM/9q9SEWH7niMu0REfk+jqLhwK3pKpcNE14yOtuT1MtRPZJteex0BHuOieJizon+Lw1oabWDfnQSQS6WQ7SzxUtQ/ZNvPS8WZc4bHc46W6GREl3qdooOm8jIXHBi3eR0WHRnIfy7DkKJuQrfBcKcIzozOGm8yosWu+2Hapg80B007HW0c4a30Xi8u14RSxmZeOt9KlZ0YRnhlFeGYU4ZlhvNLGu8WV7NZWudJ0Xn0hfd2Z8upXKDn/AwskDa3BwZzDAAAAAElFTkSuQmCC']; { const im = new Image(); im.src = BFRONT.capgate[2]; BFIMG.capgate = im; }   // v19.70：王都那台馬車的位置
 let CAPB = null;   // 勇者在馬車旁說要去哪（不存檔）   // 旅行商隊停在王都出口
 const MSPOT_B = { endorse:'stage', variety:'stage', meet:'stage', arena:'arena', trial:'clinic', smith:'smith', coach:'arena', charity:'stage', banquet:'station' };   // 村子裡的事務所任務在哪棟
 const V = { t:0, st:null, x:null, y:V_WALK, mv:false, left:false, inside:null, pk:null, p:0, fa:1, cx:null, tagId:null, tagT:0, exiting:0, wander:null, wait:0, pan:null, panT:0, drag:null, noClick:0 };
@@ -736,7 +738,7 @@ function camTarget(h, view, hm){
 const SCENE0 = () => ZONES[0].rect0[0] - 10;
 function sceneOf(x, inV){ if (inV || x <= GX + 1.5) return [0, VW, 'v']; const z0 = ZONES[0].rect0;
   if (x < z0[2] + 14) return [SCENE0(), z0[2] + 14, 'z0'];
-  if (x >= CAP.x0 - 8 && x <= CAP.x1 + 14) return [CAP.x0 - 6, CAP.x1 + 14, 'cap'];
+  if (x >= CAP.x0 - 8 && x <= CAP.x1 + 14) return [CAP.x0, CAP.x1 + 14, 'cap'];
   for (let z = 1; z < ZONES.length; z++) { const r = ZONES[z].rect0; if (x < r[2] + 14) return [r[0], r[2] + 14, 'z' + z]; }
   return [0, WW, 'w']; }
 function drawMap(now){
@@ -2149,7 +2151,7 @@ function drawZoneBack(z, x0, x1, bm){
   else if (z === 5) [.1, .35, .62, .85].forEach((k, i) => drawBld(ctx, 'mountain', at(k) - 24, 56 + (i % 2) * 8, 48, 62 - (i % 2) * 8, 'day'));
   else if (z === 6) { ctx.fillStyle = 'rgba(40,20,60,.35)'; ctx.fillRect(x0, 0, w, 118); drawBld(ctx, 'darkcastle', x1 - 96, 28, 76, 90, 'day'); }
 }
-const CAPG = [RY1, RY1 - 110, RY1 - 214], CAPST = () => [{ lo:CAP.x0 + 316, hi:CAP.x0 + 284 }, { lo:CAP.x0 + 56, hi:CAP.x0 + 90 }];   // 王都三層的路面、石階（lo＝下面那層的 x、hi＝上面那層的 x）
+const CAPG = [RY1, RY1 - 110, RY1 - 214], CAPST = () => [{ lo:CAP.x0 + 334, hi:CAP.x0 + 302 }, { lo:CAP.x0 + 56, hi:CAP.x0 + 90 }];   // 王都三層的路面、石階（lo＝下面那層的 x、hi＝上面那層的 x）
 function drawCapital(now, h){ const a = CAP.x0, b = CAP.x1 + 14, G = CAPG, ST = CAPST(), night = (() => { const hr = hourOf(); return hr >= 19 || hr < 6; })();
   const put = (nm, x, g, sc) => { const F = BFRONT[nm], im = BFIMG[nm]; if (!F || !im || !im.complete) return; const w = Math.round(F[0] * (sc || 1)), hh = Math.round(F[1] * (sc || 1)); ctx.drawImage(im, Math.round(x), Math.round(g - 6 - hh), w, hh); };
   ctx.fillStyle = VC.sky1; ctx.fillRect(a, -2000, b - a, 2000 + G[2]);
@@ -2165,14 +2167,14 @@ function drawCapital(now, h){ const a = CAP.x0, b = CAP.x1 + 14, G = CAPG, ST = 
   ST.forEach((S2, k) => { const ylo = G[k] - 8, yhi = G[k + 1] + 6, n = 12; for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, x = S2.lo + (S2.hi - S2.lo) * (t0 + t1) / 2, yb = ylo + (yhi - ylo) * t0, yt = ylo + (yhi - ylo) * t1;
     ctx.fillStyle = '#bab4ac'; ctx.fillRect(Math.round(x - 9), Math.round(yt), 18, Math.ceil(yb - yt)); ctx.fillStyle = '#787068'; ctx.fillRect(Math.round(x - 9), Math.round(yt), 18, 1); ctx.fillRect(Math.round(x - 9), Math.round(yt), 1, Math.ceil(yb - yt)); } });   // 石階
   put('castle', a + 162, G[2], 1.5); put('redhouse', a + 150, G[1]); put('bluehouse', a + 250, G[1]);
-  put('coachstop', a + 30, G[0]); nameTag(ctx, '驛站', a + 72, G[0] - 76, 'npc');
-  const sg = rideCanvas('sign', 'wild'); ctx.drawImage(sg, a + 6, G[0] - sg.height); nameTag(ctx, '王都', a + 14, G[0] - sg.height - 6, 'hero');
+  put('coachstop', a + 132, G[0]); nameTag(ctx, '驛站', a + 174, G[0] - 76, 'npc');
+  put('capgate', a - 2, G[0] + 4); nameTag(ctx, '王都', a + 60, G[0] - 84, 'hero');   // 入口的石拱門
   const co = rideCanvas('coach_0', 'ride'); ctx.drawImage(co, Math.round(CAPCOACH() - co.width / 2), G[0] + 2 - co.height);   // 一台馬車
-  [[a + 122, 0], [a + 250, 0], [a + 360, 0], [a + 236, 1], [a + 470, 1]].forEach(([x, t]) => { const g = G[t]; ctx.fillStyle = WC.ol; ctx.fillRect(x, g - 28, 2, 22); ctx.fillStyle = night ? '#ffe27a' : '#e8d9a8'; ctx.fillRect(x - 2, g - 33, 6, 5); ctx.strokeStyle = WC.ol; ctx.strokeRect(x - 2.5, g - 33.5, 7, 6);
+  [[a + 226, 0], [a + 362, 0], [a + 236, 1], [a + 470, 1]].forEach(([x, t]) => { const g = G[t]; ctx.fillStyle = WC.ol; ctx.fillRect(x, g - 28, 2, 22); ctx.fillStyle = night ? '#ffe27a' : '#e8d9a8'; ctx.fillRect(x - 2, g - 33, 6, 5); ctx.strokeStyle = WC.ol; ctx.strokeRect(x - 2.5, g - 33.5, 7, 6);
     if (night) { ctx.fillStyle = 'rgba(255,226,122,.18)'; ctx.beginPath(); ctx.arc(x + 1, g - 30, 14, 0, 7); ctx.fill(); } });   // 路燈（晚上亮）
-  const gd = rideCanvas('guard', 'wild'); [[a + 180, a + 290, 0, 0], [a + 60, a + 130, 1, 1.3], [a + 340, a + 440, 1, .7], [a + 120, a + 160, 2, 0], [a + 330, a + 370, 2, 2]].forEach(([x0, x1, t, ph]) => {   // 衛兵巡邏
+  const gd = rideCanvas('guard', 'wild'); [[a + 300, a + 360, 0, 0], [a + 60, a + 130, 1, 1.3], [a + 340, a + 440, 1, .7], [a + 120, a + 160, 2, 0], [a + 330, a + 370, 2, 2]].forEach(([x0, x1, t, ph]) => {   // 衛兵巡邏
     const q = (Math.sin(now / 4000 + ph) + 1) / 2, x = x0 + (x1 - x0) * q, left = Math.cos(now / 4000 + ph) < 0; ctx.save(); ctx.translate(Math.round(x), G[t] - gd.height); if (left) { ctx.scale(-1, 1); ctx.drawImage(gd, -gd.width / 2, 0); } else ctx.drawImage(gd, -gd.width / 2, 0); ctx.restore(); });
-  if (typeof drawExit === 'function') { drawExit(a + 384, G[0] - 1, '荒地'); drawExit(a + 428, G[0] - 1, '海岸'); }   // v19.72：王都大街右端兩條小路
+  if (typeof drawExit === 'function') { drawExit(a + 384, G[0] - 1, '荒地', '#bab4ac'); drawExit(a + 428, G[0] - 1, '海岸', '#bab4ac');   /* 王都的出口是石板小路 */ }   // v19.72：王都大街右端兩條小路
   if (CAPB && performance.now() - CAPB.t < 1600 && h && !heroHidden(h)) ENC_BUB = [CAPB.text, h.x, h.y, 24]; }
 function drawWild(now){
   const hw = 180 / cam.z, L = cam.x - hw - 40, R = cam.x + hw + 40; if (R < VW) return;

@@ -24,7 +24,7 @@ const entM = k => ZONES[+k.slice(1)].rect0[0] + 4;
 const forkX = k => { const R = ZONES[0].rect0; return R[0] + (R[2] - R[0]) * FORKK[k]; };
 // v19.72（開發者 16:32～16:38）地圖連法：村子→草原→森林→王都；王都→荒地→礦坑；王都→海岸→雪山→魔王城。出口＝每個地區入口那層最右端（木牌＋往遠處的小路）；王都大街右端兩條（往荒地、往海岸）
 const PARENT = { f:'g', c:'f', w:'c', m3:'w', m4:'c', m5:'m4', m6:'m5' }, KZ = { g:0, f:1, w:2, m3:3, m4:4, m5:5, m6:6 }, KNM = { g:'草原', f:'森林', c:'王都', w:'荒地', m3:'礦坑', m4:'海岸', m5:'雪山', m6:'魔王城' };
-const entryX = k => k === 'c' ? CAP.x0 + 4 : ZONES[KZ[k]].rect0[0] + 4;
+const entryX = k => k === 'c' ? CAP.x0 + 58 : ZONES[KZ[k]].rect0[0] + 4;
 const EXITS = { g:['f'], f:['c'], c:['w', 'm4'], w:['m3'], m4:['m5'], m5:['m6'] };
 const exitX = (p, k) => p === 'g' ? forkX('f') : p === 'c' ? CAP.x0 + (k === 'w' ? 384 : 428) : ZONES[KZ[p]].rect0[2] - 64;
 const entX = k => entryX(k);
@@ -85,8 +85,8 @@ const WTREE = [['tree', 'bush', 'treeM'], ['tree', 'treeD', 'treeM'], ['cactus',
 const WLAY = { 0:[null, [['bush', 'bush', 'sprout'], 22], [['tree', 'bush', 'treeM', 'tree'], 13], [['treeD', 'treeM', 'treeD'], 9]] };   // v19.67：草原平地＝矮草叢、茂林草原＝樹叢、草原深處＝又密又暗的樹
 const WDK = {};
 // 出口：從路面往右上斜著伸向遠處的小路、盡頭兩邊各一叢草、木牌立在路口左邊（跟草原的岔路同一套）
-function drawExit(x, G0, name){ x = Math.round(x); const x1 = x + 40, y1 = G0 - 34, bc = rideCanvas('bush', 'wild'), sg = rideCanvas('sign', 'wild');
-  ctx.fillStyle = '#c49c68'; ctx.beginPath(); ctx.moveTo(x - 6, G0); ctx.lineTo(x + 14, G0); ctx.lineTo(x1 + 3, y1); ctx.lineTo(x1 - 2, y1); ctx.closePath(); ctx.fill();
+function drawExit(x, G0, name, col){ x = Math.round(x); const x1 = x + 40, y1 = G0 - 34, bc = rideCanvas('bush', 'wild'), sg = rideCanvas('sign', 'wild');
+  ctx.fillStyle = col || '#c49c68'; ctx.beginPath(); ctx.moveTo(x - 6, G0); ctx.lineTo(x + 14, G0); ctx.lineTo(x1 + 3, y1); ctx.lineTo(x1 - 2, y1); ctx.closePath(); ctx.fill();
   ctx.strokeStyle = WC.ol; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 6, G0); ctx.lineTo(x1 - 2, y1); ctx.moveTo(x + 14, G0); ctx.lineTo(x1 + 3, y1); ctx.stroke();
   ctx.drawImage(bc, x1 - 30, y1 - 2); ctx.drawImage(bc, x1 + 8, y1 - 2); ctx.drawImage(sg, x - 20, G0 + 2 - sg.height); nameTag(ctx, '往' + name, x1, y1 - 6, 'npc'); }
 function wDark(n, f){ const k = n + f.toFixed(2); if (WDK[k]) return WDK[k]; const src = rideCanvas(n, 'wild'), c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const g = c.getContext('2d');
