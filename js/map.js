@@ -2520,7 +2520,8 @@ function pipBox(now){
     ['cap', 'actRow', 'tbtn'].forEach(id => { const e = $(id); if (!e) return; const q = e.getBoundingClientRect(); if (q.height) top = Math.max(top, (q.bottom - r.top) * u + 6); });
     ['caps', 'chat'].forEach(id => { const e = $(id); if (!e || !e.getClientRects().length) return; const q = e.getBoundingClientRect(); if (q.height && q.top > r.top) bot = Math.min(bot, (q.top - r.top) * u - 6); }); } catch (e) {}
   const k = Math.max(.5, Math.min(1, (bot - top) / 136, 340 / 206));
-  PIP.box = { k, cy:(top + bot) / 2 }; PIP.boxT = now; return PIP.box;
+  const mid = SH / 2, k2 = Math.max(.5, Math.min(k, 2 * Math.min(mid - top, bot - mid) / 136));   // v20.32（開發者「勇者動畫要顯示在正中央」）：放畫面正中間，上下不夠就縮小
+  PIP.box = { k:k2, cy:mid }; PIP.boxT = now; return PIP.box;
 }
 // ---- 場景小工具（場景座標 100×54，畫的時候放大 2 倍） ----
 function pR(x, y, w, hh, c){ ctx.fillStyle = c; ctx.fillRect(x, y, w, hh); }
