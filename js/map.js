@@ -11,7 +11,7 @@ let mons = [];
 // v17.36：每區 4 隻，區域橫切成 4 格、一隻一格，不會擠在一起（打倒的那隻重生前看不到，所以畫面上通常 3～4 隻）
 const MON_N = 4;
 // v19.64（開發者 15:51「門口到安全點末端的位置不要有怪物」「怪物是站在平面道路上的，會飛的可以稍微騰空」）
-const monLo = z => { const R = ZONES[z].rect; return cellOf(z) === 0 && typeof safeEnd === 'function' ? Math.max(R[0] + 14, safeEnd(z)) : R[0] + 14; };
+const monLo = z => { const R = ZONES[z].rect; return cellOf(z) === 0 && typeof safeEnd === 'function' ? Math.max(R[0] + 14, safeEnd(z) + 34) : R[0] + 14; };   // v19.84（開發者 12/6「會站在農田上，這是不對的，應該在平地上，農田是給工人進去耕作的」）：怪物離農田（安全點）再遠 34 格，勇者站在怪的左邊打也不會踩進農田
 const monGY = z => ZONES[z].rect[3] - 5;   // 怪物腳底＝這層的路面（畫的時候 y＋4）
 const MFLY = new Set(['z0c', 'z2d', 'z3c', 'z5d', 'z6a', 'z6c']);   // 蜜蜂、禿鷹、蝙蝠、冰晶、小惡魔、惡魔之眼：稍微騰空
 const monHi = z => cellOf(z) === 0 && [0, 1, 2, 4, 5].includes(z) && typeof VINEX === 'function' ? VINEX(z, 0) - 26 : null;   // v19.72：有出口的路線，入口那層的怪只到往下的藤蔓前   // v19.67：草原最上層的怪只在農田和藤蔓、岔路口中間
@@ -65,13 +65,14 @@ VD.pond = VD.pond - 30;   // v17.90：釣魚的位置（pondDraw 畫在 VD.pond 
 // 村子和野外共用同一條橫軸。勇者「在村子裡」時，模擬座標就停在村口（GX, GY）；x 超過村口就是在野外。
 const GX = VD.gate, GY = V_WALK;
 const inVil = h => h.x <= GX + 1.5;
-const RY0 = 136, RY1 = 148;   // v19.59（12/6 14:24 開發者選甲：照草圖 02-03 改成樹腳下一條細路）：勇者和怪物走在細路上；野外勇者和怪物活動的範圍（v17.34：路面縮成和村子一樣 124～150，怪物站在路上）
+const RY0 = 136, RY1 = 148, WY0 = RY1, WY1 = RY1 + 10;   // v19.78（開發者 12/6「勇者與怪物應該貼著地面，現在卻懸浮了」）：走動的範圍 WY0～WY1 從路面上方 136～148 移到路面上 148～158（路面 146～162），RY1 還是地面線
+   // v19.59（12/6 14:24 開發者選甲：照草圖 02-03 改成樹腳下一條細路）：勇者和怪物走在細路上；野外勇者和怪物活動的範圍（v17.34：路面縮成和村子一樣 124～150，怪物站在路上）
 // 依序：草原、森林、王都、荒地、礦坑、海岸、雪山、魔王城；越遠越長
 const WSEG = [['z', 0, 630], ['z', 1, 440], ['cap', -1, 480], ['z', 2, 470], ['z', 3, 500], ['z', 4, 530], ['z', 5, 570], ['z', 6, 640]];   // v19.61 草原加寬（02-05）、v19.64 再加寬放草藥田、v19.65 每條路線加寬 180、v19.67（開發者 16:01 選甲）草原再加寬 200，農田和岔路口中間一片打怪區   // v19.70：王都加寬（城堡、兩棟皇室房屋、驛站、一台馬車）
 const WSEG_OLD64 = [430, 260, 140, 290, 320, 350, 390, 460];   // 舊存檔換算位置用
 const CAP = { x0:0, x1:0 };
 let WW = VW + 24;
-WSEG.forEach(([t, z, w]) => { const x0 = WW, x1 = WW + w; if (t === 'z') { ZONES[z].rect0 = [x0, RY0, x1, RY1]; Object.defineProperty(ZONES[z], 'rect', { configurable:true, get(){ const c = cellOf(z); return [x0, RY0 + c * DH, x1, RY1 + c * DH]; } }); ZONES[z].map = 'wild'; } else { CAP.x0 = x0; CAP.x1 = x1; } WW = x1 + 14; });   // v19.4：rect 跟著勇者在第幾格往下移
+WSEG.forEach(([t, z, w]) => { const x0 = WW, x1 = WW + w; if (t === 'z') { ZONES[z].rect0 = [x0, WY0, x1, WY1]; Object.defineProperty(ZONES[z], 'rect', { configurable:true, get(){ const c = cellOf(z); return [x0, WY0 + c * DH, x1, WY1 + c * DH]; } }); ZONES[z].map = 'wild'; } else { CAP.x0 = x0; CAP.x1 = x1; } WW = x1 + 14; });   // v19.4：rect 跟著勇者在第幾格往下移
 WW += 40;
 const CARX = CAP.x1 - 24;
 const CAPCOACH = () => CAP.x0 + 262;
@@ -679,6 +680,7 @@ function drawMons(now, view){
     // v17.107：勇者走過去時，旁邊的怪往後退一步（站到路的後面，勇者從前面經過），走遠了再回來
     const pass = h && m !== tg && !m.mob && h.act === 'hunt' && h.zone === m.z && Math.abs(m.x - h.x) < monHalf(type) + 22 && Math.abs(m.y + 4 - h.y) < 9;
     m.oy = (m.oy || 0) + ((pass ? Math.min(0, h.y - 10 - (m.y + 4)) : 0) - (m.oy || 0)) * Math.min(1, dt * 14);   // 退到勇者後面（怪物畫在勇者前面一層會不對）
+    if (m.x < monLo(m.z)) m.x = monLo(m.z);   // v19.84：打起來圍上來的怪也不進農田
     ctx.globalAlpha = a; drawMonster(ctx, type, m.x + dx, Math.round(m.y + 4 + m.oy), kind, f, false, left, m.ph); ctx.globalAlpha = 1; });
   // 剛被打倒的那隻：原地被擊退、壓扁、淡出
   if (fx && fx.kill && fx.ghost && ZONES[fx.ghost.z] && ZONES[fx.ghost.z].map === view) { const g = fx.ghost, p = Math.max(0, now - fx.t) / 1000 - fxDly(fx), left = h.x < g.x, d = left ? 1 : -1;
@@ -751,15 +753,16 @@ function drawMap(now){
   cam.z += (tz - cam.z) * k; cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
   if (V.drag && V.drag.moved) cam.x = V.pan;
   const MW = WW, MY0 = cam.x < VW + 60 ? VTOP : 0, MH = cam.x < VW + 60 ? VH : RY1 + 3 * DH + 30, hw = 180 / cam.z, hh0 = SH / 2 / cam.z; const SCN_ = sceneOf(tx, hm === 'vil'); if (!CAMLOCK) cam.x = clamp(cam.x, hw, MW - hw); else cam.x = SCN_[1] - SCN_[0] >= hw * 2 ? clamp(cam.x, SCN_[0] + hw, SCN_[1] - hw) : (SCN_[0] + SCN_[1]) / 2;   /* v19.63：鏡頭停在場景邊上 */ const dWz = (typeof DOCKPX === 'number' && cv.clientWidth ? DOCKPX * 360 / cv.clientWidth : 0) / cam.z; if (!CAMLOCK) cam.y = hh0 * 2 >= MH - MY0 + dWz ? (MH + MY0 + dWz) / 2 : clamp(cam.y, MY0 + hh0, MH - hh0 + dWz);
+  if (typeof DEV !== 'undefined' && DEV) { cam.x = DEV.x; cam.y = DEV.y; cam.z = DEV.z; }   // v19.77 開發者試用：鏡頭聽開發者的（拖曳、放大縮小），不跟著勇者
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#12161f'; ctx.fillRect(0, 0, cv.width, cv.height);
   const shk = SCN && !SCN.off && SCN.fx && SCN.fx.charge && now - SCN.fx.t > 1450 && now - SCN.fx.t < 1750 ? (Math.floor(now / 40) % 2 ? 1.5 : -1.5) : 0;   // v17.45：魔王反擊，畫面晃一下
   ctx.setTransform(sc * cam.z, 0, 0, sc * cam.z, sc * (180 - cam.x * cam.z + shk), sc * (SH / 2 - cam.y * cam.z));
   ctx.imageSmoothingEnabled = false;
   let bub = null;
   drawSky(now); drawVillage(now); drawWild(now);   // v17.11：村子和野外畫在同一條路上
-  if (CAMLOCK) { const [a, b] = SCN_; ctx.fillStyle = '#12161f'; ctx.fillRect(a - 2000, -3000, 2000, 6000); ctx.fillRect(b, -3000, 2000, 6000); }   // v19.63：場景外面（比畫面窄的場景兩邊）塗暗，像楓之谷
-  { const sy = Math.floor(sc * (SH / 2 - cam.y * cam.z) + sc * cam.z * MH) - 2; if (sy > 0 && sy < cv.height) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(cv, 0, sy - 2, cv.width, 2, 0, sy, cv.width, cv.height - sy); ctx.restore(); } }   // v19.35：地圖最下面被書籤蓋住的那段，用最下面那排地面接下去
-  drawMons(now, 'wild');
+  if (CAMLOCK && !(typeof DEV !== 'undefined' && DEV)) { const [a, b] = SCN_; ctx.fillStyle = '#12161f'; ctx.fillRect(a - 2000, -3000, 2000, 6000); ctx.fillRect(b, -3000, 2000, 6000); }   // v19.63：場景外面（比畫面窄的場景兩邊）塗暗，像楓之谷
+  { const sy = Math.floor(sc * (SH / 2 - cam.y * cam.z) + sc * cam.z * MH) - 2; if (sy > 0 && sy < cv.height && !(typeof DEV !== 'undefined' && DEV)) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(cv, 0, sy - 2, cv.width, 2, 0, sy, cv.width, cv.height - sy); ctx.restore(); } }   // v19.35：地圖最下面被書籤蓋住的那段，用最下面那排地面接下去
+  drawMons(now, 'wild'); if (typeof devMons === 'function') devMons(now);   // v19.82 開發者試用：每層站一排這區的怪
   drawThings(now, 'wild');
   drawScene(now, 'wild'); drawCamp(now, 'wild');
   // 勇者
@@ -2174,7 +2177,7 @@ function drawCapital(now, h){ const a = CAP.x0, b = CAP.x1 + 14, G = CAPG, ST = 
     if (night) { ctx.fillStyle = 'rgba(255,226,122,.18)'; ctx.beginPath(); ctx.arc(x + 1, g - 30, 14, 0, 7); ctx.fill(); } });   // 路燈（晚上亮）
   const gd = rideCanvas('guard', 'wild'); [[a + 300, a + 360, 0, 0], [a + 60, a + 130, 1, 1.3], [a + 340, a + 440, 1, .7], [a + 120, a + 160, 2, 0], [a + 330, a + 370, 2, 2]].forEach(([x0, x1, t, ph]) => {   // 衛兵巡邏
     const q = (Math.sin(now / 4000 + ph) + 1) / 2, x = x0 + (x1 - x0) * q, left = Math.cos(now / 4000 + ph) < 0; ctx.save(); ctx.translate(Math.round(x), G[t] - gd.height); if (left) { ctx.scale(-1, 1); ctx.drawImage(gd, -gd.width / 2, 0); } else ctx.drawImage(gd, -gd.width / 2, 0); ctx.restore(); });
-  if (typeof drawExit === 'function') { drawExit(a + 384, G[0] - 1, '荒地', '#bab4ac'); drawExit(a + 428, G[0] - 1, '海岸', '#bab4ac');   /* 王都的出口是石板小路 */ }   // v19.72：王都大街右端兩條小路
+  if (typeof drawExit === 'function') drawExit(signX('c'), G[0] - 1, ['荒地', '海岸']);   /* v19.86：王都大街最右端一根路標、兩塊牌子 */   // v19.72：王都大街右端兩條小路
   if (CAPB && performance.now() - CAPB.t < 1600 && h && !heroHidden(h)) ENC_BUB = [CAPB.text, h.x, h.y, 24]; }
 function drawWild(now){
   const hw = 180 / cam.z, L = cam.x - hw - 40, R = cam.x + hw + 40; if (R < VW) return;
@@ -2745,14 +2748,14 @@ function scnOnly(o){ const n = o.n || '', L = 'acbd'; let best = null;
   return best && ART.mon[best[1]] ? best[1] : null; }
 const MON_FULL = [['史萊姆', '蜜蜂', '野豬', '稻草人'], ['蘑菇怪', '樹樁怪', '哥布林', '毒蜘蛛'], ['仙人掌怪', '沙蟲', '木乃伊', '禿鷹'], ['水晶石頭精', '洞窟蝙蝠', '骷髏礦工', '石魔像'],
   ['章魚寶寶', '海星', '魚人', '大螃蟹'], ['雪球怪', '冰狼', '雪怪', '冰晶元素'], ['小惡魔', '惡魔之眼', '黑騎士', '暗黑法師']];   // 狀態列顯示用的全名
-const SCN_Y0 = 127, SCN_Y1 = 133;   // 怪物腳底的範圍（路面中間，和野外打怪一樣）
+const SCN_Y0 = WY1 - 9, SCN_Y1 = WY1 - 5;   // 怪物腳底的範圍（路面中間，和野外打怪一樣）；v19.85 跟著 v19.78 移到路面上（原本 127～133 浮在半空）
 function scnMake(h){
-  const o = h.mission, z = o.z, [x0, y0, x1, y1] = ZONES[z].rect, t = scnType(o), a = hash01(o.n), b = hash01(o.n + 'y');
+  const o = h.mission, z = o.z, [xr0, y0, x1, y1] = ZONES[z].rect, x0 = typeof safeEnd === 'function' ? Math.max(xr0, safeEnd(z) + 34) : xr0, t = scnType(o),   /* v19.85（開發者 12/6「門口到農田末端的地區屬於安全區域，不會有怪物出現，也不會有怪物進入」）：任務的怪、演出範圍都從安全區後面開始 */ a = hash01(o.n), b = hash01(o.n + 'y');
   const sx = x0 + (x1 - x0) * (.3 + .4 * a), sy = SCN_Y0 + (SCN_Y1 - SCN_Y0) * b, d = Math.max(1, o.days || 1);
   const s = { key:(o.id || 0) + '|' + o.n, t, z, sx, sy, mob:o.boss ? 'boneking' : o.boss2 ? 'abyss' : zoneMon(z), mobs:[], kills:0, found:0, pts:[], R:[x0, y0, x1, y1], side:1, rt:0 };
   s.only = t === 'boss' ? null : scnOnly(o); s.trash = !s.only && (t === 'escort' || t === 'rescue');
   s.total = { slay:Math.min(14, 3 * d + 2), guard:Math.min(16, 3 * d + 3), escort:2 * d, rescue:3, probe:d, search:0, boss:1 }[t];
-  if (t === 'search' || t === 'probe') { const k = t === 'search' ? 2 * d + 1 : d + 1; for (let i = 0; i < k; i++) s.pts.push([clamp(sx + Math.cos(i * 2.3 + a * 6) * (18 + i * 6), x0 + 10, x1 - 10), clamp(sy + Math.sin(i * 2.3 + a * 6) * 6, 124, 140)]); }
+  if (t === 'search' || t === 'probe') { const k = t === 'search' ? 2 * d + 1 : d + 1; for (let i = 0; i < k; i++) s.pts.push([clamp(sx + Math.cos(i * 2.3 + a * 6) * (18 + i * 6), x0 + 10, x1 - 10), clamp(sy + Math.sin(i * 2.3 + a * 6) * 6, WY0, WY1)]); }
   if (t === 'escort') { s.p0 = [x0 + 14, sy + 6]; s.p1 = [x1 - 14, sy + 6]; }
   s.elite = s.examiner = o.ag === 'exam'; s.fav = o.favor || null; s.work = o.ag === 'herb' || o.ag === 'harvest' ? o.ag : null;
   if (o.boss || o.boss2) s.sx = x1 - 70;   // v17.11：魔王在區域盡頭

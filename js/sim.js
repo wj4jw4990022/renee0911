@@ -238,7 +238,7 @@ function startHunt(z){
   h.act = 'hunt'; h.zone = z; h.zonesSeen[z] = 1; h.cell = typeof pickCell === 'function' ? pickCell(h, z) : 0; cellMark(h, z, h.cell);   // v19.4：每天挑一格
   h.gathering = S.gatherDay === S.day; h.gNext = 0;   // v19.5：採集日
   try { mons.filter(m => m.z === z).forEach(m => respawn(m)); } catch (e) {}
-  h.tx = rand(ZONES[z].rect[0] + 20, ZONES[z].rect[2] - 20); h.ty = rand(ZONES[z].rect[1] + 20, ZONES[z].rect[3] - 20);
+  h.tx = rand(Math.max(ZONES[z].rect[0] + 20, typeof monLo === 'function' ? monLo(z) : 0), ZONES[z].rect[2] - 20);   /* v19.84：隨便走走不停在農田上 */ h.ty = rand(ZONES[z].rect[1], ZONES[z].rect[3]);   /* v19.78：路面只有 10 格高，原本上下各留 20 會走到路外面 */
   h.huntGain = 0; h.huntKills = 0;
 }
 

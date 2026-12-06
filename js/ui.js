@@ -177,11 +177,11 @@ function mailOpen(i){ const m = S.msgs[i]; if (!m) return; m.rd = 1; const who =
 function renderFeed(){
   const f = $('feed');
   setH($('ff'), FF.map(([k, n, ic]) => `<button class="pb fbtn${(['hero', 'ev', 'mail'].includes(S.feedF) ? S.feedF : 'hero') === k ? ' g' : ''}${k === 'mail' && S.msgs.some(m => /信/.test(m.g || '') && !m.rd) ? ' nw' : ''}" data-ff="${k}" aria-label="${n}"><b>${n}</b></button>`).join(''));
-  $('ff').querySelectorAll('[data-ff]').forEach(b => b.onclick = () => { S.feedF = b.dataset.ff; renderFeed(); f.scrollTop = 0; });
+  $('ff').querySelectorAll('[data-ff]').forEach(b => b.onclick = () => { S.feedF = b.dataset.ff; renderFeed(); f.scrollTop = S.feedF === 'hero' ? f.scrollHeight : 0; });   // v19.79：對話從最下面（最新）看起
   const h = H(), FFk = ['hero', 'ev', 'mail'].includes(S.feedF) ? S.feedF : 'hero', all = S.msgs.map((m, i) => Object.assign({ i }, m)).filter(ffOk).slice(-60);
   const per = m => m.hr == null ? '' : clockTxt(m.hr).split(' ')[0], when = m => m.d !== S.day ? (S.day - m.d === 1 ? '昨天' : typeof ym === 'function' ? ym(m.d) : '') : per(m);
   let html = '';
-  if (FFk === 'hero') {   // 對話：同一段（同一天、同時段、同地點）照先後；段和段新的在上面
+  if (FFk === 'hero') {   // 對話：同一段（同一天、同時段、同地點）照先後；v19.79（開發者 12/6「對話應該是最下面是最新的，像 LINE 一樣」）段和段也照先後，最新的在最下面
     const segs = []; let cur = null;
     all.forEach(m => { if (m.bg && m.k !== 'big') { const c = segs.length ? segs[segs.length - 1] : null; if (c && c.big === m.bg) c.L.push(m); return; }
       const key = m.d + '|' + per(m) + '|' + (m.loc || ''); if (m.k === 'big') { cur = { key:'big' + m.id, head:m, L:[m], big:m.id }; segs.push(cur); cur = null; return; }
@@ -189,16 +189,16 @@ function renderFeed(){
     const youSaid = id => { const L = S.msgs.filter(x => x.bg === id && x.k === 'me'); return L.length ? L[L.length - 1].t : ''; };
     const row = m => m.k === 'hero' ? `<div class="mrow"><span class="mav">${pimg(h)}</span><div class="msg hero">${esc(m.t)}</div></div>` : `<div class="msg me">${esc(m.t)}</div>`;
     let prevKey = null;
-    html = segs.reverse().map(sg => { const m = sg.head, dk = m.d + '|' + per(m) + '|' + (m.loc || ''), dv = dk !== prevKey ? `<div class="mdiv">— ${m.d !== S.day ? when(m) + '・' : ''}${per(m)}${m.loc ? '・' + esc(m.loc) : ''} —</div>` : ''; prevKey = dk;
+    html = (all.length ? '<div class="ffoot">往上滑看更早的日子</div>' : '') + segs.map(sg => { const m = sg.head, dk = m.d + '|' + per(m) + '|' + (m.loc || ''), dv = dk !== prevKey ? `<div class="mdiv">— ${m.d !== S.day ? when(m) + '・' : ''}${per(m)}${m.loc ? '・' + esc(m.loc) : ''} —</div>` : ''; prevKey = dk;
       if (sg.big) { const op = bigOpenSet.has(sg.big), ys = youSaid(sg.big);
         return dv + `<div class="msg bigc" data-big="${sg.big}" role="button" aria-expanded="${op}"><b>大事：${esc(m.t)}　${op ? '收起' : '展開 ›'}</b><small>${ys ? `你選了「${esc(ys)}」` : '還沒談完'}</small></div>` + (op ? `<div class="bigl">${sg.L.slice(1).map(row).join('')}</div>` : ''); }
-      return dv + sg.L.map(row).join(''); }).join('') + (all.length ? '<div class="ffoot">往上滑看更早的日子</div>' : '');
+      return dv + sg.L.map(row).join(''); }).join('');
   } else if (FFk === 'ev') {
     html = all.slice().reverse().map(m => `<div class="msg ${m.k} evbox"><span class="evi">${evIcon(m)}</span><div class="evc">${m.hr != null ? `<span class="evtm">${when(m)}</span>` : ''}<div class="evb">${esc(m.t)}</div></div></div>`).join('') + `<div class="ffoot">${esc(h.name)}做了什麼、變了什麼，都寫在這裡</div>`;
   } else {
     html = all.slice().reverse().map(m => `<div class="msg mailr${m.rd ? '' : ' nw'}" data-mail="${m.i}" role="button"><span class="evi">${IC('歷代', 2)}</span><div class="evc"><b>${esc(mailWho(m))}${m.rd ? '' : '<span class="mnew">新的</span>'}</b><small>「${esc(mailQ(m).length > 18 ? mailQ(m).slice(0, 18) + '…' : mailQ(m))}」</small></div></div>`).join('') || '<div class="ffoot">還沒有信</div>';
   }
-  f.innerHTML = html;
+  const nearEnd = f.scrollHeight - f.scrollTop - f.clientHeight < 60; f.innerHTML = html;
   f.querySelectorAll('[data-big]').forEach(b => b.onclick = () => { const d = +b.dataset.big, st = f.scrollTop; bigOpenSet.has(d) ? bigOpenSet.delete(d) : bigOpenSet.add(d); renderFeed(); f.scrollTop = st; });
   f.querySelectorAll('[data-mail]').forEach(b => b.onclick = () => mailOpen(+b.dataset.mail));
   { const ok = m => m.k === 'hero' || m.k === 'me' || (m.k.startsWith('ev') && m.g !== '日記'), L3 = [], nw = S.msgs.length > (S.clineSeen || 0) && !$('app').classList.contains('chatx');   // v19.0：書籤上方留最近一句（K4-0）
@@ -207,7 +207,7 @@ function renderFeed(){
       if (lm.k === 'me') return `<div class="clr me" style="opacity:${op}"><span class="cpad"></span><span class="ct">${esc(lm.t)}</span>${last ? tail : ''}</div>`;
       return `<div class="clr" style="opacity:${op}">${lm.k === 'hero' ? `<span class="mav">${pimg(h)}</span>` : IC(/good/.test(lm.k) ? '打勾' : '驚嘆', 2)}<span class="ct"><b>${esc(lm.k === 'hero' ? h.name : lm.g)}</b>：${esc(lm.t)}</span>${tail}</div>`; };
     setH($('cline'), L3.length ? L3.map(row).join('') : `<div class="clr"><span class="ct mu">還沒有新的事</span><span class="tri"></span></div>`); }
-  if (S.msgs.length !== feedN) f.scrollTop = 0;   // 新的在上面
+  if (S.msgs.length !== feedN) { if (FFk !== 'hero') f.scrollTop = 0; else if (nearEnd || !feedN) f.scrollTop = f.scrollHeight; }   // 動態、信：新的在上面；對話：新的在最下面（正在往上翻舊的就不拉下來）
   feedN = S.msgs.length;
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
@@ -229,7 +229,7 @@ function renderReplies(){
 $('tOpen').onclick = () => openTalkMenu();
 $('bSet').onclick = () => { if (sheetT === 'set') closeSheet(); else openSheet('set'); };
 $('tcard').onclick = () => { if (sheetT === 'agent') closeSheet(); else openSheet('agent'); };   // v19.9（經-4）：點你的小頭像看經紀人資料
-$('cline').onclick = () => { $('chX').onclick(); $('feed').scrollTop = 0; };   // v19.36：新的在上面，拉起來先看最上面
+$('cline').onclick = () => { $('chX').onclick(); const f = $('feed'); f.scrollTop = (['ev', 'mail'].includes(S.feedF)) ? 0 : f.scrollHeight; };   // v19.79：對話拉起來先看最下面（最新）   // v19.36：新的在上面，拉起來先看最上面
 $('bVil').onclick = e => { e.stopPropagation(); if (V.pan != null && V.panT > performance.now()) { V.pan = null; V.drag = null; } else { const b = VSLOTS.find(x => x.k === 'office'); V.pan = b ? b.x : 300; V.panT = performance.now() + 1e9; } renderCaps(); };
 $('bMini').onclick = e => { e.stopPropagation(); cellCard('view'); };   // v19.4：小地圖＝換地方小卡同一套
 function renderCaps(){ const away = V.pan != null && V.panT > performance.now(), o = S && S.agOut; $('bVilT').textContent = away ? `去找${H().name}` : o && typeof bzNow === 'function' ? (x => `回村子（還要${x.startsWith('半') ? '' : ' '}${x}）`)(dayTxt(Math.max(.5, o.back - bzNow()))) : '回村子'; }   // v19.36（定案草圖 02-08 二）：你出門時寫還要幾天
@@ -239,15 +239,28 @@ $('chH').onclick = () => $('chX').onclick(); if (typeof S !== 'undefined' && S) 
 $('chX').onclick = () => { const on = $('app').classList.toggle('chatx'); $('chX').textContent = '✕'; if (on) S.clineSeen = S.msgs.length; $('chT').textContent = on ? H().name : '最新動態'; if (!on) { S.feedF = 'all'; } renderFeed(); $('feed').scrollTop = $('feed').scrollHeight; };
 // v17.62 響應式：介面照螢幕寬度等比例縮放（以 390 寬為 1 倍，0.8～1.25）；地圖畫布本來就會自己撐滿，不縮放
 let UIZ = 1, UIK = 1;   // v19.35：照 K3 螢幕大小定案，寬 393 就是草圖原尺寸（原本整體再縮成 0.82）
-function fitZoom(){ UIZ = clamp(($('app').clientWidth || 393) / 393, .8, 2.2) * UIK; document.documentElement.style.setProperty('--z', UIZ); }
+function fitZoom(){ const ah = $('app').clientHeight || innerHeight; UIZ = clamp(Math.min(($('app').clientWidth || 393) / 393, ah / 852), .6, 2.2) * UIK; document.documentElement.style.setProperty('--z', UIZ); document.documentElement.style.setProperty('--zb', UIZ); }   // v19.80（開發者 12/6「記得我說的，當畫面變矮的時候，依比例進行調整」）：整個介面照寬（393＝1 倍）和高（852＝1 倍）比較小的那個縮放，畫面變矮就跟著縮小（最小 0.6）   // v19.78（開發者 12/6「將功能列跟對話框依比例縮小」）：功能列、對話框、回村子／小地圖、他在做什麼那條照螢幕「高度」放大（手機 852 高＝1 倍），電腦視窗寬但不高時不會大到蓋住勇者
 // v17.71 iPhone 主畫面 App：畫面高度有時少了狀態列那一截（底下露出深色條），改用螢幕高度撐滿
 function fitH(){ try { if (!navigator.standalone) return; const port = innerHeight >= innerWidth, full = port ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
   const h = Math.max(innerHeight, full) + 'px', a = $('app'); a.style.bottom = 'auto'; a.style.height = h; document.documentElement.style.height = h; document.body.style.height = h; } catch (e) {} }
 fitH();
 function setNavH(){ fitZoom(); document.documentElement.style.setProperty('--navh', $('nav').offsetHeight + 'px'); dockVars(); }
 // v19.35（定案草圖 01-01）：地圖鋪滿整個畫面，最近一句、書籤浮在地圖上；記下它們佔了下面多高（畫面點）
-function dockVars(){ try { const A = $('app').getBoundingClientRect(), n = $('nav').getBoundingClientRect(), c = $('chat').getBoundingClientRect(), R = document.documentElement.style;
-  R.setProperty('--navb', Math.max(0, A.bottom - n.top) + 'px'); if (!$('app').classList.contains('chatx') && c.height) { R.setProperty('--chb', Math.max(0, A.bottom - c.top) + 'px'); DOCKPX = Math.max(0, A.bottom - c.top); } } catch (e) {} }
+function dockVars(){ try { const A = $('app').getBoundingClientRect(), n = $('nav').getBoundingClientRect(), R = document.documentElement.style, ap = $('app'), ch = $('chat');
+  R.setProperty('--navb', Math.max(0, A.bottom - n.top) + 'px');
+  // v19.78（開發者 12/6「對話框直接卡在中間，但在手機上不會有這個問題，應該連在最底端的功能列上面，但不超過勇者的位置」）：
+  //   原本用「功能列高度 ÷ 放大倍數」算，手機剛好 1 倍沒事，電腦視窗放大 1.4 倍就算錯、浮到中間 → 改成直接量畫面上的位置來貼（幾倍都對）
+  const stick = (el, want) => { if (!el || !el.getClientRects().length) return; el.style.bottom = '0px'; const d0 = A.bottom - el.getBoundingClientRect().bottom; el.style.bottom = '100px'; const k = (A.bottom - el.getBoundingClientRect().bottom - d0) / 100 || 1; el.style.bottom = Math.max(0, (want - d0) / k) + 'px'; return k; };
+  if (ap.classList.contains('chatx')) { ch.style.bottom = ''; ch.style.maxHeight = ''; ['caps', 'hcard'].forEach(id => { const e = $(id) || document.querySelector('#app .' + id); if (e) e.style.bottom = ''; }); return; }
+  const k = stick(ch, A.bottom - n.top + 6) || 1; dockCap(k);
+  const c = ch.getBoundingClientRect(); if (c.height) { R.setProperty('--chb', Math.max(0, A.bottom - c.top) + 'px'); DOCKPX = Math.max(0, A.bottom - c.top);
+    stick($('caps'), A.bottom - c.top + 6); stick(document.querySelector('#app .hcard'), A.bottom - c.top + 8); } } catch (e) {} }
+// 對話框最高到勇者腳下：量勇者現在畫在畫面哪裡，對話框太高就從上面裁掉（舊的話往上捲走），不蓋住勇者
+function dockCap(k){ const ch = $('chat'); if (!ch || $('app').classList.contains('chatx')) return; const n = $('nav').getBoundingClientRect(); let lim = '';
+  if (typeof HERO_SCR !== 'undefined' && HERO_SCR && performance.now() - HERO_SCR.at < 2000 && cv.width) { const r = cv.getBoundingClientRect(), f = r.height / cv.height, y = r.top + (HERO_SCR.y + HERO_SCR.r * .9) * f, room = n.top - 6 - y - 6;
+    if (room > 60) lim = room / (k || 1) + 'px'; }
+  if (ch.style.maxHeight !== lim) { ch.style.maxHeight = lim; ch.style.overflow = lim ? 'hidden' : ''; const fd = $('feed'); if (fd && lim) fd.scrollTop = fd.scrollHeight; } }
+setInterval(() => { try { const ch = $('chat'), A = $('app').getBoundingClientRect(), k = parseFloat(ch.style.bottom) ? (A.bottom - ch.getBoundingClientRect().bottom) / parseFloat(ch.style.bottom) : 1; dockCap(k > 0 ? k : 1); } catch (e) {} }, 1000);   // 勇者走動、換場景時跟著調
 var DOCKPX = 0;   // 下面浮著的最近一句＋書籤有多高（畫面點），地圖鏡頭用
 try { const ro = new ResizeObserver(() => dockVars()); ro.observe($('nav')); ro.observe($('chat')); } catch (e) {}
 fitZoom(); window.addEventListener('resize', () => { fitH(); setNavH(); if (sheetT) sheetMax(); }); setTimeout(setNavH, 50);
@@ -1445,8 +1458,9 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${pref.push && PUSH_URL ? li('時間', '每天提醒', seg([['', '不要'], ['12:00', '12 點'], ['20:00', '20 點'], ['22:00', '22 點']], pref.daily ?? '20:00', 'data-pd')) : ''}
         ${pushMsg ? `<div class="f14 dg">${esc(pushMsg)}</div>` : ''}
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
+    html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v19.75</div>`;
+    html += `<div class="stFoot">勇者經紀人 v19.86</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });
@@ -1505,6 +1519,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
   B.querySelectorAll('[data-fx]').forEach(b => b.onclick = () => { prefSet('fx', pref.fx ? 0 : 1); renderSheet(); });
   B.querySelectorAll('[data-push]').forEach(b => b.onclick = async () => { pushMsg = ''; if (pref.push) await pushDisable(); else pushMsg = await pushEnable(); renderSheet(); });   // v17.98
   B.querySelectorAll('[data-pd]').forEach(b => b.onclick = () => { prefSet('daily', b.dataset.pd); pushSync(false); renderSheet(); });
+  if ($('bDev')) $('bDev').onclick = () => devOpen();
   if ($('bReload')) $('bReload').onclick = async () => { save(); try { const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch (e) {} location.reload(); };
   if ($('bSaveNow')) $('bSaveNow').onclick = () => { save(); cloudSave(JSON.stringify(S), true); toast('存好了'); };
   if ($('bResetNo')) $('bResetNo').onclick = () => { resetArm = false; renderSheet(); };

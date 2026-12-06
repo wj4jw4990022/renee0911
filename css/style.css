@@ -1691,3 +1691,6 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .hmb b { font-weight:400; } #app .hmb .ic { width:24px; height:auto; }
 #app .htag { padding:3px 14px; font-size:14px; background:#fff8ea; }
 #app .htag, #app .htag * { font-weight:400; }
+
+/* v19.78（開發者 12/6「將功能列跟對話框依比例縮小」）：這幾個照螢幕高度縮放（--zb），位置由 dockVars 量了再貼 */
+#app .chat, #app nav, #app .caps, #app .hcard { zoom:var(--zb, var(--z, 1)); }
