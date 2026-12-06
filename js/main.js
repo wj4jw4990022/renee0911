@@ -5,8 +5,9 @@
 function fixHero(h){
   if (!h.hex) h.hex = rollHex(h.trait, h.trait2); if (!h.des) h.des = rollDes(h.goal);
   if (!h.desK) { const km = (typeof S !== 'undefined' && S ? S.day : 0) - (h.born || 0); h.desK = [0, 1].map(i => km >= DES_REVEAL[i] || i < (h.desEarly || 0) ? 1 : 0); }   // v19.34：舊存檔已經露出的照算
-  if (h.wv !== 61) { if (h.x > 1727) h.x += 100; if (h.tx > 1727) h.tx += 100; [['y'], ['ty']].forEach(([k]) => { if (h[k] > 150) { const c = clamp(Math.floor((h[k] - 82) / 110), 0, 3); h[k] = 142 + c * 74; } }); h.wv = 61; if (h.x > 1827) h.x += 100; if (h.tx > 1827) h.tx += 100; h.wv = 64; }   // v19.59～61：野外每層變矮（110→74）、草原加寬 100，舊存檔的位置跟著挪
+  if (!h.wv) { if (h.x > 1727) h.x += 100; if (h.tx > 1727) h.tx += 100; [['y'], ['ty']].forEach(([k]) => { if (h[k] > 150) { const c = clamp(Math.floor((h[k] - 82) / 110), 0, 3); h[k] = 142 + c * 74; } }); h.wv = 61; if (h.x > 1827) h.x += 100; if (h.tx > 1827) h.tx += 100; h.wv = 64; }   // v19.59～61：野外每層變矮（110→74）、草原加寬 100，舊存檔的位置跟著挪
   if (h.wv === 61) { if (h.x > 1827) h.x += 100; if (h.tx > 1827) h.tx += 100; h.wv = 64; }   // v19.64：草原再加寬 100
+  if (h.wv === 64) { const mapX = x => { let o0 = VW + 24, n0 = VW + 24; for (let i = 0; i < WSEG.length; i++) { const ow = WSEG_OLD64[i], nw = WSEG[i][2]; if (x < o0 + ow + 14) return x < o0 ? x : n0 + Math.min(x - o0, nw); o0 += ow + 14; n0 += nw + 14; } return x - o0 + n0; }; h.x = mapX(h.x); h.tx = mapX(h.tx); h.wv = 65; }   // v19.65：路線加寬，舊存檔位置跟著挪
   h.mem = h.mem || []; h.charms = h.charms || [];
   if (!h.kidWish) h.kidWish = h.goal === 'family' ? 'want' : h.goal === 'dink' ? 'no' : pickKid();
   if (!GOALS[h.goal]) h.goal = V3MAP[h.goal] || pickGoal(h.trait);

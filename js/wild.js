@@ -8,7 +8,7 @@ const routeOf = x => ZONES.findIndex(Z => Z.rect0 && x >= Z.rect0[0] - 8 && x <=
 function wildWay(h){ return gateWay(h) || layWay(h) || forkWay(h); }
 // v19.63 楓之谷式換場景：村口大門是傳送門——要出村：一過村口就從草原那頭的大門出來；要回村：先走到草原大門，再從村口出來
 const ENTX = () => ZONES[0].rect0[0] + 46;
-function safeEnd(z){ const R = ZONES[z].rect0; if (!z) return ENTX() + 70 + 84; return R[0] + 14; }   // v19.64：草原門口到安全點末端不出怪（其他路線入口太窄，待討論要不要加寬）   // 草原那頭大門的門口
+function safeEnd(z){ const R = ZONES[z].rect0; if (!z) return ENTX() + 70 + 84; const F = OUTPOST[z] && BFRONT[OUTPOST[z]]; return R[0] + 2 + (F ? F[0] + 8 : 0) + 84; }   // v19.64～65：門口到安全點末端不出怪（每條路線都是）   // 草原那頭大門的門口
 function gateWay(h){ if (h.leg && h.leg.mode === 'tele') return null; const z0 = ZONES[0].rect0[0], y = clamp(h.y, RY0, RY1);
   if (h.x > GX + 1.5 && h.x < z0) { forkJump(h, h.tx >= z0 ? ENTX() : GX, true); return [h.x, h.tx >= z0 ? y : GY]; }
   if (h.tx <= GX + 1.5 && h.x >= z0 && h.x < ZONES[0].rect0[2] + 14 && layY(h.y) === 0) { if (Math.abs(h.x - ENTX()) > 1.5) return [ENTX(), y]; forkJump(h, GX, true); h.y = GY; return [h.x, h.y]; }
