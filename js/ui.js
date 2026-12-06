@@ -1125,7 +1125,7 @@ const FEAT = [
   { r:5, m:48, k:['book', 'rv'],    t:'案件簿・對手動向', d:'「案件簿」整理一路上碰到的線索；「對手動向」看別家事務所在做什麼。' },
   { r:6, m:60, k:['mem'],           t:'回憶', d:'他的相簿、約定本和回憶，都收在這裡。' } ];
 const featRow = k => FEAT.find(f => f.k.includes(k));
-function featOn(k){ if (!S || !S.featNew) return true; if (k === 'gens') return false; const f = featRow(k); if (!f) return true; return (S.featOpen || []).includes(f.r); }
+function featOn(k){ if (!S || !S.featNew) return true; if (k === 'gens') return false; if (k === 'cara') { if (S.mt && S.mt.caravan) S.caraSeen = 1; return !!S.caraSeen; } const f = featRow(k); if (!f) return true; return (S.featOpen || []).includes(f.r); }
 function featTick(){ if (!S || !S.featNew || offline) return; S.featOpen = S.featOpen || []; const r = rankOf();
   for (const f of FEAT) { if (S.featOpen.includes(f.r) || !(r >= f.r || S.day >= f.m)) continue; S.featOpen.push(f.r);
     ev('good', '新功能', `選單開了新功能：${f.t}`); if (typeof openPop === 'function' && !document.querySelector('#mBox.on, #thea')) openPop(`<div style="text-align:center"><b class="f22">✨ ${esc(f.t)}</b><div class="f16" style="margin:10px 4px 4px;line-height:1.6">${esc(f.d)}</div><div class="f14 mu">在右上角的選單裡</div></div>`, '新功能', '說明書');
@@ -1537,7 +1537,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v20.45</div>`;
+    html += `<div class="stFoot">勇者經紀人 v20.46</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });

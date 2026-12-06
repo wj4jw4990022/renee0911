@@ -48,8 +48,8 @@ function agentMake(then){ if (!AGM) AGM = { name:pick(AG_NAMES), race:'elf', was
     if (k === 'was') M.was = v; if (k === 'sex') M.sex = v; if (['hair', 'skin', 'cloth'].includes(k)) M[k] = v;
     if (k === 'st') { const i = SPR_STYLES.indexOf(M.style); M.style = SPR_STYLES[(i + +v + SPR_STYLES.length) % SPR_STYLES.length]; }
     if (k === 'ok') { M.name = M.name.slice(0, 6) || '莉絲'; S.agName = M.name; S.agRace = AG_RACE[M.race][0]; S.agRaceK = M.race; S.agWas = M.was; S.agLook = { style:M.style, hair:M.hair, skin:M.skin, cloth:M.cloth, sex:M.sex }; S.agMade = 1;
-      S.ag = null; agS(); agApply(); AGM = null; $('end').classList.remove('on'); if (then) then(); else { S.paused = false; renderAll(); } save(); return; }
+      S.ag = null; agS(); agApply(); AGM = null; $('end').classList.remove('on'); if (then) then(); else if (S.needPick) startPick(); else { S.paused = false; renderAll(); } save(); return; }
     agentMake(then); }); }
 // 開新遊戲：先搭配經紀人，再選勇者；舊存檔第一次開新版時跳一次（題 18）
 { const sp0 = startPick; startPick = function(){ if (!S.agMade) return agentMake(sp0); sp0(); }; }
-setInterval(() => { try { if (!S) return; agApply(); if (!S.agMade && S.hero && !S.pick && !$('end').classList.contains('on')) { S.paused = true; agentMake(null); } } catch (e) {} }, 1000);
+setInterval(() => { try { if (!S) return; agApply(); if (!S.agMade && S.hero && !S.pick && !AGM && !$('end').classList.contains('on')) { S.paused = true; agentMake(null); } } catch (e) {} }, 1000);

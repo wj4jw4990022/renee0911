@@ -863,7 +863,7 @@ function startPick(){
   $('end').classList.add('on'); $('end').scrollTop = 0;
   $('end').querySelectorAll('[data-pk]').forEach(b => b.onclick = () => pickHero(+b.dataset.pk));
 }
-function pickHero(i){
+function pickHero(i){ if (S) S.needPick = 0;
   const c = S.pick && S.pick[i]; if (!c) return; S.hero = c; S.pick = null; $('end').classList.remove('on'); S.paused = false;
   refreshOffers();
   const h = H();

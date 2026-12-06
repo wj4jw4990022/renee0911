@@ -2158,7 +2158,7 @@ function newWish(){
   const nz = h.zonesSeen.findIndex((v, i) => !v && i <= topZ()); if (nz >= 0) pool.push({ k:'zone', z:nz, t:5, p:0, n:`想去${ZONES[nz].n}打 5 隻怪` });
   else pool.push({ k:'zone', z:2, t:30, p:0, n:'想在荒地打 30 隻怪' });
   if (h.lv >= 12 && !h.bossKill) pool.push({ k:'boss', p:0, n:`想打倒${BOSS.n}` });
-  const tk = Object.keys(TREASURES).filter(k => TREASURES[k].z <= topZ() && TREASURES[k].z <= bestSafeZone() + 1 && !h.charms.includes(k));
+  const tk = Object.keys(TREASURES).filter(k => TREASURES[k].z >= 0 && TREASURES[k].z <= topZ() && TREASURES[k].z <= bestSafeZone() + 1 && !h.charms.includes(k));
   if (h.lv >= 4 && tk.length) { const k = pick(tk); pool.push({ k:'treasure', t:k, p:0, n:`想找到${ZONES[TREASURES[k].z].n}的${TREASURES[k].n}` }, { k:'treasure', t:k, p:0, n:`想找到${ZONES[TREASURES[k].z].n}的${TREASURES[k].n}` }); }
   const nz2 = bestSafeZone() + 1; if (nz2 <= topZ()) pool.push({ k:'zone', z:nz2, t:15, p:0, n:`想在${ZONES[nz2].n}打 15 隻怪` });
   pool.forEach(w => { w.wt = 1; });

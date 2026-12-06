@@ -291,11 +291,11 @@ function boot(){
   const s = load();
   initMons();
   let reDie = false;
-  if (s) { S = s; S.paused = false; if (S.pick) { S.paused = true; setTimeout(() => startPick(), 50); }   /* v18：選勇者選到一半關掉 */
+  if (s) { S = s; S.paused = false; if (S.pick || S.needPick) { S.paused = true; setTimeout(() => startPick(), 50); }   /* v18：選勇者選到一半關掉 */
     if (H().act === 'dying') { reDie = true; S.paused = true; dyingLeft = Math.max(3, H().dyingLeft ?? 15); }   // v17.96：瀕死時關掉重開，還是回到瀕死畫面、倒數接著算（原本直接改成重傷＝必定活下來）
     else { const base = S.lastSave; syncClock().then(() => { if (!$('mission').classList.contains('on')) { catchUp(base); renderFeed(); renderAll(); } }); } }
   else {
-    newGame(); S.hero = newHero(); refreshOffers();
+    newGame(); S.hero = newHero(); S.needPick = 1; refreshOffers();
     S.paused = true; setTimeout(() => startPick(), 50);   // v18：一開始自己選勇者（四種職業各一位、最基本數值）
   }
   const h = H(); if (['dead', 'retired', 'left'].includes(h.act)) { openEnd(); }
