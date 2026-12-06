@@ -842,9 +842,9 @@ function refreshOffers(){
   zs.length = 0; S.offers.forEach(o => zs.push(o.z));
   { const hc = openCells().filter(([z, c]) => c >= 2 && zs.includes(z)); if (hc.length && chance(.35)) { const [z, c] = pick(hc), k = rand(1.9, 2.4), days = ri(2, 3);   // v18.20：很困難的委託；v20.40：只出在第三層（第一個名字）和深處（第二個）
     S.offers.push({ id:S.day * 10 + 3.5, z, cell:c, n:'困難委託：' + HARD[z][c === 2 ? 0 : 1], D:Math.round(cellD(z, c) * k), days, reward:Math.round(layerGold(z, c) * days * 2 * 2.6 * rk), hard:1 }); } }
-  if (!h.bossKill && bossOpen(h) && cellOpen(2) >= 3) S.offers.push({ id:S.day * 10 + 9, z:2, cell:3, n:'討伐' + BOSS.n, D:BOSS.D, days:2, reward:BOSS.reward, boss:true });   // v20.40：荒地深處開了才掛、地點在荒地深處
+  if (!h.bossKill && bossOpen(h) && cellOpen(2) >= 3) S.offers.push({ id:S.day * 10 + 9, z:2, cell:3, n:'討伐' + BOSS.n, D:BOSS.D, days:5, reward:BOSS.reward, boss:true });   // v20.40：荒地深處開了才掛、地點在荒地深處；v20.58（試跑：戰力 1.3 倍兩個月也打不完）：期限 2 → 5 個月（模擬：戰力 0.76 倍贏一成、0.94 倍贏六成、1.14 倍以上穩贏）
   if (S.rv) S.offers.push(rvOffer());   // v17.97：魔王復活
-  if (zoneOpen(6) && cellOpen(6) >= 3 && !S.boss2Done) S.offers.push({ id:S.day * 10 + 8, z:6, cell:3, n:'討伐' + BOSS2.n, D:BOSS2.D, days:3, reward:BOSS2.reward, boss2:true });
+  if (zoneOpen(6) && cellOpen(6) >= 3 && !S.boss2Done) S.offers.push({ id:S.day * 10 + 8, z:6, cell:3, n:'討伐' + BOSS2.n, D:BOSS2.D, days:4, reward:BOSS2.reward, boss2:true });   // v20.58：期限 3 → 4 個月（模擬：3 個月連 1.06 倍都打不完；4 個月 0.81 倍輸、0.91 倍以上贏）
   // v16：公會指名（約每半年一件，對手搶不走）、王室委託、跨國委託
   if (hasU('nominate') && S.day >= (S.nomNext || 0)) { const z = Math.min(topZ(), bestSafeZone() + 1), Z = ZONES[z]; S.offers.push({ id:S.day * 10 + 6, z, n:'公會指名：' + pick(NAMES[z]), D:Math.round(Z.D * 1.1), days:3, reward:Math.round(qRew(z) * Z.gold * 12 * 1.5 * 1.5 * rk), nom:1 }); S.nomNext = S.day + ri(5, 7); }
   if (hasU('royal') && chance(.4)) { const z = topZ(), Z = ZONES[z]; S.offers.push({ id:S.day * 10 + 5, z, n:'王室委託：' + pick(['護送公主出巡', '守衛王室寶庫', '調查宮廷怪事']), D:Math.round(Z.D * 1.15), days:3, reward:Math.round(qRew(z) * Z.gold * 12 * 2 * rk), nom:1 }); }
@@ -2520,7 +2520,7 @@ function nextGen(i){
 
 
 // ================= v17.97：後期——魔王復活、新秀挑戰、年紀衰退 =================
-const rvOffer = () => ({ id:900000 + S.rv.n, z:2, n:`討伐復活的${BOSS.n}（第 ${S.rv.n} 次）`, D:S.rv.D, days:2, reward:S.rv.reward, boss:true, rv:1 });
+const rvOffer = () => ({ id:900000 + S.rv.n, z:2, n:`討伐復活的${BOSS.n}（第 ${S.rv.n} 次）`, D:S.rv.D, days:5, reward:S.rv.reward, boss:true, rv:1 });   // v20.58：跟骸骨魔王一樣 5 個月
 const ROOKIES = ['疾風的阿凱', '新星莉娜', '紅髮的托爾', '少年劍士小遙', '鐵拳伊凡', '銀弓的希兒', '狂犬巴德', '天才法師諾亞', '白狼凱恩', '流星的米亞'];
 function lateTick(h){
   if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
