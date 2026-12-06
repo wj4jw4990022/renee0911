@@ -136,7 +136,7 @@ function trePop(k){ const h = H(), e = vault()[k], T0 = TREASURES[k], on = (h.ch
   ofPop(`<div class="bzhd"><span class="pb ns bzic">${treIc(k, 3)}</span><div><b class="f16">${e.lv} 級${e.lv < 5 ? `（再 ${V_NEED[e.lv] - e.dup} 個升 ${e.lv + 1} 級）` : '（滿級）'}</b>${sqN(5, e.lv)}</div></div>
     <div class="pb ofc mtb"><div><span>效果</span><b>${esc(T0.d)}${e.lv > 1 ? `（+${(e.lv - 1) * 20}%）` : ''}</b></div><div><span>怎麼拿到</span><b>${T0.z >= 0 && ZONES[T0.z] ? `${ZONES[T0.z].n}的金寶箱、強敵` : T0.z >= 9 ? '打倒魔王' : '偶爾的謝禮、金寶箱'}</b></div><div><span>帶過的人</span><b>${esc((e.who || []).join('、') || '還沒有')}</b></div>${want ? `<div><span>${esc(h.name)}</span><b>想帶這個</b></div>` : ''}</div>
     <div class="bzbt"><button class="pb au" data-of="${on ? 'treoff' : 'treon'}_${k}" ${inVil && (on || (h.charms || []).length < CHARM_MAX) ? '' : 'disabled'}>${on ? '收回來' : `給${esc(h.name)}帶`}</button><button class="pb" data-of="no">先不要</button></div>${inVil ? '' : '<div class="f14 mu bzc">他在外面，回村子才能換</div>'}`, T0.n, '寶物'); }
-function treSet(k, on){ const h = H(); h.charms = h.charms || []; if (on) { if (h.charms.length >= CHARM_MAX) return; h.charms.push(k); if (heroWant(h) === null || k === h.lastWant) adj('mood', 4); say(pickS(['謝啦，我會好好帶著', '這個我喜歡'])); }
+function treSet(k, on){ const h = H(); h.charms = h.charms || []; if (on) { if (h.charms.length >= CHARM_MAX) return; h.charms.push(k); (h.charmAt = h.charmAt || {})[k] = S.day; if (heroWant(h) === null || k === h.lastWant) adj('mood', 4); say(pickS(['謝啦，我會好好帶著', '這個我喜歡'])); }
   else { h.charms = h.charms.filter(x => x !== k); if (chance(.4)) say('欸……我用習慣了耶'); } closeMission(); renderAll(); }
 // ================= 名聲（K4-3d 甲：惡名不顯示） =================
 const RK_OPEN = { 3:'第 1 位助理、員工宿舍', 4:'跑業務商會、招待所、機密案', 6:'第 2 位助理', 8:'跑業務貴族王室、設施 4 級', 10:'第 3 位助理', 11:'設施 5 級' };
@@ -187,7 +187,7 @@ function ofBtn(v){ const p = v.split('_'), h = H();
   if (p[0] === 'safenew') { safeNewPop(); return; } if (p[0] === 'safeok') { safeOk(+p[1]); return; } if (p[0] === 'safe') { safePop(p[1]); return; }
   if (p[0] === 'sw') { const s = S.safe[p[1]]; s.w = clamp(s.w + (p[2] === '1' ? 1 : -1), 0, s.lv); safePop(p[1]); renderAll(); return; }
   if (p[0] === 'sup') { const s = S.safe[p[1]], c = Math.round(SAFE_COST[p[1]] * 1.5); if (S.gold < c || s.lv >= 3) return; S.gold -= c; finAdd('office', -c); s.lv++; safePop(p[1]); renderAll(); return; }
-  if (p[0] === 'tre') { trePop(p[1]); return; } if (p[0] === 'treon') { treSet(p[1], true); return; } if (p[0] === 'treoff') { treSet(p[1], false); return; }
+  if (p[0] === 'tre') { trePop(p[1]); return; } if (p[0] === 'treon') { treSet(p[1], true); return; } if (p[0] === 'treoff') { treSet(p[1], false); return; } if (p[0] === 'treswap') { closeMission(); openSheet('office', 'vault'); return; }
   if (p[0] === 'trepick') { const w = heroWant(h); if (w) trePop(w); else toast('寶物庫還沒有寶物'); return; }
   if (p[0] === 'shp') { const k = p[1], e = vault()[k]; ofPop(`<div class="pb ofc mtb"><div><span>等級</span><b>${e.lv} 級${e.lv < 5 ? `（再 ${V_NEED[e.lv] - e.dup} 個升 ${e.lv + 1} 級）` : ''}</b></div><div><span>效果</span><b>${SHOPT[k][1]}</b></div><div><span>怎麼拿到</span><b>${SHOPT[k][2]}</b></div></div>`, SHOPT[k][0], '金牌'); return; }
   if (p[0] === 'ladder') { ladderPop(); return; } if (p[0] === 'ach') { achPop(); return; }

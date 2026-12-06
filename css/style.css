@@ -1711,3 +1711,21 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .hf3 { gap:0; padding:6px 12px; } #app .sb .hf3 > div { justify-content:flex-start; padding:6px 0; font-size:15px; } #app .sb .hf3 span { width:42%; padding-right:18px; box-sizing:border-box; text-align:right; color:#8a5a3c; } #app .sb .hf3 b { flex:1; color:#3f2631; }
 #app .sb .hf4 { gap:8px; margin-top:4px; } #app .sb .hf4 button { min-height:58px; background:#fde8cf; gap:2px; } #app .sb .hf4 button b { font-size:17px; font-weight:normal; color:#3f2631; } #app .sb .hf4 button small { font-size:12px; color:#8a5a3c; }
 #app .sb .hf2 { padding:12px 14px; } #app .sb .hf2 > div:first-child { gap:9px; }   /* v19.89：照草圖，體力、健康、傷病三行拉開 */
+/* v19.91 勇者 → 裝備與寶物：照定案草圖 03-02（卡片同檔案頁；裝備格白底深框、稀有度內圈；中間大頭像淡橘框；寶物格金框、右下「幾級」小牌；勇者想帶的放右邊黃色小框） */
+#app .sb :is(.gdoll, .gtrc) { border:3px solid #3f2631; border-image:none; border-radius:8px; background:#fffdf7; box-shadow:0 4px 0 #a8949a; filter:none; margin-bottom:16px; }
+#app .sb .gdoll { padding:12px 14px; }
+#app .sb .ges { width:58px; height:58px; border:3px solid #3f2631; border-image:none; border-radius:4px; background:#fffdf7; box-shadow:0 3px 0 #a8949a; }
+#app .sb .gef { font-weight:normal; font-size:11px; background:#f8c844; border:2px solid #3f2631; border-radius:4px; padding:0 4px; bottom:-7px; }
+#app .sb .gbig { width:118px; height:148px; border:3px solid #3f2631; border-radius:6px; background:#fde8cf; box-sizing:border-box; } #app .sb .gbig .pimg { width:104px; height:104px; }
+#app .sb .gmid .gpw { width:136px; min-height:40px; border:3px solid #3f2631; border-image:none; border-radius:6px; background:#ece2bf; box-shadow:0 3px 0 #a8949a; } #app .sb .gpw b { font-size:16px; font-weight:normal; color:#3f2631; }
+#app .sb .gtrc { padding:10px 10px 14px; } #app .sb .gtrh { text-align:center; font-size:13px; color:#8a5a3c; }
+#app .sb .gtr { display:flex; gap:10px; justify-content:flex-start; align-items:center; margin-top:10px; }
+#app .sb .gtc { position:relative; flex:none; width:58px; height:58px; min-height:0; padding:0; border:3px solid #f8c844; border-image:none; border-radius:4px; background:#fffdf7; box-shadow:0 0 0 2px #3f2631, 0 4px 0 2px #a8949a; }
+#app .sb .gtc .gtl { position:absolute; right:-8px; bottom:-8px; padding:0 4px; font-size:11px; font-weight:normal; background:#f8c844; color:#3f2631; border:2px solid #3f2631; border-radius:4px; white-space:nowrap; }
+#app .sb .gtc.e { border-color:#3f2631; box-shadow:0 3px 0 #a8949a; background:#ece2bf; color:#a08a6a; font-size:24px; }
+#app .sb .gtw { position:relative; flex:1; min-height:58px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; margin-left:4px; border:3px solid #3f2631; border-image:none; border-radius:6px; background:#fff6c8; box-shadow:0 3px 0 #a8949a; color:#3f2631; }
+#app .sb .gtw::before { content:''; position:absolute; left:-9px; top:50%; margin-top:-6px; border:6px solid transparent; border-right:8px solid #3f2631; border-left:0; }
+#app .sb .gtw small { font-size:11px; color:#8a5a3c; } #app .sb .gtw span { display:flex; align-items:center; gap:4px; } #app .sb .gtw b { font-size:13px; font-weight:normal; }
+#mission .chp { display:flex; align-items:center; gap:12px; } #mission .chpi { flex:none; padding:6px; border:3px solid #f8c844; border-radius:4px; box-shadow:0 0 0 3px #3f2631; background:#fffdf7; }
+#mission .chpt { flex:1; } #mission .chpt > div { display:flex; gap:12px; padding:3px 0; font-size:14px; } #mission .chpt span { width:68px; flex:none; text-align:right; color:#8a5a3c; } #mission .chpt b { flex:1; font-weight:normal; }
+#mission .chpn { text-align:center; color:#8a5a3c; margin-top:12px; line-height:1.7; } #mission .chpb button:not(.au) { background-color:#fde8cf; }
