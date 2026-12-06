@@ -74,7 +74,7 @@ let WW = VW + 24;
 WSEG.forEach(([t, z, w]) => { const x0 = WW, x1 = WW + w; if (t === 'z') { ZONES[z].rect0 = [x0, RY0, x1, RY1]; Object.defineProperty(ZONES[z], 'rect', { configurable:true, get(){ const c = cellOf(z); return [x0, RY0 + c * DH, x1, RY1 + c * DH]; } }); ZONES[z].map = 'wild'; } else { CAP.x0 = x0; CAP.x1 = x1; } WW = x1 + 14; });   // v19.4：rect 跟著勇者在第幾格往下移
 WW += 40;
 const CARX = CAP.x1 - 24;
-const CAPCOACH = () => CAP.x0 + 440;   // v19.70：王都那台馬車的位置
+const CAPCOACH = () => CAP.x0 + 160;   // v19.70：王都那台馬車的位置
 let CAPB = null;   // 勇者在馬車旁說要去哪（不存檔）   // 旅行商隊停在王都出口
 const MSPOT_B = { endorse:'stage', variety:'stage', meet:'stage', arena:'arena', trial:'clinic', smith:'smith', coach:'arena', charity:'stage', banquet:'station' };   // 村子裡的事務所任務在哪棟
 const V = { t:0, st:null, x:null, y:V_WALK, mv:false, left:false, inside:null, pk:null, p:0, fa:1, cx:null, tagId:null, tagT:0, exiting:0, wander:null, wait:0, pan:null, panT:0, drag:null, noClick:0 };
@@ -2149,22 +2149,39 @@ function drawZoneBack(z, x0, x1, bm){
   else if (z === 5) [.1, .35, .62, .85].forEach((k, i) => drawBld(ctx, 'mountain', at(k) - 24, 56 + (i % 2) * 8, 48, 62 - (i % 2) * 8, 'day'));
   else if (z === 6) { ctx.fillStyle = 'rgba(40,20,60,.35)'; ctx.fillRect(x0, 0, w, 118); drawBld(ctx, 'darkcastle', x1 - 96, 28, 76, 90, 'day'); }
 }
+const CAPG = [RY1, RY1 - 110, RY1 - 214], CAPST = () => [{ lo:CAP.x0 + 438, hi:CAP.x0 + 404 }, { lo:CAP.x0 + 56, hi:CAP.x0 + 90 }];   // 王都三層的路面、石階（lo＝下面那層的 x、hi＝上面那層的 x）
+function drawCapital(now, h){ const a = CAP.x0, b = CAP.x1 + 14, G = CAPG, ST = CAPST(), night = (() => { const hr = hourOf(); return hr >= 19 || hr < 6; })();
+  const put = (nm, x, g, sc) => { const F = BFRONT[nm], im = BFIMG[nm]; if (!F || !im || !im.complete) return; const w = Math.round(F[0] * (sc || 1)), hh = Math.round(F[1] * (sc || 1)); ctx.drawImage(im, Math.round(x), Math.round(g - 6 - hh), w, hh); };
+  ctx.fillStyle = VC.sky1; ctx.fillRect(a, -2000, b - a, 2000 + G[2]);
+  ctx.fillStyle = '#b0aaa0'; ctx.fillRect(a, G[2] - 70, b - a, 64); for (let x = a; x < b; x += 12) ctx.fillRect(x, G[2] - 76, 6, 6);   // 最後面的城牆
+  ctx.fillStyle = '#a6a096'; [a + 30, a + 236, b - 56].forEach(tx => { ctx.fillRect(tx, G[2] - 100, 26, 94); [0, 10, 20].forEach(k => ctx.fillRect(tx + k, G[2] - 106, 5, 6)); });   // 塔樓
+  const tier = i => { const g = G[i], bot = i ? G[i - 1] - 10 : g + 3 * DH + 60;
+    ctx.fillStyle = '#968c80'; ctx.fillRect(a, g + 8, b - a, bot - g - 8); ctx.strokeStyle = '#807769'; ctx.lineWidth = 1; for (let y = g + 12; y < bot; y += 8) for (let x = a + ((y / 8 | 0) % 2) * 10; x < b; x += 20) ctx.strokeRect(x + .5, y + .5, 18, 6);   // 擋土石牆
+    ctx.fillStyle = '#6e665e'; ctx.fillRect(a, g + 8, b - a, 2);
+    ctx.fillStyle = VC.st; ctx.fillRect(a, g - 8, b - a, 14); ctx.fillStyle = VC.st2; for (let y = g - 5; y < g + 6; y += 5) for (let x = a + ((y / 5 | 0) % 2) * 5; x < b; x += 10) ctx.fillRect(x, y, 7, 1);   // 石板路
+    ctx.fillStyle = WC.ol; ctx.fillRect(a, g + 6, b - a, 2); };
+  tier(2); tier(1); tier(0);
+  { const g = G[0] + 8; ctx.fillStyle = VC.g; ctx.fillRect(a, g, b - a, 3 * DH + 60); pxBands(a, b, g, [[monMix(VC.g, '#1e3a14', .3), 2], [monMix(VC.g, '#1e3a14', .15), 2, 1]]); }   // 大街前面：草地（跟村子一樣）
+  ST.forEach((S2, k) => { const ylo = G[k] - 8, yhi = G[k + 1] + 6, n = 12; for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, x = S2.lo + (S2.hi - S2.lo) * (t0 + t1) / 2, yb = ylo + (yhi - ylo) * t0, yt = ylo + (yhi - ylo) * t1;
+    ctx.fillStyle = '#bab4ac'; ctx.fillRect(Math.round(x - 9), Math.round(yt), 18, Math.ceil(yb - yt)); ctx.fillStyle = '#787068'; ctx.fillRect(Math.round(x - 9), Math.round(yt), 18, 1); ctx.fillRect(Math.round(x - 9), Math.round(yt), 1, Math.ceil(yb - yt)); } });   // 石階
+  put('castle', a + 162, G[2], 1.5); put('redhouse', a + 150, G[1]); put('bluehouse', a + 250, G[1]);
+  put('coachstop', a + 30, G[0]); nameTag(ctx, '驛站', a + 72, G[0] - 76, 'npc');
+  const sg = rideCanvas('sign', 'wild'); ctx.drawImage(sg, a + 6, G[0] - sg.height); nameTag(ctx, '王都', a + 14, G[0] - sg.height - 6, 'hero');
+  const co = rideCanvas('coach_0', 'ride'); ctx.drawImage(co, Math.round(CAPCOACH() - co.width / 2), G[0] + 2 - co.height);   // 一台馬車
+  [[a + 122, 0], [a + 330, 0], [a + 460, 0], [a + 236, 1], [a + 470, 1]].forEach(([x, t]) => { const g = G[t]; ctx.fillStyle = WC.ol; ctx.fillRect(x, g - 28, 2, 22); ctx.fillStyle = night ? '#ffe27a' : '#e8d9a8'; ctx.fillRect(x - 2, g - 33, 6, 5); ctx.strokeStyle = WC.ol; ctx.strokeRect(x - 2.5, g - 33.5, 7, 6);
+    if (night) { ctx.fillStyle = 'rgba(255,226,122,.18)'; ctx.beginPath(); ctx.arc(x + 1, g - 30, 14, 0, 7); ctx.fill(); } });   // 路燈（晚上亮）
+  const gd = rideCanvas('guard', 'wild'); [[a + 230, a + 380, 0, 0], [a + 60, a + 130, 1, 1.3], [a + 340, a + 440, 1, .7], [a + 120, a + 160, 2, 0], [a + 330, a + 370, 2, 2]].forEach(([x0, x1, t, ph]) => {   // 衛兵巡邏
+    const q = (Math.sin(now / 4000 + ph) + 1) / 2, x = x0 + (x1 - x0) * q, left = Math.cos(now / 4000 + ph) < 0; ctx.save(); ctx.translate(Math.round(x), G[t] - gd.height); if (left) { ctx.scale(-1, 1); ctx.drawImage(gd, -gd.width / 2, 0); } else ctx.drawImage(gd, -gd.width / 2, 0); ctx.restore(); });
+  if (CAPB && performance.now() - CAPB.t < 1600 && h && !heroHidden(h)) ENC_BUB = [CAPB.text, h.x, h.y, 24]; }
 function drawWild(now){
   const hw = 180 / cam.z, L = cam.x - hw - 40, R = cam.x + hw + 40; if (R < VW) return;
   const hr = hourOf(), bm = hr >= 20 || hr < 6 ? (hr >= 23 || hr < 6 ? 'late' : 'night') : 'day', h = H();
   { ctx.fillStyle = '#76a076'; ctx.beginPath(); ctx.moveTo(VW, 100); for (let x = VW, i = 0; x <= WW + 22; x += 22, i++) ctx.lineTo(x, 70 - Math.round(Math.sin(i * .9) * 4 + Math.sin(i * .37 + 1) * 6)); ctx.lineTo(WW + 22, 100); ctx.fill(); }   // v19.59：野外天空下面一排綠色遠山（草圖 02-03、02-05）
   ctx.drawImage(wildGround(), VW, 0, WW - VW, VH);
-  // v19.70（開發者 16:19 草圖_王都＋「馬車一輛就好，要去哪就跳出對話泡泡說要去哪裡」）：王都＝天空、灰色城牆、石板路；左邊「王都」路牌（入口）、紅色皇室房屋、城堡、藍色皇室房屋、驛站、一台馬車
-  if (CAP.x1 + 14 > L && CAP.x0 < R) { const a = CAP.x0, b = CAP.x1 + 14, G = RY1, put = (nm, x, sc) => { const F = BFRONT[nm], im = BFIMG[nm]; if (!F || !im || !im.complete) return; const w = F[0] * (sc || 1), hh = F[1] * (sc || 1); ctx.drawImage(im, Math.round(x), Math.round(G - 2 - hh), Math.round(w), Math.round(hh)); };
-    ctx.fillStyle = VC.sky1; ctx.fillRect(a, -2000, b - a, 2000 + G - 50);
-    ctx.fillStyle = '#b0aaa0'; ctx.fillRect(a, G - 50, b - a, 44); for (let x = a; x < b; x += 12) ctx.fillRect(x, G - 56, 6, 6);   // 城牆
-    ctx.fillStyle = '#969088'; ctx.fillRect(a, G - 50, b - a, 1); ctx.strokeStyle = '#a19b92'; ctx.lineWidth = 1; for (let y = G - 44; y < G - 8; y += 8) for (let x = a + ((y / 8 | 0) % 2) * 8; x < b; x += 16) ctx.strokeRect(x + .5, y + .5, 14, 6);
-    ctx.fillStyle = VC.st; ctx.fillRect(a, G - 8, b - a, 14); ctx.fillStyle = VC.st2; for (let y = G - 5; y < G + 6; y += 5) for (let x = a + ((y / 5 | 0) % 2) * 5; x < b; x += 10) ctx.fillRect(x, y, 7, 1);   // 石板路
-    ctx.fillStyle = WC.ol; ctx.fillRect(a, G + 6, b - a, 2); ctx.fillStyle = '#786f66'; ctx.fillRect(a, G + 8, b - a, 3 * DH + 60); ctx.strokeStyle = '#645c54'; for (let y = G + 12; y < G + 3 * DH + 60; y += 8) for (let x = a + ((y / 8 | 0) % 2) * 10; x < b; x += 20) ctx.strokeRect(x + .5, y + .5, 18, 6);   // 地基石
-    const sg = rideCanvas('sign', 'wild'); ctx.drawImage(sg, a + 6, G - sg.height); nameTag(ctx, '王都', a + 14, G - sg.height - 6, 'hero');
-    put('redhouse', a + 30); put('castle', a + 117); put('bluehouse', a + 228); put('coachstop', a + 314); nameTag(ctx, '驛站', a + 356, G - 70, 'npc');
-    const co = rideCanvas('coach_0', 'ride'); ctx.drawImage(co, Math.round(CAPCOACH() - co.width / 2), G + 2 - co.height);   // 一台馬車
-    if (CAPB && performance.now() - CAPB.t < 1600 && h && !heroHidden(h)) ENC_BUB = [CAPB.text, h.x, h.y, 24]; }
+  // v19.71（開發者 16:26「王都比擬村莊製作，之後會在王都裡加很多東西」→ 16:27 依建議 → 16:28 草圖_王都三層「可以」）：
+  //   上中下三層、石砌擋土牆、石階連起來（大街→中層在右、中層→上層在左）、石板地、最後面有塔樓的城牆、路燈晚上亮、衛兵巡邏；
+  //   大街：「王都」路牌（入口）、驛站、馬車；中層：兩棟皇室房屋；上層：城堡；其他是空地（以後蓋建築）
+  if (CAP.x1 + 14 > L && CAP.x0 < R) drawCapital(now, h);
   ZONES.forEach((Z, z) => { const [x0, , x1] = Z.rect; if (x1 < L || x0 > R) return;
     drawZoneBack(z, x0, x1, bm); if (typeof drawUnder === 'function') drawUnder(z, now, L, R);
     // 路標（還沒開放的區域：名字寫在柵欄上方，不立路標）
