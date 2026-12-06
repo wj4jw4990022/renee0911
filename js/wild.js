@@ -1,7 +1,7 @@
 // 勇者經紀人 · wild.js：v19.4 野外每區 4 格、越深越往下爬藤蔓（K2-3 12/4 14:17 定，草圖 design-wip design/ui/k2/草圖_K2-3_野外越深越往下.png）
 // 每格一層：入口那層在路上（據點、安全點、弱的怪），往下爬藤蔓到下一格；還沒開放的格子藤蔓不長，打倒夠多隻後藤蔓從土裡長出來
 'use strict';
-const VINEX = (z, c) => { const R = ZONES[z].rect0; return c % 2 ? R[2] - 30 : R[0] + 46; };   // 之字形：左右交替
+const VINEX = (z, c) => { const R = ZONES[z].rect0; return c % 2 ? R[0] + 46 : R[2] - 30; };   // v19.58 照草圖 02-03：地面往下的在右邊、①往②在左邊、②往深處在右邊   // 之字形：左右交替
 const layY = y => clamp(Math.floor((y - RY0 + 30) / DH), 0, 3);
 const routeOf = x => ZONES.findIndex(Z => Z.rect0 && x >= Z.rect0[0] - 8 && x <= Z.rect0[2] + 14);
 // 勇者往下一層、往上一層：先走到藤蔓那裡，再沿藤蔓爬
@@ -55,18 +55,23 @@ function cellTagAll(){ try { (S.offers || []).forEach(cellTag); (S.agTasks || []
 const WC = { wall:['#5a3a2a', '#4a2f22', '#3d261c', '#311f18'], blk:'#8a5a36', blk2:'#6a4228', top:'#74c058', ol:'#3f2631', vine:'#3c8c46', vine2:'#5bb05a', leaf:'#74c058' };
 const OUTPOST = ['', 'outpost_forest', 'outpost_oasis', 'outpost_mine', 'outpost_coast', 'outpost_snow', 'outpost_front'], SAFEP = ['safe_wild', 'safe_forest', 'safe_base', 'safe_mine', 'safe_coast', 'safe_snow', 'safe_front'];
 function drawUnder(z, now, L, R){ const Z = ZONES[z], [x0, , x1] = Z.rect0, top = cellOpen(z), cur = cellOf(z);
-  for (let c = 1; c <= 3; c++) { const y0 = RY1 + 16 + (c - 1) * DH, y1 = RY1 + 6 + c * DH;
-    ctx.fillStyle = WC.wall[c] || WC.wall[3]; ctx.fillRect(x0 - 6, y0 - 6, x1 - x0 + 20, y1 - y0 + 16);
-    if (c <= top) { ctx.fillStyle = 'rgba(255,230,180,.08)'; ctx.fillRect(x0, RY0 + c * DH - 30, x1 - x0, 66);
-      for (let x = x0 + 6; x < x1; x += 37) { ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(x + (x * 7 % 13), RY0 + c * DH - 24 + (x * 5 % 17), 4, 3); } }
-    else { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(x0 - 6, y0 - 6, x1 - x0 + 20, y1 - y0 + 16); }
-    if (c <= top || c === top + 1) nameTag(ctx, CELL_N[z][c] + (c > top ? '（還沒開）' : ''), (x0 + x1) / 2, RY0 + c * DH - 30, c === cur && cur ? 'hero' : 'npc'); }
-  // 土塊地板：每一格底下一排（地面那層上緣一點草）
-  for (let c = 0; c <= 3; c++) { const y = RY1 + 6 + c * DH; for (let x = x0 - 6; x < x1 + 14; x += 12) { ctx.fillStyle = WC.ol; ctx.fillRect(x, y, 12, 10); ctx.fillStyle = c ? WC.blk2 : WC.blk; ctx.fillRect(x + 1, y + 1, 10, 8); if (!c) { ctx.fillStyle = WC.top; ctx.fillRect(x + 1, y + 1, 10, 2); } } }
+  // v19.58（照定案草圖 02-03／02-07）：往下的每一層跟地面那層長得一樣（後面一排樹＋土路），越深越暗；層和層之間是深色的土；還沒開的層照樣畫，只是沒有藤蔓（不寫名字、不蓋黑）
+  const WG = typeof wildGround === 'function' ? wildGround() : null, SOIL = ['#6b4a35', '#5d3f2d', '#523726', '#47301f'];
+  for (let c = 1; c <= 3; c++) { const yA = RY1 + 6 + (c - 1) * DH + 8, yB = RY1 + 6 + c * DH, dy = c * DH;
+    ctx.fillStyle = SOIL[c]; ctx.fillRect(x0, yA, x1 - x0 + 14, yB - yA);
+    for (let x = x0 + 3, i = 0; x < x1 + 8; x += 9, i++) { const yy = yA + 6 + ((i * 37 + c * 11) % 23); if (yy < yA + 40) { ctx.fillStyle = monMix(SOIL[c], '#000000', .18); ctx.fillRect(x, yy, 5, 2); } }   // 土裡的小點
+    ctx.save(); ctx.beginPath(); ctx.rect(x0, yA + 16, x1 - x0 + 14, yB - yA - 16 + 8); ctx.clip();
+    if (WG) { const sw = Math.min(120, (x1 - x0) / 2), sx = x0 + 20 + (x1 - x0) / 4 - VW; for (let x = x0; x < x1 + 14; x += sw) ctx.drawImage(WG, sx, 60, sw, VH - 60, x, 60 + dy, sw, VH - 60); }   // 這一層的土路和地面
+    ctx.translate(0, dy); try { if (z <= 2 && ART.wild) { const ZS = zoneStrip(z), sw = Math.min(140, (x1 - x0) / 2), sx = Math.round((x1 - x0) / 4); for (let x = x0; x < x1 + 14; x += sw) ctx.drawImage(ZS, sx, 0, sw, VH, x, 0, sw, VH); } else drawZoneBack(z, x0, x1, 'day'); } catch (e) {} ctx.translate(0, -dy);   /* 取中間一段重複鋪，避免接到王都、草原的混色 */   // 後面那排樹
+    ctx.fillStyle = `rgba(12,16,24,${[0, .26, .42, .56][c]})`; ctx.fillRect(x0, yA, x1 - x0 + 14, yB - yA + 8); ctx.restore(); }   // 越深越暗
+  // 層的底：一條深色的邊，下面接土
+  for (let c = 0; c <= 3; c++) { const y = RY1 + 6 + c * DH; ctx.fillStyle = WC.ol; ctx.fillRect(x0, y, x1 - x0 + 14, 2); ctx.fillStyle = monMix(SOIL[Math.min(3, c + 1)], '#000000', .25); ctx.fillRect(x0, y + 2, x1 - x0 + 14, 6); }
   // 藤蔓：開了的才長；剛開的從土裡慢慢長出來
-  for (let c = 0; c < 3; c++) { if (c + 1 > top) { ctx.fillStyle = '#2a1a12'; ctx.fillRect(VINEX(z, c) - 6, RY1 + 4 + c * DH, 12, 6); continue; }
-    const vx = VINEX(z, c), ya = RY1 + 2 + c * DH, yb = RY0 + (c + 1) * DH + 6, g = S.vineGrow && S.vineGrow.z === z && S.vineGrow.c === c + 1 ? clamp((now - S.vineGrow.t) / 3500, 0, 1) : 1, yl = ya + (yb - ya) * g;
-    for (let y = ya; y < yl; y += 8) { ctx.fillStyle = WC.ol; ctx.fillRect(vx - 3, y, 6, 8); ctx.fillStyle = (y / 8 | 0) % 2 ? WC.vine : WC.vine2; ctx.fillRect(vx - 2, y, 4, 8); ctx.fillStyle = WC.leaf; ctx.fillRect(vx + ((y / 8 | 0) % 2 ? 2 : -6), y + 2, 4, 3); }
+  for (let c = 0; c < 3; c++) { if (c + 1 > top) { ctx.fillStyle = '#2a1a12'; ctx.fillRect(VINEX(z, c) - 6, RY0 + c * DH + 1, 12, 5); continue; }
+    const vx = VINEX(z, c), ya = RY0 + c * DH - 1, yb = RY0 + (c + 1) * DH + 16,   /* v19.58：從這層路的後緣垂到下一層的路上 */ g = S.vineGrow && S.vineGrow.z === z && S.vineGrow.c === c + 1 ? clamp((now - S.vineGrow.t) / 3500, 0, 1) : 1, yl = ya + (yb - ya) * g;
+    if (g >= 1 || yl > ya + 6) { ctx.fillStyle = WC.ol; ctx.fillRect(vx - 5, ya, 10, yl - ya); ctx.fillStyle = WC.vine; ctx.fillRect(vx - 3, ya, 6, yl - ya); ctx.fillStyle = WC.vine2; ctx.fillRect(vx - 1, ya, 2, yl - ya); }   // v19.58：粗藤（草圖 02-03：外框 2 格）
+    for (let y = ya + 4, k = 0; y < yl - 4; y += 10, k++) { const sd = k % 2 ? 1 : -1, lx = sd > 0 ? vx + 4 : vx - 10; ctx.fillStyle = WC.ol; ctx.fillRect(lx, y - 1, 7, 6); ctx.fillStyle = WC.leaf; ctx.fillRect(lx + 1, y, 5, 4); ctx.fillStyle = WC.vine; ctx.fillRect(sd > 0 ? lx + 1 : lx + 4, y + 3, 2, 1); }
+    if (g >= 1) { const bc = rideCanvas('bush', 'wild'); [vx - 14, vx + 14].forEach(x => ctx.drawImage(bc, Math.round(x - bc.width / 2), Math.round(ya + 2 - bc.height))); }   // 洞口兩邊各一叢 Kenney 草叢（草圖 02-03）
     if (g < 1 && Math.floor(now / 150) % 2) { ctx.fillStyle = '#fff6c8'; ctx.fillRect(vx - 1, yl - 2, 2, 2); } }
   // 入口那層最左邊：據點＋安全點（草藥田＋低柵欄）
   const put = (nm, x) => { const F = BFRONT[nm], im = BFIMG[nm]; if (F && im && im.complete) ctx.drawImage(im, Math.round(x), RY0 + 4 - F[1]); return F ? F[0] : 0; };
