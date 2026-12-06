@@ -1985,3 +1985,6 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mBox .mzsum { background:#fff6c8; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; }
 #mBox .mzbig { background:#fff; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 4px 0 #a8949a; filter:none; } #mBox .mzmb b { font-weight:normal; }
 #mBox .mzbt .pb { background:#fde8cf; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; } #mBox .mzbt .pb.au { background:#f8c844; }
+/* v20.21（開發者選甲）：右下小窗放進「回村子」那一排（#caps），靠右、底邊對齊按鈕，跟著對話框一起移 */
+#app .caps { align-items:flex-end; }
+#app .caps .agwin { position:relative; right:auto; bottom:auto; margin-left:auto; pointer-events:auto; width:30%; }
