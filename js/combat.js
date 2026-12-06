@@ -119,7 +119,7 @@ const MON_SPEC = { charge:'衝撞：比較容易爆擊（三成，一般怪一�
 const ZPW2 = [12, 39, 88, 166, 310, 362, 649];   // 各區「建議戰力」＝剛追上那一區的平均勇者戰力（危險度、任務難度都照這個比）
 const ZPW_OLD = [8, 45, 120, 220, 380, 520, 800];
 const pwFromOld = D => { for (let i = 0; i < ZPW_OLD.length - 1; i++) if (D <= ZPW_OLD[i + 1]) { const a = ZPW_OLD[i], b = ZPW_OLD[i + 1]; return ZPW2[i] + (ZPW2[i + 1] - ZPW2[i]) * Math.max(0, D - a) / (b - a); } return D * ZPW2[6] / ZPW_OLD[6]; };   // 舊難度換成新戰力尺度
-const BOSS_ST = { 0:{ hp:20000, atk:82, df:.2, ud:1, every:4 }, 1:{ hp:80000, atk:175, df:.2, ud:0, every:3, rage:1 } };   // v18.3：能力改成靠裝備後重新校準（原 22500／95.5、90000／200.8）   // 骸骨魔王、深淵魔王
+const BOSS_ST = { 0:{ hp:20000 * BAL_ZM[2] * BAL_LONG, atk:82 * BAL_ZM[2] / BAL_LONG, df:.2, ud:1, every:4 }, 1:{ hp:80000 * BAL_ZM[6] * BAL_LONG, atk:175 * BAL_ZM[6] / BAL_LONG, df:.2, ud:0, every:3, rage:1 } };   // v20.39：照數值平衡放大   // v18.3：能力改成靠裝備後重新校準（原 22500／95.5、90000／200.8）   // 骸骨魔王、深淵魔王
 // v18.3（21:37 開發者：一隻怪平均打 4～5 下）：怪物血量、金幣、經驗 ×MON_HPX；攻擊 ×MON_ATKX；受傷：（這下掉的比例 − INJ_T）× INJ_K
 const MON_HPX = 2.2, MON_ATKX = .6, AGGRO_R = 46;
 // v18.37（12/1 16:41～16:43 開發者「取消被打傷的失敗，而是轉為怪物給予爆擊，依血量來判定是否輕重傷」「一起改」）：
@@ -131,7 +131,8 @@ const tempoS = s => Object.assign({}, s, { atk:s.atk / TEMPO }), PZ = (n, v) => 
 const monCrit = M => chance(MON_CRIT + (M && (M.fx === 'charge' || M.fx === 'gaze') ? .2 : 0));
 const injByHp = hp => hp < .1 ? 'heavy' : hp < .25 ? 'light' : null;
 const monOf = (z, m) => { const row = MON2[z] || MON2[0], i = typeof monIdx === 'function' ? monIdx(m) : ((m && m.s) || 0) % 4, r = row[i];
-  return { nm:r[0], tier:r[1], hp:r[2] * MON_HPX, atk:r[3] * MON_ATKX, df:r[4], ev:r[5], sp:r[6], gold:r[7] * MON_HPX, exp:r[8] * MON_HPX, ud:r[9], fx:r[10], i }; };
+  const zi = MON2.indexOf(row), zm = BAL_ZM[zi] || 1;   // v20.39：數值平衡（血、攻擊照區放大，打得久一點；金幣補回每月收入）
+  return { nm:r[0], tier:r[1], hp:r[2] * MON_HPX * zm * BAL_LONG, atk:r[3] * MON_ATKX * zm / BAL_LONG, df:r[4], ev:r[5], sp:r[6], gold:r[7] * MON_HPX * BAL_GOLD, exp:r[8] * MON_HPX, ud:r[9], fx:r[10], i }; };
 
 // ---------- 技能（11/29 定案；技能都對每一隻怪有效）：大類 Lv1、分支 Lv15、Lv30、四轉 Lv45 ----------
 const SKILL = {
@@ -501,7 +502,7 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
   }
   return { cleared:!cur && !nd && !rt, hp:Math.max(0, hp), light:inj === 'light', heavy:inj === 'heavy', nd, rt, pots, left:cur ? mhp / cur.hp : 0, kills, gold, mp, mpots };
 }
-const zMon = (z, i) => { const r = MON2[z][i]; return { nm:r[0], hp:r[2] * MON_HPX, atk:r[3] * MON_ATKX, df:r[4], ev:r[5], sp:r[6], ud:r[9], fx:r[10] }; };
+const zMon = (z, i) => { const r = MON2[z][i]; return { nm:r[0], hp:r[2] * MON_HPX * BAL_ZM[z] * BAL_LONG, atk:r[3] * MON_ATKX * BAL_ZM[z] / BAL_LONG, df:r[4], ev:r[5], sp:r[6], ud:r[9], fx:r[10] }; };
 const zRand = z => { const x = Math.random(), i = x < .4 ? 0 : x < .7 ? 1 : x < (z === 2 ? .8 : .9) ? 2 : 3; return zMon(z, i); };
 // v18.55：夥伴分兩種：戰鬥夥伴（compFights）一起打（live＝當場打時自己出手，不算進勇者攻擊；離線模擬照舊當成攻擊 × 1＋強度），村民照職業加一項能力（compApply）
 function missionStats(h, o, live){ const cn = o.comp && npc(o.comp), fc = cn && cn.alive && compFights(cn);
@@ -541,7 +542,7 @@ function eliteFight(h, z){ const e = zMon(z, 3); e.hp *= 3; e.atk *= 1.3;   // v
 const qRew = z => 2.2 * (z === 6 ? .85 : 1);
 // 藝人一個月的打怪（照職業真的打一天 13 次交手；收穫照打倒的怪）
 function artistHuntSim(a, z){ const s = hStats(a), r = ratio(a, ZONES[z].D), rm = RISK_MUL[danger(r).i] * (r > 2 ? .5 : 1);
-  const list = Array.from({ length:40 }, () => { const x = Math.random(), i = x < .4 ? 0 : x < .7 ? 1 : x < (z === 2 ? .8 : .9) ? 2 : 3, m = zMon(z, i); m.g = MON2[z][i][7] * MON_HPX * rm; m.e = MON2[z][i][8] * MON_HPX; return m; });
+  const list = Array.from({ length:40 }, () => { const x = Math.random(), i = x < .4 ? 0 : x < .7 ? 1 : x < (z === 2 ? .8 : .9) ? 2 : 3, m = zMon(z, i); m.g = MON2[z][i][7] * MON_HPX * BAL_GOLD * rm; m.e = MON2[z][i][8] * MON_HPX; return m; });
   const res = fightSim(a, s, list, 13, 1, 2, .3);
   res.exp = list.slice(0, res.kills).reduce((t, m) => t + m.e, 0) * rm; return res; }
 

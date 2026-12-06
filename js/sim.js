@@ -122,7 +122,8 @@ function adj(k, v){
   h[k] = clamp(h[k] + v, 0, 100);
 }
 function gainExp(n){
-  const h = H(); n *= (hasP(h, 'genius') ? 1.3 : 1) * (.85 + .3 * hx(h, 'C')); if (S.coach) n *= 1.2; if (S.dojo) n *= 1.1;   /* v17.97：前代勇者開的武館 */ n *= 1 + (S.office.gym || 0) * .12;
+  const h = H(); n *= BAL_EXP;   // v20.39：升級放慢（數值平衡）
+  n *= (hasP(h, 'genius') ? 1.3 : 1) * (.85 + .3 * hx(h, 'C')); if (S.coach) n *= 1.2; if (S.dojo) n *= 1.1;   /* v17.97：前代勇者開的武館 */ n *= 1 + (S.office.gym || 0) * .12;
   h.exp += n; const lv0 = h.lv;
   while (h.exp >= expNeed(h.lv)) {
     h.exp -= expNeed(h.lv); h.lv++; h.hp = 1;
@@ -2406,7 +2407,7 @@ function makeCands(){
 function nextGen(i){
   const n = S.cands[i], old = H(); n.rel = (n.tag || '').replace(/（.*）/g, ''); delete n.tag;
   if ((n.master || n.kid) && old.horse && !n.horse) n.horse = old.horse;   // v17.102：馬傳給徒弟、孩子
-  S.hero = n; if (S.vault && S.vault.belt) n.trust = clamp((n.trust || 50) + 5 * S.vault.belt.lv, 0, 100);   /* v19.9：老舊的冠軍腰帶 */ S.gen = n.gen; S.cands = null; S.q = null; S.qq = []; S.queue = [];   /* v17.82：換新勇者時，排程上的任務全部取消 */ S.plan = 0; S.cut = 30; S.paused = false;
+  S.hero = n; if (S.vault && S.vault.belt) n.trust = clamp((n.trust || 50) + 5 * S.vault.belt.lv, 0, 100);   /* v19.9：老舊的冠軍腰帶 */ S.gen = n.gen; { const P = S.cellPrev || {}; Object.entries(S.cellOpen || {}).forEach(([z, c]) => { P[z] = Math.max(P[z] || 0, c); }); S.cellPrev = P; S.cellOpen = {}; S.cellK = {}; S.cellNew = {}; }   /* v20.39（數值平衡）：路線保留，層要新勇者重新打（走過的打七成） */ S.cands = null; S.q = null; S.qq = []; S.queue = [];   /* v17.82：換新勇者時，排程上的任務全部取消 */ S.plan = 0; S.cut = 30; S.paused = false;
   if (n.joined != null) {   // v16：從旗下藝人接班，保留年紀；當藝人的時間算一半的相處
     S.artists = AR().filter(x => x !== n); const born = S.day - Math.floor((S.day - n.joined) / 2); n.age0 = n.age - (S.day - born) / 12; n.born = born; n.act = 'idle'; n.alpha = 1; n.talked = {}; n.mission = null; n.task = null;
   } else { n.born = S.day; n.age = START_AGE; }

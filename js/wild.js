@@ -68,7 +68,8 @@ function pickCell(h, z){ const top = cellOpen(z); let c = 0;
     if (!risky || hasT(h, 'loyal') || hasT(h, 'brave') || (h.trust >= 60 && heeds())) c = pin.c; else if (!offline) say(pickS([`${CELL_N[z][pin.c]}太危險了，我先在${CELL_N[z][c]}打`, '那一格我還打不贏啦'])); }
   return c; }
 function cellKill(z, c){ if (z == null || z < 0) return; S.cellK = S.cellK || {}; const k = z + '_' + c; S.cellK[k] = (S.cellK[k] || 0) + 1;
-  if (c === cellOpen(z) && c < 3 && S.cellK[k] >= Math.round(CELL_NEED * (hasT(H(), 'curious') ? .8 : 1))) cellOpenUp(z, c + 1); }
+  const prev = ((S.cellPrev || {})[z] || 0) > c ? .7 : 1;   // v20.39（數值平衡）：前代走過的層，新勇者打七成就開
+  if (c === cellOpen(z) && c < 3 && S.cellK[k] >= Math.round(CELL_NEED * prev * (hasT(H(), 'curious') ? .8 : 1))) cellOpenUp(z, c + 1); }
 function cellOpenUp(z, c){ S.cellOpen = S.cellOpen || {}; if ((S.cellOpen[z] || 0) >= c) return; S.cellOpen[z] = c; S.cellNew = S.cellNew || {}; S.cellNew[z] = c;
   S.vineGrow = { z, c, t:performance.now() }; ev('good', '新地方', `${CELL_N[z][c - 1]}的地上冒出藤蔓，可以往下到「${CELL_N[z][c]}」了`);
   if (!offline) say(pickS([`${CELL_N[z][c]}開了！下面好像更深`, '藤蔓長出來了，下面還有路', '我聽到下面有聲音……'])); }
