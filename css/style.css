@@ -1729,3 +1729,22 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mission .chp { display:flex; align-items:center; gap:12px; } #mission .chpi { flex:none; padding:6px; border:3px solid #f8c844; border-radius:4px; box-shadow:0 0 0 3px #3f2631; background:#fffdf7; }
 #mission .chpt { flex:1; } #mission .chpt > div { display:flex; gap:12px; padding:3px 0; font-size:14px; } #mission .chpt span { width:68px; flex:none; text-align:right; color:#8a5a3c; } #mission .chpt b { flex:1; font-weight:normal; }
 #mission .chpn { text-align:center; color:#8a5a3c; margin-top:12px; line-height:1.7; } #mission .chpb button:not(.au) { background-color:#fde8cf; }
+/* v19.93 勇者 → 人際：照定案草圖 03-03 甲（卡片同檔案頁；上面兩格＝左頭像右名字標籤；認識的人每人一張白卡；點人跳小卡） */
+#app .sb :is(.hpc, .hpw) { border:3px solid #3f2631; border-image:none; border-radius:8px; background:#fffdf7; box-shadow:0 4px 0 #a8949a; filter:none; }
+#app .sb .hp2 { gap:10px; margin-bottom:16px; } #app .sb .hpc { padding:8px 8px 10px; gap:6px; }
+#app .sb .hph { display:block; text-align:center; font-size:13px; color:#8a5a3c; }
+#app .sb .hpcr { display:flex; align-items:center; gap:8px; width:100%; } #app .sb .hpci { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; } #app .sb .hpci b { font-size:16px; font-weight:normal; color:#3f2631; } #app .sb .hpci small { font-size:11px; color:#8a5a3c; }
+#app .sb .hpbig { flex:none; width:58px; height:58px; border:3px solid #3f2631; border-radius:6px; background:#fde8cf; } #app .sb .hpbig .pimg { width:48px; height:48px; } #app .sb .hpbig.hph2 { background:#d6f0c0; }
+#app .sb .hpno { font-size:14px; font-weight:normal; color:#a08a6a; padding:14px 0; }
+#app .sb .hpw { padding:8px 8px 12px; margin-bottom:16px; } #app .sb .hpg { gap:8px; margin-top:8px; }
+#app .sb .hpp { position:relative; min-height:96px; justify-content:center; gap:3px; border:3px solid #3f2631; border-image:none; border-radius:6px; background:#fffdf7; box-shadow:0 3px 0 #a8949a; color:#3f2631; }
+#app .sb .hpp small { font-size:11px; } #app .sb .hpp .etag { font-size:11px; padding:0 8px; border:2px solid #3f2631; border-radius:4px; }
+#app .sb .hpp.more { background:#ece2bf; color:#8a5a3c; } #app .sb .hpp.more b { font-size:14px; font-weight:normal; }
+#app .sb .hpst { position:absolute; top:-10px; right:-4px; padding:0 6px; font-size:10px; font-style:normal; background:#c8c0c8; color:#3f2631; border:2px solid #3f2631; border-radius:4px; }
+#app .sb .etag.cp { background-color:#f8c844; color:#3f2631; } #app .sb .etag.cg { background-color:#6cc060; color:#fff; } #app .sb .etag.cb { background-color:#a8c8f0; color:#3f2631; } #app .sb .etag.cr { background-color:#d8402e; color:#fff; } #app .sb .etag.mu { background-color:#ece2bf; color:#3f2631; }
+#mission .pph { display:flex; align-items:center; gap:12px; margin-bottom:10px; } #mission .ppa { flex:none; display:flex; padding:4px; border:3px solid #3f2631; border-radius:6px; background:#fde8cf; } #mission .ppa .pimg { width:64px; height:64px; }
+#mission .ppi { flex:1; display:flex; flex-direction:column; align-items:center; gap:8px; } #mission .ppi small { color:#8a5a3c; font-size:13px; }
+#mission .ppl4 { display:flex; gap:4px; } #mission .ppl4 .etag { padding:1px 8px; font-size:12px; border:2px solid #3f2631; border-radius:4px; opacity:.45; } #mission .ppl4 .etag.on { opacity:1; }
+#mission .ppl4 .etag.mu { background:#ece2bf; } #mission .ppl4 .etag.cb { background:#a8c8f0; } #mission .ppl4 .etag.cg { background:#6cc060; color:#fff; } #mission .ppl4 .etag.cp { background:#f8c844; } #mission .ppl4 .etag.cr { background:#d8402e; color:#fff; }
+#mission .ppm { padding:6px 10px; border:3px solid #3f2631; border-radius:8px; background:#fffdf7; } #mission .ppm > div { display:flex; gap:12px; padding:5px 0; font-size:14px; } #mission .ppm span { width:84px; flex:none; text-align:right; color:#8a5a3c; } #mission .ppm b { flex:1; font-weight:normal; }
+#mission .ppb button:not(.au) { background-color:#fde8cf; }
