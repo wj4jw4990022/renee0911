@@ -49,10 +49,20 @@ function pplPop(h, id){ const n = npc(id); if (!n || !n.alive) return; const [c]
   { const ok = $('popOk'); if (ok) ok.remove(); } const ab = $('ppAlb'); if (ab) ab.onclick = () => { closeMission(); openSheet('hero', 'album'); }; }
 // ---------- 勇者 → 相簿：像翻真的相簿，一頁 6 張 ----------
 let ALBP = null;
-function albumView(h){ const L = (typeof albLoad === 'function' ? albLoad() : []).filter(p => p.g === (h.gen || S.gen)), pages = Math.max(1, Math.ceil(L.length / 6)); if (ALBP == null || ALBP >= pages) ALBP = pages - 1;
-  const pg = L.slice(ALBP * 6, ALBP * 6 + 6), when = d => `第 ${Math.floor(d / 12) + 1} 年 ${['冬', '冬', '春', '春', '春', '夏', '夏', '夏', '秋', '秋', '秋', '冬'][d % 12]}`;
-  return `<div class="pb ofc albg">${pg.map(p => `<div class="pb ns alc">${p.img ? `<img src="${p.img}" alt="" style="image-rendering:pixelated">` : `<span class="alph">${pimg(h)}</span>`}<b>${esc(p.t || '')}</b><small>${when(p.d || 0)}</small></div>`).join('') || `<div class="f14 mu" style="grid-column:1/-1;text-align:center">還沒有照片。重要的時刻會自己記下來</div>`}</div>
-    <div class="alnav"><button class="pb" data-b="al_p" ${ALBP > 0 ? '' : 'disabled'}>‹</button><div><b class="f16">第 ${ALBP + 1} 頁／共 ${pages} 頁</b><small>共 ${L.length} 張・最新的在最後一頁</small></div><button class="pb" data-b="al_n" ${ALBP < pages - 1 ? '' : 'disabled'}>›</button></div>`; }
+const albWhen = d => `第 ${Math.floor(d / 12) + 1} 年 ${['冬', '冬', '春', '春', '春', '夏', '夏', '夏', '秋', '秋', '秋', '冬'][d % 12]}`;
+const albList = h => (typeof albLoad === 'function' ? albLoad() : []).filter(p => p.g === (h.gen || S.gen));
+function albumView(h){ const L = albList(h), pages = Math.max(1, Math.ceil(L.length / 6)); if (ALBP == null || ALBP >= pages) ALBP = pages - 1;
+  const pg = L.slice(ALBP * 6, ALBP * 6 + 6);
+  return `<div class="pb ns ofc albg">${pg.map((p, i) => `<button class="pb ns alc" data-b="al_v_${ALBP * 6 + i}">${p.img ? `<img src="${p.img}" alt="">` : `<span class="alph">${pimg(h)}</span>`}<b>${esc(p.t || '')}</b><small>${albWhen(p.d || 0)}</small></button>`).join('') || `<div class="alnone">還沒有照片。重要的時刻會自己記下來</div>`}</div>
+    <div class="alnav"><button class="pb ns" data-b="al_p" ${ALBP > 0 ? '' : 'disabled'}>‹</button><div><b>第 ${ALBP + 1} 頁 / 共 ${pages} 頁</b><small>共 ${L.length} 張・最新的在最後一頁</small></div><button class="pb ns" data-b="al_n" ${ALBP < pages - 1 ? '' : 'disabled'}>›</button></div>`; }
+// v19.94 定案草圖 03-04 中：點一張放大（什麼時候、在哪、那時幾歲；跟勇者聊這件事、下一張）
+function albPop(h, i){ const L = albList(h), p = L[i]; if (!p) return; const d = p.d || 0;
+  openPop(`<div class="alpi">${p.img ? `<img src="${p.img}" alt="">` : pimg(h)}</div>
+    <div class="mtb alpm">${[['什麼時候', `${albWhen(d)} ${d % 12 + 1} 月`], p.z ? ['在哪', p.z] : null, [`${h.name}那時`, `${p.age != null ? p.age : '?'} 歲`], p.talk ? ['後來', `${h.name}跟你聊過這件事`] : null].filter(Boolean).map(([a, b]) => `<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div>
+    <div class="bzbt alpb"><button class="pb au" id="alTalk" ${p.talk ? 'disabled' : ''}>跟${esc(h.name)}聊這件事</button><button class="pb" id="alNext">${i < L.length - 1 ? '下一張 ›' : '回第一張 ›'}</button></div>`, p.t || '照片', '相簿');
+  { const ok = $('popOk'); if (ok) ok.remove(); }
+  $('alNext').onclick = () => albPop(h, i < L.length - 1 ? i + 1 : 0);
+  const tk = $('alTalk'); if (tk) tk.onclick = () => { p.talk = S.day; if (typeof albSave === 'function') albSave(); if (typeof adj === 'function') adj('mood', 2); if (typeof say === 'function') say(pickS([`「${p.t || '那時候'}」啊……好懷念`, '那時候真的好拚', '你還記得喔？我也記得', '下次也要一起拍'])); albPop(h, i); }; }
 // ---------- 案子 → 委託：難度簡單綠、普通金、困難紅；強敵委託金框 ----------
 function questListView(h){ if (typeof tmSweep === 'function') tmSweep(); cellTagAll();
   const all = QPZ ? S.offers.filter(o => o.post === QPZ).map(o => [o, false]) : [...S.offers.filter(o => !o.post).map(o => [o, false]), ...S.agTasks.map(o => [o, true])], want = (S.wantQ || []).map(x => x.o.id);
@@ -86,5 +96,5 @@ function pageBtn(k){ const h = H(), p = k.split('_'), [a, b, c] = p;
   if (a === 'hf') { if (b === 'pw') return statsPop(h), true; if (b === 'hex') return hexPop(h), true; if (b === 'ttl') { sub.hero = 'life'; S.lifeT = 'ach'; renderSheet(); return true; } sub.hero = b; renderSheet(); return true; }
   if (a === 'hg') { if (b === 's') { gearPop(c); return true; } if (b === 'vault') { openSheet('office', 'vault'); return true; } if (b === 't') { charmPop(h, p.slice(2).join('_')); return true; } if (b === 'smith') { openSheet('gear', 'smith'); return true; } }
   if (a === 'hp') { if (b === 'n') { pplPop(h, k.slice(5)); return true; } if (b === 'all') { sub.hero = 'pplall'; renderSheet(); return true; } }
-  if (a === 'al') { ALBP += b === 'n' ? 1 : -1; renderSheet(); return true; }
+  if (a === 'al') { if (b === 'v') { albPop(h, +c); return true; } ALBP += b === 'n' ? 1 : -1; renderSheet(); return true; }
   return false; }

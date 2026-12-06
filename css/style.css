@@ -1748,3 +1748,14 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mission .ppl4 .etag.mu { background:#ece2bf; } #mission .ppl4 .etag.cb { background:#a8c8f0; } #mission .ppl4 .etag.cg { background:#6cc060; color:#fff; } #mission .ppl4 .etag.cp { background:#f8c844; } #mission .ppl4 .etag.cr { background:#d8402e; color:#fff; }
 #mission .ppm { padding:6px 10px; border:3px solid #3f2631; border-radius:8px; background:#fffdf7; } #mission .ppm > div { display:flex; gap:12px; padding:5px 0; font-size:14px; } #mission .ppm span { width:84px; flex:none; text-align:right; color:#8a5a3c; } #mission .ppm b { flex:1; font-weight:normal; }
 #mission .ppb button:not(.au) { background-color:#fde8cf; }
+/* v19.94 勇者 → 相簿：照定案草圖 03-04 甲（米色相簿底；一張一張白卡、照片深框、標題＋第幾年哪季；下面左右翻；點一張放大） */
+#app .sb .albg { padding:12px; gap:10px; margin-bottom:14px; border:3px solid #3f2631; border-image:none; border-radius:8px; background:#efe4c8; box-shadow:0 4px 0 #a8949a; filter:none; }
+#app .sb .alc { padding:6px 6px 4px; gap:2px; border:3px solid #3f2631; border-image:none; border-radius:4px; background:#fffdf7; box-shadow:0 3px 0 #a8949a; color:#3f2631; }
+#app .sb .alc img { width:100%; aspect-ratio:120/68; image-rendering:pixelated; border:3px solid #3f2631; box-sizing:border-box; display:block; margin-bottom:4px; }
+#app .sb .alc b { font-size:13px; font-weight:normal; } #app .sb .alc small { font-size:11px; color:#8a5a3c; }
+#app .sb .alnone { grid-column:1/-1; text-align:center; font-size:14px; color:#8a5a3c; padding:24px 0; }
+#app .sb .alnav button { width:44px; min-height:44px; border:3px solid #3f2631; border-image:none; border-radius:6px; background:#fffdf7; box-shadow:0 3px 0 #a8949a; color:#3f2631; font-size:20px; }
+#app .sb .alnav b { font-size:15px; font-weight:normal; color:#3f2631; } #app .sb .alnav small { font-size:11px; color:#8a5a3c; }
+#mission .alpi { padding:6px; border:3px solid #3f2631; border-radius:6px; background:#fffdf7; margin-bottom:10px; } #mission .alpi img { width:100%; aspect-ratio:120/68; image-rendering:pixelated; display:block; border:3px solid #3f2631; box-sizing:border-box; }
+#mission .alpm { padding:6px 10px; border:3px solid #3f2631; border-radius:8px; background:#fffdf7; } #mission .alpm > div { display:flex; gap:12px; padding:4px 0; font-size:14px; } #mission .alpm span { width:84px; flex:none; text-align:right; color:#8a5a3c; } #mission .alpm b { flex:1; font-weight:normal; }
+#mission .alpb button:not(.au) { background-color:#fde8cf; }
