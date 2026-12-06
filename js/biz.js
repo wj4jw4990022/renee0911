@@ -181,13 +181,13 @@ function bizView(h){ agS(); const sel = BZSEL, B = BIZ[sel.k], lk = bzLock(sel.k
 // ---------- 經紀人資料（點左上你的小頭像；經-4 第一張） ----------
 function agentView(){ agS(); const yrs = Math.floor(S.day / 12) + 1;
   const row = k => { const [lv, xp] = S.ag[k], n = agXpNeed(lv), on = lv >= 10 ? 10 : Math.floor(xp / n * 10);
-    return `<div class="agr"><span class="pb ns agl">${AGN[k]} ${lv}</span><span class="agb">${Array.from({ length:10 }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</span>${lv >= 7 ? '<small>只能實際做</small>' : `<button class="pb" data-bz="cls_${k}">上課 ›</button>`}</div>`; };
+    return `<div class="agr"><span class="pb ns agl">${AGN[k]} ${lv}</span><span class="agb">${Array.from({ length:10 }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</span>${lv >= 7 ? '<small>只能實際做</small>' : `<button class="pb ns" data-bz="cls_${k}">上課 ›</button>`}</div>`; };
   const fam = ['guild', 'vil', 'mer', 'out'].map(k => { const f = famLv(bzS(k).v); return `<div class="pb ns agf">${facImg(k, 36, !!bzLock(k))}<small>${BIZ[k].n}</small><span class="pb ns etag ${FAM_C[f]}">${FAM_N[f]}</span></div>`; }).join('');
   const ba = bestAsk();
-  return `<div class="pb ofc aghd"><canvas id="agcv" width="64" height="64"></canvas><div><b class="f22">${esc(agName())}</b><small>${esc(S.agRace)}・以前當過${esc(S.agWas)}</small><small>帶過 ${S.gen} 位勇者・現在第 ${yrs} 年</small></div></div>
-    <div class="pb ofc"><div class="f14 mu bzc">你的能力（做了就長；上課只到 6 級）</div>${['kou', 'ren', 'yan'].map(row).join('')}</div>
-    <div class="pb ofc"><div class="f14 mu bzc">跟誰打交道越多次，就跟他越熟</div><div class="agfs">${fam}</div></div>
-    <div class="hf4 two"><button class="pb" data-bz="asks"><b>拿手的爭取</b><small>${ba ? ASK[ba][0] + '最順' : '還沒有'} ›</small></button><button class="pb" data-bz="all6"><b>全部 6 個對象</b><small>含還沒開的 ›</small></button></div>`; }
+  return `<div class="pb ns ofc aghd agc"><canvas id="agcv" width="64" height="64"></canvas><div><b class="f22">${esc(agName())}</b><small>${esc(S.agRace)}・以前當過${esc(S.agWas)}</small><small>帶過 ${S.gen} 位勇者・現在第 ${yrs} 年</small></div></div>
+    <div class="pb ns ofc agc"><div class="f14 mu bzc">你的能力（做了就長；上課只到 6 級）</div>${['kou', 'ren', 'yan'].map(row).join('')}</div>
+    <div class="pb ns ofc agc"><div class="f14 mu bzc">跟誰打交道越多次，就跟他越熟</div><div class="agfs">${fam}</div></div>
+    <div class="hf4 two mnbt"><button class="pb ns" data-bz="asks"><b>拿手的爭取</b><small>${ba ? ASK[ba][0] + '最順' : '還沒有'} ›</small></button><button class="pb ns" data-bz="all6"><b>全部 6 個對象</b><small>含還沒開的 ›</small></button></div>`; }
 function agentDraw(){ const c = $('agcv'); if (!c) return; try { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 64, 64); g.drawImage(kenCanvas(ME_LOOK, 'idle', 0, 'happy'), KEN_OX, KEN_OY + 1, 16, 16, 0, 0, 64, 64); } catch (e) {} }
 function classPop(k){ const lv = agLv(k), c = classCost(k);
   bzPop(`<div class="pb ofc mtb"><div><span>得到</span><b>${AGN[k]}經驗 +40%（一條的四成）</b></div><div><span>花費</span><b>${fmt(c)} 金（事務所付）</b></div><div><span>要多久</span><b>1 天，這天你不在事務所</b></div><div><span>上限</span><b>只算到 6 級，之後要實際去${k === 'kou' ? '談' : k === 'ren' ? '交朋友' : '看'}</b></div></div>

@@ -1967,3 +1967,12 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mission .gnlog { background:none; border:0; box-shadow:none; filter:none; position:relative; padding-left:10px; } #mission .gnlog::before { content:''; position:absolute; left:16px; top:14px; bottom:14px; width:4px; background:#3f2631; }
 #mission .gnlog > div { position:relative; padding:8px 0; } #mission .gnlog i { width:16px; height:16px; z-index:1; } #mission .gnlog span { width:80px; color:#8a5a3c; } #mission .gnlog b { font-weight:normal; }
 #mission .bzeye { background:#fff6c8; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; text-align:center; padding:10px; }
+/* v20.17 經紀人資料：照定案草圖 05-07（白卡深框；頭像大框淡紫底；能力名牌淡紫深框、經驗格紫色深框；上課淡橘鈕；熟悉度卡白底、熟度小牌〔熟悉綠、老交情金、熟面孔藍、生疏米〕；下面兩顆淡橘鈕） */
+#app .sb .agc { background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; } #app .sb .agc .bzc { color:#8a5a3c; text-align:center; }
+#app .sb .aghd canvas { width:76px; height:76px; border-radius:4px; } #app .sb .aghd b { font-weight:normal; } #app .sb .aghd small { color:#8a5a3c; }
+#app .sb .agr { margin:8px 0; } #app .sb .agl { background:#e0d4f8; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; }
+#app .sb .agb { gap:4px; } #app .sb .agb i { height:22px; border:3px solid #3f2631; border-radius:3px; flex:none; width:7%; } #app .sb .agb i.on { background:#8c6ec8; }
+#app .sb .agr button { background:#fde8cf; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; color:#3f2631; } #app .sb .agr small { color:#8a5a3c; }
+#app .sb .agf { background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; padding:10px 2px 8px; gap:8px; }
+#app .sb .agf .etag { border:2px solid #3f2631; border-radius:4px; align-self:stretch; margin:0 6px; text-align:center; font-size:12px; }
+#app .sb .agf .etag.g { background:#6cc060 !important; color:#fff !important; } #app .sb .agf .etag.y { background:#f8c844 !important; color:#3f2631 !important; } #app .sb .agf .etag.b { background:#a8c8f0 !important; color:#3f2631 !important; } #app .sb .agf .etag.k { background:#ece2bf !important; color:#3f2631 !important; }
