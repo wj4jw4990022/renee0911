@@ -1976,3 +1976,12 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .agf { background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; padding:10px 2px 8px; gap:8px; }
 #app .sb .agf .etag { border:2px solid #3f2631; border-radius:4px; align-self:stretch; margin:0 6px; text-align:center; font-size:12px; }
 #app .sb .agf .etag.g { background:#6cc060 !important; color:#fff !important; } #app .sb .agf .etag.y { background:#f8c844 !important; color:#3f2631 !important; } #app .sb .agf .etag.b { background:#a8c8f0 !important; color:#3f2631 !important; } #app .sb .agf .etag.k { background:#ece2bf !important; color:#3f2631 !important; }
+/* v20.18 小地圖點一層／怪物圖鑑／怪物小卡：照定案草圖 07-01（表格白底深框、左字咖啡色；怪格白底深框；地區鈕米色選中綠；摘要淡黃深框；強敵紅框；大圖白框；叫他去黃鈕、看圖鑑淡橘鈕） */
+#mBox .mzc .mtb.ofc { background:#fff; border:3px solid #3f2631; border-image:none; border-radius:8px; filter:none; } #mBox .mzc .mtb.ofc > div + div { border-top:0; } #mBox .mzc .mtb.ofc span { color:#8a5a3c; } #mBox .mzc .mtb.ofc b { font-weight:normal; }
+#mBox .mzc > .mu, #mBox .mzc .f14.mu { color:#8a5a3c; }
+#mBox .mzm, #mBox .mzd { background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 4px 0 #a8949a; filter:none; } #mBox .mzm b, #mBox .mzd b { font-weight:normal; } #mBox .mzm small, #mBox .mzd small { color:#8a5a3c; }
+#mBox .mzd.no { background:#ece7dc; } #mBox .mzd.el { border-color:#d8402e; box-shadow:0 0 0 2px #3f2631, 0 4px 0 2px #a8949a; }
+#mBox .mzts .mzt { background:#fde8cf; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; } #mBox .mzts .mzt.g { background:#3e8948; color:#fff; }
+#mBox .mzsum { background:#fff6c8; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; }
+#mBox .mzbig { background:#fff; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 4px 0 #a8949a; filter:none; } #mBox .mzmb b { font-weight:normal; }
+#mBox .mzbt .pb { background:#fde8cf; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; } #mBox .mzbt .pb.au { background:#f8c844; }
