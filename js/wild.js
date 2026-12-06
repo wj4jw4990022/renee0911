@@ -7,14 +7,15 @@ const routeOf = x => ZONES.findIndex(Z => Z.rect0 && x >= Z.rect0[0] - 8 && x <=
 // 勇者往下一層、往上一層：先走到藤蔓那裡，再沿藤蔓爬
 function wildWay(h){ return gateWay(h) || layWay(h) || forkWay(h); }
 // v19.63 楓之谷式換場景：村口大門是傳送門——要出村：一過村口就從草原那頭的大門出來；要回村：先走到草原大門，再從村口出來
-const ENTX = () => ZONES[0].rect0[0] + 46;   // 草原那頭大門的門口
+const ENTX = () => ZONES[0].rect0[0] + 46;
+function safeEnd(z){ const R = ZONES[z].rect0; if (!z) return ENTX() + 70 + 84; return R[0] + 14; }   // v19.64：草原門口到安全點末端不出怪（其他路線入口太窄，待討論要不要加寬）   // 草原那頭大門的門口
 function gateWay(h){ if (h.leg && h.leg.mode === 'tele') return null; const z0 = ZONES[0].rect0[0], y = clamp(h.y, RY0, RY1);
   if (h.x > GX + 1.5 && h.x < z0) { forkJump(h, h.tx >= z0 ? ENTX() : GX, true); return [h.x, h.tx >= z0 ? y : GY]; }
   if (h.tx <= GX + 1.5 && h.x >= z0 && h.x < ZONES[0].rect0[2] + 14 && layY(h.y) === 0) { if (Math.abs(h.x - ENTX()) > 1.5) return [ENTX(), y]; forkJump(h, GX, true); h.y = GY; return [h.x, h.y]; }
   return null; }
 // v19.16 岔路口（A2-4、K2-3 12/4 14:17 草圖「跟著改的三個地方」）：草原地面三個木牌＋往上的小土路（往森林、往荒地、往王都）；
 //   要去別條路線先走到那個木牌、轉進小路淡出，從那條路線入口最左邊出現；回來從入口最左邊走出去、從小路走回那個路口
-const FORKK = { f:.42, w:.58, c:.74 },   /* v19.63（15:43「三岔路要往右移動」）：左邊讓給草原那頭的村口大門 */   /* v19.61 照草圖 02-05：三個岔路口靠村口這邊、一樣的間隔，右邊是草原自己往下的藤蔓 */ FORK_N = { f:'森林', w:'荒地', c:'王都' };
+const FORKK = { f:.48, w:.6, c:.72 },   /* v19.64：大門和岔路中間放草原的草藥田 */   /* v19.63（15:43「三岔路要往右移動」）：左邊讓給草原那頭的村口大門 */   /* v19.61 照草圖 02-05：三個岔路口靠村口這邊、一樣的間隔，右邊是草原自己往下的藤蔓 */ FORK_N = { f:'森林', w:'荒地', c:'王都' };
 function wGroup(x){ const g = ZONES[0].rect0, f = ZONES[1].rect0, w2 = ZONES[2].rect0; return x <= g[2] + 14 ? 'g' : x <= f[2] + 14 ? 'f' : x < w2[0] - 8 ? 'c' : 'w'; }
 const forkX = k => { const R = ZONES[0].rect0; return R[0] + (R[2] - R[0]) * FORKK[k]; };
 const entX = k => k === 'f' ? ZONES[1].rect0[0] + 4 : k === 'c' ? CAP.x0 + 4 : ZONES[2].rect0[0] + 4;
@@ -99,10 +100,10 @@ function drawUnder(z, now, L, R){ const Z = ZONES[z], [xr0, , x1] = Z.rect0, x0 
     if (g >= 1) { const bc = rideCanvas('bush', 'wild'); ctx.drawImage(bc, vx - 8 - 14, gl(c) - 14); ctx.drawImage(bc, vx - 8 + 16, gl(c) - 14); }
     else if (Math.floor(now / 150) % 2) { ctx.fillStyle = '#fff6c8'; ctx.fillRect(vx - 1, yl - 2, 2, 2); } }
   // 入口那層最左邊：據點＋安全點（草藥田＋低柵欄）
-  const gb = z ? gl(0) + 1 : 116, put = (nm, x) => { const F = BFRONT[nm], im = BFIMG[nm]; if (F && im && im.complete) ctx.drawImage(im, Math.round(x), gb - F[1]); return F ? F[0] : 0; };
+  const gb = gl(0) + 1, put = (nm, x) => { const F = BFRONT[nm], im = BFIMG[nm]; if (F && im && im.complete) ctx.drawImage(im, Math.round(x), gb - F[1]); return F ? F[0] : 0; };
   // v19.60（開發者 14:30「農田也不一樣」→ 照草圖 02-03／down.py）：安全點＝平地上一塊翻過的土、一排小芽、前面一道 Kenney 低柵欄（不再用有木框的菜園圖）
   const herb = x => { const sp = rideCanvas('sprout', 'wild'), fc = rideCanvas('fence', 'wild'); ctx.fillStyle = '#966e46'; ctx.fillRect(Math.round(x), gb - 4, 78, 6); for (let k = 0; k < 6; k++) ctx.drawImage(sp, Math.round(x + 2 + k * 12), gb - 2 - sp.height); ctx.drawImage(fc, Math.round(x - 1), gb + 2 - fc.height); };
-  if (x0 < R && x0 + 260 > L) { let x = x0 + 2; if (OUTPOST[z]) x += put(OUTPOST[z], x) + 8; if (z) herb(x); }   /* 草原入口照草圖 02-05 不放草藥田 */
+  if (x0 < R && x0 + 300 > L) { let x = x0 + 2; if (OUTPOST[z]) x += put(OUTPOST[z], x) + 8; herb(z ? x : ENTX() + 70); }   /* v19.64（開發者 15:49 選甲）：草原的安全點放在大門和岔路中間 */   /* 草原入口照草圖 02-05 不放草藥田 */
   if (z === 0) Object.keys(FORKK).forEach(k => { const x = Math.round(forkX(k)), G0 = gl(0) - 1, x1 = x + 40, y1 = G0 - 34, bc = rideCanvas('bush', 'wild'), sg = rideCanvas('sign', 'wild');   // v19.62（開發者 15:29「岔路要直接從大路往右邊分出去」，草圖 草圖_草原岔路往右分）：從大路上緣往右上斜著伸向遠處、越遠越窄；盡頭兩邊各一叢草；木牌立在岔口左邊
     ctx.fillStyle = '#c49c68'; ctx.beginPath(); ctx.moveTo(x - 6, G0); ctx.lineTo(x + 14, G0); ctx.lineTo(x1 + 3, y1); ctx.lineTo(x1 - 2, y1); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = WC.ol; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 6, G0); ctx.lineTo(x1 - 2, y1); ctx.moveTo(x + 14, G0); ctx.lineTo(x1 + 3, y1); ctx.stroke();

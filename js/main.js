@@ -5,7 +5,8 @@
 function fixHero(h){
   if (!h.hex) h.hex = rollHex(h.trait, h.trait2); if (!h.des) h.des = rollDes(h.goal);
   if (!h.desK) { const km = (typeof S !== 'undefined' && S ? S.day : 0) - (h.born || 0); h.desK = [0, 1].map(i => km >= DES_REVEAL[i] || i < (h.desEarly || 0) ? 1 : 0); }   // v19.34：舊存檔已經露出的照算
-  if (h.wv !== 61) { if (h.x > 1727) h.x += 100; if (h.tx > 1727) h.tx += 100; [['y'], ['ty']].forEach(([k]) => { if (h[k] > 150) { const c = clamp(Math.floor((h[k] - 82) / 110), 0, 3); h[k] = 142 + c * 74; } }); h.wv = 61; }   // v19.59～61：野外每層變矮（110→74）、草原加寬 100，舊存檔的位置跟著挪
+  if (h.wv !== 61) { if (h.x > 1727) h.x += 100; if (h.tx > 1727) h.tx += 100; [['y'], ['ty']].forEach(([k]) => { if (h[k] > 150) { const c = clamp(Math.floor((h[k] - 82) / 110), 0, 3); h[k] = 142 + c * 74; } }); h.wv = 61; if (h.x > 1827) h.x += 100; if (h.tx > 1827) h.tx += 100; h.wv = 64; }   // v19.59～61：野外每層變矮（110→74）、草原加寬 100，舊存檔的位置跟著挪
+  if (h.wv === 61) { if (h.x > 1827) h.x += 100; if (h.tx > 1827) h.tx += 100; h.wv = 64; }   // v19.64：草原再加寬 100
   h.mem = h.mem || []; h.charms = h.charms || [];
   if (!h.kidWish) h.kidWish = h.goal === 'family' ? 'want' : h.goal === 'dink' ? 'no' : pickKid();
   if (!GOALS[h.goal]) h.goal = V3MAP[h.goal] || pickGoal(h.trait);
@@ -166,7 +167,7 @@ function simulate(dt){
     if (heroHidden(h)) h.alpha = Math.max(0, h.alpha - dt);
     else if (h.alpha < 1) h.alpha = Math.min(1, h.alpha + dt);
     if (h.flash > 0) h.flash = Math.max(0, h.flash - dt);
-    mons.forEach(m => { if (Math.random() < dt * .3) { const R = ZONES[m.z].rect; m.x = clamp(m.x + rand(-6, 6), R[0] + 10, R[2] - 10); m.y = clamp(m.y + rand(-6, 6), R[1] + 10, R[3] - 10); } });
+    mons.forEach(m => { if (Math.random() < dt * .3) { const R = ZONES[m.z].rect; m.x = clamp(m.x + rand(-6, 6), monLo(m.z), R[2] - 10); m.y = monGY(m.z);   /* v19.64：只左右走、站在路面上 */ } });
   } else { h.x = h.tx; h.y = h.ty; }
   const hr = hourOf();
   { const o = h.mission, L = o && o.lv;   // v18.11：當場打的任務：打完（成功、受傷、撤退）就當場收工；最後一天收工還沒打完延長一天，再打不完就失敗

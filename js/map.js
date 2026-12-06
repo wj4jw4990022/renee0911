@@ -10,11 +10,15 @@ cv.addEventListener('click', e => { $('alerts').classList.remove('open'); $('bel
 let mons = [];
 // v17.36：每區 4 隻，區域橫切成 4 格、一隻一格，不會擠在一起（打倒的那隻重生前看不到，所以畫面上通常 3～4 隻）
 const MON_N = 4;
-const monSlot = m => { const R = ZONES[m.z].rect, end = R[2] - 14 - (m.z === 2 || m.z === 6 ? 56 : 0), w = (end - R[0] - 14) / MON_N, i = (m.s ?? 0) % MON_N; return [R[0] + 14 + w * i + 9, R[0] + 14 + w * (i + 1) - 9]; };   // 每格左右各留 9，相鄰兩隻至少隔 18；荒地、魔王城右邊留給魔王
+// v19.64（開發者 15:51「門口到安全點末端的位置不要有怪物」「怪物是站在平面道路上的，會飛的可以稍微騰空」）
+const monLo = z => { const R = ZONES[z].rect; return cellOf(z) === 0 && typeof safeEnd === 'function' ? Math.max(R[0] + 14, safeEnd(z)) : R[0] + 14; };
+const monGY = z => ZONES[z].rect[3] - 5;   // 怪物腳底＝這層的路面（畫的時候 y＋4）
+const MFLY = new Set(['z0c', 'z2d', 'z3c', 'z5d', 'z6a', 'z6c']);   // 蜜蜂、禿鷹、蝙蝠、冰晶、小惡魔、惡魔之眼：稍微騰空
+const monSlot = m => { const R = ZONES[m.z].rect, lo = monLo(m.z), end = R[2] - 14 - (m.z === 2 || m.z === 6 ? 56 : 0), w = (end - lo) / MON_N, i = (m.s ?? 0) % MON_N; return [lo + w * i + 9, lo + w * (i + 1) - 9]; };   // 每格左右各留 9，相鄰兩隻至少隔 18；荒地、魔王城右邊留給魔王
 function respawn(m, fade){ const R = ZONES[m.z].rect, [a, b] = monSlot(m); m.x = rand(a, b);
   try { const h = S && H(), near = x => h && h.act === 'hunt' && h.zone === m.z && Math.abs(x - h.x) < 80;   /* v18.6：重生離勇者至少 80（原本會冒在勇者旁邊、馬上圍上來） */
     for (let k = 0; k < 8 && near(m.x); k++) m.x = rand(a, b);
-    if (near(m.x)) { const lo = R[0] + 14, hi = R[2] - 14; m.x = h.x < (lo + hi) / 2 ? rand(Math.min(hi, h.x + 80), hi) : rand(lo, Math.max(lo, h.x - 80)); } } catch (e) {} m.y = rand(R[1] + 14, R[3] - 14); m.ph = typeof cellSpecies === 'function' ? cellSpecies(m.z, Math.random() * 6) : Math.random() * 6; m.wx = m.x; m.born = fade ? performance.now() : 0; }   // fade：剛重生的怪先藏起來再淡入
+    if (near(m.x)) { const lo = R[0] + 14, hi = R[2] - 14; m.x = h.x < (lo + hi) / 2 ? rand(Math.min(hi, h.x + 80), hi) : rand(lo, Math.max(lo, h.x - 80)); } } catch (e) {} m.y = monGY(m.z); m.ph = typeof cellSpecies === 'function' ? cellSpecies(m.z, Math.random() * 6) : Math.random() * 6; m.wx = m.x; m.born = fade ? performance.now() : 0; }   // fade：剛重生的怪先藏起來再淡入
 function initMons(){ mons = []; ZONES.forEach((Z, z) => { for (let i = 0; i < MON_N; i++) { const m = { z, s:i }; respawn(m); mons.push(m); } }); }
 const TREES = [[22,40],[70,96],[30,160],[118,30],[112,180],[60,20],[20,110],[95,140],[130,120],[45,70]];
 const ROCKS = [[180,30],[250,55],[320,25],[210,70],[300,70]];
@@ -62,7 +66,7 @@ const GX = VD.gate, GY = V_WALK;
 const inVil = h => h.x <= GX + 1.5;
 const RY0 = 136, RY1 = 148;   // v19.59（12/6 14:24 開發者選甲：照草圖 02-03 改成樹腳下一條細路）：勇者和怪物走在細路上；野外勇者和怪物活動的範圍（v17.34：路面縮成和村子一樣 124～150，怪物站在路上）
 // 依序：草原、森林、王都、荒地、礦坑、海岸、雪山、魔王城；越遠越長
-const WSEG = [['z', 0, 330],   /* v19.61：草原照草圖 02-05 加寬（村口、三個岔路口、草原自己的藤蔓），後面的路線都往右挪 100 */ ['z', 1, 260], ['cap', -1, 140], ['z', 2, 290], ['z', 3, 320], ['z', 4, 350], ['z', 5, 390], ['z', 6, 460]];
+const WSEG = [['z', 0, 430],   /* v19.64：再加寬 100 放草原的安全點（草藥田） */   /* v19.61：草原照草圖 02-05 加寬（村口、三個岔路口、草原自己的藤蔓），後面的路線都往右挪 100 */ ['z', 1, 260], ['cap', -1, 140], ['z', 2, 290], ['z', 3, 320], ['z', 4, 350], ['z', 5, 390], ['z', 6, 460]];
 const CAP = { x0:0, x1:0 };
 let WW = VW + 24;
 WSEG.forEach(([t, z, w]) => { const x0 = WW, x1 = WW + w; if (t === 'z') { ZONES[z].rect0 = [x0, RY0, x1, RY1]; Object.defineProperty(ZONES[z], 'rect', { configurable:true, get(){ const c = cellOf(z); return [x0, RY0 + c * DH, x1, RY1 + c * DH]; } }); ZONES[z].map = 'wild'; } else { CAP.x0 = x0; CAP.x1 = x1; } WW = x1 + 14; });   // v19.4：rect 跟著勇者在第幾格往下移
@@ -643,7 +647,7 @@ const heroFx = (h, now) => hfxOn(h, now) || scnFxOn(h, now) || ambFx(h, now);
 function drawMons(now, view){
   const h = H(), tg = h && h.act === 'hunt' ? h.target : null, fx = hfxOn(h, now), dt = Math.min(.1, (now - (MON_T || now)) / 1000);
   if (view === 'wild') MON_T = now;
-  mons.forEach(m => { if (ZONES[m.z].map !== view || !zoneOpen(m.z) || (SCN && !SCN.off && SCN.z === m.z)) return; const type = zoneMon(m.z), R = ZONES[m.z].rect; if (m.y < R[1] - 20 || m.y > R[3] + 20) { respawn(m); return; }   // v19.4：換格子了，怪換到這一格
+  mons.forEach(m => { if (ZONES[m.z].map !== view || !zoneOpen(m.z) || (SCN && !SCN.off && SCN.z === m.z)) return; const type = zoneMon(m.z), R = ZONES[m.z].rect; if (m.y < R[1] - 20 || m.y > R[3] + 20) { respawn(m); return; } m.y = monGY(m.z); if (m.x < monLo(m.z) && !(m === tg && h.fighting)) m.x = m.wx = monLo(m.z) + 4;   // v19.4：換格子了，怪換到這一格
     let a = 1; if (m.born) { const q = (now - m.born) / 1000; if (q < .9) return; a = Math.min(1, (q - .9) / .6); if (a >= 1) m.born = 0; }
     let kind = 'idle', f = Math.floor(now / 240 + m.ph) % 4, left = m.ph > 3, dx = 0;
     if (m === tg && h.fighting) {
@@ -682,7 +686,7 @@ function drawThings(now, view){
   mt.chests.forEach(c => { if (ZONES[c.z].map !== view) return; if (CHEST_MAP && CHEST_MAP.complete) ctx.drawImage(CHEST_MAP, c.x - 8, c.y - 12, 16, 16); else { ctx.fillStyle = '#7a4a1a'; ctx.fillRect(c.x - 6, c.y - 5, 12, 9); }   // v18.39：Kenney 木箱
     if (Math.floor(now / 500) % 2) { ctx.fillStyle = 'rgba(255,240,180,.8)'; ctx.fillRect(c.x + 5, c.y - 8, 2, 2); } });
   const h = H();
-  if (mt.elite && !ELX && ZONES[mt.elite.z].map === view && cellOf(mt.elite.z) === 3) { if (mt.elite.y < ZONES[mt.elite.z].rect[1] - 4) { const R2 = ZONES[mt.elite.z].rect; mt.elite.y = rand(R2[1] + 6, R2[3] - 4); } const e = mt.elite, a = .35 + Math.sin(now / 260) * .15, hz = h.act === 'hunt' && h.zone === e.z;
+  if (mt.elite && !ELX && ZONES[mt.elite.z].map === view && cellOf(mt.elite.z) === 3) { { mt.elite.y = monGY(mt.elite.z); } const e = mt.elite, a = .35 + Math.sin(now / 260) * .15, hz = h.act === 'hunt' && h.zone === e.z;
     // v17.45：勇者在同一區打怪、走到 60 以內：頭上冒「驚訝」、轉過來、往勇者踏兩步；走遠（90 以外）才重來
     if (hz && Math.abs(h.x - e.x) < 60 && ELS.e !== e) { ELS.e = e; ELS.t = now; } else if (ELS.e === e && !(hz && Math.abs(h.x - e.x) < 90)) ELS.e = null;
     const seen = ELS.e === e, p = seen ? (now - ELS.t) / 1000 : 0, left = seen ? h.x < e.x : true, ox = seen ? (left ? -1 : 1) * Math.round(Math.min(1, p / .5) * 4) : 0, hop = seen && ((p > .08 && p < .2) || (p > .3 && p < .42)) ? -1 : 0;
@@ -1381,7 +1385,7 @@ const monH = type => /^z\d/.test(type) ? 16 : ART.mon[type] ? ART.mon[type].h : 
 function drawMonster(c, type, x, y, kind, f, elite, left, seed, sq){
   const key = monKey(type, seed, elite), cv = monCanvas(key, kind, f), t = c.getTransform(), p = Math.max(1, Math.round(t.a));
   const dx = kind === 'attack' ? [1, 3, 1][f % 3] * (left ? -1 : 1) : 0, dy = kind === 'idle' && (f % 4 === 1 || f % 4 === 2) ? -1 : 0;
-  const sx = Math.round(t.a * x + t.e) + dx * p, sy = Math.round(t.d * y + t.f) + dy * p, w = cv.width * p, hh = Math.round(cv.height * p * (sq || 1));
+  const air = MFLY.has(key) ? 7 + Math.round(Math.sin(performance.now() / 320 + x) * 1.5) : 0, sx = Math.round(t.a * x + t.e) + dx * p, sy = Math.round(t.d * (y - air) + t.f) + dy * p, w = cv.width * p, hh = Math.round(cv.height * p * (sq || 1));
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false;
   c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(sx - dx * p, Math.round(t.d * y + t.f), w * .34, Math.max(2, p * 2), 0, 0, 7); c.fill();
   if (left) { c.translate(sx, 0); c.scale(-1, 1); c.drawImage(cv, -Math.round(w / 2), sy - hh, w, hh); }
