@@ -1,7 +1,7 @@
 // 勇者經紀人 · wild.js：v19.4 野外每區 4 格、越深越往下爬藤蔓（K2-3 12/4 14:17 定，草圖 design-wip design/ui/k2/草圖_K2-3_野外越深越往下.png）
 // 每格一層：入口那層在路上（據點、安全點、弱的怪），往下爬藤蔓到下一格；還沒開放的格子藤蔓不長，打倒夠多隻後藤蔓從土裡長出來
 'use strict';
-const VINEX = (z, c) => { const R = ZONES[z].rect0; if (!z && !c) return R[0] + 432; return c % 2 ? R[0] + 46 : R[2] - 30; };   // v19.66：草原往下的藤蔓讓給岔路口，放在草藥田和岔路中間   // v19.58 照草圖 02-03：地面往下的在右邊、①往②在左邊、②往深處在右邊   // 之字形：左右交替
+const VINEX = (z, c) => { const R = ZONES[z].rect0; if (!z && !c) return R[0] + 432; if (!c && [1, 2, 4, 5].includes(z)) return R[2] - 130;   /* v19.72：有出口的路線，往下的藤蔓讓給出口 */ return c % 2 ? R[0] + 46 : R[2] - 30; };   // v19.66：草原往下的藤蔓讓給岔路口，放在草藥田和岔路中間   // v19.58 照草圖 02-03：地面往下的在右邊、①往②在左邊、②往深處在右邊   // 之字形：左右交替
 const layY = y => clamp(Math.floor((y - RY0 + 30) / DH), 0, 3);
 const routeOf = x => ZONES.findIndex(Z => Z.rect0 && x >= Z.rect0[0] - 8 && x <= Z.rect0[2] + 14);
 // 勇者往下一層、往上一層：先走到藤蔓那裡，再沿藤蔓爬
@@ -10,30 +10,42 @@ function wildWay(h){ return gateWay(h) || layWay(h) || forkWay(h); }
 const ENTX = () => ZONES[0].rect0[0] + 46;
 function safeEnd(z){ const R = ZONES[z].rect0; if (!z) return ENTX() + 70 + 84; const F = OUTPOST[z] && BFRONT[OUTPOST[z]]; return R[0] + 2 + (F ? F[0] + 8 : 0) + 84; }   // v19.64～65：門口到安全點末端不出怪（每條路線都是）   // 草原那頭大門的門口
 function gateWay(h){ if (h.leg && h.leg.mode === 'tele') return null; const z0 = ZONES[0].rect0[0], y = clamp(h.y, RY0, RY1);
-  if (h.x > GX + 1.5 && h.x < z0) { forkJump(h, h.tx >= z0 ? ENTX() : GX, true); return [h.x, h.tx >= z0 ? y : GY]; }
+  if (h.x > GX + 1.5 && h.x < z0) { if (h.tx >= CAP.x0 && h.leg && h.leg.mode === 'coach') { forkJump(h, CAPCOACH(), true); return [h.x, y]; }   // v19.72：村子的驛馬車＝付錢、瞬間到王都
+    forkJump(h, h.tx >= z0 ? ENTX() : GX, true); return [h.x, h.tx >= z0 ? y : GY]; }
+  if (h.tx <= GX + 1.5 && h.leg && h.leg.mode === 'coach' && wGroup(h.x) === 'c') { const cx = CAPCOACH(); if (Math.abs(h.x - cx) > 1.5) return [cx, y]; forkJump(h, GX, true); h.y = GY; return [h.x, h.y]; }   // 從王都坐馬車回村子
   if (h.tx <= GX + 1.5 && h.x >= z0 && h.x < ZONES[0].rect0[2] + 14 && layY(h.y) === 0) { if (Math.abs(h.x - ENTX()) > 1.5) return [ENTX(), y]; forkJump(h, GX, true); h.y = GY; return [h.x, h.y]; }
   return null; }
 // v19.16 岔路口（A2-4、K2-3 12/4 14:17 草圖「跟著改的三個地方」）：草原地面三個木牌＋往上的小土路（往森林、往荒地、往王都）；
 //   要去別條路線先走到那個木牌、轉進小路淡出，從那條路線入口最左邊出現；回來從入口最左邊走出去、從小路走回那個路口
-const FORKK = { f:.75, w:.835, c:.92 },   /* v19.66（開發者 15:57「三岔路放在最右端，才能配合護送 xx 去森林之類的任務」）：要穿過整片草原才到岔路口 */   /* v19.64：大門和岔路中間放草原的草藥田 */   /* v19.63（15:43「三岔路要往右移動」）：左邊讓給草原那頭的村口大門 */   /* v19.61 照草圖 02-05：三個岔路口靠村口這邊、一樣的間隔，右邊是草原自己往下的藤蔓 */ FORK_N = { f:'森林', w:'荒地', c:'王都' };
+const FORKK = { f:.92 }, FORK_N = { f:'森林' };   // v19.72（開發者 16:32 改地圖連法）：草原只能去森林，岔路只剩「往森林」一條、在最右端
 function wGroup(x){ if (x <= ZONES[0].rect0[2] + 14) return 'g'; if (x <= ZONES[1].rect0[2] + 14) return 'f'; if (x <= CAP.x1 + 14) return 'c'; if (x <= ZONES[2].rect0[2] + 14) return 'w';
   for (let z = 3; z < ZONES.length; z++) if (x <= ZONES[z].rect0[2] + 14) return 'm' + z; return 'm' + (ZONES.length - 1); }   // v19.70：礦坑、海岸、雪山、魔王城（m3～m6）要從王都坐馬車去
 const entM = k => ZONES[+k.slice(1)].rect0[0] + 4;
 const forkX = k => { const R = ZONES[0].rect0; return R[0] + (R[2] - R[0]) * FORKK[k]; };
-const entX = k => k === 'f' ? ZONES[1].rect0[0] + 4 : k === 'c' ? CAP.x0 + 4 : ZONES[2].rect0[0] + 4;
+// v19.72（開發者 16:32～16:38）地圖連法：村子→草原→森林→王都；王都→荒地→礦坑；王都→海岸→雪山→魔王城。出口＝每個地區入口那層最右端（木牌＋往遠處的小路）；王都大街右端兩條（往荒地、往海岸）
+const PARENT = { f:'g', c:'f', w:'c', m3:'w', m4:'c', m5:'m4', m6:'m5' }, KZ = { g:0, f:1, w:2, m3:3, m4:4, m5:5, m6:6 }, KNM = { g:'草原', f:'森林', c:'王都', w:'荒地', m3:'礦坑', m4:'海岸', m5:'雪山', m6:'魔王城' };
+const entryX = k => k === 'c' ? CAP.x0 + 4 : ZONES[KZ[k]].rect0[0] + 4;
+const EXITS = { g:['f'], f:['c'], c:['w', 'm4'], w:['m3'], m4:['m5'], m5:['m6'] };
+const exitX = (p, k) => p === 'g' ? forkX('f') : p === 'c' ? CAP.x0 + (k === 'w' ? 384 : 428) : ZONES[KZ[p]].rect0[2] - 64;
+const entX = k => entryX(k);
+const ancOf = k => { const a = []; let c = k; while (c && PARENT[c]) { a.push(PARENT[c]); c = PARENT[c]; } return a; };
+const CAPFARE = k => 20 + 15 * Math.max(0, ancOf(k).length - 2);   // 王都馬車：越遠越貴（荒地、海岸 20 金，再往後每一區多 15）
 let FORKFX = null;   // 畫面：小路上淡出的那個他（不存檔）
 function forkJump(h, nx, plain){ const d0 = Math.hypot(h.tx - h.x, h.ty - h.y); FORKFX = { t:performance.now(), x:h.x, y:h.y, up:wGroup(h.x) === 'g', plain:!!plain }; h.x = nx;
   const d1 = Math.hypot(h.tx - h.x, h.ty - h.y); if (h.leg && d0 > 1) { h.leg.dist *= d1 / d0; h.leg.spd *= d1 / d0; } }   // 抄近路：剩下的路程照比例縮，到的時間不變
 function forkWay(h){ if (layY(h.y) !== 0 || (h.leg && h.leg.mode === 'tele')) return null;
   if (h.act === 'mission' && h.mission && !['go', 'back', 'home', 'free', 'nout', 'prep', 'camp'].includes(mPhase(h))) return null;   // 護送、救援這些照劇情走
-  const gh = wGroup(h.x), gt = wGroup(h.tx); if (gh === gt) return null; const y = clamp(h.y, RY0, RY1), far = k => k[0] === 'm';
-  if (gh === 'g') { const k = far(gt) ? 'c' : gt, fx = forkX(k); if (Math.abs(h.x - fx) > 1.5) return [fx, y]; forkJump(h, entX(k)); return [h.x, h.y]; }
-  if (gh === 'c' && far(gt)) { const cx = CAPCOACH(), now = performance.now(), zn = ZONES[+gt.slice(1)].n;   // v19.70：走到馬車旁，冒泡泡說要去哪，再坐上去
+  const gh = wGroup(h.x), gt = wGroup(h.tx); if (gh === gt) return null; const y = clamp(h.y, RY0, RY1);
+  // 王都的馬車：付錢、瞬間到任何已開放的地區（隔一區以上、錢夠、不是很省的人才坐）
+  if (gh === 'c' && gt !== 'g' && gt !== 'f' && ancOf(gt).length >= 3 && zoneOpen(KZ[gt]) && h.wallet >= CAPFARE(gt) && !(h.goal === 'etf' || hx(h, 'H') < .3) || (gh === 'c' && CAPB && CAPB.k === gt)) {
+    const cx = CAPCOACH(), now = performance.now(), zn = KNM[gt];
     if (Math.abs(h.x - cx) > 1.5) return [cx, y];
     if (typeof offline === 'undefined' || !offline) { if (!CAPB || CAPB.k !== gt) { CAPB = { k:gt, t:now, text:pickS([`去${zn}！`, `麻煩載我去${zn}`, `${zn}，出發！`]) }; return [h.x, h.y]; } if (now - CAPB.t < 1400) return [h.x, h.y]; }
-    CAPB = null; forkJump(h, entM(gt), true); return [h.x, h.y]; }
-  if (far(gh)) { const ex = entM(gh); if (h.x - ex > 1.5) return [ex, y]; forkJump(h, CAPCOACH(), true); return [h.x, h.y]; }   // 從遠的路線回來：走到入口，坐馬車回王都
-  const ex = entX(gh); if (h.x - ex > 1.5) return [ex, y]; forkJump(h, forkX(gh)); return [h.x, h.y]; }
+    CAPB = null; const fare = CAPFARE(gt); h.wallet -= fare; trPay(h, fare); forkJump(h, entryX(gt), true); return [h.x, h.y]; }
+  const down = ancOf(gt).includes(gh);
+  if (down) { let k = gt; while (PARENT[k] !== gh) k = PARENT[k];   // 往下一區：走到這區的出口（木牌、小路），往遠處走淡出
+    const ex = exitX(gh, k); if (Math.abs(h.x - ex) > 1.5) return [ex, y]; forkJump(h, entryX(k)); return [h.x, h.y]; }
+  const en = entryX(gh); if (h.x - en > 1.5) return [en, y]; forkJump(h, exitX(PARENT[gh], gh), true); return [h.x, h.y]; }   // 往回：走到入口，從上一區的出口出來
 // 畫面：小路上的他淡出、新地方的他淡入（map.js 畫勇者前呼叫；回傳他自己要乘的透明度）
 function forkFx(h, now){ const F = FORKFX; if (!F) return 1; const a = (now - F.t) / 700; if (a < 0 || a >= 1) { FORKFX = null; return 1; }
   const al = ctx.globalAlpha; ctx.globalAlpha = al * (1 - a); try { drawSprite(ctx, h, Math.round(F.x + (F.plain ? 0 : F.up ? 30 * a : -4 * a)), Math.round(F.y - (F.plain ? 0 : F.up ? 20 * a : 0)), false, now, { moving:true, left:!F.up });   /* v19.62：沿著斜的岔路往右上走遠 */ } catch (e) {} ctx.globalAlpha = al; return a; }
@@ -72,6 +84,11 @@ const OUTPOST = ['', 'outpost_forest', 'outpost_oasis', 'outpost_mine', 'outpost
 const WTREE = [['tree', 'bush', 'treeM'], ['tree', 'treeD', 'treeM'], ['cactus', 'rock', 'satree'], ['rock', 'pillar2', 'rock'], ['tree', 'rock', 'bush'], ['stree', 'streeD', 'streeM'], ['pillar2', 'skull', 'rock']];
 const WLAY = { 0:[null, [['bush', 'bush', 'sprout'], 22], [['tree', 'bush', 'treeM', 'tree'], 13], [['treeD', 'treeM', 'treeD'], 9]] };   // v19.67：草原平地＝矮草叢、茂林草原＝樹叢、草原深處＝又密又暗的樹
 const WDK = {};
+// 出口：從路面往右上斜著伸向遠處的小路、盡頭兩邊各一叢草、木牌立在路口左邊（跟草原的岔路同一套）
+function drawExit(x, G0, name){ x = Math.round(x); const x1 = x + 40, y1 = G0 - 34, bc = rideCanvas('bush', 'wild'), sg = rideCanvas('sign', 'wild');
+  ctx.fillStyle = '#c49c68'; ctx.beginPath(); ctx.moveTo(x - 6, G0); ctx.lineTo(x + 14, G0); ctx.lineTo(x1 + 3, y1); ctx.lineTo(x1 - 2, y1); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = WC.ol; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 6, G0); ctx.lineTo(x1 - 2, y1); ctx.moveTo(x + 14, G0); ctx.lineTo(x1 + 3, y1); ctx.stroke();
+  ctx.drawImage(bc, x1 - 30, y1 - 2); ctx.drawImage(bc, x1 + 8, y1 - 2); ctx.drawImage(sg, x - 20, G0 + 2 - sg.height); nameTag(ctx, '往' + name, x1, y1 - 6, 'npc'); }
 function wDark(n, f){ const k = n + f.toFixed(2); if (WDK[k]) return WDK[k]; const src = rideCanvas(n, 'wild'), c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const g = c.getContext('2d');
   g.drawImage(src, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(20,14,40,${f})`; g.fillRect(0, 0, c.width, c.height); return WDK[k] = c; }
 let VINET = null;
@@ -114,6 +131,7 @@ function drawUnder(z, now, L, R){ const Z = ZONES[z], [xr0, , x1] = Z.rect0, x0 
     for (let i = 0; i < n; i++) { const p = pool[(z * 3 + i) % pool.length]; try { ctx.save(); ctx.translate(Math.round(x + 18 + i * 22), gb - 4); drawSprite(ctx, p, 0, 0, false, now + i * 300, { moving:false, left:i % 2 === 1, noEmo:true }); ctx.restore(); } catch (e) { ctx.restore(); } } };
   const herb = x => { const sp = rideCanvas('sprout', 'wild'), fc = rideCanvas('fence', 'wild'); ctx.fillStyle = '#966e46'; ctx.fillRect(Math.round(x), gb - 4, 78, 6); for (let k = 0; k < 6; k++) ctx.drawImage(sp, Math.round(x + 2 + k * 12), gb - 2 - sp.height); gath(x); ctx.drawImage(fc, Math.round(x - 1), gb + 2 - fc.height); };   /* 採集工在柵欄後面 */
   if (x0 < R && x0 + 300 > L) { let x = x0 + 2; if (OUTPOST[z]) x += put(OUTPOST[z], x) + 8; herb(z ? x : ENTX() + 70); }   /* v19.64（開發者 15:49 選甲）：草原的安全點放在大門和岔路中間 */   /* 草原入口照草圖 02-05 不放草藥田 */
+  { const pk = Object.keys(KZ).find(k => KZ[k] === z); if (z && EXITS[pk]) EXITS[pk].forEach(k => drawExit(exitX(pk, k), gl(0) - 1, KNM[k])); }   // v19.72：這區入口那層最右端的出口
   if (z === 0) Object.keys(FORKK).forEach(k => { const x = Math.round(forkX(k)), G0 = gl(0) - 1, x1 = x + 40, y1 = G0 - 34, bc = rideCanvas('bush', 'wild'), sg = rideCanvas('sign', 'wild');   // v19.62（開發者 15:29「岔路要直接從大路往右邊分出去」，草圖 草圖_草原岔路往右分）：從大路上緣往右上斜著伸向遠處、越遠越窄；盡頭兩邊各一叢草；木牌立在岔口左邊
     ctx.fillStyle = '#c49c68'; ctx.beginPath(); ctx.moveTo(x - 6, G0); ctx.lineTo(x + 14, G0); ctx.lineTo(x1 + 3, y1); ctx.lineTo(x1 - 2, y1); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = WC.ol; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 6, G0); ctx.lineTo(x1 - 2, y1); ctx.moveTo(x + 14, G0); ctx.lineTo(x1 + 3, y1); ctx.stroke();

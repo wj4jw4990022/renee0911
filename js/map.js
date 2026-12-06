@@ -14,7 +14,7 @@ const MON_N = 4;
 const monLo = z => { const R = ZONES[z].rect; return cellOf(z) === 0 && typeof safeEnd === 'function' ? Math.max(R[0] + 14, safeEnd(z)) : R[0] + 14; };
 const monGY = z => ZONES[z].rect[3] - 5;   // 怪物腳底＝這層的路面（畫的時候 y＋4）
 const MFLY = new Set(['z0c', 'z2d', 'z3c', 'z5d', 'z6a', 'z6c']);   // 蜜蜂、禿鷹、蝙蝠、冰晶、小惡魔、惡魔之眼：稍微騰空
-const monHi = z => cellOf(z) === 0 && !z && typeof VINEX === 'function' ? VINEX(0, 0) - 26 : null;   // v19.67：草原最上層的怪只在農田和藤蔓、岔路口中間
+const monHi = z => cellOf(z) === 0 && [0, 1, 2, 4, 5].includes(z) && typeof VINEX === 'function' ? VINEX(z, 0) - 26 : null;   // v19.72：有出口的路線，入口那層的怪只到往下的藤蔓前   // v19.67：草原最上層的怪只在農田和藤蔓、岔路口中間
 const monSlot = m => { const R = ZONES[m.z].rect, lo = monLo(m.z), end = monHi(m.z) ?? (R[2] - 14 - (m.z === 2 || m.z === 6 ? 56 : 0)), w = (end - lo) / MON_N, i = (m.s ?? 0) % MON_N; return [lo + w * i + 9, lo + w * (i + 1) - 9]; };   // 每格左右各留 9，相鄰兩隻至少隔 18；荒地、魔王城右邊留給魔王
 function respawn(m, fade){ const R = ZONES[m.z].rect, [a, b] = monSlot(m); m.x = rand(a, b);
   try { const h = S && H(), near = x => h && h.act === 'hunt' && h.zone === m.z && Math.abs(x - h.x) < 80;   /* v18.6：重生離勇者至少 80（原本會冒在勇者旁邊、馬上圍上來） */
@@ -2149,7 +2149,7 @@ function drawZoneBack(z, x0, x1, bm){
   else if (z === 5) [.1, .35, .62, .85].forEach((k, i) => drawBld(ctx, 'mountain', at(k) - 24, 56 + (i % 2) * 8, 48, 62 - (i % 2) * 8, 'day'));
   else if (z === 6) { ctx.fillStyle = 'rgba(40,20,60,.35)'; ctx.fillRect(x0, 0, w, 118); drawBld(ctx, 'darkcastle', x1 - 96, 28, 76, 90, 'day'); }
 }
-const CAPG = [RY1, RY1 - 110, RY1 - 214], CAPST = () => [{ lo:CAP.x0 + 438, hi:CAP.x0 + 404 }, { lo:CAP.x0 + 56, hi:CAP.x0 + 90 }];   // 王都三層的路面、石階（lo＝下面那層的 x、hi＝上面那層的 x）
+const CAPG = [RY1, RY1 - 110, RY1 - 214], CAPST = () => [{ lo:CAP.x0 + 316, hi:CAP.x0 + 284 }, { lo:CAP.x0 + 56, hi:CAP.x0 + 90 }];   // 王都三層的路面、石階（lo＝下面那層的 x、hi＝上面那層的 x）
 function drawCapital(now, h){ const a = CAP.x0, b = CAP.x1 + 14, G = CAPG, ST = CAPST(), night = (() => { const hr = hourOf(); return hr >= 19 || hr < 6; })();
   const put = (nm, x, g, sc) => { const F = BFRONT[nm], im = BFIMG[nm]; if (!F || !im || !im.complete) return; const w = Math.round(F[0] * (sc || 1)), hh = Math.round(F[1] * (sc || 1)); ctx.drawImage(im, Math.round(x), Math.round(g - 6 - hh), w, hh); };
   ctx.fillStyle = VC.sky1; ctx.fillRect(a, -2000, b - a, 2000 + G[2]);
@@ -2168,10 +2168,11 @@ function drawCapital(now, h){ const a = CAP.x0, b = CAP.x1 + 14, G = CAPG, ST = 
   put('coachstop', a + 30, G[0]); nameTag(ctx, '驛站', a + 72, G[0] - 76, 'npc');
   const sg = rideCanvas('sign', 'wild'); ctx.drawImage(sg, a + 6, G[0] - sg.height); nameTag(ctx, '王都', a + 14, G[0] - sg.height - 6, 'hero');
   const co = rideCanvas('coach_0', 'ride'); ctx.drawImage(co, Math.round(CAPCOACH() - co.width / 2), G[0] + 2 - co.height);   // 一台馬車
-  [[a + 122, 0], [a + 330, 0], [a + 460, 0], [a + 236, 1], [a + 470, 1]].forEach(([x, t]) => { const g = G[t]; ctx.fillStyle = WC.ol; ctx.fillRect(x, g - 28, 2, 22); ctx.fillStyle = night ? '#ffe27a' : '#e8d9a8'; ctx.fillRect(x - 2, g - 33, 6, 5); ctx.strokeStyle = WC.ol; ctx.strokeRect(x - 2.5, g - 33.5, 7, 6);
+  [[a + 122, 0], [a + 250, 0], [a + 360, 0], [a + 236, 1], [a + 470, 1]].forEach(([x, t]) => { const g = G[t]; ctx.fillStyle = WC.ol; ctx.fillRect(x, g - 28, 2, 22); ctx.fillStyle = night ? '#ffe27a' : '#e8d9a8'; ctx.fillRect(x - 2, g - 33, 6, 5); ctx.strokeStyle = WC.ol; ctx.strokeRect(x - 2.5, g - 33.5, 7, 6);
     if (night) { ctx.fillStyle = 'rgba(255,226,122,.18)'; ctx.beginPath(); ctx.arc(x + 1, g - 30, 14, 0, 7); ctx.fill(); } });   // 路燈（晚上亮）
-  const gd = rideCanvas('guard', 'wild'); [[a + 230, a + 380, 0, 0], [a + 60, a + 130, 1, 1.3], [a + 340, a + 440, 1, .7], [a + 120, a + 160, 2, 0], [a + 330, a + 370, 2, 2]].forEach(([x0, x1, t, ph]) => {   // 衛兵巡邏
+  const gd = rideCanvas('guard', 'wild'); [[a + 180, a + 290, 0, 0], [a + 60, a + 130, 1, 1.3], [a + 340, a + 440, 1, .7], [a + 120, a + 160, 2, 0], [a + 330, a + 370, 2, 2]].forEach(([x0, x1, t, ph]) => {   // 衛兵巡邏
     const q = (Math.sin(now / 4000 + ph) + 1) / 2, x = x0 + (x1 - x0) * q, left = Math.cos(now / 4000 + ph) < 0; ctx.save(); ctx.translate(Math.round(x), G[t] - gd.height); if (left) { ctx.scale(-1, 1); ctx.drawImage(gd, -gd.width / 2, 0); } else ctx.drawImage(gd, -gd.width / 2, 0); ctx.restore(); });
+  if (typeof drawExit === 'function') { drawExit(a + 384, G[0] - 1, '荒地'); drawExit(a + 428, G[0] - 1, '海岸'); }   // v19.72：王都大街右端兩條小路
   if (CAPB && performance.now() - CAPB.t < 1600 && h && !heroHidden(h)) ENC_BUB = [CAPB.text, h.x, h.y, 24]; }
 function drawWild(now){
   const hw = 180 / cam.z, L = cam.x - hw - 40, R = cam.x + hw + 40; if (R < VW) return;
@@ -2189,8 +2190,8 @@ function drawWild(now){
     if (open && z) { ctx.fillStyle = '#6a4428'; ctx.fillRect(x0 + 6, 104, 2, 16); nameTag(ctx, Z.n, x0 + 7, 102, 'npc'); }   /* 草原的入口是村口大門，不另外立路牌 */
     // 魔王在區域盡頭（任務演出中會另外畫）
     const bossScn = SCN && !SCN.off && SCN.t === 'boss' && SCN.z === z;
-    if (z === 2 && !h.bossKill && !bossScn) drawMonster(ctx, 'boneking', x1 - 34, 146, 'idle', Math.floor(now / 260) % 4, false, true);
-    if (z === 6 && zoneOpen(6) && !S.boss2Done && !bossScn) drawMonster(ctx, 'abyss', x1 - 44, 147, 'idle', Math.floor(now / 260) % 4, false, true);
+    if (z === 2 && !h.bossKill && !bossScn) drawMonster(ctx, 'boneking', x1 - 34, 146 + 3 * DH, 'idle', Math.floor(now / 260) % 4, false, true);
+    if (z === 6 && zoneOpen(6) && !S.boss2Done && !bossScn) drawMonster(ctx, 'abyss', x1 - 44, 147 + 3 * DH, 'idle', Math.floor(now / 260) % 4, false, true);
     // v17.44：還沒開放：Kenney 木柵欄兩排擋路、紅叉木牌、盔甲守衛；柵欄後面漸層變暗
     if (!open) { const FX = x0 + 4, gr = ctx.createLinearGradient(FX - 2, 0, FX + 12, 0);
       gr.addColorStop(0, 'rgba(10,12,20,0)'); gr.addColorStop(1, 'rgba(10,12,20,.45)'); ctx.fillStyle = gr; ctx.fillRect(FX - 2, 0, 14, VH);
@@ -2257,7 +2258,7 @@ function legHours(h, mode, fromX, toX){
   const dist = Math.abs(toX - fromX);
   if (mode === 'tele') return .3;
   if (mode === 'coach') { const lo = Math.min(fromX, toX), hi = Math.max(fromX, toX), seg = Math.max(0, Math.min(hi, COACH_B()) - Math.max(lo, COACH_A()));
-    return .25 + seg / UPH.coach + (dist - seg) / (h.horse ? UPH.horse * horseSpd(h) : UPH.walk); }   // 平均等車 15 分鐘
+    return .25 + (dist - seg) / (h.horse ? UPH.horse * horseSpd(h) : UPH.walk); }   /* v19.72：坐馬車那段瞬間到 */   // 平均等車 15 分鐘
   return dist / (UPH[mode] * (mode === 'horse' ? horseSpd(h) : 1));   // v17.102：馬的感情越好跑越快
 }
 // 任務的單程時間（接任務時算好，存在任務上）
