@@ -64,18 +64,20 @@ function albPop(h, i){ const L = albList(h), p = L[i]; if (!p) return; const d =
   $('alNext').onclick = () => albPop(h, i < L.length - 1 ? i + 1 : 0);
   const tk = $('alTalk'); if (tk) tk.onclick = () => { p.talk = S.day; if (typeof albSave === 'function') albSave(); if (typeof adj === 'function') adj('mood', 2); if (typeof say === 'function') say(pickS([`「${p.t || '那時候'}」啊……好懷念`, '那時候真的好拚', '你還記得喔？我也記得', '下次也要一起拍'])); albPop(h, i); }; }
 // ---------- 案子 → 委託：難度簡單綠、普通金、困難紅；強敵委託金框 ----------
+// v20.07（定案草圖 04-01 甲）：委託小卡左上的圖：名字裡有那區的怪就畫那隻怪，沒有就用任務圖示
+function qIcon(o, ag){ try { if (!ag && o.z >= 0 && typeof monPic === 'function' && MON_NAMES[o.z]) { const j = MON_NAMES[o.z].findIndex(m => (o.n || '').includes(m)); if (j >= 0) return monPic(o.z, j, /精英/.test(o.n || ''), 32); } } catch (e) {} return IC(ag ? '事務所' : '任務', 2); }
 function questListView(h){ if (typeof tmSweep === 'function') tmSweep(); cellTagAll();
   const all = QPZ ? S.offers.filter(o => o.post === QPZ).map(o => [o, false]) : [...S.offers.filter(o => !o.post).map(o => [o, false]), ...S.agTasks.map(o => [o, true])], want = (S.wantQ || []).map(x => x.o.id);
   const card = ([o, ag]) => { const d = o.D ? danger(ratio(h, o.D)) : null, tk = typeof tmKind === 'function' ? tmKind(o) : null, Z = o.z >= 0 ? ZONES[o.z] : null, hard = o.boss || o.boss2 || o.hard || (o.cell === 3 && /精英|強敵/.test(o.n));
     const src = ag ? ['事務所', 'qtg'] : o.post ? ['據點', 'qtp'] : hard ? ['強敵', 'qtr'] : ['公會', 'qtb'], rw = fmt(ag ? o.gold || 0 : o.reward || o.gold || 0);   // v19.27（K4-2a）：一張一行的長卡
-    return `<button class="pb ns qk ql${hard ? ' hard' : ''}" ${ag ? `data-ag="${o.id}"` : `data-o="${o.id}"`}>${want.includes(o.id) ? `<span class="qkw">${esc(h.name)}想接</span>` : ''}
-      <div class="qlh"><span class="qtag ${src[1]}">${src[0]}</span><b>${esc((o.n || '').replace(/^[^：]*：/, ''))}</b></div>
-      <small class="qls">${Z ? (o.cell != null ? CELL_N[o.z][o.cell] : Z.n) : '村子'}・${tk === 'timed' ? `限時 ${Math.max(1, o.days || 1)} 月` : tk === 'open' ? '不限時' : `約 ${Math.max(1, o.days || 1)} 月`}・${d ? `<span class="qkd d${d.i}">${['簡單', '普通', '困難'][d.i]}</span>` : '<span class="qkd d0">不用打</span>'}・報酬 ${rw} 金</small>
-      <span class="qgo">${ag ? '看看' : '幫他接'}</span></button>`; };
+    const loc = (ag ? '事務所・' : '') + (Z ? (o.cell != null ? CELL_N[o.z][o.cell] : Z.n) : '村子'), tt = tk === 'timed' ? `限時 ${Math.max(1, o.days || 1)} 月` : tk === 'open' ? '不限時' : `約 ${Math.max(1, o.days || 1)} 月`;
+    return `<button class="pb ns qk qs2${hard ? ' hard' : ''}" ${ag ? `data-ag="${o.id}"` : `data-o="${o.id}"`}>${want.includes(o.id) ? `<span class="qkw">${esc(h.name)}想接</span>` : ''}
+      <div class="qsh2"><span class="qsi">${qIcon(o, ag)}</span><div><b>${esc((o.n || '').replace(/^[^：]*：/, hard && !/^強敵/.test(o.n || '') ? '強敵：' : ''))}</b><small>${esc(loc)}</small></div></div>
+      <div class="qsf"><span class="qst">${tt}</span>${d ? `<span class="qkd d${d.i}">${['簡單', '普通', '困難'][d.i]}</span>` : '<span class="qkd dn">不用打</span>'}<span class="qsr">${IC('金幣', 1)}${rw}</span></div></button>`; };
   if (QPZ && !S.offers.some(o => o.post === QPZ)) QPZ = 0;
-  return `<div class="smz"><button class="pb${QPZ ? '' : ' g'}" data-pz="0">公會</button>${[...Array(Math.min(6, topZ()) + 1).keys()].slice(1).map(z => { const on = S.offers.some(o => o.post === z); return `<button class="pb${QPZ === z ? ' g' : ''}" data-pz="${z}"${on ? '' : ' disabled'}>${OUTPOST_N[z]}</button>`; }).join('')}</div>
+  return `<div class="smz qpz"><button class="pb ns${QPZ ? '' : ' g'}" data-pz="0">公會</button>${[...Array(Math.min(6, topZ()) + 1).keys()].slice(1).map(z => { const on = S.offers.some(o => o.post === z); return `<button class="pb ns${QPZ === z ? ' g' : ''}" data-pz="${z}"${on ? '' : ' disabled'}>${OUTPOST_N[z]}</button>`; }).join('')}</div>
     <div class="qkg">${all.map(card).join('') || '<div class="pb ofc f14 mu" style="grid-column:1/-1;text-align:center">目前沒有委託</div>'}</div>
-    <div class="f14 mu" style="text-align:center">每個月換新・你幫${esc(h.name)}接的五五分・${esc(h.name)}自己接的事務所拿三成五</div>${typeof matReqView === 'function' ? matReqView(h) : ''}`; }
+    <div class="f14 mu qfoot" style="text-align:center">每個月換新・你幫${esc(h.name)}接的五五分・${esc(h.name)}自己接的事務所拿三成五</div>${typeof matReqView === 'function' ? matReqView(h) : ''}`; }
 let QPZ = 0;   // v19.16：委託頁看哪塊板（0＝公會）
 const OUTPOST_N = ['', '獵人小屋', '綠洲營地', '礦工營地', '小漁港', '山屋', '前線堡壘'];
 // ---------- 案子 → 排程：上面三種模式；一格＝一個月，條＝那段在做什麼（藍＝工作、綠＝休假、紫＝約定） ----------

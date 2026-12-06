@@ -1852,3 +1852,16 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .shh { background:#e8dcb0; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; color:#3f2631; }
 #app .sb .shc2 { background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; padding:8px 4px 6px; gap:4px; } #app .sb .shc2:disabled { opacity:.6; }
 #app .sb .shc2 small { color:#3f2631; } #app .sb .shc2 b { align-self:stretch; background:#f8c844; border:2px solid #3f2631; border-radius:4px; font-weight:normal; font-size:12px; line-height:16px; margin:2px 2px 0; text-align:center; }
+/* v20.07 案子 → 委託：照定案草圖 04-01 甲（兩欄小卡：左上圖框、名字＋地點；下面期限米色、難度簡單綠／普通金／困難紅、金幣報酬；強敵淡黃金框；他想接粉紅小牌右上） */
+#app .sb .qkg { display:grid; grid-template-columns:1fr 1fr; gap:10px 8px; }
+#app .sb .qk.qs2 { display:flex; flex-direction:column; align-items:stretch; gap:10px; padding:8px 6px 8px; background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 4px 0 #a8949a; filter:none; color:#3f2631; text-align:center; min-width:0; }
+#app .sb .qk.qs2.hard { background:#fff6c8; border-color:#e8b020; box-shadow:0 0 0 2px #3f2631, 0 4px 0 2px #a8949a; }
+#app .sb .qsh2 { display:flex; align-items:flex-start; gap:6px; } #app .sb .qsh2 > div { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; } #app .sb .qsh2 b { font-weight:normal; font-size:14px; line-height:1.2; } #app .sb .qsh2 small { font-size:12px; color:#8a5a3c; }
+#app .sb .qsi { flex:none; width:40px; height:40px; display:flex; align-items:center; justify-content:center; background:#fde8cf; border:3px solid #3f2631; border-radius:4px; overflow:hidden; } #app .sb .qsi img, #app .sb .qsi canvas { max-width:32px; max-height:32px; image-rendering:pixelated; }
+#app .sb .qsf { display:flex; align-items:center; gap:4px; font-size:11px; } #app .sb .qsf > span { white-space:nowrap; }
+#app .sb .qst, #app .sb .qs2 .qkd { padding:0 5px; border:2px solid #3f2631; border-radius:4px; line-height:16px; box-shadow:0 2px 0 #a8949a; }
+#app .sb .qst { background:#ece2bf; } #app .sb .qs2 .qkd.d0 { background:#6cc060; color:#fff; } #app .sb .qs2 .qkd.d1 { background:#f8c844; color:#3f2631; } #app .sb .qs2 .qkd.d2 { background:#d8402e; color:#fff; } #app .sb .qs2 .qkd.dn { background:#a8c8f0; color:#3f2631; }
+#app .sb .qsr { margin-left:auto; display:flex; align-items:center; gap:2px; color:#c46a12; font-size:13px; }
+#app .sb .qs2 .qkw { top:-10px; left:auto; right:-4px; transform:none; background:#f8c8d0; color:#b8404e; border:2px solid #3f2631; border-radius:6px; font-size:11px; line-height:14px; z-index:1; }
+#app .sb .qpz button { background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; min-width:80px; } #app .sb .qpz button.g { background:#a8c8f0; color:#3f2631; } #app .sb .qpz { justify-content:flex-start; }
+#app .sb .qfoot { color:#8a5a3c; }
