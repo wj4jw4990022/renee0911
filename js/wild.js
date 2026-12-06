@@ -287,7 +287,8 @@ const POST_N = [[], ['清掉小屋旁的毒蘑菇', '幫獵人趕走哥布林', 
   ['漁港碼頭的螃蟹', '護送漁夫到暗礁', '清掉岸邊的魚人'], ['山屋門口的冰狼', '護送登山客上山', '清掉步道上的雪怪'], ['堡壘外的黑騎士', '護送補給到前線', '清掉城牆下的暗黑法師']];
 function postOffers(){ const rk = 1 + rkx() * .25;
   for (let z = 1; z <= Math.min(6, topZ()); z++) { if (!zoneOpen(z) || !OUTPOST[z]) continue; const Z = ZONES[z], L = POST_N[z].slice().sort(() => Math.random() - .5);
-    for (let j = 0; j < 2; j++) { const k = rand(.75, 1.1); S.offers.push({ id:S.day * 10 + 5 + z / 10 + j / 100, z, n:L[j], D:Math.max(1, Math.round(Z.D * k)), days:ri(1, 2), reward:Math.round(qRew(z) * Z.gold * 12 * k * ri(2, 3) / 2 * rk), post:z }); } } }
+    const ok = L.filter(n => !/^護送/.test(n) || cellOpen(z) >= 1);   // v20.40：只出在已開的層；護送到下一層的要下一層也開了
+    for (let j = 0; j < Math.min(2, ok.length); j++) { const c = /^護送/.test(ok[j]) ? 1 : 0, days = ri(1, 2); S.offers.push({ id:S.day * 10 + 5 + z / 10 + j / 100, z, cell:c, n:ok[j], D:Math.max(1, Math.round(cellD(z, c) * rand(.9, 1.05))), days, reward:Math.round(layerGold(z, c) * days * 2 * rk), post:z }); } } }
 // ---------- 小地圖＝換地方小卡（K2-3、K4-1a）：上面選路線，下面那條路線一層一層錯開、藤蔓連起來；點一層看詳細 ----------
 let MAPZ = null;
 function cellCard(mode){ const h = H(); if (MAPZ == null) MAPZ = h.act === 'hunt' && h.zone >= 0 ? h.zone : h.act === 'mission' && h.mission && h.mission.z >= 0 ? h.mission.z : 0;

@@ -74,7 +74,7 @@ function bzPO(k, t){ const z = ri(0, topZ()), m = pick([matKey(z, ri(0, 3)), mat
 function bizMake(k, t){ const top = topZ(), zs = clamp(bestSafeZone() + (t ? ri(0, 1) : 0), 0, top), cs = Math.min(cellOpen(zs), ri(0, 1) + t);
   if (k === 'guild') { const ty = pick(['討伐', '討伐', '採集', '護送', '強敵']);
     if (ty === '強敵') return bzOffer(k, t, zs, cellOpen(zs), 1.4, 1.3, `清掉${CELL_N[zs][cellOpen(zs)]}的強敵`);
-    return bzOffer(k, t, zs, cs, ty === '採集' ? .8 : 1, 1, ty === '討伐' ? pick(Q_NAMES[zs]) : ty === '採集' ? `採集${GATH_N[zs][1]}` : `護送${pick(['藥師', '旅人', '考古學者', '信差'])}`); }
+    return bzOffer(k, t, zs, cs, ty === '採集' ? .8 : 1, 1, ty === '討伐' ? pick(Q_LAYER[zs][cs]) : ty === '採集' ? `採集${GATH_N[zs][1]}` : `護送${pick(['藥師', '旅人', '考古學者', '信差'])}`); }
   if (k === 'vil') { const ty = pick(['小委託', '代言', '介紹']);
     if (ty === '代言') return bzAg(k, t, 'endorse', `店家代言：${pick(['麵包店', '雜貨店', '裁縫店', '旅館'])}`);
     if (ty === '介紹') return Object.assign(bzAg(k, t, 'meet', `人脈介紹：${pick(['村長的晚餐會', '商人朋友的聚會', '神殿的祭典'])}`), { intro:1 });

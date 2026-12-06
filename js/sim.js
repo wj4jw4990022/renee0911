@@ -541,7 +541,7 @@ const QH = {
   draft2(i){ const h = H();
     if (i === 1 && hasU('draftPass') && S.draftPassY !== Math.floor(S.day / 12)) { S.draftPassY = Math.floor(S.day / 12); adj('trust', 8); S.draftNext = S.day + ri(36, 48); ev('good', '首席特權', '以王國首席經紀的身分婉拒了徵召，王國沒有追究'); say('……謝謝你保護我'); return; }
     if (i === 1) { addFame(-80); repAdd(3, '抗命拒絕王國徵召'); adj('trust', 8); S.draftNext = S.day + ri(18, 24); ev('bad', '抗命', '你的事務所拒絕了王國的定期徵召，王國記下了這筆帳（名聲 -80，下次徵召會更快來）'); say('……謝謝你保護我'); return; }
-    S.queue.unshift({ id:Date.now(), kind:'ag', ag:'border', n:'王國定期徵召：駐守邊境', days:3, D:Math.round(power(h) * rand(.85, 1.2)), z:2, fame:30, gold:0, share:0, until:S.day + 3, agreed:1 });
+    S.queue.unshift({ id:Date.now(), kind:'ag', ag:'border', n:'王國定期徵召：駐守邊境', days:3, ...(([z, c]) => ({ z, cell:c, D:Math.round(cellD(z, c) * rand(.95, 1.15)) }))(deepSafe(h)), fame:30, gold:0, share:0, until:S.day + 3, agreed:1 });
     S.qKey = S.queue.map(x => x.id).join(','); say(pickS(['……知道了，我會活著回來', '國家的命令，沒辦法']));
     if (dw(h, 'independence')) adj('mood', -8); },
   tReg(i, d){ const h = H();
@@ -601,7 +601,7 @@ const QH = {
     if (i === 2 && hasU('draftPass') && S.draftPassY !== Math.floor(S.day / 12)) { S.draftPassY = Math.floor(S.day / 12); adj('trust', 8); ev('good', '首席特權', '以王國首席經紀的身分婉拒了徵召，王國沒有追究'); say('……謝謝你保護我'); return; }
     if (i === 2) { addFame(-60); repAdd(4, '拒絕徵召，保護勇者'); adj('trust', 8); ev('bad', '抗命', '你的事務所拒絕王國徵召，王國對你們很不滿（名聲 -60）'); say('……謝謝你保護我'); return; }
     if (i === 1) sys('罰金不夠，只能讓他去了');
-    S.queue.unshift({ id:Date.now(), kind:'ag', ag:'border', n:'王國徵召：駐守邊境', days:3, D:Math.round(power(h) * rand(.85, 1.2)), z:2, fame:30, gold:0, share:0, until:S.day + 3, agreed:1 });
+    S.queue.unshift({ id:Date.now(), kind:'ag', ag:'border', n:'王國徵召：駐守邊境', days:3, ...(([z, c]) => ({ z, cell:c, D:Math.round(cellD(z, c) * rand(.95, 1.15)) }))(deepSafe(h)), fame:30, gold:0, share:0, until:S.day + 3, agreed:1 });
     S.qKey = S.queue.map(x => x.id).join(','); say(pickS(['……知道了，我會活著回來', '國家的命令，沒辦法']));
     if (dw(h, 'independence')) adj('mood', -8); },
   plague(i, d){ const h = H();
@@ -797,6 +797,30 @@ const Q_NAMES = [   // v18.33：搬到外面，加班找委託（offerOne）也�
   ['驅逐海岸的大螃蟹', '找回沉船的貨物', '護送漁村的祭典', '打倒偷漁網的章魚', '清除礁岩上的海星', '擊退登陸的魚人', '救出被困在礁石上的漁夫', '調查海邊的怪船', '尋找燈塔守的女兒', '守衛漁港'],
   ['討伐雪山的雪怪', '護送翻山的商隊', '尋找冰原上的遇難者', '趕走冰狼群', '打碎冰晶', '清除雪球怪', '救出雪崩困住的登山客', '調查冰洞裡的腳印', '採集雪蓮', '守衛山腰的小屋'],
   ['潛入魔王城偵察', '擊退魔王城的黑騎士', '奪回被搶走的聖物', '消滅小惡魔群', '打倒惡魔之眼', '討伐暗黑法師', '救出被抓走的騎士', '調查魔王城的地下室', '找回失竊的王冠', '守衛前線營地']];
+// v20.40（12/7 任務討論定案，docs/勇者經紀人_任務清單.md）：公會委託綁層——每條路線 10 個名字分到四層（照每層出的怪），只出在已開的層；難度照那一層的怪
+const Q_LAYER = [
+  [['清掉田邊的史萊姆', '幫農夫找走失的牛', '找回農夫掉的懷錶'], ['趕走偷吃蜂蜜的蜜蜂', '護送商人過草原', '守衛秋收的麥田'], ['抓住撞壞柵欄的野豬', '救出被野豬追的小孩'], ['打倒會動的稻草人', '調查草原上的怪腳印']],
+  [['收集蘑菇怪的孢子', '救出迷路的小孩', '守衛伐木工人'], ['清除擋路的樹樁怪', '護送藥師進森林', '調查森林裡的怪聲'], ['掃蕩森林的哥布林', '找回被哥布林偷走的項鍊'], ['消滅毒蜘蛛的巢', '採集森林深處的草藥']],
+  [['砍倒擋路的仙人掌怪', '守衛荒地的驛站', '奪回被搶的貨物'], ['驅趕沙蟲', '救出困在流沙的旅人', '護送考古學者'], ['打倒襲擊商隊的禿鷹', '尋找失落的綠洲'], ['清除荒地的木乃伊', '調查荒地遺跡']],
+  [['打碎擋路的石頭精', '守衛礦坑入口', '找回礦工遺失的工具'], ['趕走礦坑裡的蝙蝠群', '護送礦石車', '救出受困的礦工'], ['清理礦坑裡的骷髏礦工', '採集礦坑裡的寶石'], ['討伐石魔像', '調查礦坑深處的光']],
+  [['打倒偷漁網的章魚', '守衛漁港', '尋找燈塔守的女兒'], ['清除礁岩上的海星', '護送漁村的祭典', '找回沉船的貨物'], ['擊退登陸的魚人', '救出被困在礁石上的漁夫'], ['驅逐海岸的大螃蟹', '調查海邊的怪船']],
+  [['清除雪球怪', '守衛山腰的小屋', '採集雪蓮'], ['趕走冰狼群', '護送翻山的商隊', '尋找冰原上的遇難者'], ['討伐雪山的雪怪', '救出雪崩困住的登山客'], ['打碎冰晶', '調查冰洞裡的腳印']],
+  [['消滅小惡魔群', '守衛前線營地', '潛入魔王城偵察'], ['打倒惡魔之眼', '救出被抓走的騎士', '找回失竊的王冠'], ['擊退魔王城的黑騎士', '奪回被搶走的聖物'], ['討伐暗黑法師', '調查魔王城的地下室']]];
+// 已開的層（路線開了＋那條路線開到第幾層）
+const openCells = () => { const L = []; for (let z = 0; z <= topZ(); z++) { if (!zoneOpen(z)) continue; for (let c = 0; c <= cellOpen(z); c++) L.push([z, c]); } return L; };
+// 勇者能安全去的最深那層（王國徵召、限期討伐用）
+function deepSafe(h){ let b = [0, 0]; openCells().forEach(([z, c]) => { if (ratio(h, cellD(z, c)) >= 1.3) b = [z, c]; }); return b; }
+// 那一層打怪一個月大約賺多少（報酬用：同樣天數的約 2 倍）
+const Q_KPM = 12;
+// 升格考核地點：要升到第幾級 → [路線, 層]
+const EXAM_AT = [[0, 0], [0, 3], [2, 3], [3, 3], [4, 1], [4, 2], [4, 3], [5, 1], [5, 2], [5, 3], [5, 3], [6, 1], [6, 2], [6, 3]];
+function layerGold(z, c){ const M = MON2[z]; return CELL_MIX[c].reduce((a, p, t) => { const i = M.findIndex(r => r[1] === ['弱', '普通', '偏強', '強敵'][t]); return a + p * (i >= 0 ? M[i][7] : 0); }, 0) * MON_HPX * BAL_GOLD * Q_KPM; }
+// 挑一層：照戰力比（lo～hi）挑最深的；沒有就挑最接近的
+function pickCell(P, lo, hi, used){ const L = openCells().map(([z, c]) => [z, c, P / cellD(z, c)]); let ok = L.filter(x => x[2] >= lo && x[2] <= hi);
+  if (!ok.length) ok = L.filter(x => x[2] >= lo).slice(-1); if (!ok.length) ok = [L.sort((a, b) => b[2] - a[2])[0]];
+  const fr = ok.filter(x => !used.includes(x[0] + '_' + x[1])); const x = (fr.length ? fr : ok)[Math.floor(Math.random() * Math.min(2, (fr.length ? fr : ok).length)) + Math.max(0, (fr.length ? fr : ok).length - 2)] || ok[ok.length - 1]; return [x[0], x[1]]; }
+function layerOffer(z, c, id, tier, rk){ const nmUsed = S.offers.map(x => x.n), L = Q_LAYER[z][c], fr = L.filter(x => !nmUsed.includes(x)), nm = pick(fr.length ? fr : L), days = z === 0 ? ri(1, 2) : z === 1 ? ri(1, 3) : ri(2, 4), D = cellD(z, c) * rand(.92, 1.08);
+  return { id, z, cell:c, n:nm, D:Math.max(1, Math.round(D)), days, reward:Math.round(layerGold(z, c) * days * 2 * rk), tier }; }
 function refreshOffers(){
   const h = H(); S.offers = (S.offers || []).filter(o => o.biz && o.until > S.day); S.offerDay = S.day;   // v19.9：跑業務帶回、還沒排的留著
   const zs = [bestSafeZone(), Math.min(topZ(), bestSafeZone() + 1), Math.min(topZ(), bestSafeZone() + ri(0, 2))];
@@ -812,14 +836,15 @@ function refreshOffers(){
   const mk = (z, D, i, tier) => { const Z = ZONES[z], k = D / Z.D;
     const used = S.offers.map(x => x.n), fr = NAMES[z].filter(x => !used.includes(x)), nm = pick(fr.length ? fr : NAMES[z]);
     S.offers.push({ id:S.day * 10 + i, z, n:nm, D:Math.max(1, Math.round(D)), days:z === 0 ? ri(1, 2) : z === 1 ? ri(1, 3) : ri(2, 4), reward:Math.round(qRew(z) * Z.gold * 12 * clamp(k, .5, 4) * ri(2, 4) / 2 * rk), tier }); };   // v18.20：草原 1～2 個月、森林 1～3（原本 2～3）
-  for (let i = 0; i < nSafe; i++) mk(bestSafeZone(), P / rand(1.35, 1.8), i, 'safe');
-  for (let i = 0; i < nHi; i++) { const D = P / rand(.9, 1.25), z1 = Math.min(topZ(), bestSafeZone() + 1); mk(D / ZONES[z1].D >= .6 ? z1 : bestSafeZone(), D, nSafe + i, 'hi'); }   // 下一區的怪太強（建議戰力壓不下來）就留在原本這區
+  const usedC = [];   // v20.40：綁層、難度照那層的怪（4 成一定打得過＝戰力是那層 1.35 倍以上；2 成有風險＝0.9～1.25 倍）
+  for (let i = 0; i < nSafe; i++) { const [z, c] = pickCell(P, 1.35, 9, usedC); usedC.push(z + '_' + c); S.offers.push(layerOffer(z, c, S.day * 10 + i, 'safe', rk)); }
+  for (let i = 0; i < nHi; i++) { const [z, c] = pickCell(P, .9, 1.25, usedC); usedC.push(z + '_' + c); S.offers.push(layerOffer(z, c, S.day * 10 + nSafe + i, 'hi', rk)); }
   zs.length = 0; S.offers.forEach(o => zs.push(o.z));
-  if (chance(.35)) { const z = pick([...new Set(zs)]), Z = ZONES[z], k = rand(1.9, 2.4);   // v18.20：很困難的委託
-    S.offers.push({ id:S.day * 10 + 3.5, z, n:'困難委託：' + pick(HARD[z]), D:Math.round(Z.D * k), days:ri(2, 3), reward:Math.round(qRew(z) * Z.gold * 12 * k * 3 / 2 * rk * 2.6), hard:1 }); }
-  if (!h.bossKill && bossOpen(h)) S.offers.push({ id:S.day * 10 + 9, z:2, n:'討伐' + BOSS.n, D:BOSS.D, days:2, reward:BOSS.reward, boss:true });
+  { const hc = openCells().filter(([z, c]) => c >= 2 && zs.includes(z)); if (hc.length && chance(.35)) { const [z, c] = pick(hc), k = rand(1.9, 2.4), days = ri(2, 3);   // v18.20：很困難的委託；v20.40：只出在第三層（第一個名字）和深處（第二個）
+    S.offers.push({ id:S.day * 10 + 3.5, z, cell:c, n:'困難委託：' + HARD[z][c === 2 ? 0 : 1], D:Math.round(cellD(z, c) * k), days, reward:Math.round(layerGold(z, c) * days * 2 * 2.6 * rk), hard:1 }); } }
+  if (!h.bossKill && bossOpen(h) && cellOpen(2) >= 3) S.offers.push({ id:S.day * 10 + 9, z:2, cell:3, n:'討伐' + BOSS.n, D:BOSS.D, days:2, reward:BOSS.reward, boss:true });   // v20.40：荒地深處開了才掛、地點在荒地深處
   if (S.rv) S.offers.push(rvOffer());   // v17.97：魔王復活
-  if (zoneOpen(6) && !S.boss2Done) S.offers.push({ id:S.day * 10 + 8, z:6, n:'討伐' + BOSS2.n, D:BOSS2.D, days:3, reward:BOSS2.reward, boss2:true });
+  if (zoneOpen(6) && cellOpen(6) >= 3 && !S.boss2Done) S.offers.push({ id:S.day * 10 + 8, z:6, cell:3, n:'討伐' + BOSS2.n, D:BOSS2.D, days:3, reward:BOSS2.reward, boss2:true });
   // v16：公會指名（約每半年一件，對手搶不走）、王室委託、跨國委託
   if (hasU('nominate') && S.day >= (S.nomNext || 0)) { const z = Math.min(topZ(), bestSafeZone() + 1), Z = ZONES[z]; S.offers.push({ id:S.day * 10 + 6, z, n:'公會指名：' + pick(NAMES[z]), D:Math.round(Z.D * 1.1), days:3, reward:Math.round(qRew(z) * Z.gold * 12 * 1.5 * 1.5 * rk), nom:1 }); S.nomNext = S.day + ri(5, 7); }
   if (hasU('royal') && chance(.4)) { const z = topZ(), Z = ZONES[z]; S.offers.push({ id:S.day * 10 + 5, z, n:'王室委託：' + pick(['護送公主出巡', '守衛王室寶庫', '調查宮廷怪事']), D:Math.round(Z.D * 1.15), days:3, reward:Math.round(qRew(z) * Z.gold * 12 * 2 * rk), nom:1 }); }
@@ -832,8 +857,7 @@ function refreshOffers(){
 }
 // v18.33（12/1 開發者「陪他去」D）：不陪他、你在事務所加班「多找一個委託」：照一般委託的算法多加一件
 function offerOne(){ const z = Math.min(topZ(), bestSafeZone() + ri(0, 1)), Z = ZONES[z], k = rand(.9, 1.5), rk = (1 + rkx() * .25) * (isFr('guild') ? 1.1 : 1) * (S.priceWar > S.day ? .8 : 1);
-  const used = S.offers.map(x => x.n), fr = Q_NAMES[z].filter(x => !used.includes(x)), nm = pick(fr.length ? fr : Q_NAMES[z]);
-  const o = { id:S.day * 10 + 7 + (S.offers.length % 10) / 10, z, n:nm, D:Math.round(Z.D * k), days:z === 0 ? ri(1, 2) : z === 1 ? ri(1, 3) : ri(2, 4), reward:Math.round(qRew(z) * Z.gold * 12 * k * ri(2, 4) / 2 * rk) };
+  const [z1, c1] = pickCell(power(H()), 1.35, 9, []), o = layerOffer(z1, c1, S.day * 10 + 7 + (S.offers.length % 10) / 10, 'safe', rk);   // v20.40：綁層
   S.offers.push(o); $('dQuest').classList.add('on'); return o; }
 let mHold = 0, mTimer = null, mOffer = null, mComp = null, mIn = null;   // v20.30：mIn＝在選單「委託 › 可接的」裡面打開的出發前（不另外跳視窗）
 const mRoot = () => (mIn && $('mIn')) || $('mBox');
@@ -861,7 +885,7 @@ function openMission(o, keep){
     ${mIn ? `<button class="pb ns mback" id="mNo">‹ 回列表</button>` : `<div class="mh">${IC('任務', 2)}<b>出發前</b><span class="rsp"></span><button class="pb mx" id="mNo" aria-label="關閉">✕</button></div>`}
     <div class="mbd">
     <div class="pb qc2 mcard${o.ag ? ' ag' : ''}${o.boss || o.boss2 ? ' boss' : ''}">
-      <div class="qch"><span${TIPA(o.ag ? '事務所' : '任務', o.ag ? '事務所任務' : o.boss || o.boss2 ? '村長的懸賞' : '冒險者公會的委託', o.ag ? AGT[o.ag].d : typeTag(o) + (Z ? Z.n : '村子'))}>${IC(o.ag ? '事務所' : '任務', 2)}</span><b>${Z ? Z.n : '村子'}</b><span class="mgap"></span>${IC('時間', 2)}<b>${dur}</b><span class="rsp"></span>${left != null ? `<span class="${left <= 1 ? 'mdue r' : 'mdue'}">${IC('時間', 2)}<b>剩 ${Math.max(0, left)} 月</b></span>` : ''}</div>
+      <div class="qch"><span${TIPA(o.ag ? '事務所' : '任務', o.ag ? '事務所任務' : o.boss || o.boss2 ? '村長的懸賞' : '冒險者公會的委託', o.ag ? AGT[o.ag].d : typeTag(o) + (Z ? Z.n : '村子'))}>${IC(o.ag ? '事務所' : '任務', 2)}</span><b>${Z ? (o.cell != null && CELL_N[o.z] ? CELL_N[o.z][o.cell] : Z.n) : '村子'}</b><span class="mgap"></span>${IC('時間', 2)}<b>${dur}</b><span class="rsp"></span>${left != null ? `<span class="${left <= 1 ? 'mdue r' : 'mdue'}">${IC('時間', 2)}<b>剩 ${Math.max(0, left)} 月</b></span>` : ''}</div>
       <div class="qcb">
         <div class="qcn f22">${esc(o.n)}</div>
         <div class="qcr">${o.ag ? `<span class="num"${TIPA('名聲')}>${IC('名聲', 2)}<b>+${o.fame}</b></span>` : ''}<span class="num"${TIPA('金幣', '報酬', o.ag ? '事務所拿到的錢' : '委託的報酬')}>${IC('金幣', 2)}<b>${fmt(o.ag ? o.gold : o.reward)}</b></span><span class="num s mu"${TIPA('事務所', o.ag ? pron(h) + '拿多少' : '你抽成', o.ag ? `${pron(h)}只拿 ${pct}%，其他歸事務所` : `你從報酬裡抽 ${pct}%`)}>${IC('事務所', 1)}<b>${pct}%</b></span></div>
@@ -912,8 +936,8 @@ function refreshAg(n){   // v18.55：n＝這次要幾件（公會委託刷新時
   if ([9, 10].includes(S.day % 12 + 1)) pool.push('harvest', 'harvest'); if (stageOf() >= 2) pool.push('banquet');   // v17.90
   const m = 1 + rk * .3, P = power(h);
   for (let i = 0; i < n; i++) { const k = pick(pool), A = AGT[k];
-    const zz = k === 'herb' && zoneOpen(1) && chance(.5) ? 1 : A.z;
-    S.agTasks.push({ id:S.day * 100 + i + 50, ag:k, req:A.req || 0, n:k === 'herb' ? `採集藥草（${ZONES[zz].n}）` : A.n, days:A.days, D:A.dk ? Math.round(P * rand(A.dk[0], A.dk[1])) : 0, z:zz, fame:Math.round(A.fame * .6 * m), gold:Math.round(A.gold * .6 * m * (1 + h.lv / 20)), share:.1, until:S.day + ri(6, 12) }); }
+    const ds = ['border', 'hunt'].includes(k) ? deepSafe(h) : null, zz = ds ? ds[0] : k === 'herb' && zoneOpen(1) && chance(.5) ? 1 : A.z;   // v20.40：徵召、限期討伐出在勇者能安全去的最深那層
+    S.agTasks.push({ id:S.day * 100 + i + 50, ag:k, req:A.req || 0, cell:ds ? ds[1] : undefined, n:k === 'herb' ? `採集藥草（${ZONES[zz].n}）` : k === 'hunt' ? `限期討伐：${CELL_N[zz][ds[1]]}的魔獸群` : A.n, days:A.days, D:A.dk ? Math.round((ds ? cellD(zz, ds[1]) * 1.3 : P) * rand(A.dk[0], A.dk[1])) : 0, z:zz, fame:Math.round(A.fame * .6 * m), gold:Math.round(A.gold * .6 * m * (1 + h.lv / 20)), share:.1, until:S.day + ri(6, 12) }); }
   $('dQuest').classList.add('on');
 }
 // 他對排程第一項的反應：照做、談判、拒絕、睡過頭
@@ -1725,9 +1749,9 @@ function dutyTick(){ if (typeof cellTagAll === 'function') cellTagAll();
   // 升格考核
   const nx = rankOf() + 1;
   if (nx < RANKS.length && examLv(nx) && rankOk(nx) && (S.exam || 0) < nx && S.day >= (S.examCd || 0) && !S.agTasks.some(t => t.exam) && !S.queue.some(t => t.exam) && !(h.mission && h.mission.exam)) {
-    const z = Math.min(topZ(), bestSafeZone() + 1), Z = ZONES[z];
-    S.agTasks.push({ id:S.day * 100 + 77, ag:'exam', exam:nx, n:`升格考核：討伐${Z.n}的${ELITE_N[z]}`, days:2, D:Math.round(Math.max(zD(z) * .9, power(h) * rand(.95, 1.15))), z, fame:30 + nx * 15, gold:600 + nx * 300, share:.2, until:S.day + 12 });
-    if (!offline) { ev('warn', '升格考核', `公會通知：要升格「${RANKS[nx][1]}」，必須先通過考核任務（12 個月內）`); $('dQuest').classList.add('on'); }
+    const [z, ec] = EXAM_AT[Math.min(nx, EXAM_AT.length - 1)]; if (zoneOpen(z) && cellOpen(z) >= ec) {   // v20.40：每一級指定考核地點（越高越深；升新銳考荒地深處，考過剛好開礦坑），那層還沒開就先不出
+    S.agTasks.push({ id:S.day * 100 + 77, ag:'exam', exam:nx, cell:ec, n:`升格考核：討伐${CELL_N[z][ec]}的${ELITE_N[z]}`, days:2, D:Math.round(cellD(z, ec) * 1.1), z, fame:30 + nx * 15, gold:600 + nx * 300, share:.2, until:S.day + 12 });
+    if (!offline) { ev('warn', '升格考核', `公會通知：要升格「${RANKS[nx][1]}」，必須先通過考核任務（12 個月內）`); $('dQuest').classList.add('on'); } }
   }
   quotaYear(mo);
   // 代言合約：結算與邀約
@@ -2118,9 +2142,9 @@ function wishTick(){
   } else if (S.day >= w.until) {
     adj('mood', -12); adj('trust', -6);
     ev('warn', '心願落空', `${h.name}一直想「${w.n}」，最後還是沒能實現`); remember('wishFail', { n:w.n });
-    if (w.k === 'boss' && (h.trait === 'brave' || h.trait === 'hot') && !h.bossKill && bossOpen(h) && !offline && chance(.5)) {
+    if (w.k === 'boss' && (h.trait === 'brave' || h.trait === 'hot') && !h.bossKill && bossOpen(h) && cellOpen(2) >= 3 && !offline && chance(.5)) {
       say('你不讓我去，我就自己去！'); logLife(`瞞著經紀人獨自挑戰${BOSS.n}`);
-      h.act = 'mission'; h.mission = { n:'獨自挑戰' + BOSS.n, z:2, D:BOSS.D, days:1, reward:BOSS.reward, boss:true, d0:S.day }; h.actDays = 1; preRoll(h);
+      h.act = 'mission'; h.mission = { n:'獨自挑戰' + BOSS.n, z:2, cell:3, D:BOSS.D, days:1, reward:BOSS.reward, boss:true, d0:S.day }; h.actDays = 1; preRoll(h);
     } else if (!offline) say(L('wishFail'));
     h.wish = null; h.nextWish = ri(8, 14);
   }
