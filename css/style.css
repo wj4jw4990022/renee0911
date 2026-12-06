@@ -1784,5 +1784,5 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .mcats button.g { background:#a8c8f0; color:#3f2631; text-shadow:none; }
 #app .sb .mgw { padding:10px; } #app .sb .mgrid { gap:8px; }
 #app .sb .mcl { border:3px solid #3f2631; border-image:none; border-radius:4px; background:#fde8cf; box-shadow:0 3px 0 #a8949a; } #app .sb .mcl.e { opacity:1; background:#ece2bf; box-shadow:none; }
-#app .sb .mcn { right:-5px; bottom:-7px; padding:0 5px; font-size:11px; font-weight:normal; line-height:13px; color:#3f2631; background:#fffdf7; border:2px solid #3f2631; border-radius:4px; }
+#app .sb .mcn { right:-6px; bottom:-6px; min-width:46%; box-sizing:border-box; text-align:center; padding:1px 4px; font-size:11px; font-weight:normal; line-height:12px; color:#3f2631; background:#fffdf7; border:2px solid #3f2631; border-radius:6px; box-shadow:0 2px 0 #a8949a; }
 #app .sb .mnote.wk { background:#fff6c8; color:#8a5a3c; font-size:12px; line-height:1.9; padding:6px 10px; }
