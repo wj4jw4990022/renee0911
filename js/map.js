@@ -1845,6 +1845,7 @@ function resolveMission(){
   if ((o.rookie || o.defW) && typeof ev10After === 'function') ev10After(h, o, o.win != null ? !!o.win : S.fame > f0);   // v19.9：跑業務找來的案子做完
   if (o.tired) dayOutTired(h, o);   // v18.7：白天打怪打太累，晚上的工作出錯
   if (o.team && typeof teamAfter === 'function') try { teamAfter(o, h, h.wallet - w0, o.win != null ? !!o.win : S.fame >= f0); } catch (e) { console.error(e); }   // v17.102：組隊
+  if (o.n && typeof qDoneAdd === 'function') try { qDoneAdd(h, o, o.win != null ? !!o.win : S.fame >= f0, S.gold - g0, S.fame - f0); } catch (e) { console.error(e); }   // v20.25：已完成／結案紀錄
   if (!live || H() !== h) return;
   const ok = o.win != null ? !!o.win : S.fame >= f0, hurt = h.bedDays > 0 || h.act === 'bed';
   RES = { t:performance.now(), ok, n:o.n || '', gold:S.gold - g0, fame:S.fame - f0, lv:h.lv > lv0, hurt };

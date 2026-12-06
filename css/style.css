@@ -2012,3 +2012,24 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app #sheet .mbk { margin-right:8px; padding:3px 8px; font-size:13px; background:#fde8cf; border:2px solid #3f2631; border-image:none; border-radius:6px; box-shadow:none; clip-path:none; }
 #app .clsc .clsr { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:6px; } #app .clsc .clsr > span { display:flex; flex-direction:column; gap:2px; }
 #app .clsc .clsr button { padding:4px 10px; font-size:14px; background:#fde8cf; }
+/* v20.25：選單補的新分支（tabs8.js） */
+.t8r { display:flex; align-items:center; gap:10px; width:100%; text-align:left; margin-bottom:6px; }
+.t8m { flex:1; min-width:0; display:flex; flex-direction:column; }
+.t8m small { margin-top:2px; }
+.t8v { display:flex; flex-direction:column; align-items:flex-end; white-space:nowrap; }
+.t8r > button { display:flex; flex-direction:column; align-items:center; min-width:64px; }
+.t8e { text-align:center; padding:14px 10px; }
+.t8s { display:flex; align-items:center; justify-content:space-around; gap:8px; margin-bottom:8px; }
+.t8s span { display:flex; flex-direction:column; align-items:center; }
+.t8p { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin-bottom:6px; }
+.t8pc { display:flex; flex-direction:column; align-items:center; gap:4px; text-align:center; padding:10px 6px; }
+.t8pc.on { background:#fde8cf; border-color:#3f2631; box-shadow:inset 0 0 0 2px #f8c844; }
+.t8z { flex-wrap:wrap; }
+.t8w { background:#fbe3e3; }
+.t8l div { display:flex; gap:10px; padding:3px 0; }
+.t8lk { display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center; padding:18px 12px; }
+.t8ug { margin-bottom:8px; }
+.t8ib { position:relative; display:block; height:12px; margin:8px 0 6px; }
+.t8ib i { background:#d0505a; }
+.t8ib em { position:absolute; top:-2px; bottom:-2px; width:2px; background:#3f2631; }
+.t8q { width:100%; margin-top:8px; }

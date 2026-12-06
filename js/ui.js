@@ -1090,15 +1090,15 @@ const MB = {
   equip:{ g:0, n:'裝備', ic:'戰力', tabs:[['hero', 'gear', '身上裝備'], ['hero', 'care', '照顧用品']] },
   ppl:{ g:0, n:'人際', ic:'人際', tabs:[['hero', 'ppl', '身邊的人'], ['hero', 'ledger', '人情帳'], ['hero', 'pplall', '全部名冊']] },
   mem:{ g:0, n:'回憶', ic:'生平', tabs:[['hero', 'album', '相簿'], ['hero', 'promise', '約定本'], ['hero', 'mem', '回憶']] },
-  q:{ g:1, n:'委託', ic:'任務', tabs:[['quest', 'q', '委託']] },
-  sch:{ g:1, n:'排程', ic:'排程', tabs:[['quest', 'sch', '排程']] },
-  biz:{ g:1, n:'交際', ic:'互動', tabs:[['quest', 'biz', '跑業務']] },
-  book:{ g:1, n:'案件簿', ic:'說明書', tabs:[['quest', 'book', '線索板']] },
+  q:{ g:1, n:'委託', ic:'任務', tabs:[['quest', 'q', '可接的'], ['quest', 'run', '進行中'], ['quest', 'done', '已完成']] },
+  sch:{ g:1, n:'排程', ic:'排程', tabs:[['quest', 'sch', '本月排程'], ['quest', 'pol', '方針']] },
+  biz:{ g:1, n:'交際', ic:'互動', tabs:[['quest', 'biz', '跑業務'], ['quest', 'rv', '搶客人'], ['quest', 'ug', '地下門路']] },
+  book:{ g:1, n:'案件簿', ic:'說明書', tabs:[['quest', 'book', '線索板'], ['quest', 'closed', '結案紀錄']] },
   office:{ g:2, n:'事務所', ic:'事務所', tabs:[['office', 'fac9', '設施'], ['office', 'asst', '助理'], ['office', 'gens', '歷代'], ['office', 'news', '動態']] },
   fin:{ g:2, n:'財務', ic:'名聲', tabs:[['office', 'money', '收支'], ['office', 'fame', '名聲'], ['office', 'comp', '同業排名']] },
   ware:{ g:2, n:'倉庫', ic:'寶物', tabs:[['gear', 'mat', '素材'], ['gear', 'pot', '藥水'], ['gear', 'chest', '寶箱'], ['office', 'vault', '寶物庫']] },
   craft:{ g:2, n:'打造', ic:'鐵匠', tabs:[['gear', 'smith', '鐵匠'], ['gear', 'proc', '加工']] },
-  shop:{ g:3, n:'商店', ic:'金幣', tabs:[['gear', 'shop', '商店']] },
+  shop:{ g:3, n:'商店', ic:'金幣', tabs:[['gear', 'shop', '買東西'], ['gear', 'sell', '賣東西']] },
   cara:{ g:3, n:'商隊', ic:'商隊', tabs:[['hero', 'caravan', '商隊']], lock:() => !(S.mt && S.mt.caravan) ? '還沒開放' : '' },
   me:{ g:4, n:'我的資料', ic:'互動', tabs:[['agent', 'me', '經紀人']] },
   cls:{ g:4, n:'上課', ic:'經驗', tabs:[['agent', 'cls', '上課']] },
@@ -1120,7 +1120,7 @@ $('shB').addEventListener('click', e => { const b = e.target.closest('[data-mb]'
 $('shX').onclick = closeSheet;
 $('shHelp').onclick = e => { e.stopPropagation(); const h = H(); popAt($('shHelp'), `<b class="f16">怎麼玩</b><div class="f14" style="line-height:1.6">你是勇者的經紀人，不能直接操控${pron(h)}。設定方針、接委託、花錢、說話來影響${pron(h)}。${pron(h)}會累、會煩、會受傷、會逃跑，也可能死掉。死亡或退休後，選下一代繼續。</div><b class="f16">信任與提示</b><div class="f14" style="line-height:1.6">${pron(h)}越信任你，大事件的後果提示就說得越清楚：信任 40 以上看得到大方向，70 以上看得到實際機率。聊心事要信任 30 以上才有用。</div>`); };
 $('cap').onclick = () => { if (sheetT === 'hero') closeSheet(); else openSheet('hero', 'state'); };
-function openSheet(t, sb){ if (typeof closeHMenu === 'function') closeHMenu(); sheetT = t; if (t === 'office' && sb && !SUBS.office.some(x => x[0] === sb)) sb = { main:'money', comp:'fame', wall:'gens', news:'fame', art:'fac9' }[sb] || 'fac9'; /* v19.10：舊的事務所頁名對到新頁 */ if (t === 'quest' && ['ag', 'offer', 'due'].includes(sb)) { S.takeF = sb; sb = 'take'; } if (sb) sub[t] = sb; if (t === 'quest') $('dQuest').classList.remove('on'); if (t === 'office') $('dOffice').classList.remove('on'); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); mbK = t === 'menu' ? null : mbFind(t, sub[t] || (SUBS[t] ? SUBS[t][0][0] : '')); if ($('bMenuT')) $('bMenuT').textContent = '關閉'; document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', true)); renderSheet(); dockVars(); $('sheet').style.bottom = 'var(--navb)'; sheetMax(); $('sheet').classList.add('on'); }
+function openSheet(t, sb){ if (typeof closeHMenu === 'function') closeHMenu(); sheetT = t; if (t === 'office' && sb && !['comp', 'news'].includes(sb) && !SUBS.office.some(x => x[0] === sb)) sb = { main:'money', comp:'fame', wall:'gens', news:'fame', art:'fac9' }[sb] || 'fac9'; /* v19.10：舊的事務所頁名對到新頁 */ if (t === 'quest' && ['ag', 'offer', 'due'].includes(sb)) { S.takeF = sb; sb = 'take'; } if (sb) sub[t] = sb; if (t === 'quest') $('dQuest').classList.remove('on'); if (t === 'office') $('dOffice').classList.remove('on'); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); mbK = t === 'menu' ? null : mbFind(t, sub[t] || (SUBS[t] ? SUBS[t][0][0] : '')); if ($('bMenuT')) $('bMenuT').textContent = '關閉'; document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', true)); renderSheet(); dockVars(); $('sheet').style.bottom = 'var(--navb)'; sheetMax(); $('sheet').classList.add('on'); }
 // v19.89（開發者 12/6「打開會不見底端功能列」）：功能列浮在地圖上（z 9），面板（z 20）原本固定離底 60 點，會把功能列蓋掉 → 面板底邊直接貼在功能列上緣（量畫面上的位置，放大幾倍都對）
 function sheetDock(){ try { const sh = $('sheet'), A = $('app').getBoundingClientRect(), n = $('nav').getBoundingClientRect(); if (!n.height) return; sh.style.bottom = '0px'; const d0 = A.bottom - sh.getBoundingClientRect().bottom; sh.style.bottom = '100px'; const k = (A.bottom - sh.getBoundingClientRect().bottom - d0) / 100 || 1; let ty = 0; try { ty = new DOMMatrix(getComputedStyle(sh).transform).m42 || 0; } catch (e) {} sh.style.bottom = Math.max(0, (A.bottom - n.top - d0 - ty * k) / k) + 'px'; return k; } catch (e) {} return 0; }   // v19.90：量的時候面板可能還在往上滑（transform 往下推），要把那段扣掉，不然滑完會被推出畫面上方
 // v17.65：面板高度看內容，最高長到勇者卡下面（勇者卡一直看得到）
@@ -1330,7 +1330,8 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
   }
   if (sheetT === 'quest' && SS('q')) html += questListView(h);   // v19.8（K4-2a）
   if (sheetT === 'quest' && SS('biz')) html += bizView(h);   // v19.9（K4-2c 甲）
-  if (sheetT === 'quest' && SS('book')) html += clueView();   // v19.9（K4-2d 甲：線索板）
+  if (sheetT === 'quest' && SS('book')) html += clueView();
+  if (typeof tabs8 === 'function') html += tabs8(h);   // v20.25：選單補的新分支（tabs8.js）   // v19.9（K4-2d 甲：線索板）
   if (sheetT === 'menu') html += menuView();
   if (sheetT === 'agent') html += SS('cls') ? classView() : agentView();   // v19.9（經-4）
   if (sheetT === 'quest' && SS('sch')) {   // v17.66：排程和挑任務合成一頁（design/ui/草圖_任務.png）
@@ -1513,7 +1514,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v20.24</div>`;
+    html += `<div class="stFoot">勇者經紀人 v20.25</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });
@@ -1548,7 +1549,8 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
   B.querySelectorAll('[data-np]').forEach(b => b.onclick = e => { e.stopPropagation(); npcPop(b, b.dataset.np); });
   B.querySelectorAll('[data-hx]').forEach(b => b.onclick = () => { hexSel = b.dataset.hx; renderSheet(); });
   B.querySelectorAll('[data-b]').forEach(b => b.onclick = () => buy(b.dataset.b));
-  if (typeof bizBind === 'function') { bizBind(B); agentDraw(); }   // v19.9
+  if (typeof bizBind === 'function') { bizBind(B); agentDraw(); }
+  if (typeof tabs8Bind === 'function') tabs8Bind(B);   // v19.9
   if (typeof ofBind === 'function') ofBind(B);   // v19.10
   const pc = $('pcv'); if (pc) drawPortrait(pc);
   B.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { const k = b.dataset.up, l = S.office[k] || 0, c = officeCost(k, l); if (S.gold < c || l >= officeMax()) return; S.gold -= c; finAdd('office', -c); S.office[k] = l + 1; toast(`${OFFICE[k].n}升到 Lv${l + 1}`); renderAll(); });
