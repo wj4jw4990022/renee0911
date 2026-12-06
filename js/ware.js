@@ -53,11 +53,11 @@ function chestView(h){ S.ware = S.ware || []; const bag = (h.bag || []).length;
 function useCube(sl){ const h = H(), it = gearOf(h)[sl]; S.mat = S.mat || {}; if (!it || !(S.mat.cube > 0)) return; S.mat.cube--; if (!(S.mat.cube > 0)) delete S.mat.cube;
   const nw = mkItem(h, it.slot, it.z, it.c); it.x = nw.x; toast('附帶能力重新擲了一次'); renderAll(); save(); }
 // ---------- 商店（K4-4f 甲）：小級藥水、卷軸 +2%／+6%、禮物、便當；事務所付錢，買的東西放倉庫 ----------
-const SHOP = [['藥水', [['pot_h0', 20], ['pot_s0', 20], ['pot_m0', 25]]], ['卷軸', [['s0', 40], ['s1', 120]]], ['禮物、便當', [['gift_cake', 30], ['gift_wine', 60], ['gift_flower', 15], ['gift_bento', 20]]]];
+const SHOP = [['藥水', [['pot_h0', 20], ['pot_s0', 20], ['pot_m0', 25]]], ['強化卷軸', [['s0', 40], ['s1', 120]]], ['禮物、便當', [['gift_cake', 30], ['gift_wine', 60], ['gift_flower', 15], ['gift_bento', 20]]]];
 const GIFT_N = { gift_cake:'甜點禮盒', gift_wine:'好酒', gift_flower:'花束', gift_bento:'便當' };
 const shopImg = k => k === 'gift_wine' ? (typeof ART !== 'undefined' && ART.room && ART.room.mug ? `<canvas class="shw" data-room="mug" width="32" height="32"></canvas>` : '') : matImgTag(k, 32);
 function storeView(h){ const tao = typeof npc === 'function' ? S.npcs.find(n => n.alive && n.shop) : null;
-  return `<div class="pb ofc ckt" style="background-color:#fff6c8"><span class="prf">${tao ? pimg(tao) : (typeof faceOf === 'function' ? faceOf(null, '瑪莎') : IC('金幣', 2))}</span><div style="flex:1;text-align:center"><b class="f16">${tao ? esc(tao.title || '商店') + '的' + esc(tao.name) : '商店的瑪莎'}：「今天要買什麼呀？」</b><small>事務所付錢・買的東西放倉庫</small></div></div>
+  return `<div class="pb ns ofc ckt shtop"><span class="prf">${tao ? pimg(tao) : (typeof faceOf === 'function' ? faceOf(null, '瑪莎') : IC('金幣', 2))}</span><div style="flex:1;text-align:center"><b class="f16">${tao ? esc(tao.title || '商店') + '的' + esc(tao.name) : '商店的瑪莎'}：「今天要買什麼呀？」</b><small>事務所付錢・買的東西放倉庫</small></div></div>
     ${SHOP.map(([n, L]) => `<div class="pb ns shh">${n}</div><div class="shg">${L.map(([k, p]) => `<button class="pb ns shc2" data-b="sh_${k}" ${S.gold < p ? 'disabled' : ''}>${shopImg(k)}<small>${k.startsWith('pot_') ? potName(k[4], 0) : k.startsWith('gift_') ? GIFT_N[k] : SCR_N[+k.slice(1)]}</small><b>${p} 金</b></button>`).join('')}</div>`).join('')}`; }
 function shopBuy(k){ const L = SHOP.flatMap(x => x[1]), e = L.find(x => x[0] === k); if (!e || S.gold < e[1]) return; S.gold -= e[1]; finAdd('shop', -e[1]);
   if (k.startsWith('pot_')) potBox()[k] = (potBox()[k] || 0) + 1; else { S.mat = S.mat || {}; S.mat[k] = (S.mat[k] || 0) + 1; }

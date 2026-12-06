@@ -1845,3 +1845,10 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .prc .smz button { background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:6px; } #app .sb .prc .smz button.g { background:#a8c8f0; color:#3f2631; }
 #app .sb .prauto { background:#d8f0c8; } #app .sb .prauto b { font-weight:normal; } #app .sb .prauto .mu { color:#8a5a3c; }
 #app .sb .prauto button { background:#6cc060; color:#fff; border:3px solid #3f2631; border-image:none; border-radius:6px; min-width:64px; box-shadow:0 3px 0 #a8949a; } #app .sb .prauto button:disabled { background:#ece2bf; color:#8a5a3c; opacity:1; }
+#app .sb .prc .prh > img.ic { object-fit:contain; padding:6px; box-sizing:border-box; image-rendering:pixelated; }
+/* v20.06 倉庫 → 商店：照定案草圖 06-07 甲（瑪莎那塊淡黃深框、頭像大框；分類米色長條；商品白格深框、價錢黃色小牌） */
+#app .sb .shtop { background:#fff6c8; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; } #app .sb .shtop b { font-weight:normal; } #app .sb .shtop small { color:#8a5a3c; font-size:12px; }
+#app .sb .shtop .prf { width:52px; height:52px; flex:none; border:3px solid #3f2631; border-radius:4px; background:#f6c8a0; overflow:hidden; }
+#app .sb .shh { background:#e8dcb0; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; color:#3f2631; }
+#app .sb .shc2 { background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; padding:8px 4px 6px; gap:4px; } #app .sb .shc2:disabled { opacity:.6; }
+#app .sb .shc2 small { color:#3f2631; } #app .sb .shc2 b { align-self:stretch; background:#f8c844; border:2px solid #3f2631; border-radius:4px; font-weight:normal; font-size:12px; line-height:16px; margin:2px 2px 0; text-align:center; }
