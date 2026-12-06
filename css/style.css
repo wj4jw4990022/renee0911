@@ -1665,3 +1665,11 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #thea::before { content:''; position:absolute; inset:0; pointer-events:none; z-index:0; background:radial-gradient(ellipse 78% 62% at 50% 46%, rgba(26,15,10,0) 55%, rgba(26,15,10,.38) 82%, rgba(20,12,8,.7) 100%), linear-gradient(to bottom, rgba(26,15,10,.35), rgba(26,15,10,0) 14%); }
 #thea #thCv { z-index:0; }
 #thea::before, #thea::after { z-index:1; } #thea .thTop, #thea .thOpts, #thea .thSub { z-index:2; }
+
+/* v19.55（開發者 12/6 10:59、14:06）：最近一句改成最近三句，像 LINE：舊的在上、新的在最下面、每句換行看完整；經紀人的話靠右（名字在句子後面、小圖示在最右） */
+#app .cline { flex-direction:column; align-items:stretch; gap:4px; padding:5px 8px; }
+#app .cline .clr { display:flex; align-items:flex-start; gap:8px; width:100%; }
+#app .cline .clr .ct { white-space:normal; line-height:1.35; overflow:visible; text-overflow:clip; padding-top:4px; }
+#app .cline .clr.me .ct { text-align:right; }
+#app .cline .clr .cpad { width:32px; flex:none; }
+#app .cline .clr .cdot, #app .cline .clr .tri { margin-top:9px; }
