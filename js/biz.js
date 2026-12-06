@@ -235,25 +235,42 @@ function agWinUpd(){ let w = $('agwin'); const o = S && S.agOut;
     const bg = document.createElement('div'); bg.id = 'agbig'; bg.className = 'agbig'; bg.onclick = () => { S.agSwap = 0; agWinUpd(); }; $('mapw').appendChild(bg); }
   const h = H(), img = o.k === 'class' ? (o.sk === 'yan' ? 'temple' : o.sk === 'ren' ? 'tavern' : 'guild') : BIZ[o.k].img, F = BFRONT[img], left = dayTxt(Math.max(.5, o.back - bzNow()));
   const what = o.k === 'class' ? `上課：${AG_CLASS[o.sk]}` : `${BIZ[o.k].n}・${BIZ_ACT[o.a]}`, dark = o.k === 'under' ? ';filter:brightness(.6)' : '';
-  const me = `<div class="agsc"><img src="${F ? F[2] : ''}" alt="" style="image-rendering:pixelated${dark}"><canvas class="agme" width="64" height="24"></canvas></div>`;
+  const me = `<div class="agsc"><canvas class="agme" width="100" height="54"></canvas></div>`;   // v20.34（開發者「畫建築內部加上客戶」）：整格都是室內場景
   const he = `<div class="aghe"><b>${esc(h.name)}</b><small>${esc(($('act') && $('act').textContent) || '')}</small><small>體力 ${Math.round(h.sta)}・血量藥水 ${(h.pots || 0) + (h.potM || 0) + (h.potL || 0)}</small></div>`;
   w.hidden = false; const big = $('agbig'); big.hidden = !S.agSwap;
   const key = [o.k, o.a, left, S.agSwap, S.agSwap ? h.sta | 0 : 0, S.agSwap ? $('act') && $('act').textContent : ''].join('|'); if (w._k === key) return; w._k = key;
   w.innerHTML = S.agSwap ? `<span class="agwt">${esc(h.name)}</span>${he}<span class="agwf">點這裡換回來</span>` : `<span class="agwt">${esc(agName())}：${esc(what)}</span>${me}<span class="agwf">還要 ${left}回村</span>`;
   big.innerHTML = S.agSwap ? `<div class="agbt pb ns">${esc(agName())}在${o.k === 'class' ? '上課' : esc(BIZ[o.k].at)}・${esc(what)}，還要 ${left}回村</div>${me}` : '';
   agAnim(); }
-// v20.33（開發者選 B「經紀人的外出動畫」）：右下小窗會動：你從左邊走進來 → 停在門口跟客戶談（泡泡裡的點點）→ 談成開心一下（♪）；上課就站著聽（泡泡是書）；一輪 6 秒
+// v20.34（開發者「畫建築內部加上客戶」）：小窗是那個地方的室內（用勇者小窗格同一套房間圖），客戶站在右邊；
+//   你從左邊走進來 → 停在客戶前面談（泡泡輪流：客戶點點、你點點）→ 談成兩個人都開心（♪）；上課就站著聽老師講（泡泡是書）；一輪 6 秒
+function agRM(g, n, x, yb){ if (!ART.room || !ART.room[n]) return; const c = rideCanvas(n, 'room'); g.drawImage(c, Math.round(x), Math.round(yb) - c.height); }
+function agScene(g, o, t){ const k = o.k === 'class' ? 'c_' + (o.sk || '') : o.k, win = (x, y) => agRM(g, (typeof rNight === 'function' && rNight() ? 'win_n' : 'win_d'), x, y + 18);
+  if (k === 'guild' || k === 'c_' || (k.startsWith('c_') && !['c_yan', 'c_ren'].includes(k))) { agRM(g, 'bg_office', 0, 54); win(40, 6); return k === 'guild' ? 'patron' : null; }   // 公會（櫃檯小姐在背景圖裡）
+  if (k === 'c_yan') { agRM(g, 'bg_clinic', 0, 54); agRM(g, 'cross', 66, 22); win(82, 8); return 'doctor'; }   // 神殿上課：老師
+  if (k === 'c_ren') { agRM(g, 'bg_tavern', 0, 54); win(80, 8); agRM(g, 'barkeep', 22, 34); agRM(g, 'counter', 2, 48); return 'patron'; }   // 酒館上課
+  if (k === 'vil') { agRM(g, 'bg_house', 0, 54); win(74, 8); agRM(g, 'pic', 34, 22); agRM(g, 'table', 62, 48); return 'mom'; }   // 村民家裡
+  if (k === 'mer') { agRM(g, 'bg_private', 0, 54); agRM(g, 'crate', 8, 50); agRM(g, 'ctable', 40, 50); return 'patron'; }   // 商會：貨箱
+  if (k === 'noble') { agRM(g, 'bg_private', 0, 54); agRM(g, 'rug', 30, 52); agRM(g, 'lamp', 14, 41); return 'patron'; }   // 貴族：地毯、燈
+  if (k === 'out') { agRM(g, 'bg_camp', 0, 54); agRM(g, 'fire' + Math.floor(t / 250) % 3, 30, 50); return 'patron'; }   // 據點：營火
+  if (k === 'under') { agRM(g, 'bg_ug', 0, 54); agRM(g, 'ctable', 36, 50); return 'hooded'; }   // 地下：兜帽客
+  agRM(g, 'bg_office', 0, 54); return 'patron'; }
+function agBub(g, bx, by, kind, p){ g.fillStyle = '#3f2631'; g.fillRect(bx - 1, by - 1, 15, 10); g.fillStyle = '#fff'; g.fillRect(bx, by, 13, 8); g.fillRect(bx + 2, by + 8, 2, 2);
+  if (kind === 'book') { g.fillStyle = '#8a5a3c'; g.fillRect(bx + 3, by + 2, 3, 4); g.fillRect(bx + 7, by + 2, 3, 4); g.fillStyle = '#3f2631'; g.fillRect(bx + 6, by + 2, 1, 4); }
+  else if (kind === 'note') { g.fillStyle = '#d8402e'; g.fillRect(bx + 7, by + 1, 1, 5); g.fillRect(bx + 8, by + 1, 2, 1); g.fillRect(bx + 5, by + 5, 3, 2); }
+  else { g.fillStyle = '#3f2631'; const n = 1 + Math.floor(p / 400) % 3; for (let i = 0; i < n; i++) g.fillRect(bx + 3 + i * 3, by + 4, 2, 2); } }
 function agAnim(){ const o = S && S.agOut; if (!o) return; const t = performance.now(), p = t % 6000, cls = o.k === 'class';
   document.querySelectorAll('#agwin:not([hidden]) .agme, #agbig:not([hidden]) .agme').forEach(c => { try {
-    const g = c.getContext('2d'), W = c.width, Hh = c.height, walk = !cls && p < 2400, x = walk ? -8 + (p / 2400) * (W * .5 + 8) : W * .5;
-    g.imageSmoothingEnabled = false; g.clearRect(0, 0, W, Hh);
-    g.drawImage(kenCanvas(ME_LOOK, walk ? 'walk' : 'idle', walk ? Math.floor(t / 160) % 4 : 0, p > 5000 ? 'happy' : 'normal'), Math.round(x) - 24, Hh - 1 - KEN_FOOT, KEN_W, KEN_H);
-    if (walk) return; const bx = Math.round(x) + 7, by = 1;
-    g.fillStyle = '#3f2631'; g.fillRect(bx - 1, by - 1, 15, 10); g.fillStyle = '#fff'; g.fillRect(bx, by, 13, 8); g.fillRect(bx + 2, by + 8, 2, 2);
-    g.fillStyle = '#3f2631';
-    if (cls) { g.fillStyle = '#8a5a3c'; g.fillRect(bx + 3, by + 2, 3, 4); g.fillRect(bx + 7, by + 2, 3, 4); g.fillStyle = '#3f2631'; g.fillRect(bx + 6, by + 2, 1, 4); }
-    else if (p > 5000) { g.fillStyle = '#d8402e'; g.fillRect(bx + 7, by + 1, 1, 5); g.fillRect(bx + 8, by + 1, 2, 1); g.fillRect(bx + 5, by + 5, 3, 2); }
-    else { const n = 1 + Math.floor((p - 2400) / 400) % 3; for (let i = 0; i < n; i++) g.fillRect(bx + 3 + i * 3, by + 4, 2, 2); }
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 100, 54);
+    const who = agScene(g, o, t), cx = 72;
+    if (who) agRM(g, who, cx, who === 'hooded' ? 46 : 47);
+    const walk = !cls && p < 2400, x = walk ? -10 + (p / 2400) * 62 : 52;
+    g.drawImage(kenCanvas(ME_LOOK, walk ? 'walk' : 'idle', walk ? Math.floor(t / 160) % 4 : 0, p > 5000 ? 'happy' : 'normal'), Math.round(x) - 24, 48 - KEN_FOOT, KEN_W, KEN_H);
+    if (walk) return;
+    if (cls) { agBub(g, Math.round(x) - 6, 14, 'book', p); return; }
+    if (p > 5000) { agBub(g, Math.round(x) - 6, 14, 'note', p); if (who) agBub(g, cx + 2, 10, 'note', p); }
+    else if (Math.floor((p - 2400) / 1300) % 2 === 0) { if (who) agBub(g, cx + 2, 10, 'dots', p); }
+    else agBub(g, Math.round(x) - 6, 14, 'dots', p);
   } catch (e) {} }); }
 setInterval(() => { try { agAnim(); } catch (e) {} }, 120);
 setInterval(() => { try { if (S) agWinUpd(); } catch (e) {} }, 1000);
