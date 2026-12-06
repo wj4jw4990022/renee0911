@@ -232,7 +232,7 @@ function agWinUpd(){ let w = $('agwin'); const o = S && S.agOut;
   const what = o.k === 'class' ? `上課：${AG_CLASS[o.sk]}` : `${BIZ[o.k].n}・${BIZ_ACT[o.a]}`, dark = o.k === 'under' ? ';filter:brightness(.6)' : '';
   const me = `<div class="agsc"><img src="${F ? F[2] : ''}" alt="" style="image-rendering:pixelated${dark}"><canvas class="agme" width="32" height="32"></canvas></div>`;
   const he = `<div class="aghe"><b>${esc(h.name)}</b><small>${esc(($('act') && $('act').textContent) || '')}</small><small>體力 ${Math.round(h.sta)}・血量藥水 ${(h.pots || 0) + (h.potM || 0) + (h.potL || 0)}</small></div>`;
-  w.hidden = false; const big = $('agbig'); big.hidden = !S.agSwap;
+  const wasH = w.hidden || !w._k; w.hidden = false; if (wasH) try { dockVars(); } catch (e) {} const big = $('agbig'); big.hidden = !S.agSwap;
   const key = [o.k, o.a, left, S.agSwap, S.agSwap ? h.sta | 0 : 0, S.agSwap ? $('act') && $('act').textContent : ''].join('|'); if (w._k === key) return; w._k = key;
   w.innerHTML = S.agSwap ? `<span class="agwt">${esc(h.name)}</span>${he}<span class="agwf">點這裡換回來</span>` : `<span class="agwt">${esc(agName())}：${esc(what)}</span>${me}<span class="agwf">還要 ${left}回村</span>`;
   big.innerHTML = S.agSwap ? `<div class="agbt pb ns">${esc(agName())}在${o.k === 'class' ? '上課' : esc(BIZ[o.k].at)}・${esc(what)}，還要 ${left}回村</div>${me}` : '';

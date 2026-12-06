@@ -254,7 +254,7 @@ function dockVars(){ try { const A = $('app').getBoundingClientRect(), n = $('na
   if (ap.classList.contains('chatx')) { ch.style.bottom = ''; ch.style.maxHeight = ''; ['caps', 'hcard'].forEach(id => { const e = $(id) || document.querySelector('#app .' + id); if (e) e.style.bottom = ''; }); return; }
   const k = stick(ch, A.bottom - n.top + 6) || 1; dockCap(k);
   const c = ch.getBoundingClientRect(); if (c.height) { R.setProperty('--chb', Math.max(0, A.bottom - c.top) + 'px'); DOCKPX = Math.max(0, A.bottom - c.top);
-    stick($('caps'), A.bottom - c.top + 6); stick(document.querySelector('#app .hcard'), A.bottom - c.top + 8); } } catch (e) {} }
+    stick($('caps'), A.bottom - c.top + 6); stick(document.querySelector('#app .hcard'), A.bottom - c.top + 8); stick($('agwin'), A.bottom - c.top + 52); } } catch (e) {} }   // v20.19：右下小窗也貼在對話框上面（原本被對話框蓋住）
 // 對話框最高到勇者腳下：量勇者現在畫在畫面哪裡，對話框太高就從上面裁掉（舊的話往上捲走），不蓋住勇者
 function dockCap(k){ const ch = $('chat'); if (!ch || $('app').classList.contains('chatx')) return; const n = $('nav').getBoundingClientRect(); let lim = '';
   if (typeof HERO_SCR !== 'undefined' && HERO_SCR && performance.now() - HERO_SCR.at < 2000 && cv.width) { const r = cv.getBoundingClientRect(), f = r.height / cv.height, y = r.top + (HERO_SCR.y + HERO_SCR.r * .9) * f, room = n.top - 6 - y - 6;
@@ -1462,7 +1462,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v20.18</div>`;
+    html += `<div class="stFoot">勇者經紀人 v20.19</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });

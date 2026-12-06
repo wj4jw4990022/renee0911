@@ -2514,9 +2514,10 @@ function pipHit(){ if (!PIP.shown) return false; if (PIP.ep) PIP.ep = null; else
 function pipBox(now){
   if (PIP.box && now - PIP.boxT < 500) return PIP.box;
   let top = 8, bot = SH - 8;
-  try { const r = cv.getBoundingClientRect(), u = 360 / r.width, cap = $('cap'), act = document.querySelector('#mapw .act');
-    if (cap) { const q = cap.getBoundingClientRect(); if (q.height) top = Math.max(top, (q.bottom - r.top) * u + 6); }
-    if (act) { const q = act.getBoundingClientRect(); if (q.height) bot = Math.min(bot, (q.top - r.top) * u - 6); } } catch (e) {}
+  // v20.19：狀態列搬到左上角名牌下面了，原本拿它當下緣，小窗被擠到最上面 → 上緣避開名牌和狀態列，下緣用「回村子」按鈕／對話框
+  try { const r = cv.getBoundingClientRect(), u = 360 / r.width;
+    ['cap', 'actRow'].forEach(id => { const e = $(id); if (!e) return; const q = e.getBoundingClientRect(); if (q.height) top = Math.max(top, (q.bottom - r.top) * u + 6); });
+    ['caps', 'chat'].forEach(id => { const e = $(id); if (!e || !e.getClientRects().length) return; const q = e.getBoundingClientRect(); if (q.height && q.top > r.top) bot = Math.min(bot, (q.top - r.top) * u - 6); }); } catch (e) {}
   const k = Math.max(.5, Math.min(1, (bot - top) / 136, 340 / 206));
   PIP.box = { k, cy:(top + bot) / 2 }; PIP.boxT = now; return PIP.box;
 }
