@@ -50,7 +50,7 @@ function pplPop(h, id){ const n = npc(id); if (!n || !n.alive) return; const [c]
 // ---------- 勇者 → 相簿：像翻真的相簿，一頁 6 張 ----------
 let ALBP = null;
 const albWhen = d => `第 ${Math.floor(d / 12) + 1} 年 ${['冬', '冬', '春', '春', '春', '夏', '夏', '夏', '秋', '秋', '秋', '冬'][d % 12]}`;
-const albList = h => (typeof albLoad === 'function' ? albLoad() : []).filter(p => p.g === (h.gen || S.gen));
+const albList = h => (typeof albLoad === 'function' ? albLoad() : []).filter(p => p.g === (h.gen || S.gen) && (p.sc == null ? !(typeof DAILY_SHOT !== 'undefined' && DAILY_SHOT.includes(p.t)) : p.sc >= 3));   // v19.96：只顯示大事；舊照片沒記分數的，把日常照（DAILY_SHOT）藏起來
 function albumView(h){ const L = albList(h), pages = Math.max(1, Math.ceil(L.length / 6)); if (ALBP == null || ALBP >= pages) ALBP = pages - 1;
   const pg = L.slice(ALBP * 6, ALBP * 6 + 6);
   return `<div class="pb ns ofc albg">${pg.map((p, i) => `<button class="pb ns alc" data-b="al_v_${ALBP * 6 + i}">${p.img ? `<img src="${p.img}" alt="">` : `<span class="alph">${pimg(h)}</span>`}<b>${esc(p.t || '')}</b><small>${albWhen(p.d || 0)}</small></button>`).join('') || `<div class="alnone">還沒有照片。重要的時刻會自己記下來</div>`}</div>

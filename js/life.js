@@ -655,8 +655,8 @@ function shotTry(txt, score){
   const img = snapNow(); if (!img) return; const h = H(), z = h.zone >= 0 && ZONES[h.zone] ? ZONES[h.zone].n : '村子'; S.mShot = { day:S.day, score, txt:String(txt).slice(0, 40), img, z };   // v19.94：多記在哪（相簿放大小卡用）
 }
 function albMonth(h){   // 月初：把上個月的照片收進相簿
-  const m = S.mShot; S.mShot = null; if (!m || !m.img || m.day !== S.day - 1) return;
-  albLoad().push({ g:h.gen || S.gen, d:m.day, age:Math.floor(h.age), t:m.txt, img:m.img, nm:h.name, z:m.z }); albSave();
+  const m = S.mShot; S.mShot = null; if (!m || !m.img || m.day !== S.day - 1 || (m.score || 0) < 3) return;   // v19.96（開發者 12/6「相簿只放重要的事情」）：只收大事（晉升、魔王、精英怪、武鬥大會、結婚、求婚、噩耗、重傷、防衛戰、賽馬大會、成就），日常和小事不收
+  albLoad().push({ g:h.gen || S.gen, d:m.day, age:Math.floor(h.age), t:m.txt, img:m.img, nm:h.name, z:m.z, sc:m.score }); albSave();
 }
 function albumView(h){
   const xs = albLoad().filter(p => p.g === (h.gen || S.gen)).slice().reverse();
