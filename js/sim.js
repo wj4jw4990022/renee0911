@@ -816,7 +816,7 @@ const Q_KPM = 12;
 const EXAM_AT = [[0, 0], [0, 3], [2, 3], [3, 3], [4, 1], [4, 2], [4, 3], [5, 1], [5, 2], [5, 3], [5, 3], [6, 1], [6, 2], [6, 3]];
 function layerGold(z, c){ const M = MON2[z]; return CELL_MIX[c].reduce((a, p, t) => { const i = M.findIndex(r => r[1] === ['弱', '普通', '偏強', '強敵'][t]); return a + p * (i >= 0 ? M[i][7] : 0); }, 0) * MON_HPX * BAL_GOLD * Q_KPM; }
 // 挑一層：照戰力比（lo～hi）挑最深的；沒有就挑最接近的
-function pickCell(P, lo, hi, used){ const L = openCells().map(([z, c]) => [z, c, P / cellD(z, c)]); let ok = L.filter(x => x[2] >= lo && x[2] <= hi);
+function qPickCell(P, lo, hi, used){ const L = openCells().map(([z, c]) => [z, c, P / cellD(z, c)]); let ok = L.filter(x => x[2] >= lo && x[2] <= hi);
   if (!ok.length) ok = L.filter(x => x[2] >= lo).slice(-1); if (!ok.length) ok = [L.sort((a, b) => b[2] - a[2])[0]];
   const fr = ok.filter(x => !used.includes(x[0] + '_' + x[1])); const x = (fr.length ? fr : ok)[Math.floor(Math.random() * Math.min(2, (fr.length ? fr : ok).length)) + Math.max(0, (fr.length ? fr : ok).length - 2)] || ok[ok.length - 1]; return [x[0], x[1]]; }
 function layerOffer(z, c, id, tier, rk){ const nmUsed = S.offers.map(x => x.n), L = Q_LAYER[z][c], fr = L.filter(x => !nmUsed.includes(x)), nm = pick(fr.length ? fr : L), days = z === 0 ? ri(1, 2) : z === 1 ? ri(1, 3) : ri(2, 4), D = cellD(z, c) * rand(.92, 1.08);
@@ -837,8 +837,8 @@ function refreshOffers(){
     const used = S.offers.map(x => x.n), fr = NAMES[z].filter(x => !used.includes(x)), nm = pick(fr.length ? fr : NAMES[z]);
     S.offers.push({ id:S.day * 10 + i, z, n:nm, D:Math.max(1, Math.round(D)), days:z === 0 ? ri(1, 2) : z === 1 ? ri(1, 3) : ri(2, 4), reward:Math.round(qRew(z) * Z.gold * 12 * clamp(k, .5, 4) * ri(2, 4) / 2 * rk), tier }); };   // v18.20：草原 1～2 個月、森林 1～3（原本 2～3）
   const usedC = [];   // v20.40：綁層、難度照那層的怪（4 成一定打得過＝戰力是那層 1.35 倍以上；2 成有風險＝0.9～1.25 倍）
-  for (let i = 0; i < nSafe; i++) { const [z, c] = pickCell(P, 1.35, 9, usedC); usedC.push(z + '_' + c); S.offers.push(layerOffer(z, c, S.day * 10 + i, 'safe', rk)); }
-  for (let i = 0; i < nHi; i++) { const [z, c] = pickCell(P, .9, 1.25, usedC); usedC.push(z + '_' + c); S.offers.push(layerOffer(z, c, S.day * 10 + nSafe + i, 'hi', rk)); }
+  for (let i = 0; i < nSafe; i++) { const [z, c] = qPickCell(P, 1.35, 9, usedC); usedC.push(z + '_' + c); S.offers.push(layerOffer(z, c, S.day * 10 + i, 'safe', rk)); }
+  for (let i = 0; i < nHi; i++) { const [z, c] = qPickCell(P, .9, 1.25, usedC); usedC.push(z + '_' + c); S.offers.push(layerOffer(z, c, S.day * 10 + nSafe + i, 'hi', rk)); }
   zs.length = 0; S.offers.forEach(o => zs.push(o.z));
   { const hc = openCells().filter(([z, c]) => c >= 2 && zs.includes(z)); if (hc.length && chance(.35)) { const [z, c] = pick(hc), k = rand(1.9, 2.4), days = ri(2, 3);   // v18.20：很困難的委託；v20.40：只出在第三層（第一個名字）和深處（第二個）
     S.offers.push({ id:S.day * 10 + 3.5, z, cell:c, n:'困難委託：' + HARD[z][c === 2 ? 0 : 1], D:Math.round(cellD(z, c) * k), days, reward:Math.round(layerGold(z, c) * days * 2 * 2.6 * rk), hard:1 }); } }
@@ -857,7 +857,7 @@ function refreshOffers(){
 }
 // v18.33（12/1 開發者「陪他去」D）：不陪他、你在事務所加班「多找一個委託」：照一般委託的算法多加一件
 function offerOne(){ const z = Math.min(topZ(), bestSafeZone() + ri(0, 1)), Z = ZONES[z], k = rand(.9, 1.5), rk = (1 + rkx() * .25) * (isFr('guild') ? 1.1 : 1) * (S.priceWar > S.day ? .8 : 1);
-  const [z1, c1] = pickCell(power(H()), 1.35, 9, []), o = layerOffer(z1, c1, S.day * 10 + 7 + (S.offers.length % 10) / 10, 'safe', rk);   // v20.40：綁層
+  const [z1, c1] = qPickCell(power(H()), 1.35, 9, []), o = layerOffer(z1, c1, S.day * 10 + 7 + (S.offers.length % 10) / 10, 'safe', rk);   // v20.40：綁層
   S.offers.push(o); $('dQuest').classList.add('on'); return o; }
 let mHold = 0, mTimer = null, mOffer = null, mComp = null, mIn = null;   // v20.30：mIn＝在選單「委託 › 可接的」裡面打開的出發前（不另外跳視窗）
 const mRoot = () => (mIn && $('mIn')) || $('mBox');
