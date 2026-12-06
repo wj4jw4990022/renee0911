@@ -22,7 +22,7 @@ function forkWay(h){ if (layY(h.y) !== 0 || (h.leg && h.leg.mode === 'tele')) re
   const ex = entX(gh); if (h.x - ex > 1.5) return [ex, y]; forkJump(h, forkX(gh)); return [h.x, h.y]; }
 // 畫面：小路上的他淡出、新地方的他淡入（map.js 畫勇者前呼叫；回傳他自己要乘的透明度）
 function forkFx(h, now){ const F = FORKFX; if (!F) return 1; const a = (now - F.t) / 700; if (a < 0 || a >= 1) { FORKFX = null; return 1; }
-  const al = ctx.globalAlpha; ctx.globalAlpha = al * (1 - a); try { drawSprite(ctx, h, Math.round(F.x + (F.up ? 0 : -4 * a)), Math.round(F.y - (F.up ? 12 * a : 0)), false, now, { moving:true, left:!F.up }); } catch (e) {} ctx.globalAlpha = al; return a; }
+  const al = ctx.globalAlpha; ctx.globalAlpha = al * (1 - a); try { drawSprite(ctx, h, Math.round(F.x + (F.up ? 30 * a : -4 * a)), Math.round(F.y - (F.up ? 20 * a : 0)), false, now, { moving:true, left:!F.up });   /* v19.62：沿著斜的岔路往右上走遠 */ } catch (e) {} ctx.globalAlpha = al; return a; }
 function layWay(h){ const Lh = layY(h.y), zt = routeOf(h.tx), zh = routeOf(h.x); let Lt = layY(h.ty);
   if (zh < 0 || (Lh === 0 && Lt === 0)) return null;
   if (zt !== zh) Lt = 0; if (Lh === Lt) return null;
@@ -96,11 +96,11 @@ function drawUnder(z, now, L, R){ const Z = ZONES[z], [xr0, , x1] = Z.rect0, x0 
   // v19.60（開發者 14:30「農田也不一樣」→ 照草圖 02-03／down.py）：安全點＝平地上一塊翻過的土、一排小芽、前面一道 Kenney 低柵欄（不再用有木框的菜園圖）
   const herb = x => { const sp = rideCanvas('sprout', 'wild'), fc = rideCanvas('fence', 'wild'); ctx.fillStyle = '#966e46'; ctx.fillRect(Math.round(x), gb - 4, 78, 6); for (let k = 0; k < 6; k++) ctx.drawImage(sp, Math.round(x + 2 + k * 12), gb - 2 - sp.height); ctx.drawImage(fc, Math.round(x - 1), gb + 2 - fc.height); };
   if (x0 < R && x0 + 260 > L) { let x = x0 + 2; if (OUTPOST[z]) x += put(OUTPOST[z], x) + 8; if (z) herb(x); }   /* 草原入口照草圖 02-05 不放草藥田 */
-  if (z === 0) Object.keys(FORKK).forEach(k => { const x = Math.round(forkX(k)), G0 = gl(0) - 1, bc = rideCanvas('bush', 'wild'), sg = rideCanvas('sign', 'wild');   // v19.61（照草圖 02-05）：往畫面上方遠處的小土路（下寬上窄、外框）、路的盡頭兩邊各一叢草、右邊一塊木牌
-    ctx.fillStyle = '#c49c68'; ctx.beginPath(); ctx.moveTo(x - 9, G0); ctx.lineTo(x + 9, G0); ctx.lineTo(x + 3, G0 - 34); ctx.lineTo(x - 3, G0 - 34); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = WC.ol; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 9, G0); ctx.lineTo(x - 3, G0 - 34); ctx.moveTo(x + 9, G0); ctx.lineTo(x + 3, G0 - 34); ctx.stroke();
-    ctx.drawImage(bc, x - 16 - 8, G0 - 38); ctx.drawImage(bc, x + 16 - 8, G0 - 38); ctx.drawImage(sg, x + 10, G0 + 2 - sg.height);
-    nameTag(ctx, '往' + FORK_N[k], x, G0 - 42, 'npc'); }); }
+  if (z === 0) Object.keys(FORKK).forEach(k => { const x = Math.round(forkX(k)), G0 = gl(0) - 1, x1 = x + 48, y1 = G0 - 34, bc = rideCanvas('bush', 'wild'), sg = rideCanvas('sign', 'wild');   // v19.62（開發者 15:29「岔路要直接從大路往右邊分出去」，草圖 草圖_草原岔路往右分）：從大路上緣往右上斜著伸向遠處、越遠越窄；盡頭兩邊各一叢草；木牌立在岔口左邊
+    ctx.fillStyle = '#c49c68'; ctx.beginPath(); ctx.moveTo(x - 6, G0); ctx.lineTo(x + 14, G0); ctx.lineTo(x1 + 3, y1); ctx.lineTo(x1 - 2, y1); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = WC.ol; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 6, G0); ctx.lineTo(x1 - 2, y1); ctx.moveTo(x + 14, G0); ctx.lineTo(x1 + 3, y1); ctx.stroke();
+    ctx.drawImage(bc, x1 - 30, y1 - 2); ctx.drawImage(bc, x1 + 8, y1 - 2); ctx.drawImage(sg, x - 20, G0 + 2 - sg.height);
+    nameTag(ctx, '往' + FORK_N[k], x1, y1 - 6, 'npc'); }); }
 // ---------- v19.16 據點（A3-4）：過夜、小攤（貴兩成）、委託板 ----------
 const postZ = h => { if (h && h.act === 'post') return h.postZ || 0; const m = h && h.act === 'mission' && h.mission; return m && m.z >= 1 && OUTPOST[m.z] ? m.z : 0; };
 const postSleep = h => { if (!postZ(h)) return false; const hr = hourOf(); return (h.act === 'post' ? hr >= 19.5 : mPhase(h) === 'camp' && hr >= 21) || hr < 6.5; };   // 晚上進據點睡
