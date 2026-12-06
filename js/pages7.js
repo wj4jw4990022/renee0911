@@ -2,7 +2,7 @@
 'use strict';
 const sq10 = (v, c) => `<span class="sq10">${Array.from({ length:10 }, (_, i) => `<i class="${i < Math.round(v / 10) ? 'on' : ''}" style="${i < Math.round(v / 10) ? `background:${c}` : ''}"></i>`).join('')}</span>`;
 // ---------- 勇者 → 檔案：一個畫面放完，細節點了跳小卡；框裡的字置中 ----------
-function heroFileView(h){ const need = typeof expNeed === 'function' ? expNeed(h.lv) : 100, yrs = Math.floor((S.day - (h.joined ?? h.born)) / 12) + 1, km = S.day - h.born;
+function heroFileView(h){ if (hfOn()) return hfInView(h); const need = typeof expNeed === 'function' ? expNeed(h.lv) : 100, yrs = Math.floor((S.day - (h.joined ?? h.born)) / 12) + 1, km = S.day - h.born;
   const okHex = k => km >= HEX_REVEAL[k] || (k === 'H' && h.revealed) || (h.hexEarly || []).includes(k), seen = Object.keys(HEX).filter(okHex).length;
   const titles = Object.keys(S.ach || {}).length, hurt = h.bedDays > 0 ? `養傷中（還要 ${h.bedDays} 個月）` : h.health < 50 ? '身體不太好' : '沒事', scar = (h.perks || []).filter(p => PERKS[p] && PERKS[p].bad).map(p => PERKS[p].n);
   const w = h.wish ? `${h.wish.n}${h.wish.t ? `（${Math.min(h.wish.p || 0, h.wish.t)}／${h.wish.t}）` : ''}` : '還沒有';
@@ -11,6 +11,18 @@ function heroFileView(h){ const need = typeof expNeed === 'function' ? expNeed(h
     <div class="pb ns ofc hf2"><div><div class="hfr"><span>體力</span>${sq10(h.sta, '#3c8c46')}</div><div class="hfr"><span>健康</span>${sq10(h.health, '#4a6a8a')}</div><div class="hfr"><span>傷病</span><b>${hurt}${scar.length ? `（舊傷：${scar.join('、')}）` : ''}</b></div></div><div class="hfl"><small>最近</small><b>${h.stress >= 40 ? stressTxt(h) : moodTxt(h)}</b></div></div>
     <div class="pb ns ofc hf3">${[[`${h.name}怎麼看你`, trustTxt(h).replace(h.name, '')], ['心願', w], ['個性', `${TRAITS[h.trait].n}（主）・${TRAITS[h.trait2].n}（副）`], ['人生目標', goal], ['特點', (h.perks || []).filter(p => PERKS[p] && !PERKS[p].bad).map(p => PERKS[p].n).join('・') || '沒有']].map(([a, b]) => `<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div>
     <div class="hf4"><button class="pb ns" data-b="hf_pw"><b>戰力 ${fmt(Math.round(power(h)))}</b><small>九種能力 ›</small></button><button class="pb ns" data-b="hf_hex"><b>內在 ${seen}/6</b><small>看出來的 ›</small></button><button class="pb ns" data-b="hf_ttl"><b>稱號 ${titles}</b><small>全部稱號 ›</small></button></div>`; }   // v19.87：照定案草圖 03-01，拿掉下面照顧／生平／寶物一排（寶物在「裝備與寶物」、生平從「稱號」進、照顧在神殿診所）
+// v20.44（開發者 12/7 選甲）：九種能力、內在改在勇者頁裡面打開（不另外跳視窗），上面「‹ 返回」回原本那頁；換分頁或關掉選單就收起來
+let hfIn = null;
+const hfOn = () => !!hfIn && hfIn.tab === sub.hero;
+function hfInView(h){ const back = `<button class="pb ns" data-b="hf_back" style="align-self:flex-start;margin-bottom:10px;padding:4px 14px">‹ 返回${hfIn.tab === 'gear' ? '裝備' : '檔案'}</button>`, row = L => `<div class="pb ns ofc hf3">${L.map(([a, b]) => `<div><span>${esc(a)}</span><b>${b}</b></div>`).join('')}</div>`;
+  if (hfIn.k === 'pw') { const s = hStats(h), z = h.zone >= 0 ? h.zone : bestSafeZone();
+    return `<div style="display:flex;flex-direction:column">${back}<div class="pb ns ofc" style="align-items:center"><b class="f22">戰力 ${fmt(Math.round(power(h)))}</b><small class="mu">現在在：${ZONES[z].n} ${CELL_N[z][cellOf(z)]} ${fmt(Math.round(zD(z)))}</small></div>
+      <b class="f14" style="margin:0 2px 4px">進攻</b>${row([['攻擊', Math.round(s.atk)], ['速度', Math.round(s.aspd) + '%'], ['爆擊', Math.round(s.cri) + '%'], ['連擊', Math.round(s.cmb) + '%']])}
+      <b class="f14" style="margin:0 2px 4px">防守</b>${row([['血量', Math.round(s.hp)], ['防禦', Math.round(s.df) + '%'], ['閃避', Math.round(s.eva) + '%'], ['格擋', Math.round(s.blk) + '%'], ['回復', Math.round(s.reg) + '%']])}
+      <div class="f14 mu" style="text-align:center">裝備、寶物、等級、年紀都會影響</div></div>`; }
+  const km = S.day - h.born, ok = k => km >= HEX_REVEAL[k] || (k === 'H' && h.revealed) || (h.hexEarly || []).includes(k);
+  return `<div style="display:flex;flex-direction:column">${back}<b class="f14" style="margin:0 2px 4px">看出來的</b>${row(Object.keys(HEX).map(k => [HEX[k].n, esc(ok(k) ? `${hexWord(k, h.hex[k])}：${h.hex[k] >= 60 ? HEX_TXT[k].hiE : h.hex[k] <= 40 ? HEX_TXT[k].loE : '兩種情況都可能'}` : `？（再相處 ${Math.max(1, HEX_REVEAL[k] - km)} 個月看得出來）`)]))}
+    <b class="f14" style="margin:0 2px 4px">在乎的事</b>${row((h.des || []).map((k, i) => [`在乎的事 ${i + 1}`, esc(desKn(h, i) ? `${DESIRES[k].n}：${DES_FX[k] || DESIRES[k].d}` : i === 0 ? '？（許心願時會知道）' : '？（聊心事時會知道）')]))}</div>`; }
 function statsPop(h){ const s = hStats(h), z = h.zone >= 0 ? h.zone : bestSafeZone();
   const L = [['攻擊', Math.round(s.atk)], ['血量', Math.round(s.hp)], ['防禦', Math.round(s.df) + '%'], ['速度', Math.round(s.aspd) + '%'], ['爆擊', Math.round(s.cri) + '%'], ['閃避', Math.round(s.eva) + '%'], ['連擊', Math.round(s.cmb) + '%'], ['回復', Math.round(s.reg) + '%'], ['格擋', Math.round(s.blk) + '%']];
   openPop(`<div class="f16" style="text-align:center;margin-bottom:8px">戰力 ${fmt(Math.round(power(h)))}（建議：${CELL_N[z][cellOf(z)]} ${fmt(Math.round(zD(z)))}）</div><div class="st9">${L.map(([a, b]) => `<span class="pb ns"><small>${a}</small><b>${b}</b></span>`).join('')}</div><div class="f14 mu" style="text-align:center;margin-top:8px">裝備、寶物、等級、年紀都會影響</div>`, '九種能力', '戰力'); }
@@ -18,7 +30,7 @@ function hexPop(h){ const km = S.day - h.born, ok = k => km >= HEX_REVEAL[k] || 
   openPop(`<div class="pb ofc mtb">${Object.keys(HEX).map(k => `<div><span>${HEX[k].n}</span><b>${ok(k) ? `${hexWord(k, h.hex[k])}：${h.hex[k] >= 60 ? HEX_TXT[k].hiE : h.hex[k] <= 40 ? HEX_TXT[k].loE : '兩種情況都可能'}` : `？（再相處 ${Math.max(1, HEX_REVEAL[k] - km)} 個月看得出來）`}</b></div>`).join('')}</div>
     <div class="pb ofc mtb">${(h.des || []).map((k, i) => `<div><span>在乎的事 ${i + 1}</span><b>${desKn(h, i) ? `${DESIRES[k].n}：${DES_FX[k] || DESIRES[k].d}` : i === 0 ? '？（許心願時會知道）' : '？（聊心事時會知道）'}</b></div>`).join('')}</div>`, '內在', '個性'); }
 // ---------- 勇者 → 裝備與寶物：8 格只放圖示（外框照稀有度、強化等級＝外側下角金色小牌）；帶著的寶物 3 格；下面鐵匠、寶物庫、能力 ----------
-function heroGearView(h){ const g = gearOf(h), slot = (s, side) => { const it = g[s]; return `<button class="pb ns ges ${side}" data-b="hg_s_${s}" style="${it ? `box-shadow:inset 0 0 0 3px ${ICOL[it.c].c}` : 'opacity:.55'}">${it ? gearImg(h, s, it, 40) : `<img src="${gearURL(icKey(h, s), null)}" width="40" height="40" style="image-rendering:pixelated;opacity:.35" alt="">`}${it && it.f ? `<b class="gef">+${it.f}</b>` : ''}</button>`; };
+function heroGearView(h){ if (hfOn()) return hfInView(h); const g = gearOf(h), slot = (s, side) => { const it = g[s]; return `<button class="pb ns ges ${side}" data-b="hg_s_${s}" style="${it ? `box-shadow:inset 0 0 0 3px ${ICOL[it.c].c}` : 'opacity:.55'}">${it ? gearImg(h, s, it, 40) : `<img src="${gearURL(icKey(h, s), null)}" width="40" height="40" style="image-rendering:pixelated;opacity:.35" alt="">`}${it && it.f ? `<b class="gef">+${it.f}</b>` : ''}</button>`; };
   const L = ['head', 'body', 'hand', 'foot'], R = ['w', 'sub', 'acc', 'acc2'].filter(s => s !== 'sub' || subOf(h));
   const ch = (h.charms || []).slice(0, CHARM_MAX);
   return `<div class="pb ns ofc gdoll"><div class="gcol">${L.map(s => slot(s, 'l')).join('')}</div><div class="gmid"><span class="gbig">${pimg(h)}</span><button class="pb ns gpw" data-b="hf_pw"><b>戰力 ${fmt(Math.round(power(h)))}</b></button></div><div class="gcol">${R.map(s => slot(s, 'r')).join('')}</div></div>
@@ -95,7 +107,7 @@ function schedView(h, acts){ const pol = S.autonomy || 'ask', PN = { mine:'由�
       return `<button class="pb ns scl s-${'春夏秋冬'.indexOf(sea(m))}${c === 0 ? ' now' : ''}${qSel === x.i && x.i != null ? ' sel' : ''}" data-qs="${x.i != null ? x.i : c === 0 ? 'none' : 'add'}">${c === 0 ? '<span class="scn">現在</span>' : ''}${wait ? '<span class="scw">等你點頭</span>' : ''}<small>${sea(m)} ${m + 1} 月</small>${x.ic ? IC(x.ic, 2) : ''}<b>${esc(x.t || '')}</b>${x.c ? `<i class="scb ${x.c}"></i>` : ''}</button>`; }).join('')}</div>
     <div class="f14 mu scnote" style="text-align:center">藍＝${esc(h.name)}的工作　綠＝休假　紫＝約定　點空的月份排休息或挑委託</div>${acts}`; }
 function pageBtn(k){ const h = H(), p = k.split('_'), [a, b, c] = p;
-  if (a === 'hf') { if (b === 'pw') return statsPop(h), true; if (b === 'hex') return hexPop(h), true; if (b === 'ttl') { sub.hero = 'life'; S.lifeT = 'ach'; renderSheet(); return true; } sub.hero = b; renderSheet(); return true; }
+  if (a === 'hf') { if (b === 'pw' || b === 'hex') { hfIn = { k:b, tab:sub.hero }; $('sheet').querySelector('.sb') && ($('sheet').querySelector('.sb').scrollTop = 0); renderSheet(); return true; } if (b === 'back') { hfIn = null; renderSheet(); return true; } if (b === 'ttl') { sub.hero = 'life'; S.lifeT = 'ach'; renderSheet(); return true; } sub.hero = b; renderSheet(); return true; }
   if (a === 'hg') { if (b === 's') { gearPop(c); return true; } if (b === 'vault') { openSheet('office', 'vault'); return true; } if (b === 't') { charmPop(h, p.slice(2).join('_')); return true; } if (b === 'smith') { openSheet('gear', 'smith'); return true; } }
   if (a === 'hp') { if (b === 'n') { pplPop(h, k.slice(5)); return true; } if (b === 'all') { sub.hero = 'pplall'; renderSheet(); return true; } }
   if (a === 'pm') { if (b === 'all') { PROMALL = !PROMALL; renderSheet(); return true; } if (b === 'v') { promPop(+c); return true; } }
