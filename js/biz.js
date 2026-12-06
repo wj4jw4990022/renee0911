@@ -223,6 +223,11 @@ function bizAfter(h, o, win){ const b = bzS(o.bizK || 'guild'), nm = (o.n || '')
   if (win) { b.a = clamp(b.a + 6 + (o.tier || 0) * 2, 0, 100); if (o.inf) infamyAdd(o.inf, `地下的案子「${nm}」`, true); if (o.fameX) { const f = 10 * ((o.tier || 0) + 1); addFame(f); ev('good', '名聲', `「${nm}」談好的名聲加倍（+${f}）`); } }
   else { b.a = Math.max(0, b.a - (o.tier === 2 ? 8 : 3)); if (o.inf) { h.ugExpT = `${h.name}辦的地下案子「${nm}」出包，消息傳了出去`; revealScandal('ug', 0, 0); } }   // v19.21：出包變醜聞
   if (o.safe && (h.bedDays > 0 || !win)) { const m = 80 * ((o.tier || 0) + 1); S.gold += m; finAdd('biz', m); ev('good', '醫藥費', `照談好的，醫藥費客戶出（${m} 金）`); } }
+// v20.20：每秒直接量對話框（或「回村子」按鈕）在畫面上的位置，小窗底邊貼在它上面 6 點；對話框變高變矮都跟著走
+function agWinPos(w){ try { const ch = $('chat'), cp = $('caps'), ref = cp && cp.getClientRects().length ? cp : ch; if (!ref || !ref.getClientRects().length) return;
+  const want = ref === cp ? cp.getBoundingClientRect().bottom : ch.getBoundingClientRect().top - 6;
+  w.style.bottom = '0px'; const b0 = w.getBoundingClientRect().bottom; w.style.bottom = '100px'; const k = (b0 - w.getBoundingClientRect().bottom) / 100 || 1;
+  w.style.bottom = Math.max(0, (b0 - want) / k) + 'px'; } catch (e) {} }
 // ---------- 右下小窗（K2-4）：你出門時大畫面照樣看勇者，右下角是你；點了互換 ----------
 function agWinUpd(){ let w = $('agwin'); const o = S && S.agOut;
   if (!o) { if (w) w.hidden = true; const big = $('agbig'); if (big) big.hidden = true; return; }
@@ -232,7 +237,7 @@ function agWinUpd(){ let w = $('agwin'); const o = S && S.agOut;
   const what = o.k === 'class' ? `上課：${AG_CLASS[o.sk]}` : `${BIZ[o.k].n}・${BIZ_ACT[o.a]}`, dark = o.k === 'under' ? ';filter:brightness(.6)' : '';
   const me = `<div class="agsc"><img src="${F ? F[2] : ''}" alt="" style="image-rendering:pixelated${dark}"><canvas class="agme" width="32" height="32"></canvas></div>`;
   const he = `<div class="aghe"><b>${esc(h.name)}</b><small>${esc(($('act') && $('act').textContent) || '')}</small><small>體力 ${Math.round(h.sta)}・血量藥水 ${(h.pots || 0) + (h.potM || 0) + (h.potL || 0)}</small></div>`;
-  const wasH = w.hidden || !w._k; w.hidden = false; if (wasH) try { dockVars(); } catch (e) {} const big = $('agbig'); big.hidden = !S.agSwap;
+  w.hidden = false; agWinPos(w); const big = $('agbig'); big.hidden = !S.agSwap;
   const key = [o.k, o.a, left, S.agSwap, S.agSwap ? h.sta | 0 : 0, S.agSwap ? $('act') && $('act').textContent : ''].join('|'); if (w._k === key) return; w._k = key;
   w.innerHTML = S.agSwap ? `<span class="agwt">${esc(h.name)}</span>${he}<span class="agwf">點這裡換回來</span>` : `<span class="agwt">${esc(agName())}：${esc(what)}</span>${me}<span class="agwf">還要 ${left}回村</span>`;
   big.innerHTML = S.agSwap ? `<div class="agbt pb ns">${esc(agName())}在${o.k === 'class' ? '上課' : esc(BIZ[o.k].at)}・${esc(what)}，還要 ${left}回村</div>${me}` : '';
