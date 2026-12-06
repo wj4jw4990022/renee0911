@@ -5,6 +5,10 @@
 // v17.57 新介面零件：圖示（ART.ui，設計稿 design/ui）、點圖示跳說明框
 // IC('金幣', 2) → 放大 2 倍的像素圖示；gray=1 變灰（不能按／空格）
 function IC(n, sc = 2, gray){ const u = ART.ui[n]; if (!u) return ''; return `<img class="ic${gray ? ' gy' : ''}" src="${u[2]}" width="${u[0] * sc}" height="${u[1] * sc}" alt="${n}" draggable="false">`; }
+// v20.22：「小地圖」圖示（摺起來的地圖，16×16 像素，畫風同其他圖示）
+(() => { try { const R = ['................','..aaaa.aaaa.aaa.','.abbbbacccca2ba.','.abbbbacccca2ba.','.ab33bac2ccabba.','.abb3bacc2caab..','.abbb3acc22ab3a.','.abbbbac2cc3bba.','.ab2bbacc3cabba.','.ab22bacccca33a.','.abbb3a3cccabba.','.abbbbacccca2ba.','.abbbbacccca2ba.','..aaaa.aaaa.aaa.','................','................'],
+  P = { a:'#3f2631', b:'#f3dca0', c:'#e2c27a', '2':'#5aa046', '3':'#d8402e' }, c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d');
+  R.forEach((r, y) => [...r].forEach((k, x) => { if (P[k]) { g.fillStyle = P[k]; g.fillRect(x, y, 1, 1); } })); ART.ui['地圖'] = [16, 16, c.toDataURL()]; } catch (e) {} })();
 // 說明框文字：圖示名 → [名稱, 一行說明]。畫面上只放圖示＋數字，點一下才看說明
 const TIP = {
   '金幣':['金庫', '事務所現在有的錢'], '名聲':['名聲', '勇者的名氣，越高委託越好'], '心情':['心情', '太低會不想出門、亂發脾氣'], '體力':['體力', '出任務會消耗，休息補回來'],
@@ -232,7 +236,10 @@ $('tcard').onclick = () => { if (sheetT === 'agent') closeSheet(); else openShee
 $('cline').onclick = () => { $('chX').onclick(); const f = $('feed'); f.scrollTop = (['ev', 'mail'].includes(S.feedF)) ? 0 : f.scrollHeight; };   // v19.79：對話拉起來先看最下面（最新）   // v19.36：新的在上面，拉起來先看最上面
 $('bVil').onclick = e => { e.stopPropagation(); if (V.pan != null && V.panT > performance.now()) { V.pan = null; V.drag = null; } else { const b = VSLOTS.find(x => x.k === 'office'); V.pan = b ? b.x : 300; V.panT = performance.now() + 1e9; } renderCaps(); };
 $('bMini').onclick = e => { e.stopPropagation(); cellCard('view'); };   // v19.4：小地圖＝換地方小卡同一套
-function renderCaps(){ const away = V.pan != null && V.panT > performance.now(), o = S && S.agOut; $('bVilT').textContent = away ? `去找${H().name}` : o && typeof bzNow === 'function' ? (x => `回村子（還要${x.startsWith('半') ? '' : ' '}${x}）`)(dayTxt(Math.max(.5, o.back - bzNow()))) : '回村子'; }   // v19.36（定案草圖 02-08 二）：你出門時寫還要幾天
+function renderCaps(){ const away = V.pan != null && V.panT > performance.now(), o = S && S.agOut, left = !away && o && typeof bzNow === 'function' ? dayTxt(Math.max(.5, o.back - bzNow())) : '';
+  const full = away ? `去找${H().name}` : left ? `回村子（還要${left.startsWith('半') ? '' : ' '}${left}）` : '回村子', b = $('bVil'), t = $('bVilT');
+  if (b.title !== full) { b.title = full; b.setAttribute('aria-label', full); }
+  const tag = away ? '找勇者' : left; if (t.textContent !== tag) t.textContent = tag; t.hidden = !tag; }   // v20.22（開發者「回村子跟小地圖改到右上角，變成小圖示」）：完整文字放在提示，圖示下只留小標（還要幾天／找勇者）   // v19.36（定案草圖 02-08 二）：你出門時寫還要幾天
 function renderAll(){ renderTop(); renderArow(); renderReplies(); if (sheetT) renderSheet(); }
 $('bell').onclick = e => { e.stopPropagation(); const on = $('alerts').classList.toggle('open'); $('bell').classList.toggle('open', on); };
 $('chH').onclick = () => $('chX').onclick(); if (typeof S !== 'undefined' && S) S.clineSeen = S.clineSeen || 0;
@@ -1462,7 +1469,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v20.21</div>`;
+    html += `<div class="stFoot">勇者經紀人 v20.22</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });
