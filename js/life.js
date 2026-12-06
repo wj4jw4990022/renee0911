@@ -831,7 +831,7 @@ function bondDo(i){
 QH.hello = function(i){
   const h = H(); if (!h) return;
   if (i === 0) adj('mood', 3); else if (i === 2) { adj('mood', -3); adj('trust', -1); }
-  if (h.act === 'idle' && hourOf() < 12 && h.bedDays <= 0) { startHunt(0); say(i === 2 ? pickS(['……好啦，我這就去', '知道了，馬上出發']) : pickS(['好！那我出發囉', '那我去草原看看！'])); }
+  if (h.act === 'idle' && hourOf() < 12 && h.bedDays <= 0) { startHunt(0); say(i === 2 ? pickS(['……好啦，我這就去', '知道了，馬上出發']) : voLine('go', { z:'草原' })); }
 };
 
 // ================= v18：旗下藝人轉職（Lv15 來問你走哪條路；Lv30、45 自己往上轉） =================

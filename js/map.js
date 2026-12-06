@@ -65,7 +65,7 @@ VD.pond = VD.pond - 30;   // v17.90：釣魚的位置（pondDraw 畫在 VD.pond 
 // 村子和野外共用同一條橫軸。勇者「在村子裡」時，模擬座標就停在村口（GX, GY）；x 超過村口就是在野外。
 const GX = VD.gate, GY = V_WALK;
 const inVil = h => h.x <= GX + 1.5;
-const RY0 = 136, RY1 = 148, WY0 = RY1, WY1 = RY1 + 10;   // v19.78（開發者 12/6「勇者與怪物應該貼著地面，現在卻懸浮了」）：走動的範圍 WY0～WY1 從路面上方 136～148 移到路面上 148～158（路面 146～162），RY1 還是地面線
+const RY0 = 136, RY1 = 148, WY0 = RY1 - 14, WY1 = RY1 - 4;   // v20.49（開發者 12/7 截圖圈起來「淺綠色那一條才是道路，現在站的是剖面圖的土地」）：走動範圍移到淺綠色草地上 134～144（下面的土塊是剖面）   // v19.78（開發者 12/6「勇者與怪物應該貼著地面，現在卻懸浮了」）：走動的範圍 WY0～WY1 從路面上方 136～148 移到路面上 148～158（路面 146～162），RY1 還是地面線
    // v19.59（12/6 14:24 開發者選甲：照草圖 02-03 改成樹腳下一條細路）：勇者和怪物走在細路上；野外勇者和怪物活動的範圍（v17.34：路面縮成和村子一樣 124～150，怪物站在路上）
 // 依序：草原、森林、王都、荒地、礦坑、海岸、雪山、魔王城；越遠越長
 const WSEG = [['z', 0, 630], ['z', 1, 440], ['cap', -1, 480], ['z', 2, 470], ['z', 3, 500], ['z', 4, 530], ['z', 5, 570], ['z', 6, 640]];   // v19.61 草原加寬（02-05）、v19.64 再加寬放草藥田、v19.65 每條路線加寬 180、v19.67（開發者 16:01 選甲）草原再加寬 200，農田和岔路口中間一片打怪區   // v19.70：王都加寬（城堡、兩棟皇室房屋、驛站、一台馬車）
@@ -391,7 +391,7 @@ function mealTick(h){ if (!h || h !== H()) return; const hr = hourOf();
   if (!k) return; const m = h.meals && h.meals.d === S.day ? h.meals : (h.meals = { d:S.day }), kk = k === 'dnT' ? 'dn' : k;
   if (m[kk]) return; m[kk] = 1; MEAL_FX[k](h); }
 // 午餐開始時說一句（一天一次）
-function lunchSay(h){ if (h.lunchD === S.day) return; h.lunchD = S.day; if (chance(.6)) say(pickS(['午餐時間！', '先吃個便當', '肚子餓了，休息一下', `今天的便當是${pick(['飯糰', '燉肉', '烤餅', '醃菜炒飯'])}`])); }
+function lunchSay(h){ if (h.lunchD === S.day) return; h.lunchD = S.day; if (chance(.6)) say(voLine('lunch', { b:pick(['飯糰', '燉肉', '烤餅', '醃菜炒飯']) })); }
 // 便當（世界座標，勇者腳邊）
 function drawBento(x, y, now){ ctx.fillStyle = '#3f2631'; ctx.fillRect(x - 1, y - 4, 8, 5); ctx.fillStyle = '#c0703a'; ctx.fillRect(x, y - 3, 6, 3); ctx.fillStyle = '#f4eee0'; ctx.fillRect(x + 1, y - 3, 3, 2); ctx.fillStyle = '#e84537'; ctx.fillRect(x + 4, y - 3, 1, 1);
   if (Math.floor(now / 400) % 3 === 0) { ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(x + 2, y - 7, 1, 2); } }
@@ -922,12 +922,12 @@ function huntThings(h){
 const CHEST_IM = {}; function chestImg(t, z){ const k = t + '_' + z; let im = CHEST_IM[k]; if (!im) { im = CHEST_IM[k] = new Image(); try { im.src = chestURL(t, z); } catch (e) {} } return im.complete && im.naturalWidth ? im : null; }
 function chestNear(h){ const mt = S.mt; if (!mt || !mt.chests || h.act !== 'hunt' || ELX) return null; return mt.chests.find(c => !c.open && c.z === h.zone && (c.cell || 0) === (h.cell || 0) && Math.abs(c.x - h.x) < 110) || null; }
 function chestOpen(h, c){ const mt = S.mt, z = c.z, Z = ZONES[z], t = c.t || 0; mt.chests = mt.chests.filter(x => x !== c);
-  if (!c.mimic) { adj('mood', 3); giveChest(h, t, z, `在${CELL_N[z][c.cell || 0]}`); if (chance(.5)) gainKey(1); if (!offline) { say(pickS(['有寶箱！', `是${chestName(t, z)}！`, '寶箱！我最喜歡開寶箱了', '今天運氣不錯'])); h.joyT = performance.now(); } return; }
+  if (!c.mimic) { adj('mood', 3); giveChest(h, t, z, `在${CELL_N[z][c.cell || 0]}`); if (chance(.5)) gainKey(1); if (!offline) { say(voLine('chest', { c:chestName(t, z) })); h.joyT = performance.now(); } return; }
   const e = zMon(z, 3); e.hp *= 2; e.atk *= 2; e.nm = '寶箱怪';   // 寶箱怪＝那區強敵的兩倍
   const EF = fightSim(h, hStats(h), [e], 13, h.hp || 1, potTot(h), rtLine(h, { mine:1, big:1 })), win = EF.cleared;
-  const res = () => { if (win) { if (typeof dropGear === 'function') dropGear(h, z, 0, '寶箱怪'); const g = Math.round(Z.gold * 10); earn(g, 'hunt'); gainExp(Z.exp * 6 * EXP_X); adj('mood', 6); if (!offline) say(pickS(['寶箱怪裡面真的有寶物！', '嚇死我了……不過有賺到'])); h.hp = Math.max(.05, EF.hp); }
+  const res = () => { if (win) { if (typeof dropGear === 'function') dropGear(h, z, 0, '寶箱怪'); const g = Math.round(Z.gold * 10); earn(g, 'hunt'); gainExp(Z.exp * 6 * EXP_X); adj('mood', 6); if (!offline) say(voLine('mimicWin')); h.hp = Math.max(.05, EF.hp); }
     else if (EF.light || EF.heavy || EF.nd) injure(EF.heavy || EF.nd ? 'heavy' : 'light', `在${Z.n}被寶箱怪咬傷`); else { h.hp = Math.max(.05, EF.hp); ev('warn', '寶箱怪', `${h.name}打不過寶箱怪，先撤了`); } };
-  if (!offline) { say(pickS(['寶箱……咬人！？', '這不是寶箱，是寶箱怪！'])); eliteDuel(h, { x:c.x + (monHalf(zoneMon(z)) + 13) * (h.x <= c.x ? 1 : -1), y:monGY(z), z }, win, res);   /* v20.48：寶箱怪跳到勇者前面（原本跟勇者站同一點被蓋住） */ ELX.e.mimic = 1; ELX.e.t = t; } else res(); }
+  if (!offline) { say(voLine('mimic')); eliteDuel(h, { x:c.x + (monHalf(zoneMon(z)) + 13) * (h.x <= c.x ? 1 : -1), y:monGY(z), z }, win, res);   /* v20.48：寶箱怪跳到勇者前面（原本跟勇者站同一點被蓋住） */ ELX.e.mimic = 1; ELX.e.t = t; } else res(); }
 function mimicDraw(e, dx, kind, now){ const im = chestImg(e.t || 0, e.z), hop = kind === 'down' ? 0 : Math.abs(Math.sin(now / 160)) * 3, x = e.x + dx, y = e.y + 4 - hop;
   if (im) ctx.drawImage(im, x - 10, y - 18, 20, 20); const open = Math.floor(now / 260) % 2 && kind !== 'down';
   if (open) { ctx.fillStyle = '#3f2631'; ctx.fillRect(x - 7, y - 11, 14, 3); ctx.fillStyle = '#fff'; for (let i = 0; i < 4; i++) ctx.fillRect(x - 6 + i * 4, y - 11, 2, 2); ctx.fillStyle = '#d8402e'; ctx.fillRect(x - 2, y - 9, 4, 2); } }
@@ -2313,7 +2313,7 @@ function legTick(h, d){
 const ENC_STOP = 2600, ENC_REPLY = 1300;
 function encResult(h, L){ const z = Math.max(0, ZONES.findIndex(Z => h.x >= Z.rect[0] && h.x <= Z.rect[2] + 14)), Z = ZONES[z];
   if (L.enc === 'mon') { const M = monOf(z, { i:0 }) || {}, g = Math.max(1, Math.round((M.gold || Z.gold) * rand(.8, 1.2))), e = Math.max(1, Math.round((M.exp || Z.exp) * EXP_X * .7));
-    earn(g, 'hunt'); gainExp(e); L.gain = `+${g} 金`; if (chance(.04)) { injure('light', '趕路時被怪物抓傷'); say('嘶……被抓了一下'); } else say(pickS(['路上被怪物偷襲，打跑了', '趕路時跳出一隻怪，嚇我一跳', '擋路的，一下解決'])); return; }
+    earn(g, 'hunt'); gainExp(e); L.gain = `+${g} 金`; if (chance(.04)) { injure('light', '趕路時被怪物抓傷'); say('嘶……被抓了一下'); } else say(voLine('enc')); return; }
   if (L.enc === 'merc') { if (h.wallet >= 5 && chance(.6)) { h.wallet -= 5; adj('sta', 8); L.gain = '體力 +8'; say(pickS(['熱茶好暖，精神都來了', '喝杯熱茶再上路'])); }
     else { const t = S.mt && S.mt.elite ? `聽說${ZONES[S.mt.elite.z].n}出現了精英怪` : S.mt && S.mt.lost ? `聽說有人在${ZONES[S.mt.lost.z].n}迷路了` : '聽說最近王都的鐵很貴'; say(`商人說：${t}`); } return; }
   if (chance(.5)) { const g = ri(10, 30) + z * 15; h.wallet += g; adj('mood', 4); L.gain = `+${g} 金`; say(pickS([`幫迷路的旅人指了路，他塞了 ${g} 金給我`, `迷路的旅人說謝謝，硬塞了 ${g} 金`]));   /* v20.47：原本沒頭沒尾的「他」 */ }

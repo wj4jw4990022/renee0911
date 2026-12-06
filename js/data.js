@@ -30,7 +30,7 @@ const TEV = [
     fire:h => { const p = npc(h.partner); adj('mood', 5); adj('stress', -5); affAdd(p.id, 2); ev('good', '便當', `${p.name}把便當送到${ZONES[h.zone].n}給${h.name}`); } },
   { k:'storm', at:[13.5, 16], cond:h => h.act === 'hunt',
     fire:h => { adj('mood', -3); ev('warn', '雷陣雨', '午後突然下起大雷雨');
-      if (h.goal === 'health' || hx(h, 'O') < .5) { goHome(); say('雨太大了，先回去'); } else { adj('sta', -8); if (chance(.15)) { h.act = 'idle'; injure('light', '在大雨中滑倒'); } else say('這點雨算什麼！'); } } },
+      if (h.goal === 'health' || hx(h, 'O') < .5) { goHome(); say('雨太大了，先回去'); } else { adj('sta', -8); if (chance(.15)) { h.act = 'idle'; injure('light', '在大雨中滑倒'); } else say(voLine('rain')); } } },
   { k:'robbed', at:[18.6, 19.4], cond:h => h.wallet > 150 && ['hunt', 'home'].includes(h.act),
     fire:h => { if (power(h) > zD(0) * 3 && chance(.6)) { adj('mood', 6); ev('good', '擊退', `回村的路上遇到攔路搶劫，${h.name}把強盜打跑了`); }
       else { const l = Math.round(h.wallet * rand(.2, .5)); h.wallet -= l; adj('mood', -8); adj('stress', 6); ev('bad', '搶劫', `${h.name}在回村的路上被搶走 ${fmt(l)} 金`); } } },

@@ -560,7 +560,7 @@ function lvInit(h, o){
     q.push({ hp:B.hp * f, atk:B.atk * Math.sqrt(f), df:B.df, ev:0, sp:1, ud:B.ud, fx:'', boss:1, every:B.every, rage:B.rage }); }
   else if (o.ag === 'exam') { const e = zMon(z, 3); e.hp *= 3 * k; e.atk *= 1.3 * (1 + (k - 1) / 2); e.i = 3; e.el = 1; q.push(e); }
   else { const days = clamp(o.days || 3, 1, 4), oi = MON2[z].findIndex(r => (o.n || '').includes(r[0]));
-    const pickI = () => { if (oi >= 0) return oi; const x = Math.random(); return x < .4 ? 0 : x < .7 ? 1 : x < (z === 2 ? .8 : .9) ? 2 : 3; };
+    const mix = CELL_MIX[clamp(o.cell || 0, 0, 3)], pickI = () => { if (oi >= 0) return oi; let x = Math.random(), t = 0; for (; t < 3 && x >= mix[t]; t++) x -= mix[t]; const j = MON2[z].findIndex(r => r[1] === ['弱', '普通', '偏強', '強敵'][t]); return j >= 0 ? j : t; };   // v20.49（試跑：草原入口的找懷錶抽到稻草人，拖兩個月）：照委託那一層會出的怪抽
     for (let d = 0; d < days; d++) { for (let i = 0; i < 4; i++) { const ii = pickI(), m = zMon(z, ii); m.i = ii; q.push(m); } }
     q.forEach(m => { m.hp *= k; m.atk *= 1 + (k - 1) / 2; }); }
   o.lv = { q, fi:0, mhp:q[0].hp, kills:0, total:q.length, n:0, first:1 };
