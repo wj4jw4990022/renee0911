@@ -1894,3 +1894,16 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .clch { grid-column:1 / -1; justify-content:center; gap:4px; } #app .sb .clch i { width:20px; height:20px; border:3px solid #3f2631; background:#fff; }
 #app .sb .clst { border:2px solid #3f2631; border-image:none; border-radius:4px; filter:none; box-shadow:0 2px 0 #a8949a; line-height:16px; } #app .sb .clst.w { background:#ece2bf; color:#3f2631; } #app .sb .clst.g { background:#ece2bf; color:#3f2631; }
 #app .sb .bzc { color:#8a5a3c; }
+/* v20.11 事務所 → 設施：照定案草圖 05-01 甲第二版（整張房子用草圖的畫；名牌、等級金格、鎖、施工中疊在畫上） */
+#app .sb .ofhs2 { position:relative; margin:4px 2px 12px; container-type:inline-size; }
+#app .sb .ofhs2 > img { display:block; width:100%; height:auto; image-rendering:pixelated; }
+#app .sb .ofr2 { position:absolute; padding:0; margin:0; background:none; border:0; cursor:pointer; }
+#app .sb .ofr2.lit { backdrop-filter:brightness(1.75) saturate(1.1); -webkit-backdrop-filter:brightness(1.75) saturate(1.1); }
+#app .sb .ofr2.off:not([data-of='fac_dorm']):not([data-of='fac_guest']) { backdrop-filter:brightness(.5) saturate(.6); -webkit-backdrop-filter:brightness(.5) saturate(.6); }
+#app .sb .ofr2 .oflk { position:absolute; left:50%; top:62%; transform:translate(-50%, -50%); } #app .sb .ofr2 .oflk img { width:6cqw; height:auto; image-rendering:pixelated; }
+#app .sb .ofr2 .ofbd { position:absolute; right:-1.6cqw; bottom:-2.4cqw; padding:0 1.6cqw; font-size:3.2cqw; line-height:4.4cqw; background:#f8c844; border:2px solid #3f2631; border-image:none; border-radius:3px; filter:none; color:#3f2631; z-index:2; }
+#app .sb .ofnp2 { position:absolute; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.4cqw; background:#fff6e5; border:2px solid #3f2631; border-radius:3px; box-shadow:0 2px 0 rgba(63,38,49,.35); pointer-events:none; color:#3f2631; box-sizing:border-box; }
+#app .sb .ofnp2 b { font-weight:normal; font-size:3.6cqw; line-height:1; } #app .sb .ofnp2 small { font-size:2.6cqw; line-height:1; color:#8a5a3c; } #app .sb .ofnp2.off { background:#e9e0d3; }
+#app .sb .ofnp2 .osq { display:flex; gap:.8cqw; } #app .sb .ofnp2 .osq i { width:2.6cqw; height:3cqw; border:2px solid #3f2631; background:#fff6e5; border-radius:1px; box-sizing:border-box; } #app .sb .ofnp2 .osq i.on { background:#f8c844; }
+#app .sb .ofsg2 { position:absolute; display:flex; align-items:center; justify-content:center; background:#f8c844; font-size:3.8cqw; color:#3f2631; pointer-events:none; white-space:nowrap; }
+#app .sb .offt { background:#fff; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 4px 0 #a8949a; filter:none; color:#8a5a3c; text-align:center; }
