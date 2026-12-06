@@ -793,7 +793,7 @@ function drawMap(now){
       ctx.globalAlpha = 1;
       if (view !== 'vil' && routineNow(h) === 'lunch') drawBento(hx0 + 5, hy0, now);   // v18.22：午餐的便當
       if (BUB.cur && BUB.h === h && BUB.cur.until > now) bub = [BUB.cur.t, hx0, hy0, lying ? 12 : 18];   // v18：名字移到腳下，泡泡貼頭頂   // v17.110：腳底＋頭頂高度（有名牌時在名牌上面）
-      if (cam.z > 1.4 && vfa > .5) heroTag(ctx, h.name, hx0, hy0 + (lying ? 3 : h.act === 'hunt' || (h.act === 'mission' && SCN && !SCN.off) ? 10 : 2));   // v18：勇者的名字放腳下（打怪時緊貼血條下面）
+      if (cam.z > 1.4 && vfa > .5 && !document.getElementById('hmenu')) heroTag(ctx, h.name, hx0, hy0 + (lying ? 3 : h.act === 'hunt' || (h.act === 'mission' && SCN && !SCN.off) ? 10 : 2));   // v18：勇者的名字放腳下（打怪時緊貼血條下面）
     }
   }
   drawArtists(now, 'vil', hm); drawArtists(now, 'wild', hm);

@@ -1685,3 +1685,9 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mBox .mzv2 { height:8px; position:relative; z-index:1; } #mBox .mzv2 img { height:14px; margin-top:-3px; image-rendering:pixelated; display:block; }
 #mBox .mzhint { margin-top:14px; padding:12px 14px; background:#fff; border:3px solid #3f2631; font-size:14px; line-height:1.7; color:#3f2631; text-align:left; }
 #mBox .mzgo { font-size:14px; color:#3f2631; margin:0 0 8px 4px; }
+
+/* v19.69（定案草圖 02-09）：點勇者的選單——鈕 114×35、字 16 不加粗、圖示大一點；名字白牌在腳下 */
+#app .hmb { min-width:114px; height:35px; box-sizing:border-box; gap:8px; padding:0 14px 0 8px; font-size:16px; }
+#app .hmb b { font-weight:400; } #app .hmb .ic { width:24px; height:auto; }
+#app .htag { padding:3px 14px; font-size:14px; background:#fff8ea; }
+#app .htag, #app .htag * { font-weight:400; }

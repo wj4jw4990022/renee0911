@@ -141,7 +141,7 @@ function cmdTol(h){ const e = h.entrust ? 1 : 0;   // v17.103：託付之後比�
 // v19.0（K4-1a 草圖 design-wip design/ui/k4/草圖_K4-1_點勇者的選單_第二版.png）：點他，左右各 3 顆胖膠囊鈕，字寫在鈕裡；要再選的下面升起小卡；點旁邊空的地方收起來
 function cmdOptions(h){
   if (h.act === 'mission') return [['cheer', '加油', '說話'], ['tac', '方針', '危險'], ['quit', '撤退', '村子'], ['file', '檔案', '個性']];
-  if (h.act === 'hunt') return [['cheer', '加油', '說話'], ['breath', '休息', '休息'], ['retreat', '回村', '村子'], ['zone', '換地方', '往上'], ['tac', '方針', '危險'], ['file', '檔案', '個性']];
+  if (h.act === 'hunt') return [['cheer', '加油', '說話'], ['breath', '休息', '休息'], ['retreat', '回村', '往上'], ['zone', '換地方', '快轉'], ['tac', '方針', '危險'], ['file', '檔案', '個性']];
   const lz = lzFree(h);
   if (lz || ['idle', 'rest', 'home', 'train'].includes(h.act)) return [['talk', '陪他去…', '互動'], ['heart', '聊心事', '心情'], [lz ? 'l:sleep' : 'd:rest', '回家睡', '休息'], lz ? ['l:friend', '找朋友', '人際'] : ['gday', '採集日', '森林'], [lz ? 'l:train' : 'd:train', '去練劍', '訓練室'], ['file', '檔案', '個性']];
   return [['file', '檔案', '個性']];
@@ -154,11 +154,11 @@ function closeHMenu(){ const m = $('hmenu'); if (m) m.remove(); }
 function openCmd(){
   closeHMenu(); const h = H(), ops = cmdOptions(h), pt = heroScr(); if (!pt) { openSheet('hero', 'state'); return; }
   const st = $('mapw'), W = st.clientWidth, z = UIZ, m = document.createElement('div'); m.className = 'hmenu'; m.id = 'hmenu';
-  const half = Math.ceil(ops.length / 2), y0 = clamp(pt.y - 128 * z, 70 * z, st.clientHeight - 200 * z);
+  const half = Math.ceil(ops.length / 2), PIT = 49, BH = 35, y0 = clamp(pt.y - (34 + BH + (half - 1) * PIT) * z, 70 * z, st.clientHeight - 220 * z);   // v19.69（照定案草圖 02-09）：鈕大一點、行距 49、圍在他頭上兩側
   const cx = clamp(pt.x, 128 * z, W - 128 * z);   // v19.29：他站在畫面邊邊時，選單不要被切掉
-  m.innerHTML = ops.map(([k, n, ic], i) => { const L = i < half, r = L ? i : i - half, top = (y0 + r * 40 * z) / z, x = L ? `right:${(W - cx + 22 * z) / z}px` : `left:${(cx + 22 * z) / z}px`;
+  m.innerHTML = ops.map(([k, n, ic], i) => { const L = i < half, r = L ? i : i - half, zz = r === 1 ? 15 : 0, top = (y0 + r * PIT * z) / z, x = L ? `right:${(W - cx + (30 + zz) * z) / z}px` : `left:${(cx + (36 + zz) * z) / z}px`;   /* 中間那顆往外一點，像圍成弧形 */
     return `<button class="pb hmb" data-cmd="${k}" style="top:${top}px;${x}">${IC(ic, 2)}<b>${n}</b></button>`; }).join('')
-    + `<span class="pb ns htag" style="left:${pt.x / z}px;top:${(pt.y + 14 * z) / z}px">${esc(h.name)}・${esc(($('act').textContent || '').replace(/^[^：]*：/, ''))}</span>`;
+    + `<span class="pb ns htag" style="left:${pt.x / z}px;top:${(pt.y + 16 * z) / z}px">${esc(h.name)}・${esc(($('act').textContent || '').replace(/^[^：]*：/, ''))}</span>`;
   st.appendChild(m);
   m.onclick = e => { if (e.target === m) closeHMenu(); };
   m.querySelectorAll('[data-cmd]').forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.cmd; if (k !== 'tac' && k !== 'quit') closeHMenu(); doCmd(k); });
