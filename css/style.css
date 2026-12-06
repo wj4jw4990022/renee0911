@@ -1675,3 +1675,13 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .cline .clr .cdot, #app .cline .clr .tri { margin-top:9px; }
 /* v19.56（開發者 12/6 14:14「經紀人的回答不用頭像，但需要字體換色」）：經紀人那句不放小圖示，字改藍色（名字照舊金色） */
 #app .cline .clr.me .ct { color:#9a4a2c; }   /* v19.57（14:15）：不寫名字、改紅褐色 */
+
+/* v19.68（定案草圖 02-06 甲、02-05 三）：小地圖、換地方的每一層——樓梯狀往右下錯開、藤蔓小芽連起來、字靠左 */
+#mBox .mzr2 { display:grid; grid-template-columns:1fr auto; grid-template-rows:auto auto; align-items:center; text-align:left; padding:8px 14px; color:#3f2631; box-sizing:border-box; background:#fffaf0; margin:0; }
+#mBox .mzr2 .mzn { font-size:17px; grid-column:1; } #mBox .mzr2 small { grid-column:1; font-size:13px; color:#7a5a3a; margin-top:4px; }
+#mBox .mzr2 .mzf { grid-column:2; grid-row:1 / span 2; width:36px; height:36px; } #mBox .mzr2 .mzf .pimg { width:100%; height:100%; border-radius:0; }
+#mBox .mzr2.g { background:#f7c64a; } #mBox .mzr2.nx { background:#e8d9b2; } #mBox .mzr2.gy { background:#cdbfa3; } #mBox .mzr2.gy .mzn, #mBox .mzr2.gy small { color:#6f6250; }
+#mBox .mzr2.go { grid-template-columns:7.5em 1fr auto; grid-template-rows:auto; padding:12px 14px; } #mBox .mzr2.go .mzn { grid-column:1; } #mBox .mzr2.go small { grid-column:2; grid-row:1; margin:0; font-size:13px; } #mBox .mzr2.go .mzf { display:none; }
+#mBox .mzv2 { height:8px; position:relative; z-index:1; } #mBox .mzv2 img { height:14px; margin-top:-3px; image-rendering:pixelated; display:block; }
+#mBox .mzhint { margin-top:14px; padding:12px 14px; background:#fff; border:3px solid #3f2631; font-size:14px; line-height:1.7; color:#3f2631; text-align:left; }
+#mBox .mzgo { font-size:14px; color:#3f2631; margin:0 0 8px 4px; }

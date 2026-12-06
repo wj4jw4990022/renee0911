@@ -135,18 +135,25 @@ let MAPZ = null;
 function cellCard(mode){ const h = H(); if (MAPZ == null) MAPZ = h.act === 'hunt' && h.zone >= 0 ? h.zone : h.act === 'mission' && h.mission && h.mission.z >= 0 ? h.mission.z : 0;
   const z = MAPZ, top = cellOpen(z), here = (h.act === 'hunt' && h.zone === z) || (h.act === 'mission' && h.mission && h.mission.z === z) ? cellOf(z) : -1;
   const tabs = ZONES.map((Z, i) => `<button class="pb mzt${i === z ? ' g' : ''}${zoneOpen(i) ? '' : ' gy'}" data-mz="${i}">${Z.n}</button>`).join('');
-  const rows = [0, 1, 2, 3].map(c => { const open = c <= top && zoneOpen(z), d = danger(ratio(h, cellD(z, c))), mons = MON2[z].map((r, i) => [r[0], CELL_MIX[c][typeof matTier === 'function' ? matTier(z, i) : i]]).filter(x => x[1] > 0).map(x => x[0]).join('、');
-    return `${c ? '<div class="mzv"></div>' : ''}<button class="pb mzr${c === here ? ' g' : ''}${open ? '' : ' gy'}" data-mc="${c}" style="margin-left:${c % 2 ? 26 : 0}px;margin-right:${c % 2 ? 0 : 26}px">
-      <b class="f16">${CELL_N[z][c]}${c === here ? `・${esc(h.name)}在這` : ''}</b>
-      <small>${open ? `<span class="dg ${d.k}">${d.n}</span>・建議戰力 ${fmt(Math.round(cellD(z, c)))}` : c === top + 1 ? `還沒開：在${CELL_N[z][c - 1]}打倒 ${cellKills(z, c - 1)}／${CELL_NEED} 隻` : '還沒開'}</small>
-      <small>出沒：${mons}${c === 3 ? '・精英怪' + (z === 2 ? '・骸骨魔王' : z === 6 ? '・深淵魔王' : '') : ''}${c === 0 && z ? '・據點、安全點' : ''}</small></button>`; }).join('');
-  openPop(`<div class="mzts">${tabs}</div>${zoneOpen(z) ? rows : `<div class="f14 mu" style="text-align:center">${ZONES[z].n}還沒開放</div>`}${mode === 'go' ? `<div class="f14 mu" style="text-align:center">點一格叫${esc(h.name)}去那裡（太危險時看個性和信任）</div>` : ''}`, mode === 'go' ? '換地方' : '小地圖', '往上');
+  // v19.68（照定案草圖 02-06 甲、02-05 三）：一層一層往右下錯開（樓梯狀）、中間用藤蔓小芽連起來；字靠左：第一行名字（勇者那層右邊放他的小頭）、第二行一句狀態；
+  //   勇者那層金色、開了的白色、下一層（還沒開）米色、更下面灰色只寫「？」；還沒開的那層上面不畫藤蔓
+  const vimg = (() => { try { return vineTile().toDataURL(); } catch (e) { return ''; } })(), face = `<span class="mzf">${typeof pimg === 'function' ? pimg(h) : ''}</span>`;
+  const rows = [0, 1, 2, 3].map(c => { const open = c <= top && zoneOpen(z), d = danger(ratio(h, cellD(z, c))), isH = c === here, nx = !open && c === top + 1;
+    const st = mode === 'go'
+      ? (isH ? '現在在這裡' : open ? (c === 0 ? '安全' + (z ? '・據點' : '') + '・採集' : `${d.n}・建議戰力 ${fmt(Math.round(cellD(z, c)))}`) + (c === 3 ? '・精英怪出沒' : '') : nx ? `再打倒 ${Math.max(0, CELL_NEED - cellKills(z, c - 1))} 隻開放` : '？')
+      : [isH ? `${esc(h.name)}在這` : null, open ? (c === 0 ? '安全' + (z ? '・據點' : '') + '・採集' : `${d.n}・建議戰力 ${fmt(Math.round(cellD(z, c)))}`) : nx ? `再打倒 ${Math.max(0, CELL_NEED - cellKills(z, c - 1))} 隻開放` : '？'].filter(Boolean).join('・');
+    const cls = isH ? ' g' : open ? '' : nx ? ' nx' : ' gy', link = c ? `<div class="mzv2" style="margin-left:${10 + (c - 1) * 14}px">${c <= top && vimg ? `<img src="${vimg}" alt="">` : ''}</div>` : '';
+    return `${link}<button class="pb mzr2${cls}${mode === 'go' ? ' go' : ''}" data-mc="${c}" style="margin-left:${c * 14}px;width:calc(100% - ${c * 14}px)">
+      <span class="mzn">${CELL_N[z][c]}</span><small>${st}</small>${isH ? face : ''}</button>`; }).join('');
+  if (mode === 'go') { openPop(`<div class="mzgo">換地方：一層一層往下排（叫${esc(h.name)}去哪一層）</div>${rows}`, '換地方', '往上'); $('mBox').classList.add('gosheet'); }
+  else { openPop(`<div class="mzts">${tabs}</div>${zoneOpen(z) ? rows : `<div class="f14 mu" style="text-align:center">${ZONES[z].n}還沒開放</div>`}<div class="mzhint">點一層看詳細：怪、素材、據點、安全點<br>沒開的路線是灰的；開了的路線點了換到那條</div>`, '小地圖', '往上'); $('mBox').classList.remove('gosheet'); }
+  { const ok = $('popOk'); if (ok) ok.style.display = 'none'; }   // 草圖只有右上的 ✕
   $('mBox').querySelectorAll('[data-mz]').forEach(b => b.onclick = () => { MAPZ = +b.dataset.mz; cellCard(mode); });
   $('mBox').querySelectorAll('[data-mc]').forEach(b => b.onclick = () => { const c = +b.dataset.mc; if (c > top || !zoneOpen(z)) { toast('還沒開'); return; }
     if (mode !== 'go') { layerCard(z, c); return; }   // v19.25（K4-5a）：點一層跳小卡
     cellGo(z, c); });
-  { const mb = $('mBox').querySelector('.mbd'), dx = document.createElement('button'); dx.className = 'pb mzdex'; dx.textContent = `看${ZONES[z].n}的怪物圖鑑`; dx.onclick = () => dexCard(z); if (mb && zoneOpen(z)) mb.insertBefore(dx, $('popOk')); }
-  $('popOk').onclick = $('popX').onclick = () => { MAPZ = null; closeMission(); }; }
+  { const mb = $('mBox').querySelector('.mbd'), dx = document.createElement('button'); dx.className = 'pb mzdex'; dx.textContent = `看${ZONES[z].n}的怪物圖鑑`; dx.onclick = () => dexCard(z); if (mb && zoneOpen(z) && mode !== 'go') mb.insertBefore(dx, $('popOk')); }
+  $('popX').onclick = () => { MAPZ = null; $('mBox').classList.remove('gosheet'); closeMission(); }; }
 function cellGo(z, c){ const h = H(); {
     S.pinCell = { z, c, day:S.day }; closeMission(); MAPZ = null;
     if (h.act === 'hunt') { startHunt(z); say(h.zone === z && h.cell === c ? `好，我去${CELL_N[z][c]}` : `……我還是先在${CELL_N[z][h.cell || 0]}`); }
