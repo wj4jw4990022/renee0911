@@ -65,6 +65,11 @@ function vineTile(){ if (VINET) return VINET; const R = ['....aabcbbaa....', '..
 function drawUnder(z, now, L, R){ const Z = ZONES[z], [x0, , x1] = Z.rect0, top = cellOpen(z), cur = cellOf(z);
   // v19.59（照定案草圖 02-03，程式 design-wip design/ui/k2/down.py）：每層＝後面一排樹＋腳下一排 Kenney 土塊（細路）；層和層之間是土牆（越深越暗、有小點和樹根）；還沒開的層照樣畫，只是沒有藤蔓
   const gl = c => RY1 + c * DH, rnd = i => ((i * 9301 + z * 49297 + 233) % 233280) / 233280;
+  if (z >= 1) { const GB = ['', '#76a076', '#d9bd86', '#6e6458', '#86b4c4', '#dfe8ef', '#4e3f5a'][z], yT = 92, yF = gl(0) - 2;   // v19.59（照草圖 02-03 森林入口）：路線的地面那層也是細路——後面遠景、一排樹，腳下一排土塊（草原地面照 02-05 留寬路）
+    ctx.save(); ctx.beginPath(); ctx.rect(x0, 0, x1 - x0 + 14, yF + 4); ctx.clip(); ctx.fillStyle = VC.sky1; ctx.fillRect(x0, 20, x1 - x0 + 14, 80); ctx.fillStyle = '#76a076'; ctx.beginPath(); ctx.moveTo(x0, 100); for (let x = x0 - (x0 % 22), i = Math.floor(x0 / 22); x <= x1 + 36; x += 22, i++) ctx.lineTo(x, 70 - ((i * 7919) % 11)); ctx.lineTo(x1 + 36, 100); ctx.fill(); ctx.fillStyle = GB; ctx.fillRect(x0, yT, x1 - x0 + 14, yF + 4 - yT);   /* 蓋掉原本密密的樹，重畫天空和遠山 */
+    if (z >= 3) { ctx.translate(0, yF - 118); try { drawZoneBack(z, x0, x1, 'day'); } catch (e) {} ctx.translate(0, 118 - yF); }
+    const TS = WTREE[z] || WTREE[1]; for (let x = x0 - 4, i = 0; x < x1 + 14; x += 12, i++) { const t = wDark(TS[Math.floor(rnd(i * 7 + 5) * TS.length)], .15); ctx.drawImage(t, Math.round(x), gl(0) + 2 - t.height); }
+    ctx.restore(); }
   { const ft = wDark('frT', .05); for (let x = x0; x < x1 + 14; x += 16) ctx.drawImage(ft, x, gl(0) - 2, Math.min(16, x1 + 14 - x), 16); ctx.fillStyle = WC.ol; ctx.fillRect(x0, gl(0) + 14, x1 - x0 + 14, 2); }   // 地面那層腳下也是一排土塊（草圖 02-03）
   for (let c = 1; c <= 3; c++) { const yA = gl(c - 1) + 14, yB = gl(c) + 2, col = monMix('#5c4232', '#000000', .13 * c);
     ctx.fillStyle = col; ctx.fillRect(x0, yA, x1 - x0 + 14, yB - yA);
@@ -81,8 +86,10 @@ function drawUnder(z, now, L, R){ const Z = ZONES[z], [x0, , x1] = Z.rect0, top 
     if (g >= 1) { const bc = rideCanvas('bush', 'wild'); ctx.drawImage(bc, vx - 8 - 14, gl(c) - 14); ctx.drawImage(bc, vx - 8 + 16, gl(c) - 14); }
     else if (Math.floor(now / 150) % 2) { ctx.fillStyle = '#fff6c8'; ctx.fillRect(vx - 1, yl - 2, 2, 2); } }
   // 入口那層最左邊：據點＋安全點（草藥田＋低柵欄）
-  const put = (nm, x) => { const F = BFRONT[nm], im = BFIMG[nm]; if (F && im && im.complete) ctx.drawImage(im, Math.round(x), 116 - F[1]); return F ? F[0] : 0; };
-  if (x0 < R && x0 + 240 > L) { let x = x0 + 2; if (OUTPOST[z]) x += put(OUTPOST[z], x) + 6; put(SAFEP[z], x); }
+  const gb = z ? gl(0) + 1 : 116, put = (nm, x) => { const F = BFRONT[nm], im = BFIMG[nm]; if (F && im && im.complete) ctx.drawImage(im, Math.round(x), gb - F[1]); return F ? F[0] : 0; };
+  // v19.60（開發者 14:30「農田也不一樣」→ 照草圖 02-03／down.py）：安全點＝平地上一塊翻過的土、一排小芽、前面一道 Kenney 低柵欄（不再用有木框的菜園圖）
+  const herb = x => { const sp = rideCanvas('sprout', 'wild'), fc = rideCanvas('fence', 'wild'); ctx.fillStyle = '#966e46'; ctx.fillRect(Math.round(x), gb - 4, 78, 6); for (let k = 0; k < 6; k++) ctx.drawImage(sp, Math.round(x + 2 + k * 12), gb - 2 - sp.height); ctx.drawImage(fc, Math.round(x - 1), gb + 2 - fc.height); };
+  if (x0 < R && x0 + 260 > L) { let x = x0 + 2; if (OUTPOST[z]) x += put(OUTPOST[z], x) + 8; herb(x); }
   if (z === 0) Object.keys(FORKK).forEach(k => { const sx = Math.round(forkX(k)), yb = 112 + 6, yt = 112 - 22;   // v19.16：往上延伸的小土路（下寬上窄）＋右邊木牌
     for (let y = yt; y <= yb; y += 2) { const f = (y - yt) / (yb - yt), w = Math.round(2 + f * 8); ctx.globalAlpha = .35 + f * .65; ctx.fillStyle = '#d9b27a'; ctx.fillRect(sx - w, y, w * 2, 2); ctx.fillStyle = '#b8895a'; ctx.fillRect(sx - w, y, 1, 2); ctx.fillRect(sx + w - 1, y, 1, 2); } ctx.globalAlpha = 1;   // v19.29：小路淡一點、越遠越淡，不畫深色外框（原本像三個尖帳篷）
     const px = sx + 16; ctx.fillStyle = WC.ol; ctx.fillRect(px - 2, 112 - 14, 4, 18); ctx.fillStyle = '#8a5a36'; ctx.fillRect(px - 1, 112 - 13, 2, 16);
