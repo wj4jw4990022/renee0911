@@ -475,18 +475,25 @@ function vilTier(t, now){ const [x0, x1] = TIERX[t], back = V_BASE + VOFF[t] - 1
   ctx.fillStyle = VC.dirt2; ctx.fillRect(x0 + 2, gy, x1 - x0 - 4, 2); ctx.fillRect(x0 + 4, py + ph, x1 - x0 - 8, 2);
   pxBands(x0, x1, py + ph + 2, [[D(.5), 2], [D(.4), 3], [D(.4), 2, 1], [D(.28), 4], [D(.28), 2, 1], [D(.16), 5], [D(.16), 3, 1]]);   // 路下面的山丘坡面：深→淺一條一條
 }
-function vilStair(a){ const S2 = VSTAIR[a], ylo = V_BASE + VOFF[a] + 2, yhi = VROAD_B + VOFF[a + 1] + 1, n = Math.max(9, Math.round((ylo - yhi) / 7));   // v19.50（開發者 02:58「階梯是由下方道路的最上端，連接到上方道路的最下端，並且像是在山丘上，因來回走動很多次而留下的自然人為形成階梯」）：被走出來的土階，每階寬窄、位置有點不一樣，邊上長草
-  const rnd = i => ((i * 9301 + a * 49297 + 233) % 233280) / 233280;
+// v19.52（開發者 12/6 09:46「階梯的陰影畫反了；山丘跟階梯是一體的，所以山丘的層次感也會是一起的」）：
+//   土階是踩進山坡裡的，不是凸出來的——影子落在每一階的上緣（上一階的邊擋住光）和兩側的土壁，不畫在右下；
+//   階梯跟著山坡一起變暗變亮：靠上面那條路的地方跟山坡一樣深，往下慢慢變亮，經過下一層坡腳那條陰影也一起暗
+function hillK(a, y){ const yr = VROAD_B + VOFF[a + 1] + 2, dy = y - yr, back = V_BASE + VOFF[a] - 10, db = y - back;
+  let k = dy < 2 ? .5 : dy < 5 ? .4 : dy < 7 ? .34 : dy < 11 ? .28 : dy < 13 ? .22 : dy < 18 ? .16 : dy < 21 ? .1 : 0;   // 跟 vilTier 路下面的色帶同一套
+  if (db >= 0 && db < 9) k = Math.max(k, db < 2 ? .45 : db < 4 ? .3 : db < 6 ? .25 : .15);   // 下一層坡腳的陰影
+  return k; }
+function vilStair(a){ const S2 = VSTAIR[a], ylo = V_BASE + VOFF[a] + 2, yhi = VROAD_B + VOFF[a + 1] + 1, n = Math.max(9, Math.round((ylo - yhi) / 7));
+  const rnd = i => ((i * 9301 + a * 49297 + 233) % 233280) / 233280, DK = '#1e3a14', sh = (c, y, extra) => monMix(c, DK, Math.min(.85, hillK(a, y) * .9 + (extra || 0)));
   for (let i = 0; i < n; i++) { const k0 = i / n, k1 = (i + 1) / n, cx = S2.lo + (S2.hi - S2.lo) * (k0 + k1) / 2 + Math.round((rnd(i) - .5) * 4), yb = Math.round(ylo + (yhi - ylo) * k0), yt = Math.round(ylo + (yhi - ylo) * k1), h = Math.max(3, yb - yt);
-    const w = Math.round((i === 0 || i === n - 1 ? 22 : 14) + rnd(i + 7) * 6), x = Math.round(cx - w / 2);
-    ctx.fillStyle = monMix(TIER_G[a + 1] || TIER_G[a], '#1e3a14', .6); ctx.fillRect(x + 2, yb, w, 2); ctx.fillRect(x + w, yt + 2, 3, h);   // v19.51（開發者 03:01「階梯也要有陰影」）：每階右下落一條影子
-    ctx.fillStyle = monMix(TIER_G[a + 1] || TIER_G[a], '#1e3a14', .25); ctx.fillRect(x + 3, yb + 2, w - 1, 1);
-    ctx.fillStyle = '#a8804f'; ctx.fillRect(x, yt, w, h);   // 踩出來的土
-    ctx.fillStyle = '#c9a571'; ctx.fillRect(x + 1, yt, w - 2, Math.max(2, h - 2));   // 踏面
-    ctx.fillStyle = '#d8bb8a'; ctx.fillRect(x + 2, yt, w - 5, 1);   // 階緣亮一點
-    ctx.fillStyle = '#8f6a40'; ctx.fillRect(x + 1, yb - 1, w - 2, 1);   // 階下緣暗
-    if (rnd(i + 3) > .6) { ctx.fillStyle = '#9c968e'; ctx.fillRect(x + 2 + Math.round(rnd(i + 5) * (w - 6)), yt + 1, 3, 2); }   // 偶爾一顆石頭
-    ctx.fillStyle = monMix(TIER_G[a + 1] || TIER_G[a], '#1e3a14', .3); ctx.fillRect(x - 1, yt + 1, 2, 2); ctx.fillRect(x + w - 1, yt + (i % 2) + 1, 2, 2); if (i % 3 === 0) ctx.fillRect(x + 3, yt + h - 2, 1, 2); } }
+    const w = Math.round((i === 0 || i === n - 1 ? 22 : 14) + rnd(i + 7) * 6), x = Math.round(cx - w / 2), ym = yt + h / 2;
+    ctx.fillStyle = sh('#c9a571', ym); ctx.fillRect(x, yt, w, h);   // 踏面（跟著山坡明暗）
+    ctx.fillStyle = sh('#8f6a40', yt); ctx.fillRect(x, yt, w, 2);   // 上緣：上一階的邊擋住光，影子落在這裡
+    ctx.fillStyle = sh('#a8804f', yt + 2); ctx.fillRect(x, yt + 2, w, 1);
+    ctx.fillStyle = sh('#d8bb8a', yb - 1); ctx.fillRect(x + 1, yb - 1, w - 2, 1);   // 下緣是階的邊，受光亮一點
+    ctx.fillStyle = sh('#7a5634', ym); ctx.fillRect(x - 1, yt, 2, h);   // 左右兩側是踩出來的土壁，暗
+    ctx.fillStyle = sh('#94703f', ym); ctx.fillRect(x + w - 1, yt, 1, h);
+    if (rnd(i + 3) > .6) { ctx.fillStyle = sh('#9c968e', ym); ctx.fillRect(x + 2 + Math.round(rnd(i + 5) * (w - 6)), yt + 3, 3, 2); }   // 偶爾一顆石頭
+    const G = TIER_G[a + 1] || TIER_G[a]; ctx.fillStyle = sh(G, yt, .3); ctx.fillRect(x - 2, yt + 1, 1, 2); ctx.fillRect(x + w, yt + (i % 2) + 1, 1, 2); if (i % 3 === 0) ctx.fillRect(x + 3, yb - 2, 1, 1); } }   // 邊上的草
 function vilProp(b, gy, now){ const cx = b.x + b.w / 2;
   if (b.k === 'garden') { for (let r = 0; r < 3; r++) for (let x = b.x + 4; x < b.x + b.w - 4; x += 7) { ctx.fillStyle = VC.dirt2; ctx.fillRect(x, gy - 4 - r * 6, 6, 3); ctx.fillStyle = r === 1 ? '#e05a3a' : VC.gd; ctx.fillRect(x + 1, gy - 7 - r * 6, 3, 3); } }
   if (b.k === 'well') { ctx.fillStyle = VC.ol; ctx.fillRect(cx - 11, gy - 13, 22, 13); ctx.fillStyle = VC.st; ctx.fillRect(cx - 10, gy - 12, 20, 11); ctx.fillStyle = '#3a7fd0'; ctx.fillRect(cx - 7, gy - 12, 14, 3); ctx.fillStyle = '#8a5a36'; ctx.fillRect(cx - 10, gy - 30, 2, 18); ctx.fillRect(cx + 8, gy - 30, 2, 18); ctx.fillStyle = '#c0392b'; ctx.fillRect(cx - 13, gy - 33, 26, 4); nameTag(ctx, b.n, cx, gy + 9, 'npc'); }
