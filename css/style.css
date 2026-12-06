@@ -1760,3 +1760,18 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mission .alpm { padding:6px 10px; border:3px solid #3f2631; border-radius:8px; background:#fffdf7; } #mission .alpm > div { display:flex; gap:12px; padding:4px 0; font-size:14px; } #mission .alpm span { width:84px; flex:none; text-align:right; color:#8a5a3c; } #mission .alpm b { flex:1; font-weight:normal; }
 #mission .alpb button:not(.au) { background-color:#fde8cf; }
 #app .sb .alc img, #mission .alpi img { image-rendering:auto; }   /* v19.95：照片改大張，縮小顯示用平滑，不用像素放大 */
+/* v19.97 勇者 → 約定本：照定案草圖 03-05 甲（白卡兩塊；進行中一條一列：左圖示框、中標題＋第幾年・哪件事、右期限小牌；以前的三欄小卡打勾打叉） */
+#app .sb .pmw { padding:8px 10px 12px; gap:8px; margin-bottom:16px; border:3px solid #3f2631; border-image:none; border-radius:8px; background:#fffdf7; box-shadow:0 4px 0 #a8949a; filter:none; }
+#app .sb .pmnone { text-align:center; font-size:14px; color:#8a5a3c; padding:24px 12px; }
+#app .sb .pmh { text-align:center; font-size:13px; color:#8a5a3c; } #app .sb .pmall { margin-left:14px; border:0; background:none; color:#8a5a3c; font-size:13px; padding:0; }
+#app .sb .pmr { display:flex; align-items:center; gap:8px; padding:6px 10px 6px 6px; border:3px solid #3f2631; border-image:none; border-radius:6px; background:#fde8cf; box-shadow:0 3px 0 #a8949a; color:#3f2631; text-align:center; }
+#app .sb .pmi { flex:none; display:flex; align-items:center; justify-content:center; width:40px; height:40px; border:3px solid #3f2631; border-radius:4px; background:#fffdf7; box-sizing:border-box; }
+#app .sb .pmt { flex:1; display:flex; flex-direction:column; align-items:center; gap:1px; } #app .sb .pmt b { font-size:15px; font-weight:normal; } #app .sb .pmt small { font-size:11px; color:#8a5a3c; }
+#app .sb .pmtg { flex:none; min-width:76px; padding:1px 8px; font-size:12px; text-align:center; border:2px solid #3f2631; border-image:none; border-radius:4px; box-shadow:0 2px 0 #a8949a; }
+#app .sb .pmtg.y { background:#f8c844; } #app .sb .pmtg.b { background:#a8c8f0; } #app .sb .pmtg.mu { background:#ece2bf; }
+#app .sb .pmno { text-align:center; font-size:13px; color:#a08a6a; padding:10px 0; }
+#app .sb .pmg { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
+#app .sb .pmo { display:flex; align-items:center; gap:4px; padding:4px; border:3px solid #3f2631; border-image:none; border-radius:6px; background:#ece2bf; box-shadow:0 3px 0 #a8949a; color:#3f2631; min-width:0; }
+#app .sb .pmo .pmi { width:34px; height:34px; } #app .sb .pmo small { flex:1; font-size:11px; text-align:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#mission .pmm { padding:6px 10px; border:3px solid #3f2631; border-radius:8px; background:#fffdf7; } #mission .pmm > div { display:flex; gap:12px; padding:6px 0; font-size:14px; } #mission .pmm span { width:96px; flex:none; text-align:right; color:#8a5a3c; } #mission .pmm b { flex:1; font-weight:normal; }
+#mission .pmn { text-align:center; color:#8a5a3c; margin-top:12px; line-height:1.8; } #mission .pmb button:not(.au) { background-color:#fde8cf; }

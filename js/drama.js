@@ -112,7 +112,7 @@ function bigPre(no, ctx, page, pre = 1){ if (DR || offline || S.agOut || !BIGT[n
 function bigClose(){ const d = $('thea'); if (d) d.remove(); $('app').classList.remove('drama'); const af = DR && DR.after; if (DR) S.paused = DR.paused; DR = null; renderAll(); if (af) af(); }
 // ---------- 約定本（I8）：答應他的事、剩多久、做到沒 ----------
 function promiseAdd(t, ctx){ const h = H(), k = /放假|休息|休假|躺/.test(t) ? 'rest' : /陪|喝|吃|一起/.test(t) ? 'company' : 'other';
-  (S.prom = S.prom || []).push({ t:t.replace(/（.*?）/g, '').slice(0, 40), k, d:S.day, until:S.day + (k === 'other' ? 12 : 3), st:0, uid:h.uid || h.name });
+  (S.prom = S.prom || []).push({ t:t.replace(/（.*?）/g, '').slice(0, 40), k, d:S.day, until:S.day + (k === 'other' ? 12 : 3), st:0, uid:h.uid || h.name, src:DR && BIGT[DR.no] ? BIGT[DR.no].n : '', say:t.slice(0, 40) });   // v19.97：多記在哪件大事答應的（src）、你說的原話（say）
   ev('good', '約定', `你答應${h.name}：「${t.slice(0, 24)}」`); }
 function promiseTick(){ const h = H(); if (!S.prom) return;
   S.prom.forEach(p => { if (p.st) return;
@@ -122,7 +122,21 @@ function promiseTick(){ const h = H(); if (!S.prom) return;
     if (S.day > p.until) { if (p.k === 'other') { p.st = 3; return; } p.st = 2; adj('trust', -6); adj('mood', -5); remember('promiseBroken', { t:p.t }); ev('bad', '約定', `答應${h.name}的事沒做到：「${p.t.slice(0, 20)}」`); bigQueue(11, { force:1, flags:['過期了', '食言'].concat((S.prom || []).filter(x => x.st === 2).length >= 2 ? ['常食言'] : []), v:{ 約定:'「' + p.t.slice(0, 20) + '」' } }); }
     else if (p.until - S.day === 1 && !offline) bigQueue(11, { force:1, pid:p.d, flags:['快到期', p.ext ? '已經延過一次' : '第一次延'], v:{ 約定:'「' + p.t.slice(0, 20) + '」', 天:'一' } }); });   // v19.15：改成劇場
   S.prom = S.prom.filter(p => !p.st || S.day - p.until < 24); }
-function promiseView(){ const L = (S.prom || []).slice().reverse();
-  if (!L.length) return `<div class="pb ofc f14 mu" style="text-align:center">還沒有答應${esc(H().name)}什麼事。大事對話裡答應他的，會記在這裡。</div>`;
-  return L.map(p => { const left = p.until - S.day, [tg, c] = p.st === 1 ? ['做到了', 'g'] : p.st === 2 ? ['沒做到', 'r'] : p.st === 3 ? ['記著', 'p'] : [left <= 0 ? '這個月到期' : `剩 ${left} 個月`, 'o'];
-    return `<div class="pb ofc"><div class="ofr">${IC(p.st === 1 ? '打勾' : p.st === 2 ? '打叉' : '時間', 2)}<b class="f16" style="flex:1;text-align:center">${esc(p.t)}</b><span class="pb ns etag ${c}">${tg}</span></div><div class="f14 mu" style="text-align:center">${ym(p.d)} 答應的</div></div>`; }).join(''); }
+// v19.97 約定本照定案草圖 03-05 甲：上面還在進行的（快到期的排前面），下面以前的（勾＝做到、叉＝沒做到）蓋章；點一條跳小卡
+let PROMALL = false;
+const promIc = p => IC(p.k === 'rest' ? '休息' : p.k === 'company' ? '心情' : '時間', 2);
+const promTag = p => { const left = p.until - S.day; return p.st === 3 ? ['進行中', 'mu'] : left <= 1 ? [left <= 0 ? '這個月到期' : '剩 1 個月', 'y'] : [`剩 ${left} 個月`, 'b']; };
+function promiseView(){ const h = H(), A = S.prom || [], on = A.map((p, i) => [p, i]).filter(([p]) => !p.st || p.st === 3).sort((a, b) => (a[0].st === 3) - (b[0].st === 3) || a[0].until - b[0].until), old = A.map((p, i) => [p, i]).filter(([p]) => p.st === 1 || p.st === 2).reverse();
+  if (!A.length) return `<div class="pb ns ofc pmw pmnone">還沒有答應${esc(h.name)}什麼事。大事對話裡答應${esc(h.name)}的，會記在這裡。</div>`;
+  const oldL = PROMALL ? old : old.slice(0, 6);
+  return `<div class="pb ns ofc pmw"><div class="pmh">還在進行的（快到期的排前面）</div>${on.map(([p, i]) => { const [tg, c] = promTag(p); return `<button class="pb ns pmr" data-b="pm_v_${i}"><span class="pmi">${promIc(p)}</span><span class="pmt"><b>${esc(p.t)}</b><small>${esc([ym(p.d), p.src].filter(Boolean).join('・'))}</small></span><span class="pb ns pmtg ${c}">${tg}</span></button>`; }).join('') || '<div class="pmno">現在沒有還沒做到的約定</div>'}</div>
+    ${old.length ? `<div class="pb ns ofc pmw"><div class="pmh">以前的（勾＝做到、叉＝沒做到）${old.length > 6 ? `<button class="pmall" data-b="pm_all">${PROMALL ? '收起來 ‹' : `全部 ${old.length} 條 ›`}</button>` : ''}</div><div class="pmg">${oldL.map(([p, i]) => `<button class="pb ns pmo" data-b="pm_v_${i}"><span class="pmi">${IC(p.st === 1 ? '打勾' : '打叉', 2)}</span><small>${esc(p.t)}</small></button>`).join('')}</div></div>` : ''}`; }
+function promPop(i){ const h = H(), p = (S.prom || [])[i]; if (!p) return; const left = p.until - S.day, live = !p.st || p.st === 3;
+  const due = p.st === 1 ? '做到了' : p.st === 2 ? '沒做到' : p.st === 3 ? '一直記著' : `${left <= 0 ? '這個月到期' : `剩 ${left} 個月`}（${ym(p.until)}前）`;
+  const feel = p.st === 1 ? `${h.name}一直記得` : p.st === 2 ? `${h.name}有點失望` : left <= 1 ? `${h.name}最近提了一次` : `${h.name}很期待`;
+  openPop(`<div class="mtb pmm">${[['什麼時候答應', [ym(p.d), p.src].filter(Boolean).join('・')], ['你說的', `「${p.say || p.t}」`], ['期限', due], [h.name, feel]].map(([a, b]) => `<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div>
+    <div class="f14 pmn">做到了${esc(h.name)}會記很久；沒做到比一開始拒絕更傷${live && !p.st ? `<br>「這次沒辦法，下次一定」可以延一次（還能用 ${p.ext ? 0 : 1} 次）` : ''}</div>
+    ${live ? `<div class="bzbt pmb"><button class="pb au" id="pmGo">去安排</button><button class="pb" id="pmExt" ${p.st || p.ext ? 'disabled' : ''}>這次沒辦法…</button></div>` : ''}`, `約定：${p.t}`, '約定');
+  { const ok = $('popOk'); if (live && ok) ok.remove(); }
+  const g = $('pmGo'); if (g) g.onclick = () => { closeMission(); if (p.k === 'company') { closeSheet(); if (typeof openCmd === 'function') openCmd(); toast(`選「陪${h.name}去…」或「聊心事」`); } else { closeSheet(); openSheet('quest', 'sch'); } };
+  const x = $('pmExt'); if (x) x.onclick = () => { if (p.st || p.ext) return; p.until += 2; p.ext = 1; adj('mood', -2); say(pickS(['……好吧，下次一定喔', '沒關係啦，你很忙嘛', '那說好了，下次不能再延'])); promPop(i); renderAll(); }; }
