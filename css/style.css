@@ -1460,6 +1460,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .hf2 .hfl { flex:none; width:38%; display:flex; flex-direction:column; align-items:center; text-align:center; gap:2px; }
 #app .sb .hf2 .hfr { display:flex; align-items:center; gap:8px; font-size:14px; } #app .sb .hf2 .hfr > span { width:34px; flex:none; color:var(--mute); }
 #app .sb .hf3 span { text-align:right; }
+#app .sb .hf3 > div { border:0; padding:7px 0; align-items:center; justify-content:center; font-size:15px; } #app .sb .hf3 span { width:110px; } #app .sb .hf3 b { flex:0 1 200px; text-align:left; }   /* v19.87：照草圖 03-01，五行不畫虛線、行距拉開、整塊在框裡置中 */
 #app .sb .gdoll { align-items:center; justify-content:space-between; padding:12px 10px; }
 
 /* v19.25 小地圖照 K4-5a：區域鈕兩排大方塊；點一層、圖鑑、一種怪都是疊在上面的小卡 */
