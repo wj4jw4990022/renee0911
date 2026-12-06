@@ -1816,3 +1816,6 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mission .ckres { background:#fff; border:3px solid #3f2631; border-image:none; border-radius:8px; filter:none; text-align:center; padding:12px; } #mission .ckres .mu { color:#8a5a3c; margin-top:6px; }
 #mission .mcb #ckMore { background:#fde8cf; } #mission .mcb #ckOk { background:#f8c844; }
 #mission .mcb #ckMore, #mission .mcb #ckOk { border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; }
+/* v20.03（開發者 12/6「看不見寶箱的數量」）：×數字被右邊那個箱子蓋住 → 有數字的箱子右邊留位置；左邊說明不換行、不加粗 */
+#app .sb .csb { gap:14px; } #app .sb .csx.cm { margin-right:20px; } #app .sb .csx b { right:-20px; bottom:2px; font-size:13px; z-index:1; }
+#app .sb .csl { width:84px; } #app .sb .csl small { white-space:nowrap; font-weight:normal; font-size:10px; } #app .sb .csx small { font-weight:normal; }
