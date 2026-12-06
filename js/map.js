@@ -1350,7 +1350,8 @@ function drawSprite(c, h, x, y, lying, now, opt){
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false;
   if (left) { c.translate(sx, 0); c.scale(-1, 1); c.drawImage(cv, -24 * p, sy - KEN_FOOT * p, KEN_W * p, KEN_H * p); c.setTransform(1, 0, 0, 1, 0, 0); }
   else c.drawImage(cv, sx - 24 * p, sy - KEN_FOOT * p, KEN_W * p, KEN_H * p);
-  if (!(opt && opt.noEmo)) { const ph = sprHash(sprSeed(h)) % 997, ek = emoKey(h, expr, lying, now + ph), nm = ek && EMO_OF[ek];
+  if (!(opt && opt.noEmo) && !(typeof BUB !== 'undefined' && BUB.h === h && BUB.cur && BUB.cur.until > now)) { const ph = sprHash(sprSeed(h)) % 997,   // v20.36：他在說話（白色對話泡泡）時，頭上不冒表情泡泡，免得兩個疊在一起
+    ek = emoKey(h, expr, lying, now + ph), nm = ek && EMO_OF[ek];
     if (nm) drawEmo(c, nm, sx + (lying ? -4 * p : 0), sy - (lying ? 16 : KEN_TAG + 8) * t.a, now + ph, Math.max(1, Math.round(sc * .8 * t.a))); }
   c.restore();
 }
