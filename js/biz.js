@@ -235,11 +235,25 @@ function agWinUpd(){ let w = $('agwin'); const o = S && S.agOut;
     const bg = document.createElement('div'); bg.id = 'agbig'; bg.className = 'agbig'; bg.onclick = () => { S.agSwap = 0; agWinUpd(); }; $('mapw').appendChild(bg); }
   const h = H(), img = o.k === 'class' ? (o.sk === 'yan' ? 'temple' : o.sk === 'ren' ? 'tavern' : 'guild') : BIZ[o.k].img, F = BFRONT[img], left = dayTxt(Math.max(.5, o.back - bzNow()));
   const what = o.k === 'class' ? `上課：${AG_CLASS[o.sk]}` : `${BIZ[o.k].n}・${BIZ_ACT[o.a]}`, dark = o.k === 'under' ? ';filter:brightness(.6)' : '';
-  const me = `<div class="agsc"><img src="${F ? F[2] : ''}" alt="" style="image-rendering:pixelated${dark}"><canvas class="agme" width="32" height="32"></canvas></div>`;
+  const me = `<div class="agsc"><img src="${F ? F[2] : ''}" alt="" style="image-rendering:pixelated${dark}"><canvas class="agme" width="64" height="24"></canvas></div>`;
   const he = `<div class="aghe"><b>${esc(h.name)}</b><small>${esc(($('act') && $('act').textContent) || '')}</small><small>體力 ${Math.round(h.sta)}・血量藥水 ${(h.pots || 0) + (h.potM || 0) + (h.potL || 0)}</small></div>`;
   w.hidden = false; const big = $('agbig'); big.hidden = !S.agSwap;
   const key = [o.k, o.a, left, S.agSwap, S.agSwap ? h.sta | 0 : 0, S.agSwap ? $('act') && $('act').textContent : ''].join('|'); if (w._k === key) return; w._k = key;
   w.innerHTML = S.agSwap ? `<span class="agwt">${esc(h.name)}</span>${he}<span class="agwf">點這裡換回來</span>` : `<span class="agwt">${esc(agName())}：${esc(what)}</span>${me}<span class="agwf">還要 ${left}回村</span>`;
   big.innerHTML = S.agSwap ? `<div class="agbt pb ns">${esc(agName())}在${o.k === 'class' ? '上課' : esc(BIZ[o.k].at)}・${esc(what)}，還要 ${left}回村</div>${me}` : '';
-  [w, big].forEach(el => el.querySelectorAll('.agme').forEach(c => { try { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(kenCanvas(ME_LOOK, 'idle', 0, 'normal'), KEN_OX, KEN_OY + 1, 16, 16, 0, 0, 32, 32); } catch (e) {} })); }
+  agAnim(); }
+// v20.33（開發者選 B「經紀人的外出動畫」）：右下小窗會動：你從左邊走進來 → 停在門口跟客戶談（泡泡裡的點點）→ 談成開心一下（♪）；上課就站著聽（泡泡是書）；一輪 6 秒
+function agAnim(){ const o = S && S.agOut; if (!o) return; const t = performance.now(), p = t % 6000, cls = o.k === 'class';
+  document.querySelectorAll('#agwin:not([hidden]) .agme, #agbig:not([hidden]) .agme').forEach(c => { try {
+    const g = c.getContext('2d'), W = c.width, Hh = c.height, walk = !cls && p < 2400, x = walk ? -8 + (p / 2400) * (W * .5 + 8) : W * .5;
+    g.imageSmoothingEnabled = false; g.clearRect(0, 0, W, Hh);
+    g.drawImage(kenCanvas(ME_LOOK, walk ? 'walk' : 'idle', walk ? Math.floor(t / 160) % 4 : 0, p > 5000 ? 'happy' : 'normal'), Math.round(x) - 24, Hh - 1 - KEN_FOOT, KEN_W, KEN_H);
+    if (walk) return; const bx = Math.round(x) + 7, by = 1;
+    g.fillStyle = '#3f2631'; g.fillRect(bx - 1, by - 1, 15, 10); g.fillStyle = '#fff'; g.fillRect(bx, by, 13, 8); g.fillRect(bx + 2, by + 8, 2, 2);
+    g.fillStyle = '#3f2631';
+    if (cls) { g.fillStyle = '#8a5a3c'; g.fillRect(bx + 3, by + 2, 3, 4); g.fillRect(bx + 7, by + 2, 3, 4); g.fillStyle = '#3f2631'; g.fillRect(bx + 6, by + 2, 1, 4); }
+    else if (p > 5000) { g.fillStyle = '#d8402e'; g.fillRect(bx + 7, by + 1, 1, 5); g.fillRect(bx + 8, by + 1, 2, 1); g.fillRect(bx + 5, by + 5, 3, 2); }
+    else { const n = 1 + Math.floor((p - 2400) / 400) % 3; for (let i = 0; i < n; i++) g.fillRect(bx + 3 + i * 3, by + 4, 2, 2); }
+  } catch (e) {} }); }
+setInterval(() => { try { agAnim(); } catch (e) {} }, 120);
 setInterval(() => { try { if (S) agWinUpd(); } catch (e) {} }, 1000);
