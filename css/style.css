@@ -1865,3 +1865,13 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .qs2 .qkw { top:-10px; left:auto; right:-4px; transform:none; background:#f8c8d0; color:#b8404e; border:2px solid #3f2631; border-radius:6px; font-size:11px; line-height:14px; z-index:1; }
 #app .sb .qpz button { background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; min-width:80px; } #app .sb .qpz button.g { background:#a8c8f0; color:#3f2631; } #app .sb .qpz { justify-content:flex-start; }
 #app .sb .qfoot { color:#8a5a3c; }
+/* v20.08 案子 → 排程：照定案草圖 04-02 甲（三種模式白色、選中淡藍；月份格白底深框、上緣季節色條〔春綠、夏藍、秋金、冬灰〕；現在那格淡黃金框＋右上黃牌；等你點頭粉紅牌；下面工作藍／休假綠／約定紫條） */
+#app .sb .scmode button { background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; } #app .sb .scmode button.g { background:#a8c8f0; color:#3f2631; }
+#app .sb .scnote { color:#8a5a3c; }
+#app .sb .scal { gap:8px; }
+#app .sb .scl { background:#fffdf7; border:3px solid #3f2631; border-top-width:8px; border-radius:6px; box-shadow:0 3px 0 #a8949a; min-height:84px; padding:4px 4px 14px; justify-content:flex-start; gap:3px; }
+#app .sb .scl.s-0 { border-top-color:#6cc060; } #app .sb .scl.s-1 { border-top-color:#5b9ae0; } #app .sb .scl.s-2 { border-top-color:#d8a02e; } #app .sb .scl.s-3 { border-top-color:#c8ccd4; }
+#app .sb .scl small { font-size:12px; color:#3f2631; } #app .sb .scl b { font-weight:normal; font-size:12px; line-height:1.2; }
+#app .sb .scl.now { background:#fde58a; box-shadow:0 0 0 3px #e8b020, 0 3px 0 3px #a8949a; } #app .sb .scl.sel { box-shadow:0 0 0 3px #a8c8f0, 0 3px 0 3px #a8949a; }
+#app .sb .scn { left:auto; right:-6px; top:-14px; background:#f8c844; color:#3f2631; border:2px solid #3f2631; } #app .sb .scw { right:6px; top:-14px; background:#f8c8d0; color:#b8404e; border:2px solid #3f2631; z-index:1; }
+#app .sb .scb { height:7px; border:2px solid #3f2631; border-radius:3px; bottom:4px; left:8px; right:8px; } #app .sb .scb.w { background:#5b8fd0; } #app .sb .scb.g { background:#6cc060; } #app .sb .scb.p { background:#8a6ad0; }
