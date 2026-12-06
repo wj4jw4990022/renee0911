@@ -2048,14 +2048,3 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app nav #bMenu, #app nav #bMenu.on { width:44px; height:44px; min-height:44px; padding:0; border:3px solid transparent; border-image:var(--pb-dk) 3; border-radius:0; clip-path:none; box-shadow:none; background:#ffec96; background-clip:padding-box; filter:drop-shadow(6px 6px 0 var(--shd)); }
 #app nav #bMenu.on { background-color:#fff1cf; }
 #app nav #bMenu .bdg { top:-9px; right:-9px; }
-/* v20.29（開發者「出發前：風格不變，但簡單扼要一點」）：任務卡兩行、隊伍一排小卡、他說的話一行 */
-#mission .mcard.m2 { padding:8px 12px 10px; display:flex; flex-direction:column; gap:6px; }
-#mission .mcard.m2 .qcn { font-size:20px; }
-#mission .m2r { display:flex; align-items:center; flex-wrap:wrap; gap:6px; font-size:15px; }
-#mission .m2r .rsp { flex:1; } #mission .m2r > i { font-style:normal; color:#a8949a; }
-#mission .m2r .num { display:inline-flex; align-items:center; gap:3px; }
-#mission .m2t { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
-#mission .mchip.m2c { padding:2px 8px 2px 2px; font-size:15px; gap:5px; }
-#mission .mchip.m2c.g { background-color:var(--ok); }
-#mission .mfc.xs { width:26px; height:26px; border-width:1px; }
-#mission .m2say { color:#3f2631; }
