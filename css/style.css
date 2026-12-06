@@ -1695,3 +1695,18 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 
 /* v19.78（開發者 12/6「將功能列跟對話框依比例縮小」）：這幾個照螢幕高度縮放（--zb），位置由 dockVars 量了再貼 */
 #app .chat, #app nav, #app .caps, #app .hcard { zoom:var(--zb, var(--z, 1)); }
+
+/* v19.88 勇者 → 檔案：完全照定案草圖 03-01（白底圓角深框、下緣陰影；標籤淡棕色、字不加粗；體力健康是小方格、經驗是膠囊；下面三顆鈕大字） */
+#app .sb :is(.hf1, .hf2, .hf3, .hf4 button) { border:3px solid #3f2631; border-image:none; border-radius:8px; background:#fffdf7; box-shadow:0 4px 0 #a8949a; filter:none; }
+#app .sb :is(.hf1, .hf2, .hf3) { padding:10px 12px; margin-bottom:16px; }
+#app .sb :is(.hf1, .hf2, .hf3) b { font-weight:normal; }
+#app .sb .hf1 { gap:12px; } #app .sb .hfav { padding:0; border:3px solid #3f2631; border-radius:6px; background:#f6d9b0; overflow:hidden; } #app .sb .hfav .pimg { width:72px; height:72px; }
+#app .sb .hfn b.f22 { font-size:22px; color:#3f2631; } #app .sb .hfn .num { color:#d0901a; font-size:15px; } #app .sb .hfn .num b { color:#d0901a; }
+#app .sb .hft { background:#f8c844; border:2px solid #3f2631; border-radius:4px; color:#3f2631; font-size:13px; padding:1px 12px; }
+#app .sb .hfm small { color:#8a5a3c; font-size:12px; }
+#app .sb .sq10 { gap:4px; } #app .sb .sq10 i { flex:none; width:11px; height:11px; border:2px solid #3f2631; border-radius:2px; background:#fffdf7; }
+#app .sb .sq10.cap { gap:4px; margin-top:4px; } #app .sb .sq10.cap i { width:15px; height:7px; border-radius:4px; }
+#app .sb .hf2 .hfr { gap:10px; font-size:13px; } #app .sb .hf2 .hfr > span { color:#8a5a3c; }
+#app .sb .hf2 .hfl small { color:#a0781e; font-size:12px; } #app .sb .hf2 .hfl b { font-size:14px; color:#3f2631; }
+#app .sb .hf3 { gap:0; padding:6px 12px; } #app .sb .hf3 > div { justify-content:flex-start; padding:6px 0; font-size:15px; } #app .sb .hf3 span { width:42%; padding-right:18px; box-sizing:border-box; text-align:right; color:#8a5a3c; } #app .sb .hf3 b { flex:1; color:#3f2631; }
+#app .sb .hf4 { gap:8px; margin-top:4px; } #app .sb .hf4 button { min-height:58px; background:#fde8cf; gap:2px; } #app .sb .hf4 button b { font-size:17px; font-weight:normal; color:#3f2631; } #app .sb .hf4 button small { font-size:12px; color:#8a5a3c; }
