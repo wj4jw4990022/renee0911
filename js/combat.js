@@ -197,6 +197,7 @@ function step2(){
   if (Math.hypot(h.tx - h.x, h.ty - h.y) > 8 && !h.fighting) return;   // 還在路上
   const Z = ZONES[h.zone], r = ratio(h, Z.D);
   if (!h.target && typeof routineNow === 'function' && routineNow(h) === 'lunch') { h.fighting = false; lunchSay(h); return; }   // v18.22：午餐時間，打完這隻就坐下吃便當
+  if (!h.target && !offline && typeof chestNear === 'function') { const c = chestNear(h); if (c) { if (Math.abs(h.x - c.x) > 8) { h.tx = c.x; h.ty = monGY(c.z) + 4; h.fighting = false; return; } chestOpen(h, c); return; } }   // v20.41：看到寶箱先跑過去撿
   if (!h.target) { pickTarget(h); if (!h.target) return; if (!offline && Math.hypot(h.target.x - h.x, h.target.y - h.y) > 60) return; }   // 下一隻就在旁邊：這次交手直接打（遠的話先走過去）
   if (RANGED(h) && h.target.fresh && !offline && Math.abs(h.x - h.target.x) < monHalf(zoneMon(h.zone)) + 13 + RANGE_FAR - 6) { const t = performance.now(); if (!h.rgT) h.rgT = t; if (t - h.rgT < 2000) return; }   // v18.17 遠程：還在退到射程的路上（最多等 2 秒）
   h.rgT = 0;
@@ -360,7 +361,7 @@ function drawHuntFx(now){
     if (shownN < g.from && si > 0) return; if (nxt && shownN > nxt.from) return; if (g.dead && age > endG + 250) return;
     let shown = 0; fx.hits.forEach((x, i) => { if (i >= g.from && i <= lastI && age >= tm[i] && x.d) shown += x.d; });
     if (g.m && !g.dead) { g.x = g.m.x; g.y = g.m.y; }   // v18.21：血條跟著怪物走（遠程攻擊後怪衝過來，原本血條留在原地）；打倒後停在倒下的地方
-    const [mx, my] = S2(g.x, g.y), frac = clamp(g.mhp0 - shown / g.mmax, 0, 1), lost = clamp(g.mhp0 - frac, 0, 1), w = 16 * z * .8, bx = mx - w / 2, by = my - 14 * z;
+    const [mx, my] = S2(g.x, g.y), frac = clamp(g.mhp0 - shown / g.mmax, 0, 1), lost = clamp(g.mhp0 - frac, 0, 1), w = 16 * z * .8, bx = mx - w / 2, fly = (() => { try { const mz = g.m && g.m.z != null ? g.m.z : H().zone; return !!g.m && MFLY.has(lvType(mz, monOf(mz, g.m).i)); } catch (e) { return false; } })(), by = my - (fly ? 30 : 14) * z;   // v20.41（開發者「會飛（漂浮）的怪，血量要在怪頭上」）
     ctx.fillStyle = '#3b2616'; ctx.fillRect(bx - 1.5, by - 1.5, w + 3, 7); ctx.fillStyle = '#5a2a22'; ctx.fillRect(bx, by, w, 4);
     ctx.fillStyle = '#fff'; ctx.fillRect(bx, by, w * clamp(frac + lost * Math.max(0, 1 - (age - endG) / 500), 0, 1), 4);
     ctx.fillStyle = '#ff6b5a'; ctx.fillRect(bx, by, w * frac, 4); });

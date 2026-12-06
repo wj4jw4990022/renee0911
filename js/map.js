@@ -299,6 +299,8 @@ function lzShow(now){ const h = H(), z = lzOn(h); if (!z || heroMap(h) !== 'vil'
   if (k === 'pray') emoAt(t ? '認真' : '想到了', x, y - 24, now);   // 金光改到夜色之後畫（lzTopFx）
   if (k === 'horse') { const up = Math.floor(now / 400) % 2; drawRideSpr(ctx, 'horse_stand', x + 18, y + 1, true); pR2(x + 7, y - 9 - up * 2, 3, 2, '#8a5a3a'); if (t) emoAt('戀愛', x + 18, y - 20, now); }   // 牽出來刷毛
   if (k === 'kids') { const j = Math.floor(now / 260) % 2; sprSmall(KID_P[0], x + 15, y - j * 2, now, { moving:true, left:true, noEmo:true }, .58); sprSmall(KID_P[1], x + 27, y - (1 - j) * 2, now, { moving:true, left:true, noEmo:true }, .58); if (t) emoAt('開心', x + 21, y - 13, now); }   // 12/1 草圖修改：小孩縮小
+  if (k === 'shop') { const ph = Math.floor(now / 1600) % 4; if (ph >= 2) { pR2(x + 6, y - 10, 6, 6, '#c98a4a'); pR2(x + 6, y - 10, 6, 1, '#8a5a3c'); pR2(x + 7, y - 12, 1, 2, '#3f2631'); pR2(x + 10, y - 12, 1, 2, '#3f2631'); }   // v20.41（開發者「勇者去逛街沒有動畫」）：在店門口挑東西（想一想）→ 提著紙袋開心
+    emoAt(ph < 2 ? (ph ? '疑惑' : '想到了') : '開心', x, y - 24, now); if (ph === 3 && Math.floor(now / 200) % 2) pR2(x - 8, y - 18, 2, 2, '#f2c14e'); }
   if (k === 'guild') { drawSprite(ctx, GUILD_P, x + 16, y, false, now, { moving:false, left:true, noEmo:true }); emoAt(t ? '想到了' : '開心', t ? x + 16 : x, y - 18, now); }
   // 看星星的星星改到夜色之後畫（lzTopFx），才亮得起來
   if (z.with) { const bx = k === 'horse' || k === 'kids' || k === 'guild' ? x - 16 : x + 16; drawSprite(ctx, BOSS_P, bx, y, k === 'stars', now, { moving:false, left:bx > x, noEmo:true }); if (!t) emoAt('開心', bx, y - 18, now); }
@@ -691,7 +693,7 @@ function drawMons(now, view){
 // 地圖上的東西：寶箱、精英怪、迷路的旅人、商隊
 function drawThings(now, view){
   const mt = S.mt; if (!mt) return; mtFix(mt);
-  mt.chests.forEach(c => { if (ZONES[c.z].map !== view) return; if (CHEST_MAP && CHEST_MAP.complete) ctx.drawImage(CHEST_MAP, c.x - 8, c.y - 12, 16, 16); else { ctx.fillStyle = '#7a4a1a'; ctx.fillRect(c.x - 6, c.y - 5, 12, 9); }   // v18.39：Kenney 木箱
+  mt.chests.forEach(c => { if (ZONES[c.z].map !== view || (c.cell || 0) !== cellOf(c.z) || c.open) return; c.y = monGY(c.z); const im = chestImg(c.t || 0, c.z); if (im) ctx.drawImage(im, c.x - 8, c.y - 12, 16, 16); else { ctx.fillStyle = '#7a4a1a'; ctx.fillRect(c.x - 6, c.y - 5, 12, 9); }   // v20.41：那一區專屬顏色的寶箱、只畫在勇者所在那層的路面上
     if (Math.floor(now / 500) % 2) { ctx.fillStyle = 'rgba(255,240,180,.8)'; ctx.fillRect(c.x + 5, c.y - 8, 2, 2); } });
   const h = H();
   if (mt.elite && !ELX && ZONES[mt.elite.z].map === view && cellOf(mt.elite.z) === 3) { { mt.elite.y = monGY(mt.elite.z); } const e = mt.elite, a = .35 + Math.sin(now / 260) * .15, hz = h.act === 'hunt' && h.zone === e.z;
@@ -706,7 +708,7 @@ function drawThings(now, view){
       else if (p > .3 && p < .55) { kind = 'hurt'; f = p < .42 ? 1 : 0; dx = d * 2; }
       else if (fx.hurt && p > .65 && p < .9) { kind = 'attack'; f = Math.min(2, Math.floor((p - .65) / .08)); } }
     else if (X.win && X.r >= 3) a = 0;
-    if (a > 0) { ctx.globalAlpha = a; ctx.fillStyle = `rgba(242,193,78,${.3 * a})`; ctx.beginPath(); ctx.ellipse(e.x + dx, e.y + 4, monHalf(zoneMon(e.z)) + 4, 5, 0, 0, 7); ctx.fill(); drawMonster(ctx, lvType(e.z, 3), e.x + dx, e.y + 4, kind, f, true, left); ctx.globalAlpha = 1; } }
+    if (a > 0) { ctx.globalAlpha = a; ctx.fillStyle = `rgba(242,193,78,${.3 * a})`; ctx.beginPath(); ctx.ellipse(e.x + dx, e.y + 4, monHalf(zoneMon(e.z)) + 4, 5, 0, 0, 7); ctx.fill(); if (e.mimic) mimicDraw(e, dx, kind, now); else drawMonster(ctx, lvType(e.z, 3), e.x + dx, e.y + 4, kind, f, true, left); ctx.globalAlpha = 1; } }
   if (mt.lost && ZONES[mt.lost.z].map === view) { const l = mt.lost, P = PXP['#b07a4a|lost'] || (PXP['#b07a4a|lost'] = { seed:'px#b07a4a|lost', name:'', sex:'m', age:30, _cloth:'#b07a4a' });   // v18.57：迷路的旅人改成褐色斗篷的 Kenney 小人＋疑惑泡泡（原本藍色方塊）
     const ph = (now / 1000) % 8, k = ph < 3 ? ph / 3 : ph < 4 ? 1 : ph < 7 ? 1 - (ph - 4) / 3 : 0, mv = ph < 3 || (ph >= 4 && ph < 7);   // 左右慢慢走來走去（各 3 秒、停 1 秒）
     drawSprite(ctx, P, Math.round(l.x - 6 + 12 * k), l.y, false, now, { moving:mv, left:ph >= 4 && ph < 8, scale:1, noEmo:true }); emoAt('疑惑', Math.round(l.x - 6 + 12 * k), l.y - 20, now); }
@@ -884,7 +886,7 @@ function mapTick(){
   if (mt.lost && S.day > mt.lost.until) { if (!offline) news('warn', `在${ZONES[mt.lost.z].n}迷路的旅人一直沒被找到`); mt.lost = null; }
   if (mt.caravan && S.day > mt.caravan.until) mt.caravan = null;
   mt.chests = mt.chests.filter(c => c.z <= tz);
-  if (mt.chests.length < 3 && chance(.1)) { const z = near(); mt.chests.push({ z, ...rp(z) }); }
+  if (mt.chests.length < 3 && chance(.1)) { const z = near(), R = ZONES[z].rect; mt.chests.push({ z, cell:ri(0, cellOpen(z)), t:rollChestT(z), mimic:chance(.15) ? 1 : 0, x:rand(R[0] + 30, R[2] - 30), y:monGY(z) }); }   // v20.41：寶箱放在路面上、記住在哪一層和哪種箱；一成五是寶箱怪
   if (!mt.elite && chance(.04)) { const z = Math.min(tz, bz + (chance(.5) ? 1 : 0)); mt.elite = { z, until:S.day + ri(4, 8), ...rp(z) }; if (!offline) ev('warn', '精英怪', `${ZONES[z].n}出現了${ELITE_N[z]}，打贏有大獎，但很危險`); }
   if (!mt.lost && chance(.035)) { const z = near(); mt.lost = { z, until:S.day + ri(3, 6), ...rp(z) }; if (!offline) ev('warn', '迷路', `聽說有旅人在${ZONES[z].n}迷路了`); }
   if (!mt.caravan && chance(.04)) { const tk = Object.keys(TREASURES).filter(k => TREASURES[k].z <= tz && !H().charms.includes(k));
@@ -899,7 +901,7 @@ function mapTick(){
 // 打怪時碰到地圖上的東西
 function huntThings(h){
   const mt = S.mt; if (!mt) return false; const z = h.zone, Z = ZONES[z];
-  const ci = mt.chests.findIndex(c => c.z === z);
+  const ci = offline ? mt.chests.findIndex(c => c.z === z) : -1;   // v20.41：有畫面時改成走過去撿（chestNear／chestOpen），離線照舊隨機撿
   if (ci >= 0 && chance(.25 * chestMul(h))) { mt.chests.splice(ci, 1);   // v18.15：盜賊眼尖 ×1.5
     const r = Math.random();
     if (r < .9) { giveChest(h, Math.min(2, rollChestT(z) + (chance(.3) ? 1 : 0)), z, `在${Z.n}的草叢裡`); if (chance(.5)) gainKey(1); }   // v18.6：地圖上的寶箱帶回去開
@@ -916,6 +918,19 @@ function huntThings(h){
     res(); if (!win) return true; }
   return false;
 }
+// v20.41（開發者「野外有寶箱，經過不能撿就不要出現；勇者會跑過去開心地撿起來，也可能開到寶箱怪（當前區域怪物強度 ×2），打死寶箱怪開到那區的裝備；地圖上的寶箱要那區專屬顏色」）
+const CHEST_IM = {}; function chestImg(t, z){ const k = t + '_' + z; let im = CHEST_IM[k]; if (!im) { im = CHEST_IM[k] = new Image(); try { im.src = chestURL(t, z); } catch (e) {} } return im.complete && im.naturalWidth ? im : null; }
+function chestNear(h){ const mt = S.mt; if (!mt || !mt.chests || h.act !== 'hunt' || ELX) return null; return mt.chests.find(c => !c.open && c.z === h.zone && (c.cell || 0) === (h.cell || 0) && Math.abs(c.x - h.x) < 110) || null; }
+function chestOpen(h, c){ const mt = S.mt, z = c.z, Z = ZONES[z], t = c.t || 0; mt.chests = mt.chests.filter(x => x !== c);
+  if (!c.mimic) { adj('mood', 3); giveChest(h, t, z, `在${CELL_N[z][c.cell || 0]}`); if (chance(.5)) gainKey(1); if (!offline) { say(pickS(['有寶箱！', `是${chestName(t, z)}！`, '寶箱！我最喜歡開寶箱了', '今天運氣不錯'])); h.joyT = performance.now(); } return; }
+  const e = zMon(z, 3); e.hp *= 2; e.atk *= 2; e.nm = '寶箱怪';   // 寶箱怪＝那區強敵的兩倍
+  const EF = fightSim(h, hStats(h), [e], 13, h.hp || 1, potTot(h), rtLine(h, { mine:1, big:1 })), win = EF.cleared;
+  const res = () => { if (win) { if (typeof dropGear === 'function') dropGear(h, z, 0); const g = Math.round(Z.gold * 10); earn(g, 'hunt'); gainExp(Z.exp * 6 * EXP_X); adj('mood', 6); ev('good', '寶箱怪', `${h.name}打倒了${CELL_N[z][c.cell || 0]}的寶箱怪，開到一件裝備`); h.hp = Math.max(.05, EF.hp); }
+    else if (EF.light || EF.heavy || EF.nd) injure(EF.heavy || EF.nd ? 'heavy' : 'light', `在${Z.n}被寶箱怪咬傷`); else { h.hp = Math.max(.05, EF.hp); ev('warn', '寶箱怪', `${h.name}打不過寶箱怪，先撤了`); } };
+  if (!offline) { say(pickS(['寶箱……咬人！？', '這不是寶箱，是寶箱怪！'])); eliteDuel(h, { x:c.x, y:monGY(z), z }, win, res); ELX.e.mimic = 1; ELX.e.t = t; } else res(); }
+function mimicDraw(e, dx, kind, now){ const im = chestImg(e.t || 0, e.z), hop = kind === 'down' ? 0 : Math.abs(Math.sin(now / 160)) * 3, x = e.x + dx, y = e.y + 4 - hop;
+  if (im) ctx.drawImage(im, x - 10, y - 18, 20, 20); const open = Math.floor(now / 260) % 2 && kind !== 'down';
+  if (open) { ctx.fillStyle = '#3f2631'; ctx.fillRect(x - 7, y - 11, 14, 3); ctx.fillStyle = '#fff'; for (let i = 0; i < 4; i++) ctx.fillRect(x - 6 + i * 4, y - 11, 2, 2); ctx.fillStyle = '#d8402e'; ctx.fillRect(x - 2, y - 9, 4, 2); } }
 // v17.45：精英怪對戰演出：勇者走到精英怪旁邊 → 4 回合（照 HFX 的打法）→ 打贏倒下淡出／打輸勇者倒地 → 結果才生效
 let ELX = null; const ELS = { e:null, t:0 };
 function eliteDuel(h, e0, win, apply){ ELX = { e:{ x:e0.x, y:e0.y, z:e0.z, ph:0, elite:1 }, win, apply, t0:performance.now(), r:-1, rt:0, down:0 }; h.target = ELX.e; h.fighting = true; ELS.e = null; }

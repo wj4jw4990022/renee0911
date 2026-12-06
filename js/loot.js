@@ -104,7 +104,8 @@ const SKCOST = { 重擊:5, 偷襲:5, 二連射:5, 火球:5, 鐵壁:8, 旋風斬:
 const rollChestT = z => wpick(CHEST_Z[clamp(z, 0, 6)]);
 function giveChest(h, t, z, src){ h.bag = h.bag || [];
   if (h.bag.length >= BAG_MAX) { if (!offline && h.bagFull !== S.day) { h.bagFull = S.day; ev('warn', '寶箱', `${h.name}${src}看到${CHEST[t].n}，但身上已經背了 ${BAG_MAX} 個，帶不走`); } return false; }
-  h.bag.push({ id:Date.now() % 1e9 + Math.floor(Math.random() * 1e4), t, z:clamp(z, 0, 6) }); if (!offline || t >= 1) ev('good', '寶箱', `${h.name}${src}撿到${CHEST[t].n}（${ZONES[clamp(z, 0, 6)].n}）`); return true; }
+  h.bag.push({ id:Date.now() % 1e9 + Math.floor(Math.random() * 1e4), t, z:clamp(z, 0, 6) }); if (!offline || t >= 1) ev('good', '寶箱', `${h.name}${src}撿到${chestName(t, z)}`); return true; }
+const chestName = (t, z) => ZONES[clamp(z, 0, 6)].n + CHEST[t].n;   // v20.41（開發者「撿到寶箱的名稱，譬如森林木箱、草原銀箱、荒地金箱，地區＋等級」）
 function gainKey(n, src){ S.keys = (S.keys || 0) + n; if (src && !offline) ev('good', '鑰匙', `${src}拿到 ${n} 把鑰匙`); }
 // 每天早上：背回來的寶箱放進倉庫（v18.44：魔力不再補滿，改照時間回 hpMpTick）
 // v18.42（12/1 18:39 開發者「進家門就放」）：勇者一進家門就把身上的寶箱放進倉庫（任務中每天回家也算）；出遠門紮營（trip）帶不回來，回村那天才放
@@ -345,7 +346,7 @@ function matHome(h, quiet){ const B = h.mats; if (!B) return 0; S.mat = S.mat ||
     if (!(S.mat[k] > 0) && matUsed() >= matCap()) { left += c; return; }
     S.mat[k] = (S.mat[k] || 0) + c; n += c; kinds.push(k); delete B[k]; });
   if (!quiet && !offline) {
-    if (n) ev('good', '素材', `${h.name}把 ${n} 個素材放進倉庫（${kinds.slice(0, 3).map(matName).join('、')}${kinds.length > 3 ? '…' : ''}）${left ? `；倉庫格子滿了，還有 ${left} 個帶在身上` : ''}`);
+    if (n) ev('good', '素材', `${h.name}把 ${n} 個素材放進倉庫${left ? `；倉庫格子滿了，還有 ${left} 個帶在身上` : ''}`);
     else if (left && h.matFull !== S.day) { h.matFull = S.day; ev('warn', '素材', `倉庫的素材格子滿了，${h.name}身上還帶著 ${left} 個素材（可以到花錢頁擴充）`); } }
   return n; }
 

@@ -42,7 +42,10 @@ function bigTick(){ if (!S || !S.bigQ || !S.bigQ.length || DR || S.agOut) return
   S.bigQ = S.bigQ.filter(x => S.day - x.d <= 6);
   if (!S.bigQ.length || S.q || sheetT || $('mission').classList.contains('on') || $('evp').classList.contains('on') || busyAway(h) || heroHidden(h) || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   const hr = hourOf(); if (hr < 8 || hr > 21.5) return;
-  if (heroMap(h) === 'vil' && !(V.t === 0 && !V.st && Math.abs((V.x ?? -999) - VD.office) < 8) && !(S.bigQ[0].d < S.day - 1)) return;   // v19.3：等他走到事務所門口（最多等一天）
+  // v20.41（開發者「勇者明明不在事務所，卻跳出在事務所的大事件對話」）：一定要他人在村子裡才開；等他走到事務所門口，等超過一天就是他自己回事務所找你（人移到門口再開），不在村子（野外、據點、出遠門）就繼續等
+  if (heroMap(h) !== 'vil' || V.inside || V.x == null || h.act === 'mission' || h.act === 'hunt') return;
+  const atDoor = V.t === 0 && !V.st && Math.abs(V.x - VD.office) < 8; if (!atDoor && !(S.bigQ[0].d < S.day - 1)) return;
+  if (!atDoor) { V.t = 0; V.st = null; V.x = VD.office; V.mv = false; }
   const x = S.bigQ.shift(); bigOpen(x.no, x.ctx); }
 // ---------- 劇場畫面 ----------
 let DR = null;
