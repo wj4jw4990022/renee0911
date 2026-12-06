@@ -119,7 +119,7 @@ function dqAsk(h, slot){
   const pool = DQ.filter(q => q[slot] && (() => { try { return q.c(h); } catch (e) { return false; } })());
   if (!pool.length) return false;
   const q = pool[Math.floor(Math.random() * pool.length)];
-  ask('daily', typeof dqText === 'function' ? dqText(q, h) : q.t(h), q.o, { id:q.id }, 1); return true;   // v20.51：照個性換問法
+  ask('daily', typeof dqText === 'function' ? dqText(q, h) : q.t(h), typeof dqOpts === 'function' ? dqOpts(q) : q.o, { id:q.id }, 1); return true;   // v20.52：選項也照經紀人的口氣   // v20.51：照個性換問法
 }
 QH.daily = function(i, d){
   const h = H(), q = DQ.find(x => x.id === d.id); if (!q) return;
