@@ -270,6 +270,8 @@ function drawUnder(z, now, L, R){ if (z === 3) mineArt(); if (z === 6) demonArt(
 // ---------- v19.16 據點（A3-4）：過夜、小攤（貴兩成）、委託板 ----------
 const postZ = h => { if (h && h.act === 'post') return h.postZ || 0; const m = h && h.act === 'mission' && h.mission; return m && m.z >= 1 && OUTPOST[m.z] ? m.z : 0; };
 const postSleep = h => { if (!postZ(h)) return false; const hr = hourOf(); return (h.act === 'post' ? hr >= 19.5 : mPhase(h) === 'camp' && hr >= 21) || hr < 6.5; };   // 晚上進據點睡
+// v20.37（開發者「跟進到野外房屋，卻沒有進房子，也沒有像在家裡一樣的動畫」）：住據點時走到門口就進屋（畫面上藏起來，小窗格演屋裡）
+const postIn = h => { const z = postZ(h); if (!z || !(h.act === 'post' || (h.act === 'mission' && mPhase(h) === 'camp'))) return false; if (offline) return true; const [x, y] = campPos(z); return Math.hypot(h.x - x - 9, h.y - y - 1) < 4; };
 // v19.18：打怪收工時住據點——王都以後的路線一律住；森林、荒地只有太累（體力不到 30）或血不到四成才住；住一晚 8 金（他自己付）
 function postStayOk(h){ const z = h.zone; if (!(z >= 1 && OUTPOST[z])) return false; return z >= 3 || h.sta < 30 || h.hp < .45; }
 function postStay(h){ const z = h.zone, [x, y] = campPos(z); h.act = 'post'; h.postZ = z; h.postD = S.day; h.target = null; h.fighting = false; h.tx = x + 9; h.ty = y + 1;

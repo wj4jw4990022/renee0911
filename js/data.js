@@ -15,7 +15,7 @@ function clockTxt(hr){
   return `${w} ${h12}:${String(m).padStart(2, '0')}`;
 }
 const MSPOT = { endorse:[250, 266], variety:[250, 266], meet:[250, 266], arena:[205, 266], trial:[338, 266], smith:[250, 266], coach:[205, 266], charity:[250, 266], banquet:[250, 266], patrol:[250, 266] };
-const heroHidden = h => ['gone', 'private', 'visit'].includes(h.act) || (typeof postSleep === 'function' && postSleep(h)) || (h.act === 'mission' && h.mission && (h.mission.ag === 'spy' || (h.mission.ug && hourOf() >= 20 && hourOf() < 24)));
+const heroHidden = h => ['gone', 'private', 'visit'].includes(h.act) || (typeof postIn === 'function' && (postIn(h) || postSleep(h))) || (h.act === 'mission' && h.mission && (h.mission.ag === 'spy' || (h.mission.ug && hourOf() >= 20 && hourOf() < 24)));
 const NIGHT_ACTS = ['idle', 'rest', 'home', 'strike', 'drink', 'train', 'side'];
 // v6.4：特定時段才會發生的事件。每天早上排定（約四成機率），時間到了才觸發
 const busyAway = h => !!h.mission || ['bed', 'gone', 'private', 'visit', 'dying'].includes(h.act);

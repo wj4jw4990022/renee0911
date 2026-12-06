@@ -150,7 +150,8 @@ function simulate(dt){
     if (V.exiting && performance.now() < V.exiting) { /* 畫面上還在村子裡走向村口，先不出發 */ }
     else if (h.leg && h.leg.stop > performance.now()) { /* v17.45：路上被偷襲，停下打一回合 */ }
     else if (d > 1) { const L = h.leg, s2 = L ? Math.max(sp, L.spd * dt) : sp, w = typeof wildWay === 'function' ? wildWay(h) : null;   // v19.4：換格子先走到藤蔓再爬
-      if (w) { const ex = w[0] - h.x, ey = w[1] - h.y, ed = Math.hypot(ex, ey) || 1; h.x += ex / ed * Math.min(ed, s2); h.y += ey / ed * Math.min(ed, s2); } else { h.x += dx / d * Math.min(d, s2); h.y += dy / d * Math.min(d, s2); } }
+      if (w) { const ex = w[0] - h.x, ey = w[1] - h.y, ed = Math.hypot(ex, ey) || 1; h.x += ex / ed * Math.min(ed, s2); h.y += ey / ed * Math.min(ed, s2); } else if (!L && hm !== 'vil' && Math.abs(dy) > 1 && Math.abs(dx) > 1) { if (dy > 0) h.y += Math.sign(dy) * Math.min(Math.abs(dy), s2); else h.x += Math.sign(dx) * Math.min(Math.abs(dx), s2); }   // v20.37（開發者「從據點走出來，斜斜的走到目的地」）：野外先走下路面再橫著走；回據點先橫著走到門口再上去
+      else { h.x += dx / d * Math.min(d, s2); h.y += dy / d * Math.min(d, s2); } }
     else if ((h.act === 'idle' || h.act === 'rest' || h.act === 'train') && !sleeping()) { if (Math.random() < dt * .4) { h.tx = clamp(h.x + rand(-30, 30), GX - 300, GX); h.ty = GY; } }
     if (h.act === 'hunt' && h.target) { const sd = h.x > h.target.x ? 1 : -1, g0 = monHalf(zoneMon(h.target.z)) + 13, far = g0 + RANGE_FAR;
       if (!RANGED(h)) h.tx = h.target.x + sd * g0;

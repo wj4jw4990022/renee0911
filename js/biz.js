@@ -287,7 +287,7 @@ function agAnim(){ const o = S && S.agOut; if (!o || !(o.d > 0)) return; const t
     // 建築裡面：走進來 → 坐在椅子上，跟客戶輪流冒泡泡 → 談完開心 → 起身往左走出去
     const p = t % 6000, who = agScene(g, o, t), cx = 72; if (who) agRM(g, who, cx, who === 'hooded' ? 46 : 47);
     if (q < .06 || q > .94) { const x = q < .06 ? -10 + q / .06 * 58 : 48 - (q - .94) / .06 * 58; agMe(g, x, 'walk', t, 'normal', q > .94); return; }
-    agRM(g, 'stool', 44, 50); agMe(g, 50, 'crouch', t, q > .85 ? 'happy' : 'normal');
+    g.save(); g.translate(0, 3); agMe(g, 50, 'idle', t, q > .85 ? 'happy' : 'normal'); g.restore(); agRM(g, 'stool', 44, 52);   // v20.37（開發者「經紀人不用壓扁」）：正常站姿往下坐一點，凳子擋在前面
     if (cls) { agBub(g, 44, 14, 'book', p); if (who) agBub(g, cx + 2, 10, 'dots', p); return; }
     if (q > .85) { agBub(g, 44, 14, 'note', p); if (who) agBub(g, cx + 2, 10, 'note', p); }
     else if (Math.floor(p / 1500) % 2 === 0) { if (who) agBub(g, cx + 2, 10, 'dots', p); } else agBub(g, 44, 14, 'dots', p);
