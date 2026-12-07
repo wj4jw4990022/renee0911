@@ -149,7 +149,7 @@ function vilTick(dt0, now){
   if (CH && !V.inside) { const c = chasePos(now); V.t = 0; V.st = null; V.x = c.hx; V.y += clamp(V_WALK - V.y, -40 * dt, 40 * dt); V.mv = c.run; V.left = false; V.pk = null; V.p = 0; V.fa = 1; return; }   // v17.90：抓小偷
   let goal = V.exiting ? ['gate', 0] : vilGoal(h), tx;
   const inGoal = goal && goal[1] ? goal[0] : null;
-  if (V.x == null && inGoal && vDoor(inGoal)) { V.t = VT[inGoal] || 0; V.pk = inGoal; V.p = 1; V.fa = 0; vOnPath(); V.inside = inGoal; return; }   // 剛載入：直接在屋裡
+  if (V.x == null && inGoal && vDoor(inGoal)) { V.t = VT[inGoal] || 0; V.pk = inGoal; V.p = 0; V.fa = 1; vOnPath(); V.inside = null; return; }   // 剛載入：v20.82（開發者 12/7「勇者還沒走到家，卻跳出在家睡覺的動畫」）不再直接放進屋裡，從門前小路走進去、進了門小窗才出來
   // 在門前小路上（或屋裡），但現在要去別的地方：先在門口淡入，再沿小路走出來
   if (V.pk && V.pk !== inGoal) { V.inside = null;
     if (V.fa < 1) { V.fa = Math.min(1, V.fa + dt / .4); V.mv = false; vOnPath(); return; }

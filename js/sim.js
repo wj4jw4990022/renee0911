@@ -96,14 +96,23 @@ function bubble(t){ if (typeof offline !== 'undefined' && offline) return; const
 
 const Q_OUT = ['duel', 'purse', 'shady', 'raid', 'kidnap'];
 // v20.75（開發者 12/7「明明躺在診所裡，跳出對手要挑戰」）：排隊的問題輪到時，躺在診所就先跳過要他人在外面的事（決鬥、撿錢包、守村…），出院再問
-function qNext(){ if (S.q || !S.qq || !S.qq.length) return false; const bed = H() && H().act === 'bed', ix = S.qq.findIndex(q => !(bed && Q_OUT.includes(q.key))); if (ix < 0) return false;
-  const n = S.qq.splice(ix, 1)[0]; n.until = S.day + 2; S.q = n; (n.text.startsWith('（') ? sys : say)(n.text); return true; }
+// v20.82（開發者 12/7「跳出來的頻率太高」選甲）：一天最多問 1 題；重要的（大事、受傷、委託、感情……）照問，下面這些小事額度用完就不問，交給他自己決定（跟你不說話一樣）
+const Q_MINOR = ['daily', 'lzJoin', 'interview', 'favor', 'selfTask', 'visitNpc'];
+const qUsed = () => S.qN && S.qN.d === S.day ? S.qN.n : 0;
+const Q_FOLLOW = ['lzTalk', 'lzOT', 'raceBet', 'raceAmt'];   // 接著上一題問的（陪他去了、到了地方再問一句），算同一題
+function qCount(){ if (S.q && Q_FOLLOW.includes(S.q.key)) return; S.qN = { d:S.day, n:qUsed() + 1 }; }
+function qSkip(q){ if (!Q_MINOR.includes(q.key) || qUsed() < 1) return false; try { (QH[q.key] || (() => {}))(-1, q.data); } catch (e) { console.error(e); } return true; }
+function qNext(){ if (S.q || !S.qq || !S.qq.length) return false; const bed = H() && H().act === 'bed';
+  for (;;) { const ix = S.qq.findIndex(q => !(bed && Q_OUT.includes(q.key))); if (ix < 0) return false;
+    const n = S.qq.splice(ix, 1)[0]; if (qSkip(n)) { if (S.q) return true; continue; }
+    n.until = S.day + 2; S.q = n; qCount(); (n.text.startsWith('（') ? sys : say)(n.text); return true; } }
 setInterval(() => { try { if (S && !offline && !S.q && S.qq && S.qq.length && !(typeof DR !== 'undefined' && DR) && qNext()) { renderReplies(); renderAll(); } } catch (e) {} }, 2000);
 // 問答：一次只有一題，其它排隊；過期不回也算一種回答（傳 -1）
 function ask(key, text, opts, data, days = 2){
   const q = { key, text, opts, data:data || {}, until:S.day + days };
   if (S.q) { S.qq.push(q); return; }
-  S.q = q; (text.startsWith('（') ? sys : say)(text); renderReplies();
+  if (qSkip(q)) return;
+  S.q = q; qCount(); (text.startsWith('（') ? sys : say)(text); renderReplies();
 }
 function answer(i, silent){
   const q = S.q; if (!q) return;
@@ -1722,7 +1731,7 @@ function showSummary(a){
     { const sy = document.createElement('div'); sy.className = 'awsay'; sy.innerHTML = `<span class="awf">${pimg(h)}</span><div class="pb ns awbub f16">${esc(greet)}</div>`; $('mission').appendChild(sy);
       const put = () => { const t = $('mBox').offsetTop; sy.style.top = Math.max(8, t - sy.offsetHeight - 10) + 'px'; }; put(); requestAnimationFrame(put); }
     const done = () => { (S.wantQ || []).forEach(x => (x.ag ? S.agTasks : S.offers).push(x.o)); S.wantQ = []; h.offRest = 0; closeMission();
-      if (guOk()) { S.qq = S.qq || []; S.qq.push(gu); gu = null; if (!S.q) { const n = S.qq.shift(); n.until = S.day + 2; S.q = n; say(n.text); renderReplies(); } } };   // 沒決定：回到平常的問題（只問一次）
+      if (guOk()) { S.qq = S.qq || []; S.qq.push(gu); gu = null; if (!S.q) { const n = S.qq.shift(); n.until = S.day + 2; S.q = n; qCount(); say(n.text); renderReplies(); } } };   // 沒決定：回到平常的問題（只問一次）
     $('popOk').onclick = $('popX').onclick = done;
     $('mBox').querySelectorAll('[data-aw]').forEach(x => x.onclick = () => {
       const k = x.dataset.aw;
