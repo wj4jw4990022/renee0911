@@ -1205,7 +1205,7 @@ function revealScandal(k, leak, fake, ai = 0){
   const d0 = { k, si, ai, ugT, fake:fake ? 1 : 0, att, leak:leak ? 1 : 0 };
   ask('scandal', st ? scOpen(d0, h) : leak ? '……老闆，對不起，又上新聞了' : scLine(h, k, att, fake), [`讓${pron(h)}公開道歉`, `花 ${fmt(cost)} 金壓新聞`, '公開和他切割', '力挺到底'].concat(fake ? [`告${S.rivals[ai].n}誹謗`] : []), { hit, cost, k, head:st ? st.head : sc.t(h), leak:leak ? 1 : 0, att, fake:fake ? 1 : 0, ai, si, ugT }, 2);   // v19.21：被抹黑時多一個「告誹謗」
 }
-function closeMission(){ clearInterval(mTimer); $('mission').classList.remove('on'); S.paused = false; mHold = 0; }
+function closeMission(){ clearInterval(mTimer); $('mission').classList.remove('on'); $('mBox').classList.remove('awbox'); document.querySelectorAll('#mission .awsay').forEach(e => e.remove()); S.paused = false; mHold = 0; }
 function startMission(o){
   const h = H(); const d = danger(ratio(h, o.D));
   closeMission();
@@ -1674,6 +1674,7 @@ function rvCounter(i, k){
 // ================= v9：回來時的摘要 =================
 // v17.84 新版（design-wip design/ui/草圖_離線摘要.png）：標題列（圖示＋標題＋叉叉）＋內容＋「知道了」；plain＝知道了不是金色（框裡另有要按的）
 function openPop(html, t = '', ic = '時間', plain){
+  $('mBox').classList.remove('awbox'); document.querySelectorAll('#mission .awsay').forEach(e => e.remove());   // v20.71：從「你不在的這段時間」點進去的小卡，不帶那張卡的樣子
   const tp = String(t).replace(/<[^>]*>/g, ''), ti = tp.search(/[・：]/), tg = ti > 0 ? tp.slice(0, ti) : tp, tr = ti > 0 ? tp.slice(ti + 1) : '';   // v19.26（K4 小卡）：標題前段放小標籤、後段灰字
   $('mBox').dataset.pt = /武鬥|拍賣|賽馬|大賞|冠軍|開箱|寶物|打造/.test(tg) ? 'gold' : /圖鑑|前代|一生|歷代|劇場/.test(tg) ? 'purple' : /醜聞|罰|出包|受傷|危險|周轉/.test(tg) ? 'red' : /採集|素材|藥水|商店|倉庫/.test(tg) ? 'green' : 'blue';
   $('mBox').innerHTML = `<div class="mh"><b class="mtag">${esc(tg)}</b>${tr ? `<span class="mtr">${esc(tr)}</span>` : ''}<span class="rsp"></span><button class="pb mx" id="popX" aria-label="關閉">✕</button></div>
@@ -1697,21 +1698,31 @@ function showSummary(a){
   const greet = h.trust > 70 ? (h.mood > 60 ? `${pickS(['老闆你回來啦！', '你回來啦！'])}${pickS(['這幾天我過得很悠閒', '有好多事想跟你說', '等你好久了'])}` : '你回來了……最近有點累') : h.trust < 35 ? pickS(['喔，你還記得我啊', '……回來了喔']) : h.mood > 60 ? pickS(['回來啦，一切都好', '你不在的時候我有好好休息']) : '你回來了';
   const al = (typeof albLoad === 'function' ? albLoad() : []).filter(p => (p.d || 0) >= a.day && p.g === S.gen);
   const want = () => (S.wantQ || []).length;
-  const row = (k, ic, t, sub, tag, pk) => `<button class="pb awr${pk ? ' pk' : ''}" data-aw="${k}">${IC(ic, 2)}<div><b class="f16">${t}</b><small>${sub}</small></div><span class="awb">${tag}</span></button>`;
+  const row = (k, ic, t, sub, tag, pk) => `<button class="pb awr${pk ? ' pk' : ''}" data-aw="${k}"><span class="awi">${IC(ic, 2)}</span><div><b class="f16">${t}</b><small>${sub}</small></div><span class="awb">${tag}</span></button>`;
+  // v20.71（開發者 12/7「這個介面沒有改得像草圖一樣」）：他的話放在卡片外面（地圖上）、藍色籤「你不在的這段時間・N 個月」只出現一次、小圖加框、綠色「都看完了」；離線時想放棄的委託變成卡片裡粉紅的一行
+  let gu = null; { const all = [S.q, ...(S.qq || [])].filter(q => q && q.key === 'giveup'); if (all.length) { gu = all[all.length - 1]; if (S.q && S.q.key === 'giveup') { S.q = null; renderReplies(); } S.qq = (S.qq || []).filter(q => q.key !== 'giveup'); } }
+  const guOk = () => gu && h.mission && h.mission.id === (gu.data || {}).id && h.act === 'mission';
+  const guTx = () => { const m = (gu.text.match(/第 (\d+) 個月/) || [])[1]; return `「${h.mission.n}」${m ? `第 ${m} 個月` : ''}，${pron(h)}想回來`; };
   const show = () => {
-    openPop(`${pSay(h, greet)}${pSec('時間', `你不在的這段時間・${months} 個月`)}<div class="awl">
+    openPop(`<div class="awtab">你不在的這段時間・${months} 個月</div><div class="awl">
+      ${guOk() ? row('gu', '驚嘆', `${h.name}想放棄委託`, esc(guTx()), '你決定', 1) : ''}
       ${row('life', '心情', `${h.name}的生活`, `休息、過自己的日子${h.offRest ? `（${h.offRest} 天沒出門打怪）` : ''}`, moodTxt(h))}
       ${want() ? row('want', '任務', `${h.name}想接的委託`, `${want()} 件，沒點頭的放回公會`, '你決定', 1) : ''}
       ${row('gold', '金幣', '收支', `事務所 ${b.gold - a.gold >= 0 ? '+' : ''}${fmt(b.gold - a.gold)}・${h.name}的錢包 ${b.wallet - a.wallet >= 0 ? '+' : ''}${fmt(b.wallet - a.wallet)}`, `${b.gold - a.gold >= 0 ? '+' : ''}${fmt(b.gold - a.gold)}`)}
       ${al.length ? row('alb', '生平', '相簿新照片', esc(al.slice(-2).map(p => p.t).join('、')).slice(0, 40), `${al.length} 張`) : ''}
       ${evs.length || nws.length ? row('etc', '近況', '其他', esc((evs[evs.length - 1] || nws[nws.length - 1]).t).slice(0, 30), `${evs.length + nws.length} 件`) : ''}</div>`,
       '你不在的這段時間', '時間');
-    $('popOk').querySelector('b').textContent = '都看完了';
-    const done = () => { (S.wantQ || []).forEach(x => (x.ag ? S.agTasks : S.offers).push(x.o)); S.wantQ = []; h.offRest = 0; closeMission(); };
+    $('mBox').classList.add('awbox'); $('popOk').className = 'pb mgo awok'; $('popOk').innerHTML = '<b>都看完了</b>';
+    { const sy = document.createElement('div'); sy.className = 'awsay'; sy.innerHTML = `<span class="awf">${pimg(h)}</span><div class="pb ns awbub f16">${esc(greet)}</div>`; $('mission').appendChild(sy);
+      const put = () => { const t = $('mBox').offsetTop; sy.style.top = Math.max(8, t - sy.offsetHeight - 10) + 'px'; }; put(); requestAnimationFrame(put); }
+    const done = () => { (S.wantQ || []).forEach(x => (x.ag ? S.agTasks : S.offers).push(x.o)); S.wantQ = []; h.offRest = 0; closeMission();
+      if (guOk()) { S.qq = S.qq || []; S.qq.push(gu); gu = null; if (!S.q) { const n = S.qq.shift(); n.until = S.day + 2; S.q = n; say(n.text); renderReplies(); } } };   // 沒決定：回到平常的問題（只問一次）
     $('popOk').onclick = $('popX').onclick = done;
     $('mBox').querySelectorAll('[data-aw]').forEach(x => x.onclick = () => {
       const k = x.dataset.aw;
       if (k === 'want') wantCard();
+      else if (k === 'gu') { if (!guOk()) return show(); openPop(`${pSay(h, gu.text.replace(/^「|」$/g, ''))}<div class="awl"><button class="pb awr" data-gu="0"><div><b class="f16">好，回來吧</b><small>放棄這件，沒有報酬</small></div></button><button class="pb awr" data-gu="1"><div><b class="f16">再撐一下</b><small>${esc(h.name)}心情 −5</small></div></button></div>`, `${h.name}想放棄委託`, '驚嘆');
+        $('mBox').querySelectorAll('[data-gu]').forEach(y => y.onclick = () => { const i = +y.dataset.gu, d = gu.data; gu = null; QH.giveup(i, d); save(); show(); }); }
       else if (k === 'etc') openPop(pList([...evs.map(m => `<div class="prw tp">${IC(/good/.test(m.k) ? '打勾' : '驚嘆', 2)}<div><b>${esc(m.g)}</b><div>${esc(m.t)}</div></div></div>`), ...nws.map(n => `<div class="prw">${esc(n.t)}</div>`)]), '其他', '近況');
       else if (k === 'alb') { closeMission(); openSheet('hero', 'life'); return; }
       else return;
