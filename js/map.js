@@ -290,7 +290,8 @@ function lzTxt(h){ const z = lzOn(h); return z ? LZ[z.k].txt(z) : ''; }
 const lzAt = (h, k) => { const z = lzOn(h); return z && z.k === k && heroMap(h) === 'vil' && V.x != null && !V.mv && !V.inside && Math.abs(V.x - VD[LZ[k].g[0]]) < 4; };
 // 聊天、約會：朋友站在勇者右邊，兩人頭上輪流冒泡泡
 // v18.33：你（老闆）的小人：陪他去的時候站在旁邊
-const BOSS_P = { seed:'boss-you', name:'老闆', sex:'m', age:34, _cloth:'#2d3a5c' };
+const BOSS_P0 = { seed:'boss-you', name:'老闆', sex:'m', age:34, _cloth:'#2d3a5c' };
+const bossP = () => S && S.agLook ? (typeof agApply === 'function' && !ME_LOOK.look && agApply(), ME_LOOK) : BOSS_P0;   // v20.64（開發者「經紀人的樣子沒有改」）：陪他去的你，照你捏的樣子畫
 const KID_P = [{ seed:'kid-a', name:'', sex:'f', age:9, _cloth:'#f28fb0' }, { seed:'kid-b', name:'', sex:'m', age:8, _cloth:'#6fcf97' }];
 const GUILD_P = { seed:'guild-adv', name:'', sex:'m', age:28, _cloth:'#9a6a3a' };
 function sprSmall(p, x, y, now, opt, k){ ctx.save(); ctx.translate(x, y); ctx.scale(k, k); drawSprite(ctx, p, 0, 0, false, now, opt); ctx.restore(); }
@@ -303,7 +304,7 @@ function lzShow(now){ const h = H(), z = lzOn(h); if (!z || heroMap(h) !== 'vil'
     emoAt(ph < 2 ? (ph ? '疑惑' : '想到了') : '開心', x, y - 24, now); if (ph === 3 && Math.floor(now / 200) % 2) pR2(x - 8, y - 18, 2, 2, '#f2c14e'); }
   if (k === 'guild') { drawSprite(ctx, GUILD_P, x + 16, y, false, now, { moving:false, left:true, noEmo:true }); emoAt(t ? '想到了' : '開心', t ? x + 16 : x, y - 18, now); }
   // 看星星的星星改到夜色之後畫（lzTopFx），才亮得起來
-  if (z.with) { const bx = k === 'horse' || k === 'kids' || k === 'guild' ? x - 16 : x + 16; drawSprite(ctx, BOSS_P, bx, y, k === 'stars', now, { moving:false, left:bx > x, noEmo:true }); if (!t) emoAt('開心', bx, y - 18, now); }
+  if (z.with) { const bx = k === 'horse' || k === 'kids' || k === 'guild' ? x - 16 : x + 16; drawSprite(ctx, bossP(), bx, y, k === 'stars', now, { moving:false, left:bx > x, noEmo:true }); if (!t) emoAt('開心', bx, y - 18, now); }
 }
 // 12/1 草圖修改：祈禱的金光、看星星的星星畫在夜色之後（才亮得起來）
 function lzTopFx(now){ const h = H(), pray = lzAt(h, 'pray'), stars = lzAt(h, 'stars') && hourOf() >= 18.5; if (!pray && !stars) return; const z = cam.z, sx = 180 + (V.x - cam.x) * z, sy = SH / 2 + ((V_WALK + VOFF[V.t || 0]) - cam.y) * z;
@@ -2599,9 +2600,9 @@ const PIP_DRAW = {
     drawSprite(ctx, h, 44, 45, false, now, { moving:false, expr:'serious' }); RM('patron', 76, 46);
     pR(52, 33 + sh, 3, 7, '#f0c8a0'); pR(63, 33 - sh, 3, 7, '#c89878'); pR(55, 32, 8, 3, '#e8b890');
     if (ph === 2) { ctx.fillStyle = '#f3c86a'; ctx.font = '9px Cubic11, sans-serif'; ctx.fillText('!!', 56, 22); }
-    if (S.lz && S.lz.with) { drawSprite(ctx, BOSS_P, 24, 46, false, now, { moving:Math.floor(now / 300) % 2 === 0, noEmo:true }); ctx.fillStyle = '#ffffff'; ctx.font = '8px Cubic11, sans-serif'; ctx.fillText('加油', 14, 24); } },
+    if (S.lz && S.lz.with) { drawSprite(ctx, bossP(), 24, 46, false, now, { moving:Math.floor(now / 300) % 2 === 0, noEmo:true }); ctx.fillStyle = '#ffffff'; ctx.font = '8px Cubic11, sans-serif'; ctx.fillText('加油', 14, 24); } },
   tavern(h, now){ RM('bg_tavern', 0, 54); rWin(80, 8); RM('barkeep', 22, 34); RM('counter', 2, 48); RM('mug', 10, 32); RM('mug', 44, 32); RM('stool', 70, 48); RM('stool', 86, 48);
-    const up = Math.floor(now / 1750) % 2; drawSprite(ctx, h, 74, 43, false, now, { moving:false, expr:h.mood < 35 ? 'sad' : 'happy' }); RM('mug', 78, 34 - up * 3); RM('patron', 84, 44); if (S.lz && S.lz.with && lzAt2(h, S.lz.k)) { drawSprite(ctx, BOSS_P, 58, 44, false, now, { moving:false, noEmo:true }); RM('mug', 62, 34 - (1 - up) * 3); }   /* v18.33：陪他喝 */
+    const up = Math.floor(now / 1750) % 2; drawSprite(ctx, h, 74, 43, false, now, { moving:false, expr:h.mood < 35 ? 'sad' : 'happy' }); RM('mug', 78, 34 - up * 3); RM('patron', 84, 44); if (S.lz && S.lz.with && lzAt2(h, S.lz.k)) { drawSprite(ctx, bossP(), 58, 44, false, now, { moving:false, noEmo:true }); RM('mug', 62, 34 - (1 - up) * 3); }   /* v18.33：陪他喝 */
     if (up) { ctx.fillStyle = '#f3c86a'; ctx.font = '9px Cubic11, sans-serif'; ctx.fillText('♪', 62, 28); } },
   clinic(h, now){ rClinic(h, now); },
   meal(h, now){ const own = !!h.house, x = own ? 52 : 36, up = Math.floor(now / 700) % 2;   // v18.22：在家吃飯（小桌子、一碗飯冒煙，一口一口吃）
