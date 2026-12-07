@@ -2305,7 +2305,7 @@ function startLeg(h){
   const leg = { tx:h.tx, fromX, toX, dist, mode, hours, spd:dist / (hours * DAY_SEC / 24), eta:hourOf() + hours, big:Math.abs(toX - fromX) > 150, enc:null, met:0 };
   if (mode === 'coach') { h.wallet -= COACH_FARE; trPay(h, COACH_FARE); }
   if (mode === 'tele') { S.gold -= TELE_FEE; finAdd('trav', -TELE_FEE); leg.tp = performance.now(); leg.tpFrom = [h.x, h.y]; h.x = h.tx - Math.sign(toX - fromX) * 12; h.y = h.ty; }
-  if (leg.big && !offline && chance(.3)) leg.enc = pick(mode === 'walk' ? ['trav', 'merc', 'mon'] : ['trav', 'merc']);   // v17.45：騎馬、坐車不會被偷襲
+  if (leg.big && !offline && chance(.3)) { leg.enc = pick(mode === 'walk' ? ['trav', 'merc', 'mon'] : ['trav', 'merc']); leg.encX = fromX + (toX - fromX) * rand(.4, .6); }   // v20.73（開發者 12/7「路上的人不要突然跑出來」）：一出發就站在半路上（還在畫面外），他走到面前才碰上   // v17.45：騎馬、坐車不會被偷襲
   h.leg = leg;
 }
 const trPay = (h, v) => { h.trSpent = (h.trSpent || 0) + v; h.trM = (h.trM || 0) + v; };
@@ -2316,10 +2316,10 @@ function legTick(h, d){
   const L = h.leg; if (!L) return;
   if (d <= 2) { h.leg = null; return; }
   const prog = 1 - d / Math.max(1, L.dist);
-  if (L.enc && !L.met && prog > .45) { L.met = 1; L.encT = performance.now();
+  if (L.enc && !L.met && (L.encX != null ? Math.abs(h.x - L.encX) < 32 || (h.x - L.encX) * (L.toX - L.fromX) > 0 : prog > .45)) { L.met = 1; L.encT = performance.now();
     if (L.enc === 'mon') { adj('sta', -3);   // v17.45：停下打一回合再走（v18.22：台詞和金幣、經驗在 encResult）
-      const z = ZONES.findIndex(Z => h.x >= Z.rect[0] && h.x <= Z.rect[2] + 14), dir = Math.sign(L.toX - L.fromX) || 1; L.ez = Math.max(0, z); L.ex = h.x + dir * (monHalf(zoneMon(L.ez)) + 13); L.ey = h.y; L.stop = L.encT + 1800 / Math.max(1, Math.min(G_MUL, 3)); }   // v17.93：加速時停下來的時間跟著縮短
-    else { const dir = Math.sign(L.toX - L.fromX) || 1; L.npx = h.x + dir * 30; L.npy = h.y; L.stop = L.encT + ENC_STOP / Math.max(1, Math.min(G_MUL, 3));   // v18.22：旅人、商人站在路邊，勇者停下來講兩句
+      const z = ZONES.findIndex(Z => h.x >= Z.rect[0] && h.x <= Z.rect[2] + 14), dir = Math.sign(L.toX - L.fromX) || 1; L.ez = Math.max(0, z); L.ex = L.encX != null ? L.encX : h.x + dir * (monHalf(zoneMon(L.ez)) + 13); L.ey = h.y; L.stop = L.encT + 1800 / Math.max(1, Math.min(G_MUL, 3)); }   // v17.93：加速時停下來的時間跟著縮短
+    else { const dir = Math.sign(L.toX - L.fromX) || 1; L.npx = L.encX != null ? L.encX : h.x + dir * 30; L.npy = h.y; L.stop = L.encT + ENC_STOP / Math.max(1, Math.min(G_MUL, 3));   // v18.22：旅人、商人站在路邊，勇者停下來講兩句
       L.npt = L.enc === 'merc' ? pickS(['勇者大人，來杯熱茶嗎？', '要不要看看貨？很便宜喔', '前面的路不太平靜喔']) : pickS(['請問……村子往哪走？', '勇者大人！我迷路了……', '這條路我走了三圈了']); } }
   // v18.22：路上遭遇的結果（對方先開口，1.3 秒後勇者回話、給影響）
   if (L.enc && L.met && !L.done2 && performance.now() - L.encT > ENC_REPLY / Math.max(1, Math.min(G_MUL, 3))) { L.done2 = 1; encResult(h, L); }
@@ -2345,12 +2345,16 @@ function legTxt(h){ const L = h.leg; if (!L || !L.big || offline) return '';
 function drawRide(now, h, x, y){
   const L = h.leg; if (!L || offline) return 0;
   if (L.tp && now - L.tp < 1500) { const a = 1 - (now - L.tp) / 1500; ctx.globalAlpha = a; [[x, y], L.tpFrom].forEach(([px, py]) => { ctx.strokeStyle = '#c9b6ff'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(px, py + 1, 14, 4, 0, 0, 7); ctx.stroke(); ctx.fillStyle = '#f1e8ff'; for (let i = 0; i < 5; i++) ctx.fillRect(px - 10 + i * 5, py - 6 - ((now / 60 + i * 7) % 18), 1.5, 3); }); ctx.globalAlpha = 1; }
+  if (L.enc && !L.met && L.encX != null) { const ey = y, left = L.encX > x;   // v20.73：還沒碰上：站在半路等（怪物在原地晃、旅人和商人面向他來的方向）
+    if (L.enc === 'mon') { const z = Math.max(0, ZONES.findIndex(Z => L.encX >= Z.rect[0] && L.encX <= Z.rect[2] + 14)); drawMonster(ctx, zoneMon(z), L.encX, ey, 'idle', Math.floor(now / 200) % 4, false, left, L.encSeed ??= Math.random()); }
+    else { if (L.enc === 'merc') drawRideSpr(ctx, 'wagon_0', L.encX + Math.sign(L.encX - x) * 30, ey + 1, false); const pk = L.enc === 'merc' ? '#8a5a3a' : '#59a8ff', key = pk + '|enc', p = PXP[key] || (PXP[key] = { seed:'px' + key, name:'', sex:'m', age:L.enc === 'merc' ? 44 : 30, _cloth:pk });
+      drawSprite(ctx, p, L.encX, ey, false, now, { moving:false, left, scale:1, noEmo:true }); } }
   if (L.encT && now - L.encT < 3100) { const ex = x + Math.sign(L.toX - L.fromX) * 18;
     if (L.enc === 'mon') { if (L.ex != null) { const p = (now - L.encT) / 1000, q = p - .4, left = L.ex > x, d = left ? 1 : -1; let kind = 'idle', f = Math.floor(now / 200) % 4, dx = 0, a = 1;
-        if (p < .4) { a = p / .4; dx = d * Math.round((1 - p / .4) * 10); }   // 從前面跳出來
+        if (p < .4 && L.encX == null) { a = p / .4; dx = d * Math.round((1 - p / .4) * 10); }   // 從前面跳出來（v20.73：本來就站在路上的不用跳）
         else if (q > .3 && q < .45) { kind = 'hurt'; f = 1; dx = d * 2; } else if (q >= .45) { kind = 'down'; dx = d * 3; a = Math.max(0, 1 - (q - .45) / .65); }
         if (a > 0) { ctx.globalAlpha = a; drawMonster(ctx, zoneMon(L.ez), L.ex + dx, L.ey, kind, f, false, left, L.encSeed ??= Math.random()); ctx.globalAlpha = 1; } } }
-    else if (L.npx != null) { const a = clamp(Math.min((now - L.encT) / 250, (2500 + 600 - (now - L.encT)) / 600), 0, 1); ctx.globalAlpha = a;   // v18.22：站在路邊不動（原本跟著勇者一起滑），面向勇者
+    else if (L.npx != null) { const a = clamp(Math.min(L.encX != null ? 1 : (now - L.encT) / 250, (2500 + 600 - (now - L.encT)) / 600), 0, 1); ctx.globalAlpha = a;   // v18.22：站在路邊不動（原本跟著勇者一起滑），面向勇者
       if (L.enc === 'merc') drawRideSpr(ctx, 'wagon_0', L.npx + Math.sign(L.npx - x) * 30, L.npy + 1, false);
       const pk = L.enc === 'merc' ? '#8a5a3a' : '#59a8ff', key = pk + '|enc', p = PXP[key] || (PXP[key] = { seed:'px' + key, name:'', sex:'m', age:L.enc === 'merc' ? 44 : 30, _cloth:pk });
       drawSprite(ctx, p, L.npx, L.npy, false, now, { moving:false, left:L.npx > x, scale:1, noEmo:true }); ctx.globalAlpha = 1;
@@ -2551,7 +2555,8 @@ function pipBox(now){
     ['caps', 'chat'].forEach(id => { const e = $(id); if (!e || !e.getClientRects().length) return; const q = e.getBoundingClientRect(); if (q.height && q.top > r.top) bot = Math.min(bot, (q.top - r.top) * u - 6); }); } catch (e) {}
   const k = Math.max(.5, Math.min(1, (bot - top) / 136, 340 / 206));
   const mid = SH / 2, k2 = Math.max(.5, Math.min(k, 2 * Math.min(mid - top, bot - mid) / 136));   // v20.32（開發者「勇者動畫要顯示在正中央」）：放畫面正中間，上下不夠就縮小
-  PIP.box = { k:k2, cy:mid }; PIP.boxT = now; return PIP.box;
+  const cy = k2 < k - .01 ? (top + bot) / 2 : mid;   // v20.73（開發者 12/7「動畫被縮小」）：下面浮出選項時，放不下正中間就往上移到空的地方，不再縮小
+  PIP.box = { k:k2 < k - .01 ? k : k2, cy }; PIP.boxT = now; return PIP.box;
 }
 // ---- 場景小工具（場景座標 100×54，畫的時候放大 2 倍） ----
 function pR(x, y, w, hh, c){ ctx.fillStyle = c; ctx.fillRect(x, y, w, hh); }
