@@ -656,6 +656,14 @@ const AMB = new WeakMap(); let ENC_BUB = null, NPC_BUB = null;
 function ambFx(h, now){ const L = h && h.leg; if (!L || L.enc !== 'mon' || !L.encT || offline || L.ex == null) return null; const t = L.encT + 400; if (now < t || now - t > 1200) return null;
   let fx = AMB.get(L); if (!fx) { fx = { t, tg:{ x:L.ex, y:L.ey - 4 }, kill:1, hurt:0, amb:1 }; AMB.set(L, fx); } return fx; }
 const heroFx = (h, now) => hfxOn(h, now) || scnFxOn(h, now) || ambFx(h, now);
+// v20.74（開發者 12/7「第二層打開後第一層就沒怪了；每一層都要有怪，不管有沒有開放」）：真的會打的怪只在他現在那層；其他層（有沒有開都一樣）站幾隻這層的怪，原地晃，不會打
+const AMB_ROW = [['a', 'c', 'a'], ['a', 'c', 'b'], ['c', 'b', 'd'], ['b', 'd', 'e']];
+function ambMons(now){ if (!S || offline) return; const hw = 180 / cam.z, L = cam.x - hw - 40, R = cam.x + hw + 40;
+  for (let z = 0; z < ZONES.length; z++) { const r = ZONES[z].rect0; if (!r || r[2] < L || r[0] > R || (SCN && !SCN.off && SCN.z === z)) continue; const live = zoneOpen(z) ? cellOf(z) : -1;
+    AMB_ROW.forEach((K, c) => { if (c === live) return; const y = WY1 + c * DH - 1;
+      const a = c === 0 ? (typeof safeEnd === 'function' ? Math.max(r[0] + 14, safeEnd(z) + 34) : r[0] + 120) : r[0] + 24, b = c === 0 && [0, 1, 2, 4, 5].includes(z) && typeof VINEX === 'function' ? VINEX(z, 0) - 26 : r[2] - 14 - (z === 2 || z === 6 ? 56 : 0);
+      K.forEach((k, i) => { const sw = Math.sin(now / 2400 + i * 1.7 + c + z), x = Math.round(a + (b - a) * (i + .5) / K.length + (c % 2 ? 14 : 0) + sw * 6), f = Math.floor(now / 240 + i + c) % 4;
+        drawMonster(ctx, 'z' + z + k, x, y, 'idle', f, false, Math.cos(now / 2400 + i * 1.7 + c + z) < 0, i + c * 3); }); }); } }
 function drawMons(now, view){
   const h = H(), tg = h && h.act === 'hunt' ? h.target : null, fx = hfxOn(h, now), dt = Math.min(.1, (now - (MON_T || now)) / 1000);
   if (view === 'wild') MON_T = now;
@@ -777,7 +785,7 @@ function drawMap(now){
   drawSky(now); drawVillage(now); drawWild(now);   // v17.11：村子和野外畫在同一條路上
   if (CAMLOCK && !(typeof DEV !== 'undefined' && DEV)) { const [a, b] = SCN_; ctx.fillStyle = '#12161f'; ctx.fillRect(a - 2000, -3000, 2000, 6000); ctx.fillRect(b, -3000, 2000, 6000); }   // v19.63：場景外面（比畫面窄的場景兩邊）塗暗，像楓之谷
   { const sy = Math.floor(sc * (SH / 2 - cam.y * cam.z) + sc * cam.z * MH) - 2; if (sy > 0 && sy < cv.height && !(typeof DEV !== 'undefined' && DEV)) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(cv, 0, sy - 2, cv.width, 2, 0, sy, cv.width, cv.height - sy); ctx.restore(); } }   // v19.35：地圖最下面被書籤蓋住的那段，用最下面那排地面接下去
-  drawMons(now, 'wild'); if (typeof devMons === 'function') devMons(now);   // v19.82 開發者試用：每層站一排這區的怪
+  drawMons(now, 'wild'); if (!DEV) ambMons(now); if (typeof devMons === 'function') devMons(now);   // v19.82 開發者試用：每層站一排這區的怪
   drawThings(now, 'wild');
   drawScene(now, 'wild'); drawCamp(now, 'wild');
   // 勇者
@@ -1872,7 +1880,7 @@ function resolveMission(){
   if (o.lv && !o.lv.done && typeof lvFinish === 'function') lvFinish(h, o);   // v18.11：還沒打完就結算（離線）：從目前進度模擬算完
   try { resolveMission0(); } finally { const q = SAYQ; SAYQ = null; if (live && q && q.length) S.evening = { day:S.day, lines:q.slice(0, 3), at:19 }; }
   if (o.biz && typeof bizAfter === 'function') bizAfter(h, o, S.gold > g0);
-  if ((o.rookie || o.defW) && typeof ev10After === 'function') ev10After(h, o, o.win != null ? !!o.win : S.fame > f0);   // v19.9：跑業務找來的案子做完
+  if ((o.rookie || o.defW || o.duel) && typeof ev10After === 'function') ev10After(h, o, o.win != null ? !!o.win : S.fame > f0);   // v19.9：跑業務找來的案子做完
   if (o.tired) dayOutTired(h, o);   // v18.7：白天打怪打太累，晚上的工作出錯
   if (o.team && typeof teamAfter === 'function') try { teamAfter(o, h, h.wallet - w0, o.win != null ? !!o.win : S.fame >= f0); } catch (e) { console.error(e); }   // v17.102：組隊
   if (o.n && typeof qDoneAdd === 'function') try { qDoneAdd(h, o, o.win != null ? !!o.win : S.fame >= f0, S.gold - g0, S.fame - f0); } catch (e) { console.error(e); }   // v20.25：已完成／結案紀錄

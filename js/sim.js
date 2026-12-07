@@ -699,8 +699,9 @@ const QH = {
     if (!go && (dw(h, 'vengeance') || hx(h, 'A') < .3) && !heeds()) { go = true; say('這口氣我嚥不下去！'); }
     if (!go && (h.trait === 'brave' || h.trait === 'hot') && !heeds()) { go = true; say('被嗆成這樣我忍不下去！'); }
     if (!go) { adj('stress', 8); if (h.trait === 'brave' || h.trait === 'hot') adj('mood', -8); ev('warn', '嘲笑', `${rv.name}到處說${h.name}是膽小鬼`); return; }
-    if (power(h) * rand(.7, 1.3) > power(h) * rand(.75, 1.25)) { addFame(10); adj('mood', 15); remember('duelWin', { n:rv.name }); wishHook('duelWin'); ev('good', '決鬥', `${h.name}在廣場上擊敗了${rv.name}`); logLife(`在決鬥中擊敗對手${rv.name}`); say('看到沒！'); }
-    else { adj('mood', -15); adj('stress', 10); remember('duelLose', { n:rv.name }); ev('warn', '決鬥', `${h.name}輸給了${rv.name}`); logLife(`決鬥輸給${rv.name}`); h.act = 'idle'; injure('light', '決鬥時被打傷'); } },
+    // v20.74（開發者 12/7「躺在診所裡，按了接受就直接顯示打贏打輸，很不自然」）：接下戰帖＝排進排程，等他能出門那天在鬥技場打（跟新秀挑戰一樣），打完才知道輸贏（ev10After）
+    const wait = Math.max(0, h.bedDays || 0); S.queue.unshift({ id:S.day * 100 + 79, ag:'arena', kind:'ag', n:`決鬥：${rv.name}`, days:1, D:Math.round(power(h) * rand(.85, 1.15)), z:-1, fame:10, gold:0, share:0, duel:rv.id, until:S.day + wait + 3 }); S.qKey = S.queue.map(x => x.id).join(',');
+    ev('good', '決鬥', `${h.name}接下了${rv.name}的戰帖，${wait ? '等傷好了' : '最近'}在鬥技場打（排進排程了）`); say(wait ? pickS(['等我傷好，一定讓他好看', '先記著，傷好了再算帳']) : pickS(['好，來吧', '讓他見識一下'])); },
   raid(i){ const h = H(); let go = i === 0;
     if (!go && dw(h, 'idealism') && !heeds()) { go = true; say('我不能看著大家被欺負！'); }
     if (!go && (h.trait === 'loyal' || h.trait === 'brave') && !heeds()) { go = true; say('村子是我的家，我不能躲！'); }
@@ -2263,17 +2264,22 @@ function newWish(){
 }
 
 // ================= 偶發事件 =================
-function randomEvent(){
+// v20.74（開發者 12/7「被旅行商人騙買了假密藥，但是當時勇者在家裡吃飯」）：發生在外面的（撿錢、老勇者指點、救商人、被騙、迷路）先記著，等他人在外面、畫面看得到他時才發生；一個月內沒機會就算了
+const EV_OUT = ['coin', 'master', 'merchant', 'scam', 'lost'];
+const evOutNow = h => !offline && h && !heroHidden(h) && !(typeof PIP !== 'undefined' && PIP.shown) && !(typeof sleeping === 'function' && sleeping()) && hourOf() >= 8 && hourOf() < 19 && (h.act === 'hunt' || (h.leg && h.leg.big) || (typeof heroMap === 'function' && heroMap(h) === 'vil' && !['home', 'bed'].includes(h.act)));
+function evDefer(h, e){ if (offline || !EV_OUT.includes(e) || evOutNow(h)) return false; h.evLater = { e, d:S.day }; return true; }
+setInterval(() => { try { const h = S && H(); if (!h || !h.evLater) return; if (S.day - h.evLater.d > 1) { h.evLater = null; return; } if (evOutNow(h)) { const e = h.evLater.e; h.evLater = null; randomEvent(e); } } catch (e) {} }, 1500);
+function randomEvent(fe){
   const h = H(); const lucky = (hasP(h, 'lucky') ? .15 : 0) + ch(h, 'luck');
-  if (chance(.55 + lucky)) {
-    const e = pick(['coin', 'friend', 'master', 'merchant', 'fame']);
+  if (fe ? ['coin', 'friend', 'master', 'merchant', 'fame'].includes(fe) : chance(.55 + lucky)) {
+    const e = fe || pick(['coin', 'friend', 'master', 'merchant', 'fame']); if (!fe && evDefer(h, e)) return;
     if (e === 'coin') { const g = ri(20, 60) * (1 + h.lv / 8); h.wallet += Math.round(g); ev('good', '好運', `${h.name}在路邊撿到 ${fmt(g)} 金`); adj('mood', 5); }
     if (e === 'friend') { const al = S.npcs.filter(n => n.alive && n.role !== 'rival'); if (al.length) { const n = pick(al); affAdd(n.id, ri(10, 20)); adj('mood', 6); ev('good', '相處', `${h.name}和${n.title}${n.name}聊得很開心`); } }
     if (e === 'master') { gainExp(expNeed(h.lv) * .3); ev('good', '指點', `一位退休的老勇者指點了${h.name}幾招`); }
     if (e === 'merchant') { const g = ri(60, 150); h.wallet += g; adj('mood', 8); ev('good', '善行', `${h.name}救了被史萊姆圍住的商人，拿到 ${g} 金謝禮`); }
     if (e === 'fame' && h.lv >= 10) { adj('mood', 12); ev('good', '名聲', `村裡的小孩說長大要像${h.name}一樣`); }
   } else {
-    const e = pick(['scam', 'sick', 'stolen', 'lost', 'rival']);
+    const e = fe || pick(['scam', 'sick', 'stolen', 'lost', 'rival']); if (!fe && evDefer(h, e)) return;
     if (e === 'scam' && h.wallet > 30) { const mk = npc('marco'), l = Math.round(h.wallet * (.3 + (1 - hx(h, 'H')) * .1 + (mk && mk.aff >= 40 ? .3 : 0))); h.wallet -= l; adj('mood', -10); ev('bad', '被騙', `${h.name}被旅行商人馬可說服，買了假的「勇者祕藥」，被騙走 ${fmt(l)} 金`); if (mk) mk.aff = clamp(mk.aff + 8, 0, 100); }
     if (e === 'sick') { h.health = clamp(h.health - 12, 0, 100); h.bedDays = Math.max(h.bedDays, 1); adj('mood', -6); ev('warn', '生病', h.act === 'mission' ? `${h.name}淋了雨著涼，還是撐著把任務做完，回來要躺一個月` : `${h.name}淋了雨著涼，這個月要躺床休息`); }   // v18.45（12/1 20:00 開發者截圖）：出任務中著涼，原本寫「這個月要躺床」但人還在出任務（躺床排在任務做完之後）   // v18.19：原本寫「躺幾天」實際躺 2 個月（線上 2、離線 1）
     if (e === 'stolen' && h.pots > 0) { h.pots = 0; ev('warn', '被偷', `家裡遭小偷，${h.name}的藥水全被偷了`); }

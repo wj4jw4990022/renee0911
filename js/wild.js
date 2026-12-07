@@ -51,8 +51,11 @@ function forkWay(h){ if (layY(h.y) !== 0 || (h.leg && h.leg.mode === 'tele')) re
 function forkFx(h, now){ const F = FORKFX; if (!F) return 1; const a = (now - F.t) / 700; if (a < 0 || a >= 1) { FORKFX = null; return 1; }
   const al = ctx.globalAlpha; ctx.globalAlpha = al * (1 - a); try { drawSprite(ctx, h, Math.round(F.x + (F.plain ? 0 : 14 * a)), Math.round(F.y), false, now, { moving:true, left:false });   /* v19.86：走到最右端，繼續往右走、淡出 */ } catch (e) {} ctx.globalAlpha = al; return a; }
 function layWay(h){ const Lh = layY(h.y), zt = routeOf(h.tx), zh = routeOf(h.x); let Lt = layY(h.ty);
-  if (zh < 0 || (Lh === 0 && Lt === 0)) return null;
-  if (zt !== zh) Lt = 0; if (Lh === Lt) return null;
+  if (zh < 0) return null;
+  if (zt !== zh) Lt = 0;
+  // v20.74（開發者 12/7「從繩索走到平面的時候是斜的，應該到達平面之後再左右走」）：剛爬下／爬上繩子、腳還在繩子底下：先直直站到路面，再左右走
+  if (Lh === Lt) { const onV = [Lh - 1, Lh].some(c => c >= 0 && c < 3 && typeof VINEX === 'function' && Math.abs(h.x - VINEX(zh, c)) < 2);
+    if (onV && Math.abs(h.y - h.ty) > 1.5 && Math.abs(h.x - h.tx) > 3) return [h.x, clamp(h.ty, WY0 + Lh * DH, WY1 + Lh * DH)]; return null; }
   const down = Lt > Lh, c = down ? Lh : Lh - 1, vx = VINEX(zh, c);
   if (Math.abs(h.x - vx) > 1.5) return [vx, clamp(h.y, WY0 + Lh * DH, WY1 + Lh * DH)];
   return [vx, down ? WY0 + (c + 1) * DH + 2 : WY1 + c * DH - 2]; }
