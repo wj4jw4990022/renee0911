@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>勇者經紀人 初版檢查</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 遊戲裡的手帳，一則一則打勾，輕鬆不囉嗦
+   IDEA: 勇者經紀人的委託板／手帳頁——木頭底、米色紙卡、深咖啡粗框
+   PICTURE: 最上面一條像血條的進度條（綠＝沒問題、紅＝有 bug），下面就是清單本身
+   COLOUR and TYPE: 木頭深咖啡 #2a1c12 底、米色 #fdf3dc 卡、框 #3f2631、強調黃 #ffd84a、綠 #5fae55、紅 #d9534a；Noto Sans TC
+   LAYOUT: 手機一欄；分區可收合；每則三顆鈕＋有 bug 時寫一句 */
+:root{color-scheme:light dark;--bg:light-dark(#2a1c12,#1a110b);--card:light-dark(#fdf3dc,#2f241b);--ink:light-dark(#3b2a20,#f3e6cc);--mu:light-dark(#8a6a50,#b8a184);--ln:light-dark(#3f2631,#0d0805);--ok:#5fae55;--bug:#d9534a;--y:#ffd84a;--sk:#b9a892}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang TC",sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:16px 12px 80px}
+h1{color:#fdf3dc;font-size:26px;line-height:1.15;margin:6px 4px 4px;text-wrap:balance}
+.sub{color:#d8c4a4;font-size:14px;margin:0 4px 12px}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 10px}
+.bar{display:flex;height:22px;border:3px solid var(--ln);border-radius:6px;overflow:hidden;background:var(--card)}
+.bar i{display:block;height:100%;transition:width .3s}
+.nums{display:flex;flex-wrap:wrap;gap:6px 14px;color:#fdf3dc;font-size:14px;margin-top:6px}
+.nums b{font-weight:700}
+.flt{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.flt button,.mini{font:inherit;font-size:14px;border:2px solid var(--ln);border-radius:6px;background:var(--card);color:var(--ink);padding:6px 10px;min-height:38px;cursor:pointer}
+.flt button.on{background:var(--y);color:#3b2a20}
+.sec{background:var(--card);border:3px solid var(--ln);border-radius:10px;box-shadow:0 3px 0 #120a05;margin:12px 0;overflow:hidden}
+.sh{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;padding:12px 14px;cursor:pointer;min-height:52px}
+.sh b{font-size:18px;flex:1}
+.sh small{color:var(--mu);font-size:13px;white-space:nowrap}
+.sh .cv{transition:transform .2s;font-size:13px;color:var(--mu)}
+.sec.open .cv{transform:rotate(90deg)}
+.items{display:none;border-top:2px solid var(--ln)}
+.sec.open .items{display:block}
+.it{padding:10px 14px 12px;border-top:1px dashed color-mix(in srgb,var(--ln) 35%,transparent)}
+.it:first-child{border-top:0}
+.it.ok{background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.it.bug{background:color-mix(in srgb,var(--bug) 14%,transparent)}
+.it.skip{opacity:.6}
+.q{display:flex;gap:8px}
+.q .id{flex:none;font-size:12px;color:var(--mu);border:1.5px solid var(--mu);border-radius:4px;padding:0 5px;height:20px;margin-top:3px;white-space:nowrap}
+.q .tx{font-weight:700}
+.ex{color:var(--mu);font-size:14px;margin:2px 0 8px 0}
+.ex::before{content:"應該要：";color:var(--ink);opacity:.75}
+.bt{display:flex;gap:6px;flex-wrap:wrap}
+.bt button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border:2px solid var(--ln);border-radius:7px;background:var(--card);color:var(--ink);cursor:pointer;box-shadow:0 2px 0 var(--ln)}
+.bt button:focus-visible,.flt button:focus-visible,.sh:focus-visible,textarea:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.it.ok .b-ok{background:var(--ok);color:#fff}
+.it.bug .b-bug{background:var(--bug);color:#fff}
+.it.skip .b-sk{background:var(--sk);color:#3b2a20}
+textarea{display:none;width:100%;margin-top:8px;font:inherit;font-size:16px;border:2px solid var(--ln);border-radius:7px;padding:8px;background:light-dark(#fff8ea,#241a12);color:var(--ink);min-height:64px;resize:vertical}
+.it.bug textarea{display:block}
+.saved{color:var(--mu);font-size:12px;margin-top:4px;min-height:1em}
+.st{color:#fdf3dc;font-size:13px;margin:4px}
+.empty{padding:14px;color:var(--mu)}
+@media (prefers-reduced-motion:reduce){.bar i,.sh .cv{transition:none}}
+</style></head><body><div class="wrap">
+<h1>勇者經紀人｜初版檢查清單</h1>
+<p class="sub">一個動作一則。玩到那裡就照「應該要」看一下，按「沒問題」或「有 bug」，有 bug 寫一句看到什麼。Claude 讀得到你按的結果，照著修。</p>
+<div class="top">
+<div class="bar" id="bar" role="img" aria-label="檢查進度"></div>
+<div class="nums" id="nums"></div>
+<div class="flt" id="flt"><button data-f="all" class="on">全部</button><button data-f="todo">還沒檢查</button><button data-f="bug">有 bug</button><button data-f="ok">沒問題</button><button class="mini" id="openAll">全部展開</button></div>
+</div>
+<div id="list"></div>
+<p class="st" id="st">載入中…</p>
+</div>
+<script>
+{
+const S=[
+['開局','新遊戲',[
+['新遊戲開頭會先讓你捏經紀人','名字、種族、以前當過什麼、髮型髮色膚色、衣服顏色都能選，畫面不跑版'],
+['捏完按「就這樣，去事務所」','進到事務所／村子，沒有卡住或空白'],
+['第一次挑勇者（「就是他」）','看得到候選人的職業、個性；選完他出現在村子裡'],
+['開場他說的第一句話','頭上或下面訊息列出現他的話，語氣像台詞庫那樣有點吐槽'],
+['設定裡的「重新開始」','真的回到開頭，重新整理也不會回到舊的一局'],
+['第一天的時間','從早上開始走，上面日期是「春 1 月・第 1 年」這種寫法']]],
+['主畫面','時間、資訊列、訊息列',[
+['上方資訊列','經紀人頭像、月份年份、金幣、天氣時段都看得到，不被瀏海遮'],
+['時間流動','白天→傍晚→晚上→深夜，天色跟著變，不會突然跳'],
+['他的狀態小字（例：阿傑：草原①・打蜜蜂）','跟他實際在做的事一樣'],
+['下面訊息列（最近幾句）','一次看得到三句；經紀人說的靠右；長的字會換行不被切掉'],
+['點開訊息紀錄','往上滑看得到之前的，篩選可以用'],
+['右上鈴鐺（待辦）','有事時有紅數字；點開列出要處理的事，點了會帶你過去'],
+['畫面變矮（例如鍵盤或小手機）','介面依比例縮小，不蓋住勇者'],
+['看選單時時間的速度','照設定：照常、放慢或暫停'],
+['夜晚畫面','只有窗戶、燈亮；不會卡頓']]],
+['選單','選單與功能慢慢開放',[
+['右上角選單按鈕','打開選單，不蓋住下面的訊息列'],
+['選單分組（勇者／案子／事務所／買賣／經紀人／其他）','按鈕整齊，紅數字在對的按鈕上'],
+['還沒開的功能','看不到，下面寫「還有幾樣會慢慢開」'],
+['功能開放（第 6、12、24、36、48、60 個月或事務所升級）','跳出「新功能」卡片，寫清楚開了什麼'],
+['剛開的功能上的「新」字','看過後消失'],
+['選單裡每顆按鈕','都打得開對的頁面，沒有空白頁'],
+['面板裡的分頁切換','切來切去高度不亂跳'],
+['面板往下滑','滑得到最底，最後一行不被擋'],
+['關掉面板（× 或點外面）','關得掉，回到主畫面']]],
+['點勇者','點勇者給指示',[
+['點村子裡的他','跳出 6 顆按鈕：陪他去、聊心事、回家睡、採集日／找朋友、去練劍、檔案'],
+['陪他去…','他照你選的去做，有對話'],
+['聊心事','有冷卻；冷卻中會說還要等幾個月'],
+['回家睡','他走回家、躺下'],
+['採集日','他去野外採集，不打怪'],
+['去練劍','他去訓練，有動畫'],
+['檔案','打開他的檔案頁'],
+['一直點他給指示','太囉嗦他會不爽，有反應'],
+['他在外面時點他','按鈕跟著狀態變，不會叫一個在打怪的人回家睡還照做']]],
+['對話','問答、選項、他說話',[
+['他問你問題','下面出現題目和選項，看得懂在問什麼'],
+['選項的字','沒有（括號說明）；有數字的寫成「・60 金」接在後面'],
+['按了有說明的選項','說明跳一下小提示'],
+['不回答，時間到','他自己決定，訊息寫「來不及回」'],
+['同時有好幾題','一題一題來，不會疊在一起'],
+['他人不在時問的問題','不會在診所躺著時問要出門的事（決鬥、撿錢包、守村…）'],
+['同一件事','只問一次，不會連問好幾次'],
+['每天問你的問題','問法照他的個性換，回答後他會接一句'],
+['他頭上的自言自語泡泡','不用回，幾秒後收起'],
+['他說的話語氣','有點好笑、吐槽，不會太硬'],
+['畫面上的字指勇者','寫名字；不分男女都用「他」'],
+['出現沒見過的字','字型都有（沒有方塊或缺字）']]],
+['大事','劇場式大事對話、約定本',[
+['大事開始','要等他真的走進事務所才開始，不會一回村就瞬移'],
+['劇場畫面','資訊列收起、鏡頭推近你們兩個，他的話在下方字幕'],
+['輪到你回答','選項從右邊浮出，看得清楚'],
+['大事有好幾回合','照順序演完，不會卡在中間'],
+['大事結束','畫面回來，資訊列回到原位'],
+['答應他的事（承諾）','記進約定本'],
+['約定本','看得到答應過的事、做到沒'],
+['大事排隊','一次一件，不會兩件疊在一起']]],
+['村子','村子三層、建築、NPC',[
+['村子畫面','三層（大街、台地、上層），建築正面圖，不破圖'],
+['鏡頭跟著他','他走到哪鏡頭跟到哪，不抖'],
+['他在村子裡走路','走在路上，不穿牆、不飄在空中'],
+['點建築','有對的反應（打開頁面或說一句）'],
+['進屋子','右下小窗顯示屋裡（吃飯、睡覺、上班），不被選項擠小'],
+['小窗的大小和位置','被擋到時往上移，不縮小'],
+['村民頭上泡泡','一次一個人說，約十幾秒一句'],
+['點村民','他說一句，會提最近的事'],
+['村民互聊','有來有往，不重複太多'],
+['早上出門、晚上回家','時間合理，走路回家，不瞬移'],
+['事務所門口','有事才進去'],
+['晚上吃飯、睡覺','在家裡做，小窗顯示對的畫面']]],
+['野外','野外每區 4 層、打怪、採集',[
+['出門打怪','他從村口走出去，到野外'],
+['野外每層都有怪','他不在的層（有沒有開都一樣）也有幾隻怪在晃'],
+['打怪','有攻擊動作、傷害數字、怪會倒下'],
+['怪物外觀','每區的怪不一樣，不破圖'],
+['他受傷','血條減少，太低會撤退或喝藥水（照個性）'],
+['打完一隻','頭上冒經驗、金幣；偶爾掉素材'],
+['寶箱','掉在地上，他走過去撿；寶箱怪會跳出來打'],
+['採集','他走到草叢旁，草藥從地上慢慢長出來，他蹲下採，用的是倉庫圖示'],
+['打怪中撿到東西','不會莫名其妙憑空多一個'],
+['打夠多隻開下一層','藤蔓／繩索從土裡慢慢長下去，他跟你報告'],
+['爬繩子下一層','直直爬下去，到路面再左右走，不斜著走'],
+['重新整理後','繩索還在，不會整條不見'],
+['小地圖','點選單的小地圖，看到各區各層，還沒開的不畫藤蔓'],
+['小地圖換地方','選了他會往那裡去'],
+['精英怪','出現在深層，比較強，打倒有好東西'],
+['魔王','有蓄力、倒下演出；期限內打得完'],
+['戰術方針','改了之後打法跟著變（衝、穩、保命）'],
+['天黑','他會收工回家'],
+['怪物圖鑑','記得打過哪些、出沒在哪幾層']]],
+['交通','走路、馬車、路上偶遇',[
+['去王都、去別區','走路速度跟野外差不多，最多快一點，不像在跑'],
+['坐驛馬車','在車站上車，馬車走，到站下車'],
+['騎馬','馬的動作正常，他坐在馬上位置對'],
+['路上的旅人、商人、怪','一開始就站在半路，他走到才碰上，不會突然冒出來'],
+['路上碰到後','事件跳出來，處理完繼續走'],
+['偶發事件（撿錢、老勇者指點、救商人、被騙、迷路）','只在他人在外面時發生，在家吃飯不會被商人騙'],
+['岔路口','往對的方向走'],
+['到了目的地','時間合理，不會到了卻顯示還在路上'],
+['回村','從村口走回來']]],
+['委託','委託、排程、任務演出',[
+['委託頁「可接的」','列出委託，寫清楚報酬、地點、難度'],
+['挑一件 → 排進排程','進到本月排程，日期對'],
+['排程頁','看得到這個月每天做什麼；點格子能改'],
+['方針頁','設定接案的方針，存得住'],
+['「進行中」','看得到他正在做的委託、還要多久'],
+['「已完成」','做完的都在，有結果'],
+['委託出發','他真的走去那裡（野外那一層、村裡那棟）'],
+['任務演出','打的時候有回合、有特效'],
+['委託完成','跳「委託完成」，事務所分到多少、他分到多少寫清楚'],
+['委託失敗或放棄','他想放棄只問你一次'],
+['限時委託','期限到沒做完有對的結果'],
+['事務所任務（代言、上節目、鬥技場表演…）','照時段在對的建築演'],
+['鬥技場表演','對打動畫，打完有結果'],
+['素材委託','交得出素材，交了有報酬'],
+['同一天兩件事','不會同時出現在兩個地方']]],
+['受傷','傷病、診所',[
+['受輕傷','他說好痛，狀態寫受傷'],
+['受重傷住院','躺在診所，小窗顯示病床'],
+['住院中','不會去打怪、不會接決鬥'],
+['出院','時間到他自己回來，之前延後的問題這時才問'],
+['瀕死','有演出，結果合理'],
+['生病（著涼等）','天數正確，會好']]],
+['倉庫','素材、藥水、寶箱、寶物庫',[
+['素材頁','列出撿到的素材，圖示對，數量對'],
+['素材設定（保留幾個）','存得住，助理照著賣'],
+['藥水頁','小中大三種，數量對'],
+['做藥水','材料夠才做得出，做完數量加'],
+['他身上帶的藥水','打怪時真的會喝，喝完會少'],
+['寶箱頁','寶箱顏色照地區、鐵條照等級'],
+['開寶箱','要鑰匙；開出東西的小卡清楚'],
+['寶物庫','看得到寶物、等級、重複幾個'],
+['帶寶物','每代最多帶 3 個，要在村子裡換'],
+['寶物效果','真的有作用（例如賣素材多一成）'],
+['倉庫滿了','有提示，不會吃掉東西']]],
+['打造買賣','鐵匠、加工、商店、商隊',[
+['加工','礦石、木頭、皮變成加工品，數量對'],
+['鐵匠打造','選部位、地區，材料夠才打得出'],
+['打出來的裝備','顏色（白綠藍紫金）照稀有度，戰力有加'],
+['強化','花錢、照成功率；失敗有對的結果'],
+['卷軸','寫「卷軸 +幾%」，能用幾次照稀有度'],
+['身上裝備頁','7 格位置對，戰力數字對'],
+['照顧用品','送給他有效果'],
+['商店買東西','錢夠才買得到，買了東西進倉庫'],
+['商店賣東西','賣了錢增加'],
+['商隊（開放後）','能用，結果合理']]],
+['交際','跑業務、對手、地下門路',[
+['跑業務','你自己出門，選對象（6 種勢力圖示）'],
+['談條件小卡','成功率照你的能力、交情；結果清楚'],
+['帶回來的案子','進委託，報酬七三分寫清楚'],
+['交情','跟各對象的交情會漲，四段文字'],
+['對手動向','看得到別家事務所在幹嘛'],
+['搶客人','對手搶時有事件，可以應對'],
+['挖角','他被挖時先來找你談，可以比條件'],
+['地下門路（碰到才開）','地下委託有風險；出包有後果'],
+['惡名','做黑的會漲，影響名聲']]],
+['案件簿','線索板、隱藏事件、醜聞',[
+['村裡傳聞','每月一則，從 NPC 嘴裡聽到'],
+['線索板','記下聽過的線索'],
+['隱藏事件','條件對上時開演，演完進結案紀錄'],
+['結案紀錄','看得到做完的'],
+['醜聞','週報報導、他的說法、可以先問清楚'],
+['醜聞回應（道歉／力挺／切割）','信任、名聲照選的變'],
+['假消息','幾個月後真相大白，名聲補回']]],
+['事務所','設施、助理、名聲、財務',[
+['設施頁','7 種設施，蓋得起才能蓋，蓋了有效果'],
+['事務所升級','名聲夠就升，開新功能'],
+['雇助理','貼徵人，幾天後有候選人，挑一個'],
+['助理工作','照分配做（搬貨、採集、記帳…），每月付薪水'],
+['收支頁','每月收入支出對得上金幣'],
+['名聲頁','名聲、口碑數字和說明'],
+['同業排名','三家事務所排名'],
+['動態','最近發生的事列在這'],
+['錢不夠','付不出薪水或房租時有提示和後果'],
+['我的資料','經紀人能力（口才、人脈、眼光）'],
+['上課','花錢上課，能力會漲']]],
+['人際回憶','人際、相簿、回憶',[
+['身邊的人','他的朋友、家人、交情'],
+['人情帳','欠誰、誰欠他'],
+['全部名冊','村裡的人都列得出來'],
+['交朋友、戀愛','照規則發生，不會跟不能交的人在一起'],
+['相簿','重要時刻有照片'],
+['回憶','好的壞的都記，他會提起'],
+['他的檔案（狀態、個性、生平）','數字和文字對得上現況'],
+['心情、壓力、信任','用文字表示，事情發生後會變']]],
+['活動','武鬥大會、拍賣、賽馬、大賞、挑戰',[
+['武鬥大會（四年一次）','7 月報名、9 月在鬥技場打，一場一場演'],
+['拍賣會','能出價，結果合理'],
+['賽馬','能下注，有結果'],
+['年度大賞（11 月）','入圍、得獎有演出'],
+['新秀挑戰','接受後排進排程，在鬥技場打'],
+['對手下戰帖決鬥','接受後排進排程，等他能出門那天打，打完才知道輸贏'],
+['村口防衛戰／魔王攻村','排進排程，他去村口打'],
+['魔王復活','幾年後有，委託列表出現']]],
+['離線','你不在的時候',[
+['關掉一陣子再打開','跳「你不在的這段時間」，照草圖：藍分頁、框起來的圖示、綠色「都看完了」'],
+['他說的話','在卡片外面'],
+['他想放棄委託','在卡片裡一列粉紅的，可以選回來或再撐'],
+['離線時','不打架（不會離線受重傷）'],
+['看完卡片','剩下的問題照順序問，不會一次全跳']]],
+['人生換代','年紀、退休、換代、結局',[
+['年紀','35 歲起戰力慢慢掉，第一次有提醒'],
+['合作結束','不會突然結束；先來找你說'],
+['退休、過世','有演出，「他的一生」時間線、遺憾、幸福一句話'],
+['換代','新的勇者來，排程清空，前代變 NPC'],
+['前代晚年','每年聯繫、最後一面'],
+['歷代頁','第一次換代才開，看得到每一代'],
+['遺產、徒弟','照規則繼承']]],
+['教學','新手教學（第 1、2 步）',[
+['第 1 步：他問你話時','黃光框住回答鈕，箭頭在跳，他說一句教你'],
+['第 2 步：接第一件委託','光依序指：選單 → 委託 → 挑一件 → 排進排程'],
+['教學的框','不擋到要按的按鈕和訊息列'],
+['按 ×','三個選擇：這步先不用／整個關掉／還是教我；設定裡可以再打開']]],
+['設定存檔','設定、存檔、更新',[
+['設定頁','點右上齒輪或選單打得開，開關都有用'],
+['存檔','關掉再開，進度還在'],
+['更新版本','按「更新」或重新整理後是新版，存檔還在'],
+['加到主畫面的 App','全螢幕，上下不留白、不被切'],
+['關掉時照樣過日子（開關）','照設定走或不走'],
+['開發者試用','看得到各地區、能放大縮小'],
+['聲音、震動（如果有）','開關有用']]]
+];
+const ITEMS=[];S.forEach(([g,sub,its],gi)=>its.forEach(([t,e],ii)=>ITEMS.push({id:String.fromCharCode(65+gi)+(ii+1),g:gi,t,e})));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const st={};let filt='all';let db=null;const open=new Set([0]);
+const $=id=>document.getElementById(id);
+function lsLoad(){try{return JSON.parse(localStorage.getItem('gyz_check')||'{}')}catch(e){return{}}}
+function lsSave(){try{localStorage.setItem('gyz_check',JSON.stringify(st))}catch(e){}}
+Object.assign(st,lsLoad());
+function render(){
+  const list=$('list');
+  list.innerHTML=S.map(([g,sub],gi)=>{
+    const its=ITEMS.filter(x=>x.g===gi);const sh=its.filter(x=>{const s=(st[x.id]||{}).s;return filt==='all'||(filt==='todo'?!s:s===filt)});
+    const ok=its.filter(x=>(st[x.id]||{}).s==='ok').length,bug=its.filter(x=>(st[x.id]||{}).s==='bug').length;
+    return `<section class="sec${open.has(gi)?' open':''}" data-g="${gi}"><button class="sh" data-tg="${gi}" aria-expanded="${open.has(gi)}"><span class="cv">▶</span><b>${String.fromCharCode(65+gi)}　${esc(g)}</b><small>${ok+bug}/${its.length}${bug?`・<span style="color:var(--bug)">bug ${bug}</span>`:''}</small></button><div class="items">${sh.length?sh.map(x=>{const v=st[x.id]||{};return `<div class="it ${v.s||''}" data-id="${x.id}"><div class="q"><span class="id">${x.id}</span><span class="tx">${esc(x.t)}</span></div><div class="ex">${esc(x.e)}</div><div class="bt"><button class="b-ok" data-s="ok">沒問題</button><button class="b-bug" data-s="bug">有 bug</button><button class="b-sk" data-s="skip">還沒玩到</button></div><textarea placeholder="看到什麼？在哪個畫面？（寫一句就好）" aria-label="${x.id} bug 說明">${esc(v.n||'')}</textarea><div class="saved"></div></div>`}).join(''):'<div class="empty">這區沒有符合的</div>'}</div></section>`}).join('');
+  const n=ITEMS.length,ok=ITEMS.filter(x=>(st[x.id]||{}).s==='ok').length,bug=ITEMS.filter(x=>(st[x.id]||{}).s==='bug').length,sk=ITEMS.filter(x=>(st[x.id]||{}).s==='skip').length;
+  $('bar').innerHTML=`<i style="width:${ok/n*100}%;background:var(--ok)"></i><i style="width:${bug/n*100}%;background:var(--bug)"></i><i style="width:${sk/n*100}%;background:var(--sk)"></i>`;
+  $('nums').innerHTML=`<span>共 <b>${n}</b> 則</span><span style="color:#9fdc8f">沒問題 <b>${ok}</b></span><span style="color:#ff9a8f">有 bug <b>${bug}</b></span><span>還沒玩到 <b>${sk}</b></span><span>還沒檢查 <b>${n-ok-bug-sk}</b></span>`;
+}
+async function put(id){const v=st[id]||{};lsSave();if(!db)return;try{await db.doc('checks/'+id).set({s:v.s||'',n:v.n||'',t:Date.now()});const el=document.querySelector(`.it[data-id="${id}"] .saved`);if(el)el.textContent='已存，Claude 讀得到'}catch(e){const el=document.querySelector(`.it[data-id="${id}"] .saved`);if(el)el.textContent='沒存上雲端（只存在這支手機）'}}
+const timers={};
+$('list').addEventListener('click',e=>{const tg=e.target.closest('[data-tg]');if(tg){const g=+tg.dataset.tg;open.has(g)?open.delete(g):open.add(g);render();return}
+  const b=e.target.closest('[data-s]');if(!b)return;const id=b.closest('.it').dataset.id;const v=st[id]=st[id]||{};v.s=v.s===b.dataset.s?'':b.dataset.s;render();put(id);if(v.s==='bug'){const ta=document.querySelector(`.it[data-id="${id}"] textarea`);if(ta)ta.focus()}});
+$('list').addEventListener('input',e=>{if(e.target.tagName!=='TEXTAREA')return;const id=e.target.closest('.it').dataset.id;(st[id]=st[id]||{}).n=e.target.value;lsSave();clearTimeout(timers[id]);timers[id]=setTimeout(()=>put(id),800)});
+$('flt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='openAll'){const all=open.size<S.length;open.clear();if(all)S.forEach((_,i)=>open.add(i));b.textContent=all?'全部收起':'全部展開';render();return}filt=b.dataset.f;document.querySelectorAll('#flt [data-f]').forEach(x=>x.classList.toggle('on',x===b));if(filt!=='all')S.forEach((_,i)=>open.add(i));render()});
+render();
+const to=setTimeout(()=>{$('st').textContent='沒連上雲端：勾選先存在這支手機，之後連上會再存。'},10000);
+(async()=>{try{if(!window.claude||!window.claude.use){clearTimeout(to);$('st').textContent='這個畫面只能存在這支手機。';return}
+  db=await claude.use('db');clearTimeout(to);if(!db){$('st').textContent='沒連上雲端：勾選先存在這支手機。';return}
+  const snap=await db.collection('checks').get();const docs=snap.docs||snap||[];
+  docs.forEach(d=>{const data=typeof d.data==='function'?d.data():d.data;const id=d.id;if(data&&ITEMS.some(x=>x.id===id)){const loc=st[id];if(!loc||!loc.t||(data.t||0)>=(loc.t||0))st[id]={s:data.s||'',n:data.n||'',t:data.t}}});
+  Object.keys(st).forEach(id=>{if(!docs.some(d=>d.id===id)&&st[id].s)put(id)});
+  render();$('st').textContent='已連上：按的結果會存起來，Claude 讀得到。'}catch(e){clearTimeout(to);$('st').textContent='沒連上雲端：勾選先存在這支手機。'}})();
+}
+</script></body></html>
