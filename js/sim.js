@@ -2586,7 +2586,11 @@ function tmQuitDone(h, o){ h.mission = null; h.alpha = 1; h.leg = null; h.tx = G
 // 每個月月初：不限時、超過預計月數還沒做完 → 勇者問要不要放棄
 function tmGiveUpAsk(){ const h = H(), o = h.mission; if (h.act !== 'mission' || !o || !o.lv || o.lv.done || tmKind(o) !== 'open' || o.d0 == null) return;
   if (tmEl(o) <= tmEst(o) || o.guAsk === S.day) return; o.guAsk = S.day;
-  ask('giveup', `「老闆，『${o.n}』比想的難……已經第 ${tmEl(o)} 個月了，我想放棄。」`, ['好，回來吧（放棄，沒報酬）', '再撐一下（心情 −5）'], { id:o.id }); }
+  const txt = `「老闆，『${o.n}』比想的難……已經第 ${tmEl(o)} 個月了，我想放棄。」`;
+  // v20.70（開發者 12/7「離線回來被連問三次想放棄」）：同一件委託只問一次；還在排隊沒回的，只把月數改成最新的
+  const wait = (S.qq || []).find(q => q.key === 'giveup' && q.data && q.data.id === o.id); if (wait) { wait.text = txt; wait.until = S.day + 2; return; }
+  if (o.guAsked || (S.q && S.q.key === 'giveup' && S.q.data && S.q.data.id === o.id)) return; o.guAsked = 1;
+  ask('giveup', txt, ['好，回來吧（放棄，沒報酬）', '再撐一下（心情 −5）'], { id:o.id }); }
 QH.giveup = (i, d) => { const h = H(), o = h.mission; if (!o || !o.lv || o.lv.done || (d && d.id !== o.id)) return;
   if (i === 0) { tmQuit(h, o, 'hero'); say(pickS(['謝謝老闆……下次我會更強', '對不起，我先回來了'])); }
   else { adj('mood', -5); if (i < 0) say(pickS(['……好吧，那我再撐撐看', '沒人回我，那就繼續吧'])); else say(pickS(['好……我再拚拚看', '知道了，再撐一下'])); } };   // 12/2 05:47 開發者：不回答也扣心情
