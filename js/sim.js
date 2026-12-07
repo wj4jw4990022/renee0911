@@ -94,6 +94,11 @@ function logLife(text){ H().log.push({ d:S.day, age:H().age, t:text }); }
 const BUB = { q:[], cur:null, h:null };
 function bubble(t){ if (typeof offline !== 'undefined' && offline) return; const h = H(); if (BUB.h !== h) { BUB.h = h; BUB.q = []; BUB.cur = null; } BUB.q.push(t); if (BUB.q.length > 6) BUB.q.shift(); }   // v17.15：排隊顯示
 
+const Q_OUT = ['duel', 'purse', 'shady', 'raid', 'kidnap'];
+// v20.75（開發者 12/7「明明躺在診所裡，跳出對手要挑戰」）：排隊的問題輪到時，躺在診所就先跳過要他人在外面的事（決鬥、撿錢包、守村…），出院再問
+function qNext(){ if (S.q || !S.qq || !S.qq.length) return false; const bed = H() && H().act === 'bed', ix = S.qq.findIndex(q => !(bed && Q_OUT.includes(q.key))); if (ix < 0) return false;
+  const n = S.qq.splice(ix, 1)[0]; n.until = S.day + 2; S.q = n; (n.text.startsWith('（') ? sys : say)(n.text); return true; }
+setInterval(() => { try { if (S && !offline && !S.q && S.qq && S.qq.length && !(typeof DR !== 'undefined' && DR) && qNext()) { renderReplies(); renderAll(); } } catch (e) {} }, 2000);
 // 問答：一次只有一題，其它排隊；過期不回也算一種回答（傳 -1）
 function ask(key, text, opts, data, days = 2){
   const q = { key, text, opts, data:data || {}, until:S.day + days };
@@ -108,7 +113,7 @@ function answer(i, silent){
   else if (silent) addMsg('me', '（不說話）');   // v19.39：選了（不說話），跟時間到一樣由他自己決定
   else sys(`（來不及回，${H().name}自己決定了）`);
   try { (QH[q.key] || (() => {}))(i, q.data); } catch (e) { console.error(e); }
-  if (!S.q && S.qq.length) { const n = S.qq.shift(); n.until = S.day + 2; S.q = n; (n.text.startsWith('（') ? sys : say)(n.text); }
+  qNext();
   renderReplies(); renderAll();
 }
 
