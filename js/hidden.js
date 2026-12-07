@@ -33,7 +33,7 @@ const HID = [
     cond:h => atLz(h, 'train') && nAff('smith') >= 35,
     text:h => `（${nName('smith') || '老陳'}站在鬥技場邊看了很久，最後走過來，手上拿著一把用布包著的劍。「你揮劍的角度，跟我年輕的時候一模一樣。……一樣爛。」）`,
     opts:['問他這把劍的故事', '請他教一招', '說「我不需要舊東西」'],
-    res:[h => { affR('smith', 10); adj('trust', 4); try { dropGear(h, Math.min(6, bestSafeZone() + 1), 1, '老陳的舊劍'); } catch (e) {} logLife('收下鐵匠年輕時的劍'); return '老陳以前是勇者。這把劍陪他打到魔王城門口。……然後他膝蓋壞了。他說，這把劍還想往前走。'; },
+    res:[h => { affR('smith', 10); adj('trust', 4); try { dropGear(h, Math.min(6, bestSafeZone() + 1), 1, '老陳的舊劍', 'w'); } catch (e) {} logLife('收下鐵匠年輕時的劍'); return '老陳以前是勇者。這把劍陪他打到魔王城門口。……然後他膝蓋壞了。他說，這把劍還想往前走。'; },
       h => { gainExp(expNeed(h.lv) * .25); affR('smith', 5); return '他教了我一招。叫「先活下來」。……我以為是劍招，結果是人生建議。不過真的有用。'; },
       h => { affR('smith', -10); adj('mood', -3); return '他沒說什麼，把劍包回去了。……我是不是說錯話了。'; }] },
   { id:'gamble', n:'酒館的賭局', who:'tavern', hint:'晚上去酒館喝酒、比腕力的時候', can:h => S.day >= 3,
@@ -155,9 +155,20 @@ function hidAnswer(i, d){ const E = HID.find(x => x.id === d.id); if (!E) return
   let line = ''; try { line = E.res[i](h); } catch (e) { console.error(e); }
   D[E.id] = Object.assign(D[E.id] || {}, { done:S.day, pick:i }); if (S.hidR === E.id) S.hidR = null;
   ev('good', '隱藏事件', `「${E.n}」：你選了「${E.opts[i]}」`); logLife(`隱藏事件：${E.n}`); if (line) say(line); }
+// ---------- 提一句（12/7 開發者「隱藏事件能不能靠技巧」→ 推薦案）：聽過傳聞，收工前可以建議他今晚做什麼；信任夠才照做 ----------
+const HID_TIP = { grave:['stars', '晚上去散步、看看星星吧'], oldsword:['train', '去鬥技場練一下吧'], gamble:['drink', '晚上去酒館坐坐吧'], fishking:['fish', '去池塘釣個魚吧'],
+  base:['kids', '去廣場陪小孩玩吧'], letter:['walk', '去廣場散散步吧'], ghostjob:['guild', '傍晚去公會晃晃吧'], bell:['pray', '去神殿走走吧'], star:['stars', '今晚去看星星吧'],
+  debt:['drink', '晚上去酒館喝一杯吧'], snowman:['kids', '去廣場陪小孩玩吧'] };
+const HID_YES = ['……好啊。反正我也睡不著。', '你怎麼知道我剛好想去？', '好。……你今天怪怪的，但好。', '行。不過我不保證會發生什麼。'];
+const HID_NO = { stars:'星星又不會跑。我要照我的來。', train:'下班了還練？你是魔鬼嗎。', drink:'今天不想喝。……我知道，我也很意外。', fish:'魚今天放假。我也放假。',
+  kids:'小孩很吵。今天不行。', walk:'散步？我腿已經走了一整天了。', guild:'公會那群人……下次吧。', pray:'神明今天應該也想休息。' };
+function hidTipOk(id){ const T = HID_TIP[id], D = hidS(), d = D[id]; return !!(T && d && d.k && !d.done && S.hidTip !== S.day && !S.lz); }
+function hidTip(id){ const T = HID_TIP[id], h = H(); if (!hidTipOk(id)) return; S.hidTip = S.day;
+  if (heeds()) { h.lzWant = { day:S.day, k:T[0] }; say(pick(HID_YES)); } else { say(HID_NO[T[0]] || '今天不想。'); adj('trust', -1); }
+  renderAll(); }
 // ---------- 案件簿・線索板：村子裡的傳聞 ----------
 function hidView(){ const D = hidS(), L = HID.filter(E => D[E.id] && (D[E.id].k || D[E.id].done)); const n = HID.filter(E => D[E.id] && D[E.id].done).length;
   return `<div class="pb ns hidb"><div class="hidh"><b>村子裡的傳聞</b><small>解開 ${n} / ${HID.length}</small></div>${L.length ? L.map(E => { const d = D[E.id];
-    return `<div class="hidr${d.done ? ' ok' : ''}"><b>${d.done ? esc(E.n) : '？？？'}</b><small>${d.done ? `你選了「${esc(E.opts[d.pick])}」` : `${esc(d.by || '有人')}說的；條件：${esc(E.hint)}`}</small></div>`; }).join('') : '<div class="hidr"><small>還沒聽到什麼傳聞。多在村子裡走走，聽大家說話</small></div>'}</div>`; }
+    return `<div class="hidr${d.done ? ' ok' : ''}"><b>${d.done ? esc(E.n) : '？？？'}</b><small>${d.done ? `你選了「${esc(E.opts[d.pick])}」` : `${esc(d.by || '有人')}說的；條件：${esc(E.hint)}`}</small>${!d.done && HID_TIP[E.id] ? (hidTipOk(E.id) ? `<button class="pb hidtip" onclick="hidTip('${E.id}')">今晚提一句：「${HID_TIP[E.id][1]}」</button>` : `<small class="hidtn">${S.hidTip === S.day ? '今天已經提過了' : '他今晚已經有安排了，明天收工前再提'}</small>`) : ''}</div>`; }).join('') : '<div class="hidr"><small>還沒聽到什麼傳聞。多在村子裡走走，聽大家說話</small></div>'}</div>`; }
 
 QH.hid = hidAnswer;
