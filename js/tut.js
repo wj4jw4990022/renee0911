@@ -4,7 +4,10 @@
 const TUT_N = 7;
 let tutCur = null, tutX = false, tutKey = '', tutQ = null;
 const tutEl = (id, cls) => { let e = document.getElementById(id); if (!e) { e = document.createElement('div'); e.id = id; e.className = cls; document.body.appendChild(e); } return e; };
-const tutVis = e => { if (!e) return null; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight ? r : null; };
+const tutVis = e => { if (!e) return null; const r = e.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight)) return null;
+  const sb = e.closest && e.closest('#shB'); if (sb) { const c = sb.getBoundingClientRect(); if (r.top < c.top - 2 || r.bottom > c.bottom + 2) return null; }   // 在面板裡但被捲到看不到的地方
+  return r; };
+let tutScr = null;   // 要按的在面板裡看不到：捲過去一次（之後你自己捲走就不再拉回來）
 const tutHas = (k, n) => S.tut && (S.tut[k] || []).includes(n);
 function tutDone(n){ if (!S || !S.tut) return; S.tut.d = S.tut.d || []; if (!S.tut.d.includes(n)) S.tut.d.push(n); if (tutCur && tutCur.n === n) { tutCur = null; tutX = false; } tutDraw(); if (typeof save === 'function') save(); }
 // 每一步：when＝時機到了沒；at＝現在要按哪顆（回傳 [元素, 他說的話]）
@@ -31,7 +34,9 @@ function tutDraw(){
   const G = tutEl('tutG', 'tutg'), A = tutEl('tutA', 'tuta'), B = tutEl('tutB', 'tutb');
   const t = tutPick(); if (t !== tutCur) { tutCur = t; tutX = false; }
   if (!t) { G.hidden = A.hidden = B.hidden = true; tutKey = ''; return; }
-  const [el, line] = t.at(), r = tutVis(el), ap = $('app').getBoundingClientRect();
+  const [el, line] = t.at(), ap = $('app').getBoundingClientRect();
+  if (el && el !== tutScr && el.closest && el.closest('#shB') && !tutVis(el)) { tutScr = el; try { el.scrollIntoView({ block:'center', behavior:'smooth' }); } catch (e) {} }
+  const r = tutVis(el);
   // 黃光＋箭頭
   if (r && !tutX) {
     Object.assign(G.style, { left:r.left - 4 + 'px', top:r.top - 4 + 'px', width:r.width + 8 + 'px', height:r.height + 8 + 'px' }); G.hidden = false;
@@ -43,10 +48,12 @@ function tutDraw(){
     A.className = 'tuta ' + d; Object.assign(A.style, { left:x + 'px', top:y + 'px' }); A.hidden = false;
   } else G.hidden = A.hidden = true;
   // 說話框：要按的在下半部就貼上面，不然貼下面（訊息列上面）
-  const top = r ? r.top + r.height / 2 > innerHeight * .5 : false;
+  const at0 = $('actRow') && tutVis($('actRow')), topY = (at0 ? at0.bottom : ap.top + 70) + 8, bh = B.offsetHeight || 100;
+  // 面板開著：框放上面（蓋面板的標題那段），除非要按的就在那裡；沒開面板：要按的在下半部才放上面
+  const top = sheetT ? !(r && r.top < topY + bh + 6) : r ? r.top + r.height / 2 > innerHeight * .5 : false;
   const ft = tutVis(document.querySelector('#app .chat'));   // 下面的訊息列（#feed 收起來時是 0 高，不能用）
   B.style.left = ap.left + 10 + 'px'; B.style.width = ap.width - 20 + 'px';
-  if (top) { const at = $('actRow') && tutVis($('actRow')); B.style.top = (at ? at.bottom : ap.top + 70) + 8 + 'px'; B.style.bottom = ''; }
+  if (top) { B.style.top = topY + 'px'; B.style.bottom = ''; }
   else { B.style.top = ''; B.style.bottom = innerHeight - (ft ? ft.top : innerHeight) + 8 + 'px'; }
   B.hidden = false;
   const key = t.n + '|' + line + '|' + tutX + '|' + H().name; if (key === tutKey) return; tutKey = key;

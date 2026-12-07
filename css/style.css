@@ -2102,3 +2102,6 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 .tutb .tutc { display:flex; flex-direction:column; gap:6px; margin:8px 0 0 -64px; }
 .tutb .tutc .pb { text-align:left; padding:7px 10px; font-size:15px; }
 .tutb .tutc .tutoff { background:#ffe9a8; }
+
+/* v20.66：面板浮在訊息列上面（不再貼到底），四邊都有框 */
+#app #sheet { border-bottom:4px solid #3f2631; border-radius:14px; }
