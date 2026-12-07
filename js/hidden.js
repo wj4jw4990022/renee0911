@@ -10,6 +10,7 @@ const nName = r => { const n = (S.npcs || []).find(x => x.role === r && x.alive)
 const nAff = r => { const n = (S.npcs || []).find(x => x.role === r && x.alive); return n ? n.aff : 0; };
 const affR = (r, v) => { const n = (S.npcs || []).find(x => x.role === r && x.alive); if (n) affAdd(n.id, v); };
 const gold = v => { S.gold += v; finAdd('other', v); };
+const gift = (h, sl, why, q) => { try { dropGear(h, Math.min(6, bestSafeZone() + 1), q || 1, why, sl); } catch (e) {} };   // v20.60：隱藏事件送的裝備（藍紫金；q＝2 保底紫）
 const chest = (h, t, why) => { try { giveChest(h, t, Math.max(0, Math.min(topZ(), bestSafeZone())), why); } catch (e) {} };
 const HID = [
   { id:'grave', n:'墓園的哭聲', who:'priest', hint:'晚上在村子裡散步、看星星的時候', can:h => S.day >= 2,
@@ -58,14 +59,14 @@ const HID = [
     text:h => `（森林裡飄來燉湯的香味。一間歪歪的小屋，門口坐著一個老婆婆：「迷路的孩子，猜對我的謎語，我就送你一瓶藥。猜錯——留下來幫我劈柴。」）`,
     opts:['猜謎語', '先幫她劈柴', '說自己在趕路'],
     res:[h => { const ok = chance(.5 + hx(h, 'O') * .3); if (ok) { h.health = Math.min(100, h.health + 30); adj('mood', 6); } else { adj('stress', 6); h.sta = Math.max(0, h.sta - 20); } return ok ? '謎底是「影子」！她送我一瓶藥，喝了以後全身都很輕。……她說我是第三個猜對的人，前兩個都是她自己。' : '我猜錯了，劈了一下午的柴。……她的湯真的很好喝。'; },
-      h => { h.sta = Math.max(0, h.sta - 15); adj('trust', 2); chest(h, 1, '森林婆婆的謝禮'); return '我劈完柴，她送了我一個箱子。她說：「不猜謎就幫忙的孩子，比猜對的更少。」'; },
+      h => { h.sta = Math.max(0, h.sta - 15); adj('trust', 2); gift(h, 'acc', '森林婆婆的護身符'); return '我劈完柴，她把脖子上的護身符掛到我身上。她說：「不猜謎就幫忙的孩子，比猜對的更少。」……護身符有湯的味道。'; },
       h => { return '她說「年輕人總是在趕路」，然後繼續攪她的湯。……走遠了我才想到，我其實沒在趕。'; }] },
   { id:'mirage', n:'荒地的海市蜃樓', who:'reporter', hint:'晴天在荒地打怪的時候', can:h => zoneOpen ? zoneOpen(2) : true,
     clue:['有人說荒地出現了一座城。我想要獨家。……可是我怕熱。', '荒地的商人說，晴天中午會看到一座不存在的城。聽起來像頭條。'],
     cond:h => hz(h, 2) && S.weather === 'clear' && hourOf() >= 11 && hourOf() <= 15,
     text:h => `（荒地的熱氣裡，浮出一座白色的城。城門開著，裡面有噴泉的聲音。${h.name}揉了揉眼睛，城還在。）`,
     opts:['走進去看看', '畫下來給記者', '喝口水，繼續打怪'],
-    res:[h => { const ok = chance(.55); if (ok) { chest(h, 2, '海市蜃樓裡'); try { findTreasure(2); } catch (e) {} } else { h.health = Math.max(5, h.health - 20); adj('mood', -5); } return ok ? '城是真的！只是很舊很舊了。我在噴泉底下撿到一個箱子。……我出來以後回頭看，城不見了。' : '我走了一個小時，城一直在前面。最後我中暑了。……城好像在笑我。'; },
+    res:[h => { const ok = chance(.55); if (ok) { gift(h, 'body', '幻之城的鎧甲'); } else { h.health = Math.max(5, h.health - 20); adj('mood', -5); } return ok ? '城是真的！只是很舊很舊了。噴泉旁邊立著一副鎧甲，我一碰，它就自己穿到我身上。……我出來以後回頭看，城不見了。鎧甲還在。' : '我走了一個小時，城一直在前面。最後我中暑了。……城好像在笑我。'; },
       h => { affR('reporter', 10); addFame(12); return '阿哲把我的畫登在頭版！標題是「勇者目擊幻之城」。……畫得很醜，可是大家都在討論。'; },
       h => { adj('mood', 1); return '大概是太熱了吧。……可是我剛剛真的聽到噴泉的聲音。'; }] },
   { id:'base', n:'小豆的秘密基地', who:'fan', hint:'在廣場陪小孩玩的時候', can:h => nAff('fan') >= 15,
@@ -106,7 +107,7 @@ const HID = [
     text:h => `（滿天的星星裡，有一顆越來越亮，越來越近——咚。池塘邊的草地上，一塊發著藍光的石頭還在冒煙。）`,
     opts:['對著它許願', '撿起來收好', '送給最重要的人'],
     res:[h => { adj('mood', 12); adj('trust', 5); return '我許了願。……不能說，說了就不靈了。不過跟你有關。'; },
-      h => { try { findTreasure(Math.min(6, bestSafeZone() + 2)); } catch (e) { gold(200); } return '石頭摸起來暖暖的。我把它放進寶物庫了。……有時候晚上會發光，像在呼吸。'; },
+      h => { try { gift(h, 'w', '流星的星鐵', 2); } catch (e) { gold(200); } return '石頭摸起來暖暖的。老陳說這是星鐵，敲了三天三夜，打成了一把武器。……有時候晚上會發光，像在呼吸。'; },
       h => { if (h.partner) affAdd(h.partner, 15); else adj('trust', 8); adj('mood', 8); return h.partner ? '我把它送出去了。對方說這是收過最好的禮物。……我說這是天上掉下來的，不用錢。說完我就後悔了。' : '我把它放在你桌上了。……不要問為什麼。你就是最重要的。工作上的。'; }] },
   { id:'debt', n:'傭兵的債', who:'merc', hint:'跟傭兵有點交情，晚上去酒館的時候', can:h => nAff('merc') >= 25,
     clue:['……沒事。別問。（鐵牙今天特別安靜）', '最近有幾個生面孔在找鐵牙。看起來不像來雇他的。'],
@@ -130,7 +131,7 @@ const HID = [
     text:h => `（礦坑深處傳來低低的歌聲。${h.name}循著聲音走，看到一個石頭做的小人，坐在礦車上，對著一顆發光的寶石唱歌。它看到人，歌聲停了。）`,
     opts:['坐下來聽它唱完', '問它寶石能不能給我', '悄悄離開'],
     res:[h => { adj('mood', 10); adj('stress', -10); gainKey(1); return '它唱的是一首很老的歌，說一個礦工跟一顆石頭當朋友。唱完它送我一把鑰匙。……它說歌是那個礦工教的。'; },
-      h => { const ok = chance(.5); if (ok) { gold(Math.round(250 + rkx() * 150)); } else { h.health = Math.max(5, h.health - 15); } return ok ? '它想了很久，把寶石給我了。它說：「反正我唱給它聽，它也沒回過。」……我覺得有點難過。' : '它不肯，還叫來了它的朋友。很多很多朋友。……我跑得很快。'; },
+      h => { const ok = chance(.5); if (ok) { gift(h, 'acc', '會唱歌的寶石'); } else { h.health = Math.max(5, h.health - 15); } return ok ? '它想了很久，把寶石給我了。它說：「反正我唱給它聽，它也沒回過。」……我把它做成墜子戴著。偶爾會聽到很小聲的歌。' : '它不肯，還叫來了它的朋友。很多很多朋友。……我跑得很快。'; },
       h => { return '我走的時候，歌聲又開始了。……我在礦坑口站了一下，才離開。'; }] },
 ];
 // ---------- 傳聞：每個月挑一則，NPC 說話時順口提 ----------
