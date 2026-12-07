@@ -44,10 +44,10 @@ function tutDraw(){
   } else G.hidden = A.hidden = true;
   // 說話框：要按的在下半部就貼上面，不然貼下面（訊息列上面）
   const top = r ? r.top + r.height / 2 > innerHeight * .5 : false;
-  const nav = $('nav') && $('nav').getBoundingClientRect(), ft = $('feed') && tutVis($('feed'));
+  const ft = tutVis(document.querySelector('#app .chat'));   // 下面的訊息列（#feed 收起來時是 0 高，不能用）
   B.style.left = ap.left + 10 + 'px'; B.style.width = ap.width - 20 + 'px';
   if (top) { const at = $('actRow') && tutVis($('actRow')); B.style.top = (at ? at.bottom : ap.top + 70) + 8 + 'px'; B.style.bottom = ''; }
-  else { B.style.top = ''; B.style.bottom = innerHeight - (ft ? ft.top : nav ? nav.top : innerHeight) + 8 + 'px'; }
+  else { B.style.top = ''; B.style.bottom = innerHeight - (ft ? ft.top : innerHeight) + 8 + 'px'; }
   B.hidden = false;
   const key = t.n + '|' + line + '|' + tutX + '|' + H().name; if (key === tutKey) return; tutKey = key;
   const dots = Array.from({ length:TUT_N }, (_, i) => `<i class="${i < t.n ? 'on' : ''}"></i>`).join('');
