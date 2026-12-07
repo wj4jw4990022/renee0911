@@ -347,8 +347,18 @@ function monCard(z, j){ const h = H(), i = MON2[z].findIndex(r => r[0] === MON_N
   smallCard(`<b class="f18 mzh">${esc(MON_NAMES[z][j])}</b><div class="mzmb"><span class="pb ns mzbig">${monPic(z, j, false, 72)}</span><div><b class="f16">${esc(h.name)}打倒 ${fmt(n)} 隻</b>${n >= 100 ? '<small class="cg">熟練：這區經驗、金幣 +10%</small>' : `<small class="mu">打滿 100 隻會熟練</small>`}</div></div>
     <div class="pb ofc mtb"><div><span>出沒</span><b>${where}</b></div><div><span>常掉</span><b>${i >= 0 && typeof matName === 'function' ? matName(k) : '？'}</b></div><div><span>少見</span><b>${i >= 0 && typeof matName === 'function' ? (() => { try { return matName('r' + k); } catch (e) { return '？'; } })() : '？'}</b></div><div><span>強敵版</span><b>${ELITE_N[z]}（${CELL_N[z][3]}）</b></div></div>`); }
 // ---------- v19.5（E1-1b）採集：每格路邊的礦石、草叢；平常打怪途中順便採，採集日一整天只採（約 15 個） ----------
-function gatherOne(h){ const z = h.zone, c = h.cell || 0; if (z == null || z < 0) return; const herb = chance([.8, .6, .3, .2][c]);
+function gatherOne(h, hb){ const z = h.zone, c = h.cell || 0; if (z == null || z < 0) return; const herb = hb != null ? hb : chance([.8, .6, .3, .2][c]);
   gainMat(h, 'g' + z + '_' + (herb ? 1 : 0), 1, { x:h.x, y:h.y - 6 }); h.gatherT = performance.now(); }
+// v20.67（E1-1b「兩隻怪之間走過去蹲下採，有動作、不跳過」）：路邊冒出一叢草藥或一塊礦石 → 他走過去 → 蹲約 1.2 秒 → 才拿到
+function gatherWalk(h){ const z = h.zone; if (z == null || z < 0) { h.gWant = 0; h.gSpot = null; return false; }
+  const R = ZONES[z].rect, lo = Math.max(R[0] + 20, monLo(z)), hi = R[2] - 20;
+  if (!h.gSpot || h.gSpot.z !== z || h.gSpot.cell !== (h.cell || 0)) { const dx = rand(34, 56) * (h.x + 40 > hi ? -1 : h.x - 40 < lo ? 1 : pick([-1, 1]));
+    h.gSpot = { z, cell:h.cell || 0, x:clamp(h.x + dx, lo, hi), herb:chance([.8, .6, .3, .2][h.cell || 0]), t:0 }; }
+  const g = h.gSpot; h.fighting = false; h.target = null;
+  if (Math.abs(h.x - (g.x - 13)) > 3) { h.tx = g.x - 13; h.ty = monGY(z) + 4; return true; }   // 走到草叢左邊
+  const now = performance.now(); if (!g.t) { g.t = now; h.tx = h.x; h.ty = h.y; return true; }
+  if (now - g.t < 1200) return true;   // 蹲著採
+  gatherOne(h, g.herb); h.gWant = 0; h.gSpot = null; return true; }
 function gatherDayStep(h){ h.target = null; h.fighting = false; const hr = hourOf(); if (hr < 7.5 || hr > 17.5) return;
   if (!h.gNext) h.gNext = hr + .3; if (hr < h.gNext) return; h.gNext = hr + .65;
   const R = ZONES[h.zone].rect; h.tx = rand(Math.max(R[0] + 20, monLo(h.zone)), R[2] - 20); h.ty = rand(R[1] + 6, R[3] - 6); gatherOne(h); }   // v19.84：採集也不站在農田上

@@ -701,6 +701,10 @@ function drawThings(now, view){
   const mt = S.mt; if (!mt) return; mtFix(mt);
   mt.chests.forEach(c => { if (ZONES[c.z].map !== view || (c.cell || 0) !== cellOf(c.z) || c.open) return; c.y = monGY(c.z); const im = chestImg(c.t || 0, c.z); if (im) ctx.drawImage(im, c.x - 8, c.y - 12, 16, 16); else { ctx.fillStyle = '#7a4a1a'; ctx.fillRect(c.x - 6, c.y - 5, 12, 9); }   // v20.41：那一區專屬顏色的寶箱、只畫在勇者所在那層的路面上
     if (Math.floor(now / 500) % 2) { ctx.fillStyle = 'rgba(255,240,180,.8)'; ctx.fillRect(c.x + 5, c.y - 8, 2, 2); } });
+  { const h = H(), g = h && h.act === 'hunt' && h.gSpot; if (g && ZONES[g.z].map === view && g.cell === cellOf(g.z)) { const x = Math.round(g.x), y = monGY(g.z) + 4;   // v20.67：他要去採的那叢草藥／礦石
+    if (g.herb) { const P = [[0, -5, 1, 5, '#2f6a32'], [-3, -4, 1, 4, '#3f8a3a'], [3, -4, 1, 4, '#3f8a3a'], [-2, -7, 2, 2, '#5cb04a'], [2, -6, 2, 2, '#5cb04a'], [-1, -9, 3, 2, '#e05a5a']]; P.forEach(([a, b, w, hh, c]) => { ctx.fillStyle = c; ctx.fillRect(x + a * 2, y + b * 2, w * 2, hh * 2); }); }
+    else { ctx.fillStyle = '#3f2631'; ctx.fillRect(x - 8, y - 10, 18, 10); ctx.fillStyle = '#8a7e74'; ctx.fillRect(x - 6, y - 8, 14, 8); ctx.fillStyle = '#b0a498'; ctx.fillRect(x - 6, y - 8, 14, 2); ctx.fillStyle = '#c08a4a'; ctx.fillRect(x - 2, y - 6, 4, 2); ctx.fillRect(x + 4, y - 4, 2, 2); }
+    if (!g.t && Math.floor(now / 400) % 2) { ctx.fillStyle = 'rgba(255,250,200,.9)'; ctx.fillRect(x + 8, y - 18, 2, 2); } } }
   const h = H();
   if (mt.elite && !ELX && ZONES[mt.elite.z].map === view && cellOf(mt.elite.z) === 3) { { mt.elite.y = monGY(mt.elite.z); } const e = mt.elite, a = .35 + Math.sin(now / 260) * .15, hz = h.act === 'hunt' && h.zone === e.z;
     // v17.45：勇者在同一區打怪、走到 60 以內：頭上冒「驚訝」、轉過來、往勇者踏兩步；走遠（90 以外）才重來
@@ -1364,7 +1368,7 @@ function drawSprite(c, h, x, y, lying, now, opt){
     fx.hits.forEach((x, i) => { const t0 = fx.t + fxTm(fx)[i] - 130; if (now >= t0 && now < t0 + HIT_GAP) { const L = wp === 'dagger' && i % 2 ? [2, 3] : FR[wp] || FR.sword; kind = 'attack'; f = L[Math.min(L.length - 1, Math.floor((now - t0) / HIT_GAP * L.length))]; } }); }
   else if (!opt && heroFx(h, now) && !heroFx(h, now).charge && Math.max(0, now - heroFx(h, now).t) < 600) { const t0 = heroFx(h, now).t; kind = 'attack'; f = Math.min(5, Math.floor(Math.max(0, now - t0) / 100)); }   // v17.35：每回合揮一次
   else if (!(h.act === 'hunt' && HFX && HFX.hits && now - HFX.t < 3000) && (h.act === 'hunt' || (h.act === 'mission' && h.mission && !MSPOT[h.mission.ag] && !(SCN && !SCN.off))) && h.flash > 0) { kind = 'attack'; f = Math.floor(now / 100) % 6; }
-  else if (opt ? opt.crouch : heroCrouch(h, now) || (h === H() && routineNow(h) === 'lunch')) kind = 'crouch';   // v18.22：午餐坐下
+  else if (opt ? opt.crouch : heroCrouch(h, now) || (h === H() && routineNow(h) === 'lunch') || (h === H() && h.act === 'hunt' && h.gSpot && h.gSpot.t)) kind = 'crouch';   /* v20.67：採集蹲下 */   // v18.22：午餐坐下
   else if (moving) { kind = 'walk'; f = Math.floor(now / 140) % 4; }
   const expr = opt && opt.expr || exprOf(h), cv = kenCanvas(h, kind, f, expr, !opt && ['idle', 'walk'].includes(kind)), sc = opt && opt.scale || KEN_SCALE;
   // 像素對齊：在螢幕座標用整數倍放大，每個像素一樣大

@@ -182,7 +182,7 @@ function monKilled(h, m, M, r, fx, side){
   if (h.br === 'rogue' && h.job >= 2 && chance(.3)) g *= 1.5;   // 神偷
   if (chance(DROP_CHEST * chestMul(h) * CELL_CHEST[h.cell || 0])) giveChest(h, rollChestT(h.zone), h.zone, `在${Z.n}`);   // v19.4：越深寶箱越多   // v18.6：寶箱、鑰匙（v18.15 盜賊眼尖 ×1.5）
   if (chance(DROP_KEY)) gainKey(1);
-  if (typeof gatherOne === 'function' && chance(.18)) gatherOne(h);   // v19.5（E1-1b）：打怪途中順便採（每天約 3～5 個）
+  if (typeof gatherOne === 'function' && chance(.18)) { if (offline) gatherOne(h); else h.gWant = 1; }   // v19.5（E1-1b）：打怪途中順便採（每天約 3～5 個）；v20.67（開發者 12/7「莫名撿到止血草」）：有畫面時先記著，打完這隻走去路邊蹲下採（gatherWalk）
   matKill(h, h.zone, M, { x:m.x, y:m.y });   // v18.47：掉素材、偶爾掉藥水
   earn(g, 'hunt'); gainExp(e * EXP_X);
   const s = hStats(h), heal = s.reg / 100; if (heal > 0 && h.hp < 1) { fx.heal = Math.round(Math.min(1 - h.hp, heal) * s.hp); h.hp = Math.min(1, h.hp + heal); }
@@ -199,6 +199,7 @@ function step2(){
   const Z = ZONES[h.zone], r = ratio(h, Z.D);
   if (!h.target && typeof routineNow === 'function' && routineNow(h) === 'lunch') { h.fighting = false; lunchSay(h); return; }   // v18.22：午餐時間，打完這隻就坐下吃便當
   if (!h.target && !offline && typeof chestNear === 'function') { const c = chestNear(h); if (c) { if (Math.abs(h.x - c.x) > 8) { h.tx = c.x; h.ty = monGY(c.z) + 4; h.fighting = false; return; } chestOpen(h, c); return; } }   // v20.41：看到寶箱先跑過去撿
+  if (!h.target && h.gWant && !offline && typeof gatherWalk === 'function' && gatherWalk(h)) return;   // v20.67：走到路邊採集點、蹲下採完才找下一隻
   if (!h.target) { pickTarget(h); if (!h.target) return; if (!offline && Math.hypot(h.target.x - h.x, h.target.y - h.y) > 60) return; }   // 下一隻就在旁邊：這次交手直接打（遠的話先走過去）
   if (RANGED(h) && h.target.fresh && !offline && Math.abs(h.x - h.target.x) < monHalf(zoneMon(h.zone)) + 13 + RANGE_FAR - 6) { const t = performance.now(); if (!h.rgT) h.rgT = t; if (t - h.rgT < 2000) return; }   // v18.17 遠程：還在退到射程的路上（最多等 2 秒）
   h.rgT = 0;
