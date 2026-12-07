@@ -2708,6 +2708,7 @@ function drawPip(now){
   try {
     PIP.shown = false; if (!S || offline) return; const c = pipTick(now); if (!c) return;
     if ($('evp') && $('evp').classList.contains('on')) return;   // 整頁大事件開著時先不畫
+    if (S.q) return;   // v20.81（開發者 12/7「跳出選項要先將動畫視窗關閉」）：他在問你話時，屋子裡的小窗先收起來，回答完再打開
     const h = H(), dt = now - c.t0, a = Math.min(1, dt / 250); PIP.shown = true;
     const { k, cy } = pipBox(now), s = k * (.85 + .15 * a), W0 = 200, H0 = 130, bx = 180 - W0 / 2, by = cy - H0 / 2;
     ctx.save(); ctx.globalAlpha = a * .45; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 360, SH); ctx.globalAlpha = a;
