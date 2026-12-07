@@ -1,7 +1,7 @@
 /* 字型：俐方體11號（Cubic 11，SIL OFL，見 fonts/Cubic_11-OFL.txt） */
 @font-face { font-family:'Cubic11'; src:url('../fonts/Cubic_11.woff2') format('woff2'); font-display:swap; }   /* 地圖上的小字（canvas）還用這個 */
 /* v17.74 介面字型：jf open 粉圓 2.0（SIL OFL，見 fonts/jf-openhuninn-OFL.txt；子集由 tools/font_subset.py 產生） */
-@font-face { font-family:'Huninn'; src:url('../fonts/jf-openhuninn-2.0-sub.woff2?v=20.65') format('woff2'); font-display:swap; }
+@font-face { font-family:'Huninn'; src:url('../fonts/jf-openhuninn-2.0-sub.woff2?v=20.66') format('woff2'); font-display:swap; }
 /* 孤勇者 樣式 */
 :root { --bg:#f3e0b2; --panel:#fbf0d2; --panel2:#fbf0d2; --line:#b08a55; --text:#3b2616; --muted:#7a5a3a; --gold:#f2c14e; --green:#6fcf97; --red:#ff7b7b; --orange:#ffb347; --blue:#59a8ff; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }   /* v17.21：雙點擊不縮放 */
@@ -2077,3 +2077,28 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 .hidr { padding:5px 0; border-top:2px dashed #e0d2b4; display:flex; flex-direction:column; } .hidr b { font-size:15px; } .hidr small { font-size:12px; color:var(--muted); line-height:1.5; }
 .hidr.ok b { color:#2f7a3a; }
 .hidr .hidtip { margin-top:5px; align-self:flex-start; font-size:13px; padding:4px 10px; } .hidr .hidtn { color:#a08a5c; }
+
+/* v20.66 新手教學（草圖：桌面「勇者經紀人_草圖_新手教學.png」）：黃光框＋跳動箭頭＋他說話的框；不變暗、不擋別的按鈕 */
+.tutg { position:fixed; z-index:90; border-radius:10px; pointer-events:none; box-shadow:0 0 0 3px #ffd84a, 0 0 16px 7px rgba(255,216,74,.85); animation:tutGl 1.2s ease-in-out infinite; }
+@keyframes tutGl { 50% { box-shadow:0 0 0 3px #ffd84a, 0 0 8px 3px rgba(255,216,74,.5); } }
+.tuta { position:fixed; z-index:91; width:36px; height:36px; pointer-events:none; background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 10'%3E%3Cpolygon points='4.5,0.4 8.6,5 6,5 6,9.6 3,9.6 3,5 0.4,5' fill='%23ffd84a' stroke='%233b2a20' stroke-width='.8'/%3E%3C/svg%3E"); image-rendering:pixelated; }
+.tuta.u { animation:tutU .7s ease-in-out infinite alternate; }
+.tuta.d { transform:rotate(180deg); animation:tutD .7s ease-in-out infinite alternate; }
+.tuta.l { transform:rotate(-90deg); animation:tutL .7s ease-in-out infinite alternate; }
+.tuta.r { transform:rotate(90deg); animation:tutR .7s ease-in-out infinite alternate; }
+@keyframes tutU { to { transform:translateY(6px); } }
+@keyframes tutD { to { transform:rotate(180deg) translateY(6px); } }
+@keyframes tutL { to { transform:translateX(6px) rotate(-90deg); } }
+@keyframes tutR { to { transform:translateX(-6px) rotate(90deg); } }
+.tutb { position:fixed; z-index:92; box-sizing:border-box; min-height:74px; background:#fdf3dc; border:3px solid #3b2a20; border-radius:10px; box-shadow:0 4px 0 #3b2a20; padding:10px 40px 10px 76px; color:#3b2a20; }
+.tutb .tutp { position:absolute; left:10px; top:10px; width:54px; height:54px; border:2px solid #3b2a20; border-radius:6px; overflow:hidden; background:#c9e6a0; }
+.tutb .tutp img { width:100%; height:100%; image-rendering:pixelated; }
+.tutb .tutn { display:inline-block; background:#7a4a2a; color:#fdf3dc; font-size:13px; padding:1px 8px; border-radius:4px; margin-bottom:4px; }
+.tutb .tutt { font-size:16px; line-height:1.45; }
+.tutb .tutx { position:absolute; right:6px; top:6px; width:28px; height:28px; border:2px solid #3b2a20; border-radius:5px; background:#fff8ea; color:#3b2a20; font-size:15px; line-height:22px; padding:0; }
+.tutb .tutf { display:flex; justify-content:space-between; align-items:center; margin-top:6px; font-size:12px; color:#8a6a50; }
+.tutb .tutd i { display:inline-block; width:8px; height:8px; border-radius:2px; background:#d8c4a4; margin-right:3px; }
+.tutb .tutd i.on { background:#e0962a; }
+.tutb .tutc { display:flex; flex-direction:column; gap:6px; margin:8px 0 0 -64px; }
+.tutb .tutc .pb { text-align:left; padding:7px 10px; font-size:15px; }
+.tutb .tutc .tutoff { background:#ffe9a8; }
