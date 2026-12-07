@@ -697,14 +697,17 @@ function drawMons(now, view){
       ctx.globalAlpha = a; drawMonster(ctx, zoneMon(g.z), g.x + dx, g.y + 4, kind, f, false, left, g.ph); ctx.globalAlpha = 1; } }
 }
 // 地圖上的東西：寶箱、精英怪、迷路的旅人、商隊
+const GATH_IMG = {}, gathImg = k => { let im = GATH_IMG[k]; if (!im) { im = GATH_IMG[k] = new Image(); im.src = typeof matSrcURL === 'function' ? matSrcURL(k) : ''; } return im.complete && im.naturalWidth ? im : null; };   // v20.72：採集點用倉庫的圖示
 function drawThings(now, view){
   const mt = S.mt; if (!mt) return; mtFix(mt);
   mt.chests.forEach(c => { if (ZONES[c.z].map !== view || (c.cell || 0) !== cellOf(c.z) || c.open) return; c.y = monGY(c.z); const im = chestImg(c.t || 0, c.z); if (im) ctx.drawImage(im, c.x - 8, c.y - 12, 16, 16); else { ctx.fillStyle = '#7a4a1a'; ctx.fillRect(c.x - 6, c.y - 5, 12, 9); }   // v20.41：那一區專屬顏色的寶箱、只畫在勇者所在那層的路面上
     if (Math.floor(now / 500) % 2) { ctx.fillStyle = 'rgba(255,240,180,.8)'; ctx.fillRect(c.x + 5, c.y - 8, 2, 2); } });
   { const h = H(), g = h && h.act === 'hunt' && h.gSpot; if (g && ZONES[g.z].map === view && g.cell === cellOf(g.z)) { const x = Math.round(g.x), y = monGY(g.z) + 4;   // v20.67：他要去採的那叢草藥／礦石
-    if (g.herb) { const P = [[0, -5, 1, 5, '#2f6a32'], [-3, -4, 1, 4, '#3f8a3a'], [3, -4, 1, 4, '#3f8a3a'], [-2, -7, 2, 2, '#5cb04a'], [2, -6, 2, 2, '#5cb04a'], [-1, -9, 3, 2, '#e05a5a']]; P.forEach(([a, b, w, hh, c]) => { ctx.fillStyle = c; ctx.fillRect(x + a * 2, y + b * 2, w * 2, hh * 2); }); }
-    else { ctx.fillStyle = '#3f2631'; ctx.fillRect(x - 8, y - 10, 18, 10); ctx.fillStyle = '#8a7e74'; ctx.fillRect(x - 6, y - 8, 14, 8); ctx.fillStyle = '#b0a498'; ctx.fillRect(x - 6, y - 8, 14, 2); ctx.fillStyle = '#c08a4a'; ctx.fillRect(x - 2, y - 6, 4, 2); ctx.fillRect(x + 4, y - 4, 2, 2); }
-    if (!g.t && Math.floor(now / 400) % 2) { ctx.fillStyle = 'rgba(255,250,200,.9)'; ctx.fillRect(x + 8, y - 18, 2, 2); } } }
+    // v20.72（開發者 12/7「草藥要用做好的道具圖示，從草上長出來，現在像突然出現」）：用倉庫裡那張圖示；0.9 秒從地面往上冒、旁邊噴一點草屑
+    const im = gathImg('g' + g.z + '_' + (g.herb ? 1 : 0)); if (!g.born || g.born > now) g.born = now; const p = Math.min(1, Math.max(0, (now - g.born) / 900)), e = 1 - Math.pow(1 - p, 3);
+    if (im) { ctx.save(); ctx.beginPath(); ctx.rect(x - 10, y - 20, 20, 20); ctx.clip(); ctx.drawImage(im, x - 8, Math.round(y - 16 + (1 - e) * 16), 16, 16); ctx.restore(); }
+    if (p < 1) { ctx.fillStyle = '#5a8a3a'; for (let k = 0; k < 4; k++) { const a = (k / 4) * Math.PI + .4, r = 3 + p * 9; ctx.fillRect(Math.round(x + Math.cos(a) * r * (k % 2 ? 1 : -1)), Math.round(y - 1 - Math.sin(a) * r * .8 + p * p * 6), 2, 2); } }
+    else if (!g.t && Math.floor(now / 400) % 2) { ctx.fillStyle = 'rgba(255,250,200,.95)'; ctx.fillRect(x + 7, y - 17, 2, 2); } } }
   const h = H();
   if (mt.elite && !ELX && ZONES[mt.elite.z].map === view && cellOf(mt.elite.z) === 3) { { mt.elite.y = monGY(mt.elite.z); } const e = mt.elite, a = .35 + Math.sin(now / 260) * .15, hz = h.act === 'hunt' && h.zone === e.z;
     // v17.45：勇者在同一區打怪、走到 60 以內：頭上冒「驚訝」、轉過來、往勇者踏兩步；走遠（90 以外）才重來

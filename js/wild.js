@@ -356,7 +356,8 @@ function gatherWalk(h){ const z = h.zone; if (z == null || z < 0) { h.gWant = 0;
     h.gSpot = { z, cell:h.cell || 0, x:clamp(h.x + dx, lo, hi), herb:chance([.8, .6, .3, .2][h.cell || 0]), t:0 }; }
   const g = h.gSpot; h.fighting = false; h.target = null;
   if (Math.abs(h.x - (g.x - 13)) > 3) { h.tx = g.x - 13; h.ty = monGY(z) + 4; return true; }   // 走到草叢左邊
-  const now = performance.now(); if (!g.t) { g.t = now; h.tx = h.x; h.ty = h.y; return true; }
+  const now = performance.now(); if (g.t > now) g.t = 0; if (g.born && g.born <= now && now - g.born < 900) return true;   // 重新整理後時間歸零；還在長出來就先等一下
+  if (!g.t) { g.t = now; h.tx = h.x; h.ty = h.y; return true; }
   if (now - g.t < 1200) return true;   // 蹲著採
   gatherOne(h, g.herb); h.gWant = 0; h.gSpot = null; return true; }
 function gatherDayStep(h){ h.target = null; h.fighting = false; const hr = hourOf(); if (hr < 7.5 || hr > 17.5) return;
