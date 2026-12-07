@@ -6,7 +6,11 @@ const WROAD = () => RY1 - 20;   // v20.78（開發者 12/7「野外第一層改�
 const layY = y => clamp(Math.floor((y - RY0 + 30) / DH), 0, 3);
 const routeOf = x => ZONES.findIndex(Z => Z.rect0 && x >= Z.rect0[0] - 8 && x <= Z.rect0[2] + 14);
 // 勇者往下一層、往上一層：先走到藤蔓那裡，再沿藤蔓爬
-function wildWay(h){ return gateWay(h) || layWay(h) || forkWay(h); }
+function wildWay(h){ return upWay(h) || gateWay(h) || layWay(h) || forkWay(h); }
+// v20.83（開發者 12/7「從繩索要走到路口的時候，應該先爬上平地，再移動」）：腳不在這層的路面上（剛爬完繩子、還在土裡）時，不管要去哪，先直直上下到路面
+function upWay(h){ if ((h.leg && h.leg.mode === 'tele') || routeOf(h.x) < 0) return null; const Lh = layY(h.y), y0 = WY0 + Lh * DH, y1 = WY1 + Lh * DH;
+  if (h.y > y1 + 1.5 || h.y < y0 - 1.5) { const Lt = routeOf(h.tx) === routeOf(h.x) ? layY(h.ty) : 0; if (Lt === Lh) return [h.x, clamp(h.y, y0, y1)]; }   /* 還要往別層爬的，交給 layWay 繼續爬 */
+  return null; }
 // v19.63 楓之谷式換場景：村口大門是傳送門——要出村：一過村口就從草原那頭的大門出來；要回村：先走到草原大門，再從村口出來
 const ENTX = () => ZONES[0].rect0[0] + 46;
 function safeEnd(z){ const R = ZONES[z].rect0; if (!z) return ENTX() + 70 + 84; const F = OUTPOST[z] && BFRONT[OUTPOST[z]]; return R[0] + 2 + (F ? F[0] + 8 : 0) + 84; }   // v19.64～65：門口到安全點末端不出怪（每條路線都是）   // 草原那頭大門的門口

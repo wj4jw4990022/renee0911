@@ -1,7 +1,7 @@
 /* 字型：俐方體11號（Cubic 11，SIL OFL，見 fonts/Cubic_11-OFL.txt） */
 @font-face { font-family:'Cubic11'; src:url('../fonts/Cubic_11.woff2') format('woff2'); font-display:swap; }   /* 地圖上的小字（canvas）還用這個 */
 /* v17.74 介面字型：jf open 粉圓 2.0（SIL OFL，見 fonts/jf-openhuninn-OFL.txt；子集由 tools/font_subset.py 產生） */
-@font-face { font-family:'Huninn'; src:url('../fonts/jf-openhuninn-2.0-sub.woff2?v=20.82') format('woff2'); font-display:swap; }
+@font-face { font-family:'Huninn'; src:url('../fonts/jf-openhuninn-2.0-sub.woff2?v=20.83') format('woff2'); font-display:swap; }
 /* 孤勇者 樣式 */
 :root { --bg:#f3e0b2; --panel:#fbf0d2; --panel2:#fbf0d2; --line:#b08a55; --text:#3b2616; --muted:#7a5a3a; --gold:#f2c14e; --green:#6fcf97; --red:#ff7b7b; --orange:#ffb347; --blue:#59a8ff; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }   /* v17.21：雙點擊不縮放 */
@@ -934,6 +934,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 /* v17.76 大事件新版（design-wip design/ui/草圖_大事件.png） */
 #evp { --text:#3b2616; --muted:#7a5a3a; background:var(--paper2); color:var(--text); }
 #evp .evs { height:auto; min-height:0; aspect-ratio:780 / 560; max-height:46%; align-items:flex-end; }
+#evp .evs { width:100%; aspect-ratio:auto; max-height:none; height:calc(min(46vh, 72vw) / var(--z, 1)); }   /* v20.83（開發者 12/7「隱藏事件的圖畫跑版」）：畫面寬的時候，原本用比例算高度、又限制最高，寬度被縮短，右邊露出一條米色；改成寬度一律撐滿 */
 #evp .evs:after { box-shadow:none; background:linear-gradient(to bottom, transparent 77%, rgba(0,0,0,.18) 77%); }
 #evp .evtag, #evp .evdue { position:absolute; top:calc(16px + env(safe-area-inset-top) / var(--z, 1)); z-index:1; display:flex; align-items:center; gap:8px; padding:5px 12px; font-size:16px; }
 #evp .evtag { left:12px; } #evp .evdue { right:12px; }

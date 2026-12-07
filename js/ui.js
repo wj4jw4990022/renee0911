@@ -222,9 +222,15 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '
 const qTot = q => BIG_Q.has(q.key) ? URGENT_MS : ASK_MS;
 // v20.69（開發者 12/7「選項裡的括號也拿掉」）：選項最後的（…）：有數字的改成「・60 金」接在後面；其他說明（記成承諾、放棄沒報酬）不放在按鈕上，按下去才跳小字
 function optTx(t){ const m = String(t).match(/^([^（]+?)（([^（）]+)）$/); if (!m) return [t, '']; return /\d/.test(m[2]) ? [m[1] + '・' + m[2], ''] : [m[1], m[2]]; }
+// v20.83（開發者 12/7 選「他停下、頭上冒！、說一句開場，選項才浮上來」）：他自己問的題，先「！」→ 開場一句 → 1.3 秒後才出選項（大事、劇場、旁白題照舊）
+const QI = { q:null, t:0, line:'' }, QI_MS = 1300, QI_LINES = ['老闆，問你一下——', '欸，老闆——', '老闆，有件事……', '那個……老闆？', '老闆，你聽我說——'];
+const qIntro = q => !!q && QI.q === q && performance.now() - QI.t < QI_MS;
 function renderReplies(){
   const r = $('replies'), h = H();
   if (S.q) {
+    { const q = S.q; if (QI.q !== q) { QI.q = q; QI.t = -1e9;
+        if (!offline && !q.text.startsWith('（') && !BIG_Q.has(q.key) && !(typeof DR !== 'undefined' && DR)) { QI.t = performance.now(); QI.line = pick(QI_LINES); setTimeout(() => { try { if (S.q === q) renderReplies(); } catch (e) {} }, QI_MS + 30); } }
+      if (qIntro(q)) { r.className = ''; r.innerHTML = ''; $('app').classList.remove('asking'); return; } }
     const q = S.q, sys0 = q.text.startsWith('（'), tot = qTot(q), rem = q.rem ?? tot;
     r.className = 'asking';
     r.innerHTML = `${sys0 ? `<div class="qask">${esc(q.text.replace(/^（|）$/g, ''))}</div>` : ''}<div class="qtime"><span class="pbar"><i id="qBar" style="width:${rem / tot * 100}%"></i></span><b id="qCd" hidden></b></div>
@@ -1545,7 +1551,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v20.82</div>`;
+    html += `<div class="stFoot">勇者經紀人 v20.83</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });
