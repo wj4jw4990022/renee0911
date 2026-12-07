@@ -44,8 +44,7 @@ function bigTick(){ if (!S || !S.bigQ || !S.bigQ.length || DR || S.agOut) return
   const hr = hourOf(); if (hr < 8 || hr > 21.5) return;
   // v20.41（開發者「勇者明明不在事務所，卻跳出在事務所的大事件對話」）：一定要他人在村子裡才開；等他走到事務所門口，等超過一天就是他自己回事務所找你（人移到門口再開），不在村子（野外、據點、出遠門）就繼續等
   if (heroMap(h) !== 'vil' || V.inside || V.x == null || h.act === 'mission' || h.act === 'hunt') return;
-  const atDoor = V.t === 0 && !V.st && Math.abs(V.x - VD.office) < 8; if (!atDoor && !(S.bigQ[0].d < S.day - 1)) return;
-  if (!atDoor) { V.t = 0; V.st = null; V.x = VD.office; V.mv = false; }
+  const atDoor = V.t === 0 && !V.st && Math.abs(V.x - VD.office) < 8; if (!atDoor) return;   // v20.69（開發者 12/7「勇者一進村子就跳出來，應該走進事務所才跳」）：拿掉「等超過一天就把他移到門口」，一定等他自己走到事務所
   const x = S.bigQ.shift(); bigOpen(x.no, x.ctx); }
 // ---------- 劇場畫面 ----------
 let DR = null;
@@ -82,13 +81,13 @@ function thSay(t, next){ const h = H(); addMsg('hero', t.replace(/（.*?）/g, '
   $('thSub').onclick = () => { $('thSub').onclick = null; thDraw(); next(); }; }
 function thRound(){ if (DR.ctx.fin && DR.r >= (DR.ctx.pre || 0)) return thFin(); const R = DR.E.rounds[DR.r]; if (!R) return thEnd();
   $('thSub').onclick = null; $('thSub').querySelector('.thTap') && ($('thSub').querySelector('.thTap').textContent = '');
-  let k1 = 0; $('thOpts').innerHTML = R.you.map((y, i) => !optOk(y.t, DR.ctx) ? '' : `<button class="thO" data-o="${i}" data-k="${k1++}">${y.a ? `<small>${esc(y.a)}</small>` : ''}<span>${esc(bigFill(y.t, DR.ctx))}</span></button>`).join('') + `<button class="thO2" data-o="-1">（不說話）</button>`;   // v19.39（定案草圖 01-01 大事）：每個選項上面一行小字寫是哪種說法，第一個金色
+  let k1 = 0; $('thOpts').innerHTML = R.you.map((y, i) => !optOk(y.t, DR.ctx) ? '' : `<button class="thO" data-o="${i}" data-k="${k1++}">${y.a ? `<small>${esc(y.a)}</small>` : ''}<span>${esc(optTx(bigFill(y.t, DR.ctx))[0])}</span></button>`).join('') + `<button class="thO2" data-o="-1">（不說話）</button>`;   // v19.39（定案草圖 01-01 大事）：每個選項上面一行小字寫是哪種說法，第一個金色
   $('thOpts').querySelectorAll('[data-o]').forEach(b => b.onclick = () => { const i = +b.dataset.o; $('thOpts').innerHTML = '';
     if (i < 0) { addMsg('me', '（不說話）'); adj('mood', -1); DR.r++; return thSay(pick(['（等了一下）……好吧。', '（看著你）……你不說話喔。', '……嗯。']), thRound); }
-    const you = bigFill(R.you[i].t, DR.ctx); addMsg('me', you);
+    const you = bigFill(R.you[i].t, DR.ctx), yo = optTx(you); addMsg('me', yo[0]); if (yo[1]) toast(yo[1]);
     const br = pickBr(R.him[i] || R.him[R.him.length - 1], DR.ctx); DR.r++;
     if (!br || !br.t) return thRound();
-    bigFx(br.fx, DR.ctx, you); thSay(bigFill(br.t, DR.ctx), thRound); }); }
+    bigFx(br.fx, DR.ctx, yo[0]); thSay(bigFill(br.t, DR.ctx), thRound); }); }
 function thEnd(){ const E = DR.E, ok = E.end.filter(e => !e.c || condScore(e.c, DR.ctx) > 0 || /很高/.test(e.c) && DR.ctx.flags && DR.ctx.flags.includes(e.c));
   const e = ok.length ? pick(ok.filter(x => !x.c).length && chance(.6) ? ok.filter(x => !x.c) : ok) : null;
   if (e && e.t) thSay(bigFill(e.t, DR.ctx), bigClose); else bigClose(); }
@@ -99,9 +98,9 @@ function thFin(){ const F = DR.ctx.fin, h = H();
   const go = () => { const hs = typeof HINT !== 'undefined' && HINT[q.key] ? HINT[q.key](q.data || {}, h) : null, lv = h.trust >= 70 ? 2 : h.trust >= 40 ? 1 : 0;
     $('thSub').onclick = null; const tp = $('thSub').querySelector('.thTap'); if (tp) tp.textContent = '';
     if (q.key === 'scandal' && typeof scCluesHTML === 'function' && q.data && q.data.si != null && !$('thea').querySelector('.scCw')) { const c = document.createElement('div'); c.className = 'scCw'; c.innerHTML = scCluesHTML(q.data, h); $('thea').appendChild(c); }   // v20.54：你打聽到的
-    $('thOpts').innerHTML = q.opts.map((o, i) => `<button class="pb thO" data-o="${i}">${esc(o)}${hs && lv && hs[lv - 1][i] ? `<small class="${lv === 2 ? 'cg' : 'co'}" style="display:block">${esc(hs[lv - 1][i].replace(/他/g, pron(h)))}</small>` : ''}</button>`).join('');
+    $('thOpts').innerHTML = q.opts.map((o, i) => `<button class="pb thO" data-o="${i}">${esc(optTx(o)[0])}${hs && lv && hs[lv - 1][i] ? `<small class="${lv === 2 ? 'cg' : 'co'}" style="display:block">${esc(hs[lv - 1][i].replace(/他/g, pron(h)))}</small>` : ''}</button>`).join('');
     $('thOpts').querySelectorAll('[data-o]').forEach(b => b.onclick = () => { $('thOpts').innerHTML = ''; if (S.q !== q) return bigClose();
-      const last = S.msgs[S.msgs.length - 1]; evShown = q; answer(+b.dataset.o); save();
+      const last = S.msgs[S.msgs.length - 1], nt = optTx(q.opts[+b.dataset.o] || '')[1]; evShown = q; answer(+b.dataset.o); save(); if (nt) toast(nt);
       const nw = S.msgs.slice(S.msgs.lastIndexOf(last) + 1).filter(m => m.k === 'hero' || m.k === 'sys').pop();
       if (nw && nw.t) thSay(nw.t, bigClose); else bigClose(); }); };
   const t = q.text.replace(/^（|）$/g, ''); if (t && !DR.said) { DR.said = 1; thSay(t, go); } else go(); }

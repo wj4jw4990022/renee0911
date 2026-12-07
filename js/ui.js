@@ -219,14 +219,16 @@ function renderFeed(){
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
 // v17.58：限時回答（拿掉「已讀不回」）。三個選項排一排，下面時鐘＋倒數條；時間到勇者自己決定（map.js qTick）
 const qTot = q => BIG_Q.has(q.key) ? URGENT_MS : ASK_MS;
+// v20.69（開發者 12/7「選項裡的括號也拿掉」）：選項最後的（…）：有數字的改成「・60 金」接在後面；其他說明（記成承諾、放棄沒報酬）不放在按鈕上，按下去才跳小字
+function optTx(t){ const m = String(t).match(/^([^（]+?)（([^（）]+)）$/); if (!m) return [t, '']; return /\d/.test(m[2]) ? [m[1] + '・' + m[2], ''] : [m[1], m[2]]; }
 function renderReplies(){
   const r = $('replies'), h = H();
   if (S.q) {
     const q = S.q, sys0 = q.text.startsWith('（'), tot = qTot(q), rem = q.rem ?? tot;
     r.className = 'asking';
     r.innerHTML = `${sys0 ? `<div class="qask">${esc(q.text.replace(/^（|）$/g, ''))}</div>` : ''}<div class="qtime"><span class="pbar"><i id="qBar" style="width:${rem / tot * 100}%"></i></span><b id="qCd" hidden></b></div>
-      <div class="qopts3 v n${q.opts.length}">${q.opts.map((o, i) => `<button class="pb" data-a="${i}">${esc(o)}</button>`).join('')}<button class="pb q0" data-a="-1">（不說話）</button></div>`;   /* v20.53（開發者 12/7 選 A）：第一個選項不再塗金黃色，免得以為是正確答案 */   // v19.39（定案草圖 01-01 小事）：他的話在頭上泡泡；你的回答直的一排從書籤上方浮起，第一個金色，最後一個（不說話），上面一條金色時間條
-    r.querySelectorAll('[data-a]').forEach(b => b.onclick = () => answer(+b.dataset.a, +b.dataset.a < 0));
+      <div class="qopts3 v n${q.opts.length}">${q.opts.map((o, i) => `<button class="pb" data-a="${i}">${esc(optTx(o)[0])}</button>`).join('')}<button class="pb q0" data-a="-1">（不說話）</button></div>`;   /* v20.53（開發者 12/7 選 A）：第一個選項不再塗金黃色，免得以為是正確答案 */   // v19.39（定案草圖 01-01 小事）：他的話在頭上泡泡；你的回答直的一排從書籤上方浮起，第一個金色，最後一個（不說話），上面一條金色時間條
+    r.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const a = +b.dataset.a, nt = a >= 0 && q.opts[a] != null ? optTx(q.opts[a])[1] : ''; answer(a, a < 0); if (nt) toast(nt); });
     $('feed').scrollTop = $('feed').scrollHeight;
     evPage();
   } else { r.className = ''; r.innerHTML = ''; }
@@ -1066,11 +1068,11 @@ function evPage(){
       <div class="pb ns evbox">${sys0 ? '' : `<span class="evn">${esc(h.name)}</span>`}<div>${esc(sys0 ? q.text.replace(/^（|）$/g, '') : q.text)}</div></div>
       ${hs ? `<div class="evh"><span class="num s"${TIPA('信任', trustTxt(h), '信任 40 以上才會說後果，70 以上會說清楚' + (q.key === 'scandal' ? '；90 以上看得出他是不是在說謊' : ''))}>${IC('信任', 2)}</span><span class="mu f14">${q.key === 'scandal' && q.data && q.data.att === 'unfair' && h.trust >= 90 ? (q.data.fake ? '他看起來是真的冤枉' : '他眼神有點閃躲') : ['看不出後果', '只透露大概', '把話說清楚了'][lv]}</span></div>` : ''}
       ${q.key === 'scandal' && q.data && q.data.si != null && typeof scCluesHTML === 'function' ? scCluesHTML(q.data, h) : ''}
-      <div class="evo">${q.opts.map((o, i) => `<button class="pb au opt2" data-ea="${i}"><b>${esc(o)}</b>${hs && lv && hs[lv - 1][i] ? `<small class="${lv === 2 ? 'cg' : 'co'}">${esc(hs[lv - 1][i].replace(/他/g, pron(h)))}</small>` : ''}</button>`).join('')}</div>
+      <div class="evo">${q.opts.map((o, i) => `<button class="pb au opt2" data-ea="${i}"><b>${esc(optTx(o)[0])}</b>${hs && lv && hs[lv - 1][i] ? `<small class="${lv === 2 ? 'cg' : 'co'}">${esc(hs[lv - 1][i].replace(/他/g, pron(h)))}</small>` : ''}</button>`).join('')}</div>
       <div class="qtime evq"${TIPA('時間', '限時回答', `時間到了，${pron(h)}會自己決定`)}>${IC('時間', 2)}<span class="pbar"><i id="evBar" style="width:${rem / tot * 100}%"></i></span><b id="evCd">${Math.ceil(rem / 1000)} 秒</b></div>
       <button class="pb ns evl" id="evLater">晚點再回答</button></div>`;
   $('evp').classList.add('on'); $('evp').scrollTop = 0; evFig($('evFig'), h, EV_EXPR[q.key] || exprOf(h));
-  $('evp').querySelectorAll('[data-ea]').forEach(b => b.onclick = () => { $('evp').classList.remove('on'); if (S.q === q) answer(+b.dataset.ea); });
+  $('evp').querySelectorAll('[data-ea]').forEach(b => b.onclick = () => { $('evp').classList.remove('on'); if (S.q === q) { const nt = optTx(q.opts[+b.dataset.ea] || '')[1]; answer(+b.dataset.ea); if (nt) toast(nt); } });
   $('evLater').onclick = () => $('evp').classList.remove('on');
 }
 
@@ -1542,7 +1544,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v20.68</div>`;
+    html += `<div class="stFoot">勇者經紀人 v20.69</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });
