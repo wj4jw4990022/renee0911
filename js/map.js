@@ -439,14 +439,14 @@ function pondDraw(now){ const cx = VD.pond + 30, cy = VROAD_B + 3, hw = 180 / ca
   pR2(bx - 1, by - 2, 3, 2, '#e84537'); pR2(bx - 1, by, 3, 1, '#f4eee0'); if (bite) emoAt('驚訝', V.x, (V_WALK + VOFF[V.t || 0]) - 18, (t - .8) * 6000); }
 // 鏡頭：村子永遠讓整條街的高度剛好塞滿畫面，左右跟著勇者（或玩家滑到的地方）
 function vilCam(h, hm, now){
-  const z = SH / VH, panning = V.drag || (V.pan != null && now - V.panT < 3500);
+  const z = SH / VH, panning = V.pan != null && ((V.drag && V.drag.moved) || now - V.panT < 3500);
   if (!panning) V.pan = null;
   const x = panning ? V.pan : hm === 'vil' && V.x != null ? villagePos(h)[0] : VD.office;
   return [x, hm === 'vil' ? villagePos(h)[1] - 20 : VH / 2, z];
 }
 // 手指左右滑：逛街；放開 3.5 秒後鏡頭回到勇者身上
 cv.style.touchAction = 'pan-y';
-cv.addEventListener('pointerdown', e => { V.drag = { x0:e.clientX, c0:cam.x, moved:false }; });
+cv.addEventListener('pointerdown', e => { V.drag = { x0:e.clientX, c0:cam.x, moved:false }; });   // v20.62（開發者「在村子亂點畫面，會一直跳來跳去」）：只按一下還沒滑時 V.pan 是空的，鏡頭被拉到村子最左邊 → 要真的滑了才算在拖
 cv.addEventListener('pointermove', e => { const g = V.drag; if (!g) return; const r = cv.getBoundingClientRect(), dx = (e.clientX - g.x0) / r.width * 360 / cam.z;
   if (!g.moved && Math.abs(e.clientX - g.x0) > 6) g.moved = true;
   if (g.moved) { V.pan = clamp(g.c0 - dx, 0, WW); V.panT = performance.now(); } });
@@ -2249,7 +2249,7 @@ function drawWorldMini(now){
 // 鏡頭：整條路高度剛好塞滿畫面，左右跟著勇者（或玩家滑到的地方）
 var CAMLOCK = false;   // v19.54：鏡頭鎖在勇者身上（他的腳固定在螢幕正中間的高度）
 function worldCam(h, hm, now){
-  const z = SH / VH, panning = V.drag || (V.pan != null && now - V.panT < 3500); if (!panning) V.pan = null;
+  const z = SH / VH, panning = V.pan != null && ((V.drag && V.drag.moved) || now - V.panT < 3500); if (!panning) V.pan = null;
   const gone = ['dead', 'retired', 'left'].includes(h.act) || heroHidden(h);
   const vp = hm === 'vil' ? villagePos(h) : null; let x = panning ? V.pan : hm === 'vil' ? vp[0] : gone ? VD.office : h.x;
   // v17.38：村子裡鏡頭先不動，勇者快走出畫面（離中心超過半個畫面的 55%）才跟過去
