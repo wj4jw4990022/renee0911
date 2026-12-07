@@ -170,11 +170,11 @@ function bizView(h){ agS(); const sel = BZSEL, B = BIZ[sel.k], lk = bzLock(sel.k
   const grid = BIZ_K.map(k => { const l = bzLock(k), t = bzTier(k);
     return `<button class="pb ns bzk${sel.k === k ? ' on' : ''}${l ? ' off' : ''}" data-bz="k_${k}">${facImg(k, 40, !!l)}<b>${BIZ[k].n}</b>${l ? `<small>${l}</small>` : `<span class="pb ns etag ${TIER_C[t]} bzt">${TIER_N[t]}</span>`}</button>`; }).join('');
   const d = bzDays(sel.k, sel.a), c = bzCost(sel.k, sel.a, sel.g), gh = giftHave();
-  const trip = `<div class="pb ns ofc bztr"><div class="f14 mu bzc">這一趟：${esc(B.n)}（${esc(B.at)}）</div>
+  const trip = `<div class="pb ns ofc bztr"><div class="f14 mu bzc">這一趟：${esc(B.n)}</div>
     <div class="smt">${Object.keys(BIZ_ACT).map(a => `<button class="pb ns${sel.a === a ? ' g' : ''}" data-bz="a_${a}">${BIZ_ACT[a]}</button>`).join('')}</div>
     <div class="bzgv"><span class="pb ns">${esc(B.n)}常給：${esc(B.gives)}</span><button class="pb ns${sel.g ? ' g' : ''}" data-bz="gift">＋送禮</button></div>
     <div class="mtb"><div><span>要多久</span><b>${bzHost(sel.k, sel.a) ? '不用出門（請來招待所住一晚）' : `${B.go ? `來回 ${dayTxt(B.go * 2)}＋` : ''}${{ talk:'談', wine:'應酬', help:'幫忙' }[sel.a]} ${dayTxt(d - B.go * 2)}`}</b></div><div><span>花多少</span><b>${sel.a === 'help' && !B.fare && !(sel.g && !gh) ? '只花時間' : `${fmt(c)} 金`}${sel.g ? (gh ? `（禮物用倉庫的${GIFT_N[gh]}）` : '（含禮物）') : ''}</b></div>
-    <div><span>會帶回</span><b>${sel.a === 'talk' ? `1 件案子（${TIER_N[bzTier(sel.k)]}，給什麼看對方）` : sel.a === 'wine' ? '交情大漲，常聽到消息' : '交情變好、惡名淡一點（你自己去幫忙）'}</b></div></div></div>`;
+    <div><span>會帶回</span><b>${sel.a === 'talk' ? `1 件案子・${TIER_N[bzTier(sel.k)]}` : sel.a === 'wine' ? '交情大漲，常聽到消息' : '交情變好、惡名淡一點（你自己去幫忙）'}</b></div></div></div>`;
   const out = o ? `<div class="pb ofc f16 bzout">${o.k === 'class' ? `你在上課：${AG_CLASS[o.sk]}` : `你在${BIZ[o.k].at}${BIZ_ACT[o.a]}`}，還要 ${dayTxt(Math.max(.5, o.back - bzNow()))}回來</div>` : '';
   return `${back ? `<div class="bzbks">${back}</div>` : ''}<div class="bzg">${grid}</div>${out}${trip}<button class="pb ns bzgo au" data-bz="go" ${o || lk ? 'disabled' : ''}>${lk ? lk : o ? '你還在外面' : '出發'}</button>
     <button class="pb ns bzpol" data-bz="po_list">商會採購單 ${(S.po || []).length} 張 ›</button>`; }
@@ -185,7 +185,7 @@ function agentView(){ agS(); const yrs = Math.floor(S.day / 12) + 1;
   const fam = ['guild', 'vil', 'mer', 'out'].map(k => { const f = famLv(bzS(k).v); return `<div class="pb ns agf">${facImg(k, 36, !!bzLock(k))}<small>${BIZ[k].n}</small><span class="pb ns etag ${FAM_C[f]}">${FAM_N[f]}</span></div>`; }).join('');
   const ba = bestAsk();
   return `<div class="pb ns ofc aghd agc"><canvas id="agcv" width="64" height="64"></canvas><div><b class="f22">${esc(agName())}</b><small>${esc(S.agRace)}・以前當過${esc(S.agWas)}</small><small>帶過 ${S.gen} 位勇者・現在第 ${yrs} 年</small></div></div>
-    <div class="pb ns ofc agc"><div class="f14 mu bzc">你的能力（做了就長；上課只到 6 級）</div>${['kou', 'ren', 'yan'].map(row).join('')}</div>
+    <div class="pb ns ofc agc"><div class="f14 mu bzc">你的能力</div>${['kou', 'ren', 'yan'].map(row).join('')}</div>
     <div class="pb ns ofc agc"><div class="f14 mu bzc">跟誰打交道越多次，就跟他越熟</div><div class="agfs">${fam}</div></div>
     <div class="hf4 two mnbt"><button class="pb ns" data-bz="asks"><b>拿手的爭取</b><small>${ba ? ASK[ba][0] + '最順' : '還沒有'} ›</small></button><button class="pb ns" data-bz="all6"><b>全部 6 個對象</b><small>含還沒開的 ›</small></button></div>`; }
 // v20.23（選單 › 經紀人 › 上課）：三種能力各一張卡，點「去上課」跳原本的上課小卡

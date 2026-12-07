@@ -21,10 +21,10 @@ function qDoneView(){ const L = (S.qDone || []).slice().reverse(), ok = L.filter
   if (!L.length) return t8Empty('還沒有做完的委託。從這一版開始記');
   return `<div class="pb ofc t8s"><span><small>做完</small><b class="f22">${L.length}</b></span><span><small>成功</small><b class="f22 cg">${ok}</b></span><span><small>賺進</small><b class="f22">${fmt(g)} 金</b></span></div>` + L.map(t8Done).join(''); }
 // ---------- 排程 › 方針 ----------
-function polView(h){ const pol = S.autonomy || 'ask', PIC = { mine:'鎖', ask:'問號', free:'放手' }, PN = { mine:'由我安排', ask:'先問我', free:'放手' }, PD = { mine:`${h.name}不會自己接案，全部由你排`, ask:`${h.name}想接的會先來問你，你點頭才去`, free:`${h.name}自己決定接什麼（離線時也照接）` };
+function polView(h){ const pol = S.autonomy || 'ask', PIC = { mine:'鎖', ask:'問號', free:'放手' }, PN = { mine:'由我安排', ask:'先問我', free:'放手' }, PD = { mine:`${h.name}不會自己接案，全部由你排`, ask:`${h.name}想接的會先來問你，你點頭才去`, free:`${h.name}自己決定接什麼` };
   const tz = topZ(), zIc = i => i === 0 ? '休息' : ['草原', '森林', '荒地'][i - 1] || '危險';
   return t8Sec(`${esc(h.name)}可以自己接任務嗎？`) + `<div class="t8p">${Object.keys(PN).map(k => `<button class="pb ns ofc t8pc${pol === k ? ' on' : ''}" data-auto="${k}">${IC(PIC[k], 3)}<b class="f16">${PN[k]}</b><small class="f14">${esc(PD[k])}</small></button>`).join('')}</div>`
-    + t8Sec(`沒排程時，每天去哪（${pron(h)}不一定會照做）`) + `<div class="qzs t8z">${[-1, ...ZONES.slice(0, tz + 1).map((_, i) => i)].map(z => { const i = z + 1, d = z >= 0 ? danger(ratio(h, zD(z))) : null;
+    + t8Sec(`沒排程時，每天去哪`) + `<div class="qzs t8z">${[-1, ...ZONES.slice(0, tz + 1).map((_, i) => i)].map(z => { const i = z + 1, d = z >= 0 ? danger(ratio(h, zD(z))) : null;
       return `<button class="pb qz${(S.plan || 0) === i ? ' g' : ''}" data-p="${i}">${IC(zIc(i), 2)}<b>${z >= 0 ? ZONES[z].n : '休息'}</b><span>${d ? Array.from({ length:d.i + 1 }, () => IC('危險', 1)).join('') : IC('體力', 1)}</span></button>`; }).join('')}</div>`; }
 // ---------- 交際 › 搶客人 ----------
 function rvView(){ const ks = BIZ_K.filter(k => BIZ[k].rv && !bzLock(k)), bb = (S.bizBack || []).map((e, i) => [e, i]).filter(([e]) => e.rv);

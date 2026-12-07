@@ -53,9 +53,9 @@ function smithView(h){ const top = Math.min(6, topZ()); if (SM.z == null) SM.z =
     const R = rcpOf(SM.sl, SM.z), adds = Object.keys(S.mat || {}).filter(k => S.mat[k] > 0 && (k[0] === 'r' ? addOk(SM.sl, k) : k[0] === 'e' || k[0] === 'b'));
     if (SM.add && !adds.includes(SM.add)) SM.add = null;
     const cellR = (lab, k, n) => { const ok = haveOf(k) >= n; return `<div class="pb ns rc ${ok ? 'ok' : 'no'}"><small>${lab}</small>${matImgTag(k, 32)}<span>${matName(k)}</span><b>${haveOf(k)}／${n}</b></div>`; };
-    o += `<div class="pb ns ofc smc"><div class="f14 mu" style="text-align:center">${ZONES[SM.z].n}的${SLOT_N[SM.sl]}：要放什麼（綠＝夠、紅＝不夠）</div><div class="rcg">${R.list.map(x => cellR(x.k[0] === 'p' || x.k[0] === 'l' ? '本體' : '零件', x.k, x.n)).join('')}
+    o += `<div class="pb ns ofc smc"><div class="f14 mu" style="text-align:center">${ZONES[SM.z].n}的${SLOT_N[SM.sl]}：要放什麼</div><div class="rcg">${R.list.map(x => cellR(x.k[0] === 'p' || x.k[0] === 'l' ? '本體' : '零件', x.k, x.n)).join('')}
       <button class="pb ns rc add" data-b="sm_a">${SM.add ? `<small>加成</small>${matImgTag(SM.add, 32)}<span>${matName(SM.add)}</span><b>換一個</b>` : `<small>加成</small><span>${adds.length ? '點一下放' : '倉庫沒有'}</span><b>可不放</b>`}</button></div>
-      <div class="f14 mu" style="text-align:center">工錢 ${fmt(R.gold)} 金（事務所付）・本體要先在「加工」做好放材料架</div></div>`;
+      <div class="f14 mu" style="text-align:center">工錢 ${fmt(R.gold)} 金</div></div>`;
     const rr = rarOf(SM.sl, SM.z, SM.add);
     o += `<div class="pb ns ofc smc"><div class="f14 mu" style="text-align:center">${SM.add ? '放了加成，' : ''}做出來的機會</div><div class="rbar5">${rr.map((v, i) => v > 0 ? `<i style="flex:${Math.max(v, .03)};background:${ICOL[i].c}">${v >= .1 ? `${ICOL[i].n} ${Math.round(v * 100)}%` : ''}</i>` : '').join('')}</div></div>`;
     const lack = R.list.filter(x => haveOf(x.k) < x.n).reduce((a, x) => a + x.n - haveOf(x.k), 0);
@@ -75,7 +75,7 @@ function smithView(h){ const top = Math.min(6, topZ()); if (SM.z == null) SM.z =
   return o; }
 let PRZ = { p:null, l:null };
 function procView(h){ const top = Math.min(6, topZ()), ks = []; for (let z = 0; z <= top; z++) { ks.push('p' + z); if (z < 6) ks.push('l' + z); }
-  let o = `<div class="pb ns ofc shelfw"><div class="f14 sht">工坊的材料架（加工好的，不佔倉庫）</div><div class="shelf">${ks.map(k => `<div class="shc${haveOf(k) ? '' : ' dim'}"><span class="pb ns">${matImgTag(k, 32)}</span><div><small>${matName(k)}</small><b>× ${haveOf(k)}</b></div></div>`).join('')}</div></div>`;
+  let o = `<div class="pb ns ofc shelfw"><div class="f14 sht">工坊的材料架</div><div class="shelf">${ks.map(k => `<div class="shc${haveOf(k) ? '' : ' dim'}"><span class="pb ns">${matImgTag(k, 32)}</span><div><small>${matName(k)}</small><b>× ${haveOf(k)}</b></div></div>`).join('')}</div></div>`;
   (S.procQ || []).forEach(q => { o += `<div class="f14 mu" style="text-align:center">${matName(q.k)} ×${q.n} 做中，${Math.max(0, Math.ceil(q.at - nowH()))} 小時後好</div>`; });
   const card = (t, who, verb) => { const opts = []; for (let z = 0; z <= top; z++) { const k = t + z; if (t === 'l' && z === 6) continue; if (((S.mat || {})[procSrc(k)] || 0) >= 3) opts.push(k); }
     let k = PRZ[t]; if (!opts.includes(k)) k = PRZ[t] = opts[0] || null; const n = PRZ[t + 'n'] || 1, have = k ? (S.mat[procSrc(k)] || 0) : 0, mx = Math.floor(have / 3);
@@ -84,7 +84,7 @@ function procView(h){ const top = Math.min(6, topZ()), ks = []; for (let z = 0; 
         : `<div class="f14 mu" style="text-align:center">倉庫裡沒有湊滿 3 個的${t === 'p' ? '礦石、硬木' : '皮布'}</div>`}</div>`; };
   const ch = typeof npc === 'function' && npc('chen');
   o += card('p', ch ? `<span class="prf">${pimg(ch)}</span>` : IC('鐵匠', 2), '鐵匠老陳：熔礦') + card('l', IC('布衣', 2), '裁縫店：做皮布');
-  o += `<div class="pb ns ofc prauto"><div><b class="f16">助理自動加工</b><div class="f14 mu">礦或皮布滿 3 個就搬去做（保留幾個在素材頁設）・要先請助理</div></div><button class="pb ns" disabled>關</button></div>`;
+  o += `<div class="pb ns ofc prauto"><div><b class="f16">助理自動加工</b><div class="f14 mu">礦或皮布滿 3 個就搬去做</div></div><button class="pb ns" disabled>關</button></div>`;
   return o; }
 function smithBtn(c){ const h = H(), [a, b, x] = c.split('_');
   if (a === 't') SM.tab = b; else if (a === 's') { SM.sl = b; SM.add = null; } else if (a === 'z') { SM.z = +b; SM.add = null; } else if (a === 'f') SM.fs = b; else if (a === 'c') SM.scr = +b;

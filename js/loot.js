@@ -454,6 +454,6 @@ function potCraftView(h){ const M = S.mat || {};
       return `<div class="ofr zr" style="gap:6px;flex-wrap:wrap">${potIc(i)}<b class="f16" style="min-width:72px">${r.n}</b>
         <span class="f14" style="flex:1;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center">${r.m.map(([k, n]) => `<span style="white-space:nowrap">${matImgTag(k, 24)}<b class="${(M[k] || 0) >= n ? 'cg' : 'cr'}">${M[k] || 0}/${n}</b></span>`).join('')}<span style="white-space:nowrap">＋${rcpG(r)} 金</span></span>
         <button class="pb au" data-b="mt_p_${i}" ${dis ? 'disabled' : ''} style="min-width:64px;min-height:44px;font-size:15px">${full ? '帶滿了' : '做一瓶'}</button></div>`; }).join('')}
-    <div class="f14 mu" style="margin-top:4px">做好直接放到${esc(h.name)}身上（各最多 ${POT_MAX} 瓶）</div></div>`; }
+    <div class="f14 mu" style="margin-top:4px">做好直接放到${esc(h.name)}身上</div></div>`; }
 function potCraft(i){ const h = H(), r = POT_RCP[i], M = S.mat || {}, g = r ? rcpG(r) : 0; if (!r || (h[r.f] || 0) >= POT_MAX || S.gold < g || r.m.some(([k, n]) => (M[k] || 0) < n)) return;
   r.m.forEach(([k, n]) => matTake(k, n)); S.gold -= g; finAdd('shop', -g); h[r.f] = (h[r.f] || 0) + 1; toast(`做好一瓶${r.n}`); }
