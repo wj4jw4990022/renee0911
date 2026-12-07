@@ -237,6 +237,7 @@ function frame(now){
   const mk = menuMul();   // v17.23：看選單時時間放慢（或暫停），不會一抬頭就錯過事
   const n = (mk < 1 ? 1 : S.speed) * (isAsleep() ? 3 : 1); G_MUL = !busy && mk > 0 && !S.paused ? n * mk : 0;   // v17.93：村子裡走路跟著遊戲速度
   const sm = slowMul();   // v17.101：有事慢（演出 1/3 速）、問你問題時時鐘停住
+  if (sm === 0) G_MUL = 0;   // v20.79（開發者 12/7「跳出對話選項＝他在跟你說話，應該停下手邊的動作等你回答」）：問你問題時，時鐘停住、他也站住不走（原本只停時鐘，村子裡的路還在走）
   if (!busy && mk > 0 && sm > 0) { for (let i = 0; i < n; i++) simulate(dt * mk * sm); }   // v17.16：睡著時約 3 倍速
   drawMap(now);
   if (Math.floor(now / 500) !== Math.floor((now - dt * 1000) / 500)) renderTop();
