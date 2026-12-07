@@ -1,7 +1,7 @@
 /* 字型：俐方體11號（Cubic 11，SIL OFL，見 fonts/Cubic_11-OFL.txt） */
 @font-face { font-family:'Cubic11'; src:url('../fonts/Cubic_11.woff2') format('woff2'); font-display:swap; }   /* 地圖上的小字（canvas）還用這個 */
 /* v17.74 介面字型：jf open 粉圓 2.0（SIL OFL，見 fonts/jf-openhuninn-OFL.txt；子集由 tools/font_subset.py 產生） */
-@font-face { font-family:'Huninn'; src:url('../fonts/jf-openhuninn-2.0-sub.woff2?v=20.79') format('woff2'); font-display:swap; }
+@font-face { font-family:'Huninn'; src:url('../fonts/jf-openhuninn-2.0-sub.woff2?v=20.80') format('woff2'); font-display:swap; }
 /* 孤勇者 樣式 */
 :root { --bg:#f3e0b2; --panel:#fbf0d2; --panel2:#fbf0d2; --line:#b08a55; --text:#3b2616; --muted:#7a5a3a; --gold:#f2c14e; --green:#6fcf97; --red:#ff7b7b; --orange:#ffb347; --blue:#59a8ff; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }   /* v17.21：雙點擊不縮放 */
@@ -1685,7 +1685,11 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .cline .clr .ct { flex:0 1 auto; padding:4px 10px; border:3px solid #3f2631; border-radius:6px; background:#fff; color:#3f2631; box-shadow:0 2px 0 rgba(63,38,49,.25); font-size:14px; }
 #app .cline .clr.me { justify-content:flex-end; }
 #app .cline .clr.me .ct { background:#fff3c4; color:#3f2631; border-radius:8px; text-align:left; }
-#app .cline .clr.ev .ct { background:#f3ead2; }
+#app .cline .clr.ev { justify-content:center; }   /* v20.80（開發者 12/7「只有對話才有框；素材、寶箱那類字縮小、放中間，像動態裡的『— 昨天・傍晚・村子 —』」） */
+#app .cline .clr.ev .ct { flex:0 1 auto; padding:2px 0; border:0; border-radius:0; background:none; box-shadow:none; font-size:12px; color:#8a7560; text-align:center; }
+#app .cline .clr.ev .ct b { color:#8a7560; font-weight:400; }
+#app .cline .clr.ev > .ic, #app .cline .clr.ev > .cpad { display:none; }
+#app .cline .clr.ev .tri { margin-left:0; }
 #app .cline .clr .ct.mu { border-color:transparent; background:none; box-shadow:none; }
 #app .cline .clr > .ic, #app .cline .clr > .mav { margin-top:2px; }
 #app .cline .clr .tri { margin-left:auto; }
