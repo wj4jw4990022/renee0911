@@ -39,7 +39,7 @@ function agentMake(then){ if (!AGM) AGM = { name:pick(AG_NAMES), race:'elf', was
     <div class="agrw"><span>髮型</span><button class="pb" data-am="st|-1">‹</button><b class="agst">${SPR_STYLES.indexOf(M.style) + 1}／${SPR_STYLES.length}</b><button class="pb" data-am="st|1">›</button><button class="pb${M.sex === 'f' ? ' on' : ''}" data-am="sex|f">裙裝</button><button class="pb${M.sex === 'm' ? ' on' : ''}" data-am="sex|m">褲裝</button></div>
     <div class="agrw"><span>髮色</span>${sw('hair', AG_HAIR)}</div><div class="agrw"><span>膚色</span>${sw('skin', AG_SKIN[M.race])}</div><div class="agrw"><span>衣服</span>${sw('cloth', AG_CLOTH)}</div>
     <button class="pb tgo" data-am="ok|">就這樣，去事務所</button></div>`;
-  $('end').classList.add('on');
+  $('end').classList.add('on', 'full');   // v20.76（開發者 12/7 檢查清單 A1「捏經紀人畫面要滿版」）
   const draw = (c, h, z) => { try { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, c.width, c.height); g.drawImage(kenCanvas(h, 'idle', 0, 'happy'), KEN_OX - 4, KEN_OY - 6, 24, 24, 0, 0, c.width, c.height); } catch (e) { console.error(e); } };
   draw($('agBig'), look); $('end').querySelectorAll('[data-rc]').forEach(c => draw(c, { ...look, race:c.dataset.rc, look:{ ...look.look, skin:AG_SKIN[c.dataset.rc][0] } }));
   $('agName').oninput = () => { const v = ($('agName').value || '').trim(); if (v) M.name = v.slice(0, 6); $('agPvN').textContent = v || '？'; };   // v20.38（開發者「我改名稱了，上面還是顯示薇拉」）：打字時上面的名字跟著變

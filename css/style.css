@@ -1,7 +1,7 @@
 /* 字型：俐方體11號（Cubic 11，SIL OFL，見 fonts/Cubic_11-OFL.txt） */
 @font-face { font-family:'Cubic11'; src:url('../fonts/Cubic_11.woff2') format('woff2'); font-display:swap; }   /* 地圖上的小字（canvas）還用這個 */
 /* v17.74 介面字型：jf open 粉圓 2.0（SIL OFL，見 fonts/jf-openhuninn-OFL.txt；子集由 tools/font_subset.py 產生） */
-@font-face { font-family:'Huninn'; src:url('../fonts/jf-openhuninn-2.0-sub.woff2?v=20.76') format('woff2'); font-display:swap; }
+@font-face { font-family:'Huninn'; src:url('../fonts/jf-openhuninn-2.0-sub.woff2?v=20.77') format('woff2'); font-display:swap; }
 /* 孤勇者 樣式 */
 :root { --bg:#f3e0b2; --panel:#fbf0d2; --panel2:#fbf0d2; --line:#b08a55; --text:#3b2616; --muted:#7a5a3a; --gold:#f2c14e; --green:#6fcf97; --red:#ff7b7b; --orange:#ffb347; --blue:#59a8ff; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }   /* v17.21：雙點擊不縮放 */
@@ -1547,6 +1547,11 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #end > .eh > img.ic { display:none; }
 #end > .eh > b { padding:2px 12px; border:3px solid #3f2631; border-radius:6px; background:#8c6ec8; color:#fff; font-size:17px; font-weight:400; text-shadow:0 2px 0 rgba(0,0,0,.25); box-shadow:0 3px 0 rgba(63,38,49,.3); }
 #end > .ebd { min-height:calc(100% - 60px); }
+/* v20.76（開發者 12/7 檢查清單 A1、A3）：開局的捏經紀人、選勇者佔滿整個畫面，不露出後面的遊戲 */
+#end.on.full { background:#fff6e0; padding:0; }
+#end.full > .eh, #end.full > .ebd { border-left:0; border-right:0; }
+#end.full > .eh { position:sticky; top:0; border-top:0; border-radius:0; border-bottom:3px solid #3f2631; padding:calc(12px + env(safe-area-inset-top) / var(--z, 1)) 12px 10px; }
+#end.full > .ebd { min-height:0; }
 /* v19.32 倉庫照定案草圖 06：這幾行本來就照草圖排成一行，是 .ofc 的直排把它壓成直的（素材格子＋進度條＋擴充、藥水「阿雷身上」＋三瓶、寶箱鑰匙｜寶箱數、商店老闆＋一句話） */
 #app .sb .ofc.mrow2, #app .sb .ofc.pcar, #app .sb .ofc.ckt { flex-direction:row; align-items:center; gap:10px; }
 #app .sb .ofc.mrow2 .mbar { flex:1; }
@@ -1676,6 +1681,14 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .cline .clr .cdot, #app .cline .clr .tri { margin-top:9px; }
 /* v19.56（開發者 12/6 14:14「經紀人的回答不用頭像，但需要字體換色」）：經紀人那句不放小圖示，字改藍色（名字照舊金色） */
 #app .cline .clr.me .ct { color:#9a4a2c; }   /* v19.57（14:15）：不寫名字、改紅褐色 */
+/* v20.76（開發者 12/7 檢查清單 B4「訊息列要跟訊息紀錄一樣有對話框框」）：每句包成框，他的白框、你的黃框靠右、事情淡米色框 */
+#app .cline .clr .ct { flex:0 1 auto; padding:4px 10px; border:3px solid #3f2631; border-radius:6px; background:#fff; color:#3f2631; box-shadow:0 2px 0 rgba(63,38,49,.25); font-size:14px; }
+#app .cline .clr.me { justify-content:flex-end; }
+#app .cline .clr.me .ct { background:#fff3c4; color:#3f2631; border-radius:8px; text-align:left; }
+#app .cline .clr.ev .ct { background:#f3ead2; }
+#app .cline .clr .ct.mu { border-color:transparent; background:none; box-shadow:none; }
+#app .cline .clr > .ic, #app .cline .clr > .mav { margin-top:2px; }
+#app .cline .clr .tri { margin-left:auto; }
 
 /* v19.68（定案草圖 02-06 甲、02-05 三）：小地圖、換地方的每一層——樓梯狀往右下錯開、藤蔓小芽連起來、字靠左 */
 #mBox .mzr2 { display:grid; grid-template-columns:1fr auto; grid-template-rows:auto auto; align-items:center; text-align:left; padding:8px 14px; color:#3f2631; box-sizing:border-box; background:#fffaf0; margin:0; }

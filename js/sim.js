@@ -2451,7 +2451,7 @@ function openEnd(){
   if (!h.walled) { addFame(h.lv * 2 + (h.act === 'retired' ? 30 : 0)); h.walled = 1; S.wall.push({ happy, rel:h.rel || '', name:h.name, cls:jobName(h), age:Math.floor(h.age), lv:h.lv, end:tag, why:h.endWhy, gen:h.gen, kills:h.kills, face:faceURL(h), from:h.joined ?? h.born, to:S.day, log:(h.log || []).filter(x => x.t).slice(-7).map(x => ({ a:Math.floor(x.age), t:x.t })), charms:(h.charms || []).slice() }); if (typeof vaultLeave === 'function') vaultLeave(h); }
   const cands = S.cands || makeCands();
   S.cands = cands;
-  endStep = 0; endView(h, tag, rg, happy, cands); $('end').classList.add('on'); $('end').scrollTop = 0;
+  endStep = 0; endView(h, tag, rg, happy, cands); $('end').classList.remove('full'); $('end').classList.add('on'); $('end').scrollTop = 0;
 }
 // v17.81 結局新版（design-wip design/ui/草圖_結局.png）：①他的一生 ②選下一位勇者
 let endStep = 0;

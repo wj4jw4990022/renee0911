@@ -144,7 +144,7 @@ function cmdOptions(h){
   if (h.act === 'mission') return [['cheer', '加油', '說話'], ['tac', '方針', '危險'], ['quit', '撤退', '村子'], ['file', '檔案', '個性']];
   if (h.act === 'hunt') return [['cheer', '加油', '說話'], ['breath', '休息', '休息'], ['retreat', '回村', '往上'], ['zone', '換地方', '快轉'], ['tac', '方針', '危險'], ['file', '檔案', '個性']];
   const lz = lzFree(h);
-  if (lz || ['idle', 'rest', 'home', 'train'].includes(h.act)) return [['talk', '陪他去…', '互動'], ['heart', '聊心事', '心情'], [lz ? 'l:sleep' : 'd:rest', '回家睡', '休息'], lz ? ['l:friend', '找朋友', '人際'] : ['gday', '採集日', '森林'], [lz ? 'l:train' : 'd:train', '去練劍', '訓練室'], ['file', '檔案', '個性']];
+  if (lz || ['idle', 'rest', 'home', 'train'].includes(h.act)) return [['talk', '互動', '互動'], ['heart', '聊心事', '心情'], [lz ? 'l:sleep' : 'd:rest', '回家睡', '休息'], lz ? ['l:friend', '找朋友', '人際'] : ['gday', '採集日', '森林'], [lz ? 'l:train' : 'd:train', '去練劍', '訓練室'], ['file', '檔案', '個性']];
   return [['file', '檔案', '個性']];
 }
 function heroScr(){ const h = H(); if (!h || heroHidden(h)) return null; let p;
@@ -861,7 +861,7 @@ function startPick(){
           <div class="f14 mu" style="margin-top:4px">Lv15 可以轉：${BRANCHES_OF(c.cls).map(k => BRANCH[k].n[0]).join('／')}</div>
         </div><button class="pb au epick" data-pk="${i}">就是他</button></div>`; }).join('')}
     </div>`;
-  $('end').classList.add('on'); $('end').scrollTop = 0;
+  $('end').classList.add('on', 'full'); $('end').scrollTop = 0;   // v20.76（檢查清單 A3「選勇者畫面要滿版」）
   $('end').querySelectorAll('[data-pk]').forEach(b => b.onclick = () => pickHero(+b.dataset.pk));
 }
 function pickHero(i){ if (S) S.needPick = 0;
