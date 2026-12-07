@@ -224,7 +224,7 @@ function drawUnder(z, now, L, R){ if (z === 3) mineArt(); if (z === 6) demonArt(
     ctx.fillStyle = '#96c46e'; ctx.fillRect(x0, gl(0) - 20, x1 - x0 + 14, 20); ctx.restore();
     const ft = rideCanvas('frT', 'wild'), fm = rideCanvas('frM', 'wild'); for (let x = x0; x < x1 + 14; x += 16) { const w = Math.min(16, x1 + 14 - x); ctx.drawImage(ft, 0, 0, w, 16, x, gl(0) - 2, w, 16); ctx.drawImage(fm, 0, 0, w, 16, x, gl(0) + 14, w, 16); }
     ctx.fillStyle = WC.ol; ctx.fillRect(x0, gl(0) + 30, x1 - x0 + 14, 2);
-    { const F = BFRONT.gate, im = BFIMG.gate; if (F && im && im.complete) ctx.drawImage(im, Math.round(ENTX() - F[0] / 2), gl(0) - 1 - F[1]); } }   // v19.63：草原這頭也立著村口大門（走進去回村子）
+    { const F = BFRONT.gate, im = BFIMG.gate; if (F && im && im.complete) ctx.drawImage(im, Math.round(ENTX() - F[0] / 2), WY0 - 2 - F[1]); } }   // v19.63：草原這頭也立著村口大門（走進去回村子）；v20.63（開發者「路標 農田 門口應該是在道路的後面」）：底部移到淺綠道路的後緣
   if (z >= 1) { const GB = ['', '#76a076', '#d9bd86', '#6e6458', '#86b4c4', '#dfe8ef', '#4e3f5a'][z], yT = 92, yF = gl(0) - 2;   // v19.59（照草圖 02-03 森林入口）：路線的地面那層也是細路——後面遠景、一排樹，腳下一排土塊（草原地面照 02-05 留寬路）
     const T = ZT[z];
     ctx.save(); ctx.beginPath(); ctx.rect(x0, -2000, x1 - x0 + 14, yF + 2004); ctx.clip(); ctx.fillStyle = T ? T.sky : VC.sky1; ctx.fillRect(x0, -2000, x1 - x0 + 14, 2100); if (T && T.sea) coastBack(T, x0, x1, yF, now); else if (T && T.snow) snowBack(T, x0, x1, yF, now); else if (T && T.demon) demonBack(T, x0, x1, yF, now); else { ctx.fillStyle = T ? T.far : '#76a076'; ctx.beginPath(); ctx.moveTo(x0, 100); for (let x = x0 - (x0 % 22), i = Math.floor(x0 / 22); x <= x1 + 36; x += 22, i++) ctx.lineTo(x, 70 - Math.round(Math.sin(i * .9) * 4 + Math.sin(i * .37 + 1) * 6)); ctx.lineTo(x1 + 36, 100); ctx.fill(); ctx.fillStyle = T ? T.gb : GB; ctx.fillRect(x0, yT, x1 - x0 + 14, yF + 4 - yT); if (T) { ctx.fillStyle = T.far2; ctx.beginPath(); ctx.moveTo(x0, yT + 6); for (let x = x0; x <= x1 + 20; x += 18) ctx.lineTo(x, yT - 6 - Math.round(Math.sin(x / 41) * 6 + Math.sin(x / 17) * 2)); ctx.lineTo(x1 + 20, yT + 6); ctx.fill(); } }
@@ -260,13 +260,13 @@ function drawUnder(z, now, L, R){ if (z === 3) mineArt(); if (z === 6) demonArt(
     else if (g >= 1) { const bc = rideCanvas(ZT[z] ? ZT[z].bush : 'bush', 'wild'); ctx.drawImage(bc, vx - 8 - 14, gl(c) - 14); ctx.drawImage(bc, vx - 8 + 16, gl(c) - 14); }
     else if (Math.floor(now / 150) % 2) { ctx.fillStyle = '#fff6c8'; ctx.fillRect(vx - 1, yl - 2, 2, 2); } }
   // 入口那層最左邊：據點＋安全點（草藥田＋低柵欄）
-  const gb = gl(0) + 1, put = (nm, x) => { const F = BFRONT[nm], im = BFIMG[nm]; if (F && im && im.complete) ctx.drawImage(im, Math.round(x), gb - F[1]); return F ? F[0] : 0; };
+  const gb = WY0 - 1, put = (nm, x) => { const F = BFRONT[nm], im = BFIMG[nm]; if (F && im && im.complete) ctx.drawImage(im, Math.round(x), gb - F[1]); return F ? F[0] : 0; };
   // v19.60（開發者 14:30「農田也不一樣」→ 照草圖 02-03／down.py）：安全點＝平地上一塊翻過的土、一排小芽、前面一道 Kenney 低柵欄（不再用有木框的菜園圖）
   const gath = x => { const sf = S.safe && S.safe[z], n = sf ? sf.w || 0 : 0, pool = (S.npcs || []).filter(p => p.alive !== false && !p.shop); if (!n || !pool.length) return;   // v19.67：雇了採集工，他們就在草藥田裡（背景人物，不掛名字）
     for (let i = 0; i < n; i++) { const p = pool[(z * 3 + i) % pool.length]; try { ctx.save(); ctx.translate(Math.round(x + 18 + i * 22), gb - 4); drawSprite(ctx, p, 0, 0, false, now + i * 300, { moving:false, left:i % 2 === 1, noEmo:true }); ctx.restore(); } catch (e) { ctx.restore(); } } };
   const herb = x => { const sp = rideCanvas('sprout', 'wild'), fc = rideCanvas('fence', 'wild'); ctx.fillStyle = '#966e46'; ctx.fillRect(Math.round(x), gb - 4, 78, 6); for (let k = 0; k < 6; k++) ctx.drawImage(sp, Math.round(x + 2 + k * 12), gb - 2 - sp.height); gath(x); ctx.drawImage(fc, Math.round(x - 1), gb + 2 - fc.height); };   /* 採集工在柵欄後面 */
   if (x0 < R && x0 + 300 > L) { let x = x0 + 2; if (OUTPOST[z]) x += put(OUTPOST[z], x) + 8; herb(z ? x : ENTX() + 70); }   /* v19.64（開發者 15:49 選甲）：草原的安全點放在大門和岔路中間 */   /* 草原入口照草圖 02-05 不放草藥田 */
-  { const pk = Object.keys(KZ).find(k => KZ[k] === z); if (EXITS[pk]) drawExit(signX(pk), gl(0) - 1, EXITS[pk].map(k => KNM[k])); }   // v19.72：這區入口那層最右端的出口
+  { const pk = Object.keys(KZ).find(k => KZ[k] === z); if (EXITS[pk]) drawExit(signX(pk), WY0 - 2, EXITS[pk].map(k => KNM[k])); }   // v20.63：路標也站在道路後面   // v19.72：這區入口那層最右端的出口
   /* v19.86：草原的斜岔路拿掉（開發者 12/6「將每一個野外的分岔道路刪除」），出口改成最右端的路標（上面那行 drawExit） */ }
 // ---------- v19.16 據點（A3-4）：過夜、小攤（貴兩成）、委託板 ----------
 const postZ = h => { if (h && h.act === 'post') return h.postZ || 0; const m = h && h.act === 'mission' && h.mission; return m && m.z >= 1 && OUTPOST[m.z] ? m.z : 0; };
