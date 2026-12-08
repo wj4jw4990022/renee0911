@@ -158,8 +158,8 @@ function renderTop(){
   { const z = h.act === 'hunt' && h.zone >= 0 ? h.zone : -1, m = h.act === 'mission' && h.mission ? h.mission : null, at = at0; let extra = '';
     if (m && m.days > 1) { const pg = clamp(1 - (h.actDays - 1 + S.t / DAY_SEC) / m.days, 0, 1); extra = `<i class="apg"><b style="width:${Math.round(pg * 100)}%"></b></i>`; }
     { let me = $('meRow'); const o = S.agOut; if (!me) { me = document.createElement('div'); me.className = 'act'; me.id = 'meRow'; me.innerHTML = '<span class="pb" id="mew"><i class="hdot me"></i><span id="meT"></span></span>'; $('tcol').insertBefore(me, $('actRow')); }   // v19.36（定案草圖 02-08 二）：你出門時，資訊牌下面多一條「你：在哪做什麼」
-      me.hidden = !o; if (o && typeof BIZ !== 'undefined') $('meT').textContent = agName() + '：' + (o.k === 'class' ? `上課：${AG_CLASS[o.sk]}` : `${BIZ[o.k].n}・${BIZ_ACT[o.a]}`); }
-    setH($('act'), esc(h.name) + '：' + esc(at) + extra); setH($('actI'), IC(actIc(h, at), 2)); $('ztag').style.display = 'none'; }   // v19.39（開發者 12/6 02:00）：寫勇者名字
+      me.hidden = true; if (typeof meSetup === 'function') meSetup(); if (o && typeof BIZ !== 'undefined') $('meT').textContent = agName() + '：' + (o.k === 'class' ? `上課：${AG_CLASS[o.sk]}` : `${BIZ[o.k].n}・${BIZ_ACT[o.a]}`); }
+    { const pt = typeof pipTxt === 'function' ? pipTxt(h) : ''; setH($('act'), esc(h.name) + '：' + esc(pt || at) + (pt ? '' : extra)); } setH($('actI'), IC(actIc(h, at), 2)); $('ztag').style.display = 'none'; }   // v20.85：屋內大畫面時寫在做什麼（原本小窗下面那行）   // v19.39（開發者 12/6 02:00）：寫勇者名字
   drawFace($('face'), undefined, true);   // 表情泡泡放頭像右上角，不蓋臉
   if (typeof renderCaps === 'function') renderCaps();
   if (typeof bigTick === 'function') try { bigTick(); } catch (e) { console.error(e); }
@@ -167,7 +167,7 @@ function renderTop(){
 }
 let feedN = 0;
 const FF = [['hero', '對話', '說話'], ['ev', '動態', '驚嘆'], ['mail', '信', '近況']];   // v19.2：紀錄三個小標籤（K4-5c 甲）   // v17.58：篩選只放圖示
-const ffOk = m => { const f = ['hero', 'ev', 'mail'].includes(S.feedF) ? S.feedF : 'hero'; return f === 'hero' ? m.k === 'hero' || m.k === 'me' || m.k === 'big' : f === 'mail' ? /信/.test(m.g || '') : m.k.startsWith('ev') && !/信/.test(m.g || ''); };
+const ffOk = m => { const f = ['hero', 'ev', 'mail'].includes(S.feedF) ? S.feedF : 'hero'; return f === 'hero' ? m.k === 'hero' || m.k === 'me' || m.k === 'big' || m.k === 'npc' : f === 'mail' ? /信/.test(m.g || '') : m.k.startsWith('ev') && !/信/.test(m.g || ''); };
 const bigOpenSet = new Set();
 // v19.36（定案草圖 07-03 甲、07-04 甲）：動態一件一格，左邊圖示照是什麼事
 function evIcon(m){ const g = (m.g || '') + (m.t || ''), h = H();
@@ -193,7 +193,7 @@ function renderFeed(){
       const key = m.d + '|' + per(m) + '|' + (m.loc || ''); if (m.k === 'big') { cur = { key:'big' + m.id, head:m, L:[m], big:m.id }; segs.push(cur); cur = null; return; }
       if (!cur || cur.key !== key) { cur = { key, head:m, L:[] }; segs.push(cur); } cur.L.push(m); });
     const youSaid = id => { const L = S.msgs.filter(x => x.bg === id && x.k === 'me'); return L.length ? L[L.length - 1].t : ''; };
-    const row = m => m.k === 'hero' ? `<div class="mrow"><span class="mav">${pimg(h)}</span><div class="msg hero">${esc(m.t)}</div></div>` : `<div class="msg me">${esc(m.t)}</div>`;
+    const row = m => m.k === 'hero' ? `<div class="mrow"><span class="mav">${pimg(h)}</span><div class="msg hero">${esc(m.t)}</div></div>` : m.k === 'npc' ? `<div class="mrow"><span class="mav">${pimg(whoP(m.w))}</span><div class="msg hero"><b>${esc((m.w && m.w.n) || '')}</b>：${esc(m.t)}</div></div>` : `<div class="msg me">${esc(m.t)}</div>`;   // v20.85：別人說的話（村長、記者……）也有頭像名字
     let prevKey = null;
     html = (all.length ? '<div class="ffoot">往上滑看更早的日子</div>' : '') + segs.map(sg => { const m = sg.head, dk = m.d + '|' + per(m) + '|' + (m.loc || ''), dv = dk !== prevKey ? `<div class="mdiv">— ${m.d !== S.day ? when(m) + '・' : ''}${per(m)}${m.loc ? '・' + esc(m.loc) : ''} —</div>` : ''; prevKey = dk;
       if (sg.big) { const op = bigOpenSet.has(sg.big), ys = youSaid(sg.big);
@@ -207,10 +207,11 @@ function renderFeed(){
   const nearEnd = f.scrollHeight - f.scrollTop - f.clientHeight < 60; f.innerHTML = html;
   f.querySelectorAll('[data-big]').forEach(b => b.onclick = () => { const d = +b.dataset.big, st = f.scrollTop; bigOpenSet.has(d) ? bigOpenSet.delete(d) : bigOpenSet.add(d); renderFeed(); f.scrollTop = st; });
   f.querySelectorAll('[data-mail]').forEach(b => b.onclick = () => mailOpen(+b.dataset.mail));
-  { const ok = m => m.k === 'hero' || m.k === 'me' || (m.k.startsWith('ev') && m.g !== '日記'), L3 = [], nw = S.msgs.length > (S.clineSeen || 0) && !$('app').classList.contains('chatx');   // v19.0：書籤上方留最近一句（K4-0）
+  { const ok = m => m.k === 'hero' || m.k === 'me' || m.k === 'npc' || (m.k.startsWith('ev') && m.g !== '日記'), L3 = [], nw = S.msgs.length > (S.clineSeen || 0) && !$('app').classList.contains('chatx');   // v19.0：書籤上方留最近一句（K4-0）
     for (let i = S.msgs.length - 1; i >= 0 && L3.length < 3; i--) if (ok(S.msgs[i])) L3.unshift(S.msgs[i]);   // v19.55（開發者 12/6 10:59、14:06）：最近三句，像 LINE——舊的在上、新的在最下面，每句看完整；經紀人的話靠右
     const row = (lm, i) => { const last = i === L3.length - 1, op = last ? 1 : i === L3.length - 2 ? .75 : .55, tail = last ? `<i class="cdot${nw ? ' on' : ''}"></i><span class="tri"></span>` : '<span class="cpad"></span>';
       if (lm.k === 'me') return `<div class="clr me" style="opacity:${op}"><span class="cpad"></span><span class="ct">${esc(lm.t)}</span>${last ? tail : ''}</div>`;
+      if (lm.k === 'npc') return `<div class="clr" style="opacity:${op}"><span class="mav">${pimg(whoP(lm.w))}</span><span class="ct"><b>${esc((lm.w && lm.w.n) || '')}</b>：${esc(lm.t)}</span>${tail}</div>`;   // v20.85：別人說的話
       if (lm.k !== 'hero') return `<div class="clr ev" style="opacity:${op}"><span class="ct">— ${esc(lm.t)} —</span>${last ? tail : ''}</div>`;   // v20.80：不是對話的事＝置中小字，不加框
       return `<div class="clr" style="opacity:${op}"><span class="mav">${pimg(h)}</span><span class="ct"><b>${esc(h.name)}</b>：${esc(lm.t)}</span>${tail}</div>`; };
     setH($('cline'), L3.length ? L3.map(row).join('') : `<div class="clr"><span class="ct mu">還沒有新的事</span><span class="tri"></span></div>`); }
@@ -226,21 +227,25 @@ function optTx(t){ const m = String(t).match(/^([^（]+?)（([^（）]+)）$/); 
 const QI = { q:null, t:0, line:'' }, QI_MS = 1300, QI_LINES = ['老闆，問你一下——', '欸，老闆——', '老闆，有件事……', '那個……老闆？', '老闆，你聽我說——'];
 const qIntro = q => !!q && QI.q === q && performance.now() - QI.t < QI_MS;
 function renderReplies(){
-  const r = $('replies'), h = H();
+  const r = $('replies'), bx = $('qbox'), h = H();
+  r.className = ''; r.innerHTML = '';   // v20.85（開發者 12/8「現在的對話選項太佔畫面」選甲）：選項不再從訊息列上面浮起，改放進說話框
   if (S.q) {
-    { const q = S.q; if (QI.q !== q) { QI.q = q; QI.t = -1e9;
-        if (!offline && !q.text.startsWith('（') && !BIG_Q.has(q.key) && !(typeof DR !== 'undefined' && DR)) { QI.t = performance.now(); QI.line = pick(QI_LINES); setTimeout(() => { try { if (S.q === q) renderReplies(); } catch (e) {} }, QI_MS + 30); } }
-      if (qIntro(q)) { r.className = ''; r.innerHTML = ''; $('app').classList.remove('asking'); return; } }
-    const q = S.q, sys0 = q.text.startsWith('（'), tot = qTot(q), rem = q.rem ?? tot;
-    r.className = 'asking';
-    r.innerHTML = `${sys0 ? `<div class="qask">${esc(q.text.replace(/^（|）$/g, ''))}</div>` : ''}<div class="qtime"><span class="pbar"><i id="qBar" style="width:${rem / tot * 100}%"></i></span><b id="qCd" hidden></b></div>
-      <div class="qopts3 v n${q.opts.length}">${q.opts.map((o, i) => `<button class="pb" data-a="${i}">${esc(optTx(o)[0])}</button>`).join('')}<button class="pb q0" data-a="-1">（不說話）</button></div>`;   /* v20.53（開發者 12/7 選 A）：第一個選項不再塗金黃色，免得以為是正確答案 */   // v19.39（定案草圖 01-01 小事）：他的話在頭上泡泡；你的回答直的一排從書籤上方浮起，第一個金色，最後一個（不說話），上面一條金色時間條
-    r.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const a = +b.dataset.a, nt = a >= 0 && q.opts[a] != null ? optTx(q.opts[a])[1] : ''; answer(a, a < 0); if (nt) toast(nt); });
+    const q = S.q, w = typeof qWho === 'function' ? qWho(q) : null;
+    { if (QI.q !== q) { QI.q = q; QI.t = -1e9;   // v20.85：別人來找你的，也先讓他走進經紀人列的圖裡，選項才出來
+        if (!offline && (!q.text.startsWith('（') || (w && !w.hero && w.p)) && !BIG_Q.has(q.key) && !(typeof DR !== 'undefined' && DR)) { QI.t = performance.now(); QI.line = pick(QI_LINES); setTimeout(() => { try { if (S.q === q) renderReplies(); } catch (e) {} }, QI_MS + 30); } }
+      if (qIntro(q)) { if (bx) { bx.hidden = true; bx.innerHTML = ''; } $('app').classList.remove('asking'); return; } }
+    const sys0 = q.text.startsWith('（'), tot = qTot(q), rem = q.rem ?? tot, n = q.opts.length + 1, cols = n <= 4 ? n : 3;
+    if (bx) { bx.className = 'qbox' + (w && w.p ? '' : ' np');
+      bx.innerHTML = `${w && w.p ? `<span class="qbp">${pimg(w.p)}</span>` : ''}${w ? `<b class="qbn">${esc((w.t || '') + w.n)}</b>` : ''}<div class="qbt">${esc(sys0 ? q.text.replace(/^（|）$/g, '') : q.text)}</div>
+        <div class="qbo" style="grid-template-columns:repeat(${cols}, minmax(0, 1fr))">${q.opts.map((o, i) => `<button class="pb" data-a="${i}">${esc(optTx(o)[0])}</button>`).join('')}<button class="pb q0" data-a="-1">不說話</button></div>
+        <div class="qbtm"><i id="qBar" style="width:${rem / tot * 100}%"></i></div><b id="qCd" hidden></b>`;   // 開發者 12/8 選金黃按鈕、「不說話」淡灰；倒數變成框底一條細線
+      bx.hidden = false;
+      bx.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const a = +b.dataset.a, nt = a >= 0 && q.opts[a] != null ? optTx(q.opts[a])[1] : ''; answer(a, a < 0); if (nt) toast(nt); }); }
     $('feed').scrollTop = $('feed').scrollHeight;
     evPage();
-  } else { r.className = ''; r.innerHTML = ''; }
-  $('app').classList.toggle('asking', !!S.q);
-  if (typeof sheetT !== 'undefined' && sheetT) setTimeout(() => { try { sheetMax(); } catch (e) {} }, 0);   // v20.66：訊息列變高變矮時，面板底邊跟著動   // v19.39（定案草圖 01-03）：選項浮起時暫時蓋住回村子／小地圖
+  } else if (bx) { bx.hidden = true; bx.innerHTML = ''; }
+  $('app').classList.toggle('asking', !!S.q && !(bx && bx.hidden));
+  if (typeof sheetT !== 'undefined' && sheetT) setTimeout(() => { try { sheetMax(); } catch (e) {} }, 0);   // v20.66：訊息列變高變矮時，面板底邊跟著動
 }
 $('tOpen').onclick = () => openTalkMenu();
 if ($('bSet')) $('bSet').onclick = () => { if (sheetT === 'set') closeSheet(); else openSheet('set'); };
@@ -1159,7 +1164,7 @@ function openSheet(t, sb){ { const mk = sb && mbFind(t, sb); if (mk && !featOn(m
 const sheetFloor = () => { const A = $('app').getBoundingClientRect(), c = document.querySelector('#app .chat'), r = c && c.getBoundingClientRect(); return r && r.height && r.top > A.top + 200 ? r.top - 6 : A.bottom; };
 function sheetDock(){ try { const sh = $('sheet'), n = $('nav').getBoundingClientRect(); if (!n.height) return; sh.style.bottom = '0px'; const d0 = sheetFloor() - sh.getBoundingClientRect().bottom; sh.style.bottom = '100px'; const k = (A.bottom - sh.getBoundingClientRect().bottom - d0) / 100 || 1; let ty = 0; try { ty = new DOMMatrix(getComputedStyle(sh).transform).m42 || 0; } catch (e) {} sh.style.bottom = Math.max(0, (- d0 - ty * k) / k) + 'px'; return k; } catch (e) {} return 0; }   // v19.90：量的時候面板可能還在往上滑（transform 往下推），要把那段扣掉，不然滑完會被推出畫面上方
 // v17.65：面板高度看內容，最高長到勇者卡下面（勇者卡一直看得到）
-function sheetMax(){ const k = sheetDock() || UIZ; try { const c = $('actRow').getBoundingClientRect(), n = $('nav').getBoundingClientRect(); if (c.height && n.height) $('sheet').style.maxHeight = Math.max(160, (sheetFloor() - c.bottom - 8) / k) + 'px'; } catch (e) {}  fixH(); }   // v19.92（開發者 12/6「頁面打開不要遮擋到目前的進程，最高就到這個的下方」）：原本 ÷ UIZ，電腦視窗放大時算錯、面板長太高蓋到「勇者在做什麼」那條 → 改用 sheetDock 量出來的實際倍數；最低 160
+function sheetMax(){ const k = sheetDock() || UIZ; try { if (typeof actPlace === 'function') actPlace(); const c = $('actRow').getBoundingClientRect(), n = $('nav').getBoundingClientRect(); if (c.height && n.height) $('sheet').style.maxHeight = Math.max(160, (sheetFloor() - c.bottom - 8) / k) + 'px'; } catch (e) {}  fixH(); }   // v19.92（開發者 12/6「頁面打開不要遮擋到目前的進程，最高就到這個的下方」）：原本 ÷ UIZ，電腦視窗放大時算錯、面板長太高蓋到「勇者在做什麼」那條 → 改用 sheetDock 量出來的實際倍數；最低 160
 // v17.73 有分頁的面板（人際、花錢、事務所）：換分頁時高度不變，固定撐到最高（勇者卡下面）
 function fixH(){ const sh = $('sheet'), on = ['hero', 'gear', 'office'].includes(sheetT); sh.style.height = on && sh.style.maxHeight ? sh.style.maxHeight : ''; if (on) sh.style.minHeight = ''; }
 let archArm = false;
@@ -1551,7 +1556,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v20.84</div>`;
+    html += `<div class="stFoot">勇者經紀人 v20.85</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });

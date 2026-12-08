@@ -889,6 +889,7 @@ function drawMap(now){
   drawWorldMini(now);
   drawResBanner(now);
   drawPip(now);
+  meetTop(now);   // v20.85：經紀人列的圖、說話框和狀態列的位置、記者開口的泡泡
   // v17.11：地圖只有一條路，右側只留「跟拍」：按了鏡頭回到勇者身上
   if (drawMap.k !== 'road') { drawMap.k = 'road';
     $('mtabs').innerHTML = `<button class="pb mbig" data-follow="1" aria-label="鏡頭回到勇者身上">${IC('跟拍', 2)}</button>`;   // v17.58：大圖示
@@ -2106,7 +2107,7 @@ function drawVilGuests(now){
     if (w && w.alive) { const x = VD.gate + 20; drawSprite(ctx, w, x, 146, false, now, { moving:false, left:true }); if (heroMap(h) === 'vil' && V.x != null && Math.abs(V.x - x) < 50) pxSay(x, 112, '歡迎回來！'); }
     const t = S.thank && S.thank.day === S.day && hr >= 18.5 && hr < 22 ? npc(S.thank.id) : null;
     if (t && t.alive) { const x = VD.home + 18; drawSprite(ctx, t, x, 140, false, now, { moving:false, left:true }); pxSay(x, 106, '謝謝你！'); }
-    lzGuest(now); lzShow(now); meFollow(now); patrolDraw(now); chaseDraw(now);
+    lzGuest(now); lzShow(now); try { meetDraw(now); } catch (e) {} meFollow(now); patrolDraw(now); chaseDraw(now);
   } catch (e) { if (!scnErr++) console.error(e); }
 }
 const guestIds = () => { const hr = hourOf(), a = EPC ? [EPC.npc] : []; if (S.welcome && S.welcome.day === S.day && hr < 20) a.push(S.welcome.id); if (S.thank && S.thank.day === S.day && hr >= 18.5 && hr < 22) a.push(S.thank.id); { const z = lzOn(H()); if (z && (z.k === 'chat' || z.k === 'date') && z.id) a.push(z.id); } { const m = H().mission; if (m && m.ag === 'smith' && H().act === 'mission' && mPhase(H()) === 'slot') a.push('chen'); } if (CH && CH.vic) a.push(CH.vic); return a; };
@@ -2588,7 +2589,7 @@ function pipTick(now){
   return c && PIP.hid !== k ? { ...c, t0:PIP.t0 } : null;
 }
 // 點一下：這次的動作先收起來（動作換了會再出現）
-function pipHit(){ if (!PIP.shown) return false; if (PIP.ep) PIP.ep = null; else PIP.hid = PIP.k; PIP.shown = false; return true; }
+function pipHit(){ return !!PIP.shown; }   // v20.85：屋內改成整個畫面，點一下不再收起來（也不會點到後面看不到的村子）
 // 小窗格的位置：避開左上角的勇者名牌和下方的狀態列，放在中間剩下的空間
 function pipBox(now){
   if (PIP.box && now - PIP.boxT < 500) return PIP.box;
@@ -2736,27 +2737,39 @@ function pipCap(h, c){ const n = h.name, p = h.married && h.partner && npc(h.par
     case 'visit': return ({ sleep:`${n}睡在小時候的房間`, yard:`${n}在老家幫爸爸做事`, tea:`${n}陪媽媽喝茶聊天`, chat:`${n}和爸媽聊到很晚`, eat:`${n}和家人一起吃飯` })[c.sig || 'eat'];
     case 'ep': { const v = npc(c.npc); return v ? `${v.name}來找${n}${c.tag ? '：' + c.tag : ''}` : `有人來找${n}`; }
   } return ''; }
-// 畫在最上層（螢幕座標 360×SH）：地圖變暗，中間一個金框小窗格；動作沒結束就一直開著
+// v20.85（開發者 12/8「勇者的動畫不用小窗，完全都採用大螢幕執行，就跟現在勇者走來走去是一樣的」）：他在屋裡／據點／回老家……整個畫面換成那個場景
+// 換場景時先暗下來再亮起來（約半秒）；場景上下空出來的地方用場景最上面、最下面那排的顏色補滿
+const PIPF = { c:null, t0:0, out:null, last:null, col:{} }, PIPF_MS = 260;
+function pipScene(h, now, c, a){
+  const { top:t0, bot } = fullBox(), k = Math.max(2, Math.min(3.6, (bot - t0) / 54)), top = Math.round(Math.max(t0, (t0 + bot - 54 * k) / 2)), x0 = Math.round(180 - 50 * k);
+  ctx.save(); ctx.fillStyle = '#1a1424'; ctx.fillRect(0, 0, 360, SH);
+  ctx.save(); ctx.beginPath(); ctx.rect(x0, top, 100 * k, 54 * k); ctx.clip(); ctx.translate(x0, top); ctx.scale(k, k);
+  try { (PIP_DRAW[c.k] || PIP_DRAW.home)(h, now, c); } catch (e) { if (!scnErr++) console.error(e); }
+  ctx.restore();
+  const key = c.k + '|' + (h.house ? 1 : 0) + '|' + (c.room || '') + '|' + (c.k === 'visit' ? c.sig : '');
+  let col = PIPF.col[key];
+  if (!col) { try { const d = cv.width / 360, at = y => ctx.getImageData(Math.round(180 * d), Math.round(y * d), 1, 1).data, A = at(top + 2), B = at(top + 54 * k - 2); col = PIPF.col[key] = [`rgb(${A[0]},${A[1]},${A[2]})`, `rgb(${B[0]},${B[1]},${B[2]})`]; } catch (e) { col = ['#1a1424', '#1a1424']; } }
+  ctx.fillStyle = col[0]; ctx.fillRect(0, 0, 360, top + 1); ctx.fillStyle = col[1]; ctx.fillRect(0, top + 54 * k - 1, 360, SH);
+  if (x0 > 0) { ctx.fillStyle = col[0]; ctx.fillRect(0, top, x0, 54 * k - 1); ctx.fillRect(x0 + 100 * k, top, 360, 54 * k - 1); }
+  ctx.restore(); }
+const pipVeil = a => { if (a <= 0) return; ctx.save(); ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = '#0c0a14'; ctx.fillRect(0, 0, 360, SH); ctx.restore(); };
 function drawPip(now){
   try {
-    PIP.shown = false; if (!S || offline) return; const c = pipTick(now); if (!c) return;
+    PIP.shown = false; if (!S || offline) return;
     if ($('evp') && $('evp').classList.contains('on')) return;   // 整頁大事件開著時先不畫
-    if (S.q) return;   // v20.81（開發者 12/7「跳出選項要先將動畫視窗關閉」）：他在問你話時，屋子裡的小窗先收起來，回答完再打開
-    const h = H(), dt = now - c.t0, a = Math.min(1, dt / 250); PIP.shown = true;
-    const { k, cy } = pipBox(now), s = k * (.85 + .15 * a), W0 = 200, H0 = 130, bx = 180 - W0 / 2, by = cy - H0 / 2;
-    ctx.save(); ctx.globalAlpha = a * .45; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 360, SH); ctx.globalAlpha = a;
-    ctx.translate(180, cy); ctx.scale(s, s); ctx.translate(-180, -cy);
-    ctx.fillStyle = '#d9b45a'; ctx.fillRect(bx - 3, by - 3, W0 + 6, H0 + 6); ctx.fillStyle = '#2b2238'; ctx.fillRect(bx, by, W0, H0);
-    ctx.save(); ctx.beginPath(); ctx.rect(bx, by, W0, 108); ctx.clip(); ctx.translate(bx, by); ctx.scale(2, 2);
-    try { (PIP_DRAW[c.k] || PIP_DRAW.home)(h, now, c); } catch (e) { if (!scnErr++) console.error(e); }
-    ctx.restore(); ctx.globalAlpha = a;
-    ctx.fillStyle = '#1a1424'; ctx.fillRect(bx, by + 108, W0, 22);
-    ctx.fillStyle = '#e8dcb0'; ctx.font = '11px Cubic11, sans-serif'; const t = pipCap(h, c); ctx.fillText(t, 180 - ctx.measureText(t).width / 2, by + 123);
-    if (c.k === 'visit') { const t2 = (h.visit || 0) <= 1 ? '下個月回來' : `${h.visit} 個月後回來`; ctx.font = '9px Cubic11, sans-serif'; const w2 = ctx.measureText(t2).width + 8; ctx.fillStyle = 'rgba(26,20,36,.8)'; ctx.fillRect(bx + 4, by + 4, w2, 14); ctx.fillStyle = '#f3c86a'; ctx.fillText(t2, bx + 8, by + 14); }   // v18.26：回老家倒數
-    if (c.k === 'ep') { ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(bx, by + H0 - 2, W0 * Math.max(0, 1 - dt / PIP_EP_MS), 2); }
-    ctx.restore();
+    const h = H(), c = pipTick(now), F = PIPF, same = (x, y) => x && y && x.k === y.k && (x.npc || '') === (y.npc || '');
+    if (c) { if (!same(c, F.c)) { F.last = F.c && !F.out ? F.c : null; F.c = c; F.t0 = now; } else F.c = c; F.out = null; }
+    else if (F.c) { if (F.out == null) F.out = now; if (now - F.out > PIPF_MS * 2) { F.c = null; F.out = null; return; } }
+    else return;
+    if (F.out != null) { const d = now - F.out; if (d < PIPF_MS) { pipScene(h, now, F.c, 1); pipVeil(d / PIPF_MS); } else pipVeil(1 - (d - PIPF_MS) / PIPF_MS); return; }   // 出門：暗下來，再亮回村子
+    const d = now - F.t0; PIP.shown = true;
+    if (d < PIPF_MS) { if (F.last) pipScene(h, now, F.last, 1); pipVeil(d / PIPF_MS); return; }   // 進門：先暗下來
+    pipScene(h, now, F.c, 1); pipVeil(1 - (d - PIPF_MS) / PIPF_MS);   // 再亮成屋子裡
   } catch (e) { if (!scnErr++) console.error(e); }
 }
+// 狀態列寫場景說明（原本小窗下面那行字）
+function pipTxt(h){ const c = PIPF.c; if (!PIP.shown || !c || PIPF.out != null) return ''; let t = pipCap(h, c) || ''; if (t.startsWith(h.name)) t = t.slice(h.name.length);
+  if (c.k === 'visit') t += '・' + ((h.visit || 0) <= 1 ? '下個月回來' : `${h.visit} 個月後回來`); return t; }
 // ================= v17.10：委託卡演法、月曆條、平常打怪的作息與收工橫幅 =================
 function typeTag(o){
   if (o.ug) return '';

@@ -219,6 +219,7 @@ function slowMul(){
   try {
     const h = H(), now = performance.now(); if (!h) return 1;
     if (S.q) return 0;
+    if (typeof meetHold === 'function' && meetHold()) return 0;   // v20.85：記者、新人來找他說話時，他停下來
     if (h.act === 'train') return TRAIN_FAST;
     if (h.act === 'bed' || heroHidden(h)) return FIXED_FAST;   // v18.26 開發者：住院、回老家、失蹤、私事、臥底……畫面固定時快轉   // v18.8 開發者：特訓一個月約 40 秒（1 倍速）
     if (typeof ELX !== 'undefined' && ELX) return SLOW_MUL;   // 精英怪對戰

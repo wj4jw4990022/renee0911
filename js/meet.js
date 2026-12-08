@@ -1,0 +1,112 @@
+// v20.85 第二批（開發者 12/8 定案，規格樹「別人開口（要你回答的題）12/8」）
+// ① 問他的（記者採訪、新人下戰帖）：那個人走到他旁邊開口，他照個性自己回答，兩句都寫進訊息列
+// ② 問你的：說話框放在經紀人列下面（頭像＋名字＋那句話），選項是框裡一排金黃按鈕，倒數是框底一條細線；回答完才把「問的話＋你的回答」一起補進訊息列
+// ③ 經紀人列：上面三行字（日期、錢天氣、你在做什麼），下面一格圖（你在事務所／出門；來找你的人走進來）
+// ④ 他在屋裡：不用小窗，整個畫面淡換成屋子裡面（map.js drawPip）
+// ⑤ 他的狀態列：平常在右下、訊息列上面；打開面板時回到經紀人列下面（面板不蓋住他在做什麼）
+
+// ---------------- 誰在問 ----------------
+const Q_AUTO = ['interview', 'rookie'];   // 問他的：他自己答
+const QP = {};
+const seedP = (k, n, sex, age, cloth) => QP[k] || (QP[k] = { seed:'q-' + k, name:n, sex, age, _cloth:cloth });
+const QSEED = { audit:['王國稽查官', 'm', 52, '#3a4a6a'], debt:['討債的人', 'm', 40, '#5a3a3a'], guild:['商會的人', 'm', 45, '#8a6a2a'] };
+const qSeed = k => QSEED[k] ? seedP(k, ...QSEED[k]) : null;
+// 回傳 { p:畫頭像和小人用的人, n:名字, t:頭銜, id／s／a：存進訊息用 }；他自己問的 hero:1；沒有人（旁白題）回傳 null
+function qWho(q){
+  if (!q) return null; const h = H(), k = q.key;
+  if (!q.text.startsWith('（')) return { p:h, n:h.name, hero:1 };
+  const N = id => { const n = npc(id); return n && n.alive && !n.gone ? { p:n, n:n.name, t:n.title === '村長' ? '村長' : '', id } : null; };
+  if (k === 'donate') return N('mayor');
+  if (k === 'vCrime') return N('reporter');
+  if (k === 'vAudit') return { p:qSeed('audit'), n:'王國稽查官', s:'audit' };
+  if (k === 'uwDebt') return { p:qSeed('debt'), n:'討債的人', s:'debt' };
+  if (k === 'endorse' || k === 'contract') return { p:qSeed('guild'), n:'商會的人', s:'guild' };
+  if (/^a[A-Z]/.test(k) || k === 'lead') { const a = AR().find(x => x && x.name && q.text.includes(x.name)); if (a) return { p:a, n:a.name, t:'', a:a.name }; }
+  return null;
+}
+// 存在訊息裡的「誰」→ 畫頭像用的人
+function whoP(w){ if (!w) return null; try { if (w.id) return npc(w.id) || null; if (w.s) return qSeed(w.s); if (w.a) return AR().find(x => x.name === w.a) || null; } catch (e) {} return null; }
+function npcMsg(w, text){ addMsg('npc', text); const m = S.msgs[S.msgs.length - 1]; if (m) { m.w = { n:w.n, id:w.id, s:w.s, a:w.a }; m.loc = locName(H()); } if (!offline) renderFeed(true); }
+// 回答完：把問的那句補進訊息列（他問的寫成他說的話、別人問的寫成那個人說的話、旁白照舊）
+function qLog(q){ const w = qWho(q); if (!w) { sys(q.text); return; } if (w.hero) addMsg('hero', q.text); else npcMsg(w, q.text.replace(/^（|）$/g, '')); }
+
+// ---------------- 問他的：他自己答 ----------------
+const MEET = { q:null };
+const MEET_V = .04;   // 走路速度（村子座標／毫秒，跟村民差不多）
+// 時間軸：從畫面外走進來 → 開口 3 秒 → 他回答 → 再站 3.5 秒 → 走出畫面（檢查表 #3：人要先站在畫面外，走進來）
+const meetT = M => { const w = M.d / MEET_V; return { walk:w, ask:w + 3000, stay:w + 6500, end:w + 6500 + (M.d + 40) / MEET_V }; };
+// 他被問話時停下手邊的事（檢查表 #23），回答完再走
+const meetHold = () => !!(MEET.q && !offline && performance.now() - MEET.t0 < meetT(MEET).ask + 1800);
+function meetPick(q){ const h = H(), d = q.data || {};
+  if (q.key === 'interview') { if (d.sc && q.opts.length > 3 && hx(h, 'E') > .6) return 3; if (h.trait === 'hot' || dw(h, 'status')) return 1; if (hx(h, 'H') < .3 && chance(.5)) return 2; return 0; }
+  if (q.key === 'rookie') return h.trait === 'brave' || h.trait === 'hot' || dw(h, 'status') ? 0 : 1;
+  return 0; }
+function meetWho(q){ if (q.key === 'interview') { const n = npc('reporter'); return n ? { p:n, n:n.name, id:'reporter' } : { p:qSeed('guild'), n:'記者', s:'guild' }; }
+  const nm = (q.data && q.data.nm) || '新人'; return { p:seedP('rk-' + nm, nm, 'm', 19, '#c04a3a'), n:nm }; }
+const meetLine = q => { const m = q.text.match(/「(.+?)」/); return m ? m[1] : q.text.replace(/^（|）$/g, ''); };
+const meetCan = () => !offline && H() && typeof heroMap === 'function' && heroMap(H()) === 'vil' && !V.inside && V.x != null && !(typeof heroHidden === 'function' && heroHidden(H()));
+function meetAsk(q){
+  if (MEET.q && !MEET.done) meetResolve();   // 上一個還沒演完：直接收尾
+  const w = meetWho(q); Object.assign(MEET, { q, w, line:meetLine(q), t0:performance.now(), done:false, said:false, d:Math.ceil(190 / ((typeof cam !== 'undefined' && cam.z) || 2)) + 10, bx:null });
+  if (!meetCan()) { meetResolve(); MEET.q = null; } }
+function meetResolve(){ const q = MEET.q; if (!q || MEET.done) return; MEET.done = true;
+  if (!MEET.said) { MEET.said = true; npcMsg(MEET.w, MEET.line); }
+  const i = meetPick(q); TALKN++;
+  try { if (q.key === 'interview' && i === 3) say('對不起……我會好好反省。'); if (q.key === 'rookie' && i === 1) say(pickS(['……我沒空陪新人玩。', '改天吧，今天沒興致。']));
+    (QH[q.key] || (() => {}))(i, q.data); } catch (e) { console.error(e); } finally { TALKN--; }
+  if (!offline) { renderTop(); renderFeed(); } }
+// 畫在村子裡（世界座標）：那個人從右邊走過來，頭上先冒「！」，停下來開口
+function meetDraw(now){ const M = MEET; if (!M.q) return;
+  if (!meetCan()) { meetResolve(); M.q = null; return; }
+  const dt = now - M.t0, T0 = meetT(M); if (dt > T0.end) { M.q = null; return; }
+  if (dt > T0.walk && !M.said) { M.said = true; npcMsg(M.w, M.line); }
+  if (dt > T0.ask) meetResolve();
+  const y = V_WALK + VOFF[V.t || 0], k = Math.min(1, dt / T0.walk), out = Math.max(0, dt - T0.stay) * MEET_V, x = V.x + 20 + M.d * (1 - k) + out;
+  drawSprite(ctx, M.w.p, x, y, false, now, { moving:k < 1 || out > 0, left:out <= 0, noEmo:true });
+  if (dt > T0.walk - 1200 && dt < T0.walk + 500) emoAt('想到了', x, y - 18, now);   // 快走到時頭上冒「！」
+  M.bx = x; M.by = y; }
+function meetTopBub(){ const M = MEET; if (!M.q || M.bx == null) return; const dt = performance.now() - M.t0, T0 = meetT(M); if (dt < T0.walk || dt > T0.ask + 600) return;
+  if (BUB.cur && !BUB.cur.pin && dt < T0.ask) BUB.cur = null;   // 他先別插話
+  drawBubble(M.line, 180 + (M.bx - cam.x) * cam.z, SH / 2 + (M.by - cam.y) * cam.z - 18 * cam.z - 2); }
+
+// ---------------- 經紀人列：字在上、圖在下 ----------------
+const QV = { q:null, t0:0 };
+function meSetup(){ if ($('meSc')) return; const c = document.createElement('canvas'); c.id = 'meSc'; c.width = 180; c.height = 62; $('tcard').appendChild(c);
+  const t = document.createElement('span'); t.id = 'meT2'; document.querySelector('#tcard .tci').appendChild(t); }
+function meText(){ const o = S.agOut, q = S.q, v = q ? qWho(q) : null;
+  if (v && !v.hero) return (v.t || '') + v.n + '來找你';
+  if (o && typeof BIZ !== 'undefined') return '你：' + (o.k === 'class' ? `上課：${AG_CLASS[o.sk]}` : `${BIZ[o.k].n}・${BIZ_ACT[o.a]}`);
+  const hr = hourOf() % 24; return '你：' + (hr >= 22 || hr < 6 ? '在事務所整理帳本' : '在事務所看委託'); }
+function meCard(now){ const c = $('meSc'); if (!c || offline) return; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 180, 62);
+  const t = meText(), te = $('meT2'); if (te && te.textContent !== t) te.textContent = t;
+  const q = S.q, v = q ? qWho(q) : null, vis = v && !v.hero && v.p;
+  if (q !== QV.q) { QV.q = q; QV.t0 = now; }
+  try {
+    if (S.agOut && !vis) { g.fillStyle = '#a8d8f0'; g.fillRect(0, 0, 180, 40); g.fillStyle = '#7cbf5a'; g.fillRect(0, 36, 180, 8); g.fillStyle = '#c8a878'; g.fillRect(0, 44, 180, 18);
+      g.save(); g.translate(90, 56); g.scale(1.8, 1.8); drawSprite(g, bossP(), 0, 0, false, now, { moving:true, noEmo:true }); g.restore(); return; }
+    g.save(); g.translate(-2, 62 - 54 * 1.82 + 6); g.scale(1.82, 1.82); const bg = rideCanvas('bg_office', 'room'); if (bg) g.drawImage(bg, 0, 54 - bg.height);
+    const me = bossP();
+    if (vis) { const k = Math.min(1, (now - QV.t0) / 1000), x = 14 + 26 * k; drawSprite(g, v.p, x, 50, false, now, { moving:k < 1, left:false, noEmo:true }); drawSprite(g, me, 62, 50, false, now, { moving:false, left:true, noEmo:true }); }
+    else drawSprite(g, me, 52, 50, false, now, { moving:false, noEmo:true });
+    g.restore();
+    if (hourOf() % 24 >= 19 || hourOf() % 24 < 6) { g.fillStyle = 'rgba(20,24,60,.28)'; g.fillRect(0, 0, 180, 62); }
+  } catch (e) { g.restore && g.restore(); } }
+
+// ---------------- 位置：說話框、他的狀態列 ----------------
+let ACT_UP = null;
+function actPlace(){ const r = $('actRow'); if (!r) return; const up = !!(typeof sheetT !== 'undefined' && sheetT);
+  if (up !== ACT_UP) { ACT_UP = up; if (up) { $('tcol').appendChild(r); r.classList.remove('br'); r.style.bottom = ''; } else { $('app').appendChild(r); r.classList.add('br'); } } }
+function meetTop(now){
+  try { meCard(now); } catch (e) {}
+  try { meetTopBub(); } catch (e) {}
+  try { actPlace(); const ap = $('app').getBoundingClientRect(), z = UIZ || 1, r = $('actRow');
+    if (!ACT_UP && r) { const ch = $('chat').getBoundingClientRect(), b = Math.round((ap.bottom - ch.top) / z + 8) + 'px'; if (r.style.bottom !== b) r.style.bottom = b; r.hidden = $('app').classList.contains('chatx'); }
+    const bx = $('qbox'); if (bx && !bx.hidden) { const tb = $('tcard').getBoundingClientRect(), tp = Math.round((tb.bottom - ap.top) / z + 8) + 'px'; if (bx.style.top !== tp) bx.style.top = tp;
+      const off = ($('evp') && $('evp').classList.contains('on')) || $('app').classList.contains('chatx'); bx.style.visibility = off ? 'hidden' : ''; }
+  } catch (e) {} }
+// 屋內大畫面可以用的上下界（畫面座標 360 寬）：上面避開經紀人列和說話框，下面避開他的狀態列和訊息列
+function fullBox(){ let top = 8, bot = SH - 8;
+  try { const r = cv.getBoundingClientRect(), u = 360 / r.width;
+    ['tcol', 'qbox'].forEach(id => { const e = $(id); if (!e || e.hidden || e.style.visibility === 'hidden') return; const q = e.getBoundingClientRect(); if (q.height) top = Math.max(top, (q.bottom - r.top) * u + 6); });
+    [ACT_UP ? '' : 'actRow', 'chat'].forEach(id => { const e = id && $(id); if (!e || e.hidden || !e.getClientRects().length) return; const q = e.getBoundingClientRect(); if (q.height && q.top > r.top + 100) bot = Math.min(bot, (q.top - r.top) * u - 6); }); } catch (e) {}
+  return { top, bot }; }

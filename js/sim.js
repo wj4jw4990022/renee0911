@@ -86,7 +86,9 @@ function addMsg(kind, text, tag){
   if (!offline) renderFeed(true);
 }
 let SAYQ = null;   // v17.9：結算時先收起來，晚上才說
-const say = text => { if (SAYQ) { SAYQ.push(text); return; } if (S) { S.recentL = S.recentL || []; S.recentL.push(text); if (S.recentL.length > 90) S.recentL.shift(); } addMsg('hero', text); bubble(text); };   // v17.110：長句在泡泡裡換兩行（map.js drawBubble）
+let TALKN = 0;   // v20.85（開發者 12/8「自言自語依建議拿掉」）：在對話裡（回答問題、你找他、大事）說的話才寫進訊息列；其他自言自語只冒泡泡
+const talkNow = () => { if (TALKN > 0) return true; try { return !!(DR && DR.id); } catch (e) { return false; } };
+const say = text => { if (SAYQ) { SAYQ.push(text); return; } if (S) { S.recentL = S.recentL || []; S.recentL.push(text); if (S.recentL.length > 90) S.recentL.shift(); } if (talkNow()) addMsg('hero', text); bubble(text); };   // v17.110：長句在泡泡裡換兩行（map.js drawBubble）
 const sys = text => addMsg('sys', text);
 const ev = (kind, tag, text) => { addMsg('ev ' + kind, text, tag); epFromEv(tag, text); if (kind === 'good' && S && H()) H().goodDay = S.day; if (typeof lifeEv === 'function') try { lifeEv(kind, tag, text); } catch (e) {} };   // v17.101：goodDay＝最近一次好事（互動看時機用）
 function logLife(text){ H().log.push({ d:S.day, age:H().age, t:text }); }
@@ -105,23 +107,25 @@ function qSkip(q){ if (!Q_MINOR.includes(q.key) || qUsed() < 1) return false; tr
 function qNext(){ if (S.q || !S.qq || !S.qq.length) return false; const bed = H() && H().act === 'bed';
   for (;;) { const ix = S.qq.findIndex(q => !(bed && Q_OUT.includes(q.key))); if (ix < 0) return false;
     const n = S.qq.splice(ix, 1)[0]; if (qSkip(n)) { if (S.q) return true; continue; }
-    n.until = S.day + 2; S.q = n; qCount(); (n.text.startsWith('（') ? sys : say)(n.text); return true; } }
+    n.until = S.day + 2; S.q = n; qCount(); return true; } }   // v20.85（開發者 12/8 選「答完再補」）：問的那句回答完才寫進訊息列
 setInterval(() => { try { if (S && !offline && !S.q && S.qq && S.qq.length && !(typeof DR !== 'undefined' && DR) && qNext()) { renderReplies(); renderAll(); } } catch (e) {} }, 2000);
 // 問答：一次只有一題，其它排隊；過期不回也算一種回答（傳 -1）
 function ask(key, text, opts, data, days = 2){
   const q = { key, text, opts, data:data || {}, until:S.day + days };
+  if (Q_AUTO.includes(key)) { meetAsk(q); return; }   // v20.85（開發者 12/8「直接問勇者的，由勇者自己決定回答」）：記者採訪、新人下戰帖，他照個性自己答
   if (S.q) { S.qq.push(q); return; }
   if (qSkip(q)) return;
-  S.q = q; qCount(); (text.startsWith('（') ? sys : say)(text); renderReplies();
+  S.q = q; qCount(); renderReplies();   // v20.85：問的那句回答完才寫進訊息列（qLog）
 }
 function answer(i, silent){
   const q = S.q; if (!q) return;
   S.q = null; S.qEnd = S.t;   // v18.19：記下剛回答完的時間（休閒的「陪不陪」不會緊接著問）
   const st = H().st; if (st) { if (i >= 0) st.heard++; else st.ignored++; }
+  qLog(q);   // v20.85（開發者 12/8 選「答完再補」）：問的那句和你的回答一起補進訊息列
   if (i >= 0) addMsg('me', q.opts[i]);
   else if (silent) addMsg('me', '（不說話）');   // v19.39：選了（不說話），跟時間到一樣由他自己決定
   else sys(`（來不及回，${H().name}自己決定了）`);
-  try { (QH[q.key] || (() => {}))(i, q.data); } catch (e) { console.error(e); }
+  TALKN++; try { (QH[q.key] || (() => {}))(i, q.data); } catch (e) { console.error(e); } finally { TALKN--; }
   qNext();
   renderReplies(); renderAll();
 }
@@ -1731,7 +1735,7 @@ function showSummary(a){
     { const sy = document.createElement('div'); sy.className = 'awsay'; sy.innerHTML = `<span class="awf">${pimg(h)}</span><div class="pb ns awbub f16">${esc(greet)}</div>`; $('mission').appendChild(sy);
       const put = () => { const t = $('mBox').offsetTop; sy.style.top = Math.max(8, t - sy.offsetHeight - 10) + 'px'; }; put(); requestAnimationFrame(put); }
     const done = () => { (S.wantQ || []).forEach(x => (x.ag ? S.agTasks : S.offers).push(x.o)); S.wantQ = []; h.offRest = 0; closeMission();
-      if (guOk()) { S.qq = S.qq || []; S.qq.push(gu); gu = null; if (!S.q) { const n = S.qq.shift(); n.until = S.day + 2; S.q = n; qCount(); say(n.text); renderReplies(); } } };   // 沒決定：回到平常的問題（只問一次）
+      if (guOk()) { S.qq = S.qq || []; S.qq.push(gu); gu = null; if (!S.q) { const n = S.qq.shift(); n.until = S.day + 2; S.q = n; qCount(); renderReplies(); } } };   // 沒決定：回到平常的問題（只問一次）
     $('popOk').onclick = $('popX').onclick = done;
     $('mBox').querySelectorAll('[data-aw]').forEach(x => x.onclick = () => {
       const k = x.dataset.aw;
@@ -2405,9 +2409,9 @@ function talk(i){
   addMsg('me', { praise:'做得很好！', warn:'出門小心點，別逞強', cheer:'別擔心，你可以的', scold:'你最近太散漫了！', drink:'走，今晚我請你喝一杯', meal:'一起去吃頓飯吧', heart:'最近還好嗎？想聊聊嗎？', train:'走，我陪你練一下', gift:'這個送你' }[T0.k]);
   const tm = TALK_TM = talkTiming(h, T0.k), tmul = T0.k === 'scold' ? 1 : tm === 'good' ? 2 : tm === 'bad' ? .5 : 1;   // v17.101：看時機（責備在自己的 f 裡算）
   const bm = talkMul(h, T0.k), mul = bm * tmul, b = { mood:h.mood, trust:h.trust, stress:h.stress, lv:h.lv, exp:h.exp };
-  T0.f(); TALK_TM = null;
+  TALKN++; try { T0.f(); } finally { TALKN--; } TALK_TM = null;
   if (T0.k === 'scold' && h.trust < b.trust && typeof sorryMark === 'function') sorryMark(h, b.trust - h.trust);   // v17.103：之後可以道歉
-  talkResult(h, T0.k, b, bm, tmul, tm);
+  TALKN++; try { talkResult(h, T0.k, b, bm, tmul, tm); } finally { TALKN--; }
 }
 // v17.103：互動結果（九格和交情共用）：同一種用太多次、時機對錯只放大／打折好處，再跳飄字
 function talkResult(h, k, b, bm, tmul, tm){

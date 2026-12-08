@@ -13,7 +13,7 @@ function tutDone(n){ if (!S || !S.tut) return; S.tut.d = S.tut.d || []; if (!S.t
 // 每一步：when＝時機到了沒；at＝現在要按哪顆（回傳 [元素, 他說的話]）
 const TUT = [
   { n:1, when:() => !!S.q && !$('app').classList.contains('drama'),
-    at:() => { tutQ = S.q; return [document.querySelector('#replies [data-a="0"]'), '老闆，我問你話的時候，點下面的字回我。……不回也行，我會自己腦補。']; } },
+    at:() => { tutQ = S.q; return [document.querySelector('#qbox [data-a="0"]'), '老闆，我問你話的時候，點框裡的黃色按鈕回我。……不回也行，我會自己腦補。']; } },
   { n:2, when:() => !S.q && S.offers.some(o => !o.post) && !S.queue.some(it => it.kind !== 'rest') && H().act !== 'mission',
     at:() => {
       if (sheetT === 'quest' && SS('q')) {
@@ -51,7 +51,7 @@ function tutDraw(){
     A.className = 'tuta ' + d; Object.assign(A.style, { left:x + 'px', top:y + 'px' }); A.hidden = false;
   } else G.hidden = A.hidden = true;
   // 說話框：要按的在下半部就貼上面，不然貼下面（訊息列上面）
-  const at0 = $('actRow') && tutVis($('actRow')), shS = sheetT && tutVis($('shS')), bh = B.offsetHeight || 100;
+  const at0 = $('tcol') && tutVis($('tcol')), shS = sheetT && tutVis($('shS')), bh = B.offsetHeight || 100;
   // v20.84（12/8 試跑「教學框蓋住委託頁的『選單』和 ×」）：面板開著時，上面那格放在分頁列下面，不蓋標題和關閉鈕
   const topY = (shS ? shS.bottom : at0 ? at0.bottom : ap.top + 70) + 8;
   // 要按的在下半部才放上面，不然貼下面（面板開著也一樣）
