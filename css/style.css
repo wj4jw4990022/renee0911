@@ -2251,3 +2251,22 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb { padding-bottom:10px; } #app .sb .ofc { margin-bottom:10px; } #app .sb :is(.gdoll, .gtrc) { margin-bottom:10px; }
 #app .sb .gdoll { padding:8px 14px; } #app .sb .gcol { gap:4px; } #app .sb .gtrc { padding-top:6px; padding-bottom:8px; }
 #app .sb .smv > button { padding-top:6px !important; padding-bottom:6px !important; min-height:0 !important; } #app .sb .smv { margin-bottom:8px; }
+/* v21.02（開發者 12/8 一頁放完 出發頁選甲）：勇者那格兩行、說的話是泡泡；同伴一排＋不帶 */
+:is(#mission, #mIn) .mteam { gap:8px; padding:8px; }
+:is(#mission, #mIn) .mteam .mslot.me { align-items:center; padding:6px 8px; } :is(#mission, #mIn) .mteam .mslot.me > .mfc { width:48px; height:48px; flex:none; }
+:is(#mission, #mIn) .mteam .mnm { gap:8px; } :is(#mission, #mIn) .mteam .mslot.me .mst { margin:2px 0 0; }
+:is(#mission, #mIn) .mbub2 { position:relative; margin-left:auto; flex:none; max-width:55%; background:#fff; color:#3f2631; border:2px solid #3f2631; border-radius:12px; padding:3px 10px; font-size:14px; line-height:1.3; box-shadow:0 2px 0 #a8949a; animation:mbubIn .35s ease-out both; }
+:is(#mission, #mIn) .mbub2::before, :is(#mission, #mIn) .mbub2::after { content:''; position:absolute; top:50%; width:0; height:0; border-style:solid; }
+:is(#mission, #mIn) .mbub2::before { left:-10px; margin-top:-6px; border-width:6px 10px 6px 0; border-color:transparent #3f2631 transparent transparent; }
+:is(#mission, #mIn) .mbub2::after { left:-7px; margin-top:-4px; border-width:4px 8px 4px 0; border-color:transparent #fff transparent transparent; }
+@keyframes mbubIn { from { transform:scale(.6); opacity:0; } 70% { transform:scale(1.06); opacity:1; } to { transform:scale(1); } }
+:is(#mission, #mIn) .mcrow { display:flex; align-items:center; gap:8px; } :is(#mission, #mIn) .mcrow > span { flex:none; }
+:is(#mission, #mIn) .mteam .mcrow .mpicks { flex:1; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px; }
+:is(#mission, #mIn) .mteam .mcrow .mpick { flex-direction:row; align-items:center; text-align:left; padding:4px 6px; gap:6px; min-height:44px; }
+:is(#mission, #mIn) .mteam .mcrow .mpick .mfc.s { width:30px; height:30px; flex:none; }
+:is(#mission, #mIn) .mteam .mcrow .mpick > span:last-child { flex-direction:row; flex-wrap:wrap; align-items:center; column-gap:6px; row-gap:0; }
+:is(#mission, #mIn) .mteam .mcrow .mpick > span:last-child > b:first-child { flex-basis:auto; }
+:is(#mission, #mIn) .mteam .mcrow .mpick.none { justify-content:center; border:3px dashed #b08a55; border-image:none; background:none; color:#8a5a3c; }
+:is(#mission, #mIn) .mteam .mcrow .mpick.none.g { border-style:solid; background:#d6f0d6; color:#2f7a3a; }
+:is(#mission, #mIn) .mteam .msolo { text-align:center; }
+:is(#mission, #mIn) .mteam .mcrow .mpick.none { filter:none; box-shadow:none; }

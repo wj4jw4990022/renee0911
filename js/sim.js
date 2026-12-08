@@ -916,14 +916,12 @@ function openMission(o, keep){
       </div>
     </div>
     ${o.until && etaEnd > o.until ? `<div class="mlate cr f14">${IC('時間', 2)}<b>大約 ${etaEnd - S.day} 個月後才輪到，會趕不上期限</b></div>` : ''}
-    <div class="pb ns ofc mteam"><div class="msec f14 mu">出發</div>
+    <div class="pb ns ofc mteam">
     <div class="mparty">
-      <div class="pb mslot me">${who(h)}<div><div class="mnm"><b class="f22">${esc(h.name)}</b><span class="num"${TIPA('戰力')}>${IC('戰力', 2)}<b>${Math.round(power(h))}</b></span></div><div class="mst">${st.map(([c, t]) => `<span class="pb ns mchip"${TIPA(stIc(t), stTx(t), '他現在的狀況')}>${IC(stIc(t), 2)}<b class="${c === 'r' ? 'cr' : c === 'o' ? 'co' : c === 'g' ? 'cg' : ''}">${esc(stTx(t))}</b></span>`).join('')}</div><div class="pb ns mbub f16">「${esc(fear)}」</div></div></div>
-      ${!showComp ? `<div class="mslot e f16 mu">一個人去</div>`
-        : cn ? `<div class="pb mslot g">${who(cn)}<div><b class="f22">${esc(cn.name)}</b><span class="num s cg"${TIPA('戰力', '同伴', cTip(cn) + '。回來要休息 ' + COMP_CD + ' 個月才能再帶')}>${IC('戰力', 2)}<b>${cTag(cn)}</b></span>${compCost(cn) ? `<span class="num s"${TIPA('金幣', '傭金', '出發時付給' + cn.name)}>${IC('金幣', 2)}<b>${fmt(compCost(cn))}</b></span>` : ''}</div><button class="pb ns mrm" data-cmp="" aria-label="拿掉同伴">${IC('刪除', 2)}</button></div>`
-        : `<div class="mslot e"${TIPA('一起出任務', '同伴', '同伴越強越好打，但同伴也可能受傷')}>${IC('加號', 3)}<span class="f16 mu">選同伴${comps.length ? '（點下面一位）' : ''}</span></div>`}
+      <div class="pb mslot me">${who(h)}<div><div class="mnm"><b class="f22">${esc(h.name)}</b><span class="num"${TIPA('戰力')}>${IC('戰力', 2)}<b>${Math.round(power(h))}</b></span><div class="mbub2">${esc(fear)}</div></div><div class="mst">${st.map(([c, t]) => `<span class="pb ns mchip"${TIPA(stIc(t), stTx(t), '他現在的狀況')}>${IC(stIc(t), 2)}<b class="${c === 'r' ? 'cr' : c === 'o' ? 'co' : c === 'g' ? 'cg' : ''}">${esc(stTx(t))}</b></span>`).join('')}</div></div></div>
+      ${!showComp ? `<div class="msolo f14 mu">這件一個人去</div>` : ''}
     </div>
-    ${showComp ? (comps.length || cools.length ? `<div class="mpicks">${comps.map(n => `<button class="pb mpick${mComp === n.id ? ' g' : ''}" data-cmp="${mComp === n.id ? '' : n.id}">${who(n, 's')}<span><b class="f16">${esc(n.name)}</b><b class="f16 cg">${cTag(n)}</b>${compCost(n) ? `<span class="num s">${IC('金幣', 1)}<b class="f14">${fmt(compCost(n))}</b></span>` : ''}</span></button>`).join('')}${cools.map(n => `<button class="pb mpick" disabled>${who(n, 's')}<span><b class="f16">${esc(n.name)}</b><b class="f14 mu">休息中，再 ${compCdLeft(n)} 月</b></span></button>`).join('')}</div>`
+    ${showComp ? (comps.length || cools.length ? `<div class="mcrow"><span class="f14 mu">同伴</span><div class="mpicks">${comps.map(n => `<button class="pb mpick${mComp === n.id ? ' g' : ''}" data-cmp="${n.id}">${who(n, 's')}<span><b class="f16">${esc(n.name)}</b><b class="f16 cg">${cTag(n)}</b>${compCost(n) ? `<span class="num s">${IC('金幣', 1)}<b class="f14">${fmt(compCost(n))}</b></span>` : ''}</span></button>`).join('')}${cools.map(n => `<button class="pb mpick" disabled>${who(n, 's')}<span><b class="f16">${esc(n.name)}</b><b class="f14 mu">休息中，再 ${compCdLeft(n)} 月</b></span></button>`).join('')}<button class="pb mpick none${!mComp ? ' g' : ''}" data-cmp="">不帶</button></div></div>`
       : `<div class="f14 mu">交情到「朋友」以上的人，才願意陪著出任務</div>`) : ''}
     ${teamPicker(o)}</div>
     <button class="pb au mgo" id="mGo" ${S.queue.length >= Q_MAX ? 'disabled' : ''}>${IC('排程', 2)}<b>${S.queue.length >= Q_MAX ? '排程滿了' : '排進排程'}</b></button>
