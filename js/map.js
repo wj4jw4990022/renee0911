@@ -2483,6 +2483,7 @@ function bubbleTick(now){ const h = H(); if (!h) return;
   if (BUB.h !== h) { BUB.h = h; BUB.q = []; BUB.cur = null; }   // 換了一代勇者，上一代的話不要接著冒出來
   if (BUB.cur && (BUB.cur.until < now || BUB.cur.until - now > 3600)) BUB.cur = null;   // 時間到，或時間對不上（例如分頁被暫停過）就收掉
   { const q = S.q, qt = q && !offline && !q.text.startsWith('（') ? (typeof qIntro === 'function' && qIntro(q) ? (now - QI.t < 450 ? '！' : QI.line) : q.text) : null;   // v20.83：先「！」、再開場一句，選項出來時換成問題   // v20.80（開發者 12/7「頭上的對話泡泡要一直留著，等玩家選完才消失」）：他問你話時，那句話一直掛在頭上
+    if (qt && qt === q.text) { BUB.q = BUB.q.filter(t => t !== q.text); BUB.cur = null; return; }   // v20.86（開發者 12/8「要」）：說話框出來後，頭上不再重複同一句
     if (qt) { BUB.q = BUB.q.filter(t => t !== q.text); BUB.cur = { t:qt, until:now + 3500, pin:1 }; return; }
     if (BUB.cur && BUB.cur.pin) BUB.cur = null; }
   if (!BUB.cur && BUB.q.length) BUB.cur = { t:BUB.q.shift(), until:now + 3500 }; }
