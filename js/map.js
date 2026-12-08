@@ -2741,7 +2741,46 @@ function pipCap(h, c){ const n = h.name, p = h.married && h.partner && npc(h.par
 // v20.85（開發者 12/8「勇者的動畫不用小窗，完全都採用大螢幕執行，就跟現在勇者走來走去是一樣的」）：他在屋裡／據點／回老家……整個畫面換成那個場景
 // 換場景時先暗下來再亮起來（約半秒）；場景上下空出來的地方用場景最上面、最下面那排的顏色補滿
 const PIPF = { c:null, t0:0, out:null, last:null, col:{} }, PIPF_MS = 260;
+// v20.86（開發者 12/8 選 A「剖面小屋」，「新圖要維持目前同畫風，邊框兩格粗」）：屋內大畫面外面包一間切開的房子：屋頂、煙囪、閣樓窗、天空、草地
+// 用村子房子同一套畫法（bldPainter）；村子的房子描一格邊，這裡再往內多描一圈＝兩格
+const SHELL_W = 118, SHELL_H = 99, SHELL_RX = 9, SHELL_RY = 40;   // 房間（100×54）在外殼裡的位置
+function shellOf(h, c){ const k = c.k === 'ep' ? (c.room || 'home') : c.k;
+  if (['sleep', 'home', 'meal', 'bath', 'read'].includes(k)) return h.house ? { roof:'#c0563f', wall:'#f0d4a8', t:'wood', ch:1 } : { roof:'#7a7a8a', wall:'#c8b090', t:'plaster', ch:1 };
+  if (['tavern', 'tmeal', 'arm'].includes(k)) return { roof:'#3a4a6a', wall:'#5a86b8', t:'wood', ch:1 };
+  if (['clinic', 'trial'].includes(k)) return { roof:'#5a9a5a', wall:'#f4f0e6', t:'plaster' };
+  if (k === 'office') return { roof:'#c99a2e', wall:'#e8d2a0', t:'plaster' };
+  if (k === 'post') return { roof:'#7a4a32', wall:'#a8784a', t:'wood', ch:1 };
+  return null; }   // 露天（營地、暗巷）、地下、王都晚宴、回老家、私人行程：照舊
+BLD_ART.pipShell = (P, o) => { const { W } = P, rx = SHELL_RX, ry = SHELL_RY, eave = 34;
+  if (o.ch) P.chimney(W - 30, 1, 7, 16, '#9a6a54');
+  P.wall(3, eave + 1, W - 4, SHELL_H - 4, o.wall, o.t); P.base(2, W - 3, SHELL_H - 1, 3);
+  P.roof(0, W - 1, 5, eave, o.roof, { top:.2 });
+  P.win(Math.round(W / 2) - 4, 17, 8, 8, '#6a4428', { sill:false });   // 閣樓小窗（晚上會亮）
+  P.rect(rx - 2, ry - 2, rx + 101, ry + 55, BLD_INK);   // 切開的地方：房間外面一圈兩格粗的墨色框
+  const G = P.G, edge = [];   // 外圍再往內描一圈：加上村子那一圈，邊框兩格粗
+  for (let y = 0; y < SHELL_H; y++) for (let x = 0; x < W; x++) if (G[y][x] && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => !(G[y + b] && G[y + b][x + a]))) edge.push([x, y]);
+  edge.forEach(([x, y]) => P.set(x, y, BLD_INK)); };
+function pipNightA(){ const hr = hourOf(); let a = 0; if (hr < 7.5) a = (7.5 - hr) / 1.5 * .35; if (hr >= 18) a = Math.max(a, Math.min(1, (hr - 18) / 2.5) * (hr > 28.5 ? Math.max(.4, (30 - hr) / 1.5) : 1) * .5); return a; }
+function pipShellScene(h, now, c, o, t0, bot){
+  const k = Math.min(360 / 116, (bot - t0) / (SHELL_H + 14)); if (k < 2.2) return false;   // 太矮（面板打開）就照舊只畫屋內
+  const hr = hourOf(), mode = hr >= 23 || hr < 6 ? 'late' : hr >= 18.5 ? 'night' : 'day', cv = bldCanvas('pipShell', SHELL_W, SHELL_H, mode, o);
+  const w = cv.width * k, hh = cv.height * k, X = Math.round(180 - w / 2), Y = Math.round(t0 + (bot - t0 - hh) * .6), gy = Y + hh - Math.round(2 * k), q = Math.max(1, Math.round(k));
+  ctx.save(); ctx.imageSmoothingEnabled = false;
+  const g = ctx.createLinearGradient(0, 0, 0, gy); g.addColorStop(0, VC.sky0); g.addColorStop(1, VC.sky1); ctx.fillStyle = g; ctx.fillRect(0, 0, 360, gy);   // 天空（村子的顏色）
+  ctx.fillStyle = VC.mt; for (let x = 0; x < 360; x += q) { const m = Math.round((10 + 6 * Math.sin(x / 37) + 4 * Math.sin(x / 13 + 1)) * k / q) * q; ctx.fillRect(x, gy - m, q, m); }   // 遠山
+  ctx.fillStyle = VC.g; ctx.fillRect(0, gy, 360, SH - gy); ctx.fillStyle = VC.gd; ctx.fillRect(0, gy, 360, q);   // 草地
+  for (let i = 0; i < 46; i++) { ctx.fillStyle = i % 3 ? VC.g2 : VC.gd; ctx.fillRect(Math.round(((i * 89) % 360) / q) * q, gy + 2 * q + Math.round(((i * 47) % Math.max(1, SH - gy)) / q) * q, q, q); }
+  ctx.drawImage(cv, X, Y, w, hh);
+  const na = pipNightA(); if (na > 0) { ctx.fillStyle = `rgba(10,16,40,${na})`; ctx.fillRect(0, 0, 360, SH);
+    ctx.globalAlpha = Math.min(1, na * 2); ctx.fillStyle = '#fff6d0'; for (let i = 0; i < 26; i++) { const sy = (i * 53) % Math.max(1, Y - 10); if (((now / 700 | 0) + i) % 7) ctx.fillRect(Math.round(((i * 97) % 360) / q) * q, Math.round(sy / q) * q, q, q); }
+    if (cv.lit) { ctx.globalAlpha = Math.min(1, na * 2.6); ctx.drawImage(cv.lit, X, Y, w, hh); } ctx.globalAlpha = 1; }
+  if (o.ch) { const ph = now / 900; for (let i = 0; i < 3; i++) { const t = (ph + i / 3) % 1, cx = X + (SHELL_W - 26 + 1) * k + Math.sin(t * 5 + i) * 2 * k, cy = Y + (1 - t * 12) * k; ctx.globalAlpha = .6 * (1 - t); ctx.fillStyle = '#e8e8ee'; ctx.fillRect(Math.round(cx / q) * q, Math.round(cy / q) * q, 3 * q, 3 * q); } ctx.globalAlpha = 1; }   // 煙囪冒煙
+  const rx = X + (SHELL_RX + 1) * k, ry = Y + (SHELL_RY + 1) * k;
+  ctx.beginPath(); ctx.rect(Math.round(rx), Math.round(ry), Math.round(100 * k), Math.round(54 * k)); ctx.clip(); ctx.translate(Math.round(rx), Math.round(ry)); ctx.scale(k, k);
+  try { (PIP_DRAW[c.k] || PIP_DRAW.home)(h, now, c); } catch (e) { if (!scnErr++) console.error(e); }
+  ctx.restore(); return true; }
 function pipScene(h, now, c, a){
+  { const o = shellOf(h, c); if (o) { const { top, bot } = fullBox(); if (pipShellScene(h, now, c, o, top, bot)) return; } }
   const { top:t0, bot } = fullBox(), k = Math.max(2, Math.min(3.6, (bot - t0) / 54)), top = Math.round(Math.max(t0, (t0 + bot - 54 * k) / 2)), x0 = Math.round(180 - 50 * k);
   ctx.save(); ctx.fillStyle = '#1a1424'; ctx.fillRect(0, 0, 360, SH);
   ctx.save(); ctx.beginPath(); ctx.rect(x0, top, 100 * k, 54 * k); ctx.clip(); ctx.translate(x0, top); ctx.scale(k, k);
