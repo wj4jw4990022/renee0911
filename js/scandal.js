@@ -208,10 +208,13 @@ function scCluesHTML(d, h){ return `<div class="scC"><b>你打聽到的</b>${scC
 // 他開口第一句：照他的態度（慚愧／喊冤／不在乎），被抹黑的話說他那天在哪
 function scOpen(d, h){ if (d.leak) return '……老闆，對不起，又上新聞了。這次壓不住了。'; const { s, v } = scStory(d, h);
   return scFill(d.fake ? s.fake : d.att === 'unfair' ? s.unfair : d.att === 'shrug' ? s.shrug : s.sorry, v); }
-// 劇場：先問清楚（一輪四句），他怎麼回看是不是被抹黑、信任、態度
+// 劇場：先問清楚（兩輪，各四句），他怎麼回看是不是被抹黑、信任、態度
 function scEvent(d, h){ const { s, v } = scStory(d, h), f = t => scFill(t, v), tell = d.att === 'sorry' || h.trust >= 60;
   const ask = d.fake ? f(s.alibi) : tell ? f(s.truth) : f(s.dodge);
   const isIt = d.fake ? '假的！全部都是假的！……你相信我吧？' : d.att === 'sorry' ? '……大部分是真的。' : d.att === 'shrug' ? '是真的啊。可是沒有報紙寫得那麼誇張。' : f(s.half);
   const care = hx(h, 'E') >= .6 ? '……我一直在想，大家現在都怎麼看我。走在路上都不敢抬頭。' : h.trust >= 60 ? '有你問這句，我就還好。' : '還好啦。只是出門要戴帽子。';
   return { n:'醜聞上報', open:[scOpen(d, h)], tone:{}, rounds:[{ you:[{ a:'追問', t:'先別急，從頭講，那天到底怎麼了？' }, { a:'務實', t:'報上寫的，是真的嗎？' }, { a:'關心', t:'先不管報紙，你還好嗎？' }, { a:'開玩笑', t:f(s.joke) }],
-    him:[[{ c:'', t:ask, fx:'' }], [{ c:'', t:isIt, fx:'' }], [{ c:'', t:care, fx:'' }], [{ c:'', t:f(s.jokeR), fx:'' }]] }], end:[] }; }
+    him:[[{ c:'', t:ask, fx:'' }], [{ c:'', t:isIt, fx:'' }], [{ c:'', t:care, fx:'' }], [{ c:'', t:f(s.jokeR), fx:'' }]] },
+    { you:[{ a:'一起感受', t:'被寫成這樣，一定很難受吧。' }, { a:'嚴格', t:'不管真假，以後在外面要小心。' }, { a:'追問', t:'你覺得，是誰去跟報社講的？' }, { a:'務實', t:'我們先想好，別人問起來要怎麼說。' }],   // v20.98：大事至少三來回——多問一輪才做決定
+    him:[[{ c:'', t:hx(h, 'E') >= .6 ? '（點頭，眼眶紅）……嗯。謝謝你沒有先罵我。' : '難受是有一點。可是你這樣說，我好多了。', fx:'' }], [{ c:'', t:d.fake ? '我又沒做！……好啦，我會小心。小心不要被亂寫。' : '……好。我知道了。', fx:'' }],
+      [{ c:'', t:d.fake ? '我想到一個人。可是沒有證據，我不想亂說。' : '……沒有人去講。是我自己做的，被看到了。', fx:'' }], [{ c:'', t:d.fake ? '就說是假的。因為就是假的。' : d.att === 'sorry' ? '就說我錯了。我不想再編別的話。' : '就說……沒那麼誇張。這樣可以嗎？', fx:'' }]] }], end:[] }; }

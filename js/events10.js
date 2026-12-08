@@ -162,7 +162,7 @@ function poachTick(h){ const P = S.poach;
     const k = W.includes('money') ? 'money' : W[0], r = POACH_WHY[k][1]; S.poachY = curY();
     if (h.trust >= 85) { adj('trust', 3); ev('good', '挖角', `${h.name}說：「${r}的人來找我，我回絕了。」`); return; }
     S.poach = { k, W, r, st:0, at:S.day + ri(1, 2) }; ev('warn', '挖角', `${h.name}：「${r}的人今天請我喝酒。」`); if ((S.office.intel || 0) >= 4) ev('warn', '情報', `情報站：${r}在找${h.name}談`); return; }
-  if (P.st === 0 && S.day >= P.at && !offline && !S.agOut && !$('mission').classList.contains('on') && h.act !== 'mission') { P.st = 1; if (typeof bigPre === 'function') bigPre(14, { v:{ 人:P.r } }, poachPop, 1); else poachPop(); return; }   // v19.15：先演劇場再開條件
+  if (P.st === 0 && S.day >= P.at && !offline && !S.agOut && !$('mission').classList.contains('on') && h.act !== 'mission') { P.st = 1; if (typeof bigPre === 'function') bigPre(14, { v:{ 人:P.r } }, poachPop, 2); else poachPop(); return; }   // v19.15：先演劇場再開條件
   if (P.st === 2 && S.day >= P.at) { S.poach = null; const r = S.rivals.find(x => x.n === P.r);
     if (P.stay) { adj('trust', 6); remember('stayed', { r:P.r }); ev('good', '挖角', `${h.name}：「我想了想，還是留下來。」`); if (!offline) say(pickS(['我留下來。但你答應的要做到喔', '……我還是想跟你一起走下去'])); }
     else { if (r) r.fame += 40; S.exHero = { n:h.name, r:P.r }; die(`被${P.r}挖角，跳槽了`, 'left'); } } }

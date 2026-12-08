@@ -48,7 +48,13 @@ function bigTick(){ if (!S || !S.bigQ || !S.bigQ.length || DR || S.agOut) return
   const x = S.bigQ.shift(); bigOpen(x.no, x.ctx); }
 // ---------- 劇場畫面 ----------
 let DR = null;
+// v20.98（12/8 說法標籤第三層，開發者「依推薦」）：哪個個性吃哪一套說法——每種喜歡兩套、討厭一套；副個性算一半
+// 說對：信任 +2、心情 +1，頭上換愛心；說錯：信任 −1、心情 −2，頭上換怒氣、他那句前面變「（臉一沉）」
+const STYLE_LIKE = { brave:[['務實', '嚴格'], '關心'], careful:[['務實', '關心'], '開玩笑'], hot:[['一起感受', '開玩笑'], '務實'], calm:[['務實', '追問'], '一起感受'], curious:[['追問', '開玩笑'], '嚴格'], loyal:[['關心', '嚴格'], '追問'], proud:[['一起感受', '嚴格'], '開玩笑'], rash:[['務實', '開玩笑'], '追問'] };
+function styleHit(h, a){ if (!h || !a) return 0; const f = (k, w) => { const L = STYLE_LIKE[k]; return !L ? 0 : L[0].includes(a) ? w : L[1] === a ? -w : 0; };
+  return f(h.trait, 1) + (h.trait2 && h.trait2 !== h.trait ? f(h.trait2, .5) : 0); }
 function bigOpen(no, ctx = {}){ const E = BIGT[no], h = H(); if (!E || DR) return; S.bigSeen = S.bigSeen || {};
+  if (ctx.fin) ctx.pre = Math.min(ctx.pre || 0, E.rounds.length);   // v20.98：先演的輪數不能比寫好的多，不然演完就直接關掉、沒做決定
   S.bigSeen[no] = S.day; DR = { no, E, ctx, r:0, step:'open', paused:S.paused }; S.paused = true;
   DR.id = S.bigN = (S.bigN || 0) + 1; S.msgs.push({ k:'big', t:E.n.replace(/（.*?）/g, ''), id:DR.id, d:S.day, hr:Math.round(hourOf() * 6) / 6, loc:'事務所' });   // v19.36（定案草圖 07-03）：大事在紀錄裡收成一張卡
   let op = null; if (E.openBy && ctx.by && E.openBy[ctx.by]) op = E.openBy[ctx.by];
@@ -72,13 +78,16 @@ function thDraw(){ const c = $('thCv'); if (!c || !DR) return; const h = H(), W 
     [x0 + 12, x0 + 20, x0 + w - 21, x0 + w - 13].forEach(x => g.fillRect(x, CY + hh / 2 - 1, 2, 2)); }
   try { const y = CY + 3; g.drawImage(kenCanvas(ME_LOOK, 'idle', 0, 'normal'), KEN_OX, KEN_OY + 1, 16, 16, 58, y, 32, 32);
     g.save(); g.translate(122, y); g.scale(-1, 1); g.drawImage(kenCanvas(h, 'idle', 0, exprOf(h)), KEN_OX, KEN_OY + 1, 16, 16, 0, 0, 32, 32); g.restore();
-    const nm = EMO_OF[exprOf(h)] || EMO_OF.normal, s = nm && emoStrip(nm), bx2 = 96, by2 = CY - 21;   // 他頭上的說話圖示（白框、粗外框、下面尖角）
+    const nm = EMO_OF[DR.emo || exprOf(h)] || EMO_OF.normal, s = nm && emoStrip(nm), bx2 = 96, by2 = CY - 21;   // 他頭上的說話圖示（白框、粗外框、下面尖角）
     g.fillStyle = '#3f2631'; g.fillRect(bx2, by2, 22, 18); g.fillRect(bx2 + 3, by2 + 18, 4, 3); g.fillStyle = '#fff'; g.fillRect(bx2 + 1.5, by2 + 1.5, 19, 15); g.fillRect(bx2 + 4, by2 + 16, 2, 2.5);
-    if (s) { const i = s.e.n > 1 ? ART_STILL(s) : 0; g.drawImage(s.cv, i * s.e.w, 0, s.e.w, s.e.h, bx2 + 11 - s.e.w / 2, by2 + 9 - s.e.h / 2, s.e.w, s.e.h); } else { g.fillStyle = '#3f2631'; [6, 10, 14].forEach(x => g.fillRect(bx2 + x, by2 + 8, 2, 2)); } } catch (e) {} }
+    if (s) { const i = s.e.n > 1 ? ART_STILL(s) : 0; g.drawImage(s.cv, i * s.e.w, 0, s.e.w, s.e.h, bx2 + 11 - s.e.w / 2, by2 + 9 - s.e.h / 2, s.e.w, s.e.h); } else { g.fillStyle = '#3f2631'; [6, 10, 14].forEach(x => g.fillRect(bx2 + x, by2 + 8, 2, 2)); }
+    if (DR.emo) { const R = (x, y, w, hh, col) => { g.fillStyle = col; g.fillRect(x, y, w, hh); };   // v20.98：說對旁邊冒小愛心、說錯冒怒氣（外框兩格）
+      if (DR.emo === 'love') [[124, CY - 22], [130, CY - 34], [90, CY - 30]].forEach(([x, y]) => { R(x - 2, y - 2, 11, 10, '#3f2631'); R(x, y, 3, 2, '#e8506a'); R(x + 4, y, 3, 2, '#e8506a'); R(x, y + 2, 7, 2, '#e8506a'); R(x + 1, y + 4, 5, 1, '#e8506a'); R(x + 2, y + 5, 3, 1, '#e8506a'); R(x + 1, y, 1, 1, '#ffd0d8'); });
+      else [[124, CY - 24], [88, CY - 28]].forEach(([x, y]) => { R(x - 2, y - 2, 10, 10, '#3f2631'); [[0, 0], [4, 0], [0, 4], [4, 4], [2, 2]].forEach(([a, b]) => R(x + a, y + b, 2, 2, '#e83a3a')); }); } } catch (e) {} }
 // 他說一句：下方字幕（名字＋他現在怎樣），點一下換下一句
 function thSay(t, next){ const h = H(); addMsg('hero', t.replace(/（.*?）/g, '').trim() || t);
   $('thOpts').innerHTML = ''; $('thSub').innerHTML = `<div class="thN"><b>${esc(h.name)}</b><small>${esc(trustTxt(h).replace(h.name, '').replace(/^覺得/, ''))}・${esc(moodTxt(h))}</small></div><div class="thL">${esc(t)}</div><div class="thTap">點一下繼續 ▾</div>`;
-  $('thSub').onclick = () => { $('thSub').onclick = null; thDraw(); next(); }; }
+  $('thSub').onclick = () => { $('thSub').onclick = null; if (DR) DR.emo = null; thDraw(); next(); }; }
 function thRound(){ if (DR.ctx.fin && DR.r >= (DR.ctx.pre || 0)) return thFin(); const R = DR.E.rounds[DR.r]; if (!R) return thEnd();
   $('thSub').onclick = null; $('thSub').querySelector('.thTap') && ($('thSub').querySelector('.thTap').textContent = '');
   let k1 = 0; $('thOpts').innerHTML = R.you.map((y, i) => !optOk(y.t, DR.ctx) ? '' : `<button class="thO" data-o="${i}" data-k="${k1++}">${y.a ? `<small>${esc(y.a)}</small>` : ''}<span>${esc(optTx(bigFill(y.t, DR.ctx))[0])}</span></button>`).join('') + `<button class="thO2" data-o="-1">（不說話）</button>`;   // v19.39（定案草圖 01-01 大事）：每個選項上面一行小字寫是哪種說法，第一個金色
@@ -86,8 +95,11 @@ function thRound(){ if (DR.ctx.fin && DR.r >= (DR.ctx.pre || 0)) return thFin();
     if (i < 0) { addMsg('me', '（不說話）'); adj('mood', -1); DR.r++; return thSay(pick(['（等了一下）……好吧。', '（看著你）……你不說話喔。', '……嗯。']), thRound); }
     const you = bigFill(R.you[i].t, DR.ctx), yo = optTx(you); addMsg('me', yo[0]); if (yo[1]) toast(yo[1]);
     const br = pickBr(R.him[i] || R.him[R.him.length - 1], DR.ctx); DR.r++;
-    if (!br || !br.t) return thRound();
-    bigFx(br.fx, DR.ctx, yo[0]); thSay(bigFill(br.t, DR.ctx), thRound); }); }
+    const sh = styleHit(H(), R.you[i].a); DR.emo = sh > 0 ? 'love' : sh < 0 ? 'angry' : null;   // v20.98：說法對不對他的胃口
+    if (sh > 0) { adj('trust', 2 * sh); adj('mood', sh); } else if (sh < 0) { adj('trust', sh); adj('mood', 2 * sh); }
+    thDraw(); if (!br || !br.t) return thRound();
+    bigFx(br.fx, DR.ctx, yo[0]); let t = bigFill(br.t, DR.ctx); if (sh < 0) t = '（臉一沉）' + t.replace(/^（.*?）/, '');
+    thSay(t, thRound); }); }
 function thEnd(){ const E = DR.E, ok = E.end.filter(e => !e.c || condScore(e.c, DR.ctx) > 0 || /很高/.test(e.c) && DR.ctx.flags && DR.ctx.flags.includes(e.c));
   const e = ok.length ? pick(ok.filter(x => !x.c).length && chance(.6) ? ok.filter(x => !x.c) : ok) : null;
   if (e && e.t) thSay(bigFill(e.t, DR.ctx), bigClose); else bigClose(); }
@@ -105,15 +117,16 @@ function thFin(){ const F = DR.ctx.fin, h = H();
       if (nw && nw.t) thSay(nw.t, bigClose); else bigClose(); }); };
   const t = q.text.replace(/^（|）$/g, ''); if (t && !DR.said) { DR.said = 1; thSay(t, go); } else go(); }
 // 舊問答 → 劇場：key 對到哪一種大事、先演幾輪台詞
-const TALK_OF = { cut:[4, 1], retire:[5, 1], job:[7, 1], reveal:[15, 0], rvPoach:[14, 1], love:[20, 1], propose:[21, 1], family:[22, 0], scandal:[25, 1] };
+const TALK_OF = { cut:[4, 2], retire:[5, 2], job:[7, 2], reveal:[15, 2], rvPoach:[14, 2], love:[20, 2], propose:[21, 2], family:[22, 2], scandal:[25, 2] };   // v20.98（12/8 開發者「依建議」大事至少三來回）：先聊兩輪再做決定
 function bigAsk(q){ const m = TALK_OF[q.key]; if (!m || DR || offline || S.agOut || !BIGT[m[0]]) return false;
-  if (q.key === 'scandal' && typeof scEvent === 'function' && q.data && q.data.si != null) { const h = H(); BIGT.sc = scEvent(q.data, h); bigOpen('sc', { fin:{ q }, pre:1, v:{}, flags:[] }); if (!DR) return false;   // v20.54：醜聞先看報紙，他的話照這則醜聞講
+  if (q.key === 'scandal' && typeof scEvent === 'function' && q.data && q.data.si != null) { const h = H(); BIGT.sc = scEvent(q.data, h); bigOpen('sc', { fin:{ q }, pre:2, v:{}, flags:[] }); if (!DR) return false;   // v20.54：醜聞先看報紙，他的話照這則醜聞講
     DR.said = 1; const nw = document.createElement('div'); nw.className = 'scOv'; nw.innerHTML = scNewsHTML(q.data, h) + '<div class="scTap">點一下聽他怎麼說 ▾</div>'; nw.onclick = () => nw.remove(); $('thea').appendChild(nw); return true; }
   const nn = id => ((S.npcs || []).find(n => n.id === id) || {}).name, d = q.data || {}, v = {};
   if (d.id && nn(d.id)) v.人 = nn(d.id);
+  if (q.key === 'reveal') { const h = H(), GW = { seiko:'到處玩，錢花在想花的地方', etf:'存錢買一間自己的房子', slash:'自由自在，不被誰綁住', cert:'拿到王國騎士團的認證', health:'平安存夠錢，回鄉下種田', filial:'讓老家的爸媽過好日子', shop:'開一間自己的店' }; v.真正的目標 = GW[h.goal] || '過自己的日子'; v.說出口的目標 = GW[h.said] || '當最強的勇者'; }   // v20.98：說謊被拆穿多演兩輪，台詞要填他真正想要的
   bigOpen(m[0], { fin:{ q }, pre:m[1], v, flags:q.key === 'reveal' ? ['你找他'] : [] }); return !!DR; }
 // 活動前先演一段（武鬥大會報名、挖角、告別），演完打開那一頁
-function bigPre(no, ctx, page, pre = 1){ if (DR || offline || S.agOut || !BIGT[no]) { page(); return; } bigOpen(no, Object.assign({}, ctx, { fin:{ page }, pre })); if (!DR) page(); }
+function bigPre(no, ctx, page, pre = 2){ if (DR || offline || S.agOut || !BIGT[no]) { page(); return; } bigOpen(no, Object.assign({}, ctx, { fin:{ page }, pre })); if (!DR) page(); }
 function bigClose(){ const d = $('thea'); if (d) d.remove(); $('app').classList.remove('drama'); const af = DR && DR.after; if (DR) S.paused = DR.paused; DR = null; renderAll(); if (af) af(); }
 // ---------- 約定本（I8）：答應他的事、剩多久、做到沒 ----------
 function promiseAdd(t, ctx){ const h = H(), k = /放假|休息|休假|躺/.test(t) ? 'rest' : /陪|喝|吃|一起/.test(t) ? 'company' : 'other';

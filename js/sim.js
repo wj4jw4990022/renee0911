@@ -1535,7 +1535,7 @@ function seasonTick(){
   if (mo === 7 && tourYear(curY()) && h.lv >= 3 && !offline) {
     const fee = 100 + rkx() * 100, bet = Math.max(100, Math.min(1000, Math.round(S.gold * .2 / 100) * 100));
     if (tWants(h)) say(L('tWant')); else if (tHates(h)) say(L('tNo'));
-    if (typeof tourRegPop === 'function') { if (typeof bigPre === 'function') bigPre(9, { v:{ 勁敵:(npc('rival') || {}).name || '金獅的勇者' } }, () => tourRegPop(fee), 0); else tourRegPop(fee); } else ask('tReg', `（四年一度的武鬥大會開放報名了。報名費 ${fmt(fee)}，冠軍有 ${fmt(600 + rkx() * 400)} 金獎金和大量名聲）`, [`幫${pron(h)}報名（${fmt(fee)}）`, `報名，再押 ${fmt(bet)} 金賭${pron(h)}奪冠（4 倍）`, '今年不參加'], { fee, bet }, 3);
+    if (typeof tourRegPop === 'function') { if (typeof bigPre === 'function') bigPre(9, { v:{ 勁敵:(npc('rival') || {}).name || '金獅的勇者' } }, () => tourRegPop(fee), 2); else tourRegPop(fee); } else ask('tReg', `（四年一度的武鬥大會開放報名了。報名費 ${fmt(fee)}，冠軍有 ${fmt(600 + rkx() * 400)} 金獎金和大量名聲）`, [`幫${pron(h)}報名（${fmt(fee)}）`, `報名，再押 ${fmt(bet)} 金賭${pron(h)}奪冠（4 倍）`, '今年不參加'], { fee, bet }, 3);
   }
   if (mo === 8 && S.tour && S.tour.y === curY() && !offline) ev('warn', '武鬥大會', `下個月就是武鬥大會，${h.name}會留在村裡準備，排程上的長任務會延後`);
   if (mo === 9 && S.tour && S.tour.y === curY()) {
@@ -2460,7 +2460,7 @@ function openEnd(){
   const h = H();
   if (typeof DR !== 'undefined' && DR) { DR.after = openEnd; return; }   // v19.15：劇場還在演（例如剛答應退休），演完再出結束畫面
   S.paused = true;
-  if (h.act === 'retired' && !h.bye && typeof bigPre === 'function') { h.bye = 1; bigPre(27, {}, openEnd, 1); return; }   // v19.15：退休先來說再見
+  if (h.act === 'retired' && !h.bye && typeof bigPre === 'function') { h.bye = 1; bigPre(27, {}, openEnd, 2); return; }   // v19.15：退休先來說再見
   const title = { dead:'戰死', retired:'安穩退休', left:'離開' }[h.act] || '結束';
   const tag = h.bossKill ? '傳奇勇者' : title;
   const rg = regrets(h), happy = happyOf(rg);
