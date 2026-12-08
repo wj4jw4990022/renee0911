@@ -2189,3 +2189,20 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 @keyframes thInCard { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
 @keyframes thOut { to { opacity:0; } }
 
+/* v21.01（開發者 12/8「選單內的所有文字都改成訊息列裡的對話文字大小」「然後粗體字」，看草圖依建議選乙）：
+   面板內文一律 14px（跟訊息列對話一樣）、全部粗體；最上面的標題、分頁按鈕大小照舊（也改粗體） */
+#app #shB, #app #shB * { font-size:14px !important; }
+#app #sheet, #app #sheet * { font-weight:700 !important; }
+#app #shB.sm > * { zoom:1 !important; }
+/* v21.01（開發者 12/8「出發這一頁排版跟字體明顯大很多，空白處很多」）：字改 14 後重排——同伴一排兩個（原本四個，字一大就擠成直的）、勇者那格矮一點 */
+:is(#mission, #mIn) .mpicks { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
+:is(#mission, #mIn) .mpick { align-items:center; }
+:is(#mission, #mIn) .mpick > span:last-child { flex-direction:row; flex-wrap:wrap; align-items:center; column-gap:8px; row-gap:0; }
+:is(#mission, #mIn) .mpick > span:last-child > b:first-child { flex-basis:100%; }
+:is(#mission, #mIn) .mslot { min-height:62px; padding:6px 10px; }
+:is(#mission, #mIn) .mfc { width:44px; height:44px; }
+:is(#mission, #mIn) .mfc.s { width:32px; height:32px; }
+:is(#mission, #mIn) .mparty { gap:8px; }
+#app .sb .csl { width:96px; } #app .sb .csl small { white-space:normal; line-height:1.25; }   /* v21.01：字改 14 後寶箱架左欄放不下，放寬、可換行 */
+#app .sb .qsf { flex-wrap:wrap; row-gap:4px; } #app .sb .qst, #app .sb .qs2 .qkd { padding:0 4px; }   /* v21.01：字改 14 後委託卡底下一排放不下，金額擠出框 → 放不下就換到下一行 */
+#app .sb .csl { width:118px; }   /* v21.01：寶箱架左欄兩行放得下 */
