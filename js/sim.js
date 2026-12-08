@@ -528,7 +528,7 @@ function socialTick(){
   if (k === 'love') ask('love', `老闆……我好像喜歡上${lover.title}${lover.name}了。你覺得我該告白嗎？`, ['去吧！', '專心當勇者', '你自己決定'], { id:lover.id });
   if (k === 'parents') {
     if (!h.partner && h.age >= 24 && chance(.5)) ask('parents', '爸媽又在催婚了，說隔壁的誰誰誰都生第二胎了……', ['你的人生你決定', '那就認真找找看吧', '別理他們'], { t:'marry' });
-    else ask('parents', '爸媽打電話來，叫我別當勇者了，回老家考公職……', ['做你自己想做的事', '聽爸媽的，回去看看', '你自己決定'], { t:'job' });
+    else ask('parents', '爸媽寫信來，叫我別當勇者了，回老家幫忙種田……', ['做你自己想做的事', '聽爸媽的，回去看看', '你自己決定'], { t:'job' });
   }
   if (k === 'meetcute') { const v = S.npcs.filter(n => dateable(n) && n.id !== h.partner).sort((a, b) => compat(h, b) - compat(h, a))[0];
     if (v) { v.aff = clamp(v.aff + 20, 0, 100); ev('good', '邂逅', `${h.name}在祭典上和${v.title}${v.name}聊到很晚`); say(pickS([`${v.name}……好像跟我很合得來`, `今天的祭典，我一直跟${v.name}在一起`])); } }
@@ -634,7 +634,7 @@ const QH = {
     if (i === 0 || i < 0) { h.visit = 4; setAct('visit'); h.alpha = 0; adj('trust', 8); remember('familyOk'); sys(`${h.name}連夜趕回老家`); if (chance(.3)) { ev('bad', '告別', `${h.name}的家人還是走了，但${pron(h)}趕上了最後一面`); adj('mood', -15); logLife('家人過世，趕上了最後一面'); } return; }
     if (i === 1) { if (chance(.5)) { ev('bad', '遺憾', `${h.name}的家人在${pron(h)}趕回去之前就走了`); adj('mood', -30); adj('trust', -10); h.st.forced += 10; remember('familyLate'); logLife('沒能見到家人最後一面'); say('……我沒趕上。如果那天我直接回去就好了'); } else { h.visit = 3; ev('warn', '家書', `${h.name}說做完手上的工作就回老家探望`); } return; }
     adj('trust', -20); adj('mood', -20); h.st.forced += 15; remember('familyNo');
-    if (chance(.5)) { ev('bad', '遺憾', `${h.name}的家人過世了，${pron(h)}沒能回去`); logLife('家人過世時，被經紀人留下來工作'); say('……我永遠不會原諒你'); adj('trust', -15); } else say('……知道了'); },
+    if (chance(.5)) { ev('bad', '遺憾', `${h.name}的家人過世了，${pron(h)}沒能回去`); logLife('家人過世時，被經紀人留下來工作'); say('……我永遠不會原諒你'); adj('trust', -15); } else say('……好。我留下來'); },   // v20.99（12/8 試跑）：原本「……知道了」被換成被罵時的話
   selfTask(i, d){ const h = H(), it = S.queue.find(x => x.id === d.id); if (!it) return;
     if (i !== 1) { it.agreed = 1; h.st.self += 2; if (i >= 0) adj('trust', i === 2 ? 3 : 2); if (i >= 0) say(i === 2 ? L('trusted') : L('thanks')); return; }
     const insist = !heeds() || (dw(h, 'independence') > .6 && chance(.5));
@@ -771,7 +771,7 @@ function drinkPotion(){
 }
 function visitReturn(){
   const h = H(); h.alpha = 1; h.x = GX; h.y = GY; h.tx = GX; h.ty = GY;
-  if (h.goal === 'filial' && h.trust < 50 && (h.parentsYield || 0) >= 2 && chance(.35)) { die('聽從爸媽的期望，回老家考公職，不再當勇者', 'left'); return; }
+  if (h.goal === 'filial' && h.trust < 50 && (h.parentsYield || 0) >= 2 && chance(.35)) { die('聽從爸媽的期望，回老家幫忙種田，不再當勇者', 'left'); return; }
   setAct('rest'); sys(`${h.name}從老家回來了`); say(pickS(['回來了。爸媽還是老樣子', '在家被唸了三天……還是這裡自在']));
 }
 // 口是心非：他說的原型和行為對不上時，你會慢慢發現
@@ -1329,7 +1329,8 @@ function dayEnd(){
   if (h.act !== 'mission') h.tac = 0;   // v19.0：方針只管這一趟
   if (typeof bigQueue === 'function') {   // v19.2：大事對話的時機
     if (h.stress >= 85) bigQueue(3, { cd:12 });
-    { const last = Math.max(h.born, ...Object.values(h.talked || {}).map(Number).filter(x => !isNaN(x))); if (S.day - last >= 8) bigQueue(12, { cd:12 }); }
+    if (h.act === 'visit' || h.jailed) h.awayLast = S.day;   // v20.99（12/8 試跑：回老家兩個月一回來就說很久沒陪）：他不在村子的日子不算
+    { const last = Math.max(h.born, h.awayLast ?? -99, ...Object.values(h.talked || {}).map(Number).filter(x => !isNaN(x))); if (S.day - last >= 8) bigQueue(12, { cd:12 }); }
     if (Math.floor(h.age) === 40 && !S.big28) { S.big28 = 1; bigQueue(28); }
     { const tz = topZ(); if (h.big8z == null) h.big8z = tz; else if (tz > h.big8z) { h.big8z = tz; const fear = hasT(h, 'careful') || hx(h, 'E') >= .65 || h.goal === 'health'; bigQueue(8, { force:1, flags:[fear ? '怕去' : '想去'], v:{ 下一區:ZONES[tz].n, 怪:(typeof ELITE_N !== 'undefined' && ELITE_N[tz]) || '那邊的怪' } }); } }   // v19.15：下一區開了
     { const rv = typeof npc === 'function' && npc('rival'); if (rv && rv.alive && h.lv >= 8 && chance(.03)) bigQueue(24, { cd:36, v:{ 勁敵:rv.name } }); } }   // v19.15：勁敵
@@ -1891,8 +1892,8 @@ const LINES = {
   retireDeny:{ all:['……好吧，再拚一年', '一年，說好的喔', '我的膝蓋說它不同意，但好吧', '……再一年就好', '你最好記得你說過的話'],
     cheer:['好啦好啦，最後衝刺！'], warm:['我懂，事務所需要我'], shy:['……嗯'], blunt:['一年後你再不放人，我自己走'] },
   selfStudy:{ all:['我報名了進修班，這個月不用排我', '我自費去上課，這個月先別找我', '公會開了新課程，我去充電一個月', '技多不壓身，我去進修一下'] },
-  stayHero:{ all:['嗯……我想再當幾年勇者', '我還不想放棄', '回老家考公職？再說吧', '爸媽那邊，我會自己去說', '現在回去，我會後悔一輩子'],
-    cheer:['我要當最紅的勇者再回去！'], warm:['謝謝你支持我的選擇'], shy:['……我會打電話跟他們好好講'], blunt:['我的人生我自己決定'] },
+  stayHero:{ all:['嗯……我想再當幾年勇者', '我還不想放棄', '回老家種田？再說吧', '爸媽那邊，我會自己去說', '現在回去，我會後悔一輩子'],
+    cheer:['我要當最紅的勇者再回去！'], warm:['謝謝你支持我的選擇'], shy:['……我會寫信跟他們好好講'], blunt:['我的人生我自己決定'] },
   noBuy:{ all:['好吧，不買', '嗯，聽起來確實很可疑', '……可是包裝很漂亮耶', '好啦，我不亂喝東西', '你說得對，那攤看起來就怪怪的'] },
   showLike:{ all:['還蠻好玩的！', '原來被大家注意是這種感覺', '有小朋友找我簽名耶', '下次還想再來', '大家都好熱情', '我好像有點喜歡站在台上', '主持人說我很有梗'],
     cheer:['我是不是天生明星？', '台下尖叫聲好大！'], warm:['能讓大家開心，我也很開心'], shy:['……緊張死了，但好像還不錯'], blunt:['哼，也沒那麼難嘛'] },

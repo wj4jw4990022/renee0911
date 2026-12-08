@@ -11,7 +11,7 @@ function varPick(t, ctx){ let s = String(t); const fl = (ctx && ctx.flags) || []
   return s.replace(VLBL, ''); }
 const optOk = (t, ctx) => { const m = String(t).match(/^(快到期|過期了)：/), fl = (ctx && ctx.flags) || []; return !m || fl.includes(m[1]) || !fl.some(f => f === '快到期' || f === '過期了'); };
 function bigFill(t, ctx){ t = varPick(t, ctx); const h = H(), V2 = Object.assign({ 名字:h.name, 叫你:callYou(h), 經紀人:agName(), 事務所:agName() + '事務所', 怪:'那隻怪', 地方:h.zone >= 0 ? ZONES[h.zone].n : '那裡', 格:h.zone >= 0 ? ZONES[h.zone].n : '那一格', 錢:'一筆錢', 人:'那個人', 天:'三', 救他的人:'路過的冒險者' }, (ctx && ctx.v) || {});
-  return String(t).replace(/\{(.+?)\}/g, (m, k) => V2[k] != null ? V2[k] : k); }
+  return String(t).replace(/\{(.+?)\}/g, (m, k) => V2[k] != null ? V2[k] : k).replace(/([\u4e00-\u9fff])[ ]+(?=[\u4e00-\u9fff])/g, '$1'); }   // v20.99（12/8 試跑「剩 一 天」）：中文字中間的空格拿掉（數字旁邊的照留）
 // 條件（▸ 後面那段）：一個詞一個詞看，對上越多越優先；「其他」「平常」是預設
 function condScore(c, ctx){ if (!c) return .5; if (c === '其他' || c === '平常') return .3; const h = H(), fl = (ctx && ctx.flags) || [];
   let n = 0; for (const w0 of c.split(/[、，]/)) { const w = w0.trim(); if (!w) continue; let ok = false;
@@ -50,6 +50,7 @@ function bigTick(){ if (!S || !S.bigQ || !S.bigQ.length || DR || S.agOut) return
 let DR = null;
 // v20.98（12/8 說法標籤第三層，開發者「依推薦」）：哪個個性吃哪一套說法——每種喜歡兩套、討厭一套；副個性算一半
 // 說對：信任 +2、心情 +1，頭上換愛心；說錯：信任 −1、心情 −2，頭上換怒氣、他那句前面變「（臉一沉）」
+const BIG_WARM = [22, 23, 27];   // v20.99：只用溫暖的大事（家裡出事、朋友出事、告別）：說錯不生氣，是受傷
 const STYLE_LIKE = { brave:[['務實', '嚴格'], '關心'], careful:[['務實', '關心'], '開玩笑'], hot:[['一起感受', '開玩笑'], '務實'], calm:[['務實', '追問'], '一起感受'], curious:[['追問', '開玩笑'], '嚴格'], loyal:[['關心', '嚴格'], '追問'], proud:[['一起感受', '嚴格'], '開玩笑'], rash:[['務實', '開玩笑'], '追問'] };
 function styleHit(h, a){ if (!h || !a) return 0; const f = (k, w) => { const L = STYLE_LIKE[k]; return !L ? 0 : L[0].includes(a) ? w : L[1] === a ? -w : 0; };
   return f(h.trait, 1) + (h.trait2 && h.trait2 !== h.trait ? f(h.trait2, .5) : 0); }
@@ -83,7 +84,7 @@ function thDraw(){ const c = $('thCv'); if (!c || !DR) return; const h = H(), W 
     if (s) { const i = s.e.n > 1 ? ART_STILL(s) : 0; g.drawImage(s.cv, i * s.e.w, 0, s.e.w, s.e.h, bx2 + 11 - s.e.w / 2, by2 + 9 - s.e.h / 2, s.e.w, s.e.h); } else { g.fillStyle = '#3f2631'; [6, 10, 14].forEach(x => g.fillRect(bx2 + x, by2 + 8, 2, 2)); }
     if (DR.emo) { const R = (x, y, w, hh, col) => { g.fillStyle = col; g.fillRect(x, y, w, hh); };   // v20.98：說對旁邊冒小愛心、說錯冒怒氣（外框兩格）
       if (DR.emo === 'love') [[124, CY - 22], [130, CY - 34], [90, CY - 30]].forEach(([x, y]) => { R(x - 2, y - 2, 11, 10, '#3f2631'); R(x, y, 3, 2, '#e8506a'); R(x + 4, y, 3, 2, '#e8506a'); R(x, y + 2, 7, 2, '#e8506a'); R(x + 1, y + 4, 5, 1, '#e8506a'); R(x + 2, y + 5, 3, 1, '#e8506a'); R(x + 1, y, 1, 1, '#ffd0d8'); });
-      else [[124, CY - 24], [88, CY - 28]].forEach(([x, y]) => { R(x - 2, y - 2, 10, 10, '#3f2631'); [[0, 0], [4, 0], [0, 4], [4, 4], [2, 2]].forEach(([a, b]) => R(x + a, y + b, 2, 2, '#e83a3a')); }); } } catch (e) {} }
+      else if (DR.emo === 'angry') [[124, CY - 24], [88, CY - 28]].forEach(([x, y]) => { R(x - 2, y - 2, 10, 10, '#3f2631'); [[0, 0], [4, 0], [0, 4], [4, 4], [2, 2]].forEach(([a, b]) => R(x + a, y + b, 2, 2, '#e83a3a')); }); } } catch (e) {} }
 // 他說一句：下方字幕（名字＋他現在怎樣），點一下換下一句
 function thSay(t, next){ const h = H(); addMsg('hero', t.replace(/（.*?）/g, '').trim() || t);
   $('thOpts').innerHTML = ''; $('thSub').innerHTML = `<div class="thN"><b>${esc(h.name)}</b><small>${esc(trustTxt(h).replace(h.name, '').replace(/^覺得/, ''))}・${esc(moodTxt(h))}</small></div><div class="thL">${esc(t)}</div><div class="thTap">點一下繼續 ▾</div>`;
@@ -95,10 +96,12 @@ function thRound(){ if (DR.ctx.fin && DR.r >= (DR.ctx.pre || 0)) return thFin();
     if (i < 0) { addMsg('me', '（不說話）'); adj('mood', -1); DR.r++; return thSay(pick(['（等了一下）……好吧。', '（看著你）……你不說話喔。', '……嗯。']), thRound); }
     const you = bigFill(R.you[i].t, DR.ctx), yo = optTx(you); addMsg('me', yo[0]); if (yo[1]) toast(yo[1]);
     const br = pickBr(R.him[i] || R.him[R.him.length - 1], DR.ctx); DR.r++;
-    const sh = styleHit(H(), R.you[i].a); DR.emo = sh > 0 ? 'love' : sh < 0 ? 'angry' : null;   // v20.98：說法對不對他的胃口
+    const sh = styleHit(H(), R.you[i].a), warm = BIG_WARM.includes(+DR.no); DR.emo = sh > 0 ? 'love' : sh < 0 ? (warm ? 'sad' : 'angry') : null;   // v20.98：說法對不對他的胃口
     if (sh > 0) { adj('trust', 2 * sh); adj('mood', sh); } else if (sh < 0) { adj('trust', sh); adj('mood', 2 * sh); }
-    thDraw(); if (!br || !br.t) return thRound();
-    bigFx(br.fx, DR.ctx, yo[0]); let t = bigFill(br.t, DR.ctx); if (sh < 0) t = '（臉一沉）' + t.replace(/^（.*?）/, '');
+    const bad = sh < 0 && R.bad && R.bad[i];   // v20.99（12/8 開發者選乙）：說錯時他改說另外寫好的那句（不再是好話前面加「臉一沉」）；溫暖的大事是受傷、退縮，頭上換難過
+    thDraw(); if (bad) return thSay(bigFill(bad, DR.ctx), thRound);
+    if (!br || !br.t) return thRound();
+    bigFx(br.fx, DR.ctx, yo[0]); let t = bigFill(br.t, DR.ctx); if (sh < 0 && !warm) t = '（臉一沉）' + t.replace(/^（.*?）/, '');
     thSay(t, thRound); }); }
 function thEnd(){ const E = DR.E, ok = E.end.filter(e => !e.c || condScore(e.c, DR.ctx) > 0 || /很高/.test(e.c) && DR.ctx.flags && DR.ctx.flags.includes(e.c));
   const e = ok.length ? pick(ok.filter(x => !x.c).length && chance(.6) ? ok.filter(x => !x.c) : ok) : null;

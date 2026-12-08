@@ -116,9 +116,10 @@ const DQ = [
 function dqFriend(h){ const fs = S.npcs.filter(n => n.alive && !n.dark && !['rival', 'rival2'].includes(n.role) && n.aff >= 50 && n.id !== h.partner && !((n.sick || 0) > S.day)); return fs.length ? fs[S.day % fs.length] : null; }
 function dqAsk(h, slot){
   if (S.q || offline) return false;
-  const pool = DQ.filter(q => q[slot] && (() => { try { return q.c(h); } catch (e) { return false; } })());
+  S.dqLast = S.dqLast || {};   // v20.99（12/8 試跑：剪頭髮連兩個月問）：同一件小事至少隔半年才再問
+  const pool = DQ.filter(q => q[slot] && S.day - (S.dqLast[q.id] ?? -99) >= 6 && (() => { try { return q.c(h); } catch (e) { return false; } })());
   if (!pool.length) return false;
-  const q = pool[Math.floor(Math.random() * pool.length)];
+  const q = pool[Math.floor(Math.random() * pool.length)]; S.dqLast[q.id] = S.day;
   ask('daily', typeof dqText === 'function' ? dqText(q, h) : q.t(h), typeof dqOpts === 'function' ? dqOpts(q) : q.o, { id:q.id }, 1); return true;   // v20.52：選項也照經紀人的口氣   // v20.51：照個性換問法
 }
 QH.daily = function(i, d){
@@ -225,7 +226,7 @@ function lzJoinAsk(h){
   z.asked = 1; if (S.dq && S.dq.day === S.day && S.dq.done) { if (!chance(.35)) return; } else if (!chance(.7)) return;
   const t = LZ[z.k] ? LZ[z.k].txt(z) : '出去走走';
   ask('lzJoin', `（${h.name}要${/^在/.test(t) ? t : '去' + t}）`,   // v17.107：原本「要去家看書」不通順
-    [`陪${pron(h)}去`, `讓${pron(h)}自己去`], {}, 1);   // v18.19：照男女
+    /^在家/.test(t) ? [`去找${pron(h)}`, `讓${pron(h)}自己待著`] : [`陪${pron(h)}去`, `讓${pron(h)}自己去`], {}, 1);   // v18.19：照男女；v20.99（12/8 試跑）：在家的事不說「陪他去」
 }
 QH.lzJoin = function(i){
   const h = H(), z = S.lz;
@@ -417,7 +418,10 @@ function interviewTick(h){
   if (!big && S.day < (S.ivNext ?? 6)) return;
   S.ivNext = S.day + ri(4, 6); S.ivBig = null;
   const sc = S.day - (h.misDay ?? -99) <= 3, o = ['謙虛', '霸氣', '爆料對手'].concat(sc ? ['哭著道歉'] : []);
-  ask('interview', `（《勇者週報》的${rp.name}來採訪：「${h.name}——${sc ? '關於最近的新聞，你有什麼話想說？！' : '大家都很好奇你的近況！說兩句吧！'}」你替${pron(h)}回答——）`, o, { sc }, 1);
+  const QS = [['近況', '大家都很好奇你的近況！說兩句吧！'], ['新人', '對剛出道的冒險者，有什麼話想說？'],
+    ['等級', `你現在 ${h.lv} 級了，下一個目標是什麼？`]].concat(h.zone >= 0 && ZONES[h.zone] ? [['區', `聽說你最近在${ZONES[h.zone].n}打得很順，有什麼祕訣？`]] : []).concat((h.bossKill || 0) > 0 ? [['魔王', '打倒魔王的時候，你心裡在想什麼？']] : []).concat(S.fame >= 300 ? [['名氣', '走在路上常被認出來吧？有什麼感覺？']] : []);
+  const qq = QS.filter(x => x[0] !== S.ivLastQ), q0 = sc ? null : pick(qq.length ? qq : QS); if (q0) S.ivLastQ = q0[0];   // v20.99（12/8 試跑：每次都問一樣的）：問題照他最近的事換，不跟上次一樣
+  ask('interview', `（《勇者週報》的${rp.name}來採訪：「${h.name}——${sc ? '關於最近的新聞，你有什麼話想說？！' : q0[1]}」你替${pron(h)}回答——）`, o, { sc }, 1);
 }
 QH.interview = function(i, d){
   const h = H(), rp = npc('reporter'), fr = rp && rp.aff >= 50 ? 2 : 1;

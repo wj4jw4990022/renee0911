@@ -2382,7 +2382,7 @@ function legTxt(h){ const L = h.leg; if (!L || !L.big || offline) return '';
   const rem = Math.hypot(h.tx - h.x, h.ty - h.y), e0 = hourOf() + rem / Math.max(1, L.dist / L.hours);   // v18.10：預計時間照剩下的路重算（原本出發時算一次，晚了還寫早的時間）
   const dest = toV ? '村子' : cap ? '王都' : z >= 0 ? ZONES[z].n : '野外', eta = e0 >= 30 ? '明天' : fmtH(e0);
   if (h === H() && V.exiting && performance.now() < V.exiting) return `${MODE_N[L.mode]}${toV ? '回' : '去'}${dest}`;   // 還在村子裡走向村口：先不寫預計時間（不然時間一直往後跳）
-  return `${MODE_N[L.mode]}${toV ? '回' : '去'}${dest}，預計 ${eta} 到`; }
+  return `${MODE_N[L.mode]}${toV ? '回' : '去'}${dest}，${eta === '明天' ? '預計明天到' : `預計 ${eta} 到`}`; }   // v20.99：「預計 明天 到」多空格
 // 畫交通工具：回傳 'hide' 表示勇者在車裡，不畫人；回傳數字表示勇者要往上抬幾格（騎在馬上）
 function drawRide(now, h, x, y){
   const L = h.leg; if (!L || offline) return 0;
@@ -2461,13 +2461,14 @@ setInterval(qTick, 250);
 
 // ================= v17.15：小插曲排隊、在地圖上演出 =================
 let EPQ = [], EPC = null;
-function epPush(e){ if (offline) return; EPQ.push({ ...e, at:performance.now() }); if (EPQ.length > 6) EPQ.shift(); }
+const EP_HI = ['來看你了！', '在家嗎？打擾一下～', '我帶了點東西來', '路過，順便來看看', '嗨！有空嗎？'];   // v20.99（12/8 試跑：泡泡只寫「同期」「村子」這種分類字）：改成打招呼
+function epPush(e){ if (offline) return; EPQ.push({ ...e, hi:pick(EP_HI), at:performance.now() }); if (EPQ.length > 6) EPQ.shift(); }
 // 事件文字裡提到村民的名字，就讓那位村民走到勇者旁邊演一段
 function epFromEv(tag, text){ try { if (!S || offline || !S.npcs) return; const n = S.npcs.find(x => x.alive && !x.dark && x.name && text.includes(x.name)); if (n) epPush({ npc:n.id, tag }); } catch (e) {} }
 function drawEpisode(now){
   try {
     const h = H();
-    if (heroMap(h) === 'vil' && V.inside && !EPC && EPQ.length) { const e = EPQ.shift(); if (now - e.at < 60000) pipPush({ k:'ep', npc:e.npc, tag:e.tag, room:V.inside }); }   // v17.18：勇者在屋裡，改在小窗格演
+    if (heroMap(h) === 'vil' && V.inside && !EPC && EPQ.length) { const e = EPQ.shift(); if (now - e.at < 60000) pipPush({ k:'ep', npc:e.npc, tag:e.tag, hi:e.hi, room:V.inside }); }   // v17.18：勇者在屋裡，改在小窗格演
     if (heroMap(h) !== 'vil' || V.inside || V.x == null) { if (EPC && now - EPC.t0 > 4200) EPC = null; return; }
     if (!EPC || now - EPC.t0 > 4200) { EPC = null; while (EPQ.length && now - EPQ[0].at > 60000) EPQ.shift(); const e = EPQ.shift(); if (e) EPC = { ...e, t0:now, x0:V.x + (Math.random() < .5 ? -70 : 70) }; }
     if (!EPC) return; const n = npc(EPC.npc); if (!n || !n.alive) { EPC = null; return; }
@@ -2475,7 +2476,7 @@ function drawEpisode(now){
     ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(x - 6, y, 12, 2);
     drawSprite(ctx, n, x, y, false, now, { moving:k < 1, left:EPC.x0 > V.x });
     nameTag(ctx, n.name.slice(0, 4), x, y - KEN_TAG, n.aff >= 50 ? 'friend' : 'npc');
-    if (k >= 1 && EPC.tag) pxSay(x, y - 31, EPC.tag);
+    if (k >= 1 && EPC.hi) pxSay(x, y - 31, EPC.hi);
   } catch (e) { if (!scnErr++) console.error(e); }
 }
 // 勇者頭上的泡泡：排隊，每則至少停 3.5 秒
@@ -2711,7 +2712,7 @@ const PIP_DRAW = {
     const k = Math.floor(now / 250) % 2; [55, 69, 84].forEach(x => { RM('dish', x, 46); pR(x + 3, 39 - k, 1, 1, '#ffffff'); pR(x + 4, 37 - k, 1, 1, '#ffffff'); }); },
   ep(h, now, c){ const room = c.room || 'home'; (room === 'home' ? (H2 => rHome(H2, now)) : PIP_DRAW[room] ? (H2 => PIP_DRAW[room](H2, now)) : (H2 => pRoom(H2, now)))(h);
     if (room === 'home') drawSprite(ctx, h, 50, 47, false, now, { moving:false });
-    const n = npc(c.npc); if (n && n.alive) { const k = Math.min(1, (now - c.t0) / 900), x = Math.round(94 - 22 * k); drawSprite(ctx, n, x, 46, false, now, { moving:k < 1, left:true }); if (k >= 1 && c.tag) { ctx.font = '6px Cubic11, sans-serif'; const w = ctx.measureText(c.tag).width + 4; pR(x - w / 2, 4, w, 8, '#f1ece0'); ctx.fillStyle = '#161b27'; ctx.fillText(c.tag, x - w / 2 + 2, 10); } } },
+    const n = npc(c.npc); if (n && n.alive) { const k = Math.min(1, (now - c.t0) / 900), x = Math.round(94 - 22 * k); drawSprite(ctx, n, x, 46, false, now, { moving:k < 1, left:true }); if (k >= 1 && c.hi) { ctx.font = '6px Cubic11, sans-serif'; const w = ctx.measureText(c.hi).width + 4; pR(x - w / 2, 4, w, 8, '#f1ece0'); ctx.fillStyle = '#161b27'; ctx.fillText(c.hi, x - w / 2 + 2, 10); } } },
 };
 function pipCap(h, c){ const n = h.name, p = h.married && h.partner && npc(h.partner), mood = h.mood >= 70 ? 2 : h.mood < 35 ? 0 : 1;
   switch (c.k) {
@@ -2737,7 +2738,7 @@ function pipCap(h, c){ const n = h.name, p = h.married && h.partner && npc(h.par
     case 'private': return '私事，不便打擾';
     case 'arm': return `${n}在酒館跟人比腕力` + (S.lz && S.lz.with ? '，你在旁邊加油' : '');
     case 'visit': return ({ sleep:`${n}睡在小時候的房間`, yard:`${n}在老家幫爸爸做事`, tea:`${n}陪媽媽喝茶聊天`, chat:`${n}和爸媽聊到很晚`, eat:`${n}和家人一起吃飯` })[c.sig || 'eat'];
-    case 'ep': { const v = npc(c.npc); return v ? `${v.name}來找${n}${c.tag ? '：' + c.tag : ''}` : `有人來找${n}`; }
+    case 'ep': { const v = npc(c.npc); return v ? `${v.name}來找${n}` : `有人來找${n}`; }
   } return ''; }
 // v20.85（開發者 12/8「勇者的動畫不用小窗，完全都採用大螢幕執行，就跟現在勇者走來走去是一樣的」）：他在屋裡／據點／回老家……整個畫面換成那個場景
 // 換場景時先暗下來再亮起來（約半秒）；場景上下空出來的地方用場景最上面、最下面那排的顏色補滿

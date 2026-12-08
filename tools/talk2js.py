@@ -39,6 +39,7 @@ for f in sorted(glob.glob(root + '/docs/台詞/0[1-9]_大事_*.md')):
                     if mm:
                         item = []; cur_round['him'].append(item); rest = mm.group(2).strip()
                         if rest: item.append(rest)
+                    elif l.strip().startswith('✖') and item is not None: cur_round.setdefault('bad', {})[len(cur_round['him']) - 1] = l.strip()[1:].strip()   # v20.99：說法說錯時他改說這句
                     elif l.strip().startswith('▸') and item is not None: item.append(l.strip())
                     elif l.strip() and item is not None and not l.strip().startswith('#'): item.append(l.strip())
             elif ph.startswith('收尾'):
@@ -56,6 +57,7 @@ def br(s):  # 一行回話 → {c:條件, t:台詞, fx:效果}
 for no, ev in out.items():
     for r in ev['rounds']:
         r['him'] = [[br(x) for x in it] for it in r['him']]
+        if 'bad' in r: bd = r['bad']; r['bad'] = [bd.get(i, '') for i in range(len(r['him']))]
     E = []
     for e in ev['end']:
         cond = ''
