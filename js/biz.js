@@ -232,7 +232,8 @@ function bizAfter(h, o, win){ const b = bzS(o.bizK || 'guild'), nm = (o.n || '')
   if (o.safe && (h.bedDays > 0 || !win)) { const m = 80 * ((o.tier || 0) + 1); S.gold += m; finAdd('biz', m); ev('good', '醫藥費', `照談好的，醫藥費客戶出（${m} 金）`); } }
 // ---------- 右下小窗（K2-4）：你出門時大畫面照樣看勇者，右下角是你；點了互換 ----------
 function agWinUpd(){ let w = $('agwin'); const o = S && S.agOut;
-  if (!o) { if (w) w.hidden = true; const big = $('agbig'); if (big) big.hidden = true; return; }
+  if (S) S.agSwap = 0;   // v21.00（開發者 12/8「右下角的經紀人動畫框，直接坐在左上角的經紀人小窗裡面」）：右下小窗不再出來，同一段動畫改畫在左上經紀人列（meet.js meCard）
+  if (true) { if (w) w.hidden = true; const big = $('agbig'); if (big) big.hidden = true; return; }
   if (!w) { w = document.createElement('button'); w.id = 'agwin'; w.className = 'pb ns agwin'; w.onclick = () => { S.agSwap = S.agSwap ? 0 : 1; agWinUpd(); }; ($('caps') || $('mapw')).appendChild(w);   // v20.21（開發者選甲）：小窗放進「回村子」那一排，跟著它一起往上移，不會被對話框蓋住
     const bg = document.createElement('div'); bg.id = 'agbig'; bg.className = 'agbig'; bg.onclick = () => { S.agSwap = 0; agWinUpd(); }; $('mapw').appendChild(bg); }
   const h = H(), img = o.k === 'class' ? (o.sk === 'yan' ? 'temple' : o.sk === 'ren' ? 'tavern' : 'guild') : BIZ[o.k].img, F = BFRONT[img], left = dayTxt(Math.max(.5, o.back - bzNow()));
@@ -274,8 +275,8 @@ function agPhaseTxt(o){ const ph = agPhase(o), at = o.k === 'class' ? '上課的
 function agMe(g, x, kind, t, expr, left){ const c = kenCanvas(ME_LOOK, kind, kind === 'walk' ? Math.floor(t / 160) % 4 : 0, expr || 'normal'); g.save(); if (left) { g.translate(Math.round(x) * 2, 0); g.scale(-1, 1); } g.drawImage(c, Math.round(x) - 24, 48 - KEN_FOOT, KEN_W, KEN_H); g.restore(); }
 function agSky(g, t, dark){ g.fillStyle = dark ? '#2a2f4a' : '#8fb7c8'; g.fillRect(0, 0, 100, 40); g.fillStyle = dark ? '#3c5030' : '#7a9a4a'; g.fillRect(0, 36, 100, 18); g.fillStyle = dark ? '#6a5a40' : '#c9a466'; g.fillRect(0, 42, 100, 9); }
 function agFront(g, k, x, dark){ const im = agFac(k); if (!im) return; const F = BFRONT[k], hh = 40, w = F[0] * hh / F[1]; g.save(); if (dark) g.filter = 'brightness(.55)'; g.drawImage(im, Math.round(x - w / 2), 44 - hh, Math.round(w), hh); g.restore(); }
-function agAnim(){ const o = S && S.agOut; if (!o || !(o.d > 0)) return; const t = performance.now(), ph = agPhase(o), q = ph.q, back = ph.k.endsWith('_b'), k = ph.k.replace('_b', ''), cls = o.k === 'class', night = o.k === 'under';
-  document.querySelectorAll('#agwin:not([hidden]) .agme, #agbig:not([hidden]) .agme').forEach(c => { try {
+function agAnim(one){ const o = S && S.agOut; if (!o || !(o.d > 0)) return false; /* v21.00：one＝只畫這一張（左上經紀人列用） */ const t = performance.now(), ph = agPhase(o), q = ph.q, back = ph.k.endsWith('_b'), k = ph.k.replace('_b', ''), cls = o.k === 'class', night = o.k === 'under';
+  (one ? [one] : document.querySelectorAll('#agwin:not([hidden]) .agme, #agbig:not([hidden]) .agme')).forEach(c => { try {
     const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 100, 54);
     if (k === 'office') {   // 事務所裡：從桌子走到右邊門口出去（回來就反過來）
       agRM(g, 'bg_office', 0, 54); const x = back ? 108 - q * 70 : 38 + q * 70; agMe(g, x, q > .97 && back ? 'idle' : 'walk', t, back && q > .9 ? 'happy' : 'normal', back); return; }
@@ -293,6 +294,6 @@ function agAnim(){ const o = S && S.agOut; if (!o || !(o.d > 0)) return; const t
     if (cls) { agBub(g, 44, 14, 'book', p); if (who) agBub(g, cx + 2, 10, 'dots', p); return; }
     if (q > .85) { agBub(g, 44, 14, 'note', p); if (who) agBub(g, cx + 2, 10, 'note', p); }
     else if (Math.floor(p / 1500) % 2 === 0) { if (who) agBub(g, cx + 2, 10, 'dots', p); } else agBub(g, 44, 14, 'dots', p);
-  } catch (e) {} }); }
+  } catch (e) {} }); return true; }
 setInterval(() => { try { agAnim(); } catch (e) {} }, 120);
 setInterval(() => { try { if (S) agWinUpd(); } catch (e) {} }, 1000);

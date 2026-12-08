@@ -105,8 +105,10 @@ const qUsed = () => S.qN && S.qN.d === S.day ? S.qN.n : 0;
 const Q_FOLLOW = ['lzTalk', 'lzOT', 'raceBet', 'raceAmt'];   // 接著上一題問的（陪他去了、到了地方再問一句），算同一題
 function qCount(){ if (S.q && Q_FOLLOW.includes(S.q.key)) return; S.qN = { d:S.day, n:qUsed() + 1 }; }
 function qSkip(q){ if (!Q_MINOR.includes(q.key) || qUsed() < 1) return false; try { (QH[q.key] || (() => {}))(-1, q.data); } catch (e) { console.error(e); } return true; }
+// v21.00（開發者 12/8「勇者明明回老家，卻跳出問題要選擇」）：他人不在（回老家、失聯、私事……）時，他當面問你的題先排著，回來再問；別人來找你的照問
+function qAway(q){ try { const h = H(); return !!(h && typeof heroHidden === 'function' && heroHidden(h) && typeof qWho === 'function' && (qWho(q) || {}).hero); } catch (e) { return false; } }
 function qNext(){ if (S.q || !S.qq || !S.qq.length) return false; const bed = H() && H().act === 'bed';
-  for (;;) { const ix = S.qq.findIndex(q => !(bed && Q_OUT.includes(q.key))); if (ix < 0) return false;
+  for (;;) { const ix = S.qq.findIndex(q => !(bed && Q_OUT.includes(q.key)) && !qAway(q)); if (ix < 0) return false;
     const n = S.qq.splice(ix, 1)[0]; if (qSkip(n)) { if (S.q) return true; continue; }
     n.until = S.day + 2; S.q = n; qCount(); return true; } }   // v20.85（開發者 12/8 選「答完再補」）：問的那句回答完才寫進訊息列
 setInterval(() => { try { if (S && !offline && !S.q && S.qq && S.qq.length && !(typeof DR !== 'undefined' && DR) && qNext()) { renderReplies(); renderAll(); } } catch (e) {} }, 2000);
@@ -114,7 +116,7 @@ setInterval(() => { try { if (S && !offline && !S.q && S.qq && S.qq.length && !(
 function ask(key, text, opts, data, days = 2){
   const q = { key, text, opts, data:data || {}, until:S.day + days };
   if (Q_AUTO.includes(key)) { meetAsk(q); return; }   // v20.85（開發者 12/8「直接問勇者的，由勇者自己決定回答」）：記者採訪、新人下戰帖，他照個性自己答
-  if (S.q) { S.qq.push(q); return; }
+  if (S.q || qAway(q)) { S.qq.push(q); return; }
   if (qSkip(q)) return;
   S.q = q; qCount(); renderReplies();   // v20.85：問的那句回答完才寫進訊息列（qLog）
 }

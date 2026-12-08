@@ -77,9 +77,12 @@ function meSetup(){ if ($('meSc')) return; const c = document.createElement('can
 //   開發者 12/8：這行字不寫「你：」
 const ME = { bed:null, t0:-1e9 }, ME_WALK = 2200, QI_KNOCK = 1300;
 const meNight = () => { const hr = hourOf() % 24; return hr >= 22 || hr < 6; };
+// v21.00（開發者 12/8「明明陪勇者出去，卻在事務所看見經紀人還在裡面」）：陪他去的時候，左上這格的事務所空著、字寫陪他在做什麼
+function meWith(){ try { const h = H(), z = h && typeof lzOn === 'function' ? lzOn(h) : null; return z && z.with ? z : null; } catch (e) { return null; } }
 function meText(now){ const o = S.agOut, q = S.q, v = q ? qWho(q) : null;
   if (v && !v.hero) return (v.t || '') + v.n + (meNight() && !o && now - QV.t0 < QI_KNOCK ? '來敲門' : '來找你');
-  if (o && typeof BIZ !== 'undefined') return o.k === 'class' ? `上課：${AG_CLASS[o.sk]}` : `${BIZ[o.k].n}・${BIZ_ACT[o.a]}`;
+  if (o && typeof BIZ !== 'undefined') return (o.k === 'class' ? `上課：${AG_CLASS[o.sk]}` : `${BIZ[o.k].n}・${BIZ_ACT[o.a]}`) + (typeof bzNow === 'function' && o.back ? `・還要${dayTxt(Math.max(.5, o.back - bzNow()))}` : '');   // v21.00：右下小窗拿掉，剩幾天寫在這行
+  { const z = meWith(); if (z) { const L = typeof LZ !== 'undefined' && LZ[z.k]; return `陪${H().name}・${L ? (L.txt ? L.txt(z) : L.n) : '出去'}`; } }
   if (now - ME.t0 < ME_WALK) return ME.bed ? '回後面房間睡覺' : '起床，回事務所';
   return ME.bed ? '在後面房間睡覺' : '在事務所看委託'; }
 const MEINK = '#3f2631';
@@ -96,10 +99,12 @@ const meLie = (g, me, now) => { drawSprite(g, me, 60, 37, true, now, { moving:fa
 function meCard(now){ const c = $('meSc'); if (!c || offline) return; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 180, 62);
   const q = S.q, v = q ? qWho(q) : null, vis = v && !v.hero && v.p;
   if (q !== QV.q) { QV.q = q; QV.t0 = now; }
-  const bed = meNight() && !S.agOut; if (ME.bed === null) ME.bed = bed; else if (bed !== ME.bed) { ME.bed = bed; ME.t0 = now; }   // 換狀態時走一段（遊戲一開就在床上的話不用走）
+  const wz = meWith(), bed = meNight() && !S.agOut && !wz; if (ME.bed === null) ME.bed = bed; else if (bed !== ME.bed) { ME.bed = bed; ME.t0 = now; }   // 換狀態時走一段（遊戲一開就在床上的話不用走）
   const t = meText(now), te = $('meT2'); if (te && te.textContent !== t) te.textContent = t;
   let fx = null;   // 蓋在夜色上面的字（Zz、叩叩）
   try {
+    if (S.agOut && !vis && typeof agAnim === 'function') { if (!ME.ag) { ME.ag = document.createElement('canvas'); ME.ag.width = 100; ME.ag.height = 54; }   // v21.00：你出門時，左上這格畫原本右下小窗那段（走出事務所、搭車、進公會坐下來談）
+      if (agAnim(ME.ag)) { g.save(); g.translate(-2, 62 - 54 * 1.82 + 6); g.scale(1.82, 1.82); g.drawImage(ME.ag, 0, 0); g.restore(); return; } }
     if (S.agOut && !vis) { g.fillStyle = '#a8d8f0'; g.fillRect(0, 0, 180, 40); g.fillStyle = '#7cbf5a'; g.fillRect(0, 36, 180, 8); g.fillStyle = '#c8a878'; g.fillRect(0, 44, 180, 18);
       g.save(); g.translate(90, 56); g.scale(1.8, 1.8); drawSprite(g, bossP(), 0, 0, false, now, { moving:true, noEmo:true }); g.restore(); return; }
     g.save(); g.translate(-2, 62 - 54 * 1.82 + 6); g.scale(1.82, 1.82);
@@ -113,7 +118,8 @@ function meCard(now){ const c = $('meSc'); if (!c || offline) return; const g = 
       if (vis && !knock) { drawSprite(g, v.p, 14, 50, false, now, { moving:false, noEmo:true }); drawSprite(g, me, 34, 50, false, now, { moving:false, left:true, noEmo:true }); }
       else { meLie(g, me, now); fx = knock ? 'knock' : 'zz'; } }
     else { meRM(g, 'bg_office', 0, 54);
-      if (vis) { const k = Math.min(1, (now - QV.t0) / 1000), x = 14 + 26 * k; drawSprite(g, v.p, x, 50, false, now, { moving:k < 1, left:false, noEmo:true }); drawSprite(g, me, 62, 50, false, now, { moving:false, left:true, noEmo:true }); }
+      if (wz && !vis) {}   // 陪他出去了：桌子空著
+      else if (vis) { const k = Math.min(1, (now - QV.t0) / 1000), x = 14 + 26 * k; drawSprite(g, v.p, x, 50, false, now, { moving:k < 1, left:false, noEmo:true }); drawSprite(g, me, 62, 50, false, now, { moving:false, left:true, noEmo:true }); }
       else drawSprite(g, me, 52, 50, false, now, { moving:false, noEmo:true }); }
     g.restore();
     const hr = hourOf() % 24; if (hr >= 19 || hr < 6) { g.fillStyle = `rgba(20,24,60,${ME.bed && wk < 0 ? .4 : .28})`; g.fillRect(0, 0, 180, 62); }
@@ -124,12 +130,18 @@ function meCard(now){ const c = $('meSc'); if (!c || offline) return; const g = 
 let ACT_UP = null;
 function actPlace(){ const r = $('actRow'); if (!r) return; const up = !!(typeof sheetT !== 'undefined' && sheetT);
   if (up !== ACT_UP) { ACT_UP = up; if (up) { $('tcol').appendChild(r); r.classList.remove('br'); r.style.bottom = ''; } else { $('app').appendChild(r); r.classList.add('br'); } } }
+// v21.00（開發者 12/8 用 Safari：狀態列掉到訊息列後面、屋內畫面被訊息列擋住）：整個介面有縮放（zoom），Safari 和 Chrome 對縮放後的上下位置算法不一樣，
+//   原本用「距離 ÷ 縮放」算，在 Safari 上會偏掉 → 改成實際量：放在 0 和 100 各量一次，算出要放多少才會讓邊剛好對到 target（畫面座標）
+function zPlace(el, prop, target){ const tg = Math.round(target), key = tg + '|' + innerWidth + 'x' + innerHeight + '|' + el.className; if (el._zp === key) return; el._zp = key;
+  const edge = () => { const q = el.getBoundingClientRect(); return prop === 'bottom' ? q.bottom : q.top; };
+  el.style[prop] = '0px'; const e0 = edge(); el.style[prop] = '100px'; const e1 = edge(), k = (prop === 'bottom' ? e0 - e1 : e1 - e0) / 100 || 1;
+  el.style[prop] = Math.round((prop === 'bottom' ? e0 - tg : tg - e0) / k) + 'px'; }
 function meetTop(now){
   try { meCard(now); } catch (e) {}
   try { meetTopBub(); } catch (e) {}
   try { actPlace(); const ap = $('app').getBoundingClientRect(), z = UIZ || 1, r = $('actRow');
-    if (!ACT_UP && r) { const ch = $('chat').getBoundingClientRect(), b = Math.round((ap.bottom - ch.top) / z + 8) + 'px'; if (r.style.bottom !== b) r.style.bottom = b; r.hidden = $('app').classList.contains('chatx'); }
-    const bx = $('qbox'); if (bx && !bx.hidden) { const tb = $('tcard').getBoundingClientRect(), tp = Math.round((tb.bottom - ap.top) / z + 8) + 'px'; if (bx.style.top !== tp) bx.style.top = tp;
+    if (!ACT_UP && r) { const ch = $('chat').getBoundingClientRect(); zPlace(r, 'bottom', ch.top - 8 * z); r.hidden = $('app').classList.contains('chatx'); }
+    const bx = $('qbox'); if (bx && !bx.hidden) { const tb = $('tcard').getBoundingClientRect(); zPlace(bx, 'top', tb.bottom + 8 * z);
       const off = ($('evp') && $('evp').classList.contains('on')) || $('app').classList.contains('chatx'); bx.style.visibility = off ? 'hidden' : ''; }
   } catch (e) {} }
 // 屋內大畫面可以用的上下界（畫面座標 360 寬）：上面避開經紀人列和說話框，下面避開他的狀態列和訊息列
