@@ -333,7 +333,7 @@ function leadTick(a, h){
   if (offline || S.q || !lifeOk(h) || S.day < (a.leadCd || 0)) return;
   if (!(a.lv > h.lv + 5 || (a.pf || 0) > (h.pf || 0) + 5) || !chance(.15)) return;
   a.leadCd = S.day + 6;
-  if (hx(a, 'X') > .6 || dw(a, 'status')) { ask('lead', `（${a.name}來找你：「我現在比${h.name}強了吧？讓我當主力！」）`, [`讓${pron(a)}當主力`, `安撫${pron(a)}（300 金）`, '拒絕'], { id:a.uid }, 2); return; }
+  if (hx(a, 'X') > .6 || dw(a, 'status')) { ask('lead', `（${a.name}來找你：「${heroSay(`我現在比${h.name}強了吧？讓我當主力！`, a)}」）`, [`讓${pron(a)}當主力`, `安撫${pron(a)}（300 金）`, '拒絕'], { id:a.uid }, 2); return; }
   if (hx(a, 'A') < .35) { aAdj(a, 'stress', 3); adj('mood', -5); ev('warn', '搶任務', `${a.name}開始搶${h.name}的工作，兩個人處得很僵`); relAdd(uidOf(h), a.uid, -6); return; }
   a.sulk = S.day + 6; ev('warn', '悶悶不樂', `${a.name}最近悶悶不樂，好像覺得自己被埋沒了`);
 }

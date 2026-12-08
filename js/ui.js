@@ -871,7 +871,7 @@ function artistDie(a, why){
 // 藝人的重大事件（整頁）：想離開、被挖角、醜聞
 function artistBig(a){
   if (S.q) return;
-  if ((a.trust < 20 || a.burn > 90 || a.wantRetire) && chance(.35)) { ask('aLeave', `（旗下藝人${a.name}來找你：「老闆，我想${a.wantRetire ? '退休了' : '離開事務所'}。」）`, ['好好談，給他放長假', '降低抽成到 20%', '好，讓他走'], { id:a.uid }, 2); return; }
+  if ((a.trust < 20 || a.burn > 90 || a.wantRetire) && chance(.35)) { ask('aLeave', `（旗下藝人${a.name}來找你：「${heroSay(`老闆，我想${a.wantRetire ? '退休了' : '離開事務所'}。`, a)}」）`, ['好好談，給他放長假', '降低抽成到 20%', '好，讓他走'], { id:a.uid }, 2); return; }
   if (a.cut > 35 && a.trust < 50 && chance(.06)) { const r = pick(S.rivals); ask('aPoach', `（${r.n}私下接觸旗下藝人${a.name}，開出比較好的條件）`, ['降低抽成留住他', '相信他會留下', '想走就走'], { id:a.uid, r:S.rivals.indexOf(r) }, 2); return; }
   const w = (1 - hx(a, 'H')) * .5 + (1 - hx(a, 'A')) * .3 + (hasP(a, 'drinker') ? .3 : 0);
   if (chance(.012 * w)) { const t = pick([['酒後鬧事', 20], ['在市集跟人打架', 25], ['被拍到放商會鴿子', 15]]); ask('aScandal', `（旗下藝人${a.name}${t[0]}，記者阿哲已經在問了）`, ['公開道歉', '切割', '力挺'], { id:a.uid, f:t[1] }, 2); }
@@ -902,7 +902,7 @@ function canSwap(id){
 function swapMain(id){
   const c = canSwap(id); if (!c.ok) return c;
   const a = arById(id), old = H();
-  if (!chance(swapWill(a))) { aAdj(a, 'trust', -2); ev('', '換角', `${a.name}婉拒了：「我現在這樣就好。」`); return { ok:false, why:'他拒絕了' }; }
+  if (!chance(swapWill(a))) { aAdj(a, 'trust', -2); ev('', '換角', `${a.name}婉拒了：「${heroSay('我現在這樣就好。', a)}」`); return { ok:false, why:'他拒絕了' }; }
   uidOf(old);
   // 舊主力的反應
   if (dw(old, 'status') || hx(old, 'X') > .65) { old.mood = clamp(old.mood - 15, 0, 100); old.trust = clamp(old.trust - 12, 0, 100); aLog(old, '被換下主力的位置'); }
@@ -1005,7 +1005,7 @@ function relTick(){
     }
     // 舉報與帶壞（接惡劣系統）
     const [bad, good] = hx(x, 'H') < hx(y, 'H') ? [x, y] : [y, x];
-    if (hx(bad, 'H') < .3 && hx(good, 'H') > .7 && r.v < 0 && !S.q && !offline && chance(.03)) { ask('aReport', `（${good.name}私下來找你：「${bad.name}一直在做見不得人的事，你要管嗎？」）`, ['壓下來', '處理'], { b:bad.uid, g:good.uid }, 2); }
+    if (hx(bad, 'H') < .3 && hx(good, 'H') > .7 && r.v < 0 && !S.q && !offline && chance(.03)) { ask('aReport', `（${good.name}私下來找你：「${heroSay(`${bad.name}一直在做見不得人的事，你要管嗎？`, good)}」）`, ['壓下來', '處理'], { b:bad.uid, g:good.uid }, 2); }
     else if (hx(bad, 'H') < .35 && r.v >= 20 && chance(.04)) { good.wallet = Math.max(0, (good.wallet || 0) - ri(20, 80)); aAdj(good, 'stress', 3); good.ledAstray = (good.ledAstray || 0) + 1; if (!offline && chance(.3)) ev('warn', '帶壞', `${bad.name}帶${good.name}去了地下賭場`); }
   }
 }
@@ -1556,7 +1556,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v20.92</div>`;
+    html += `<div class="stFoot">勇者經紀人 v20.93</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });
