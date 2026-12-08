@@ -1796,7 +1796,7 @@ function dutyTick(){ if (typeof cellTagAll === 'function') cellTagAll();
   } else if (!c && !offline && !S.q && rankOf() >= 1 && S.day >= (S.contractNext ?? 30) && chance(.08)) {
     S.contractNext = S.day + ri(24, 40);
     const who = pick(['金幣商會', '王都服飾行', '龍鱗藥水', '勇者牌鎧甲']), pay = 600 + rkx() * 400, need = 3 + Math.floor(rkx());
-    ask('contract', `（${who}想簽一年的代言合約：先付 ${fmt(pay)} 金，12 個月內要完成 ${need} 次代言、綜藝或見面會；做不到要賠 ${fmt(pay * 2)} 金）`, ['簽約', '不簽'], { who, pay, need }, 3);
+    ask('contract', `（${who}的人笑咪咪地來談一年的代言合約：「先付 ${fmt(pay)} 金喔～12 個月內完成 ${need} 次代言、綜藝或見面會就好～做不到的話……要賠 ${fmt(pay * 2)} 金喔。」）`, ['簽約', '不簽'], { who, pay, need }, 3);
   }
   // 王國定期徵召：沒有罰金可以免
   if (S.draftNext == null) S.draftNext = S.day + ri(30, 42);
@@ -1825,7 +1825,7 @@ function npcFavor(){
   if (!c.length) return;
   const n = pick(c), z = Math.max(0, Math.min(topZ(), bestSafeZone()));
   const k = pick(n.role === 'mayor' ? ['donate', 'donate', 'escort'] : h.wallet >= 150 ? ['escort', 'herb', 'loan'] : ['escort', 'herb']);
-  if (k === 'donate') { const g = 300 + rkx() * 200; ask('donate', `（村長老吳來事務所，說村裡的${pick(['橋', '水車', '學堂屋頂'])}壞了，希望事務所捐 ${fmt(g)} 金）`, [`捐 ${fmt(g)} 金`, '捐一半', '婉拒'], { id:n.id, g }, 2); return; }
+  if (k === 'donate') { const g = 300 + rkx() * 200; ask('donate', `（村長老吳慢慢走進事務所：「村裡的${pick(['橋', '水車', '學堂屋頂'])}啊……壞了呢。事務所……能不能捐個 ${fmt(g)} 金啊……」）`, [`捐 ${fmt(g)} 金`, '捐一半', '婉拒'], { id:n.id, g }, 2); return; }
   if (k === 'loan') { const g = Math.min(ri(100, 300), Math.round(h.wallet * .6)); ask('npcLoan', `${n.name}跟我借 ${g} 金，說${pick(['店裡周轉不過來', '家裡有人生病', '想進一批貨'])}……要借嗎？`, ['借吧，朋友有難', '別借，錢會要不回來', '你自己決定'], { id:n.id, g }, 2); return; }
   const w = k === 'escort' ? [`護送${thp(n)}去鄰村`, '護送'] : [`去${ZONES[z].n}採一種藥草`, '採藥草'];
   ask('favor', `${n.title}${n.name}拜託我${w[0]}，沒有報酬，但${thp(n)}會很感激。可以排進去嗎？`, ['排進去吧', '婉拒', '你自己決定'], { id:n.id, z, w:w[1] }, 2);
@@ -2582,7 +2582,7 @@ function lateTick(h){
   // 新秀挑戰：名聲夠高，大約一年一次有年輕勇者來下戰帖
   if (!offline && !S.q && h.lv >= 15 && S.fame >= 300 && S.day >= (S.rookNext || 0) && ['idle', 'rest', 'home', 'hunt'].includes(h.act) && chance(.12)) {
     S.rookNext = S.day + ri(8, 14); const nm = (S.rvRookies || []).length && chance(.6) ? pick(S.rvRookies) : pick(ROOKIES), rp = Math.round((h.peakP || power(h)) * rand(.85, 1.12));
-    ask('rookie', `（新人「${nm}」在廣場公開向${h.name}下戰帖：「聽說你是這裡最強的？跟我打一場！」）`, ['接受挑戰', '不理他'], { nm, rp }); }
+    ask('rookie', `（新人「${nm}」在廣場公開向${h.name}下戰帖：「聽說你是這裡最強的？——跟我打一場啊！」）`, ['接受挑戰', '不理他'], { nm, rp }); }
 }
 Object.assign(QH, {
   rookie(i, d){ const h = H(); let go = i === 0;

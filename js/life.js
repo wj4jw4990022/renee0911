@@ -417,7 +417,7 @@ function interviewTick(h){
   if (!big && S.day < (S.ivNext ?? 6)) return;
   S.ivNext = S.day + ri(4, 6); S.ivBig = null;
   const sc = S.day - (h.misDay ?? -99) <= 3, o = ['謙虛', '霸氣', '爆料對手'].concat(sc ? ['哭著道歉'] : []);
-  ask('interview', `（《勇者週報》的${rp.name}來採訪：「${h.name}，${sc ? '關於最近的新聞，你有什麼話想說？' : '大家都很好奇你的近況，說兩句吧！'}」你替${pron(h)}回答——）`, o, { sc }, 1);
+  ask('interview', `（《勇者週報》的${rp.name}來採訪：「${h.name}——${sc ? '關於最近的新聞，你有什麼話想說？！' : '大家都很好奇你的近況！說兩句吧！'}」你替${pron(h)}回答——）`, o, { sc }, 1);
 }
 QH.interview = function(i, d){
   const h = H(), rp = npc('reporter'), fr = rp && rp.aff >= 50 ? 2 : 1;
@@ -436,7 +436,7 @@ QH.interview = function(i, d){
 function endorseAsk(h, it){
   if (offline || it.ag !== 'endorse' || S.fame < 100 || it.nego) return;
   it.nego = 1; if (h.mission) h.mission.nego = 1;
-  ask('endorse', `（商會來談代言的價錢，行情是 ${fmt(it.gold)} 金。你要怎麼開價？）`, [`照行情（${fmt(it.gold)}）`, `開高一點（${fmt(Math.round(it.gold * 1.5))}）`, `獅子大開口（${fmt(Math.round(it.gold * 2.5))}）`], {}, 1);
+  ask('endorse', `（商會的人搓著手來談代言：「行情是 ${fmt(it.gold)} 金喔～您看，要怎麼「開價」呢？」）`, [`照行情（${fmt(it.gold)}）`, `開高一點（${fmt(Math.round(it.gold * 1.5))}）`, `獅子大開口（${fmt(Math.round(it.gold * 2.5))}）`], {}, 1);
 }
 QH.endorse = function(i){
   const h = H(), o = h.mission; if (!o || o.ag !== 'endorse') return;

@@ -534,14 +534,14 @@ function viceTick(){
   if (h.wanted && chance(.08)) { h.wanted = 0; jailHero(h, ri(18, 36), '公會的人還是找上門，把他帶走了'); infamyAdd(10, '包庇的通緝犯被抓到', true); }
   // 低誠實又缺錢的勇者：主動提議走門路
   if (!S.underworld && !offline && !S.q && hx(h, 'H') < .35 && h.wallet < 60 && h.trust >= 30 && chance(.04)) ask('vPropose', '老闆……我認識一些人，有門路賺快錢。要不要做？', ['好，介紹給我', '不要碰那些'], {}, 2);
-  if (S.loan > 0 && S.gold < 0 && !S.underworld && !S.q && !offline && chance(.15)) ask('uwDebt', '（討債的人上門了：「還不出來？那就用你家勇者的身手來抵吧。」）', ['答應', '想辦法還錢'], {}, 2);
+  if (S.loan > 0 && S.gold < 0 && !S.underworld && !S.q && !offline && chance(.15)) ask('uwDebt', '（討債的人一腳踹開門：「還不出來？！——那就用你家勇者的身手來抵！」）', ['答應', '想辦法還錢'], {}, 2);
   // 地下世界：有把柄在別人手上之後，地下委託會一直來
   if (S.underworld) {
     const ug = S.agTasks.filter(t => t.ug);
     if (ug.length < 1 && chance(.15)) pushUg();   // v17.95：原本少於 2 件、每天 35%
   }
   // 王國稽查
-  if ((S.infamy || 0) >= 70 && !S.q && !offline && S.day >= (S.auditCd || 0) && chance(.05)) { S.auditCd = S.day + 24; ask('vAudit', '（王國的稽查官來到事務所，要調閱這幾年的帳本）', ['配合調查', '銷毀帳本', '讓勇者頂罪'], {}, 2); }
+  if ((S.infamy || 0) >= 70 && !S.q && !offline && S.day >= (S.auditCd || 0) && chance(.05)) { S.auditCd = S.day + 24; ask('vAudit', '（王國的稽查官來到事務所：「依法調閱貴事務所近年帳本。請配合。」）', ['配合調查', '銷毀帳本', '讓勇者頂罪'], {}, 2); }
   // 和事務所合不合：誠實的人待在黑心事務所會痛苦；不老實的人在乾淨事務所覺得被管
   if ((S.infamy || 0) > 30) { adj('trust', -hx(h, 'H') * S.infamy / 100 * 1.5); adj('stress', hx(h, 'H') * S.infamy / 100 * 2); }
   else if ((S.infamy || 0) < 10 && hx(h, 'H') < .3) adj('mood', -.5);
@@ -570,7 +570,7 @@ function viceUp(h, cause){
     h.crime = k; logLife(`犯下：${t}`);
     if (k === 'drug') h.addict = 1;
     if (k === 'dv') { const pa = npc(h.partner); if (pa) pa.aff = Math.max(0, pa.aff - 40); }
-    if (!offline) ask('vCrime', `（記者阿哲來找你：「你家${h.name}${t}，我手上有證據。你要怎麼處理？」）`, ['包庇，把新聞壓下來', '交給公會處理', '勸他自首'], { k }, 2);
+    if (!offline) ask('vCrime', `（記者阿哲衝進事務所：「你家${h.name}${t}——我手上有證據！你要怎麼處理？！」）`, ['包庇，把新聞壓下來', '交給公會處理', '勸他自首'], { k }, 2);
     else { addFame(-30); }
   }
   if (lv === 4) {
@@ -1556,7 +1556,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v20.91</div>`;
+    html += `<div class="stFoot">勇者經紀人 v20.92</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });

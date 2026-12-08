@@ -109,7 +109,8 @@ function ntLine(n, toHero){ { const hc = typeof hidClue === 'function' ? hidClue
   const top = tops.length && chance(.65) ? pick(tops) : null;
   if (top) { const rl = top.role && top.role[n.role]; if (rl && chance(.6)) C.push(...rl); else C.push(...(toHero && top.to ? top.to : top.any)); }
   else if (toHero) { const hi = n.aff >= 50, B = R.lo ? R : NT_VIL; C.push(...(hi ? B.hi : B.lo)); if (chance(.4)) C.push(...(R.d || own)); }
-  else { if (chance(.2)) { const W = NT_WX[S.weather] || (chance(.5) ? NT_WX[['冬', '冬', '春', '春', '春', '夏', '夏', '夏', '秋', '秋', '秋', '冬'][mo]] : null) || (hr >= 17.5 ? NT_WX.eve : null); if (W) C.push(...W); }
+  else { if (chance(.2)) { const RW = R.wx || {}, sk = ['冬', '冬', '春', '春', '春', '夏', '夏', '夏', '秋', '秋', '秋', '冬'][mo];   // v20.92：有自己口氣的人，天氣也用自己的說法（js/voice_npc.js）
+      const W = RW[S.weather] || NT_WX[S.weather] || (chance(.5) ? RW[sk] || NT_WX[sk] : null) || (hr >= 17.5 ? RW.eve || NT_WX.eve : null); if (W) C.push(...W); }
     if (!C.length) C.push(...(R.d || []), ...own); if (!C.length) C.push(...NT_VIL.lo); }
   return ntFill(ntFresh(C), n); }
 // 點一下：一定說一句，連點不重複
