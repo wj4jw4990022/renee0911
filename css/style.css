@@ -2214,3 +2214,28 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .pw2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; align-items:start; } #app .sb .pw2c { padding:8px 10px; gap:0; align-items:stretch; }
 #app .sb .pw2h { text-align:center; color:#8a5a3c; margin-bottom:4px; } #app .sb .pw2r { display:flex; justify-content:space-between; padding:4px 2px; border-bottom:2px dashed #e6d8c2; } #app .sb .pw2r:last-child { border-bottom:0; } #app .sb .pw2r span { color:#8a5a3c; }
 #app #shB .pw2t > b { font-size:20px !important; }   /* 戰力 要大字 */
+/* v21.01（開發者 12/8 委託頁 ①②③ 選甲）：三塊＝委託卡、出發隊伍、排進排程 */
+:is(#mission, #mIn) .mback2 { margin-left:auto; padding:1px 8px; font-size:13px !important; background:#fde8cf; color:#3f2631; border:2px solid #3f2631; border-image:none; border-radius:4px; box-shadow:none; filter:none; }
+:is(#mission, #mIn) .mcard .qch .rsp { flex:1; }
+:is(#mission, #mIn) .mteam { display:flex; flex-direction:column; align-items:stretch; gap:8px; padding:8px 10px 10px; margin:8px 0 10px; }
+:is(#mission, #mIn) .mteam .msec { margin:0; }
+:is(#mission, #mIn) .mteam .mparty { display:flex; flex-direction:column; gap:8px; }
+:is(#mission, #mIn) .mteam .mslot.me { align-items:flex-start; padding:8px 10px; }
+:is(#mission, #mIn) .mteam .mslot.me > div { flex:1; gap:2px; }
+:is(#mission, #mIn) .mnm { display:flex; align-items:center; gap:10px; }
+:is(#mission, #mIn) .mteam .mslot.me .mst { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 0; justify-content:flex-start; }
+:is(#mission, #mIn) .mteam .mslot.me .mchip { padding:1px 6px; }
+:is(#mission, #mIn) .mteam .mslot.me .mbub { align-self:flex-start; margin-top:6px; padding:2px 10px; }
+:is(#mission, #mIn) .mteam .mslot.e { min-height:0; flex-direction:row; padding:8px; }
+:is(#mission, #mIn) .mteam .mslot.e .ic, :is(#mission, #mIn) .mteam .mslot.e img { width:24px; height:24px; }
+:is(#mission, #mIn) .mteam .mpicks { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
+:is(#mission, #mIn) .mteam .mpick { flex-direction:column; align-items:center; text-align:center; padding:6px 4px; gap:4px; }
+:is(#mission, #mIn) .mteam .mpick > span:last-child { flex-direction:column; align-items:center; gap:0; }
+:is(#mission, #mIn) .mteam .mpick > span:last-child > b:first-child { flex-basis:auto; }
+:is(#mission, #mIn) .mteam .mpick .mfc.s { width:36px; height:36px; }
+#app #shB :is(#mIn) .qcn, #app #shB #mIn .mnm > b { font-size:20px !important; }   /* 委託名字、勇者名字要大字 */
+:is(#mission, #mIn) .mcard .qcb { display:flex; flex-wrap:wrap; align-items:center; column-gap:12px; row-gap:4px; }
+:is(#mission, #mIn) .mcard .qcb > .qcn { flex-basis:100%; } :is(#mission, #mIn) .mcard .qcb > .qcr { margin:0; } :is(#mission, #mIn) .mcard .qcb > .qcr.mdg { flex:1; justify-content:flex-end; gap:12px; }
+:is(#mission, #mIn) .mcard .qcb > .qcr.mdg .rsp { display:none; }
+:is(#mission, #mIn) .mteam .mslot.g { min-height:0; padding:6px 10px; padding-right:44px; } :is(#mission, #mIn) .mteam .mslot.g > div { flex-direction:row; flex-wrap:wrap; align-items:center; column-gap:10px; row-gap:0; }
+:is(#mission, #mIn) .mteam .mslot.g .mfc { width:44px; height:44px; } :is(#mission, #mIn) .mteam .mslot.g .mrm { top:50%; transform:translateY(-50%); }

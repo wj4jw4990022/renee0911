@@ -897,6 +897,7 @@ function openMission(o, keep){
   const Z = o.z >= 0 ? ZONES[o.z] : null, st = [h.sta < 25 ? ['r', '很累'] : h.sta < 50 ? ['o', '有點累'] : ['g', '精神好'], h.bedDays > 0 ? ['r', '養傷中'] : hasP(h, 'lame') ? ['o', '跛腳'] : hasP(h, 'scar') ? ['o', '有舊傷'] : null, [h.pots ? '' : 'o', `藥水 ×${h.pots}`], fd.i !== d.i ? ['o', fd.i < d.i ? '他太有自信了' : '他太擔心了'] : null].filter(Boolean);
   const comps = showComp ? S.npcs.filter(canComp) : [], cools = showComp ? S.npcs.filter(n => compCdLeft(n) > 0 && canComp(Object.assign({}, n, { compCd:0 }))) : [];   // v18.55：剛陪過的人要休息
   const cTag = n => compFights(n) ? `幫打 +${Math.round(n.pw * 100)}%` : compBuffTxt(n), cTip = n => compFights(n) ? `${n.name}會跟著一起打怪，每次交手多打一下（${pron(h)}攻擊的 ${Math.round(n.pw * 100)}%）` : `${n.name}不會打架，但跟著去${pron(h)}的${compBuffTxt(n)}`;
+  // v21.01（開發者 12/8 委託頁 ①②③ 都選甲）：三塊＝委託卡（回列表在右上）、出發隊伍（勇者大格含狀況和說的話、同伴空位、能帶的人一排小卡）、排進排程
   // v17.75 出發卡新版（design-wip design/ui/草圖_出發卡.png）：木條標題＋任務卡（同任務頁）＋出發的人＋狀況圖示＋他說的話＋金色「排進排程」
   const ST_IC = { '很累':'體力', '有點累':'體力', '精神好':'體力', '養傷中':'生病', '跛腳':'生病', '有舊傷':'生病' };
   const stIc = t => ST_IC[t] || (t.startsWith('藥水') ? '照顧' : '驚嘆'), stTx = t => t.startsWith('藥水') ? t.replace('藥水 ', '') : t;
@@ -904,10 +905,10 @@ function openMission(o, keep){
   const pct = o.ag ? Math.round((o.share || .1) * 100) : S.cut;
   const who = (n, cls) => `<span class="mfc${cls ? ' ' + cls : ''}">${pimg(n)}</span>`;
   mRoot().innerHTML = `
-    ${mIn ? `<button class="pb ns mback" id="mNo">‹ 回列表</button>` : `<div class="mh">${IC('任務', 2)}<b>出發前</b><span class="rsp"></span><button class="pb mx" id="mNo" aria-label="關閉">✕</button></div>`}
+    ${mIn ? '' : `<div class="mh">${IC('任務', 2)}<b>出發前</b><span class="rsp"></span><button class="pb mx" id="mNo" aria-label="關閉">✕</button></div>`}
     <div class="mbd">
     <div class="pb qc2 mcard${o.ag ? ' ag' : ''}${o.boss || o.boss2 ? ' boss' : ''}">
-      <div class="qch"><span${TIPA(o.ag ? '事務所' : '任務', o.ag ? '事務所任務' : o.boss || o.boss2 ? '村長的懸賞' : '冒險者公會的委託', o.ag ? AGT[o.ag].d : typeTag(o) + (Z ? Z.n : '村子'))}>${IC(o.ag ? '事務所' : '任務', 2)}</span><b>${Z ? (o.cell != null && CELL_N[o.z] ? CELL_N[o.z][o.cell] : Z.n) : '村子'}</b><span class="mgap"></span>${IC('時間', 2)}<b>${dur}</b><span class="rsp"></span>${left != null ? `<span class="${left <= 1 ? 'mdue r' : 'mdue'}">${IC('時間', 2)}<b>剩 ${Math.max(0, left)} 月</b></span>` : ''}</div>
+      <div class="qch"><span${TIPA(o.ag ? '事務所' : '任務', o.ag ? '事務所任務' : o.boss || o.boss2 ? '村長的懸賞' : '冒險者公會的委託', o.ag ? AGT[o.ag].d : typeTag(o) + (Z ? Z.n : '村子'))}>${IC(o.ag ? '事務所' : '任務', 2)}</span><b>${Z ? (o.cell != null && CELL_N[o.z] ? CELL_N[o.z][o.cell] : Z.n) : '村子'}</b><span class="mgap"></span>${IC('時間', 2)}<b>${dur}</b><span class="rsp"></span>${left != null ? `<span class="${left <= 1 ? 'mdue r' : 'mdue'}">${IC('時間', 2)}<b>剩 ${Math.max(0, left)} 月</b></span>` : ''}${mIn ? `<button class="pb ns mback2" id="mNo">‹ 回列表</button>` : ''}</div>
       <div class="qcb">
         <div class="qcn f22">${esc(o.n)}</div>
         <div class="qcr">${o.ag ? `<span class="num"${TIPA('名聲')}>${IC('名聲', 2)}<b>+${o.fame}</b></span>` : ''}<span class="num"${TIPA('金幣', '報酬', o.ag ? '事務所拿到的錢' : '委託的報酬')}>${IC('金幣', 2)}<b>${fmt(o.ag ? o.gold : o.reward)}</b></span><span class="num s mu"${TIPA('事務所', o.ag ? pron(h) + '拿多少' : '你抽成', o.ag ? `${pron(h)}只拿 ${pct}%，其他歸事務所` : `你從報酬裡抽 ${pct}%`)}>${IC('事務所', 1)}<b>${pct}%</b></span></div>
@@ -915,18 +916,16 @@ function openMission(o, keep){
       </div>
     </div>
     ${o.until && etaEnd > o.until ? `<div class="mlate cr f14">${IC('時間', 2)}<b>大約 ${etaEnd - S.day} 個月後才輪到，會趕不上期限</b></div>` : ''}
-    <div class="msec f14 mu">出發</div>
+    <div class="pb ns ofc mteam"><div class="msec f14 mu">出發</div>
     <div class="mparty">
-      <div class="pb mslot me">${who(h)}<div><b class="f22">${esc(h.name)}</b><span class="num"${TIPA('戰力')}>${IC('戰力', 2)}<b>${Math.round(power(h))}</b></span></div></div>
+      <div class="pb mslot me">${who(h)}<div><div class="mnm"><b class="f22">${esc(h.name)}</b><span class="num"${TIPA('戰力')}>${IC('戰力', 2)}<b>${Math.round(power(h))}</b></span></div><div class="mst">${st.map(([c, t]) => `<span class="pb ns mchip"${TIPA(stIc(t), stTx(t), '他現在的狀況')}>${IC(stIc(t), 2)}<b class="${c === 'r' ? 'cr' : c === 'o' ? 'co' : c === 'g' ? 'cg' : ''}">${esc(stTx(t))}</b></span>`).join('')}</div><div class="pb ns mbub f16">「${esc(fear)}」</div></div></div>
       ${!showComp ? `<div class="mslot e f16 mu">一個人去</div>`
         : cn ? `<div class="pb mslot g">${who(cn)}<div><b class="f22">${esc(cn.name)}</b><span class="num s cg"${TIPA('戰力', '同伴', cTip(cn) + '。回來要休息 ' + COMP_CD + ' 個月才能再帶')}>${IC('戰力', 2)}<b>${cTag(cn)}</b></span>${compCost(cn) ? `<span class="num s"${TIPA('金幣', '傭金', '出發時付給' + cn.name)}>${IC('金幣', 2)}<b>${fmt(compCost(cn))}</b></span>` : ''}</div><button class="pb ns mrm" data-cmp="" aria-label="拿掉同伴">${IC('刪除', 2)}</button></div>`
-        : `<div class="mslot e"${TIPA('一起出任務', '同伴', '同伴越強越好打，但同伴也可能受傷')}>${IC('加號', 3)}<span class="f16 mu">選同伴</span></div>`}
+        : `<div class="mslot e"${TIPA('一起出任務', '同伴', '同伴越強越好打，但同伴也可能受傷')}>${IC('加號', 3)}<span class="f16 mu">選同伴${comps.length ? '（點下面一位）' : ''}</span></div>`}
     </div>
     ${showComp ? (comps.length || cools.length ? `<div class="mpicks">${comps.map(n => `<button class="pb mpick${mComp === n.id ? ' g' : ''}" data-cmp="${mComp === n.id ? '' : n.id}">${who(n, 's')}<span><b class="f16">${esc(n.name)}</b><b class="f16 cg">${cTag(n)}</b>${compCost(n) ? `<span class="num s">${IC('金幣', 1)}<b class="f14">${fmt(compCost(n))}</b></span>` : ''}</span></button>`).join('')}${cools.map(n => `<button class="pb mpick" disabled>${who(n, 's')}<span><b class="f16">${esc(n.name)}</b><b class="f14 mu">休息中，再 ${compCdLeft(n)} 月</b></span></button>`).join('')}</div>`
       : `<div class="f14 mu">交情到「朋友」以上的人，才願意陪著出任務</div>`) : ''}
-    ${teamPicker(o)}
-    <div class="mst">${st.map(([c, t]) => `<span class="pb ns mchip"${TIPA(stIc(t), stTx(t), '他現在的狀況')}>${IC(stIc(t), 2)}<b class="${c === 'r' ? 'cr' : c === 'o' ? 'co' : c === 'g' ? 'cg' : ''}">${esc(stTx(t))}</b></span>`).join('')}</div>
-    <div class="msay">${who(h, 's')}<div class="pb ns mbub f16">${esc(fear)}</div></div>
+    ${teamPicker(o)}</div>
     <button class="pb au mgo" id="mGo" ${S.queue.length >= Q_MAX ? 'disabled' : ''}>${IC('排程', 2)}<b>${S.queue.length >= Q_MAX ? '排程滿了' : '排進排程'}</b></button>
     </div>`;
   if (!mIn) { $('mission').classList.add('on'); S.paused = true; }
