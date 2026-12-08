@@ -88,7 +88,8 @@ function addMsg(kind, text, tag){
 let SAYQ = null;   // v17.9：結算時先收起來，晚上才說
 let TALKN = 0;   // v20.85（開發者 12/8「自言自語依建議拿掉」）：在對話裡（回答問題、你找他、大事）說的話才寫進訊息列；其他自言自語只冒泡泡
 const talkNow = () => { if (TALKN > 0) return true; try { return !!(DR && DR.id); } catch (e) { return false; } };
-const say = text => { if (SAYQ) { SAYQ.push(text); return; } if (S) { S.recentL = S.recentL || []; S.recentL.push(text); if (S.recentL.length > 90) S.recentL.shift(); } if (talkNow()) addMsg('hero', text); bubble(text); };   // v17.110：長句在泡泡裡換兩行（map.js drawBubble）
+const say = text => { text = typeof heroSay === 'function' ? heroSay(text) : text;   // v20.91：照他的說話風格換說法（js/voice_hero2.js）
+  if (SAYQ) { SAYQ.push(text); return; } if (S) { S.recentL = S.recentL || []; S.recentL.push(text); if (S.recentL.length > 90) S.recentL.shift(); } if (talkNow()) addMsg('hero', text); bubble(text); };   // v17.110：長句在泡泡裡換兩行（map.js drawBubble）
 const sys = text => addMsg('sys', text);
 const ev = (kind, tag, text) => { addMsg('ev ' + kind, text, tag); epFromEv(tag, text); if (kind === 'good' && S && H()) H().goodDay = S.day; if (typeof lifeEv === 'function') try { lifeEv(kind, tag, text); } catch (e) {} };   // v17.101：goodDay＝最近一次好事（互動看時機用）
 function logLife(text){ H().log.push({ d:S.day, age:H().age, t:text }); }
@@ -1994,14 +1995,16 @@ for (const k of ['thanks', 'missionWin', 'agWin', 'hurtLight', 'hurtHeavy', 'res
   cheered:{ just:['嗯！我又可以為正義努力了！'], vain:['……謝謝。這段不准說出去。'], big:['你人真好！我留一塊肉給你！只咬了一口！'], lazy:['……好啦，再撐一下。就一下。'] },
   provoked:{ just:['被說只會打史萊姆……史萊姆也是很重要的！'], vain:['他說我只會打史萊姆？他連史萊姆都沒拍好看過。'], big:['吼！誰說的！叫他出來！'], lazy:['讓他說。說完他也不會幫我付房租。'] },
 })[k]);
-function voLine(key, v){ const h = H(), e = LINES[key]; if (!e) return ''; const vk = voiceOf(h), tn = toneOf(h), pool = [...e.all, ...(e[tn] || []), ...(e[vk] || []), ...(e[vk] || [])]; let t = pickS(pool); if (v) Object.keys(v).forEach(k => { t = t.split('{' + k + '}').join(v[k]); }); return t; }
+// v20.91（開發者 12/8「每個人的口氣更有獨特性」）：主個性的說法 ×3、性格小語氣 ×1、大家都會說的 ×1（主個性寫得少時，大家都會說的比例自然變高）
+const vPool = (e, vk, tn) => { const V = e[vk] || []; return [...V, ...V, ...V, ...(e[tn] || []), ...e.all]; };
+function voLine(key, v){ const h = H(), e = LINES[key]; if (!e) return ''; const vk = voiceOf(h), tn = toneOf(h), pool = vPool(e, vk, tn); let t = pickS(pool); if (v) Object.keys(v).forEach(k => { t = t.split('{' + k + '}').join(v[k]); }); return t; }
 function pickS(arr){
   const rec = (S && S.recentL) || [], fresh = arr.filter(t => !rec.includes(t));
   return pick(fresh.length ? fresh : arr);
 }
 function L(key, v){
   const e = LINES[key]; if (!e) return '';
-  const tn = toneOf(H()), vk = voiceOf(H()), pool = [...e.all, ...(e[tn] || []), ...(e[tn] || []), ...(e[vk] || []), ...(e[vk] || [])];   // v20.49：加上主個性的說法
+  const tn = toneOf(H()), vk = voiceOf(H()), pool = vPool(e, vk, tn);   // v20.49：加上主個性的說法；v20.91 改成主個性的說法佔大多數（vPool）
   let t = pickS(pool);
   if (v) Object.keys(v).forEach(k => { t = t.split('{' + k + '}').join(v[k]); });
   return t;
