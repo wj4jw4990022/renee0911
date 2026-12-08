@@ -68,7 +68,11 @@ function bigOpen(no, ctx = {}){ const E = BIGT[no], h = H(); if (!E || DR) retur
   thDraw(); if (ctx.fin) { $('thLater').onclick = () => { if (ctx.fin.page) { const f = ctx.fin.page; bigClose(); f(); } else { evShown = ctx.fin.q; bigClose(); } }; }   // v19.15：舊問答換成劇場時，晚點再談＝回到原本的回答列（活動直接打開那一頁）
   else $('thLater').onclick = () => { S.bigQ = S.bigQ || []; S.bigQ.push({ no, ctx:Object.assign({}, ctx, { force:1 }), d:S.day + 1 }); bigClose(); say('好，那我們晚點再說'); };
   $('thLog').onclick = () => { $('app').classList.add('chatx'); S.clineSeen = S.msgs.length; renderFeed(); };
-  thSay(bigFill(op, ctx), () => thRound()); }
+  // v21.00（開發者 12/8「大事件名稱要先從正中央浮現出來再淡出，接著再跳出對話」選甲）：正中央浮出標題卡 → 淡出 → 他才開口；左上角小卡等標題淡出後才出現。點一下可以跳過
+  const id0 = DR.id, nm = E.n.replace(/（.*?）/g, ''), go = () => { if (!DR || DR.id !== id0 || DR.introDone) return; DR.introDone = 1; const it = $('thIntro'); if (it) it.remove(); d.classList.remove('intro'); thSay(bigFill(op, ctx), () => thRound()); };
+  const it = document.createElement('div'); it.id = 'thIntro'; it.className = 'thIntro'; it.innerHTML = `<div class="thIc"><small>事務所・大事</small><b>${esc(nm)}</b></div>`; d.appendChild(it); d.classList.add('intro');
+  it.onclick = () => { it.classList.add('out'); setTimeout(go, 250); };
+  setTimeout(() => { if (it.isConnected) it.classList.add('out'); }, 2200); setTimeout(go, 2750); }
 function thDraw(){ const c = $('thCv'); if (!c || !DR) return; const h = H(), W = 180, Hh = Math.round(180 * c.clientHeight / Math.max(1, c.clientWidth)) || 320;   // v19.39（定案草圖 01-01 大事、01-06）：照 393 寬的手機排——佈告欄緊接在標題卡下、辦公桌在右上、地板磚一路鋪到底、紅地毯在四成高、你們兩個站在地毯上、他頭上一個說話的圖
   c.width = W; c.height = Hh; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#5a3a2a'; g.fillRect(0, 0, W, Hh);
   const CY = Math.round(Hh * .355);   // 紅地毯上緣
