@@ -2210,3 +2210,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .hf2 .hfgo { gap:6px; }
 #app .sb .ofc.pcar .pcf { background:none; border:none; box-shadow:none; padding:0; cursor:pointer; }
 #app .sb .ckh { gap:0; }
+#app .sb .pw2t { flex-direction:row !important; align-items:center; justify-content:space-between; gap:8px; background-color:#f8eccc; padding:8px 10px; } #app .sb .pw2t > button { padding:4px 10px; } #app .sb .pw2t small { white-space:nowrap; }   /* v21.01 九種能力 甲 */
+#app .sb .pw2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; align-items:start; } #app .sb .pw2c { padding:8px 10px; gap:0; align-items:stretch; }
+#app .sb .pw2h { text-align:center; color:#8a5a3c; margin-bottom:4px; } #app .sb .pw2r { display:flex; justify-content:space-between; padding:4px 2px; border-bottom:2px dashed #e6d8c2; } #app .sb .pw2r:last-child { border-bottom:0; } #app .sb .pw2r span { color:#8a5a3c; }
+#app #shB .pw2t > b { font-size:20px !important; }   /* 戰力 要大字 */

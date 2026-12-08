@@ -15,10 +15,9 @@ function heroFileView(h){ if (hfOn()) return hfInView(h); const need = typeof ex
 let hfIn = null;
 const hfOn = () => !!hfIn && hfIn.tab === sub.hero;
 function hfInView(h){ const back = `<button class="pb ns" data-b="hf_back" style="align-self:flex-start;margin-bottom:10px;padding:4px 14px">‹ 返回${hfIn.tab === 'gear' ? '裝備' : '檔案'}</button>`, row = L => `<div class="pb ns ofc hf3">${L.map(([a, b]) => `<div><span>${esc(a)}</span><b>${b}</b></div>`).join('')}</div>`;
-  if (hfIn.k === 'pw') { const s = hStats(h), z = h.zone >= 0 ? h.zone : bestSafeZone();
-    return `<div style="display:flex;flex-direction:column">${back}<div class="pb ns ofc" style="align-items:center"><b class="f22">戰力 ${fmt(Math.round(power(h)))}</b><small class="mu">現在在：${ZONES[z].n} ${CELL_N[z][cellOf(z)]} ${fmt(Math.round(zD(z)))}</small></div>
-      <b class="f14" style="margin:0 2px 4px">進攻</b>${row([['攻擊', Math.round(s.atk)], ['速度', Math.round(s.aspd) + '%'], ['爆擊', Math.round(s.cri) + '%'], ['連擊', Math.round(s.cmb) + '%']])}
-      <b class="f14" style="margin:0 2px 4px">防守</b>${row([['血量', Math.round(s.hp)], ['防禦', Math.round(s.df) + '%'], ['閃避', Math.round(s.eva) + '%'], ['格擋', Math.round(s.blk) + '%'], ['回復', Math.round(s.reg) + '%']])}
+  if (hfIn.k === 'pw') { const s = hStats(h), z = h.zone >= 0 ? h.zone : bestSafeZone(), col = (t, L) => `<div class="pb ns ofc pw2c"><b class="pw2h">${t}</b>${L.map(([a, b]) => `<div class="pw2r"><span>${a}</span><b>${b}</b></div>`).join('')}</div>`;   // v21.01（開發者 12/8 選甲）：返回和戰力同一排；進攻、防守左右兩欄
+    return `<div style="display:flex;flex-direction:column"><div class="pb ns ofc pw2t"><button class="pb ns" data-b="hf_back">‹ 返回</button><b class="f22">戰力 ${fmt(Math.round(power(h)))}</b><small class="mu">在 ${CELL_N[z][cellOf(z)]} ${fmt(Math.round(zD(z)))}</small></div>
+      <div class="pw2">${col('進攻', [['攻擊', Math.round(s.atk)], ['速度', Math.round(s.aspd) + '%'], ['爆擊', Math.round(s.cri) + '%'], ['連擊', Math.round(s.cmb) + '%']])}${col('防守', [['血量', Math.round(s.hp)], ['防禦', Math.round(s.df) + '%'], ['閃避', Math.round(s.eva) + '%'], ['格擋', Math.round(s.blk) + '%'], ['回復', Math.round(s.reg) + '%']])}</div>
       <div class="f14 mu" style="text-align:center">裝備、寶物、等級、年紀都會影響</div></div>`; }
   const km = S.day - h.born, ok = k => km >= HEX_REVEAL[k] || (k === 'H' && h.revealed) || (h.hexEarly || []).includes(k);
   return `<div style="display:flex;flex-direction:column">${back}<b class="f14" style="margin:0 2px 4px">看出來的</b>${row(Object.keys(HEX).map(k => [HEX[k].n, esc(ok(k) ? `${hexWord(k, h.hex[k])}：${h.hex[k] >= 60 ? HEX_TXT[k].hiE : h.hex[k] <= 40 ? HEX_TXT[k].loE : '兩種情況都可能'}` : `？（再相處 ${Math.max(1, HEX_REVEAL[k] - km)} 個月看得出來）`)]))}
