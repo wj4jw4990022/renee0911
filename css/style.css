@@ -2247,3 +2247,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .ofc.t8r > button { flex:none; padding:4px 10px; }
 #app .sb .ofc.t8r .t8v { display:flex; flex-direction:column; align-items:flex-end; flex:none; }
 #app #shB .pgbar > button { font-size:20px !important; line-height:1; padding:4px 14px; } #app .sb .ofc.t8r { margin-bottom:6px; padding:6px 10px; }
+/* v21.02（開發者 12/8 一頁放完 ③ 甲：差一點的頁只收間距、字不變小） */
+#app .sb { padding-bottom:10px; } #app .sb .ofc { margin-bottom:10px; } #app .sb :is(.gdoll, .gtrc) { margin-bottom:10px; }
+#app .sb .gdoll { padding:8px 14px; } #app .sb .gcol { gap:4px; } #app .sb .gtrc { padding-top:6px; padding-bottom:8px; }
+#app .sb .smv > button { padding-top:6px !important; padding-bottom:6px !important; min-height:0 !important; } #app .sb .smv { margin-bottom:8px; }
