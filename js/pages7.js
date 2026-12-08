@@ -105,7 +105,12 @@ function schedView(h, acts){ const pol = S.autonomy || 'ask', PN = { mine:'由�
     <div class="scal">${cells.map((x, c) => { const m = (mo0 + c) % 12, wait = x.i != null && S.queue[x.i] && S.queue[x.i].by === 'hero' && !S.queue[x.i].agreed;
       return `<button class="pb ns scl s-${'春夏秋冬'.indexOf(sea(m))}${c === 0 ? ' now' : ''}${qSel === x.i && x.i != null ? ' sel' : ''}" data-qs="${x.i != null ? x.i : c === 0 ? 'none' : 'add'}">${c === 0 ? '<span class="scn">現在</span>' : ''}${wait ? '<span class="scw">等你點頭</span>' : ''}<small>${sea(m)} ${m + 1} 月</small>${x.ic ? IC(x.ic, 2) : ''}<b>${esc(x.t || '')}</b>${x.c ? `<i class="scb ${x.c}"></i>` : ''}</button>`; }).join('')}</div>
     <div class="f14 mu scnote" style="text-align:center">藍＝${esc(h.name)}的工作　綠＝休假　紫＝約定　點空的月份排休息或挑委託</div>${acts}`; }
+// v21.01（開發者 12/8 一頁放完 ② 甲）：會越來越長的清單改左右翻頁，不上下滑。pager(名字, 清單, 一頁幾個) → [這頁的, 翻頁列]
+const PG = {};
+function pager(k, L, per){ const n = Math.max(1, Math.ceil(L.length / per)), p = PG[k] = Math.min(Math.max(0, PG[k] || 0), n - 1);
+  return [L.slice(p * per, p * per + per), n > 1 ? `<div class="pgbar"><button class="pb ns" data-b="pg_${k}_-1" ${p <= 0 ? 'disabled' : ''}>‹</button><b>${p + 1} ／ ${n}</b><button class="pb ns" data-b="pg_${k}_1" ${p >= n - 1 ? 'disabled' : ''}>›</button></div>` : '']; }
 function pageBtn(k){ const h = H(), p = k.split('_'), [a, b, c] = p;
+  if (a === 'pg') { PG[b] = (PG[b] || 0) + (+c || 0); renderSheet(); return true; }
   if (a === 'jp') { openSheet(b, c); return true; }   // v21.01（開發者 12/8「若有相關則跳轉到那一個頁面」）：jp_面板_頁
   if (a === 'hf') { if (b === 'pw' || b === 'hex') { hfIn = { k:b, tab:sub.hero }; $('sheet').querySelector('.sb') && ($('sheet').querySelector('.sb').scrollTop = 0); renderSheet(); return true; } if (b === 'back') { hfIn = null; renderSheet(); return true; } if (b === 'ttl') { sub.hero = 'life'; S.lifeT = 'ach'; renderSheet(); return true; } sub.hero = b; renderSheet(); return true; }
   if (a === 'hg') { if (b === 's') { gearPop(c); return true; } if (b === 'vault') { openSheet('office', 'vault'); return true; } if (b === 't') { charmPop(h, p.slice(2).join('_')); return true; } if (b === 'smith') { openSheet('gear', 'smith'); return true; } }

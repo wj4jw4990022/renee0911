@@ -1,7 +1,7 @@
 /* 字型：俐方體11號（Cubic 11，SIL OFL，見 fonts/Cubic_11-OFL.txt） */
 @font-face { font-family:'Cubic11'; src:url('../fonts/Cubic_11.woff2') format('woff2'); font-display:swap; }   /* 地圖上的小字（canvas）還用這個 */
 /* v17.74 介面字型：jf open 粉圓 2.0（SIL OFL，見 fonts/jf-openhuninn-OFL.txt；子集由 tools/font_subset.py 產生） */
-@font-face { font-family:'Huninn'; src:url('../fonts/jf-openhuninn-2.0-sub.woff2?v=21.01') format('woff2'); font-display:swap; }
+@font-face { font-family:'Huninn'; src:url('../fonts/jf-openhuninn-2.0-sub.woff2?v=21.02') format('woff2'); font-display:swap; }
 /* 孤勇者 樣式 */
 :root { --bg:#f3e0b2; --panel:#fbf0d2; --panel2:#fbf0d2; --line:#b08a55; --text:#3b2616; --muted:#7a5a3a; --gold:#f2c14e; --green:#6fcf97; --red:#ff7b7b; --orange:#ffb347; --blue:#59a8ff; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }   /* v17.21：雙點擊不縮放 */
@@ -2239,3 +2239,11 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 :is(#mission, #mIn) .mcard .qcb > .qcr.mdg .rsp { display:none; }
 :is(#mission, #mIn) .mteam .mslot.g { min-height:0; padding:6px 10px; padding-right:44px; } :is(#mission, #mIn) .mteam .mslot.g > div { flex-direction:row; flex-wrap:wrap; align-items:center; column-gap:10px; row-gap:0; }
 :is(#mission, #mIn) .mteam .mslot.g .mfc { width:44px; height:44px; } :is(#mission, #mIn) .mteam .mslot.g .mrm { top:50%; transform:translateY(-50%); }
+#app.shOn:not(.chatx) .chat .cline > *:not(:last-child) { display:none !important; }   /* v21.01 一頁放完 ① 甲：選單開著時訊息列只留最新一句 */
+#app .sb .pgbar { display:flex; align-items:center; justify-content:center; gap:16px; margin:6px 0 8px; } #app .sb .pgbar > button { min-width:44px; padding:2px 12px; font-size:18px !important; } #app .sb .pgbar > button:disabled { opacity:.35; }   /* v21.01 翻頁列 */
+#app .sb .ofc.t8r { flex-direction:row; align-items:center; text-align:left; gap:10px; padding:8px 10px; margin-bottom:8px; }   /* v21.01：已完成、賣東西 原本被 .ofc 壓成直的，改回橫排 */
+#app .sb .ofc.t8s { flex-direction:row; align-items:center; justify-content:space-around; padding:8px 10px; }
+#app .sb .ofc.t8r > .t8m { align-items:flex-start; }
+#app .sb .ofc.t8r > button { flex:none; padding:4px 10px; }
+#app .sb .ofc.t8r .t8v { display:flex; flex-direction:column; align-items:flex-end; flex:none; }
+#app #shB .pgbar > button { font-size:20px !important; line-height:1; padding:4px 14px; } #app .sb .ofc.t8r { margin-bottom:6px; padding:6px 10px; }

@@ -19,7 +19,7 @@ function qRunView(h){ let o = '';
 // ---------- 委託 › 已完成 ----------
 function qDoneView(){ const L = (S.qDone || []).slice().reverse(), ok = L.filter(x => x.ok).length, g = L.reduce((a, x) => a + (x.g > 0 ? x.g : 0), 0);
   if (!L.length) return t8Empty('還沒有做完的委託。從這一版開始記');
-  return `<div class="pb ofc t8s"><span><small>做完</small><b class="f22">${L.length}</b></span><span><small>成功</small><b class="f22 cg">${ok}</b></span><span><small>賺進</small><b class="f22">${fmt(g)} 金</b></span></div>` + L.map(t8Done).join(''); }
+  return `<div class="pb ofc t8s"><span><small>做完</small><b class="f22">${L.length}</b></span><span><small>成功</small><b class="f22 cg">${ok}</b></span><span><small>賺進</small><b class="f22">${fmt(g)} 金</b></span></div>` + (([P, bar]) => P.map(t8Done).join('') + bar)(pager('done', L, 5)); }
 // ---------- 排程 › 方針 ----------
 function polView(h){ const pol = S.autonomy || 'ask', PIC = { mine:'鎖', ask:'問號', free:'放手' }, PN = { mine:'由我安排', ask:'先問我', free:'放手' }, PD = { mine:`${h.name}不會自己接案，全部由你排`, ask:`${h.name}想接的會先來問你，你點頭才去`, free:`${h.name}自己決定接什麼` };
   const tz = topZ(), zIc = i => i === 0 ? '休息' : ['草原', '森林', '荒地'][i - 1] || '危險';
@@ -57,7 +57,7 @@ function sellView(){ const M = S.mat || {}, ks = Object.keys(M).filter(k => M[k]
   if (!ks.length) return t8Empty('倉庫裡沒有素材可以賣');
   const can = k => Math.max(0, (M[k] || 0) - mSet(k).keep), tot = ks.reduce((a, k) => a + can(k) * matPrice(k), 0);
   return `<div class="pb ofc t8s"><span><small>全部能賣</small><b class="f22">${fmt(tot)} 金</b></span><button class="pb au" data-sl8="*" ${tot ? '' : 'disabled'}>全部賣掉</button></div>`
-    + ks.map(k => { const n = can(k); return `<div class="pb ns ofc t8r">${matImgTag(k, 36)}<div class="t8m"><b class="f16">${matName(k)}</b><small class="f14 mu">有 ${fmt(M[k])}${mSet(k).keep ? `・留 ${mSet(k).keep}` : ''}・一個 ${fmt(matPrice(k))} 金</small></div><button class="pb" data-sl8="${k}" ${n ? '' : 'disabled'}>賣 ${n}<small>${fmt(n * matPrice(k))} 金</small></button></div>`; }).join('')
+    + (([P, bar]) => P.map(k => { const n = can(k); return `<div class="pb ns ofc t8r">${matImgTag(k, 36)}<div class="t8m"><b class="f16">${matName(k)}</b><small class="f14 mu">有 ${fmt(M[k])}${mSet(k).keep ? `・留 ${mSet(k).keep}` : ''}・一個 ${fmt(matPrice(k))} 金</small></div><button class="pb" data-sl8="${k}" ${n ? '' : 'disabled'}>賣 ${n}<small>${fmt(n * matPrice(k))} 金</small></button></div>`; }).join('') + bar)(pager('sell', ks, 5))
     + `<div class="f14 mu bzc">「留幾個」在倉庫 › 素材點那一格設定</div>`; }
 function sell8(k){ const M = S.mat || {}, ks = k === '*' ? Object.keys(M) : [k]; let g = 0, n = 0;
   ks.forEach(x => { const m = Math.max(0, (M[x] || 0) - mSet(x).keep); if (!m) return; M[x] -= m; if (!(M[x] > 0)) delete M[x]; g += matPrice(x) * m; n += m; });
