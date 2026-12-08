@@ -129,7 +129,7 @@ function meCard(now){ const c = $('meSc'); if (!c || offline) return; const g = 
 // ---------------- 位置：說話框、他的狀態列 ----------------
 let ACT_UP = null;
 function actPlace(){ const r = $('actRow'); if (!r) return; const up = !!(typeof sheetT !== 'undefined' && sheetT);
-  if (up !== ACT_UP) { ACT_UP = up; if (up) { $('tcol').appendChild(r); r.classList.remove('br'); r.style.bottom = ''; } else { $('app').appendChild(r); r.classList.add('br'); } } }
+  if (up !== ACT_UP) { ACT_UP = up; r._zp = null; /* v21.02（開發者 12/8 右下角勇者動態跑到訊息列下面）：搬動後要重新量位置，不然以為算過了就跳過、掉回最底下 */ if (up) { $('tcol').appendChild(r); r.classList.remove('br'); r.style.bottom = ''; } else { $('app').appendChild(r); r.classList.add('br'); } } }
 // v21.00（開發者 12/8 用 Safari：狀態列掉到訊息列後面、屋內畫面被訊息列擋住）：整個介面有縮放（zoom），Safari 和 Chrome 對縮放後的上下位置算法不一樣，
 //   原本用「距離 ÷ 縮放」算，在 Safari 上會偏掉 → 改成實際量：放在 0 和 100 各量一次，算出要放多少才會讓邊剛好對到 target（畫面座標）
 function zPlace(el, prop, target){ const tg = Math.round(target), key = tg + '|' + innerWidth + 'x' + innerHeight + '|' + el.className; if (el._zp === key) return; el._zp = key;
