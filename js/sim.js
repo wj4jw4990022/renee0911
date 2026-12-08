@@ -1996,7 +1996,7 @@ for (const k of ['thanks', 'missionWin', 'agWin', 'hurtLight', 'hurtHeavy', 'res
   provoked:{ just:['被說只會打史萊姆……史萊姆也是很重要的！'], vain:['他說我只會打史萊姆？他連史萊姆都沒拍好看過。'], big:['吼！誰說的！叫他出來！'], lazy:['讓他說。說完他也不會幫我付房租。'] },
 })[k]);
 // v20.91（開發者 12/8「每個人的口氣更有獨特性」）：主個性的說法 ×3、性格小語氣 ×1、大家都會說的 ×1（主個性寫得少時，大家都會說的比例自然變高）
-const vPool = (e, vk, tn) => { const V = e[vk] || []; return [...V, ...V, ...V, ...(e[tn] || []), ...e.all]; };
+const vPool = (e, vk, tn) => { const V = e[vk] || []; return [...V, ...V, ...V, ...V, ...V, ...(e[tn] || []), ...e.all]; };   // v20.94：主風格 ×5（開發者「四種人太相似」）
 function voLine(key, v){ const h = H(), e = LINES[key]; if (!e) return ''; const vk = voiceOf(h), tn = toneOf(h), pool = vPool(e, vk, tn); let t = pickS(pool); if (v) Object.keys(v).forEach(k => { t = t.split('{' + k + '}').join(v[k]); }); return t; }
 function pickS(arr){
   const rec = (S && S.recentL) || [], fresh = arr.filter(t => !rec.includes(t));
