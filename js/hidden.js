@@ -159,7 +159,8 @@ function hidOpenBook(){ if (S.hidOpen) return; S.hidOpen = 1; if (offline || !S.
 function hidAnswer(i, d){ const E = HID.find(x => x.id === d.id); if (!E) return; const h = H(), D = hidS(); if (i < 0) i = E.opts.length - 1;
   let line = ''; try { line = E.res[i](h); } catch (e) { console.error(e); }
   D[E.id] = Object.assign(D[E.id] || {}, { done:S.day, pick:i }); if (S.hidR === E.id) S.hidR = null; hidOpenBook();
-  ev('good', '隱藏事件', `「${E.n}」：你選了「${E.opts[i]}」`); logLife(`隱藏事件：${E.n}`); if (line) say(line); }
+  ev('good', '隱藏事件', `「${E.n}」：你選了「${E.opts[i]}」`); logLife(`隱藏事件：${E.n}`); hidLastLine = line && typeof heroSay === 'function' ? heroSay(line) : line; if (line) say(line); }
+let hidLastLine = '';   // v20.97：選完寫在場景圖下面的那句（js/hidart.js）
 // ---------- 提一句（12/7 開發者「隱藏事件能不能靠技巧」→ 推薦案）：聽過傳聞，收工前可以建議他今晚做什麼；信任夠才照做 ----------
 const HID_TIP = { grave:['stars', '晚上去散步、看看星星吧'], oldsword:['train', '去鬥技場練一下吧'], gamble:['drink', '晚上去酒館坐坐吧'], fishking:['fish', '去池塘釣個魚吧'],
   base:['kids', '去廣場陪小孩玩吧'], letter:['walk', '去廣場散散步吧'], ghostjob:['guild', '傍晚去公會晃晃吧'], bell:['pray', '去神殿走走吧'], star:['stars', '今晚去看星星吧'],

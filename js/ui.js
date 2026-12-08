@@ -1083,8 +1083,10 @@ function evPage(){
       <div class="evo">${q.opts.map((o, i) => `<button class="pb au opt2" data-ea="${i}"><b>${esc(optTx(o)[0])}</b>${hs && lv && hs[lv - 1][i] ? `<small class="${lv === 2 ? 'cg' : 'co'}">${esc(hs[lv - 1][i].replace(/他/g, pron(h)))}</small>` : ''}</button>`).join('')}</div>
       <div class="qtime evq"${TIPA('時間', '限時回答', `時間到了，${pron(h)}會自己決定`)}>${IC('時間', 2)}<span class="pbar"><i id="evBar" style="width:${rem / tot * 100}%"></i></span><b id="evCd">${Math.ceil(rem / 1000)} 秒</b></div>
       <button class="pb ns evl" id="evLater">晚點再回答</button></div>`;
-  $('evp').classList.add('on'); $('evp').scrollTop = 0; evFig($('evFig'), h, EV_EXPR[q.key] || exprOf(h));
-  $('evp').querySelectorAll('[data-ea]').forEach(b => b.onclick = () => { $('evp').classList.remove('on'); if (S.q === q) { const nt = optTx(q.opts[+b.dataset.ea] || '')[1]; answer(+b.dataset.ea); if (nt) toast(nt); } });
+  $('evp').classList.add('on'); $('evp').scrollTop = 0; $('evp').onclick = null; evFig($('evFig'), h, EV_EXPR[q.key] || exprOf(h));
+  const hidA = q.key === 'hid' && q.data && typeof hidArtStart === 'function' && hidArtStart(q.data.id);   // v20.97：隱藏事件照地點畫場景（js/hidart.js）
+  $('evp').querySelectorAll('[data-ea]').forEach(b => b.onclick = () => { if (!hidA || S.q !== q) $('evp').classList.remove('on'); if (S.q === q) { const nt = optTx(q.opts[+b.dataset.ea] || '')[1]; hidLastLine = ''; answer(+b.dataset.ea); if (nt) toast(nt);
+    if (hidA) { if (!hidArtReact(+b.dataset.ea, hidLastLine)) $('evp').classList.remove('on'); } } });   // 選完：主角換小動作，點一下才關
   $('evLater').onclick = () => $('evp').classList.remove('on');
 }
 
@@ -1556,7 +1558,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v20.96</div>`;
+    html += `<div class="stFoot">勇者經紀人 v20.97</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });
