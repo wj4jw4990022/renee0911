@@ -35,6 +35,19 @@ const ME_SAY_P = [["報名，再押 * 金賭*奪冠（4 倍）", "報名吧，�
   ["讓*去", "讓{1}去吧"],
   ["讓*走", "讓{1}走吧"]];
 const ME_SAY_R = ME_SAY_P.map(([k, v]) => [new RegExp('^' + k.split('*').map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)') + '$'), v]);
-function meSay(t){ t = String(t); if (ME_SAY[t]) return ME_SAY[t];
+// v20.90（開發者 12/8）：你的說話風格（創角選；我的資料 › 經紀人 可以改）。每句照風格手寫（js/voice_me.js 的 ME_V），還沒寫到的句子：冷酷＝原句加「。」，其他＝上面 ME_SAY
+const AG_VOICE = { hot:'熱血', soft:'溫柔', cold:'冷酷', daze:'呆滯' }, AGV_I = { hot:0, soft:1, cold:2, daze:3 };
+const agVoice = () => (typeof S !== 'undefined' && S && AG_VOICE[S.agVoice]) ? S.agVoice : 'soft';
+const ME_V = {};   // 各批句子用 meV({...}) 加進來
+function meV(o){ Object.assign(ME_V, o); }
+const ME_VP = [];   // 有變數的（他／她、金額）：左邊用 *，右邊用 {1}{2}
+const meReK = k => new RegExp('^' + k.split('*').map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)') + '$');
+function meVP(o){ Object.entries(o).forEach(([k, w]) => ME_VP.push([meReK(k), w])); }
+function meSay(t){ t = String(t); const v = agVoice(); let w = ME_V[t], m = null;
+  if (!w) for (const [re, x] of ME_VP) { m = t.match(re); if (m) { w = x; break; } }
+  if (w && w[AGV_I[v]]) { const L = w[AGV_I[v]].split('|'); return L[Math.floor(Math.random() * L.length)].replace(/\{(\d)\}/g, (_, n) => m ? m[+n] : ''); }
+  if (v === 'cold') { const c = t.replace(/（[^（）]*）$/, '').replace(/[！!～~]+$/, ''); return /[。？?…]$/.test(c) ? c : c + '。'; }
+  return meSay0(t); }
+function meSay0(t){ if (ME_SAY[t]) return ME_SAY[t];
   for (const [re, v] of ME_SAY_R) { const m = t.match(re); if (m) return v.replace(/\{(\d)\}/g, (_, n) => m[+n]); }
   return t; }

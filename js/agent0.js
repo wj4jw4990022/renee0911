@@ -27,15 +27,16 @@ function raceFx(O, race, sk){ const X0 = KEN_OX, Y0 = KEN_OY, OL = '#3f2631', H 
 // 經紀人外觀套到 ME_LOOK（地圖、頭像、劇場、相簿都用它）
 function agApply(){ if (!S || !S.agLook) return; const L = S.agLook; ME_LOOK.look = { style:L.style, hair:L.hair, skin:L.skin }; ME_LOOK._cloth = L.cloth; ME_LOOK.race = S.agRaceK; ME_LOOK.sex = L.sex || 'f'; if (drawMe.sig !== JSON.stringify(L)) { drawMe.sig = JSON.stringify(L); drawMe.ok = 0; } }
 let AGM = null;
-function agentMake(then){ if (!AGM) AGM = { name:pick(AG_NAMES), race:'elf', was:'商人', style:'long', hair:'#e8e4d8', skin:AG_SKIN.elf[0], cloth:AG_CLOTH[0], sex:'f' };
+function agentMake(then){ if (!AGM) AGM = { name:pick(AG_NAMES), race:'elf', was:'商人', voice:'soft', style:'long', hair:'#e8e4d8', skin:AG_SKIN.elf[0], cloth:AG_CLOTH[0], sex:'f' };
   const M = AGM, look = { id:'me', seed:'me', name:M.name, sex:M.sex, role:'villager', age:28, hex:ME_LOOK.hex, look:{ style:M.style, hair:M.hair, skin:M.skin }, _cloth:M.cloth, race:M.race };
   const sw = (k, list) => `<div class="agsw">${list.map(c => `<button class="pb ns${M[k] === c ? ' on' : ''}" data-am="${k}|${c}" style="background-color:${c}"></button>`).join('')}</div>`;
   const nm = $('agName') ? $('agName').value : M.name; if (nm) M.name = nm;
   $('end').innerHTML = `<div class="eh">${IC('事務所', 2)}<b>你是誰</b><small>開事務所之前</small></div><div class="ebd agmk">
-    <div class="pb agpv"><canvas id="agBig" width="96" height="96"></canvas><div><small>你是長生不老的種族，不會變老</small><b class="f22" id="agPvN">${esc(M.name || '？')}</b><small>${AG_RACE[M.race][0]}・以前當過${M.was}</small><small class="mu">${AG_RACE[M.race][1]}</small></div></div>
+    <div class="pb agpv"><canvas id="agBig" width="96" height="96"></canvas><div><small>你是長生不老的種族，不會變老</small><b class="f22" id="agPvN">${esc(M.name || '？')}</b><small>${AG_RACE[M.race][0]}・以前當過${M.was}・說話${AG_VOICE[M.voice || 'soft']}</small><small class="mu">${AG_RACE[M.race][1]}</small></div></div>
     <div class="agrw"><span>名字</span><input id="agName" maxlength="6" value="${esc(M.name)}"><button class="pb" data-am="rn|">換一個</button></div>
     <div class="agrw col"><span>種族（只影響外觀和台詞）</span><div class="agg3">${Object.keys(AG_RACE).map(k => `<button class="pb ns${M.race === k ? ' on' : ''}" data-am="race|${k}"><canvas class="agrc" data-rc="${k}" width="32" height="32"></canvas><b>${AG_RACE[k][0]}</b></button>`).join('')}</div></div>
     <div class="agrw col"><span>以前當過（跟跑業務有關）</span><div class="agg2">${Object.keys(AG_WAS).map(k => `<button class="pb ns${M.was === k ? ' on' : ''}" data-am="was|${k}"><b>${k}</b><small>${AG_WAS[k]}</small></button>`).join('')}</div></div>
+    <div class="agrw col"><span>說話風格（只影響你說話的口氣）</span><div class="agg2">${Object.keys(AG_VOICE).map(k => `<button class="pb ns${(M.voice || 'soft') === k ? ' on' : ''}" data-am="voice|${k}"><b>${AG_VOICE[k]}</b></button>`).join('')}</div></div>   <!-- v20.90（開發者 12/8 選乙，按鈕不放例句） -->
     <div class="agrw"><span>髮型</span><button class="pb" data-am="st|-1">‹</button><b class="agst">${SPR_STYLES.indexOf(M.style) + 1}／${SPR_STYLES.length}</b><button class="pb" data-am="st|1">›</button><button class="pb${M.sex === 'f' ? ' on' : ''}" data-am="sex|f">裙裝</button><button class="pb${M.sex === 'm' ? ' on' : ''}" data-am="sex|m">褲裝</button></div>
     <div class="agrw"><span>髮色</span>${sw('hair', AG_HAIR)}</div><div class="agrw"><span>膚色</span>${sw('skin', AG_SKIN[M.race])}</div><div class="agrw"><span>衣服</span>${sw('cloth', AG_CLOTH)}</div>
     <button class="pb tgo" data-am="ok|">就這樣，去事務所</button></div>`;
@@ -45,9 +46,9 @@ function agentMake(then){ if (!AGM) AGM = { name:pick(AG_NAMES), race:'elf', was
   $('agName').oninput = () => { const v = ($('agName').value || '').trim(); if (v) M.name = v.slice(0, 6); $('agPvN').textContent = v || '？'; };   // v20.38（開發者「我改名稱了，上面還是顯示薇拉」）：打字時上面的名字跟著變
   $('end').querySelectorAll('[data-am]').forEach(b => b.onclick = () => { const [k, v] = b.dataset.am.split('|'); M.name = ($('agName').value || '').trim() || M.name;
     if (k === 'rn') M.name = pick(AG_NAMES.filter(n => n !== M.name)); if (k === 'race') { M.race = v; M.skin = AG_SKIN[v][0]; if (v === 'elf') M.hair = '#e8e4d8'; }
-    if (k === 'was') M.was = v; if (k === 'sex') M.sex = v; if (['hair', 'skin', 'cloth'].includes(k)) M[k] = v;
+    if (k === 'was') M.was = v; if (k === 'voice') M.voice = v; if (k === 'sex') M.sex = v; if (['hair', 'skin', 'cloth'].includes(k)) M[k] = v;
     if (k === 'st') { const i = SPR_STYLES.indexOf(M.style); M.style = SPR_STYLES[(i + +v + SPR_STYLES.length) % SPR_STYLES.length]; }
-    if (k === 'ok') { M.name = M.name.slice(0, 6) || '莉絲'; S.agName = M.name; S.agRace = AG_RACE[M.race][0]; S.agRaceK = M.race; S.agWas = M.was; S.agLook = { style:M.style, hair:M.hair, skin:M.skin, cloth:M.cloth, sex:M.sex }; S.agMade = 1;
+    if (k === 'ok') { M.name = M.name.slice(0, 6) || '莉絲'; S.agName = M.name; S.agRace = AG_RACE[M.race][0]; S.agRaceK = M.race; S.agWas = M.was; S.agVoice = M.voice || 'soft'; S.agLook = { style:M.style, hair:M.hair, skin:M.skin, cloth:M.cloth, sex:M.sex }; S.agMade = 1;
       S.ag = null; agS(); agApply(); AGM = null; $('end').classList.remove('on'); if (then) then(); else if (S.needPick) startPick(); else { S.paused = false; renderAll(); } save(); return; }
     agentMake(then); }); }
 // 開新遊戲：先搭配經紀人，再選勇者；舊存檔第一次開新版時跳一次（題 18）

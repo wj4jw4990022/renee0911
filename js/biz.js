@@ -145,6 +145,7 @@ function poPop(){ const L = S.po || [];
 // ---------- 按鈕 ----------
 let BZSEL = { k:'guild', a:'talk', g:0 };
 function bizBtn(v){ const p = v.split('_');
+  if (p[0] === 'voice') { S.agVoice = p[1]; renderSheet(); return; }   // v20.90：我的資料 › 經紀人 改說話風格
   if (p[0] === 'k') { BZSEL.k = p[1]; renderSheet(); return; }
   if (p[0] === 'a') { BZSEL.a = p[1]; renderSheet(); return; }
   if (p[0] === 'gift') { BZSEL.g = BZSEL.g ? 0 : 1; renderSheet(); return; }
@@ -185,6 +186,7 @@ function agentView(){ agS(); const yrs = Math.floor(S.day / 12) + 1;
   const fam = ['guild', 'vil', 'mer', 'out'].map(k => { const f = famLv(bzS(k).v); return `<div class="pb ns agf">${facImg(k, 36, !!bzLock(k))}<small>${BIZ[k].n}</small><span class="pb ns etag ${FAM_C[f]}">${FAM_N[f]}</span></div>`; }).join('');
   const ba = bestAsk();
   return `<div class="pb ns ofc aghd agc"><canvas id="agcv" width="64" height="64"></canvas><div><b class="f22">${esc(agName())}</b><small>${esc(S.agRace)}・以前當過${esc(S.agWas)}</small><small>帶過 ${S.gen} 位勇者・現在第 ${yrs} 年</small></div></div>
+    <div class="pb ns ofc agc"><div class="f14 mu bzc">說話風格（只影響你說話的口氣）</div><div class="agvo">${Object.keys(AG_VOICE).map(k => `<button class="pb ns${agVoice() === k ? ' on' : ''}" data-bz="voice_${k}">${AG_VOICE[k]}</button>`).join('')}</div></div>
     <div class="pb ns ofc agc"><div class="f14 mu bzc">你的能力</div>${['kou', 'ren', 'yan'].map(row).join('')}</div>
     <div class="pb ns ofc agc"><div class="f14 mu bzc">跟誰打交道越多次，就跟他越熟</div><div class="agfs">${fam}</div></div>
     <div class="hf4 two mnbt"><button class="pb ns" data-bz="asks"><b>拿手的爭取</b><small>${ba ? ASK[ba][0] + '最順' : '還沒有'} ›</small></button><button class="pb ns" data-bz="all6"><b>全部 6 個對象</b><small>含還沒開的 ›</small></button></div>`; }
