@@ -122,7 +122,7 @@ function answer(i, silent){
   S.q = null; S.qEnd = S.t;   // v18.19：記下剛回答完的時間（休閒的「陪不陪」不會緊接著問）
   const st = H().st; if (st) { if (i >= 0) st.heard++; else st.ignored++; }
   qLog(q);   // v20.85（開發者 12/8 選「答完再補」）：問的那句和你的回答一起補進訊息列
-  if (i >= 0) addMsg('me', q.opts[i]);
+  if (i >= 0) { addMsg('me', typeof meSay === 'function' ? meSay(q.opts[i]) : q.opts[i]); const mm = S.msgs[S.msgs.length - 1]; if (mm && mm.k === 'me') mm.o = q.opts[i]; }   // v20.89（開發者 12/8）：寫進訊息列的是說出口的樣子（加語助詞），原本的選項存在 o
   else if (silent) addMsg('me', '（不說話）');   // v19.39：選了（不說話），跟時間到一樣由他自己決定
   else sys(`（來不及回，${H().name}自己決定了）`);
   TALKN++; try { (QH[q.key] || (() => {}))(i, q.data); } catch (e) { console.error(e); } finally { TALKN--; }

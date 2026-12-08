@@ -192,8 +192,8 @@ function renderFeed(){
     all.forEach(m => { if (m.bg && m.k !== 'big') { const c = segs.length ? segs[segs.length - 1] : null; if (c && c.big === m.bg) c.L.push(m); return; }
       const key = m.d + '|' + per(m) + '|' + (m.loc || ''); if (m.k === 'big') { cur = { key:'big' + m.id, head:m, L:[m], big:m.id }; segs.push(cur); cur = null; return; }
       if (!cur || cur.key !== key) { cur = { key, head:m, L:[] }; segs.push(cur); } cur.L.push(m); });
-    const youSaid = id => { const L = S.msgs.filter(x => x.bg === id && x.k === 'me'); return L.length ? L[L.length - 1].t : ''; };
-    const row = m => m.k === 'hero' ? `<div class="mrow"><span class="mav">${pimg(h)}</span><div class="msg hero">${esc(m.t)}</div></div>` : m.k === 'npc' ? `<div class="mrow"><span class="mav">${pimg(whoP(m.w))}</span><div class="msg hero"><b>${esc((m.w && m.w.n) || '')}</b>：${esc(m.t)}</div></div>` : `<div class="msg me"><b>${esc(agName())}</b>：${esc(m.t)}</div>`;   // v20.88（開發者 12/8）：你說的話前面也加你的名字，像別人在跟你講話　v20.85：別人說的話（村長、記者……）也有頭像名字
+    const youSaid = id => { const L = S.msgs.filter(x => x.bg === id && x.k === 'me'); return L.length ? L[L.length - 1].o || L[L.length - 1].t : ''; };   // v20.89：寫原本的選項（訊息列裡是加了語助詞的說法）
+    const row = m => m.k === 'hero' ? `<div class="mrow"><span class="mav">${pimg(h)}</span><div class="msg hero"><b class="cn">${esc(h.name)}</b>${esc(m.t)}</div></div>` : m.k === 'npc' ? `<div class="mrow"><span class="mav">${pimg(whoP(m.w))}</span><div class="msg hero"><b class="cn">${esc((m.w && m.w.n) || '')}</b>${esc(m.t)}</div></div>` : `<div class="msg me"><b class="cn">${esc(agName())}</b>${esc(m.t)}</div>`;   // v20.89（開發者 12/8 選甲）：名字不用「：」，小字放在框裡第一行（你說的話也有名字，像別人在跟你講話）　v20.85：別人說的話（村長、記者……）也有頭像名字
     let prevKey = null;
     html = (all.length ? '<div class="ffoot">往上滑看更早的日子</div>' : '') + segs.map(sg => { const m = sg.head, dk = m.d + '|' + per(m) + '|' + (m.loc || ''), dv = dk !== prevKey ? `<div class="mdiv">— ${m.d !== S.day ? when(m) + '・' : ''}${per(m)}${m.loc ? '・' + esc(m.loc) : ''} —</div>` : ''; prevKey = dk;
       if (sg.big) { const op = bigOpenSet.has(sg.big), ys = youSaid(sg.big);
@@ -210,10 +210,10 @@ function renderFeed(){
   { const ok = m => m.k === 'hero' || m.k === 'me' || m.k === 'npc' || (m.k.startsWith('ev') && m.g !== '日記'), L3 = [], nw = S.msgs.length > (S.clineSeen || 0) && !$('app').classList.contains('chatx');   // v19.0：書籤上方留最近一句（K4-0）
     for (let i = S.msgs.length - 1; i >= 0 && L3.length < 3; i--) if (ok(S.msgs[i])) L3.unshift(S.msgs[i]);   // v19.55（開發者 12/6 10:59、14:06）：最近三句，像 LINE——舊的在上、新的在最下面，每句看完整；經紀人的話靠右
     const row = (lm, i) => { const last = i === L3.length - 1, op = last ? 1 : i === L3.length - 2 ? .75 : .55, tail = last ? `<i class="cdot${nw ? ' on' : ''}"></i><span class="tri"></span>` : '<span class="cpad"></span>';
-      if (lm.k === 'me') return `<div class="clr me" style="opacity:${op}"><span class="cpad"></span><span class="ct"><b>${esc(agName())}</b>：${esc(lm.t)}</span>${last ? tail : ''}</div>`;
-      if (lm.k === 'npc') return `<div class="clr" style="opacity:${op}"><span class="mav">${pimg(whoP(lm.w))}</span><span class="ct"><b>${esc((lm.w && lm.w.n) || '')}</b>：${esc(lm.t)}</span>${tail}</div>`;   // v20.85：別人說的話
+      if (lm.k === 'me') return `<div class="clr me" style="opacity:${op}"><span class="cpad"></span><span class="ct"><b class="cn">${esc(agName())}</b>${esc(lm.t)}</span>${last ? tail : ''}</div>`;
+      if (lm.k === 'npc') return `<div class="clr" style="opacity:${op}"><span class="mav">${pimg(whoP(lm.w))}</span><span class="ct"><b class="cn">${esc((lm.w && lm.w.n) || '')}</b>${esc(lm.t)}</span>${tail}</div>`;   // v20.85：別人說的話
       if (lm.k !== 'hero') return `<div class="clr ev" style="opacity:${op}"><span class="ct">— ${esc(lm.t)} —</span>${last ? tail : ''}</div>`;   // v20.80：不是對話的事＝置中小字，不加框
-      return `<div class="clr" style="opacity:${op}"><span class="mav">${pimg(h)}</span><span class="ct"><b>${esc(h.name)}</b>：${esc(lm.t)}</span>${tail}</div>`; };
+      return `<div class="clr" style="opacity:${op}"><span class="mav">${pimg(h)}</span><span class="ct"><b class="cn">${esc(h.name)}</b>${esc(lm.t)}</span>${tail}</div>`; };
     setH($('cline'), L3.length ? L3.map(row).join('') : `<div class="clr"><span class="ct mu">還沒有新的事</span><span class="tri"></span></div>`); }
   if (S.msgs.length !== feedN) { if (FFk !== 'hero') f.scrollTop = 0; else if (nearEnd || !feedN) f.scrollTop = f.scrollHeight; }   // 動態、信：新的在上面；對話：新的在最下面（正在往上翻舊的就不拉下來）
   feedN = S.msgs.length;
@@ -1556,7 +1556,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v20.88</div>`;
+    html += `<div class="stFoot">勇者經紀人 v20.89</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });
