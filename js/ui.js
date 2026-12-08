@@ -210,7 +210,7 @@ function renderFeed(){
   { const ok = m => m.k === 'hero' || m.k === 'me' || m.k === 'npc' || (m.k.startsWith('ev') && m.g !== '日記'), L3 = [], nw = S.msgs.length > (S.clineSeen || 0) && !$('app').classList.contains('chatx');   // v19.0：書籤上方留最近一句（K4-0）
     for (let i = S.msgs.length - 1; i >= 0 && L3.length < 3; i--) if (ok(S.msgs[i])) L3.unshift(S.msgs[i]);   // v19.55（開發者 12/6 10:59、14:06）：最近三句，像 LINE——舊的在上、新的在最下面，每句看完整；經紀人的話靠右
     const row = (lm, i) => { const last = i === L3.length - 1, op = last ? 1 : i === L3.length - 2 ? .75 : .55, tail = last ? `<i class="cdot${nw ? ' on' : ''}"></i><span class="tri"></span>` : '<span class="cpad"></span>';
-      if (lm.k === 'me') return `<div class="clr me" style="opacity:${op}"><span class="cpad"></span><span class="ct"><b class="cn">${esc(agName())}</b>${esc(lm.t)}</span>${last ? tail : ''}</div>`;
+      if (lm.k === 'me') return `<div class="clr me" style="opacity:${op}"><span class="cpad"></span><span class="ct"><b class="cn">${esc(agName())}</b>${esc(lm.t)}</span>${last ? tail : '<span class="cpad"></span>'}</div>`;   // v21.00：不是最後一句也在右邊留同樣寬的空，跟最後一句對齊
       if (lm.k === 'npc') return `<div class="clr" style="opacity:${op}"><span class="mav">${pimg(whoP(lm.w))}</span><span class="ct"><b class="cn">${esc((lm.w && lm.w.n) || '')}</b>${esc(lm.t)}</span>${tail}</div>`;   // v20.85：別人說的話
       if (lm.k !== 'hero') return `<div class="clr ev" style="opacity:${op}"><span class="ct">— ${esc(lm.t)} —</span>${last ? tail : ''}</div>`;   // v20.80：不是對話的事＝置中小字，不加框
       return `<div class="clr" style="opacity:${op}"><span class="mav">${pimg(h)}</span><span class="ct"><b class="cn">${esc(h.name)}</b>${esc(lm.t)}</span>${tail}</div>`; };

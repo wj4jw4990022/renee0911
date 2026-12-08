@@ -2176,3 +2176,5 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #evp .evs .evtag, #evp .evs .evdue { z-index:2; }
 #evp .hidTap { text-align:center; font-size:14px; opacity:.7; margin-top:10px; animation:hidTapB 1.2s ease-in-out infinite; }
 @keyframes hidTapB { 50% { opacity:.35; } }
+/* v21.00（開發者 12/8「經紀人講的話，沒有出現在右邊」）：最新一句後面的「▲」原本把空位全佔走，你的話被擠到左邊 → 你的話靠右，「▲」緊跟在後面 */
+#app .cline .clr.me .ct { margin-left:auto; } #app .cline .clr.me .tri { margin-left:0; }
