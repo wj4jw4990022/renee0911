@@ -2206,3 +2206,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .csl { width:96px; } #app .sb .csl small { white-space:normal; line-height:1.25; }   /* v21.01：字改 14 後寶箱架左欄放不下，放寬、可換行 */
 #app .sb .qsf { flex-wrap:wrap; row-gap:4px; } #app .sb .qst, #app .sb .qs2 .qkd { padding:0 4px; }   /* v21.01：字改 14 後委託卡底下一排放不下，金額擠出框 → 放不下就換到下一行 */
 #app .sb .csl { width:118px; }   /* v21.01：寶箱架左欄兩行放得下 */
+#app .sb .ckh, #app .sb .hfgo { all:unset; display:flex; flex-direction:column; gap:inherit; cursor:pointer; } #app .sb .ckh { align-items:center; flex:1; }   /* v21.01：點了跳頁的資訊，外觀不變 */
+#app .sb .hf2 .hfgo { gap:6px; }
+#app .sb .ofc.pcar .pcf { background:none; border:none; box-shadow:none; padding:0; cursor:pointer; }
+#app .sb .ckh { gap:0; }
