@@ -1168,6 +1168,9 @@ function sheetDock(){ try { const sh = $('sheet'), n = $('nav').getBoundingClien
 // v17.65：面板高度看內容，最高長到勇者卡下面（勇者卡一直看得到）
 function sheetMax(){ const k = sheetDock() || UIZ; try { if (typeof actPlace === 'function') actPlace(); const c = $('actRow').getBoundingClientRect(), n = $('nav').getBoundingClientRect(); if (c.height && n.height) $('sheet').style.maxHeight = Math.max(160, (sheetFloor() - c.bottom - 8) / k) + 'px'; } catch (e) {}  fixH(); }   // v19.92（開發者 12/6「頁面打開不要遮擋到目前的進程，最高就到這個的下方」）：原本 ÷ UIZ，電腦視窗放大時算錯、面板長太高蓋到「勇者在做什麼」那條 → 改用 sheetDock 量出來的實際倍數；最低 160
 // v17.73 有分頁的面板（人際、花錢、事務所）：換分頁時高度不變，固定撐到最高（勇者卡下面）
+// v21.00（12/8 試跑：委託頁捲到底時，下面訊息列的字透到面板底部）：面板打開後，訊息列多了幾句、或冒出回答按鈕而長高，
+// 面板底部還停在原本的位置，訊息列的舊句子就疊進面板底部 → 訊息列高度一變，面板底部跟著重新貼到訊息列上面
+try { if (typeof ResizeObserver !== 'undefined') { let rzT = 0; new ResizeObserver(() => { if (!sheetT || !$('sheet').classList.contains('on')) return; cancelAnimationFrame(rzT); rzT = requestAnimationFrame(() => { if (sheetT) sheetMax(); }); }).observe(document.querySelector('#app .chat')); } } catch (e) {}
 function fixH(){ const sh = $('sheet'), on = ['hero', 'gear', 'office'].includes(sheetT); sh.style.height = on && sh.style.maxHeight ? sh.style.maxHeight : ''; if (on) sh.style.minHeight = ''; }
 let archArm = false;
 function closeSheet(){ mbK = null; if (typeof hfIn !== 'undefined') hfIn = null; if (typeof mIn !== 'undefined') mIn = null; if ($('bMenuT')) $('bMenuT').textContent = '選單'; qSel = null; $('sheet')._t = null; resetArm = false; archArm = false; artScroll = null; sheetT = null; $('sheet').classList.remove('on'); document.querySelectorAll('nav button').forEach(b => b.classList.remove('on')); }
@@ -1558,7 +1561,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v20.99</div>`;
+    html += `<div class="stFoot">勇者經紀人 v21.00</div>`;
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });

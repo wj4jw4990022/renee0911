@@ -614,8 +614,10 @@ function drawVillage(now){
     const x = Math.round(p.x), y = Math.round(p.y + VOFF[p.t || 0]); if (x < cam.x - hw - 20 || x > cam.x + hw + 20) return;
     ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(x - 6, y, 12, 2);
     if ((p.a ?? 1) < 1) ctx.globalAlpha = p.a; drawSprite(ctx, n, x, y, false, now + i * 137, { moving:mv || Math.abs(p.ty - p.y) > .5, left:mv ? p.tx < p.x : hv != null ? hv < x : false, expr:(n.sick || 0) > S.day ? 'sick' : 'normal' });
-    ctx.globalAlpha = 1; if (n.id === tagId) nameTag(ctx, n.name.slice(0, 4), x, y - KEN_TAG - (hv != null && Math.abs(x - hv) < 30 && Math.abs(y - hvy) < 12 ? 10 : 0), n.aff >= 50 ? 'friend' : 'npc');   // v17.107：靠近勇者時名牌往上抬，不和勇者的疊在一起
-    if (NB && NB.id === n.id) NPC_BUB = [NB.t, x, y]; else if (hv != null && n.id === near && !sleeping()) { const ph = Math.floor(now / 1800 + i * 3) % 6; if (ph < 2) { const em = ['…', '♪', '哈', '嗯', '!', '?'][(i + Math.floor(now / 10800)) % 6]; ctx.fillStyle = '#f1ece0'; ctx.fillRect(x + 3, y - 36, 11, 9); ctx.fillStyle = '#161b27'; ctx.font = fz(8) + 'px sans-serif'; ctx.fillText(em, x + 5, y - 29); } }
+    ctx.globalAlpha = 1; let tagTop = null; if (n.id === tagId) { const ty = y - KEN_TAG - (hv != null && Math.abs(x - hv) < 30 && Math.abs(y - hvy) < 12 ? 10 : 0); tagTop = ty - 7; nameTag(ctx, n.name.slice(0, 4), x, ty, n.aff >= 50 ? 'friend' : 'npc'); }   // v17.107：靠近勇者時名牌往上抬，不和勇者的疊在一起
+    // v21.00（12/8 試跑：噴水池旁村民名牌跟「…」泡泡疊在一起）：有名牌時，小泡泡和說話泡泡都放在名牌上面
+    const bubBot = tagTop != null ? Math.min(y - 27, tagTop - 1) : y - 27;
+    if (NB && NB.id === n.id) NPC_BUB = [NB.t, x, tagTop != null ? Math.min(y - 18, tagTop - 1) : y - 18]; else if (hv != null && n.id === near && !sleeping()) { const ph = Math.floor(now / 1800 + i * 3) % 6; if (ph < 2) { const em = ['…', '♪', '哈', '嗯', '!', '?'][(i + Math.floor(now / 10800)) % 6]; ctx.fillStyle = '#f1ece0'; ctx.fillRect(x + 3, bubBot - 9, 11, 9); ctx.fillStyle = '#161b27'; ctx.font = fz(8) + 'px sans-serif'; ctx.fillText(em, x + 5, bubBot - 2); } }
     vilHits.push({ r:[x - 9, y - 24, 18, 26], k:'npc', id:n.id }); });
 }
 // 前景（畫在人物前面）：路燈、木箱、花圃
@@ -867,7 +869,7 @@ function drawMap(now){
   if (ENC_BUB && view !== 'vil') drawBubble(ENC_BUB[0], 180 + (ENC_BUB[1] - cam.x) * cam.z, SH / 2 + (ENC_BUB[2] - cam.y) * cam.z - ENC_BUB[3] * cam.z - 2); ENC_BUB = null;   // v18.22：路上遇到的人先開口
   { const L = h.leg; if (L && L.gain && L.done2 && view !== 'vil' && !offline) { const t0 = L.gT ??= now, a = (now - t0) / 1400; if (a < 1) { const sx = 180 + (h.x - cam.x) * cam.z, sy = SH / 2 + (h.y - cam.y) * cam.z - 24 * cam.z - a * 14; ctx.globalAlpha = Math.min(1, (1 - a) * 2); dmgText(L.gain, sx + 14, sy, L.gain.includes('金') ? '#ffd75a' : '#8ee08a', 14, 1); ctx.globalAlpha = 1; } } }
   if (bub) drawBubble(bub[0], 180 + (bub[1] - cam.x) * cam.z, SH / 2 + (bub[2] - cam.y) * cam.z - bub[3] * cam.z - 2);
-  if (NPC_BUB && view === 'vil' && !bub) drawBubble(NPC_BUB[0], 180 + (NPC_BUB[1] - cam.x) * cam.z, SH / 2 + (NPC_BUB[2] - cam.y) * cam.z - 18 * cam.z - 2); NPC_BUB = null;   // v20.55：村民說話
+  if (NPC_BUB && view === 'vil' && !bub) drawBubble(NPC_BUB[0], 180 + (NPC_BUB[1] - cam.x) * cam.z, SH / 2 + (NPC_BUB[2] - cam.y) * cam.z - 2); NPC_BUB = null;   // v21.00：NPC_BUB[2] 已經是泡泡尖角的位置（避開名牌）   // v20.55：村民說話
   drawWeather(now);
   // 晨昏與夜晚
   const hr = hourOf();
