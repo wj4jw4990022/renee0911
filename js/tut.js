@@ -21,6 +21,7 @@ const TUT = [
         return [document.querySelector('#shB .qk[data-o]'), '挑一件。……挑我打得贏的，拜託。'];
       }
       if (sheetT === 'menu') return [document.querySelector('[data-mb="q"]'), '按這個。……危險的部分我來，簽名的部分你來。'];
+      if (sheetT) return [null, ''];   // v20.84（12/8 試跑：教學框蓋住設施、人物這些不相干的頁）：開著別的頁，這步先不出來
       return [$('bMenu'), '老闆，接個案子吧。……不是我想工作，是房租在看我。']; } },
 ];
 function tutPick(){
@@ -37,6 +38,8 @@ function tutDraw(){
   const [el, line] = t.at(), ap = $('app').getBoundingClientRect();
   if (el && el !== tutScr && el.closest && el.closest('#shB') && !tutVis(el)) { tutScr = el; try { el.scrollIntoView({ block:'center', behavior:'smooth' }); } catch (e) {} }
   const r = tutVis(el);
+  // v20.84（12/8 試跑）：開著面板或互動選單、要按的又不在畫面上，整個教學先收起來，不擋你在看的東西
+  if (!r && (sheetT || $('tmenu') || $('hmenu'))) { G.hidden = A.hidden = B.hidden = true; return; }
   // 黃光＋箭頭
   if (r && !tutX) {
     Object.assign(G.style, { left:r.left - 4 + 'px', top:r.top - 4 + 'px', width:r.width + 8 + 'px', height:r.height + 8 + 'px' }); G.hidden = false;
@@ -48,9 +51,11 @@ function tutDraw(){
     A.className = 'tuta ' + d; Object.assign(A.style, { left:x + 'px', top:y + 'px' }); A.hidden = false;
   } else G.hidden = A.hidden = true;
   // 說話框：要按的在下半部就貼上面，不然貼下面（訊息列上面）
-  const at0 = $('actRow') && tutVis($('actRow')), topY = (at0 ? at0.bottom : ap.top + 70) + 8, bh = B.offsetHeight || 100;
-  // 面板開著：框放上面（蓋面板的標題那段），除非要按的就在那裡；沒開面板：要按的在下半部才放上面
-  const top = sheetT ? !(r && r.top < topY + bh + 6) : r ? r.top + r.height / 2 > innerHeight * .5 : false;
+  const at0 = $('actRow') && tutVis($('actRow')), shS = sheetT && tutVis($('shS')), bh = B.offsetHeight || 100;
+  // v20.84（12/8 試跑「教學框蓋住委託頁的『選單』和 ×」）：面板開著時，上面那格放在分頁列下面，不蓋標題和關閉鈕
+  const topY = (shS ? shS.bottom : at0 ? at0.bottom : ap.top + 70) + 8;
+  // 要按的在下半部才放上面，不然貼下面（面板開著也一樣）
+  const top = r ? r.top + r.height / 2 > innerHeight * .5 && !(r.top < topY + bh + 6) : false;
   const ft = tutVis(document.querySelector('#app .chat'));   // 下面的訊息列（#feed 收起來時是 0 高，不能用）
   B.style.left = ap.left + 10 + 'px'; B.style.width = ap.width - 20 + 'px';
   if (top) { B.style.top = topY + 'px'; B.style.bottom = ''; }
