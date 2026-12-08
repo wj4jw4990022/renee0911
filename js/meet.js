@@ -73,23 +73,51 @@ function meetTopBub(){ const M = MEET; if (!M.q || M.bx == null) return; const d
 const QV = { q:null, t0:0 };
 function meSetup(){ if ($('meSc')) return; const c = document.createElement('canvas'); c.id = 'meSc'; c.width = 180; c.height = 62; $('tcard').appendChild(c);
   const t = document.createElement('span'); t.id = 'meT2'; document.querySelector('#tcard .tci').appendChild(t); }
-function meText(){ const o = S.agOut, q = S.q, v = q ? qWho(q) : null;
-  if (v && !v.hero) return (v.t || '') + v.n + '來找你';
-  if (o && typeof BIZ !== 'undefined') return '你：' + (o.k === 'class' ? `上課：${AG_CLASS[o.sk]}` : `${BIZ[o.k].n}・${BIZ_ACT[o.a]}`);
-  const hr = hourOf() % 24; return '你：' + (hr >= 22 || hr < 6 ? '在事務所整理帳本' : '在事務所看委託'); }
+// v20.88（開發者 12/8 選乙）：晚上 10 點到早上 6 點，你在事務所後面的小房間睡；半夜有人來就敲門把你叫醒，答完躺回去睡
+//   開發者 12/8：這行字不寫「你：」
+const ME = { bed:null, t0:-1e9 }, ME_WALK = 2200, QI_KNOCK = 1300;
+const meNight = () => { const hr = hourOf() % 24; return hr >= 22 || hr < 6; };
+function meText(now){ const o = S.agOut, q = S.q, v = q ? qWho(q) : null;
+  if (v && !v.hero) return (v.t || '') + v.n + (meNight() && !o && now - QV.t0 < QI_KNOCK ? '來敲門' : '來找你');
+  if (o && typeof BIZ !== 'undefined') return o.k === 'class' ? `上課：${AG_CLASS[o.sk]}` : `${BIZ[o.k].n}・${BIZ_ACT[o.a]}`;
+  if (now - ME.t0 < ME_WALK) return ME.bed ? '回後面房間睡覺' : '起床，回事務所';
+  return ME.bed ? '在後面房間睡覺' : '在事務所看委託'; }
+const MEINK = '#3f2631';
+const meR = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+const meRM = (g, n, x, yb) => { if (!ART.room || !ART.room[n]) return; const c = rideCanvas(n, 'room'); g.drawImage(c, Math.round(x), Math.round(yb) - c.height); };
+// 門（外框兩格粗）：open＝開著（裡面黑、門板靠邊）
+function meDoor(g, x, open){ meR(g, x - 2, 12, 22, 38, MEINK);
+  if (open) { meR(g, x, 14, 18, 36, '#1d1a2e'); meR(g, x, 14, 6, 36, '#8a5a3c'); meR(g, x + 6, 14, 2, 36, MEINK); return; }
+  meR(g, x, 14, 18, 36, '#a86c44'); meR(g, x + 2, 16, 14, 14, '#bd7a4e'); meR(g, x + 2, 32, 14, 16, '#bd7a4e'); meR(g, x + 13, 31, 3, 3, '#f7c94a'); }
+function meZz(g, x, y, now){ const k = Math.floor(now / 250) % 3; g.fillStyle = '#cfd8ff'; g.font = '8px Cubic11, sans-serif'; g.fillText('z', x, y + 8 - k); if (k) { g.font = '10px Cubic11, sans-serif'; g.fillText('Z', x + 6, y + 2 - k); } }
+function meKnock(g, now){ if (Math.floor(now / 350) % 2 === 0) { g.fillStyle = '#f7c94a'; g.font = '9px Cubic11, sans-serif'; g.fillText('叩叩', 26, 26); }
+  meR(g, 53, 16, 5, 12, MEINK); meR(g, 54, 17, 3, 7, '#f7c94a'); meR(g, 54, 25, 3, 2, '#f7c94a'); }
+const meLie = (g, me, now) => { drawSprite(g, me, 60, 37, true, now, { moving:false, noEmo:true }); meRM(g, 'blk_rent', 62, 42); };
 function meCard(now){ const c = $('meSc'); if (!c || offline) return; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 180, 62);
-  const t = meText(), te = $('meT2'); if (te && te.textContent !== t) te.textContent = t;
   const q = S.q, v = q ? qWho(q) : null, vis = v && !v.hero && v.p;
   if (q !== QV.q) { QV.q = q; QV.t0 = now; }
+  const bed = meNight() && !S.agOut; if (ME.bed === null) ME.bed = bed; else if (bed !== ME.bed) { ME.bed = bed; ME.t0 = now; }   // 換狀態時走一段（遊戲一開就在床上的話不用走）
+  const t = meText(now), te = $('meT2'); if (te && te.textContent !== t) te.textContent = t;
+  let fx = null;   // 蓋在夜色上面的字（Zz、叩叩）
   try {
     if (S.agOut && !vis) { g.fillStyle = '#a8d8f0'; g.fillRect(0, 0, 180, 40); g.fillStyle = '#7cbf5a'; g.fillRect(0, 36, 180, 8); g.fillStyle = '#c8a878'; g.fillRect(0, 44, 180, 18);
       g.save(); g.translate(90, 56); g.scale(1.8, 1.8); drawSprite(g, bossP(), 0, 0, false, now, { moving:true, noEmo:true }); g.restore(); return; }
-    g.save(); g.translate(-2, 62 - 54 * 1.82 + 6); g.scale(1.82, 1.82); const bg = rideCanvas('bg_office', 'room'); if (bg) g.drawImage(bg, 0, 54 - bg.height);
-    const me = bossP();
-    if (vis) { const k = Math.min(1, (now - QV.t0) / 1000), x = 14 + 26 * k; drawSprite(g, v.p, x, 50, false, now, { moving:k < 1, left:false, noEmo:true }); drawSprite(g, me, 62, 50, false, now, { moving:false, left:true, noEmo:true }); }
-    else drawSprite(g, me, 52, 50, false, now, { moving:false, noEmo:true });
+    g.save(); g.translate(-2, 62 - 54 * 1.82 + 6); g.scale(1.82, 1.82);
+    const me = bossP(), wk = now - ME.t0 < ME_WALK ? (now - ME.t0) / ME_WALK : -1;
+    if (wk >= 0) {   // 走去後面房間／早上走回桌子：事務所右邊開一扇門
+      meRM(g, 'bg_office', 0, 54); meR(g, 82, 12, 22, 38, MEINK); meR(g, 84, 14, 18, 36, '#1d1a2e'); meR(g, 84, 14, 6, 36, '#8a5a3c');
+      const x = ME.bed ? 52 + 44 * wk : 96 - 44 * wk; drawSprite(g, me, x, 50, false, now, { moving:wk < 1, left:!ME.bed, noEmo:true }); }
+    else if (ME.bed) {   // 後面的小房間
+      meRM(g, 'bg_rent', 0, 54); meRM(g, 'bed_rent', 50, 48); meRM(g, 'stool', 34, 48);
+      const knock = vis && now - QV.t0 < QI_KNOCK; meDoor(g, 6, vis && !knock);
+      if (vis && !knock) { drawSprite(g, v.p, 14, 50, false, now, { moving:false, noEmo:true }); drawSprite(g, me, 34, 50, false, now, { moving:false, left:true, noEmo:true }); }
+      else { meLie(g, me, now); fx = knock ? 'knock' : 'zz'; } }
+    else { meRM(g, 'bg_office', 0, 54);
+      if (vis) { const k = Math.min(1, (now - QV.t0) / 1000), x = 14 + 26 * k; drawSprite(g, v.p, x, 50, false, now, { moving:k < 1, left:false, noEmo:true }); drawSprite(g, me, 62, 50, false, now, { moving:false, left:true, noEmo:true }); }
+      else drawSprite(g, me, 52, 50, false, now, { moving:false, noEmo:true }); }
     g.restore();
-    if (hourOf() % 24 >= 19 || hourOf() % 24 < 6) { g.fillStyle = 'rgba(20,24,60,.28)'; g.fillRect(0, 0, 180, 62); }
+    const hr = hourOf() % 24; if (hr >= 19 || hr < 6) { g.fillStyle = `rgba(20,24,60,${ME.bed && wk < 0 ? .4 : .28})`; g.fillRect(0, 0, 180, 62); }
+    if (fx) { g.save(); g.translate(-2, 62 - 54 * 1.82 + 6); g.scale(1.82, 1.82); if (fx === 'knock') meKnock(g, now); else meZz(g, 74, 16, now); g.restore(); }
   } catch (e) { g.restore && g.restore(); } }
 
 // ---------------- 位置：說話框、他的狀態列 ----------------
