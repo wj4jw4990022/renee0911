@@ -139,13 +139,14 @@ function fxMoney(){
   const now = performance.now(); if (now - FXM.t < 1200 || (typeof HFX !== 'undefined' && HFX && HFX.kill && now - HFX.t < 480)) return; FXM.t = now;   // v17.35：打怪的錢等怪物倒下才跳
   if (FXM.ga >= 1) fxPop(`+${fmt(FXM.ga)} 金`, 'gold'); if (FXM.fa >= 1) fxPop(`+${fmt(FXM.fa)} ★`, 'fame'); FXM.ga = FXM.fa = 0;
 }
+let devShow = 0, devTap = 0;
 function renderTop(){
   const h = H(); renderAlerts(); fxMoney();
   updBadges(h);
   $('gold').textContent = fmt(S.gold); $('fame').textContent = fmt(Math.round(S.fame));
   setH($('bars'), [['體力', h.sta, '#43c878']].map(([n, v, c]) => `<span class="bi"${TIPA(n)}>${IC(n, 1)}<i><b style="width:${Math.round(clamp(v, 0, 100))}%;background:${c}"></b></i></span>`).join(''));
   { const hr = hourOf(), H24 = Math.floor(hr) % 24, mo = S.day % 12;   // v19.0：資訊牌（K2-4）：季節＋月、錢、天氣・時段
-    $('date').textContent = `第 ${Math.floor(S.day / 12) + 1} 年 ${mo + 1} 月`;   // v20.76（開發者 12/7 檢查清單 A6「要顯示ＸＸ年ＸＸ月」）：季節移到天氣前面
+    $('date').textContent = `第 ${Math.floor(S.day / 12) + 1} 年 ${mo + 1} 月・${['上', '中', '下'][clamp(Math.floor((hr - 6) / 8), 0, 2)]}旬`;   // v21.07（評語 4 甲）：一個白天黑夜＝一個月，用上中下旬讓人感覺月份在走   // v20.76（開發者 12/7 檢查清單 A6「要顯示ＸＸ年ＸＸ月」）：季節移到天氣前面
     $('wx').textContent = `${['冬', '冬', '春', '春', '春', '夏', '夏', '夏', '秋', '秋', '秋', '冬'][mo]}・${{ rain:'雨', snow:'雪', storm:'颱風' }[S.weather] || '晴'}・${H24 < 5 ? '深夜' : H24 < 11 ? '早上' : H24 < 13 ? '中午' : H24 < 18 ? '下午' : H24 < 22 ? '晚上' : '深夜'}`;   // v20.99（12/8 試跑：半夜寫「中午」）：0～5 點原本掉到「中午」
     if (typeof drawMe === 'function') drawMe($('meFace')); }
   const mk0 = menuMul(), sp = !S.paused && mk0 < 1 ? (mk0 ? '慢' : '停') : S.speed > 1 ? '×' + S.speed : '';
@@ -807,12 +808,12 @@ function menuView(){ const grp = gi => `<span class="mng">${MB_G[gi]}</span><div
 // v20.45（開發者 12/7「像開羅遊戲一樣一個一個慢慢打開」，K0 依推薦）：事務所升級或玩到第幾個月，先到先開；開的時候跳「新功能」卡片。
 // 舊存檔（沒有 S.featNew）全部直接開。商隊、地下門路照舊碰到才開；歷代第一次換代才開。
 const FEAT = [
-  { r:1, m:6,  k:['ware', 'fin'],   t:'倉庫・財務', d:'勇者撿回來的素材、寶箱、藥水放在「倉庫」；「財務」看每個月賺多少、花多少，還有名聲。' },
-  { r:2, m:12, k:['sch', 'ppl'],    t:'排程・人際', d:'「排程」可以先排好他一整個月要做什麼；「人際」看他認識的朋友、欠誰人情。' },
-  { r:3, m:24, k:['craft', 'biz'],  t:'打造・交際', d:'素材可以拿去鐵匠「打造」裝備；「交際」讓你自己出門跑業務，帶案子回來。' },
-  { r:4, m:36, k:['office', 'cls'], t:'事務所・上課', d:'可以蓋「事務所」的設施、請助理；「上課」培養你自己的本事。' },
-  { r:5, m:48, k:['book', 'rv'],    t:'案件簿・對手動向', d:'「案件簿」整理一路上碰到的線索；「對手動向」看別家事務所在做什麼。' },
-  { r:6, m:60, k:['mem'],           t:'回憶', d:'他的相簿、約定本和回憶，都收在這裡。' } ];
+  { r:1, m:2,  k:['ware', 'fin'],   t:'倉庫・財務', d:'勇者撿回來的素材、寶箱、藥水放在「倉庫」；「財務」看每個月賺多少、花多少，還有名聲。' },
+  { r:2, m:4,  k:['craft'],         t:'打造', d:'倉庫裡的素材可以拿去鐵匠「打造」裝備。' },
+  { r:3, m:6,  k:['ppl', 'biz'],    t:'人際・交際', d:'「人際」看他認識的朋友、欠誰人情；「交際」讓你自己出門跑業務，帶案子回來。' },
+  { r:4, m:8,  k:['office', 'cls'], t:'事務所・上課', d:'可以蓋「事務所」的設施、請助理；「上課」培養你自己的本事。' },
+  { r:5, m:10, k:['book', 'rv'],    t:'案件簿・對手動向', d:'「案件簿」整理一路上碰到的線索；「對手動向」看別家事務所在做什麼。' },
+  { r:6, m:12, k:['mem'],           t:'回憶', d:'他的相簿、約定本和回憶，都收在這裡。' } ];   // v21.07（新手試玩評語 1、13、14）：排程（方針）一開始就有；其他一年內每 2 個月開一樣
 const featRow = k => FEAT.find(f => f.k.includes(k));
 function featOn(k){ if (!S || !S.featNew) return true; if (k === 'gens') return false; if (k === 'book' && S.hidOpen) return true; if (k === 'cara') { if (S.mt && S.mt.caravan) S.caraSeen = 1; return !!S.caraSeen; } const f = featRow(k); if (!f) return true; return (S.featOpen || []).includes(f.r); }   // v20.61：book 聽到第一則傳聞就開（原本要第 48 個月）
 function featTick(){ if (!S || !S.featNew || offline) return; S.featOpen = S.featOpen || []; const r = rankOf();
@@ -1122,12 +1123,13 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${li('鈴鐺', '通知', PUSH_URL ? tgl(pref.push, 'data-push') : '<small class="f14 mu">還沒開通</small>', `離線補算滿 ${OFF_MAX_DAYS} 個月時提醒你；也可以每天固定時間提醒（那天玩過就不提醒）。iPhone 要從主畫面的 App 打開才能開`)}
         ${pref.push && PUSH_URL ? li('時間', '每天提醒', seg([['', '不要'], ['12:00', '12 點'], ['20:00', '20 點'], ['22:00', '22 點']], pref.daily ?? '20:00', 'data-pd')) : ''}
         ${pushMsg ? `<div class="f14 dg">${esc(pushMsg)}</div>` : ''}
-        ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
-    html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
+        ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
+    if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v21.06</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 v21.07</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
+  { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });
   B.querySelectorAll('[data-lt]').forEach(b => b.onclick = () => { S.lifeT = b.dataset.lt; renderSheet(); });
   if (typeof lifeBind === 'function') lifeBind(B);

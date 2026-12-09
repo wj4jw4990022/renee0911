@@ -284,6 +284,12 @@ function findTreasure(z){ if (typeof vaultFind === 'function') return vaultFind(
 function goHome(){ const h = H(); if (h.campOut && typeof campEnd === 'function') campEnd(h); h.act = 'home'; h.zone = -1; h.target = null; h.fighting = false; h.tx = GX; h.ty = GY; }
 
 // ================= 傷病 =================
+// v21.07（評語 6）：出事時接一句原因，讓你知道哪裡可以改
+function hurtWhy(h){ try { const P = power(h), o = h.mission;
+  if (o && o.D && P < o.D) return `（這件任務建議戰力 ${fmt(Math.round(o.D))}，${pron(h)}只有 ${fmt(Math.round(P))}）`;
+  if (h.act === 'hunt' && h.zone >= 0 && typeof cellD === 'function') { const c = h.cell || 0, D = cellD(h.zone, c); if (P < D) return `（${CELL_N[h.zone][c]}建議戰力 ${fmt(Math.round(D))}，${pron(h)}只有 ${fmt(Math.round(P))}）`; }
+  if (h.sta < 30) return `（${pron(h)}太累了還在硬撐）`; if (h.health < 50) return '（身體狀況不好，比較容易受傷）'; } catch (e) {} return ''; }
+const moodWhy = h => h.workStreak >= 3 ? `（${pron(h)}已經連續 ${h.workStreak} 個月沒休息）` : h.burn > 80 ? `（${pron(h)}累過頭了，需要好好休息）` : h.mood < 25 ? `（心情只剩 ${Math.round(h.mood)}，最近不開心的事太多）` : '';
 function injure(kind, why){ if (kind === 'heavy') { lifeShift(H(), 'health'); if (typeof bigQueue === 'function') bigQueue(1, { flags:[H().tac === -1 || (H().mission && H().mission.kind === 'ag') ? '你排的是危險的' : '是他自己衝的'] }); }
   const h = H(); const z0 = h.zone; h.dyingAg = 0;
   // v17.96：離線補跑也照算重傷（原本全變輕傷）
@@ -291,7 +297,7 @@ function injure(kind, why){ if (kind === 'heavy') { lifeShift(H(), 'health'); if
   if (S.plan > 0 && !h.ownToday) adj('trust', kind === 'light' ? -1 : -5);
   if (kind === 'light') {
     h.health = clamp(h.health - 5, 0, 100); h.bedDays = Math.max(h.bedDays, 1);
-    ev('warn', '意外', `${why}，受了輕傷，要休息 1 個月`);
+    ev('warn', '意外', `${why}，受了輕傷，要休息 1 個月${hurtWhy(h)}`);
     if (!offline) say(L('hurtLight'));
   } else {
     h.lastHeavy = S.day; yr().hurt++;
@@ -305,7 +311,7 @@ function injure(kind, why){ if (kind === 'heavy') { lifeShift(H(), 'health'); if
     } else {
       if (!hasP(h, 'scar')) h.perks.push('scar');
       h.visitDue = S.day + 1;
-      ev('bad', '重傷', `${why}，重傷臥床 ${h.bedDays} 個月`);
+      ev('bad', '重傷', `${why}，重傷臥床 ${h.bedDays} 個月${hurtWhy(h)}`);
       logLife(`${why}，重傷臥床`);
       say(L('hurtHeavy'));
     }
@@ -358,15 +364,15 @@ function nearDeath(why, z){ lifeShift(H(), 'careful');
   openDying();
 }
 function openDying(){   // v17.80 新版（design-wip design/ui/草圖_瀕死.png）：倒下的地方（調暗＋紅色暗角）、躺著的 Q 版勇者、紙卡標題；心跳＋倒數；金框選項
-  const h = H(), cost = healCost(), canPay = S.gold >= cost, fN = friendsN();
+  const h = H(), cost0 = healCost(), safe = dyingSafe() && S.gold < cost0, cost = safe ? Math.max(0, S.gold) : cost0, canPay = S.gold >= cost0 || safe, fN = friendsN();
   const line = h.trust > 60 ? '老闆……對不起，我好像回不去了' : h.trust > 30 ? '……好冷……這就是結局了嗎' : '……早知道……就不聽你的了';
   $('dying').innerHTML = `
     <div class="dsc"><canvas id="dcv" width="120" height="102"></canvas><div class="dvig"></div>
       <div class="pb dttl"><b>${esc(h.name)}倒下了</b><span>${esc(h.dyingWhy || '')}</span></div></div>
     <div class="dbd">
-      <div class="dbeat"><svg viewBox="0 0 260 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24 H100 l8 -5 l8 5 h14 l10 -20 l11 38 l11 -26 l8 8 H260" fill="none" stroke="#e84537" stroke-width="3" stroke-linejoin="round"/></svg><span class="num"${TIPA('時間', '還能撐多久', '時間到了還沒決定，就來不及了')}>${IC('時間', 2)}<b class="cr beat" id="dLeft">0:15</b></span></div>
+      <div class="dbeat"><svg viewBox="0 0 260 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24 H100 l8 -5 l8 5 h14 l10 -20 l11 38 l11 -26 l8 8 H260" fill="none" stroke="#e84537" stroke-width="3" stroke-linejoin="round"/></svg><span class="num"${TIPA('時間', '還能撐多久', '倒數完他會撐著等你回來選')}>${IC('時間', 2)}<b class="cr beat" id="dLeft">0:15</b></span></div>
       <div class="pb ns dsay"><span class="dnm">${esc(h.name)}</span><div>${esc(line)}</div></div>
-      <button class="pb au dopt" id="dO1" ${canPay ? '' : 'disabled'}>${IC('生病', 3, !canPay)}<span class="dtx"><b>請神官緊急救治</b><small>${canPay ? '一定活下來，但會重傷臥床' : '錢不夠'}</small></span><span class="pb ns dpr">${IC('金幣', 2, !canPay)}<b>${fmt(cost)}</b></span></button>
+      <button class="pb au dopt" id="dO1" ${canPay ? '' : 'disabled'}>${IC('生病', 3, !canPay)}<span class="dtx"><b>請神官緊急救治</b><small>${safe ? '錢不夠，神官願意先救：身上的錢全部拿走，重傷臥床' : canPay ? '一定活下來，但會重傷臥床' : '錢不夠'}</small></span><span class="pb ns dpr">${IC('金幣', 2, !canPay)}<b>${fmt(cost)}</b></span></button>
       <button class="pb au dopt" id="dO2">${IC('說話', 3)}<span class="dtx"><b>大喊求救</b><small>看運氣：朋友越多，越可能有人來</small></span><span class="num"${TIPA('人際', '朋友', `交情到「朋友」以上的人有 ${fN} 個`)}>${IC('人際', 2)}<b>×${fN}</b></span></button>
       <button class="dopt dlast" id="dO3">${IC('空心', 2)}<b>陪${pron(h)}走完最後一段</b></button>
     </div>`;
@@ -374,7 +380,7 @@ function openDying(){   // v17.80 新版（design-wip design/ui/草圖_瀕死.pn
   dyingScene($('dcv'), h);
   $('dO1').onclick = () => dyingChoose(1); $('dO2').onclick = () => dyingChoose(2); $('dO3').onclick = () => dyingChoose(3);
   clearInterval(dyingTimer);
-  dyingTimer = setInterval(() => { dyingLeft--; H().dyingLeft = dyingLeft; const el = $('dLeft'); if (el) el.textContent = `0:${String(Math.max(0, dyingLeft)).padStart(2, '0')}`; if (dyingLeft <= 0) dyingChoose(0); }, 1000);
+  dyingTimer = setInterval(() => { if (dyingLeft > 0) dyingLeft--; H().dyingLeft = dyingLeft; const el = $('dLeft'); if (el) el.textContent = dyingLeft > 0 ? `0:${String(dyingLeft).padStart(2, '0')}` : '撐著'; if (dyingLeft <= 0) { clearInterval(dyingTimer); const sy = document.querySelector('#dying .dsay div'); if (sy) sy.textContent = '……老闆……我還在……等你'; } }, 1000);   // v21.07（評語 2）：倒數完不自動判死，停在畫面上等你回來選
 }
 // 倒下的地方：野外前三區用那一區的背景（調暗），其他地方用暗色地面；勇者躺在路上、閉著眼
 function dyingScene(c, h){ if (!c) return; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#22262a'; g.fillRect(0, 0, 120, 102);
@@ -382,11 +388,12 @@ function dyingScene(c, h){ if (!c) return; const g = c.getContext('2d'); g.image
   try { if (z >= 0 && z <= 2) { const st = zoneStrip(z); g.drawImage(st, Math.max(0, Math.round(st.width / 2 - 60)), Y0, 120, 102, 0, 0, 120, 102); } else { g.fillStyle = '#3a3530'; g.fillRect(0, 124 - Y0, 120, 102); } } catch (e) {}
   g.fillStyle = 'rgba(16,12,18,.6)'; g.fillRect(0, 0, 120, 102);
   try { drawSprite(g, h, 60, 142 - Y0, true, 0, { moving:false, noEmo:true, expr:'sick' }); } catch (e) {} }
+const dyingSafe = () => !!S.featNew && S.day < 12;   // v21.07（評語 2）：第一代第一年，錢不夠也能請神官（身上的錢全拿去）
 const healCost = () => Math.round((200 + H().lv * 120) * [1, .85, .7, .55, .5, .45][S.office.clinic || 0] * (isFr('priest') ? .85 : 1));   // v17.96：每級 -15%，最多 -75%
 function dyingChoose(k){
   clearInterval(dyingTimer); $('dying').classList.remove('on');
   const h = H(); S.paused = false;
-  if (k === 1) { S.gold -= healCost(); adj('trust', 15); logLife('經紀人花大錢請神官救回一命'); remember('saved'); h.act = 'idle'; injure('heavy', h.dyingWhy); say('……你把我救回來了？謝謝你，老闆'); }
+  if (k === 1) { S.gold -= S.gold < healCost() && dyingSafe() ? Math.max(0, S.gold) : healCost(); adj('trust', 15); logLife('經紀人花大錢請神官救回一命'); remember('saved'); h.act = 'idle'; injure('heavy', h.dyingWhy); say('……你把我救回來了？謝謝你，老闆'); }
   else if (k === 2 && chance(.3 + friendsN() * .08 + (hasP(h, 'social') ? .15 : 0) + ch(h, 'luck'))) { logLife('被路過的冒險者救回一命'); h.act = 'idle'; injure('heavy', h.dyingWhy); ev('good', '奇蹟', '一隊路過的冒險者聽到呼救，把' + h.name + '救了回來'); }
   else { const p = h.partner && npc(h.partner); die(k === 3 ? `${h.dyingWhy}，在經紀人的陪伴下離世` : `${h.dyingWhy}，沒有等到救援`, 'dead'); }
   renderAll();
@@ -406,14 +413,14 @@ function humanEvent(){
   // 被壓榨到逃走
   if (h.burn > 85 && h.trust < 45 && S.queue.filter(it => it.kind !== 'rest').length >= 2 && chance(.3)) {
     h.goneDays = ri(2, 5); setAct('gone'); h.alpha = 0; repAdd(-6, '勇者受不了而出走');
-    ev('bad', '出走', `${h.name}看著排得滿滿的工作表，半夜逃走了`); say('我不是你的賺錢機器。'); logLife('受不了被壓榨，逃離了村子');
+    ev('bad', '出走', `${h.name}看著排得滿滿的工作表，半夜逃走了（${pron(h)}累積太累、又不太信任你；排程別塞太滿）`); say('我不是你的賺錢機器。'); logLife('受不了被壓榨，逃離了村子');
     ask('gone', '（要怎麼辦？）', ['寫信給' + pron(h), '花 300 金派人去找', '放手，讓' + pron(h) + '靜一靜'], {}, h.goneDays);
     return go();
   }
   // 不告而別
   if (h.stress > 88 && h.trust < 35 && !(h.trait === 'loyal' && chance(.8)) && chance(.5)) {
     h.goneDays = ri(2, 5); setAct('gone'); h.alpha = 0;
-    ev('bad', '不告而別', `${h.name}半夜收拾行李離開了村子，只留下一張紙條`);
+    ev('bad', '不告而別', `${h.name}半夜收拾行李離開了村子，只留下一張紙條（壓力太大、又不太信任你）`);
     say('老闆，我需要一個人想想。不要找我。');
     logLife('不告而別，離開了村子');
     ask('gone', '（要怎麼辦？）', ['寫信給' + pron(h) + '', '花 300 金派人去找', '放手，讓' + pron(h) + '靜一靜'], {}, h.goneDays);
@@ -428,7 +435,7 @@ function humanEvent(){
   }
   if ((h.trust < 40 && S.cut >= 30 || h.goal === 'seiko' && S.cut >= 25 && h.trust < 55) && chance(.35)) {
     setAct('strike');
-    ev('warn', '罷工', `${h.name}今天不出門，說要跟你談抽成`);
+    ev('warn', '罷工', `${h.name}今天不出門，說要跟你談抽成（你抽 ${S.cut}%，${pron(h)}對你的信任只有 ${Math.round(h.trust)}）`);
     const want = Math.max(10, S.cut - 10);
     ask('cut', `老闆，你抽 ${S.cut}% 太多了。降到 ${want}%，不然我不幹了。`, [`好，降到 ${want}%`, `各退一步，${S.cut - 5}%`, '不行，照合約來'], { want });
     return go();
@@ -436,7 +443,7 @@ function humanEvent(){
   // 擺爛
   if ((h.mood < 25 || h.burn > 80) && chance(clamp((hx(h, 'C') < .3 ? .7 : .4) + (.5 - hx(h, 'C')) * .4, .1, .9))) {
     h.slackDays = ri(1, 3); setAct('slack');
-    ev('warn', '擺爛', `${h.name}心情很差，接下來 ${h.slackDays + 1} 個月打算整天躺著`);
+    ev('warn', '擺爛', `${h.name}心情很差，接下來 ${h.slackDays + 1} 個月打算整天躺著${moodWhy(h)}`);
     say(pickS(['……不想動。什麼都不想做。', '反正打了也沒用，躺著就好']));
     logLife('陷入低潮，擺爛了好幾天');
     return go();
