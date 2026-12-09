@@ -1012,7 +1012,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
       if (false) html += `<div class="g3"><span class="pb num"${TIPA('金幣')}>${IC('金幣', 2)}<b>${fmt(S.gold)}</b></span><span class="pb num cr"${TIPA('下降', '每月開銷', '每個月固定花掉的錢（含還債）')}>${IC('下降', 2)}<b>${fmt(up)}/月</b></span><span class="pb num${mo < 6 ? ' cr' : ''}"${TIPA('時間', '還能撐多久', '不賺錢的話，金庫還能付幾個月開銷')}>${IC('時間', 2)}<b>${mo >= 99 ? '很久' : mo + ' 月'}</b></span></div>`; }
     }
     if (SS('gear')) html += sheetT === 'hero' ? heroGearView(h) : shopView(h);   // v19.8（K4-1c）
-    if (SS('pot')) { const pc = (ic, n, f, code, p) => { const pr = PT.find(x => x[2] === f), c = pr ? (h[pr[2]] || 0) + (h[pr[3]] || 0) + (h[pr[4]] || 0) : h[f] || 0, full = (h[f] || 0) >= POT_MAX || c >= POT_MAX; return `<button class="pb ns cpb" data-b="${code}" ${full || S.gold < p ? 'disabled' : ''}${TIPA(ic, n, `身上最多 ${POT_MAX} 瓶，打怪時自動喝`)}><span>${IC(ic, 1)}${c}/${POT_MAX}</span><b>${full ? '帶滿了' : fmt(p) + ' 金'}</b></button>`; };   /* v21.09：藥水只放倉庫，買給他帶在身上的也搬來這裡 */
+    if (SS('pot')) { const pc = (ic, n, f, code, p) => { const pr = [['pots', 'potM', 'potL'], ['staPots', 'staM', 'staL'], ['mpPots', 'mpM', 'mpL']].find(x => x[0] === f), c = pr ? (h[pr[0]] || 0) + (h[pr[1]] || 0) + (h[pr[2]] || 0) : h[f] || 0, full = (h[f] || 0) >= POT_MAX || c >= POT_MAX; return `<button class="pb ns cpb" data-b="${code}" ${full || S.gold < p ? 'disabled' : ''}${TIPA(ic, n, `身上最多 ${POT_MAX} 瓶，打怪時自動喝`)}><span>${IC(ic, 1)}${c}/${POT_MAX}</span><b>${full ? '帶滿了' : fmt(p) + ' 金'}</b></button>`; };   /* v21.09：藥水只放倉庫，買給他帶在身上的也搬來這裡 */
       html += `<div class="pb care care2 cpr"><b class="cpt">買給${esc(h.name)}帶在身上</b>${pc('照顧', '血量藥水', 'pots', 'p', potP())}${pc('體力藥水', '體力藥水', 'staPots', 'sp', staPotP())}${pc('魔力藥水', '魔力藥水', 'mpPots', 'mp', mpPotP())}</div>` + potView(h); }   // v19.7（K4-4b）
     if (SS('chest')) html += chestView(h);   // v19.7（K4-4c）
     if (SS('shop')) html += storeView(h);   // v19.7（K4-4f）
@@ -1143,7 +1143,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 v21.09</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 v21.10</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕
