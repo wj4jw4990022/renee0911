@@ -60,9 +60,10 @@ function bizReturn(){ const o = S.agOut, h = H(); S.agOut = null; S.agSwap = 0;
   if (b.lost) { ev('warn', '跑業務', `${B.n}說：「${b.lost}最近常來我這裡喔。」`); b.lost = null; }
   if (o.a === 'wine' && chance(.4)) ev('good', '消息', pick([`應酬時聽說：${ZONES[Math.min(topZ(), bestSafeZone() + 1)].n}深處最近有強敵出沒`, `應酬時聽說：${pick(['金獅事務所', '銀月經紀社'])}最近在找新的勇者`, `應酬時聽說：${B.n}下個月可能有大案子`]));
   if (o.a !== 'talk') ev('good', '跑業務', `${B.n}・${BIZ_ACT[o.a]}回來了，交情變好了${o.g ? '（送了禮）' : ''}`);
-  else { const t = bzTier(o.k), c = bizMake(o.k, t); S.bizBack = S.bizBack || [];
-    S.bizBack.push({ c, k:o.k, t, until:S.day + 3, rv:o.k !== 'under' && t < 2 && B.rv && chance(.2) ? B.rv : null });
-    agXp('yan', 8); ev('good', '跑業務', `從${B.n}帶回一件案子：「${c.n.replace(/^[^：]*：/, '')}」（${TIER_N[t]}，3 天內決定）`); }
+  else { const t = bzTier(o.k), fl = famLv(b.v), nC = [1, ri(1, 2), 2, 3][fl], got = []; S.bizBack = S.bizBack || [];   // v21.17（源-1）：照交情帶回 1～3 件
+    for (let j = 0; j < nC; j++) { const c = bizMake(o.k, t); if (got.some(x => x.n === c.n)) continue; got.push(c);
+      S.bizBack.push({ c, k:o.k, t, until:S.day + 3, rv:o.k !== 'under' && t < 2 && B.rv && chance(.2) ? B.rv : null }); }
+    agXp('yan', 8); ev('good', '跑業務', `從${B.n}帶回 ${got.length} 件案子：${got.map(c => `「${c.ag ? c.n : c.n.replace(/^[^：]*：/, '')}」`).join('、')}（${TIER_N[t]}，3 天內決定）`); }
   if (!offline && h && ['idle', 'rest', 'home'].includes(h.act) && chance(.4)) say(pickS(['你回來啦！', `${agName()}回來了！`, '外面好玩嗎？']));
   renderAll(); if (!offline && o.a === 'talk' && S.bizBack && S.bizBack.length) bizCasePop(S.bizBack.length - 1); }
 // ---------- 做案子（業-3 各對象案子種類表） ----------
@@ -76,17 +77,22 @@ function bizMake(k, t){ const top = topZ(), zs = clamp(bestSafeZone() + (t ? ri(
   if (k === 'guild') { const ty = pick(['討伐', '討伐', '採集', '護送', '強敵']);
     if (ty === '強敵') return bzOffer(k, t, zs, cellOpen(zs), 1.4, 1.3, `清掉${CELL_N[zs][cellOpen(zs)]}的強敵`);
     return bzOffer(k, t, zs, cs, ty === '採集' ? .8 : 1, 1, ty === '討伐' ? pick(Q_LAYER[zs][cs]) : ty === '採集' ? `採集${GATH_N[zs][1]}` : `護送${pick(['藥師', '旅人', '考古學者', '信差'])}`); }
-  if (k === 'vil') { const ty = pick(['小委託', '代言', '介紹']);
+  if (k === 'vil') { const ty = pick(['小委託', '代言', '介紹', '夜班', '夜班', '村裡']);   // v21.17（源-1）：巡邏、守貨棧、顧場子、義賣、教練、試刀都從村民這邊談
+    if (ty === '夜班') { const a = pick(['patrol', 'guardWh', 'bouncer']); return bzAg(k, t, a, AGT[a].n); }
+    if (ty === '村裡') { const a = pick(['charity', 'coach', 'smith']); return bzAg(k, t, a, AGT[a].n); }
     if (ty === '代言') return bzAg(k, t, 'endorse', `店家代言：${pick(['麵包店', '雜貨店', '裁縫店', '旅館'])}`);
     if (ty === '介紹') return Object.assign(bzAg(k, t, 'meet', `人脈介紹：${pick(['村長的晚餐會', '商人朋友的聚會', '神殿的祭典'])}`), { intro:1 });
     return bzOffer(k, t, Math.min(zs, 1), 0, .7, 1, pick(['找回走失的羊', '趕走菜園的野豬', '幫忙搬貨到隔壁村', '找回掉在森林的項鍊'])); }
-  if (k === 'mer') { const ty = pick(['採購', '護送', '代言']); if (ty === '採購') return bzPO(k, t);
+  if (k === 'mer') { const ty = pick(['採購', '護送', '代言', '表演']); if (ty === '採購') return bzPO(k, t);
+    if (ty === '表演') { const a = pick(['variety', 'trial']); return bzAg(k, t, a, AGT[a].n); }
     if (ty === '代言') return bzAg(k, t, 'endorse', `商會代言：${pick(['新口味麵包', '旅行背包', '耐用的皮靴', '王都的新藥水'])}`);
     return bzOffer(k, t, zs, cs, 1, 1.2, '護送商會篷車'); }
+  if (k === 'noble' && chance(.3)) return bzAg(k, t, 'banquet', AGT.banquet.n);   // v21.17：王都晚宴
   if (k === 'noble') { const ty = pick([['公會指名', 1.1, 1.5], ['王室委託', 1.15, 2], ['跨國委託', 1.25, 2.4]]);
     return bzOffer(k, t, top, Math.min(cellOpen(top), 1 + t), ty[1], ty[2], `${ty[0]}：${pick(['護送公主出巡', '守衛王室寶庫', '調查宮廷怪事', '護送使節團', '討伐邊境的魔獸群'])}`.replace(/^([^：]*)：/, '$1・')); }
   if (k === 'out') { const z = Math.max(1, ri(1, Math.max(1, top))), c = cellOpen(z);
     return bzOffer(k, t, z, c, 1.3, 1.2, pick(['清掉附近的強敵', '守住據點一陣子', '探勘最深處'])); }
+  if (topZ() >= 2 && chance(.35)) return bzAg(k, t, 'graveWatch', AGT.graveWatch.n);   // v21.17（夜-2）：墓園守夜（荒地開了才有）
   const ty = t === 2 ? pick(['運禁忌的東西', '除掉某個人']) : t === 1 ? pick(['臥底：混進商隊', '偷回某樣東西', '打假賽']) : pick(['走私運貨', '替人討債', '巡場子']);
   return bzOffer(k, t, zs, cs, t === 2 ? 1.2 : .9, 2.5, ty.replace('：', '・'), { inf:[4, 7, 16][t] + ri(0, 2) }); }
 // ---------- 談條件（業-4、經-3）：口才為底，交情、名聲、案子等級、熟悉、拿手的爭取加減 ----------

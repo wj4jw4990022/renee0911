@@ -869,7 +869,7 @@ function refreshOffers(){
   // v18.55（12/2 開發者「公會給予的任務比例（不分是否限時），40% 一定打得過的任務，40% 事務所任務，20% 比勇者戰力高一階的任務，特殊任務不算在此內」）：
   // 一般任務共 5 件（情報室每級 +1、公會櫃台是朋友 +1）：40% 安全（戰力 ÷ 建議戰力 1.35～1.8 倍）、40% 事務所任務（refreshAg）、20% 有風險（0.9～1.25 倍，下一區）；
   // 困難委託、魔王、指名、王室、跨國、素材委託、升格考核、地下委託照舊另外出，不算在比例裡
-  const nAll = 5 + (isFr('guild') ? 1 : 0), nSafe = Math.round(nAll * .4), nAg = Math.round(nAll * .4), nHi = Math.max(1, nAll - nSafe - nAg), P = power(h);
+  const nAll = 3 + (isFr('guild') ? 1 : 0), nSafe = nAll - 1, nAg = 0, nHi = 1, P = power(h);   // v21.17（源-1，開發者 12/9「多依賴經紀人談案子」）：公會板只剩 3 件打怪（2 件打得過、1 件有點危險）；代言、巡邏、護送、指名這些要跑業務談
   const rk = (1 + rkx() * .25) * (isFr('guild') ? 1.1 : 1) * (S.priceWar > S.day ? .8 : 1);
   const mk = (z, D, i, tier) => { const Z = ZONES[z], k = D / Z.D;
     const used = S.offers.map(x => x.n), fr = NAMES[z].filter(x => !used.includes(x)), nm = pick(fr.length ? fr : NAMES[z]);
@@ -884,9 +884,10 @@ function refreshOffers(){
   if (S.rv) S.offers.push(rvOffer());   // v17.97：魔王復活
   if (zoneOpen(6) && cellOpen(6) >= 3 && !S.boss2Done) S.offers.push({ id:S.day * 10 + 8, z:6, cell:3, n:'討伐' + BOSS2.n, D:BOSS2.D, days:4, reward:BOSS2.reward, boss2:true });   // v20.58：期限 3 → 4 個月（模擬：3 個月連 1.06 倍都打不完；4 個月 0.81 倍輸、0.91 倍以上贏）
   // v16：公會指名（約每半年一件，對手搶不走）、王室委託、跨國委託
-  if (hasU('nominate') && S.day >= (S.nomNext || 0)) { const z = Math.min(topZ(), bestSafeZone() + 1), Z = ZONES[z]; S.offers.push({ id:S.day * 10 + 6, z, n:'公會指名：' + pick(NAMES[z]), D:Math.round(Z.D * 1.1), days:3, reward:Math.round(qRew(z) * Z.gold * 12 * 1.5 * 1.5 * rk), nom:1 }); S.nomNext = S.day + ri(5, 7); }
-  if (hasU('royal') && chance(.4)) { const z = topZ(), Z = ZONES[z]; S.offers.push({ id:S.day * 10 + 5, z, n:'王室委託：' + pick(['護送公主出巡', '守衛王室寶庫', '調查宮廷怪事']), D:Math.round(Z.D * 1.15), days:3, reward:Math.round(qRew(z) * Z.gold * 12 * 2 * rk), nom:1 }); }
-  if (hasU('abroad') && chance(.4)) { const z = topZ(), Z = ZONES[z]; S.offers.push({ id:S.day * 10 + 4, z, n:'跨國委託：' + pick(['護送使節團', '討伐邊境的魔獸群', '鄰國的王家委託']), D:Math.round(Z.D * 1.25), days:4, reward:Math.round(qRew(z) * Z.gold * 12 * 2.4 * rk) }); }
+  if (0 && hasU('nominate') && S.day >= (S.nomNext || 0)) {   // v21.17：指名、王室、跨國改成去貴族王室那邊談
+   const z = Math.min(topZ(), bestSafeZone() + 1), Z = ZONES[z]; S.offers.push({ id:S.day * 10 + 6, z, n:'公會指名：' + pick(NAMES[z]), D:Math.round(Z.D * 1.1), days:3, reward:Math.round(qRew(z) * Z.gold * 12 * 1.5 * 1.5 * rk), nom:1 }); S.nomNext = S.day + ri(5, 7); }
+  if (0 && hasU('royal') && chance(.4)) { const z = topZ(), Z = ZONES[z]; S.offers.push({ id:S.day * 10 + 5, z, n:'王室委託：' + pick(['護送公主出巡', '守衛王室寶庫', '調查宮廷怪事']), D:Math.round(Z.D * 1.15), days:3, reward:Math.round(qRew(z) * Z.gold * 12 * 2 * rk), nom:1 }); }
+  if (0 && hasU('abroad') && chance(.4)) { const z = topZ(), Z = ZONES[z]; S.offers.push({ id:S.day * 10 + 4, z, n:'跨國委託：' + pick(['護送使節團', '討伐邊境的魔獸群', '鄰國的王家委託']), D:Math.round(Z.D * 1.25), days:4, reward:Math.round(qRew(z) * Z.gold * 12 * 2.4 * rk) }); }
   if (typeof postOffers === 'function') postOffers();   // v19.16：據點委託板
   if (typeof matReqRefresh === 'function') matReqRefresh();   // v18.48：素材委託
   refreshAg(nAg);   // v18.55：事務所任務跟著公會委託一起刷新，佔 40%
@@ -968,6 +969,7 @@ function refreshAg(n){   // v18.55：n＝這次要幾件（公會委託刷新時
   const pool = ['endorse', 'variety', 'meet', 'arena', 'trial', 'smith', 'coach', 'charity', 'herb', 'patrol']; if (rk >= 1) pool.push('spy', 'border'); if (rk >= 2) pool.push('hunt', 'border');
   if ([9, 10].includes(S.day % 12 + 1)) pool.push('harvest', 'harvest'); if (stageOf() >= 2) pool.push('banquet');   // v17.90
   const m = 1 + rk * .3, P = power(h);
+  if (!n) { $('dQuest').classList.add('on'); return; }   // v21.17：公會板不再出事務所任務
   for (let i = 0; i < n; i++) { const k = pick(pool), A = AGT[k];
     const ds = ['border', 'hunt'].includes(k) ? deepSafe(h) : null, zz = ds ? ds[0] : k === 'herb' && zoneOpen(1) && chance(.5) ? 1 : A.z;   // v20.40：徵召、限期討伐出在勇者能安全去的最深那層
     S.agTasks.push({ id:S.day * 100 + i + 50, ag:k, req:A.req || 0, cell:ds ? ds[1] : undefined, n:k === 'herb' ? `採集藥草（${ZONES[zz].n}）` : k === 'hunt' ? `限期討伐：${CELL_N[zz][ds[1]]}的魔獸群` : A.n, days:A.days, D:A.dk ? Math.round((ds ? cellD(zz, ds[1]) * 1.3 : P) * rand(A.dk[0], A.dk[1])) : 0, z:zz, fame:Math.round(A.fame * .6 * m), gold:Math.round(A.gold * .6 * m * (1 + h.lv / 20)), share:.1, until:S.day + ri(6, 12) }); }
@@ -1068,7 +1070,7 @@ function runQueue(){
   return false;
 }
 // v17.90 新任務的結算
-const NEW_AG = ['smith', 'coach', 'charity', 'banquet', 'herb', 'harvest', 'patrol'];
+const NEW_AG = ['smith', 'coach', 'charity', 'banquet', 'herb', 'harvest', 'patrol', 'guardWh', 'bouncer', 'graveWatch'];
 function newAgEnd(h, o){ const g = t => ev('good', o.req ? '委託完成' : '事務所任務', t);
   if (o.ag === 'smith') { S.smithDisc = 0; affAdd('chen', 4); g(`「${o.n}」完成，跟老陳的交情變好了`); if (!offline) say(pickS(['這把刀真好砍！', '老陳說我砍得很漂亮'])); }
   if (o.ag === 'coach') { gainExp(expNeed(h.lv) * .2); S.coachUp = S.day + 12; S.aPoolDay = -99; affAdd('guild', 2); adj('mood', hx(h, 'A') > .5 ? 6 : 0); g(`「${o.n}」完成，有新人說想來你的事務所`); }
@@ -1077,6 +1079,12 @@ function newAgEnd(h, o){ const g = t => ev('good', o.req ? '委託完成' : '事
   if (o.ag === 'herb') { S.herbDisc = S.day + 6; g(`「${o.n}」完成，之後半年診所的藥水（三種，含自己做）都打七折`); }
   if (o.ag === 'harvest') { S.npcs.forEach(n => { if (n.alive && !n.dark) n.aff = Math.min(100, n.aff + 1); }); adj('mood', 4); g(`「${o.n}」完成，全村的人都很感謝${h.name}`); }
   if (o.ag === 'patrol') { if (offline && chance(.35)) thiefCaught(h, true); g(`「${o.n}」結束，村子平安無事`); }
+  // v21.17（夜-2）：三種夜班
+  if (o.ag === 'guardWh') { if (chance(.3)) { thiefCaught(h, true); g(`「${o.n}」：半夜有人摸進貨棧，${h.name}把小偷抓住了`); if (!offline) say(pickS(['抓到了！貨一箱都沒少', '大半夜的還來偷……'])); } else g(`「${o.n}」結束，貨一箱都沒少`); }
+  if (o.ag === 'bouncer') { if (chance(.4)) { if (hx(h, 'A') > .5) { repAdd(1, '勸走醉漢', true); adj('mood', 2); g(`「${o.n}」：有醉漢鬧事，${h.name}好好勸他回家了`); } else { adj('stress', 4); addFame(2); g(`「${o.n}」：有醉漢鬧事，${h.name}直接把他丟出門外`); } } else g(`「${o.n}」結束，今晚酒館很平靜`); }
+  if (o.ag === 'graveWatch') { const r = power(h) / Math.max(1, zD(Math.min(2, topZ())));
+    if (chance(clamp(.35 + r * .4, .3, .95))) { addFame(4); g(`「${o.n}」：半夜亡靈爬出來，${h.name}全部打回去了`); if (!offline) say(pickS(['骨頭會動……我會做惡夢', '天亮了……終於'])); }
+    else { injure('light', '守墓園時被亡靈抓傷'); adj('stress', 6); g(`「${o.n}」：亡靈太多，${h.name}撐到天亮但受了傷`); } }
 }
 // 抓到小偷（夜間巡邏或白天突發）
 function thiefCaught(h, quiet){ addFame(6); repAdd(1, '抓到小偷', true); adj('mood', 6); ev('good', '抓小偷', `${h.name}抓到了偷錢的小偷，村民都在稱讚`); if (!quiet && !offline) say(pickS(['抓到了！錢還給你', '別想從我眼前溜走！'])); }
