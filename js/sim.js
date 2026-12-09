@@ -143,6 +143,7 @@ function adj(k, v){
   if (k === 'mood' && v < 0 && hx(h, 'E') > .7) v *= 1.3;   // v19.0：玻璃心拿掉，改看內在敏感
   if (k === 'mood' && h.trait === 'hot') v *= 1.4;
   if (k === 'trust' && v < 0 && h.trait === 'loyal') v *= .5;
+  if (k === 'trust' && v > 0) v *= h.trust >= 80 ? 1 / 3 : h.trust >= 50 ? .5 : 1;   // v21.15（開發者 12/9 選丙「信任值累積的很簡單」）：越高越難漲，50～80 減半、80 以上剩三分之一
   h[k] = clamp(h[k] + v, 0, 100);
 }
 function gainExp(n){
@@ -184,6 +185,7 @@ function dayStart(){
   const h = H();
   if (S.cutNext != null) { const old = S.cut, v = S.cutNext; S.cutNext = null; if (v !== old) { S.cut = v; adj('trust', v > old ? -(v - old) * .4 : (old - v) * .3); if (!offline) sys(`抽成從 ${old}% 改成 ${v}%`); } }   // v17.96：抽成下個月才生效
   h.target = null; h.flash = 0; travelMonthly(h);   // v17.12
+  if (h.trust > 40 && !['dead', 'retired', 'left'].includes(h.act)) adj('trust', -2);   // v21.15（丙）：每個月自己淡掉一點（降到 40 為止；忠誠的掉一半）
   try { lateTick(h); } catch (e) { console.error(e); }   // v17.97：後期（魔王復活、新秀挑戰、年紀）
   try { if (typeof lifeTick === 'function') lifeTick(h); } catch (e) { console.error(e); }   // v17.102：新玩法（life.js）
   if (h.act === 'dead' || h.act === 'retired' || h.act === 'left') return;
