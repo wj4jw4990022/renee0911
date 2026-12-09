@@ -3024,7 +3024,10 @@ function scnMake(h){
   if (o.boss || o.boss2) s.sx = x1 - 70;   // v17.11：魔王在區域盡頭
   if (t === 'rescue') s.sx = Math.min(s.sx, x1 - 56 - (monHalf(s.mob) + 13) - 48);   // v18.50（12/1 21:11 開發者截圖「檢查bug」）：勇者守在人質前面（sx+56），怪從前面來；原本離區域右邊太近時，怪被擋在邊界、疊在勇者身上
   s.prop = o.ag === 'harvest' || /田|農/.test(o.n) ? 'field' : /遺跡|調查|偵察/.test(o.n) ? 'ruins' : /沉船/.test(o.n) ? 'wreck' : /礦/.test(o.n) ? 'mine' : null;
-  if (s.prop === 'field' && z === 0) { s.farm = 1; if (t === 'guard') { s.sx = x0 + 4; } }   // v21.13（開發者 12/9「應該是安全區的那一個才是農田」→ 甲）：草原的田就是門口安全區那片；守田時他站在安全區邊上擋，怪走到邊線就算在啃（不進安全區）；野外不另外畫田
+  if (s.prop === 'field' && z === 0) { s.farm = 1; if (t === 'guard') { s.sx = x0 + 4; } }
+  { const c = s.farm ? 0 : clamp(o.cell || 0, 0, 3);   // v21.17（開發者 12/9 截圖「任務異常，跟規則衝突」：第 3 層的救援畫在入口那層、往森林木牌旁）：委託綁在哪一層，就畫在那一層（守田照舊在入口的農田）
+    if (c && !o.boss && !o.boss2) { const dy = c * DH, nx0 = xr0 + 10; s.dy = dy; s.c = c; if (nx0 < x0) { s.sx = nx0 + (x1 - nx0) * (.3 + .4 * a); if (t === 'rescue') s.sx = Math.min(s.sx, x1 - 56 - (monHalf(s.mob) + 13) - 48); s.R[0] = nx0; }
+      s.sy += dy; s.R[1] += dy; s.R[3] += dy; s.pts = s.pts.map(([px, py]) => [px, py + dy]); if (s.p0) { s.p0 = [s.R[0] + 14, s.sy + 6]; s.p1 = [x1 - 14, s.sy + 6]; } } }   // v21.13（開發者 12/9「應該是安全區的那一個才是農田」→ 甲）：草原的田就是門口安全區那片；守田時他站在安全區邊上擋，怪走到邊線就算在啃（不進安全區）；野外不另外畫田
   return s;
 }
 // 進度：照時間走；會失敗的最多做到七成
@@ -3038,7 +3041,7 @@ function scnSpawn(s, h, now){ const [x0, , x1] = s.R, hx = h.x; let d;
   const bx = s.t === 'escort' && s.cart ? s.cart[0] + (s.fav ? 16 : 42) : s.t === 'rescue' && h.mission && h.mission.lv ? Math.max(hx, s.sx + 56) : hx;   // v17.107：護送從篷車前面來（原本照勇者位置，勇者一路往前打，篷車被丟在畫面外）
   let x = bx + d * rand(92, 104); if ((x > x1 - 8 || x < x0 + 8) && s.t !== 'escort' && !(s.t === 'rescue' && h.mission && h.mission.lv)) { d = -d; x = bx + d * rand(92, 104); } x = clamp(x, x0 + 8, x1 - 8);
   const type = s.only || (s.trash ? zoneMon(s.z) + (Math.random() < .57 ? 'a' : 'c') : zoneMon(s.z));
-  s.mobs.push({ x, y:rand(SCN_Y0, SCN_Y1), born:now, ph:Math.random() * 6, type, vx:0 }); }
+  s.mobs.push({ x, y:rand(SCN_Y0, SCN_Y1) + (s.dy || 0), born:now, ph:Math.random() * 6, type, vx:0 }); }
 const scnGap = s => monHalf(s.mob) + 13;
 const lvType = (z, i) => { const j = MON_NAMES[z].indexOf(MON2[z][i][0]), t = 'z' + z + 'acbd'[j]; return j >= 0 && ART.mon[t] ? t : zoneMon(z); };   // v18.11：隊伍裡的怪 → 畫面上的怪   // 勇者和怪物中間留的距離（v17.34）
 // ---------- v21.05 任務演出（開發者 12/9 演-1～演-5b 都選甲；「不用畫草圖，直接修改程式」） ----------
@@ -3066,7 +3069,7 @@ const stageType = (s, q) => q.hid ? lvType(s.z, q.i) : s.only || (q.i != null ? 
 function stagePlace(s, h, o, now, gm, run){ const L = o.lv; stageLay(s, h, o);
   if (s.t === 'guard') { stageWave(s, h, o, now, gm, run); s.built = 1; return; }
   for (let fi = L.fi; fi < L.q.length; fi++) { const q = L.q[fi]; if (s.mobs.some(m => m.fi === fi && !m.kt)) continue; if (q.hid && (L.clue || 0) < 3) continue;
-    const x = L.mx[fi] != null ? L.mx[fi] : s.R[2] - 14, m = { x, home:x, y:SCN_Y0 + (SCN_Y1 - SCN_Y0) * hash01(o.n + fi), ph:hash01(o.n + 'p' + fi) * 6, type:stageType(s, q), vx:0, fi };
+    const x = L.mx[fi] != null ? L.mx[fi] : s.R[2] - 14, m = { x, home:x, y:SCN_Y0 + (SCN_Y1 - SCN_Y0) * hash01(o.n + fi) + (s.dy || 0), ph:hash01(o.n + 'p' + fi) * 6, type:stageType(s, q), vx:0, fi };
     if (q.hid || s.built) m.born = now; s.mobs.push(m); }   // 一開始就站好（不淡入）；躲著的強怪現身時淡入
   s.built = 1; }
 // 守衛：一波 2～3 隻從路的盡頭走過來，打完喘口氣再來下一波
@@ -3074,14 +3077,14 @@ function stageWave(s, h, o, now, gm, run){ const L = o.lv; if (!run || L.done) r
   const next = placed.reduce((a, m) => Math.max(a, m.fi + 1), L.fi); if (next >= L.q.length) return;
   if (!s.wLeft) { if (placed.length) return; if (!s.wEnd) s.wEnd = now; if (now - s.wEnd < (s.wN ? 3500 : 300) / gm) return; s.wLeft = Math.min(L.q.length - next, 2 + (s.wN || 0) % 2); s.wN = (s.wN || 0) + 1; s.wSide = L.crop != null ? 1 : s.wN % 2 ? 1 : -1; s.wEnd = 0; }
   if (now - (s.spT || 0) < 900 / gm) return;
-  const q = L.q[next], x = s.wSide > 0 ? s.R[2] - 6 : s.R[0] + 6; s.mobs.push({ x, home:x, y:SCN_Y0 + (SCN_Y1 - SCN_Y0) * Math.random(), ph:Math.random() * 6, type:stageType(s, q), vx:0, fi:next }); s.spT = now; s.wLeft--; }
+  const q = L.q[next], x = s.wSide > 0 ? s.R[2] - 6 : s.R[0] + 6; s.mobs.push({ x, home:x, y:(s.dy || 0) + SCN_Y0 + (SCN_Y1 - SCN_Y0) * Math.random(), ph:Math.random() * 6, type:stageType(s, q), vx:0, fi:next }); s.spT = now; s.wLeft--; }
 // 怪怎麼動：正在打的那隻走到他面前、下一隻排後面；靠近被保護的人就去打；守衛一直往農田走；其他站在原地
-function stageMove(s, h, o, now, sdt, run){ const L = o.lv, hx = h.x, gap = scnGap(s), mv = run ? sdt : 0;
+function stageMove(s, h, o, now, sdt, run){ const L = o.lv, hx = h.x, gap = scnGap(s), mv = run ? sdt : 0, sameL = Math.abs(h.y - (s.sy + 4)) < 14;
   const ex = s.t === 'escort' && s.cart ? s.cart[0] + 22 : s.t === 'rescue' && L.ph && s.vic && !L.done ? s.vic[0] : null, T = s.t === 'guard' ? s.sx + (L.crop != null ? 6 : 0) : null; let bite = 0;
   s.mobs.forEach(m => { if (m.kt || m.fl || m.fi == null) return; const cur = m.fi === L.fi, dh = Math.abs(m.x - hx), sd = m.x >= hx ? 1 : -1; let w = m.home, sp = m.born && now - m.born < 2500 ? 14 : 10; m.bite = 0;
     if (s.t === 'rescue' && !L.ph) w = m.home;
-    else if (cur && (dh < 70 || s.t === 'escort')) w = hx + sd * gap;
-    else if (m.fi === L.fi + 1 && dh < 55 && T == null) w = hx + sd * (gap + 24);   // 守衛：只有正在打的那隻停下來，其他的繞過他走向農田
+    else if (cur && (dh < 70 || s.t === 'escort') && sameL) w = hx + sd * gap;   // v21.17：他還沒爬到這層，怪不追
+    else if (m.fi === L.fi + 1 && dh < 55 && T == null && sameL) w = hx + sd * (gap + 24);   // 守衛：只有正在打的那隻停下來，其他的繞過他走向農田
     else if (ex != null && Math.abs(m.x - ex) < 45) { w = ex + (m.x >= ex ? 1 : -1) * 12; if (Math.abs(m.x - w) < 2) { m.bite = 1; bite++; } }
     else if (T != null) { w = T + (m.x >= T ? 1 : -1) * 4; sp = 9; if (Math.abs(m.x - w) < 3) { m.bite = 1; if (L.crop != null) bite++; } }
     else w = m.home + Math.sin(now / 1800 + m.ph) * 3;
@@ -3092,15 +3095,15 @@ function stageMove(s, h, o, now, sdt, run){ const L = o.lv, hx = h.x, gap = scnG
 // 救援：先走到最裡面找到人，再帶他走回出口（人跟在他後面）
 function stageRescue(s, h, o, now, sdt, run){ const L = o.lv; stageLay(s, h, o); const dir = L.dir || 1, F = stageArr(s, o)[1], A = L.ax;
   if (!s.vic) s.vic = [L.ph && L.vx != null ? L.vx : F - dir * 16, s.sy];   // 重新整理後人還在原本的位置
-  if (!L.ph) { s.phase = 0; s.vicMv = false; s.vic[0] = F - dir * 16; if (Math.abs(h.x - (s.vic[0] - dir * 12)) < 5) { L.ph = 1; say(pickS(['找到你了！跟緊我', '沒事了，我帶你回去', '別怕，我來了'])); } return; }
+  if (!L.ph) { s.phase = 0; s.vicMv = false; s.vic[0] = F - dir * 16; if (Math.abs(h.x - (s.vic[0] - dir * 12)) < 5 && Math.abs(h.y - (s.sy + 4)) < 8) { L.ph = 1; say(pickS(['找到你了！跟緊我', '沒事了，我帶你回去', '別怕，我來了'])); } return; }
   s.phase = 1; const dx = h.x + dir * 14 - s.vic[0];
   s.vicMv = run && Math.abs(dx) > 1.5 && !s.mobs.some(m => m.bite); if (s.vicMv) s.vic[0] += Math.sign(dx) * Math.min(Math.abs(dx), 20 * sdt);
   L.vx = Math.round(s.vic[0]); s.vicHome = Math.abs(s.vic[0] - A) < 6; }
 // 搜尋、調查：走到點上停一下翻找／查看
 function stagePts(s, h, o, now, sdt, run){ const L = o.lv; stageLay(s, h, o); const P = L.sp || [];
-  s.pts = P.map(p => [p.x, SCN_Y1 + 2]); s.found = P.filter(p => p.d).length; s.rum = 0; if (L.done) return;
+  s.pts = P.map(p => [p.x, SCN_Y1 + 2 + (s.dy || 0)]); s.found = P.filter(p => p.d).length; s.rum = 0; if (L.done) return;
   const p = P.find(q => !q.d); if (!p) { if (L.fi >= L.q.length) lvEnd(o, true); return; }
-  const tg = s.tg; if ((tg && !tg.kt && Math.abs(tg.x - h.x) < scnGap(s) + 18) || Math.abs(h.x - p.x) > 4) { L.rum = 0; return; }
+  const tg = s.tg; if ((tg && !tg.kt && Math.abs(tg.x - h.x) < scnGap(s) + 18) || Math.abs(h.x - p.x) > 4 || Math.abs(h.y - (s.sy + 4)) > 12) { L.rum = 0; return; }   // v21.17：還沒爬到這層不算到
   L.rum = (L.rum || 0) + (run ? sdt : 0); s.rum = 1; if (L.rum < 1.4) return; L.rum = 0; p.d = 1; s.found++; const i = P.indexOf(p); let end = false;
   if (s.t === 'probe') { L.clue = (L.clue || 0) + 1; s.pop = { x:p.x, t:now, txt:L.clue >= 3 ? '！' : '？' };
     if (L.clue < 3) say(pickS(['這裡有腳印……', '箱子被打破了', '有奇怪的痕跡', '……有東西拖過去的痕跡']));
@@ -3217,8 +3220,8 @@ function scnFlag(x, y, c, now){ const w = Math.floor(now / 400) % 2; pR2(x - 1, 
 function drawScene(now, view){
   try {
     const s = SCN; if (!s || s.off || ZONES[s.z].map !== view) return;
-    if (s.prop && !s.farm && s.z <= 2 && ART.wild && (s.prop === 'field' || s.prop === 'ruins')) drawRideSpr(ctx, s.prop === 'field' ? 'field' : 'pillar', s.sx, V_ROAD - 2, false);   // v17.40：新風格
-    else if (s.prop && !s.farm) drawBld(ctx, s.prop, s.sx - 22, V_ROAD - 31, 44, 30, 'day');   // 田、遺跡等放在路邊，不擋路
+    if (s.prop && !s.farm && s.z <= 2 && ART.wild && (s.prop === 'field' || s.prop === 'ruins')) drawRideSpr(ctx, s.prop === 'field' ? 'field' : 'pillar', s.sx, V_ROAD - 2 + (s.dy || 0), false);   // v17.40：新風格
+    else if (s.prop && !s.farm) drawBld(ctx, s.prop, s.sx - 22, V_ROAD - 31 + (s.dy || 0), 44, 30, 'day');   // 田、遺跡等放在路邊，不擋路
     if (s.work) { const h0 = H(); s.pts.forEach((p, i) => { const [x, y] = [Math.round(p[0]), Math.round(p[1])];   // v17.90：藥草／稻子
         if (s.work === 'herb') { if (i < s.found) return; pR2(x, y - 4, 1, 4, '#25956a'); pR2(x - 1, y - 3, 1, 1, '#43e1b3'); pR2(x + 1, y - 4, 1, 1, '#43e1b3'); pR2(x, y - 5, 1, 1, '#f078c8'); }
         else if (i < s.found) { pR2(x - 2, y - 8, 5, 8, '#3f2631'); pR2(x - 1, y - 7, 3, 6, '#e8c45a'); pR2(x - 1, y - 4, 3, 1, '#8a5a3a'); }
