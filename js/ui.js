@@ -1050,17 +1050,22 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
   if (sheetT === 'hero' && SS('life')) html += `<div class="lsub">${[['log', '年表', '排程'], ['mem', '回憶', '心情'], ['regret', '遺憾', '危險'], ['own', '自己買', '金幣'], ['album', '相簿', '生平'], ['ach', '成就', '代表作']].filter(([k]) => k !== 'mem' && k !== 'album').map(([k, n, ic]) => `<button class="pb${(S.lifeT || 'log') === k ? ' g' : ''}" data-lt="${k}">${IC(ic, 1)}<span>${n}</span></button>`).join('')}</div>`;
   if (lifeIs('log')) {
     const rg = regrets(h), hp = happyOf(rg), rgn = rg.filter(r => r.lv).length, wn = (h.mem || []).filter(m => m.k === 'wishOk').length;
-    html += `<div class="pb ofc"><b class="f16">18 歲 → 50 歲</b><span class="pbar"><i style="width:${clamp((h.age - 18) / 32 * 100, 2, 100)}%;background:var(--gold)"></i></span>
-      <div class="ofr lf3"><span class="num s"${TIPA('心情', '幸福感', '如果人生現在結束的幸福感')}>${IC('心情', 2)}<b>${hp}</b></span><span class="num s"${TIPA('名聲', '心願達成', '達成過幾次心願')}>${IC('名聲', 2)}<b>${wn}</b></span><span class="num s"${TIPA('危險', '遺憾', '現在有幾個遺憾（看「遺憾」分頁）')}>${IC('危險', 2)}<b>${rgn}</b></span></div></div>`;
+    html += `<div class="pb ofc"><div class="lfh"><b class="f16">${esc(h.name)} ${Math.floor(h.age)} 歲</b><small>・當勇者到 50 歲，還有 ${Math.max(0, 50 - Math.floor(h.age))} 年</small></div><span class="pbar"><i style="width:${clamp((h.age - 18) / 32 * 100, 2, 100)}%;background:var(--gold)"></i></span>
+      <div class="lf3b"><div${TIPA('心情', '幸福感', '如果人生現在結束的幸福感')}><small>幸福感</small><b>${IC('心情', 2)}${hp}</b></div><div${TIPA('名聲', '心願達成', '達成過幾次心願')}><small>心願達成</small><b>${IC('名聲', 2)}${wn} 次</b></div><div${TIPA('危險', '遺憾', '現在有幾個遺憾（看「遺憾」分頁）')}><small>遺憾</small><b>${IC('危險', 2)}${rgn} 個</b></div></div></div>`;   // v21.16（草圖 O，開發者「年表看不懂」）：寫出幾歲、還有幾年、三個數字加字和單位
     const LF = [['all', '', null], ['glory', '名聲', '#f2c14e'], ['hurt', '生病', '#ff7b7b'], ['love', '戀人', '#e88aa8'], ['gain', '金幣', '#6fcf97']], lf = S.lifeF || 'all', lc = (LF.find(x => x[0] === lf) || [])[2];
-    html += `<div class="lflt">${LF.map(([k, ic]) => `<button class="pb${lf === k ? ' g' : ''}" data-lf="${k}">${ic ? IC(ic, 2) : '<b class="f16">全</b>'}</button>`).join('')}</div>`;
+    const LFN = { all:'全部', glory:'大事', hurt:'受傷生病', love:'感情', gain:'賺錢' };   // v21.16：篩選改成字
+    html += `<div class="lflt lflt2">${LF.map(([k]) => `<button class="pb${lf === k ? ' g' : ''}" data-lf="${k}"><span>${LFN[k]}</span></button>`).join('')}</div>`;
     const logs = [...h.log].reverse().filter(e => !lc || lifeColor(e.t) === lc);
     const [lpg, lbar] = pager('life', logs, 4);   /* v21.10（12/9 甲）：訊息列兩行時也放得下 */   // v21.02（一頁放完②）：年表一頁 5 筆，多了左右翻
     html += logs.length ? `<div class="pb ofc tline tline2">${lpg.map(e => `<div class="te"><span class="dot2" style="background:${lifeColor(e.t)}"></span><div class="ag">${Math.floor(e.age)} 歲</div><div class="tx">${esc(e.t)}</div></div>`).join('')}</div>${lbar}` : `<div class="k">${lc ? '這一類還沒有發生過' : '還沒有發生值得記下的事'}</div>`;
   }
-  if (lifeIs('own')) { const bs = (h.buys || []).slice(-20).reverse();   // v17.59：從花錢頁搬來
-    html += `<div class="k" style="font-size:12px;margin:4px 0 8px">${pron(h)}會用自己的錢買裝備、藥水、看病、進修，買多少看${pron(h)}的人生目標（${GOALS[h.goal].n}）。${pron(h)}的錢包：${fmt(h.wallet)} 金</div>`;
-    html += bs.length ? `<div class="card">${bs.map(b => `<div class="kv"><span>${esc(b.t)}</span><span class="k" style="flex:none;margin-left:8px">${ym(b.d)}</span></div>`).join('')}</div>` : '<div class="card k">還沒有自己買過東西</div>'; }
+  if (lifeIs('own')) {   // v21.16（草圖 O，開發者 12/9「自己買看起來很亂」）：上面錢包、這一年花了多少；每筆一行：種類＋東西＋價錢＋月份
+    const bs = (h.buys || []).filter(b => b.k !== '自己安排' && !/自己接了/.test(b.t)).slice().reverse(), price = t => { const m = String(t).match(/（([\d,]+) 金）$/); return m ? +m[1].replace(/,/g, '') : 0; };
+    const kind = b => { const k = b.k || (/強化/.test(b.t) ? '自己強化' : /藥水/.test(b.t) ? '自己買藥' : /看了醫生|看病/.test(b.t) ? '自己看病' : /進修/.test(b.t) ? '自費進修' : ''); return { 自己強化:['上升', '強化'], 自己買藥:['醫務室', '藥水'], 自己看病:['生病', '看病'], 自費進修:['經驗', '進修'] }[k] || ['金幣', '買']; };
+    const short = t => { let x = String(t).replace(h.name, '').replace(/（[\d,]+ 金）$/, '').replace(/^用自己的錢/, '').replace(/^你不在的時候，/, ''); const m = x.match(/^把(.+?) \+\d+強化到 (\+\d+)$/) || x.match(/^把(.+?)強化到 (\+\d+)$/); if (m) return `${m[1]} → ${m[2]}`; return x.replace(/^自己掏錢去/, '').replace(/^自己花錢/, '').replace(/^買了 ?/, ''); };
+    const yr = bs.filter(b => b.d > S.day - 12).reduce((a, b) => a + price(b.t), 0), [pg, bar] = pager('own', bs, 6);
+    html += `<div class="ow1"><div><small>${pron(h)}的錢包</small><b>${fmt(h.wallet)} 金</b></div><div><small>這一年自己花了</small><b>${fmt(yr)} 金</b></div></div><div class="owh">${h.name}會自己出錢強化裝備、買藥水、看病、進修。花多少看${pron(h)}的人生目標（${GOALS[h.goal].n}）</div>`;
+    html += bs.length ? `<div class="owl">${pg.map(b => { const [ic, tg] = kind(b), p = price(b.t); return `<div class="owr">${IC(ic, 2)}<span class="tg">${tg}</span><span class="nm">${esc(short(b.t))}</span>${p ? `<span class="pr">${fmt(p)} 金</span>` : ''}<span class="dt">${ym(b.d)}</span></div>`; }).join('')}</div>${bar}` : '<div class="card k">還沒有自己買過東西</div>'; }
   if (lifeIs('mem')) {
     const GOOD = ['saved', 'gift', 'wishOk', 'familyOk', 'backed'], BAD = ['forced', 'used', 'wishFail', 'familyNo', 'familyLate', 'betrayed'];
     const ms = [...(h.mem || [])].reverse().map(m => [m, memText(m)]).filter(x => x[1]);
@@ -1147,7 +1152,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 v21.15</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 v21.16</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕

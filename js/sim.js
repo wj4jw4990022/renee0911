@@ -78,7 +78,7 @@ function locName(h){ try { if (!h) return ''; try { if (DR) return '事務所'; 
   if (k && typeof VLAY !== 'undefined') for (const L of VLAY) { const f = (L[1] || []).find(x => x[0] === k); if (f) return String(f[1]).replace(/^你的/, ''); }
   return '村子'; } catch (e) { return ''; } }
 function addMsg(kind, text, tag){
-  if (tag) { S.stat = S.stat || {}; S.stat[tag] = (S.stat[tag] || 0) + 1; if (/^自己|^自費/.test(tag) && S.hero) { const hb = S.hero.buys = S.hero.buys || []; hb.push({ d:S.day, t:text }); if (hb.length > 30) hb.shift(); } }
+  if (tag) { S.stat = S.stat || {}; S.stat[tag] = (S.stat[tag] || 0) + 1; if (/^自己|^自費/.test(tag) && tag !== '自己安排' && S.hero) { const hb = S.hero.buys = S.hero.buys || []; hb.push({ d:S.day, t:text, k:tag }); if (hb.length > 30) hb.shift(); } }
   const M = { k:kind, t:text, g:tag || '', d:S.day, hr:Math.round(hourOf() * 6) / 6 }; if (kind === 'hero' || kind === 'me') M.loc = locName(H()); try { if (DR && DR.id) M.bg = DR.id; } catch (e) {}   // v19.36（定案草圖 07-03）：對話記地點；大事裡的話收成一張卡
   S.msgs.push(M);
   if (S.msgs.length > 80) S.msgs.splice(0, S.msgs.length - 80);
@@ -2164,13 +2164,15 @@ function heroShop(){
   // 必需品（可以動用存款）：藥水、看醫生
   // v18.53（12/2 開發者「勇者可以自己買每一種藥水（上限10罐）」）：三種藥水都自己買，各最多 POT_MAX（10）瓶；想帶幾瓶看人生目標
   { const W = { cert:[10, 8, 8], health:[10, 8, 6], seiko:[4, 3, 3] }[h.goal] || [8, 6, 5], buy = (f, want, pr, mul) => { want = Math.min(POT_MAX, want);
-      while ((h[f] || 0) < want && h.wallet >= pr * mul) { h.wallet -= pr; h[f] = (h[f] || 0) + 1; } };
+      while ((h[f] || 0) < want && h.wallet >= pr * mul) { h.wallet -= pr; h[f] = (h[f] || 0) + 1; potN++; potG += pr; } };
+    let potN = 0, potG = 0;   // v21.16（草圖 O）：買藥水也記進「自己買」（不跳訊息）
     const e = h.goal === 'etf';   // 存錢的：錢要比較多才買
     buy('pots', W[0], potP(), e ? 3 : 1.5);
     buy('staPots', W[1], staPotP(), e ? 3 : 2);
-    if (typeof skMinCost !== 'function' || skMinCost(h)) buy('mpPots', W[2], mpPotP(), e ? 4 : 3); }   // 沒有要魔力的技能就不買魔力藥水
+    if (typeof skMinCost !== 'function' || skMinCost(h)) buy('mpPots', W[2], mpPotP(), e ? 4 : 3);
+    if (potN) { const hb = h.buys = h.buys || []; hb.push({ d:S.day, t:`買了 ${potN} 瓶藥水（${fmt(potG)} 金）`, k:'自己買藥' }); if (hb.length > 30) hb.shift(); } }   // 沒有要魔力的技能就不買魔力藥水
   const docC = 80 + h.lv * 20;
-  if (h.health < (h.goal === 'health' ? 75 : 45) && h.wallet >= docC * (h.goal === 'etf' ? 2 : 1)) { h.wallet -= docC; h.health = clamp(h.health + 35, 0, 100); if (h.bedDays > 0) h.bedDays--; ev('warn', '自己看病', `${h.name}自己掏錢去看了醫生`); if (h.goal === 'health') clue('身體一點小狀況就去看醫生'); }
+  if (h.health < (h.goal === 'health' ? 75 : 45) && h.wallet >= docC * (h.goal === 'etf' ? 2 : 1)) { h.wallet -= docC; h.health = clamp(h.health + 35, 0, 100); if (h.bedDays > 0) h.bedDays--; ev('warn', '自己看病', `${h.name}自己掏錢去看了醫生（${fmt(docC)} 金）`); if (h.goal === 'health') clue('身體一點小狀況就去看醫生'); }
   // v18.6：裝備只從寶箱開，勇者不會自己買裝備
   // v18.54（12/2 開發者「勇者也會自己強化裝備，但不使用強化卷」）：每個月最多強化一級，用自己的錢＋倉庫的素材，只到鐵匠強化（不用卷軸）
   if (typeof heroForge === 'function') heroForge(h, spare, offline);
@@ -2178,7 +2180,7 @@ function heroShop(){
   // 證照進修：自費進修
   const coachC = 150 + h.lv * 40;
   if (h.goal === 'cert' && spare() >= coachC * 1.3 && h.sta > 60 && ['idle', 'rest', 'home'].includes(h.act) && !h.trainDays && chance(.12)) {
-    h.wallet -= coachC; h.trainDays = 0; setAct('train');   /* v18.8 開發者：自費進修和教練特訓一樣 1 個月 */ ev('good', '自費進修', `${h.name}自己花錢報名了進修班`); clue('自己花錢去考證照'); talk(L('selfStudy')); return;
+    h.wallet -= coachC; h.trainDays = 0; setAct('train');   /* v18.8 開發者：自費進修和教練特訓一樣 1 個月 */ ev('good', '自費進修', `${h.name}自己花錢報名了進修班（${fmt(coachC)} 金）`); clue('自己花錢去考證照'); talk(L('selfStudy')); return;
   }
   // 送禮
   if (chance(h.goal === 'seiko' ? .15 : .06)) {
