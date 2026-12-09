@@ -170,16 +170,18 @@ function bizBind(B){ B.querySelectorAll('[data-bz]').forEach(b => b.onclick = ()
 function bizView(h){ agS(); const sel = BZSEL, B = BIZ[sel.k], lk = bzLock(sel.k), o = S.agOut;
   const back = (S.bizBack || []).map((e, i) => `<button class="pb ns bzbk" data-bz="case_${i}">${facImg(e.k, 28)}<b>${esc(e.c.n.replace(/^[^：]*：/, ''))}</b><small>剩 ${Math.max(0, e.until - S.day)} 天決定 ›</small></button>`).join('');
   const grid = BIZ_K.map(k => { const l = bzLock(k), t = bzTier(k);
-    return `<button class="pb ns bzk${sel.k === k ? ' on' : ''}${l ? ' off' : ''}" data-bz="k_${k}">${facImg(k, 40, !!l)}<b>${BIZ[k].n}</b>${l ? `<small>${l}</small>` : `<span class="pb ns etag ${TIER_C[t]} bzt">${TIER_N[t]}</span>`}</button>`; }).join('');
+    return `<button class="pb ns bzk${sel.k === k ? ' on' : ''}${l ? ' off' : ''}" data-bz="k_${k}">${facImg(k, 28, !!l)}<span class="bzkn"><b>${BIZ[k].n}</b>${l ? `<small>${l}</small>` : ''}</span>${l ? '' : `<span class="pb ns etag ${TIER_C[t]} bzt">${TIER_N[t]}</span>`}</button>`; }).join('');   // v21.02（一頁放完，開發者選甲）：對象變扁格，圖示在左、字在右
   const d = bzDays(sel.k, sel.a), c = bzCost(sel.k, sel.a, sel.g), gh = giftHave();
-  const trip = `<div class="pb ns ofc bztr"><div class="f14 mu bzc">這一趟：${esc(B.n)}</div>
+  const tm = bzHost(sel.k, sel.a) ? '不用出門（來招待所住一晚）' : `${B.go ? `來回 ${dayTxt(B.go * 2)}＋` : ''}${{ talk:'談', wine:'應酬', help:'幫忙' }[sel.a]} ${dayTxt(d - B.go * 2)}`;
+  const cs = `${sel.a === 'help' && !B.fare && !(sel.g && !gh) ? '只花時間' : `${fmt(c)} 金`}${sel.g ? (gh ? `（用倉庫的${GIFT_N[gh]}）` : '（含禮物）') : ''}`;
+  const bk = sel.a === 'talk' ? `1 件・${TIER_N[bzTier(sel.k)]}` : sel.a === 'wine' ? '交情大漲、常聽到消息' : '交情變好、惡名淡一點';
+  const trip = `<div class="pb ns ofc bztr bztr2"><div class="bzth"><b>這一趟：${esc(B.n)}</b><button class="pb ns${sel.g ? ' g' : ''}" data-bz="gift">＋送禮</button></div>
     <div class="smt">${Object.keys(BIZ_ACT).map(a => `<button class="pb ns${sel.a === a ? ' g' : ''}" data-bz="a_${a}">${BIZ_ACT[a]}</button>`).join('')}</div>
-    <div class="bzgv"><span class="pb ns">${esc(B.n)}常給：${esc(B.gives)}</span><button class="pb ns${sel.g ? ' g' : ''}" data-bz="gift">＋送禮</button></div>
-    <div class="mtb"><div><span>要多久</span><b>${bzHost(sel.k, sel.a) ? '不用出門（請來招待所住一晚）' : `${B.go ? `來回 ${dayTxt(B.go * 2)}＋` : ''}${{ talk:'談', wine:'應酬', help:'幫忙' }[sel.a]} ${dayTxt(d - B.go * 2)}`}</b></div><div><span>花多少</span><b>${sel.a === 'help' && !B.fare && !(sel.g && !gh) ? '只花時間' : `${fmt(c)} 金`}${sel.g ? (gh ? `（禮物用倉庫的${GIFT_N[gh]}）` : '（含禮物）') : ''}</b></div>
-    <div><span>會帶回</span><b>${sel.a === 'talk' ? `1 件案子・${TIER_N[bzTier(sel.k)]}` : sel.a === 'wine' ? '交情大漲，常聽到消息' : '交情變好、惡名淡一點（你自己去幫忙）'}</b></div></div></div>`;
+    <div class="bz3"><div><small>要多久</small><b>${tm}</b></div><div><small>花多少</small><b>${cs}</b></div><div><small>會帶回</small><b>${bk}</b></div></div>
+    <div class="bzgv2">${esc(B.n)}常給：${esc(B.gives)}</div></div>`;   // v21.02（一頁放完甲）：送禮到標題旁、三項並排一行
   const out = o ? `<div class="pb ofc f16 bzout">${o.k === 'class' ? `你在上課：${AG_CLASS[o.sk]}` : `你在${BIZ[o.k].at}${BIZ_ACT[o.a]}`}，還要 ${dayTxt(Math.max(.5, o.back - bzNow()))}回來</div>` : '';
   return `${back ? `<div class="bzbks">${back}</div>` : ''}<div class="bzg">${grid}</div>${out}${trip}<button class="pb ns bzgo au" data-bz="go" ${o || lk ? 'disabled' : ''}>${lk ? lk : o ? '你還在外面' : '出發'}</button>
-    <button class="pb ns bzpol" data-bz="po_list">商會採購單 ${(S.po || []).length} 張 ›</button>`; }
+    <button class="pb ns bzpol bzpol2" data-bz="po_list">商會採購單 ${(S.po || []).length} 張 ›</button>`; }
 // ---------- 經紀人資料（點左上你的小頭像；經-4 第一張） ----------
 function agentView(){ agS(); const yrs = Math.floor(S.day / 12) + 1;
   const row = k => { const [lv, xp] = S.ag[k], n = agXpNeed(lv), on = lv >= 10 ? 10 : Math.floor(xp / n * 10);
