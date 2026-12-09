@@ -2505,3 +2505,19 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 /* v21.11 交際頁牌子寫交情（草圖 K）、格子不撐出框 */
 #app .sb .bzg { grid-template-columns:repeat(3, minmax(0, 1fr)); } #app .sb .bzg .bzk { min-width:0; }
 #app .sb .bzt.bzf0 { background:#efe4c8 !important; } #app .sb .bzt.bzf1 { background:#a8c8f0 !important; } #app .sb .bzt.bzf2 { background:#a8dca0 !important; } #app .sb .bzt.bzf3 { background:#f3d36b !important; }
+/* v21.11 打造敲三下（草圖 L） */
+#app .fgs { --fg:#e8e2d4; position:relative; height:150px; margin:4px auto 0; }
+#app .fgs .fgl { position:absolute; left:50%; bottom:34px; width:100px; height:100px; margin-left:-50px; border-radius:50%; background:radial-gradient(circle, var(--fg) 0%, color-mix(in srgb, var(--fg) 55%, transparent) 35%, transparent 70%); transition:background .2s; }
+#app .fgs.fgbig .fgl { animation:fgBig .6s ease-out; } @keyframes fgBig { 0%{transform:scale(.6)} 40%{transform:scale(1.45)} 100%{transform:scale(1.15)} }
+#app .fgs .fgi { position:absolute; left:50%; bottom:44px; margin-left:-24px; }
+#app .fgs.fgon .fgi { animation:fgBump .25s steps(2) 1; } @keyframes fgBump { 0%{transform:translateY(0)} 50%{transform:translateY(3px) scale(1.08,.9)} 100%{transform:translateY(0)} }
+#app .fgs .fga { position:absolute; left:50%; bottom:6px; margin-left:-34px; width:68px; height:36px; image-rendering:pixelated; }
+#app .fgs .fgh { position:absolute; left:50%; bottom:62px; margin-left:22px; width:48px; height:48px; image-rendering:pixelated; transform-origin:50% 90%; transform:rotate(40deg); transition:transform .2s; }
+#app .fgs.fgup .fgh { transform:rotate(75deg) translate(-4px,-10px); } #app .fgs.fgon .fgh { transform:rotate(-20deg) translateY(4px); transition:transform .08s; }
+#app .fgs .fgk { position:absolute; left:50%; bottom:96px; margin-left:-70px; font-size:18px; color:#3f2631; opacity:0; } #app .fgs.fgon .fgk { animation:fgK .5s ease-out; } @keyframes fgK { 0%{opacity:1; transform:scale(1.3)} 100%{opacity:0; transform:scale(1)} }
+#app .fgs .fgsp i { position:absolute; left:50%; bottom:66px; width:7px; height:7px; margin-left:-3px; background:#ffe14a; box-shadow:0 0 0 2px #c07a10; opacity:0; }
+#app .fgs.fgbig .fgsp i { animation:cxSp .7s ease-out forwards; }
+#app .fgt { text-align:center; font-size:16px; font-weight:700; color:#3f2631; margin-top:2px; } #app .fgt .fgb { display:inline-block; padding:0 10px; border:2px solid #3f2631; border-radius:4px; transition:background .2s; }
+#app .fgt .fgr { margin-left:6px; } #app .fgr.f0 { color:#8a8070; } #app .fgr.f1 { color:#3f9a3d; } #app .fgr.f2 { color:#b8860b; }
+#app .fgm { display:flex; gap:8px; justify-content:center; margin:8px 0 6px; } #app .fgm span { width:32px; height:32px; border:2px solid #3f2631; border-radius:4px; background:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:16px; }
+#app .fgm span.f0 { background:#e9dfcc; } #app .fgm span.f1 { background:#bfe8b0; } #app .fgm span.f2 { background:#ffe14a; }

@@ -16,7 +16,7 @@ function procTick(){ if (!S.procQ || !S.procQ.length) return; const t = nowH();
 const RCP = { w:{ b:[['p', 2]], p:[[3, 2], [2, 2]], g:1.5 }, sub:{ b:[['p', 1], ['l', 1]], p:[[2, 1], [3, 1]], g:.8 }, body:{ b:[['l', 2], ['p', 1]], p:[[1, 3]], g:1 }, head:{ b:[['p', 1], ['l', 1]], p:[[0, 3]], g:1 },
   hand:{ b:[['l', 1]], p:[[0, 2], [2, 1]], g:1 }, foot:{ b:[['l', 1]], p:[[0, 2], [1, 2]], g:1 }, acc:{ b:[['p', 1]], p:[[1, 2], [3, 1]], g:.8 } };
 const CRAFT_SLOTS = ['w', 'sub', 'body', 'head', 'hand', 'foot', 'acc'];
-const RAR = { none:[.55, .3, .12, .027, .003], rare:[.25, .45, .23, .06, .01], elite:[0, .45, .4, .13, .02], boss:[0, 0, .5, .4, .1] };
+const RAR = { none:[.55, .3, .12, .027, .003, 0], rare:[.25, .45, .23, .06, .01, 0], elite:[0, .45, .4, .12, .02, .01], boss:[0, 0, .5, .35, .1, .05] };   // v21.11（製-3b）：神話只有放精英（1%）、魔王（5%）素材才有
 const bodyKey = (t, z) => t === 'p' || z === 6 ? 'p' + z : 'l' + z;   // 魔王城的皮革改成暗鐵錠
 function rcpOf(sl, z){ const R = RCP[sl], list = []; const add = (k, n) => { const e = list.find(x => x.k === k); if (e) e.n += n; else list.push({ k, n }); };
   R.b.forEach(([t, n]) => add(bodyKey(t, z), n)); R.p.forEach(([t, n]) => add(matKey(z, t), n)); return { list, gold:Math.round(ZBASE[z] * R.g) }; }
@@ -32,9 +32,42 @@ function smithMake(h){ const z = SM.z, R = rcpOf(SM.sl, z), add = SM.add && have
   if (R.list.some(x => haveOf(x.k) < x.n) || S.gold < R.gold) return;
   R.list.forEach(x => { if (x.k[0] === 'p' || x.k[0] === 'l') shelf()[x.k] -= x.n; else matTake(x.k, x.n); }); if (add) matTake(add, 1);
   S.gold -= R.gold; finAdd('smith', -R.gold); const c = wpick(rarOf(SM.sl, z, add)), it = mkItem(h, SM.sl, z, c); SM.add = null;
-  // 發光變色：老陳敲 3 下 → 光照白綠藍紫金一格一格跳，停在哪就是哪個；紫、金多停半拍
-  openPop(`<div style="text-align:center"><div class="f16">老陳敲了三下……</div><div class="rarRun">${ICOL.map((q, i) => `<i style="background:${q.c}"></i>`).join('')}</div></div>`, '打造中', '鐵匠', true); $('popOk').style.display = 'none';
-  const cells = $('mBox').querySelectorAll('.rarRun i'); let n = 0, stop = 10 + c; const tick = () => { cells.forEach((e, i) => e.classList.toggle('on', i === n % 5)); if (n >= stop) { setTimeout(() => { if (c >= 3) say(c === 4 ? '金色的！老陳手都在抖' : '紫色！這把很不錯'); showLoot(h, it, { title:`${ICOL[c].n}・${itemName(h, it)}${h.lv < ZLV[z] ? `（要 ${ZLV[z]} 級才能穿）` : ''}`, head:'打造好了' }); }, c >= 3 ? 700 : 300); return; } n++; setTimeout(tick, 90 + n * 12); }; tick(); renderAll(); }
+  forgeAnim(h, it, c, z); renderAll(); }
+// ---------- v21.11 打造敲三下（製-3b，開發者 12/9，草圖 L「可以」）：先骰好等級 c，再排三下：成功 +1、沒成功 0、大成功 +2；普通起跳，傳說要 1 下大成功、神話 2 下；點一下跳過 ----------
+function forgeHits(c){ const big = Math.max(0, c - 3), one = c - big * 2, L = [...Array(big).fill(2), ...Array(one).fill(1), ...Array(3 - big - one).fill(0)];
+  for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; }
+// 像素圖（Claude 畫的新圖：外框兩格粗）：先畫填色，再把外面兩格描深色邊
+function pxArt(w, ht, fill, sc = 2){ const cv = document.createElement('canvas'); cv.width = w * sc; cv.height = ht * sc; const g = cv.getContext('2d'), col = [];
+  for (let y = 0; y < ht; y++) { col[y] = []; for (let x = 0; x < w; x++) col[y][x] = fill(x, y); }
+  for (let y = 0; y < ht; y++) for (let x = 0; x < w; x++) { let c = col[y][x];
+    if (!c) { for (let dy = -2; dy <= 2 && !c; dy++) for (let dx = -2; dx <= 2 && !c; dx++) if (Math.abs(dx) + Math.abs(dy) <= 3 && col[y + dy] && col[y + dy][x + dx]) c = '#3f2631'; }
+    if (c) { g.fillStyle = c; g.fillRect(x * sc, y * sc, sc, sc); } }
+  return cv.toDataURL(); }
+let FG_IMG = null;
+const fgImg = () => FG_IMG || (FG_IMG = {
+  ham:pxArt(24, 24, (x, y) => x >= 4 && x <= 19 && y >= 4 && y <= 9 ? (y === 4 ? '#ebf3f6' : y === 9 ? '#8c9cb5' : x <= 5 || x >= 18 ? '#8c9cb5' : '#c0cbdc') : x >= 10 && x <= 13 && y >= 10 && y <= 20 ? (x === 13 ? '#763b36' : '#bd6c4a') : null),
+  anv:pxArt(34, 18, (x, y) => (y >= 2 && y <= 5 && x >= 8 && x <= 31) || (y >= 2 && y <= 3 && x >= 2 && x < 8) || (y === 4 && x >= 5 && x < 8) ? (y === 2 ? '#a0a8bc' : '#5a6078') : (y >= 6 && y <= 9 && x >= 14 && x <= 25) ? '#4a5068' : (y >= 10 && y <= 15 && x >= 10 && x <= 29) ? (y === 10 ? '#5a6078' : '#3a3e52') : null) });
+function forgeAnim(h, it, c, z){ const hits = forgeHits(c), C = ICOL.map(q => q.c), N = ICOL.map(q => q.n), I = fgImg(), T = [];
+  const sp = Array.from({ length:8 }, (_, i) => { const a = -Math.PI * (.05 + .9 * i / 7), r = 56 + (i % 2) * 14; return `<i style="--dx:${Math.round(Math.cos(a) * r)}px;--dy:${Math.round(Math.sin(a) * r)}px"></i>`; }).join('');
+  openPop(`<div class="fgs"><div class="fgl"></div><div class="fgsp">${sp}</div><span class="fgi">${gearImg(h, SM.sl, it, 48)}</span><img class="fga" src="${I.anv}" alt=""><img class="fgh" src="${I.ham}" alt=""><b class="fgk">鏘！</b></div>
+    <div class="fgt"><span class="fgb">${N[0]}</span><b class="fgr"></b></div><div class="fgm">${hits.map(() => '<span></span>').join('')}</div>`, '打造中', IC('鐵匠', 2), true, 1);
+  const st = $('mBox').querySelector('.fgs'), bd = $('mBox').querySelector('.fgb'), rs = $('mBox').querySelector('.fgr'), ms = $('mBox').querySelectorAll('.fgm span');
+  let tier = 0, over = false;
+  const setTier = t => { bd.textContent = N[t]; bd.style.background = C[t]; st.style.setProperty('--fg', C[t]); };
+  const later = () => { if ($('mission').classList.contains('on')) { setTimeout(later, 800); return; } finish(1); };   // 半路被別的小窗蓋掉：等那個關了再給你看打出來的東西（不能蓋掉別人的、也不能弄丟）
+  const finish = f => { if (over && !f) return; over = true; T.forEach(clearTimeout); $('mBox').removeEventListener('click', skip, true);
+    if (!f && !st.isConnected) { setTimeout(later, 800); return; }
+    if (c >= 3) say(['', '', '', '紫色！這把很不錯', '金色的！老陳手都在抖', '紅色的……老陳說他這輩子第一次敲出來'][c]);
+    showLoot(h, it, { title:`${ICOL[c].n}・${itemName(h, it)}${h.lv < ZLV[z] ? `（要 ${ZLV[z]} 級才能穿）` : ''}`, head:'打造好了' }); };
+  const skip = e => { e.stopPropagation(); e.preventDefault(); finish(); };   // 按 x 也是跳到結果（東西要選換上或不換，不能半路關掉）
+  $('mBox').addEventListener('click', skip, true); setTier(0);
+  hits.forEach((v, i) => { const t0 = 500 + i * 750;
+    T.push(setTimeout(() => { st.classList.remove('fgbig', 'fgon'); st.classList.add('fgup'); }, t0));
+    T.push(setTimeout(() => { st.classList.remove('fgup'); void st.offsetWidth; st.classList.add('fgon'); if (v === 2) st.classList.add('fgbig');
+      tier = Math.min(ICOL.length - 1, tier + v); setTier(tier);
+      rs.className = 'fgr ' + ['f0', 'f1', 'f2'][v]; rs.textContent = ['……沒變', '成功！', '大成功！'][v];
+      ms[i].className = ['f0', 'f1', 'f2'][v]; ms[i].textContent = ['✕', '○', '★'][v]; }, t0 + 220)); });
+  T.push(setTimeout(finish, 500 + hits.length * 750 + (c >= 3 ? 700 : 400))); }
 // 強化（卷-1）：選一件、選卷軸；成功 +1 級、主要能力多卷軸那麼多；成功失敗都用掉一次機會；到 +10 為止；事務所付工錢＝送他
 function smithForge(h){ const it = gearOf(h)[SM.fs], t = SM.scr, k = 's' + t; S.mat = S.mat || {}; if (!it || (it.f || 0) >= 10 || (it.su || 0) >= scrSlots(it)) return;
   const need = forgeNeed(it), p = forgeP(it); if (forgeLack(need) || S.gold < p) { toast('材料或錢不夠'); return; }

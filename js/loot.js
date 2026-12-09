@@ -2,8 +2,8 @@
 // 裝備只從寶箱開。勇者撿到寶箱背在身上（最多 5 個），回村睡覺時放進事務所倉庫（20 個）；鑰匙一種，開銀箱八成、金箱五成會成功，失敗鑰匙斷掉（鎖匠 30 金修好）。
 // 裝備：{ slot, z:寶箱的區域 0～6, c:顏色 0 白 1 綠 2 藍 3 紫 4 金, x:[[能力, 數值]] 附帶, f:強化 0～10 }；勇者身上 h.gear = { w, body, head, hand, foot, acc, sub }
 
-const ICOL = [{ n:'普通', c:'#e8e2d4', tx:'#8a8070' }, { n:'優良', c:'#6ccf6a', tx:'#3f9a3d' }, { n:'菁英', c:'#59a8ff', tx:'#2f7fd6' }, { n:'英雄', c:'#b77cff', tx:'#8a4fd6' }, { n:'傳說', c:'#f2c14e', tx:'#b8860b' }];
-const COL_BASE = [1, 1.1, 1.2, 1.35, 1.5], COL_EXTRA = [0, 1, 1, 2, 3], COL_RANGE = [null, [2, 4], [4, 7], [4, 7], [6, 10]];
+const ICOL = [{ n:'普通', c:'#e8e2d4', tx:'#8a8070' }, { n:'優良', c:'#6ccf6a', tx:'#3f9a3d' }, { n:'菁英', c:'#59a8ff', tx:'#2f7fd6' }, { n:'英雄', c:'#b77cff', tx:'#8a4fd6' }, { n:'傳說', c:'#f2c14e', tx:'#b8860b' }, { n:'神話', c:'#e8483c', tx:'#c0392b' }];   // v21.11（製-3b）：第 6 級神話，只能打造
+const COL_BASE = [1, 1.1, 1.2, 1.35, 1.5, 1.7], COL_EXTRA = [0, 1, 1, 2, 3, 3], COL_RANGE = [null, [2, 4], [4, 7], [4, 7], [6, 10], [8, 12]];
 const ZMAT = [0, 0, 1, 1, 2, 2, 3];
 const WATK_Z = [1, 1.3, 1.6, 2.1, 2.6, 3.4, 4.2];
 const SLOT_BASE = { body:{ k:'df', v:[4, 8, 12, 17, 22, 27, 32] }, head:{ k:'hpp', v:[4, 8, 12, 17, 22, 28, 35] }, hand:{ k:'cri', v:[2, 3, 4, 5.5, 7, 8.5, 10], k2:'hit', v2:[1, 1.5, 2, 3, 4, 5, 6] },   // v18.14：手套多一項命中
@@ -74,7 +74,7 @@ function gearOf(h){
   h.gear = g; return g;
 }
 function equipItem(h, it, sl = slotFor(h, it)){ const g = gearOf(h), old = g[sl]; g[sl] = it; if (it.slot === 'w') { h.wpn = ZMAT[it.z]; h.wf = it.f || 0; } if (it.slot === 'body') { h.arm = ZMAT[it.z]; h.af = it.f || 0; } return old; }
-const recycleP = it => it ? Math.round(20 * Math.pow(1 + it.z, 1.6) * [1, 2, 4, 8, 16][it.c] * (1 + (it.f || 0) * .2)) : 0;
+const recycleP = it => it ? Math.round(20 * Math.pow(1 + it.z, 1.6) * [1, 2, 4, 8, 16, 32][it.c] * (1 + (it.f || 0) * .2)) : 0;
 const FORGE_GX = .7;   // v18.47：鐵匠改成要素材，金幣打七折
 const forgeP0 = it => Math.round((60 + 50 * (it.f || 0)) * (1 + it.z) * (1 + it.c * .3)), forgeP = it => Math.round(forgeP0(it) * FORGE_GX);
 // 魔力
@@ -246,7 +246,7 @@ function lootView(h){
         <b class="f16">${esc(h.name)}</b><span class="f14 mu">${esc(jobName2(h))} Lv${h.lv}</span>
         <div class="ofr" style="gap:10px;margin-top:4px">${['w', 'sub'].map(slot).join('')}</div></div>
       <div class="gcol">${['hand', 'acc', 'acc2'].map(slot).join('')}</div></div>
-    <div class="f14 mu" style="margin-top:6px">點格子看詳細、強化。外框顏色＝等級：<b style="color:${ICOL[0].tx}">白</b>・<b style="color:${ICOL[1].tx}">綠</b>・<b style="color:${ICOL[2].tx}">藍</b>・<b style="color:${ICOL[3].tx}">紫</b>・<b style="color:${ICOL[4].tx}">金</b></div></div>`;
+    <div class="f14 mu" style="margin-top:6px">點格子看詳細、強化。外框顏色＝等級：<b style="color:${ICOL[0].tx}">白</b>・<b style="color:${ICOL[1].tx}">綠</b>・<b style="color:${ICOL[2].tx}">藍</b>・<b style="color:${ICOL[3].tx}">紫</b>・<b style="color:${ICOL[4].tx}">金</b>・<b style="color:${ICOL[5].tx}">紅</b></div></div>`;
   const st = statPanel(h), stats = st.slice(0, st.indexOf('<div class="pb ofc"><b class="f16">技能</b>'));
   const chestRow = c => `<div class="ofr zr" style="gap:8px">${chestSvg(c.t, 3, false, c.z)}<div style="flex:1"><b class="f16">${CHEST[c.t].n}</b><div class="f14 mu">${ZONES[c.z].n}・成功率 ${Math.round(CHEST[c.t].p * 100)}%</div></div><button class="pb au" data-b="ck_${c.id}" ${(S.keys || 0) < 1 ? 'disabled' : ''} style="min-width:72px;min-height:40px;font-size:16px">開箱</button></div>`;
   const ware = [...S.ware].sort((a, b) => b.t - a.t || b.z - a.z);
@@ -300,7 +300,7 @@ const matKey = (z, t) => z + '_' + matIdx(z, t);   // 這一區某個強弱的�
 const matZI = k => k.split('_').map(Number);
 // v18.48（12/1 20:53 開發者「全部都執行」）：卷軸（楓之谷式）：100%／60%／10%，成功率越低加越多；失敗只用掉一次，裝備不會壞
 const SCR_N = ['卷軸 +2%', '卷軸 +6%', '卷軸 +12%'], SCR_P = [1, .6, .3], SCR_V = [.02, .06, .12], SCR_PRICE = [40, 120, 600];   // v19.6（卷-1 乙）：一定成功 +2%、六成 +6%、三成 +12%   // 成功：主要能力 +3%／+7%／+15%
-const SCR_SLOTS = [5, 6, 7, 8, 10];   // 能用幾次卷軸：照裝備等級（白、綠、藍、紫、金）
+const SCR_SLOTS = [5, 6, 7, 8, 10, 12];   // 能用幾次卷軸：照裝備等級（白、綠、藍、紫、金、紅）
 const SCR_DROP = [.01, .005, .001];   // 每隻怪；精英怪三成給 60%、魔王給一張 10%、任務頭目一成給 100%
 const scrSlots = it => SCR_SLOTS[it.c || 0];
 const matName0 = k => MISC_N[k] ? MISC_N[k] : k[0] === 'r' ? MATR_N[mZI(k)[0]][mZI(k)[1]] : k[0] === 'g' ? GATH_N[mZI(k)[0]][mZI(k)[1]] : k[0] === 'p' ? PROC_N[+k.slice(1)] : k[0] === 'l' ? LEA_N[+k.slice(1)] : k[0] === 's' ? SCR_N[+k.slice(1)] : k[0] === 'e' ? MAT_EN[+k.slice(1)] : k[0] === 'b' ? MAT_BN[+k.slice(1)] : MAT_N[matZI(k)[0]][matZI(k)[1]];
