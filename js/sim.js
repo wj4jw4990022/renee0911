@@ -2333,13 +2333,17 @@ const TALK = [
       if (!h.revealed && h.said !== h.goal && chance(.5)) { h.clues = (h.clues || 0) + 1; say(pickS(VOICE[h.goal] || ['其實……我也不知道自己想要什麼'])); ev('warn', '觀察', `聊著聊著，${h.name}說的話跟${pron(h)}平常說的不太一樣`); return; }
       if (h.stress > 60) { say(pickS(['其實我最近壓力很大……謝謝你願意聽', '有時候半夜會突然醒來，想到任務就睡不著', '說出來好像輕鬆一點了'])); adj('stress', -8); return; }
       const ml = memLine(); say(ml || pickS(['你為什麼會想當經紀人啊？', '小時候我以為勇者都很帥，現在才知道很累', '能遇到你，算是我運氣好吧'])); } },
-  { k:'train', get n(){ return `陪${pron(H())}練功`; },   // v18.19：照男女
-    more:1, f(){ const h = H();
-      if (!['idle', 'rest', 'home', 'train'].includes(h.act) || h.bedDays > 0) { say('我現在走不開……下次吧'); return; }
-      gainExp(Math.round(expNeed(h.lv) * .06)); adj('sta', -12);
-      const like = hx(h, 'C') > .6 || h.goal === 'cert' || h.trait === 'brave', hate = hx(h, 'C') < .35 || hx(h, 'C') < .3;
-      adj('mood', like ? 6 : hate ? -5 : 1); adj('trust', like ? 3 : 1);
-      say(like ? pickS(['再來一次！', '你的指點很有用', '流汗的感覺真好']) : hate ? pickS(['練完腰好痠……', '一定要現在練嗎', '……好累']) : pickS(['有進步嗎？', '好，今天就到這裡'])); } },
+  // v21.02（I2-互 ②）：陪他練功拿掉（交給指示選單「陪他去… → 去練劍」）；道歉從交情搬來；新增問他在幹嘛、叫他早點休息（日常＝傳訊息）
+  { k:'sorry', n:'道歉', f(){ const h = H(), t = (h.sorry && h.sorry.t) || 0; h.sorry = null; h.scolded = 0; h.scoldGood = 0;
+      adj('trust', Math.max(1, Math.round(t / 2))); adj('mood', 5); say(pickS(['……沒關係啦，我也有不對', '你願意說出來，我就不氣了', '嗯，我知道你是為我好'])); } },
+  { k:'ask', n:'問他在幹嘛', f(){ const h = H(), hurt = S.day - (h.lastHurt ?? -99) <= 2; adj('trust', 1); adj('mood', 1);
+      if (h.stress > 60 && chance(.5)) { say(pickS(['……老實說，最近壓力有點大', '沒事啦……只是最近睡不太好'])); return; }
+      if ((h.wallet || 0) < 20 && chance(.5)) { say('在算錢……這個月好像又不夠用了'); return; }
+      if (hurt && chance(.5)) { say('在擦藥，上次的傷還有點痛'); return; }
+      say(h.fighting ? '剛打完一隻！' : { mission:'在路上，晚點跟你說', hunt:'在找怪打', home:'在家躺著', rest:'在休息', idle:'沒幹嘛，在發呆', train:'在練劍' }[h.act] || '沒幹嘛'); } },
+  { k:'rest', n:'叫他早點休息', f(){ const h = H();
+      if (h.sta < 40 || h.stress > 60) { adj('stress', -6); adj('mood', 2); say(pickS(['……好，今天早點睡', '嗯，你也是', '被你發現我很累了'])); return; }
+      adj('mood', -3); say(pickS(['我又不累……你好囉嗦', '知道啦知道啦', '現在才幾點啦'])); } },
   { k:'gift', n:'送禮物', cost:150, more:1, f(){ const h = H(); const gk = ['gift_cake', 'gift_flower', 'gift_wine'].find(k => (S.mat || {})[k] > 0); if (gk) { S.mat[gk]--; if (!(S.mat[gk] > 0)) delete S.mat[gk]; } else S.gold -= 150;   // v19.7：倉庫有商店買的禮物就送那個
       if (h.goal === 'etf' || dw(h, 'saving')) { h.wallet += 150; adj('mood', 6); adj('trust', 2); say(pickS(['禮物？……不如直接給錢，我存起來', '謝謝！這個我可以拿去換錢嗎？'])); return; }
       adj('mood', 10 + (h.goal === 'seiko' ? 5 : 0)); adj('trust', 3); say(pickS(['哇！你怎麼知道我想要這個', '謝謝老闆！我會好好珍惜', '……突然送禮物，有點不好意思'])); } },
@@ -2358,16 +2362,17 @@ function talkTiming(h, k){
     meal:[low || hurt, false],
     heart:[h.stress > 60 || h.mood < 35, h.mood > 75 && h.stress < 30],
     train:[big, hurt || h.sta < 40],
-    gift:[win, mis] }[k];
+    gift:[win, mis],
+    sorry:[!!(h.sorry && h.sorry.d === d), false], ask:[h.stress > 60, false], rest:[h.sta < 30 || h.stress > 70, false] }[k];
   if (!T) return null; return T[0] ? 'good' : T[1] ? 'bad' : null;
 }
 const TM_SAY = { good:['他眼睛都亮了', '他看起來特別開心', '這句話他好像真的聽進去了', '他笑得很真心'], bad:['他好像沒聽進去', '他愣了一下', '他回得有點敷衍', '他看起來不太是滋味'],
   scoldGood:['他低下頭，好像真的知道錯了'], scoldBad:['他一臉委屈'] };
-const TALK_CD = { praise:1, cheer:1, warn:2, scold:2, drink:3, meal:2, heart:4, train:3, gift:6 };
+const TALK_CD = { praise:1, cheer:1, warn:2, scold:2, drink:3, meal:2, heart:4, train:3, gift:6, sorry:1, ask:1, rest:1 };
 const talkLeft = (h, k) => { const l = h.talked[k]; return l == null ? 0 : Math.max(0, TALK_CD[k] - (S.day - l)); };
 const talkMul = (h, k) => 1 / (1 + ((h.talkLog || {})[k] || []).filter(d => S.day - d < 12).length * .35);
 // v17.22：開羅式互動選單（3×3 方格，寫清楚花費、冷卻、效果減弱）
-const TALK_PIX = { praise:'口碑', warn:'驚嘆', cheer:'心情', scold:'打叉', drink:'酒窖', meal:'幫忙', heart:'說話', train:'訓練室', gift:'寶物' };   // v17.67：互動選單的像素圖示
+const TALK_PIX = { sorry:'人情帳', ask:'問號', rest:'休息', praise:'口碑', warn:'驚嘆', cheer:'心情', scold:'打叉', drink:'酒窖', meal:'幫忙', heart:'說話', train:'訓練室', gift:'寶物' };   // v17.67：互動選單的像素圖示
 const TALK_IC = {
   praise:'<path d="M7 11v9H4v-9z"/><path d="M7 11l4-7c1.5 0 2.5 1 2 3l-1 3h6c1 0 2 1 1.7 2.2l-1.6 6.3c-.3 1-1 1.5-2 1.5H7"/>',
   warn:'<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/>',
@@ -2380,20 +2385,28 @@ const TALK_IC = {
   gift:'<rect x="4" y="9" width="16" height="11" rx="1"/><path d="M12 9v11M4 13h16"/><path d="M12 9c-2-4-6-4-6-1s6 1 6 1c2-4 6-4 6-1s-6 1-6 1"/>' };
 function talkState(h, t){
   if (['gone', 'private', 'dying', 'visit'].includes(h.act) || (h.act === 'mission' && (heroHidden(h) || !mKind(h.mission)))) return { off:1, t:pron(h) + '不在' };
-  if (h.act === 'mission' && !mHome(h) && !MSG_TALK.includes(t.k)) return { off:1, t:'出門在外' };
+  const msg = MSG_TALK.includes(t.k);
+  if (h.act === 'mission' && !mHome(h) && !msg) return { off:1, t:'出門在外' };
+  if (!msg && S.agOut) return { off:1, t:'你出門了' };   // v21.02（I2-互 ③）：你出門跑業務也能傳訊息，約出去不行
+  if (t.k === 'sorry' && !(h.sorry && S.day - h.sorry.d <= 1)) return { off:1, t:'現在不用' };
   const l = talkLeft(h, t.k); if (l) return { off:1, t:`再 ${l} 個月`, cd:1 };
-  if (t.cost && S.gold < t.cost) return { off:1, t:'錢不夠', red:1 };
+  if (t.cost && S.gold < t.cost && !(t.k === 'gift' && ['gift_cake', 'gift_flower', 'gift_wine'].some(k => (S.mat || {})[k] > 0))) return { off:1, t:'錢不夠', red:1 };
+  if (!msg && meetNo(h)) return { t:'他想改天', later:1 };   // v21.02：約出去，他太累或心情很差會說改天（不算用掉）
+  if (msg && h.msgQ) return { off:1, t:'等他回' };
+  if (msg && h.fighting) return { t:'打完才回' };
   return { t:t.cost ? `${t.cost} 金` : '免費', weak:talkMul(h, t.k) < .75 };
 }
 let talkPg = 0;   // v17.103：0＝日常（九格）、1＝交情（life.js 的 BOND）
 function openTalkMenu(pg){
   const h = H(); closeTalkMenu(); if (pg != null) talkPg = pg; if (typeof BOND === 'undefined') talkPg = 0;
   const away = h.act === 'mission' && !mHome(h);
-  const cells = talkPg === 1 ? bondCells(h) : TALK.map((t, i) => { const st = talkState(h, t);
-    return `<button class="pb tc2${st.off ? ' gy' : ''}${st.red || st.cd ? ' red' : ''}" data-ti="${i}" ${st.off ? 'aria-disabled="true"' : ''}>${st.weak ? '<span class="tg">減弱</span>' : ''}${IC(TALK_PIX[t.k], 2, st.off)}<b>${t.n}</b><i>${st.cd ? IC('時間', 1) : t.cost && !st.off ? IC('金幣', 1) : ''}${st.t.replace(' 金', '')}</i></button>`; }).join('');   // v17.67：像素圖示
+  const seen = h.msgSeen || [], tcell = k => { const i = TALK.findIndex(t => t.k === k), t = TALK[i]; if (!t) return ''; const st = talkState(h, t), msg = MSG_TALK.includes(k), nw = msg && ['ask', 'rest'].includes(k) && !seen.includes(k);
+    return `<button class="pb tc2${msg ? ' tmsg' : ''}${st.off ? ' gy' : ''}${st.red || st.cd || st.later ? ' red' : ''}" data-ti="${i}" ${st.off ? 'aria-disabled="true"' : ''}>${nw ? '<span class="tg">新</span>' : st.weak ? '<span class="tg">減弱</span>' : ''}${msg ? '<span class="tbub"></span>' : ''}${IC(TALK_PIX[t.k], 2, st.off)}<b>${t.n}</b><i>${st.cd ? IC('時間', 1) : t.cost && !st.off && !st.later ? IC('金幣', 1) : ''}${st.t.replace(' 金', '')}</i></button>`; };   // v17.67：像素圖示
+  const cells = talkPg === 1 ? MEET_TALK.map(tcell).join('') + bondCells(h) : MSG_TALK.map(tcell).join('');   // v21.02（I2-互 ②）：日常 7 格、交情 9 格
+  if (talkPg === 0) h.msgSeen = [...new Set(seen.concat(['ask', 'rest']))];
   if (talkPg === 1) bondSeen(h);   // 先畫好「新」，再記成看過（分頁上的紅點就不會亮）
-  const tabs = typeof BOND === 'undefined' ? '' : `<div class="tpg">${['日常', '交情'].map((n, i) => `<button class="pb ns${talkPg === i ? ' on' : ''}" data-pg="${i}">${n}${i === 1 && bondNew(h) ? '<span class="tdot"></span>' : ''}</button>`).join('')}</div>`;
-  const d = document.createElement('div'); d.id = 'tmenu'; d.innerHTML = `<div class="tdim"></div><div class="tbox pb" role="dialog" aria-label="跟${esc(h.name)}互動"><div class="th">${IC('互動', 2)}<b>跟${esc(h.name)}互動</b><span class="rsp"></span><span class="num s">${IC('心情', 1)}<b>${moodTxt(h)}</b></span></div>${tabs}${away ? `<div class="tn">${pron(h)}出門在外，只能傳訊息</div>` : ''}<div class="tg3">${cells}</div></div>`;
+  const tabs = typeof BOND === 'undefined' ? '' : `<div class="tpg">${['日常・傳訊息', '交情・約出去'].map((n, i) => `<button class="pb ns${talkPg === i ? ' on' : ''}" data-pg="${i}">${n}${i === 1 && bondNew(h) ? '<span class="tdot"></span>' : ''}</button>`).join('')}</div>`;
+  const d = document.createElement('div'); d.id = 'tmenu'; d.innerHTML = `<div class="tdim"></div><div class="tbox pb" role="dialog" aria-label="跟${esc(h.name)}互動"><div class="th">${IC('互動', 2)}<b>跟${esc(h.name)}互動</b><span class="rsp"></span><span class="num s">${IC('心情', 1)}<b>${moodTxt(h)}</b></span></div>${tabs}${away && talkPg === 1 ? `<div class="tn">${pron(h)}出門在外，回來才能約</div>` : S.agOut && talkPg === 1 ? '<div class="tn">你出門了，回來才能約</div>' : ''}<div class="tg3">${cells}</div></div>`;
   document.body.appendChild(d);
   d.querySelector('.tdim').onclick = closeTalkMenu;
   d.querySelectorAll('[data-pg]').forEach(b => b.onclick = () => openTalkMenu(+b.dataset.pg));
@@ -2402,17 +2415,31 @@ function openTalkMenu(pg){
 }
 function closeTalkMenu(){ const m = $('tmenu'); if (m) m.remove(); }
 let talkFx = null, talkMore = false;
+const TALK_ME = { praise:'做得很好！', warn:'出門小心點，別逞強', cheer:'別擔心，你可以的', scold:'你最近太散漫了！', drink:'走，今晚我請你喝一杯', meal:'一起去吃頓飯吧', heart:'最近還好嗎？想聊聊嗎？', train:'走，我陪你練一下', gift:'這個送你', sorry:'上次是我不對，對不起', ask:'在幹嘛？', rest:'今天早點休息吧' };
+// v21.02（I2-互）：日常＝傳訊息（不用見面）、交情＝約出去（要見面）
+const MEET_TALK = ['drink', 'meal', 'gift', 'heart'];   // 交情頁前四格（定義在 TALK，其餘五格在 life.js 的 BOND）
+const meetNo = h => h.sta < 20 || h.mood < 25;
+function meetLater(h, n){ addMsg('me', `要不要一起${n.replace(/^(請|一起|陪他|陪她)/, '')}？`); TALKN++; try { say(pickS(['今天不想出門……改天吧', '好累，改天好嗎', '……下次吧，今天真的沒力氣'])); } finally { TALKN--; } toast(`${pron(h)}想改天，這次不算`); renderAll(); }
+function talkDeliver(h){ const q = h.msgQ; h.msgQ = null; const T0 = q && TALK.find(t => t.k === q.k); if (T0) talkFire(h, T0, 1); }
 function talk(i){
   const h = H(), T0 = TALK[i];
   if (talkLeft(h, T0.k) > 0) { toast(`${T0.n}還要等 ${talkLeft(h, T0.k)} 個月`); return; }
   if (T0.cost && S.gold < T0.cost && !(T0.k === 'gift' && ['gift_cake', 'gift_flower', 'gift_wine'].some(k => (S.mat || {})[k] > 0))) { toast('錢不夠'); return; }
   if (['gone', 'private', 'dying', 'visit'].includes(h.act) || (h.act === 'mission' && (heroHidden(h) || !mKind(h.mission)))) { toast(`${pron(h)}現在不在`); return; }
   if (h.act === 'mission' && !mHome(h) && !MSG_TALK.includes(T0.k)) { toast(`${pron(h)}出門在外，只能傳訊息`); return; }   // v17.7
-  h.talked[T0.k] = S.day; if (h.st && ['praise', 'cheer', 'drink'].includes(T0.k)) h.st.cared++;
-  addMsg('me', { praise:'做得很好！', warn:'出門小心點，別逞強', cheer:'別擔心，你可以的', scold:'你最近太散漫了！', drink:'走，今晚我請你喝一杯', meal:'一起去吃頓飯吧', heart:'最近還好嗎？想聊聊嗎？', train:'走，我陪你練一下', gift:'這個送你' }[T0.k]);
+  if (!MSG_TALK.includes(T0.k) && S.agOut) { toast('你出門了，回來才能約'); return; }
+  if (T0.k === 'sorry' && !(h.sorry && S.day - h.sorry.d <= 1)) { toast('現在不用道歉'); return; }
+  if (MSG_TALK.includes(T0.k) && h.msgQ) { toast(`${pron(h)}還沒回上一則訊息`); return; }
+  if (!MSG_TALK.includes(T0.k) && meetNo(h)) { meetLater(h, T0.n); return; }
+  h.talked[T0.k] = S.day;
+  if (MSG_TALK.includes(T0.k) && h.fighting) { addMsg('me', TALK_ME[T0.k]); h.msgQ = { k:T0.k }; toast(`訊息傳出去了，${pron(h)}打完這一場才回`); renderAll(); return; }   // v21.02（I2-互 ③）：打怪中收到訊息，打完這一場才回
+  talkFire(h, T0); }
+function talkFire(h, T0, late){ if (h.st && ['praise', 'cheer', 'drink'].includes(T0.k)) h.st.cared++;
+  if (!late) addMsg('me', TALK_ME[T0.k]);
   const tm = TALK_TM = talkTiming(h, T0.k), tmul = T0.k === 'scold' ? 1 : tm === 'good' ? 2 : tm === 'bad' ? .5 : 1;   // v17.101：看時機（責備在自己的 f 裡算）
   const bm = talkMul(h, T0.k), mul = bm * tmul, b = { mood:h.mood, trust:h.trust, stress:h.stress, lv:h.lv, exp:h.exp };
   TALKN++; try { T0.f(); } finally { TALKN--; } TALK_TM = null;
+  if (late && (h.act === 'mission' || h.act === 'hunt') && chance(.3)) { TALKN++; try { say('嗯'); } finally { TALKN--; } }   // 太忙，只回一個「嗯」（效果照算）
   if (T0.k === 'scold' && h.trust < b.trust && typeof sorryMark === 'function') sorryMark(h, b.trust - h.trust);   // v17.103：之後可以道歉
   TALKN++; try { talkResult(h, T0.k, b, bm, tmul, tm); } finally { TALKN--; }
 }

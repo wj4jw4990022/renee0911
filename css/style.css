@@ -2372,3 +2372,10 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 /* v21.02 年表一頁放完：一筆一行（歲數在左）＋翻頁 */
 #app .sb .tline2 .te { display:flex; align-items:center; gap:8px; padding-bottom:6px; } #app .sb .tline2 .te .dot2 { top:50%; margin-top:-7px; }
 #app .sb .tline2 .te .ag { flex:none; width:42px; } #app .sb .tline2 .te .tx { flex:1; margin:0; padding:4px 10px; line-height:1.35; }
+
+/* v21.02（I2-互）：日常＝傳訊息，格子左上小對話泡泡；格子一樣高、長名字縮小不換行（class 用 tmsg，msg 是聊天泡泡的，bug 表 #62、#63） */
+#tmenu .tc2 { min-height:84px; }
+#tmenu .tc2 b { white-space:nowrap; }
+#tmenu .tc2.tmsg b { font-size:13px; letter-spacing:-.5px; }
+#tmenu .tc2 .tbub { position:absolute; top:5px; left:5px; width:14px; height:10px; background:#fffaf0; border:2px solid var(--ol); }
+#tmenu .tc2 .tbub::after { content:''; position:absolute; left:1px; bottom:-6px; width:4px; height:4px; background:#fffaf0; border-left:2px solid var(--ol); border-bottom:2px solid var(--ol); }

@@ -180,7 +180,7 @@ function tacPick(){ const h = H(), cur = h.tac || 0;
     else say('好，照平常那樣');
     renderAll(); }); }
 function doCmd(k){
-  if (S.agOut && k !== 'file' && k !== 'tac') { toast('你出門了，回來才能當面說（方針可以請人傳話）'); return; }   // v19.9（業-1）
+  if (S.agOut && k !== 'file' && k !== 'tac' && k !== 'talk') { toast('你出門了，回來才能當面說（方針可以請人傳話）'); return; }   // v19.9（業-1）
   if (['tac', 'file', 'talk', 'heart', 'quit', 'zone'].includes(k)) { const h = H();
   if (k === 'tac') { tacPick(); return; }
   if (k === 'zone') { cellCard('go'); return; }
@@ -738,10 +738,7 @@ function horseLine(h){
 // 道歉：責備、叫太多次、硬叫他去結果受重傷之後 1 個月內；求婚撮合：有戀人、未婚、信任 70。
 // =====================================================================
 Object.assign(TALK_CD, { pat:1, walk:2, party:6, home:12, future:12, entrust:0, sorry:1, match:3 });
-const BOND = [
-  { k:'pat', n:'拍拍肩', need:50, pix:'照顧', me:'（拍拍他的肩膀）辛苦了', f(h, tm){
-      if (hx(h, 'X') < .35 && tm !== 'good') { adj('mood', -2); say(pickS(['……嗯？怎麼了', '（往旁邊縮了一下）', '……幹嘛突然這樣'])); return; }
-      adj('mood', 3); adj('stress', -3); say(tm === 'good' ? pickS(['……謝謝，我沒事了', '有你在真好', '嗯，下次會更好']) : pickS(['嘿嘿', '嗯！', '幹嘛啦，怪不好意思的'])); } },
+const BOND = [   // v21.02（I2-互 ②）：拍拍肩併進鼓勵、聊未來併進聊心事、道歉搬到日常；交情頁前面另有 TALK 的請喝一杯、一起吃飯、送禮物、聊心事
   { k:'walk', n:'一起散步', need:50, pix:'村子', me:'收工後一起走走吧', f(h){
       adj('stress', -8); adj('trust', 3);
       const vs = S.npcs.filter(n => n.alive && n.role === 'villager'); let met = '';
@@ -765,19 +762,10 @@ const BOND = [
       if ((h.parentsYield || 0) > 0 && chance(.5)) { h.parentsYield--; ev('good', '心結', `${h.name}和爸媽把話說開了，以前的心結好像解開了一些`); logLife('和爸媽把心結說開了'); }
       h.visit = 2; setAct('visit'); h.alpha = 0;
       say(pickS(['我媽一直叫你多吃一點', '好久沒睡在自己小時候的房間了', '謝謝你陪我回來'])); } },
-  { k:'future', n:'聊未來', need:85, pix:'心願', me:'你以後想過什麼樣的日子？', f(h){
-      adj('trust', 3); adj('mood', 3);
-      const why = '聊到很晚，說到以後想過的日子';
-      const got = !h.revealed ? revealGoal(h, why) : revealOne(h, why);   // v19.34：在乎的事只在許心願、聊心事露出
-      say(got ? pickS(['這些話，我只跟你說過', '說出來之後，好像更確定了', '……你不要笑我喔']) : pickS(['該說的我都跟你說過啦', '以後的事，就交給以後的我吧'])); } },
   { k:'entrust', n:'託付', need:85, pix:'信任', me:'事務所的未來，就交給你了', once:1, f(h){
       h.entrust = 1; adj('trust', 5); adj('mood', 6);
       ev('good', '託付', `你把事務所的未來託付給${h.name}`); logLife('被你託付了事務所的未來');
       say(pickS(['……我不會讓你失望的', '交給我吧。不過以後我也會有自己的想法喔', '這句話，我會一直記得'])); } },
-  { k:'sorry', n:'道歉', need:0, pix:'人情帳', me:'上次是我不對，對不起', f(h){
-      const t = (h.sorry && h.sorry.t) || 0; h.sorry = null; h.scolded = 0; h.scoldGood = 0;
-      adj('trust', Math.max(1, Math.round(t / 2))); adj('mood', 5);
-      say(pickS(['……沒關係啦，我也有不對', '你願意說出來，我就不氣了', '嗯，我知道你是為我好'])); } },
   { k:'match', n:'求婚撮合', need:70, cost:500, pix:'戀人', me:'戒指我幫你準備好了，去跟對方求婚吧', f(h){
       const n = npc(h.partner); if (!n || !n.alive) return;
       if (chance(Math.min(1, (n.aff >= 75 ? 1 : .6) + .3))) { adj('trust', 5); say(`謝謝老闆……我去了！`); wedding(n); }
@@ -805,6 +793,7 @@ function bondState(h, b){
   if (!bondOpen(h, b)) return { off:1, lock:1 };
   if (['gone', 'private', 'dying', 'visit'].includes(h.act) || (h.act === 'mission' && (heroHidden(h) || !mKind(h.mission)))) return { off:1, t:pron(h) + '不在' };
   if (h.act === 'mission' && !mHome(h)) return { off:1, t:'出門在外' };
+  if (S.agOut) return { off:1, t:'你出門了' };
   if (b.once && h[b.k]) return { off:1, t:'已經託付' };
   if (b.k === 'sorry' && !(h.sorry && S.day - h.sorry.d <= 1)) return { off:1, t:'現在不用' };
   if (b.k === 'party' && !(S.bigDay != null && S.day - S.bigDay <= 1)) return { off:1, t:'沒有大事' };
@@ -812,6 +801,7 @@ function bondState(h, b){
   if (b.k === 'match') { const n = h.partner && npc(h.partner); if (h.married) return { off:1, t:'已經結婚' }; if (!n || !n.alive) return { off:1, t:'沒有戀人' }; }
   const l = talkLeft(h, b.k); if (l) return { off:1, t:`再 ${l} 個月`, cd:1 };
   if (b.cost && S.gold < b.cost) return { off:1, t:'錢不夠', red:1 };
+  if (typeof meetNo === 'function' && meetNo(h)) return { t:'他想改天', later:1 };
   return { t:b.cost ? `${b.cost}` : '免費', weak:talkMul(h, b.k) < .75 };
 }
 function bondCells(h){
@@ -819,12 +809,13 @@ function bondCells(h){
   return BOND.map((b, i) => { const st = bondState(h, b);
     if (st.lock) return `<button class="pb tc2 gy tlk" data-bi="${i}" aria-label="還沒解鎖" aria-disabled="true">${IC('鎖', 2, 1)}</button>`;
     const nw = b.need && !seen.includes(b.k) ? '<span class="tg">新</span>' : st.weak ? '<span class="tg">減弱</span>' : '';
-    return `<button class="pb tc2${st.off ? ' gy' : ''}${st.red || st.cd ? ' red' : ''}" data-bi="${i}" ${st.off ? 'aria-disabled="true"' : ''}>${nw}${IC(b.pix, 2, st.off)}<b>${b.n}</b><i>${st.cd ? IC('時間', 1) : b.cost && !st.off ? IC('金幣', 1) : ''}${st.t}</i></button>`; }).join('');
+    return `<button class="pb tc2${st.off ? ' gy' : ''}${st.red || st.cd || st.later ? ' red' : ''}" data-bi="${i}" ${st.off ? 'aria-disabled="true"' : ''}>${nw}${IC(b.pix, 2, st.off)}<b>${b.n}</b><i>${st.cd ? IC('時間', 1) : b.cost && !st.off ? IC('金幣', 1) : ''}${st.t}</i></button>`; }).join('');
 }
 const bondNew = h => BOND.some(b => b.need && bondOpen(h, b) && !(h.bondSeen || []).includes(b.k));
 function bondSeen(h){ h.bondSeen = h.bondSeen || []; BOND.forEach(b => { if (bondOpen(h, b) && !h.bondSeen.includes(b.k)) h.bondSeen.push(b.k); }); }
 function bondDo(i){
   const h = H(), B0 = BOND[i], st = bondState(h, B0); if (st.off) { toast(st.lock ? '還沒解鎖' : st.t); return; }
+  if (st.later) { meetLater(h, B0.n); return; }
   if (B0.cd !== 0) h.talked[B0.k] = S.day; if (h.st) h.st.cared++;
   if (B0.cost) S.gold -= B0.cost;
   addMsg('me', B0.me);
