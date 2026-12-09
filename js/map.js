@@ -2533,7 +2533,15 @@ function staRate(h, hr){ const a = h.act;
     return 0; }
   const z = lzOn(h); if (z && ['drink', 'tchat', 'boss'].includes(z.k) && (offline || V.inside === 'tavern')) return .5;
   return 0; }
-function staTick(h, hr, dt){ const r = staRate(h, hr); if (r) adj('sta', r * dt / DAY_SEC * 24); }
+// v21.15（開發者 12/9 選甲「不逼他每晚睡，可以為了賺錢熬夜」）：晚上 9 點到早上 6 點還醒著，每小時多扣 1；體力到 0 就累倒
+function staTick(h, hr, dt){ let r = staRate(h, hr);
+  if ((hr >= 21 || hr < 6) && r <= 0 && h.act !== 'dying' && !h.leg && !['dead', 'retired', 'left'].includes(h.act)) r -= 1;
+  if (r) adj('sta', r * dt / DAY_SEC * 24);
+  if (h.sta <= 0 && r < 0 && h.faintDay !== S.day) staFaint(h); }
+function staFaint(h){ h.faintDay = S.day;
+  ev('warn', '累倒', `${h.name}撐不住，累倒了`); if (!offline) say(pickS(['……眼皮好重……先、先睡一下……', '不行了……腳不聽使喚……', '我只是……閉一下眼睛……']));
+  if (h.mission) { h.mission.tired = 1; return; }   // 任務裡累倒：工作會出錯（跟白天打太累一樣）
+  if (['hunt', 'train', 'side', 'idle', 'home'].includes(h.act)) { goHome(); setAct('rest'); } }   // 打怪、練功累倒：回家休息，今天的工作沒了
 
 // ================= v17.16：勇者真的睡著了，時間才加快（約 3 倍） =================
 function isAsleep(){ try { const h = H(), hr = hourOf(); if (!h || hr < 22.5 || h.leg) return false;
