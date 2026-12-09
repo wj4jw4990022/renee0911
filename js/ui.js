@@ -139,11 +139,15 @@ function fxMoney(){
   const now = performance.now(); if (now - FXM.t < 1200 || (typeof HFX !== 'undefined' && HFX && HFX.kill && now - HFX.t < 480)) return; FXM.t = now;   // v17.35：打怪的錢等怪物倒下才跳
   if (FXM.ga >= 1) fxPop(`+${fmt(FXM.ga)} 金`, 'gold'); if (FXM.fa >= 1) fxPop(`+${fmt(FXM.fa)} ★`, 'fame'); FXM.ga = FXM.fa = 0;
 }
-let devShow = 0, devTap = 0;
+let devShow = 0, devTap = 0, trLast = null;
 function renderTop(){
   const h = H(); renderAlerts(); fxMoney();
   updBadges(h);
   $('gold').textContent = fmt(S.gold); $('fame').textContent = fmt(Math.round(S.fame));
+  { const tv = Math.round(clamp(h.trust || 0, 0, 100)), now = performance.now();   // v21.07（評語 5，草圖 A）：信任條；變了就在旁邊跳 +3／-2 一下
+    if (trLast == null || trLast.gen !== S.gen) trLast = { v:tv, gen:S.gen, t:0, d:0 }; else if (tv !== trLast.v) { trLast.d = tv - trLast.v; trLast.v = tv; trLast.t = now; }
+    $('trB').style.width = tv + '%'; $('trN').textContent = tv; const sd = trLast.d && now - trLast.t < 2500 ? trLast.d : 0, e = $('trD');
+    e.textContent = sd ? (sd > 0 ? '+' : '') + sd : ''; e.className = sd > 0 ? 'up' : sd < 0 ? 'dn' : ''; if (sd) setTimeout(() => { try { renderTop(); } catch (er) {} }, 2600); }
   setH($('bars'), [['體力', h.sta, '#43c878']].map(([n, v, c]) => `<span class="bi"${TIPA(n)}>${IC(n, 1)}<i><b style="width:${Math.round(clamp(v, 0, 100))}%;background:${c}"></b></i></span>`).join(''));
   { const hr = hourOf(), H24 = Math.floor(hr) % 24, mo = S.day % 12;   // v19.0：資訊牌（K2-4）：季節＋月、錢、天氣・時段
     $('date').textContent = `第 ${Math.floor(S.day / 12) + 1} 年 ${mo + 1} 月・${['上', '中', '下'][clamp(Math.floor((hr - 6) / 8), 0, 2)]}旬`;   // v21.07（評語 4 甲）：一個白天黑夜＝一個月，用上中下旬讓人感覺月份在走   // v20.76（開發者 12/7 檢查清單 A6「要顯示ＸＸ年ＸＸ月」）：季節移到天氣前面

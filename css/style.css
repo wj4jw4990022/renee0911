@@ -1131,6 +1131,13 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .tcl { display:flex; align-items:center; gap:5px; font-size:14px; color:var(--muted); white-space:nowrap; }
 #app .tcl #gold { color:var(--gold2); font-size:14px; }
 #app .tcl #wx { margin-left:8px; }
+#app .ttr { gap:6px; }   /* v21.07（評語 5，草圖 A）：信任條 */
+#app .ttr .tbar { display:inline-block; width:76px; height:9px; border:2px solid #3f2631; background:#e9dcc0; box-sizing:content-box; }
+#app .ttr .tbar b { display:block; height:100%; background:#5aa8e8; }
+#app .ttr #trN { color:#2f6fa8; font-size:13px; font-weight:400; }
+#app .ttr #trD { font-size:12px; padding:0 3px; border:2px solid #3f2631; }
+#app .ttr #trD:empty { display:none; }
+#app .ttr #trD.up { color:#2f6fa8; background:#dff0ff; } #app .ttr #trD.dn { color:#b03a2e; background:#ffe0dc; }
 #app .tcol .act { position:static; display:block; pointer-events:auto; }
 #app .tcol #actw { display:inline-flex; align-items:center; gap:6px; padding:2px 10px 2px 6px; font-size:14px; max-width:100%; }
 #app .hdot { width:9px; height:9px; flex:none; background:var(--grn); border:2px solid var(--ol); }
@@ -2437,3 +2444,14 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mBox .gtw { text-align:center; margin-top:8px; }
 #mBox .gtbt { display:flex; gap:10px; justify-content:center; margin-top:12px; }
 #mBox .gtbt .pb { min-width:120px; padding:10px 14px; font-size:18px; }
+/* v21.07（評語 12，草圖 B）：委託卡第一行白話 */
+#app .sb .qs3 .qsf2 { gap:0; font-size:16px; }
+#app .qsf2 { display:flex; align-items:baseline; white-space:nowrap; font-size:16px; }
+#app .qsf2 .qkw2.d0 { color:#3f8f3f; } #app .qsf2 .qkw2.d1 { color:#b07a10; } #app .qsf2 .qkw2.d2 { color:#c0392b; } #app .qsf2 .qkw2.dn { color:#6b4e33; }
+#app .qsf2 .qmy b { color:#b0700f; }
+#app .sb .qk.qs3 { grid-template-rows:auto auto auto; }
+#app .sb .qs3 .qsi { grid-row:1 / 4; }
+#app .sb .qs3 .qsd { grid-column:2; grid-row:3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; font-size:13px !important; }
+/* v21.07（評語 11，草圖 C）：你是誰的「其他」摺起來 */
+#app .agmore { width:100%; margin:6px 0; padding:10px 12px; text-align:left; font-size:16px; }
+#app .agmore small { display:block; color:#8a7055; font-size:14px; }
