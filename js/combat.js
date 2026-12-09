@@ -561,14 +561,20 @@ function lvInit(h, o){
     for (let d = 0; d < days; d++) { for (let i = 0; i < 4; i++) { const ii = pickI(), m = zMon(z, ii); m.i = ii; q.push(m); } }
     q.forEach(m => { m.hp *= k; m.atk *= 1 + (k - 1) / 2; }); }
   o.lv = { q, fi:0, mhp:q[0].hp, kills:0, total:q.length, n:0, first:1 };
+  { const t = typeof scnType === 'function' ? scnType(o) : '', L = o.lv;   // v21.05（演-3～演-5b）：救援護送的人有血、守農田有收成、調查最後可能有躲著的強怪
+    if (t === 'probe' && !o.boss && !o.boss2 && o.ag !== 'exam') { L.truth = chance(.5) ? 'mon' : 'none'; if (L.truth === 'mon') { let ii = MON2[z].findIndex(r => r[1] === '強敵'); if (ii < 0) ii = 3; const e = zMon(z, ii); e.hp *= 1.8 * k; e.atk *= 1.2 * (1 + (k - 1) / 2); e.i = ii; e.hid = 1; e.nm = '躲在暗處的' + MON2[z][ii][0]; q.push(e); L.total = q.length; } }
+    if (t === 'guard' && (o.ag === 'harvest' || /田|農/.test(o.n || ''))) L.crop = 100;
+    if (t === 'rescue' || t === 'escort') L.vhp = 100; }
 }
 const lvCur = o => o && o.lv && o.lv.q[o.lv.fi];
-function lvEnd(o, ok, res){ const L = o.lv; L.done = 1; { const nk = (L.kills || 0) - (L.ck || 0); L.ck = L.kills || 0; if (o.z >= 0 && typeof cellKill === 'function') for (let i = 0; i < nk; i++) cellKill(o.z, o.cell || 0); } o.win = ok ? 1 : 0; o.res = Object.assign({ light:0, heavy:0, nd:0 }, res || {});   // v20.40（開發者「任務中打死幾隻怪就算幾隻」）：任務打倒的算進那一層開路；v20.57 修：這句註解原本吃掉了後面記勝負的程式
+function lvEnd(o, ok, res){ const L = o.lv; if (L.done) return; L.done = 1; if (ok && L.crop != null && !o.cropK) { o.cropK = .5 + .5 * clamp(L.crop, 0, 100) / 100; if (o.reward) o.reward = Math.round(o.reward * o.cropK); if (o.gold) o.gold = Math.round(o.gold * o.cropK); }   /* v21.05（演-4）：收成剩越多報酬越高（剩一半拿七成五） */ { const nk = (L.kills || 0) - (L.ck || 0); L.ck = L.kills || 0; if (o.z >= 0 && typeof cellKill === 'function') for (let i = 0; i < nk; i++) cellKill(o.z, o.cell || 0); } o.win = ok ? 1 : 0; o.res = Object.assign({ light:0, heavy:0, nd:0 }, res || {});   // v20.40（開發者「任務中打死幾隻怪就算幾隻」）：任務打倒的算進那一層開路；v20.57 修：這句註解原本吃掉了後面記勝負的程式
   if (!ok) { const c = L.q[L.fi]; o.res.kills = L.kills; o.res.total = L.total; o.res.foe = c ? (c.boss ? '魔王' : (c.head ? '頭目' : '') + (c.nm || '')) : ''; } }   // v18.22：記下打到第幾隻、對手是誰（失敗時說得出原因）
 // v18.22（11/30 21:25 開發者「沒有原因會不知道失敗的理由」）：失敗、撤退的原因
 function failWhy(h, o){ const r = o.res || {}, k = r.kills || 0, n = r.total || 0, pw = Math.round(power(h)), D = Math.round(o.D || 0), prog = n ? `打倒 ${k}／${n} 隻` : '';
   const gap = D && pw < D ? `戰力 ${pw}，建議 ${D}` : '';
   if (r.why === 'quit') return r.by === 'hero' ? `${h.name}覺得太難，放棄了` : '老闆叫回來了';   // v18.52
+  if (r.why === 'crop') return '農田的收成被怪物啃光了';   // v21.05
+  if (r.why === 'vic') return typeof scnType === 'function' && scnType(o) === 'escort' ? '篷車被怪物打壞了' : '被救的人被怪物打傷了';
   if (r.why === 'time') return `時間到了還沒打完（${[prog, gap].filter(Boolean).join('，')}）`;
   return `打${r.foe ? r.foe : '到一半'}時血剩不到${o.boss || o.boss2 ? '兩成' : '兩成五'}（${[prog, gap].filter(Boolean).join('，')}）`; }
 // 一次交手（simulate 裡每 STEP 呼叫；照 fightSim 的規則，加上畫面要的數字和魔力）
@@ -577,6 +583,7 @@ function mStep(){
   if (mKind(o) && mPhase(h) !== 'work') return;
   const sc = SCN; if (!sc || sc.off || sc.key !== (o.id || 0) + '|' + o.n) return;
   const L = o.lv, cur = L.q[L.fi]; if (!cur) return;
+  if (sc.t === 'rescue' && !L.ph) return;   // v21.05（演-3）：還沒找到被困的人，路過的怪先不打
   const mob = sc.mobs.find(m => m.fi === L.fi && !m.kt && !m.fl); if (!mob) return;
   if (Math.abs(Math.abs(h.x - mob.x) - scnGap(sc)) > 8 || Math.abs(h.y - (mob.y + 4)) > 8) return;   // 還沒走到怪物面前
   const s = tempoS(missionStats(h, o, true)); if (typeof entrustP === 'function') s.atk *= 1 + entrustP(h);   // v18.55：戰鬥夥伴自己出手（下面），不算進勇者攻擊   // 託付：打得比較用力（v18.40：傷害 ÷TEMPO）
@@ -633,7 +640,7 @@ function mStep(){
     const heal = s.reg / 100; if (heal > 0 && h.hp < 1) { fx.heal = Math.round(Math.min(1 - h.hp, heal) * s.hp); h.hp = Math.min(1, h.hp + heal); }
     h.credit = sw > 0 ? clamp((sw - k) / sw, 0, .5) : 0;   // 和野外一樣：沒揮完的換成時間，下一次交手提早開始
     L.fi++; L.poi = 0; const nx = L.q[L.fi]; scFx();
-    if (!nx) { lvEnd(o, true); return; }
+    if (!nx) { if (typeof scnNeedMore === 'function' && scnNeedMore(o)) { L.clr = 1; return; } lvEnd(o, true); return; }   // v21.05：搜尋還沒找到、調查還沒查完、被救的人還沒走到出口 → 先不算完成
     L.mhp = nx.hp - (nx.pre || 0) - over; L.first = 1; return; }
   // ---- 怪物回擊：正在打的那隻＋排在後面那隻輪流（奇數回合換後面那隻）；魔王每幾回合蓄力一次 ×2.5 ----
   if (cur.fx === 'regen') L.mhp = Math.min(cur.hp, L.mhp + cur.hp * .025 / TEMPO);
