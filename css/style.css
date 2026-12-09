@@ -2527,3 +2527,20 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .fgbtn { display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; min-height:60px; font-size:22px; font-weight:700; line-height:1.1; margin-top:4px; }
 #app .fgbtn small { font-size:13px; font-weight:400; } #app .fgbtn:disabled { opacity:.6; }
 #app .sb .hf4.one { grid-template-columns:1fr; }   /* v21.13 只剩一顆（約朋友來還沒做，先藏） */
+/* v21.13 加工頁（草圖 N） */
+#app .sb .shelfw2 .sht small { font-size:12px; opacity:.85; }
+#app .sb .prc3 { padding:6px 10px; } #app .sb .prh3 { display:flex; align-items:center; gap:8px; } #app .sb .prh3 b small { display:block; font-size:12px; color:#8a5a3c; }
+#app .sb .prcv { display:flex; align-items:center; justify-content:center; gap:6px; margin:4px 0 0; }
+#app .sb .prcv .prit { position:relative; display:flex; align-items:center; gap:4px; padding:2px 8px; font-size:15px; background:#fff; border:2px solid #3f2631; border-radius:6px; min-height:40px; }
+#app .sb .prcv button.prit i { position:absolute; right:-8px; top:-8px; font-style:normal; font-size:11px; background:#f3d36b; border:2px solid #3f2631; border-radius:4px; padding:0 4px; line-height:14px; }
+#app .sb .prcv .prar { font-size:20px; } #app .sb .prc3 .prr { margin-top:4px; }
+#mBox .pkh { text-align:center; font-size:14px; color:#8a5a3c; margin-bottom:8px; } #mBox .pkg { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+#mBox .pkc { display:grid; grid-template-columns:34px 1fr; column-gap:6px; align-items:center; text-align:left; padding:6px; min-height:64px; background:#fffdf7; border:3px solid #3f2631; border-radius:8px; box-shadow:0 3px 0 #a8949a; }
+#mBox .pkc > :first-child { grid-row:1 / 4; } #mBox .pkc b { font-size:15px; } #mBox .pkc small { font-size:12px; color:#8a5a3c; } #mBox .pkc .pkto { font-size:12px; color:#3f9a3d; }
+#mBox .pkc.on { background:#fde58a; box-shadow:0 0 0 3px #e8b020, 0 3px 0 #a8949a; }
+#app .sb .prc3 .prh3 .prf, #app .sb .prc3 .prh3 > img, #app .sb .prc3 .prh3 > span:first-child { width:36px !important; height:36px !important; flex:none; overflow:hidden; }
+#app .sb .prc3 .prh3 .prf img, #app .sb .prc3 .prh3 .prf canvas { width:36px !important; height:36px !important; }
+#app .sb .prc3 .prr small.mu { white-space:nowrap; font-size:12px; line-height:1.25; } #app .sb .prc3 .prr button.au { white-space:nowrap; padding:2px 8px; }
+#app .sb .prc3 .prr button.au small { white-space:nowrap; font-size:11px; } #app .sb .prc3 .prcv .prit { min-height:36px; }
+#app .sb .prc3 .prr button.au { padding:2px 4px; min-width:0; }
+#app .sb .prq1 { text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; }

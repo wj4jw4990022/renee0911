@@ -118,17 +118,23 @@ function smithView(h){ const top = Math.min(6, topZ()); if (SM.z == null) SM.z =
     else o += '<div class="pb ofc f14 mu" style="text-align:center">身上還沒有裝備</div>'; }
   return o; }
 let PRZ = { p:null, l:null };
+function procOpts(t, top){ const L = []; for (let z = 0; z <= top; z++) { const k = t + z; if (t === 'l' && z === 6) continue; if (((S.mat || {})[procSrc(k)] || 0) >= 3) L.push(k); } return L; }
+function procPick(t){ const L = procOpts(t, Math.min(6, topZ())); if (!L.length) return;
+  openPop(`<div class="pkh">湊得滿 3 個的才列出來・點一個換過去</div><div class="pkg">${L.map(k => { const src = procSrc(k), hv = S.mat[src] || 0; return `<button class="pb ns pkc${PRZ[t] === k ? ' on' : ''}" data-pk="${k}">${matImgTag(src, 30)}<b>${matName(src)}</b><small>有 ${hv}・可做 ${Math.floor(hv / 3)}</small><span class="pkto">→ ${matName(k)}</span></button>`; }).join('')}</div>`, t === 'p' ? '老陳要熔哪一種' : '裁縫店要做哪一種', t === 'p' ? '鐵匠' : '布衣', true, 1);
+  $('mBox').querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { PRZ[t] = b.dataset.pk; PRZ[t + 'n'] = 1; closeMission(); renderAll(); }); }
 function procView(h){ const top = Math.min(6, topZ()), ks = []; for (let z = 0; z <= top; z++) { ks.push('p' + z); if (z < 6) ks.push('l' + z); }
   const [pg, bar] = pager('proc', ks.filter(k => haveOf(k) > 0), 6);   // v21.02（加工甲）：材料架只列有的，兩欄一頁 6 樣，多了左右翻
-  let o = `<div class="pb ns ofc shelfw shelfw2"><div class="f14 sht">工坊的材料架</div>${pg.length ? `<div class="shelf2">${pg.map(k => `<div class="shc3">${matImgTag(k, 22)}<small>${matName(k)}</small><b>${haveOf(k)}</b></div>`).join('')}</div>${bar}` : '<div class="f14 sht" style="opacity:.8">架上還沒有東西</div>'}</div>`;
-  (S.procQ || []).forEach(q => { o += `<div class="f14 mu" style="text-align:center">${matName(q.k)} ×${q.n} 做中，${Math.max(0, Math.ceil(q.at - nowH()))} 小時後好</div>`; });
-  const card = (t, who, verb) => { const opts = []; for (let z = 0; z <= top; z++) { const k = t + z; if (t === 'l' && z === 6) continue; if (((S.mat || {})[procSrc(k)] || 0) >= 3) opts.push(k); }
+  let o = `<div class="pb ns ofc shelfw shelfw2"><div class="f14 sht">工坊的材料架<small>・加工好放這，打造時用</small></div>${pg.length ? `<div class="shelf2">${pg.map(k => `<div class="shc3">${matImgTag(k, 22)}<small>${matName(k)}</small><b>${haveOf(k)}</b></div>`).join('')}</div>${bar}` : '<div class="f14 sht" style="opacity:.8">架上還沒有東西</div>'}</div>`;
+  { const Q = S.procQ || []; if (Q.length) o += `<div class="f14 mu prq1">做中：${Q.slice(0, 3).map(q => `${matName(q.k)} ×${q.n}`).join('、')}${Q.length > 3 ? ` 等 ${Q.length} 批` : ''}・最快 ${Math.max(0, Math.ceil(Math.min(...Q.map(q => q.at)) - nowH()))} 小時好</div>`; }   // v21.13：做中的合成一行（多批也不會把頁面撐長）
+  // v21.13（開發者 12/9「打造頁不清楚，讓人看不懂」→ 草圖 N「可以」）：中間用圖畫出「原料 ×3 → 做出來的 ×1」；點左邊那格跳小窗選別的原料
+  const card = (t, who, verb, sub) => { const opts = procOpts(t, top);
     let k = PRZ[t]; if (!opts.includes(k)) k = PRZ[t] = opts[0] || null; const n = PRZ[t + 'n'] || 1, have = k ? (S.mat[procSrc(k)] || 0) : 0, mx = Math.floor(have / 3);
-    return `<div class="pb ns ofc prc prc2"><div class="prh">${who}<b>${verb}</b><div class="smz">${opts.map(x => `<button class="pb ns${x === k ? ' g' : ''}" data-b="pr_k_${t}_${x}">${matName(procSrc(x))} ${S.mat[procSrc(x)]}</button>`).join('')}</div></div>
-      ${k ? `<div class="prr"><small class="mu">3 個換 1 個<br>${matName(k)}</small><button class="pb ns" data-b="pr_m_${t}">－</button><b>${Math.min(n, mx)}</b><button class="pb ns" data-b="pr_p_${t}">＋</button><button class="pb ns au" data-b="pr_go_${t}" ${mx < 1 ? 'disabled' : ''}><b>送去做</b><small>${fmt(procFee(k) * Math.min(n, mx))} 金・半天好</small></button></div>`
-        : `<div class="f14 mu" style="text-align:center">倉庫裡沒有湊滿 3 個的${t === 'p' ? '礦石、硬木' : '皮布'}</div>`}</div>`; };
+    return `<div class="pb ns ofc prc prc3"><div class="prh3">${who}<b class="f16">${verb}<small>${sub}</small></b></div>
+      ${k ? `<div class="prcv">${opts.length > 1 ? `<button class="pb ns prit" data-b="pr_pick_${t}">${matImgTag(procSrc(k), 26)}<span>${matName(procSrc(k))} ×3</span><i>換</i></button>` : `<span class="pb ns prit">${matImgTag(procSrc(k), 26)}<span>${matName(procSrc(k))} ×3</span></span>`}<b class="prar">→</b><span class="pb ns prit">${matImgTag(k, 26)}<span>${matName(k)} ×1</span></span></div>
+        <div class="prr"><small class="mu">倉庫有 ${have}<br>最多做 ${mx} 個</small><button class="pb ns" data-b="pr_m_${t}">－</button><b>${Math.min(n, mx)}</b><button class="pb ns" data-b="pr_p_${t}">＋</button><button class="pb ns au" data-b="pr_go_${t}" ${mx < 1 ? 'disabled' : ''}><b>送去做</b><small>${fmt(procFee(k) * Math.min(n, mx))} 金・半天好</small></button></div>`
+        : `<div class="f14 mu" style="text-align:center">倉庫裡沒有湊滿 3 個的${t === 'p' ? '礦石、硬木' : '獸皮、布料'}</div>`}</div>`; };
   const ch = typeof npc === 'function' && npc('chen');
-  o += card('p', ch ? `<span class="prf">${pimg(ch)}</span>` : IC('鐵匠', 2), '老陳・熔礦') + card('l', IC('布衣', 2), '裁縫店・做皮布');
+  o += card('p', ch ? `<span class="prf">${pimg(ch)}</span>` : IC('鐵匠', 2), '老陳・熔礦', '礦石、硬木熔成打造用的材料') + card('l', IC('布衣', 2), '裁縫店・做皮布', '獸皮、布料做成打造用的材料');
   // v21.13（開發者 12/9「沒開放的功能就先隱藏不顯示，不然會誤導玩家」）：助理自動加工還沒做，先不顯示
   return o; }
 function smithBtn(c){ const h = H(), [a, b, x] = c.split('_');
@@ -136,7 +142,7 @@ function smithBtn(c){ const h = H(), [a, b, x] = c.split('_');
   else if (a === 'a') { const adds = Object.keys(S.mat || {}).filter(k => S.mat[k] > 0 && (k[0] === 'r' ? addOk(SM.sl, k) : k[0] === 'e' || k[0] === 'b')); const i = adds.indexOf(SM.add); SM.add = i + 1 < adds.length ? adds[i + 1] : null; }
   else if (a === 'go') { smithMake(h); return; } else if (a === 'up') { smithForge(h); return; }
   renderAll(); }
-function procBtn(c){ const [a, t, k] = c.split('_');
+function procBtn(c){ const [a, t, k] = c.split('_'); if (a === 'pick') { procPick(t); return; }
   if (a === 'k') PRZ[t] = k; else if (a === 'm') PRZ[t + 'n'] = Math.max(1, (PRZ[t + 'n'] || 1) - 1); else if (a === 'p') PRZ[t + 'n'] = (PRZ[t + 'n'] || 1) + 1;
   else if (a === 'go') { const kk = PRZ[t]; if (kk) { const mx = Math.floor(((S.mat || {})[procSrc(kk)] || 0) / 3); procSend(kk, Math.min(PRZ[t + 'n'] || 1, mx)); } }
   renderAll(); }
