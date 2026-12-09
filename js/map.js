@@ -2358,6 +2358,7 @@ function legTick(h, d){
   if (offline) { h.leg = null; return; }
   if (d > 60 && (!h.leg || Math.abs(h.leg.tx - h.tx) > 30)) startLeg(h);
   const L = h.leg; if (!L) return;
+  { const nw = performance.now(); if (L.stop > nw + 10000) L.stop = nw; if (L.encT > nw) L.encT = nw - 99999; if (L.tp > nw) L.tp = 0; }   // v21.02：保險——停下來的時間不可能超過 10 秒，超過就是舊時鐘留下來的（bug 表 #17、#64）
   if (d <= 2) { h.leg = null; return; }
   const prog = 1 - d / Math.max(1, L.dist);
   if (L.enc && !L.met && (L.encX != null ? Math.abs(h.x - L.encX) < 32 || (h.x - L.encX) * (L.toX - L.fromX) > 0 : prog > .45)) { L.met = 1; L.encT = performance.now();

@@ -54,7 +54,10 @@ function save(){
   try { const bk = JSON.parse(localStorage.getItem(BK_KEY) || 'null'); if (!bk || S.day - (bk.day || 0) >= 12 || bk.gen !== S.gen) localStorage.setItem(BK_KEY, JSON.stringify({ day:S.day, gen:S.gen, at:Date.now(), js })); } catch (e) {}
   cloudSave(js);
 }
-function parseSave(js){ try { const o = JSON.parse(js); if (o && (o.v === 1 || o.v === 2 || o.v === 3) && o.hero) return migrate(o); } catch (e) {} return null; }
+function parseSave(js){ try { const o = JSON.parse(js); if (o && (o.v === 1 || o.v === 2 || o.v === 3) && o.hero) return legFix(migrate(o)); } catch (e) {} return null; }
+// v21.02（開發者 12/9「時間一直流動，但畫面卡住了」）：路上遇到怪停下來的時間（stop、encT、tp）是用 performance.now 記的、又跟著存檔；
+//   重新整理後時鐘從 0 算，存下來的時間變成很久以後 → 勇者停在怪前面不動。讀檔時把正在走的那段路清掉（下一格會重新開始走）
+function legFix(o){ if (o) [o.hero].concat(o.artists || []).forEach(x => { if (x && x.leg) x.leg = null; }); return o; }
 function load(){
   let raw = null; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {}
   const o = raw && parseSave(raw); if (o) return o;
