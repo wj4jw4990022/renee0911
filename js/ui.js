@@ -113,13 +113,14 @@ function renderAlerts(){
   if (S.agTasks.some(t => t.exam)) a.push(['', '升格考核可以接了', 'quest', 'ag']);
   (S.bizBack || []).forEach(e => a.push(['r', `跑業務帶回的案子：${e.c.n.replace(/^[^：]*：/, '')}（剩 ${Math.max(0, e.until - S.day)} 天決定）`, 'quest', 'biz']));   // v19.9
   if ((S.po || []).some(c => c.until - S.day <= 1)) a.push(['r', '商會採購單快到期', 'quest', 'biz']);
-  if (S.mt && S.mt.caravan) a.push(['g', '商隊來了', 'caravan']);
+  if (S.mt && S.mt.caravan) a.push(['g', '商隊來了', 'hero', 'caravan']);   /* v21.09：跳到 商店 › 商隊 */
   if (S.mt && S.mt.elite) a.push(['', `${ZONES[S.mt.elite.z].n}有精英怪`, 'map', S.mt.elite.z]);
   if (h.wish) a.push(['', `心願：${h.wish.n.replace(/^想/, '')}（剩 ${Math.max(0, h.wish.until - S.day)} 個月）`, 'hero', 'state']);
   if ($('dQuest').classList.contains('on') && S.agTasks.length) a.push(['', `新的事務所任務 ${S.agTasks.length}`, 'quest', 'ag']);
   const up = S.build ? [] : Object.keys(OFFICE).filter(k => (S.office[k] || 0) < officeMax(k) && S.gold >= officeCost(k, S.office[k] || 0) * 1.5);
   if (up.length) a.push(['g', `有設施可以升級`, 'office', 'fac9']);
   if (S.hireC) a.push(['', `有 ${S.hireC.length} 個人來應徵助理`, 'office', 'asst']);   // v19.10
+  for (let i = a.length - 1; i >= 0; i--) { const x = a[i]; if (!x[3] || x[2] === 'map') continue; const k = mbFind(x[2], sheetFix(x[2], x[3])); if (k && !featOn(k)) a.splice(i, 1); }   // v21.09：功能還沒開放，就不提醒（點了只會跳「還沒開放」）
   const key = a.map(x => x[1]).join('|') + '#' + (S.news || []).length;
   if (key === renderAlerts.k) return; renderAlerts.k = key;
   // v19.30（定案草圖 07-02 待辦）：鈴鐺下面掉下一張清單，分三段（要你決定粉紅、快到期黃、好消息綠），每條小圖示＋右邊剩幾天小牌
@@ -813,12 +814,12 @@ function menuView(){ const grp = gi => `<span class="mng">${MB_G[gi]}</span><div
 // v20.45（開發者 12/7「像開羅遊戲一樣一個一個慢慢打開」，K0 依推薦）：事務所升級或玩到第幾個月，先到先開；開的時候跳「新功能」卡片。
 // 舊存檔（沒有 S.featNew）全部直接開。商隊、地下門路照舊碰到才開；歷代第一次換代才開。
 const FEAT = [
-  { r:1, m:2,  k:['ware', 'fin', 'fame'],   t:'倉庫・財務', d:'勇者撿回來的素材、寶箱、藥水放在「倉庫」；「財務」看每個月賺多少、花多少，還有名聲。' },
-  { r:2, m:4,  k:['craft'],         t:'打造', d:'倉庫裡的素材可以拿去鐵匠「打造」裝備。' },
-  { r:3, m:6,  k:['ppl', 'biz'],    t:'人際・交際', d:'「人際」看他認識的朋友、欠誰人情；「交際」讓你自己出門跑業務，帶案子回來。' },
-  { r:4, m:8,  k:['office', 'cls'], t:'事務所・上課', d:'可以蓋「事務所」的設施、請助理；「上課」培養你自己的本事。' },
-  { r:5, m:10, k:['book', 'rv'],    t:'案件簿・對手動向', d:'「案件簿」整理一路上碰到的線索；「對手動向」看別家事務所在做什麼。' },
-  { r:6, m:12, k:['mem'],           t:'回憶', d:'他的相簿、約定本和回憶，都收在這裡。' } ];   // v21.07（新手試玩評語 1、13、14）：排程（方針）一開始就有；其他一年內每 2 個月開一樣
+  { r:1, m:2,  k:['ware', 'fin', 'fame'],   t:'倉庫・錢・名聲', d:'勇者撿回來的素材、寶箱、藥水放在「東西 › 倉庫」；「事務所 › 錢」看每個月賺多少、花多少；「事務所 › 名聲」看名聲和別家事務所排第幾。' },
+  { r:2, m:4,  k:['craft'],         t:'打造', d:'倉庫裡的素材可以拿去「東西 › 打造」請鐵匠做裝備。' },
+  { r:3, m:6,  k:['ppl', 'biz'],    t:'人際・交際', d:'「他 › 人際」看他認識的朋友、欠誰人情；「工作 › 交際」讓你自己出門跑業務，帶案子回來。' },
+  { r:4, m:8,  k:['office', 'cls'], t:'事務所・上課', d:'「事務所 › 事務所」可以蓋設施、請助理；「事務所 › 經紀人 › 上課」培養你自己的本事。' },
+  { r:5, m:10, k:['book', 'rv'],    t:'案件簿・對手動向', d:'「工作 › 案件簿」整理一路上碰到的線索；「事務所 › 名聲 › 對手」多了別家事務所在做什麼。' },
+  { r:6, m:12, k:['mem'],           t:'回憶', d:'「他 › 回憶」收著他的相簿、約定本和回憶。' } ];   // v21.07（新手試玩評語 1、13、14）：排程（方針）一開始就有；其他一年內每 2 個月開一樣
 const featRow = k => FEAT.find(f => f.k.includes(k));
 function featOn(k){ if (!S || !S.featNew) return true; if (k === 'gens') return false; if (k === 'book' && S.hidOpen) return true; if (k === 'cara') { if (S.mt && S.mt.caravan) S.caraSeen = 1; return !!S.caraSeen; } const f = featRow(k); if (!f) return true; return (S.featOpen || []).includes(f.r); }   // v20.61：book 聽到第一則傳聞就開（原本要第 48 個月）
 function featTick(){ if (!S || !S.featNew || offline) return; S.featOpen = S.featOpen || []; const r = rankOf();
@@ -839,8 +840,14 @@ $('shB').addEventListener('click', e => { const b = e.target.closest('[data-mb]'
 $('shX').onclick = closeSheet;
 $('shHelp').onclick = e => { e.stopPropagation(); const h = H(); popAt($('shHelp'), `<b class="f16">怎麼玩</b><div class="f14" style="line-height:1.6">你是勇者的經紀人，不能直接操控${pron(h)}。設定方針、接委託、花錢、說話來影響${pron(h)}。${pron(h)}會累、會煩、會受傷、會逃跑，也可能死掉。死亡或退休後，選下一代繼續。</div><b class="f16">信任與提示</b><div class="f14" style="line-height:1.6">${pron(h)}越信任你，大事件的後果提示就說得越清楚：信任 40 以上看得到大方向，70 以上看得到實際機率。聊心事要信任 30 以上才有用。</div>`); };
 $('cap').onclick = () => { if (sheetT === 'hero') closeSheet(); else openSheet('hero', 'state'); };
-function openSheet(t, sb){ { const mk = sb && mbFind(t, sb); if (mk && !featOn(mk)) { toast('這個還沒開放：事務所升級或玩久一點就會開'); return; } }   // v20.45：點建築也擋住還沒開的功能
-  if (typeof closeHMenu === 'function') closeHMenu(); sheetT = t; if (t === 'office' && sb && !['comp', 'news'].includes(sb) && !SUBS.office.some(x => x[0] === sb)) sb = { main:'money', comp:'fame', wall:'gens', news:'fame', art:'fac9' }[sb] || 'fac9'; /* v19.10：舊的事務所頁名對到新頁 */ if (t === 'quest' && ['ag', 'offer', 'due'].includes(sb)) { S.takeF = sb; sb = 'take'; } if (sb) sub[t] = sb; if (t === 'quest') $('dQuest').classList.remove('on'); if (t === 'office') $('dOffice').classList.remove('on'); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); mbK = t === 'menu' ? null : mbFind(t, sub[t] || (SUBS[t] ? SUBS[t][0][0] : '')); if ($('bMenuT')) $('bMenuT').textContent = '關閉'; $('app').classList.add('shOn'); /* v21.01（開發者 12/8 一頁放完 ① 甲）：選單開著時訊息列縮成一行 */ document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', true)); renderSheet(); dockVars(); $('sheet').style.bottom = 'var(--navb)'; sheetMax(); $('sheet').classList.add('on'); }
+// v21.09（開發者 12/9「提醒當中的按鈕連動也要確認」）：舊的頁名（提醒、點建築、連結會用到）對到新選單裡的頁；quest 的 take／queue 早就不畫了，點進去會空白
+function sheetFix(t, sb){ if (!sb) return sb;
+  if (t === 'office' && !['comp', 'news'].includes(sb) && !SUBS.office.some(x => x[0] === sb)) return { main:'money', wall:'gens', art:'fac9' }[sb] || 'fac9';
+  if (t === 'quest' && ['ag', 'offer', 'due', 'take'].includes(sb)) return 'q';
+  if (t === 'quest' && sb === 'queue') return 'sch';
+  return sb; }
+function openSheet(t, sb){ sb = sheetFix(t, sb); { const mk = sb && mbFind(t, sb); if (mk && !featOn(mk)) { toast('這個還沒開放：事務所升級或玩久一點就會開'); return; } }   // v20.45：點建築也擋住還沒開的功能
+  if (typeof closeHMenu === 'function') closeHMenu(); sheetT = t; if (sb) sub[t] = sb; if (t === 'quest') $('dQuest').classList.remove('on'); if (t === 'office') $('dOffice').classList.remove('on'); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); mbK = t === 'menu' ? null : mbFind(t, sub[t] || (SUBS[t] ? SUBS[t][0][0] : '')); if ($('bMenuT')) $('bMenuT').textContent = '關閉'; $('app').classList.add('shOn'); /* v21.01（開發者 12/8 一頁放完 ① 甲）：選單開著時訊息列縮成一行 */ document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', true)); renderSheet(); dockVars(); $('sheet').style.bottom = 'var(--navb)'; sheetMax(); $('sheet').classList.add('on'); }
 // v19.89（開發者 12/6「打開會不見底端功能列」）：功能列浮在地圖上（z 9），面板（z 20）原本固定離底 60 點，會把功能列蓋掉 → 面板底邊直接貼在功能列上緣（量畫面上的位置，放大幾倍都對）
 // v20.66（開發者 12/7「選單不要遮到下面的訊息列」）：面板底邊停在訊息列上面，訊息列一直看得到
 const sheetFloor = () => { const A = $('app').getBoundingClientRect(), c = document.querySelector('#app .chat'), r = c && c.getBoundingClientRect(); return r && r.height && r.top > A.top + 200 ? r.top - 6 : A.bottom; };
