@@ -2483,3 +2483,22 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .mrq2 { padding:4px 10px; } #app .sb .mrq2 .mrqr { display:flex; align-items:center; gap:8px; padding:4px 0; } #app .sb .mrq2 .mrqr + .mrqr { border-top:2px solid #ead7b0; }
 #app .sb .mrq2 .nm { flex:1; min-width:0; font-size:16px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #app .sb .mrq2 .mrqd { font-size:13px; margin-left:6px; }
 #app .sb .mrq2 .ct { font-size:16px; font-weight:700; } #app .sb .mrq2 button { min-width:96px; height:36px; font-size:14px; font-weight:700; padding:0 6px; white-space:nowrap; }
+/* v21.10 開寶箱動畫（草圖 J） */
+#app .cxs { position:relative; height:150px; margin:0 auto 4px; overflow:visible; }
+#app .cxs .cxc { position:absolute; left:50%; bottom:6px; transform:translateX(-50%); }
+#app .cxs.cxsh .cxc { animation:cxShake .5s steps(2) infinite; } #app .cxs.cxf.cxsh .cxc { animation-duration:.3s; }
+@keyframes cxShake { 0%{transform:translateX(-50%) rotate(0)} 25%{transform:translateX(calc(-50% - 4px)) rotate(-6deg)} 50%{transform:translateX(calc(-50% + 4px)) rotate(6deg)} 75%{transform:translateX(calc(-50% - 3px)) rotate(-4deg)} 100%{transform:translateX(-50%) rotate(0)} }
+#app .cxs.cxkk .cxc, #app .cxs.cxdn .cxc { animation:none; }
+#app .cxs .cxk { position:absolute; left:24%; top:14px; font-size:22px; color:#3f2631; opacity:0; } #app .cxs.cxsh:not(.cxf) .cxk { opacity:1; } #app .cxs.cxop .cxk, #app .cxs.cxdn:not(.cxf) .cxk { opacity:0; } #app .cxs.cxf.cxkk .cxk { opacity:1; color:#c0392b; left:auto; right:22%; }
+#app .cxs .cxl { position:absolute; left:50%; bottom:20px; width:130px; height:130px; margin-left:-65px; border-radius:50%; background:radial-gradient(circle, rgba(255,236,150,.95) 0%, rgba(255,210,90,.5) 40%, rgba(255,210,90,0) 70%); opacity:0; }
+#app .cxs.cxg .cxl { background:radial-gradient(circle, rgba(255,215,64,1) 0%, rgba(240,170,30,.6) 40%, rgba(240,170,30,0) 70%); width:170px; height:170px; margin-left:-85px; bottom:0; }
+#app .cxs.cxop .cxl { animation:cxGlow .6s ease-out forwards; } #app .cxs.cxdn .cxl { animation:none; opacity:.35; } #app .cxs.cxg.cxdn .cxl { opacity:.6; }
+@keyframes cxGlow { 0%{opacity:0;transform:scale(.3)} 40%{opacity:1;transform:scale(1.1)} 100%{opacity:.35;transform:scale(1)} }
+#app .cxs .cxsp { position:absolute; left:50%; bottom:50px; width:8px; height:8px; margin-left:-4px; background:#fff3a0; box-shadow:0 0 0 2px #e0a030; opacity:0; } #app .cxs.cxg .cxsp { background:#ffe14a; box-shadow:0 0 0 2px #c07a10; }
+#app .cxs.cxop .cxsp { animation:cxSp .7s ease-out forwards; } #app .cxs.cxdn .cxsp { animation:none; opacity:0; }
+@keyframes cxSp { 0%{opacity:1;transform:translate(0,0)} 100%{opacity:0;transform:translate(var(--dx),var(--dy))} }
+#app .cxs .cxi { position:absolute; left:50%; bottom:40px; margin-left:-24px; width:48px; height:48px; display:flex; align-items:center; justify-content:center; opacity:0; }
+#app .cxs.cxop .cxi { animation:cxFly .9s cubic-bezier(.2,.6,.4,1) forwards; } #app .cxs.cxdn .cxi { animation:none; opacity:1; transform:translate(88px,6px); }
+@keyframes cxFly { 0%{opacity:1;transform:translate(0,30px) scale(.3)} 45%{opacity:1;transform:translate(46px,-70px) scale(1.15) rotate(200deg)} 75%{opacity:1;transform:translate(78px,6px) scale(1) rotate(360deg)} 87%{opacity:1;transform:translate(84px,-10px) scale(1) rotate(360deg)} 100%{opacity:1;transform:translate(88px,6px) scale(1) rotate(360deg)} }
+#app .cxr { opacity:0; visibility:hidden; transition:opacity .3s; } #app .cxr.on { opacity:1; visibility:visible; }
+#app .cxs.cxf .cxl { display:none; }

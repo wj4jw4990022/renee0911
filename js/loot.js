@@ -116,13 +116,26 @@ function lootDay(){ const h = H(); S.ware = S.ware || []; h.bag = h.bag || [];
   const camp = h.act === 'mission' && h.mission && typeof mKind === 'function' && mKind(h.mission) === 'trip';   // 離線、或沒走進家門的：早上照舊補放（紮營的不放）
   if (!camp && (h.bag.length || matAny(h))) bagHome(true); }
 
+// ---------- v21.10 開寶箱動畫（開發者 12/9「物品從寶箱裡飛掉出來」，草圖 J 甲）：抖 → 打開發光 → 東西轉圈飛出、掉在旁邊彈一下 → 下面才出現卡片；點一下跳過
+// mode：''＝一般、'gold'＝開出寶物（金光、閃光多）、'fail'＝鑰匙斷掉（抖久一點、喀、不打開）
+function chestStage(t, z, itemHtml, mode = ''){ const cm = { gold:'cxg', fail:'cxf' }[mode] || '', n = mode === 'gold' ? 10 : 6, sp = Array.from({ length:n }, (_, i) => { const a = -Math.PI * (.1 + .8 * i / (n - 1)), r = 70 + (i % 3) * 12; return `<i class="cxsp" style="--dx:${Math.round(Math.cos(a) * r)}px;--dy:${Math.round(Math.sin(a) * r)}px"></i>`; }).join('');
+  return `<div class="cxs ${cm}" data-t="${t}" data-z="${z}"><div class="cxl"></div>${mode === 'fail' ? '' : sp}<span class="cxc">${chestSvg(t, 6, false, z)}</span>${itemHtml ? `<span class="cxi">${itemHtml}</span>` : ''}<b class="cxk">${mode === 'fail' ? '喀！' : '！'}</b></div>`; }
+function chestPlay(){ const st = document.querySelector('#mBox .cxs'), rest = document.querySelector('#mBox .cxr'); if (!st) { if (rest) rest.classList.add('on'); return; }
+  const fail = st.classList.contains('cxf'), T = [];
+  const open = () => { if (st._open) return; st._open = 1; st.querySelector('.cxc').innerHTML = chestSvg(+st.dataset.t, 6, true, +st.dataset.z); st.classList.add('cxop'); };
+  const end = () => { T.forEach(clearTimeout); if (!fail) open(); st.classList.add('cxdn'); if (rest) rest.classList.add('on'); $('mBox').removeEventListener('click', skip, true); };
+  const skip = e => { if (st.classList.contains('cxdn')) return; if (e.target.closest('#popX')) return; e.stopPropagation(); e.preventDefault(); end(); };
+  $('mBox').addEventListener('click', skip, true);
+  st.classList.add('cxsh');
+  if (fail) T.push(setTimeout(() => { st.classList.add('cxkk'); }, 900), setTimeout(end, 1300));
+  else T.push(setTimeout(() => { st.classList.remove('cxsh'); open(); }, 500), setTimeout(end, 1400)); }
 // ---------- 開箱、鎖匠、鐵匠 ----------
 function openChest(id){ const h = H(); S.ware = S.ware || []; const i = S.ware.findIndex(c => c.id === id); if (i < 0) return;
   if ((S.keys || 0) < 1) { toast('沒有鑰匙'); return; }
   const ch = S.ware[i]; S.keys--;
-  if (!chance(CHEST[ch.t].p)) { S.keyBroken = (S.keyBroken || 0) + 1; renderAll(); openPop(`<div style="text-align:center">${chestSvg(ch.t, 6, false, ch.z)}<div class="f16" style="margin-top:6px">鑰匙斷掉了……${CHEST[ch.t].n}還鎖著。</div><div class="f14 mu">斷掉的鑰匙可以請鎖匠修（${KEY_FIX} 金）。</div></div>`, '開箱', IC('寶物', 2), true); return; }
+  if (!chance(CHEST[ch.t].p)) { S.keyBroken = (S.keyBroken || 0) + 1; renderAll(); openPop(`<div style="text-align:center">${chestStage(ch.t, ch.z, '', 'fail')}<div class="cxr"><div class="f16" style="margin-top:6px">鑰匙斷掉了……${CHEST[ch.t].n}還鎖著。</div><div class="f14 mu">斷掉的鑰匙可以請鎖匠修（${KEY_FIX} 金）。</div></div></div>`, '開箱', IC('寶物', 2), true, 1); chestPlay(); return; }
   S.ware.splice(i, 1);
-  if (ch.t === 2 && chance(.1)) { const before = h.charms.length; findTreasure(clamp(ch.z, 0, 6)); renderAll(); openPop(`<div style="text-align:center">${chestSvg(ch.t, 6, true, ch.z)}<div class="f16" style="margin-top:6px">${h.charms.length > before ? `${treIc(h.charms[h.charms.length - 1], 2)}開出了寶物「${TREASURES[h.charms[h.charms.length - 1]].n}」！` : '開出了寶物（帶不下，換成錢了）'}</div></div>`, '開箱', IC('寶物', 2), true); return; }
+  if (ch.t === 2 && chance(.1)) { const before = h.charms.length; findTreasure(clamp(ch.z, 0, 6)); renderAll(); const got = h.charms.length > before, tk = got && h.charms[h.charms.length - 1]; openPop(`<div style="text-align:center">${chestStage(ch.t, ch.z, got ? treIc(tk, 3) : IC('金幣', 3), 'gold')}<div class="cxr"><div class="f16" style="margin-top:6px">${got ? `開出了寶物「${TREASURES[tk].n}」！` : '開出了寶物（帶不下，換成錢了）'}</div></div></div>`, '開箱', IC('寶物', 2), true, 1); chestPlay(); return; }
   const it = rollItem(h, Math.min(6, ch.z + (chance(CHEST_UP) ? 1 : 0)), wpick(CHEST_COL[ch.t])); showLoot(h, it, ch);   // v18.20：3 成開出下一區的裝備（戰力才跟得上去下一區）
 }
 // ---------- v18.17 裝備圖示（11/30 定案，design-wip design/ui/gear/tools/final.py 產生） ----------
@@ -168,12 +181,13 @@ function lootCard(h, t, it, sl, vs){ const col = it ? ICOL[it.c] : ICOL[0], me =
     <div style="min-width:0"><b class="f16" style="color:${col.tx}">${it ? esc(itemName(h, it)) : SLOT_N[sl]}</b><div class="f14 mu">${it ? col.n : ''}</div></div></div>${lines}</div>`; }
 function showLoot(h, it, ch){
   const sl = slotFor(h, it), cur = gearOf(h)[sl], two = it.slot === 'acc' && gearOf(h).acc && gearOf(h).acc2;
-  const html = `<div style="text-align:center;margin-bottom:6px">${ch.t != null ? `${chestSvg(ch.t, 6, true, ch.z)}<div class="f14 mu">打開了${CHEST[ch.t].n}・${ZONES[ch.z].n}</div>` : `<div class="f16">${ch.title}</div>`}</div>
+  const anim = ch.t != null;   // v21.10：開寶箱才有動畫（打造好了照舊）
+  const html = `<div style="text-align:center;margin-bottom:6px">${anim ? `${chestStage(ch.t, ch.z, gearImg(h, sl, it, 48))}<div class="f14 mu">打開了${CHEST[ch.t].n}・${ZONES[ch.z].n}</div>` : `<div class="f16">${ch.title}</div>`}</div>${anim ? '<div class="cxr">' : ''}
     <div class="ofr" style="gap:6px;align-items:stretch">${lootCard(h, two ? '身上（比較弱的戒指）' : '身上', cur, sl)}<b class="f22" style="align-self:center">→</b>${lootCard(h, '新的', it, sl, cur || null)}</div>
     <div style="height:8px"></div>
-    <div class="ofr" style="gap:8px"><button class="pb au" id="lootEq" style="flex:1;min-height:52px;font-size:16px;padding:4px 6px">換上${cur ? `<div class="f14">舊的回收 +${fmt(recycleP(cur))} 金</div>` : ''}</button><button class="pb" id="lootRc" style="flex:1;min-height:52px;font-size:16px;padding:4px 6px">不換<div class="f14">新的回收 +${fmt(recycleP(it))} 金</div></button></div>`;
+    <div class="ofr" style="gap:8px"><button class="pb au" id="lootEq" style="flex:1;min-height:52px;font-size:16px;padding:4px 6px">換上${cur ? `<div class="f14">舊的回收 +${fmt(recycleP(cur))} 金</div>` : ''}</button><button class="pb" id="lootRc" style="flex:1;min-height:52px;font-size:16px;padding:4px 6px">不換<div class="f14">新的回收 +${fmt(recycleP(it))} 金</div></button></div>${anim ? '</div>' : ''}`;
   openPop(html, ch.t != null ? '開箱' : (ch.head || '打造好了'), IC('寶物', 2), true);
-  $('popOk').style.display = 'none';
+  $('popOk').style.display = 'none'; if (anim) chestPlay();
   $('lootEq').onclick = () => { const p0 = Math.round(power(h)), pr = power(h), old = equipItem(h, it, sl); if (old) { S.gold += recycleP(old); finAdd('recycle', recycleP(old)); } const pa = power(h), dd = !old || pa > pr + .05 ? 1 : pa < pr - .05 ? -1 : 0, nm = itemName(h, it);   // 原本空著＝一定是變強   // v18.19：台詞看換上之後是變強、差不多、還是變弱
     if (dd > 0) { adj('mood', 4); say(pickS([`${nm}！謝謝老闆`, `${nm}好順手！`, '穿起來剛剛好，感覺變強了', '有這個，下次可以打更遠的地方了'])); }
     else if (dd === 0) say(pickS(['跟原本的差不多嘛', '嗯……好像沒什麼差', '換個新的，心情也好']));
