@@ -19,7 +19,7 @@ function qRunView(h){ let o = '';
 // ---------- 委託 › 已完成 ----------
 function qDoneView(){ const L = (S.qDone || []).slice().reverse(), ok = L.filter(x => x.ok).length, g = L.reduce((a, x) => a + (x.g > 0 ? x.g : 0), 0);
   if (!L.length) return t8Empty('還沒有做完的委託。從這一版開始記');
-  return `<div class="pb ofc t8s"><span><small>做完</small><b class="f22">${L.length}</b></span><span><small>成功</small><b class="f22 cg">${ok}</b></span><span><small>賺進</small><b class="f22">${fmt(g)} 金</b></span></div>` + (([P, bar]) => P.map(t8Done).join('') + bar)(pager('done', L, 5)); }
+  return `<div class="pb ofc t8s"><span><small>做完</small><b class="f22">${L.length}</b></span><span><small>成功</small><b class="f22 cg">${ok}</b></span><span><small>賺進</small><b class="f22">${fmt(g)} 金</b></span></div>` + (([P, bar]) => P.map(x => t8Done(x.bz ? Object.assign({}, x, { who:((BIZ[x.bz] || {}).n || '') + '・' + (x.who || '') }) : x)).join('') + bar)(pager('done', L, 5)); }   // v21.09：結案紀錄併進來
 // ---------- 排程 › 方針 ----------
 function polView(h){ const pol = S.autonomy || 'ask', PIC = { mine:'鎖', ask:'問號', free:'放手' }, PN = { mine:'由我安排', ask:'先問我', free:'放手' }, PD = { mine:`${h.name}不會自己接案，全部由你排`, ask:`${h.name}想接的會先來問你，你點頭才去`, free:`${h.name}自己決定接什麼` };
   const tz = topZ(), zIc = i => i === 0 ? '休息' : ['草原', '森林', '荒地'][i - 1] || '危險';

@@ -1003,6 +1003,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .enm { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
 #app .sb .nwl { padding:2px 12px; margin-bottom:12px; } #app .sb .nwl > div { display:flex; align-items:center; gap:10px; padding:9px 0; } #app .sb .nwl > div + div { border-top:2px solid #ead7b0; }
 #app .sb .nwl > div > span:first-of-type, #app .sb .nwl > div > .ic + span { flex:1; min-width:0; } #app .sb .nwl small { flex:none; font-size:14px; font-weight:700; } #app .sb .nwl .ic { flex:none; }
+#app .nwl.pop { padding:2px 12px; } #app .nwl.pop > div { display:flex; align-items:center; gap:10px; padding:9px 0; } #app .nwl.pop > div + div { border-top:2px solid #ead7b0; } #app .nwl.pop > div > span { flex:1; min-width:0; } #app .nwl.pop small { flex:none; font-size:14px; font-weight:700; } #app .nwl.pop .ic { flex:none; }   /* v21.09：鈴鐺裡的村子近況小窗 */
 /* 交情 */
 #app .sb .tmr { display:flex; align-items:center; gap:8px; padding:8px 10px; margin-bottom:12px; }
 #app .sb .tmf { display:flex; flex-direction:column; align-items:center; gap:2px; width:52px; flex:none; } #app .sb .tmf .pimg { width:40px; height:40px; border:2px solid var(--ol); background:#cdbd9c; border-radius:0; }
@@ -2028,7 +2029,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app nav .dot { display:none !important; }
 #app .mnu { display:flex; flex-direction:column; gap:8px; padding:2px 2px 8px; }
 #app .mnu .mng { align-self:flex-start; font-size:13px; color:#fff; background:#8a5a3c; padding:2px 8px; border-radius:4px; }
-#app .mnu .mngr { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px; } #app .mnu .mngr.two { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+#app .mnu .mngr { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px; } #app .mnu .mngr.two { grid-template-columns:repeat(2, minmax(0, 1fr)); } #app .mnu .mngr.five { grid-template-columns:repeat(5, minmax(0, 1fr)); gap:6px; }   /* v21.09：「他」一排 5 顆 */
 #app .mnu .mnh { display:grid; grid-template-columns:1fr 1fr; gap:8px; } #app .mnu .mnh > div { display:flex; flex-direction:column; gap:8px; }
 #app .mnu .mnb { position:relative; height:84px; padding:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; font-size:14px; color:#3f2631; background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 3px 0 #a8949a; clip-path:none; filter:none; }
 #app .mnu .mnb b { font-weight:400; } #app .mnu .mnb:active { transform:translateY(2px); box-shadow:0 1px 0 #a8949a; }
