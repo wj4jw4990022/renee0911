@@ -1113,7 +1113,7 @@ const MB = {
   q:{ g:1, n:'委託', ic:'任務', tabs:[['quest', 'q', '可接的'], ['quest', 'run', '進行中'], ['quest', 'done', '已完成']] },
   sch:{ g:1, n:'排程', ic:'排程', tabs:[['quest', 'sch', '本月排程'], ['quest', 'pol', '方針']] },
   biz:{ g:1, n:'交際', ic:'互動', tabs:[['quest', 'biz', '跑業務'], ['quest', 'rv', '對手動向', () => !featOn('rv')], ['quest', 'ug', '地下門路', () => !(S.ugKnow || S.underworld)]] },
-  book:{ g:1, n:'案件簿', ic:'說明書', tabs:[['quest', 'book', '線索板'], ['quest', 'closed', '結案紀錄']] },
+  book:{ g:1, n:'案件簿', ic:'說明書', tabs:[['quest', 'book', '線索板'], ['quest', 'hid', '傳聞'], ['quest', 'closed', '結案紀錄']] },   // v21.02（一頁放完，開發者選甲）：傳聞搬到自己的分頁
   office:{ g:2, n:'事務所', ic:'事務所', tabs:[['office', 'fac9', '設施'], ['office', 'asst', '助理'], ['office', 'gens', '歷代', () => !featOn('gens')], ['office', 'news', '動態']] },
   fin:{ g:2, n:'財務', ic:'名聲', tabs:[['office', 'money', '收支'], ['office', 'fame', '名聲'], ['office', 'comp', '同業排名']] },
   ware:{ g:2, n:'倉庫', ic:'寶物', tabs:[['gear', 'mat', '素材'], ['gear', 'pot', '藥水'], ['gear', 'chest', '寶箱'], ['office', 'vault', '寶物庫']] },
@@ -1321,7 +1321,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
   else $('shS').innerHTML = inTabs ? '' : (SUBS[sheetT] || []).length > 1 ? SUBS[sheetT].map(([k, n]) => `<button role="tab" data-s="${k}" class="${SS(k) ? 'on' : ''}">${n}${sheetT === 'quest' && subDot[k] && !SS(k) ? '<i></i>' : ''}</button>`).join('') : '';
   $('shS').querySelectorAll('[data-s]').forEach(b => b.onclick = () => { sub[sheetT] = b.dataset.s; B.scrollTop = 0; renderSheet(); });
   if (sheetT === 'menu') $('shS').innerHTML = '';
-  if (mbK) { const T = MB[mbK].tabs; $('shS').innerHTML = T.filter(x => !(x[3] && x[3]())).length > 1 ? T.map(([t, s, n, hide], i) => hide && hide() ? '' : `<button role="tab" data-mt="${i}" class="${sheetT === t && SS(s) ? 'on' : ''}">${n}</button>`).join('') : '';   // v20.23：選單按鈕自己的分支
+  if (mbK) { const T = MB[mbK].tabs; $('shS').innerHTML = T.filter(x => !(x[3] && x[3]())).length > 1 ? T.map(([t, s, n, hide], i) => hide && hide() ? '' : `<button role="tab" data-mt="${i}" class="${sheetT === t && SS(s) ? 'on' : ''}">${n}${s === 'hid' && !(sheetT === 'quest' && SS('hid')) && typeof hidNew === 'function' && hidNew() ? '<i class="tnw">新</i>' : ''}</button>`).join('') : '';   // v20.23：選單按鈕自己的分支
     $('shS').querySelectorAll('[data-mt]').forEach(b => b.onclick = () => { const [t, s] = T[+b.dataset.mt]; sheetT = t; sub[t] = s; B.scrollTop = 0; renderSheet(); }); }
   let html = '';
   if (sheetT === 'hero' && false) html += heroCard(h) + `<div class="ptabs intabs">${SUBS.hero.map(([k, n]) => `<button role="tab" data-s="${k}" class="pb ptab${SS(k) ? ' on' : ''}">${IC({ state:'心情', mind:'個性', life:'生平', charm:'寶物', ppl:'人際', ledger:'人情帳', promise:'排程', gear:'戰力', album:'生平', care:'照顧', caravan:'商隊' }[k], 2)}<span>${n}</span></button>`).join('')}</div>`;
@@ -1378,6 +1378,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
   if (sheetT === 'quest' && SS('q')) html += typeof mIn !== 'undefined' && mIn ? `<div id="mIn" class="mIn"></div>` : questListView(h);   // v20.30：出發前直接在這頁打開   // v19.8（K4-2a）
   if (sheetT === 'quest' && SS('biz')) html += bizView(h);   // v19.9（K4-2c 甲）
   if (sheetT === 'quest' && SS('book')) html += clueView();
+  if (sheetT === 'quest' && SS('hid')) html += hidView();   // v21.02：傳聞自己一頁
   if (typeof tabs8 === 'function') html += tabs8(h);   // v20.25：選單補的新分支（tabs8.js）   // v19.9（K4-2d 甲：線索板）
   if (sheetT === 'menu') html += menuView();
   if (sheetT === 'agent') html += SS('cls') ? classView() : agentView();   // v19.9（經-4）

@@ -2286,3 +2286,6 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .bzgo { min-height:46px; margin:2px 0 6px; }
 #app .sb .bzpol2 { all:unset; display:block; width:fit-content; margin-left:auto; color:#8a5a3c; cursor:pointer; padding:2px 4px; }
 #app #shB .bzk .bzkn b { white-space:nowrap; font-size:15px!important; letter-spacing:-.5px; } #app .sb .bzk { gap:4px; padding:4px 4px; }
+#app #shS .tnw { font-style:normal; background:#d8402e; color:#fff; border-radius:6px; padding:0 4px; margin-left:3px; font-size:11px!important; vertical-align:2px; }
+#app #shS .tnw { display:inline-block; vertical-align:middle; line-height:15px; padding:0 3px; margin:-2px 0 0 4px; border-radius:4px; position:static; width:auto; height:auto; min-width:0; font-size:11px!important; color:#fff; overflow:visible; }
+#app #shB.sb > :last-child { margin-bottom:0; }

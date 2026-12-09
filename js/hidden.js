@@ -143,7 +143,7 @@ function hidMonth(){ const D = hidS(), h = H(); if (S.hidRM === S.day) return; S
 // NPC 說話時：有傳聞、說話的人對得上，就說傳聞（npctalk.js 呼叫）
 function hidClue(n){ if (!S.hidR) return null; const E = HID.find(x => x.id === S.hidR); if (!E) return null;
   const ok = E.who === 'v' ? n.role === 'villager' : n.role === E.who; if (!ok || !chance(.35)) return null;
-  const D = hidS(); if (!D[E.id]) D[E.id] = {}; if (!D[E.id].k) { D[E.id].k = S.day; D[E.id].by = n.name; if (!offline) ev('good', '傳聞', `${n.name}說了一件怪事，記在案件簿的線索板`); hidOpenBook(); }
+  const D = hidS(); if (!D[E.id]) D[E.id] = {}; if (!D[E.id].k) { D[E.id].k = S.day; D[E.id].by = n.name; if (!offline) ev('good', '傳聞', `${n.name}說了一件怪事，記在案件簿的「傳聞」`); hidOpenBook(); }
   return pick(E.clue); }
 // ---------- 條件對上就開演（一個月最多一件） ----------
 let hidLastHr = -1;
@@ -154,8 +154,8 @@ function hidTick(){ if (offline || !S || S.q || (typeof DR !== 'undefined' && DR
     S.hidM = S.day; D[E.id] = Object.assign(d, { seen:S.day }); ask('hid', E.text(h), E.opts, { id:E.id }, 2); return; } }
 // v20.61：案件簿原本第 48 個月才開，傳聞第 1 個月就有 → 第一次聽到傳聞（或遇到隱藏事件）就開
 function hidOpenBook(){ if (S.hidOpen) return; S.hidOpen = 1; if (offline || !S.featNew || (S.featOpen || []).includes(5)) return;
-  ev('good', '新功能', '選單開了新功能：案件簿・線索板');
-  if (typeof openPop === 'function' && !document.querySelector('#mBox.on, #thea')) openPop(`<div style="text-align:center"><b class="f22">✨ 案件簿・線索板</b><div class="f16" style="margin:10px 4px 4px;line-height:1.6">村子裡聽到的傳聞會記在這裡，還有發生的條件。收工前可以「提一句」，建議他今晚去哪裡。</div><div class="f14 mu">在右上角的選單裡</div></div>`, '新功能', '說明書'); }
+  ev('good', '新功能', '選單開了新功能：案件簿・傳聞');
+  if (typeof openPop === 'function' && !document.querySelector('#mBox.on, #thea')) openPop(`<div style="text-align:center"><b class="f22">✨ 案件簿・傳聞</b><div class="f16" style="margin:10px 4px 4px;line-height:1.6">村子裡聽到的傳聞會記在這裡，還有發生的條件。收工前可以「提一句」，建議他今晚去哪裡。</div><div class="f14 mu">在右上角的選單裡</div></div>`, '新功能', '說明書'); }
 function hidAnswer(i, d){ const E = HID.find(x => x.id === d.id); if (!E) return; const h = H(), D = hidS(); if (i < 0) i = E.opts.length - 1;
   let line = ''; try { line = E.res[i](h); } catch (e) { console.error(e); }
   D[E.id] = Object.assign(D[E.id] || {}, { done:S.day, pick:i }); if (S.hidR === E.id) S.hidR = null; hidOpenBook();
@@ -172,9 +172,13 @@ function hidTipOk(id){ const T = HID_TIP[id], D = hidS(), d = D[id]; return !!(T
 function hidTip(id){ const T = HID_TIP[id], h = H(); if (!hidTipOk(id)) return; S.hidTip = S.day;
   if (heeds()) { h.lzWant = { day:S.day, k:T[0] }; say(pick(HID_YES)); } else { say(HID_NO[T[0]] || '今天不想。'); adj('trust', -1); }
   renderAll(); }
-// ---------- 案件簿・線索板：村子裡的傳聞 ----------
+// ---------- 案件簿・傳聞（v21.02 自己一個分頁）：村子裡的傳聞 ----------
+// v21.02（一頁放完甲）：傳聞自己一個分頁、一頁 4 則（每則都有「提一句」按鈕時 5 則會超出）；有沒看過的新傳聞或剛解開的，分頁上出現「新」
+function hidSig(){ const D = hidS(); return HID.reduce((t, E) => t + (D[E.id] && D[E.id].k ? 1 : 0) + (D[E.id] && D[E.id].done ? 1 : 0), 0); }
+function hidNew(){ return !!S && hidSig() > (S.hidSeen || 0); }
 function hidView(){ const D = hidS(), L = HID.filter(E => D[E.id] && (D[E.id].k || D[E.id].done)); const n = HID.filter(E => D[E.id] && D[E.id].done).length;
-  return `<div class="pb ns hidb"><div class="hidh"><b>村子裡的傳聞</b><small>解開 ${n} / ${HID.length}</small></div>${L.length ? L.map(E => { const d = D[E.id];
-    return `<div class="hidr${d.done ? ' ok' : ''}"><b>${d.done ? esc(E.n) : '？？？'}</b><small>${d.done ? `你選了「${esc(E.opts[d.pick])}」` : `${esc(d.by || '有人')}說的；條件：${esc(E.hint)}`}</small>${!d.done && HID_TIP[E.id] ? (hidTipOk(E.id) ? `<button class="pb hidtip" onclick="hidTip('${E.id}')">今晚提一句：「${HID_TIP[E.id][1]}」</button>` : `<small class="hidtn">${S.hidTip === S.day ? '今天已經提過了' : '他今晚已經有安排了，明天收工前再提'}</small>`) : ''}</div>`; }).join('') : '<div class="hidr"><small>還沒聽到什麼傳聞。多在村子裡走走，聽大家說話</small></div>'}</div>`; }
+  S.hidSeen = hidSig(); const [LP, bar] = typeof pager === 'function' ? pager('hid', L, 4) : [L, ''];
+  return `<div class="pb ns hidb"><div class="hidh"><b>村子裡的傳聞</b><small>解開 ${n} / ${HID.length}</small></div>${L.length ? LP.map(E => { const d = D[E.id];
+    return `<div class="hidr${d.done ? ' ok' : ''}"><b>${d.done ? esc(E.n) : '？？？'}</b><small>${d.done ? `你選了「${esc(E.opts[d.pick])}」` : `${esc(d.by || '有人')}說的；條件：${esc(E.hint)}`}</small>${!d.done && HID_TIP[E.id] ? (hidTipOk(E.id) ? `<button class="pb hidtip" onclick="hidTip('${E.id}')">今晚提一句：「${HID_TIP[E.id][1]}」</button>` : `<small class="hidtn">${S.hidTip === S.day ? '今天已經提過了' : '他今晚已經有安排了，明天收工前再提'}</small>`) : ''}</div>`; }).join('') : '<div class="hidr"><small>還沒聽到什麼傳聞。多在村子裡走走，聽大家說話</small></div>'}${bar}</div>`; }
 
 QH.hid = hidAnswer;
