@@ -2369,3 +2369,6 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .sgp { margin-bottom:8px; } #app .sb .sli { min-height:40px; } #app .sb .ssec { margin:2px 2px 4px; } #app .sb .sreset { height:40px; margin-bottom:4px; } #app .sb .stFoot { margin:6px 0 0; }
 #app .sb .smv { display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; padding-bottom:4px; margin-bottom:0; } #app .sb .smv > small { flex-basis:100%; } #app #shB .smv > small { font-size:12px !important; line-height:1.3; }
 #app .sb .smv textarea { flex:1; min-width:0; margin:0; height:48px; padding:4px 6px; } #app .sb .smv .sseg { flex:none; }
+/* v21.02 年表一頁放完：一筆一行（歲數在左）＋翻頁 */
+#app .sb .tline2 .te { display:flex; align-items:center; gap:8px; padding-bottom:6px; } #app .sb .tline2 .te .dot2 { top:50%; margin-top:-7px; }
+#app .sb .tline2 .te .ag { flex:none; width:42px; } #app .sb .tline2 .te .tx { flex:1; margin:0; padding:4px 10px; line-height:1.35; }

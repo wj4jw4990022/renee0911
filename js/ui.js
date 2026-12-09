@@ -1472,7 +1472,8 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
     const LF = [['all', '', null], ['glory', '名聲', '#f2c14e'], ['hurt', '生病', '#ff7b7b'], ['love', '戀人', '#e88aa8'], ['gain', '金幣', '#6fcf97']], lf = S.lifeF || 'all', lc = (LF.find(x => x[0] === lf) || [])[2];
     html += `<div class="lflt">${LF.map(([k, ic]) => `<button class="pb${lf === k ? ' g' : ''}" data-lf="${k}">${ic ? IC(ic, 2) : '<b class="f16">全</b>'}</button>`).join('')}</div>`;
     const logs = [...h.log].reverse().filter(e => !lc || lifeColor(e.t) === lc);
-    html += logs.length ? `<div class="pb ofc tline">${logs.map(e => `<div class="te"><span class="dot2" style="background:${lifeColor(e.t)}"></span><div class="ag">${Math.floor(e.age)} 歲</div><div class="tx">${esc(e.t)}</div></div>`).join('')}</div>` : `<div class="k">${lc ? '這一類還沒有發生過' : '還沒有發生值得記下的事'}</div>`;
+    const [lpg, lbar] = pager('life', logs, 5);   // v21.02（一頁放完②）：年表一頁 5 筆，多了左右翻
+    html += logs.length ? `<div class="pb ofc tline tline2">${lpg.map(e => `<div class="te"><span class="dot2" style="background:${lifeColor(e.t)}"></span><div class="ag">${Math.floor(e.age)} 歲</div><div class="tx">${esc(e.t)}</div></div>`).join('')}</div>${lbar}` : `<div class="k">${lc ? '這一類還沒有發生過' : '還沒有發生值得記下的事'}</div>`;
   }
   if (lifeIs('own')) { const bs = (h.buys || []).slice(-20).reverse();   // v17.59：從花錢頁搬來
     html += `<div class="k" style="font-size:12px;margin:4px 0 8px">${pron(h)}會用自己的錢買裝備、藥水、看病、進修，買多少看${pron(h)}的人生目標（${GOALS[h.goal].n}）。${pron(h)}的錢包：${fmt(h.wallet)} 金</div>`;
@@ -1571,7 +1572,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
   B.querySelectorAll('[data-lt]').forEach(b => b.onclick = () => { S.lifeT = b.dataset.lt; renderSheet(); });
   if (typeof lifeBind === 'function') lifeBind(B);
   B.querySelectorAll('[data-ps]').forEach(b => b.onclick = () => { sub.hero = b.dataset.ps; B.scrollTop = 0; renderSheet(); });
-  B.querySelectorAll('[data-lf]').forEach(b => b.onclick = () => { S.lifeF = b.dataset.lf; renderSheet(); });
+  B.querySelectorAll('[data-lf]').forEach(b => b.onclick = () => { S.lifeF = b.dataset.lf; if (typeof PG !== 'undefined') PG.life = 0; renderSheet(); });
   B.querySelectorAll('[data-cv]').forEach(b => b.onclick = () => cvBuy(b.dataset.cv, +b.dataset.cp));
   B.querySelectorAll('[data-tf]').forEach(b => b.onclick = () => { S.takeF = b.dataset.tf; renderSheet(); });
   B.querySelectorAll('[data-qs]').forEach(b => b.onclick = () => { const v = b.dataset.qs;
