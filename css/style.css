@@ -2305,3 +2305,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .ash2 button { padding:2px 10px; background:#fde8cf; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; filter:none; }
 #app .sb .assr { all:unset; display:flex; justify-content:space-between; gap:8px; padding:5px 2px; border-bottom:2px dashed #e2d3b5; cursor:pointer; } #app .sb .assr:last-child { border-bottom:0; } #app .sb .assr span { color:#8a5a3c; }
 #app .sb .asn { display:block; padding-top:4px; }
+/* v21.02 一頁放完：名聲 甲 */
+#app .sb .fmc2 { padding:8px 10px; gap:4px; align-items:stretch; }
+#app .sb .fmh { display:flex; align-items:baseline; gap:10px; } #app .sb .fmh b { font-weight:normal; } #app .sb .fmh small { margin-left:auto; font-size:12px; }
+#app .sb .fmex { color:#b03a28!important; }
