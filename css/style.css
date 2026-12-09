@@ -2478,3 +2478,4 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .rvlg { width:100%; display:flex; align-items:center; gap:8px; text-align:left; } #app .sb .rvlg > div { flex:1; min-width:0; display:flex; flex-direction:column; }
 #app .sb .vtg { grid-template-columns:repeat(7, minmax(0, 1fr)); gap:5px; } #app .sb .vtg > * { width:100% !important; min-width:0; aspect-ratio:1 / 1; height:auto !important; } #app .sb .vsh { margin-bottom:4px; }
 #app .sb .mcats { flex-wrap:nowrap; gap:5px; } #app .sb .mcats button { flex:1 1 auto; min-width:0; padding:3px 4px; white-space:nowrap; }   /* v21.10（12/9 甲）：素材分類排成一排 */
+#app .sb .qs3 .qtm { margin-left:6px; }

@@ -90,12 +90,10 @@ function questListView(h){ if (typeof tmSweep === 'function') tmSweep(); cellTag
     const loc = (ag ? '事務所・' : '') + (Z ? (o.cell != null ? CELL_N[o.z][o.cell] : Z.n) : '村子'), tt = tk === 'timed' ? `限時 ${Math.max(1, o.days || 1)} 月` : tk === 'open' ? '不限時' : `約 ${Math.max(1, o.days || 1)} 月`;
     return `<button class="pb ns qk qs2 qs3${hard ? ' hard' : ''}" ${ag ? `data-ag="${o.id}"` : `data-o="${o.id}"`}>${want.includes(o.id) ? `<span class="qkw">${esc(h.name)}想接</span>` : ''}
       <div class="qsh2"><span class="qsi">${qIcon(o, ag)}</span><div><b>${esc((o.n || '').replace(/^[^：]*：/, hard && !/^強敵/.test(o.n || '') ? '強敵：' : ''))}</b><small>${esc(loc)}</small></div></div>
-      <div class="qsf qsf2"><b class="qkw2 d${d ? d.i : 'n'}">${d ? ['打得贏', '有點風險', '很危險'][d.i] : '不用打'}</b><span class="qmy">・你分到 <b>${fmt(Math.round(ag ? o.gold || 0 : (o.reward || o.gold || 0) * (o.biz ? .7 : .5)))} 金</b></span></div>
-      <div class="qsd f14 mu">${tt}${o.D ? `・建議 ${fmt(Math.round(o.D))}・${esc(h.name)} ${fmt(Math.round(power(h)))}` : ''}${ag ? '' : `・總報酬 ${rw}`}</div></button>`; };   // v21.07（評語 12，草圖 B）：第一行先講安不安全、你拿多少，細節放第二行
+      <div class="qsf qsf2"><b class="qkw2 d${d ? d.i : 'n'}">${d ? ['打得贏', '有點風險', '很危險'][d.i] : '不用打'}</b><span class="qmy">・<b>${fmt(Math.round(ag ? o.gold || 0 : (o.reward || o.gold || 0) * (o.biz ? .7 : .5)))} 金</b></span>${tk === 'timed' ? `<b class="qkw2 d2 qtm">${tt}</b>` : ''}</div></button>`; };   // v21.10（開發者 12/9「委託頁的任務文字介紹太多了」，草圖 H 甲）：兩行就好，細節點開看；限時才多一個紅牌子   // v21.07（評語 12，草圖 B）：第一行先講安不安全、你拿多少，細節放第二行
   if (QPZ && !S.offers.some(o => o.post === QPZ)) QPZ = 0;
   const [pg, bar] = pager('qlist', all, 4);   /* v21.10（12/9 依建議）：一頁 4 張，下面的素材收購才看得到 */   // v21.02（開發者 12/9 選甲）：一張一行、一頁 5 張翻頁
   return `<div class="smz qpz"><button class="pb ns${QPZ ? '' : ' g'}" data-pz="0">公會</button>${[...Array(Math.min(6, topZ()) + 1).keys()].slice(1).map(z => { const on = S.offers.some(o => o.post === z); return `<button class="pb ns${QPZ === z ? ' g' : ''}" data-pz="${z}"${on ? '' : ' disabled'}>${OUTPOST_N[z]}</button>`; }).join('')}</div>
-    <small class="mu qnote">每月換新・你幫接五五分・${esc(h.name)}自己接事務所拿三成五</small>
     <div class="qkg qkg3">${pg.map(card).join('') || '<div class="pb ofc f14 mu" style="text-align:center">目前沒有委託</div>'}</div>${bar}${typeof matReqView === 'function' ? matReqView(h, 1) : ''}`; }
 let QPZ = 0;   // v19.16：委託頁看哪塊板（0＝公會）
 const OUTPOST_N = ['', '獵人小屋', '綠洲營地', '礦工營地', '小漁港', '山屋', '前線堡壘'];
