@@ -129,7 +129,7 @@ function procView(h){ const top = Math.min(6, topZ()), ks = []; for (let z = 0; 
         : `<div class="f14 mu" style="text-align:center">倉庫裡沒有湊滿 3 個的${t === 'p' ? '礦石、硬木' : '皮布'}</div>`}</div>`; };
   const ch = typeof npc === 'function' && npc('chen');
   o += card('p', ch ? `<span class="prf">${pimg(ch)}</span>` : IC('鐵匠', 2), '老陳・熔礦') + card('l', IC('布衣', 2), '裁縫店・做皮布');
-  o += `<div class="pb ns ofc prauto prauto2"><span><b>助理自動加工</b><small class="mu">・滿 3 個就搬去做</small></span><button class="pb ns" disabled>關</button></div>`;
+  // v21.13（開發者 12/9「沒開放的功能就先隱藏不顯示，不然會誤導玩家」）：助理自動加工還沒做，先不顯示
   return o; }
 function smithBtn(c){ const h = H(), [a, b, x] = c.split('_');
   if (a === 't') SM.tab = b; else if (a === 's') { SM.sl = b; SM.add = null; } else if (a === 'z') { SM.z = +b; SM.add = null; } else if (a === 'f') SM.fs = b; else if (a === 'c') SM.scr = +b;

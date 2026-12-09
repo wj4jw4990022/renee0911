@@ -2526,3 +2526,4 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .fgm span { width:52px; height:52px; background:#fffdf7 !important; } #app .fgm span img { width:44px; height:44px; image-rendering:pixelated; display:block; }
 #app .fgbtn { display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; min-height:60px; font-size:22px; font-weight:700; line-height:1.1; margin-top:4px; }
 #app .fgbtn small { font-size:13px; font-weight:400; } #app .fgbtn:disabled { opacity:.6; }
+#app .sb .hf4.one { grid-template-columns:1fr; }   /* v21.13 只剩一顆（約朋友來還沒做，先藏） */
