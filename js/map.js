@@ -3015,6 +3015,7 @@ function scnMake(h){
   if (o.boss || o.boss2) s.sx = x1 - 70;   // v17.11：魔王在區域盡頭
   if (t === 'rescue') s.sx = Math.min(s.sx, x1 - 56 - (monHalf(s.mob) + 13) - 48);   // v18.50（12/1 21:11 開發者截圖「檢查bug」）：勇者守在人質前面（sx+56），怪從前面來；原本離區域右邊太近時，怪被擋在邊界、疊在勇者身上
   s.prop = o.ag === 'harvest' || /田|農/.test(o.n) ? 'field' : /遺跡|調查|偵察/.test(o.n) ? 'ruins' : /沉船/.test(o.n) ? 'wreck' : /礦/.test(o.n) ? 'mine' : null;
+  if (s.prop === 'field' && z === 0) { s.farm = 1; if (t === 'guard') { s.sx = x0 + 4; } }   // v21.13（開發者 12/9「應該是安全區的那一個才是農田」→ 甲）：草原的田就是門口安全區那片；守田時他站在安全區邊上擋，怪走到邊線就算在啃（不進安全區）；野外不另外畫田
   return s;
 }
 // 進度：照時間走；會失敗的最多做到七成
@@ -3108,7 +3109,7 @@ function stageGoal(s, h, o){ const L = o.lv; if (!L || !L.mx) return null; const
   if (fx && fx.kill) return [h.x, h.y, 0];
   const fight = () => [tg.x + (h.x > tg.x ? 1 : -1) * gap, tg.y + 4, 1];
   if (s.t === 'rescue') { if (!L.ph) return [s.vic ? s.vic[0] - dir * 12 : h.x, s.sy + 4, 0]; if (tg) return fight(); return [L.ax - dir * 12, s.sy + 4, 0]; }
-  if (s.t === 'guard') { if (tg && Math.abs(tg.x - h.x) < 140) return fight(); return [s.sx + (L.crop != null ? 24 : 0), s.sy + 4, 0]; }
+  if (s.t === 'guard') { if (tg && Math.abs(tg.x - h.x) < 140) return fight(); return [s.sx + (s.farm ? -34 : L.crop != null ? 24 : 0), s.sy + 4, 0]; }   // 草原守田：他站在安全區裡、農田旁邊等，怪到邊線再迎上去
   if (s.t === 'search' || s.t === 'probe') { const p = (L.sp || []).find(q => !q.d);
     if (tg && (!p || (L.mt && L.mt[tg.fi] != null ? L.mt[tg.fi] < p.t : (tg.x - p.x) * dir < 0) || Math.abs(tg.x - h.x) < gap + 16)) return fight(); if (p) return [p.x, s.sy + 4, 0]; return [h.x, h.y, 0]; }
   if (tg) return fight(); return null; }
@@ -3116,7 +3117,7 @@ function stageGoal(s, h, o){ const L = o.lv; if (!L || !L.mx) return null; const
 function stageDraw(s, now){ const h = H(), o = h && h.mission, L = o && o.lv; if (!L) return;
   const bar = (x, y, v, hurt) => { x = Math.round(x); y = Math.round(y); pR2(x - 12, y - 1, 24, 5, '#3f2631'); pR2(x - 10, y + 1, 20, 1, '#2a2430'); pR2(x - 10, y + 1, Math.round(20 * clamp(v / 100, 0, 1)), 1, hurt ? '#ffffff' : v > 50 ? '#8bd450' : v > 25 ? '#f0c040' : '#e05050'); };
   const lab = (t, x, y) => { ctx.font = fz(8) + 'px Cubic11, sans-serif'; const w = ctx.measureText(t).width; ctx.fillStyle = '#3f2631'; ctx.fillText(t, Math.round(x - w / 2) + 1, Math.round(y) + 1); ctx.fillStyle = '#fff7e0'; ctx.fillText(t, Math.round(x - w / 2), Math.round(y)); };
-  if (s.t === 'guard' && L.crop != null) { const y = V_ROAD - 34; bar(s.sx, y, L.crop, s.cHurt && now - s.cHurt < 200 && Math.floor(now / 100) % 2); { ctx.font = fz(8) + 'px Cubic11, sans-serif'; const t = '收成 ' + Math.round(L.crop) + '%'; lab(t, s.sx - 12 + ctx.measureText(t).width / 2, y - 3); } }   // 字從收成條左邊開始，靠畫面邊也不會被切掉
+  if (s.t === 'guard' && L.crop != null) { const y = V_ROAD - 34, bx = s.cropX || s.sx; bar(bx, y, L.crop, s.cHurt && now - s.cHurt < 200 && Math.floor(now / 100) % 2); { ctx.font = fz(8) + 'px Cubic11, sans-serif'; const t = '收成 ' + Math.round(L.crop) + '%'; lab(t, bx - 12 + ctx.measureText(t).width / 2, y - 3); } }   // 字從收成條左邊開始，靠畫面邊也不會被切掉
   if (L.vhp != null && !L.done) { const hurt = s.vHurt && now - s.vHurt < 200 && Math.floor(now / 100) % 2;
     if (s.t === 'escort' && s.cart) bar(s.cart[0], s.cart[1] - 30, L.vhp, hurt); else if (s.t === 'rescue' && s.vic && L.ph) bar(s.vic[0], s.vic[1] - 26, L.vhp, hurt); }
   if (s.rum) for (let i = 0; i < 4; i++) { const k = (now / 90 + i * 7) % 10; pR2(Math.round(h.x + (i - 1.5) * 5 + Math.sin(now / 120 + i) * 2), Math.round(h.y - 2 - k), 1, 1, s.t === 'probe' ? '#9fd0ff' : '#d8c08a'); }
@@ -3207,8 +3208,8 @@ function scnFlag(x, y, c, now){ const w = Math.floor(now / 400) % 2; pR2(x - 1, 
 function drawScene(now, view){
   try {
     const s = SCN; if (!s || s.off || ZONES[s.z].map !== view) return;
-    if (s.prop && s.z <= 2 && ART.wild && (s.prop === 'field' || s.prop === 'ruins')) drawRideSpr(ctx, s.prop === 'field' ? 'field' : 'pillar', s.sx, V_ROAD - 2, false);   // v17.40：新風格
-    else if (s.prop) drawBld(ctx, s.prop, s.sx - 22, V_ROAD - 31, 44, 30, 'day');   // 田、遺跡等放在路邊，不擋路
+    if (s.prop && !s.farm && s.z <= 2 && ART.wild && (s.prop === 'field' || s.prop === 'ruins')) drawRideSpr(ctx, s.prop === 'field' ? 'field' : 'pillar', s.sx, V_ROAD - 2, false);   // v17.40：新風格
+    else if (s.prop && !s.farm) drawBld(ctx, s.prop, s.sx - 22, V_ROAD - 31, 44, 30, 'day');   // 田、遺跡等放在路邊，不擋路
     if (s.work) { const h0 = H(); s.pts.forEach((p, i) => { const [x, y] = [Math.round(p[0]), Math.round(p[1])];   // v17.90：藥草／稻子
         if (s.work === 'herb') { if (i < s.found) return; pR2(x, y - 4, 1, 4, '#25956a'); pR2(x - 1, y - 3, 1, 1, '#43e1b3'); pR2(x + 1, y - 4, 1, 1, '#43e1b3'); pR2(x, y - 5, 1, 1, '#f078c8'); }
         else if (i < s.found) { pR2(x - 2, y - 8, 5, 8, '#3f2631'); pR2(x - 1, y - 7, 3, 6, '#e8c45a'); pR2(x - 1, y - 4, 3, 1, '#8a5a3a'); }
