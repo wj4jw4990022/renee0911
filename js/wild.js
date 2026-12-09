@@ -63,7 +63,8 @@ function layWay(h){ const Lh = layY(h.y), zt = routeOf(h.tx), zh = routeOf(h.x);
     if (onV && Math.abs(h.y - h.ty) > 1.5 && Math.abs(h.x - h.tx) > 3) { const sy = clamp(h.ty, WY0 + Lh * DH, WY1 + Lh * DH); if (Math.abs(sy - h.y) > 1.5) return [h.x, sy]; }   // v21.02（開發者 12/9「還是一樣卡住，檢查是不是繩索的關係」）：要回村子時目標高度在路面外，站到路面邊就等於站好了；原本一直把目標設在腳下 → 卡在繩子頂端不動
     return null; }
   const down = Lt > Lh, c = down ? Lh : Lh - 1, vx = VINEX(zh, c);
-  if (Math.abs(h.x - vx) > 1.5) return [vx, clamp(h.y, WY0 + Lh * DH, WY1 + Lh * DH)];
+  if (Math.abs(h.x - vx) > 1.5) { const sy = clamp(h.y, WY0 + Lh * DH, WY1 + Lh * DH); if (Math.abs(sy - h.y) > 1.5) return [h.x, sy];   /* v21.04（開發者 12/9「勇者爬繩索，出現斜著移動」）：連爬好幾層時，還沒踩到這層路面就被算成到了、斜著走向下一條繩子 → 先直直爬到路面 */
+    return [vx, sy]; }
   return [vx, down ? WY0 + (c + 1) * DH + 2 : WY1 + c * DH - 2]; }
 // 這格的怪照比例出（入口弱六成普通四成……最深處偏強三成強敵七成）
 function cellSpecies(z, ph){ const c = cellOf(z), mix = CELL_MIX[c], x = Math.random(); let want = 0, acc = 0; for (let i = 0; i < 4; i++) { acc += mix[i]; if (x < acc) { want = i; break; } }
@@ -300,7 +301,8 @@ function drawUnder(z, now, L, R){ if (z === 3) mineArt(); if (z === 6) demonArt(
     if (T && T.mine) mineWall(z, c, x0, x1, yA, yB, .13 * c, now); else if (T && T.sea) coastWall(z, c, x0, x1, yA, yB, .13 * c); else if (T && T.snow) snowWall(z, c, x0, x1, yA, yB, .13 * c); else if (T && T.demon) demonWall(z, c, x0, x1, yA, yB, .13 * c, now); else if (T) for (let k = 1; k < 3; k++) { ctx.fillStyle = monMix(T.wall[k], '#000000', .13 * c); for (let x = x0; x < x1 + 14; x += 4) ctx.fillRect(x, Math.round(yA + 8 + k * 9 + Math.sin(x / 23 + k) * 2), 4, 4); }   // 荒地：橫的岩層
     for (let i = 0; i < (T && (T.mine || T.sea || T.snow || T.demon) ? 0 : (x1 - x0) / 7); i++) { const x = x0 + rnd(i * 3 + c) * (x1 - x0 + 10), y = yA + 16 + rnd(i * 5 + c * 7) * Math.max(4, yB - yA - 20); ctx.fillStyle = monMix(col, '#000000', .15); ctx.fillRect(Math.round(x), Math.round(y), 3, 1); }   // 土裡的小點
     if (!T) { ctx.fillStyle = '#60422c'; } for (let i = 0; i < (T ? 0 : (x1 - x0) / 55); i++) { const x = Math.round(x0 + 4 + rnd(i * 11 + c) * (x1 - x0 - 8)); for (let k = 0; k < 12; k++) ctx.fillRect(x + Math.round((rnd(i + k) - .5) * 2 * (k / 12)), yA + 14 + k, 1, 1); }   // 樹根
-    const LK = WLAY[z] && WLAY[z][c], TS = LK ? LK[0] : (WTREE[z] || WTREE[1]), stp = LK ? LK[1] : c < 2 ? 12 : 16; for (let x = x0 - 4, i = 0; x < x1 + 14; x += stp, i++) { const t = wDark(TS[Math.floor(rnd(i * 7 + c * 13) * TS.length)], .18 * c + .15); ctx.drawImage(t, Math.round(x), (T ? gl(c) - 1 : yB) - t.height); }   // 後面一排樹（越深越暗）
+    const LK = WLAY[z] && WLAY[z][c], TS = LK ? LK[0] : (WTREE[z] || WTREE[1]), stp = LK ? LK[1] : c < 2 ? 12 : 16; for (let x = x0 - 4, i = 0; x < x1 + 14; x += stp, i++) { const t = wDark(TS[Math.floor(rnd(i * 7 + c * 13) * TS.length)], .18 * c + .15); ctx.drawImage(t, Math.round(x), WROAD() + c * DH + 1 - t.height); }   // 後面（v21.04：底部貼這層道路的後緣，跟第一層一樣）
+    { const pc = monMix(T ? T.path : '#96c46e', '#000000', .14 * c), yr = WROAD() + c * DH; ctx.fillStyle = pc; ctx.fillRect(x0, yr, x1 - x0 + 14, gl(c) - 2 - yr); ctx.fillStyle = monMix(pc, '#3f2631', .18); ctx.fillRect(x0, yr, x1 - x0 + 14, 1); }   // v21.04（開發者 12/9「第一層以外的怪物都不站在平面上，都高於平面」）：下面幾層也鋪一條路（跟第一層一樣，越深越暗），他和怪走在路上一排樹（越深越暗）
     if (T && T.mine && c < 3) { const mc = wDark('mcart', .12 * c); ctx.drawImage(mc, Math.round(x0 + 150 + c * 140), gl(c) - mc.height); }   // 坑道裡停一台礦車
     if (T) themeFloor(T, x0, x1 + 14, gl(c) - 2, .14 * c + .1); else { const tt = wDark('sT', .14 * c + .1); for (let x = x0; x < x1 + 14; x += 16) ctx.drawImage(tt, x, gl(c) - 2, Math.min(16, x1 + 14 - x), 16); }   // 腳下的土塊（有自己顏色的地區照地區畫）
     ctx.fillStyle = WC.ol; ctx.fillRect(x0, gl(c) + 14, x1 - x0 + 14, 2); }   // 土塊下緣（下一層的天花板邊）
