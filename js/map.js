@@ -3051,7 +3051,7 @@ function scnTick(dt, now){
       else if (s.t !== 'search' && run && s.kills + alive.length < s.total && alive.length < cap && (s.kills < want || (alive.length === 0 && s.t !== 'escort')) && !(s.t === 'rescue' && s.phase) && now - (s.spT || 0) > 700) { scnSpawn(s, h, now); s.spT = now; }
     }
     // 站位：勇者兩側各排一列，最靠近的那隻走到勇者面前，後面的每隻再隔 24 排隊，不會疊在一起
-    if (s.t !== 'boss') [-1, 1].forEach(d => { s.mobs.filter(m => !m.kt && !m.fl && (m.x >= hx ? 1 : -1) === d).sort((a, b) => Math.abs(a.x - hx) - Math.abs(b.x - hx)).forEach((m, k) => {
+    if (s.t !== 'boss') [-1, 1].forEach(d => { s.mobs.filter(m => !m.kt && !m.fl && (m.x >= hx ? 1 : -1) === d).sort((a, b) => (L ? (b.fi === L.fi) - (a.fi === L.fi) : 0) || Math.abs(a.x - hx) - Math.abs(b.x - hx)).forEach((m, k) => {   // v21.02（開發者 12/9「救出迷路的小孩 這個任務有 BUG」）：正在打的那隻排最前面；原本照遠近，排第二的先擠到面前，正在打的被排到後面走不過來，整天打倒 0 隻
       const w = clamp(hx + d * (gap + 24 * k), s.R[0] + 8, s.R[2] - 8), dx = w - m.x, sp = (now - (m.born || 0) < 2500 ? 16 : 10) * (run ? sdt : 0);
       m.vx = Math.abs(dx) > .6 ? Math.sign(dx) : 0; if (m.vx) m.x += Math.sign(dx) * Math.min(Math.abs(dx), sp); }); });
     // 鎖定最近的一隻
