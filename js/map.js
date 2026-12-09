@@ -688,13 +688,14 @@ function ambFx(h, now){ const L = h && h.leg; if (!L || L.enc !== 'mon' || !L.en
   let fx = AMB.get(L); if (!fx) { fx = { t, tg:{ x:L.ex, y:L.ey - 4 }, kill:1, hurt:0, amb:1 }; AMB.set(L, fx); } return fx; }
 const heroFx = (h, now) => hfxOn(h, now) || scnFxOn(h, now) || ambFx(h, now);
 // v20.74（開發者 12/7「第二層打開後第一層就沒怪了；每一層都要有怪，不管有沒有開放」）：真的會打的怪只在他現在那層；其他層（有沒有開都一樣）站幾隻這層的怪，原地晃，不會打
-const AMB_ROW = [['a', 'c', 'a'], ['a', 'c', 'b'], ['c', 'b', 'd'], ['b', 'd', 'e']];
+const AMB_ROW = [[0, 0, 0], [1, 0, 1], [2, 1, 2], [3, 2, 3]];   // v21.04（任-2 乙）：沒在打的層擺的怪＝那層主要的怪兩隻＋上一層一隻（照強弱）
+const ambKey = (z, t) => { const i = MON2[z].findIndex(r => r[1] === ['弱', '普通', '偏強', '強敵'][t]), j = i >= 0 ? MON_NAMES[z].indexOf(MON2[z][i][0]) : t; return 'acbd'[j >= 0 ? j : t]; };
 function ambMons(now){ if (!S || offline) return; const hw = 180 / cam.z, L = cam.x - hw - 40, R = cam.x + hw + 40;
   for (let z = 0; z < ZONES.length; z++) { const r = ZONES[z].rect0; if (!r || r[2] < L || r[0] > R || (SCN && !SCN.off && SCN.z === z)) continue; const live = zoneOpen(z) ? cellOf(z) : -1;
     AMB_ROW.forEach((K, c) => { if (c === live) return; const y = WY1 + c * DH - 1;
       const a = c === 0 ? (typeof safeEnd === 'function' ? Math.max(r[0] + 14, safeEnd(z) + 34) : r[0] + 120) : r[0] + 24, b = c === 0 && [0, 1, 2, 4, 5].includes(z) && typeof VINEX === 'function' ? VINEX(z, 0) - 26 : r[2] - 14 - (z === 2 || z === 6 ? 56 : 0);
       K.forEach((k, i) => { const sw = Math.sin(now / 2400 + i * 1.7 + c + z), x = Math.round(a + (b - a) * (i + .5) / K.length + (c % 2 ? 14 : 0) + sw * 6), f = Math.floor(now / 240 + i + c) % 4;
-        drawMonster(ctx, 'z' + z + k, x, y, 'idle', f, false, Math.cos(now / 2400 + i * 1.7 + c + z) < 0, i + c * 3); }); }); } }
+        drawMonster(ctx, 'z' + z + ambKey(z, k), x, y, 'idle', f, false, Math.cos(now / 2400 + i * 1.7 + c + z) < 0, i + c * 3); }); }); } }
 function drawMons(now, view){
   const h = H(), tg = h && h.act === 'hunt' ? h.target : null, fx = hfxOn(h, now), dt = Math.min(.1, (now - (MON_T || now)) / 1000);
   if (view === 'wild') MON_T = now;
@@ -754,6 +755,11 @@ function drawThings(now, view){
     const seen = ELS.e === e, p = seen ? (now - ELS.t) / 1000 : 0, left = seen ? h.x < e.x : true, ox = seen ? (left ? -1 : 1) * Math.round(Math.min(1, p / .5) * 4) : 0, hop = seen && ((p > .08 && p < .2) || (p > .3 && p < .42)) ? -1 : 0;
     ctx.fillStyle = `rgba(242,193,78,${a})`; ctx.beginPath(); ctx.ellipse(e.x + ox, e.y + 4, monHalf(zoneMon(e.z)) + 4, 5, 0, 0, 7); ctx.fill(); drawMonster(ctx, lvType(e.z, 3), e.x + ox, e.y + 4 + hop, 'idle', Math.floor(now / 200) % 4, true, left);
     if (seen && p < 1.8) emoAt('驚訝', e.x + ox, e.y + 4 - monH(zoneMon(e.z)) - 2, now - ELS.t); }
+  for (let gz = 0; gz < 6; gz++) { if (!gateOn(gz) || ZONES[gz].map !== view || (ELX && ELX.e.gate && ELX.e.z === gz)) continue;   // v21.04 守門（草圖 12/9）
+    const gx = gateX(gz), gy = monGY(gz), t = lvType(gz, 3), a = .35 + Math.sin(now / 260) * .15, hm = monH(zoneMon(gz));
+    ctx.fillStyle = `rgba(242,193,78,${a})`; ctx.beginPath(); ctx.ellipse(gx, gy + 4, monHalf(t) + 4, 5, 0, 0, 7); ctx.fill(); drawMonster(ctx, t, gx, gy + 4, 'idle', Math.floor(now / 200) % 4, true, true);
+    const ty = Math.round(gy + 4 - hm - 15); ctx.fillStyle = '#3f2631'; ctx.fillRect(gx - 12, ty, 24, 12); ctx.fillStyle = '#f3cf5a'; ctx.fillRect(gx - 11, ty + 1, 22, 10);
+    ctx.fillStyle = '#3f2631'; ctx.font = '10px Cubic11, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('守門', gx, ty + 6.5); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }
   if (ELX && ZONES[ELX.e.z].map === view) { const X = ELX, e = X.e, left = h.x < e.x, d = left ? 1 : -1, fx = hfxOn(h, now, 2); let kind = 'idle', f = Math.floor(now / 200) % 4, dx = 0, a = 1;
     if (fx && fx.tg === e) { const p = Math.max(0, now - fx.t) / 1000;
       if (fx.kill) { if (p > .3 && p < .75) { kind = 'hurt'; f = Math.floor(p * 12) % 2; dx = d * 2; } else if (p >= .75) { kind = 'down'; dx = d * 3; a = Math.max(0, 1 - (p - .75) / .9); } }   // 打贏：比雜魚多閃一下、倒得慢一點
@@ -916,13 +922,14 @@ function mapClick(x, y){
   }
   const mt = S.mt || {};
   if (mt.caravan && Math.hypot(x - CARX, y - 144) < 18) return openCaravan();
+  for (let gz = 0; gz < 6; gz++) if (gateOn(gz) && ZONES[gz].map === view && Math.abs(x - gateX(gz)) < 16 && Math.abs(y - monGY(gz)) < 22) return gatePop(gz);   // v21.04：點守門
   if (mt.elite && ZONES[mt.elite.z].map === view && Math.hypot(x - mt.elite.x, y - mt.elite.y) < 16) return toast(`${ELITE_N[mt.elite.z]}：在${ZONES[mt.elite.z].n}打怪時可能遇上，打贏有大獎，打輸可能重傷`);
   if (mt.lost && ZONES[mt.lost.z].map === view && Math.hypot(x - mt.lost.x, y - mt.lost.y) < 14) return toast(`迷路的旅人：讓${h.name}去${ZONES[mt.lost.z].n}打怪就有機會找到他`);
   if ((mt.chests || []).some(c => ZONES[c.z].map === view && Math.hypot(x - c.x, y - c.y) < 12)) return toast(`寶箱：去那一區打怪時有機會打開`);
   if (x >= CAP.x0 && x <= CAP.x1) return toast('王都：事務所任務的大客戶和武鬥大會都在這裡');
   const z = ZONES.findIndex(Z => x >= Z.rect[0] && x <= Z.rect[2] + 14);
   if (z < 0) return;
-  if (!zoneOpen(z)) return toast(`${ZONES[z].n}還沒開放：${ZGATE[z].t}`);
+  if (!zoneOpen(z)) return toast(`${ZONES[z].n}還沒開放：要先打倒${ZONES[z - 1].n}出口的守門`);
   const d = danger(ratio(h, zD(z))); toast(`${ZONES[z].n}：${ZONES[z].mon}，對${h.name}來說「${d.n}」`);
 }
 function openNpcPop(id){
@@ -950,7 +957,7 @@ function mapTick(){
   S.weather = [11, 0, 1].includes(mo) ? (chance(.45) ? 'snow' : 'clear') : [4, 5].includes(mo) ? (chance(.55) ? 'rain' : 'clear') : [6, 7].includes(mo) ? (chance(.12) ? 'storm' : chance(.2) ? 'rain' : 'clear') : chance(.15) ? 'rain' : 'clear';
   if (S.weather === 'storm' && !offline) ev('warn', '颱風', '颱風要來了，下個月出門很危險');
   // 新區域開放
-  if (tz > (S.zOpen ?? 2)) { S.zOpen = tz; if (!offline) { ev('good', '新區域', `「${ZONES[tz].n}」開放了！遠方地圖可以去冒險了`); say(pickS([`聽說${ZONES[tz].n}那邊很危險……但報酬也很高`, `老闆！公會說我們可以去${ZONES[tz].n}了！`])); } }
+  if (tz > (S.zOpen ?? 0)) { S.zOpen = tz; if (!offline) { ev('good', '新區域', `「${ZONES[tz].n}」開放了！遠方地圖可以去冒險了`); say(pickS([`聽說${ZONES[tz].n}那邊很危險……但報酬也很高`, `老闆！公會說我們可以去${ZONES[tz].n}了！`])); } }
 }
 // 打怪時碰到地圖上的東西
 function huntThings(h){

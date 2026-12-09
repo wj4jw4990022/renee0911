@@ -2429,3 +2429,11 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app #shB .mrqt, #app #shB .mrqt b { font-size:13px !important; }
 #app .sb .mrqt > b:first-child { color:#2f7a3a; margin-right:4px; }
 #app .sb .mrqr button { flex:none; padding:4px 10px; }
+/* v21.04 守門小卡（草圖 12/9）：上面大圖＋名字，下面表格、兩個按鈕 */
+#mBox .gtop { display:flex; flex-direction:column; align-items:center; gap:6px; margin-bottom:10px; text-align:center; }
+#mBox .gtpic { width:96px; height:96px; display:flex; align-items:center; justify-content:center; background:#fde8cf; }
+#mBox .gtpic canvas { width:80px; height:80px; image-rendering:pixelated; }
+#mBox .gty { color:#c46a12; }
+#mBox .gtw { text-align:center; margin-top:8px; }
+#mBox .gtbt { display:flex; gap:10px; justify-content:center; margin-top:12px; }
+#mBox .gtbt .pb { min-width:120px; padding:10px 14px; font-size:18px; }

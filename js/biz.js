@@ -33,7 +33,8 @@ function bzTier(k){ const b = bzS(k), r = agLv('ren') - 2, inf = S.infamy || 0;
   if ((S.office.intel || 0) >= 2 && t < 2 && (t === 0 || rankOf() >= 4)) t++;
   if (t === 2 && inf >= 50 && ['guild', 'vil', 'noble', 'out'].includes(k)) t = 1;   // 惡-4：黑心起正派客戶不給機密案
   return t; }
-function bzLock(k){ if (k === 'mer' && rankOf() < 4) return '第 5 級開放'; if (k === 'noble' && (rankOf() < 8 || (S.infamy || 0) >= 70)) return (S.infamy || 0) >= 70 ? '不跟你往來' : '第 9 級開放'; if (k === 'under' && !S.ugKnow && !S.underworld) return '還不知道門路'; return ''; }
+function bzLock(k){ if (k === 'out' && !zoneOpen(1)) return '森林開了才有據點';   // v21.04：據點在森林以後，守門制下要先打倒草原的守門
+  if (k === 'mer' && rankOf() < 4) return '第 5 級開放'; if (k === 'noble' && (rankOf() < 8 || (S.infamy || 0) >= 70)) return (S.infamy || 0) >= 70 ? '不跟你往來' : '第 9 級開放'; if (k === 'under' && !S.ugKnow && !S.underworld) return '還不知道門路'; return ''; }
 const bzHost = (k, a) => a === 'wine' && (S.office.guest || 0) >= 1 && k !== 'under';   // v19.10（招待所 1 級）：應酬請客戶來住，不用出門
 function bzDays(k, a){ const B = BIZ[k]; if (bzHost(k, a)) return 0; return B.go * 2 + B.t[a === 'talk' ? 0 : a === 'wine' ? 1 : 2]; }
 function bzCost(k, a, g){ const B = BIZ[k]; return (a === 'help' ? 0 : B.cost[a === 'wine' ? 1 : 0]) + (bzHost(k, a) ? 0 : B.fare) + (g && !giftHave() ? Math.round(B.cost[1] / 2) : 0); }
@@ -84,7 +85,7 @@ function bizMake(k, t){ const top = topZ(), zs = clamp(bestSafeZone() + (t ? ri(
     return bzOffer(k, t, zs, cs, 1, 1.2, '護送商會篷車'); }
   if (k === 'noble') { const ty = pick([['公會指名', 1.1, 1.5], ['王室委託', 1.15, 2], ['跨國委託', 1.25, 2.4]]);
     return bzOffer(k, t, top, Math.min(cellOpen(top), 1 + t), ty[1], ty[2], `${ty[0]}：${pick(['護送公主出巡', '守衛王室寶庫', '調查宮廷怪事', '護送使節團', '討伐邊境的魔獸群'])}`.replace(/^([^：]*)：/, '$1・')); }
-  if (k === 'out') { const z = ri(1, top), c = cellOpen(z);
+  if (k === 'out') { const z = Math.max(1, ri(1, Math.max(1, top))), c = cellOpen(z);
     return bzOffer(k, t, z, c, 1.3, 1.2, pick(['清掉附近的強敵', '守住據點一陣子', '探勘最深處'])); }
   const ty = t === 2 ? pick(['運禁忌的東西', '除掉某個人']) : t === 1 ? pick(['臥底：混進商隊', '偷回某樣東西', '打假賽']) : pick(['走私運貨', '替人討債', '巡場子']);
   return bzOffer(k, t, zs, cs, t === 2 ? 1.2 : .9, 2.5, ty.replace('：', '・'), { inf:[4, 7, 16][t] + ri(0, 2) }); }

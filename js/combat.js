@@ -198,6 +198,7 @@ function step2(){
   if (Math.hypot(h.tx - h.x, h.ty - h.y) > 8 && !h.fighting) return;   // 還在路上
   const Z = ZONES[h.zone], r = ratio(h, Z.D);
   if (!h.target && typeof routineNow === 'function' && routineNow(h) === 'lunch') { h.fighting = false; lunchSay(h); return; }   // v18.22：午餐時間，打完這隻就坐下吃便當
+  if (typeof gateStep === 'function' && gateStep(h)) return;   // v21.04：按了「挑戰守門」→ 打完手上這隻走過去開打
   if (!h.target && !offline && typeof chestNear === 'function') { const c = chestNear(h); if (c) { if (Math.abs(h.x - c.x) > 8) { h.tx = c.x; h.ty = monGY(c.z) + 4; h.fighting = false; return; } chestOpen(h, c); return; } }   // v20.41：看到寶箱先跑過去撿
   if (!h.target && h.gWant && !offline && typeof gatherWalk === 'function' && gatherWalk(h)) return;   // v20.67：走到路邊採集點、蹲下採完才找下一隻
   if (!h.target) { pickTarget(h); if (!h.target) return; if (!offline && Math.hypot(h.target.x - h.x, h.target.y - h.y) > 60) return; }   // 下一隻就在旁邊：這次交手直接打（遠的話先走過去）

@@ -88,7 +88,7 @@ const $ = id => document.getElementById(id);
 // ================= 資料 =================
 // v19.4（A2-2、A2-3、C1）：每區 4 格，越深越往下；cellOf＝勇者現在在那區的第幾格（0 入口～3 最深處）
 const CELL_N = [['草原', '草原平地', '茂林草原', '草原深處'], ['森林入口', '林間小徑', '幽暗密林', '森林深處'], ['荒地入口', '乾涸河床', '沙丘地帶', '荒地深處'], ['礦坑入口', '廢棄坑道', '地底水脈', '礦坑深處'], ['海岸入口', '礁岩灘', '退潮洞窟', '海岸深處'], ['雪山入口', '冰封山道', '暴風雪原', '雪山深處'], ['城門前', '外城迴廊', '內城大廳', '魔王城深處']];
-const CELL_D = [.8, 1, 1.25, 1.55], CELL_MIX = [[.6, .4, 0, 0], [.2, .5, .3, 0], [0, .2, .5, .3], [0, 0, .3, .7]], CELL_CHEST = [1, 1.2, 1.4, 1.6], DH = 74,   /* v19.59：每層照草圖 02-03 變矮（樹一排＋細路＋土） */ CELL_NEED = 78 /* v20.47：原本 125 隻是照一個月 12 隻估的；照實測一個月 7.5 隻，維持一層約 10 個月 */;   // v20.39：45 → 125（數值平衡）   // 開下一格要在這格打倒幾隻（約 3 個月，數字玩過再調）
+const CELL_D = [.8, 1, 1.25, 1.55], CELL_MIX = [[1, 0, 0, 0], [.2, .8, 0, 0], [0, .2, .8, 0], [0, 0, .2, .8]] /* v21.04（開發者 12/9 任-2 乙）：一層一種主要的怪八成＋上一層兩成，第 1 層全是那一種 */, CELL_CHEST = [1, 1.2, 1.4, 1.6], DH = 74,   /* v19.59：每層照草圖 02-03 變矮（樹一排＋細路＋土） */ CELL_NEED = 78 /* v20.47：原本 125 隻是照一個月 12 隻估的；照實測一個月 7.5 隻，維持一層約 10 個月 */;   // v20.39：45 → 125（數值平衡）   // 開下一格要在這格打倒幾隻（約 3 個月，數字玩過再調）
 function cellOf(z){ const h = typeof S !== 'undefined' && S && S.hero; if (!h) return 0; if (h.act === 'mission' && h.mission && h.mission.z === z) return h.mission.cell || 0; if (h.act === 'hunt' && h.zone === z) return h.cell || 0; return 0; }
 const cellOpen = z => (S && S.cellOpen && S.cellOpen[z]) || 0;
 const cellD = (z, c) => ZONES[z].D * CELL_D[c] * (S && S.surge > S.day ? 1.5 : 1) * (S && S.weather === 'storm' ? 1.25 : S && S.weather === 'snow' ? 1.1 : 1);
@@ -118,11 +118,11 @@ const ZGATE = [null, null, null,
   { t:'勇者 Lv22，或事務所升格「地方名經紀」', ok:h => h.lv >= 22 || rankOf() >= 3 },
   { t:'打倒骸骨魔王，而且勇者 Lv30 或事務所是「王都經紀公司」', ok:h => S.bossDone && (h.lv >= 30 || rankOf() >= 6) },
   { t:'打倒骸骨魔王，而且勇者 Lv36 或事務所是「傳說經紀人」', ok:h => S.bossDone && (h.lv >= 36 || rankOf() >= 10) }];
-const zoneOpen = z => !ZGATE[z] || !!(S && S.hero && ZGATE[z].ok(S.hero));
-const topZ = () => { let z = 2; while (z + 1 < ZONES.length && zoneOpen(z + 1)) z++; return z; };
+const zoneOpen = z => !z || !!(S && S.gateWon && S.gateWon[z - 1]);   // v21.04（開發者 12/9 任-1）：打倒上一區的守門才開（原本看等級、事務所升格，ZGATE 不再用）
+const topZ = () => { let z = 0; while (z + 1 < ZONES.length && zoneOpen(z + 1)) z++; return z; };
 const BOSS2 = { n:'深淵魔王', D:Math.round(974 * BAL_ZM[6]), reward:20000 };   // v20.39：跟著魔王城變強   // v18：D 換成新戰力尺度（舊 1200）
 const BOSS = { n:'骸骨魔王', D:Math.round(238 * BAL_ZM[2]), reward:5000 };   // v20.39：跟著荒地變強   // v18：D 換成新戰力尺度（舊 300）
-const bossOpen = h => h.lv >= 18 || bestSafeZone() >= 2;   // v17.21：勇者到 Lv18，或荒地打得安全，村長才掛出魔王懸賞
+const bossOpen = h => zoneOpen(2) && (h.lv >= 18 || bestSafeZone() >= 2);   // v21.04：荒地要先開   // v17.21：勇者到 Lv18，或荒地打得安全，村長才掛出魔王懸賞
 const CLS = {
   warrior:{ n:'戰士', hp:1.35, pw:0.95, A:['狂戰士','戰神'], B:['騎士','聖騎士'], col:'#ef8354' },
   archer: { n:'弓手', hp:1.0,  pw:1.05, A:['遊俠','神射手'], B:['獵人','狙擊手'], col:'#3ec1a8' },
