@@ -741,7 +741,7 @@ function drawMons(now, view){
 const GATH_IMG = {}, gathImg = k => { let im = GATH_IMG[k]; if (!im) { im = GATH_IMG[k] = new Image(); im.src = typeof matSrcURL === 'function' ? matSrcURL(k) : ''; } return im.complete && im.naturalWidth ? im : null; };   // v20.72：採集點用倉庫的圖示
 function drawThings(now, view){
   const mt = S.mt; if (!mt) return; mtFix(mt);
-  mt.chests.forEach(c => { if (ZONES[c.z].map !== view || (c.cell || 0) !== cellOf(c.z) || c.open) return; c.y = monGY(c.z); const im = chestImg(c.t || 0, c.z); if (im) ctx.drawImage(im, c.x - 8, c.y - 12, 16, 16); else { ctx.fillStyle = '#7a4a1a'; ctx.fillRect(c.x - 6, c.y - 5, 12, 9); }   // v20.41：那一區專屬顏色的寶箱、只畫在勇者所在那層的路面上
+  mt.chests.forEach(c => { if (ZONES[c.z].map !== view || (c.cell || 0) !== cellOf(c.z) || c.open) return; c.y = monGY(c.z); const im = chestImg(c.t || 0, c.z), p0 = CHEST_POP.get(c), pa = p0 ? (performance.now() - p0) / 600 : 1; if (pa >= 1 && p0) CHEST_POP.delete(c); const hop = pa < 1 ? Math.round(Math.sin(pa * Math.PI) * 14) : 0, sx = pa < 1 ? Math.round((1 - pa) * -10) : 0; if (im) ctx.drawImage(im, c.x - 8 + sx, c.y - 12 - hop, 16, 16); else { ctx.fillStyle = '#7a4a1a'; ctx.fillRect(c.x - 6, c.y - 5, 12, 9); }   // v20.41：那一區專屬顏色的寶箱、只畫在勇者所在那層的路面上
     if (Math.floor(now / 500) % 2) { ctx.fillStyle = 'rgba(255,240,180,.8)'; ctx.fillRect(c.x + 5, c.y - 8, 2, 2); } });
   { const h = H(), g = h && h.act === 'hunt' && h.gSpot; if (g && ZONES[g.z].map === view && g.cell === cellOf(g.z)) { const x = Math.round(g.x), y = monGY(g.z) + 4;   // v20.67：他要去採的那叢草藥／礦石
     // v20.72（開發者 12/7「草藥要用做好的道具圖示，從草上長出來，現在像突然出現」）：用倉庫裡那張圖示；0.9 秒從地面往上冒、旁邊噴一點草屑
@@ -981,9 +981,10 @@ function huntThings(h){
 }
 // v20.41（開發者「野外有寶箱，經過不能撿就不要出現；勇者會跑過去開心地撿起來，也可能開到寶箱怪（當前區域怪物強度 ×2），打死寶箱怪開到那區的裝備；地圖上的寶箱要那區專屬顏色」）
 const CHEST_IM = {}; function chestImg(t, z){ const k = t + '_' + z; let im = CHEST_IM[k]; if (!im) { im = CHEST_IM[k] = new Image(); try { im.src = chestURL(t, z); } catch (e) {} } return im.complete && im.naturalWidth ? im : null; }
+const CHEST_POP = new Map();   // v21.05：剛掉出來的寶箱彈一下（不存檔）
 function chestNear(h){ const mt = S.mt; if (!mt || !mt.chests || h.act !== 'hunt' || ELX) return null; return mt.chests.find(c => !c.open && c.z === h.zone && (c.cell || 0) === (h.cell || 0) && Math.abs(c.x - h.x) < 110) || null; }
 function chestOpen(h, c){ const mt = S.mt, z = c.z, Z = ZONES[z], t = c.t || 0; mt.chests = mt.chests.filter(x => x !== c);
-  if (!c.mimic) { adj('mood', 3); giveChest(h, t, z, `在${CELL_N[z][c.cell || 0]}`); if (chance(.5)) gainKey(1); if (!offline) { say(voLine('chest', { c:chestName(t, z) })); h.joyT = performance.now(); } return; }
+  if (!c.mimic) { adj('mood', 3); giveChest(h, t, z, `在${CELL_N[z][c.cell || 0]}`); if (!c.drop && chance(.5)) gainKey(1); if (!offline) { say(voLine('chest', { c:chestName(t, z) })); h.joyT = performance.now(); } return; }
   const e = zMon(z, 3); e.hp *= 2; e.atk *= 2; e.nm = '寶箱怪';   // 寶箱怪＝那區強敵的兩倍
   const EF = fightSim(h, hStats(h), [e], 13, h.hp || 1, potTot(h), rtLine(h, { mine:1, big:1 })), win = EF.cleared;
   const res = () => { if (win) { if (typeof dropGear === 'function') dropGear(h, z, 0, '寶箱怪'); const g = Math.round(Z.gold * 10); earn(g, 'hunt'); gainExp(Z.exp * 6 * EXP_X); adj('mood', 6); if (!offline) say(voLine('mimicWin')); h.hp = Math.max(.05, EF.hp); }
