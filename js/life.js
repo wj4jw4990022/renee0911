@@ -620,23 +620,26 @@ function defenseTick(h){
   if (!lifeOk(h)) return;
   if (S.defNext == null) S.defNext = Math.max(S.day + ri(24, 36), 30);
   if (S.day === S.defNext - 1 && !S.defPrep) { S.defPrep = { m:0 }; ev('warn', '預兆', '村民說森林裡的魔物越來越多，下個月可能會有怪物潮'); if (!offline) ask('defPrep', '（怪物潮下個月就要來了，要怎麼準備？）', ['全力準備（柵欄＋2 個傭兵，1,400 金）', '只蓋柵欄（800 金）', '不準備'], {}, 1); }
-  if (S.day >= S.defNext && !S.defPend) { if (typeof defStart === 'function' && defStart('wave')) return; defenseRun(h); }   // v19.11：防衛戰在村口當場打
+  if (S.day >= S.defNext && !S.defPend) { if (!defAway(h) && typeof defStart === 'function' && defStart('wave')) return; defenseRun(h); }   // v19.11：防衛戰在村口當場打；v21.04：他不能出戰就村子自己守
 }
+// v21.04（開發者 12/9 bug #70「勇者明明躺在診所，卻會出現勇者打贏了怪物群的通知」→ 依推薦甲）：住院、被關、出任務、不在村子＝不能出戰，怪物潮照樣來，靠柵欄、傭兵、村民和退休的前代勇者守
+const defAway = h => busyAway(h) || !!h.jailed || h.act === 'mission';
+const defWhy = h => h.jailed ? '被關著' : h.act === 'bed' ? '躺在診所' : h.act === 'mission' || h.mission ? '出任務不在村子' : h.act === 'dying' ? '傷得很重' : '不在村子';
 QH.defPrep = function(i){ const P = S.defPrep || (S.defPrep = {});
   if (i === 0 && S.gold >= 1400) { S.gold -= 1400; finAdd('other', -1400); P.fence = 1; P.merc = 2; }
   else if (i === 1 && S.gold >= 800) { S.gold -= 800; finAdd('other', -800); P.fence = 1; } };
 function defenseRun(h){
   const P = S.defPrep || {}; S.defPrep = null; S.defNext = S.day + ri(24, 36);
-  const str = zD(topZ()) * rand(.8, 1.2) * (1 + curY() * .02);
-  let def = power(h)   /* v18：防衛戰主力一定在場 */ + (P.merc || 0) * str * .12;
+  const away = defAway(h), why = defWhy(h), str = zD(topZ()) * rand(.8, 1.2) * (1 + curY() * .02) * (away && typeof elderHelp === 'function' ? elderHelp() : 1);
+  let def = (away ? str * .55 : power(h))   /* 他在就他當主力；不在＝村民自己擋 */ + (P.merc || 0) * str * .12;
   if (P.fence) def *= 1.2;
   const r = def / Math.max(1, str);
-  if (r >= 1.3) { S.npcs.forEach(n => { if (n.alive && !['rival', 'rival2'].includes(n.role)) n.aff = clamp(n.aff + 3, 0, 100); }); addFame(40); repAdd(5, '守住了村子'); pfAdd(h, 15); ev('good', '防衛戰', `怪物潮來了！${h.name}大勝，全村都在歡呼`); logLife('帶頭擊退了怪物潮'); }
-  else if (r >= .85) { addFame(15); pfAdd(h, 5); ev('good', '防衛戰', `勉強守住了村子，${pick(['酒館', '雜貨店', '鐵匠鋪'])}被打壞，這個月不開`); }
+  if (r >= 1.3) { S.npcs.forEach(n => { if (n.alive && !['rival', 'rival2'].includes(n.role)) n.aff = clamp(n.aff + 3, 0, 100); }); addFame(40); repAdd(5, '守住了村子'); if (away) ev('good', '防衛戰', `怪物潮來了！${h.name}${why}，沒辦法出戰——${P.merc ? '傭兵和村民' : '村民'}守住了村子`); else { pfAdd(h, 15); ev('good', '防衛戰', `怪物潮來了！${h.name}大勝，全村都在歡呼`); logLife('帶頭擊退了怪物潮'); } }
+  else if (r >= .85) { addFame(15); if (!away) pfAdd(h, 5); ev('good', '防衛戰', `${away ? `${h.name}${why}沒辦法出戰，` : ''}勉強守住了村子，${pick(['酒館', '雜貨店', '鐵匠鋪'])}被打壞，這個月不開`); }
   else { const loss = Math.max(1500, Math.round(Math.max(0, S.gold) * .12)); S.gold -= loss; finAdd('other', -loss); repAdd(-6, '沒守住村子'); addFame(-40);
     const vs = S.npcs.filter(x => x.alive && !x.dark && !['rival', 'rival2'].includes(x.role)), v = vs.length ? pick(vs) : null; if (v) { v.sick = S.day + ri(2, 4); news('warn', `${v.name}在怪物潮中受了傷`, true); }
-    if (h.act !== 'mission' && chance(.4)) injure('light', '守村子時受傷');
-    ev('bad', '防衛戰', `沒擋住怪物潮，村子被破壞，重建花了 ${fmt(loss)} 金`); }
+    if (!away && chance(.4)) injure('light', '守村子時受傷');
+    ev('bad', '防衛戰', `${away ? `${h.name}${why}沒辦法出戰，` : ''}沒擋住怪物潮，村子被破壞，重建花了 ${fmt(loss)} 金`); }
 }
 
 // =====================================================================
