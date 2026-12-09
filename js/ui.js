@@ -790,7 +790,7 @@ const MB = {
   ppl:{ g:0, n:'人際', ic:'人際', tabs:[['hero', 'ppl', '身邊的人'], ['hero', 'ledger', '人情帳']] },   // v21.09：全部名冊從「身邊的人」最下面進去
   mem:{ g:0, n:'回憶', ic:'生平', tabs:[['hero', 'album', '相簿'], ['hero', 'promise', '約定本'], ['hero', 'mem', '回憶']] },
   q:{ g:1, n:'委託', ic:'任務', tabs:[['quest', 'q', '可接的'], ['quest', 'run', '進行中'], ['quest', 'done', '已完成']] },   // v21.09：結案紀錄併進已完成
-  sch:{ g:1, n:'排程', ic:'排程', tabs:[['quest', 'sch', '本月排程'], ['quest', 'pol', '方針']] },
+  sch:{ g:1, n:'排程', ic:'排程', tabs:[['quest', 'sch', '排程']] },   // v21.10：方針併進排程頁
   biz:{ g:1, n:'交際', ic:'互動', tabs:[['quest', 'biz', '跑業務'], ['quest', 'ug', '地下門路', () => !(S.ugKnow || S.underworld)]] },
   book:{ g:1, n:'案件簿', ic:'說明書', tabs:[['quest', 'book', '線索板'], ['quest', 'hid', '傳聞']] },
   office:{ g:2, n:'事務所', ic:'事務所', tabs:[['office', 'fac9', '設施'], ['office', 'asst', '助理'], ['office', 'gens', '歷代', () => !featOn('gens')]] },   // v21.09：動態搬進鈴鐺
@@ -803,7 +803,8 @@ const MB = {
   mini:{ g:5, n:'小地圖', ic:'地圖', tabs:[], fn:() => { closeSheet(); cellCard('view'); } },
   set:{ g:5, n:'設定', ic:'設定', tabs:[['set', 'set', '遊戲'], ['set', 'save', '存檔和其他']] },
 };
-let mbK = null;   // 現在是從選單哪一顆按鈕打開的（null＝舊的面板，例如設定）
+function setPlan(v){ const h = H(); qSel = null; if (v !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = v; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); }   // 沒排程時去哪（排程頁、小窗共用）
+let mbK = null, qDo = () => {};   // qDo：排程裡往前排／拿掉（排程頁和月份小窗共用）   // 現在是從選單哪一顆按鈕打開的（null＝舊的面板，例如設定）
 const mbFind = (t, s) => Object.keys(MB).find(k => MB[k].tabs.some(x => x[0] === t && x[1] === s)) || null;
 const MB_BD = { hero:'hero', q:'quest', office:'office', ware:'gear', set:'set' };   // 原本四顆書籤的紅數字，掛到選單裡對應的按鈕
 const BDG = {};
@@ -844,7 +845,7 @@ $('cap').onclick = () => { if (sheetT === 'hero') closeSheet(); else openSheet('
 function sheetFix(t, sb){ if (!sb) return sb;
   if (t === 'office' && !['comp', 'news'].includes(sb) && !SUBS.office.some(x => x[0] === sb)) return { main:'money', wall:'gens', art:'fac9' }[sb] || 'fac9';
   if (t === 'quest' && ['ag', 'offer', 'due', 'take'].includes(sb)) return 'q';
-  if (t === 'quest' && sb === 'queue') return 'sch';
+  if (t === 'quest' && ['queue', 'pol'].includes(sb)) return 'sch';
   return sb; }
 function openSheet(t, sb){ sb = sheetFix(t, sb); { const mk = sb && mbFind(t, sb); if (mk && !featOn(mk)) { toast('這個還沒開放：事務所升級或玩久一點就會開'); return; } }   // v20.45：點建築也擋住還沒開的功能
   if (typeof closeHMenu === 'function') closeHMenu(); sheetT = t; if (sb) sub[t] = sb; if (t === 'quest') $('dQuest').classList.remove('on'); if (t === 'office') $('dOffice').classList.remove('on'); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); mbK = t === 'menu' ? null : mbFind(t, sub[t] || (SUBS[t] ? SUBS[t][0][0] : '')); if ($('bMenuT')) $('bMenuT').textContent = '關閉'; $('app').classList.add('shOn'); /* v21.01（開發者 12/8 一頁放完 ① 甲）：選單開著時訊息列縮成一行 */ document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', true)); renderSheet(); dockVars(); $('sheet').style.bottom = 'var(--navb)'; sheetMax(); $('sheet').classList.add('on'); }
@@ -985,7 +986,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
     for (let c = 0; c < Math.min(12, busyD); c++) cells[c] = h.act === 'mission' ? 'gn' : 'gy';
     S.queue.forEach((it, i) => { const st = eta[i] - S.day, en = st + estDays(h, it) - 1; for (let c = Math.max(0, st); c <= Math.min(11, en); c++) cells[c] = lateOf(i) ? 'rd' : it.kind === 'rest' ? 'b' : 'gn'; });
     top += `<div class="qcal">${cells.map((k, c) => `<span><i class="${k}"></i><small class="${c ? '' : 'cr'}">${(mo0 + c) % 12 + 1}</small></span>`).join('')}</div></div>`;
-    html += schedView(h, acts) + dutyCard(h);
+    html += dutyCard(h) + schedView(h);   // v21.10：必做的事放最上面
     if (false) {
     // 挑任務
     if (typeof tmSweep === 'function') tmSweep();   // v18.52：限時／不限時標記（限時報酬 ×1.3）
@@ -1147,7 +1148,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕
-  B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });
+  B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => setPlan(+b.dataset.p));
   B.querySelectorAll('[data-lt]').forEach(b => b.onclick = () => { S.lifeT = b.dataset.lt; renderSheet(); });
   if (typeof lifeBind === 'function') lifeBind(B);
   B.querySelectorAll('[data-ps]').forEach(b => b.onclick = () => { sub.hero = b.dataset.ps; B.scrollTop = 0; renderSheet(); });
@@ -1162,10 +1163,14 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
   B.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { const o = S.offers.find(x => x.id === +b.dataset.o); if (o) openMission(o); });
   B.querySelectorAll('[data-ag]').forEach(b => b.onclick = () => { const o = S.agTasks.find(x => x.id === +b.dataset.ag); if (o) openMission(o); });
   B.querySelectorAll('.qcard[role=button]').forEach(c => c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.click(); } });
-  B.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { const i = +b.dataset.i; qSel = null;
-    if (b.dataset.q === 'del') { const it = S.queue.splice(i, 1)[0]; if (it && it.by === 'hero') { adj('trust', -3 - dw(h, 'independence') * 3); adj('mood', -3); say(pickS(['……那是我自己排的耶', '好吧，你說了算'])); } if (it && it.kind === 'ag' && S.day < it.until) S.agTasks.push(it); else if (it && it.kind === 'offer') S.offers.push(it); }
+  B.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => schedPop(+b.dataset.sc));
+  B.querySelectorAll('[data-pzp]').forEach(b => b.onclick = () => planPop());   // v21.10：點月份跳小窗
+  B.querySelectorAll('[data-q]').forEach(b => b.onclick = () => qDo(b.dataset.q, +b.dataset.i));
+  function qDo0(q, i){ const h = H(); qSel = null;
+    if (q === 'del') { const it = S.queue.splice(i, 1)[0]; if (it && it.by === 'hero') { adj('trust', -3 - dw(h, 'independence') * 3); adj('mood', -3); say(pickS(['……那是我自己排的耶', '好吧，你說了算'])); } if (it && it.kind === 'ag' && S.day < it.until) S.agTasks.push(it); else if (it && it.kind === 'offer') S.offers.push(it); }
     else if (i > 0) { const t = S.queue[i]; S.queue[i] = S.queue[i - 1]; S.queue[i - 1] = t; }
-    queueComment(); renderAll(); });
+    queueComment(); renderAll(); }
+  qDo = qDo0;
   B.querySelectorAll('[data-rv]').forEach(b => b.onclick = () => rvCounter(+b.dataset.rv, b.dataset.rk));
   B.querySelectorAll('[data-treat]').forEach(b => b.onclick = () => { const n = npc(b.dataset.treat); if (!n || S.gold < 30) return; S.gold -= 30; n.treat = S.day; affAdd(n.id, 4); toast(`${H().name}和${n.name}吃了頓飯`); renderAll(); });
   B.querySelectorAll('[data-auto]').forEach(b => b.onclick = () => { qSel = null; const k = b.dataset.auto, old = S.autonomy || 'ask'; if (k === old) return; S.autonomy = k;

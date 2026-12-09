@@ -2456,3 +2456,17 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 /* v21.07（評語 11，草圖 C）：你是誰的「其他」摺起來 */
 #app .agmore { width:100%; margin:6px 0; padding:10px 12px; text-align:left; font-size:16px; }
 #app .agmore small { display:block; color:#8a7055; font-size:14px; }
+
+/* v21.10 排程一頁（草圖 G）：上必做的事、中一年 12 小格、下方針兩行 */
+#app .sch2 .sec3 { font-size:14px; font-weight:700; color:#8a6a4a; margin:6px 2px 4px; }
+#app .sch2 .scal2 { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; margin-bottom:6px; }
+#app .sch2 .scl2 { position:relative; height:74px; padding:9px 4px 0; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:4px; overflow:hidden; }
+#app .sch2 .scl2 small { font-size:13px; font-weight:700; line-height:1; } #app .sch2 .scl2 .ic { flex:none; }
+#app .sch2 .scl2.now { background:#fbe7a1; outline:3px solid #e0a030; } #app .sch2 .scl2.w { background:#dce9fb; } #app .sch2 .scl2.g { background:#dcf1d6; } #app .sch2 .scl2.p { background:#ecdcf7; }
+#app .sch2 .scw2 { position:absolute; top:3px; right:4px; font-style:normal; font-weight:700; font-size:13px; color:#fff; background:#e0703a; border-radius:2px; padding:0 4px; }
+#app .sch2 .prow { display:flex; align-items:flex-start; gap:6px; margin-top:6px; } #app .sch2 .prow > b { flex:none; width:72px; font-size:14px; line-height:40px; }
+#app .sch2 .pbs { flex:1; min-width:0; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; }
+#app .sch2 .pbs button { height:40px; font-size:14px; font-weight:700; display:flex; align-items:center; justify-content:center; gap:3px; padding:0 2px; white-space:nowrap; overflow:hidden; }
+#app .sch2 .pbs button.g { background:#b9d3f5; }
+#app .scpb { display:flex; gap:8px; justify-content:center; margin-top:12px; } #app .scpb .qbtn { flex:1; }
+#app .sch2 .pbs.one { grid-template-columns:1fr; }
