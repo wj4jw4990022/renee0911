@@ -2479,3 +2479,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .vtg { grid-template-columns:repeat(7, minmax(0, 1fr)); gap:5px; } #app .sb .vtg > * { width:100% !important; min-width:0; aspect-ratio:1 / 1; height:auto !important; } #app .sb .vsh { margin-bottom:4px; }
 #app .sb .mcats { flex-wrap:nowrap; gap:5px; } #app .sb .mcats button { flex:1 1 auto; min-width:0; padding:3px 4px; white-space:nowrap; }   /* v21.10（12/9 甲）：素材分類排成一排 */
 #app .sb .qs3 .qtm { margin-left:6px; }
+/* v21.10 素材收購（草圖 I） */
+#app .sb .mrq2 { padding:4px 10px; } #app .sb .mrq2 .mrqr { display:flex; align-items:center; gap:8px; padding:4px 0; } #app .sb .mrq2 .mrqr + .mrqr { border-top:2px solid #ead7b0; }
+#app .sb .mrq2 .nm { flex:1; min-width:0; font-size:16px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #app .sb .mrq2 .mrqd { font-size:13px; margin-left:6px; }
+#app .sb .mrq2 .ct { font-size:16px; font-weight:700; } #app .sb .mrq2 button { min-width:96px; height:36px; font-size:14px; font-weight:700; padding:0 6px; white-space:nowrap; }

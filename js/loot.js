@@ -438,8 +438,8 @@ function matReqRefresh(){ S.mreq = (S.mreq || []).filter(q => q.until > S.day); 
     if (S.mreq.some(q => q.k === k)) continue;
     S.mreq.push({ id:S.day * 100 + n + Math.floor(Math.random() * 50), k, n:c, who:pick(MREQ_WHO), reward:Math.max(10, Math.round(matPrice(k) * c * 2.5 / 5) * 5), until:S.day + 3 }); } }
 function matReqView(h){ const L = (S.mreq || []).filter(q => q.until > S.day); if (!L.length) return '';
-  if (arguments[1]) return `<div class="pb ofc mrq1">${L.map(q => { const hv = (S.mat || {})[q.k] || 0, ok = hv >= q.n, n = q.until - S.day;   // v21.02（委託・可接的 甲）：一件一行
-    return `<div class="mrqr">${matImgTag(q.k, 24)}<span class="mrqt"><b>素材</b>${matName(q.k)}×${q.n}・<b class="${ok ? 'cg' : 'cr'}">有${hv}/${q.n}</b>・${fmt(q.reward)}金・${n <= 0 ? '這個月截止' : `剩${n}月`}</span><button class="pb au" data-b="mt_q_${q.id}" ${ok ? '' : 'disabled'}>交出</button></div>`; }).join('')}</div>`;
+  if (arguments[1]) return `<div class="pb ofc mrq2">${L.map(q => { const hv = (S.mat || {})[q.k] || 0, ok = hv >= q.n, n = q.until - S.day;   // v21.10（開發者 12/9 草圖 I「可以，甲」）：圖示、名稱、有幾個/要幾個、交出＋報酬；快到期才寫紅字
+    return `<div class="mrqr">${matImgTag(q.k, 32)}<span class="nm">${matName(q.k)}${n <= 1 ? '<b class="cr mrqd">快到期</b>' : ''}</span><span class="ct ${ok ? 'cg' : 'cr'}">${hv}/${q.n}</span><button class="pb au" data-b="mt_q_${q.id}" ${ok ? '' : 'disabled'}>交出 +${fmt(q.reward)} 金</button></div>`; }).join('')}</div>`;
   return `<div class="pb ofc"><div class="ofr" style="gap:6px">${IC('素材', 2)}<b class="f16">素材委託</b><span class="rsp"></span><span class="f14 mu">倉庫有就直接交，不用出門</span></div>
     ${L.map(q => { const hv = (S.mat || {})[q.k] || 0, ok = hv >= q.n; return `<div class="ofr zr" style="gap:8px">${matImgTag(q.k, 40)}<div style="flex:1;min-width:0"><b class="f16">${esc(q.who)}想要${matName(q.k)} ×${q.n}</b>
       <div class="f14"><b class="${ok ? 'cg' : 'cr'}">倉庫 ${hv}／${q.n}</b><span class="mu">・報酬 ${fmt(q.reward)} 金、名聲 +2・${dueTxt(q.until)}</span></div></div>
