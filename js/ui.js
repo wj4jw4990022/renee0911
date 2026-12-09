@@ -1084,9 +1084,8 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
   if (sheetT === 'office') html += officeView(h);
   if (sheetT === 'office' && SS('comp')) {   // v20.24：財務 › 同業排名（舊的排名卡搬出來）
     const all = [...S.rivals.filter(r => !r.abroad).map(r => ({ n:r.n, fame:r.fame })), { n:agName() + '事務所', fame:S.fame, me:1 }].sort((a, b) => b.fame - a.fame), mx = Math.max(1, ...all.map(x => x.fame)), my = all.findIndex(x => x.me);
-    html += `<div class="pb ofc"><div class="ofr">${IC('名聲', 2)}<b class="f16">你排第 ${my + 1}／${all.length}</b>${my > 0 ? `<span class="rsp"></span><span class="f14 mu">離上一名還差 ${fmt(Math.round(all[my - 1].fame - S.fame))} 名聲</span>` : ''}</div></div>`;
-    html += `<div class="pb ofc">${all.map((x, i) => `<div class="rkr${x.me ? ' me' : ''}"><b class="f14">第 ${i + 1}</b><span class="f16">${esc(x.n)}</span><span class="rsp"></span><span class="num s">${IC('名聲', 1)}<b class="f14">${fmt(Math.round(x.fame))}</b></span></div><span class="pbar"><i style="width:${x.fame / mx * 100}%;background:var(--gold)"></i></span>`).join('')}</div>`; }   // v19.10（K4-3）：事務所 6 頁（office9.js）
-  if (sheetT === 'office' && SS('comp') && featOn('rv') && typeof rvView === 'function') html += rvView();   // v21.09：對手動向併進來
+    html += `<div class="pb ofc rk2"><div class="ofr">${IC('名聲', 2)}<b class="f16">你排第 ${my + 1}／${all.length}</b>${my > 0 ? `<span class="rsp"></span><span class="f14 mu">差上一名 ${fmt(Math.round(all[my - 1].fame - S.fame))} 名聲</span>` : ''}</div>${all.map((x, i) => `<div class="rkr${x.me ? ' me' : ''}"><b class="f14">第 ${i + 1}</b><span class="f16">${esc(x.n)}</span><span class="rsp"></span><span class="num s">${IC('名聲', 1)}<b class="f14">${fmt(Math.round(x.fame))}</b></span></div>`).join('')}</div>`; }   // v21.10（12/9 依建議）：排名併成一張、拿掉長條   // v19.10（K4-3）：事務所 6 頁（office9.js）
+  if (sheetT === 'office' && SS('comp') && featOn('rv') && typeof rvView === 'function') html += rvView(1);   // v21.09：對手動向併進來（v21.10：小卡兩欄）
   if (false) {   // v17.68：事務所新版（design/ui/草圖_事務所.png）
     const rk = rankOf(), nx = RANKS[rk + 1];
     if (SS('main')) {
@@ -1164,7 +1163,8 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
   B.querySelectorAll('[data-ag]').forEach(b => b.onclick = () => { const o = S.agTasks.find(x => x.id === +b.dataset.ag); if (o) openMission(o); });
   B.querySelectorAll('.qcard[role=button]').forEach(c => c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.click(); } });
   B.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => schedPop(+b.dataset.sc));
-  B.querySelectorAll('[data-pzp]').forEach(b => b.onclick = () => planPop());   // v21.10：點月份跳小窗
+  B.querySelectorAll('[data-pzp]').forEach(b => b.onclick = () => planPop());
+  B.querySelectorAll('[data-rvlog]').forEach(b => b.onclick = () => openPop(`<div class="nwl pop" style="max-height:55vh;overflow:auto">${(S.rvLog || []).slice().reverse().map(x => `<div>${IC('對手', 2)}<span class="f16">${esc(x.t)}</span><small class="mu">${ym(x.d)}</small></div>`).join('')}</div>`, '對手動向紀錄', '對手'));   // v21.10   // v21.10：點月份跳小窗
   B.querySelectorAll('[data-q]').forEach(b => b.onclick = () => qDo(b.dataset.q, +b.dataset.i));
   function qDo0(q, i){ const h = H(); qSel = null;
     if (q === 'del') { const it = S.queue.splice(i, 1)[0]; if (it && it.by === 'hero') { adj('trust', -3 - dw(h, 'independence') * 3); adj('mood', -3); say(pickS(['……那是我自己排的耶', '好吧，你說了算'])); } if (it && it.kind === 'ag' && S.day < it.until) S.agTasks.push(it); else if (it && it.kind === 'offer') S.offers.push(it); }

@@ -2470,3 +2470,10 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sch2 .pbs button.g { background:#b9d3f5; }
 #app .scpb { display:flex; gap:8px; justify-content:center; margin-top:12px; } #app .scpb .qbtn { flex:1; }
 #app .sch2 .pbs.one { grid-template-columns:1fr; }
+/* v21.10（12/9 依建議）：對手頁變短、寶物庫縮空隙 */
+#app .sb .rk2 .rkr { padding:4px 0; } #app .sb .rk2 .rkr + .rkr { border-top:2px solid #ead7b0; }
+#app .sb .rvg { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px; margin-bottom:6px; }
+#app .sb .rvc { padding:6px 8px; display:flex; flex-direction:column; gap:2px; margin:0; } #app .sb .rvc.warn { background:#fdf0d8; } #app .sb .rvc.bad { background:#fbe0dc; }
+#app .sb .rvc small { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#app .sb .rvlg { width:100%; display:flex; align-items:center; gap:8px; text-align:left; } #app .sb .rvlg > div { flex:1; min-width:0; display:flex; flex-direction:column; }
+#app .sb .vtg { grid-template-columns:repeat(7, minmax(0, 1fr)); gap:5px; } #app .sb .vtg > * { width:100% !important; min-width:0; aspect-ratio:1 / 1; height:auto !important; } #app .sb .vsh { margin-bottom:4px; }
