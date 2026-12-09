@@ -229,6 +229,9 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '
 // v17.58：限時回答（拿掉「已讀不回」）。三個選項排一排，下面時鐘＋倒數條；時間到勇者自己決定（map.js qTick）
 const qTot = q => BIG_Q.has(q.key) ? URGENT_MS : ASK_MS;
 // v20.69（開發者 12/7「選項裡的括號也拿掉」）：選項最後的（…）：有數字的改成「・60 金」接在後面；其他說明（記成承諾、放棄沒報酬）不放在按鈕上，按下去才跳小字
+// v21.14（開發者 12/9 手機截圖：剩 48 金還能選「只蓋柵欄（800 金）」，選了柵欄沒蓋也沒說）：要花錢的回答，錢不夠就灰掉、寫「錢不夠」
+function optCost(t){ const m = String(t).match(/([\d,]+)\s*金）$/) || String(t).match(/（([\d,]+)）$/); return m ? +m[1].replace(/,/g, '') : 0; }
+const optPoor = t => optCost(t) > (S.gold || 0);
 function optTx(t){ const m = String(t).match(/^([^（]+?)（([^（）]+)）$/); if (!m) return [t, '']; return /\d/.test(m[2]) ? [m[1] + '・' + m[2], ''] : [m[1], m[2]]; }
 // v20.83（開發者 12/7 選「他停下、頭上冒！、說一句開場，選項才浮上來」）：他自己問的題，先「！」→ 開場一句 → 1.3 秒後才出選項（大事、劇場、旁白題照舊）
 const QI = { q:null, t:0, line:'' }, QI_MS = 1300, QI_LINES = ['老闆，問你一下——', '欸，老闆——', '老闆，有件事……', '那個……老闆？', '老闆，你聽我說——'];
@@ -244,7 +247,7 @@ function renderReplies(){
     const sys0 = q.text.startsWith('（'), tot = qTot(q), rem = q.rem ?? tot, n = q.opts.length + 1, cols = n <= 4 ? n : 3;
     if (bx) { bx.className = 'qbox' + (w && w.p ? '' : ' np');
       bx.innerHTML = `${w && w.p ? `<span class="qbp">${pimg(w.p)}</span>` : ''}${w ? `<b class="qbn">${esc((w.t || '') + w.n)}</b>` : ''}<div class="qbt">${esc(sys0 ? q.text.replace(/^（|）$/g, '') : q.text)}</div>
-        <div class="qbo" style="grid-template-columns:repeat(${cols}, minmax(0, 1fr))">${q.opts.map((o, i) => `<button class="pb" data-a="${i}">${esc(optTx(o)[0])}</button>`).join('')}<button class="pb q0" data-a="-1">不說話</button></div>
+        <div class="qbo" style="grid-template-columns:repeat(${cols}, minmax(0, 1fr))">${q.opts.map((o, i) => `<button class="pb${optPoor(o) ? ' qpoor' : ''}" data-a="${i}" ${optPoor(o) ? 'disabled' : ''}>${esc(optTx(o)[0])}${optPoor(o) ? '<small>錢不夠</small>' : ''}</button>`).join('')}<button class="pb q0" data-a="-1">不說話</button></div>
         <div class="qbtm"><i id="qBar" style="width:${rem / tot * 100}%"></i></div><b id="qCd" hidden></b>`;   // 開發者 12/8 選金黃按鈕、「不說話」淡灰；倒數變成框底一條細線
       bx.hidden = false;
       bx.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const a = +b.dataset.a, nt = a >= 0 && q.opts[a] != null ? optTx(q.opts[a])[1] : ''; answer(a, a < 0); if (nt) toast(nt); }); }
@@ -1143,7 +1146,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 v21.13</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 v21.14</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕

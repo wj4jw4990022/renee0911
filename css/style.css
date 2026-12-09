@@ -2544,3 +2544,4 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .prc3 .prr button.au small { white-space:nowrap; font-size:11px; } #app .sb .prc3 .prcv .prit { min-height:36px; }
 #app .sb .prc3 .prr button.au { padding:2px 4px; min-width:0; }
 #app .sb .prq1 { text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; }
+#app .qbo button.qpoor { opacity:.55; } #app .qbo button.qpoor small { display:block; font-size:11px; color:#c0392b; }
