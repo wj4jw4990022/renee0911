@@ -2345,3 +2345,15 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .shtop2 { padding:4px 8px; gap:8px; } #app .sb .shtop2 .prf { width:34px; height:34px; } #app .sb .shtop2 > b { flex:1; }
 #app #shB .shtop2 small { font-size:11px !important; text-align:right; line-height:1.25; }
 #app .sb .shh2 { display:flex; align-items:center; gap:6px; font-size:13px; color:#8a5a3c; margin:0 0 4px; } #app .sb .shh2:after { content:''; flex:1; border-top:2px dashed #d8c9a8; }
+/* v21.02 照顧用品一頁放完（甲）：每樣變扁、藥水收一行、診所做藥水跳小框 */
+#app .sb .care2 { padding:4px 10px; margin-bottom:8px; gap:8px; min-height:0; }
+#app .sb .care2 .cbi { width:34px; } #app .sb .care2 .cbi img, #app .sb .care2 .cbi canvas { width:32px !important; height:32px !important; }
+#app .sb .care2 .cbm { gap:0; } #app .sb .care2 .cbm b.f22 { font-size:16px; } #app .sb .care2 .cbe img { width:18px !important; height:18px !important; } #app .sb .care2 .cbe { gap:6px; }
+#app .sb .care2 .pbw { display:flex; flex-direction:column; align-items:center; } #app .sb .care2 .pbtn { width:84px; height:32px; gap:4px; } #app .sb .care2 .pbtn b { font-size:15px; } #app .sb .care2 .pbtn img { width:20px !important; height:20px !important; }
+#app #shB .care2 .pbw small { font-size:11px !important; line-height:13px; }
+#app .sb .cpr { gap:6px; } #app #shB .cpr .cpt { font-size:13px !important; width:56px; line-height:1.25; font-weight:normal; flex:none; }
+#app .sb .cpb { flex:1; min-width:0; display:flex; flex-direction:column; align-items:stretch; padding:0; overflow:hidden; }
+#app .sb .cpb > span { display:flex; align-items:center; justify-content:center; gap:3px; padding:2px 0; } #app #shB .cpb > span { font-size:13px !important; }
+#app .sb .cpb > b { background:#f8c844; border-top:2px solid #3f2631; font-weight:normal; } #app #shB .cpb > b { font-size:12px !important; } #app .sb .cpb:disabled > b { background:#e2dccf; }
+#app .sb .cpgo { min-height:30px; padding:0 12px; }
+#app #shB .care2 .cbm small { font-size:12px !important; }

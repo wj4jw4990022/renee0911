@@ -111,6 +111,7 @@ function pager(k, L, per){ const n = Math.max(1, Math.ceil(L.length / per)), p =
   return [L.slice(p * per, p * per + per), n > 1 ? `<div class="pgbar"><button class="pb ns" data-b="pg_${k}_-1" ${p <= 0 ? 'disabled' : ''}>‹</button><b>${p + 1} ／ ${n}</b><button class="pb ns" data-b="pg_${k}_1" ${p >= n - 1 ? 'disabled' : ''}>›</button></div>` : '']; }
 function pageBtn(k){ const h = H(), p = k.split('_'), [a, b, c] = p;
   if (a === 'pg') { PG[b] = (PG[b] || 0) + (+c || 0); renderSheet(); return true; }
+  if (k === 'jp_potcraft') { potCraftPop(); return true; }   // v21.02：照顧用品的診所做藥水改跳小框
   if (a === 'jp') { openSheet(b, c); return true; }   // v21.01（開發者 12/8「若有相關則跳轉到那一個頁面」）：jp_面板_頁
   if (a === 'hf') { if (b === 'pw' || b === 'hex') { hfIn = { k:b, tab:sub.hero }; $('sheet').querySelector('.sb') && ($('sheet').querySelector('.sb').scrollTop = 0); renderSheet(); return true; } if (b === 'back') { hfIn = null; renderSheet(); return true; } if (b === 'ttl') { sub.hero = 'life'; S.lifeT = 'ach'; renderSheet(); return true; } sub.hero = b; renderSheet(); return true; }
   if (a === 'hg') { if (b === 's') { gearPop(c); return true; } if (b === 'vault') { openSheet('office', 'vault'); return true; } if (b === 't') { charmPop(h, p.slice(2).join('_')); return true; } if (b === 'smith') { openSheet('gear', 'smith'); return true; } }

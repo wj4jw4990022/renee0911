@@ -1445,13 +1445,13 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
     if (SS('care')) {
       const docC = 80 + h.lv * 20, coachC = 150 + h.lv * 40, rows = [];
       const eic = l => l.map(([n, t]) => n ? `<span class="num s">${IC(n, 2)}${t ? `<b class="cg">${t}</b>` : ''}</span>` : `<b class="cg f16">${t}</b>`).join('');
-      const row = (ic, t, d, effs, code, price, why) => rows.push(`<div class="pb care"><span class="cbi"${TIPA(ic, t, d)}>${IC(ic, 3)}</span><div class="cbm"><b class="f22">${esc(t)}</b><div class="cbe">${eic(effs)}</div></div>${priceBtn(`data-b="${code}"`, price, !!why || S.gold < price, why)}</div>`);
+      const row = (ic, t, d, effs, code, price, why) => rows.push(`<div class="pb care care2"><span class="cbi"${TIPA(ic, t, d)}>${IC(ic, 3)}</span><div class="cbm"><b class="f22">${esc(t)}</b><div class="cbe">${eic(effs)}</div></div>${priceBtn(`data-b="${code}"`, price, !!why || S.gold < price, why)}</div>`);
       row('照顧', '看醫生', `健康大幅回復，傷勢少躺一個月（現在健康 ${Math.round(h.health)}）`, [['心情', '+'], ['體力', '+']], 'd', docC, h.docM === S.day ? '這個月看過了' : h.health > 95 && !h.bedDays ? '現在不用' : '');
       row('戰力', '教練特訓 1 月', '經驗增加，但很累', [['上升', ''], ['', '經驗']], 'c', coachC, !['idle', 'rest', 'home'].includes(h.act) ? `${pron(h)}走不開` : '');
-      row('照顧', '血量藥水', `打怪時血少於 35% 自動喝、早上血不到一半出門前喝，回 4 成血；身上最多 ${POT_MAX} 瓶`, [['', `身上 ${h.pots}/${POT_MAX}`]], 'p', potP(), h.pots >= POT_MAX ? '帶滿了' : '');
-      row('體力藥水', '體力藥水', `打怪時體力少於 20、早上累到不想出門時自動喝，回 ${STA_POT_V} 體力；身上最多 ${POT_MAX} 瓶`, [['', `身上 ${h.staPots || 0}/${POT_MAX}`]], 'sp', staPotP(), (h.staPots || 0) >= POT_MAX ? '帶滿了' : '');
-      row('魔力藥水', '魔力藥水', `打怪時魔力不夠放技能自動喝，回 5 成魔力；身上最多 ${POT_MAX} 瓶`, [['', `身上 ${h.mpPots || 0}/${POT_MAX}`]], 'mp', mpPotP(), (h.mpPots || 0) >= POT_MAX ? '帶滿了' : '');   // v18.44
-      if (typeof potCraftView === 'function') rows.push(potCraftView(h));   // v18.48：診所做藥水
+      // v21.02（照顧用品甲）：三種藥水收一行、診所做藥水收一行（點了跳小框）
+      const pc = (ic, n, f, code, p) => { const c = h[f] || 0, full = c >= POT_MAX; return `<button class="pb ns cpb" data-b="${code}" ${full || S.gold < p ? 'disabled' : ''}${TIPA(ic, n, `身上最多 ${POT_MAX} 瓶，打怪時自動喝`)}><span>${IC(ic, 1)}${c}/${POT_MAX}</span><b>${full ? '帶滿了' : fmt(p) + ' 金'}</b></button>`; };
+      rows.push(`<div class="pb care care2 cpr"><b class="cpt">帶在身上的藥水</b>${pc('照顧', '血量藥水', 'pots', 'p', potP())}${pc('體力藥水', '體力藥水', 'staPots', 'sp', staPotP())}${pc('魔力藥水', '魔力藥水', 'mpPots', 'mp', mpPotP())}</div>`);
+      if (typeof potCraftView === 'function') rows.push(`<div class="pb care care2"><span class="cbi">${IC('醫務室', 2)}</span><div class="cbm"><b class="f22">診所做藥水</b><small class="mu">用素材做，比買便宜</small></div><button class="pb ns cpgo" data-b="jp_potcraft">看 ›</button></div>`);
       if (hasP(h, 'scar') || hasP(h, 'side')) { const rc = 1500 + h.lv * 80, ok = (S.office.clinic || 0) >= 3, what = hasP(h, 'scar') ? '舊傷' : '後遺症';
         row('醫務室', '復健療程', `治好${what}，要在醫務室躺 3 個月${hasP(h, 'scar') && !hasP(h, 'lame') ? `（不治的話，再 ${Math.max(0, 60 - (S.day - (h.lastHeavy ?? h.born)))} 個月沒受重傷也會好）` : ''}`, [['', '治好' + what]], 'rehab', rc, !ok ? '醫務室 Lv3' : busyAway(h) ? `${pron(h)}不在` : ''); }
       if (hasP(h, 'lame')) { const aid = h.aid || 0;
