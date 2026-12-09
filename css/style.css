@@ -2309,3 +2309,19 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .fmc2 { padding:8px 10px; gap:4px; align-items:stretch; }
 #app .sb .fmh { display:flex; align-items:baseline; gap:10px; } #app .sb .fmh b { font-weight:normal; } #app .sb .fmh small { margin-left:auto; font-size:12px; }
 #app .sb .fmex { color:#b03a28!important; }
+/* v21.02 藥水一頁放完（甲）：身上一行、櫃子扁格、做藥水兩行 */
+#app .sb .ofc.pcar2 { padding:4px 8px; gap:6px; }
+#app .sb .ofc.pcar2 .pcf { flex-direction:row; gap:4px; } #app .sb .ofc.pcar2 .pcf canvas, #app .sb .ofc.pcar2 .pcf img { width:24px; height:24px; }
+#app .sb .ofc.pcar2 > .pcc { flex-direction:row; justify-content:center; gap:4px; padding:3px 0; } #app .sb .ofc.pcar2 > .pcc small { font-size:13px !important; }
+#app .sb .pcab2 { padding:4px 8px 6px; } #app .sb .pcab2 .pct { margin-bottom:2px; }
+#app .sb .pcab2 .pcr { border-bottom:none; padding:3px 0; gap:6px; }
+#app .sb .pcab2 .pbx { flex-direction:row; justify-content:flex-start; gap:4px; min-height:0; padding:3px 6px; }
+#app .sb .pcab2 .pbx small { position:static; font-size:13px; } #app .sb .pcab2 .pbx .mcn { position:static; margin-left:auto; min-width:22px; }
+#app .sb .pbrew2 { padding:6px 8px; gap:6px; } #app .sb .pbrew2 .smz { margin:0; justify-content:flex-start; gap:4px; } #app .sb .pbrew2 .smz button { padding:0 8px; }
+#app .sb .pbrew2 .prr .au { min-height:34px; padding:2px 10px; } #app .sb .pbrew2 .prr > span { font-size:13px !important; line-height:1.3; }
+#app .sb .ofc.pcar2 small { white-space:nowrap; }
+#app .sb .ofc.pcar2 > .pcc { flex:1 1 0; min-width:0; padding:3px 2px; gap:2px; } #app .sb .ofc.pcar2 > .pcc img { width:18px; height:18px; }
+#app .sb .ofc.pcar2 .pcf small { font-size:12px !important; }
+#app .sb .pbrew2 .smz button { min-height:28px; } #app .sb .pbrew2 .smz button:not(.g) { box-shadow:0 2px 0 #a8949a; }
+#app .sb .ofc.pcar2 > .pcc small { letter-spacing:-1px; font-size:12px !important; }
+#app #shB .pcar2 > .pcc small { font-size:12px !important; letter-spacing:0; }
