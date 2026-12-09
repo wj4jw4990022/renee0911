@@ -1698,15 +1698,15 @@ function rvCounter(i, k){
 }
 // ================= v9：回來時的摘要 =================
 // v17.84 新版（design-wip design/ui/草圖_離線摘要.png）：標題列（圖示＋標題＋叉叉）＋內容＋「知道了」；plain＝知道了不是金色（框裡另有要按的）
-function openPop(html, t = '', ic = '時間', plain){
+function openPop(html, t = '', ic = '時間', plain, noOk){   // v21.10（開發者 12/9「不用顯示『知道了』右上角已經有 x」）：noOk＝不放「知道了」
   $('mBox').classList.remove('awbox'); document.querySelectorAll('#mission .awsay').forEach(e => e.remove());   // v20.71：從「你不在的這段時間」點進去的小卡，不帶那張卡的樣子
   const tp = String(t).replace(/<[^>]*>/g, ''), ti = tp.search(/[・：]/), tg = ti > 0 ? tp.slice(0, ti) : tp, tr = ti > 0 ? tp.slice(ti + 1) : '';   // v19.26（K4 小卡）：標題前段放小標籤、後段灰字
   $('mBox').dataset.pt = /武鬥|拍賣|賽馬|大賞|冠軍|開箱|寶物|打造/.test(tg) ? 'gold' : /圖鑑|前代|一生|歷代|劇場/.test(tg) ? 'purple' : /醜聞|罰|出包|受傷|危險|周轉/.test(tg) ? 'red' : /採集|素材|藥水|商店|倉庫/.test(tg) ? 'green' : 'blue';
   $('mBox').innerHTML = `<div class="mh"><b class="mtag">${esc(tg)}</b>${tr ? `<span class="mtr">${esc(tr)}</span>` : ''}<span class="rsp"></span><button class="pb mx" id="popX" aria-label="關閉">✕</button></div>
-    <div class="mbd ppop">${html}<button class="pb ${plain ? 'pl ' : 'au '}mgo" id="popOk">${IC('打勾', 2)}<b>知道了</b></button></div>`;
+    <div class="mbd ppop">${html}${noOk ? '' : `<button class="pb ${plain ? 'pl ' : 'au '}mgo" id="popOk">${IC('打勾', 2)}<b>知道了</b></button>`}</div>`;
   { const nv = document.querySelector('#app nav'); $('mission').style.setProperty('--nvh', (nv ? nv.offsetHeight : 0) + 'px'); }   // v19.33：小卡浮在下排按鈕上方（定案 08）
   $('mission').classList.add('on'); S.paused = true;
-  $('popOk').onclick = $('popX').onclick = closeMission; $('mission').onclick = e => { if (e.target.id === 'mission') closeMission(); };
+  $('popX').onclick = closeMission; if ($('popOk')) $('popOk').onclick = closeMission; $('mission').onclick = e => { if (e.target.id === 'mission') closeMission(); };
 }
 const pDl = (v, u = '') => { v = Math.round(v); return `<b class="${v > 0 ? 'cg' : v < 0 ? 'cr' : 'mu'}">${v > 0 ? '+' : ''}${fmt(v)}${u}</b>`; };
 const pTile = (ich, val, tip = '', cls = '') => `<span class="pb ptl${cls}"${tip}>${ich}${val}</span>`;
