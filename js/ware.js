@@ -33,16 +33,16 @@ const KEY_BREAK = [0, .1, .25];
 function openChest2(id){ const h = H(); S.ware = S.ware || []; const i = S.ware.findIndex(c => c.id === id); if (i < 0) return; const ch = S.ware[i];
   if (ch.t > 0 && (S.keys || 0) < 1) { toast('沒有鑰匙'); return; }
   let broke = false; if (ch.t > 0) { S.keys--; broke = chance(KEY_BREAK[ch.t]); if (!broke) S.keys++; }   // 用了沒斷，鑰匙還在
-  S.ware.splice(i, 1); const z = clamp(ch.z, 0, 6), got = [];
-  const addM = (k, n) => { S.mat = S.mat || {}; S.mat[k] = (S.mat[k] || 0) + n; got.push(`${matName(k)} ×${n}`); };
-  if (ch.t === 0) { const x = Math.random(); if (x < .4) { const g = Math.round(ZONES[z].gold * 25 * rand(.8, 1.2)); S.gold += g; finAdd('mat', g); got.push(`${fmt(g)} 金`); }
+  S.ware.splice(i, 1); const z = clamp(ch.z, 0, 6), got = []; let fly = '';   // v21.11（開發者 12/9「寶箱動畫沒看到」）：真正的開箱在這裡，飛出來的是開到的第一樣東西
+  const addM = (k, n) => { S.mat = S.mat || {}; S.mat[k] = (S.mat[k] || 0) + n; got.push(`${matName(k)} ×${n}`); if (!fly) fly = matImgTag(k, 40); };
+  if (ch.t === 0) { const x = Math.random(); if (x < .4) { const g = Math.round(ZONES[z].gold * 25 * rand(.8, 1.2)); S.gold += g; finAdd('mat', g); got.push(`${fmt(g)} 金`); fly = IC('金幣', 3); }
     else if (x < .8) { for (let t = 0, n = ri(3, 5); t < n; t++) addM(matKey(z, ri(0, 3)), 1); addM('g' + z + '_' + ri(0, 1), ri(1, 2)); if (chance(.2)) addM('r' + matKey(z, ri(0, 3)), 1); got.unshift('素材包：'); }
     else addM('s0', 1); }
   else if (ch.t === 1) { const x = Math.random(); if (x < .35) addM('s1', 1); else if (x < .65) addM('e' + z, 1); else addM('cube', 1); }
-  else { const before = h.charms.length; findTreasure(z); got.push(h.charms.length > before ? '一個寶物（帶在身上）' : '一個寶物（放進寶物庫）'); if (chance(.6)) addM('cube', 1); else addM('s2', 1); }
-  openPop(`<div class="ckglow">${chestSvg(ch.t, 6, true, z)}</div><div class="pb ns ofc ckres">${got.map(t => `<div class="f16">${esc(t)}</div>`).join('')}</div>${ch.t ? `<div class="f14 ${broke ? 'cr' : 'mu'}">${broke ? '鑰匙斷了（不能修）' : '鑰匙沒斷'}</div>` : ''}</div>
-    <div class="mcb"><button class="pb ns" id="ckMore" ${S.ware.some(c => c.t === 0 || (S.keys || 0) > 0) ? '' : 'disabled'}>再開一個</button><button class="pb ns au" id="ckOk">好</button></div>`, `${ZONES[z].n}的${CHEST[ch.t].n}`, IC('寶物', 2), true);
-  $('popOk').style.display = 'none'; $('ckOk').onclick = () => { closeMission(); renderAll(); }; $('ckMore').onclick = () => { const nx = S.ware.find(c => c.t === 0 || (S.keys || 0) > 0); if (nx) openChest2(nx.id); }; renderAll(); save(); }
+  else { const before = h.charms.length, tk = findTreasure(z); fly = tk && TREASURES[tk] ? treIc(tk, 3) : IC('金幣', 3); if (tk && TREASURES[tk]) got.push(`寶物「${TREASURES[tk].n}」`); else got.push(h.charms.length > before ? '一個寶物（帶在身上）' : '一個寶物（放進寶物庫）'); if (chance(.6)) addM('cube', 1); else addM('s2', 1); }
+  openPop(`${chestStage(ch.t, z, fly || IC('寶物', 3), ch.t === 2 ? 'gold' : '')}<div class="cxr"><div class="pb ns ofc ckres">${got.map(t => `<div class="f16">${esc(t)}</div>`).join('')}</div>${ch.t ? `<div class="f14 ${broke ? 'cr' : 'mu'}">${broke ? '鑰匙斷了（不能修）' : '鑰匙沒斷'}</div>` : ''}</div>
+    <div class="mcb"><button class="pb ns" id="ckMore" ${S.ware.some(c => c.t === 0 || (S.keys || 0) > 0) ? '' : 'disabled'}>再開一個</button><button class="pb ns au" id="ckOk">好</button></div></div>`, `${ZONES[z].n}的${CHEST[ch.t].n}`, IC('寶物', 2), true, 1);
+  chestPlay(); $('ckOk').onclick = () => { closeMission(); renderAll(); }; $('ckMore').onclick = () => { const nx = S.ware.find(c => c.t === 0 || (S.keys || 0) > 0); if (nx) openChest2(nx.id); }; renderAll(); save(); }
 function chestView(h){ S.ware = S.ware || []; const bag = (h.bag || []).length;
   const shelfRow = t => { const g = {}; S.ware.filter(c => c.t === t).forEach(c => { (g[c.z] = g[c.z] || []).push(c); });
     return `<div class="csr"><div class="csl"><b>${CHEST[t].n}</b><small>${t ? `要鑰匙・斷 ${Math.round(KEY_BREAK[t] * 100)}%` : '不用鑰匙'}</small></div><div class="csb">${Object.keys(g).map(z => `<button class="ns csx${g[z].length > 1 ? ' cm' : ''}" data-b="ck2_${g[z][0].id}"><small>${ZONES[z].n}</small>${chestSvg(t, 5, false, +z)}${g[z].length > 1 ? `<b>×${g[z].length}</b>` : ''}</button>`).join('') || '<span class="f14 mu">沒有</span>'}</div></div>`; };

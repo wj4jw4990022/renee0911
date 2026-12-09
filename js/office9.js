@@ -125,7 +125,7 @@ function vaultAdd(k, quiet){ if (!TREASURES[k] && !SHOPT[k]) return; const V = v
   e.dup++; if (e.dup >= V_NEED[e.lv]) { e.dup = 0; e.lv++; if (!quiet) ev('good', '寶物', `「${nm}」升到 ${e.lv} 級`); } else if (!quiet) ev('good', '寶物', `又拿到「${nm}」（再 ${V_NEED[e.lv] - e.dup} 個升 ${e.lv + 1} 級）`); }
 function vaultFind(z){ const h = H(), L = Object.keys(TREASURES).filter(k => TREASURES[k].z === z || (TREASURES[k].z === -1 && chance(.15))); if (!L.length) return; const k = pick(L);
   if (h.wish && h.wish.k === 'treasure' && h.wish.t === k) h.wish.p = 1; addFame(5); remember('treasure', { n:TREASURES[k].n }); logLife(`找到寶物「${TREASURES[k].n}」`);
-  ev('good', '寶物', `${h.name}在${ZONES[z] ? ZONES[z].n : '魔王的巢穴'}找到「${TREASURES[k].n}」，放進寶物庫`); vaultAdd(k, true); if (!offline) say(pickS([`老闆你看！${TREASURES[k].n}！`, `我撿到${TREASURES[k].n}了！`])); }
+  ev('good', '寶物', `${h.name}在${ZONES[z] ? ZONES[z].n : '魔王的巢穴'}找到「${TREASURES[k].n}」，放進寶物庫`); vaultAdd(k, true); if (!offline) say(pickS([`老闆你看！${TREASURES[k].n}！`, `我撿到${TREASURES[k].n}了！`])); return k; }
 function vaultLeave(h){ const yrs = Math.max(1, Math.round((S.day - (h.joined ?? h.born)) / 12)); (h.charms || []).forEach(k => { const e = vault()[k]; if (e) { e.who = e.who || []; e.who.push(`${h.name}（帶了 ${yrs} 年）`); } }); h.charms = [];
   if (vault().rack) S.rep = clamp(S.rep + 2 * vault().rack.lv, 0, 100); vaultAdd('rack', true); }
 const heroWant = h => { const own = Object.keys(vault()).filter(k => TREASURES[k] && !(h.charms || []).includes(k)); if (!own.length) return null; const by = f => own.sort((a, b) => (TREASURES[b][f] || 0) - (TREASURES[a][f] || 0))[0];
