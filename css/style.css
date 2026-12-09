@@ -2341,3 +2341,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .prc2 .prr .au { display:flex; flex-direction:column; align-items:center; line-height:1.15; }
 #app #shB .prc2 .prr .au small { font-size:11px !important; } #app #shB .prc2 .prr > small { font-size:12px !important; }
 #app .sb .shelfw2 .pgbar button { min-height:26px; padding:0 12px; } #app .sb .shelfw2 .pgbar { gap:10px; }
+/* v21.02 買東西一頁放完（甲）：瑪莎收一行、大標題變小字分隔線 */
+#app .sb .shtop2 { padding:4px 8px; gap:8px; } #app .sb .shtop2 .prf { width:34px; height:34px; } #app .sb .shtop2 > b { flex:1; }
+#app #shB .shtop2 small { font-size:11px !important; text-align:right; line-height:1.25; }
+#app .sb .shh2 { display:flex; align-items:center; gap:6px; font-size:13px; color:#8a5a3c; margin:0 0 4px; } #app .sb .shh2:after { content:''; flex:1; border-top:2px dashed #d8c9a8; }
