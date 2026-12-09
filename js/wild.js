@@ -1,7 +1,7 @@
 // 勇者經紀人 · wild.js：v19.4 野外每區 4 格、越深越往下爬藤蔓（K2-3 12/4 14:17 定，草圖 design-wip design/ui/k2/草圖_K2-3_野外越深越往下.png）
 // 每格一層：入口那層在路上（據點、安全點、弱的怪），往下爬藤蔓到下一格；還沒開放的格子藤蔓不長，打倒夠多隻後藤蔓從土裡長出來
 'use strict';
-const VINEX = (z, c) => { const R = ZONES[z].rect0; if (!z && !c) return R[0] + 432; if (!c && [1, 2, 4, 5].includes(z)) return R[2] - 130;   /* v19.72：有出口的路線，往下的藤蔓讓給出口 */ return c % 2 ? R[0] + 46 : R[2] - 30; };   // v19.66：草原往下的藤蔓讓給岔路口，放在草藥田和岔路中間   // v19.58 照草圖 02-03：地面往下的在右邊、①往②在左邊、②往深處在右邊   // 之字形：左右交替
+const VINEX = (z, c) => { const R = ZONES[z].rect0; { const b = !z ? R[0] + 432 : R[2] - 130; return c % 2 ? b - 44 : b; }   /* v21.05（開發者 12/9 走太久選乙＋「繩索不要一直線的下來，稍微的交錯」）：繩子都在同一側，單數層往左錯開 44；下面舊的左右交錯不再用 */ if (!z && !c) return R[0] + 432; if (!c && [1, 2, 4, 5].includes(z)) return R[2] - 130;   /* v19.72：有出口的路線，往下的藤蔓讓給出口 */ return c % 2 ? R[0] + 46 : R[2] - 30; };   // v19.66：草原往下的藤蔓讓給岔路口，放在草藥田和岔路中間   // v19.58 照草圖 02-03：地面往下的在右邊、①往②在左邊、②往深處在右邊   // 之字形：左右交替
 const WROAD = () => RY1 - 20;   // v20.78（開發者 12/7「野外第一層改成一個走道；大門、房屋、農田要在道路後方」）：第一層的道路上緣（道路 128～146，他和怪走在 134～144），後面的東西底部都貼這條線
 const layY = y => clamp(Math.floor((y - RY0 + 30) / DH), 0, 3);
 const routeOf = x => ZONES.findIndex(Z => Z.rect0 && x >= Z.rect0[0] - 8 && x <= Z.rect0[2] + 14);
@@ -342,6 +342,73 @@ function postStall(h){ const z = postZ(h); if (!z) return; let n = 0, g = 0;
   const buy = (f, want, pr) => { pr = Math.round(pr * 1.2); while ((h[f] || 0) < want && h.wallet >= pr * 1.5) { h.wallet -= pr; h[f] = (h[f] || 0) + 1; n++; g += pr; } };
   buy('pots', 3, potP()); buy('staPots', 2, staPotP()); if (typeof skMinCost !== 'function' || skMinCost(h)) buy('mpPots', 1, mpPotP());
   if (n) { ev('', '據點', `${h.name}在${OUTPOST_N[z]}的小攤補了 ${n} 瓶藥水（${fmt(g)} 金，比村子貴兩成）`); } }
+// ---------- v21.05 野外過夜（開發者 12/9「如果勇者可以不用每天都回家呢？」→ 野-1～野-5 都選定） ----------
+// 野-1 甲：打怪收工可以在那層繩子旁紮營，隔天醒來直接打；野-2 甲：他看個性、體力、心情、傷自己決定，你傳「叫他早點休息」叫他回來（照不照做看信任）
+// 野-3 甲：帳篷＋營火，夜裡偶爾有怪摸過來；野-4 甲：大事派人叫他、趕不上可以花錢派人去接；野-5 丙：乾糧、帳篷他自己出錢
+const CAMP_FOOD = 20, TENT_P = 300;
+let RAID = null;   // 夜襲的畫面（不存檔）
+function campXY(z, c){ const vx = c ? VINEX(z, c - 1) : VINEX(z, 0) - 70; return [vx + 12, WY1 + c * DH - 3]; }
+function campEnd(h){ h.campOut = 0; h.campN = 0; h.campZ = null; RAID = null; }
+const campSleep = h => h.act === 'camp' && (hourOf() >= 21 || hourOf() < 6.5) && !RAID;
+const campHere = (h, z) => h && h.campOut && h.campZ === z && (h.act === 'camp' || hourOf() < 7.5);
+// 收工時決定今晚在不在外面睡
+function campWant(h){ const z = h.zone, c = h.cell || 0;
+  if (offline || !h.tent || !(z >= 0) || !ZONES[z] || (!z && c < 2)) return false;   // 草原前兩層離村子近，不用紮營
+  if (h.wallet < CAMP_FOOD || h.hp < .45 || h.sta < 30 || h.mood < 35 || h.health < 40) return false;
+  if (h.callHome === S.day || S.queue.length || (S.defPrep && S.day >= S.defNext - 1)) return false;   // 你叫他回來、有排好的工作、怪物潮快來了
+  const n = h.campN || 0; if (n >= 5) return false;
+  let p = .35 + (['brave', 'hot'].includes(h.trait) ? .25 : 0) - (h.trait === 'careful' ? .15 : 0) + (hx(h, 'O') - .5) * .3 - (hx(h, 'E') - .5) * .2 + c * .06 + z * .04 - n * .15;
+  if (h.child) p -= .2; if (h.partner) p -= .1; if (h.sta < 50) p -= .15;
+  return chance(clamp(p, .05, .85)); }
+function campStart(h){ const z = h.zone, c = h.cell || 0, [x, y] = campXY(z, c);
+  h.campOut = 1; h.campZ = z; h.campC = c; h.campX = x; h.campY = y; h.campN = (h.campN || 0) + 1; h.wallet -= CAMP_FOOD;
+  h.act = 'camp'; h.target = null; h.fighting = false; h.tx = x; h.ty = y; h.zone = z;
+  ev('', '紮營', `${h.name}今晚在${CELL_N[z][c]}紮營（乾糧 ${CAMP_FOOD} 金，他自己出）`);
+  if (!offline) say(pickS(h.campN > 1 ? ['再睡一晚，明天接著打', '這裡的怪還沒打完，今晚也睡這裡', '營火比我想的還溫暖'] : ['回村子太遠了，今晚就睡這裡', '明天醒來直接開打！', '搭帳篷囉，今晚看星星'])); }
+// 早上：在營地醒來（回傳 true＝今天的事已經安排好）
+function campMorning(h){
+  if (offline) { campEnd(h); h.act = 'idle'; h.zone = -1; h.x = GX; h.y = GY; h.tx = GX; h.ty = GY; return false; }   // 你不在的時候他收營回家過日子
+  const z = h.campZ; if (!(z >= 0) || !zoneOpen(z)) { campEnd(h); goHome(); return true; }
+  if (h.hp < .5 || h.sta < 35 || S.queue.length || (S.plan && S.plan !== z + 1)) {   // 傷、累、有排好的工作、你改了方針 → 收營
+    campEnd(h); if (S.queue.length && runQueue()) return true;
+    goHome(); say(pickS(h.hp < .5 ? ['傷還沒好，先回村子', '撐不住了，收營回去'] : h.sta < 35 ? ['睡不太好……今天回去', '帳篷睡久了腰好痠，回去了'] : ['收營，回村子囉', '好，我回去'])); return true; }
+  if (S.q && S.q.key === 'campFetch') return true;   // 還在問要不要派人去接，先待在營地
+  startHunt(z); return true; }
+// 夜襲：半夜偶爾有怪摸過來
+function campRaid(h){ const z = h.campZ, c = h.campC || 0; if (!(z >= 0) || !chance(.12 + c * .06 + z * .02)) return;
+  const t = MON2[z] && MON2[z].find(r => r[1] === ['弱', '普通', '偏強', '強敵'][c]), mn = t ? t[0] : '怪物';
+  const r = ratio(h, cellD(z, c)) * (h.sta < 30 ? .85 : 1), win = chance(clamp(winP(r) + .1, .05, .97));
+  if (!offline) RAID = { t:performance.now(), win, k:'z' + z + (typeof ambKey === 'function' ? ambKey(z, c) : 'a') };
+  if (win) { adj('sta', -8); ev('good', '夜襲', `半夜有${mn}摸到營地，${h.name}醒來把牠打跑了`); if (!offline) say(pickS(['……睡到一半被吵醒', '想偷襲？門都沒有'])); }
+  else { injure('light', `半夜${mn}摸到營地，${h.name}被打傷，天亮後被路過的獵人送回村子`); } }
+// 畫面：帳篷＋營火（睡著時他在帳篷裡）
+let CAMP_TENT = null;
+function campTent(){ if (CAMP_TENT) return CAMP_TENT; const c = document.createElement('canvas'); c.width = 44; c.height = 28; const g = c.getContext('2d');
+  for (let r = 0; r < 26; r++) { const w = Math.round(2 + r * .78); g.fillStyle = '#3f2631'; g.fillRect(22 - w - 2, r + 2, w * 2 + 4, 1); }
+  for (let r = 0; r < 26; r++) { const w = Math.round(2 + r * .78) - 2; if (w <= 0) continue; g.fillStyle = '#86a854'; g.fillRect(22 - w, r + 2, w, 1); g.fillStyle = '#6a8a40'; g.fillRect(22, r + 2, w, 1);
+    if (r > 10) { const d = Math.round((r - 10) * .45); g.fillStyle = '#2a2440'; g.fillRect(22 - d, r + 2, d * 2, 1); } }
+  g.fillStyle = '#3f2631'; g.fillRect(0, 26, 44, 2); g.fillRect(21, 0, 2, 4); return CAMP_TENT = c; }   // 外框兩格粗
+function drawCamp(now){ const h = H(); if (!h || !h.campOut || !(h.campZ >= 0) || !(h.act === 'camp' || hourOf() < 7.5)) return; const x = h.campX, y = h.campY; if (x == null) return;
+  const f = rideCanvas('fire' + Math.floor(now / 250) % 3, 'room'), t = campTent(), nt = hourOf() >= 18.5 || hourOf() < 6.5;
+  if (nt) { const g = ctx.createRadialGradient(x + 23, y - 8, 2, x + 23, y - 8, 60); g.addColorStop(0, 'rgba(255,200,100,.32)'); g.addColorStop(1, 'rgba(255,200,100,0)'); ctx.fillStyle = g; ctx.fillRect(x - 40, y - 70, 130, 100); }
+  ctx.drawImage(t, Math.round(x + 42), Math.round(y - 26)); if (h.act === 'camp') ctx.drawImage(f, Math.round(x + 12), Math.round(y - 19));
+  if (campSleep(h)) { ctx.font = '8px Cubic11'; ctx.fillStyle = '#ffffff'; const k = Math.floor(now / 600) % 3; for (let i = 0; i <= k; i++) ctx.fillText('z', x + 66 + i * 5, y - 30 - i * 6); }
+  if (RAID) { const a = (now - RAID.t) / 1000; if (a > 5) { RAID = null; return; }   // 怪從右邊走向營火，他起來打
+    const mx = x + 140 - Math.min(a, 2.2) / 2.2 * 100, al = RAID.win && a > 3.2 ? Math.max(0, 1 - (a - 3.2) / .8) : 1;
+    ctx.globalAlpha = al; try { drawMonster(ctx, RAID.k, Math.round(mx), Math.round(y + 2), a > 2.2 && a < 3.2 ? 'atk' : 'walk', Math.floor(now / 150) % 4, false, true, 0); } catch (e) {} ctx.globalAlpha = 1;
+    if (a > 2.2 && a < 3.2 && Math.floor(now / 90) % 2) { ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(mx - 14), Math.round(y - 14), 4, 4); } } }
+// 他自己買帳篷（野-5 丙：從他的錢包扣）
+function campBuy(h){ if (h.tent || offline || h.wallet < TENT_P + 150 || !(topZ() >= 1 || cellOpen(0) >= 2)) return;
+  h.wallet -= TENT_P; h.tent = 1; ev('good', '帳篷', `${h.name}自己花 ${TENT_P} 金買了帳篷和睡袋，之後打得遠可以在野外過夜`); }
+// 野-4：村子出大事、他在外面紮營 → 派人叫他；走回來來不及就問你要不要花錢派人騎馬去接
+const campFee = h => 60 + (h.campZ || 0) * 60 + (h.campC || 0) * 30;
+function campCall(h, what){ const z = h.campZ, c = h.campC || 0, p = z ? .1 : .6 - c * .15;
+  if (chance(p)) { campEnd(h); h.act = 'idle'; h.zone = -1; h.x = GX; h.y = GY; h.tx = GX; h.ty = GY; ev('warn', '紮營', `${what}！村子派人去叫，${h.name}連夜趕回來了`); return true; }
+  return false; }
+QH.campFetch = function(i, d){ const h = H(), fee = d.fee || campFee(h);
+  if (i === 0 && S.gold >= fee && h.campOut) { S.gold -= fee; finAdd('other', -fee); campEnd(h); h.act = 'idle'; h.zone = -1; h.x = GX; h.y = GY; h.tx = GX; h.ty = GY;
+    ev('good', '紮營', `派人騎快馬去接，${h.name}趕回村子了（${fmt(fee)} 金）`); if (typeof defStart === 'function' && defStart('wave')) { try { runQueue(); } catch (e) { console.error(e); } return; } }
+  defenseRun(h); };
 // 委託板：每條開了的路線（有據點的）2 件小委託，跟公會委託一起換新；抽成照公會委託
 const POST_N = [[], ['清掉小屋旁的毒蘑菇', '幫獵人趕走哥布林', '護送獵人到林子裡'], ['綠洲水邊的蠍子', '護送商人穿過沙丘', '清掉營地外的沙蟲'], ['礦工營地的骷髏', '護送礦車到下一層', '清掉坑道口的石魔像'],
   ['漁港碼頭的螃蟹', '護送漁夫到暗礁', '清掉岸邊的魚人'], ['山屋門口的冰狼', '護送登山客上山', '清掉步道上的雪怪'], ['堡壘外的黑騎士', '護送補給到前線', '清掉城牆下的暗黑法師']];

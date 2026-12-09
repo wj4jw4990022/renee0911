@@ -85,7 +85,8 @@ const vilPos = new Map();
 let vilHits = [];
 // 原本的判斷（照模擬座標）；外面包一層：勇者要出村子時，畫面上先讓他走到村口
 function heroMapRaw(h){
-  if (h.act === 'hunt' && h.zone >= 0) return hourOf() < 7 ? 'vil' : ZONES[h.zone].map;   // v17.10：7:00 前在家準備
+  if (h.act === 'hunt' && h.zone >= 0) return hourOf() < 7 && !h.campOut ? 'vil' : ZONES[h.zone].map;
+  if (h.act === 'camp' && h.campZ >= 0 && ZONES[h.campZ]) return ZONES[h.campZ].map;   // v21.05：營地   // v17.10：7:00 前在家準備
   if (h.act === 'mission' && h.mission) { if (MSPOT[h.mission.ag] || h.mission.ug) return 'vil'; const z = h.mission.z;
     const ph = mPhase(h); if (ph === 'prep') return 'vil'; if (ph === 'home') return inVil(h) ? 'vil' : 'wild';   // v17.13：還在回村的路上就照實際位置 if (ph === 'back' && z >= 0 && ZONES[z]) return inVil(h) ? 'vil' : 'wild';   // v17.7：通勤，晚上在村子
     if (z >= 0 && ZONES[z]) return ZONES[z].map; }
@@ -822,7 +823,7 @@ function drawMap(now){
   drawSky(now); drawVillage(now); drawWild(now);   // v17.11：村子和野外畫在同一條路上
   if (CAMLOCK && !(typeof DEV !== 'undefined' && DEV)) { const [a, b] = SCN_; ctx.fillStyle = '#12161f'; ctx.fillRect(a - 2000, -3000, 2000, 6000); ctx.fillRect(b, -3000, 2000, 6000); }   // v19.63：場景外面（比畫面窄的場景兩邊）塗暗，像楓之谷
   { const sy = Math.floor(sc * (SH / 2 - cam.y * cam.z) + sc * cam.z * MH) - 2; if (sy > 0 && sy < cv.height && !(typeof DEV !== 'undefined' && DEV)) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(cv, 0, sy - 2, cv.width, 2, 0, sy, cv.width, cv.height - sy); ctx.restore(); } }   // v19.35：地圖最下面被書籤蓋住的那段，用最下面那排地面接下去
-  drawMons(now, 'wild'); if (!DEV) ambMons(now); if (typeof devMons === 'function') devMons(now);   // v19.82 開發者試用：每層站一排這區的怪
+  if (typeof drawCamp === 'function') drawCamp(now); drawMons(now, 'wild'); if (!DEV) ambMons(now); if (typeof devMons === 'function') devMons(now);   // v19.82 開發者試用：每層站一排這區的怪
   drawThings(now, 'wild');
   drawScene(now, 'wild'); drawCamp(now, 'wild');
   // 勇者
@@ -2506,6 +2507,7 @@ function staSleep(h, hr){
   const z = lzOn(h); return !!z && z.k === 'sleep' && hr >= 19 && (offline || V.inside === 'home'); }
 function staRate(h, hr){ const a = h.act;
   if (a === 'dying' || h.leg) return 0;
+  if (a === 'camp') return hr >= 21 || hr < 6.5 ? 1.8 : 0;   // v21.05（野-1）：帳篷沒有家裡好睡，體力只回六成
   if (staSleep(h, hr)) return 3;
   if (['rest', 'bed', 'slack', 'strike'].includes(a)) return 2.5;
   if (a === 'hunt') return hr >= 7 && hr < 17.5 ? (hx(h, 'C') < .3 ? -2.85 : -3.5) : 0;
@@ -2528,7 +2530,7 @@ function isAsleep(){ try { const h = H(), hr = hourOf(); if (!h || hr < 22.5 || 
   if (!offline && heroMapRaw(h) === 'vil' && V.x != null && !V.inside) return false;   // v17.93：人還在村子路上走，就還沒睡，不加速
   if (sleeping()) return true;
   if (h.act === 'mission') { const ph = mPhase(h); return ph === 'camp' || ph === 'home' || ph === 'prep' || (ph === 'free' && !(h.mission.ug && hr < 24)); }
-  return ['bed', 'slack', 'rest', 'idle', 'home', 'post'].includes(h.act); } catch (e) { return false; } }
+  return ['bed', 'slack', 'rest', 'idle', 'home', 'post', 'camp'].includes(h.act); } catch (e) { return false; } }
 
 // ================= v17.17：村子的交通設施、左端景色 =================
 Object.assign(BLD_ART, {
@@ -2570,6 +2572,7 @@ const pipTired = h => !pipHurt(h) && (h.hp < .4 || h.stress > 70);
 function pipCtx(h){
   if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return null;
   const hr = hourOf(), m = h.mission;
+  if (h.act === 'camp') return null;   // v21.05：野外紮營照草圖在那一層看（不換成整頁小場景）
   if (typeof postIn === 'function' && postIn(h)) return { k:'post', sig:(isAsleep() || postSleep(h) ? 's' : 'a') + (h.mood >= 70 ? 2 : h.mood < 35 ? 0 : 1) };   // v20.37：據點屋裡（醒著／睡覺）   // v19.18
   if (h.act === 'mission' && m) {
     if (m.ag === 'spy') return { k:'spy' };

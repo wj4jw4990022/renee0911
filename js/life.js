@@ -620,11 +620,15 @@ function defenseTick(h){
   if (!lifeOk(h)) return;
   if (S.defNext == null) S.defNext = Math.max(S.day + ri(24, 36), 30);
   if (S.day === S.defNext - 1 && !S.defPrep) { S.defPrep = { m:0 }; ev('warn', '預兆', '村民說森林裡的魔物越來越多，下個月可能會有怪物潮'); if (!offline) ask('defPrep', '（怪物潮下個月就要來了，要怎麼準備？）', ['全力準備（柵欄＋2 個傭兵，1,400 金）', '只蓋柵欄（800 金）', '不準備'], {}, 1); }
+  if (S.day >= S.defNext && !S.defPend && h.campOut && !(typeof campCall === 'function' && campCall(h, '怪物潮來了'))) {   // v21.05（野-4）：派人叫他沒趕上 → 問你要不要花錢派人騎馬去接
+    if (S.q && S.q.key === 'campFetch') return; const fee = campFee(h);
+    if (!offline && S.gold >= fee) { ask('campFetch', `（怪物潮來了！${h.name}在${CELL_N[h.campZ][h.campC || 0]}紮營，走回來來不及。要花 ${fmt(fee)} 金派人騎快馬去接他嗎？）`, [`派人去接（${fmt(fee)} 金）`, '讓村子自己守'], { fee }, 1); return; }
+    defenseRun(h); return; }
   if (S.day >= S.defNext && !S.defPend) { if (!defAway(h) && typeof defStart === 'function' && defStart('wave')) return; defenseRun(h); }   // v19.11：防衛戰在村口當場打；v21.04：他不能出戰就村子自己守
 }
 // v21.04（開發者 12/9 bug #70「勇者明明躺在診所，卻會出現勇者打贏了怪物群的通知」→ 依推薦甲）：住院、被關、出任務、不在村子＝不能出戰，怪物潮照樣來，靠柵欄、傭兵、村民和退休的前代勇者守
-const defAway = h => busyAway(h) || !!h.jailed || h.act === 'mission';
-const defWhy = h => h.jailed ? '被關著' : h.act === 'bed' ? '躺在診所' : h.act === 'mission' || h.mission ? '出任務不在村子' : h.act === 'dying' ? '傷得很重' : '不在村子';
+const defAway = h => busyAway(h) || !!h.jailed || h.act === 'mission' || !!h.campOut;
+const defWhy = h => h.campOut ? '在野外紮營趕不回來' : h.jailed ? '被關著' : h.act === 'bed' ? '躺在診所' : h.act === 'mission' || h.mission ? '出任務不在村子' : h.act === 'dying' ? '傷得很重' : '不在村子';
 QH.defPrep = function(i){ const P = S.defPrep || (S.defPrep = {});
   if (i === 0 && S.gold >= 1400) { S.gold -= 1400; finAdd('other', -1400); P.fence = 1; P.merc = 2; }
   else if (i === 1 && S.gold >= 800) { S.gold -= 800; finAdd('other', -800); P.fence = 1; } };

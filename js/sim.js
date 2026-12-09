@@ -187,6 +187,7 @@ function dayStart(){
     if (--h.actDays > 0) { setAct('mission'); return; }
     { const o = h.mission; if (o && o.lv && !o.lv.done && tmKind(o) === 'open') { if (offline) { lvFinish(h, o, o.lvSim ? 1 : tmEst(o)); o.lvSim = 1; } if (!o.lv.done) { h.actDays = 1; setAct('mission'); return; } } }   // v18.52：不限時，沒做完明天接著做（離線一天一天算）
     resolveMission(); if (h.act !== 'idle' || H() !== h) return; }   // v17.20：做完不累的話，這個月接著做別的
+  if (h.campOut && (h.bedDays > 0 || h.goneDays > 0 || h.act !== 'camp')) { campEnd(h); if (h.bedDays > 0 || h.goneDays > 0) { h.x = GX; h.y = GY; } }   // v21.05：營地被打傷、出事 → 收營
   if (h.goneDays > 0) { if (--h.goneDays <= 0) (h.jailed ? jailRelease() : goneReturn()); else setAct('gone'); return; }
   if (h.bedDays > 0) { h.bedDays--; setAct('bed'); return; }
   if (h.privDays > 0) { if (--h.privDays <= 0) privReturn(); else setAct('private'); return; }
@@ -194,6 +195,7 @@ function dayStart(){
   if (h.strikeDays > 0) { h.strikeDays--; setAct('strike'); return; }
   if (h.slackDays > 0) { h.slackDays--; setAct('slack'); return; }
   if (h.trainDays > 0) { h.trainDays--; setAct('train'); return; }
+  if (h.campOut && typeof campMorning === 'function' && campMorning(h)) return;   // v21.05（野-1）：在營地醒來，直接接著打（村子裡的小事等他回來）
   // v18.44：早上血不到一半：有血量藥水先喝一瓶；沒有就在家休息（排程的任務延後）。體力不夠出門：有體力藥水先喝
   if (h.hp < .5) { if (potTot(h) > 0) { drinkHp(h); if (!offline && chance(.4)) say(pickS(['先喝瓶藥水再出門', '傷還沒好，喝瓶藥水撐一下'])); }
     else { setAct('rest'); if (!offline && chance(.6)) say(pickS(['傷還沒好，今天在家休息', '血還沒回來……今天先躺著'])); return; } }
@@ -279,7 +281,7 @@ function findTreasure(z){ if (typeof vaultFind === 'function') return vaultFind(
   ev('good', '寶物', `${h.name}在${ZONES[z] ? ZONES[z].n : '魔王的巢穴'}找到「${T0.n}」（${T0.d}）`); logLife(`找到寶物「${T0.n}」`);
   if (!offline) say(pickS([`老闆你看！${T0.n}！`, `我撿到${T0.n}了！冒險果然值得`]));
 }
-function goHome(){ const h = H(); h.act = 'home'; h.zone = -1; h.target = null; h.fighting = false; h.tx = GX; h.ty = GY; }
+function goHome(){ const h = H(); if (h.campOut && typeof campEnd === 'function') campEnd(h); h.act = 'home'; h.zone = -1; h.target = null; h.fighting = false; h.tx = GX; h.ty = GY; }
 
 // ================= 傷病 =================
 function injure(kind, why){ if (kind === 'heavy') { lifeShift(H(), 'health'); if (typeof bigQueue === 'function') bigQueue(1, { flags:[H().tac === -1 || (H().mission && H().mission.kind === 'ag') ? '你排的是危險的' : '是他自己衝的'] }); }
@@ -1313,7 +1315,7 @@ function dayEnd(){
   if (h.sta < 20) adj('mood', -4);
   if (h.stress > 70) adj('mood', -4);
   // 生活費
-  if (!['mission', 'gone', 'private', 'visit'].includes(was)) { const c = Math.max(3, 6 + Math.floor(h.lv / 5) * 2 + (h.child ? 5 : 0) - (h.house ? 3 : 0)); if (h.wallet >= c) h.wallet -= c; else { h.wallet = 0; adj('sta', -10); adj('mood', -6); if (!offline && chance(.3)) say('沒錢住旅館……今晚只好睡馬廄'); } }
+  if (!['mission', 'gone', 'private', 'visit', 'camp'].includes(was)) { const c = Math.max(3, 6 + Math.floor(h.lv / 5) * 2 + (h.child ? 5 : 0) - (h.house ? 3 : 0)); if (h.wallet >= c) h.wallet -= c; else { h.wallet = 0; adj('sta', -10); adj('mood', -6); if (!offline && chance(.3)) say('沒錢住旅館……今晚只好睡馬廄'); } }
   if (h.payback && h.wallet > 30) { const p = Math.min(h.payback, Math.round(h.wallet * .5)); h.wallet -= p; S.gold += p; h.payback -= p; }
   // 健康
   { const hr = hasP(h, 'side') ? .5 : 1; if (h.bedDays > 0 || was === 'rest') h.health = clamp(h.health + 4 * hr, 0, 100); else h.health = clamp(h.health + hr, 0, 100); }
@@ -1323,7 +1325,7 @@ function dayEnd(){
   if (was === 'hunt' || was === 'home') { goHome(); h.x = GX; h.y = GY; h.act = 'idle'; }
   if (was === 'post') { h.act = 'idle'; h.zone = -1; h.tx = h.x; h.ty = h.y; }   // v19.18：住據點的早上從據點出發
   // 勇者自己花錢
-  heroShop();
+  heroShop(); if (typeof campBuy === 'function') campBuy(h);   // v21.05（野-5）：存夠了自己買帳篷
   if (h.act !== 'mission') h.tac = 0;   // v19.0：方針只管這一趟
   if (typeof bigQueue === 'function') {   // v19.2：大事對話的時機
     if (h.stress >= 85) bigQueue(3, { cd:12 });
@@ -2334,6 +2336,9 @@ const TALK = [
       if (hurt && chance(.5)) { say('在擦藥，上次的傷還有點痛'); return; }
       say(h.fighting ? '剛打完一隻！' : { mission:'在路上，晚點跟你說', hunt:'在找怪打', home:'在家躺著', rest:'在休息', idle:'沒幹嘛，在發呆', train:'在練劍' }[h.act] || '沒幹嘛'); } },
   { k:'rest', n:'叫他早點休息', f(){ const h = H();
+      if (h.campOut || (h.tent && h.act === 'hunt')) { const nx = hourOf() >= 17.5;   // v21.05（野-2）：在外面紮營時＝叫他回家睡，照不照做看信任
+        if (h.sta < 40 || h.hp < .6 || heeds()) { h.callHome = S.day + (nx ? 1 : 0); adj('trust', 1); say(pickS(nx ? ['好，明天收營回去', '知道了，明天就回去'] : ['好啦，今天收工就回去', '嗯，今晚回家睡'])); }
+        else { adj('mood', -2); say(pickS(['再待一晚就好，這裡的怪正多', '回去又要走半天……讓我再睡一晚', '我還撐得住啦'])); } return; }
       if (h.sta < 40 || h.stress > 60) { adj('stress', -6); adj('mood', 2); say(pickS(['……好，今天早點睡', '嗯，你也是', '被你發現我很累了'])); return; }
       adj('mood', -3); say(pickS(['我又不累……你好囉嗦', '知道啦知道啦', '現在才幾點啦'])); } },
   { k:'gift', n:'送禮物', cost:150, more:1, f(){ const h = H(); const gk = ['gift_cake', 'gift_flower', 'gift_wine'].find(k => (S.mat || {})[k] > 0); if (gk) { S.mat[gk]--; if (!(S.mat[gk] > 0)) delete S.mat[gk]; } else S.gold -= 150;   // v19.7：倉庫有商店買的禮物就送那個
@@ -2407,7 +2412,7 @@ function openTalkMenu(pg){
 }
 function closeTalkMenu(){ const m = $('tmenu'); if (m) m.remove(); }
 let talkFx = null, talkMore = false;
-const TALK_ME = { praise:'做得很好！', warn:'出門小心點，別逞強', cheer:'別擔心，你可以的', scold:'你最近太散漫了！', drink:'走，今晚我請你喝一杯', meal:'一起去吃頓飯吧', heart:'最近還好嗎？想聊聊嗎？', train:'走，我陪你練一下', gift:'這個送你', sorry:'上次是我不對，對不起', ask:'在幹嘛？', rest:'今天早點休息吧' };
+const TALK_ME = { get rest(){ const h = typeof H === 'function' && S && H(); return h && h.campOut ? '在外面待夠了，回家睡吧' : '今天早點休息吧'; }, praise:'做得很好！', warn:'出門小心點，別逞強', cheer:'別擔心，你可以的', scold:'你最近太散漫了！', drink:'走，今晚我請你喝一杯', meal:'一起去吃頓飯吧', heart:'最近還好嗎？想聊聊嗎？', train:'走，我陪你練一下', gift:'這個送你', sorry:'上次是我不對，對不起', ask:'在幹嘛？' };
 // v21.02（I2-互）：日常＝傳訊息（不用見面）、交情＝約出去（要見面）
 const MEET_TALK = ['drink', 'meal', 'gift', 'heart'];   // 交情頁前四格（定義在 TALK，其餘五格在 life.js 的 BOND）
 const meetNo = h => h.sta < 20 || h.mood < 25;

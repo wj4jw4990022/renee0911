@@ -15,10 +15,10 @@ function clockTxt(hr){
   return `${w} ${h12}:${String(m).padStart(2, '0')}`;
 }
 const MSPOT = { endorse:[250, 266], variety:[250, 266], meet:[250, 266], arena:[205, 266], trial:[338, 266], smith:[250, 266], coach:[205, 266], charity:[250, 266], banquet:[250, 266], patrol:[250, 266] };
-const heroHidden = h => ['gone', 'private', 'visit'].includes(h.act) || (typeof postIn === 'function' && (postIn(h) || postSleep(h))) || (h.act === 'mission' && h.mission && (h.mission.ag === 'spy' || (h.mission.ug && hourOf() >= 20 && hourOf() < 24)));
+const heroHidden = h => ['gone', 'private', 'visit'].includes(h.act) || (typeof campSleep === 'function' && campSleep(h)) || (typeof postIn === 'function' && (postIn(h) || postSleep(h))) || (h.act === 'mission' && h.mission && (h.mission.ag === 'spy' || (h.mission.ug && hourOf() >= 20 && hourOf() < 24)));
 const NIGHT_ACTS = ['idle', 'rest', 'home', 'strike', 'drink', 'train', 'side'];
 // v6.4：特定時段才會發生的事件。每天早上排定（約四成機率），時間到了才觸發
-const busyAway = h => !!h.mission || ['bed', 'gone', 'private', 'visit', 'dying'].includes(h.act);
+const busyAway = h => !!h.mission || ['bed', 'gone', 'private', 'visit', 'dying', 'camp'].includes(h.act);
 const TEV = [
   { k:'dawnRun', at:[6.2, 6.8], cond:h => (hx(h, 'C') > .6 || dw(h, 'physical')) && h.sta > 40 && !busyAway(h),
     fire:h => { gainExp(expNeed(h.lv) * .08); adj('sta', -5); ev('good', '早起練功', `${h.name}天還沒亮就起來練功`); } },
@@ -89,7 +89,7 @@ const $ = id => document.getElementById(id);
 // v19.4（A2-2、A2-3、C1）：每區 4 格，越深越往下；cellOf＝勇者現在在那區的第幾格（0 入口～3 最深處）
 const CELL_N = [['草原', '草原平地', '茂林草原', '草原深處'], ['森林入口', '林間小徑', '幽暗密林', '森林深處'], ['荒地入口', '乾涸河床', '沙丘地帶', '荒地深處'], ['礦坑入口', '廢棄坑道', '地底水脈', '礦坑深處'], ['海岸入口', '礁岩灘', '退潮洞窟', '海岸深處'], ['雪山入口', '冰封山道', '暴風雪原', '雪山深處'], ['城門前', '外城迴廊', '內城大廳', '魔王城深處']];
 const CELL_D = [.8, 1, 1.25, 1.55], CELL_MIX = [[1, 0, 0, 0], [.2, .8, 0, 0], [0, .2, .8, 0], [0, 0, .2, .8]] /* v21.04（開發者 12/9 任-2 乙）：一層一種主要的怪八成＋上一層兩成，第 1 層全是那一種 */, CELL_CHEST = [1, 1.2, 1.4, 1.6], DH = 74,   /* v19.59：每層照草圖 02-03 變矮（樹一排＋細路＋土） */ CELL_NEED = 78 /* v20.47：原本 125 隻是照一個月 12 隻估的；照實測一個月 7.5 隻，維持一層約 10 個月 */;   // v20.39：45 → 125（數值平衡）   // 開下一格要在這格打倒幾隻（約 3 個月，數字玩過再調）
-function cellOf(z){ const h = typeof S !== 'undefined' && S && S.hero; if (!h) return 0; if (h.act === 'mission' && h.mission && h.mission.z === z) return h.mission.cell || 0; if (h.act === 'hunt' && h.zone === z) return h.cell || 0; return 0; }
+function cellOf(z){ const h = typeof S !== 'undefined' && S && S.hero; if (!h) return 0; if (h.act === 'mission' && h.mission && h.mission.z === z) return h.mission.cell || 0; if (h.act === 'hunt' && h.zone === z) return h.cell || 0; if (h.act === 'camp' && h.campZ === z) return h.campC || 0; return 0; }
 const cellOpen = z => (S && S.cellOpen && S.cellOpen[z]) || 0;
 const cellD = (z, c) => ZONES[z].D * CELL_D[c] * (S && S.surge > S.day ? 1.5 : 1) * (S && S.weather === 'storm' ? 1.25 : S && S.weather === 'snow' ? 1.1 : 1);
 const zD = z => CELL_D[cellOf(z)] * ZONES[z].D * (S && S.surge > S.day ? 1.5 : 1) * (S && S.weather === 'storm' ? 1.25 : S && S.weather === 'snow' ? 1.1 : 1);
