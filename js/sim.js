@@ -120,7 +120,7 @@ function ask(key, text, opts, data, days = 2){
   S.q = q; qCount(); renderReplies();   // v20.85：問的那句回答完才寫進訊息列（qLog）
 }
 function answer(i, silent){
-  const q = S.q; if (!q) return; if (i >= 0 && typeof optPoor === 'function' && optPoor(q.opts[i])) { toast('錢不夠'); return; }
+  const q = S.q; if (!q) return; if (i >= 0 && typeof optPoor === 'function' && optPoor(q.opts[i], q, i)) { toast('錢不夠'); return; }
   S.q = null; S.qEnd = S.t;   // v18.19：記下剛回答完的時間（休閒的「陪不陪」不會緊接著問）
   const st = H().st; if (st) { if (i >= 0) st.heard++; else st.ignored++; }
   qLog(q);   // v20.85（開發者 12/8 選「答完再補」）：問的那句和你的回答一起補進訊息列
