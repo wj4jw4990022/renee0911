@@ -127,7 +127,11 @@ function answer(i, silent){
   if (i >= 0) { addMsg('me', typeof meSay === 'function' ? meSay(q.opts[i]) : q.opts[i]); const mm = S.msgs[S.msgs.length - 1]; if (mm && mm.k === 'me') mm.o = q.opts[i]; }   // v20.89（開發者 12/8）：寫進訊息列的是說出口的樣子（加語助詞），原本的選項存在 o
   else if (silent) addMsg('me', '（不說話）');   // v19.39：選了（不說話），跟時間到一樣由他自己決定
   else sys(`（來不及回，${H().name}自己決定了）`);
+  const h0 = H(), b0 = h0 ? { mood:h0.mood, trust:h0.trust, stress:h0.stress } : null;
   TALKN++; try { (QH[q.key] || (() => {}))(i, q.data); } catch (e) { console.error(e); } finally { TALKN--; }
+  if (b0 && H() === h0 && !offline) { const it = [], dt = Math.round(h0.trust - b0.trust), dm = Math.round(h0.mood - b0.mood), ds = Math.round(h0.stress - b0.stress);   // v21.07（評語 7）：回答完跳出結果（跟聊天一樣的飄字），設定裡「飄字」可以關
+    if (dt) it.push({ t:`信任 ${dt > 0 ? '+' : ''}${dt}`, c:dt > 0 ? '#8fd0ff' : '#ff9a9a' }); if (dm) it.push({ t:`心情 ${dm > 0 ? '+' : ''}${dm}`, c:dm > 0 ? '#8fe0b0' : '#ff9a9a' }); if (ds) it.push({ t:`壓力 ${ds > 0 ? '+' : ''}${ds}`, c:ds < 0 ? '#8fe0b0' : '#ff9a9a' });
+    if (it.length) { talkFx = { t:performance.now(), items:it, em:dt + dm - ds > 0 ? { t:'♥', c:'#ff8ab4' } : { t:'!', c:'#ff7b7b' } }; if (pref.fx) toast(it.map(x => x.t).join('　')); } }
   qNext();
   renderReplies(); renderAll();
 }
