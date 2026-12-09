@@ -1098,7 +1098,7 @@ const SUBS = {
   quest:[['q', '委託'], ['sch', '排程'], ['biz', '跑業務'], ['book', '案件簿']],   // v19.8（K4-2）   // v17.66：排程和接任務合成一頁
   gear:[['mat', '素材'], ['pot', '藥水'], ['chest', '寶箱'], ['smith', '鐵匠'], ['proc', '加工'], ['shop', '商店']],   // v19.7（K4-4）：倉庫 6 個小標籤；原本的裝備、照顧、商隊先放在「勇者」（第 7 批照 K4-1 重做）   // v18.47：素材   // v17.59：「他自己買的」搬到勇者檔案生平
   office:[['fac9', '設施'], ['asst', '助理'], ['vault', '寶物庫'], ['fame', '名聲'], ['money', '收支'], ['gens', '歷代']],   // v19.10（K4-3）：事務所 6 頁   // v19.0：旗下藝人取消、對手只比名聲
-  set:[['set', '設定']],
+  set:[['set', '遊戲'], ['save', '存檔和其他']],   // v21.02（設定甲）：拆兩個小分頁
   agent:[['me', '經紀人'], ['cls', '上課']],   // v20.23：上課從經紀人資料拆出來（選單 › 經紀人 › 上課）
   menu:[['menu', '選單']],   // v19.9（經-4）：點左上你的小頭像
 };
@@ -1123,7 +1123,7 @@ const MB = {
   me:{ g:4, n:'我的資料', ic:'互動', tabs:[['agent', 'me', '經紀人']] },
   cls:{ g:4, n:'上課', ic:'經驗', tabs:[['agent', 'cls', '上課']] },
   mini:{ g:5, n:'小地圖', ic:'地圖', tabs:[], fn:() => { closeSheet(); cellCard('view'); } },   // v20.27（開發者「右上角只留提醒，其他都放進選單」）
-  set:{ g:5, n:'設定', ic:'設定', tabs:[['set', 'set', '設定']] },
+  set:{ g:5, n:'設定', ic:'設定', tabs:[['set', 'set', '遊戲'], ['set', 'save', '存檔和其他']] },
 };
 let mbK = null;   // 現在是從選單哪一顆按鈕打開的（null＝舊的面板，例如設定）
 const mbFind = (t, s) => Object.keys(MB).find(k => MB[k].tabs.some(x => x[0] === t && x[1] === s)) || null;
@@ -1544,17 +1544,18 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
     const seg = (opts, cur, attr) => `<span class="sseg">${opts.map(([v, lab]) => `<button class="pb${cur === v ? ' g' : ''}" ${attr}="${v}">${lab}</button>`).join('')}</span>`;
     const tgl = (on, attr) => `<button class="stg2${on ? ' on' : ''}" ${attr}="1" aria-label="開關"><i></i></button>`;
     const li = (ic, t, right, tip) => `<div class="sli"><span class="sic"${tip ? TIPA(ic, t, tip) : ''}>${IC(ic, 2)}</span><b class="f16">${t}</b><span class="rsp"></span>${right}</div>`;
-    html += `<div class="pb ofc"><div class="ofr">${IC('歷代', 2)}<div><b class="f16">第 ${S.gen} 代・${esc(h.name)}${alive ? '' : '（已結束）'}</b><div class="f14 mu">${ym(S.day)}</div></div><span class="rsp"></span><button class="scl" id="${cok ? 'bSaveNow' : 'bCloudSt'}" aria-label="${cst}">${IC('雲端', 2, !cok)}${cok && !newer ? IC('打勾', 1) : newer ? IC('驚嘆', 1) : ''}</button></div>
+    const stA = SS('set');   // v21.02：遊戲＝第幾代、遊戲、顯示；存檔和其他＝其餘
+    if (stA) html += `<div class="pb ofc stcard"><div class="ofr">${IC('歷代', 2)}<div><b class="f16">第 ${S.gen} 代・${esc(h.name)}${alive ? '' : '（已結束）'}</b><div class="f14 mu">${ym(S.day)}</div></div><span class="rsp"></span><button class="scl" id="${cok ? 'bSaveNow' : 'bCloudSt'}" aria-label="${cst}">${IC('雲端', 2, !cok)}${cok && !newer ? IC('打勾', 1) : newer ? IC('驚嘆', 1) : ''}</button></div>
       ${newer ? `<div class="f14 cr">雲端有比較新的進度：第 ${cr.gen} 代「${esc(cr.name || '')}」，${ym(cr.day || 0)}</div><button class="pb sbtn" id="bCloud">載入雲端存檔（會覆蓋這台裝置）</button>` : ''}</div>`;
-    html += `<div class="ssec">遊戲</div><div class="pb sgp">${li('時間', '速度', seg([[1, '×1'], [3, '×3'], [10, '×10']], S.speed, 'data-spd'), 'x1：約現實 60 秒＝1 個月（睡覺時加快）')}
+    if (stA) html += `<div class="ssec">遊戲</div><div class="pb sgp">${li('時間', '速度', seg([[1, '×1'], [3, '×3'], [10, '×10']], S.speed, 'data-spd'), 'x1：約現實 60 秒＝1 個月（睡覺時加快）')}
       ${li('設定', '看選單時', seg([[0, IC('播放', 2)], [1, '慢'], [2, IC('暫停', 2)]], pref.sl ?? 1, 'data-sl'), '打開下方選單時，時間照常走／放慢成 1/4／先停住')}
       ${li('說明書', '新手教學', tgl(S.tut && S.tut.on, 'data-tut'), `碰到新東西時${pron(h)}會教你按哪裡；關掉之後隨時可以再打開`)}
       ${li('暫停', '暫停', tgl(S.paused, 'data-pz'), `暫停時${pron(h)}不會過日子。離線時：每 ${OFF_MIN_PER_DAY} 分鐘＝1 個月，最多 ${OFF_MAX_DAYS} 個月；你不在時${pron(h)}放假過生活、不打架，想接的任務等你回來決定`)}</div>`;
-    html += `<div class="ssec">顯示</div><div class="pb sgp">${li('文字', '字的大小', seg([[0, '中'], [1, '大']], pref.fz, 'data-fz'), '影響選單和對話')}${li('飄字', '飄字', tgl(pref.fx, 'data-fx'), '說話後在地圖上顯示數值和表情')}</div>`;
-    let arch = null; try { arch = JSON.parse(localStorage.getItem(ARCH_KEY) || 'null'); } catch (e) {}
+    if (stA) html += `<div class="ssec">顯示</div><div class="pb sgp">${li('文字', '字的大小', seg([[0, '中'], [1, '大']], pref.fz, 'data-fz'), '影響選單和對話')}${li('飄字', '飄字', tgl(pref.fx, 'data-fx'), '說話後在地圖上顯示數值和表情')}</div>`;
+    if (!stA) { let arch = null; try { arch = JSON.parse(localStorage.getItem(ARCH_KEY) || 'null'); } catch (e) {}
     html += `<div class="ssec">存檔</div><div class="pb sgp">${li('還原', '清除前的進度', arch && arch.js ? `<button class="pb sbs${archArm ? ' warn' : ''}" id="bArch">${archArm ? '確定？' : '還原'}</button>` : `<button class="pb sbs" disabled>還原</button>`, arch && arch.js ? `改版清除舊紀錄時先收起來的：第 ${arch.gen || 1} 代「${arch.name}」，${ym(arch.day || 0)}。找回會取代現在這一局（現在這一局會先放進備份）` : '目前沒有收起來的舊進度')}
       ${li('匯出', '搬家', `<button class="pb sbs" id="bExp">匯出</button><button class="pb sbs" id="bImpShow">匯入</button>`, '匯出會得到一串文字，到別的裝置按「匯入」貼上即可')}
-      <div class="smv"><small id="saveMsg" class="f14 mu"></small><textarea id="saveTxt" rows="4" style="display:none" aria-label="存檔文字"></textarea><div class="sseg" id="saveBtns" style="display:none"><button class="pb sbs" id="bCopy">複製</button><button class="pb sbs g" id="bImp">確定匯入</button></div></div></div>`;
+      <div class="smv"><small id="saveMsg" class="f14 mu"></small><textarea id="saveTxt" rows="2" style="display:none" aria-label="存檔文字"></textarea><div class="sseg" id="saveBtns" style="display:none"><button class="pb sbs" id="bCopy">複製</button><button class="pb sbs g" id="bImp">確定匯入</button></div></div></div>`;
     { const inApp = window.matchMedia && (matchMedia('(display-mode: standalone)').matches || navigator.standalone);
       html += `<div class="ssec">App</div><div class="pb sgp">${li('手機', '加到主畫面', inApp ? IC('打勾', 2) : `<span${TIPA('問號', '加到主畫面', 'iPhone：Safari 下方「分享」→「加入主畫面」。Android：Chrome 右上「⋮」→「加到主畫面」')}>${IC('問號', 2)}</span>`, inApp ? '正在用 App 模式玩：有網路時每次打開都會拿最新版' : '')}
         ${li('鈴鐺', '通知', PUSH_URL ? tgl(pref.push, 'data-push') : '<small class="f14 mu">還沒開通</small>', `離線補算滿 ${OFF_MAX_DAYS} 個月時提醒你；也可以每天固定時間提醒（那天玩過就不提醒）。iPhone 要從主畫面的 App 打開才能開`)}
@@ -1563,7 +1564,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）')}</div>`; }
     html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot">勇者經紀人 v21.02</div>`;
+    html += `<div class="stFoot">勇者經紀人 v21.02</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   B.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { qSel = null; if (+b.dataset.p !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = +b.dataset.p; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); });
