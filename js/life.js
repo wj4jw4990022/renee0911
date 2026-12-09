@@ -291,41 +291,98 @@ function lzTalk(h, z){
 QH.lzTalk = function(i, d){ const h = H(), z = S.lz, T = LZ_TALK[d.k]; if (i < 0 || !T || !z || z.day !== S.day) return; T.r[i](h, z); };
 
 // =====================================================================
-// D 聊心事改成 2～3 回合的對話
+// v21.02（I2-互 ④，草圖 桌面 草圖_互動重分_聊心事.png）聊心事＝約出去、用來認識他
+//   沒有錯的答案：每回合三種態度（聽他說／給建議／開個玩笑），他照個性反應不同但不會斷；兩回合
+//   5 層：①最近的事（隨時、不記）②煩惱（信任 30，記「最近在煩」）③在乎的事（50）④人生目標真話（70）⑤小時候、怕死（85，記一段往事）
+//   一次最多往下一層；心情差或壓力大只停在 1、2 層；一年內太多次只減心情、壓力的效果，不影響往深處聊
 // =====================================================================
-const HEART_T = {
-  stress:{ c:h => h.stress > 55, a:'最近壓力好大，晚上都睡不好……', o:['我聽你說', '那就休息幾天', '大家都很累啊'], ok:h => hx(h, 'X') >= .45 ? 0 : 1,
-    b:'其實……我很怕哪天在外面回不來', o2:['我不會讓你去送死', '怕就對了，才會小心', '別想太多'], ok2:h => hx(h, 'A') > .5 ? 0 : 1 },
-  low:{ c:h => h.mood < 40, a:'最近什麼都提不起勁……', o:['發生什麼事了？', '出去走走吧', '振作一點'], ok:h => hx(h, 'X') >= .5 ? 1 : 0,
-    b:'我好像……一直在做別人要我做的事', o2:['你想做什麼，我們一起想', '工作就是這樣', '那你自己決定吧'], ok2:() => 0 },
-  goal:{ c:h => !h.revealed, a:'你有沒有想過……我以後會變成什麼樣的人？', o:['你想變成什麼樣？', '變成最強的勇者', '先顧好現在吧'], ok:() => 0,
-    b:'我其實……一直沒跟你說實話', o2:['沒關係，說吧', '我早就知道了', '那你騙了我什麼？'], ok2:h => hx(h, 'H') > .5 ? 0 : 1 },
-  day:{ c:() => true, a:'今天在路上看到一隻好大的狗，嚇死我了', o:['哈哈，然後呢？', '你是勇者耶', '嗯'], ok:h => hx(h, 'X') > .35 ? 0 : 0,
-    b:'……跟你講這些，好像很無聊吧', o2:['不會，我喜歡聽', '有點', '那就講工作的事'], ok2:() => 0 },
+const HL_N = ['', '最近的事', '在煩什麼', '在乎的事', '真正想過的人生', '小時候的事'], HL_TR = [0, 0, 30, 50, 70, 85];
+const HL_LOC = [
+  { n:'河邊', ic:'草原', c:h => hx(h, 'X') < .45 || hx(h, 'E') > .55 },
+  { n:'酒館角落', ic:'酒窖', c:h => hx(h, 'X') >= .55 || h.goal === 'seiko' },
+  { n:'事務所屋頂', ic:'月亮', c:() => hourOf() >= 19 || hourOf() < 5 },
+  { n:'市場小吃攤', ic:'幫忙', c:h => dw(h, 'eating') > 0 },
+  { n:'鬥技場看台', ic:'訓練室', c:h => dw(h, 'physical') > 0 || h.trait === 'brave' },
+  { n:'村口大樹下', ic:'森林', c:() => true } ];
+const hlWhen = () => { const r = hourOf(); return r < 11 ? '早上' : r < 17 ? '下午' : r < 19 ? '傍晚' : '晚上'; };
+// 話題：a 第一回合他先說、b 第二回合往下說、f 記進檔案的一句（第 1 層不記）
+const HL_T = {
+  1:[ { a:'今天在路上看到一隻好大的狗，嚇死我了', b:'……後來發現牠只是想要我手上的麵包' },
+      { c:h => S.day - (h.lastHurt ?? -99) <= 3, a:'上次那一下真的很痛……現在想起來還會縮一下', b:'不過下次我會閃開的，大概吧' },
+      { a:'酒館新來的廚師好像很厲害，你吃過了嗎？', b:'我在想要不要每個禮拜去一次……錢包說不行' },
+      { a:'最近村子裡好多新面孔喔', b:'有個小孩一直跟著我，說長大也要當勇者' } ],
+  2:[ { c:h => (h.wallet || 0) < 60, a:'……老實說，我這個月快沒錢了', b:'每次看到錢包就想嘆氣。我是不是很不會存錢？', f:'錢不太夠用' },
+      { c:h => h.stress > 45, a:'最近晚上都睡不好，一閉眼就看到怪物', b:'我是不是太弱了，才會一直想這些？', f:'睡不好，常夢到怪物' },
+      { a:'金獅那幾個人最近好囂張……', b:'我不想輸給他們。可是我也知道，現在打不贏', f:'不想輸給金獅的人' },
+      { a:'有時候會想，我做這行到底對不對', b:'村子裡的人好像都過得比我輕鬆', f:'不知道這條路對不對' } ],
+  3:[ { a:h => ({ family:'你有沒有想過……以後要跟誰一起過日子？', honor:'我昨天又寫信回家了', status:'你說，村子裡有多少人知道我的名字？', eating:'我有一個願望，你不要笑喔', idealism:'上次看到有人被欺負，我差點衝上去', social:'一個人吃飯好安靜喔', physical:'我最近一直在想，怎樣才能再變強', vengeance:'有一個人，我一直忘不了他對我做的事' }[(h.des || [])[1]] || '我最近常在想一些事'),
+      b:h => ({ family:'我想要一個家。下雨天有人等我回去的那種', honor:'我想讓爸媽在村子裡抬得起頭', status:'我想讓大家一聽到我的名字就說「喔！那個勇者」', eating:'我想把酒館每一道招牌菜都吃過一遍', idealism:'我想保護村子的人，誰都不准欺負他們', social:'我想要一群可以一起喝酒的夥伴', physical:'我想變成最強的。不是為了誰，就是想', vengeance:'總有一天，我要親手跟他算清楚' }[(h.des || [])[1]] || '……算了，下次再說'),
+      f:h => (h.des || [])[1] ? `在乎的事：${DESIRES[h.des[1]].n}` : '' } ],
+  4:[ { a:h => h.revealed ? '你還記得我跟你說過，我真正想過的日子嗎？' : '我一直……沒跟你說實話',
+      b:h => ({ seiko:'我其實不想存錢。我想趁年輕，想吃就吃、想玩就玩', etf:'我想存錢買房子。有了自己的房子，才敢想以後', slash:'我不想被綁住。我想自己決定接什麼工作', cert:'我想拿到騎士團的認證。那是我從小的夢', health:'我只想平平安安存夠錢，回老家種田', filial:'我想讓家裡過好日子。賺的錢，我想先寄回去', shop:'我想開一間自己的店。招牌我都想好了' }[h.goal] || '我還在想'),
+      f:h => GOALS[h.goal] ? `真正想過的人生：${GOALS[h.goal].n}` : '' } ],
+  5:[ { a:'你知道我小時候最怕什麼嗎？', b:'打雷。每次打雷，我媽就抱著我數到十。現在打雷，我還是會偷偷數', f:'小時候怕打雷，媽媽會抱著他數到十' },
+      { a:'……你有沒有想過，哪天我回不來怎麼辦？', b:'我不怕痛。我怕的是，沒有人記得我來過', f:'怕死掉以後沒有人記得他' },
+      { a:'我小時候有一個很好的朋友', b:'後來他搬走了，我連再見都沒說。到現在還在後悔', f:'小時候沒跟好朋友說再見，一直很後悔' } ],
 };
-function heartStart(){
-  const h = H(), k = ['stress', 'low', 'goal', 'day'].find(x => HEART_T[x].c(h)), T = HEART_T[k];
-  ask('heart', T.a, T.o, { k, r:1 }, 1);
-}
-QH.heart = function(i, d){
-  const h = H(), T = HEART_T[d.k]; if (!T) return;
-  const okI = d.r === 1 ? T.ok(h) : T.ok2(h);
-  if (i < 0) { say('……算了，沒事'); return; }
-  if (i !== okI) { adj('mood', -2); say(pickS(['……算了，沒事', '嗯，你說得對', '……我先去忙了'])); if (d.r === 2) adj('trust', 1); return; }
-  adj('trust', 2); adj('mood', 2); adj('stress', -4);
-  if (d.r === 1) { ask('heart', T.b, T.o2, { k:d.k, r:2 }, 1); return; }
-  adj('trust', 3); adj('stress', -6); say(pickS(['謝謝你聽我說', '說出來輕鬆多了', '……有你真好']));
-  const dd = desShow(h, 1, '聊著聊著');   // v19.34（B4-3）：聊心事露出第二種在乎的事
-  h.heartN = (h.heartN || 0) + 1; if (h.heartN % 5 === 0) hexDrift(h, 'E', -2);   // v19.34（B4-4）：常陪聊心事，敏感慢慢降
-  if (d.k === 'goal') revealGoal(h, '聊了很久之後'); else if (!dd && chance(.6)) revealOne(h, '聊著聊著');
-};
-function heartHook(){   // 換掉九格裡「聊心事」的一般情況（特殊情況：信任太低、要坦白壞事，照舊）
+const HL_ATT = ['聽他說', '給建議', '開個玩笑'];
+function hlLike(h, a, L){
+  if (a === 0) return hx(h, 'E') > .55 || hx(h, 'X') < .4 ? 1 : 0;
+  if (a === 1) return hx(h, 'A') < .35 || ['proud', 'hot'].includes(h.trait) ? -1 : hx(h, 'C') > .55 ? 1 : 0;
+  return L >= 4 && hx(h, 'E') > .5 ? -1 : hx(h, 'X') > .55 && L <= 3 ? 1 : 0; }
+const HL_RE = [
+  { 1:['（他講了好久，你都沒打斷）……謝謝你聽', '……你願意聽，我就說了'], 0:['嗯……就是這樣', '（他停了一下）'], '-1':['……你都不說話喔？'] },
+  { 1:['……有道理，我試試看', '你說得對，我怎麼沒想到'], 0:['嗯，我想想', '也是啦'], '-1':['我知道啦……我只是想講出來而已'] },
+  { 1:['哈哈哈！你很煩耶', '噗……好啦，輕鬆一點了'], 0:['……哈，好啦', '你喔'], '-1':['……我是認真的'] } ];
+let HLD = null;   // 這次聊心事（只在畫面上，不存檔）
+function hlCap(h){ let c = HL_TR.reduce((m, t, i) => i && h.trust >= t ? i : m, 1); if (h.mood < 35 || h.stress > 65) c = Math.min(c, 2); return c; }
+function hlPickL(h){ const cap = hlCap(h), d = h.heartD || 0; if (d < cap) return Math.min(cap, d + 1); return ri(1, cap); }
+function heartOpen(h){
+  const L = hlPickL(h), P = HL_T[L].filter(t => !t.c || t.c(h)), T = pick(P.length ? P : HL_T[L]), locs = HL_LOC.filter(x => x.c(h)), loc = pick(locs.length ? locs : HL_LOC);
+  h.st.heard = (h.st.heard || 0) + 1;
+  HLD = { L, T, loc:loc.n, ic:loc.ic, when:hlWhen(), r:1, line:hlTxt(h, T.a), re:'', bm:talkMul(h, 'heart'), low:hlCap(h) <= 2 && (h.mood < 35 || h.stress > 65), b0:{ mood:h.mood, trust:h.trust, stress:h.stress } };
+  hlDraw(); return 'dlg'; }
+const hlTxt = (h, x) => { const t = typeof x === 'function' ? x(h) : x; return typeof heroSay === 'function' ? heroSay(t) : t; };
+function hlDraw(){ const h = H(), D = HLD; if (!D) return; const m0 = $('hlbox'); if (m0) m0.remove();
+  const cap = hlCap(h), cells = [1, 2, 3, 4, 5].map(i => `<i class="${i <= D.L ? 'on' : i === D.L + 1 && i <= cap ? 'nx' : i > cap ? 'lk' : ''}">${i > cap && !D.low ? IC('鎖', 1) : ''}</i>`).join('');
+  const fx = D.r === 3 && D.note ? `<div class="hlf pb ns">${IC('打勾', 1)}<span><b>記進檔案</b>${esc(D.note)}</span></div>` : '';
+  const btn = D.r === 3 ? `<button class="pb hlend" data-hl="end">聊完了</button>` : `<div class="hla">${HL_ATT.map((n, i) => `<button class="pb" data-hl="${i}">${n}</button>`).join('')}</div>`;
+  const d = document.createElement('div'); d.id = 'hlbox'; d.innerHTML = `<div class="tdim"></div><div class="tbox pb hlb" role="dialog" aria-label="跟${esc(h.name)}聊心事">
+    <div class="hlh">${IC(D.ic, 1)}<b class="f16">${D.loc}・${D.when}</b><span class="rsp"></span><span class="f14 mu">第 ${D.r > 2 ? 2 : D.r}／2 回</span></div>
+    <div class="hld"><div class="hlm">${cells}</div><small>${D.low ? `今天${pron(h)}只想聊最近的事` : `第 ${D.L} 層：${HL_N[D.L]}`}</small></div>
+    ${D.re ? `<div class="hlre f14 mu">${esc(D.re)}</div>` : ''}<div class="hll pb ns"><b class="f14">${esc(h.name)}</b><span>${esc(D.line)}</span></div>${fx}${btn}</div>`;
+  document.body.appendChild(d);
+  d.querySelectorAll('[data-hl]').forEach(b => b.onclick = () => hlPick(b.dataset.hl)); }
+function hlPick(v){ const h = H(), D = HLD; if (!D) return;
+  if (v === 'end') { $('hlbox') && $('hlbox').remove(); hlEnd(h); return; }
+  const a = +v, lk = hlLike(h, a, D.L), mul = D.bm;
+  addMsg('me', ME_HL[a]); TALKN++; try { addMsg('hero', D.line); } finally { TALKN--; }
+  adj('mood', (lk > 0 ? 4 : lk < 0 ? 0 : 2) * mul); adj('stress', -(a === 0 ? 5 : 3) * (lk < 0 ? .3 : 1) * mul); adj('trust', lk > 0 ? 2 : 1);   // 一年內太多次：只減心情、壓力
+  D.re = hlTxt(h, pick(HL_RE[a][lk]));
+  if (D.r === 1) { D.r = 2; D.line = hlTxt(h, D.T.b); }
+  else { D.r = 3; D.line = D.re; D.re = ''; D.note = hlNote(h, D); }
+  hlDraw(); }
+const ME_HL = ['（靜靜聽他說）', '要不要試試看別的方法？', '哈，你也太誇張了吧'];
+function hlNote(h, D){ const f = typeof D.T.f === 'function' ? D.T.f(h) : D.T.f; if (!f || D.L < 2) return '';
+  const F = h.heartF = h.heartF || {}, k = ['', '', 'worry', 'care', 'goal', 'past'][D.L], fresh = !F[k] || F[k].t !== f;
+  F[k] = { t:f, d:S.day }; if (D.L === 5) { const P = F.pastL = F.pastL || []; if (!P.includes(f)) P.push(f); }
+  if (D.L === 3) desShow(h, 1, '聊心事的時候'); if (D.L === 4) revealGoal(h, '聊心事的時候');
+  if (D.L === 2 && fresh) ev('good', '心裡話', `${h.name}跟你說，最近在煩：${f}`);
+  if (D.L === 5 && fresh) { ev('good', '往事', `${h.name}跟你說了小時候的事`); logLife('跟你說了小時候的事：' + f); }
+  return f; }
+function hlEnd(h){ const D = HLD; HLD = null; if (!D) return;
+  h.heartD = Math.max(h.heartD || 0, D.L); h.heartN = (h.heartN || 0) + 1; if (h.heartN % 5 === 0) hexDrift(h, 'E', -2);   // v19.34（B4-4）：常陪聊心事，敏感慢慢降
+  if (D.L <= 2 && chance(.4)) revealOne(h, '聊著聊著');
+  TALKN++; try { say(pickS(['謝謝你聽我說', '說出來輕鬆多了', '……下次再一起出來吧'])); } finally { TALKN--; }
+  talkResult(h, 'heart', D.b0, 1, 1, null); }
+function heartHook(){   // 換掉「聊心事」：特殊情況（要坦白壞事）、離線照舊
   const t = TALK.find(x => x.k === 'heart'); if (!t || t.f0) return;
   t.f0 = t.f;
   t.f = function(){ const h = H();
-    if (h.trust < 30 || ((h.vice || 0) >= 2 && h.trust >= 70 && !h.reform && !h.jailed) || offline) return t.f0();
-    adj('trust', 2); h.st.heard = (h.st.heard || 0) + 1; heartStart(); };
+    if (((h.vice || 0) >= 2 && h.trust >= 70 && !h.reform && !h.jailed) || offline) return t.f0();
+    return heartOpen(h); };
 }
+heartHook();   // v21.02：一載入就換（原本只在月初換，重新整理後到下個月前都是舊的聊心事）
 
 // =====================================================================
 // 5 爭主角

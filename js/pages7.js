@@ -5,7 +5,7 @@ const sq10 = (v, c) => `<span class="sq10">${Array.from({ length:10 }, (_, i) =>
 function heroFileView(h){ if (hfOn()) return hfInView(h); const need = typeof expNeed === 'function' ? expNeed(h.lv) : 100, yrs = Math.floor((S.day - (h.joined ?? h.born)) / 12) + 1, km = S.day - h.born;
   const okHex = k => km >= HEX_REVEAL[k] || (k === 'H' && h.revealed) || (h.hexEarly || []).includes(k), seen = Object.keys(HEX).filter(okHex).length;
   const titles = Object.keys(S.ach || {}).length, hurt = h.bedDays > 0 ? `養傷中（還要 ${h.bedDays} 個月）` : h.health < 50 ? '身體不太好' : '沒事', scar = (h.perks || []).filter(p => PERKS[p] && PERKS[p].bad).map(p => PERKS[p].n);
-  const w = h.wish ? `${h.wish.n}${h.wish.t ? `（${Math.min(h.wish.p || 0, h.wish.t)}／${h.wish.t}）` : ''}` : '還沒有';
+  const w = h.wish ? `${h.wish.n}${typeof h.wish.t === 'number' ? `（${Math.min(h.wish.p || 0, h.wish.t)}／${h.wish.t}）` : ''}` : '還沒有';
   const goal = h.revealed ? `其實是：${GOALS[h.goal].n}` : `${h.name}說：${GOALS[h.said || h.goal].n}`;
   return `<div class="pb ns ofc hf1"><span class="hfav">${pimg(h)}</span><div class="hfm"><div class="hfn"><b class="f22">${esc(h.name)}</b><span class="num s">${IC('金幣', 1)}<b>${fmt(h.wallet)}</b></span></div>${h.title ? `<span class="pb ns hft">${esc(h.title)}</span>` : ''}<small>人類・${esc(jobName(h))}・Lv ${h.lv}・${Math.floor(h.age)} 歲・第 ${yrs} 年</small>${sq10(clamp(h.exp / need * 100, 0, 100), '#4a78c0').replace('sq10', 'sq10 hfx')}</div></div>
     <div class="pb ns ofc hf2"><div><button class="pb ns hfgo" data-b="jp_gear_pot"><div class="hfr"><span>體力</span>${sq10(h.sta, '#3c8c46')}</div><div class="hfr"><span>健康</span>${sq10(h.health, '#4a6a8a')}</div></button><div class="hfr"><span>傷病</span><b>${hurt}${scar.length ? `（舊傷：${scar.join('、')}）` : ''}</b></div></div><div class="hfl"><small>最近</small><b>${h.stress >= 40 ? stressTxt(h) : moodTxt(h)}</b></div></div>
@@ -22,6 +22,10 @@ function hfInView(h){ const back = `<button class="pb ns" data-b="hf_back" style
   const km = S.day - h.born, ok = k => km >= HEX_REVEAL[k] || (k === 'H' && h.revealed) || (h.hexEarly || []).includes(k);
   return `<div style="display:flex;flex-direction:column">${back}<b class="f14" style="margin:0 2px 4px">看出來的</b>${row(Object.keys(HEX).map(k => [HEX[k].n, esc(ok(k) ? `${hexWord(k, h.hex[k])}：${h.hex[k] >= 60 ? HEX_TXT[k].hiE : h.hex[k] <= 40 ? HEX_TXT[k].loE : '兩種情況都可能'}` : `？（再相處 ${Math.max(1, HEX_REVEAL[k] - km)} 個月看得出來）`)]))}
     <b class="f14" style="margin:0 2px 4px">在乎的事</b>${row((h.des || []).map((k, i) => [`在乎的事 ${i + 1}`, esc(desKn(h, i) ? `${DESIRES[k].n}：${DES_FX[k] || DESIRES[k].d}` : i === 0 ? '？（許心願時會知道）' : '？（聊心事時會知道）')]))}</div>`; }
+// v21.02（I2-互 ④）：檔案「他跟你說過的事」——聊心事第 2～5 層聊到的，一條一條記；還沒聊到寫「？」
+function hlFileRows(h, row){ const F = h.heartF || {}, q = n => `？（信任 ${HL_TR[n]} 以後，聊心事聊得到）`;
+  const L = [['最近在煩', F.worry ? esc(F.worry.t) : q(2)], ['在乎的事', F.care ? esc(F.care.t.replace(/^在乎的事：/, '')) : q(3)], ['真正想過的', F.goal ? esc(F.goal.t.replace(/^真正想過的人生：/, '')) : q(4)], ['往事', (F.pastL || []).length ? F.pastL.map(esc).join('<br>') : q(5)]];
+  return `<b class="f14" style="margin:6px 2px 4px">他跟你說過的事</b>${row(L)}`; }
 function statsPop(h){ const s = hStats(h), z = h.zone >= 0 ? h.zone : bestSafeZone();
   const L = [['攻擊', Math.round(s.atk)], ['血量', Math.round(s.hp)], ['防禦', Math.round(s.df) + '%'], ['速度', Math.round(s.aspd) + '%'], ['爆擊', Math.round(s.cri) + '%'], ['閃避', Math.round(s.eva) + '%'], ['連擊', Math.round(s.cmb) + '%'], ['回復', Math.round(s.reg) + '%'], ['格擋', Math.round(s.blk) + '%']];
   openPop(`<div class="f16" style="text-align:center;margin-bottom:8px">戰力 ${fmt(Math.round(power(h)))}（建議：${CELL_N[z][cellOf(z)]} ${fmt(Math.round(zD(z)))}）</div><div class="st9">${L.map(([a, b]) => `<span class="pb ns"><small>${a}</small><b>${b}</b></span>`).join('')}</div><div class="f14 mu" style="text-align:center;margin-top:8px">裝備、寶物、等級、年紀都會影響</div>`, '九種能力', '戰力'); }

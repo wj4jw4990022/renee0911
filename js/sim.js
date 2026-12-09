@@ -2368,7 +2368,7 @@ function talkTiming(h, k){
 }
 const TM_SAY = { good:['他眼睛都亮了', '他看起來特別開心', '這句話他好像真的聽進去了', '他笑得很真心'], bad:['他好像沒聽進去', '他愣了一下', '他回得有點敷衍', '他看起來不太是滋味'],
   scoldGood:['他低下頭，好像真的知道錯了'], scoldBad:['他一臉委屈'] };
-const TALK_CD = { praise:1, cheer:1, warn:2, scold:2, drink:3, meal:2, heart:4, train:3, gift:6, sorry:1, ask:1, rest:1 };
+const TALK_CD = { praise:1, cheer:1, warn:2, scold:2, drink:3, meal:2, heart:2, train:3, gift:6, sorry:1, ask:1, rest:1 };
 const talkLeft = (h, k) => { const l = h.talked[k]; return l == null ? 0 : Math.max(0, TALK_CD[k] - (S.day - l)); };
 const talkMul = (h, k) => 1 / (1 + ((h.talkLog || {})[k] || []).filter(d => S.day - d < 12).length * .35);
 // v17.22：開羅式互動選單（3×3 方格，寫清楚花費、冷卻、效果減弱）
@@ -2438,7 +2438,8 @@ function talkFire(h, T0, late){ if (h.st && ['praise', 'cheer', 'drink'].include
   if (!late) addMsg('me', TALK_ME[T0.k]);
   const tm = TALK_TM = talkTiming(h, T0.k), tmul = T0.k === 'scold' ? 1 : tm === 'good' ? 2 : tm === 'bad' ? .5 : 1;   // v17.101：看時機（責備在自己的 f 裡算）
   const bm = talkMul(h, T0.k), mul = bm * tmul, b = { mood:h.mood, trust:h.trust, stress:h.stress, lv:h.lv, exp:h.exp };
-  TALKN++; try { T0.f(); } finally { TALKN--; } TALK_TM = null;
+  let fr; TALKN++; try { fr = T0.f(); } finally { TALKN--; } TALK_TM = null;
+  if (fr === 'dlg') return;   // v21.02：聊心事開對話框，聊完才算結果（hlEnd）
   if (late && (h.act === 'mission' || h.act === 'hunt') && chance(.3)) { TALKN++; try { say('嗯'); } finally { TALKN--; } }   // 太忙，只回一個「嗯」（效果照算）
   if (T0.k === 'scold' && h.trust < b.trust && typeof sorryMark === 'function') sorryMark(h, b.trust - h.trust);   // v17.103：之後可以道歉
   TALKN++; try { talkResult(h, T0.k, b, bm, tmul, tm); } finally { TALKN--; }

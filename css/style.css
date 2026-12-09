@@ -2379,3 +2379,25 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #tmenu .tc2.tmsg b { font-size:13px; letter-spacing:-.5px; }
 #tmenu .tc2 .tbub { position:absolute; top:5px; left:5px; width:14px; height:10px; background:#fffaf0; border:2px solid var(--ol); }
 #tmenu .tc2 .tbub::after { content:''; position:absolute; left:1px; bottom:-6px; width:4px; height:4px; background:#fffaf0; border-left:2px solid var(--ol); border-bottom:2px solid var(--ol); }
+/* v21.02（I2-互 ④）聊心事對話框（樣子跟互動選單同一套；草圖 草圖_互動重分_聊心事.png 第 3、4 欄） */
+#hlbox .tdim { position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:80; }
+#hlbox .tbox { position:fixed; left:0; right:0; bottom:calc(96px + env(safe-area-inset-bottom)); z-index:81; width:min(310px, calc(100% - 40px)); margin:0 auto; padding:10px 10px 12px; zoom:var(--z, 1);
+  border:3px solid transparent; border-image:var(--pb-dk) 3; background:var(--paper); background-clip:padding-box; filter:drop-shadow(6px 6px 0 var(--shd)); display:flex; flex-direction:column; gap:8px; }
+#hlbox .hlh { display:flex; align-items:center; gap:6px; }
+#hlbox .hld { display:flex; align-items:center; gap:8px; }
+#hlbox .hlm { display:flex; gap:3px; }
+#hlbox .hlm i { width:18px; height:12px; border:2px solid var(--ol); background:#e8dcc0; display:flex; align-items:center; justify-content:center; }
+#hlbox .hlm i.on { background:#7cc07a; }
+#hlbox .hlm i.nx { background:#f3cf5a; }
+#hlbox .hlm i.lk { background:#cfc6b2; opacity:.7; }
+#hlbox .hlm i img { width:8px; height:auto; }
+#hlbox .hld small { font-size:13px; color:var(--muted); }
+#hlbox .hlre { padding:0 2px; }
+#hlbox .hll { padding:8px 10px; display:flex; flex-direction:column; gap:2px; background:#fffaf0; }
+#hlbox .hll b { color:#a8681a; }
+#hlbox .hll span { font-size:16px; line-height:1.45; }
+#hlbox .hla { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; }
+#hlbox .hla button, #hlbox .hlend { padding:8px 2px; font-size:14px; }
+#hlbox .hlf { display:flex; gap:6px; align-items:flex-start; padding:6px 8px; background:#dff0d4; }
+#hlbox .hlf span { display:flex; flex-direction:column; font-size:14px; }
+#hlbox .hlf b { color:#2f7a3a; font-size:12px; }
