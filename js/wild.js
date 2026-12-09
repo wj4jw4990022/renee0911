@@ -60,7 +60,8 @@ function layWay(h){ const Lh = layY(h.y), zt = routeOf(h.tx), zh = routeOf(h.x);
   if (zt !== zh) Lt = 0;
   // v20.74（開發者 12/7「從繩索走到平面的時候是斜的，應該到達平面之後再左右走」）：剛爬下／爬上繩子、腳還在繩子底下：先直直站到路面，再左右走
   if (Lh === Lt) { const onV = [Lh - 1, Lh].some(c => c >= 0 && c < 3 && typeof VINEX === 'function' && Math.abs(h.x - VINEX(zh, c)) < 2);
-    if (onV && Math.abs(h.y - h.ty) > 1.5 && Math.abs(h.x - h.tx) > 3) return [h.x, clamp(h.ty, WY0 + Lh * DH, WY1 + Lh * DH)]; return null; }
+    if (onV && Math.abs(h.y - h.ty) > 1.5 && Math.abs(h.x - h.tx) > 3) { const sy = clamp(h.ty, WY0 + Lh * DH, WY1 + Lh * DH); if (Math.abs(sy - h.y) > 1.5) return [h.x, sy]; }   // v21.02（開發者 12/9「還是一樣卡住，檢查是不是繩索的關係」）：要回村子時目標高度在路面外，站到路面邊就等於站好了；原本一直把目標設在腳下 → 卡在繩子頂端不動
+    return null; }
   const down = Lt > Lh, c = down ? Lh : Lh - 1, vx = VINEX(zh, c);
   if (Math.abs(h.x - vx) > 1.5) return [vx, clamp(h.y, WY0 + Lh * DH, WY1 + Lh * DH)];
   return [vx, down ? WY0 + (c + 1) * DH + 2 : WY1 + c * DH - 2]; }
