@@ -2357,3 +2357,10 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .cpb > b { background:#f8c844; border-top:2px solid #3f2631; font-weight:normal; } #app #shB .cpb > b { font-size:12px !important; } #app .sb .cpb:disabled > b { background:#e2dccf; }
 #app .sb .cpgo { min-height:30px; padding:0 12px; }
 #app #shB .care2 .cbm small { font-size:12px !important; }
+/* v21.02 我的資料一頁放完（甲）：每塊收扁 */
+#app .sb .ag2 { padding:6px 10px; gap:4px; }
+#app .sb .aghd.ag2 canvas { width:44px; height:44px; } #app .sb .aghd.ag2 > div { display:flex; flex-direction:column; } #app #shB .aghd.ag2 b.f22 { font-size:18px !important; } #app #shB .aghd.ag2 small { font-size:12px !important; }
+#app .sb .ofc.agst2 { flex-direction:row; align-items:center; gap:8px; } #app .sb .agst2 > span { flex:none; } #app .sb .agst2 .agvo { flex:1; margin:0; } #app .sb .agst2 .agvo button { padding:3px 0; }
+#app .sb .ag2 .agr { margin:3px 0; } #app .sb .ag2 .agl { padding:1px 0; font-size:15px; } #app .sb .ag2 .agb i { height:14px; } #app .sb .ag2 .agr button { padding:1px 10px; font-size:13px; }
+#app .sb .ag2 .agf { flex-direction:row; flex-wrap:wrap; justify-content:center; gap:2px 3px; padding:3px 2px 5px; } #app .sb .ag2 .agf img, #app .sb .ag2 .agf canvas { width:20px !important; height:20px !important; } #app .sb .ag2 .agf small { white-space:nowrap; }
+#app .sb .ag2 .agf .etag { flex-basis:100%; margin:0 8px; }

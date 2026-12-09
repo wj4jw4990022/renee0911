@@ -186,12 +186,12 @@ function bizView(h){ agS(); const sel = BZSEL, B = BIZ[sel.k], lk = bzLock(sel.k
 function agentView(){ agS(); const yrs = Math.floor(S.day / 12) + 1;
   const row = k => { const [lv, xp] = S.ag[k], n = agXpNeed(lv), on = lv >= 10 ? 10 : Math.floor(xp / n * 10);
     return `<div class="agr"><span class="pb ns agl">${AGN[k]} ${lv}</span><span class="agb">${Array.from({ length:10 }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</span>${lv >= 7 ? '<small>只能實際做</small>' : `<button class="pb ns" data-bz="cls_${k}">上課 ›</button>`}</div>`; };
-  const fam = ['guild', 'vil', 'mer', 'out'].map(k => { const f = famLv(bzS(k).v); return `<button class="pb ns agf" data-bz="famgo_${k}">${facImg(k, 36, !!bzLock(k))}<small>${BIZ[k].n}</small><span class="pb ns etag ${FAM_C[f]}">${FAM_N[f]}</span></button>`; }).join('');   // v21.01（開發者 12/8「點擊那些打交道的資訊，應該要轉換到交際的那一頁」）：點了跳到 交際（跑業務），選好那個對象
+  const fam = ['guild', 'vil', 'mer', 'out'].map(k => { const f = famLv(bzS(k).v); return `<button class="pb ns agf" data-bz="famgo_${k}">${facImg(k, 36, !!bzLock(k))}<small>${k === 'out' ? '據點' : BIZ[k].n}</small><span class="pb ns etag ${FAM_C[f]}">${FAM_N[f]}</span></button>`; }).join('');   // v21.01（開發者 12/8「點擊那些打交道的資訊，應該要轉換到交際的那一頁」）：點了跳到 交際（跑業務），選好那個對象
   const ba = bestAsk();
-  return `<div class="pb ns ofc aghd agc"><canvas id="agcv" width="64" height="64"></canvas><div><b class="f22">${esc(agName())}</b><small>${esc(S.agRace)}・以前當過${esc(S.agWas)}</small><small>帶過 ${S.gen} 位勇者・現在第 ${yrs} 年</small></div></div>
-    <div class="pb ns ofc agc"><div class="f14 mu bzc">說話風格（只影響你說話的口氣）</div><div class="agvo">${Object.keys(AG_VOICE).map(k => `<button class="pb ns${agVoice() === k ? ' on' : ''}" data-bz="voice_${k}">${AG_VOICE[k]}</button>`).join('')}</div></div>
-    <div class="pb ns ofc agc"><div class="f14 mu bzc">你的能力</div>${['kou', 'ren', 'yan'].map(row).join('')}</div>
-    <div class="pb ns ofc agc"><div class="f14 mu bzc">跟誰打交道越多次，就跟他越熟</div><div class="agfs">${fam}</div></div>`; }   // v21.01（開發者 12/8「這兩行不用顯示」）：拿掉「拿手的爭取」「全部 6 個對象」
+  return `<div class="pb ns ofc aghd agc ag2"><canvas id="agcv" width="64" height="64"></canvas><div><span><b class="f22">${esc(agName())}</b> <small>${esc(S.agRace)}・以前當過${esc(S.agWas)}</small></span><small>帶過 ${S.gen} 位勇者・現在第 ${yrs} 年</small></div></div>
+    <div class="pb ns ofc agc ag2 agst2"><span class="f14 mu" title="只影響你說話的口氣">說話風格</span><div class="agvo">${Object.keys(AG_VOICE).map(k => `<button class="pb ns${agVoice() === k ? ' on' : ''}" data-bz="voice_${k}">${AG_VOICE[k]}</button>`).join('')}</div></div>
+    <div class="pb ns ofc agc ag2"><div class="f14 mu">你的能力</div>${['kou', 'ren', 'yan'].map(row).join('')}</div>
+    <div class="pb ns ofc agc ag2"><div class="f14 mu">跟誰打交道越多次，就跟他越熟</div><div class="agfs">${fam}</div></div>`; }   // v21.01（開發者 12/8「這兩行不用顯示」）：拿掉「拿手的爭取」「全部 6 個對象」
 // v20.23（選單 › 經紀人 › 上課）：三種能力各一張卡，點「去上課」跳原本的上課小卡
 function classView(){ agS(); const o = S.agOut;
   return (o && o.k === 'class' ? `<div class="pb ns ofc f16 bzout">你在上課：${AG_CLASS[o.sk]}，還要 ${dayTxt(Math.max(.5, o.back - bzNow()))}回來</div>` : '') + ['kou', 'ren', 'yan'].map(k => { const [lv, xp] = S.ag[k], n = agXpNeed(lv), on = lv >= 10 ? 10 : Math.floor(xp / n * 10), c = classCost(k);
