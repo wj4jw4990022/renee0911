@@ -12,7 +12,7 @@ let mons = [];
 const MON_N = 4;
 // v19.64（開發者 15:51「門口到安全點末端的位置不要有怪物」「怪物是站在平面道路上的，會飛的可以稍微騰空」）
 const monLo = z => { const R = ZONES[z].rect; return cellOf(z) === 0 && typeof safeEnd === 'function' ? Math.max(R[0] + 14, safeEnd(z) + 34) : R[0] + 14; };   // v19.84（開發者 12/6「會站在農田上，這是不對的，應該在平地上，農田是給工人進去耕作的」）：怪物離農田（安全點）再遠 34 格，勇者站在怪的左邊打也不會踩進農田
-const GATE_K = 1.5;   // 守門畫大 1.5 倍
+const GATE_K = 2;   // 守門畫大 2 倍（開發者 12/9 說了兩次「要比較大隻」）
 const monGY = z => ZONES[z].rect[3] - 5;   // 怪物腳底＝這層的路面（畫的時候 y＋4）
 const MFLY = new Set(['z0c', 'z2d', 'z3c', 'z5d', 'z6a', 'z6c']);   // 蜜蜂、禿鷹、蝙蝠、冰晶、小惡魔、惡魔之眼：稍微騰空
 const monHi = z => cellOf(z) === 0 && [0, 1, 2, 4, 5].includes(z) && typeof VINEX === 'function' ? VINEX(z, 0) - 26 : null;   // v19.72：有出口的路線，入口那層的怪只到往下的藤蔓前   // v19.67：草原最上層的怪只在農田和藤蔓、岔路口中間
@@ -923,7 +923,7 @@ function mapClick(x, y){
   }
   const mt = S.mt || {};
   if (mt.caravan && Math.hypot(x - CARX, y - 144) < 18) return openCaravan();
-  for (let gz = 0; gz < 6; gz++) if (gateOn(gz) && ZONES[gz].map === view && Math.abs(x - gateX(gz)) < 16 && Math.abs(y - monGY(gz)) < 22) return gatePop(gz);   // v21.04：點守門
+  for (let gz = 0; gz < 6; gz++) if (gateOn(gz) && ZONES[gz].map === view && Math.abs(x - gateX(gz)) < 16 * GATE_K && Math.abs(y - monGY(gz)) < 22 * GATE_K) return gatePop(gz);   /* 守門畫大了，點得到的範圍跟著大 */   // v21.04：點守門
   if (mt.elite && ZONES[mt.elite.z].map === view && Math.hypot(x - mt.elite.x, y - mt.elite.y) < 16) return toast(`${ELITE_N[mt.elite.z]}：在${ZONES[mt.elite.z].n}打怪時可能遇上，打贏有大獎，打輸可能重傷`);
   if (mt.lost && ZONES[mt.lost.z].map === view && Math.hypot(x - mt.lost.x, y - mt.lost.y) < 14) return toast(`迷路的旅人：讓${h.name}去${ZONES[mt.lost.z].n}打怪就有機會找到他`);
   if ((mt.chests || []).some(c => ZONES[c.z].map === view && Math.hypot(x - c.x, y - c.y) < 12)) return toast(`寶箱：去那一區打怪時有機會打開`);
