@@ -1615,7 +1615,7 @@ function tourReplay(R){ const h = H(), my = R.my, cn = (R.champ.ag ? R.champ.ag 
     const bub = said.length ? `<div class="pb trb">${esc(h.name)}：「${esc(said[said.length - 1])}」</div>` : '';
     const btn = done ? `<div class="pb trh"><b>名聲 <span class="cg">+${R.fame}</span>${R.gold ? `　獎金 <span class="cg">+${fmt(R.gold)}</span>` : ''}</b></div>`
       : `<div class="trbt"><button class="pb au" data-tr="1">${sh ? '翻開這場' : '一場一場看'}</button><button class="pb" data-tr="all">直接看結果</button></div>`;
-    B.innerHTML = head + rows + bub + btn; $('popOk').style.display = done ? '' : 'none';
+    B.innerHTML = head + rows + bub + btn;
     B.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => { if (b.dataset.tr === 'all') { sh = my.length; said.length = 0; } else { said.push(line(my[sh])); sh++; } draw(); }); };
   openPop(`<div id="trp"></div>`, `第 ${R.y} 年武鬥大會．重播`, '戰力'); draw(); }
 // ================= v9：年度勇者大賞 =================
@@ -1703,7 +1703,7 @@ function openPop(html, t = '', ic = '時間', plain, noOk){   // v21.10（開發
   const tp = String(t).replace(/<[^>]*>/g, ''), ti = tp.search(/[・：]/), tg = ti > 0 ? tp.slice(0, ti) : tp, tr = ti > 0 ? tp.slice(ti + 1) : '';   // v19.26（K4 小卡）：標題前段放小標籤、後段灰字
   $('mBox').dataset.pt = /武鬥|拍賣|賽馬|大賞|冠軍|開箱|寶物|打造/.test(tg) ? 'gold' : /圖鑑|前代|一生|歷代|劇場/.test(tg) ? 'purple' : /醜聞|罰|出包|受傷|危險|周轉/.test(tg) ? 'red' : /採集|素材|藥水|商店|倉庫/.test(tg) ? 'green' : 'blue';
   $('mBox').innerHTML = `<div class="mh"><b class="mtag">${esc(tg)}</b>${tr ? `<span class="mtr">${esc(tr)}</span>` : ''}<span class="rsp"></span><button class="pb mx" id="popX" aria-label="關閉">✕</button></div>
-    <div class="mbd ppop">${html}${noOk ? '' : `<button class="pb ${plain ? 'pl ' : 'au '}mgo" id="popOk">${IC('打勾', 2)}<b>知道了</b></button>`}</div>`;
+    <div class="mbd ppop">${html}${noOk ? '' : `<button class="pb ${plain ? 'pl ' : 'au '}mgo" id="popOk" style="display:none">${IC('打勾', 2)}<b>知道了</b></button>`}</div>`;   /* v21.10（開發者 12/9 甲）：看資訊的小窗一律只留右上 x；「知道了」按鈕還在但藏起來，要用的地方（例：都看完了）自己打開 */
   { const nv = document.querySelector('#app nav'); $('mission').style.setProperty('--nvh', (nv ? nv.offsetHeight : 0) + 'px'); }   // v19.33：小卡浮在下排按鈕上方（定案 08）
   $('mission').classList.add('on'); S.paused = true;
   $('popX').onclick = closeMission; if ($('popOk')) $('popOk').onclick = closeMission; $('mission').onclick = e => { if (e.target.id === 'mission') closeMission(); };
@@ -1737,7 +1737,7 @@ function showSummary(a){
       ${al.length ? row('alb', '生平', '相簿新照片', esc(al.slice(-2).map(p => p.t).join('、')).slice(0, 40), `${al.length} 張`) : ''}
       ${evs.length || nws.length ? row('etc', '近況', '其他', esc((evs[evs.length - 1] || nws[nws.length - 1]).t).slice(0, 30), `${evs.length + nws.length} 件`) : ''}</div>`,
       '你不在的這段時間', '時間');
-    $('mBox').classList.add('awbox'); $('popOk').className = 'pb mgo awok'; $('popOk').innerHTML = '<b>都看完了</b>';
+    $('mBox').classList.add('awbox'); $('popOk').className = 'pb mgo awok'; $('popOk').innerHTML = '<b>都看完了</b>'; $('popOk').style.display = '';   /* 這顆會把「你不在的這段時間」收掉，留著 */
     { const sy = document.createElement('div'); sy.className = 'awsay'; sy.innerHTML = `<span class="awf">${pimg(h)}</span><div class="pb ns awbub f16">${esc(greet)}</div>`; $('mission').appendChild(sy);
       const put = () => { const t = $('mBox').offsetTop; sy.style.top = Math.max(8, t - sy.offsetHeight - 10) + 'px'; }; put(); requestAnimationFrame(put); }
     const done = () => { (S.wantQ || []).forEach(x => (x.ag ? S.agTasks : S.offers).push(x.o)); S.wantQ = []; h.offRest = 0; closeMission();
