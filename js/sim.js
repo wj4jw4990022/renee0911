@@ -2358,7 +2358,15 @@ const TALK = [
       if ((h.wallet || 0) < 20 && chance(.5)) { say('在算錢……這個月好像又不夠用了'); return; }
       if (hurt && chance(.5)) { say('在擦藥，上次的傷還有點痛'); return; }
       say(h.fighting ? '剛打完一隻！' : { mission:'在路上，晚點跟你說', hunt:'在找怪打', home:'在家躺著', rest:'在休息', idle:'沒幹嘛，在發呆', train:'在練劍' }[h.act] || '沒幹嘛'); } },
+  { k:'night', n:'今晚加班', f(){ const h = H(), hr = hourOf();   // v21.17 夜-1：叫他今晚去打怪（聽不聽看信任、體力）
+      if (nightHunting(h)) { say('已經在打了啦！'); return; }
+      if (hr >= 22 || hr < 6 || h.act === 'mission' || h.campOut || h.bedDays > 0) { say(pickS(['今晚沒辦法啦', '現在？……下次吧'])); return; }
+      if (h.sta < 50) { adj('mood', -3); say(pickS(['我已經很累了……', '今晚真的不行，體力不夠'])); return; }
+      if (heeds()) { h.nightOrd = { day:S.day, v:1 }; if (hr >= 20) { h.nightTry = -1; nightTry(h); } else say(pickS(['好，晚上去打', '知道了，晚上加班'])); }
+      else { adj('mood', -2); say(pickS(['今晚想休息……', '白天已經打很多了啦'])); } } },
   { k:'rest', n:'叫他早點休息', f(){ const h = H();
+      if (nightHunting(h)) { if (heeds() || h.sta < 30) { nightEnd(h, true); adj('trust', 1); } else say(pickS(['再打幾隻就回去', '晚上的怪很值錢耶……'])); return; }   // v21.17：在加班＝叫他今晚別打了
+      if (hourOf() >= 17 && hourOf() < 20 && ['idle', 'home', 'hunt'].includes(h.act)) h.nightOrd = { day:S.day, v:-1 };   // 傍晚說＝今晚別去加班
       if (h.campOut || (h.tent && h.act === 'hunt')) { const nx = hourOf() >= 17.5;   // v21.05（野-2）：在外面紮營時＝叫他回家睡，照不照做看信任
         if (h.sta < 40 || h.hp < .6 || heeds()) { h.callHome = S.day + (nx ? 1 : 0); adj('trust', 1); say(pickS(nx ? ['好，明天收營回去', '知道了，明天就回去'] : ['好啦，今天收工就回去', '嗯，今晚回家睡'])); }
         else { adj('mood', -2); say(pickS(['再待一晚就好，這裡的怪正多', '回去又要走半天……讓我再睡一晚', '我還撐得住啦'])); } return; }
@@ -2392,7 +2400,7 @@ const TALK_CD = { praise:1, cheer:1, warn:2, scold:2, drink:3, meal:2, heart:2, 
 const talkLeft = (h, k) => { const l = h.talked[k]; return l == null ? 0 : Math.max(0, TALK_CD[k] - (S.day - l)); };
 const talkMul = (h, k) => 1 / (1 + ((h.talkLog || {})[k] || []).filter(d => S.day - d < 12).length * .35);
 // v17.22：開羅式互動選單（3×3 方格，寫清楚花費、冷卻、效果減弱）
-const TALK_PIX = { sorry:'人情帳', ask:'問號', rest:'休息', praise:'口碑', warn:'驚嘆', cheer:'心情', scold:'打叉', drink:'酒窖', meal:'幫忙', heart:'說話', train:'訓練室', gift:'寶物' };   // v17.67：互動選單的像素圖示
+const TALK_PIX = { night:'月亮', sorry:'人情帳', ask:'問號', rest:'休息', praise:'口碑', warn:'驚嘆', cheer:'心情', scold:'打叉', drink:'酒窖', meal:'幫忙', heart:'說話', train:'訓練室', gift:'寶物' };   // v17.67：互動選單的像素圖示
 const TALK_IC = {
   praise:'<path d="M7 11v9H4v-9z"/><path d="M7 11l4-7c1.5 0 2.5 1 2 3l-1 3h6c1 0 2 1 1.7 2.2l-1.6 6.3c-.3 1-1 1.5-2 1.5H7"/>',
   warn:'<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/>',
@@ -2435,7 +2443,7 @@ function openTalkMenu(pg){
 }
 function closeTalkMenu(){ const m = $('tmenu'); if (m) m.remove(); }
 let talkFx = null, talkMore = false;
-const TALK_ME = { get rest(){ const h = typeof H === 'function' && S && H(); return h && h.campOut ? '在外面待夠了，回家睡吧' : '今天早點休息吧'; }, praise:'做得很好！', warn:'出門小心點，別逞強', cheer:'別擔心，你可以的', scold:'你最近太散漫了！', drink:'走，今晚我請你喝一杯', meal:'一起去吃頓飯吧', heart:'最近還好嗎？想聊聊嗎？', train:'走，我陪你練一下', gift:'這個送你', sorry:'上次是我不對，對不起', ask:'在幹嘛？' };
+const TALK_ME = { night:'今晚去打一下怪，多賺一點吧', get rest(){ const h = typeof H === 'function' && S && H(); return h && h.campOut ? '在外面待夠了，回家睡吧' : '今天早點休息吧'; }, praise:'做得很好！', warn:'出門小心點，別逞強', cheer:'別擔心，你可以的', scold:'你最近太散漫了！', drink:'走，今晚我請你喝一杯', meal:'一起去吃頓飯吧', heart:'最近還好嗎？想聊聊嗎？', train:'走，我陪你練一下', gift:'這個送你', sorry:'上次是我不對，對不起', ask:'在幹嘛？' };
 // v21.02（I2-互）：日常＝傳訊息（不用見面）、交情＝約出去（要見面）
 const MEET_TALK = ['drink', 'meal', 'gift', 'heart'];   // 交情頁前四格（定義在 TALK，其餘五格在 life.js 的 BOND）
 const meetNo = h => h.sta < 20 || h.mood < 25;

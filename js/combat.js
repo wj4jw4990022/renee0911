@@ -132,7 +132,8 @@ const monCrit = M => chance(MON_CRIT + (M && (M.fx === 'charge' || M.fx === 'gaz
 const injByHp = hp => hp < .1 ? 'heavy' : hp < .25 ? 'light' : null;
 const monOf = (z, m) => { const row = MON2[z] || MON2[0], i = typeof monIdx === 'function' ? monIdx(m) : ((m && m.s) || 0) % 4, r = row[i];
   const zi = MON2.indexOf(row), zm = BAL_ZM[zi] || 1;   // v20.39：數值平衡（血、攻擊照區放大，打得久一點；金幣補回每月收入）
-  return { nm:r[0], tier:r[1], hp:r[2] * MON_HPX * zm * BAL_HP, atk:r[3] * MON_ATKX * zm / BAL_LONG /* v20.47：攻擊照 v20.39（不然受傷變很多） */, df:r[4], ev:r[5], sp:r[6], gold:r[7] * MON_HPX * BAL_GOLD * BAL_KX, exp:r[8] * MON_HPX * BAL_KX, ud:r[9], fx:r[10], i }; };
+  const nt = typeof nightHunting === 'function' && nightHunting(H()) && zi <= NIGHT_ZMAX ? 1.15 : 1, ng = nt > 1 ? 1.5 : 1;   // v21.17 夜-1：夜行怪強一成五、錢 1.5 倍
+  return { nm:nt > 1 && NIGHT_NM[zi] ? NIGHT_NM[zi][MON_NAMES[zi].indexOf(r[0])] || r[0] : r[0], tier:r[1], hp:r[2] * MON_HPX * zm * BAL_HP * nt, atk:r[3] * MON_ATKX * zm / BAL_LONG * nt /* v20.47：攻擊照 v20.39（不然受傷變很多） */, df:r[4], ev:r[5], sp:r[6], gold:r[7] * MON_HPX * BAL_GOLD * BAL_KX * ng, exp:r[8] * MON_HPX * BAL_KX, ud:r[9], fx:r[10], i }; };
 
 // ---------- 技能（11/29 定案；技能都對每一隻怪有效）：大類 Lv1、分支 Lv15、Lv30、四轉 Lv45 ----------
 const SKILL = {
@@ -184,6 +185,7 @@ function monKilled(h, m, M, r, fx, side){
   if (chance(DROP_KEY)) gainKey(1);
   if (typeof gatherOne === 'function' && chance(.18)) { if (offline) gatherOne(h); else h.gWant = 1; }   // v19.5（E1-1b）：打怪途中順便採（每天約 3～5 個）；v20.67（開發者 12/7「莫名撿到止血草」）：有畫面時先記著，打完這隻走去路邊蹲下採（gatherWalk）
   matKill(h, h.zone, M, { x:m.x, y:m.y });   // v18.47：掉素材、偶爾掉藥水
+  if (nightHunting(h) && chance(.5)) matKill(h, h.zone, M, { x:m.x, y:m.y });   // v21.17：夜行怪材料 1.5 倍（一半機會多掉一次）
   earn(g, 'hunt'); gainExp(e * EXP_X);
   const s = hStats(h), heal = s.reg / 100; if (heal > 0 && h.hp < 1) { fx.heal = Math.round(Math.min(1 - h.hp, heal) * s.hp); h.hp = Math.min(1, h.hp + heal); }
   const gh = { x:m.x, y:m.y, z:m.z, ph:m.ph }; if (!fx.kill) fx.ghost = gh; else (fx.ghosts = fx.ghosts || []).push(gh); fx.kill = (fx.kill || 0) + 1; respawn(m, !offline); if (!side) h.target = null;

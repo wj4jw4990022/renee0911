@@ -1460,13 +1460,17 @@ function monKey(type, seed, elite){ if (!/^z\d$/.test(type)) return ART.mon[type
   return type + (r < .4 ? 'a' : r < .7 ? 'c' : r < (type === 'z2' ? .8 : .9) ? 'b' : 'd'); }   // v18：出現率照強弱 40／30／20／10（荒地的 b 是強敵木乃伊）
 const MON_CACHE = new Map();
 function monCanvas(key, kind, f){
-  const ck = key + '|' + (kind === 'hurt' ? 'hurt' + (f % 2) : kind === 'down' ? 'down' : kind === 'glow' ? 'glow' : 'n'); let cv = MON_CACHE.get(ck); if (cv) return cv;
+  const nz = /^z[0-2][a-d]$/.test(key) && (kind !== 'glow') && typeof nightMonOn === 'function' && nightMonOn(+key[1]) && S && S.hero && heroMap(S.hero) === 'wild' ? +key[1] : -1;   // v21.17 夜-1：草原森林荒地晚上換成夜行怪的樣子
+  const ck = key + '|' + (kind === 'hurt' ? 'hurt' + (f % 2) : kind === 'down' ? 'down' : kind === 'glow' ? 'glow' : 'n') + (nz >= 0 ? '|nt' : ''); let cv = MON_CACHE.get(ck); if (cv) return cv;
   const M = ART.mon[key], W = M.w, H = M.h; let G = [];
   for (let y = 0; y < H; y++) { const row = []; for (let x = 0; x < W; x++) { const ch = M.px[y * W + x]; row.push(ch === ' ' ? null : M.pal[ART.mch.indexOf(ch)]); } G.push(row); }
   if (kind === 'glow') G = G.map(r => r.map(c => !c || c === MON_OUT ? c : monMix(c, key === 'abyss' ? '#c0302a' : '#be5aff', .35)));   // v17.45：魔王蓄力
   if (kind === 'hurt') G = G.map(r => r.map(c => !c || c === MON_OUT ? c : f % 2 ? '#ffffff' : monMix(c, '#ff4a4a', .45)));
   if (kind === 'down') { const R = Array.from({ length:H }, () => Array(W).fill(null)), sq = .45;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (G[y][x]) { const ny = H - 1 - Math.floor((H - 1 - y) * sq); R[ny][x] = monMix(G[y][x], '#262230', .35); } G = R; }
+  if (nz >= 0) { const P = 1, gl = NIGHT_GLOW[nz]; cv = document.createElement('canvas'); cv.width = W + P * 2; cv.height = H + P; const g = cv.getContext('2d');   // 身體偏暗藍、外面一圈亮光（下面貼地不加）
+    g.fillStyle = gl; g.globalAlpha = .6; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (G[y][x]) [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const nx = x + dx, ny = y + dy; if (ny < H && !(G[ny] && G[ny][nx])) g.fillRect(nx + P, ny + P, 1, 1); });
+    g.globalAlpha = 1; G.forEach((row, y) => row.forEach((c, x) => { if (c) { g.fillStyle = c === MON_OUT ? '#1a1430' : monMix(c, '#2c2a5a', .5); g.fillRect(x + P, y + P, 1, 1); } })); MON_CACHE.set(ck, cv); return cv; }
   cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
   G.forEach((row, y) => row.forEach((c, x) => { if (c) { g.fillStyle = c; g.fillRect(x, y, 1, 1); } }));
   MON_CACHE.set(ck, cv); return cv;
@@ -1823,7 +1827,7 @@ function vilStreet(){ if (VSTREET) return VSTREET; const c = document.createElem
 const TRIP_N = /跨國|出巡|使節|護送公主/;
 const SLOT = { endorse:[9, 11], meet:[13, 15], variety:[9, 11], arena:[9, 11], trial:[8, 18], smith:[10, 12], coach:[9, 11], charity:[13, 15],   // v18.8 開發者：表演類縮短成 2 小時（整段照樣放慢）
   banquet:[20, 24], patrol:[20, 26], guardWh:[21, 28], bouncer:[20, 25], graveWatch:[22, 28] };   // v21.17 夜班   // v17.92 開發者：巡邏 20 點到凌晨 2 點（hourOf 24 以後是隔天凌晨）   // 事務所任務的工作時段（v17.86 開發者指定）
-const MSG_TALK = ['praise', 'warn', 'cheer', 'scold', 'sorry', 'ask', 'rest'];   // v21.02（I2-互）：日常＝傳訊息，他出門在外、你出門跑業務都能傳（聊心事改成約出去）
+const MSG_TALK = ['praise', 'warn', 'cheer', 'scold', 'sorry', 'ask', 'rest', 'night'];   // v21.17：多一格「今晚加班」   // v21.02（I2-互）：日常＝傳訊息，他出門在外、你出門跑業務都能傳（聊心事改成約出去）
 function mKind(o){
   if (!o) return null;
   if (o.ug) return 'night';   // v17.9：地下委託是夜班
@@ -2521,7 +2525,7 @@ function staRate(h, hr){ const a = h.act;
   if (a === 'camp') return hr >= 21 || hr < 6.5 ? 1.8 : 0;   // v21.05（野-1）：帳篷沒有家裡好睡，體力只回六成
   if (staSleep(h, hr)) return 3;
   if (['rest', 'bed', 'slack', 'strike'].includes(a)) return 2.5;
-  if (a === 'hunt') return hr >= 7 && hr < 17.5 ? (hx(h, 'C') < .3 ? -2.85 : -3.5) : 0;
+  if (a === 'hunt') return hr >= 7 && hr < 17.5 || (h.nightHunt === S.day && hr >= 20 && hr < 26) ? (hx(h, 'C') < .3 ? -2.85 : -3.5) : 0;   // v21.17：夜裡打怪也扣
   if (a === 'train') return hr >= 9 && hr < 17 ? -3 : 0;
   if (a === 'side') return hr >= 9 && hr < 17 ? -2 : 0;
   if (a === 'drink') return .5;

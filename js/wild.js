@@ -504,3 +504,23 @@ function gatherWalk(h){ const z = h.zone; if (z == null || z < 0) { h.gWant = 0;
 function gatherDayStep(h){ h.target = null; h.fighting = false; const hr = hourOf(); if (hr < 7.5 || hr > 17.5) return;
   if (!h.gNext) h.gNext = hr + .3; if (hr < h.gNext) return; h.gNext = hr + .65;
   const R = ZONES[h.zone].rect; h.tx = rand(Math.max(R[0] + 20, monLo(h.zone)), R[2] - 20); h.ty = rand(R[1] + 6, R[3] - 6); gatherOne(h); }   // v19.84：採集也不站在農田上
+
+// ---------- v21.17 夜-1 夜裡打怪（開發者 12/9「不逼他每晚睡，可以為了賺錢熬夜」選甲、夜行怪選甲）----------
+// 晚上 8 點到凌晨 2 點、草原森林荒地；夜行怪＝白天的怪換成晚上的樣子，強一成五、掉的錢和材料 1.5 倍；他看錢、體力、個性自己決定，你可以傳訊息叫他加班或別去；隔天睡到 9 點
+const NIGHT_ZMAX = 2, NIGHT_GLOW = ['#b8f070', '#8fd8ff', '#ffb060'];
+const NIGHT_NM = [['夜光史萊姆', '螢火蜂', '影野豬', '夜遊稻草人'], ['鬼火菇', '影樹樁', '夜哥布林', '夜蛛'], ['月影仙人掌', '沙穴夜怪', '夜行木乃伊', '夜禿鷹']];   // 照 MON_NAMES 的順序
+const nightHunting = h => !!h && h.act === 'hunt' && h.nightHunt === S.day;
+const nightMonOn = z => z >= 0 && z <= NIGHT_ZMAX && (() => { const hr = hourOf(); return hr >= 19.5 && hr < 29.5; })();
+function nightTry(h){ if (h.nightTry === S.day || offline) return; h.nightTry = S.day;
+  if (!['idle', 'home'].includes(h.act) || h.campOut || h.mission || h.bedDays > 0 || h.sta < 60 || (h.health ?? 100) < 50 || (h.hp ?? 1) < .7) return;
+  if (S.lz && S.lz.day === S.day && !['sleep', 'nap'].includes(S.lz.k)) return;   // 今晚已經想好要做別的（聊天、喝一杯……）
+  const z = Math.min(NIGHT_ZMAX, typeof bestSafeZone === 'function' ? bestSafeZone() : 0); if (z < 0 || !zoneOpen(z)) return;
+  let p = .08 + ((h.wallet || 0) < 150 ? .3 : 0) + ({ seiko:.15, etf:.2, shop:.12, slash:.08, health:-.25 }[h.goal] || 0) + (hx(h, 'C') - .5) * .3 + (h.sta > 85 ? .08 : 0);
+  const od = h.nightOrd && h.nightOrd.day === S.day ? h.nightOrd.v : 0; if (od > 0) p = .9; if (od < 0) p = 0;
+  if (!chance(clamp(p, 0, .9))) return;
+  if (S.lz && S.lz.day === S.day) S.lz = null; startHunt(z); if (h.act !== 'hunt') return; if (h.cell > 0) { h.cell--; cellMark(h, z, h.cell); }   /* 夜行怪比較強：比白天淺一層 */ h.nightHunt = S.day; h.nightG0 = h.wallet || 0; h.nightK0 = h.huntKills || 0;
+  ev('warn', '加班', `${h.name}晚上去${ZONES[z].n}加班打怪`); say(pickS(od > 0 ? ['好，今晚多打一點', '加班就加班！'] : (h.wallet || 0) < 150 ? ['錢包快空了……晚上去打一下', '今晚去賺點外快'] : ['晚上的怪比較值錢，去打一下', '睡不著，去打幾隻']));
+}
+function nightEnd(h, early){ const g = Math.max(0, (h.wallet || 0) - (h.nightG0 || 0)), k = Math.max(0, (h.huntKills || 0) - (h.nightK0 || 0));
+  h.nightHunt = null; h.lateWake = S.day + 1; goHome();
+  ev('good', '加班', k ? `${h.name}${early ? '提早' : ''}收工，夜裡打了 ${k} 隻夜行怪${g > 0 ? `，賺了 ${fmt(Math.round(g))} 金` : ''}` : `${h.name}${early ? '提早' : ''}收工，今晚走了一圈沒碰上夜行怪`); if (!offline) say(pickS(['……好睏，明天晚點起來', '收工！回家睡覺', '天快亮了……'])); }

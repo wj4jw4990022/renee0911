@@ -149,9 +149,9 @@ function simulate(dt){
     const sp = (h.act === 'hunt' || h.act === 'home' || h.act === 'mission' ? 34 : 18) * (hasP(h, 'lame') ? [.7, .85, .95][h.aid || 0] : 1) * (dt);
     const dx = h.tx - h.x, dy = h.ty - h.y, d = Math.hypot(dx, dy);
     if (sleeping()) { h.tx = GX; h.ty = GY; }
-    else if (h.act === 'hunt' && hourOf() < 7 && !h.campOut) { h.x = GX; h.y = GY; }   /* v21.05：在營地醒來的不回村子 */
+    else if (h.act === 'hunt' && hourOf() < (h.lateWake === S.day ? 9 : 7) && !h.campOut) { h.x = GX; h.y = GY; }   /* v21.17：熬夜打怪的隔天睡到 9 點 */   /* v21.05：在營地醒來的不回村子 */
     if (h.msgQ && !h.fighting && !offline && typeof talkDeliver === 'function') talkDeliver(h);   // v21.02（I2-互 ③）：打怪時傳的訊息，打完這場才回
-    if (h.act === 'hunt' && hourOf() < 7) h.leg = null; else legTick(h, d);   // v17.12：遠路照交通工具的速度走；v17.107：7 點出門前不算路程（狀態寫「準備出門」，預計到達時間才準）
+    if (h.act === 'hunt' && hourOf() < (h.lateWake === S.day ? 9 : 7)) h.leg = null; else legTick(h, d);   // v17.12：遠路照交通工具的速度走；v17.107：7 點出門前不算路程（狀態寫「準備出門」，預計到達時間才準）
     if (V.exiting && performance.now() < V.exiting) { /* 畫面上還在村子裡走向村口，先不出發 */ }
     else if (h.leg && h.leg.stop > performance.now()) { /* v17.45：路上被偷襲，停下打一回合 */ }
     else if (d > 1) { const L = h.leg, s2 = L ? Math.max(sp, L.spd * dt) : sp, w = typeof wildWay === 'function' ? wildWay(h) : null;   // v19.4：換格子先走到藤蔓再爬
@@ -201,11 +201,13 @@ function simulate(dt){
   if (!offline && mPhase(h) === 'camp' && hr >= 19.5 && hr < 21 && h.campMsg !== S.day) { h.campMsg = S.day; if (chance(.6)) say(campLine(h)); }
   if (S.tev && hr >= S.tev.at) { const e = TEV.find(x => x.k === S.tev.k); S.tev = null; if (e && !offline && e.cond(h)) { try { e.fire(h); } catch (err) { console.error(err); } renderAll(); } }
   huntMark(h);
+  if (hr >= 19.8 && hr < 20.6 && typeof nightTry === 'function') nightTry(h);   // v21.17 夜-1
+  if (typeof nightHunting === 'function' && nightHunting(h) && hr >= 26) nightEnd(h);
   if (h.act === 'camp' && hr >= 23 && h.raidDay !== S.day) { h.raidDay = S.day; campRaid(h); }   // v21.05（野-3）：半夜偶爾有怪摸到營地
   if (!offline && ((h.bag && h.bag.length) || (typeof matAny === 'function' && matAny(h))) && typeof V !== 'undefined' && V.inside === 'home' && typeof bagHome === 'function') bagHome();   // v18.42：進家門就把寶箱放進倉庫
-  if (h.act === 'hunt' && hr >= 17.5) { huntBanner(h); if (typeof postStayOk === 'function' && postStayOk(h)) postStay(h); else if (typeof campWant === 'function' && campWant(h)) campStart(h); else { goHome(); if (!offline && chance(.25)) say(voLine('off')); } }   // v19.18：太累、受傷、太遠就住據點   // v17.10：照通勤作息，17:30 收工
+  if (h.act === 'hunt' && hr >= 17.5 && !(h.nightHunt === S.day && hr >= 19.5)) { huntBanner(h); if (typeof postStayOk === 'function' && postStayOk(h)) postStay(h); else if (typeof campWant === 'function' && campWant(h)) campStart(h); else { goHome(); if (!offline && chance(.25)) say(voLine('off')); } }   // v19.18：太累、受傷、太遠就住據點   // v17.10：照通勤作息，17:30 收工
   const STp = STEP / (H().aspdC || 1);   // v18.14：攻速快，出手間隔短
-  while (stepAcc >= STp) { stepAcc -= STp; if ((hr >= 7 && hr < 18.5) || escortOT(H())) step();   /* v18.41：護送加班到晚上也照樣交手 */ if (H().credit) { stepAcc += STp * H().credit; H().credit = 0; } if (H().act === 'dying' || S.paused) return; }   // v18.2：打倒怪時沒揮完的，下一次交手提早開始
+  while (stepAcc >= STp) { stepAcc -= STp; if ((hr >= 7 && hr < 18.5) || escortOT(H()) || (H().nightHunt === S.day && H().act === 'hunt' && hr >= 20 && hr < 26)) step();   /* v18.41：護送加班到晚上也照樣交手 */ if (H().credit) { stepAcc += STp * H().credit; H().credit = 0; } if (H().act === 'dying' || S.paused) return; }   // v18.2：打倒怪時沒揮完的，下一次交手提早開始
   if (S.t >= DAY_SEC) {
     S.t = 0; dayEnd();
     if (['dead', 'retired', 'left', 'dying'].includes(H().act)) return;

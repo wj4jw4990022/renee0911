@@ -77,8 +77,10 @@ const ACT_TXT = h => ({
 }[h.act] || '');
 // v17.93：狀態跟著人在哪裡：還在村子裡＝準備出門／走去；人已到場才寫「在草原打野豬」；收工了就寫收工回家
 function huntTxt(h){ if (h.zone < 0) return '打怪'; const Z = ZONES[h.zone], hr = hourOf();
-  if (hr >= 17.5) return '收工回家';
-  if (heroMap(h) === 'vil') return hr < 7 ? '準備出門' : `走去${Z.n}`;
+  const nh = typeof nightHunting === 'function' && nightHunting(h);   // v21.17：夜裡加班
+  if (hr >= 17.5 && !nh) return '收工回家';
+  if (heroMap(h) === 'vil') return hr < 7 ? '準備出門' : `走去${Z.n}${nh ? '加班' : ''}`;
+  if (nh) { const [x0, y0, x1, y1] = Z.rect; if (h.x < x0 - 2 || h.x > x1 + 14) return `走去${Z.n}加班`; return `晚上在${Z.n}加班打夜行怪`; }
   const [x0, y0, x1, y1] = Z.rect; if (h.x < x0 - 2 || h.x > x1 + 14 || h.y < y0 - 2 || h.y > y1 + 2) return `走去${Z.n}`;
   const tg = h.target, at = `${Z.n} ${'①②③④'[h.cell || 0] || ''}・`; if (tg && tg.elite) return `${at}和${tg.mimic ? '寶箱怪' : '強敵'}對戰`;   // v19.36（定案草圖 01-01）：寫成「森林 ①・打蘑菇怪」
   // v20.43（開發者「顯示走去草原打野豬，但第一層根本沒野豬」）：還沒鎖定時寫身邊最近那隻（畫面上就是這層的怪），不再用路線的代表怪
