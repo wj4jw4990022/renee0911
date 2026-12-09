@@ -47,27 +47,38 @@ let FG_IMG = null;
 const fgImg = () => FG_IMG || (FG_IMG = {
   ham:pxArt(24, 24, (x, y) => x >= 4 && x <= 19 && y >= 4 && y <= 9 ? (y === 4 ? '#ebf3f6' : y === 9 ? '#8c9cb5' : x <= 5 || x >= 18 ? '#8c9cb5' : '#c0cbdc') : x >= 10 && x <= 13 && y >= 10 && y <= 20 ? (x === 13 ? '#763b36' : '#bd6c4a') : null),
   anv:pxArt(34, 18, (x, y) => (y >= 2 && y <= 5 && x >= 8 && x <= 31) || (y >= 2 && y <= 3 && x >= 2 && x < 8) || (y === 4 && x >= 5 && x < 8) ? (y === 2 ? '#a0a8bc' : '#5a6078') : (y >= 6 && y <= 9 && x >= 14 && x <= 25) ? '#4a5068' : (y >= 10 && y <= 15 && x >= 10 && x <= 29) ? (y === 10 ? '#5a6078' : '#3a3e52') : null) });
-function forgeAnim(h, it, c, z){ const hits = forgeHits(c), C = ICOL.map(q => q.c), N = ICOL.map(q => q.n), I = fgImg(), T = [];
+// v21.12（開發者 12/9「打造裝備是由玩家點擊按鈕進行敲擊」「x o 跟星星要照粗兩格原則」）：你按一下「敲！」老陳敲一下；三個記號是新畫的像素圖
+const inStar = (x, y) => { const cx = 11, cy = 11.6, P = []; for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 3.8 : 8.6; P.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+  let o = false; for (let a = 0, b = 9; a < 10; b = a++) { const [xi, yi] = P[a], [xj, yj] = P[b]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) o = !o; } return o; };
+const fgMk = () => fgImg().mk || (fgImg().mk = [
+  pxArt(22, 22, (x, y) => x >= 5 && x <= 16 && y >= 5 && y <= 16 && (x - y === 0 || x - y === 1 || x + y === 21 || x + y === 20) ? '#b0a48e' : null),
+  pxArt(22, 22, (x, y) => { const d = Math.hypot(x - 10.5, y - 10.5); return d >= 4.6 && d <= 7.6 ? (y < 9 ? '#7ad878' : '#3fae4a') : null; }),
+  pxArt(22, 22, (x, y) => inStar(x + .5, y + .5) ? (y < 9 ? '#fff3a0' : '#ffd23a') : null)]);
+function forgeAnim(h, it, c, z){ const hits = forgeHits(c), C = ICOL.map(q => q.c), N = ICOL.map(q => q.n), I = fgImg(), M = fgMk(), T = [];
   const sp = Array.from({ length:8 }, (_, i) => { const a = -Math.PI * (.05 + .9 * i / 7), r = 56 + (i % 2) * 14; return `<i style="--dx:${Math.round(Math.cos(a) * r)}px;--dy:${Math.round(Math.sin(a) * r)}px"></i>`; }).join('');
   openPop(`<div class="fgs"><div class="fgl"></div><div class="fgsp">${sp}</div><span class="fgi">${gearImg(h, SM.sl, it, 48)}</span><img class="fga" src="${I.anv}" alt=""><img class="fgh" src="${I.ham}" alt=""><b class="fgk">鏘！</b></div>
-    <div class="fgt"><span class="fgb">${N[0]}</span><b class="fgr"></b></div><div class="fgm">${hits.map(() => '<span></span>').join('')}</div>`, '打造中', IC('鐵匠', 2), true, 1);
-  const st = $('mBox').querySelector('.fgs'), bd = $('mBox').querySelector('.fgb'), rs = $('mBox').querySelector('.fgr'), ms = $('mBox').querySelectorAll('.fgm span');
-  let tier = 0, over = false;
+    <div class="fgt"><span class="fgb">${N[0]}</span><b class="fgr"></b></div><div class="fgm">${hits.map(() => '<span></span>').join('')}</div>
+    <button class="pb au fgbtn" id="fgHit">敲！<small>第 1 下</small></button>`, '打造中', IC('鐵匠', 2), true, 1);
+  const st = $('mBox').querySelector('.fgs'), bd = $('mBox').querySelector('.fgb'), rs = $('mBox').querySelector('.fgr'), ms = $('mBox').querySelectorAll('.fgm span'), bt = $('fgHit');
+  let tier = 0, over = false, n = 0, busy = false;
   const setTier = t => { bd.textContent = N[t]; bd.style.background = C[t]; st.style.setProperty('--fg', C[t]); };
   const later = () => { if ($('mission').classList.contains('on')) { setTimeout(later, 800); return; } finish(1); };   // 半路被別的小窗蓋掉：等那個關了再給你看打出來的東西（不能蓋掉別人的、也不能弄丟）
-  const finish = f => { if (over && !f) return; over = true; T.forEach(clearTimeout); $('mBox').removeEventListener('click', skip, true);
+  const finish = f => { if (over && !f) return; over = true; T.forEach(clearTimeout); clearInterval(wt); $('mBox').removeEventListener('click', toEnd, true);
     if (!f && !st.isConnected) { setTimeout(later, 800); return; }
     if (c >= 3) say(['', '', '', '紫色！這把很不錯', '金色的！老陳手都在抖', '紅色的……老陳說他這輩子第一次敲出來'][c]);
     showLoot(h, it, { title:`${ICOL[c].n}・${itemName(h, it)}${h.lv < ZLV[z] ? `（要 ${ZLV[z]} 級才能穿）` : ''}`, head:'打造好了' }); };
-  const skip = e => { e.stopPropagation(); e.preventDefault(); finish(); };   // 按 x 也是跳到結果（東西要選換上或不換，不能半路關掉）
-  $('mBox').addEventListener('click', skip, true); setTier(0);
-  hits.forEach((v, i) => { const t0 = 500 + i * 750;
-    T.push(setTimeout(() => { st.classList.remove('fgbig', 'fgon'); st.classList.add('fgup'); }, t0));
+  const toEnd = e => { if (!e.target.closest('#popX')) return; e.stopPropagation(); e.preventDefault(); finish(); };   // 按 x＝直接看結果（東西要選換上或不換，不能半路關掉）
+  $('mBox').addEventListener('click', toEnd, true);
+  const wt = setInterval(() => { if (!over && !st.isConnected) finish(); }, 500);   // 等你按的時候被別的小窗蓋掉
+  setTier(0);
+  bt.onclick = () => { if (busy || over || n >= hits.length) return; busy = true; bt.disabled = true; const i = n++, v = hits[i];
+    st.classList.remove('fgbig', 'fgon'); st.classList.add('fgup');
     T.push(setTimeout(() => { st.classList.remove('fgup'); void st.offsetWidth; st.classList.add('fgon'); if (v === 2) st.classList.add('fgbig');
       tier = Math.min(ICOL.length - 1, tier + v); setTier(tier);
       rs.className = 'fgr ' + ['f0', 'f1', 'f2'][v]; rs.textContent = ['……沒變', '成功！', '大成功！'][v];
-      ms[i].className = ['f0', 'f1', 'f2'][v]; ms[i].textContent = ['✕', '○', '★'][v]; }, t0 + 220)); });
-  T.push(setTimeout(finish, 500 + hits.length * 750 + (c >= 3 ? 700 : 400))); }
+      ms[i].className = ['f0', 'f1', 'f2'][v]; ms[i].innerHTML = `<img src="${M[v]}" alt="${['沒成功', '成功', '大成功'][v]}">`;
+      if (n >= hits.length) { bt.innerHTML = '完成！'; T.push(setTimeout(finish, c >= 3 ? 900 : 600)); }
+      else T.push(setTimeout(() => { busy = false; bt.disabled = false; bt.innerHTML = `敲！<small>第 ${n + 1} 下</small>`; }, v === 2 ? 500 : 300)); }, 180)); }; }
 // 強化（卷-1）：選一件、選卷軸；成功 +1 級、主要能力多卷軸那麼多；成功失敗都用掉一次機會；到 +10 為止；事務所付工錢＝送他
 function smithForge(h){ const it = gearOf(h)[SM.fs], t = SM.scr, k = 's' + t; S.mat = S.mat || {}; if (!it || (it.f || 0) >= 10 || (it.su || 0) >= scrSlots(it)) return;
   const need = forgeNeed(it), p = forgeP(it); if (forgeLack(need) || S.gold < p) { toast('材料或錢不夠'); return; }

@@ -2522,3 +2522,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .fgm { display:flex; gap:8px; justify-content:center; margin:8px 0 6px; } #app .fgm span { width:32px; height:32px; border:2px solid #3f2631; border-radius:4px; background:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:16px; }
 #app .fgm span.f0 { background:#e9dfcc; } #app .fgm span.f1 { background:#bfe8b0; } #app .fgm span.f2 { background:#ffe14a; }
 #mBox:has(.cxs:not(.cxdn)) .mcb { visibility:hidden; }   /* v21.11 開箱動畫還在播，下面的按鈕先不出來 */
+/* v21.12 打造自己按「敲！」、記號換像素圖 */
+#app .fgm span { width:52px; height:52px; background:#fffdf7 !important; } #app .fgm span img { width:44px; height:44px; image-rendering:pixelated; display:block; }
+#app .fgbtn { display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; min-height:60px; font-size:22px; font-weight:700; line-height:1.1; margin-top:4px; }
+#app .fgbtn small { font-size:13px; font-weight:400; } #app .fgbtn:disabled { opacity:.6; }
