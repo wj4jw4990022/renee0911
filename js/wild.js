@@ -87,7 +87,7 @@ const cellNeed = (z, c) => Math.round(CELL_NEED_Z[z] * (((S.cellPrev || {})[z] |
 const gateWon = z => !!(S.gateWon && S.gateWon[z]);
 const gateOn = z => z >= 0 && z < 6 && !!(S.gateUp && S.gateUp[z]) && !gateWon(z);
 const gateX = z => ZONES[z].rect0[2] - 50;
-const gateD = z => ZONES[z].D * CELL_D[3] * 2;   // 精英怪＝那區強敵血 3 倍、攻擊 1.3 倍，大約第 4 層的兩倍
+const gateD = z => ZONES[z].D * CELL_D[3] * 1.5;   // v21.06：守門＝那區最強的怪 1.5 倍
 const gateGold = z => Math.round(ZONES[z].gold * 200);
 function gateRise(z){ S.gateUp = S.gateUp || {}; S.gateUp[z] = 1;
   ev('warn', '守門', `${CELL_N[z][3]}打夠了，${ZONES[z].n}的出口站著${ELITE_N[z]}——打倒它才能往${ZONES[z + 1].n}`);

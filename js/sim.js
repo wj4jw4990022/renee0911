@@ -1776,8 +1776,8 @@ function dutyTick(){ if (typeof cellTagAll === 'function') cellTagAll();
   // 升格考核
   const nx = rankOf() + 1;
   if (nx < RANKS.length && examLv(nx) && rankOk(nx) && (S.exam || 0) < nx && S.day >= (S.examCd || 0) && !S.agTasks.some(t => t.exam) && !S.queue.some(t => t.exam) && !(h.mission && h.mission.exam)) {
-    const [z, ec] = EXAM_AT[Math.min(nx, EXAM_AT.length - 1)]; if (zoneOpen(z) && cellOpen(z) >= ec) {   // v20.40：每一級指定考核地點（越高越深；升新銳考荒地深處，考過剛好開礦坑），那層還沒開就先不出
-    S.agTasks.push({ id:S.day * 100 + 77, ag:'exam', exam:nx, cell:ec, n:`升格考核：討伐${CELL_N[z][ec]}的${ELITE_N[z]}`, days:2, D:Math.round(cellD(z, ec) * 1.1), z, fame:30 + nx * 15, gold:600 + nx * 300, share:.2, until:S.day + 12 });
+    const [z, ec] = openCells().reduce((a, b) => cellD(b[0], b[1]) > cellD(a[0], a[1]) ? b : a); {   // v21.06（開發者 12/9 甲）：考場＝已經開了的地方裡最深的那一層（原本每級指定地點，守門制下常常還沒開，考核一直不出）
+    S.agTasks.push({ id:S.day * 100 + 77, ag:'exam', exam:nx, cell:ec, n:`升格考核：討伐${CELL_N[z][ec]}的${ELITE_N[z]}`, days:2, D:Math.round(ZONES[z].D * CELL_D[3] * 1.5), z, fame:30 + nx * 15, gold:600 + nx * 300, share:.2, until:S.day + 12 });
     if (!offline) { ev('warn', '升格考核', `公會通知：要升格「${RANKS[nx][1]}」，必須先通過考核任務（12 個月內）`); $('dQuest').classList.add('on'); } }
   }
   quotaYear(mo);

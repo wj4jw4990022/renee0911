@@ -540,7 +540,7 @@ function missionP(h, o){ if (!o || !o.D) return 1; const key = (o.id || o.n) + '
   if (MP_CACHE.has(key)) return MP_CACHE.get(key); let w = 0; for (let i = 0; i < 40; i++) w += simMission(h, o).ok; const p = clamp(w / 40, .01, .99);
   if (MP_CACHE.size > 300) MP_CACHE.clear(); MP_CACHE.set(key, p); return p; }
 // 精英怪：普通怪的 4 倍血、1.5 倍攻擊，打一次交手 13 回
-function eliteFight(h, z){ const e = zMon(z, 3); e.hp *= 3; e.atk *= 1.3;   // v19.0：精英怪改強敵那隻（數字先抓）
+function eliteFight(h, z){ const e = zMon(z, 3); e.hp *= 1.5; e.atk *= 1.5;   // v21.06（開發者 12/9）：守門＝那區最強的怪 1.5 倍
   return fightSim(h, hStats(h), [e], 13, h.hp || 1, potTot(h), rtLine(h, { mine:1, big:1 })); }
 // 任務報酬：×2.2；魔王城再 ×0.85（11/29 17:57、18:09 定案）
 const qRew = z => 2.2 * (z === 6 ? .85 : 1);
@@ -555,7 +555,7 @@ function lvInit(h, o){
   if (!lvOk(o) || o.lv) return; const z = o.z, k = clamp(o.D / ZONES[z].D, .5, 4), q = [];
   if (o.boss || o.boss2) { const B = BOSS_ST[o.boss2 ? 1 : 0], f = o.rv ? o.D / BOSS.D : 1;
     q.push({ hp:B.hp * f, atk:B.atk * Math.sqrt(f), df:B.df, ev:0, sp:1, ud:B.ud, fx:'', boss:1, every:B.every, rage:B.rage }); }
-  else if (o.ag === 'exam') { const e = zMon(z, 3); e.hp *= 3 * k; e.atk *= 1.3 * (1 + (k - 1) / 2); e.i = 3; e.el = 1; q.push(e); }
+  else if (o.ag === 'exam') { const e = zMon(z, 3); e.hp *= 1.5; e.atk *= 1.5; e.i = 3;   /* v21.06（開發者 12/9）：精英怪＝那區最強的怪 1.5 倍（跟守門一樣） */ e.el = 1; q.push(e); }
   else { const days = clamp(o.days || 3, 1, 4), oi = MON2[z].findIndex(r => (o.n || '').includes(r[0]));
     const mix = CELL_MIX[clamp(o.cell || 0, 0, 3)], pickI = () => { if (oi >= 0) return oi; let x = Math.random(), t = 0; for (; t < 3 && x >= mix[t]; t++) x -= mix[t]; const j = MON2[z].findIndex(r => r[1] === ['弱', '普通', '偏強', '強敵'][t]); return j >= 0 ? j : t; };   // v20.49（試跑：草原入口的找懷錶抽到稻草人，拖兩個月）：照委託那一層會出的怪抽
     for (let d = 0; d < days; d++) { for (let i = 0; i < 4; i++) { const ii = pickI(), m = zMon(z, ii); m.i = ii; q.push(m); } }
