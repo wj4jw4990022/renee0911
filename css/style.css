@@ -2409,3 +2409,23 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app #shB .hf4.hf4q button small, #app .sb .hf4.hf4q button small { font-size:12px !important; white-space:nowrap; }
 /* v21.02（一頁放完 ① 甲「選單開著訊息列縮成一行」）：只留最新一句還不夠，長句會換成三行 → 那句也只留一行，後面用「…」 */
 #app.shOn:not(.chatx) .chat .cline > .clr:last-child .ct { display:block; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+/* v21.02（開發者 12/9 委託・可接的 選甲）：一張一行兩排字（名字＋地點／標籤＋報酬）、一頁 5 張翻頁；說明字一小行；素材委託一件一行 */
+#app .sb .qnote { display:block; font-size:12px; margin:2px 2px 6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#app #shB .qnote { font-size:12px !important; }
+#app .sb .qkg.qkg3 { display:flex; flex-direction:column; gap:6px; margin-bottom:4px; }
+#app .sb .qk.qs3 { display:grid; grid-template-columns:40px 1fr; grid-template-rows:auto auto; align-items:center; column-gap:8px; row-gap:3px; padding:5px 8px; text-align:left; }
+#app .sb .qs3 .qsh2 { display:contents; }
+#app .sb .qs3 .qsi { grid-row:1 / 3; grid-column:1; }
+#app .sb .qs3 .qsh2 > div { grid-column:2; grid-row:1; flex-direction:row; align-items:baseline; gap:6px; }
+#app .sb .qs3 .qsh2 b { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+#app .sb .qs3 .qsh2 small { white-space:nowrap; flex:none; max-width:45%; overflow:hidden; text-overflow:ellipsis; }
+#app #shB .qs3 .qsh2 small { font-size:12px !important; }
+#app .sb .qs3 .qsf { grid-column:2; grid-row:2; flex-wrap:nowrap; }
+#app .sb .qs3 .qsr { margin-left:auto; }
+#app .sb .mrq1 { padding:4px 8px; display:flex; flex-direction:column; gap:4px; margin-top:6px; }
+#app .sb .mrqr { display:flex; align-items:center; gap:6px; }
+#app .sb .mrqt { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#app #shB .mrqt, #app #shB .mrqt b { font-size:13px !important; }
+#app .sb .mrqt > b:first-child { color:#2f7a3a; margin-right:4px; }
+#app .sb .mrqr button { flex:none; padding:4px 10px; }
