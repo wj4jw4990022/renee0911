@@ -6,7 +6,7 @@ const lifeOk = h => h && !['dead', 'retired', 'left', 'dying'].includes(h.act);
 const moNow = () => S.day % 12;   // 0＝1 月
 
 // ---------- 個人名聲（每個勇者各自累積） ----------
-let PF_WHO = null;   // 藝人完成事務所任務時，名聲記在他身上
+let PF_WHO = null;   // 名聲記在誰身上（沒指定＝勇者）
 function pfAdd(who, v){ if (!who || !v) return; who.pf = Math.max(0, Math.round(((who.pf || 0) + v) * 10) / 10); }
 
 // ---------- 看出個性（陪他、聊心事、回老家） ----------
@@ -102,8 +102,6 @@ const DQ = [
        h => { const w = chance(.45) ? 60 : -60; h.wallet = Math.max(0, h.wallet + w); adj('mood', w > 0 ? 6 : -5); h.lzWant = { day:S.day, k:'drink' }; say(w > 0 ? '贏了！今天手氣真好' : '……輸光了，下次不玩了'); }] },
   { id:'stars', pm:1, c:h => hx(h, 'O') > .45 && chance(.3), t:() => '今晚星星好多，想去廣場看星星', o:['去吧', '明天還要早起'], def:0,
     r:[h => { h.lzWant = { day:S.day, k:'walk' }; adj('mood', 4); adj('stress', -4); }, h => { h.lzWant = { day:S.day, k:'sleep' }; adj('mood', -1); }] },
-  { id:'teach', pm:1, c:h => AR().some(a => lifeOk(a)), t:h => `${AR().find(a => lifeOk(a)).name}問我能不能教他幾招`, o:['教他吧', '你也累了，休息'], def:h => hx(h, 'A') > .5 ? 0 : 1,
-    r:[h => { const a = AR().find(x => lifeOk(x)); if (a) relAdd(uidOf(h), uidOf(a), 4); h.lzWant = { day:S.day, k:'train' }; adj('mood', 2); }, h => { h.lzWant = { day:S.day, k:'sleep' }; }] },
   { id:'autograph', pm:1, c:() => S.fame >= 200 && chance(.4), t:() => '回村的路上被粉絲認出來了，一直要我簽名……', o:['簽吧', '趕快走'], def:h => hx(h, 'X') > .5 ? 0 : 1,
     r:[h => { addFame(2); adj('mood', hx(h, 'X') > .5 ? 4 : -1); adj('sta', -3); }, h => { adj('mood', hx(h, 'X') > .5 ? -2 : 1); }] },
   { id:'badday', pm:1, heart:1, c:h => h.mood < 40, t:() => '今天什麼都不順……', o:['說來聽聽', '喝一杯就好了（20 金）', '明天會更好'], def:0,
@@ -411,87 +409,6 @@ function heartHook(){   // 換掉「聊心事」：特殊情況（要坦白壞�
 heartHook();   // v21.02：一載入就換（原本只在月初換，重新整理後到下個月前都是舊的聊心事）
 
 // =====================================================================
-// 5 爭主角
-// =====================================================================
-function leadTick(a, h){
-  if (offline || S.q || !lifeOk(h) || S.day < (a.leadCd || 0)) return;
-  if (!(a.lv > h.lv + 5 || (a.pf || 0) > (h.pf || 0) + 5) || !chance(.15)) return;
-  a.leadCd = S.day + 6;
-  if (hx(a, 'X') > .6 || dw(a, 'status')) { ask('lead', `（${a.name}來找你：「${heroSay(`我現在比${h.name}強了吧？讓我當主力！`, a)}」）`, [`讓${pron(a)}當主力`, `安撫${pron(a)}（300 金）`, '拒絕'], { id:a.uid }, 2); return; }
-  if (hx(a, 'A') < .35) { aAdj(a, 'stress', 3); adj('mood', -5); ev('warn', '搶任務', `${a.name}開始搶${h.name}的工作，兩個人處得很僵`); relAdd(uidOf(h), a.uid, -6); return; }
-  a.sulk = S.day + 6; ev('warn', '悶悶不樂', `${a.name}最近悶悶不樂，好像覺得自己被埋沒了`);
-}
-QH.lead = function(i, d){
-  const a = arById(d.id), h = H(); if (!a) return;
-  if (i === 0) { const r = swapMain(a.uid); if (r && r.ok === false) { sys(`（現在還不能換：${r.why}）`); aAdj(a, 'trust', -4); } return; }
-  if (i === 1 && S.gold >= 300) { S.gold -= 300; finAdd('other', -300); aAdj(a, 'trust', 5); aAdj(a, 'mood', 6); a.leadCd = S.day + 9; ev('', '安撫', `你好好安撫了${a.name}，送了一份大禮`); if (chance(.2)) { adj('trust', -5); ev('warn', '走漏', `${h.name}知道你差點把${pron(h)}換掉了`); } return; }
-  aAdj(a, 'trust', -12); aAdj(a, 'mood', -8); ev('warn', '拒絕', `你拒絕了${a.name}當主力的要求`);
-  if (a.trust < 30 && chance(.5)) { const r = pick(S.rivals); r.fame += 30; S.artists = AR().filter(x => x !== a); relDrop(a.uid); ev('bad', '跳槽', `${a.name}一氣之下跳槽到${r.n}`); }
-};
-
-// =====================================================================
-// 6 組隊任務
-// =====================================================================
-let mTeam = [];
-const teamOk = a => a && !a.away && !a.bed && !a.task && !((a.onTeam || -1) >= S.day);
-function teamMul(o){
-  const t = o && o.team; if (!t || !t.length) return 1; const h = H(), hp = Math.max(1, power(h));
-  return 1 + t.map(arById).filter(Boolean).reduce((s, a) => s + power(a) * .6, 0) / hp;
-}
-function teamPicker(o){   // 只看主力自己（不算隊友）的危險度：2 顆骷髏以上才能組隊
-  const as = AR().filter(teamOk); if (!as.length || !o.D || o.ug || danger(ratio(H(), o.D)).i < 1) return '';   // v18.55：地下委託不能帶人
-  mTeam = mTeam.filter(id => as.some(a => a.uid === id));
-  return `<div class="msec f14 mu">帶旗下藝人一起去（最多 2 位，每人分走${pron(H())}那份的 20%）</div><div class="mpicks">${as.map(a => { const on = mTeam.includes(a.uid);
-    return `<button class="pb mpick${on ? ' g' : ''}" data-tm="${a.uid}"><span class="mfc s">${pimg(a)}</span><span><b class="f16">${esc(a.name)}</b><b class="f16 cg">+${Math.round(power(a) * .6 / Math.max(1, power(H())) * 100)}%</b></span></button>`; }).join('')}</div>`;
-}
-function teamBind(o){ mRoot().querySelectorAll('[data-tm]').forEach(b => b.onclick = () => { const id = b.dataset.tm; mTeam = mTeam.includes(id) ? mTeam.filter(x => x !== id) : mTeam.concat(id).slice(-2); openMission(o, true); }); }
-function teamStart(it){ (it.team || []).forEach(id => { const a = arById(id); if (a) { a.onTeam = S.day + Math.max(1, it.days || 1) - 1; a.mlog = `跟${H().name}一起出任務「${it.n}」`; } }); }
-function teamAfter(o, h, gotWallet, ok){
-  const ts = (o.team || []).map(arById).filter(Boolean); if (!ts.length) return;
-  ts.forEach(a => { const g = Math.min(Math.max(0, h.wallet || 0), Math.round(Math.max(0, gotWallet) * .2)); if (g) { a.wallet = (a.wallet || 0) + g; h.wallet -= g; }
-    if (ok) { aExp(a, aMonExp(o.z >= 0 ? o.z : 0, ratio(a, o.D || 1)) * 1.5); aAdj(a, 'mood', 6); pfAdd(a, 5); } else aAdj(a, 'mood', -6);
-    a.onTeam = -1; });
-  for (let i = 0; i < ts.length; i++) { relAdd(uidOf(h), ts[i].uid, 4); for (let j = i + 1; j < ts.length; j++) relAdd(ts[i].uid, ts[j].uid, 4); }
-  if (!ok && chance(.6)) { const a = pick(ts); a.bed = ri(1, 2); a.lastHurt = S.day; ev('warn', '隊友受傷', `${a.name}在「${o.n}」受了傷，要休養 ${a.bed} 個月`); }
-  if (ok) ev('good', '組隊', `${ts.map(a => a.name).join('、')}和${h.name}一起完成了「${o.n}」`);
-}
-
-// =====================================================================
-// 4 選秀大會（每年 3 月）
-// =====================================================================
-function draftOpen(){
-  const h = H(); if (offline || !artistSlots() || S.draftY === curY()) return; S.draftY = curY();
-  const pool = Array.from({ length:6 }, () => { const a = newHero({ gen:S.gen, tag:'選秀新人' }); a.tag = '選秀新人'; a.lv = clamp(ri(1, 8) + Math.floor(rankOf() / 2), 1, 30); a.age = rand(17, 22); a.trust = clamp(50 + (S.rep - 60) / 2, 10, 90); a.fee = 300 + a.lv * 80; return a; });
-  const order = [{ me:1, f:S.fame }, ...S.rivals.slice(0, 2).map(r => ({ r, f:r.fame }))].sort((a, b) => a.f - b.f);
-  S.draft = { pool, order, turn:0, picks:{}, log:[] };
-  draftStep();
-}
-function draftStep(){
-  const D = S.draft; if (!D) return;
-  for (let guard = 0; guard < 12 && D.turn < D.order.length * 2 && D.pool.length; guard++) {
-    const who = D.order[D.turn % D.order.length];
-    if (who.me) { if (AR().length >= artistSlots() || (D.picks.me || 0) >= 2) { D.turn++; continue; } return draftShow(); }
-    const c = D.pool.slice().sort((a, b) => b.lv - a.lv)[0]; D.pool = D.pool.filter(x => x !== c); D.log.push(`${who.r.n}挑走了${c.name}（${CLS[c.cls].n} Lv${c.lv}）`);
-    S.rvRookies = (S.rvRookies || []).concat(c.name).slice(-8); who.r.fame += 5; D.turn++;
-  }
-  draftShow(true);
-}
-function draftShow(end){
-  const D = S.draft; if (!D) return;
-  const lv = (S.office.intel || 0), shown = c => { const t = [TRAITS[c.trait].n]; if (lv >= 1) t.push(c.perks.length ? c.perks.map(x => PERKS[x].n).join('、') : '沒有天賦'); if (lv >= 3) t.push(TRAITS[c.trait2].n, '自稱' + GOALS[c.said].n); return t.join('・'); };
-  const rows = D.pool.map((c, i) => `<div class="pb care"><span class="mfc">${pimg(c)}</span><div class="cbm"><b class="f16">${esc(c.name)}</b><div class="f14 mu">${CLS[c.cls].n} Lv${c.lv}・${Math.floor(c.age)} 歲</div><div class="f14">${esc(shown(c))}</div></div>${end ? '' : priceBtn(`data-dp="${i}"`, c.fee, S.gold < c.fee, '')}</div>`).join('');
-  const head = end ? '選秀結束了' : `輪到你挑（已經挑 ${D.picks.me || 0} / 2）`;
-  openPop(`${pSec('人際', head)}${D.log.length ? pList(D.log.map(t => `<div class="prw"><span class="f14">${esc(t)}</span></div>`)) : ''}${rows}${end ? '' : `<button class="pb ns mgo pl" id="dSkip"><b>這輪不挑</b></button>`}`, '選秀大會', '人際', 1);
-  if (end) { $('popOk').onclick = $('popX').onclick = () => { S.draft = null; closeMission(); }; return; }
-  const next = () => { D.turn++; closeMission(); setTimeout(draftStep, 50); };
-  $('mBox').querySelectorAll('[data-dp]').forEach(b => b.onclick = () => { const c = D.pool[+b.dataset.dp]; if (!c || S.gold < c.fee) return;
-    S.gold -= c.fee; finAdd('other', -c.fee); D.pool = D.pool.filter(x => x !== c); D.picks.me = (D.picks.me || 0) + 1;
-    uidOf(c); c.joined = S.day; c.policy = 'safe'; c.cut = 30; c.mlog = ''; c.act = 'idle'; c.log = c.log || []; delete c.fee; AR().push(c); aLog(c, '在選秀大會被選中，加入事務所'); ev('good', '選秀', `你在選秀大會簽下了${c.name}`); D.log.push(`你簽下了${c.name}`); next(); });
-  $('dSkip').onclick = () => { D.log.push('你這輪沒有挑'); next(); };
-  $('popOk').onclick = $('popX').onclick = () => { D.log.push('你離開了選秀會場'); D.picks.me = 2; next(); };
-}
-
-// =====================================================================
 // 2 記者採訪
 // =====================================================================
 function interviewTick(h){
@@ -557,7 +474,7 @@ function horseMonthly(h){
 }
 function raceTick(h){
   if (offline || moNow() !== 4 || S.raceY === curY() || !lifeOk(h)) return;
-  const ents = [h, ...AR()].filter(x => horseOk(x) && !(x === h && h.act === 'mission') && !x.away && !x.bed);
+  const ents = [h].filter(x => horseOk(x) && x.act !== 'mission' && !x.away && !x.bed);
   if (!ents.length) return; S.raceY = curY();
   if (!horseOk(h)) return raceRun(null);
   if (!h.horse.name) Object.assign(h.horse, newHorse(h.horse.by || 'self'), { since:h.horse.since });   // v18.19：舊存檔沒名字的馬補一個
@@ -578,7 +495,6 @@ function raceRun(mode, bet = 2, amt = 300){
   const h = H(), sp = x => 40 + (x.horse.bond || 0) * .45 + (x.sta || 60) * .15;
   const ents = [];
   if (mode) ents.push({ me:1, n:`${h.name}和「${h.horse.name}」`, ex:sp(h) * (mode === 'full' ? 1.1 : 1), who:h });
-  AR().filter(a => horseOk(a) && !a.away && !a.bed).forEach(a => ents.push({ n:`${a.name}和「${a.horse.name}」`, ex:sp(a), who:a }));
   const nms = HORSE_NAMES.filter(x => !ents.some(e => e.n.includes(x))).sort(() => Math.random() - .5);
   while (ents.length < 6) ents.push({ n:`路人的「${nms.pop() || '無名馬'}」`, ex:rand(50, 85) });
   const exRank = ents.slice().sort((a, b) => b.ex - a.ex);
@@ -589,8 +505,8 @@ function raceRun(mode, bet = 2, amt = 300){
   if (bet === 1) { const cold = exRank[exRank.length - 1]; gold = win === cold ? Math.round(amt * cold.odds) - amt : -amt; }
   if (bet < 2 && (bet === 1 || mode)) { S.gold += gold; finAdd('other', gold); lines.push(`下注${gold >= 0 ? '贏了 ' + fmt(gold) : '輸了 ' + fmt(-gold)} 金`); }
   if (win.who) { const w = win.who; w.horse.bond = Math.min(100, w.horse.bond + 10); pfAdd(w, 20);
-    if (w === h) { addFame(20); S.gold += 500; finAdd('other', 500); adj('mood', 15); logLife(`和「${h.horse.name}」拿下賽馬大會冠軍`); } else { aAdj(w, 'mood', 10); }
-    ents.filter(e => e.who && e.who !== w).forEach(e => { if (e.who === h) adj('mood', w !== h && AR().includes(w) ? -8 : -3); else aAdj(e.who, 'mood', -6); }); }
+    if (w === h) { addFame(20); S.gold += 500; finAdd('other', 500); adj('mood', 15); logLife(`和「${h.horse.name}」拿下賽馬大會冠軍`); }
+    ents.filter(e => e.who && e.who !== w).forEach(() => adj('mood', -3)); }
   if (mode === 'full' && chance(.1)) { h.horse.hurt = S.day + 1; lines.push(`「${h.horse.name}」跑太猛受了傷，一個月不能騎`); }
   ev(win.me ? 'good' : '', '賽馬大會', `冠軍是${win.n}`);
   openPop(`${pSec('代表作', '名次')}${pList(res.map((e, k) => `<div class="prw">${k < 3 ? IC(['金牌', '銀牌', '銅牌'][k], 2) : `<b class="f16 mu">${k + 1}</b>`}<span class="f16${e.me ? ' cg' : ''}">${esc(e.n)}</span><span class="rsp"></span><small class="mu">${e.odds.toFixed(1)} 倍</small></div>`))}${lines.length ? pList(lines.map(t => `<div class="prw"><span class="f14">${esc(t)}</span></div>`)) : ''}`, '賽馬大會', '商隊', 1);
@@ -703,22 +619,19 @@ function aucEnd(){ aucStop(); const A = S.auc; S.auc = null; openPop(pList(A.log
 function defenseTick(h){
   if (!lifeOk(h)) return;
   if (S.defNext == null) S.defNext = Math.max(S.day + ri(24, 36), 30);
-  if (S.day === S.defNext - 1 && !S.defPrep) { S.defPrep = { m:0 }; ev('warn', '預兆', '村民說森林裡的魔物越來越多，下個月可能會有怪物潮'); if (!offline) ask('defPrep', '（怪物潮下個月就要來了，要怎麼準備？）', ['全力準備（柵欄＋2 個傭兵，1,400 金）', '只蓋柵欄（800 金）', '叫旗下藝人回來守', '不準備'], {}, 1); }
+  if (S.day === S.defNext - 1 && !S.defPrep) { S.defPrep = { m:0 }; ev('warn', '預兆', '村民說森林裡的魔物越來越多，下個月可能會有怪物潮'); if (!offline) ask('defPrep', '（怪物潮下個月就要來了，要怎麼準備？）', ['全力準備（柵欄＋2 個傭兵，1,400 金）', '只蓋柵欄（800 金）', '不準備'], {}, 1); }
   if (S.day >= S.defNext && !S.defPend) { if (typeof defStart === 'function' && defStart('wave')) return; defenseRun(h); }   // v19.11：防衛戰在村口當場打
 }
 QH.defPrep = function(i){ const P = S.defPrep || (S.defPrep = {});
-  if (i === 0 && S.gold >= 1400) { S.gold -= 1400; finAdd('other', -1400); P.fence = 1; P.merc = 2; P.art = 1; }
-  else if (i === 1 && S.gold >= 800) { S.gold -= 800; finAdd('other', -800); P.fence = 1; }
-  else if (i === 2) P.art = 1; };
+  if (i === 0 && S.gold >= 1400) { S.gold -= 1400; finAdd('other', -1400); P.fence = 1; P.merc = 2; }
+  else if (i === 1 && S.gold >= 800) { S.gold -= 800; finAdd('other', -800); P.fence = 1; } };
 function defenseRun(h){
   const P = S.defPrep || {}; S.defPrep = null; S.defNext = S.day + ri(24, 36);
   const str = zD(topZ()) * rand(.8, 1.2) * (1 + curY() * .02);
-  const arts = P.art || offline ? AR().filter(a => !a.away && !a.bed) : [];
-  arts.forEach(a => { a.onTeam = S.day; a.mlog = '回村子守城'; });
-  let def = power(h)   /* v18：防衛戰主力一定在場 */ + arts.reduce((s, a) => s + power(a) * .8, 0) + (P.merc || 0) * str * .12;
+  let def = power(h)   /* v18：防衛戰主力一定在場 */ + (P.merc || 0) * str * .12;
   if (P.fence) def *= 1.2;
   const r = def / Math.max(1, str);
-  if (r >= 1.3) { S.npcs.forEach(n => { if (n.alive && !['rival', 'rival2'].includes(n.role)) n.aff = clamp(n.aff + 3, 0, 100); }); addFame(40); repAdd(5, '守住了村子'); pfAdd(h, 15); ev('good', '防衛戰', `怪物潮來了！${h.name}${arts.length ? '和旗下藝人' : ''}大勝，全村都在歡呼`); logLife('帶頭擊退了怪物潮'); }
+  if (r >= 1.3) { S.npcs.forEach(n => { if (n.alive && !['rival', 'rival2'].includes(n.role)) n.aff = clamp(n.aff + 3, 0, 100); }); addFame(40); repAdd(5, '守住了村子'); pfAdd(h, 15); ev('good', '防衛戰', `怪物潮來了！${h.name}大勝，全村都在歡呼`); logLife('帶頭擊退了怪物潮'); }
   else if (r >= .85) { addFame(15); pfAdd(h, 5); ev('good', '防衛戰', `勉強守住了村子，${pick(['酒館', '雜貨店', '鐵匠鋪'])}被打壞，這個月不開`); }
   else { const loss = Math.max(1500, Math.round(Math.max(0, S.gold) * .12)); S.gold -= loss; finAdd('other', -loss); repAdd(-6, '沒守住村子'); addFame(-40);
     const vs = S.npcs.filter(x => x.alive && !x.dark && !['rival', 'rival2'].includes(x.role)), v = vs.length ? pick(vs) : null; if (v) { v.sick = S.day + ri(2, 4); news('warn', `${v.name}在怪物潮中受了傷`, true); }
@@ -778,7 +691,6 @@ function lifeTick(h){   // sim.js dayStart（月初）呼叫
   albMonth(h); dqPlan(h);
   if (h.restAsk === S.day) { h.restAsk = null; if (!['mission', 'bed'].includes(h.act)) { setAct('rest'); sys(`（照你說的，${h.name}這個月休息）`); } }
   horseMonthly(h);
-  AR().forEach(a => { if (a.sulk && a.sulk > S.day) { aAdj(a, 'mood', -3); aAdj(a, 'stress', 3); } });
   try { achTick(h); } catch (e) { console.error(e); }
   try { defenseTick(h); } catch (e) { console.error(e); }
   if (offline) return;
@@ -833,8 +745,6 @@ const BOND = [   // v21.02（I2-互 ②）：拍拍肩併進鼓勵、聊未來�
       adj('mood', intro ? 8 : 20); adj('trust', 5); if (intro) adj('stress', 3);
       const ppl = S.npcs.filter(n => n.alive && n.role !== 'rival' && n.role !== 'victim' && n.aff >= 40).sort((a, b) => b.aff - a.aff).slice(0, 6);
       ppl.forEach(n => affAdd(n.id, 3));
-      const ar = AR().filter(a => lifeOk(a)), all = [h, ...ar];
-      for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) relAdd(uidOf(all[i]), uidOf(all[j]), 2);
       repAdd(1, '慶功宴');
       ev('good', '慶功宴', `你在酒館替${h.name}辦了慶功宴${ppl.length ? `，${ppl.slice(0, 3).map(n => n.name).join('、')}${ppl.length > 3 ? '等人' : ''}都來了` : ''}`);
       say(intro ? pickS(['……人好多，不過謝謝你', '我不太習慣這種場合……但是很開心']) : pickS(['乾杯！今天不醉不歸！', '這是我這輩子最熱鬧的一晚', '謝謝大家！謝謝老闆！'])); } },
@@ -913,16 +823,6 @@ QH.hello = function(i){
   if (i === 0) adj('mood', 3); else if (i === 2) { adj('mood', -3); adj('trust', -1); }
   if (h.act === 'idle' && hourOf() < 12 && h.bedDays <= 0) { startHunt(0); say(i === 2 ? pickS(['……好啦，我這就去', '知道了，馬上出發']) : voLine('go', { z:'草原' })); }
 };
-
-// ================= v18：旗下藝人轉職（Lv15 來問你走哪條路；Lv30、45 自己往上轉） =================
-function artistJob(a){
-  if (!a.job) { const bs = BRANCHES_OF(a.cls);
-    if (offline) { a.br = autoBranch(a); a.job = 1; aLog(a, `轉職成為${jobName(a)}`); return; }
-    ask('aJob', `（旗下藝人${a.name}到 Lv15 了，想去神殿轉職。該走哪條路？）`, [...bs.map(k => `${BRANCH[k].n[0]}（${BRANCH[k].d.split('；')[0]}）`), `讓${pron(a)}自己決定`], { id:a.uid }, 3); return; }
-  if (a.job < 3 && a.br && a.lv >= JOB_LV[a.job + 1]) { a.job++; aLog(a, `轉職成為${jobName(a)}`); if (!offline) ev('good', '轉職', `旗下藝人${a.name}成為「${jobName(a)}」`); }
-}
-QH.aJob = function(i, d){ const a = arById(d.id); if (!a || a.job) return; const bs = BRANCHES_OF(a.cls), own = i >= 0 && i < bs.length;
-  a.br = own ? bs[i] : autoBranch(a); a.job = 1; if (own) aAdj(a, 'trust', 3); aLog(a, `轉職成為${jobName(a)}`); ev('good', '轉職', `旗下藝人${a.name}成為「${jobName(a)}」`); };
 
 // ================= v18：一開始選勇者（11/29 定案：四種職業各一位，都是最基本數值、沒有天賦，不給換一批；草圖 design/ui/草圖_選勇者.png） =================
 const PICK_INFO = { warrior:['血量、防禦', '攻速'], archer:['攻速、連擊', '防禦'], mage:['攻擊、爆擊', '血量'], thief:['閃避、打怪多拿錢', '攻擊略低'] };

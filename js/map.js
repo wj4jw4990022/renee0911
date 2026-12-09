@@ -863,7 +863,6 @@ function drawMap(now){
       if (cam.z > 1.4 && vfa > .5 && !document.getElementById('hmenu')) heroTag(ctx, h.name, hx0, hy0 + (lying ? 3 : h.act === 'hunt' || (h.act === 'mission' && SCN && !SCN.off) ? 10 : 2));   // v18：勇者的名字放腳下（打怪時緊貼血條下面）
     }
   }
-  drawArtists(now, 'vil', hm); drawArtists(now, 'wild', hm);
   drawVilFront(now);
   ctx.setTransform(sc, 0, 0, sc, 0, 0);
   try { drawHuntFx(performance.now()); } catch (e) { console.error(e); }
@@ -1888,7 +1887,7 @@ const dayLen = o => { const w = mWin(o); return w[1] - w[0]; };
 function durInfo(h, o){
   const k = mKind(o); if (!k || k === 'slot' || k === 'night' || !o.D || o.ag === 'exam') return null;   // 事務所時段任務、升格考核不縮短
   const base = o.baseDays || o.days || 1, dl = dayLen(o), w = DUR_W[scnType(o)] ?? 1;
-  const r = ratio(h, o.D) * compMul(o.comp) * teamMul(o), sp = clamp(r / 1.3, 1 / 1.3, 6);
+  const r = ratio(h, o.D) * compMul(o.comp), sp = clamp(r / 1.3, 1 / 1.3, 6);
   const cap = o.z <= 1 ? 3 * dl : Infinity;   // v17.88 開發者：草原、森林的任務最多 3 個月
   const hours = Math.min(cap, Math.max(2, base * dl * (w / sp + 1 - w))), extra = 0, days = Math.max(1, Math.ceil(hours / dl - 1e-6));   // v17.13：路上的時間不算進任務
   return { base, hours, days, extra, endH:mWin(o)[0] + (hours + extra - (days - 1) * dl) };
@@ -1921,7 +1920,6 @@ function resolveMission(){
   if (o.biz && typeof bizAfter === 'function') bizAfter(h, o, S.gold > g0);
   if ((o.rookie || o.defW || o.duel) && typeof ev10After === 'function') ev10After(h, o, o.win != null ? !!o.win : S.fame > f0);   // v19.9：跑業務找來的案子做完
   if (o.tired) dayOutTired(h, o);   // v18.7：白天打怪打太累，晚上的工作出錯
-  if (o.team && typeof teamAfter === 'function') try { teamAfter(o, h, h.wallet - w0, o.win != null ? !!o.win : S.fame >= f0); } catch (e) { console.error(e); }   // v17.102：組隊
   if (o.n && typeof qDoneAdd === 'function') try { qDoneAdd(h, o, o.win != null ? !!o.win : S.fame >= f0, S.gold - g0, S.fame - f0); } catch (e) { console.error(e); }   // v20.25：已完成／結案紀錄
   if (!live || H() !== h) return;
   const ok = o.win != null ? !!o.win : S.fame >= f0, hurt = h.bedDays > 0 || h.act === 'bed';
@@ -3066,7 +3064,7 @@ function scnTick(dt, now){
     s.tg = tg;
     // 每回合（約 1 秒）：勇者揮一次；進度到了這一下就打倒；越危險越常被反擊
     const reach = tg && Math.abs(Math.abs(hx - tg.x) - gap) < 6 && Math.abs(hy - (tg.y + 4)) < 6 && !(tg.born && now - tg.born < 500);
-    const di = danger(ratio(h, o.D || 1) * compMul(o.comp) * teamMul(o)).i, rate = Math.min(.85, [.15, .45, .9][di] + (lose ? .4 : 0));
+    const di = danger(ratio(h, o.D || 1) * compMul(o.comp)).i, rate = Math.min(.85, [.15, .45, .9][di] + (lose ? .4 : 0));
     if (!L && reach && run && !s.down && now - s.rt > (s.kills < want - 1 ? 900 : 1150)) { s.rt = now;
       const kill = s.t === 'boss' ? !lose && f >= .965 : s.kills < want, hurt = !kill && Math.random() < rate;
       s.rn = (s.rn || 0) + 1;

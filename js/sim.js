@@ -31,7 +31,7 @@ function newHero(o = {}){
 }
 function newGame(keepMeta){
   const meta = keepMeta || { gold:500, wall:[], gen:1 };
-  S = { v:3, artists:[], rel:{}, swapCd:-99, exam:0, rep:60, agDone:0, queue:[], agTasks:[], agDay:-99, loan:0, debtDays:0, fame:0, office:{ clinic:0, gym:0, lounge:0, intel:0, kitchen:0, guest:0, dorm:0 }, rivals:RIVAL_AG.map(n => ({ n, fame:0 })), npcs:makeNpcs(), gold:meta.gold, day:0, t:0, speed:1, paused:false, cut:30, plan:0, msgs:[], q:null, qq:[], offers:[], offerDay:-99,
+  S = { v:3, exam:0, rep:60, agDone:0, queue:[], agTasks:[], agDay:-99, loan:0, debtDays:0, fame:0, office:{ clinic:0, gym:0, lounge:0, intel:0, kitchen:0, guest:0, dorm:0 }, rivals:RIVAL_AG.map(n => ({ n, fame:0 })), npcs:makeNpcs(), gold:meta.gold, day:0, t:0, speed:1, paused:false, cut:30, plan:0, msgs:[], q:null, qq:[], offers:[], offerDay:-99,
         wall:meta.wall, gen:meta.gen, featNew:(meta.gen || 1) > 1 ? 0 : 1, featOpen:[], tut:(meta.gen || 1) > 1 ? null : { on:1, d:[], k:[] },   /* v20.45：只有第一代慢慢開；換代後全開 */ hero:null, lastSave:Date.now(), unread:0 };
   return S;
 }
@@ -41,7 +41,6 @@ const T = h => TRAITS[h.trait];
 const hasP = (h, k) => h.perks.includes(k);
 function power(h){   // v18：新戰鬥系統的戰力（js/combat.js power2：九種能力合起來）
   let p = power2(h);
-  if (S && h === S.hero && S.artists && S.artists.length) p *= followBonus();
   return p;
 }
 const maxHp = h => Math.round(hStats(h).hp);
@@ -888,10 +887,10 @@ const mRoot = () => (mIn && $('mIn')) || $('mBox');
 function mBack(){ mIn = null; if (typeof renderSheet === 'function' && sheetT) renderSheet(); }
 function openMission(o, keep){
   const inS = typeof sheetT !== 'undefined' && sheetT === 'quest' && typeof SS === 'function' && SS('q');   // v20.30（開發者「出發前跟選單裡的畫面做在一起，不要另外跳出視窗」）
-  if (inS && !$('mIn')) { if (!keep || !mOffer || mOffer.id !== o.id) { mComp = null; mTeam = []; } mOffer = o; mIn = o; renderSheet(); const B = $('shB'); if (B) B.scrollTop = 0; return; }
+  if (inS && !$('mIn')) { if (!keep || !mOffer || mOffer.id !== o.id) { mComp = null; } mOffer = o; mIn = o; renderSheet(); const B = $('shB'); if (B) B.scrollTop = 0; return; }
   if (!inS) mIn = null;
-  const h = H(); if (!keep || !mOffer || mOffer.id !== o.id) { mComp = null; mTeam = []; } mOffer = o;
-  const showComp = canFightComp(o), cm = (showComp ? compMul(mComp) : 1) * teamMul({ team:mTeam }), De = o.D / cm;   // v17.102：組隊
+  const h = H(); if (!keep || !mOffer || mOffer.id !== o.id) { mComp = null; } mOffer = o;
+  const showComp = canFightComp(o), cm = showComp ? compMul(mComp) : 1, De = o.D / cm;   // v17.102：組隊
   const r = ratio(h, De), d = danger(r), fd = feelDanger(h, De);   // v18.11：不再顯示成功率（只顯示建議戰力）
   const etaEnd = (() => { const e = etaList(); return e.length ? e[e.length - 1] + (S.queue[S.queue.length - 1].days || 1) : S.day + 1 + (h.act === 'mission' ? h.actDays : 0); })();
   const cn = mComp && npc(mComp);
@@ -924,20 +923,18 @@ function openMission(o, keep){
       ${!showComp ? `<div class="msolo f14 mu">這件一個人去</div>` : ''}
     </div>
     ${showComp ? (comps.length || cools.length ? `<div class="mcrow"><span class="f14 mu">同伴</span><div class="mpicks">${comps.map(n => `<button class="pb mpick${mComp === n.id ? ' g' : ''}" data-cmp="${n.id}">${who(n, 's')}<span><b class="f16">${esc(n.name)}</b><b class="f16 cg">${cTag(n)}</b>${compCost(n) ? `<span class="num s">${IC('金幣', 1)}<b class="f14">${fmt(compCost(n))}</b></span>` : ''}</span></button>`).join('')}${cools.map(n => `<button class="pb mpick" disabled>${who(n, 's')}<span><b class="f16">${esc(n.name)}</b><b class="f14 mu">休息中，再 ${compCdLeft(n)} 月</b></span></button>`).join('')}<button class="pb mpick none${!mComp ? ' g' : ''}" data-cmp="">不帶</button></div></div>`
-      : `<div class="f14 mu">交情到「朋友」以上的人，才願意陪著出任務</div>`) : ''}
-    ${teamPicker(o)}</div>
+      : `<div class="f14 mu">交情到「朋友」以上的人，才願意陪著出任務</div>`) : ''}</div>
     <button class="pb au mgo" id="mGo" ${S.queue.length >= Q_MAX ? 'disabled' : ''}>${IC('排程', 2)}<b>${S.queue.length >= Q_MAX ? '排程滿了' : '排進排程'}</b></button>
     </div>`;
   if (!mIn) { $('mission').classList.add('on'); S.paused = true; }
   $('mNo').onclick = mIn ? mBack : closeMission; $('mGo').onclick = () => enqueue(o);
   mRoot().querySelectorAll('[data-cmp]').forEach(b => b.onclick = () => { mComp = b.dataset.cmp || null; openMission(o, true); });
-  teamBind(o);
   $('mission').onclick = e => { if (e.target.id === 'mission') closeMission(); };
 }
 function enqueue(o){
   if (mIn) mIn = null; else closeMission();
   if (S.queue.length >= Q_MAX) { toast('排程滿了'); return; }
-  S.queue.push({ ...o, kind:o.ag ? 'ag' : 'offer', share:o.share || .1, comp:canFightComp(o) ? mComp : null, team:mTeam.length && !o.ug ? mTeam.slice() : null }); mTeam = [];
+  S.queue.push({ ...o, kind:o.ag ? 'ag' : 'offer', share:o.share || .1, comp:canFightComp(o) ? mComp : null });
   if (o.ag) S.agTasks = S.agTasks.filter(x => x.id !== o.id); else S.offers = S.offers.filter(x => x.id !== o.id);
   queueComment(); renderAll();
 }
@@ -1017,7 +1014,7 @@ function startTask(it){
   const h = H(), z = it.z >= 0 ? it.z : -1;
   it = prepComp(h, it);
   h.act = 'mission'; h.mission = { ...it }; tmMark(h.mission); h.mission.d0 = S.day; h.actDays = it.days; preRoll(h); h.zone = -1; h.target = null; h.fighting = false;
-  if (typeof teamStart === 'function') { teamStart(it); endorseAsk(h, h.mission); }   // v17.102：組隊、代言喊價
+  endorseAsk(h, h.mission);   // v17.102：代言喊價
   if (z >= 0) { h.tx = ZONES[z].rect[0] + 10; h.ty = ZONES[z].rect[1] + 10; } else { h.tx = GX; h.ty = GY; }
   sys(`${h.name}${it.comp && npc(it.comp) ? '和' + npc(it.comp).name : ''}出發去「${it.n}」了（約 ${durNum(h, h.mission)} 個月）`);
   const d = it.D ? danger(ratio(h, it.D) * compMul(it.comp)) : { i:0 };
@@ -1087,7 +1084,7 @@ function resolveAg(){
     pay(); S.rivals[1].fame = Math.max(0, S.rivals[1].fame - 60); adj('stress', hx(h, 'H') * 25); ev('good', '事務所任務', '臥底成功，銀月經紀社的名聲大跌'); say(hx(h, 'H') > .6 ? '我完成了……可是我晚上睡不著' : '輕鬆搞定');
   } else if (NEW_AG.includes(o.ag)) { pay(); newAgEnd(h, o);
   } else {   // 表演賽、駐守邊境、限期討伐：要打
-    const r = ratio(h, o.D) * compMul(o.comp) * teamMul(o), d = danger(r), p = Math.min(.99, winP(r) + (typeof entrustP === 'function' ? entrustP(h) : 0));
+    const r = ratio(h, o.D) * compMul(o.comp), d = danger(r), p = Math.min(.99, winP(r) + (typeof entrustP === 'function' ? entrustP(h) : 0));
     if (o.ag === 'border') { h.burn = clamp((h.burn || 0) + 25, 0, 100); adj('stress', 15); }
     if (o.ag === 'exam' && winOf(o, p)) { compAfter(o, true, d.i); pay(); { const r0 = rankOf(); S.exam = o.exam; const r1 = rankOf(); if (r1 > r0) { ev('good', '晉升', `通過考核！你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`); $('dOffice').classList.add('on'); } else ev('good', '考核通過', `通過升格考核，名聲和代表作夠了就會升格`); } gainExp(ZONES[o.z].exp * 6); adj('mood', 15); logLife(`通過升格考核「${o.n.replace('升格考核：', '')}」`); say(pickS(['考核過了！事務所要升格了！', '通過了……手還在抖'])); setAct('rest'); return; }
     if (o.ag === 'exam') { S.examCd = S.day + 6; ev('bad', '考核失敗', `「${o.n}」沒有通過，半年後才能再考`); }
@@ -1247,7 +1244,7 @@ function resolveMission0(){
     if (o0) { if (o0.z >= 0 && o0.cell != null) cellMark(h0, o0.z, o0.cell); if (typeof mKind === 'function' && mKind(o0) === 'night') nightMark(h0); } }   // v19.34（B4-4）   // v18.52：叫回來／勇者放棄
   if (H().mission && H().mission.ag) { resolveAg(); return; }
   const h = H(), o = h.mission; h.mission = null; h.alpha = 1; if (offline) { h.x = ZONES[o.z].rect[0] + 10; h.y = ZONES[o.z].rect[1] + 10; } h.leg = null; h.tx = GX; h.ty = GY;   // v18.10：畫面上勇者原地收工往回走（原本瞬間移到區域左上角）
-  const r = ratio(h, o.D) * compMul(o.comp) * teamMul(o), d = danger(r);
+  const r = ratio(h, o.D) * compMul(o.comp), d = danger(r);
   const p = Math.min(.99, winP(r) + (typeof entrustP === 'function' ? entrustP(h) : 0));   // v17.103：託付 +5%
   if (winOf(o, p)) { compAfter(o, true, d.i); yr().mis++; if (!o.ag && !o.favor) affAdd('guild', 1);
     if (o.boss || o.boss2 || o.rv) { if (typeof vaultAdd === 'function') vaultAdd('medal', true); giveChest(h, 2, 6, `打倒魔王後`); giveChest(h, 2, 6, `打倒魔王後`); gainKey(3, '打倒魔王'); }   // v18.6：寶箱、鑰匙
@@ -1390,8 +1387,6 @@ function dayEnd(){
   }
   // v8：村民也在過自己的日子
   npcLifeTick();
-  // v16：旗下藝人與勇者之間的關係
-  artistTick();
   viceTick();
   if (h.newMainUntil > S.day) adj('stress', 3);
   // 人際與兩難
@@ -1634,11 +1629,6 @@ function yearAwards(){
   const happy = nom && ab < 30 && y.hurt === 0 && am > rand(78, 100);   // v17.20：全國只選一位，要比別家的勇者更幸福
   aw.push(['年度最幸福勇者', happy, happy ? h.name : nom ? '從缺' : '從缺' + NO]);
   if (happy) { repAdd(5, '獲選「年度最幸福勇者」'); adj('trust', 5); adj('mood', 8); }
-  // 年度新人獎：有評審席才能提名旗下新進藝人（簽約兩年內）
-  let rookie = null;
-  if (hasU('judge')) { const c = AR().filter(a => !['dead', 'retired', 'left'].includes(a.act) && S.day - (a.joined ?? -99) <= 24).sort((a, b) => b.lv - a.lv)[0];
-    if (c) { const win = chance(clamp(.35 + (c.lv - 10) * .03, .2, .75)); rookie = c; aw.push(['年度新人獎（評審席提名）', win, win ? c.name : '別家的新人']);
-      if (win) { addFame(12); aAdj(c, 'mood', 12); aAdj(c, 'trust', 5); aLog(c, `獲得第 ${Y} 年「年度新人獎」`); } } }
   { const pal = nom && S.day - (h.joined ?? h.born) >= 36 && h.trust >= 85 && !(S.prom || []).some(p => p.st === 2);   // v19.11（名-3）：最佳搭檔
     aw.push(['年度最佳搭檔', pal, pal ? `${agName()}＆${h.name}` : '從缺']); if (pal) { adj('trust', 5); logLife(`和${agName()}獲選「年度最佳搭檔」`); } }
   // 最操事務所（不名譽）：沒入圍也會被點名
@@ -2559,16 +2549,13 @@ function makeCands(){
   else out.push({ tag:'從別村來的流浪者', trust:35 });
   if (S.fame >= 800) out.push({ tag:'慕名而來的新人', trust:60 });
   const keep = (S.rep < 15 ? 1 : S.rep < 30 ? 2 : 3) + (fanOk ? 1 : 0) + (S.fame >= 800 ? 1 : 0);
-  const arC = AR().filter(a => !a.away && !a.bed).map(a => { const m = relGet(uidOf(h), uidOf(a)); a.tag = '旗下藝人' + (m.t === 'mentor' && m.jr === a.uid ? `（${h.name}的徒弟）` : ''); a.gen = h.gen + 1; return a; });
-  return [...arC, ...fameRecruit(out.slice(0, keep).map(o => { const heir = !!(o.master || o.kid), n = newHero({ ...o, wpn:heir ? h.wpn : 0, gen:h.gen + 1, charms:[] });   /* v19.11（J3）：寶物留寶物庫，新勇者再挑 */   /* v17.83：只有徒弟和孩子繼承遺物 */ if (heir && (h.wpn || h.charms.length)) n.heir = 1; if (o.fanId) n.fanId = o.fanId; n.tag = o.tag + (S.rep < 35 ? '（聽過你的傳聞）' : ''); if (o.shadow) { n.stress = 35; n.trust = 70; } n.trust = clamp(n.trust + (S.rep - 60) / 2, 5, 95); return n; }))];
+  return [...fameRecruit(out.slice(0, keep).map(o => { const heir = !!(o.master || o.kid), n = newHero({ ...o, wpn:heir ? h.wpn : 0, gen:h.gen + 1, charms:[] });   /* v19.11（J3）：寶物留寶物庫，新勇者再挑 */   /* v17.83：只有徒弟和孩子繼承遺物 */ if (heir && (h.wpn || h.charms.length)) n.heir = 1; if (o.fanId) n.fanId = o.fanId; n.tag = o.tag + (S.rep < 35 ? '（聽過你的傳聞）' : ''); if (o.shadow) { n.stress = 35; n.trust = 70; } n.trust = clamp(n.trust + (S.rep - 60) / 2, 5, 95); return n; }))];
 }
 function nextGen(i){
   const n = S.cands[i], old = H(); n.rel = (n.tag || '').replace(/（.*）/g, ''); delete n.tag;
   if ((n.master || n.kid) && old.horse && !n.horse) n.horse = old.horse;   // v17.102：馬傳給徒弟、孩子
   S.hero = n; if (S.vault && S.vault.belt) n.trust = clamp((n.trust || 50) + 5 * S.vault.belt.lv, 0, 100);   /* v19.9：老舊的冠軍腰帶 */ S.gen = n.gen; { const P = S.cellPrev || {}; Object.entries(S.cellOpen || {}).forEach(([z, c]) => { P[z] = Math.max(P[z] || 0, c); }); S.cellPrev = P; S.cellOpen = {}; S.cellK = {}; S.cellNew = {}; }   /* v20.39（數值平衡）：路線保留，層要新勇者重新打（走過的打七成） */ S.cands = null; S.q = null; S.qq = []; S.queue = [];   /* v17.82：換新勇者時，排程上的任務全部取消 */ S.plan = 0; S.cut = 30; S.paused = false;
-  if (n.joined != null) {   // v16：從旗下藝人接班，保留年紀；當藝人的時間算一半的相處
-    S.artists = AR().filter(x => x !== n); const born = S.day - Math.floor((S.day - n.joined) / 2); n.age0 = n.age - (S.day - born) / 12; n.born = born; n.act = 'idle'; n.alpha = 1; n.talked = {}; n.mission = null; n.task = null;
-  } else { n.born = S.day; n.age = START_AGE; }
+  n.born = S.day; n.age = START_AGE;
   S.npcs.forEach(x => { if (x.role === 'rival' || x.role === 'elder') return; x.aff = x.id === old.partner && n.kid ? 70 : ['guild', 'mayor', 'reporter', 'priest', 'merc'].includes(x.role) ? Math.round(x.aff * .5 + ri(0, 10)) : x.role === 'fan' ? Math.round(x.aff * .6) : ri(5, 25); });
   if (n.fanId) { const f = npc(n.fanId); if (f) { f.alive = false; f.gone = 'hero'; } delete n.fanId; }
   const opa = old.partner && npc(old.partner); if (opa && opa.alive) opa.nodate = 1;

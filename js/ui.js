@@ -257,7 +257,7 @@ function renderCaps(){ if (!$('bVil')) return; const away = V.pan != null && V.p
   const full = away ? `去找${H().name}` : left ? `回村子（還要${left.startsWith('半') ? '' : ' '}${left}）` : '回村子', b = $('bVil'), t = $('bVilT');
   if (b.title !== full) { b.title = full; b.setAttribute('aria-label', full); }
   const tag = away ? '找勇者' : left; if (t.textContent !== tag) t.textContent = tag; t.hidden = !tag; }   // v20.22（開發者「回村子跟小地圖改到右上角，變成小圖示」）：完整文字放在提示，圖示下只留小標（還要幾天／找勇者）   // v19.36（定案草圖 02-08 二）：你出門時寫還要幾天
-function renderAll(){ renderTop(); renderArow(); renderReplies(); if (sheetT) renderSheet(); }
+function renderAll(){ renderTop(); renderReplies(); if (sheetT) renderSheet(); }
 $('bell').onclick = e => { e.stopPropagation(); const on = $('alerts').classList.toggle('open'); $('bell').classList.toggle('open', on); };
 $('chH').onclick = () => $('chX').onclick(); if (typeof S !== 'undefined' && S) S.clineSeen = S.clineSeen || 0;
 $('chX').onclick = () => { const on = $('app').classList.toggle('chatx'); $('chX').textContent = '✕'; if (on) S.clineSeen = S.msgs.length; $('chT').textContent = on ? H().name : '最新動態'; if (!on) { S.feedF = 'all'; } renderFeed(); $('feed').scrollTop = $('feed').scrollHeight; };
@@ -369,7 +369,7 @@ function npcPop(el, id){
 // v17.66 任務卡（新版）：標頭（事務所紫、委託棕）＋名稱＋名聲／報酬＋危險＋期限；右下加號＝排進去，排了變打勾
 let qSel = null;
 function qCard2(h, o, ag, inQ){
-  const Z = o.z >= 0 ? ZONES[o.z] : null, d = o.D ? danger(ratio(h, o.D) * compMul(o.comp) * teamMul(o)) : null;   // v18.11：不再顯示成功率
+  const Z = o.z >= 0 ? ZONES[o.z] : null, d = o.D ? danger(ratio(h, o.D) * compMul(o.comp)) : null;   // v18.11：不再顯示成功率
   const left = o.until ? o.until - S.day : null, dur = durTxt(h, o).replace(/ ?個月/, '月').replace('約 ', '約');
   const tk = typeof tmKind === 'function' ? tmKind(o) : null, tmN = Math.max(1, o.days || 1);   // v18.52：限時／不限時（草圖 design-wip design/ui/timed/草圖_限時任務卡.png）
   const tip = `${typeTag(o)}${Z ? Z.n : '村子'}${o.comp && npc(o.comp) ? ` · 和${npc(o.comp).name}同行` : ''}${o.ug ? ` · 惡名 +${o.inf}` : ''}`;
@@ -631,7 +631,7 @@ function resolveUg(h, o){
   S.ugSkip = 0;   // v17.99：有接就重新算
   const pay = () => { const his = Math.round(o.gold * o.share); S.gold += o.gold - his; finAdd('ag', o.gold - his); h.wallet += his; };
   let ok = true;
-  if (o.D) { const r = ratio(h, o.D) * compMul(o.comp) * teamMul(o); ok = winOf(o, winP(r)); }
+  if (o.D) { const r = ratio(h, o.D) * compMul(o.comp); ok = winOf(o, winP(r)); }
   // v17.95：沒打鬥的也會出包（25～35%，細心、等級高的比較不會）
   else { const f = o.fail ?? ((UG.find(u => u.k === o.ag) || {}).fail || .3); if (chance(clamp(f - hx(h, 'C') * .1 - (h.lv >= 10 ? .05 : 0), .15, .4))) ok = false; }
   if (ok) {
@@ -702,343 +702,14 @@ Object.assign(QH, {
 // 名聲的好處：更好的新人（換代、招募）
 function fameRecruit(list){
   return list.map(n => {
-    if (n.joined != null) return n;   // 旗下藝人不受影響
     if (S.fame >= 450) n.trust = clamp(n.trust + 10, 5, 95);
     if (S.fame >= 1200 && chance(.5)) { const good = ['genius', 'lucky', 'iron', 'social'].filter(p => PERKS[p] && !n.perks.includes(p)); if (good.length) n.perks.push(pick(good)); }
     return n;
   });
 }
 
-// ================= v16：旗下藝人、交換主力、勇者之間的關係 =================
-// 主力＝S.hero（鏡頭、聊天、完整大事件）；旗下藝人＝S.artists（背景簡化模擬，但保留完整人格）
-const AR = () => S.artists || (S.artists = []);
-const uidOf = h => h.uid || (h.uid = 'u' + (S.uidN = (S.uidN || 0) + 1));
-const arById = id => AR().find(a => a.uid === id);
-const allHeroes = () => [H(), ...AR()].filter(Boolean);
-const heroBy = id => allHeroes().find(x => uidOf(x) === id);
-const A_POLICY = { safe:'穩定賺錢', fame:'衝名聲', rest:'休養', follow:'跟著主力' };
-const A_TALK = { cheer:'cheer', meal:'meal', talk:'heart', praise:'praise', scold:'scold', drink:'drink', gift:'gift' };   // v17.102：藝人也能稱讚、責備、喝酒、送禮   // 藝人的三種互動，和主力共用冷卻（經紀人的時間有限）
-const aKnown = (a, k) => (S.day - (a.joined ?? S.day)) >= HEX_REVEAL[k] * 2;   // 藝人相處少，個性看出來要兩倍時間
-function aAdj(a, k, v){
-  if (a === H()) return adj(k, v);
-  if (k === 'stress' && v > 0) v *= T(a).stress * (.7 + .6 * hx(a, 'E'));
-  if (k === 'mood' && v < 0 && hasP(a, 'glass')) v *= 1.4;
-  if (k === 'trust' && v < 0 && a.trait === 'loyal') v *= .5;
-  a[k] = clamp((a[k] || 0) + v, 0, 100);
-}
-function aExp(a, n){
-  if (a === H()) return gainExp(n);
-  n *= (hasP(a, 'genius') ? 1.3 : 1) * (.85 + .3 * hx(a, 'C')) * (S.coach ? 1.2 : 1) * (S.dojo ? 1.1 : 1) * (1 + (S.office.gym || 0) * .12);   // v17.100：武館也算藝人
-  const m = relOf(a).find(r => r.t === 'mentor' && r.jr === uidOf(a)); if (m) n *= 1.15;   // 師徒：後輩經驗加成
-  if (relOf(a).some(r => r.t === 'rival')) n *= 1.1;
-  a.exp += n;
-  while (a.exp >= expNeed(a.lv)) { a.exp -= expNeed(a.lv); a.lv++; if (a.lv % 5 === 0) a.log.push({ d:S.day, age:a.age, t:`升到 Lv${a.lv}` }); if (typeof artistJob === 'function' && [15, 30, 45].includes(a.lv)) artistJob(a); }   // v18：藝人也轉職
-}
-// v17.100：藝人經驗改成照區域怪物給固定量（跟主力一樣，等級越高升越慢）。
-// 主力白天打怪一個月約 10 隻；藝人拿同一區的 7 成。
-const aMonExp = (z, r) => ZONES[z].exp * 10 * RISK_MUL[danger(r).i] * (r > 2 ? .5 : 1) * .7;
-const aLog = (a, t) => { a.log = a.log || []; a.log.push({ d:S.day, age:a.age, t }); };
-const aSafeZone = a => { let z = 0; for (let i = 0; i <= topZ(); i++) if (ratio(a, zD(i)) >= 1.3) z = i; return z; };
-// 跟著主力的藝人，讓主力出任務時戰力加成（好搭檔再多一點）
-function followBonus(){
-  const fs = AR().filter(a => a.policy === 'follow' && !a.away && !a.bed);
-  let b = 0; fs.forEach(a => { b += .08 + (relGet(uidOf(H()), uidOf(a)).t === 'partner' ? .05 : 0); });
-  return 1 + Math.min(.25, b);
-}
 
-// ---------- 招募 ----------
-function artistPool(force){
-  if (!force && S.aPool && S.day - (S.aPoolDay || -99) < 6) return S.aPool;
-  const h = H(), out = [];
-  out.push({ tag:'公會介紹的新人' });
-  const fan = npc('fan'); if (fan && fan.alive && fan.age >= 16 && fan.aff >= 40) out.push({ name:fan.name, sex:fan.sex, tag:`崇拜${h.name}的${fan.name}`, trust:80, fanId:fan.id });
-  out.push({ tag:'從別村來的流浪者', trust:35 });
-  const rv = S.rivals.find(r => (r.hostile || 0) >= 1 || r.fame > S.fame * .8); if (rv) out.push({ tag:`${rv.n}不得志的勇者`, trust:45, lv:ri(4, 10) + rankOf() });
-  if ((S.infamy || 0) >= 40) out.push({ tag:chance(.5) ? '剛出獄、走投無路的人' : '有前科、聽說你不問過去', trust:40, shady:1 });
-  if (h.child && h.age - (h.child.born ?? 99) >= 16) out.push({ name:h.child.name, sex:h.child.sex, tag:`${h.name}的${h.child.sex === 'm' ? '兒子' : '女兒'}`, trust:75, kid:1 });
-  if (hasU('foreign')) out.push({ tag:'從遙遠國度來的勇者', trust:50, lv:ri(10, 20) });
-  if (S.fame >= 800) out.push({ tag:'慕名而來的新人', trust:60 });
-  if ((S.coachUp || 0) > S.day) out.unshift({ tag:'上過你家勇者課的新人', trust:65 });   // v17.92：公會新人教練
-  let keep = S.rep < 15 ? 1 : S.rep < 30 ? 2 : out.length;
-  if (S.day >= 2) { out.sort((x, y) => (y.name || y.kid || y.fanId ? 1 : 0) - (x.name || x.kid || x.fanId ? 1 : 0)); keep = chance(.5) || out[0].name ? 1 : 0; }   // v17.102：選秀大會是主要來源，平常偶爾 1 個
-  S.aPool = fameRecruit(out.slice(0, keep).map(o => { const a = newHero({ ...o, gen:S.gen }); a.tag = o.tag; if (o.lv) { a.lv = o.lv; } if (o.shady) { a.hex.H = Math.min(a.hex.H, ri(10, 35)); a.honest = a.hex.H; a.record = 1; } if (o.fanId) a.fanId = o.fanId;
-    a.age = o.kid ? 16 + rand(0, 2) : rand(18, 27); a.trust = clamp(a.trust + (S.rep - 60) / 2, 5, 95); return a; }));
-  S.aPoolDay = S.day; return S.aPool;
-}
-function hireArtist(i){
-  const p = artistPool(), a = p[i]; if (!a) return { ok:false, why:'沒有這個人' };
-  if (AR().length >= artistSlots()) return { ok:false, why:`名額已滿（${artistSlots()} 位）` };
-  p.splice(i, 1); uidOf(a); a.joined = S.day; a.policy = 'safe'; a.cut = 30; a.mlog = ''; a.act = 'idle'; a.log = a.log || [];
-  if (a.fanId) { const f = npc(a.fanId); if (f) { f.alive = false; f.gone = 'hero'; } delete a.fanId; }
-  AR().push(a); ev('good', '簽約', `${a.name}（${a.tag}）成為事務所的旗下藝人`); aLog(a, '加入事務所'); renderAll && renderAll();
-  return { ok:true };
-}
-// 解約／轉讓給對手／退休
-function releaseArtist(id, how = 'release'){
-  const a = arById(id); if (!a) return;
-  S.artists = AR().filter(x => x !== a);
-  if (how === 'transfer' && S.day - (a.joined ?? -99) < 12) { S.artists.push(a); return; }   // v17.96：簽約滿 12 個月才能轉讓
-  if (how === 'transfer') { const r = pick(S.rivals); r.fame += 20 + a.lv; S.gold += 150 + a.lv * 40; ev('', '轉讓', `${a.name}轉到${r.n}，對方付了轉讓費`); }
-  else if (how === 'retire') { ev('good', '退休', `${a.name}退休了`); }
-  else { if (a.trust < 40) repAdd(-3, '解約藝人說事務所壞話'); ev('', '解約', `你和${a.name}解約了`); }
-  relDrop(id);
-}
-
-// ---------- 每月背景生活 ----------
-function artistTick(){
-  const h = H();
-  // 名額變少：超過的人被迫離開
-  while (AR().length > artistSlots()) { const a = AR()[AR().length - 1]; releaseArtist(a.uid, 'release'); if (!offline) ev('bad', '名額', `事務所規模縮小，${a.name}只能離開`); }
-  // 階級解鎖的一次性效果
-  if (false) { S.rivals.push({ n:'東方龍門經紀', fame:Math.round(S.fame * .7), abroad:1 }); if (!offline) ev('warn', '新對手', '跨國的「東方龍門經紀」進入王國，開始搶生意'); }
-  if (hasU('coach') && S.coachUntil > S.day && S.coachUntil < 1e8) S.coachUntil = 1e9;
-  const lines = [];
-  AR().slice().forEach(a => {
-    uidOf(a); a.age = (a.age || 20) + 1 / 12;
-    a.mz = -1;
-    if (a.away > 0) { a.away--; a.mz = -9; a.mlog = a.jailed ? '服刑中' : '不在事務所'; if (!a.away && a.jailed) { a.jailed = 0; a.record = 1; } return; }
-    if (a.bed > 0) { a.bed--; aAdj(a, 'stress', -6); a.mlog = '養傷中'; lines.push(`${a.name}：養傷中`); return; }
-    if ((a.onTeam ?? -1) >= S.day) { lines.push(`${a.name}：${a.mlog || '跟主力一起出任務'}`); return; }   // v17.102：組隊、守城
-    if (typeof leadTick === 'function') try { leadTick(a, h); } catch (e) { console.error(e); }   // v17.102：爭主角
-    // 這個月做什麼：方針＋個性
-    let act = a.policy;
-    if (a.task) act = 'task';
-    else if (act !== 'rest' && (a.burn > 80 || a.sta < 20)) act = 'rest';
-    else if (act !== 'rest' && (hx(a, 'C') < .3 || hx(a, 'C') < .3) && chance(.25)) act = 'slack';
-    let txt = '';
-    if (act === 'rest' || act === 'slack') {
-      aAdj(a, 'stress', -10); a.burn = clamp((a.burn || 0) - 8, 0, 100); a.sta = 100; aAdj(a, 'mood', act === 'slack' ? 3 : 5);
-      txt = act === 'slack' ? '這個月擺爛，沒接工作' : '休養了一個月';
-    } else if (act === 'follow') {
-      { const fz = aSafeZone(a); aExp(a, aMonExp(fz, ratio(a, zD(fz))) * .7); } const g = Math.round(40 + a.lv * 12); a.wallet += g; aAdj(a, 'stress', 3); a.burn = clamp((a.burn || 0) + 2, 0, 100);
-      relAdd(uidOf(h), uidOf(a), 2.5, 'follow'); a.mz = 'f'; txt = `跟著${h.name}出任務`;
-    } else {
-      const r = runArtistJob(a, act); txt = r.txt; if (r.dead) return;
-    }
-    // 抽成與待遇
-    if (a.cut > 35) aAdj(a, 'trust', -(a.cut - 35) * .08); else if (a.cut < 20) aAdj(a, 'trust', .4);
-    if (a.goal === 'seiko' && a.cut > 25) aAdj(a, 'trust', -.3);
-    if (a.goal === 'etf' && a.wallet > 100) a.wallet *= 1.003;
-    if (a.stress > 70) aAdj(a, 'mood', -4); if (a.mood < 30) aAdj(a, 'trust', -1);
-    a.mlog = txt; lines.push(`${a.name}：${txt}`);
-    if (!offline) artistBig(a);
-  });
-  if (!offline && lines.length) { addMsg('arep', `旗下月報（${lines.length} 位）`); S.msgs[S.msgs.length - 1].L = lines; }
-  relTick();
-}
-// 藝人出一次工作（委託／事務所任務／指派的任務）
-function runArtistJob(a, act){
-  let z = aSafeZone(a), it = a.task, ag = false;
-  if (act === 'fame' && !it) { const pool = S.agTasks.filter(t => !t.exam && !t.ug); if (chance(.6) && pool.length) { it = pool[ri(0, pool.length - 1)]; S.agTasks = S.agTasks.filter(t => t !== it); } else z = Math.min(topZ(), z + 1); }
-  if (it && it.kind !== 'offer' && it.ag) ag = true;
-  a.task = null; a.mz = ag && MSPOT[it.ag] ? -1 : (it ? it.z : z);
-  const D = it ? (it.D || 0) : zD(z) * rand(.9, 1.3);
-  const rt = D ? ratio(a, D) : 1.4 + hx(a, 'X') * .2;   // 非戰鬥任務：看個性適不適合
-  const p = rt >= 1.3 ? .95 : rt >= .85 ? .7 : .4;
-  // v18：要打的照職業真的打一遍（任務：simMission；平常的委託＝打一個月的怪：artistHuntSim）
-  const fight = ag ? (it.D ? simMission(a, it) : null) : artistHuntSim(a, it ? it.z : z);
-  const okF = fight ? (ag ? !!fight.ok : !(fight.light || fight.heavy || fight.nd)) : null;
-  a.burn = clamp((a.burn || 0) + (act === 'fame' ? 4 : 2) + (a.stress > 70 ? 2 : 0), 0, 100); aAdj(a, 'stress', act === 'fame' ? 6 : 3); a.sta = clamp(a.sta - 25, 0, 100);
-  if (fight ? okF : (offline || chance(p))) {
-    aExp(a, ag ? ZONES[2].exp * 4 * (it.baseDays || it.days || 1) * .7 : Math.max(fight.exp * .7, 1));
-    if (ag) {
-      if (it.ug) infamyAdd(it.inf || 5, `${a.name}完成「${it.n.replace('地下委託：', '')}」`, true);
-      const g = it.gold || 0; S.gold += g; finAdd('ag', g); a.wallet += Math.round(g * (it.share || .1)); PF_WHO = a; try { addFame(it.fame || 0); } finally { PF_WHO = null; } S.agDone = (S.agDone || 0) + 1; yr().ag++;
-      if (it.exam && it.exam > (S.exam || 0)) { const r0 = rankOf(); S.exam = it.exam; const r1 = rankOf(); if (r1 > r0 && !offline) ev('good', '晉升', `${a.name}通過了升格考核！你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`); }
-      aAdj(a, 'mood', (it.ag === 'variety' || it.ag === 'meet') ? (hx(a, 'X') > .6 ? 6 : -6) : 2);
-      return { txt:`完成「${it.n}」，事務所名聲 +${it.fame || 0}` };
-    }
-    const Z = ZONES[it ? it.z : z], g = it ? it.reward : Math.round(fight.gold * (CLS[a.cls].gold || 1) * (1 + rkx() * .25));
-    const cut = Math.round(g * a.cut / 100); S.gold += cut; finAdd('cut', cut); a.wallet += g - cut; yr().mis++;   // 藝人完成的委託也算年度配額
-    aAdj(a, 'mood', 3); pfAdd(a, 1 + (it ? it.z : z));
-    return { txt:`完成${Z.n}的委託，賺 ${fmt(g)} 金（事務所抽 ${fmt(cut)}）` };
-  }
-  // 失敗
-  if (it && ag) { aAdj(a, 'mood', -6); if (fight && (fight.light || fight.heavy || fight.nd)) { a.bed = fight.heavy || fight.nd ? 4 : 1; a.hp = .6; a.lastHurt = S.day; } if (it.exam) S.examCd = S.day + 6; return { txt:`「${it.n}」失敗了${it.exam ? '，考核要半年後才能再考' : ''}` }; }
-  if (fight && fight.nd ? chance(.3) : rt < .85 && chance(.15)) { artistDie(a, `在${ZONES[z].n}的委託中倒下`); return { txt:'', dead:true }; }
-  a.bed = fight ? (fight.heavy || fight.nd ? 4 : 1) : ri(1, 3); a.hp = .6; aAdj(a, 'mood', -8); a.lastHurt = S.day;
-  return { txt:`在${ZONES[it ? it.z : z].n}受傷，要休養 ${a.bed} 個月` };
-}
-function artistDie(a, why){
-  S.artists = AR().filter(x => x !== a); aLog(a, why);
-  repAdd(-8, '旗下藝人倒下'); addFame(5);
-  ev('bad', '噩耗', `旗下藝人${a.name}${why}`);
-  // 連帶：交情好的人心情大跌
-  allHeroes().forEach(x => { const r = relGet(uidOf(x), a.uid); if (r.v >= 40) { aAdj(x, 'mood', -20); if (r.v >= 60 && x !== H()) x.wantRetire = 1; } else aAdj(x, 'mood', -5); });
-  S.wall.push({ happy:0, rel:'旗下藝人', name:a.name, cls:jobName(a), age:Math.floor(a.age), lv:a.lv, end:'戰死', why, gen:a.gen || S.gen, kills:a.kills || 0 });
-  relDrop(a.uid);
-}
-// 藝人的重大事件（整頁）：想離開、被挖角、醜聞
-function artistBig(a){
-  if (S.q) return;
-  if ((a.trust < 20 || a.burn > 90 || a.wantRetire) && chance(.35)) { ask('aLeave', `（旗下藝人${a.name}來找你：「${heroSay(`老闆，我想${a.wantRetire ? '退休了' : '離開事務所'}。`, a)}」）`, ['好好談，給他放長假', '降低抽成到 20%', '好，讓他走'], { id:a.uid }, 2); return; }
-  if (a.cut > 35 && a.trust < 50 && chance(.06)) { const r = pick(S.rivals); ask('aPoach', `（${r.n}私下接觸旗下藝人${a.name}，開出比較好的條件）`, ['降低抽成留住他', '相信他會留下', '想走就走'], { id:a.uid, r:S.rivals.indexOf(r) }, 2); return; }
-  const w = (1 - hx(a, 'H')) * .5 + (1 - hx(a, 'A')) * .3 + (hasP(a, 'drinker') ? .3 : 0);
-  if (chance(.012 * w)) { const t = pick([['酒後鬧事', 20], ['在市集跟人打架', 25], ['被拍到放商會鴿子', 15]]); ask('aScandal', `（旗下藝人${a.name}${t[0]}，記者阿哲已經在問了）`, ['公開道歉', '切割', '力挺'], { id:a.uid, f:t[1] }, 2); }
-}
-
-// ---------- 交換主力 ----------
-const EMERGENCY = ['jail', 'wanted', 'private', 'gone'];
-function swapWill(a){   // 藝人願不願意當主力（0–1）；信任 70 以上，UI 才顯示
-  let w = .55 + dw(a, 'status') * .35 + (hx(a, 'X') - .5) * .5 - dw(a, 'tranquility') * .4 + (a.trust - 60) / 200;
-  if (EMERGENCY.includes(H().act)) w += hx(a, 'O') > .6 ? .1 : -.1;   // 緊急接手：有人當機會，有人當爛攤子
-  return clamp(w, .05, .95);
-}
-function canSwap(id){
-  const a = arById(id), h = H(); if (!a) return { ok:false, why:'找不到這位藝人' };
-  const emer = EMERGENCY.includes(h.act) || !!h.wanted || !!h.jailed;
-  if (S.day - a.joined < 24) return { ok:false, why:`進事務所要滿兩年（還差 ${24 - (S.day - a.joined)} 個月）` };
-  if (a.trust < 50) return { ok:false, why:'他對你的信任不到 50' };
-  if (a.away || a.bed) return { ok:false, why:'他現在不在或在養傷' };
-  if (['dead', 'retired', 'left', 'dying'].includes(h.act)) return { ok:false, why:'主力的人生已經結束，請從換代選人' };
-  if (!emer) {
-    if (S.day - (S.swapCd ?? -99) < 12) return { ok:false, why:`換角後 12 個月內不能再換（還差 ${12 - (S.day - S.swapCd)} 個月）` };
-    if (h.mission || S.queue.length) return { ok:false, why:'主力還在任務中，或排程還沒清空' };
-    if (S.q || a.task) return { ok:false, why:'還有沒回覆的事' };
-    if (S.agTasks.some(t => t.exam && t.taken) || S.queue.some(t => t.exam) || (h.mission && h.mission.exam)) return { ok:false, why:'升格考核期間不能換人' };
-  }
-  return { ok:true, emer };
-}
-function swapMain(id){
-  const c = canSwap(id); if (!c.ok) return c;
-  const a = arById(id), old = H();
-  if (!chance(swapWill(a))) { aAdj(a, 'trust', -2); ev('', '換角', `${a.name}婉拒了：「${heroSay('我現在這樣就好。', a)}」`); return { ok:false, why:'他拒絕了' }; }
-  uidOf(old);
-  // 舊主力的反應
-  if (dw(old, 'status') || hx(old, 'X') > .65) { old.mood = clamp(old.mood - 15, 0, 100); old.trust = clamp(old.trust - 12, 0, 100); aLog(old, '被換下主力的位置'); }
-  else if (dw(old, 'tranquility')) old.mood = clamp(old.mood + 5, 0, 100);
-  // 粉絲反彈：舊主力越紅，名聲小跌越多
-  const pop = Math.min(50, Math.round(old.lv * 1.2 + (old.bossKill ? 15 : 0)));
-  addFame(-pop); const fan = npc('fan'); if (fan && fan.alive) fan.aff = Math.max(0, fan.aff - 10);
-  // 交換位置
-  S.artists = AR().filter(x => x !== a);
-  old.joined = old.joined ?? old.born; old.policy = 'safe'; [old.cut, a.cut] = [S.cut, a.cut]; S.cut = a.cut; old.cut = old.cut ?? 30;
-  old.away = EMERGENCY.includes(old.act) ? Math.max(old.privDays || 0, old.goneDays || 0, old.jailM || 0) : 0; old.act = 'idle'; old.alpha = 1; old.mission = null;
-  AR().push(old);
-  const born = S.day - Math.floor((S.day - a.joined) / 2);   // 當過藝人的時間算一半的相處
-  a.age0 = a.age - (S.day - born) / 12; a.born = born; a.act = 'idle'; a.alpha = 1; a.x = old.x; a.y = old.y; a.tx = old.tx; a.ty = old.ty; a.talked = {}; a.mission = null; a.task = null;
-  a.newMainUntil = S.day + 4; a.stress = clamp(a.stress + 15 * (.5 + hx(a, 'E')), 0, 100);
-  S.hero = a; S.plan = 0; S.queue = []; S.swapCd = S.day;
-  relAdd(uidOf(old), uidOf(a), relGet(uidOf(old), uidOf(a)).t === 'rival' ? -15 : -3);
-  ev('warn', '換角', `${a.name}接下主力的位置，${old.name}轉為旗下藝人（粉絲反彈，名聲 -${pop}）`); logLife(`成為事務所的主力`);
-  if (!offline) say(pickS(['……我會撐起來的', '換我上場了，對吧']));
-  return { ok:true };
-}
-
-// ---------- 和藝人互動（和主力共用冷卻） ----------
-function talkArtist(id, k, otherId){
-  const a = arById(id), h = H(), key = A_TALK[k]; if (!a || !key) return { ok:false };
-  if (talkLeft(h, key)) return { ok:false, why:`這個月的時間已經用掉了（還要 ${talkLeft(h, key)} 個月）` };
-  if (k === 'meal' && S.gold < 30) return { ok:false, why:'錢不夠' };
-  if ((k === 'drink' && S.gold < 80) || (k === 'gift' && S.gold < 150)) return { ok:false, why:'錢不夠' };
-  h.talked[key] = S.day;
-  if (k === 'cheer') { aAdj(a, 'mood', 8); aAdj(a, 'trust', 2); }
-  if (k === 'meal') { S.gold -= 30; aAdj(a, 'mood', 10); aAdj(a, 'stress', -8); aAdj(a, 'trust', 4); }
-  if (k === 'praise') { aAdj(a, 'mood', 8); aAdj(a, 'trust', 2); if (a.sulk > S.day) { a.sulk = 0; aAdj(a, 'trust', 3); } }
-  if (k === 'scold') { aAdj(a, 'mood', -10); aAdj(a, 'stress', 6); aAdj(a, 'trust', hx(a, 'A') < .4 || a.trait === 'hot' ? -8 : -2); a.burn = clamp((a.burn || 0) - 5, 0, 100); if (a.policy === 'rest' && hx(a, 'C') < .3) a.policy = 'safe'; }
-  if (k === 'drink') { S.gold -= 80; aAdj(a, 'mood', 14); aAdj(a, 'stress', -14); aAdj(a, 'trust', 5); }
-  if (k === 'gift') { S.gold -= 150; aAdj(a, 'mood', 10); aAdj(a, 'trust', 3); if (a.sulk > S.day) a.sulk = 0; }
-  if (k === 'talk') {
-    if (otherId) {   // 調解兩個人：效果看你和兩人各自的信任
-      const b = heroBy(otherId); if (b) { const g = 10 * ((a.trust + b.trust) / 200); relAdd(a.uid, otherId, g); ev('', '調解', `你找${a.name}和${b.name}好好談了一次`); }
-    } else { aAdj(a, 'trust', a.trust >= 30 ? 6 : 2); if (a.trust >= 30) a.wantRetire = 0; }
-  }
-  return { ok:true };
-}
-function setPolicy(id, p){ const a = arById(id); if (a && A_POLICY[p]) a.policy = p; }
-function setArtistCut(id, c){ const a = arById(id); if (!a) return; const o = a.cut; a.cut = clamp(Math.round(c), 0, 60); aAdj(a, 'trust', a.cut > o ? -(a.cut - o) * .4 : (o - a.cut) * .3); }
-function assignAg(id, taskId){ const a = arById(id), i = S.agTasks.findIndex(t => t.id === taskId); if (!a || i < 0) return false; a.task = S.agTasks.splice(i, 1)[0]; return true; }
-
-// ---------- 勇者之間的關係 ----------
-const relKey = (x, y) => x < y ? x + '|' + y : y + '|' + x;
-const relGet = (x, y) => (S.rel || (S.rel = {}))[relKey(x, y)] || { v:0, t:'' };
-function relAdd(x, y, v, why){ if (!x || !y || x === y) return; const k = relKey(x, y), r = (S.rel || (S.rel = {}))[k] || (S.rel[k] = { v:0, t:'', f:0 }); r.v = clamp(r.v + v, -100, 100); if (why === 'follow') r.f = (r.f || 0) + 1; }
-function relDrop(id){ Object.keys(S.rel || {}).forEach(k => { if (k.split('|').includes(id)) delete S.rel[k]; }); }
-function relOf(h){ const id = uidOf(h); return Object.entries(S.rel || {}).filter(([k]) => k.split('|').includes(id)).map(([k, r]) => ({ ...r, other:k.split('|').find(x => x !== id) })); }
-const REL_N = { mentor:'師徒', partner:'好搭檔', rival:'競爭對手', love:'戀人', clash:'不合', '':'' };
-function relTick(){
-  const hs = allHeroes(); if (hs.length < 2) return;
-  hs.forEach(uidOf);
-  let evOk = !offline && !S.q && S.day >= (S.relEvNext || 0);   // 勇者之間的事件：每 3 個月最多 1 件（重大事件除外）
-  for (let i = 0; i < hs.length; i++) for (let j = i + 1; j < hs.length; j++) {
-    const x = hs[i], y = hs[j], k = relKey(x.uid, y.uid), r = S.rel[k] || (S.rel[k] = { v:0, t:'', f:0 });
-    // 合拍度＋搶同樣的東西
-    r.v = clamp(r.v + ((compat(x, y) + compat(y, x)) / 2 - .75) * 3, -100, 100);
-    if (dw(x, 'status') && dw(y, 'status')) r.v = clamp(r.v - .8, -100, 100);
-    if (x !== H() && y !== H() && Math.abs((x.cut ?? 30) - (y.cut ?? 30)) >= 10) r.v = clamp(r.v - .5, -100, 100);
-    const old = r.t, ageGap = Math.abs((x.age || 20) - (y.age || 20)), single = h => !h.partner && !h.loveId;
-    let t = '';
-    if (r.v <= -40) t = 'clash';
-    else if (r.t === 'love' && r.v >= 20) t = 'love';
-    else if (r.v >= 60 && single(x) && single(y) && x.age >= 20 && y.age >= 20 && (dw(x, 'romance') || dw(y, 'romance'))) t = 'love';
-    else if (r.v >= 30 && ageGap >= 8) t = 'mentor';
-    else if (r.v >= 50 && (r.f || 0) >= 6) t = 'partner';
-    else if (dw(x, 'status') && dw(y, 'status') && Math.abs(x.lv - y.lv) <= 5) t = 'rival';
-    if (t === 'mentor') r.jr = (x.age || 0) < (y.age || 0) ? x.uid : y.uid;
-    r.t = t;
-    // 關係變化的事件
-    if (t !== old) {
-      if (old === 'love' && t !== 'love') { x.loveId = y.loveId = null; if (!offline) { const lv = chance(.5) ? x : y; ask('aBreak', `（${x.name}和${y.name}分手了。在同一間事務所很尷尬，${lv.name}說想離開）`, [`好好談，留下${pron(lv)}`, `讓${pron(lv)}走`], { id:lv.uid }, 2); } continue; }
-      if (!evOk) continue;
-      if (t === 'love') {
-        if (S.loveBan) { x.loveId = y.uid; y.loveId = x.uid; r.secret = 1; }
-        else { x.loveId = y.uid; y.loveId = x.uid; ev('good', '戀愛', `${x.name}和${y.name}在一起了`); }
-      }
-      if (t === 'mentor') ev('good', '師徒', `${heroBy(r.jr === x.uid ? y.uid : x.uid).name}開始帶${heroBy(r.jr).name}，像師父帶徒弟一樣`);
-      if (t === 'partner') ev('good', '好搭檔', `${x.name}和${y.name}默契越來越好`);
-      if (t === 'rival') ev('', '較勁', `${x.name}和${y.name}開始互相較勁`);
-      if (t === 'clash') ev('warn', '不合', `${x.name}和${y.name}處不來`);
-      if (t) { S.relEvNext = S.day + 3; evOk = false; }
-    }
-    // 持續的效果
-    if (t === 'rival') { aAdj(x, 'stress', 1.5); aAdj(y, 'stress', 1.5); }
-    if (t === 'love' && S.loveBan) {   // 戀愛禁令：偷偷交往被拍到，醜聞比較嚴重
-      [x, y].forEach(z => { if (dw(z, 'romance')) { aAdj(z, 'mood', -3); aAdj(z, 'trust', -1); } });
-      if (!offline && chance(.06)) { addFame(-35); repAdd(-3, '藝人偷偷交往被拍到'); ev('bad', '醜聞', `${x.name}和${y.name}偷偷交往被拍到，記者大寫「事務所禁止戀愛」`); r.secret = 0; }
-    }
-    if (t === 'clash') {   // 職場霸凌：和善度低的人欺負新人
-      const [bully, vic] = hx(x, 'A') < hx(y, 'A') ? [x, y] : [y, x];
-      if (hx(bully, 'A') < .35 && (vic.joined ?? vic.born) > (bully.joined ?? bully.born)) {
-        aAdj(vic, 'stress', 6);
-        if (evOk && !S.q && chance(.25)) { ask('aBully', `（${vic.name}被${bully.name}欺負很久了，今天終於來找你）`, [`處理，訓斥${bully.name}`, `叫${pron(vic)}忍一下`, '不管'], { b:bully.uid, v:vic.uid }, 2); S.relEvNext = S.day + 3; evOk = false; }
-      }
-    }
-    // 舉報與帶壞（接惡劣系統）
-    const [bad, good] = hx(x, 'H') < hx(y, 'H') ? [x, y] : [y, x];
-    if (hx(bad, 'H') < .3 && hx(good, 'H') > .7 && r.v < 0 && !S.q && !offline && chance(.03)) { ask('aReport', `（${good.name}私下來找你：「${heroSay(`${bad.name}一直在做見不得人的事，你要管嗎？`, good)}」）`, ['壓下來', '處理'], { b:bad.uid, g:good.uid }, 2); }
-    else if (hx(bad, 'H') < .35 && r.v >= 20 && chance(.04)) { good.wallet = Math.max(0, (good.wallet || 0) - ri(20, 80)); aAdj(good, 'stress', 3); good.ledAstray = (good.ledAstray || 0) + 1; if (!offline && chance(.3)) ev('warn', '帶壞', `${bad.name}帶${good.name}去了地下賭場`); }
-  }
-}
-function setLoveBan(on){ if (!!S.loveBan === !!on) return; S.loveBan = on ? 1 : 0; if (on) { repAdd(-3, '事務所禁止戀愛'); allHeroes().forEach(z => { if (dw(z, 'romance')) { aAdj(z, 'mood', -8); aAdj(z, 'trust', -4); } }); ev('', '規定', '事務所開始禁止藝人戀愛'); } else ev('', '規定', '事務所取消戀愛禁令'); }
-
-// ---------- 問答 ----------
-Object.assign(QH, {
-  aLeave(i, d){ const a = arById(d.id); if (!a) return;
-    if (i === 0 && a.trust >= 25) { a.away = 2; a.burn = 30; a.wantRetire = 0; aAdj(a, 'trust', 8); ev('good', '挽留', `${a.name}放了兩個月長假後會回來`); return; }
-    if (i === 1) { a.cut = 20; aAdj(a, 'trust', 10); if (a.trust >= 25 && !a.wantRetire) { ev('good', '挽留', `${a.name}決定留下來`); return; } }
-    releaseArtist(a.uid, a.wantRetire ? 'retire' : 'release'); },
-  aPoach(i, d){ const a = arById(d.id); if (!a) return; const r = S.rivals[d.r] || S.rivals[0];
-    const stay = clamp(a.trust / 100 + .25 - (a.burn || 0) / 200 + (i === 0 ? .2 : 0) - (i === 2 ? .2 : 0), 0, 1);
-    if (i === 0) a.cut = Math.min(a.cut, 20);
-    if (chance(stay)) { aAdj(a, 'trust', 4); ev('good', '挖角', `${a.name}拒絕了${r.n}`); return; }
-    r.fame += 30; S.artists = AR().filter(x => x !== a); relDrop(a.uid); ev('bad', '跳槽', `${a.name}被${r.n}挖走了`); },
-  aScandal(i, d){ const a = arById(d.id); if (!a) return;
-    if (i === 0) { addFame(-Math.round(d.f / 2)); repAdd(1, '藝人醜聞後公開道歉'); aAdj(a, 'mood', -6); }
-    else if (i === 1) { addFame(-Math.round(d.f / 3)); repAdd(-8, '醜聞時切割藝人'); aAdj(a, 'trust', -30); if (chance(.4)) { releaseArtist(a.uid, 'release'); return; } }
-    else { addFame(-Math.round(d.f * 1.3)); repAdd(4, '醜聞時力挺藝人'); aAdj(a, 'trust', 15); }
-    allHeroes().forEach(z => { if (z !== a) aAdj(z, 'stress', 3); });   // 連帶：其他人也被追問
-    aLog(a, '爆出醜聞'); },
-  aBreak(i, d){ const a = heroBy(d.id); if (!a || a === H()) return; if (i === 0 && a.trust >= 40) { aAdj(a, 'mood', -5); return; } releaseArtist(a.uid, 'release'); },
-  aBully(i, d){ const b = heroBy(d.b), v = heroBy(d.v); if (!b || !v) return;
-    if (i === 0) { aAdj(b, 'trust', -8); aAdj(v, 'trust', 6); relAdd(d.b, d.v, 15); }
-    else if (i === 1) { aAdj(v, 'trust', -6); aAdj(v, 'stress', 5); }
-    else { repAdd(-4, '放任職場霸凌'); aAdj(v, 'trust', -10); if (v !== H() && chance(.4)) { releaseArtist(v.uid, 'release'); ev('bad', '離職', `${v.name}受不了，離開了事務所`); } } },
-  aReport(i, d){ const b = heroBy(d.b), g = heroBy(d.g); if (!b || !g) return;
-    if (i === 0) { S.infamy = clamp((S.infamy || 0) + 5, 0, 100); aAdj(g, 'trust', -12); relAdd(d.b, d.g, -10); }
-    else { aAdj(b, 'trust', -10); aAdj(g, 'trust', 6); repAdd(2, '處理藝人的問題'); } },
-});
-
-const EVT = { hid:['隱藏事件', '#2a2440'], vCrime:['罪行', '#3a1e24'], vWanted:['通緝令', '#3a1e24'], vAudit:['王國稽查', '#2e2a1e'], vQuit:['抽身', '#2a2030'], vWhistle:['吹哨', '#3a1e24'], aLeave:['旗下藝人想離開', '#16303a'], aPoach:['挖角', '#16303a'], aScandal:['醜聞', '#16303a'], aBreak:['分手', '#16303a'], aBully:['職場霸凌', '#16303a'], aReport:['舉報', '#16303a'], draft2:['王國徵召', '#2e2a1e'], kidnap:['急報', '#3a1e24'], raid:['魔物闖村', '#3a1e24'], draft:['徵召令', '#2e2a1e'], love:['心事', '#3a2440'], propose:['求婚', '#3a2440'], scandal:['醜聞', '#2a2a30'], retire:['退休', '#3a2e1e'],
+const EVT = { hid:['隱藏事件', '#2a2440'], vCrime:['罪行', '#3a1e24'], vWanted:['通緝令', '#3a1e24'], vAudit:['王國稽查', '#2e2a1e'], vQuit:['抽身', '#2a2030'], vWhistle:['吹哨', '#3a1e24'], draft2:['王國徵召', '#2e2a1e'], kidnap:['急報', '#3a1e24'], raid:['魔物闖村', '#3a1e24'], draft:['徵召令', '#2e2a1e'], love:['心事', '#3a2440'], propose:['求婚', '#3a2440'], scandal:['醜聞', '#2a2a30'], retire:['退休', '#3a2e1e'],
   family:['家書', '#1e2a3a'], plague:['流行病', '#1e2e2a'], crisis:['周轉不靈', '#2e1e1e'], rvPoach:['挖角', '#24203a'], reveal:['真心話', '#2a2440'], tStrat:['武鬥大會', '#2e2a1e'], tAdv:['武鬥大會', '#2e2a1e'] };
 // v14.4：大事件選項的後果提示——他越信任你，說得越清楚
 const HINT = {
@@ -1068,11 +739,11 @@ function evFig(c, h, e){ if (!c || !h) return; const g = c.getContext('2d'); g.i
 function evPage(){
   { const q0 = S.q; if (q0 && evShown !== q0 && typeof bigAsk === 'function' && !$('end').classList.contains('on') && !$('dying').classList.contains('on') && !$('mission').classList.contains('on') && bigAsk(q0)) { evShown = q0; return; } }   // v19.15：對得到大事台詞的問答，改成劇場演
   const q = S.q; if (!q || !BIG_Q.has(q.key) || evShown === q || offline || $('end').classList.contains('on') || $('dying').classList.contains('on')) return;
-  evShown = q; const sb = evSubject(q), h = sb || H(), sys0 = q.text.startsWith('（'), [tt, bg0] = EVT[q.key] || ['大事', '#22283a'], bg = sb ? '#16303a' : bg0;
+  evShown = q; const h = H(), sys0 = q.text.startsWith('（'), [tt, bg0] = EVT[q.key] || ['大事', '#22283a'], bg = bg0;
   // v17.76 大事件新版（design-wip design/ui/草圖_大事件.png）：事件色場景＋大大的勇者＋表情泡泡；粗框紙卡、金框選項、和主畫面一樣的倒數條
   const tot = qTot(q), rem = q.rem != null ? q.rem : tot, lv = h.trust >= 70 ? 2 : h.trust >= 40 ? 1 : 0, hs = HINT[q.key] ? HINT[q.key](q.data || {}, h) : null;
   $('evp').innerHTML = `<div class="evs" style="background:${bg}">
-      <div class="pb evtag"${TIPA('驚嘆', tt, sb ? '旗下藝人的大事' : '要你做決定的大事')}>${IC('驚嘆', 2)}<b>${tt}・${esc(h.name)}</b></div>
+      <div class="pb evtag"${TIPA('驚嘆', tt, '要你做決定的大事')}>${IC('驚嘆', 2)}<b>${tt}・${esc(h.name)}</b></div>
       <div class="pb evdue"${TIPA('時間', '還能想多久', '過了這幾個月沒回答，' + pron(h) + '會自己決定')}>${IC('時間', 2)}<b>剩 ${Math.max(0, q.until - S.day) + 1} 月</b></div>
       <canvas id="evFig" width="90" height="78" aria-label="${esc(h.name)}"></canvas></div>
     <div class="evb">
@@ -1173,12 +844,8 @@ function sheetMax(){ const k = sheetDock() || UIZ; try { if (typeof actPlace ===
 try { if (typeof ResizeObserver !== 'undefined') { let rzT = 0; new ResizeObserver(() => { if (!sheetT || !$('sheet').classList.contains('on')) return; cancelAnimationFrame(rzT); rzT = requestAnimationFrame(() => { if (sheetT) sheetMax(); }); }).observe(document.querySelector('#app .chat')); } } catch (e) {}
 function fixH(){ const sh = $('sheet'), on = ['hero', 'gear', 'office'].includes(sheetT); sh.style.height = on && sh.style.maxHeight ? sh.style.maxHeight : ''; if (on) sh.style.minHeight = ''; }
 let archArm = false;
-function closeSheet(){ mbK = null; if (typeof hfIn !== 'undefined') hfIn = null; if (typeof mIn !== 'undefined') mIn = null; if ($('bMenuT')) $('bMenuT').textContent = '選單'; qSel = null; $('sheet')._t = null; resetArm = false; archArm = false; artScroll = null; sheetT = null; $('sheet').classList.remove('on'); $('app').classList.remove('shOn'); document.querySelectorAll('nav button').forEach(b => b.classList.remove('on')); }
+function closeSheet(){ mbK = null; if (typeof hfIn !== 'undefined') hfIn = null; if (typeof mIn !== 'undefined') mIn = null; if ($('bMenuT')) $('bMenuT').textContent = '選單'; qSel = null; $('sheet')._t = null; resetArm = false; archArm = false; sheetT = null; $('sheet').classList.remove('on'); $('app').classList.remove('shOn'); document.querySelectorAll('nav button').forEach(b => b.classList.remove('on')); }
 
-// ================= v16 介面：旗下藝人、事務所內 =================
-let arArm = null, artScroll = null; const arepOpen = new Set();   // 解約要按兩次
-const CLS_C = { warrior:'#b5523b', archer:'#4f8a4a', mage:'#6a5ab0', thief:'#4a5a7a' };
-let artExp = null, artSub = 'st';
 const STAGE_C = ['#8b93a7', '#6fcf97', '#59a8ff', '#c99aff', '#f2c14e'];
 function infamyView(){
   const v = Math.round(S.infamy || 0), ac = (S.accomp || []).slice().reverse();
@@ -1188,19 +855,6 @@ function infamyView(){
     <div class="k" style="font-size:12px;margin-top:6px">${S.underworld ? `你和地下商會有往來，地下委託會一直送來。${S.ugSkip ? `已經連續 ${S.ugSkip} 次沒接，一直不接對方會越來越不客氣。` : '一直不接，對方會越來越不客氣。'}` : '目前和地下世界沒有往來。'}惡名會隨時間慢慢下降；60 以上，事務所的稱號會變成地下版本，70 以上可能被王國稽查。</div>
     ${ac.length ? `<details style="margin-top:6px"><summary class="k" style="font-size:12.5px;cursor:pointer">共犯紀錄（${ac.length}）</summary><div style="font-size:12.5px;margin-top:4px;line-height:1.6">${ac.map(x => `${ym(x.d)}：${esc(x.t)}`).join('<br>')}</div></details>` : ''}
     ${S.underworld ? `<button class="btn warn" data-uwq="1" style="width:100%;margin-top:8px" ${S.q ? 'disabled' : ''}>想辦法抽身</button>` : ''}</div>`;
-}
-function artStatus(a){
-  if (a.away) return ['y', '✈', '不在'];
-  if (a.bed) return ['r', '✚', '養傷'];
-  if (a.wantRetire || a.trust < 25 || a.burn > 85) return ['r', '!', '有事'];
-  if (a.task) return ['g', '⚑', '任務'];
-  return { rest:['y', 'z', '休養'], follow:['g', '»', '同行'], fame:['g', '★', '衝名聲'], safe:['g', '⚔', '工作'] }[a.policy] || ['g', '⚔', '工作'];
-}
-function renderArow(){
-  const el = $('arow'); if (!el || !S) return;
-  el.innerHTML = AR().map(a => { const st = artStatus(a); uidOf(a);
-    return `<button class="ahd" data-arow="${a.uid}" aria-label="${esc(a.name)}：${st[2]}"><span class="aav">${pimg(a)}<i class="dot ${st[0]}"></i></span><span class="tx2"><b style="font-weight:500">${esc(a.name)}</b><small><span class="sic">${st[1]}</span>${st[2]}</small></span></button>`; }).join('');
-  el.querySelectorAll('[data-arow]').forEach(b => b.onclick = () => { artExp = b.dataset.arow; artSub = 'st'; openSheet('office', 'art'); });
 }
 function rankReq(i){
   const it = [['名聲', S.fame >= RANKS[i][0], `${fmt(S.fame)}/${fmt(RANKS[i][0])}`], ['代表作', (S.agDone || 0) >= AG_GATE[i], `${S.agDone || 0}/${AG_GATE[i]}`]];
@@ -1212,98 +866,6 @@ function timeDots(){
   const h = H(); if (!h || !h.talked) return '';
   const free = TALK.filter(t => !talkLeft(h, t.k)).length;
   return `<div class="tdots" aria-label="這個月還能做 ${free} 種互動"><span>經紀人的時間</span>${TALK.map(t => `<i class="${talkLeft(h, t.k) ? '' : 'on'}" title="${t.n}"></i>`).join('')}<b>還能做 ${free}/${TALK.length} 種</b></div>`;
-}
-function evSubject(q){ const d = q.data || {}, id = d.id || d.v || d.g; const x = id && typeof id === 'string' ? heroBy(id) : null; return x && x !== H() ? x : null; }
-function drawArtists(now, view, hm){
-  const h = H(), list = AR(); if (!list.length) return;
-  const [px, py] = view === 'vil' ? villagePos(h) : [h.x, h.y];
-  let fk = 0, vk = 0;
-  list.forEach((a, i) => {
-    let x, y, lying = !!a.bed;
-    if (a.mz === -9) return;
-    const ahr = hourOf(), aday = ahr >= 7 && ahr < 18.5, asleep = ahr >= 22.5 || ahr < 6.5; let atk = false, mon = null;   // v17.10
-    if (a.mz === 'f') { if (hm !== view || heroHidden(h)) return; fk++; x = px - 15 * fk; y = py + 2 + (fk % 2) * 3; }
-    else if (a.mz === -1 || a.mz == null || a.bed || !aday) { if (view !== 'vil' || (asleep && !a.bed)) return; vk++;   // 晚上回村；深夜睡在事務所（看不到）
-      if (aday || a.bed) { x = VD.office - 34 + vk * 22 + Math.sin(now / 1700 + i) * 5; y = 150; } else { x = VD.tavern - 24 + vk * 20 + Math.sin(now / 2300 + i) * 14; y = 138 + (vk % 2) * 8; } }
-    else { const Z = ZONES[a.mz]; if (!Z || Z.map !== view) return; const [x0, y0, x1, y1] = Z.rect; x = x0 + (x1 - x0) * (.3 + .15 * i) + Math.sin(now / 1300 + i) * 10; y = (y0 + y1) / 2 + Math.cos(now / 1600 + i) * 8;
-      const ph = (now / 5200 + i * .37) % 1; mon = { x:x + 15, k:ph > .82 ? 'down' : ph % .2 < .05 ? 'hurt' : 'idle', a:ph > .82 ? 1 - (ph - .82) / .18 : 1 }; atk = ph < .82 && Math.floor(now / 380 + i) % 3 === 0; }   // 打怪動作
-    x = Math.round(x); y = Math.round(y);
-    if (mon) { ctx.globalAlpha = Math.max(0, mon.a); drawMonster(ctx, zoneMon(a.mz), Math.round(mon.x), y + 4, mon.k, Math.floor(now / 200) % 2, false, true, mon.seed ??= Math.random()); ctx.globalAlpha = 1; }
-    ctx.globalAlpha = .95; if (atk) drawSprite(ctx, a, x, y, lying, now, { atk:true, moving:false, left:false }); else drawHero(ctx, x, y, lying, now, a); ctx.globalAlpha = 1;
-    if (cam.z > 1.4) nameTag(ctx, a.name, x, y - (lying ? 12 : KEN_TAG), 'artist');
-  });
-}
-const mbar = (n, v, c) => `<div><span>${n}<b style="color:var(--text);font-weight:500">${Math.round(v)}</b></span><div class="xbar"><i style="width:${clamp(v, 2, 100)}%;background:${c}"></i></div></div>`;
-function artistCard(a){
-  const h = H(), op = artExp === a.uid, st = artStatus(a);
-  const SC = { g:['g', '#43c878'], y:['y', '#f7c94a'], r:['r', '#e84537'] }[st[0]] || ['g', '#43c878'];   // v17.83 新版（design/ui/草圖_旗下與生平.png）
-  let o = `<div class="pb ac2${op ? ' open' : ''}" id="ac_${a.uid}"><button class="arw2" data-aexp="${a.uid}" aria-expanded="${op}">
-      <span class="acav">${pimg(a)}<i class="acdot" style="background:${SC[1]}"></i></span>
-      <span class="acm"><span class="acn"><b class="f22">${esc(a.name)}</b><span class="pb ns etag ${SC[0]}">${st[2]}</span></span>
-        <span class="acr"><span class="num s mu">${IC('戰力', 1)}<b class="f14">${jobName(a)} Lv${a.lv}</b></span><span class="num s mu">${IC('名聲', 1)}<b class="f14">${fmt(Math.round(a.pf || 0))}</b></span><span class="pb ns etag p">${A_POLICY[a.policy]}</span></span>
-        <span class="acb">${[['心情', a.mood, '#43c878'], ['壓力', a.stress, '#e84537'], ['信任', a.trust, '#59a8ff']].map(([ic, v, c]) => `<span>${IC(ic, 1)}<i class="pbar"><i style="width:${clamp(v, 2, 100)}%;background:${c}"></i></i></span>`).join('')}</span></span></button>
-    <div class="ml1 f14 mu">${a.mlog ? esc(a.mlog) : '還沒有這個月的消息'}</div>`;
-  if (!op) return o + '</div>';
-  o += `<div class="acsub">${[['st', '狀況', '心情'], ['plan', '安排', '排程'], ['hr', '人事', '事務所']].map(([k, n, ic]) => `<button data-asub="${k}" class="pb ns${artSub === k ? ' g' : ''}">${IC(ic, 2)}<b class="f14">${n}</b></button>`).join('')}</div>`;
-  if (artSub === 'st') {
-    const kk = Object.keys(HEX).filter(k => aKnown(a, k)), known = kk.filter(k => Math.abs(a.hex[k] - 50) >= 10).map(k => hexWord(k, a.hex[k]).replace(/^比較/, ''));
-    const nextK = Object.keys(HEX).filter(k => !aKnown(a, k)).sort((x, y) => HEX_REVEAL[x] - HEX_REVEAL[y])[0];
-    const rs = relOf(a).map(r => { const x = heroBy(r.other); return x ? `${esc(x.name)}：${r.t === 'love' && r.secret ? '偷偷交往' : REL_N[r.t] || '普通'}（${Math.round(r.v)}）` : ''; }).filter(Boolean);
-    o += `<div class="mb">${mbar('心情', a.mood, 'var(--green)')}${mbar('壓力', a.stress, 'var(--red)')}${mbar('信任', a.trust, 'var(--blue)')}</div>
-      <div class="lbl">基本</div><div style="font-size:12.5px">${Math.floor(a.age)} 歲 · 進事務所 ${S.day - a.joined} 個月 · ${esc(a.tag || '')}<br>${TRAITS[a.trait].n}・${TRAITS[a.trait2].n} · 自稱${GOALS[a.said].n} · 錢包 ${fmt(a.wallet || 0)} 金</div>
-      <div class="lbl">個性</div><div style="font-size:12.5px">${known.length ? known.join('、') : kk.length ? '看得出來的部分都還算平均' : '還看不出他是什麼樣的人'}${nextK ? `<span class="k">（再 ${HEX_REVEAL[nextK] * 2 - (S.day - a.joined)} 個月會多看出一點）</span>` : ''}</div>
-      <div class="lbl">事務所裡的關係</div><div style="font-size:12.5px">${rs.join('<br>') || '還沒有特別的交情'}</div>`;
-  }
-  if (artSub === 'plan') {
-    const tl = k => talkLeft(h, A_TALK[k]);
-    const PIC = { safe:'金幣', fame:'名聲', rest:'休息', follow:'一起出任務' };
-    o += `<div class="lbl">方針</div><div class="apol">${Object.entries(A_POLICY).map(([k, n]) => `<button data-apol="${a.uid}:${k}" class="pb ns${a.policy === k ? ' g' : ''}">${IC(PIC[k], 2)}<b class="f14">${n}</b></button>`).join('')}</div>
-      <div class="lbl">抽成</div><div class="cutr"><button class="pb ns acut" data-acut="${a.uid}:-5" ${a.cut <= 0 ? 'disabled' : ''} aria-label="降低抽成">−</button><b class="f22">${a.cut}%</b><button class="pb ns acut" data-acut="${a.uid}:5" ${a.cut >= 60 ? 'disabled' : ''} aria-label="提高抽成">＋</button><span class="f14 mu" style="flex:1">${a.cut > 35 ? '太高，他會不滿、容易被挖角' : a.cut < 20 ? '他很感激' : '還算合理'}</span></div>
-      <div class="lbl">互動（和${esc(h.name)}共用時間）</div><div class="acts2">${[['praise', '稱讚', '口碑', ''], ['cheer', '打氣', '上升', ''], ['scold', '責備', '打叉', ''], ['meal', '請吃飯', '金幣', '30 金'], ['drink', '喝一杯', '酒窖', '80 金'], ['gift', '送禮', '寶物', '150 金'], ['talk', '談談', '說話', '']].map(([k, n, ic, sub]) => `<button class="pb ns" data-atalk="${a.uid}:${k}" ${tl(k) || a.away ? 'disabled' : ''}>${IC(ic, 2, tl(k) || a.away)}<span><b class="f16">${n}</b>${tl(k) ? `<small>還要 ${tl(k)} 月</small>` : sub ? `<small>${sub}</small>` : ''}</span></button>`).join('')}</div>
-      <div class="lbl">指派事務所任務</div>${S.agTasks.length && !a.task && !a.away ? `<div class="aas">${S.agTasks.map(t => `<button class="pb ns" data-aas="${a.uid}:${t.id}">${IC('事務所', 2)}<span><b class="f16">${esc(t.n)}</b><small>${IC('名聲', 1)}+${t.fame}${t.D ? ` · 危險度 ${t.D}（他的戰力 ${Math.round(power(a))}）` : ''}${t.exam ? ' · 升格考核' : ''}</small></span>${IC('加號', 2)}</button>`).join('')}</div>` : `<div class="k" style="font-size:12.5px">${a.task ? `已指派「${esc(a.task.n)}」，下個月出發` : '現在沒有可以指派的任務'}</div>`}`;
-  }
-  if (artSub === 'hr') {
-    const sw = canSwap(a.uid);
-    o += `<div class="lbl">換成主力</div><button class="btn ${sw.ok ? 'pri' : ''}" data-aswap="${a.uid}" style="width:100%" ${sw.ok ? '' : 'disabled'}>${sw.ok ? (sw.emer ? `緊急換角：讓${esc(a.name)}接手` : `讓${esc(a.name)}成為主力`) : esc(sw.why)}</button>
-      <div class="k" style="font-size:11.5px;margin-top:4px">${sw.ok ? (a.trust >= 70 ? `他願意的機率大約 ${Math.round(swapWill(a) * 100)}%。` : '他還沒跟你說過心裡話，不知道他願不願意。') : ''}條件：進事務所滿兩年、信任 50 以上、本人同意；換完 12 個月內不能再換。${esc(h.name)}會轉為旗下藝人，粉絲可能反彈。</div>
-      <div class="lbl">合約</div><div class="acts">
-        <button class="btn warn" data-arel="${a.uid}:release">${arArm === a.uid + 'release' ? '再按一次解約' : '解約'}</button>
-        <button class="btn" data-arel="${a.uid}:transfer" ${S.day - (a.joined ?? -99) < 12 ? 'disabled' : ''}>${arArm === a.uid + 'transfer' ? '再按一次轉讓' : '轉讓給對手'}${S.day - (a.joined ?? -99) < 12 ? `<small>簽約滿 12 個月（還要 ${12 - (S.day - a.joined)} 月）</small>` : ''}</button>
-        <button class="btn" data-arel="${a.uid}:retire" ${a.age < 35 ? 'disabled' : ''}>${arArm === a.uid + 'retire' ? '再按一次' : `讓${pron(a)}退休`}${a.age < 35 ? '<small>35 歲以上</small>' : ''}</button></div>`;
-  }
-  return o + '</div>';
-}
-function artistView(){
-  const n = artistSlots(), rk = rankOf(), L = AR().length;
-  let o = `<div class="arh"><b class="f16 mu">旗下藝人</b>${[0, 1, 2].map(i => `<span class="pb ns aslot${i < L ? ' on' : i >= n ? ' lk' : ''}"${TIPA(i < n ? '人際' : '鎖', i < L ? '名額（有人）' : i < n ? '名額（空的）' : '名額（還沒開放）', '名額：地方名經紀 1 位、王都經紀公司 2 位、傳說經紀人 3 位')}>${IC(i < L ? '人際' : i < n ? '加號' : '鎖', 2)}</span>`).join('')}<span class="num s cr"${TIPA('下降', '月費', '每位旗下藝人每月 25 金')}>${IC('下降', 1)}<b class="f14">25/月・每位</b></span></div>`;
-  if (!n) return o + `<div class="pb ofc f14 mu" style="line-height:1.7">升上「${RANKS[UNLOCK.artist1][1]}」才能收旗下藝人。<br>名聲 ${fmt(S.fame)} / ${fmt(RANKS[UNLOCK.artist1][0])}${rk < 3 ? '，還要通過進入地方階段的考核' : ''}。<br>名額：地方名經紀 1 位、王都經紀公司 2 位、傳說經紀人 3 位。</div>`;
-  o += AR().map(artistCard).join('') || `<div class="card k" style="font-size:13px">還沒有旗下藝人。從下面挑一位簽約吧。</div>`;
-  if (L < n) {
-    const p = artistPool(), nx = 6 - (S.day - (S.aPoolDay || 0));
-    o += `<div class="sec">想加入的人（約每半年換一批，${Math.max(1, nx)} 個月後換）${S.rep < 30 ? ' · 口碑太差，來的人變少' : ''}</div>`;
-    o += p.map((c, i) => `<div class="card ac"><div class="hd"><span class="av cav">${pimg(c)}</span><div style="flex:1;min-width:0"><div class="nm">${esc(c.name)}</div><div class="sub">${esc(c.tag)}</div></div></div>
-      <div style="font-size:12.5px;margin-top:8px">${CLS[c.cls].n} Lv${c.lv} · ${Math.floor(c.age)} 歲 · ${TRAITS[c.trait].n}・${TRAITS[c.trait2].n} · 自稱${GOALS[c.said].n}${c.perks.length ? ' · ' + c.perks.map(x => PERKS[x].n).join('、') : ''}</div>
-      <div class="k" style="font-size:11.5px;margin-top:2px">${TRAITS[c.trait].d}</div>
-      <button class="btn pri" data-ahire="${i}" style="width:100%;margin-top:8px">簽約</button></div>`).join('') || '<div class="card k" style="font-size:13px">這陣子沒有人想來。</div>';
-  } else if (n < 3) o += `<div class="k" style="font-size:12px;margin:4px 2px">名額滿了。升上「${RANKS[n === 1 ? UNLOCK.artist2 : UNLOCK.artist3][1]}」可以再多一位。</div>`;
-  o += `<div class="sec">事務所規定</div><div class="grp"><div class="li"><div class="tx"><b>戀愛禁令</b><small>公開的戀情變少，但偷偷交往被拍到，醜聞比較嚴重。重視戀愛的人會不開心，口碑小降</small></div><button class="tgl ${S.loveBan ? 'on' : ''}" data-lban="1" aria-label="戀愛禁令"></button></div></div>`;
-  return o;
-}
-function teamView(){
-  const hs = allHeroes(); hs.forEach(uidOf);
-  if (hs.length < 2) return `<div class="pb ofc f14 mu" style="line-height:1.7">事務所現在只有${esc(H().name)}一位勇者。<br>有了旗下藝人之後，這裡會顯示大家之間的關係：師徒、好搭檔、競爭對手、戀人、不合。</div>`;
-  let o = `<div class="sec2 f16 mu">勇者之間的交情</div>`;   // v17.83 新版（design/ui/草圖_人際分頁.png）
-  for (let i = 0; i < hs.length; i++) for (let j = i + 1; j < hs.length; j++) {
-    const x = hs[i], y = hs[j], r = relGet(x.uid, y.uid), v = Math.round(r.v || 0), cl = v >= 30 ? 'cg' : v <= -30 ? 'cr' : '';
-    const a = x === H() ? y : x, other = a === x ? y : x;
-    const tn = r.t === 'love' && r.secret ? '偷偷交往' : REL_N[r.t] || (v >= 30 ? '處得不錯' : v <= -30 ? '有點摩擦' : '普通');
-    const ic = { mentor:'幫忙', partner:'一起出任務', rival:'對手', love:'戀人', clash:'對手' }[r.t] || (v >= 30 ? '心情' : '空心');
-    o += `<div class="pb tmr"><span class="tmf">${pimg(x)}<b class="f14">${esc(x.name)}</b></span><span class="tmi">${IC(ic, 2)}</span><span class="tmf">${pimg(y)}<b class="f14">${esc(y.name)}</b></span>
-      <div class="tmm"><b class="f16 ${cl}">${tn}</b><div class="tmb"><span class="rbx2"><i style="${v >= 0 ? `left:50%;width:${v / 2}%;background:#43c878` : `right:50%;width:${-v / 2}%;background:#e84537`}"></i></span><b class="f14 mu">${v}</b></div></div>
-      ${v < 0 ? `<button class="pb au tmed" data-med="${a.uid}:${other.uid}" ${talkLeft(H(), 'heart') ? 'disabled' : ''} aria-label="調解">${IC('說話', 2)}</button>` : ''}</div>`;
-  }
-  o += `<div class="f14 mu" style="margin:4px 2px 8px">一起出任務會拉近距離；調解用「談談」（和主力共用時間）</div>`;
-  return o;
 }
 function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setTimeout(() => { if (typeof shopDrawCanvas === 'function') shopDrawCanvas(); }, 0);
   const h = H(), B = $('shB'), st = B.scrollTop;
@@ -1348,7 +910,6 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         : `<span class="pb ns hxc lk"${TIPA('鎖', `${T0.lo}／${T0.hi}`, `再相處 ${HEX_REVEAL[k] - km} 個月才看得出來`)}>${IC('鎖', 1)}${IC('時間', 1)}<b class="f14">${HEX_REVEAL[k] - km}月</b></span>`; }).join('')}</div></div>`;
     html += `<div class="pb ofc"><div class="ofr">${IC('心情', 2)}<b class="f16">最在乎的事</b></div>${h.des.map((k, i) => `<div class="ofr dsr"><b class="f22 mu">${i + 1}</b>${desKn(h, i) ? `<b class="f16"${TIPA('心情', DESIRES[k].n, DESIRES[k].d + '。會怎樣：' + DES_FX[k])}>${DESIRES[k].n}</b><span class="f14 mu">${DESIRES[k].d}</span>` : `${IC('鎖', 1)}<b class="f14">？</b><span class="f14 mu">${i === 0 ? '許心願時會知道' : '聊心事時會知道'}</span>`}</div>`).join('')}</div>`;
   }
-  if (SS('team')) html += teamView();
   if (SS('news')) { const nw = (S.news || []).slice().reverse();
     const nic = t => /病好|康復|出院/.test(t) ? '打勾' : /病|受傷|過世|離世|倒下/.test(t) ? '生病' : /交往|結婚|告白|喜歡/.test(t) ? '戀人' : /金獅|銀月|對手|雷恩|凱爾|亞斯|蒂娜/.test(t) ? '對手' : /大賞|武鬥|冠軍|獎/.test(t) ? '代表作' : /退休|出生|長大/.test(t) ? '心情' : '近況';   // v17.83
     html += `<div class="sec2 f16 mu">村子近況</div>` + (nw.length ? `<div class="pb nwl">${nw.map(x => `<div>${IC(nic(x.t), 2)}<span class="f16">${esc(x.t)}</span><small class="mu">${S.day - x.d <= 0 ? '這個月' : (S.day - x.d) + ' 月前'}</small></div>`).join('')}</div>` : '<div class="pb ofc f14 mu">最近很平靜</div>'); }
@@ -1526,7 +1087,6 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
       if (S.infamySeen) html += infamyView();
       html += `<div class="pb ofc"><div class="ofr">${IC('金幣', 2)}<b class="f16" id="cutT">抽成 ${S.cut}%${S.cutNext != null && S.cutNext !== S.cut ? `<small class="mu">（下個月起 ${S.cutNext}%）</small>` : ''}</b><span class="rsp"></span><span class="f14 mu">${h.name}：「${S.cut <= 15 ? '佛心來的' : S.cut <= 25 ? '很公道' : S.cut <= 35 ? '還算合理' : S.cut <= 40 ? '有點多……' : '這是剝削'}」</span></div><input type="range" min="10" max="50" step="5" value="${S.cutNext ?? S.cut}" id="cutR" aria-label="抽成比例"></div>`;
     }
-    if (SS('art')) html += artistView();
     if (SS('comp')) {   // 線上排名開放前：預設 100 家事務所（名字和名聲是暫時的，之後再討論）；不顯示敵意、先隱藏攻擊手段
       { const all = [...S.rivals.filter(r => !r.abroad).map(r => ({ n:r.n, fame:r.fame })), { n:'你的事務所', fame:S.fame, me:1 }].sort((a, b) => b.fame - a.fame), mx = Math.max(1, ...all.map(x => x.fame));   // v19.0：只比你、金獅、銀月三家（H4 對-5）
         html += `<div class="pb ofc">${all.map((x, i) => `<div class="rkr${x.me ? ' me' : ''}"><b class="f14">第 ${i + 1}</b><span class="f16">${esc(x.n)}</span><span class="rsp"></span><span class="num s">${IC('名聲', 1)}<b class="f14">${fmt(Math.round(x.fame))}</b></span></div><span class="pbar"><i style="width:${x.fame / mx * 100}%;background:var(--gold)"></i></span>`).join('')}</div>`; }
@@ -1632,18 +1192,6 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
   if ($('bSaveNow')) $('bSaveNow').onclick = () => { save(); cloudSave(JSON.stringify(S), true); toast('存好了'); };
   if ($('bResetNo')) $('bResetNo').onclick = () => { resetArm = false; renderSheet(); };
   B.querySelectorAll('[data-uwq]').forEach(b => b.onclick = () => { if (!quitUnderworld()) toast('現在不行，先回覆其他事'); renderAll(); });
-  B.querySelectorAll('[data-aexp]').forEach(b => b.onclick = () => { artExp = artExp === b.dataset.aexp ? null : b.dataset.aexp; artSub = 'st'; renderSheet(); });
-  B.querySelectorAll('[data-asub]').forEach(b => b.onclick = () => { artSub = b.dataset.asub; renderSheet(); });
-  if (sheetT === 'office' && SS('art') && artExp && artScroll !== artExp) { artScroll = artExp; const el = $('ac_' + artExp); if (el) B.scrollTop = el.offsetTop - 8; }
-  B.querySelectorAll('[data-apol]').forEach(b => b.onclick = () => { const [id, p] = b.dataset.apol.split(':'); setPolicy(id, p); renderSheet(); });
-  B.querySelectorAll('[data-acut]').forEach(b => b.onclick = () => { const [id, d] = b.dataset.acut.split(':'), a = arById(id); if (a) setArtistCut(id, a.cut + +d); renderSheet(); });
-  B.querySelectorAll('[data-atalk]').forEach(b => b.onclick = () => { const [id, k] = b.dataset.atalk.split(':'), r = talkArtist(id, k); toast(r.ok ? ({ cheer:'你替他打氣', meal:'你請他吃了一頓', talk:'你們好好談了一次', praise:'你稱讚了他', scold:'你責備了他', drink:'你們喝了一杯', gift:'你送了他一份禮物' }[k]) : (r.why || '現在不行')); renderAll(); });
-  B.querySelectorAll('[data-aas]').forEach(b => b.onclick = () => { const [id, t] = b.dataset.aas.split(':'); if (assignAg(id, +t)) toast('已指派，下個月出發'); renderAll(); });
-  B.querySelectorAll('[data-aswap]').forEach(b => b.onclick = () => { const r = swapMain(b.dataset.aswap); if (!r.ok) toast(r.why || '換不成'); renderAll(); });
-  B.querySelectorAll('[data-arel]').forEach(b => b.onclick = () => { const [id, how] = b.dataset.arel.split(':'); if (arArm !== id + how) { arArm = id + how; renderSheet(); return; } arArm = null; releaseArtist(id, how); renderAll(); });
-  B.querySelectorAll('[data-ahire]').forEach(b => b.onclick = () => { const r = hireArtist(+b.dataset.ahire); if (!r.ok) toast(r.why); renderAll(); });
-  B.querySelectorAll('[data-lban]').forEach(b => b.onclick = () => { setLoveBan(!S.loveBan); renderAll(); });
-  B.querySelectorAll('[data-med]').forEach(b => b.onclick = () => { const [a, o] = b.dataset.med.split(':'), r = talkArtist(a, 'talk', o); if (!r.ok) toast(r.why || '現在不行'); renderAll(); });
   const rb = $('bReset'); if (rb) rb.onclick = () => { if (!resetArm) { resetArm = true; renderSheet(); return; } noSave = true; try {
     const bk = localStorage.getItem(BK_KEY); if (bk) localStorage.setItem('guyongzhe_backup_reset', bk);   // v17.106：備份也要清掉（不然重新整理後會從備份把舊的一局還原回來）；舊的留一份在別的名字下
     localStorage.removeItem(BK_KEY); localStorage.removeItem(SAVE_KEY); localStorage.removeItem('gy_album'); localStorage.setItem('guyongzhe_reset', '1'); } catch (e) {} location.reload(); };

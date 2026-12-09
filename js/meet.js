@@ -21,11 +21,10 @@ function qWho(q){
   if (k === 'vAudit') return { p:qSeed('audit'), n:'王國稽查官', s:'audit' };
   if (k === 'uwDebt') return { p:qSeed('debt'), n:'討債的人', s:'debt' };
   if (k === 'endorse' || k === 'contract') return { p:qSeed('guild'), n:'商會的人', s:'guild' };
-  if (/^a[A-Z]/.test(k) || k === 'lead') { const a = AR().find(x => x && x.name && q.text.includes(x.name)); if (a) return { p:a, n:a.name, t:'', a:a.name }; }
   return null;
 }
 // 存在訊息裡的「誰」→ 畫頭像用的人
-function whoP(w){ if (!w) return null; try { if (w.id) return npc(w.id) || null; if (w.s) return qSeed(w.s); if (w.a) return AR().find(x => x.name === w.a) || null; } catch (e) {} return null; }
+function whoP(w){ if (!w) return null; try { if (w.id) return npc(w.id) || null; if (w.s) return qSeed(w.s); } catch (e) {} return null; }
 function npcMsg(w, text){ addMsg('npc', text); const m = S.msgs[S.msgs.length - 1]; if (m) { m.w = { n:w.n, id:w.id, s:w.s, a:w.a }; m.loc = locName(H()); } if (!offline) renderFeed(true); }
 // 回答完：把問的那句補進訊息列（他問的寫成他說的話、別人問的寫成那個人說的話、旁白照舊）
 function qLog(q){ const w = qWho(q); if (!w) { sys(q.text); return; } if (w.hero) addMsg('hero', q.text); else npcMsg(w, q.text.replace(/^（|）$/g, '')); }

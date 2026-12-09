@@ -263,9 +263,8 @@ const stageOf = (r = rankOf()) => Math.floor(r / 3);
 const rkx = () => rankOf() / 2;   // 報酬、罰款、價格的倍率用：大致對上舊版 5 級的刻度，往上延伸到 7
 const rankName = (r = rankOf()) => RANKS[r][1];   // v19.0：惡名高不再換黑名字、外觀不變（H5 惡-4）
 // 各級解鎖（索引從 0 開始）
-const UNLOCK = { contract:1, moreAg:2, artist1:3, intel:4, nominate:5, artist2:6, judge:7, royal:8, draftPass:9, artist3:10, coach:11, abroad:12, foreign:13, legend:14 };
+const UNLOCK = { contract:1, moreAg:2, intel:4, nominate:5, royal:8, draftPass:9, coach:11, abroad:12, foreign:13, legend:14 };
 const hasU = k => rankOf() >= UNLOCK[k];
-const artistSlots = () => 0;   // v19.0：旗下藝人取消（12/3 23:57）
 const officeMax = k => k === 'dorm' ? (rankOf() >= 10 ? 3 : rankOf() >= 6 ? 2 : rankOf() >= 3 ? 1 : 0) : k === 'guest' && rankOf() < 4 ? 0 : hasU('coach') ? 5 : hasU('royal') ? 4 : 3;   // v19.9（設-4）：員工宿舍第 4／7／11 級；招待所第 5 級開放
 // v19.9 第 9 批（H3 設-1～設-4）：7 種設施；每升一級 ×2.5；每間每級每月維護 5 金
 const OFFICE = {
@@ -302,7 +301,7 @@ const Q_MAX = 4;
 function etaList(){ const h = H(); let off = 1 + (h.act === 'mission' ? Math.max(0, h.actDays) : (h.bedDays || 0) + (h.visit || 0) + (h.goneDays || 0)); return S.queue.map(it => { const st = S.day + off; off += estDays(h, it); return st; }); }
 const dueTxt = u => { const n = u - S.day; return n <= 0 ? '這個月截止' : n === 1 ? '下個月截止' : `期限剩 ${n} 個月`; };
 const AG_GATE = [0, 0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 17, 20, 24];   // 升格需要的代表作（完成的事務所任務）數
-const upkeep = () => Math.round(10 + rkx() * 18 + Object.values(S.office).reduce((a, b) => a + b, 0) * 5 + (S.artists || []).length * 25);   // v16：每位旗下藝人 +25
+const upkeep = () => Math.round(10 + rkx() * 18 + Object.values(S.office).reduce((a, b) => a + b, 0) * 5);
 // v6：勇者的私人醜聞（看個性決定比較會出哪一種）
 const SCANDALS = [
   { k:'ug', n:'地下的事曝光', w:() => 0, t:h => h.ugExpT || `${h.name}幫地下勢力辦事的消息傳了出去`, fame:50 },   // v19.21（惡-6）：地下的案子出包、會加惡名

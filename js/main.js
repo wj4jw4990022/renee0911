@@ -23,7 +23,7 @@ function fixHero(h){
 function migrate(o){
   if (o.hero) { delete o.hero.bubble; delete o.hero.bq; }   // v17.27：舊存檔裡卡住的泡泡清掉
   { const fix = x => { if (!x) return; if (x.cls === 'monk') x.cls = 'warrior'; if (x.cls === 'priest') x.cls = 'mage'; };   // v17：拿掉武僧、牧師
-    fix(o.hero); (o.artists || []).forEach(fix); (o.cands || []).forEach(fix); (o.aPool || []).forEach(fix); }
+    fix(o.hero); (o.cands || []).forEach(fix); }
   o.v = o.v === 3 ? 3 : 2; o.fame = o.fame || 0; if (o.rep == null) o.rep = 60; o.agDone = o.agDone || 0; o.queue = o.queue || []; o.agTasks = o.agTasks || []; if (o.agDay == null) o.agDay = -99; o.loan = o.loan || 0; o.debtDays = 0; o.office = Object.assign({ clinic:0, gym:0, lounge:0, intel:0, cellar:0 }, o.office || {});
   o.rivals = o.rivals || RIVAL_AG.map(n => ({ n, fame:0 })); if (!o.npcs) o.npcs = makeNpcs();
   o.npcs.forEach(x => { if (!x.hex) x.hex = rollHex(); });
@@ -31,7 +31,7 @@ function migrate(o){
   CAST().forEach(c => { if (!o.npcs.find(x => x.id === c.id)) o.npcs.push(mkNpc(c, c.id === 'rival2' ? 10 : ri(5, 20))); });
   o.news = o.news || [];
   if (o.exam == null) o.exam = 0;
-  if (!o.artists) o.artists = []; if (!o.rel) o.rel = {}; if (o.swapCd == null) o.swapCd = -99;
+  ['artists', 'rel', 'swapCd', 'aPool', 'aPoolDay', 'draft', 'draftY', 'loveBan', 'relEvNext'].forEach(k => delete o[k]);   // v21.04（開發者 12/9）：旗下藝人刪除，舊存檔的藝人資料拿掉
   if (!o.npcs.find(x => x.id === 'marco')) o.npcs.push({ id:'marco', title:'旅行商人', name:'馬可', sex:'m', role:'merchant', dark:1, aff:10, alive:true, age:41, pw:0, hex:{ H:5, E:50, X:80, A:30, C:50, O:60 } });
   const h = o.hero; h.mem = h.mem || []; h.charms = h.charms || []; if (h.socialCd == null) h.socialCd = 3; h.boost = h.boost || 0; fixHero(h);
   (o.cands || []).forEach(fixHero);
@@ -57,7 +57,7 @@ function save(){
 function parseSave(js){ try { const o = JSON.parse(js); if (o && (o.v === 1 || o.v === 2 || o.v === 3) && o.hero) return legFix(migrate(o)); } catch (e) {} return null; }
 // v21.02（開發者 12/9「時間一直流動，但畫面卡住了」）：路上遇到怪停下來的時間（stop、encT、tp）是用 performance.now 記的、又跟著存檔；
 //   重新整理後時鐘從 0 算，存下來的時間變成很久以後 → 勇者停在怪前面不動。讀檔時把正在走的那段路清掉（下一格會重新開始走）
-function legFix(o){ if (o) [o.hero].concat(o.artists || []).forEach(x => { if (x && x.leg) x.leg = null; }); return o; }
+function legFix(o){ if (o && o.hero && o.hero.leg) o.hero.leg = null; return o; }
 function load(){
   let raw = null; try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {}
   const o = raw && parseSave(raw); if (o) return o;

@@ -17,7 +17,7 @@ const BRANCH = {
   xbow:    { c:'archer',  n:['弩手', '狙擊手', '箭神'],        w:'xbow',    sub:'quiver', b:{ cri:12 },               crd:2.5, d:'爆擊；爆擊傷害 ×2.5' },
   fire:    { c:'mage',    n:['火毒法師', '魔導士', '大魔導士'], w:'staff',   sub:'book',   b:{},                       crd:2,   d:'攻擊；打中附帶持續傷害' },
   ice:     { c:'mage',    n:['冰雷法師', '魔導士', '大魔導士'], w:'staff',   sub:'book',   b:{},                       crd:2,   d:'控制：機率讓怪停住不能回擊' },
-  priest:  { c:'mage',    n:['僧侶', '祭司', '主教'],          w:'rod',     sub:'book',   b:{ reg:10, hp:.2 },        crd:2,   d:'回復；交手中回血；剋不死系 ×2；治療旗下藝人' },
+  priest:  { c:'mage',    n:['僧侶', '祭司', '主教'],          w:'rod',     sub:'book',   b:{ reg:10, hp:.2 },        crd:2,   d:'回復；交手中回血；剋不死系 ×2' },
   assassin:{ c:'thief',   n:['刺客', '暗殺者', '夜使者'],      w:'darts',   sub:null,     b:{ aspd:10, cri:14 },      crd:2.3, d:'攻速、爆擊；爆擊傷害 ×2.3' },
   rogue:   { c:'thief',   n:['俠盜', '神偷', '暗影神偷'],      w:'dagger',  sub:null,     b:{ eva:12, hp:.1 },        crd:2,   d:'閃避；打怪多拿錢' },
 };
@@ -510,7 +510,7 @@ const zMon = (z, i) => { const r = MON2[z][i]; return { nm:r[0], hp:r[2] * MON_H
 const zRand = z => { const x = Math.random(), i = x < .4 ? 0 : x < .7 ? 1 : x < (z === 2 ? .8 : .9) ? 2 : 3; return zMon(z, i); };
 // v18.55：夥伴分兩種：戰鬥夥伴（compFights）一起打（live＝當場打時自己出手，不算進勇者攻擊；離線模擬照舊當成攻擊 × 1＋強度），村民照職業加一項能力（compApply）
 function missionStats(h, o, live){ const cn = o.comp && npc(o.comp), fc = cn && cn.alive && compFights(cn);
-  const s = compApply(Object.assign({}, hStats(h)), cn && cn.alive ? cn : null), cm = (fc ? 1 + (cn.pw || 0) : 1) * (typeof teamMul === 'function' ? teamMul(o) : 1);
+  const s = compApply(Object.assign({}, hStats(h)), cn && cn.alive ? cn : null), cm = (fc ? 1 + (cn.pw || 0) : 1);
   s.atk *= live && fc ? cm / (1 + (cn.pw || 0)) : cm; s.hp *= Math.sqrt(cm); return s; }
 // 委託：每天 4 隻該區的怪，最後一天多一隻頭目；難度 k＝委託難度 ÷ 該區建議戰力。魔王：照魔王的數字，最多打 2 天
 function simMission(h, o){
@@ -544,11 +544,6 @@ function eliteFight(h, z){ const e = zMon(z, 3); e.hp *= 3; e.atk *= 1.3;   // v
   return fightSim(h, hStats(h), [e], 13, h.hp || 1, potTot(h), rtLine(h, { mine:1, big:1 })); }
 // 任務報酬：×2.2；魔王城再 ×0.85（11/29 17:57、18:09 定案）
 const qRew = z => 2.2 * (z === 6 ? .85 : 1);
-// 藝人一個月的打怪（照職業真的打一天 13 次交手；收穫照打倒的怪）
-function artistHuntSim(a, z){ const s = hStats(a), r = ratio(a, ZONES[z].D), rm = RISK_MUL[danger(r).i] * (r > 2 ? .5 : 1);
-  const list = Array.from({ length:40 }, () => { const x = Math.random(), i = x < .4 ? 0 : x < .7 ? 1 : x < (z === 2 ? .8 : .9) ? 2 : 3, m = zMon(z, i); m.g = MON2[z][i][7] * MON_HPX * BAL_GOLD * rm; m.e = MON2[z][i][8] * MON_HPX; return m; });
-  const res = fightSim(a, s, list, 13, 1, 2, .3);
-  res.exp = list.slice(0, res.kills).reduce((t, m) => t + m.e, 0) * rm; return res; }
 
 // ================= v18.11：任務當場真的打（11/29 23:45 開發者選「2」：任務進行中一下一下打，成敗當場決定；接任務時不顯示成功率，只顯示建議戰力） =================
 // 接任務時排好怪物隊伍（和模擬同規則：每天 4 隻該區的怪＋最後一天頭目；魔王一隻；升格考核一隻精英怪），
