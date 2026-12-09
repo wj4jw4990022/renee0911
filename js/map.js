@@ -2525,7 +2525,7 @@ function staRate(h, hr){ const a = h.act;
   if (a === 'camp') return hr >= 21 || hr < 6.5 ? 1.8 : 0;   // v21.05（野-1）：帳篷沒有家裡好睡，體力只回六成
   if (staSleep(h, hr)) return 3;
   if (['rest', 'bed', 'slack', 'strike'].includes(a)) return 2.5;
-  if (a === 'hunt') return hr >= 7 && hr < 17.5 || (h.nightHunt === S.day && hr >= 20 && hr < 26) ? (hx(h, 'C') < .3 ? -2.85 : -3.5) : 0;   // v21.17：夜裡打怪也扣
+  if (a === 'hunt') return hr >= 7 && hr < 17.5 || (h.nightHunt === S.day && hr >= 20 && hr < (h.nightTo || 26)) ? (hx(h, 'C') < .3 ? -2.85 : -3.5) : 0;   // v21.17：夜裡打怪也扣
   if (a === 'train') return hr >= 9 && hr < 17 ? -3 : 0;
   if (a === 'side') return hr >= 9 && hr < 17 ? -2 : 0;
   if (a === 'drink') return .5;
