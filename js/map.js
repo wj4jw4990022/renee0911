@@ -98,9 +98,11 @@ function heroMap(h){ const m = heroMapRaw(h); return m !== 'vil' && h === H() &&
 // v19.3：勇者在第幾層（V.t）、正在走階梯（V.st）；畫面座標＝街上座標往上平移 VOFF[層]
 const villagePos = h => { if (V.st) { const q = V.st, k = clamp(q.p, 0, 1); return [q.x0 + (q.x1 - q.x0) * k, V_WALK + VOFF[q.from] + (VOFF[q.to] - VOFF[q.from]) * k]; } return [V.x ?? VD.office, V.y + VOFF[V.t || 0]]; };
 // 這件事要去哪棟、要不要進屋
+// v21.10（開發者 12/9 截圖「顯示在酒館可是卻在事務所前面」）：有大事要談、他在事務所門口等你——走路和上面的字都看這一個
+const bigWait = h => { try { const hr = hourOf(); return typeof DR !== 'undefined' && !DR && !!S.bigQ && S.bigQ.length > 0 && hr >= 8 && hr <= 21.5 && !busyAway(h) && !sleeping() && heroMap(h) === 'vil'; } catch (e) { return false; } };
 function vilGoal(h){
   const hr = hourOf();
-  if (typeof DR !== 'undefined' && !DR && S.bigQ && S.bigQ.length && hr >= 8 && hr <= 21.5 && !busyAway(h) && !sleeping()) return ['office', 0];   // v19.3（A3-2）：有事才進事務所：要談大事時他先走到事務所門口
+  if (bigWait(h)) return ['office', 0];   // v19.3（A3-2）：有事才進事務所：要談大事時他先走到事務所門口
   if (vCarry()) return ['clinic', 1];   // v17.9：失敗受傷，被擡去診所
   if (tourRound() >= 0) return ['arena', 0];   // 武鬥大會
   if (sleeping()) return h.act === 'drink' ? ['tavern', 1] : ['home', 1];
@@ -402,7 +404,7 @@ const inT = (hr, k) => hr >= MEAL_T[k][0] && hr < MEAL_T[k][1];
 const TAV_LZ = ['drink', 'chat', 'tchat', 'date'];
 function routineNow(h){ try {
   if (!h || offline || h !== H() || ['bed', 'gone', 'private', 'visit', 'dead', 'retired', 'left', 'dying', 'train'].includes(h.act)) return null;
-  if (tourRound() >= 0 || vCarry()) return null;
+  if (tourRound() >= 0 || vCarry() || bigWait(h)) return null;   /* v21.10：在事務所門口等你，就不算在吃飯 */
   const hr = hourOf(), hm = heroMap(h);
   if (hm !== 'vil') return h.act === 'hunt' && h.zone >= 0 && inT(hr, 'lunch') && !h.target ? 'lunch' : null;
   if (h.act === 'mission' && h.mission) { const ph = mPhase(h); if (ph === 'work' || ph === 'slot' || ph === 'nout') return null; if (h.mission.ug && hr >= 19) return null; }
