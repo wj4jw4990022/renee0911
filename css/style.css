@@ -2325,3 +2325,19 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .pbrew2 .smz button { min-height:28px; } #app .sb .pbrew2 .smz button:not(.g) { box-shadow:0 2px 0 #a8949a; }
 #app .sb .ofc.pcar2 > .pcc small { letter-spacing:-1px; font-size:12px !important; }
 #app #shB .pcar2 > .pcc small { font-size:12px !important; letter-spacing:0; }
+/* v21.02 加工一頁放完（甲）：材料架只列有的、兩欄翻頁；加工卡兩行；自動加工一行 */
+#app .sb .shelfw2 { padding:6px 8px; gap:4px; } #app .sb .shelfw2 .sht { font-size:13px; }
+#app .sb .shelf2 { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+#app .sb .shc3 { display:flex; align-items:center; gap:6px; background:#fdf0d8; border:3px solid #3f2631; border-radius:5px; padding:1px 6px; color:#3f2631; min-width:0; }
+#app .sb .shc3 small { font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #app .sb .shc3 b { margin-left:auto; font-weight:normal; font-size:13px; }
+#app .sb .shelfw2 .pgbar { margin:2px 0 0; color:#fff3d6; }
+#app .sb .prc2 { padding:6px 8px; gap:6px; } #app .sb .prc2 .prh { align-items:center; gap:6px; } #app .sb .prc2 .prh > b { font-size:15px; white-space:nowrap; }
+#app .sb .prc2 .prf, #app .sb .prc2 .prh > .ic { width:32px; height:32px; }
+#app .sb .prc2 .prh .smz { margin:0 0 0 auto; justify-content:flex-end; gap:4px; } #app .sb .prc2 .prh .smz button { padding:0 6px; min-height:26px; font-size:13px; }
+#app .sb .prc2 .prr { gap:6px; } #app .sb .prc2 .prr > small { flex:1; font-size:12px; line-height:1.3; }
+#app .sb .prc2 .prr > button:not(.au), #app .sb .prc2 .prr > b { min-width:32px; min-height:30px; padding:0; }
+#app .sb .prc2 .prr .au { min-width:0; min-height:36px; padding:0 10px; } #app .sb .prc2 .prr .au b { font-size:15px; } #app .sb .prc2 .prr .au small { font-size:11px; white-space:nowrap; }
+#app .sb .prauto2 { padding:4px 8px; flex-direction:row; justify-content:space-between; } #app .sb .prauto2 > span { flex:1; } #app .sb .prauto2 small { font-size:12px; } #app .sb .prauto2 button { min-height:28px; padding:0 8px; }
+#app .sb .prc2 .prr .au { display:flex; flex-direction:column; align-items:center; line-height:1.15; }
+#app #shB .prc2 .prr .au small { font-size:11px !important; } #app #shB .prc2 .prr > small { font-size:12px !important; }
+#app .sb .shelfw2 .pgbar button { min-height:26px; padding:0 12px; } #app .sb .shelfw2 .pgbar { gap:10px; }

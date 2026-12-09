@@ -75,16 +75,17 @@ function smithView(h){ const top = Math.min(6, topZ()); if (SM.z == null) SM.z =
   return o; }
 let PRZ = { p:null, l:null };
 function procView(h){ const top = Math.min(6, topZ()), ks = []; for (let z = 0; z <= top; z++) { ks.push('p' + z); if (z < 6) ks.push('l' + z); }
-  let o = `<div class="pb ns ofc shelfw"><div class="f14 sht">工坊的材料架</div><div class="shelf">${ks.map(k => `<div class="shc${haveOf(k) ? '' : ' dim'}"><span class="pb ns">${matImgTag(k, 32)}</span><div><small>${matName(k)}</small><b>× ${haveOf(k)}</b></div></div>`).join('')}</div></div>`;
+  const [pg, bar] = pager('proc', ks.filter(k => haveOf(k) > 0), 6);   // v21.02（加工甲）：材料架只列有的，兩欄一頁 6 樣，多了左右翻
+  let o = `<div class="pb ns ofc shelfw shelfw2"><div class="f14 sht">工坊的材料架</div>${pg.length ? `<div class="shelf2">${pg.map(k => `<div class="shc3">${matImgTag(k, 22)}<small>${matName(k)}</small><b>${haveOf(k)}</b></div>`).join('')}</div>${bar}` : '<div class="f14 sht" style="opacity:.8">架上還沒有東西</div>'}</div>`;
   (S.procQ || []).forEach(q => { o += `<div class="f14 mu" style="text-align:center">${matName(q.k)} ×${q.n} 做中，${Math.max(0, Math.ceil(q.at - nowH()))} 小時後好</div>`; });
   const card = (t, who, verb) => { const opts = []; for (let z = 0; z <= top; z++) { const k = t + z; if (t === 'l' && z === 6) continue; if (((S.mat || {})[procSrc(k)] || 0) >= 3) opts.push(k); }
     let k = PRZ[t]; if (!opts.includes(k)) k = PRZ[t] = opts[0] || null; const n = PRZ[t + 'n'] || 1, have = k ? (S.mat[procSrc(k)] || 0) : 0, mx = Math.floor(have / 3);
-    return `<div class="pb ns ofc prc"><div class="prh">${who}<div><b class="f16">${verb}</b>${k ? `<div class="f14 co">倉庫 ${matName(procSrc(k))} ${have} → ${matName(k)}（3 換 1）</div>` : ''}</div></div>${opts.length > 1 ? `<div class="smz">${opts.map(x => `<button class="pb ns${x === k ? ' g' : ''}" data-b="pr_k_${t}_${x}">${matName(procSrc(x))}</button>`).join('')}</div>` : ''}
-      ${k ? `<div class="prr"><button class="pb ns" data-b="pr_m_${t}">－</button><b>${Math.min(n, mx)}</b><button class="pb ns" data-b="pr_p_${t}">＋</button><span class="f14">份・工錢 ${fmt(procFee(k) * Math.min(n, mx))} 金</span><button class="pb ns au" data-b="pr_go_${t}" ${mx < 1 ? 'disabled' : ''}><b>送去做</b><small>半天好</small></button></div>`
+    return `<div class="pb ns ofc prc prc2"><div class="prh">${who}<b>${verb}</b><div class="smz">${opts.map(x => `<button class="pb ns${x === k ? ' g' : ''}" data-b="pr_k_${t}_${x}">${matName(procSrc(x))} ${S.mat[procSrc(x)]}</button>`).join('')}</div></div>
+      ${k ? `<div class="prr"><small class="mu">3 個換 1 個<br>${matName(k)}</small><button class="pb ns" data-b="pr_m_${t}">－</button><b>${Math.min(n, mx)}</b><button class="pb ns" data-b="pr_p_${t}">＋</button><button class="pb ns au" data-b="pr_go_${t}" ${mx < 1 ? 'disabled' : ''}><b>送去做</b><small>${fmt(procFee(k) * Math.min(n, mx))} 金・半天好</small></button></div>`
         : `<div class="f14 mu" style="text-align:center">倉庫裡沒有湊滿 3 個的${t === 'p' ? '礦石、硬木' : '皮布'}</div>`}</div>`; };
   const ch = typeof npc === 'function' && npc('chen');
-  o += card('p', ch ? `<span class="prf">${pimg(ch)}</span>` : IC('鐵匠', 2), '鐵匠老陳：熔礦') + card('l', IC('布衣', 2), '裁縫店：做皮布');
-  o += `<div class="pb ns ofc prauto"><div><b class="f16">助理自動加工</b><div class="f14 mu">礦或皮布滿 3 個就搬去做</div></div><button class="pb ns" disabled>關</button></div>`;
+  o += card('p', ch ? `<span class="prf">${pimg(ch)}</span>` : IC('鐵匠', 2), '老陳・熔礦') + card('l', IC('布衣', 2), '裁縫店・做皮布');
+  o += `<div class="pb ns ofc prauto prauto2"><span><b>助理自動加工</b><small class="mu">・滿 3 個就搬去做</small></span><button class="pb ns" disabled>關</button></div>`;
   return o; }
 function smithBtn(c){ const h = H(), [a, b, x] = c.split('_');
   if (a === 't') SM.tab = b; else if (a === 's') { SM.sl = b; SM.add = null; } else if (a === 'z') { SM.z = +b; SM.add = null; } else if (a === 'f') SM.fs = b; else if (a === 'c') SM.scr = +b;
