@@ -1051,7 +1051,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
     const LF = [['all', '', null], ['glory', '名聲', '#f2c14e'], ['hurt', '生病', '#ff7b7b'], ['love', '戀人', '#e88aa8'], ['gain', '金幣', '#6fcf97']], lf = S.lifeF || 'all', lc = (LF.find(x => x[0] === lf) || [])[2];
     html += `<div class="lflt">${LF.map(([k, ic]) => `<button class="pb${lf === k ? ' g' : ''}" data-lf="${k}">${ic ? IC(ic, 2) : '<b class="f16">全</b>'}</button>`).join('')}</div>`;
     const logs = [...h.log].reverse().filter(e => !lc || lifeColor(e.t) === lc);
-    const [lpg, lbar] = pager('life', logs, 5);   // v21.02（一頁放完②）：年表一頁 5 筆，多了左右翻
+    const [lpg, lbar] = pager('life', logs, 4);   /* v21.10（12/9 甲）：訊息列兩行時也放得下 */   // v21.02（一頁放完②）：年表一頁 5 筆，多了左右翻
     html += logs.length ? `<div class="pb ofc tline tline2">${lpg.map(e => `<div class="te"><span class="dot2" style="background:${lifeColor(e.t)}"></span><div class="ag">${Math.floor(e.age)} 歲</div><div class="tx">${esc(e.t)}</div></div>`).join('')}</div>${lbar}` : `<div class="k">${lc ? '這一類還沒有發生過' : '還沒有發生值得記下的事'}</div>`;
   }
   if (lifeIs('own')) { const bs = (h.buys || []).slice(-20).reverse();   // v17.59：從花錢頁搬來
