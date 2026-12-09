@@ -2552,3 +2552,5 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .owr .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} #app .sb .owr .pr{color:#b8860b;font-weight:700;flex:none} #app .sb .owr .dt{font-size:12px;color:#8a5a3c;flex:none;width:62px;text-align:right;white-space:nowrap}
 #app .sb .lfh small{font-size:12px;color:#8a5a3c} #app .sb .lf3b{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px} #app .sb .lf3b div{display:flex;flex-direction:column;align-items:center;border:2px solid #3f2631;border-radius:6px;background:#fff;padding:2px} #app .sb .lf3b small{font-size:12px;color:#8a5a3c} #app .sb .lf3b b{display:flex;align-items:center;gap:4px;font-size:16px}
 #app .sb .lflt2 button{display:flex;align-items:center;justify-content:center;min-height:36px;padding:0 2px} #app .sb .lflt2 button span{font-size:14px;white-space:nowrap}
+#app .gic { display:inline-flex; align-items:center; gap:3px; vertical-align:middle; white-space:nowrap; } #app .gic img { flex:none; }
+#app .sb .t8s .gic { flex-direction:row; display:inline-flex; }
