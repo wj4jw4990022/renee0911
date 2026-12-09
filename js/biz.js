@@ -170,12 +170,12 @@ function bizBind(B){ B.querySelectorAll('[data-bz]').forEach(b => b.onclick = ()
 // ---------- 案子 → 跑業務（K4-2c 甲：一頁選完就出發） ----------
 function bizView(h){ agS(); const sel = BZSEL, B = BIZ[sel.k], lk = bzLock(sel.k), o = S.agOut;
   const back = (S.bizBack || []).map((e, i) => `<button class="pb ns bzbk" data-bz="case_${i}">${facImg(e.k, 28)}<b>${esc(e.c.n.replace(/^[^：]*：/, ''))}</b><small>剩 ${Math.max(0, e.until - S.day)} 天決定 ›</small></button>`).join('');
-  const grid = BIZ_K.map(k => { const l = bzLock(k), t = bzTier(k);
-    return `<button class="pb ns bzk${sel.k === k ? ' on' : ''}${l ? ' off' : ''}" data-bz="k_${k}">${facImg(k, 28, !!l)}<span class="bzkn"><b>${BIZ[k].n}</b>${l ? `<small>${l}</small>` : ''}</span>${l ? '' : `<span class="pb ns etag ${TIER_C[t]} bzt">${TIER_N[t]}</span>`}</button>`; }).join('');   // v21.02（一頁放完，開發者選甲）：對象變扁格，圖示在左、字在右
+  const grid = BIZ_K.map(k => { const l = bzLock(k);   // v21.11（開發者 12/9「顯示熟面孔，點進去卻顯示內部」，草圖 K）：牌子改寫交情（跟人際頁同一套字），案子等級只在「談案子・會帶回」寫
+    return `<button class="pb ns bzk${sel.k === k ? ' on' : ''}${l ? ' off' : ''}" data-bz="k_${k}">${facImg(k, 28, !!l)}<span class="bzkn"><b>${BIZ[k].n}</b>${l ? `<small>${l}</small>` : ''}</span>${l ? '' : `<span class="pb ns etag bzt bzf${famLv(bzS(k).v)}">${FAM_N[famLv(bzS(k).v)]}</span>`}</button>`; }).join('');   // v21.02（一頁放完，開發者選甲）：對象變扁格，圖示在左、字在右
   const d = bzDays(sel.k, sel.a), c = bzCost(sel.k, sel.a, sel.g), gh = giftHave();
   const tm = bzHost(sel.k, sel.a) ? '不用出門（來招待所住一晚）' : `${B.go ? `來回 ${dayTxt(B.go * 2)}＋` : ''}${{ talk:'談', wine:'應酬', help:'幫忙' }[sel.a]} ${dayTxt(d - B.go * 2)}`;
   const cs = `${sel.a === 'help' && !B.fare && !(sel.g && !gh) ? '只花時間' : `${fmt(c)} 金`}${sel.g ? (gh ? `（用倉庫的${GIFT_N[gh]}）` : '（含禮物）') : ''}`;
-  const bk = sel.a === 'talk' ? `1 件・${TIER_N[bzTier(sel.k)]}` : sel.a === 'wine' ? '交情大漲、常聽到消息' : '交情變好、惡名淡一點';
+  const bk = sel.a === 'talk' ? `1 件${TIER_N[bzTier(sel.k)]}案子` : sel.a === 'wine' ? '交情大漲、常聽到消息' : '交情變好、惡名淡一點';
   const trip = `<div class="pb ns ofc bztr bztr2"><div class="bzth"><b>這一趟：${esc(B.n)}</b><button class="pb ns${sel.g ? ' g' : ''}" data-bz="gift">＋送禮</button></div>
     <div class="smt">${Object.keys(BIZ_ACT).map(a => `<button class="pb ns${sel.a === a ? ' g' : ''}" data-bz="a_${a}">${BIZ_ACT[a]}</button>`).join('')}</div>
     <div class="bz3"><div><small>要多久</small><b>${tm}</b></div><div><small>花多少</small><b>${cs}</b></div><div><small>會帶回</small><b>${bk}</b></div></div>

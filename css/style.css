@@ -2502,3 +2502,6 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 @keyframes cxFly { 0%{opacity:1;transform:translate(0,30px) scale(.3)} 45%{opacity:1;transform:translate(46px,-70px) scale(1.15) rotate(200deg)} 75%{opacity:1;transform:translate(78px,6px) scale(1) rotate(360deg)} 87%{opacity:1;transform:translate(84px,-10px) scale(1) rotate(360deg)} 100%{opacity:1;transform:translate(88px,6px) scale(1) rotate(360deg)} }
 #app .cxr { opacity:0; visibility:hidden; transition:opacity .3s; } #app .cxr.on { opacity:1; visibility:visible; }
 #app .cxs.cxf .cxl { display:none; }
+/* v21.11 交際頁牌子寫交情（草圖 K）、格子不撐出框 */
+#app .sb .bzg { grid-template-columns:repeat(3, minmax(0, 1fr)); } #app .sb .bzg .bzk { min-width:0; }
+#app .sb .bzt.bzf0 { background:#efe4c8 !important; } #app .sb .bzt.bzf1 { background:#a8c8f0 !important; } #app .sb .bzt.bzf2 { background:#a8dca0 !important; } #app .sb .bzt.bzf3 { background:#f3d36b !important; }
