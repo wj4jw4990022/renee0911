@@ -86,12 +86,21 @@ const cellNeed = (z, c) => Math.round(CELL_NEED_Z[z] * (((S.cellPrev || {})[z] |
 // ---------- v21.04 守門（開發者 12/9 任-1a 乙、任-1a-1 甲）：第 4 層打夠數量，那區的精英怪站到入口那層最右邊的出口前；你按「挑戰守門」他才去打，打贏開下一區 ----------
 const gateWon = z => !!(S.gateWon && S.gateWon[z]);
 const gateOn = z => z >= 0 && z < 6 && !!(S.gateUp && S.gateUp[z]) && !gateWon(z);
-const gateX = z => ZONES[z].rect0[2] - 50;
+// 守門在第 4 層走來走去：位置只放在記憶裡（不存檔），每隔幾秒挑一個新地方慢慢走過去
+const GPOS = {};
+function gatePos(z){ const R = ZONES[z].rect0, lo = R[0] + 60, hi = R[2] - 40; let g = GPOS[z]; if (!g) g = GPOS[z] = { x:lo + (hi - lo) * Math.random(), tx:null, t:0, left:true };
+  return [g, lo, hi]; }
+const gateX = z => gatePos(z)[0].x;
+const gateY = z => ZONES[z].rect0[3] + 3 * DH - 5;   // 第 4 層路面（怪的腳底）
+function gateMove(z, dt, now){ const [g, lo, hi] = gatePos(z); if ((ELX && ELX.e.gate && ELX.e.z === z) || S.paused) return g;
+  const h = H(); if (h && h.gateGo === z && h.zone === z && (h.cell || 0) === 3 && Math.abs(h.x - g.x) < 60) return g;   // 他走過來要打：站住等他
+  if (g.tx == null || Math.abs(g.tx - g.x) < 1) { if (!g.t) g.t = now + 1500 + Math.random() * 3500; if (now < g.t) return g; g.t = 0; g.tx = clamp(g.x + (Math.random() < .5 ? -1 : 1) * (40 + Math.random() * 120), lo, hi); }
+  const d = g.tx - g.x, st = Math.min(Math.abs(d), 6 * Math.min(.1, dt)); g.x += Math.sign(d) * st; g.left = d < 0 ? true : d > 0 ? false : g.left; return g; }
 const gateD = z => ZONES[z].D * CELL_D[3] * 1.5;   // v21.06：守門＝那區最強的怪 1.5 倍
 const gateGold = z => Math.round(ZONES[z].gold * 200);
 function gateRise(z){ S.gateUp = S.gateUp || {}; S.gateUp[z] = 1;
-  ev('warn', '守門', `${CELL_N[z][3]}打夠了，${ZONES[z].n}的出口站著${ELITE_N[z]}——打倒它才能往${ZONES[z + 1].n}`);
-  if (!offline) say(pickS([`老闆，${ZONES[z].n}出口那邊有一隻好大的${MON2[z][3][0]}擋著路`, `出口被${ELITE_N[z]}堵住了……要打倒它才過得去`])); }
+  ev('warn', '守門', `${CELL_N[z][3]}打夠了，那裡出現了一隻好大的${ELITE_N[z]}——打倒它，${ZONES[z].n}的出口才會打開，往${ZONES[z + 1].n}`);
+  if (!offline) say(pickS([`老闆，${CELL_N[z][3]}出現一隻好大的${MON2[z][3][0]}`, `${ELITE_N[z]}在${CELL_N[z][3]}晃來晃去……要打倒它，出口才會開`])); }
 function gatePop(z){ const h = H(), D = gateD(z), P = power(h), r = P / D, cl = r >= 1.3 ? ['cg', '打得贏機會大'] : r >= 1 ? ['gty', '有機會，可能受傷'] : ['cr', '很危險，可能重傷'], wait = S.gateCh === z;
   const away = h.act === 'mission' || h.act === 'bed' || h.act === 'dying' || h.jailed;
   openPop(`<div class="gtop"><span class="pb ns gtpic"><canvas id="gtCv" width="32" height="32"></canvas></span><b class="f16">${ZONES[z].n}的守門：${ELITE_N[z]}</b><small class="mu">打倒它，才能沿著小路往${ZONES[z + 1].n}</small></div>
@@ -102,13 +111,13 @@ function gatePop(z){ const h = H(), D = gateD(z), P = power(h), r = P / D, cl = 
   try { const g = $('gtCv').getContext('2d'); g.imageSmoothingEnabled = false; drawMonster(g, lvType(z, 3), 16, 30, 'idle', 0, true, true); } catch (e) {}   // 跟地圖上站的同一隻
   $('gtNo').onclick = closeMission; $('gtGo').onclick = () => { closeMission(); gateGo(z); }; }
 function gateGo(z){ const h = H(); if (!gateOn(z)) return; S.gateCh = z;
-  if (h.act === 'hunt') { S.pinCell = { z, c:0, day:S.day }; if (h.zone !== z || (h.cell || 0) !== 0) startHunt(z); gateAim(h, z); say(pickS(['好，我去會會它', `${ELITE_N[z]}是吧……我去`])); }
+  if (h.act === 'hunt') { S.pinCell = { z, c:3, day:S.day }; if (h.zone !== z || (h.cell || 0) !== 0) startHunt(z); gateAim(h, z); say(pickS(['好，我去會會它', `${ELITE_N[z]}是吧……我去`])); }
   else say(`好，下次出門打怪先去打${ZONES[z].n}的守門`); renderAll(); }
-function gateAim(h, z){ if (h.zone !== z) return; h.cell = 0; h.gateGo = z; h.target = null; h.fighting = false; h.tx = gateX(z) - (monHalf(zoneMon(z)) + 13); h.ty = monGY(z) + 4; }
+function gateAim(h, z){ if (h.zone !== z) return; h.cell = 3; h.gateGo = z; h.target = null; h.fighting = false; h.tx = gateX(z) - (monHalf(zoneMon(z)) * GATE_K + 13); h.ty = gateY(z) + 4; }
 // 打怪時：要挑戰守門 → 打完手上這隻，走到守門前面開打（step2 呼叫）
 function gateStep(h){ const z = h.zone; if (h.gateGo !== z || !gateOn(z) || offline) { if (h.gateGo != null && (!gateOn(h.gateGo) || h.zone !== h.gateGo)) h.gateGo = null; return false; }
-  if (h.target) return false; const gx = gateX(z) - (monHalf(zoneMon(z)) + 13);
-  if ((h.cell || 0) !== 0 || Math.abs(h.x - gx) > 8 || Math.abs(h.y - (monGY(z) + 4)) > 6) { h.cell = 0; h.tx = gx; h.ty = monGY(z) + 4; h.fighting = false; return true; }
+  if (h.target) return false; const sd = h.x < gateX(z) ? -1 : 1, gx = gateX(z) + sd * (monHalf(zoneMon(z)) * GATE_K + 13);
+  if ((h.cell || 0) !== 3 || Math.abs(h.x - gx) > 8 || Math.abs(h.y - (gateY(z) + 4)) > 6) { h.cell = 3; h.tx = gx; h.ty = gateY(z) + 4; h.fighting = false; return true; }
   gateFight(h, z); return true; }
 function gateFight(h, z){ const Z = ZONES[z], EF = eliteFight(h, z), win = EF.cleared; h.gateGo = null; S.gateCh = null;
   const res = () => { if (win) { S.gateWon = S.gateWon || {}; S.gateWon[z] = 1; const g = gateGold(z); earn(g, 'hunt'); gainExp(Z.exp * 20 * EXP_X); addFame(15); adj('mood', 10); h.hp = Math.max(.05, EF.hp);
@@ -116,7 +125,12 @@ function gateFight(h, z){ const Z = ZONES[z], EF = eliteFight(h, z), win = EF.cl
       ev('good', '守門', `${h.name}打倒了${Z.n}的守門${ELITE_N[z]}！往${ZONES[z + 1].n}的路打開了，拿到 ${fmt(g)} 金`); if (!offline) say(pickS([`過去了！老闆，${ZONES[z + 1].n}我來了`, '守門被我打倒了！路開了！'])); }
     else if (EF.light || EF.heavy || EF.nd) injure(EF.heavy || EF.nd ? 'heavy' : 'light', `挑戰${Z.n}的守門，被${ELITE_N[z]}打傷`);
     else { h.hp = Math.max(.05, EF.hp); ev('warn', '守門', `${h.name}打不過${Z.n}的守門${ELITE_N[z]}，先撤了，養好可以再挑戰`); } };
-  if (!offline) { eliteDuel(h, { x:gateX(z), y:monGY(z), z }, win, res); ELX.e.gate = 1; } else res(); }
+  if (!offline) { eliteDuel(h, { x:gateX(z), y:gateY(z), z }, win, res); ELX.e.gate = 1; } else res(); }
+// v21.08（開發者 12/9 甲）：他在第 4 層自己判斷——打得贏就自己上；打不贏碰到就繞開、說一聲（一天一次）
+function gateThink(h){ const z = h.zone; if (offline || h.act !== 'hunt' || !(z >= 0) || !gateOn(z) || (h.cell || 0) !== 3 || h.gateGo === z || h.target) return;
+  const r = power(h) / gateD(z), need = hasT(h, 'careful') ? 1.3 : hasT(h, 'proud') || hasT(h, 'hot') ? .9 : 1, gx = gateX(z);
+  if (r >= need && h.hp >= .7) { h.gateGo = z; S.gateCh = z; h.gateSay = S.day; say(pickS([`${ELITE_N[z]}……我現在打得過，上！`, '守門，來吧！', `老闆，我去把${ELITE_N[z]}打倒`])); return; }
+  if (Math.abs(h.x - gx) < 50 && h.gateSay !== S.day) { h.gateSay = S.day; say(pickS(['那隻守門太強了……先繞開，打旁邊的', `${ELITE_N[z]}……現在還打不過，先不要惹它`, '好大一隻……等我再變強一點'])); } }
 // 舊存檔、新遊戲：照守門制重算（開發者 12/9 任-1b 乙）——只有草原開著；草原第 4 層已經打夠的，出口直接出現守門；正在別區的勇者回事務所；別區的委託拿掉
 function gateMig(){ if (!S || S.gateV) return; S.gateV = 1; S.gateWon = {}; S.gateUp = {}; S.gateCh = null;
   if (cellOpen(0) >= 3 && cellKills(0, 3) >= cellNeed(0, 3)) S.gateUp[0] = 1;
@@ -454,7 +468,7 @@ function smallCard(html){ const o = document.createElement('div'); o.className =
   o.onclick = e => { if (e.target === o || e.target.classList.contains('mzx')) o.remove(); }; $('mBox').appendChild(o); return o; }
 function layerCard(z, c){ const h = H(), D = cellD(z, c), d = danger(ratio(h, D)), top = cellOpen(z);
   const ms = MON2[z].map((r, i) => [i, CELL_MIX[c][typeof matTier === 'function' ? matTier(z, i) : i]]).filter(x => x[1] > 0).map(x => x[0]);
-  const what = [c === 0 && z ? '據點、安全點' : '', '採集點', c < 3 ? (c + 1 <= top ? `往下 ${CELL_N[z][c + 1]} 已開` : `往下：還要打倒 ${Math.max(0, cellNeed(z, c) - cellKills(z, c))} 隻`) : (z < 6 ? (gateWon(z) ? '守門已打倒・' : gateOn(z) ? '出口有守門・' : `再打倒 ${Math.max(0, cellNeed(z, 3) - cellKills(z, 3))} 隻出現守門・`) : '') + '精英怪' + (z === 2 ? '、骸骨魔王' : z === 6 ? '、深淵魔王' : '')].filter(Boolean).join('・');
+  const what = [c === 0 && z ? '據點、安全點' : '', '採集點', c < 3 ? (c + 1 <= top ? `往下 ${CELL_N[z][c + 1]} 已開` : `往下：還要打倒 ${Math.max(0, cellNeed(z, c) - cellKills(z, c))} 隻`) : (z < 6 ? (gateWon(z) ? '守門已打倒・' : gateOn(z) ? '守門在這層走動・' : `再打倒 ${Math.max(0, cellNeed(z, 3) - cellKills(z, 3))} 隻出現守門・`) : '') + '精英怪' + (z === 2 ? '、骸骨魔王' : z === 6 ? '、深淵魔王' : '')].filter(Boolean).join('・');
   const nq = (S.offers || []).filter(o => o.z === z).length;
   const o = smallCard(`<b class="f18 mzh">${esc(CELL_N[z][c])}</b><div class="pb ofc mtb"><div><span>難度</span><b>${d.n}（戰力 ${fmt(Math.round(power(h)))}／建議 ${fmt(Math.round(D))}）</b></div><div><span>有什麼</span><b>${what}</b></div><div><span>委託</span><b>${nq ? `${nq} 件在${ZONES[z].n}` : '沒有'}</b></div></div>
     <div class="f14 mu" style="text-align:center">這層的怪</div><div class="mzml">${ms.map(i => { const j = monJ(z, i), n = dexN(z, j); return `<button class="pb ns mzm" data-dm="${j}">${n ? monPic(z, j) : '<b class="f22 mu">？</b>'}<b class="f14">${n ? MON_NAMES[z][j] : '？？？'}</b><small>打倒 ${fmt(n)} 隻</small></button>`; }).join('')}</div>

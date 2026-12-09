@@ -12,6 +12,7 @@ let mons = [];
 const MON_N = 4;
 // v19.64（開發者 15:51「門口到安全點末端的位置不要有怪物」「怪物是站在平面道路上的，會飛的可以稍微騰空」）
 const monLo = z => { const R = ZONES[z].rect; return cellOf(z) === 0 && typeof safeEnd === 'function' ? Math.max(R[0] + 14, safeEnd(z) + 34) : R[0] + 14; };   // v19.84（開發者 12/6「會站在農田上，這是不對的，應該在平地上，農田是給工人進去耕作的」）：怪物離農田（安全點）再遠 34 格，勇者站在怪的左邊打也不會踩進農田
+const G_LAST = {};
 const GATE_K = 2;   // 守門畫大 2 倍（開發者 12/9 說了兩次「要比較大隻」）
 const monGY = z => ZONES[z].rect[3] - 5;   // 怪物腳底＝這層的路面（畫的時候 y＋4）
 const MFLY = new Set(['z0c', 'z2d', 'z3c', 'z5d', 'z6a', 'z6c']);   // 蜜蜂、禿鷹、蝙蝠、冰晶、小惡魔、惡魔之眼：稍微騰空
@@ -758,8 +759,8 @@ function drawThings(now, view){
     ctx.fillStyle = `rgba(242,193,78,${a})`; ctx.beginPath(); ctx.ellipse(e.x + ox, e.y + 4, monHalf(zoneMon(e.z)) + 4, 5, 0, 0, 7); ctx.fill(); drawMonster(ctx, lvType(e.z, 3), e.x + ox, e.y + 4 + hop, 'idle', Math.floor(now / 200) % 4, true, left);
     if (seen && p < 1.8) emoAt('驚訝', e.x + ox, e.y + 4 - monH(zoneMon(e.z)) - 2, now - ELS.t); }
   for (let gz = 0; gz < 6; gz++) { if (!gateOn(gz) || ZONES[gz].map !== view || (ELX && ELX.e.gate && ELX.e.z === gz)) continue;   // v21.04 守門（草圖 12/9）
-    const gx = gateX(gz), gy = monGY(gz), t = lvType(gz, 3), a = .35 + Math.sin(now / 260) * .15, hm = monH(zoneMon(gz));
-    ctx.fillStyle = `rgba(242,193,78,${a})`; ctx.beginPath(); ctx.ellipse(gx, gy + 4, monHalf(t) * GATE_K + 4, 6, 0, 0, 7); ctx.fill(); ctx.save(); ctx.translate(gx, gy + 4); ctx.scale(GATE_K, GATE_K); ctx.translate(-gx, -(gy + 4)); drawMonster(ctx, t, gx, gy + 4, 'idle', Math.floor(now / 200) % 4, true, true); ctx.restore();   /* v21.08（開發者 12/9「守門要比較大隻」）：放大 1.5 倍 */
+    const G = gateMove(gz, (now - (G_LAST[gz] || now)) / 1000, now); G_LAST[gz] = now; const gx = G.x, gy = gateY(gz), t = lvType(gz, 3), a = .35 + Math.sin(now / 260) * .15, hm = monH(zoneMon(gz)), wk = G.tx != null && Math.abs(G.tx - G.x) >= 1;
+    ctx.fillStyle = `rgba(242,193,78,${a})`; ctx.beginPath(); ctx.ellipse(gx, gy + 4, monHalf(t) * GATE_K + 4, 6, 0, 0, 7); ctx.fill(); ctx.save(); ctx.translate(gx, gy + 4); ctx.scale(GATE_K, GATE_K); ctx.translate(-gx, -(gy + 4)); drawMonster(ctx, t, gx, gy + 4, 'idle', Math.floor(now / (wk ? 160 : 200)) % 4, true, G.left); ctx.restore();   /* v21.08（開發者 12/9「守門要比較大隻」）：放大 1.5 倍 */
     const ty = Math.round(gy + 4 - hm * GATE_K - 15); ctx.fillStyle = '#3f2631'; ctx.fillRect(gx - 12, ty, 24, 12); ctx.fillStyle = '#f3cf5a'; ctx.fillRect(gx - 11, ty + 1, 22, 10);
     ctx.fillStyle = '#3f2631'; ctx.font = '10px Cubic11, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('守門', gx, ty + 6.5); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }
   if (ELX && ZONES[ELX.e.z].map === view) { const X = ELX, e = X.e, left = h.x < e.x, d = left ? 1 : -1, fx = hfxOn(h, now, 2); let kind = 'idle', f = Math.floor(now / 200) % 4, dx = 0, a = 1;
@@ -768,7 +769,7 @@ function drawThings(now, view){
       else if (p > .3 && p < .55) { kind = 'hurt'; f = p < .42 ? 1 : 0; dx = d * 2; }
       else if (fx.hurt && p > .65 && p < .9) { kind = 'attack'; f = Math.min(2, Math.floor((p - .65) / .08)); } }
     else if (X.win && X.r >= 3) a = 0;
-    if (a > 0) { ctx.globalAlpha = a; ctx.fillStyle = `rgba(242,193,78,${.3 * a})`; ctx.beginPath(); ctx.ellipse(e.x + dx, e.y + 4, monHalf(zoneMon(e.z)) + 4, 5, 0, 0, 7); ctx.fill(); if (e.mimic) mimicDraw(e, dx, kind, now); else drawMonster(ctx, lvType(e.z, 3), e.x + dx, e.y + 4, kind, f, true, left); ctx.globalAlpha = 1; } }
+    if (a > 0) { ctx.globalAlpha = a; ctx.fillStyle = `rgba(242,193,78,${.3 * a})`; ctx.beginPath(); ctx.ellipse(e.x + dx, e.y + 4, monHalf(zoneMon(e.z)) + 4, 5, 0, 0, 7); ctx.fill(); if (e.mimic) mimicDraw(e, dx, kind, now); else if (e.gate) { ctx.save(); ctx.translate(e.x + dx, e.y + 4); ctx.scale(GATE_K, GATE_K); ctx.translate(-(e.x + dx), -(e.y + 4)); drawMonster(ctx, lvType(e.z, 3), e.x + dx, e.y + 4, kind, f, true, left); ctx.restore(); } else drawMonster(ctx, lvType(e.z, 3), e.x + dx, e.y + 4, kind, f, true, left); ctx.globalAlpha = 1; } }
   if (mt.lost && ZONES[mt.lost.z].map === view) { const l = mt.lost, P = PXP['#b07a4a|lost'] || (PXP['#b07a4a|lost'] = { seed:'px#b07a4a|lost', name:'', sex:'m', age:30, _cloth:'#b07a4a' });   // v18.57：迷路的旅人改成褐色斗篷的 Kenney 小人＋疑惑泡泡（原本藍色方塊）
     const ph = (now / 1000) % 8, k = ph < 3 ? ph / 3 : ph < 4 ? 1 : ph < 7 ? 1 - (ph - 4) / 3 : 0, mv = ph < 3 || (ph >= 4 && ph < 7);   // 左右慢慢走來走去（各 3 秒、停 1 秒）
     drawSprite(ctx, P, Math.round(l.x - 6 + 12 * k), l.y, false, now, { moving:mv, left:ph >= 4 && ph < 8, scale:1, noEmo:true }); emoAt('疑惑', Math.round(l.x - 6 + 12 * k), l.y - 20, now); }
@@ -923,7 +924,7 @@ function mapClick(x, y){
   }
   const mt = S.mt || {};
   if (mt.caravan && Math.hypot(x - CARX, y - 144) < 18) return openCaravan();
-  for (let gz = 0; gz < 6; gz++) if (gateOn(gz) && ZONES[gz].map === view && Math.abs(x - gateX(gz)) < 16 * GATE_K && Math.abs(y - monGY(gz)) < 22 * GATE_K) return gatePop(gz);   /* 守門畫大了，點得到的範圍跟著大 */   // v21.04：點守門
+  for (let gz = 0; gz < 6; gz++) if (gateOn(gz) && ZONES[gz].map === view && Math.abs(x - gateX(gz)) < 16 * GATE_K && y < gateY(gz) + 8 && y > gateY(gz) - 22 * GATE_K) return gatePop(gz);   /* 守門畫大了，點得到的範圍跟著大 */   // v21.04：點守門
   if (mt.elite && ZONES[mt.elite.z].map === view && Math.hypot(x - mt.elite.x, y - mt.elite.y) < 16) return toast(`${ELITE_N[mt.elite.z]}：在${ZONES[mt.elite.z].n}打怪時可能遇上，打贏有大獎，打輸可能重傷`);
   if (mt.lost && ZONES[mt.lost.z].map === view && Math.hypot(x - mt.lost.x, y - mt.lost.y) < 14) return toast(`迷路的旅人：讓${h.name}去${ZONES[mt.lost.z].n}打怪就有機會找到他`);
   if ((mt.chests || []).some(c => ZONES[c.z].map === view && Math.hypot(x - c.x, y - c.y) < 12)) return toast(`寶箱：去那一區打怪時有機會打開`);
