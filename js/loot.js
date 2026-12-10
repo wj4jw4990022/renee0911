@@ -221,7 +221,7 @@ function gearPop(sl){ const h = H(), it = gearOf(h)[sl]; if (!it) return; const 
   const r = $('gpR'); if (r) r.onclick = () => { const p0 = Math.round(power(h)); S.gold += recycleP(it); finAdd('recycle', recycleP(it)); gearOf(h)[sl] = null; closeMission(); renderAll(); save(); const d = Math.round(power(h)) - p0; if (d) pwAnim(p0, d); };
 }
 function fixKey(){ if (!(S.keyBroken > 0) || S.gold < KEY_FIX) return; S.gold -= KEY_FIX; finAdd('smith', -KEY_FIX); S.keyBroken--; S.keys = (S.keys || 0) + 1; renderAll(); }
-function forgeItem(slot){ const h = H(), it = gearOf(h)[slot]; if (!it || (it.f || 0) >= 10) return; const p = forgeP(it), need = forgeNeed(it); if (S.gold < p || forgeLack(need)) return; S.gold -= p; finAdd('smith', -p); need.forEach(x => matTake(x.k, x.n)); it.f = (it.f || 0) + 1;
+function forgeItem(slot){ const h = H(), it = gearOf(h)[slot]; if (!it || (it.f || 0) >= 10) return; const p = forgeP(it), need = forgeNeed(it); if (S.gold < p || forgeLack(need)) return; { const hp = typeof heroPart === 'function' ? heroPart(p) : 0; S.gold -= p - hp; finAdd('smith', -(p - hp)); } need.forEach(x => matTake(x.k, x.n)); it.f = (it.f || 0) + 1;
   if (slot === 'w') h.wf = it.f; if (slot === 'body') h.af = it.f; affAdd('chen', 2); renderAll(); save(); }
 
 // v18.54：勇者自己強化（不用卷軸）。武器優先，再挑強化最少的；錢要夠多才捨得（看人生目標），素材從倉庫拿

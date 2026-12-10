@@ -31,7 +31,7 @@ let SM = { tab:'make', sl:'w', z:null, add:null, fs:'w', scr:0 };
 function smithMake(h){ const z = SM.z, R = rcpOf(SM.sl, z), add = SM.add && haveOf(SM.add) > 0 ? SM.add : null;
   if (R.list.some(x => haveOf(x.k) < x.n) || S.gold < R.gold) return;
   R.list.forEach(x => { if (x.k[0] === 'p' || x.k[0] === 'l') shelf()[x.k] -= x.n; else matTake(x.k, x.n); }); if (add) matTake(add, 1);
-  S.gold -= R.gold; finAdd('smith', -R.gold); const c = wpick(rarOf(SM.sl, z, add)), it = mkItem(h, SM.sl, z, c); SM.add = null;
+  { const hp = typeof heroPart === 'function' ? heroPart(R.gold) : 0; S.gold -= R.gold - hp; finAdd('smith', -(R.gold - hp)); }   /* v21.21（錢-2 ①）：你叫他換，他出三成 */ const c = wpick(rarOf(SM.sl, z, add)), it = mkItem(h, SM.sl, z, c); SM.add = null;
   forgeAnim(h, it, c, z); renderAll(); }
 // ---------- v21.11 打造敲三下（製-3b，開發者 12/9，草圖 L「可以」）：先骰好等級 c，再排三下：成功 +1、沒成功 0、大成功 +2；普通起跳，傳說要 1 下大成功、神話 2 下；點一下跳過 ----------
 function forgeHits(c){ const big = Math.max(0, c - 3), one = c - big * 2, L = [...Array(big).fill(2), ...Array(one).fill(1), ...Array(3 - big - one).fill(0)];
@@ -83,7 +83,7 @@ function forgeAnim(h, it, c, z){ const hits = forgeHits(c), C = ICOL.map(q => q.
 function smithForge(h){ const it = gearOf(h)[SM.fs], t = SM.scr, k = 's' + t; S.mat = S.mat || {}; if (!it || (it.f || 0) >= 10 || (it.su || 0) >= scrSlots(it)) return;
   const need = forgeNeed(it), p = forgeP(it); if (forgeLack(need) || S.gold < p) { toast('材料或錢不夠'); return; }
   if (!(S.mat[k] > 0)) { if (t === 2 || S.gold < p + SCR_PRICE[t]) { toast('倉庫沒有這種卷軸'); return; } S.gold -= SCR_PRICE[t]; finAdd('smith', -SCR_PRICE[t]); S.mat[k] = 1; }
-  S.mat[k]--; if (!(S.mat[k] > 0)) delete S.mat[k]; need.forEach(x => matTake(x.k, x.n)); S.gold -= p; finAdd('smith', -p); it.su = (it.su || 0) + 1;
+  S.mat[k]--; if (!(S.mat[k] > 0)) delete S.mat[k]; need.forEach(x => matTake(x.k, x.n)); { const hp = typeof heroPart === 'function' ? heroPart(p) : 0; S.gold -= p - hp; finAdd('smith', -(p - hp)); } it.su = (it.su || 0) + 1;
   S.smUp = (S.smUp || 0) + 1; const ok = chance(SCR_P[t] + (typeof stT === 'function' && stT('vil', 1) ? .1 : 0));   // v21.20：強化次數（故事線開頭）、閉眼劍柄平安版 if (ok) { it.f = (it.f || 0) + 1; it.sc = (it.sc || 0) + SCR_V[t]; adj('mood', 2); }
   toast(ok ? `成功！${itemName(h, it)}` : '沒成功，卷軸用掉了（裝備沒事）'); renderAll(); save(); }
 // ---------- 鐵匠頁（K4-4d 甲）、加工頁（K4-4e 甲） ----------

@@ -355,6 +355,7 @@ function postStay(h){ const z = h.zone, [x, y] = campPos(z); h.act = 'post'; h.p
 function postStall(h){ const z = postZ(h); if (!z) return; let n = 0, g = 0;
   const buy = (f, want, pr) => { pr = Math.round(pr * 1.2); while ((h[f] || 0) < want && h.wallet >= pr * 1.5) { h.wallet -= pr; h[f] = (h[f] || 0) + 1; n++; g += pr; } };
   buy('pots', 3, potP()); buy('staPots', 2, staPotP()); if (typeof skMinCost !== 'function' || skMinCost(h)) buy('mpPots', 1, mpPotP());
+  if (n && typeof wlAdd === 'function') wlAdd(h, 'pot', -g, `${n} 瓶（據點）`);
   if (n) { ev('', '據點', `${h.name}在${OUTPOST_N[z]}的小攤補了 ${n} 瓶藥水（${fmt(g)} 金，比村子貴兩成）`); } }
 // ---------- v21.05 野外過夜（開發者 12/9「如果勇者可以不用每天都回家呢？」→ 野-1～野-5 都選定） ----------
 // 野-1 甲：打怪收工可以在那層繩子旁紮營，隔天醒來直接打；野-2 甲：他看個性、體力、心情、傷自己決定，你傳「叫他早點休息」叫他回來（照不照做看信任）

@@ -2568,3 +2568,26 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .clch i.on { background:#f8c844; }
 #app .stall { display:block; width:100%; margin:6px 0 0; padding:8px; font-size:14px; }
 #app .qbox .qbst { display:inline-flex; align-items:center; gap:3px; vertical-align:middle; }
+/* v21.21 帳目表（勇者帳本、事務所月報共用；開發者 12/10「排版要更清晰一點，像帳目表」） */
+.lgw { padding:8px 10px; margin-bottom:8px; }
+.lgt { font-size:14px; }
+.lgt h4 { margin:0 0 4px; font-size:14px; font-weight:normal; color:#8a5a3c; display:flex; justify-content:space-between; align-items:center; }
+.lgt table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+.lgt th { font-size:13px; color:#8a5a3c; font-weight:normal; text-align:right; padding:3px 6px; border-bottom:3px solid #3f2631; }
+.lgt th:first-child { text-align:left; }
+.lgt td { padding:5px 6px; border-bottom:1px solid #e2d2aa; text-align:right; white-space:nowrap; }
+.lgt td:first-child { text-align:left; white-space:normal; }
+.lgt td small { color:#8a5a3c; font-size:12px; }
+.lgt tr:nth-child(even) td { background:#fbf3dc; }
+.lgt .in { color:#3e8948; } .lgt .out { color:#b03a2e; }
+.lgt tr.sum td { border-top:3px solid #3f2631; border-bottom:0; background:#fff6c8; font-weight:bold; }
+.lgt tr.end td { border-top:3px double #3f2631; border-bottom:0; background:#fff; font-weight:bold; font-size:16px; }
+.lgt .t2 td:first-child { white-space:nowrap; width:5em; color:#8a5a3c; } .lgt .t2 td:nth-child(2) { text-align:left; }
+.lgt .lbar { height:10px; border:2px solid #3f2631; border-radius:4px; background:#fff; overflow:hidden; width:60px; display:inline-block; vertical-align:middle; margin-right:6px; } .lgt .lbar i { display:block; height:100%; background:#f2c14e; }
+.lgt .zz { display:inline-flex; gap:2px; vertical-align:middle; } .lgt .zz i { width:10px; height:8px; border:2px solid #3f2631; background:#fff; border-radius:2px; } .lgt .zz i.on { background:#3e8948; }
+.lgt .lgb { padding:2px 8px; border:3px solid #3f2631; border-radius:6px; background:#fff6c8; font-weight:bold; font-size:13px; color:#3f2631; font-family:inherit; }
+.lgt tr.cur td { background:#fff6c8 !important; } .lgt tr.pk { cursor:pointer; }
+.lgt .tag { font-size:11px; padding:1px 5px; border-radius:4px; background:#3e8948; color:#fff; margin-left:4px; }
+.lgtab { display:flex; gap:8px; margin-bottom:8px; } .lgtab button { flex:1; padding:4px; font-size:14px; font-family:inherit; } .lgtab button.on { background:#fff6c8; font-weight:bold; }
+.lgp { font-size:13px; text-align:center; }
+.hfwl { border:0; background:none; font-family:inherit; cursor:pointer; padding:0; color:inherit; }

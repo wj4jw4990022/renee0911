@@ -177,13 +177,14 @@ function earn(g, src){
   const h = H(); g *= (CLS[h.cls].gold || 1) * (1 + ch(h, 'gold'));
   const cut = src === 'hunt' ? 0 : src === 'self' ? 35 : src === 'board' ? 50 : src === 'biz' ? 70 : S.cut;   // v19.8（G2、F3）：打怪的錢全歸勇者；他自己接的事務所三成五、你幫他接的五五、你跑業務找來的七成
   const mine = Math.round(g * cut / 100), his = Math.round(g) - mine;
-  S.gold += mine; finAdd('cut', mine); h.wallet += his; h.earnToday = (h.earnToday || 0) + g;
+  S.gold += mine; finAdd('cut', mine); h.wallet += his; if (typeof wlAdd === 'function') wlAdd(h, src === 'hunt' ? 'hunt' : 'case', his); h.earnToday = (h.earnToday || 0) + g;
   return mine;
 }
 
 // ================= 每天開始：勇者決定今天做什麼 =================
 function dayStart(){
   const h = H();
+  if (typeof wlClose === 'function') wlClose(h);   // v21.21：勇者帳本換月
   if (S.cutNext != null) { const old = S.cut, v = S.cutNext; S.cutNext = null; if (v !== old) { S.cut = v; adj('trust', v > old ? -(v - old) * .4 : (old - v) * .3); if (!offline) sys(`抽成從 ${old}% 改成 ${v}%`); } }   // v17.96：抽成下個月才生效
   h.target = null; h.flash = 0; travelMonthly(h);   // v17.12
   if (h.trust > 40 && !['dead', 'retired', 'left'].includes(h.act)) adj('trust', -2);
@@ -1095,7 +1096,7 @@ function resolveAg(){
   if (o.ug || !(o.z >= 0)) { h.x = GX; h.y = GY; } else if (offline) { h.x = ZONES[o.z].rect[0] + 10; h.y = ZONES[o.z].rect[1] + 10; } h.leg = null; h.tx = GX; h.ty = GY;   // v18.10：地下委託、村子裡的工作收工就在村子（原本地下委託被移到野外、半夜坐驛馬車回來）
   if (o.ug) { if (!h.ugTalk && typeof bigQueue === 'function' && (hx(h, 'H') >= .45 || chance(.5))) { h.ugTalk = 1; bigQueue(16, { force:1 }); }   // v19.15：他發現你接了地下委託
     resolveUg(h, o); if (o.last) { S.underworld = 0; S.ugSkip = 0; S.quitAfter = 0; S.agTasks = S.agTasks.filter(t => !t.ug); ev('good', '抽身', '最後一件事辦完了，地下商會放你走了'); } if (h.act !== 'dying' && h.bedDays <= 0 && !h.jailed) setAct('rest'); return; }
-  const pay = () => { const his = Math.round(o.gold * o.share); S.gold += o.gold - his; finAdd('ag', o.gold - his); h.wallet += his; addFame(o.fame); S.agDone = (S.agDone || 0) + 1; yr().ag++; };
+  const pay = () => { const his = Math.round(o.gold * o.share); S.gold += o.gold - his; finAdd('ag', o.gold - his); h.wallet += his; if (typeof wlAdd === 'function') wlAdd(h, 'case', his); addFame(o.fame); S.agDone = (S.agDone || 0) + 1; yr().ag++; };
   if (o.ag === 'endorse' || o.ag === 'variety' || o.ag === 'meet') {
     pay(); yr().show++; if (S.contract) S.contract.done++; const like = o.ag === 'endorse' ? .6 - dw(h, 'independence') * .5 + dw(h, 'status') * .3 : hx(h, 'X') - .3 + dw(h, 'status') * .3 + dw(h, 'acceptance') * .2;
     adj('mood', like > .3 ? 8 : -10); adj('stress', like > .3 ? -2 : 8);
@@ -1338,7 +1339,7 @@ function dayEnd(){
   if (h.sta < 20) adj('mood', -4);
   if (h.stress > 70) adj('mood', -4);
   // 生活費
-  if (!['mission', 'gone', 'private', 'visit', 'camp'].includes(was)) { const c = Math.max(3, 6 + Math.floor(h.lv / 5) * 2 + (h.child ? 5 : 0) - (h.house ? 3 : 0)); if (h.wallet >= c) h.wallet -= c; else { h.wallet = 0; adj('sta', -10); adj('mood', -6); if (!offline && chance(.3)) say('沒錢住旅館……今晚只好睡馬廄'); } }
+  if (typeof rentPay === 'function') rentPay(h);   // v21.21（錢-2 ④）：每天的生活費改成每月付房租，住處能挑
   if (h.payback && h.wallet > 30) { const p = Math.min(h.payback, Math.round(h.wallet * .5)); h.wallet -= p; S.gold += p; h.payback -= p; }
   // 健康
   { const hr = hasP(h, 'side') ? .5 : 1; if (h.bedDays > 0 || was === 'rest') h.health = clamp(h.health + 4 * hr, 0, 100); else h.health = clamp(h.health + hr, 0, 100); }
@@ -2118,10 +2119,12 @@ function chatter(){
 
 // ================= v4：勇者自己的錢 =================
 function saveTarget(h){
-  if (h.goal === 'etf' && !h.house) return { k:'house', n:'房子頭期款', t:2500 + h.lv * 60 };
-  if (h.partner && !h.married && h.goal !== 'seiko') return { k:'wedding', n:'婚禮基金', t:600 + h.lv * 20 };
-  if (h.married && !h.child && !h.readyKid && h.kidWish === 'want') return { k:'child', n:'育兒基金', t:1000 + h.lv * 30 };
-  if (h.goal === 'etf') return { k:'retire', n:'退休金', t:Math.round((3000 + h.lv * 150) * (h.richMul || 1)) };
+  // v21.21（錢-2 ⑧）：存大錢金額調高、不只存錢型的人會想買房子
+  if (h.goal === 'etf' && !h.house) return { k:'house', n:'買房子', t:5000 + h.lv * 100 };
+  if (h.partner && !h.married && h.goal !== 'seiko') return { k:'wedding', n:'婚禮基金', t:1000 + h.lv * 40 };
+  if (h.married && !h.child && !h.readyKid && h.kidWish === 'want') return { k:'child', n:'育兒基金', t:1800 + h.lv * 50 };
+  if (!h.house && h.lv >= 10 && h.goal !== 'seiko' && (h.married || dw(h, 'family') || dw(h, 'saving'))) return { k:'house', n:'買房子', t:5000 + h.lv * 100 };
+  if (h.goal === 'etf') return { k:'retire', n:'退休金', t:Math.round((5000 + h.lv * 250) * (h.richMul || 1)) };
   return dreamOf(h);
 }
 // v17.97：人生大事——錢包存夠了，勇者自己去完成的夢想（一個做完換下一個）
@@ -2142,9 +2145,9 @@ const DREAMS = [
     done(h){ repAdd(5, `${h.name}資助孤兒院`); infamyAdd(-10, '資助孤兒院'); adj('mood', 15); adj('stress', -10); say('院長說孩子們都在畫我的樣子。'); } },
 ];
 function dreamOf(h){
-  if (h.lv < 15 || h.wallet < 1500) return null;
+  if (h.lv < 15 || h.wallet < 2500) return null;
   const d = DREAMS.find(x => !(h.dreams || []).includes(x.k) && x.ok(h)); if (!d) return null;
-  return { k:'dream', dk:d.k, n:d.n, t:d.t(h), dream:1 }; }
+  return { k:'dream', dk:d.k, n:d.n, t:Math.round(d.t(h) * 1.5), dream:1 }; }
 const WHY = h => ({ seiko:'人生苦短，對自己好一點', etf:'雖然很心痛', slash:'接私活也需要好裝備', cert:'這樣就能接更危險、更賺的委託', health:'安全第一', filial:'寄完家裡的錢，這是剩下的', shop:'這算是開店前的練習' })[h.goal] || '';
 // 鐵匠報價：老陳越貪心、你們看起來越好坑、他今天心情越差，價錢越高；交情好會打折
 function quote(base, who){
@@ -2180,13 +2183,15 @@ function heroShop(){
     buy('pots', W[0], potP(), e ? 3 : 1.5);
     buy('staPots', W[1], staPotP(), e ? 3 : 2);
     if (typeof skMinCost !== 'function' || skMinCost(h)) buy('mpPots', W[2], mpPotP(), e ? 4 : 3);
+    if (potN && typeof wlAdd === 'function') wlAdd(h, 'pot', -potG, `${potN} 瓶`);
     if (potN) { const hb = h.buys = h.buys || []; hb.push({ d:S.day, t:`買了 ${potN} 瓶藥水（${fmt(potG)} 金）`, k:'自己買藥' }); if (hb.length > 30) hb.shift(); } }   // 沒有要魔力的技能就不買魔力藥水
   const docC = 80 + h.lv * 20;
   if (h.health < (h.goal === 'health' ? 75 : 45) && h.wallet >= docC * (h.goal === 'etf' ? 2 : 1)) { h.wallet -= docC; h.health = clamp(h.health + 35, 0, 100); if (h.bedDays > 0) h.bedDays--; ev('warn', '自己看病', `${h.name}自己掏錢去看了醫生（${fmt(docC)} 金）`); if (h.goal === 'health') clue('身體一點小狀況就去看醫生'); }
   // v18.6：裝備只從寶箱開，勇者不會自己買裝備
   // v18.54（12/2 開發者「勇者也會自己強化裝備，但不使用強化卷」）：每個月最多強化一級，用自己的錢＋倉庫的素材，只到鐵匠強化（不用卷軸）
-  if (typeof heroForge === 'function') heroForge(h, spare, offline);
-  if (typeof heroCraft === 'function') try { heroCraft(h); } catch (e) { console.error(e); }   // v19.6：勇者月底自己做裝備
+  // v21.21（錢-2 ①、錢-3-1）：他想換裝備、強化時先開口，他出七成、事務所出三成；錢不夠問你要不要幫忙
+  if (typeof heroGear === 'function') try { heroGear(h, spare); } catch (e) { console.error(e); }
+  if (typeof hobBuy === 'function' && hobBuy(h, spare)) return;   // v21.21（錢-2 ⑥）：嗜好   // v19.6：勇者月底自己做裝備
   // 證照進修：自費進修
   const coachC = 150 + h.lv * 40;
   if (h.goal === 'cert' && spare() >= coachC * 1.3 && h.sta > 60 && ['idle', 'rest', 'home'].includes(h.act) && !h.trainDays && chance(.12)) {
@@ -2212,6 +2217,7 @@ function heroShop(){
 }
 function reachTarget(t){
   const h = H();
+  if (typeof wlAdd === 'function') wlAdd(h, 'big', -(t.k === 'wedding' ? Math.round(t.t * .8) : t.k === 'child' ? Math.round(t.t * .6) : t.k === 'retire' ? 0 : t.t), t.n);
   if (t.k === 'dream') { const d = DREAMS.find(x => x.k === t.dk); if (!d) return; h.wallet -= t.t; (h.dreams = h.dreams || []).push(d.k);
     ev('good', '人生大事', `${h.name}用自己存的 ${fmt(t.t)} 金，完成了心願：${d.n}`); logLife(`用自己的積蓄${d.n}`); d.done(h); return; }
   if (t.k === 'house') {

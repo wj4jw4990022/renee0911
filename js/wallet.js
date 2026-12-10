@@ -1,0 +1,149 @@
+// v21.21 勇者自己的錢（規格樹 G4 錢-1～錢-4，開發者 12/10）
+// 錢-1 甲：工作要用的事務所出、他自己的他出；錢-2：換裝備強化兩邊分、自己的藥水、房租住處、嗜好、存大錢
+// 錢-3 全甲：錢不夠來問你、你叫他換看個性、付不出房租搬便宜的；錢-4 甲：錢包點進去「他的帳本」（帳目表）
+
+// ---------- 住處 ----------
+const HOMES = [
+  { k:'stable', n:'馬廄', p:0, z:1, d:'睡不好，心情會掉', sta:-10, mood:-6, str:3 },
+  { k:'dorm', n:'旅館・大通鋪', p:50, z:2, d:'吵，偶爾睡不好', sta:-3, mood:-1, str:1 },
+  { k:'single', n:'旅館・單人房', p:120, z:3, d:'一般', sta:0, mood:0, str:0 },
+  { k:'cottage', n:'租一間小屋', p:260, z:4, d:'安靜，體力回得多', sta:5, mood:2, str:-2 },
+  { k:'own', n:'自己的房子', p:0, z:5, d:'最好睡，不用房租', sta:8, mood:3, str:-3 },
+];
+const homeK = h => h.house ? 'own' : (h.home || 'single');
+const homeOf = h => HOMES.find(x => x.k === homeK(h)) || HOMES[2];
+const homeI = k => HOMES.findIndex(x => x.k === k);
+// 他自己想住哪：存錢的住便宜、愛享受的住好
+function homeWant(h){ if (h.house) return 'own';
+  if (h.goal === 'etf' || h.goal === 'filial') return 'dorm';
+  if ((h.goal === 'seiko' || h.trait === 'proud') && (h.wallet || 0) >= 260 * 4) return 'cottage';
+  return 'single'; }
+function homeMove(h, k, why){ const a = homeOf(h), b = HOMES[homeI(k)]; if (!b || a.k === b.k) return; h.home = k;
+  ev(homeI(k) < homeI(a.k) ? 'warn' : 'good', '搬家', `${h.name}從${a.n}搬到${b.n}${why ? '（' + why + '）' : ''}`); }
+// 每月底付房租（取代原本每天扣的生活費）
+function rentPay(h){
+  const L = homeOf(h);
+  if (L.p > 0) {
+    if ((h.wallet || 0) >= L.p) { h.wallet -= L.p; wlAdd(h, 'rent', -L.p, L.n); }
+    else {   // 錢-3-3 甲：付不出來就搬到付得起的地方，最差馬廄；傳訊息給你，可以補貼
+      const to = HOMES.slice(0, homeI(L.k)).reverse().find(x => x.p <= (h.wallet || 0)) || HOMES[0];
+      if (to.p) { h.wallet -= to.p; wlAdd(h, 'rent', -to.p, to.n); }
+      homeMove(h, to.k, '付不出房租');
+      if (!offline) ask('rentHelp', `這個月房租付不出來……我先搬去${to.n}了`, [`我幫你付（${fmt(L.p)} 金）`, '搬就搬吧', '省一點用'], { from:L.k, p:L.p }, 1);
+    }
+  } else if (!h.house) wlNote(h, 'rent', L.n);
+  const N = homeOf(h); adj('sta', N.sta); adj('mood', N.mood); adj('stress', N.str);
+  if (N.k === 'stable' && !offline && chance(.3)) say('今晚又睡馬廄……全身都是稻草');
+  // 錢夠了、想住好一點就自己搬（一個月最多搬一次）
+  const w = homeWant(h), wi = homeI(w), ci = homeI(N.k);
+  if (!h.house && wi !== ci && chance(.3)) { const t = HOMES[wi]; if (wi < ci || (h.wallet || 0) >= t.p * 3) homeMove(h, w, wi < ci ? '想省錢' : '住好一點'); }
+}
+// 你在「換住處」建議他搬：照不照做看信任
+function homeAdvise(k){ const h = H(), t = HOMES[homeI(k)]; if (!t || t.k === 'own' || t.k === homeK(h)) return;
+  if (h.house) { toast(`${h.name}已經有自己的房子了`); return; }
+  if (t.p * 2 > (h.wallet || 0)) { say(`${t.n}一個月 ${t.p}……我現在住不起啦`); closeMission(); return; }
+  const ok = chance(clamp((h.trust || 0) / 100 + (homeI(k) > homeI(homeK(h)) ? .2 : -.1), .1, .95));
+  if (ok) { homeMove(h, k, '聽你的建議'); adj('trust', 1); say(pickS(['好，聽老闆的', '那就搬吧'])); }
+  else say(pickS(['我住這裡就好啦', '……我再想想', '搬家很麻煩欸']));
+  closeMission(); renderAll(); save(); }
+
+// ---------- 嗜好 ----------
+const HOBBY = { sword:['收集刀劍', '把', 120], novel:['冒險小說', '本', 30], fish:['釣具', '組', 60], cloth:['漂亮衣服', '件', 80],
+  wine:['好酒', '瓶', 50], plant:['盆栽', '盆', 25], lute:['樂器', '把', 150], charm:['護身符', '個', 40] };
+const HOB_T = { brave:['sword', 'wine'], careful:['charm', 'plant'], proud:['cloth', 'sword'], rash:['wine', 'fish'], hot:['wine', 'sword'], calm:['fish', 'novel'], curious:['novel', 'lute'], loyal:['plant', 'charm'] };
+function hobOf(h){ if (!h.hob) { const L = HOB_T[h.trait] || ['novel', 'fish']; h.hob = { [L[0]]:0 }; if (chance(.6)) h.hob[L[1]] = 0; } return h.hob; }
+function hobBuy(h, spare){ const o = hobOf(h), ks = Object.keys(o); if (!ks.length) return false;
+  if (!chance(h.goal === 'seiko' ? .5 : h.goal === 'etf' ? .1 : .3)) return false;
+  const k = pick(ks), [n, u, p0] = HOBBY[k], p = Math.round(p0 * (1 + h.lv / 20)); if (spare() < p * 2) return false;
+  h.wallet -= p; o[k]++; wlAdd(h, 'hobby', -p, `${n}×1`); adj('mood', 3); adj('stress', -3);
+  const hb = h.buys = h.buys || []; hb.push({ d:S.day, t:`買了${n}（${fmt(p)} 金），現在有 ${o[k]} ${u}`, k:'嗜好' }); if (hb.length > 30) hb.shift();
+  if (!offline && chance(.4)) say(pickS([`又買了${n}，不要笑我`, `${n}多一${u}了！`, `看到${n}就忍不住`])); return true; }
+
+// ---------- 換裝備、強化：他想換時開口（錢-2 ①、錢-3-1） ----------
+const GEAR_HIS = .7, GEAR_YOU = .3;
+function gearWantOf(h, spare, m){ const g = gearOf(h), sm = typeof npc === 'function' ? npc('chen') : null; if (sm && !sm.alive) return null;
+  // 先看能不能做一件新的（原本 heroCraft）
+  for (let z = Math.min(6, topZ()); z >= 0; z--) { if (h.lv < ZLV[z]) continue;
+    for (const sl of CRAFT_SLOTS.filter(s => s !== 'sub' || subOf(h))) { const cur = g[sl]; if (cur && cur.z >= z) continue; const R = rcpOf(sl, z);
+      if (R.list.every(x => haveOf(x.k) >= x.n)) return { t:'craft', sl, z, p:R.gold, n:`做一件新的${SLOT_N[sl] || '裝備'}` }; } }
+  // 再看強化（原本 heroForge）
+  const L = ['w', 'body', 'head', 'hand', 'foot', 'acc', 'acc2', 'sub'].filter(sl => g[sl] && (g[sl].f || 0) < 10)
+    .sort((a, b) => (g[a].f || 0) + (a === 'w' ? -.5 : 0) - ((g[b].f || 0) + (b === 'w' ? -.5 : 0)));
+  for (const sl of L) { const it = g[sl]; if (forgeLack(forgeNeed(it))) continue; return { t:'forge', sl, p:forgeP(it), n:`把${itemName(h, it)}再強化一級` }; }
+  return null; }
+function gearDo(h, w, his, you){ const g = gearOf(h);
+  if (w.t === 'craft') { const R = rcpOf(w.sl, w.z); if (!R.list.every(x => haveOf(x.k) >= x.n)) return false;
+    R.list.forEach(x => { if (x.k[0] === 'p' || x.k[0] === 'l') shelf()[x.k] -= x.n; else matTake(x.k, x.n); });
+    const c = wpick(RAR.none), it = mkItem(h, w.sl, w.z, c); equipItem(h, it, w.sl === 'acc' ? slotFor(h, it) : w.sl);
+    ev('good', '打造', `${h.name}在鐵匠鋪做了一件（${ICOL[c].n}）的${itemName(h, it)}${you ? `（事務所出 ${fmt(you)}）` : ''}`); }
+  else { const it = g[w.sl]; if (!it || (it.f || 0) >= 10 || forgeLack(forgeNeed(it))) return false;
+    forgeNeed(it).forEach(x => matTake(x.k, x.n)); it.f = (it.f || 0) + 1; if (w.sl === 'w') h.wf = it.f; if (w.sl === 'body') h.af = it.f; affAdd('chen', 1);
+    ev('good', '強化', `${h.name}把${itemName(h, it)}強化到 +${it.f}${you ? `（事務所出 ${fmt(you)}）` : '（自己出的錢）'}`); }
+  if (his) { h.wallet -= his; wlAdd(h, 'gear', -his, w.t === 'craft' ? '做新裝備' : '強化'); }
+  if (you) { S.gold -= you; finAdd('smith', -you); }
+  return true; }
+function heroGear(h, spare){ if (h.gw && h.gw > S.day) return;   // 問過了，等這一題結束
+  const m = { cert:1.5, slash:1.5, health:2, filial:2.5, seiko:3, etf:4, shop:3 }[h.goal] || 2;
+  const w = gearWantOf(h, spare, m); if (!w) return; const his = Math.round(w.p * GEAR_HIS), you = w.p - his;
+  if (offline) { if (spare() >= w.p * m) gearDo(h, w, w.p, 0); return; }   // 你不在：照舊自己全出
+  if (spare() >= his * m) { h.gw = S.day + 2; ask('gearw', `老闆，我想${w.n}，要 ${fmt(w.p)} 金。我出七成，剩下 ${fmt(you)} 事務所可以幫忙嗎？`, ['好，三成事務所出', '你自己全出', '先不要換'], { w, his, you }); }
+  else if ((h.wallet || 0) >= w.p * .2 && chance(.15)) { h.gw = S.day + 2; ask('gearw2', `我想${w.n}，要 ${fmt(w.p)} 金……可是我的錢不夠`, [`事務所幫你出（${fmt(w.p)} 金）`, '先借你，之後從報酬扣', '再存一陣子'], { w }); }
+}
+QH.gearw = function(i, d){ const h = H(); h.gw = 0;
+  if (i === 0) { if (S.gold < d.you) { say('……事務所也沒錢了啊，那我再等等'); return; } if (gearDo(h, d.w, Math.min(d.his, h.wallet || 0), d.you)) { adj('trust', 1); say(pickS(['謝謝老闆！', '有你出一點，我輕鬆多了'])); } }
+  else if (i === 1) { if ((h.wallet || 0) >= d.w.p && gearDo(h, d.w, d.w.p, 0)) { adj('mood', -3); say('……好吧，我自己出'); } else { adj('mood', -5); say('那我先不換了'); } }
+  else if (i === 2) { adj('mood', -3); say('好吧，先不換'); }
+  else if ((h.wallet || 0) >= d.w.p) gearDo(h, d.w, d.w.p, 0);   // 你沒回：錢夠就自己全出
+};
+QH.gearw2 = function(i, d){ const h = H(); h.gw = 0; const p = d.w.p;
+  if (i === 0) { if (S.gold < p) { say('事務所也沒錢……那我再存存看'); return; } if (gearDo(h, d.w, 0, p)) { adj('trust', 3); adj('mood', 4); say(pickS(['老闆你最好了！', '我會好好用的！'])); } }
+  else if (i === 1) { if (S.gold < p) { say('事務所也沒錢……那我再存存看'); return; } if (gearDo(h, d.w, 0, p)) { const debt = Math.round(p * GEAR_HIS); h.payback = (h.payback || 0) + debt; adj('trust', 1); say(`好，我之後從報酬慢慢還你 ${fmt(debt)}`); } }
+  else if (i === 2) { adj('mood', -3); say('嗯……我再存一陣子'); }
+};
+QH.rentHelp = function(i, d){ const h = H();
+  if (i === 0) { if (S.gold < d.p) { say('事務所也沒錢了啊……沒關係'); return; } S.gold -= d.p; finAdd('other', -d.p); h.home = d.from; adj('trust', 3); adj('mood', 5); say('謝謝老闆……下個月我會付得出來的'); }
+  else if (i === 2) { adj('mood', -2); }
+};
+// 你叫他換（鐵匠頁你按的）：他出三成；小氣、愛存錢或沒錢的不出（錢-3-2 甲）
+function heroPart(total){ const h = H(); if (!h || !total) return 0; const sh = Math.round(total * GEAR_YOU);
+  const stingy = h.goal === 'etf' || h.goal === 'filial';
+  if (stingy || (h.wallet || 0) < sh) { if (!offline && chance(.5)) say(stingy ? '是你叫我換的，錢你出吧' : '我現在沒錢……這次先算你的'); return 0; }
+  h.wallet -= sh; wlAdd(h, 'gear', -sh, '你叫他換的・他出三成'); if (chance(.5)) adj('mood', -1); return sh; }
+
+// ---------- 帳本（錢-4 甲） ----------
+const WL_N = { hunt:'打怪撿的錢', case:'委託分成', rent:'房租', gear:'裝備、強化', pot:'藥水', hobby:'嗜好', big:'人生大事', other:'其他' };
+const WL_ORD = ['hunt', 'case', 'other', 'rent', 'gear', 'pot', 'hobby', 'big'];
+function wlS(h){ if (!h.wl || h.wl.d !== S.day) { h.wl = { d:S.day, s:Math.round(h.wallet || 0), r:{}, n:{} }; } return h.wl; }
+function wlAdd(h, k, v, note){ if (!h || !v) return; const w = wlS(h); w.r[k] = (w.r[k] || 0) + Math.round(v); if (note) w.n[k] = note; }
+function wlNote(h, k, note){ const w = wlS(h); w.n[k] = note; if (!(k in w.r)) w.r[k] = 0; }
+function wlClose(h){ if (!h || !h.wl) return; h.wlP = { ...h.wl, e:Math.round(h.wallet || 0) }; h.wl = null; wlS(h); }
+// 一個月的列：記到的照分類，對不上的差額算「其他」（吃喝、坐車、送禮、撿到的…）
+function wlRows(w, e){ const r = { ...w.r }, sum = Object.values(r).reduce((a, v) => a + v, 0), o = Math.round(e - w.s - sum); if (o) r.other = (r.other || 0) + o;
+  return WL_ORD.filter(k => k in r && (r[k] || k === 'rent')).map(k => [WL_N[k], k === 'other' ? (r[k] > 0 ? '撿到的、別人給的…' : '吃喝、坐車、送禮…') : (w.n[k] || ''), r[k]]); }
+// 帳目表（勇者帳本、事務所月報共用）
+function lgTable(t, s, rows, e, endN){ const I = rows.filter(r => r[2] > 0).reduce((a, r) => a + r[2], 0), O = rows.filter(r => r[2] < 0).reduce((a, r) => a + r[2], 0);
+  return `<div class="lgt"><h4><span>${t}</span><span>月初有 ${gIC(fmt(Math.round(s)))}</span></h4><table><tr><th>項目</th><th>進來</th><th>出去</th></tr>
+    ${rows.map(([n, d, v]) => `<tr><td>${n}${d ? ` <small>${esc(d)}</small>` : ''}</td><td class="in">${v > 0 ? '+' + fmt(Math.round(v)) : ''}</td><td class="out">${v < 0 ? fmt(Math.round(v)) : v === 0 ? '<small>0</small>' : ''}</td></tr>`).join('') || '<tr><td colspan="3" class="mu">還沒有</td></tr>'}
+    <tr class="sum"><td>合計</td><td class="in">+${fmt(Math.round(I))}</td><td class="out">${fmt(Math.round(O))}</td></tr>
+    <tr class="end"><td>${endN || '月底剩'}</td><td colspan="2">${gIC(fmt(Math.round(e)))}</td></tr></table></div>`; }
+const MONTH_T = m => `${['冬', '冬', '春', '春', '春', '夏', '夏', '夏', '秋', '秋', '秋', '冬'][m]} ${m + 1} 月`;
+let WL_TAB = 0;
+function wlView(h){ const cur = WL_TAB === 0 || !h.wlP, w = cur ? wlS(h) : h.wlP, e = cur ? (h.wallet || 0) : w.e;
+  const L = homeOf(h), tg = typeof saveTarget === 'function' ? saveTarget(h) : null, o = hobOf(h), hk = Object.keys(o);
+  const Z = z => `<span class="zz">${[0, 1, 2, 3, 4].map(i => `<i class="${i < z ? 'on' : ''}"></i>`).join('')}</span>`;
+  const tabs = `<div class="lgtab"><button class="pb ns${cur ? ' on' : ''}" data-wl="t0">這個月</button><button class="pb ns${!cur ? ' on' : ''}" data-wl="t1" ${h.wlP ? '' : 'disabled'}>上個月</button></div>`;
+  return `${tabs}<div class="pb ns ofc mnc0 lgw">${lgTable(`${MONTH_T(w.d % 12)}的帳`, w.s, wlRows(w, e), e, cur ? '現在有' : '月底剩')}</div>
+  <div class="pb ns ofc mnc0 lgw"><div class="lgt"><table class="t2"><tr><th colspan="3">他的生活</th></tr>
+    <tr><td>住的地方</td><td>${L.n} ${Z(L.z)}</td><td>${h.house ? '' : '<button class="lgb" data-wl="home">換 ›</button>'}</td></tr>
+    <tr><td>在存的錢</td><td>${tg ? `<span class="lbar"><i style="width:${Math.min(100, (h.wallet || 0) / tg.t * 100)}%"></i></span>${esc(tg.n)}` : '<small>沒有在存</small>'}</td><td>${tg ? `${gIC(fmt(Math.min(h.wallet || 0, tg.t)))}<small> / ${fmt(tg.t)}</small>` : ''}</td></tr>
+    ${hk.map((k, i) => `<tr><td>${i ? '' : '嗜好'}</td><td>${HOBBY[k][0]}</td><td>${o[k]} ${HOBBY[k][1]}</td></tr>`).join('')}
+  </table></div></div>`; }
+function wlPop(){ const h = H(); if (!h) return; openPop(wlView(h), `${h.name}的帳本`, '金幣'); const ok = $('popOk'); if (ok) ok.remove();
+  $('mBox').querySelectorAll('[data-wl]').forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.wl;
+    if (k === 't0' || k === 't1') { WL_TAB = k === 't1' ? 1 : 0; wlPop(); } else if (k === 'home') homePop(); }); }
+function homePop(){ const h = H(), cur = homeK(h), Z = z => `<span class="zz">${[0, 1, 2, 3, 4].map(i => `<i class="${i < z ? 'on' : ''}"></i>`).join('')}</span>`;
+  openPop(`<div class="pb ns ofc mnc0 lgw"><div class="lgt"><table class="t3"><tr><th>住處</th><th>睡得</th><th>每月</th></tr>
+    ${HOMES.map(x => `<tr class="${x.k === cur ? 'cur' : ''}${x.k !== 'own' && x.k !== cur && !h.house ? ' pk' : ''}" data-hm="${x.k}"><td><b>${x.n}</b>${x.k === cur ? '<span class="tag">現在</span>' : ''}<br><small>${x.d}</small></td><td>${Z(x.z)}</td><td>${x.k === 'own' ? (h.house ? '' : '<small>先存錢買</small>') : x.p ? gIC(x.p) : '不用錢'}</td></tr>`).join('')}
+  </table></div></div><p class="mu lgp">住越好，體力回得越多、心情好一點。他自己挑；點一個可以建議他搬（聽不聽看信任）</p>`, '換住處', '休息');
+  const ok = $('popOk'); if (ok) ok.remove();
+  $('mBox').querySelectorAll('tr.pk').forEach(r => r.onclick = e => { e.stopPropagation(); homeAdvise(r.dataset.hm); }); }
