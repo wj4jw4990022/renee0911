@@ -20,6 +20,11 @@ const RAR = { none:[.55, .3, .12, .027, .003, 0], rare:[.25, .45, .23, .06, .01,
 const bodyKey = (t, z) => t === 'p' || z === 6 ? 'p' + z : 'l' + z;   // 魔王城的皮革改成暗鐵錠
 function rcpOf(sl, z){ const R = RCP[sl], list = []; const add = (k, n) => { const e = list.find(x => x.k === k); if (e) e.n += n; else list.push({ k, n }); };
   R.b.forEach(([t, n]) => add(bodyKey(t, z), n)); R.p.forEach(([t, n]) => add(matKey(z, t), n)); return { list, gold:Math.round(ZBASE[z] * R.g) }; }
+// v21.22（節-2 甲，開發者 12/10）：打造時本體（加工好的）不夠，可以直接跟鐵匠鋪買；只賣已經打開的地區
+const BODY_P = k => Math.round(ZBASE[+k.slice(1)] * .2);
+const isBody = k => k[0] === 'p' || k[0] === 'l';
+const bodyBuy = R => R.list.filter(x => isBody(x.k) && haveOf(x.k) < x.n).map(x => ({ k:x.k, n:x.n - haveOf(x.k), g:BODY_P(x.k) * (x.n - haveOf(x.k)) }));
+const smName = () => { const n = typeof npc === 'function' ? npc('chen') : null; return n && n.alive ? n.name : '外地商人'; };
 const haveOf = k => k[0] === 'p' || k[0] === 'l' ? (shelf()[k] || 0) : ((S.mat || {})[k] || 0);
 const addOk = (sl, k) => { if (!k) return false; if (k[0] !== 'r') return true; const c = MATR_C[mZI(k)[0]][mZI(k)[1]]; return c === 'B' ? ['w', 'sub'].includes(sl) : c === 'C' ? sl === 'acc' || (sl === 'w' && H().cls === 'mage') : ['body', 'head', 'hand', 'foot'].includes(sl); };
 function rarOf(sl, z, add){ if (!add) return RAR.none; const kind = add[0] === 'b' ? 'boss' : add[0] === 'e' ? 'elite' : 'rare'; if (kind === 'rare' && !addOk(sl, add)) return RAR.none;
@@ -28,8 +33,9 @@ function rarOf(sl, z, add){ if (!add) return RAR.none; const kind = add[0] === '
 function mkItem(h, slot, z, c){ const it = rollItem(h, z, c); it.slot = slot; it.x = []; const own = slot === 'w' ? 'atk' : slot === 'sub' ? SUB_BASE[subOf(h)].k : SLOT_BASE[slot].k;
   for (let i = 0; i < COL_EXTRA[c]; i++) { const k = pick(XPOOL.filter(k => k !== own && !it.x.some(e => e[0] === k))), [a, b] = COL_RANGE[c]; it.x.push([k, ri(a, b) * (k === 'hpp' || k === 'mp' ? 2 : 1)]); } return it; }
 let SM = { tab:'make', sl:'w', z:null, add:null, fs:'w', scr:0 };
-function smithMake(h){ const z = SM.z, R = rcpOf(SM.sl, z), add = SM.add && haveOf(SM.add) > 0 ? SM.add : null;
-  if (R.list.some(x => haveOf(x.k) < x.n) || S.gold < R.gold) return;
+function smithMake(h){ const z = SM.z, R = rcpOf(SM.sl, z), add = SM.add && haveOf(SM.add) > 0 ? SM.add : null, B = bodyBuy(R), bg = B.reduce((a, x) => a + x.g, 0);
+  if (R.list.some(x => !isBody(x.k) && haveOf(x.k) < x.n) || S.gold < R.gold + bg) return;
+  if (bg) { B.forEach(x => { shelf()[x.k] = (shelf()[x.k] || 0) + x.n; }); S.gold -= bg; finAdd('smith', -bg); }
   R.list.forEach(x => { if (x.k[0] === 'p' || x.k[0] === 'l') shelf()[x.k] -= x.n; else matTake(x.k, x.n); }); if (add) matTake(add, 1);
   { const hp = typeof heroPart === 'function' ? heroPart(R.gold) : 0; S.gold -= R.gold - hp; finAdd('smith', -(R.gold - hp)); }   /* v21.21（錢-2 ①）：你叫他換，他出三成 */ const c = wpick(rarOf(SM.sl, z, add)), it = mkItem(h, SM.sl, z, c); SM.add = null;
   forgeAnim(h, it, c, z); renderAll(); }
@@ -93,17 +99,17 @@ function smithView(h){ const top = Math.min(6, topZ()); if (SM.z == null) SM.z =
   if (SM.tab === 'make') {
     const sls = CRAFT_SLOTS.filter(s => s !== 'sub' || subOf(h)); if (!sls.includes(SM.sl)) SM.sl = 'w';
     o += `<div class="sms">${sls.map(s => `<button class="pb ns${SM.sl === s ? ' g' : ''}" data-b="sm_s_${s}">${`<img src="${gearURL(gk(h, s), null, SM.z)}" width="36" height="36" style="image-rendering:pixelated" alt="${SLOT_N[s]}">`}</button>`).join('')}</div>`;
-    o += `<div class="smz">${[...Array(top + 1).keys()].map(z => { const lack = rcpOf(SM.sl, z).list.some(x => haveOf(x.k) < x.n); return `<button class="pb ns${SM.z === z ? ' g' : ''}${lack ? ' lk' : ''}" data-b="sm_z_${z}">${ZONES[z].n}${lack ? '（缺）' : ''}</button>`; }).join('')}<span class="f14 mu">要 ${ZLV[SM.z]} 級</span></div>`;
+    o += `<div class="smz">${[...Array(top + 1).keys()].map(z => { const lack = rcpOf(SM.sl, z).list.some(x => !isBody(x.k) && haveOf(x.k) < x.n); return `<button class="pb ns${SM.z === z ? ' g' : ''}${lack ? ' lk' : ''}" data-b="sm_z_${z}">${ZONES[z].n}${lack ? '（缺）' : ''}</button>`; }).join('')}<span class="f14 mu">要 ${ZLV[SM.z]} 級</span></div>`;
     const R = rcpOf(SM.sl, SM.z), adds = Object.keys(S.mat || {}).filter(k => S.mat[k] > 0 && (k[0] === 'r' ? addOk(SM.sl, k) : k[0] === 'e' || k[0] === 'b'));
     if (SM.add && !adds.includes(SM.add)) SM.add = null;
-    const cellR = (lab, k, n) => { const ok = haveOf(k) >= n; return `<div class="pb ns rc ${ok ? 'ok' : 'no'}"><small>${lab}</small>${matImgTag(k, 32)}<span>${matName(k)}</span><b>${haveOf(k)}／${n}</b></div>`; };
+    const cellR = (lab, k, n) => { const ok = haveOf(k) >= n; return `<div class="pb ns rc ${ok ? 'ok' : 'no'}"><small>${lab}</small>${matImgTag(k, 32)}<span>${matName(k)}</span><b>${haveOf(k)}／${n}${!ok && isBody(k) ? ' <i class="rcbuy">可買</i>' : ''}</b></div>`; };
     o += `<div class="pb ns ofc smc"><div class="f14 mu" style="text-align:center">${ZONES[SM.z].n}的${SLOT_N[SM.sl]}：要放什麼</div><div class="rcg">${R.list.map(x => cellR(x.k[0] === 'p' || x.k[0] === 'l' ? '本體' : '零件', x.k, x.n)).join('')}
       <button class="pb ns rc add" data-b="sm_a">${SM.add ? `<small>加成</small>${matImgTag(SM.add, 32)}<span>${matName(SM.add)}</span><b>換一個</b>` : `<small>加成</small><span>${adds.length ? '點一下放' : '倉庫沒有'}</span><b>可不放</b>`}</button></div>
-      <div class="f14 mu" style="text-align:center">工錢 ${gIC(fmt(R.gold))}</div></div>`;
+      <div class="f14 mu" style="text-align:center">工錢 ${gIC(fmt(R.gold))}${bodyBuy(R).map(x => ` ＋ 買${matName(x.k)} ×${x.n} ${gIC(fmt(x.g))}`).join('')}</div></div>`;
     const rr = rarOf(SM.sl, SM.z, SM.add);
     o += `<div class="pb ns ofc smc"><div class="f14 mu" style="text-align:center">${SM.add ? '放了加成，' : ''}做出來的機會</div><div class="rbar5">${rr.map((v, i) => v > 0 ? `<i style="flex:${Math.max(v, .03)};background:${ICOL[i].c}">${v >= .1 ? `${ICOL[i].n} ${Math.round(v * 100)}%` : ''}</i>` : '').join('')}</div></div>`;
-    const lack = R.list.filter(x => haveOf(x.k) < x.n).reduce((a, x) => a + x.n - haveOf(x.k), 0);
-    o += `<button class="pb ns au smgo" data-b="sm_go" ${lack || S.gold < R.gold ? 'disabled' : ''}><b>${lack ? `材料還差 ${lack} 個` : S.gold < R.gold ? '錢不夠' : '請老陳打造'}</b><small>${lack ? '湊齊了再來；本體到「加工」做' : `做好給${esc(h.name)}・事務所付工錢＝送他`}</small></button>`;
+    const lack = R.list.filter(x => !isBody(x.k) && haveOf(x.k) < x.n).reduce((a, x) => a + x.n - haveOf(x.k), 0), BB = bodyBuy(R), bg = BB.reduce((a, x) => a + x.g, 0), tot = R.gold + bg;
+    o += `<button class="pb ns au smgo" data-b="sm_go" ${lack || S.gold < tot ? 'disabled' : ''}><b>${lack ? `零件還差 ${lack} 個` : S.gold < tot ? '錢不夠' : bg ? '打造' : `請${esc(smName())}打造`}</b><small>${lack ? '零件要他打怪帶回來' : bg ? `缺的 ${BB.map(x => `${x.n} 個${matName(x.k)}`).join('、')}跟${esc(smName())}買・共 ${fmt(tot)}` : `做好給${esc(h.name)}・事務所付工錢＝送他`}</small></button>`;
   } else {
     const g = gearOf(h), sls = SLOTS7.filter(s => g[s]); if (!g[SM.fs]) SM.fs = sls[0];
     o += `<div class="sms">${sls.map(s => `<button class="pb ns${SM.fs === s ? ' g' : ''}" data-b="sm_f_${s}" style="box-shadow:inset 0 0 0 3px ${ICOL[g[s].c].c}">${gearImg(h, s, g[s], 36)}${g[s].f ? `<b class="smf">+${g[s].f}</b>` : ''}</button>`).join('')}</div>`;

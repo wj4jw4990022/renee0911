@@ -65,14 +65,14 @@ function gearWantOf(h, spare, m){ const g = gearOf(h), sm = typeof npc === 'func
   // 先看能不能做一件新的（原本 heroCraft）
   for (let z = Math.min(6, topZ()); z >= 0; z--) { if (h.lv < ZLV[z]) continue;
     for (const sl of CRAFT_SLOTS.filter(s => s !== 'sub' || subOf(h))) { const cur = g[sl]; if (cur && cur.z >= z) continue; const R = rcpOf(sl, z);
-      if (R.list.every(x => haveOf(x.k) >= x.n)) return { t:'craft', sl, z, p:R.gold, n:`做一件新的${SLOT_N[sl] || '裝備'}` }; } }
+      if (R.list.every(x => isBody(x.k) || haveOf(x.k) >= x.n)) return { t:'craft', sl, z, p:R.gold + bodyBuy(R).reduce((a, x) => a + x.g, 0), n:`做一件新的${SLOT_N[sl] || '裝備'}` }; } }   // v21.22：缺本體可以跟鐵匠鋪買
   // 再看強化（原本 heroForge）
   const L = ['w', 'body', 'head', 'hand', 'foot', 'acc', 'acc2', 'sub'].filter(sl => g[sl] && (g[sl].f || 0) < 10)
     .sort((a, b) => (g[a].f || 0) + (a === 'w' ? -.5 : 0) - ((g[b].f || 0) + (b === 'w' ? -.5 : 0)));
   for (const sl of L) { const it = g[sl]; if (forgeLack(forgeNeed(it))) continue; return { t:'forge', sl, p:forgeP(it), n:`把${itemName(h, it)}再強化一級` }; }
   return null; }
 function gearDo(h, w, his, you){ const g = gearOf(h);
-  if (w.t === 'craft') { const R = rcpOf(w.sl, w.z); if (!R.list.every(x => haveOf(x.k) >= x.n)) return false;
+  if (w.t === 'craft') { const R = rcpOf(w.sl, w.z); if (!R.list.every(x => isBody(x.k) || haveOf(x.k) >= x.n)) return false; bodyBuy(R).forEach(x => { shelf()[x.k] = (shelf()[x.k] || 0) + x.n; });
     R.list.forEach(x => { if (x.k[0] === 'p' || x.k[0] === 'l') shelf()[x.k] -= x.n; else matTake(x.k, x.n); });
     const c = wpick(RAR.none), it = mkItem(h, w.sl, w.z, c); equipItem(h, it, w.sl === 'acc' ? slotFor(h, it) : w.sl);
     ev('good', '打造', `${h.name}在鐵匠鋪做了一件（${ICOL[c].n}）的${itemName(h, it)}${you ? `（事務所出 ${fmt(you)}）` : ''}`); }
