@@ -2554,3 +2554,5 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .lflt2 button{display:flex;align-items:center;justify-content:center;min-height:36px;padding:0 2px} #app .sb .lflt2 button span{font-size:14px;white-space:nowrap}
 #app .gic { display:inline-flex; align-items:center; gap:3px; vertical-align:middle; white-space:nowrap; } #app .gic img { flex:none; }
 #app .sb .t8s .gic { flex-direction:row; display:inline-flex; }
+#app .cvr { display:flex; align-items:center; gap:8px; } #app .cvr .cvi { flex:none; width:36px; display:flex; justify-content:center; } #app .cvr .cvm { flex:1; min-width:0; } #app .cvr .cvm small { display:block; font-size:12px; line-height:1.3; color:var(--mu, #8a7068); } #app .cvn { margin-left:8px; }
+#app .cvr { margin:0 0 8px; padding:8px 10px; min-height:64px; } #app .sb .pst { display:flex; align-items:center; gap:6px; margin:0 0 8px; flex-wrap:wrap; } #app .cvr .pbw small { white-space:nowrap; }

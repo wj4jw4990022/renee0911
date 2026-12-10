@@ -421,22 +421,34 @@ function shopView(h){
     return `<div class="eqb"><span class="num"${TIPA('上升', '鍛造強化', `每強化一級${k === 'w' ? '攻擊 +6%' : '防禦 +1.5%'}。成功率 ${pr}%${n >= 3 ? '，失敗會退一級' : '，失敗不會退'}`)}>${IC('上升', 2)}<span class="f22">成功 ${pr}%</span>${n >= 3 ? '<small class="dg">失敗退一級</small>' : ''}</span>${priceBtn(`data-b="f${k}"`, c, S.gold < c)}</div>`; };
   return out + lootView(h);   // v18.6：鐵匠不賣裝備，改成倉庫（開箱）＋強化
 }
-function caravanItems(h){ const c = S.mt && S.mt.caravan; if (!c) return [];
-  const it = [['pots', '遠方的藥水 ×3', `身上的藥水 +3 瓶（最多 ${POT_MAX} 瓶）`, 120], ['boost', '力量藥劑', `戰力永久 +5%（每次商隊限 1 瓶，一輩子最多 ${BOOST_MAX} 瓶；已喝 ${h.boostN || 0} 瓶）`, 900 + rkx() * 300]];
-  if (c.t && TREASURES[c.t] && !h.charms.includes(c.t)) it.push(['charm', TREASURES[c.t].n, TREASURES[c.t].d, 2500 + rkx() * 600]);
+// v21.19（開發者 12/10「可以」）：商隊每次隨機帶貨，都是村裡買不到的：力量藥劑、遠方的材料、卷軸 +12%、寶箱鑰匙（＋有的話寶物）；每樣每次限買 1 份
+const CV_ALL = ['boost', 'mat', 's2', 'key'];
+function cvStock(c){ if (!c.stock) { const L = CV_ALL.slice().sort(() => Math.random() - .5); c.stock = L.slice(0, ri(3, 4)); c.mz = Math.min(6, Math.max(0, topZ()) + 1); c.sold = {}; } return c.stock; }
+function caravanItems(h){ const c = S.mt && S.mt.caravan; if (!c) return []; const it = [];
+  cvStock(c).forEach(k => { if (k === 'boost') it.push(['boost', '力量藥劑', `戰力永久 +5%（一輩子最多 ${BOOST_MAX} 瓶，已喝 ${h.boostN || 0} 瓶）`, 900 + rkx() * 300, IC('上升', 2)]);
+    if (k === 'mat') { const mk = matKey(c.mz, 1); it.push(['mat', `${matName(mk)} ×3`, `遠方${ZONES[c.mz].n}的材料，打造用`, Math.round(matPrice(mk) * 3 * 2.5), matImgTag(mk, 32)]); }
+    if (k === 's2') it.push(['s2', SCR_N[2], '強化用，三成成功。村裡買不到', 900, matImgTag('s2', 32)]);
+    if (k === 'key') it.push(['key', '寶箱鑰匙 ×2', '開銀箱、金箱用。村裡買不到', 400, IC('鎖', 2)]); });
+  if (c.t && TREASURES[c.t] && !h.charms.includes(c.t)) it.push(['charm', TREASURES[c.t].n, TREASURES[c.t].d, 2500 + rkx() * 600, IC('寶物', 2)]);
   return it; }
-// v17.96：藥水照上限、力量藥劑每次商隊 1 瓶、一輩子最多 BOOST_MAX 瓶
 const BOOST_MAX = 5;
-function cvNo(h, c, k){ if (k === 'charm') return h.charms.length >= CHARM_MAX ? '帶不下了' : ''; if (k === 'pots') return h.pots >= POT_MAX ? '帶滿了' : ''; if (k === 'boost') return (h.boostN || 0) >= BOOST_MAX ? '不能再喝了' : c.boost ? '這次賣完了' : ''; return ''; }
-function cvGet(h, c, k){ if (k === 'pots') h.pots = Math.min(POT_MAX, h.pots + 3); if (k === 'boost') { h.boost = (h.boost || 0) + .05; h.boostN = (h.boostN || 0) + 1; c.boost = 1; } }
-function cvBuy(k, p){ const h = H(), c = S.mt && S.mt.caravan; if (!c || S.gold < p || cvNo(h, c, k)) return;
-  S.gold -= p; cvGet(h, c, k); if (k === 'charm') { ev('good', '商隊', `你在商隊買了${TREASURES[c.t].n}給${h.name}`); h.charms.push(c.t); c.t = null; } else ev('good', '商隊', `你在商隊買了${k === 'pots' ? '藥水' : '力量藥劑'}給${h.name}`); renderAll(); }
+function cvNo(h, c, k){ if (k === 'charm') return h.charms.length >= CHARM_MAX ? '帶不下了' : ''; if (k === 'boost' && (h.boostN || 0) >= BOOST_MAX) return '不能再喝了'; return (c.sold || {})[k] || (k === 'boost' && c.boost) ? '賣完了' : ''; }
+function cvGet(h, c, k){ c.sold = c.sold || {}; c.sold[k] = 1; S.mat = S.mat || {};
+  if (k === 'boost') { h.boost = (h.boost || 0) + .05; h.boostN = (h.boostN || 0) + 1; c.boost = 1; }
+  if (k === 'mat') { const mk = matKey(c.mz, 1); S.mat[mk] = (S.mat[mk] || 0) + 3; }
+  if (k === 's2') S.mat.s2 = (S.mat.s2 || 0) + 1;
+  if (k === 'key') gainKey(2); }
+function cvBuy(k, p){ const h = H(), c = S.mt && S.mt.caravan; if (!c || S.gold < p || cvNo(h, c, k)) return; const e = caravanItems(h).find(x => x[0] === k); if (!e) return;
+  S.gold -= p; if (typeof finAdd === 'function') finAdd('other', -p); cvGet(h, c, k);
+  if (k === 'charm') { h.charms.push(c.t); c.t = null; }
+  ev('good', '商隊', `你在商隊買了${e[1]}${k === 'boost' || k === 'charm' ? '給' + h.name : '，放進倉庫'}（${fmt(p)} 金）`); renderAll(); }
+const cvRow = (h, c, [k, n, d, p, ic], at) => { const no = cvNo(h, c, k);
+  return `<div class="pb pit cvr"><span class="cvi">${ic}</span><span class="cvm"><b class="f16">${esc(n)}</b><small>${esc(d)}</small></span>${priceBtn(`${at}="${k}" data-cp="${p}"`, p, S.gold < p || !!no, no)}</div>`; };
 function caravanView(h){ const c = S.mt && S.mt.caravan;
   if (!c) return `<div class="pb care"><span class="cbi">${IC('商隊', 3, 1)}</span><div class="cbm"><b class="f16">商隊現在不在村子</b><div class="f14 mu">來的時候，鈴鐺會提醒你</div></div></div>`;
-  const CI = { pots:'照顧', boost:'上升', charm:'寶物' };
-  return `<div class="pb care"><span class="cbi">${IC('商隊', 3)}</span><div class="cbm"><b class="f22">遠方來的商隊</b></div><span class="num s"${TIPA('時間', '還會待多久', '商隊離開前都能買')}>${IC('時間', 2)}<b>${Math.max(0, c.until - S.day)} 月</b></span></div>`
-    + caravanItems(h).map(([k, n, d, p]) => { const no = cvNo(h, c, k);
-      return `<div class="pb care"><span class="cbi"${TIPA(CI[k], n, d)}>${IC(CI[k], 3)}</span><div class="cbm"><b class="f22">${esc(n)}</b></div>${priceBtn(`data-cv="${k}" data-cp="${p}"`, p, S.gold < p || !!no, no)}</div>`; }).join('');
+  const L = caravanItems(h);
+  return `<div class="pst f16">${IC('時間', 2)}<b>再 ${Math.max(0, c.until - S.day)} 月就走</b><span class="f14 mu cvn">這次帶了 ${L.length} 樣（每次不一樣）</span></div>`
+    + L.map(e => cvRow(h, c, e, 'data-cv')).join('') + `<div class="f14 mu">用事務所的錢買；藥劑、寶物直接給${esc(h.name)}，其他放進倉庫</div>`;
 }
 // ================= v13：事務所頁的元件 =================
 const FINN = { cut:['委託與打怪抽成', '#6fcf97'], ag:['事務所任務', '#59a8ff'], upkeep:['每月開銷', '#ff7b7b'], loan:['還高利貸', '#ff5a5a'], shop:['買裝備與照顧', '#ffb347'], office:['蓋設施', '#c9b6ff'], other:['其他（賽事、商隊、人情…）', '#a3abbd'], trav:['交通（傳送陣）', '#9a7ac8'], smith:['鐵匠（強化、修鑰匙）', '#e0a050'], recycle:['回收裝備', '#8fd0a8'], mat:['素材（賣、交委託）', '#b8d870'] };   // v18.19：原本都算進「其他」
@@ -1155,7 +1167,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 v21.18</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 v21.19</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕

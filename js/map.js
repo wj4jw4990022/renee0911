@@ -1014,16 +1014,9 @@ function elxTick(now, dt){
 }
 // 世界座標畫一個表情泡泡（泡泡底部在 yb）
 function emoAt(nm, x, yb, now){ const t = ctx.getTransform(); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; drawEmo(ctx, nm, Math.round(t.a * x + t.e), Math.round(t.d * yb + t.f), now, Math.max(1, Math.round(.8 * t.a))); ctx.restore(); }
-function openCaravan(){
-  const mt = S.mt, c = mt && mt.caravan; if (!c) return; const h = H();
-  const items = [['pots', '遠方的藥水 ×3', 120], ['boost', '力量藥劑（戰力永久 +5%）', 900 + rkx() * 300]];
-  if (c.t && TREASURES[c.t] && !h.charms.includes(c.t)) items.push(['charm', `${TREASURES[c.t].n}（${TREASURES[c.t].d}）`, 2500 + rkx() * 600]);
-  openPop(`<div class="pst f16">${IC('時間', 2)}<b>再 ${Math.max(0, c.until - S.day)} 月就走</b></div>
-    ${items.map(([k, n, p]) => { const no = cvNo(h, c, k); return `<div class="pb pit"><span class="pitn">${IC(k === 'charm' ? '寶物' : k === 'boost' ? '戰力' : '照顧', 2)}<b class="f16">${esc(n)}</b></span>${priceBtn(`data-buy="${k}" data-p="${p}"`, p, S.gold < p || !!no, no)}</div>`; }).join('')}
-    <div class="f14 mu">用事務所的錢買給${esc(h.name)}</div>`, '商隊', '商隊', 1);
-  $('mBox').querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { const k = b.dataset.buy, p = +b.dataset.p; if (S.gold < p || cvNo(h, c, k)) return; S.gold -= p;
-    cvGet(h, c, k); if (k === 'charm') { h.charms.push(c.t); c.t = null; }
-    ev('good', '商隊', `你在商隊買了${b.closest('.pit').querySelector('.pitn b').textContent.split('（')[0]}給${h.name}`); closeMission(); openCaravan(); renderAll(); });
+function openCaravan(){ const c = S.mt && S.mt.caravan; if (!c) return; const h = H();   // v21.19：跟 商店 › 商隊 同一份貨
+  openPop(caravanView(h), '商隊', '商隊', 1);
+  $('mBox').querySelectorAll('[data-cv]').forEach(b => b.onclick = () => { cvBuy(b.dataset.cv, +b.dataset.cp); closeMission(); openCaravan(); });
 }
 
 // ================= v17：角色造型（粗描邊平塗 Q 版，24×32；大頭貼＝上半身特寫） =================
