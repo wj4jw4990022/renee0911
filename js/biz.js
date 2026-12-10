@@ -63,7 +63,7 @@ function bizReturn(){ const o = S.agOut, h = H(); S.agOut = null; S.agSwap = 0;
   else { const t = bzTier(o.k), fl = famLv(b.v), nC = [1, ri(1, 2), 2, 3][fl] + (o.k === 'under' && typeof stT === 'function' && stT('under', 2) ? 1 : 0), got = []; S.bizBack = S.bizBack || [];   // v21.17（源-1）：照交情帶回 1～3 件
     for (let j = 0; j < nC; j++) { const c = bizMake(o.k, t); if (got.some(x => x.n === c.n)) continue; got.push(c);
       S.bizBack.push({ c, k:o.k, t, until:S.day + 3, rv:o.k !== 'under' && t < 2 && B.rv && chance(.2) ? B.rv : null }); }
-    agXp('yan', 8); ev('good', '跑業務', `從${B.n}帶回 ${got.length} 件案子：${got.map(c => `「${c.ag ? c.n : c.n.replace(/^[^：]*：/, '')}」`).join('、')}（${TIER_N[t]}，3 天內決定）`); }
+    agXp('yan', 8); ev('good', '跑業務', `從${B.n}帶回 ${got.length} 件案子：${got.map(c => `「${c.ag ? c.n : c.n.replace(/^[^：]*：/, '')}」`).join('、')}（${TIER_N[t]}，3 個月內決定）`); }
   if (!offline && h && ['idle', 'rest', 'home'].includes(h.act) && chance(.4)) say(pickS(['你回來啦！', `${agName()}回來了！`, '外面好玩嗎？']));
   renderAll(); if (!offline && o.a === 'talk' && S.bizBack && S.bizBack.length) bizCasePop(S.bizBack.length - 1); }
 // ---------- 做案子（業-3 各對象案子種類表） ----------
@@ -124,7 +124,7 @@ function bizCasePop(i){ const e = (S.bizBack || [])[i], h = H(); if (!e) return;
     : `<div class="f14 mu bzc">選一項爭取（下面是談成的機會）</div><div class="bzask">${asks.map(a => `<button class="pb${BZA === a ? ' on' : ''}" data-bz="ask_${a}_${i}"><b>${ASK[a][0]}</b><small>${askP(e.k, e.t, a)}%</small></button>`).join('')}</div>
       <div class="f14 mu bzc">${ASK[BZA][1]}；談不成照原條件接，交情不掉<br>${why}</div><div class="bzbt"><button class="pb" data-bz="take_${i}" ${e.rv ? 'disabled' : ''}>就這樣接</button><button class="pb au" data-bz="nego_${i}" ${e.rv ? 'disabled' : ''}>試著談</button></div>`;
   bzPop(`<div class="bzhd"><span class="pb ns bzic">${facImg(e.k, 48)}</span><div><b class="f18">${esc(c.n.replace(/^[^：]*：/, ''))}</b><small>${esc(B.n)}${c.z >= 0 && c.cell != null ? `・${CELL_N[c.z][c.cell]}` : ''}</small></div><span class="pb ns etag ${TIER_C[e.t]}">${TIER_N[e.t]}</span></div>
-    <div class="pb ofc mtb">${rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>${eye ? `<div class="pb ns bzeye">眼光看出：${esc(eye)}</div>` : ''}${rvRow}${body}`, `帶回來的案子（剩 ${left} 天決定）`); }
+    <div class="pb ofc mtb">${rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>${eye ? `<div class="pb ns bzeye">眼光看出：${esc(eye)}</div>` : ''}${rvRow}${body}`, `帶回來的案子（剩 ${left} 個月決定）`); }
 function bzPop(html, t, ic = '任務'){ openPop(html, t, ic); const ok = $('popOk'); if (ok) ok.remove(); $('mBox').querySelectorAll('[data-bz]').forEach(b => b.onclick = e => { e.stopPropagation(); bizBtn(b.dataset.bz); }); }
 function bizRival(i, w){ const e = S.bizBack[i], b = bzS(e.k); if (!e) return;
   if (w === 'a') { if (b.a >= 70 || chance(b.a / 100 + .25)) { ev('good', '搶客人', `你跟${BIZ[e.k].n}的交情夠，案子還是給你`); rvLog(`硬搶贏${e.rv}：「${e.c.n.replace(/^[^：]*：/, '')}」`); e.rv = null; } else { ev('warn', '搶客人', `「${e.c.n.replace(/^[^：]*：/, '')}」被${e.rv}拿走了`); rvLog(`「${e.c.n.replace(/^[^：]*：/, '')}」被${e.rv}搶走`); S.bizBack.splice(i, 1); closeMission(); renderAll(); return; } }
@@ -176,7 +176,7 @@ function bizBtn(v){ const p = v.split('_');
 function bizBind(B){ B.querySelectorAll('[data-bz]').forEach(b => b.onclick = () => bizBtn(b.dataset.bz)); }
 // ---------- 案子 → 跑業務（K4-2c 甲：一頁選完就出發） ----------
 function bizView(h){ agS(); const sel = BZSEL, B = BIZ[sel.k], lk = bzLock(sel.k), o = S.agOut;
-  const back = (S.bizBack || []).map((e, i) => `<button class="pb ns bzbk" data-bz="case_${i}">${facImg(e.k, 28)}<b>${esc(e.c.n.replace(/^[^：]*：/, ''))}</b><small>剩 ${Math.max(0, e.until - S.day)} 天決定 ›</small></button>`).join('');
+  const back = (S.bizBack || []).map((e, i) => `<button class="pb ns bzbk" data-bz="case_${i}">${facImg(e.k, 28)}<b>${esc(e.c.n.replace(/^[^：]*：/, ''))}</b><small>剩 ${Math.max(0, e.until - S.day)} 個月決定 ›</small></button>`).join('');
   const grid = BIZ_K.map(k => { const l = bzLock(k);   // v21.11（開發者 12/9「顯示熟面孔，點進去卻顯示內部」，草圖 K）：牌子改寫交情（跟人際頁同一套字），案子等級只在「談案子・會帶回」寫
     return `<button class="pb ns bzk${sel.k === k ? ' on' : ''}${l ? ' off' : ''}" data-bz="k_${k}">${facImg(k, 28, !!l)}<span class="bzkn"><b>${BIZ[k].n}</b>${l ? `<small>${l}</small>` : ''}</span>${l ? '' : `<span class="pb ns etag bzt bzf${famLv(bzS(k).v)}">${FAM_N[famLv(bzS(k).v)]}</span>`}</button>`; }).join('');   // v21.02（一頁放完，開發者選甲）：對象變扁格，圖示在左、字在右
   const d = bzDays(sel.k, sel.a), c = bzCost(sel.k, sel.a, sel.g), gh = giftHave();

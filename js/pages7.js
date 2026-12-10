@@ -92,9 +92,14 @@ function questListView(h){ if (typeof tmSweep === 'function') tmSweep(); cellTag
       <div class="qsh2"><span class="qsi">${qIcon(o, ag)}</span><div><b>${esc((o.n || '').replace(/^[^：]*：/, hard && !/^強敵/.test(o.n || '') ? '強敵：' : ''))}</b><small>${esc(loc)}</small></div></div>
       <div class="qsf qsf2"><b class="qkw2 d${d ? d.i : 'n'}">${d ? ['打得贏', '有點風險', '很危險'][d.i] : '不用打'}</b><span class="qmy">・<b>${gIC(fmt(Math.round(ag ? o.gold || 0 : (o.reward || o.gold || 0) * (o.biz ? .7 : .5))))}</b></span>${tk === 'timed' ? `<b class="qkw2 d2 qtm">${tt}</b>` : ''}</div></button>`; };   // v21.10（開發者 12/9「委託頁的任務文字介紹太多了」，草圖 H 甲）：兩行就好，細節點開看；限時才多一個紅牌子   // v21.07（評語 12，草圖 B）：第一行先講安不安全、你拿多少，細節放第二行
   if (QPZ && !S.offers.some(o => o.post === QPZ)) QPZ = 0;
+  // v21.24（節-6，開發者 12/10「工作選單裡找不到跑業務帶回來的案子」，草圖 草圖_跑業務的案子放在可接的.png）：帶回來還沒決定的放最上面，金框＋誰給的、剩幾個月
+  const bb = S.bizBack || [], bzCard = (e, i) => { const c = e.c, d = c.D ? danger(ratio(h, c.D)) : null, Z = c.z >= 0 ? ZONES[c.z] : null, loc = Z ? (c.cell != null ? CELL_N[c.z][c.cell] : Z.n) : '村子';
+    return `<button class="pb ns qk qs2 qs3 qbz" data-bz="case_${i}"><div class="qsh2"><span class="qsi">${qIcon(c, !!c.ag)}</span><div><b>${esc((c.n || '').replace(/^[^：]*：/, ''))}</b><small>${esc(loc)}</small></div></div>
+      <div class="qsf qsf2"><b class="qkw2 d${d ? d.i : 'n'}">${d ? ['打得贏', '有點風險', '很危險'][d.i] : '不用打'}</b><span class="qmy">・<b>${gIC(fmt(Math.round(c.ag ? c.gold || 0 : (c.reward || c.gold || 0) * .7)))}</b></span></div><span class="qbzt">${esc(BIZ[e.k].n)}・剩 ${Math.max(0, e.until - S.day)} 個月決定</span></button>`; };
+  const bzSec = !QPZ && bb.length ? `<div class="sec2 f16 qbzh">跑業務帶回來的・${bb.length} 件</div><div class="qkg qkg3">${bb.map(bzCard).join('')}</div><div class="sec2 f16 qbzh">公會板</div>` : '';
   const [pg, bar] = pager('qlist', all, 4);   /* v21.10（12/9 依建議）：一頁 4 張，下面的素材收購才看得到 */   // v21.02（開發者 12/9 選甲）：一張一行、一頁 5 張翻頁
   return `<div class="smz qpz"><button class="pb ns${QPZ ? '' : ' g'}" data-pz="0">公會</button>${[...Array(Math.min(6, topZ()) + 1).keys()].slice(1).map(z => { const on = S.offers.some(o => o.post === z); return `<button class="pb ns${QPZ === z ? ' g' : ''}" data-pz="${z}"${on ? '' : ' disabled'}>${OUTPOST_N[z]}</button>`; }).join('')}</div>
-    <div class="qkg qkg3">${pg.map(card).join('') || '<div class="pb ofc f14 mu" style="text-align:center">目前沒有委託</div>'}</div>${bar}${typeof matReqView === 'function' ? matReqView(h, 1) : ''}`; }
+    ${bzSec}<div class="qkg qkg3">${pg.map(card).join('') || '<div class="pb ofc f14 mu" style="text-align:center">目前沒有委託</div>'}</div>${bar}${typeof matReqView === 'function' ? matReqView(h, 1) : ''}`; }
 let QPZ = 0;   // v19.16：委託頁看哪塊板（0＝公會）
 const OUTPOST_N = ['', '獵人小屋', '綠洲營地', '礦工營地', '小漁港', '山屋', '前線堡壘'];
 // ---------- 案子 → 排程：上面三種模式；一格＝一個月，條＝那段在做什麼（藍＝工作、綠＝休假、紫＝約定） ----------
