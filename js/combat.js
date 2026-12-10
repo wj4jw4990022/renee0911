@@ -640,7 +640,7 @@ function mStep(){
   if (L.mhp <= 0) {   // 打倒：下一隻上來（連鎖閃電把多的傷害留給下一隻）
     if (chance(DROP_CHEST * chestMul(h) * CELL_CHEST[o.cell || 0])) giveChest(h, rollChestT(o.z), o.z, `在${ZONES[o.z].n}`); if (chance(DROP_KEY)) gainKey(1);   // v18.15：任務裡打倒的怪也會掉寶箱、鑰匙
     matKill(h, o.z, cur, { x:mob.x, y:mob.y }, o.boss2 ? 1 : 0);   // v18.47：素材（頭目 2 個、升格考核的精英怪給精英素材、魔王給魔王素材）
-    const over = br === 'ice' && L30 ? Math.min(-L.mhp, cur.hp) : 0; L.kills++; fx.kill = 1; fx.seg[0].dead = 1; mob.kt = now + fxDly(fx) * 1000; sc.kills = L.kills; if (cur.boss) sc.bossKt = now;   // v18.12：最後一下打完才倒（v18.13 修：後半段原本被當成註解）
+    const over = br === 'ice' && L30 ? Math.min(-L.mhp, cur.hp) : 0; L.kills++; if (typeof msnCell === 'function') msnCell(o); fx.kill = 1; fx.seg[0].dead = 1; mob.kt = now + fxDly(fx) * 1000; sc.kills = L.kills; if (cur.boss) sc.bossKt = now;   // v18.12：最後一下打完才倒（v18.13 修：後半段原本被當成註解）
     const heal = s.reg / 100; if (heal > 0 && h.hp < 1) { fx.heal = Math.round(Math.min(1 - h.hp, heal) * s.hp); h.hp = Math.min(1, h.hp + heal); }
     h.credit = sw > 0 ? clamp((sw - k) / sw, 0, .5) : 0;   // 和野外一樣：沒揮完的換成時間，下一次交手提早開始
     L.fi++; L.poi = 0; const nx = L.q[L.fi]; scFx();

@@ -77,6 +77,8 @@ function pickCell(h, z){ const top = cellOpen(z); let c = 0;
   const pin = S.pinCell; if (pin && pin.z === z && pin.day >= S.day - 1 && pin.c <= top) { const risky = danger(ratio(h, cellD(z, pin.c))).i;
     if (!risky || hasT(h, 'loyal') || hasT(h, 'brave') || (h.trust >= 60 && heeds())) c = pin.c; else if (!offline) say(pickS([`${CELL_N[z][pin.c]}太危險了，我先在${CELL_N[z][c]}打`, '那一格我還打不贏啦'])); }
   return c; }
+// v21.22（節-2 甲，開發者 12/10）：委託裡打倒的怪也算進那一層的進度（只算已經打開的層、不算魔王）
+function msnCell(o){ if (!o || o.boss || o.boss2 || !(o.z >= 0) || !zoneOpen(o.z)) return; const c = o.cell || 0; if (c <= cellOpen(o.z)) cellKill(o.z, c); }
 function cellKill(z, c){ if (z == null || z < 0) return; S.cellK = S.cellK || {}; const k = z + '_' + c; S.cellK[k] = (S.cellK[k] || 0) + 1;
   if (c === cellOpen(z) && c < 3 && S.cellK[k] >= cellNeed(z, c)) cellOpenUp(z, c + 1);
   if (c === 3 && cellOpen(z) >= 3 && z < 6 && !(S.gateUp || {})[z] && S.cellK[k] >= cellNeed(z, 3)) gateRise(z); }
@@ -494,13 +496,13 @@ function gatherOne(h, hb){ const z = h.zone, c = h.cell || 0; if (z == null || z
 // v20.67（E1-1b「兩隻怪之間走過去蹲下採，有動作、不跳過」）：路邊冒出一叢草藥或一塊礦石 → 他走過去 → 蹲約 1.2 秒 → 才拿到
 function gatherWalk(h){ const z = h.zone; if (z == null || z < 0) { h.gWant = 0; h.gSpot = null; return false; }
   const R = ZONES[z].rect, lo = Math.max(R[0] + 20, monLo(z)), hi = R[2] - 20;
-  if (!h.gSpot || h.gSpot.z !== z || h.gSpot.cell !== (h.cell || 0)) { const dx = rand(34, 56) * (h.x + 40 > hi ? -1 : h.x - 40 < lo ? 1 : pick([-1, 1]));
+  if (!h.gSpot || h.gSpot.z !== z || h.gSpot.cell !== (h.cell || 0)) { const dx = rand(12, 18) * (h.x + 20 > hi ? -1 : h.x - 20 < lo ? 1 : pick([-1, 1]));   // v21.22（節-2 甲）：草叢就在旁邊，不用走遠
     h.gSpot = { z, cell:h.cell || 0, x:clamp(h.x + dx, lo, hi), herb:chance([.8, .6, .3, .2][h.cell || 0]), t:0 }; }
   const g = h.gSpot; h.fighting = false; h.target = null;
   if (Math.abs(h.x - (g.x - 13)) > 3) { h.tx = g.x - 13; h.ty = monGY(z) + 4; return true; }   // 走到草叢左邊
   const now = performance.now(); if (g.t > now) g.t = 0; if (g.born && g.born <= now && now - g.born < 900) return true;   // 重新整理後時間歸零；還在長出來就先等一下
-  if (!g.t) { g.t = now; h.tx = h.x; h.ty = h.y; return true; }
-  if (now - g.t < 1200) return true;   // 蹲著採
+  if (!g.t) { g.t = now; g.st = S.t; h.tx = h.x; h.ty = h.y; return true; }
+  if (S.t >= g.st && S.t - g.st < .8) return true;   // 蹲著採（v21.22：照遊戲時間算，快轉也一樣短）
   gatherOne(h, g.herb); h.gWant = 0; h.gSpot = null; return true; }
 function gatherDayStep(h){ h.target = null; h.fighting = false; const hr = hourOf(); if (hr < 7.5 || hr > 17.5) return;
   if (!h.gNext) h.gNext = hr + .3; if (hr < h.gNext) return; h.gNext = hr + .65;
