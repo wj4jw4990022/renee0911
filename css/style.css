@@ -2556,3 +2556,15 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .t8s .gic { flex-direction:row; display:inline-flex; }
 #app .cvr { display:flex; align-items:center; gap:8px; } #app .cvr .cvi { flex:none; width:36px; display:flex; justify-content:center; } #app .cvr .cvm { flex:1; min-width:0; } #app .cvr .cvm small { display:block; font-size:12px; line-height:1.3; color:var(--mu, #8a7068); } #app .cvn { margin-left:8px; }
 #app .cvr { margin:0 0 8px; padding:8px 10px; min-height:64px; } #app .sb .pst { display:flex; align-items:center; gap:6px; margin:0 0 8px; flex-wrap:wrap; } #app .cvr .pbw small { white-space:nowrap; }
+/* v21.20 故事線 */
+#app .qbox .qbst { display:inline-block; background:#f8c844; border:2px solid #3f2631; border-radius:4px; padding:0 6px; font-size:12px; font-weight:normal; color:#3f2631; margin:0 0 2px 6px; }
+#app .qbox .qbsm { font-size:11px; color:#8a7068; margin-left:4px; font-weight:normal; }
+#app .stev { display:flex; flex-wrap:wrap; gap:4px; padding:6px; margin:0 0 6px; justify-content:center; }
+#app .stec { width:54px; display:flex; flex-direction:column; align-items:center; gap:1px; } #app .stec small { font-size:10px; line-height:1.15; text-align:center; } #app .stec.off { opacity:.45; }
+#app .stim { image-rendering:pixelated; display:block; }
+#app .strw { display:block; padding:6px 10px; margin:0 0 5px; text-align:left; } #app .strw b { display:block; font-size:14px; } #app .strw small { display:block; font-size:12px; line-height:1.3; color:#7a5a3a; }
+#app .strw.ok b { color:#3f7a3a; } #app .strw.now { border-color:#d29628; background:#fff7dc; } #app .strw.lock { opacity:.6; }
+#app .strw.tr { display:flex; gap:8px; align-items:center; background:#fff7dc; }
+#app .sb .clch i.on { background:#f8c844; }
+#app .stall { display:block; width:100%; margin:6px 0 0; padding:8px; font-size:14px; }
+#app .qbox .qbst { display:inline-flex; align-items:center; gap:3px; vertical-align:middle; }

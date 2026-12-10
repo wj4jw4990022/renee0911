@@ -1922,6 +1922,7 @@ function resolveMission(){
   if (o.lv && !o.lv.done && typeof lvFinish === 'function') lvFinish(h, o);   // v18.11：還沒打完就結算（離線）：從目前進度模擬算完
   try { resolveMission0(); } finally { const q = SAYQ; SAYQ = null; if (live && q && q.length) S.evening = { day:S.day, lines:q.slice(0, 3), at:19 }; }
   if (o.biz && typeof bizAfter === 'function') bizAfter(h, o, S.gold > g0);
+  if (o.story && typeof stAfter === 'function') stAfter(h, o, !!o.won);   // v21.20：故事線這章做完
   if ((o.rookie || o.defW || o.duel) && typeof ev10After === 'function') ev10After(h, o, o.win != null ? !!o.win : S.fame > f0);   // v19.9：跑業務找來的案子做完
   if (o.tired) dayOutTired(h, o);   // v18.7：白天打怪打太累，晚上的工作出錯
   if (o.n && typeof qDoneAdd === 'function') try { qDoneAdd(h, o, o.win != null ? !!o.win : S.fame >= f0, S.gold - g0, S.fame - f0); } catch (e) { console.error(e); }   // v20.25：已完成／結案紀錄
@@ -2363,7 +2364,7 @@ function startLeg(h){
   const leg = { tx:h.tx, fromX, toX, dist, mode, hours, spd:dist / (hours * DAY_SEC / 24), eta:hourOf() + hours, big:Math.abs(toX - fromX) > 150, enc:null, met:0 };
   if (mode === 'coach') { h.wallet -= COACH_FARE; trPay(h, COACH_FARE); }
   if (mode === 'tele') { S.gold -= TELE_FEE; finAdd('trav', -TELE_FEE); leg.tp = performance.now(); leg.tpFrom = [h.x, h.y]; h.x = h.tx - Math.sign(toX - fromX) * 12; h.y = h.ty; }
-  if (leg.big && !offline && chance(.3)) { leg.enc = pick(mode === 'walk' ? ['trav', 'merc', 'mon'] : ['trav', 'merc']); leg.encX = fromX + (toX - fromX) * rand(.4, .6); }   // v20.73（開發者 12/7「路上的人不要突然跑出來」）：一出發就站在半路上（還在畫面外），他走到面前才碰上   // v17.45：騎馬、坐車不會被偷襲
+  if (leg.big && !offline && chance(.3 * (typeof stT === 'function' && stT('vil', 0) || typeof stT === 'function' && stT('under', 0) ? .5 : 1))) { leg.enc = pick(mode === 'walk' ? ['trav', 'merc', 'mon'] : ['trav', 'merc']); leg.encX = fromX + (toX - fromX) * rand(.4, .6); }   // v20.73（開發者 12/7「路上的人不要突然跑出來」）：一出發就站在半路上（還在畫面外），他走到面前才碰上   // v17.45：騎馬、坐車不會被偷襲
   h.leg = leg;
 }
 const trPay = (h, v) => { h.trSpent = (h.trSpent || 0) + v; h.trM = (h.trM || 0) + v; };

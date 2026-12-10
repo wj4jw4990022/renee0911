@@ -37,7 +37,7 @@ function bzLock(k){ if (k === 'out' && !zoneOpen(1)) return '森林開了才有�
   if (k === 'mer' && rankOf() < 4) return '第 5 級開放'; if (k === 'noble' && (rankOf() < 8 || (S.infamy || 0) >= 70)) return (S.infamy || 0) >= 70 ? '不跟你往來' : '第 9 級開放'; if (k === 'under' && !S.ugKnow && !S.underworld) return '還不知道門路'; return ''; }
 const bzHost = (k, a) => a === 'wine' && (S.office.guest || 0) >= 1 && k !== 'under';   // v19.10（招待所 1 級）：應酬請客戶來住，不用出門
 function bzDays(k, a){ const B = BIZ[k]; if (bzHost(k, a)) return 0; return B.go * 2 + B.t[a === 'talk' ? 0 : a === 'wine' ? 1 : 2]; }
-function bzCost(k, a, g){ const B = BIZ[k]; return (a === 'help' ? 0 : B.cost[a === 'wine' ? 1 : 0]) + (bzHost(k, a) ? 0 : B.fare) + (g && !giftHave() ? Math.round(B.cost[1] / 2) : 0); }
+function bzCost(k, a, g){ const B = BIZ[k]; return Math.round((k === 'under' && typeof stT === 'function' && stT('mer', 2) ? .7 : 1) * (a === 'help' ? 0 : B.cost[a === 'wine' ? 1 : 0])) + (bzHost(k, a) ? 0 : B.fare) + (g && !giftHave() ? Math.round(B.cost[1] / 2) : 0); }
 const giftHave = () => null;   // v21.18：禮物拿掉，送禮一律付錢（舊存檔倉庫裡的禮物只能拿去賣）
 const dayTxt = d => d < 1 ? '半天' : `${Math.round(d * 2) / 2} 天`;
 // ---------- 出門（業-1）：你本人出門，那幾天不能陪他、聊心事、當面給指示 ----------
@@ -53,14 +53,14 @@ function classGo(k){ if (bzAway()) { toast('你已經在外面了'); return; } c
   S.gold -= c; finAdd('biz', -c); S.agOut = { k:'class', sk:k, back:bzNow() + 1, d:1 }; sys(`你去上課：${AG_CLASS[k]}（1 天，花 ${c} 金）`); closeMission(); renderAll(); }
 function bizReturn(){ const o = S.agOut, h = H(); S.agOut = null; S.agSwap = 0;
   if (o.k === 'class') { agXp(o.sk, agXpNeed(agLv(o.sk)) * .4, true); ev('good', '上課', `${AG_CLASS[o.sk]}上完了，${AGN[o.sk]}經驗 +4 成`); renderAll(); return; }
-  const b = bzS(o.k), B = BIZ[o.k], mul = (1 + agLv('ren') * .08) * (o.host ? 1.5 * ((S.office.kitchen || 0) >= 2 ? 1.2 : 1) : 1) * (o.k === 'noble' && S.vault && S.vault.elf ? 1 + .3 * S.vault.elf.lv : 1);
+  const b = bzS(o.k), B = BIZ[o.k], mul = (1 + agLv('ren') * .08) * (o.host ? 1.5 * ((S.office.kitchen || 0) >= 2 ? 1.2 : 1) : 1) * (o.k === 'noble' && S.vault && S.vault.elf ? 1 + .3 * S.vault.elf.lv : 1) * (o.k === 'noble' && typeof stT === 'function' && stT('noble', 1) ? 1.3 : 1);
   b.v++; b.last = S.day;
   const g = ({ talk:4, wine:12, help:10 }[o.a] + (o.g ? 5 : 0)) * mul; b.a = clamp(b.a + g, 0, 100);
   if (o.a === 'wine') { agXp('ren', 25); agXp('kou', 5); } if (o.a === 'help') { agXp('ren', 15); if (o.k !== 'under' && o.k !== 'mer' && (S.infamy || 0) > 0) S.infamy = Math.max(0, S.infamy - 2); } if (o.g) agXp('ren', 8);
   if (b.lost) { ev('warn', '跑業務', `${B.n}說：「${b.lost}最近常來我這裡喔。」`); b.lost = null; }
   if (o.a === 'wine' && chance(.4)) ev('good', '消息', pick([`應酬時聽說：${ZONES[Math.min(topZ(), bestSafeZone() + 1)].n}深處最近有強敵出沒`, `應酬時聽說：${pick(['金獅事務所', '銀月經紀社'])}最近在找新的勇者`, `應酬時聽說：${B.n}下個月可能有大案子`]));
   if (o.a !== 'talk') ev('good', '跑業務', `${B.n}・${BIZ_ACT[o.a]}回來了，交情變好了${o.g ? '（送了禮）' : ''}`);
-  else { const t = bzTier(o.k), fl = famLv(b.v), nC = [1, ri(1, 2), 2, 3][fl], got = []; S.bizBack = S.bizBack || [];   // v21.17（源-1）：照交情帶回 1～3 件
+  else { const t = bzTier(o.k), fl = famLv(b.v), nC = [1, ri(1, 2), 2, 3][fl] + (o.k === 'under' && typeof stT === 'function' && stT('under', 2) ? 1 : 0), got = []; S.bizBack = S.bizBack || [];   // v21.17（源-1）：照交情帶回 1～3 件
     for (let j = 0; j < nC; j++) { const c = bizMake(o.k, t); if (got.some(x => x.n === c.n)) continue; got.push(c);
       S.bizBack.push({ c, k:o.k, t, until:S.day + 3, rv:o.k !== 'under' && t < 2 && B.rv && chance(.2) ? B.rv : null }); }
     agXp('yan', 8); ev('good', '跑業務', `從${B.n}帶回 ${got.length} 件案子：${got.map(c => `「${c.ag ? c.n : c.n.replace(/^[^：]*：/, '')}」`).join('、')}（${TIER_N[t]}，3 天內決定）`); }
@@ -69,7 +69,7 @@ function bizReturn(){ const o = S.agOut, h = H(); S.agOut = null; S.agSwap = 0;
 // ---------- 做案子（業-3 各對象案子種類表） ----------
 const BZ_TM = [1, 1.4, 2.5];
 function bzOffer(k, t, z, c, Dk, rk, name, more){ const Z = ZONES[z], D = Math.round(cellD(z, c) * Dk);
-  return Object.assign({ id:Math.round(S.day * 1000 + ri(0, 999)), z, cell:c, n:`${CELL_N[z][c]}：${name}`, D, days:z <= 1 ? ri(1, 2) : ri(2, 3), reward:Math.round(qRew(z) * Z.gold * 12 * Dk * 1.5 * BZ_TM[t] * rk), biz:1, bizK:k, tier:t }, more || {}); }
+  return Object.assign({ id:Math.round(S.day * 1000 + ri(0, 999)), z, cell:c, n:`${CELL_N[z][c]}：${name}`, D, days:z <= 1 ? ri(1, 2) : ri(2, 3), reward:Math.round(qRew(z) * Z.gold * 12 * Dk * 1.5 * BZ_TM[t] * rk * ((k === 'mer' && typeof stT === 'function' && stT('mer', 1)) || (k === 'noble' && typeof stT === 'function' && stT('noble', 2)) ? 1.15 : 1)), biz:1, bizK:k, tier:t }, more || {}); }
 function bzAg(k, t, ag, name){ const h = H(), A = AGT[ag]; return { id:Math.round(S.day * 1000 + ri(0, 999)), ag, n:name, days:1, D:0, z:-1, fame:Math.round(A.fame * (1 + t * .5)), gold:Math.round(A.gold * BZ_TM[t] * (1 + h.lv / 20)), share:.3, biz:1, bizK:k, tier:t }; }
 function bzPO(k, t){ const z = ri(0, topZ()), m = pick([matKey(z, ri(0, 3)), matKey(z, ri(0, 3)), 'g' + z + '_0', 'p' + z]), n = ri(3, 6) + t * 2;
   return { id:Math.round(S.day * 1000 + ri(0, 999)), po:1, mat:m, cnt:n, price:Math.round(matPrice(m) * n * rand(1.5, 2) * (1 + t * .15)), n:`採購單：${matName(m)} ×${n}`, bizK:k, tier:t }; }
@@ -168,7 +168,8 @@ function bizBtn(v){ const p = v.split('_');
   if (p[0] === 'no') { closeMission(); return; }
   if (p[0] === 'asks') { asksPop(); return; }
   if (p[0] === 'all6') { all6Pop(); return; }
-  if (p[0] === 'clue') { cluePop(p[1]); return; }
+  if (p[0] === 'clue') { if (typeof stPop === 'function') stPop(p[1]); else cluePop(p[1]); return; }
+  if (p[0] === 'clueall') { stAllPop(); return; }
   if (p[0] === 'famgo') { BZSEL.k = p[1]; openSheet('quest', 'biz'); return; }   // v21.01：我的資料「跟誰打交道」點了跳交際
   if (p[0] === 'goclue') { closeMission(); BZSEL.k = p[1]; openSheet('quest', 'biz'); return; }
   if (p[0] === 'ugk') { if (p[1] === 'y') { S.ugKnow = 1; ev('warn', '門路', `${H().name}說的那些人，晚上在酒館後面`); } else addMsg('me', '當作沒聽到'); closeMission(); renderAll(); return; } }
@@ -212,9 +213,10 @@ function asksPop(){ agS(); bzPop(`<div class="pb ofc mtb">${Object.keys(ASK).map
 function all6Pop(){ bzPop(`<div class="pb ofc mtb">${BIZ_K.map(k => { const b = bzS(k), l = bzLock(k); return `<div><span>${BIZ[k].n}</span><b>${l ? l : `${FAM_N[famLv(b.v)]}・拿得到${TIER_N[bzTier(k)]}・去過 ${b.v} 次`}</b></div>`; }).join('')}</div>`, '全部 6 個對象', '人際'); }
 // ---------- 案子 → 案件簿＝線索板（K4-2d 甲）；故事線內容還在寫，先只有問號 ----------
 const CLUE = [['mer', '消失的商隊', 4], ['vil', '鐵匠的秘密', 3], ['guild', '被遺忘的勇者', 5], ['out', '最深處的聲音', 4], ['noble', '精靈伯爵的請託', 5], ['under', '雙面人', 4]];
-function clueView(){ return `<div class="pb ns clb">${CLUE.map(([k, n, ch]) => { const l = bzLock(k);
-  return `<button class="pb ns clc k-${k}${l ? ' off' : ''}" data-bz="clue_${k}"><i class="clp"></i><span class="pb ns clic">${facImg(k, 32, !!l)}</span><span class="clt"><b>？？？</b><small>${BIZ[k].n}</small></span><span class="clch">${Array.from({ length:ch }, () => '<i></i>').join('')}</span><span class="pb ns clst ${l ? 'g' : 'w'}">${l ? '還不能接' : '還沒開始'}</span></button>`; }).join('')}</div>
-  <div class="f14 mu bzc">跑業務跟對方越熟，機密的案子會牽出一段故事</div>`; }
+function clueView(){ return `<div class="pb ns clb">${CLUE.map(([k, n, ch]) => { const l = bzLock(k), s = typeof stS === 'function' ? stS(k) : { ch:0 }, D = typeof STORY !== 'undefined' ? STORY[k] : null, seen = s.ch || s.on || (s.ends || []).length;
+    const done = D && s.ch >= D.ch.length, tag = done ? `結局：${ST_END[k][s.end]}` : s.on ? '委託來了' : s.ch ? `第 ${s.ch + 1} 章等待中` : l ? '還不能接' : '還沒開始';   // v21.20：故事線做進遊戲
+    return `<button class="pb ns clc k-${k}${l && !seen ? ' off' : ''}" data-bz="clue_${k}"><i class="clp"></i><span class="pb ns clic">${facImg(k, 32, !!l && !seen)}</span><span class="clt"><b>${seen ? esc(n) : '？？？'}</b><small>${BIZ[k].n}</small></span><span class="clch">${Array.from({ length:ch }, (_, i) => `<i${i < s.ch ? ' class="on"' : ''}></i>`).join('')}</span><span class="pb ns clst ${done ? 'y' : seen ? 'b' : l ? 'g' : 'w'}">${tag}</span></button>`; }).join('')}</div>
+  ${typeof stAll6 === 'function' && stAll6() ? `<button class="pb ns ofc stall" data-bz="clueall">把線索拼起來 ›</button>` : ''}<div class="f14 mu bzc">跟對方越熟、開到越遠，客戶會派人送來故事的下一章</div>`; }
 function cluePop(k){ const C = CLUE.find(x => x[0] === k), l = bzLock(k);
   bzPop(`<div class="pb ofc mtb">${Array.from({ length:C[2] }, (_, i) => `<div><span>第 ${i + 1} 章</span><b>${i === 0 ? (l ? `${l}` : `要：跟${BIZ[k].n}「熟悉」，拿得到機密案`) : '？'}</b></div>`).join('')}<div><span>結局</span><b>？？？</b></div></div>
     <div class="bzbt"><button class="pb au" data-bz="goclue_${k}" ${l ? 'disabled' : ''}>去跑業務找${BIZ[k].n}</button></div>`, `？？？・${BIZ[k].n}`, '問號'); }

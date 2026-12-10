@@ -84,7 +84,7 @@ function smithForge(h){ const it = gearOf(h)[SM.fs], t = SM.scr, k = 's' + t; S.
   const need = forgeNeed(it), p = forgeP(it); if (forgeLack(need) || S.gold < p) { toast('材料或錢不夠'); return; }
   if (!(S.mat[k] > 0)) { if (t === 2 || S.gold < p + SCR_PRICE[t]) { toast('倉庫沒有這種卷軸'); return; } S.gold -= SCR_PRICE[t]; finAdd('smith', -SCR_PRICE[t]); S.mat[k] = 1; }
   S.mat[k]--; if (!(S.mat[k] > 0)) delete S.mat[k]; need.forEach(x => matTake(x.k, x.n)); S.gold -= p; finAdd('smith', -p); it.su = (it.su || 0) + 1;
-  const ok = chance(SCR_P[t]); if (ok) { it.f = (it.f || 0) + 1; it.sc = (it.sc || 0) + SCR_V[t]; adj('mood', 2); }
+  S.smUp = (S.smUp || 0) + 1; const ok = chance(SCR_P[t] + (typeof stT === 'function' && stT('vil', 1) ? .1 : 0));   // v21.20：強化次數（故事線開頭）、閉眼劍柄平安版 if (ok) { it.f = (it.f || 0) + 1; it.sc = (it.sc || 0) + SCR_V[t]; adj('mood', 2); }
   toast(ok ? `成功！${itemName(h, it)}` : '沒成功，卷軸用掉了（裝備沒事）'); renderAll(); save(); }
 // ---------- 鐵匠頁（K4-4d 甲）、加工頁（K4-4e 甲） ----------
 const gk = (h, sl) => icKey(h, sl);

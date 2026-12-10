@@ -249,8 +249,9 @@ function renderReplies(){
       if (qIntro(q)) { if (bx) { bx.hidden = true; bx.innerHTML = ''; } $('app').classList.remove('asking'); return; } }
     const sys0 = q.text.startsWith('（'), tot = qTot(q), rem = q.rem ?? tot, n = q.opts.length + 1, cols = n <= 4 ? n : 3;
     if (bx) { bx.className = 'qbox' + (w && w.p ? '' : ' np');
-      bx.innerHTML = `${w && w.p ? `<span class="qbp">${pimg(w.p)}</span>` : ''}${w ? `<b class="qbn">${esc((w.t || '') + w.n)}</b>` : ''}<div class="qbt">${esc(sys0 ? q.text.replace(/^（|）$/g, '') : q.text)}</div>
-        <div class="qbo" style="grid-template-columns:repeat(${cols}, minmax(0, 1fr))">${q.opts.map((o, i) => { const pr = optPoor(o, q, i); return `<button class="pb${pr ? ' qpoor' : ''}" data-a="${i}" ${pr ? 'disabled' : ''}>${esc(optTx(o)[0])}${pr ? '<small>錢不夠</small>' : ''}</button>`; }).join('')}<button class="pb q0" data-a="-1">不說話</button></div>
+      const sd = q.key === 'story' && q.data ? q.data : null;   // v21.20（故-2-3 甲）：故事線現場提問：加「○○傳來訊息」和金色故事線標籤；他不肯的選項變灰
+      bx.innerHTML = `${w && w.p ? `<span class="qbp">${pimg(w.p)}</span>` : ''}${w ? `<b class="qbn">${esc((w.t || '') + w.n)}${sd && w.hero ? '<small class="qbsm">傳來訊息</small>' : ''}</b>` : ''}${sd ? `<b class="qbst">${typeof stImg === 'function' ? stImg('名單', 14) : ''}${esc(sd.st)}</b>` : ''}<div class="qbt">${esc(sys0 ? q.text.replace(/^（|）$/g, '') : q.text)}</div>
+        <div class="qbo" style="grid-template-columns:repeat(${cols}, minmax(0, 1fr))">${q.opts.map((o, i) => { const pr = optPoor(o, q, i), nr = sd && sd.no ? sd.no[sd.idx[i]] : ''; return `<button class="pb${pr || nr ? ' qpoor' : ''}" data-a="${i}" ${pr || nr ? 'disabled' : ''}>${esc(optTx(o)[0])}${pr ? '<small>錢不夠</small>' : nr ? `<small>${esc(nr)}</small>` : ''}</button>`; }).join('')}<button class="pb q0" data-a="-1">不說話</button></div>
         <div class="qbtm"><i id="qBar" style="width:${rem / tot * 100}%"></i></div><b id="qCd" hidden></b>`;   // 開發者 12/8 選金黃按鈕、「不說話」淡灰；倒數變成框底一條細線
       bx.hidden = false;
       bx.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const a = +b.dataset.a, nt = a >= 0 && q.opts[a] != null ? optTx(q.opts[a])[1] : ''; answer(a, a < 0); if (nt) toast(nt); }); }
@@ -1167,7 +1168,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 v21.19</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 v21.20</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕

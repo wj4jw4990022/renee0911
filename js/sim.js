@@ -41,6 +41,7 @@ const T = h => TRAITS[h.trait];
 const hasP = (h, k) => h.perks.includes(k);
 function power(h){   // v18：新戰鬥系統的戰力（js/combat.js power2：九種能力合起來）
   let p = power2(h);
+  if (typeof stT === 'function' && stT('guild', 0)) p *= 1.15; else if (typeof stT === 'function' && stT('guild', 2)) p *= 1.08;   // v21.20：第一位勇者的劍
   return p;
 }
 const maxHp = h => Math.round(hStats(h).hp);
@@ -55,7 +56,7 @@ const UNLOCK_TXT = { 1:'，可以簽公會合約了', 2:'，事務所任務的�
   6:'，委託報酬變高了', 7:'，拿到年度大賞的評審席', 8:'，設施可以升到 Lv4，也會接到王室委託', 9:'，每年可以拒絕一次王國徵召不扣名聲', 10:'，委託報酬變高了',
   11:'，退休勇者可以留下來當教練，設施可以升到 Lv5', 12:'，開始接到跨國委託', 13:'，外國勇者也會來投靠', 14:'。這是一個經紀人能走到的最高處' };
 const unlockMsg = r => UNLOCK_TXT[r] || '，委託報酬變高了';
-function addFame(v){ if (v > 0 && S.vault && S.vault.medal) v *= 1 + .05 * S.vault.medal.lv;   /* v19.9：王國勳章 */ if (typeof pfAdd === 'function') pfAdd(PF_WHO || H(), v); const r0 = rankOf(); S.fame = Math.max(0, S.fame + v); const r1 = rankOf(); if (r1 > r0) { ev('good', '晉升', `你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`); if (r1 >= UNLOCK.legend) S.legend = 1; $('dOffice').classList.add('on'); } }
+function addFame(v){ if (v > 0 && S.vault && S.vault.medal) v *= 1 + .05 * S.vault.medal.lv; if (v > 0 && typeof stT === 'function' && stT('noble', 0)) v *= 1.1;   /* v19.9：王國勳章 */ if (typeof pfAdd === 'function') pfAdd(PF_WHO || H(), v); const r0 = rankOf(); S.fame = Math.max(0, S.fame + v); const r1 = rankOf(); if (r1 > r0) { ev('good', '晉升', `你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`); if (r1 >= UNLOCK.legend) S.legend = 1; $('dOffice').classList.add('on'); } }
 function affAdd(id, v){ const n = npc(id); if (!n || !n.alive) return; const b = n.aff; if (n.role === 'victim' && v > 0) return;
   if (v > 0 && n.role !== 'rival') v *= (.7 + .6 * hx(H(), 'X')) * compat(H(), n);   // 外向的人交朋友快，合得來的人好得快
   n.aff = clamp(n.aff + v, 0, H().record && v > 0 ? Math.max(b, 60) : 100);
@@ -185,7 +186,8 @@ function dayStart(){
   const h = H();
   if (S.cutNext != null) { const old = S.cut, v = S.cutNext; S.cutNext = null; if (v !== old) { S.cut = v; adj('trust', v > old ? -(v - old) * .4 : (old - v) * .3); if (!offline) sys(`抽成從 ${old}% 改成 ${v}%`); } }   // v17.96：抽成下個月才生效
   h.target = null; h.flash = 0; travelMonthly(h);   // v17.12
-  if (h.trust > 40 && !['dead', 'retired', 'left'].includes(h.act)) adj('trust', -2);   // v21.15（丙）：每個月自己淡掉一點（降到 40 為止；忠誠的掉一半）
+  if (h.trust > 40 && !['dead', 'retired', 'left'].includes(h.act)) adj('trust', -2);
+  if (typeof stTick === 'function') { try { stTick(); } catch (e) { console.error(e); } if (stT('under', 1)) adj('stress', -3); if (stT('out', 2)) adj('mood', 3); }   // v21.20：故事線   // v21.15（丙）：每個月自己淡掉一點（降到 40 為止；忠誠的掉一半）
   try { lateTick(h); } catch (e) { console.error(e); }   // v17.97：後期（魔王復活、新秀挑戰、年紀）
   try { if (typeof lifeTick === 'function') lifeTick(h); } catch (e) { console.error(e); }   // v17.102：新玩法（life.js）
   if (h.act === 'dead' || h.act === 'retired' || h.act === 'left') return;
@@ -361,7 +363,7 @@ function hexDrift(h, k, d){ if (!h || !h.hex) return; h.hexDr = h.hexDr || {}; c
 function nearDeath(why, z){ lifeShift(H(), 'careful');
   const h = H(); if (z != null && z >= 0) remember('nearDeath', { z });
   if (offline) { injure('heavy', why); const h2 = H(); h2.health = clamp(h2.health - 30, 1, 100); return; }   // v17.96：離線不會死，但是重傷＋健康 -30
-  if (chance(.35 + friendsN() * .05 + (hasP(h, 'social') ? .15 : 0) + ch(h, 'luck') + (isFr('priest') ? .1 : 0))) {
+  if (chance((typeof stT === 'function' && stT('out', 0) ? .15 : 0) + .35 + friendsN() * .05 + (hasP(h, 'social') ? .15 : 0) + ch(h, 'luck') + (isFr('priest') ? .1 : 0))) {
     ev('warn', '被救回', `${h.name}${why}倒下，被路過的冒險者拖回村子`); if (typeof bigQueue === 'function') { S.bigQ = (S.bigQ || []).filter(x => x.no !== 1); bigQueue(2, { force:1 }); }
     injure('heavy', why); return;
   }
@@ -1269,7 +1271,7 @@ function resolveMission0(){
   const h = H(), o = h.mission; h.mission = null; h.alpha = 1; if (offline) { h.x = ZONES[o.z].rect[0] + 10; h.y = ZONES[o.z].rect[1] + 10; } h.leg = null; h.tx = GX; h.ty = GY;   // v18.10：畫面上勇者原地收工往回走（原本瞬間移到區域左上角）
   const r = ratio(h, o.D) * compMul(o.comp), d = danger(r);
   const p = Math.min(.99, winP(r) + (typeof entrustP === 'function' ? entrustP(h) : 0));   // v17.103：託付 +5%
-  if (winOf(o, p)) { compAfter(o, true, d.i); yr().mis++; if (!o.ag && !o.favor) affAdd('guild', 1);
+  if (winOf(o, p)) { o.won = 1; compAfter(o, true, d.i); yr().mis++; if (!o.ag && !o.favor) affAdd('guild', 1);
     if (o.boss || o.boss2 || o.rv) { if (typeof vaultAdd === 'function') vaultAdd('medal', true); giveChest(h, 2, 6, `打倒魔王後`); giveChest(h, 2, 6, `打倒魔王後`); gainKey(3, '打倒魔王'); }   // v18.6：寶箱、鑰匙
     else if (o.z >= 0 && !o.ag) { if (chance(.1)) gainMat(h, 's0', 1, null); const i0 = ri(0, 3); gainMat(h, o.z + '_' + i0, ri(1, 2), null); }   // v19.0：頭目拿掉，任務完成一成給普通卷軸、多給 1～2 個素材（E1）
     if (!(o.boss || o.boss2 || o.rv) && o.z >= 0 && chance(.6)) { giveChest(h, Math.min(2, rollChestT(o.z) + (d.i >= 1 ? 1 : 0)), o.z, `完成「${o.n}」`); gainKey(ri(1, 2)); }
@@ -1680,7 +1682,7 @@ function rivalTick(){   // v19.0：對手變背景（H4），不再出招；名�
   if (S.rvShield > S.day) { S.rvShield = 0; ev('good', '情報', `你事先掌握了${r.n}的動作，對方撲了個空`); r.last = '被你識破'; return; }
   const acts = i === 0 ? ['steal', 'steal', 'poach', 'smear', 'price'] : ['smear', 'smear', 'poach', 'steal', 'price'];
   const k = pick(acts.filter(a => a !== 'steal' || S.offers.some(o => !o.boss && !o.nom)));
-  if (k === 'steal') { const o = S.offers.filter(o => !o.boss && !o.nom).sort((a, b) => b.reward - a.reward)[0], c = Math.round(o.reward * (isFr('guild') ? .15 : .3));
+  if (k === 'steal') { const o = S.offers.filter(o => !o.boss && !o.nom && !o.story).sort((a, b) => b.reward - a.reward)[0], c = Math.round(o.reward * (isFr('guild') ? .15 : .3));
     r.last = `想搶「${o.n}」`;
     ask('rvSteal', `（${r.n}開更低的價，想搶走「${o.n}」這筆委託${isFr('guild') ? '。小雯偷偷先通知了你' : ''}）`, [`加碼 ${fmt(c)} 金留住客戶`, '讓給他們'], { i, id:o.id, c }, 1); }
   if (k === 'poach') { r.last = `私下挖角${h.name}`;

@@ -132,8 +132,8 @@ const monCrit = M => chance(MON_CRIT + (M && (M.fx === 'charge' || M.fx === 'gaz
 const injByHp = hp => hp < .1 ? 'heavy' : hp < .25 ? 'light' : null;
 const monOf = (z, m) => { const row = MON2[z] || MON2[0], i = typeof monIdx === 'function' ? monIdx(m) : ((m && m.s) || 0) % 4, r = row[i];
   const zi = MON2.indexOf(row), zm = BAL_ZM[zi] || 1;   // v20.39：數值平衡（血、攻擊照區放大，打得久一點；金幣補回每月收入）
-  const nt = typeof nightHunting === 'function' && nightHunting(H()) && zi <= NIGHT_ZMAX ? 1.15 : 1, ng = nt > 1 ? 1.5 : 1;   // v21.17 夜-1：夜行怪強一成五、錢 1.5 倍
-  return { nm:nt > 1 && NIGHT_NM[zi] ? NIGHT_NM[zi][MON_NAMES[zi].indexOf(r[0])] || r[0] : r[0], tier:r[1], hp:r[2] * MON_HPX * zm * BAL_HP * nt, atk:r[3] * MON_ATKX * zm / BAL_LONG * nt /* v20.47：攻擊照 v20.39（不然受傷變很多） */, df:r[4], ev:r[5], sp:r[6], gold:r[7] * MON_HPX * BAL_GOLD * BAL_KX * ng, exp:r[8] * MON_HPX * BAL_KX, ud:r[9], fx:r[10], i }; };
+  const nt = typeof nightHunting === 'function' && nightHunting(H()) && zi <= NIGHT_ZMAX ? (typeof stT === 'function' && stT('out', 1) ? 1 : 1.15) : 1, ng = typeof nightHunting === 'function' && nightHunting(H()) && zi <= NIGHT_ZMAX ? 1.5 : 1;   // v21.17 夜-1：夜行怪強一成五、錢 1.5 倍
+  return { nm:ng > 1 && NIGHT_NM[zi] ? NIGHT_NM[zi][MON_NAMES[zi].indexOf(r[0])] || r[0] : r[0], tier:r[1], hp:r[2] * MON_HPX * zm * BAL_HP * nt, atk:r[3] * MON_ATKX * zm / BAL_LONG * nt /* v20.47：攻擊照 v20.39（不然受傷變很多） */, df:r[4], ev:r[5], sp:r[6], gold:r[7] * MON_HPX * BAL_GOLD * BAL_KX * ng, exp:r[8] * MON_HPX * BAL_KX, ud:r[9], fx:r[10], i }; };
 
 // ---------- 技能（11/29 定案；技能都對每一隻怪有效）：大類 Lv1、分支 Lv15、Lv30、四轉 Lv45 ----------
 const SKILL = {
@@ -583,6 +583,7 @@ function failWhy(h, o){ const r = o.res || {}, k = r.kills || 0, n = r.total || 
 // 一次交手（simulate 裡每 STEP 呼叫；照 fightSim 的規則，加上畫面要的數字和魔力）
 function mStep(){
   const h = H(), o = h.mission; if (offline || h.act !== 'mission' || !o || !o.lv || o.lv.done) return;
+  if (typeof stPause === 'function' && stPause(h)) return;   // v21.20：故事線現場問你，他停下來等你回
   if (mKind(o) && mPhase(h) !== 'work') return;
   const sc = SCN; if (!sc || sc.off || sc.key !== (o.id || 0) + '|' + o.n) return;
   const L = o.lv, cur = L.q[L.fi]; if (!cur) return;
