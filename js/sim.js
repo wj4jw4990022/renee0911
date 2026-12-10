@@ -173,9 +173,11 @@ function repAdd(v, why, quiet){
   S.repLog = S.repLog || []; S.repLog.push({ d:S.day, v:Math.round(v * 10) / 10, why }); if (S.repLog.length > 20) S.repLog.shift();
 }
 function repFlush(){ const a = S.repAcc || {}; Object.keys(a).forEach(k => { if (Math.abs(a[k]) >= 1) { S.repLog = S.repLog || []; S.repLog.push({ d:S.day, v:Math.round(a[k] * 10) / 10, why:k + '（這一年）' }); if (S.repLog.length > 20) S.repLog.shift(); } }); S.repAcc = {}; }
+// v21.24（錢-5 甲、甲，開發者 12/10）：打怪的錢（含守門獎金）事務所抽合約抽成的一半（改掉 12/3「打怪全歸勇者」：素材只值金幣的 5%，事務所前期撐不住）
+const HUNT_CUT = () => Math.round(((S && S.cut) || 30) / 2);
 function earn(g, src){
   const h = H(); g *= (CLS[h.cls].gold || 1) * (1 + ch(h, 'gold'));
-  const cut = src === 'hunt' ? 0 : src === 'self' ? 35 : src === 'board' ? 50 : src === 'biz' ? 70 : S.cut;   // v19.8（G2、F3）：打怪的錢全歸勇者；他自己接的事務所三成五、你幫他接的五五、你跑業務找來的七成
+  const cut = src === 'hunt' ? HUNT_CUT() : src === 'self' ? 35 : src === 'board' ? 50 : src === 'biz' ? 70 : S.cut;   // v19.8（G2、F3）：打怪的錢全歸勇者；他自己接的事務所三成五、你幫他接的五五、你跑業務找來的七成
   const mine = Math.round(g * cut / 100), his = Math.round(g) - mine;
   S.gold += mine; finAdd('cut', mine); h.wallet += his; if (typeof wlAdd === 'function') wlAdd(h, src === 'hunt' ? 'hunt' : 'case', his); h.earnToday = (h.earnToday || 0) + g;
   return mine;
