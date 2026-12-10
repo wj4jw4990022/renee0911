@@ -159,6 +159,7 @@ function mobOf(h, tg){ const now = performance.now();
   if (offline) mons.forEach(o => { if (o !== tg && o.z === h.zone && !L.includes(o)) { const d = Math.hypot(o.x - h.x, o.y + 4 - h.y); if (d < AGGRO_R * 2) o.x += Math.sign(h.x - o.x) * Math.min(Math.abs(h.x - o.x), 10); } });
   return L; }
 
+const HUNT_HURT = 5;   // v21.23（開發者 12/10「沒有差點死掉的刺激感」）：平常在地圖上打的怪打人痛五倍（一隻約掉一成血）；委託、守門、魔王不動
 // ---------- 每天打怪：一次交手（取代舊的 step；每 STEP 遊戲秒一次） ----------
 // 勇者揮 2 下＋速度機率多 1 下；打倒一隻後剩下的揮擊接著打旁邊下一隻（模擬第二輪 B 版，19:19 開發者「依模擬」）；怪物回擊照牠的攻擊扣勇者血（比例＝傷害 ÷ 血量點數）；
 // 受傷機率照「這一下掉多少血」：（比例 − 4%）× 0.4，掉超過 18% 的那下一半是重傷。HFX 記下每一下給畫面跳數字。
@@ -302,7 +303,7 @@ function step2(){
     o.atkT = fx.t;   // 畫面：這隻這回合出手
     for (let i = 0; i < MO.sp; i++) {
       if (chance((s.eva + (st.eva > 0 ? 40 : 0)) / 100)) { fx.took.push({ eva:1 }); continue; }
-      let d = MO.atk / TEMPO * rand(.8, 1.2) * (MO.sp === 2 ? .6 : 1); const mcr = monCrit(MO); if (mcr) d *= MON_CRD;
+      let d = MO.atk / TEMPO * rand(.8, 1.2) * (MO.sp === 2 ? .6 : 1) * HUNT_HURT; const mcr = monCrit(MO); if (mcr) d *= MON_CRD;
       if (MO.fx === 'rage' && o.mhp < o.mmax / 2) d *= 1.3;
       d *= 1 - s.df / 100 * (MO.fx === 'dark' ? .5 : 1);
       if (h.carefulNext) d *= .8;

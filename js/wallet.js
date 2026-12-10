@@ -22,6 +22,8 @@ function homeMove(h, k, why){ const a = homeOf(h), b = HOMES[homeI(k)]; if (!b |
   ev(homeI(k) < homeI(a.k) ? 'warn' : 'good', '搬家', `${h.name}從${a.n}搬到${b.n}${why ? '（' + why + '）' : ''}`); }
 // 每月底付房租（取代原本每天扣的生活費）
 function rentPay(h){
+  if (!h.home && !h.house) h.home = (h.wallet || 0) >= 360 ? 'single' : 'dorm';   // v21.23：還沒選過住處的照錢包挑（新簽的勇者錢包只有幾十金，原本一來就付不出單人房、搬去馬廄）
+  if (h.born != null && S.day - h.born < 1) return;   // 剛簽約的第一個月不收房租
   const L = homeOf(h);
   if (L.p > 0) {
     if ((h.wallet || 0) >= L.p) { h.wallet -= L.p; wlAdd(h, 'rent', -L.p, L.n); }
