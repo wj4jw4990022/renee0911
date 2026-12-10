@@ -705,7 +705,7 @@ function ambMons(now){ if (!S || offline) return; const hw = 180 / cam.z, L = ca
 function drawMons(now, view){
   const h = H(), tg = h && h.act === 'hunt' ? h.target : null, fx = hfxOn(h, now), dt = Math.min(.1, (now - (MON_T || now)) / 1000);
   if (view === 'wild') MON_T = now;
-  mons.forEach(m => { if (ZONES[m.z].map !== view || !zoneOpen(m.z) || (SCN && !SCN.off && SCN.z === m.z)) return; const type = zoneMon(m.z), R = ZONES[m.z].rect; if (m.y < R[1] - 20 || m.y > R[3] + 20) { respawn(m); return; } m.y = monGY(m.z); if (!(m === tg && h.fighting)) { if (m.x < monLo(m.z)) m.x = m.wx = monLo(m.z) + 4; const hi = monHi(m.z); if (hi != null && m.x > hi) m.x = m.wx = hi - 4; }   // v19.4：換格子了，怪換到這一格
+  mons.forEach(m => { if (m.amb && m.amb.ph === 'run') return; if (ZONES[m.z].map !== view || !zoneOpen(m.z) || (SCN && !SCN.off && SCN.z === m.z)) return; const type = zoneMon(m.z), R = ZONES[m.z].rect; if (m.y < R[1] - 20 || m.y > R[3] + 20) { respawn(m); return; } m.y = monGY(m.z); if (!(m === tg && h.fighting)) { if (m.x < monLo(m.z)) m.x = m.wx = monLo(m.z) + 4; const hi = monHi(m.z); if (hi != null && m.x > hi) m.x = m.wx = hi - 4; }   // v19.4：換格子了，怪換到這一格
     let a = 1; if (m.born) { const q = (now - m.born) / 1000; if (q < .9) return; a = Math.min(1, (q - .9) / .6); if (a >= 1) m.born = 0; }
     let kind = 'idle', f = Math.floor(now / 240 + m.ph) % 4, left = m.ph > 3, dx = 0;
     if (m === tg && h.fighting) {

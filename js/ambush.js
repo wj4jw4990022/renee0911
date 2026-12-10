@@ -8,29 +8,39 @@ const AMB_FIGHT = ['rash', 'hot', 'proud', 'brave'];   // 這幾種個性會硬�
 function ambMon(o, r, R3){
   o.nm = '發狂的' + o.nm; o.hp *= R3[2] / r[2] * AMB_HP; o.atk *= R3[3] / r[3] * AMB_ATK; o.gold *= 2; o.exp *= R3[8] / r[8]; o.tier = '強敵'; return o; }
 
-function ambOff(m){ m.amb = null; m.mhp = null; respawn(m, !offline); }
+// 偷襲的怪是另外跑進來的一隻：打完、逃掉就離開（從 mons 拿掉），那一層的怪數量照舊
+function ambOff(m){ m.amb = null; const k = mons.indexOf(m); if (k >= 0) mons.splice(k, 1); }
+const AMB_RUN = 1.5;   // 從畫面外衝到他身邊（遊戲秒，快轉一樣照遊戲時間）
+const ambX = (h, m) => h.x + Math.sign(m.amb.x0 - h.x || 1) * (monHalf(zoneMon(m.z)) * 2 + 13);   // 衝到他面前停下的位置（照他現在站的地方）
+const ambP = m => { const d = S.t - m.amb.st; return d < 0 ? 1 : clamp(d / AMB_RUN, 0, 1); };
 
-// step2 每次交手呼叫：時間到了就讓旁邊一隻怪撲上來
+// step2 每次交手呼叫：時間到了就有一隻從畫面外衝進來；衝的時候他停手轉頭看
 function ambStep(h){
   if (offline || !(h.zone >= 0)) return false;
   if (h.ambD !== S.day) { h.ambD = S.day; h.ambAt = S.day >= 3 && chance(AMB_P) ? rand(8.5, 14) : 99; h.ambHold = 0; }
+  const run = mons.find(m => m.amb && m.amb.ph === 'run'); if (run) { if (ambP(run) >= 1) ambHit(h, run); return true; }
   const hr = hourOf(); if (hr < h.ambAt || hr >= 17) return false;
   if (!h.fighting || !h.target || !mons.includes(h.target) || h.target.amb || heroMap(h) !== 'wild' || h.gathering || h.nightHunt === S.day) return false;
-  const z = h.zone, cand = mons.filter(m => m.z === z && m !== h.target && !m.amb); if (!cand.length) return false;
+  const z = h.zone, R = ZONES[z].rect, best = mons.filter(m => m.z === z && !m.amb).sort((a, b) => monIdx(b) - monIdx(a))[0]; if (!best) return false;
   h.ambAt = 99;
-  const m = cand.sort((a, b) => monIdx(b) - monIdx(a))[0], sd = h.target.x >= h.x ? -1 : 1, R = ZONES[z].rect;
-  m.x = m.wx = clamp(h.x + sd * 30, monLo(z), R[2] - 14); m.y = monGY(z); m.born = 0;
-  m.amb = { t:performance.now() }; const M = monOf(z, m); m.mhp = m.mmax = M.hp; m.fresh = 0;
-  h.target = m; h.tx = m.x; h.fighting = true;
+  // 從比較遠的那一邊、畫面外面衝進來（那邊路不夠長就從路的盡頭）
+  const lo = monLo(z), hi = R[2] - 14, far = 200 / (cam.z || 1), sd = hi - h.x >= h.x - lo ? 1 : -1, x0 = clamp(h.x + sd * far, lo, hi);
+  const m = { z, s:best.s, ph:best.ph, x:x0, wx:x0, y:monGY(z), amb:{ ph:'run', st:S.t, x0, t:performance.now() } };
+  const M = monOf(z, m); m.mhp = m.mmax = M.hp; m.fresh = 0; mons.push(m);
+  h.target = m; h.tx = h.x; h.ty = h.y; h.fighting = true;
+  say('……？');
+  return true; }
+
+// 衝到了：撞上去、紅框、警示條，接著照個性反應
+function ambHit(h, m){
+  m.amb.ph = 'fight'; m.amb.t = performance.now(); m.x = m.wx = ambX(h, m); const z = m.z, M = monOf(z, m);
   const s = hStats(h), hit = rand(.5, .65), hp0 = h.hp; h.hp = Math.max(.04, h.hp - hit);
   HFX = { t:performance.now(), tg:m, kill:0, hurt:1, hp0, hits:[], took:[{ d:Math.max(1, Math.round((hp0 - h.hp) * s.hp)), blk:0, crit:1 }], heal:0, seg:[{ x:m.x, y:m.y, m, mhp0:1, mmax:m.mmax, from:0 }], skill:null }; m.atkT = HFX.t;
   ev('warn', '被偷襲', `${h.name}在${ZONES[z].n}被${M.nm}偷襲了！`);
-  say('這隻……不對勁！');
   if (hasT(h, 'careful')) { say('打不過，快逃！'); ambFlee(h, M); }
   else if (AMB_FIGHT.some(t => hasT(h, t))) { h.ambHold = 1; say('我才不會輸！'); }
   else if (potTot(h) > 0) { drinkHp(h); say('先喝瓶藥再說……'); }
-  else { say('沒藥了……快逃！'); ambFlee(h, M); }
-  return true; }
+  else { say('沒藥了……快逃！'); ambFlee(h, M); } }
 
 function ambFlee(h, M){ adj('stress', 5); logLife(`在${ZONES[h.zone].n}被${M.nm}偷襲，逃回村子`); h.ambHold = 0; goHome(); }
 
@@ -38,13 +48,22 @@ function ambFlee(h, M){ adj('stress', 5); logLife(`在${ZONES[h.zone].n}被${M.n
 function ambWin(h, m, M){
   matKill(h, h.zone, M, { x:m.x, y:m.y }); gainExp(M.exp * EXP_X);
   ev('good', '打倒偷襲的怪', `${h.name}打倒了${M.nm}！`); logLife(`在${ZONES[h.zone].n}打倒偷襲的${M.nm}`);
-  say(pickS(['呼……差點就完了', '贏、贏了……', '嚇死我了……'])); m.amb = null; h.ambHold = 0; }
+  say(pickS(['呼……差點就完了', '贏、贏了……', '嚇死我了……'])); m.amb = null; m.ambDel = 1; h.ambHold = 0; }
 
-// 每一格畫面：紅框＋警示條（他不在那區打怪了就收掉，那隻怪變回普通的）
+// 每一格畫面：衝進來的那隻（邊跑邊變大、揚起塵土）、紅框＋警示條；他不在那區打怪了就讓牠離開
 function ambUI(){
+  for (let k = mons.length - 1; k >= 0; k--) if (mons[k].ambDel) mons.splice(k, 1);   // 打倒的那隻（monKilled 會把牠重生，這裡拿掉）
   const h = H(), m = mons.find(x => x.amb); let el = $('ambw');
-  if (m && !(h && h.act === 'hunt' && h.zone === m.z)) ambOff(m);
-  const on = m && m.amb && h.act === 'hunt' && h.zone === m.z && heroMap(h) === 'wild';
+  if (m && !(h && h.act === 'hunt' && h.zone === m.z)) { ambOff(m); if (el) el.hidden = true; return; }
+  if (m && m.amb.ph === 'run' && ZONES[m.z].map === 'wild') {
+    const p = ambP(m), e = p * p, A = m.amb; m.x = m.wx = A.x0 + (ambX(h, m) - A.x0) * e;
+    if (p > .5 && !A.said) { A.said = 1; say('這隻……不對勁！'); }
+    const left = h.x < m.x, k2 = 1 + p, ax = m.x, ay = m.y + 4, f = Math.floor(performance.now() / 90) % 4;
+    ctx.fillStyle = '#d9c7a0'; for (let i = 1; i <= 3; i++) { const dx = (left ? 1 : -1) * (8 + i * 9) * k2, b = (Math.floor(performance.now() / 120) + i) % 3; ctx.fillRect(Math.round(ax + dx), ay - 3 - b * 2, 3, 3); }   // 塵土
+    ctx.save(); ctx.translate(ax, ay); ctx.scale(k2, k2); ctx.translate(-ax, -ay); drawMonster(ctx, zoneMon(m.z), ax, ay, 'idle', f, false, left, m.ph); ctx.restore();
+    if (p > .3) nameTag(ctx, monOf(m.z, m).nm, ax, ay - 18 * k2 - 4, 'mon');
+    if (el) el.hidden = true; return; }
+  const on = m && m.amb && m.amb.ph === 'fight' && h.act === 'hunt' && h.zone === m.z && heroMap(h) === 'wild';
   if (!on) { if (el) el.hidden = true; return; }
   if (!el) { el = document.createElement('div'); el.id = 'ambw'; el.innerHTML = '<div class="ambf"></div><div class="ambb"></div>'; $('mapw').appendChild(el); }
   el.hidden = false;
