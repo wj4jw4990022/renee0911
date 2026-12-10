@@ -65,7 +65,7 @@ function affAdd(id, v){ const n = npc(id); if (!n || !n.alive) return; const b =
 function remember(k, o = {}){ const h = H(); h.mem.push({ k, d:S.day, ...o }); if (h.mem.length > 30) h.mem.shift(); }
 const ratio = (h, D) => power(h) / D;
 function danger(r){ return r >= 1.3 ? { k:'g', n:'安全', i:0 } : r >= .85 ? { k:'o', n:'有風險', i:1 } : { k:'r', n:'九死一生', i:2 }; }
-const expNeed = lv => Math.round(15 * Math.pow(lv, 1.7));
+const expNeed = lv => Math.round(15 * Math.pow(lv, 1.7) * (lv <= 8 ? 1 : Math.max(.45, 1 - (lv - 8) * .05)));   // v21.22（節-2 甲）：Lv9 以後要的經驗慢慢變少，Lv19 起少一半多
 const jobName = h => jobName2(h);
 const ym = d => `${Math.floor(d / 12) + 1} 年 ${d % 12 + 1} 月`;
 const pron = h => '他';   // v18.19（11/30 20:30 開發者）：不分男女，統一用「他」
