@@ -2592,3 +2592,8 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 .lgp { font-size:13px; text-align:center; }
 .hfwl { border:0; background:none; font-family:inherit; cursor:pointer; padding:0; color:inherit; }
 .rc .rcbuy { font-style:normal; font-size:12px; color:#3e8948; }   /* v21.22 本體可買 */
+/* v21.23 野外被偷襲：紅框＋警示條（草圖_野外突然很危險.png；外框兩格粗） */
+#ambw { position:absolute; inset:0; pointer-events:none; z-index:3; }
+#ambw .ambf { position:absolute; inset:0; box-shadow:inset 0 0 0 4px #d33, inset 0 0 30px 10px rgba(220,40,40,.5); animation:ambp 1s ease-in-out infinite; }
+#ambw .ambb { position:absolute; left:50%; transform:translateX(-50%); top:30%; background:#fff3c4; border:4px solid #3a2430; padding:2px 10px; font-size:14px; font-weight:bold; color:#b8201a; white-space:nowrap; }
+@keyframes ambp { 50% { opacity:.55; } }

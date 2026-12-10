@@ -1,0 +1,53 @@
+// v21.23（開發者 12/10「沒有差點死掉的刺激感」，草圖 桌面 草圖_野外突然很危險.png，開發者「做進遊戲」）
+// 野外偶爾被強很多的怪偷襲：一下子掉五到六成半的血；照個性決定逃、硬撐、還是先喝藥；打贏多一份素材和經驗；倒下接原本的瀕死
+const AMB_P = .8;                  // 有出門打怪的月份八成會遇上一次（他不是每個月都出門打怪，算下來約一兩個月一次）
+const AMB_HP = 2.2, AMB_ATK = 1.4; // 照那一區最強那隻的血、攻擊再放大
+const AMB_FIGHT = ['rash', 'hot', 'proud', 'brave'];   // 這幾種個性會硬撐
+
+// monOf 用：偷襲的怪照那區最強那隻的數值放大，名字是「發狂的○○」
+function ambMon(o, r, R3){
+  o.nm = '發狂的' + o.nm; o.hp *= R3[2] / r[2] * AMB_HP; o.atk *= R3[3] / r[3] * AMB_ATK; o.gold *= 2; o.exp *= R3[8] / r[8]; o.tier = '強敵'; return o; }
+
+function ambOff(m){ m.amb = null; m.mhp = null; respawn(m, !offline); }
+
+// step2 每次交手呼叫：時間到了就讓旁邊一隻怪撲上來
+function ambStep(h){
+  if (offline || !(h.zone >= 0)) return false;
+  if (h.ambD !== S.day) { h.ambD = S.day; h.ambAt = S.day >= 3 && chance(AMB_P) ? rand(8.5, 14) : 99; h.ambHold = 0; }
+  const hr = hourOf(); if (hr < h.ambAt || hr >= 17) return false;
+  if (!h.fighting || !h.target || !mons.includes(h.target) || h.target.amb || heroMap(h) !== 'wild' || h.gathering || h.nightHunt === S.day) return false;
+  const z = h.zone, cand = mons.filter(m => m.z === z && m !== h.target && !m.amb); if (!cand.length) return false;
+  h.ambAt = 99;
+  const m = cand.sort((a, b) => monIdx(b) - monIdx(a))[0], sd = h.target.x >= h.x ? -1 : 1, R = ZONES[z].rect;
+  m.x = m.wx = clamp(h.x + sd * 30, monLo(z), R[2] - 14); m.y = monGY(z); m.born = 0;
+  m.amb = { t:performance.now() }; const M = monOf(z, m); m.mhp = m.mmax = M.hp; m.fresh = 0;
+  h.target = m; h.tx = m.x; h.fighting = true;
+  const s = hStats(h), hit = rand(.5, .65), hp0 = h.hp; h.hp = Math.max(.04, h.hp - hit);
+  HFX = { t:performance.now(), tg:m, kill:0, hurt:1, hp0, hits:[], took:[{ d:Math.max(1, Math.round((hp0 - h.hp) * s.hp)), blk:0, crit:1 }], heal:0, seg:[{ x:m.x, y:m.y, m, mhp0:1, mmax:m.mmax, from:0 }], skill:null }; m.atkT = HFX.t;
+  ev('warn', '被偷襲', `${h.name}在${ZONES[z].n}被${M.nm}偷襲了！`);
+  say('這隻……不對勁！');
+  if (hasT(h, 'careful')) { say('打不過，快逃！'); ambFlee(h, M); }
+  else if (AMB_FIGHT.some(t => hasT(h, t))) { h.ambHold = 1; say('我才不會輸！'); }
+  else if (potTot(h) > 0) { drinkHp(h); say('先喝瓶藥再說……'); }
+  else { say('沒藥了……快逃！'); ambFlee(h, M); }
+  return true; }
+
+function ambFlee(h, M){ adj('stress', 5); logLife(`在${ZONES[h.zone].n}被${M.nm}偷襲，逃回村子`); h.ambHold = 0; goHome(); }
+
+// monKilled 用：打倒偷襲的怪，多一份素材和經驗
+function ambWin(h, m, M){
+  matKill(h, h.zone, M, { x:m.x, y:m.y }); gainExp(M.exp * EXP_X);
+  ev('good', '打倒偷襲的怪', `${h.name}打倒了${M.nm}！`); logLife(`在${ZONES[h.zone].n}打倒偷襲的${M.nm}`);
+  say(pickS(['呼……差點就完了', '贏、贏了……', '嚇死我了……'])); m.amb = null; h.ambHold = 0; }
+
+// 每一格畫面：紅框＋警示條（他不在那區打怪了就收掉，那隻怪變回普通的）
+function ambUI(){
+  const h = H(), m = mons.find(x => x.amb); let el = $('ambw');
+  if (m && !(h && h.act === 'hunt' && h.zone === m.z)) ambOff(m);
+  const on = m && m.amb && h.act === 'hunt' && h.zone === m.z && heroMap(h) === 'wild';
+  if (!on) { if (el) el.hidden = true; return; }
+  if (!el) { el = document.createElement('div'); el.id = 'ambw'; el.innerHTML = '<div class="ambf"></div><div class="ambb"></div>'; $('mapw').appendChild(el); }
+  el.hidden = false;
+  const b = el.lastChild, t = (performance.now() - m.amb.t) / 1000;
+  b.textContent = t < 2.5 ? `⚠ ${h.name}在${ZONES[m.z].n}被偷襲了！` : `⚠ ${h.name}的血剩 ${Math.round(h.hp * 100)}%`;
+  const p = heroScr(); if (p) b.style.top = Math.max(8, p.y - 120) + 'px'; }

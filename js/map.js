@@ -709,7 +709,7 @@ function drawMons(now, view){
     let a = 1; if (m.born) { const q = (now - m.born) / 1000; if (q < .9) return; a = Math.min(1, (q - .9) / .6); if (a >= 1) m.born = 0; }
     let kind = 'idle', f = Math.floor(now / 240 + m.ph) % 4, left = m.ph > 3, dx = 0;
     if (m === tg && h.fighting) {
-      left = h.x < m.x; const gap = monHalf(type) + 13;
+      left = h.x < m.x; const gap = monHalf(type) * (m.amb ? 2 : 1) + 13;
       if (Math.abs(h.x - m.x) > gap + 4 && !S.paused && !(RANGED(h) && m.fresh)) { const rs = RANGED(h) && !m.fresh; m.x += Math.sign(h.x - m.x) * (rs ? 30 : 8) * dt; kind = 'idle'; if (rs) f = Math.floor(now / 90) % 4; }   // 迎上來（遠程：被打了一下之後衝過來）
       if (fx && fx.tg === m) { const p = Math.max(0, now - fx.t) / 1000 - fxDly(fx), ha = fxHitAge(fx, now) / 1000;   // v18.12：每打一下都閃一下
         if (ha > .18 && ha < .43) { kind = 'hurt'; f = ha < .3 ? 1 : 0; dx = (left ? 1 : -1) * 2; }
@@ -732,7 +732,7 @@ function drawMons(now, view){
     const pass = h && m !== tg && !m.mob && h.act === 'hunt' && h.zone === m.z && Math.abs(m.x - h.x) < monHalf(type) + 22 && Math.abs(m.y + 4 - h.y) < 9;
     m.oy = 0; m.pa = (m.pa ?? 1) + ((pass ? .4 : 1) - (m.pa ?? 1)) * Math.min(1, dt * 10);   // v21.02（開發者 12/8「勇者經過怪會往上移」）：原本把怪往上推到勇者後面，看起來浮在半空 → 怪留在地上，勇者經過時變半透明
     if (m.x < monLo(m.z)) m.x = monLo(m.z);   // v19.84：打起來圍上來的怪也不進農田
-    ctx.globalAlpha = a * (m.pa ?? 1); drawMonster(ctx, type, m.x + dx, Math.round(m.y + 4 + m.oy), kind, f, false, left, m.ph); ctx.globalAlpha = 1; });
+    ctx.globalAlpha = a * (m.pa ?? 1); if (m.amb) { const ax = m.x + dx, ay = Math.round(m.y + 4 + m.oy); ctx.save(); ctx.translate(ax, ay); ctx.scale(2, 2); ctx.translate(-ax, -ay); drawMonster(ctx, type, ax, ay, kind, f, false, left, m.ph); ctx.restore(); nameTag(ctx, monOf(m.z, m).nm, m.x, ay + 9, 'mon'); } else drawMonster(ctx, type, m.x + dx, Math.round(m.y + 4 + m.oy), kind, f, false, left, m.ph); ctx.globalAlpha = 1; });   // v21.23：偷襲的怪畫大兩倍、腳下寫名字
   // v20.50（試跑截圖：圍上來的怪疊成一團）：圍著勇者的怪（含正在打的那隻），同一邊的照離勇者遠近排開，至少隔 13
   if (h && h.act === 'hunt' && h.fighting && !S.paused) for (const sd of [-1, 1]) { const L = mons.filter(m => m.z === h.zone && (m.mob || m === tg) && Math.sign(m.x - h.x || 1) === sd).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x));
     for (let i = 1; i < L.length; i++) { const p = L[i - 1], m = L[i]; if (Math.abs(m.x - p.x) < 13) { m.x = p.x + sd * 13; m.wx = m.x; } } }
@@ -828,7 +828,7 @@ function drawMap(now){
   drawSky(now); drawVillage(now); drawWild(now);   // v17.11：村子和野外畫在同一條路上
   if (CAMLOCK && !(typeof DEV !== 'undefined' && DEV)) { const [a, b] = SCN_; ctx.fillStyle = '#12161f'; ctx.fillRect(a - 2000, -3000, 2000, 6000); ctx.fillRect(b, -3000, 2000, 6000); }   // v19.63：場景外面（比畫面窄的場景兩邊）塗暗，像楓之谷
   { const sy = Math.floor(sc * (SH / 2 - cam.y * cam.z) + sc * cam.z * MH) - 2; if (sy > 0 && sy < cv.height && !(typeof DEV !== 'undefined' && DEV)) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(cv, 0, sy - 2, cv.width, 2, 0, sy, cv.width, cv.height - sy); ctx.restore(); } }   // v19.35：地圖最下面被書籤蓋住的那段，用最下面那排地面接下去
-  if (typeof drawCamp === 'function') drawCamp(now); drawMons(now, 'wild'); if (!DEV) ambMons(now); if (typeof devMons === 'function') devMons(now);   // v19.82 開發者試用：每層站一排這區的怪
+  if (typeof drawCamp === 'function') drawCamp(now); drawMons(now, 'wild'); if (typeof ambUI === 'function') ambUI(); if (!DEV) ambMons(now); if (typeof devMons === 'function') devMons(now);   // v19.82 開發者試用：每層站一排這區的怪
   drawThings(now, 'wild');
   drawScene(now, 'wild'); drawCamp(now, 'wild');
   // 勇者
