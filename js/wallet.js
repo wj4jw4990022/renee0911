@@ -18,7 +18,7 @@ function homeWant(h){ if (h.house) return 'own';
   if (h.goal === 'etf' || h.goal === 'filial') return 'dorm';
   if ((h.goal === 'seiko' || h.trait === 'proud') && (h.wallet || 0) >= 260 * 4) return 'cottage';
   return 'single'; }
-function homeMove(h, k, why){ const a = homeOf(h), b = HOMES[homeI(k)]; if (!b || a.k === b.k) return; h.home = k;
+function homeMove(h, k, why){ const a = homeOf(h), b = HOMES[homeI(k)]; if (!b || a.k === b.k) return; h.home = k; h.homeD = S.day;
   ev(homeI(k) < homeI(a.k) ? 'warn' : 'good', '搬家', `${h.name}從${a.n}搬到${b.n}${why ? '（' + why + '）' : ''}`); }
 // 每月底付房租（取代原本每天扣的生活費）
 function rentPay(h){
@@ -38,7 +38,8 @@ function rentPay(h){
   if (N.k === 'stable' && !offline && chance(.3)) say('今晚又睡馬廄……全身都是稻草');
   // 錢夠了、想住好一點就自己搬（一個月最多搬一次）
   const w = homeWant(h), wi = homeI(w), ci = homeI(N.k);
-  if (!h.house && wi !== ci && chance(.3)) { const t = HOMES[wi]; if (wi < ci || (h.wallet || 0) >= t.p * 3) homeMove(h, w, wi < ci ? '想省錢' : '住好一點'); }
+  // v21.24（開發者 12/10 依推薦）：自己搬家要住滿 3 個月；搬去更好的要存到 6 個月房租（原本 3 個月，錢一多就搬、下個月付不出又搬回去）
+  if (!h.house && wi !== ci && S.day - (h.homeD ?? -99) >= 3 && chance(.3)) { const t = HOMES[wi]; if (wi < ci || (h.wallet || 0) >= t.p * 6) homeMove(h, w, wi < ci ? '想省錢' : '住好一點'); }
 }
 // 你在「換住處」建議他搬：照不照做看信任
 function homeAdvise(k){ const h = H(), t = HOMES[homeI(k)]; if (!t || t.k === 'own' || t.k === homeK(h)) return;
