@@ -38,7 +38,7 @@ function bzLock(k){ if (k === 'out' && !zoneOpen(1)) return '森林開了才有�
 const bzHost = (k, a) => a === 'wine' && (S.office.guest || 0) >= 1 && k !== 'under';   // v19.10（招待所 1 級）：應酬請客戶來住，不用出門
 function bzDays(k, a){ const B = BIZ[k]; if (bzHost(k, a)) return 0; return B.go * 2 + B.t[a === 'talk' ? 0 : a === 'wine' ? 1 : 2]; }
 function bzCost(k, a, g){ const B = BIZ[k]; return (a === 'help' ? 0 : B.cost[a === 'wine' ? 1 : 0]) + (bzHost(k, a) ? 0 : B.fare) + (g && !giftHave() ? Math.round(B.cost[1] / 2) : 0); }
-const giftHave = () => ['gift_cake', 'gift_wine', 'gift_flower'].find(k => (S.mat || {})[k] > 0);
+const giftHave = () => null;   // v21.18：禮物拿掉，送禮一律付錢（舊存檔倉庫裡的禮物只能拿去賣）
 const dayTxt = d => d < 1 ? '半天' : `${Math.round(d * 2) / 2} 天`;
 // ---------- 出門（業-1）：你本人出門，那幾天不能陪他、聊心事、當面給指示 ----------
 function bizGo(k, a, g){ const h = H(); if (bzAway()) { toast('你已經在外面了'); return; } if (bzLock(k)) { toast(bzLock(k)); return; }

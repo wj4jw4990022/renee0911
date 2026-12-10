@@ -17,7 +17,7 @@ function tourRegPop(fee){ const h = H(), L = S.tourPre = S.tourPre || tourMkPpl(
   const card = x => `<div class="pb ns tbk${x.me ? ' me' : ''}">${x.me ? pimg(h) : x.npc ? pimg(npc(x.npc)) : faceOf(null, x.n)}<div><b>${esc(x.n)}</b><small>${x.tag}</small></div></div>`;
   e10Pop(`<div class="tbh"><span class="pb ns">${pimg(h)}</span><div class="pb ns">${line}</div></div>
     <div class="tbr"><div class="tbc">${L.slice(0, 4).map(card).join('')}</div><div class="tbm"><svg class="tbl" viewBox="0 0 64 100" preserveAspectRatio="none">${[1, -1].map(k => { const X = x => k > 0 ? x : 64 - x; return `<path d="M${X(0)} 12.5H${X(10)}V37.5H${X(0)}M${X(10)} 25H${X(20)}M${X(0)} 62.5H${X(10)}V87.5H${X(0)}M${X(10)} 75H${X(20)}M${X(20)} 25V75M${X(20)} 50H${X(28)}"/>`; }).join('')}</svg><span class="tbt">${IC('金牌', 3)}</span></div><div class="tbc">${L.slice(4).map(card).join('')}</div></div>
-    <div class="pb ns tbet">${IC('金幣', 2)}<div><b>押${esc(h.name)}贏</b><small>贏了拿 4 倍</small></div><button class="pb" data-tb="-">－</button><b class="pb ns">${fmt(TBET)} 金</b><button class="pb" data-tb="+">＋</button></div>
+    <div class="pb ns tbet">${IC('金幣', 2)}<div><b>押${esc(h.name)}贏</b><small>贏了拿 4 倍</small></div><button class="pb" data-tb="-">－</button><b class="pb ns">${gIC(fmt(TBET))}</b><button class="pb" data-tb="+">＋</button></div>
     <button class="pb tgo" data-tb="go">報名（${fmt(fee)} 金${TBET ? `＋押 ${fmt(TBET)}` : ''}）</button><div class="bzbt"><button class="pb" data-tb="no">不報名</button><button class="pb" data-tb="wait">等我回來才開打</button></div>
     <div class="f14 mu bzc">你不在時照樣比，全部錄下來，回來看重播</div>`, `武鬥大會・第 ${curY()} 年・8 月・村子鬥技場`, '對手');
   $('mBox').querySelectorAll('[data-tb]').forEach(b => b.onclick = () => { const v = b.dataset.tb;
@@ -42,7 +42,7 @@ function aucShow(sold){
   const who = [[S.rivals[0].n, '金獅', faceOf(npc('rival'))], [S.rivals[1].n, '銀月', faceOf(npc('rival2'))], ['神秘買家', '神秘買家', faceOf(null, 'mystery')], ['me', '你', `<img class="pimg" src="${faceURL(ME_LOOK)}" alt="">`]];
   openPop(`<div class="auh"><span>${A.lots.map((x, i) => `<span class="pb ns${i === A.i ? ' on' : ''}">${lotIc(x)}</span>`).join('')}</span><span class="pb ns aub">${lotIc(L)}</span><span id="aucBoom">${bub}</span></div>
     <div class="aun"><b class="f18">${esc(L.n)}</b><small>效果：${esc(L.d)}</small></div>
-    <div class="pb ns aup">${IC('金幣', 3)}<b class="f22">${fmt(A.cur)} 金</b><small>${A.by ? `${esc(byN)}出價最高` : '起標價'}</small></div>
+    <div class="pb ns aup">${IC('金幣', 3)}<b class="f22">${gIC(fmt(A.cur))}</b><small>${A.by ? `${esc(byN)}出價最高` : '起標價'}</small></div>
     <div class="aug">${who.map(([k, t, f]) => `<div class="pb ns${k === 'me' ? ' me' : ''}">${f}<b>${A.last[k === 'me' ? 'me' : k] ? fmt(A.last[k === 'me' ? 'me' : k]) : '—'}</b><span class="pb ns">${t}</span></div>`).join('')}</div>
     <div class="tbh"><span class="pb ns">${pimg(h)}</span><div class="pb ns">${esc(pickS([`老闆，那個${L.n}好漂亮……`, '好貴喔……', '我們真的要買嗎？']))}</div></div>
     <div class="auct">${IC('時間', 1)}<span class="pbar"><i id="aucBar" style="width:100%"></i></span><b class="f14" id="aucSec">${AUC_SEC} 秒</b></div>

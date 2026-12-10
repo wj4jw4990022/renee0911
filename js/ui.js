@@ -395,7 +395,7 @@ function qCard2(h, o, ag, inQ){
     <span class="qadd2 pb${inQ ? ' g' : ''}" aria-hidden="true">${IC(inQ ? '打勾' : '加號', 2)}</span></div></div>`;
 }
 // v17.59 花錢頁新版（design/ui/草圖_花錢.png）：一列一張粗框卡，圖示＋數字，說明收進說明框
-const gIC = (p, sc = 1) => `<span class="gic">${IC('金幣', sc)}${fmt(p)}</span>`;   // v21.18（開發者 12/9「金額不用寫『金』，用圖示代替」）
+const gIC = (p, sc = 1) => `<span class="gic">${IC('金幣', sc)}${typeof p === 'number' ? fmt(p) : p}</span>`;   // v21.18（開發者 12/9「金額不用寫『金』，用圖示代替」）
 const priceBtn = (attr, p, dis, note) => `<span class="pbw"><button class="pb pbtn" ${attr} ${dis ? 'disabled' : ''}>${IC('金幣', 2, dis)}<b>${fmt(p)}</b></button>${note ? `<small>${esc(note)}</small>` : ''}</span>`;
 const lvSq = (n, cur) => `<span class="lvsq">${Array.from({ length:n }, (_, i) => `<i class="${i <= cur ? 'on' : ''}"></i>`).join('')}</span>`;
 function shopView(h){
@@ -920,7 +920,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
     html += `<div class="pb ofc"><div class="ofr">${IC('生平', 2)}<b class="f14">人生目標</b><span class="rsp"></span><span class="f14 mu">${h.revealed ? '你已經看清楚了' : `${pron(h)}自己說的`}</span></div><b class="f22">${GOALS[showG].n}</b><div class="f14 mu">${GOALS[showG].d}</div>
       ${!h.revealed && h.clues ? `<div class="f14 dg o">你的觀察：有 ${h.clues} 件事跟${pron(h)}說的不太一樣</div>` : ''}
       ${tg && (known || tg.dream) ? `<div class="ofr f14"><span>${tg.dream ? '夢想：' : ''}${tg.n}</span><span class="rsp"></span><span>${fmt(Math.min(h.wallet, tg.t))} / ${fmt(tg.t)}</span></div><span class="pbar"><i style="width:${Math.min(100, h.wallet / tg.t * 100)}%;background:var(--ok)"></i></span>` : ''}
-      ${h.goal === 'filial' && known ? `<div class="f14 mu">已經寄回老家 ${fmt(h.sentHome || 0)} 金</div>` : ''}
+      ${h.goal === 'filial' && known ? `<div class="f14 mu">已經寄回老家 ${gIC(fmt(h.sentHome || 0))}</div>` : ''}
       ${h.partner || h.married || h.house ? `<div class="f14 mu">${h.partner || h.married ? '對小孩的想法：' + KIDW[h.kidWish] : ''}${h.house ? ' · 有自己的房子' : ''}</div>` : ''}</div>`;
     const cs = chipsOf(h);
     html += `<details class="pb ofc hnow"><summary class="ofr">${IC('人際', 2)}<b class="f16">看${pron(h)}現在的樣子</b><span class="rsp"></span><b class="f16 mu">›</b></summary><div class="tags">${cs.map(([k, t]) => `<span class="tag ${k === 'g' ? 'g' : ''}" style="${k === 'r' ? 'border-color:var(--red);color:#b03a30' : k === '' ? 'border-color:#8a6a46;color:var(--muted)' : ''}">${t}</span>`).join('') || '<span class="f14 mu">一切如常</span>'}</div><div class="f14" style="line-height:1.6">${describe(h)}</div></details>`;
@@ -1067,8 +1067,8 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
     const kind = b => { const k = b.k || (/強化/.test(b.t) ? '自己強化' : /藥水/.test(b.t) ? '自己買藥' : /看了醫生|看病/.test(b.t) ? '自己看病' : /進修/.test(b.t) ? '自費進修' : ''); return { 自己強化:['上升', '強化'], 自己買藥:['醫務室', '藥水'], 自己看病:['生病', '看病'], 自費進修:['經驗', '進修'] }[k] || ['金幣', '買']; };
     const short = t => { let x = String(t).replace(h.name, '').replace(/（[\d,]+ 金）$/, '').replace(/^用自己的錢/, '').replace(/^你不在的時候，/, ''); const m = x.match(/^把(.+?) \+\d+強化到 (\+\d+)$/) || x.match(/^把(.+?)強化到 (\+\d+)$/); if (m) return `${m[1]} → ${m[2]}`; return x.replace(/^自己掏錢去/, '').replace(/^自己花錢/, '').replace(/^買了 ?/, ''); };
     const yr = bs.filter(b => b.d > S.day - 12).reduce((a, b) => a + price(b.t), 0), [pg, bar] = pager('own', bs, 6);
-    html += `<div class="ow1"><div><small>${pron(h)}的錢包</small><b>${fmt(h.wallet)} 金</b></div><div><small>這一年自己花了</small><b>${fmt(yr)} 金</b></div></div><div class="owh">${h.name}會自己出錢強化裝備、買藥水、看病、進修。花多少看${pron(h)}的人生目標（${GOALS[h.goal].n}）</div>`;
-    html += bs.length ? `<div class="owl">${pg.map(b => { const [ic, tg] = kind(b), p = price(b.t); return `<div class="owr">${IC(ic, 2)}<span class="tg">${tg}</span><span class="nm">${esc(short(b.t))}</span>${p ? `<span class="pr">${fmt(p)} 金</span>` : ''}<span class="dt">${ym(b.d)}</span></div>`; }).join('')}</div>${bar}` : '<div class="card k">還沒有自己買過東西</div>'; }
+    html += `<div class="ow1"><div><small>${pron(h)}的錢包</small><b>${gIC(fmt(h.wallet))}</b></div><div><small>這一年自己花了</small><b>${gIC(fmt(yr))}</b></div></div><div class="owh">${h.name}會自己出錢強化裝備、買藥水、看病、進修。花多少看${pron(h)}的人生目標（${GOALS[h.goal].n}）</div>`;
+    html += bs.length ? `<div class="owl">${pg.map(b => { const [ic, tg] = kind(b), p = price(b.t); return `<div class="owr">${IC(ic, 2)}<span class="tg">${tg}</span><span class="nm">${esc(short(b.t))}</span>${p ? `<span class="pr">${gIC(fmt(p))}</span>` : ''}<span class="dt">${ym(b.d)}</span></div>`; }).join('')}</div>${bar}` : '<div class="card k">還沒有自己買過東西</div>'; }
   if (lifeIs('mem')) {
     const GOOD = ['saved', 'gift', 'wishOk', 'familyOk', 'backed'], BAD = ['forced', 'used', 'wishFail', 'familyNo', 'familyLate', 'betrayed'];
     const ms = [...(h.mem || [])].reverse().map(m => [m, memText(m)]).filter(x => x[1]);

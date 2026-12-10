@@ -6,7 +6,7 @@ function rvLog(t){ S.rvLog = S.rvLog || []; S.rvLog.push({ d:S.day, t }); if (S.
 const t8Row = (ic, main, sub, right) => `<div class="pb ns ofc t8r">${IC(ic, 2)}<div class="t8m"><b class="f16">${main}</b>${sub ? `<small class="f14 mu">${sub}</small>` : ''}</div>${right || ''}</div>`;
 const t8Empty = t => `<div class="pb ofc f14 mu t8e">${t}</div>`;
 const t8Sec = t => `<div class="sec2 f16 mu">${t}</div>`;
-const t8Done = x => t8Row(x.ok ? '打勾' : '打叉', esc(x.n), `${ym(x.d)}・${esc(x.who || '')}${x.ok ? '' : '・沒成功'}`, `<span class="t8v">${x.g ? `<b class="${x.g > 0 ? 'cg' : 'cr'}">${x.g > 0 ? '+' : ''}${fmt(x.g)} 金</b>` : ''}${x.f ? `<small class="${x.f > 0 ? 'cg' : 'cr'}">名聲 ${x.f > 0 ? '+' : ''}${fmt(x.f)}</small>` : ''}</span>`);
+const t8Done = x => t8Row(x.ok ? '打勾' : '打叉', esc(x.n), `${ym(x.d)}・${esc(x.who || '')}${x.ok ? '' : '・沒成功'}`, `<span class="t8v">${x.g ? `<b class="${x.g > 0 ? 'cg' : 'cr'}">${x.g > 0 ? '+' : ''}${gIC(fmt(x.g))}</b>` : ''}${x.f ? `<small class="${x.f > 0 ? 'cg' : 'cr'}">名聲 ${x.f > 0 ? '+' : ''}${fmt(x.f)}</small>` : ''}</span>`);
 // ---------- 委託 › 進行中 ----------
 function qRunView(h){ let o = '';
   if (h.act === 'mission' && h.mission) o += t8Sec('正在做') + t8Row(h.mission.ag ? '事務所' : '任務', esc(h.mission.n.replace(/^[^：]*：/, '')), `${esc(h.name)}・還要 ${Math.max(1, Math.ceil(h.actDays || 1))} 月`);
@@ -19,7 +19,7 @@ function qRunView(h){ let o = '';
 // ---------- 委託 › 已完成 ----------
 function qDoneView(){ const L = (S.qDone || []).slice().reverse(), ok = L.filter(x => x.ok).length, g = L.reduce((a, x) => a + (x.g > 0 ? x.g : 0), 0);
   if (!L.length) return t8Empty('還沒有做完的委託。從這一版開始記');
-  return `<div class="pb ofc t8s"><span><small>做完</small><b class="f22">${L.length}</b></span><span><small>成功</small><b class="f22 cg">${ok}</b></span><span><small>賺進</small><b class="f22">${fmt(g)} 金</b></span></div>` + (([P, bar]) => P.map(x => t8Done(x.bz ? Object.assign({}, x, { who:((BIZ[x.bz] || {}).n || '') + '・' + (x.who || '') }) : x)).join('') + bar)(pager('done', L, 5)); }   // v21.09：結案紀錄併進來
+  return `<div class="pb ofc t8s"><span><small>做完</small><b class="f22">${L.length}</b></span><span><small>成功</small><b class="f22 cg">${ok}</b></span><span><small>賺進</small><b class="f22">${gIC(fmt(g))}</b></span></div>` + (([P, bar]) => P.map(x => t8Done(x.bz ? Object.assign({}, x, { who:((BIZ[x.bz] || {}).n || '') + '・' + (x.who || '') }) : x)).join('') + bar)(pager('done', L, 5)); }   // v21.09：結案紀錄併進來
 // ---------- 排程 › 方針 ----------
 function polView(h){ const pol = S.autonomy || 'ask', PIC = { mine:'鎖', ask:'問號', free:'放手' }, PN = { mine:'由我安排', ask:'先問我', free:'放手' }, PD = { mine:`${h.name}不會自己接案，全部由你排`, ask:`${h.name}想接的會先來問你，你點頭才去`, free:`${h.name}自己決定接什麼` };
   const tz = topZ(), zIc = i => i === 0 ? '休息' : ['草原', '森林', '荒地'][i - 1] || '危險';

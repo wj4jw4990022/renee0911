@@ -2372,7 +2372,7 @@ const TALK = [
         else { adj('mood', -2); say(pickS(['再待一晚就好，這裡的怪正多', '回去又要走半天……讓我再睡一晚', '我還撐得住啦'])); } return; }
       if (h.sta < 40 || h.stress > 60) { adj('stress', -6); adj('mood', 2); say(pickS(['……好，今天早點睡', '嗯，你也是', '被你發現我很累了'])); return; }
       adj('mood', -3); say(pickS(['我又不累……你好囉嗦', '知道啦知道啦', '現在才幾點啦'])); } },
-  { k:'gift', n:'送禮物', cost:150, more:1, f(){ const h = H(); const gk = ['gift_cake', 'gift_flower', 'gift_wine'].find(k => (S.mat || {})[k] > 0); if (gk) { S.mat[gk]--; if (!(S.mat[gk] > 0)) delete S.mat[gk]; } else S.gold -= 150;   // v19.7：倉庫有商店買的禮物就送那個
+  { k:'gift', n:'送禮物', cost:150, more:1, f(){ const h = H(); S.gold -= 150;   // v21.18：禮物拿掉，一律付錢   // v19.7：倉庫有商店買的禮物就送那個
       if (h.goal === 'etf' || dw(h, 'saving')) { h.wallet += 150; adj('mood', 6); adj('trust', 2); say(pickS(['禮物？……不如直接給錢，我存起來', '謝謝！這個我可以拿去換錢嗎？'])); return; }
       adj('mood', 10 + (h.goal === 'seiko' ? 5 : 0)); adj('trust', 3); say(pickS(['哇！你怎麼知道我想要這個', '謝謝老闆！我會好好珍惜', '……突然送禮物，有點不好意思'])); } },
 ];
@@ -2418,7 +2418,7 @@ function talkState(h, t){
   if (!msg && S.agOut) return { off:1, t:'你出門了' };   // v21.02（I2-互 ③）：你出門跑業務也能傳訊息，約出去不行
   if (t.k === 'sorry' && !(h.sorry && S.day - h.sorry.d <= 1)) return { off:1, t:'現在不用' };
   const l = talkLeft(h, t.k); if (l) return { off:1, t:`再 ${l} 個月`, cd:1 };
-  if (t.cost && S.gold < t.cost && !(t.k === 'gift' && ['gift_cake', 'gift_flower', 'gift_wine'].some(k => (S.mat || {})[k] > 0))) return { off:1, t:'錢不夠', red:1 };
+  if (t.cost && S.gold < t.cost) return { off:1, t:'錢不夠', red:1 };
   if (!msg && meetNo(h)) return { t:'他想改天', later:1 };   // v21.02：約出去，他太累或心情很差會說改天（不算用掉）
   if (msg && h.msgQ) return { off:1, t:'等他回' };
   if (msg && h.fighting) return { t:'打完才回' };
@@ -2452,7 +2452,7 @@ function talkDeliver(h){ const q = h.msgQ; h.msgQ = null; const T0 = q && TALK.f
 function talk(i){
   const h = H(), T0 = TALK[i];
   if (talkLeft(h, T0.k) > 0) { toast(`${T0.n}還要等 ${talkLeft(h, T0.k)} 個月`); return; }
-  if (T0.cost && S.gold < T0.cost && !(T0.k === 'gift' && ['gift_cake', 'gift_flower', 'gift_wine'].some(k => (S.mat || {})[k] > 0))) { toast('錢不夠'); return; }
+  if (T0.cost && S.gold < T0.cost) { toast('錢不夠'); return; }
   if (['gone', 'private', 'dying', 'visit'].includes(h.act) || (h.act === 'mission' && (heroHidden(h) || !mKind(h.mission)))) { toast(`${pron(h)}現在不在`); return; }
   if (h.act === 'mission' && !mHome(h) && !MSG_TALK.includes(T0.k)) { toast(`${pron(h)}出門在外，只能傳訊息`); return; }   // v17.7
   if (!MSG_TALK.includes(T0.k) && S.agOut) { toast('你出門了，回來才能約'); return; }

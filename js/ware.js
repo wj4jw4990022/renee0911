@@ -21,7 +21,7 @@ function potView(h){ const cell = (k, i) => { const n = potBox()[potKey(k, i)] |
   return `
     <div class="pb ns ofc pcab pcab2"><div class="f14 pct">事務所的藥水櫃</div>${PT.map(([k, n]) => `<div class="pcr"><b>${n}</b>${[0, 1, 2].map(i => cell(k, i)).join('')}</div>`).join('')}</div>
     <div class="pb ns ofc pbrew pbrew2"><div class="smz"><span class="f14 mu">做藥水</span>${PT.map(([k, n]) => `<button class="pb ns${PSEL === k ? ' g' : ''}" data-b="po_k_${k}">${n}</button>`).join('')}${[1, 2].map(i => `<button class="pb ns${PBREW === i ? ' g' : ''}" data-b="po_z_${i}" ${potOpen(i) ? '' : 'disabled'}>${PSZ[i]}</button>`).join('')}</div>
-      <div class="prr">${matImgTag('g0_1', 22)}<span class="f14">草藥 ${hn} 個${PBREW === 2 ? '（海岸以後的）' : ''}・3 個做 1 瓶<br><small class="mu">工錢 ${fee} 金</small></span><button class="pb ns au" data-b="po_brew" ${hn < 3 || S.gold < fee || !potOpen(PBREW) ? 'disabled' : ''}><b>請診所做</b></button></div></div>`; }
+      <div class="prr">${matImgTag('g0_1', 22)}<span class="f14">草藥 ${hn} 個${PBREW === 2 ? '（海岸以後的）' : ''}・3 個做 1 瓶<br><small class="mu">工錢 ${gIC(fee)}</small></span><button class="pb ns au" data-b="po_brew" ${hn < 3 || S.gold < fee || !potOpen(PBREW) ? 'disabled' : ''}><b>請診所做</b></button></div></div>`; }
 function potCard(k, i){ const h = H(), n = potBox()[potKey(k, i)] || 0;
   openPop(`<div class="mcd pcd"><span class="pb ns mci">${matImgTag(potKey(k, i), 64)}</span><div><b class="f16">櫃子裡 ${n} 瓶</b><div class="f14 mu">${esc(h.name)}身上 ${carry(h, k, i)} 瓶</div></div></div>
     <div class="pb ns ofc mtb pctb"><div><span>效果</span><b>${k === 's' ? `體力 +${PV.s[i]}` : `回${PV[k][i] >= 1 ? '滿' : Math.round(PV[k][i] * 10) + ' 成'}${k === 'h' ? '血量' : '魔力'}`}</b></div><div><span>怎麼來</span><b>${i ? `草藥 3 個＋工錢 ${PFEE[i]} 金，請診所做` : '商店買'}</b></div><div><span>商店</span><b>${i ? '買不到（只能請診所做）' : `${PSHOP[k]} 金一瓶`}</b></div><div><span>${esc(h.name)}怎麼喝</span><b>${k === 'h' ? '先喝最小夠用的' : k === 's' ? '體力快沒了才喝' : '要放技能沒魔力時喝'}</b></div></div>
@@ -53,7 +53,7 @@ function chestView(h){ S.ware = S.ware || []; const bag = (h.bag || []).length;
 function useCube(sl){ const h = H(), it = gearOf(h)[sl]; S.mat = S.mat || {}; if (!it || !(S.mat.cube > 0)) return; S.mat.cube--; if (!(S.mat.cube > 0)) delete S.mat.cube;
   const nw = mkItem(h, it.slot, it.z, it.c); it.x = nw.x; toast('附帶能力重新擲了一次'); renderAll(); save(); }
 // ---------- 商店（K4-4f 甲）：小級藥水、卷軸 +2%／+6%、禮物、便當；事務所付錢，買的東西放倉庫 ----------
-const SHOP = [['藥水', [['pot_h0', 20], ['pot_s0', 20], ['pot_m0', 25]]], ['強化卷軸', [['s0', 40], ['s1', 120]]], ['禮物、便當', [['gift_cake', 30], ['gift_wine', 60], ['gift_flower', 15], ['gift_bento', 20]]]];
+const SHOP = [['藥水', [['pot_h0', 20], ['pot_s0', 20], ['pot_m0', 25]]], ['強化卷軸', [['s0', 40], ['s1', 120]]]];   // v21.18（開發者 12/10「全部拿掉」）：商店不賣禮物、便當
 const GIFT_N = { gift_cake:'甜點禮盒', gift_wine:'好酒', gift_flower:'花束', gift_bento:'便當' };
 const shopImg = k => k === 'gift_wine' ? (typeof ART !== 'undefined' && ART.room && ART.room.mug ? `<canvas class="shw" data-room="mug" width="32" height="32"></canvas>` : '') : matImgTag(k, 32);
 function storeView(h){ const tao = typeof npc === 'function' ? S.npcs.find(n => n.alive && n.shop) : null;

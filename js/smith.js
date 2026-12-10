@@ -99,7 +99,7 @@ function smithView(h){ const top = Math.min(6, topZ()); if (SM.z == null) SM.z =
     const cellR = (lab, k, n) => { const ok = haveOf(k) >= n; return `<div class="pb ns rc ${ok ? 'ok' : 'no'}"><small>${lab}</small>${matImgTag(k, 32)}<span>${matName(k)}</span><b>${haveOf(k)}／${n}</b></div>`; };
     o += `<div class="pb ns ofc smc"><div class="f14 mu" style="text-align:center">${ZONES[SM.z].n}的${SLOT_N[SM.sl]}：要放什麼</div><div class="rcg">${R.list.map(x => cellR(x.k[0] === 'p' || x.k[0] === 'l' ? '本體' : '零件', x.k, x.n)).join('')}
       <button class="pb ns rc add" data-b="sm_a">${SM.add ? `<small>加成</small>${matImgTag(SM.add, 32)}<span>${matName(SM.add)}</span><b>換一個</b>` : `<small>加成</small><span>${adds.length ? '點一下放' : '倉庫沒有'}</span><b>可不放</b>`}</button></div>
-      <div class="f14 mu" style="text-align:center">工錢 ${fmt(R.gold)} 金</div></div>`;
+      <div class="f14 mu" style="text-align:center">工錢 ${gIC(fmt(R.gold))}</div></div>`;
     const rr = rarOf(SM.sl, SM.z, SM.add);
     o += `<div class="pb ns ofc smc"><div class="f14 mu" style="text-align:center">${SM.add ? '放了加成，' : ''}做出來的機會</div><div class="rbar5">${rr.map((v, i) => v > 0 ? `<i style="flex:${Math.max(v, .03)};background:${ICOL[i].c}">${v >= .1 ? `${ICOL[i].n} ${Math.round(v * 100)}%` : ''}</i>` : '').join('')}</div></div>`;
     const lack = R.list.filter(x => haveOf(x.k) < x.n).reduce((a, x) => a + x.n - haveOf(x.k), 0);
