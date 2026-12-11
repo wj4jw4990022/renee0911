@@ -302,7 +302,11 @@ function dockCap(k){ const ch = $('chat'); if (!ch || $('app').classList.contain
 setInterval(() => { try { const ch = $('chat'), A = $('app').getBoundingClientRect(), k = parseFloat(getComputedStyle(ch).zoom) || UIZ || 1; dockCap(k > 0 ? k : 1); } catch (e) {} }, 1000);   // 勇者走動、換場景時跟著調
 var DOCKPX = 0;   // 下面浮著的最近一句＋書籤有多高（畫面點），地圖鏡頭用
 try { const ro = new ResizeObserver(() => dockVars()); ro.observe($('nav')); ro.observe($('chat')); } catch (e) {}
-fitZoom(); window.addEventListener('resize', () => { fitH(); setNavH(); if (sheetT) sheetMax(); }); setTimeout(setNavH, 50);
+// v21.36（第六輪試跑錯 K，只看到一次、還沒重現，先加保險）：整個畫面不該被捲動；被捲上去（下面露出空白、上面狀態框不見）就拉回來。正在打字時不動，免得鍵盤蓋住輸入框
+function unscroll(){ try { if (/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) return; [document.documentElement, document.body, $('app')].forEach(e => { if (e && e.scrollTop) e.scrollTop = 0; if (e && e.scrollLeft) e.scrollLeft = 0; }); if (window.scrollY || window.scrollX) window.scrollTo(0, 0); } catch (e) {} }
+window.addEventListener('scroll', unscroll); $('app').addEventListener('scroll', unscroll);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('alerts').classList.contains('open')) { $('alerts').classList.remove('open'); $('bell').classList.remove('open'); } });   // 待辦面板按 Esc 也能關
+fitZoom(); window.addEventListener('resize', () => { fitH(); setNavH(); if (sheetT) sheetMax(); unscroll(); }); setTimeout(setNavH, 50);
 // ================= v12：分頁的小元件 =================
 function drawPortrait(c){ drawFace(c); }
 function heroCard(h){   // v17.69：勇者檔案上方共用（design/ui/草圖_勇者檔案.png）
@@ -1172,7 +1176,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 v21.35</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 v21.36</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕

@@ -374,11 +374,11 @@ function ownChoice(){
 function setAct(a){ const h = H(); h.act = a; if (a === 'slack' || a === 'strike') h.misDay = S.day;   /* v17.101：擺爛、罷工的日子（責備看時機） */ if (a !== 'hunt') h.zone = -1; if (a === 'rest') h.restStreak++; else if (a !== 'bed') h.restStreak = 0; }
 // v19.0（A1 離線-2）：你不在時放假過生活、不打架
 const isFight = o => !!o && o.D > 0 && !MSPOT[o.ag] && o.ag !== 'spy';
-function offMisHold(h){ if (!h.mission) return; if (h.campOut && typeof campEnd === 'function') campEnd(h); h.offMis = { o:h.mission, days:h.actDays || 1 }; h.mission = null; h.actDays = 0; h.act = 'idle'; h.zone = -1; h.target = null; h.fighting = false; h.x = h.tx = GX; h.y = h.ty = GY; }
+function offMisHold(h){ if (!h.mission) return; if (h.campOut && typeof campEnd === 'function') campEnd(h); h.offMis = { o:h.mission, days:h.actDays || 1, at:dk() }; h.mission = null; h.actDays = 0; h.act = 'idle'; h.zone = -1; h.target = null; h.fighting = false; h.x = h.tx = GX; h.y = h.ty = GY; }
 // 回到畫面：把放下的委託接回來（他正在養傷、不在村子、手上有別的事，就等他空下來那一週再接）
 function offMisBack(h){ const m = h && h.offMis; if (!m || offline) return false; if (['dead', 'retired', 'left', 'dying'].includes(h.act)) { delete h.offMis; return false; }
   if (h.mission || h.bedDays > 0 || h.goneDays > 0 || h.privDays > 0 || h.visit > 0 || h.strikeDays > 0 || h.slackDays > 0 || h.trainDays > 0 || h.jailed) return false;
-  delete h.offMis; if (h.campOut && typeof campEnd === 'function') campEnd(h); h.mission = m.o; h.actDays = Math.max(1, m.days || 1); setAct('mission'); return true; }
+  delete h.offMis; if (h.campOut && typeof campEnd === 'function') campEnd(h); if (m.o.d0 != null && m.at != null) m.o.d0 += Math.max(0, dk() - m.at);   /* v21.36（第六輪試跑錯 J）：放著的那幾週不算進「已經第幾週」，不然一回來他就說想放棄 */ h.mission = m.o; h.actDays = Math.max(1, m.days || 1); setAct('mission'); return true; }
 function startHunt(z){ if (!offline) setTimeout(() => keepEcho('hunt'), 5000);
   const h = H(); h.restStreak = 0;   // v21.32（開發者 12/11「離線時勇者照常過日子，自己打怪」）：離線不再整段放假；離線只去安全的區（dayStart「只做安全的事」），守門、精英、魔王留給你
   if (z > 0 && hasP(h, 'lost') && !(h.charms || []).includes('compass') && chance(.08) && h.lostDay !== dk()) { const alt = [...Array(topZ() + 1).keys()].filter(i => i !== z && zoneOpen(i)); if (alt.length) { h.lostDay = dk(); const z2 = pick(alt); ev('warn', '迷路', `${h.name}在岔路口走錯，跑到${ZONES[z2].n}去了，浪費了半天`); z = z2; adj('sta', -10); } }   // v19.4：路痴（B4 特點）
@@ -720,7 +720,7 @@ const QH = {
     if (i === 0 && S.gold >= d.c) { S.gold -= d.c; r.hostile = (r.hostile || 0) + 1; ev('good', '搶單', '你加碼留住了客戶'); return; }
     S.offers = S.offers.filter(o => o.id !== d.id); r.fame += 10; ev('warn', '搶單', `委託被${r.n}搶走了`); renderAll(); },
   rvPoach(i, d){ const h = H(), r = S.rivals[d.i];
-    if (i === 0) { S.cut = Math.min(S.cut, 20); S.cutNext = null; sys(`合約的基本抽成降到兩成，各種收入實際是：${cutTxt()}`); adj('trust', 6); say(pickS(['……好，我留下來', '你願意讓步，我就留下'])); return; }
+    if (i === 0) { const c0 = S.cut; S.cut = Math.min(S.cut, 20); S.cutNext = null; sys(`${S.cut < c0 ? '合約的基本抽成降到兩成' : `合約的基本抽成本來就只有 ${S.cut}%，維持不變`}，各種收入實際是：${cutTxt()}`); adj('trust', 6); say(pickS(['……好，我留下來', '你願意讓步，我就留下'])); return; }
     const stay = chance(clamp(h.trust / 100 + .25 - (h.burn || 0) / 200 + (S.cut <= 25 ? .1 : 0) + (dw(h, 'status') || hx(h, 'X') > .65 ? Math.min(.15, stageOf() * .04) : 0) - (i === 2 || i < 0 ? .2 : 0), .08, .95));
     if (stay) { adj('trust', i === 1 ? 6 : -5); say(i === 1 ? pickS(['我才不會走呢', '……你都這麼說了，我留下']) : pickS(['你都不留我的嗎……算了，我還是留下', '……我留下，但我很難過'])); return; }
     r.fame += 40; ev('bad', '跳槽', `${h.name}被${r.n}挖走了`); die(`被${r.n}挖角，跳槽了`, 'left'); },
@@ -816,7 +816,7 @@ const QH = {
     if (i === 1) { S.gold += 1500; S.loan = (S.loan || 0) + 2200; ev('warn', '借貸', '你借了高利貸 1,500 金，之後每天要還 60 金，共 2,200 金'); }
     if (i === 2) { ev('bad', '收購', '你的事務所被銀月經紀社收購了。招牌拆下，一切從頭開始'); S.rivals[1].fame += S.fame * .5; S.fame = 0; S.agDone = 0; Object.keys(S.office).forEach(k => { S.office[k] = 0; }); S.gold = 800; S.loan = 0; S.rep = 50; S.cut = 35; S.queue = []; adj('trust', -15); logLife('經紀人的事務所被收購'); say('……被收購了？那我以後怎麼辦'); } },
   hop(i){ const h = H();
-    if (i === 0) { S.cut = Math.min(S.cut, 20); adj('trust', 10); S.cutNext = null; sys(`合約的基本抽成降到兩成，各種收入實際是：${cutTxt()}`); say('好，那我留下來'); keep('hop', 1); }
+    if (i === 0) { const c0 = S.cut; S.cut = Math.min(S.cut, 20); adj('trust', 10); S.cutNext = null; sys(`${S.cut < c0 ? '合約的基本抽成降到兩成' : `合約的基本抽成本來就只有 ${S.cut}%，維持不變`}，各種收入實際是：${cutTxt()}`); say('好，那我留下來'); keep('hop', 1); }
     else if (i === 1 && S.gold >= 500) { S.gold -= 500; adj('trust', 8); gainExp(expNeed(h.lv) * .3); say('謝謝老闆，我會好好進修'); keep('hop', 1); }
     else if (chance(.45)) { S.rivals[1].fame += 50; die('被銀月經紀社挖角，跳槽了', 'left'); }
     else { adj('trust', -10); say('……好吧，我再想想'); } },
@@ -1468,10 +1468,11 @@ function dayEnd(){
   const b0 = h.burn || 0;
   const low = h.staMin != null ? Math.min(h.staMin, h.sta) : h.sta, fainted = !!h.wkFaint; h.staLow = fainted ? 0 : low; h.staMin = null; h.wkFaint = 0;   // staLow＝剛過完這一週的最低體力（談條件、出事原因那句也看它）
   { const f0 = h.fat || 0, off = ['rest', 'bed', 'slack', 'strike', 'gone', 'private', 'visit'].includes(was);   // v21.35 累積疲勞：休假、養傷的一週 −4；有工作（或這週體力有明顯花掉）的一週 +1
-    h.fat = clamp(f0 + (off ? -FAT_REST : working || low < 92 ? 1 : 0), 0, FAT_MAX);
+    h.fat = clamp(f0 + (off ? -FAT_REST : offline ? 0 : working || low < 92 ? 1 : 0), 0, FAT_MAX);   // v21.36（開發者 12/11「改完」，照推薦甲）：離線是他自己安排、不是你逼的，離線那幾週疲勞不累積
     if (f0 < 8 && h.fat >= 8) { ev('warn', '疲勞', `${h.name}已經很久沒有好好休假，睡一覺也補不回來了`); if (!offline) say(pickS(['最近怎麼睡都睡不飽……', '老闆，我好像很久沒放假了'])); } }
   const pushed = h.wkPush ? 1 : 0; h.wkPush = 0; h.wkPushed = pushed;   // wkPushed＝剛過完這一週有沒有硬撐（後台記錄用）
   h.burn = clamp(b0 + (working ? (fainted ? 8 : low < 55 ? 4 : low < 75 ? 0 : -3) + (h.stress > 70 ? 3 : 0) + pushed * BURN_PUSH : -(was === 'rest' ? 9 : 5)), 0, 100);
+  if (offline && h.burn > b0) h.burn = b0;   // v21.36：離線那幾週倦怠不漲（會降）。第六輪試跑：離線打怪每週體力最低約 20，倦怠 68 → 81
   if (b0 < 70 && h.burn >= 70) { ev('warn', '倦怠', `${h.name}開始對工作感到麻木`); if (!offline) say(pickS(['打怪、領錢、睡覺……這樣到底有什麼意義', '我好像什麼都提不起勁了'])); }
   // 一生的統計（結局的遺憾檢定用）
   h.st.days++; if (working) h.st.work++; h.st.moodSum += h.mood;
@@ -1893,7 +1894,7 @@ function showSummary(a){
   const show = () => {
     openPop(`<div class="awtab">你不在的這段時間・${months}</div><div class="awl">
       ${guOk() ? row('gu', '驚嘆', `${h.name}想放棄委託`, esc(guTx()), '你決定', 1) : ''}
-      ${row('life', '心情', `${h.name}的生活`, (() => { const n = S.msgs.filter(m => m.d >= a.day && /^(累倒|過勞|重傷|意外|生病|病情惡化)$/.test(m.g)).length; const kl = (h.kills || 0) - (a.kills != null ? a.kills : h.kills || 0), ch = ((S.stat || {})['寶箱'] || 0) - (a.chest != null ? a.chest : (S.stat || {})['寶箱'] || 0), farm = [b.lv > a.lv ? `升到 Lv${b.lv}` : '', kl > 0 ? `打倒 ${fmt(kl)} 隻` : '', ch > 0 ? `撿到 ${ch} 個寶箱` : ''].filter(Boolean).join('、');   /* v21.32（清單 123）：寫出他自己種田的成果 */ return (n ? `累倒或受傷 ${n} 次` : '') + (n && farm ? '；' : '') + (farm || (n ? '' : '照常過自己的日子')); })(), (() => { const n = S.msgs.filter(m => m.d >= a.day && /^(累倒|過勞|重傷|意外|生病|病情惡化)$/.test(m.g)).length; return n && h.mood >= 50 ? '這陣子有點累' : moodTxt(h); })())   /* v21.32（清單 124）：這段時間倒下或受傷過，就不寫「心情還不錯」 */   /* v21.29（問題 E）：倒下過就寫出來，不要只寫過自己的日子 */}
+      ${row('life', '心情', `${h.name}的生活`, (() => { const n = S.msgs.filter(m => m.d >= a.day && /^(累倒|過勞|重傷|意外|生病|病情惡化)$/.test(m.g)).length; const kl = (h.kills || 0) - (a.kills != null ? a.kills : h.kills || 0), ch = ((S.stat || {})['寶箱'] || 0) - (a.chest != null ? a.chest : (S.stat || {})['寶箱'] || 0), farm = [b.lv > a.lv ? `升到 Lv${b.lv}` : '', kl > 0 ? `打倒 ${fmt(kl)} 隻` : '', ch > 0 ? `撿到 ${ch} 個寶箱` : ''].filter(Boolean).join('、');   /* v21.32（清單 123）：寫出他自己種田的成果 */ return (n ? `累倒或受傷 ${n} 次` : '') + (n && farm ? '；' : '') + (farm || (n ? '' : '照常過自己的日子')); })(), (() => { const n = S.msgs.filter(m => m.d >= a.day && /^(累倒|過勞|重傷|意外|生病|病情惡化)$/.test(m.g)).length; return (h.burn || 0) >= 70 ? '看起來提不起勁' : (n || (h.burn || 0) > 45) && h.mood >= 50 ? '這陣子有點累' : moodTxt(h); })())   /* v21.32（清單 124）：這段時間倒下或受傷過，就不寫「心情還不錯」 */   /* v21.29（問題 E）：倒下過就寫出來，不要只寫過自己的日子 */}
       ${(() => { const W = []; if (h.mission && isFight(h.mission) && S.offHeld === h.mission.id) W.push(`「${esc(h.mission.n)}」先放著，${pron(h)}回家照常打怪，現在接著打`); else if (h.offMis) W.push(`「${esc(h.offMis.o.n)}」先放著，等${pron(h)}空下來接著打`); const qf = (S.queue || []).filter(isFight); if (qf.length) W.push(`排程上 ${qf.length} 件要打的委託等你回來才出發`); if (typeof gateOn === 'function') { const gz = [0, 1, 2, 3, 4, 5].find(gateOn); if (gz != null) W.push(`${ZONES[gz].n}的守門在等${pron(h)}`); } if (S.mt && S.mt.elite) W.push(`${ZONES[S.mt.elite.z].n}最深處有精英怪在等`); return W.length ? row('wait', '時間', '等你回來', W.join('；'), `${W.length} 件`) : ''; })()}
       ${want() ? row('want', '任務', `${h.name}想接的委託`, `${want()} 件，沒點頭的放回公會`, '你決定', 1) : ''}
       ${row('gold', '金幣', '收支', `事務所 ${b.gold - a.gold >= 0 ? '+' : ''}${fmt(b.gold - a.gold)}・${h.name}的錢包 ${b.wallet - a.wallet >= 0 ? '+' : ''}${fmt(b.wallet - a.wallet)}`, `${b.gold - a.gold >= 0 ? '+' : ''}${fmt(b.gold - a.gold)}`)}

@@ -277,7 +277,7 @@ function catchUp(base){
   if (err) sys(`（離線補算到一半出了錯，先算到這裡。請截圖給開發：${String((err && (err.message + ' @' + String(err.stack || '').split('\n')[1])) || err).slice(0, 120)}）`);
   const evs = S.msgs.length - n0;
   sys(`你離線的這段時間（約 ${days >= WK ? Math.round(days / WK) + ' 個月' : days + ' 週'}，${evs} 件事）`);
-  ev('good', '日記', `「老闆，你不在的時候我${h.lv > lv0 ? `升到了 Lv${h.lv}，` : ''}${(h.kills || 0) - (snap.kills || 0) > 0 ? `打倒了 ${fmt((h.kills || 0) - (snap.kills || 0))} 隻，` : ''}${S.gold - g0 >= 0 ? `幫你賺了 ${fmt(S.gold - g0)} 金。` : `事務所少了 ${fmt(g0 - S.gold)} 金，開銷比賺的多。`}${h.mood < 40 ? '最近有點悶。' : S.gold - g0 >= 0 ? '一切都好！' : '其他都還好。'}」`);   // v21.28：賠錢時不再說「賺了 -120 金，一切都好」
+  ev('good', '日記', `「老闆，你不在的時候我${h.lv > lv0 ? `升到了 Lv${h.lv}，` : ''}${(h.kills || 0) - (snap.kills || 0) > 0 ? `打倒了 ${fmt((h.kills || 0) - (snap.kills || 0))} 隻，` : ''}${S.gold - g0 >= 0 ? `幫你賺了 ${fmt(S.gold - g0)} 金。` : `事務所少了 ${fmt(g0 - S.gold)} 金，開銷比賺的多。`}${S.msgs.some(m => m.d >= snap.day && /^(累倒|過勞|重傷|意外|生病|病情惡化)$/.test(m.g)) ? '中間受了點傷，現在沒事了。' : h.mood < 40 ? '最近有點悶。' : S.gold - g0 >= 0 ? '一切都好！' : '其他都還好。'}」`);   // v21.36（第六輪試跑錯 G）：這段時間倒下或受傷過，不說「一切都好」   // v21.28：賠錢時不再說「賺了 -120 金，一切都好」
   try { showSummary(snap); } catch (e) { console.error(e); }
 }
 

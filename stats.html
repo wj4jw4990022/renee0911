@@ -102,8 +102,8 @@ function mkTable(head, rows, lcols){ const w = document.createElement('div'); w.
   rows.forEach(r => { const tr = document.createElement('tr'); r.forEach((x, i) => { const td = document.createElement('td'); td.textContent = fmt(x); if (lcols && lcols.includes(i)) td.className = i === r.length - 1 && head[i] === '這週的事' ? 'ev' : 'l'; tr.appendChild(td); }); t.appendChild(tr); });
   w.appendChild(t); return w; }
 const byYear = () => { const Y = new Map(); cur.forEach(x => { const y = Math.floor(x.k / (12 * WK)); if (!Y.has(y)) Y.set(y, []); Y.get(y).push(x); }); return [...Y]; };
-function yearTable(){ let prev = null; const rows = byYear().map(([y, R]) => { const e = R[R.length - 1], p = prev || { light:0, heavy:0, faint:0, kills:0, mis:0 }, lows = R.map(x => x.staLow).filter(v => v != null), avg = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : null;
-    const r = [`第 ${y + 1} 年${R.length < 48 && e === cur[cur.length - 1] ? '（還沒過完）' : ''}`, e.lv, e.pow, e.gold, e.wallet, (ZONE[e.zone] || '—') + ' ' + ((e.cell || 0) + 1), e.kills - p.kills, e.mis - p.mis, e.light - p.light, e.heavy - p.heavy, e.faint - p.faint, R.filter(x => x.push).length, avg(lows), Math.max(...R.map(x => x.burn || 0)), avg(R.map(x => x.mood)), e.trust];
+function yearTable(){ let prev = null; const rows = byYear().map(([y, R]) => { const e = R[R.length - 1], p = prev || (R[0].k % 48 ? R[0] : { light:0, heavy:0, faint:0, kills:0, mis:0 }),   /* 第一年從中間開始記：只算有記到的那幾週，跟下面「每年發生的事」一致 */ lows = R.map(x => x.staLow).filter(v => v != null), avg = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : null;
+    const r = [`第 ${y + 1} 年${!prev && R[0].k % 48 ? `（從 ${Math.floor(R[0].k / 4) % 12 + 1} 月開始記）` : ''}${R.length < 48 && e === cur[cur.length - 1] ? '（還沒過完）' : ''}`, e.lv, e.pow, e.gold, e.wallet, (ZONE[e.zone] || '—') + ' ' + ((e.cell || 0) + 1), e.kills - p.kills, e.mis - p.mis, e.light - p.light, e.heavy - p.heavy, e.faint - p.faint, R.filter(x => x.push).length, avg(lows), Math.max(...R.map(x => x.burn || 0)), avg(R.map(x => x.mood)), e.trust];
     prev = e; return r; });
   return mkTable(['年', '等級', '戰力', '事務所的錢', '勇者錢包', '年底打到', '這一年打倒幾隻', '這一年完成委託', '這一年輕傷', '這一年重傷', '這一年累倒', '硬撐幾週', '體力最低（平均）', '倦怠最高', '心情（平均）', '信任'], rows, [0, 5]); }
 function evTable(){ const Y = byYear(), T = new Map();
@@ -128,6 +128,7 @@ function chart(key, sub, lo, hi){ const card = document.createElement('div'); ca
   const move = e => { const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W; let best = P[0]; P.forEach(x => { if (Math.abs(X(x.k) - px) < Math.abs(X(best.k) - px)) best = x; });
     hair.setAttribute('x1', X(best.k)); hair.setAttribute('x2', X(best.k)); hair.setAttribute('visibility', 'visible'); dot.setAttribute('cx', X(best.k)); dot.setAttribute('cy', Y(best[key])); dot.setAttribute('visibility', 'visible');
     tip.textContent = `${when(best.k)}：${fmt(best[key])}`; tip.style.display = 'block'; const cr = card.getBoundingClientRect(); tip.style.left = Math.min(cr.width - 90, Math.max(90, r.left - cr.left + X(best.k) / W * r.width)) + 'px'; tip.style.top = (r.top - cr.top + Y(best[key]) / Hh * r.height - 8) + 'px'; };
+  svg.style.touchAction = 'pan-y';   /* 手指按住左右滑也能看每週的數字（上下滑照常捲頁） */
   svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move); svg.addEventListener('pointerleave', () => { hair.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); tip.style.display = 'none'; });
   return card; }
 
