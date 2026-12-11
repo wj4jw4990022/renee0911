@@ -2837,7 +2837,7 @@ function tenureBase(h){ let y = 7;
   if (hasT(h, 'brave') || hasT(h, 'hot')) y += .5; if (hasT(h, 'careful')) y -= .5; if (hasT(h, 'loyal')) y += .5; if (hasT(h, 'proud')) y += .3;
   if (h.goal === 'health') y -= .7; if (h.goal === 'etf' || h.goal === 'shop') y -= .3; if (h.goal === 'cert') y += .4;
   return Math.round(clamp(y + rand(-.4, .4), 5.5, 8.5) * 12); }
-const servedMo = h => S.day - (h.joined != null ? h.joined : h.born);
+function servedMo(h){ return S.day - (h.joined != null ? h.joined : h.born); }
 function tenureMo(h){ if (h.ageNew) { delete h.ageNew; if (h.age0 == null && servedMo(h) < 2) { h.age0 = ri(AGE_MIN, AGE_MAX); h.age = h.age0 + servedMo(h) / 12; } }
   if (h.ten == null) { h.ten = tenureBase(h); if (servedMo(h) > h.ten - 18) h.ten = servedMo(h) + 18; }   // 舊存檔做很久的：至少再一年半
   let m = h.ten;
@@ -2846,7 +2846,7 @@ function tenureMo(h){ if (h.ageNew) { delete h.ageNew; if (h.age0 == null && ser
   m += h.trust >= 75 ? 6 : h.trust >= 55 ? 2 : h.trust < 35 ? -6 : 0;   // 信任和陪伴
   if (h.married) m -= 4; if (h.child) m -= 4;   // 戀愛結婚
   return clamp(Math.round(m), 60, 108) + (h.retStay || 0); }
-const careerK = h => { try { return clamp(servedMo(h) / Math.max(1, tenureMo(h)), 0, 1.3); } catch (e) { return 0; } };
+function careerK(h){ try { return clamp(servedMo(h) / Math.max(1, tenureMo(h)), 0, 1.3); } catch (e) { return 0; } }
 // 他為什麼想退：用他自己發生過的事，只講最重要的一兩個
 function retireWhy(h){ const L = [];
   if (hasP(h, 'lame')) L.push([9, '這條腿，下雨天就痛', '這條腿撐不了幾年了', '腿越來越不聽話了']);
