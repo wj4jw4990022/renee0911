@@ -96,6 +96,57 @@ function keep(k, good, d){ try { const h = H(), B = KEEP[k]; if (!h || !B || !(g
   const e = { k, s:good ? 1 : -1, d:d != null ? d : S.day, q:d == null && SAY_L ? String(SAY_L).slice(0, 40) : '' }; h.keep.push(e); if (d != null) return;
   KEEP_P = e; keepSync(); if (!offline && typeof toast === 'function') setTimeout(() => toast('◆ 他會記得這件事'), 50); } catch (e) {} }
 function keepFill(h){ if (!h || h.keepF) return; h.keepF = 1; (h.mem || []).forEach(m => { const x = KEEP_M[m.k]; if (x) keep(x[0], x[1], m.d); }); }   // 舊存檔：把以前記得的事補進來（沒有當時的話）
+// ---------- v21.28：勇者記得你 第二步——他在相關的時刻提起（開發者 12/11：只說一句、你不用回；一件最多三次） ----------
+// 三句＝[當下碰到同樣的事, 整數的日子回頭看, 大事的時候總結]；at＝第一次會在什麼情況提（hunt 出門打怪、hurt 受傷、money 月底算錢、talk 你陪他、free 他自己安排）
+const KEEP_E = {
+  dying:  { at:['hunt', 'hurt'], g:['出門前我都會想到那次……是你把我救回來的', '這一年我能站在這裡，是因為那天你沒有猶豫', '我這條命有一半是你給的。今天這個，也有你的一半'],
+            b:['……上次我倒在那裡的時候，你沒有來', '有時候我會想，那天要是沒有路過的人，我現在在哪', '我走到今天了。那天的事，我還是沒忘'] },
+  plague: { at:['hurt'], g:['又躺下了……上次生病，藥是你買的，我記得', '那次的藥很貴吧。你一句都沒提過', '那年生病你顧著我。這種事我不會忘'],
+            b:['又躺下了。上次生病，我是自己熬過來的', '那次發燒，我一個人躺了好幾天', '我身體好不好，你大概沒放在心上過'] },
+  forced: { at:['hunt', 'hurt'], b:['……這次讓我自己看情況，好嗎。上次的傷我還記得', '那次我說太危險，你還是叫我去。疤還在', '我學會了一件事：危不危險，我得自己判斷'] },
+  allow:  { at:['money'], g:['月底了……上次錢包見底，是你塞錢給我的', '那次的零用錢我沒亂花，買了吃的，吃得很飽', '我最窮的時候，是你先伸手的'] },
+  room:   { at:['money'], g:['有床睡真好。這是你幫我換的，我知道', '那三個月我睡得很好。打怪都比較有力氣', '你讓我住過好房間。那時候我才覺得，自己是被當一回事的'] },
+  debt:   { at:['money'], g:['月底我都會算一下錢……我沒再賭了，真的', '那筆債是你還的。我一直想著要賺回來給你', '我欠過你一大筆。不只是錢'],
+            b:['月底了。上次那筆債，我是自己扛的', '那陣子被追債，我每天繞路回家', '最難的時候我是一個人過的。所以現在我也不太敢靠誰'] },
+  gear:   { at:['hunt'], g:['這身裝備是你出的錢，我每天都有擦', '穿著你買的裝備，我比較敢往前站', '我的第一套好裝備是你給的。它救過我不只一次'],
+            b:['這身是我自己存錢買的。穿起來特別重', '那次你叫我自己出。我存了很久', '我的東西都是自己掙的。這樣也好，不欠誰'] },
+  cut:    { at:['money'], g:['月底分錢的時候我都會想到，你那次很乾脆就答應了', '你讓的那幾成，我有好好存起來', '你沒有在錢上虧待過我。這個我記得'],
+            b:['月底分錢……算了，合約就是合約', '那次你拿合約壓我。我後來就不太敢開口了', '我們之間一直是合約在說話。你有發現嗎'] },
+  priv:   { at:['money'], g:['那次我偷接的外快，你讓我全留著。謝啦', '你沒跟我計較那筆錢。我反而不好意思再偷接了', '你信得過我，我才信得過你'],
+            b:['我現在賺的每一塊都先報給你了。免得又被抽一半', '那次你抽走一半。我記到現在', '你算得很清楚。我也學會算清楚了'] },
+  mom:    { at:['talk'], g:['家裡來信了，都好。那次你讓我馬上回去，我一直很感激', '要不是你那天點頭，我會後悔一輩子', '我家的人到現在還會問起你。他們說你是好人'],
+            b:['……家裡來信了。那天如果我有回去就好了', '每年到這個時候，我都會想到那天你沒讓我走', '有些事錯過就沒有了。那天的事，我放不下'] },
+  draft:  { at:['hunt'], g:['邊境現在應該很冷吧……還好那次你替我擋下來', '你為了我得罪王國。這不是小事', '那年你護著我。我一直想找機會還你'],
+            b:['邊境的風我到現在還記得。那次你讓我去了', '在邊境那三個月，我常想你怎麼沒留我', '國家叫我去，你也叫我去。那時候我就知道自己是幾兩重'] },
+  dream:  { at:['talk'], g:['那件事我只跟你說過。你沒有笑我', '我還在往那個方向走。你記得吧，我說過的', '那天我說出口以後，它才變成真的。謝謝你聽完'] },
+  promise:{ at:['talk'], g:['你說到做到。所以你說的話我都信', '你答應我的事沒有漏過。這種人不多', '你沒騙過我。一次都沒有'],
+            b:['……你上次也說好。後來呢', '你答應過的事，我有在記', '我學會了不要太期待。這樣比較不會難過'] },
+  wish:   { at:['talk'], g:['上次那個心願……真的實現了。我到現在想到還會笑', '你把我隨口說的話當真。我嚇了一跳', '我的願望你一直放在心上。我知道'],
+            b:['我以前說過想做的那件事……算了，沒事', '那個心願我後來就不提了', '我說過的話，大概風一吹就散了吧'] },
+  scandal:{ at:['talk'], g:['外面又在亂傳了。不過我不怕，上次你站在我這邊', '全世界都在罵我的時候，只有你沒走', '那次你賭上事務所的名聲挺我。我一輩子記得'],
+            b:['外面又在傳了。這次你打算怎麼辦？跟上次一樣嗎', '被你切割那天，我才知道自己只是商品', '我的名聲是我自己一點一點掙回來的。不是靠誰'] },
+  hop:    { at:['money'], g:['別家開的條件其實不差。可是你留我的時候很認真', '我留下來了。到現在也不後悔', '有人來挖我的時候，你沒有拿合約壓我。所以我還在這裡'] },
+  self:   { at:['free'], g:['這個我想自己決定……你上次也是讓我自己來', '你讓我自己做主的那次，我做得不錯吧', '你肯放手，我才長得大'],
+            b:['……我自己安排的，你大概又會叫我取消吧', '那次你叫我取消。我其實準備很久了', '我的事我想自己決定。這句話我忍很久了'] },
+  nego:   { at:['free'], g:['這個做完，記得你說的假喔。上次你有守信用', '你肯跟我談條件。這樣我做得比較甘願', '你把我當人在談，不是當工具在排'],
+            b:['……又是我不想接的。反正說了也沒用', '那次我說不想去，你說一定要去', '我說「不」的時候，你有聽過嗎'] },
+  love:   { at:['talk'], g:['那天要不是你推我一把，我大概到現在都不敢開口', '你叫我去告白的。現在想起來，還好有去', '我現在不是一個人了。這也有你的份'],
+            b:['……那個人後來跟別人走得很近。算了', '你叫我專心工作。我有專心，只是有點空', '有些事不是工作可以補的'] },
+  retire: { at:['hurt'], b:['膝蓋又在痛了。我上次跟你說過的', '你說合約還沒到。我有在數日子', '我的身體是我的。這件事你一直沒聽懂'] },
+};
+function keepSayE(b, i){ const h = H(), E = KEEP_E[b.k], L = E && (b.s > 0 ? E.g : E.b); if (!L || !L[i] || offline) return false;
+  say(L[i]); b.n = i + 1; b.eD = S.day; (b.e = b.e || []).push({ d:S.day, q:L[i] }); h.keepE = S.day; return true; }
+const keepGap = h => h.keepE == null || S.day - h.keepE >= 2;   // 兩次提起至少隔兩個月
+// 第一次：碰到同樣的情況
+function keepEcho(tag){ try { const h = H(); if (!h || offline || !h.keep || !keepGap(h) || S.q) return;
+  const c = h.keep.filter(b => !(b.n > 0) && S.day - b.d >= 2 && KEEP_E[b.k] && KEEP_E[b.k].at.includes(tag)); if (!c.length || !chance(.5)) return; keepSayE(c[0], 0); } catch (e) {} }
+// 每個月看一次：整數的日子說第二次；放了半年都沒碰到同樣的情況，就自己提第一次（每件一定提到一次）
+function keepTick(){ try { const h = H(); if (!h || offline || !h.keep || !keepGap(h) || S.q || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
+  const m = (S.day - (h.joined ?? h.born ?? 0)) % 12;
+  if (m === 0 || m === 6) { const c = h.keep.filter(b => b.n === 1 && S.day - b.eD >= 2); if (c.length) { keepSayE(c[0], 1); return; } }
+  const old = h.keep.filter(b => !(b.n > 0) && S.day - b.d >= 6 && KEEP_E[b.k]); if (old.length && chance(.3)) keepSayE(old[0], 0); } catch (e) {} }
+// 大事（轉職、打倒魔王、退休前）：說最重的一件的第三句——過不去的先說
+function keepBig(){ try { const h = H(); if (!h || offline || !h.keep) return; const c = h.keep.filter(b => b.n === 2).sort((a, b) => a.s - b.s); if (c.length) keepSayE(c[0], 2); } catch (e) {} }
 const ratio = (h, D) => power(h) / D;
 function danger(r){ return r >= 1.3 ? { k:'g', n:'安全', i:0 } : r >= .85 ? { k:'o', n:'有風險', i:1 } : { k:'r', n:'九死一生', i:2 }; }
 const expNeed = lv => Math.round(15 * Math.pow(lv, 1.7) * (lv <= 8 ? 1 : Math.max(.45, 1 - (lv - 8) * .05)));   // v21.22（節-2 甲）：Lv9 以後要的經驗慢慢變少，Lv19 起少一半多
@@ -302,7 +353,7 @@ function ownChoice(){
 function setAct(a){ const h = H(); h.act = a; if (a === 'slack' || a === 'strike') h.misDay = S.day;   /* v17.101：擺爛、罷工的日子（責備看時機） */ if (a !== 'hunt') h.zone = -1; if (a === 'rest') h.restStreak++; else if (a !== 'bed') h.restStreak = 0; }
 // v19.0（A1 離線-2）：你不在時放假過生活、不打架
 const isFight = o => !!o && o.D > 0 && !MSPOT[o.ag] && o.ag !== 'spy';
-function startHunt(z){
+function startHunt(z){ if (!offline) setTimeout(() => keepEcho('hunt'), 5000);
   const h = H(); if (offline) { setAct('rest'); h.offRest = (h.offRest || 0) + 1; return; } h.restStreak = 0;
   if (z > 0 && hasP(h, 'lost') && !(h.charms || []).includes('compass') && chance(.08) && h.lostDay !== S.day) { const alt = [...Array(topZ() + 1).keys()].filter(i => i !== z && zoneOpen(i)); if (alt.length) { h.lostDay = S.day; const z2 = pick(alt); ev('warn', '迷路', `${h.name}在岔路口走錯，跑到${ZONES[z2].n}去了，浪費了半天`); z = z2; adj('sta', -10); } }   // v19.4：路痴（B4 特點）
   if (typeof gateOn === 'function' && S.gateCh != null && gateOn(S.gateCh)) z = S.gateCh; else S.gateCh = null;   // v21.04：按過「挑戰守門」→ 這次出門先去打
@@ -337,7 +388,7 @@ function hurtWhy(h){ try { const P = power(h), o = h.mission;
   if (h.act === 'hunt' && h.zone >= 0 && typeof cellD === 'function') { const c = h.cell || 0, D = cellD(h.zone, c); if (P < D) return `（${CELL_N[h.zone][c]}建議戰力 ${fmt(Math.round(D))}，${pron(h)}只有 ${fmt(Math.round(P))}）`; }
   if (h.sta < 30) return `（${pron(h)}太累了還在硬撐）`; if (h.health < 50) return '（身體狀況不好，比較容易受傷）'; } catch (e) {} return ''; }
 const moodWhy = h => h.workStreak >= 3 ? `（${pron(h)}已經連續 ${h.workStreak} 個月沒休息）` : h.burn > 80 ? `（${pron(h)}累過頭了，需要好好休息）` : h.mood < 25 ? `（心情只剩 ${Math.round(h.mood)}，最近不開心的事太多）` : '';
-function injure(kind, why){ if (kind === 'heavy') { lifeShift(H(), 'health'); if (typeof bigQueue === 'function') bigQueue(1, { flags:[H().tac === -1 || (H().mission && H().mission.kind === 'ag') ? '你排的是危險的' : '是他自己衝的'] }); }
+function injure(kind, why){ if (kind === 'heavy') setTimeout(() => keepEcho('hurt'), 4000); if (kind === 'heavy') { lifeShift(H(), 'health'); if (typeof bigQueue === 'function') bigQueue(1, { flags:[H().tac === -1 || (H().mission && H().mission.kind === 'ag') ? '你排的是危險的' : '是他自己衝的'] }); }
   const h = H(); const z0 = h.zone; h.dyingAg = 0;
   // v17.96：離線補跑也照算重傷（原本全變輕傷）
   h.lastHurt = S.day; adj('mood', kind === 'light' ? -6 : -15); adj('stress', kind === 'light' ? 4 : 12);
@@ -813,12 +864,12 @@ const QH = {
     else if (i === 1 || i < 0) { if (i === 1) keep('debt', 0); adj('stress', 20); adj('mood', -10); adj('trust', -6); if (chance(.4)) { injure('light', '被賭場的人教訓'); } }
     else { S.gold -= h.debt; h.payback = h.debt; adj('trust', 3); say('好……我會努力賺回來'); } h.debt = 0; },
   priv(i, d){ if (i === 0) { adj('trust', 6); keep('priv', 1); } else if (i === 1) adj('trust', 1); else { const f = Math.round(d.g / 2); H().wallet -= f; S.gold += f; adj('trust', -12); adj('mood', -10); say('……知道了'); if (i === 2) keep('priv', 0); } },
-  job(i){ const h = H(); const bs = BRANCHES_OF(h.cls);   // v18：Lv15 選分支（2～3 條），Lv30／45 再往上轉
+  job(i){ setTimeout(keepBig, 8000); const h = H(); const bs = BRANCHES_OF(h.cls);   // v18：Lv15 選分支（2～3 條），Lv30／45 再往上轉
     if (!h.job) { const own = i >= 0 && i < bs.length; h.br = own ? bs[i] : autoBranch(h); if (own) adj('trust', 4); }
     h.job++; adj('mood', 20);
     ev('good', '轉職', `${h.name}成為「${jobName(h)}」`); logLife(`轉職成為${jobName(h)}`); say('從今天開始，我是' + jobName(h) + '了！'); },
   retire(i){ const h = H();
-    if (i === 0) { say('謝謝你，老闆。這些年……真的很開心。'); keep('retire', 1); die(`在 ${Math.floor(h.age)} 歲那年安穩退休，留在村裡當教練`, 'retired'); }
+    if (i === 0) { keepBig(); say('謝謝你，老闆。這些年……真的很開心。'); keep('retire', 1); die(`在 ${Math.floor(h.age)} 歲那年安穩退休，留在村裡當教練`, 'retired'); }
     else if (i === 1) { adj('trust', -8); adj('stress', 10); h.retireAsk = S.day + 12; say(L('retireDeny')); }
     else { adj('trust', -20); adj('stress', 20); adj('mood', -15); h.retireAsk = S.day + 8; say('你根本不在乎我的身體'); if (i === 2) keep('retire', 0); } },
   wishFail(){},
@@ -1328,7 +1379,7 @@ function resolveMission0(){
     else if (o.favor) { favorDone(o, true); S.thank = { id:o.favor, day:S.day }; }
     else if (o.rv) { h.bossKill++; const n = S.rv ? S.rv.n : (S.rvN || 0) + 1; S.rv = null; S.rvN = n; S.rvNext = S.day + ri(96, 120); addFame(100 + n * 30); findTreasure(Math.min(6, 2 + n)); remember('boss');
       ev('good', '魔王再臨', `${h.name}打倒了第 ${n} 次復活的${BOSS.n}！村子又平安了`); logLife(`打倒第 ${n} 次復活的${BOSS.n}`); say('牠還會再回來吧……下次我也會在這裡等牠'); }
-    else if (o.boss) { if (!S.big6b && typeof bigQueue === 'function') { S.big6b = 1; bigQueue(6, { force:1, flags:['魔王'] }); } h.bossKill++; if (!S.bossDone) { S.bossDone = 1; ev('good', '里程碑', '你的事務所培養出了屠王勇者！可以挑戰「王都經紀公司」了'); } remember('boss'); findTreasure(9); ev('good', '傳說', `${h.name}打倒了${BOSS.n}！整個村子都在歡呼`); logLife(`打倒${BOSS.n}`); say('老闆！！我做到了！！'); if (h.wish && h.wish.k === 'boss') h.wish.p = 1; }
+    else if (o.boss) { setTimeout(keepBig, 12000); if (!S.big6b && typeof bigQueue === 'function') { S.big6b = 1; bigQueue(6, { force:1, flags:['魔王'] }); } h.bossKill++; if (!S.bossDone) { S.bossDone = 1; ev('good', '里程碑', '你的事務所培養出了屠王勇者！可以挑戰「王都經紀公司」了'); } remember('boss'); findTreasure(9); ev('good', '傳說', `${h.name}打倒了${BOSS.n}！整個村子都在歡呼`); logLife(`打倒${BOSS.n}`); say('老闆！！我做到了！！'); if (h.wish && h.wish.k === 'boss') h.wish.p = 1; }
     else { ev('good', '委託完成', `「${o.n}」完成，報酬 ${fmt(o.reward)} 金，你分到 ${fmt(mine)} 金`); say(d.i === 2 ? L('agWinHard') : L('missionWin')); }
     if (d.i === 2 && !o.boss) logLife(`完成九死一生的委託「${o.n}」`);
     setAct(restAfter(h) ? 'rest' : 'idle');   // v17.20
@@ -1402,6 +1453,7 @@ function dayEnd(){
     { const tz = topZ(); if (h.big8z == null) h.big8z = tz; else if (tz > h.big8z) { h.big8z = tz; const fear = hasT(h, 'careful') || hx(h, 'E') >= .65 || h.goal === 'health'; bigQueue(8, { force:1, flags:[fear ? '怕去' : '想去'], v:{ 下一區:ZONES[tz].n, 怪:(typeof ELITE_N !== 'undefined' && ELITE_N[tz]) || '那邊的怪' } }); } }   // v19.15：下一區開了
     { const rv = typeof npc === 'function' && npc('rival'); if (rv && rv.alive && h.lv >= 8 && chance(.03)) bigQueue(24, { cd:36, v:{ 勁敵:rv.name } }); } }   // v19.15：勁敵
   if (typeof promiseTick === 'function') try { promiseTick(); } catch (e) { console.error(e); }
+  keepTick();
   if (typeof procTick === 'function') procTick();
   // 年紀
   h.age = (h.age0 ?? START_AGE) + (S.day + 1 - h.born) / 12;

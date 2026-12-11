@@ -27,7 +27,7 @@ function homeTreat(){ const h = H(), t = homeUp(h); if (!t || h.homeGift > S.day
   say(from.k === 'stable' ? pickS(['……有床？真的有床？老闆，我今晚要睡到中午', '不用再跟馬搶稻草了……謝謝你，真的']) : pickS([`${t.n}？給我住？……老闆，你對我也太好了`, '哇，安靜多了。我會好好睡、好好打的', '……我可以把東西攤開放了。謝謝老闆']));
   if (typeof keep === 'function') keep('room', 1); }
 // 每月底付房租（取代原本每天扣的生活費）
-function rentPay(h){
+function rentPay(h){ if (typeof keepEcho === 'function') keepEcho('money');
   if (!h.home && !h.house) h.home = (h.wallet || 0) >= 360 ? 'single' : 'dorm';   // v21.23：還沒選過住處的照錢包挑（新簽的勇者錢包只有幾十金，原本一來就付不出單人房、搬去馬廄）
   if (h.born != null && S.day - h.born < 1) return;   // 剛簽約的第一個月不收房租
   let L = homeOf(h);
