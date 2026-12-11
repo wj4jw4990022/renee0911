@@ -134,7 +134,7 @@ function renderAlerts(){
       return `<button class="al al${k}" data-al="${i}"><span class="ali">${IC(ic, 2)}</span><span class="alt">${esc(t)}</span>${m ? `<span class="alb">剩 ${m[1]} ${m[2]}</span>` : ''}</button>`; }).join(''); }).join('') + `<div class="als">村子近況</div><button class="al alg" data-news="1"><span class="ali">${IC('近況', 2)}</span><span class="alt">${esc(((S.news || []).slice(-1)[0] || { t:'最近很平靜' }).t)}</span><span class="alb">看全部 ›</span></button>`;   // v21.09：選單「事務所 › 動態」搬來這裡
   const bn = $('bellN'), urg = a.some(x => x[0] === 'r'); bn.textContent = a.length; bn.className = a.length ? 'on' + (urg ? ' r' : '') : '';
   { const nb = $('alerts').querySelector('[data-news]'); if (nb) nb.onclick = () => { $('alerts').classList.remove('open'); $('bell').classList.remove('open'); newsPop(); }; }
-  $('alerts').querySelectorAll('[data-al]').forEach(b => b.onclick = () => { const x = a[+b.dataset.al]; $('alerts').classList.remove('open'); $('bell').classList.remove('open'); if (x[2] === 'caravan') openCaravan(); else if (x[2] === 'gate') gatePop(x[3]); else if (x[2] === 'map') { if (typeof gateOn === 'function' && gateOn(x[3])) gatePop(x[3]); else toast(`${ZONES[x[3]].n}有一隻遊蕩的精英怪：${H().name}去那裡打怪時碰到會自己決定打不打`); } else openSheet(x[2], x[3]); });
+  $('alerts').querySelectorAll('[data-al]').forEach(b => b.onclick = () => { const x = a[+b.dataset.al]; $('alerts').classList.remove('open'); $('bell').classList.remove('open'); if (x[2] === 'caravan') openCaravan(); else if (x[2] === 'gate') gatePop(x[3]); else if (x[2] === 'map') { if (typeof gateOn === 'function' && gateOn(x[3])) gatePop(x[3]); else if (typeof elitePop === 'function') elitePop(x[3]); } else openSheet(x[2], x[3]); });
 }
 const FXM = { s:null, g:0, f:0, ga:0, fa:0, t:0 };   // v17.29：金庫、名聲變多時在勇者頭上跳字（攢一下再跳，避免太吵）
 function fxMoney(){
@@ -1063,6 +1063,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
       { const up = typeof homeUp === 'function' ? homeUp(h) : null;   // v21.26（試玩報告 76，開發者 12/11「一次付三個月」）：事務所出錢讓他住好一級，三個月後他自己決定續不續
         if (up) row('休息', `讓${pron(h)}住進${up.n.replace(/^租一間/, '出租')}（3 個月）`, `事務所一次付三個月房租 ${fmt(up.p * 3)} 金；到期${pron(h)}錢夠就自己續住，不夠就搬回去`, [['信任', '+'], ['心情', '+']], 'homeup', up.p * 3, h.homeGift > S.day ? `還有 ${h.homeGift - S.day} 個月` : ''); }
       row('金幣', '給零用錢', `${pron(h)}的錢包：${fmt(h.wallet)} 金（${h.wallet < 20 ? '快空了' : h.wallet < 150 ? '還夠用' : '很充裕'}）`, [['心情', h.allowM === S.day ? '' : '+']], 'm', 100, '');
+      rows.push(`<div class="pb care care2"><span class="cbi"${TIPA('金幣', '每月零用錢', '每個月月初事務所自動給他 ' + ALLOW_M + ' 金，他會說一聲；事務所錢不夠那個月就跳過')}>${IC('金幣', 3)}</span><div class="cbm"><b class="f22">每月零用錢</b><div class="f14 mu">每月月初自動給 ${ALLOW_M} 金</div></div><span class="pbw"><button class="pb pbtn" data-b="mauto"><b>${S.allowAuto ? '開著' : '關著'}</b></button><small>${S.allowAuto ? '點一下停掉' : '點一下開始'}</small></span></div>`);   // v21.28（清單 76）：每月固定給零用錢
       html += rows.join('');
     }
   }
@@ -1268,7 +1269,7 @@ function describe(h){
   return `${h.name}${a.join('，')}。<br><span class="k" style="font-size:12px">個性：${TRAITS[h.trait].n}——${TRAITS[h.trait].d}；${TRAITS[h.trait2].n}——${TRAITS[h.trait2].d}${ps ? '<br>特質：' + ps : ''}</span>`;
 }
 function buy(k){ if (typeof pageBtn === 'function' && /^(hf|hg|hp|al|pm|jp|pg)_/.test(k) && pageBtn(k)) return; if (k === 'recall') { tmRecall(); renderAll(); return; }   // v18.52：叫回來
-  if (/^(ck_|kfix|gs_|fg_|mt_)/.test(k)) { buy0(k); return; } const g0 = S.gold; buy0(k); finAdd(k === 'homeup' || k === 'm' ? 'care' : 'shop', S.gold - g0); }   // v21.28（試跑回報 117）：幫他付的房租、零用錢另外記一類   // v18.47：寶箱、鐵匠、素材自己記帳（原本會再記一次「買裝備與照顧」）
+  if (/^(ck_|kfix|gs_|fg_|mt_)/.test(k)) { buy0(k); return; } const g0 = S.gold; buy0(k); if (S.gold !== g0) finAdd(k === 'homeup' || k === 'm' ? 'care' : 'shop', S.gold - g0); }   // v21.28（試跑回報 117）：幫他付的房租、零用錢另外記一類   // v18.47：寶箱、鐵匠、素材自己記帳（原本會再記一次「買裝備與照顧」）
 function buy0(k){
   const h = H();
   if (k === 'homeup') { if (typeof homeTreat === 'function') homeTreat(); renderAll(); return; }
@@ -1292,6 +1293,7 @@ function buy0(k){
     if (chance(FORGE_P[n])) { h[key] = n + 1; adj('mood', 6); affAdd('chen', 2); ev('good', '鍛造', `${nm}強化成功，變成 +${n + 1}`); say(n + 1 >= 7 ? '這把……會發光耶！' : '更順手了！'); }
     else if (n >= 3) { h[key] = n - 1; adj('mood', -4); ev('warn', '鍛造', `強化失敗，${nm}退回 +${n - 1}`); }
     else ev('warn', '鍛造', `強化失敗，${nm}還是 +${n}`); }
+  if (k === 'mauto') { S.allowAuto = S.allowAuto ? 0 : 1; say(S.allowAuto ? pickS(['每個月都有？……那我就不客氣了，謝謝老闆', '固定給我零用錢？你人也太好了吧']) : pickS(['嗯，沒關係，我自己賺的夠用', '好，那以後我自己來'])); if (S.allowAuto) adj('trust', 2); renderAll(); return; }
   if (k === 'm') { if (S.gold < 100) return; S.gold -= 100; h.wallet += 100;   // v17.96：一個月只有第一次會加信任、心情
     if (h.allowM === S.day) say('……又給？那我先收著喔'); else { const low = h.wallet < 250; h.allowM = S.day; adj('trust', 4); adj('mood', 5); say(low ? pickS(['……你怎麼知道我快沒錢了。謝謝老闆', '欸？給我的？……剛好快見底了，謝啦']) : '欸？給我的？謝啦！'); if (low && typeof keep === 'function') keep('allow', 1); } }
   renderAll();

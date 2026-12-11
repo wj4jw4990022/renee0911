@@ -142,20 +142,21 @@ function bigAsk(q){ const m = TALK_OF[q.key]; if (!m || DR || offline || S.agOut
 function bigPre(no, ctx, page, pre = 2){ if (DR || offline || S.agOut || !BIGT[no]) { page(); return; } bigOpen(no, Object.assign({}, ctx, { fin:{ page }, pre })); if (!DR) page(); }
 function bigClose(){ const d = $('thea'); if (d) d.remove(); $('app').classList.remove('drama'); const af = DR && DR.after; if (DR) S.paused = DR.paused; DR = null; renderAll(); if (af) af(); }
 // ---------- 約定本（I8）：答應他的事、剩多久、做到沒 ----------
-function promiseAdd(t, ctx){ const h = H(), k = /放假|休息|休假|躺/.test(t) ? 'rest' : /陪|喝|吃|一起/.test(t) ? 'company' : 'other';
-  (S.prom = S.prom || []).push({ t:t.replace(/（.*?）/g, '').slice(0, 40), k, d:S.day, until:S.day + (k === 'other' ? 12 : 3), st:0, uid:h.uid || h.name, src:DR && BIGT[DR.no] ? BIGT[DR.no].n : '', say:t.slice(0, 40) });   // v19.97：多記在哪件大事答應的（src）、你說的原話（say）
+function promiseAdd(t, ctx){ const h = H(), wish = DR && +DR.no === 18 && h.wish, k = wish ? 'wish' : /放假|休息|休假|躺/.test(t) ? 'rest' : /陪|喝|吃|一起/.test(t) ? 'company' : 'other';
+  (S.prom = S.prom || []).push({ t:t.replace(/（.*?）/g, '').slice(0, 40), k, d:S.day, until:k === 'wish' ? h.wish.until : S.day + (k === 'other' ? 12 : 3), wn:wish ? h.wish.n : undefined, st:0, uid:h.uid || h.name, src:DR && BIGT[DR.no] ? BIGT[DR.no].n : '', say:t.slice(0, 40) });   // v19.97：多記在哪件大事答應的（src）、你說的原話（say）
   ev('good', '約定', `你答應${h.name}：「${t.slice(0, 24)}」`); }
 function promiseTick(){ const h = H(); if (!S.prom) return;
   S.prom.forEach(p => { if (p.st) return;
+    if (p.k === 'wish') { if (p.done) p.st = 1; else if (!p.fail && h.wish && h.wish.n === p.wn) { if (p.until - S.day === 1 && !offline && !p.told) { p.told = 1; say(pickS([`老闆，你答應過的……「${(p.wn || '').replace(/^想/, '')}」，我還記得喔`, `「${(p.wn || '').replace(/^想/, '')}」那件事，你說過會幫我的`])); } return; } else if (!p.fail) { p.st = 3; return; } }   // v21.28：心願的約定跟著心願走
     if (p.k === 'rest' && ['rest', 'bed', 'home'].includes(h.act)) p.st = 1;
     if (p.k === 'company' && Object.values(h.talked || {}).some(d => d >= p.d && d <= S.day) && ['drink', 'meal', 'train', 'heart', 'with'].some(k => (h.talked || {})[k] >= p.d)) p.st = 1;
     if (p.st === 1) { adj('trust', 4); remember('promiseKept', { t:p.t }); ev('good', '約定', `你做到了答應${h.name}的事：「${p.t.slice(0, 20)}」`); return; }
-    if (S.day > p.until) { if (p.k === 'other') { p.st = 3; return; } p.st = 2; adj('trust', -6); adj('mood', -5); remember('promiseBroken', { t:p.t }); ev('bad', '約定', `答應${h.name}的事沒做到：「${p.t.slice(0, 20)}」`); bigQueue(11, { force:1, flags:['過期了', '食言'].concat((S.prom || []).filter(x => x.st === 2).length >= 2 ? ['常食言'] : []), v:{ 約定:'「' + p.t.slice(0, 20) + '」' } }); }
+    if (S.day > p.until || p.fail) { if (p.k === 'other') { p.st = 3; return; } p.st = 2; adj('trust', -6); adj('mood', -5); remember('promiseBroken', { t:p.t }); ev('bad', '約定', `答應${h.name}的事沒做到：「${p.t.slice(0, 20)}」`); bigQueue(11, { force:1, flags:['過期了', '食言'].concat((S.prom || []).filter(x => x.st === 2).length >= 2 ? ['常食言'] : []), v:{ 約定:'「' + p.t.slice(0, 20) + '」' } }); }
     else if (p.until - S.day === 1 && !offline) bigQueue(11, { force:1, pid:p.d, flags:['快到期', p.ext ? '已經延過一次' : '第一次延'], v:{ 約定:'「' + p.t.slice(0, 20) + '」', 天:'一' } }); });   // v19.15：改成劇場
   S.prom = S.prom.filter(p => !p.st || S.day - p.until < 24); }
 // v19.97 約定本照定案草圖 03-05 甲：上面還在進行的（快到期的排前面），下面以前的（勾＝做到、叉＝沒做到）蓋章；點一條跳小卡
 let PROMALL = false;
-const promIc = p => IC(p.k === 'rest' ? '休息' : p.k === 'company' ? '心情' : '時間', 2);
+const promIc = p => IC(p.k === 'wish' ? '心願' : p.k === 'rest' ? '休息' : p.k === 'company' ? '心情' : '時間', 2);
 const promTag = p => { const left = p.until - S.day; return p.st === 3 ? ['進行中', 'mu'] : left <= 1 ? [left <= 0 ? '這個月到期' : '剩 1 個月', 'y'] : [`剩 ${left} 個月`, 'b']; };
 function promiseView(){ const h = H(), A = S.prom || [], on = A.map((p, i) => [p, i]).filter(([p]) => !p.st || p.st === 3).sort((a, b) => (a[0].st === 3) - (b[0].st === 3) || a[0].until - b[0].until), old = A.map((p, i) => [p, i]).filter(([p]) => p.st === 1 || p.st === 2).reverse();
   if (!A.length) return `<div class="pb ns ofc pmw pmnone">還沒有答應${esc(h.name)}什麼事。大事對話裡答應${esc(h.name)}的，會記在這裡。</div>`;

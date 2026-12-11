@@ -112,6 +112,15 @@ function gatePop(z){ const h = H(), D = gateD(z), P = power(h), r = P / D, cl = 
   { const ok = $('popOk'); if (ok) ok.style.display = 'none'; }
   try { const g = $('gtCv').getContext('2d'); g.imageSmoothingEnabled = false; drawMonster(g, lvType(z, 3), 16, 30, 'idle', 0, true, true); } catch (e) {}   // 跟地圖上站的同一隻
   $('gtNo').onclick = closeMission; $('gtGo').onclick = () => { closeMission(); gateGo(z); }; }
+// v21.28（清單 67）：待辦「遊蕩的精英怪」點下去直接打開這張小卡（原本只跳一行提示）
+function elitePop(z){ const h = H(), e = S.mt && S.mt.elite; if (!e || e.z !== z) return toast('那隻精英怪已經走了');
+  const D = ZONES[z].D * CELL_D[3], P = power(h), r = P / D, cl = r >= 1.3 ? ['cg', '打得贏機會大'] : r >= 1 ? ['gty', '有機會，可能受傷'] : ['cr', '很危險，可能重傷'], away = h.act === 'mission' || h.act === 'bed' || h.act === 'dying' || h.jailed, pin = S.pinCell && S.pinCell.z === z && S.pinCell.c === 3 && S.pinCell.day === S.day;
+  openPop(`<div class="gtop"><span class="pb ns gtpic"><canvas id="gtCv" width="32" height="32"></canvas></span><b class="f16">${ZONES[z].n}・遊蕩的${ELITE_N[z]}</b><small class="mu">在${CELL_N[z][3]}晃，還會待 ${Math.max(0, e.until - S.day) + 1} 個月</small></div>
+    <div class="pb ofc mtb"><div><span>那一帶的怪</span><b>${fmt(Math.round(D))}</b></div><div><span>${esc(h.name)}現在</span><b class="${cl[0]}">${fmt(Math.round(P))}（${cl[1]}）</b></div><div><span>打贏</span><b>約 ${fmt(earnG(Math.round(ZONES[z].gold * 30)))} 金・寶箱・精英素材</b></div><div><span>打輸</span><b>可能受傷</b></div></div>
+    <div class="gtbt"><button class="pb au" id="gtGo" ${away || pin ? 'disabled' : ''}>${pin ? '已經叫他去了' : '叫他去那裡打怪'}</button><button class="pb" id="gtNo">先不要</button></div>${away ? `<div class="f14 mu gtw">${esc(h.name)}現在不能去（${h.act === 'mission' ? '出任務中' : '在養傷'}）</div>` : `<div class="f14 mu gtw">他到了${CELL_N[z][3]}碰上了，會自己決定打不打</div>`}`, '精英怪', '警告');
+  { const ok = $('popOk'); if (ok) ok.style.display = 'none'; }
+  try { const g = $('gtCv').getContext('2d'); g.imageSmoothingEnabled = false; drawMonster(g, lvType(z, 3), 16, 30, 'idle', 0, true, true); } catch (e) {}
+  $('gtNo').onclick = closeMission; $('gtGo').onclick = () => { closeMission(); S.pinCell = { z, c:3, day:S.day }; if (h.act === 'hunt') { if (h.zone !== z) startHunt(z); say(pickS(['好，我去看看那隻', `${ELITE_N[z]}是吧……我去會會牠`])); } else say(`好，下次出門打怪先去${CELL_N[z][3]}看看`); renderAll(); }; }
 function gateGo(z){ const h = H(); if (!gateOn(z)) return; S.gateCh = z;
   if (h.act === 'hunt') { S.pinCell = { z, c:3, day:S.day }; if (h.zone !== z || (h.cell || 0) !== 0) startHunt(z); gateAim(h, z); say(pickS(['好，我去會會它', `${ELITE_N[z]}是吧……我去`])); }
   else say(`好，下次出門打怪先去打${ZONES[z].n}的守門`); renderAll(); }
@@ -124,7 +133,7 @@ function gateStep(h){ const z = h.zone; if (h.gateGo !== z || !gateOn(z) || offl
 function gateFight(h, z){ const Z = ZONES[z], EF = eliteFight(h, z), win = EF.cleared; h.gateGo = null; S.gateCh = null;
   const res = () => { if (win) { S.gateWon = S.gateWon || {}; S.gateWon[z] = 1; const g = gateGold(z), mine = earn(g, 'hunt'); h.kills = (h.kills || 0) + 1; if (typeof huntMark === 'function') huntMark(h); gainExp(Z.exp * 20 * EXP_X); addFame(15); adj('mood', 10); h.hp = Math.max(.05, EF.hp);
       remember('elite', { n:ELITE_N[z] }); if (typeof dexAdd === 'function') dexAdd(z, 'e'); logLife(`打倒${Z.n}的守門${ELITE_N[z]}`); giveChest(h, Math.min(2, rollChestT(z) + 1), z, `從${ELITE_N[z]}身上`); gainKey(1); matElite(h, z);
-      ev('good', '守門', `${h.name}打倒了${Z.n}的守門${ELITE_N[z]}！往${ZONES[z + 1].n}的路打開了，大獎 ${fmt(g)} 金（事務所分到 ${fmt(mine)}）`); if (!offline) say(pickS([`過去了！老闆，${ZONES[z + 1].n}我來了`, '守門被我打倒了！路開了！'])); }
+      ev('good', '守門', `${h.name}打倒了${Z.n}的守門${ELITE_N[z]}！往${ZONES[z + 1].n}的路打開了，大獎 ${fmt(earnG(g))} 金（事務所分到 ${fmt(mine)}）`); if (!offline) say(pickS([`過去了！老闆，${ZONES[z + 1].n}我來了`, '守門被我打倒了！路開了！'])); }
     else if (EF.light || EF.heavy || EF.nd) injure(EF.heavy || EF.nd ? 'heavy' : 'light', `挑戰${Z.n}的守門，被${ELITE_N[z]}打傷`);
     else { h.hp = Math.max(.05, EF.hp); ev('warn', '守門', `${h.name}打不過${Z.n}的守門${ELITE_N[z]}，先撤了，養好可以再挑戰`); } };
   if (!offline) { eliteDuel(h, { x:gateX(z), y:gateY(z), z }, win, res); ELX.e.gate = 1; } else res(); }

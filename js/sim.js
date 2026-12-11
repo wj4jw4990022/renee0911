@@ -256,12 +256,24 @@ function repAdd(v, why, quiet){
   if (quiet) { S.repAcc = S.repAcc || {}; S.repAcc[why] = (S.repAcc[why] || 0) + v; return; }
   S.repLog = S.repLog || []; S.repLog.push({ d:S.day, v:Math.round(v * 10) / 10, why }); if (S.repLog.length > 20) S.repLog.shift();
 }
+// v21.28（清單 84）：冷淡經營會慢慢傳出去。數字都是參數，開發者還沒定（暫定很小）
+const REP_COLD = { stable:.15, rich:1500, cutHi:.1, cutAt:40, wishNo:1 };
+function repCold(h){ if (!h || ['dead', 'retired', 'left'].includes(h.act)) return;
+  if (S.gold >= REP_COLD.rich && typeof homeK === 'function' && homeK(h) === 'stable') repAdd(-REP_COLD.stable, '事務所有錢，勇者卻睡馬廄', true);
+  if ((S.cut || 30) >= REP_COLD.cutAt) repAdd(-REP_COLD.cutHi, '抽成一直很高', true); }
+// v21.28（清單 85）：口碑換了一級，村裡有人講一句、他也說一句（不講條件、不講數字）
+const repBand = () => { const r = clamp(S.rep, 0, 100); return r >= 75 ? 0 : r >= 55 ? 1 : r >= 35 ? 2 : r >= 15 ? 3 : 4; };
+const REP_RUMOR = { up:[['酒館裡有人說：那家事務所對勇者不錯', '老闆，最近路上有人跟我點頭耶'], ['公會櫃台說：最近想找你們的人變多了', '聽說外面在說我們的好話'], ['市場的人說：那家事務所好像有在改', '最近看我的眼神沒那麼怪了'], ['有人說：他們至少還在撐', '……外面的話好像沒那麼難聽了']],
+  down:[['酒館裡有人說：那家事務所最近不太一樣了', '老闆，今天有人在背後講我們'], ['公會櫃台壓低聲音：最近有些關於你們的話', '路上有人看到我就不講話了'], ['市場的人說：那家的勇者過得不太好吧', '……他們看我的眼神，像在可憐我'], ['村口有人說：誰還敢去那家', '老闆，沒人想跟我們講話了']] };
+function repBandTick(h){ const b = repBand(); if (S.repBd == null) { S.repBd = b; return; } if (b === S.repBd) return; const up = b < S.repBd, L = REP_RUMOR[up ? 'up' : 'down'][up ? b : b - 1] || REP_RUMOR[up ? 'up' : 'down'][0]; S.repBd = b;
+  ev(up ? 'good' : 'warn', '傳聞', L[0]); if (!offline && h && !['dead', 'retired', 'left'].includes(h.act)) say(L[1]); }
 function repFlush(){ const a = S.repAcc || {}; Object.keys(a).forEach(k => { if (Math.abs(a[k]) >= 1) { S.repLog = S.repLog || []; S.repLog.push({ d:S.day, v:Math.round(a[k] * 10) / 10, why:k + '（這一年）' }); if (S.repLog.length > 20) S.repLog.shift(); } }); S.repAcc = {}; }
 // v21.24（錢-5 甲、甲，開發者 12/10）：打怪的錢（含守門獎金）事務所抽合約抽成的一半（改掉 12/3「打怪全歸勇者」：素材只值金幣的 5%，事務所前期撐不住）
 const HUNT_CUT = () => Math.round(((S && S.cut) || 30) / 2);
 // v21.28（試跑回報 72、113）：分成只有一個地方算。合約抽成（S.cut，基準 30）往上往下，各種案子跟著一起動：他自己接的 35、你幫他接的 50、你跑業務找來的 70、打怪是合約的一半
 const CUT_BASE = { self:35, board:50, biz:70 };
 function cutOf(src, c){ c = c != null ? c : (S && S.cut) || 30; return src === 'hunt' ? Math.round(c / 2) : CUT_BASE[src] != null ? clamp(CUT_BASE[src] + c - 30, 5, 90) : c; }
+const earnG = g => { const h = H(); return Math.round(g * (CLS[h.cls].gold || 1) * (1 + ch(h, 'gold'))); };   // v21.28（清單 78）：紀錄上寫的金額＝真的入帳的（職業、護符加成後），跟「事務所分到」同一個算法
 const srcOf = o => o.biz ? 'biz' : o.by === 'hero' ? 'self' : 'board';
 const cutTxt = c => `你接的 ${cutOf('board', c)}%・他自己接的 ${cutOf('self', c)}%・你跑來的 ${cutOf('biz', c)}%・打怪 ${cutOf('hunt', c)}%`;
 function earn(g, src){
@@ -1441,7 +1453,7 @@ function dayEnd(){
   if (h.sta < 20) adj('mood', -4);
   if (h.stress > 70) adj('mood', -4);
   // 生活費
-  if (typeof rentPay === 'function') rentPay(h);   // v21.21（錢-2 ④）：每天的生活費改成每月付房租，住處能挑
+  if (typeof rentPay === 'function') rentPay(h); if (typeof allowTick === 'function') allowTick(h);   // v21.21（錢-2 ④）：每天的生活費改成每月付房租，住處能挑
   if (h.payback && h.wallet > 30) { const p = Math.min(h.payback, Math.round(h.wallet * .5)); h.wallet -= p; S.gold += p; h.payback -= p; }
   // 健康
   { const hr = hasP(h, 'side') ? .5 : 1; if (h.bedDays > 0 || was === 'rest') h.health = clamp(h.health + 4 * hr, 0, 100); else h.health = clamp(h.health + hr, 0, 100); }
@@ -1494,6 +1506,7 @@ function dayEnd(){
   if (S.debtDays >= 8 && !S.q && !offline) { S.debtDays = 0; ask('crisis', '（事務所周轉不靈，已經赤字好一陣子了。有個商會的人說可以幫忙，只要之後幫他們一點小忙。怎麼辦？）', ['賣掉一項設施', '借高利貸 1,500 金', '接受銀月經紀社的收購', '接受地下商會的幫忙'], {}, 3); }
   // 口碑：勇者累不累，大家都看在眼裡
   repAdd(h.burn > 70 ? -.25 : h.burn < 35 ? .08 : 0, h.burn > 70 ? '勇者長期過勞' : '勇者被照顧得很好', true);
+  repCold(h); repBandTick(h);
   // 事務所任務：逾期與刷新
   const exp = S.queue.filter(it => it.until && S.day >= it.until);
   exp.filter(it => it.ug).forEach(ugSkipped);   // v17.99：排了卻沒做的地下委託也算放鴿子
@@ -2367,15 +2380,15 @@ function wishTick(){
     adj('mood', 25); adj('trust', 12); adj('stress', -15);
     ev('good', '心願達成', `${h.name}的心願「${w.n}」實現了`); logLife(`心願達成：${w.n}`); remember('wishOk', { n:w.n }); addFame(5);
     if (!offline) say(L('wishOk', { w:w.n }));
-    h.wish = null; h.nextWish = ri(6, 12);
+    (S.prom || []).forEach(p => { if (p.k === 'wish' && !p.st && p.wn === w.n) p.done = 1; }); h.wish = null; h.nextWish = ri(6, 12);
   } else if (S.day >= w.until) {
     adj('mood', -12); adj('trust', -6);
-    ev('warn', '心願落空', `${h.name}一直想「${w.n}」，最後還是沒能實現`); remember('wishFail', { n:w.n });
+    ev('warn', '心願落空', `${h.name}一直想「${w.n}」，最後還是沒能實現`); remember('wishFail', { n:w.n }); repAdd(-REP_COLD.wishNo, '勇者的心願落空', true);
     if (w.k === 'boss' && (h.trait === 'brave' || h.trait === 'hot') && !h.bossKill && bossOpen(h) && cellOpen(2) >= 3 && !offline && chance(.5)) {
       say('你不讓我去，我就自己去！'); logLife(`瞞著經紀人獨自挑戰${BOSS.n}`);
       h.act = 'mission'; h.mission = { n:'獨自挑戰' + BOSS.n, z:2, cell:3, D:BOSS.D, days:1, reward:BOSS.reward, boss:true, d0:S.day }; h.actDays = 1; preRoll(h);
     } else if (!offline) say(L('wishFail'));
-    h.wish = null; h.nextWish = ri(8, 14);
+    (S.prom || []).forEach(p => { if (p.k === 'wish' && !p.st && p.wn === w.n) p.fail = 1; }); h.wish = null; h.nextWish = ri(8, 14);
   }
 }
 function newWish(){

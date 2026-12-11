@@ -60,7 +60,12 @@ function storeView(h){ const tao = typeof npc === 'function' ? S.npcs.find(n => 
   return `<div class="pb ns ofc ckt shtop shtop2"><span class="prf">${tao ? pimg(tao) : (typeof faceOf === 'function' ? faceOf(null, '瑪莎') : IC('金幣', 2))}</span><b class="f14">${tao ? esc(tao.name) : '瑪莎'}：「今天要買什麼呀？」</b><small>事務所付錢<br>放倉庫</small></div>
     ${SHOP.map(([n, L]) => `<div class="shh2">${n}</div><div class="shg">${L.map(([k, p]) => `<button class="pb ns shc2" data-b="sh_${k}" ${S.gold < p ? 'disabled' : ''}>${shopImg(k)}<small>${k.startsWith('pot_') ? potName(k[4], 0) : k.startsWith('gift_') ? GIFT_N[k] : SCR_N[+k.slice(1)]}</small><b>${gIC(p)}</b></button>`).join('')}</div>`).join('')}`; }
 let shopT = 0;
-function shopBuy(k){ { const now = Date.now(); if (now - shopT < 500) return; shopT = now; }   /* v21.26（試玩報告）：半秒內連點只算一次，不會手滑買兩個 */ const L = SHOP.flatMap(x => x[1]), e = L.find(x => x[0] === k); if (!e || S.gold < e[1]) return; S.gold -= e[1]; finAdd('shop', -e[1]);
+const shopNm = k => k.startsWith('pot_') ? potName(k[4], 0) : k.startsWith('gift_') ? GIFT_N[k] : SCR_N[+k.slice(1)];
+// v21.28（清單 77）：買之前先問一次（東西、價錢、買完剩多少），按「買」才扣錢
+function shopBuy(k){ const L = SHOP.flatMap(x => x[1]), e = L.find(x => x[0] === k); if (!e || S.gold < e[1]) return;
+  openPop(`<div style="text-align:center"><b class="f22">買「${esc(shopNm(k))}」？</b><div class="f16" style="margin:10px 0 4px">${gIC(e[1])}　買完事務所剩 ${fmt(S.gold - e[1])} 金</div></div><div class="gtbt"><button class="pb au" id="shY">買</button><button class="pb" id="shN">不要</button></div>`, '商店・確認', '金幣', 0, 1);
+  $('shN').onclick = closeMission; $('shY').onclick = () => { closeMission(); shopBuy2(k); }; }
+function shopBuy2(k){ { const now = Date.now(); if (now - shopT < 500) return; shopT = now; }   /* v21.26（試玩報告）：半秒內連點只算一次，不會手滑買兩個 */ const L = SHOP.flatMap(x => x[1]), e = L.find(x => x[0] === k); if (!e || S.gold < e[1]) return; S.gold -= e[1]; finAdd('shop', -e[1]);
   if (k.startsWith('pot_')) potBox()[k] = (potBox()[k] || 0) + 1; else { S.mat = S.mat || {}; S.mat[k] = (S.mat[k] || 0) + 1; }
   toast(`買了 ${k.startsWith('pot_') ? potName(k[4], 0) : k.startsWith('gift_') ? GIFT_N[k] : SCR_N[+k.slice(1)]}`); renderAll(); }
 function shopDrawCanvas(){ document.querySelectorAll('canvas.shw').forEach(c => { if (c._d) return; c._d = 1; try { const src = rideCanvas(c.dataset.room, 'room'), g = c.getContext('2d'), s = Math.min(32 / src.width, 32 / src.height); g.imageSmoothingEnabled = false; g.drawImage(src, (32 - src.width * s) / 2, (32 - src.height * s) / 2, src.width * s, src.height * s); } catch (e) {} }); }
