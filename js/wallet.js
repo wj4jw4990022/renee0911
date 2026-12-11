@@ -30,12 +30,13 @@ function rentPay(h){
     else {   // 錢-3-3 甲：付不出來就搬到付得起的地方，最差馬廄；傳訊息給你，可以補貼
       const to = HOMES.slice(0, homeI(L.k)).reverse().find(x => x.p <= (h.wallet || 0)) || HOMES[0];
       if (to.p) { h.wallet -= to.p; wlAdd(h, 'rent', -to.p, to.n); }
-      homeMove(h, to.k, '付不出房租');
+      if (!h.homeBack) h.homeBack = L.k; homeMove(h, to.k, '付不出房租');   // v21.26（試玩報告「有兩千多金還睡馬廄」）：記下原本住哪，錢夠三個月房租就搬回去
       if (!offline) say(`這個月房租付不出來……我先搬去${to.n}了`);   // v21.26（開發者 12/11）：不做幫付房租，原本的提問拿掉
     }
   } else if (!h.house) wlNote(h, 'rent', L.n);
   const N = homeOf(h); adj('sta', N.sta); adj('mood', N.mood); adj('stress', N.str);
-  if (N.k === 'stable' && !offline && chance(.3)) say('今晚又睡馬廄……全身都是稻草');
+  if (N.k === 'stable' && !offline && chance(.3) && !busyAway(h) && h.act !== 'hunt') say('今晚又睡馬廄……全身都是稻草');   // v21.26：人在野外時不說
+  if (h.homeBack && !h.house) { const b = HOMES[homeI(h.homeBack)]; if (!b || homeI(N.k) >= homeI(h.homeBack)) h.homeBack = null; else if ((h.wallet || 0) >= b.p * 3) { h.homeBack = null; homeMove(h, b.k, '錢夠了，搬回去'); return; } }
   // 錢夠了、想住好一點就自己搬（一個月最多搬一次）
   const w = homeWant(h), wi = homeI(w), ci = homeI(N.k);
   // v21.24（開發者 12/10 依推薦）：自己搬家要住滿 3 個月；搬去更好的要存到 6 個月房租（原本 3 個月，錢一多就搬、下個月付不出又搬回去）

@@ -572,7 +572,7 @@ function drawVillage(now){
       if (b.k === 'smith') for (let i = 0; i < 3; i++) { const q = (now / 900 + i / 3) % 1; ctx.fillStyle = `rgba(210,210,210,${.55 - q * .55})`; ctx.fillRect(ix + 14 + Math.sin(q * 6) * 2, iy + 4 - q * 20, 3 + q * 3, 3 + q * 3); }
       if (b.k === 'stable' && h.horse && heroMap(h) === 'vil' && !(h.leg && h.leg.mode === 'horse') && !lzAt(h, 'horse')) drawRideSpr(ctx, 'horse_stand', ix + F[0] - 10, gy - 1, false);
       const label = b.k === 'home' ? (HOME_B !== 'home' ? '出租小屋' : `${h.name}${h.married ? '家' : '的家'}`) : b.k === 'office' ? `${agName()}事務所` : sh ? sh.shop.slice(0, 4) : b.k === 'house' ? '' : b.n;
-      const hNear = heroMap(h) === 'vil' && V.x != null && !V.inside && !V.mv && (V.t || 0) === t && Math.abs(V.x - (ix + F[0] / 2)) < 30;   // v20.84（12/8 試跑「鐵 鐵牛 家」）：他站在門牌前面，門牌先收起來，不跟他的名字疊在一起
+      const hNear = heroMap(h) === 'vil' && V.x != null && !V.inside && (V.t || 0) === t && Math.abs(V.x - (ix + F[0] / 2)) < 30;   /* v21.26：走過去的時候也收（試玩報告「小小楓家」） */   // v20.84（12/8 試跑「鐵 鐵牛 家」）：他站在門牌前面，門牌先收起來，不跟他的名字疊在一起
       if (label && !hNear) nameTag(ctx, label, ix + F[0] / 2, gy + 9, b.k === 'office' || b.k === 'home' ? 'hero' : 'npc');
       if (sh) vilHits.push({ r:b.r, k:'npc', id:sh.id }); else if (b.k !== 'house') vilHits.push({ r:b.r, k:b.k }); });
     });

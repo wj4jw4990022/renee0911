@@ -113,7 +113,7 @@ const DQ = [
 ];
 function dqFriend(h){ const fs = S.npcs.filter(n => n.alive && !n.dark && !['rival', 'rival2'].includes(n.role) && n.aff >= 50 && n.id !== h.partner && !((n.sick || 0) > S.day)); return fs.length ? fs[S.day % fs.length] : null; }
 function dqAsk(h, slot){
-  if (S.q || offline) return false;
+  if (S.q || offline || h.bedDays > 0 || h.act === 'bed') return false;   // v21.26（試玩報告）：躺在診所時不問早餐這種小事
   S.dqLast = S.dqLast || {};   // v20.99（12/8 試跑：剪頭髮連兩個月問）：同一件小事至少隔半年才再問
   const pool = DQ.filter(q => q[slot] && S.day - (S.dqLast[q.id] ?? -99) >= 6 && (() => { try { return q.c(h); } catch (e) { return false; } })());
   if (!pool.length) return false;

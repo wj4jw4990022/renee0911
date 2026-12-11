@@ -715,7 +715,7 @@ const QH = {
       if (att === 'sorry') { adj('mood', -6); adj('trust', 3); say('……是我不對，我去道歉'); }
       else if (att === 'unfair') { adj('mood', -15); adj('trust', -10); say(d.fake ? '我明明沒做……你寧願相信報紙？' : '我又沒錯，為什麼要我低頭……'); }
       else { adj('mood', -5); adj('trust', -2); say('好啦好啦，道歉就道歉'); } }
-    else if (i === 1) { if (S.gold >= d.cost) { S.gold -= d.cost; addFame(Math.round(d.hit * .9)); adj('trust', 4); if (!d.fake && chance(.3)) h.pendingSc = { k:d.k, d:S.day + ri(8, 20), leak:1 }; say(att === 'unfair' ? '……壓下來也好，反正他們亂寫' : '謝謝老闆幫我擋下來'); } else { sys('錢不夠，壓不下來'); addFame(-Math.round(d.hit * .2)); } }
+    else if (i === 1) { if (S.gold >= d.cost) { S.gold -= d.cost; addFame(Math.round(d.hit)); adj('trust', 4);   /* v21.26（試玩報告）：付錢壓下來＝名聲全部補回，不再偷扣一成 */ if (!d.fake && chance(.3)) h.pendingSc = { k:d.k, d:S.day + ri(8, 20), leak:1 }; say(att === 'unfair' ? '……壓下來也好，反正他們亂寫' : '謝謝老闆幫我擋下來'); } else { sys('錢不夠，壓不下來'); addFame(-Math.round(d.hit * .2)); } }
     else if (i === 2) { addFame(Math.round(d.hit * .8)); adj('trust', att === 'unfair' ? -40 : -30); adj('mood', -20); repAdd(-12, '醜聞時公開切割勇者'); remember('betrayed'); logLife('被經紀人公開切割'); say(att === 'unfair' ? '……連你都不信我' : '……原來對你來說，我只是商品');
       if (chance(att === 'unfair' ? .5 : .4)) die('醜聞後被事務所公開切割，傷心地離開', 'left'); }
     else if (i === 3) { addFame(-Math.round(d.hit * .3)); adj('trust', att === 'unfair' ? 20 : att === 'shrug' ? 8 : 15); adj('mood', att === 'unfair' ? 15 : 10); repAdd(6, '醜聞時力挺勇者'); remember('backed'); logLife('醜聞時經紀人力挺到底'); say(att === 'shrug' ? '我就說沒事吧！不過……謝啦' : L('backed')); }
@@ -1604,7 +1604,9 @@ function seasonTick(){
   }
   if (mo === 8 && S.tour && S.tour.y === curY() && !offline) ev('warn', '武鬥大會', `下個月就是武鬥大會，${h.name}會留在村裡準備，排程上的長任務會延後`);
   if (mo === 9 && S.tour && S.tour.y === curY()) {
-    if (busyAway(h) || h.bedDays > 0) { ev('warn', '武鬥大會', `${h.name}${h.bedDays > 0 ? '還在養傷' : '人不在村裡'}，只好棄權`); S.tour = null; if (!offline) say(L('tSad')); }
+    if (h.act === 'camp' || (h.mission && typeof mHome === 'function' && mHome(h))) { if (h.act === 'camp') { h.zone = -1; setAct('idle'); } }   // v21.26（試玩報告）：人在村裡（任務的空檔、在野外過夜趕得回來）不算缺席
+    const tAway = ['bed', 'gone', 'private', 'visit', 'dying'].includes(h.act) || (!!h.mission && !(typeof mHome === 'function' && mHome(h)));
+    if (tAway || h.bedDays > 0) { ev('warn', '武鬥大會', `${h.name}${h.bedDays > 0 ? '還在養傷' : '人不在村裡'}，只好棄權`); S.tour = null; if (!offline) say(L('tSad')); }
     else if (S.tour.waitMe && S.agOut) { S.tour.delayed = 1; ev('warn', '武鬥大會', `武鬥大會等你回來才開打`); }   // v19.11：等我回來才開打
     else if (offline) runTour(1);
     else { S.tour.wait = 1; ask('tStrat', '武鬥大會就要開始了……你覺得我該怎麼打？', ['穩穩打，別受傷', '全力以赴', '不惜代價，拿下冠軍'], {}, 1); }

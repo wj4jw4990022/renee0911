@@ -66,7 +66,7 @@ function sellView(){ const M = S.mat || {}, ks = Object.keys(M).filter(k => M[k]
     + `<div class="f14 mu bzc">「留幾個」在倉庫 › 素材點那一格設定</div>`; }
 function sell8(k){ const M = S.mat || {}, ks = k === '*' ? Object.keys(M) : [k]; let g = 0, n = 0;
   ks.forEach(x => { const m = Math.max(0, (M[x] || 0) - mSet(x).keep); if (!m) return; M[x] -= m; if (!(M[x] > 0)) delete M[x]; g += matPrice(x) * m; n += m; });
-  if (!g) return; if (typeof stT === 'function' && stT('mer', 0)) g = Math.round(g * 1.1); S.gold += g; finAdd('mat', g); toast(`賣了 ${n} 個素材，+${fmt(g)} 金`); renderAll(); }
+  if (!g) return; if (typeof stT === 'function' && stT('mer', 0)) g = Math.round(g * 1.1); S.gold += g; finAdd('mat', g); toast(`賣了 ${n} 個${k !== '*' ? matName(k) : '東西'}，+${fmt(g)} 金`); renderAll(); }
 function tabs8(h){ const t = sheetT;
   if (t === 'quest') return SS('run') ? qRunView(h) : SS('done') ? qDoneView() : SS('pol') ? polView(h) : SS('rv') ? rvView() : SS('ug') ? ugView() : SS('closed') ? closedView() : '';
   if (t === 'gear' && SS('sell')) return sellView();
