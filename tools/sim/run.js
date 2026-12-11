@@ -1,10 +1,11 @@
 // 勇者經紀人 · 電腦快跑（v21.31，後台數據用）
-// 用法：node tools/sim/run.js [幾位勇者=3] [跑幾年=2]
+// 用法：node tools/sim/run.js [幾位勇者=3] [跑幾年=2] [hard]
+//   不加 hard＝放著不管，存 simdata/latest.json；加 hard＝硬排（排程一有空格就塞打得過的委託、沒委託就叫他去最深的區），存 simdata/hard.json
 // 做的事：在電腦上開一個看不到的瀏覽器，用真的遊戲程式、全新存檔，一位一位快跑，問題一律選第一個；
 //        每週的數字由遊戲自己的 js/stats.js 記，跑完收進 simdata/latest.json，後台頁 stats.html 的「電腦快跑的」就看得到。
 // 只讀遊戲、不改遊戲。跟真人玩不一樣的地方：沒人排委託、沒人買東西、問題都選第一個，所以是「放著不管」的樣子。
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
-const ROOT = path.join(__dirname, '../..'), N = +process.argv[2] || 3, YEARS = +process.argv[3] || 2, PORT = 8791, DBG = 9344;
+const ROOT = path.join(__dirname, '../..'), N = +process.argv[2] || 3, YEARS = +process.argv[3] || 2, HARD = process.argv[4] === 'hard', PORT = 8791, DBG = 9344;
 const CHROME = process.env.CHROME || path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium-1140/chrome-mac/Chromium.app/Contents/MacOS/Chromium');
 const MIME = { html:'text/html', js:'text/javascript', css:'text/css', png:'image/png', json:'application/json', woff2:'font/woff2', webmanifest:'application/manifest+json' };
 const srv = http.createServer((q, r) => { const p = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); const f = p.endsWith('/') ? p + 'index.html' : p;
@@ -26,9 +27,12 @@ const INPAGE = `(() => { if (window.__sim) return; window.__sim = { err:[] };
     const go = [...document.querySelectorAll('button')].filter(vis).find(b => /^(就是他|就這樣，去事務所)/.test(b.innerText.trim())); if (go) { go.click(); return; }   // 開場：你是誰、選勇者
     if (S && S.q) { try { answer(0); } catch (e) { __sim.err.push('answer ' + e.message); } return; }
     const opt = [...document.querySelectorAll('#thOpts button, #qbox button, #replies button, #evp button, #dying button, #mission button, #end button')].filter(vis)[0]; if (opt) { opt.click(); return; }
-    const th = document.querySelector('#thea .thSub, #thea .thTap'); if (th && th.offsetParent) { th.click(); return; }
+    if (document.getElementById('thea')) { ['thTap', 'thSub', 'thL', 'thCv', 'thea'].forEach(c => { const e = document.querySelector('#thea .' + c) || document.getElementById(c); if (e) e.click(); }); return; }   // 大事對話：點一下繼續
     const x = [...document.querySelectorAll('button')].filter(vis).find(b => /^(✕|都看完了|知道了|關閉|好|繼續)$/.test(b.innerText.trim())); if (x) x.click(); } catch (e) { __sim.err.push('tap ' + e.message); } };
-  setInterval(() => { try { if (S && S.hero) { S.speed = S.day >= ${YEARS * 12} ? 1 : 10; S.paused = S.day >= ${YEARS * 12}; } tap(); } catch (e) { __sim.err.push('loop ' + e.message); } }, 20); })()`;
+  const hard = () => { const h = S.hero; if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return; S.plan = topZ() + 1;   // 硬排：沒委託就去最深的區
+    const P = power(h), pool = [...(S.agTasks || []), ...(S.offers || [])].filter(o => (!o.D || o.D <= P) && (!o.until || o.until > S.day + 1));
+    while (S.queue.length < Q_MAX && pool.length) { const o = pool.shift(); S.queue.push({ ...o, kind:o.ag ? 'ag' : 'offer', share:o.share || .1, comp:null }); if (o.ag) S.agTasks = S.agTasks.filter(x => x.id !== o.id); else S.offers = S.offers.filter(x => x.id !== o.id); } };
+  setInterval(() => { try { if (${HARD} && S && S.hero && !S.q) hard(); if (S && S.hero) { S.speed = S.day >= ${YEARS * 12} ? 1 : 10; S.paused = S.day >= ${YEARS * 12}; } tap(); } catch (e) { __sim.err.push('loop ' + e.message); } }, 20); })()`;
 const STATE = `(() => { try { const h = S && S.hero; return JSON.stringify({ day:S ? S.day : -1, wk:S ? S.wk : 0, gen:S ? S.gen : 0, act:h ? h.act : '', name:h ? h.name : '', err:(window.__sim || {}).err || [], btn:[...document.querySelectorAll('button')].filter(b => b.offsetParent && !b.disabled).map(b => b.innerText.replace(/\\s+/g, ' ').trim().slice(0, 14)).filter(Boolean).slice(0, 12) }); } catch (e) { return JSON.stringify({ day:-1, err:[String(e)] }); } })()`;
 
 async function one(i){ const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'gysim-'));
@@ -50,8 +54,8 @@ async function one(i){ const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'gysim
   } finally { ch.kill(); await sleep(500); try { fs.rmSync(prof, { recursive:true, force:true }); } catch (e) {} } }
 
 (async () => { await new Promise(r => srv.listen(PORT, r)); const out = { v:1, cols:null, rows:[], note:[] }; let ver = '';
-  console.log(`快跑 ${N} 位勇者，各 ${YEARS} 年（放著不管、問題選第一個）`);
+  console.log(`快跑 ${N} 位勇者，各 ${YEARS} 年（${HARD ? '硬排委託' : '放著不管'}、問題選第一個）`);
   for (let i = 0; i < N; i++) { try { const r = await one(i); ver = r.ver || ver; if (r.data && r.data.rows.length) { out.cols = r.data.cols; out.rows.push(...r.data.rows); } out.note.push({ i, why:r.why, err:[...new Set(r.err)].slice(0, 8) }); } catch (e) { console.log('\n    失敗：' + e.message); out.note.push({ i, why:'失敗：' + e.message }); } }
   out.ver = ver; out.at = new Date().toISOString(); out.years = YEARS;
-  if (out.rows.length) { fs.writeFileSync(path.join(ROOT, 'simdata/latest.json'), JSON.stringify(out)); console.log(`存好了：simdata/latest.json（${out.rows.length} 週，${ver}）`); } else console.log('沒有收到數據');
+  if (out.rows.length) { out.mode = HARD ? '硬排' : '放著不管'; const fn = HARD ? 'simdata/hard.json' : 'simdata/latest.json'; fs.writeFileSync(path.join(ROOT, fn), JSON.stringify(out)); console.log(`存好了：${fn}（${out.rows.length} 週，${ver}）`); } else console.log('沒有收到數據');
   srv.close(); process.exit(0); })();

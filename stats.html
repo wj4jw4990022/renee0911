@@ -64,11 +64,12 @@ let SOURCES = {}, cur = [];
 // 一份數據（cols + rows）轉成一行一個物件
 const toObjs = d => !d || !Array.isArray(d.rows) ? [] : d.rows.map(r => Object.fromEntries(d.cols.map((c, i) => [c, r[i]])));
 function loadLocal(){ try { return toObjs(JSON.parse(localStorage.getItem('gy_stats') || 'null')); } catch (e) { return []; } }
-async function loadSim(){ try { const r = await fetch('simdata/latest.json?t=' + Date.now()); if (!r.ok) return []; return toObjs(await r.json()); } catch (e) { return []; } }
+async function loadSim(f){ try { const r = await fetch('simdata/' + f + '?t=' + Date.now()); if (!r.ok) return []; return toObjs(await r.json()); } catch (e) { return []; } }
 
 async function refresh(keep){
   SOURCES['這台裝置玩的'] = loadLocal();
-  const sim = await loadSim(); if (sim.length) SOURCES['電腦快跑的'] = sim;
+  const sim = await loadSim('latest.json'); if (sim.length) SOURCES['電腦快跑的'] = sim;
+  const hard = await loadSim('hard.json'); if (hard.length) SOURCES['電腦快跑的（硬排委託）'] = hard;
   const s = $('src'), was = keep ? s.value : '', wasRun = keep ? $('run').value : '';
   s.textContent = ''; Object.keys(SOURCES).forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = `${k}（${SOURCES[k].length} 週）`; s.appendChild(o); });
   if (was && SOURCES[was]) s.value = was; else if (!SOURCES['這台裝置玩的'].length && SOURCES['電腦快跑的']) s.value = '電腦快跑的';
