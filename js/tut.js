@@ -44,8 +44,8 @@ const TUT_SAY = [
   { k:'out',   c:h => ['hunt', 'mission'].includes(h.act) && heroMap(h) !== 'vil', t:'我出門了。沒排案子的日子，我就自己去打怪——打怪會升級，撿到的錢照合約跟你分。' },
   { k:'bar',   c:h => (h.kills || 0) >= 1 && h.act === 'hunt', t:'打倒一隻！……我腳下那兩條，綠的是血，藍的是體力。體力見底我會倒，記得讓我休息。' },
   { k:'mat',   c:h => Object.values(h.mats || {}).some(v => v > 0) || Object.values(S.mat || {}).some(v => v > 0), t:'撿到素材了。先收進倉庫，下個月倉庫開了你就看得到，可以做藥水、打裝備。' },
-  { k:'home',  c:h => tutHas('d', 2) && ['idle', 'home'].includes(h.act) && heroMap(h) === 'vil' && hourOf() >= 17.5 && hourOf() < 21, t:'收工。晚上我會自己找事做。……你傳訊息、約我吃飯，信任會慢慢變高。信任高了，我才敢跟你說真話。' },
-  { k:'hi',    c:h => tutSaid('home') && ['idle', 'home'].includes(h.act) && heroMap(h) === 'vil' && hourOf() >= 17.5 && hourOf() < 21.5 && !$('tmenu') && !$('hmenu') && !sheetT, ask:1 },   // 他自己開口的示範：照個性問你一句
+  { k:'hi',    c:h => tutHas('d', 2) && ['idle', 'home'].includes(h.act) && heroMap(h) === 'vil' && hourOf() >= 17.5 && hourOf() < 21.5 && !$('tmenu') && !$('hmenu') && !sheetT, ask:1 },   // 他自己開口的示範：照個性問你一句
+  { k:'home',  c:h => tutSaid('hi') && ['idle', 'home'].includes(h.act) && heroMap(h) === 'vil' && hourOf() >= 17.5 && hourOf() < 21, t:'收工。晚上我會自己找事做。……你傳訊息、約我吃飯，信任會慢慢變高。信任高了，我才敢跟你說真話。' },
   { k:'lv',    c:h => h.lv >= 2, t:'升級了！想讓我長快一點：接我打得贏的案子、別讓我太累、有錢幫我換裝備。' },
   { k:'tired', c:h => h.sta < 45 && !isAsleep(), t:'老闆……我有點累。點我可以叫我休息，排程裡也能排休假。' },
   { k:'hurt',  c:h => h.health < 70 && !isAsleep(), t:'受了點傷……傷重的話我得躺好幾天。危險的案子，接之前先看打不打得贏。' },
