@@ -132,7 +132,7 @@ const CLS = {
 // v19.0（B4、D4 12/2～12/3 定）：個性 8 種，只管打怪和壓力；retreat＝撤退線、喝藥水＝撤退線再多一成；副個性往它的方向拉一半
 const TRAITS = {
   brave:   { n:'勇敢', retreat:.15, stress:.8,  obey:.05,  d:'撤退很晚、壓力累積慢；壓力大時不逃，改成硬拚' },
-  careful: { n:'謹慎', retreat:.45, stress:1.15, obey:0,   d:'撤退很早、藥水喝得早，很少受傷；壓力累積稍快' },
+  careful: { n:'謹慎', retreat:.35, stress:1.15, obey:0,   d:'撤退很早、藥水喝得早，很少受傷；壓力累積稍快' },
   hot:     { n:'熱血', retreat:.2,  stress:1,   obey:0,    d:'撤退晚；連勝越打越勇，輸了心情掉很多' },
   calm:    { n:'冷靜', retreat:.3,  stress:.6,  obey:-.1,  d:'壓力累積最慢、不慌；不太會被激怒，也不太會被你說動' },
   curious: { n:'探路', retreat:.3,  stress:1,   obey:-.05, d:'開下一格要打倒的數量少兩成；新地方開了一定先去看一次' },
