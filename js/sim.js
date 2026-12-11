@@ -1546,8 +1546,10 @@ function dayEnd(){
     ev('warn', '太安逸', `${h.name}覺得每天都一樣，開始坐立不安`); say(pickS(['每天都一樣……好無聊', '我是不是該去更危險的地方試試', '當勇者不就是要冒險嗎']));
     if (!h.wish) { const z = Math.min(topZ(), bestSafeZone() + 1); h.wish = { k:'zone', z, t:10, p:0, n:`想去${ZONES[z].n}冒險`, until:S.day + 18 }; } }
   // v9：武鬥大會、年度大賞、對手事務所
-  if (ME) { dutyTick(); seasonTick(); rivalTick(); mapTick();
-    finClose(); if (S.day % 12 === 11) repFlush(); }
+  if (ME) { const yEnd = S.day % 12 === 11 && typeof yearSnap === 'function' ? yearSnap(h) : null;   // v21.28：年終（第 12 個月第 4 週結束）
+    dutyTick(); seasonTick(); rivalTick(); mapTick();
+    finClose(); if (S.day % 12 === 11) repFlush();
+    if (yEnd && H() === h) try { yearEnd(h, yEnd); } catch (e) { console.error(e); } }
   // 勇者替自己安排明天
   heroPlan();   // v18.36：離線也會自己排（原本只有開著遊戲時）
   // 隨機閒聊
@@ -1833,7 +1835,7 @@ function rvCounter(i, k){
 // ================= v9：回來時的摘要 =================
 // v17.84 新版（design-wip design/ui/草圖_離線摘要.png）：標題列（圖示＋標題＋叉叉）＋內容＋「知道了」；plain＝知道了不是金色（框裡另有要按的）
 function openPop(html, t = '', ic = '時間', plain, noOk){   // v21.10（開發者 12/9「不用顯示『知道了』右上角已經有 x」）：noOk＝不放「知道了」
-  $('mBox').classList.remove('awbox'); document.querySelectorAll('#mission .awsay').forEach(e => e.remove());   // v20.71：從「你不在的這段時間」點進去的小卡，不帶那張卡的樣子
+  $('mBox').classList.remove('awbox', 'yebox'); document.querySelectorAll('#mission .awsay').forEach(e => e.remove());   // v20.71：從「你不在的這段時間」點進去的小卡，不帶那張卡的樣子
   const tp = String(t).replace(/<[^>]*>/g, ''), ti = tp.search(/[・：]/), tg = ti > 0 ? tp.slice(0, ti) : tp, tr = ti > 0 ? tp.slice(ti + 1) : '';   // v19.26（K4 小卡）：標題前段放小標籤、後段灰字
   $('mBox').dataset.pt = /武鬥|拍賣|賽馬|大賞|冠軍|開箱|寶物|打造/.test(tg) ? 'gold' : /圖鑑|前代|一生|歷代|劇場/.test(tg) ? 'purple' : /醜聞|罰|出包|受傷|危險|周轉/.test(tg) ? 'red' : /採集|素材|藥水|商店|倉庫/.test(tg) ? 'green' : 'blue';
   $('mBox').innerHTML = `<div class="mh"><b class="mtag">${esc(tg)}</b>${tr ? `<span class="mtr">${esc(tr)}</span>` : ''}<span class="rsp"></span><button class="pb mx" id="popX" aria-label="關閉">✕</button></div>
@@ -2649,7 +2651,7 @@ function openEnd(){
   const title = { dead:'戰死', retired:'安穩退休', left:'離開' }[h.act] || '結束';
   const tag = h.bossKill ? '傳奇勇者' : title;
   const rg = regrets(h), happy = happyOf(rg);
-  if (!h.walled) { addFame(h.lv * 2 + (h.act === 'retired' ? 30 : 0)); h.walled = 1; S.wall.push({ happy, rel:h.rel || '', name:h.name, cls:jobName(h), age:Math.floor(h.age), lv:h.lv, end:tag, why:h.endWhy, gen:h.gen, kills:h.kills, face:faceURL(h), from:h.joined ?? h.born, to:S.day, log:(h.log || []).filter(x => x.t).slice(-7).map(x => ({ a:Math.floor(x.age), d:x.d, t:x.t })), charms:(h.charms || []).slice() }); if (typeof vaultLeave === 'function') vaultLeave(h); }
+  if (!h.walled) { addFame(h.lv * 2 + (h.act === 'retired' ? 30 : 0)); h.walled = 1; S.wall.push({ happy, rel:h.rel || '', name:h.name, cls:jobName(h), age:Math.floor(h.age), lv:h.lv, end:tag, why:h.endWhy, gen:h.gen, kills:h.kills, face:faceURL(h), from:h.joined ?? h.born, to:S.day, log:(h.log || []).filter(x => x.t).slice(-7).map(x => ({ a:Math.floor(x.age), d:x.d, t:x.t })), charms:(h.charms || []).slice(), career:h.act === 'retired' && typeof careerSum === 'function' ? careerSum(h) : null }); if (typeof vaultLeave === 'function') vaultLeave(h); }
   const cands = S.cands || makeCands();
   S.cands = cands;
   endStep = 0; endView(h, tag, rg, happy, cands); $('end').classList.remove('full'); $('end').classList.add('on'); $('end').scrollTop = 0;
@@ -2666,6 +2668,7 @@ function endView(h, tag, rg, happy, cands){
       <div class="ebd">
         <div class="pb eme">${pimg(h)}<div><div class="enm"><b class="f22">${esc(h.name)}</b><span class="pb ns etag ${col}">${tag}</span></div><span class="num s mu">${IC('戰力', 2)}<b>${jobName(h)}・Lv${h.lv}</b></span></div></div>
         <div class="pb ns ewhy f16">${esc(h.endWhy || '')}</div>
+        ${typeof careerHTML === 'function' ? careerHTML(h) : ''}
         ${typeof albumStrip === 'function' ? albumStrip(h) : ''}
         <div class="e3">${[['危險', fmt(h.kills), '打倒的魔物'], ['人際', friendsN(), '交到的朋友'], ['心情', happy, '幸福分數']].map(([ic, v, n], i) => `<span class="pb num"${TIPA(ic, n, '')}>${IC(ic, 2)}<b class="${i === 2 ? hc : ''}">${v}</b></span>`).join('')}</div>
         <div class="pb erows">${[['個性', hexW], ['心願', '最在乎：' + h.des.map(k => DESIRES[k].n).join('・')], ['生平', '人生目標：' + goal]].map(([ic, t]) => `<div>${IC(ic, 2)}<span class="f14">${esc(t)}</span></div>`).join('')}</div>

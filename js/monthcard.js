@@ -1,0 +1,92 @@
+// 勇者經紀人 · monthcard.js：v21.28（開發者 12/11 14:35，清單 102～106）月結卡、年終、退休生涯總結
+// 月結卡：月份換的那一刻跳一張，點一下就關；離線回來不跳（由「你不在的這段時間」那一張代替）；設定裡可以改成只在事務所看
+// 還沒畫過草圖、也還沒進遊戲看過，版面先用現成的小卡零件，等開發者看了再調
+
+// ---------- 月結卡 ----------
+function monthSnap(h){ const y = typeof yr === 'function' ? yr() : {}; return { d:S.day, kills:h.kills || 0, lv:h.lv, mis:(y.mis || 0) + (y.ag || 0), trust:h.trust, mood:h.mood, gold:S.gold, wallet:h.wallet || 0, bed:0 }; }
+// 他提到這個月真的發生過的一件事（照紀錄裡這個月的事挑；每個月不講同一句）
+const MC_LINE = [
+  [/守門|精英怪|魔王/, 'good', ['這個月最爽的，就是打倒那隻大的', '那隻大傢伙倒下去的聲音，我到現在還記得', '打贏那天晚上我根本睡不著']],
+  [/重傷|受傷|生病/, '', ['這個月躺了好一陣子……下個月我會小心', '躺在床上的時候，一直聽到外面的人在打怪，很不甘心', '傷好得差不多了。謝謝你沒催我']],
+  [/晉升|轉職|升格/, 'good', ['這個月換了新的稱呼，還有點不習慣', '升上去了。你有沒有覺得我走路比較有風']],
+  [/心願達成/, 'good', ['心願實現的那天，我到現在想到還會笑', '想了那麼久的事，真的做到了']],
+  [/心願落空/, '', ['那個心願……算了。下次我早點跟你說', '有些事沒做到，我還在想']],
+  [/約定/, 'good', ['你說到做到，我有看到', '這個月你答應我的事，你記得。我也會記得']],
+  [/約定/, 'bad', ['你答應我的事……下個月再說吧', '這個月有件事，我等了很久']],
+  [/罷工|挖角|談判/, '', ['這個月跟你吵了一架。我不是不想做，只是想被好好當一回事', '吵歸吵，我還在這裡']],
+  [/強化|打造|自己強化/, 'good', ['新弄好的裝備很順手', '這個月裝備有變好，打起來不一樣了']],
+  [/醜聞/, '', ['這個月外面的話很難聽。謝謝你沒有躲開', '報上那些事……我會記得你是怎麼處理的']],
+  [/賽馬大會|武鬥大會|年度大賞/, '', ['這個月最熱鬧的就是那場大會', '大會那天人好多，我手心都是汗']],
+  [/喜事|求婚|結婚/, 'good', ['這個月家裡有喜事，我走路都在笑', '這個月的事，我會記一輩子']],
+  [/買馬|賣馬/, '', ['這個月跟馬有關的事，你大概也看到了']],
+  [/外快/, '', ['這個月我有自己接一點小案子……你應該不會介意吧']],
+  [/過勞|倦怠|擺爛/, 'bad', ['這個月我真的很累。不是身體，是心裡', '這個月有幾天，我連武器都不想拿']],
+  [/退休/, '', ['這個月跟你提的那件事，我是認真的', '退休的事不急，但我會一直想']] ];
+function monthLine(h, m, a, b){ const E = (S.msgs || []).filter(x => x.d === m && x.k && x.k.indexOf('ev') === 0 && x.g !== '村子' && x.g !== '日記' && x.g !== '新功能');
+  const cand = [];
+  MC_LINE.forEach(([re, kd, L]) => { const hit = E.find(x => re.test(x.g) && (!kd || x.k.indexOf(kd) > 0)); if (hit) cand.push(...L); });
+  const kills = b.kills - a.kills;
+  if (!cand.length) { if (kills >= 20) cand.push(`這個月打了 ${kills} 隻，手都酸了`, `${kills} 隻。我有在數`); if (b.lv > a.lv) cand.push(`升到 Lv${b.lv} 了。慢慢來，但有在往前`); if (h.mood < 35) cand.push('這個月有點悶。說不上來為什麼', '這個月……普通。下個月會好一點吧'); if (b.trust - a.trust >= 5) cand.push('這個月跟你講話，比較不用想那麼多了'); }
+  if (!cand.length) cand.push('這個月沒什麼大事。這樣也不錯', '平平安安的一個月。我喜歡這樣', '又一個月了。時間過得好快', '這個月就是出門、打怪、回家。明天也是');
+  const pool = cand.filter(t => t !== S.mcLast); const t = pick(pool.length ? pool : cand); S.mcLast = t; return t; }
+function monthCardHTML(h, m, a, b){ const fin = (S.finH || []).filter(x => x.d === m).pop(), c = fin ? fin.c : {}, inc = Object.values(c).filter(v => v > 0).reduce((s, v) => s + v, 0), out = -Object.values(c).filter(v => v < 0).reduce((s, v) => s + v, 0);
+  const kills = b.kills - a.kills, mis = Math.max(0, b.mis - a.mis), pic = (typeof albLoad === 'function' ? albLoad() : []).filter(p => p.g === S.gen && p.d === m && p.img).sort((x, y) => (y.sc || 0) - (x.sc || 0))[0];
+  const tiles = [['金幣', `+${fmt(inc)}`, '這個月進來'], ['金幣', `−${fmt(out)}`, '這個月出去'], ['危險', kills, '打倒幾隻'], ['任務', mis, '做完的委託'], ['戰力', `Lv${b.lv}`, b.lv > a.lv ? `升了 ${b.lv - a.lv} 級` : '等級']];
+  return `<div class="mcT f14 mu">${ym(m)}・月結</div>
+    <div class="ptls mcN">${tiles.map(([ic, v, n]) => pTile(IC(ic, 2), `<b>${v}</b>`, TIPA(ic, n, ''))).join('')}</div>
+    <div class="f14 mu" style="text-align:center;margin:2px 0 6px">事務所現在 ${fmt(Math.round(S.gold))} 金・${inc - out >= 0 ? '這個月多了' : '這個月少了'} ${fmt(Math.abs(Math.round(inc - out)))} 金</div>
+    ${pSay(h, monthLine(h, m, a, b))}
+    ${pic ? `<div class="pb ns albc mcP"><img src="${pic.img}" alt=""><small class="f14">${esc(pic.t || '')}</small></div>` : ''}
+    <div class="f12 mu" style="text-align:center;margin-top:6px">點右上角關掉・設定裡可以改成只在事務所看</div>`; }
+// 月份換了（main.js 在新的一個月第 1 週開始時呼叫）
+function monthTurn(){ const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
+  const a = S.mSnap, b = monthSnap(h), m = S.day - 1; S.mSnap = b;
+  if (!a || a.d !== m) return;   // 舊存檔的第一個月、剛換代：沒有上個月的底，不跳
+  S.mcData = { m, a, b };   // 事務所「收支」頁也看得到最近這一張
+  if (offline || S.mcQuiet) return;
+  if (S.day % 12 === 0) return;   // 年終那一張比較大，這個月不另外跳月結
+  const show = () => { try { if (H() !== h) return; openPop(monthCardHTML(h, m, a, b), '月結・' + ym(m).replace(/^\d+ 年 /, ''), '金幣', 0, 1); } catch (e) { console.error(e); } };
+  if (typeof popWhenFree === 'function') popWhenFree(show); else show(); }
+function monthCardAgain(){ const d = S.mcData, h = H(); if (!d) return toast('還沒有上個月的月結'); openPop(monthCardHTML(h, d.m, d.a, d.b), '月結・' + ym(d.m).replace(/^\d+ 年 /, ''), '金幣', 0, 1); }
+
+// ---------- 年終（每年第 12 個月第 4 週結束）----------
+const YE_FUTURE = { first:['第一年就這樣過了。老實說，我本來以為撐不到年底', '明年我想打得更深一點。你會陪我吧'],
+  mid:['明年想把裝備弄好一點，再往下一區走', '明年我想多存一點錢。你也是吧', '新的一年，一樣麻煩你了', '明年……先平安就好。然後再貪心一點'],
+  good:['有你在，明年我什麼都敢試', '明年也一起。這句我是認真的'], low:['明年……我想過得輕鬆一點', '新的一年，希望我們能好好講話'],
+  late:['我在想，再做一年左右，就差不多了', '明年的這個時候，我可能不在這張桌子前面了'] };
+function yearSnap(h){ const y = Object.assign({}, typeof yr === 'function' ? yr() : {}), L = (S.finH || []).slice(-11), inc = L.reduce((a, x) => a + Object.values(x.c || {}).filter(v => v > 0).reduce((s, v) => s + v, 0), 0), out = L.reduce((a, x) => a + Object.values(x.c || {}).filter(v => v < 0).reduce((s, v) => s - v, 0), 0);
+  return { y, inc, out, kills:(h.kills || 0) - (S.yKills0 || 0), lv:h.lv, lv0:S.yLv0 || 1 }; }
+function yearEnd(h, Y){ if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
+  const yN = Math.floor(S.day / 12) + 1; S.yKills0 = h.kills || 0; S.yLv0 = h.lv;
+  if (typeof yearSum === 'function') try { yearSum(); } catch (e) { console.error(e); }   // 年度總結不再只限有記帳助理
+  const left = typeof tenureMo === 'function' ? tenureMo(h) - (servedMo(h) + 1) : 99, first = servedMo(h) < 13, late = left <= 15;
+  let line; if (late && typeof retireHint === 'function' && !h.retHint) { retireHint(h); line = pick(YE_FUTURE.late); } else line = pick(first ? YE_FUTURE.first : late ? YE_FUTURE.late : h.trust >= 70 ? YE_FUTURE.good.concat(YE_FUTURE.mid) : h.trust < 35 ? YE_FUTURE.low : YE_FUTURE.mid);
+  const stage = typeof careerStage === 'function' ? careerStage(h) : 0, changed = stage !== (h.lookSt || 0); h.lookSt = stage;
+  logLife(`第 ${yN} 年年終`); ev('good', '年終', `第 ${yN} 年結束了：這一年進來 ${fmt(Math.round(Y.inc))} 金、出去 ${fmt(Math.round(Y.out))} 金`);
+  if (offline) return;
+  const r = rankOf(), rp = clamp(S.rep, 0, 100), seg = rp >= 75 ? '良心事務所' : rp >= 55 ? '風評不錯' : rp >= 35 ? '有些負評' : rp >= 15 ? '血汗事務所' : '沒人想來', am = Y.y.n ? Math.round(Y.y.mood / Y.y.n) : Math.round(h.mood);
+  const aw = [[Y.kills >= 300 ? '打怪王' : Y.kills >= 120 ? '勤勞獎' : '', `這一年打倒 ${fmt(Y.kills)} 隻`], [Y.y.hurt === 0 ? '平安獎' : '', '一整年沒有重傷'], [am >= 70 ? '笑容獎' : '', `一整年平均心情 ${am}`], [Y.inc - Y.out > 0 ? '有賺獎' : '', `事務所這一年多了 ${fmt(Math.round(Y.inc - Y.out))} 金`], [h.lv - Y.lv0 >= 3 ? '成長獎' : '', `升了 ${h.lv - Y.lv0} 級`]].filter(x => x[0]);
+  const show = () => { try { if (H() !== h) return;
+    openPop(`<div class="yeSnow"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="mcT f16" style="text-align:center"><b>第 ${yN} 年・年終</b></div>
+      ${pSec('排程', '這一年')}<div class="ptls">${[['危險', fmt(Y.kills), '打倒的怪'], ['任務', (Y.y.mis || 0) + (Y.y.ag || 0), '做完的委託'], ['生病', Y.y.hurt || 0, '重傷'], ['心情', am, '平均心情'], ['金幣', fmt(Math.round(Y.inc - Y.out)), '這一年多的錢']].map(([ic, v, n]) => pTile(IC(ic, 2), `<b>${v}</b>`, TIPA(ic, n, ''))).join('')}</div>
+      ${pSec('名聲', '事務所評等')}${pList([`<div class="prw">${IC('名聲', 2)}<div>${esc(RANKS[r][1])}</div><b class="cg">名聲 ${fmt(Math.round(S.fame))}</b></div>`, `<div class="prw">${IC('心情', 2)}<div>外面的風評</div><b>${seg}</b></div>`])}
+      ${pSec('代表作', '頒獎')}${pList(aw.length ? aw.map(x => `<div class="prw">${IC('金牌', 2)}<div>${esc(x[0])}</div><b class="mu f14">${esc(x[1])}</b></div>`) : ['<div class="prw"><div class="mu">今年沒有拿到獎。明年再來</div></div>'])}
+      ${changed ? `<div class="f14 co" style="text-align:center;margin:6px 0">${esc(h.name)}看起來跟去年不太一樣了：${esc(CAREER_LOOK[stage] || '')}</div>` : ''}
+      ${pSay(h, line)}`, `年終・第 ${yN} 年`, '代表作', 0, 1); $('mBox').classList.add('yebox'); } catch (e) { console.error(e); } };
+  if (typeof popWhenFree === 'function') popWhenFree(show); else show(); }
+
+// ---------- 年資階段（清單 101）：畫面不寫幾歲，從外表和說話看出來。頭像要等美術畫，這裡先定階段和文字 ----------
+// 0 新人、1 熟手（三成）、2 老手（六成）、3 快退休（八成五）
+const CAREER_LOOK = ['', '肩膀寬了一點，眼神比較穩', '臉上多了幾道淡淡的疤，鬢角有幾根白頭髮', '頭髮白了不少，走路慢了一點，講話不急了'];
+const careerStage = h => { const k = typeof careerK === 'function' ? careerK(h) : 0; return k >= .85 ? 3 : k >= .6 ? 2 : k >= .3 ? 1 : 0; };
+
+// ---------- 退休生涯總結（清單 106）：放在結局「生平」那一頁，看完進歷代勇者牆 ----------
+function careerSum(h){ const yrs = Math.max(1, Math.round((S.day - (h.joined != null ? h.joined : h.born)) / 12)), won = Object.keys(S.gateWon || {}).length, G = h.gear || {};
+  const boss = [h.bossKill ? `打倒魔王 ${h.bossKill} 次` : '', won ? `打倒 ${won} 區的守門` : ''].filter(Boolean).join('、') || '沒有打過魔王';
+  const tre = (h.charms || []).map(k => (typeof TREASURES !== 'undefined' && TREASURES[k] ? TREASURES[k].n : k)).slice(0, 4), gear = ['w', 'body'].map(sl => G[sl] && typeof itemName === 'function' ? itemName(h, G[sl]) : '').filter(Boolean);
+  const stay = h.retStay ? `你開口留過他一次，他多做了 ${h.retStay} 個月${h.stayGood === 1 ? '，他說很慶幸有留' : h.stayGood === 0 ? '，他說那段日子很辛苦' : ''}` : h.retAsked ? '你開口留過他，他沒有答應' : '你沒有留他';
+  const last = h.lastThing === 'trip' ? '退休前，你陪他走了最後一趟' : h.lastThing === 'meal' ? '退休前，你們吃了一頓很久的飯' : '';
+  return { yrs, boss, money:Math.round(h.wallet || 0), tre:tre.concat(gear).join('、') || '沒有留下什麼寶物', stay, last, kills:h.kills || 0 }; }
+function careerHTML(h){ if (h.act !== 'retired') return ''; const c = careerSum(h);
+  return `<div class="esec"><span>生涯總結</span><span class="num s mu"><b>當了 ${c.yrs} 年勇者</b></span></div>
+    <div class="pb erows">${[['危險', c.boss], ['金幣', `存了 ${fmt(c.money)} 金`], ['寶物', '帶過的：' + c.tre], ['心願', c.stay], c.last ? ['生平', c.last] : null].filter(Boolean).map(([ic, t]) => `<div>${IC(ic, 2)}<span class="f14">${esc(t)}</span></div>`).join('')}</div>`; }

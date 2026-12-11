@@ -95,7 +95,7 @@ function asDay(){ const L = asList(); if (!L.length) return; const h = H();
     if (a.raise && (S.day - a.d0) % 12 === 3) { a.raise = 0; a.sat -= 20; }
     if (a.sat < 25) { ev('bad', '助理', `${a.name}受不了，辭職了`); a.gone = 1; } });
   S.asst = L.filter(a => !a.gone);
-  if (asDoes('book').length && S.finH && S.finH.length) { const f = S.finH[S.finH.length - 1]; if (S.gold < asFloor()) ev('warn', '助理', `${asDoes('book')[0].name}：錢快低於安全底線了`); if (S.day % 12 === 0) yearSum(); } }
+  if (asDoes('book').length && S.finH && S.finH.length) { const f = S.finH[S.finH.length - 1]; if (S.gold < asFloor()) ev('warn', '助理', `${asDoes('book')[0].name}：錢快低於安全底線了`); } }   // v21.28：年度總結搬到年終（monthcard.js yearEnd），沒有助理也有
 function wagePay(){ let w = asWage(); if (asHas('book')) w = Math.round(w * .95); if (!w) return; S.gold -= w; finAdd('wage', -w); }
 // 採集工、安全點（H9 新工作）
 const SAFE_COST = [300, 900, 1600, 2500, 3600, 5000, 6800];
@@ -161,7 +161,8 @@ function moneyView(){ const y = Math.floor(S.day / 12), H0 = (S.finH || []).filt
   return `<div class="pb ns ofc mny mnc0"><span>${IC('金幣', 4)}</span><div><small>事務所的錢</small><b class="f22">${gIC(fmt(S.gold))}</b></div><div><small>這個月</small><b class="f22 ${net >= 0 ? 'cg' : 'cr'}">${net >= 0 ? '+' : ''}${fmt(net)}</b></div></div>
     <div class="pb ns ofc mnc0 mnw"><div class="f14 mu bzc">第 ${y + 1} 年</div><div class="mnc">${bars.map((b, m) => `<button class="mnb${m === S.day % 12 ? ' now' : ''}" data-of="mrep_${m}" ${b ? '' : 'disabled'}><span><i class="g" style="height:${b ? b[0] / mx * 100 : 0}%"></i><i class="r" style="height:${b ? b[1] / mx * 100 : 0}%"></i></span><small>${m + 1}</small></button>`).join('')}</div></div>
     <div class="pb ns ofc mnc0 lgw">${lgTable(`${MONTH_T(S.day % 12)}的帳`, S.gold - net, [...ins, ...outs].map(k => [FIN_N[k] || k, '', cur[k]]), S.gold, '現在有')}</div>
-    <div class="hf4 two mnbt"><button class="pb ns" data-of="mbook"><b>報告本</b><small>${asDoes('book').length ? '助理每月記' : '請了助理才有'} ›</small></button><button class="pb ns" data-of="ysum"><b>年度總結</b><small>${(S.yearRep || []).length ? `第 ${S.yearRep[S.yearRep.length - 1].y + 1} 年的` : '還沒有'} ›</small></button></div>`; }
+    <div class="hf4 two mnbt"><button class="pb ns" data-of="mbook"><b>報告本</b><small>${asDoes('book').length ? '助理每月記' : '請了助理才有'} ›</small></button><button class="pb ns" data-of="ysum"><b>年度總結</b><small>${(S.yearRep || []).length ? `第 ${S.yearRep[S.yearRep.length - 1].y + 1} 年的` : '還沒有'} ›</small></button></div>
+    <div class="hf4 mnbt"><button class="pb ns" data-mcag="1"><b>上個月的月結卡</b><small>${S.mcData ? ym(S.mcData.m) : '還沒有'} ›</small></button></div>`; }   // v21.28：月結卡在這裡也看得到
 function mrepPop(m){ const y = Math.floor(S.day / 12), e = (S.finH || []).find(x => Math.floor(x.d / 12) === y && x.d % 12 === m), c = e ? e.c : (() => { const c0 = Object.assign({}, S.finM || {}), o = Math.round(S.gold - (S.finG0 ?? S.gold) - Object.values(c0).reduce((x, v) => x + v, 0)); if (o) c0.other = (c0.other || 0) + o; return c0; })(), a = asDoes('book')[0];
   const ins = Object.keys(c).filter(k => c[k] > 0), outs = Object.keys(c).filter(k => c[k] < 0), I = ins.reduce((s, k) => s + c[k], 0), O = -outs.reduce((s, k) => s + c[k], 0);
   const tip = a ? `${a.name}：${S.gold < asFloor() * 2 ? '錢有點緊，先別蓋新設施' : (S.mat && HERBS(0).length) ? '下個月記得補藥水' : '這個月還不錯'}<br><small>預估下個月花 ${fmt(upkeep() + asWage())} 金左右</small>` : '';
