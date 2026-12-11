@@ -388,7 +388,9 @@ function hlPick(v){ const h = H(), D = HLD; if (!D) return;
   else { D.r = 3; D.line = D.re; D.re = ''; D.note = hlNote(h, D); }
   hlDraw(); }
 const ME_HL = ['（靜靜聽他說）', '要不要試試看別的方法？', '哈，你也太誇張了吧'];
-function hlNote(h, D){ const f = typeof D.T.f === 'function' ? D.T.f(h) : D.T.f; if (!f || D.L < 2) return '';
+function hlNote(h, D){ const f = typeof D.T.f === 'function' ? D.T.f(h) : D.T.f;
+  if (D.L === 1) { const a = typeof D.T.a === 'function' ? D.T.a(h) : D.T.a; if (a) (h.heartF = h.heartF || {}).recent = { t:a, d:S.day }; return ''; }   // v21.42（開發者 12/11）：第一層「最近的事」也記一條（只留最新的）
+  if (!f || D.L < 2) return '';
   const F = h.heartF = h.heartF || {}, k = ['', '', 'worry', 'care', 'goal', 'past'][D.L], fresh = !F[k] || F[k].t !== f;
   F[k] = { t:f, d:S.day }; if (D.L === 5) { const P = F.pastL = F.pastL || []; if (!P.includes(f)) P.push(f); }
   if (D.L === 3) desShow(h, 1, '聊心事的時候'); if (D.L === 4) revealGoal(h, '聊心事的時候');
