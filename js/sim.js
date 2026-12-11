@@ -339,15 +339,12 @@ function dayStart(){
   const pref = ownChoice();
   if (!chance(clamp(obey, .1, .97))) { choice = pref; own = choice !== plan; }
   if (choice === plan && plan !== pref) h.st.forced++; else h.st.self++;
-  if (offline) { // 離線：只做安全的事
-    if (choice >= 1 && danger(ratio(h, zD(choice - 1))).i > 0) choice = bestSafeZone() + 1;
-    if (h.sta < 30) choice = 0;
-  }
+  if (offline) { choice = 0; own = false; h.farmWk = 1; }   // v21.37（開發者 12/11 晚「離線不是打怪，是種田」）：離線那幾週他在村子的田裡種田，不打怪、不升級；週末拿工錢和農作物（dayEnd）
   h.ownToday = own; h.obeyed = !own && choice >= 1;
   if (own) wishHook('self');
   if (!own && plan !== pref && dw(h, 'independence')) adj('mood', -3);
   if (S.weather === 'storm' && choice >= 1 && !offline && h.trait !== 'brave' && chance(.7)) { choice = 0; say(pickS(['颱風天還要出門？我不要', '外面風好大，今天在家待著', '這種天氣出去會被吹走啦'])); }
-  if (gateYes) { choice = S.gateCh + 1; S.gateYes = 0; }   // 你答應過他去打守門：這個月就去（沒排程＝休息也去）
+  if (gateYes && !offline) { choice = S.gateCh + 1; S.gateYes = 0; }   // 你答應過他去打守門：這個月就去（沒排程＝休息也去）
   if (choice >= 1 && !own && choice === plan && !gateYes && (h.sta < 35 || h.health < 40)) pushMark(h, h.sta < 35 ? '體力很低，還是照你的安排出門打怪' : '身體不舒服，還是照你的安排出門打怪');   // 硬撐 1
   if (choice === 0) setAct('rest'); else startHunt(choice - 1);
   if (own && scare && !offline && choice < plan) { say(`${ZONES[plan - 1].n}……上次差點回不來，我不想去`); return; }
@@ -416,6 +413,8 @@ function hurtWhy(h){ try { const P = power(h), o = h.mission;
 // v21.34（開發者 12/11 晚選甲「過勞只在你逼他的時候出現」、情況和數字照推薦）：他累了還被你排去工作＝硬撐，那一週倦怠多 +6（一週最多算一次），紀錄寫一行原因
 const BURN_PUSH = 6;
 function pushMark(h, why){ try { if (!h || h.wkPushK === dk()) return; h.wkPushK = dk(); h.wkPush = 1; ev('warn', '硬撐', `${h.name}${why}`); } catch (e) {} }
+// v21.37 離線種田（數字暫定）：每週工錢 30 金進他的錢包、收 2 籃農作物；你回來時農作物一籃 8 金賣掉，錢進事務所
+const FARM_WAGE = 30, FARM_CROP = 2, FARM_PRICE = 8;
 const moodWhy = h => (h.staLow ?? 100) < 25 ? `（${pron(h)}這陣子體力一直很低，沒有好好休息）` : h.burn > 80 ? `（${pron(h)}累過頭了，需要好好休息）` : h.mood < 25 ? `（心情只剩 ${Math.round(h.mood)}，最近不開心的事太多）` : '';
 function injure(kind, why){ if (kind === 'heavy') setTimeout(() => keepEcho('hurt'), 4000); if (kind === 'heavy') { lifeShift(H(), 'health'); if (typeof bigQueue === 'function') bigQueue(1, { flags:[H().tac === -1 || (H().mission && H().mission.kind === 'ag') ? '你排的是危險的' : '是他自己衝的'] }); }
   const h = H(); const z0 = h.zone; h.dyingAg = 0;
@@ -1467,6 +1466,7 @@ function dayEnd(){
   h.workStreak = working ? (h.workStreak || 0) + 1 : 0;
   const b0 = h.burn || 0;
   const low = h.staMin != null ? Math.min(h.staMin, h.sta) : h.sta, fainted = !!h.wkFaint; h.staLow = fainted ? 0 : low; h.staMin = null; h.wkFaint = 0;   // staLow＝剛過完這一週的最低體力（談條件、出事原因那句也看它）
+  if (h.farmWk) { h.farmWk = 0; if (offline && was === 'rest') { h.wallet = (h.wallet || 0) + FARM_WAGE; S.farmN = (S.farmN || 0) + 1; S.cropN = (S.cropN || 0) + FARM_CROP; h.wkFarm = 1; } }
   { const f0 = h.fat || 0, off = ['rest', 'bed', 'slack', 'strike', 'gone', 'private', 'visit'].includes(was);   // v21.35 累積疲勞：休假、養傷的一週 −4；有工作（或這週體力有明顯花掉）的一週 +1
     h.fat = clamp(f0 + (off ? -FAT_REST : offline ? 0 : working || low < 92 ? 1 : 0), 0, FAT_MAX);   // v21.36（開發者 12/11「改完」，照推薦甲）：離線是他自己安排、不是你逼的，離線那幾週疲勞不累積
     if (f0 < 8 && h.fat >= 8) { ev('warn', '疲勞', `${h.name}已經很久沒有好好休假，睡一覺也補不回來了`); if (!offline) say(pickS(['最近怎麼睡都睡不飽……', '老闆，我好像很久沒放假了'])); } }
@@ -1875,7 +1875,7 @@ const pTile = (ich, val, tip = '', cls = '') => `<span class="pb ptl${cls}"${tip
 const pSec = (ic, t) => `<div class="psec f16 mu">${IC(ic, 2)}<b>${t}</b></div>`;
 const pList = rows => `<div class="pb plst">${rows.join('')}</div>`;
 const pSay = (n, t) => `<div class="msay">${n ? `<span class="mfc s">${pimg(n)}</span>` : ''}<div class="pb ns mbub f16">${esc(t)}</div></div>`;
-function snapOf(){ const h = H(); return { kills:h.kills || 0, chest:(S.stat || {})['寶箱'] || 0, day:S.day, k:dk(), gold:S.gold, fame:S.fame, lv:h.lv, wallet:h.wallet, mood:h.mood, trust:h.trust, health:h.health, n:S.msgs.length, nw:(S.news || []).length, name:h.name, gen:S.gen }; }
+function snapOf(){ const h = H(); return { farmN:S.farmN || 0, cropN:S.cropN || 0, kills:h.kills || 0, chest:(S.stat || {})['寶箱'] || 0, day:S.day, k:dk(), gold:S.gold, fame:S.fame, lv:h.lv, wallet:h.wallet, mood:h.mood, trust:h.trust, health:h.health, n:S.msgs.length, nw:(S.news || []).length, name:h.name, gen:S.gen }; }
 // v19.0（K4-5d 甲，草圖 design-wip design/ui/k4/草圖_K4-5d_你不在的這段時間.png）：他先說一句，下面一件一行；要你決定的粉紅
 function showSummary(a){
   const h = H(), b = snapOf(); if (b.gen !== a.gen || ['dead', 'retired', 'left'].includes(h.act)) return;
@@ -1883,7 +1883,7 @@ function showSummary(a){
   const evs = S.msgs.filter(m => m.d >= a.day && m.k.startsWith('ev') && m.g !== '村子' && m.g !== '日記').slice(-8);
   const nws = (S.news || []).slice(a.nw).slice(-3);
   const hurtN = S.msgs.filter(m => m.d >= a.day && /^(累倒|過勞|重傷|意外|生病|病情惡化)$/.test(m.g)).length;   // v21.33：這段時間倒下或受傷過，招呼那句不說「一切都好」；離線改成照常打怪後，也不再說「很悠閒」「好好休息」
-  const greet = hurtN && h.trust >= 35 ? (h.trust > 70 ? '你回來啦！這陣子有點累，不過我撐住了' : '你回來了。這陣子有點累') : h.trust > 70 ? (h.mood > 60 ? `${pickS(['老闆你回來啦！', '你回來啦！'])}${pickS(['這陣子我有照常出門打怪', '有好多事想跟你說', '等你好久了'])}` : '你回來了……最近有點累') : h.trust < 35 ? pickS(['喔，你還記得我啊', '……回來了喔']) : h.mood > 60 ? pickS(['回來啦，一切都好', '你不在的時候我有照常出門打怪']) : '你回來了';
+  const greet = hurtN && h.trust >= 35 ? (h.trust > 70 ? '你回來啦！這陣子有點累，不過我撐住了' : '你回來了。這陣子有點累') : h.trust > 70 ? (h.mood > 60 ? `${pickS(['老闆你回來啦！', '你回來啦！'])}${pickS(['這陣子我都在田裡幫忙', '有好多事想跟你說', '等你好久了'])}` : '你回來了……最近有點累') : h.trust < 35 ? pickS(['喔，你還記得我啊', '……回來了喔']) : h.mood > 60 ? pickS(['回來啦，一切都好', '你不在的時候我都在田裡，今年收成不錯']) : '你回來了';
   const al = (typeof albLoad === 'function' ? albLoad() : []).filter(p => (p.d || 0) >= a.day && p.g === S.gen);
   const want = () => (S.wantQ || []).length;
   const row = (k, ic, t, sub, tag, pk) => `<button class="pb awr${pk ? ' pk' : ''}" data-aw="${k}"><span class="awi">${IC(ic, 2)}</span><div><b class="f16">${t}</b><small>${sub}</small></div><span class="awb">${tag}</span></button>`;
@@ -1894,8 +1894,8 @@ function showSummary(a){
   const show = () => {
     openPop(`<div class="awtab">你不在的這段時間・${months}</div><div class="awl">
       ${guOk() ? row('gu', '驚嘆', `${h.name}想放棄委託`, esc(guTx()), '你決定', 1) : ''}
-      ${row('life', '心情', `${h.name}的生活`, (() => { const n = S.msgs.filter(m => m.d >= a.day && /^(累倒|過勞|重傷|意外|生病|病情惡化)$/.test(m.g)).length; const kl = (h.kills || 0) - (a.kills != null ? a.kills : h.kills || 0), ch = ((S.stat || {})['寶箱'] || 0) - (a.chest != null ? a.chest : (S.stat || {})['寶箱'] || 0), farm = [b.lv > a.lv ? `升到 Lv${b.lv}` : '', kl > 0 ? `打倒 ${fmt(kl)} 隻` : '', ch > 0 ? `撿到 ${ch} 個寶箱` : ''].filter(Boolean).join('、');   /* v21.32（清單 123）：寫出他自己種田的成果 */ return (n ? `累倒或受傷 ${n} 次` : '') + (n && farm ? '；' : '') + (farm || (n ? '' : '照常過自己的日子')); })(), (() => { const n = S.msgs.filter(m => m.d >= a.day && /^(累倒|過勞|重傷|意外|生病|病情惡化)$/.test(m.g)).length; return (h.burn || 0) >= 70 ? '看起來提不起勁' : (n || (h.burn || 0) > 45) && h.mood >= 50 ? '這陣子有點累' : moodTxt(h); })())   /* v21.32（清單 124）：這段時間倒下或受傷過，就不寫「心情還不錯」 */   /* v21.29（問題 E）：倒下過就寫出來，不要只寫過自己的日子 */}
-      ${(() => { const W = []; if (h.mission && isFight(h.mission) && S.offHeld === h.mission.id) W.push(`「${esc(h.mission.n)}」先放著，${pron(h)}回家照常打怪，現在接著打`); else if (h.offMis) W.push(`「${esc(h.offMis.o.n)}」先放著，等${pron(h)}空下來接著打`); const qf = (S.queue || []).filter(isFight); if (qf.length) W.push(`排程上 ${qf.length} 件要打的委託等你回來才出發`); if (typeof gateOn === 'function') { const gz = [0, 1, 2, 3, 4, 5].find(gateOn); if (gz != null) W.push(`${ZONES[gz].n}的守門在等${pron(h)}`); } if (S.mt && S.mt.elite) W.push(`${ZONES[S.mt.elite.z].n}最深處有精英怪在等`); return W.length ? row('wait', '時間', '等你回來', W.join('；'), `${W.length} 件`) : ''; })()}
+      ${row('life', '心情', `${h.name}的生活`, (() => { const n = S.msgs.filter(m => m.d >= a.day && /^(累倒|過勞|重傷|意外|生病|病情惡化)$/.test(m.g)).length; const kl = (h.kills || 0) - (a.kills != null ? a.kills : h.kills || 0), ch = ((S.stat || {})['寶箱'] || 0) - (a.chest != null ? a.chest : (S.stat || {})['寶箱'] || 0), fw = (S.farmN || 0) - (a.farmN || 0), cr = (S.cropN || 0) - (a.cropN || 0), farm = [fw > 0 ? `在田裡種了 ${fw} 週，工錢 ${fmt(fw * FARM_WAGE)} 金` : '', cr > 0 ? `收了 ${cr} 籃農作物（賣了 ${fmt(cr * FARM_PRICE)} 金給事務所）` : '', b.lv > a.lv ? `升到 Lv${b.lv}` : '', kl > 0 ? `打倒 ${fmt(kl)} 隻` : '', ch > 0 ? `撿到 ${ch} 個寶箱` : ''].filter(Boolean).join('、');   /* v21.32（清單 123）：寫出他自己種田的成果 */ return (n ? `累倒或受傷 ${n} 次` : '') + (n && farm ? '；' : '') + (farm || (n ? '' : '照常過自己的日子')); })(), (() => { const n = S.msgs.filter(m => m.d >= a.day && /^(累倒|過勞|重傷|意外|生病|病情惡化)$/.test(m.g)).length; return (h.burn || 0) >= 70 ? '看起來提不起勁' : (n || (h.burn || 0) > 45) && h.mood >= 50 ? '這陣子有點累' : moodTxt(h); })())   /* v21.32（清單 124）：這段時間倒下或受傷過，就不寫「心情還不錯」 */   /* v21.29（問題 E）：倒下過就寫出來，不要只寫過自己的日子 */}
+      ${(() => { const W = []; if (h.mission && isFight(h.mission) && S.offHeld === h.mission.id) W.push(`「${esc(h.mission.n)}」先放著，${pron(h)}這陣子在田裡種田，現在接著打`); else if (h.offMis) W.push(`「${esc(h.offMis.o.n)}」先放著，等${pron(h)}空下來接著打`); const qf = (S.queue || []).filter(isFight); if (qf.length) W.push(`排程上 ${qf.length} 件要打的委託等你回來才出發`); if (typeof gateOn === 'function') { const gz = [0, 1, 2, 3, 4, 5].find(gateOn); if (gz != null) W.push(`${ZONES[gz].n}的守門在等${pron(h)}`); } if (S.mt && S.mt.elite) W.push(`${ZONES[S.mt.elite.z].n}最深處有精英怪在等`); return W.length ? row('wait', '時間', '等你回來', W.join('；'), `${W.length} 件`) : ''; })()}
       ${want() ? row('want', '任務', `${h.name}想接的委託`, `${want()} 件，沒點頭的放回公會`, '你決定', 1) : ''}
       ${row('gold', '金幣', '收支', `事務所 ${b.gold - a.gold >= 0 ? '+' : ''}${fmt(b.gold - a.gold)}・${h.name}的錢包 ${b.wallet - a.wallet >= 0 ? '+' : ''}${fmt(b.wallet - a.wallet)}`, `${b.gold - a.gold >= 0 ? '+' : ''}${fmt(b.gold - a.gold)}`)}
       ${al.length ? row('alb', '生平', '相簿新照片', esc(al.slice(-2).map(p => p.t).join('、')).slice(0, 40), `${al.length} 張`) : ''}

@@ -275,9 +275,10 @@ function catchUp(base){
   catch (e) { err = e; console.error(e); }
   finally { offline = false; S.paused = wasPaused; try { const hh = H(), m = hh && hh.offMis; S.offHeld = null; if (m && offMisBack(hh)) S.offHeld = m.o.id; } catch (e) { console.error(e); } }   // v21.32（清單 118）：放下的委託接回來
   if (err) sys(`（離線補算到一半出了錯，先算到這裡。請截圖給開發：${String((err && (err.message + ' @' + String(err.stack || '').split('\n')[1])) || err).slice(0, 120)}）`);
+  const fw = (S.farmN || 0) - (snap.farmN || 0), cr = (S.cropN || 0) - (snap.cropN || 0); if (cr > 0) S.gold += cr * FARM_PRICE;   // v21.37：離線種田收的農作物，你回來時賣掉
   const evs = S.msgs.length - n0;
   sys(`你離線的這段時間（約 ${days >= WK ? Math.round(days / WK) + ' 個月' : days + ' 週'}，${evs} 件事）`);
-  ev('good', '日記', `「老闆，你不在的時候我${h.lv > lv0 ? `升到了 Lv${h.lv}，` : ''}${(h.kills || 0) - (snap.kills || 0) > 0 ? `打倒了 ${fmt((h.kills || 0) - (snap.kills || 0))} 隻，` : ''}${S.gold - g0 >= 0 ? `幫你賺了 ${fmt(S.gold - g0)} 金。` : `事務所少了 ${fmt(g0 - S.gold)} 金，開銷比賺的多。`}${S.msgs.some(m => m.d >= snap.day && /^(累倒|過勞|重傷|意外|生病|病情惡化)$/.test(m.g)) ? '中間受了點傷，現在沒事了。' : h.mood < 40 ? '最近有點悶。' : S.gold - g0 >= 0 ? '一切都好！' : '其他都還好。'}」`);   // v21.36（第六輪試跑錯 G）：這段時間倒下或受傷過，不說「一切都好」   // v21.28：賠錢時不再說「賺了 -120 金，一切都好」
+  ev('good', '日記', `「老闆，你不在的時候我${fw > 0 ? `在田裡種了 ${fw} 週，${cr > 0 ? `收了 ${cr} 籃農作物，` : ''}` : ''}${h.lv > lv0 ? `升到了 Lv${h.lv}，` : ''}${(h.kills || 0) - (snap.kills || 0) > 0 ? `打倒了 ${fmt((h.kills || 0) - (snap.kills || 0))} 隻，` : ''}${S.gold - g0 >= 0 ? `幫你賺了 ${fmt(S.gold - g0)} 金。` : `事務所少了 ${fmt(g0 - S.gold)} 金，開銷比賺的多。`}${S.msgs.some(m => m.d >= snap.day && /^(累倒|過勞|重傷|意外|生病|病情惡化)$/.test(m.g)) ? '中間受了點傷，現在沒事了。' : h.mood < 40 ? '最近有點悶。' : S.gold - g0 >= 0 ? '一切都好！' : '其他都還好。'}」`);   // v21.36（第六輪試跑錯 G）：這段時間倒下或受傷過，不說「一切都好」   // v21.28：賠錢時不再說「賺了 -120 金，一切都好」
   try { showSummary(snap); } catch (e) { console.error(e); }
 }
 

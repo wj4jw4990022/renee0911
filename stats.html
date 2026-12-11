@@ -54,7 +54,7 @@ td.ev{white-space:normal;min-width:260px;text-align:left}
 const $ = id => document.getElementById(id), WK = 4;
 const LABEL = { lv:'等級', pow:'戰力', sta:'週末體力', staLow:'這週體力最低', burn:'倦怠', fat:'累積疲勞', mood:'心情', stress:'壓力', health:'健康', trust:'信任', gold:'事務所的錢', wallet:'勇者錢包', fame:'名聲', rep:'口碑', kills:'累計打倒', mis:'累計完成委託', left:'離退休還有幾個月' };
 const CHARTS = [['staLow', '0～100。75 以上倦怠會降，55 以下倦怠會漲', 0, 100], ['burn', '0～100。70 以上他開始提不起勁', 0, 100], ['fat', '0～12。有工作的週 +1、休假或養傷的週 −4；越高晚上補回的體力越少', 0, 12], ['mood', '0～100', 0, 100], ['stress', '0～100', 0, 100], ['trust', '0～100', 0, 100], ['gold', '金'], ['wallet', '金'], ['lv', ''], ['pow', ''], ['fame', ''], ['rep', '0～100', 0, 100], ['health', '0～100', 0, 100]];
-const ACT = { hunt:'打怪', home:'回家路上', mission:'委託', rest:'休假', bed:'養傷', train:'訓練', idle:'沒事', side:'外快', slack:'擺爛', strike:'罷工', camp:'紮營', gone:'不在', private:'私事', visit:'探親' };
+const ACT = { farm:'種田（離線）', hunt:'打怪', home:'回家路上', mission:'委託', rest:'休假', bed:'養傷', train:'訓練', idle:'沒事', side:'外快', slack:'擺爛', strike:'罷工', camp:'紮營', gone:'不在', private:'私事', visit:'探親' };
 const HOME = { stable:'馬廄', dorm:'大通鋪', single:'單人房', own:'自己的房子' };
 const ZONE = ['草原', '森林', '荒地', '礦坑', '海岸', '雪山', '魔王城'];
 const fmt = v => v == null || v === '' ? '—' : typeof v === 'number' ? Math.round(v).toLocaleString('en-US') : v;
