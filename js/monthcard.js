@@ -20,6 +20,11 @@ const MC_LINE = [
   [/喜事|求婚|結婚/, 'good', ['這個月家裡有喜事，我走路都在笑', '這個月的事，我會記一輩子']],
   [/買馬|賣馬/, '', ['這個月跟馬有關的事，你大概也看到了']],
   [/外快/, '', ['這個月我有自己接一點小案子……你應該不會介意吧']],
+  [/累倒|太累了/, '', ['這個月我倒下去過……我自己也嚇到了', '這個月身體先撐不住了。我想慢一點']],
+  [/意外/, '', ['這個月受了點小傷，不礙事。下次我會看路', '那點小傷已經不痛了，你不用一直看']],
+  [/搬家/, 'warn', ['這個月換了個比較差的地方睡……我會習慣的', '新住的地方有點吵。我沒事，只是跟你說一聲']],
+  [/加稅|罰款|違約|搶劫|被偷|討債|官司|敗訴/, '', ['這個月錢的事不太順。你也辛苦了', '這個月被拿走不少錢……下個月賺回來']],
+  [/防衛戰|魔物闖村|魔王攻村/, 'bad', ['村子這個月被打成那樣……我一直在想那天的事', '這個月村子不好過。我想幫上更多忙']],
   [/過勞|倦怠|擺爛/, 'bad', ['這個月我真的很累。不是身體，是心裡', '這個月有幾天，我連武器都不想拿']],
   [/退休/, '', ['這個月跟你提的那件事，我是認真的', '退休的事不急，但我會一直想']] ];
 function monthLine(h, m, a, b){ const E = (S.msgs || []).filter(x => x.d === m && x.k && x.k.indexOf('ev') === 0 && x.g !== '村子' && x.g !== '日記' && x.g !== '新功能');
@@ -27,6 +32,8 @@ function monthLine(h, m, a, b){ const E = (S.msgs || []).filter(x => x.d === m &
   MC_LINE.forEach(([re, kd, L]) => { const hit = E.find(x => re.test(x.g) && (!kd || x.k.indexOf(kd) > 0)); if (hit) cand.push(...L); });
   const kills = b.kills - a.kills;
   if (!cand.length) { if (kills >= 20) cand.push(`這個月打了 ${kills} 隻，手都酸了`, `${kills} 隻。我有在數`); if (b.lv > a.lv) cand.push(`升到 Lv${b.lv} 了。慢慢來，但有在往前`); if (h.mood < 35) cand.push('這個月有點悶。說不上來為什麼', '這個月……普通。下個月會好一點吧'); if (b.trust - a.trust >= 5) cand.push('這個月跟你講話，比較不用想那麼多了'); }
+  // v21.29（第四輪試跑問題 A）：那個月有壞事卻沒對到上面任何一類，也不能說「平平安安」
+  if (!cand.length && (E.some(x => x.k.indexOf('bad') > 0))) cand.push('這個月不太順。下個月會好一點吧', '這個月發生了一些事……我還在想', '這個月辛苦你了。我也是');
   if (!cand.length) cand.push('這個月沒什麼大事。這樣也不錯', '平平安安的一個月。我喜歡這樣', '又一個月了。時間過得好快', '這個月就是出門、打怪、回家。明天也是');
   const pool = cand.filter(t => t !== S.mcLast); const t = pick(pool.length ? pool : cand); S.mcLast = t; return t; }
 function monthCardHTML(h, m, a, b){ const fin = (S.finH || []).filter(x => x.d === m).pop(), c = fin ? fin.c : {}, inc = Object.values(c).filter(v => v > 0).reduce((s, v) => s + v, 0), out = -Object.values(c).filter(v => v < 0).reduce((s, v) => s + v, 0);

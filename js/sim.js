@@ -405,7 +405,7 @@ function hurtWhy(h){ try { const P = power(h), o = h.mission;
   if (o && o.D && P < o.D) return `（這件任務建議戰力 ${fmt(Math.round(o.D))}，${pron(h)}只有 ${fmt(Math.round(P))}）`;
   if (h.act === 'hunt' && h.zone >= 0 && typeof cellD === 'function') { const c = h.cell || 0, D = cellD(h.zone, c); if (P < D) return `（${CELL_N[h.zone][c]}建議戰力 ${fmt(Math.round(D))}，${pron(h)}只有 ${fmt(Math.round(P))}）`; }
   if (h.sta < 30) return `（${pron(h)}太累了還在硬撐）`; if (h.health < 50) return '（身體狀況不好，比較容易受傷）'; } catch (e) {} return ''; }
-const moodWhy = h => h.workStreak >= 3 ? `（${pron(h)}已經連續 ${h.workStreak} 個月沒休息）` : h.burn > 80 ? `（${pron(h)}累過頭了，需要好好休息）` : h.mood < 25 ? `（心情只剩 ${Math.round(h.mood)}，最近不開心的事太多）` : '';
+const moodWhy = h => h.workStreak >= 3 ? `（${pron(h)}已經連續 ${h.workStreak} 週沒休息）` : h.burn > 80 ? `（${pron(h)}累過頭了，需要好好休息）` : h.mood < 25 ? `（心情只剩 ${Math.round(h.mood)}，最近不開心的事太多）` : '';
 function injure(kind, why){ if (kind === 'heavy') setTimeout(() => keepEcho('hurt'), 4000); if (kind === 'heavy') { lifeShift(H(), 'health'); if (typeof bigQueue === 'function') bigQueue(1, { flags:[H().tac === -1 || (H().mission && H().mission.kind === 'ag') ? '你排的是危險的' : '是他自己衝的'] }); }
   const h = H(); const z0 = h.zone; h.dyingAg = 0;
   // v17.96：離線補跑也照算重傷（原本全變輕傷）
@@ -413,7 +413,7 @@ function injure(kind, why){ if (kind === 'heavy') setTimeout(() => keepEcho('hur
   if (S.plan > 0 && !h.ownToday) adj('trust', kind === 'light' ? -1 : -5);
   if (kind === 'light') {
     h.health = clamp(h.health - 5, 0, 100); h.bedDays = Math.max(h.bedDays, 1);
-    ev('warn', '意外', `${why}，受了輕傷，要休息 1 個月${hurtWhy(h)}`);
+    ev('warn', '意外', `${why}，受了輕傷，要休息 1 週${hurtWhy(h)}`);
     if (!offline) say(L('hurtLight'));
   } else {
     h.lastHeavy = S.day; yr().hurt++;
@@ -1867,7 +1867,7 @@ function showSummary(a){
   const show = () => {
     openPop(`<div class="awtab">你不在的這段時間・${months}</div><div class="awl">
       ${guOk() ? row('gu', '驚嘆', `${h.name}想放棄委託`, esc(guTx()), '你決定', 1) : ''}
-      ${row('life', '心情', `${h.name}的生活`, `休息、過自己的日子${h.offRest ? `（${h.offRest} 天沒出門打怪）` : ''}`, moodTxt(h))}
+      ${row('life', '心情', `${h.name}的生活`, (() => { const n = S.msgs.filter(m => m.d >= a.day && /^(累倒|過勞|重傷|意外|生病|病情惡化)$/.test(m.g)).length; return n ? `這段時間累倒或受傷 ${n} 次` : `休息、過自己的日子${h.offRest ? `（${h.offRest} 天沒出門打怪）` : ''}`; })(), moodTxt(h))   /* v21.29（問題 E）：倒下過就寫出來，不要只寫過自己的日子 */}
       ${want() ? row('want', '任務', `${h.name}想接的委託`, `${want()} 件，沒點頭的放回公會`, '你決定', 1) : ''}
       ${row('gold', '金幣', '收支', `事務所 ${b.gold - a.gold >= 0 ? '+' : ''}${fmt(b.gold - a.gold)}・${h.name}的錢包 ${b.wallet - a.wallet >= 0 ? '+' : ''}${fmt(b.wallet - a.wallet)}`, `${b.gold - a.gold >= 0 ? '+' : ''}${fmt(b.gold - a.gold)}`)}
       ${al.length ? row('alb', '生平', '相簿新照片', esc(al.slice(-2).map(p => p.t).join('、')).slice(0, 40), `${al.length} 張`) : ''}
@@ -1884,7 +1884,7 @@ function showSummary(a){
       if (k === 'want') wantCard();
       else if (k === 'gu') { if (!guOk()) return show(); openPop(`${pSay(h, gu.text.replace(/^「|」$/g, ''))}<div class="awl"><button class="pb awr" data-gu="0"><div><b class="f16">好，回來吧</b><small>放棄這件，沒有報酬</small></div></button><button class="pb awr" data-gu="1"><div><b class="f16">再撐一下</b><small>${esc(h.name)}心情 −5</small></div></button></div>`, `${h.name}想放棄委託`, '驚嘆');
         $('mBox').querySelectorAll('[data-gu]').forEach(y => y.onclick = () => { const i = +y.dataset.gu, d = gu.data; gu = null; QH.giveup(i, d); save(); show(); }); }
-      else if (k === 'etc') openPop(pList([...evs.map(m => `<div class="prw tp">${IC(/good/.test(m.k) ? '打勾' : '驚嘆', 2)}<div><b>${esc(m.g)}</b><div>${esc(m.t)}</div></div></div>`), ...nws.map(n => `<div class="prw">${esc(n.t)}</div>`)]), '其他', '近況');
+      else if (k === 'etc') openPop(pList([...evs.map(m => `<div class="prw tp">${IC(/good/.test(m.k) ? '打勾' : '驚嘆', 2)}<div><b>${esc(m.g)}</b><div>${esc(m.t)}</div></div></div>`), ...nws.map(n => `<div class="prw tp">${IC('近況', 2)}<div><b>村子</b><div>${esc(n.t)}</div></div></div>`)]), '其他', '近況');
       else if (k === 'alb') { closeMission(); openSheet('hero', 'life'); return; }
       else return;
       if ($('popOk')) $('popOk').onclick = $('popX').onclick = show; });
@@ -2839,13 +2839,14 @@ function tenureBase(h){ let y = 7;
   return Math.round(clamp(y + rand(-.4, .4), 5.5, 8.5) * 12); }
 function servedMo(h){ return S.day - (h.joined != null ? h.joined : h.born); }
 function tenureMo(h){ if (h.ageNew) { delete h.ageNew; if (h.age0 == null && servedMo(h) < 2) { h.age0 = ri(AGE_MIN, AGE_MAX); h.age = h.age0 + servedMo(h) / 12; } }
-  if (h.ten == null) { h.ten = tenureBase(h); if (servedMo(h) > h.ten - 18) h.ten = servedMo(h) + 18; }   // 舊存檔做很久的：至少再一年半
+  if (h.ten == null) { h.ten = tenureBase(h); if (servedMo(h) > h.ten - 18) h.ten = h.tenMin = servedMo(h) + 18; }   // 舊存檔做很久的：至少再一年半
+  if (h.tenMin == null && h.ten > 102) h.tenMin = h.ten;   // v21.29（第四輪試跑問題 B）：v21.28 已經讀過的舊存檔補上這個底（新簽的最多 102 個月，超過的一定是舊存檔拉長的）
   let m = h.ten;
   m -= (hasP(h, 'lame') ? 10 : 0) + (hasP(h, 'scar') ? 5 : 0) + (hasP(h, 'side') ? 3 : 0);   // 受傷和舊傷
   { const avg = h.st && h.st.days ? h.st.moodSum / h.st.days : 60; m += avg >= 65 ? 4 : avg < 45 ? -6 : 0; if ((h.burn || 0) > 70) m -= 4; }   // 心情和壓力
   m += h.trust >= 75 ? 6 : h.trust >= 55 ? 2 : h.trust < 35 ? -6 : 0;   // 信任和陪伴
   if (h.married) m -= 4; if (h.child) m -= 4;   // 戀愛結婚
-  return clamp(Math.round(m), 60, 108) + (h.retStay || 0); }
+  return Math.max(clamp(Math.round(m), 60, 108), h.tenMin || 0) + (h.retStay || 0); }   // v21.29：那一年半要放在 5～9 年的上下限之後才套，不然做超過 7 年半的舊存檔會被夾回 9 年、馬上退休
 function careerK(h){ try { return clamp(servedMo(h) / Math.max(1, tenureMo(h)), 0, 1.3); } catch (e) { return 0; } }
 // 他為什麼想退：用他自己發生過的事，只講最重要的一兩個
 function retireWhy(h){ const L = [];

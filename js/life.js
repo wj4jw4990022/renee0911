@@ -628,7 +628,7 @@ function defenseTick(h){
 }
 // v21.04（開發者 12/9 bug #70「勇者明明躺在診所，卻會出現勇者打贏了怪物群的通知」→ 依推薦甲）：住院、被關、出任務、不在村子＝不能出戰，怪物潮照樣來，靠柵欄、傭兵、村民和退休的前代勇者守
 const defAway = h => busyAway(h) || !!h.jailed || h.act === 'mission' || !!h.campOut;
-const defWhy = h => h.campOut ? '在野外紮營趕不回來' : h.jailed ? '被關著' : h.act === 'bed' ? '躺在診所' : h.act === 'mission' || h.mission ? '出任務不在村子' : h.act === 'dying' ? '傷得很重' : '不在村子';
+const defWhy = h => h.campOut ? '在野外紮營趕不回來' : h.jailed ? '被關著' : h.act === 'bed' ? '躺在診所' : h.act === 'mission' ? '出任務不在村子' : h.mission ? '手上的委託還沒做完' : h.act === 'dying' ? '傷得很重' : '不在村子';
 QH.defPrep = function(i){ const P = S.defPrep || (S.defPrep = {});
   if (i === 0 && S.gold >= 1400) { S.gold -= 1400; finAdd('other', -1400); P.fence = 1; P.merc = 2; }
   else if (i === 1 && S.gold >= 800) { S.gold -= 800; finAdd('other', -800); P.fence = 1; } };
