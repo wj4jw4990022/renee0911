@@ -348,6 +348,7 @@ function dayStart(){
   if (!own && plan !== pref && dw(h, 'independence')) adj('mood', -3);
   if (S.weather === 'storm' && choice >= 1 && !offline && h.trait !== 'brave' && chance(.7)) { choice = 0; say(pickS(['颱風天還要出門？我不要', '外面風好大，今天在家待著', '這種天氣出去會被吹走啦'])); }
   if (gateYes) { choice = S.gateCh + 1; S.gateYes = 0; }   // 你答應過他去打守門：這個月就去（沒排程＝休息也去）
+  if (choice >= 1 && !own && choice === plan && !gateYes && (h.sta < 35 || h.health < 40)) pushMark(h, h.sta < 35 ? '體力很低，還是照你的安排出門打怪' : '身體不舒服，還是照你的安排出門打怪');   // 硬撐 1
   if (choice === 0) setAct('rest'); else startHunt(choice - 1);
   if (own && scare && !offline && choice < plan) { say(`${ZONES[plan - 1].n}……上次差點回不來，我不想去`); return; }
   if (own && !offline) {
@@ -412,6 +413,9 @@ function hurtWhy(h){ try { const P = power(h), o = h.mission;
   if (o && o.D && P < o.D) return `（這件任務建議戰力 ${fmt(Math.round(o.D))}，${pron(h)}只有 ${fmt(Math.round(P))}）`;
   if (h.act === 'hunt' && h.zone >= 0 && typeof cellD === 'function') { const c = h.cell || 0, D = cellD(h.zone, c); if (P < D) return `（${CELL_N[h.zone][c]}建議戰力 ${fmt(Math.round(D))}，${pron(h)}只有 ${fmt(Math.round(P))}）`; }
   if (h.sta < 30) return `（${pron(h)}太累了還在硬撐）`; if (h.health < 50) return '（身體狀況不好，比較容易受傷）'; } catch (e) {} return ''; }
+// v21.34（開發者 12/11 晚選甲「過勞只在你逼他的時候出現」、情況和數字照推薦）：他累了還被你排去工作＝硬撐，那一週倦怠多 +6（一週最多算一次），紀錄寫一行原因
+const BURN_PUSH = 6;
+function pushMark(h, why){ try { if (!h || h.wkPushK === dk()) return; h.wkPushK = dk(); h.wkPush = 1; ev('warn', '硬撐', `${h.name}${why}`); } catch (e) {} }
 const moodWhy = h => (h.staLow ?? 100) < 25 ? `（${pron(h)}這陣子體力一直很低，沒有好好休息）` : h.burn > 80 ? `（${pron(h)}累過頭了，需要好好休息）` : h.mood < 25 ? `（心情只剩 ${Math.round(h.mood)}，最近不開心的事太多）` : '';
 function injure(kind, why){ if (kind === 'heavy') setTimeout(() => keepEcho('hurt'), 4000); if (kind === 'heavy') { lifeShift(H(), 'health'); if (typeof bigQueue === 'function') bigQueue(1, { flags:[H().tac === -1 || (H().mission && H().mission.kind === 'ag') ? '你排的是危險的' : '是他自己衝的'] }); }
   const h = H(); const z0 = h.zone; h.dyingAg = 0;
@@ -784,7 +788,7 @@ const QH = {
     else if (i === 2) { adj('trust', -10); adj('stress', 8); h.st.forced += 3;
       if (h.trust < 25 || chance(h.burn > 80 ? .3 : .05)) { S.queue.shift(); if (it.kind === 'ag') S.agTasks.push(it); say('那我不做了。你自己去');
         if (h.burn > 80 && h.trust < 35) { h.goneDays = ri(2, 5); setAct('gone'); h.alpha = 0; repAdd(-6, '勇者受不了而出走'); ev('bad', '出走', `${h.name}受不了被一直壓榨，離開了村子`); } }
-      else { it.agreed = 1; remember('used', { n:it.n }); say(pickS(['……知道了', '你眼裡只有事務所吧'])); keep('nego', 0); } }
+      else { it.agreed = 1; remember('used', { n:it.n }); pushMark(h, `不想做「${it.n}」，還是被你要求去`);   /* 硬撐 3 */ say(pickS(['……知道了', '你眼裡只有事務所吧'])); keep('nego', 0); } }
     else adj('mood', -3); },
   scandal(i, d){ const h = H(), att = d.att || 'sorry';   // v17.77：他的態度（慚愧／喊冤／不在乎）影響後果；被誣陷的話之後會真相大白
     if (i === 0 && (hasT(h, 'proud') || hx(h, 'X') >= .75) && att !== 'sorry' && !heeds()) { addFame(Math.round(d.hit * .15)); adj('trust', -4); adj('stress', 6); say(pickS(['要我低頭？……我不要', '我去了，可是我一句對不起都說不出口', '道歉可以，但我不會說是我的錯'])); }   // v19.21：好勝、自尊心強的不太肯
@@ -1160,6 +1164,7 @@ function compAfter(o, ok, di){ { const h0 = H(); h0.streak = ok ? (h0.streak || 
 }
 function startTask(it){
   const h = H(), z = it.z >= 0 ? it.z : -1;
+  if (it.by !== 'hero' && (h.sta < 45 || h.stress > 70)) pushMark(h, `${h.sta < 45 ? '很累了' : '壓力很大'}，還是被排去「${it.n}」`);   // 硬撐 2（他自己想接的不算）
   it = prepComp(h, it);
   h.act = 'mission'; h.mission = { ...it }; tmMark(h.mission); h.mission.d0 = dk(); h.actDays = it.days; preRoll(h); h.zone = -1; h.target = null; h.fighting = false;
   endorseAsk(h, h.mission);   // v17.102：代言喊價
@@ -1456,12 +1461,14 @@ function dayEnd(){
   if (was === 'train') { gainExp(expNeed(h.lv) * .45 * WK_Y * 2); adj('stress', 4); }   // v21.28：訓練一週的經驗（暫定原本一個月的一半）
   if (was === 'side') { const g = Math.round(ri(40, 120) * (1 + h.lv / 8) * WK_Y * 2); h.wallet += g; adj('mood', 3); if (chance(.3)) ev('warn', '外快', `${h.name}自己接案賺了 ${g} 金，沒有經過你`); }
   // 倦怠：v21.30（開發者 12/11「過勞依照體力值決定」、依推薦）看這一週體力最低掉到多少，不再看連續工作幾週。數字暫定：
-  // 有工作的週：最低還有 50 以上 −3（排得剛好）、25～50 不動、25 以下 +4、這週累倒過 +8；壓力很高再 +3。休假那週 −9，其他沒工作的週 −5（照舊）
+  // 有工作的週：最低還有 75 以上 −3（排得剛好）、55～75 不動、55 以下 +4、這週累倒過 +8；壓力很高再 +3；這週硬撐過（pushMark）再 +6。休假那週 −9，其他沒工作的週 −5（照舊）
+  // v21.34：線從 50／25 收緊到 75／55（兩批快跑數據：硬排時約 8% 的週最低點在 55 以下，放著不管約 1%）
   const working = ['hunt', 'home', 'mission', 'train', 'side'].includes(was);
   h.workStreak = working ? (h.workStreak || 0) + 1 : 0;
   const b0 = h.burn || 0;
   const low = h.staMin != null ? Math.min(h.staMin, h.sta) : h.sta, fainted = !!h.wkFaint; h.staLow = fainted ? 0 : low; h.staMin = null; h.wkFaint = 0;   // staLow＝剛過完這一週的最低體力（談條件、出事原因那句也看它）
-  h.burn = clamp(b0 + (working ? (fainted ? 8 : low < 25 ? 4 : low < 50 ? 0 : -3) + (h.stress > 70 ? 3 : 0) : -(was === 'rest' ? 9 : 5)), 0, 100);
+  const pushed = h.wkPush ? 1 : 0; h.wkPush = 0; h.wkPushed = pushed;   // wkPushed＝剛過完這一週有沒有硬撐（後台記錄用）
+  h.burn = clamp(b0 + (working ? (fainted ? 8 : low < 55 ? 4 : low < 75 ? 0 : -3) + (h.stress > 70 ? 3 : 0) + pushed * BURN_PUSH : -(was === 'rest' ? 9 : 5)), 0, 100);
   if (b0 < 70 && h.burn >= 70) { ev('warn', '倦怠', `${h.name}開始對工作感到麻木`); if (!offline) say(pickS(['打怪、領錢、睡覺……這樣到底有什麼意義', '我好像什麼都提不起勁了'])); }
   // 一生的統計（結局的遺憾檢定用）
   h.st.days++; if (working) h.st.work++; h.st.moodSum += h.mood;
