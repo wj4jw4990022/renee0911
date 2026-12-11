@@ -51,8 +51,13 @@ async function syncClock(){
   try { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 3000);
     const r = await fetch(location.pathname + '?clk=' + Date.now(), { method:'HEAD', cache:'no-store', signal:ac.signal }); clearTimeout(tm);
     const d = r.headers.get('Date'), t = d && Date.parse(d); if (t) SRV_OFF = t + 500 - Date.now(); } catch (e) {} }
+const GAME_VER = '21.28';
+// v21.28（清單 8 存檔保護）：請瀏覽器不要自己清掉這個網站的資料；每隔 14 天（現實）提醒一次匯出備份
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
+function exportNag(){ try { const k = 'guyongzhe_expnag', t = +localStorage.getItem(k) || 0; if (!t) { localStorage.setItem(k, Date.now()); return; } if (Date.now() - t < 14 * 864e5 || !S || S.day < 6) return; localStorage.setItem(k, Date.now()); ev('', '存檔', '好一陣子沒備份了：到「設定 › 搬家 › 匯出」把存檔那串文字存起來，換手機、清瀏覽器都不怕'); } catch (e) {} }
+setTimeout(exportNag, 60000);
 function save(){
-  if (noSave) return; S.lastSave = tNow(); S.maxSeen = Math.max(S.maxSeen || 0, S.lastSave);
+  if (noSave) return; S.lastSave = tNow(); S.maxSeen = Math.max(S.maxSeen || 0, S.lastSave); S.sv = GAME_VER;   // v21.28（清單 8）：存檔記是哪一版存的
   const js = JSON.stringify(S);
   try { localStorage.setItem(SAVE_KEY, js); } catch (e) {}
   try { const bk = JSON.parse(localStorage.getItem(BK_KEY) || 'null'); if (!bk || S.day - (bk.day || 0) >= 12 || bk.gen !== S.gen) localStorage.setItem(BK_KEY, JSON.stringify({ day:S.day, gen:S.gen, at:Date.now(), js })); } catch (e) {}
