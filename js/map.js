@@ -2550,8 +2550,9 @@ function staRate(h, hr){ const a = h.act;
 function staTick(h, hr, dt){ let r = staRate(h, hr);
   if ((hr >= 21 || hr < 6) && r <= 0 && h.act !== 'dying' && !h.leg && !['dead', 'retired', 'left'].includes(h.act)) r -= 1;
   if (r) adj('sta', r * dt / DAY_SEC * 24);
+  if (h.staMin == null || h.sta < h.staMin) h.staMin = h.sta;   // v21.30（開發者 12/11「過勞依照體力值決定」）：記這一週體力最低掉到多少，週末結算倦怠用（dayEnd）
   if (h.sta <= 0 && r < 0 && h.faintDay !== S.day) staFaint(h); }
-function staFaint(h){ h.faintDay = S.day;
+function staFaint(h){ h.faintDay = S.day; h.wkFaint = 1;
   ev('warn', '累倒', `${h.name}撐不住，累倒了`); if (!offline) say(pickS(['……眼皮好重……先、先睡一下……', '不行了……腳不聽使喚……', '我只是……閉一下眼睛……']));
   if (h.mission) { h.mission.tired = 1; return; }   // 任務裡累倒：工作會出錯（跟白天打太累一樣）
   if (['hunt', 'train', 'side', 'idle', 'home'].includes(h.act)) { goHome(); setAct('rest'); } }   // 打怪、練功累倒：回家休息，今天的工作沒了

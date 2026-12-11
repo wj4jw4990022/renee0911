@@ -405,7 +405,7 @@ function hurtWhy(h){ try { const P = power(h), o = h.mission;
   if (o && o.D && P < o.D) return `（這件任務建議戰力 ${fmt(Math.round(o.D))}，${pron(h)}只有 ${fmt(Math.round(P))}）`;
   if (h.act === 'hunt' && h.zone >= 0 && typeof cellD === 'function') { const c = h.cell || 0, D = cellD(h.zone, c); if (P < D) return `（${CELL_N[h.zone][c]}建議戰力 ${fmt(Math.round(D))}，${pron(h)}只有 ${fmt(Math.round(P))}）`; }
   if (h.sta < 30) return `（${pron(h)}太累了還在硬撐）`; if (h.health < 50) return '（身體狀況不好，比較容易受傷）'; } catch (e) {} return ''; }
-const moodWhy = h => h.workStreak >= 3 ? `（${pron(h)}已經連續 ${h.workStreak} 週沒休息）` : h.burn > 80 ? `（${pron(h)}累過頭了，需要好好休息）` : h.mood < 25 ? `（心情只剩 ${Math.round(h.mood)}，最近不開心的事太多）` : '';
+const moodWhy = h => (h.staLow ?? 100) < 25 ? `（${pron(h)}這陣子體力一直很低，沒有好好休息）` : h.burn > 80 ? `（${pron(h)}累過頭了，需要好好休息）` : h.mood < 25 ? `（心情只剩 ${Math.round(h.mood)}，最近不開心的事太多）` : '';
 function injure(kind, why){ if (kind === 'heavy') setTimeout(() => keepEcho('hurt'), 4000); if (kind === 'heavy') { lifeShift(H(), 'health'); if (typeof bigQueue === 'function') bigQueue(1, { flags:[H().tac === -1 || (H().mission && H().mission.kind === 'ag') ? '你排的是危險的' : '是他自己衝的'] }); }
   const h = H(); const z0 = h.zone; h.dyingAg = 0;
   // v17.96：離線補跑也照算重傷（原本全變輕傷）
@@ -583,7 +583,7 @@ function humanEvent(){
   }
   // 過勞
   if (h.sta < 15 && (h.trait === 'brave' || h.trait === 'hot') && chance(.4)) {
-    ev('bad', '過勞', `${h.name}硬撐著出門，結果在路邊暈倒`);
+    ev('bad', '過勞', `${h.name}硬撐著出門，結果在路邊暈倒`); h.wkFaint = 1;
     h.health = clamp(h.health - 15, 0, 100); h.bedDays = 2; setAct('bed'); logLife('過勞暈倒');
     say('我只是……有點頭暈……');
     return go();
@@ -1116,7 +1116,7 @@ function reactTo(it){
   if (it.ag === 'trial') no += .2 + hx(h, 'E') * .2;
   no -= (h.trust - 50) / 150 + (hx(h, 'A') - .5) * .3;
   if (chance(clamp(no, 0, .9))) return h.trust < 40 || hx(h, 'A') < .35 ? 'refuse' : 'nego';
-  if ((h.workStreak >= 5 || h.burn > 60) && chance(.5)) return 'nego';
+  if (((h.staLow ?? 100) < 25 || h.burn > 60) && chance(.5)) return 'nego';
   if (hx(h, 'C') < .3 && chance(.15)) return 'skip';
   return 'go';
 }
@@ -1183,7 +1183,7 @@ function runQueue(){
     }
     if (r === 'nego') {
       setAct('rest');
-      ask('nego', `「${it.n}」……${h.sta < 25 || h.bedDays > 0 ? pickS(['我現在真的沒力氣', '我站著都快睡著了', '身體還沒恢復']) : h.workStreak >= 5 || h.burn > 60 ? pickS(['我已經連續做很久了', '我好幾天沒休息了', '再這樣下去我會爆掉']) : pickS(['這個我不太想做', '這個我有點抗拒', '說真的，我不喜歡這種工作', '我可以不要嗎'])}，${pickS(['能不能談一下？', '有沒有商量的餘地？', '條件能不能好一點？'])}`, ['多分你一點（三成）', '做完放你三週假', '照排，沒得商量'], {}, 2);
+      ask('nego', `「${it.n}」……${h.sta < 25 || h.bedDays > 0 ? pickS(['我現在真的沒力氣', '我站著都快睡著了', '身體還沒恢復']) : (h.staLow ?? 100) < 25 || h.burn > 60 ? pickS(['我最近體力一直很低', '我這陣子都沒有好好休息', '再這樣下去我會爆掉']) : pickS(['這個我不太想做', '這個我有點抗拒', '說真的，我不喜歡這種工作', '我可以不要嗎'])}，${pickS(['能不能談一下？', '有沒有商量的餘地？', '條件能不能好一點？'])}`, ['多分你一點（三成）', '做完放你三週假', '照排，沒得商量'], {}, 2);
       return true;
     }
     // 拒絕
@@ -1443,11 +1443,13 @@ function dayEnd(){
   if (was === 'rest' || was === 'bed' || was === 'slack' || was === 'strike') { adj('stress', -12); }
   if (was === 'train') { gainExp(expNeed(h.lv) * .45 * WK_Y * 2); adj('stress', 4); }   // v21.28：訓練一週的經驗（暫定原本一個月的一半）
   if (was === 'side') { const g = Math.round(ri(40, 120) * (1 + h.lv / 8) * WK_Y * 2); h.wallet += g; adj('mood', 3); if (chance(.3)) ev('warn', '外快', `${h.name}自己接案賺了 ${g} 金，沒有經過你`); }
-  // 倦怠：連續工作越久越累，休息才會降
+  // 倦怠：v21.30（開發者 12/11「過勞依照體力值決定」、依推薦）看這一週體力最低掉到多少，不再看連續工作幾週。數字暫定：
+  // 有工作的週：最低還有 50 以上 −3（排得剛好）、25～50 不動、25 以下 +4、這週累倒過 +8；壓力很高再 +3。休假那週 −9，其他沒工作的週 −5（照舊）
   const working = ['hunt', 'home', 'mission', 'train', 'side'].includes(was);
   h.workStreak = working ? (h.workStreak || 0) + 1 : 0;
   const b0 = h.burn || 0;
-  h.burn = clamp(b0 + (working ? (h.workStreak > 5 ? 4 : 1) + (h.stress > 70 ? 3 : 0) : -(was === 'rest' ? 9 : 5)), 0, 100);
+  const low = h.staMin != null ? Math.min(h.staMin, h.sta) : h.sta, fainted = !!h.wkFaint; h.staLow = fainted ? 0 : low; h.staMin = null; h.wkFaint = 0;   // staLow＝剛過完這一週的最低體力（談條件、出事原因那句也看它）
+  h.burn = clamp(b0 + (working ? (fainted ? 8 : low < 25 ? 4 : low < 50 ? 0 : -3) + (h.stress > 70 ? 3 : 0) : -(was === 'rest' ? 9 : 5)), 0, 100);
   if (b0 < 70 && h.burn >= 70) { ev('warn', '倦怠', `${h.name}開始對工作感到麻木`); if (!offline) say(pickS(['打怪、領錢、睡覺……這樣到底有什麼意義', '我好像什麼都提不起勁了'])); }
   // 一生的統計（結局的遺憾檢定用）
   h.st.days++; if (working) h.st.work++; h.st.moodSum += h.mood;
