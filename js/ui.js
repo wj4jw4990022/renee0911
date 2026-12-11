@@ -1082,14 +1082,11 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
     const yr = bs.filter(b => b.d > S.day - 12).reduce((a, b) => a + price(b.t), 0), [pg, bar] = pager('own', bs, 6);
     html += `<div class="ow1"><div><small>${pron(h)}的錢包</small><b>${gIC(fmt(h.wallet))}</b></div><div><small>這一年自己花了</small><b>${gIC(fmt(yr))}</b></div></div><div class="owh">${h.name}會自己出錢強化裝備、買藥水、看病、進修。花多少看${pron(h)}的人生目標（${GOALS[h.goal].n}）</div>`;
     html += bs.length ? `<div class="owl">${pg.map(b => { const [ic, tg] = kind(b), p = price(b.t); return `<div class="owr">${IC(ic, 2)}<span class="tg">${tg}</span><span class="nm">${esc(short(b.t))}</span>${p ? `<span class="pr">${gIC(fmt(p))}</span>` : ''}<span class="dt">${ym(b.d)}</span></div>`; }).join('')}</div>${bar}` : '<div class="card k">還沒有自己買過東西</div>'; }
-  if (lifeIs('mem')) {
-    const GOOD = ['saved', 'gift', 'wishOk', 'familyOk', 'backed'], BAD = ['forced', 'used', 'wishFail', 'familyNo', 'familyLate', 'betrayed'];
-    const ms = [...(h.mem || [])].reverse().map(m => [m, memText(m)]).filter(x => x[1]);
-    const grp = (keys, t, ic, cl, empty) => { const xs = ms.filter(([m]) => keys ? keys.includes(m.k) : !GOOD.includes(m.k) && !BAD.includes(m.k));   // v17.83 新版
-      return `<div class="mmh">${IC(ic, 2)}<b class="f16 ${cl}">${t}</b><b class="f16 mu">×${xs.length}</b></div>` + (xs.length ? `<div class="pb nwl">${xs.map(([m, t2]) => `<div><span class="f16">${esc(t2)}</span><small class="mu">${ym(m.d)}</small></div>`).join('')}</div>` : `<div class="f14 mu" style="margin:0 2px 6px">${empty}</div>`); };
-    const g = ms.filter(([m]) => GOOD.includes(m.k)).length, bd = ms.filter(([m]) => BAD.includes(m.k)).length;
-    html += `<div class="f14 mu" style="margin:2px 2px 4px">${h.name}記得的事會影響${pron(h)}怎麼看你${bd > g ? `<b class="co">，${pron(h)}對你有點心結</b>` : g > bd ? `<b class="cg">，${pron(h)}記得你對${pron(h)}的好</b>` : ''}</div>`;
-    html += grp(GOOD, '感激你的事', '信任', 'cg', '還沒有') + grp(BAD, '心裡的結', '壓力', 'cr', '還沒有，很好') + grp(null, '人生的記憶', '生平', 'cp', '還沒有特別的回憶');
+  if (lifeIs('mem')) {   // v21.26（草圖 草圖_回憶頁.png）：只列你和他之間的事；一件一張卡（年月、發生什麼、他當時說的話），一頁 4 張左右翻；只寫幾件、不顯示分數
+    if (typeof keepFill === 'function') keepFill(h);
+    const bs = [...(h.keep || [])].reverse(), g = bs.filter(b => b.s > 0).length, bd = bs.length - g, [pg, bar] = pager('bond', bs, 4);
+    html += `<div class="bdsum"><div><b class="cg">${g} 件</b><small>${pron(h)}感激的事</small></div><div><b class="cr">${bd} 件</b><small>${pron(h)}過不去的事</small></div></div>`;
+    html += bs.length ? pg.map(b => { const B = KEEP[b.k] || {}; return `<div class="bdc ${b.s > 0 ? 'gd' : 'bd'}"><small>${ym(b.d)}・${KEEP_C[B.c] || ''}</small><div>${esc((b.s > 0 ? B.g : B.b) || '')}</div>${b.q ? `<q>${esc(b.q)}</q>` : ''}${(b.e || []).map(e => `<i>${ym(e.d)}，${pron(h)}又說：${esc(e.q)}</i>`).join('')}</div>`; }).join('') + bar : `<div class="card k">還沒有。你替${pron(h)}做的決定、${pron(h)}對你說的心裡話，${pron(h)}會記在這裡</div>`;
   }
   if (lifeIs('album') && typeof albumView === 'function') html += albumView(h);   // v17.102
   if (lifeIs('ach') && typeof achView === 'function') html += achView(h);

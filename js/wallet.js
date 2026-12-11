@@ -94,18 +94,18 @@ function heroGear(h, spare){ if (h.gw && h.gw > S.day) return;   // 問過了，
 }
 QH.gearw = function(i, d){ const h = H(); h.gw = 0;
   if (i === 0) { if (S.gold < d.you) { if ((h.wallet || 0) >= d.w.p && gearDo(h, d.w, d.w.p, 0)) { adj('trust', -1); adj('mood', -3); say('……事務所也沒錢了啊。算了，我自己全出'); } else say('……事務所也沒錢了啊，那我再等等'); return; }   /* v21.26（錢-5 甲）：事務所沒錢、他錢夠 → 唸一句自己全出 */ if (gearDo(h, d.w, Math.min(d.his, h.wallet || 0), d.you)) { adj('trust', 1); say(pickS(['謝謝老闆！', '有你出一點，我輕鬆多了'])); } }
-  else if (i === 1) { if ((h.wallet || 0) >= d.w.p && gearDo(h, d.w, d.w.p, 0)) { adj('mood', -3); say('……好吧，我自己出'); } else { adj('mood', -5); say('那我先不換了'); } }
+  else if (i === 1) { if ((h.wallet || 0) >= d.w.p && gearDo(h, d.w, d.w.p, 0)) { adj('mood', -3); say('……好吧，我自己出'); keep('gear', 0); } else { adj('mood', -5); say('那我先不換了'); } }
   else if (i === 2) { adj('mood', -3); say('好吧，先不換'); }
   else if ((h.wallet || 0) >= d.w.p) gearDo(h, d.w, d.w.p, 0);   // 你沒回：錢夠就自己全出
 };
 QH.gearw2 = function(i, d){ const h = H(); h.gw = 0; const p = d.w.p;
-  if (i === 0) { if (S.gold < p) { say('事務所也沒錢……那我再存存看'); return; } if (gearDo(h, d.w, 0, p)) { adj('trust', 3); adj('mood', 4); say(pickS(['老闆你最好了！', '我會好好用的！'])); } }
+  if (i === 0) { if (S.gold < p) { say('事務所也沒錢……那我再存存看'); return; } if (gearDo(h, d.w, 0, p)) { adj('trust', 3); adj('mood', 4); say(pickS(['老闆你最好了！', '我會好好用的！'])); keep('gear', 1); } }
   else if (i === 1) { if (S.gold < p) { say('事務所也沒錢……那我再存存看'); return; } if (gearDo(h, d.w, 0, p)) { const debt = Math.round(p * GEAR_HIS); h.payback = (h.payback || 0) + debt; adj('trust', 1); say(`好，我之後從報酬慢慢還你 ${fmt(debt)}`); } }
   else if (i === 2) { adj('mood', -3); say('嗯……我再存一陣子'); }
 };
 QH.rentHelp = function(i, d){ const h = H();
-  if (i === 0) { if (S.gold < d.p) { say('事務所也沒錢了啊……沒關係'); return; } S.gold -= d.p; finAdd('other', -d.p); h.home = d.from; adj('trust', 3); adj('mood', 5); say('謝謝老闆……下個月我會付得出來的'); }
-  else if (i === 2) { adj('mood', -2); }
+  if (i === 0) { if (S.gold < d.p) { say('事務所也沒錢了啊……沒關係'); return; } S.gold -= d.p; finAdd('other', -d.p); h.home = d.from; adj('trust', 3); adj('mood', 5); say('謝謝老闆……下個月我會付得出來的'); keep('rent', 1); }
+  else if (i === 2) { adj('mood', -2); keep('rent', 0); }
 };
 // 你叫他換（鐵匠頁你按的）：他出三成；小氣、愛存錢或沒錢的不出（錢-3-2 甲）
 function heroPart(total){ const h = H(); if (!h || !total) return 0; const sh = Math.round(total * GEAR_YOU);

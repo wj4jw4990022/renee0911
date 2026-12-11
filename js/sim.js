@@ -62,7 +62,39 @@ function affAdd(id, v){ const n = npc(id); if (!n || !n.alive) return; const b =
   n.aff = clamp(n.aff + v, 0, H().record && v > 0 ? Math.max(b, 60) : 100);
   if (b < 50 && n.aff >= 50 && n.role !== 'rival') wishHook('friend');
   if (b < 50 && n.aff >= 50 && n.role !== 'rival' && n.id !== H().partner) { ev('good', '朋友', `${H().name}和${n.title}${n.name}成了好朋友`); logLife(`和${n.name}成為好朋友`); } }
-function remember(k, o = {}){ const h = H(); h.mem.push({ k, d:S.day, ...o }); if (h.mem.length > 30) h.mem.shift(); }
+function remember(k, o = {}){ const h = H(); h.mem.push({ k, d:S.day, ...o }); if (h.mem.length > 30) h.mem.shift(); if (KEEP_M[k]) keep(KEEP_M[k][0], KEEP_M[k][1]); }
+// ================= v21.26：勇者記得你（開發者 12/11；清單 docs/勇者經紀人_勇者記得你_清單草稿.md） =================
+// 只記「你和他之間的事」，一件一輩子記一次、不會自己變淡；c＝6 類（結局主題用），g＝他感激的寫法，b＝他過不去的寫法
+const KEEP_C = { life:'救命', money:'錢', fam:'家人', heart:'心裡話', back:'挺他', free:'放手' };
+const KEEP = {
+  dying:  { c:'life',  g:'他倒下快死了，你花大錢請神官救他', b:'他倒下快死了，你沒有出錢救他' },
+  plague: { c:'life',  g:'他染上流行病，你買藥給他', b:'他染上流行病，你沒有買藥' },
+  forced: { c:'life',  b:'他說太危險，你還是叫他去，結果受了重傷' },
+  rent:   { c:'money', g:'他付不出房租，你幫他付了', b:'他付不出房租，你叫他省一點用' },
+  debt:   { c:'money', g:'他欠了賭債，你幫他還清', b:'他欠了賭債，你叫他自己想辦法' },
+  gear:   { c:'money', g:'他想換裝備，你整套出錢', b:'他想換裝備，你叫他自己出' },
+  cut:    { c:'money', g:'他來談抽成，你答應了', b:'他來談抽成，你拿合約壓他' },
+  priv:   { c:'money', g:'他私下賺了點錢，你讓他全部留著', b:'他私下賺了點錢，你抽走一半' },
+  mom:    { c:'fam',   g:'他家人病危，你讓他馬上回家', b:'他家人病危，你沒讓他馬上回家' },
+  draft:  { c:'fam',   g:'王國要徵召他，你替他擋下來', b:'王國要徵召他，你讓他去了' },
+  dream:  { c:'heart', g:'他說出真正想要的人生，你聽他說完了' },
+  promise:{ c:'heart', g:'你答應他的事，做到了', b:'你答應他的事，沒有做到' },
+  wish:   { c:'heart', g:'他的心願，你幫他實現了', b:'他說過的心願，你沒放在心上' },
+  scandal:{ c:'back',  g:'醜聞的時候，你站在他那邊', b:'醜聞的時候，你公開跟他切割' },
+  hop:    { c:'back',  g:'別家來挖角，你好好開條件留他' },
+  self:   { c:'free',  g:'他自己接了案子，你讓他做主', b:'他自己接了案子，你叫他取消' },
+  nego:   { c:'free',  g:'他不想接的案子，你答應做完放他假', b:'他不想接的案子，你硬要他去' },
+  love:   { c:'free',  g:'他想告白，你叫他去', b:'他想告白，你叫他專心工作' },
+  retire: { c:'free',  g:'他說想退休，你好好送他', b:'他說想退休，你說他合約還沒到' },
+};
+const KEEP_M = { saved:['dying', 1], forced:['forced', 0], familyOk:['mom', 1], familyNo:['mom', 0], familyLate:['mom', 0], reveal:['dream', 1], promiseKept:['promise', 1], promiseBroken:['promise', 0], wishOk:['wish', 1], wishFail:['wish', 0], backed:['scandal', 1], betrayed:['scandal', 0], stayed:['hop', 1] };
+let KEEP_P = null, SAY_L = null, KEEP_CLR = 0;
+const keepSync = () => { if (KEEP_CLR) return; KEEP_CLR = 1; Promise.resolve().then(() => { KEEP_P = null; SAY_L = null; KEEP_CLR = 0; }); };   // 同一次選擇裡他說的那句話＝卡片上的話
+function keepSay(t){ if (KEEP_P && !KEEP_P.q) KEEP_P.q = String(t).slice(0, 40); SAY_L = t; keepSync(); }
+function keep(k, good, d){ try { const h = H(), B = KEEP[k]; if (!h || !B || !(good ? B.g : B.b)) return; h.keep = h.keep || []; if (h.keep.some(x => x.k === k)) return;
+  const e = { k, s:good ? 1 : -1, d:d != null ? d : S.day, q:d == null && SAY_L ? String(SAY_L).slice(0, 40) : '' }; h.keep.push(e); if (d != null) return;
+  KEEP_P = e; keepSync(); if (!offline && typeof toast === 'function') setTimeout(() => toast('◆ 他會記得這件事'), 50); } catch (e) {} }
+function keepFill(h){ if (!h || h.keepF) return; h.keepF = 1; (h.mem || []).forEach(m => { const x = KEEP_M[m.k]; if (x) keep(x[0], x[1], m.d); }); }   // 舊存檔：把以前記得的事補進來（沒有當時的話）
 const ratio = (h, D) => power(h) / D;
 function danger(r){ return r >= 1.3 ? { k:'g', n:'安全', i:0 } : r >= .85 ? { k:'o', n:'有風險', i:1 } : { k:'r', n:'九死一生', i:2 }; }
 const expNeed = lv => Math.round(15 * Math.pow(lv, 1.7) * (lv <= 8 ? 1 : Math.max(.45, 1 - (lv - 8) * .05)));   // v21.22（節-2 甲）：Lv9 以後要的經驗慢慢變少，Lv19 起少一半多
@@ -88,7 +120,7 @@ function addMsg(kind, text, tag){
 let SAYQ = null;   // v17.9：結算時先收起來，晚上才說
 let TALKN = 0;   // v20.85（開發者 12/8「自言自語依建議拿掉」）：在對話裡（回答問題、你找他、大事）說的話才寫進訊息列；其他自言自語只冒泡泡
 const talkNow = () => { if (TALKN > 0) return true; try { return !!(DR && DR.id); } catch (e) { return false; } };
-const say = text => { text = typeof heroSay === 'function' ? heroSay(text) : text;   // v20.91：照他的說話風格換說法（js/voice_hero2.js）
+const say = text => { text = typeof heroSay === 'function' ? heroSay(text) : text; keepSay(text);   // v20.91：照他的說話風格換說法（js/voice_hero2.js）
   if (SAYQ) { SAYQ.push(text); return; } if (S) { S.recentL = S.recentL || []; S.recentL.push(text); if (S.recentL.length > 90) S.recentL.shift(); } if (talkNow()) addMsg('hero', text); bubble(text); };   // v17.110：長句在泡泡裡換兩行（map.js drawBubble）
 const sys = text => addMsg('sys', text);
 const ev = (kind, tag, text) => { addMsg('ev ' + kind, text, tag); epFromEv(tag, text); if (kind === 'good' && S && H()) H().goodDay = S.day; if (typeof lifeEv === 'function') try { lifeEv(kind, tag, text); } catch (e) {} };   // v17.101：goodDay＝最近一次好事（互動看時機用）
@@ -405,7 +437,7 @@ function dyingChoose(k){
   clearInterval(dyingTimer); $('dying').classList.remove('on');
   const h = H(); S.paused = false;
   if (k === 1) { S.gold -= S.gold < healCost() && dyingSafe() ? Math.max(0, S.gold) : healCost(); adj('trust', 15); logLife('經紀人花大錢請神官救回一命'); remember('saved'); h.act = 'idle'; injure('heavy', h.dyingWhy); say('……你把我救回來了？謝謝你，老闆'); }
-  else if (k === 2 && chance(.3 + friendsN() * .08 + (hasP(h, 'social') ? .15 : 0) + ch(h, 'luck'))) { logLife('被路過的冒險者救回一命'); h.act = 'idle'; injure('heavy', h.dyingWhy); ev('good', '奇蹟', '一隊路過的冒險者聽到呼救，把' + h.name + '救了回來'); }
+  else if (k === 2 && chance(.3 + friendsN() * .08 + (hasP(h, 'social') ? .15 : 0) + ch(h, 'luck'))) { keep('dying', 0); logLife('被路過的冒險者救回一命'); h.act = 'idle'; injure('heavy', h.dyingWhy); ev('good', '奇蹟', '一隊路過的冒險者聽到呼救，把' + h.name + '救了回來'); }
   else { const p = h.partner && npc(h.partner); die(k === 3 ? `${h.dyingWhy}，在經紀人的陪伴下離世` : `${h.dyingWhy}，沒有等到救援`, 'dead'); }
   renderAll();
 }
@@ -581,7 +613,7 @@ const QH = {
     S.gold += d.pay; finAdd('other', 0); S.contract = { who:d.who, need:d.need, done:0, pen:d.pay * 2, until:S.day + 12 }; ev('good', '簽約', `和${d.who}簽下一年代言合約，先拿到 ${fmt(d.pay)} 金`);
     if (hx(h, 'X') < .4 || dw(h, 'independence')) { adj('mood', -8); adj('trust', -3); say(pickS(['又要上台……老闆你真的很會接', '我可以不要上鏡頭嗎……'])); } else say(pickS(['代言？聽起來很好玩！', '我會上鏡頭的！'])); },
   draft2(i){ const h = H();
-    if (i === 1 && hasU('draftPass') && S.draftPassY !== Math.floor(S.day / 12)) { S.draftPassY = Math.floor(S.day / 12); adj('trust', 8); S.draftNext = S.day + ri(36, 48); ev('good', '首席特權', '以王國首席經紀的身分婉拒了徵召，王國沒有追究'); say('……謝謝你保護我'); return; }
+    if (i === 1 && hasU('draftPass') && S.draftPassY !== Math.floor(S.day / 12)) { S.draftPassY = Math.floor(S.day / 12); adj('trust', 8); S.draftNext = S.day + ri(36, 48); ev('good', '首席特權', '以王國首席經紀的身分婉拒了徵召，王國沒有追究'); say('……謝謝你保護我'); keep('draft', 1); return; }
     if (i === 1) { addFame(-80); repAdd(3, '抗命拒絕王國徵召'); adj('trust', 8); S.draftNext = S.day + ri(18, 24); ev('bad', '抗命', '你的事務所拒絕了王國的定期徵召，王國記下了這筆帳（名聲 -80，下次徵召會更快來）'); say('……謝謝你保護我'); return; }
     S.queue.unshift({ id:Date.now(), kind:'ag', ag:'border', n:'王國定期徵召：駐守邊境', days:3, ...(([z, c]) => ({ z, cell:c, D:Math.round(cellD(z, c) * rand(.95, 1.15)) }))(deepSafe(h)), fame:30, gold:0, share:0, until:S.day + 3, agreed:1 });
     S.qKey = S.queue.map(x => x.id).join(','); say(pickS(['……知道了，我會活著回來', '國家的命令，沒辦法']));
@@ -639,15 +671,17 @@ const QH = {
     else if (i === 2 || i < 0) { if (hx(h, 'A') > .6 && !heeds()) { affAdd(n.id, 6); say('……我還是偷偷去看了一下'); } else affAdd(n.id, -3); }
     else sys('錢不夠'); },
   draft(i, d){ const h = H();
-    if (i === 1 && S.gold >= d.fine) { S.gold -= d.fine; adj('trust', 5); say('謝謝老闆……我欠你一次'); return; }
-    if (i === 2 && hasU('draftPass') && S.draftPassY !== Math.floor(S.day / 12)) { S.draftPassY = Math.floor(S.day / 12); adj('trust', 8); ev('good', '首席特權', '以王國首席經紀的身分婉拒了徵召，王國沒有追究'); say('……謝謝你保護我'); return; }
-    if (i === 2) { addFame(-60); repAdd(4, '拒絕徵召，保護勇者'); adj('trust', 8); ev('bad', '抗命', '你的事務所拒絕王國徵召，王國對你們很不滿（名聲 -60）'); say('……謝謝你保護我'); return; }
+    if (i === 1 && S.gold >= d.fine) { S.gold -= d.fine; adj('trust', 5); say('謝謝老闆……我欠你一次'); keep('draft', 1); return; }
+    if (i === 2 && hasU('draftPass') && S.draftPassY !== Math.floor(S.day / 12)) { S.draftPassY = Math.floor(S.day / 12); adj('trust', 8); ev('good', '首席特權', '以王國首席經紀的身分婉拒了徵召，王國沒有追究'); say('……謝謝你保護我'); keep('draft', 1); return; }
+    if (i === 2) { addFame(-60); repAdd(4, '拒絕徵召，保護勇者'); adj('trust', 8); ev('bad', '抗命', '你的事務所拒絕王國徵召，王國對你們很不滿（名聲 -60）'); say('……謝謝你保護我'); keep('draft', 1); return; }
+    if (i === 0) keep('draft', 0);
     if (i === 1) sys('罰金不夠，只能讓他去了');
     S.queue.unshift({ id:Date.now(), kind:'ag', ag:'border', n:'王國徵召：駐守邊境', days:3, ...(([z, c]) => ({ z, cell:c, D:Math.round(cellD(z, c) * rand(.95, 1.15)) }))(deepSafe(h)), fame:30, gold:0, share:0, until:S.day + 3, agreed:1 });
     S.qKey = S.queue.map(x => x.id).join(','); say(pickS(['……知道了，我會活著回來', '國家的命令，沒辦法']));
     if (dw(h, 'independence')) adj('mood', -8); },
   plague(i, d){ const h = H();
-    if (i === 0 && S.gold >= d.cost) { S.gold -= d.cost; h.health = clamp(h.health + 40, 0, 100); h.bedDays = 0; adj('trust', 6); say('喝了藥，好多了。謝謝老闆'); return; }
+    if (i === 0 && S.gold >= d.cost) { S.gold -= d.cost; h.health = clamp(h.health + 40, 0, 100); h.bedDays = 0; adj('trust', 6); say('喝了藥，好多了。謝謝老闆'); keep('plague', 1); return; }
+    if (i === 1) keep('plague', 0);
     if (chance(.35)) { h.health = clamp(h.health - 20, 0, 100); h.bedDays = Math.max(h.bedDays, 3); ev('bad', '病情惡化', `${h.name}的病情惡化了`); say('好難受……'); if (h.health <= 0) die('在流行病中病逝', 'dead'); } },
   lawsuit(i, d){
     if (i === 0) { S.gold -= d.c; ev('warn', '和解', `你賠了 ${fmt(d.c)} 金和解`); return; }
@@ -659,18 +693,18 @@ const QH = {
     adj('trust', -20); adj('mood', -20); h.st.forced += 15; remember('familyNo');
     if (chance(.5)) { ev('bad', '遺憾', `${h.name}的家人過世了，${pron(h)}沒能回去`); logLife('家人過世時，被經紀人留下來工作'); say('……我永遠不會原諒你'); adj('trust', -15); } else say('……好。我留下來'); },   // v20.99（12/8 試跑）：原本「……知道了」被換成被罵時的話
   selfTask(i, d){ const h = H(), it = S.queue.find(x => x.id === d.id); if (!it) return;
-    if (i !== 1) { it.agreed = 1; h.st.self += 2; if (i >= 0) adj('trust', i === 2 ? 3 : 2); if (i >= 0) say(i === 2 ? L('trusted') : L('thanks')); return; }
+    if (i !== 1) { it.agreed = 1; h.st.self += 2; if (i >= 0) adj('trust', i === 2 ? 3 : 2); if (i >= 0) say(i === 2 ? L('trusted') : L('thanks')); if (i === 2) keep('self', 1); return; }
     const insist = !heeds() || (dw(h, 'independence') > .6 && chance(.5));
     if (insist) { it.agreed = 1; h.st.self += 3; adj('trust', -6); say('對不起，這次我想自己決定'); return; }
     S.queue = S.queue.filter(x => x !== it); if (it.kind === 'ag' && S.day < it.until) S.agTasks.push(it); else if (it.kind === 'offer') S.offers.push(it);
-    h.st.forced += 2; adj('mood', -5 - (S.autonomy === 'mine' ? 3 : 0)); if (dw(h, 'independence')) adj('trust', -4); say('……好吧'); },
+    h.st.forced += 2; adj('mood', -5 - (S.autonomy === 'mine' ? 3 : 0)); if (dw(h, 'independence')) adj('trust', -4); say('……好吧'); keep('self', 0); },
   nego(i){ const h = H(), it = S.queue[0]; if (!it || it.kind === 'rest') return;
     if (i === 0) { if (it.kind === 'ag') it.share = Math.max(it.share || .1, .3); else S.cut = Math.max(10, S.cut - 5); S.cutNext = null; it.agreed = 1; adj('trust', 3); say(pickS(['好，那就這樣', '成交！', '這還差不多', '好吧，看在錢的份上', '你都這樣說了，我就去吧', '三成？好，我認真做', '有誠意，我收下了', '早說嘛', '好啦好啦，我去'])); }
-    else if (i === 1) { it.agreed = 1; S.queue.splice(1, 0, ...[1, 2, 3].map(j => ({ id:Date.now() + j, kind:'rest', n:'休息', days:1 }))); adj('trust', 4); repAdd(1, '談判時答應讓勇者休假'); S.qKey = S.queue.map(x => x.id).join(','); say('說好了喔，做完要放假'); }
+    else if (i === 1) { it.agreed = 1; S.queue.splice(1, 0, ...[1, 2, 3].map(j => ({ id:Date.now() + j, kind:'rest', n:'休息', days:1 }))); adj('trust', 4); repAdd(1, '談判時答應讓勇者休假'); S.qKey = S.queue.map(x => x.id).join(','); say('說好了喔，做完要放假'); keep('nego', 1); }
     else if (i === 2) { adj('trust', -10); adj('stress', 8); h.st.forced += 3;
       if (h.trust < 25 || chance(h.burn > 80 ? .3 : .05)) { S.queue.shift(); if (it.kind === 'ag') S.agTasks.push(it); say('那我不做了。你自己去');
         if (h.burn > 80 && h.trust < 35) { h.goneDays = ri(2, 5); setAct('gone'); h.alpha = 0; repAdd(-6, '勇者受不了而出走'); ev('bad', '出走', `${h.name}受不了被一直壓榨，離開了村子`); } }
-      else { it.agreed = 1; remember('used', { n:it.n }); say(pickS(['……知道了', '你眼裡只有事務所吧'])); } }
+      else { it.agreed = 1; remember('used', { n:it.n }); say(pickS(['……知道了', '你眼裡只有事務所吧'])); keep('nego', 0); } }
     else adj('mood', -3); },
   scandal(i, d){ const h = H(), att = d.att || 'sorry';   // v17.77：他的態度（慚愧／喊冤／不在乎）影響後果；被誣陷的話之後會真相大白
     if (i === 0 && (hasT(h, 'proud') || hx(h, 'X') >= .75) && att !== 'sorry' && !heeds()) { addFame(Math.round(d.hit * .15)); adj('trust', -4); adj('stress', 6); say(pickS(['要我低頭？……我不要', '我去了，可是我一句對不起都說不出口', '道歉可以，但我不會說是我的錯'])); }   // v19.21：好勝、自尊心強的不太肯
@@ -698,8 +732,8 @@ const QH = {
     if (i === 1) { S.gold += 1500; S.loan = (S.loan || 0) + 2200; ev('warn', '借貸', '你借了高利貸 1,500 金，之後每天要還 60 金，共 2,200 金'); }
     if (i === 2) { ev('bad', '收購', '你的事務所被銀月經紀社收購了。招牌拆下，一切從頭開始'); S.rivals[1].fame += S.fame * .5; S.fame = 0; S.agDone = 0; Object.keys(S.office).forEach(k => { S.office[k] = 0; }); S.gold = 800; S.loan = 0; S.rep = 50; S.cut = 35; S.queue = []; adj('trust', -15); logLife('經紀人的事務所被收購'); say('……被收購了？那我以後怎麼辦'); } },
   hop(i){ const h = H();
-    if (i === 0) { S.cut = 20; adj('trust', 10); S.cutNext = null; say('好，那我留下來'); }
-    else if (i === 1 && S.gold >= 500) { S.gold -= 500; adj('trust', 8); gainExp(expNeed(h.lv) * .3); say('謝謝老闆，我會好好進修'); }
+    if (i === 0) { S.cut = 20; adj('trust', 10); S.cutNext = null; say('好，那我留下來'); keep('hop', 1); }
+    else if (i === 1 && S.gold >= 500) { S.gold -= 500; adj('trust', 8); gainExp(expNeed(h.lv) * .3); say('謝謝老闆，我會好好進修'); keep('hop', 1); }
     else if (chance(.45)) { S.rivals[1].fame += 50; die('被銀月經紀社挖角，跳槽了', 'left'); }
     else { adj('trust', -10); say('……好吧，我再想想'); } },
   parents(i, d){ const h = H(); let c = i;
@@ -755,9 +789,9 @@ const QH = {
       if (h.trait === 'loyal') adj('trust', -10); adj('stress', 8); } },
   love(i, d){ const h = H(), n = npc(d.id); if (!n || !n.alive) return;
     if (n.mate) { const m = npc(n.mate); adj('mood', -10); say(`……原來${n.name}已經在跟${m ? m.name : '別人'}交往了`); return; }
-    if (i === 1 && heeds()) { adj('mood', -12); adj('trust', -4); affAdd(n.id, -10); say('……知道了'); return; }
+    if (i === 1 && heeds()) { adj('mood', -12); adj('trust', -4); affAdd(n.id, -10); say('……知道了'); keep('love', 0); return; }
     if (i === 1) say('對不起，這件事我想自己決定');
-    if (chance(n.aff / 100 + .1)) { h.partner = n.id; h.together = S.day; wishHook('partner'); adj('mood', 25); adj('stress', -10); remember('love', { n:n.name }); ev('good', '戀愛', `${h.name}和${n.title}${n.name}在一起了`); logLife(`和${n.name}在一起`); say('成功了！！' + n.name + '答應了！'); }
+    if (chance(n.aff / 100 + .1)) { h.partner = n.id; h.together = S.day; wishHook('partner'); adj('mood', 25); adj('stress', -10); remember('love', { n:n.name }); ev('good', '戀愛', `${h.name}和${n.title}${n.name}在一起了`); logLife(`和${n.name}在一起`); say('成功了！！' + n.name + '答應了！'); if (i === 0) keep('love', 1); }
     else { adj('mood', -20); affAdd(n.id, -15); ev('warn', '失戀', `${n.name}拒絕了${h.name}的告白`); say('……被拒絕了。今晚讓我一個人靜一靜'); } },
   propose(i, d){ const h = H(), n = npc(d.id); if (!n || !n.alive) return;
     const wed = () => wedding(n);
@@ -766,23 +800,23 @@ const QH = {
     else { adj('mood', -10); adj('trust', -5); h.together = S.day; say(i === 2 ? '我的錢不夠啦……那再等等吧' : '……好吧，再等等'); } },
 
   cut(i, d){ const h = H();
-    if (i === 0) { S.cut = d.want; S.cutNext = null; adj('trust', 15); adj('mood', 8); say('謝啦老闆，明天我就出門！'); }
+    if (i === 0) { S.cut = d.want; S.cutNext = null; adj('trust', 15); adj('mood', 8); say('謝啦老闆，明天我就出門！'); keep('cut', 1); }
     else if (i === 1) { if (chance(.55)) { S.cut -= 5; adj('trust', 5); S.cutNext = null; say('……好吧，成交'); } else { adj('trust', -8); h.strikeDays = 1; say('那我再休一個月，你自己想清楚'); } }
-    else { adj('trust', -15); adj('stress', 10); h.strikeDays = ri(1, 2); say(pickS(['好，那我就不出門', '合約、合約，你眼裡只有錢']));
+    else { adj('trust', -15); adj('stress', 10); h.strikeDays = ri(1, 2); say(pickS(['好，那我就不出門', '合約、合約，你眼裡只有錢'])); keep('cut', 0);
            if (h.trust < 15 && chance(.4)) { ev('bad', '解約', `${h.name}把合約撕了`); die('和經紀人鬧翻，撕毀合約離開', 'left'); } } },
   gone(i){ const h = H(); if (i === 0) { h.letter = 1; adj('trust', 8); sys('你寫了一封長長的信'); } else if (i === 1) { if (S.gold >= 300) { S.gold -= 300; h.search = 1; sys('你派人四處打聽'); } else sys('錢不夠，派不了人'); } },
-  debt(i){ const h = H(); if (i === 0) { if (S.gold >= h.debt) { S.gold -= h.debt; adj('trust', 12); say('……我不會再賭了，真的'); } else { sys('你的錢也不夠'); adj('stress', 15); } }
-    else if (i === 1 || i < 0) { adj('stress', 20); adj('mood', -10); adj('trust', -6); if (chance(.4)) { injure('light', '被賭場的人教訓'); } }
+  debt(i){ const h = H(); if (i === 0) { if (S.gold >= h.debt) { S.gold -= h.debt; adj('trust', 12); say('……我不會再賭了，真的'); keep('debt', 1); } else { sys('你的錢也不夠'); adj('stress', 15); } }
+    else if (i === 1 || i < 0) { if (i === 1) keep('debt', 0); adj('stress', 20); adj('mood', -10); adj('trust', -6); if (chance(.4)) { injure('light', '被賭場的人教訓'); } }
     else { S.gold -= h.debt; h.payback = h.debt; adj('trust', 3); say('好……我會努力賺回來'); } h.debt = 0; },
-  priv(i, d){ if (i === 0) adj('trust', 6); else if (i === 1) adj('trust', 1); else { const f = Math.round(d.g / 2); H().wallet -= f; S.gold += f; adj('trust', -12); adj('mood', -10); say('……知道了'); } },
+  priv(i, d){ if (i === 0) { adj('trust', 6); keep('priv', 1); } else if (i === 1) adj('trust', 1); else { const f = Math.round(d.g / 2); H().wallet -= f; S.gold += f; adj('trust', -12); adj('mood', -10); say('……知道了'); if (i === 2) keep('priv', 0); } },
   job(i){ const h = H(); const bs = BRANCHES_OF(h.cls);   // v18：Lv15 選分支（2～3 條），Lv30／45 再往上轉
     if (!h.job) { const own = i >= 0 && i < bs.length; h.br = own ? bs[i] : autoBranch(h); if (own) adj('trust', 4); }
     h.job++; adj('mood', 20);
     ev('good', '轉職', `${h.name}成為「${jobName(h)}」`); logLife(`轉職成為${jobName(h)}`); say('從今天開始，我是' + jobName(h) + '了！'); },
   retire(i){ const h = H();
-    if (i === 0) { say('謝謝你，老闆。這些年……真的很開心。'); die(`在 ${Math.floor(h.age)} 歲那年安穩退休，留在村裡當教練`, 'retired'); }
+    if (i === 0) { say('謝謝你，老闆。這些年……真的很開心。'); keep('retire', 1); die(`在 ${Math.floor(h.age)} 歲那年安穩退休，留在村裡當教練`, 'retired'); }
     else if (i === 1) { adj('trust', -8); adj('stress', 10); h.retireAsk = S.day + 12; say(L('retireDeny')); }
-    else { adj('trust', -20); adj('stress', 20); adj('mood', -15); h.retireAsk = S.day + 8; say('你根本不在乎我的身體'); } },
+    else { adj('trust', -20); adj('stress', 20); adj('mood', -15); h.retireAsk = S.day + 8; say('你根本不在乎我的身體'); if (i === 2) keep('retire', 0); } },
   wishFail(){},
   hello(i){ if (i === 0) { adj('trust', 5); adj('mood', 5); } else if (i === 2) adj('trust', -5); },
 };
