@@ -214,7 +214,7 @@ const LZ = {
   guild: { n:'去公會交流',   g:['guild', 0], txt:() => '在公會和冒險者聊天' },
   stars: { n:'看星星',       g:['pond', 0],  txt:() => '躺在草地上看星星' },
   arm:   { n:'比腕力',       g:['tavern', 1], txt:() => '在酒館比腕力' },
-  boss:  { n:'和老闆出去',   g:['tavern', 1], txt:z => z.meal ? '和老闆一起吃飯' : '和老闆喝一杯' },
+  boss:  { n:'和老闆出去',   g:['tavern', 1], txt:z => ({ meal:'和老闆一起吃飯', walk:'和老闆一起散步', party:'在酒館開慶功宴' })[z.dk || (z.meal ? 'meal' : '')] || '和老闆喝一杯' },
 };
 const LZ_OFF = {};
 const LZ_SAY = { chat:['今天跟朋友聊了好多', '工作完聊個天真放鬆'], date:['今晚約會！', '嘿嘿，今天約好了'], drink:['今天想自己喝一杯', '來一杯就回家'], tchat:['酒館今天好熱鬧'],
@@ -228,7 +228,7 @@ function lzFree(h){ const hr = hourOf();
   if (h.act === 'mission' && h.mission) { const o = h.mission, k = mKind(o); if (!k || o.ug) return false;
     return k === 'slot' ? mPhase(h) === 'free' && hr >= mWin(o)[1] : mPhase(h) === 'home'; }
   return ['idle', 'home', 'rest'].includes(h.act) && hr >= 17.5; }
-const lzBoss = h => h.lastDrink === dk() ? { meal:0 } : h.lastMeal === dk() ? { meal:1 } : null;
+const lzBoss = h => h.date && h.date.day === dk() && !S.agOut ? { meal:h.date.k === 'meal' ? 1 : 0, dk:h.date.k } : null;   // v21.39：約好的那晚（你出門沒回來就去不成）
 // 照個性、心情、錢包挑一件
 function lzPick(h){
   const X = hx(h, 'X'), O = hx(h, 'O'), C = hx(h, 'C'), w = h.wallet || 0, ok = n => n && n.alive && !n.dark && !['rival', 'rival2'].includes(n.role) && !((n.sick || 0) > S.day);
@@ -250,11 +250,12 @@ function lzPick(h){
 }
 // 每一格：挑活動、22:00 結算、隔天早上加減體力
 function lzTick(h, hr){
+  if (h.date && typeof dateCheck === 'function') dateCheck(h, hr);   // v21.39：約好了卻沒去成
   if (h.lzNext && h.lzNext.day < dk() && hr >= 6.5) { adj('sta', h.lzNext.v); h.lzNext = null; }
   if (S.lz && S.lz.day !== dk()) S.lz = null;
   if (!S.lz) { if (!lzFree(h)) return; const dm = h.act === 'mission' && h.mission && nightJob(h.mission); if (dm && hr >= 17.5) return;   // v18.7：白天模式太晚就不另外找事
     if (typeof lifeLzHook === 'function' && lifeLzHook(h)) return; const b = lzBoss(h);   // v17.102：收工時問一件小事
-    S.lz = b ? { day:dk(), k:'boss', meal:b.meal } : { day:dk(), ...((typeof lzForce === 'function' && lzForce(h)) || lzPick(h)) };
+    S.lz = b ? { day:dk(), k:'boss', meal:b.meal, dk:b.dk } : { day:dk(), ...((typeof lzForce === 'function' && lzForce(h)) || lzPick(h)) };
     if (dm) { S.lz.dm = 1; if (h.lzAm && h.lzAm.day === dk()) { S.lz.half = 1; if (S.lz.k === h.lzAm.k && S.lz.k !== 'boss') Object.assign(S.lz, lzPick(h)); }   // v18.10：白天分上午、下午兩件（下午盡量換一件）
       if (S.lz.k === 'sleep') S.lz.k = 'nap'; if (S.lz.k === 'drink') S.lz.k = 'walk'; }   // 晚上要上工：不喝酒，累了就補眠
     if (typeof lzJoinAsk === 'function') lzJoinAsk(h);   // v17.102：陪他
@@ -264,10 +265,10 @@ function lzTick(h, hr){
   const z = S.lz;
   if (z.dm && !z.half && hr >= 13 && hr < 17.5) { if (!z.done && z.k !== 'boss') { z.done = 1; lzSettle(h, z); } h.lzAm = { day:dk(), k:z.k }; S.lz = null; return; }   // v18.10：上午那件 13:00 結算，下午另外挑
   if (z.done) return;
-  if (z.k !== 'boss') { const b = lzBoss(h); if (b) { z.k = 'boss'; z.meal = b.meal; return; } }   // 玩家晚上才約：那晚改跟你去
+  if (z.k !== 'boss') { const b = lzBoss(h); if (b) { z.k = 'boss'; z.meal = b.meal; z.dk = b.dk; return; } }   // 玩家晚上才約：那晚改跟你去
   if (z.with && !z.talk && typeof lzTalk === 'function') lzTalk(h, z);   // v18.33：陪他去，到了地方問一題
   const endH = z.dm ? 18.5 : 22;   // v18.7：白天模式 18:30 結算（晚上要上工）
-  if (hr < endH || z.k === 'boss') { if (z.k === 'boss' && hr >= endH) z.done = 1; return; }
+  if (hr < endH || z.k === 'boss') { if (z.k === 'boss' && hr >= endH) { z.done = 1; if (typeof dateSettle === 'function') dateSettle(h); } return; }
   z.done = 1; lzSettle(h, z);
 }
 function lzSettle(h, z){
@@ -298,7 +299,7 @@ function lzSettle(h, z){
   if (b0 && typeof lzWithEnd === 'function') lzWithEnd(h, z, b0);
 }
 const lzOn = h => S.lz && S.lz.day === dk() && !S.lz.gone && lzFree(h) ? S.lz : null;
-function lzNow(h){ const z = lzOn(h); if (!z) return null; return z.k === 'boss' ? ['tavern', 1] : LZ[z.k].g; }
+function lzNow(h){ const z = lzOn(h); if (!z) return null; return z.k === 'boss' ? (z.dk === 'walk' ? ['stage', 0] : ['tavern', 1]) : LZ[z.k].g; }
 function lzTxt(h){ const z = lzOn(h); return z ? LZ[z.k].txt(z) : ''; }
 const lzAt = (h, k) => { const z = lzOn(h); return z && z.k === k && heroMap(h) === 'vil' && V.x != null && !V.mv && !V.inside && Math.abs(V.x - VD[LZ[k].g[0]]) < 4; };
 // 聊天、約會：朋友站在勇者右邊，兩人頭上輪流冒泡泡

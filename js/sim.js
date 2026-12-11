@@ -2576,6 +2576,7 @@ function talkState(h, t){
   if (h.act === 'mission' && !mHome(h) && !msg) return { off:1, t:'出門在外' };
   if (!msg && S.agOut) return { off:1, t:'你出門了' };   // v21.02（I2-互 ③）：你出門跑業務也能傳訊息，約出去不行
   if (t.k === 'sorry' && !(h.sorry && S.day - h.sorry.d <= 1)) return { off:1, t:'現在不用' };
+  { const ds = dateState(h, t.k); if (ds) return ds; }
   const l = talkLeft(h, t.k); if (l) return { off:1, t:`再 ${l} 個月`, cd:1 };
   if (t.cost && S.gold < t.cost) return { off:1, t:'錢不夠', red:1 };
   if (!msg && meetNo(h)) return { t:'他想改天', later:1 };   // v21.02：約出去，他太累或心情很差會說改天（不算用掉）
@@ -2607,9 +2608,35 @@ const TALK_ME = { night:'今晚去打一下怪，多賺一點吧', get rest(){ c
 const MEET_TALK = ['drink', 'meal', 'gift', 'heart'];   // 交情頁前四格（定義在 TALK，其餘五格在 life.js 的 BOND）
 const meetNo = h => h.sta < 20 || h.mood < 25;
 function meetLater(h, n){ addMsg('me', `要不要一起${n.replace(/^(請|一起|陪他|陪她)/, '')}？`); TALKN++; try { say(pickS(['今天不想出門……改天吧', '好累，改天好嗎', '……下次吧，今天真的沒力氣'])); } finally { TALKN--; } toast(`${pron(h)}想改天，這次不算`); renderAll(); }
+// v21.39（改動要求 R，開發者 12/11）：一起吃飯、請喝一杯、一起散步、慶功宴＝約好當晚去。按下去他只先答應；晚上真的出去之後（22:00）才算錢、算心情；
+// 去不成（受傷躺著、在外面露營、談判中、你出門沒回來……）就取消，不收錢、不算用掉。記的是第幾週（dk），不存 performance.now。
+const DATE_K = ['drink', 'meal', 'walk', 'party'], DATE_LAST = 21;
+function dateState(h, k){ if (!DATE_K.includes(k)) return null;
+  if (h.date && h.date.day === dk()) return h.date.k === k ? { off:1, t:'今晚去', tip:'已經約好了，今晚收工後去' } : { off:1, t:'今晚有約', tip:'今晚已經約了別的' };
+  if (hourOf() >= DATE_LAST && !talkLeft(h, k)) return { off:1, t:'太晚了', tip:'今天太晚了，明天再約' };
+  return null; }
+function dateMake(h, k, src, me){
+  h.date = { day:dk(), k, src, had:k in h.talked, prev:h.talked[k] }; h.talked[k] = S.day;
+  addMsg('me', me); const now = typeof lzFree === 'function' && lzFree(h);
+  TALKN++; try { say(now ? pickS(['好啊，走吧', '現在嗎？好，走']) : pickS(['好啊，晚上見', '好，收工後去找你', '嗯，今晚見'])); } finally { TALKN--; }
+  toast(now ? '約好了，這就去（回來才算錢）' : '約好了，今晚收工後去（去了才算錢）'); renderAll(); }
+function dateSettle(h){ const d = h.date; if (!d) return; h.date = null;
+  if (d.src === 't') { const T0 = TALK.find(t => t.k === d.k); if (T0) talkFire(h, T0, 2); }
+  else if (typeof bondFire === 'function') { const B0 = BOND.find(b => b.k === d.k); if (B0) bondFire(h, B0, 1); } }
+function dateCancel(h, quiet){ const d = h.date; if (!d) return; h.date = null;
+  if (d.had) h.talked[d.k] = d.prev; else delete h.talked[d.k];
+  if (quiet) return;
+  if (S.agOut) sys('（你還沒回來，今晚的約取消了，沒有收錢）');
+  else { TALKN++; try { say(pickS(['今天不行，改天吧', '抱歉，今晚去不了', '……今晚沒辦法，下次吧'])); } finally { TALKN--; } toast('今晚沒去成，不收錢、這次不算'); }
+  renderAll(); }
+function dateCheck(h, hr){ const d = h.date; if (!d) return;
+  if (d.day !== dk()) { dateCancel(h, 1); return; }   // 隔天才發現（離線、跳過）：安靜取消
+  if (offline) return;
+  if (hr >= 22.3) { const z = S.lz; if (z && z.day === dk() && z.k === 'boss' && !z.done) { z.done = 1; dateSettle(h); } else dateCancel(h); } }
 function talkDeliver(h){ const q = h.msgQ; h.msgQ = null; const T0 = q && TALK.find(t => t.k === q.k); if (T0) talkFire(h, T0, 1); }
 function talk(i){
   const h = H(), T0 = TALK[i];
+  { const ds = dateState(h, T0.k); if (ds) { toast(ds.tip); return; } }
   if (talkLeft(h, T0.k) > 0) { toast(`${T0.n}還要等 ${talkLeft(h, T0.k)} 個月`); return; }
   if (T0.cost && S.gold < T0.cost) { toast('錢不夠'); return; }
   if (['gone', 'private', 'dying', 'visit'].includes(h.act) || (h.act === 'mission' && (heroHidden(h) || !mKind(h.mission)))) { toast(`${pron(h)}現在不在`); return; }
@@ -2618,6 +2645,7 @@ function talk(i){
   if (T0.k === 'sorry' && !(h.sorry && S.day - h.sorry.d <= 1)) { toast('現在不用道歉'); return; }
   if (MSG_TALK.includes(T0.k) && h.msgQ) { toast(`${pron(h)}還沒回上一則訊息`); return; }
   if (!MSG_TALK.includes(T0.k) && meetNo(h)) { meetLater(h, T0.n); return; }
+  if (DATE_K.includes(T0.k)) { dateMake(h, T0.k, 't', TALK_ME[T0.k]); return; }
   h.talked[T0.k] = S.day;
   if (MSG_TALK.includes(T0.k) && h.fighting) { addMsg('me', TALK_ME[T0.k]); h.msgQ = { k:T0.k }; toast(`訊息傳出去了，${pron(h)}打完這一場才回`); renderAll(); return; }   // v21.02（I2-互 ③）：打怪中收到訊息，打完這一場才回
   talkFire(h, T0); }
@@ -2627,7 +2655,7 @@ function talkFire(h, T0, late){ if (h.st && ['praise', 'cheer', 'drink'].include
   const bm = talkMul(h, T0.k), mul = bm * tmul, b = { mood:h.mood, trust:h.trust, stress:h.stress, lv:h.lv, exp:h.exp };
   let fr; TALKN++; try { fr = T0.f(); } finally { TALKN--; } TALK_TM = null;
   if (fr === 'dlg') return;   // v21.02：聊心事開對話框，聊完才算結果（hlEnd）
-  if (late && (h.act === 'mission' || h.act === 'hunt') && chance(.3)) { TALKN++; try { say('嗯'); } finally { TALKN--; } }   // 太忙，只回一個「嗯」（效果照算）
+  if (late === 1 && (h.act === 'mission' || h.act === 'hunt') && chance(.3)) { TALKN++; try { say('嗯'); } finally { TALKN--; } }   // 太忙，只回一個「嗯」（效果照算）
   if (T0.k === 'scold' && h.trust < b.trust && typeof sorryMark === 'function') sorryMark(h, b.trust - h.trust);   // v17.103：之後可以道歉
   TALKN++; try { talkResult(h, T0.k, b, bm, tmul, tm); } finally { TALKN--; }
 }

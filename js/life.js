@@ -800,6 +800,7 @@ function bondState(h, b){
   if (b.k === 'party' && !(S.bigDay != null && S.day - S.bigDay <= 1)) return { off:1, t:'沒有大事' };
   if (b.k === 'home' && (h.act === 'mission' || h.bedDays > 0 || h.jailed || !['idle', 'rest', 'home', 'train', 'hunt'].includes(h.act))) return { off:1, t:'走不開' };
   if (b.k === 'match') { const n = h.partner && npc(h.partner); if (h.married) return { off:1, t:'已經結婚' }; if (!n || !n.alive) return { off:1, t:'沒有戀人' }; }
+  if (typeof dateState === 'function') { const ds = dateState(h, b.k); if (ds) return ds; }
   const l = talkLeft(h, b.k); if (l) return { off:1, t:`再 ${l} 個月`, cd:1 };
   if (b.cost && S.gold < b.cost) return { off:1, t:'錢不夠', red:1 };
   if (typeof meetNo === 'function' && meetNo(h)) return { t:'他想改天', later:1 };
@@ -817,9 +818,12 @@ function bondSeen(h){ h.bondSeen = h.bondSeen || []; BOND.forEach(b => { if (bon
 function bondDo(i){
   const h = H(), B0 = BOND[i], st = bondState(h, B0); if (st.off) { toast(st.lock ? '還沒解鎖' : st.t); return; }
   if (st.later) { meetLater(h, B0.n); return; }
-  if (B0.cd !== 0) h.talked[B0.k] = S.day; if (h.st) h.st.cared++;
+  if (typeof DATE_K !== 'undefined' && DATE_K.includes(B0.k)) { dateMake(h, B0.k, 'b', B0.me); return; }   // v21.39：約好當晚去
+  if (B0.cd !== 0) h.talked[B0.k] = S.day;
+  addMsg('me', B0.me); bondFire(h, B0);
+}
+function bondFire(h, B0, late){ if (h.st) h.st.cared++;
   if (B0.cost) S.gold -= B0.cost;
-  addMsg('me', B0.me);
   const tm = bondTiming(h, B0.k), tmul = tm === 'good' ? 2 : tm === 'bad' ? .5 : 1, bm = talkMul(h, B0.k), b = { mood:h.mood, trust:h.trust, stress:h.stress, lv:h.lv, exp:h.exp };
   B0.f(h, tm);
   talkResult(h, B0.k, b, bm, tmul, tm);
