@@ -2466,7 +2466,7 @@ function qTick(){
     if (!S || !S.q || offline) return;
     const q = S.q, big = BIG_Q.has(q.key), tot = big ? URGENT_MS : ASK_MS;
     if (q.rem == null) { q.rem = q.dl ? clamp(q.dl - now, 0, tot) : tot; delete q.dl; }   // 舊存檔的 dl（到期時刻）換成剩多少
-    if (!document.hidden && !(typeof DR !== 'undefined' && DR) && (big || (!sheetT && !S.paused))) q.rem -= dt;   // v19.15：劇場開著時不倒數
+    if (!document.hidden && !(typeof DR !== 'undefined' && DR) && (big || (!sheetT && !S.paused && !$('app').classList.contains('chatx')))) q.rem -= dt;   // v21.26：紀錄開著（問題框被蓋住）也不倒數   // v19.15：劇場開著時不倒數
     const left = Math.max(0, Math.ceil(q.rem / 1000));
     const a = document.getElementById('evCd'); if (a) a.textContent = `${left} 秒`;
     const a2 = document.getElementById('evBar'); if (a2) a2.style.width = clamp(q.rem / tot * 100, 0, 100) + '%';

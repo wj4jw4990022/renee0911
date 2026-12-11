@@ -244,7 +244,7 @@ function renderReplies(){
   r.className = ''; r.innerHTML = '';   // v20.85（開發者 12/8「現在的對話選項太佔畫面」選甲）：選項不再從訊息列上面浮起，改放進說話框
   if (S.q) {
     const q = S.q, w = typeof qWho === 'function' ? qWho(q) : null;
-    { if (QI.q !== q) { QI.q = q; QI.t = -1e9;   // v20.85：別人來找你的，也先讓他走進經紀人列的圖裡，選項才出來
+    { if (QI.q !== q) { QI.q = q; QI.t = -1e9; try { if (!offline && !BIG_Q.has(q.key) && !(typeof DR !== 'undefined' && DR)) { $('alerts').classList.remove('open'); $('bell').classList.remove('open'); if ($('app').classList.contains('chatx')) $('chX').click(); } } catch (e) {}   /* v21.26（試玩報告）：有人問你話時，待辦、紀錄自己收起來，不擋選項 */   // v20.85：別人來找你的，也先讓他走進經紀人列的圖裡，選項才出來
         if (!offline && (!q.text.startsWith('（') || (w && !w.hero && w.p)) && !BIG_Q.has(q.key) && !(typeof DR !== 'undefined' && DR)) { QI.t = performance.now(); QI.line = pick(QI_LINES); setTimeout(() => { try { if (S.q === q) renderReplies(); } catch (e) {} }, QI_MS + 30); } }
       if (qIntro(q)) { if (bx) { bx.hidden = true; bx.innerHTML = ''; } $('app').classList.remove('asking'); return; } }
     const sys0 = q.text.startsWith('（'), tot = qTot(q), rem = q.rem ?? tot, n = q.opts.length + 1, cols = n <= 4 ? n : 3;
