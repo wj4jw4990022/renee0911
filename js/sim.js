@@ -2590,13 +2590,15 @@ function openTalkMenu(pg){
   const away = h.act === 'mission' && !mHome(h);
   const seen = h.msgSeen || [], tcell = k => { const i = TALK.findIndex(t => t.k === k), t = TALK[i]; if (!t) return ''; const st = talkState(h, t), msg = MSG_TALK.includes(k), nw = msg && ['ask', 'rest'].includes(k) && !seen.includes(k);
     return `<button class="pb tc2${msg ? ' tmsg' : ''}${st.off ? ' gy' : ''}${st.red || st.cd || st.later ? ' red' : ''}" data-ti="${i}" ${st.off ? 'aria-disabled="true"' : ''}>${nw ? '<span class="tg">新</span>' : st.weak ? '<span class="tg">減弱</span>' : ''}${msg ? '<span class="tbub"></span>' : ''}${IC(TALK_PIX[t.k], 2, st.off)}<b>${t.n}</b><i>${st.cd ? IC('時間', 1) : t.cost && !st.off && !st.later ? IC('金幣', 1) : ''}${st.t.replace(' 金', '')}</i></button>`; };   // v17.67：像素圖示
-  const cells = talkPg === 1 ? MEET_TALK.map(tcell).join('') + bondCells(h) : MSG_TALK.map(tcell).join('');   // v21.02（I2-互 ②）：日常 7 格、交情 9 格
+  const hk = typeof hlKnown === 'function' ? hlKnown(h) : 0;
+  const cells = talkPg === 1 ? MEET_TALK.map(tcell).join('') + bondCells(h) + `<button class="pb tc2 thl" data-hlf="1">${IC('說話', 2)}<b>心裡話</b><i>${hk ? hk + ' 件 ›' : '還沒有 ›'}</i></button>` : MSG_TALK.map(tcell).join('');   // v21.02（I2-互 ②）：日常 7 格、交情 9 格
   if (talkPg === 0) h.msgSeen = [...new Set(seen.concat(['ask', 'rest']))];
   if (talkPg === 1) bondSeen(h);   // 先畫好「新」，再記成看過（分頁上的紅點就不會亮）
   const tabs = typeof BOND === 'undefined' ? '' : `<div class="tpg">${['日常・傳訊息', '交情・約出去'].map((n, i) => `<button class="pb ns${talkPg === i ? ' on' : ''}" data-pg="${i}">${n}${i === 1 && bondNew(h) ? '<span class="tdot"></span>' : ''}</button>`).join('')}</div>`;
   const d = document.createElement('div'); d.id = 'tmenu'; d.innerHTML = `<div class="tdim"></div><div class="tbox pb" role="dialog" aria-label="跟${esc(h.name)}互動"><div class="th">${IC('互動', 2)}<b>跟${esc(h.name)}互動</b><span class="rsp"></span><span class="num s">${IC('心情', 1)}<b>${moodTxt(h)}</b></span></div>${tabs}${away && talkPg === 1 ? `<div class="tn">${pron(h)}出門在外，回來才能約</div>` : S.agOut && talkPg === 1 ? '<div class="tn">你出門了，回來才能約</div>' : ''}<div class="tg3">${cells}</div></div>`;
   document.body.appendChild(d);
   d.querySelector('.tdim').onclick = closeTalkMenu;
+  d.querySelectorAll('[data-hlf]').forEach(b => b.onclick = () => { closeTalkMenu(); openSheet('hero', 'state'); try { hfIn = { k:'heart', tab:sub.hero }; renderSheet(); } catch (e) {} });
   d.querySelectorAll('[data-pg]').forEach(b => b.onclick = () => openTalkMenu(+b.dataset.pg));
   d.querySelectorAll('[data-bi]').forEach(b => b.onclick = () => { const i = +b.dataset.bi, st = bondState(H(), BOND[i]); if (st.off) { toast(st.lock ? '還沒解鎖' : st.cd ? `${BOND[i].n}還要等 ${talkLeft(H(), BOND[i].k)} 個月` : st.t); return; } closeTalkMenu(); bondDo(i); });
   d.querySelectorAll('[data-ti]').forEach(b => b.onclick = () => { const i = +b.dataset.ti, st = talkState(H(), TALK[i]); if (st.off) { toast(st.cd ? `${TALK[i].n}還要等 ${talkLeft(H(), TALK[i].k)} 個月` : st.t); return; } closeTalkMenu(); talk(i); });
@@ -2605,7 +2607,7 @@ function closeTalkMenu(){ const m = $('tmenu'); if (m) m.remove(); }
 let talkFx = null, talkMore = false;
 const TALK_ME = { night:'今晚去打一下怪，多賺一點吧', get rest(){ const h = typeof H === 'function' && S && H(); return h && h.campOut ? '在外面待夠了，回家睡吧' : '今天早點休息吧'; }, praise:'做得很好！', warn:'出門小心點，別逞強', cheer:'別擔心，你可以的', scold:'你最近太散漫了！', drink:'走，今晚我請你喝一杯', meal:'一起去吃頓飯吧', heart:'最近還好嗎？想聊聊嗎？', train:'走，我陪你練一下', gift:'這個送你', sorry:'上次是我不對，對不起', ask:'在幹嘛？' };
 // v21.02（I2-互）：日常＝傳訊息（不用見面）、交情＝約出去（要見面）
-const MEET_TALK = ['drink', 'meal', 'gift', 'heart'];   // 交情頁前四格（定義在 TALK，其餘五格在 life.js 的 BOND）
+const MEET_TALK = ['drink', 'meal', 'gift'];   // 交情頁前三格（定義在 TALK，其餘五格在 life.js 的 BOND）；v21.40：聊心事不再單獨一格，第九格改放「心裡話」
 const meetNo = h => h.sta < 20 || h.mood < 25;
 function meetLater(h, n){ addMsg('me', `要不要一起${n.replace(/^(請|一起|陪他|陪她)/, '')}？`); TALKN++; try { say(pickS(['今天不想出門……改天吧', '好累，改天好嗎', '……下次吧，今天真的沒力氣'])); } finally { TALKN--; } toast(`${pron(h)}想改天，這次不算`); renderAll(); }
 // v21.39（改動要求 R，開發者 12/11）：一起吃飯、請喝一杯、一起散步、慶功宴＝約好當晚去。按下去他只先答應；晚上真的出去之後（22:00）才算錢、算心情；
@@ -2622,7 +2624,8 @@ function dateMake(h, k, src, me){
   toast(now ? '約好了，這就去（回來才算錢）' : '約好了，今晚收工後去（去了才算錢）'); renderAll(); }
 function dateSettle(h){ const d = h.date; if (!d) return; h.date = null;
   if (d.src === 't') { const T0 = TALK.find(t => t.k === d.k); if (T0) talkFire(h, T0, 2); }
-  else if (typeof bondFire === 'function') { const B0 = BOND.find(b => b.k === d.k); if (B0) bondFire(h, B0, 1); } }
+  else if (typeof bondFire === 'function') { const B0 = BOND.find(b => b.k === d.k); if (B0) bondFire(h, B0, 1); }
+  if (typeof heartDate === 'function') heartDate(h, d.k); }   // v21.40：那晚他可能自己開口
 function dateCancel(h, quiet){ const d = h.date; if (!d) return; h.date = null;
   if (d.had) h.talked[d.k] = d.prev; else delete h.talked[d.k];
   if (quiet) return;
@@ -2658,6 +2661,7 @@ function talkFire(h, T0, late){ if (h.st && ['praise', 'cheer', 'drink'].include
   if (late === 1 && (h.act === 'mission' || h.act === 'hunt') && chance(.3)) { TALKN++; try { say('嗯'); } finally { TALKN--; } }   // 太忙，只回一個「嗯」（效果照算）
   if (T0.k === 'scold' && h.trust < b.trust && typeof sorryMark === 'function') sorryMark(h, b.trust - h.trust);   // v17.103：之後可以道歉
   TALKN++; try { talkResult(h, T0.k, b, bm, tmul, tm); } finally { TALKN--; }
+  if (typeof heartMsg === 'function') heartMsg(h, T0.k);   // v21.40：傳訊息時，他心裡正好有事就多說一句
 }
 // v17.103：互動結果（九格和交情共用）：同一種用太多次、時機對錯只放大／打折好處，再跳飄字
 function talkResult(h, k, b, bm, tmul, tm){

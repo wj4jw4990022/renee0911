@@ -2626,3 +2626,4 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 .yeSnow i:nth-child(1) { left:8%; animation-delay:0s; } .yeSnow i:nth-child(2) { left:24%; animation-delay:.9s; } .yeSnow i:nth-child(3) { left:42%; animation-delay:1.7s; }
 .yeSnow i:nth-child(4) { left:60%; animation-delay:.4s; } .yeSnow i:nth-child(5) { left:76%; animation-delay:2.2s; } .yeSnow i:nth-child(6) { left:92%; animation-delay:1.2s; }
 @keyframes yeFall { from { transform:translateY(0); opacity:1; } to { transform:translateY(150px); opacity:0; } }
+#tmenu .tc2.thl { background-color:#efe2bd; }   /* v21.40：交情頁第九格「心裡話」，不是動作，底色淡一點 */

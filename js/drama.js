@@ -170,5 +170,5 @@ function promPop(i){ const h = H(), p = (S.prom || [])[i]; if (!p) return; const
     <div class="f14 pmn">做到了${esc(h.name)}會記很久；沒做到比一開始拒絕更傷${live && !p.st ? `<br>「這次沒辦法，下次一定」可以延一次（還能用 ${p.ext ? 0 : 1} 次）` : ''}</div>
     ${live ? `<div class="bzbt pmb"><button class="pb au" id="pmGo">去安排</button><button class="pb" id="pmExt" ${p.st || p.ext ? 'disabled' : ''}>這次沒辦法…</button></div>` : ''}`, `約定：${p.t}`, '約定');
   { const ok = $('popOk'); if (live && ok) ok.remove(); }
-  const g = $('pmGo'); if (g) g.onclick = () => { closeMission(); if (p.k === 'company') { closeSheet(); if (typeof openCmd === 'function') openCmd(); toast(`選「陪${h.name}去…」或「聊心事」`); } else { closeSheet(); openSheet('quest', 'sch'); } };
+  const g = $('pmGo'); if (g) g.onclick = () => { closeMission(); if (p.k === 'company') { closeSheet(); if (typeof openCmd === 'function') openCmd(); toast(`選「陪${h.name}去…」，或從「互動」約${pron(h)}出去`); } else { closeSheet(); openSheet('quest', 'sch'); } };
   const x = $('pmExt'); if (x) x.onclick = () => { if (p.st || p.ext) return; p.until += 2; p.ext = 1; adj('mood', -2); say(pickS(['……好吧，下次一定喔', '沒關係啦，你很忙嘛', '那說好了，下次不能再延'])); promPop(i); renderAll(); }; }
