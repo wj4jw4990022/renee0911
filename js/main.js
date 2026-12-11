@@ -24,6 +24,10 @@ function migrate(o){
   if (o.hero) { delete o.hero.bubble; delete o.hero.bq; }   // v17.27：舊存檔裡卡住的泡泡清掉
   { const fix = x => { if (!x) return; if (x.cls === 'monk') x.cls = 'warrior'; if (x.cls === 'priest') x.cls = 'mage'; };   // v17：拿掉武僧、牧師
     fix(o.hero); (o.cands || []).forEach(fix); }
+  if (o.wk == null) { o.wk = 0;   // v21.28：舊存檔從第 1 週開始；一輪一次的記號清掉、正在做的任務和每層打倒數換算成「週」的算法
+    try { const h0 = o.hero; if (h0) { if (h0.mission && h0.mission.d0 != null) h0.mission.d0 = h0.mission.d0 * 4; ['nightHunt', 'lateWake', 'dayHunt', 'lastDrink', 'lastMeal', 'dayPick', 'lzWant', 'lzNext', 'lzAm', 'nightOrd', 'dayOut'].forEach(k => { delete h0[k]; }); }
+      ['lz', 'dq', 'evening', 'welcome', 'tourShow', 'huntDay', 'thank', 'chR', 'pinCell', 'carry'].forEach(k => { delete o[k]; });
+      Object.keys(o.cellK || {}).forEach(k => { o.cellK[k] = o.cellK[k] * 4; }); } catch (e) { console.error(e); } }
   o.v = o.v === 3 ? 3 : 2; o.fame = o.fame || 0; if (o.rep == null) o.rep = 60; o.agDone = o.agDone || 0; o.queue = o.queue || []; o.agTasks = o.agTasks || []; if (o.agDay == null) o.agDay = -99; o.loan = o.loan || 0; o.debtDays = 0; o.office = Object.assign({ clinic:0, gym:0, lounge:0, intel:0, cellar:0 }, o.office || {});
   o.rivals = o.rivals || RIVAL_AG.map(n => ({ n, fame:0 })); if (!o.npcs) o.npcs = makeNpcs();
   o.npcs.forEach(x => { if (!x.hex) x.hex = rollHex(); });
@@ -149,9 +153,9 @@ function simulate(dt){
     const sp = (h.act === 'hunt' || h.act === 'home' || h.act === 'mission' ? 34 : 18) * (hasP(h, 'lame') ? [.7, .85, .95][h.aid || 0] : 1) * (dt);
     const dx = h.tx - h.x, dy = h.ty - h.y, d = Math.hypot(dx, dy);
     if (sleeping()) { h.tx = GX; h.ty = GY; }
-    else if (h.act === 'hunt' && hourOf() < (h.lateWake === S.day ? 9 : 7) && !h.campOut) { h.x = GX; h.y = GY; }   /* v21.17：熬夜打怪的隔天睡到 9 點 */   /* v21.05：在營地醒來的不回村子 */
+    else if (h.act === 'hunt' && hourOf() < (h.lateWake === dk() ? 9 : 7) && !h.campOut) { h.x = GX; h.y = GY; }   /* v21.17：熬夜打怪的隔天睡到 9 點 */   /* v21.05：在營地醒來的不回村子 */
     if (h.msgQ && !h.fighting && !offline && typeof talkDeliver === 'function') talkDeliver(h);   // v21.02（I2-互 ③）：打怪時傳的訊息，打完這場才回
-    if (h.act === 'hunt' && hourOf() < (h.lateWake === S.day ? 9 : 7)) h.leg = null; else legTick(h, d);   // v17.12：遠路照交通工具的速度走；v17.107：7 點出門前不算路程（狀態寫「準備出門」，預計到達時間才準）
+    if (h.act === 'hunt' && hourOf() < (h.lateWake === dk() ? 9 : 7)) h.leg = null; else legTick(h, d);   // v17.12：遠路照交通工具的速度走；v17.107：7 點出門前不算路程（狀態寫「準備出門」，預計到達時間才準）
     if (V.exiting && performance.now() < V.exiting) { /* 畫面上還在村子裡走向村口，先不出發 */ }
     else if (h.leg && h.leg.stop > performance.now()) { /* v17.45：路上被偷襲，停下打一回合 */ }
     else if (d > 1) { const L = h.leg, s2 = L ? Math.max(sp, L.spd * dt) : sp, w = typeof wildWay === 'function' ? wildWay(h) : null;   // v19.4：換格子先走到藤蔓再爬
@@ -186,7 +190,7 @@ function simulate(dt){
     else if (!offline && h.act === 'mission' && L && !L.done && h.actDays <= 1 && mKind(o) && hr >= mEnd(o)) {
       const tk = tmKind(o);   // v18.52：限時→時間到直接失敗；不限時→明天接著打
       if (tk === 'timed') lvEnd(o, false, { why:'time' });
-      else if (tk === 'open') { h.actDays = 2; if (L.otD !== S.day) { L.otD = S.day; say(pickS(['還沒打完……明天繼續', '今天先到這，明天再來'])); } }
+      else if (tk === 'open') { h.actDays = 2; if (L.otD !== dk()) { L.otD = dk(); say(pickS(['還沒打完……明天繼續', '今天先到這，明天再來'])); } }
       else if (!L.ext) { L.ext = 1; h.actDays = 2; say(pickS(['還沒打完……明天再拚一天', '今天打不完，明天繼續'])); } else lvEnd(o, false, { why:'time' }); } }
   if (!offline && h.act === 'mission' && h.mission && ((h.mission.lv && h.mission.lv.done && !escortHold(h)) || (!h.mission.lv && h.actDays <= 1 && mKind(h.mission) && hr >= mEnd(h.mission)))) { resolveMission(); if (H() === h && h.act === 'idle' && h.bedDays <= 0 && S.queue.length && qFits(S.queue[0], hr)) runQueue(); save(); renderAll(); if (['dead', 'retired', 'left', 'dying'].includes(H().act)) return; }   // v17.7；v17.20：提早做完又不累，當天接著出發做下一件
   if (S.tourShow) tourTick(hr);
@@ -197,22 +201,22 @@ function simulate(dt){
   if (typeof officeTick === 'function') officeTick();
   if (typeof ev10Tick === 'function') ev10Tick();   // v19.11：挖角、前代晚年、防衛戰、重播   // v19.10：施工、助理、採集工、情報   // v19.9：跑業務回來、搶客人、採購單
   if (!offline && typeof lifeHour === 'function') lifeHour(h, hr);   // v17.102：每天一件小事、半天、相簿   // v17.87：收工後的休閒；v17.90：抓小偷
-  if (S.evening) { if (S.evening.day !== S.day || offline) S.evening = null; else if (hr >= S.evening.at && S.evening.lines.length) { say(S.evening.lines.shift()); S.evening.at = hr + .4; } }
-  if ((mPhase(h) === 'camp' || h.act === 'post') && hr >= 18.5 && h.postBuy !== S.day && typeof postStall === 'function') { h.postBuy = S.day; postStall(h); }   // v19.16：據點小攤
-  if (!offline && mPhase(h) === 'camp' && hr >= 19.5 && hr < 21 && h.campMsg !== S.day) { h.campMsg = S.day; if (chance(.6)) say(campLine(h)); }
+  if (S.evening) { if (S.evening.day !== dk() || offline) S.evening = null; else if (hr >= S.evening.at && S.evening.lines.length) { say(S.evening.lines.shift()); S.evening.at = hr + .4; } }
+  if ((mPhase(h) === 'camp' || h.act === 'post') && hr >= 18.5 && h.postBuy !== dk() && typeof postStall === 'function') { h.postBuy = dk(); postStall(h); }   // v19.16：據點小攤
+  if (!offline && mPhase(h) === 'camp' && hr >= 19.5 && hr < 21 && h.campMsg !== dk()) { h.campMsg = dk(); if (chance(.6)) say(campLine(h)); }
   if (S.tev && hr >= S.tev.at) { const e = TEV.find(x => x.k === S.tev.k); S.tev = null; if (e && !offline && e.cond(h)) { try { e.fire(h); } catch (err) { console.error(err); } renderAll(); } }
   huntMark(h);
   if (hr >= 19.8 && hr < 20.6 && typeof nightTry === 'function') nightTry(h);   // v21.17 夜-1
   if (typeof nightHunting === 'function' && nightHunting(h) && hr >= (h.nightTo || 26)) nightMore(h);
-  if (h.act === 'camp' && hr >= 23 && h.raidDay !== S.day) { h.raidDay = S.day; campRaid(h); }   // v21.05（野-3）：半夜偶爾有怪摸到營地
+  if (h.act === 'camp' && hr >= 23 && h.raidDay !== dk()) { h.raidDay = dk(); campRaid(h); }   // v21.05（野-3）：半夜偶爾有怪摸到營地
   if (!offline && ((h.bag && h.bag.length) || (typeof matAny === 'function' && matAny(h))) && typeof V !== 'undefined' && V.inside === 'home' && typeof bagHome === 'function') bagHome();   // v18.42：進家門就把寶箱放進倉庫
-  if (h.act === 'hunt' && hr >= 17.5 && !(h.nightHunt === S.day && hr >= 19.5)) { huntBanner(h); if (typeof postStayOk === 'function' && postStayOk(h)) postStay(h); else if (typeof campWant === 'function' && campWant(h)) campStart(h); else { goHome(); if (!offline && chance(.25)) say(voLine('off')); } }   // v19.18：太累、受傷、太遠就住據點   // v17.10：照通勤作息，17:30 收工
+  if (h.act === 'hunt' && hr >= 17.5 && !(h.nightHunt === dk() && hr >= 19.5)) { huntBanner(h); if (typeof postStayOk === 'function' && postStayOk(h)) postStay(h); else if (typeof campWant === 'function' && campWant(h)) campStart(h); else { goHome(); if (!offline && chance(.25)) say(voLine('off')); } }   // v19.18：太累、受傷、太遠就住據點   // v17.10：照通勤作息，17:30 收工
   const STp = STEP / (H().aspdC || 1);   // v18.14：攻速快，出手間隔短
-  while (stepAcc >= STp) { stepAcc -= STp; if ((hr >= 7 && hr < 18.5) || escortOT(H()) || (H().nightHunt === S.day && H().act === 'hunt' && hr >= 20 && hr < (H().nightTo || 26))) step();   /* v18.41：護送加班到晚上也照樣交手 */ if (H().credit) { stepAcc += STp * H().credit; H().credit = 0; } if (H().act === 'dying' || S.paused) return; }   // v18.2：打倒怪時沒揮完的，下一次交手提早開始
+  while (stepAcc >= STp) { stepAcc -= STp; if ((hr >= 7 && hr < 18.5) || escortOT(H()) || (H().nightHunt === dk() && H().act === 'hunt' && hr >= 20 && hr < (H().nightTo || 26))) step();   /* v18.41：護送加班到晚上也照樣交手 */ if (H().credit) { stepAcc += STp * H().credit; H().credit = 0; } if (H().act === 'dying' || S.paused) return; }   // v18.2：打倒怪時沒揮完的，下一次交手提早開始
   if (S.t >= DAY_SEC) {
     S.t = 0; dayEnd();
     if (['dead', 'retired', 'left', 'dying'].includes(H().act)) return;
-    S.day++; dayStart(); if (typeof lootDay === 'function') lootDay(); planTimed(); if (typeof tmGiveUpAsk === 'function') tmGiveUpAsk();   /* v18.52 */ if (!offline) { save(); renderAll(); }
+    S.wk = wkOf() + 1; if (S.wk >= WK) { S.wk = 0; S.day++; }   /* v21.28：四週一個月 */ dayStart(); if (typeof lootDay === 'function') lootDay(); planTimed(); if (typeof tmGiveUpAsk === 'function') tmGiveUpAsk();   /* v18.52 */ if (!offline) { save(); renderAll(); }
   }
 }
 // v17.101：有事慢、沒事快。畫面上有演出時時鐘放慢到 1/3，讓動畫演完；問你問題時時鐘停住（等你回答或 15 秒到）
@@ -257,7 +261,7 @@ function catchUp(base){
   const now = tNow(), ok = SRV_OFF != null; let from = base ?? S.lastSave ?? now;
   if (!ok) from = Math.max(from, S.maxSeen || 0);
   const mins = (now - from) / 60000;
-  const days = Math.min(ok ? OFF_MAX_DAYS : OFF_MAX_NOCLK, Math.floor(mins / OFF_MIN_PER_DAY));
+  const days = Math.min((ok ? OFF_MAX_DAYS : OFF_MAX_NOCLK) * WK, Math.floor(mins / (OFF_MIN_PER_DAY / WK)));   // v21.28：離線上限照月算（6 個月），一個月補四輪
   const h = H(); if (days < 1 || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   const g0 = S.gold, lv0 = h.lv, n0 = S.msgs.length, snap = snapOf(); offline = true;
   const wasPaused = S.paused; S.paused = false; let err = null;
@@ -267,7 +271,7 @@ function catchUp(base){
   finally { offline = false; S.paused = wasPaused; }
   if (err) sys(`（離線補算到一半出了錯，先算到這裡。請截圖給開發：${String((err && (err.message + ' @' + String(err.stack || '').split('\n')[1])) || err).slice(0, 120)}）`);
   const evs = S.msgs.length - n0;
-  sys(`你離線的 ${days} 個月裡（${evs} 件事）`);
+  sys(`你離線的這段時間（約 ${days >= WK ? Math.round(days / WK) + ' 個月' : days + ' 週'}，${evs} 件事）`);
   ev('good', '日記', `「老闆，你不在的時候我${h.lv > lv0 ? `升到了 Lv${h.lv}，` : ''}${S.gold - g0 >= 0 ? `幫你賺了 ${fmt(S.gold - g0)} 金。` : `事務所少了 ${fmt(g0 - S.gold)} 金，開銷比賺的多。`}${h.mood < 40 ? '最近有點悶。' : S.gold - g0 >= 0 ? '一切都好！' : '其他都還好。'}」`);   // v21.28：賠錢時不再說「賺了 -120 金，一切都好」
   try { showSummary(snap); } catch (e) { console.error(e); }
 }

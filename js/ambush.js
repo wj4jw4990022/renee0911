@@ -20,7 +20,7 @@ function ambStep(h){
   if (h.ambD !== S.day) { h.ambD = S.day; h.ambAt = S.day >= 3 && (typeof gateWon !== 'function' || gateWon(0)) && chance(AMB_P) ? rand(8.5, 14) : 99; h.ambHold = 0; }
   const run = mons.find(m => m.amb && m.amb.ph === 'run'); if (run) { if (ambP(run) >= 1) ambHit(h, run); return true; }
   const hr = hourOf(); if (hr < h.ambAt || hr >= 17) return false;
-  if (!h.fighting || !h.target || !mons.includes(h.target) || h.target.amb || heroMap(h) !== 'wild' || h.gathering || h.nightHunt === S.day) return false;
+  if (!h.fighting || !h.target || !mons.includes(h.target) || h.target.amb || heroMap(h) !== 'wild' || h.gathering || h.nightHunt === dk()) return false;
   const z = h.zone, R = ZONES[z].rect, best = mons.filter(m => m.z === z && !m.amb).sort((a, b) => monIdx(b) - monIdx(a))[0]; if (!best) return false;
   h.ambAt = 99;
   // 從比較遠的那一邊、畫面外面衝進來（那邊路不夠長就從路的盡頭）

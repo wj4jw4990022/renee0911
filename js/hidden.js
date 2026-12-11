@@ -168,9 +168,9 @@ const HID_TIP = { grave:['stars', '晚上去散步、看看星星吧'], oldsword
 const HID_YES = ['……好啊。反正我也睡不著。', '你怎麼知道我剛好想去？', '好。……你今天怪怪的，但好。', '行。不過我不保證會發生什麼。'];
 const HID_NO = { stars:'星星又不會跑。我要照我的來。', train:'下班了還練？你是魔鬼嗎。', drink:'今天不想喝。……我知道，我也很意外。', fish:'魚今天放假。我也放假。',
   kids:'小孩很吵。今天不行。', walk:'散步？我腿已經走了一整天了。', guild:'公會那群人……下次吧。', pray:'神明今天應該也想休息。' };
-function hidTipOk(id){ const T = HID_TIP[id], D = hidS(), d = D[id]; return !!(T && d && d.k && !d.done && S.hidTip !== S.day && !S.lz); }
-function hidTip(id){ const T = HID_TIP[id], h = H(); if (!hidTipOk(id)) return; S.hidTip = S.day;
-  if (heeds()) { h.lzWant = { day:S.day, k:T[0] }; say(pick(HID_YES)); } else { say(HID_NO[T[0]] || '今天不想。'); adj('trust', -1); }
+function hidTipOk(id){ const T = HID_TIP[id], D = hidS(), d = D[id]; return !!(T && d && d.k && !d.done && S.hidTip !== dk() && !S.lz); }
+function hidTip(id){ const T = HID_TIP[id], h = H(); if (!hidTipOk(id)) return; S.hidTip = dk();
+  if (heeds()) { h.lzWant = { day:dk(), k:T[0] }; say(pick(HID_YES)); } else { say(HID_NO[T[0]] || '今天不想。'); adj('trust', -1); }
   renderAll(); }
 // ---------- 案件簿・傳聞（v21.02 自己一個分頁）：村子裡的傳聞 ----------
 // v21.02（一頁放完甲）：傳聞自己一個分頁、一頁 4 則（每則都有「提一句」按鈕時 5 則會超出）；有沒看過的新傳聞或剛解開的，分頁上出現「新」
@@ -179,6 +179,6 @@ function hidNew(){ return !!S && hidSig() > (S.hidSeen || 0); }
 function hidView(){ const D = hidS(), L = HID.filter(E => D[E.id] && (D[E.id].k || D[E.id].done)); const n = HID.filter(E => D[E.id] && D[E.id].done).length;
   S.hidSeen = hidSig(); const [LP, bar] = typeof pager === 'function' ? pager('hid', L, 4) : [L, ''];
   return `<div class="pb ns hidb"><div class="hidh"><b>村子裡的傳聞</b><small>解開 ${n} / ${HID.length}</small></div>${L.length ? LP.map(E => { const d = D[E.id];
-    return `<div class="hidr${d.done ? ' ok' : ''}"><b>${d.done ? esc(E.n) : '？？？'}</b><small>${d.done ? `你選了「${esc(E.opts[d.pick])}」` : `${esc(d.by || '有人')}說的；條件：${esc(E.hint)}`}</small>${!d.done && HID_TIP[E.id] ? (hidTipOk(E.id) ? `<button class="pb hidtip" onclick="hidTip('${E.id}')">今晚提一句：「${HID_TIP[E.id][1]}」</button>` : `<small class="hidtn">${S.hidTip === S.day ? '今天已經提過了' : '他今晚已經有安排了，明天收工前再提'}</small>`) : ''}</div>`; }).join('') : '<div class="hidr"><small>還沒聽到什麼傳聞。多在村子裡走走，聽大家說話</small></div>'}${bar}</div>`; }
+    return `<div class="hidr${d.done ? ' ok' : ''}"><b>${d.done ? esc(E.n) : '？？？'}</b><small>${d.done ? `你選了「${esc(E.opts[d.pick])}」` : `${esc(d.by || '有人')}說的；條件：${esc(E.hint)}`}</small>${!d.done && HID_TIP[E.id] ? (hidTipOk(E.id) ? `<button class="pb hidtip" onclick="hidTip('${E.id}')">今晚提一句：「${HID_TIP[E.id][1]}」</button>` : `<small class="hidtn">${S.hidTip === dk() ? '今天已經提過了' : '他今晚已經有安排了，明天收工前再提'}</small>`) : ''}</div>`; }).join('') : '<div class="hidr"><small>還沒聽到什麼傳聞。多在村子裡走走，聽大家說話</small></div>'}${bar}</div>`; }
 
 QH.hid = hidAnswer;

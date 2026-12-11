@@ -179,14 +179,14 @@ function monKilled(h, m, M, r, fx, side){
   const Z = ZONES[h.zone], rm = RISK_MUL[danger(r).i];
   h.kills++; h.huntKills++; if (typeof dexAdd === 'function') dexAdd(h.zone, m); if (typeof cellKill === 'function') cellKill(h.zone, h.cell || 0);
   const mst = ((S.dex || {})[h.zone + '_' + M.i] || 0) >= 100 ? 1.1 : 1;   // 圖鑑熟練（同種打滿 100 隻）
-  let g = M.gold * rand(.85, 1.15) * rm * mst; const e = M.exp * (r > 2 ? .5 : 1) * rm * mst;
+  let g = M.gold * rand(.85, 1.15) * rm * mst * WK_Y; const e = M.exp * (r > 2 ? .5 : 1) * rm * mst * WK_Y;   // v21.28：一個月打四輪，每隻的錢和經驗照 WK_Y 算（一個月的總量跟原本差不多；暫定）
   if (h.cls === 'thief' && chance(.3)) g *= 1.5;   // 偷竊
   if (h.br === 'rogue' && h.job >= 2 && chance(.3)) g *= 1.5;   // 神偷
-  if (chance(DROP_CHEST * chestMul(h) * CELL_CHEST[h.cell || 0])) { const t = rollChestT(h.zone); if (!offline && S.mt && m && m.x != null && h.act === 'hunt') { const c = { z:h.zone, cell:h.cell || 0, t, x:m.x, y:monGY(h.zone), drop:1 }; (S.mt.chests = S.mt.chests || []).push(c); if (typeof CHEST_POP !== 'undefined') CHEST_POP.set(c, performance.now()); } else giveChest(h, t, h.zone, `在${Z.n}`); }   // v21.05（開發者 12/9「寶箱不像怪物素材一樣掉出來再由勇者撿起來」→ 依建議甲）：寶箱從怪身上彈出來落在地上，他走過去撿到才跳訊息   // v19.4：越深寶箱越多   // v18.6：寶箱、鑰匙（v18.15 盜賊眼尖 ×1.5）
-  if (chance(DROP_KEY)) gainKey(1);
-  if (typeof gatherOne === 'function' && chance(.18)) { if (offline) gatherOne(h); else h.gWant = 1; }   // v19.5（E1-1b）：打怪途中順便採（每天約 3～5 個）；v20.67（開發者 12/7「莫名撿到止血草」）：有畫面時先記著，打完這隻走去路邊蹲下採（gatherWalk）
-  matKill(h, h.zone, M, { x:m.x, y:m.y });   // v18.47：掉素材、偶爾掉藥水
-  if (nightHunting(h) && chance(.5)) matKill(h, h.zone, M, { x:m.x, y:m.y });
+  if (chance(DROP_CHEST * chestMul(h) * CELL_CHEST[h.cell || 0] * WK_Y)) { const t = rollChestT(h.zone); if (!offline && S.mt && m && m.x != null && h.act === 'hunt') { const c = { z:h.zone, cell:h.cell || 0, t, x:m.x, y:monGY(h.zone), drop:1 }; (S.mt.chests = S.mt.chests || []).push(c); if (typeof CHEST_POP !== 'undefined') CHEST_POP.set(c, performance.now()); } else giveChest(h, t, h.zone, `在${Z.n}`); }   // v21.05（開發者 12/9「寶箱不像怪物素材一樣掉出來再由勇者撿起來」→ 依建議甲）：寶箱從怪身上彈出來落在地上，他走過去撿到才跳訊息   // v19.4：越深寶箱越多   // v18.6：寶箱、鑰匙（v18.15 盜賊眼尖 ×1.5）
+  if (chance(DROP_KEY * WK_Y)) gainKey(1);
+  if (typeof gatherOne === 'function' && chance(.18 * WK_Y)) { if (offline) gatherOne(h); else h.gWant = 1; }   // v19.5（E1-1b）：打怪途中順便採（每天約 3～5 個）；v20.67（開發者 12/7「莫名撿到止血草」）：有畫面時先記著，打完這隻走去路邊蹲下採（gatherWalk）
+  if (chance(WK_Y)) matKill(h, h.zone, M, { x:m.x, y:m.y });   // v18.47：掉素材、偶爾掉藥水
+  if (nightHunting(h) && chance(.5 * WK_Y)) matKill(h, h.zone, M, { x:m.x, y:m.y });
   if (m && m.amb && typeof ambWin === 'function') ambWin(h, m, M);   // v21.23：打倒偷襲的怪   // v21.17：夜行怪材料 1.5 倍（一半機會多掉一次）
   earn(g, 'hunt'); gainExp(e * EXP_X);
   const s = hStats(h), heal = s.reg / 100; if (heal > 0 && h.hp < 1) { fx.heal = Math.round(Math.min(1 - h.hp, heal) * s.hp); h.hp = Math.min(1, h.hp + heal); }

@@ -6,6 +6,11 @@ const SAVE_KEY = 'guyongzhe_v1';
 const DAY_SEC = 130;           // v17.101：一天（6:00 到隔天 6:00）正常速度 130 秒（原本 76）；睡著約 3 倍速、演出時 1/3 速（main.js slowMul），x1 一個月約現實 3 分鐘、一年約 35 分鐘
 // v18.40（12/1 18:14 開發者「以打起來熱鬧為主，進行修改」）：戰鬥節奏 ×TEMPO、每一下傷害 ÷TEMPO（遊戲時間流速不變，每天打倒幾隻、收入、經驗照舊；一隻怪約 8～10 下）
 const TEMPO = 2;
+// v21.28（開發者 12/11 下午「一個白天黑夜是一週，四週一個月」）：S.day 照舊是「第幾個月」；S.wk 是這個月的第幾週（0～3），第 4 週過完 S.day 才加 1。
+// dk()＝從頭數來第幾個白天黑夜（「今天做過了沒」這類一輪一次的記號用它）；dkMo(k)＝那一輪是第幾個月。
+// WK_Y＝打怪的錢、經驗、素材、寶箱照一輪幾分之一算（一個月四輪，總量跟原本一個月一輪差不多；暫定，等長時間試跑再調）
+const WK = 4, WK_Y = 1 / 4;
+const wkOf = () => (S && S.wk) || 0, dk = () => S.day * WK + wkOf(), dkMo = k => Math.floor(k / WK), monEnd = () => wkOf() === WK - 1;
 const STEP = 1.5 * (DAY_SEC / 24) / (30 / 18) / 2 / TEMPO * .6;   // v21.22（節-2 甲，開發者 12/10）：每場架快四成（打一隻約 1 小時 40 分 → 1 小時），一天約 7～8 隻，回到設計   // v18.12：一次交手只揮 1 下，交手次數加倍；// 戰鬥結算間隔跟著一天的長度放大，每個月打怪的次數和收穫不變（只在白天 7:00～18:30）
 // v6.3：一天的時間。每個「遊戲日」代表那個月裡典型的一天，從清晨 6:00 走到半夜 24:00
 const hourOf = () => 6 + ((S && S.t) || 0) / DAY_SEC * 24;   // 6～30：24 以後是隔天凌晨 0～6 點
@@ -68,7 +73,7 @@ const OFF_MAX_NOCLK = 3;
 const FORGE_MAX = 10;
 const forgeCost = n => Math.round(1200 * Math.pow(1.45, n));
 const FORGE_P = [.95, .9, .85, .75, .65, .55, .45, .35, .28, .2];
-const ageMul = h => h && h.age > 35 ? Math.max(.6, 1 - (h.age - 35) * .02) : 1;   // v17.96：連不到伺服器時間時，離線最多補 3 個月
+const ageMul = h => { if (!h) return 1; const k = typeof careerK === 'function' ? careerK(h) : 0; return k > .7 ? Math.max(.8, 1 - (k - .7) * .5) : 1; };   // v21.28：身手變差改看年資走到七成以後（退休時約 85%），不看歲數（暫定）　   // v17.96：連不到伺服器時間時，離線最多補 3 個月
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const ri = (a, b) => Math.floor(rand(a, b + 1));
@@ -303,7 +308,7 @@ const AGT = {
   graveWatch:{ n:'墓園守夜',  days:1, fame:6,  gold:500, z:-1, req:1, d:'晚上 22 點到凌晨 4 點守墓園，會有亡靈爬出來，比較危險' },
 };
 const Q_MAX = 4;
-function etaList(){ const h = H(); let off = 1 + (h.act === 'mission' ? Math.max(0, h.actDays) : (h.bedDays || 0) + (h.visit || 0) + (h.goneDays || 0)); return S.queue.map(it => { const st = S.day + off; off += estDays(h, it); return st; }); }
+function etaList(){ const h = H(); let off = 1 + (h.act === 'mission' ? Math.max(0, h.actDays) : (h.bedDays || 0) + (h.visit || 0) + (h.goneDays || 0)); return S.queue.map(it => { const st = dk() + off; off += estDays(h, it); return st; }); }   // v21.28：排程照週排，回傳的是第幾週（dk）
 const dueTxt = u => { const n = u - S.day; return n <= 0 ? '這個月截止' : n === 1 ? '下個月截止' : `期限剩 ${n} 個月`; };
 const AG_GATE = [0, 0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 17, 20, 24];   // 升格需要的代表作（完成的事務所任務）數
 // v21.24（錢-5 後期，開發者 12/10 依推薦「後期也要有賺錢壓力」）：他走得越遠，事務所的開銷越大（公會會費、補給、情報、人手）；照最深打開的地區

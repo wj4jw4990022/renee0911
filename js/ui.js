@@ -71,7 +71,7 @@ document.addEventListener('click', e => {   // 點有 data-tip 的東西＝看�
 }, true);
 const ACT_TXT = h => ({
   idle:'在村子裡閒晃', rest:'在家休息', post:`在${(typeof OUTPOST_N !== 'undefined' && OUTPOST_N[h.postZ]) || '據點'}過夜`, camp:h.campZ >= 0 && CELL_N[h.campZ] ? `在${CELL_N[h.campZ][h.campC || 0]}紮營${typeof campSleep === 'function' && campSleep(h) ? '，睡在帳篷裡' : ''}` : '在野外紮營',   /* v21.05 */ home:heroMap(h) === 'vil' ? '回家中' : '正在回村子的路上',   // v17.107：已經在村子裡就不要寫「回村子的路上」
-  bed:`臥床養傷（還要 ${h.bedDays + 1} 個月）`, slack:'整天躺著擺爛', strike:'罷工中，不肯出門',
+  bed:`臥床養傷（還要 ${h.bedDays + 1} 週）`, slack:'整天躺著擺爛', strike:'罷工中，不肯出門',
   drink:'在酒館', mission:typeof mLine === 'function' ? mLine(h) : `出任務：${h.mission ? h.mission.n : ''}`, gone:'不知道去了哪裡', private:'失聯中', side:'在接外快（沒經過你）', visit:'回老家探望爸媽', train:'跟教練特訓', dying:'倒下了',
   hunt:huntTxt(h), dead:'已離世', retired:'已退休', left:'已離開',
 }[h.act] || '');
@@ -155,7 +155,7 @@ function renderTop(){
     e.textContent = sd ? (sd > 0 ? '+' : '') + sd : ''; e.className = sd > 0 ? 'up' : sd < 0 ? 'dn' : ''; if (sd) setTimeout(() => { try { renderTop(); } catch (er) {} }, 2600); }
   setH($('bars'), [['體力', h.sta, '#43c878']].map(([n, v, c]) => `<span class="bi"${TIPA(n)}>${IC(n, 1)}<i><b style="width:${Math.round(clamp(v, 0, 100))}%;background:${c}"></b></i></span>`).join(''));
   { const hr = hourOf(), H24 = Math.floor(hr) % 24, mo = S.day % 12;   // v19.0：資訊牌（K2-4）：季節＋月、錢、天氣・時段
-    $('date').textContent = `第 ${Math.floor(S.day / 12) + 1} 年 ${mo + 1} 月・${['上', '中', '下'][clamp(Math.floor((hr - 6) / 8), 0, 2)]}旬`;   // v21.07（評語 4 甲）：一個白天黑夜＝一個月，用上中下旬讓人感覺月份在走   // v20.76（開發者 12/7 檢查清單 A6「要顯示ＸＸ年ＸＸ月」）：季節移到天氣前面
+    $('date').textContent = `第 ${Math.floor(S.day / 12) + 1} 年 ${mo + 1} 月・第 ${wkOf() + 1} 週`;   // v21.28：拿掉上中下旬，改寫第幾週   // v21.07（評語 4 甲）：一個白天黑夜＝一個月，用上中下旬讓人感覺月份在走   // v20.76（開發者 12/7 檢查清單 A6「要顯示ＸＸ年ＸＸ月」）：季節移到天氣前面
     $('wx').textContent = `${['冬', '冬', '春', '春', '春', '夏', '夏', '夏', '秋', '秋', '秋', '冬'][mo]}・${{ rain:'雨', snow:'雪', storm:'颱風' }[S.weather] || '晴'}・${H24 < 5 ? '深夜' : H24 < 11 ? '早上' : H24 < 13 ? '中午' : H24 < 18 ? '下午' : H24 < 22 ? '晚上' : '深夜'}`;   // v20.99（12/8 試跑：半夜寫「中午」）：0～5 點原本掉到「中午」
     if (typeof drawMe === 'function') drawMe($('meFace')); }
   const mk0 = menuMul(), sp = !S.paused && mk0 < 1 ? (mk0 ? '慢' : '停') : S.speed > 1 ? '×' + S.speed : '';
@@ -309,7 +309,7 @@ function heroCard(h){   // v17.69：勇者檔案上方共用（design/ui/草圖_
   const showG = h.revealed ? h.goal : h.said, need = expNeed(h.lv);
   return `<div class="hcd"><canvas id="pcv" width="32" height="32" aria-label="${esc(h.name)}的模樣"></canvas><div class="hci">
     <div class="ofr">${h.title ? `<b class="f14 cp">「${esc(h.title)}」</b>` : ''}<b class="f22">${esc(h.name)}</b><span class="num s"${TIPA('名聲', '個人名聲', `${h.name}自己累積的名聲`)}>${IC('名聲', 1)}<b class="f14">${fmt(Math.round(h.pf || 0))}</b></span><span class="rsp"></span><span class="num s"${TIPA('金幣', '錢包', `${h.name}自己的錢`)}>${IC('金幣', 2)}<b>${fmt(h.wallet)}</b></span></div>
-    <div class="ofr f14"><span class="num s">${IC('戰力', 1)}<b class="f14">${esc(jobName(h))}</b></span><b>Lv${h.lv}</b><b>${Math.floor(h.age)} 歲</b>${h.master ? `<span class="mu">${esc(h.master)}的徒弟</span>` : ''}</div>
+    <div class="ofr f14"><span class="num s">${IC('戰力', 1)}<b class="f14">${esc(jobName(h))}</b></span><b>Lv${h.lv}</b>${h.master ? `<span class="mu">${esc(h.master)}的徒弟</span>` : ''}</div>
     <div class="ofr"><span class="htg"${TIPA('個性', TRAITS[h.trait].n, TRAITS[h.trait].d)}>${TRAITS[h.trait].n}</span><span class="htg"${TIPA('個性', TRAITS[h.trait2].n, TRAITS[h.trait2].d)}>${TRAITS[h.trait2].n}</span><span class="htg g"${TIPA('心願', '人生目標', (h.revealed ? '' : `${pron(h)}自己說的：`) + GOALS[showG].d)}>${h.revealed ? '' : '自稱'}${GOALS[showG].n}</span></div>
     <div class="ofl"${TIPA('經驗')}>${IC('經驗', 1)}<span class="pbar"><i style="width:${clamp(h.exp / need * 100, 0, 100)}%;background:var(--ok)"></i></span><span class="f14">${fmt(Math.floor(h.exp))}/${fmt(need)}</span></div></div></div>
     <div class="h4n">${[['體力', Math.round(h.sta), '#2f7a3a'], ['心情', moodTxt(h), '#c8901a'], ['壓力', stressTxt(h), '#b03a30']].map(([n, v, c]) => `<span class="pb num"${TIPA(n)}>${IC(n, 2)}<b style="color:${c}">${v}</b></span>`).join('')}</div><div class="f14 mu" style="text-align:center">${IC('信任', 1)} ${esc(trustTxt(h))}</div>`;
@@ -363,16 +363,16 @@ function relIcons(n){ const k = relKind(n);
   const f = +k[1]; return [0, 1, 2].map(i => IC(i < f ? '心情' : '空心', 1)).join(''); }
 const roleBg = n => ({ tavern:'#d0607a', smith:'#5a5a5a', guild:'#3f6ea0', priest:'#8a8a8a', mayor:'#7a4a2a', reporter:'#4a8a8a', fan:'#c08a30', merc:'#6a3a3a', elder:'#6a5ab0', rival:'#8a3a3a', rival2:'#5a5aa0', merchant:'#4a4a3a' }[n.role] || (n.sex === 'f' ? '#9a5a80' : '#4a7a5a'));
 function npcBody(n){   // 點頭像的小框、村子裡點村民（v17.92）共用
-  const h = H(), tr = (n.treat ?? -9) + 3 <= S.day, can = !n.dark && n.role !== 'rival', tags = [`${Math.floor(n.age || 30)} 歲`];
+  const h = H(), tr = (n.treat ?? -9) + 3 <= S.day, can = !n.dark && n.role !== 'rival', tags = [];
   const m = n.mate && npc(n.mate); if (m && m.alive) tags.push(n.wed ? `和${m.name}結婚了` : `和${m.name}交往中`);
   if (n.kids) tags.push('有小孩'); if (n.owe) tags.push(`欠${h.name} ${n.owe.g} 金`); if ((n.sick || 0) > S.day) tags.push('生病中');
   return `<div class="npw"><span class="pa2 big" style="background:${roleBg(n)}">${pimg(n)}</span><div class="npm"><div class="npn"><b class="f22">${esc(n.name)}</b>${relIcons(n)}</div><div class="f14 mu">${esc(n.title || '')}</div></div></div>
-    ${can ? `<div class="npb"><button class="pb npa" data-treat="${n.id}" ${tr && S.gold >= 30 ? '' : 'disabled'}>${IC('金幣', 2, !(tr && S.gold >= 30))}<span>${tr ? '請客 30' : '剛請過'}</span></button><button class="pb npa" data-nhi="${n.id}" ${n.hiD === S.day ? 'disabled' : ''}>${IC('說話', 2, n.hiD === S.day)}<span>${n.hiD === S.day ? '打過招呼' : '打招呼'}</span></button><button class="pb npa" data-ngift="${n.id}" ${S.gold >= 150 && (n.giftD ?? -9) + 6 <= S.day ? '' : 'disabled'}>${IC('寶物', 2, !(S.gold >= 150 && (n.giftD ?? -9) + 6 <= S.day))}<span>${(n.giftD ?? -9) + 6 <= S.day ? '送禮 150' : '剛送過'}</span></button>${canComp(n) ? `<span class="num s">${IC('一起出任務', 2)}<b class="cg">+${Math.round(n.pw * 100)}%</b></span>` : ''}</div>` : ''}
+    ${can ? `<div class="npb"><button class="pb npa" data-treat="${n.id}" ${tr && S.gold >= 30 ? '' : 'disabled'}>${IC('金幣', 2, !(tr && S.gold >= 30))}<span>${tr ? '請客 30' : '剛請過'}</span></button><button class="pb npa" data-nhi="${n.id}" ${n.hiD === dk() ? 'disabled' : ''}>${IC('說話', 2, n.hiD === dk())}<span>${n.hiD === dk() ? '打過招呼' : '打招呼'}</span></button><button class="pb npa" data-ngift="${n.id}" ${S.gold >= 150 && (n.giftD ?? -9) + 6 <= S.day ? '' : 'disabled'}>${IC('寶物', 2, !(S.gold >= 150 && (n.giftD ?? -9) + 6 <= S.day))}<span>${(n.giftD ?? -9) + 6 <= S.day ? '送禮 150' : '剛送過'}</span></button>${canComp(n) ? `<span class="num s">${IC('一起出任務', 2)}<b class="cg">+${Math.round(n.pw * 100)}%</b></span>` : ''}</div>` : ''}
     <div class="f14 mu">${n.role === 'rival' ? '' : `交情 ${Math.round(n.aff)}・`}${relWord(n)}・${tags.join('・')}</div>${ROLE_FX[n.role] ? `<div class="f14 mu">${esc(ROLE_FX[n.role])}</div>` : ''}`;
 }
 // v17.102：對村民打招呼（免費，一個月一次）、送禮（150，半年一次）
 function npcActBind(root, n, close){
-  root.querySelectorAll('[data-nhi]').forEach(b => b.onclick = e => { e.stopPropagation(); if (n.hiD === S.day) return; n.hiD = S.day; affAdd(n.id, 2); toast(`你跟${n.name}打了招呼`); close(); renderAll(); });
+  root.querySelectorAll('[data-nhi]').forEach(b => b.onclick = e => { e.stopPropagation(); if (n.hiD === dk()) return; n.hiD = dk(); affAdd(n.id, 2); toast(`你跟${n.name}打了招呼`); close(); renderAll(); });
   root.querySelectorAll('[data-ngift]').forEach(b => b.onclick = e => { e.stopPropagation(); if (S.gold < 150 || (n.giftD ?? -9) + 6 > S.day) return; S.gold -= 150; finAdd('other', -150); n.giftD = S.day; affAdd(n.id, 8); toast(`你送了${n.name}一份禮物`); close(); renderAll(); });
 }
 function npcPop(el, id){
@@ -385,15 +385,15 @@ function npcPop(el, id){
 let qSel = null;
 function qCard2(h, o, ag, inQ){
   const Z = o.z >= 0 ? ZONES[o.z] : null, d = o.D ? danger(ratio(h, o.D) * compMul(o.comp)) : null;   // v18.11：不再顯示成功率
-  const left = o.until ? o.until - S.day : null, dur = durTxt(h, o).replace(/ ?個月/, '月').replace('約 ', '約');
+  const left = o.until ? o.until - S.day : null, dur = durTxt(h, o).replace(/ ?週/, '週').replace('約 ', '約');
   const tk = typeof tmKind === 'function' ? tmKind(o) : null, tmN = Math.max(1, o.days || 1);   // v18.52：限時／不限時（草圖 design-wip design/ui/timed/草圖_限時任務卡.png）
   const tip = `${typeTag(o)}${Z ? Z.n : '村子'}${o.comp && npc(o.comp) ? ` · 和${npc(o.comp).name}同行` : ''}${o.ug ? ` · 惡名 +${o.inf}` : ''}`;
   return `<div class="pb qc2${o.ug ? ' ug' : ag && !o.req ? ' ag' : ''}${o.boss || o.boss2 ? ' boss' : ''}"${inQ ? '' : ` role="button" tabindex="0" ${ag ? `data-ag="${o.id}"` : `data-o="${o.id}"`}`}>
-    <div class="qch">${IC(ag && !o.req ? '事務所' : '任務', 2)}<b>${Z ? (o.cell != null && CELL_N[o.z] ? CELL_N[o.z][o.cell] : Z.n) : '村子'}</b><span class="rsp"></span>${IC('時間', 1)}${tk === 'timed' ? `<b class="cr">限時 ${tmN} 月</b>` : tk === 'open' ? '<b class="cg">不限時</b>' : `<b>${dur}</b>`}</div>
+    <div class="qch">${IC(ag && !o.req ? '事務所' : '任務', 2)}<b>${Z ? (o.cell != null && CELL_N[o.z] ? CELL_N[o.z][o.cell] : Z.n) : '村子'}</b><span class="rsp"></span>${IC('時間', 1)}${tk === 'timed' ? `<b class="cr">限時 ${tmN} 週</b>` : tk === 'open' ? '<b class="cg">不限時</b>' : `<b>${dur}</b>`}</div>
     <div class="qcb"><div class="qcn">${esc(o.n)}</div>
     <div class="qcr">${ag ? `<span class="num s">${IC('名聲', 2)}<b>+${o.fame}</b></span>` : ''}<span class="num s">${IC('金幣', 2)}<b>${fmt(ag ? o.gold : o.ug ? o.gold : o.reward)}${tk === 'timed' ? ' <small class="cr">×1.3</small>' : ''}</b></span></div>
     <div class="qcr f14">${d ? `${Array.from({ length:d.i + 1 }, () => IC('危險', 2)).join('')}<b class="dg ${d.k}">建議戰力 ${fmt(Math.round(o.D))}</b>` : `${IC('心情', 1)}<b class="cg">不用打</b>`}</div>
-    <div class="qcr f14${tk === 'timed' || (left != null && left <= 1) ? ' cr' : ' mu'}">${tk ? `${left != null ? `剩 ${Math.max(0, left)} 月接・` : ''}${tk === 'timed' ? `${tmN} 個月內做完，報酬多三成` : `預計 ${tmN} 個月・做到完為止`}` : left != null ? `${IC('時間', 1)}剩 ${Math.max(0, left)} 月` : `<span class="mu" data-tip="任務|${esc(o.n)}|${esc(tip)}">${esc(tip)}</span>`}</div>
+    <div class="qcr f14${tk === 'timed' || (left != null && left <= 1) ? ' cr' : ' mu'}">${tk ? `${left != null ? `剩 ${Math.max(0, left)} 月接・` : ''}${tk === 'timed' ? `${tmN} 週內做完，報酬多三成` : `預計 ${tmN} 週・做到完為止`}` : left != null ? `${IC('時間', 1)}剩 ${Math.max(0, left)} 月` : `<span class="mu" data-tip="任務|${esc(o.n)}|${esc(tip)}">${esc(tip)}</span>`}</div>
     <span class="qadd2 pb${inQ ? ' g' : ''}" aria-hidden="true">${IC(inQ ? '打勾' : '加號', 2)}</span></div></div>`;
 }
 // v17.59 花錢頁新版（design/ui/草圖_花錢.png）：一列一張粗框卡，圖示＋數字，說明收進說明框
@@ -746,7 +746,7 @@ const HINT = {
   kidnap:(d, h) => { const dg = d.z != null ? danger(ratio(h, zD(d.z) * 1.25)).n : '有風險'; return [['他可能受傷，也可能救不回來', '花錢，大概救得回來', '朋友可能遇害，他會失望'], [`他親自去，對他來說「${dg}」`, '七成救得回來', '六成會遇害、信任 -6']]; },
   love:(d, h) => { const n = npc(d.id), p = n ? Math.round(clamp(n.aff / 100 + .1, 0, 1) * 100) : 50; return [['成不成看對方的心意', '他會失落、有點不滿', '交給他自己'], [`對方答應的機率約 ${p}%`, '心情 -12、信任 -4（他也可能不聽）', `他會自己去告白，機率約 ${p}%`]]; },
   propose:(d, h) => [['事務所出錢，他會很感激', '他會失落', '用他自己的錢，他會覺得你不夠意思'], ['婚禮辦成、信任 +10', '心情 -10、信任 -5', `他要出 300（他現在有 ${fmt(h.wallet)}）、信任 -2`]],
-  retire:(d, h) => [['他會退休，這一代結束', '他會不滿、壓力變大', '他會非常不滿'], ['結局：安穩退休', '信任 -8、壓力 +10，一年後再問你', '信任 -20、心情 -15、壓力 +20']],
+  retire:(d, h) => [['他會退休，這一代結束', '只能留一次，看他信不信任你'], ['走之前先一起做最後一件事', `留得住的機率約 ${Math.round(clamp(h.trust / 100 + .1, .15, .9) * 100)}%，多做半年到一年`]],
   scandal:(d, h) => { const a = d.att || 'sorry';   // v17.77：照他的態度
     return [[a === 'unfair' ? '他覺得自己沒錯，會很不服氣' : a === 'shrug' ? '名聲少扣一些，他無所謂' : '他會接受，名聲少扣一些', '花錢壓新聞，之後可能又爆出來', a === 'unfair' ? '他會覺得連你都不信他，很可能離開' : '他會非常受傷，可能離開', a === 'unfair' ? '名聲扣多一點，他會非常感激' : a === 'shrug' ? '名聲扣多一點，他覺得本來就沒事' : '名聲扣多一點，他會很感激', '贏了討回公道，輸了賠錢'],
       [a === 'unfair' ? '名聲傷害減半、口碑 +2、信任 -10、心情 -15' : a === 'shrug' ? '名聲傷害減半、口碑 +2、信任 -2' : '名聲傷害減半、口碑 +2、信任 +3', '名聲傷害只剩一成，三成機率之後又爆', a === 'unfair' ? '信任 -40、口碑 -12，一半機率他會離開' : '信任 -30、口碑 -12，四成機率他會離開', `名聲多扣三成、口碑 +6、信任 +${a === 'unfair' ? 20 : a === 'shrug' ? 8 : 15}${a === 'unfair' && !d.fake && h.trust >= 90 ? '；三成機率之後被拆穿' : ''}`, '大約六成會贏：對方賠錢、名聲掉；輸了你賠錢']]; },
@@ -988,12 +988,12 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
     const qIc = it => it.kind === 'rest' ? '休息' : it.kind === 'ag' ? '事務所' : '任務';
     const zIc = i => i === 0 ? '休息' : ['草原', '森林', '荒地'][i - 1] || '危險';
     const pol = S.autonomy || 'ask', PIC = { mine:'鎖', ask:'問號', free:'放手' }, PN = { mine:'由我安排', ask:'先問我', free:'放手' };
-    const lateOf = i => { const it = S.queue[i]; return !!(it.until && eta[i] > it.until); };
+    const lateOf = i => { const it = S.queue[i]; return !!(it.until && dkMo(eta[i]) > it.until); };
     let top = `<div class="qsch"><div class="qsh"><b class="f16">排程</b><span class="rsp"></span><button class="pb qib${qSel === 'plan' ? ' g' : ''}" data-qs="plan" aria-label="沒排程時去哪">${IC(zIc(S.plan || 0), 2)}</button><button class="pb qib${qSel === 'auto' ? ' g' : ''}" data-qs="auto" aria-label="自己接任務">${IC(PIC[pol], 2)}</button></div><div class="qslots">`;
     for (let i = 0; i < Q_MAX; i++) { const it = S.queue[i];
       if (!it) { top += `<button class="qslot em${qSel === 'add' && i === S.queue.length ? ' sel' : ''}" data-qs="add" aria-label="排進排程">${IC('加號', 3)}</button>`; continue; }
-      const st = eta[i] - S.day, en = st + estDays(h, it) - 1, late = lateOf(i);
-      top += `<button class="pb qslot ${it.kind === 'rest' ? 'b' : 'gn'}${qSel === i ? ' sel' : ''}${late ? ' late' : ''}" data-qs="${i}">${IC(qIc(it), 2)}<b>${esc(it.n.replace(/^升格考核：/, '考核：'))}</b><small>${(mo0 + st) % 12 + 1}${en > st ? '～' + ((mo0 + en) % 12 + 1) : ''}月</small></button>`; }
+      const st = eta[i] - dk(), en = st + estDays(h, it) - 1, late = lateOf(i), wkT = k => { const w = wkOf() + k; return `${(S.day + Math.floor(w / WK)) % 12 + 1}月${w % WK + 1}週`; };
+      top += `<button class="pb qslot ${it.kind === 'rest' ? 'b' : 'gn'}${qSel === i ? ' sel' : ''}${late ? ' late' : ''}" data-qs="${i}">${IC(qIc(it), 2)}<b>${esc(it.n.replace(/^升格考核：/, '考核：'))}</b><small>${wkT(st)}${en > st ? '～' + wkT(en) : ''}</small></button>`; }
     top += `</div>`; const t0 = top.length;
     // 點了才出現的一行：排程格（往前移、刪除）、空格（休息、挑任務）、沒排程時去哪、自己接任務
     if (typeof qSel === 'number' && S.queue[qSel]) { const it = S.queue[qSel];
@@ -1007,8 +1007,8 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
     // 12 個月小條：綠＝任務、藍＝休息、灰＝臥床或不在；紅字＝這個月
     const cells = Array(12).fill('');
     for (let c = 0; c < Math.min(12, busyD); c++) cells[c] = h.act === 'mission' ? 'gn' : 'gy';
-    S.queue.forEach((it, i) => { const st = eta[i] - S.day, en = st + estDays(h, it) - 1; for (let c = Math.max(0, st); c <= Math.min(11, en); c++) cells[c] = lateOf(i) ? 'rd' : it.kind === 'rest' ? 'b' : 'gn'; });
-    top += `<div class="qcal">${cells.map((k, c) => `<span><i class="${k}"></i><small class="${c ? '' : 'cr'}">${(mo0 + c) % 12 + 1}</small></span>`).join('')}</div></div>`;
+    S.queue.forEach((it, i) => { const st = eta[i] - dk(), en = st + estDays(h, it) - 1; for (let c = Math.max(0, st); c <= Math.min(11, en); c++) cells[c] = lateOf(i) ? 'rd' : it.kind === 'rest' ? 'b' : 'gn'; });
+    top += `<div class="qcal">${cells.map((k, c) => `<span><i class="${k}"></i><small class="${c ? '' : 'cr'}">${(wkOf() + c) % WK + 1}</small></span>`).join('')}</div></div>`;
     html += dutyCard(h) + schedView(h);   // v21.10：必做的事放最上面
     if (false) {
     // 挑任務
@@ -1072,14 +1072,14 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
   if (sheetT === 'hero' && SS('life')) html += `<div class="lsub">${[['log', '年表', '排程'], ['mem', '回憶', '心情'], ['regret', '遺憾', '危險'], ['own', '自己買', '金幣'], ['album', '相簿', '生平'], ['ach', '成就', '代表作']].filter(([k]) => k !== 'mem' && k !== 'album').map(([k, n, ic]) => `<button class="pb${(S.lifeT || 'log') === k ? ' g' : ''}" data-lt="${k}">${IC(ic, 1)}<span>${n}</span></button>`).join('')}</div>`;
   if (lifeIs('log')) {
     const rg = regrets(h), hp = happyOf(rg), rgn = rg.filter(r => r.lv).length, wn = (h.mem || []).filter(m => m.k === 'wishOk').length;
-    html += `<div class="pb ofc"><div class="lfh"><b class="f16">${esc(h.name)} ${Math.floor(h.age)} 歲</b><small>・當勇者到 50 歲，還有 ${Math.max(0, 50 - Math.floor(h.age))} 年</small></div><span class="pbar"><i style="width:${clamp((h.age - 18) / 32 * 100, 2, 100)}%;background:var(--gold)"></i></span>
+    html += `<div class="pb ofc"><div class="lfh"><b class="f16">${esc(h.name)}</b><small>・當勇者第 ${Math.floor((S.day - (h.joined != null ? h.joined : h.born)) / 12) + 1} 年</small></div>
       <div class="lf3b"><div${TIPA('心情', '幸福感', '如果人生現在結束的幸福感')}><small>幸福感</small><b>${IC('心情', 2)}${hp}</b></div><div${TIPA('名聲', '心願達成', '達成過幾次心願')}><small>心願達成</small><b>${IC('名聲', 2)}${wn} 次</b></div><div${TIPA('危險', '遺憾', '現在有幾個遺憾（看「遺憾」分頁）')}><small>遺憾</small><b>${IC('危險', 2)}${rgn} 個</b></div></div></div>`;   // v21.16（草圖 O，開發者「年表看不懂」）：寫出幾歲、還有幾年、三個數字加字和單位
     const LF = [['all', '', null], ['glory', '名聲', '#f2c14e'], ['hurt', '生病', '#ff7b7b'], ['love', '戀人', '#e88aa8'], ['gain', '金幣', '#6fcf97']], lf = S.lifeF || 'all', lc = (LF.find(x => x[0] === lf) || [])[2];
     const LFN = { all:'全部', glory:'大事', hurt:'受傷生病', love:'感情', gain:'賺錢' };   // v21.16：篩選改成字
     html += `<div class="lflt lflt2">${LF.map(([k]) => `<button class="pb${lf === k ? ' g' : ''}" data-lf="${k}"><span>${LFN[k]}</span></button>`).join('')}</div>`;
     const logs = [...h.log].reverse().filter(e => !lc || lifeColor(e.t) === lc);
     const [lpg, lbar] = pager('life', logs, 4);   /* v21.10（12/9 甲）：訊息列兩行時也放得下 */   // v21.02（一頁放完②）：年表一頁 5 筆，多了左右翻
-    html += logs.length ? `<div class="pb ofc tline tline2">${lpg.map(e => `<div class="te"><span class="dot2" style="background:${lifeColor(e.t)}"></span><div class="ag">${Math.floor(e.age)} 歲</div><div class="tx">${esc(e.t)}</div></div>`).join('')}</div>${lbar}` : `<div class="k">${lc ? '這一類還沒有發生過' : '還沒有發生值得記下的事'}</div>`;
+    html += logs.length ? `<div class="pb ofc tline tline2">${lpg.map(e => `<div class="te"><span class="dot2" style="background:${lifeColor(e.t)}"></span><div class="ag">${ym(e.d || 0).replace(' 年 ', '年').replace(' 月', '月')}</div><div class="tx">${esc(e.t)}</div></div>`).join('')}</div>${lbar}` : `<div class="k">${lc ? '這一類還沒有發生過' : '還沒有發生值得記下的事'}</div>`;
   }
   if (lifeIs('own')) {   // v21.16（草圖 O，開發者 12/9「自己買看起來很亂」）：上面錢包、這一年花了多少；每筆一行：種類＋東西＋價錢＋月份
     const bs = (h.buys || []).filter(b => b.k !== '自己安排' && !/自己接了/.test(b.t)).slice().reverse(), price = t => { const m = String(t).match(/（([\d,]+) 金）$/); return m ? +m[1].replace(/,/g, '') : 0; };
@@ -1106,8 +1106,8 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
     if (!S.wall.length) html += '<div class="pb ofc f14 mu">還沒有前人。你現在帶的是第一代。</div>';   // v17.83 新版：一代一張卡，中間的線寫怎麼接班
     else html += `<div class="wl2">` + [...S.wall].map((w, i) => { const ec = /戰死|離世/.test(w.end) ? 'r' : /離開/.test(w.end) ? 'o' : /傳奇/.test(w.end) ? 'p' : 'g', hc = w.happy >= 70 ? 'cg' : w.happy >= 40 ? 'co' : 'cr';
       return `${i ? `<div class="wlk f14">${esc(w.rel || '公會介紹的新人')}</div>` : ''}<div class="pb wc2"><span class="wav">${IC('歷代', 2)}</span><div><div class="enm"><b class="f22">${esc(w.name)}</b><span class="pb ns etag ${ec}">${esc(w.end)}</span></div>
-        <div class="f14 mu">第 ${w.gen} 代・${esc(w.cls)}・Lv${w.lv}・${w.age} 歲</div>${w.happy != null ? `<span class="num s">${IC('心情', 1)}<b class="f16 ${hc}">幸福 ${w.happy}</b></span>` : ''}
-        <div class="f14">${esc(w.why)}</div>${typeof wallAlbum === 'function' ? wallAlbum(w) : ''}</div></div>`; }).join('') + `<div class="wlk f14">${esc(h.rel || '')}</div><div class="pb wc2 now"><span class="wav">${pimg(h)}</span><div><div class="enm"><b class="f22">${esc(h.name)}</b><span class="pb ns etag y">現在</span></div><div class="f14 mu">第 ${h.gen} 代・${jobName(h)}・Lv${h.lv}・${Math.floor(h.age)} 歲</div></div></div></div>`;
+        <div class="f14 mu">第 ${w.gen} 代・${esc(w.cls)}・Lv${w.lv}</div>${w.happy != null ? `<span class="num s">${IC('心情', 1)}<b class="f16 ${hc}">幸福 ${w.happy}</b></span>` : ''}
+        <div class="f14">${esc(w.why)}</div>${typeof wallAlbum === 'function' ? wallAlbum(w) : ''}</div></div>`; }).join('') + `<div class="wlk f14">${esc(h.rel || '')}</div><div class="pb wc2 now"><span class="wav">${pimg(h)}</span><div><div class="enm"><b class="f22">${esc(h.name)}</b><span class="pb ns etag y">現在</span></div><div class="f14 mu">第 ${h.gen} 代・${jobName(h)}・Lv${h.lv}</div></div></div></div>`;
   }
   if (sheetT === 'office') html += officeView(h);
   if (sheetT === 'office' && SS('comp')) {   // v20.24：財務 › 同業排名（舊的排名卡搬出來）

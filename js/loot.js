@@ -103,7 +103,7 @@ const SKCOST = { 重擊:5, 偷襲:5, 二連射:5, 火球:5, 鐵壁:8, 旋風斬:
 // ---------- 掉落 ----------
 const rollChestT = z => wpick(CHEST_Z[clamp(z, 0, 6)]);
 function giveChest(h, t, z, src){ h.bag = h.bag || [];
-  if (h.bag.length >= BAG_MAX) { if (!offline && h.bagFull !== S.day) { h.bagFull = S.day; ev('warn', '寶箱', `${h.name}${src}看到${CHEST[t].n}，但身上已經背了 ${BAG_MAX} 個，帶不走`); } return false; }
+  if (h.bag.length >= BAG_MAX) { if (!offline && h.bagFull !== dk()) { h.bagFull = dk(); ev('warn', '寶箱', `${h.name}${src}看到${CHEST[t].n}，但身上已經背了 ${BAG_MAX} 個，帶不走`); } return false; }
   h.bag.push({ id:Date.now() % 1e9 + Math.floor(Math.random() * 1e4), t, z:clamp(z, 0, 6) }); if (!offline || t >= 1) ev('good', '寶箱', `${h.name}${src}撿到${chestName(t, z)}`); return true; }
 const chestName = (t, z) => ZONES[clamp(z, 0, 6)].n + CHEST[t].n;   // v20.41（開發者「撿到寶箱的名稱，譬如森林木箱、草原銀箱、荒地金箱，地區＋等級」）
 function gainKey(n, src){ S.keys = (S.keys || 0) + n; if (src && !offline) ev('good', '鑰匙', `${src}拿到 ${n} 把鑰匙`); }

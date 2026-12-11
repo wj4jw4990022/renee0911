@@ -222,12 +222,12 @@ const LZ_SAY = { chat:['今天跟朋友聊了好多', '工作完聊個天真放�
 // 現在是不是收工後的空檔（人在村子裡、22:30 前）
 function lzFree(h){ const hr = hourOf();
   if (offline || h.dayOut || heroMapRaw(h) !== 'vil' || h.jailed || (h.bedDays || 0) > 0) return false;   // v18.7：白天出去打怪的那天，回村後直接準備上工
-  if (h.act === 'mission' && h.mission && nightJob(h.mission)) return mPhase(h) === 'free' && hr >= 9 && hr < DAY_OUT_BACK && h.dayHunt !== S.day;   // v18.7：夜間任務的白天也自己找事做
+  if (h.act === 'mission' && h.mission && nightJob(h.mission)) return mPhase(h) === 'free' && hr >= 9 && hr < DAY_OUT_BACK && h.dayHunt !== dk();   // v18.7：夜間任務的白天也自己找事做
   if (hr >= 22.5 || hr < 12) return false;
   if (h.act === 'mission' && h.mission) { const o = h.mission, k = mKind(o); if (!k || o.ug) return false;
     return k === 'slot' ? mPhase(h) === 'free' && hr >= mWin(o)[1] : mPhase(h) === 'home'; }
   return ['idle', 'home', 'rest'].includes(h.act) && hr >= 17.5; }
-const lzBoss = h => h.lastDrink === S.day ? { meal:0 } : h.lastMeal === S.day ? { meal:1 } : null;
+const lzBoss = h => h.lastDrink === dk() ? { meal:0 } : h.lastMeal === dk() ? { meal:1 } : null;
 // 照個性、心情、錢包挑一件
 function lzPick(h){
   const X = hx(h, 'X'), O = hx(h, 'O'), C = hx(h, 'C'), w = h.wallet || 0, ok = n => n && n.alive && !n.dark && !['rival', 'rival2'].includes(n.role) && !((n.sick || 0) > S.day);
@@ -249,19 +249,19 @@ function lzPick(h){
 }
 // 每一格：挑活動、22:00 結算、隔天早上加減體力
 function lzTick(h, hr){
-  if (h.lzNext && h.lzNext.day < S.day && hr >= 6.5) { adj('sta', h.lzNext.v); h.lzNext = null; }
-  if (S.lz && S.lz.day !== S.day) S.lz = null;
+  if (h.lzNext && h.lzNext.day < dk() && hr >= 6.5) { adj('sta', h.lzNext.v); h.lzNext = null; }
+  if (S.lz && S.lz.day !== dk()) S.lz = null;
   if (!S.lz) { if (!lzFree(h)) return; const dm = h.act === 'mission' && h.mission && nightJob(h.mission); if (dm && hr >= 17.5) return;   // v18.7：白天模式太晚就不另外找事
     if (typeof lifeLzHook === 'function' && lifeLzHook(h)) return; const b = lzBoss(h);   // v17.102：收工時問一件小事
-    S.lz = b ? { day:S.day, k:'boss', meal:b.meal } : { day:S.day, ...((typeof lzForce === 'function' && lzForce(h)) || lzPick(h)) };
-    if (dm) { S.lz.dm = 1; if (h.lzAm && h.lzAm.day === S.day) { S.lz.half = 1; if (S.lz.k === h.lzAm.k && S.lz.k !== 'boss') Object.assign(S.lz, lzPick(h)); }   // v18.10：白天分上午、下午兩件（下午盡量換一件）
+    S.lz = b ? { day:dk(), k:'boss', meal:b.meal } : { day:dk(), ...((typeof lzForce === 'function' && lzForce(h)) || lzPick(h)) };
+    if (dm) { S.lz.dm = 1; if (h.lzAm && h.lzAm.day === dk()) { S.lz.half = 1; if (S.lz.k === h.lzAm.k && S.lz.k !== 'boss') Object.assign(S.lz, lzPick(h)); }   // v18.10：白天分上午、下午兩件（下午盡量換一件）
       if (S.lz.k === 'sleep') S.lz.k = 'nap'; if (S.lz.k === 'drink') S.lz.k = 'walk'; }   // 晚上要上工：不喝酒，累了就補眠
     if (typeof lzJoinAsk === 'function') lzJoinAsk(h);   // v17.102：陪他
     if (S.lz.k === 'sleep' || S.lz.k === 'nap') S.lz.done = 1;   // v17.94：早點睡不再另外加，躺下就照時數回體力
     if (LZ_SAY[S.lz.k] && chance(.35) && !S.q) say(pick(LZ_SAY[S.lz.k]));   // v18.19：還有問題沒回答時不插話
     return; }
   const z = S.lz;
-  if (z.dm && !z.half && hr >= 13 && hr < 17.5) { if (!z.done && z.k !== 'boss') { z.done = 1; lzSettle(h, z); } h.lzAm = { day:S.day, k:z.k }; S.lz = null; return; }   // v18.10：上午那件 13:00 結算，下午另外挑
+  if (z.dm && !z.half && hr >= 13 && hr < 17.5) { if (!z.done && z.k !== 'boss') { z.done = 1; lzSettle(h, z); } h.lzAm = { day:dk(), k:z.k }; S.lz = null; return; }   // v18.10：上午那件 13:00 結算，下午另外挑
   if (z.done) return;
   if (z.k !== 'boss') { const b = lzBoss(h); if (b) { z.k = 'boss'; z.meal = b.meal; return; } }   // 玩家晚上才約：那晚改跟你去
   if (z.with && !z.talk && typeof lzTalk === 'function') lzTalk(h, z);   // v18.33：陪他去，到了地方問一題
@@ -275,7 +275,7 @@ function lzSettle(h, z){
   switch (z.k) {
     case 'chat': adj('mood', 4); adj('stress', -4); affAdd(z.id, 3); break;
     case 'date': adj('mood', 8); adj('stress', -6); affAdd(z.id, 4); pay(20); break;
-    case 'drink': adj('mood', 6); adj('stress', -8); if (!h.ownTavern) pay(30); if (hasP(h, 'drinker') && chance(.5)) { h.lzNext = { day:S.day, v:-10 }; if (chance(.5)) say('……好像喝太多了'); } break;
+    case 'drink': adj('mood', 6); adj('stress', -8); if (!h.ownTavern) pay(30); if (hasP(h, 'drinker') && chance(.5)) { h.lzNext = { day:dk(), v:-10 }; if (chance(.5)) say('……好像喝太多了'); } break;
     case 'tchat': adj('mood', 3); affAdd(z.id, 2); pay(15); break;
     case 'walk': adj('stress', -5); break;
     case 'fish': adj('stress', -6); if (chance(.2)) { const g = ri(10, 40); h.wallet += g; say(`釣到大魚！賣了 ${g} 金`); } break;
@@ -296,7 +296,7 @@ function lzSettle(h, z){
   }
   if (b0 && typeof lzWithEnd === 'function') lzWithEnd(h, z, b0);
 }
-const lzOn = h => S.lz && S.lz.day === S.day && !S.lz.gone && lzFree(h) ? S.lz : null;
+const lzOn = h => S.lz && S.lz.day === dk() && !S.lz.gone && lzFree(h) ? S.lz : null;
 function lzNow(h){ const z = lzOn(h); if (!z) return null; return z.k === 'boss' ? ['tavern', 1] : LZ[z.k].g; }
 function lzTxt(h){ const z = lzOn(h); return z ? LZ[z.k].txt(z) : ''; }
 const lzAt = (h, k) => { const z = lzOn(h); return z && z.k === k && heroMap(h) === 'vil' && V.x != null && !V.mv && !V.inside && Math.abs(V.x - VD[LZ[k].g[0]]) < 4; };
@@ -376,17 +376,17 @@ function dayOutTick(h, hr){
   const D = h.dayOut;
   if (D) {
     const a = h.act;
-    if (D.day !== S.day || !h.mission || ['dead', 'retired', 'left'].includes(a)) { h.dayOut = null; if (a === 'hunt' && h.mission) dayOutBack(h, D); return; }
+    if (D.day !== dk() || !h.mission || ['dead', 'retired', 'left'].includes(a)) { h.dayOut = null; if (a === 'hunt' && h.mission) dayOutBack(h, D); return; }
     if (a === 'dying') return;
     if (a === 'bed' || (h.bedDays || 0) > 0 || h.jailed || a === 'gone') { dayOutMiss(h); return; }
     if (a === 'hunt' && !offline) { if (hr >= D.end) { huntBanner(h); goHome(); if (chance(.5)) say(pickS(['今天先打到這裡，回去準備上工', '該回去了，晚上還有工作'])); } return; }
     if (offline || (inVil(h) && !h.leg) || hr >= DAY_OUT_BACK + .3) dayOutBack(h, D);   // 回到村子（或來不及了）→ 回到夜間任務的作息
     return;
   }
-  if (offline || h.act !== 'mission' || !nightJob(h.mission) || mPhase(h) !== 'free' || hr < 6.5 || hr >= 9 || h.dayPick === S.day) return;
-  h.dayPick = S.day;
+  if (offline || h.act !== 'mission' || !nightJob(h.mission) || mPhase(h) !== 'free' || hr < 6.5 || hr >= 9 || h.dayPick === dk()) return;
+  h.dayPick = dk();
   const P = dayOutPlan(h); if (!P) return;
-  const Z = ZONES[P.z]; h.dayOut = { day:S.day, end:P.end }; h.dayHunt = S.day; startHunt(P.z);
+  const Z = ZONES[P.z]; h.dayOut = { day:dk(), end:P.end }; h.dayHunt = dk(); startHunt(P.z);
   sys(`${h.name}晚上才上工，白天自己去${Z.n}打怪（${fmtH(P.end)} 收工）`);
   if (chance(.6)) say(pickS([`晚上才上工，白天先去${Z.n}打一下`, `白天閒著也是閒著，去${Z.n}賺點錢`, `去${Z.n}活動一下身體，晚上前回來`]));
 }
@@ -445,7 +445,7 @@ const patrolOn = h => h.act === 'mission' && h.mission && NIGHT_AG.includes(h.mi
 let CH = null;   // 抓小偷的追逐（×1 時 6.5 秒；v17.93 跟著遊戲速度走，CH.e＝已演的毫秒）
 function chaseTick(h, hr, now){
   if (offline) return;
-  if (!S.chR || S.chR.day !== S.day) { const pat = h.act === 'mission' && h.mission && h.mission.ag === 'patrol'; S.chR = { day:S.day, at:pat ? rand(20.5, 25) : rand(9, 19), go:chance(pat ? .35 : .04) }; }
+  if (!S.chR || S.chR.day !== dk()) { const pat = h.act === 'mission' && h.mission && h.mission.ag === 'patrol'; S.chR = { day:dk(), at:pat ? rand(20.5, 25) : rand(9, 19), go:chance(pat ? .35 : .04) }; }
   if (CH) { if (CH.e > 6500) { CH = null; thiefCaught(h); renderAll(); } return; }
   if (!S.chR.go || S.chR.done || hr < S.chR.at || hr >= 26) return;
   if (heroMap(h) !== 'vil' || V.inside || V.x == null || V.exiting || V.mv || sleeping() || vCarry()) return;
@@ -1907,7 +1907,7 @@ function mDur(h){ const o = h.mission; if (o && o.tGo == null) o.tGo = missionTG
 const mEnd = o => o.endH ?? mWin(o)[1];
 const estDays = (h, it) => { const d = it.kind === 'rest' ? null : durInfo(h, it); return d ? d.days : it.days || 1; };
 const durNum = (h, o) => { const d = o.hours != null ? { hours:o.hours } : durInfo(h, o); return d ? Math.round(d.hours / dayLen(o) * 10) / 10 : o.days || 1; };
-function durTxt(h, it){ if (it.kind === 'rest') return '1 個月'; const d = durInfo(h, it); if (!d) return `${it.days || 1} 個月`; const x = Math.round(d.hours / dayLen(it) * 10) / 10; return Math.abs(x - d.base) < .05 ? `${d.base} 個月` : `約 ${x} 個月`; }
+function durTxt(h, it){ if (it.kind === 'rest') return '1 週'; const d = durInfo(h, it); if (!d) return `${it.days || 1} 週`; const x = Math.round(d.hours / dayLen(it) * 10) / 10; return Math.abs(x - d.base) < .05 ? `${d.base} 週` : `約 ${x} 週`; }
 // 狀態列文字（任務期間不在工作時）
 function mTxt(h){ const o = h.mission, ph = mPhase(h), hr = hourOf(), w = mWin(o);
   if (ph === 'free' && nightJob(o) && hr < 9) return '在家睡懶覺（晚上要上工）';   // v18.7
@@ -1926,7 +1926,7 @@ function resolveMission(){
   if (live) SAYQ = [];
   const w0 = h.wallet;
   if (o.lv && !o.lv.done && typeof lvFinish === 'function') lvFinish(h, o);   // v18.11：還沒打完就結算（離線）：從目前進度模擬算完
-  try { resolveMission0(); } finally { const q = SAYQ; SAYQ = null; if (live && q && q.length) S.evening = { day:S.day, lines:q.slice(0, 3), at:19 }; }
+  try { resolveMission0(); } finally { const q = SAYQ; SAYQ = null; if (live && q && q.length) S.evening = { day:dk(), lines:q.slice(0, 3), at:19 }; }
   if (o.biz && typeof bizAfter === 'function') bizAfter(h, o, S.gold > g0);
   if (o.story && typeof stAfter === 'function') stAfter(h, o, !!o.won);   // v21.20：故事線這章做完
   if ((o.rookie || o.defW || o.duel) && typeof ev10After === 'function') ev10After(h, o, o.win != null ? !!o.win : S.fame > f0);   // v19.9：跑業務找來的案子做完
@@ -1937,8 +1937,8 @@ function resolveMission(){
   RES = { t:performance.now(), ok, n:o.n || '', gold:S.gold - g0, fame:S.fame - f0, lv:h.lv > lv0, hurt };
   h.retT = S.day;
   const away = k === 'commute' || k === 'trip';
-  if (ok && away) { const fan = S.npcs.find(n => n.role === 'fan' && n.alive) || S.npcs.filter(n => n.alive && !n.dark && n.aff >= 50).sort((a, b) => b.aff - a.aff)[0]; if (fan) S.welcome = { id:fan.id, day:S.day }; }
-  else if (!ok && hurt && away) S.carry = { day:S.day };
+  if (ok && away) { const fan = S.npcs.find(n => n.role === 'fan' && n.alive) || S.npcs.filter(n => n.alive && !n.dark && n.aff >= 50).sort((a, b) => b.aff - a.aff)[0]; if (fan) S.welcome = { id:fan.id, day:dk() }; }
+  else if (!ok && hurt && away) S.carry = { day:dk() };
 }
 function drawResBanner(now){
   try {
@@ -1956,7 +1956,7 @@ function drawResBanner(now){
   } catch (e) { if (!scnErr++) console.error(e); } finally { BUB_R.length = 0; }
 }
 // 擡擔架：失敗受傷的那天，從村口擡到診所
-const vCarry = () => !!(S.carry && S.carry.day === S.day && !S.carry.done && heroMap(H()) === 'vil');
+const vCarry = () => !!(S.carry && S.carry.day === dk() && !S.carry.done && heroMap(H()) === 'vil');
 function drawCarry(now, x, y){ ctx.fillStyle = '#8a5a3a'; ctx.fillRect(x - 16, y - 3, 32, 2); pxPerson(x - 15, y + 4, '#5a8a5a', 1, now); pxPerson(x + 15, y + 4, '#3f6ea0', 2, now); }
 // 狀態列的進度
 function scnCnt(){ const s = SCN; if (!s) return ''; const pct = v => Math.round(clamp(v, 0, 1) * 100) + '%';
@@ -1995,13 +1995,13 @@ function tourFin(pl){ while (pl.done < 3) tourCalc(pl);
   const c = pl.rnd[0]; pl.champ = { n:c.n, ag:c.ag || '', ai:c.ai ?? null, me:!!c.me }; }
 function tourStart(st){ const h = H(), hr = hourOf();
   if (offline || hr >= 15 || busyAway(h) || h.act === 'mission') { runTour(st); return; }   // 來不及演就照舊直接算
-  S.tourShow = { day:S.day, pl:tourPlan(st), said:0, start:Math.max(10, Math.ceil(hr + .5)) };
+  S.tourShow = { day:dk(), pl:tourPlan(st), said:0, start:Math.max(10, Math.ceil(hr + .5)) };
   if (h.act === 'hunt') goHome();
   sys(`武鬥大會 ${fmtH(S.tourShow.start)} 開打，地點在村子的鬥技場`); }
 const tR = k => S.tourShow.start + k * 2.5;   // 第 k 場開始的時間，每場 2 小時
-function tourRound(){ const T = S.tourShow; if (!T || T.day !== S.day) return -1; const hr = hourOf(); if (hr < T.start - .5 || hr >= T.start + 7) return -1; return clamp(Math.floor((hr - T.start) / 2.5), 0, 2); }
+function tourRound(){ const T = S.tourShow; if (!T || T.day !== dk()) return -1; const hr = hourOf(); if (hr < T.start - .5 || hr >= T.start + 7) return -1; return clamp(Math.floor((hr - T.start) / 2.5), 0, 2); }
 function tourTick(hr){ const T = S.tourShow; if (!T) return;
-  if (T.day !== S.day || offline) { tourApply(T.pl); return; }
+  if (T.day !== dk() || offline) { tourApply(T.pl); return; }
   while (T.said < T.pl.my.length && hr >= tR(T.said) + 2) { const mm = T.pl.my[T.said]; T.said++;
     if (mm.win && mm.r < 2) say(mm.ag ? pickS([`贏了${mm.n}！${mm.ag}的人臉都綠了`, `終於贏了${mm.n}一次`]) : L('tWin')); else if (!mm.win) say(L('tLose')); }
   if (T.pl.rnd && T.pl.done < 3 && hr >= tR(T.pl.done) - .5) { const k = T.pl.done; tourCalc(T.pl); const mm = T.pl.my.find(x => x.r === k);   // v19.19：下一場要開打了，先問怎麼打
@@ -2126,14 +2126,14 @@ function plazaShow(now, ag){
 function drawVilGuests(now){
   try {
     const hr = hourOf(), h = H();
-    const w = S.welcome && S.welcome.day === S.day && hr < 20 ? npc(S.welcome.id) : null;
+    const w = S.welcome && S.welcome.day === dk() && hr < 20 ? npc(S.welcome.id) : null;
     if (w && w.alive) { const x = VD.gate + 20; drawSprite(ctx, w, x, 146, false, now, { moving:false, left:true }); if (heroMap(h) === 'vil' && V.x != null && Math.abs(V.x - x) < 50) pxSay(x, 112, '歡迎回來！'); }
-    const t = S.thank && S.thank.day === S.day && hr >= 18.5 && hr < 22 ? npc(S.thank.id) : null;
+    const t = S.thank && S.thank.day === dk() && hr >= 18.5 && hr < 22 ? npc(S.thank.id) : null;
     if (t && t.alive) { const x = VD.home + 18; drawSprite(ctx, t, x, 140, false, now, { moving:false, left:true }); pxSay(x, 106, '謝謝你！'); }
     lzGuest(now); lzShow(now); try { meetDraw(now); } catch (e) {} meFollow(now); patrolDraw(now); chaseDraw(now);
   } catch (e) { if (!scnErr++) console.error(e); }
 }
-const guestIds = () => { const hr = hourOf(), a = EPC ? [EPC.npc] : []; if (S.welcome && S.welcome.day === S.day && hr < 20) a.push(S.welcome.id); if (S.thank && S.thank.day === S.day && hr >= 18.5 && hr < 22) a.push(S.thank.id); { const z = lzOn(H()); if (z && (z.k === 'chat' || z.k === 'date') && z.id) a.push(z.id); } { const m = H().mission; if (m && m.ag === 'smith' && H().act === 'mission' && mPhase(H()) === 'slot') a.push('chen'); } if (CH && CH.vic) a.push(CH.vic); return a; };
+const guestIds = () => { const hr = hourOf(), a = EPC ? [EPC.npc] : []; if (S.welcome && S.welcome.day === dk() && hr < 20) a.push(S.welcome.id); if (S.thank && S.thank.day === dk() && hr >= 18.5 && hr < 22) a.push(S.thank.id); { const z = lzOn(H()); if (z && (z.k === 'chat' || z.k === 'date') && z.id) a.push(z.id); } { const m = H().mission; if (m && m.ag === 'smith' && H().act === 'mission' && mPhase(H()) === 'slot') a.push('chen'); } if (CH && CH.vic) a.push(CH.vic); return a; };
 
 // 武鬥大會打完才公布（內容和原本的 runTour 後半段一樣）
 function tourApply(pl){
@@ -2468,7 +2468,7 @@ const URGENT_MS = 15000, ASK_MS = 15000;
 // v21.26（試玩報告，開發者 12/11 依推薦）：字多的問題照字數加長（超過 40 個字每個字多 0.25 秒），最長 30 秒
 const qMs = q => clamp(15000 + Math.max(0, String(q.text || '').length + (q.opts || []).join('').length - 40) * 250, 15000, 30000);   // v17.89 開發者：大事件也統一 15 秒
 // v21.26（試玩報告第二段，開發者 12/11 定）：挖角離隊、徵召、隱藏事件、犯罪通緝、退休求婚——這五種不倒數、不替你選，停下來等你
-const NO_AUTO = new Set(['rvPoach', 'hop', 'aPoach', 'aLeave', 'draft', 'draft2', 'hid', 'vCrime', 'vWanted', 'vAudit', 'vQuit', 'vWhistle', 'retire', 'propose', 'vPropose']);
+const NO_AUTO = new Set(['retLast', 'rvPoach', 'hop', 'aPoach', 'aLeave', 'draft', 'draft2', 'hid', 'vCrime', 'vWanted', 'vAudit', 'vQuit', 'vWhistle', 'retire', 'propose', 'vPropose']);
 // v21.28（清單 62、64）：大事、要先聊幾輪的長對話、「想放棄」也停下等你回答，不倒數、不替你選（離線補跑照舊，只有 NO_AUTO 那幾種會留著等你）
 const qWaits = q => NO_AUTO.has(q.key) || BIG_Q.has(q.key) || q.key === 'giveup' || (typeof TALK_OF !== 'undefined' && !!TALK_OF[q.key]);
 let qLast = Date.now();
@@ -2533,7 +2533,7 @@ function staRate(h, hr){ const a = h.act;
   if (a === 'camp') return hr >= 21 || hr < 6.5 ? 1.8 : 0;   // v21.05（野-1）：帳篷沒有家裡好睡，體力只回六成
   if (staSleep(h, hr)) return 3;
   if (['rest', 'bed', 'slack', 'strike'].includes(a)) return 2.5;
-  if (a === 'hunt') return hr >= 7 && hr < 17.5 || (h.nightHunt === S.day && hr >= 20 && hr < (h.nightTo || 26)) ? (hx(h, 'C') < .3 ? -2.85 : -3.5) : 0;   // v21.17：夜裡打怪也扣
+  if (a === 'hunt') return hr >= 7 && hr < 17.5 || (h.nightHunt === dk() && hr >= 20 && hr < (h.nightTo || 26)) ? (hx(h, 'C') < .3 ? -2.85 : -3.5) : 0;   // v21.17：夜裡打怪也扣
   if (a === 'train') return hr >= 9 && hr < 17 ? -3 : 0;
   if (a === 'side') return hr >= 9 && hr < 17 ? -2 : 0;
   if (a === 'drink') return .5;
@@ -2617,7 +2617,7 @@ function pipCtx(h){
   if (heroMap(h) !== 'vil' || !V.inside) return null;
   const sig = [h.house ? 1 : 0, h.married ? 1 : 0, h.child ? 1 : 0, pipHurt(h) ? 1 : pipTired(h) ? 2 : 0, h.mood >= 70 ? 2 : h.mood < 35 ? 0 : 1].join('');
   { const r = routineNow(h); if (V.inside === 'home' && (r === 'bf' || r === 'dn')) return { k:h.house && r === 'dn' && hourOf() < MEAL_T.dn[0] + .25 ? 'cook' : 'meal', sig:sig + r }; if (V.inside === 'home' && r === 'bath') return { k:'bath', sig }; if (V.inside === 'tavern' && r === 'dnT') return { k:'tmeal', sig }; }   // v18.22
-  if (V.inside === 'home') return { k:isAsleep() ? 'sleep' : lzAt2(h, 'read') ? (h.child && h.kidPlay === S.day ? 'kplay' : 'read') : h.child && h.kidSick === S.day && hourOf() < 12.5 ? 'ksick' : 'home', sig };   // v20.87：陪小孩玩、小孩發燒
+  if (V.inside === 'home') return { k:isAsleep() ? 'sleep' : lzAt2(h, 'read') ? (h.child && h.kidPlay === dk() ? 'kplay' : 'read') : h.child && h.kidSick === dk() && hourOf() < 12.5 ? 'ksick' : 'home', sig };   // v20.87：陪小孩玩、小孩發燒
   if (V.inside === 'tavern' && lzAt2(h, 'arm')) return { k:'arm', sig:S.lz.with ? 1 : 0 };   // v18.33
   if (V.inside === 'clinic') return { k:m && m.ag === 'trial' ? 'trial' : 'clinic', sig };
   return { k:V.inside, sig };
@@ -2978,7 +2978,7 @@ function drawPip(now){
 }
 // 狀態列寫場景說明（原本小窗下面那行字）
 function pipTxt(h){ const c = PIPF.c; if (!PIP.shown || !c || PIPF.out != null) return ''; let t = pipCap(h, c) || ''; if (t.startsWith(h.name)) t = t.slice(h.name.length);
-  if (c.k === 'visit') t += '・' + ((h.visit || 0) <= 1 ? '下個月回來' : `${h.visit} 個月後回來`); return t; }
+  if (c.k === 'visit') t += '・' + ((h.visit || 0) <= 1 ? '下週回來' : `${h.visit} 週後回來`); return t; }
 // ================= v17.10：委託卡演法、月曆條、平常打怪的作息與收工橫幅 =================
 function typeTag(o){
   if (o.ug) return '';
@@ -3017,8 +3017,8 @@ function calStrip(h, eta){
   } catch (e) { console.error(e); return ''; }
 }
 // 平常打怪：記下今天一開始的打倒數，收工時做成小橫幅
-function huntMark(h){ if (h.act === 'hunt' && (!S.huntDay || S.huntDay.day !== S.day)) S.huntDay = { day:S.day, k0:h.kills || 0, z:h.zone }; }
-function huntBanner(h){ if (offline || !S.huntDay || S.huntDay.day !== S.day) return; const z = ZONES[S.huntDay.z];
+function huntMark(h){ if (h.act === 'hunt' && (!S.huntDay || S.huntDay.day !== dk())) S.huntDay = { day:dk(), k0:h.kills || 0, z:h.zone }; }
+function huntBanner(h){ if (offline || !S.huntDay || S.huntDay.day !== dk()) return; const z = ZONES[S.huntDay.z];
   RES = { t:performance.now(), mini:1, ok:true, n:z ? z.n : '', kills:Math.max(0, (h.kills || 0) - S.huntDay.k0), earn:h.earnToday || 0 }; }
 
 // ================= v17.6：任務演出 =================

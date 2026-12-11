@@ -116,7 +116,7 @@ let BZA = 'r';
 function bizCasePop(i){ const e = (S.bizBack || [])[i], h = H(); if (!e) return; const c = e.c; e.care = e.care || pick(['準時', '安全', '低調', '速度']);
   const left = Math.max(0, e.until - S.day), B = BIZ[e.k];
   const rows = c.po ? [['要交', `${matName(c.mat)} ×${c.cnt}（倉庫有 ${(S.mat || {})[c.mat] || 0}）`], ['報酬', `${fmt(c.price)} 金（素材的錢都歸事務所）`], ['期限', '收下後 4 個月內交']]
-    : [['天數', `約 ${c.days} 個月`], ...(c.D ? [['難度', `${['簡單', '普通', '困難'][danger(ratio(h, c.D)).i]}（戰力 ${fmt(Math.round(power(h)))}／建議 ${fmt(c.D)}）`]] : []), ['報酬', `${fmt(c.reward || c.gold)} 金（事務所七成、${esc(h.name)}三成）`], [`${esc(h.name)}適不適合`, fitTxt(c)], ['客戶在乎', e.care]];
+    : [['天數', `約 ${c.days} 週`], ...(c.D ? [['難度', `${['簡單', '普通', '困難'][danger(ratio(h, c.D)).i]}（戰力 ${fmt(Math.round(power(h)))}／建議 ${fmt(c.D)}）`]] : []), ['報酬', `${fmt(c.reward || c.gold)} 金（事務所七成、${esc(h.name)}三成）`], [`${esc(h.name)}適不適合`, fitTxt(c)], ['客戶在乎', e.care]];
   const eye = eyeTxt(e), asks = Object.keys(ASK);
   const rvRow = e.rv ? `<div class="pb ns bzrv"><b>${esc(e.rv)}也在談這件</b><div class="smt"><button class="pb" data-bz="rv_a_${i}">拚交情</button><button class="pb" data-bz="rv_b_${i}">讓一點</button><button class="pb" data-bz="rv_c_${i}">讓給他們</button></div><small>拚交情：交情夠高就是你的・讓一點：報酬少一成一定拿到・讓給他們：交情不掉</small></div>` : '';
   const why = `口才 ${agLv('kou')} 級${famLv(bzS(e.k).v) ? `　＋跟${B.n}${FAM_N[famLv(bzS(e.k).v)]}` : ''}${bestAsk() ? `　＋${ASK[bestAsk()][0]}是你拿手的` : ''}`;
