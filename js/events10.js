@@ -176,11 +176,20 @@ function poachPop(){ const h = H(), P = S.poach, W = POACH_WHY[P.k];
     addMsg('me', '你自己決定吧，我都支持你'); adj('trust', 5); poachEnd(chance(h.trust / 140)); }); }
 function poachEnd(stay){ closeMission(); const P = S.poach; P.st = 2; P.stay = stay; P.at = S.day + ri(1, 3); say(pickS(['……讓我想幾天', '我再想想']));  renderAll(); }
 // ================= 前代晚年（J2、J4）：壽命看一生操勞、每年回來坐坐、最後一面 =================
-function elderTick(h){ (S.npcs || []).filter(n => n.role === 'elder').forEach(e => { const w = (S.wall || []).find(x => 'elder' + x.gen === e.id);
+// v21.28（清單 107、108）：退休的勇者留在村裡（開店或當教練、偶爾來看你、記得他那一代的事、年終一起出現）；村裡同時最多 8 位，更早的搬去後山，只寫信
+const ELDER_MAX = 8;
+const elderJob = e => e.goal === 'shop' || e.goal === 'etf' || e.goal === 'seiko' ? '在村裡開了一間小店' : e.goal === 'health' || e.goal === 'filial' ? '在村子邊種田' : '在訓練場當教練';
+const eldersHere = () => (S.npcs || []).filter(n => n.role === 'elder' && n.alive && !n.far);
+function elderMem(e){ const w = (S.wall || []).find(x => 'elder' + x.gen === e.id), L = ((w && w.log) || []).map(x => x.t).filter(t => t && !/過世|年終/.test(t)); return L.length ? pick(L) : ''; }
+function elderCrowd(){ const L = eldersHere().sort((a, b) => (+a.id.replace('elder', '')) - (+b.id.replace('elder', ''))); while (L.length > ELDER_MAX) { const e = L.shift(); e.far = 1; e.title = '搬去後山的前代勇者'; ev('', '前代', `村子裡住的前代勇者越來越多，${e.name}搬去後山了，說以後寫信回來`); } }
+// 新地區開了：住村裡的前代說一句「我那時候還沒有這裡」（以後擴建地圖也走這裡）
+function elderNewZone(z){ const e = eldersHere().find(n => !n.ill); if (!e || offline || !ZONES[z]) return; const w = (S.wall || []).find(x => 'elder' + x.gen === e.id); if (w && w.topZ != null && w.topZ >= z) return;
+  ev('good', '前代', `${e.name}聽說往${ZONES[z].n}的路開了：「${pick(['我那時候還沒有這條路。換你們去看看了', `${ZONES[z].n}啊……我那一代只在地圖上看過`, '我走不到的地方，有人替我走到了。真好'])}」`); }
+function elderTick(h){ elderCrowd(); (S.npcs || []).filter(n => n.role === 'elder').forEach(e => { if (e.alive && !e.far && !e.job2) { e.job2 = elderJob(e); e.title = '退休的前代勇者・' + e.job2.replace(/^在/, '').replace(/了一間/, ''); } const w = (S.wall || []).find(x => 'elder' + x.gen === e.id);
   if (e.lifeEnd == null) { const t = w ? (w.happy >= 70 ? 0 : w.happy >= 40 ? 1 : 2) : 1; e.lifeEnd = [ri(65, 70), ri(60, 65), ri(55, 60)][t]; e.bmo = S.day % 12; }
   if (!e.alive) { if (w && !w.died) { w.died = Math.floor(e.age); (w.log = w.log || []).push({ a:w.died, t:'在村子裡過世' }); if (!e.met) w.regret = '最後一面沒見到'; ev('bad', '前代', `${e.name}過世了。紀念碑上的名字旁邊多了一束花`); elderWill(e, w, h); } return; }
-  if (S.day % 12 === (e.bmo + 6) % 12 && e.lastLt !== S.day && !e.ill) { e.lastLt = S.day; ev('good', '前代來信', `${e.name}寄來一封信：「${pick(ELDER_LT[e.goal] || ELDER_LT.x)}代我跟${h && h.name ? h.name : '大家'}問好。」`); }   // v19.16：每年一封信
-  if (S.day % 12 === e.bmo && e.lastVis !== S.day && S.day - (e.lastVis || -99) >= 6 && !offline && !e.ill) { e.lastVis = S.day; adj('mood', 3); ev('good', '前代', `${e.name}來事務所坐坐，聊起當年的事${h && h.name ? `，還跟${h.name}說了幾句` : ''}`); }
+  if (S.day % 12 === (e.bmo + 6) % 12 && e.lastLt !== S.day && !e.ill) { e.lastLt = S.day; ev('good', '前代來信', `${e.name}${e.far ? '從後山' : ''}寄來一封信：「${pick(ELDER_LT[e.goal] || ELDER_LT.x)}代我跟${h && h.name ? h.name : '大家'}問好。」`); }   // v19.16：每年一封信
+  if ((S.day % 12 === e.bmo || S.day % 12 === (e.bmo + 4) % 12 || S.day % 12 === (e.bmo + 8) % 12) && e.lastVis !== S.day && S.day - (e.lastVis || -99) >= 3 && !offline && !e.ill && !e.far) { e.lastVis = S.day; adj('mood', 3); const mm = elderMem(e); ev('good', '前代', `${e.name}（${e.job2 || '住在村裡'}）來事務所坐坐${mm ? `，聊起「${mm}」那時候的事` : '，聊起當年的事'}${h && h.name ? `，還跟${h.name}說了幾句` : ''}`); }   // v21.28：一年來三次，講的是他那一代真的發生過的事
   if (e.age >= e.lifeEnd - .5 && !e.ill) { e.ill = S.day; ev('warn', '前代', `有人來說：${e.name}病得很重，想見你一面`); }
   if (e.ill && !e.met && !offline && !S.agOut && !$('mission').classList.contains('on') && S.day - e.ill <= 1) { e.met = 1; const L = (w && w.log || []).slice(0, 3).map(x => x.t);
     e10Pop(`${pSay(e, `……你來了。還記得嗎？${L.length ? L[Math.min(1, L.length - 1)] + '那時候' : '剛簽約那時候'}，我們都還好年輕。`)}${pSay(e, '謝謝你……讓我過了這一生。')}<button class="pb tgo" onclick="closeMission()">握著他的手</button>`, '最後一面', '歷代'); }

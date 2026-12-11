@@ -72,6 +72,7 @@ function yearEnd(h, Y){ if (!h || ['dead', 'retired', 'left', 'dying'].includes(
       ${pSec('名聲', '事務所評等')}${pList([`<div class="prw">${IC('名聲', 2)}<div>${esc(RANKS[r][1])}</div><b class="cg">名聲 ${fmt(Math.round(S.fame))}</b></div>`, `<div class="prw">${IC('心情', 2)}<div>外面的風評</div><b>${seg}</b></div>`])}
       ${pSec('代表作', '頒獎')}${pList(aw.length ? aw.map(x => `<div class="prw">${IC('金牌', 2)}<div>${esc(x[0])}</div><b class="mu f14">${esc(x[1])}</b></div>`) : ['<div class="prw"><div class="mu">今年沒有拿到獎。明年再來</div></div>'])}
       ${changed ? `<div class="f14 co" style="text-align:center;margin:6px 0">${esc(h.name)}看起來跟去年不太一樣了：${esc(CAREER_LOOK[stage] || '')}</div>` : ''}
+      ${(() => { const E = typeof eldersHere === 'function' ? eldersHere().filter(n => !n.ill) : []; return E.length ? `<div class="f14 mu" style="text-align:center;margin:6px 0">${E.map(n => esc(n.name)).join('、')}也來了，說：「${pick(['又一年了。你們比我們那時候厲害', '年終這頓，我每年都來', '看到事務所還亮著燈，我就放心了'])}」</div>` : ''; })()}
       ${pSay(h, line)}`, `年終・第 ${yN} 年`, '代表作', 0, 1); $('mBox').classList.add('yebox'); } catch (e) { console.error(e); } };
   if (typeof popWhenFree === 'function') popWhenFree(show); else show(); }
 
