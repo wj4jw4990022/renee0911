@@ -2,7 +2,7 @@
 // S.tut = { on:1, d:[做完的步], k:[這次先不用的步] }；只有第一代新開的遊戲有（舊存檔沒有 S.tut，設定裡可以打開）
 // 一步＝碰到該學的時候才出現：他說一句＋黃光框住要按的按鈕＋箭頭跳；畫面不變暗，遊戲照常走
 const TUT_N = 7;
-let tutCur = null, tutX = false, tutKey = '', tutQ = null;
+let tutCur = null, tutX = false, tutKey = '', tutQ = null, tutSaw3 = 0;
 const tutEl = (id, cls) => { let e = document.getElementById(id); if (!e) { e = document.createElement('div'); e.id = id; e.className = cls; document.body.appendChild(e); } return e; };
 const tutVis = e => { if (!e) return null; const r = e.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight)) return null;
   const sb = e.closest && e.closest('#shB'); if (sb) { const c = sb.getBoundingClientRect(); if (r.top < c.top - 2 || r.bottom > c.bottom + 2) return null; }   // 在面板裡但被捲到看不到的地方
@@ -14,7 +14,7 @@ function tutDone(n){ if (!S || !S.tut) return; S.tut.d = S.tut.d || []; if (!S.t
 const TUT = [
   { n:1, when:() => !!S.q && !$('app').classList.contains('drama'),
     at:() => { tutQ = S.q; return [document.querySelector('#qbox [data-a="0"]'), '老闆，我問你話的時候，點框裡的黃色按鈕回我。……不回也行，我會自己腦補。']; } },
-  { n:2, when:() => !S.q && S.offers.some(o => !o.post) && !S.queue.some(it => it.kind !== 'rest') && H().act !== 'mission',
+  { n:2, when:() => !S.q && S.offers.some(o => !o.post) && !S.queue.some(it => it.kind !== 'rest' && it.by !== 'hero') && H().act !== 'mission',
     at:() => {
       if (sheetT === 'quest' && SS('q')) {
         if (typeof mIn !== 'undefined' && mIn && $('mGo')) return [$('mGo'), !S.queue.length && goNow() ? '排進排程，我就出發。……要反悔趁現在。' : '排進排程，下一輪一早我就出發。……要反悔趁現在。'];
@@ -23,7 +23,38 @@ const TUT = [
       if (sheetT === 'menu') return [document.querySelector('[data-mb="q"]'), '按這個。……危險的部分我來，簽名的部分你來。'];
       if (sheetT) return [null, ''];   // v20.84（12/8 試跑：教學框蓋住設施、人物這些不相干的頁）：開著別的頁，這步先不出來
       return [$('bMenu'), '老闆，接個案子吧。……不是我想工作，是房租在看我。']; } },
+  // v21.43（開發者 12/11「只教一下就不知道能幹嘛了，找委託之類的也要教」）：第 3～7 步照現在的畫面重排——
+  //   ③排程和沒排程時去哪（順便說委託每月換一批）④他在外面：點他 ⑤他收工：點他 → 互動 ⑥他累了：點他 → 休息 ⑦選單開了新功能
+  //   原本的 ④收支、⑥倉庫現在第 2 個月才開，交給「新功能」卡片和第 7 步。
+  { n:3, when:() => tutHas('d', 2) && !S.q,
+    at:() => {
+      if (sheetT === 'quest' && SS('sch')) { tutSaw3 = 1;   // 看到這一頁就算；關掉面板（或改了去哪）這步就過
+        return [[...document.querySelectorAll('#shB .prow')].find(e => /沒排程時/.test((e.firstElementChild || {}).textContent || '')) || null, '排好的案子在上面那幾格。這一排選我沒案子的日子去哪。……公會每個月初換一批委託，記得回來挑。']; }
+      if (!sheetT && tutSaw3) { tutSaw3 = 0; setTimeout(() => tutDone(3), 0); return [null, '']; }
+      if (sheetT === 'menu') return [document.querySelector('[data-mb="sch"]'), '按「排程」。……我的人生都寫在這一頁，請溫柔一點。'];
+      if (sheetT) return [null, ''];
+      return [$('bMenu'), '排好了。那沒排的日子呢？……我自己會找事做，去哪你說了算。']; } },
+  { n:4, when:() => tutHas('d', 2) && !S.q && !sheetT && ['hunt', 'mission'].includes(H().act) && heroMap(H()) !== 'vil' && !!tutHero(),
+    at:() => [$('hmenu') ? null : tutHero(), '老闆，點我一下。……我在外面的時候，加油、休息、叫我回來，都從這裡。'] },
+  { n:5, when:() => tutHas('d', 4) && !S.q && !sheetT && ['idle', 'home', 'rest'].includes(H().act) && heroMap(H()) === 'vil' && !isAsleep() && (!!tutHero() || !!$('hmenu') || !!$('tmenu')),
+    at:() => {
+      if ($('tmenu')) return [document.querySelector('#tmenu [data-ti]:not([aria-disabled])'), '「日常」是傳訊息，我在外面也收得到。「交情」是約我出去，晚上才去。……挑一個試試。'];
+      if ($('hmenu')) return [document.querySelector('#hmenu [data-cmd="talk"]'), '按「互動」。'];
+      return [tutHero(), '收工了。點我，找我講講話。……不講也行，我會自己腦補你很忙。']; } },
+  { n:6, when:() => tutHas('d', 4) && !S.q && !sheetT && (H().sta < 45 || H().health < 60) && ['hunt', 'idle', 'home'].includes(H().act) && !isAsleep() && (!!tutHero() || !!$('hmenu')),
+    at:() => {
+      if ($('hmenu')) return [document.querySelector('#hmenu [data-cmd="breath"], #hmenu [data-cmd="d:rest"], #hmenu [data-cmd="l:sleep"]'), '按這個，我就去休息。……排程裡也能排休假，那種我最喜歡。'];
+      return [tutHero(), '老闆……我有點累了。點我，叫我休息一下。']; } },
+  { n:7, when:() => !S.q && (S.featOpen || []).length > 0,
+    at:() => { const ks = (FEAT.find(f => f.r === S.featOpen[S.featOpen.length - 1]) || { k:[] }).k.filter(k => MB[k]);
+      if (sheetT && sheetT !== 'menu') { if (ks.includes(mbK)) setTimeout(() => tutDone(7), 0); return [null, '']; }
+      if (sheetT === 'menu') return [ks.map(k => document.querySelector(`[data-mb="${k}"]`)).find(Boolean) || null, '這顆是新的。……我也不知道裡面是什麼，一起看。'];
+      return [$('bMenu'), '選單多了新東西。以後看到「新」就點進去看看。……事務所越做越大，東西會慢慢多起來。']; } },
 ];
+// 畫面上的他（畫在畫布上，沒有按鈕可以框）：照他剛剛畫在哪，做一個假的框
+function tutHero(){ try { if (typeof HERO_SCR === 'undefined' || !HERO_SCR || performance.now() - HERO_SCR.at > 800 || heroHidden(H())) return null;
+    const r = cv.getBoundingClientRect(), fx = r.width / cv.width, fy = r.height / cv.height, R = Math.max(22, HERO_SCR.r * fx * .7), x = r.left + HERO_SCR.x * fx, y = r.top + HERO_SCR.y * fy;
+    return { getBoundingClientRect:() => ({ left:x - R, top:y - R, right:x + R, bottom:y + R, width:2 * R, height:2 * R }) }; } catch (e) { return null; } }
 function tutPick(){
   if (!S || !S.tut || !S.tut.on || offline || typeof DEV !== 'undefined' && DEV) return null;
   const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return null;
@@ -75,6 +106,11 @@ function tutDraw(){
 }
 // 第 1 步：按了回話（或時間到題目沒了）就算學會；第 2 步：排進排程就算學會
 { const a0 = answer; answer = function(i, silent){ const was = tutCur && tutCur.n === 1 && S.q === tutQ; a0(i, silent); if (was) tutDone(1); }; }
-{ const e0 = enqueue; enqueue = function(o){ e0(o); if (S.queue.some(it => it.kind !== 'rest')) tutDone(2); }; }
+{ const e0 = enqueue; enqueue = function(o){ e0(o); if (S.queue.some(it => it.kind !== 'rest' && it.by !== 'hero')) tutDone(2); }; }   // v21.43：他自己接的不算你學會了
+// 第 4 步：點他、小選單真的跳出來；第 5 步：傳了訊息或約了；第 6 步：叫他休息
+{ const o0 = openCmd; openCmd = function(){ o0(); if (tutCur && tutCur.n === 4 && $('hmenu')) tutDone(4); }; }
+{ const t0 = talk; talk = function(i){ const was = tutCur && tutCur.n === 5; t0(i); if (was) tutDone(5); }; }
+{ const b0 = bondDo; bondDo = function(i){ const was = tutCur && tutCur.n === 5; b0(i); if (was) tutDone(5); }; }
+{ const d0 = doCmd; doCmd = function(k){ const was = tutCur && tutCur.n === 6 && ['breath', 'd:rest', 'l:sleep'].includes(k); d0(k); if (was) tutDone(6); }; }
 function tutToggle(){ if (!S.tut) S.tut = { on:0, d:[], k:[] }; S.tut.on = S.tut.on ? 0 : 1; if (S.tut.on) S.tut.k = []; tutCur = null; tutDraw(); }
 setInterval(() => { try { tutDraw(); } catch (e) {} }, 150);
