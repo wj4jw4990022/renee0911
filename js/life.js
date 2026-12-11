@@ -231,7 +231,7 @@ QH.lzJoin = function(i){
   if (!z || z.day !== S.day) return;
   if (i === 1) { ask('lzOT', '（你回事務所加班，今晚要做什麼？）', ['多找一個委託', '整理帳目', `幫${pron(h)}保養裝備`], {}, 1); return; }   // v18.33（12/1 開發者「陪他去」D）：不陪就加班，三選一
   if (i !== 0) return;
-  z.with = 1; V.pan = null; h.withN = (h.withN || 0) + 1;
+  z.with = 1; V.pan = null; h.withN = (h.withN || 0) + 1; (h.talked = h.talked || {}).with = S.day;   // v21.26：陪他去也算陪過，不再跳「很久沒陪」
   say(pickS(['你也要來？好啊！', '嘿嘿，有你陪真好', '那走吧']));
 };
 // v18.33（12/1 開發者「陪他去」D）：你在事務所加班：多一個委託／多 20～50 金／保養裝備（隔天攻擊 +5%）

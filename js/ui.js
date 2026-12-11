@@ -116,7 +116,8 @@ function renderAlerts(){
   (S.bizBack || []).forEach(e => a.push(['r', `跑業務帶回的案子：${e.c.n.replace(/^[^：]*：/, '')}（剩 ${Math.max(0, e.until - S.day)} 個月決定）`, 'quest', 'biz']));   // v19.9
   if ((S.po || []).some(c => c.until - S.day <= 1)) a.push(['r', '商會採購單快到期', 'quest', 'biz']);
   if (S.mt && S.mt.caravan) a.push(['g', '商隊來了', 'hero', 'caravan']);   /* v21.09：跳到 商店 › 商隊 */
-  if (S.mt && S.mt.elite) a.push(['', `${ZONES[S.mt.elite.z].n}有精英怪`, 'map', S.mt.elite.z]);
+  if (S.mt && S.mt.elite) a.push(['', `${ZONES[S.mt.elite.z].n}有遊蕩的精英怪`, 'map', S.mt.elite.z]);
+  if (typeof gateOn === 'function') { const gz = [0, 1, 2, 3, 4, 5].find(gateOn); if (gz != null) a.push(['', `${ZONES[gz].n}的守門在等${h.name}`, 'gate', gz]); }   // v21.26：守門自己一條，點了打開守門的說明
   if (h.wish) a.push(['', `心願：${h.wish.n.replace(/^想/, '')}（剩 ${Math.max(0, h.wish.until - S.day)} 個月）`, 'hero', 'state']);
   if ($('dQuest').classList.contains('on') && S.agTasks.length) a.push(['', `新的事務所任務 ${S.agTasks.length}`, 'quest', 'ag']);
   const up = S.build ? [] : Object.keys(OFFICE).filter(k => (S.office[k] || 0) < officeMax(k) && S.gold >= officeCost(k, S.office[k] || 0) * 1.5);
@@ -133,7 +134,7 @@ function renderAlerts(){
       return `<button class="al al${k}" data-al="${i}"><span class="ali">${IC(ic, 2)}</span><span class="alt">${esc(t)}</span>${m ? `<span class="alb">剩 ${m[1]} ${m[2]}</span>` : ''}</button>`; }).join(''); }).join('') + `<div class="als">村子近況</div><button class="al alg" data-news="1"><span class="ali">${IC('近況', 2)}</span><span class="alt">${esc(((S.news || []).slice(-1)[0] || { t:'最近很平靜' }).t)}</span><span class="alb">看全部 ›</span></button>`;   // v21.09：選單「事務所 › 動態」搬來這裡
   const bn = $('bellN'), urg = a.some(x => x[0] === 'r'); bn.textContent = a.length; bn.className = a.length ? 'on' + (urg ? ' r' : '') : '';
   { const nb = $('alerts').querySelector('[data-news]'); if (nb) nb.onclick = () => { $('alerts').classList.remove('open'); $('bell').classList.remove('open'); newsPop(); }; }
-  $('alerts').querySelectorAll('[data-al]').forEach(b => b.onclick = () => { const x = a[+b.dataset.al]; $('alerts').classList.remove('open'); $('bell').classList.remove('open'); if (x[2] === 'caravan') openCaravan(); else if (x[2] === 'map') { userView = ZONES[x[3]].map; viewMan = performance.now(); } else openSheet(x[2], x[3]); });
+  $('alerts').querySelectorAll('[data-al]').forEach(b => b.onclick = () => { const x = a[+b.dataset.al]; $('alerts').classList.remove('open'); $('bell').classList.remove('open'); if (x[2] === 'caravan') openCaravan(); else if (x[2] === 'gate') gatePop(x[3]); else if (x[2] === 'map') { if (typeof gateOn === 'function' && gateOn(x[3])) gatePop(x[3]); else toast(`${ZONES[x[3]].n}有一隻遊蕩的精英怪：${H().name}去那裡打怪時碰到會自己決定打不打`); } else openSheet(x[2], x[3]); });
 }
 const FXM = { s:null, g:0, f:0, ga:0, fa:0, t:0 };   // v17.29：金庫、名聲變多時在勇者頭上跳字（攢一下再跳，避免太吵）
 function fxMoney(){
@@ -202,7 +203,7 @@ function renderFeed(){
       const key = m.d + '|' + per(m) + '|' + (m.loc || ''); if (m.k === 'big') { cur = { key:'big' + m.id, head:m, L:[m], big:m.id }; segs.push(cur); cur = null; return; }
       if (!cur || cur.key !== key) { cur = { key, head:m, L:[] }; segs.push(cur); } cur.L.push(m); });
     const youSaid = id => { const L = S.msgs.filter(x => x.bg === id && x.k === 'me'); return L.length ? L[L.length - 1].o || L[L.length - 1].t : ''; };   // v20.89：寫原本的選項（訊息列裡是加了語助詞的說法）
-    const row = m => m.k === 'hero' ? `<div class="mrow"><span class="mav">${pimg(h)}</span><div class="msg hero"><b class="cn">${esc(h.name)}</b>${esc(m.t)}</div></div>` : m.k === 'npc' ? `<div class="mrow"><span class="mav">${pimg(whoP(m.w))}</span><div class="msg hero"><b class="cn">${esc((m.w && m.w.n) || '')}</b>${esc(m.t)}</div></div>` : `<div class="msg me"><b class="cn">${esc(agName())}</b>${esc(m.t)}</div>`;   // v20.89（開發者 12/8 選甲）：名字不用「：」，小字放在框裡第一行（你說的話也有名字，像別人在跟你講話）　v20.85：別人說的話（村長、記者……）也有頭像名字
+    const row = m => m.k === 'hero' ? `<div class="mrow"><span class="mav">${m.gen && m.gen !== (S.gen || 1) ? '' : pimg(h)}</span><div class="msg hero"><b class="cn">${esc(m.who || h.name)}</b>${esc(m.t)}</div></div>` : m.k === 'npc' ? `<div class="mrow"><span class="mav">${pimg(whoP(m.w))}</span><div class="msg hero"><b class="cn">${esc((m.w && m.w.n) || '')}</b>${esc(m.t)}</div></div>` : `<div class="msg me"><b class="cn">${esc(agName())}</b>${esc(m.t)}</div>`;   // v20.89（開發者 12/8 選甲）：名字不用「：」，小字放在框裡第一行（你說的話也有名字，像別人在跟你講話）　v20.85：別人說的話（村長、記者……）也有頭像名字
     let prevKey = null;
     html = (all.length ? '<div class="ffoot">往上滑看更早的日子</div>' : '') + segs.map(sg => { const m = sg.head, dk = m.d + '|' + per(m) + '|' + (m.loc || ''), dv = dk !== prevKey ? `<div class="mdiv">— ${m.d !== S.day ? when(m) + '・' : ''}${per(m)}${m.loc ? '・' + esc(m.loc) : ''} —</div>` : ''; prevKey = dk;
       if (sg.big) { const op = bigOpenSet.has(sg.big), ys = youSaid(sg.big);
@@ -222,7 +223,7 @@ function renderFeed(){
       if (lm.k === 'me') return `<div class="clr me" style="opacity:${op}"><span class="cpad"></span><span class="ct"><b class="cn">${esc(agName())}</b>${esc(lm.t)}</span>${last ? tail : '<span class="cpad"></span>'}</div>`;   // v21.00：不是最後一句也在右邊留同樣寬的空，跟最後一句對齊
       if (lm.k === 'npc') return `<div class="clr" style="opacity:${op}"><span class="mav">${pimg(whoP(lm.w))}</span><span class="ct"><b class="cn">${esc((lm.w && lm.w.n) || '')}</b>${esc(lm.t)}</span>${tail}</div>`;   // v20.85：別人說的話
       if (lm.k !== 'hero') return `<div class="clr ev" style="opacity:${op}"><span class="ct">— ${esc(lm.t)} —</span>${last ? tail : ''}</div>`;   // v20.80：不是對話的事＝置中小字，不加框
-      return `<div class="clr" style="opacity:${op}"><span class="mav">${pimg(h)}</span><span class="ct"><b class="cn">${esc(h.name)}</b>${esc(lm.t)}</span>${tail}</div>`; };
+      return `<div class="clr" style="opacity:${op}"><span class="mav">${lm.gen && lm.gen !== (S.gen || 1) ? '' : pimg(h)}</span><span class="ct"><b class="cn">${esc(lm.who || h.name)}</b>${esc(lm.t)}</span>${tail}</div>`; };
     setH($('cline'), L3.length ? L3.map(row).join('') : `<div class="clr"><span class="ct mu">還沒有新的事</span><span class="tri"></span></div>`); }
   if (S.msgs.length !== feedN) { if (FFk !== 'hero') f.scrollTop = 0; else if (nearEnd || !feedN) f.scrollTop = f.scrollHeight; }   // 動態、信：新的在上面；對話：新的在最下面（正在往上翻舊的就不拉下來）
   feedN = S.msgs.length;
@@ -1287,7 +1288,7 @@ function buy0(k){
     else if (n >= 3) { h[key] = n - 1; adj('mood', -4); ev('warn', '鍛造', `強化失敗，${nm}退回 +${n - 1}`); }
     else ev('warn', '鍛造', `強化失敗，${nm}還是 +${n}`); }
   if (k === 'm') { if (S.gold < 100) return; S.gold -= 100; h.wallet += 100;   // v17.96：一個月只有第一次會加信任、心情
-    if (h.allowM === S.day) say('……又給？那我先收著喔'); else { h.allowM = S.day; adj('trust', 4); adj('mood', 5); say('欸？給我的？謝啦！'); } }
+    if (h.allowM === S.day) say('……又給？那我先收著喔'); else { const low = h.wallet < 250; h.allowM = S.day; adj('trust', 4); adj('mood', 5); say(low ? pickS(['……你怎麼知道我快沒錢了。謝謝老闆', '欸？給我的？……剛好快見底了，謝啦']) : '欸？給我的？謝啦！'); if (low && typeof keep === 'function') keep('allow', 1); } }
   renderAll();
 }
 

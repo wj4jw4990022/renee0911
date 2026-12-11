@@ -31,7 +31,7 @@ function rentPay(h){
       const to = HOMES.slice(0, homeI(L.k)).reverse().find(x => x.p <= (h.wallet || 0)) || HOMES[0];
       if (to.p) { h.wallet -= to.p; wlAdd(h, 'rent', -to.p, to.n); }
       homeMove(h, to.k, '付不出房租');
-      if (!offline) ask('rentHelp', `這個月房租付不出來……我先搬去${to.n}了`, [`我幫你付（${fmt(L.p)} 金）`, '搬就搬吧', '省一點用'], { from:L.k, p:L.p }, 1);
+      if (!offline) say(`這個月房租付不出來……我先搬去${to.n}了`);   // v21.26（開發者 12/11）：不做幫付房租，原本的提問拿掉
     }
   } else if (!h.house) wlNote(h, 'rent', L.n);
   const N = homeOf(h); adj('sta', N.sta); adj('mood', N.mood); adj('stress', N.str);
@@ -104,8 +104,8 @@ QH.gearw2 = function(i, d){ const h = H(); h.gw = 0; const p = d.w.p;
   else if (i === 2) { adj('mood', -3); say('嗯……我再存一陣子'); }
 };
 QH.rentHelp = function(i, d){ const h = H();
-  if (i === 0) { if (S.gold < d.p) { say('事務所也沒錢了啊……沒關係'); return; } S.gold -= d.p; finAdd('other', -d.p); h.home = d.from; adj('trust', 3); adj('mood', 5); say('謝謝老闆……下個月我會付得出來的'); keep('rent', 1); }
-  else if (i === 2) { adj('mood', -2); keep('rent', 0); }
+  if (i === 0) { if (S.gold < d.p) { say('事務所也沒錢了啊……沒關係'); return; } S.gold -= d.p; finAdd('other', -d.p); h.home = d.from; adj('trust', 3); adj('mood', 5); say('謝謝老闆……下個月我會付得出來的'); }
+  else if (i === 2) { adj('mood', -2); }
 };
 // 你叫他換（鐵匠頁你按的）：他出三成；小氣、愛存錢或沒錢的不出（錢-3-2 甲）
 function heroPart(total){ const h = H(); if (!h || !total) return 0; const sh = Math.round(total * GEAR_YOU);

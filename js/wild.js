@@ -122,17 +122,24 @@ function gateStep(h){ const z = h.zone; if (h.gateGo !== z || !gateOn(z) || offl
   if ((h.cell || 0) !== 3 || Math.abs(h.x - gx) > 8 || Math.abs(h.y - (gateY(z) + 4)) > 6) { h.cell = 3; h.tx = gx; h.ty = gateY(z) + 4; h.fighting = false; return true; }
   gateFight(h, z); return true; }
 function gateFight(h, z){ const Z = ZONES[z], EF = eliteFight(h, z), win = EF.cleared; h.gateGo = null; S.gateCh = null;
-  const res = () => { if (win) { S.gateWon = S.gateWon || {}; S.gateWon[z] = 1; const g = gateGold(z); earn(g, 'hunt'); gainExp(Z.exp * 20 * EXP_X); addFame(15); adj('mood', 10); h.hp = Math.max(.05, EF.hp);
+  const res = () => { if (win) { S.gateWon = S.gateWon || {}; S.gateWon[z] = 1; const g = gateGold(z), mine = earn(g, 'hunt'); h.kills = (h.kills || 0) + 1; if (typeof huntMark === 'function') huntMark(h); gainExp(Z.exp * 20 * EXP_X); addFame(15); adj('mood', 10); h.hp = Math.max(.05, EF.hp);
       remember('elite', { n:ELITE_N[z] }); if (typeof dexAdd === 'function') dexAdd(z, 'e'); logLife(`打倒${Z.n}的守門${ELITE_N[z]}`); giveChest(h, Math.min(2, rollChestT(z) + 1), z, `從${ELITE_N[z]}身上`); gainKey(1); matElite(h, z);
-      ev('good', '守門', `${h.name}打倒了${Z.n}的守門${ELITE_N[z]}！往${ZONES[z + 1].n}的路打開了，拿到 ${fmt(g)} 金`); if (!offline) say(pickS([`過去了！老闆，${ZONES[z + 1].n}我來了`, '守門被我打倒了！路開了！'])); }
+      ev('good', '守門', `${h.name}打倒了${Z.n}的守門${ELITE_N[z]}！往${ZONES[z + 1].n}的路打開了，大獎 ${fmt(g)} 金（事務所分到 ${fmt(mine)}）`); if (!offline) say(pickS([`過去了！老闆，${ZONES[z + 1].n}我來了`, '守門被我打倒了！路開了！'])); }
     else if (EF.light || EF.heavy || EF.nd) injure(EF.heavy || EF.nd ? 'heavy' : 'light', `挑戰${Z.n}的守門，被${ELITE_N[z]}打傷`);
     else { h.hp = Math.max(.05, EF.hp); ev('warn', '守門', `${h.name}打不過${Z.n}的守門${ELITE_N[z]}，先撤了，養好可以再挑戰`); } };
   if (!offline) { eliteDuel(h, { x:gateX(z), y:gateY(z), z }, win, res); ELX.e.gate = 1; } else res(); }
 // v21.08（開發者 12/9 甲）：他在第 4 層自己判斷——打得贏就自己上；打不贏碰到就繞開、說一聲（一天一次）
-function gateThink(h){ const z = h.zone; if (offline || h.act !== 'hunt' || !(z >= 0) || !gateOn(z) || (h.cell || 0) !== 3 || h.gateGo === z || h.target) return;
+function gateThink(h){ const z = h.zone; if (offline || h.act !== 'hunt' || !(z >= 0) || !gateOn(z) || h.gateGo === z || h.target) return;
   const r = power(h) / gateD(z), need = hasT(h, 'careful') ? 1.3 : hasT(h, 'proud') || hasT(h, 'hot') ? .9 : 1, gx = gateX(z);
-  if (r >= need && h.hp >= .7) { h.gateGo = z; S.gateCh = z; h.gateSay = S.day; say(pickS([`${ELITE_N[z]}……我現在打得過，上！`, '守門，來吧！', `老闆，我去把${ELITE_N[z]}打倒`])); return; }
-  if (Math.abs(h.x - gx) < 50 && h.gateSay !== S.day) { h.gateSay = S.day; say(pickS(['那隻守門太強了……先繞開，打旁邊的', `${ELITE_N[z]}……現在還打不過，先不要惹它`, '好大一隻……等我再變強一點'])); } }
+  if (r >= need && h.hp >= .7 && (h.sta == null || h.sta >= 40)) { h.gateGo = z; S.gateCh = z; h.gateSay = S.day;   /* v21.26（開發者 12/11）：不必剛好站在第 4 層，在這一區打怪、體力血量夠就會去 */ say(pickS([`${ELITE_N[z]}……我現在打得過，上！`, '守門，來吧！', `老闆，我去把${ELITE_N[z]}打倒`])); return; }
+  if ((h.cell || 0) === 3 && Math.abs(h.x - gx) < 50 && h.gateSay !== S.day) { h.gateSay = S.day; say(pickS(['那隻守門太強了……先繞開，打旁邊的', `${ELITE_N[z]}……現在還打不過，先不要惹它`, '好大一隻……等我再變強一點'])); } }
+function gateAsk(h){ try { if (offline || S.q || S.gateCh != null || h.bedDays > 0 || !['idle', 'rest', 'home', 'hunt'].includes(h.act)) return; const z = [0, 1, 2, 3, 4, 5].find(gateOn); if (z == null) return;
+  if (h.gateAskD != null && S.day - h.gateAskD < 3) return; const need = hasT(h, 'careful') ? 1.3 : hasT(h, 'proud') || hasT(h, 'hot') ? .9 : 1; if (power(h) / gateD(z) < need) return;
+  h.gateAskD = S.day; ask('gateAsk', pickS([`老闆，${ZONES[z].n}出口那隻${ELITE_N[z]}……我覺得我現在打得過。讓我去？`, `我想去挑戰${ZONES[z].n}的守門。打倒它，就能往${ZONES[z + 1].n}走了`, `${ELITE_N[z]}擋在那裡很久了。老闆，我準備好了`]), ['去吧，小心點', '再等等，先準備'], { z }, 1); } catch (e) {} }
+QH.gateAsk = function(i, d){ const h = H(), z = d.z; if (!gateOn(z)) return;
+  if (i !== 0) { if (i === 1) say(pickS(['好……那我再練一陣子', '嗯，聽你的，再準備一下'])); return; }
+  S.gateCh = z; S.gateYes = 1; adj('mood', 4);
+  if (h.act === 'hunt') gateGo(z); else if (['idle', 'rest', 'home'].includes(h.act) && hourOf() < 14 && !(h.bedDays > 0)) { say(pickS(['好，我這就去！', '等我的好消息'])); startHunt(z); } else say('好！下個月一早我就去'); };
 // 舊存檔、新遊戲：照守門制重算（開發者 12/9 任-1b 乙）——只有草原開著；草原第 4 層已經打夠的，出口直接出現守門；正在別區的勇者回事務所；別區的委託拿掉
 function gateMig(){ if (!S || S.gateV) return; S.gateV = 1; S.gateWon = {}; S.gateUp = {}; S.gateCh = null;
   if (cellOpen(0) >= 3 && cellKills(0, 3) >= cellNeed(0, 3)) S.gateUp[0] = 1;

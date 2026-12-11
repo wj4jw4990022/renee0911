@@ -70,7 +70,7 @@ const KEEP = {
   dying:  { c:'life',  g:'他倒下快死了，你花大錢請神官救他', b:'他倒下快死了，你沒有出錢救他' },
   plague: { c:'life',  g:'他染上流行病，你買藥給他', b:'他染上流行病，你沒有買藥' },
   forced: { c:'life',  b:'他說太危險，你還是叫他去，結果受了重傷' },
-  rent:   { c:'money', g:'他付不出房租，你幫他付了', b:'他付不出房租，你叫他省一點用' },
+  allow:  { c:'money', g:'他錢包快見底的時候，你塞了零用錢給他' },
   debt:   { c:'money', g:'他欠了賭債，你幫他還清', b:'他欠了賭債，你叫他自己想辦法' },
   gear:   { c:'money', g:'他想換裝備，你整套出錢', b:'他想換裝備，你叫他自己出' },
   cut:    { c:'money', g:'他來談抽成，你答應了', b:'他來談抽成，你拿合約壓他' },
@@ -112,7 +112,7 @@ function locName(h){ try { if (!h) return ''; try { if (DR) return '事務所'; 
   return '村子'; } catch (e) { return ''; } }
 function addMsg(kind, text, tag){
   if (tag) { S.stat = S.stat || {}; S.stat[tag] = (S.stat[tag] || 0) + 1; if (/^自己|^自費/.test(tag) && tag !== '自己安排' && S.hero) { const hb = S.hero.buys = S.hero.buys || []; hb.push({ d:S.day, t:text, k:tag }); if (hb.length > 30) hb.shift(); } }
-  const M = { k:kind, t:text, g:tag || '', d:S.day, hr:Math.round(hourOf() * 6) / 6 }; if (kind === 'hero' || kind === 'me') M.loc = locName(H()); try { if (DR && DR.id) M.bg = DR.id; } catch (e) {}   // v19.36（定案草圖 07-03）：對話記地點；大事裡的話收成一張卡
+  const M = { k:kind, t:text, g:tag || '', d:S.day, hr:Math.round(hourOf() * 6) / 6 }; if (kind === 'hero' || kind === 'me') M.loc = locName(H()); if (kind === 'hero' && S.hero) { M.who = S.hero.name; M.gen = S.gen || 1; }   /* v21.26：換代以後，前一代說過的話還是掛他的名字 */ try { if (DR && DR.id) M.bg = DR.id; } catch (e) {}   // v19.36（定案草圖 07-03）：對話記地點；大事裡的話收成一張卡
   S.msgs.push(M);
   if (S.msgs.length > 80) S.msgs.splice(0, S.msgs.length - 80);
   if (!offline) renderFeed(true);
@@ -261,6 +261,8 @@ function dayStart(){
   const scare = plan >= 1 && h.mem.some(m => (m.k === 'nearDeath' || m.k === 'forced') && m.z === plan - 1 && S.day - m.d < 60);
   if (scare) obey -= .22;
   let choice = plan, own = false;
+  if (typeof gateAsk === 'function') gateAsk(h);   // v21.26：守門開了、他覺得打得過 → 主動來問你
+  const gateYes = S.gateYes && S.gateCh != null && typeof gateOn === 'function' && gateOn(S.gateCh) && h.hp >= .7; if (!gateYes) S.gateYes = 0;
   obey -= (h.burn || 0) / 250;
   const pref = ownChoice();
   if (!chance(clamp(obey, .1, .97))) { choice = pref; own = choice !== plan; }
@@ -273,6 +275,7 @@ function dayStart(){
   if (own) wishHook('self');
   if (!own && plan !== pref && dw(h, 'independence')) adj('mood', -3);
   if (S.weather === 'storm' && choice >= 1 && !offline && h.trait !== 'brave' && chance(.7)) { choice = 0; say(pickS(['颱風天還要出門？我不要', '外面風好大，今天在家待著', '這種天氣出去會被吹走啦'])); }
+  if (gateYes) { choice = S.gateCh + 1; S.gateYes = 0; }   // 你答應過他去打守門：這個月就去（沒排程＝休息也去）
   if (choice === 0) setAct('rest'); else startHunt(choice - 1);
   if (own && scare && !offline && choice < plan) { say(`${ZONES[plan - 1].n}……上次差點回不來，我不想去`); return; }
   if (own && !offline) {
@@ -1476,7 +1479,7 @@ function dayEnd(){
   h.carefulNext = 0; h.ownToday = 0; h.earnToday = 0;
   S.coach = S.coachUntil > S.day + 1;
   // 問題過期
-  if (S.q && S.day + 1 > S.q.until && offline) answer(-1);   // v17.58：開著遊戲時改成限時 15 秒（map.js qTick），只有離線補跑時才照天數過期
+  if (S.q && S.day + 1 > S.q.until && offline && !(typeof NO_AUTO !== 'undefined' && NO_AUTO.has(S.q.key))) answer(-1);   // v17.58：開著遊戲時改成限時 15 秒（map.js qTick），只有離線補跑時才照天數過期
 }
 // ================= v8：配角的人生 =================
 // 有職位的人過世或退休後，會有人接手（同一個 id，功能不中斷）
@@ -2639,6 +2642,7 @@ function nextGen(i){
   if ((n.master || n.kid) && old.horse && !n.horse) n.horse = old.horse;   // v17.102：馬傳給徒弟、孩子
   S.hero = n; if (S.vault && S.vault.belt) n.trust = clamp((n.trust || 50) + 5 * S.vault.belt.lv, 0, 100);   /* v19.9：老舊的冠軍腰帶 */ S.gen = n.gen; { const P = S.cellPrev || {}; Object.entries(S.cellOpen || {}).forEach(([z, c]) => { P[z] = Math.max(P[z] || 0, c); }); S.cellPrev = P; S.cellOpen = {}; S.cellK = {}; S.cellNew = {}; }   /* v20.39（數值平衡）：路線保留，層要新勇者重新打（走過的打七成） */ S.cands = null; S.q = null; S.qq = []; S.queue = [];   /* v17.82：換新勇者時，排程上的任務全部取消 */ S.plan = 0; S.cut = 30; S.paused = false;
   n.born = S.day; n.age = START_AGE;
+  try { sys(`第 ${n.gen || S.gen} 代 ${n.name} 接手`); sys(`${old.name}走過的路線還在，但每一層要${n.name}重新打過`); } catch (e) {}   // v21.26：換代說明＋分隔
   S.npcs.forEach(x => { if (x.role === 'rival' || x.role === 'elder') return; x.aff = x.id === old.partner && n.kid ? 70 : ['guild', 'mayor', 'reporter', 'priest', 'merc'].includes(x.role) ? Math.round(x.aff * .5 + ri(0, 10)) : x.role === 'fan' ? Math.round(x.aff * .6) : ri(5, 25); });
   if (n.fanId) { const f = npc(n.fanId); if (f) { f.alive = false; f.gone = 'hero'; } delete n.fanId; }
   const opa = old.partner && npc(old.partner); if (opa && opa.alive) opa.nodate = 1;

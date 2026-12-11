@@ -25,6 +25,7 @@ function condScore(c, ctx){ if (!c) return .5; if (c === '其他' || c === '平�
       ok = tk ? hasT(h, tk) : gk ? h.goal === gk : dk ? (h.des || []).includes(dk) : false; }
     if (!ok) return 0; n++; }
   return 1 + n; }
+const BIG_NO = /現在有點難|晚一點再說|下個月|到時候再說|改天再|以後再說|之後再說|沒辦法答應/;
 function pickBr(list, ctx){ if (!list || !list.length) return null; let best = [], bs = -1; list.forEach(x => { const v = condScore(x.c, ctx); if (v > bs) { bs = v; best = [x]; } else if (v === bs) best.push(x); }); return bs > 0 ? pick(best) : list[list.length - 1]; }
 // 〔效果〕：只做看得出來的（信任、心情、壓力、放假、承諾），其他是劇情提示
 function bigFx(fx, ctx, you){ if (!fx) return; const h = H(), cnt = (k, s) => { const m = fx.match(new RegExp(k + '\\s*([+＋−－-](?:\\s*[+＋−－-])*)')); if (!m) return 0; const t = m[1].replace(/\s/g, ''); return (/[+＋]/.test(t[0]) ? 1 : -1) * t.length; };
@@ -32,6 +33,7 @@ function bigFx(fx, ctx, you){ if (!fx) return; const h = H(), cnt = (k, s) => { 
   if (tr) adj('trust', tr * 3); if (md) adj('mood', md * 4); if (st) adj('stress', st * 4);
   if (/放假|排休/.test(fx) && !S.queue.some(it => it.kind === 'rest')) { S.queue.unshift({ id:Date.now(), kind:'rest', n:'休息', days:1, by:'you' }); S.qKey = S.queue.map(x => x.id).join(','); }
   if (/延一次/.test(fx) && ctx && ctx.pid != null) { const p = (S.prom || []).find(x => x.d === ctx.pid && !x.st); if (p) { p.until += 2; p.ext = 1; } return; }   // v19.15：約定延一次
+  if (/陪他去/.test(fx)) (h.talked = h.talked || {}).with = S.day;   // v21.26
   if (/承諾|約定本/.test(fx)) promiseAdd(you || '', ctx); }
 // ---------- 大事排隊：他有空、你在、沒有別的事才開始 ----------
 function bigQueue(no, ctx = {}){ if (offline || !BIGT[no]) return; S.bigQ = S.bigQ || []; S.bigSeen = S.bigSeen || {};
@@ -100,7 +102,8 @@ function thRound(){ if (DR.ctx.fin && DR.r >= (DR.ctx.pre || 0)) return thFin();
     if (i < 0) { addMsg('me', '（不說話）'); adj('mood', -1); DR.r++; return thSay(pick(['（等了一下）……好吧。', '（看著你）……你不說話喔。', '……嗯。']), thRound); }
     const you = bigFill(R.you[i].t, DR.ctx), yo = optTx(you); addMsg('me', yo[0]); if (yo[1]) toast(yo[1]);
     const br = pickBr(R.him[i] || R.him[R.him.length - 1], DR.ctx); DR.r++;
-    const sh = styleHit(H(), R.you[i].a), warm = BIG_WARM.includes(+DR.no); DR.emo = sh > 0 ? 'love' : sh < 0 ? (warm ? 'sad' : 'angry') : null;   // v20.98：說法對不對他的胃口
+    let sh = styleHit(H(), R.you[i].a); const warm = BIG_WARM.includes(+DR.no), no = BIG_NO.test(yo[0]);
+    if (no) { sh = Math.min(sh, 0); adj('trust', -2); if (/下個月/.test(yo[0]) && !(S.prom || []).some(p => !p.st && p.k === 'company')) { promiseAdd('下個月陪你', DR.ctx); const p = S.prom[S.prom.length - 1]; p.until = S.day + 2; } }   // v21.26（開發者 12/11）：拒絕、敷衍不加愛心、扣一點信任；說了「下個月」就記進約定本，快到時他會提 DR.emo = sh > 0 ? 'love' : sh < 0 ? (warm ? 'sad' : 'angry') : null;   // v20.98：說法對不對他的胃口
     if (sh > 0) { adj('trust', 2 * sh); adj('mood', sh); } else if (sh < 0) { adj('trust', sh); adj('mood', 2 * sh); }
     const bad = sh < 0 && R.bad && R.bad[i];   // v20.99（12/8 開發者選乙）：說錯時他改說另外寫好的那句（不再是好話前面加「臉一沉」）；溫暖的大事是受傷、退縮，頭上換難過
     thDraw(); if (bad) return thSay(bigFill(bad, DR.ctx), thRound);
@@ -142,7 +145,7 @@ function promiseAdd(t, ctx){ const h = H(), k = /放假|休息|休假|躺/.test(
 function promiseTick(){ const h = H(); if (!S.prom) return;
   S.prom.forEach(p => { if (p.st) return;
     if (p.k === 'rest' && ['rest', 'bed', 'home'].includes(h.act)) p.st = 1;
-    if (p.k === 'company' && Object.values(h.talked || {}).some(d => d >= p.d && d <= S.day) && ['drink', 'meal', 'train', 'heart'].some(k => (h.talked || {})[k] >= p.d)) p.st = 1;
+    if (p.k === 'company' && Object.values(h.talked || {}).some(d => d >= p.d && d <= S.day) && ['drink', 'meal', 'train', 'heart', 'with'].some(k => (h.talked || {})[k] >= p.d)) p.st = 1;
     if (p.st === 1) { adj('trust', 4); remember('promiseKept', { t:p.t }); ev('good', '約定', `你做到了答應${h.name}的事：「${p.t.slice(0, 20)}」`); return; }
     if (S.day > p.until) { if (p.k === 'other') { p.st = 3; return; } p.st = 2; adj('trust', -6); adj('mood', -5); remember('promiseBroken', { t:p.t }); ev('bad', '約定', `答應${h.name}的事沒做到：「${p.t.slice(0, 20)}」`); bigQueue(11, { force:1, flags:['過期了', '食言'].concat((S.prom || []).filter(x => x.st === 2).length >= 2 ? ['常食言'] : []), v:{ 約定:'「' + p.t.slice(0, 20) + '」' } }); }
     else if (p.until - S.day === 1 && !offline) bigQueue(11, { force:1, pid:p.d, flags:['快到期', p.ext ? '已經延過一次' : '第一次延'], v:{ 約定:'「' + p.t.slice(0, 20) + '」', 天:'一' } }); });   // v19.15：改成劇場

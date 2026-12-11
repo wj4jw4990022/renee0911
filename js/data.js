@@ -151,7 +151,8 @@ const potLine = (h, c) => rtLine(h, c) + .1;
 // v19.0（B5-3、I1）：心情、壓力、信任不顯示數字，改寫一句話
 const moodTxt = h => h.mood >= 75 ? '看起來很開心' : h.mood >= 50 ? '心情還不錯' : h.mood >= 30 ? '有點悶悶的' : '心情很差';
 const stressTxt = h => h.stress >= 85 ? '快撐不住了' : h.stress >= 65 ? '最近好像有心事' : h.stress >= 40 ? '有點累' : '很放鬆';
-const trustTxt = h => h.trust < 30 ? `${h.name}最近好像有話想說` : h.trust < 50 ? `${h.name}還在觀察你` : h.trust < 70 ? `${h.name}覺得你還算可靠` : h.trust < 88 ? `${h.name}很信任你` : `${h.name}覺得你是可以把命交給你的人`;
+const TRUST_T = [30, 50, 70, 88], trustI = h => { const idx = v => TRUST_T.filter(t => v >= t).length; h.trI = clamp(h.trI == null ? idx(h.trust) : h.trI, idx(h.trust - 3), idx(h.trust + 3)); return h.trI; };   // v21.26：過了門檻 3 點才換字，不在一段對話裡來回跳
+const trustTxt = h => (i => [`${h.name}最近好像有話想說`, `${h.name}還在觀察你`, `${h.name}覺得你還算可靠`, `${h.name}很信任你`, `${h.name}覺得你是可以把命交給你的人`][i])(trustI(h));
 const agName = () => (typeof S !== 'undefined' && S && S.agName) || '莉絲';   // v19.0：經紀人名字（H1 經紀人人物做進來前先用莉絲）
 const TAC_N = ['照你的習慣', '這次保守一點', '這次拚一點'];   // h.tac：0 習慣、1 保守、-1 拚（D7）
 const TK = Object.keys(TRAITS);

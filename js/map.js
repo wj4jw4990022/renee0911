@@ -959,7 +959,7 @@ function mapTick(){
   if (mt.caravan && S.day > mt.caravan.until) mt.caravan = null;
   mt.chests = mt.chests.filter(c => c.z <= tz);
   if (mt.chests.length < 3 && chance(.1)) { const z = near(), R = ZONES[z].rect; mt.chests.push({ z, cell:ri(0, cellOpen(z)), t:rollChestT(z), mimic:chance(.15) ? 1 : 0, x:rand(R[0] + 30, R[2] - 30), y:monGY(z) }); }   // v20.41：寶箱放在路面上、記住在哪一層和哪種箱；一成五是寶箱怪
-  if (!mt.elite && chance(.04)) { const z = Math.min(tz, bz + (chance(.5) ? 1 : 0)); mt.elite = { z, until:S.day + ri(4, 8), ...rp(z) }; if (!offline) ev('warn', '精英怪', `${ZONES[z].n}出現了${ELITE_N[z]}，打贏有大獎，但很危險`); }
+  if (!mt.elite && chance(.04) && !(typeof gateOn === 'function' && gateOn(Math.min(tz, bz + 1)) && gateOn(Math.min(tz, bz)))) { let z = Math.min(tz, bz + (chance(.5) ? 1 : 0)); if (typeof gateOn === 'function' && gateOn(z)) z = [bz, Math.min(tz, bz + 1)].find(x => !gateOn(x));   /* v21.26：守門還在的那一區不出遊蕩精英，兩種不混在一起 */ mt.elite = { z, until:S.day + ri(4, 8), ...rp(z) }; if (!offline) ev('warn', '精英怪', `${ZONES[z].n}出現了${ELITE_N[z]}，打贏有大獎，但很危險`); }
   if (!mt.lost && chance(.035)) { const z = near(); mt.lost = { z, until:S.day + ri(3, 6), ...rp(z) }; if (!offline) ev('warn', '迷路', `聽說有旅人在${ZONES[z].n}迷路了`); }
   if (!mt.caravan && chance(.04)) { const tk = Object.keys(TREASURES).filter(k => TREASURES[k].z <= tz && !H().charms.includes(k));
     mt.caravan = { until:S.day + ri(2, 4), t:tk.length ? pick(tk) : null }; if (!offline) ev('good', '商隊', '一支遠方來的商隊在草原紮營，點地圖上的商隊可以逛逛'); }
@@ -2467,6 +2467,8 @@ Object.assign(BLD_ART, {
 const URGENT_MS = 15000, ASK_MS = 15000;
 // v21.26（試玩報告，開發者 12/11 依推薦）：字多的問題照字數加長（超過 40 個字每個字多 0.25 秒），最長 30 秒
 const qMs = q => clamp(15000 + Math.max(0, String(q.text || '').length + (q.opts || []).join('').length - 40) * 250, 15000, 30000);   // v17.89 開發者：大事件也統一 15 秒
+// v21.26（試玩報告第二段，開發者 12/11 定）：挖角離隊、徵召、隱藏事件、犯罪通緝、退休求婚——這五種不倒數、不替你選，停下來等你
+const NO_AUTO = new Set(['rvPoach', 'hop', 'aPoach', 'aLeave', 'draft', 'draft2', 'hid', 'vCrime', 'vWanted', 'vAudit', 'vQuit', 'vWhistle', 'retire', 'propose', 'vPropose']);
 let qLast = Date.now();
 function qTick(){
   const now = Date.now(), dt = Math.min(1000, now - qLast); qLast = now;
@@ -2474,6 +2476,8 @@ function qTick(){
     if (!S || !S.q || offline) return;
     const q = S.q, big = BIG_Q.has(q.key), tot = qMs(q);
     if (q.rem == null) { q.rem = q.dl ? clamp(q.dl - now, 0, tot) : tot; delete q.dl; }   // 舊存檔的 dl（到期時刻）換成剩多少
+    if (NO_AUTO.has(q.key)) { q.rem = tot; ['evCd', 'qCd'].forEach(id => { const e = document.getElementById(id); if (e) e.textContent = '等你回答'; }); ['evBar', 'qBar'].forEach(id => { const e = document.getElementById(id); if (e) e.style.width = '100%'; }); return; }
+    if (typeof qIntro === 'function' && qIntro(q)) return;   // 「老闆，問你一下——」那一句還在講的時候不算
     if (!document.hidden && !(typeof DR !== 'undefined' && DR) && (big || (!sheetT && !S.paused && !$('app').classList.contains('chatx')))) q.rem -= dt;   // v21.26：紀錄開著（問題框被蓋住）也不倒數   // v19.15：劇場開著時不倒數
     const left = Math.max(0, Math.ceil(q.rem / 1000));
     const a = document.getElementById('evCd'); if (a) a.textContent = `${left} 秒`;
