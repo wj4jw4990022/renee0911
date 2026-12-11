@@ -420,7 +420,7 @@ function injure(kind, why){ if (kind === 'heavy') setTimeout(() => keepEcho('hur
   if (S.plan > 0 && !h.ownToday) adj('trust', kind === 'light' ? -1 : -5);
   if (kind === 'light') {
     h.health = clamp(h.health - 5, 0, 100); h.bedDays = Math.max(h.bedDays, 1);
-    ev('warn', '意外', `${why}，受了輕傷，要休息 1 週${hurtWhy(h)}`);
+    ev('warn', '意外', `${why}，受了輕傷，要休息到下週結束${hurtWhy(h)}`);
     if (!offline) say(L('hurtLight'));
   } else {
     h.lastHeavy = S.day; yr().hurt++;
@@ -716,7 +716,7 @@ const QH = {
     if (i === 0 && S.gold >= d.c) { S.gold -= d.c; r.hostile = (r.hostile || 0) + 1; ev('good', '搶單', '你加碼留住了客戶'); return; }
     S.offers = S.offers.filter(o => o.id !== d.id); r.fame += 10; ev('warn', '搶單', `委託被${r.n}搶走了`); renderAll(); },
   rvPoach(i, d){ const h = H(), r = S.rivals[d.i];
-    if (i === 0) { S.cut = Math.min(S.cut, 20); S.cutNext = null; sys(`合約抽成降到兩成：${cutTxt()}`); adj('trust', 6); say(pickS(['……好，我留下來', '你願意讓步，我就留下'])); return; }
+    if (i === 0) { S.cut = Math.min(S.cut, 20); S.cutNext = null; sys(`合約的基本抽成降到兩成，各種收入實際是：${cutTxt()}`); adj('trust', 6); say(pickS(['……好，我留下來', '你願意讓步，我就留下'])); return; }
     const stay = chance(clamp(h.trust / 100 + .25 - (h.burn || 0) / 200 + (S.cut <= 25 ? .1 : 0) + (dw(h, 'status') || hx(h, 'X') > .65 ? Math.min(.15, stageOf() * .04) : 0) - (i === 2 || i < 0 ? .2 : 0), .08, .95));
     if (stay) { adj('trust', i === 1 ? 6 : -5); say(i === 1 ? pickS(['我才不會走呢', '……你都這麼說了，我留下']) : pickS(['你都不留我的嗎……算了，我還是留下', '……我留下，但我很難過'])); return; }
     r.fame += 40; ev('bad', '跳槽', `${h.name}被${r.n}挖走了`); die(`被${r.n}挖角，跳槽了`, 'left'); },
@@ -812,7 +812,7 @@ const QH = {
     if (i === 1) { S.gold += 1500; S.loan = (S.loan || 0) + 2200; ev('warn', '借貸', '你借了高利貸 1,500 金，之後每天要還 60 金，共 2,200 金'); }
     if (i === 2) { ev('bad', '收購', '你的事務所被銀月經紀社收購了。招牌拆下，一切從頭開始'); S.rivals[1].fame += S.fame * .5; S.fame = 0; S.agDone = 0; Object.keys(S.office).forEach(k => { S.office[k] = 0; }); S.gold = 800; S.loan = 0; S.rep = 50; S.cut = 35; S.queue = []; adj('trust', -15); logLife('經紀人的事務所被收購'); say('……被收購了？那我以後怎麼辦'); } },
   hop(i){ const h = H();
-    if (i === 0) { S.cut = Math.min(S.cut, 20); adj('trust', 10); S.cutNext = null; sys(`合約抽成降到兩成：${cutTxt()}`); say('好，那我留下來'); keep('hop', 1); }
+    if (i === 0) { S.cut = Math.min(S.cut, 20); adj('trust', 10); S.cutNext = null; sys(`合約的基本抽成降到兩成，各種收入實際是：${cutTxt()}`); say('好，那我留下來'); keep('hop', 1); }
     else if (i === 1 && S.gold >= 500) { S.gold -= 500; adj('trust', 8); gainExp(expNeed(h.lv) * .3); say('謝謝老闆，我會好好進修'); keep('hop', 1); }
     else if (chance(.45)) { S.rivals[1].fame += 50; die('被銀月經紀社挖角，跳槽了', 'left'); }
     else { adj('trust', -10); say('……好吧，我再想想'); } },
@@ -1871,7 +1871,8 @@ function showSummary(a){
   const weeks = b.k - (a.k != null ? a.k : a.day * WK), months = weeks >= WK ? Math.round(weeks / WK) + ' 個月' : weeks + ' 週'; if (weeks < 1) return;   // v21.28：不到一個月寫幾週
   const evs = S.msgs.filter(m => m.d >= a.day && m.k.startsWith('ev') && m.g !== '村子' && m.g !== '日記').slice(-8);
   const nws = (S.news || []).slice(a.nw).slice(-3);
-  const greet = h.trust > 70 ? (h.mood > 60 ? `${pickS(['老闆你回來啦！', '你回來啦！'])}${pickS(['這幾天我過得很悠閒', '有好多事想跟你說', '等你好久了'])}` : '你回來了……最近有點累') : h.trust < 35 ? pickS(['喔，你還記得我啊', '……回來了喔']) : h.mood > 60 ? pickS(['回來啦，一切都好', '你不在的時候我有好好休息']) : '你回來了';
+  const hurtN = S.msgs.filter(m => m.d >= a.day && /^(累倒|過勞|重傷|意外|生病|病情惡化)$/.test(m.g)).length;   // v21.33：這段時間倒下或受傷過，招呼那句不說「一切都好」；離線改成照常打怪後，也不再說「很悠閒」「好好休息」
+  const greet = hurtN && h.trust >= 35 ? (h.trust > 70 ? '你回來啦！這陣子有點累，不過我撐住了' : '你回來了。這陣子有點累') : h.trust > 70 ? (h.mood > 60 ? `${pickS(['老闆你回來啦！', '你回來啦！'])}${pickS(['這陣子我有照常出門打怪', '有好多事想跟你說', '等你好久了'])}` : '你回來了……最近有點累') : h.trust < 35 ? pickS(['喔，你還記得我啊', '……回來了喔']) : h.mood > 60 ? pickS(['回來啦，一切都好', '你不在的時候我有照常出門打怪']) : '你回來了';
   const al = (typeof albLoad === 'function' ? albLoad() : []).filter(p => (p.d || 0) >= a.day && p.g === S.gen);
   const want = () => (S.wantQ || []).length;
   const row = (k, ic, t, sub, tag, pk) => `<button class="pb awr${pk ? ' pk' : ''}" data-aw="${k}"><span class="awi">${IC(ic, 2)}</span><div><b class="f16">${t}</b><small>${sub}</small></div><span class="awb">${tag}</span></button>`;
