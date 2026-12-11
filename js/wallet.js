@@ -93,7 +93,7 @@ function heroGear(h, spare){ if (h.gw && h.gw > S.day) return;   // 問過了，
   else if ((h.wallet || 0) >= w.p * .2 && chance(.15)) { h.gw = S.day + 2; ask('gearw2', `我想${w.n}，要 ${fmt(w.p)} 金……可是我的錢不夠`, [`事務所幫你出（${fmt(w.p)} 金）`, '先借你，之後從報酬扣', '再存一陣子'], { w }); }
 }
 QH.gearw = function(i, d){ const h = H(); h.gw = 0;
-  if (i === 0) { if (S.gold < d.you) { say('……事務所也沒錢了啊，那我再等等'); return; } if (gearDo(h, d.w, Math.min(d.his, h.wallet || 0), d.you)) { adj('trust', 1); say(pickS(['謝謝老闆！', '有你出一點，我輕鬆多了'])); } }
+  if (i === 0) { if (S.gold < d.you) { if ((h.wallet || 0) >= d.w.p && gearDo(h, d.w, d.w.p, 0)) { adj('trust', -1); adj('mood', -3); say('……事務所也沒錢了啊。算了，我自己全出'); } else say('……事務所也沒錢了啊，那我再等等'); return; }   /* v21.26（錢-5 甲）：事務所沒錢、他錢夠 → 唸一句自己全出 */ if (gearDo(h, d.w, Math.min(d.his, h.wallet || 0), d.you)) { adj('trust', 1); say(pickS(['謝謝老闆！', '有你出一點，我輕鬆多了'])); } }
   else if (i === 1) { if ((h.wallet || 0) >= d.w.p && gearDo(h, d.w, d.w.p, 0)) { adj('mood', -3); say('……好吧，我自己出'); } else { adj('mood', -5); say('那我先不換了'); } }
   else if (i === 2) { adj('mood', -3); say('好吧，先不換'); }
   else if ((h.wallet || 0) >= d.w.p) gearDo(h, d.w, d.w.p, 0);   // 你沒回：錢夠就自己全出

@@ -306,6 +306,8 @@ function etaList(){ const h = H(); let off = 1 + (h.act === 'mission' ? Math.max
 const dueTxt = u => { const n = u - S.day; return n <= 0 ? '這個月截止' : n === 1 ? '下個月截止' : `期限剩 ${n} 個月`; };
 const AG_GATE = [0, 0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 17, 20, 24];   // 升格需要的代表作（完成的事務所任務）數
 // v21.24（錢-5 後期，開發者 12/10 依推薦「後期也要有賺錢壓力」）：他走得越遠，事務所的開銷越大（公會會費、補給、情報、人手）；照最深打開的地區
+const DEF_LOSS = [300, 600, 1000, 1500, 2000, 2500, 3000];   // v21.26（錢-5 甲）：怪物潮沒守住的重建費照走到哪一區（原本一律 1500，前期等於一百個月開銷）
+const defLoss = () => DEF_LOSS[typeof topZ === 'function' ? topZ() : 0] || 1500;
 const UPK_Z = [0, 0, 300, 500, 750, 1000, 1250];   // 草原、森林不加（前期照舊）；荒地起每月多付
 const upkeep = () => Math.round(10 + rkx() * 18 + Object.values(S.office).reduce((a, b) => a + b, 0) * 5 + (UPK_Z[typeof topZ === 'function' ? topZ() : 0] || 0));
 // v6：勇者的私人醜聞（看個性決定比較會出哪一種）

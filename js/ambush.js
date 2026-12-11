@@ -17,7 +17,7 @@ const ambP = m => { const d = S.t - m.amb.st; return d < 0 ? 1 : clamp(d / AMB_R
 // step2 每次交手呼叫：時間到了就有一隻從畫面外衝進來；衝的時候他停手轉頭看
 function ambStep(h){
   if (offline || !(h.zone >= 0)) return false;
-  if (h.ambD !== S.day) { h.ambD = S.day; h.ambAt = S.day >= 3 && chance(AMB_P) ? rand(8.5, 14) : 99; h.ambHold = 0; }
+  if (h.ambD !== S.day) { h.ambD = S.day; h.ambAt = S.day >= 3 && (typeof gateWon !== 'function' || gateWon(0)) && chance(AMB_P) ? rand(8.5, 14) : 99; h.ambHold = 0; }
   const run = mons.find(m => m.amb && m.amb.ph === 'run'); if (run) { if (ambP(run) >= 1) ambHit(h, run); return true; }
   const hr = hourOf(); if (hr < h.ambAt || hr >= 17) return false;
   if (!h.fighting || !h.target || !mons.includes(h.target) || h.target.amb || heroMap(h) !== 'wild' || h.gathering || h.nightHunt === S.day) return false;
