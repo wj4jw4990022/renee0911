@@ -92,7 +92,7 @@ function raceRun(mode, bet = 2, amt = 300){
   if (bet < 2 && (bet === 1 || mode)) { S.gold += gold; finAdd('other', gold); lines.push(`下注${gold >= 0 ? '贏了 ' + fmt(gold) : '輸了 ' + fmt(-gold)} 金`); }
   if (win.me) { h.horse.bond = Math.min(100, h.horse.bond + 10); addFame(20); S.gold += 500; finAdd('other', 500); adj('mood', 15); logLife(`和「${h.horse.name}」拿下賽馬大會冠軍`); } else if (mode) adj('mood', -3);
   if (mode === 'full' && chance(.1)) { h.horse.hurt = S.day + 1; lines.push(`「${h.horse.name}」跑太猛受了傷，一個月不能騎`); }
-  ev(win.me ? 'good' : '', '賽馬大會', `冠軍是${win.n}和「${win.hn}」`);
+  let told = 0; const tell = () => { if (told) return; told = 1; ev(win.me ? 'good' : '', '賽馬大會', `冠軍是${win.n}和「${win.hn}」`); };   // v21.28（試跑回報 112）：跑完（或中途關掉）才寫進紀錄，原本動畫還沒跑完紀錄就先說出冠軍
   const fans = S.npcs.filter(n => n.alive && n.aff >= 20 && !['rival', 'rival2'].includes(n.role)).slice(0, 7), cheer = [pickS(['加油！', '衝啊！']), mode ? `${h.name}衝啊！` : '好快！', `${res[1].n}好快！`];
   const betTxt = bet < 2 ? `你：${mode === 'full' ? '全力衝' : mode ? '穩穩跑' : '沒報名'}・押${bet === 0 ? h.name : '冷門'} ${fmt(amt)} 金` : `你：${mode === 'full' ? '全力衝' : mode ? '穩穩跑' : '沒報名'}・沒下注`;
   e10Pop(`<div class="rch">${cheer.map(t => `<span class="pb ns">${esc(t)}</span>`).join('')}</div><div class="pb ns rcs">${fans.map(n => pimg(n)).join('')}</div>
@@ -101,12 +101,12 @@ function raceRun(mode, bet = 2, amt = 300){
     <button class="pb tgo" id="rcGo" disabled>看名次</button>`, `賽馬大會・5 月・村口外草原`, '商隊');
   document.querySelectorAll('.rcr canvas').forEach(c => { try { drawRideSpr(c.getContext('2d'), 'horse_stand', 16, 29, false); } catch (e) {} });
   const t0 = performance.now(); clearInterval(RACE_T);
-  RACE_T = setInterval(() => { const t = (performance.now() - t0) / 1000, el = $('rcNow'); if (!el || !$('mission').classList.contains('on')) { clearInterval(RACE_T); return; }
+  RACE_T = setInterval(() => { const t = (performance.now() - t0) / 1000, el = $('rcNow'); if (!el || !$('mission').classList.contains('on')) { clearInterval(RACE_T); tell(); return; }
     const pos = ents.map(e => clamp(t / e.T + Math.sin(t * 2 + e.w) * .03 * (t < e.T ? 1 : 0), 0, 1));
     ents.forEach((e, i) => { const r = $('rcr' + i); if (r) r.style.left = `calc(${pos[i] * 86}% )`; });
-    el.textContent = '現在：' + ents.map((e, i) => [e, pos[i]]).sort((a, b) => b[1] - a[1]).map(([e], k) => `${'①②③④⑤'[k]} ${e.n}`).join('　');
+    el.textContent = '現在：' + ents.map((e, i) => [e, pos[i]]).sort((a, b) => b[1] - a[1] || a[0].T - b[0].T).map(([e], k) => `${'①②③④⑤'[k]} ${e.n}`).join('　');
     if (mode && t > 3 && t < 3.3) $('rcSay').textContent = `${h.horse.name}，最後一段了，衝啊！`;
-    if (t > Math.max(...ents.map(e => e.T)) + .3) { clearInterval(RACE_T); $('rcGo').disabled = false; } }, 120);
+    if (t > Math.max(...ents.map(e => e.T)) + .3) { clearInterval(RACE_T); tell(); $('rcGo').disabled = false; } }, 120);
   $('rcGo').onclick = () => { closeMission(); setTimeout(() => e10Pop(`${pList(res.map((e, k) => `<div class="prw">${k < 3 ? IC(['金牌', '銀牌', '銅牌'][k], 2) : `<b class="f16 mu">${k + 1}</b>`}<span class="f16${e.me ? ' cg' : ''}">${esc(e.n)}・${esc(e.hn)}</span><span class="rsp"></span><small class="mu">${e.odds.toFixed(1)} 倍</small></div>`))}${lines.length ? pList(lines.map(t => `<div class="prw"><span class="f14">${esc(t)}</span></div>`)) : ''}<button class="pb tgo" onclick="closeMission()">知道了</button>`, '賽馬大會', '商隊'), 40); }; }
 // ================= 年度大賞（K4-6d 甲：舞台一個獎一個獎揭曉） =================
 function awardShow(aw){ const h = H(); let i = 0;

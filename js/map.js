@@ -2469,6 +2469,8 @@ const URGENT_MS = 15000, ASK_MS = 15000;
 const qMs = q => clamp(15000 + Math.max(0, String(q.text || '').length + (q.opts || []).join('').length - 40) * 250, 15000, 30000);   // v17.89 開發者：大事件也統一 15 秒
 // v21.26（試玩報告第二段，開發者 12/11 定）：挖角離隊、徵召、隱藏事件、犯罪通緝、退休求婚——這五種不倒數、不替你選，停下來等你
 const NO_AUTO = new Set(['rvPoach', 'hop', 'aPoach', 'aLeave', 'draft', 'draft2', 'hid', 'vCrime', 'vWanted', 'vAudit', 'vQuit', 'vWhistle', 'retire', 'propose', 'vPropose']);
+// v21.28（清單 62、64）：大事、要先聊幾輪的長對話、「想放棄」也停下等你回答，不倒數、不替你選（離線補跑照舊，只有 NO_AUTO 那幾種會留著等你）
+const qWaits = q => NO_AUTO.has(q.key) || BIG_Q.has(q.key) || q.key === 'giveup' || (typeof TALK_OF !== 'undefined' && !!TALK_OF[q.key]);
 let qLast = Date.now();
 function qTick(){
   const now = Date.now(), dt = Math.min(1000, now - qLast); qLast = now;
@@ -2476,7 +2478,7 @@ function qTick(){
     if (!S || !S.q || offline) return;
     const q = S.q, big = BIG_Q.has(q.key), tot = qMs(q);
     if (q.rem == null) { q.rem = q.dl ? clamp(q.dl - now, 0, tot) : tot; delete q.dl; }   // 舊存檔的 dl（到期時刻）換成剩多少
-    if (NO_AUTO.has(q.key)) { q.rem = tot; ['evCd', 'qCd'].forEach(id => { const e = document.getElementById(id); if (e) e.textContent = '等你回答'; }); ['evBar', 'qBar'].forEach(id => { const e = document.getElementById(id); if (e) e.style.width = '100%'; }); return; }
+    if (qWaits(q)) { q.rem = tot; ['evCd', 'qCd'].forEach(id => { const e = document.getElementById(id); if (e) e.textContent = '等你回答'; }); ['evBar', 'qBar'].forEach(id => { const e = document.getElementById(id); if (e) e.style.width = '100%'; }); return; }
     if (typeof qIntro === 'function' && qIntro(q)) return;   // 「老闆，問你一下——」那一句還在講的時候不算
     if (!document.hidden && !(typeof DR !== 'undefined' && DR) && (big || (!sheetT && !S.paused && !$('app').classList.contains('chatx')))) q.rem -= dt;   // v21.26：紀錄開著（問題框被蓋住）也不倒數   // v19.15：劇場開著時不倒數
     const left = Math.max(0, Math.ceil(q.rem / 1000));

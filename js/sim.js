@@ -259,9 +259,14 @@ function repAdd(v, why, quiet){
 function repFlush(){ const a = S.repAcc || {}; Object.keys(a).forEach(k => { if (Math.abs(a[k]) >= 1) { S.repLog = S.repLog || []; S.repLog.push({ d:S.day, v:Math.round(a[k] * 10) / 10, why:k + '（這一年）' }); if (S.repLog.length > 20) S.repLog.shift(); } }); S.repAcc = {}; }
 // v21.24（錢-5 甲、甲，開發者 12/10）：打怪的錢（含守門獎金）事務所抽合約抽成的一半（改掉 12/3「打怪全歸勇者」：素材只值金幣的 5%，事務所前期撐不住）
 const HUNT_CUT = () => Math.round(((S && S.cut) || 30) / 2);
+// v21.28（試跑回報 72、113）：分成只有一個地方算。合約抽成（S.cut，基準 30）往上往下，各種案子跟著一起動：他自己接的 35、你幫他接的 50、你跑業務找來的 70、打怪是合約的一半
+const CUT_BASE = { self:35, board:50, biz:70 };
+function cutOf(src, c){ c = c != null ? c : (S && S.cut) || 30; return src === 'hunt' ? Math.round(c / 2) : CUT_BASE[src] != null ? clamp(CUT_BASE[src] + c - 30, 5, 90) : c; }
+const srcOf = o => o.biz ? 'biz' : o.by === 'hero' ? 'self' : 'board';
+const cutTxt = c => `你接的 ${cutOf('board', c)}%・他自己接的 ${cutOf('self', c)}%・你跑來的 ${cutOf('biz', c)}%・打怪 ${cutOf('hunt', c)}%`;
 function earn(g, src){
   const h = H(); g *= (CLS[h.cls].gold || 1) * (1 + ch(h, 'gold'));
-  const cut = src === 'hunt' ? HUNT_CUT() : src === 'self' ? 35 : src === 'board' ? 50 : src === 'biz' ? 70 : S.cut;   // v19.8（G2、F3）：打怪的錢全歸勇者；他自己接的事務所三成五、你幫他接的五五、你跑業務找來的七成
+  const cut = cutOf(src);   // v19.8（G2、F3）：打怪的錢全歸勇者；他自己接的事務所三成五、你幫他接的五五、你跑業務找來的七成
   const mine = Math.round(g * cut / 100), his = Math.round(g) - mine;
   S.gold += mine; finAdd('cut', mine); h.wallet += his; if (typeof wlAdd === 'function') wlAdd(h, src === 'hunt' ? 'hunt' : 'case', his); h.earnToday = (h.earnToday || 0) + g;
   return mine;
@@ -271,7 +276,7 @@ function earn(g, src){
 function dayStart(){
   const h = H();
   if (typeof wlClose === 'function') wlClose(h);   // v21.21：勇者帳本換月
-  if (S.cutNext != null) { const old = S.cut, v = S.cutNext; S.cutNext = null; if (v !== old) { S.cut = v; adj('trust', v > old ? -(v - old) * .4 : (old - v) * .3); if (!offline) sys(`抽成從 ${old}% 改成 ${v}%`); } }   // v17.96：抽成下個月才生效
+  if (S.cutNext != null) { const old = S.cut, v = S.cutNext; S.cutNext = null; if (v !== old) { S.cut = v; adj('trust', v > old ? -(v - old) * .4 : (old - v) * .3); if (!offline) sys(`抽成改了：${cutTxt()}`); } }   // v17.96：抽成下個月才生效
   h.target = null; h.flash = 0; travelMonthly(h);   // v17.12
   if (h.trust > 40 && !['dead', 'retired', 'left'].includes(h.act)) adj('trust', -2);
   if (typeof stTick === 'function') { try { stTick(); } catch (e) { console.error(e); } if (stT('under', 1)) adj('stress', -3); if (stT('out', 2)) adj('mood', 3); }   // v21.20：故事線   // v21.15（丙）：每個月自己淡掉一點（降到 40 為止；忠誠的掉一半）
@@ -528,14 +533,14 @@ function humanEvent(){
   // 證照進修族：被挖角
   if (h.goal === 'cert' && S.cut >= 30 && h.trust < 55 && chance(.3)) {
     setAct('strike'); ev('warn', '挖角', `銀月經紀社來找${h.name}談條件`);
-    ask('hop', '銀月經紀社來挖角，說只抽兩成，還幫我出進修費。你能比照嗎？', ['好，降到 20%', '給你 500 金進修費', '不行'], {});
+    ask('hop', '銀月經紀社來挖角，說合約只抽兩成，還幫我出進修費。你能比照嗎？', ['好，降到 20%', '給你 500 金進修費', '不行'], {});
     return go();
   }
   if ((h.trust < 40 && S.cut >= 30 || h.goal === 'seiko' && S.cut >= 25 && h.trust < 55) && chance(.35)) {
     setAct('strike');
-    ev('warn', '罷工', `${h.name}今天不出門，說要跟你談抽成（你抽 ${S.cut}%，${pron(h)}對你的信任只有 ${Math.round(h.trust)}）`);
-    const want = Math.max(10, S.cut - 10);
-    ask('cut', `老闆，你抽 ${S.cut}% 太多了。降到 ${want}%，不然我不幹了。`, [`好，降到 ${want}%`, `各退一步，${S.cut - 5}%`, '不行，照合約來'], { want });
+    const want = Math.max(10, S.cut - 10), mid = Math.max(10, S.cut - 5), b = cutOf('board');
+    ev('warn', '罷工', `${h.name}今天不出門，說要跟你談抽成（你幫${pron(h)}接的案子抽 ${b}%，${pron(h)}對你的信任只有 ${Math.round(h.trust)}）`);
+    ask('cut', `老闆，你幫我接的案子抽 ${b}% 太多了。降到 ${cutOf('board', want)}%，不然我不幹了。`, [`好，降到 ${cutOf('board', want)}%`, `各退一步，${cutOf('board', mid)}%`, '不行，照合約來'], { want, mid });   // v21.28：台詞講實際抽的 %（原本講合約的 30%，畫面上看到的卻是 50／35）
     return go();
   }
   // 擺爛
@@ -691,7 +696,7 @@ const QH = {
     if (i === 0 && S.gold >= d.c) { S.gold -= d.c; r.hostile = (r.hostile || 0) + 1; ev('good', '搶單', '你加碼留住了客戶'); return; }
     S.offers = S.offers.filter(o => o.id !== d.id); r.fame += 10; ev('warn', '搶單', `委託被${r.n}搶走了`); renderAll(); },
   rvPoach(i, d){ const h = H(), r = S.rivals[d.i];
-    if (i === 0) { S.cut = Math.min(S.cut, 20); S.cutNext = null; adj('trust', 6); say(pickS(['……好，我留下來', '你願意讓步，我就留下'])); return; }
+    if (i === 0) { S.cut = Math.min(S.cut, 20); S.cutNext = null; sys(`合約抽成降到兩成：${cutTxt()}`); adj('trust', 6); say(pickS(['……好，我留下來', '你願意讓步，我就留下'])); return; }
     const stay = chance(clamp(h.trust / 100 + .25 - (h.burn || 0) / 200 + (S.cut <= 25 ? .1 : 0) + (dw(h, 'status') || hx(h, 'X') > .65 ? Math.min(.15, stageOf() * .04) : 0) - (i === 2 || i < 0 ? .2 : 0), .08, .95));
     if (stay) { adj('trust', i === 1 ? 6 : -5); say(i === 1 ? pickS(['我才不會走呢', '……你都這麼說了，我留下']) : pickS(['你都不留我的嗎……算了，我還是留下', '……我留下，但我很難過'])); return; }
     r.fame += 40; ev('bad', '跳槽', `${h.name}被${r.n}挖走了`); die(`被${r.n}挖角，跳槽了`, 'left'); },
@@ -787,7 +792,7 @@ const QH = {
     if (i === 1) { S.gold += 1500; S.loan = (S.loan || 0) + 2200; ev('warn', '借貸', '你借了高利貸 1,500 金，之後每天要還 60 金，共 2,200 金'); }
     if (i === 2) { ev('bad', '收購', '你的事務所被銀月經紀社收購了。招牌拆下，一切從頭開始'); S.rivals[1].fame += S.fame * .5; S.fame = 0; S.agDone = 0; Object.keys(S.office).forEach(k => { S.office[k] = 0; }); S.gold = 800; S.loan = 0; S.rep = 50; S.cut = 35; S.queue = []; adj('trust', -15); logLife('經紀人的事務所被收購'); say('……被收購了？那我以後怎麼辦'); } },
   hop(i){ const h = H();
-    if (i === 0) { S.cut = 20; adj('trust', 10); S.cutNext = null; say('好，那我留下來'); keep('hop', 1); }
+    if (i === 0) { S.cut = Math.min(S.cut, 20); adj('trust', 10); S.cutNext = null; sys(`合約抽成降到兩成：${cutTxt()}`); say('好，那我留下來'); keep('hop', 1); }
     else if (i === 1 && S.gold >= 500) { S.gold -= 500; adj('trust', 8); gainExp(expNeed(h.lv) * .3); say('謝謝老闆，我會好好進修'); keep('hop', 1); }
     else if (chance(.45)) { S.rivals[1].fame += 50; die('被銀月經紀社挖角，跳槽了', 'left'); }
     else { adj('trust', -10); say('……好吧，我再想想'); } },
@@ -855,8 +860,9 @@ const QH = {
     else { adj('mood', -10); adj('trust', -5); h.together = S.day; say(i === 2 ? '我的錢不夠啦……那再等等吧' : '……好吧，再等等'); } },
 
   cut(i, d){ const h = H();
-    if (i === 0) { S.cut = d.want; S.cutNext = null; adj('trust', 15); adj('mood', 8); say('謝啦老闆，明天我就出門！'); keep('cut', 1); }
-    else if (i === 1) { if (chance(.55)) { S.cut -= 5; adj('trust', 5); S.cutNext = null; say('……好吧，成交'); } else { adj('trust', -8); h.strikeDays = 1; say('那我再休一個月，你自己想清楚'); } }
+    const done = v => { const o = cutOf('board'); S.cut = v; S.cutNext = null; h.strikeDays = 0; if (h.act === 'strike') setAct('idle'); sys(`抽成改了：${cutTxt()}（你接的案子原本 ${o}%）`); };   // v21.28：談成馬上照新的算、寫進紀錄，他也不再是「罷工中」
+    if (i === 0) { done(d.want); adj('trust', 15); adj('mood', 8); say('謝啦老闆，下一趟我就出門！'); keep('cut', 1); }
+    else if (i === 1) { if (chance(.55)) { done(d.mid != null ? d.mid : Math.max(10, S.cut - 5)); adj('trust', 5); say('……好吧，成交'); } else { adj('trust', -8); h.strikeDays = 1; say('那我再休一個月，你自己想清楚'); } }
     else { adj('trust', -15); adj('stress', 10); h.strikeDays = ri(1, 2); say(pickS(['好，那我就不出門', '合約、合約，你眼裡只有錢'])); keep('cut', 0);
            if (h.trust < 15 && chance(.4)) { ev('bad', '解約', `${h.name}把合約撕了`); die('和經紀人鬧翻，撕毀合約離開', 'left'); } } },
   gone(i){ const h = H(); if (i === 0) { h.letter = 1; adj('trust', 8); sys('你寫了一封長長的信'); } else if (i === 1) { if (S.gold >= 300) { S.gold -= 300; h.search = 1; sys('你派人四處打聽'); } else sys('錢不夠，派不了人'); } },
@@ -1013,7 +1019,7 @@ function openMission(o, keep){
   const ST_IC = { '很累':'體力', '有點累':'體力', '精神好':'體力', '養傷中':'生病', '跛腳':'生病', '有舊傷':'生病' };
   const stIc = t => ST_IC[t] || (t.startsWith('藥水') ? '照顧' : '驚嘆'), stTx = t => t.startsWith('藥水') ? t.replace('藥水 ', '') : t;
   const left = o.until ? o.until - S.day : null, dur = durTxt(h, o).replace(/ ?個月/, ' 月');
-  const pct = o.ag ? Math.round((o.share || .1) * 100) : o.biz ? 70 : o.by === 'hero' ? 35 : 50;   // v21.26（試玩報告）：照實際分法（你幫他接的五五、跑業務的七成、他自己接的三成五），原本寫合約抽成 30% 跟列表對不上
+  const pct = o.ag ? Math.round((o.share || .1) * 100) : cutOf(srcOf(o));   // v21.26（試玩報告）：照實際分法（你幫他接的五五、跑業務的七成、他自己接的三成五），原本寫合約抽成 30% 跟列表對不上
   const who = (n, cls) => `<span class="mfc${cls ? ' ' + cls : ''}">${pimg(n)}</span>`;
   mRoot().innerHTML = `
     ${mIn ? '' : `<div class="mh">${IC('任務', 2)}<b>出發前</b><span class="rsp"></span><button class="pb mx" id="mNo" aria-label="關閉">✕</button></div>`}
@@ -1041,6 +1047,8 @@ function openMission(o, keep){
   mRoot().querySelectorAll('[data-cmp]').forEach(b => b.onclick = () => { mComp = b.dataset.cmp || null; openMission(o, true); });
   $('mission').onclick = e => { if (e.target.id === 'mission') closeMission(); };
 }
+// v21.28：現在排進去是不是馬上出發（中午前、他在村裡閒著或休息、沒躺著沒出遠門）
+function goNow(){ const h = H(); return !offline && (h.act === 'idle' || h.act === 'rest') && hourOf() < 12 && !(h.bedDays > 0) && !(h.visit > 0) && !(h.goneDays > 0) && !(S.q && BIG_Q.has(S.q.key)); }
 function enqueue(o){
   if (mIn) mIn = null; else closeMission();
   if (S.queue.length >= Q_MAX) { toast('排程滿了'); return; }
@@ -1048,7 +1056,7 @@ function enqueue(o){
   if (o.ag) S.agTasks = S.agTasks.filter(x => x.id !== o.id); else S.offers = S.offers.filter(x => x.id !== o.id);
   queueComment();
   // v21.26（試玩報告，開發者 12/11 依推薦）：中午前排的、排程原本是空的、他又閒著，當月就出發（原本要等下個月初）
-  try { const h = H(); if (!offline && S.queue.length === 1 && h.act === 'idle' && hourOf() < 12 && !(h.bedDays > 0) && !S.q) runQueue(); } catch (e) { console.error(e); }
+  try { if (S.queue.length === 1 && goNow()) runQueue(); } catch (e) { console.error(e); }   // v21.28（試跑回報 111）：條件放寬（在村裡休息、有小問題在問也算），教學台詞用同一個判斷
   renderAll();
 }
 function queueComment(){
@@ -1219,7 +1227,7 @@ function resolveAg(){
 }
 // v6.5：勇者自己安排——挑想接的任務、累了自己排休
 function scoreTask(h, o, ag){
-  const fd = o.D ? feelDanger(h, o.D) : { i:0 }, money = ag ? o.gold * (o.share || .1) : o.reward * (o.biz ? .3 : o.by === 'hero' ? .65 : .5);
+  const fd = o.D ? feelDanger(h, o.D) : { i:0 }, money = ag ? o.gold * (o.share || .1) : o.reward * (1 - cutOf(srcOf(o)) / 100);
   let sc = Math.min(1, money / (60 + h.lv * 30)) * (['seiko', 'etf', 'slash', 'filial'].includes(h.goal) ? .6 : .4);
   sc += [.2, 0, -.35][fd.i];
   if (fd.i >= 1) sc += (hx(h, 'O') - .5) * .6 + dw(h, 'physical') * .25 + dw(h, 'status') * .15 + (h.trait === 'brave' ? .25 : 0) - dw(h, 'tranquility') * .4 - (lossAverse(h) ? .25 : 0) - (h.goal === 'health' ? .4 : 0);
@@ -1370,7 +1378,7 @@ function resolveMission0(){
     if (o.boss || o.boss2 || o.rv) { if (typeof vaultAdd === 'function') vaultAdd('medal', true); giveChest(h, 2, 6, `打倒魔王後`); giveChest(h, 2, 6, `打倒魔王後`); gainKey(3, '打倒魔王'); }   // v18.6：寶箱、鑰匙
     else if (o.z >= 0 && !o.ag) { if (chance(.1)) gainMat(h, 's0', 1, null); const i0 = ri(0, 3); gainMat(h, o.z + '_' + i0, ri(1, 2), null); }   // v19.0：頭目拿掉，任務完成一成給普通卷軸、多給 1～2 個素材（E1）
     if (!(o.boss || o.boss2 || o.rv) && o.z >= 0 && chance(.6)) { giveChest(h, Math.min(2, rollChestT(o.z) + (d.i >= 1 ? 1 : 0)), o.z, `完成「${o.n}」`); gainKey(ri(1, 2)); }
-    const mine = o.reward ? earn(o.reward, o.biz ? 'biz' : o.by === 'hero' ? 'self' : 'board') : 0; gainExp(ZONES[o.z].exp * 8 * (o.D / zD(o.z)) * EXP_X);
+    const mine = o.reward ? earn(o.reward, srcOf(o)) : 0; gainExp(ZONES[o.z].exp * 8 * (o.D / zD(o.z)) * EXP_X);
     addFame(o.boss ? 80 : o.rescue ? 15 : [3, 8, 20][d.i]);
     adj('mood', 15 + dw(h, 'status') * 10); adj('trust', d.i === 2 ? 10 : 4); adj('stress', d.i === 2 ? 8 : 0); wishHook('mission');
     if ((o.boss || o.boss2 || o.rv) && typeof dropGear === 'function') dropGear(h, o.boss2 ? 6 : 2, 1);   // v19.6：魔王一定掉一件
@@ -1786,7 +1794,7 @@ function rivalTick(){   // v19.0：對手變背景（H4），不再出招；名�
   if (k === 'poach') { r.last = `私下挖角${h.name}`;
     const tempt = h.trust < 70 || h.burn > 50 || S.cut > 35;
     if (!tempt) { adj('trust', 2); ev('good', '挖角', `${r.n}私下找${h.name}跳槽，被${pron(h)}一口回絕`); say(pickS([`${r.n}找我跳槽，我說不要`, '有人想挖我，我才不走呢', `${r.n}開的條件不錯……但我還是想跟你`])); return; }
-    ask('rvPoach', `${r.n}私下找我，說抽成只收 15%，還${pick(['保證每個月休四天', '答應不排危險任務', '說要幫我出寫真集'])}……`, ['留下來，抽成降到 20%', '我相信你會留下', '想走就走吧'], { i }, 2); }
+    ask('rvPoach', `${r.n}私下找我，說合約抽成只收 15%，還${pick(['保證每個月休四天', '答應不排危險任務', '說要幫我出寫真集'])}……`, ['留下來，抽成降到 20%', '我相信你會留下', '想走就走吧'], { i }, 2); }
   if (k === 'smear') { r.last = '在報上抹黑你';
     if (isFr('reporter')) { ev('good', '抹黑', `${r.n}想在報紙上抹黑你，被記者${npc('reporter').name}擋了下來`); r.hostile = (r.hostile || 0) + 1; return; }
     const hit = 20 + rkx() * 12;
@@ -2787,7 +2795,7 @@ function tmGiveUpAsk(){ const h = H(), o = h.mission; if (h.act !== 'mission' ||
   // v20.70（開發者 12/7「離線回來被連問三次想放棄」）：同一件委託只問一次；還在排隊沒回的，只把月數改成最新的
   const wait = (S.qq || []).find(q => q.key === 'giveup' && q.data && q.data.id === o.id); if (wait) { wait.text = txt; wait.until = S.day + 2; return; }
   if (o.guAsked || (S.q && S.q.key === 'giveup' && S.q.data && S.q.data.id === o.id)) return; o.guAsked = 1;
-  ask('giveup', txt, ['好，回來吧（放棄，沒報酬）', '再撐一下（心情 −5）'], { id:o.id }); }
+  ask('giveup', txt, ['好，回來吧（放棄，沒報酬）', '再撐一下（心情會掉）'], { id:o.id }); }
 QH.giveup = (i, d) => { const h = H(), o = h.mission; if (!o || !o.lv || o.lv.done || (d && d.id !== o.id)) return;
   if (i === 0) { tmQuit(h, o, 'hero'); say(pickS(['謝謝老闆……下次我會更強', '對不起，我先回來了'])); }
   else { adj('mood', -5); if (i < 0) say(pickS(['……好吧，那我再撐撐看', '沒人回我，那就繼續吧'])); else say(pickS(['好……我再拚拚看', '知道了，再撐一下'])); } };   // 12/2 05:47 開發者：不回答也扣心情

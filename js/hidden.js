@@ -155,7 +155,7 @@ function hidTick(){ if (offline || !S || S.q || (typeof DR !== 'undefined' && DR
 // v20.61：案件簿原本第 48 個月才開，傳聞第 1 個月就有 → 第一次聽到傳聞（或遇到隱藏事件）就開
 function hidOpenBook(){ if (S.hidOpen) return; S.hidOpen = 1; if (offline || !S.featNew || (S.featOpen || []).includes(5)) return;
   ev('good', '新功能', '選單開了新功能：案件簿・傳聞');
-  if (typeof openPop === 'function' && !document.querySelector('#mBox.on, #thea')) openPop(`<div style="text-align:center"><b class="f22">✨ 案件簿・傳聞</b><div class="f16" style="margin:10px 4px 4px;line-height:1.6">村子裡聽到的傳聞會記在這裡，還有發生的條件。收工前可以「提一句」，建議他今晚去哪裡。</div><div class="f14 mu">在右上角的選單裡</div></div>`, '新功能', '說明書'); }
+  if (typeof openPop === 'function' && typeof popWhenFree === 'function') popWhenFree(() => { openPop(`<div style="text-align:center"><b class="f22">✨ 案件簿・傳聞</b><div class="f16" style="margin:10px 4px 4px;line-height:1.6">村子裡聽到的傳聞會記在這裡，還有發生的條件。收工前可以「提一句」，建議他今晚去哪裡。</div><div class="f14 mu">在右上角的選單裡</div></div>`, '新功能', '說明書'); }); }
 function hidAnswer(i, d){ const E = HID.find(x => x.id === d.id); if (!E) return; const h = H(), D = hidS(); if (i < 0) i = E.opts.length - 1;
   let line = ''; try { line = E.res[i](h); } catch (e) { console.error(e); }
   D[E.id] = Object.assign(D[E.id] || {}, { done:S.day, pick:i }); if (S.hidR === E.id) S.hidR = null; hidOpenBook();

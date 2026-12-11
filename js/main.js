@@ -268,7 +268,7 @@ function catchUp(base){
   if (err) sys(`（離線補算到一半出了錯，先算到這裡。請截圖給開發：${String((err && (err.message + ' @' + String(err.stack || '').split('\n')[1])) || err).slice(0, 120)}）`);
   const evs = S.msgs.length - n0;
   sys(`你離線的 ${days} 個月裡（${evs} 件事）`);
-  ev('good', '日記', `「老闆，你不在的時候我${h.lv > lv0 ? `升到了 Lv${h.lv}，` : ''}幫你賺了 ${fmt(S.gold - g0)} 金。${h.mood < 40 ? '最近有點悶。' : '一切都好！'}」`);
+  ev('good', '日記', `「老闆，你不在的時候我${h.lv > lv0 ? `升到了 Lv${h.lv}，` : ''}${S.gold - g0 >= 0 ? `幫你賺了 ${fmt(S.gold - g0)} 金。` : `事務所少了 ${fmt(g0 - S.gold)} 金，開銷比賺的多。`}${h.mood < 40 ? '最近有點悶。' : S.gold - g0 >= 0 ? '一切都好！' : '其他都還好。'}」`);   // v21.28：賠錢時不再說「賺了 -120 金，一切都好」
   try { showSummary(snap); } catch (e) { console.error(e); }
 }
 

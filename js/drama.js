@@ -10,7 +10,8 @@ function varPick(t, ctx){ let s = String(t); const fl = (ctx && ctx.flags) || []
     s = ps.find(x => { const m = x.match(VLBL); return m && fl.includes(m[1]); }) || (ctx && ctx.vi != null && ps[ctx.vi]) || ps[0]; }
   return s.replace(VLBL, ''); }
 const optOk = (t, ctx) => { const m = String(t).match(/^(快到期|過期了)：/), fl = (ctx && ctx.flags) || []; return !m || fl.includes(m[1]) || !fl.some(f => f === '快到期' || f === '過期了'); };
-function bigFill(t, ctx){ t = varPick(t, ctx); const h = H(), V2 = Object.assign({ 名字:h.name, 叫你:callYou(h), 經紀人:agName(), 事務所:agName() + '事務所', 怪:'那隻怪', 地方:h.zone >= 0 ? ZONES[h.zone].n : '那裡', 格:h.zone >= 0 ? ZONES[h.zone].n : '那一格', 錢:'一筆錢', 人:'那個人', 天:'三', 救他的人:'路過的冒險者' }, (ctx && ctx.v) || {});
+function bigFill(t, ctx){ t = varPick(t, ctx); const h = H(), V2 = Object.assign({ 名字:h.name, 叫你:callYou(h), 經紀人:agName(), 事務所:agName() + '事務所', 怪:'那隻怪', 地方:h.zone >= 0 ? ZONES[h.zone].n : '那裡', 格:h.zone >= 0 ? ZONES[h.zone].n : '那一格', 錢:'一筆錢', 人:'那個人', 天:'三', 數字:String(Math.max(5, h.workStreak || 0)), 救他的人:'路過的冒險者',
+    真正的目標:(GOALS[h.goal] && GOALS[h.goal].d ? GOALS[h.goal].d.split(/[，、。]/)[0].replace(/^想/, '') : '過自己想過的日子'), 新職業:'新的職業', 東西:'燉菜', 折衷:'一半', 年數:String(Math.max(1, Math.floor((S.day - (h.joined != null ? h.joined : 0)) / 12))), 醜聞內容:'做了見不得人的事', 精英素材:'牠身上的東西', 第一隻怪:'草原上最弱的那隻', 店的種類:'一間小店', 藥水數:'兩', 武器:'武器', 條件:'你的條件', 朋友:'朋友們', 寶物:'其中一件', 精英怪:(typeof ELITE_N !== 'undefined' && typeof topZ === 'function' && ELITE_N[topZ()]) || '那隻大傢伙', 勁敵:'那個傢伙', 徒弟:'那孩子', 下一區:'下一區' }, (ctx && ctx.v) || {});
   return String(t).replace(/\{(.+?)\}/g, (m, k) => V2[k] != null ? V2[k] : k).replace(/([\u4e00-\u9fff])[ ]+(?=[\u4e00-\u9fff])/g, '$1'); }   // v20.99（12/8 試跑「剩 一 天」）：中文字中間的空格拿掉（數字旁邊的照留）
 // 條件（▸ 後面那段）：一個詞一個詞看，對上越多越優先；「其他」「平常」是預設
 function condScore(c, ctx){ if (!c) return .5; if (c === '其他' || c === '平常') return .3; const h = H(), fl = (ctx && ctx.flags) || [];
@@ -25,7 +26,8 @@ function condScore(c, ctx){ if (!c) return .5; if (c === '其他' || c === '平�
       ok = tk ? hasT(h, tk) : gk ? h.goal === gk : dk ? (h.des || []).includes(dk) : false; }
     if (!ok) return 0; n++; }
   return 1 + n; }
-const BIG_NO = /現在有點難|晚一點再說|下個月|到時候再說|改天再|以後再說|之後再說|沒辦法答應/;
+// v21.28（試跑回報 110）：哪個選項算「拒絕、往後推」直接標在這裡（大事號:第幾輪:第幾個），不再用文字比對（「從下個月開始存一點」是答應，被當成拒絕）
+const BIG_NO = { '12:0:2':'month', '18:0:3':1 };
 function pickBr(list, ctx){ if (!list || !list.length) return null; let best = [], bs = -1; list.forEach(x => { const v = condScore(x.c, ctx); if (v > bs) { bs = v; best = [x]; } else if (v === bs) best.push(x); }); return bs > 0 ? pick(best) : list[list.length - 1]; }
 // 〔效果〕：只做看得出來的（信任、心情、壓力、放假、承諾），其他是劇情提示
 function bigFx(fx, ctx, you){ if (!fx) return; const h = H(), cnt = (k, s) => { const m = fx.match(new RegExp(k + '\\s*([+＋−－-](?:\\s*[+＋−－-])*)')); if (!m) return 0; const t = m[1].replace(/\s/g, ''); return (/[+＋]/.test(t[0]) ? 1 : -1) * t.length; };
@@ -92,7 +94,7 @@ function thDraw(){ const c = $('thCv'); if (!c || !DR) return; const h = H(), W 
       if (DR.emo === 'love') [[124, CY - 22], [130, CY - 34], [90, CY - 30]].forEach(([x, y]) => { R(x - 2, y - 2, 11, 10, '#3f2631'); R(x, y, 3, 2, '#e8506a'); R(x + 4, y, 3, 2, '#e8506a'); R(x, y + 2, 7, 2, '#e8506a'); R(x + 1, y + 4, 5, 1, '#e8506a'); R(x + 2, y + 5, 3, 1, '#e8506a'); R(x + 1, y, 1, 1, '#ffd0d8'); });
       else if (DR.emo === 'angry') [[124, CY - 24], [88, CY - 28]].forEach(([x, y]) => { R(x - 2, y - 2, 10, 10, '#3f2631'); [[0, 0], [4, 0], [0, 4], [4, 4], [2, 2]].forEach(([a, b]) => R(x + a, y + b, 2, 2, '#e83a3a')); }); } } catch (e) {} }
 // 他說一句：下方字幕（名字＋他現在怎樣），點一下換下一句
-function thSay(t, next){ const h = H(); addMsg('hero', t.replace(/（.*?）/g, '').trim() || t);
+function thSay(t, next, quiet){ const h = H(); if (!quiet) addMsg('hero', t.replace(/（.*?）/g, '').trim() || t);   // v21.28：quiet＝這句已經在紀錄裡了（回答後他說的那句），不要再記一次
   $('thOpts').innerHTML = ''; $('thSub').innerHTML = `<div class="thN"><b>${esc(h.name)}</b><small>${esc(trustTxt(h).replace(h.name, '').replace(/^覺得/, ''))}・${esc(moodTxt(h))}</small></div><div class="thL">${esc(t)}</div><div class="thTap">點一下繼續 ▾</div>`;
   $('thSub').onclick = () => { $('thSub').onclick = null; if (DR) DR.emo = null; thDraw(); next(); }; }
 function thRound(){ if (DR.ctx.fin && DR.r >= (DR.ctx.pre || 0)) return thFin(); const R = DR.E.rounds[DR.r]; if (!R) return thEnd();
@@ -102,8 +104,9 @@ function thRound(){ if (DR.ctx.fin && DR.r >= (DR.ctx.pre || 0)) return thFin();
     if (i < 0) { addMsg('me', '（不說話）'); adj('mood', -1); DR.r++; return thSay(pick(['（等了一下）……好吧。', '（看著你）……你不說話喔。', '……嗯。']), thRound); }
     const you = bigFill(R.you[i].t, DR.ctx), yo = optTx(you); addMsg('me', yo[0]); if (yo[1]) toast(yo[1]);
     const br = pickBr(R.him[i] || R.him[R.him.length - 1], DR.ctx); DR.r++;
-    let sh = styleHit(H(), R.you[i].a); const warm = BIG_WARM.includes(+DR.no), no = BIG_NO.test(yo[0]);
-    if (no) { sh = Math.min(sh, 0); adj('trust', -2); if (/下個月/.test(yo[0]) && !(S.prom || []).some(p => !p.st && p.k === 'company')) { promiseAdd('下個月陪你', DR.ctx); const p = S.prom[S.prom.length - 1]; p.until = S.day + 2; } }   // v21.26（開發者 12/11）：拒絕、敷衍不加愛心、扣一點信任；說了「下個月」就記進約定本，快到時他會提 DR.emo = sh > 0 ? 'love' : sh < 0 ? (warm ? 'sad' : 'angry') : null;   // v20.98：說法對不對他的胃口
+    let sh = styleHit(H(), R.you[i].a); const warm = BIG_WARM.includes(+DR.no), no = BIG_NO[DR.no + ':' + (DR.r - 1) + ':' + i];
+    if (no) { adj('trust', -2); if (no === 'month' && !(S.prom || []).some(p => !p.st && p.k === 'company')) { promiseAdd('下個月陪你', DR.ctx); const p = S.prom[S.prom.length - 1]; p.until = S.day + 2; } }   // v21.28（開發者 12/11 第 74 項）：拒絕、往後推只扣一點信任，愛心照原本的算；說了「下個月」就記進約定本
+    DR.emo = sh > 0 ? 'love' : sh < 0 ? (warm ? 'sad' : 'angry') : null;   // v20.98：說法對不對他的胃口（v21.28：這行在 v21.26 被註解蓋掉，救回來）
     if (sh > 0) { adj('trust', 2 * sh); adj('mood', sh); } else if (sh < 0) { adj('trust', sh); adj('mood', 2 * sh); }
     const bad = sh < 0 && R.bad && R.bad[i];   // v20.99（12/8 開發者選乙）：說錯時他改說另外寫好的那句（不再是好話前面加「臉一沉」）；溫暖的大事是受傷、退縮，頭上換難過
     thDraw(); if (bad) return thSay(bigFill(bad, DR.ctx), thRound);
@@ -124,7 +127,7 @@ function thFin(){ const F = DR.ctx.fin, h = H();
     $('thOpts').querySelectorAll('[data-o]').forEach(b => b.onclick = () => { $('thOpts').innerHTML = ''; if (S.q !== q) return bigClose();
       const last = S.msgs[S.msgs.length - 1], nt = optTx(q.opts[+b.dataset.o] || '')[1]; evShown = q; answer(+b.dataset.o); save(); if (nt) toast(nt);
       const nw = S.msgs.slice(S.msgs.lastIndexOf(last) + 1).filter(m => m.k === 'hero' || m.k === 'sys').pop();
-      if (nw && nw.t) thSay(nw.t, bigClose); else bigClose(); }); };
+      if (nw && nw.t) thSay(nw.t, bigClose, 1); else bigClose(); }); };
   const t = q.text.replace(/^（|）$/g, ''); if (t && !DR.said) { DR.said = 1; thSay(t, go); } else go(); }
 // 舊問答 → 劇場：key 對到哪一種大事、先演幾輪台詞
 const TALK_OF = { cut:[4, 2], retire:[5, 2], job:[7, 2], reveal:[15, 2], rvPoach:[14, 2], love:[20, 2], propose:[21, 2], family:[22, 2], scandal:[25, 2] };   // v20.98（12/8 開發者「依建議」大事至少三來回）：先聊兩輪再做決定

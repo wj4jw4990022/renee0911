@@ -89,8 +89,8 @@ function gearDo(h, w, his, you){ const g = gearOf(h);
     const c = wpick(RAR.none), it = mkItem(h, w.sl, w.z, c); equipItem(h, it, w.sl === 'acc' ? slotFor(h, it) : w.sl);
     ev('good', '打造', `${h.name}在鐵匠鋪做了一件（${ICOL[c].n}）的${itemName(h, it)}${you ? `（事務所出 ${fmt(you)}）` : ''}`); }
   else { const it = g[w.sl]; if (!it || (it.f || 0) >= 10 || forgeLack(forgeNeed(it))) return false;
-    forgeNeed(it).forEach(x => matTake(x.k, x.n)); it.f = (it.f || 0) + 1; if (w.sl === 'w') h.wf = it.f; if (w.sl === 'body') h.af = it.f; affAdd('chen', 1);
-    ev('good', '強化', `${h.name}把${itemName(h, it)}強化到 +${it.f}${you ? `（事務所出 ${fmt(you)}）` : '（自己出的錢）'}`); }
+    const nm0 = itemName(h, it); forgeNeed(it).forEach(x => matTake(x.k, x.n)); it.f = (it.f || 0) + 1; if (w.sl === 'w') h.wf = it.f; if (w.sl === 'body') h.af = it.f; affAdd('chen', 1);
+    ev('good', '強化', `${h.name}把${nm0} 強化到 +${it.f}${you ? `（事務所出 ${fmt(you)}）` : '（自己出的錢）'}`); }
   if (his) { h.wallet -= his; wlAdd(h, 'gear', -his, w.t === 'craft' ? '做新裝備' : '強化'); }
   if (you) { S.gold -= you; finAdd('smith', -you); }
   return true; }

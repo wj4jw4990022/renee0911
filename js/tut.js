@@ -17,7 +17,7 @@ const TUT = [
   { n:2, when:() => !S.q && S.offers.some(o => !o.post) && !S.queue.some(it => it.kind !== 'rest') && H().act !== 'mission',
     at:() => {
       if (sheetT === 'quest' && SS('q')) {
-        if (typeof mIn !== 'undefined' && mIn && $('mGo')) return [$('mGo'), hourOf() < 12 && H().act === 'idle' ? '排進排程，我就出發。……要反悔趁現在。' : '排進排程，下個月一早我就出發。……要反悔趁現在。'];
+        if (typeof mIn !== 'undefined' && mIn && $('mGo')) return [$('mGo'), !S.queue.length && goNow() ? '排進排程，我就出發。……要反悔趁現在。' : '排進排程，下一輪一早我就出發。……要反悔趁現在。'];
         return [document.querySelector('#shB .qk[data-o]'), '挑一件。……挑我打得贏的，拜託。'];
       }
       if (sheetT === 'menu') return [document.querySelector('[data-mb="q"]'), '按這個。……危險的部分我來，簽名的部分你來。'];
