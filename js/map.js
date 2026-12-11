@@ -138,14 +138,20 @@ function doorEmo(now){ const h = H(), wx = VD[V.inside]; if (wx == null) return;
   drawEmo(ctx, insideEmo(h), sx + 14, sy, now, .8 * cam.z); }
 // 每一格畫面更新勇者在街上的位置
 // v17.38：門前小路。sx＝小路接到人行道的點（VD[k]），dx、dy＝真正的門口
-function vDoor(k){ const b = VSLOTS.find(b => b.k === k && b.door === VD[k]) || VSLOTS.find(b => b.k === k); if (!b || b.dx == null) return null;
+// v21.26（錢-4，草圖 草圖_住哪裡就在哪裡睡.png）：住馬廄的回馬廄、住旅館的回旅館；程式裡「家」這個目的地不變，只是門口換到那一棟
+const HOME_AT = { stable:'stable', dorm:'inn', single:'inn' };
+let HOME_B = 'home';
+function homeSync(h){ try { const k = h && !h.house && typeof homeK === 'function' ? HOME_AT[homeK(h)] || 'home' : 'home';
+  if (VD.home0 == null) { VD.home0 = VD.home; VT.home0 = VT.home; }
+  const b = VD[k] != null ? k : 'home'; if (b === HOME_B) return; HOME_B = b; VD.home = b === 'home' ? VD.home0 : VD[b]; VT.home = b === 'home' ? VT.home0 : VT[b]; } catch (e) {} }
+function vDoor(k){ if (k === 'home' && HOME_B !== 'home') k = HOME_B; const b = VSLOTS.find(b => b.k === k && b.door === VD[k]) || VSLOTS.find(b => b.k === k); if (!b || b.dx == null) return null;
   return { sx:VD[k], dx:b.dx, dy:Math.min(b.dy, V_DOOR) }; }
 function vOnPath(){ const d = vDoor(V.pk); if (!d) { V.pk = null; V.p = 0; V.fa = 1; return; } V.x = d.sx + (d.dx - d.sx) * V.p; V.y = V_DOOR + (d.dy - V_DOOR) * V.p; }
 const vPathLen = k => { const d = vDoor(k); return d ? Math.max(4, Math.hypot(d.dx - d.sx, d.dy - V_DOOR)) : 4; };
 // 每一格畫面更新勇者在街上的位置
 // v17.93：遊戲時間倍率（×1／×3／×10、睡著再 ×3）；村子裡走路、進門、閒晃停頓都乘上它，才不會時鐘跑很快人卻慢慢走
 let G_MUL = 1;
-function vilTick(dt0, now){
+function vilTick(dt0, now){ homeSync(H());
   const dt = dt0 * Math.max(0, Math.min(G_MUL, 30)), h = H(), raw = heroMapRaw(h), alive = !['dead', 'retired', 'left'].includes(h.act) && !heroHidden(h);
   if (V.lastRaw === 'vil' && raw !== 'vil' && alive && V.x != null && !offline) V.exiting = now + 9000 / Math.max(1, G_MUL);   // 要出門：先走到村口（v17.107：小跑變慢，多給 2 秒）
   if (V.lastRaw && V.lastRaw !== 'vil' && raw === 'vil') { V.x = VD.gate; V.y = V_WALK; V.t = 0; V.st = null; V.exiting = 0; V.pk = null; V.p = 0; V.fa = 1; }   // 回村：從村口走進來
@@ -565,7 +571,7 @@ function drawVillage(now){
       if (b.k === 'office' && typeof officeProps === 'function') officeProps(ix, iy, F[0], F[1], now);   // v19.10（設-5）：蓋了哪些設施，外面就多小東西
       if (b.k === 'smith') for (let i = 0; i < 3; i++) { const q = (now / 900 + i / 3) % 1; ctx.fillStyle = `rgba(210,210,210,${.55 - q * .55})`; ctx.fillRect(ix + 14 + Math.sin(q * 6) * 2, iy + 4 - q * 20, 3 + q * 3, 3 + q * 3); }
       if (b.k === 'stable' && h.horse && heroMap(h) === 'vil' && !(h.leg && h.leg.mode === 'horse') && !lzAt(h, 'horse')) drawRideSpr(ctx, 'horse_stand', ix + F[0] - 10, gy - 1, false);
-      const label = b.k === 'home' ? `${h.name}${h.married ? '家' : '的家'}` : b.k === 'office' ? `${agName()}事務所` : sh ? sh.shop.slice(0, 4) : b.k === 'house' ? '' : b.n;
+      const label = b.k === 'home' ? (HOME_B !== 'home' ? '出租小屋' : `${h.name}${h.married ? '家' : '的家'}`) : b.k === 'office' ? `${agName()}事務所` : sh ? sh.shop.slice(0, 4) : b.k === 'house' ? '' : b.n;
       const hNear = heroMap(h) === 'vil' && V.x != null && !V.inside && !V.mv && (V.t || 0) === t && Math.abs(V.x - (ix + F[0] / 2)) < 30;   // v20.84（12/8 試跑「鐵 鐵牛 家」）：他站在門牌前面，門牌先收起來，不跟他的名字疊在一起
       if (label && !hNear) nameTag(ctx, label, ix + F[0] / 2, gy + 9, b.k === 'office' || b.k === 'home' ? 'hero' : 'npc');
       if (sh) vilHits.push({ r:b.r, k:'npc', id:sh.id }); else if (b.k !== 'house') vilHits.push({ r:b.r, k:b.k }); });
@@ -922,7 +928,7 @@ function mapClick(x, y){
        stable:() => toast(h.horse ? `${h.name}的馬，每月飼料 ${HORSE_FEED} 金` : `馬一匹 ${HORSE_PRICE} 金，${h.name}存夠錢會自己來買`),
        station:() => toast(`驛馬車：村口 ↔ 王都，一趟 ${COACH_FARE} 金（由${h.name}自己付）`),
        tailor:() => openSheet('gear', 'proc'),   /* v21.13：裁縫店做皮布已經有了（打造 › 加工），點了直接去 */ shop:() => openSheet('gear', 'shop'), grave:() => toast('墓園'), monument:() => toast(S.wall && S.wall.length ? `歷代勇者紀念碑：${S.wall.map(w => w.name).join('、')}` : '歷代勇者紀念碑：還沒有刻上名字'), rent:() => toast('空房：出租給外地人、新來的助理'), well:() => toast('水井'), garden:() => toast('菜園'), laundry:() => toast('晒衣繩'), pond:() => toast('池塘：可以釣魚'),
-       telepad:() => toast(teleOpen() ? `傳送陣：一次 ${TELE_FEE} 金（事務所付），去王都以後很遠的地方時會用` : '傳送陣預定地：事務所升到「王國」階段才會蓋好'), home:() => toast(`${h.name}${h.house ? '自己買的房子' : '租的小房子'}${h.child ? '，一家人住在這裡' : h.married ? '，和另一半一起住' : ''}${V.inside === 'home' ? '（現在在家）' : ''}`) })[o.k]();
+       telepad:() => toast(teleOpen() ? `傳送陣：一次 ${TELE_FEE} 金（事務所付），去王都以後很遠的地方時會用` : '傳送陣預定地：事務所升到「王國」階段才會蓋好'), home:() => toast(HOME_B !== 'home' ? `出租的小屋：一個月 260 金，${h.name}現在住${homeOf(h).n}` : `${h.name}${h.house ? '自己買的房子' : '租的小房子'}${h.child ? '，一家人住在這裡' : h.married ? '，和另一半一起住' : ''}${V.inside === 'home' ? '（現在在家）' : ''}`) })[o.k]();
     return;
   }
   const mt = S.mt || {};
@@ -2665,12 +2671,28 @@ const RM = (n, x, yb) => { if (!ART.room || !ART.room[n]) return; const cv = rid
 const rNight = () => { const hr = hourOf() % 24; return hr >= 19 || hr < 6; };
 function rWin(x, y, rent){ RM((rent ? 'winR_' : 'win_') + (rNight() ? 'n' : 'd'), x, y + 18); }
 // 家：背景、窗戶、家具（床上沒人）。租屋：破舊、漏水；自己的房子：石牆、大床、掛畫、地毯
+// v21.26：馬廄、旅館大通鋪、旅館單人房各自的房間（Claude 畫的新圖，外框兩格粗）；床的位置跟租屋的床一樣，躺下去對得上
+const rentK = h => !h.house && typeof homeK === 'function' && HOME_AT[homeK(h)] ? homeK(h) : '';
+function rentBg(h, now){ const k = rentK(h); if (!k) return false;
+  if (k === 'stable') { pR(0, 0, 100, 54, '#9a6a44'); for (let y = 5; y < 46; y += 8) pR(0, y, 100, 1, '#6a4428'); for (let x = 14; x < 100; x += 24) pR(x, 0, 1, 46, '#6a4428'); pR(0, 46, 100, 8, '#c8a050'); pR(0, 46, 100, 1, FINK);
+    hO(4, 40, 40, 8, '#e8c860'); for (let i = 0; i < 12; i++) pR(6 + i * 3, 38 + (i % 3), 1, 3, '#f4dc80');   // 稻草堆
+    hO(52, 16, 3, 5, '#f7c94a'); pR(53, 12, 1, 4, FINK);   // 油燈
+    hO(66, 12, 30, 4, '#6a4428'); hO(70, 16, 2, 30, '#6a4428'); hO(92, 16, 2, 30, '#6a4428');   // 馬欄
+    const nod = Math.floor(now / 1500) % 2; hO(74, 28, 14, 10, '#8a5a34'); hO(76, 38, 2, 8, '#8a5a34'); hO(84, 38, 2, 8, '#8a5a34'); hO(82, 19 + nod, 8, 9, '#8a5a34'); pR(86, 22 + nod, 2, 2, FINK); pR(81, 19 + nod, 2, 8, FINK); return true; }
+  if (k === 'dorm') { pR(0, 0, 100, 54, '#c8b090'); pR(0, 30, 100, 1, '#b09a78'); pR(0, 46, 100, 8, '#8a6a4a'); pR(0, 46, 100, 1, FINK); rWin(46, 4, 1);
+    [4, 62].forEach((bx, i) => { hO(bx, 12, 2, 34, '#7a4a32'); hO(bx + 34, 12, 2, 34, '#7a4a32'); hO(bx + 2, 24, 32, 2, '#7a4a32'); pR(bx + 2, 21, 32, 3, '#a8a8b8');
+      if (i) { hO(bx + 2, 42, 32, 2, '#7a4a32'); pR(bx + 2, 39, 32, 3, '#a8a8b8'); hO(bx + 6, 36, 6, 4, '#c89070'); pR(bx + 12, 37, 20, 4, '#7a7a9a'); }   // 右邊下鋪有人在睡
+      hO(bx + 6, 17, 6, 4, i ? '#a07050' : '#c89070'); pR(bx + 12, 18, 20, 4, i ? '#9a6a6a' : '#6a8a9a'); });
+    RM('bed_rent', 6, 48); const z = Math.floor(now / 600) % 3; ctx.fillStyle = '#cfd8ff'; ctx.font = '8px Cubic11, sans-serif'; ctx.fillText('z', 80 + z, 14 - z); return true; }
+  pR(0, 0, 100, 54, '#8cb4d0'); for (let x = 4; x < 100; x += 8) pR(x, 0, 1, 46, '#7aa0bc'); pR(0, 46, 100, 8, '#9a6a44'); pR(0, 46, 100, 1, FINK); rWin(74, 8, 1);   // 單人房
+  RM('bed_rent', 6, 48); hO(56, 36, 16, 2, '#7a4a32'); hO(58, 38, 2, 8, '#7a4a32'); hO(68, 38, 2, 8, '#7a4a32'); hO(62, 30, 3, 5, '#f7c94a'); return true; }
 function rHome(h, now){
   if (h.house) { RM('bg_house', 0, 54); rWin(74, 8); RM('pic', 34, 22); RM('bed_house', 4, 48); RM('rug', 44, 51); RM('table', 62, 48); RM('mug', 66, 38); }
+  else if (rentBg(h, now)) {}
   else { RM('bg_rent', 0, 54); rWin(74, 8, 1); RM('bed_rent', 6, 48); RM('stool', 50, 48); RM('lamp', 48, 41); RM('bucket', 66, 49);
     const d = Math.floor(now / 83) % 30; if (d < 24) pR(69, 2 + d, 1, 2, '#8cc8ec'); }   // 天花板漏水滴進水桶
   if (h.child && !h.house) RM('crib', 80, 48);   // v20.87：買的房子嬰兒床在育嬰室
-  if (h.house) rHobby(h, 12, 5, 50, 6); else rHobby(h, 12, 7, 46, 4); }
+  if (h.house) rHobby(h, 12, 5, 50, 6); else if (rentK(h) === 'single') rHobby(h, 46, 6, 46, 6); else rHobby(h, 12, 7, 46, 4); }
 // v21.26（錢-4，草圖 草圖_嗜好品擺在房間.png）：他買的嗜好品擺在臥室牆上、架上；買 1 個擺 1 個、3 個擺 2 個、6 個以上擺 3 個
 // Claude 畫的新圖：外框兩格粗（hO）
 function hO(x, y, w, hh, c){ pR(x - 2, y - 2, w + 4, hh + 4, FINK); pR(x, y, w, hh, c); }
@@ -2684,9 +2706,9 @@ const HOB_ART = {
   lute(x, y, n){ for (let i = 0; i < n; i++) { const X = x + i * 10; hO(X, y + 8, 6, 7, '#c08040'); pR(X + 2, y + 10, 2, 3, FINK); hO(X + 2, y, 2, 6, '#7a4a32'); } },
   charm(x, y, n){ for (let i = 0; i < n; i++) { const X = x + i * 7; pR(X + 1, y, 1, 4, '#c8b090'); hO(X, y + 4, 3, 4, ['#f7c94a', '#e84537', '#6eaadc'][i % 3]); } },
 };
-function rHobby(h, ax, ay, bx, by){ try { if (!h.hob || (!h.house && typeof homeK === 'function' && ['stable', 'dorm'].includes(homeK(h)))) return;   // 馬廄、大通鋪沒地方放，先寄放
+function rHobby(h, ax, ay, bx, by){ try { if (!h.hob || (!h.house && typeof homeK === 'function' && ['stable', 'dorm'].includes(homeK(h)))) return; const one = !h.house && typeof homeK === 'function' && homeK(h) === 'single';   // 單人房只擺得下一種   // 馬廄、大通鋪沒地方放，先寄放
   const ks = Object.keys(h.hob).filter(k => h.hob[k] > 0 && HOB_ART[k]), cnt = v => v >= 6 ? 3 : v >= 3 ? 2 : 1;
-  ks.slice(0, 2).forEach((k, i) => HOB_ART[k](i ? bx : ax, i ? by : ay, cnt(h.hob[k]))); } catch (e) {} }
+  ks.slice(0, one ? 1 : 2).forEach((k, i) => HOB_ART[k](i ? bx : ax, i ? by : ay, cnt(h.hob[k]))); } catch (e) {} }
 // 躺在床上：頭在枕頭、眼睛瞇著，被子從脖子蓋到腳（只露頭）；受傷纏繃帶、累壞了敷冰毛巾
 function rLie(h, x, now, blk){ drawSprite(ctx, h, x, 37, true, now, { moving:false, noEmo:true, expr:pipHurt(h) || pipTired(h) ? 'sick' : undefined });
   if (pipHurt(h)) { pR(x - 7, 25, 2, 10, '#f4eee0'); pR(x - 7, 28, 1, 1, '#e84537'); } else if (pipTired(h)) pR(x - 7, 25, 2, 10, '#a8d4f0');
@@ -2712,7 +2734,7 @@ const PIP_DRAW = {
     if (up) { ctx.fillStyle = '#f3c86a'; ctx.font = '9px Cubic11, sans-serif'; ctx.fillText('♪', 62, 28); } },
   clinic(h, now){ rClinic(h, now); },
   meal(h, now){ if (h.house) { HROOM.kitchen(h, now, 'eat'); return; } const own = !!h.house, x = own ? 52 : 36, up = Math.floor(now / 700) % 2;   // v20.87：買的房子在廚房吃   // v18.22：在家吃飯（小桌子、一碗飯冒煙，一口一口吃）
-    if (own) { RM('bg_house', 0, 54); rWin(74, 8); RM('pic', 34, 22); RM('bed_house', 4, 48); RM('rug', 44, 51); } else { RM('bg_rent', 0, 54); rWin(74, 8, 1); RM('bed_rent', 6, 48); RM('bucket', 84, 49); }
+    if (own) { RM('bg_house', 0, 54); rWin(74, 8); RM('pic', 34, 22); RM('bed_house', 4, 48); RM('rug', 44, 51); } else if (rentBg(h, now)) {} else { RM('bg_rent', 0, 54); rWin(74, 8, 1); RM('bed_rent', 6, 48); RM('bucket', 84, 49); }
     if (h.child) RM('crib', 86, 48);
     drawSprite(ctx, h, x, 47, false, now, { moving:false, expr:'happy', noEmo:true });
     pR(x + 7, 39, 22, 3, '#7a4a2a'); pR(x + 7, 39, 22, 1, '#9a6a3a'); pR(x + 9, 42, 2, 6, '#5a3620'); pR(x + 25, 42, 2, 6, '#5a3620');   // 小桌子
@@ -2795,8 +2817,9 @@ const PIPF = { c:null, t0:0, out:null, last:null, col:{} }, PIPF_MS = 260;
 const SHELL_H = 99, SHELL_RY = 40, ROOM_X = i => 9 + i * 106, SHELL_WN = n => 12 + 106 * n;   // 房間（100×54）在外殼裡的位置；一間一間往右排，中間隔 6 格（牆＋兩邊墨框）
 // v20.87（開發者 12/8：房子不只一間，依推薦丙＋一層四間）：租的＝臥室｜浴室；買的＝廚房｜臥室｜書房（有小孩變育嬰室）｜浴室
 const HOUSE_K = new Set(['sleep', 'home', 'meal', 'cook', 'bath', 'read', 'kplay', 'ksick']);
-const homeRooms = h => h.house ? ['kitchen', 'bed', h.child ? 'nursery' : 'study', 'bath'] : ['bed', 'bath'];
+const homeRooms = h => h.house ? ['kitchen', 'bed', h.child ? 'nursery' : 'study', 'bath'] : rentK(h) === 'stable' ? ['bed'] : ['bed', 'bath'];
 function homeRoomOf(h, c){ const k = c.k === 'ep' ? 'home' : c.k;
+  if (!h.house && rentK(h) === 'stable') return 'bed';
   if (k === 'bath') return 'bath';
   if (!h.house) return 'bed';
   if (k === 'cook' || k === 'meal') return 'kitchen';
@@ -2804,7 +2827,7 @@ function homeRoomOf(h, c){ const k = c.k === 'ep' ? 'home' : c.k;
   if (k === 'read' && !h.child) return 'study';
   return 'bed'; }
 function shellOf(h, c){ const k = c.k === 'ep' ? (c.room || 'home') : c.k;
-  if (HOUSE_K.has(k)) { const rooms = homeRooms(h); return { ...(h.house ? { roof:'#c0563f', wall:'#f0d4a8', t:'wood' } : { roof:'#7a7a8a', wall:'#c8b090', t:'plaster' }), ch:1, n:rooms.length, rooms, cur:rooms.indexOf(homeRoomOf(h, c)) }; }
+  if (HOUSE_K.has(k)) { const rooms = homeRooms(h); return { ...(h.house ? { roof:'#c0563f', wall:'#f0d4a8', t:'wood' } : rentK(h) === 'stable' ? { roof:'#6a4428', wall:'#9a6a44', t:'wood' } : rentK(h) ? { roof:'#8a4a3a', wall:'#d8c8a8', t:'plaster' } : { roof:'#7a7a8a', wall:'#c8b090', t:'plaster' }), ch:rentK(h) === 'stable' ? 0 : 1, n:rooms.length, rooms, cur:rooms.indexOf(homeRoomOf(h, c)) }; }
   if (['tavern', 'tmeal', 'arm'].includes(k)) return { roof:'#3a4a6a', wall:'#5a86b8', t:'wood', ch:1, n:1 };
   if (['clinic', 'trial'].includes(k)) return { roof:'#5a9a5a', wall:'#f4f0e6', t:'plaster', n:1 };
   if (k === 'office') return { roof:'#c99a2e', wall:'#e8d2a0', t:'plaster', n:1 };
@@ -2854,7 +2877,8 @@ const pMobile = (cx, now) => { const sw = Math.round(Math.sin(now / 500)); pR(cx
 // 每間房間：he＝他在這間做什麼（null＝空房間，鏡頭滑過去時、或從隔壁看到的一角）
 const HROOM = {
   bed(h, now){ rHome(h, now); },
-  bath(h, now, he){ const own = h.house; RM(own ? 'bg_house' : 'bg_rent', 0, 54); rWin(10, 8, !own);
+  bath(h, now, he){ if (rentK(h) === 'stable') { rentBg(h, now); if (he) { drawSprite(ctx, h, 52, 47, false, now, { moving:false, expr:'happy', noEmo:true }); hO(60, 42, 6, 5, '#8a9ab0'); pR(60, 42, 6, 1, '#8cc8ec'); for (let i = 0; i < 3; i++) { const t = ((now / 900) + i / 3) % 1; pR(48 + i * 4, 30 + t * 10, 1, 2, '#8cc8ec'); } } return; }
+    const own = h.house; RM(own ? 'bg_house' : 'bg_rent', 0, 54); rWin(10, 8, !own);
     FD(FS.mirror(), 80, 30); FD(FS.sink(), 78, 50); FD(own ? FS.towelR() : FS.towelW(), 58, 26); if (!own) RM('bucket', 4, 49);
     const x = 42; if (he) drawSprite(ctx, h, x, 39, false, now, { moving:false, expr:h.mood < 35 ? 'sad' : 'happy', noEmo:true });   // 只露頭
     FD(own ? FS.tubP() : FS.tubW(), x - (own ? 18 : 15), own ? 51 : 49);
