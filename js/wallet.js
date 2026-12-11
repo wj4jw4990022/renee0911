@@ -20,11 +20,19 @@ function homeWant(h){ if (h.house) return 'own';
   return 'single'; }
 function homeMove(h, k, why){ const a = homeOf(h), b = HOMES[homeI(k)]; if (!b || a.k === b.k) return; h.home = k; h.homeD = S.day;
   ev(homeI(k) < homeI(a.k) ? 'warn' : 'good', '搬家', `${h.name}從${a.n}搬到${b.n}${why ? '（' + why + '）' : ''}`); }
+// v21.26（試玩報告 76）：事務所出錢讓他住好一級，一次付三個月（h.homeGift＝付到哪個月；這段時間房租不扣他的錢包）
+function homeUp(h){ if (!h || h.house) return null; const i = homeI(homeK(h)); const t = HOMES[i + 1]; return t && t.k !== 'own' ? t : null; }
+function homeTreat(){ const h = H(), t = homeUp(h); if (!t || h.homeGift > S.day) return; const c = t.p * 3; if (S.gold < c) { toast('錢不夠'); return; }
+  const from = homeOf(h); S.gold -= c; finAdd('other', -c); h.homeGift = S.day + 3; h.homeBack = null; homeMove(h, t.k, '事務所出三個月房租'); adj('trust', 5); adj('mood', 8);
+  say(from.k === 'stable' ? pickS(['……有床？真的有床？老闆，我今晚要睡到中午', '不用再跟馬搶稻草了……謝謝你，真的']) : pickS([`${t.n}？給我住？……老闆，你對我也太好了`, '哇，安靜多了。我會好好睡、好好打的', '……我可以把東西攤開放了。謝謝老闆']));
+  if (typeof keep === 'function') keep('room', 1); }
 // 每月底付房租（取代原本每天扣的生活費）
 function rentPay(h){
   if (!h.home && !h.house) h.home = (h.wallet || 0) >= 360 ? 'single' : 'dorm';   // v21.23：還沒選過住處的照錢包挑（新簽的勇者錢包只有幾十金，原本一來就付不出單人房、搬去馬廄）
   if (h.born != null && S.day - h.born < 1) return;   // 剛簽約的第一個月不收房租
-  const L = homeOf(h);
+  let L = homeOf(h);
+  if (h.homeGift != null && S.day < h.homeGift) { wlNote(h, 'rent', L.n + '（事務所付）'); const N0 = L; adj('sta', N0.sta); adj('mood', N0.mood); adj('stress', N0.str); return; }
+  if (h.homeGift != null) { h.homeGift = null; if (!offline) say((h.wallet || 0) >= L.p * 3 ? pickS([`三個月到了。${L.n}我住慣了，之後我自己付`, '老闆，房租之後我自己來，謝謝你這三個月']) : pickS([`三個月到了……${L.n}我自己還付不太起，先搬回去`, '住得很舒服，可是我的錢還不夠續。謝謝你讓我住過'])); if ((h.wallet || 0) < L.p * 3) { const to = HOMES.slice(0, homeI(L.k)).reverse().find(x => x.p * 3 <= (h.wallet || 0)) || HOMES[0]; homeMove(h, to.k, '事務所付的三個月到了'); L = homeOf(h); } }
   if (L.p > 0) {
     if ((h.wallet || 0) >= L.p) { h.wallet -= L.p; wlAdd(h, 'rent', -L.p, L.n); }
     else {   // 錢-3-3 甲：付不出來就搬到付得起的地方，最差馬廄；傳訊息給你，可以補貼

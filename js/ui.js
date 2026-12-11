@@ -1058,6 +1058,8 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         if (aid < 2) row('上升', ['拐杖', '魔導義足'][aid], `跛腳治不好，但能減輕：戰力 ${['-15% → -10%', '-10% → -5%'][aid]}，走路也比較快`, [['戰力', '+']], 'aid', [300, 2000][aid], ''); }
       if (h.addict) row('醫務室', '送神殿戒癮', `艾琳修女會陪${pron(h)}戒掉魔藥，要休養 2 個月`, [['', '戒掉魔藥']], 'rehab', 600, '');
       row('商隊', '送他一匹馬', `每月飼料 ${HORSE_FEED} 金由事務所付；感情越好跑越快，換代會傳給徒弟或孩子`, [['信任', '+'], ['心情', '+']], 'horse', HORSE_PRICE, h.horse ? '已經有馬了' : '');   // v17.102
+      { const up = typeof homeUp === 'function' ? homeUp(h) : null;   // v21.26（試玩報告 76，開發者 12/11「一次付三個月」）：事務所出錢讓他住好一級，三個月後他自己決定續不續
+        if (up) row('休息', `讓${pron(h)}住${up.n}（3 個月）`, `事務所一次付三個月房租 ${fmt(up.p * 3)} 金；到期${pron(h)}錢夠就自己續住，不夠就搬回去`, [['信任', '+'], ['心情', '+']], 'homeup', up.p * 3, h.homeGift > S.day ? `還有 ${h.homeGift - S.day} 個月` : ''); }
       row('金幣', '給零用錢', `${pron(h)}的錢包：${fmt(h.wallet)} 金（${h.wallet < 20 ? '快空了' : h.wallet < 150 ? '還夠用' : '很充裕'}）`, [['心情', h.allowM === S.day ? '' : '+']], 'm', 100, '');
       html += rows.join('');
     }
@@ -1267,6 +1269,7 @@ function buy(k){ if (typeof pageBtn === 'function' && /^(hf|hg|hp|al|pm|jp|pg)_/
   if (/^(ck_|kfix|gs_|fg_|mt_)/.test(k)) { buy0(k); return; } const g0 = S.gold; buy0(k); finAdd('shop', S.gold - g0); }   // v18.47：寶箱、鐵匠、素材自己記帳（原本會再記一次「買裝備與照顧」）
 function buy0(k){
   const h = H();
+  if (k === 'homeup') { if (typeof homeTreat === 'function') homeTreat(); renderAll(); return; }
   if (k === 'horse') { if (typeof buyHorse === 'function') buyHorse(); return; }   // v17.102
   if (typeof lootBuy === 'function' && lootBuy(k)) return;   // v18.6：開箱、修鑰匙、強化
   if (k === 'rehab') { if (!h.addict || S.gold < 600) return; S.gold -= 600; h.addict = 0; h.bedDays = (h.bedDays || 0) + 2; affAdd('priest', 5); adj('trust', 6); ev('good', '戒癮', `${h.name}住進神殿，由艾琳修女陪著戒魔藥`); logLife('在神殿戒掉魔藥'); return; }
