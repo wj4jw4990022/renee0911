@@ -286,6 +286,7 @@ function earn(g, src){
 
 // ================= 每天開始：勇者決定今天做什麼 =================
 function dayStart(){
+  if (!offline && typeof closeHMenu === 'function') closeHMenu();   // v21.41（錯 AA）：換週時點他的小選單不留在畫面上
   const h = H(), MS = wkOf() === 0;   // v21.28：MS＝這一輪是新的一個月的第 1 週；月結的事（帳本、抽成、信任 −2、故事線、每月事件）只在這時候做，其他每週都做
   if (MS && typeof wlClose === 'function') wlClose(h);   // v21.21：勇者帳本換月
   if (MS && S.cutNext != null) { const old = S.cut, v = S.cutNext; S.cutNext = null; if (v !== old) { S.cut = v; adj('trust', v > old ? -(v - old) * .4 : (old - v) * .3); if (!offline) sys(`抽成改了：${cutTxt()}`); } }   // v17.96：抽成下個月才生效
@@ -375,7 +376,7 @@ function offMisHold(h){ if (!h.mission) return; if (h.campOut && typeof campEnd 
 // 回到畫面：把放下的委託接回來（他正在養傷、不在村子、手上有別的事，就等他空下來那一週再接）
 function offMisBack(h){ const m = h && h.offMis; if (!m || offline) return false; if (['dead', 'retired', 'left', 'dying'].includes(h.act)) { delete h.offMis; return false; }
   if (h.mission || h.bedDays > 0 || h.goneDays > 0 || h.privDays > 0 || h.visit > 0 || h.strikeDays > 0 || h.slackDays > 0 || h.trainDays > 0 || h.jailed) return false;
-  delete h.offMis; if (h.campOut && typeof campEnd === 'function') campEnd(h); if (m.o.d0 != null && m.at != null) m.o.d0 += Math.max(0, dk() - m.at);   /* v21.36（第六輪試跑錯 J）：放著的那幾週不算進「已經第幾週」，不然一回來他就說想放棄 */ h.mission = m.o; h.actDays = Math.max(1, m.days || 1); setAct('mission'); return true; }
+  delete h.offMis; if (h.campOut && typeof campEnd === 'function') campEnd(h); if (m.o.d0 != null && m.at != null) m.o.d0 += Math.max(0, dk() - m.at);   /* v21.36（第六輪試跑錯 J）：放著的那幾週不算進「已經第幾週」，不然一回來他就說想放棄 */ if (m.o.lv && m.o.lv.vhp != null && !m.o.lv.done) m.o.lv.vhp = 100;   /* v21.41（第七輪試跑錯 X、建議 142）：放著的救援、護送，接回來時要救的人血補滿 */ h.mission = m.o; h.actDays = Math.max(1, m.days || 1); setAct('mission'); return true; }
 function startHunt(z){ if (!offline) setTimeout(() => keepEcho('hunt'), 5000);
   const h = H(); h.restStreak = 0;   // v21.32（開發者 12/11「離線時勇者照常過日子，自己打怪」）：離線不再整段放假；離線只去安全的區（dayStart「只做安全的事」），守門、精英、魔王留給你
   if (z > 0 && hasP(h, 'lost') && !(h.charms || []).includes('compass') && chance(.08) && h.lostDay !== dk()) { const alt = [...Array(topZ() + 1).keys()].filter(i => i !== z && zoneOpen(i)); if (alt.length) { h.lostDay = dk(); const z2 = pick(alt); ev('warn', '迷路', `${h.name}在岔路口走錯，跑到${ZONES[z2].n}去了，浪費了半天`); z = z2; adj('sta', -10); } }   // v19.4：路痴（B4 特點）
@@ -2617,11 +2618,11 @@ function dateState(h, k){ if (!DATE_K.includes(k)) return null;
   if (h.date && h.date.day === dk()) return h.date.k === k ? { off:1, t:'今晚去', tip:'已經約好了，今晚收工後去' } : { off:1, t:'今晚有約', tip:'今晚已經約了別的' };
   if (hourOf() >= DATE_LAST && !talkLeft(h, k)) return { off:1, t:'太晚了', tip:'今天太晚了，明天再約' };
   return null; }
-function dateMake(h, k, src, me){
+function dateMake(h, k, src, me){ const pay = ((src === 't' ? TALK : BOND).find(x => x.k === k) || {}).cost;
   h.date = { day:dk(), k, src, had:k in h.talked, prev:h.talked[k] }; h.talked[k] = S.day;
   addMsg('me', me); const now = typeof lzFree === 'function' && lzFree(h);
   TALKN++; try { say(now ? pickS(['好啊，走吧', '現在嗎？好，走']) : pickS(['好啊，晚上見', '好，收工後去找你', '嗯，今晚見'])); } finally { TALKN--; }
-  toast(now ? '約好了，這就去（回來才算錢）' : '約好了，今晚收工後去（去了才算錢）'); renderAll(); }
+  toast((now ? '約好了，這就去' : '約好了，今晚收工後去') + (pay ? now ? '（回來才算錢）' : '（去了才算錢）' : '')); renderAll(); }
 function dateSettle(h){ const d = h.date; if (!d) return; h.date = null;
   if (d.src === 't') { const T0 = TALK.find(t => t.k === d.k); if (T0) talkFire(h, T0, 2); }
   else if (typeof bondFire === 'function') { const B0 = BOND.find(b => b.k === d.k); if (B0) bondFire(h, B0, 1); }
@@ -2676,7 +2677,8 @@ function talkResult(h, k, b, bm, tmul, tm){
   if (h.lv > b.lv || h.exp > b.exp + 1) it.push({ t:h.lv > b.lv ? '升級！' : '經驗 +', c:'#c9b6ff' });
   const pos = dm + dt - ds > 0;
   talkFx = { t:performance.now(), items:it, em:pos ? { t:'♥', c:'#ff8ab4' } : it.length ? { t:'!', c:'#ff7b7b' } : { t:'…', c:'#c9cfdb' } };
-  const tmTxt = tm ? pickS(TM_SAY[T0.k === 'scold' ? (tm === 'good' ? 'scoldGood' : 'scoldBad') : tm]) + '　' : '';
+  const tmL = tm ? TM_SAY[T0.k === 'scold' ? (tm === 'good' ? 'scoldGood' : 'scoldBad') : tm] : null, tmS = tmL && typeof MSG_TALK !== 'undefined' && !MSG_TALK.includes(T0.k) ? tmL.filter(x => !/話|聽|回得/.test(x)) : tmL;   // v21.41：送禮物、約出去不是說話，不用「這句話他聽進去了」
+  const tmTxt = tmS && tmS.length ? pickS(tmS) + '　' : '';
   toast(tmTxt + (it.length ? it.map(x => x.t).join('　') + (bm < .75 ? '（最近太常用，效果變差）' : '') : `${h.name}沒什麼反應`));
   renderAll();
 }

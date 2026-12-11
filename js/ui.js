@@ -195,7 +195,7 @@ function renderFeed(){
   setH($('ff'), FF.map(([k, n, ic]) => `<button class="pb fbtn${(['hero', 'ev', 'mail'].includes(S.feedF) ? S.feedF : 'hero') === k ? ' g' : ''}${k === 'mail' && S.msgs.some(m => /信/.test(m.g || '') && !m.rd) ? ' nw' : ''}" data-ff="${k}" aria-label="${n}"><b>${n}</b></button>`).join(''));
   $('ff').querySelectorAll('[data-ff]').forEach(b => b.onclick = () => { S.feedF = b.dataset.ff; renderFeed(); f.scrollTop = S.feedF === 'hero' ? f.scrollHeight : 0; });   // v19.79：對話從最下面（最新）看起
   const h = H(), FFk = ['hero', 'ev', 'mail'].includes(S.feedF) ? S.feedF : 'hero', all = S.msgs.map((m, i) => Object.assign({ i }, m)).filter(ffOk).slice(-60);
-  const per = m => m.hr == null ? '' : clockTxt(m.hr).split(' ')[0], when = m => m.d !== S.day ? (S.day - m.d === 1 ? '昨天' : typeof ym === 'function' ? ym(m.d) : '') : per(m);
+  const per = m => m.hr == null ? '' : clockTxt(m.hr).split(' ')[0], when = m => m.d !== S.day ? (S.day - m.d === 1 ? '上個月' : typeof ym === 'function' ? ym(m.d) : '') : per(m);
   let html = '';
   if (FFk === 'hero') {   // 對話：同一段（同一天、同時段、同地點）照先後；v19.79（開發者 12/6「對話應該是最下面是最新的，像 LINE 一樣」）段和段也照先後，最新的在最下面
     const segs = []; let cur = null;
@@ -1176,7 +1176,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 v21.40</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 v21.41</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕

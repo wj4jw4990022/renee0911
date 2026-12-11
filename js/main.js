@@ -269,6 +269,7 @@ function catchUp(base){
   const days = Math.min((ok ? OFF_MAX_DAYS : OFF_MAX_NOCLK) * WK, Math.floor(mins / (OFF_MIN_PER_DAY / WK)));   // v21.28：離線上限照月算（6 個月），一個月補四輪
   const h = H(); if (days < 1 || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   const g0 = S.gold, lv0 = h.lv, n0 = S.msgs.length, snap = snapOf(); offline = true;
+  try { if (h.act === 'mission' && h.mission && isFight(h.mission)) offMisHold(h); else if (h.act === 'hunt') goHome(); } catch (e) { console.error(e); }   // v21.41（第七、八輪試跑錯 Y）：關掉時正在打怪／打委託的那一週，也不接著打（原本離線卡會寫「打倒 13 隻」）
   const wasPaused = S.paused; S.paused = false; let err = null;
   // v18.51（12/1 21:15 開發者錄影「一樣沒有打」）：離線補算中途出錯時，原本 offline 一直卡在 true，回來後任務不會當場打（mStep 只在線上跑）、換日不存檔……改成一定還原，並把錯誤寫在動態裡
   try { for (let d = 0; d < days; d++) { for (let t = 0; t < DAY_SEC; t += 1) { simulate(1); if (['dead', 'retired', 'left', 'dying'].includes(H().act)) break; } } }

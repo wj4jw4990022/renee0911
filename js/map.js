@@ -5,7 +5,7 @@
 const cv = $('cv'), ctx = cv.getContext('2d'); let HERO_SCR = null; const BUB_R = [];   // v20.84：這一格畫了哪些對話泡泡
 cv.addEventListener('click', e => { $('alerts').classList.remove('open'); $('bell').classList.remove('open'); const r = cv.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * 360, sy = (e.clientY - r.top) / r.height * SH;
   if (performance.now() - V.noClick < 350) return;
-  { const px = (e.clientX - r.left) * cv.width / r.width, py = (e.clientY - r.top) * cv.height / r.height; if (HERO_SCR && performance.now() - HERO_SCR.at < 400 && Math.hypot(px - HERO_SCR.x, py - HERO_SCR.y) < HERO_SCR.r && typeof openCmd === 'function' && !heroHidden(H())) { openCmd(); return; } }
+  { const px = (e.clientX - r.left) * cv.width / r.width, py = (e.clientY - r.top) * cv.height / r.height; if (HERO_SCR && performance.now() - HERO_SCR.at < (PIP.shown ? 3000 : 400) && Math.hypot(px - HERO_SCR.x, py - HERO_SCR.y) < HERO_SCR.r && typeof openCmd === 'function' && !heroHidden(H())) { openCmd(); return; } }
   if (pipHit()) return;   // v21.38（錯 Q）：先看有沒有點到他（屋內也算），沒點到才被屋內畫面攔下   // v19.29：照畫面上他的位置判斷有沒有點到他（村子上面幾層、樓梯上原本點不到）
   if (vilMiniHit(sx, sy)) return; mapClick(cam.x + (sx - 180) / cam.z, cam.y + (sy - SH / 2) / cam.z); });
 let mons = [];
@@ -2410,7 +2410,8 @@ function encResult(h, L){ const z = Math.max(0, ZONES.findIndex(Z => h.x >= Z.re
 // 狀態列：「走路去森林，預計 9:40 到」
 function legTxt(h){ const L = h.leg; if (!L || !L.big || offline) return '';
   const toV = L.toX <= GX + 2, z = ZONES.findIndex(Z => L.toX >= Z.rect[0] - 2 && L.toX <= Z.rect[2] + 14), cap = L.toX >= CAP.x0 && L.toX <= CAP.x1;
-  if (!toV && !cap && z >= 0) { const R = ZONES[z].rect; if (h.x >= R[0] - 2 && h.x <= R[2] + 14 && h.y >= R[1] - 4 && h.y <= R[3] + 4) return ''; }   // v18.10：已經在那一區裡（任務中換位置）就不寫「走路去」
+  if (!toV && !cap && z >= 0) { const R = ZONES[z].rect; if (h.x >= R[0] - 2 && h.x <= R[2] + 14) return ''; }   // v21.41（第八輪試跑錯 AB）：人已經在那一區（不管站在哪一排）就不寫「預計到」
+  if (h.fighting) return '';   // v18.10：已經在那一區裡（任務中換位置）就不寫「走路去」
   const rem = Math.hypot(h.tx - h.x, h.ty - h.y), e0 = hourOf() + rem / Math.max(1, L.dist / L.hours);   // v18.10：預計時間照剩下的路重算（原本出發時算一次，晚了還寫早的時間）
   const dest = toV ? '村子' : cap ? '王都' : z >= 0 ? ZONES[z].n : '野外', eta = e0 >= 30 ? '明天' : fmtH(e0);
   if (h === H() && V.exiting && performance.now() < V.exiting) return `${MODE_N[L.mode]}${toV ? '回' : '去'}${dest}`;   // 還在村子裡走向村口：先不寫預計時間（不然時間一直往後跳）
@@ -2806,7 +2807,8 @@ function pipCap(h, c){ const n = h.name, p = h.married && h.partner && npc(h.par
   switch (c.k) {
     case 'sleep': return pipHurt(h) ? `${n}帶著傷睡著了` : pipTired(h) ? `${n}累壞了，額頭敷著冰毛巾` : mood === 0 ? `${n}翻來覆去睡不著` : mood === 2 ? `${n}睡得很甜，好像在做好夢` : `${n}睡得很熟`;   // v17.55：畫面不再畫另一半，說明也不提
     case 'home': return h.act === 'slack' ? `${n}在家耍廢` : `${n}在家休息`;
-    case 'tavern': return mood === 0 ? `${n}一個人在酒館喝悶酒` : `${n}在酒館喝一杯`;
+    case 'tavern': if (S.lz && S.lz.day === dk() && S.lz.k === 'boss') return n + LZ.boss.txt(S.lz);   // v21.41：跟你約的那晚，不寫「一個人喝悶酒」「喝一杯」
+      return mood === 0 ? `${n}一個人在酒館喝悶酒` : `${n}在酒館喝一杯`;
     case 'clinic': return `${n}躺在診所的病床上`;
     case 'read': return `${n}在家看書`;
     case 'meal': return hourOf() < 12 ? `${n}在吃早餐` : `${n}在吃晚餐`;

@@ -25,7 +25,7 @@ function hfInView(h){ const back = `<button class="pb ns" data-b="hf_back" style
     <b class="f14" style="margin:0 2px 4px">在乎的事</b>${row((h.des || []).map((k, i) => [`在乎的事 ${i + 1}`, esc(desKn(h, i) ? `${DESIRES[k].n}：${DES_FX[k] || DESIRES[k].d}` : i === 0 ? '？（許心願時會知道）' : '？（聊心事時會知道）')]))}</div>`; }
 // v21.02（I2-互 ④）：檔案「他跟你說過的事」——聊心事第 2～5 層聊到的，一條一條記；還沒聊到寫「？」
 const hlKnown = h => { const F = h.heartF || {}; return ['worry', 'care', 'goal'].filter(k => F[k]).length + ((F.pastL || []).length ? 1 : 0); };
-function hlFileRows(h, row){ const F = h.heartF || {}, q = n => `？（信任 ${HL_TR[n]} 以後，${pron(h)}才會說）`;
+function hlFileRows(h, row){ const F = h.heartF || {}, q = n => h.trust >= HL_TR[n] ? `？（傳訊息、約${pron(h)}出去時，${pron(h)}可能會說）` : `？（信任 ${HL_TR[n]} 以後，傳訊息、約${pron(h)}出去時可能會說）`;
   const L = [['最近在煩', F.worry ? esc(F.worry.t) : q(2)], ['在乎的事', F.care ? esc(F.care.t.replace(/^在乎的事：/, '')) : q(3)], ['真正想過的', F.goal ? esc(F.goal.t.replace(/^真正想過的人生：/, '')) : q(4)], ['往事', (F.pastL || []).length ? F.pastL.map(esc).join('<br>') : q(5)]];
   return `<b class="f14" style="margin:0 2px 4px">他跟你說過的事</b>${row(L)}`; }
 function statsPop(h){ const s = hStats(h), z = h.zone >= 0 ? h.zone : bestSafeZone();
