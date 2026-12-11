@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>勇者經紀人・後台數據</title>
+<style>
+:root{--page:#f9f9f9;--surf:#fff;--ink:#191919;--ink2:#666;--line:#e4e4e4;--s1:#257de0;--bad:#dc3c3d;--warn:#b97a00}
+@media (prefers-color-scheme:dark){:root{--page:#0b0b0b;--surf:#191919;--ink:#efefef;--ink2:#9c9c9c;--line:#333;--s1:#338ced;--bad:#eb6263;--warn:#fbb315}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:24px 0 8px}
+.mu{color:var(--ink2);font-size:13px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0;padding:10px;background:var(--surf);border:1px solid var(--line);border-radius:8px}
+select,button,label.btn{font:inherit;color:var(--ink);background:var(--surf);border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer}
+button:hover,label.btn:hover{border-color:var(--ink2)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.tile{background:var(--surf);border:1px solid var(--line);border-radius:8px;padding:10px}
+.tile b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:8px;padding:10px 10px 4px;position:relative}
+.card h3{font-size:14px;margin:0}.card .sub{color:var(--ink2);font-size:12px;margin-bottom:4px}
+svg{display:block;width:100%;height:150px;overflow:visible}
+svg text{fill:var(--ink2);font-size:11px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--surf);font-size:12px;padding:4px 8px;border-radius:6px;white-space:nowrap;transform:translate(-50%,-100%);display:none;z-index:2}
+.tw{overflow:auto;background:var(--surf);border:1px solid var(--line);border-radius:8px;max-height:480px}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{position:sticky;top:0;background:var(--surf);color:var(--ink2);font-weight:600}
+th:first-child,td:first-child,td.l,th.l{text-align:left}
+td.ev{white-space:normal;min-width:260px;text-align:left}
+.empty{padding:40px;text-align:center;color:var(--ink2);background:var(--surf);border:1px dashed var(--line);border-radius:8px}
+</style>
+</head>
+<body>
+<main>
+<h1>勇者經紀人・後台數據</h1>
+<div class="mu">遊戲每過完一週自動記一行。這一頁重新整理就是最新的；開著的話每 30 秒自己更新一次。</div>
+
+<div class="bar">
+  <label>看哪一份 <select id="src"></select></label>
+  <label>哪一位勇者 <select id="run"></select></label>
+  <span style="flex:1"></span>
+  <button id="exp">下載這份數據</button>
+  <label class="btn">讀入數據檔<input id="imp" type="file" accept=".json" hidden></label>
+</div>
+
+<div id="out"></div>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), WK = 4;
+const LABEL = { lv:'等級', pow:'戰力', sta:'週末體力', staLow:'這週體力最低', burn:'倦怠', mood:'心情', stress:'壓力', health:'健康', trust:'信任', gold:'事務所的錢', wallet:'勇者錢包', fame:'名聲', rep:'口碑', kills:'累計打倒', mis:'累計完成委託', left:'離退休還有幾個月' };
+const CHARTS = [['staLow', '0～100。50 以上倦怠會降，25 以下倦怠會漲', 0, 100], ['burn', '0～100。70 以上他開始提不起勁', 0, 100], ['mood', '0～100', 0, 100], ['stress', '0～100', 0, 100], ['trust', '0～100', 0, 100], ['gold', '金'], ['wallet', '金'], ['lv', ''], ['pow', ''], ['fame', ''], ['rep', '0～100', 0, 100], ['health', '0～100', 0, 100]];
+const ACT = { hunt:'打怪', home:'回家路上', mission:'委託', rest:'休假', bed:'養傷', train:'訓練', idle:'沒事', side:'外快', slack:'擺爛', strike:'罷工', camp:'紮營', gone:'不在', private:'私事', visit:'探親' };
+const HOME = { stable:'馬廄', dorm:'大通鋪', single:'單人房', own:'自己的房子' };
+const ZONE = ['草原', '森林', '荒地', '礦坑', '海岸', '雪山', '魔王城'];
+const fmt = v => v == null || v === '' ? '—' : typeof v === 'number' ? Math.round(v).toLocaleString('en-US') : v;
+const when = k => `第 ${Math.floor(k / (12 * WK)) + 1} 年 ${Math.floor(k / WK) % 12 + 1} 月・第 ${k % WK + 1} 週`;
+let SOURCES = {}, cur = [];
+
+// 一份數據（cols + rows）轉成一行一個物件
+const toObjs = d => !d || !Array.isArray(d.rows) ? [] : d.rows.map(r => Object.fromEntries(d.cols.map((c, i) => [c, r[i]])));
+function loadLocal(){ try { return toObjs(JSON.parse(localStorage.getItem('gy_stats') || 'null')); } catch (e) { return []; } }
+async function loadSim(){ try { const r = await fetch('simdata/latest.json?t=' + Date.now()); if (!r.ok) return []; return toObjs(await r.json()); } catch (e) { return []; } }
+
+async function refresh(keep){
+  SOURCES['這台裝置玩的'] = loadLocal();
+  const sim = await loadSim(); if (sim.length) SOURCES['電腦快跑的'] = sim;
+  const s = $('src'), was = keep ? s.value : '', wasRun = keep ? $('run').value : '';
+  s.textContent = ''; Object.keys(SOURCES).forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = `${k}（${SOURCES[k].length} 週）`; s.appendChild(o); });
+  if (was && SOURCES[was]) s.value = was; else if (!SOURCES['這台裝置玩的'].length && SOURCES['電腦快跑的']) s.value = '電腦快跑的';
+  fillRuns(wasRun); }
+function fillRuns(want){ const rows = SOURCES[$('src').value] || [], r = $('run'), seen = new Map();
+  rows.forEach(x => { const id = x.run + '|' + x.gen; if (!seen.has(id)) seen.set(id, { name:x.name, gen:x.gen, n:0, last:0 }); const o = seen.get(id); o.n++; o.last = x.k; });
+  r.textContent = ''; [...seen].reverse().forEach(([id, o]) => { const e = document.createElement('option'); e.value = id; e.textContent = `${o.name}（第 ${o.gen} 代，記到${when(o.last)}）`; r.appendChild(e); });
+  if (want && seen.has(want)) r.value = want; draw(); }
+
+function draw(){ const out = $('out'), all = SOURCES[$('src').value] || [], id = $('run').value; out.textContent = '';
+  cur = all.filter(x => x.run + '|' + x.gen === id).sort((a, b) => a.k - b.k);
+  if (!cur.length) { const d = document.createElement('div'); d.className = 'empty'; d.textContent = '還沒有數據。打開遊戲玩滿一週（一個白天黑夜）就會有第一行。'; out.appendChild(d); return; }
+  const L = cur[cur.length - 1], h = (t, tag) => { const e = document.createElement(tag || 'h2'); e.textContent = t; out.appendChild(e); return e; };
+  // 現在
+  h(`現在：${when(L.k)}`);
+  const tiles = document.createElement('div'); tiles.className = 'tiles';
+  [['等級', L.lv], ['戰力', L.pow], ['事務所的錢', L.gold], ['勇者錢包', L.wallet], ['倦怠', L.burn], ['這週體力最低', L.staLow], ['信任', L.trust], ['打到', (ZONE[L.zone] || '—') + ' 第 ' + ((L.cell || 0) + 1) + ' 層'], ['住', HOME[L.home] || L.home || '—'], ['離退休', L.left == null ? '—' : fmt(L.left) + ' 個月']].forEach(([n, v]) => { const t = document.createElement('div'); t.className = 'tile'; const s = document.createElement('span'); s.className = 'mu'; s.textContent = n; const b = document.createElement('b'); b.textContent = fmt(v); t.append(s, b); tiles.appendChild(t); });
+  out.appendChild(tiles);
+  // 每年年底
+  h('每年年底'); out.appendChild(yearTable());
+  // 走勢
+  h('每週走勢'); const g = document.createElement('div'); g.className = 'grid'; CHARTS.forEach(c => g.appendChild(chart(...c))); out.appendChild(g);
+  // 發生的事
+  h('每年發生的事（次數）'); out.appendChild(evTable());
+  // 每週明細
+  h('每週明細（最新的在上面）'); out.appendChild(weekTable()); }
+
+function mkTable(head, rows, lcols){ const w = document.createElement('div'); w.className = 'tw'; const t = document.createElement('table'), tr = document.createElement('tr');
+  head.forEach((x, i) => { const th = document.createElement('th'); th.textContent = x; if (lcols && lcols.includes(i)) th.className = 'l'; tr.appendChild(th); }); t.appendChild(tr);
+  rows.forEach(r => { const tr = document.createElement('tr'); r.forEach((x, i) => { const td = document.createElement('td'); td.textContent = fmt(x); if (lcols && lcols.includes(i)) td.className = i === r.length - 1 && head[i] === '這週的事' ? 'ev' : 'l'; tr.appendChild(td); }); t.appendChild(tr); });
+  w.appendChild(t); return w; }
+const byYear = () => { const Y = new Map(); cur.forEach(x => { const y = Math.floor(x.k / (12 * WK)); if (!Y.has(y)) Y.set(y, []); Y.get(y).push(x); }); return [...Y]; };
+function yearTable(){ let prev = null; const rows = byYear().map(([y, R]) => { const e = R[R.length - 1], p = prev || { light:0, heavy:0, faint:0, kills:0, mis:0 }, lows = R.map(x => x.staLow).filter(v => v != null), avg = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : null;
+    const r = [`第 ${y + 1} 年${R.length < 48 && e === cur[cur.length - 1] ? '（還沒過完）' : ''}`, e.lv, e.pow, e.gold, e.wallet, (ZONE[e.zone] || '—') + ' ' + ((e.cell || 0) + 1), e.kills - p.kills, e.mis - p.mis, e.light - p.light, e.heavy - p.heavy, e.faint - p.faint, avg(lows), Math.max(...R.map(x => x.burn || 0)), avg(R.map(x => x.mood)), e.trust];
+    prev = e; return r; });
+  return mkTable(['年', '等級', '戰力', '事務所的錢', '勇者錢包', '打到', '打倒幾隻', '完成委託', '輕傷', '重傷', '累倒', '體力最低（平均）', '倦怠最高', '心情（平均）', '信任'], rows, [0, 5]); }
+function evTable(){ const Y = byYear(), T = new Map();
+  Y.forEach(([y, R], i) => R.forEach(x => String(x.ev || '').split('、').filter(Boolean).forEach(s => { const m = s.match(/^(.*?)(?:×(\d+))?$/), k = m[1], n = +(m[2] || 1); if (!T.has(k)) T.set(k, Y.map(() => 0)); T.get(k)[i] += n; })));
+  const rows = [...T].map(([k, a]) => [k, ...a, a.reduce((s, v) => s + v, 0)]).sort((a, b) => b[b.length - 1] - a[a.length - 1]);
+  const w = mkTable(['事（✕ 壞事、△ 要注意）', ...Y.map(([y]) => `第 ${y + 1} 年`), '合計'], rows, [0]); if (!rows.length) { const d = document.createElement('div'); d.className = 'empty'; d.textContent = '還沒有記到事件'; return d; } return w; }
+function weekTable(){ return mkTable(['時間', '在做什麼', '等級', '戰力', '體力', '體力最低', '倦怠', '心情', '壓力', '健康', '信任', '事務所的錢', '錢包', '養傷剩幾週', '離線', '這週的事'], cur.slice().reverse().map(x => [when(x.k), ACT[x.act] || x.act, x.lv, x.pow, x.sta, x.staLow, x.burn, x.mood, x.stress, x.health, x.trust, x.gold, x.wallet, x.bed || '', x.off ? '是' : '', x.ev || '']), [0, 1, 15]); }
+
+// 一張走勢圖：一條線、一個量，滑鼠移上去看那一週的數字
+function chart(key, sub, lo, hi){ const card = document.createElement('div'); card.className = 'card'; const t = document.createElement('h3'); t.textContent = LABEL[key]; const s = document.createElement('div'); s.className = 'sub'; s.textContent = sub || ' '; card.append(t, s);
+  const P = cur.filter(x => typeof x[key] === 'number'); const NS = 'http://www.w3.org/2000/svg', W = 320, Hh = 150, ml = 44, mr = 8, mt = 6, mb = 20;
+  const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', `0 0 ${W} ${Hh}`); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', LABEL[key] + '每週走勢');
+  if (P.length < 2) { const e = document.createElementNS(NS, 'text'); e.setAttribute('x', W / 2); e.setAttribute('y', Hh / 2); e.setAttribute('text-anchor', 'middle'); e.textContent = '要有兩週以上才畫得出來'; svg.appendChild(e); card.appendChild(svg); return card; }
+  const vs = P.map(x => x[key]); let a = lo != null ? lo : Math.min(0, ...vs), b = hi != null ? hi : Math.max(...vs); if (b === a) b = a + 1; if (hi == null) b = a + (b - a) * 1.08;
+  const k0 = P[0].k, k1 = P[P.length - 1].k, X = k => ml + (k - k0) / Math.max(1, k1 - k0) * (W - ml - mr), Y = v => mt + (1 - (v - a) / (b - a)) * (Hh - mt - mb);
+  const el = (n, at) => { const e = document.createElementNS(NS, n); Object.entries(at).forEach(([k, v]) => e.setAttribute(k, v)); svg.appendChild(e); return e; };
+  [a, (a + b) / 2, b].forEach(v => { el('line', { x1:ml, x2:W - mr, y1:Y(v), y2:Y(v), stroke:'var(--line)', 'stroke-width':1 }); const tx = el('text', { x:ml - 6, y:Y(v) + 4, 'text-anchor':'end' }); tx.textContent = fmt(v); });
+  for (let y = Math.ceil(k0 / 48); y * 48 <= k1; y++) { if (y * 48 < k0) continue; const tx = el('text', { x:X(y * 48), y:Hh - 5, 'text-anchor':'middle' }); tx.textContent = `第 ${y + 1} 年`; el('line', { x1:X(y * 48), x2:X(y * 48), y1:mt, y2:Hh - mb, stroke:'var(--line)', 'stroke-width':1 }); }
+  el('path', { d:P.map((x, i) => (i ? 'L' : 'M') + X(x.k).toFixed(1) + ' ' + Y(x[key]).toFixed(1)).join(''), fill:'none', stroke:'var(--s1)', 'stroke-width':2, 'stroke-linejoin':'round', 'stroke-linecap':'round' });
+  const hair = el('line', { y1:mt, y2:Hh - mb, stroke:'var(--ink2)', 'stroke-width':1, visibility:'hidden' }), dot = el('circle', { r:4, fill:'var(--s1)', stroke:'var(--surf)', 'stroke-width':2, visibility:'hidden' });
+  const tip = document.createElement('div'); tip.className = 'tip'; card.append(svg, tip);
+  const move = e => { const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W; let best = P[0]; P.forEach(x => { if (Math.abs(X(x.k) - px) < Math.abs(X(best.k) - px)) best = x; });
+    hair.setAttribute('x1', X(best.k)); hair.setAttribute('x2', X(best.k)); hair.setAttribute('visibility', 'visible'); dot.setAttribute('cx', X(best.k)); dot.setAttribute('cy', Y(best[key])); dot.setAttribute('visibility', 'visible');
+    tip.textContent = `${when(best.k)}：${fmt(best[key])}`; tip.style.display = 'block'; const cr = card.getBoundingClientRect(); tip.style.left = Math.min(cr.width - 90, Math.max(90, r.left - cr.left + X(best.k) / W * r.width)) + 'px'; tip.style.top = (r.top - cr.top + Y(best[key]) / Hh * r.height - 8) + 'px'; };
+  svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move); svg.addEventListener('pointerleave', () => { hair.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); tip.style.display = 'none'; });
+  return card; }
+
+$('src').onchange = () => fillRuns(); $('run').onchange = draw;
+$('exp').onclick = () => { const rows = SOURCES[$('src').value] || []; if (!rows.length) return; const cols = Object.keys(rows[0]), b = new Blob([JSON.stringify({ v:1, cols, rows:rows.map(r => cols.map(c => r[c])) })], { type:'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = '勇者經紀人_數據.json'; a.click(); };
+$('imp').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const rows = toObjs(JSON.parse(await f.text())); if (rows.length) { SOURCES['讀入的檔案'] = rows; await refresh(true); $('src').value = '讀入的檔案'; fillRuns(); } } catch (err) { alert('這個檔案讀不了'); } };
+refresh(); setInterval(() => { if (!document.hidden) refresh(true); }, 30000);
+</script>
+</body>
+</html>
