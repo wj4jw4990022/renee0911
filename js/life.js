@@ -724,6 +724,7 @@ function lifeEv(kind, tag, text){   // sim.js ev 呼叫：相簿、記者
   if (!S || !H()) return;
   if (['晉升', '魔王', '武鬥大會', '精英怪', '新秀挑戰', '防衛戰', '賽馬大會'].includes(tag) || /冠軍|打倒/.test(text)) S.ivBig = S.bigDay = S.day;   // bigDay：慶功宴（v17.103）
   if (kind === 'bad') H().badDay = S.day;   // v17.103：拍拍肩看時機
+  if (tag === '成就' && ((typeof PIP !== 'undefined' && PIP.shown) || (typeof isAsleep === 'function' && isAsleep()) || heroHidden(H()))) return;   // v21.38（錯 W）：成就是月初才結算的，那時他多半在家睡覺；畫面上不是他在現場就不拍，免得月結卡的照片跟那句話對不上
   if (kind === 'good' || kind === 'bad') shotTry(text.replace(/[「」]/g, ''), ['晉升', '魔王', '精英怪', '武鬥大會', '結婚', '求婚', '噩耗', '重傷', '防衛戰', '賽馬大會', '成就'].includes(tag) ? 3 : 1);
 }
 function lifeBind(B){   // ui.js renderSheet 結尾：相簿、成就的按鈕

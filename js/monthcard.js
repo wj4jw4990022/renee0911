@@ -43,7 +43,7 @@ function monthCardHTML(h, m, a, b){ const fin = (S.finH || []).filter(x => x.d =
   const kills = b.kills - a.kills, mis = Math.max(0, b.mis - a.mis), pic = (typeof albLoad === 'function' ? albLoad() : []).filter(p => p.g === S.gen && p.d === m && p.img).sort((x, y) => (y.sc || 0) - (x.sc || 0))[0];
   const tiles = [['金幣', `+${fmt(inc)}`, '這個月進來'], ['金幣', `−${fmt(out)}`, '這個月出去'], ['危險', kills, '打倒幾隻'], ['任務', mis, '做完的委託'], ['戰力', `Lv${b.lv}`, b.lv > a.lv ? `升了 ${b.lv - a.lv} 級` : '等級']];
   return `<div class="mcT f14 mu">${ym(m)}・月結</div>
-    <div class="ptls mcN">${tiles.map(([ic, v, n]) => pTile(IC(ic, 2), `<b>${v}</b>`, TIPA(ic, n, ''))).join('')}</div>
+    <div class="ptls mcN">${tiles.map(([ic, v, n]) => pTile(IC(ic, 2), `<b${String(v).length > 5 ? ' class="f16"' : ''}>${v}</b>`,   /* v21.38（錯 P）：超過 5 個字改小一號，四位數的收入不再被切掉 */ TIPA(ic, n, ''))).join('')}</div>
     <div class="f14 mu" style="text-align:center;margin:2px 0 6px">事務所現在 ${fmt(Math.round(S.gold))} 金・${inc - out >= 0 ? '這個月多了' : '這個月少了'} ${fmt(Math.abs(Math.round(inc - out)))} 金</div>
     ${pSay(h, monthLine(h, m, a, b))}
     ${pic ? `<div class="pb ns albc mcP"><img src="${pic.img}" alt=""><small class="f14">${esc(pic.t || '')}</small></div>` : ''}
@@ -78,7 +78,7 @@ function yearEnd(h, Y){ if (!h || ['dead', 'retired', 'left', 'dying'].includes(
   const aw = [[Y.kills >= 300 ? '打怪王' : Y.kills >= 120 ? '勤勞獎' : '', `這一年打倒 ${fmt(Y.kills)} 隻`], [Y.y.hurt === 0 ? '平安獎' : '', '一整年沒有重傷'], [am >= 70 ? '笑容獎' : '', `一整年平均心情 ${am}`], [Y.inc - Y.out > 0 ? '有賺獎' : '', `事務所這一年多了 ${fmt(Math.round(Y.inc - Y.out))} 金`], [h.lv - Y.lv0 >= 3 ? '成長獎' : '', `升了 ${h.lv - Y.lv0} 級`]].filter(x => x[0]);
   const show = () => { try { if (H() !== h) return;
     openPop(`<div class="yeSnow"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="mcT f16" style="text-align:center"><b>第 ${yN} 年・年終</b></div>
-      ${pSec('排程', '這一年')}<div class="ptls">${[['危險', fmt(Y.kills), '打倒的怪'], ['任務', (Y.y.mis || 0) + (Y.y.ag || 0), '做完的委託'], ['生病', Y.y.hurt || 0, '重傷'], ['心情', am, '平均心情'], ['金幣', fmt(Math.round(Y.inc - Y.out)), '這一年多的錢']].map(([ic, v, n]) => pTile(IC(ic, 2), `<b>${v}</b>`, TIPA(ic, n, ''))).join('')}</div>
+      ${pSec('排程', '這一年')}<div class="ptls">${[['危險', fmt(Y.kills), '打倒的怪'], ['任務', (Y.y.mis || 0) + (Y.y.ag || 0), '做完的委託'], ['生病', Y.y.hurt || 0, '重傷'], ['心情', am, '平均心情'], ['金幣', fmt(Math.round(Y.inc - Y.out)), '這一年多的錢']].map(([ic, v, n]) => pTile(IC(ic, 2), `<b${String(v).length > 5 ? ' class="f16"' : ''}>${v}</b>`, TIPA(ic, n, ''))).join('')}</div>
       ${pSec('名聲', '事務所評等')}${pList([`<div class="prw">${IC('名聲', 2)}<div>${esc(RANKS[r][1])}</div><b class="cg">名聲 ${fmt(Math.round(S.fame))}</b></div>`, `<div class="prw">${IC('心情', 2)}<div>外面的風評</div><b>${seg}</b></div>`])}
       ${pSec('代表作', '頒獎')}${pList(aw.length ? aw.map(x => `<div class="prw">${IC('金牌', 2)}<div>${esc(x[0])}</div><b class="mu f14">${esc(x[1])}</b></div>`) : ['<div class="prw"><div class="mu">今年沒有拿到獎。明年再來</div></div>'])}
       ${changed ? `<div class="f14 co" style="text-align:center;margin:6px 0">${esc(h.name)}看起來跟去年不太一樣了：${esc(CAREER_LOOK[stage] || '')}</div>` : ''}

@@ -119,7 +119,7 @@ function lootDay(){ const h = H(); S.ware = S.ware || []; h.bag = h.bag || [];
 // ---------- v21.10 開寶箱動畫（開發者 12/9「物品從寶箱裡飛掉出來」，草圖 J 甲）：抖 → 打開發光 → 東西轉圈飛出、掉在旁邊彈一下 → 下面才出現卡片；點一下跳過
 // mode：''＝一般、'gold'＝開出寶物（金光、閃光多）、'fail'＝鑰匙斷掉（抖久一點、喀、不打開）
 function chestStage(t, z, itemHtml, mode = ''){ const cm = { gold:'cxg', fail:'cxf' }[mode] || '', n = mode === 'gold' ? 10 : 6, sp = Array.from({ length:n }, (_, i) => { const a = -Math.PI * (.1 + .8 * i / (n - 1)), r = 70 + (i % 3) * 12; return `<i class="cxsp" style="--dx:${Math.round(Math.cos(a) * r)}px;--dy:${Math.round(Math.sin(a) * r)}px"></i>`; }).join('');
-  return `<div class="cxs ${cm}" data-t="${t}" data-z="${z}"><div class="cxl"></div>${mode === 'fail' ? '' : sp}<span class="cxc">${chestSvg(t, 6, false, z)}</span>${itemHtml ? `<span class="cxi">${itemHtml}</span>` : ''}<b class="cxk">${mode === 'fail' ? '喀！' : '！'}</b></div>`; }
+  return `<div class="cxs ${cm}" data-t="${t}" data-z="${z}"><div class="cxl"></div>${mode === 'fail' ? '' : sp}<span class="cxc">${chestSvg(t, 6, false, z)}</span>${(Array.isArray(itemHtml) ? itemHtml : itemHtml ? [itemHtml] : []).map((t, i, A) => { const one = A.length === 1, sd = i % 2 ? -1 : 1, j = Math.floor(i / 2), fx = one ? 88 : sd * (62 + 36 * (j % 2)), fy = one ? 6 : 6 - 36 * Math.floor(j / 2); return `<span class="cxi" style="--fx:${fx}px;--fy:${fy}px;animation-delay:${(i * .12).toFixed(2)}s">${t}</span>`; }).join('')}<b class="cxk">${mode === 'fail' ? '喀！' : '！'}</b></div>`; }
 function chestPlay(){ const st = document.querySelector('#mBox .cxs'), rest = document.querySelector('#mBox .cxr'); if (!st) { if (rest) rest.classList.add('on'); return; }
   const fail = st.classList.contains('cxf'), T = [];
   const open = () => { if (st._open) return; st._open = 1; st.querySelector('.cxc').innerHTML = chestSvg(+st.dataset.t, 6, true, +st.dataset.z); st.classList.add('cxop'); };
@@ -128,7 +128,7 @@ function chestPlay(){ const st = document.querySelector('#mBox .cxs'), rest = do
   $('mBox').addEventListener('click', skip, true);
   st.classList.add('cxsh');
   if (fail) T.push(setTimeout(() => { st.classList.add('cxkk'); }, 900), setTimeout(end, 1300));
-  else T.push(setTimeout(() => { st.classList.remove('cxsh'); open(); }, 500), setTimeout(end, 1400)); }
+  else T.push(setTimeout(() => { st.classList.remove('cxsh'); open(); }, 500), setTimeout(end, 1400 + Math.max(0, st.querySelectorAll('.cxi').length - 1) * 120)); }   // v21.38：開到幾樣就一樣一樣飛出來，全部落地才出現下面的清單
 // ---------- 開箱、鎖匠、鐵匠 ----------
 function openChest(id){ const h = H(); S.ware = S.ware || []; const i = S.ware.findIndex(c => c.id === id); if (i < 0) return;
   if ((S.keys || 0) < 1) { toast('沒有鑰匙'); return; }

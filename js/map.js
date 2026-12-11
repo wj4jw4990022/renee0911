@@ -4,8 +4,9 @@
 // ================= 地圖 =================
 const cv = $('cv'), ctx = cv.getContext('2d'); let HERO_SCR = null; const BUB_R = [];   // v20.84：這一格畫了哪些對話泡泡
 cv.addEventListener('click', e => { $('alerts').classList.remove('open'); $('bell').classList.remove('open'); const r = cv.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * 360, sy = (e.clientY - r.top) / r.height * SH;
-  if (performance.now() - V.noClick < 350) return; if (pipHit()) return;
-  { const px = (e.clientX - r.left) * cv.width / r.width, py = (e.clientY - r.top) * cv.height / r.height; if (HERO_SCR && performance.now() - HERO_SCR.at < 400 && Math.hypot(px - HERO_SCR.x, py - HERO_SCR.y) < HERO_SCR.r && typeof openCmd === 'function' && !heroHidden(H())) { openCmd(); return; } }   // v19.29：照畫面上他的位置判斷有沒有點到他（村子上面幾層、樓梯上原本點不到）
+  if (performance.now() - V.noClick < 350) return;
+  { const px = (e.clientX - r.left) * cv.width / r.width, py = (e.clientY - r.top) * cv.height / r.height; if (HERO_SCR && performance.now() - HERO_SCR.at < 400 && Math.hypot(px - HERO_SCR.x, py - HERO_SCR.y) < HERO_SCR.r && typeof openCmd === 'function' && !heroHidden(H())) { openCmd(); return; } }
+  if (pipHit()) return;   // v21.38（錯 Q）：先看有沒有點到他（屋內也算），沒點到才被屋內畫面攔下   // v19.29：照畫面上他的位置判斷有沒有點到他（村子上面幾層、樓梯上原本點不到）
   if (vilMiniHit(sx, sy)) return; mapClick(cam.x + (sx - 180) / cam.z, cam.y + (sy - SH / 2) / cam.z); });
 let mons = [];
 // v17.36：每區 4 隻，區域橫切成 4 格、一隻一格，不會擠在一起（打倒的那隻重生前看不到，所以畫面上通常 3～4 隻）
@@ -485,13 +486,16 @@ function vilCam(h, hm, now){
   const x = panning ? V.pan : hm === 'vil' && V.x != null ? villagePos(h)[0] : VD.office;
   return [x, hm === 'vil' ? villagePos(h)[1] - 20 : VH / 2, z];
 }
-// 手指左右滑：逛街；放開 3.5 秒後鏡頭回到勇者身上
-cv.style.touchAction = 'pan-y';
-cv.addEventListener('pointerdown', e => { V.drag = { x0:e.clientX, c0:cam.x, moved:false }; });   // v20.62（開發者「在村子亂點畫面，會一直跳來跳去」）：只按一下還沒滑時 V.pan 是空的，鏡頭被拉到村子最左邊 → 要真的滑了才算在拖
-cv.addEventListener('pointermove', e => { const g = V.drag; if (!g) return; const r = cv.getBoundingClientRect(), dx = (e.clientX - g.x0) / r.width * 360 / cam.z;
-  if (!g.moved && Math.abs(e.clientX - g.x0) > 6) g.moved = true;
-  if (g.moved) { V.pan = clamp(g.c0 - dx, 0, WW); V.panT = performance.now(); } });
-const vEnd = () => { if (V.drag && V.drag.moved) { V.noClick = performance.now(); V.panT = performance.now(); } V.drag = null; };
+// v21.38（開發者 12/11 晚，清單 137）：拿掉手指左右滑（鏡頭一直跟著他、留在他的場景）；改成雙指放大縮小（電腦用滾輪），以他為中心，最小就是原本的大小，放開後維持
+let UZ = 1; try { UZ = clamp(+localStorage.getItem('gy_zoom') || 1, 1, 3); } catch (e) {}
+const PTS = new Map(); let PINCH = null;
+const uzSet = v => { UZ = clamp(v, 1, 3); try { localStorage.setItem('gy_zoom', UZ.toFixed(2)); } catch (e) {} };
+cv.style.touchAction = 'none';
+cv.addEventListener('wheel', e => { e.preventDefault(); uzSet(UZ * (e.deltaY < 0 ? 1.1 : 1 / 1.1)); }, { passive:false });
+['gesturestart', 'gesturechange', 'gestureend'].forEach(k => document.addEventListener(k, e => e.preventDefault()));   // iPhone 自己的雙指縮放整頁：擋掉，交給遊戲
+cv.addEventListener('pointerdown', e => { PTS.set(e.pointerId, [e.clientX, e.clientY]); if (PTS.size === 2) { const [a, b] = [...PTS.values()]; PINCH = { d0:Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z0:UZ }; } });   // v20.62（開發者「在村子亂點畫面，會一直跳來跳去」）：只按一下還沒滑時 V.pan 是空的，鏡頭被拉到村子最左邊 → 要真的滑了才算在拖
+cv.addEventListener('pointermove', e => { if (!PTS.has(e.pointerId)) return; PTS.set(e.pointerId, [e.clientX, e.clientY]); if (PINCH && PTS.size === 2) { const [a, b] = [...PTS.values()]; uzSet(PINCH.z0 * Math.hypot(a[0] - b[0], a[1] - b[1]) / PINCH.d0); V.noClick = performance.now(); } });
+const vEnd = e => { PTS.delete(e.pointerId); if (PINCH && PTS.size < 2) { PINCH = null; V.noClick = performance.now(); } V.drag = null; };
 cv.addEventListener('pointerup', vEnd); cv.addEventListener('pointercancel', vEnd); cv.addEventListener('pointerleave', vEnd);
 // v19.3：三層村子的地形（照 tiers4：階梯式草坡、泥土路邊長草、商業區鋪石；只用 Kenney 顏色、外框 #3f2631）
 const VC = { sky0:'#a7cdea', sky1:'#cfe3f2', mt:'#b4cbe0', mt2:'#c4d6e8', g:'#76a94f', g2:'#62943f', gd:'#557f37', dirt:'#c9a571', dirt2:'#b08a5e', spot:'#c49a68', st:'#a8a29b', st2:'#8f8a84', ol:'#3f2631', tree:'#97c793', tree2:'#7fb77a', treeO:'#747777' };   // v19.44：照開發者 12/6 02:24 傳的參考圖（02-02）的顏色
@@ -819,8 +823,8 @@ function drawMap(now){
   fitCanvas(); BLD_LIT.length = 0;
   const h = H(), W = 360, Hh = SH, view = curView(), hm = heroMap(h), sc = cv.width / 360;
   const dt = Math.min(.1, (now - (cam.t || now)) / 1000); cam.t = now; vilTick(dt, now); scnTick(dt, now); elxTick(now, dt); bubbleTick(now);
-  const [tx, ty0, tz] = camTarget(h, view, hm), dW = CAMLOCK ? 0 : (typeof DOCKPX === 'number' && cv.clientWidth ? DOCKPX * 360 / cv.clientWidth : 0) / (tz || 1), ty = ty0 + dW / 2;   /* v19.54：跟著勇者時不讓開下面那塊，選項、最近一句浮出來鏡頭都不動 */   // v19.35：下面浮著最近一句和書籤，鏡頭往下挪半個，人留在看得到的地方
-  { const side = sceneOf(tx, hm === 'vil')[2], big = (cam.tz && Math.abs(tz - cam.tz) / cam.tz > .2) || (cam.ty != null && Math.abs(ty - cam.ty) > 40 && Math.abs(cam.y - ty) > 40); if (((cam.side && cam.side !== side) || big) && !(V.drag && V.drag.moved)) { cam.snap = 1; scnFade(); } cam.side = side; cam.tz = tz; cam.ty = ty; }   // 鏡頭遠近一下子要變很多也算換場景   // v19.29：村子⇄野外換場景——畫面暗一下、鏡頭直接跳到新場景（原本慢慢拉，中間會拍到地圖外沒畫的地方）
+  const [tx, ty0, tzB] = camTarget(h, view, hm), tz = tzB * (CAMLOCK ? UZ : 1), dW = CAMLOCK ? 0 : (typeof DOCKPX === 'number' && cv.clientWidth ? DOCKPX * 360 / cv.clientWidth : 0) / (tz || 1), ty = ty0 + dW / 2;   /* v19.54：跟著勇者時不讓開下面那塊，選項、最近一句浮出來鏡頭都不動 */   // v19.35：下面浮著最近一句和書籤，鏡頭往下挪半個，人留在看得到的地方
+  { const side = sceneOf(tx, hm === 'vil')[2], big = (cam.tz && Math.abs(tzB - cam.tz) / cam.tz > .2) || (cam.ty != null && Math.abs(ty - cam.ty) > 40 && Math.abs(cam.y - ty) > 40); if (((cam.side && cam.side !== side) || big) && !(V.drag && V.drag.moved)) { cam.snap = 1; scnFade(); } cam.side = side; cam.tz = tzB; cam.ty = ty; }   // 鏡頭遠近一下子要變很多也算換場景   // v19.29：村子⇄野外換場景——畫面暗一下、鏡頭直接跳到新場景（原本慢慢拉，中間會拍到地圖外沒畫的地方）
   const k = cam.snap ? 1 : 1 - Math.exp(-dt * 3.5); cam.snap = 0;
   cam.z += (tz - cam.z) * k; cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
   if (V.drag && V.drag.moved) cam.x = V.pan;
@@ -1412,10 +1416,12 @@ const pimg = (h, expr) => h ? `<img class="pimg" src="${faceURL(h, expr)}" alt="
 const NAME_C = { hero:'#f2c14e', artist:'#9fd0ff', friend:'#bff0cf', npc:'rgba(255,255,255,.8)' };
 function nameTag(c, t, x, y, kind){ c.font = fz(8) + 'px Cubic11, sans-serif'; const w = c.measureText(t).width; c.fillStyle = 'rgba(16,20,30,.55)'; c.fillRect(x - w / 2 - 2, y - 7, w + 4, 9); c.fillStyle = NAME_C[kind] || NAME_C.npc; c.fillText(t, x - w / 2, y); }
 function drawSprite(c, h, x, y, lying, now, opt){
+  if (c === ctx && !lying && typeof PIP !== 'undefined' && PIP.shown && S && h === S.hero) { const t = ctx.getTransform(); HERO_SCR = { x:t.a * x + t.e, y:t.d * (y - 8) + t.f, r:18 * t.a, at:now }; }   // v21.38（錯 Q）：屋內整頁畫面畫他的時候也記位置，在家、在酒館點他才有反應（躺著睡覺照舊點不到）
   let kind = 'idle', f = 0;
   const moving = opt ? opt.moving : (Math.abs((h.tx ?? h.x) - h.x) > .6 || Math.abs((h.ty ?? h.y) - h.y) > .6) && !(h.leg && h.leg.stop > now);
   const foe = opt ? null : h.act === 'hunt' && h.fighting ? (h.target || (HFX && HFX.ghost)) : scnFoe(h, now) || (ambFx(h, now) || {}).tg || null;   // v17.37：任務演出也一樣   // 打怪時一律面向怪物（調整站位時也是）
-  const left = opt ? opt.left : foe ? foe.x < h.x : moving && (h.tx ?? h.x) < h.x - .6;
+  const far = moving && Math.abs((h.tx ?? h.x) - h.x) > 20;   // v21.38（錯 S）：一次要走一段距離時臉朝走的方向；站著打、往後小退一步才朝敵人
+  const left = opt ? opt.left : foe && !far ? foe.x < h.x : moving && (h.tx ?? h.x) < h.x - .6;
   if (lying) kind = 'down';
   else if (opt && opt.atk) { kind = 'attack'; f = Math.floor(now / 100) % 6; }
   else if (opt && opt.atkT != null && now >= opt.atkT && now - opt.atkT < 600) { kind = 'attack'; f = Math.min(5, Math.floor((now - opt.atkT) / 100)); }   // v17.49：指定這一下揮擊的時間（村子裡的鬥技場）

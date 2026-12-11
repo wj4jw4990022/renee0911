@@ -2498,8 +2498,10 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .cxs.cxop .cxsp { animation:cxSp .7s ease-out forwards; } #app .cxs.cxdn .cxsp { animation:none; opacity:0; }
 @keyframes cxSp { 0%{opacity:1;transform:translate(0,0)} 100%{opacity:0;transform:translate(var(--dx),var(--dy))} }
 #app .cxs .cxi { position:absolute; left:50%; bottom:40px; margin-left:-24px; width:48px; height:48px; display:flex; align-items:center; justify-content:center; opacity:0; }
-#app .cxs.cxop .cxi { animation:cxFly .9s cubic-bezier(.2,.6,.4,1) forwards; } #app .cxs.cxdn .cxi { animation:none; opacity:1; transform:translate(88px,6px); }
-@keyframes cxFly { 0%{opacity:1;transform:translate(0,30px) scale(.3)} 45%{opacity:1;transform:translate(46px,-70px) scale(1.15) rotate(200deg)} 75%{opacity:1;transform:translate(78px,6px) scale(1) rotate(360deg)} 87%{opacity:1;transform:translate(84px,-10px) scale(1) rotate(360deg)} 100%{opacity:1;transform:translate(88px,6px) scale(1) rotate(360deg)} }
+#app .cxs.cxop .cxi { animation:cxFly .9s cubic-bezier(.2,.6,.4,1) forwards; } #app .cxs.cxdn .cxi { animation:none; opacity:1; transform:translate(var(--fx,88px),var(--fy,6px)); }
+#app .cxs .cxi .cxn { position:absolute; right:-2px; bottom:-2px; font-size:12px; line-height:1; color:#3f2631; background:#fff7e0; border:2px solid #3f2631; border-radius:4px; padding:1px 2px; }
+:is(#mission, #mIn) .ckres.ckfix { height:112px; overflow-y:auto; display:grid; grid-template-columns:1fr 1fr; align-content:center; gap:2px 8px; } :is(#mission, #mIn) .ckres.ckfix .ckh { grid-column:1 / -1; } :is(#mission, #mIn) .ckres.ckfix > div:only-child { grid-column:1 / -1; }   /* v21.38：開寶箱的清單固定高度、兩欄，下面兩顆鈕不再上下跑 */
+@keyframes cxFly { 0%{opacity:1;transform:translate(0,30px) scale(.3)} 45%{opacity:1;transform:translate(calc(var(--fx,88px) * .52),-70px) scale(1.15) rotate(200deg)} 75%{opacity:1;transform:translate(calc(var(--fx,88px) * .89),var(--fy,6px)) scale(1) rotate(360deg)} 87%{opacity:1;transform:translate(calc(var(--fx,88px) * .95),calc(var(--fy,6px) - 16px)) scale(1) rotate(360deg)} 100%{opacity:1;transform:translate(var(--fx,88px),var(--fy,6px)) scale(1) rotate(360deg)} }
 #app .cxr { opacity:0; visibility:hidden; transition:opacity .3s; } #app .cxr.on { opacity:1; visibility:visible; }
 #app .cxs.cxf .cxl { display:none; }
 /* v21.11 交際頁牌子寫交情（草圖 K）、格子不撐出框 */
