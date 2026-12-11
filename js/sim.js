@@ -957,7 +957,10 @@ function enqueue(o){
   if (S.queue.length >= Q_MAX) { toast('排程滿了'); return; }
   S.queue.push({ ...o, kind:o.ag ? 'ag' : 'offer', share:o.share || .1, comp:canFightComp(o) ? mComp : null });
   if (o.ag) S.agTasks = S.agTasks.filter(x => x.id !== o.id); else S.offers = S.offers.filter(x => x.id !== o.id);
-  queueComment(); renderAll();
+  queueComment();
+  // v21.26（試玩報告，開發者 12/11 依推薦）：中午前排的、排程原本是空的、他又閒著，當月就出發（原本要等下個月初）
+  try { const h = H(); if (!offline && S.queue.length === 1 && h.act === 'idle' && hourOf() < 12 && !(h.bedDays > 0) && !S.q) runQueue(); } catch (e) { console.error(e); }
+  renderAll();
 }
 function queueComment(){
   const h = H(); let run = 0, maxRun = 0;

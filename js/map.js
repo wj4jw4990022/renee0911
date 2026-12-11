@@ -2458,13 +2458,15 @@ Object.assign(BLD_ART, {
 
 // ================= v17.14：急報（整頁大事件）20 秒；v17.58：一般問題也改成限時 15 秒（拿掉「已讀不回」），時間到勇者自己決定 =================
 // 一般問題只在看著主畫面時倒數（打開選單、暫停、切到別的 App 時停住）；剩多少存在 q.rem（毫秒），重開頁面接著倒數
-const URGENT_MS = 15000, ASK_MS = 15000;   // v17.89 開發者：大事件也統一 15 秒
+const URGENT_MS = 15000, ASK_MS = 15000;
+// v21.26（試玩報告，開發者 12/11 依推薦）：字多的問題照字數加長（超過 40 個字每個字多 0.25 秒），最長 30 秒
+const qMs = q => clamp(15000 + Math.max(0, String(q.text || '').length + (q.opts || []).join('').length - 40) * 250, 15000, 30000);   // v17.89 開發者：大事件也統一 15 秒
 let qLast = Date.now();
 function qTick(){
   const now = Date.now(), dt = Math.min(1000, now - qLast); qLast = now;
   try {
     if (!S || !S.q || offline) return;
-    const q = S.q, big = BIG_Q.has(q.key), tot = big ? URGENT_MS : ASK_MS;
+    const q = S.q, big = BIG_Q.has(q.key), tot = qMs(q);
     if (q.rem == null) { q.rem = q.dl ? clamp(q.dl - now, 0, tot) : tot; delete q.dl; }   // 舊存檔的 dl（到期時刻）換成剩多少
     if (!document.hidden && !(typeof DR !== 'undefined' && DR) && (big || (!sheetT && !S.paused && !$('app').classList.contains('chatx')))) q.rem -= dt;   // v21.26：紀錄開著（問題框被蓋住）也不倒數   // v19.15：劇場開著時不倒數
     const left = Math.max(0, Math.ceil(q.rem / 1000));
