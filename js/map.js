@@ -2529,10 +2529,13 @@ function staSleep(h, hr){
   if (h.act === 'bed' && hr >= 22.5) return true;
   if (h.act === 'post' && (hr >= 20.5 || hr < 6.5)) return true;   // v19.18：據點裡睡
   const z = lzOn(h); return !!z && z.k === 'sleep' && hr >= 19 && (offline || V.inside === 'home'); }
+// v21.35（開發者 12/11 晚選甲「讓疲勞會累積」、依推薦，數字暫定）：累積疲勞 h.fat 0～12；有工作的一週 +1、休假或養傷的一週 −4（sim.js dayEnd）；每 1 點晚上少補 4% 體力，最多少補一半
+const FAT_MAX = 12, FAT_STEP = .04, FAT_REST = 4;
+const fatK = h => 1 - Math.min(.5, (h.fat || 0) * FAT_STEP);
 function staRate(h, hr){ const a = h.act;
   if (a === 'dying' || h.leg) return 0;
-  if (a === 'camp') return hr >= 21 || hr < 6.5 ? 1.8 : 0;   // v21.05（野-1）：帳篷沒有家裡好睡，體力只回六成
-  if (staSleep(h, hr)) return 3;
+  if (a === 'camp') return hr >= 21 || hr < 6.5 ? 1.8 * fatK(h) : 0;   // v21.05（野-1）：帳篷沒有家裡好睡，體力只回六成
+  if (staSleep(h, hr)) return 3 * fatK(h);   // v21.35：很久沒休假，睡一覺補回的體力變少（fatK）
   if (['rest', 'bed', 'slack', 'strike'].includes(a)) return 2.5;
   if (a === 'hunt') return hr >= 7 && hr < 17.5 || (h.nightHunt === dk() && hr >= 20 && hr < (h.nightTo || 26)) ? (hx(h, 'C') < .3 ? -2.85 : -3.5) : 0;   // v21.17：夜裡打怪也扣
   if (a === 'train') return hr >= 9 && hr < 17 ? -3 : 0;

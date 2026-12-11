@@ -1467,6 +1467,9 @@ function dayEnd(){
   h.workStreak = working ? (h.workStreak || 0) + 1 : 0;
   const b0 = h.burn || 0;
   const low = h.staMin != null ? Math.min(h.staMin, h.sta) : h.sta, fainted = !!h.wkFaint; h.staLow = fainted ? 0 : low; h.staMin = null; h.wkFaint = 0;   // staLow＝剛過完這一週的最低體力（談條件、出事原因那句也看它）
+  { const f0 = h.fat || 0, off = ['rest', 'bed', 'slack', 'strike', 'gone', 'private', 'visit'].includes(was);   // v21.35 累積疲勞：休假、養傷的一週 −4；有工作（或這週體力有明顯花掉）的一週 +1
+    h.fat = clamp(f0 + (off ? -FAT_REST : working || low < 92 ? 1 : 0), 0, FAT_MAX);
+    if (f0 < 8 && h.fat >= 8) { ev('warn', '疲勞', `${h.name}已經很久沒有好好休假，睡一覺也補不回來了`); if (!offline) say(pickS(['最近怎麼睡都睡不飽……', '老闆，我好像很久沒放假了'])); } }
   const pushed = h.wkPush ? 1 : 0; h.wkPush = 0; h.wkPushed = pushed;   // wkPushed＝剛過完這一週有沒有硬撐（後台記錄用）
   h.burn = clamp(b0 + (working ? (fainted ? 8 : low < 55 ? 4 : low < 75 ? 0 : -3) + (h.stress > 70 ? 3 : 0) + pushed * BURN_PUSH : -(was === 'rest' ? 9 : 5)), 0, 100);
   if (b0 < 70 && h.burn >= 70) { ev('warn', '倦怠', `${h.name}開始對工作感到麻木`); if (!offline) say(pickS(['打怪、領錢、睡覺……這樣到底有什麼意義', '我好像什麼都提不起勁了'])); }
