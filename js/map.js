@@ -2669,7 +2669,24 @@ function rHome(h, now){
   if (h.house) { RM('bg_house', 0, 54); rWin(74, 8); RM('pic', 34, 22); RM('bed_house', 4, 48); RM('rug', 44, 51); RM('table', 62, 48); RM('mug', 66, 38); }
   else { RM('bg_rent', 0, 54); rWin(74, 8, 1); RM('bed_rent', 6, 48); RM('stool', 50, 48); RM('lamp', 48, 41); RM('bucket', 66, 49);
     const d = Math.floor(now / 83) % 30; if (d < 24) pR(69, 2 + d, 1, 2, '#8cc8ec'); }   // 天花板漏水滴進水桶
-  if (h.child && !h.house) RM('crib', 80, 48); }   // v20.87：買的房子嬰兒床在育嬰室
+  if (h.child && !h.house) RM('crib', 80, 48);   // v20.87：買的房子嬰兒床在育嬰室
+  if (h.house) rHobby(h, 12, 5, 50, 6); else rHobby(h, 12, 7, 46, 4); }
+// v21.26（錢-4，草圖 草圖_嗜好品擺在房間.png）：他買的嗜好品擺在臥室牆上、架上；買 1 個擺 1 個、3 個擺 2 個、6 個以上擺 3 個
+// Claude 畫的新圖：外框兩格粗（hO）
+function hO(x, y, w, hh, c){ pR(x - 2, y - 2, w + 4, hh + 4, FINK); pR(x, y, w, hh, c); }
+const HOB_ART = {
+  sword(x, y, n){ for (let i = 0; i < n; i++) { const X = x + i * 7; hO(X, y, 2, 12, '#d8dde6'); pR(X, y, 1, 12, '#ffffff'); hO(X - 1, y + 12, 4, 1, '#c99a2e'); hO(X, y + 14, 2, 3, '#7a4a32'); } },
+  wine(x, y, n){ hO(x - 2, y + 8, n * 7 + 1, 2, '#9a6a44'); for (let i = 0; i < n; i++) { const X = x + i * 7; hO(X, y, 4, 8, ['#5a2a4a', '#2f6a3a', '#7a2a2a'][i % 3]); pR(X + 1, y - 3, 2, 3, FINK); pR(X + 1, y + 2, 1, 3, '#f4eee0'); } },
+  novel(x, y, n){ hO(x - 2, y + 12, 18, 2, '#9a6a44'); for (let i = 0; i < n; i++) hO(x + (i % 2) * 2, y + 8 - i * 4, 12, 2, ['#e84537', '#6eaadc', '#f7c94a'][i % 3]); },
+  fish(x, y, n){ for (let i = 0; i < n; i++) { const X = x + i * 5; hO(X, y, 1, 18, '#9a6a44'); pR(X + 1, y + 2, 2, 1, '#c8c8c8'); } },
+  cloth(x, y, n){ hO(x - 2, y, n * 6 + 2, 2, '#7a4a32'); for (let i = 0; i < n; i++) hO(x + i * 6, y + 4, 4, 9, ['#e84537', '#6eaadc', '#c070c0'][i % 3]); },
+  plant(x, y, n){ hO(x - 2, y + 12, n * 7 + 1, 2, '#9a6a44'); for (let i = 0; i < n; i++) { const X = x + i * 7; hO(X, y + 6, 4, 4, '#bd6c4a'); hO(X + 1, y + 1, 2, 3, '#4aa04a'); pR(X, y + 2, 1, 1, '#6cc06c'); pR(X + 3, y + 2, 1, 1, '#6cc06c'); } },
+  lute(x, y, n){ for (let i = 0; i < n; i++) { const X = x + i * 10; hO(X, y + 8, 6, 7, '#c08040'); pR(X + 2, y + 10, 2, 3, FINK); hO(X + 2, y, 2, 6, '#7a4a32'); } },
+  charm(x, y, n){ for (let i = 0; i < n; i++) { const X = x + i * 7; pR(X + 1, y, 1, 4, '#c8b090'); hO(X, y + 4, 3, 4, ['#f7c94a', '#e84537', '#6eaadc'][i % 3]); } },
+};
+function rHobby(h, ax, ay, bx, by){ try { if (!h.hob || (!h.house && typeof homeK === 'function' && ['stable', 'dorm'].includes(homeK(h)))) return;   // 馬廄、大通鋪沒地方放，先寄放
+  const ks = Object.keys(h.hob).filter(k => h.hob[k] > 0 && HOB_ART[k]), cnt = v => v >= 6 ? 3 : v >= 3 ? 2 : 1;
+  ks.slice(0, 2).forEach((k, i) => HOB_ART[k](i ? bx : ax, i ? by : ay, cnt(h.hob[k]))); } catch (e) {} }
 // 躺在床上：頭在枕頭、眼睛瞇著，被子從脖子蓋到腳（只露頭）；受傷纏繃帶、累壞了敷冰毛巾
 function rLie(h, x, now, blk){ drawSprite(ctx, h, x, 37, true, now, { moving:false, noEmo:true, expr:pipHurt(h) || pipTired(h) ? 'sick' : undefined });
   if (pipHurt(h)) { pR(x - 7, 25, 2, 10, '#f4eee0'); pR(x - 7, 28, 1, 1, '#e84537'); } else if (pipTired(h)) pR(x - 7, 25, 2, 10, '#a8d4f0');

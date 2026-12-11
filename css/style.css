@@ -2601,3 +2601,8 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .qbzh { color:#7a4a10; font-weight:bold; margin:6px 4px 2px; }
 #app .qk.qbz { position:relative; background:#fff7dc; outline:4px solid #e0a020; outline-offset:0; margin:4px 0 8px; }
 #app .qbz .qbzt { position:absolute; right:10px; bottom:8px; background:#e0a020; color:#3a2430; font-size:12px; font-weight:bold; padding:1px 6px; border:2px solid #3a2430; }
+
+/* v21.26 談案子視窗：等級標籤下面多一個「剩 N 個月決定」（草圖_談案子標題.png） */
+:is(#mission, #mIn) .bzhd .bztg { display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
+:is(#mission, #mIn) .bzhd .bzlf { font-size:13px; font-weight:normal; white-space:nowrap; padding:1px 7px; border:3px solid #3f2631; background:#ffe0d8; color:#b8201a; }
+:is(#mission, #mIn) .bzhd .bzlf.r { background:#d8402e; color:#fff; }
