@@ -11,8 +11,9 @@ function statEv(kind, tag){ try { if (!tag || tag === '新功能' || tag === '�
 // 一週過完（main.js 在 dayEnd 之後叫它）
 function statWeek(){ try { const h = H(); if (!S || !h) return; const D = statLoad(), n = (f, d) => { try { const v = f(); return typeof v === 'number' && isFinite(v) ? Math.round(v * 10) / 10 : (v == null ? d : v); } catch (e) { return d; } }, st = S.stat || {};
   if (!S.statRun) S.statRun = Date.now().toString(36).slice(-6) + Math.floor(Math.random() * 1296).toString(36);   // 這一份存檔的代號（重新開始會換一個）
-  const z = n(() => topZ(), -1);
-  D.rows.push([S.statRun, S.day * WK + wkOf(), S.gen || 1, h.name, offline ? 1 : 0, S.speed || 1, h.act, h.lv, n(() => power(h), 0), n(() => h.sta, 0), n(() => h.staLow, null), n(() => h.burn, 0), n(() => h.mood, 0), n(() => h.stress, 0), n(() => h.health, 0), n(() => h.trust, 0), n(() => S.gold, 0), n(() => h.wallet, 0), n(() => S.fame, 0), n(() => S.rep, 0), h.kills || 0, st['委託完成'] || 0,
+  const z = n(() => topZ(), -1), prev = D.rows.length ? D.rows[D.rows.length - 1] : null, k0 = prev && prev[0] === S.statRun && prev[2] === (S.gen || 1) ? prev[20] : null;
+  const act = k0 != null && (h.kills || 0) > k0 && ['idle', 'home', 'rest', 'camp'].includes(h.act) ? 'hunt' : h.act;   // 記的那一刻是半夜，他多半在家；這一週有打倒怪就記成打怪（第五輪試跑：「在做什麼」大多寫沒事）
+  D.rows.push([S.statRun, S.day * WK + wkOf(), S.gen || 1, h.name, offline ? 1 : 0, S.speed || 1, act, h.lv, n(() => power(h), 0), n(() => h.sta, 0), n(() => h.staLow, null), n(() => h.burn, 0), n(() => h.mood, 0), n(() => h.stress, 0), n(() => h.health, 0), n(() => h.trust, 0), n(() => S.gold, 0), n(() => h.wallet, 0), n(() => S.fame, 0), n(() => S.rep, 0), h.kills || 0, st['委託完成'] || 0,
     z, n(() => (S.cellOpen || {})[z] || 0, 0), h.bedDays || 0, st['意外'] || 0, st['重傷'] || 0, (st['累倒'] || 0) + (st['過勞'] || 0), n(() => tenureMo(h) - servedMo(h), null), n(() => S.cut, null), S.plan || 0, (S.queue || []).length, n(() => homeK(h), ''), Object.entries(STAT_W).map(([k, c]) => c > 1 ? k + '×' + c : k).join('、')]);
   STAT_W = {}; if (D.rows.length > STAT_MAX) D.rows.splice(0, D.rows.length - STAT_MAX);
   if (offline) { clearTimeout(STAT_T); STAT_T = setTimeout(statFlush, 300); } else statFlush();   // 離線補跑一次跑很多週，跑完再一起存

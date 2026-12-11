@@ -296,7 +296,9 @@ function dayStart(){
   if (MS) try { if (typeof lifeTick === 'function') lifeTick(h); } catch (e) { console.error(e); }
   else try { if (typeof lifeOk === 'function' && lifeOk(h) && typeof dqPlan === 'function') dqPlan(h); } catch (e) { console.error(e); }   // v21.28：每天問一句的小問題照舊一輪排一次（現實裡的頻率不變，等整體節奏討論再調）   // v17.102：新玩法（life.js）
   if (h.act === 'dead' || h.act === 'retired' || h.act === 'left') return;
-  if (h.act === 'mission') { if (offline && isFight(h.mission)) { setAct('mission'); return; }   // v19.0：離線不打架：要打的任務停在原地，等你回來接著打
+  if (h.act === 'mission' && offline && isFight(h.mission)) offMisHold(h);   // v21.32（開發者 12/11「離線＝勇者自己種田」，清單 118）：要打的委託先放下（進度留著），他回家照平常過日子，你回來再接著打
+  if (!offline) offMisBack(h);
+  if (h.act === 'mission') {
     if (--h.actDays > 0) { setAct('mission'); return; }
     { const o = h.mission; if (o && o.lv && !o.lv.done && tmKind(o) === 'open') { if (offline) { lvFinish(h, o, o.lvSim ? 1 : tmEst(o)); o.lvSim = 1; } if (!o.lv.done) { h.actDays = 1; setAct('mission'); return; } } }   // v18.52：不限時，沒做完明天接著做（離線一天一天算）
     resolveMission(); if (h.act !== 'idle' || H() !== h) return; }   // v17.20：做完不累的話，這個月接著做別的
@@ -371,8 +373,13 @@ function ownChoice(){
 function setAct(a){ const h = H(); h.act = a; if (a === 'slack' || a === 'strike') h.misDay = S.day;   /* v17.101：擺爛、罷工的日子（責備看時機） */ if (a !== 'hunt') h.zone = -1; if (a === 'rest') h.restStreak++; else if (a !== 'bed') h.restStreak = 0; }
 // v19.0（A1 離線-2）：你不在時放假過生活、不打架
 const isFight = o => !!o && o.D > 0 && !MSPOT[o.ag] && o.ag !== 'spy';
+function offMisHold(h){ if (!h.mission) return; if (h.campOut && typeof campEnd === 'function') campEnd(h); h.offMis = { o:h.mission, days:h.actDays || 1 }; h.mission = null; h.actDays = 0; h.act = 'idle'; h.zone = -1; h.target = null; h.fighting = false; h.x = h.tx = GX; h.y = h.ty = GY; }
+// 回到畫面：把放下的委託接回來（他正在養傷、不在村子、手上有別的事，就等他空下來那一週再接）
+function offMisBack(h){ const m = h && h.offMis; if (!m || offline) return false; if (['dead', 'retired', 'left', 'dying'].includes(h.act)) { delete h.offMis; return false; }
+  if (h.mission || h.bedDays > 0 || h.goneDays > 0 || h.privDays > 0 || h.visit > 0 || h.strikeDays > 0 || h.slackDays > 0 || h.trainDays > 0 || h.jailed) return false;
+  delete h.offMis; if (h.campOut && typeof campEnd === 'function') campEnd(h); h.mission = m.o; h.actDays = Math.max(1, m.days || 1); setAct('mission'); return true; }
 function startHunt(z){ if (!offline) setTimeout(() => keepEcho('hunt'), 5000);
-  const h = H(); if (offline) { setAct('rest'); h.offRest = (h.offRest || 0) + 1; return; } h.restStreak = 0;
+  const h = H(); h.restStreak = 0;   // v21.32（開發者 12/11「離線時勇者照常過日子，自己打怪」）：離線不再整段放假；離線只去安全的區（dayStart「只做安全的事」），守門、精英、魔王留給你
   if (z > 0 && hasP(h, 'lost') && !(h.charms || []).includes('compass') && chance(.08) && h.lostDay !== dk()) { const alt = [...Array(topZ() + 1).keys()].filter(i => i !== z && zoneOpen(i)); if (alt.length) { h.lostDay = dk(); const z2 = pick(alt); ev('warn', '迷路', `${h.name}在岔路口走錯，跑到${ZONES[z2].n}去了，浪費了半天`); z = z2; adj('sta', -10); } }   // v19.4：路痴（B4 特點）
   if (typeof gateOn === 'function' && S.gateCh != null && gateOn(S.gateCh)) z = S.gateCh; else S.gateCh = null;   // v21.04：按過「挑戰守門」→ 這次出門先去打
   h.act = 'hunt'; h.zone = z; h.zonesSeen[z] = 1; h.cell = typeof pickCell === 'function' ? pickCell(h, z) : 0; cellMark(h, z, h.cell);   // v19.4：每天挑一格
@@ -1164,7 +1171,12 @@ function startTask(it){
   if (it.ag === 'spy') adj('stress', hx(h, 'H') * 20);
   if (it.kind === 'ag') h.st.forced += it.days; else h.st.self += it.days;
 }
-function runQueue(){
+// v21.32（清單 119）：離線時排程上要打的委託先跳過（留在排程裡等你回來），往下做下一件；都沒有就照平常去打怪
+function runQueue(){ if (!offline || !S.queue.some(isFight)) return runQueue0();
+  const orig = S.queue.slice(), held = orig.filter(isFight); S.queue = orig.filter(x => !isFight(x)); let r = false;
+  try { r = S.queue.length ? runQueue0() : false; } finally { const left = S.queue; S.queue = orig.filter(x => held.includes(x) || left.includes(x)).concat(left.filter(x => !orig.includes(x))); }
+  return r; }
+function runQueue0(){
   const h = H();
   while (S.queue.length) {
     const it = S.queue[0];
@@ -1513,6 +1525,7 @@ function dayEnd(){
   if (ME) { repAdd(h.burn > 70 ? -.25 : h.burn < 35 ? .08 : 0, h.burn > 70 ? '勇者長期過勞' : '勇者被照顧得很好', true);
     repCold(h); repBandTick(h); }
   // 事務所任務：逾期與刷新
+  if (offline && ME) { S.queue.forEach(it => { if (it.until && isFight(it)) it.until++; }); const m = h.offMis; if (m && m.o && m.o.until) m.o.until++; }   // v21.32（清單 120）：放著等你的打怪委託，離線時期限跟著往後延，不會在你不在的時候過期
   const exp = ME ? S.queue.filter(it => it.until && S.day >= it.until) : [];
   exp.filter(it => it.ug).forEach(ugSkipped);   // v17.99：排了卻沒做的地下委託也算放鴿子
   if (exp.length) { exp.forEach(it => addFame(-Math.round((it.fame || 0) * .3))); if (!offline) ev('warn', '逾期', `${exp.map(it => `「${it.n}」`).join('、')}過了期限沒做，委託方很不滿`); S.queue = S.queue.filter(it => !exp.includes(it)); }
@@ -1851,7 +1864,7 @@ const pTile = (ich, val, tip = '', cls = '') => `<span class="pb ptl${cls}"${tip
 const pSec = (ic, t) => `<div class="psec f16 mu">${IC(ic, 2)}<b>${t}</b></div>`;
 const pList = rows => `<div class="pb plst">${rows.join('')}</div>`;
 const pSay = (n, t) => `<div class="msay">${n ? `<span class="mfc s">${pimg(n)}</span>` : ''}<div class="pb ns mbub f16">${esc(t)}</div></div>`;
-function snapOf(){ const h = H(); return { day:S.day, k:dk(), gold:S.gold, fame:S.fame, lv:h.lv, wallet:h.wallet, mood:h.mood, trust:h.trust, health:h.health, n:S.msgs.length, nw:(S.news || []).length, name:h.name, gen:S.gen }; }
+function snapOf(){ const h = H(); return { kills:h.kills || 0, chest:(S.stat || {})['寶箱'] || 0, day:S.day, k:dk(), gold:S.gold, fame:S.fame, lv:h.lv, wallet:h.wallet, mood:h.mood, trust:h.trust, health:h.health, n:S.msgs.length, nw:(S.news || []).length, name:h.name, gen:S.gen }; }
 // v19.0（K4-5d 甲，草圖 design-wip design/ui/k4/草圖_K4-5d_你不在的這段時間.png）：他先說一句，下面一件一行；要你決定的粉紅
 function showSummary(a){
   const h = H(), b = snapOf(); if (b.gen !== a.gen || ['dead', 'retired', 'left'].includes(h.act)) return;
@@ -1869,7 +1882,8 @@ function showSummary(a){
   const show = () => {
     openPop(`<div class="awtab">你不在的這段時間・${months}</div><div class="awl">
       ${guOk() ? row('gu', '驚嘆', `${h.name}想放棄委託`, esc(guTx()), '你決定', 1) : ''}
-      ${row('life', '心情', `${h.name}的生活`, (() => { const n = S.msgs.filter(m => m.d >= a.day && /^(累倒|過勞|重傷|意外|生病|病情惡化)$/.test(m.g)).length; return n ? `這段時間累倒或受傷 ${n} 次` : `休息、過自己的日子${h.offRest ? `（${h.offRest} 天沒出門打怪）` : ''}`; })(), moodTxt(h))   /* v21.29（問題 E）：倒下過就寫出來，不要只寫過自己的日子 */}
+      ${row('life', '心情', `${h.name}的生活`, (() => { const n = S.msgs.filter(m => m.d >= a.day && /^(累倒|過勞|重傷|意外|生病|病情惡化)$/.test(m.g)).length; const kl = (h.kills || 0) - (a.kills != null ? a.kills : h.kills || 0), ch = ((S.stat || {})['寶箱'] || 0) - (a.chest != null ? a.chest : (S.stat || {})['寶箱'] || 0), farm = [b.lv > a.lv ? `升到 Lv${b.lv}` : '', kl > 0 ? `打倒 ${fmt(kl)} 隻` : '', ch > 0 ? `撿到 ${ch} 個寶箱` : ''].filter(Boolean).join('、');   /* v21.32（清單 123）：寫出他自己種田的成果 */ return (n ? `累倒或受傷 ${n} 次` : '') + (n && farm ? '；' : '') + (farm || (n ? '' : '照常過自己的日子')); })(), (() => { const n = S.msgs.filter(m => m.d >= a.day && /^(累倒|過勞|重傷|意外|生病|病情惡化)$/.test(m.g)).length; return n && h.mood >= 50 ? '這陣子有點累' : moodTxt(h); })())   /* v21.32（清單 124）：這段時間倒下或受傷過，就不寫「心情還不錯」 */   /* v21.29（問題 E）：倒下過就寫出來，不要只寫過自己的日子 */}
+      ${(() => { const W = []; if (h.mission && isFight(h.mission) && S.offHeld === h.mission.id) W.push(`「${esc(h.mission.n)}」先放著，${pron(h)}回家照常打怪，現在接著打`); else if (h.offMis) W.push(`「${esc(h.offMis.o.n)}」先放著，等${pron(h)}空下來接著打`); const qf = (S.queue || []).filter(isFight); if (qf.length) W.push(`排程上 ${qf.length} 件要打的委託等你回來才出發`); if (typeof gateOn === 'function') { const gz = [0, 1, 2, 3, 4, 5].find(gateOn); if (gz != null) W.push(`${ZONES[gz].n}的守門在等${pron(h)}`); } if (S.mt && S.mt.elite) W.push(`${ZONES[S.mt.elite.z].n}最深處有精英怪在等`); return W.length ? row('wait', '時間', '等你回來', W.join('；'), `${W.length} 件`) : ''; })()}
       ${want() ? row('want', '任務', `${h.name}想接的委託`, `${want()} 件，沒點頭的放回公會`, '你決定', 1) : ''}
       ${row('gold', '金幣', '收支', `事務所 ${b.gold - a.gold >= 0 ? '+' : ''}${fmt(b.gold - a.gold)}・${h.name}的錢包 ${b.wallet - a.wallet >= 0 ? '+' : ''}${fmt(b.wallet - a.wallet)}`, `${b.gold - a.gold >= 0 ? '+' : ''}${fmt(b.gold - a.gold)}`)}
       ${al.length ? row('alb', '生平', '相簿新照片', esc(al.slice(-2).map(p => p.t).join('、')).slice(0, 40), `${al.length} 張`) : ''}

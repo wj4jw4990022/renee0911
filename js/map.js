@@ -426,7 +426,7 @@ const MEAL_FX = { bf:h => adj('sta', 3), lunch:h => { adj('sta', 6); if (typeof 
 function mealTick(h){ if (!h || h !== H()) return; const hr = hourOf();
   let k = offline ? null : routineNow(h);
   if (offline && !['bed', 'gone', 'private', 'visit', 'dead', 'retired', 'left', 'dying', 'train'].includes(h.act)) {
-    const work = h.act === 'mission' && h.mission && ['work', 'slot', 'nout', 'nwork'].includes(mPhase(h));
+    const work = h.act === 'mission' && h.mission && !(typeof isFight === 'function' && isFight(h.mission)) && ['work', 'slot', 'nout', 'nwork'].includes(mPhase(h));   // v21.32（清單 122）：離線停在要打的委託上＝沒在工作，照常吃飯洗澡
     if (inT(hr, 'lunch') && h.act === 'hunt') k = 'lunch'; else if (!work && inT(hr, 'bf')) k = 'bf'; else if (!work && inT(hr, 'dn')) k = 'dn'; else if (!work && inT(hr, 'bath') && h.act !== 'drink') k = 'bath'; }
   if (!k) return; const m = h.meals && h.meals.d === S.day ? h.meals : (h.meals = { d:S.day }), kk = k === 'dnT' ? 'dn' : k;
   if (m[kk]) return; m[kk] = 1; MEAL_FX[k](h); }
@@ -954,6 +954,7 @@ function openNpcPop(id){
 function mapTick(){
   S.mt = S.mt || { chests:[], elite:null, lost:null, caravan:null };
   const mt = S.mt, tz = topZ(), bz = bestSafeZone(), near = () => ri(Math.max(0, bz - 1), Math.min(tz, bz + 1)), rp = z => { const R = ZONES[z].rect; return { x:rand(R[0] + 18, R[2] - 18), y:rand(R[1] + 18, R[3] - 18) }; };
+  if (mt.elite && offline) mt.elite.until = Math.max(mt.elite.until, S.day + 1);   /* v21.32（清單 121）：你不在的時候精英不走 */
   if (mt.elite && S.day > mt.elite.until) mt.elite = null;
   if (mt.lost && S.day > mt.lost.until) { if (!offline) news('warn', `在${ZONES[mt.lost.z].n}迷路的旅人一直沒被找到`); mt.lost = null; }
   if (mt.caravan && S.day > mt.caravan.until) mt.caravan = null;
@@ -981,7 +982,7 @@ function huntThings(h){
     if (!offline && chance(.5)) say(pickS(['有寶箱！', '今天運氣不錯', '寶箱！我最喜歡開寶箱了'])); }
   if (mt.lost && mt.lost.z === z && chance(.3)) { mt.lost = null; const g = ri(100, 300) + z * 60; h.wallet += g; addFame(5); adj('mood', 6);
     ev('good', '救人', `${h.name}在${Z.n}找到迷路的旅人，對方塞了 ${g} 金當謝禮`); if (!offline) say(pickS(['找到迷路的人了，還好沒事', '他說他已經在裡面繞三天了'])); }
-  if (mt.elite && mt.elite.z === z && (h.cell || 0) === 3 && chance(.25)) { const e0 = mt.elite; mt.elite = null;   // v19.4：精英怪只在最深處
+  if (!offline && mt.elite && mt.elite.z === z && (h.cell || 0) === 3 && chance(.25)) {   /* v21.32（清單 121）：離線不碰精英，留給你 */ const e0 = mt.elite; mt.elite = null;   // v19.4：精英怪只在最深處
     const EF = eliteFight(h, z), win = EF.cleared;   // v18：真的打（普通怪 4 倍血、1.5 倍攻擊）
     const res = () => { if (win && !S.big6 && typeof bigQueue === 'function') { S.big6 = 1; bigQueue(6, { force:1 }); } if (win && typeof dropGear === 'function' && chance(.25)) dropGear(h, z, 0); if (win) { const g = Math.round(Z.gold * 30), mine = earn(g, 'hunt'); h.kills = (h.kills || 0) + 1; if (typeof huntMark === 'function') huntMark(h);   /* v21.28（清單 78）：流浪精英也算進當天卡片的隻數 */ gainExp(Z.exp * 12 * EXP_X); addFame(8); remember('elite', { n:ELITE_N[z] }); if (typeof dexAdd === 'function') dexAdd(ZONES.indexOf(Z), 'e'); ev('good', '精英怪', `${h.name}在${Z.n}打倒了${ELITE_N[z]}！拿到 ${fmt(earnG(g))} 金（事務所分到 ${fmt(mine)}）`); logLife(`打倒${Z.n}的${ELITE_N[z]}`); if (!offline) say(pickS(['精英怪被我打倒了！', '剛剛那隻好大……但我贏了'])); giveChest(h, Math.min(2, rollChestT(z) + 1), z, `從${ELITE_N[z]}身上`); gainKey(1); matElite(h, z); }
     else if (EF.light || EF.heavy || EF.nd) injure(EF.heavy || EF.nd ? 'heavy' : 'light', `在${Z.n}被${ELITE_N[z]}打傷`); else { h.hp = Math.max(.05, EF.hp); ev('warn', '精英怪', `${h.name}打不過${Z.n}的${ELITE_N[z]}，先撤了`); }
@@ -2538,6 +2539,7 @@ function staRate(h, hr){ const a = h.act;
   if (a === 'side') return hr >= 9 && hr < 17 ? -2 : 0;
   if (a === 'drink') return .5;
   { const z = lzOn(h); if (z && z.k === 'nap' && (offline || V.inside === 'home')) return 2.5; }   // v18.7：白天補眠
+  if (offline && a === 'mission' && h.mission && typeof isFight === 'function' && isFight(h.mission)) return 2.5;   // v21.32（清單 122，保險）：離線時萬一還停在要打的委託上，體力照休息算
   if (a === 'mission' && h.mission) { const o = h.mission, k = mKind(o), ph = mPhase(h);
     if (ph === 'work' || ph === 'nwork') return -3.5;
     if (ph === 'free' && nightJob(o) && hr < 9 && (offline || V.inside === 'home')) return 2.5;   // v18.7：早上睡懶覺

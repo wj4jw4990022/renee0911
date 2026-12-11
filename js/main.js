@@ -273,11 +273,11 @@ function catchUp(base){
   // v18.51（12/1 21:15 開發者錄影「一樣沒有打」）：離線補算中途出錯時，原本 offline 一直卡在 true，回來後任務不會當場打（mStep 只在線上跑）、換日不存檔……改成一定還原，並把錯誤寫在動態裡
   try { for (let d = 0; d < days; d++) { for (let t = 0; t < DAY_SEC; t += 1) { simulate(1); if (['dead', 'retired', 'left', 'dying'].includes(H().act)) break; } } }
   catch (e) { err = e; console.error(e); }
-  finally { offline = false; S.paused = wasPaused; }
+  finally { offline = false; S.paused = wasPaused; try { const hh = H(), m = hh && hh.offMis; S.offHeld = null; if (m && offMisBack(hh)) S.offHeld = m.o.id; } catch (e) { console.error(e); } }   // v21.32（清單 118）：放下的委託接回來
   if (err) sys(`（離線補算到一半出了錯，先算到這裡。請截圖給開發：${String((err && (err.message + ' @' + String(err.stack || '').split('\n')[1])) || err).slice(0, 120)}）`);
   const evs = S.msgs.length - n0;
   sys(`你離線的這段時間（約 ${days >= WK ? Math.round(days / WK) + ' 個月' : days + ' 週'}，${evs} 件事）`);
-  ev('good', '日記', `「老闆，你不在的時候我${h.lv > lv0 ? `升到了 Lv${h.lv}，` : ''}${S.gold - g0 >= 0 ? `幫你賺了 ${fmt(S.gold - g0)} 金。` : `事務所少了 ${fmt(g0 - S.gold)} 金，開銷比賺的多。`}${h.mood < 40 ? '最近有點悶。' : S.gold - g0 >= 0 ? '一切都好！' : '其他都還好。'}」`);   // v21.28：賠錢時不再說「賺了 -120 金，一切都好」
+  ev('good', '日記', `「老闆，你不在的時候我${h.lv > lv0 ? `升到了 Lv${h.lv}，` : ''}${(h.kills || 0) - (snap.kills || 0) > 0 ? `打倒了 ${fmt((h.kills || 0) - (snap.kills || 0))} 隻，` : ''}${S.gold - g0 >= 0 ? `幫你賺了 ${fmt(S.gold - g0)} 金。` : `事務所少了 ${fmt(g0 - S.gold)} 金，開銷比賺的多。`}${h.mood < 40 ? '最近有點悶。' : S.gold - g0 >= 0 ? '一切都好！' : '其他都還好。'}」`);   // v21.28：賠錢時不再說「賺了 -120 金，一切都好」
   try { showSummary(snap); } catch (e) { console.error(e); }
 }
 

@@ -104,7 +104,7 @@ const byYear = () => { const Y = new Map(); cur.forEach(x => { const y = Math.fl
 function yearTable(){ let prev = null; const rows = byYear().map(([y, R]) => { const e = R[R.length - 1], p = prev || { light:0, heavy:0, faint:0, kills:0, mis:0 }, lows = R.map(x => x.staLow).filter(v => v != null), avg = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : null;
     const r = [`第 ${y + 1} 年${R.length < 48 && e === cur[cur.length - 1] ? '（還沒過完）' : ''}`, e.lv, e.pow, e.gold, e.wallet, (ZONE[e.zone] || '—') + ' ' + ((e.cell || 0) + 1), e.kills - p.kills, e.mis - p.mis, e.light - p.light, e.heavy - p.heavy, e.faint - p.faint, avg(lows), Math.max(...R.map(x => x.burn || 0)), avg(R.map(x => x.mood)), e.trust];
     prev = e; return r; });
-  return mkTable(['年', '等級', '戰力', '事務所的錢', '勇者錢包', '打到', '打倒幾隻', '完成委託', '輕傷', '重傷', '累倒', '體力最低（平均）', '倦怠最高', '心情（平均）', '信任'], rows, [0, 5]); }
+  return mkTable(['年', '等級', '戰力', '事務所的錢', '勇者錢包', '年底打到', '這一年打倒幾隻', '這一年完成委託', '這一年輕傷', '這一年重傷', '這一年累倒', '體力最低（平均）', '倦怠最高', '心情（平均）', '信任'], rows, [0, 5]); }
 function evTable(){ const Y = byYear(), T = new Map();
   Y.forEach(([y, R], i) => R.forEach(x => String(x.ev || '').split('、').filter(Boolean).forEach(s => { const m = s.match(/^(.*?)(?:×(\d+))?$/), k = m[1], n = +(m[2] || 1); if (!T.has(k)) T.set(k, Y.map(() => 0)); T.get(k)[i] += n; })));
   const rows = [...T].map(([k, a]) => [k, ...a, a.reduce((s, v) => s + v, 0)]).sort((a, b) => b[b.length - 1] - a[a.length - 1]);
