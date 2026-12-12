@@ -5,7 +5,9 @@ const STAT_KEY = 'gy_stats', STAT_MAX = 2400;   // 最多留 2400 週（50 年�
 const STAT_COLS = ['run', 'k', 'gen', 'name', 'off', 'spd', 'act', 'lv', 'pow', 'sta', 'staLow', 'burn', 'mood', 'stress', 'health', 'trust', 'gold', 'wallet', 'fame', 'rep', 'kills', 'mis', 'zone', 'cell', 'bed', 'light', 'heavy', 'faint', 'left', 'cut', 'plan', 'queue', 'home', 'ev', 'push', 'fat', 'ask', 'big'];   // v21.48：ask＝這週他問你、跳出回覆選項幾次；big＝跳出大事對話框幾次
 let STAT = null, STAT_W = {}, STAT_T = 0, STAT_P = { q:0, big:0 };
 // v21.48（開發者 12/12「記錄每月平均跳出選項的次數」）：跳出選項就數一次（sim.js qCount、drama.js bigOpen 叫它）；只數你在線上的時候
-function statPop(k){ try { if (typeof offline !== 'undefined' && offline) return; STAT_P[k] = (STAT_P[k] || 0) + 1; } catch (e) {} }
+function statPop(k){ try { if (typeof offline !== 'undefined' && offline) return false; STAT_P[k] = (STAT_P[k] || 0) + 1; return true; } catch (e) { return false; } }
+// v21.49（開發者 12/12 選甲）：他問的題改用大事對話框演的（談抽成、想退休、挖角……九種），只算「大事」一次，把先前算的「他問你」退掉
+function statUnq(q){ try { if (q && q.stc) { delete q.stc; STAT_P.q = Math.max(0, (STAT_P.q || 0) - 1); } } catch (e) {} }
 function statLoad(){ if (STAT) return STAT; try { const o = JSON.parse(localStorage.getItem(STAT_KEY) || 'null'); if (o && o.v === 1 && Array.isArray(o.rows)) STAT = o; } catch (e) {} if (!STAT) STAT = { v:1, cols:STAT_COLS, rows:[] }; STAT.cols = STAT_COLS; return STAT; }
 function statFlush(){ try { localStorage.setItem(STAT_KEY, JSON.stringify(STAT)); } catch (e) { try { STAT.rows.splice(0, Math.ceil(STAT.rows.length / 2)); localStorage.setItem(STAT_KEY, JSON.stringify(STAT)); } catch (e2) {} } }
 // 這一週發生的事（照紀錄的分類數次數）；sim.js 的 ev() 會叫它
