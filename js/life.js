@@ -412,7 +412,7 @@ function heartHook(){   // 換掉「聊心事」：特殊情況（要坦白壞�
 heartHook();
 // v21.40（開發者 12/11「聊心事不用單獨一格，太刻意了，要在平常的聊天當中自然觸發」）：交情頁拿掉聊心事那格。
 //   淺的（第 1、2 層）：傳訊息（問他在幹嘛、叫他早點休息、鼓勵）時，他心裡正好有事就多說一句，用平常問問題的框回一句就結束；兩週內最多一次。
-//   深的（第 3～5 層）：約出去那晚（吃飯、喝一杯、散步），信任 50 以上、心情不差、離上次滿 2 個月，他自己開口才開對話框；一次最多往深一層（淺的要先說過）。
+//   深的（第 3～5 層）：約出去那晚（吃飯、喝一杯、散步），信任 50 以上、心情不差、離上次滿 2 週（v21.49 起，原本 2 個月），他自己開口才開對話框；一次最多往深一層（淺的要先說過）。
 //   原本按聊心事才會有的「坦白做了壞事」也搬到約出去那晚。記的是第幾週／第幾月，不存 performance.now。
 const HL_MSG_K = ['ask', 'rest', 'cheer'];
 const hlHot = h => S.day - (h.lastHurt ?? -99) <= 1 || h.stress > 50 || h.mood < 40 || (S.bigDay != null && S.day - S.bigDay <= 1);
@@ -430,8 +430,8 @@ QH.hlmsg = function(i, d){ const h = H(), T = (HL_T[d.L] || [])[d.ti]; if (!h ||
 function heartDate(h, k){
   if (offline || k === 'party' || S.q || $('hlbox') || (typeof DR !== 'undefined' && DR)) return;
   if ((h.vice || 0) >= 2 && h.trust >= 70 && !h.reform && !h.jailed) { startReform(h); TALKN++; try { say(pickS([`老闆……其實我最近一直在做不好的事。${{ debt:'我真的很缺錢', family:'家裡一直要錢', addict:'我戒不掉那個藥', betray:'我以為你不在乎我', burn:'我已經什麼都感覺不到了', astray:'我跟錯人了' }[h.cause] || ''}`, '我想重新開始，你會幫我嗎？'])); } finally { TALKN--; } return; }
-  const cap = hlCap(h), d = h.heartD || 0; if (cap < 3 || d < 2 || S.day - (h.heartDay ?? -99) < 2) return;
-  h.heartDay = h.talked.heart = S.day;
+  const cap = hlCap(h), d = h.heartD || 0; if (cap < 3 || d < 2 || dk() - (h.heartWk ?? -99) < 2) return;   // v21.49（開發者 12/12 選丙）：深的心裡話隔 2 週（原本 2 個月）
+  h.heartWk = dk(); h.talked.heart = S.day;
   heartOpen(h, { L:d < cap ? d + 1 : ri(3, cap), loc:k === 'walk' ? { n:'廣場', ic:'村子' } : { n:'酒館', ic:'酒窖' }, re:`${h.name}放慢了動作，好像有話想說` }); }
    // v21.02：一載入就換（原本只在月初換，重新整理後到下個月前都是舊的聊心事）
 
