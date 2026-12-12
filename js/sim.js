@@ -2492,7 +2492,7 @@ function randomEvent(fe){
 
 // ================= 經紀人的行動 =================
 const TALK = [
-  { k:'praise', n:'稱讚', f(){ const h = H(); const did = h.lastGood >= S.day - 1 || (h.earnToday || 0) > 0; adj('mood', 8 * (1 + dw(h, 'acceptance')) * (dk() - (h.lastPraiseW ?? -99) < 1 ? .4 : 1)); h.lastPraiseW = dk();   /* v21.49（開發者 12/12 選丙）：稱讚照週，同一週再稱讚效果打折（原本 3 個月內） */ adj('trust', did ? 3 : -1); wishHook('praise'); say(did ? L('praised') : L('praisedOdd')); } },
+  { k:'praise', n:'稱讚', f(){ const h = H(); const did = h.lastGood >= S.day - 1 || (h.earnToday || 0) > 0; adj('mood', 8 * (1 + dw(h, 'acceptance')) * (dk() - (h.lastPraiseW ?? -99) < 3 ? .4 : 1));   /* v21.49：傳訊息冷卻照週（一週一次）；連著三週內再稱讚效果打折，跟原本「每月一次、三個月內打折」同比例 */ h.lastPraiseW = dk();   /* v21.49（開發者 12/12 選丙）：稱讚照週，同一週再稱讚效果打折（原本 3 個月內） */ adj('trust', did ? 3 : -1); wishHook('praise'); say(did ? L('praised') : L('praisedOdd')); } },
   { k:'warn', n:'提醒小心', f(){ const h = H(); h.carefulNext = 1; adj('trust', S.day - h.lastHurt < 5 ? 3 : 0); say(h.trait === 'brave' ? '知道啦知道啦，囉嗦' : '嗯，我會小心'); } },
   { k:'cheer', n:'鼓勵', f(){ adj('stress', -8); adj('mood', 4); say(L('cheered')); } },
   { k:'scold', n:'責備', f(){ const h = H(), tm = TALK_TM; h.scolded = 2; h.scoldGood = tm === 'good' ? 1 : 0; if (tm !== 'good') h.angryDay = dk(); h.scoldN = (h.scoldN || 0) + 1; if (h.scoldN % 5 === 0) hexDrift(h, 'A', -2);   // v17.101：看時機
@@ -2536,6 +2536,7 @@ const TALK = [
         else { adj('mood', -2); say(pickS(['再待一晚就好，這裡的怪正多', '回去又要走半天……讓我再睡一晚', '我還撐得住啦'])); } return; }
       if (h.sta < 40 || h.stress > 60) { adj('stress', -6); adj('mood', 2); say(pickS(['……好，今天早點睡', '嗯，你也是', '被你發現我很累了'])); return; }
       adj('mood', -3); say(pickS(['我又不累……你好囉嗦', '知道啦知道啦', '現在才幾點啦'])); } },
+  { k:'supply', n:'送補給', cost:20, f(){} },   // v21.49（開發者 12/12，助理拿掉後送補給改成你自己做）：supSend
   { k:'gift', n:'送禮物', cost:150, more:1, f(){ const h = H(); S.gold -= 150;   // v21.18：禮物拿掉，一律付錢   // v19.7：倉庫有商店買的禮物就送那個
       if (h.goal === 'etf' || dw(h, 'saving')) { h.wallet += 150; adj('mood', 6); adj('trust', 2); say(pickS(['禮物？……不如直接給錢，我存起來', '謝謝！這個我可以拿去換錢嗎？'])); return; }
       adj('mood', 10 + (h.goal === 'seiko' ? 5 : 0)); adj('trust', 3); say(pickS(['哇！你怎麼知道我想要這個', '謝謝老闆！我會好好珍惜', '……突然送禮物，有點不好意思'])); } },
@@ -2560,11 +2561,12 @@ function talkTiming(h, k){
 }
 const TM_SAY = { good:['他眼睛都亮了', '他看起來特別開心', '這句話他好像真的聽進去了', '他笑得很真心'], bad:['他好像沒聽進去', '他愣了一下', '他回得有點敷衍', '他看起來不太是滋味'],
   scoldGood:['他低下頭，好像真的知道錯了'], scoldBad:['他一臉委屈'] };
-const TALK_CD = { praise:1, cheer:1, warn:2, scold:2, drink:3, meal:2, heart:2, train:3, gift:6, sorry:1, ask:1, rest:1 };
-const talkLeft = (h, k) => { const l = h.talked[k]; return l == null ? 0 : Math.max(0, TALK_CD[k] - (S.day - l)); };
+const TALK_CD = { supply:1, praise:1, cheer:1, warn:2, scold:2, drink:3, meal:2, heart:2, train:3, gift:6, sorry:1, ask:1, rest:1 };
+const talkLeft = (h, k) => { if (MSG_TALK.includes(k)) { const w = (h.talkW || {})[k]; return w == null ? 0 : Math.max(0, TALK_CD[k] - (dk() - w)); } const l = h.talked[k]; return l == null ? 0 : Math.max(0, TALK_CD[k] - (S.day - l)); };   // v21.49（開發者 12/12 選丙）：傳訊息的間隔照週，約出去照月
+const talkU = k => MSG_TALK.includes(k) ? '週' : '個月';
 const talkMul = (h, k) => 1 / (1 + ((h.talkLog || {})[k] || []).filter(d => S.day - d < 12).length * .35);
 // v17.22：開羅式互動選單（3×3 方格，寫清楚花費、冷卻、效果減弱）
-const TALK_PIX = { night:'月亮', sorry:'人情帳', ask:'問號', rest:'休息', praise:'口碑', warn:'驚嘆', cheer:'心情', scold:'打叉', drink:'酒窖', meal:'幫忙', heart:'說話', train:'訓練室', gift:'寶物' };   // v17.67：互動選單的像素圖示
+const TALK_PIX = { supply:'照顧', night:'月亮', sorry:'人情帳', ask:'問號', rest:'休息', praise:'口碑', warn:'驚嘆', cheer:'心情', scold:'打叉', drink:'酒窖', meal:'幫忙', heart:'說話', train:'訓練室', gift:'寶物' };   // v17.67：互動選單的像素圖示
 const TALK_IC = {
   praise:'<path d="M7 11v9H4v-9z"/><path d="M7 11l4-7c1.5 0 2.5 1 2 3l-1 3h6c1 0 2 1 1.7 2.2l-1.6 6.3c-.3 1-1 1.5-2 1.5H7"/>',
   warn:'<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/>',
@@ -2582,7 +2584,8 @@ function talkState(h, t){
   if (!msg && S.agOut) return { off:1, t:'你出門了' };   // v21.02（I2-互 ③）：你出門跑業務也能傳訊息，約出去不行
   if (t.k === 'sorry' && !(h.sorry && S.day - h.sorry.d <= 1)) return { off:1, t:'現在不用' };
   { const ds = dateState(h, t.k); if (ds) return ds; }
-  const l = talkLeft(h, t.k); if (l) return { off:1, t:`再 ${l} 個月`, cd:1 };
+  if (t.k === 'supply' && !supFar(h)) return { off:1, t:'他在附近' };
+  const l = talkLeft(h, t.k); if (l) return { off:1, t:`再 ${l} ${talkU(t.k)}`, cd:1 };
   if (t.cost && S.gold < t.cost) return { off:1, t:'錢不夠', red:1 };
   if (!msg && meetNo(h)) return { t:'他想改天', later:1 };   // v21.02：約出去，他太累或心情很差會說改天（不算用掉）
   if (msg && h.msgQ) return { off:1, t:'等他回' };
@@ -2606,7 +2609,7 @@ function openTalkMenu(pg){
   d.querySelectorAll('[data-hlf]').forEach(b => b.onclick = () => { closeTalkMenu(); openSheet('hero', 'state'); try { hfIn = { k:'heart', tab:sub.hero }; renderSheet(); } catch (e) {} });
   d.querySelectorAll('[data-pg]').forEach(b => b.onclick = () => openTalkMenu(+b.dataset.pg));
   d.querySelectorAll('[data-bi]').forEach(b => b.onclick = () => { const i = +b.dataset.bi, st = bondState(H(), BOND[i]); if (st.off) { toast(st.lock ? '還沒解鎖' : st.cd ? `${BOND[i].n}還要等 ${talkLeft(H(), BOND[i].k)} 個月` : st.t); return; } closeTalkMenu(); bondDo(i); });
-  d.querySelectorAll('[data-ti]').forEach(b => b.onclick = () => { const i = +b.dataset.ti, st = talkState(H(), TALK[i]); if (st.off) { toast(st.cd ? `${TALK[i].n}還要等 ${talkLeft(H(), TALK[i].k)} 個月` : st.t); return; } closeTalkMenu(); talk(i); });
+  d.querySelectorAll('[data-ti]').forEach(b => b.onclick = () => { const i = +b.dataset.ti, st = talkState(H(), TALK[i]); if (st.off) { toast(st.cd ? `${TALK[i].n}還要等 ${talkLeft(H(), TALK[i].k)} ${talkU(TALK[i].k)}` : TALK[i].k === 'supply' && !st.cd ? '他在近的地方，晚上就回來了；礦坑以後的遠地才需要送' : st.t); return; } closeTalkMenu(); talk(i); });
 }
 function closeTalkMenu(){ const m = $('tmenu'); if (m) m.remove(); }
 let talkFx = null, talkMore = false;
@@ -2642,10 +2645,17 @@ function dateCheck(h, hr){ const d = h.date; if (!d) return;
   if (offline) return;
   if (hr >= 22.3) { const z = S.lz; if (z && z.day === dk() && z.k === 'boss' && !z.done) { z.done = 1; dateSettle(h); } else dateCancel(h); } }
 function talkDeliver(h){ const q = h.msgQ; h.msgQ = null; const T0 = q && TALK.find(t => t.k === q.k); if (T0) talkFire(h, T0, 1); }
+// v21.49（開發者 12/12 選甲，草圖確認）：送補給——他在礦坑以後的遠地時，傳訊息頁第八格；20 金、一週一次；驛站馬車送藥水和便當，他晚上回據點拿到（心情 +5、體力 +10）
+const supFar = h => { const z = h.act === 'mission' && h.mission ? h.mission.z : h.zone; return z >= 3 && !['gone', 'private', 'dying', 'visit'].includes(h.act); };
+function supSend(h){ if (S.gold < 20) { toast('錢不夠'); return; } S.gold -= 20; finAdd('shop', -20); (h.talkW = h.talkW || {}).supply = dk(); h.supply = { w:dk() };
+  addMsg('me', '我請驛站送了藥水和便當過去，記得拿'); ev('good', '送補給', `驛站馬車出發了，${h.name}晚上回據點就拿得到（20 金）`); toast('驛站馬車出發了，晚上送到'); renderAll(); }
+function supTick(h){ const s = h.supply; if (!s) return; if (s.w === dk() && hourOf() < 18 && !offline) return; h.supply = null;
+  adj('mood', 5); adj('sta', 10); if (!offline) { TALKN++; try { say(pickS(['補給收到了！便當還是熱的', '是你送的吧？謝啦，剛好藥水快沒了', '……有人記得我在這裡，真好'])); } finally { TALKN--; } } ev('good', '送補給', `${h.name}拿到補給了（心情、體力回了一點）`); }
 function talk(i){
   const h = H(), T0 = TALK[i];
   { const ds = dateState(h, T0.k); if (ds) { toast(ds.tip); return; } }
-  if (talkLeft(h, T0.k) > 0) { toast(`${T0.n}還要等 ${talkLeft(h, T0.k)} 個月`); return; }
+  if (talkLeft(h, T0.k) > 0) { toast(`${T0.n}還要等 ${talkLeft(h, T0.k)} ${talkU(T0.k)}`); return; }
+  if (T0.k === 'supply') { if (!supFar(h)) { toast('他在近的地方，晚上就回來了；礦坑以後的遠地才需要送'); return; } supSend(h); return; }
   if (T0.cost && S.gold < T0.cost) { toast('錢不夠'); return; }
   if (['gone', 'private', 'dying', 'visit'].includes(h.act) || (h.act === 'mission' && (heroHidden(h) || !mKind(h.mission)))) { toast(`${pron(h)}現在不在`); return; }
   if (h.act === 'mission' && !mHome(h) && !MSG_TALK.includes(T0.k)) { toast(`${pron(h)}出門在外，只能傳訊息`); return; }   // v17.7
@@ -2654,7 +2664,7 @@ function talk(i){
   if (MSG_TALK.includes(T0.k) && h.msgQ) { toast(`${pron(h)}還沒回上一則訊息`); return; }
   if (!MSG_TALK.includes(T0.k) && meetNo(h)) { meetLater(h, T0.n); return; }
   if (DATE_K.includes(T0.k)) { dateMake(h, T0.k, 't', TALK_ME[T0.k]); return; }
-  h.talked[T0.k] = S.day;
+  h.talked[T0.k] = S.day; if (MSG_TALK.includes(T0.k)) (h.talkW = h.talkW || {})[T0.k] = dk();
   if (MSG_TALK.includes(T0.k) && h.fighting) { addMsg('me', TALK_ME[T0.k]); h.msgQ = { k:T0.k }; toast(`訊息傳出去了，${pron(h)}打完這一場才回`); renderAll(); return; }   // v21.02（I2-互 ③）：打怪中收到訊息，打完這一場才回
   talkFire(h, T0); }
 function talkFire(h, T0, late){ if (h.st && ['praise', 'cheer', 'drink'].includes(T0.k)) h.st.cared++;

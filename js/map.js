@@ -1846,7 +1846,7 @@ function vilStreet(){ if (VSTREET) return VSTREET; const c = document.createElem
 const TRIP_N = /跨國|出巡|使節|護送公主/;
 const SLOT = { endorse:[9, 11], meet:[13, 15], variety:[9, 11], arena:[9, 11], trial:[8, 18], smith:[10, 12], coach:[9, 11], charity:[13, 15],   // v18.8 開發者：表演類縮短成 2 小時（整段照樣放慢）
   banquet:[20, 24], patrol:[20, 26], guardWh:[21, 28], bouncer:[20, 25], graveWatch:[22, 28] };   // v21.17 夜班   // v17.92 開發者：巡邏 20 點到凌晨 2 點（hourOf 24 以後是隔天凌晨）   // 事務所任務的工作時段（v17.86 開發者指定）
-const MSG_TALK = ['praise', 'warn', 'cheer', 'scold', 'sorry', 'ask', 'rest', 'night'];   // v21.17：多一格「今晚加班」   // v21.02（I2-互）：日常＝傳訊息，他出門在外、你出門跑業務都能傳（聊心事改成約出去）
+const MSG_TALK = ['praise', 'warn', 'cheer', 'scold', 'sorry', 'ask', 'rest', 'supply', 'night'];   // v21.49：送補給放第八格（開發者 12/12 草圖）   // v21.17：多一格「今晚加班」   // v21.02（I2-互）：日常＝傳訊息，他出門在外、你出門跑業務都能傳（聊心事改成約出去）
 function mKind(o){
   if (!o) return null;
   if (o.ug) return 'night';   // v17.9：地下委託是夜班

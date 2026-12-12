@@ -413,7 +413,7 @@ function matView(h){ S.mat = S.mat || {}; const all = matOrder().filter(k => S.m
 function matCard(k){ const n = (S.mat || {})[k] || 0, st = mSet(k), sellN = Math.max(0, n - st.keep), req = (S.mreq || []).find(q => q.k === k && q.until > S.day);
   const set = (key, v) => { S.matSet = S.matSet || {}; S.matSet[k] = Object.assign(mSet(k), { [key]:v }); matCard(k); renderAll(); };
   openPop(`<div class="mcd"><span class="pb ns mci">${matImgTag(k, 64)}</span><div><b class="f16">有 ${fmt(n)} 個・${{ common:'常見', rare:'少見', gath:'採集', elite:'精英魔王', scroll:'卷軸', proc:'加工品' }[matKind(k)]}</b><div class="f14 mu">${matSrc(k)}</div></div></div>
-    <div class="pb ofc mtb"><div><span>賣價</span><b>一個 ${gIC(fmt(matPrice(k)))}</b></div><div><span>能做什麼</span><b>${matUse(k)}</b></div>${req ? `<div><span>委託要</span><b>${esc(req.who || req.w || '')}「交${matName(k)} ${req.n} 個」</b></div>` : ''}</div>
+    <div class="pb ofc mtb"><div><span>賣價</span><b>一個 ${gIC(fmt(Math.round(matPrice(k) * scaleK())))}</b></div><div><span>能做什麼</span><b>${matUse(k)}</b></div>${req ? `<div><span>委託要</span><b>${esc(req.who || req.w || '')}「交${matName(k)} ${req.n} 個」</b></div>` : ''}</div>
     <div class="pb ofc mtb"><div><span>可以賣</span><button class="pb tg${st.sell ? ' g' : ''}" id="mcSell">${st.sell ? '開' : '關'}</button></div><div><span>能拿去交委託</span><button class="pb tg${st.give ? ' g' : ''}" id="mcGive">${st.give ? '開' : '關'}</button></div>
       <div><span>至少留幾個（不賣、不加工）</span><span class="mkp"><button class="pb" id="mcK0">－</button><b>${st.keep}</b><button class="pb" id="mcK1">＋</button></span></div></div>
     <div class="mcb"><button class="pb au" id="mcNow" ${sellN ? '' : 'disabled'}>現在賣 ${sellN} 個</button><button class="pb" id="mcNo">先不要</button></div>`, matName(k), '照顧', true);

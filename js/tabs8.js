@@ -60,9 +60,9 @@ function closedView(){ const L = (S.qDone || []).filter(x => x.bz).slice().rever
 // ---------- 商店 › 賣東西 ----------
 function sellView(){ const M = S.mat || {}, ks = Object.keys(M).filter(k => M[k] > 0).sort((a, b) => matPrice(b) * M[b] - matPrice(a) * M[a]);
   if (!ks.length) return t8Empty('倉庫裡沒有素材可以賣');
-  const can = k => Math.max(0, (M[k] || 0) - mSet(k).keep), tot = ks.reduce((a, k) => a + can(k) * matPrice(k), 0);
+  const can = k => Math.max(0, (M[k] || 0) - mSet(k).keep), sp = k => Math.round(matPrice(k) * scaleK()), tot = ks.reduce((a, k) => a + can(k) * sp(k), 0);   /* v21.49：顯示的價錢也算商會的金秤 */
   return `<div class="pb ofc t8s"><span><small>全部能賣</small><b class="f22">${gIC(tot, 2)}</b></span><button class="pb au" data-sl8="*" ${tot ? '' : 'disabled'}>全部賣掉</button></div>`
-    + (([P, bar]) => P.map(k => { const n = can(k); return `<div class="pb ns ofc t8r">${matImgTag(k, 36)}<div class="t8m"><b class="f16">${matName(k)}</b><small class="f14 mu">有 ${fmt(M[k])}${mSet(k).keep ? `・留 ${mSet(k).keep}` : ''}・一個 ${gIC(matPrice(k))}</small></div><button class="pb" data-sl8="${k}" ${n ? '' : 'disabled'}>賣 ${n}<small>${gIC(n * matPrice(k))}</small></button></div>`; }).join('') + bar)(pager('sell', ks, 5))
+    + (([P, bar]) => P.map(k => { const n = can(k); return `<div class="pb ns ofc t8r">${matImgTag(k, 36)}<div class="t8m"><b class="f16">${matName(k)}</b><small class="f14 mu">有 ${fmt(M[k])}${mSet(k).keep ? `・留 ${mSet(k).keep}` : ''}・一個 ${gIC(sp(k))}</small></div><button class="pb" data-sl8="${k}" ${n ? '' : 'disabled'}>賣 ${n}<small>${gIC(n * sp(k))}</small></button></div>`; }).join('') + bar)(pager('sell', ks, 5))
     + `<div class="f14 mu bzc">「留幾個」在倉庫 › 素材點那一格設定</div>`; }
 function sell8(k){ const M = S.mat || {}, ks = k === '*' ? Object.keys(M) : [k]; let g = 0, n = 0;
   ks.forEach(x => { const m = Math.max(0, (M[x] || 0) - mSet(x).keep); if (!m) return; M[x] -= m; if (!(M[x] > 0)) delete M[x]; g += matPrice(x) * m; n += m; });

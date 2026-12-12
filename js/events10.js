@@ -240,7 +240,7 @@ function ev10After(h, o, win){
 function ev10Tick(){ if (!S || !H()) return;
   if (S.poach && S.pchWk !== dk() && !['dead', 'retired', 'left', 'dying'].includes(H().act)) { S.pchWk = dk(); try { poachTick(H()); } catch (e) { console.error(e); } }   // v21.49（開發者 12/12 選甲）：挖角的等待照週算，每週看一次
   if (S.e10Day === S.day) return; S.e10Day = S.day; const h = H(); if (['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
-  try { poachTick(h); } catch (e) { console.error(e); } try { elderTick(h); exHeroLetter(); } catch (e) { console.error(e); }
+  if (S.pchWk !== dk()) try { poachTick(h); } catch (e) { console.error(e); }   /* v21.49：這週已經看過挖角就不再看（檢查員：同一下看兩次） */ try { elderTick(h); exHeroLetter(); } catch (e) { console.error(e); }
   if (S.defPend && S.day > S.defPend.until) { S.defPend = null; S.queue = S.queue.filter(x => !x.defW); defenseRun(h); }
   if (S.tour && S.tour.delayed && !S.agOut && !offline && !S.q) { S.tour.delayed = 0; S.tour.wait = 1; ask('tStrat', '武鬥大會就要開始了……你覺得我該怎麼打？', ['穩穩打，別受傷', '全力以赴', '不惜代價，拿下冠軍'], {}, 1); }
   if (S.tourRep && !offline && !S.agOut && !$('mission').classList.contains('on')) { const r = S.tourRep; S.tourRep = null; if (r.my && r.my.length && typeof tourReplay === 'function') tourReplay(r); else tourPop(r.y, r.log, r.place, r.champ, r.fame); } }
