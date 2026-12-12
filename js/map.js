@@ -598,7 +598,7 @@ function drawVillage(now){
   // v19.3：左端的河、橋、小山拿掉（三層村子的左邊是菜園和墓園）
   // 村民：各自在工作的地方附近，偶爾去別棟；晚上去酒館
   const WORK = { pupil:'arena', tavern:'tavern', smith:'smith', guild:'guild', priest:'temple', mayor:'mayor', reporter:'stage', fan:'office', merc:'guild', elder:'temple' };
-  const ppl = S.npcs.filter(n => n.alive && !n.dark && !['rival', 'rival2'].includes(n.role) && !((n.sick || 0) > dk()));
+  const ppl = S.npcs.filter(n => n.role === 'pupil' && n.alive).concat(S.npcs.filter(n => n.role !== 'pupil')).filter(n => n.alive && !n.dark && !['rival', 'rival2'].includes(n.role) && !((n.sick || 0) > dk()));
   // v18.22（11/30 21:07 開發者選 A）：村民走路回家、早上從家裡走出來（原本 20:00、24:00 瞬間消失，6:00 同時冒出來）
   //   早上 6:00～7:00 一個一個出門；19:00～20:00 陸續走回家門口、進門才不見；晚上去酒館的人（酒館老闆、交情 60 以上，最多 4 個）23:24 起散場回家
   const hrV = hourOf(), all16 = ppl.slice(0, 16), tavSet = all16.filter(n => n.role === 'tavern' || n.aff >= 60).slice(0, 4).map(n => n.id), HOUSES = VSLOTS.filter(b => b.k === 'house');

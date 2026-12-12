@@ -629,6 +629,8 @@ function relWord(n){
   if (n.gone === 'moved') return '搬走了';
   if (n.gone === 'hero') return '成了你旗下的勇者';
   if (n.gone === 'retired') return '退休了';
+  if (n.gone === 'away') return '離開村子去闖蕩了';
+  if (n.gone === 'left') return '跟著師父離開了';
   if (!n.alive) return '已故';
   if (n.dark) return n.aff >= 50 ? '很談得來（？）' : '來路不明';
   if (n.role === 'rival') return '對手';
@@ -2564,7 +2566,7 @@ const TM_SAY = { good:['他眼睛都亮了', '他看起來特別開心', '這句
 const TALK_CD = { supply:1, praise:1, cheer:1, warn:2, scold:2, drink:3, meal:2, heart:2, train:3, gift:6, sorry:1, ask:1, rest:1 };
 const talkLeft = (h, k) => { if (MSG_TALK.includes(k)) { const w = (h.talkW || {})[k]; return w == null ? 0 : Math.max(0, TALK_CD[k] - (dk() - w)); } const l = h.talked[k]; return l == null ? 0 : Math.max(0, TALK_CD[k] - (S.day - l)); };   // v21.49（開發者 12/12 選丙）：傳訊息的間隔照週，約出去照月
 const talkU = k => MSG_TALK.includes(k) ? '週' : '個月';
-const talkMul = (h, k) => 1 / (1 + ((h.talkLog || {})[k] || []).filter(d => S.day - d < 12).length * .35);
+const talkMul = (h, k) => { const W = MSG_TALK.includes(k), now = W ? dk() : S.day; return 1 / (1 + (((W ? h.talkLogW : h.talkLog) || {})[k] || []).filter(d => now - d < 12).length * .35); };   // v21.49：傳訊息照週（12 週內用幾次），約出去照月
 // v17.22：開羅式互動選單（3×3 方格，寫清楚花費、冷卻、效果減弱）
 const TALK_PIX = { supply:'照顧', night:'月亮', sorry:'人情帳', ask:'問號', rest:'休息', praise:'口碑', warn:'驚嘆', cheer:'心情', scold:'打叉', drink:'酒窖', meal:'幫忙', heart:'說話', train:'訓練室', gift:'寶物' };   // v17.67：互動選單的像素圖示
 const TALK_IC = {
@@ -2584,6 +2586,7 @@ function talkState(h, t){
   if (!msg && S.agOut) return { off:1, t:'你出門了' };   // v21.02（I2-互 ③）：你出門跑業務也能傳訊息，約出去不行
   if (t.k === 'sorry' && !(h.sorry && S.day - h.sorry.d <= 1)) return { off:1, t:'現在不用' };
   { const ds = dateState(h, t.k); if (ds) return ds; }
+  if (t.k === 'supply' && h.supply) return { off:1, t:'在路上' };
   if (t.k === 'supply' && !supFar(h)) return { off:1, t:'他在附近' };
   const l = talkLeft(h, t.k); if (l) return { off:1, t:`再 ${l} ${talkU(t.k)}`, cd:1 };
   if (t.cost && S.gold < t.cost) return { off:1, t:'錢不夠', red:1 };
@@ -2609,7 +2612,7 @@ function openTalkMenu(pg){
   d.querySelectorAll('[data-hlf]').forEach(b => b.onclick = () => { closeTalkMenu(); openSheet('hero', 'state'); try { hfIn = { k:'heart', tab:sub.hero }; renderSheet(); } catch (e) {} });
   d.querySelectorAll('[data-pg]').forEach(b => b.onclick = () => openTalkMenu(+b.dataset.pg));
   d.querySelectorAll('[data-bi]').forEach(b => b.onclick = () => { const i = +b.dataset.bi, st = bondState(H(), BOND[i]); if (st.off) { toast(st.lock ? '還沒解鎖' : st.cd ? `${BOND[i].n}還要等 ${talkLeft(H(), BOND[i].k)} 個月` : st.t); return; } closeTalkMenu(); bondDo(i); });
-  d.querySelectorAll('[data-ti]').forEach(b => b.onclick = () => { const i = +b.dataset.ti, st = talkState(H(), TALK[i]); if (st.off) { toast(st.cd ? `${TALK[i].n}還要等 ${talkLeft(H(), TALK[i].k)} ${talkU(TALK[i].k)}` : TALK[i].k === 'supply' && !st.cd ? '他在近的地方，晚上就回來了；礦坑以後的遠地才需要送' : st.t); return; } closeTalkMenu(); talk(i); });
+  d.querySelectorAll('[data-ti]').forEach(b => b.onclick = () => { const i = +b.dataset.ti, st = talkState(H(), TALK[i]); if (st.off) { toast(st.cd ? `${TALK[i].n}還要等 ${talkLeft(H(), TALK[i].k)} ${talkU(TALK[i].k)}` : TALK[i].k === 'supply' && st.t === '他在附近' ? '他在近的地方，晚上就回來了；礦坑以後的遠地才需要送' : TALK[i].k === 'supply' && st.t === '在路上' ? '補給已經在路上了' : st.t); return; } closeTalkMenu(); talk(i); });
 }
 function closeTalkMenu(){ const m = $('tmenu'); if (m) m.remove(); }
 let talkFx = null, talkMore = false;
@@ -2647,10 +2650,12 @@ function dateCheck(h, hr){ const d = h.date; if (!d) return;
 function talkDeliver(h){ const q = h.msgQ; h.msgQ = null; const T0 = q && TALK.find(t => t.k === q.k); if (T0) talkFire(h, T0, 1); }
 // v21.49（開發者 12/12 選甲，草圖確認）：送補給——他在礦坑以後的遠地時，傳訊息頁第八格；20 金、一週一次；驛站馬車送藥水和便當，他晚上回據點拿到（心情 +5、體力 +10）
 const supFar = h => { const z = h.act === 'mission' && h.mission ? h.mission.z : h.zone; return z >= 3 && !['gone', 'private', 'dying', 'visit'].includes(h.act); };
-function supSend(h){ if (S.gold < 20) { toast('錢不夠'); return; } S.gold -= 20; finAdd('shop', -20); (h.talkW = h.talkW || {}).supply = dk(); h.supply = { w:dk() };
-  addMsg('me', '我請驛站送了藥水和便當過去，記得拿'); ev('good', '送補給', `驛站馬車出發了，${h.name}晚上回據點就拿得到（20 金）`); toast('驛站馬車出發了，晚上送到'); renderAll(); }
-function supTick(h){ const s = h.supply; if (!s) return; if (s.w === dk() && hourOf() < 18 && !offline) return; h.supply = null;
-  adj('mood', 5); adj('sta', 10); if (!offline) { TALKN++; try { say(pickS(['補給收到了！便當還是熱的', '是你送的吧？謝啦，剛好藥水快沒了', '……有人記得我在這裡，真好'])); } finally { TALKN--; } } ev('good', '送補給', `${h.name}拿到補給了（心情、體力回了一點）`); }
+function supSend(h){ if (S.gold < 20) { toast('錢不夠'); return; } S.gold -= 20; finAdd('shop', -20); (h.talkW = h.talkW || {}).supply = dk(); const late = hourOf() >= 15; h.supply = { w:dk() + (late ? 1 : 0) };
+  addMsg('me', '我請驛站送了便當和補給品過去，記得拿'); ev('good', '送補給', `驛站馬車出發了，${h.name}${late ? '明天' : ''}晚上回據點就拿得到（20 金）`); toast(late ? '驛站馬車出發了，明天晚上送到' : '驛站馬車出發了，晚上送到'); renderAll(); }
+function supTick(h){ const s = h.supply; if (!s) return; if (!offline && (dk() < s.w || (dk() === s.w && hourOf() < 18))) return; h.supply = null;
+  if (!supFar(h) || h.jailed || ['bed', 'gone', 'private', 'visit', 'dying', 'dead', 'left', 'retired'].includes(h.act)) { S.gold += 20; finAdd('shop', 20); if (h.talkW) delete h.talkW.supply; ev('', '送補給', `補給送到時${h.name}不在據點，驛站把 20 金退回來了`); return; }   // 去不成就說一聲、錢和冷卻還回去
+  adj('mood', 5); adj('sta', 10); const zz = typeof isAsleep === 'function' && isAsleep();
+  if (!offline && !zz) { TALKN++; try { say(pickS(['補給收到了！便當還是熱的', '是你送的吧？謝啦，剛好肚子餓了', '……有人記得我在這裡，真好'])); } finally { TALKN--; } } ev('good', '送補給', `${h.name}${zz ? '醒來時看到' : '拿到'}補給了（心情、體力回了一點）`); }
 function talk(i){
   const h = H(), T0 = TALK[i];
   { const ds = dateState(h, T0.k); if (ds) { toast(ds.tip); return; } }
@@ -2683,7 +2688,8 @@ function talkResult(h, k, b, bm, tmul, tm){
   const mul = bm * tmul, T0 = { k };
   // 同一種互動用太多次，效果會變差（只打折好處）；時機對、錯也只放大／打折好處
   [['mood', 1], ['trust', 1], ['stress', -1]].forEach(([k, good]) => { const d = h[k] - b[k]; if (d * good > 0 && mul !== 1) h[k] = clamp(b[k] + d * mul, 0, 100); });
-  h.talkLog = h.talkLog || {}; (h.talkLog[T0.k] = (h.talkLog[T0.k] || []).filter(d => S.day - d < 12)).push(S.day);
+  if (MSG_TALK.includes(T0.k)) { h.talkLogW = h.talkLogW || {}; (h.talkLogW[T0.k] = (h.talkLogW[T0.k] || []).filter(d => dk() - d < 12)).push(dk()); }
+  else { h.talkLog = h.talkLog || {}; (h.talkLog[T0.k] = (h.talkLog[T0.k] || []).filter(d => S.day - d < 12)).push(S.day); }
   const it = [], dm = Math.round(h.mood - b.mood), dt = Math.round(h.trust - b.trust), ds = Math.round(h.stress - b.stress);
   if (dm) it.push({ t:`心情 ${dm > 0 ? '+' : ''}${dm}`, c:dm > 0 ? '#8fe0b0' : '#ff9a9a' });
   if (dt) it.push({ t:`信任 ${dt > 0 ? '+' : ''}${dt}`, c:dt > 0 ? '#8fd0ff' : '#ff9a9a' });
@@ -2811,7 +2817,8 @@ function nextGen(i){
   const n = S.cands[i], old = H(); n.rel = (n.tag || '').replace(/（.*）/g, ''); delete n.tag;
   if (old.child && kidAge(old.child) < DEBUT_AGE) (S.wards = S.wards || []).push({ name:old.child.name, sex:old.child.sex, born:old.child.born != null ? old.child.born : S.day, parent:old.name });   // v21.49：還太小的孩子留在村子裡長大
   if (n.ward) S.wards = (S.wards || []).filter(w => w.name !== n.ward);
-  if (typeof pupilAfter === 'function') pupilAfter(n, old);   // v21.49：沒選上的徒弟離開村莊
+  if (typeof pupilAfter === 'function') pupilAfter(n, old);
+  if (old.supply) { old.supply = null; S.gold += 20; finAdd('shop', 20); }   // 送補給還在路上就換代：錢退回來   // v21.49：沒選上的徒弟離開村莊
   if ((n.master || n.kid) && old.horse && !n.horse) n.horse = old.horse;   // v17.102：馬傳給徒弟、孩子
   S.hero = n; if (S.vault && S.vault.belt) n.trust = clamp((n.trust || 50) + 5 * S.vault.belt.lv, 0, 100);   /* v19.9：老舊的冠軍腰帶 */ S.gen = n.gen; { const P = S.cellPrev || {}; Object.entries(S.cellOpen || {}).forEach(([z, c]) => { P[z] = Math.max(P[z] || 0, c); }); S.cellPrev = P; S.cellK = {}; S.cellNew = {}; }   /* v21.49（開發者 12/12「路歸事務所」）：前代走過的地區誰接班都不用重新開路（原本 v20.39 每一層要新勇者重新打） */
   if (n.exRival != null && S.rivals && S.rivals[n.exRival]) S.rivals[n.exRival].hostile = (S.rivals[n.exRival].hostile || 0) + 1; if (n.excon && typeof repAdd === 'function') repAdd(-3, '簽了有前科的人'); delete n.pro; delete n.con; S.cands = null; S.q = null; S.qq = []; S.queue = [];   /* v17.82：換新勇者時，排程上的任務全部取消 */ S.plan = 0; S.cut = 30; S.paused = false;

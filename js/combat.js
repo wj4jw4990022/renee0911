@@ -684,6 +684,7 @@ function mStep(){
   scFx();
   if (L.mhp <= 0) { L.mhp = 1; }   // 盾擊把牠打到見底：下一回合再收掉
   if (h.hp <= 0) { h.hp = 0; lvEnd(o, false, { nd:1 }); return; }
+  if (h.grdSv && !(h.grdN > 0) && h.hp >= .25) h.grdSv = 0;   /* 救回來之後血回上來了，那一次就算過了（兩套算法一樣） */
   if (!(h.grdN > 0) && h.hp < rtLine(h, { boss:cur.boss, mine:1, big:cur.boss || cur.el })) {   // v19.0：任務也照個性（D4）；v21.49：神聖守護的免傷還在，先不撤
  const inj = grdInj(h, injByHp(h.hp)); lvEnd(o, false, { why:'hp', light:inj === 'light' ? 1 : 0, heavy:inj === 'heavy' ? 1 : 0 }); /* v18.37：撤退時看剩多少血 */ if (chance(.6)) say(pickS(['撐不住了，先撤！', '……這樣下去會死，我先退'])); }   // 撤退
 }
