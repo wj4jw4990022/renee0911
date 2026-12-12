@@ -139,13 +139,13 @@ const monOf = (z, m) => { const row = MON2[z] || MON2[0], i = typeof monIdx === 
 const SKILL = {
   warrior:[['重擊', '每 8 次交手，那一下 ×2']], archer:[['二連射', '每 8 次交手多射 2 下']], mage:[['火球', '每 8 次交手先放一發 ×1.5']], thief:[['偷襲', '有魔力時偶爾出手，那一下必定爆擊'], ['偷竊', '打倒怪三成機率多拿半份金幣'], ['眼尖', '撿到寶箱的機率 ×1.5']],
   sword:[['怒氣', '血少於一半時攻擊 +30%'], ['旋風斬', '每 6 次交手多揮 2 下'], ['無雙', '旋風斬必定爆擊']],
-  knight:[['鐵壁', '每 10 次交手，之後 4 次格擋 +40%'], ['聖光護體', '每次交手回 0.75% 血'], ['神聖守護', '一天一次，致命傷剩 1 血']],
+  knight:[['鐵壁', '每 10 次交手，之後 4 次格擋 +40%'], ['聖光護體', '每次交手回 0.75% 血'], ['神聖守護', '一個月一次，致命傷剩 1 血，接下來 3 次被打不扣血']],
   lancer:[['突刺', '先出手那一下傷害 ×1.5'], ['龍之咆哮', '每 10 次交手，之後 4 次怪不能回擊'], ['犧牲', '每 10 次交手扣 10% 血，這次傷害 ×2.5']],
   hunter:[['箭雨', '每 8 次交手多射 2 下'], ['鷹眼', '連擊 +20%'], ['暴風箭雨', '箭雨變成 4 下']],
   xbow:[['瞄準', '每 8 次交手，那一下必定爆擊'], ['穿甲箭', '無視怪物防禦，爆擊 +10%'], ['致命一箭', '瞄準的那一下 ×4']],
   fire:[['毒霧', '打中後怪物中毒，每次交手扣 1.25% 血'], ['爆炎', '每 2 次交手先放一發小爆炎 ×0.8'], ['隕石', '小爆炎變成 ×1.6']],
   ice:[['冰凍', '每 8 次交手，之後 2 次怪不能回擊'], ['連鎖閃電', '打倒後多的傷害傳給下一隻'], ['暴風雪', '冰凍變成 4 次']],
-  priest:[['治癒', '血少於一半時回 25%，一天 2 次'], ['淨化', '每 8 次交手，之後 2 次必中＋解毒'], ['復活', '一個月一次，瀕死時自己站起來（剩 30%）']],
+  priest:[['治癒', '血少於一半時回 25%，每週 2 次'], ['淨化', '每 8 次交手，之後 2 次必中＋解毒'], ['復活', '一個月一次，瀕死時自己站起來（剩 30%）']],
   assassin:[['影分身', '每 10 次交手，之後 4 次攻速 +50%'], ['背刺', '每 4 次交手，那一下必定爆擊'], ['三連飛鏢', '傷害 ×1.25']],
   rogue:[['煙霧彈', '每 10 次交手，之後 4 次閃避 +40%'], ['神偷', '打倒怪三成機率再多拿半份金幣'], ['金錢鏢', '每 6 次交手花 20 金丟一發 ×3']],
 };
@@ -215,7 +215,7 @@ function step2(){
   h.flash = 1; h.rnd = (h.rnd || 0) + 1; C2_ROUNDS++;
   const fx = { t:performance.now(), tg:m, kill:0, hurt:0, hp0:h.hp, hits:[], took:[], heal:0, seg:[{ x:m.x, y:m.y, m, mhp0:m.mhp / m.mmax, mmax:m.mmax, from:0 }], skill:null }; if (!offline) HFX = fx;
   // ---- 技能狀態 ----
-  if (h.skDay !== dk()) { h.skDay = dk(); h.sk = { heal:2, guard:1, blk:0, spd:0, eva:0, nc:0 }; if (h.mpv == null) h.mpv = maxMp(h); }   // v18.44：魔力不再每天補滿
+  if (h.skDay !== dk()) { h.skDay = dk(); h.grdN = 0; h.sk = { heal:2, guard:1, blk:0, spd:0, eva:0, nc:0 }; if (h.mpv == null) h.mpv = maxMp(h); }   // v18.44：魔力不再每天補滿
   // v18.12（00:18 開發者選 2）：一次交手只揮 1 下、交手次數加倍（STEP 減半）；「每 N 次交手」的技能、持續幾次的效果、每次交手的百分比都換算成原本的頻率，怪物隔一次交手才出手
   const st = h.sk, br = s.br, j = s.job, L15 = j >= 1, L30 = j >= 2, L45 = j >= 3, n = h.rnd, cd = N => n % (2 * N) === 2 * N - 1, cd2 = cd(2), cd3 = cd(3), cd4 = cd(4), cd5 = cd(5), asp = 1 + Math.min(90, s.aspd + (st && st.spd > 0 ? 50 : 0)) / 100;
   // v18.14：攻速＝出手間隔變短（main.js 照 h.aspdC 縮短 STEP）；怪物照時間出手（每 2 個基本間隔一次），不跟著勇者變快
@@ -305,6 +305,7 @@ function step2(){
     o.atkT = fx.t;   // 畫面：這隻這回合出手
     for (let i = 0; i < MO.sp; i++) {
       if (chance((s.eva + (st.eva > 0 ? 40 : 0)) / 100)) { fx.took.push({ eva:1 }); continue; }
+      if (h.grdN > 0) { h.grdN--; fx.took.push({ imm:1 }); continue; }   /* v21.49：神聖守護的 3 次免傷 */
       let d = MO.atk / TEMPO * rand(.8, 1.2) * (MO.sp === 2 ? .6 : 1) * HUNT_HURT; const mcr = monCrit(MO); if (mcr) d *= MON_CRD;
       if (MO.fx === 'rage' && o.mhp < o.mmax / 2) d *= 1.3;
       d *= 1 - s.df / 100 * (MO.fx === 'dark' ? .5 : 1);
@@ -326,8 +327,8 @@ function step2(){
   if (br === 'knight' && L30) h.hp = Math.min(1, h.hp + .015 / asp / TEMPO);   // 聖光護體
   if (br === 'priest' && h.hp < .5 && st.heal > 0 && use('治癒')) { st.heal--; fx.heal = Math.round(.25 * s.hp); h.hp = Math.min(1, h.hp + .25); }
   if (h.hp < potLine(h) && potTot(h) > 0) { drinkHp(h); fx.pot = 1; }   // v19.0：照個性的撤退線再多一成時喝（D4）
-  if (h.hp <= 0 && br === 'knight' && L45 && st.guard > 0) { st.guard = 0; h.hp = .01; sk('神聖守護'); }
-  if (h.hp <= 0 && br === 'priest' && L45 && h.revDay !== dk()) { h.revDay = dk(); h.hp = .3; sk('復活'); }
+  if (h.hp <= 0 && br === 'knight' && L45 && h.grdMo !== S.day) { h.grdMo = S.day; h.grdN = 3; h.hp = .01; sk('神聖守護'); }   // v21.49（開發者 12/12）：一個月一次，救回來之後 3 次被打不扣血
+  if (h.hp <= 0 && br === 'priest' && L45 && h.revMo !== S.day) { h.revMo = S.day; h.hp = .3; sk('復活'); }   // v21.49（開發者 12/12）：復活一個月一次
   if (h.hp <= 0) { h.hp = 0; nearDeath(`在${Z.n}被${M.nm}圍攻`, h.zone); return; }
   if (chance(.001 / TEMPO)) { injure('light', pick([`在${Z.n}踩空扭到腳`, `在${Z.n}的亂石堆摔了一跤`])); return; }
   const retreat = h.ambHold && h.target && h.target.amb ? .12 : rtLine(h) + (h.carefulNext ? .1 : 0);   // v21.23：硬撐的個性被偷襲時撐到剩一成多（再被打一下可能重傷、倒下）
@@ -382,7 +383,8 @@ function drawHuntFx(now){
   // 被打的數字、閃避、格擋
   fx.took.forEach((x, j) => { const a0 = age - fxTook(fx) - j * HIT_GAP; if (a0 < 0 || a0 > HIT_LIFE) return;
     const k = a0 / HIT_LIFE, a = fade(k), X = hx + [0, 26, -26, 13, -13][j % 5], Y = hy - 21 * z - (fx.skill && age < 1100 ? 22 : 0) - (j % 2) * 8 - k * RISE;   // v18.4：被打的扣血顯示在勇者頭上
-    if (x.eva) dmgText('閃！', X, Y, '#f4f0e6', 20, a);
+    if (x.imm) dmgText('免傷！', X, Y, '#ffe08a', 20, a);
+    else if (x.eva) dmgText('閃！', X, Y, '#f4f0e6', 20, a);
     else if (x.blk) { dmgText('擋！', X - 6, Y, '#a8d8ff', 20, a); dmgText('-' + x.d, X + 22, Y + 2, '#a8d8ff', 14, a); }
     else if (x.crit) critText('-' + x.d, X, Y - 2, 30, a);   // v18.37：怪物爆擊（和勇者爆擊同樣黃字紅框）
     else dmgText('-' + x.d, X, Y, '#ff6b5a', 24, a); });
@@ -445,7 +447,7 @@ function statPanel(h){
 // ---------- 任務、精英怪、魔王：真的打一遍（不畫畫面，算結果；畫面照結果演） ----------
 // foes：怪物陣列 { hp, atk, df, ev, sp, ud, fx, boss }；回傳 { cleared, hp, light, heavy, nd, rt, pots }
 function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
-  const br = s.br, j = s.job, L15 = j >= 1, L30 = j >= 2, L45 = j >= 3, st = { blk:0, spd:0, eva:0, nc:0, pure:0, heal:2, guard:1, rev:1 };
+  const br = s.br, j = s.job, L15 = j >= 1, L30 = j >= 2, L45 = j >= 3, st = { blk:0, spd:0, eva:0, nc:0, pure:0, heal:2, guard:h.grdMo !== S.day ? 1 : 0, rev:h.revMo !== S.day ? 1 : 0, imm:0 };   // v21.49：神聖守護、復活一個月一次（跟畫面上打的共用）；估成功率時（FS_DRY）不會真的用掉
   rounds *= 2 * TEMPO; s = tempoS(s);   // v18.12：一次交手揮 1 下、交手次數加倍（呼叫的地方照舊寫一天 13）；v18.40 再 ×TEMPO、傷害 ÷TEMPO
   let hp = hp0, cur = null, mhp = 0, first = true, frozen = 0, poison = [], poi = false, carry = 0, inj = null, nd = 0, rt = 0, fi = 0, kills = 0, gold = 0;
   const next = () => { cur = foes[fi++] || null; if (cur) { mhp = cur.hp; first = true; poi = false; } };
@@ -488,6 +490,7 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
     const sideTurn = atkTurn && !cur.boss && !o.noMob && foes[fi] && foes[fi].hp > 0 && aN % 2 === 1;   // 輪流：怪物出手的回合裡，隔一次換排在後面那隻打（怪物隔一次交手才出手）
     for (let i = 0, nn = skip || sideTurn ? 0 : cur.sp; i < nn; i++) {
       if (Math.random() < (s.eva + (st.eva ? 40 : 0)) / 100) continue;
+      if (st.imm > 0) { st.imm--; continue; }
       let d = cur.atk / TEMPO * rand(.8, 1.2) * (cur.sp === 2 ? .6 : 1) * (charge ? 2.5 : 1) * (cur.rage && mhp < cur.hp * .3 ? 1.5 : 1);
       if (monCrit(cur)) d *= MON_CRD; if (cur.fx === 'rage' && mhp < cur.hp / 2) d *= 1.3;
       d *= 1 - s.df / 100 * (cur.fx === 'dark' ? .5 : 1);
@@ -498,6 +501,7 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
     }
     const side = !cur.boss && !o.noMob ? foes[fi] : null;   // v18.3：排在後面那隻也一起上來打
     if (sideTurn && side && !inj && side.hp > 0) for (let i = 0; i < side.sp; i++) { if (Math.random() < (s.eva + (st.eva ? 40 : 0)) / 100) continue;
+      if (st.imm > 0) { st.imm--; continue; }
       let d = side.atk / TEMPO * rand(.8, 1.2) * (side.sp === 2 ? .6 : 1) * (monCrit(side) ? MON_CRD : 1) * (1 - s.df / 100 * (side.fx === 'dark' ? .5 : 1));
       if (Math.random() < (s.blk + (st.blk ? 40 : 0)) / 100) d *= br === 'knight' ? .2 : .3;
       hp -= d / s.hp; }
@@ -506,7 +510,7 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
     if (br === 'priest') hp = Math.min(1, hp + .01 / aspNow / TEMPO); if (br === 'knight' && L30) hp = Math.min(1, hp + .015 / aspNow / TEMPO);
     if (br === 'priest' && hp < .5 && st.heal) { st.heal--; hp = Math.min(1, hp + .25); }
     if (inj) break;
-    if (hp <= 0) { if (br === 'knight' && L45 && st.guard) { st.guard = 0; hp = .01; } else if (br === 'priest' && L45 && st.rev) { st.rev = 0; hp = .3; } else { nd = 1; break; } }
+    if (hp <= 0) { if (br === 'knight' && L45 && st.guard) { st.guard = 0; st.imm = 3; hp = .01; if (!FS_DRY) h.grdMo = S.day; } else if (br === 'priest' && L45 && st.rev) { st.rev = 0; hp = .3; if (!FS_DRY) h.revMo = S.day; } else { nd = 1; break; } }
     if (hp < rtl + .1 && pots) { pots--; hp = Math.min(1, hp + .4); }   // v19.0：撤退線再多一成時喝
     if (hp < rtl) { rt = 1; inj = injByHp(hp); break; }   // v18.37：撤退時看剩多少血決定輕傷、重傷
   }
@@ -541,9 +545,9 @@ function simMission(h, o){
   return { ok:0, ...r, ...info('time') };
 }
 // 出發卡、委託卡上的成功率（模擬 40 次，同一張委託、同樣戰力就不重算）
-const MP_CACHE = new Map();
+const MP_CACHE = new Map(); let FS_DRY = 0;   // v21.49：估成功率時試打，不能把一個月一次的技能用掉
 function missionP(h, o){ if (!o || !o.D) return 1; const key = (o.id || o.n) + '|' + Math.round(power(h)) + '|' + (o.comp || '') + '|' + ((o.team || []).join(','));
-  if (MP_CACHE.has(key)) return MP_CACHE.get(key); let w = 0; for (let i = 0; i < 40; i++) w += simMission(h, o).ok; const p = clamp(w / 40, .01, .99);
+  if (MP_CACHE.has(key)) return MP_CACHE.get(key); let w = 0; FS_DRY = 1; try { for (let i = 0; i < 40; i++) w += simMission(h, o).ok; } finally { FS_DRY = 0; } const p = clamp(w / 40, .01, .99);
   if (MP_CACHE.size > 300) MP_CACHE.clear(); MP_CACHE.set(key, p); return p; }
 // 精英怪：普通怪的 4 倍血、1.5 倍攻擊，打一次交手 13 回
 function eliteFight(h, z){ const e = zMon(z, 3); e.hp *= 1.5; e.atk *= 1.5;   // v21.06（開發者 12/9）：守門＝那區最強的怪 1.5 倍
@@ -595,7 +599,7 @@ function mStep(){
   if (Math.abs(Math.abs(h.x - mob.x) - scnGap(sc)) > 8 || Math.abs(h.y - (mob.y + 4)) > 8) return;   // 還沒走到怪物面前
   const s = tempoS(missionStats(h, o, true)); if (typeof entrustP === 'function') s.atk *= 1 + entrustP(h);   // v18.55：戰鬥夥伴自己出手（下面），不算進勇者攻擊   // 託付：打得比較用力（v18.40：傷害 ÷TEMPO）
   const br = s.br, j = s.job, L30 = j >= 2, L45 = j >= 3, n = L.n++, cd = N => n % (2 * N) === 2 * N - 1, cd2 = cd(2), cd3 = cd(3), cd4 = cd(4), cd5 = cd(5), now = performance.now();   // v18.12：一次交手 1 下
-  if (h.skDay !== dk()) { h.skDay = dk(); h.sk = { heal:2, guard:1, blk:0, spd:0, eva:0, nc:0 }; if (h.mpv == null) h.mpv = maxMp(h); }   // v18.44：魔力不再每天補滿
+  if (h.skDay !== dk()) { h.skDay = dk(); h.grdN = 0; h.sk = { heal:2, guard:1, blk:0, spd:0, eva:0, nc:0 }; if (h.mpv == null) h.mpv = maxMp(h); }   // v18.44：魔力不再每天補滿
   const st = h.sk, MX = maxMp(h), asp = 1 + Math.min(90, s.aspd + (st.spd > 0 ? 50 : 0)) / 100; h.aspdC = asp;   // v18.14：攻速
   L.macc = (L.macc || 0) + 1 / asp; const atkTurn = L.macc >= 2 - 1e-9; if (atkTurn) L.macc -= 2; const an = L.an || 0; if (atkTurn) L.an = an + 1;
   h.mpMax = MX; if (h.mpv == null) h.mpv = MX; mpDrink(h, MX); staDrink(h);   // v18.44
@@ -658,6 +662,7 @@ function mStep(){
   if (A) { if (am) am.atkT = now;
     for (let i = 0; i < A.sp; i++) {
       if (chance((s.eva + (st.eva > 0 ? 40 : 0)) / 100)) { fx.took.push({ eva:1 }); continue; }
+      if (h.grdN > 0) { h.grdN--; fx.took.push({ imm:1 }); continue; }   /* v21.49：神聖守護的 3 次免傷 */
       let d = A.atk / TEMPO * rand(.8, 1.2) * (A.sp === 2 ? .6 : 1) * (A === cur && charge ? 2.5 : 1) * (A.rage && L.mhp < A.hp * .3 ? 1.5 : 1);
       const mcr = monCrit(A); if (mcr) d *= MON_CRD; if (A.fx === 'rage' && A === cur && L.mhp < cur.hp / 2) d *= 1.3;
       d *= 1 - s.df / 100 * (A.fx === 'dark' ? .5 : 1);
@@ -672,8 +677,8 @@ function mStep(){
   if (br === 'priest') h.hp = Math.min(1, h.hp + .01 / asp / TEMPO); if (br === 'knight' && L30) h.hp = Math.min(1, h.hp + .015 / asp / TEMPO);
   if (br === 'priest' && h.hp < .5 && st.heal > 0 && use('治癒')) { st.heal--; fx.heal = Math.round(.25 * s.hp); h.hp = Math.min(1, h.hp + .25); }
   if (h.hp < potLine(h, { boss:cur.boss, mine:1, big:cur.boss || cur.el }) && potTot(h) > 0) { drinkHp(h); fx.pot = 1; }
-  if (h.hp <= 0 && br === 'knight' && L45 && st.guard > 0) { st.guard = 0; h.hp = .01; sk('神聖守護'); }
-  if (h.hp <= 0 && br === 'priest' && L45 && h.revDay !== dk()) { h.revDay = dk(); h.hp = .3; sk('復活'); }
+  if (h.hp <= 0 && br === 'knight' && L45 && h.grdMo !== S.day) { h.grdMo = S.day; h.grdN = 3; h.hp = .01; sk('神聖守護'); }   // v21.49（開發者 12/12）：一個月一次，救回來之後 3 次被打不扣血
+  if (h.hp <= 0 && br === 'priest' && L45 && h.revMo !== S.day) { h.revMo = S.day; h.hp = .3; sk('復活'); }   // v21.49（開發者 12/12）：復活一個月一次
   scFx();
   if (L.mhp <= 0) { L.mhp = 1; }   // 盾擊把牠打到見底：下一回合再收掉
   if (h.hp <= 0) { h.hp = 0; lvEnd(o, false, { nd:1 }); return; }
