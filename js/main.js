@@ -269,7 +269,7 @@ function catchUp(base){
   const now = tNow(), ok = SRV_OFF != null; let from = base ?? S.lastSave ?? now;
   if (!ok) from = Math.max(from, S.maxSeen || 0);
   const mins = (now - from) / 60000;
-  const days = Math.min((ok ? OFF_MAX_DAYS : OFF_MAX_NOCLK) * WK, Math.floor(mins / (OFF_MIN_PER_DAY / WK)));   // v21.28：離線上限照月算（6 個月），一個月補四輪
+  const days = Math.min((ok ? OFF_MAX_DAYS : OFF_MAX_NOCLK) * WK, Math.floor(mins / (OFF_MIN_PER_DAY / WK)));   // v21.28：離線上限照月算（v21.49 起 3 個月），一個月補四輪
   const h = H(); if (days < 1 || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   const g0 = S.gold, lv0 = h.lv, n0 = S.msgs.length, snap = snapOf(); offline = true; S.offSp = {};
   try { if (h.act === 'mission' && h.mission && isFight(h.mission)) offMisHold(h); else if (h.act === 'hunt') goHome(); } catch (e) { console.error(e); }   // v21.41（第七、八輪試跑錯 Y）：關掉時正在打怪／打委託的那一週，也不接著打（原本離線卡會寫「打倒 13 隻」）

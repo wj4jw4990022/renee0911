@@ -65,7 +65,7 @@ function planTimed(){
 const sleeping = () => hourOf() >= 22.5 && NIGHT_ACTS.includes(H().act);
 const START_AGE = 18;
 const OFF_MIN_PER_DAY = 15;    // v17.101：離線時現實 15 分鐘＝1 天（1 個月）；原本 4
-const OFF_MAX_DAYS = 6;        // v17.101：離線最多補 6 個月（90 分鐘補滿）；原本 15
+const OFF_MAX_DAYS = 3;        // v21.49（開發者 12/12「離線最多補三個月」）：45 分鐘補滿；v17.101 是 6 個月
 // v17.98：推播伺服器（push/worker.js，Cloudflare Workers）。部署好之後填上網址（sw.js 也要填同一個）
 const PUSH_URL = '';
 const OFF_MAX_NOCLK = 3;
