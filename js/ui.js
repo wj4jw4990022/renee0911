@@ -122,7 +122,6 @@ function renderAlerts(){
   if ($('dQuest').classList.contains('on') && S.agTasks.length) a.push(['', `新的事務所任務 ${S.agTasks.length}`, 'quest', 'ag']);
   const up = S.build ? [] : Object.keys(OFFICE).filter(k => (S.office[k] || 0) < officeMax(k) && S.gold >= officeCost(k, S.office[k] || 0) * 1.5);
   if (up.length) a.push(['g', `有設施可以升級`, 'office', 'fac9']);
-  if (S.hireC) a.push(['', `有 ${S.hireC.length} 個人來應徵助理`, 'office', 'asst']);   // v19.10
   for (let i = a.length - 1; i >= 0; i--) { const x = a[i]; if (!x[3] || x[2] === 'map') continue; const k = mbFind(x[2], sheetFix(x[2], x[3])); if (k && !featOn(k)) a.splice(i, 1); }   // v21.09：功能還沒開放，就不提醒（點了只會跳「還沒開放」）
   const key = a.map(x => x[1]).join('|') + '#' + (S.news || []).length;
   if (key === renderAlerts.k) return; renderAlerts.k = key;
@@ -843,7 +842,7 @@ const FEAT = [
   { r:1, m:2,  k:['ware', 'fin', 'fame'],   t:'倉庫・錢・名聲', d:'勇者撿回來的素材、寶箱、藥水放在「東西 › 倉庫」；「事務所 › 錢」看每個月賺多少、花多少；「事務所 › 名聲」看名聲和別家事務所排第幾。' },
   { r:2, m:4,  k:['craft'],         t:'打造', d:'倉庫裡的素材可以拿去「東西 › 打造」請鐵匠做裝備。' },
   { r:3, m:6,  k:['ppl', 'biz'],    t:'人際・交際', d:'「他 › 人際」看他認識的朋友、欠誰人情；「工作 › 交際」讓你自己出門跑業務，帶案子回來。' },
-  { r:4, m:8,  k:['office', 'cls'], t:'事務所・上課', d:'「事務所 › 事務所」可以蓋設施、請助理；「事務所 › 經紀人 › 上課」培養你自己的本事。' },
+  { r:4, m:8,  k:['office', 'cls'], t:'事務所・上課', d:'「事務所 › 事務所」可以蓋設施；「事務所 › 經紀人 › 上課」培養你自己的本事。' },
   { r:5, m:10, k:['book', 'rv'],    t:'案件簿・對手動向', d:'「工作 › 案件簿」整理一路上碰到的線索；「事務所 › 名聲 › 對手」多了別家事務所在做什麼。' },
   { r:6, m:12, k:['mem'],           t:'回憶', d:'「他 › 回憶」收著他的相簿、約定本和回憶。' } ];   // v21.07（新手試玩評語 1、13、14）：排程（方針）一開始就有；其他一年內每 2 個月開一樣
 const featRow = k => FEAT.find(f => f.k.includes(k));
