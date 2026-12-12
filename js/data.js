@@ -64,6 +64,10 @@ function planTimed(){
 }
 const sleeping = () => hourOf() >= 22.5 && NIGHT_ACTS.includes(H().act);
 const START_AGE = 18;
+// v21.49 人生時鐘（開發者 12/12）：年紀照人生階段看——少年、青年、壯年、老年；全村同一個時鐘。遊戲的一年＝人生的 LIFE_K 年（青年 20 歲出道，約 8 年走到 60 歲退休）。畫面不寫幾歲，只寫階段。數字暫定。
+const LIFE_K = 5, DEBUT_AGE = 16;
+const lifeStage = a => a < 12 ? '幼年' : a < 20 ? '少年' : a < 35 ? '青年' : a < 50 ? '壯年' : '老年';
+const kidAge = c => c ? LIFE_K * Math.max(0, S.day - (c.born != null ? c.born : S.day)) / 12 : 0;
 const OFF_MIN_PER_DAY = 15;    // v17.101：離線時現實 15 分鐘＝1 天（1 個月）；原本 4
 const OFF_MAX_DAYS = 3;        // v21.49（開發者 12/12「離線最多補三個月」）：45 分鐘補滿；v17.101 是 6 個月
 // v17.98：推播伺服器（push/worker.js，Cloudflare Workers）。部署好之後填上網址（sw.js 也要填同一個）
