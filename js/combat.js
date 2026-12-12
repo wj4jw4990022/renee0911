@@ -130,6 +130,7 @@ const MON_CRIT = .1, MON_CRD = 2;
 const tempoS = s => Object.assign({}, s, { atk:s.atk / TEMPO }), PZ = (n, v) => Array(n * TEMPO).fill(v / TEMPO);
 const monCrit = M => chance(MON_CRIT + (M && (M.fx === 'charge' || M.fx === 'gaze') ? .2 : 0));
 const injByHp = hp => hp < .1 ? 'heavy' : hp < .25 ? 'light' : null;
+const grdInj = (h, inj) => { if (h.grdSv) { h.grdSv = 0; if (inj === 'heavy') return 'light'; } return inj; };   // v21.49（開發者 12/12 選甲）：神聖守護救回來的那一次，撤退只算輕傷
 const monOf = (z, m) => { const row = MON2[z] || MON2[0], i = typeof monIdx === 'function' ? monIdx(m) : ((m && m.s) || 0) % 4, r = row[i];
   const zi = MON2.indexOf(row), zm = BAL_ZM[zi] || 1;   // v20.39：數值平衡（血、攻擊照區放大，打得久一點；金幣補回每月收入）
   const nt = typeof nightHunting === 'function' && nightHunting(H()) && zi <= NIGHT_ZMAX ? (typeof stT === 'function' && stT('out', 1) ? 1 : 1.15) : 1, ng = typeof nightHunting === 'function' && nightHunting(H()) && zi <= NIGHT_ZMAX ? 1.5 : 1;   // v21.17 夜-1：夜行怪強一成五、錢 1.5 倍
@@ -139,7 +140,7 @@ const monOf = (z, m) => { const row = MON2[z] || MON2[0], i = typeof monIdx === 
 const SKILL = {
   warrior:[['重擊', '每 8 次交手，那一下 ×2']], archer:[['二連射', '每 8 次交手多射 2 下']], mage:[['火球', '每 8 次交手先放一發 ×1.5']], thief:[['偷襲', '有魔力時偶爾出手，那一下必定爆擊'], ['偷竊', '打倒怪三成機率多拿半份金幣'], ['眼尖', '撿到寶箱的機率 ×1.5']],
   sword:[['怒氣', '血少於一半時攻擊 +30%'], ['旋風斬', '每 6 次交手多揮 2 下'], ['無雙', '旋風斬必定爆擊']],
-  knight:[['鐵壁', '每 10 次交手，之後 4 次格擋 +40%'], ['聖光護體', '每次交手回 0.75% 血'], ['神聖守護', '一個月一次，致命傷剩 1 血，接下來 3 次被打不扣血，這段時間毒也不扣']],
+  knight:[['鐵壁', '每 10 次交手，之後 4 次格擋 +40%'], ['聖光護體', '每次交手回 0.75% 血'], ['神聖守護', '一個月一次，致命傷剩 1 血，接下來 3 次傷害不扣血（毒也算），撤退只算輕傷']],
   lancer:[['突刺', '先出手那一下傷害 ×1.5'], ['龍之咆哮', '每 10 次交手，之後 4 次怪不能回擊'], ['犧牲', '每 10 次交手扣 10% 血，這次傷害 ×2.5']],
   hunter:[['箭雨', '每 8 次交手多射 2 下'], ['鷹眼', '連擊 +20%'], ['暴風箭雨', '箭雨變成 4 下']],
   xbow:[['瞄準', '每 8 次交手，那一下必定爆擊'], ['穿甲箭', '無視怪物防禦，爆擊 +10%'], ['致命一箭', '瞄準的那一下 ×4']],
@@ -215,7 +216,7 @@ function step2(){
   h.flash = 1; h.rnd = (h.rnd || 0) + 1; C2_ROUNDS++;
   const fx = { t:performance.now(), tg:m, kill:0, hurt:0, hp0:h.hp, hits:[], took:[], heal:0, seg:[{ x:m.x, y:m.y, m, mhp0:m.mhp / m.mmax, mmax:m.mmax, from:0 }], skill:null }; if (!offline) HFX = fx;
   // ---- 技能狀態 ----
-  if (h.skDay !== dk()) { h.skDay = dk(); h.grdN = 0; h.sk = { heal:2, guard:1, blk:0, spd:0, eva:0, nc:0 }; if (h.mpv == null) h.mpv = maxMp(h); }   // v18.44：魔力不再每天補滿
+  if (h.skDay !== dk()) { h.skDay = dk(); h.grdN = 0; h.grdSv = 0; h.sk = { heal:2, guard:1, blk:0, spd:0, eva:0, nc:0 }; if (h.mpv == null) h.mpv = maxMp(h); }   // v18.44：魔力不再每天補滿
   // v18.12（00:18 開發者選 2）：一次交手只揮 1 下、交手次數加倍（STEP 減半）；「每 N 次交手」的技能、持續幾次的效果、每次交手的百分比都換算成原本的頻率，怪物隔一次交手才出手
   const st = h.sk, br = s.br, j = s.job, L15 = j >= 1, L30 = j >= 2, L45 = j >= 3, n = h.rnd, cd = N => n % (2 * N) === 2 * N - 1, cd2 = cd(2), cd3 = cd(3), cd4 = cd(4), cd5 = cd(5), asp = 1 + Math.min(90, s.aspd + (st && st.spd > 0 ? 50 : 0)) / 100;
   // v18.14：攻速＝出手間隔變短（main.js 照 h.aspdC 縮短 STEP）；怪物照時間出手（每 2 個基本間隔一次），不跟著勇者變快
@@ -322,12 +323,12 @@ function step2(){
   if (!dead && m.mhp <= 0 && h.target === m) { monKilled(h, m, M, r, fx); if (huntThings(h)) return; }
   // ---- 交手之後 ----
   ['blk', 'spd', 'eva', 'nc', 'pure'].forEach(x => { st[x] = Math.max(0, (st[x] || 0) - 1); });
-  if (h.poison && h.poison.length) { const pz = h.poison.shift(); if (!(h.grdN > 0)) h.hp -= pz; }   /* v21.49（開發者 12/12 選乙）：免傷還在的時候毒也不扣血，毒照樣一次一次過去、不耗免傷次數 */
+  if (h.poison && h.poison.length) { const pz = h.poison.shift(); if (h.grdN > 0) h.grdN--; else h.hp -= pz; }   /* v21.49（開發者 12/12）：免傷＝不管什麼傷害擋 3 次，毒扣血也算一次 */
   if (br === 'priest') h.hp = Math.min(1, h.hp + .01 / asp / TEMPO);
   if (br === 'knight' && L30) h.hp = Math.min(1, h.hp + .015 / asp / TEMPO);   // 聖光護體
   if (br === 'priest' && h.hp < .5 && st.heal > 0 && use('治癒')) { st.heal--; fx.heal = Math.round(.25 * s.hp); h.hp = Math.min(1, h.hp + .25); }
   if (h.hp < potLine(h) && potTot(h) > 0) { drinkHp(h); fx.pot = 1; }   // v19.0：照個性的撤退線再多一成時喝（D4）
-  if (h.hp <= 0 && br === 'knight' && L45 && h.grdMo !== S.day) { h.grdMo = S.day; h.grdN = 3; h.hp = .01; sk('神聖守護'); }   // v21.49（開發者 12/12）：一個月一次，救回來之後 3 次被打不扣血
+  if (h.hp <= 0 && br === 'knight' && L45 && h.grdMo !== S.day) { h.grdMo = S.day; h.grdN = 3; h.grdSv = 1; h.hp = .01; sk('神聖守護'); }   // v21.49（開發者 12/12）：一個月一次，救回來之後 3 次被打不扣血
   if (h.hp <= 0 && br === 'priest' && L45 && h.revMo !== S.day) { h.revMo = S.day; h.hp = .3; sk('復活'); }   // v21.49（開發者 12/12）：復活一個月一次
   if (h.hp <= 0) { h.hp = 0; nearDeath(`在${Z.n}被${M.nm}圍攻`, h.zone); return; }
   if (chance(.001 / TEMPO)) { injure('light', pick([`在${Z.n}踩空扭到腳`, `在${Z.n}的亂石堆摔了一跤`])); return; }
@@ -335,7 +336,7 @@ function step2(){
   if (h.hp >= retreat || h.grdN > 0) h.rashHit = 0;   /* v21.49：神聖守護的免傷還在，先不撤 */
   else if (hasT(h, 'rash') && !h.rashHit) h.rashHit = 1;   // 急躁：到撤退線再打一下才走
   else { h.rashHit = 0;
-    const inj = injByHp(h.hp); if (inj) { injure(inj, `在${Z.n}被${M.nm}${inj === 'heavy' ? '打成重傷' : '打傷'}`); return; }   // v18.37：撤退時看剩多少血
+    const inj = grdInj(h, injByHp(h.hp)); if (inj) { injure(inj, `在${Z.n}被${M.nm}${inj === 'heavy' ? '打成重傷' : '打傷'}`); return; }   // v18.37：撤退時看剩多少血
     if (h.stress > 70 && !hasT(h, 'brave') && !hasT(h, 'loyal') && r < 1 && chance(.35) && !offline) {   // v19.0：臨陣逃跑歸個性（勇敢、忠誠不逃）
       ev('warn', '臨陣逃跑', `${h.name}在${Z.n}嚇到丟下戰利品跑回村子`);
       adj('mood', -8); adj('stress', 6); logLife(`在${Z.n}臨陣逃跑`);
@@ -506,13 +507,13 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
       if (Math.random() < (s.blk + (st.blk ? 40 : 0)) / 100) d *= br === 'knight' ? .2 : .3;
       hp -= d / s.hp; }
     ['blk', 'spd', 'eva', 'nc', 'pure'].forEach(x => { st[x] = Math.max(0, st[x] - 1); });
-    if (poison.length) { const pz = poison.shift(); if (!(st.imm > 0)) hp -= pz; }
+    if (poison.length) { const pz = poison.shift(); if (st.imm > 0) st.imm--; else hp -= pz; }
     if (br === 'priest') hp = Math.min(1, hp + .01 / aspNow / TEMPO); if (br === 'knight' && L30) hp = Math.min(1, hp + .015 / aspNow / TEMPO);
     if (br === 'priest' && hp < .5 && st.heal) { st.heal--; hp = Math.min(1, hp + .25); }
     if (inj) break;
-    if (hp <= 0) { if (br === 'knight' && L45 && st.guard) { st.guard = 0; st.imm = 3; hp = .01; if (FS_DRY) FS_DRY.g = 1; else h.grdMo = S.day; } else if (br === 'priest' && L45 && st.rev) { st.rev = 0; hp = .3; if (FS_DRY) FS_DRY.r = 1; else h.revMo = S.day; } else { nd = 1; break; } }
+    if (hp <= 0) { if (br === 'knight' && L45 && st.guard) { st.guard = 0; st.imm = 3; st.sv = 1; hp = .01; if (FS_DRY) FS_DRY.g = 1; else h.grdMo = S.day; } else if (br === 'priest' && L45 && st.rev) { st.rev = 0; hp = .3; if (FS_DRY) FS_DRY.r = 1; else h.revMo = S.day; } else { nd = 1; break; } }
     if (hp < rtl + .1 && pots) { pots--; hp = Math.min(1, hp + .4); }   // v19.0：撤退線再多一成時喝
-    if (hp < rtl && !(st.imm > 0)) { rt = 1; inj = injByHp(hp); break; }   // v18.37：撤退時看剩多少血決定輕傷、重傷；v21.49：免傷還在先不撤
+    if (hp < rtl && !(st.imm > 0)) { rt = 1; inj = injByHp(hp); if (st.sv && inj === 'heavy') inj = 'light'; break; }   // v18.37：撤退時看剩多少血決定輕傷、重傷；v21.49：免傷還在先不撤
   }
   return { cleared:!cur && !nd && !rt, hp:Math.max(0, hp), light:inj === 'light', heavy:inj === 'heavy', nd, rt, pots, left:cur ? mhp / cur.hp : 0, kills, gold, mp, mpots };
 }
@@ -599,7 +600,7 @@ function mStep(){
   if (Math.abs(Math.abs(h.x - mob.x) - scnGap(sc)) > 8 || Math.abs(h.y - (mob.y + 4)) > 8) return;   // 還沒走到怪物面前
   const s = tempoS(missionStats(h, o, true)); if (typeof entrustP === 'function') s.atk *= 1 + entrustP(h);   // v18.55：戰鬥夥伴自己出手（下面），不算進勇者攻擊   // 託付：打得比較用力（v18.40：傷害 ÷TEMPO）
   const br = s.br, j = s.job, L30 = j >= 2, L45 = j >= 3, n = L.n++, cd = N => n % (2 * N) === 2 * N - 1, cd2 = cd(2), cd3 = cd(3), cd4 = cd(4), cd5 = cd(5), now = performance.now();   // v18.12：一次交手 1 下
-  if (h.skDay !== dk()) { h.skDay = dk(); h.grdN = 0; h.sk = { heal:2, guard:1, blk:0, spd:0, eva:0, nc:0 }; if (h.mpv == null) h.mpv = maxMp(h); }   // v18.44：魔力不再每天補滿
+  if (h.skDay !== dk()) { h.skDay = dk(); h.grdN = 0; h.grdSv = 0; h.sk = { heal:2, guard:1, blk:0, spd:0, eva:0, nc:0 }; if (h.mpv == null) h.mpv = maxMp(h); }   // v18.44：魔力不再每天補滿
   const st = h.sk, MX = maxMp(h), asp = 1 + Math.min(90, s.aspd + (st.spd > 0 ? 50 : 0)) / 100; h.aspdC = asp;   // v18.14：攻速
   L.macc = (L.macc || 0) + 1 / asp; const atkTurn = L.macc >= 2 - 1e-9; if (atkTurn) L.macc -= 2; const an = L.an || 0; if (atkTurn) L.an = an + 1;
   h.mpMax = MX; if (h.mpv == null) h.mpv = MX; mpDrink(h, MX); staDrink(h);   // v18.44
@@ -673,17 +674,17 @@ function mStep(){
     } }
   if (charge && !skip) sk('魔王蓄力一擊');
   ['blk', 'spd', 'eva', 'nc', 'pure'].forEach(x => { st[x] = Math.max(0, (st[x] || 0) - 1); });
-  if (h.poison && h.poison.length) { const pz = h.poison.shift(); if (!(h.grdN > 0)) h.hp -= pz; }   /* v21.49（開發者 12/12 選乙）：免傷還在的時候毒也不扣血，毒照樣一次一次過去、不耗免傷次數 */
+  if (h.poison && h.poison.length) { const pz = h.poison.shift(); if (h.grdN > 0) h.grdN--; else h.hp -= pz; }   /* v21.49（開發者 12/12）：免傷＝不管什麼傷害擋 3 次，毒扣血也算一次 */
   if (br === 'priest') h.hp = Math.min(1, h.hp + .01 / asp / TEMPO); if (br === 'knight' && L30) h.hp = Math.min(1, h.hp + .015 / asp / TEMPO);
   if (br === 'priest' && h.hp < .5 && st.heal > 0 && use('治癒')) { st.heal--; fx.heal = Math.round(.25 * s.hp); h.hp = Math.min(1, h.hp + .25); }
   if (h.hp < potLine(h, { boss:cur.boss, mine:1, big:cur.boss || cur.el }) && potTot(h) > 0) { drinkHp(h); fx.pot = 1; }
-  if (h.hp <= 0 && br === 'knight' && L45 && h.grdMo !== S.day) { h.grdMo = S.day; h.grdN = 3; h.hp = .01; sk('神聖守護'); }   // v21.49（開發者 12/12）：一個月一次，救回來之後 3 次被打不扣血
+  if (h.hp <= 0 && br === 'knight' && L45 && h.grdMo !== S.day) { h.grdMo = S.day; h.grdN = 3; h.grdSv = 1; h.hp = .01; sk('神聖守護'); }   // v21.49（開發者 12/12）：一個月一次，救回來之後 3 次被打不扣血
   if (h.hp <= 0 && br === 'priest' && L45 && h.revMo !== S.day) { h.revMo = S.day; h.hp = .3; sk('復活'); }   // v21.49（開發者 12/12）：復活一個月一次
   scFx();
   if (L.mhp <= 0) { L.mhp = 1; }   // 盾擊把牠打到見底：下一回合再收掉
   if (h.hp <= 0) { h.hp = 0; lvEnd(o, false, { nd:1 }); return; }
   if (!(h.grdN > 0) && h.hp < rtLine(h, { boss:cur.boss, mine:1, big:cur.boss || cur.el })) {   // v19.0：任務也照個性（D4）；v21.49：神聖守護的免傷還在，先不撤
- const inj = injByHp(h.hp); lvEnd(o, false, { why:'hp', light:inj === 'light' ? 1 : 0, heavy:inj === 'heavy' ? 1 : 0 }); /* v18.37：撤退時看剩多少血 */ if (chance(.6)) say(pickS(['撐不住了，先撤！', '……這樣下去會死，我先退'])); }   // 撤退
+ const inj = grdInj(h, injByHp(h.hp)); lvEnd(o, false, { why:'hp', light:inj === 'light' ? 1 : 0, heavy:inj === 'heavy' ? 1 : 0 }); /* v18.37：撤退時看剩多少血 */ if (chance(.6)) say(pickS(['撐不住了，先撤！', '……這樣下去會死，我先退'])); }   // 撤退
 }
 // 離線（或畫面沒在跑）：從目前的進度用模擬一次算完
 function lvFinish(h, o, nd){ const L = o.lv;   // v18.52：nd＝只算幾天（不限時用，沒打完就停在那、不算失敗）
