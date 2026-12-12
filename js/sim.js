@@ -187,7 +187,7 @@ const Q_OUT = ['duel', 'purse', 'shady', 'raid', 'kidnap'];
 const Q_MINOR = ['daily', 'lzJoin', 'interview', 'favor', 'selfTask', 'visitNpc'];
 const qUsed = () => S.qN && S.qN.d === S.day ? S.qN.n : 0;
 const Q_FOLLOW = ['lzTalk', 'lzOT', 'raceBet', 'raceAmt'];   // 接著上一題問的（陪他去了、到了地方再問一句），算同一題
-function qCount(){ if (S.q && Q_FOLLOW.includes(S.q.key)) return; S.qN = { d:S.day, n:qUsed() + 1 }; }
+function qCount(){ if (typeof statPop === 'function') statPop('q'); if (S.q && Q_FOLLOW.includes(S.q.key)) return; S.qN = { d:S.day, n:qUsed() + 1 }; }
 function qSkip(q){ if (!Q_MINOR.includes(q.key) || qUsed() < 1) return false; try { (QH[q.key] || (() => {}))(-1, q.data); } catch (e) { console.error(e); } return true; }
 // v21.00（開發者 12/8「勇者明明回老家，卻跳出問題要選擇」）：他人不在（回老家、失聯、私事……）時，他當面問你的題先排著，回來再問；別人來找你的照問
 function qAway(q){ try { const h = H(); return !!(h && typeof heroHidden === 'function' && heroHidden(h) && typeof qWho === 'function' && (qWho(q) || {}).hero); } catch (e) { return false; } }

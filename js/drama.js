@@ -59,7 +59,7 @@ const BIG_WARM = [22, 23, 27];   // v20.99：只用溫暖的大事（家裡出�
 const STYLE_LIKE = { brave:[['務實', '嚴格'], '關心'], careful:[['務實', '關心'], '開玩笑'], hot:[['一起感受', '開玩笑'], '務實'], calm:[['務實', '追問'], '一起感受'], curious:[['追問', '開玩笑'], '嚴格'], loyal:[['關心', '嚴格'], '追問'], proud:[['一起感受', '嚴格'], '開玩笑'], rash:[['務實', '開玩笑'], '追問'] };
 function styleHit(h, a){ if (!h || !a) return 0; const f = (k, w) => { const L = STYLE_LIKE[k]; return !L ? 0 : L[0].includes(a) ? w : L[1] === a ? -w : 0; };
   return f(h.trait, 1) + (h.trait2 && h.trait2 !== h.trait ? f(h.trait2, .5) : 0); }
-function bigOpen(no, ctx = {}){ const E = BIGT[no], h = H(); if (!E || DR) return; S.bigSeen = S.bigSeen || {};
+function bigOpen(no, ctx = {}){ const E = BIGT[no], h = H(); if (!E || DR) return; S.bigSeen = S.bigSeen || {}; if (typeof statPop === 'function') statPop('big');
   if (ctx.fin) ctx.pre = Math.min(ctx.pre || 0, E.rounds.length);   // v20.98：先演的輪數不能比寫好的多，不然演完就直接關掉、沒做決定
   S.bigSeen[no] = S.day; DR = { no, E, ctx, r:0, step:'open', paused:S.paused }; S.paused = true;
   DR.id = S.bigN = (S.bigN || 0) + 1; S.msgs.push({ k:'big', t:E.n.replace(/（.*?）/g, ''), id:DR.id, d:S.day, hr:Math.round(hourOf() * 6) / 6, loc:'事務所' });   // v19.36（定案草圖 07-03）：大事在紀錄裡收成一張卡
