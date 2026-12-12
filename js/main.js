@@ -28,6 +28,8 @@ function migrate(o){
     try { const h0 = o.hero; if (h0) { if (h0.mission && h0.mission.d0 != null) h0.mission.d0 = h0.mission.d0 * 4; ['nightHunt', 'lateWake', 'dayHunt', 'lastDrink', 'lastMeal', 'dayPick', 'lzWant', 'lzNext', 'lzAm', 'nightOrd', 'dayOut'].forEach(k => { delete h0[k]; }); }
       ['lz', 'dq', 'evening', 'welcome', 'tourShow', 'huntDay', 'thank', 'chR', 'pinCell', 'carry'].forEach(k => { delete o[k]; });
       Object.keys(o.cellK || {}).forEach(k => { o.cellK[k] = o.cellK[k] * 4; }); } catch (e) { console.error(e); } }
+  if (!o.wk2) { o.wk2 = 1;   // v21.47：村民生病、施工、徵人從「第幾個月」換成「第幾週」
+    try { (o.npcs || []).forEach(n => { if (n.sick) n.sick = n.sick * 4; }); if (o.build && o.build.until != null) o.build.until = o.build.until * 4; if (o.hireAt) o.hireAt = o.hireAt * 4; if (o.hireUntil) o.hireUntil = o.hireUntil * 4; } catch (e) { console.error(e); } }
   o.v = o.v === 3 ? 3 : 2; o.fame = o.fame || 0; if (o.rep == null) o.rep = 60; o.agDone = o.agDone || 0; o.queue = o.queue || []; o.agTasks = o.agTasks || []; if (o.agDay == null) o.agDay = -99; o.loan = o.loan || 0; o.debtDays = 0; o.office = Object.assign({ clinic:0, gym:0, lounge:0, intel:0, cellar:0 }, o.office || {});
   o.rivals = o.rivals || RIVAL_AG.map(n => ({ n, fame:0 })); if (!o.npcs) o.npcs = makeNpcs();
   o.npcs.forEach(x => { if (!x.hex) x.hex = rollHex(); });

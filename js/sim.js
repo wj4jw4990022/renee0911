@@ -31,7 +31,7 @@ function newHero(o = {}){
 }
 function newGame(keepMeta){
   const meta = keepMeta || { gold:500, wall:[], gen:1 };
-  S = { v:3, exam:0, rep:60, agDone:0, queue:[], agTasks:[], agDay:-99, loan:0, debtDays:0, fame:0, office:{ clinic:0, gym:0, lounge:0, intel:0, kitchen:0, guest:0, dorm:0 }, rivals:RIVAL_AG.map(n => ({ n, fame:0 })), npcs:makeNpcs(), gold:meta.gold, day:0, t:0, speed:1, paused:false, cut:30, plan:0, msgs:[], q:null, qq:[], offers:[], offerDay:-99,
+  S = { v:3, wk2:1, exam:0, rep:60, agDone:0, queue:[], agTasks:[], agDay:-99, loan:0, debtDays:0, fame:0, office:{ clinic:0, gym:0, lounge:0, intel:0, kitchen:0, guest:0, dorm:0 }, rivals:RIVAL_AG.map(n => ({ n, fame:0 })), npcs:makeNpcs(), gold:meta.gold, day:0, t:0, speed:1, paused:false, cut:30, plan:0, msgs:[], q:null, qq:[], offers:[], offerDay:-99,
         wall:meta.wall, gen:meta.gen, featNew:(meta.gen || 1) > 1 ? 0 : 1, featOpen:[], tut:(meta.gen || 1) > 1 ? null : { on:1, d:[], k:[] },   /* v20.45：只有第一代慢慢開；換代後全開 */ hero:null, lastSave:Date.now(), unread:0 };
   return S;
 }
@@ -175,7 +175,7 @@ const talkNow = () => { if (TALKN > 0) return true; try { return !!(DR && DR.id)
 const say = text => { text = typeof heroSay === 'function' ? heroSay(text) : text; keepSay(text);   // v20.91：照他的說話風格換說法（js/voice_hero2.js）
   if (SAYQ) { SAYQ.push(text); return; } if (S) { S.recentL = S.recentL || []; S.recentL.push(text); if (S.recentL.length > 90) S.recentL.shift(); } if (talkNow()) addMsg('hero', text); bubble(text); };   // v17.110：長句在泡泡裡換兩行（map.js drawBubble）
 const sys = text => addMsg('sys', text);
-const ev = (kind, tag, text) => { addMsg('ev ' + kind, text, tag); if (typeof statEv === 'function') statEv(kind, tag); epFromEv(tag, text); if (kind === 'good' && S && H()) H().goodDay = S.day; if (typeof lifeEv === 'function') try { lifeEv(kind, tag, text); } catch (e) {} };   // v17.101：goodDay＝最近一次好事（互動看時機用）
+const ev = (kind, tag, text) => { addMsg('ev ' + kind, text, tag); if (typeof statEv === 'function') statEv(kind, tag); epFromEv(tag, text); if (kind === 'good' && S && H()) { H().goodDay = S.day; H().goodWk = dk(); } if (typeof lifeEv === 'function') try { lifeEv(kind, tag, text); } catch (e) {} };   // v17.101：goodDay＝最近一次好事（互動看時機用）
 function logLife(text){ H().log.push({ d:S.day, age:H().age, t:text }); }
 // v17.27：泡泡不放進存檔。舊版把「顯示到什麼時候」存進存檔，那個時間是用這次開頁面後的計時，重新打開頁面計時歸零，舊的那句就會一直卡在頭上
 const BUB = { q:[], cur:null, h:null };
@@ -238,7 +238,7 @@ function gainExp(n){
   while (h.exp >= expNeed(h.lv)) {
     h.exp -= expNeed(h.lv); h.lv++; h.hp = 1;
     adj('mood', 6);
-    wishHook('lvup'); h.goodDay = S.day;
+    wishHook('lvup'); h.goodDay = S.day; h.goodWk = dk();
     if (h.lv % 5 === 0) { logLife(`升到 Lv${h.lv}`); addFame(5); }
     if (h.lv === 15 || h.lv === 30 || h.lv === 45) askJob();
   }
@@ -420,7 +420,7 @@ const moodWhy = h => (h.staLow ?? 100) < 25 ? `（${pron(h)}這陣子體力一�
 function injure(kind, why){ if (kind === 'heavy') setTimeout(() => keepEcho('hurt'), 4000); if (kind === 'heavy') { lifeShift(H(), 'health'); if (typeof bigQueue === 'function') bigQueue(1, { flags:[H().tac === -1 || (H().mission && H().mission.kind === 'ag') ? '你排的是危險的' : '是他自己衝的'] }); }
   const h = H(); const z0 = h.zone; h.dyingAg = 0;
   // v17.96：離線補跑也照算重傷（原本全變輕傷）
-  h.lastHurt = S.day; adj('mood', kind === 'light' ? -6 : -15); adj('stress', kind === 'light' ? 4 : 12);
+  h.lastHurt = S.day; h.hurtWk = dk(); adj('mood', kind === 'light' ? -6 : -15); adj('stress', kind === 'light' ? 4 : 12);
   if (S.plan > 0 && !h.ownToday) adj('trust', kind === 'light' ? -1 : -5);
   if (kind === 'light') {
     h.health = clamp(h.health - 5, 0, 100); h.bedDays = Math.max(h.bedDays, 1);
@@ -751,7 +751,7 @@ const QH = {
     else [a, b].forEach(x => affAdd(x.id, -4)); },
   visitNpc(i, d){ const h = H(), n = npc(d.id); if (!n || !n.alive) return;
     if (i === 0 && S.gold >= 50) { S.gold -= 50; affAdd(n.id, 8); adj('mood', 3); ev('good', '探病', `${h.name}帶水果去看${n.name}`); }
-    else if (i === 1 && S.gold >= 200) { S.gold -= 200; affAdd(n.id, 10); n.sick = Math.min(n.sick || S.day + 1, S.day + 1); n.cured = 1; ev('good', '探病', `${n.name}接受治療，很快就會好`); }
+    else if (i === 1 && S.gold >= 200) { S.gold -= 200; affAdd(n.id, 10); n.sick = Math.min(n.sick || dk() + 1, dk() + 1); n.cured = 1; ev('good', '探病', `${n.name}接受治療，很快就會好`); }
     else if (i === 2 || i < 0) { if (hx(h, 'A') > .6 && !heeds()) { affAdd(n.id, 6); say('……我還是偷偷去看了一下'); } else affAdd(n.id, -3); }
     else sys('錢不夠'); },
   draft(i, d){ const h = H();
@@ -1150,7 +1150,7 @@ function compAfter(o, ok, di){ { const h0 = H(); h0.streak = ok ? (h0.streak || 
   if (ok) {
     affAdd(n.id, 5 + di * 3); remember('fought', { n:n.name });
     if (n.role === 'reporter') addFame(5 + di * 5);
-    if (di >= 1 && chance(.1 * di)) { n.sick = S.day + ri(2, 4); news('warn', `${n.name}在「${o.n}」受了點傷，要休養幾個月`, true); }
+    if (di >= 1 && chance(.1 * di)) { n.sick = dk() + ri(2, 4); news('warn', `${n.name}在「${o.n}」受了點傷，要休養幾週`, true); }
     else if (chance(.5)) ev('good', '並肩作戰', `${h.name}和${n.name}一起完成了「${o.n}」`);
     return;
   }
@@ -1160,7 +1160,7 @@ function compAfter(o, ok, di){ { const h0 = H(); h0.streak = ok ? (h0.streak || 
     if (n.role === 'merc') repAdd(-3, '雇來的傭兵死在任務裡');
     return;
   }
-  if (chance(.6)) { n.sick = S.day + ri(3, 6); if (n.role !== 'merc') affAdd(n.id, -3); ev('warn', '同伴受傷', `${n.name}在「${o.n}」受了重傷`); }
+  if (chance(.6)) { n.sick = dk() + ri(3, 6); if (n.role !== 'merc') affAdd(n.id, -3); ev('warn', '同伴受傷', `${n.name}在「${o.n}」受了重傷`); }
 }
 function startTask(it){
   const h = H(), z = it.z >= 0 ? it.z : -1;
@@ -1558,6 +1558,7 @@ function dayEnd(){
     ev('good', '痊癒', `${h.name}的舊傷終於完全好了`); logLife('舊傷痊癒'); if (!offline) say('老闆，我的舊傷好像完全好了！');
   }
   // v8：村民也在過自己的日子
+  try { sickWk(); } catch (e) { console.error(e); }
   if (ME) { npcLifeTick();
     viceTick(); }
   if (h.newMainUntil > S.day) adj('stress', 3);
@@ -1613,6 +1614,10 @@ const SHOPS = ['甜點店', '雜貨鋪', '藥草茶館', '麵攤', '二手武器
 function news(kind, t, loud){ S.news = S.news || []; S.news.push({ d:S.day, t }); if (S.news.length > 30) S.news.shift(); if (loud && !offline) ev(kind, '村子', t); }
 const thp = n => '他';   // v18.19：統一用「他」
 const yr = () => S.yr || (S.yr = { f0:S.fame, r0:S.rivals.map(r => r.fame), mis:0, ag:0, show:0, hurt:0, mood:0, burn:0, n:0, sc:0, tour:-1 });
+// v21.47（開發者 12/12「之前的天，是現在的週」）：村民生病、受傷的長度照週算，每週看一次好了沒
+function sickWk(){ (S.npcs || []).forEach(n => { if (!n.alive || !n.sick || dk() < n.sick) return; n.sick = 0;
+  if (n.age >= 60 && !n.cured && chance(.12) && !offline) npcDies(n, '病逝了'); else if (n.aff >= 35) news('good', `${n.name}的病好了`);
+  n.cured = 0; }); }
 function npcLifeTick(){
   const h = H(), al = S.npcs.filter(n => n.alive);
   al.forEach(n => { n.age = (n.age || 30) + 1 / 12; });
@@ -1640,12 +1645,10 @@ function npcLifeTick(){
   // 生病
   al.forEach(n => {
     if (!n.alive) return;
-    if (n.sick && S.day >= n.sick) { n.sick = 0;
-      if (n.age >= 60 && !n.cured && chance(.12) && !offline) npcDies(n, '病逝了'); else if (n.aff >= 35) news('good', `${n.name}的病好了`);
-      n.cured = 0; }
-    else if (!n.sick && chance(.0025 + Math.max(0, n.age - 50) * .0005)) {
+    if (n.sick) return;   /* v21.47：病好了改成每週看（sickWk），這裡只看要不要生病 */
+    if (!n.sick && chance(.0025 + Math.max(0, n.age - 50) * .0005)) {
       const pr = npc('priest'), prOk = pr && pr.alive && n.id !== 'priest';
-      n.sick = S.day + ri(3, 8) - (prOk ? 1 : 0);
+      n.sick = dk() + ri(3, 8) - (prOk ? 1 : 0);
       if (n.aff >= 25) news('warn', `${n.title}${n.name}生病了`, n.aff >= 35);
       if (n.aff >= 50 && !offline && !S.q && !busyAway(h) && n.id !== h.partner) ask('visitNpc', `${n.name}生病了……我想去看看${thp(n)}`, ['去吧，帶點水果（50）', prOk ? '請艾琳修女去看看（200）' : '請醫生去看看（200）', '現在沒空'], { id:n.id }, 2);
     }
@@ -1991,7 +1994,7 @@ function dutyCard(h){
   return out.length ? `<div class="sec" style="margin-top:2px">必做的事</div>${out.join('')}` : '';
 }
 function npcFavor(){
-  const h = H(), c = S.npcs.filter(n => n.alive && !n.dark && !['rival', 'merc', 'fan'].includes(n.role) && n.aff >= 25 && !((n.sick || 0) > S.day) && !n.owe);
+  const h = H(), c = S.npcs.filter(n => n.alive && !n.dark && !['rival', 'merc', 'fan'].includes(n.role) && n.aff >= 25 && !((n.sick || 0) > dk()) && !n.owe);
   if (!c.length) return;
   const n = pick(c), z = Math.max(0, Math.min(topZ(), bestSafeZone()));
   const k = pick(n.role === 'mayor' ? ['donate', 'donate', 'escort'] : h.wallet >= 150 ? ['escort', 'herb', 'loan'] : ['escort', 'herb']);
@@ -2007,11 +2010,11 @@ function favorDone(o, ok){
     if (n.role === 'priest' || chance(.4)) h.pots++;
     ev('good', '人情', `${h.name}幫了${n.name}的忙，${thp(n)}送了${g}當謝禮`); remember('helped', { n:n.name });
     if (!offline) say(pickS([`${n.name}一直跟我道謝，有點不好意思`, `幫${n.name}一個忙，心情真好`])); }
-  else { affAdd(n.id, -4); if (/護送/.test(o.n) && chance(.3)) n.sick = S.day + ri(2, 5); ev('warn', '人情', `${h.name}沒能幫上${n.name}的忙`); }
+  else { affAdd(n.id, -4); if (/護送/.test(o.n) && chance(.3)) n.sick = dk() + ri(2, 5); ev('warn', '人情', `${h.name}沒能幫上${n.name}的忙`); }
 }
 function friendVisit(){
   const h = H(), pa = h.partner && npc(h.partner);
-  const fr = S.npcs.filter(n => n.alive && !n.dark && n.role !== 'rival' && n.id !== h.partner && n.aff >= 45 && !((n.sick || 0) > S.day)).sort((a, b) => b.aff - a.aff).slice(0, 4).filter(() => chance(.65)).slice(0, 3);
+  const fr = S.npcs.filter(n => n.alive && !n.dark && n.role !== 'rival' && n.id !== h.partner && n.aff >= 45 && !((n.sick || 0) > dk())).sort((a, b) => b.aff - a.aff).slice(0, 4).filter(() => chance(.65)).slice(0, 3);
   if (pa && pa.alive) { adj('mood', 6); adj('stress', -4); }
   if (!fr.length) { if (!pa || !pa.alive) { adj('mood', -4); say(pickS(['躺了好幾天……都沒有人來看我', '原來我在這個村子裡，沒什麼朋友啊'])); } else say(`${pa.name}一直守在床邊……`); return; }
   adj('mood', 4 * fr.length); adj('stress', -3 * fr.length); fr.forEach(n => { n.aff = clamp(n.aff + 2, 0, 100); });
@@ -2499,7 +2502,7 @@ const TALK = [
       const tc = tm === 'good' ? .5 : 1;
       if (touchy) { adj('trust', -8 * tc); say(L('scoldAngry')); } else { adj('trust', -2 * tc); say(L('scoldSorry')); }
       if (tm === 'bad' && hx(h, 'A') > .6) adj('trust', -5); } },
-  { k:'drink', n:'請喝一杯', cost:80, f(){ const h = H(), m = (1 + (S.office.lounge || 0) * .4 * ((S.office.lounge || 0) >= 4 ? 2 : 1)) * (S.day - (h.lastDrink ?? -99) < 6 ? .4 : 1); h.lastDrink = dk(); S.gold -= 80; adj('mood', 15 * m * (1 + dw(h, 'eating') * .5)); adj('stress', -15 * m); adj('trust', 6 * m); affAdd('tao', 5); wishHook('drink');
+  { k:'drink', n:'請喝一杯', cost:80, f(){ const h = H(), m = (1 + (S.office.lounge || 0) * .4 * ((S.office.lounge || 0) >= 4 ? 2 : 1)) * (dk() - (h.lastDrink ?? -99) < 6 ? .4 : 1); h.lastDrink = dk(); S.gold -= 80; adj('mood', 15 * m * (1 + dw(h, 'eating') * .5)); adj('stress', -15 * m); adj('trust', 6 * m); affAdd('tao', 5); wishHook('drink');
       const tao = npc('tao'); if (tao && tao.alive && tao.grumpy) { adj('mood', -4); ev('warn', '臭臉', '阿桃今天擺臭臉，好像剛被前一桌客人罵過'); } if (h.wish && h.wish.k === 'drink') h.wish.p = 1; say(L('drinkCheers')); } },
   { k:'meal', n:'一起吃飯', cost:50, more:1, f(){ const h = H(); h.lastMeal = dk(); S.gold -= 50; adj('mood', 6 + dw(h, 'social') * 3 + dw(h, 'eating') * 3); adj('stress', -6); adj('trust', 2);
       say(pickS(['這家的滷肉飯好好吃', '跟老闆一起吃飯，好像家人一樣', '你請客喔？那我要加點', '吃飽了，心情也好了'])); } },
@@ -2823,7 +2826,7 @@ function lateTick(h){
     else if (S.rv && S.day > S.rv.until && !(!S.rv.def && typeof defStart === 'function' && (S.rv.def = 1) && defStart('boss'))) {   // v19.11：第一次到期先在村口當場打 const loss = Math.max(2000, Math.round(Math.max(0, S.gold) * .15)), n = S.rv.n;
       S.gold -= loss; finAdd('other', -loss); repAdd(-8, `沒擋住復活的${BOSS.n}`); addFame(-60);
       const vs = S.npcs.filter(x => x.alive && !x.dark && !['rival', 'rival2'].includes(x.role)), v = vs.length ? pick(vs) : null;
-      if (v) { if (chance(.15)) npcDies(v, `在${BOSS.n}攻村時喪命`); else { v.sick = S.day + ri(2, 4); news('warn', `${v.name}在魔王攻村時受了傷`, true); } }
+      if (v) { if (chance(.15)) npcDies(v, `在${BOSS.n}攻村時喪命`); else { v.sick = dk() + ri(2, 4); news('warn', `${v.name}在魔王攻村時受了傷`, true); } }
       ev('bad', '魔王攻村', `${BOSS.n}攻進了村子！重建花了 ${fmt(loss)} 金。牠吃飽了就走，過幾年還會再來`);
       S.offers = S.offers.filter(o => !o.rv); S.rv = null; S.rvN = n; S.rvNext = S.day + ri(36, 60); }
   }

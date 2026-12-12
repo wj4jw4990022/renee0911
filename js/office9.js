@@ -22,12 +22,12 @@ function facView(){ const room = k => { const l = facLv(k), lk = facLock(k), mx 
 function facPop(k){ const l = facLv(k), O = OFFICE[k], mx = officeMax(k), c = officeCost(k, l), bd = S.build && S.build.k === k, lk = facLock(k);
   const nx = l < mx && l < (O.max || 5), busy = S.build && !bd;
   ofPop(`<div class="bzhd"><span class="pb ns bzic">${IC(FAC_IC[k], 4)}</span><div><b class="f16">${l} 級（最高 ${O.max || mx || 3} 級）</b>${sqN(Math.max(O.max || 3, mx), l)}</div></div>
-    <div class="pb ofc mtb"><div><span>現在</span><b>${l ? O.d[l - 1] : '還沒蓋'}</b></div>${nx ? `<div><span>下一級</span><b>${O.d[l]}</b></div><div><span>升級</span><b>${fmt(c)} 金・施工 ${buildDays(l + 1)} 天（這段不能用）</b></div>` : `<div><span>下一級</span><b>${lk || (bd ? '施工中' : l >= (O.max || 5) ? '已經最高' : '事務所再升級才能蓋')}</b></div>`}<div><span>維護</span><b>每月 +5 金</b></div></div>
-    ${bd ? `<div class="f14 mu bzc">施工中，還要 ${Math.max(1, S.build.until - S.day)} 個月</div>` : ''}<div class="bzbt"><button class="pb au" data-of="build_${k}" ${nx && !bd && !busy && S.gold >= c ? '' : 'disabled'}>${busy ? '另一間在施工' : l ? `升到 ${l + 1} 級` : '蓋'}</button><button class="pb" data-of="no">先不要</button></div>`, O.n, FAC_IC[k]); }
+    <div class="pb ofc mtb"><div><span>現在</span><b>${l ? O.d[l - 1] : '還沒蓋'}</b></div>${nx ? `<div><span>下一級</span><b>${O.d[l]}</b></div><div><span>升級</span><b>${fmt(c)} 金・施工 ${buildDays(l + 1)} 週（這段不能用）</b></div>` : `<div><span>下一級</span><b>${lk || (bd ? '施工中' : l >= (O.max || 5) ? '已經最高' : '事務所再升級才能蓋')}</b></div>`}<div><span>維護</span><b>每月 +5 金</b></div></div>
+    ${bd ? `<div class="f14 mu bzc">施工中，還要 ${Math.max(1, S.build.until - dk())} 週</div>` : ''}<div class="bzbt"><button class="pb au" data-of="build_${k}" ${nx && !bd && !busy && S.gold >= c ? '' : 'disabled'}>${busy ? '另一間在施工' : l ? `升到 ${l + 1} 級` : '蓋'}</button><button class="pb" data-of="no">先不要</button></div>`, O.n, FAC_IC[k]); }
 function facBuild(k){ const l = facLv(k), c = officeCost(k, l); if (S.build || S.gold < c || l >= officeMax(k)) return;
-  S.gold -= c; finAdd('office', -c); S.build = { k, was:l, to:l + 1, until:S.day + buildDays(l + 1) }; S.office[k] = 0;
-  ev('good', '施工', `${OFFICE[k].n}開工了（${buildDays(l + 1)} 天），這段時間不能用`); closeMission(); renderAll(); }
-function facTick(){ const b = S.build; if (!b || S.day < b.until) return; S.office[b.k] = b.to; S.build = null; ev('good', '施工', `${OFFICE[b.k].n}${b.to > 1 ? `升到 ${b.to} 級` : '蓋好了'}：${OFFICE[b.k].d[b.to - 1]}`); }
+  S.gold -= c; finAdd('office', -c); S.build = { k, was:l, to:l + 1, until:dk() + buildDays(l + 1) }; S.office[k] = 0;
+  ev('good', '施工', `${OFFICE[k].n}開工了（${buildDays(l + 1)} 週），這段時間不能用`); closeMission(); renderAll(); }
+function facTick(){ const b = S.build; if (!b || dk() < b.until) return; S.office[b.k] = b.to; S.build = null; ev('good', '施工', `${OFFICE[b.k].n}${b.to > 1 ? `升到 ${b.to} 級` : '蓋好了'}：${OFFICE[b.k].d[b.to - 1]}`); }
 // ================= 助理（H9 助-1～助-4）、採集工 =================
 const AS_SP = { fast:['手腳快', '加工快、一趟背 12 個'], haggle:['會殺價', '買便宜一成、賣貴一成'], book:['記帳仔細', '每月開銷省 5%、提前兩個月提醒'], foot:['腳程快', '送補給路上時間減半'], friend:['好人緣', '加工工錢少 5%'] };
 const AS_PE = { diligent:'勤快', chatty:'愛聊天', careless:'粗心', thrifty:'精打細算' };
@@ -48,7 +48,7 @@ function asCand(){ const sp = pick(Object.keys(AS_SP).concat([null])), pe = pick
   return { id:Math.round(S.day * 100 + ri(0, 99)), name:nm, sex:chance(.5) ? 'm' : 'f', sp, pe, wage:(sp ? ri(30, 50) : 20) - (pe === 'careless' ? 5 : 0) }; }
 function asView(){ const L = asList(), sl = asSlots(), m = S.asMode || 'bal', md = asMode();   // v21.02（一頁放完，開發者選甲）：助理一人一排、空位一條虛線、「怎麼做」改表格、安全點一行一個
   const card = a => `<button class="pb ns asr2" data-of="as_${a.id}"><span class="asf">${asFace(a)}</span><b>${esc(a.name)}</b><span class="pb ns etag b">${a.sp ? AS_SP[a.sp][0] : AS_PE[a.pe]}</span><small>在做：${esc(a.doing || '待命')} ›</small></button>`;
-  const empty = L.length < sl ? `<button class="pb ns asr2 e" data-of="hire">${S.hireC ? `<b>來應徵了</b><small>${S.hireC.length} 位，點了看 ›</small>` : S.hireAt ? `<b>貼了徵人</b><small>過一兩個月會有人來</small>` : `<b>＋ 貼徵人</b><small>（20 金）</small>`}</button>` : '';
+  const empty = L.length < sl ? `<button class="pb ns asr2 e" data-of="hire">${S.hireC ? `<b>來應徵了</b><small>${S.hireC.length} 位，點了看 ›</small>` : S.hireAt ? `<b>貼了徵人</b><small>過一兩週會有人來</small>` : `<b>＋ 貼徵人</b><small>（20 金）</small>`}</button>` : '';
   const more = sl < 3 ? `<div class="pb ns asr2 e off"><b>＋</b><small>第 ${L.length + (empty ? 2 : 1)} 位：${(S.office.dorm || 0) <= L.length ? (rankOf() < 3 ? '事務所第 4 級開放' : '員工宿舍升級才住得下') : '事務所再升級'}</small></div>` : '';
   const safe = Object.keys(S.safe || {}).map(z => { const s = S.safe[z]; return `<button class="pb ns asl2 assr" data-of="safe_${z}"><span>${esc(CELL_N[z][0])}</span><b>採集工 ${s.w}/${s.lv} 人・今天 ${s.w * 6} 草藥・${s.w * 2} 礦 ›</b></button>`; }).join('');
   return `<div class="asg asg3">${L.map(card).join('')}${empty}${L.length + (empty ? 1 : 0) < 3 ? more : ''}</div>
@@ -62,8 +62,8 @@ function asPop(id){ const a = asList().find(x => x.id === +id); if (!a) return; 
     <div class="bzbt">${a.raise ? `<button class="pb au" data-of="raise_${a.id}">加薪一成</button>` : `<button class="pb au" data-of="now_${a.id}">臨時吩咐</button>`}<button class="pb" data-of="fire_${a.id}">解雇（多付一個月）</button></div>`, `助理：${a.name}`, '人際'); }
 function nowPop(id){ ofPop(`<div class="bzbt"><button class="pb" data-of="do_${id}_proc">現在去加工</button><button class="pb" data-of="do_${id}_sell">現在去賣</button><button class="pb" data-of="do_${id}_pot">現在補藥水</button><button class="pb" data-of="do_${id}_req">去交委託</button></div>`, '臨時吩咐', '說話'); }
 function hirePop(){ if (S.hireC) { ofPop(S.hireC.map((c, i) => `<div class="pb ns bzpo"><span class="asf">${asFace(c)}</span><div><b>${esc(c.name)}・${c.sp ? AS_SP[c.sp][0] : '沒有專長'}・${AS_PE[c.pe]}</b><small>${c.sp ? AS_SP[c.sp][1] + '・' : ''}每月 ${gIC(c.wage)}</small></div><button class="pb au" data-of="hireok_${i}">雇用</button></div>`).join('') + `<div class="f14 mu bzc">都不滿意的話，3 個月後再貼一次會換一批</div>`, '來應徵的人', '人際'); return; }
-  if (S.hireAt) { toast('貼了徵人，過一兩個月會有人來'); return; } if (S.gold < 20) { toast('錢不夠'); return; }
-  S.gold -= 20; finAdd('wage', -20); S.hireAt = S.day + 2; ev('good', '徵人', '你在公會和酒館貼了徵人，過一兩個月會有人來'); renderAll(); }
+  if (S.hireAt) { toast('貼了徵人，過一兩週會有人來'); return; } if (S.gold < 20) { toast('錢不夠'); return; }
+  S.gold -= 20; finAdd('wage', -20); S.hireAt = dk() + 2; ev('good', '徵人', '你在公會和酒館貼了徵人，過一兩週會有人來'); renderAll(); }
 function hireOk(i){ const c = (S.hireC || [])[i]; if (!c || asList().length >= asSlots()) return; S.hireC = null; S.hireAt = 0;
   asList().push(Object.assign(c, { d0:S.day, lv:1, jobs:AS_JOB.map(x => x[0]), sat:70, st:{}, doing:'待命' })); ev('good', '助理', `${c.name}來上班了（${c.sp ? AS_SP[c.sp][0] : '沒有專長'}、每月 ${c.wage} 金）`); closeMission(); renderAll(); }
 // 助理每天做的事（不用你點；記在月報）
@@ -203,10 +203,12 @@ function ofBtn(v){ const p = v.split('_'), h = H();
   if (p[0] === 'visit') { const w = (S.wall || []).find(x => x.gen === +p[1]); if (w) { w.visit = S.day; adj('mood', 8); gainExp(expNeed(h.lv) * .1); ev('good', '招待所', `${w.name}回來住了一晚，跟${h.name}聊了很多以前的事`); closeMission(); renderAll(); } return; } }
 function officeView(h){ if (SS('fac9')) return facView(); if (SS('asst')) return asView(); if (SS('vault')) return vaultView(h); if (SS('fame')) return fameView(); if (SS('money')) return moneyView(); if (SS('gens')) return gensView(h); return ''; }
 function ofBind(B){ B.querySelectorAll('[data-of]').forEach(b => b.onclick = () => ofBtn(b.dataset.of)); }
-function officeTick(){ if (!S || !H() || S.ofDay === S.day) return; S.ofDay = S.day; const h = H();
-  facTick(); safeDay();
-  if (S.hireAt && S.day >= S.hireAt && !S.hireC) { S.hireC = Array.from({ length:ri(2, 3) }, asCand); S.hireUntil = S.day + 3; ev('good', '徵人', `有 ${S.hireC.length} 個人來應徵助理（事務所 › 助理）`); }
-  if (S.hireC && S.day >= S.hireUntil) { S.hireC = null; S.hireAt = 0; }
+function officeTick(){ if (!S || !H()) return;
+  if (S.ofWk !== dk()) { S.ofWk = dk(); facTick();   /* v21.47：施工、徵人照週算，每週看一次 */
+    if (S.hireAt && dk() >= S.hireAt && !S.hireC) { S.hireC = Array.from({ length:ri(2, 3) }, asCand); S.hireUntil = dk() + 3; ev('good', '徵人', `有 ${S.hireC.length} 個人來應徵助理（事務所 › 助理）`); }
+    if (S.hireC && dk() >= S.hireUntil) { S.hireC = null; S.hireAt = 0; } }
+  if (S.ofDay === S.day) return; S.ofDay = S.day; const h = H();
+  safeDay();
   asDay();
   if ((S.office.intel || 0) >= 1 && chance(.5)) ev('good', '情報', pick([`情報站：${CELL_N[Math.min(topZ(), bestSafeZone() + 1)][3]}最近有強敵出沒`, `情報站：${pick(['商會', '公會', '村民'])}那邊有大案子要出來了`]));
   if ((S.office.kitchen || 0) >= 3 && dw(h, 'eating')) adj('mood', 2);

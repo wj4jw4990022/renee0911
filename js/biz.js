@@ -39,7 +39,7 @@ const bzHost = (k, a) => a === 'wine' && (S.office.guest || 0) >= 1 && k !== 'un
 function bzDays(k, a){ const B = BIZ[k]; if (bzHost(k, a)) return 0; return B.go * 2 + B.t[a === 'talk' ? 0 : a === 'wine' ? 1 : 2]; }
 function bzCost(k, a, g){ const B = BIZ[k]; return Math.round((k === 'under' && typeof stT === 'function' && stT('mer', 2) ? .7 : 1) * (a === 'help' ? 0 : B.cost[a === 'wine' ? 1 : 0])) + (bzHost(k, a) ? 0 : B.fare) + (g && !giftHave() ? Math.round(B.cost[1] / 2) : 0); }
 const giftHave = () => null;   // v21.18：禮物拿掉，送禮一律付錢（舊存檔倉庫裡的禮物只能拿去賣）
-const dayTxt = d => d < 1 ? '半天' : `${Math.round(d * 2) / 2} 天`;
+const dayTxt = d => d < 1 ? '半週' : `${Math.round(d * 2) / 2} 週`;   /* v21.47（開發者 12/12「之前的天，是現在的週」） */
 // ---------- 出門（業-1）：你本人出門，那幾天不能陪他、聊心事、當面給指示 ----------
 function bizGo(k, a, g){ const h = H(); if (bzAway()) { toast('你已經在外面了'); return; } if (bzLock(k)) { toast(bzLock(k)); return; }
   const c = bzCost(k, a, g); if (S.gold < c) { toast('錢不夠'); return; }
@@ -50,7 +50,7 @@ function bizGo(k, a, g){ const h = H(); if (bzAway()) { toast('你已經在外�
   if (!offline && h && ['idle', 'rest', 'home'].includes(h.act) && chance(.5)) say(pickS([`${agName()}要出門啊？路上小心`, '你不在，我也會乖乖的啦', '帶點好吃的回來！']));
   closeMission(); renderAll(); }
 function classGo(k){ if (bzAway()) { toast('你已經在外面了'); return; } const c = classCost(k); if (agLv(k) >= 7) return; if (S.gold < c) { toast('錢不夠'); return; }
-  S.gold -= c; finAdd('biz', -c); S.agOut = { k:'class', sk:k, back:bzNow() + 1, d:1 }; sys(`你去上課：${AG_CLASS[k]}（1 天，花 ${c} 金）`); closeMission(); renderAll(); }
+  S.gold -= c; finAdd('biz', -c); S.agOut = { k:'class', sk:k, back:bzNow() + 1, d:1 }; sys(`你去上課：${AG_CLASS[k]}（1 週，花 ${c} 金）`); closeMission(); renderAll(); }
 function bizReturn(){ const o = S.agOut, h = H(); S.agOut = null; S.agSwap = 0;
   if (o.k === 'class') { agXp(o.sk, agXpNeed(agLv(o.sk)) * .4, true); ev('good', '上課', `${AG_CLASS[o.sk]}上完了，${AGN[o.sk]}經驗 +4 成`); renderAll(); return; }
   const b = bzS(o.k), B = BIZ[o.k], mul = (1 + agLv('ren') * .08) * (o.host ? 1.5 * ((S.office.kitchen || 0) >= 2 ? 1.2 : 1) : 1) * (o.k === 'noble' && S.vault && S.vault.elf ? 1 + .3 * S.vault.elf.lv : 1) * (o.k === 'noble' && typeof stT === 'function' && stT('noble', 1) ? 1.3 : 1);
@@ -204,10 +204,10 @@ function agentView(){ agS(); const yrs = Math.floor(S.day / 12) + 1;
 function classView(){ agS(); const o = S.agOut;
   return (o && o.k === 'class' ? `<div class="pb ns ofc f16 bzout">你在上課：${AG_CLASS[o.sk]}，還要 ${dayTxt(Math.max(.5, o.back - bzNow()))}回來</div>` : '') + ['kou', 'ren', 'yan'].map(k => { const [lv, xp] = S.ag[k], n = agXpNeed(lv), on = lv >= 10 ? 10 : Math.floor(xp / n * 10), c = classCost(k);
     return `<div class="pb ns ofc agc clsc"><div class="agr"><span class="pb ns agl">${AGN[k]} ${lv}</span><span class="agb">${Array.from({ length:10 }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</span></div>
-      <div class="clsr"><span><b class="f16">${AG_CLASS[k]}</b><small>1 天・${fmt(c)} 金・經驗 +4 成</small></span>${lv >= 7 ? '<small class="mu">6 級以上只能實際去做</small>' : `<button class="pb ns" data-bz="cls_${k}" ${bzAway() ? 'disabled' : ''}>去上課 ›</button>`}</div></div>`; }).join('') + `<div class="f14 mu bzc">上課只算到 6 級；之後要實際去${'談、交朋友、看人'}才會再長</div>`; }
+      <div class="clsr"><span><b class="f16">${AG_CLASS[k]}</b><small>1 週・${fmt(c)} 金・經驗 +4 成</small></span>${lv >= 7 ? '<small class="mu">6 級以上只能實際去做</small>' : `<button class="pb ns" data-bz="cls_${k}" ${bzAway() ? 'disabled' : ''}>去上課 ›</button>`}</div></div>`; }).join('') + `<div class="f14 mu bzc">上課只算到 6 級；之後要實際去${'談、交朋友、看人'}才會再長</div>`; }
 function agentDraw(){ const c = $('agcv'); if (!c) return; try { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 64, 64); g.drawImage(kenCanvas(ME_LOOK, 'idle', 0, 'happy'), KEN_OX, KEN_OY + 1, 16, 16, 0, 0, 64, 64); } catch (e) {} }
 function classPop(k){ const lv = agLv(k), c = classCost(k);
-  bzPop(`<div class="pb ofc mtb"><div><span>得到</span><b>${AGN[k]}經驗 +40%（一條的四成）</b></div><div><span>花費</span><b>${fmt(c)} 金（事務所付）</b></div><div><span>要多久</span><b>1 天，這天你不在事務所</b></div><div><span>上限</span><b>只算到 6 級，之後要實際去${k === 'kou' ? '談' : k === 'ren' ? '交朋友' : '看'}</b></div></div>
+  bzPop(`<div class="pb ofc mtb"><div><span>得到</span><b>${AGN[k]}經驗 +40%（一條的四成）</b></div><div><span>花費</span><b>${fmt(c)} 金（事務所付）</b></div><div><span>要多久</span><b>1 週，這週你不在事務所</b></div><div><span>上限</span><b>只算到 6 級，之後要實際去${k === 'kou' ? '談' : k === 'ren' ? '交朋友' : '看'}</b></div></div>
     <div class="bzbt"><button class="pb au" data-bz="clsgo_${k}" ${bzAway() || S.gold < c || lv >= 7 ? 'disabled' : ''}>去上課</button><button class="pb" data-bz="no">先不要</button></div>`, `${AGN[k]}：${AG_CLASS[k]}`, '說明書'); }
 function asksPop(){ agS(); bzPop(`<div class="pb ofc mtb">${Object.keys(ASK).map(a => `<div><span>${ASK[a][0]}</span><b>談過 ${S.agAsk[a] || 0} 次（談成機會 +${Math.min(5, (S.agAsk[a] || 0) * .5)}%）</b></div>`).join('')}</div><div class="f14 mu bzc">同一種爭取談越多次越拿手，最多 +5%</div>`, '拿手的爭取', '說話'); }
 function all6Pop(){ bzPop(`<div class="pb ofc mtb">${BIZ_K.map(k => { const b = bzS(k), l = bzLock(k); return `<div><span>${BIZ[k].n}</span><b>${l ? l : `${FAM_N[famLv(b.v)]}・拿得到${TIER_N[bzTier(k)]}・去過 ${b.v} 次`}</b></div>`; }).join('')}</div>`, '全部 6 個對象', '人際'); }

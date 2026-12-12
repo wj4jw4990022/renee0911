@@ -365,7 +365,7 @@ function compApply(s, n){   // 非戰鬥的夥伴：把加成放進能力（上�
   return o; }
 const compCdLeft = n => Math.max(0, (n && n.compCd || 0) - S.day);
 function canComp(n){
-  if (!n || !n.alive || n.gone || (n.sick || 0) > S.day || !(n.pw >= .1) || n.dark || n.role === 'rival') return false;
+  if (!n || !n.alive || n.gone || (n.sick || 0) > dk() || !(n.pw >= .1) || n.dark || n.role === 'rival') return false;
   if (compCdLeft(n) > 0) return false;   // v18.55：剛陪過，要休息
   if (n.role === 'merc') return true;
   if (n.role === 'fan') return (n.age || 0) >= 16 && n.aff >= 50;

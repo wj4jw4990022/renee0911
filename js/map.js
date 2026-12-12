@@ -231,7 +231,7 @@ function lzFree(h){ const hr = hourOf();
 const lzBoss = h => h.date && h.date.day === dk() && !S.agOut ? { meal:h.date.k === 'meal' ? 1 : 0, dk:h.date.k } : null;   // v21.39：約好的那晚（你出門沒回來就去不成）
 // 照個性、心情、錢包挑一件
 function lzPick(h){
-  const X = hx(h, 'X'), O = hx(h, 'O'), C = hx(h, 'C'), w = h.wallet || 0, ok = n => n && n.alive && !n.dark && !['rival', 'rival2'].includes(n.role) && !((n.sick || 0) > S.day);
+  const X = hx(h, 'X'), O = hx(h, 'O'), C = hx(h, 'C'), w = h.wallet || 0, ok = n => n && n.alive && !n.dark && !['rival', 'rival2'].includes(n.role) && !((n.sick || 0) > dk());
   if (h.sta < 25) return { k:'sleep' };
   const pt = h.partner && npc(h.partner), fr = S.npcs.filter(n => ok(n) && n.aff >= 50 && n.id !== h.partner), any = S.npcs.filter(ok);
   const W = { chat:fr.length ? .5 + X * 1.5 + dw(h, 'social') : 0,
@@ -442,10 +442,10 @@ function mealTick(h){ if (!h || h !== H()) return; const hr = hourOf();
   if (offline && !['bed', 'gone', 'private', 'visit', 'dead', 'retired', 'left', 'dying', 'train'].includes(h.act)) {
     const work = h.act === 'mission' && h.mission && !(typeof isFight === 'function' && isFight(h.mission)) && ['work', 'slot', 'nout', 'nwork'].includes(mPhase(h));   // v21.32（清單 122）：離線停在要打的委託上＝沒在工作，照常吃飯洗澡
     if (inT(hr, 'lunch') && h.act === 'hunt') k = 'lunch'; else if (!work && inT(hr, 'bf')) k = 'bf'; else if (!work && inT(hr, 'dn')) k = 'dn'; else if (!work && inT(hr, 'bath') && h.act !== 'drink') k = 'bath'; }
-  if (!k) return; const m = h.meals && h.meals.d === S.day ? h.meals : (h.meals = { d:S.day }), kk = k === 'dnT' ? 'dn' : k;
+  if (!k) return; const m = h.meals && h.meals.d === dk() ? h.meals : (h.meals = { d:dk() })   /* v21.47：吃飯洗澡的效果每週各一次（原本一個月一次） */, kk = k === 'dnT' ? 'dn' : k;
   if (m[kk]) return; m[kk] = 1; MEAL_FX[k](h); }
 // 午餐開始時說一句（一天一次）
-function lunchSay(h){ if (h.lunchD === S.day) return; h.lunchD = S.day; if (chance(.6)) say(voLine('lunch', { b:pick(['飯糰', '燉肉', '烤餅', '醃菜炒飯']) })); }
+function lunchSay(h){ if (h.lunchD === dk()) return; h.lunchD = dk(); if (chance(.6)) say(voLine('lunch', { b:pick(['飯糰', '燉肉', '烤餅', '醃菜炒飯']) })); }
 // 便當（世界座標，勇者腳邊）
 function drawBento(x, y, now){ ctx.fillStyle = '#3f2631'; ctx.fillRect(x - 1, y - 4, 8, 5); ctx.fillStyle = '#c0703a'; ctx.fillRect(x, y - 3, 6, 3); ctx.fillStyle = '#f4eee0'; ctx.fillRect(x + 1, y - 3, 3, 2); ctx.fillStyle = '#e84537'; ctx.fillRect(x + 4, y - 3, 1, 1);
   if (Math.floor(now / 400) % 3 === 0) { ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(x + 2, y - 7, 1, 2); } }
@@ -598,7 +598,7 @@ function drawVillage(now){
   // v19.3：左端的河、橋、小山拿掉（三層村子的左邊是菜園和墓園）
   // 村民：各自在工作的地方附近，偶爾去別棟；晚上去酒館
   const WORK = { tavern:'tavern', smith:'smith', guild:'guild', priest:'temple', mayor:'mayor', reporter:'stage', fan:'office', merc:'guild', elder:'temple' };
-  const ppl = S.npcs.filter(n => n.alive && !n.dark && !['rival', 'rival2'].includes(n.role) && !((n.sick || 0) > S.day));
+  const ppl = S.npcs.filter(n => n.alive && !n.dark && !['rival', 'rival2'].includes(n.role) && !((n.sick || 0) > dk()));
   // v18.22（11/30 21:07 開發者選 A）：村民走路回家、早上從家裡走出來（原本 20:00、24:00 瞬間消失，6:00 同時冒出來）
   //   早上 6:00～7:00 一個一個出門；19:00～20:00 陸續走回家門口、進門才不見；晚上去酒館的人（酒館老闆、交情 60 以上，最多 4 個）23:24 起散場回家
   const hrV = hourOf(), all16 = ppl.slice(0, 16), tavSet = all16.filter(n => n.role === 'tavern' || n.aff >= 60).slice(0, 4).map(n => n.id), HOUSES = VSLOTS.filter(b => b.k === 'house');
@@ -642,7 +642,7 @@ function drawVillage(now){
     p.y += clamp(p.ty - p.y, -12 * dt, 12 * dt);
     const x = Math.round(p.x), y = Math.round(p.y + VOFF[p.t || 0]); if (x < cam.x - hw - 20 || x > cam.x + hw + 20) return;
     ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(x - 6, y, 12, 2);
-    if ((p.a ?? 1) < 1) ctx.globalAlpha = p.a; drawSprite(ctx, n, x, y, false, now + i * 137, { moving:mv || Math.abs(p.ty - p.y) > .5, left:mv ? p.tx < p.x : hv != null ? hv < x : false, expr:(n.sick || 0) > S.day ? 'sick' : 'normal' });
+    if ((p.a ?? 1) < 1) ctx.globalAlpha = p.a; drawSprite(ctx, n, x, y, false, now + i * 137, { moving:mv || Math.abs(p.ty - p.y) > .5, left:mv ? p.tx < p.x : hv != null ? hv < x : false, expr:(n.sick || 0) > dk() ? 'sick' : 'normal' });
     ctx.globalAlpha = 1; let tagTop = null; if (n.id === tagId) { const ty = y - KEN_TAG - (hv != null && Math.abs(x - hv) < 30 && Math.abs(y - hvy) < 12 ? 10 : 0); tagTop = ty - 7; nameTag(ctx, n.name.slice(0, 4), x, ty, n.aff >= 50 ? 'friend' : 'npc'); }   // v17.107：靠近勇者時名牌往上抬，不和勇者的疊在一起
     // v21.00（12/8 試跑：噴水池旁村民名牌跟「…」泡泡疊在一起）：有名牌時，小泡泡和說話泡泡都放在名牌上面
     const bubBot = tagTop != null ? Math.min(y - 27, tagTop - 1) : y - 27;
@@ -2576,8 +2576,8 @@ function staTick(h, hr, dt){ let r = staRate(h, hr);
   if ((hr >= 21 || hr < 6) && r <= 0 && h.act !== 'dying' && !h.leg && !['dead', 'retired', 'left'].includes(h.act)) r -= 1;
   if (r) adj('sta', r * dt / DAY_SEC * 24);
   if (h.staMin == null || h.sta < h.staMin) h.staMin = h.sta;   // v21.30（開發者 12/11「過勞依照體力值決定」）：記這一週體力最低掉到多少，週末結算倦怠用（dayEnd）
-  if (h.sta <= 0 && r < 0 && h.faintDay !== S.day) staFaint(h); }
-function staFaint(h){ h.faintDay = S.day; h.wkFaint = 1;
+  if (h.sta <= 0 && r < 0 && h.faintDay !== dk()) staFaint(h); }
+function staFaint(h){ h.faintDay = dk(); h.wkFaint = 1;
   ev('warn', '累倒', `${h.name}撐不住，累倒了`); if (!offline) say(pickS(['……眼皮好重……先、先睡一下……', '不行了……腳不聽使喚……', '我只是……閉一下眼睛……']));
   if (h.mission) { h.mission.tired = 1; return; }   // 任務裡累倒：工作會出錯（跟白天打太累一樣）
   if (['hunt', 'train', 'side', 'idle', 'home'].includes(h.act)) { goHome(); setAct('rest'); } }   // 打怪、練功累倒：回家休息，今天的工作沒了

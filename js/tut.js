@@ -36,7 +36,7 @@ const TUT = [
       if (sheetT === 'quest' && SS('biz')) {
         if (BZSEL.k !== 'guild') return [document.querySelector('#shB [data-bz="k_guild"]'), '先選「公會」。就在村子裡，最近。'];
         if (BZSEL.a !== 'talk') return [document.querySelector('#shB [data-bz="a_talk"]'), '選「談案子」。'];
-        return [document.querySelector('#shB [data-bz="go"]'), '公會就在村裡，半天就回來，花 20 金。……你不在的時候，我不能當面跟你說話喔。'];
+        return [document.querySelector('#shB [data-bz="go"]'), '公會就在村裡，半週就回來，花 20 金。……你不在的時候，我不能當面跟你說話喔。'];
       }
       if (sheetT === 'menu') return [document.querySelector('[data-mb="biz"]'), '按「交際」。'];
       if (sheetT) return [null, ''];
@@ -68,7 +68,7 @@ const TUT_SAY = [
   { k:'home',  c:h => (tutSaid('hi') || S.tut.hiN) && ['idle', 'home'].includes(h.act) && heroMap(h) === 'vil' && hourOf() >= 17.5 && hourOf() < 21, t:'收工。晚上我會自己找事做。……你傳訊息、約我吃飯，信任會慢慢變高。信任高了，我才敢跟你說真話。' },
   { k:'lv',    c:h => h.lv >= 2, t:'升級了！想讓我長快一點：接我打得贏的案子、別讓我太累、有錢幫我換裝備。' },
   { k:'tired', c:h => h.sta < 45 && !isAsleep(), t:'老闆……我有點累。點我可以叫我休息，排程裡也能排休假。' },
-  { k:'hurt',  c:h => h.health < 70 && !isAsleep(), t:'受了點傷……傷重的話我得躺好幾天。危險的案子，接之前先看打不打得贏。' },
+  { k:'hurt',  c:h => h.health < 70 && !isAsleep(), t:'受了點傷……傷重的話我得躺好幾週。危險的案子，接之前先看打不打得贏。' },
   { k:'sch',   c:() => tutHas('d', 3), t:'排好了。選單的「排程」看得到我哪一週做什麼，沒案子的日子去哪也在那裡選。……公會每個月初換一批委託，記得回來挑。' },
   { k:'bell',  c:() => tutSaid('sch'), t:'還有，右上角的鈴鐺。有事要你決定的時候它會亮，點它就看得到。……基本的就這些，剩下的我邊做邊跟你說。' },
   { k:'wk',    c:h => S.day === 0 && (dk() >= 1 ? hourOf() >= 7 && hourOf() < 12 : hourOf() >= 20 && hourOf() < 24 && heroMap(h) === 'vil'), t:() => dk() >= 1 ? '新的一週。……這裡一天一夜就是一週，四週一個月，月初結一次帳。' : '天黑了。……這裡一天一夜就是一週，四週一個月，月初結一次帳。' },
