@@ -156,25 +156,25 @@ function endView(h, tag, rg, happy, cands){
 const POACH_WHY = { money:['錢', '金獅事務所', '多一點錢'], danger:['常被叫去危險的地方', '銀月經紀社', '不排危險的地方'], tired:['太累了', '銀月經紀社', '多放假'], lonely:['你很久沒陪我', '銀月經紀社', '常陪我'], promise:['答應我的事沒做到', '銀月經紀社', '說到做到'] };
 function poachWhy(h){ const L = []; if (['seiko', 'etf'].includes(h.goal) || dw(h, 'wealth')) L.push('money'); if (S.day - (h.lastHurt ?? -99) < 6) L.push('danger'); if (h.stress > 70 || (h.burn || 0) > 60) L.push('tired');
   if (S.day - Math.max(-99, ...Object.values(h.talked || {})) > 8) L.push('lonely'); if ((S.prom || []).some(p => p.st === 2 && S.day - p.until < 12)) L.push('promise'); return L; }
-function poachTick(h){ const P = S.poach;
+function poachTick(h){ const P = S.poach; if (P && !P.wk) { P.wk = 1; P.at = dk() + 1; }   /* 舊的照月記的，改成下週 */
   if (!P) { if (S.day - (h.joined ?? h.born) < 12 || h.act === 'mission' || (S.poachY || -1) === curY()) return; const W = poachWhy(h); if (W.length < 2) return;
     const p = .03 * W.length * (1 - h.trust / 120) * (S.rep >= 55 ? .7 : 1) * ((S.infamy || 0) >= 50 ? .5 : 1) * (hasT(h, 'loyal') ? .1 : 1) * (1 + S.fame / 3000); if (!chance(p)) return;
     const k = W.includes('money') ? 'money' : W[0], r = POACH_WHY[k][1]; S.poachY = curY();
     if (h.trust >= 85) { adj('trust', 3); ev('good', '挖角', `${h.name}說：「${r}的人來找我，我回絕了。」`); return; }
-    S.poach = { k, W, r, st:0, at:S.day + ri(1, 2) }; ev('warn', '挖角', `${h.name}：「${r}的人今天請我喝酒。」`); if ((S.office.intel || 0) >= 4) ev('warn', '情報', `情報站：${r}在找${h.name}談`); return; }
-  if (P.st === 0 && S.day >= P.at && !offline && !S.agOut && !$('mission').classList.contains('on') && h.act !== 'mission') { P.st = 1; if (typeof bigPre === 'function') bigPre(14, { v:{ 人:P.r } }, poachPop, 2); else poachPop(); return; }   // v19.15：先演劇場再開條件
-  if (P.st === 2 && S.day >= P.at) { S.poach = null; const r = S.rivals.find(x => x.n === P.r);
+    S.poach = { k, W, r, st:0, wk:1, at:dk() + ri(1, 2) }; ev('warn', '挖角', `${h.name}：「${r}的人今天請我喝酒。」`); if ((S.office.intel || 0) >= 4) ev('warn', '情報', `情報站：${r}在找${h.name}談`); return; }
+  if (P.st === 0 && dk() >= P.at && !offline && !S.agOut && !$('mission').classList.contains('on') && h.act !== 'mission') { P.st = 1; if (typeof bigPre === 'function') bigPre(14, { v:{ 人:P.r } }, poachPop, 2); else poachPop(); return; }   // v19.15：先演劇場再開條件
+  if (P.st === 2 && dk() >= P.at) { S.poach = null; const r = S.rivals.find(x => x.n === P.r);
     if (P.stay) { adj('trust', 6); remember('stayed', { r:P.r }); ev('good', '挖角', `${h.name}：「我想了想，還是留下來。」`); if (!offline) say(pickS(['我留下來。但你答應的要做到喔', '……我還是想跟你一起走下去'])); }
     else { if (r) r.fame += 40; S.exHero = { n:h.name, r:P.r }; die(`被${P.r}挖角，跳槽了`, 'left'); } } }
 function poachPop(){ const h = H(), P = S.poach, W = POACH_WHY[P.k];
-  e10Pop(`${pSay(h, `老闆，${P.r}來找我了。他們說可以給我${W[2]}。……其實我在意的是${W[0]}。`)}<div class="f14 mu bzc">你要怎麼回？他會考慮 1～3 天</div>
+  e10Pop(`${pSay(h, `老闆，${P.r}來找我了。他們說可以給我${W[2]}。……其實我在意的是${W[0]}。`)}<div class="f14 mu bzc">你要怎麼回？他會考慮 1～3 週</div>
     <div class="bzbt pch"><button class="pb" data-pc="cond">開條件留他</button><button class="pb" data-pc="heart">打感情牌</button><button class="pb" data-pc="ok">尊重他的決定</button></div>`, '挖角', '對手');
   $('mBox').querySelectorAll('[data-pc]').forEach(b => b.onclick = () => { const v = b.dataset.pc;
     if (v === 'cond') { e10Pop(`<div class="f14 mu bzc">答應的會記進約定本，做不到會更糟</div><div class="bzbt pch">${Object.keys(POACH_WHY).map(k => `<button class="pb" data-pk2="${k}">${POACH_WHY[k][2]}</button>`).join('')}</div>`, '開什麼條件', '說話');
       $('mBox').querySelectorAll('[data-pk2]').forEach(c => c.onclick = () => { const k = c.dataset.pk2, hit = P.W.includes(k); poachEnd(chance(hit ? .8 : .25)); if (k !== 'money' && typeof promiseAdd === 'function') promiseAdd(POACH_WHY[k][2]); else if (k === 'money') { const g = 200 + h.lv * 20; S.gold -= g; finAdd('other', -g); h.wallet += g; } addMsg('me', `我答應你：${POACH_WHY[k][2]}`); }); return; }
     if (v === 'heart') { addMsg('me', '這些年一起走過來，你真的要走嗎？'); poachEnd(chance(h.trust / 100 * .8 + Math.min(.3, (S.day - (h.joined ?? h.born)) / 12 * .03) + (hasT(h, 'loyal') ? .3 : 0))); return; }
     addMsg('me', '你自己決定吧，我都支持你'); adj('trust', 5); poachEnd(chance(h.trust / 140)); }); }
-function poachEnd(stay){ closeMission(); const P = S.poach; P.st = 2; P.stay = stay; P.at = S.day + ri(1, 3); say(pickS(['……讓我想幾天', '我再想想']));  renderAll(); }
+function poachEnd(stay){ closeMission(); const P = S.poach; P.st = 2; P.stay = stay; P.at = dk() + ri(1, 3); say(pickS(['……讓我想幾週', '我再想想']));  renderAll(); }
 // ================= 前代晚年（J2、J4）：壽命看一生操勞、每年回來坐坐、最後一面 =================
 // v21.28（清單 107、108）：退休的勇者留在村裡（開店或當教練、偶爾來看你、記得他那一代的事、年終一起出現）；村裡同時最多 8 位，更早的搬去後山，只寫信
 const ELDER_MAX = 8;
@@ -237,7 +237,9 @@ function ev10After(h, o, win){
   if (o.defW) { S.defPend = null; if (win) { S.npcs.forEach(n => { if (n.alive && !['rival', 'rival2'].includes(n.role)) n.aff = clamp(n.aff + 3, 0, 100); }); addFame(40); repAdd(5, '守住了村子'); ev('good', '防衛戰', `${h.name}在村口擋住了怪物潮，全村都在歡呼`); logLife('在村口擋住了怪物潮'); }
     else { const loss = Math.max(defLoss(), Math.round(Math.max(0, S.gold) * .12)); S.gold -= loss; finAdd('other', -loss); repAdd(-6, '沒守住村子'); addFame(-40); ev('bad', '防衛戰', `沒擋住怪物潮，村子被破壞，重建花了 ${fmt(loss)} 金`); } } }
 // ================= 每天 =================
-function ev10Tick(){ if (!S || !H() || S.e10Day === S.day) return; S.e10Day = S.day; const h = H(); if (['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
+function ev10Tick(){ if (!S || !H()) return;
+  if (S.poach && S.pchWk !== dk() && !['dead', 'retired', 'left', 'dying'].includes(H().act)) { S.pchWk = dk(); try { poachTick(H()); } catch (e) { console.error(e); } }   // v21.49（開發者 12/12 選甲）：挖角的等待照週算，每週看一次
+  if (S.e10Day === S.day) return; S.e10Day = S.day; const h = H(); if (['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   try { poachTick(h); } catch (e) { console.error(e); } try { elderTick(h); exHeroLetter(); } catch (e) { console.error(e); }
   if (S.defPend && S.day > S.defPend.until) { S.defPend = null; S.queue = S.queue.filter(x => !x.defW); defenseRun(h); }
   if (S.tour && S.tour.delayed && !S.agOut && !offline && !S.q) { S.tour.delayed = 0; S.tour.wait = 1; ask('tStrat', '武鬥大會就要開始了……你覺得我該怎麼打？', ['穩穩打，別受傷', '全力以赴', '不惜代價，拿下冠軍'], {}, 1); }
