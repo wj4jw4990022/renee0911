@@ -49,6 +49,8 @@ function monthCardHTML(h, m, a, b){ const fin = (S.finH || []).filter(x => x.d =
     ${pic ? `<div class="pb ns albc mcP"><img src="${pic.img}" alt=""><small class="f14">${esc(pic.t || '')}</small></div>` : ''}
     <div class="f12 mu" style="text-align:center;margin-top:6px">點右上角關掉・設定裡可以改成只在事務所看</div>`; }
 // 月份換了（main.js 在新的一個月第 1 週開始時呼叫）
+// v21.45（錯 AF）：新開的遊戲第一個月也要有底，月初才跳得出第一張月結卡
+setInterval(() => { try { if (S && S.day === 0 && !S.mSnap && !offline && H() && !['dead', 'retired', 'left', 'dying'].includes(H().act)) S.mSnap = monthSnap(H()); } catch (e) {} }, 300);
 function monthTurn(){ const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   const a = S.mSnap, b = monthSnap(h), m = S.day - 1; S.mSnap = b;
   if (!a || a.d !== m) return;   // 舊存檔的第一個月、剛換代：沒有上個月的底，不跳

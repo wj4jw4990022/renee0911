@@ -153,7 +153,7 @@ function heroScr(){ const h = H(); if (!h || heroHidden(h)) return null; let p;
 function closeHMenu(){ const m = $('hmenu'); if (m) m.remove(); }
 // v21.41（第八輪試跑錯 AA）：他在屋裡（診所）時，點別的地方、按 Esc 都關不掉小選單，一直浮在畫面上 → 點選單以外的任何地方、按 Esc、換週都關
 document.addEventListener('pointerdown', e => { const m = $('hmenu'); if (m && !(e.target.closest && e.target.closest('.hmb, .hcard'))) closeHMenu(); }, true);
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeHMenu(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeHMenu(); if (typeof closeTalkMenu === 'function') closeTalkMenu(); } });   // v21.45：互動選單也能用 Esc 關
 function openCmd(){
   closeHMenu(); const h = H(), ops = cmdOptions(h), pt = heroScr(); if (!pt) { openSheet('hero', 'state'); return; }
   const st = $('mapw'), W = st.clientWidth, z = UIZ, m = document.createElement('div'); m.className = 'hmenu'; m.id = 'hmenu';

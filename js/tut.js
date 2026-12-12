@@ -1,7 +1,6 @@
 // v20.66 新手教學（開發者 12/7：根甲＝他邊玩邊帶；第二層甲＝7 步都由他教；長相照桌面「勇者經紀人_草圖_新手教學.png」）
 // S.tut = { on:1, d:[做完的步], k:[這次先不用的步] }；只有第一代新開的遊戲有（舊存檔沒有 S.tut，設定裡可以打開）
 // 一步＝碰到該學的時候才出現：他說一句＋黃光框住要按的按鈕＋箭頭跳；畫面不變暗，遊戲照常走
-const TUT_N = 3;
 let tutCur = null, tutX = false, tutKey = '', tutQ = null;
 const tutEl = (id, cls) => { let e = document.getElementById(id); if (!e) { e = document.createElement('div'); e.id = id; e.className = cls; document.body.appendChild(e); } return e; };
 const tutVis = e => { if (!e) return null; const r = e.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight)) return null;
@@ -16,7 +15,7 @@ const TUT = [
     at:() => { tutQ = S.q; return [document.querySelector('#qbox [data-a="0"]'), '老闆，我問你話的時候，點框裡的黃色按鈕回我。……不回也行，我會自己腦補。']; } },
   // v21.44（開發者 12/11 晚「第一天先帶我點勇者、打開互動，只教最核心的一兩個動作；之後的新功能等第一次碰到再冒一句短提示；勇者前幾週可以一直講話，不一定要黃框」）：
   //   有黃框的只剩 3 步：①回話 ②點他（在外面：加油；在村子：互動傳一則）③接委託。其他都改成他自己開口說（下面的 TUT_SAY），不框按鈕。
-  { n:2, when:() => !S.q && !sheetT && !isAsleep() && ['hunt', 'mission', 'idle', 'home', 'rest'].includes(H().act) && (!!tutHero() || !!$('hmenu') || !!$('tmenu')),
+  { n:2, when:() => !S.q && !sheetT && !isAsleep() && cmdOptions(H()).some(o => o[0] === 'talk' || o[0] === 'cheer') && (!!tutHero() || !!$('hmenu') || !!$('tmenu')),   // v21.45（錯 AC）：原本只認 5 種狀態，他在走路、在店裡時整天不出現
     at:() => { const out = heroMap(H()) !== 'vil';
       if ($('tmenu')) return [document.querySelector('#tmenu [data-ti]:not([aria-disabled])'), '「日常」是傳訊息，我在外面也收得到。「交情」是約我出去。……挑一個試試。'];
       if ($('hmenu')) { const c = document.querySelector('#hmenu [data-cmd="talk"]'); return c ? [c, '按「互動」。'] : [document.querySelector('#hmenu [data-cmd="cheer"]'), '按「加油」試試。……被加油我會比較有勁，真的。']; }
@@ -30,10 +29,31 @@ const TUT = [
       if (sheetT === 'menu') return [document.querySelector('[data-mb="q"]'), '按這個。……危險的部分我來，簽名的部分你來。'];
       if (sheetT) return [null, ''];   // v20.84（12/8 試跑：教學框蓋住設施、人物這些不相干的頁）：開著別的頁，這步先不出來
       return [$('bMenu'), '老闆，接個案子吧。……不是我想工作，是房租在看我。']; } },
+  // v21.45（開發者 12/12「教學加一段經紀人出門談案子」）：「交際」開了之後才出現。挑他在外面的時候教（你出門不會錯過跟他說話）
+  { n:4, when:() => (tutHas('d', 3) || tutHas('k', 3)) && typeof featOn === 'function' && featOn('biz') && typeof BIZ !== 'undefined' && !S.q && !S.agOut && !(S.bizBack || []).length && S.gold >= 20 && !bzLock('guild')
+      && (sheetT === 'quest' && SS('biz') || (['hunt', 'mission'].includes(H().act) && heroMap(H()) !== 'vil')),
+    at:() => {
+      if (sheetT === 'quest' && SS('biz')) {
+        if (BZSEL.k !== 'guild') return [document.querySelector('#shB [data-bz="k_guild"]'), '先選「公會」。就在村子裡，最近。'];
+        if (BZSEL.a !== 'talk') return [document.querySelector('#shB [data-bz="a_talk"]'), '選「談案子」。'];
+        return [document.querySelector('#shB [data-bz="go"]'), '公會就在村裡，半天就回來，花 20 金。……你不在的時候，我不能當面跟你說話喔。'];
+      }
+      if (sheetT === 'menu') return [document.querySelector('[data-mb="biz"]'), '按「交際」。'];
+      if (sheetT) return [null, ''];
+      return [$('bMenu'), '老闆，我在外面忙，你在事務所也是閒著吧。……去公會談個案子？布告欄以外的案子，要你自己去談。']; } },
+  { n:5, when:() => !!document.querySelector('#mission.on #mBox [data-bz^="nego_"]'),
+    at:() => { const ng = document.querySelector('#mBox [data-bz^="nego_"]');
+      if (ng && ng.disabled) return [document.querySelector('#mBox .bzrv'), '別家也在搶這件。……先選怎麼對付他們，下面兩顆才按得下去。'];
+      if (!tutAsked) return [document.querySelector('#mBox .bzask'), '選一項跟客戶爭。報酬、安全、名聲、期限，下面的數字是談成的機會。'];
+      return [ng, '談不成也照原條件接，交情不會掉。……膽子大一點啦。']; } },
 ];
+let tutAsked = 0;
 // 畫面上的他（畫在畫布上，沒有按鈕可以框）：照他剛剛畫在哪，做一個假的框
-function tutHero(){ try { if (typeof HERO_SCR === 'undefined' || !HERO_SCR || performance.now() - HERO_SCR.at > 800 || heroHidden(H())) return null;
-    const r = cv.getBoundingClientRect(), fx = r.width / cv.width, fy = r.height / cv.height, R = Math.max(22, HERO_SCR.r * fx * .7), x = r.left + HERO_SCR.x * fx, y = r.top + HERO_SCR.y * fy;
+function tutHero(){ try { const h = H(); if (!h || heroHidden(h) || (typeof view !== 'undefined' && heroMap(h) !== view)) return null;
+    const r = cv.getBoundingClientRect(), fx = r.width / cv.width, fy = r.height / cv.height; let x, y, R = 24;
+    if (typeof HERO_SCR !== 'undefined' && HERO_SCR && performance.now() - HERO_SCR.at < 800) { x = r.left + HERO_SCR.x * fx; y = r.top + HERO_SCR.y * fy; R = Math.max(22, HERO_SCR.r * fx * .7); }
+    else { const p = heroScr(); if (!p) return null; x = r.left + p.x; y = r.top + p.y; }   // v21.45（錯 AC）：畫面更新慢的時候，照他站的位置算（原本 0.8 秒內沒畫過就當作看不到，慢的裝置整天不出現）
+    if (x < r.left || x > r.right || y < r.top || y > r.bottom) return null;
     return { getBoundingClientRect:() => ({ left:x - R, top:y - R, right:x + R, bottom:y + R, width:2 * R, height:2 * R }) }; } catch (e) { return null; } }
 // 舊的編號（v21.43 以前：2＝接委託、4＝點他、5＝互動）換成新的
 function tutMig(){ const T = S && S.tut; if (!T || T.v === 2) return; const d = T.d || [], n = []; if (d.includes(1)) n.push(1); if (d.includes(4) || d.includes(5)) n.push(2); if (d.includes(2)) n.push(3); T.d = n; T.k = []; T.s = T.s || []; T.v = 2; }
@@ -43,17 +63,20 @@ const tutSaid = k => !!(S.tut && (S.tut.s || []).includes(k));
 const TUT_SAY = [
   { k:'out',   c:h => ['hunt', 'mission'].includes(h.act) && heroMap(h) !== 'vil', t:'我出門了。沒排案子的日子，我就自己去打怪——打怪會升級，撿到的錢照合約跟你分。' },
   { k:'bar',   c:h => (h.kills || 0) >= 1 && h.act === 'hunt', t:'打倒一隻！……我腳下那兩條，綠的是血，藍的是體力。體力見底我會倒，記得讓我休息。' },
-  { k:'mat',   c:h => Object.values(h.mats || {}).some(v => v > 0) || Object.values(S.mat || {}).some(v => v > 0), t:'撿到素材了。先收進倉庫，下個月倉庫開了你就看得到，可以做藥水、打裝備。' },
-  { k:'hi',    c:h => tutHas('d', 2) && ['idle', 'home'].includes(h.act) && heroMap(h) === 'vil' && hourOf() >= 17.5 && hourOf() < 21.5 && !$('tmenu') && !$('hmenu') && !sheetT, ask:1 },   // 他自己開口的示範：照個性問你一句
-  { k:'home',  c:h => tutSaid('hi') && ['idle', 'home'].includes(h.act) && heroMap(h) === 'vil' && hourOf() >= 17.5 && hourOf() < 21, t:'收工。晚上我會自己找事做。……你傳訊息、約我吃飯，信任會慢慢變高。信任高了，我才敢跟你說真話。' },
+  { k:'mat',   c:h => Object.values(h.mats || {}).some(v => v > 0) || Object.values(S.mat || {}).some(v => v > 0), t:'撿到素材了。我先收著，過一陣子選單會多一顆「倉庫」，到時候可以做藥水、打裝備。' },
+  { k:'hi',    any:1, c:h => S.day < 3 && tutHas('d', 2) && !(S.tut.hiD === dk()) && ['idle', 'home'].includes(h.act) && heroMap(h) === 'vil' && hourOf() >= 17.5 && hourOf() < 21.5 && !$('tmenu') && !$('hmenu') && !sheetT, ask:1 },   // 他自己開口的示範：照個性問你一句
+  { k:'home',  c:h => (tutSaid('hi') || S.tut.hiN) && ['idle', 'home'].includes(h.act) && heroMap(h) === 'vil' && hourOf() >= 17.5 && hourOf() < 21, t:'收工。晚上我會自己找事做。……你傳訊息、約我吃飯，信任會慢慢變高。信任高了，我才敢跟你說真話。' },
   { k:'lv',    c:h => h.lv >= 2, t:'升級了！想讓我長快一點：接我打得贏的案子、別讓我太累、有錢幫我換裝備。' },
   { k:'tired', c:h => h.sta < 45 && !isAsleep(), t:'老闆……我有點累。點我可以叫我休息，排程裡也能排休假。' },
   { k:'hurt',  c:h => h.health < 70 && !isAsleep(), t:'受了點傷……傷重的話我得躺好幾天。危險的案子，接之前先看打不打得贏。' },
   { k:'sch',   c:() => tutHas('d', 3), t:'排好了。選單的「排程」看得到我哪一週做什麼，沒案子的日子去哪也在那裡選。……公會每個月初換一批委託，記得回來挑。' },
-  { k:'wk',    c:() => S.day === 0 && dk() >= 1 && hourOf() >= 7 && hourOf() < 12, t:'新的一週。……這裡一天一夜就是一週，四週一個月，月底結一次帳。' },
-  { k:'month', c:() => S.day >= 1, t:'第一個月過了。帳在月結卡上：我賺的、你抽的、事務所花的。……錢不夠的話，多接幾件案子。' },
+  { k:'bell',  c:() => tutSaid('sch'), t:'還有，右上角的鈴鐺。有事要你決定的時候它會亮，點它就看得到。……基本的就這些，剩下的我邊做邊跟你說。' },
+  { k:'wk',    c:h => S.day === 0 && (dk() >= 1 ? hourOf() >= 7 && hourOf() < 12 : hourOf() >= 20 && hourOf() < 24 && heroMap(h) === 'vil'), t:() => dk() >= 1 ? '新的一週。……這裡一天一夜就是一週，四週一個月，月初結一次帳。' : '天黑了。……這裡一天一夜就是一週，四週一個月，月初結一次帳。' },
+  { k:'month', c:() => S.day >= 1, t:'第一個月過了。每個月初會跳一張月結卡：我賺的、你抽的、事務所花的。……錢不夠的話，多接幾件案子。' },
   { k:'feat',  c:() => (S.featOpen || []).length > 0, t:'選單多了新東西，標「新」的就是。……事務所越做越大，東西會慢慢多起來。' },
   // 第一次碰到才說
+  { k:'bizout', any:1, c:() => !!S.agOut && S.agOut.k !== 'class' && !S.agOut.host, t:'你出門的這段時間，有事我會自己決定。……想叫我改方針，可以請人傳話。' },
+  { k:'bizwait', any:1, c:() => !S.agOut && (S.bizBack || []).some(e => e.until - S.day > 0 && e.until - S.day <= 2), t:() => `老闆，那件談回來的案子還沒決定喔，剩 ${Math.max(1, Math.min(...S.bizBack.map(e => e.until - S.day).filter(n => n > 0)))} 個月。不接的話客戶會找別人。` },
   { k:'meet',  any:1, c:() => !!$('tmenu') && typeof talkPg !== 'undefined' && talkPg === 1, t:'約我出去的話，是當天晚上收工才去喔。去了才算錢。' },
   { k:'heart', any:1, c:h => (h.heartN || 0) >= 1, t:'……剛剛那種話，我不常說。你回的，我會記得。檔案的「心裡話」看得到我說過什麼。' },
   { k:'farm',  any:1, c:() => (S.farmN || 0) > 0, t:'你不在的時候，我去田裡打工。工錢我自己收著，草藥放倉庫，可以拿去做藥水。' },
@@ -63,22 +86,24 @@ const TUT_HI = { q:{ cheer:'老闆老闆！我可以問一個問題嗎！那麼�
   r:[{ cheer:'會！我一定會！你等著看！', blunt:'……哼。算你有眼光。', shy:'……我、我會努力的。', warm:'謝謝你這樣想。我不會讓你白等的。' },
      { cheer:'嘿嘿！我也看你很順眼！', blunt:'什麼爛理由。……不過不討厭。', shy:'……順眼……（耳朵紅了）', warm:'哈哈，那我們算是合得來吧。' },
      { cheer:'便宜？！……好，那我要變得很貴！', blunt:'……你會後悔說這句話。我會貴到你請不起。', shy:'……喔。……我會、會變得值錢一點的。', warm:'真老實。那以後我漲價，你可別嫌貴。' }],
-  no:{ cheer:'……沒聽到嗎？那我下次再問！', blunt:'……算了，當我沒問。', shy:'……對不起，當我沒問。', warm:'不方便說也沒關係。' } };
-QH.tutHi = function(i){ const h = H(); if (!h) return; const tn = toneOf(h); if (i < 0) { say(TUT_HI.no[tn]); return; } adj('trust', i === 2 ? 1 : 2); adj('mood', i === 2 ? 0 : 3); say(TUT_HI.r[i][tn]); };
+  no:{ cheer:'……好吧，當我沒問！', blunt:'……算了，當我沒問。', shy:'……對不起，當我沒問。', warm:'不方便說也沒關係。' },
+  later:{ cheer:'……沒聽到嗎？那我明天再問！', blunt:'……在忙？那我晚點再問。', shy:'……你在忙嗎。那、那我晚點再問。', warm:'你在忙吧。我晚點再問。' } };
+QH.tutHi = function(i){ const h = H(); if (!h) return; const tn = toneOf(h); if (i < 0) { const T = S.tut; if (T && (T.hiN || 0) < 2) { T.hiN = (T.hiN || 0) + 1; T.hiD = dk(); T.s = (T.s || []).filter(k => k !== 'hi'); say(TUT_HI.later[tn]); } else say(TUT_HI.no[tn]); return; }   /* v21.45 AD: he really asks again later, up to 2 more times */ adj('trust', i === 2 ? 1 : 2); adj('mood', i === 2 ? 0 : 3); say(TUT_HI.r[i][tn]); };
 let tutSayT = 0;
 function tutSayTick(){
   if (!S || !S.tut || !S.tut.on || offline || S.paused || S.q || (typeof DR !== 'undefined' && DR) || (typeof DEV !== 'undefined' && DEV)) return; tutMig();
   const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act) || (S.gen || 1) > 1) return;
   if (document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) return;
-  const now = dk() * DAY_SEC + (S.t || 0); if (now < tutSayT) tutSayT = 0; if (tutSayT && now - tutSayT < 9) return;   // 兩句之間隔 9 秒遊戲時間（約一個半小時）；只記在這次開著的頁面裡
-  const it = TUT_SAY.find(x => !tutSaid(x.k) && (x.any || S.day < 3) && (() => { try { return x.c(h); } catch (e) { return false; } })()); if (!it) return;
+  const now = dk() * DAY_SEC + (S.t || 0); if (now < tutSayT) tutSayT = 0; const wait = tutSayT && now - tutSayT < 9;   // 兩句之間隔 9 秒遊戲時間（約一個半小時）；只記在這次開著的頁面裡
+  const it = TUT_SAY.find(x => !tutSaid(x.k) && (x.any ? !x.ask || !wait : S.day < 3 && !wait) && (() => { try { return x.c(h); } catch (e) { return false; } })()); if (!it) return;   // v21.45（錯 AE）：第一次碰到才說的不用等間隔
   (S.tut.s = S.tut.s || []).push(it.k); tutSayT = now;
-  if (it.ask) ask('tutHi', TUT_HI.q[toneOf(h)], TUT_HI.o.slice(), {}, 1); else { TALKN++; try { say(it.t); } finally { TALKN--; } }   // 這些是說給你聽的：寫進訊息列，也冒泡泡
+  if (it.ask) ask('tutHi', TUT_HI.q[toneOf(h)], TUT_HI.o.slice(), {}, 1); else { TALKN++; try { say(typeof it.t === 'function' ? it.t() : it.t); } finally { TALKN--; } }   // 這些是說給你聽的：寫進訊息列，也冒泡泡
   if (typeof save === 'function') save(); }
 setInterval(() => { try { tutSayTick(); } catch (e) {} }, 400);
 function tutPick(){ if (typeof tutMig === 'function') tutMig();
   if (!S || !S.tut || !S.tut.on || offline || typeof DEV !== 'undefined' && DEV) return null;
   const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return null;
+  if (document.querySelector('#mission.on #mBox [data-bz^="nego_"]') && !tutHas('d', 5) && !tutHas('k', 5)) return TUT[4];   // v21.45：談回來的案子那張小卡（第 5 步就是教這張）
   if (document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) return null;   // 有小卡、劇場、整頁畫面（你是誰、選勇者、換代）在開，先等；v20.76（開發者 12/7「經紀人還沒選完，教學擋住選經紀人的資訊」）
   if (tutCur && !tutHas('d', tutCur.n) && !tutHas('k', tutCur.n) && tutCur.when()) return tutCur;
   return TUT.find(t => !tutHas('d', t.n) && !tutHas('k', t.n) && t.when()) || null;
@@ -96,11 +121,12 @@ function tutDraw(){
   if (r && !tutX) {
     Object.assign(G.style, { left:r.left - 4 + 'px', top:r.top - 4 + 'px', width:r.width + 8 + 'px', height:r.height + 8 + 'px' }); G.hidden = false;
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2; let d, x, y;
-    if (r.width > ap.width * .6) { d = 'd'; x = cx - 18; y = r.top - 48; }   // 寬的（回話）：箭頭在上面往下指
+    if (el && (el.id === 'mGo' || (el.dataset && el.dataset.bz === 'go'))) { d = 'r'; x = r.left + 14; y = cy - 18; }   // v21.45（錯 AJ）：「排進排程」的箭頭放在按鈕裡左邊，不蓋同伴那一排
+    else if (r.width > ap.width * .6) { d = 'd'; x = cx - 18; y = r.top - 48; }   // 寬的（回話）：箭頭在上面往下指
     else if (cy < innerHeight * .4) { d = 'u'; x = cx - 18; y = r.bottom + 8; }
     else if (cx < ap.left + ap.width / 2) { d = 'l'; x = r.right + 8; y = cy - 18; }
     else { d = 'r'; x = r.left - 48; y = cy - 18; }
-    A.className = 'tuta ' + d; Object.assign(A.style, { left:x + 'px', top:y + 'px' }); A.hidden = false;
+    A.className = 'tuta ' + d; Object.assign(A.style, { left:x + 'px', top:y + 'px' }); A.hidden = !!(el && el.classList && el.classList.contains('bzask'));   // 一整排四顆（爭取項目）：光框就夠，箭頭會蓋住上面那行字
   } else G.hidden = A.hidden = true;
   // 說話框：要按的在下半部就貼上面，不然貼下面（訊息列上面）
   const at0 = $('tcol') && tutVis($('tcol')), shS = sheetT && tutVis($('shS')), bh = B.offsetHeight || 100;
@@ -110,10 +136,13 @@ function tutDraw(){
   const top = r ? r.top + r.height / 2 > innerHeight * .5 && !(r.top < topY + bh + 6) : false;
   const ft = tutVis(document.querySelector('#app .chat'));   // 下面的訊息列（#feed 收起來時是 0 高，不能用）
   B.style.left = ap.left + 10 + 'px'; B.style.width = ap.width - 20 + 'px';
-  if (top) { B.style.top = topY + 'px'; B.style.bottom = ''; }
+  const inPop = el && el.closest && el.closest('#mBox'), shR = inPop ? tutVis($('mBox')) : el && (el.id === 'mGo' || (el.dataset && el.dataset.bz === 'go')) && $('sheet') ? tutVis($('sheet')) : null;   // v21.45（錯 AJ）：委託詳細頁，說話框放到面板上面（地圖那一塊），不蓋報酬、安全、建議戰力
+  if (shR && shR.top - bh - 8 > ap.top) { B.style.top = ''; B.style.bottom = innerHeight - shR.top + 6 + 'px'; }
+  else if (top) { B.style.top = topY + 'px'; B.style.bottom = ''; }
   else { B.style.top = ''; B.style.bottom = innerHeight - (ft ? ft.top : innerHeight) + 8 + 'px'; }
   B.hidden = false;
   const key = t.n + '|' + line + '|' + tutX + '|' + H().name; if (key === tutKey) return; tutKey = key;
+  const TUT_N = t.n <= 3 ? 3 : 5;   // 前三步是第一天的；第 4、5 步（出門談案子）等「交際」開了才有
   const dots = Array.from({ length:TUT_N }, (_, i) => `<i class="${i < t.n ? 'on' : ''}"></i>`).join('');
   B.innerHTML = `<span class="tutp">${pimg(H())}</span>${tutX ? '' : '<button class="tutx" data-tut-x="1" aria-label="關掉教學">✕</button>'}<b class="tutn">${esc(H().name)}</b>
     <div class="tutt">${tutX ? '……好吧，你很懂。那我閉嘴。' : esc(line)}</div>
@@ -132,5 +161,8 @@ function tutDraw(){
 { const t0 = talk; talk = function(i){ const was = tutCur && tutCur.n === 2; t0(i); if (was) tutDone(2); }; }
 { const b0 = bondDo; bondDo = function(i){ const was = tutCur && tutCur.n === 2; b0(i); if (was) tutDone(2); }; }
 { const d0 = doCmd; doCmd = function(k){ const was = tutCur && tutCur.n === 2 && k === 'cheer'; d0(k); if (was) tutDone(2); }; }
+// 第 4 步：你出發了就算學會；第 5 步：按了「試著談」或「就這樣接」就算學會
+{ const g0 = bizGo; bizGo = function(k, a, g){ g0(k, a, g); if (S.agOut && S.agOut.k !== 'class') tutDone(4); }; }
+{ const b0 = bizBtn; bizBtn = function(v){ const p = String(v).split('_')[0]; if (p === 'ask') tutAsked = 1; const was = (p === 'nego' || p === 'take') && tutCur && tutCur.n === 5; b0(v); if (was) { tutAsked = 0; tutDone(5); } }; }
 function tutToggle(){ if (!S.tut) S.tut = { on:0, d:[], k:[] }; S.tut.on = S.tut.on ? 0 : 1; if (S.tut.on) { S.tut.k = []; S.tut.v = 2; } tutCur = null; tutDraw(); }
 setInterval(() => { try { tutDraw(); } catch (e) {} }, 150);
