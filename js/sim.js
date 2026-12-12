@@ -2905,7 +2905,7 @@ function tenureBase(h){ let y = 8;
   return Math.round(clamp(y + rand(-.4, .4), 6.5, 9.5) * 12); }
 function servedMo(h){ return S.day - (h.joined != null ? h.joined : h.born); }
 function tenureMo(h){ if (h.ageNew) { delete h.ageNew; if (h.age0 == null && servedMo(h) < 2) { h.age0 = ri(AGE_MIN, AGE_MAX); h.age = h.age0 + servedMo(h) / 12; } }
-  if (h.ten != null && !h.ten8) { h.ten += 12; h.ten8 = 1; }   /* v21.49：舊規則簽的也多一年 */
+  if (h.ten != null && !h.ten8) { h.ten += 12; if (h.tenMin != null) h.tenMin += 12; h.ten8 = 1; }   /* v21.49：舊規則簽的也多一年 */
   if (h.ten == null) { h.ten = tenureBase(h); h.ten8 = 1; if (servedMo(h) > h.ten - 18) h.ten = h.tenMin = servedMo(h) + 18; }   // 舊存檔做很久的：至少再一年半
   if (h.tenMin == null && h.ten > 114) h.tenMin = h.ten;   // v21.29（第四輪試跑問題 B）：v21.28 已經讀過的舊存檔補上這個底（新簽的最多 114 個月〔v21.49 起，原本 102〕，超過的一定是舊存檔拉長的）
   let m = h.ten;

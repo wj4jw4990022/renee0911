@@ -332,7 +332,7 @@ function step2(){
   if (h.hp <= 0) { h.hp = 0; nearDeath(`在${Z.n}被${M.nm}圍攻`, h.zone); return; }
   if (chance(.001 / TEMPO)) { injure('light', pick([`在${Z.n}踩空扭到腳`, `在${Z.n}的亂石堆摔了一跤`])); return; }
   const retreat = h.ambHold && h.target && h.target.amb ? .12 : rtLine(h) + (h.carefulNext ? .1 : 0);   // v21.23：硬撐的個性被偷襲時撐到剩一成多（再被打一下可能重傷、倒下）
-  if (h.hp >= retreat) h.rashHit = 0;
+  if (h.hp >= retreat || h.grdN > 0) h.rashHit = 0;   /* v21.49：神聖守護的免傷還在，先不撤 */
   else if (hasT(h, 'rash') && !h.rashHit) h.rashHit = 1;   // 急躁：到撤退線再打一下才走
   else { h.rashHit = 0;
     const inj = injByHp(h.hp); if (inj) { injure(inj, `在${Z.n}被${M.nm}${inj === 'heavy' ? '打成重傷' : '打傷'}`); return; }   // v18.37：撤退時看剩多少血
@@ -447,7 +447,7 @@ function statPanel(h){
 // ---------- 任務、精英怪、魔王：真的打一遍（不畫畫面，算結果；畫面照結果演） ----------
 // foes：怪物陣列 { hp, atk, df, ev, sp, ud, fx, boss }；回傳 { cleared, hp, light, heavy, nd, rt, pots }
 function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
-  const br = s.br, j = s.job, L15 = j >= 1, L30 = j >= 2, L45 = j >= 3, st = { blk:0, spd:0, eva:0, nc:0, pure:0, heal:2, guard:h.grdMo !== S.day ? 1 : 0, rev:h.revMo !== S.day ? 1 : 0, imm:0 };   // v21.49：神聖守護、復活一個月一次（跟畫面上打的共用）；估成功率時（FS_DRY）不會真的用掉
+  const br = s.br, j = s.job, L15 = j >= 1, L30 = j >= 2, L45 = j >= 3, st = { blk:0, spd:0, eva:0, nc:0, pure:0, heal:2, guard:h.grdMo !== S.day && !(FS_DRY && FS_DRY.g) ? 1 : 0, rev:h.revMo !== S.day && !(FS_DRY && FS_DRY.r) ? 1 : 0, imm:0 };   // v21.49：神聖守護、復活一個月一次（跟畫面上打的共用）；估成功率時（FS_DRY）不會真的用掉
   rounds *= 2 * TEMPO; s = tempoS(s);   // v18.12：一次交手揮 1 下、交手次數加倍（呼叫的地方照舊寫一天 13）；v18.40 再 ×TEMPO、傷害 ÷TEMPO
   let hp = hp0, cur = null, mhp = 0, first = true, frozen = 0, poison = [], poi = false, carry = 0, inj = null, nd = 0, rt = 0, fi = 0, kills = 0, gold = 0;
   const next = () => { cur = foes[fi++] || null; if (cur) { mhp = cur.hp; first = true; poi = false; } };
@@ -510,9 +510,9 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
     if (br === 'priest') hp = Math.min(1, hp + .01 / aspNow / TEMPO); if (br === 'knight' && L30) hp = Math.min(1, hp + .015 / aspNow / TEMPO);
     if (br === 'priest' && hp < .5 && st.heal) { st.heal--; hp = Math.min(1, hp + .25); }
     if (inj) break;
-    if (hp <= 0) { if (br === 'knight' && L45 && st.guard) { st.guard = 0; st.imm = 3; hp = .01; if (!FS_DRY) h.grdMo = S.day; } else if (br === 'priest' && L45 && st.rev) { st.rev = 0; hp = .3; if (!FS_DRY) h.revMo = S.day; } else { nd = 1; break; } }
+    if (hp <= 0) { if (br === 'knight' && L45 && st.guard) { st.guard = 0; st.imm = 3; hp = .01; if (FS_DRY) FS_DRY.g = 1; else h.grdMo = S.day; } else if (br === 'priest' && L45 && st.rev) { st.rev = 0; hp = .3; if (FS_DRY) FS_DRY.r = 1; else h.revMo = S.day; } else { nd = 1; break; } }
     if (hp < rtl + .1 && pots) { pots--; hp = Math.min(1, hp + .4); }   // v19.0：撤退線再多一成時喝
-    if (hp < rtl) { rt = 1; inj = injByHp(hp); break; }   // v18.37：撤退時看剩多少血決定輕傷、重傷
+    if (hp < rtl && !(st.imm > 0)) { rt = 1; inj = injByHp(hp); break; }   // v18.37：撤退時看剩多少血決定輕傷、重傷；v21.49：免傷還在先不撤
   }
   return { cleared:!cur && !nd && !rt, hp:Math.max(0, hp), light:inj === 'light', heavy:inj === 'heavy', nd, rt, pots, left:cur ? mhp / cur.hp : 0, kills, gold, mp, mpots };
 }
@@ -547,7 +547,7 @@ function simMission(h, o){
 // 出發卡、委託卡上的成功率（模擬 40 次，同一張委託、同樣戰力就不重算）
 const MP_CACHE = new Map(); let FS_DRY = 0;   // v21.49：估成功率時試打，不能把一個月一次的技能用掉
 function missionP(h, o){ if (!o || !o.D) return 1; const key = (o.id || o.n) + '|' + Math.round(power(h)) + '|' + (o.comp || '') + '|' + ((o.team || []).join(','));
-  if (MP_CACHE.has(key)) return MP_CACHE.get(key); let w = 0; FS_DRY = 1; try { for (let i = 0; i < 40; i++) w += simMission(h, o).ok; } finally { FS_DRY = 0; } const p = clamp(w / 40, .01, .99);
+  if (MP_CACHE.has(key)) return MP_CACHE.get(key); let w = 0; try { for (let i = 0; i < 40; i++) { FS_DRY = {}; w += simMission(h, o).ok; } } finally { FS_DRY = 0; } const p = clamp(w / 40, .01, .99);
   if (MP_CACHE.size > 300) MP_CACHE.clear(); MP_CACHE.set(key, p); return p; }
 // 精英怪：普通怪的 4 倍血、1.5 倍攻擊，打一次交手 13 回
 function eliteFight(h, z){ const e = zMon(z, 3); e.hp *= 1.5; e.atk *= 1.5;   // v21.06（開發者 12/9）：守門＝那區最強的怪 1.5 倍
@@ -682,7 +682,7 @@ function mStep(){
   scFx();
   if (L.mhp <= 0) { L.mhp = 1; }   // 盾擊把牠打到見底：下一回合再收掉
   if (h.hp <= 0) { h.hp = 0; lvEnd(o, false, { nd:1 }); return; }
-  if (h.hp < rtLine(h, { boss:cur.boss, mine:1, big:cur.boss || cur.el })) {   // v19.0：任務也照個性（D4）
+  if (!(h.grdN > 0) && h.hp < rtLine(h, { boss:cur.boss, mine:1, big:cur.boss || cur.el })) {   // v19.0：任務也照個性（D4）；v21.49：神聖守護的免傷還在，先不撤
  const inj = injByHp(h.hp); lvEnd(o, false, { why:'hp', light:inj === 'light' ? 1 : 0, heavy:inj === 'heavy' ? 1 : 0 }); /* v18.37：撤退時看剩多少血 */ if (chance(.6)) say(pickS(['撐不住了，先撤！', '……這樣下去會死，我先退'])); }   // 撤退
 }
 // 離線（或畫面沒在跑）：從目前的進度用模擬一次算完
