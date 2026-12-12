@@ -41,7 +41,8 @@ const asLook = a => ({ id:'as' + a.id, seed:'as' + a.id, name:a.name, sex:a.sex,
 const asFace = a => `<img class="pimg" src="${faceURL(asLook(a))}" alt="">`;
 const asMode = () => AS_MODE[S.asMode || 'bal'] || AS_MODE.bal;
 const asFloor = () => Math.round((upkeep() + asWage()) * asMode()[1]);
-const asWage = () => asList().reduce((a, x) => a + x.wage, 0) + Object.values(S.safe || {}).reduce((a, s) => a + s.w * 10, 0);
+const SAFE_WAGE = 40;   // v21.49：採集工每週採，薪水跟著變四倍（每人每月 40 金）
+const asWage = () => asList().reduce((a, x) => a + x.wage, 0) + Object.values(S.safe || {}).reduce((a, s) => a + s.w * SAFE_WAGE, 0);
 const asHas = sp => asList().some(a => a.sp === sp);
 const asDoes = j => asList().filter(a => asList().length === 1 || a.jobs.includes(j));
 function asCand(){ const sp = pick(Object.keys(AS_SP).concat([null])), pe = pick(Object.keys(AS_PE)), used = asList().map(a => a.name);
@@ -51,7 +52,7 @@ function asView(){ const L = asList(), sl = asSlots(), m = S.asMode || 'bal', md
   const card = a => `<button class="pb ns asr2" data-of="as_${a.id}"><span class="asf">${asFace(a)}</span><b>${esc(a.name)}</b><span class="pb ns etag b">${a.sp ? AS_SP[a.sp][0] : AS_PE[a.pe]}</span><small>在做：${esc(a.doing || '待命')} ›</small></button>`;
   const empty = L.length < sl ? `<button class="pb ns asr2 e" data-of="hire">${S.hireC ? `<b>來應徵了</b><small>${S.hireC.length} 位，點了看 ›</small>` : S.hireAt ? `<b>貼了徵人</b><small>過一兩週會有人來</small>` : `<b>＋ 貼徵人</b><small>（20 金）</small>`}</button>` : '';
   const more = sl < 3 ? `<div class="pb ns asr2 e off"><b>＋</b><small>第 ${L.length + (empty ? 2 : 1)} 位：${(S.office.dorm || 0) <= L.length ? (rankOf() < 3 ? '事務所第 4 級開放' : '員工宿舍升級才住得下') : '事務所再升級'}</small></div>` : '';
-  const safe = Object.keys(S.safe || {}).map(z => { const s = S.safe[z]; return `<button class="pb ns asl2 assr" data-of="safe_${z}"><span>${esc(CELL_N[z][0])}</span><b>採集工 ${s.w}/${s.lv} 人・今天 ${s.w * 6} 草藥・${s.w * 2} 礦 ›</b></button>`; }).join('');
+  const safe = Object.keys(S.safe || {}).map(z => { const s = S.safe[z]; return `<button class="pb ns asl2 assr" data-of="safe_${z}"><span>${esc(CELL_N[z][0])}</span><b>採集工 ${s.w}/${s.lv} 人・每週 ${s.w * 6} 草藥・${s.w * 2} 礦 ›</b></button>`; }).join('');
   return `<div class="asg asg3">${L.map(card).join('')}${empty}${L.length + (empty ? 1 : 0) < 3 ? more : ''}</div>
     <div class="pb ns ofc asw asw2"><div class="f14 mu ash">怎麼做</div><div class="smt asm">${Object.keys(AS_MODE).map(k => `<button class="pb ns${m === k ? ' g' : ''}" data-of="mode_${k}">${AS_MODE[k][0]}</button>`).join('')}</div>
       <div class="asl2"><span>安全底線</span><b>${md[1] >= 1 ? `${md[1] === 1 ? '一' : '兩'}個月開銷` : '半個月開銷'}・約 ${gIC(fmt(asFloor()))}</b></div><div class="asl2"><span>藥水</span><b>血量至少 ${md[2].h} 瓶・體力 ${md[2].s}・魔力 ${md[2].m}</b></div><div class="asl2"><span>提醒</span><b>武鬥大會、拍賣會、賽馬、生日</b></div></div>
@@ -101,17 +102,18 @@ function wagePay(){ let w = asWage(); if (asHas('book')) w = Math.round(w * .95)
 // 採集工、安全點（H9 新工作）
 const SAFE_COST = [300, 900, 1600, 2500, 3600, 5000, 6800];
 function safeNewPop(){ const L = [...Array(Math.min(6, topZ()) + 1).keys()].filter(z => !(S.safe || {})[z]);
-  ofPop(L.map(z => { const ok = z === 0 || bzS('out').a >= 10; return `<div class="pb ns bzpo"><div><b>${esc(CELL_N[z][0])}</b><small>${fmt(SAFE_COST[z])} 金・每月一位採集工 10 金${ok ? '' : '・要跟據點的人有點交情'}</small></div><button class="pb au" data-of="safeok_${z}" ${ok && S.gold >= SAFE_COST[z] ? '' : 'disabled'}>開設</button></div>`; }).join('') || '<div class="f14 mu bzc">開放的路線都有安全點了</div>', '開設安全點', '森林'); }
+  ofPop(L.map(z => { const ok = z === 0 || bzS('out').a >= 10; return `<div class="pb ns bzpo"><div><b>${esc(CELL_N[z][0])}</b><small>${fmt(SAFE_COST[z])} 金・每月一位採集工 ${SAFE_WAGE} 金${ok ? '' : '・要跟據點的人有點交情'}</small></div><button class="pb au" data-of="safeok_${z}" ${ok && S.gold >= SAFE_COST[z] ? '' : 'disabled'}>開設</button></div>`; }).join('') || '<div class="f14 mu bzc">開放的路線都有安全點了</div>', '開設安全點', '森林'); }
 function safeOk(z){ if (S.gold < SAFE_COST[z]) return; S.gold -= SAFE_COST[z]; finAdd('office', -SAFE_COST[z]); S.safe = S.safe || {}; S.safe[z] = { lv:1, w:1, bag:{} }; ev('good', '安全點', `${CELL_N[z][0]}的安全點圍好了，請了一位採集工`); closeMission(); renderAll(); }
 function safePop(z){ const s = S.safe[z], uc = Math.round(SAFE_COST[z] * 1.5);
-  ofPop(`<div class="pb ofc mtb"><div><span>採集工</span><b>${s.w} 位（最多 ${s.lv} 位）</b></div><div><span>一天</span><b>每位約 6 個${GATH_N[z][1]}、2 個${GATH_N[z][0]}</b></div><div><span>運回倉庫</span><b>每 3 天驛站送回（小運費）</b></div></div>
+  ofPop(`<div class="pb ofc mtb"><div><span>採集工</span><b>${s.w} 位（最多 ${s.lv} 位）</b></div><div><span>每週</span><b>每位約 6 個${GATH_N[z][1]}、2 個${GATH_N[z][0]}</b></div><div><span>運回倉庫</span><b>每個月驛站送回（小運費）</b></div></div>
     <div class="bzbt"><button class="pb" data-of="sw_${z}_1" ${s.w < s.lv ? '' : 'disabled'}>多請一位</button><button class="pb" data-of="sw_${z}_0" ${s.w > 0 ? '' : 'disabled'}>辭掉一位</button><button class="pb au" data-of="sup_${z}" ${s.lv < 3 && S.gold >= uc ? '' : 'disabled'}>多一個採集位（${gIC(fmt(uc))}）</button></div>`, CELL_N[z][0], '森林'); }
-function safeDay(){ Object.keys(S.safe || {}).forEach(z => { const s = S.safe[z]; s.bag = s.bag || {}; const g = 'g' + z + '_1', o = 'g' + z + '_0';
-  s.bag[g] = (s.bag[g] || 0) + s.w * ri(5, 7); s.bag[o] = (s.bag[o] || 0) + s.w * ri(1, 3);
-  if (S.day % 3 === 0) { const M = S.mat = S.mat || {}; let n = 0; Object.keys(s.bag).forEach(k => { if (!(M[k] > 0) && matUsed() >= matCap()) return; M[k] = (M[k] || 0) + s.bag[k]; n += s.bag[k]; delete s.bag[k]; });
+function safeWeek(){ Object.keys(S.safe || {}).forEach(z => { const s = S.safe[z]; s.bag = s.bag || {}; const g = 'g' + z + '_1', o = 'g' + z + '_0';   // v21.49（開發者 12/12 選甲）：採集工每週採
+  s.bag[g] = (s.bag[g] || 0) + s.w * ri(5, 7); s.bag[o] = (s.bag[o] || 0) + s.w * ri(1, 3); }); }
+function safeDay(){ Object.keys(S.safe || {}).forEach(z => { const s = S.safe[z]; s.bag = s.bag || {};   // 每個月驛站送回倉庫一次
+  { const M = S.mat = S.mat || {}; let n = 0; Object.keys(s.bag).forEach(k => { if (!(M[k] > 0) && matUsed() >= matCap()) return; M[k] = (M[k] || 0) + s.bag[k]; n += s.bag[k]; delete s.bag[k]; });
     if (n) { const fee = 5 + +z * 5; S.gold -= fee; finAdd('shop', -fee); } } }); }
 // 年度總結、月報（⑤記帳月報）
-const FIN_N = { cut:'委託', biz:'跑業務', ag:'事務所任務', mat:'賣素材', shop:'藥水、商店', care:'幫他付房租、零用錢', smith:'鐵匠、加工', upkeep:'設施維護、開銷', wage:'助理薪水', office:'蓋設施', loan:'借錢', recycle:'回收', trav:'車費', other:'其他' };
+const FIN_N = { cut:'委託', biz:'跑業務', ag:'事務所任務', mat:'賣素材', shop:'藥水、商店', care:'幫他付房租、零用錢', smith:'鐵匠、加工', upkeep:'設施維護、開銷', wage:'採集工薪水', office:'蓋設施', loan:'借錢', recycle:'回收', trav:'車費', other:'其他' };
 function yearSum(){ const L = (S.finH || []).slice(-12), inc = L.reduce((a, x) => a + Object.values(x.c || {}).filter(v => v > 0).reduce((s, v) => s + v, 0), 0), out = L.reduce((a, x) => a + Object.values(x.c || {}).filter(v => v < 0).reduce((s, v) => s - v, 0), 0);
   const a = asDoes('book')[0]; S.yearRep = S.yearRep || []; S.yearRep.push({ y:Math.floor(S.day / 12), inc, out, g:S.gold, lv:H().lv, who:a ? a.name : '' });
   ev('good', '年度總結', `${a ? a.name : '你'}整理了今年的帳：進來 ${fmt(inc)} 金、出去 ${fmt(out)} 金`); }
@@ -206,7 +208,7 @@ function officeView(h){ if (SS('fac9')) return facView(); if (SS('asst')) return
 function ofBind(B){ B.querySelectorAll('[data-of]').forEach(b => b.onclick = () => ofBtn(b.dataset.of)); }
 function officeTick(){ if (!S || !H()) return;
   if (S.ofWk !== dk()) { S.ofWk = dk(); facTick();   /* v21.47：施工、徵人照週算，每週看一次 */
-    S.hireC = null; S.hireAt = 0; }   /* v21.49：不再徵助理 */
+    S.hireC = null; S.hireAt = 0; safeWeek(); }   /* v21.49：不再徵助理；採集工每週採 */
   if (S.ofDay === S.day) return; S.ofDay = S.day; const h = H();
   safeDay();
   asDay();
