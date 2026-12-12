@@ -30,7 +30,7 @@ const DQ = [
     t:h => `今天想去${ZONES[h.zone + 1].n}試試，可以嗎？`, o:['去吧', '照原本的', '你自己決定'], def:2,
     r:[h => { startHunt(h.zone + 1); adj('trust', 1); adj('mood', 3); }, h => { adj('mood', dw(h, 'independence') ? -4 : -1); if (dw(h, 'independence')) adj('trust', -1); }, h => { if (chance(.5)) startHunt(h.zone + 1); adj('trust', 1); }] },
   { id:'tired', am:1, c:h => h.act === 'hunt' && h.sta < 45, t:() => '今天好累……可以休息一天嗎？', o:['休息吧', '撐一下', '只打半天'], def:h => hx(h, 'C') < .3 ? 0 : 2,
-    r:[h => { goHome(); setAct('rest'); adj('trust', 2); adj('mood', 3); }, h => { adj('stress', 4); adj('trust', -2); if (hx(h, 'C') < .3) adj('mood', -4); }, h => { h.halfDay = S.day; adj('trust', 1); }] },
+    r:[h => { goHome(); setAct('rest'); adj('trust', 2); adj('mood', 3); }, h => { adj('stress', 4); adj('trust', -2); if (hx(h, 'C') < .3) adj('mood', -4); }, h => { h.halfDay = dk(); adj('trust', 1); }] },
   { id:'sharpen', am:1, c:h => h.wpn >= 1 && (h.sharp || 0) <= S.day && chance(.5), t:() => '劍有點鈍了，可以拿去磨嗎？（80 金）', o:['去磨吧', '再撐一下'], def:1,
     r:[h => { if (S.gold < 80) { say('……事務所好像沒錢了'); return; } S.gold -= 80; finAdd('shop', -80); h.sharp = S.day + 3; adj('trust', 1); say('磨好了，砍起來順多了'); }, h => { adj('trust', -1); }] },
   { id:'meal', am:1, c:() => true, t:() => '今天早餐想吃好一點，可以嗎？（20 金）', o:['吃吧，我請', '你自己付', '吃簡單點'], def:1,
@@ -38,7 +38,7 @@ const DQ = [
   { id:'trick', am:1, c:h => h.act === 'hunt' && h.lv >= 5, t:() => '我想試一招新的打法，可是怕會受傷……', o:['試試看', '小心為上', '你很強，放手打'], def:0,
     r:[h => { gainExp(expNeed(h.lv) * .05); if (chance(.2)) injure('light', '試新招式時扭到'); }, h => { h.carefulNext = 1; adj('mood', -1); }, h => { adj('mood', 3); adj('stress', -2); if (chance(.1)) injure('light', '打得太猛受了傷'); }] },
   { id:'help', am:1, c:h => !!dqFriend(h) && ['hunt', 'rest', 'idle'].includes(h.act), t:h => `${dqFriend(h).name}說家裡缺人手，我可以去幫忙一個早上嗎？`, o:['去吧', '工作要緊'], def:h => hx(h, 'A') > .55 ? 0 : 1,
-    r:[h => { const n = dqFriend(h); if (n) affAdd(n.id, 4); adj('mood', 3); h.halfDay = S.day; h.lateStart = S.day; }, h => { if (hx(h, 'A') > .6) { adj('mood', -3); adj('trust', -1); } }] },
+    r:[h => { const n = dqFriend(h); if (n) affAdd(n.id, 4); adj('mood', 3); h.halfDay = dk(); h.lateStart = dk(); }, h => { if (hx(h, 'A') > .6) { adj('mood', -3); adj('trust', -1); } }] },
   { id:'home', am:1, c:h => h.age < 26 && chance(.4), t:() => '昨晚夢到老家了……', o:['寫封信回去吧（10 金）', '多賺點錢寄回去', '振作點'], def:1,
     r:[h => { if (S.gold >= 10) S.gold -= 10; adj('mood', 6); adj('stress', -4); }, h => { adj('mood', 1); adj('stress', 2); }, h => { adj('mood', hx(h, 'A') > .6 ? -4 : -2); }] },
   { id:'early', am:1, c:h => hx(h, 'C') > .55 && h.act === 'hunt', t:() => '我想先早起練一下功再出門，可以嗎？', o:['好', '準時出門'], def:0,
@@ -51,9 +51,9 @@ const DQ = [
   { id:'pot', am:1, c:h => h.act === 'hunt' && h.lv >= 3 && (h.pots || 0) < 1, t:() => '藥水用完了，可以先買一瓶再出門嗎？（30 金）', o:['買吧', '省著點'], def:0,
     r:[h => { if (S.gold < 30) { say('……事務所好像沒錢了'); return; } S.gold -= 30; finAdd('shop', -30); h.pots = Math.min(POT_MAX, (h.pots || 0) + 1); adj('trust', 1); }, h => { adj('stress', 3); }] },
   { id:'kidsick', am:1, c:h => !!h.child && chance(.3), t:() => '小孩今天發燒了……我可以晚點出門嗎？', o:['在家陪他', '我幫你請醫生（60 金）', '工作要緊'], def:0,
-    r:[h => { h.halfDay = S.day; h.lateStart = S.day; h.kidSick = dk(); adj('mood', 2); adj('trust', 1); }, h => { if (S.gold >= 60) { S.gold -= 60; adj('trust', 3); adj('mood', 3); } }, h => { adj('stress', 6); adj('mood', -5); if (dw(h, 'family')) adj('trust', -3); }] },
+    r:[h => { h.halfDay = dk(); h.lateStart = dk(); h.kidSick = dk(); adj('mood', 2); adj('trust', 1); }, h => { if (S.gold >= 60) { S.gold -= 60; adj('trust', 3); adj('mood', 3); } }, h => { adj('stress', 6); adj('mood', -5); if (dw(h, 'family')) adj('trust', -3); }] },
   { id:'ride', am:1, c:h => h.act === 'hunt' && typeof horseOk === 'function' && horseOk(h), t:h => `今天想先騎${h.horse.name}出去兜一圈再上工`, o:['去吧', '直接上工'], def:0,
-    r:[h => { h.horse.bond = Math.min(100, (h.horse.bond || 0) + 3); adj('mood', 3); h.lateStart = S.day; }, h => { adj('mood', -1); }] },
+    r:[h => { h.horse.bond = Math.min(100, (h.horse.bond || 0) + 3); adj('mood', 3); h.lateStart = dk(); }, h => { adj('mood', -1); }] },
   { id:'hair', am:1, c:h => h.act !== 'mission' && chance(.25), t:() => '頭髮好長了，想去剪一下（15 金）', o:['去剪吧，我請', '留長也不錯'], def:0,
     r:[h => { if (S.gold >= 15) { S.gold -= 15; adj('mood', 3); } }, h => { adj('mood', hx(h, 'O') > .6 ? 2 : -1); }] },
   { id:'lucky', am:1, c:h => h.act === 'hunt' && chance(.3), t:() => '今天感覺手氣很好！', o:['那就多打一點', '別得意忘形'], def:0,
@@ -61,9 +61,9 @@ const DQ = [
   { id:'fanmail', am:1, c:h => h.lv >= 5 && S.fame >= 50 && chance(.35), t:() => '收到粉絲的信了！要回信嗎？', o:['回吧', '太忙了，先放著', '我幫你回'], def:h => hx(h, 'X') > .5 ? 0 : 1,
     r:[h => { addFame(1); adj('mood', 4); adj('sta', -3); }, h => { adj('mood', -1); }, h => { addFame(1); adj('mood', dw(h, 'independence') ? -2 : 1); }] },
   { id:'snooze', am:1, c:h => h.act === 'hunt' && h.sta < 60 && hx(h, 'C') < .45, t:() => '再讓我睡十分鐘……', o:['好啦', '快起來！', '今天晚點出門'], def:2,
-    r:[h => { adj('sta', 4); adj('mood', 2); }, h => { adj('mood', -3); adj('stress', 2); adj('trust', -1); }, h => { h.lateStart = S.day; adj('sta', 6); adj('mood', 2); }] },
+    r:[h => { adj('sta', 4); adj('mood', 2); }, h => { adj('mood', -3); adj('stress', 2); adj('trust', -1); }, h => { h.lateStart = dk(); adj('sta', 6); adj('mood', 2); }] },
   { id:'flowers', am:1, c:h => h.act === 'hunt' && [2, 3, 4].includes(moNow()) && chance(.4), t:() => '今天天氣好好，想繞遠路經過花田再去打怪', o:['去吧', '走近路'], def:0,
-    r:[h => { adj('mood', 4); adj('stress', -3); h.lateStart = S.day; }, h => { adj('mood', -1); }] },
+    r:[h => { adj('mood', 4); adj('stress', -3); h.lateStart = dk(); }, h => { adj('mood', -1); }] },
   // ---- 收工後 ----
   { id:'date', pm:1, c:h => { const n = h.partner && npc(h.partner); return n && n.alive; }, t:h => `晚上可以約${npc(h.partner).name}嗎？`, o:['去吧', '今天早點睡', '我陪你們去吃飯'], def:0,
     r:[h => { const n = npc(h.partner); h.lzWant = { day:dk(), k:'date', id:n.id, nm:n.name }; adj('trust', 1); }, h => { h.lzWant = { day:dk(), k:'sleep' }; adj('mood', dw(h, 'romance') ? -6 : -2); }, h => { const n = npc(h.partner); h.lzWant = { day:dk(), k:'date', id:n.id, nm:n.name, with:1 }; }] },
@@ -193,7 +193,7 @@ function doCmd(k){
   const h = H(); if (h.cmdDay !== S.day) { h.cmdDay = S.day; h.cmdN = 0; }
   h.cmdN++; const over = h.cmdN - cmdTol(h);
   if (over > 0) { adj('mood', -3 * over); adj('trust', -2 * over); sorryMark(h, 2 * over); say(pickS(['你很囉嗦耶……', '讓我自己決定好嗎', '又來了？我知道啦', '……不要一直叫我'])); renderAll(); return; }
-  if (k === 'cheer') { if (h.cheerDay === S.day) { say('知道啦，我會加油的'); return; } h.cheerDay = S.day; adj('mood', 2); say(pickS(['好！', '交給我吧', '嘿嘿，有你在真好'])); renderAll(); return; }
+  if (k === 'cheer') { if (h.cheerDay === dk()) { say('知道啦，我會加油的'); return; } h.cheerDay = dk(); adj('mood', 2); say(pickS(['好！', '交給我吧', '嘿嘿，有你在真好'])); renderAll(); return; }
   const p = h.trust >= 70 ? 1 : h.trust >= 40 ? .7 : .35, pp = p - (dw(h, 'independence') ? .15 : 0);
   if (!chance(pp)) { adj('mood', -1); say(pickS(['我想自己決定', '……不要', '現在這樣比較好', '你不用管我啦'])); renderAll(); return; }
   const lw = (kk, x = {}) => { h.lzWant = { day:dk(), k:kk, ...x }; if (S.lz && S.lz.day === dk() && !S.lz.done) { Object.assign(S.lz, { k:kk, id:x.id || null, nm:x.nm || '' }); if (kk === 'sleep') S.lz.done = 1; } };
@@ -201,7 +201,7 @@ function doCmd(k){
     case 'retreat': goHome(); setAct('rest'); say('好，我先回去'); break;
     case 'zone': { const z = bestSafeZone(), nz = z !== h.zone ? z : Math.max(0, h.zone - 1); startHunt(nz); say(`那我去${ZONES[nz].n}`); break; }
     case 'breath': adj('sta', 8); h.target = null; say('呼……喘口氣'); break;
-    case 'gday': S.gatherDay = S.day + (hourOf() >= 7 ? 1 : 0); say(pickS(['好，明天不打怪，專心採東西', '採集日嗎？我會多帶幾個袋子'])); break;   // v19.5（E1-1b）
+    case 'gday': S.gatherDay = dk() + (hourOf() >= 7 ? 1 : 0); say(pickS(['好，明天不打怪，專心採東西', '採集日嗎？我會多帶幾個袋子'])); break;   // v19.5（E1-1b）
     case 'l:tavern': lw('drink'); say('好，去喝一杯'); break;
     case 'l:friend': { const n = dqFriend(h); if (!n) { say('……我好像沒有可以找的朋友'); break; } lw('chat', { id:n.id, nm:n.name }); say(`那我去找${n.name}`); break; }
     case 'l:sleep': lw('sleep'); say('嗯，早點睡'); break;
@@ -242,7 +242,7 @@ QH.lzOT = function(i){
   const h = H(); if (i < 0) return;
   if (i === 0) { const o = offerOne(); sys(`（你翻了一晚的信件，找到一件委託「${o.n}」）`); }
   else if (i === 1) { const g = ri(20, 50); S.gold += g; finAdd('other', g); sys(`（你把帳目整理好，追回一筆漏收的錢：+${g} 金）`); }
-  else { h.tune = S.day + 2; sys(`（你把${h.name}的裝備擦乾淨、上好油，明天${pron(h)}的攻擊高一點）`); }
+  else { h.tune = dk() + 2; sys(`（你把${h.name}的裝備擦乾淨、上好油，明天${pron(h)}的攻擊高一點）`); }
 };
 function lzWithEnd(h, z, b0){
   // 效果比他自己去多 50%、信任 +2；陪第 5、10 次說心裡話
@@ -737,8 +737,8 @@ function lifeHour(h, hr){   // main.js simulate 每一刻呼叫（只在線上�
   if (!lifeOk(h)) return;
   const D = S.dq;
   if (D && D.day === dk() && !D.done && D.when === 'am' && hr >= 7 && hr < 9 && !S.q) { D.done = 1; dqAsk(h, 'am'); }
-  if (h.halfDay === S.day && h.act === 'hunt' && hr >= 12.5) { h.halfDay = null; goHome(); say(pickS(['半天到了，回去囉', '今天就到這裡'])); }
-  if (h.lateStart === S.day && h.act === 'hunt' && hr < 12 && heroMap(h) !== 'vil') { h.lateStart = null; h.tx = GX; h.ty = GY; }
+  if (h.halfDay === dk() && h.act === 'hunt' && hr >= 12.5) { h.halfDay = null; goHome(); say(pickS(['半天到了，回去囉', '今天就到這裡'])); }
+  if (h.lateStart === dk() && h.act === 'hunt' && hr < 12 && heroMap(h) !== 'vil') { h.lateStart = null; h.tx = GX; h.ty = GY; }
   if (hr >= 18 && hr < 18.2 && (!S.mShot || S.mShot.day !== S.day)) shotTry(pick(DAILY_SHOT), 0);
 }
 function lifeLzHook(h){   // map.js lzTick：要開始休閒前。回 true＝先問一個問題

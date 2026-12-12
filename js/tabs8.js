@@ -14,7 +14,7 @@ function qRunView(h){ let o = '';
   if (S.queue.length) o += t8Sec('排好的') + S.queue.map((it, i) => t8Row(it.kind === 'rest' ? '休息' : it.kind === 'ag' ? '事務所' : '任務', esc(it.kind === 'rest' ? '休假' : (it.n || '').replace(/^[^：]*：/, '')), `${eta[i] != null ? (eta[i] - dk() <= 1 ? '下週開始' : `${eta[i] - dk()} 週後開始`) : ''}${it.until ? `・期限 ${Math.max(0, it.until - S.day)} 月` : ''}`)).join('');
   const bb = S.bizBack || [];
   if (false && bb.length) o += t8Sec('交際帶回來、還沒決定') +   /* v21.24：搬到 委託 › 可接的 最上面 */ bb.map((e, i) => `<button class="pb ns ofc t8r" data-bz="case_${i}">${IC('互動', 2)}<div class="t8m"><b class="f16">${esc(e.c.n.replace(/^[^：]*：/, ''))}</b><small class="f14 mu">${esc(BIZ[e.k].n)}${e.rv ? `・${esc(e.rv)}也想搶` : ''}</small></div><span class="f14">決定 ›</span></button>`).join('');
-  if (S.agOut) o += t8Sec('你自己') + t8Row('互動', S.agOut.k === 'class' ? '在上課' : '出去跑業務', `還要 ${Math.max(0, Math.ceil((S.agOut.until || S.day) - S.day))} 天`);
+  if (S.agOut) o += t8Sec('你自己') + t8Row('互動', S.agOut.k === 'class' ? '在上課' : '出去跑業務', `還要 ${dayTxt(Math.max(.5, S.agOut.back - bzNow()))}`);
   return o || t8Empty(`現在沒有進行中的委託。去「委託」挑一個，或讓${esc(h.name)}自己接`); }
 // ---------- 委託 › 已完成 ----------
 function qDoneView(){ const L = (S.qDone || []).slice().reverse(), ok = L.filter(x => x.ok).length, g = L.reduce((a, x) => a + (x.g > 0 ? x.g : 0), 0);

@@ -382,7 +382,7 @@ function startHunt(z){ if (!offline) setTimeout(() => keepEcho('hunt'), 5000);
   if (z > 0 && hasP(h, 'lost') && !(h.charms || []).includes('compass') && chance(.08) && h.lostDay !== dk()) { const alt = [...Array(topZ() + 1).keys()].filter(i => i !== z && zoneOpen(i)); if (alt.length) { h.lostDay = dk(); const z2 = pick(alt); ev('warn', '迷路', `${h.name}在岔路口走錯，跑到${ZONES[z2].n}去了，浪費了半天`); z = z2; adj('sta', -10); } }   // v19.4：路痴（B4 特點）
   if (typeof gateOn === 'function' && S.gateCh != null && gateOn(S.gateCh)) z = S.gateCh; else S.gateCh = null;   // v21.04：按過「挑戰守門」→ 這次出門先去打
   h.act = 'hunt'; h.zone = z; h.zonesSeen[z] = 1; h.cell = typeof pickCell === 'function' ? pickCell(h, z) : 0; cellMark(h, z, h.cell);   // v19.4：每天挑一格
-  h.gathering = S.gatherDay === S.day; h.gNext = 0;   // v19.5：採集日
+  h.gathering = S.gatherDay === dk();   /* v21.46：採集日是「明天那一天」，原本照月份算，要等下個月、而且整個月都在採 */ h.gNext = 0;   // v19.5：採集日
   try { mons.filter(m => m.z === z).forEach(m => respawn(m)); } catch (e) {}
   h.tx = rand(Math.max(ZONES[z].rect[0] + 20, typeof monLo === 'function' ? monLo(z) : 0), ZONES[z].rect[2] - 20);   /* v19.84：隨便走走不停在農田上 */ h.ty = rand(ZONES[z].rect[1], ZONES[z].rect[3]);   /* v19.78：路面只有 10 格高，原本上下各留 20 會走到路外面 */
   h.huntGain = 0; h.huntKills = 0;
@@ -1150,7 +1150,7 @@ function compAfter(o, ok, di){ { const h0 = H(); h0.streak = ok ? (h0.streak || 
   if (ok) {
     affAdd(n.id, 5 + di * 3); remember('fought', { n:n.name });
     if (n.role === 'reporter') addFame(5 + di * 5);
-    if (di >= 1 && chance(.1 * di)) { n.sick = S.day + ri(2, 4); news('warn', `${n.name}在「${o.n}」受了點傷，要休養幾天`, true); }
+    if (di >= 1 && chance(.1 * di)) { n.sick = S.day + ri(2, 4); news('warn', `${n.name}在「${o.n}」受了點傷，要休養幾個月`, true); }
     else if (chance(.5)) ev('good', '並肩作戰', `${h.name}和${n.name}一起完成了「${o.n}」`);
     return;
   }
@@ -2491,7 +2491,7 @@ const TALK = [
   { k:'praise', n:'稱讚', f(){ const h = H(); const did = h.lastGood >= S.day - 1 || (h.earnToday || 0) > 0; adj('mood', 8 * (1 + dw(h, 'acceptance')) * (S.day - (h.lastPraise ?? -99) < 3 ? .4 : 1)); h.lastPraise = S.day; adj('trust', did ? 3 : -1); wishHook('praise'); say(did ? L('praised') : L('praisedOdd')); } },
   { k:'warn', n:'提醒小心', f(){ const h = H(); h.carefulNext = 1; adj('trust', S.day - h.lastHurt < 5 ? 3 : 0); say(h.trait === 'brave' ? '知道啦知道啦，囉嗦' : '嗯，我會小心'); } },
   { k:'cheer', n:'鼓勵', f(){ adj('stress', -8); adj('mood', 4); say(L('cheered')); } },
-  { k:'scold', n:'責備', f(){ const h = H(), tm = TALK_TM; h.scolded = 2; h.scoldGood = tm === 'good' ? 1 : 0; if (tm !== 'good') h.angryDay = S.day; h.scoldN = (h.scoldN || 0) + 1; if (h.scoldN % 5 === 0) hexDrift(h, 'A', -2);   // v17.101：看時機
+  { k:'scold', n:'責備', f(){ const h = H(), tm = TALK_TM; h.scolded = 2; h.scoldGood = tm === 'good' ? 1 : 0; if (tm !== 'good') h.angryDay = dk(); h.scoldN = (h.scoldN || 0) + 1; if (h.scoldN % 5 === 0) hexDrift(h, 'A', -2);   // v17.101：看時機
       const mm = tm === 'bad' ? 1.5 : 1; adj('mood', -12 * mm); adj('stress', 8);
       if (dw(h, 'acceptance')) adj('mood', -8 * mm);
       const touchy = h.trait === 'hot' || h.trait === 'brave' || hx(h, 'A') < .4;
@@ -2528,7 +2528,7 @@ const TALK = [
       if (nightHunting(h)) { if (heeds() || h.sta < 30) { nightEnd(h, true); adj('trust', 1); } else say(pickS(['再打幾隻就回去', '晚上的怪很值錢耶……'])); return; }   // v21.17：在加班＝叫他今晚別打了
       if (hourOf() >= 17 && hourOf() < 20 && ['idle', 'home', 'hunt'].includes(h.act)) h.nightOrd = { day:dk(), v:-1 };   // 傍晚說＝今晚別去加班
       if (h.campOut || (h.tent && h.act === 'hunt')) { const nx = hourOf() >= 17.5;   // v21.05（野-2）：在外面紮營時＝叫他回家睡，照不照做看信任
-        if (h.sta < 40 || h.hp < .6 || heeds()) { h.callHome = S.day + (nx ? 1 : 0); adj('trust', 1); say(pickS(nx ? ['好，明天收營回去', '知道了，明天就回去'] : ['好啦，今天收工就回去', '嗯，今晚回家睡'])); }
+        if (h.sta < 40 || h.hp < .6 || heeds()) { h.callHome = dk() + (nx ? 1 : 0); adj('trust', 1); say(pickS(nx ? ['好，明天收營回去', '知道了，明天就回去'] : ['好啦，今天收工就回去', '嗯，今晚回家睡'])); }
         else { adj('mood', -2); say(pickS(['再待一晚就好，這裡的怪正多', '回去又要走半天……讓我再睡一晚', '我還撐得住啦'])); } return; }
       if (h.sta < 40 || h.stress > 60) { adj('stress', -6); adj('mood', 2); say(pickS(['……好，今天早點睡', '嗯，你也是', '被你發現我很累了'])); return; }
       adj('mood', -3); say(pickS(['我又不累……你好囉嗦', '知道啦知道啦', '現在才幾點啦'])); } },

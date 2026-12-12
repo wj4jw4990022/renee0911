@@ -1082,7 +1082,7 @@ function exprOf(h){
   if ((h.health ?? 100) < 40) return 'sick';
   if ((h.sta ?? 80) < 20 || (h.burn || 0) > 70) return 'tired';
   if ((h.mood ?? 60) < 15) return 'sad';
-  if ((h.trust ?? 60) < 15 || h.angryDay === S.day) return 'angry';   // v21.17（開發者 12/9「為什麼勇者頭上一直出現生氣的符號」）：原本看「被罵過還沒消」，那個要等他自己決定去哪打怪的日子才會減，出任務、紮營時一直不減，一罵就氣好幾個月；對手下戰帖（他其實很有幹勁）也會變生氣。改成：時機不對被罵的那一天才生氣
+  if ((h.trust ?? 60) < 15 || h.angryDay === dk()) return 'angry';   // v21.17（開發者 12/9「為什麼勇者頭上一直出現生氣的符號」）：原本看「被罵過還沒消」，那個要等他自己決定去哪打怪的日子才會減，出任務、紮營時一直不減，一罵就氣好幾個月；對手下戰帖（他其實很有幹勁）也會變生氣。改成：時機不對被罵的那一天才生氣
   if ((h.stress ?? 0) > 60) return 'nervous';
   if ((h.mood ?? 60) > 75) return 'happy';
   return 'normal';

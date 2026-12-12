@@ -61,7 +61,7 @@ function pplPop(h, id){ const n = npc(id); if (!n || !n.alive) return; const [c]
   const fc = typeof compFights === 'function' && compFights(n), team = n.dark || n.role === 'rival' || n.role === 'rival2' ? '不會一起去' : fc ? `會幫打（+${Math.round((n.pw || 0) * 100)}%）` : '會幫忙（照職業加一項能力）';
   const rec = sick ? '生病了' : n.treat != null ? `${Math.max(0, S.day - n.treat) < 1 ? '這個月' : `${S.day - n.treat} 個月前`}和${h.name}吃過飯` : '最近沒什麼往來';
   openPop(`<div class="pph"><span class="ppa">${pimg(n)}</span><div class="ppi"><small>${esc([n.title].filter(Boolean).join('・'))}</small><div class="ppl4">${c === 'cr' ? '<span class="pb ns etag cr on">勁敵</span>' : lv.map(([k, t]) => `<span class="pb ns etag ${k}${k === c ? ' on' : ''}">${t}</span>`).join('')}</div></div></div>
-    <div class="mtb ppm">${[['怎麼認識', MET_TXT[n.role] || '在村子裡認識'], ['最近', rec], ['一起出任務', team], ['現在', sick ? `生病中，再 ${n.sick - S.day} 天` : '在村子裡']].map(([a, b]) => `<div><span>${a}</span><b>${esc(b)}</b></div>`).join('')}</div>
+    <div class="mtb ppm">${[['怎麼認識', MET_TXT[n.role] || '在村子裡認識'], ['最近', rec], ['一起出任務', team], ['現在', sick ? `生病中，再 ${n.sick - S.day} 個月` : '在村子裡']].map(([a, b]) => `<div><span>${a}</span><b>${esc(b)}</b></div>`).join('')}</div>
     <div class="bzbt ppb" style="grid-template-columns:1fr"><button class="pb" id="ppAlb">看一起的照片</button></div>`, n.name, '人際');
   { const ok = $('popOk'); if (ok) ok.remove(); } const ab = $('ppAlb'); if (ab) ab.onclick = () => { closeMission(); openSheet('hero', 'album'); }; }
 // ---------- 勇者 → 相簿：像翻真的相簿，一頁 6 張 ----------

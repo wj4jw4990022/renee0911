@@ -388,7 +388,7 @@ const campHere = (h, z) => h && h.campOut && h.campZ === z && (h.act === 'camp' 
 function campWant(h){ const z = h.zone, c = h.cell || 0;
   if (offline || !h.tent || !(z >= 0) || !ZONES[z] || (!z && c < 2)) return false;   // 草原前兩層離村子近，不用紮營
   if (h.wallet < CAMP_FOOD || h.hp < .45 || h.sta < 30 || h.mood < 35 || h.health < 40) return false;
-  if (h.callHome === S.day || S.queue.length || (S.defPrep && S.day >= S.defNext - 1)) return false;   // 你叫他回來、有排好的工作、怪物潮快來了
+  if (h.callHome === dk() || S.queue.length || (S.defPrep && S.day >= S.defNext - 1)) return false;   // 你叫他回來、有排好的工作、怪物潮快來了
   const n = h.campN || 0; if (n >= 5) return false;
   let p = .35 + (['brave', 'hot'].includes(h.trait) ? .25 : 0) - (h.trait === 'careful' ? .15 : 0) + (hx(h, 'O') - .5) * .3 - (hx(h, 'E') - .5) * .2 + c * .06 + z * .04 - n * .15;
   if (h.child) p -= .2; if (h.partner) p -= .1; if (h.sta < 50) p -= .15;

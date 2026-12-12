@@ -108,7 +108,7 @@ function renderAlerts(){
   if (S.gold < 0) a.push(['r', `金庫赤字 ${fmt(S.gold)}`, 'office', 'main']);
   const due = S.agTasks.filter(o => o.until - S.day <= 2).length + S.queue.filter(it => it.until && it.until - S.day <= 1).length;
   if (due) a.push(['r', `${due} 個任務快到期`, 'quest', 'due']);
-  if (!S.queue.length && !['dead', 'retired', 'left'].includes(h.act)) a.push(['', h.act === 'mission' && h.mission ? '這件做完之後還沒排' : '排程是空的', 'quest', 'queue']);   // v21.45（錯 AI）：剛排的那件正在做，不寫「空的」
+  if (!S.queue.length && !['dead', 'retired', 'left'].includes(h.act)) a.push(['', h.act === 'mission' && h.mission ? '這件做完之後還沒排' : '排程是空的', 'quest', 'queue']);   // v21.46（錯 AI）：剛排的那件正在做，不寫「空的」
   else if (S.queue.length) a.push(['g', `排程 ${S.queue.length}/${Q_MAX}：下一個「${S.queue[0].n}」`, 'quest', 'queue']);
   if (false && 11 - S.day % 12 + 1 <= 3) a.push(['r', `年度配額 ${yr().mis}/${quotaNeed()}，剩 ${11 - S.day % 12 + 1} 個月`, 'quest', 'queue']);
   if (S.contract && S.contract.done < S.contract.need && S.contract.until - S.day <= 3) a.push(['r', `代言合約 ${S.contract.done}/${S.contract.need}，剩 ${S.contract.until - S.day} 個月`, 'quest', 'queue']);
@@ -508,7 +508,7 @@ function eventView(h){
 }
 function lifeColor(t){ return /冠軍|打倒|最佳|心願達成|傳說|守住|擊退/.test(t) ? '#f2c14e' : /重傷|倒下|跛|死|逃跑|醜聞|後遺症|分開|失戀/.test(t) ? '#ff7b7b' : /在一起|結婚|出生|求婚|戀/.test(t) ? '#e88aa8' : /找到|轉職|痊癒|朋友|買/.test(t) ? '#6fcf97' : '#59a8ff'; }
 // v20.23：「選單」按鈕的紅數字＝四顆舊書籤的加起來；沒有數字但有「新」就掛「新」
-function menuBadge(){ const e = $('bd_menu'); if (!e) return; let n = 0, nw = false; ['hero', 'quest', 'office', 'gear', 'set'].forEach(t => { const b = BDG[t]; if (!b || !b[0]) return; if (typeof MB_BD !== 'undefined' && !Object.keys(MB_BD).some(k => MB_BD[k] === t && featOn(k))) return;   /* v21.45（錯 AH）：那一格還沒開（倉庫第 3 個月才開）就不算進紅數字 */ if (typeof b[0] === 'number') n += b[0]; else nw = true; });
+function menuBadge(){ const e = $('bd_menu'); if (!e) return; let n = 0, nw = false; ['hero', 'quest', 'office', 'gear', 'set'].forEach(t => { const b = BDG[t]; if (!b || !b[0]) return; if (typeof MB_BD !== 'undefined' && !Object.keys(MB_BD).some(k => MB_BD[k] === t && featOn(k))) return;   /* v21.46（錯 AH）：那一格還沒開（倉庫第 3 個月才開）就不算進紅數字 */ if (typeof b[0] === 'number') n += b[0]; else nw = true; });
   const v = n || (nw ? '新' : ''), key = String(v); if (e._k === key) return; e._k = key; e.textContent = v; e.className = 'bdg' + (v ? ' on' : '') + (!n && nw ? ' y' : ''); if (sheetT === 'menu') renderSheet(); }
 // v12.5：底部徽章與排程進度
 function updBadges(h){ setTimeout(menuBadge, 0);
@@ -1176,7 +1176,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 v21.45</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 v21.46</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕
