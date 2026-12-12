@@ -50,7 +50,7 @@ const DQ = [
     r:[h => { adj('mood', -1); }, h => { goHome(); setAct('rest'); adj('mood', 3); adj('trust', 1); }, h => { gainExp(expNeed(h.lv) * .02); if (chance(.1)) injure('light', '雨天路滑跌了一跤'); }] },
   { id:'pot', am:1, c:h => h.act === 'hunt' && h.lv >= 3 && (h.pots || 0) < 1, t:() => '藥水用完了，可以先買一瓶再出門嗎？（30 金）', o:['買吧', '省著點'], def:0,
     r:[h => { if (S.gold < 30) { say('……事務所好像沒錢了'); return; } S.gold -= 30; finAdd('shop', -30); h.pots = Math.min(POT_MAX, (h.pots || 0) + 1); adj('trust', 1); }, h => { adj('stress', 3); }] },
-  { id:'kidsick', am:1, c:h => !!h.child && chance(.3), t:() => '小孩今天發燒了……我可以晚點出門嗎？', o:['在家陪他', '我幫你請醫生（60 金）', '工作要緊'], def:0,
+  { id:'kidsick', am:1, c:h => kidBaby(h) && chance(.3), t:() => '小孩今天發燒了……我可以晚點出門嗎？', o:['在家陪他', '我幫你請醫生（60 金）', '工作要緊'], def:0,
     r:[h => { h.halfDay = dk(); h.lateStart = dk(); h.kidSick = dk(); adj('mood', 2); adj('trust', 1); }, h => { if (S.gold >= 60) { S.gold -= 60; adj('trust', 3); adj('mood', 3); } }, h => { adj('stress', 6); adj('mood', -5); if (dw(h, 'family')) adj('trust', -3); }] },
   { id:'ride', am:1, c:h => h.act === 'hunt' && typeof horseOk === 'function' && horseOk(h), t:h => `今天想先騎${h.horse.name}出去兜一圈再上工`, o:['去吧', '直接上工'], def:0,
     r:[h => { h.horse.bond = Math.min(100, (h.horse.bond || 0) + 3); adj('mood', 3); h.lateStart = dk(); }, h => { adj('mood', -1); }] },
@@ -92,7 +92,7 @@ const DQ = [
   // ---- 收工後（v17.104 補） ----
   { id:'cook', pm:1, c:h => !!(h.house || h.married), t:() => '今晚想自己煮飯，要來吃嗎？', o:['好啊', '改天吧', '我帶酒過去（30 金）'], def:0,
     r:[h => { h.lzWant = { day:dk(), k:'read' }; adj('trust', 2); adj('mood', 3); }, h => { adj('mood', dw(h, 'social') ? -3 : -1); }, h => { if (S.gold >= 30) { S.gold -= 30; adj('trust', 3); adj('mood', 5); } h.lzWant = { day:dk(), k:'read' }; }] },
-  { id:'kidplay', pm:1, c:h => !!h.child, t:h => `今天想早點回家陪${h.child.name || '小孩'}玩`, o:['去吧', '先去練劍'], def:0,
+  { id:'kidplay', pm:1, c:h => kidBaby(h), t:h => `今天想早點回家陪${h.child.name || '小孩'}玩`, o:['去吧', '先去練劍'], def:0,
     r:[h => { h.lzWant = { day:dk(), k:'read' }; h.kidPlay = dk(); adj('mood', 5); adj('stress', -5); }, h => { h.lzWant = { day:dk(), k:'train' }; adj('mood', dw(h, 'family') ? -7 : -4); }] },
   { id:'groom', pm:1, c:h => typeof horseOk === 'function' && horseOk(h), t:h => `${h.horse.name}今天好像有點累，我想幫牠刷刷毛`, o:['去吧', '早點睡'], def:0,
     r:[h => { h.horse.bond = Math.min(100, (h.horse.bond || 0) + 4); adj('mood', 2); h.lzWant = { day:dk(), k:'horse' }; }, h => { h.lzWant = { day:dk(), k:'sleep' }; }] },   // v18.33：答應就去馬廄照顧馬

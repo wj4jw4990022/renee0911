@@ -2723,7 +2723,7 @@ function rHome(h, now){
   else if (rentBg(h, now)) {}
   else { RM('bg_rent', 0, 54); rWin(74, 8, 1); RM('bed_rent', 6, 48); RM('stool', 50, 48); RM('lamp', 48, 41); RM('bucket', 66, 49);
     const d = Math.floor(now / 83) % 30; if (d < 24) pR(69, 2 + d, 1, 2, '#8cc8ec'); }   // 天花板漏水滴進水桶
-  if (h.child && !h.house) RM('crib', 80, 48);   // v20.87：買的房子嬰兒床在育嬰室
+  if (kidBaby(h) && !h.house) RM('crib', 80, 48);   // v20.87：買的房子嬰兒床在育嬰室
   if (h.house) rHobby(h, 12, 5, 50, 6); else if (rentK(h) === 'single') rHobby(h, 46, 6, 46, 6); else rHobby(h, 12, 7, 46, 4); }
 // v21.26（錢-4，草圖 草圖_嗜好品擺在房間.png）：他買的嗜好品擺在臥室牆上、架上；買 1 個擺 1 個、3 個擺 2 個、6 個以上擺 3 個
 // Claude 畫的新圖：外框兩格粗（hO）
@@ -2767,7 +2767,7 @@ const PIP_DRAW = {
   clinic(h, now){ rClinic(h, now); },
   meal(h, now){ if (h.house) { HROOM.kitchen(h, now, 'eat'); return; } const own = !!h.house, x = own ? 52 : 36, up = Math.floor(now / 700) % 2;   // v20.87：買的房子在廚房吃   // v18.22：在家吃飯（小桌子、一碗飯冒煙，一口一口吃）
     if (own) { RM('bg_house', 0, 54); rWin(74, 8); RM('pic', 34, 22); RM('bed_house', 4, 48); RM('rug', 44, 51); } else if (rentBg(h, now)) {} else { RM('bg_rent', 0, 54); rWin(74, 8, 1); RM('bed_rent', 6, 48); RM('bucket', 84, 49); }
-    if (h.child) RM('crib', 86, 48);
+    if (kidBaby(h)) RM('crib', 86, 48);   // v21.49：孩子長大就不擺嬰兒床
     drawSprite(ctx, h, x, 47, false, now, { moving:false, expr:'happy', noEmo:true });
     pR(x + 7, 39, 22, 3, '#7a4a2a'); pR(x + 7, 39, 22, 1, '#9a6a3a'); pR(x + 9, 42, 2, 6, '#5a3620'); pR(x + 25, 42, 2, 6, '#5a3620');   // 小桌子
     pR(x + 11, 36, 8, 3, '#e6ecf5'); pR(x + 12, 35, 6, 1, '#f4eee0'); pR(x + 21, 37, 5, 2, '#c0703a'); pR(x + 22, 36, 3, 1, '#8ee08a');   // 飯、一盤菜

@@ -233,7 +233,7 @@ function adj(k, v){
 }
 function gainExp(n){
   const h = H(); n *= BAL_EXP;   // v20.39：升級放慢（數值平衡）
-  n *= (hasP(h, 'genius') ? 1.3 : 1) * (.85 + .3 * hx(h, 'C')); if (S.coach) n *= 1.2; if (S.dojo) n *= 1.1;   /* v17.97：前代勇者開的武館 */ n *= 1 + (S.office.gym || 0) * .12; if (h.quick) n *= 1 + h.quick;   /* v21.49：慕名而來的新人升級快 */
+  n *= (hasP(h, 'genius') ? 1.3 : 1) * (.85 + .3 * hx(h, 'C')); if (S.coach) n *= 1.2; if (S.dojo) n *= 1.1;   /* v17.97：前代勇者開的武館 */ n *= 1 + (S.office.gym || 0) * .12; if (h.fastLv) n *= 1 + h.fastLv;   /* v21.49：慕名而來的新人升級快（不能叫 quick，打怪已經有同名的記號） */
   h.exp += n; const lv0 = h.lv;
   while (h.exp >= expNeed(h.lv)) {
     h.exp -= expNeed(h.lv); h.lv++; h.hp = 1;
@@ -1509,6 +1509,7 @@ function dayEnd(){
   if (ME) keepTick();
   if (typeof procTick === 'function') procTick();
   // 年紀（月底才長；畫面上不寫幾歲，程式裡照樣記）
+  if (h.child && h.child.born == null) h.child.born = S.day;   /* v21.49：舊存檔的孩子沒有記生日，從現在算 */
   if (ME) { h.age = (h.age0 ?? START_AGE) + LIFE_K * (S.day + 1 - h.born) / 12;   /* v21.49：人生時鐘 */
     if ((S.day + 1 - h.born) % 12 === 0) { sys(`${h.name}過生日了`); adj('mood', 5); h.stab = Math.min(.3, (h.stab || 0) + .015); if (h.age < 41 && h.hex) { h.hex.C = Math.min(95, h.hex.C + 1); h.hex.O = Math.max(5, h.hex.O - 1);   /* v19.34（B4-4）：年紀大更自律、更保守 */ } }
     if (typeof retireTick === 'function' && retireTick(h)) return; }   // v21.28（清單 94～97）：退休改看「預計年資」，不再看 40、45、55 歲
@@ -1616,7 +1617,7 @@ const thp = n => '他';   // v18.19：統一用「他」
 const yr = () => S.yr || (S.yr = { f0:S.fame, r0:S.rivals.map(r => r.fame), mis:0, ag:0, show:0, hurt:0, mood:0, burn:0, n:0, sc:0, tour:-1 });
 // v21.47（開發者 12/12「之前的天，是現在的週」）：村民生病、受傷的長度照週算，每週看一次好了沒
 function sickWk(){ (S.npcs || []).forEach(n => { if (!n.alive || !n.sick || dk() < n.sick) return; n.sick = 0;
-  if (n.age >= 60 && !n.cured && chance(.12) && !offline) npcDies(n, '病逝了'); else if (n.aff >= 35) news('good', `${n.name}的病好了`);
+  if (n.age >= 60 && n.role !== 'elder' && !n.cured && chance(.12) && !offline) npcDies(n, '病逝了'); else if (n.aff >= 35) news('good', `${n.name}的病好了`);
   n.cured = 0; }); }
 function npcLifeTick(){
   const h = H(), al = S.npcs.filter(n => n.alive);
@@ -1635,7 +1636,7 @@ function npcLifeTick(){
   { const f = npc('fan'); if (f && f.alive && f.age >= 24) { f.id = 'fan_' + S.day; f.role = 'villager'; f.title = '冒險者'; f.pw = .3;
       S.npcs.push(mkNpc({ id:'fan', title:'崇拜勇者的小孩', name:pick(['小米', '阿弟', '小花', '豆豆']), sex:chance(.5) ? 'm' : 'f', role:'fan', age:ri(8, 11), pw:0 }, ri(10, 25)));
       news('good', `${f.name}長大自立了；村裡又出現一個天天跟在勇者後面的小孩`, true); } }
-  al.forEach(a => { if (a.kids && a.kidsAt != null && !a.kidGrown && S.day - a.kidsAt >= 200 && a.id < (a.mate || 'zz')) { a.kidGrown = 1; const sx = chance(.5) ? 'm' : 'f';
+  al.forEach(a => { if (a.kids && a.kidsAt != null && !a.kidGrown && S.day - a.kidsAt >= Math.round(200 / LIFE_K) && a.id < (a.mate || 'zz')) { a.kidGrown = 1; const sx = chance(.5) ? 'm' : 'f';
     S.npcs.push(mkNpc({ id:'k' + S.day, title:`${a.name}家的孩子`, name:pick(sx === 'm' ? MALE : FEMALE), sex:sx, role:'villager', age:18, pw:.1 }, ri(10, 25))); news('good', `${a.name}家的孩子長大了`, true); } });
   // 借錢的人來還錢（或不還）
   al.forEach(n => { if (!n.owe || S.day < n.owe.due) return;
@@ -1654,7 +1655,7 @@ function npcLifeTick(){
     }
   });
   // 壽命
-  if (!offline) al.forEach(n => { if (n.alive && n.age >= 68 && chance(.0025 * (n.age - 66))) npcDies(n, '壽終正寢'); });
+  if (!offline) al.forEach(n => { if (n.alive && n.role !== 'elder' && n.age >= 68 && chance(.0025 * (n.age - 66))) npcDies(n, '壽終正寢'); });   // v21.49：前代有自己的「最後一面」，不走這條
   // 戀愛與婚姻
   const free = al.filter(n => n.alive && dateable(n) && n.id !== h.partner && !(n.aff >= 45 && !h.partner && h.age < 40));
   if (free.length >= 2 && chance(.01)) { let best = null, bv = .95;
@@ -2262,7 +2263,7 @@ function chatter(){
   if (h.mem.length && chance(.3)) { for (let k = 0; k < 4; k++) { const l = memLine(); if (l && !(S.recentL || []).includes(l)) { say(l); return; } } }
   const pa = h.partner && npc(h.partner);
   if (pa && chance(.3)) { say(pickS([`${pa.name}今天做了便當給我`, `${pa.name}叫我別太拚`, `等存夠錢，想帶${pa.name}去王都玩`, `${pa.name}說我打呼很大聲`, `昨天跟${pa.name}吵架了，為了誰洗碗`, `${pa.name}幫我把披風補好了`, `出門前${pa.name}一直叮嚀我要小心`, `${pa.name}說想養一隻狗`,
-    ...(h.child ? [`${h.child.name}今天會叫我了！`, `${h.child.name}說長大要當勇者，我不太想`, `${h.child.name}發燒了，昨晚都沒睡`, `${h.child.name}畫了一張我打怪的圖`] : [])])); return; }
+    ...(kidBaby(h) ? [`${h.child.name}今天會叫我了！`, `${h.child.name}說長大要當勇者，我不太想`, `${h.child.name}發燒了，昨晚都沒睡`, `${h.child.name}畫了一張我打怪的圖`] : h.child ? [`${h.child.name}最近長好快`, `${h.child.name}說想跟我學怎麼打怪`, `${h.child.name}昨天幫家裡做了晚飯`] : [])])); return; }
   if (chance(.55) && chatterV8()) return;
   say(moodLine(h)); return;
   const lines = h.mood > 70 ? ['今天天氣真好！', '老闆，我覺得我越來越強了', '鎮上的麵包店出新口味了', '今天的風好舒服', '河邊的花開了', '我今天一口氣打了好多隻！', '最近覺得當勇者真不錯'] : h.mood < 30 ? ['……', '當勇者到底是為了什麼', '好累喔', '我好像什麼都做不好', '今天不想說話', '如果當初沒當勇者就好了'] : ['今天也平安回來了', '晚餐吃什麼好呢', '欸，你覺得我該換把武器嗎', '酒館的燉肉漲價了', '最近村子好熱鬧', '老陳說他想收徒弟', '昨天夢到自己變成史萊姆'];
@@ -2779,22 +2780,23 @@ function makeCands(){
   // 外來的一人一個長處一個代價：長處多強看訓練室、代價多輕看招待所、選人時看不看得到代價看情報站。數字都是暫定。
   if (h.child && h.child.born == null) h.child.born = S.day;   // 舊存檔的孩子沒有記生日，當成剛出生
   if (h.child && kidAge(h.child) >= DEBUT_AGE) out.push({ kidAge:Math.floor(kidAge(h.child)), name:h.child.name, sex:h.child.sex, trait:pick([h.trait, h.trait2]), perks:h.perks.filter(p => !PERKS[p].bad).slice(0, 1), tag:`${h.name}的${h.child.sex === 'm' ? '兒子' : '女兒'}`, trust:75, kid:1,
-    pro:'家：住爸媽留下的地方，家裡的人常來看他', con:'活在爸媽的影子下，壓力累積得快' });
-  (S.wards || []).filter(w => kidAge(w) >= DEBUT_AGE).forEach(w => out.push({ kidAge:Math.floor(kidAge(w)), name:w.name, sex:w.sex, tag:`前代${w.parent}的${w.sex === 'm' ? '兒子' : '女兒'}`, trust:70, ward:w.name,
-    pro:'在村子裡長大，大家都認識他', con:'常被拿來跟爸媽比' }));   // 前代退休時還太小的孩子，長大了也會來
+    pro:'一開始就很信任你，接下爸媽的武器和馬' });
+  S.wards = (S.wards || []).filter((w, i, A) => kidAge(w) < 35 && A.findIndex(x => x.name === w.name && x.parent === w.parent) === i);   // 過了青年就過自己的日子去了，不再來
+  S.wards.filter(w => kidAge(w) >= DEBUT_AGE).forEach(w => out.push({ kidAge:Math.floor(kidAge(w)), name:w.name, sex:w.sex, tag:`前代${w.parent}的${w.sex === 'm' ? '兒子' : '女兒'}`, trust:70, ward:w.name,
+    pro:'在村子裡長大，一開始就比較信任你' }));   // 前代退休時還太小的孩子，長大了也會來
   const T = (S.office && S.office.gym) || 0, G = (S.office && S.office.guest) || 0, good = START_PERKS.filter(p => !PERKS[p].bad), lvUp = b => Math.min(14, b + 2 * T);
-  const wander = () => ({ tag:'從別村來的流浪者', trust:35 + 5 * G, lv0:lvUp(3), perks:[pick(good)], pro:`身手：在外面闖過，${lvUp(3)} 級起跳`, con:'不太信任你，來歷不明' });
+  const wander = () => ({ tag:'從別村來的流浪者', trust:35 + 5 * G, lv0:lvUp(3), perks:[pick(good)], pro:`身手：在外面闖過，${lvUp(3)} 級起跳，多帶一個特點`, con:'不太信任你' });
   const pool = [wander()];
-  if (S.fame >= 800) pool.push({ tag:'慕名而來的新人', trust:60, quick:.15 + .05 * T, pro:`天分：升級比別人快 ${Math.round((.15 + .05 * T) * 100)}%`, con:'衝著你的名聲來的，名聲掉了會動搖' });
+  if (S.fame >= 800) pool.push({ tag:'慕名而來的新人', trust:60, fastLv:.15 + .05 * T, pro:`天分：升級比別人快 ${Math.round((.15 + .05 * T) * 100)}%` });
   { const ri2 = chance(.5) ? 0 : 1, rv = (S.rivals || [])[ri2]; if (rv) pool.push({ tag:`${rv.n}不得志的勇者`, trust:40 + 5 * G, lv0:lvUp(5), exRival:ri2, pro:`經驗：在${rv.n}待過，${lvUp(5)} 級起跳`, con:`簽了他，${rv.n}會更針對你` }); }
   if (S.rep < 35) pool.push({ tag:'有前科的人', trust:40 + 5 * G, lv0:lvUp(4), excon:1, pro:`身手：${lvUp(4)} 級起跳`, con:'村裡會有人說話，口碑掉一點' });
-  if (stageOf() >= 3) pool.push({ tag:'遠方國度來的勇者', trust:35 + 5 * G, perks:good.slice().sort(() => Math.random() - .5).slice(0, 2), pro:'帶著兩個少見的特點', con:'人生地不熟，一開始對誰都有戒心' });
+  if (stageOf() >= 3) pool.push({ tag:'遠方國度來的勇者', trust:35 + 5 * G, perks:good.slice().sort(() => Math.random() - .5).slice(0, 2), pro:'一來就帶著兩個特點', con:'人生地不熟，一開始對誰都有戒心' });
   { const want = S.rep < 30 ? 1 : S.rep < 60 ? 2 : 3, own = out.length, rest = pool.slice(1).sort(() => Math.random() - .5), pickO = [];
     while (pickO.length < want && rest.length) pickO.push(rest.shift()); if (pickO.length < want || !pickO.length) pickO.push(pool[0]);
     while (own + pickO.length < 2) pickO.push(wander());   // 保底 2 人
     pickO.slice(0, Math.max(0, 5 - own)).forEach(o => out.push(o)); }
   const keep = Math.min(5, out.length);
-  return [...fameRecruit(out.slice(0, keep).map(o => { const heir = !!(o.master || o.kid), n = newHero({ ...o, wpn:heir ? h.wpn : 0, gen:h.gen + 1, charms:[] });   /* v19.11（J3）：寶物留寶物庫，新勇者再挑 */   /* v17.83：只有徒弟和孩子繼承遺物 */ if (heir && (h.wpn || h.charms.length)) n.heir = 1; if (o.fanId) n.fanId = o.fanId; if (o.kidAge) n.kidAge = o.kidAge; if (o.ward) n.ward = o.ward; if (o.lv0 > 1) n.lv = o.lv0; ['quick', 'exRival', 'excon', 'pro', 'con'].forEach(k => { if (o[k] != null) n[k] = o[k]; }); n.tag = o.tag + (S.rep < 35 ? '（聽過你的傳聞）' : ''); if (o.shadow) { n.stress = 35; n.trust = 70; } n.trust = clamp(n.trust + (S.rep - 60) / 2, 5, 95); return n; }))];
+  return [...fameRecruit(out.slice(0, keep).map(o => { const heir = !!(o.master || o.kid), n = newHero({ ...o, wpn:heir ? h.wpn : 0, gen:h.gen + 1, charms:[] });   /* v19.11（J3）：寶物留寶物庫，新勇者再挑 */   /* v17.83：只有徒弟和孩子繼承遺物 */ if (heir && (h.wpn || h.charms.length)) n.heir = 1; if (o.fanId) n.fanId = o.fanId; if (o.kidAge) n.kidAge = o.kidAge; if (o.ward) n.ward = o.ward; if (o.lv0 > 1) n.lv = o.lv0; ['fastLv', 'exRival', 'excon', 'pro', 'con'].forEach(k => { if (o[k] != null) n[k] = o[k]; }); n.tag = o.tag + (S.rep < 35 ? '（聽過你的傳聞）' : ''); if (o.shadow) { n.stress = 35; n.trust = 70; } n.trust = clamp(n.trust + (S.rep - 60) / 2, 5, 95); return n; }))];
 }
 function nextGen(i){
   const n = S.cands[i], old = H(); n.rel = (n.tag || '').replace(/（.*）/g, ''); delete n.tag;
@@ -2804,7 +2806,7 @@ function nextGen(i){
   S.hero = n; if (S.vault && S.vault.belt) n.trust = clamp((n.trust || 50) + 5 * S.vault.belt.lv, 0, 100);   /* v19.9：老舊的冠軍腰帶 */ S.gen = n.gen; { const P = S.cellPrev || {}; Object.entries(S.cellOpen || {}).forEach(([z, c]) => { P[z] = Math.max(P[z] || 0, c); }); S.cellPrev = P; S.cellK = {}; S.cellNew = {}; }   /* v21.49（開發者 12/12「路歸事務所」）：前代走過的地區誰接班都不用重新開路（原本 v20.39 每一層要新勇者重新打） */
   if (n.exRival != null && S.rivals && S.rivals[n.exRival]) S.rivals[n.exRival].hostile = (S.rivals[n.exRival].hostile || 0) + 1; if (n.excon && typeof repAdd === 'function') repAdd(-3, '簽了有前科的人'); delete n.pro; delete n.con; S.cands = null; S.q = null; S.qq = []; S.queue = [];   /* v17.82：換新勇者時，排程上的任務全部取消 */ S.plan = 0; S.cut = 30; S.paused = false;
   n.born = S.day; n.age0 = n.kidAge ? clamp(n.kidAge, DEBUT_AGE, AGE_MAX) : ri(AGE_MIN, AGE_MAX); n.age = n.age0; delete n.ageNew; delete n.ten;   // v21.49：青年出道 20～22；他的孩子照實際年紀（少年 16 歲起）
-  if (n.age0 < 20) { tenureMo(n); n.ten += Math.round((20 - n.age0) / LIFE_K * 12); }   // 少年出道的多走一段少年
+  if (n.age0 < 20) n.tenX = Math.round((20 - n.age0) / LIFE_K * 12);   // 少年出道的多走一段少年（另外記，放在上下限之後才加）
   try { sys(`第 ${n.gen || S.gen} 代 ${n.name} 接手`); sys(`${old.name}走過的路線都還開著，${n.name}可以直接走進去，打不打得動看他自己`); } catch (e) {}   // v21.26：換代說明＋分隔
   S.npcs.forEach(x => { if (x.role === 'rival' || x.role === 'elder') return; x.aff = x.id === old.partner && n.kid ? 70 : ['guild', 'mayor', 'reporter', 'priest', 'merc'].includes(x.role) ? Math.round(x.aff * .5 + ri(0, 10)) : x.role === 'fan' ? Math.round(x.aff * .6) : ri(5, 25); });
   if (n.fanId) { const f = npc(n.fanId); if (f) { f.alive = false; f.gone = 'hero'; } delete n.fanId; }
@@ -2929,13 +2931,13 @@ function tenureMo(h){ if (h.ageNew) { delete h.ageNew; if (h.age0 == null && ser
   { const avg = h.st && h.st.days ? h.st.moodSum / h.st.days : 60; m += avg >= 65 ? 4 : avg < 45 ? -6 : 0; if ((h.burn || 0) > 70) m -= 4; }   // 心情和壓力
   m += h.trust >= 75 ? 6 : h.trust >= 55 ? 2 : h.trust < 35 ? -6 : 0;   // 信任和陪伴
   if (h.married) m -= 4; if (h.child) m -= 4;   // 戀愛結婚
-  return Math.max(clamp(Math.round(m), 72, 120), h.tenMin || 0) + (h.retStay || 0); }   // v21.29：那一年半要放在 5～9 年的上下限之後才套，不然做超過 7 年半的舊存檔會被夾回 9 年、馬上退休
+  return Math.max(clamp(Math.round(m), 72, 120), h.tenMin || 0) + (h.retStay || 0) + (h.tenX || 0); }   // v21.29：那一年半要放在 5～9 年的上下限之後才套，不然做超過 7 年半的舊存檔會被夾回 9 年、馬上退休
 function careerK(h){ try { return clamp(servedMo(h) / Math.max(1, tenureMo(h)), 0, 1.3); } catch (e) { return 0; } }
 // 他為什麼想退：用他自己發生過的事，只講最重要的一兩個
 function retireWhy(h){ const L = [];
   if (hasP(h, 'lame')) L.push([9, '這條腿，下雨天就痛', '這條腿撐不了幾年了', '腿越來越不聽話了']);
   else if (hasP(h, 'scar') || hasP(h, 'side')) L.push([7, '舊傷最近常常痛', '身上的舊傷越來越常痛', '昨天舊傷又痛到半夜']);
-  if (h.child) L.push([8, `${h.child.name}都會叫人了，我卻常常不在`, `我想多陪陪${h.child.name}`, `${h.child.name}問我什麼時候可以每天回家`]);
+  if (h.child) L.push([8, kidBaby(h) ? `${h.child.name}都會叫人了，我卻常常不在` : `${h.child.name}都長這麼大了，我卻常常不在`, `我想多陪陪${h.child.name}`, `${h.child.name}問我什麼時候可以每天回家`]);
   else if (h.married) L.push([6, '家裡的人每次送我出門都不說話', '我想多陪陪家裡的人', '家裡的人說，想跟我過幾天安穩日子']);
   if ((h.burn || 0) > 60 || h.stress > 65) L.push([6, '最近出門前，我會在門口站很久', '我是真的累了', '有時候拿起武器，手會停一下']);
   if (h.trust < 40) L.push([5, '我在想，換個活法會不會比較好', '我想換個活法', '我最近常想，不當勇者的話我會是什麼樣子']);
