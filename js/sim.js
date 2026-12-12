@@ -185,9 +185,9 @@ const Q_OUT = ['duel', 'purse', 'shady', 'raid', 'kidnap'];
 // v20.75（開發者 12/7「明明躺在診所裡，跳出對手要挑戰」）：排隊的問題輪到時，躺在診所就先跳過要他人在外面的事（決鬥、撿錢包、守村…），出院再問
 // v20.82（開發者 12/7「跳出來的頻率太高」選甲）：一天最多問 1 題；重要的（大事、受傷、委託、感情……）照問，下面這些小事額度用完就不問，交給他自己決定（跟你不說話一樣）
 const Q_MINOR = ['daily', 'lzJoin', 'interview', 'favor', 'selfTask', 'visitNpc'];
-const qUsed = () => S.qN && S.qN.d === S.day ? S.qN.n : 0;
+const qUsed = () => S.qN && S.qN.d === dk() ? S.qN.n : 0;   // v21.49（開發者 12/12 選甲）：小事額度照週，一週 1 題
 const Q_FOLLOW = ['lzTalk', 'lzOT', 'raceBet', 'raceAmt'];   // 接著上一題問的（陪他去了、到了地方再問一句），算同一題
-function qCount(){ if (typeof statPop === 'function' && statPop('q') && S.q) S.q.stc = 1;   /* v21.49：記下這題算過，轉成大事時退掉（statUnq） */ if (S.q && Q_FOLLOW.includes(S.q.key)) return; S.qN = { d:S.day, n:qUsed() + 1 }; }
+function qCount(){ if (typeof statPop === 'function' && statPop('q') && S.q) S.q.stc = 1;   /* v21.49：記下這題算過，轉成大事時退掉（statUnq） */ if (S.q && Q_FOLLOW.includes(S.q.key)) return; S.qN = { d:dk(), n:qUsed() + 1 }; }
 function qSkip(q){ if (!Q_MINOR.includes(q.key) || qUsed() < 1) return false; try { (QH[q.key] || (() => {}))(-1, q.data); } catch (e) { console.error(e); } return true; }
 // v21.00（開發者 12/8「勇者明明回老家，卻跳出問題要選擇」）：他人不在（回老家、失聯、私事……）時，他當面問你的題先排著，回來再問；別人來找你的照問
 function qAway(q){ try { const h = H(); return !!(h && typeof heroHidden === 'function' && heroHidden(h) && typeof qWho === 'function' && (qWho(q) || {}).hero); } catch (e) { return false; } }
