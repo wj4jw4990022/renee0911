@@ -65,6 +65,7 @@ function planTimed(){
 const sleeping = () => hourOf() >= 22.5 && NIGHT_ACTS.includes(H().act);
 const START_AGE = 18;
 // v21.49 人生時鐘（開發者 12/12）：年紀照人生階段看——少年、青年、壯年、老年；全村同一個時鐘。遊戲的一年＝人生的 LIFE_K 年（青年 20 歲出道，約 8 年走到 60 歲退休）。畫面不寫幾歲，只寫階段。數字暫定。
+const LOAN_PAY = 250;   // v21.49（開發者 12/12 選丙）：高利貸每個月還 250 金（2,200 金約 9 個月還完）
 const LIFE_K = 5, DEBUT_AGE = 16;
 const lifeStage = a => a < 12 ? '小時候' : a < 20 ? '少年' : a < 35 ? '青年' : a < 50 ? '壯年' : '老年';
 const kidBaby = h => !!(h && h.child) && kidAge(h.child) < 12;   // 孩子還小（嬰兒床、發燒、陪玩、會叫人了只在這時候）

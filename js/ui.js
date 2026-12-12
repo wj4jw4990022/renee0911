@@ -1035,7 +1035,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
     if (S.offers.length) html += `<div class="hscroll">${S.offers.map(o => qCard(h, o, false)).join('')}</div><div class="k" style="font-size:12px">左右滑動看更多，點卡片安排出發成員</div>`;
   }
   if (sheetT === 'gear' || sheetT === 'hero') { if (sheetT === 'gear') {
-    { const up = upkeep() + (S.loan ? Math.min(60, S.loan) : 0), mo = up > 0 ? Math.floor(Math.max(0, S.gold) / up) : 99;
+    { const up = upkeep() + (S.loan ? Math.min(LOAN_PAY, S.loan) : 0), mo = up > 0 ? Math.floor(Math.max(0, S.gold) / up) : 99;
       if (false) html += `<div class="g3"><span class="pb num"${TIPA('金幣')}>${IC('金幣', 2)}<b>${fmt(S.gold)}</b></span><span class="pb num cr"${TIPA('下降', '每月開銷', '每個月固定花掉的錢（含還債）')}>${IC('下降', 2)}<b>${fmt(up)}/月</b></span><span class="pb num${mo < 6 ? ' cr' : ''}"${TIPA('時間', '還能撐多久', '不賺錢的話，金庫還能付幾個月開銷')}>${IC('時間', 2)}<b>${mo >= 99 ? '很久' : mo + ' 月'}</b></span></div>`; }
     }
     if (SS('gear')) html += sheetT === 'hero' ? heroGearView(h) : shopView(h);   // v19.8（K4-1c）
@@ -1124,7 +1124,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
       html += `<div class="pb ofc"><b class="f22">${esc(rankName(rk))}</b><div class="ofl"><span class="f14 mu">${rk + 1} / ${RANKS.length}</span><span class="pbar"><i style="width:${(rk + 1) / RANKS.length * 100}%;background:var(--gold)"></i></span></div>
         ${nx ? `<div class="ofr"><b class="f14">升格</b>${req.map(([ic, ok, d, nm]) => `<span class="num s"${TIPA(ic, nm, ok ? '已經達到' : '還沒達到')}>${IC(ic, 2)}<b class="f14">${esc(d)}</b>${IC(ok ? '打勾' : '打叉', 1)}</span>`).join('')}</div>
         <div class="ofr cg">${IC('上升', 1)}<b class="f14">${esc((UNLOCK_TXT[rk + 1] || '委託報酬變高').replace(/^[，。]/, ''))}</b></div>` : '<div class="f14 mu">已經是最高等級</div>'}</div>`;
-      html += `<div class="g2n"><span class="pb num"${TIPA('金幣')}>${IC('金幣', 2)}<b>${fmt(S.gold)}</b></span><span class="pb num"${TIPA('名聲', '名聲', '事務所任務、委託、魔王、寶物、心願都會加；醜聞會扣')}>${IC('名聲', 2)}<b>${fmt(Math.round(S.fame))}</b></span><span class="pb num"${TIPA('口碑', '口碑', '你怎麼對待勇者；越低，下一代願意簽約的人越少')}>${IC('口碑', 2)}<b>${Math.round(S.rep)}</b></span><span class="pb num cr"${TIPA('下降', '每月開銷', '每個月固定花掉的錢（含還債）')}>${IC('下降', 2)}<b>${fmt(upkeep() + (S.loan ? Math.min(60, S.loan) : 0))}/月</b></span></div>`;
+      html += `<div class="g2n"><span class="pb num"${TIPA('金幣')}>${IC('金幣', 2)}<b>${fmt(S.gold)}</b></span><span class="pb num"${TIPA('名聲', '名聲', '事務所任務、委託、魔王、寶物、心願都會加；醜聞會扣')}>${IC('名聲', 2)}<b>${fmt(Math.round(S.fame))}</b></span><span class="pb num"${TIPA('口碑', '口碑', '你怎麼對待勇者；越低，下一代願意簽約的人越少')}>${IC('口碑', 2)}<b>${Math.round(S.rep)}</b></span><span class="pb num cr"${TIPA('下降', '每月開銷', '每個月固定花掉的錢（含還債）')}>${IC('下降', 2)}<b>${fmt(upkeep() + (S.loan ? Math.min(LOAN_PAY, S.loan) : 0))}/月</b></span></div>`;
       { const rp = clamp(S.rep, 0, 100), RC = ['#e84537', '#ec6a3a', '#f08a3c', '#f5a640', '#f7c94a', '#c8d25a', '#9fd06a', '#7cc87a', '#5cbf7c', '#43b878'];
         html += `<div class="pb ofc"${TIPA('口碑', '口碑', (S.repLog || []).slice(-1).map(x => `最近：${x.why} ${x.v > 0 ? '+' : ''}${x.v}`)[0] || '最近沒有大事影響口碑')}><div class="ofr">${IC('口碑', 2)}<b class="f16">${Math.round(rp)} / 100</b></div>
           <div class="ofr">${IC('危險', 2)}<span class="lv10">${RC.map(c => `<i style="background:${c}"></i>`).join('')}<b class="tri" style="left:${rp}%"></b></span>${IC('心情', 2)}</div></div>`; }

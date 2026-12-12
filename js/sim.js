@@ -813,7 +813,7 @@ const QH = {
     if (i === 3) { S.gold += 2000; enterUnderworld('財務危機時接受了地下商會的幫忙'); ev('warn', '地下', '地下商會給了你 2,000 金，不收利息，只說「之後要幫點小忙」'); return; }
     if (i === 0) { const ks = Object.keys(S.office).filter(k => S.office[k] > 0).sort((a, b) => S.office[b] - S.office[a]);
       if (ks.length) { const k = ks[0]; S.office[k]--; const g = Math.round(officeCost(k, S.office[k]) * .5); S.gold += g; ev('warn', '變賣', `你賣掉了${OFFICE[k].n}的設備，拿回 ${fmt(g)} 金`); } else i = 1; }
-    if (i === 1) { S.gold += 1500; S.loan = (S.loan || 0) + 2200; ev('warn', '借貸', '你借了高利貸 1,500 金，之後每天要還 60 金，共 2,200 金'); }
+    if (i === 1) { S.gold += 1500; S.loan = (S.loan || 0) + 2200; ev('warn', '借貸', `你借了高利貸 1,500 金，之後每個月要還 ${LOAN_PAY} 金，共 2,200 金`); }
     if (i === 2) { ev('bad', '收購', '你的事務所被銀月經紀社收購了。招牌拆下，一切從頭開始'); S.rivals[1].fame += S.fame * .5; S.fame = 0; S.agDone = 0; Object.keys(S.office).forEach(k => { S.office[k] = 0; }); S.gold = 800; S.loan = 0; S.rep = 50; S.cut = 35; S.queue = []; adj('trust', -15); logLife('經紀人的事務所被收購'); say('……被收購了？那我以後怎麼辦'); } },
   hop(i){ const h = H();
     if (i === 0) { const c0 = S.cut; S.cut = Math.min(S.cut, 20); adj('trust', 10); S.cutNext = null; sys(`${S.cut < c0 ? '合約的基本抽成降到兩成' : `合約的基本抽成本來就只有 ${S.cut}%，維持不變`}，各種收入實際是：${cutTxt()}`); say('好，那我留下來'); keep('hop', 1); }
@@ -1531,7 +1531,7 @@ function dayEnd(){
   // 事務所開銷與周轉
   if (ME) { const u = offline ? Math.min(upkeep(), Math.max(0, S.gold)) : upkeep(); S.gold -= u; finAdd('upkeep', -u); }
   if (ME && typeof wagePay === 'function') wagePay();   // v19.9：助理薪水、採集工
-  if (ME && S.loan > 0 && (!offline || S.gold >= 60)) { const pb = Math.min(S.loan, 60); S.gold -= pb; S.loan -= pb; finAdd('loan', -pb); }
+  if (ME && S.loan > 0 && (!offline || S.gold >= LOAN_PAY)) { const pb = Math.min(S.loan, LOAN_PAY); S.gold -= pb; S.loan -= pb; finAdd('loan', -pb); }
   if (ME) S.debtDays = S.gold < 0 ? (S.debtDays || 0) + 1 : 0;
   if (ME && S.debtDays >= 8 && !S.q && !offline) { S.debtDays = 0; ask('crisis', '（事務所周轉不靈，已經赤字好一陣子了。有個商會的人說可以幫忙，只要之後幫他們一點小忙。怎麼辦？）', ['賣掉一項設施', '借高利貸 1,500 金', '接受銀月經紀社的收購', '接受地下商會的幫忙'], {}, 3); }
   // 口碑：勇者累不累，大家都看在眼裡
