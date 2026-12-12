@@ -2783,9 +2783,8 @@ function endScene(c, h){ if (!c) return; const g = c.getContext('2d'); g.imageSm
   else { try { drawSprite(g, h, h.act === 'left' ? 72 : 48, 40, false, 0, { moving:false, expr:h.act === 'retired' ? 'happy' : 'sad' }); } catch (e) {} } }
 function makeCands(){
   const h = H(), out = [];
-  const pupil = { trait:pick([h.trait, h.trait2]), cls:h.cls, perks:h.perks.filter(p => !PERKS[p].bad).slice(0, 1), tag:`${h.name}的徒弟`, master:h.name };
-  if (h.act === 'dead' && chance(.5)) { pupil.perks = [...pupil.perks]; pupil.shadow = 1; pupil.tag += '（親眼看著師父倒下）'; }
-  pupil.pro = '師父的真傳：同職業，帶著師父的一個特點'; pupil.con = '只能是同職業'; out.push(pupil);
+  const pupil = typeof pupilCand === 'function' ? pupilCand(h) : null;   // v21.49（開發者 12/12）：有收徒弟才有（原本一定有一位）
+  if (pupil) { if (h.act === 'dead' && chance(.5)) { pupil.shadow = 1; pupil.tag += '（親眼看著師父倒下）'; } out.push(pupil); }
   // v21.49（開發者 12/12）：接班名單改成七種來歷——自己人（徒弟、他的孩子、前代的孩子）有就一定出現；外來的看口碑來 1～3 位；粉絲、公會新人不再當候選人。
   // 外來的一人一個長處一個代價：長處多強看訓練室、代價多輕看招待所、選人時看不看得到代價看情報站。數字都是暫定。
   if (h.child && h.child.born == null) h.child.born = S.day;   // 舊存檔的孩子沒有記生日，當成剛出生
@@ -2812,6 +2811,7 @@ function nextGen(i){
   const n = S.cands[i], old = H(); n.rel = (n.tag || '').replace(/（.*）/g, ''); delete n.tag;
   if (old.child && kidAge(old.child) < DEBUT_AGE) (S.wards = S.wards || []).push({ name:old.child.name, sex:old.child.sex, born:old.child.born != null ? old.child.born : S.day, parent:old.name });   // v21.49：還太小的孩子留在村子裡長大
   if (n.ward) S.wards = (S.wards || []).filter(w => w.name !== n.ward);
+  if (typeof pupilAfter === 'function') pupilAfter(n, old);   // v21.49：沒選上的徒弟離開村莊
   if ((n.master || n.kid) && old.horse && !n.horse) n.horse = old.horse;   // v17.102：馬傳給徒弟、孩子
   S.hero = n; if (S.vault && S.vault.belt) n.trust = clamp((n.trust || 50) + 5 * S.vault.belt.lv, 0, 100);   /* v19.9：老舊的冠軍腰帶 */ S.gen = n.gen; { const P = S.cellPrev || {}; Object.entries(S.cellOpen || {}).forEach(([z, c]) => { P[z] = Math.max(P[z] || 0, c); }); S.cellPrev = P; S.cellK = {}; S.cellNew = {}; }   /* v21.49（開發者 12/12「路歸事務所」）：前代走過的地區誰接班都不用重新開路（原本 v20.39 每一層要新勇者重新打） */
   if (n.exRival != null && S.rivals && S.rivals[n.exRival]) S.rivals[n.exRival].hostile = (S.rivals[n.exRival].hostile || 0) + 1; if (n.excon && typeof repAdd === 'function') repAdd(-3, '簽了有前科的人'); delete n.pro; delete n.con; S.cands = null; S.q = null; S.qq = []; S.queue = [];   /* v17.82：換新勇者時，排程上的任務全部取消 */ S.plan = 0; S.cut = 30; S.paused = false;
