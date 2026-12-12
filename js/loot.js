@@ -421,14 +421,14 @@ function matCard(k){ const n = (S.mat || {})[k] || 0, st = mSet(k), sellN = Math
   $('mcSell').onclick = () => set('sell', !st.sell); $('mcGive').onclick = () => set('give', !st.give);
   $('mcK0').onclick = () => set('keep', Math.max(0, st.keep - 1)); $('mcK1').onclick = () => set('keep', st.keep + 1);
   $('mcNo').onclick = closeMission;
-  $('mcNow').onclick = () => { const have = S.mat[k] || 0, m = Math.max(0, have - st.keep); if (!m) return; S.mat[k] = have - m; if (!(S.mat[k] > 0)) delete S.mat[k]; const g = matPrice(k) * m; S.gold += g; finAdd('mat', g); toast(`賣了 ${m} 個${matName(k)}，+${fmt(g)} 金`); closeMission(); renderAll(); }; }
+  $('mcNow').onclick = () => { const have = S.mat[k] || 0, m = Math.max(0, have - st.keep); if (!m) return; S.mat[k] = have - m; if (!(S.mat[k] > 0)) delete S.mat[k]; const g = Math.round(matPrice(k) * m * scaleK()); S.gold += g; finAdd('mat', g); toast(`賣了 ${m} 個${matName(k)}，+${fmt(g)} 金`); closeMission(); renderAll(); }; }
 function matBuy(c){ S.mat = S.mat || {};
   if (c === 'up') { const p = MAT_UP[S.matUp || 0]; if (!p || S.gold < p) return; S.gold -= p; finAdd('office', -p); S.matUp = (S.matUp || 0) + 1; toast(`素材倉庫擴充到 ${matCap()} 格`); }
   else if (c.startsWith('s_')) { matCard(c.slice(2)); return; }
   else if (c.startsWith('c_')) MAT_CAT = c.slice(2);
   else if (c.startsWith('q_')) matReqGive(+c.slice(2));   // v18.48 素材委託
   else if (c.startsWith('p_')) potCraft(+c.slice(2));   // v18.48 做藥水
-  else if (c.startsWith('1_') || c.startsWith('a_')) { const k = c.slice(2), have = S.mat[k] || 0; if (!have) return; const n = c[0] === '1' ? 1 : have, g = matPrice(k) * n;
+  else if (c.startsWith('1_') || c.startsWith('a_')) { const k = c.slice(2), have = S.mat[k] || 0; if (!have) return; const n = c[0] === '1' ? 1 : have, g = Math.round(matPrice(k) * n * scaleK());
     S.mat[k] = have - n; if (!(S.mat[k] > 0)) delete S.mat[k]; S.gold += g; finAdd('mat', g); }
   renderAll(); if (typeof save === 'function') save(); }
 

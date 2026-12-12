@@ -34,6 +34,7 @@ const AS_PE = { diligent:'勤快', chatty:'愛聊天', careless:'粗心', thrift
 const AS_JOB = [['proc', '搬貨加工'], ['pot', '補藥水'], ['sell', '賣素材'], ['req', '交素材委託'], ['book', '記帳月報'], ['send', '送補給'], ['remind', '提醒行程'], ['intel', '蒐集情報']];
 const AS_MODE = { save:['省錢', 2, { h:2, s:0, m:0 }], bal:['平衡', 1, { h:3, s:0, m:0 }], full:['全力支援', .5, { h:5, s:5, m:5 }] };
 const AS_NAMES = ['小豆', '阿福', '小葵', '阿土', '小麥', '阿蓮', '大寶', '小鈴', '阿樂', '小松'];
+const scaleK = () => 1 + .1 * ((S.vault && S.vault.mscale) ? S.vault.mscale.lv || 1 : 0);   // v21.49（開發者 12/12 選甲）：商會的金秤改成你自己賣素材多一成，每級再多一成
 const asList = () => (S.asst = S.asst || []);
 const asSlots = () => Math.min(S.office.dorm || 0, rankOf() >= 10 ? 3 : rankOf() >= 6 ? 2 : rankOf() >= 3 ? 1 : 0);
 const asLook = a => ({ id:'as' + a.id, seed:'as' + a.id, name:a.name, sex:a.sex, role:'villager', age:24, hex:{ H:60, E:60, X:a.pe === 'chatty' ? 80 : 50, A:60, C:a.pe === 'careless' ? 30 : 70, O:50 } });
@@ -116,7 +117,7 @@ function yearSum(){ const L = (S.finH || []).slice(-12), inc = L.reduce((a, x) =
   ev('good', '年度總結', `${a ? a.name : '你'}整理了今年的帳：進來 ${fmt(inc)} 金、出去 ${fmt(out)} 金`); }
 // ================= 寶物庫（H8）：帶在身上的、鎮店之寶 =================
 Object.assign(TREASURES, { compass:{ n:'旅人的指南針', z:-1, d:'岔路不會走錯，連路痴也不會' }, harp:{ n:'吟遊詩人的豎琴', z:-1, d:'每天心情好一點' }, moon:{ n:'月光項鍊', z:-1, d:'晚上的任務表現好' } });
-const SHOPT = { elf:['精靈伯爵的信物', '跟貴族王室的交情漲得快', '貴族的機密案偶爾謝禮'], mscale:['商會的金秤', '助理賣素材多一成', '商會的機密案做完'], medal:['王國勳章', '名聲漲得快一點', '貴族王室的案子做完、打倒魔王'],
+const SHOPT = { elf:['精靈伯爵的信物', '跟貴族王室的交情漲得快', '貴族的機密案偶爾謝禮'], mscale:['商會的金秤', '你賣素材多一成', '商會的機密案做完'], medal:['王國勳章', '名聲漲得快一點', '貴族王室的案子做完、打倒魔王'],
   crystal:['預言水晶', '情報站的情報多一點', '地下的機密案'], belt:['老舊的冠軍腰帶', '新勇者一進來比較信任你', '每拿一次武鬥大會冠軍'], rack:['歷代勇者的劍架', '每送走一位，口碑好一點', '送走第一位勇者時'] };
 const V_NEED = [0, 1, 3, 5, 7];
 const vault = () => (S.vault = S.vault || {});
