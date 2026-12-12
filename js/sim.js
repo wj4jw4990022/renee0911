@@ -2896,22 +2896,24 @@ function tmRecall(){ const h = H(), o = h.mission; if (h.act !== 'mission' || tm
   RC_ARM = 0; tmQuit(h, o, 'boss'); say(pickS(['好，我回去了', '收到，馬上回去'])); }
 
 // ---------- v21.28 退休照「預計年資」（開發者 12/11 下午，清單 93～97）----------
-// 簽約時抽一個基本年資（約 7 年，看性格），之後照受傷和舊傷、心情和壓力、信任和陪伴、戀愛結婚加減，落在 5～9 年。數字都是暫定。
+// 簽約時抽一個基本年資（約 8 年，看性格），之後照受傷和舊傷、心情和壓力、信任和陪伴、戀愛結婚加減，落在 6～10 年。數字都是暫定。
+// v21.49（開發者 12/12「改成 8 年變老年」、上下限整個往後移一年）：原本基本 7 年、5～9 年；已經簽約的勇者也多一年（h.ten8 記改過了）
 const AGE_MIN = 20, AGE_MAX = 28;
-function tenureBase(h){ let y = 7;
+function tenureBase(h){ let y = 8;
   if (hasT(h, 'brave') || hasT(h, 'hot')) y += .5; if (hasT(h, 'careful')) y -= .5; if (hasT(h, 'loyal')) y += .5; if (hasT(h, 'proud')) y += .3;
   if (h.goal === 'health') y -= .7; if (h.goal === 'etf' || h.goal === 'shop') y -= .3; if (h.goal === 'cert') y += .4;
-  return Math.round(clamp(y + rand(-.4, .4), 5.5, 8.5) * 12); }
+  return Math.round(clamp(y + rand(-.4, .4), 6.5, 9.5) * 12); }
 function servedMo(h){ return S.day - (h.joined != null ? h.joined : h.born); }
 function tenureMo(h){ if (h.ageNew) { delete h.ageNew; if (h.age0 == null && servedMo(h) < 2) { h.age0 = ri(AGE_MIN, AGE_MAX); h.age = h.age0 + servedMo(h) / 12; } }
-  if (h.ten == null) { h.ten = tenureBase(h); if (servedMo(h) > h.ten - 18) h.ten = h.tenMin = servedMo(h) + 18; }   // 舊存檔做很久的：至少再一年半
-  if (h.tenMin == null && h.ten > 102) h.tenMin = h.ten;   // v21.29（第四輪試跑問題 B）：v21.28 已經讀過的舊存檔補上這個底（新簽的最多 102 個月，超過的一定是舊存檔拉長的）
+  if (h.ten != null && !h.ten8) { h.ten += 12; h.ten8 = 1; }   /* v21.49：舊規則簽的也多一年 */
+  if (h.ten == null) { h.ten = tenureBase(h); h.ten8 = 1; if (servedMo(h) > h.ten - 18) h.ten = h.tenMin = servedMo(h) + 18; }   // 舊存檔做很久的：至少再一年半
+  if (h.tenMin == null && h.ten > 114) h.tenMin = h.ten;   // v21.29（第四輪試跑問題 B）：v21.28 已經讀過的舊存檔補上這個底（新簽的最多 114 個月〔v21.49 起，原本 102〕，超過的一定是舊存檔拉長的）
   let m = h.ten;
   m -= (hasP(h, 'lame') ? 10 : 0) + (hasP(h, 'scar') ? 5 : 0) + (hasP(h, 'side') ? 3 : 0);   // 受傷和舊傷
   { const avg = h.st && h.st.days ? h.st.moodSum / h.st.days : 60; m += avg >= 65 ? 4 : avg < 45 ? -6 : 0; if ((h.burn || 0) > 70) m -= 4; }   // 心情和壓力
   m += h.trust >= 75 ? 6 : h.trust >= 55 ? 2 : h.trust < 35 ? -6 : 0;   // 信任和陪伴
   if (h.married) m -= 4; if (h.child) m -= 4;   // 戀愛結婚
-  return Math.max(clamp(Math.round(m), 60, 108), h.tenMin || 0) + (h.retStay || 0); }   // v21.29：那一年半要放在 5～9 年的上下限之後才套，不然做超過 7 年半的舊存檔會被夾回 9 年、馬上退休
+  return Math.max(clamp(Math.round(m), 72, 120), h.tenMin || 0) + (h.retStay || 0); }   // v21.29：那一年半要放在 5～9 年的上下限之後才套，不然做超過 7 年半的舊存檔會被夾回 9 年、馬上退休
 function careerK(h){ try { return clamp(servedMo(h) / Math.max(1, tenureMo(h)), 0, 1.3); } catch (e) { return 0; } }
 // 他為什麼想退：用他自己發生過的事，只講最重要的一兩個
 function retireWhy(h){ const L = [];
