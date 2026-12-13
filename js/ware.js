@@ -30,6 +30,7 @@ function potCard(k, i){ const h = H(), n = potBox()[potKey(k, i)] || 0;
 function potBtn(c){ const [a, k, i] = c.split('_'); if (a === 'c') { potCard(k, +i); return; } if (a === 'k') PSEL = k; if (a === 'z') PBREW = +k; if (a === 'brew') { potBrew(PSEL, PBREW); return; } renderAll(); }
 // ---------- 寶箱（E2）：木箱不用鑰匙；銀箱鑰匙斷一成、金箱兩成半，斷了就沒了（不能修）；開出金幣、素材包、卷軸、精英素材、方塊、寶物 ----------
 const KEY_BREAK = [0, .1, .25];
+const ckNext = ch => ch.t > 0 && (S.keys || 0) < 1 ? null : S.ware.find(c => c.t === ch.t && c.z === ch.z) || S.ware.find(c => c.t === ch.t) || null;   // v21.80：「再開一個」開同一種、先同一區的
 function openChest2(id){ const h = H(); S.ware = S.ware || []; const i = S.ware.findIndex(c => c.id === id); if (i < 0) return; const ch = S.ware[i];
   if (ch.t > 0 && (S.keys || 0) < 1) { toast('沒有鑰匙'); return; }
   let broke = false; if (ch.t > 0) { S.keys--; broke = chance(KEY_BREAK[ch.t]); if (!broke) S.keys++; }   // 用了沒斷，鑰匙還在
@@ -42,8 +43,8 @@ function openChest2(id){ const h = H(); S.ware = S.ware || []; const i = S.ware.
   else { const before = h.charms.length, tk = findTreasure(z); fly = tk && TREASURES[tk] ? treIc(tk, 3) : IC('金幣', 3); if (tk && TREASURES[tk]) got.push(`寶物「${TREASURES[tk].n}」`); else got.push(h.charms.length > before ? '一個寶物（帶在身上）' : '一個寶物（放進寶物庫）'); if (chance(.6)) addM('cube', 1); else addM('s2', 1); }
   if (fly) flies.push(fly); M.forEach((n, k) => { got.push(`${matName(k)} ×${n}`); flies.push(matImgTag(k, 32) + (n > 1 ? `<b class="cxn">×${n}</b>` : '')); });
   openPop(`${chestStage(ch.t, z, flies.length ? flies.slice(0, 8) : IC('寶物', 3), ch.t === 2 ? 'gold' : '')}<div class="cxr"><div class="pb ns ofc ckres ckfix">${got.map(t => `<div class="f16${/：$/.test(t) ? ' ckh' : ''}">${esc(t)}</div>`).join('')}</div><div class="f14 ${broke ? 'cr' : 'mu'}">${ch.t ? (broke ? '鑰匙斷了（不能修）' : '鑰匙沒斷') : '&nbsp;'}</div></div>
-    <div class="mcb"><button class="pb ns" id="ckMore" ${S.ware.some(c => c.t === 0 || (S.keys || 0) > 0) ? '' : 'disabled'}>再開一個</button><button class="pb ns au" id="ckOk">好</button></div></div>`, `${ZONES[z].n}的${CHEST[ch.t].n}`, IC('寶物', 2), true, 1);
-  chestPlay(); $('ckOk').onclick = () => { closeMission(); renderAll(); }; $('ckMore').onclick = () => { const nx = S.ware.find(c => c.t === 0 || (S.keys || 0) > 0); if (nx) openChest2(nx.id); }; renderAll(); save(); }
+    <div class="mcb"><button class="pb ns" id="ckMore" ${ckNext(ch) ? '' : 'disabled'}>再開一個</button><button class="pb ns au" id="ckOk">好</button></div></div>`, `${ZONES[z].n}的${CHEST[ch.t].n}`, IC('寶物', 2), true, 1);
+  chestPlay(); $('ckOk').onclick = () => { closeMission(); renderAll(); }; $('ckMore').onclick = () => { const nx = ckNext(ch); if (nx) openChest2(nx.id); }; renderAll(); save(); }
 // v21.79（開發者 12/13「寶箱的畫面太複雜了」→ 草圖_寶箱頁簡化 選甲）：木、銀、金三格圖，按「打開」就開；同一種箱子有好幾區的，先問開哪一區
 const ckZs = t => [...new Set((S.ware || []).filter(c => c.t === t).map(c => c.z))].sort((a, b) => b - a);   // 這種箱子有哪幾區（遠的在前）
 function chestView(h){ S.ware = S.ware || []; const bag = (h.bag || []).length, key = S.keys || 0;
@@ -51,7 +52,7 @@ function chestView(h){ S.ware = S.ware || []; const bag = (h.bag || []).length, 
     return `<div class="pb ns ofc ck3${L.length ? '' : ' no'}"><div class="ck3i">${chestSvg(t, 6, false, zs.length ? zs[0] : 0)}</div><b class="ck3n">${CHEST[t].n}${L.length ? ` ×${L.length}` : ''}</b><small>${!L.length ? '&nbsp;' : zs.length > 1 ? `${zs.length} 區` : ZONES[zs[0]].n}</small><button class="pb ns${L.length && !no ? ' au' : ''}" data-b="ck3_${t}" ${L.length && !no ? '' : 'disabled'}>${!L.length ? '沒有' : no ? '缺鑰匙' : '打開'}</button></div>`; };
   return `<div class="pb ns ofc ckt ck3t">${pxImg(MAT_IMG.key, 32, 32)}<b>鑰匙 ${key} 把</b><span>寶箱 ${S.ware.length}／${WARE_MAX}</span></div>
     <div class="ck3g">${[0, 1, 2].map(tile).join('')}</div>
-    <div class="ck3m">${S.ware.length ? '木箱直接開，銀箱、金箱要用鑰匙' : `${esc(h.name)}打怪時會撿寶箱回來`}${bag ? `<br>${esc(h.name)}身上還背 ${bag} 個，回到家就會放進來` : ''}</div>`; }
+    <div class="ck3m">${S.ware.length ? '木箱直接開，銀箱、金箱要用鑰匙（偶爾會斷）' : `${esc(h.name)}打怪時會撿寶箱回來`}${bag ? `<br>${esc(h.name)}身上還背 ${bag} 個，${S.ware.length + bag > WARE_MAX ? '倉庫放不下，先開幾個' : '回到家就會放進來'}` : ''}</div>`; }
 function chestTap(t){ const zs = ckZs(t), f = z => S.ware.find(c => c.t === t && c.z === z); if (!zs.length) return; if (zs.length === 1) { openChest2(f(zs[0]).id); return; }
   openPop(`<div class="ck4">${zs.map(z => `<div class="ck4r"><span>${chestSvg(t, 5, false, z)}</span><b>${ZONES[z].n} ×${S.ware.filter(c => c.t === t && c.z === z).length}</b><button class="pb ns au" id="ck4_${z}">打開</button></div>`).join('')}</div>`, `要開哪一區的${CHEST[t].n}？`, IC('寶物', 2), true, 1);
   zs.forEach(z => { $('ck4_' + z).onclick = () => { const c = f(z); if (c) openChest2(c.id); }; }); }
