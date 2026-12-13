@@ -2,7 +2,7 @@
 // 這幾個檔案共用同一個全域範圍，要照 index.html 裡的順序載入
 'use strict';
 // ================= 地圖 =================
-const cv = $('cv'), ctx = cv.getContext('2d'); let HERO_SCR = null, HERO_BT = null; const BUB_R = [];   // v20.84：這一格畫了哪些對話泡泡
+const cv = $('cv'), ctx = cv.getContext('2d'); let HERO_SCR = null, HERO_BT = null, NPC_BT = null; const BUB_R = [];   // v20.84：這一格畫了哪些對話泡泡
 cv.addEventListener('click', e => { $('alerts').classList.remove('open'); $('bell').classList.remove('open'); const r = cv.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * 360, sy = (e.clientY - r.top) / r.height * SH;
   if (performance.now() - V.noClick < 350) return;
   { const px = (e.clientX - r.left) * cv.width / r.width, py = (e.clientY - r.top) * cv.height / r.height; if (HERO_SCR && performance.now() - HERO_SCR.at < (PIP.shown ? 3000 : 400) && Math.hypot(px - HERO_SCR.x, py - HERO_SCR.y) < HERO_SCR.r && typeof openCmd === 'function' && !heroHidden(H())) { openCmd(); return; } }
@@ -906,7 +906,8 @@ function drawMap(now){
   { const L = h.leg; if (L && L.gain && L.done2 && view !== 'vil' && !offline) { const t0 = L.gT ??= now, a = (now - t0) / 1400; if (a < 1) { const sx = 180 + (h.x - cam.x) * cam.z, sy = SH / 2 + (h.y - cam.y) * cam.z - 24 * cam.z - a * 14; ctx.globalAlpha = Math.min(1, (1 - a) * 2); dmgText(L.gain, sx + 14, sy, L.gain.includes('金') ? '#ffd75a' : '#8ee08a', 14, 1); ctx.globalAlpha = 1; } } }
   if (bub) { drawBubble(bub[0], 180 + (bub[1] - cam.x) * cam.z, SH / 2 + (bub[2] - cam.y) * cam.z - bub[3] * cam.z - 2);
     const t = ctx.getTransform(), q = BUB_R[BUB_R.length - 1]; HERO_BT = { y0:t.d * q.y + t.f, y1:t.d * (q.y + q.h) + t.f, at:performance.now() }; }   // v21.51：記下他說話的泡泡在畫面哪裡，「？」泡泡（bubq.js）疊到它上面
-  if (NPC_BUB && view === 'vil' && !bub) drawBubble(NPC_BUB[0], 180 + (NPC_BUB[1] - cam.x) * cam.z, SH / 2 + (NPC_BUB[2] - cam.y) * cam.z - 2); NPC_BUB = null;   // v21.00：NPC_BUB[2] 已經是泡泡尖角的位置（避開名牌）   // v20.55：村民說話
+  if (NPC_BUB && view === 'vil' && !bub) { drawBubble(NPC_BUB[0], 180 + (NPC_BUB[1] - cam.x) * cam.z, SH / 2 + (NPC_BUB[2] - cam.y) * cam.z - 2);
+    const t = ctx.getTransform(), q = BUB_R[BUB_R.length - 1]; NPC_BT = { x0:t.a * q.x + t.e, x1:t.a * (q.x + q.w) + t.e, y0:t.d * q.y + t.f, y1:t.d * (q.y + q.h) + t.f, at:performance.now() }; } NPC_BUB = null;   // v21.00：NPC_BUB[2] 已經是泡泡尖角的位置（避開名牌）   // v20.55：村民說話
   drawWeather(now);
   // 晨昏與夜晚
   const hr = hourOf();
@@ -3400,7 +3401,7 @@ function bubLines(t){ const MW = 150; if (ctx.measureText(t).width <= MW) return
 function drawBubble(t, x, y){   // v19.39（定案草圖 01-01 小事）：白底、3 點深色粗框、方角、下面尖角也描邊；字用粉圓 13（約手機 14 點）
   ctx.font = '13px Huninn, Cubic11, sans-serif';
   const L = bubLines(t), O = 2.6, w = Math.max(...L.map(s => ctx.measureText(s).width)) + 22, hh = 12 + L.length * 17, bx = Math.round(clamp(x - w / 2, 3, 357 - w)), by = Math.round(y - 7 - hh), tx = clamp(x, bx + 12, bx + w - 12);
-  if (BUB_R.length > 8) BUB_R.length = 0; BUB_R.push({ y:by, h:hh });   // v20.84：記下這一格泡泡在哪，「今天收工」字卡避開
+  if (BUB_R.length > 8) BUB_R.length = 0; BUB_R.push({ y:by, h:hh, x:bx, w });   // v20.84：記下這一格泡泡在哪，「今天收工」字卡避開
   ctx.fillStyle = 'rgba(63,38,49,.35)'; ctx.fillRect(bx + 2, by + hh + 1, w - 2, 2.5);
   ctx.fillStyle = '#3f2631'; ctx.fillRect(bx, by, w, hh); ctx.beginPath(); ctx.moveTo(tx - 6 - O, by + hh - 1); ctx.lineTo(tx + 6 + O, by + hh - 1); ctx.lineTo(tx, y + O * .6); ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#ffffff'; ctx.fillRect(bx + O, by + O, w - 2 * O, hh - 2 * O); ctx.beginPath(); ctx.moveTo(tx - 6, by + hh - O - .5); ctx.lineTo(tx + 6, by + hh - O - .5); ctx.lineTo(tx, y - O * .8); ctx.closePath(); ctx.fill();

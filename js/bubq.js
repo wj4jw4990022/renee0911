@@ -101,7 +101,7 @@ function bqTick(){
 setInterval(bqTick, 250);
 
 // 畫泡泡：放在地圖上面的一個小按鈕（螢幕上固定大小，地圖拉近拉遠都一樣大）
-const BQ_MUG = `<svg viewBox="0 0 12 12" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true"><path fill="#3b2a20" d="M2 2h7v1h1v1h1v4h-1v1h-1v1h-7v-1h-1v-7h1z"/><path fill="#fff6e0" d="M2 2h6v1h-6z"/><path fill="#f2b632" d="M2 3h6v6h-6z"/><path fill="#fff6e0" d="M2 3h6v1h-6z"/><path fill="#f6d36a" d="M3 5h1v3h-1z"/><path fill="#fdf3dc" d="M9 4h1v4h-1z"/></svg>`;
+const BQ_MUG = `<svg viewBox="0 0 12 12" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true"><path fill="#3b2a20" d="M2 2h7v1h1v1h1v4h-1v1h-1v1h-7v-1h-1v-7h1z"/><path fill="#fff6e0" d="M2 2h6v1h-6z"/><path fill="#e07b1a" d="M2 3h6v6h-6z"/><path fill="#fff6e0" d="M2 3h6v1h-6z"/><path fill="#f6a94a" d="M3 5h1v3h-1z"/><path fill="#fdf3dc" d="M9 4h1v4h-1z"/></svg>`;
 function bqDraw(){
   try { let el = $('bqb'); const b = S && S.bq, st = $('mapw');
     if (!b || b.open || bqHide()) { if (el) el.hidden = true; return; }
@@ -109,19 +109,23 @@ function bqDraw(){
     const cup = b.q.key === 'lzJoin', inner = cup ? BQ_MUG : '<b>?</b>';
     if (el._k !== b.q.key) { el._k = b.q.key; el.innerHTML = `<span class="bqi">${inner}</span><i class="bqa"></i>`; el.classList.toggle('cup', cup); }
     el.hidden = false;
-    const W = st.clientWidth, Hh = st.clientHeight, z = Math.max(44 / 46, typeof UIZ !== 'undefined' ? UIZ : 1), S2 = 46 * z, pad = 6 * z;   // 螢幕上最小 44 點（一根手指寬）
+    const W = st.clientWidth, Hh = st.clientHeight, z = Math.max(44 / 50, typeof UIZ !== 'undefined' ? UIZ : 1), S2 = 62 * z, pad = 6 * z;   // 螢幕上最小 44 點（一根手指寬）
     const pt = typeof heroScr === 'function' ? heroScr() : null;
     let r = 18; if (typeof HERO_SCR !== 'undefined' && HERO_SCR && cv.width) r = HERO_SCR.r * cv.clientWidth / cv.width;
     // 擋到的地方：上面的經紀人列、下面的訊息列（量畫面上的位置）
     const A = st.getBoundingClientRect(), top0 = (() => { const t = document.querySelector('#app .tcard') || $('tcard'); if (!t) return 70 * z; const q = t.getBoundingClientRect(); return Math.max(pad, q.bottom - A.top + pad); })(),
       bot0 = (() => { const c = $('chat'); if (!c || !c.getClientRects().length) return Hh - pad; const q = c.getBoundingClientRect(); return Math.min(Hh - pad, q.top - A.top - pad); })();
     let x, y, edge = '';
-    if (pt) { x = pt.x; y = pt.y - r * 1.1 - S2 / 2 - 14 * z; }   // 比他說話的泡泡再高一點，不疊在一起
+    if (pt) { x = pt.x; y = pt.y - r * 1.1 - S2 / 2 - 10 * z; }   // 比他說話的泡泡再高一點，不疊在一起
     if (pt && HERO_BT && performance.now() - HERO_BT.at < 250) { const k = cv.clientHeight / cv.height, t = HERO_BT.y0 * k, up = t - S2 / 2 - 4 * z;   // v21.51：他正在說話，「？」移到那句話上面；上面沒位置就放他旁邊，不蓋住字
       if (up - S2 / 2 >= top0) y = Math.min(y, up); else { y = Math.max(HERO_BT.y1 * k + S2 / 2 + 8 * z, pt.y); x = pt.x + (pt.x > W / 2 ? -1 : 1) * (r + S2 / 2 + 6 * z); } }
+    if (pt && NPC_BT && performance.now() - NPC_BT.at < 250) { const k = cv.clientHeight / cv.height, b0 = NPC_BT, up = b0.y0 * k - S2 / 2 - 4 * z;   // v21.52：旁邊的村民在說話，也不蓋住他的字
+      if (x + S2 / 2 > b0.x0 * k && x - S2 / 2 < b0.x1 * k && y + S2 / 2 > b0.y0 * k && y - S2 / 2 < b0.y1 * k && up - S2 / 2 >= top0) y = up; }
     if (!pt) { const h = H(), lft = typeof heroMap === 'function' && h && heroMap(h) === 'vil' && typeof V !== 'undefined' && V.x != null && typeof cam !== 'undefined' && V.x < cam.x; x = lft ? pad + S2 / 2 : W - pad - S2 / 2; y = (top0 + bot0) / 2; edge = lft ? 'l' : 'r'; }
     const x1 = clamp(x, pad + S2 / 2, W - pad - S2 / 2), y1 = clamp(y, top0 + S2 / 2, bot0 - S2 / 2);
-    if (!edge && (Math.abs(x1 - x) > 2 || Math.abs(y1 - y) > 2)) edge = Math.abs(x1 - x) >= Math.abs(y1 - y) ? (x > x1 ? 'r' : 'l') : (y > y1 ? 'd' : 'u');
+    const seen = pt && pt.x > 0 && pt.x < W && pt.y > 0 && pt.y < Hh;   // v21.52：他人還在畫面裡，尖角照樣朝下對著他，不換成貼邊箭頭
+    el.style.setProperty('--ax', (seen ? Math.round(clamp((pt.x - x1) / z, -14, 14)) : 0) + 'px');
+    if (!edge && !seen && (Math.abs(x1 - x) > 2 || Math.abs(y1 - y) > 2)) edge = Math.abs(x1 - x) >= Math.abs(y1 - y) ? (x > x1 ? 'r' : 'l') : (y > y1 ? 'd' : 'u');
     el.style.transform = `scale(${z})`; el.style.left = Math.round(x1 - S2 / 2) + 'px'; el.style.top = Math.round(y1 - S2 / 2) + 'px';   // 不用「距離 ÷ 縮放」（檢查表 #56，Safari 會偏）：泡泡本身不吃整體縮放，自己放大
     el.dataset.edge = edge; el.classList.toggle('fade', b.fade > 0);
   } catch (e) { console.error(e); } }
