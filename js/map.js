@@ -3025,9 +3025,10 @@ function pipShellScene(h, now, c, o, t0, bot){
   ctx.fillStyle = VC.mt; for (let x = 0; x < 360; x += q) { const m = Math.round((10 + 6 * Math.sin(x / 37) + 4 * Math.sin(x / 13 + 1)) * k / q) * q; ctx.fillRect(x, gy - m, q, m); }   // 遠山
   ctx.fillStyle = VC.g; ctx.fillRect(0, gy, 360, SH - gy); ctx.fillStyle = VC.gd; ctx.fillRect(0, gy, 360, q);   // 草地
   for (let i = 0; i < 46; i++) { ctx.fillStyle = i % 3 ? VC.g2 : VC.gd; ctx.fillRect(Math.round(((i * 89) % 360) / q) * q, gy + 2 * q + Math.round(((i * 47) % Math.max(1, SH - gy)) / q) * q, q, q); }
+  try { drawWeather(now); } catch (e) {}   // v21.76：屋外下雨下雪，跟村子同一套（畫在房子後面）
   ctx.drawImage(cv, X, Y, w, hh);
   const na = pipNightA(); if (na > 0) { ctx.fillStyle = `rgba(10,16,40,${na})`; ctx.fillRect(0, 0, 360, SH);
-    ctx.globalAlpha = Math.min(1, na * 2); ctx.fillStyle = '#fff6d0'; for (let i = 0; i < 26; i++) { const sy = (i * 53) % Math.max(1, Y - 10); if (((now / 700 | 0) + i) % 7) ctx.fillRect(Math.round(((i * 97) % 360) / q) * q, Math.round(sy / q) * q, q, q); }
+    ctx.globalAlpha = Math.min(1, na * 2); ctx.fillStyle = '#fff6d0'; if (clearSky()) for (let i = 0; i < 26; i++) { const sy = (i * 53) % Math.max(1, Y - 10); if (((now / 700 | 0) + i) % 7) ctx.fillRect(Math.round(((i * 97) % 360) / q) * q, Math.round(sy / q) * q, q, q); }
     if (cv.lit) { ctx.globalAlpha = Math.min(1, na * 2.6); ctx.drawImage(cv.lit, X, Y, w, hh); } ctx.globalAlpha = 1; }
   if (o.ch) { const ph = now / 900; for (let i = 0; i < 3; i++) { const t = (ph + i / 3) % 1, cx = X + (SW - 26 + 1) * k + Math.sin(t * 5 + i) * 2 * k, cy = Y + (1 - t * 12) * k; ctx.globalAlpha = .6 * (1 - t); ctx.fillStyle = '#e8e8ee'; ctx.fillRect(Math.round(cx / q) * q, Math.round(cy / q) * q, 3 * q, 3 * q); } ctx.globalAlpha = 1; }   // 煙囪冒煙
   const ry = Math.round(Y + (SHELL_RY + 1) * k);
