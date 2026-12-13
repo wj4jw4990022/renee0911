@@ -2754,5 +2754,6 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mBox .sml.on { background:#b9d4f5; } #mBox .sml.bzac b { line-height:1.35; } #mBox .sml small { display:block; font-size:13px; color:#8a5a3c; } #mBox .sml.bzac span { color:#3f2631; line-height:1.35; }
 #mBox .sml.bzgi.on { background:#fff3c8; } #mBox .sml.bzgi i { flex:none; display:flex; align-items:center; justify-content:center; box-sizing:border-box; width:22px; height:22px; border:3px solid #3f2631; border-radius:4px; background:#fff; font-style:normal; font-size:14px; }
 #mBox .bzug { margin:0 0 8px; padding:8px 12px; background:#fff; border:3px solid #3f2631; border-radius:8px; font-size:15px; color:#3f2631; } #mBox .bzug > div { display:flex; justify-content:space-between; } #mBox .bzug em { font-style:normal; font-size:14px; } #mBox .bzug small { font-size:13px; color:#8a5a3c; }
-#mBox .bzscr { max-height:46vh; overflow:auto; margin-bottom:8px; }
+#mBox .bzscr { max-height:300px; overflow:auto; margin-bottom:8px; }
 #mBox .bzscr .t8r { display:flex; flex-direction:row; align-items:center; gap:10px; text-align:left; margin:0 0 8px; padding:8px 10px; } #mBox .bzscr .t8m { flex:1; min-width:0; } #mBox .bzscr .t8m small { display:block; } #mBox .bzscr .t8v { text-align:right; }
+#mBox .bzqt { margin:0 4px 12px; font-size:15px; line-height:1.8; color:#3f2631; } #mBox .smno.bzwn { margin:-2px 0 8px; color:#c0392b; }

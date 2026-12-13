@@ -38,7 +38,7 @@ const TUT = [
         if (!pg) return [document.querySelector('#shB [data-bz="k_guild"]'), '先點「公會」。就在村子裡，最近。'];
         if (BZSEL.k !== 'guild') return [null, ''];
         if (BZSEL.a !== 'talk') return [document.querySelector('#mBox [data-bz="a_talk"]'), '選「談案子」。'];
-        return [pg, '公會就在村裡，半週就回來，花 20 金。……你不在的時候，我不能當面跟你說話喔。'];
+        return [pg, BZSEL.g ? '帶禮也行，會多花一點。公會就在村裡，半週就回來。……你不在的時候，我不能當面跟你說話喔。' : '公會就在村裡，半週就回來，花 20 金。……你不在的時候，我不能當面跟你說話喔。'];
       }
       if (sheetT === 'menu') return [document.querySelector('[data-mb="biz"]'), '按「業務」。'];
       if (sheetT) return [null, ''];

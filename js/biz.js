@@ -34,7 +34,7 @@ function bzTier(k){ const b = bzS(k), r = agLv('ren') - 2, inf = S.infamy || 0;
   if (t === 2 && inf >= 50 && ['guild', 'vil', 'noble', 'out'].includes(k)) t = 1;   // 惡-4：黑心起正派客戶不給機密案
   return t; }
 function bzLock(k){ if (k === 'out' && !zoneOpen(1)) return '森林開了才有據點';   // v21.04：據點在森林以後，守門制下要先打倒草原的守門
-  if (k === 'mer' && rankOf() < 4) return '第 5 級開放'; if (k === 'noble' && (rankOf() < 8 || (S.infamy || 0) >= 70)) return (S.infamy || 0) >= 70 ? '不跟你往來' : '第 9 級開放'; if (k === 'under' && youth(H())) return '他還小，對方不跟小孩談'; /* v21.50 少年 */ if (k === 'under' && !S.ugKnow && !S.underworld) return '還不知道門路'; return ''; }
+  if (k === 'mer' && rankOf() < 4) return '第 5 級開放'; if (k === 'noble' && (rankOf() < 8 || (S.infamy || 0) >= 70)) return (S.infamy || 0) >= 70 ? '你惡名太高，不跟你往來' : '第 9 級開放'; if (k === 'under' && youth(H())) return '他還小，對方不跟小孩談'; /* v21.50 少年 */ if (k === 'under' && !S.ugKnow && !S.underworld) return '還不知道門路'; return ''; }
 const bzHost = (k, a) => a === 'wine' && (S.office.guest || 0) >= 1 && k !== 'under';   // v19.10（招待所 1 級）：應酬請客戶來住，不用出門
 function bzDays(k, a){ const B = BIZ[k]; if (bzHost(k, a)) return 0; return B.go * 2 + B.t[a === 'talk' ? 0 : a === 'wine' ? 1 : 2]; }
 function bzCost(k, a, g){ const B = BIZ[k]; return Math.round((k === 'under' && typeof stT === 'function' && stT('mer', 2) ? .7 : 1) * (a === 'help' ? 0 : B.cost[a === 'wine' ? 1 : 0])) + (bzHost(k, a) ? 0 : B.fare) + (g && !giftHave() ? Math.round(B.cost[1] / 2) : 0); }
@@ -44,7 +44,7 @@ const dayTxt = d => d < 1 ? '半週' : `${Math.round(d * 2) / 2} 週`;   /* v21.
 function bizGo(k, a, g){ const h = H(); if (bzAway()) { toast('你已經在外面了'); return; } if (bzLock(k)) { toast(bzLock(k)); return; }
   const c = bzCost(k, a, g); if (S.gold < c) { toast('錢不夠'); return; }
   S.gold -= c; finAdd('biz', -c); let gk = null; if (g) { gk = giftHave(); if (gk) { S.mat[gk]--; if (!(S.mat[gk] > 0)) delete S.mat[gk]; } }
-  const d = bzDays(k, a); S.agOut = { k, a, g:g ? 1 : 0, gk, back:bzNow() + d, d, host:bzHost(k, a) ? 1 : 0 };
+  BZSEL.g = 0; const d = bzDays(k, a); S.agOut = { k, a, g:g ? 1 : 0, gk, back:bzNow() + d, d, host:bzHost(k, a) ? 1 : 0 };
   if (S.agOut.host) { sys(`你請${BIZ[k].n}的人來招待所住一晚（花 ${c} 金）`); closeMission(); bizReturn(); return; }
   addMsg('me', `我去${BIZ[k].at}${BIZ_ACT[a]}，${dayTxt(d)}後回來`); sys(`你出門跑業務：${BIZ[k].n}・${BIZ_ACT[a]}（${dayTxt(d)}，花 ${c} 金）`);
   if (!offline && h && ['idle', 'rest', 'home'].includes(h.act) && chance(.5)) say(pickS([`${agName()}要出門啊？路上小心`, '你不在，我也會乖乖的啦', '帶點好吃的回來！']));
@@ -165,7 +165,8 @@ function bizBtn(v){ const p = v.split('_');
   if (p[0] === 'a') { BZSEL.a = p[1]; bzWho(); return; }
   if (p[0] === 'gift') { BZSEL.g = BZSEL.g ? 0 : 1; bzWho(); return; }
   if (p[0] === 'ugdone') { ugDonePop(); return; }
-  if (p[0] === 'ugquit') { closeMission(); if (!quitUnderworld()) toast('現在不行，先回覆其他事'); renderAll(); return; }
+  if (p[0] === 'ugquit') { openPop(`<div class="bzqt">他們不會白白放你走，要從三種裡選一種：<br>・付 ${fmt(quitCost())} 金<br>・再做最後一件地下委託<br>・直接翻臉：名聲少 100、惡名多 10</div><button class="smb" data-bz="ugquit2">去跟他們說</button><button class="sml" data-bz="k_under"><b>‹ 先不要</b></button>`, '跟他們斷絕往來', IC('任務', 2), true, 1); bzPopB(); return; }   // 說出口就要選一種，先講清楚代價
+  if (p[0] === 'ugquit2') { closeMission(); if (!quitUnderworld()) toast('現在不行，先回覆其他事'); renderAll(); return; }
   if (p[0] === 'go') { bizGo(BZSEL.k, BZSEL.a, BZSEL.g); return; }
   if (p[0] === 'case') { bizCasePop(+p[1]); return; }
   if (p[0] === 'more') { bizCasePop(+p[1], 1); return; }
@@ -190,7 +191,7 @@ function bzBring(k){ const t = bzTier(k), n = [1, '1～2', 2, 3][famLv(bzS(k).v 
 // v21.85（開發者 12/13「合在一起」，草圖「跑業務頁簡化」）：第一頁只選找誰，點了才跳小卡選做什麼、要不要帶禮、出發；「地下門路」那頁併進「地下勢力」的小卡
 const BZ_G = { guild:'討伐、採集、護送', vil:'小委託、店家代言', mer:'採購單、護送商隊', out:'清強敵、守據點', noble:'指名、王室委託', under:'臥底、運貨，惡名會漲' };
 const ugKnown = () => !!(S.ugKnow || S.underworld);
-const bzShow = k => !bzLock(k) || (k === 'under' ? ugKnown() : k === 'noble' && rankOf() >= 8);   // 認識了但暫時不理你的也要列，寫為什麼
+const bzShow = k => !bzLock(k) || (k === 'under' ? ugKnown() : k === 'noble' && rankOf() >= 8 || bzS(k).v > 0);   // 認識了但暫時不理你的也要列，寫為什麼
 function bizView(h){ agS(); const o = S.agOut;
   const back = (S.bizBack || []).map((e, i) => `<button class="pb ns bzbk" data-bz="case_${i}">${facImg(e.k, 28)}<b>${esc(e.c.n.replace(/^[^：]*：/, ''))}</b><small>剩 ${Math.max(0, e.until - S.day)} 個月決定 ›</small></button>`).join(''), backH = back ? `<div class="bzbks">${back}</div>` : '';
   const ks = BIZ_K.filter(bzShow), poN = (S.po || []).length, po = poN ? `<button class="pb ns bzpol bzpol2" data-bz="po_list">商會採購單 ${poN} 張 ›</button>` : '';
@@ -204,10 +205,10 @@ function bizView(h){ agS(); const o = S.agOut;
   return `${backH}${list}${more ? '<div class="f14 mu bzmr">事務所升級、地區打開，會認識更多人</div>' : ''}${po}`; }
 function bzWho(){ const k = BZSEL.k, o = S.agOut, l = bzLock(k), B = BIZ[k], ic = IC('任務', 2); let h = '';
   if (k === 'under' && ugKnown()) { const v = Math.round(S.infamy || 0), n = ugList().length;
-    h += `<div class="bzug"><div><span>惡名 ${v}／100</span><em class="${v >= 60 ? 'cr' : ''}">${v >= 60 ? '惡名昭彰' : v >= 30 ? '小有惡名' : v ? '有些傳聞' : '乾乾淨淨'}</em></div><span class="pbar t8ib"><i style="width:${clamp(v, 0, 100)}%"></i></span>${v >= 70 ? '<small>貴族不跟你往來，王國可能來查帳</small>' : v >= 60 ? '<small>事務所稱號變成地下版本了。到 70，貴族就不跟你往來</small>' : v >= 45 ? '<small>到 60，事務所稱號會變成地下版本</small>' : ''}</div>
+    h += `<div class="bzug"><div><span>惡名 ${v}／100</span><em class="${v >= 60 ? 'cr' : ''}">${v >= 60 ? '惡名昭彰' : v >= 30 ? '小有惡名' : v ? '有些傳聞' : '乾乾淨淨'}</em></div><span class="pbar t8ib"><i style="width:${clamp(v, 0, 100)}%"></i></span>${v >= 70 ? '<small>貴族不跟你往來，王國可能來查帳</small>' : v >= 60 ? '<small>事務所稱號變成地下版本了。到 70，貴族就不跟你往來</small>' : v >= 45 ? '<small>到 60，事務所稱號會變成地下版本</small>' : v ? '<small>不再做壞事，惡名會慢慢降</small>' : ''}</div>
       <button class="sml" data-bz="ugdone"><b>做過的地下案子</b><span>${n ? `${n} 件 ›` : '還沒有 ›'}</span></button>
-      ${S.underworld ? `<button class="sml" data-bz="ugquit" ${S.q ? 'disabled' : ''}><b>跟他們斷絕往來</b><span>${S.q ? '先回覆其他事' : S.ugSkip ? `連續 ${S.ugSkip} 次沒接案 ›` : '›'}</span></button>` : ''}`; }
-  if (l) h += `<div class="smno">${l}</div>`;
+      ${S.underworld ? `<button class="sml" data-bz="ugquit" ${S.q ? 'disabled' : ''}><b>跟他們斷絕往來</b><span>${S.q ? '先回覆其他事' : S.ugSkip ? `連續 ${S.ugSkip} 次沒接案 ›` : '›'}</span></button>${S.ugSkip ? '<div class="smno bzwn">一直不接地下委託，他們會上門找麻煩</div>' : ''}` : ''}`; }
+  if (l) h += `<div class="smno">${l}${k === 'noble' && (S.infamy || 0) >= 70 ? '<br>惡名會慢慢降，降到 70 以下就會再理你' : ''}</div>`;
   else if (o) h += '<div class="smno">你現在在外面，回來才能再出門</div>';
   else { const gf = Math.round(B.cost[1] / 2), tot = bzCost(k, BZSEL.a, BZSEL.g), host = bzHost(k, BZSEL.a), txt = { talk:`帶 ${bzBring(k)}回來`, wine:'交情漲最多', help:`交情變好${['under', 'mer'].includes(k) ? '' : '、惡名變少'}` };
     h += Object.keys(BIZ_ACT).map(a => { const c = bzCost(k, a, 0); return `<button class="sml bzac${BZSEL.a === a ? ' on' : ''}" data-bz="a_${a}"><b>${BIZ_ACT[a]}<small>${txt[a]}</small></b><span>${bzHost(k, a) ? '不用出門' : dayTxt(bzDays(k, a))}<br>${c ? `${fmt(c)} 金` : '不用錢'}</span></button>`; }).join('')
