@@ -33,6 +33,7 @@ function newGame(keepMeta){
   const meta = keepMeta || { gold:500, wall:[], gen:1 };
   S = { v:3, wk2:1, exam:0, rep:60, agDone:0, queue:[], agTasks:[], agDay:-99, loan:0, debtDays:0, fame:0, office:{ clinic:0, gym:0, lounge:0, intel:0, kitchen:0, guest:0, dorm:0 }, rivals:RIVAL_AG.map(n => ({ n, fame:0 })), npcs:makeNpcs(), gold:meta.gold, day:0, t:0, speed:1, paused:false, cut:30, plan:0, msgs:[], q:null, qq:[], offers:[], offerDay:-99,
         wall:meta.wall, gen:meta.gen, featNew:(meta.gen || 1) > 1 ? 0 : 1, featOpen:[], tut:(meta.gen || 1) > 1 ? null : { on:1, d:[], k:[] },   /* v20.45：只有第一代慢慢開；換代後全開 */ hero:null, lastSave:Date.now(), unread:0 };
+  S.finG0 = S.gold;   // v21.65：第一個月的帳要從開局的錢算起，不然月結卡會寫「這個月多了 0 金」
   return S;
 }
 
@@ -1894,7 +1895,7 @@ function openPop(html, t = '', ic = '時間', plain, noOk){   // v21.10（開發
   $('mBox').dataset.pt = /武鬥|拍賣|賽馬|大賞|冠軍|開箱|寶物|打造/.test(tg) ? 'gold' : /圖鑑|前代|一生|歷代|劇場/.test(tg) ? 'purple' : /醜聞|罰|出包|受傷|危險|周轉/.test(tg) ? 'red' : /採集|素材|藥水|商店|倉庫/.test(tg) ? 'green' : 'blue';
   $('mBox').innerHTML = `<div class="mh"><b class="mtag">${esc(tg)}</b>${tr ? `<span class="mtr">${esc(tr)}</span>` : ''}<span class="rsp"></span><button class="pb mx" id="popX" aria-label="關閉">✕</button></div>
     <div class="mbd ppop">${html}${noOk ? '' : `<button class="pb ${plain ? 'pl ' : 'au '}mgo" id="popOk" style="display:none">${IC('打勾', 2)}<b>知道了</b></button>`}</div>`;   /* v21.10（開發者 12/9 甲）：看資訊的小窗一律只留右上 x；「知道了」按鈕還在但藏起來，要用的地方（例：都看完了）自己打開 */
-  { const nv = document.querySelector('#app nav'); $('mission').style.setProperty('--nvh', (nv ? nv.offsetHeight : 0) + 'px'); }   // v19.33：小卡浮在下排按鈕上方（定案 08）
+  { const nv = document.querySelector('#app nav'); $('mission').style.setProperty('--nvh', (nv && nv.getBoundingClientRect().top > innerHeight / 2 ? nv.offsetHeight : 0) + 'px'); }   // v21.65（開發者試玩）：選單鈕已經搬到右上角，按鈕在下面時才墊高，不然小卡下面會露出半截訊息列
   $('mission').classList.add('on'); S.paused = true;
   $('popX').onclick = closeMission; if ($('popOk')) $('popOk').onclick = closeMission; $('mission').onclick = e => { if (e.target.id === 'mission') closeMission(); };
 }
