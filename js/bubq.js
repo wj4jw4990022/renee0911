@@ -35,7 +35,7 @@ function bqAuto(q, log){
   if (log && q.key === 'daily') qLog(q);   // 問的那句也補進訊息列，才知道他決定的是哪件事
   TALKN++; try { (QH[q.key] || (() => {}))(-1, q.data || {}); } catch (e) { console.error(e); } finally { TALKN--; }
   if (q.key === 'daily') bqLzSwap(q);
-  if (!log) return;
+  if (!log || (q.data && q.data.id === 'stage')) return;   // v21.54：換階段那題沒點，他自己嘀咕一句就好，不寫「沒等到你」
   if (q.key === 'daily') sysSee(pk ? `（${h.name}沒等到你，就當你說了「${pk}」）` : `（${h.name}沒等到你，自己決定了）`);   // v21.51：寫出他決定了什麼（選項是你的口氣，所以寫成「就當你說了」）
   else if (q.key === 'lzJoin') { const m = String(q.text).match(/^（.+?要(.+)）$/); sysSee(m ? `（${h.name}自己${m[1]}了）` : `（${h.name}自己去了）`); }
 }

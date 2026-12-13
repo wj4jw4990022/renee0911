@@ -190,7 +190,7 @@ function elderTick(h){ elderCrowd(); (S.npcs || []).filter(n => n.role === 'elde
   if (!e.alive) { if (w && !w.died) { w.died = Math.floor(e.age); (w.log = w.log || []).push({ a:w.died, t:'在村子裡過世' }); if (!e.met) w.regret = '最後一面沒見到'; ev('bad', '前代', `${e.name}過世了。紀念碑上的名字旁邊多了一束花`); elderWill(e, w, h); } return; }
   if (S.day % 12 === (e.bmo + 6) % 12 && e.lastLt !== S.day && !e.ill) { e.lastLt = S.day; ev('good', '前代來信', `${e.name}${e.far ? '從後山' : ''}寄來一封信：「${pick(ELDER_LT[e.goal] || ELDER_LT.x)}代我跟${h && h.name ? h.name : '大家'}問好。」`); }   // v19.16：每年一封信
   if ((S.day % 12 === e.bmo || S.day % 12 === (e.bmo + 4) % 12 || S.day % 12 === (e.bmo + 8) % 12) && e.lastVis !== S.day && S.day - (e.lastVis || -99) >= 3 && !offline && !e.ill && !e.far) { e.lastVis = S.day; adj('mood', 3); const mm = elderMem(e); ev('good', '前代', `${e.name}（${e.job2 || '住在村裡'}）來事務所坐坐${mm ? `，聊起「${mm}」那時候的事` : '，聊起當年的事'}${h && h.name ? `，還跟${h.name}說了幾句` : ''}`); }   // v21.28：一年來三次，講的是他那一代真的發生過的事
-  if (e.age >= e.lifeEnd - .5 && !e.ill) { e.ill = S.day; ev('warn', '前代', `有人來說：${e.name}病得很重，想見你一面`); }
+  if (e.age >= e.lifeEnd - .5 && !e.ill && funeralOk()) {   /* v21.54：跟別的喪事隔開半年，一次一位 */ e.ill = S.day; ev('warn', '前代', `有人來說：${e.name}病得很重，想見你一面`); }
   if (e.ill && !e.met && !offline && !S.agOut && !$('mission').classList.contains('on') && S.day - e.ill <= 1) { e.met = 1; const L = (w && w.log || []).slice(0, 3).map(x => x.t);
     e10Pop(`${pSay(e, `……你來了。還記得嗎？${L.length ? L[Math.min(1, L.length - 1)] + '那時候' : '剛簽約那時候'}，我們都還好年輕。`)}${pSay(e, '謝謝你……讓我過了這一生。')}<button class="pb tgo" onclick="closeMission()">握著他的手</button>`, '最後一面', '歷代'); }
   if (e.ill && S.day - e.ill >= 1 && e.alive) npcDies(e, '老了，安靜地走了'); }); }

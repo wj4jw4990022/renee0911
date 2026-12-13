@@ -692,14 +692,20 @@ function rescued(n, self){
   if (!self) addFame(3);
   if (!offline) say(self ? `${n.name}沒事了！還好我有去` : `${n.name}平安回來了……謝謝你`);
 }
+// v21.54（開發者 12/13 選乙）：村子喪事錯開——整個村子半年最多一場（老死、病逝、流行病、闖村都算）；你派人去救沒救到、掩護他而死的照舊發生，但也算一場
+const FUNERAL_GAP = 6, funeralOk = () => !elderIll() && S.day - (S.fnAt ?? Math.max(-99, ...(S.npcs || []).map(n => n.alive ? -99 : n.diedAt ?? -99))) >= FUNERAL_GAP;   // 前代病重、等著見最後一面的時候也先不辦別的；舊存檔沒有 fnAt，看村民身上記的
 function npcDies(n, why){
-  if (!n || !n.alive) return; const h = H();
+  if (!n || !n.alive) return; const h = H(), bad = /遇害|喪命|救|流行病/.test(why);   // bad＝不是老了病了走的
+  S.fnAt = S.day;
   n.alive = false; n.diedAt = S.day; const close = n.aff / 100 + (n.id === h.partner ? .8 : 0); if (n.aff >= 50) { lifeShift(h, 'proud'); lifeShift(h, 'loss', n.name); if (typeof bigQueue === 'function') bigQueue(23, { force:1, v:{ 人:n.name } }); }
-  ev('bad', '噩耗', `${n.title}${n.name}${why}`); logLife(`${n.name}${why}`); remember('npcDied', { n:n.name });
-  adj('mood', -10 - 25 * close); adj('stress', 8 + 20 * close);
-  if (dw(h, 'vengeance') && !h.wish && h.zone >= 0 || dw(h, 'vengeance') && /遇害|救/.test(why)) { const z = Math.min(topZ(), bestSafeZone() + 1); h.wish = { k:'zone', z, t:20, p:0, n:`想替${n.name}報仇`, until:S.day + 24 }; }
+  // v21.54：看交情難過——要好的（50 以上、另一半）照舊很難過；認識的（25～49）難過一陣子；不熟的只難過一下，也不寫進他的一生
+  const tier = n.aff >= 50 || n.id === h.partner ? 2 : n.aff >= 25 || /救|掩護/.test(why) ? 1 : 0;   // 為了他、或你們沒救到的，不熟也一樣難過
+  if (tier) { ev('bad', '噩耗', `${n.title}${n.name}${why}`); logLife(`${n.name}${why}`); } else news('warn', `${n.title}${n.name}${why}`, true);
+  if (n.aff >= 25 || tier === 2) remember('npcDied', { n:n.name });
+  if (tier === 2) { adj('mood', -10 - 25 * close); adj('stress', 8 + 20 * close); } else if (tier) { adj('mood', -8); adj('stress', 5); } else adj('mood', -2);
+  if (dw(h, 'vengeance') && !h.wish && /遇害|喪命|救/.test(why)) {   /* v21.54：老了、病了走的不說要報仇 */ const z = Math.min(topZ(), bestSafeZone() + 1); h.wish = { k:'zone', z, t:20, p:0, n:`想替${n.name}報仇`, until:S.day + 24 }; }
   if (n.id === h.partner) { h.partner = null; if (!offline) say(`${n.name}……不要丟下我……`); }
-  else if (!offline) say(close > .5 ? `${n.name}……為什麼是他……` : '……');
+  else if (!offline) say(/掩護/.test(why) ? `${n.name}……是為了救我……` : /沒能被/.test(why) ? `${n.name}……要是早一點就好了……` : tier === 2 ? (bad ? `${n.name}……為什麼是他……` : `${n.name}……我還想多陪他說說話的……`) : tier ? `${n.name}……以後路上碰不到他了` : `${n.name}走了啊……希望他一路好走`);
 }
 
 const QH = {
@@ -879,8 +885,8 @@ const QH = {
     if (go) { const r = power(h) / zD(Math.min(topZ(), bestSafeZone() + 1));
       if (chance(clamp(.35 + r * .4 + (isFr('mayor') ? .1 : 0), .2, .9))) { addFame(15); adj('mood', 12); remember('raid'); wishHook('hero'); if (dw(h, 'idealism')) adj('mood', 10); S.npcs.forEach(n => { if (n.role !== 'rival') affAdd(n.id, 8); }); ev('good', '守住了', `${h.name}帶頭擊退了魔物，村民們都來道謝`); logLife('擊退闖進村子的魔物'); }
       else { h.act = 'idle'; injure(chance(.5) ? 'heavy' : 'light', '守村時被魔物打傷'); } }
-    else { const al = S.npcs.filter(n => n.alive && n.role !== 'rival');
-      if (al.length && chance(.35)) npcDies(pick(al), '在魔物闖村時遇害'); else ev('warn', '損失', '村子被魔物破壞了不少地方');
+    else { const al = S.npcs.filter(n => n.alive && n.role !== 'rival' && n.role !== 'elder');
+      if (al.length && funeralOk() && chance(.35)) npcDies(pick(al), '在魔物闖村時遇害'); else ev('warn', '損失', '村子被魔物破壞了不少地方');
       if (h.trait === 'loyal') adj('trust', -10); adj('stress', 8); } },
   love(i, d){ const h = H(), n = npc(d.id); if (!n || !n.alive) return;
     if (n.mate) { const m = npc(n.mate); adj('mood', -10); say(`……原來${n.name}已經在跟${m ? m.name : '別人'}交往了`); return; }
@@ -1331,7 +1337,7 @@ const CRISES = [
     fire:h => { const fine = 800 + rkx() * 500; ev('bad', '徵召令', `王國發來徵召令：${h.name}必須立刻去邊境駐守三個月`); ask('draft', '老闆……王國的徵召令，指名要我去邊境。', [`讓${pron(h)}去吧`, `付罰金 ${fmt(fine)} 免役`, '抗命，不去'], { fine }, 1); } },
   { k:'plague', cond:h => !h.mission,
     fire:h => { const cost = 400 + h.lv * 40; ev('bad', '流行病', '村子爆發流行病，很多人病倒了'); h.health = clamp(h.health - 25, 0, 100); h.bedDays = Math.max(h.bedDays, 2); setAct('bed');
-      const al = S.npcs.filter(n => n.alive && n.role !== 'rival'); if (al.length && chance(.35)) npcDies(pick(al), '死於流行病');
+      const al = S.npcs.filter(n => n.alive && n.role !== 'rival' && n.role !== 'elder'); if (al.length && funeralOk() && chance(.35)) npcDies(pick(al), '死於流行病');
       ask('plague', '咳咳……我也染上了。藥師說有特效藥，但很貴', [`買特效藥（${fmt(cost)}）`, '先躺著熬過去'], { cost }, 2); } },
   { k:'lawsuit', cond:() => S.fame > 100,
     fire:() => { const c = Math.round(300 + S.fame * .4); ev('bad', '官司', '金獅事務所控告你的事務所搶走他們的委託'); ask('lawsuit', `（金獅事務所提告，要求賠償 ${fmt(c)} 金。怎麼辦？）`, [`和解，賠 ${fmt(c)} 金`, '打官司（可能贏，也可能賠更多）'], { c }, 3); } },
@@ -1514,7 +1520,8 @@ function dayEnd(){
     if (h.stress >= 85) bigQueue(3, { cd:12 });
     if (h.act === 'visit' || h.jailed) h.awayLast = S.day;   // v20.99（12/8 試跑：回老家兩個月一回來就說很久沒陪）：他不在村子的日子不算
     { const last = Math.max(h.born, h.awayLast ?? -99, ...Object.values(h.talked || {}).map(Number).filter(x => !isNaN(x))); if (S.day - last >= 8) bigQueue(12, { cd:12 }); }
-    if (careerK(h) >= .8 && h.big28 !== 1) { h.big28 = 1; bigQueue(28); }   // v21.28：「覺得自己老了」改看年資走到八成
+    stgDue(h);   // v21.54：記住他現在是哪個人生階段（新來的、舊存檔第一次記）
+    if (careerK(h) >= .8 && h.big28 !== 1 && !offline && S.day - (h.stgAt ?? -99) >= 3 && !(stgDue(h) && careerK(h) < .88)) { h.big28 = 1; bigQueue(28, stgEcho(h)); }   // v21.28：「覺得自己老了」改看年資走到八成
     { const tz = topZ(); if (h.big8z == null) h.big8z = tz; else if (tz > h.big8z) { h.big8z = tz; if (typeof elderNewZone === 'function') try { elderNewZone(tz); } catch (e) { console.error(e); } const fear = hasT(h, 'careful') || hx(h, 'E') >= .65 || h.goal === 'health'; bigQueue(8, { force:1, flags:[fear ? '怕去' : '想去'], v:{ 下一區:ZONES[tz].n, 怪:(typeof ELITE_N !== 'undefined' && ELITE_N[tz]) || '那邊的怪' } }); } }   // v19.15：下一區開了
     { const rv = typeof npc === 'function' && npc('rival'); if (rv && rv.alive && h.lv >= 8 && chance(.03)) bigQueue(24, { cd:36, v:{ 勁敵:rv.name } }); } }   // v19.15：勁敵
   if (ME && typeof promiseTick === 'function') try { promiseTick(); } catch (e) { console.error(e); }
@@ -1629,8 +1636,9 @@ const thp = n => '他';   // v18.19：統一用「他」
 const yr = () => S.yr || (S.yr = { f0:S.fame, r0:S.rivals.map(r => r.fame), mis:0, ag:0, show:0, hurt:0, mood:0, burn:0, n:0, sc:0, tour:-1 });
 // v21.47（開發者 12/12「之前的天，是現在的週」）：村民生病、受傷的長度照週算，每週看一次好了沒
 function sickWk(){ (S.npcs || []).forEach(n => { if (!n.alive || !n.sick || dk() < n.sick) return; n.sick = 0;
-  if (n.age >= 60 && n.role !== 'elder' && !n.cured && chance(.12) && !offline) npcDies(n, '病逝了'); else if (n.aff >= 35) news('good', `${n.name}的病好了`);
+  if (n.age >= 60 && n.role !== 'elder' && !n.cured && funeralOk() && chance(.12) && !offline) npcDies(n, '病逝了'); else if (n.aff >= 35) news('good', `${n.name}的病好了`);
   n.cured = 0; }); }
+const elderIll = () => (S.npcs || []).some(n => n.role === 'elder' && n.alive && n.ill);   // 前代正病重（最後一面）：別人先不走
 function npcLifeTick(){
   const h = H(), al = S.npcs.filter(n => n.alive);
   al.forEach(n => { n.age = (n.age || 30) + LIFE_K / 12; });   // v21.49：人生時鐘，村民跟勇者同一個速度變老
@@ -1667,7 +1675,7 @@ function npcLifeTick(){
     }
   });
   // 壽命
-  if (!offline) al.forEach(n => { if (n.alive && n.role !== 'elder' && n.age >= 68 && chance(.0025 * (n.age - 66))) npcDies(n, '壽終正寢'); });   // v21.49：前代有自己的「最後一面」，不走這條
+  if (!offline && funeralOk()) { const go = al.filter(n => n.alive && n.role !== 'elder' && n.age >= 68 && chance(.0025 * (n.age - 66))).sort((a, b) => b.age - a.age)[0]; if (go) npcDies(go, '壽終正寢'); }   // v21.54：同一個月好幾位都到了，只走年紀最大的那位   // v21.49：前代有自己的「最後一面」，不走這條
   // 戀愛與婚姻
   const free = al.filter(n => n.alive && dateable(n) && n.id !== h.partner && !(n.aff >= 45 && !h.partner && h.age < 40));
   if (free.length >= 2 && chance(.01)) { let best = null, bv = .95;
@@ -2870,12 +2878,14 @@ function lateTick(h){
       S.rv = { n, D, until:S.day + 8, reward:Math.round(BOSS.reward * (1 + n * .5)) };
       if (!S.offers.some(o => o.rv)) S.offers.push(rvOffer());
       ev('bad', '魔王復活', `${BOSS.n}又復活了（第 ${n} 次），比上次更強。8 個月內沒人打倒牠，就會攻進村子`); }
-    else if (S.rv && S.day > S.rv.until && !(!S.rv.def && typeof defStart === 'function' && (S.rv.def = 1) && defStart('boss'))) {   // v19.11：第一次到期先在村口當場打 const loss = Math.max(2000, Math.round(Math.max(0, S.gold) * .15)), n = S.rv.n;
+    else if (S.rv && offline) S.rv.until = Math.max(S.rv.until, S.day + 2);   // v21.54：你不在的時候魔王不攻村，回來還有時間擋（跟別的期限一樣等你）
+    else if (S.rv && S.day > S.rv.until && !(!S.rv.def && typeof defStart === 'function' && (S.rv.def = 1) && defStart('boss'))) {   // v19.11：第一次到期先在村口當場打
+      const loss = Math.max(2000, Math.round(Math.max(0, S.gold) * .15)), n = S.rv.n;
       S.gold -= loss; finAdd('other', -loss); repAdd(-8, `沒擋住復活的${BOSS.n}`); addFame(-60);
-      const vs = S.npcs.filter(x => x.alive && !x.dark && !['rival', 'rival2'].includes(x.role)), v = vs.length ? pick(vs) : null;
-      if (v) { if (chance(.15)) npcDies(v, `在${BOSS.n}攻村時喪命`); else { v.sick = dk() + ri(2, 4); news('warn', `${v.name}在魔王攻村時受了傷`, true); } }
+      const vs = S.npcs.filter(x => x.alive && !x.dark && !['rival', 'rival2', 'elder'].includes(x.role)), v = vs.length ? pick(vs) : null;
+      if (v) { if (funeralOk() && chance(.15)) npcDies(v, `在${BOSS.n}攻村時喪命`); else { v.sick = dk() + ri(2, 4); news('warn', `${v.name}在魔王攻村時受了傷`, true); } }
       ev('bad', '魔王攻村', `${BOSS.n}攻進了村子！重建花了 ${fmt(loss)} 金。牠吃飽了就走，過幾年還會再來`);
-      S.offers = S.offers.filter(o => !o.rv); S.rv = null; S.rvN = n; S.rvNext = S.day + ri(36, 60); }
+      S.offers = S.offers.filter(o => !o.rv); S.queue = S.queue.filter(o => !o.defB); S.qKey = S.queue.map(x => x.id).join(',');   /* 已經攻進來了，還排著的村口防衛戰拿掉 */ S.rv = null; S.rvN = n; S.rvNext = S.day + ri(36, 60); }
   }
   // 新秀挑戰：名聲夠高，大約一年一次有年輕勇者來下戰帖
   if (!offline && !S.q && h.lv >= 15 && S.fame >= 300 && S.day >= (S.rookNext || 0) && ['idle', 'rest', 'home', 'hunt'].includes(h.act) && chance(.12)) {
