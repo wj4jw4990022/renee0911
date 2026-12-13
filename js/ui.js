@@ -453,7 +453,7 @@ const cvRow = (h, c, [k, n, d, p, ic], at) => { const no = cvNo(h, c, k);
 function caravanView(h){ const c = S.mt && S.mt.caravan;
   if (!c) return `<div class="pb care"><span class="cbi">${IC('商隊', 3, 1)}</span><div class="cbm"><b class="f16">商隊現在不在村子</b><div class="f14 mu">來的時候，鈴鐺會提醒你</div></div></div>`;
   const L = caravanItems(h);
-  return `<div class="pst f16">${IC('時間', 2)}<b>再 ${Math.max(0, c.until - S.day)} 月就走</b><span class="f14 mu cvn">這次帶了 ${L.length} 樣（每次不一樣）</span></div>`
+  return `<div class="pst f16">${IC('時間', 2)}<b>${c.until > S.day ? `再 ${c.until - S.day} 個月就走` : '這個月就走'}</b><span class="f14 mu cvn">這次帶了 ${L.length} 樣（每次不一樣）</span></div>`
     + L.map(e => cvRow(h, c, e, 'data-cv')).join('') + `<div class="f14 mu">用事務所的錢買；藥劑、寶物直接給${esc(h.name)}，其他放進倉庫</div>`;
 }
 // ================= v13：事務所頁的元件 =================
