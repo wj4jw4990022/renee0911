@@ -844,16 +844,18 @@ function menuView(){ const grp = gi => `<span class="mng">${MB_G[gi]}</span><div
 const FEAT = [
   { r:1, m:2,  k:['ware', 'fin', 'fame'],   t:'倉庫・錢・名聲', d:'勇者撿回來的素材、寶箱、藥水放在「東西 › 倉庫」；「事務所 › 錢」看每個月賺多少、花多少；「事務所 › 名聲」看名聲和別家事務所排第幾。' },
   { r:2, m:4,  k:['craft'],         t:'打造', d:'倉庫裡的素材可以拿去「東西 › 打造」請鐵匠做裝備。' },
-  { r:3, m:6,  k:['ppl', 'biz'],    t:'人際・交際', d:'「他 › 人際」看他認識的朋友、欠誰人情；「工作 › 交際」讓你自己出門跑業務，帶案子回來。' },
+  // v21.67（開發者 12/13 選甲「布告欄的案子第一次接完就開」）：交際從第 3 樣拆出來；升級（rk）、第 6 個月照舊當保底
+  { r:7, rk:3, m:6, k:['biz'], c:() => !S.needPick && !(S.offers || []).some(o => !o.post), t:'交際', d:'布告欄的案子接完了。「工作 › 交際」讓你自己出門談案子，帶更多案子回來。' },
+  { r:3, m:6,  k:['ppl'],           t:'人際', d:'「他 › 人際」看他認識的朋友、欠誰人情。' },
   { r:4, m:8,  k:['office', 'cls'], t:'事務所・上課', d:'「事務所 › 事務所」可以蓋設施；「事務所 › 經紀人 › 上課」培養你自己的本事。' },
   { r:5, m:10, k:['book', 'rv'],    t:'案件簿・對手動向', d:'「工作 › 案件簿」整理一路上碰到的線索；「事務所 › 名聲 › 對手」多了別家事務所在做什麼。' },
   { r:6, m:12, k:['mem'],           t:'回憶', d:'「他 › 回憶」收著他的相簿、約定本和回憶。' } ];   // v21.07（新手試玩評語 1、13、14）：排程（方針）一開始就有；其他一年內每 2 個月開一樣
 const featRow = k => FEAT.find(f => f.k.includes(k));
-function featOn(k){ if (!S || !S.featNew) return true; if (k === 'gens') return false; if (k === 'book' && S.hidOpen) return true; if (k === 'cara') { if (S.mt && S.mt.caravan) S.caraSeen = 1; return !!S.caraSeen; } const f = featRow(k); if (!f) return true; return (S.featOpen || []).includes(f.r); }   // v20.61：book 聽到第一則傳聞就開（原本要第 48 個月）
+function featOn(k){ if (!S || !S.featNew) return true; if (k === 'gens') return false; if (k === 'book' && S.hidOpen) return true; if (k === 'cara') { if (S.mt && S.mt.caravan) S.caraSeen = 1; return !!S.caraSeen; } const f = featRow(k); if (!f) return true; return (S.featOpen || []).includes(f.r) || k === 'biz' && (S.featOpen || []).includes(3); }   // v20.61：book 聽到第一則傳聞就開（原本要第 48 個月）
 // v21.28（試跑回報 115）：「新功能」卡片等問題答完、大事演完才跳（原本會蓋住正在問的問題，按鈕點不到）
 function popWhenFree(fn){ const t = setInterval(() => { if (!S || S.q || (typeof DR !== 'undefined' && DR) || document.querySelector('#mBox.on, #thea, #pop.on')) return; clearInterval(t); try { fn(); } catch (e) { console.error(e); } }, 800); }
-function featTick(){ if (!S || !S.featNew || offline || S.q || (typeof DR !== 'undefined' && DR)) return; S.featOpen = S.featOpen || []; const r = rankOf();
-  for (const f of FEAT) { if (S.featOpen.includes(f.r) || !(r >= f.r || S.day >= f.m)) continue; S.featOpen.push(f.r);
+function featTick(){ if (!S || !S.featNew || offline || S.q || (typeof DR !== 'undefined' && DR)) return; S.featOpen = S.featOpen || []; const r = rankOf(); if (S.featOpen.includes(3) && !S.featOpen.includes(7)) S.featOpen.push(7);   /* 舊存檔：交際已經跟人際一起開過，不再跳一次 */
+  for (const f of FEAT) { if (S.featOpen.includes(f.r) || !(r >= (f.rk || f.r) || S.day >= f.m || f.c && f.c())) continue; S.featOpen.push(f.r);
     ev('good', '新功能', `選單開了新功能：${f.t}`); if (typeof openPop === 'function' && !document.querySelector('#mBox.on, #thea')) openPop(`<div style="text-align:center"><b class="f22">✨ ${esc(f.t)}</b><div class="f16" style="margin:10px 4px 4px;line-height:1.6">${esc(f.d)}</div><div class="f14 mu">在右上角的選單裡</div></div>`, '新功能', '說明書');
     if (typeof save === 'function') save(); break; } }
 setInterval(() => { try { featTick(); } catch (e) {} }, 2000);
@@ -1178,7 +1180,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 v21.66</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 v21.67</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕
