@@ -100,8 +100,8 @@ const DQ = [
     r:[h => { const w = chance(.45) ? 30 : -30; h.wallet = Math.max(0, h.wallet + w); adj('mood', w > 0 ? 4 : -2); h.lzWant = { day:dk(), k:'drink' }; },
        h => { adj('mood', -3); if (dw(h, 'independence')) adj('trust', -2); },
        h => { const w = chance(.45) ? 60 : -60; h.wallet = Math.max(0, h.wallet + w); adj('mood', w > 0 ? 6 : -5); h.lzWant = { day:dk(), k:'drink' }; say(w > 0 ? '贏了！今天手氣真好' : '……輸光了，下次不玩了'); }] },
-  { id:'stars', pm:1, c:h => clearSky() && hx(h, 'O') > .45 && chance(.3), t:() => '今晚星星好多，想去廣場看星星', o:['去吧', '明天還要早起'], def:0,
-    r:[h => { h.lzWant = { day:dk(), k:'walk' }; adj('mood', 4); adj('stress', -4); }, h => { h.lzWant = { day:dk(), k:'sleep' }; adj('mood', -1); }] },
+  { id:'stars', pm:1, c:h => clearSky() && hx(h, 'O') > .45 && chance(.3), t:() => '今晚天氣好，等天黑想去看星星', o:['去吧', '明天還要早起'], def:0,
+    r:[h => { h.lzWant = { day:dk(), k:'stars' }; adj('mood', 4); adj('stress', -4); }, h => { h.lzWant = { day:dk(), k:'sleep' }; adj('mood', -1); }] },
   { id:'autograph', pm:1, c:() => S.fame >= 200 && chance(.4), t:() => '回村的路上被粉絲認出來了，一直要我簽名……', o:['簽吧', '趕快走'], def:h => hx(h, 'X') > .5 ? 0 : 1,
     r:[h => { addFame(2); adj('mood', hx(h, 'X') > .5 ? 4 : -1); adj('sta', -3); }, h => { adj('mood', hx(h, 'X') > .5 ? -2 : 1); }] },
   { id:'badday', pm:1, heart:1, c:h => !youth(h) && h.mood < 40,   // v21.50 少年：這三題少年版是 pubY、diceY、baddayY（js/youth.js）
@@ -228,7 +228,7 @@ function heroTapHit(x, y){
 function lzJoinAsk(h){   // v21.01（開發者 12/8「經紀人出去談案子，卻被問要不要陪勇者」）：你在外面就不問
   const z = S.lz; if (!z || offline || S.agOut || (S.bigQ && S.bigQ.length) /* v21.51：有大事等著談的那晚不問 */ || (typeof nightHunting === 'function' && nightHunting(h)) || S.q || (S.qEnd != null && S.t - S.qEnd < 8 && S.t >= S.qEnd) || z.k === 'boss' || z.k === 'sleep' || z.k === 'nap' || z.with || z.asked) return;
   z.asked = 1; if (S.dq && S.dq.day === dk() && S.dq.done) { if (!chance(.35)) return; } else if (!chance(.7)) return;
-  const t = LZ[z.k] ? LZ[z.k].txt(z) : '出去走走';
+  const t = z.k === 'stars' ? '池塘看星星' : LZ[z.k] ? LZ[z.k].txt(z) : '出去走走';
   ask('lzJoin', `（${h.name}要${/^在/.test(t) ? t : '去' + t}）`,   // v17.107：原本「要去家看書」不通順
     /^在家/.test(t) ? [`去找${pron(h)}`, `讓${pron(h)}自己待著`] : [`陪${pron(h)}去`, `讓${pron(h)}自己去`], {}, 1);   // v18.19：照男女；v20.99（12/8 試跑）：在家的事不說「陪他去」
 }
