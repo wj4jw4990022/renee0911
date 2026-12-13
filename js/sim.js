@@ -629,6 +629,7 @@ function relWord(n){
   if (n.gone === 'moved') return '搬走了';
   if (n.gone === 'hero') return '成了你旗下的勇者';
   if (n.gone === 'retired') return '退休了';
+  if (n.gone === 'ward') return '還小，在村子裡長大';
   if (n.gone === 'away') return '離開村子去闖蕩了';
   if (n.gone === 'left') return '跟著師父離開了';
   if (!n.alive) return '已故';
@@ -2797,8 +2798,9 @@ function makeCands(){
   if (h.child && kidAge(h.child) >= DEBUT_AGE) out.push({ kidAge:Math.floor(kidAge(h.child)), name:h.child.name, sex:h.child.sex, trait:pick([h.trait, h.trait2]), perks:h.perks.filter(p => !PERKS[p].bad).slice(0, 1), tag:`${h.name}的${h.child.sex === 'm' ? '兒子' : '女兒'}`, trust:75, kid:1,
     pro:'一開始就很信任你，接下爸媽的武器和馬' });
   S.wards = (S.wards || []).filter((w, i, A) => kidAge(w) < 35 && A.findIndex(x => x.name === w.name && x.parent === w.parent) === i);   // 過了青年就過自己的日子去了，不再來
-  S.wards.filter(w => kidAge(w) >= DEBUT_AGE).forEach(w => out.push({ kidAge:Math.floor(kidAge(w)), name:w.name, sex:w.sex, tag:`前代${w.parent}的${w.sex === 'm' ? '兒子' : '女兒'}`, trust:70, ward:w.name,
-    pro:'在村子裡長大，一開始就比較信任你' }));   // 前代退休時還太小的孩子，長大了也會來
+  S.wards.filter(w => kidAge(w) >= DEBUT_AGE).forEach(w => out.push(w.pupil ? { kidAge:Math.floor(kidAge(w)), name:w.name, sex:w.sex, tag:`前代${w.parent}的徒弟`, trust:70, ward:w.name, cls:w.cls, perks:w.perks || [], lv0:w.lv0 || 1,
+    pro:`前代${w.parent}教過他：同職業，${w.lv0 || 1} 級起跳${(w.perks || []).length ? '，帶著師父的特點' : ''}`, con:'只能是同職業' } : { kidAge:Math.floor(kidAge(w)), name:w.name, sex:w.sex, tag:`前代${w.parent}的${w.sex === 'm' ? '兒子' : '女兒'}`, trust:70, ward:w.name,
+    pro:'在村子裡長大，一開始就比較信任你' }));   // v21.49：前代還小的徒弟，16 歲也會來   // 前代退休時還太小的孩子，長大了也會來
   const T = (S.office && S.office.gym) || 0, G = (S.office && S.office.guest) || 0, good = START_PERKS.filter(p => !PERKS[p].bad), lvUp = b => Math.min(14, b + 2 * T);
   const wander = () => ({ tag:'從別村來的流浪者', trust:35 + 5 * G, lv0:lvUp(3), perks:[pick(good)], pro:`身手：在外面闖過，${lvUp(3)} 級起跳，多帶一個特點`, con:'不太信任你' });
   const pool = [wander()];
@@ -2817,6 +2819,7 @@ function nextGen(i){
   const n = S.cands[i], old = H(); n.rel = (n.tag || '').replace(/（.*）/g, ''); delete n.tag;
   if (old.child && kidAge(old.child) < DEBUT_AGE) (S.wards = S.wards || []).push({ name:old.child.name, sex:old.child.sex, born:old.child.born != null ? old.child.born : S.day, parent:old.name });   // v21.49：還太小的孩子留在村子裡長大
   if (n.ward) S.wards = (S.wards || []).filter(w => w.name !== n.ward);
+  if (n.ward) S.npcs.filter(x => x.gone === 'ward' && x.name === n.ward).forEach(x => { x.gone = 'hero'; });   // 前代的徒弟長大接班
   if (typeof pupilAfter === 'function') pupilAfter(n, old);
   if (old.supply) { old.supply = null; S.gold += 20; finAdd('shop', 20); }   // 送補給還在路上就換代：錢退回來   // v21.49：沒選上的徒弟離開村莊
   if ((n.master || n.kid) && old.horse && !n.horse) n.horse = old.horse;   // v17.102：馬傳給徒弟、孩子
