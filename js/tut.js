@@ -41,13 +41,12 @@ const TUT = [
       if (sheetT === 'menu') return [document.querySelector('[data-mb="biz"]'), '按「交際」。'];
       if (sheetT) return [null, ''];
       return [$('bMenu'), '老闆，我在外面忙，你在事務所也是閒著吧。……去公會談個案子？布告欄以外的案子，要你自己去談。']; } },
-  { n:5, when:() => !!document.querySelector('#mission.on #mBox [data-bz^="nego_"]'),
-    at:() => { const ng = document.querySelector('#mBox [data-bz^="nego_"]');
-      if (ng && ng.disabled) return [document.querySelector('#mBox .bzrv'), '別家也在搶這件。……先選怎麼對付他們，下面兩顆才按得下去。'];
-      if (!tutAsked) return [document.querySelector('#mBox .bzask'), '選一項跟客戶爭，下面的數字是談成的機會。'];
-      return [ng, '談不成也照原條件接，交情不會掉。……膽子大一點啦。']; } },
+  { n:5, when:() => !!document.querySelector('#mission.on #mBox :is([data-bz^="more_"], [data-bz^="nego_"])'),
+    at:() => { const mo = document.querySelector('#mBox [data-bz^="more_"]');
+      if (mo && mo.disabled) return [document.querySelector('#mBox .bzrv'), '別家也在搶這件。……先選怎麼對付他們，下面兩顆才按得下去。'];
+      if (!mo) return [document.querySelector('#mBox .bzmo'), '挑一樣跟客戶要。……膽子大一點啦，沒談成也照樣接。'];
+      return [mo, '案子談回來了！可以直接接；想多拿一點，就按這裡。']; } },   // v21.71：照新的兩張卡改
 ];
-let tutAsked = 0;
 // 畫面上的他（畫在畫布上，沒有按鈕可以框）：照他剛剛畫在哪，做一個假的框
 function tutHero(){ try { const h = H(); if (!h || (V.look && V.inside) || heroHidden(h) || (typeof view !== 'undefined' && heroMap(h) !== view)) return null;
     const r = cv.getBoundingClientRect(), fx = r.width / cv.width, fy = r.height / cv.height; let x, y, R = 24;
@@ -103,7 +102,7 @@ setInterval(() => { try { tutSayTick(); } catch (e) {} }, 400);
 function tutPick(){ if (typeof tutMig === 'function') tutMig();
   if (!S || !S.tut || !S.tut.on || offline || typeof DEV !== 'undefined' && DEV) return null;
   const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return null;
-  if (document.querySelector('#mission.on #mBox [data-bz^="nego_"]') && !tutHas('d', 5) && !tutHas('k', 5)) return TUT[4];   // v21.45：談回來的案子那張小卡（第 5 步就是教這張）
+  if (document.querySelector('#mission.on #mBox :is([data-bz^="more_"], [data-bz^="nego_"])') && !tutHas('d', 5) && !tutHas('k', 5)) return TUT[4];   // v21.45：談回來的案子那張小卡（第 5 步就是教這張）
   if (document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) return null;   // 有小卡、劇場、整頁畫面（你是誰、選勇者、換代）在開，先等；v20.76（開發者 12/7「經紀人還沒選完，教學擋住選經紀人的資訊」）
   if (tutCur && !tutHas('d', tutCur.n) && !tutHas('k', tutCur.n) && tutCur.when()) return tutCur;
   return TUT.find(t => !tutHas('d', t.n) && !tutHas('k', t.n) && t.when()) || null;
@@ -129,7 +128,7 @@ function tutDraw(){
     else if (cy < innerHeight * .4) { d = 'u'; x = cx - 18; y = r.bottom + 8; }
     else if (cx < ap.left + ap.width / 2) { d = 'l'; x = r.right + 8; y = cy - 18; }
     else { d = 'r'; x = r.left - 48; y = cy - 18; }
-    A.className = 'tuta ' + d; Object.assign(A.style, { left:x + 'px', top:y + 'px' }); A.hidden = !!(el && el.classList && el.classList.contains('bzask'));   // 一整排四顆（爭取項目）：光框就夠，箭頭會蓋住上面那行字
+    A.className = 'tuta ' + d; Object.assign(A.style, { left:x + 'px', top:y + 'px' }); A.hidden = !!(el && el.classList && el.classList.contains('bzmo'));   // 一整排四顆（爭取項目）：光框就夠，箭頭會蓋住上面那行字
   } else G.hidden = A.hidden = true;
   // 說話框：要按的在下半部就貼上面，不然貼下面（訊息列上面）
   const at0 = $('tcol') && tutVis($('tcol')), shS = sheetT && tutVis($('shS')), bh = B.offsetHeight || 100;
@@ -169,6 +168,6 @@ function tutDraw(){
 { const d0 = doCmd; doCmd = function(k){ const was = tutCur && tutCur.n === 2 && k === 'cheer'; d0(k); if (was) tutDone(2); }; }
 // 第 4 步：你出發了就算學會；第 5 步：按了「試著談」或「就這樣接」就算學會
 { const g0 = bizGo; bizGo = function(k, a, g){ g0(k, a, g); if (S.agOut && S.agOut.k !== 'class') tutDone(4); }; }
-{ const b0 = bizBtn; bizBtn = function(v){ const p = String(v).split('_')[0]; if (p === 'ask') tutAsked = 1; const was = (p === 'nego' || p === 'take') && tutCur && tutCur.n === 5; b0(v); if (was) { tutAsked = 0; tutDone(5); } }; }
+{ const b0 = bizBtn; bizBtn = function(v){ const p = String(v).split('_')[0]; const was = (p === 'nego' || p === 'take') && tutCur && tutCur.n === 5; b0(v); if (was) tutDone(5); }; }
 function tutToggle(){ if (!S.tut) S.tut = { on:0, d:[], k:[] }; S.tut.on = S.tut.on ? 0 : 1; if (S.tut.on) { S.tut.k = []; S.tut.v = 2; } tutCur = null; tutDraw(); }
 setInterval(() => { try { tutDraw(); } catch (e) {} }, 150);

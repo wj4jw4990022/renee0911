@@ -100,32 +100,37 @@ function bizMake(k, t){ const top = topZ(), zs = clamp(bestSafeZone() + (t ? ri(
 function askP(k, t, a){ const b = bzS(k); let p = 35 + (agLv('kou') - 2) * 6 + (b.a >= 70 ? 10 : 0) + (rankOf() >= 3 ? 5 : 0) + ((S.agDone || 0) >= 10 ? 5 : 0) - [0, 10, 25][t] + FAM_B[famLv(b.v)] + Math.min(5, (agS(), S.agAsk[a] || 0) * .5);
   if (k === 'under' || k === 'mer') p += (S.infamy || 0) >= 50 ? 5 : 0; return clamp(Math.round(p), 5, 95); }
 const bestAsk = () => { agS(); const a = Object.keys(ASK).sort((x, y) => (S.agAsk[y] || 0) - (S.agAsk[x] || 0))[0]; return (S.agAsk[a] || 0) ? a : null; };
-function fitTxt(c){ const h = H(), y = agLv('yan'), why = [];
-  let bad = 0; if (c.D) { const d = danger(ratio(h, c.D)).i; bad += d; if (d === 2) why.push(`對${h.name}來說太危險`); else if (d === 0) why.push('打得過'); }
-  if (c.inf && hx(h, 'H') > .6) { bad++; why.push(`${h.name}很誠實，做這個會很難受`); }
-  if (c.ag === 'endorse' && dw(h, 'independence')) { bad++; why.push(`${h.name}覺得代言有點丟臉`); }
-  if (c.ag === 'meet' && hx(h, 'X') < .35) { bad++; why.push(`${h.name}怕生，見面會很累`); }
-  if (/護送/.test(c.n) && (hasT(h, 'loyal') || hasT(h, 'careful'))) why.push(`${h.name}做事細心，適合護送`);
-  const w = bad >= 2 ? '不太適合' : bad ? '有點勉強' : '適合';
-  return y < 4 ? (bad ? '好像有點難吧' : '大概可以吧') : `${w}${why.length ? '：' + why.slice(0, y >= 7 ? 2 : 1).join('，') : ''}`; }
+// v21.71（草圖甲）：他自己講適不適合；眼光 4 級以上才說得出原因，7 級以上講兩個
+function fitSay(c){ const h = H(), y = agLv('yan'), bad = [], ok = [], d = c.D ? danger(ratio(h, c.D)).i : -1;
+  if (d >= 2) bad.push('這件對我來說太危險了。'); else if (d === 1) bad.push('有點硬，不過可以試試。'); else if (d === 0) ok.push(/清掉|討伐|除掉|趕走/.test(c.n) ? '這個我打得過。' : '這件我應付得來。');
+  if (c.inf && hx(h, 'H') > .6) bad.push('這種事……我做了會很難受。');
+  if (c.ag === 'endorse' && dw(h, 'independence')) bad.push('代言喔……有點丟臉。');
+  if (c.ag === 'meet' && hx(h, 'X') < .35) bad.push('跟很多人見面，我會很累。');
+  if (/護送/.test(c.n) && (hasT(h, 'loyal') || hasT(h, 'careful'))) ok.push('護送我拿手，我很細心。');
+  if (y < 4) return bad.length ? '好像有點難吧……' : '大概可以吧？';
+  return [...bad, ...(bad.length ? [] : ok)].slice(0, y >= 7 ? 2 : 1).join('') || '這件可以啊。'; }
 function eyeTxt(e){ const y = agLv('yan'), c = e.c; if (y < 5) return '';
   if (c.inf) return '這案子扯到地下，做了惡名會漲';
   if (e.rv && y >= 6) return `${e.rv}也在跟這位客戶談，要快`;
-  return `客戶很在乎${e.care || '準時'}，${e.care === '低調' ? '鬧大了會扣錢' : '做不到會扣錢'}`; }
+  return ''; }   // v21.71：「客戶在乎、做不到會扣錢」只有字沒有效果，拿掉（開發者看過草圖甲）
 // ---------- 帶回來的案子小卡（K4-2c 甲第二張、經-4 第三張） ----------
 let BZA = 'r';
-function bizCasePop(i){ const e = (S.bizBack || [])[i], h = H(); if (!e) return; const c = e.c; e.care = e.care || pick(['準時', '安全', '低調', '速度']);
-  const left = Math.max(0, e.until - S.day), B = BIZ[e.k];
-  const rows = c.po ? [['要交', `${matName(c.mat)} ×${c.cnt}（倉庫有 ${(S.mat || {})[c.mat] || 0}）`], ['報酬', `${fmt(c.price)} 金（素材的錢都歸事務所）`], ['期限', '收下後 4 個月內交']]
-    : [['天數', `約 ${c.days} 週`], ...(c.D ? [['難度', `${['簡單', '普通', '困難'][danger(ratio(h, c.D)).i]}（戰力 ${fmt(Math.round(power(h)))}／建議 ${fmt(c.D)}）`]] : []), ['報酬', `${fmt(c.reward || c.gold)} 金（事務所七成、${esc(h.name)}三成）`], [`${esc(h.name)}適不適合`, fitTxt(c)], ['客戶在乎', e.care]];
-  const eye = eyeTxt(e), asks = Object.keys(ASK);
-  const rvRow = e.rv ? `<div class="pb ns bzrv"><b>${esc(e.rv)}也在談這件</b><div class="smt"><button class="pb" data-bz="rv_a_${i}">拚交情</button><button class="pb" data-bz="rv_b_${i}">讓一點</button><button class="pb" data-bz="rv_c_${i}">讓給他們</button></div><small>拚交情：交情夠高就是你的・讓一點：報酬少一成一定拿到・讓給他們：交情不掉</small></div>` : '';
-  const why = `口才 ${agLv('kou')} 級${famLv(bzS(e.k).v) ? `　＋跟${B.n}${FAM_N[famLv(bzS(e.k).v)]}` : ''}${bestAsk() ? `　＋${ASK[bestAsk()][0]}是你拿手的` : ''}`;
-  const body = c.po ? `<div class="bzbt"><button class="pb" data-bz="po_take_${i}">先收下</button><button class="pb au" data-bz="po_give_${i}" ${((S.mat || {})[c.mat] || 0) >= c.cnt ? '' : 'disabled'}>現在交貨</button></div>`
-    : `<div class="f14 mu bzc">選一項爭取（下面是談成的機會）</div><div class="bzask">${asks.map(a => `<button class="pb${BZA === a ? ' on' : ''}" data-bz="ask_${a}_${i}"><b>${ASK[a][0]}</b><small>${askP(e.k, e.t, a)}%</small></button>`).join('')}</div>
-      <div class="f14 mu bzc">${ASK[BZA][1]}；談不成照原條件接，交情不掉<br>${why}</div><div class="bzbt"><button class="pb" data-bz="take_${i}" ${e.rv ? 'disabled' : ''}>就這樣接</button><button class="pb au" data-bz="nego_${i}" ${e.rv ? 'disabled' : ''}>試著談</button></div>`;
-  bzPop(`<div class="bzhd"><span class="pb ns bzic">${facImg(e.k, 48)}</span><div><b class="f18">${esc(c.n.replace(/^[^：]*：/, ''))}</b><small>${esc(B.n)}${c.z >= 0 && c.cell != null ? `・${CELL_N[c.z][c.cell]}` : ''}</small></div><span class="bztg"><span class="pb ns etag ${TIER_C[e.t]}">${TIER_N[e.t]}</span><b class="bzlf${left <= 1 ? ' r' : ''}">剩 ${left} 個月決定</b></span></div>
-    <div class="pb ofc mtb">${rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>${eye ? `<div class="pb ns bzeye">眼光看出：${esc(eye)}</div>` : ''}${rvRow}${body}`, '帶回來的案子'); }   // v21.26（草圖 草圖_談案子標題.png）：標題太長被切掉，「剩幾個月」改成右邊的標籤
+// v21.71（開發者 12/13「太複雜，不清晰」→ 草圖甲）：第一張只看難不難、多久、報酬；按「先多要一點好處」才換到四種條件那張
+const ASK_T = { r:'報酬多三成', s:'受傷的醫藥費客戶出', f:'做完名聲加倍', d:'期限多 2 個月' };
+function bizCasePop(i, pg){ const e = (S.bizBack || [])[i], h = H(); if (!e) return; const c = e.c, B = BIZ[e.k], left = Math.max(0, e.until - S.day);
+  if (pg && !c.po && !e.rv) { const warn = (bzS(e.k).push || 0) >= 2;
+    return bzPop(`<div class="f16 bzw">挑一樣跟客戶要。沒談成也照樣接得到${warn ? `，但已經連兩次沒談成，再一次${B.n}會有點不高興` : ''}。</div>
+      <div class="bzmo">${Object.keys(ASK_T).map(a => `<button class="pb" data-bz="nego_${a}_${i}"><b>${ASK_T[a]}</b><small>${askP(e.k, e.t, a)}% 談成</small></button>`).join('')}</div>
+      <div class="bzbt one"><button class="pb" data-bz="case_${i}">‹ 不要了，回上一頁</button></div>`, '多要一點好處'); }
+  const f = (n, v, cl = '') => `<div class="pb ns"><small>${n}</small><b class="${cl}">${v}</b></div>`, dg = c.D ? danger(ratio(h, c.D)).i : -1;
+  const facts = c.po ? f('要交', `${matName(c.mat)} ×${c.cnt}`) + f('倉庫有', `${(S.mat || {})[c.mat] || 0}`, ((S.mat || {})[c.mat] || 0) >= c.cnt ? 'cg' : 'cr') + f('報酬', `${fmt(c.price)} 金`)
+    : (c.D ? f('難不難', ['簡單', '普通', '困難'][Math.min(2, dg)], ['cg', '', 'cr'][Math.min(2, dg)]) : '') + f('要多久', `${c.days} 週`) + f('報酬', `${fmt(c.reward || c.gold)} 金`);
+  const eye = eyeTxt(e);
+  const rvRow = e.rv ? `<div class="pb ns bzrv"><b>${esc(e.rv)}也在談這件，先選怎麼辦</b><div class="smt"><button class="pb" data-bz="rv_a_${i}">拚交情</button><button class="pb" data-bz="rv_b_${i}">讓一點</button><button class="pb" data-bz="rv_c_${i}">讓給他們</button></div><small>拚交情：交情夠高就是你的・讓一點：報酬少一成一定拿到・讓給他們：交情不掉</small></div>` : '';
+  const body = c.po ? `<div class="f14 mu bzw">收下後 4 個月內交就好。</div><div class="bzbt"><button class="pb" data-bz="po_take_${i}">先收下</button><button class="pb au" data-bz="po_give_${i}" ${((S.mat || {})[c.mat] || 0) >= c.cnt ? '' : 'disabled'}>現在交貨</button></div>`
+    : `${pSay(h, fitSay(c))}${rvRow}<div class="bzbt one"><button class="pb au" data-bz="take_${i}" ${e.rv ? 'disabled' : ''}>接下這件</button><button class="pb" data-bz="more_${i}" ${e.rv ? 'disabled' : ''}>先多要一點好處 ›</button></div>`;
+  bzPop(`<div class="bzhd bzhd2">${facImg(e.k, 44)}<div><b class="f18">${esc(c.n.replace(/^[^：]*：/, ''))}</b><small>${esc(B.n)}給的${e.t ? TIER_N[e.t] : ''}案子${c.z >= 0 && c.cell != null ? `・${CELL_N[c.z][c.cell]}` : ''}</small></div></div>
+    <div class="bzf3">${facts}</div>${eye ? `<div class="pb ns bzeye">${esc(eye)}</div>` : ''}${body}`, `帶回來的案子・${left ? `${left} 個月內決定` : '這個月內決定'}`); }
 function bzPop(html, t, ic = '任務'){ openPop(html, t, ic); const ok = $('popOk'); if (ok) ok.remove(); $('mBox').querySelectorAll('[data-bz]').forEach(b => b.onclick = e => { e.stopPropagation(); bizBtn(b.dataset.bz); }); }
 function bizRival(i, w){ const e = S.bizBack[i], b = bzS(e.k); if (!e) return;
   if (w === 'a') { if (b.a >= 70 || chance(b.a / 100 + .25)) { ev('good', '搶客人', `你跟${BIZ[e.k].n}的交情夠，案子還是給你`); rvLog(`硬搶贏${e.rv}：「${e.c.n.replace(/^[^：]*：/, '')}」`); e.rv = null; } else { ev('warn', '搶客人', `「${e.c.n.replace(/^[^：]*：/, '')}」被${e.rv}拿走了`); rvLog(`「${e.c.n.replace(/^[^：]*：/, '')}」被${e.rv}搶走`); S.bizBack.splice(i, 1); closeMission(); renderAll(); return; } }
@@ -136,8 +141,8 @@ function bizTake(i, nego){ const e = S.bizBack[i]; if (!e) return; const c = e.c
   if (nego) { const a = BZA, p = askP(e.k, e.t, a) / 100; agS(); S.agAsk[a] = (S.agAsk[a] || 0) + 1;
     if (chance(p)) { agXp('kou', 25); b.push = 0;
       if (a === 'r') { if (c.reward) c.reward = Math.round(c.reward * 1.3); if (c.gold) c.gold = Math.round(c.gold * 1.3); } if (a === 's') c.safe = 1; if (a === 'f') c.fameX = 1; if (a === 'd') e.until += 2;
-      ev('good', '談條件', `談成了：${ASK[a][1]}`); }
-    else { agXp('kou', 10); b.push = (b.push || 0) + 1; if (b.push >= 3) { b.a = Math.max(0, b.a - 3); b.push = 0; ev('warn', '談條件', `連著硬爭取，${BIZ[e.k].n}有點不高興`); } else ev('warn', '談條件', '沒談成，照原本的條件接'); } }
+      ev('good', '談條件', `談成了：${ASK_T[a]}`); toast(`談成了：${ASK_T[a]}`); }
+    else { toast('沒談成，照原本的條件接'); agXp('kou', 10); b.push = (b.push || 0) + 1; if (b.push >= 3) { b.a = Math.max(0, b.a - 3); b.push = 0; ev('warn', '談條件', `連著硬爭取，${BIZ[e.k].n}有點不高興`); } else ev('warn', '談條件', '沒談成，照原本的條件接'); } }
   S.bizBack.splice(i, 1); c.until = Math.max(S.day + 1, e.until);
   if (c.intro) { const o = pick(BIZ_K.filter(k => k !== e.k && !bzLock(k))); if (o) { bzS(o).a = clamp(bzS(o).a + 8, 0, 100); ev('good', '人脈', `透過介紹，跟${BIZ[o].n}的交情變好了`); } }
   if (e.t === 2 && (e.k === 'mer' || e.k === 'noble') && !S.ugKnow && chance(.3)) { S.ugKnow = 1; ev('warn', '門路', `${BIZ[e.k].n}的客人私下跟你說：「有些事，可以找酒館後面的人。」`); }
@@ -159,9 +164,9 @@ function bizBtn(v){ const p = v.split('_');
   if (p[0] === 'gift') { BZSEL.g = BZSEL.g ? 0 : 1; renderSheet(); return; }
   if (p[0] === 'go') { bizGo(BZSEL.k, BZSEL.a, BZSEL.g); return; }
   if (p[0] === 'case') { bizCasePop(+p[1]); return; }
-  if (p[0] === 'ask') { BZA = p[1]; bizCasePop(+p[2]); return; }
+  if (p[0] === 'more') { bizCasePop(+p[1], 1); return; }
   if (p[0] === 'take') { bizTake(+p[1], false); return; }
-  if (p[0] === 'nego') { bizTake(+p[1], true); return; }
+  if (p[0] === 'nego') { BZA = p[1]; bizTake(+p[2], true); return; }
   if (p[0] === 'rv') { bizRival(+p[2], p[1]); return; }
   if (p[0] === 'po') { if (p[1] === 'take') poTake(+p[2], false); else if (p[1] === 'give') poTake(+p[2], true); else if (p[1] === 'g') poGive(+p[2]); else poPop(); return; }
   if (p[0] === 'cls') { classPop(p[1]); return; }
