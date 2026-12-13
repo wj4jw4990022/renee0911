@@ -42,7 +42,7 @@ function bqAuto(q, log){
 // 傍晚的小事晚一點才回（或他自己決定）：休閒已經開始了，就把今晚要做的換成剛說好的那件
 function bqLzSwap(q){ try { const h = H(), z = S.lz, w = h && h.lzWant;
   if (!w || w.day !== dk() || !z || z.day !== dk() || z.done || z.with || z.k === 'boss' || hourOf() < 12) return;
-  const f = typeof lzForce === 'function' ? lzForce(h) : null; if (!f) return; z.k = f.k; z.id = f.id; z.nm = f.nm; z.talk = 0;
+  const f = typeof lzForce === 'function' ? lzForce(h) : null; if (!f) return; z.k = f.k; z.id = f.id; z.nm = f.nm; z.hs = f.hs; z.vs = f.vs; z.talk = 0;
   if (z.dm) { if (z.k === 'sleep') z.k = 'nap'; if (z.k === 'drink') z.k = 'walk'; }   // 晚上要上工：不喝酒、累了補眠（跟 map.js lzTick 同一套）
   if (z.k === 'sleep' || z.k === 'nap') z.done = 1; } catch (e) { console.error(e); } }
 

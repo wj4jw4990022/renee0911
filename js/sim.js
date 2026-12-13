@@ -1007,7 +1007,7 @@ function qPickCell(P, lo, hi, used){ const L = openCells().map(([z, c]) => [z, c
 function layerOffer(z, c, id, tier, rk){ const nmUsed = S.offers.map(x => x.n), L = Q_LAYER[z][c], fr = L.filter(x => !nmUsed.includes(x)), nm = pick(fr.length ? fr : L), days = z === 0 ? ri(1, 2) : z === 1 ? ri(1, 3) : ri(2, 4), D = cellD(z, c) * rand(.92, 1.08);
   return { id, z, cell:c, n:nm, D:Math.max(1, Math.round(D)), days, reward:Math.round(layerGold(z, c) * days * 2 * rk), tier }; }
 function refreshOffers(){
-  const h = H(); S.offers = (S.offers || []).filter(o => o.biz && o.until > S.day); S.offerDay = S.day;   // v19.9：跑業務帶回、還沒排的留著
+  const h = H(); S.offers = (S.offers || []).filter(o => (o.biz || o.vg) && o.until > S.day); S.offerDay = S.day;   // v19.9：跑業務帶回、還沒排的留著
   const zs = [bestSafeZone(), Math.min(topZ(), bestSafeZone() + 1), Math.min(topZ(), bestSafeZone() + ri(0, 2))];
   const NAMES = Q_NAMES;
   // 很困難的委託（每區都可能出現）：建議戰力約 2 倍、怪也比較強，報酬約 2.6 倍
@@ -1318,7 +1318,7 @@ function heroPlan(){
   const p = ({ etf:.35, cert:.35, shop:.35, seiko:.1, health:.1 }[h.goal] ?? .2) + (h.wallet < 60 ? .25 : 0) + (hx(h, 'C') - .5) * .2 + (pol === 'free' ? .2 : pol === 'mine' ? -.15 : 0);   // v19.8（F3）：積極度看想要的人生；錢包快見底誰都變積極
   if (!chance(clamp(p, .03, .8))) return;
   let best = null, bs = .35;
-  [...S.offers.map(o => [o, false]), ...S.agTasks.map(o => [o, true])].forEach(([o, ag]) => { if (o.biz) return; if (o.post && !(h.postZ === o.post && S.day - (h.postD ?? -9) <= 1)) return;   // v19.18：據點板的委託，住在那個據點才看得到 if (o.D && ratio(h, o.D) * (h.overconf || 1) < .6) return;   // 明顯打不贏的不會挑
+  [...S.offers.map(o => [o, false]), ...S.agTasks.map(o => [o, true])].forEach(([o, ag]) => { if (o.biz || o.vg) return; if (o.post && !(h.postZ === o.post && S.day - (h.postD ?? -9) <= 1)) return;   // v19.18：據點板的委託，住在那個據點才看得到 if (o.D && ratio(h, o.D) * (h.overconf || 1) < .6) return;   // 明顯打不贏的不會挑
     if (offline && (o.exam || (o.D && danger(ratio(h, o.D)).i > 0))) return;   // 離線只挑安全的（跟每天去哪一樣），升格考核留給你
     const v = scoreTask(h, o, ag) + (o.post ? .12 : 0); if (v > bs) { bs = v; best = [o, ag]; } });
   if (!best) return;

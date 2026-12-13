@@ -225,7 +225,7 @@ function bizTick(){ if (!S || !H()) return;
   if (S.agOut && bzNow() >= S.agOut.back) bizReturn();
   if (S.bzDay === S.day) return; S.bzDay = S.day; const h = H();
   S.bizBack = (S.bizBack || []).filter(e => { if (S.day < e.until) return true; ev('warn', '跑業務', `「${e.c.n.replace(/^[^：]*：/, '')}」沒決定，客戶找別人了（交情不掉）`); return false; });
-  S.offers = (S.offers || []).filter(o => !o.biz || !o.until || S.day < o.until); S.agTasks = (S.agTasks || []).filter(o => !o.biz || !o.until || S.day < o.until);
+  S.offers = (S.offers || []).filter(o => !(o.biz || o.vg) || !o.until || S.day < o.until); S.agTasks = (S.agTasks || []).filter(o => !o.biz || !o.until || S.day < o.until);
   S.po = (S.po || []).filter(c => { if (S.day < c.until) return true; bzS('mer').a = Math.max(0, bzS('mer').a - 3); ev('warn', '採購單', `${matName(c.mat)}的採購單過期了，商會有點失望`); return false; });
   BIZ_K.forEach(k => { const b = bzS(k), B = BIZ[k];
     if (b.v && S.day - b.last > 12 && S.day % 6 === 0) b.v = Math.max(0, b.v - 1);   // 很久沒去會慢慢生疏
