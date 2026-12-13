@@ -406,7 +406,7 @@ const lvSq = (n, cur) => `<span class="lvsq">${Array.from({ length:n }, (_, i) =
 function shopView(h){
   const sm = npc('chen'), smOk = sm && sm.alive, nw = h.wpn + 1, na = h.arm + 1, qw = nw < 4 ? quote(WPN.price[nw], 'agent') : null, qa = na < 4 ? quote(ARM.price[na], 'agent') : null;
   const q0 = qw || qa, base = qw ? WPN.price[nw] : qa ? ARM.price[na] : 0;
-  const line = smOk ? '強化照定價，素材記得帶來。' : '老陳不在了……', why = '強化照定價（要素材），沒有折扣';   // v18.56（12/2 開發者「不折扣了」）：原本照舊武器價錢算交情折扣，已經沒用
+  const line = smOk ? '強化照定價，素材記得帶來。' : byeNm('老陳不在了……'), why = '強化照定價（要素材），沒有折扣';   // v18.56（12/2 開發者「不折扣了」）：原本照舊武器價錢算交情折扣，已經沒用
   let out = `<div class="pb smith"${TIPA('鐵匠', smOk ? '鐵匠' + sm.name : '鐵匠鋪', why || '沒有東西可以升級了')}>${smOk ? `<span class="sav">${pimg(sm)}</span>` : ''}${IC('鐵匠', 2)}<span>「${esc(line)}」</span></div>`;
   const AIC = ['布衣', '皮甲'];
   const up = (kind, cur) => { const T0 = kind === 'w' ? WPN : ARM, nm = i => T0.n[i] + (kind === 'w' ? WNAME[h.cls] : '');
@@ -769,6 +769,7 @@ function evFig(c, h, e){ if (!c || !h) return; const g = c.getContext('2d'); g.i
   g.drawImage(kenCanvas(h, 'idle', 0, e), KEN_OX, KEN_OY + 1, 16, 16, 2, 30, 48, 48);
   const nm = e !== 'normal' && EMO_OF[e]; if (nm) { const s = emoStrip(nm); if (s) { const i = s.e.n > 1 ? ART_STILL(s) : 0; g.drawImage(s.cv, i * s.e.w, 0, s.e.w, s.e.h, 90 - s.e.w * 2, 0, s.e.w * 2, s.e.h * 2); } } }
 function evPage(){
+  if (BYS || $('evp').classList.contains('bylt')) return;   // v21.56：道別、信、墓園演到一半，先等
   { const q0 = S.q; if (q0 && evShown !== q0 && typeof bigAsk === 'function' && !$('end').classList.contains('on') && !$('dying').classList.contains('on') && !$('mission').classList.contains('on') && bigAsk(q0)) { evShown = q0; return; } }   // v19.15：對得到大事台詞的問答，改成劇場演
   const q = S.q; if (!q || !BIG_Q.has(q.key) || evShown === q || offline || $('end').classList.contains('on') || $('dying').classList.contains('on')) return;
   evShown = q; const h = H(), sys0 = q.text.startsWith('（'), [tt, bg0] = EVT[q.key] || ['大事', '#22283a'], bg = bg0;
@@ -1176,7 +1177,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 v21.55</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 v21.56</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕

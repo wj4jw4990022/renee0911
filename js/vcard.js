@@ -54,8 +54,8 @@ function vcHomes(){
   L.forEach(n => { const m = n.wed && n.mate && L.find(x => x.id === n.mate); if (m && m.hs !== n.hs && n.id < m.id) { if (sh.includes(m)) n.hs = m.hs; else m.hs = n.hs; } }); }
 // 退休的熟面孔（交情 25 以上、最近的兩位）：id 尾巴是退休的月份，年紀照著加上去
 function vcRet(){ const N = VSLOTS.filter(b => b.k === 'house').length, sh = vcShops(), free = [...Array(N).keys()].filter(i => !sh[i]); if (!free.length) return [];
-  return S.npcs.filter(n => n.gone === 'retired' && !n.dark && !['rival', 'rival2'].includes(n.role) && n.aff >= 25).map(n => { const d = +String(n.id).split('_').pop() || S.day; return { n, d, age:n.age + (S.day - d) * LIFE_K / 12 }; })
-    .filter(x => x.age < 85).sort((a, b) => b.d - a.d).slice(0, 2).map(x => ({ ...x.n, age:x.age, hs:free.includes(x.n.hs) ? x.n.hs : free[x.d % free.length], ret:1 })); }
+  return S.npcs.filter(n => n.gone === 'retired' && !n.alive && !n.dark && !['rival', 'rival2'].includes(n.role) && n.aff >= 25).map(n => { const d = +String(n.id).split('_').pop() || S.day; return { n, d, age:n.age + (S.day - d) * LIFE_K / 12 }; })
+    .filter(x => x.age < 85).sort((a, b) => b.d - a.d).slice(0, 2).map(x => ({ ...x.n, age:x.age, hs:free.includes(x.n.hs) ? x.n.hs : free[x.d % free.length], ret:1, role:'ret', seed:x.n.seed ?? x.n.id, title:/^退休/.test(x.n.title || '') ? x.n.title : `退休的${x.n.title}` })); }
 function vcKids(i){ return S.npcs.filter(a => a.alive && a.hs === i && a.kids && a.kidsAt != null && !a.kidGrown && (!a.mate || a.id < a.mate)).map(a => { const age = (S.day - a.kidsAt) * LIFE_K / 12, kb = a.kidBack;
   return { seed:'kid' + a.id, id:'kid' + a.id, name:kb ? kb.name : '小孩', sex:kb ? kb.sex : 'm', age, _cloth:'#f7c94a', title:`${a.name}的小孩`, kid:1 }; }); }
 
@@ -72,14 +72,14 @@ function vcWeek(){
   G.inn = G.inn.filter(g => g.until > dk()); const want = tour ? 4 : ri(2, 4);
   while (G.inn.length < want) G.inn.push({ ...mk(tour && chance(.7) ? 'f' : pick(['f', 'm', 'm', 't', 't'])), until:dk() + ri(1, 3) });
   G.pz = [mk(S.fame > 60 && chance(.5) ? 'fan' : pick(['kid', 'old']))]; if (chance(.5)) G.pz.push(mk(G.pz[0].k === 'kid' ? 'old' : 'kid'));
-  if (S.day >= 3 && chance(.4)) vcEvent(G); }
+  const sit = (S.byeT || []).some(T => T.id === 'sit'); if (S.day >= 3 && chance(sit ? .7 : .4)) vcEvent(G); }
 function vcEvent(G){ const h = H(), C = [], g = k => G.inn.findIndex(x => x.k === k);
   if (g('f') >= 0) C.push({ at:'inn', k:'spar', who:g('f'), p:rand(.8, 1.2) });
   if (g('m') >= 0) { const mz = Math.min(6, Math.max(0, topZ()) + 1), it = pick(['mat', 's2', 'key']); C.push({ at:'inn', k:'sell', who:g('m'), it, mz, p:it === 'mat' ? Math.round(matPrice(matKey(mz, 1)) * 7.5) : it === 's2' ? 900 : 400 }); }
   if (g('t') >= 0) C.push({ at:'inn', k:'job', who:g('t') });
   const rp = npc('reporter'); if (rp && rp.alive && !((rp.sick || 0) > dk()) && S.fame > 30) C.push({ at:'stage', k:'news', who:'reporter' });
   const f = G.pz.findIndex(x => x.k === 'fan'); if (f >= 0) C.push({ at:'stage', k:'sign', who:f });
-  const R = vcRet(); if (R.length) { const r = pick(R); C.push({ at:'house', i:r.hs, k:'sit', who:r.id }); }
+  const R = vcRet(); if (R.length) { const w = R.find(x => (S.byeT || []).some(T => T.id === 'sit' && T.rid === x.id)), r = w || pick(R), e = { at:'house', i:r.hs, k:'sit', who:r.id }; if (w && chance(.7)) { G.ev = e; return; } C.push(e); }
   const sh = vcShops(), F = S.npcs.filter(n => vcLives(n) && n.aff >= 40 && n.role !== 'fan' && n.role !== 'elder' && !VC_TAV.includes(n.id) && !sh.includes(n) && !sh[n.hs] && !((n.sick || 0) > dk())); if (F.length) { const n = pick(F); C.push({ at:'house', i:n.hs, k:'eat', who:n.id }); }
   if (C.length) G.ev = pick(C); }
 // 現在找得到他、做得了才亮：人真的在那裡的時段；要勇者一起的，勇者要在村子裡
@@ -87,7 +87,7 @@ function vcOn(){ const G = S && S.vg, e = G && G.ev, hr = hourOf(); if (offline 
   if (e.at === 'inn') return hr >= 8 && hr < 22 && G.inn[e.who] && (e.k !== 'spar' || (vcTonight() && H().sta >= 20)) ? e : null;
   if (e.k === 'news') return vcNear().some(n => n.id === 'reporter') ? e : null;
   if (e.k === 'sign') return vcPz().length ? e : null;
-  if (e.k === 'sit') { const r = vcRet().find(n => n.id === e.who); if (!r) return null; e.i = r.hs; return hr >= 8 && hr < 21 ? e : null; }
+  if (e.k === 'sit') { const r = vcRet().find(n => n.id === e.who); if (!r) return null; e.i = r.hs; return hr >= 8 && hr < 21 && !VC_OUT.has(r.id) ? e : null; }
   const n = npc(e.who); if (!n || !n.alive || vcShops()[n.hs]) return null; e.i = n.hs; return hr >= 17.5 && !VC_OUT.has(n.id) && !((n.sick || 0) > dk()) && vcTonight() ? e : null; }
 
 // ---------- 廣場：地圖上真的站在那裡的人 ----------
@@ -145,7 +145,7 @@ function vcDo(e, i, p){ const h = H(), last = VC_EV[e.k].o(e).length - 1; if (i 
   if (e.k === 'job') { const z = Math.max(0, Math.min(topZ(), bestSafeZone())), o = layerOffer(z, 0, dk() * 100 + 77, 'safe', 1.2 + rkx() * .25); o.vg = 1; o.until = S.day + 4; S.offers.push(o); $('dQuest').classList.add('on'); vcEv('good', '委託', `旅館的${p.name}拜託了一件委託：「${o.n}」，放在任務的委託裡`); return `太好了！「${o.n}」就拜託你們了。`; }
   if (e.k === 'news') { addFame(i ? 5 : 4); affAdd('reporter', 3); if (i) adj('mood', 2); vcEv('good', '採訪', `${p.name}在《勇者週報》寫了一小段${h.name}平常的樣子`); return i ? '哈哈哈！這個好，我要放標題！' : '嗯嗯，很努力……寫下來了。'; }
   if (e.k === 'sign') { addFame(3); adj('mood', 2); vcEv('good', '粉絲', `你給了粉絲${p.name}一張${h.name}的簽名`); return '真的嗎！我要貼在床頭！……不對，貼天花板！'; }
-  if (e.k === 'sit') { repAdd(1, `陪退休的${p.name}坐了一會`); return pickS(VC_SIT); }
+  if (e.k === 'sit') { repAdd(1, `陪退休的${p.name}坐了一會`); byeSat(e.who); return pickS(VC_SIT); }
   vcGo({ k:'eat', id:e.who, nm:p.name, hs:e.i }); S.vg.go = { t:`${p.name}家吃飯` }; return vcFill('太好了！我多擺一副碗筷，等{h}來。'); }
 // 列出現在的人：[{ p 長相, t 身分, w 在做什麼, say() }]
 function vcList(at, i){ const hr = hourOf(), G = S.vg || { inn:[], pz:[] }, zz = vcSleepT();
@@ -156,11 +156,11 @@ function vcList(at, i){ const hr = hourOf(), G = S.vg || { inn:[], pz:[] }, zz =
     return { t:'旅館', s:ph === 'n' || ph === 'e' ? `今晚住 ${N + (me ? 1 : 0)} 位` : `住了 ${N + (me ? 1 : 0)} 位`, L, more:zz ? (mz || !me ? '大家都睡了' : '其他人都睡了') : [r ? { n:`另外 ${r} 位已經睡了`, m:`另外 ${r} 位還在賴床`, d:`另外 ${r} 位出門逛了`, e:`另外 ${r} 位還沒回來` }[ph] : '', mz ? `${h.name}在房間睡著了` : ''].filter(Boolean).join('，'), pic:() => vcInnPic(L.map(x => x.p), zz ? 2 : ph === 'n' || ph === 'm' ? r : 0) }; }
   if (at === 'stage') { const A = vcNear().map(n => ({ id:n.id, p:n, t:n.title || '村民', w:n.role === 'reporter' ? '在找今天的新聞' : pickS(['路過，停下來看噴水池', '在跟路人聊天']), say:() => ntTap(n) })), Z = vcPz(), B = Z.map((g, ix) => ({ ix, g, p:vcP(g), t:VC_P[g.k].t, w:VC_P[g.k].w[g.a % 2], say:() => vcFill(pickS(VC_P[g.k].s)) })), kid = Z.find(g => g.k === 'kid'), ma = h.act === 'mission' && plazaMode(h), me = vcHeroAt() ? [{ ...hn, w:ma || ['side', 'strike'].includes(h.act) ? ({ endorse:'在代言', variety:'在上節目', meet:'在跟粉絲見面', charity:'在義賣', side:'在擺攤', strike:'在抗議' })[ma || h.act] || '在忙' : lzTxt(h) || '路過廣場' }] : [];
     return { t:'廣場', s:vcBoard(), L:me.concat(A, B), more:ma ? '旁邊圍了好多人' : me.length + A.length + B.length ? '' : hr >= 19 || hr < 7 ? '晚上沒什麼人，只有噴水池的聲音' : vcWet() ? '天氣不好，大家都躲起來了' : '現在沒有人', pic:() => vcPlazaPic(me.concat(A, B).map(x => x.p), kid && vcKidP(kid)) }; }
-  const all = S.npcs.filter(n => vcLives(n) && n.hs === i), sick = n => (n.sick || 0) > dk(), home = all.filter(n => sick(n) || (!VC_OUT.has(n.id) && (hr < 7 || hr >= 17.4 && vcHost(n) || hr >= 19))), ret = vcRet().filter(n => n.hs === i), kA = vcKids(i), kids = home.length || ret.length ? kA : [], eat = S.lz && S.lz.k === 'eat' && S.lz.hs === i && V.inside === 'house' && lzOn(h);
+  const all = S.npcs.filter(n => vcLives(n) && n.hs === i), sick = n => (n.sick || 0) > dk(), home = all.filter(n => sick(n) || (!VC_OUT.has(n.id) && (hr < 7 || hr >= 17.4 && vcHost(n) || hr >= 19))), ret = vcRet().filter(n => n.hs === i && !VC_OUT.has(n.id)), rOut = vcRet().filter(n => n.hs === i && VC_OUT.has(n.id)).length, kA = vcKids(i), kids = home.length || ret.length ? kA : [], eat = S.lz && S.lz.k === 'eat' && S.lz.hs === i && V.inside === 'house' && lzOn(h);
   const ev0 = hr >= 17.4 && hr < 20, A = (eat ? [{ ...hn, w:'在吃飯，碗已經空了' }] : []).concat(ret.map(n => ({ id:n.id, p:n, t:/^退休/.test(n.title) ? n.title : `退休的${n.title}`, w:ev0 ? '在等開飯' : hr < 12 ? '在喝茶看窗外' : '在嫌新來的手腳慢', say:() => pickS(VC_RET) })))
     .concat(home.map((n, k) => ({ id:n.id, p:n, t:n.title || '村民', w:sick(n) ? '生病了，在床上休息' : ev0 ? ['在煮晚餐', '在擺碗筷', '在偷吃一口'][k % 3] : hr < 9 ? '在準備出門' : ['在看報紙', '在補襪子', '在泡腳'][k % 3], say:() => sick(n) ? '咳……我沒事，躺一下就好。' : ntTap(n) })))
     .concat(kids.map(k => ({ id:k.id, p:k, t:k.title, w:k.age < 3 ? '在睡覺，睡得很香' : ev0 ? '在等吃飯' : '在地上畫畫', say:() => k.age < 3 ? '（睡著了，別吵醒他）' : pickS(['你家勇者是不是真的會噴火？', '我在畫你。你的頭畫太大了。']) })));
-  const P = [...ret, ...all], own = P.length && all.every(n => n === all[0] || (n.wed && all.some(m => m.id === n.mate)) || (vcPar(n) && all.includes(vcPar(n)))) && !(ret.length && all.length), out = all.length - home.length + kA.length - kids.length;
+  const P = [...ret, ...all].concat(rOut ? vcRet().filter(n => n.hs === i && VC_OUT.has(n.id)) : []), own = P.length && all.every(n => n === all[0] || (n.wed && all.some(m => m.id === n.mate)) || (vcPar(n) && all.includes(vcPar(n)))) && !(ret.length && all.length), out = rOut + all.length - home.length + kA.length - kids.length;
   return { t:own ? `${P[0].name}的家` : P.length ? '合住的房子' : '民宅', s:!P.length ? '還沒有人住' : zz ? out ? '燈關了' : '大家都睡了' : `現在 ${A.length} 個人在`, L:zz ? [] : A, more:zz ? (P.length ? out ? `裡面的人睡了，還有 ${out} 位沒回來` : '燈關了，小聲一點' : '') : out > 0 ? `另外 ${out} 位出門了` : P.length ? '' : '門口貼著「出租」', pic:() => vcHousePic(A.filter(x => !sick(x.p) && !(x.p.kid && x.p.age < 3)).map(x => x.p), zz || !P.length) }; }
 // 公告板：下一場在廣場辦的活動
 function vcBoard(){ const h = H(), T = { endorse:'代言', variety:'上節目', meet:'粉絲見面會', charity:'慈善義賣' }; if (h.mission && T[h.mission.ag]) return `今天：${T[h.mission.ag]}`; const q = S.queue.find(o => T[o.ag]); if (q) return `接下來：${T[q.ag]}`;

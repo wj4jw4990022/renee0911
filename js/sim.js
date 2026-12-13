@@ -164,7 +164,7 @@ function locName(h){ try { if (!h) return ''; try { if (DR) return '事務所'; 
   return '村子'; } catch (e) { return ''; } }
 function addMsg(kind, text, tag){
   if (tag) { S.stat = S.stat || {}; S.stat[tag] = (S.stat[tag] || 0) + 1; if (/^自己|^自費/.test(tag) && tag !== '自己安排' && S.hero) { const hb = S.hero.buys = S.hero.buys || []; hb.push({ d:S.day, t:text, k:tag }); if (hb.length > 30) hb.shift(); } }
-  const M = { k:kind, t:text, g:tag || '', d:S.day, hr:Math.round(hourOf() * 6) / 6 }; if (kind === 'hero' || kind === 'me') M.loc = locName(H()); if (kind === 'hero' && S.hero) { M.who = S.hero.name; M.gen = S.gen || 1; }   /* v21.26：換代以後，前一代說過的話還是掛他的名字 */ try { if (DR && DR.id) M.bg = DR.id; } catch (e) {}   // v19.36（定案草圖 07-03）：對話記地點；大事裡的話收成一張卡
+  text = byeNm(text);   /* v21.56：換人接手後，台詞裡寫死的名字換成現在的人（js/bye.js） */ const M = { k:kind, t:text, g:tag || '', d:S.day, hr:Math.round(hourOf() * 6) / 6 }; if (kind === 'hero' || kind === 'me') M.loc = locName(H()); if (kind === 'hero' && S.hero) { M.who = S.hero.name; M.gen = S.gen || 1; }   /* v21.26：換代以後，前一代說過的話還是掛他的名字 */ try { if (DR && DR.id) M.bg = DR.id; } catch (e) {}   // v19.36（定案草圖 07-03）：對話記地點；大事裡的話收成一張卡
   S.msgs.push(M);
   if (S.msgs.length > 80) S.msgs.splice(0, S.msgs.length - 80);
   if (!offline) renderFeed(true);
@@ -172,7 +172,7 @@ function addMsg(kind, text, tag){
 let SAYQ = null;   // v17.9：結算時先收起來，晚上才說
 let TALKN = 0;   // v20.85（開發者 12/8「自言自語依建議拿掉」）：在對話裡（回答問題、你找他、大事）說的話才寫進訊息列；其他自言自語只冒泡泡
 const talkNow = () => { if (TALKN > 0) return true; try { return !!(DR && DR.id); } catch (e) { return false; } };
-const say = text => { text = typeof heroSay === 'function' ? heroSay(text) : text; keepSay(text);   // v20.91：照他的說話風格換說法（js/voice_hero2.js）
+const say = text => { text = byeNm(typeof heroSay === 'function' ? heroSay(text) : text); keepSay(text);   // v20.91：照他的說話風格換說法（js/voice_hero2.js）
   if (SAYQ) { SAYQ.push(text); return; } if (S) { S.recentL = S.recentL || []; S.recentL.push(text); if (S.recentL.length > 90) S.recentL.shift(); } if (talkNow()) addMsg('hero', text); bubble(text); };   // v17.110：長句在泡泡裡換兩行（map.js drawBubble）
 const sys = text => addMsg('sys', text);
 // v21.51（開發者 12/13 說「修」）：旁白裡玩家要看得到的那幾句（問的那件事、他自己決定了什麼），下面訊息列和「對話」都寫；其他旁白照舊不顯示
@@ -200,7 +200,7 @@ function qNext(){ if (S.q || !S.qq || !S.qq.length) return false; const bed = H(
 setInterval(() => { try { if (S && !offline && !S.q && S.qq && S.qq.length && !(typeof DR !== 'undefined' && DR) && qNext()) { renderReplies(); renderAll(); } } catch (e) {} }, 2000);
 // 問答：一次只有一題，其它排隊；過期不回也算一種回答（傳 -1）
 function ask(key, text, opts, data, days = 2){
-  const q = { key, text, opts, data:data || {}, until:S.day + days };
+  const q = { key, text:key === 'story' || key === 'hid' ? text : byeNm(text), opts, data:data || {}, until:S.day + days };
   if (Q_AUTO.includes(key)) { meetAsk(q); return; }   // v20.85（開發者 12/8「直接問勇者的，由勇者自己決定回答」）：記者採訪、新人下戰帖，他照個性自己答
   if (S.q || qAway(q)) { S.qq.push(q); return; }
   if (qSkip(q)) return;
@@ -696,8 +696,9 @@ function rescued(n, self){
 const FUNERAL_GAP = 6, funeralOk = () => !elderIll() && S.day - (S.fnAt ?? Math.max(-99, ...(S.npcs || []).map(n => n.alive ? -99 : n.diedAt ?? -99))) >= FUNERAL_GAP;   // 前代病重、等著見最後一面的時候也先不辦別的；舊存檔沒有 fnAt，看村民身上記的
 function npcDies(n, why){
   if (!n || !n.alive) return; const h = H(), bad = /遇害|喪命|救|流行病/.test(why);   // bad＝不是老了病了走的
-  S.fnAt = S.day;
+  S.fnAt = S.day; if (S.byeV && S.byeV.id === n.id) S.byeV = null;
   n.alive = false; n.diedAt = S.day; const close = n.aff / 100 + (n.id === h.partner ? .8 : 0); if (n.aff >= 50) { lifeShift(h, 'proud'); lifeShift(h, 'loss', n.name); if (typeof bigQueue === 'function') bigQueue(23, { force:1, v:{ 人:n.name } }); }
+  if (n.aff >= 50 && n.id !== h.partner && !offline && typeof byeLetter === 'function') byeLetter(n.id);   // v21.56：可以帶他去墓園
   // v21.54：看交情難過——要好的（50 以上、另一半）照舊很難過；認識的（25～49）難過一陣子；不熟的只難過一下，也不寫進他的一生
   const tier = n.aff >= 50 || n.id === h.partner ? 2 : n.aff >= 25 || /救|掩護/.test(why) ? 1 : 0;   // 為了他、或你們沒救到的，不熟也一樣難過
   if (tier) { ev('bad', '噩耗', `${n.title}${n.name}${why}`); logLife(`${n.name}${why}`); } else news('warn', `${n.title}${n.name}${why}`, true);
@@ -1621,13 +1622,13 @@ const SUCC = {
   rival:{ t:'金獅事務所的勇者', n:[['雷恩', 'm'], ['凱爾', 'm'], ['亞斯', 'm'], ['蒂娜', 'f']], ret:60, age:[18, 21], pw:0 },   // v21.49：人生時鐘，對手的勇者也做八年左右（原本 42）
   rival2:{ t:'銀月經紀社的勇者', n:[['小夜', 'f'], ['露娜', 'f'], ['希兒', 'f'], ['阿翔', 'm']], ret:60, age:[18, 21], pw:.35 },
 };
-function succeed(n, why){
+function succeed(n, why, aff0){   // v21.56：aff0＝跟舊的人的交情，40 以上帶三成過去
   const c = SUCC[n.id], used = S.npcs.map(x => x.name);
-  S.npcs.push({ ...n, id:n.id + '_' + S.day, mate:null, gone:n.alive ? 'retired' : n.gone, alive:false });   // 原本的人留在名單上
+  const oid = n.id + '_' + S.day; S.npcs.push({ ...n, id:oid, seed:n.seed ?? n.id, mate:null, dieAt:n.alive && BYE_RET[n.id] ? S.day + ri(10, 20) : undefined, gone:n.alive ? 'retired' : n.gone, alive:false });   // 原本的人留在名單上
   S.npcs.forEach(x => { if (x.mate === n.id) x.mate = null; });
   const q = c.n.filter(x => !used.includes(x[0])), [nm, sx] = q.length ? pick(q) : pick(c.n);
   Object.keys(n).forEach(k => { if (k !== 'id') delete n[k]; });
-  Object.assign(n, mkNpc({ title:c.t, name:nm, sex:sx, role:n.id === 'tao' ? 'tavern' : n.id === 'chen' ? 'smith' : n.id, age:ri(c.age[0], c.age[1]), pw:c.pw }, n.id === 'rival' ? 0 : ri(5, 15)));
+  Object.assign(n, mkNpc({ title:c.t, name:nm, sex:sx, role:n.id === 'tao' ? 'tavern' : n.id === 'chen' ? 'smith' : n.id, age:ri(c.age[0], c.age[1]), pw:c.pw }, n.id === 'rival' ? 0 : aff0 >= 40 ? Math.round(aff0 * .3) + ri(3, 8) : ri(5, 15))); if (aff0 != null) n.byeOld = oid;
   news('', `${why}，現在由${nm}接手`, true);
 }
 const SHOPS = ['甜點店', '雜貨鋪', '藥草茶館', '麵攤', '二手武器行', '小旅社'];
@@ -1636,7 +1637,7 @@ const thp = n => '他';   // v18.19：統一用「他」
 const yr = () => S.yr || (S.yr = { f0:S.fame, r0:S.rivals.map(r => r.fame), mis:0, ag:0, show:0, hurt:0, mood:0, burn:0, n:0, sc:0, tour:-1 });
 // v21.47（開發者 12/12「之前的天，是現在的週」）：村民生病、受傷的長度照週算，每週看一次好了沒
 function sickWk(){ (S.npcs || []).forEach(n => { if (!n.alive || !n.sick || dk() < n.sick) return; n.sick = 0;
-  if (n.age >= 60 && n.role !== 'elder' && !n.cured && funeralOk() && chance(.12) && !offline) npcDies(n, '病逝了'); else if (n.aff >= 35) news('good', `${n.name}的病好了`);
+  if (n.age >= 60 && n.role !== 'elder' && !BYE_RET[n.id] && !n.cured && funeralOk() && chance(.12) && !offline) npcDies(n, '病逝了'); else if (n.aff >= 35) news('good', `${n.name}的病好了`);
   n.cured = 0; }); }
 const elderIll = () => (S.npcs || []).some(n => n.role === 'elder' && n.alive && n.ill);   // 前代正病重（最後一面）：別人先不走
 function npcLifeTick(){
@@ -1646,13 +1647,13 @@ function npcLifeTick(){
   al.forEach(n => {
     if (n.id === 'fan' && n.age >= 16 && !n.grown) { n.grown = 1; n.title = '見習冒險者'; n.pw = .15; news('good', `${n.name}長大了，說要跟${h.name}一樣當冒險者`, true); }
     if (n.id === 'fan' && n.age >= 20 && n.pw < .3) n.pw = .3;
-    if (n.id === 'chen' && n.age >= 65 && !n.retd) { n.retd = 1; n.title = '退休的老鐵匠'; news('', `${n.name}說手會抖了，鋪子交給徒弟顧，自己每天還是來店裡碎念`, true); }
     if (n.role === 'elder') n.pw = clamp(.5 - (n.age - 40) * .012, .12, .5);
   });
   // 世代交替
   Object.keys(SUCC).forEach(id => { const n = npc(id); if (!n) return;
     if (!n.alive && !n.gone && S.day - (n.diedAt ?? S.day) >= 6) succeed(n, `${SUCC[id].t}的位子空了好一陣子`);
-    else if (n.alive && n.age >= SUCC[id].ret && n.id !== h.partner) succeed(n, `${n.title}${n.name}${['rival', 'rival2'].includes(id) ? '引退了' : '退休了'}`); });
+    else if (n.alive && !BYE_RET[id] && n.age >= SUCC[id].ret && n.id !== h.partner) succeed(n, `${n.title}${n.name}${['rival', 'rival2'].includes(id) ? '引退了' : '退休了'}`); });
+  byeMonth(h);   // v21.56：熟面孔先來道別才退休；退下來一陣子才過世（js/bye.js）
   { const f = npc('fan'); if (f && f.alive && f.age >= 24) { f.id = 'fan_' + S.day; f.role = 'villager'; f.title = '冒險者'; f.pw = .3;
       S.npcs.push(mkNpc({ id:'fan', title:'崇拜勇者的小孩', name:pick(['小米', '阿弟', '小花', '豆豆']), sex:chance(.5) ? 'm' : 'f', role:'fan', age:ri(8, 11), pw:0 }, ri(10, 25)));
       news('good', `${f.name}長大自立了；村裡又出現一個天天跟在勇者後面的小孩`, true); } }
@@ -1675,7 +1676,7 @@ function npcLifeTick(){
     }
   });
   // 壽命
-  if (!offline && funeralOk()) { const go = al.filter(n => n.alive && n.role !== 'elder' && n.age >= 68 && chance(.0025 * (n.age - 66))).sort((a, b) => b.age - a.age)[0]; if (go) npcDies(go, '壽終正寢'); }   // v21.54：同一個月好幾位都到了，只走年紀最大的那位   // v21.49：前代有自己的「最後一面」，不走這條
+  if (!offline && funeralOk()) { const go = al.filter(n => n.alive && n.role !== 'elder' && !BYE_RET[n.id] /* v21.56：先退休、之後才過世 */ && n.age >= 68 && chance(.0025 * (n.age - 66))).sort((a, b) => b.age - a.age)[0]; if (go) npcDies(go, '壽終正寢'); }   // v21.54：同一個月好幾位都到了，只走年紀最大的那位   // v21.49：前代有自己的「最後一面」，不走這條
   // 戀愛與婚姻
   const free = al.filter(n => n.alive && dateable(n) && n.id !== h.partner && !(n.aff >= 45 && !h.partner && h.age < 40));
   if (free.length >= 2 && chance(.01)) { let best = null, bv = .95;
@@ -2328,7 +2329,7 @@ const WHY = h => ({ seiko:'人生苦短，對自己好一點', etf:'雖然很心
 // 鐵匠報價：老陳越貪心、你們看起來越好坑、他今天心情越差，價錢越高；交情好會打折
 function quote(base, who){
   const n = npc('chen'), h = H();
-  if (!n || !n.alive) return { p:Math.round(base * 1.15), why:'老陳不在了，只能跟外地商人買，貴 15%' };
+  if (!n || !n.alive) return { p:Math.round(base * 1.15), why:byeNm('老陳不在了，只能跟外地商人買，貴 15%') };
   const greed = 1 - hx(n, 'H');
   const naive = who === 'hero' ? clamp((h.lv < 6 ? .6 : .2) + (S.day - h.born < 12 ? .2 : 0) + (h.wallet > base * 3 ? .3 : 0), 0, 1) : .25;
   const disc = 0;   // v18.56（12/2 開發者「不折扣了」）：交情不再打折

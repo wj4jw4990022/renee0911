@@ -140,7 +140,7 @@ function procView(h){ const top = Math.min(6, topZ()), ks = []; for (let z = 0; 
         <div class="prr"><small class="mu">倉庫有 ${have}<br>最多做 ${mx} 個</small><button class="pb ns" data-b="pr_m_${t}">－</button><b>${Math.min(n, mx)}</b><button class="pb ns" data-b="pr_p_${t}">＋</button><button class="pb ns au" data-b="pr_go_${t}" ${mx < 1 ? 'disabled' : ''}><b>送去做</b><small>${fmt(procFee(k) * Math.min(n, mx))} 金・半天好</small></button></div>`
         : `<div class="f14 mu" style="text-align:center">倉庫裡沒有湊滿 3 個的${t === 'p' ? '礦石、硬木' : '獸皮、布料'}</div>`}</div>`; };
   const ch = typeof npc === 'function' && npc('chen');
-  o += card('p', ch ? `<span class="prf">${pimg(ch)}</span>` : IC('鐵匠', 2), '老陳・熔礦', '礦石、硬木熔成打造用的材料') + card('l', IC('布衣', 2), '裁縫店・做皮布', '獸皮、布料做成打造用的材料');
+  o += card('p', ch ? `<span class="prf">${pimg(ch)}</span>` : IC('鐵匠', 2), byeNm('老陳・熔礦'), '礦石、硬木熔成打造用的材料') + card('l', IC('布衣', 2), '裁縫店・做皮布', '獸皮、布料做成打造用的材料');
   // v21.13（開發者 12/9「沒開放的功能就先隱藏不顯示，不然會誤導玩家」）：助理自動加工還沒做，先不顯示
   return o; }
 function smithBtn(c){ const h = H(), [a, b, x] = c.split('_');
