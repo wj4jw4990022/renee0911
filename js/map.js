@@ -2770,11 +2770,11 @@ function rentBg(h, now){ const k = rentK(h); if (!k) return false;
     hO(52, 16, 3, 5, '#f7c94a'); pR(53, 12, 1, 4, FINK);   // 油燈
     hO(66, 12, 30, 4, '#6a4428'); hO(70, 16, 2, 30, '#6a4428'); hO(92, 16, 2, 30, '#6a4428');   // 馬欄
     const nod = Math.floor(now / 1500) % 2; hO(74, 28, 14, 10, '#8a5a34'); hO(76, 38, 2, 8, '#8a5a34'); hO(84, 38, 2, 8, '#8a5a34'); hO(82, 19 + nod, 8, 9, '#8a5a34'); pR(86, 22 + nod, 2, 2, FINK); pR(81, 19 + nod, 2, 8, FINK); return true; }
-  if (k === 'dorm') { pR(0, 0, 100, 54, '#c8b090'); pR(0, 30, 100, 1, '#b09a78'); pR(0, 46, 100, 8, '#8a6a4a'); pR(0, 46, 100, 1, FINK); rWin(46, 4, 1);
-    [4, 62].forEach((bx, i) => { hO(bx, 12, 2, 34, '#7a4a32'); hO(bx + 34, 12, 2, 34, '#7a4a32'); hO(bx + 2, 24, 32, 2, '#7a4a32'); pR(bx + 2, 21, 32, 3, '#a8a8b8');
-      if (i) { hO(bx + 2, 42, 32, 2, '#7a4a32'); pR(bx + 2, 39, 32, 3, '#a8a8b8'); hO(bx + 6, 36, 6, 4, '#c89070'); pR(bx + 12, 37, 20, 4, '#7a7a9a'); }   // 右邊下鋪有人在睡
-      hO(bx + 6, 17, 6, 4, i ? '#a07050' : '#c89070'); pR(bx + 12, 18, 20, 4, i ? '#9a6a6a' : '#6a8a9a'); });
-    RM('bed_rent', 6, 48); const z = Math.floor(now / 600) % 3; ctx.fillStyle = '#cfd8ff'; ctx.font = '8px Cubic11, sans-serif'; ctx.fillText('z', 80 + z, 14 - z); return true; }
+  if (k === 'dorm') { pR(0, 0, 100, 54, '#c8b090'); pR(0, 30, 100, 1, '#b09a78'); pR(0, 46, 100, 8, '#8a6a4a'); pR(0, 46, 100, 1, FINK); rWin(42, 2, 1);
+    // v21.77（開發者 12/13「旅館裡的睡覺小人很奇怪」→ 草圖_大通鋪睡覺的人 選甲）：一排單人床，旁邊睡的是這週住旅館的客人，跟他同一種畫法；白天客人起床了，床空著；小孩住進來時那邊放小孩的東西
+    if (!kidHere(h)) { RM('bed_rent', 56, 48); const hr = hourOf(), g = S.vg && S.vg.inn && S.vg.inn[0];
+      if (g && (hr >= 21 || hr < 6.5)) { drawSprite(ctx, vcP(g), 67, 37, true, now, { moving:false, noEmo:true }); RM('blk_rent', 69, 42); rZ(76, 12, now + 400); } }
+    RM('bed_rent', 6, 48); return true; }
   pR(0, 0, 100, 54, '#8cb4d0'); for (let x = 4; x < 100; x += 8) pR(x, 0, 1, 46, '#7aa0bc'); pR(0, 46, 100, 8, '#9a6a44'); pR(0, 46, 100, 1, FINK); rWin(74, 8, 1);   // 單人房
   RM('bed_rent', 6, 48); hO(56, 36, 16, 2, '#7a4a32'); hO(58, 38, 2, 8, '#7a4a32'); hO(68, 38, 2, 8, '#7a4a32'); hO(62, 30, 3, 5, '#f7c94a'); return true; }
 function rHome(h, now){
