@@ -451,7 +451,12 @@ function postOffers(){ const rk = 1 + rkx() * .25;
     for (let j = 0; j < Math.min(2, ok.length); j++) { const c = /^護送/.test(ok[j]) ? 1 : 0, days = ri(1, 2); S.offers.push({ id:S.day * 10 + 5 + z / 10 + j / 100, z, cell:c, n:ok[j], D:Math.max(1, Math.round(cellD(z, c) * rand(.9, 1.05))), days, reward:Math.round(layerGold(z, c) * days * 2 * rk), post:z }); } } }
 // ---------- 小地圖＝換地方小卡（K2-3、K4-1a）：上面選路線，下面那條路線一層一層錯開、藤蔓連起來；點一層看詳細 ----------
 let MAPZ = null;
-function cellCard(mode){ const h = H(); if (MAPZ == null) MAPZ = h.act === 'hunt' && h.zone >= 0 ? h.zone : h.act === 'mission' && h.mission && h.mission.z >= 0 ? h.mission.z : 0;
+function cellCard(mode){ const h = H(); if (MAPZ === 'v' && mode === 'go') MAPZ = null; if (MAPZ == null && mode !== 'go' && heroMap(h) === 'vil') MAPZ = 'v';
+  const vTab = `<button class="pb mzt${MAPZ === 'v' ? ' g' : ''}" data-mz="v">村子</button>`;   // v21.60（開發者 12/13 選甲）：多一頁「村子」
+  if (MAPZ === 'v') { openPop(`<div class="mzts">${vTab}${ZONES.map((Z, i) => `<button class="pb mzt${zoneOpen(i) ? '' : ' gy'}" data-mz="${i}">${Z.n}</button>`).join('')}</div>${vlkPage(h)}`, '小地圖', '往上', 1, 1); $('mBox').classList.remove('gosheet');
+    $('mBox').querySelectorAll('[data-mz]').forEach(b => b.onclick = () => { MAPZ = b.dataset.mz === 'v' ? 'v' : +b.dataset.mz; cellCard(mode); });
+    $('mBox').querySelectorAll('[data-vl]').forEach(b => b.onclick = () => vlkGo(VSLOTS[+b.dataset.vl])); $('popX').onclick = () => { MAPZ = null; closeMission(); }; return; }
+  if (MAPZ == null) MAPZ = h.act === 'hunt' && h.zone >= 0 ? h.zone : h.act === 'mission' && h.mission && h.mission.z >= 0 ? h.mission.z : 0;
   const z = MAPZ, top = cellOpen(z), here = (h.act === 'hunt' && h.zone === z) || (h.act === 'mission' && h.mission && h.mission.z === z) ? cellOf(z) : -1;
   const tabs = ZONES.map((Z, i) => `<button class="pb mzt${i === z ? ' g' : ''}${zoneOpen(i) ? '' : ' gy'}" data-mz="${i}">${Z.n}</button>`).join('');
   // v19.68（照定案草圖 02-06 甲、02-05 三）：一層一層往右下錯開（樓梯狀）、中間用藤蔓小芽連起來；字靠左：第一行名字（勇者那層右邊放他的小頭）、第二行一句狀態；
@@ -465,9 +470,9 @@ function cellCard(mode){ const h = H(); if (MAPZ == null) MAPZ = h.act === 'hunt
     return `${link}<button class="pb mzr2${cls}${mode === 'go' ? ' go' : ''}" data-mc="${c}" style="margin-left:${c * 14}px;width:calc(100% - ${c * 14}px)">
       <span class="mzn">${CELL_N[z][c]}</span><small>${st}</small>${isH ? face : ''}</button>`; }).join('');
   if (mode === 'go') { openPop(`<div class="mzgo">換地方：一層一層往下排（叫${esc(h.name)}去哪一層）</div>${rows}`, '換地方', '往上'); $('mBox').classList.add('gosheet'); }
-  else { openPop(`<div class="mzts">${tabs}</div>${zoneOpen(z) ? rows : `<div class="f14 mu" style="text-align:center">${ZONES[z].n}還沒開放</div>`}<div class="mzhint">點一層看詳細：怪、素材、據點、安全點<br>沒開的路線是灰的；開了的路線點了換到那條</div>`, '小地圖', '往上'); $('mBox').classList.remove('gosheet'); }
+  else { openPop(`<div class="mzts">${vTab}${tabs}</div>${zoneOpen(z) ? rows : `<div class="f14 mu" style="text-align:center">${ZONES[z].n}還沒開放</div>`}<div class="mzhint">點一層看詳細：怪、素材、據點、安全點<br>沒開的路線是灰的；開了的路線點了換到那條</div>`, '小地圖', '往上'); $('mBox').classList.remove('gosheet'); }
   { const ok = $('popOk'); if (ok) ok.style.display = 'none'; }   // 草圖只有右上的 ✕
-  $('mBox').querySelectorAll('[data-mz]').forEach(b => b.onclick = () => { MAPZ = +b.dataset.mz; cellCard(mode); });
+  $('mBox').querySelectorAll('[data-mz]').forEach(b => b.onclick = () => { MAPZ = b.dataset.mz === 'v' ? 'v' : +b.dataset.mz; cellCard(mode); });
   $('mBox').querySelectorAll('[data-mc]').forEach(b => b.onclick = () => { const c = +b.dataset.mc; if (c > top || !zoneOpen(z)) { toast('還沒開'); return; }
     if (mode !== 'go') { layerCard(z, c); return; }   // v19.25（K4-5a）：點一層跳小卡
     cellGo(z, c); });

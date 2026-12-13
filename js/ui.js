@@ -296,7 +296,7 @@ function dockVars(){ try { const A = $('app').getBoundingClientRect(), n = $('na
     stick($('caps'), A.bottom - c.top + 6); stick(document.querySelector('#app .hcard'), A.bottom - c.top + 8); } } catch (e) {} }
 // 對話框最高到勇者腳下：量勇者現在畫在畫面哪裡，對話框太高就從上面裁掉（舊的話往上捲走），不蓋住勇者
 function dockCap(k){ const ch = $('chat'); if (!ch || $('app').classList.contains('chatx')) return; const n = $('nav').getBoundingClientRect(); let lim = '';
-  if (typeof HERO_SCR !== 'undefined' && HERO_SCR && performance.now() - HERO_SCR.at < 2000 && cv.width) { const r = cv.getBoundingClientRect(), f = r.height / cv.height, y = r.top + (HERO_SCR.y + HERO_SCR.r * .9) * f, room = $('app').getBoundingClientRect().bottom - y - 6;
+  if (!V.look && typeof HERO_SCR !== 'undefined' && HERO_SCR && performance.now() - HERO_SCR.at < 2000 && cv.width) { const r = cv.getBoundingClientRect(), f = r.height / cv.height, y = r.top + (HERO_SCR.y + HERO_SCR.r * .9) * f, room = $('app').getBoundingClientRect().bottom - y - 6;
     if (room > 60) lim = room / (k || 1) + 'px'; }
   if (ch.style.maxHeight !== lim) { ch.style.maxHeight = lim; ch.style.overflow = lim ? 'hidden' : ''; const fd = $('feed'); if (fd && lim) fd.scrollTop = fd.scrollHeight; } }
 setInterval(() => { try { const ch = $('chat'), A = $('app').getBoundingClientRect(), k = parseFloat(getComputedStyle(ch).zoom) || UIZ || 1; dockCap(k > 0 ? k : 1); } catch (e) {} }, 1000);   // 勇者走動、換場景時跟著調
@@ -827,7 +827,7 @@ const MB = {
   ware:{ g:3, n:'倉庫', ic:'寶物', tabs:[['gear', 'mat', '素材'], ['gear', 'pot', '藥水'], ['gear', 'chest', '寶箱'], ['office', 'vault', '寶物庫']] },
   craft:{ g:3, n:'打造', ic:'鐵匠', tabs:[['gear', 'smith', '鐵匠'], ['gear', 'proc', '加工']] },
   shop:{ g:3, n:'商店', ic:'金幣', tabs:[['gear', 'shop', '買東西'], ['gear', 'sell', '賣東西'], ['hero', 'caravan', '商隊', () => !(S.mt && S.mt.caravan)]] },   // v21.09：商隊來了才多一個分頁
-  mini:{ g:5, n:'小地圖', ic:'地圖', tabs:[], fn:() => { closeSheet(); cellCard('view'); } },
+  mini:{ g:5, n:'小地圖', ic:'地圖', tabs:[], fn:() => { closeSheet(); MAPZ = null; cellCard('view'); } },
   set:{ g:5, n:'設定', ic:'設定', tabs:[['set', 'set', '遊戲'], ['set', 'save', '存檔和其他']] },
 };
 function setPlan(v){ const h = H(); qSel = null; if (v !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = v; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); }   // 沒排程時去哪（排程頁、小窗共用）
@@ -1178,7 +1178,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 v21.59</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 v21.60</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕

@@ -580,7 +580,7 @@ function drawVillage(now){
   const hr = hourOf(), night = hr >= 20 || hr < 6, bm = night ? (hr >= 23 || hr < 6 ? 'late' : 'night') : 'day', h = H();
   const hw = 180 / cam.z;
   vilHits = [];
-  if (cam.x - hw - 80 > VW) return;   // v20.50（試跑量到：人在野外時畫村子每格還要 4 毫秒）：整個村子都在畫面外就不畫
+  if (cam.x - hw - 80 > VW && !(typeof MAPZ !== 'undefined' && MAPZ === 'v' && $('mission').classList.contains('on'))) return;   /* v21.60：小地圖開著「村子」頁時照樣更新誰在哪，黃點才會對 */   // v20.50（試跑量到：人在野外時畫村子每格還要 4 毫秒）：整個村子都在畫面外就不畫
   const shops = S.npcs.filter(n => n.alive && n.shop).slice(0, 4), st = stageOf(), hmS = h.child ? 3 : h.married ? 2 : h.house ? 1 : 0;
   const inV = (x, w) => x + w > cam.x - hw - 30 && x < cam.x + hw + 30;
   vilSky(now);
@@ -847,15 +847,15 @@ function drawMap(now){
   fitCanvas(); BLD_LIT.length = 0;
   const h = H(), W = 360, Hh = SH, view = curView(), hm = heroMap(h), sc = cv.width / 360;
   const dt = Math.min(.1, (now - (cam.t || now)) / 1000); cam.t = now; vilTick(dt, now); scnTick(dt, now); elxTick(now, dt); bubbleTick(now);
-  const [tx, ty0, tzB] = camTarget(h, view, hm), tz = tzB * (CAMLOCK ? UZ : 1), dW = CAMLOCK ? 0 : (typeof DOCKPX === 'number' && cv.clientWidth ? DOCKPX * 360 / cv.clientWidth : 0) / (tz || 1), ty = ty0 + dW / 2;   /* v19.54：跟著勇者時不讓開下面那塊，選項、最近一句浮出來鏡頭都不動 */   // v19.35：下面浮著最近一句和書籤，鏡頭往下挪半個，人留在看得到的地方
-  { const side = sceneOf(tx, hm === 'vil')[2], big = (cam.tz && Math.abs(tzB - cam.tz) / cam.tz > .2) || (cam.ty != null && Math.abs(ty - cam.ty) > 40 && Math.abs(cam.y - ty) > 40); if (((cam.side && cam.side !== side) || big) && !(V.drag && V.drag.moved)) { cam.snap = 1; scnFade(); } cam.side = side; cam.tz = tzB; cam.ty = ty; }   // 鏡頭遠近一下子要變很多也算換場景   // v19.29：村子⇄野外換場景——畫面暗一下、鏡頭直接跳到新場景（原本慢慢拉，中間會拍到地圖外沒畫的地方）
+  const [tx, ty0, tzB] = camTarget(h, view, hm), tz = tzB * (CAMLOCK && !V.look ? UZ : 1), dW = CAMLOCK ? 0 : (typeof DOCKPX === 'number' && cv.clientWidth ? DOCKPX * 360 / cv.clientWidth : 0) / (tz || 1), ty = ty0 + dW / 2;   /* v19.54：跟著勇者時不讓開下面那塊，選項、最近一句浮出來鏡頭都不動 */   // v19.35：下面浮著最近一句和書籤，鏡頭往下挪半個，人留在看得到的地方
+  { const side = sceneOf(tx, hm === 'vil' || !!V.look)[2], big = (cam.tz && Math.abs(tzB - cam.tz) / cam.tz > .2) || (cam.ty != null && Math.abs(ty - cam.ty) > 40 && Math.abs(cam.y - ty) > 40); if (((cam.side && cam.side !== side) || big) && !(V.drag && V.drag.moved)) { cam.snap = 1; scnFade(); } cam.side = side; cam.tz = tzB; cam.ty = ty; }   // 鏡頭遠近一下子要變很多也算換場景   // v19.29：村子⇄野外換場景——畫面暗一下、鏡頭直接跳到新場景（原本慢慢拉，中間會拍到地圖外沒畫的地方）
   const k = cam.snap ? 1 : 1 - Math.exp(-dt * 3.5); cam.snap = 0;
   cam.z += (tz - cam.z) * k; cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
   if (V.drag && V.drag.moved) cam.x = V.pan;
-  const MW = WW, MY0 = cam.x < VW + 60 ? VTOP : 0, MH = cam.x < VW + 60 ? VH : RY1 + 3 * DH + 30, hw = 180 / cam.z, hh0 = SH / 2 / cam.z; const SCN_ = sceneOf(tx, hm === 'vil'); if (!CAMLOCK) cam.x = clamp(cam.x, hw, MW - hw); else cam.x = SCN_[1] - SCN_[0] >= hw * 2 ? clamp(cam.x, SCN_[0] + hw, SCN_[1] - hw) : (SCN_[0] + SCN_[1]) / 2;   /* v19.63：鏡頭停在場景邊上 */ const dWz = (typeof DOCKPX === 'number' && cv.clientWidth ? DOCKPX * 360 / cv.clientWidth : 0) / cam.z; if (!CAMLOCK) cam.y = hh0 * 2 >= MH - MY0 + dWz ? (MH + MY0 + dWz) / 2 : clamp(cam.y, MY0 + hh0, MH - hh0 + dWz);
+  const MW = WW, MY0 = cam.x < VW + 60 ? VTOP : 0, MH = cam.x < VW + 60 ? VH : RY1 + 3 * DH + 30, hw = 180 / cam.z, hh0 = SH / 2 / cam.z; const SCN_ = sceneOf(tx, hm === 'vil' || !!V.look); if (!CAMLOCK) cam.x = clamp(cam.x, hw, MW - hw); else cam.x = SCN_[1] - SCN_[0] >= hw * 2 ? clamp(cam.x, SCN_[0] + hw, SCN_[1] - hw) : (SCN_[0] + SCN_[1]) / 2;   /* v19.63：鏡頭停在場景邊上 */ const dWz = (typeof DOCKPX === 'number' && cv.clientWidth ? DOCKPX * 360 / cv.clientWidth : 0) / cam.z; if (!CAMLOCK) cam.y = hh0 * 2 >= MH - MY0 + dWz ? (MH + MY0 + dWz) / 2 : clamp(cam.y, MY0 + hh0, MH - hh0 + dWz);
   if (typeof DEV !== 'undefined' && DEV) { cam.x = DEV.x; cam.y = DEV.y; cam.z = DEV.z; }   // v19.77 開發者試用：鏡頭聽開發者的（拖曳、放大縮小），不跟著勇者
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#12161f'; ctx.fillRect(0, 0, cv.width, cv.height);
-  const shk = SCN && !SCN.off && SCN.fx && SCN.fx.charge && now - SCN.fx.t > 1450 && now - SCN.fx.t < 1750 ? (Math.floor(now / 40) % 2 ? 1.5 : -1.5) : 0;   // v17.45：魔王反擊，畫面晃一下
+  const shk = !V.look && SCN && !SCN.off && SCN.fx && SCN.fx.charge && now - SCN.fx.t > 1450 && now - SCN.fx.t < 1750 ? (Math.floor(now / 40) % 2 ? 1.5 : -1.5) : 0;   // v17.45：魔王反擊，畫面晃一下
   ctx.setTransform(sc * cam.z, 0, 0, sc * cam.z, sc * (180 - cam.x * cam.z + shk), sc * (SH / 2 - cam.y * cam.z));
   ctx.imageSmoothingEnabled = false;
   let bub = null;
@@ -915,6 +915,7 @@ function drawMap(now){
   if (ENC_BUB && view !== 'vil') ENC_AT = performance.now();   // v21.53：路人先開口的這幾秒，「？」先收起來（bubq.js bqHide）
   if (ENC_BUB && view !== 'vil') drawBubble(ENC_BUB[0], 180 + (ENC_BUB[1] - cam.x) * cam.z, SH / 2 + (ENC_BUB[2] - cam.y) * cam.z - ENC_BUB[3] * cam.z - 2); ENC_BUB = null;   // v18.22：路上遇到的人先開口
   { const L = h.leg; if (L && L.gain && L.done2 && view !== 'vil' && !offline) { const t0 = L.gT ??= now, a = (now - t0) / 1400; if (a < 1) { ENC_AT = performance.now(); const sx = 180 + (h.x - cam.x) * cam.z, sy = SH / 2 + (h.y - cam.y) * cam.z - 24 * cam.z - a * 14; ctx.globalAlpha = Math.min(1, (1 - a) * 2); dmgText(L.gain, sx + 14, sy, L.gain.includes('金') ? '#ffd75a' : '#8ee08a', 14, 1); ctx.globalAlpha = 1; } } }
+  if (V.look && bub && vOff(180 + (bub[1] - cam.x) * cam.z, SH / 2 + (bub[2] - cam.y) * cam.z)) bub = null;   // v21.60：他不在畫面裡，話不要貼在畫面邊上
   if (bub) { drawBubble(bub[0], 180 + (bub[1] - cam.x) * cam.z, SH / 2 + (bub[2] - cam.y) * cam.z - bub[3] * cam.z - 2);
     const t = ctx.getTransform(), q = BUB_R[BUB_R.length - 1]; HERO_BT = { y0:t.d * q.y + t.f, y1:t.d * (q.y + q.h) + t.f, at:performance.now() }; }   // v21.51：記下他說話的泡泡在畫面哪裡，「？」泡泡（bubq.js）疊到它上面
   if (NPC_BUB && view === 'vil' && !bub) { const bx = 180 + (NPC_BUB[1] - cam.x) * cam.z, by = SH / 2 + (NPC_BUB[2] - cam.y) * cam.z - 2, t = ctx.getTransform(), q = BQ_R && performance.now() - BQ_R.at < 250 ? BQ_R : null;
@@ -959,7 +960,7 @@ function mapClick(x, y){
     ({ bye:() => byeTalk(), byeT:() => byeAsk(o.i), guild:() => openSheet('quest', 'offer'), temple:() => openSheet('hero', 'care'), clinic:() => openSheet('hero', 'care'), smith:() => openSheet('gear', 'smith'), office:() => openSheet('office', 'main'),
        mayor:() => npc('mayor') && npc('mayor').alive ? openNpcPop('mayor') : toast('村長家'), tavern:() => npc('tao') && npc('tao').alive ? openNpcPop('tao') : toast('酒館'),
        arena:() => openSheet('office', 'comp'), stage:() => vcOpen('stage'), inn:() => vcOpen('inn'), house:() => vcOpen('house', o.i),   /* v21.55：看現在有誰（js/vcard.js） */
-       gate:() => { V.pan = VW + 80; V.panT = performance.now(); },
+       gate:() => { if (V.look) return toast('村口'); V.pan = VW + 80; V.panT = performance.now(); },
        stable:() => toast(h.horse ? `${h.name}的馬，每月飼料 ${HORSE_FEED} 金` : `馬一匹 ${HORSE_PRICE} 金，${h.name}存夠錢會自己來買`),
        station:() => toast(`驛馬車：村口 ↔ 王都，一趟 ${COACH_FARE} 金（由${h.name}自己付）`),
        tailor:() => openSheet('gear', 'proc'),   /* v21.13：裁縫店做皮布已經有了（打造 › 加工），點了直接去 */ shop:() => openSheet('gear', 'shop'), grave:() => toast('墓園'), monument:() => toast(S.wall && S.wall.length ? `歷代勇者紀念碑：${S.wall.map(w => w.name).join('、')}` : '歷代勇者紀念碑：還沒有刻上名字'), rent:() => toast('空房：出租給外地人、新來的助理'), well:() => toast('水井'), garden:() => toast('菜園'), laundry:() => toast('晒衣繩'), pond:() => toast('池塘：可以釣魚'),
@@ -2369,6 +2370,7 @@ function drawWorldMini(now){
 // 鏡頭：整條路高度剛好塞滿畫面，左右跟著勇者（或玩家滑到的地方）
 var CAMLOCK = false;   // v19.54：鏡頭鎖在勇者身上（他的腳固定在螢幕正中間的高度）
 function worldCam(h, hm, now){
+  { const b = typeof vlkOn === 'function' ? vlkOn(h) : null; if (b) { CAMLOCK = true; V.cx = null; return [b.x + b.w / 2, V_WALK + VOFF[b.t], Math.max(360 / 160, SH / (VH - VTOP))]; } }   // v21.60：看村子別的地方（js/vlook.js）
   const z = SH / VH, panning = V.pan != null && ((V.drag && V.drag.moved) || now - V.panT < 3500); if (!panning) V.pan = null;
   const gone = ['dead', 'retired', 'left'].includes(h.act) || heroHidden(h);
   const vp = hm === 'vil' ? villagePos(h) : null; let x = panning ? V.pan : hm === 'vil' ? vp[0] : gone ? VD.office : h.x;
@@ -2690,6 +2692,7 @@ function pipTick(now){
   return c && PIP.hid !== k ? { ...c, t0:PIP.t0 } : null;
 }
 // 點一下：這次的動作先收起來（動作換了會再出現）
+const pipIn = () => { try { return !!(PIP.shown || (V.look && H() && pipCtx(H()))); } catch (e) { return !!PIP.shown; } };   // v21.60：他現在是不是在屋裡（鏡頭在看別的地方時屋內畫面不開，不能只看 PIP.shown）
 function pipHit(){ return !!PIP.shown; }   // v20.85：屋內改成整個畫面，點一下不再收起來（也不會點到後面看不到的村子）
 // 小窗格的位置：避開左上角的勇者名牌和下方的狀態列，放在中間剩下的空間
 function pipBox(now){
@@ -3027,6 +3030,7 @@ const pipVeil = a => { if (a <= 0) return; ctx.save(); ctx.globalAlpha = Math.mi
 function drawPip(now){
   try {
     PIP.shown = false; if (!S || offline) return;
+    if (V.look) { PIPF.c = null; PIPF.last = null; PIPF.out = null; return; }   // v21.60：鏡頭在看別的地方，不畫他屋裡的畫面
     if ($('evp') && $('evp').classList.contains('on')) return;   // 整頁大事件開著時先不畫
     const h = H(), c = pipTick(now), F = PIPF, same = (x, y) => x && y && ((x.k === y.k && (x.npc || '') === (y.npc || '')) || (HOUSE_K.has(x.k) && HOUSE_K.has(y.k)));   // v20.87：家裡換房間不暗一下，鏡頭滑過去
     if (c) { if (!same(c, F.c)) { F.last = F.c && !F.out ? F.c : null; F.c = c; F.t0 = now; } else F.c = c; F.out = null; }
@@ -3427,7 +3431,8 @@ function bubLines(t){ const MW = 150; if (ctx.measureText(t).width <= MW) return
   while (k < ch.length && '，。！？、…）」'.includes(ch[k])) a += ch[k++];   // 標點不放第二行開頭
   let b = ch.slice(k).join(''); if (ctx.measureText(b).width > MW + 8) { while (b.length > 1 && ctx.measureText(b + '…').width > MW + 8) b = [...b].slice(0, -1).join(''); b += '…'; }
   return b ? [a, b] : [a]; }
-function drawBubble(t, x, y){   // v19.39（定案草圖 01-01 小事）：白底、3 點深色粗框、方角、下面尖角也描邊；字用粉圓 13（約手機 14 點）
+const vOff = (x, y) => x < -6 || x > 366 || y < 0 || y > SH + 20;
+function drawBubble(t, x, y){ if (V.look && vOff(x, y)) return;   // v19.39（定案草圖 01-01 小事）：白底、3 點深色粗框、方角、下面尖角也描邊；字用粉圓 13（約手機 14 點）
   ctx.font = '13px Huninn, Cubic11, sans-serif';
   const L = bubLines(t), O = 2.6, w = Math.max(...L.map(s => ctx.measureText(s).width)) + 22, hh = 12 + L.length * 17, bx = Math.round(clamp(x - w / 2, 3, 357 - w)), by = Math.round(y - 7 - hh), tx = clamp(x, bx + 12, bx + w - 12);
   if (BUB_R.length > 8) BUB_R.length = 0; BUB_R.push({ y:by, h:hh, x:bx, w });   // v20.84：記下這一格泡泡在哪，「今天收工」字卡避開
@@ -3462,6 +3467,7 @@ function drawFx(now, h, hm, view){
   if (!FXQ.length) return;
   let sx = 180, sy = SH * .5;
   try { if (hm === view && h.alpha > 0 && !heroHidden(h)) { const [hx1, hy1] = view === 'vil' ? villagePos(h) : [h.x, h.y]; sx = 180 + (hx1 - cam.x) * cam.z; sy = SH / 2 + (hy1 - cam.y) * cam.z; } } catch (e) {}
+  if (V.look && vOff(sx, sy)) { for (let i = FXQ.length - 1; i >= 0; i--) if (now - FXQ[i].t >= FXQ[i].dur) FXQ.splice(i, 1); return; }   // v21.60：他不在畫面裡，升級、加錢的字不要冒在別棟房子上
   sx = clamp(sx, 50, 310); sy = clamp(sy, 70, SH - 20);
   ctx.save();
   for (let i = FXQ.length - 1; i >= 0; i--) {

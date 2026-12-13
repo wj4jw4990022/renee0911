@@ -151,7 +151,7 @@ function cmdOptions(h){
 }
 function heroScr(){ const h = H(); if (!h || heroHidden(h)) return null; let p;
   if (typeof HERO_SCR !== 'undefined' && HERO_SCR && performance.now() - HERO_SCR.at < (typeof PIP !== 'undefined' && PIP.shown ? 3000 : 400)) return { x:HERO_SCR.x * cv.clientWidth / cv.width, y:HERO_SCR.y * cv.clientHeight / cv.height };   // v19.29：照畫面上實際的位置
-  if (heroMap(h) === 'vil') { if (V.x == null || V.inside) return null; const vp = villagePos(h); p = [vp[0], vp[1] - 9]; } else p = [h.x, h.y - 8];
+  if (heroMap(h) === 'vil') { if (V.x == null || (V.inside && !V.look)) return null; /* v21.60：鏡頭在看別的地方時，他在屋裡就算他站在那棟門口 */ const vp = villagePos(h); p = [vp[0], vp[1] - 9]; } else p = [h.x, h.y - 8];
   const k = cv.clientWidth / 360; return { x:(180 + (p[0] - cam.x) * cam.z) * k, y:(SH / 2 + (p[1] - cam.y) * cam.z) * k }; }
 function closeHMenu(){ const m = $('hmenu'); if (m) m.remove(); }
 // v21.41（第八輪試跑錯 AA）：他在屋裡（診所）時，點別的地方、按 Esc 都關不掉小選單，一直浮在畫面上 → 點選單以外的任何地方、按 Esc、換週都關
@@ -237,7 +237,7 @@ QH.lzJoin = function(i){
   if (!z || z.day !== dk()) return;
   if (i === 1) { ask('lzOT', '（你回事務所加班，今晚要做什麼？）', ['多找一個委託', '整理帳目', `幫${pron(h)}保養裝備`], {}, 1); return; }   // v18.33（12/1 開發者「陪他去」D）：不陪就加班，三選一
   if (i !== 0) return;
-  z.with = 1; V.pan = null; h.withN = (h.withN || 0) + 1; (h.talked = h.talked || {}).with = S.day;   // v21.26：陪他去也算陪過，不再跳「很久沒陪」
+  z.with = 1; V.pan = null; V.look = null; h.withN = (h.withN || 0) + 1; (h.talked = h.talked || {}).with = S.day;   // v21.26：陪他去也算陪過，不再跳「很久沒陪」
   say(pickS(['你也要來？好啊！', '嘿嘿，有你陪真好', '那走吧'])); if (typeof keepEcho === 'function') setTimeout(() => keepEcho('talk'), 6000);
 };
 // v18.33（12/1 開發者「陪他去」D）：你在事務所加班：多一個委託／多 20～50 金／保養裝備（隔天攻擊 +5%）
@@ -689,7 +689,8 @@ function snapNow(){
   try { const W = 360, Hh = 204, c = document.createElement('canvas'); c.width = W; c.height = Hh; const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
     const sh = cv.width * Hh / W, sy = Math.max(0, (cv.height - sh) / 2); x.drawImage(cv, 0, sy, cv.width, sh, 0, 0, W, Hh); return c.toDataURL('image/jpeg', .82); } catch (e) { return null; }
 }
-function shotTry(txt, score){
+function shotTry(txt, score, again){
+  if (V.look && !offline) { if ((score || 0) < 3 || again) return; vlkBack(); cam.snap = 1; scnFade(); setTimeout(() => shotTry(txt, score, 1), 700); return; }   // v21.60：鏡頭在看別的地方——小事不拍；大事先回到他身上再拍，照片裡才有他
   if (offline || !S || !H()) return; const m = S.mShot;
   if (m && m.day === S.day && m.score >= score) return;
   const img = snapNow(); if (!img) return; const h = H(), z = h.zone >= 0 && ZONES[h.zone] ? ZONES[h.zone].n : '村子'; S.mShot = { day:S.day, score, txt:String(txt).slice(0, 40), img, z };   // v19.94：多記在哪（相簿放大小卡用）
@@ -755,7 +756,7 @@ function lifeEv(kind, tag, text){   // sim.js ev 呼叫：相簿、記者
   if (!S || !H()) return;
   if (['晉升', '魔王', '武鬥大會', '精英怪', '新秀挑戰', '防衛戰', '賽馬大會'].includes(tag) || /冠軍|打倒/.test(text)) S.ivBig = S.bigDay = S.day;   // bigDay：慶功宴（v17.103）
   if (kind === 'bad') H().badDay = S.day;   // v17.103：拍拍肩看時機
-  if (tag === '成就' && ((typeof PIP !== 'undefined' && PIP.shown) || (typeof isAsleep === 'function' && isAsleep()) || heroHidden(H()))) return;   // v21.38（錯 W）：成就是月初才結算的，那時他多半在家睡覺；畫面上不是他在現場就不拍，免得月結卡的照片跟那句話對不上
+  if (tag === '成就' && (pipIn() || (typeof isAsleep === 'function' && isAsleep()) || heroHidden(H()))) return;   // v21.38（錯 W）：成就是月初才結算的，那時他多半在家睡覺；畫面上不是他在現場就不拍，免得月結卡的照片跟那句話對不上
   if (kind === 'good' || kind === 'bad') shotTry(text.replace(/[「」]/g, ''), ['晉升', '魔王', '精英怪', '武鬥大會', '結婚', '求婚', '噩耗', '重傷', '防衛戰', '賽馬大會', '成就'].includes(tag) ? 3 : 1);
 }
 function lifeBind(B){   // ui.js renderSheet 結尾：相簿、成就的按鈕

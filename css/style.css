@@ -2671,3 +2671,21 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #evp .byb { display:flex; gap:12px; margin-top:20px; } #evp .byb .pb { flex:1; min-height:50px; font-size:16px; font-weight:700; }
 /* v21.57 孩子的信：回一句 */
 #ltrov .ltk { display:flex; flex-direction:column; gap:8px; margin-top:12px; } #ltrov .ltk small { font-size:14px; color:#8a6a5a; text-align:center; } #ltrov .ltk .pb { min-height:44px; font-size:15px; }
+
+/* v21.60 小地圖「村子」頁、左下「回他身上」（js/vlook.js，開發者 12/13 選甲） */
+#mBox .vlt { text-align:center; font-size:14px; color:#3f2631; margin-bottom:-4px; }
+#mBox .vlg { margin:0 0 -4px; font-size:14px; color:#7a5a3a; text-align:left; }
+#mBox .vlr { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; margin-bottom:10px; }
+#mBox .vlb { position:relative; background:#fffaf0; border:3px solid #3f2631; border-radius:4px; box-shadow:0 3px 0 #a8949a; height:66px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; padding:3px 0 4px; margin:0; box-sizing:border-box; font:inherit; font-size:13px; color:#3f2631; line-height:1.1; cursor:pointer; min-width:0; }
+#mBox .vlb img.b { height:36px; max-width:68px; object-fit:contain; image-rendering:pixelated; margin-bottom:3px; }
+#mBox .vlb .n { max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#mBox .vlb.h { background:#f7c64a; }
+#mBox .vlb .d { position:absolute; right:-5px; top:-6px; width:16px; height:16px; background:#ffd23f; border:3px solid #3b2a20; border-radius:50%; box-sizing:border-box; }
+#mBox .vlb .f { position:absolute; left:-2px; top:-2px; width:26px; height:26px; } #mBox .vlb .f img { width:100%; height:100%; border-radius:0; }
+#app > .vlkb { position:absolute; left:10px; z-index:6; zoom:var(--z, 1); height:30px; max-width:176px; box-sizing:border-box; margin:0; padding:0 10px; display:flex; align-items:center; gap:6px; background:#fff1c9; border:3px solid #3f2631; border-radius:0; box-shadow:4px 4px 0 rgba(63,38,49,.45); font:inherit; font-size:14px; color:#3f2631; cursor:pointer; }
+#app > .vlkb[hidden] { display:none; } #app.drama > .vlkb { visibility:hidden; }
+#app > .vlkb span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#app.vlk > #actRow.br #actw { max-width:calc(100vw / var(--z, 1) - 204px); overflow:hidden; } #app.vlk > #actRow.br #act { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+/* v21.60 教「帶回來的案子」那張小卡時排緊一點，上面放得下教學框（js/tut.js） */
+#app #mission #mBox.tutpop { padding-bottom:14px; } #app #mission #mBox.tutpop .mtb { gap:2px; } #app #mission #mBox.tutpop .mtb > div { padding:1px 2px; }
+#mBox .vlb .d[hidden] { display:none; }

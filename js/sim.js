@@ -2490,7 +2490,7 @@ function newWish(){
 // ================= 偶發事件 =================
 // v20.74（開發者 12/7「被旅行商人騙買了假密藥，但是當時勇者在家裡吃飯」）：發生在外面的（撿錢、老勇者指點、救商人、被騙、迷路）先記著，等他人在外面、畫面看得到他時才發生；一個月內沒機會就算了
 const EV_OUT = ['coin', 'master', 'merchant', 'scam', 'lost'];
-const evOutNow = h => !offline && h && !heroHidden(h) && !(typeof PIP !== 'undefined' && PIP.shown) && !(typeof sleeping === 'function' && sleeping()) && hourOf() >= 8 && hourOf() < 19 && (h.act === 'hunt' || (h.leg && h.leg.big) || (typeof heroMap === 'function' && heroMap(h) === 'vil' && !['home', 'bed'].includes(h.act)));
+const evOutNow = h => !offline && h && !heroHidden(h) && !pipIn() && !(typeof sleeping === 'function' && sleeping()) && hourOf() >= 8 && hourOf() < 19 && (h.act === 'hunt' || (h.leg && h.leg.big) || (typeof heroMap === 'function' && heroMap(h) === 'vil' && !['home', 'bed'].includes(h.act)));
 function evDefer(h, e){ if (offline || !EV_OUT.includes(e) || evOutNow(h)) return false; h.evLater = { e, d:S.day }; return true; }
 setInterval(() => { try { const h = S && H(); if (!h || !h.evLater) return; if (S.day - h.evLater.d > 1) { h.evLater = null; return; } if (evOutNow(h)) { const e = h.evLater.e; h.evLater = null; randomEvent(e); } } catch (e) {} }, 1500);
 function randomEvent(fe){

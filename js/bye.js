@@ -153,7 +153,7 @@ function byeDone(T){ const n = npc(T.id), B = BYE[T.id], first = !T.n1; T.n1 = 1
   if (n && n.alive && T.id !== 'sit') n.aff = clamp(n.aff + (first ? 12 : 4), 0, 100); if (first) repAdd(2, '答應老朋友的事有做到');
   if (B) T.th = dk() + 1; }
 const byeSat = rid => { const T = (S.byeT || []).find(x => x.id === 'sit' && x.rid === rid); if (T) { byeDone(T); S.byeT = S.byeT.filter(x => x !== T); } };   // 「路過陪我坐一下」（vcard.js）
-const byeWith = () => { const h = H(); V.pan = null; h.withN = (h.withN || 0) + 1; (h.talked = h.talked || {}).with = S.day; };   // 陪他去也算陪過（life.js lzJoin 同一套）
+const byeWith = () => { const h = H(); V.pan = null; V.look = null; h.withN = (h.withN || 0) + 1; (h.talked = h.talked || {}).with = S.day; };   // 陪他去也算陪過（life.js lzJoin 同一套）
 // ---------- 信 ----------
 function byeMail(){ const L = S.byeL && S.byeL[0]; if (!L) return; const r = S.npcs.find(x => x.id === L.id); if (!r) { S.byeL.shift(); return; } const h = H(), id = byeRid(r), B = r.byeL ? BYE[id] : null;
   if (r.gone === 'retired') { r.gone = 'dead'; r.diedAt = S.day; const c = r.aff >= 50; adj('mood', c ? -12 : -6); adj('stress', c ? 6 : 3); if (c) { lifeShift(h, 'loss', r.name); logLife(`${r.name}過世了`); } remember('npcDied', { n:r.name }); if (S.byeT) S.byeT = S.byeT.filter(T => !(T.id === 'sit' && T.rid === r.id)); }

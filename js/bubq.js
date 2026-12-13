@@ -68,6 +68,7 @@ function bqOpen(){ const b = S.bq; if (!b || S.q) { if (b && S.q) toast('先回�
   if (S.agOut) { toast('你出門了，回來才能當面說'); return; }   // 跟點他給指示同一個擋法（life.js doCmd）
   if (bqSleep(H())) { toast(`${H().name}${H().act === 'bed' ? '躺在床上' : '睡著了'}，等一下再說`); return; }
   if ($('app').classList.contains('chatx')) $('chX').click();   // 紀錄展開時問題框會被藏起來，先收紀錄
+  if (V.look) vlkBack();   // v21.60：回答他之前鏡頭先回去，才看得到他的反應
   const q = b.q; q.bub = 1; S.q = q; b.open = 1; b.fade = 0;
   if (!b.cnt && typeof statPop === 'function' && statPop('q')) { b.cnt = 1; q.stc = 1; }   // 同一個泡泡打開幾次都只算一次   // 後台數據：你點開回答的才算「跳出選項」
   if (typeof QI !== 'undefined') { QI.q = q; QI.t = -1e9; }   // 是你自己點開的，不用再演「老闆，問你一下——」
@@ -82,7 +83,7 @@ document.addEventListener('pointerdown', e => { try { if (!S || !S.q || !S.q.bub
 
 // 現在要不要畫泡泡、倒數要不要走（大事、別的問題、劇場、記者來找他、他人不在、面板蓋住地圖時都收起來）
 const bqSleep = h => !!h && (h.act === 'bed' || (typeof isAsleep === 'function' && isAsleep()));
-const bqCover = () => $('app').classList.contains('chatx') || !!document.getElementById('thea') || ['evp', 'mission', 'end', 'dying'].some(id => { const e = $(id); return e && e.classList.contains('on'); })
+const bqCover = () => $('app').classList.contains('chatx') || $('alerts').classList.contains('open')   /* v21.60（開發者 12/13 手機截圖）：待辦打開時泡泡蓋在上面 */ || !!document.getElementById('thea') || ['evp', 'mission', 'end', 'dying'].some(id => { const e = $(id); return e && e.classList.contains('on'); })
   || ['pop', 'mBox'].some(id => { const e = document.getElementById(id); return !!e && !e.hidden && e.getClientRects().length > 0 && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden'; });
 function bqHide(){ const h = H(); if (performance.now() - ENC_AT < 250) return true;   // 路上的旅人、商人正在跟他說話，不蓋住那句
   return !h || offline || !!S.q || bqSleep(h) || bqCover() || (typeof DR !== 'undefined' && !!DR) || $('app').classList.contains('drama') || (typeof meetHold === 'function' && meetHold())
@@ -115,7 +116,7 @@ function bqDraw(){
     let r = 18; if (typeof HERO_SCR !== 'undefined' && HERO_SCR && cv.width) r = HERO_SCR.r * cv.clientWidth / cv.width;
     // 擋到的地方：上面的經紀人列、下面的訊息列（量畫面上的位置）
     const A = st.getBoundingClientRect(), top0 = (() => { const t = document.querySelector('#app .tcard') || $('tcard'); if (!t) return 70 * z; const q = t.getBoundingClientRect(); return Math.max(pad, q.bottom - A.top + pad); })(),
-      bot0 = (() => { const c = $('chat'); if (!c || !c.getClientRects().length) return Hh - pad; const q = c.getBoundingClientRect(); return Math.min(Hh - pad, q.top - A.top - pad); })();
+      bot0 = (() => { const c = $('chat'); if (!c || !c.getClientRects().length) return Hh - pad; const q = c.getBoundingClientRect(), vb = $('vlkB'), t = vb && !vb.hidden ? Math.min(q.top, vb.getBoundingClientRect().top) : q.top; return Math.min(Hh - pad, t - A.top - pad); })();   // v21.60：也讓開左下「回他身上」
     let x, y, edge = '';
     if (pt) { x = pt.x; y = HERO_TOP && performance.now() - HERO_TOP.at < 3000 ? pt.y - HERO_TOP.up * cv.clientHeight / cv.height - 35 * z : pt.y - r * .62 - S2 / 2 - 5 * z; }
     const home = y;   // HERO_TOP.up＝頭頂比 heroScr() 高多少，畫面更新慢的裝置也不會跳位置。v21.53（開發者 12/13「不能直接顯示在勇者頭上嗎？」）：尖角貼著他的頭頂

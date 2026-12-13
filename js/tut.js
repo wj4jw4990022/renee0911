@@ -44,7 +44,7 @@ const TUT = [
   { n:5, when:() => !!document.querySelector('#mission.on #mBox [data-bz^="nego_"]'),
     at:() => { const ng = document.querySelector('#mBox [data-bz^="nego_"]');
       if (ng && ng.disabled) return [document.querySelector('#mBox .bzrv'), '別家也在搶這件。……先選怎麼對付他們，下面兩顆才按得下去。'];
-      if (!tutAsked) return [document.querySelector('#mBox .bzask'), '選一項跟客戶爭。報酬、安全、名聲、期限，下面的數字是談成的機會。'];
+      if (!tutAsked) return [document.querySelector('#mBox .bzask'), '選一項跟客戶爭，下面的數字是談成的機會。'];
       return [ng, '談不成也照原條件接，交情不會掉。……膽子大一點啦。']; } },
 ];
 let tutAsked = 0;
@@ -109,6 +109,7 @@ function tutPick(){ if (typeof tutMig === 'function') tutMig();
   return TUT.find(t => !tutHas('d', t.n) && !tutHas('k', t.n) && t.when()) || null;
 }
 function tutDraw(){
+  { const mb = $('mBox'), p = tutPick(); if (mb) mb.classList.toggle('tutpop', !!p && p.n === 5); }   // 教這張小卡時，卡片排緊一點，上面才放得下教學框
   const G = tutEl('tutG', 'tutg'), A = tutEl('tutA', 'tuta'), B = tutEl('tutB', 'tutb');
   const t = tutPick(); if (t !== tutCur) { tutCur = t; tutX = false; }
   if (!t) { G.hidden = A.hidden = B.hidden = true; tutKey = ''; return; }
@@ -137,7 +138,10 @@ function tutDraw(){
   const ft = tutVis(document.querySelector('#app .chat'));   // 下面的訊息列（#feed 收起來時是 0 高，不能用）
   B.style.left = ap.left + 10 + 'px'; B.style.width = ap.width - 20 + 'px';
   const inPop = el && el.closest && el.closest('#mBox'), shR = inPop ? tutVis($('mBox')) : el && (el.id === 'mGo' || (el.dataset && el.dataset.bz === 'go')) && $('sheet') ? tutVis($('sheet')) : null;   // v21.45（錯 AJ）：委託詳細頁，說話框放到面板上面（地圖那一塊），不蓋報酬、安全、建議戰力
-  if (shR && shR.top - bh - 8 > ap.top) { B.style.top = ''; B.style.bottom = innerHeight - shR.top + 6 + 'px'; }
+  // v21.60（開發者 12/13 手機截圖：教學框頂到最上面，被時間、電量那排遮住）：上面要先讓開手機那排（含它下面糊糊的一截）；放不下就放在要按的東西正上方，不蓋標題、×、按鈕
+  const safe = parseFloat(getComputedStyle($('app')).paddingTop) || 0, roof = ap.top + (safe ? safe + 24 : 4);
+  if (shR && shR.top - bh - 6 < roof && inPop && r) { B.style.top = ''; B.style.bottom = innerHeight - r.top + 12 + 'px'; }
+  else if (shR && shR.top - bh - 8 > ap.top) { B.style.top = ''; B.style.bottom = innerHeight - shR.top + 6 + 'px'; }
   else if (top) { B.style.top = topY + 'px'; B.style.bottom = ''; }
   else { B.style.top = ''; B.style.bottom = innerHeight - (ft ? ft.top : innerHeight) + 8 + 'px'; }
   B.hidden = false;
