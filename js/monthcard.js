@@ -73,7 +73,7 @@ function yearEnd(h, Y){ if (!h || ['dead', 'retired', 'left', 'dying'].includes(
   if (typeof yearSum === 'function') try { yearSum(); } catch (e) { console.error(e); }   // 年度總結不再只限有記帳助理
   const left = typeof tenureMo === 'function' ? tenureMo(h) - (servedMo(h) + 1) : 99, first = servedMo(h) < 13, late = left <= 15;
   let line; if (late && typeof retireHint === 'function' && !h.retHint) { retireHint(h); line = pick(YE_FUTURE.late); } else line = pick(first ? YE_FUTURE.first : late ? YE_FUTURE.late : h.trust >= 70 ? YE_FUTURE.good.concat(YE_FUTURE.mid) : h.trust < 35 ? YE_FUTURE.low : YE_FUTURE.mid);
-  const stage = typeof careerStage === 'function' ? careerStage(h) : 0, changed = stage !== (h.lookSt || 0); h.lookSt = stage;
+  const stage = typeof careerStage === 'function' ? careerStage(h) : 0, changed = h.lookS != null && stage !== h.lookS; h.lookS = stage;
   logLife(`第 ${yN} 年年終`); ev('good', '年終', `第 ${yN} 年結束了：這一年進來 ${fmt(Math.round(Y.inc))} 金、出去 ${fmt(Math.round(Y.out))} 金`);
   if (offline) return;
   const r = rankOf(), rp = clamp(S.rep, 0, 100), seg = rp >= 75 ? '良心事務所' : rp >= 55 ? '風評不錯' : rp >= 35 ? '有些負評' : rp >= 15 ? '血汗事務所' : '沒人想來', am = Y.y.n ? Math.round(Y.y.mood / Y.y.n) : Math.round(h.mood);
@@ -89,9 +89,9 @@ function yearEnd(h, Y){ if (!h || ['dead', 'retired', 'left', 'dying'].includes(
   if (typeof popWhenFree === 'function') popWhenFree(show); else show(); }
 
 // ---------- 年資階段（清單 101）：畫面不寫幾歲，從外表和說話看出來。頭像要等美術畫，這裡先定階段和文字 ----------
-// 0 新人、1 熟手（三成）、2 老手（六成）、3 快退休（八成五）
-const CAREER_LOOK = ['', '肩膀寬了一點，眼神比較穩', '臉上多了幾道淡淡的疤，鬢角有幾根白頭髮', '頭髮白了不少，走路慢了一點，講話不急了'];
-const careerStage = h => { const k = typeof careerK === 'function' ? careerK(h) : 0; return k >= .85 ? 3 : k >= .6 ? 2 : k >= .3 ? 1 : 0; };
+// v21.61：改照人生階段——0 少年、1 青年、2 壯年、3 老年
+const CAREER_LOOK = ['', '肩膀寬了一點，眼神比較穩', '頭髮帶了一點灰，講話比以前穩', '頭髮全白了，講話不急了'];   // v21.61：跟頭像的頭髮同一個時間換
+const careerStage = h => Math.max(0, ['少年', '青年', '壯年', '老年'].indexOf(lifeStage(h.age || 20)));
 
 // ---------- 退休生涯總結（清單 106）：放在結局「生平」那一頁，看完進歷代勇者牆 ----------
 function careerSum(h){ const yrs = Math.max(1, Math.round((S.day - (h.joined != null ? h.joined : h.born)) / 12)), won = Object.keys(S.gateWon || {}).length, G = h.gear || {};

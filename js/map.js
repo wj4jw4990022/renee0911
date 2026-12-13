@@ -1079,6 +1079,9 @@ const sprMix = (a, b, t) => { const p = s => [1, 3, 5].map(i => parseInt(s.slice
 const sprHash = s => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 const sprRng = seed => { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 const sprSeed = h => h.seed || (h.seed = (h.name || '') + '#' + Math.floor(Math.random() * 1e9).toString(36));
+// v21.61（開發者 12/13 選丙、甲）：勇者（含退休的前代）的頭髮對上人生階段——少年、青年原色，壯年帶一點灰，老年全白；村民照舊 52 歲灰、60 歲白
+const hairSt = h => { const a = h.age || 20; if (h.hex && (!h.role || h.role === 'elder')) { const s = lifeStage(a); return s === '老年' ? 3 : s === '壯年' ? 1 : 0; } return a >= 60 ? 3 : a >= 52 ? 2 : 0; };
+const sprHairC = (h, c) => [c, sprMix(c, SPR_GRAY, .5), SPR_GRAY, SPR_WHITE][hairSt(h)];
 function sprLooks(h){
   const r = sprRng(sprHash(sprSeed(h))), p = a => a[Math.floor(r() * a.length)];
   return Object.assign({ skin:p(SPR_SKIN), hair:p(SPR_HAIR), pants:p(['#5a4a3a', '#3a4a6a', '#6a6a5a', '#4a3a3a']), style:p(SPR_STYLES) }, h.look || {});   // v19.14：經紀人自己搭配的外觀
@@ -1122,7 +1125,7 @@ function sprGrid(h, kind = 'idle', f = 0, expr = 'normal'){
   if (P.face) expr = P.face;
   let sk = L.skin; if (expr === 'sick' || h.addict) sk = sprMix(sk, '#b0d0a0', expr === 'sick' ? .45 : .32);
   if (expr === 'angry') sk = sprMix(sk, '#f07a6a', .28);
-  const hc = age >= 60 ? SPR_WHITE : age >= 52 ? SPR_GRAY : L.hair, hk = sprMix(hc, '#000000', .18);
+  const hc = sprHairC(h, L.hair), hk = sprMix(hc, '#000000', .18);
   const style = h.record ? 'buzz' : L.style;
   const ox = P.dx, by = P.by, ux = ox + P.lean;
   const cloth = C ? C.c : (SPR_ROLE[h.role] || (h.sex === 'f' ? '#9a5a80' : '#4a7a5a'));
@@ -1297,7 +1300,7 @@ function kenGrid(h, expr){   // v18.17（11/30 16:13、16:24）：勇者頭部�
   const body = h.cls === 'warrior' ? '08_02' : h.cls === 'archer' ? '09_04' : h.cls === 'mage' ? '07_00' : h.cls === 'thief' ? (tight ? '07_01' : '09_03') : (h.sex === 'f' ? '08_03' : '07_01');
   const cut = flow || body === '07_00' || body === '09_03' ? 11 : 10;
   let sk = L.skin; if (expr === 'sick' || h.addict) sk = sprMix(sk, '#b0d0a0', expr === 'sick' ? .45 : .32); if (expr === 'angry') sk = sprMix(sk, '#f07a6a', .28);
-  const sk2 = '#' + [1, 3, 5].map((i, j) => Math.round(parseInt(sk.slice(i, i + 2), 16) * [.91, .79, .78][j]).toString(16).padStart(2, '0')).join(''), hc = age >= 60 ? SPR_WHITE : age >= 52 ? SPR_GRAY : L.hair, hk = sprMix(hc, '#1a1020', .42);
+  const sk2 = '#' + [1, 3, 5].map((i, j) => Math.round(parseInt(sk.slice(i, i + 2), 16) * [.91, .79, .78][j]).toString(16).padStart(2, '0')).join(''), hc = sprHairC(h, L.hair), hk = sprMix(hc, '#1a1020', .42);
   const cl = tight ? '#4a4e5c' : h._cloth || (C ? C.c : (SPR_ROLE[h.role] || (h.sex === 'f' ? '#9a5a80' : '#4a7a5a'))), cl2 = sprMix(cl, '#000000', .32), clL = sprMix(cl, '#ffffff', .28);
   const TH = { H:'#4a566e', h:'#2e3448', o:'#6a7690', C:'#8a94a8', x:'#8a94a8', c:'#3a4458' };
   const G = [];
@@ -1432,7 +1435,7 @@ function drawEmo(c, nm, x, yBottom, now, pe){
 }
 // 快取：同一個人同一格只畫一次
 const SPR_CACHE = new Map();
-function sprSig(h){ return [h.look ? JSON.stringify(h.look) + (h.race || '') + (h._cloth || '') : '', sprSeed(h), h.cls || h.role || '', (h.job || 0) > 0 ? 1 : 0, h.age >= 60 ? 2 : h.age >= 52 ? 1 : 0, h.age >= 62 ? 1 : 0, h.age >= 42 ? 1 : 0, h.married ? 1 : 0, (h.perks && h.perks.includes('scar')) ? 1 : 0, h.record ? 1 : 0, h.addict ? 1 : 0, h.hex ? [h.hex.X > 65, h.hex.E > 70, h.hex.A < 30].join('') : ''].join('|'); }
+function sprSig(h){ return [h.look ? JSON.stringify(h.look) + (h.race || '') + (h._cloth || '') : '', sprSeed(h), h.cls || h.role || '', (h.job || 0) > 0 ? 1 : 0, hairSt(h), h.age >= 62 ? 1 : 0, h.age >= 42 ? 1 : 0, h.married ? 1 : 0, (h.perks && h.perks.includes('scar')) ? 1 : 0, h.record ? 1 : 0, h.addict ? 1 : 0, h.hex ? [h.hex.X > 65, h.hex.E > 70, h.hex.A < 30].join('') : ''].join('|'); }
 function sprCanvas(h, kind, f, expr){
   const key = sprSig(h) + '|' + kind + '|' + f + '|' + expr;
   let cv = SPR_CACHE.get(key); if (cv) return cv;
