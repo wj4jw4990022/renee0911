@@ -72,7 +72,7 @@ document.addEventListener('click', e => {   // 點有 data-tip 的東西＝看�
 const ACT_TXT = h => ({
   idle:'在村子裡閒晃', rest:'在家休息', post:`在${(typeof OUTPOST_N !== 'undefined' && OUTPOST_N[h.postZ]) || '據點'}過夜`, camp:h.campZ >= 0 && CELL_N[h.campZ] ? `在${CELL_N[h.campZ][h.campC || 0]}紮營${typeof campSleep === 'function' && campSleep(h) ? '，睡在帳篷裡' : ''}` : '在野外紮營',   /* v21.05 */ home:heroMap(h) === 'vil' ? '回家中' : '正在回村子的路上',   // v17.107：已經在村子裡就不要寫「回村子的路上」
   bed:`臥床養傷（還要 ${h.bedDays + 1} 週）`, slack:'整天躺著擺爛', strike:'罷工中，不肯出門',
-  drink:'在酒館', mission:typeof mLine === 'function' ? mLine(h) : `出任務：${h.mission ? h.mission.n : ''}`, gone:'不知道去了哪裡', private:'失聯中', side:'在接外快（沒經過你）', visit:'回老家探望爸媽', train:'跟教練特訓', dying:'倒下了',
+  drink:'在酒館', mission:typeof mLine === 'function' ? mLine(h) : `出任務：${h.mission ? h.mission.n : ''}`, gone:'不知道去了哪裡', private:'失聯中', side:'在接外快（沒經過你）', visit:h.kidGo ? `去看${h.kidGo}` : '回老家探望爸媽', train:'跟教練特訓', dying:'倒下了',
   hunt:huntTxt(h), dead:'已離世', retired:'已退休', left:'已離開',
 }[h.act] || '');
 // v17.93：狀態跟著人在哪裡：還在村子裡＝準備出門／走去；人已到場才寫「在草原打野豬」；收工了就寫收工回家
@@ -188,7 +188,8 @@ const mailWho = m => { const t = m.t || '', w = t.match(/^(.+?)(?:寄來|從|留
 const mailQ = m => { const q = (m.t || '').match(/「([\s\S]*)」/); return q ? q[1] : (m.t || ''); };
 function mailOpen(i){ const m = S.msgs[i]; if (!m) return; m.rd = 1; const who = mailWho(m).replace(/（.*?）/, ''), lines = mailQ(m).split(/(?<=[，。！？])/).filter(Boolean).reduce((a, x) => { if (a.length && (a[a.length - 1] + x).length <= 15) a[a.length - 1] += x; else a.push(x); return a; }, []);   // 點一封信：攤開一張信紙（定案草圖 07-03 甲：信），點一下收起
   let d = $('ltrov'); if (!d) { d = document.createElement('div'); d.id = 'ltrov'; $('chat').appendChild(d); d.onclick = () => d.remove(); }
-  d.innerHTML = `<div class="ltr"><b class="ltt">${esc(who)}的信</b><div class="ltl">${esc(agName())}老闆：</div>${lines.map(l => `<div class="ltl">${esc(l)}</div>`).join('')}<div class="ltl lts">${esc(who)}</div></div>`; renderFeed(); }
+  d.innerHTML = `<div class="ltr"><b class="ltt">${esc(who)}的信</b><div class="ltl">${m.to ? esc(m.to) : esc(agName()) + '老闆'}：</div>${lines.map(l => `<div class="ltl">${esc(l)}</div>`).join('')}<div class="ltl lts">${esc(who)}</div>${kidCanR(m) ? `<div class="ltk"><small>要${esc(H().name)}回一句嗎？</small>${KID_R.map((r, i) => `<button class="pb" data-kr="${i}">${esc(r[0])}</button>`).join('')}</div>` : m.ra ? `<div class="ltk"><small>回信：${esc(m.ra)}</small></div>` : ''}</div>`;
+  d.querySelectorAll('[data-kr]').forEach(b => b.onclick = e => { e.stopPropagation(); d.remove(); kidReply(m, +b.dataset.kr); }); renderFeed(); }
 function renderFeed(){
   const f = $('feed');
   setH($('ff'), FF.map(([k, n, ic]) => `<button class="pb fbtn${(['hero', 'ev', 'mail'].includes(S.feedF) ? S.feedF : 'hero') === k ? ' g' : ''}${k === 'mail' && S.msgs.some(m => /信/.test(m.g || '') && !m.rd) ? ' nw' : ''}" data-ff="${k}" aria-label="${n}"><b>${n}</b></button>`).join(''));
@@ -1177,7 +1178,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 v21.56</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 v21.57</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕

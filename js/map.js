@@ -607,13 +607,13 @@ function drawVillage(now){
   const ppl = S.npcs.filter(n => n.role === 'pupil' && n.alive).concat(S.npcs.filter(n => n.role !== 'pupil')).filter(n => n.alive && !n.dark && !['rival', 'rival2'].includes(n.role) && !((n.sick || 0) > dk()));
   // v18.22（11/30 21:07 開發者選 A）：村民走路回家、早上從家裡走出來（原本 20:00、24:00 瞬間消失，6:00 同時冒出來）
   //   早上 6:00～7:00 一個一個出門；19:00～20:00 陸續走回家門口、進門才不見；晚上去酒館的人（酒館老闆、交情 60 以上，最多 4 個）23:24 起散場回家
-  const hrV = hourOf(), all16 = ppl.slice(0, 16).concat(vcRet()), tavSet = all16.filter(n => (n.role === 'tavern' || n.aff >= 60) && !(n.role === 'pupil' && (n.age || 20) < 20)).slice(0, 4).map(n => n.id), HOUSES = VSLOTS.filter(b => b.k === 'house');
-  const BW = byeWait(), vSch = (n, i) => n.ret ? { ...vcDoor(n, HOUSES, i), ...(BYE_HOME && BYE_HOME.id === n.id && BYE_HOME.day === dk() ? { o:6, l:21.5 } : { o:10, l:15.5 }) } : ({ ...vcDoor(n, HOUSES, i), o:6 + (i % 10) * .1, l:n === BW ? 20.5 : vcHost(n) ? 17.4 : tavSet.includes(n.id) ? 23.4 + (tavSet.indexOf(n.id) % 4) * .12 : 19 + (i % 10) * .09 });   // v21.55：門口照他真的住哪裡（vcDoor）
-  const vis = all16.filter((n, i) => { const sc = vSch(n, i), p = vilPos.get(n.id); if (hrV < sc.o) { if (p) p.in = 1; return false; } if (hrV >= sc.l && (!p || p.in || hrV >= sc.l + 1)) { if (p) p.in = 1; return false; } return true; });
+  const hrV = hourOf(), all16 = ppl.slice(0, 16).concat(vcRet(), kidVis()), tavSet = all16.filter(n => (n.role === 'tavern' || n.aff >= 60) && !(n.role === 'pupil' && (n.age || 20) < 20)).slice(0, 4).map(n => n.id), HOUSES = VSLOTS.filter(b => b.k === 'house');
+  const BW = byeWait(), vSch = (n, i) => n.kidh === 2 ? { door:GX, t:0, o:0, l:n.khr } : n.kidh ? { door:VD.home + 8, t:VT.home || 0, o:9, l:17.5 } : n.ret ? { ...vcDoor(n, HOUSES, i), ...(BYE_HOME && BYE_HOME.id === n.id && BYE_HOME.day === dk() ? { o:6, l:21.5 } : { o:10, l:15.5 }) } : ({ ...vcDoor(n, HOUSES, i), o:6 + (i % 10) * .1, l:n === BW ? 20.5 : vcHost(n) ? 17.4 : tavSet.includes(n.id) ? 23.4 + (tavSet.indexOf(n.id) % 4) * .12 : 19 + (i % 10) * .09 });   // v21.55：門口照他真的住哪裡（vcDoor）
+  const vis = all16.filter((n, i) => { const sc = vSch(n, i), p = vilPos.get(n.id); if (n.kidh === 2) return !!p && !p.in; if (hrV < sc.o) { if (p) p.in = 1; return false; } if (hrV >= sc.l && (!p || p.in || hrV >= sc.l + 1)) { if (p) p.in = 1; return false; } return true; });
   const gIds = guestIds(), dt = Math.min(.1, (now - (V.vt || now)) / 1000); V.vt = now;
   // v17.38：每人固定在自己工作的那棟門口附近，同一棟的人左右錯開；大多待在原地，偶爾去別棟晃一下；走路時互相讓開
   const LANES = [124, 130, 124, 130], homeOf = {}, cnt = {};   // v19.45：只有兩條走道
-  vis.forEach((n, i) => { const k = WORK[n.role] ? VD[WORK[n.role]] : (H0 => H0[i % H0.length].door)(VSLOTS.filter(b => b.k === 'house')); homeOf[n.id] = [k, cnt[k] = (cnt[k] || 0) + 1, WORK[n.role] ? VT[WORK[n.role]] || 0 : 1]; });   // v19.3：第三個＝在哪一層
+  vis.forEach((n, i) => { if (n.kidh) { cnt[VD.home + 8] = 1; homeOf[n.id] = [VD.home + 8, 1, VT.home || 0]; return; } const k = WORK[n.role] ? VD[WORK[n.role]] : (H0 => H0[i % H0.length].door)(VSLOTS.filter(b => b.k === 'house')); homeOf[n.id] = [k, cnt[k] = (cnt[k] || 0) + 1, WORK[n.role] ? VT[WORK[n.role]] || 0 : 1]; });   // v19.3：第三個＝在哪一層
   const list = [];
   vis.forEach((n, i) => {
     if (gIds.includes(n.id)) return;   // 在村口迎接、來道謝的村民另外畫
@@ -963,7 +963,7 @@ function mapClick(x, y){
        stable:() => toast(h.horse ? `${h.name}的馬，每月飼料 ${HORSE_FEED} 金` : `馬一匹 ${HORSE_PRICE} 金，${h.name}存夠錢會自己來買`),
        station:() => toast(`驛馬車：村口 ↔ 王都，一趟 ${COACH_FARE} 金（由${h.name}自己付）`),
        tailor:() => openSheet('gear', 'proc'),   /* v21.13：裁縫店做皮布已經有了（打造 › 加工），點了直接去 */ shop:() => openSheet('gear', 'shop'), grave:() => toast('墓園'), monument:() => toast(S.wall && S.wall.length ? `歷代勇者紀念碑：${S.wall.map(w => w.name).join('、')}` : '歷代勇者紀念碑：還沒有刻上名字'), rent:() => toast('空房：出租給外地人、新來的助理'), well:() => toast('水井'), garden:() => toast('菜園'), laundry:() => toast('晒衣繩'), pond:() => toast('池塘：可以釣魚'),
-       telepad:() => toast(teleOpen() ? `傳送陣：一次 ${TELE_FEE} 金（事務所付），去王都以後很遠的地方時會用` : '傳送陣預定地：事務所升到「王國」階段才會蓋好'), home:() => toast(HOME_B !== 'home' ? `出租的小屋：一個月 260 金，${h.name}現在住${homeOf(h).n}` : `${h.name}${h.house ? '自己買的房子' : '租的小房子'}${h.child ? '，一家人住在這裡' : h.married ? '，和另一半一起住' : ''}${V.inside === 'home' ? '（現在在家）' : ''}`) })[o.k]();
+       telepad:() => toast(teleOpen() ? `傳送陣：一次 ${TELE_FEE} 金（事務所付），去王都以後很遠的地方時會用` : '傳送陣預定地：事務所升到「王國」階段才會蓋好'), home:() => toast(HOME_B !== 'home' ? `出租的小屋：一個月 260 金，${h.name}現在住${homeOf(h).n}` : `${h.name}${h.house ? '自己買的房子' : '租的小房子'}${kidHere(h) ? '，一家人住在這裡' : h.married ? '，和另一半一起住' : ''}${V.inside === 'home' ? '（現在在家）' : ''}`) })[o.k]();
     return;
   }
   const mt = S.mt || {};
@@ -979,6 +979,7 @@ function mapClick(x, y){
   const d = danger(ratio(h, zD(z))); toast(`${ZONES[z].n}：${ZONES[z].mon}，對${h.name}來說「${d.n}」`);
 }
 function openNpcPop(id){
+  if (id === 'kid') { const k = kidVis()[0]; if (k) openPop(`<div class="vcr vcx"><span class="vcf">${pimg(k)}</span><div class="vcm"><b>${esc(k.name)}</b><small>回家住幾天</small><div>「${esc(pickS(KID_POP))}」</div></div></div>`, '路上遇到', '人際', 1, 1); return; }   // v21.57：回家住的孩子
   const n = npc(id) || vcRet().find(x => x.id === id); if (n && n.ret && !n.alive) { openPop(`<div class="vcr vcx"><span class="vcf">${pimg(n)}</span><div class="vcm"><b>${esc(n.name)}</b><small>${esc(n.title)}</small><div>「${esc(pickS(VC_RET))}」</div></div></div>`, '路上遇到', '人際', 1, 1); return; }   // v21.56：退休的熟面孔
   if (!n || !n.alive) return; if (byeWait() === n && byeAtDoor(n)) return byeTalk(); if ((S.byeT || []).some(T => T.id === id && byeCan(T))) return byeAsk(id);
   const h = H(), line = typeof ntTap === 'function' ? ntTap(n) : n.aff >= 50 ? pickS([`「${h.name}最近好嗎？」`, '「有空來坐坐啊」', '「別太勉強自己喔」']) : n.aff >= 25 ? pickS(['「喔，是你啊」', '「今天天氣不錯」']) : pickS(['「……你哪位？」', '「有事嗎？」']);   // v20.55：點一下說一句（照交情、最近的事），連點不重複
@@ -1922,7 +1923,7 @@ function drawCamp(now, view){
 // 營地的晚上：勇者傳來一句話（只是聊天，不影響數值）
 function campLine(h){
   const o = h.mission, cn = o && o.comp && npc(o.comp), L0 = ['今天就到這裡，生火紮營了', '野外的星星好多', '明天再拚一下', '睡袋好硬……', `${ZONES[o.z].n}的晚上好冷`];
-  if (h.married) L0.push(h.child ? `${h.child.name}睡了嗎？好想回家` : '不知道家裡還好嗎……');
+  if (h.married) L0.push(kidHere(h) ? `${h.child.name}睡了嗎？好想回家` : '不知道家裡還好嗎……');
   if (cn) L0.push(`${cn.name}在烤肉，聞起來好香`, `跟${cn.name}聊到半夜，${cn.name}其實人很好`);
   if (o.win === 0) L0.push('……這次好像有點難', '今天被打得好慘');
   return pickS(L0);
@@ -2805,7 +2806,7 @@ const PIP_DRAW = {
   cook(h, now){ HROOM.kitchen(h, now, 'cook'); },   // v20.87：買房後晚餐前先煮
   kplay(h, now){ if (h.house) HROOM.nursery(h, now, 'play'); else rentKid(h, now, 0); },   // v20.87：陪小孩玩
   ksick(h, now){ if (h.house) HROOM.nursery(h, now, 'sick'); else rentKid(h, now, 1); },   // v20.87：小孩發燒在家陪
-  read(h, now){ if (h.house && !h.child) { HROOM.study(h, now, 1); return; } rHome(h, now); const x = h.house ? 58 : 38; drawSprite(ctx, h, x, 47, false, now, { moving:false, expr:'happy', noEmo:true });   // v17.90：在家看書（書本 8×6）   // v20.87：沒小孩在書房，有小孩回臥室
+  read(h, now){ if (h.house && !kidHere(h)) { HROOM.study(h, now, 1); return; } rHome(h, now); const x = h.house ? 58 : 38; drawSprite(ctx, h, x, 47, false, now, { moving:false, expr:'happy', noEmo:true });   // v17.90：在家看書（書本 8×6）   // v20.87：沒小孩在書房，有小孩回臥室
     const t = Math.floor(now / 2500) % 4 === 3; pR(x + 2, 34, 9, 7, '#3f2631'); pR(x + 3, 35, 7, 5, t ? '#f4eee0' : '#e84537'); pR(x + 4, 35, 5, 5, '#f4eee0'); pR(x + 6, 35, 1, 5, '#8b9bb4'); pR(x + 4, 37, 2, 1, '#8b9bb4'); pR(x + 7, 37, 2, 1, '#8b9bb4');
     if (hx(h, 'O') >= .6 && Math.floor(now / 4000) % 3 === 0) emoAt('想到了', x, 26, now % 4000); },
   banquet(h, now){ pR(0, 0, 100, 41, '#963c46'); for (let x = 6; x < 100; x += 12) pR(x, 0, 1, 40, '#7a2c38'); pR(0, 40, 100, 1, '#f7c94a'); pR(0, 41, 100, 13, '#7a583c'); pR(0, 47, 100, 1, '#644630');   // v17.90：王都晚宴
@@ -2831,7 +2832,7 @@ const PIP_DRAW = {
   ug(h, now){ RM('bg_ug', 0, 54); const fl = Math.floor(now / 250) % 7 === 3 ? .4 : 1; ctx.fillStyle = `rgba(240,192,96,${.22 * fl})`; ctx.beginPath(); ctx.moveTo(50, 8); ctx.lineTo(26, 46); ctx.lineTo(74, 46); ctx.fill();   // 吊燈偶爾閃
     drawSprite(ctx, h, 30, 45, false, now, { moving:false }); RM('hooded', 64, 46); RM('ctable', 36, 50); },
   private(h, now){ RM('bg_private', 0, 54); if (Math.floor(now / 1500) % 2) pR(33, 22, 5, 9, '#784050'); },   // 窗簾後面的人影晃一下
-  visit(h, now, c){ const v = (c && c.sig) || 'eat'; RM('bg_visit', 0, 54); for (let i = 0; i < 3; i++) { const k = (Math.floor(now / 250) + i * 3) % 9; pR(34 + Math.floor(k / 3), 6 - k, 3, 3, '#dcdcdc'); }   // 煙囪冒煙
+  visit(h, now, c){ const v = (c && c.sig) || 'eat'; if (h.kidGo && kidAt(h)) { const k = kidP(h.child); if (v === 'sleep') { RM('bg_house', 0, 54); rWin(74, 8); RM('bed_house', 4, 48); RM('rug', 44, 51); rLie(h, 17, now, 'blk_house'); rZ(24, 12, now); ctx.fillStyle = 'rgba(10,12,40,.35)'; ctx.fillRect(0, 0, 100, 54); return; } RM('bg_visit', 0, 54); RM('picnic', 48, 53); drawSprite(ctx, h, 38, 45, false, now, { moving:false, expr:'happy' }); drawSprite(ctx, k, 66, 45, false, now, { moving:false, left:true, noEmo:true, expr:'happy' }); if (v === 'chat') { ctx.fillStyle = 'rgba(20,16,60,.3)'; ctx.fillRect(0, 0, 100, 54); } return; }   /* v21.57：去看出外闖蕩的孩子 */ RM('bg_visit', 0, 54); for (let i = 0; i < 3; i++) { const k = (Math.floor(now / 250) + i * 3) % 9; pR(34 + Math.floor(k / 3), 6 - k, 3, 3, '#dcdcdc'); }   // 煙囪冒煙
     if (v === 'sleep') { RM('bg_house', 0, 54); rWin(74, 8); RM('pic', 34, 22); RM('bed_house', 4, 48); RM('rug', 44, 51); rLie(h, 17, now, 'blk_house'); rZ(24, 12, now); ctx.fillStyle = 'rgba(10,12,40,.35)'; ctx.fillRect(0, 0, 100, 54); return; }   // 睡在小時候的房間
     if (v === 'yard') { const up = Math.floor(now / 500) % 2; drawSprite(ctx, h, 48, 45 - up, false, now, { moving:false, expr:'happy' }); RM('dad', 64, 46); RM('bucket', 76, 49); return; }   // 早上幫爸爸做事
     if (v === 'tea') { drawSprite(ctx, h, 54, 45, false, now, { moving:false, expr:'happy' }); RM('mom', 70, 46); RM('picnic', 52, 53); RM('mug', 62, 46); return; }   // 下午陪媽媽喝茶
@@ -2869,7 +2870,7 @@ function pipCap(h, c){ const n = h.name, p = h.married && h.partner && npc(h.par
     case 'ug': return '地下夜班';
     case 'private': return '私事，不便打擾';
     case 'arm': return `${n}在酒館跟人比腕力` + (S.lz && S.lz.with ? '，你在旁邊加油' : '');
-    case 'visit': return ({ sleep:`${n}睡在小時候的房間`, yard:`${n}在老家幫爸爸做事`, tea:`${n}陪媽媽喝茶聊天`, chat:`${n}和爸媽聊到很晚`, eat:`${n}和家人一起吃飯` })[c.sig || 'eat'];
+    case 'visit': if (h.kidGo) return ({ sleep:`${n}在${h.kidGo}那邊睡著了`, yard:`${n}在幫${h.kidGo}整理東西`, tea:`${n}和${h.kidGo}坐著聊天`, chat:`${n}和${h.kidGo}聊到很晚`, eat:`${n}和${h.kidGo}一起吃飯` })[c.sig || 'eat']; return ({ sleep:`${n}睡在小時候的房間`, yard:`${n}在老家幫爸爸做事`, tea:`${n}陪媽媽喝茶聊天`, chat:`${n}和爸媽聊到很晚`, eat:`${n}和家人一起吃飯` })[c.sig || 'eat'];
     case 'ep': { const v = npc(c.npc); return v ? `${v.name}來找${n}` : `有人來找${n}`; }
   } return ''; }
 // v20.85（開發者 12/8「勇者的動畫不用小窗，完全都採用大螢幕執行，就跟現在勇者走來走去是一樣的」）：他在屋裡／據點／回老家……整個畫面換成那個場景
@@ -2880,14 +2881,14 @@ const PIPF = { c:null, t0:0, out:null, last:null, col:{} }, PIPF_MS = 260;
 const SHELL_H = 99, SHELL_RY = 40, ROOM_X = i => 9 + i * 106, SHELL_WN = n => 12 + 106 * n;   // 房間（100×54）在外殼裡的位置；一間一間往右排，中間隔 6 格（牆＋兩邊墨框）
 // v20.87（開發者 12/8：房子不只一間，依推薦丙＋一層四間）：租的＝臥室｜浴室；買的＝廚房｜臥室｜書房（有小孩變育嬰室）｜浴室
 const HOUSE_K = new Set(['sleep', 'home', 'meal', 'cook', 'bath', 'read', 'kplay', 'ksick']);
-const homeRooms = h => h.house ? ['kitchen', 'bed', h.child ? 'nursery' : 'study', 'bath'] : rentK(h) === 'stable' ? ['bed'] : ['bed', 'bath'];
+const homeRooms = h => h.house ? ['kitchen', 'bed', kidHere(h) ? 'nursery' : 'study', 'bath'] : rentK(h) === 'stable' ? ['bed'] : ['bed', 'bath'];
 function homeRoomOf(h, c){ const k = c.k === 'ep' ? 'home' : c.k;
   if (!h.house && rentK(h) === 'stable') return 'bed';
   if (k === 'bath') return 'bath';
   if (!h.house) return 'bed';
   if (k === 'cook' || k === 'meal') return 'kitchen';
   if (k === 'kplay' || k === 'ksick') return 'nursery';
-  if (k === 'read' && !h.child) return 'study';
+  if (k === 'read' && !kidHere(h)) return 'study';
   return 'bed'; }
 function shellOf(h, c){ const k = c.k === 'ep' ? (c.room || 'home') : c.k;
   if (HOUSE_K.has(k)) { const rooms = homeRooms(h); return { ...(h.house ? { roof:'#c0563f', wall:'#f0d4a8', t:'wood' } : rentK(h) === 'stable' ? { roof:'#6a4428', wall:'#9a6a44', t:'wood' } : rentK(h) ? { roof:'#8a4a3a', wall:'#d8c8a8', t:'plaster' } : { roof:'#7a7a8a', wall:'#c8b090', t:'plaster' }), ch:rentK(h) === 'stable' ? 0 : 1, n:rooms.length, rooms, cur:rooms.indexOf(homeRoomOf(h, c)) }; }

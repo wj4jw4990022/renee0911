@@ -128,7 +128,7 @@ function heroPart(total){ const h = H(); if (!h || !total) return 0; const sh = 
   h.wallet -= sh; wlAdd(h, 'gear', -sh, '你叫他換的・他出三成'); if (chance(.5)) adj('mood', -1); return sh; }
 
 // ---------- 帳本（錢-4 甲） ----------
-const WL_N = { hunt:'打怪撿的錢', case:'委託分成', rent:'房租', gear:'裝備、強化', pot:'藥水', hobby:'嗜好', big:'人生大事', other:'其他' };
+const WL_N = { hunt:'打怪撿的錢', case:'委託分成', rent:'房租', gear:'裝備、強化', pot:'藥水', hobby:'嗜好', big:'人生大事', kid:'孩子', other:'其他' };
 const WL_ORD = ['hunt', 'case', 'other', 'rent', 'gear', 'pot', 'hobby', 'big'];
 function wlS(h){ if (!h.wl || h.wl.d !== S.day) { h.wl = { d:S.day, s:Math.round(h.wallet || 0), r:{}, n:{} }; } return h.wl; }
 function wlAdd(h, k, v, note){ if (!h || !v) return; if (offline && v < 0) { const o = S.offSp = S.offSp || {}; o[k] = (o[k] || 0) - Math.round(v); }   /* v21.42：離線時他花在哪，離線卡要寫 */ const w = wlS(h); w.r[k] = (w.r[k] || 0) + Math.round(v); if (note) w.n[k] = note; }

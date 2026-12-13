@@ -24,7 +24,7 @@ function qWho(q){
   return null;
 }
 // 存在訊息裡的「誰」→ 畫頭像用的人
-function whoP(w){ if (!w) return null; try { if (w.id) return npc(w.id) || null; if (w.s) return qSeed(w.s); } catch (e) {} return null; }
+function whoP(w){ if (!w) return null; try { if (w.id === 'kid') { const c = H() && H().child; return c && c.name === w.n ? kidP(c) : null; } if (w.id) return npc(w.id) || null; if (w.s) return qSeed(w.s); } catch (e) {} return null; }
 function npcMsg(w, text){ addMsg('npc', text); const m = S.msgs[S.msgs.length - 1]; if (m) { m.w = { n:w.n, id:w.id, s:w.s, a:w.a }; m.loc = locName(H()); } if (!offline) renderFeed(true); }
 // 回答完：把問的那句補進訊息列（他問的寫成他說的話、別人問的寫成那個人說的話、旁白照舊）
 function qLog(q){ const w = qWho(q); if (!w) { sysSee(q.text); return; } if (w.hero) addMsg('hero', q.text); else npcMsg(w, q.text.replace(/^（|）$/g, '')); }

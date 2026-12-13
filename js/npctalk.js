@@ -105,7 +105,7 @@ function ntTopics(){ const h = H(), L = (h.log || []).filter(x => S.day - x.d <=
   NT_TOP.forEach(T => { if (L.some(x => T.re.test(x.t))) out.push(T); }); return out; }
 function ntFresh(arr){ const ok = arr.filter(t => !NTS.rec.includes(t)); const t = pick(ok.length ? ok : arr); NTS.rec.push(t); if (NTS.rec.length > 30) NTS.rec.shift(); return t; }
 // 他會說的話；toHero＝對勇者說（看交情、最近的事）
-function ntLine(n, toHero){ { const hc = typeof hidClue === 'function' ? hidClue(n) : null; if (hc) return ntFill(hc, n); }   // v20.56：傳聞
+function ntLine(n, toHero){ if (n.kidh) return ntFresh(KID_SAY);   /* v21.57：回家住的孩子 */ { const hc = typeof hidClue === 'function' ? hidClue(n) : null; if (hc) return ntFill(hc, n); }   // v20.56：傳聞
   const R = NT_ROLE[n.role] || {}, own = NT_NAME[n.name] || [], tops = ntTopics(), mo = S.day % 12, hr = hourOf(), C = [];
   const top = tops.length && chance(.65) ? pick(tops) : null;
   if (top) { const rl = top.role && top.role[n.role]; if (rl && chance(.6)) C.push(...rl); else C.push(...(toHero && top.to ? top.to : top.any)); }
@@ -128,7 +128,7 @@ function ntTick(now, list, hv, near){ const hr = hourOf(), h = H();
   // 他走過去：優先對他說
   if (near && hv != null && chance(.55) && now - NTS.hero > 15000) { const n = list.find(([x]) => x.id === near); if (n) { NTS.hero = now; Object.assign(NTS, { id:n[0].id, t:ntLine(n[0], true), until:now + 3600 }); return NTS; } }
   // 兩個人互聊
-  if (list.length >= 2 && chance(.3)) { const rk = n => NT_ROLE[n.role] ? n.role : 'v';
+  if (list.length >= 2 && chance(.3)) { const rk = n => n.kidh ? 'kid' : NT_ROLE[n.role] ? n.role : 'v';
     for (const [a, b, la, lb] of [...NT_PAIR].sort(() => Math.random() - .5)) { const A = list.find(([x]) => rk(x) === a), B = list.find(([x, p]) => rk(x) === b && A && x !== A[0] && Math.abs(p.x - A[1].x) < 70);
       if (A && B && !NTS.rec.includes(la)) { NTS.rec.push(la); Object.assign(NTS, { id:A[0].id, t:ntFill(la, A[0]), until:now + 3600 }); NTS.q = [[B[0].id, ntFill(lb, B[0])]]; NTS.next = now + 3900 + 9000; return NTS; } } }
-  const [n] = pick(list); Object.assign(NTS, { id:n.id, t:ntLine(n, false), until:now + 3600 }); return NTS; }
+  const [n] = pick(list); if (n.kidh && n.id !== near) return null; Object.assign(NTS, { id:n.id, t:ntLine(n, false), until:now + 3600 }); return NTS; }

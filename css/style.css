@@ -1621,7 +1621,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app #feed .mailr .evc { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; text-align:center; } #app #feed .mailr b { font-size:13px; font-weight:400; color:#3f2631; } #app #feed .mailr small { font-size:12px; color:#7a5a48; }
 #app #feed .mailr .mnew { margin-left:12px; font-size:12px; color:#3f2631; }
 #app .ff .fbtn.nw { position:relative; } #app .ff .fbtn.nw::after { content:''; position:absolute; right:-5px; top:-5px; width:10px; height:10px; background:#de4646; border:2px solid #3f2631; border-radius:50%; }
-#ltrov { position:absolute; inset:0; z-index:30; background:rgba(63,38,49,.35); display:flex; align-items:flex-start; justify-content:center; padding-top:40%; }
+#ltrov { position:absolute; inset:0; z-index:30; background:rgba(63,38,49,.35); display:flex; justify-content:center; padding:24px 0; overflow-y:auto; } #ltrov .ltr { margin:auto; flex:none; }   /* v21.57：放中間、太長可以捲 */
 #ltrov .ltr { width:84%; background:#fffdf6; border:3px solid #3f2631; border-radius:4px; box-shadow:0 4px 0 rgba(63,38,49,.35); padding:12px 16px 18px; display:flex; flex-direction:column; gap:0; }
 #ltrov .ltt { text-align:center; font-size:15px; font-weight:400; margin-bottom:8px; color:#3f2631; }
 #ltrov .ltl { font-size:13px; line-height:30px; border-bottom:2px solid #cfe0ef; color:#3f2631; } #ltrov .lts { text-align:center; }
@@ -2669,3 +2669,5 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #evp .byl .ltl { font-size:16px; line-height:1.5; padding:7px 0 5px; border-bottom:2px solid #cfe0ef; } #evp .byl .byr { text-align:right; }
 #evp .byh { display:flex; align-items:center; gap:12px; margin-bottom:6px; } #evp .byh b { font-size:18px; } #evp .byh small { display:block; font-size:14px; color:#8a6a5a; } #evp .byf { flex:none; width:64px; height:64px; box-sizing:border-box; border:4px solid #3f2631; background:#e6d8b8; overflow:hidden; filter:sepia(.75); } #evp .byf .pimg { display:block; width:100%; height:100%; image-rendering:pixelated; }
 #evp .byb { display:flex; gap:12px; margin-top:20px; } #evp .byb .pb { flex:1; min-height:50px; font-size:16px; font-weight:700; }
+/* v21.57 孩子的信：回一句 */
+#ltrov .ltk { display:flex; flex-direction:column; gap:8px; margin-top:12px; } #ltrov .ltk small { font-size:14px; color:#8a6a5a; text-align:center; } #ltrov .ltk .pb { min-height:44px; font-size:15px; }

@@ -826,6 +826,7 @@ function bondState(h, b){
   if (['gone', 'private', 'dying', 'visit'].includes(h.act) || (h.act === 'mission' && (heroHidden(h) || !mKind(h.mission)))) return { off:1, t:pron(h) + '不在' };
   if (h.act === 'mission' && !mHome(h)) return { off:1, t:'出門在外' };
   if (S.agOut) return { off:1, t:'你出門了' };
+  if (b.k === 'home' && h.visit > 0) return { off:1, t:'他要出門了' };   // v21.57：說好要去看孩子
   if (b.once && h[b.k]) return { off:1, t:'已經託付' };
   if (b.k === 'sorry' && !(h.sorry && S.day - h.sorry.d <= 1)) return { off:1, t:'現在不用' };
   if (b.k === 'party' && !(S.bigDay != null && S.day - S.bigDay <= 1)) return { off:1, t:'沒有大事' };

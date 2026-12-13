@@ -69,6 +69,7 @@ const LOAN_PAY = 250;   // v21.49（開發者 12/12 選丙）：高利貸每個�
 const LIFE_K = 5, DEBUT_AGE = 12;   // v21.49（開發者 12/13）：少年（12 歲）起就能接班，徒弟和他的孩子都一樣（原本 16）
 const lifeStage = a => a < 12 ? '小時候' : a < 20 ? '少年' : a < 35 ? '青年' : a < 50 ? '壯年' : '老年';
 const youth = h => !!h && (h.age ?? 20) < 20;   // v21.50 少年（開發者 12/13 選乙）：少年勇者碰到大人的事情（喝酒、賭博、緋聞……）都換成少年版，內容在 js/youth.js
+const kidHere = h => !!(h && h.child) && h.child.out == null;   // v21.57：孩子還住在家裡（滿 20 歲出去闖蕩，js/kid.js）
 const kidBaby = h => !!(h && h.child) && kidAge(h.child) < 12;   // 孩子還小（嬰兒床、發燒、陪玩、會叫人了只在這時候）
 const kidAge = c => c ? LIFE_K * Math.max(0, S.day - (c.born != null ? c.born : S.day)) / 12 : 0;
 const OFF_MIN_PER_DAY = 15;    // v17.101：離線時現實 15 分鐘＝1 天（1 個月）；原本 4
