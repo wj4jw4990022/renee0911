@@ -389,6 +389,7 @@ function campWant(h){ const z = h.zone, c = h.cell || 0;
   if (offline || !h.tent || !(z >= 0) || !ZONES[z] || (!z && c < 2)) return false;   // 草原前兩層離村子近，不用紮營
   if (h.wallet < CAMP_FOOD || h.hp < .45 || h.sta < 30 || h.mood < 35 || h.health < 40) return false;
   if (h.callHome === dk() || S.queue.length || (S.defPrep && S.day >= S.defNext - 1)) return false;   // 你叫他回來、有排好的工作、怪物潮快來了
+  if ((h.pots || 0) <= 1 && potWant(h).n) return false;   // v21.74：藥水快沒了又買得起，就回村買
   const n = h.campN || 0; if (n >= 5) return false;
   let p = .35 + (['brave', 'hot'].includes(h.trait) ? .25 : 0) - (h.trait === 'careful' ? .15 : 0) + (hx(h, 'O') - .5) * .3 - (hx(h, 'E') - .5) * .2 + c * .06 + z * .04 - n * .15;
   if (h.child) p -= .2; if (h.partner) p -= .1; if (h.sta < 50) p -= .15;
@@ -535,7 +536,7 @@ const NIGHT_ZMAX = 2, NIGHT_GLOW = ['#b8f070', '#8fd8ff', '#ffb060'];
 const NIGHT_NM = [['夜光史萊姆', '螢火蜂', '影野豬', '夜遊稻草人'], ['鬼火菇', '影樹樁', '夜哥布林', '夜蛛'], ['月影仙人掌', '沙穴夜怪', '夜行木乃伊', '夜禿鷹']];   // 照 MON_NAMES 的順序
 const nightHunting = h => !!h && h.act === 'hunt' && h.nightHunt === dk();
 const nightMonOn = z => z >= 0 && z <= NIGHT_ZMAX && (() => { const hr = hourOf(); return hr >= 19.5 && hr < 29.5; })();
-function nightTry(h){ if (h.nightTry === S.day || offline) return; h.nightTry = S.day;
+function nightTry(h){ if (h.nightTry === S.day || offline || errOn(h)) return;   /* v21.74：在買東西，買完再決定 */ h.nightTry = S.day;
   const camp = h.act === 'camp' && h.campOut && h.campZ != null && h.campZ <= NIGHT_ZMAX;   // v21.17（開發者 12/9「可以」）：在野外紮營的晚上也能去打
   if (!(['idle', 'home'].includes(h.act) && !h.campOut) && !camp || h.mission || h.bedDays > 0 || h.sta < 60 || (h.health ?? 100) < 50 || (h.hp ?? 1) < .7) return;
   if (S.lz && S.lz.day === dk() && !['sleep', 'nap'].includes(S.lz.k)) return;   // 今晚已經想好要做別的（聊天、喝一杯……）

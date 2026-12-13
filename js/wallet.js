@@ -69,12 +69,13 @@ const HOBBY = { sword:['收集刀劍', '把', 120], novel:['冒險小說', '本'
   wine:['好酒', '瓶', 50], plant:['盆栽', '盆', 25], lute:['樂器', '把', 150], charm:['護身符', '個', 40] };
 const HOB_T = { brave:['sword', 'wine'], careful:['charm', 'plant'], proud:['cloth', 'sword'], rash:['wine', 'fish'], hot:['wine', 'sword'], calm:['fish', 'novel'], curious:['novel', 'lute'], loyal:['plant', 'charm'] };
 function hobOf(h){ if (!h.hob) { const L = HOB_T[h.trait] || ['novel', 'fish']; h.hob = { [L[0]]:0 }; if (chance(.6)) h.hob[L[1]] = 0; } return h.hob; }
-function hobPick(h, spare){ const o = hobOf(h), ks = Object.keys(o); if (!ks.length) return null;
+const hobKs = h => Object.keys(hobOf(h)).filter(k => k !== 'wine' || !youth(h));   // v21.74：少年不買酒
+function hobPick(h, spare){ let ks = hobKs(h); if (!ks.length) ks = (HOB_T[h.trait] || ['novel']).filter(k => k !== 'wine'); if (!ks.length) return null;
   if (!chance(h.goal === 'seiko' ? .5 : h.goal === 'etf' ? .1 : .3)) return null;
   const k = pick(ks), p = Math.round(HOBBY[k][2] * (1 + h.lv / 20)); return spare() < p * 2 ? null : { k, p }; }
 function hobPay(h, b){ const o = hobOf(h), [n, u] = HOBBY[b.k];
-  h.wallet -= b.p; o[b.k] = (o[b.k] || 0) + 1; wlAdd(h, 'hobby', -b.p, `${n}×1`); adj('mood', 3); adj('stress', -3);
-  const hb = h.buys = h.buys || []; hb.push({ d:S.day, t:`買了${n}，現在有 ${o[b.k]} ${u}（${fmt(b.p)} 金）`, k:'嗜好' }); if (hb.length > 30) hb.shift(); }
+  h.wallet -= b.p; o[b.k] = (o[b.k] || 0) + 1; wlAdd(h, 'hobby', -b.p, `${b.k === 'sword' ? '刀劍' : n}×1`); adj('mood', 3); adj('stress', -3);
+  const hb = h.buys = h.buys || []; hb.push({ d:S.day, t:`買了${b.k === 'sword' ? '刀劍' : n}，現在有 ${o[b.k]} ${u}（${fmt(b.p)} 金）`, k:'嗜好' }); if (hb.length > 30) hb.shift(); }
 function hobBuy(h, spare){ const b = hobPick(h, spare); if (!b) return false; hobPay(h, b); return true; }   // 離線用
 
 // ---------- v21.73 下班走去商店買東西（開發者 12/13） ----------
@@ -83,32 +84,34 @@ function potWant(h){ const W = { cert:[10, 8, 8], health:[10, 8, 6], seiko:[4, 3
   const f = (k, nm, want, pr, mul) => { let n = 0; want = Math.min(POT_MAX, want); while ((h[k] || 0) + n < want && w >= pr * mul) { w -= pr; n++; } if (n) L.push({ k, nm, n, g:n * pr }); };
   f('pots', '血量藥水', W[0], potP(), e ? 3 : 1.5); f('staPots', '體力藥水', W[1], staPotP(), e ? 3 : 2);
   if (typeof skMinCost !== 'function' || skMinCost(h)) f('mpPots', '魔力藥水', W[2], mpPotP(), e ? 4 : 3);   // 沒有要魔力的技能就不買
-  return { L, n:L.reduce((a, x) => a + x.n, 0), g:L.reduce((a, x) => a + x.g, 0) }; }
+  return { L, W, n:L.reduce((a, x) => a + x.n, 0), g:L.reduce((a, x) => a + x.g, 0) }; }
 function potTake(h, P){ if (!P.n) return; P.L.forEach(x => { h[x.k] = (h[x.k] || 0) + x.n; }); h.wallet -= P.g; wlAdd(h, 'pot', -P.g, `${P.n} 瓶`);
   const hb = h.buys = h.buys || []; hb.push({ d:S.day, t:`買了 ${P.n} 瓶藥水（${fmt(P.g)} 金）`, k:'自己買藥' }); if (hb.length > 30) hb.shift(); }
 const potTxt = P => P.L.map(x => ` ${x.n} 瓶${x.nm}`).join('、');
-const errNeed = (h, P) => P.n >= 3 || (P.n > 0 && ((h.pots || 0) <= 3 || (h.staPots || 0) <= 2));   // 少一兩瓶不特地跑一趟，快見底才去
+const errNeed = (h, P) => P.n >= 3 || (P.n > 0 && ((h.pots || 0) <= Math.min(3, P.W[0] / 2) || (h.staPots || 0) <= Math.min(2, P.W[1] / 2)));   // 少一兩瓶不特地跑一趟，快見底才去
 const errDay = h => h && h.err && h.err.day === dk() ? h.err : null;
 const errOn = h => { const E = errDay(h); return !offline && !!E && !E.done && lzFree(h); };   // 正在去商店、在商店買
 const errGot = h => { const E = errDay(h); return !!(E && E.got); };
 const errAt = h => errOn(h) && heroMap(h) === 'vil' && V.x != null && !V.mv && !V.inside && !V.st && !V.pk && !V.exiting && (V.t || 0) === (VT.shop || 0) && Math.abs(V.x - VD.shop) < 4;
+const errCall = h => !!(lzBoss(h) || (h.lzWant && h.lzWant.day === dk() && h.lzWant.k !== 'shop'));   // 你約他、叫他去做別的：這趟不去了，先聽你的
 let ERR_H = null;   // 幾點走到店門口的（只在這次開著的頁面裡）
 const ERR_SAY = { just:['{x}，買好了！有準備的正義才是正義！', '我去買了{x}。這樣就能保護更多人了！'], vain:['買了{x}。要帥，也要準備周全。', '{x}。店員還多看了我兩眼。'],
-  big:['買了{x}！！袋子好重！！', '我買了{x}！老闆娘還送我一顆糖！'], lazy:['買了{x}……這樣下次就不用一直跑了。', '{x}，買好了。走去商店比打怪還累。'] };
+  big:['買了{x}！！袋子好重！！', '我買了{x}！全部都是我的！'], lazy:['買了{x}……這樣下次就不用一直跑了。', '{x}，買好了。走去商店比打怪還累。'] };
 // 回傳 true＝他還在買東西，晚上要做的事先等一下
 function errTick(h, hr){ if (offline) return false; let E = errDay(h);
-  if (!E) { if (hr < 17.5 || hr >= 20 || (S.lz && S.lz.day === dk()) || !lzFree(h) || lzBoss(h) || (h.mission && nightJob(h.mission))) return false;
+  if (!E) { if (hr < 17.5 || hr >= 20 || (S.lz && S.lz.day === dk()) || !lzFree(h) || errCall(h) || (h.mission && nightJob(h.mission))) return false;
     const P = potWant(h), tg = saveTarget(h), hb = hobPick(h, () => (h.wallet || 0) - P.g - (tg ? Math.min(h.wallet || 0, tg.t) : 0)); ERR_H = null;
     if (!errNeed(h, P) && !hb) { h.err = { day:dk(), done:1, no:1 }; return false; }
     h.err = { day:dk(), hb }; return true; }
   if (E.done) return false;
-  if (!lzFree(h) || hr >= 21.5) { E.done = 1; return false; }   // 臨時有別的事：這趟不去了
+  if (!lzFree(h) || errCall(h) || hr >= 21.5) { E.done = 1; return false; }   // 臨時有別的事：這趟不去了
   if (!errAt(h)) { ERR_H = null; return true; }
-  if (ERR_H == null) ERR_H = hr; if (hr - ERR_H < .45 || S.q) return true;   // 在店門口挑一下
+  if (ERR_H == null) ERR_H = hr; if (E.got) { if (hr - E.got < .25) return true; E.done = 1; return false; }   // 買完提著紙袋站一下再走
+  if (hr - ERR_H < .45 || S.q) return true;   // 在店門口挑一下
   const P = potWant(h), T = []; let g = 0; if (P.n) { T.push(potTxt(P).trim()); potTake(h, P); g += P.g; }
-  if (E.hb && (h.wallet || 0) >= E.hb.p) { const [n, u] = HOBBY[E.hb.k]; T.push(`1 ${u}${n}`); hobPay(h, E.hb); g += E.hb.p; }
-  E.done = 1; E.got = hr; if (!T.length) { E.no = 1; return false; }
-  say(pickS(ERR_SAY[voiceOf(h)] || ERR_SAY.just).replace('{x}', T.join('、')) + `（花了 ${fmt(g)} 金）`); renderAll(); return false; }
+  if (E.hb && (h.wallet || 0) >= E.hb.p) { const [n, u] = HOBBY[E.hb.k]; T.push(`1 ${u}${E.hb.k === 'sword' ? '刀劍' : n}`); hobPay(h, E.hb); g += E.hb.p; }
+  if (!T.length) { E.done = 1; E.no = 1; return false; } E.got = hr;
+  say(pickS(ERR_SAY[voiceOf(h)] || ERR_SAY.just).replace('{x}', T.join('、')) + `（花了 ${fmt(g)} 金）`); renderAll(); return true; }
 
 // ---------- 換裝備、強化：他想換時開口（錢-2 ①、錢-3-1） ----------
 const GEAR_HIS = .7, GEAR_YOU = .3;
@@ -180,7 +183,7 @@ function lgTable(t, s, rows, e, endN){ const I = rows.filter(r => r[2] > 0).redu
 const MONTH_T = m => `${['冬', '冬', '春', '春', '春', '夏', '夏', '夏', '秋', '秋', '秋', '冬'][m]} ${m + 1} 月`;
 let WL_TAB = 0;
 function wlView(h){ const cur = WL_TAB === 0 || !h.wlP, w = cur ? wlS(h) : h.wlP, e = cur ? (h.wallet || 0) : w.e;
-  const L = homeOf(h), tg = typeof saveTarget === 'function' ? saveTarget(h) : null, o = hobOf(h), hk = Object.keys(o);
+  const L = homeOf(h), tg = typeof saveTarget === 'function' ? saveTarget(h) : null, o = hobOf(h), hk = hobKs(h);
   const Z = z => `<span class="zz">${[0, 1, 2, 3, 4].map(i => `<i class="${i < z ? 'on' : ''}"></i>`).join('')}</span>`;
   const tabs = `<div class="lgtab"><button class="pb ns${cur ? ' on' : ''}" data-wl="t0">這個月</button><button class="pb ns${!cur ? ' on' : ''}" data-wl="t1" ${h.wlP ? '' : 'disabled'}>上個月</button></div>`;
   return `${tabs}<div class="pb ns ofc mnc0 lgw">${lgTable(`${MONTH_T(w.d % 12)}的帳`, w.s, wlRows(w, e), e, cur ? '現在有' : '月底剩')}</div>

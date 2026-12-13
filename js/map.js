@@ -368,7 +368,7 @@ function lzShow(now){ const h = H(), er = errOn(h), z = er ? { k:'shop' } : lzOn
   if (k === 'pray') emoAt(t ? '認真' : '想到了', x, y - 24, now);   // 金光改到夜色之後畫（lzTopFx）
   if (k === 'horse') { const up = Math.floor(now / 400) % 2; drawRideSpr(ctx, 'horse_stand', x + 18, y + 1, true); pR2(x + 7, y - 9 - up * 2, 3, 2, '#8a5a3a'); if (t) emoAt('戀愛', x + 18, y - 20, now); }   // 牽出來刷毛
   if (k === 'kids') { const j = Math.floor(now / 260) % 2; sprSmall(KID_P[0], x + 15, y - j * 2, now, { moving:true, left:true, noEmo:true }, .58); sprSmall(KID_P[1], x + 27, y - (1 - j) * 2, now, { moving:true, left:true, noEmo:true }, .58); if (t) emoAt('開心', x + 21, y - 13, now); }   // 12/1 草圖修改：小孩縮小
-  if (k === 'shop') { const ph = Math.floor(now / 1600) % 4; if (ph >= 2) { pR2(x + 6, y - 10, 6, 6, '#c98a4a'); pR2(x + 6, y - 10, 6, 1, '#8a5a3c'); pR2(x + 7, y - 12, 1, 2, '#3f2631'); pR2(x + 10, y - 12, 1, 2, '#3f2631'); }   // v20.41（開發者「勇者去逛街沒有動畫」）：在店門口挑東西（想一想）→ 提著紙袋開心
+  if (k === 'shop') { const ph = er ? (errGot(h) ? 2 + Math.floor(now / 1600) % 2 : Math.floor(now / 1600) % 2) : Math.floor(now / 1600) % 4;   /* v21.74：買完才提紙袋 */ if (ph >= 2) { pR2(x + 6, y - 10, 6, 6, '#c98a4a'); pR2(x + 6, y - 10, 6, 1, '#8a5a3c'); pR2(x + 7, y - 12, 1, 2, '#3f2631'); pR2(x + 10, y - 12, 1, 2, '#3f2631'); }   // v20.41（開發者「勇者去逛街沒有動畫」）：在店門口挑東西（想一想）→ 提著紙袋開心
     emoAt(ph < 2 ? (ph ? '疑惑' : '想到了') : '開心', x, y - 24, now); if (ph === 3 && Math.floor(now / 200) % 2) pR2(x - 8, y - 18, 2, 2, '#f2c14e'); }
   if (k === 'guild') { drawSprite(ctx, GUILD_P, x + 16, y, false, now, { moving:false, left:true, noEmo:true }); emoAt(t ? '想到了' : '開心', t ? x + 16 : x, y - 18, now); }
   // 看星星的星星改到夜色之後畫（lzTopFx），才亮得起來
@@ -449,7 +449,7 @@ function routineNow(h){ try {
   if (inT(hr, 'bf')) return 'bf';
   if (errOn(h)) return null;   // v21.73：先買完東西再吃晚餐
   if (hr < 22 && lzOn(h) && (S.lz.k === 'eat' || S.lz.k === 'grave' || S.lz.vs)) return null;   // v21.55：在朋友家吃、約了過招，不先回家
-  if (inT(hr, 'dn') || (errGot(h) && hr >= 18 && hr < Math.max(MEAL_T.dn[1], h.err.got + .9))) return S.lz && TAV_LZ.includes(S.lz.k) ? 'dnT' : 'dn';
+  if (inT(hr, 'dn') || (errGot(h) && !lzBoss(h) && hr >= 18 && hr < Math.max(MEAL_T.dn[1], h.err.got + .9))) return S.lz && TAV_LZ.includes(S.lz.k) ? 'dnT' : 'dn';
   if (inT(hr, 'bath') && !(S.lz && TAV_LZ.includes(S.lz.k) && hr < 22.5 && S.lz.k === 'drink')) return 'bath';
   return null; } catch (e) { return null; } }
 function routineTxt(h){ const r = routineNow(h); if (!r) return ''; if (r === 'lunch') return `在${ZONES[h.zone].n}吃午餐`;
