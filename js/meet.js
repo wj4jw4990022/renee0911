@@ -111,14 +111,14 @@ function meCard(now){ const c = $('meSc'); if (!c || offline) return; const g = 
     g.save(); g.translate(-2, 62 - 54 * 1.82 + 6); g.scale(1.82, 1.82);
     const me = bossP(), wk = now - ME.t0 < ME_WALK ? (now - ME.t0) / ME_WALK : -1;
     if (wk >= 0) {   // 走去後面房間／早上走回桌子：事務所右邊開一扇門
-      meRM(g, 'bg_office', 0, 54); meR(g, 82, 12, 22, 38, MEINK); meR(g, 84, 14, 18, 36, '#1d1a2e'); meR(g, 84, 14, 6, 36, '#8a5a3c');
+      meRM(g, 'my_office', 0, 54); meR(g, 82, 12, 22, 38, MEINK); meR(g, 84, 14, 18, 36, '#1d1a2e'); meR(g, 84, 14, 6, 36, '#8a5a3c');
       const x = ME.bed ? 52 + 44 * wk : 96 - 44 * wk; drawSprite(g, me, x, 50, false, now, { moving:wk < 1, left:!ME.bed, noEmo:true }); }
     else if (ME.bed) {   // 後面的小房間
       meRM(g, 'bg_rent', 0, 54); meRM(g, 'bed_rent', 50, 48); meRM(g, 'stool', 34, 48);
       const knock = vis && now - QV.t0 < QI_KNOCK; meDoor(g, 6, vis && !knock);
       if (vis && !knock) { drawSprite(g, v.p, 14, 50, false, now, { moving:false, noEmo:true }); drawSprite(g, me, 34, 50, false, now, { moving:false, left:true, noEmo:true }); }
       else { meLie(g, me, now); fx = knock ? 'knock' : 'zz'; } }
-    else { meRM(g, 'bg_office', 0, 54);
+    else { meRM(g, 'my_office', 0, 54);
       if (wz && !vis) {}   // 陪他出去了：桌子空著
       else if (vis) { const k = Math.min(1, (now - QV.t0) / 1000), x = 14 + 26 * k; drawSprite(g, v.p, x, 50, false, now, { moving:k < 1, left:false, noEmo:true }); drawSprite(g, me, 62, 50, false, now, { moving:false, left:true, noEmo:true }); }
       else if (byeDoor()) { drawSprite(g, byeDoor(), 14, 50, false, now, { moving:false, noEmo:true }); drawSprite(g, me, 52, 50, false, now, { moving:false, left:true, noEmo:true }); meR(g, 22, 22, 12, 13, MEINK); meR(g, 24, 24, 8, 9, '#ffd23f'); meR(g, 26, 25, 4, 1, MEINK); meR(g, 29, 26, 1, 2, MEINK); meR(g, 27, 28, 2, 1, MEINK); meR(g, 27, 31, 2, 1, MEINK); }

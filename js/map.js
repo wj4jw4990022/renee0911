@@ -2487,9 +2487,12 @@ function drawRide(now, h, x, y){
 // v17.39：側面 Q 版的馬、馬車（design/rides）。x 是對齊點（騎馬＝勇者的位置，其他＝圖的中間），y 是腳底；left＝朝左（左右翻轉）
 const RIDE_CACHE = new Map(), RIDE_AX = 11, RIDE_LIFT = [1, 1, 0, 1];
 let RIDE_FRONT = null, RIDE_HA = 1;
+// v21.59（開發者 12/13「依建議」）：my_office＝你的事務所，跟公會同一張背景，但桌子後面沒有櫃檯小姐（公會照舊用 bg_office）
+if (typeof ART !== 'undefined' && ART.room && ART.room.bg_office) ART.room.my_office = ART.room.bg_office;
 function rideCanvas(name, src = 'ride'){ const ck = src + ':' + name; let cv = RIDE_CACHE.get(ck); if (cv) return cv; const R = ART[src][name];
   cv = document.createElement('canvas'); cv.width = R.w; cv.height = R.h; const g = cv.getContext('2d');
   for (let i = 0; i < R.px.length; i++) { const ch = R.px[i]; if (ch === ' ') continue; g.fillStyle = R.pal[ART.mch.indexOf(ch)]; g.fillRect(i % R.w, Math.floor(i / R.w), 1, 1); }
+  if (name === 'my_office') { g.fillStyle = '#ecdebe'; g.fillRect(61, 21, 15, 6); g.fillRect(65, 27, 11, 5); g.fillStyle = '#3f2631'; g.fillRect(65, 32, 11, 1); }
   RIDE_CACHE.set(ck, cv); return cv; }
 function drawRideSpr(c, name, x, y, left, ax, src){ src = src || (ART.ride && ART.ride[name] ? 'ride' : 'wild'); if (!ART[src] || !ART[src][name]) return; const cv = rideCanvas(name, src), t = c.getTransform(), p = Math.max(1, Math.round(t.a)), w = cv.width * p, hh = cv.height * p;
   const a = (ax ?? cv.width / 2) * p, sx = Math.round(t.a * x + t.e), sy = Math.round(t.d * y + t.f);
@@ -2818,7 +2821,7 @@ const PIP_DRAW = {
     if (dw(h, 'status') && Math.floor(now / 3000) % 2) emoAt('戀愛', 56, 20, now % 3000); },
   trial(h, now){ rClinic(h, now); RM('stool', 82, 48); RM('flask', 83, 38); const b = Math.floor(now / 250) % 3; pR(87 + b % 2, 22 - b, 1, 1, '#c8f0a0'); pR(86 - b % 2, 20 - b * 2, 1, 1, '#c8f0a0'); },
   // v17.55：第二批改 Kenney Q 版（design/rooms/rooms2.py）；不會動的在背景圖裡，會動的在這裡畫
-  office(h, now){ RM('bg_office', 0, 54); rWin(40, 6); drawSprite(ctx, h, 38, 47, false, now, { moving:false }); if (Math.floor(now / 1000) % 2) pR(66, 30, 1, 4, '#3f2631'); },   // 櫃檯小姐在寫字
+  office(h, now){ RM('my_office', 0, 54); rWin(40, 6); drawSprite(ctx, h, 38, 47, false, now, { moving:false }); },
   post(h, now, c){ const sl = c && c.sig && c.sig[0] === 's', mood = h.mood >= 70 ? 2 : h.mood < 35 ? 0 : 1;   // v20.37：據點的木屋裡：木牆、床、桌上一杯熱飲、窗外是野外
     RM('bg_rent', 0, 54); rWin(74, 8, 1); RM('bed_rent', 6, 48); RM('table', 60, 48); RM('mug', 64, 38); RM('lamp', 48, 41);
     if (sl) { rLie(h, 17, now, 'blk_rent'); rZ(24, 12, now); ctx.fillStyle = 'rgba(10,12,40,.3)'; ctx.fillRect(0, 0, 100, 54); return; }

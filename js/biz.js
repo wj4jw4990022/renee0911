@@ -290,7 +290,7 @@ function agAnim(one){ const o = S && S.agOut; if (!o || !(o.d > 0)) return false
   (one ? [one] : document.querySelectorAll('#agwin:not([hidden]) .agme, #agbig:not([hidden]) .agme')).forEach(c => { try {
     const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 100, 54);
     if (k === 'office') {   // 事務所裡：從桌子走到右邊門口出去（回來就反過來）
-      agRM(g, 'bg_office', 0, 54); const x = back ? 108 - q * 70 : 38 + q * 70; agMe(g, x, q > .97 && back ? 'idle' : 'walk', t, back && q > .9 ? 'happy' : 'normal', back); return; }
+      agRM(g, 'my_office', 0, 54); const x = back ? 108 - q * 70 : 38 + q * 70; agMe(g, x, q > .97 && back ? 'idle' : 'walk', t, back && q > .9 ? 'happy' : 'normal', back); return; }
     if (k === 'street' || k === 'stop' || k === 'arrive') {   // 外面：走到那棟的門口進去（回程從門口出來往左走）
       const dest = k === 'stop' ? 'coachstop' : agDest(o), dark = night && k !== 'stop'; agSky(g, t, dark); agFront(g, dest, 76, dark);
       if (k === 'arrive') drawRideSpr(g, 'coach_0', 18, 49, true);   // 馬車停在左邊

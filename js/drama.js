@@ -81,7 +81,7 @@ function bigOpen(no, ctx = {}){ const E = BIGT[no], h = H(); if (!E || DR) retur
 function thDraw(){ const c = $('thCv'); if (!c || !DR) return; const h = H(), W = 180, Hh = Math.round(180 * c.clientHeight / Math.max(1, c.clientWidth)) || 320;   // v19.39（定案草圖 01-01 大事、01-06）：照 393 寬的手機排——佈告欄緊接在標題卡下、辦公桌在右上、地板磚一路鋪到底、紅地毯在四成高、你們兩個站在地毯上、他頭上一個說話的圖
   c.width = W; c.height = Hh; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#5a3a2a'; g.fillRect(0, 0, W, Hh);
   const CY = Math.round(Hh * .355);   // 紅地毯上緣
-  try { const bg = rideCanvas('bg_office', 'room'), sc = W / bg.width * 1.1, bw = bg.width * sc, bh = bg.height * sc, bx = Math.round((W - bw) / 2), by = Math.round(CY + 6 - bh);
+  try { const bg = rideCanvas('my_office', 'room'), sc = W / bg.width * 1.1, bw = bg.width * sc, bh = bg.height * sc, bx = Math.round((W - bw) / 2), by = Math.round(CY + 6 - bh);
     g.drawImage(bg, bx, by, bw, bh); if (by > 0) g.drawImage(bg, 0, 0, bg.width, 1, bx, 0, bw, by + 1);
     const fy = by + bh; g.fillStyle = '#b8643c'; g.fillRect(0, fy, W, Hh - fy); g.fillStyle = '#7a3a24'; for (let r = 0, y = fy; y < Hh; r++, y += 11) { g.fillRect(0, y, W, 1.2); for (let x = (r % 2) * 13; x < W; x += 26) g.fillRect(x, y, 1.2, 11); } } catch (e) {}   // 地板：磚一路鋪到底（定案草圖 01-01）
   { const x0 = 23, w = 134, hh = 50; g.fillStyle = '#3f2631'; g.fillRect(x0 - 1, CY - 1, w + 2, hh + 2); g.fillStyle = '#9a2433'; g.fillRect(x0, CY, w, hh); g.fillStyle = '#e8b84a'; g.fillRect(x0 + 5, CY + 5, w - 10, 1.5); g.fillRect(x0 + 5, CY + hh - 6.5, w - 10, 1.5); g.fillRect(x0 + 5, CY + 5, 1.5, hh - 10); g.fillRect(x0 + w - 6.5, CY + 5, 1.5, hh - 10);

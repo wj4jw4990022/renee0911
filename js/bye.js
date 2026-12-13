@@ -101,8 +101,8 @@ function byeLoop(now){ const B = BYS; if (!B || !B.c.isConnected) return; const 
   try { B.o.draw(g, W, Hh, now, B.st); } catch (e) { console.error(e); return; } requestAnimationFrame(byeLoop); }
 const bySp = (g, p, x, y, now, o) => { if (p) drawSprite(g, p, x, y, false, now, { moving:false, noEmo:true, ...(o || {}) }); };
 // 事務所裡（道別）
-function byeOffice(g, W, Hh, now, A, B){ const fy = Math.round(Hh * .58), bg = haRoom('bg_office'), bh = bg ? bg.height * W / bg.width : 54;
-  haR(g, 0, 0, W, fy, '#c8a878'); if (bg) { const by = Math.round(fy + 4 - bh); if (by > 0) g.drawImage(bg, 0, 0, bg.width, 1, 0, 0, W, by + 1); g.drawImage(bg, 0, by, W, bh); haR(g, 61, by + 21, 15, 6, '#ecdebe'); haR(g, 65, by + 27, 11, 5, '#ecdebe'); haR(g, 65, by + 32, 11, 1, HA_INK); }   /* 這張圖是公會，櫃檯小姐畫在裡面，蓋掉（v21.57 試跑） */
+function byeOffice(g, W, Hh, now, A, B){ const fy = Math.round(Hh * .58), bg = haRoom('my_office'), bh = bg ? bg.height * W / bg.width : 54;
+  haR(g, 0, 0, W, fy, '#c8a878'); if (bg) { const by = Math.round(fy + 4 - bh); if (by > 0) g.drawImage(bg, 0, 0, bg.width, 1, 0, 0, W, by + 1); g.drawImage(bg, 0, by, W, bh); }
   haFloor(g, W, Hh, fy + 4, '#8a5a3c', '#6a4430'); bySp(g, bossP(), 22, fy + 12, now); bySp(g, A, 58, fy + 12, now, { left:true }); bySp(g, B, 80, fy + 13, now, { left:true }); }
 // 傍晚的墓園：st 0＝剛到（勇者手上拿著花）、1＝花放在墓前
 const BY_PINE = ['....g....', '...ggg...', '...ggg...', '..ggggg..', '..ggggg..', '.ggggggg.', '.ggggggg.', 'ggggggggg', 'ggggggggg', '...ttt...', '...ttt...'], BY_FL = ['.r.y.', 'rrryy', '.r.y.', '.g.g.', '..g..'],
