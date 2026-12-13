@@ -175,6 +175,8 @@ const talkNow = () => { if (TALKN > 0) return true; try { return !!(DR && DR.id)
 const say = text => { text = typeof heroSay === 'function' ? heroSay(text) : text; keepSay(text);   // v20.91：照他的說話風格換說法（js/voice_hero2.js）
   if (SAYQ) { SAYQ.push(text); return; } if (S) { S.recentL = S.recentL || []; S.recentL.push(text); if (S.recentL.length > 90) S.recentL.shift(); } if (talkNow()) addMsg('hero', text); bubble(text); };   // v17.110：長句在泡泡裡換兩行（map.js drawBubble）
 const sys = text => addMsg('sys', text);
+// v21.51（開發者 12/13 說「修」）：旁白裡玩家要看得到的那幾句（問的那件事、他自己決定了什麼），下面訊息列和「對話」都寫；其他旁白照舊不顯示
+const sysSee = text => { addMsg('sys', text); const m = S.msgs[S.msgs.length - 1]; m.see = 1; m.loc = locName(H()); if (!offline) renderFeed(true); };
 const ev = (kind, tag, text) => { addMsg('ev ' + kind, text, tag); if (typeof statEv === 'function') statEv(kind, tag); epFromEv(tag, text); if (kind === 'good' && S && H()) { H().goodDay = S.day; H().goodWk = dk(); } if (typeof lifeEv === 'function') try { lifeEv(kind, tag, text); } catch (e) {} };   // v17.101：goodDay＝最近一次好事（互動看時機用）
 function logLife(text){ H().log.push({ d:S.day, age:H().age, t:text }); }
 // v17.27：泡泡不放進存檔。舊版把「顯示到什麼時候」存進存檔，那個時間是用這次開頁面後的計時，重新打開頁面計時歸零，舊的那句就會一直卡在頭上
@@ -211,7 +213,7 @@ function answer(i, silent){
   qLog(q);   // v20.85（開發者 12/8 選「答完再補」）：問的那句和你的回答一起補進訊息列
   if (i >= 0) { addMsg('me', typeof meSay === 'function' ? meSay(q.opts[i]) : q.opts[i]); const mm = S.msgs[S.msgs.length - 1]; if (mm && mm.k === 'me') mm.o = q.opts[i]; }   // v20.89（開發者 12/8）：寫進訊息列的是說出口的樣子（加語助詞），原本的選項存在 o
   else if (silent) addMsg('me', '（不說話）');   // v19.39：選了（不說話），跟時間到一樣由他自己決定
-  else sys(`（來不及回，${H().name}自己決定了）`);
+  else sysSee(`（來不及回，${H().name}自己決定了）`);
   const h0 = H(), b0 = h0 ? { mood:h0.mood, trust:h0.trust, stress:h0.stress } : null;
   TALKN++; try { (QH[q.key] || (() => {}))(i, q.data); } catch (e) { console.error(e); } finally { TALKN--; }
   if (b0 && H() === h0 && !offline) { const it = [], dt = Math.round(h0.trust - b0.trust), dm = Math.round(h0.mood - b0.mood), ds = Math.round(h0.stress - b0.stress);   // v21.07（評語 7）：回答完跳出結果（跟聊天一樣的飄字），設定裡「飄字」可以關
@@ -1365,7 +1367,7 @@ function scandalTick(){
   for (const [x, w] of pool) { r -= w; if (r <= 0) { sc = x; break; } }
   const ai = S.rivals.findIndex(r => S.fame > r.fame && S.fame - r.fame < 150), fake = chance(ai >= 0 ? .35 : .04);   // v19.21（惡-6）：抹黑要對手有理由（你剛超過他們），不然很少
   const rp = npc('reporter'); if (fake && rp && rp.alive && rp.aff >= 60 && chance(.7)) { ev('good', '記者', `${rp.name}先打聽到有人要抹黑${h.name}，幫忙擋了下來`); return; }
-  if (chance(.5) || S.q) { h.pendingSc = { k:sc.k, d:S.day + ri(3, 10), fake, ai:Math.max(0, ai) }; ev('warn', '風聲', fake ? `有人在打聽${h.name}最近的行蹤` : pick([`有記者守在旅館外面`, `酒館裡有人在打聽${h.name}的事`, `${h.name}說最近出門老覺得有人跟著`])); }   // 爆之前的徵兆
+  if (chance(.5) || S.q) { h.pendingSc = { k:sc.k, d:S.day + ri(3, 10), fake, ai:Math.max(0, ai) }; ev('warn', '風聲', fake ? `有人在打聽${h.name}最近的行蹤` : pick([youth(h) ? `有記者躲在市集攤子後面` : `有記者守在旅館外面`, `酒館裡有人在打聽${h.name}的事`, `${h.name}說最近出門老覺得有人跟著`])); }   // 爆之前的徵兆
   else revealScandal(sc.k, 0, fake, Math.max(0, ai));
 }
 // v17.77 醜聞時他的態度：慚愧（sorry）／喊冤（unfair）／不在乎（shrug）。看醜聞種類和個性；被誣陷一定喊冤
@@ -1593,7 +1595,7 @@ function dayEnd(){
   heroPlan();   // v18.36：離線也會自己排（原本只有開著遊戲時）
   // 隨機閒聊
   if (!offline && chance(.25) && !S.q) chatter();
-  h.drankYesterday = was === 'drink' || !!h.drankTonight; h.drankTonight = 0;
+  h.drankYesterday = !youth(h) && (was === 'drink' || !!h.drankTonight);   /* v21.51 少年不宿醉 */ h.drankTonight = 0;
   h.carefulNext = 0; h.ownToday = 0; h.earnToday = 0;
   S.coach = S.coachUntil > S.day + 1;
   // 問題過期
@@ -2243,7 +2245,7 @@ function chatterV8(){
   if (nw.length && r < .25) { const x = pick(nw); say(pickS(GOSSIP).replace('{t}', x.t)); return true; }
   // 身邊的人
   const ppl = S.npcs.filter(n => n.alive && n.aff >= 25 && n.id !== h.partner && ROLE_TALK[n.role]);
-  if (ppl.length && r < .5) { const n = pick(ppl); say(pickS(ROLE_TALK[n.role]).replace('{n}', n.name).replace('{c}', h.sta < 40 ? '很差' : '不錯')); return true; }
+  if (ppl.length && r < .5) { const n = pick(ppl); say(pickS(ROLE_TALK[n.role].filter(t => !(youth(h) && /喝酒/.test(t)))).replace('{n}', n.name).replace('{c}', h.sta < 40 ? '很差' : '不錯')); return true; }
   // 季節
   if (r < .62) { say(pickS(SEASON[S.day % 12])); return true; }
   return false;
@@ -2299,7 +2301,7 @@ const DREAMS = [
     done(h){ adj('mood', 20); adj('stress', -20); say('爸媽住進新房子那天，媽媽哭了。我也是。'); } },
   { k:'travel', n:'環遊大陸一趟', t:h => 3500, ok:h => h.trait === 'curious' || hx(h, 'O') > .6,
     done(h){ adj('mood', 25); adj('stress', -25); gainExp(expNeed(h.lv) * .3); h.goneDays = 2; setAct('gone'); say('老闆，我出去走走兩個禮拜！回來說故事給你聽'); } },
-  { k:'tavern', n:'和朋友合開一間酒館', t:h => 7000, ok:h => hx(h, 'X') > .6 || hasP(h, 'drinker') || h.goal === 'seiko',
+  { k:'tavern', n:'和朋友合開一間酒館', t:h => 7000, ok:h => !youth(h) && (hx(h, 'X') > .6 || hasP(h, 'drinker') || h.goal === 'seiko'),   // v21.51：少年不開酒館
     done(h){ h.ownTavern = 1; adj('mood', 20); affAdd('tao', 10); say('酒館開張了！以後喝酒不用錢……開玩笑的，還是要付'); } },
   { k:'school', n:'捐錢蓋村子的學堂', t:h => 5000, ok:h => hx(h, 'A') > .5 || dw(h, 'idealism'),
     done(h){ repAdd(8, `${h.name}捐錢蓋學堂`); S.npcs.forEach(n => { if (n.alive && !n.dark) n.aff = Math.min(100, n.aff + 3); }); adj('mood', 15); say('看到小孩子在學堂念書，覺得打了這麼多年怪都值得了'); } },
@@ -2371,7 +2373,7 @@ function heroShop(){
   }
   // 享受
   if (h.goal === 'seiko' && spare() >= 120 && chance(.15)) {
-    const c = ri(60, 150), what = pick(['吃了一頓大餐', '去溫泉小旅行', '買了新衣服', '請朋友喝酒', '訂了一間景觀房']);
+    const c = ri(60, 150), what = pick(['吃了一頓大餐', '去溫泉小旅行', '買了新衣服', youth(h) ? '請朋友吃甜點' : '請朋友喝酒', '訂了一間景觀房']);
     h.wallet -= c; adj('mood', 10); adj('stress', -12); ev('good', '享受', `${h.name}${what}，花了 ${c} 金`); clue(`又${what}`);
     if (h.partner && npc(h.partner)) affAdd(h.partner, 4);
     return;

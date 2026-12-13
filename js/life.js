@@ -90,7 +90,7 @@ const DQ = [
   { id:'thanks', pm:1, c:h => h.trust >= 75 && chance(.4), t:() => '謝謝你一直照顧我', o:['應該的', '你也辛苦了', '那就多賺點錢吧'], def:0,
     r:[h => { adj('trust', 1); }, h => { adj('mood', 3); adj('trust', 2); }, h => { adj('mood', -3); adj('trust', -1); }] },
   // ---- 收工後（v17.104 補） ----
-  { id:'cook', pm:1, c:h => !!(h.house || h.married), t:() => '今晚想自己煮飯，要來吃嗎？', o:['好啊', '改天吧', '我帶酒過去（30 金）'], def:0,
+  { id:'cook', pm:1, c:h => !youth(h) && !!(h.house || h.married), t:() => '今晚想自己煮飯，要來吃嗎？', o:['好啊', '改天吧', '我帶酒過去（30 金）'], def:0,
     r:[h => { h.lzWant = { day:dk(), k:'read' }; adj('trust', 2); adj('mood', 3); }, h => { adj('mood', dw(h, 'social') ? -3 : -1); }, h => { if (S.gold >= 30) { S.gold -= 30; adj('trust', 3); adj('mood', 5); } h.lzWant = { day:dk(), k:'read' }; }] },
   { id:'kidplay', pm:1, c:h => kidBaby(h), t:h => `今天想早點回家陪${h.child.name || '小孩'}玩`, o:['去吧', '先去練劍'], def:0,
     r:[h => { h.lzWant = { day:dk(), k:'read' }; h.kidPlay = dk(); adj('mood', 5); adj('stress', -5); }, h => { h.lzWant = { day:dk(), k:'train' }; adj('mood', dw(h, 'family') ? -7 : -4); }] },
@@ -224,7 +224,7 @@ function heroTapHit(x, y){
 // 3-3 陪他（收工後他要去休閒時問你）
 // =====================================================================
 function lzJoinAsk(h){   // v21.01（開發者 12/8「經紀人出去談案子，卻被問要不要陪勇者」）：你在外面就不問
-  const z = S.lz; if (!z || offline || S.agOut || (typeof nightHunting === 'function' && nightHunting(h)) || S.q || (S.qEnd != null && S.t - S.qEnd < 8 && S.t >= S.qEnd) || z.k === 'boss' || z.k === 'sleep' || z.k === 'nap' || z.with || z.asked) return;
+  const z = S.lz; if (!z || offline || S.agOut || (S.bigQ && S.bigQ.length) /* v21.51：有大事等著談的那晚不問 */ || (typeof nightHunting === 'function' && nightHunting(h)) || S.q || (S.qEnd != null && S.t - S.qEnd < 8 && S.t >= S.qEnd) || z.k === 'boss' || z.k === 'sleep' || z.k === 'nap' || z.with || z.asked) return;
   z.asked = 1; if (S.dq && S.dq.day === dk() && S.dq.done) { if (!chance(.35)) return; } else if (!chance(.7)) return;
   const t = LZ[z.k] ? LZ[z.k].txt(z) : '出去走走';
   ask('lzJoin', `（${h.name}要${/^在/.test(t) ? t : '去' + t}）`,   // v17.107：原本「要去家看書」不通順
@@ -287,6 +287,7 @@ const LZ_TALK = {
 function lzTalk(h, z){
   const T = LZ_TALK[z.k], g = LZ[z.k] && LZ[z.k].g; if (!T || !g || z.talk || offline || S.q || (S.qEnd != null && S.t - S.qEnd < 8 && S.t >= S.qEnd)) return;
   if (g[1] ? V.inside !== g[0] : !lzAt(h, z.k)) return;
+  if (lzEndH(z) - hourOf() < .4) return;   // v21.51：快結束了就不問，免得泡泡剛冒出來他就走了
   z.talk = 1; if (T.pre) T.pre(h);
   ask('lzTalk', typeof T.t === 'function' ? T.t(z.k === 'chat' ? z : h) : T.t, T.o, { k:z.k }, 1);
 }

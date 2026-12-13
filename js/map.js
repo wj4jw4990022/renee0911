@@ -2,7 +2,7 @@
 // 這幾個檔案共用同一個全域範圍，要照 index.html 裡的順序載入
 'use strict';
 // ================= 地圖 =================
-const cv = $('cv'), ctx = cv.getContext('2d'); let HERO_SCR = null; const BUB_R = [];   // v20.84：這一格畫了哪些對話泡泡
+const cv = $('cv'), ctx = cv.getContext('2d'); let HERO_SCR = null, HERO_BT = null; const BUB_R = [];   // v20.84：這一格畫了哪些對話泡泡
 cv.addEventListener('click', e => { $('alerts').classList.remove('open'); $('bell').classList.remove('open'); const r = cv.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * 360, sy = (e.clientY - r.top) / r.height * SH;
   if (performance.now() - V.noClick < 350) return;
   { const px = (e.clientX - r.left) * cv.width / r.width, py = (e.clientY - r.top) * cv.height / r.height; if (HERO_SCR && performance.now() - HERO_SCR.at < (PIP.shown ? 3000 : 400) && Math.hypot(px - HERO_SCR.x, py - HERO_SCR.y) < HERO_SCR.r && typeof openCmd === 'function' && !heroHidden(H())) { openCmd(); return; } }
@@ -100,7 +100,8 @@ function heroMap(h){ const m = heroMapRaw(h); return m !== 'vil' && h === H() &&
 const villagePos = h => { if (V.st) { const q = V.st, k = clamp(q.p, 0, 1); return [q.x0 + (q.x1 - q.x0) * k, V_WALK + VOFF[q.from] + (VOFF[q.to] - VOFF[q.from]) * k]; } return [(V.x ?? VD.office) + (typeof strollDx === 'function' ? strollDx() : 0), V.y + VOFF[V.t || 0]]; };
 // 這件事要去哪棟、要不要進屋
 // v21.10（開發者 12/9 截圖「顯示在酒館可是卻在事務所前面」）：有大事要談、他在事務所門口等你——走路和上面的字都看這一個
-const bigWait = h => { try { const hr = hourOf(); return typeof DR !== 'undefined' && !DR && !!S.bigQ && S.bigQ.length > 0 && hr >= 8 && hr <= 21.5 && !busyAway(h) && !sleeping() && heroMap(h) === 'vil'; } catch (e) { return false; } };
+const lzTwo = () => { const z = S.lz; return !!z && z.day === dk() && !z.done && (!!z.with || z.k === 'boss' || !!(S.bq && S.bq.q.key === 'lzJoin' && S.bq.q.bid === z.bid)); };   // v21.51（開發者 12/13 說「修」）：你正陪著他（陪他去、約好一起出去）——想談大事也等這段結束，不會喝到一半跑去事務所、上面還寫在酒館
+const bigWait = h => { try { const hr = hourOf(); return typeof DR !== 'undefined' && !DR && !!S.bigQ && S.bigQ.length > 0 && hr >= 8 && hr <= 21.5 && !lzTwo() && !busyAway(h) && !sleeping() && heroMap(h) === 'vil'; } catch (e) { return false; } };
 function vilGoal(h){
   const hr = hourOf();
   if (bigWait(h)) return ['office', 0];   // v19.3（A3-2）：有事才進事務所：要談大事時他先走到事務所門口
@@ -131,7 +132,7 @@ function vilGoal(h){
 // v17.56：勇者在屋裡時，門口上方冒的表情泡泡（和勇者頭上同一套 Kenney 泡泡；畫在夜色之後，晚上也看得清楚）
 function insideEmo(h){ const k = V.inside;
   if (k === 'home') return sleeping() ? '想睡' : h.act === 'slack' ? '累' : h.mood < 35 ? '難過' : '開心';
-  if (k === 'tavern') return h.mood < 35 ? '難過' : '喝醉';
+  if (k === 'tavern') return h.mood < 35 ? '難過' : youth(h) ? '開心' : '喝醉';   // v21.51 少年
   if (k === 'clinic') return h.act === 'mission' && h.mission && h.mission.ag === 'trial' ? '緊張' : '好痛';
   if (k === 'office') return '認真';
   return '開心'; }
@@ -277,7 +278,7 @@ function lzSettle(h, z){
   switch (z.k) {
     case 'chat': adj('mood', 4); adj('stress', -4); affAdd(z.id, 3); break;
     case 'date': adj('mood', 8); adj('stress', -6); affAdd(z.id, 4); pay(20); break;
-    case 'drink': adj('mood', 6); adj('stress', -8); if (!h.ownTavern) pay(30); if (hasP(h, 'drinker') && chance(.5)) { h.lzNext = { day:dk(), v:-10 }; if (chance(.5)) say('……好像喝太多了'); } break;
+    case 'drink': adj('mood', 6); adj('stress', -8); if (!h.ownTavern) pay(30); if (!youth(h) && hasP(h, 'drinker') && chance(.5)) { h.lzNext = { day:dk(), v:-10 }; if (chance(.5)) say('……好像喝太多了'); } break;
     case 'tchat': adj('mood', 3); affAdd(z.id, 2); pay(15); break;
     case 'walk': adj('stress', -5); break;
     case 'fish': adj('stress', -6); if (chance(.2)) { const g = ri(10, 40); h.wallet += g; say(`釣到大魚！賣了 ${g} 金`); } break;
@@ -299,6 +300,7 @@ function lzSettle(h, z){
   if (b0 && typeof lzWithEnd === 'function') lzWithEnd(h, z, b0);
 }
 const lzOn = h => S.lz && S.lz.day === dk() && !S.lz.gone && lzFree(h) ? S.lz : null;
+const lzEndH = z => z.dm ? (!z.half && hourOf() < 13 ? 13 : 18.5) : 22;   // v21.51：這一段休閒幾點結束（跟 lzTick 同一套）
 function lzNow(h){ const z = lzOn(h); if (!z) return null; return z.k === 'boss' ? (z.dk === 'walk' ? ['stage', 0] : ['tavern', 1]) : LZ[z.k].g; }
 function lzTxt(h){ const z = lzOn(h); return z ? LZ[z.k].txt(z) : ''; }
 // v21.45（開發者 12/12「在廣場散步沒有動畫」，錯 AK）：散步到了廣場，沿著噴水池左右慢慢走、走到邊上停一下；跟你約的那晚你跟在旁邊
@@ -902,7 +904,8 @@ function drawMap(now){
   drawFx(now, h, hm, view);   // v17.29
   if (ENC_BUB && view !== 'vil') drawBubble(ENC_BUB[0], 180 + (ENC_BUB[1] - cam.x) * cam.z, SH / 2 + (ENC_BUB[2] - cam.y) * cam.z - ENC_BUB[3] * cam.z - 2); ENC_BUB = null;   // v18.22：路上遇到的人先開口
   { const L = h.leg; if (L && L.gain && L.done2 && view !== 'vil' && !offline) { const t0 = L.gT ??= now, a = (now - t0) / 1400; if (a < 1) { const sx = 180 + (h.x - cam.x) * cam.z, sy = SH / 2 + (h.y - cam.y) * cam.z - 24 * cam.z - a * 14; ctx.globalAlpha = Math.min(1, (1 - a) * 2); dmgText(L.gain, sx + 14, sy, L.gain.includes('金') ? '#ffd75a' : '#8ee08a', 14, 1); ctx.globalAlpha = 1; } } }
-  if (bub) drawBubble(bub[0], 180 + (bub[1] - cam.x) * cam.z, SH / 2 + (bub[2] - cam.y) * cam.z - bub[3] * cam.z - 2);
+  if (bub) { drawBubble(bub[0], 180 + (bub[1] - cam.x) * cam.z, SH / 2 + (bub[2] - cam.y) * cam.z - bub[3] * cam.z - 2);
+    const t = ctx.getTransform(), q = BUB_R[BUB_R.length - 1]; HERO_BT = { y0:t.d * q.y + t.f, y1:t.d * (q.y + q.h) + t.f, at:performance.now() }; }   // v21.51：記下他說話的泡泡在畫面哪裡，「？」泡泡（bubq.js）疊到它上面
   if (NPC_BUB && view === 'vil' && !bub) drawBubble(NPC_BUB[0], 180 + (NPC_BUB[1] - cam.x) * cam.z, SH / 2 + (NPC_BUB[2] - cam.y) * cam.z - 2); NPC_BUB = null;   // v21.00：NPC_BUB[2] 已經是泡泡尖角的位置（避開名牌）   // v20.55：村民說話
   drawWeather(now);
   // 晨昏與夜晚
@@ -1396,8 +1399,8 @@ function idleEmo(h, now){
 }
 const EMO_UP = new WeakMap();
 function emoKey(h, expr, lying, now){
-  if (lying) { if (h.act === 'dying') return null; if (expr === 'hurt' || h.bedDays > 0) return 'hurt'; if (expr && expr !== 'normal' && expr !== 'tired') return expr; return h.act === 'drink' ? 'drunk' : 'sleepy'; }
-  if (h.act === 'drink' && typeof hourOf === 'function' && hourOf() >= 20) return 'drunk';
+  if (lying) { if (h.act === 'dying') return null; if (expr === 'hurt' || h.bedDays > 0) return 'hurt'; if (expr && expr !== 'normal' && expr !== 'tired') return expr; return h.act === 'drink' && !youth(h) ? 'drunk' : 'sleepy'; }
+  if (h.act === 'drink' && !youth(h) && typeof hourOf === 'function' && hourOf() >= 20) return 'drunk';
   if (expr === 'happy') { const m = h.mood ?? 60, r = EMO_UP.get(h);   // v17.93：「開心」只在心情剛變好的那幾秒冒出來
     if (!r) EMO_UP.set(h, { m, t:-1e9 }); else { if (m > r.m + .5) r.t = now; r.m = m; if (now - r.t < 2600 && now >= r.t) return 'happy'; }
     return idleEmo(h, now); }

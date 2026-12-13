@@ -27,7 +27,7 @@ function qWho(q){
 function whoP(w){ if (!w) return null; try { if (w.id) return npc(w.id) || null; if (w.s) return qSeed(w.s); } catch (e) {} return null; }
 function npcMsg(w, text){ addMsg('npc', text); const m = S.msgs[S.msgs.length - 1]; if (m) { m.w = { n:w.n, id:w.id, s:w.s, a:w.a }; m.loc = locName(H()); } if (!offline) renderFeed(true); }
 // 回答完：把問的那句補進訊息列（他問的寫成他說的話、別人問的寫成那個人說的話、旁白照舊）
-function qLog(q){ const w = qWho(q); if (!w) { sys(q.text); return; } if (w.hero) addMsg('hero', q.text); else npcMsg(w, q.text.replace(/^（|）$/g, '')); }
+function qLog(q){ const w = qWho(q); if (!w) { sysSee(q.text); return; } if (w.hero) addMsg('hero', q.text); else npcMsg(w, q.text.replace(/^（|）$/g, '')); }
 
 // ---------------- 問他的：他自己答 ----------------
 const MEET = { q:null };
@@ -77,7 +77,7 @@ function meSetup(){ if ($('meSc')) return; const c = document.createElement('can
 const ME = { bed:null, t0:-1e9 }, ME_WALK = 2200, QI_KNOCK = 1300;
 const meNight = () => { const hr = hourOf() % 24; return hr >= 22 || hr < 6; };
 // v21.00（開發者 12/8「明明陪勇者出去，卻在事務所看見經紀人還在裡面」）：陪他去的時候，左上這格的事務所空著、字寫陪他在做什麼
-function meWith(){ try { const h = H(), z = h && typeof lzOn === 'function' ? lzOn(h) : null; return z && z.with ? z : null; } catch (e) { return null; } }
+function meWith(){ try { const h = H(), z = h && typeof lzOn === 'function' ? lzOn(h) : null; return z && z.with && !z.done ? z : null;   /* v21.51：陪完了就不再寫陪他 */ } catch (e) { return null; } }
 function meText(now){ const o = S.agOut, q = S.q, v = q ? qWho(q) : null;
   if (v && !v.hero) return (v.t || '') + v.n + (meNight() && !o && now - QV.t0 < QI_KNOCK ? '來敲門' : '來找你');
   if (o && typeof BIZ !== 'undefined') return (o.k === 'class' ? `上課：${AG_CLASS[o.sk]}` : `${BIZ[o.k].n}・${BIZ_ACT[o.a]}`) + (typeof bzNow === 'function' && o.back ? `・還要${dayTxt(Math.max(.5, o.back - bzNow()))}` : '');   // v21.00：右下小窗拿掉，剩幾天寫在這行

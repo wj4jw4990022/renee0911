@@ -21,15 +21,23 @@ function bqGameDone(b){
   return bqLzGone(b);
 }
 // 要不要一起、到地方問的那句：問的那一段休閒結束了、或換成別件了（白天模式 13:00 換下午那件）
+// v21.51（開發者 12/13 試玩抓到「泡泡 13 秒就不見」、說「修」）：這一段快結束時時鐘自己走慢一點（不停），剛好讓泡泡留滿 20 秒；快轉時也一樣
+function bqSlow(){ const b = S && S.bq; if (!b || offline || b.open || S.q || b.seen >= BQ_MIN + BQ_FADE || dk() !== b.wk || bqHide()) return Infinity;   // 不用放慢就回無限大：main.js 取小的那個，回 1 會把住院、特訓的快轉壓掉（檢查員 12/13）
+  const z = S.lz, end = b.q.key === 'daily' ? (b.slot === 'am' ? 12 : 21.9) : bqLzGone(b) ? 0 : lzEndH(z) - .1, left = (end - hourOf()) * DAY_SEC / 24; if (left <= 0) return Infinity;
+  return Math.max(.01, left / ((BQ_MIN + BQ_FADE + 500 - b.seen) / 1000 * (S.speed || 1))); }
+// 現在才問，離該收的時候還有幾小時（太晚就不冒泡泡，他自己決定）
+const bqLeft = key => { const hr = hourOf(); return key === 'daily' ? (hr < 12 ? 12 : 21.9) - hr : key === 'lzJoin' && S.lz ? lzEndH(S.lz) - hr : 9; };
 const bqLzGone = b => { const z = S.lz; return !z || z.day !== dk() || z.bid !== b.q.bid || !!z.done; };
 // 他自己決定（沒點、或已經有泡泡又來一件）
 function bqAuto(q, log){
   const h = H(); if (!h) return;
+  let pk = ''; if (q.key === 'daily') try { const d = DQ.find(x => x.id === (q.data || {}).id), k = d && (typeof d.def === 'function' ? d.def(h) : d.def); pk = String(q.opts[k] || '').replace(/（.*?）$/, ''); } catch (e) {}   // 他自己會選的那個（先看好，選完狀態會變）
+  if (log && q.key === 'daily') qLog(q);   // 問的那句也補進訊息列，才知道他決定的是哪件事
   TALKN++; try { (QH[q.key] || (() => {}))(-1, q.data || {}); } catch (e) { console.error(e); } finally { TALKN--; }
   if (q.key === 'daily') bqLzSwap(q);
   if (!log) return;
-  if (q.key === 'daily') sys(`（${h.name}沒等到你，自己決定了）`);   // 選項是你的口氣（「去吧」「說來聽聽」），接在他後面不通，只寫他自己決定；他接著說的那句照舊冒出來
-  else if (q.key === 'lzJoin') { const m = String(q.text).match(/^（.+?要(.+)）$/); sys(m ? `（${h.name}自己${m[1]}了）` : `（${h.name}自己去了）`); }
+  if (q.key === 'daily') sysSee(pk ? `（${h.name}沒等到你，就當你說了「${pk}」）` : `（${h.name}沒等到你，自己決定了）`);   // v21.51：寫出他決定了什麼（選項是你的口氣，所以寫成「就當你說了」）
+  else if (q.key === 'lzJoin') { const m = String(q.text).match(/^（.+?要(.+)）$/); sysSee(m ? `（${h.name}自己${m[1]}了）` : `（${h.name}自己去了）`); }
 }
 // 傍晚的小事晚一點才回（或他自己決定）：休閒已經開始了，就把今晚要做的換成剛說好的那件
 function bqLzSwap(q){ try { const h = H(), z = S.lz, w = h && h.lzWant;
@@ -43,11 +51,12 @@ function bqLzSwap(q){ try { const h = H(), z = S.lz, w = h && h.lzWant;
   if (offline || !BQ_KEYS.includes(key)) return a0(key, text, opts, data, days);
   const q = { key, text, opts, data:data || {}, bid:Date.now() + '' + Math.floor(Math.random() * 1e4) };
   if (typeof qSkip === 'function' && qSkip(q)) return;   // 一週一題的額度用完：他自己決定（v20.82、v21.49 照舊）
+  if (bqLeft(key) < .8) { bqAuto(q, false); return; }   // v21.51：太晚了，泡泡剛冒出來就要收，不問
   if (S.bq || (typeof qAway === 'function' && qAway(q))) { bqAuto(q, false); return; }
   S.bq = { q, hn:H().name, wk:dk(), slot:hourOf() < 12 ? 'am' : 'pm', seen:0, fade:0 };
   if ((key === 'lzJoin' || key === 'lzTalk') && S.lz) S.lz.bid = q.bid;   // 綁住這一段休閒
   if (!Q_FOLLOW.includes(key)) S.qN = { d:dk(), n:qUsed() + 1 };   // 照舊算進一週一題
-  if (!S.bqTip) { S.bqTip = 1; TALKN++; try { say('老闆，我頭上冒泡泡就是有事想問你，點一下泡泡回我；沒空不理也沒關係'); } finally { TALKN--; } }   // 第一次冒泡泡：他自己說一句怎麼用（跟 v21.44 教學同一套）
+  if (!S.bqTip) { S.bqTip = 1; TALKN++; try { say('頭上冒泡泡就是想問你，點一下回我，不理也行'); } finally { TALKN--; } }   // 第一次冒泡泡：他自己說一句怎麼用（跟 v21.44 教學同一套）
   bqDraw();
 }; }
 // 回答完：泡泡收掉；傍晚的小事回得晚，休閒換成剛說好的那件
@@ -82,7 +91,9 @@ function bqTick(){
   try { const b = S && S.bq; if (!b || offline) return;
     if (!H() || (b.hn && H().name !== b.hn)) { S.bq = null; bqDraw(); return; }   // 換代了：上一代的泡泡丟掉，不掛到新勇者頭上
     if (b.open) { if (S.q && S.q.bid === b.q.bid) return; b.open = 0; }   // 框開著：時間停住、不倒數；重新整理後框不見了，泡泡回到頭上
-    if (dk() !== b.wk || (b.q.key !== 'daily' && bqLzGone(b))) { S.bq = null; bqAuto(b.q, true); bqDraw(); save(); renderAll(); return; }   // 隔週才回來、或問的那段休閒已經結束：不等 20 秒，直接收
+    const z = S.lz, lzSame = z && z.day === dk() && z.bid === b.q.bid;
+    if (b.q.key === 'lzJoin' && z && z.day === dk() && (z.with || z.k === 'boss')) { S.bq = null; bqDraw(); return; }   // 這段時間你約他出去了：「要不要一起」安靜收掉，不寫「他自己去了」
+    if (dk() !== b.wk || (b.q.key !== 'daily' && (!lzSame || (z.done && (b.q.key === 'lzJoin' || z.k === 'arm') && b.seen < BQ_MIN)))) { S.bq = null; bqAuto(b.q, true); bqDraw(); save(); renderAll(); return; }   // 隔週才回來、或那段休閒換成別件了：直接收。到地方問的那句，休閒剛結束也照樣留滿 20 秒（v21.51）
     const live = !document.hidden && !S.paused && !bqHide();
     if (live) b.seen += dt;
     if (b.seen >= BQ_MIN && bqGameDone(b)) { if (live) b.fade += dt; if (b.fade >= BQ_FADE) { S.bq = null; bqAuto(b.q, true); bqDraw(); save(); renderAll(); } }
@@ -106,7 +117,9 @@ function bqDraw(){
       bot0 = (() => { const c = $('chat'); if (!c || !c.getClientRects().length) return Hh - pad; const q = c.getBoundingClientRect(); return Math.min(Hh - pad, q.top - A.top - pad); })();
     let x, y, edge = '';
     if (pt) { x = pt.x; y = pt.y - r * 1.1 - S2 / 2 - 14 * z; }   // 比他說話的泡泡再高一點，不疊在一起
-    else { const h = H(), lft = typeof heroMap === 'function' && h && heroMap(h) === 'vil' && typeof V !== 'undefined' && V.x != null && typeof cam !== 'undefined' && V.x < cam.x; x = lft ? pad + S2 / 2 : W - pad - S2 / 2; y = (top0 + bot0) / 2; edge = lft ? 'l' : 'r'; }
+    if (pt && HERO_BT && performance.now() - HERO_BT.at < 250) { const k = cv.clientHeight / cv.height, t = HERO_BT.y0 * k, up = t - S2 / 2 - 4 * z;   // v21.51：他正在說話，「？」移到那句話上面；上面沒位置就放他旁邊，不蓋住字
+      if (up - S2 / 2 >= top0) y = Math.min(y, up); else { y = Math.max(HERO_BT.y1 * k + S2 / 2 + 8 * z, pt.y); x = pt.x + (pt.x > W / 2 ? -1 : 1) * (r + S2 / 2 + 6 * z); } }
+    if (!pt) { const h = H(), lft = typeof heroMap === 'function' && h && heroMap(h) === 'vil' && typeof V !== 'undefined' && V.x != null && typeof cam !== 'undefined' && V.x < cam.x; x = lft ? pad + S2 / 2 : W - pad - S2 / 2; y = (top0 + bot0) / 2; edge = lft ? 'l' : 'r'; }
     const x1 = clamp(x, pad + S2 / 2, W - pad - S2 / 2), y1 = clamp(y, top0 + S2 / 2, bot0 - S2 / 2);
     if (!edge && (Math.abs(x1 - x) > 2 || Math.abs(y1 - y) > 2)) edge = Math.abs(x1 - x) >= Math.abs(y1 - y) ? (x > x1 ? 'r' : 'l') : (y > y1 ? 'd' : 'u');
     el.style.transform = `scale(${z})`; el.style.left = Math.round(x1 - S2 / 2) + 'px'; el.style.top = Math.round(y1 - S2 / 2) + 'px';   // 不用「距離 ÷ 縮放」（檢查表 #56，Safari 會偏）：泡泡本身不吃整體縮放，自己放大

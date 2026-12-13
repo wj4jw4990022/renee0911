@@ -100,7 +100,7 @@ const NT_PAIR = [
   ['v', 'priest', '修女，我最近運氣好差。', '那就多來神殿。……捐獻箱在左邊。'],
 ];
 const NTS = { id:null, t:'', until:0, next:0, q:[], rec:[], hero:0, tapRec:{} };
-const ntFill = (t, n) => String(t).replace(/\{h\}/g, H().name).replace(/\{n\}/g, n ? n.name : '').replace(/\{a\}/g, typeof agName === 'function' ? agName() : '老闆');
+const ntFill = (t, n) => (typeof yNpc === 'function' ? yNpc(String(t)) : String(t)).replace(/\{h\}/g, H().name).replace(/\{n\}/g, n ? n.name : '').replace(/\{a\}/g, typeof agName === 'function' ? agName() : '老闆');
 function ntTopics(){ const h = H(), L = (h.log || []).filter(x => S.day - x.d <= 2), out = [];
   NT_TOP.forEach(T => { if (L.some(x => T.re.test(x.t))) out.push(T); }); return out; }
 function ntFresh(arr){ const ok = arr.filter(t => !NTS.rec.includes(t)); const t = pick(ok.length ? ok : arr); NTS.rec.push(t); if (NTS.rec.length > 30) NTS.rec.shift(); return t; }
