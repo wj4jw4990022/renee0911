@@ -2357,22 +2357,16 @@ function heroShop(){
   const talk = t => { if (!offline) say(t); };
   // 必需品（可以動用存款）：藥水、看醫生
   // v18.53（12/2 開發者「勇者可以自己買每一種藥水（上限10罐）」）：三種藥水都自己買，各最多 POT_MAX（10）瓶；想帶幾瓶看人生目標
-  { const W = { cert:[10, 8, 8], health:[10, 8, 6], seiko:[4, 3, 3] }[h.goal] || [8, 6, 5], buy = (f, want, pr, mul) => { want = Math.min(POT_MAX, want);
-      while ((h[f] || 0) < want && h.wallet >= pr * mul) { h.wallet -= pr; h[f] = (h[f] || 0) + 1; potN++; potG += pr; } };
-    let potN = 0, potG = 0;   // v21.16（草圖 O）：買藥水也記進「自己買」（不跳訊息）
-    const e = h.goal === 'etf';   // 存錢的：錢要比較多才買
-    buy('pots', W[0], potP(), e ? 3 : 1.5);
-    buy('staPots', W[1], staPotP(), e ? 3 : 2);
-    if (typeof skMinCost !== 'function' || skMinCost(h)) buy('mpPots', W[2], mpPotP(), e ? 4 : 3);
-    if (potN && typeof wlAdd === 'function') wlAdd(h, 'pot', -potG, `${potN} 瓶`);
-    if (potN) { const hb = h.buys = h.buys || []; hb.push({ d:S.day, t:`買了 ${potN} 瓶藥水（${fmt(potG)} 金）`, k:'自己買藥' }); if (hb.length > 30) hb.shift(); } }   // 沒有要魔力的技能就不買魔力藥水
+  // v21.73（開發者 12/13「他下班時真的走去商店，買完說一句買了什麼」）：你在的時候改成下班走去買（wallet.js errTick）；離線照舊自動補。那週沒買成、人又在村子裡才在這裡補，也寫一行；人在外面就不補（東西不會憑空出現）
+  { const P = potWant(h), E = h.err && h.err.day === dk() ? h.err : null;
+    if (offline) potTake(h, P); else if (!(E && (E.got || E.no)) && errNeed(h, P) && heroMapRaw(h) === 'vil') { const t = potTxt(P); potTake(h, P); sys(`${h.name}順路補了${t}（${fmt(P.g)} 金）`); } }
   const docC = 80 + h.lv * 20;
   if (h.health < (h.goal === 'health' ? 75 : 45) && h.wallet >= docC * (h.goal === 'etf' ? 2 : 1)) { h.wallet -= docC; h.health = clamp(h.health + 35, 0, 100); if (h.bedDays > 0) h.bedDays--; ev('warn', '自己看病', `${h.name}自己掏錢去看了醫生（${fmt(docC)} 金）`); if (h.goal === 'health') clue('身體一點小狀況就去看醫生'); }
   // v18.6：裝備只從寶箱開，勇者不會自己買裝備
   // v18.54（12/2 開發者「勇者也會自己強化裝備，但不使用強化卷」）：每個月最多強化一級，用自己的錢＋倉庫的素材，只到鐵匠強化（不用卷軸）
   // v21.21（錢-2 ①、錢-3-1）：他想換裝備、強化時先開口，他出七成、事務所出三成；錢不夠問你要不要幫忙
   if (typeof heroGear === 'function') try { heroGear(h, spare); } catch (e) { console.error(e); }
-  if (typeof hobBuy === 'function' && hobBuy(h, spare)) return;   // v21.21（錢-2 ⑥）：嗜好   // v19.6：勇者月底自己做裝備
+  if (offline && typeof hobBuy === 'function' && hobBuy(h, spare)) return;   // v21.73：你在的時候，嗜好也是下班去商店買   // v21.21（錢-2 ⑥）：嗜好   // v19.6：勇者月底自己做裝備
   // 證照進修：自費進修
   const coachC = 150 + h.lv * 40;
   if (h.goal === 'cert' && spare() >= coachC * 1.3 && h.sta > 60 && ['idle', 'rest', 'home'].includes(h.act) && !h.trainDays && chance(.12)) {

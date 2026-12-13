@@ -71,7 +71,7 @@ const DQ = [
     r:[h => { const n = dqFriend(h); h.lzWant = { day:dk(), k:'tchat', id:n ? n.id : null, nm:n ? n.name : '' }; adj('mood', 2); }, h => { const n = dqFriend(h); h.lzWant = { day:dk(), k:'tchat', id:n ? n.id : null, nm:n ? n.name : '' }; h.carefulNext = 1; }, h => { h.lzWant = { day:dk(), k:'sleep' }; adj('mood', hx(h, 'X') > .6 ? -4 : -1); }] },
   { id:'alone', pm:1, c:h => h.stress > 55 && !(S.lz && S.lz.day === dk()), t:() => '今天好累，想一個人靜一靜', o:['好好休息', '去散散步吧', '陪你聊聊'], def:0,
     r:[h => { h.lzWant = { day:dk(), k:'read' }; adj('trust', 1); }, h => { h.lzWant = { day:dk(), k:'walk' }; }, h => { adj('stress', -8); adj('trust', 2); adj('mood', hx(h, 'X') < .4 ? -1 : 2); }] },
-  { id:'shop', pm:1, c:h => (h.wallet || 0) >= 80 && !(S.lz && S.lz.day === dk()),   /* v20.47：今晚已經決定去做別的（例：已經在逛街）就不再問 */ t:() => '我想去逛街買點東西，可以嗎？', o:['買吧', '存起來比較好', '我送你一樣（50 金）'], def:0,
+  { id:'shop', pm:1, c:h => (h.wallet || 0) >= 80 && !(S.lz && S.lz.day === dk()) && !errGot(h),   /* v20.47：今晚已經決定去做別的（例：已經在逛街）就不再問 */ t:() => '我想去逛街買點東西，可以嗎？', o:['買吧', '存起來比較好', '我送你一樣（50 金）'], def:0,
     r:[h => { h.lzWant = { day:dk(), k:'shop' }; adj('mood', 2); }, h => { adj('mood', h.goal === 'etf' ? 1 : -2); }, h => { if (S.gold >= 50) { S.gold -= 50; adj('mood', 6); adj('trust', 2); } }] },
   { id:'fish', pm:1, c:h => hx(h, 'X') < .55 && !(S.lz && S.lz.day === dk()), t:() => '今天想去釣魚放鬆一下', o:['去吧', '練一下劍比較好'], def:0,
     r:[h => { h.lzWant = { day:dk(), k:'fish' }; adj('mood', 2); }, h => { h.lzWant = { day:dk(), k:'train' }; adj('mood', -2); }] },

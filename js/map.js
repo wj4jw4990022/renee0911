@@ -109,6 +109,7 @@ function vilGoal(h){
   if (tourRound() >= 0) return ['arena', 0];   // 武鬥大會
   if (sleeping()) return h.act === 'drink' ? ['tavern', 1] : ['home', 1];
   if (h.act === 'bed') return ['clinic', 1];
+  if (errOn(h)) return ['shop', 0];   // v21.73：下班先去商店買東西
   { const r = routineNow(h); if (r === 'bf' || r === 'dn' || r === 'bath') return ['home', 1]; if (r === 'dnT') return ['tavern', 1]; }   // v18.22：吃飯、洗澡
   { const z = lzNow(h); if (z) return z; }   // v17.87：收工後的休閒
   if (h.act === 'slack') return ['home', 1];
@@ -248,7 +249,7 @@ function lzPick(h){
     date:ok(pt) && w >= 20 ? 1.2 + dw(h, 'romance') : 0,
     drink:w >= 30 ? .3 + (hasP(h, 'drinker') ? 1.5 : 0) + (h.mood < 35 ? .8 : 0) + (h.stress > 60 ? .6 : 0) : 0,
     tchat:w >= 15 && any.length ? .3 + X : 0, walk:.5 + (1 - X) * .6 + (h.trait === 'calm' ? .4 : 0),
-    fish:.3 + (1 - X) * .5 + (hx(h, 'C') < .3 ? .4 : 0), shop:w >= 60 && hx(h, 'H') >= .3 ? .3 + (h.goal === 'seiko' ? 1 : 0) : 0,
+    fish:.3 + (1 - X) * .5 + (hx(h, 'C') < .3 ? .4 : 0), shop:w >= 60 && !errGot(h) && hx(h, 'H') >= .3 ? .3 + (h.goal === 'seiko' ? 1 : 0) : 0,
     pray:.15 + (h.mood < 40 ? .8 : 0) + (h.stress > 60 ? .4 : 0), horse:typeof horseOk === 'function' && horseOk(h) ? .35 + (h.trait === 'calm' ? .3 : 0) : 0, kids:.2 + X * .6,
     guild:.25 + C * .3 + O * .3, stars:hourOf() >= 17 && clearSky() ? .2 + (1 - X) * .4 : 0,   /* v18.33：看星星只排在傍晚以後 */ arm:w >= 10 ? .05 + (h.trait === 'hot' ? .8 : 0) + X * .2 : 0,
     train:h.sta >= 40 ? .2 + C * .8 + (h.trait === 'hot' ? .4 : 0) + dw(h, 'status') * .5 : 0, read:.3 + (1 - X) * .5 + O * .5, sleep:h.sta < 45 ? .8 : .15 };
@@ -263,6 +264,7 @@ function lzTick(h, hr){
   if (h.date && typeof dateCheck === 'function') dateCheck(h, hr);   // v21.39：約好了卻沒去成
   if (h.lzNext && h.lzNext.day < dk() && hr >= 6.5) { adj('sta', h.lzNext.v); h.lzNext = null; }
   if (S.lz && S.lz.day !== dk()) S.lz = null;
+  if (errTick(h, hr)) return;   // v21.73：買完東西才挑晚上要做什麼
   if (!S.lz) { if (!lzFree(h)) return; const dm = h.act === 'mission' && h.mission && nightJob(h.mission); if (dm && hr >= 17.5) return;   // v18.7：白天模式太晚就不另外找事
     if (typeof lifeLzHook === 'function' && lifeLzHook(h)) return; const b = lzBoss(h);   // v17.102：收工時問一件小事
     S.lz = b ? { day:dk(), k:'boss', meal:b.meal, dk:b.dk } : { day:dk(), ...((typeof lzForce === 'function' && lzForce(h)) || lzPick(h)) };
@@ -359,7 +361,7 @@ function meFollow(now){
   drawSprite(ctx, bossP(), Math.round(ME_F.x), Math.round(ME_F.y), ME_F.at && z.k === 'stars', now, { moving:step > .05, left:ME_F.left, noEmo:true });
   ctx.restore();
 }
-function lzShow(now){ const h = H(), z = lzOn(h); if (!z || heroMap(h) !== 'vil' || V.x == null || V.mv || V.inside) return; const k = z.k, g = lzNow(h); if (!g || g[1] || Math.abs(V.x - VD[g[0]]) >= 4) return;
+function lzShow(now){ const h = H(), er = errOn(h), z = er ? { k:'shop' } : lzOn(h); if (!z || heroMap(h) !== 'vil' || V.x == null || V.mv || V.inside) return; const k = z.k, g = er ? ['shop', 0] : lzNow(h); if (!g || g[1] || Math.abs(V.x - VD[g[0]]) >= 4) return;
   const x = villagePos(h)[0], y = (V_WALK + VOFF[V.t || 0]), t = Math.floor(now / 1600) % 2;
   if (lzWalkK(z) && LZ_W && LZ_W.rest) { const me = k === 'boss' && ME_F && ME_F.at; if (me && t) emoAt('開心', ME_F.x, y - 18, now); else emoAt(me ? '想到了' : hourOf() >= 18.5 ? '開心' : '想到了', x, y - 24, now); return; }   // 走到噴水池邊停一下：跟你去的那晚兩人輪流冒泡泡
   if (lzWalkK(z)) return;
@@ -445,8 +447,9 @@ function routineNow(h){ try {
   if (h.act === 'mission' && h.mission) { const ph = mPhase(h); if (ph === 'work' || ph === 'slot' || ph === 'nout') return null; if (h.mission.ug && hr >= 19) return null; }
   if (h.act === 'drink' && hr >= 19) return null;
   if (inT(hr, 'bf')) return 'bf';
+  if (errOn(h)) return null;   // v21.73：先買完東西再吃晚餐
   if (hr < 22 && lzOn(h) && (S.lz.k === 'eat' || S.lz.k === 'grave' || S.lz.vs)) return null;   // v21.55：在朋友家吃、約了過招，不先回家
-  if (inT(hr, 'dn')) return S.lz && TAV_LZ.includes(S.lz.k) ? 'dnT' : 'dn';
+  if (inT(hr, 'dn') || (errGot(h) && hr >= 18 && hr < Math.max(MEAL_T.dn[1], h.err.got + .9))) return S.lz && TAV_LZ.includes(S.lz.k) ? 'dnT' : 'dn';
   if (inT(hr, 'bath') && !(S.lz && TAV_LZ.includes(S.lz.k) && hr < 22.5 && S.lz.k === 'drink')) return 'bath';
   return null; } catch (e) { return null; } }
 function routineTxt(h){ const r = routineNow(h); if (!r) return ''; if (r === 'lunch') return `在${ZONES[h.zone].n}吃午餐`;
