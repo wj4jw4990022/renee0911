@@ -44,12 +44,17 @@ function openChest2(id){ const h = H(); S.ware = S.ware || []; const i = S.ware.
   openPop(`${chestStage(ch.t, z, flies.length ? flies.slice(0, 8) : IC('寶物', 3), ch.t === 2 ? 'gold' : '')}<div class="cxr"><div class="pb ns ofc ckres ckfix">${got.map(t => `<div class="f16${/：$/.test(t) ? ' ckh' : ''}">${esc(t)}</div>`).join('')}</div><div class="f14 ${broke ? 'cr' : 'mu'}">${ch.t ? (broke ? '鑰匙斷了（不能修）' : '鑰匙沒斷') : '&nbsp;'}</div></div>
     <div class="mcb"><button class="pb ns" id="ckMore" ${S.ware.some(c => c.t === 0 || (S.keys || 0) > 0) ? '' : 'disabled'}>再開一個</button><button class="pb ns au" id="ckOk">好</button></div></div>`, `${ZONES[z].n}的${CHEST[ch.t].n}`, IC('寶物', 2), true, 1);
   chestPlay(); $('ckOk').onclick = () => { closeMission(); renderAll(); }; $('ckMore').onclick = () => { const nx = S.ware.find(c => c.t === 0 || (S.keys || 0) > 0); if (nx) openChest2(nx.id); }; renderAll(); save(); }
-function chestView(h){ S.ware = S.ware || []; const bag = (h.bag || []).length;
-  const shelfRow = t => { const g = {}; S.ware.filter(c => c.t === t).forEach(c => { (g[c.z] = g[c.z] || []).push(c); });
-    return `<div class="csr"><div class="csl"><b>${CHEST[t].n}</b><small>${t ? `要鑰匙・斷 ${Math.round(KEY_BREAK[t] * 100)}%` : '不用鑰匙'}</small></div><div class="csb">${Object.keys(g).map(z => `<button class="ns csx${g[z].length > 1 ? ' cm' : ''}" data-b="ck2_${g[z][0].id}"><small>${ZONES[z].n}</small>${chestSvg(t, 5, false, +z)}${g[z].length > 1 ? `<b>×${g[z].length}</b>` : ''}</button>`).join('') || '<span class="f14 mu">沒有</span>'}</div></div>`; };
-  return `<div class="pb ns ofc ckt cktk">${pxImg(MAT_IMG.key, 32, 32)}<div><b class="f16">鑰匙 ${S.keys || 0} 把</b><small>斷了不能修</small></div><button class="pb ns ckh" data-b="jp_hero_gear"><b class="f16">寶箱 ${S.ware.length}／${WARE_MAX}</b><small>${esc(h.name)}身上還背 ${bag} 個 ›</small></button></div>
-    <div class="pb ns ofc cshelf"><div class="f14 mu" style="text-align:center">寶箱架</div>${[2, 1, 0].map(shelfRow).join('')}</div>
-    <div class="pb ns ofc mnote wk f14">木：金幣、素材包、卷軸｜銀：卷軸、精英素材、方塊<br>金：那一區的寶物＋方塊或好卷軸</div>`; }
+// v21.79（開發者 12/13「寶箱的畫面太複雜了」→ 草圖_寶箱頁簡化 選甲）：木、銀、金三格圖，按「打開」就開；同一種箱子有好幾區的，先問開哪一區
+const ckZs = t => [...new Set((S.ware || []).filter(c => c.t === t).map(c => c.z))].sort((a, b) => b - a);   // 這種箱子有哪幾區（遠的在前）
+function chestView(h){ S.ware = S.ware || []; const bag = (h.bag || []).length, key = S.keys || 0;
+  const tile = t => { const L = S.ware.filter(c => c.t === t), zs = ckZs(t), no = t > 0 && key < 1;
+    return `<div class="pb ns ofc ck3${L.length ? '' : ' no'}"><div class="ck3i">${chestSvg(t, 6, false, zs.length ? zs[0] : 0)}</div><b class="ck3n">${CHEST[t].n}${L.length ? ` ×${L.length}` : ''}</b><small>${!L.length ? '&nbsp;' : zs.length > 1 ? `${zs.length} 區` : ZONES[zs[0]].n}</small><button class="pb ns${L.length && !no ? ' au' : ''}" data-b="ck3_${t}" ${L.length && !no ? '' : 'disabled'}>${!L.length ? '沒有' : no ? '缺鑰匙' : '打開'}</button></div>`; };
+  return `<div class="pb ns ofc ckt ck3t">${pxImg(MAT_IMG.key, 32, 32)}<b>鑰匙 ${key} 把</b><span>寶箱 ${S.ware.length}／${WARE_MAX}</span></div>
+    <div class="ck3g">${[0, 1, 2].map(tile).join('')}</div>
+    <div class="ck3m">${S.ware.length ? '木箱直接開，銀箱、金箱要用鑰匙' : `${esc(h.name)}打怪時會撿寶箱回來`}${bag ? `<br>${esc(h.name)}身上還背 ${bag} 個，回到家就會放進來` : ''}</div>`; }
+function chestTap(t){ const zs = ckZs(t), f = z => S.ware.find(c => c.t === t && c.z === z); if (!zs.length) return; if (zs.length === 1) { openChest2(f(zs[0]).id); return; }
+  openPop(`<div class="ck4">${zs.map(z => `<div class="ck4r"><span>${chestSvg(t, 5, false, z)}</span><b>${ZONES[z].n} ×${S.ware.filter(c => c.t === t && c.z === z).length}</b><button class="pb ns au" id="ck4_${z}">打開</button></div>`).join('')}</div>`, `要開哪一區的${CHEST[t].n}？`, IC('寶物', 2), true, 1);
+  zs.forEach(z => { $('ck4_' + z).onclick = () => { const c = f(z); if (c) openChest2(c.id); }; }); }
 // ---------- 方塊：一件裝備的附帶能力重新擲一次（條數、範圍照稀有度） ----------
 function useCube(sl){ const h = H(), it = gearOf(h)[sl]; S.mat = S.mat || {}; if (!it || !(S.mat.cube > 0)) return; S.mat.cube--; if (!(S.mat.cube > 0)) delete S.mat.cube;
   const nw = mkItem(h, it.slot, it.z, it.c); it.x = nw.x; toast('附帶能力重新擲了一次'); renderAll(); save(); }

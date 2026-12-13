@@ -264,6 +264,7 @@ function lootBuy(k){
   if (k.startsWith('fg_')) { forgeItem(k.slice(3)); return true; }
   if (k.startsWith('mt_')) { matBuy(k.slice(3)); return true; }
   if (k.startsWith('po_')) { potBtn(k.slice(3)); return true; }   // v19.7 藥水
+  if (k.startsWith('ck3_')) { chestTap(+k.slice(4)); return true; }   // v21.79 寶箱三格
   if (k.startsWith('ck2_')) { openChest2(+k.slice(4)); return true; }   // v19.7 寶箱
   if (k.startsWith('sh_')) { shopBuy(k.slice(3)); return true; }   // v19.7 商店
   if (k.startsWith('sm_')) { smithBtn(k.slice(3)); return true; }   // v19.6 鐵匠
