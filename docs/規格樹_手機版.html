@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>勇者經紀人規格樹</title>
+<meta name="claude:search" content="勇者經紀人這款遊戲的規格樹，手機好讀版。由最底層往上列出 11 個分支，每個分支點開看有哪些項目、狀態是遊戲裡有了、定了還沒做、正在談還是之後再談。最上面標出現在談到哪一題。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3e0b2,#2a1d14);--pap:light-dark(#fffaf0,#3a2a1e);--ink:light-dark(#3b2616,#f7ead0);--mu:light-dark(#6d4c2e,#d3b48c);--ln:light-dark(#8a5a34,#a87a50);--gold:#ffd23f;--wood:#5a3822}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Huninn,"PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+header{background:var(--wood);color:#fff4da;padding:28px 16px 24px}
+.in{max-width:820px;margin:auto}
+h1{font-size:36px;line-height:1.1;margin:0 0 8px}h2{font-size:24px;line-height:1.25;margin:0 0 10px}
+header p{margin:0 0 18px;max-width:34em}
+.tr,.tr ul{list-style:none;margin:0;padding:0}.tr ul{margin-left:7px;padding-left:12px;border-left:3px solid #c9a466}
+.tr li{margin-top:7px;position:relative}.tr ul>li::before{content:"";position:absolute;left:-12px;top:21px;width:11px;border-top:3px solid #c9a466}
+.tr a{display:flex;align-items:center;gap:9px;min-height:44px;background:#fbf0d2;color:#3b2616;border:2px solid #2c1a0e;border-radius:6px;padding:5px 10px;text-decoration:none}
+.tr a b{font-size:17px;white-space:nowrap;flex:none}.tr a i{font-style:normal;font-size:13px;margin-left:auto;text-align:right}
+.tr a.on{background:var(--gold)}
+main{padding:24px 16px 48px}
+.now{background:var(--gold);color:#3b2616;border:3px solid #3b2616;border-radius:8px;padding:16px;margin-bottom:28px}
+.now ol{margin:0;padding-left:1.4em}.now li{margin:4px 0}.now p{margin:10px 0 0}
+.key{display:flex;flex-wrap:wrap;gap:8px 14px;margin:0 0 14px;font-size:14px}
+button{font:inherit;min-height:44px;padding:6px 16px;border:2px solid var(--ln);border-radius:6px;background:var(--pap);color:var(--ink);cursor:pointer;margin-bottom:12px}
+details{background:var(--pap);border:2px solid var(--ln);border-radius:8px;margin-bottom:10px;scroll-margin-top:10px}
+summary{cursor:pointer;padding:12px 14px;min-height:48px;list-style:none;display:flex;gap:10px;align-items:center}
+summary::-webkit-details-marker{display:none}summary b{font-size:19px;line-height:1.3}summary span{margin-left:auto;font-size:13px;color:var(--mu);text-align:right;flex:none}
+summary::after{content:"＋";font-size:20px}details[open] summary::after{content:"－"}
+.n{padding:11px 14px;border-top:1px solid var(--ln)}.n p{margin:3px 0 0;color:var(--mu);font-size:15px}
+.t{display:inline-block;font-size:13px;line-height:1.3;padding:2px 7px;border-radius:4px;border:1px solid #3b2616;white-space:nowrap;color:#23160c}
+.n .t{margin-left:6px;vertical-align:1px}
+.in0{background:#b9dfa4}.ok{background:#a9d4f5}.now0{background:#ffd23f}.wait{background:#e3d8c6}.off{background:#f0b9ab}
+footer{font-size:14px;color:var(--mu);margin-top:26px}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #2f7fd0;outline-offset:2px}
+</style></head><body>
+<header><div class="in"><h1>勇者經紀人規格樹</h1><p>最上面是根。上面改了，接在下面的都要回頭重看。點一個分支，就會跳到它的內容。</p><ul class="tr" id="tr"></ul></div></header>
+<main class="in">
+<section class="now"><h2>現在談到這裡</h2><ol><li>世代傳承</li><li>孩子成年就出去闖蕩，會寄信回家（定了）</li><li>換人時，信件往來處得好的才回來接班（定了）</li><li><b>信有哪幾種、多久來一封：等你回</b></li></ol><p>這題的提案：一個孩子大約三個月一封，全家合起來最多兩個月一封。</p></section>
+<h2>每個分支的內容</h2>
+<div class="key" id="key"></div>
+<button id="all" type="button">全部打開</button>
+<div id="br"></div>
+<footer><p>2026 年 12 月 13 日整理。這是濃縮版，每項只寫現在的結論；每次討論的過程和沒選的選項，在完整的規格樹文件裡。「遊戲裡有了」都還是初版，要等你玩過點頭才算定稿。</p></footer>
+</main>
+<script>{
+const S={in0:'遊戲裡有了',ok:'定了，還沒做',now0:'正在談',wait:'之後再談',off:'拿掉了'};
+const B=[
+['Z','遊戲型態',[
+['單機，坐下來好好玩','in0','不做線上版，沒有廣告和內購，也不做玩家排行。'],
+['先做手機直版','in0','現在的畫面都照手機直著拿來做。'],
+['電腦橫版','wait','之後再加。']]],
+['A','世界與時間',[
+['時間','in0','一個白天黑夜是一週，四週一個月，十二個月一年。'],
+['離線','in0','關掉遊戲他就去種田，最多補三個月。'],
+['人生時鐘','in0','遊戲一年等於人生五年。分少年、青年、壯年、老年，全村同一個時鐘。'],
+['七個地區','in0','草原、森林、荒地、礦坑、海岸、雪山、魔王城。整張地圖預計兩代、約 16 年走完，實際數字還沒跑過。'],
+['村子和村民','in0','有建築、有交情，村民會結婚、生小孩、變老。'],
+['旅館、廣場、民宅','ok','點進去是一張小卡，看得到現在有誰、在做什麼。有事的房子上面有小黃點，一週最多一件。'],
+['熟面孔換人','ok','先退休並來道別、介紹接手的人，之後還住在村裡，過一陣子才過世。'],
+['村子喪事','ok','錯開，整個村子半年最多一場，勇者看交情難過。'],
+['天氣和年度活動','in0','五月賽馬、十一月拍賣會。三月選秀拿掉了。']]],
+['B','勇者本身',[
+['職業','in0','戰士、弓手、法師、盜賊，各兩條分支。'],
+['能力、等級、年紀','in0','九種能力。青年出道約八年後變老年，會退休。'],
+['個性','in0','三層加特點。本性不變，人生大事會改變一部分。'],
+['狀態','in0','身體看得到數字，心裡的只能從他的樣子和說的話看。過勞看體力決定。'],
+['過勞要收緊多少','wait','方向定了，數字要等跑過再定。'],
+['少年的大人事情','in0','12 到 19 歲全部換成少年版，酒也換成果汁。'],
+['四個階段的頭像和走路圖','wait','等美術。']]],
+['C','怪物',[
+['一般怪','in0','每區四種，共 28 種。'],
+['精英和守門','in0','第四層打夠數量、打倒守門精英，才開下一區。'],
+['魔王','in0','骸骨魔王、深淵魔王，打倒後會復活。'],
+['怪物圖鑑','in0','寫出每種怪在哪裡出沒。'],
+['任務頭目','off','不用了。']]],
+['D','戰鬥',[
+['戰鬥不能跳過','in0','所有戰鬥都要有畫面，不能用文字帶過。'],
+['技能和藥水','in0','技能固定耗魔力，藥水他自己喝。'],
+['撤退、受傷、救援','in0','他會自己判斷要不要撤退。'],
+['夥伴和戰術方針','in0','村民可以幫打，出發前你可以叮嚀一句。'],
+['野外過夜','in0','他可以在外面紮營，連打幾天才回村。']]],
+['E','掉落與道具',[
+['素材、寶箱','in0','木、銀、金三種寶箱，用鑰匙開。'],
+['裝備','in0','七格，白綠藍紫金五種，最多強化到 +10。'],
+['寶物','in0','每位勇者身上帶三個。'],
+['神聖守護','in0','擋三次傷害，毒也算。救回來那次撤退只算輕傷。'],
+['拍賣會','in0','每次三件。'],
+['寶物升級','wait','你說之後再討論。']]],
+['F','任務與委託',[
+['公會板變少','in0','好案子要靠經紀人出門去談，談一次帶回一到三件，看交情。'],
+['跑業務和談條件','in0','成不成看交情、名聲，也看你本人的能力。'],
+['排程','in0','你排，或他自己接，有三種模式。'],
+['夜班委託','in0','守貨棧、酒館顧場子、墓園守夜。'],
+['故事線六條','now0','只有架構，內容還沒寫。']]],
+['G','錢',[
+['兩個錢包','in0','事務所和勇者各有一個。'],
+['抽成看任務從哪來','in0','你談來的，事務所七成。公會板你幫他接的，一人一半。他自己接的，他拿六成五。'],
+['打怪的錢','in0','事務所抽合約抽成的一半，素材歸事務所。'],
+['高利貸','in0','借 1,500，每個月還 250，大約九個月還完。'],
+['勇者自己花錢','wait','排在後面要談的題目。']]],
+['H','經紀人與事務所',[
+['經紀人','in0','六種長生種族，有自己的能力。'],
+['事務所等級','in0','15 級，靠名聲和升格考核往上。'],
+['設施','in0','醫務室、訓練室、情報站等七間。'],
+['徒弟和徒弟的房間','in0','退休前約兩年半他會開口想收徒弟。房間在第 4、7、11 級各開一級。'],
+['對手事務所、惡名','in0','對手會挖角，也有地下勢力。'],
+['武鬥大會、年度大賞','in0','還有記者採訪和代言。'],
+['倉庫「整理」按鈕','wait','先不加，之後再說。'],
+['助理','off','採集工留著，送補給改成你自己做。'],
+['旗下藝人和選秀','off','取消。']]],
+['I','關係與人生',[
+['信任、心情、壓力、記憶','in0','信任不顯示數字，他會記得好事和壞事。'],
+['多久一件要你決定的事','in0','目標是約 7 分鐘一件，實際次數還沒跑過。'],
+['生活小問題改成泡泡','in0','他頭上冒「？」或杯子，想理就點，不理也不罰。'],
+['15 秒沒回答','in0','問題框 15 秒沒回，他自己決定。'],
+['戀愛、結婚、孩子、馬','in0','村民也有自己的人生。'],
+['合作怎麼結束','in0','退休、鬧翻、被挖角、回老家等。'],
+['約定本','in0','你答應過他的事都記著。']]],
+['J','世代傳承',[
+['他的一生','in0','結束時回顧你們合作的這一段，用一句話說他過得幸不幸福。'],
+['接班名單','in0','七種來歷，徒弟和孩子滿 12 歲就能接班。'],
+['孩子成年出去闖蕩','ok','偶爾寄信回家報平安，也可能寄錢、寄東西、跟家裡要東西。'],
+['闖蕩的孩子回不回來','ok','看平常的信，處得好才回來接班，帶著在外面學到的本事。'],
+['信有哪幾種、多久一封','now0','提案給你了，等你回。'],
+['留給下一代的','in0','寶物、素材、設施留下。裝備和馬是他自己的。'],
+['退休以後','in0','前代住在村裡，會回來看你，魔王攻村時一起守。'],
+['大家都知道你長生','ok','沒有人會驚訝你沒變老。'],
+['「你沒變老，他變老了」','ok','他每換一個人生階段說一次，熟面孔道別時也會說。'],
+['打完魔王城以後','wait','第二階段的內容，你說之後再討論。']]],
+['K','介面',[
+['地圖主畫面','in0','大街、村子分區、野外、小地圖。'],
+['對話','in0','平常用聊天的樣子，大事用劇場的樣子。'],
+['手帳各頁','in0','勇者、案子、事務所、倉庫。'],
+['功能慢慢開放','in0','事務所升級才開新功能。'],
+['新手教學','in0','第一天只教三步，其他等第一次碰到再提醒。'],
+['「？」泡泡','in0','黃底、加一圈光、會跳，直接在他頭上。已做好，還沒推上線。'],
+['小黃點和三張小卡','ok','小卡的草圖你說可以了。']]]];
+const T=(k)=>`<span class="t ${k}">${S[k]}</span>`, c=(b,k)=>b[2].filter(x=>x[1]===k).length;
+const lab=b=>[c(b,'now0')&&`正在談 ${c(b,'now0')}`,c(b,'ok')&&`還沒做 ${c(b,'ok')}`].filter(Boolean).join('<br>')||'已做';
+const M=Object.fromEntries(B.map(b=>[b[0],b]));
+const L=(k,kids='')=>`<li><a href="#${k}" data-k="${k}" class="${c(M[k],'now0')?'on':''}"><b>${M[k][1]}</b><i>${lab(M[k])}</i></a>${kids&&`<ul>${kids}</ul>`}</li>`;
+document.getElementById('tr').innerHTML=L('Z',L('A',L('B')+L('C')+`${L('D',L('E',L('F',L('G',L('H')+L('I')+L('J')+L('K')))))}`));
+document.getElementById('key').innerHTML=Object.keys(S).map(T).join('');
+document.getElementById('br').innerHTML=B.map(b=>`<details id="${b[0]}"${b[0]==='J'?' open':''}><summary><b>${b[1]}</b><span>${b[2].length} 項</span></summary>${b[2].map(n=>`<div class="n"><b>${n[0]}</b>${T(n[1])}<p>${n[2]}</p></div>`).join('')}</details>`).join('');
+const D=[...document.querySelectorAll('details')], A=document.getElementById('all');
+A.onclick=()=>{const o=D.some(d=>!d.open);D.forEach(d=>d.open=o);A.textContent=o?'全部收起':'全部打開'};
+const go=()=>{const d=D.find(d=>'#'+d.id===location.hash);if(d){d.open=true;d.scrollIntoView()}};
+document.getElementById('tr').onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();const d=document.getElementById(a.dataset.k);d.open=true;d.scrollIntoView({block:'start'})};
+addEventListener('hashchange',go);go();
+}</script></body></html>
