@@ -30,7 +30,7 @@ const TUT = [
       if (sheetT) return [null, ''];   // v20.84（12/8 試跑：教學框蓋住設施、人物這些不相干的頁）：開著別的頁，這步先不出來
       return [$('bMenu'), '老闆，接個案子吧。……不是我想工作，是房租在看我。']; } },
   // v21.45（開發者 12/12「教學加一段經紀人出門談案子」）：「交際」開了之後才出現。挑他在外面的時候教（你出門不會錯過跟他說話）
-  { n:4, when:() => (tutHas('d', 3) || tutHas('k', 3)) && typeof featOn === 'function' && featOn('biz') && typeof BIZ !== 'undefined' && !S.q && !S.agOut && !(S.bizBack || []).length && S.gold >= 20 && !bzLock('guild')
+  { n:4, when:() => (tutHas('d', 3) || tutHas('k', 3) || !S.offers.some(o => !o.post)) && typeof featOn === 'function' && featOn('biz') && typeof BIZ !== 'undefined' && !S.q && !S.agOut && !(S.bizBack || []).length && S.gold >= 20 && !bzLock('guild')
       && (sheetT === 'quest' && SS('biz') || (['hunt', 'mission'].includes(H().act) && heroMap(H()) !== 'vil')),
     at:() => {
       if (sheetT === 'quest' && SS('biz')) {
@@ -69,7 +69,7 @@ const TUT_SAY = [
   { k:'lv',    c:h => h.lv >= 2, t:'升級了！想讓我長快一點：接我打得贏的案子、別讓我太累、有錢幫我換裝備。' },
   { k:'tired', c:h => h.sta < 45 && !isAsleep(), t:'老闆……我有點累。點我可以叫我休息，排程裡也能排休假。' },
   { k:'hurt',  c:h => h.health < 70 && !isAsleep(), t:'受了點傷……傷重的話我得躺好幾週。危險的案子，接之前先看打不打得贏。' },
-  { k:'sch',   c:() => tutHas('d', 3), t:'排好了。選單的「排程」看得到我哪一週做什麼，沒案子的日子去哪也在那裡選。……公會每個月初換一批委託，記得回來挑。' },
+  { k:'sch',   c:() => tutHas('d', 3), t:'排好了。選單的「排程」看得到我哪一週做什麼，沒案子的日子去哪也在那裡選。……布告欄的案子要好幾個月才換一批，接完了就要出門去談。' },
   { k:'bell',  c:() => tutSaid('sch'), t:'還有，右上角的鈴鐺。有事要你決定的時候它會亮，點它就看得到。……基本的就這些，剩下的我邊做邊跟你說。' },
   { k:'wk',    c:h => S.day === 0 && (dk() >= 1 ? hourOf() >= 7 && hourOf() < 12 : hourOf() >= 20 && hourOf() < 24 && heroMap(h) === 'vil'), t:() => dk() >= 1 ? '新的一週。……這裡一天一夜就是一週，四週一個月，月初結一次帳。' : '天黑了。……這裡一天一夜就是一週，四週一個月，月初結一次帳。' },
   { k:'month', c:() => S.day >= 1, t:'第一個月過了。每個月初會跳一張月結卡：我賺的、你抽的、事務所花的。……錢不夠的話，多接幾件案子。' },

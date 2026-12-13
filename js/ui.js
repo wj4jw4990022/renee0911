@@ -845,7 +845,7 @@ const FEAT = [
   { r:1, m:2,  k:['ware', 'fin', 'fame'],   t:'倉庫・錢・名聲', d:'勇者撿回來的素材、寶箱、藥水放在「東西 › 倉庫」；「事務所 › 錢」看每個月賺多少、花多少；「事務所 › 名聲」看名聲和別家事務所排第幾。' },
   { r:2, m:4,  k:['craft'],         t:'打造', d:'倉庫裡的素材可以拿去「東西 › 打造」請鐵匠做裝備。' },
   // v21.67（開發者 12/13 選甲「布告欄的案子第一次接完就開」）：交際從第 3 樣拆出來；升級（rk）、第 6 個月照舊當保底
-  { r:7, rk:3, m:6, k:['biz'], c:() => !S.needPick && !(S.offers || []).some(o => !o.post), t:'交際', d:'布告欄的案子接完了。「工作 › 交際」讓你自己出門談案子，帶更多案子回來。' },
+  { r:7, rk:3, m:6, k:['biz'], c:() => !S.needPick && !(S.offers || []).some(o => !o.post), t:'交際', d:'「工作 › 交際」讓你自己出門談案子，帶布告欄以外的案子回來。' },
   { r:3, m:6,  k:['ppl'],           t:'人際', d:'「他 › 人際」看他認識的朋友、欠誰人情。' },
   { r:4, m:8,  k:['office', 'cls'], t:'事務所・上課', d:'「事務所 › 事務所」可以蓋設施；「事務所 › 經紀人 › 上課」培養你自己的本事。' },
   { r:5, m:10, k:['book', 'rv'],    t:'案件簿・對手動向', d:'「工作 › 案件簿」整理一路上碰到的線索；「事務所 › 名聲 › 對手」多了別家事務所在做什麼。' },
@@ -853,10 +853,11 @@ const FEAT = [
 const featRow = k => FEAT.find(f => f.k.includes(k));
 function featOn(k){ if (!S || !S.featNew) return true; if (k === 'gens') return false; if (k === 'book' && S.hidOpen) return true; if (k === 'cara') { if (S.mt && S.mt.caravan) S.caraSeen = 1; return !!S.caraSeen; } const f = featRow(k); if (!f) return true; return (S.featOpen || []).includes(f.r) || k === 'biz' && (S.featOpen || []).includes(3); }   // v20.61：book 聽到第一則傳聞就開（原本要第 48 個月）
 // v21.28（試跑回報 115）：「新功能」卡片等問題答完、大事演完才跳（原本會蓋住正在問的問題，按鈕點不到）
-function popWhenFree(fn){ const t = setInterval(() => { if (!S || S.q || (typeof DR !== 'undefined' && DR) || document.querySelector('#mBox.on, #thea, #pop.on')) return; clearInterval(t); try { fn(); } catch (e) { console.error(e); } }, 800); }
-function featTick(){ if (!S || !S.featNew || offline || S.q || (typeof DR !== 'undefined' && DR)) return; S.featOpen = S.featOpen || []; const r = rankOf(); if (S.featOpen.includes(3) && !S.featOpen.includes(7)) S.featOpen.push(7);   /* 舊存檔：交際已經跟人際一起開過，不再跳一次 */
+function popWhenFree(fn){ const t = setInterval(() => { if (!S || S.q || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on')) return; clearInterval(t); try { fn(); } catch (e) { console.error(e); } }, 800); }
+function featTick(){ if (!S || !S.featNew || offline || S.q || performance.now() < 6000 || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea')) return;   /* v21.67：有小卡開著就等，一張看完再跳下一張（原本會蓋掉月結卡）；剛打開先等離線補算 */
+  S.featOpen = S.featOpen || []; const r = rankOf(); if (S.featOpen.includes(3) && !S.featOpen.includes(7)) S.featOpen.push(7);   /* 舊存檔：交際已經跟人際一起開過，不再跳一次 */
   for (const f of FEAT) { if (S.featOpen.includes(f.r) || !(r >= (f.rk || f.r) || S.day >= f.m || f.c && f.c())) continue; S.featOpen.push(f.r);
-    ev('good', '新功能', `選單開了新功能：${f.t}`); if (typeof openPop === 'function' && !document.querySelector('#mBox.on, #thea')) openPop(`<div style="text-align:center"><b class="f22">✨ ${esc(f.t)}</b><div class="f16" style="margin:10px 4px 4px;line-height:1.6">${esc(f.d)}</div><div class="f14 mu">在右上角的選單裡</div></div>`, '新功能', '說明書');
+    ev('good', '新功能', `選單開了新功能：${f.t}`); if (typeof openPop === 'function' && !document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea')) openPop(`<div style="text-align:center"><b class="f22">✨ ${esc(f.t)}</b><div class="f16" style="margin:10px 4px 4px;line-height:1.6">${esc(f.d)}</div><div class="f14 mu">在右上角的選單裡</div></div>`, '新功能', '說明書');
     if (typeof save === 'function') save(); break; } }
 setInterval(() => { try { featTick(); } catch (e) {} }, 2000);
 function newsPop(){ const nw = (S.news || []).slice().reverse();   // v21.09：村子近況改從鈴鐺看
