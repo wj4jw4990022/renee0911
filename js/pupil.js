@@ -44,7 +44,7 @@ function pupilPick(h){ const used = new Set([h.name, h.child && h.child.name, ..
   const name = nm(); return name ? { name, sex:sx, src:'guild', age:ri(8, 10), why:`公會那邊有個小孩叫${name}，一直跑來問我怎麼打怪` } : null; }
 Object.assign(QH, {
   pupil(i, d){ const h = H(), c = d && d.c; if (!c || S.pupil) return;
-    if (i === 0) { S.pupil = { name:c.name, sex:c.sex, age:c.age || DEBUT_AGE, since:S.day, xp:0, src:c.src, id:null }; S.pupilWant = null;
+    if (i === 0) { S.pupil = { name:c.name, sex:c.sex, age:c.age || DEBUT_AGE, since:S.day, xp:0, src:c.src, from:c.from || null, id:null }; S.pupilWant = null;
       if (c.src === 'kid') { const f = npc(c.from); if (f) { f.kidGrown = 1; S.npcs.filter(x => x.mate === f.id).forEach(x => { x.kidGrown = 1; }); } }   // 那戶的孩子就是他，不會再另外長大一個
       adj('trust', 3); adj('mood', 5); ev('good', '徒弟', `${h.name}收了${c.name}當徒弟${pupilRoom() ? '' : '。還沒有房間，先在外面教'}`); if (pupilRoom()) pupilIn(h);
       say(pickS(['真的嗎？！我這就去跟他說', '好！我會好好教的', '謝啦，老闆。……我要開始練習嚴肅的表情了'])); return; }
@@ -60,7 +60,9 @@ function pupilCand(h){ const P = S.pupil; if (!P || pupilFollow(h) || pupilAge()
 function pupilAfter(n, old){ const P = S.pupil, p = pupilN(), lv = pupilLv(); S.pupilWant = null; S.pupilNext = 0; if (!P) return;
   S.pupil = null; if (p) p.alive = false;
   if (!(n.master && !n.ward) && !pupilFollow(old) && (P.age || DEBUT_AGE) < DEBUT_AGE) {   // 還是小時候（收了不到一年師父就換人）：先回家，不留下來等一整代（12/13 開發者）
-    if (p) p.gone = 'home'; news('', `${P.name}還太小，接不了班，先回家了`, true); return; }
+    if (p) p.gone = 'home'; news('', `${P.name}還太小，接不了班，先回家了`, true);
+    if (P.src === 'kid' && P.from) { const f = npc(P.from); if (f) { f.kidGrown = 0; f.kidBack = { name:P.name, sex:P.sex }; S.npcs.filter(x => x.mate === f.id).forEach(x => { x.kidGrown = 0; }); } }   // 村民家的孩子回自己家，之後照村子的規則長大（同一個名字）
+    return; }
   if (n.master && !n.ward) { if (p) p.gone = 'hero'; return; }
   if (pupilFollow(old)) { if (p) p.gone = 'left'; news('', `${P.name}跟著師父${old.name}一起離開了村子`, true); return; }
   if (p) p.gone = 'away'; news('', `${P.name}沒有接班，離開村莊去別的地方闖蕩了`, true); }

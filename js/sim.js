@@ -1640,8 +1640,8 @@ function npcLifeTick(){
   { const f = npc('fan'); if (f && f.alive && f.age >= 24) { f.id = 'fan_' + S.day; f.role = 'villager'; f.title = '冒險者'; f.pw = .3;
       S.npcs.push(mkNpc({ id:'fan', title:'崇拜勇者的小孩', name:pick(['小米', '阿弟', '小花', '豆豆']), sex:chance(.5) ? 'm' : 'f', role:'fan', age:ri(8, 11), pw:0 }, ri(10, 25)));
       news('good', `${f.name}長大自立了；村裡又出現一個天天跟在勇者後面的小孩`, true); } }
-  al.forEach(a => { if (a.kids && a.kidsAt != null && !a.kidGrown && S.day - a.kidsAt >= Math.round(200 / LIFE_K) && a.id < (a.mate || 'zz')) { a.kidGrown = 1; const sx = chance(.5) ? 'm' : 'f';
-    S.npcs.push(mkNpc({ id:'k' + S.day, title:`${a.name}家的孩子`, name:pick(sx === 'm' ? MALE : FEMALE), sex:sx, role:'villager', age:18, pw:.1 }, ri(10, 25))); news('good', `${a.name}家的孩子長大了`, true); } });
+  al.forEach(a => { if (a.kids && a.kidsAt != null && !a.kidGrown && S.day - a.kidsAt >= Math.round(200 / LIFE_K) && a.id < (a.mate || 'zz')) { a.kidGrown = 1; const kb = a.kidBack || (S.npcs.find(x => x.id === a.mate) || {}).kidBack, sx = kb ? kb.sex : chance(.5) ? 'm' : 'f'; delete a.kidBack;
+    S.npcs.push(mkNpc({ id:'k' + S.day, title:`${a.name}家的孩子`, name:kb ? kb.name : pick(sx === 'm' ? MALE : FEMALE), sex:sx, role:'villager', age:18, pw:.1 }, ri(10, 25))); news('good', `${a.name}家的孩子長大了`, true); } });
   // 借錢的人來還錢（或不還）
   al.forEach(n => { if (!n.owe || S.day < n.owe.due) return;
     if (chance(.45 + hx(n, 'H') * .5)) { h.wallet += Math.round(n.owe.g * 1.1); affAdd(n.id, 6); news('good', `${n.name}把借的 ${n.owe.g} 金還給${h.name}，還多包了一點`, true); }
@@ -2801,7 +2801,7 @@ function makeCands(){
   S.wards = (S.wards || []).filter((w, i, A) => { const ok = kidAge(w) < 35 && A.findIndex(x => x.name === w.name && x.parent === w.parent) === i; if (!ok && w.pupil) S.npcs.filter(x => x.gone === 'ward' && x.name === w.name).forEach(x => { x.gone = 'away'; }); return ok; });   // 過了青年就過自己的日子去了，不再來
   S.wards.filter(w => kidAge(w) >= DEBUT_AGE).forEach(w => out.push(w.pupil ? { kidAge:Math.floor(kidAge(w)), name:w.name, sex:w.sex, tag:`前代${w.parent}的徒弟`, trust:70, ward:w.name, master:w.parent, cls:w.cls, trait:w.trait, perks:w.perks || [], lv0:w.lv0 || 1,
     pro:`前代${w.parent}教過他：同職業，${w.lv0 || 1} 級起跳${(w.perks || []).length ? '，帶著師父的特點' : ''}`, con:'只能是同職業' } : { kidAge:Math.floor(kidAge(w)), name:w.name, sex:w.sex, tag:`前代${w.parent}的${w.sex === 'm' ? '兒子' : '女兒'}`, trust:70, ward:w.name,
-    pro:'在村子裡長大，一開始就比較信任你' }));   // v21.49：前代還小的徒弟，16 歲也會來   // 前代退休時還太小的孩子，長大了也會來
+    pro:'在村子裡長大，一開始就比較信任你' }));   // v21.49：前代還小的徒弟、孩子，少年（12 歲）起也會來   // 前代退休時還太小的孩子，長大了也會來
   const T = (S.office && S.office.gym) || 0, G = (S.office && S.office.guest) || 0, good = START_PERKS.filter(p => !PERKS[p].bad), lvUp = b => Math.min(14, b + 2 * T);
   const wander = () => ({ tag:'從別村來的流浪者', trust:35 + 5 * G, lv0:lvUp(3), perks:[pick(good)], pro:`身手：在外面闖過，${lvUp(3)} 級起跳，多帶一個特點`, con:'不太信任你' });
   const pool = [wander()];
