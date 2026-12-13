@@ -5,6 +5,10 @@
 //   地下門路 → 地下勢力不跟小孩談（不送地下委託）　夜班 → 不派酒館顧場子
 // 長到青年（20 歲）就照原本的大人版。改的地方都標「v21.50 少年」。
 'use strict';
+// ---- v21.53（開發者 12/13 看草圖說「換果汁」）：果汁杯，酒館裡他和你手上的杯子（map.js）、頭上「要不要一起」的泡泡（bubq.js） ----
+const Y_JUICE = ['......%%....', '.....%%.....', '##########..', '##########..', '##$$%%$$##..', '##&&%%&&##..', '##&&&&&&##..', '##&&&&&&##..', '##&&&&&&##..', '##&&&&&&##..', '.########...', '..######....'], Y_JUICE_PAL = ['#3f2631', '#fff6e0', '#e5484d', '#f08a24'];
+if (typeof ART !== 'undefined' && ART.room) ART.room.juice = { w:12, h:12, pal:Y_JUICE_PAL, px:Y_JUICE.join('').replace(/\./g, ' ') };
+const Y_JUICE_SVG = '<svg viewBox="-1 0 12 12" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true">' + Y_JUICE.map((r, y) => [...r].map((c, x) => c === '.' ? '' : `<path fill="${Y_JUICE_PAL['#$%&'.indexOf(c)]}" d="M${x} ${y}h1v1h-1z"/>`).join('')).join('') + '</svg>';
 const yH = () => { try { return youth(H()); } catch (e) { return false; } };
 // ---- 每週的小事題（life.js DQ）：少年版（原本的三題在 life.js 加了 !youth(h)） ----
 DQ.push(
