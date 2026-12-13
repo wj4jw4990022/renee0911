@@ -40,7 +40,7 @@ const TUT = [
         if (BZSEL.a !== 'talk') return [document.querySelector('#mBox [data-bz="a_talk"]'), '選「談案子」。'];
         return [pg, '公會就在村裡，半週就回來，花 20 金。……你不在的時候，我不能當面跟你說話喔。'];
       }
-      if (sheetT === 'menu') return [document.querySelector('[data-mb="biz"]'), '按「跑業務」。'];
+      if (sheetT === 'menu') return [document.querySelector('[data-mb="biz"]'), '按「業務」。'];
       if (sheetT) return [null, ''];
       return [$('bMenu'), '老闆，我在外面忙，你在事務所也是閒著吧。……去公會談個案子？布告欄以外的案子，要你自己去談。']; } },
   { n:5, when:() => !!document.querySelector('#mission.on #mBox :is([data-bz^="more_"], [data-bz^="nego_"])'),
