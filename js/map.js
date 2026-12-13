@@ -202,6 +202,8 @@ function vWalkTxt(h){ if (offline || heroMap(h) !== 'vil' || V.x == null || V.ex
 
 // ================= v17.87：收工後的休閒（開發者 11/27：勇者自己決定；你「請喝一杯」「一起吃飯」那晚就跟你去） =================
 // 收工後到 22:30，一晚選一件；花他自己的錢包；22:00 結算（早點睡隔天早上才加體力）。離線補跑時不演也不算。
+// v21.66（開發者 12/13「勇者下午就在看星星，很奇怪」）：天黑（20 點，畫面上的星星出來）才躺下看；之前先在廣場散步等。下雨下雪不看星星
+const STAR_H = 20, starUp = () => hourOf() >= STAR_H, clearSky = () => !S.weather || S.weather === 'clear';
 const LZ = {
   chat:  { n:'找朋友聊天',   g:['stage', 0], txt:z => `和${z.nm}聊天` },
   date:  { n:'約會',         g:['stage', 0], txt:z => `和${z.nm}約會` },
@@ -220,7 +222,7 @@ const LZ = {
   horse: { n:'照顧馬',       g:['stable', 0], txt:() => `在馬廄照顧${(H().horse || {}).name || '馬'}` },
   kids:  { n:'陪小孩玩',     g:['stage', 0], txt:() => '在廣場陪小孩玩' },
   guild: { n:'去公會交流',   g:['guild', 0], txt:() => '在公會和冒險者聊天' },
-  stars: { n:'看星星',       g:['pond', 0],  txt:() => '躺在草地上看星星' },
+  stars: { n:'看星星',       get g(){ return starUp() ? ['pond', 0] : ['stage', 0]; },  txt:() => starUp() ? '躺在草地上看星星' : '在廣場散步，等天黑看星星' },
   arm:   { n:'比腕力',       g:['tavern', 1], txt:() => '在酒館比腕力' },
   boss:  { n:'和老闆出去',   g:['tavern', 1], txt:z => ({ meal:'和老闆一起吃飯', walk:'和老闆一起散步', party:'在酒館開慶功宴' })[z.dk || (z.meal ? 'meal' : '')] || '和老闆喝一杯' },
 };
@@ -248,7 +250,7 @@ function lzPick(h){
     tchat:w >= 15 && any.length ? .3 + X : 0, walk:.5 + (1 - X) * .6 + (h.trait === 'calm' ? .4 : 0),
     fish:.3 + (1 - X) * .5 + (hx(h, 'C') < .3 ? .4 : 0), shop:w >= 60 && hx(h, 'H') >= .3 ? .3 + (h.goal === 'seiko' ? 1 : 0) : 0,
     pray:.15 + (h.mood < 40 ? .8 : 0) + (h.stress > 60 ? .4 : 0), horse:typeof horseOk === 'function' && horseOk(h) ? .35 + (h.trait === 'calm' ? .3 : 0) : 0, kids:.2 + X * .6,
-    guild:.25 + C * .3 + O * .3, stars:hourOf() >= 17 ? .2 + (1 - X) * .4 : 0,   /* v18.33：看星星只排在傍晚以後 */ arm:w >= 10 ? .05 + (h.trait === 'hot' ? .8 : 0) + X * .2 : 0,
+    guild:.25 + C * .3 + O * .3, stars:hourOf() >= 17 && clearSky() ? .2 + (1 - X) * .4 : 0,   /* v18.33：看星星只排在傍晚以後 */ arm:w >= 10 ? .05 + (h.trait === 'hot' ? .8 : 0) + X * .2 : 0,
     train:h.sta >= 40 ? .2 + C * .8 + (h.trait === 'hot' ? .4 : 0) + dw(h, 'status') * .5 : 0, read:.3 + (1 - X) * .5 + O * .5, sleep:h.sta < 45 ? .8 : .15 };
   Object.keys(LZ_OFF).forEach(k => W[k] = 0);
   let r = Math.random() * Object.values(W).reduce((a, b) => a + b, 0), k = 'walk';
@@ -264,6 +266,7 @@ function lzTick(h, hr){
   if (!S.lz) { if (!lzFree(h)) return; const dm = h.act === 'mission' && h.mission && nightJob(h.mission); if (dm && hr >= 17.5) return;   // v18.7：白天模式太晚就不另外找事
     if (typeof lifeLzHook === 'function' && lifeLzHook(h)) return; const b = lzBoss(h);   // v17.102：收工時問一件小事
     S.lz = b ? { day:dk(), k:'boss', meal:b.meal, dk:b.dk } : { day:dk(), ...((typeof lzForce === 'function' && lzForce(h)) || lzPick(h)) };
+    if (S.lz.k === 'stars' && (dm || !clearSky())) S.lz.k = 'walk';   // v21.66：白天、下雨下雪沒有星星看，改散步
     if (dm) { S.lz.dm = 1; if (h.lzAm && h.lzAm.day === dk()) { S.lz.half = 1; if (S.lz.k === h.lzAm.k && S.lz.k !== 'boss') Object.assign(S.lz, lzPick(h)); }   // v18.10：白天分上午、下午兩件（下午盡量換一件）
       if (S.lz.k === 'sleep') S.lz.k = 'nap'; if (S.lz.k === 'drink') S.lz.k = 'walk'; }   // 晚上要上工：不喝酒，累了就補眠
     if (typeof lzJoinAsk === 'function') lzJoinAsk(h);   // v17.102：陪他
@@ -312,7 +315,7 @@ const lzEndH = z => z.dm ? (!z.half && hourOf() < 13 ? 13 : 18.5) : 22;   // v21
 function lzNow(h){ const z = lzOn(h); if (!z) return null; return z.k === 'boss' ? (z.dk === 'walk' ? ['stage', 0] : ['tavern', 1]) : LZ[z.k].g; }
 function lzTxt(h){ const z = lzOn(h); return z ? LZ[z.k].txt(z) : ''; }
 // v21.45（開發者 12/12「在廣場散步沒有動畫」，錯 AK）：散步到了廣場，沿著噴水池左右慢慢走、走到邊上停一下；跟你約的那晚你跟在旁邊
-const lzWalkK = z => !!z && (z.k === 'walk' || (z.k === 'boss' && z.dk === 'walk'));
+const lzWalkK = z => !!z && (z.k === 'walk' || (z.k === 'stars' && !starUp()) || (z.k === 'boss' && z.dk === 'walk'));
 let LZ_W = null;   // { t0, dx, mv, left, rest }：只在這次開著的頁面裡
 function strollDx(){ const h = H(), now = performance.now(), z = h && lzOn(h);
   const on = lzWalkK(z) && heroMap(h) === 'vil' && V.x != null && !V.mv && !V.inside && !V.st && Math.abs(V.x - VD.stage) < 4;
@@ -321,7 +324,7 @@ function strollDx(){ const h = H(), now = performance.now(), z = h && lzOn(h);
   const P = 17000, p = ((now - LZ_W.t0) % P) / 1000, W = 28; let dx, mv = true, left = false;
   if (p < 3.5) dx = W * p / 3.5; else if (p < 6) { dx = W; mv = false; left = true; } else if (p < 13) { dx = W - 2 * W * (p - 6) / 7; left = true; } else if (p < 14.5) { dx = -W; mv = false; } else dx = -W + W * (p - 14.5) / 2.5;
   LZ_W.dx = dx; LZ_W.mv = mv; LZ_W.left = left; LZ_W.rest = !mv; return dx; }
-const lzAt = (h, k) => { const z = lzOn(h); return z && z.k === k && heroMap(h) === 'vil' && V.x != null && !V.mv && !V.inside && Math.abs(V.x - VD[LZ[k].g[0]]) < 4; };
+const lzAt = (h, k) => { const z = lzOn(h); return z && z.k === k && (k !== 'stars' || starUp()) && heroMap(h) === 'vil' && V.x != null && !V.mv && !V.inside && Math.abs(V.x - VD[LZ[k].g[0]]) < 4; };
 // 聊天、約會：朋友站在勇者右邊，兩人頭上輪流冒泡泡
 // v18.33：你（老闆）的小人：陪他去的時候站在旁邊
 const BOSS_P0 = { seed:'boss-you', name:'老闆', sex:'m', age:34, _cloth:'#2d3a5c' };
@@ -940,7 +943,7 @@ function drawMap(now){
     const k = Math.min(1, (hr - 18) / 2.5) * (hr > 28.5 ? Math.max(.4, (30 - hr) / 1.5) : 1);   // v17.16：天快亮了
     ctx.fillStyle = `rgba(10,16,40,${k * .5})`; ctx.fillRect(0, 0, W, Hh);
     if (BLD_LIT.length) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = Math.min(1, k * 1.3); BLD_LIT.forEach(([cv0, x, y, w, hh]) => ctx.drawImage(cv0, x, y, w, hh)); ctx.restore(); }
-    if (hr >= 20 && S.weather !== 'rain' && S.weather !== 'storm') { ctx.fillStyle = `rgba(255,255,255,${Math.min(.8, (hr - 20) * .4)})`; [[30,12],[80,30],[140,8],[210,20],[260,10],[330,28],[300,6],[110,50],[60,70],[350,60]].forEach(([x, y], i) => { if ((Math.floor(now / 700) + i) % 5) ctx.fillRect(x, y, 1.5, 1.5); }); }
+    if (hr >= 20 && clearSky()) { ctx.fillStyle = `rgba(255,255,255,${Math.min(.8, (hr - 20) * .4)})`; [[30,12],[80,30],[140,8],[210,20],[260,10],[330,28],[300,6],[110,50],[60,70],[350,60]].forEach(([x, y], i) => { if ((Math.floor(now / 700) + i) % 5) ctx.fillRect(x, y, 1.5, 1.5); }); }
   }
   try { lzTopFx(now); } catch (e) {}   // 12/1 草圖：祈禱金光、看星星
   try { patrolLight(now); } catch (e) {}   // v17.90
