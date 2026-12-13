@@ -653,7 +653,7 @@ function drawVillage(now){
   // v21.68（開發者 12/13「勇者會推著村民」）：他在走路時不推人（他 34、推人 30，會一路推著走），快走到的人先換到另一條走道讓他過；他站著時才往旁邊退
   const farLane = () => LANES.reduce((a, b) => Math.abs(b - V.y) > Math.abs(a - V.y) ? b : a);
   if (hv != null && V.fa > .5) list.forEach(([n, p]) => { const dx = p.x - hv;
-    if (V.mv) { if (Math.abs(p.y + VOFF[p.t || 0] - hvy) < 9 && Math.abs(dx) < 34 && (Math.abs(dx) < 15 || (dx < 0) === !!V.left)) p.ty = farLane(); return; }
+    if (V.mv || (LZ_W && LZ_W.mv)) { if (Math.abs(p.y + VOFF[p.t || 0] - hvy) < 9 && Math.abs(dx) < 34 && (Math.abs(dx) < 15 || (dx < 0) === !!(V.mv ? V.left : LZ_W.left))) p.ty = farLane(); return; }
     if (Math.abs(dx) < 15 && Math.abs(p.y + VOFF[p.t || 0] - hvy) < 7) {
     const passing = Math.abs(p.tx - p.x) > 2 && Math.abs(p.tx - hv) >= 15 && Math.sign(p.tx - p.x) === Math.sign(hv - p.x);
     if (passing) { p.ty = farLane(); return; }

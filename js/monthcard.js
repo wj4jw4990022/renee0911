@@ -3,7 +3,7 @@
 // 還沒畫過草圖、也還沒進遊戲看過，版面先用現成的小卡零件，等開發者看了再調
 
 // ---------- 月結卡 ----------
-function monthSnap(h){ const y = typeof yr === 'function' ? yr() : {}; return { d:S.day, kills:h.kills || 0, lv:h.lv, mis:(y.mis || 0) + (y.ag || 0), trust:h.trust, mood:h.mood, gold:S.gold, wallet:h.wallet || 0, bed:0 }; }
+function monthSnap(h){ const y = typeof yr === 'function' ? yr() : {}; return { d:S.day, gen:S.gen, nm:h.name, kills:h.kills || 0, lv:h.lv, mis:(y.mis || 0) + (y.ag || 0), trust:h.trust, mood:h.mood, gold:S.gold, wallet:h.wallet || 0, bed:0 }; }
 // 他提到這個月真的發生過的一件事（照紀錄裡這個月的事挑；每個月不講同一句）
 const MC_LINE = [
   [/守門|精英怪|魔王/, 'good', ['這個月最爽的，就是打倒那隻大的', '那隻大傢伙倒下去的聲音，我到現在還記得', '打贏那天晚上我根本睡不著']],
@@ -40,24 +40,25 @@ function monthLine(h, m, a, b){ const E = (S.msgs || []).filter(x => x.d === m &
   if (!cand.length) cand.push('這個月沒什麼大事。這樣也不錯', '平平安安的一個月。我喜歡這樣', '又一個月了。時間過得好快', '這個月就是出門、打怪、回家。明天也是');
   const pool = cand.filter(t => t !== S.mcLast); const t = pick(pool.length ? pool : cand); S.mcLast = t; return t; }
 function monthCardHTML(h, m, a, b){ const fin = (S.finH || []).filter(x => x.d === m).pop(), c = fin ? fin.c : {}, inc = Object.values(c).filter(v => v > 0).reduce((s, v) => s + v, 0), out = -Object.values(c).filter(v => v < 0).reduce((s, v) => s + v, 0);
-  const kills = b.kills - a.kills, mis = Math.max(0, b.mis - a.mis), pic = (typeof albLoad === 'function' ? albLoad() : []).filter(p => p.g === S.gen && p.d === m && p.img).sort((x, y) => (y.sc || 0) - (x.sc || 0))[0];
+  const kills = b.kills - a.kills, mis = Math.max(0, b.mis + (b.misL || 0) - a.mis), pic = (typeof albLoad === 'function' ? albLoad() : []).filter(p => p.g === S.gen && p.d === m && p.img).sort((x, y) => (y.sc || 0) - (x.sc || 0))[0];
   // v21.69（開發者 12/13「月結單看不太懂」→ 草圖甲）：一行寫一件事，分「事務所的錢」「他這個月」；花掉的寫花在哪（最多三樣，其餘併成「等」）
-  const net = Math.round(inc - out), now = Math.round(b.gold), outs = Object.keys(c).filter(k => Math.round(c[k]) < 0).sort((x, y) => c[x] - c[y]), why = outs.slice(0, 3).map(k => `${typeof FIN_N === 'object' && FIN_N[k] || '其他'} ${fmt(-Math.round(c[k]))}`).join('・') + (outs.length > 3 ? '…等' : '');
+  const net = Math.round(inc - out), now = Math.round(fin && fin.g != null ? fin.g : b.gold), mine = b.gen == null || b.gen === S.gen, outs = Object.keys(c).filter(k => Math.round(c[k]) < 0).sort((x, y) => c[x] - c[y]), why = outs.slice(0, 3).map(k => `${typeof FIN_N === 'object' && FIN_N[k] || '其他'} ${fmt(-Math.round(c[k]))}`).join('・') + (outs.length > 3 ? '…等' : '');
   const row = (ic, t, v, cl = '', sub = '') => `<div class="prw">${IC(ic, 2)}<div>${t}${sub ? `<small class="f14 mu mcS">${sub}</small>` : ''}</div><b class="${cl}">${v}</b></div>`;
   return `${pSec('金幣', '事務所的錢')}
     ${pList([row('金幣', '賺進', inc >= .5 ? `+${fmt(Math.round(inc))}` : '0', inc >= .5 ? 'cg' : ''), row('金幣', '花掉', out >= .5 ? `−${fmt(Math.round(out))}` : '0', out >= .5 ? 'cr' : '', why),
       row('金幣', `${net > 0 ? `這個月多了 ${fmt(net)}` : net < 0 ? `這個月少了 ${fmt(-net)}` : '這個月不多不少'}，${Math.round(S.gold) === now ? '現在有' : '月底剩'}`, `${fmt(now)} 金`)])}
-    ${pSec('戰力', `${esc(h.name)}這個月`)}
+    ${pSec('戰力', `${esc(b.nm || h.name)}這個月`)}
     ${pList([row('危險', '打倒的怪', `${fmt(kills)} 隻`), row('任務', '做完的委託', `${mis} 件`), row('戰力', '等級', b.lv > a.lv ? `Lv${a.lv} → Lv${b.lv}` : `Lv${b.lv}`, b.lv > a.lv ? 'cg' : '')])}
-    ${pSay(h, monthLine(h, m, a, b))}
+    ${mine ? pSay(h, monthLine(h, m, a, b)) : ''}
     ${pic ? `<div class="pb ns albc mcP"><img src="${pic.img}" alt=""><small class="f14">${esc(pic.t || '')}</small></div>` : ''}
     <div class="f12 mu" style="text-align:center;margin-top:6px">點右上角關掉・設定裡可以改成只在事務所看</div>`; }
 // 月份換了（main.js 在新的一個月第 1 週開始時呼叫）
 // v21.45（錯 AF）：新開的遊戲第一個月也要有底，月初才跳得出第一張月結卡
 setInterval(() => { try { if (S && S.day === 0 && !S.mSnap && !offline && H() && !['dead', 'retired', 'left', 'dying'].includes(H().act)) S.mSnap = monthSnap(H()); } catch (e) {} }, 300);
 function monthTurn(){ const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
-  const a = S.mSnap, b = monthSnap(h), m = S.day - 1; S.mSnap = b;
-  if (!a || a.d !== m) return;   // 舊存檔的第一個月、剛換代：沒有上個月的底，不跳
+  const a = S.mSnap, b = monthSnap(h), m = S.day - 1; if (S.misL && S.misL.d === m) b.misL = S.misL.n; S.mSnap = b;   // v21.69：年底件數會歸零，歸零前先記著
+ 
+  if (!a || a.d !== m || (a.gen != null && a.gen !== S.gen)) return;   // 舊存檔的第一個月、剛換代：沒有上個月的底，不跳
   S.mcData = { m, a, b };   // 事務所「收支」頁也看得到最近這一張
   if (offline || S.mcQuiet) return;
   if (S.day % 12 === 0) return;   // 年終那一張比較大，這個月不另外跳月結
