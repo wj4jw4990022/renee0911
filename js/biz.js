@@ -60,8 +60,9 @@ function bizReturn(){ const o = S.agOut, h = H(); S.agOut = null; S.agSwap = 0;
   if (b.lost) { ev('warn', '跑業務', `${B.n}說：「${b.lost}最近常來我這裡喔。」`); b.lost = null; }
   if (o.a === 'wine' && chance(.4)) ev('good', '消息', pick([`應酬時聽說：${ZONES[Math.min(topZ(), bestSafeZone() + 1)].n}深處最近有強敵出沒`, `應酬時聽說：${pick(['金獅事務所', '銀月經紀社'])}最近在找新的勇者`, `應酬時聽說：${B.n}下個月可能有大案子`]));
   if (o.a !== 'talk') ev('good', '跑業務', `${B.n}・${BIZ_ACT[o.a]}回來了，交情變好了${o.g ? '（送了禮）' : ''}`);
-  else { const t = bzTier(o.k), fl = famLv(b.v), nC = [1, ri(1, 2), 2, 3][fl] + (o.k === 'under' && typeof stT === 'function' && stT('under', 2) ? 1 : 0), got = []; S.bizBack = S.bizBack || [];   // v21.17（源-1）：照交情帶回 1～3 件
-    for (let j = 0; j < nC; j++) { const c = bizMake(o.k, t); if (got.some(x => x.n === c.n)) continue; got.push(c);
+  else { const t = bzTier(o.k), fl = famLv(b.v), nC = [1, ri(1, 2), 2, 3][fl] + (o.k === 'under' && typeof stT === 'function' && stT('under', 2) ? 1 : 0), got = []; let tryN = 0; S.bizBack = S.bizBack || [];   // v21.17（源-1）：照交情帶回 1～3 件
+    for (let j = 0; j < nC; j++) { const c = bizMake(o.k, t); if (got.some(x => x.n === c.n)) { if (tryN++ < 12) j--; continue; } got.push(c);   // v21.70（檢查員）：抽到同名的重抽，帶回的件數跟寫的一樣
+     
       S.bizBack.push({ c, k:o.k, t, until:S.day + 3, rv:o.k !== 'under' && t < 2 && B.rv && !(S.tut && S.tut.on && !(S.tut.d || []).includes(5) && !S.bizRv1) && chance(.2) ? B.rv : null }); S.bizRv1 = 1; }   /* v21.45：教學開著時，第一次談回來的案子不出對手（不然兩顆按鈕是灰的，新手卡住） */
     agXp('yan', 8); ev('good', '跑業務', `從${B.n}帶回 ${got.length} 件案子：${got.map(c => `「${c.ag ? c.n : c.n.replace(/^[^：]*：/, '')}」`).join('、')}（${TIER_N[t]}，3 個月內決定）`); }
   if (!offline && h && ['idle', 'rest', 'home'].includes(h.act) && chance(.4)) say(pickS(['你回來啦！', `${agName()}回來了！`, '外面好玩嗎？']));
@@ -170,7 +171,7 @@ function bizBtn(v){ const p = v.split('_');
   if (p[0] === 'all6') { all6Pop(); return; }
   if (p[0] === 'clue') { if (typeof stPop === 'function') stPop(p[1]); else cluePop(p[1]); return; }
   if (p[0] === 'clueall') { stAllPop(); return; }
-  if (p[0] === 'famgo') { BZSEL.k = p[1]; openSheet('quest', 'biz'); return; }   // v21.01：我的資料「跟誰打交道」點了跳交際
+  if (p[0] === 'famgo') { if (bzLock(p[1])) { toast(`${BIZ[p[1]].n}：${bzLock(p[1])}`); return; } BZSEL.k = p[1]; openSheet('quest', 'biz'); return; }   // v21.01：我的資料「跟誰打交道」點了跳交際
   if (p[0] === 'goclue') { closeMission(); BZSEL.k = p[1]; openSheet('quest', 'biz'); return; }
   if (p[0] === 'ugk') { if (p[1] === 'y') { S.ugKnow = 1; ev('warn', '門路', `${H().name}說的那些人，晚上在酒館後面`); } else addMsg('me', '當作沒聽到'); closeMission(); renderAll(); return; } }
 function bizBind(B){ B.querySelectorAll('[data-bz]').forEach(b => b.onclick = () => bizBtn(b.dataset.bz)); }
@@ -183,13 +184,13 @@ function bizView(h){ agS(); const sel = BZSEL, o = S.agOut; if (bzLock(sel.k)) s
   const who = k => { const f = famLv(bzS(k).v), in_ = `${facImg(k, 28)}<b>${BIZ[k].n}</b><span class="pb ns etag bzt bzf${f}">${FAM_N[f]}</span>`; return o ? `<div class="pb ns bzk bzk2">${in_}</div>` : `<button class="pb ns bzk bzk2${sel.k === k ? ' on' : ''}" data-bz="k_${k}">${in_}</button>`; };
   const grid = `<div class="bzg bzg2">${openK.map(who).join('')}</div>`, poN = (S.po || []).length, po = poN ? `<button class="pb ns bzpol bzpol2" data-bz="po_list">商會採購單 ${poN} 張 ›</button>` : '';
   if (o) { const cl = o.k === 'class', left = dayTxt(Math.max(.5, o.back - bzNow()));
-    return `${backH}<div class="pb ns ofc bzaw">${cl ? '' : facImg(o.k, 52)}<div><b>${cl ? `你正在上課：${AG_CLASS[o.sk]}` : `你正在${BIZ[o.k].n === '村民' ? '跟村民' : `${BIZ[o.k].n}那裡`}${BIZ_ACT[o.a]}`}</b><span>${left}後回來，${cl ? `${AGN[o.sk]}會變好` : o.a === 'talk' ? `帶回 ${bzBring(o.k)}` : '交情會變好'}</span></div></div>
+    return `${backH}<div class="pb ns ofc bzaw">${cl ? '' : facImg(o.k, 52)}<div><b>${cl ? `你正在上課：${AG_CLASS[o.sk]}` : o.a === 'help' ? `你正在幫${BIZ[o.k].n}的忙` : `你正在跟${BIZ[o.k].n}${BIZ_ACT[o.a]}`}</b><span>${left}後回來，${cl ? `${AGN[o.sk]}會變好` : o.a === 'talk' ? `帶回 ${bzBring(o.k)}` : '交情會變好'}</span></div></div>
       <div class="f14 mu bznt">${o.a === 'talk' ? '回來時會跳出談到的案子，再決定要不要接。<br>' : ''}你在外面的時候，不能當面跟${esc(h.name)}說話。</div>
       <div class="f14 mu bzsec">跟誰熟不熟</div>${grid}<div class="f14 mu bznt">越熟，一次帶回的案子越多件。</div>${po}`; }
   const gf = Math.round(B.cost[1] / 2), tot = bzCost(sel.k, sel.a, sel.g), host = bzHost(sel.k, sel.a);
   const txt = { talk:`帶 ${bzBring(sel.k)}回來（${B.gives}）`, wine:'不帶案子，交情漲最多', help:`不帶案子，交情變好${['under', 'mer'].includes(sel.k) ? '' : '、惡名變少'}` };
   const acts = Object.keys(BIZ_ACT).map(a => { const c = bzCost(sel.k, a, 0); return `<button class="pb ns bza${sel.a === a ? ' g' : ''}" data-bz="a_${a}"><span><b>${BIZ_ACT[a]}</b><small>${txt[a]}</small></span><em>${bzHost(sel.k, a) ? '不用出門' : dayTxt(bzDays(sel.k, a))}<br>${c ? `${fmt(c)} 金` : '不用錢'}</em></button>`; }).join('');
-  return `${backH}<div class="f14 mu bzsec">找誰</div>${grid}${shut.length ? `<div class="f14 bzshut">之後才找得到：${shut.map(k => `${BIZ[k].n}（${bzLock(k).replace('開放', '').replace('才有據點', '')}）`).join('・')}</div>` : ''}
+  return `${backH}<div class="f14 mu bzsec">找誰</div>${grid}${shut.length ? `<div class="f14 bzshut">之後才找得到：${shut.map(k => `${BIZ[k].n}（${bzLock(k).replace('開放', '才有').replace('才有據點', '才有')}）`).join('・')}</div>` : ''}
     <div class="f14 mu bzsec">去做什麼</div><div class="bzas">${acts}</div>
     <button class="bzgf${sel.g ? ' on' : ''}" data-bz="gift"><i>${sel.g ? '✓' : ''}</i>多帶一份禮，交情多漲一點（＋${fmt(gf)} 金）</button>
     <button class="pb ns bzgo au" data-bz="go">${host ? '請他們來住一晚' : `出發・${dayTxt(bzDays(sel.k, sel.a))}後回來`}${tot ? `（${fmt(tot)} 金）` : ''}</button>${po}`; }
