@@ -78,10 +78,12 @@ const ME = { bed:null, t0:-1e9 }, ME_WALK = 2200, QI_KNOCK = 1300;
 const meNight = () => { const hr = hourOf() % 24; return hr >= 22 || hr < 6; };
 // v21.00（開發者 12/8「明明陪勇者出去，卻在事務所看見經紀人還在裡面」）：陪他去的時候，左上這格的事務所空著、字寫陪他在做什麼
 function meWith(){ try { const h = H(), z = h && typeof lzOn === 'function' ? lzOn(h) : null; return z && z.with && !z.done ? z : null;   /* v21.51：陪完了就不再寫陪他 */ } catch (e) { return null; } }
+const byeDoor = () => { try { const w = byeWait(); return w && !S.q && !S.bq && !(S.qq || []).some(q => !qAway(q)) && !meWith() && byeAtDoor(w) ? w : null; } catch (e) { return null; } };
 function meText(now){ const o = S.agOut, q = S.q, v = q ? qWho(q) : null;
   if (v && !v.hero) return (v.t || '') + v.n + (meNight() && !o && now - QV.t0 < QI_KNOCK ? '來敲門' : '來找你');
   if (o && typeof BIZ !== 'undefined') return (o.k === 'class' ? `上課：${AG_CLASS[o.sk]}` : `${BIZ[o.k].n}・${BIZ_ACT[o.a]}`) + (typeof bzNow === 'function' && o.back ? `・還要${dayTxt(Math.max(.5, o.back - bzNow()))}` : '');   // v21.00：右下小窗拿掉，剩幾天寫在這行
   { const z = meWith(); if (z) { const L = typeof LZ !== 'undefined' && LZ[z.k]; return `陪${H().name}・${L ? (L.txt ? L.txt(z) : L.n) : '出去'}`; } }
+  if (!o) { const w = byeDoor(); if (w) return `${w.name}在門口等你`; }   // v21.57：老了來道別的熟面孔，點這格就請他進來
   if (now - ME.t0 < ME_WALK) return ME.bed ? '回後面房間睡覺' : '起床，回事務所';
   return ME.bed ? '在後面房間睡覺' : '在事務所看委託'; }
 const MEINK = '#3f2631';
@@ -119,6 +121,7 @@ function meCard(now){ const c = $('meSc'); if (!c || offline) return; const g = 
     else { meRM(g, 'bg_office', 0, 54);
       if (wz && !vis) {}   // 陪他出去了：桌子空著
       else if (vis) { const k = Math.min(1, (now - QV.t0) / 1000), x = 14 + 26 * k; drawSprite(g, v.p, x, 50, false, now, { moving:k < 1, left:false, noEmo:true }); drawSprite(g, me, 62, 50, false, now, { moving:false, left:true, noEmo:true }); }
+      else if (byeDoor()) { drawSprite(g, byeDoor(), 14, 50, false, now, { moving:false, noEmo:true }); drawSprite(g, me, 52, 50, false, now, { moving:false, left:true, noEmo:true }); meR(g, 22, 22, 12, 13, MEINK); meR(g, 24, 24, 8, 9, '#ffd23f'); meR(g, 26, 25, 4, 1, MEINK); meR(g, 29, 26, 1, 2, MEINK); meR(g, 27, 28, 2, 1, MEINK); meR(g, 27, 31, 2, 1, MEINK); }
       else drawSprite(g, me, 52, 50, false, now, { moving:false, noEmo:true }); }
     g.restore();
     const hr = hourOf() % 24; if (hr >= 19 || hr < 6) { g.fillStyle = `rgba(20,24,60,${ME.bed && wk < 0 ? .4 : .28})`; g.fillRect(0, 0, 180, 62); }

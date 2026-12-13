@@ -1545,7 +1545,7 @@ function dayEnd(){
   // 喜事：孩子出生
   if (ME && h.married && !h.child && h.kidWish !== 'no' && S.day - h.married > 10 && chance(h.readyKid ? .2 : h.kidWish === 'want' ? 0 : h.wallet > 500 ? .04 : .02)) {
     const sex = chance(.5) ? 'm' : 'f', p = npc(h.partner);
-    h.child = { name:pick((sex === 'm' ? MALE : FEMALE).filter(x => x !== h.name)), sex, born:S.day };   // v21.49：孩子有年紀（kidAge）
+    h.child = { name:pick((sex === 'm' ? MALE : FEMALE).filter(x => x !== h.name && !/^老/.test(x))), sex, born:S.day };   // v21.49：孩子有年紀（kidAge）
     ev('good', '喜事', `${h.name}和${p ? p.name : '伴侶'}的${sex === 'm' ? '兒子' : '女兒'}「${h.child.name}」出生了`); logLife(`${sex === 'm' ? '兒子' : '女兒'}${h.child.name}出生`);
     adj('mood', 25); adj('stress', -10); if (!offline) say('老闆！我當爸媽了！我以後……是不是該小心一點'); lifeShift(h, 'kid');
   }
@@ -1659,7 +1659,7 @@ function npcLifeTick(){
       S.npcs.push(mkNpc({ id:'fan', title:'崇拜勇者的小孩', name:pick(['小米', '阿弟', '小花', '豆豆']), sex:chance(.5) ? 'm' : 'f', role:'fan', age:ri(8, 11), pw:0 }, ri(10, 25)));
       news('good', `${f.name}長大自立了；村裡又出現一個天天跟在勇者後面的小孩`, true); } }
   al.forEach(a => { if (a.kids && a.kidsAt != null && !a.kidGrown && S.day - a.kidsAt >= Math.round(200 / LIFE_K) && a.id < (a.mate || 'zz')) { a.kidGrown = 1; const kb = a.kidBack || (S.npcs.find(x => x.id === a.mate) || {}).kidBack, sx = kb ? kb.sex : chance(.5) ? 'm' : 'f'; delete a.kidBack;
-    S.npcs.push(mkNpc({ id:'k' + S.day, title:`${a.name}家的孩子`, name:kb ? kb.name : pick(sx === 'm' ? MALE : FEMALE), sex:sx, role:'villager', age:18, pw:.1 }, ri(10, 25))); news('good', `${a.name}家的孩子長大了`, true); } });
+    S.npcs.push(mkNpc({ id:'k' + S.day, title:`${a.name}家的孩子`, name:kb ? kb.name : pick((sx === 'm' ? MALE : FEMALE).filter(x => !/^老/.test(x))), sex:sx, role:'villager', age:18, pw:.1 }, ri(10, 25))); news('good', `${a.name}家的孩子長大了`, true); } });
   // 借錢的人來還錢（或不還）
   al.forEach(n => { if (!n.owe || S.day < n.owe.due) return;
     if (chance(.45 + hx(n, 'H') * .5)) { h.wallet += Math.round(n.owe.g * 1.1); affAdd(n.id, 6); news('good', `${n.name}把借的 ${n.owe.g} 金還給${h.name}，還多包了一點`, true); }
@@ -2754,7 +2754,7 @@ function openEnd(){
   const tag = h.bossKill ? '傳奇勇者' : title;
   const rg = regrets(h), happy = happyOf(rg);
   if (!h.walled) { addFame(h.lv * 2 + (h.act === 'retired' ? 30 : 0)); h.walled = 1; S.wall.push({ happy, rel:h.rel || '', name:h.name, cls:jobName(h), age:Math.floor(h.age), lv:h.lv, end:tag, why:h.endWhy, gen:h.gen, kills:h.kills, face:faceURL(h), from:h.joined ?? h.born, to:S.day, log:(h.log || []).filter(x => x.t).slice(-7).map(x => ({ a:Math.floor(x.age), d:x.d, t:x.t })), charms:(h.charms || []).slice(), topZ:typeof topZ === 'function' ? topZ() : 0, career:h.act === 'retired' && typeof careerSum === 'function' ? careerSum(h) : null }); if (typeof vaultLeave === 'function') vaultLeave(h); }
-  const cands = S.cands || makeCands();
+  const cands = S.cands || makeCands(); if (h.child) cands.forEach(c => { if (c.name === h.child.name && (c.tag || '').startsWith(`${h.name}的`)) c.kid = 1; });   // v21.58：舊存檔停在選人畫面的，補上孩子標記
   S.cands = cands;
   endStep = 0; endView(h, tag, rg, happy, cands); $('end').classList.remove('full'); $('end').classList.add('on'); $('end').scrollTop = 0;
 }
@@ -2833,7 +2833,7 @@ function makeCands(){
     while (own + pickO.length < 2) pickO.push(wander());   // 保底 2 人
     pickO.slice(0, Math.max(0, 5 - own)).forEach(o => out.push(o)); }
   const keep = Math.min(5, out.length);
-  return [...fameRecruit(out.slice(0, keep).map(o => { const heir = !!((o.master && !o.ward) || o.kid), n = newHero({ ...o, wpn:heir ? h.wpn : 0, gen:h.gen + 1, charms:[] });   /* v19.11（J3）：寶物留寶物庫，新勇者再挑 */   /* v17.83：只有徒弟和孩子繼承遺物 */ if (heir && (h.wpn || h.charms.length)) n.heir = 1; if (o.fanId) n.fanId = o.fanId; if (o.kidAge) n.kidAge = o.kidAge; if (o.ward) n.ward = o.ward; if (o.lv0 > 1) n.lv = o.lv0; ['fastLv', 'exRival', 'excon', 'pro', 'con', 'seed', 'kidOut', 'kwn', 'kbb'].forEach(k => { if (o[k] != null) n[k] = o[k]; }); n.tag = o.tag + (S.rep < 35 ? '（聽過你的傳聞）' : ''); if (o.shadow) { n.stress = 35; n.trust = 70; } n.trust = clamp(n.trust + (S.rep - 60) / 2, 5, 95); return n; }))];
+  return [...fameRecruit(out.slice(0, keep).map(o => { const heir = !!((o.master && !o.ward) || o.kid), n = newHero({ ...o, wpn:heir ? h.wpn : 0, gen:h.gen + 1, charms:[] });   /* v19.11（J3）：寶物留寶物庫，新勇者再挑 */   /* v17.83：只有徒弟和孩子繼承遺物 */ if (heir && (h.wpn || h.charms.length)) n.heir = 1; if (o.fanId) n.fanId = o.fanId; if (o.kidAge) n.kidAge = o.kidAge; if (o.ward) n.ward = o.ward; if (o.lv0 > 1) n.lv = o.lv0; ['kid', /* v21.58：原本漏抄，選了他的孩子卻被當外人（馬沒傳、爸媽交情沒算、孩子又「出去闖蕩」） */ 'fastLv', 'exRival', 'excon', 'pro', 'con', 'seed', 'kidOut', 'kwn', 'kbb'].forEach(k => { if (o[k] != null) n[k] = o[k]; }); n.tag = o.tag + (S.rep < 35 ? '（聽過你的傳聞）' : ''); if (o.shadow) { n.stress = 35; n.trust = 70; } n.trust = clamp(n.trust + (S.rep - 60) / 2, 5, 95); return n; }))];
 }
 function nextGen(i){
   const n = S.cands[i], old = H(); n.rel = (n.tag || '').replace(/（.*）/g, ''); delete n.tag;
@@ -2854,6 +2854,7 @@ function nextGen(i){
   const opa = old.partner && npc(old.partner); if (opa && opa.alive) opa.nodate = 1;
   if (old.act === 'retired') { S.coachUntil = hasU('coach') ? 1e9 : S.day + 60;
     const e = mkNpc({ id:'elder' + old.gen, title:'退休的前代勇者', name:old.name, sex:old.sex, role:'elder', age:old.age, pw:clamp(.5 - (old.age - 40) * .012, .12, .5) }, n.kid ? 85 : n.master && !n.ward ? 70 : 45);
+    e.seed = sprSeed(old); if (old.look) e.look = old.look;   // v21.58：退休後還是同一張臉
     if (old.hex) e.hex = { ...old.hex }; e.goal = old.goal; e.trust0 = old.trust;   // v19.16：來信、遺產用
     if (opa && opa.alive) { e.mate = opa.id; opa.mate = e.id; e.wed = opa.wed = old.married || 1; e.dating = opa.dating = S.day; if (old.child) e.kids = opa.kids = 1; }
     S.npcs.push(e); news('good', `${old.name}退休了，留在村子裡生活`); }
@@ -2861,7 +2862,7 @@ function nextGen(i){
   sys(`── 第 ${n.gen} 代 ──`);
   sys(`你和${n.name}簽下了經紀約`);
   if (S.rep < 35) say(pickS(['聽說你很會壓榨人……希望只是謠言', '我先說好，我不接送死的工作']));
-  if (n.kidOut) { delete n.kidOut; say('老闆，我小時候常在你桌子底下睡覺。現在換我站在前面了。'); } else if (n.master) say(`師父常常提起你。從今天起，請多指教。`); else say(pickS(['你就是我的經紀人？請多指教！', '聽說你很會帶人，別讓我失望喔']));
+  delete n.kid; if (n.kidOut) { delete n.kidOut; say('老闆，我小時候常在你桌子底下睡覺。現在換我站在前面了。'); } else if (n.master) say(`師父常常提起你。從今天起，請多指教。`); else say(pickS(['你就是我的經紀人？請多指教！', '聽說你很會帶人，別讓我失望喔']));
   if (old.act === 'retired') ev('good', '教練', `${old.name}留在村裡當教練，前 5 年經驗 +20%，也可以找${pron(old)}一起出任務`);
   refreshOffers(); save(); renderAll();
 }

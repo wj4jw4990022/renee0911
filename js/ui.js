@@ -264,7 +264,7 @@ function renderReplies(){
 }
 $('tOpen').onclick = () => openTalkMenu();
 if ($('bSet')) $('bSet').onclick = () => { if (sheetT === 'set') closeSheet(); else openSheet('set'); };
-$('tcard').onclick = () => { if (sheetT === 'agent') closeSheet(); else openSheet('agent'); };   // v19.9（經-4）：點你的小頭像看經紀人資料
+$('tcard').onclick = () => { if (byeDoor() && byeFree(1)) return byeTalk(); if (sheetT === 'agent') closeSheet(); else openSheet('agent'); };   // v19.9（經-4）：點你的小頭像看經紀人資料
 $('cline').onclick = () => { $('chX').onclick(); const f = $('feed'); f.scrollTop = (['ev', 'mail'].includes(S.feedF)) ? 0 : f.scrollHeight; };   // v19.79：對話拉起來先看最下面（最新）   // v19.36：新的在上面，拉起來先看最上面
 if ($('bVil')) $('bVil').onclick = e => { e.stopPropagation(); if (V.pan != null && V.panT > performance.now()) { V.pan = null; V.drag = null; } else { const b = VSLOTS.find(x => x.k === 'office'); V.pan = b ? b.x : 300; V.panT = performance.now() + 1e9; } renderCaps(); };
 if ($('bMini')) $('bMini').onclick = e => { e.stopPropagation(); cellCard('view'); };   // v19.4：小地圖＝換地方小卡同一套
@@ -1178,7 +1178,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 v21.57</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 v21.58</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕

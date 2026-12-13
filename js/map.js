@@ -980,7 +980,7 @@ function mapClick(x, y){
 }
 function openNpcPop(id){
   if (id === 'kid') { const k = kidVis()[0]; if (k) openPop(`<div class="vcr vcx"><span class="vcf">${pimg(k)}</span><div class="vcm"><b>${esc(k.name)}</b><small>回家住幾天</small><div>「${esc(pickS(KID_POP))}」</div></div></div>`, '路上遇到', '人際', 1, 1); return; }   // v21.57：回家住的孩子
-  const n = npc(id) || vcRet().find(x => x.id === id); if (n && n.ret && !n.alive) { openPop(`<div class="vcr vcx"><span class="vcf">${pimg(n)}</span><div class="vcm"><b>${esc(n.name)}</b><small>${esc(n.title)}</small><div>「${esc(pickS(VC_RET))}」</div></div></div>`, '路上遇到', '人際', 1, 1); return; }   // v21.56：退休的熟面孔
+  const n = vcRet().find(x => x.id === id) || npc(id); if (n && n.ret && !n.alive) { openPop(`<div class="vcr vcx"><span class="vcf">${pimg(n)}</span><div class="vcm"><b>${esc(n.name)}</b><small>${esc(n.title)}</small><div>「${esc(pickS(VC_RET))}」</div></div></div>`, '路上遇到', '人際', 1, 1); return; }   // v21.56：退休的熟面孔
   if (!n || !n.alive) return; if (byeWait() === n && byeAtDoor(n)) return byeTalk(); if ((S.byeT || []).some(T => T.id === id && byeCan(T))) return byeAsk(id);
   const h = H(), line = typeof ntTap === 'function' ? ntTap(n) : n.aff >= 50 ? pickS([`「${h.name}最近好嗎？」`, '「有空來坐坐啊」', '「別太勉強自己喔」']) : n.aff >= 25 ? pickS(['「喔，是你啊」', '「今天天氣不錯」']) : pickS(['「……你哪位？」', '「有事嗎？」']);   // v20.55：點一下說一句（照交情、最近的事），連點不重複
   openPop(`${npcBody(n)}${pSay(null, line.replace(/[「」]/g, ''))}`, '路上遇到', '人際', 1);

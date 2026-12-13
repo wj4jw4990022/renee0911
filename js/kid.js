@@ -47,7 +47,7 @@ function kidSend(h){ const c = h.child, o = kidPick(h), { k, i } = o, lv = kidLv
   if (k === 'ask' || k === 'bad') { const m = kidMail(h, body, 0); c.q = { k, i, g:x.g, b:body, wk:dk() }; return m; }
   kidMail(h, body, 1);
   if (k === 'money') { h.wallet += x.g; wlAdd(h, 'kid', x.g, `${c.name}寄回來的`); } if (k === 'gift') { if (i < 2) adj('mood', 6); else if (i === 2) h.pots = Math.min(POT_MAX, (h.pots || 0) + 2); else { const mk = matKey(clamp(topZ(), 0, 3), 1); S.mat = S.mat || {}; S.mat[mk] = (S.mat[mk] || 0) + 1; } }
-  if (k === 'good') { if (i === 2) c.love = S.day; if (i === 3) { c.wed = S.day; c.wn = pick((c.sex === 'm' ? FEMALE : MALE).filter(n => n !== c.name && n !== h.name && !S.npcs.some(v => v.name === n))) || '小葉'; } if (i === 4) c.baby = S.day; adj('mood', 4); if (i > 2) logLife(i === 3 ? `${c.name}結婚了` : `當${h.sex === 'f' ? '奶奶' : '爺爺'}了`); }
+  if (k === 'good') { if (i === 2) c.love = S.day; if (i === 3) { c.wed = S.day; c.wn = pick((c.sex === 'm' ? FEMALE : MALE).filter(n => n !== c.name && n !== h.name && !/^老/.test(n) && !S.npcs.some(v => v.name === n))) || '小葉'; } if (i === 4) c.baby = S.day; adj('mood', 4); if (i > 2) logLife(i === 3 ? `${c.name}結婚了` : `當${h.sex === 'f' ? '奶奶' : '爺爺'}了`); }
   if (k === 'home') { c.home = { at:dk() + 1, s:0 }; c.homeAt = S.day; }
   adj('mood', 2); say(kidFill(k === 'good' ? KID_M.good[i] : pickS(KID_M[k]), h)); }
 
@@ -100,7 +100,7 @@ function kidCand(h){ const c = kidAt(h); if (!c) return null; const ok = (c.ka ?
   else if (h.act === 'dead') { const m = kidMail(h, f('我收到消息了。謝謝你一直陪著我{爸媽}。我還沒辦法回去，對不起。'), 2); m.to = ''; }
   return null; }
 // 在外面結了婚的，另一半和小孩一起回來
-function kidWed(n){ if (!n.kwn) return; const id = 'kw' + S.day, p = mkNpc({ id, title:'村民', name:n.kwn, sex:n.sex === 'm' ? 'f' : 'm', role:'villager', age:n.age0 }, 80); S.npcs.push(p); n.partner = id; n.married = S.day; if (n.kbb != null) { const s = chance(.5) ? 'm' : 'f'; n.child = { name:pick((s === 'm' ? MALE : FEMALE).filter(x => x !== n.name && x !== n.kwn)), sex:s, born:n.kbb }; } delete n.kwn; delete n.kbb; }
+function kidWed(n){ if (!n.kwn) return; const id = 'kw' + S.day, p = mkNpc({ id, title:'村民', name:n.kwn, sex:n.sex === 'm' ? 'f' : 'm', role:'villager', age:n.age0 }, 80); S.npcs.push(p); n.partner = id; n.married = S.day; if (n.kbb != null) { const s = chance(.5) ? 'm' : 'f'; n.child = { name:pick((s === 'm' ? MALE : FEMALE).filter(x => x !== n.name && x !== n.kwn && !/^老/.test(x))), sex:s, born:n.kbb }; } delete n.kwn; delete n.kbb; }
 // 前代還小就留在村子的孩子：滿 20 歲也出去闖（照舊會回來報名接班）
 // 回來報名但沒選上：再出去闖，下次換人照樣會來（連另一半、小孩一起記著）
 function kidLeft(n, old){ const c = old && kidAt(old); if (!c || n.name === c.name && n.kid || (c.ka ?? 40) < (S.day - c.out < 12 ? 40 : KID_BACK)) return; (S.wards = S.wards || []).push({ name:c.name, sex:c.sex, born:c.born, parent:old.name, out:c.out + 1, lv0:kidLv(c), seed:c.seed, kwn:c.wed != null ? c.wn : null, kbb:c.baby }); news('', `${c.name}回來看了${old.name}，又出去闖蕩了`, true); }

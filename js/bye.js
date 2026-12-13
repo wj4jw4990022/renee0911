@@ -62,8 +62,8 @@ function byeLetter(id){ S.byeL = S.byeL || []; if (!S.byeL.some(x => x.id === id
 const byeFree = pz => !!S && !offline && !S.agOut && (pz || !S.paused) && !DR && !S.q && !S.bq && !(S.qq || []).some(q => !qAway(q)) && !sheetT && !document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on, #tmenu') && !$('app').classList.contains('chatx') && H() && !['dead', 'retired', 'left', 'dying'].includes(H().act);
 // 來道別的那位：8:30～20:30 走到事務所門口等你
 const byeOK = n => !!n && n.alive && n.id !== H().partner && n.age >= BYE_RET[n.id];
-function byeWait(){ const v = S && S.byeV; if (!v || offline || !H()) return null; const n = npc(v.id), hr = hourOf(); return byeOK(n) && hr >= 8.5 && hr < 20.5 && !((n.sick || 0) > dk()) && !S.agOut && !(EPC && EPC.npc === n.id) ? n : null; }
-const byeAtDoor = n => { const p = n && vilPos.get(n.id); return !!p && (p.t || 0) === (VT.office || 0) && Math.abs(p.x - (VD.office + 18)) < 6; };
+function byeWait(){ const v = S && S.byeV; if (!v || offline || !H()) return null; const n = npc(v.id), hr = hourOf(); return byeOK(n) && hr >= 8.5 && hr < 20.5 && !((n.sick || 0) > dk()) && !S.agOut && !guestIds().includes(n.id) ? n : null; }   // v21.58：在村口迎接、陪勇者聊天、演委託的時候不算在門口
+const byeAtDoor = n => { const p = n && vilPos.get(n.id); if (n && hourOf() > 9.5 && performance.now() - ((p && p.sT) || 0) > 1500) return true;   /* 現在沒在看村子：他早就走到了 */ return !!p && (p.t || 0) === (VT.office || 0) && Math.abs(p.x - (VD.office + 18)) < 6; };
 // 地圖 drawVillage：這位村民現在該走去哪（別層先走階梯）；n＝村民、p＝他的位置、home＝平常站的地方、myT＝那是第幾層
 let BYE_HOME = null;   // 剛道別完的那位：當天晚一點才回家，從事務所門口走回去（不放進存檔）
 function byeWalk(n, p, home, myT){ const w = byeWait(), t = performance.now(), gap = t - (p.sT || 0) > 1500; p.sT = t; if (w && w.id === n.id) { p.byeB = 1; if (gap && hourOf() > 9.5) { p.t = VT.office || 0; p.x = p.tx = VD.office + 18; }   /* 剛剛沒在看村子：他早就走到了 */ return { door:VD.office + 18, t:VT.office || 0, stay:1 }; }
@@ -71,7 +71,7 @@ function byeWalk(n, p, home, myT){ const w = byeWait(), t = performance.now(), g
 // 頭上的「？」（跟勇者的「？」同一個意思：點了才談）、答應的事能做時那棟上面的小黃點
 const BYE_B = { chen:'smith', tao:'tavern', guild:'guild', priest:'temple', mayor:'mayor' };
 function byeMap(now){ try {
-    const n = byeWait(); if (n && byeAtDoor(n)) { const p = vilPos.get(n.id), x = Math.round(p.x), y = Math.round(p.y + VOFF[p.t || 0]) - 46 - (Math.floor(now / 400) % 4 === 0 ? 2 : 0);
+    const n = byeWait(); if (n && vilPos.get(n.id) && byeAtDoor(n)) { const p = vilPos.get(n.id), x = Math.round(p.x), y = Math.round(p.y + VOFF[p.t || 0]) - 46 - (Math.floor(now / 400) % 4 === 0 ? 2 : 0);
       ctx.fillStyle = '#3b2a20'; ctx.fillRect(x - 10, y + 1, 20, 18); ctx.fillRect(x - 9, y, 18, 20); ctx.fillRect(x - 3, y + 20, 6, 3); ctx.fillStyle = '#ffd23f'; ctx.fillRect(x - 8, y + 2, 16, 16);
       [[-3, 5, 6, 2], [-5, 6, 2, 3], [3, 6, 2, 3], [1, 9, 2, 2], [-1, 10, 2, 3], [-1, 14, 2, 2]].forEach(([a, b, w, hh]) => { ctx.fillStyle = '#3b2616'; ctx.fillRect(x + a, y + b, w, hh); });
       vilHits.push({ r:[x - 14, y - 4, 28, 52], k:'bye' }); }
@@ -102,7 +102,7 @@ function byeLoop(now){ const B = BYS; if (!B || !B.c.isConnected) return; const 
 const bySp = (g, p, x, y, now, o) => { if (p) drawSprite(g, p, x, y, false, now, { moving:false, noEmo:true, ...(o || {}) }); };
 // 事務所裡（道別）
 function byeOffice(g, W, Hh, now, A, B){ const fy = Math.round(Hh * .58), bg = haRoom('bg_office'), bh = bg ? bg.height * W / bg.width : 54;
-  haR(g, 0, 0, W, fy, '#c8a878'); if (bg) { const by = Math.round(fy + 4 - bh); if (by > 0) g.drawImage(bg, 0, 0, bg.width, 1, 0, 0, W, by + 1); g.drawImage(bg, 0, by, W, bh); }
+  haR(g, 0, 0, W, fy, '#c8a878'); if (bg) { const by = Math.round(fy + 4 - bh); if (by > 0) g.drawImage(bg, 0, 0, bg.width, 1, 0, 0, W, by + 1); g.drawImage(bg, 0, by, W, bh); haR(g, 61, by + 21, 15, 6, '#ecdebe'); haR(g, 65, by + 27, 11, 5, '#ecdebe'); haR(g, 65, by + 32, 11, 1, HA_INK); }   /* 這張圖是公會，櫃檯小姐畫在裡面，蓋掉（v21.57 試跑） */
   haFloor(g, W, Hh, fy + 4, '#8a5a3c', '#6a4430'); bySp(g, bossP(), 22, fy + 12, now); bySp(g, A, 58, fy + 12, now, { left:true }); bySp(g, B, 80, fy + 13, now, { left:true }); }
 // 傍晚的墓園：st 0＝剛到（勇者手上拿著花）、1＝花放在墓前
 const BY_PINE = ['....g....', '...ggg...', '...ggg...', '..ggggg..', '..ggggg..', '.ggggggg.', '.ggggggg.', 'ggggggggg', 'ggggggggg', '...ttt...', '...ttt...'], BY_FL = ['.r.y.', 'rrryy', '.r.y.', '.g.g.', '..g..'],
@@ -125,7 +125,7 @@ function byeGrave(g, W, Hh, now, st, o){ const fy = Math.round(Hh * .66), hz = f
 function byeTalk(){ const n = byeWait(); if (!n || !byeAtDoor(n)) return; if (!byeFree(1)) return toast('先回答眼前這件事，再去找他'); sprSeed(n); const B = BYE[n.id], c = SUCC[n.id], old = byeP(n), tier = n.aff >= 65 ? 0 : n.aff >= 40 ? 1 : 2, aff0 = n.aff, why = `${c.t}${n.name}退休了`;
   closeSheet(); VC_Q = 1; let nw; try { succeed(n, why, aff0); sprSeed(n); nw = byeP(n); } finally { VC_Q = 0; }
   const rid = old.rid = n.byeOld; delete n.byeOld; S.byeV = null; old.id = rid;
-  { const p = vilPos.get(n.id); if (p) { vilPos.set(rid, { ...p, x:p.x + 12, tx:p.x + 12, byeB:1, outT:null, a:1 }); p.byeB = 1; BYE_HOME = { id:rid, day:dk() }; } }
+  { const p = vilPos.get(n.id); if (p) { if (performance.now() - (p.sT || 0) > 1500) { p.t = VT.office || 0; p.x = p.tx = VD.office + 18; }   /* 從左上那格談的：他們是從事務所門口離開 */ vilPos.set(rid, { ...p, x:p.x + 12, tx:p.x + 12, byeB:1, outT:null, a:1 }); p.byeB = 1; BYE_HOME = { id:rid, day:dk() }; } }
   if (tier < 2) S.byeO = { tier, id:n.id, rid, n:old.name }; S.byeAt = S.day; const F = { n:old.name, s:n.name }, f = t => byeFill(t, F);
   const st = [{ p:old, t:f(B.hi[tier]) }]; if (tier < 2) st.push({ p:old, t:f(B.old) }); st.push({ p:old, t:f(B.intro) }, { p:nw, t:f(B.succ) }); if (tier < 2) st.push({ p:old, t:tier ? '我沒什麼要交代的。你路過的時候，進來陪我坐一下就好。' : f(B.ask) }); else st.push({ p:old, t:f(B.end) });
   byeScene({ draw:(g, W, Hh, now) => byeOffice(g, W, Hh, now, old, nw), steps:st, opts:tier < 2 ? [BYE_YES, BYE_NO] : null,
