@@ -3,7 +3,7 @@
 // 徒-3 房間等級越高，徒弟接班時起點越好（沒房間先在外面教，看不到、學得慢）；徒-4 平常在村子裡看得到、不跟出門、不幫打
 // 徒-5 接班沒選上就離開村莊去闖蕩；師父鬧翻離開、被挖走時跟著師父走；師父退休、倒下時照樣當候選人
 'use strict';
-const PUPIL_ASK_MO = 72;   // v21.49（開發者 12/13 選甲）：當勇者第 6 年（壯年後段）才開口，收的孩子接班時剛好少年、青年
+const PUPIL_ASK_MO = 72;   // v21.49（開發者 12/13 選甲）：當勇者第 6 年（約 50 歲，剛進老年）才開口，收的孩子接班時剛好少年、青年
 // v21.49（開發者 12/13 選丙）：收的時候年紀小（村民家的孩子 8～11 歲、公會的孩子 8～10 歲；挑戰輸了的新人 14 歲），跟著學幾年長成少年、青年；接班照實際年紀（最多 22）
 // 換代時還不到 16 歲：不能接班，先留在村子裡長大（跟前代的小孩一樣），到 16 歲才以「前代的徒弟」來當候選人
 // 沒有房間時徒弟不放進村民名單（看不到，也不會被村子裡的事件找上）；房間蓋好才變成村子裡的人
@@ -62,5 +62,5 @@ function pupilAfter(n, old){ const P = S.pupil, p = pupilN(), lv = pupilLv(); S.
   if (pupilFollow(old)) { if (p) p.gone = 'left'; news('', `${P.name}跟著師父${old.name}一起離開了村子`, true); return; }
   if ((P.age || DEBUT_AGE) < DEBUT_AGE) { const a = P.age;   // 還太小：留在村子裡長大，16 歲再來
     (S.wards = S.wards || []).push({ name:P.name, sex:P.sex, born:S.day - Math.round(a * 12 / LIFE_K), parent:old.name, pupil:1, trait:pick([old.trait, old.trait2]), cls:old.cls, perks:pupilPerks(old), lv0:lv });
-    if (p) p.gone = 'ward'; news('', `${P.name}還小，接不了班，先留在村子裡長大`, true); return; }
+    if (p) p.gone = 'ward'; news('', `${P.name}還小，接不了班，先回去長大，說長大會再來`, true); return; }
   if (p) p.gone = 'away'; news('', `${P.name}沒有接班，離開村莊去別的地方闖蕩了`, true); }
