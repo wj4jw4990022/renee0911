@@ -2772,8 +2772,8 @@ function rentBg(h, now){ const k = rentK(h); if (!k) return false;
     const nod = Math.floor(now / 1500) % 2; hO(74, 28, 14, 10, '#8a5a34'); hO(76, 38, 2, 8, '#8a5a34'); hO(84, 38, 2, 8, '#8a5a34'); hO(82, 19 + nod, 8, 9, '#8a5a34'); pR(86, 22 + nod, 2, 2, FINK); pR(81, 19 + nod, 2, 8, FINK); return true; }
   if (k === 'dorm') { pR(0, 0, 100, 54, '#c8b090'); pR(0, 30, 100, 1, '#b09a78'); pR(0, 46, 100, 8, '#8a6a4a'); pR(0, 46, 100, 1, FINK); rWin(42, 2, 1);
     // v21.77（開發者 12/13「旅館裡的睡覺小人很奇怪」→ 草圖_大通鋪睡覺的人 選甲）：一排單人床，旁邊睡的是這週住旅館的客人，跟他同一種畫法；白天客人起床了，床空著；小孩住進來時那邊放小孩的東西
-    if (!kidHere(h)) { RM('bed_rent', 56, 48); const hr = hourOf(), g = S.vg && S.vg.inn && S.vg.inn[0];
-      if (g && (hr >= 21 || hr < 6.5)) { drawSprite(ctx, vcP(g), 67, 37, true, now, { moving:false, noEmo:true }); RM('blk_rent', 69, 42); rZ(76, 12, now + 400); } }
+    if (!kidHere(h)) { RM('bed_rent', 56, 48); const g = S.vg && S.vg.inn && S.vg.inn[0];
+      if (g && vcSleepT()) { drawSprite(ctx, vcP(g), 67, 37, true, now, { moving:false, noEmo:true }); RM('blk_rent', 69, 42); rZ(76, 12, now + 400); } }
     RM('bed_rent', 6, 48); return true; }
   pR(0, 0, 100, 54, '#8cb4d0'); for (let x = 4; x < 100; x += 8) pR(x, 0, 1, 46, '#7aa0bc'); pR(0, 46, 100, 8, '#9a6a44'); pR(0, 46, 100, 1, FINK); rWin(74, 8, 1);   // 單人房
   RM('bed_rent', 6, 48); hO(56, 36, 16, 2, '#7a4a32'); hO(58, 38, 2, 8, '#7a4a32'); hO(68, 38, 2, 8, '#7a4a32'); hO(62, 30, 3, 5, '#f7c94a'); return true; }
@@ -2824,7 +2824,7 @@ const PIP_DRAW = {
     const up = Math.floor(now / 1750) % 2; drawSprite(ctx, h, 74, 43, false, now, { moving:false, expr:h.mood < 35 ? 'sad' : 'happy' }); const cup = youth(h) ? 'juice' : 'mug'; RM(cup, 78, 34 - up * 3); RM('patron', 84, 44); if (S.lz && ((S.lz.with && lzAt2(h, S.lz.k)) || (S.lz.k === 'boss' && S.lz.day === dk()))) { drawSprite(ctx, bossP(), 58, 44, false, now, { moving:false, noEmo:true }); RM(cup, 62, 34 - (1 - up) * 3); }   /* v18.33：陪他喝；v21.53：少年時他和你都拿果汁，別的客人照舊 */
     if (up) { ctx.fillStyle = '#f3c86a'; ctx.font = '9px Cubic11, sans-serif'; ctx.fillText('♪', 62, 28); } },
   clinic(h, now){ rClinic(h, now); },
-  meal(h, now){ if (h.house) { HROOM.kitchen(h, now, 'eat'); return; } const own = !!h.house, x = own ? 52 : 36, up = Math.floor(now / 700) % 2;   // v20.87：買的房子在廚房吃   // v18.22：在家吃飯（小桌子、一碗飯冒煙，一口一口吃）
+  meal(h, now){ if (h.house) { HROOM.kitchen(h, now, 'eat'); return; } const own = !!h.house, x = own ? 52 : rentK(h) === 'dorm' ? 26 : 36, up = Math.floor(now / 700) % 2;   // v20.87：買的房子在廚房吃   // v18.22：在家吃飯（小桌子、一碗飯冒煙，一口一口吃）
     if (own) { RM('bg_house', 0, 54); rWin(74, 8); RM('pic', 34, 22); RM('bed_house', 4, 48); RM('rug', 44, 51); } else if (rentBg(h, now)) {} else { RM('bg_rent', 0, 54); rWin(74, 8, 1); RM('bed_rent', 6, 48); RM('bucket', 84, 49); }
     if (kidBaby(h)) RM('crib', 86, 48);   // v21.49：孩子長大就不擺嬰兒床
     drawSprite(ctx, h, x, 47, false, now, { moving:false, expr:'happy', noEmo:true });
