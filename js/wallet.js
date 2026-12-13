@@ -104,13 +104,14 @@ function errTick(h, hr){ if (offline) return false; let E = errDay(h);
     if (!errNeed(h, P) && !hb) { h.err = { day:dk(), done:1, no:1 }; return false; }
     h.err = { day:dk(), hb }; return true; }
   if (E.done) return false;
-  if (!lzFree(h) || errCall(h) || hr >= 21.5) { E.done = 1; return false; }   // 臨時有別的事：這趟不去了
+  if (!lzFree(h) || errCall(h) || hr >= 21.5) { E.done = 1; E.end = hr; return false; }   // 臨時有別的事：這趟不去了
+  if (E.got) { if (errAt(h) && hr - E.got < .25) return true; E.done = 1; E.end = hr; return false; }   // 買完提著紙袋站一下再走；中途被叫走就不再走回來
   if (!errAt(h)) { ERR_H = null; return true; }
-  if (ERR_H == null) ERR_H = hr; if (E.got) { if (hr - E.got < .25) return true; E.done = 1; return false; }   // 買完提著紙袋站一下再走
+  if (ERR_H == null) ERR_H = hr;
   if (hr - ERR_H < .45 || S.q) return true;   // 在店門口挑一下
   const P = potWant(h), T = []; let g = 0; if (P.n) { T.push(potTxt(P).trim()); potTake(h, P); g += P.g; }
   if (E.hb && (h.wallet || 0) >= E.hb.p) { const [n, u] = HOBBY[E.hb.k]; T.push(`1 ${u}${E.hb.k === 'sword' ? '刀劍' : n}`); hobPay(h, E.hb); g += E.hb.p; }
-  if (!T.length) { E.done = 1; E.no = 1; return false; } E.got = hr;
+  if (!T.length) { E.done = 1; E.no = 1; E.end = hr; return false; } E.got = hr;
   say(pickS(ERR_SAY[voiceOf(h)] || ERR_SAY.just).replace('{x}', T.join('、')) + `（花了 ${fmt(g)} 金）`); renderAll(); return true; }
 
 // ---------- 換裝備、強化：他想換時開口（錢-2 ①、錢-3-1） ----------

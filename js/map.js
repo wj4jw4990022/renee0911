@@ -449,7 +449,7 @@ function routineNow(h){ try {
   if (inT(hr, 'bf')) return 'bf';
   if (errOn(h)) return null;   // v21.73：先買完東西再吃晚餐
   if (hr < 22 && lzOn(h) && (S.lz.k === 'eat' || S.lz.k === 'grave' || S.lz.vs)) return null;   // v21.55：在朋友家吃、約了過招，不先回家
-  if (inT(hr, 'dn') || (errGot(h) && !lzBoss(h) && hr >= 18 && hr < Math.max(MEAL_T.dn[1], h.err.got + .9))) return S.lz && TAV_LZ.includes(S.lz.k) ? 'dnT' : 'dn';
+  if (inT(hr, 'dn') || (errDay(h) && h.err.end && !lzBoss(h) && hr >= 18 && hr < Math.min(MEAL_T.bath[0], h.err.end + .7))) return S.lz && TAV_LZ.includes(S.lz.k) ? 'dnT' : 'dn';
   if (inT(hr, 'bath') && !(S.lz && TAV_LZ.includes(S.lz.k) && hr < 22.5 && S.lz.k === 'drink')) return 'bath';
   return null; } catch (e) { return null; } }
 function routineTxt(h){ const r = routineNow(h); if (!r) return ''; if (r === 'lunch') return `在${ZONES[h.zone].n}吃午餐`;
