@@ -153,10 +153,14 @@ const vPathLen = k => { const d = vDoor(k); return d ? Math.max(4, Math.hypot(d.
 // 每一格畫面更新勇者在街上的位置
 // v17.93：遊戲時間倍率（×1／×3／×10、睡著再 ×3）；村子裡走路、進門、閒晃停頓都乘上它，才不會時鐘跑很快人卻慢慢走
 let G_MUL = 1;
+// v21.64（開發者 12/13「勇者在村莊走路的速度太快了，移動速度跟野外一樣」）：村子裡走路＝野外的 34（跛腳一樣打折）；走得慢的份用時鐘放慢補回來（V.slow，main.js slowMul），幾點到照舊
+const V_SPD = 34, vLame = h => hasP(h, 'lame') ? [.7, .85, .95][h.aid || 0] : 1;
 function vilTick(dt0, now){ homeSync(H());
   const dt = dt0 * Math.max(0, Math.min(G_MUL, 30)), h = H(), raw = heroMapRaw(h), alive = !['dead', 'retired', 'left'].includes(h.act) && !heroHidden(h);
-  if (V.lastRaw === 'vil' && raw !== 'vil' && alive && V.x != null && !offline) V.exiting = now + 9000 / Math.max(1, G_MUL);   // 要出門：先走到村口（v17.107：小跑變慢，多給 2 秒）
-  if (V.lastRaw && V.lastRaw !== 'vil' && raw === 'vil') { V.x = VD.gate; V.y = V_WALK; V.t = 0; V.st = null; V.exiting = 0; V.pk = null; V.p = 0; V.fa = 1; }   // 回村：從村口走進來
+  if (V.lastRaw === 'vil' && raw !== 'vil' && alive && V.x != null && !offline) { V.exiting = now + 3000; V.exT = 0; }   // 要出門：先走到村口（v21.64：走多久都等他，走到才出發）
+  else if (V.exiting && raw === 'vil') V.exiting = 0;   // v21.64：還沒走到村口就改變主意：從現在的地方接著走，不跳回村口
+  else if (V.lastRaw && V.lastRaw !== 'vil' && raw === 'vil') { V.x = VD.gate; V.y = V_WALK; V.t = 0; V.st = null; V.exiting = 0; V.pk = null; V.p = 0; V.fa = 1; }   // 回村：從村口走進來
+  V.slow = 1; if (V.exiting) { V.exT = (V.exT || 0) + dt; V.exiting = V.exT > 120 ? 0 : now + 3000; }   // 120 秒還走不到（卡住）就直接出發
   V.lastRaw = raw; if (CH) CH.e += dt * 1000;
   if (raw !== 'vil' && !V.exiting) { V.inside = null; V.pk = null; V.p = 0; V.fa = 1; return; }
   if (CH && !V.inside) { const c = chasePos(now); V.t = 0; V.st = null; V.x = c.hx; V.y += clamp(V_WALK - V.y, -40 * dt, 40 * dt); V.mv = c.run; V.left = false; V.pk = null; V.p = 0; V.fa = 1; return; }   // v17.90：抓小偷
@@ -182,8 +186,9 @@ function vilTick(dt0, now){ homeSync(H());
   { const tt = goal ? (VT[goal[0]] ?? 0) : (V.t || 0);
     if (tt !== (V.t || 0)) { const nx = V.t + Math.sign(tt - V.t), a = Math.min(V.t, nx), here = V.t === a ? VSTAIR[a].lo : VSTAIR[a].hi, there = V.t === a ? VSTAIR[a].hi : VSTAIR[a].lo;
       tx = here; if (Math.abs(V.x - here) < 2 && Math.abs(V.y - V_WALK) < 1) { V.st = { from:V.t, to:nx, p:0, x0:here, x1:there }; return; } } }
-  const d = tx - V.x, far = Math.abs(d), sp = (V.exiting ? 150 : far > 150 ? 130 : 70) * dt;   // 遠的地方用小跑的；v17.107：從 230／210 降下來（一天已經是 130 秒，不用衝刺，原本看起來像瞬間滑過去）
-  V.mv = far > 1.5; if (V.mv) { V.left = d < 0; V.x += Math.sign(d) * Math.min(far, sp); }
+  const d = tx - V.x, far = Math.abs(d), sp0 = V_SPD * vLame(h), sp = sp0 * dt;
+  V.mv = far > 1.5; if (V.mv && (goal || V.exiting)) V.slow = sp0 / (V.exiting ? 150 : far > 150 ? 130 : 70);   // 原本的速度，拿來算時鐘要放慢多少
+  if (V.mv) { V.left = d < 0; V.x += Math.sign(d) * Math.min(far, sp); }
   const atDoor = goal && far < 3, ty = atDoor && goal[1] ? V_DOOR : atDoor && goal[2] ? goal[2] : V_WALK;
   V.y += clamp(ty - V.y, -40 * dt, 40 * dt); if (Math.abs(ty - V.y) > .5) V.mv = true;
   V.inside = null;
