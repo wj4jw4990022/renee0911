@@ -578,6 +578,11 @@ function humanEvent(){
   // 喝酒賭博
   if (h.mood < 40 && h.wallet > 60 && chance(hasP(h, 'drinker') || hx(h, 'H') < .3 ? .5 : .25)) {
     const lose = Math.round(h.wallet * rand(.5, 1)); h.wallet -= lose;
+    if (youth(h)) { const toy = hx(h, 'H') < .3 || chance(.4); if (!toy) setAct('drink'); adj('stress', -15); adj('mood', toy ? -5 : 5);   // v21.50 少年：套圈圈花光零用錢、吃悶點心；欠的是雜貨店的帳
+      ev('warn', toy ? '亂花錢' : '吃悶點心', toy ? `${h.name}跑去市集的套圈圈攤，花掉了 ${fmt(lose)} 金` : `${h.name}跑去酒館點了一桌點心，花掉了 ${fmt(lose)} 金`);
+      say(toy ? '本來想套中那個大獎的……零用錢全花光了' : '再一塊……再吃一塊蛋糕就好');
+      if (h.wallet < 10 && toy) { h.debt = ri(30, 80); ask('debt', `老闆……我跟雜貨店賒了 ${h.debt} 金的帳，老闆娘說要來找你`, [`我幫你還（${h.debt} 金）`, '自己闖的禍自己扛', '從下次的報酬裡扣'], {}); }
+      return go(); }
     const gamble = hx(h, 'H') < .3 || chance(.4);
     setAct('drink'); adj('stress', -15); adj('mood', gamble ? -5 : 5);
     ev('warn', gamble ? '賭博' : '喝悶酒', `${h.name}跑去${gamble ? '賭場' : '酒館'}，花掉了 ${fmt(lose)} 金`);
@@ -894,8 +899,8 @@ const QH = {
     else { adj('trust', -15); adj('stress', 10); h.strikeDays = ri(1, 2); say(pickS(['好，那我就不出門', '合約、合約，你眼裡只有錢'])); keep('cut', 0);
            if (h.trust < 15 && chance(.4)) { ev('bad', '解約', `${h.name}把合約撕了`); die('和經紀人鬧翻，撕毀合約離開', 'left'); } } },
   gone(i){ const h = H(); if (i === 0) { h.letter = 1; adj('trust', 8); sys('你寫了一封長長的信'); } else if (i === 1) { if (S.gold >= 300) { S.gold -= 300; h.search = 1; sys('你派人四處打聽'); } else sys('錢不夠，派不了人'); } },
-  debt(i){ const h = H(); if (i === 0) { if (S.gold >= h.debt) { S.gold -= h.debt; adj('trust', 12); say('……我不會再賭了，真的'); keep('debt', 1); } else { sys('你的錢也不夠'); adj('stress', 15); } }
-    else if (i === 1 || i < 0) { if (i === 1) keep('debt', 0); adj('stress', 20); adj('mood', -10); adj('trust', -6); if (chance(.4)) { injure('light', '被賭場的人教訓'); } }
+  debt(i){ const h = H(); if (i === 0) { if (S.gold >= h.debt) { S.gold -= h.debt; adj('trust', 12); say(youth(h) ? '……我不會再亂花零用錢了，真的' : '……我不會再賭了，真的'); keep('debt', 1); } else { sys('你的錢也不夠'); adj('stress', 15); } }
+    else if (i === 1 || i < 0) { if (i === 1) keep('debt', 0); adj('stress', 20); adj('mood', -10); adj('trust', -6); if (!youth(h) && chance(.4)) { injure('light', '被賭場的人教訓'); } }   /* v21.50 少年：雜貨店不會打人 */
     else { S.gold -= h.debt; h.payback = h.debt; adj('trust', 3); say('好……我會努力賺回來'); } h.debt = 0; },
   priv(i, d){ if (i === 0) { adj('trust', 6); keep('priv', 1); } else if (i === 1) adj('trust', 1); else { const f = Math.round(d.g / 2); H().wallet -= f; S.gold += f; adj('trust', -12); adj('mood', -10); say('……知道了'); if (i === 2) keep('priv', 0); } },
   job(i){ setTimeout(keepBig, 8000); const h = H(); const bs = BRANCHES_OF(h.cls);   // v18：Lv15 選分支（2～3 條），Lv30／45 再往上轉
@@ -1375,7 +1380,8 @@ function scLine(h, k, att, fake){
   if (att === 'shrug') return pickS(['上新聞而已，過幾天大家就忘了', '反正有人罵就有人愛', '老闆，你看起來比我還緊張', '欸，我上報紙了耶'].concat(k === 'noshow' ? ['那個活動本來就很無聊嘛'] : []));
   return pickS(['又不是我的錯！', '報紙只寫了一半……', '那些記者根本沒問過我'].concat(SC_UNFAIR[k] || [], fake ? ['我根本沒做這種事！', '這是誰編的？那天我人根本不在那裡'] : [])); }
 function revealScandal(k, leak, fake, ai = 0){
-  const h = H(), sc = SCANDALS.find(x => x.k === k); if (!sc) return; if (!fake) h.misDay = S.day; S.scN = (S.scN || 0) + 1;
+  const h = H(); if (youth(h)) k = ({ drunk:'prank', affair:'crush' })[k] || k;   // v21.50 少年：酒後鬧事→玩過頭、緋聞→少年緋聞
+  const sc = SCANDALS.find(x => x.k === k); if (!sc) return; if (!fake) h.misDay = S.day; S.scN = (S.scN || 0) + 1;
   const ugT = k === 'ug' ? h.ugExpT : null, si = typeof scPick === 'function' ? scPick(k) : null, st = si != null ? scStory({ k, si, ai, ugT, fake }, h) : null;   // v20.54：醜聞挑一則有經過的報導
   const rp = npc('reporter'), rpm = rp && rp.alive ? (rp.aff >= 50 ? .7 : rp.aff < 15 ? 1.25 : 1) : 1;
   const hit = Math.round(sc.fame * (1 + rkx() * .3) * (leak ? 1.8 : 1) * rpm);
@@ -2437,7 +2443,7 @@ function newWish(){
   const h = H(); const pool = [];
   if (h.wpn < 3) pool.push({ k:'gear', t:h.wpn + 1, n:`想要一把${WPN.n[h.wpn + 1]}${WNAME[h.cls]}` });
   pool.push({ k:'rest', n:'想連放三個月假' });
-  pool.push({ k:'drink', p:0, n:'想跟老闆喝一杯' });
+  pool.push({ k:'drink', p:0, n:youth(h) ? '想跟老闆去吃點心' : '想跟老闆喝一杯' });   // v21.50 少年
   pool.push({ k:'money', t:Math.round((50 + h.lv * 25) / 10) * 10, n:`想存到 ${Math.round((50 + h.lv * 25) / 10) * 10} 金` });
   const nz = h.zonesSeen.findIndex((v, i) => !v && i <= topZ()); if (nz >= 0) pool.push({ k:'zone', z:nz, t:5, p:0, n:`想去${ZONES[nz].n}打 5 隻怪` });
   else pool.push({ k:'zone', z:2, t:30, p:0, n:'想在荒地打 30 隻怪' });
@@ -2508,7 +2514,7 @@ const TALK = [
       if (touchy) { adj('trust', -8 * tc); say(L('scoldAngry')); } else { adj('trust', -2 * tc); say(L('scoldSorry')); }
       if (tm === 'bad' && hx(h, 'A') > .6) adj('trust', -5); } },
   { k:'drink', n:'請喝一杯', cost:80, f(){ const h = H(), m = (1 + (S.office.lounge || 0) * .4 * ((S.office.lounge || 0) >= 4 ? 2 : 1)) * (dk() - (h.lastDrink ?? -99) < 6 ? .4 : 1); h.lastDrink = dk(); S.gold -= 80; adj('mood', 15 * m * (1 + dw(h, 'eating') * .5)); adj('stress', -15 * m); adj('trust', 6 * m); affAdd('tao', 5); wishHook('drink');
-      const tao = npc('tao'); if (tao && tao.alive && tao.grumpy) { adj('mood', -4); ev('warn', '臭臉', '阿桃今天擺臭臉，好像剛被前一桌客人罵過'); } if (h.wish && h.wish.k === 'drink') h.wish.p = 1; say(L('drinkCheers')); } },
+      const tao = npc('tao'); if (tao && tao.alive && tao.grumpy) { adj('mood', -4); ev('warn', '臭臉', '阿桃今天擺臭臉，好像剛被前一桌客人罵過'); } if (h.wish && h.wish.k === 'drink') h.wish.p = 1; say(L(youth(h) ? 'drinkCheersY' : 'drinkCheers')); } },   // v21.50 少年：請吃點心（名字在 youth.js 換）
   { k:'meal', n:'一起吃飯', cost:50, more:1, f(){ const h = H(); h.lastMeal = dk(); S.gold -= 50; adj('mood', 6 + dw(h, 'social') * 3 + dw(h, 'eating') * 3); adj('stress', -6); adj('trust', 2);
       say(pickS(['這家的滷肉飯好好吃', '跟老闆一起吃飯，好像家人一樣', '你請客喔？那我要加點', '吃飽了，心情也好了'])); } },
   { k:'heart', n:'聊心事', more:1, f(){ const h = H();

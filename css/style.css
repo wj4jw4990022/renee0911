@@ -2627,3 +2627,18 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 .yeSnow i:nth-child(4) { left:60%; animation-delay:.4s; } .yeSnow i:nth-child(5) { left:76%; animation-delay:2.2s; } .yeSnow i:nth-child(6) { left:92%; animation-delay:1.2s; }
 @keyframes yeFall { from { transform:translateY(0); opacity:1; } to { transform:translateY(150px); opacity:0; } }
 #tmenu .tc2.thl { background-color:#efe2bd; }   /* v21.40：交情頁第九格「心裡話」，不是動作，底色淡一點 */
+
+/* v21.50（開發者 12/13，草圖_小問題改泡泡）：小問題改成他頭上冒的泡泡，螢幕上固定大小、外框粗、底下一格影子 */
+#app .bqb { position:absolute; z-index:8; transform-origin:0 0; width:46px; height:46px; padding:0; margin:0; border:0; background:none; cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+#app .bqb[hidden] { display:none; }
+#app .bqb .bqi { position:absolute; left:5px; top:3px; width:36px; height:34px; box-sizing:border-box; display:flex; align-items:center; justify-content:center; background:#fdf3dc; border:3px solid #3b2a20; border-radius:6px; box-shadow:0 3px 0 #3b2a20; animation:bqPop .25s ease-out, bqBob 1.6s ease-in-out .25s infinite; }
+#app .bqb .bqi b { font-size:22px; line-height:1; color:#3b2a20; font-weight:900; }
+#app .bqb .bqi svg { display:block; image-rendering:pixelated; }
+#app .bqb .bqa { position:absolute; left:18px; top:40px; width:0; height:0; border:5px solid transparent; border-top:6px solid #3b2a20; border-bottom:0; }
+#app .bqb[data-edge="r"] .bqa { left:auto; right:-3px; top:15px; border:5px solid transparent; border-left:7px solid #3b2a20; border-right:0; }
+#app .bqb[data-edge="l"] .bqa { left:-3px; top:15px; border:5px solid transparent; border-right:7px solid #3b2a20; border-left:0; }
+#app .bqb[data-edge="u"] .bqa { top:-5px; border:5px solid transparent; border-bottom:7px solid #3b2a20; border-top:0; }
+#app .bqb.fade .bqi { animation:bqBlink .4s steps(2) infinite; }
+@keyframes bqPop { from { transform:scale(.3); } to { transform:scale(1); } }
+@keyframes bqBob { 0%, 100% { transform:translateY(0); } 50% { transform:translateY(-2px); } }
+@keyframes bqBlink { 0% { opacity:.85; } 100% { opacity:.3; } }

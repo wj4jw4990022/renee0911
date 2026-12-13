@@ -1,0 +1,115 @@
+// =====================================================================
+// v21.50（開發者 12/13 選丙「這三種改成他頭上冒泡泡，想理就點、不理就消失」，草圖 桌面 勇者經紀人_截圖/草圖_小問題改泡泡.png，開發者「可以」）
+//   每週小事（早餐、剪頭髮、爸媽寄醃菜……）、要不要陪他去休閒、陪了到地方再問的那一句：不再跳框、時鐘不停，改成他頭上冒一個小泡泡
+//   「？」＝有件小事想問你；「杯子」＝收工要去休閒，問你要不要一起
+//   點泡泡（或點他再點「回答」）才打開問題框；框開著時間停住、不倒數；點框外面關掉＝先不回答，泡泡還在
+//   沒點：照他自己的習慣選（跟以前 15 秒沒回答一樣），訊息列記一行，不罰、不扣信任
+//   開發者同意的四條補充：①泡泡至少留 20 秒（現實時間，只算看得到它的時候）②他不在畫面裡時，泡泡貼在畫面邊邊、箭頭指向他
+//   ③泡泡在螢幕上固定大小（地圖縮放不影響），至少一根手指寬 ④有大事、別的問題、劇場插進來時泡泡先收起來、倒數暫停
+//   同時最多一個泡泡（他一個人一個）；已經有泡泡時又來一件，他自己決定、不另外冒
+//   檢查員 12/13 對過一遍後補：每題有編號（重開頁面後也認得出是同一題）、換代就丟掉上一代的泡泡、跟休閒有關的泡泡綁住那一段休閒（那段結束或換掉就收）、
+//   隔週才回來直接收、住院睡覺你出門時不能答、紀錄或小卡蓋住時暫停、點開只算一次「跳出選項」
+// =====================================================================
+const BQ_KEYS = ['daily', 'lzJoin', 'lzTalk'], BQ_MIN = 20000, BQ_FADE = 1600;
+let bqLast = Date.now();
+// 這個泡泡照遊戲時間該收了沒（早上的小事到中午；傍晚的小事和要不要一起到那段休閒結束；到地方問的那句到那段休閒結束）
+function bqGameDone(b){
+  if (dk() !== b.wk) return true;
+  const z = S.lz && S.lz.day === dk() ? S.lz : null, hr = hourOf();
+  if (b.q.key === 'daily' && b.slot === 'am') return hr >= 12;
+  if (b.q.key === 'daily') return hr >= 21 || !!(z && z.done);
+  return bqLzGone(b);
+}
+// 要不要一起、到地方問的那句：問的那一段休閒結束了、或換成別件了（白天模式 13:00 換下午那件）
+const bqLzGone = b => { const z = S.lz; return !z || z.day !== dk() || z.bid !== b.q.bid || !!z.done; };
+// 他自己決定（沒點、或已經有泡泡又來一件）
+function bqAuto(q, log){
+  const h = H(); if (!h) return;
+  TALKN++; try { (QH[q.key] || (() => {}))(-1, q.data || {}); } catch (e) { console.error(e); } finally { TALKN--; }
+  if (q.key === 'daily') bqLzSwap(q);
+  if (!log) return;
+  if (q.key === 'daily') sys(`（${h.name}沒等到你，自己決定了）`);   // 選項是你的口氣（「去吧」「說來聽聽」），接在他後面不通，只寫他自己決定；他接著說的那句照舊冒出來
+  else if (q.key === 'lzJoin') { const m = String(q.text).match(/^（.+?要(.+)）$/); sys(m ? `（${h.name}自己${m[1]}了）` : `（${h.name}自己去了）`); }
+}
+// 傍晚的小事晚一點才回（或他自己決定）：休閒已經開始了，就把今晚要做的換成剛說好的那件
+function bqLzSwap(q){ try { const h = H(), z = S.lz, w = h && h.lzWant;
+  if (!w || w.day !== dk() || !z || z.day !== dk() || z.done || z.with || z.k === 'boss' || hourOf() < 12) return;
+  const f = typeof lzForce === 'function' ? lzForce(h) : null; if (!f) return; z.k = f.k; z.id = f.id; z.nm = f.nm; z.talk = 0;
+  if (z.dm) { if (z.k === 'sleep') z.k = 'nap'; if (z.k === 'drink') z.k = 'walk'; }   // 晚上要上工：不喝酒、累了補眠（跟 map.js lzTick 同一套）
+  if (z.k === 'sleep' || z.k === 'nap') z.done = 1; } catch (e) { console.error(e); } }
+
+// 問題進來：這三種改冒泡泡（離線補跑照舊）
+{ const a0 = ask; ask = function(key, text, opts, data, days){
+  if (offline || !BQ_KEYS.includes(key)) return a0(key, text, opts, data, days);
+  const q = { key, text, opts, data:data || {}, bid:Date.now() + '' + Math.floor(Math.random() * 1e4) };
+  if (typeof qSkip === 'function' && qSkip(q)) return;   // 一週一題的額度用完：他自己決定（v20.82、v21.49 照舊）
+  if (S.bq || (typeof qAway === 'function' && qAway(q))) { bqAuto(q, false); return; }
+  S.bq = { q, hn:H().name, wk:dk(), slot:hourOf() < 12 ? 'am' : 'pm', seen:0, fade:0 };
+  if ((key === 'lzJoin' || key === 'lzTalk') && S.lz) S.lz.bid = q.bid;   // 綁住這一段休閒
+  if (!Q_FOLLOW.includes(key)) S.qN = { d:dk(), n:qUsed() + 1 };   // 照舊算進一週一題
+  if (!S.bqTip) { S.bqTip = 1; TALKN++; try { say('老闆，我頭上冒泡泡就是有事想問你，點一下泡泡回我；沒空不理也沒關係'); } finally { TALKN--; } }   // 第一次冒泡泡：他自己說一句怎麼用（跟 v21.44 教學同一套）
+  bqDraw();
+}; }
+// 回答完：泡泡收掉；傍晚的小事回得晚，休閒換成剛說好的那件
+{ const a0 = answer; answer = function(i, silent){ const q = S.q; a0(i, silent);
+  if (q && q.bub && S.q !== q) { if (S.bq && S.bq.q.bid === q.bid) S.bq = null; if (q.key === 'daily') bqLzSwap(q); bqDraw(); } }; }
+// 點泡泡：打開問題框（不倒數、時間停住）
+function bqOpen(){ const b = S.bq; if (!b || S.q) { if (b && S.q) toast('先回完這一題'); return; }
+  if (S.agOut) { toast('你出門了，回來才能當面說'); return; }   // 跟點他給指示同一個擋法（life.js doCmd）
+  if (bqSleep(H())) { toast(`${H().name}${H().act === 'bed' ? '躺在床上' : '睡著了'}，等一下再說`); return; }
+  if ($('app').classList.contains('chatx')) $('chX').click();   // 紀錄展開時問題框會被藏起來，先收紀錄
+  const q = b.q; q.bub = 1; S.q = q; b.open = 1; b.fade = 0;
+  if (!b.cnt && typeof statPop === 'function' && statPop('q')) { b.cnt = 1; q.stc = 1; }   // 同一個泡泡打開幾次都只算一次   // 後台數據：你點開回答的才算「跳出選項」
+  if (typeof QI !== 'undefined') { QI.q = q; QI.t = -1e9; }   // 是你自己點開的，不用再演「老闆，問你一下——」
+  if (typeof closeHMenu === 'function') closeHMenu();
+  renderReplies(); bqDraw(); }
+// 點框外面：先不回答，泡泡還在
+function bqShut(){ const q = S.q; if (!q || !q.bub) return; S.q = null; if (S.bq && S.bq.q.bid === q.bid) { S.bq.open = 0; S.bq.q = q; } renderReplies(); bqDraw(); }
+document.addEventListener('pointerdown', e => { try { if (!S || !S.q || !S.q.bub) return; const t = e.target; if (t.closest && (t.closest('#qbox') || t.closest('#bqb') || t.closest('.tutx, .tutc, [data-tut-x], [data-tut-k]'))) return; /* 教學框的 ✕ 不算框外面 */ bqShut(); } catch (err) {} }, true);
+// 點他：選單最前面多一顆「回答」
+{ const c0 = cmdOptions; cmdOptions = function(h){ const o = c0(h); return S && S.bq && !S.bq.open && !S.q ? [['bubAns', '回答', '說話'], ...o] : o; }; }
+{ const d0 = doCmd; doCmd = function(k){ if (k === 'bubAns') { bqOpen(); return; } return d0(k); }; }
+
+// 現在要不要畫泡泡、倒數要不要走（大事、別的問題、劇場、記者來找他、他人不在、面板蓋住地圖時都收起來）
+const bqSleep = h => !!h && (h.act === 'bed' || (typeof isAsleep === 'function' && isAsleep()));
+const bqCover = () => $('app').classList.contains('chatx') || !!document.getElementById('thea') || ['evp', 'mission', 'end', 'dying'].some(id => { const e = $(id); return e && e.classList.contains('on'); })
+  || ['pop', 'mBox'].some(id => { const e = document.getElementById(id); return !!e && !e.hidden && e.getClientRects().length > 0 && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden'; });
+function bqHide(){ const h = H();
+  return !h || offline || !!S.q || bqSleep(h) || bqCover() || (typeof DR !== 'undefined' && !!DR) || $('app').classList.contains('drama') || (typeof meetHold === 'function' && meetHold())
+    || (typeof heroHidden === 'function' && heroHidden(h)) || (typeof sheetT !== 'undefined' && !!sheetT) || ['dead', 'retired', 'left', 'dying'].includes(h.act); }
+function bqTick(){
+  const now = Date.now(), dt = Math.min(1000, now - bqLast); bqLast = now;
+  try { const b = S && S.bq; if (!b || offline) return;
+    if (!H() || (b.hn && H().name !== b.hn)) { S.bq = null; bqDraw(); return; }   // 換代了：上一代的泡泡丟掉，不掛到新勇者頭上
+    if (b.open) { if (S.q && S.q.bid === b.q.bid) return; b.open = 0; }   // 框開著：時間停住、不倒數；重新整理後框不見了，泡泡回到頭上
+    if (dk() !== b.wk || (b.q.key !== 'daily' && bqLzGone(b))) { S.bq = null; bqAuto(b.q, true); bqDraw(); save(); renderAll(); return; }   // 隔週才回來、或問的那段休閒已經結束：不等 20 秒，直接收
+    const live = !document.hidden && !S.paused && !bqHide();
+    if (live) b.seen += dt;
+    if (b.seen >= BQ_MIN && bqGameDone(b)) { if (live) b.fade += dt; if (b.fade >= BQ_FADE) { S.bq = null; bqAuto(b.q, true); bqDraw(); save(); renderAll(); } }
+  } catch (e) { console.error(e); } }
+setInterval(bqTick, 250);
+
+// 畫泡泡：放在地圖上面的一個小按鈕（螢幕上固定大小，地圖拉近拉遠都一樣大）
+const BQ_MUG = `<svg viewBox="0 0 12 12" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true"><path fill="#3b2a20" d="M2 2h7v1h1v1h1v4h-1v1h-1v1h-7v-1h-1v-7h1z"/><path fill="#fff6e0" d="M2 2h6v1h-6z"/><path fill="#f2b632" d="M2 3h6v6h-6z"/><path fill="#fff6e0" d="M2 3h6v1h-6z"/><path fill="#f6d36a" d="M3 5h1v3h-1z"/><path fill="#fdf3dc" d="M9 4h1v4h-1z"/></svg>`;
+function bqDraw(){
+  try { let el = $('bqb'); const b = S && S.bq, st = $('mapw');
+    if (!b || b.open || bqHide()) { if (el) el.hidden = true; return; }
+    if (!el) { el = document.createElement('button'); el.id = 'bqb'; el.type = 'button'; el.className = 'bqb'; el.setAttribute('aria-label', '他有事想問你，點一下回答'); el.onclick = e => { e.stopPropagation(); bqOpen(); }; st.appendChild(el); }
+    const cup = b.q.key === 'lzJoin', inner = cup ? BQ_MUG : '<b>?</b>';
+    if (el._k !== b.q.key) { el._k = b.q.key; el.innerHTML = `<span class="bqi">${inner}</span><i class="bqa"></i>`; el.classList.toggle('cup', cup); }
+    el.hidden = false;
+    const W = st.clientWidth, Hh = st.clientHeight, z = Math.max(44 / 46, typeof UIZ !== 'undefined' ? UIZ : 1), S2 = 46 * z, pad = 6 * z;   // 螢幕上最小 44 點（一根手指寬）
+    const pt = typeof heroScr === 'function' ? heroScr() : null;
+    let r = 18; if (typeof HERO_SCR !== 'undefined' && HERO_SCR && cv.width) r = HERO_SCR.r * cv.clientWidth / cv.width;
+    // 擋到的地方：上面的經紀人列、下面的訊息列（量畫面上的位置）
+    const A = st.getBoundingClientRect(), top0 = (() => { const t = document.querySelector('#app .tcard') || $('tcard'); if (!t) return 70 * z; const q = t.getBoundingClientRect(); return Math.max(pad, q.bottom - A.top + pad); })(),
+      bot0 = (() => { const c = $('chat'); if (!c || !c.getClientRects().length) return Hh - pad; const q = c.getBoundingClientRect(); return Math.min(Hh - pad, q.top - A.top - pad); })();
+    let x, y, edge = '';
+    if (pt) { x = pt.x; y = pt.y - r * 1.1 - S2 / 2 - 14 * z; }   // 比他說話的泡泡再高一點，不疊在一起
+    else { const h = H(), lft = typeof heroMap === 'function' && h && heroMap(h) === 'vil' && typeof V !== 'undefined' && V.x != null && typeof cam !== 'undefined' && V.x < cam.x; x = lft ? pad + S2 / 2 : W - pad - S2 / 2; y = (top0 + bot0) / 2; edge = lft ? 'l' : 'r'; }
+    const x1 = clamp(x, pad + S2 / 2, W - pad - S2 / 2), y1 = clamp(y, top0 + S2 / 2, bot0 - S2 / 2);
+    if (!edge && (Math.abs(x1 - x) > 2 || Math.abs(y1 - y) > 2)) edge = Math.abs(x1 - x) >= Math.abs(y1 - y) ? (x > x1 ? 'r' : 'l') : (y > y1 ? 'd' : 'u');
+    el.style.transform = `scale(${z})`; el.style.left = Math.round(x1 - S2 / 2) + 'px'; el.style.top = Math.round(y1 - S2 / 2) + 'px';   // 不用「距離 ÷ 縮放」（檢查表 #56，Safari 會偏）：泡泡本身不吃整體縮放，自己放大
+    el.dataset.edge = edge; el.classList.toggle('fade', b.fade > 0);
+  } catch (e) { console.error(e); } }
+(function bqLoop(){ try { bqDraw(); } catch (e) {} requestAnimationFrame(bqLoop); })();

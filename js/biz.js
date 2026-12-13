@@ -34,7 +34,7 @@ function bzTier(k){ const b = bzS(k), r = agLv('ren') - 2, inf = S.infamy || 0;
   if (t === 2 && inf >= 50 && ['guild', 'vil', 'noble', 'out'].includes(k)) t = 1;   // 惡-4：黑心起正派客戶不給機密案
   return t; }
 function bzLock(k){ if (k === 'out' && !zoneOpen(1)) return '森林開了才有據點';   // v21.04：據點在森林以後，守門制下要先打倒草原的守門
-  if (k === 'mer' && rankOf() < 4) return '第 5 級開放'; if (k === 'noble' && (rankOf() < 8 || (S.infamy || 0) >= 70)) return (S.infamy || 0) >= 70 ? '不跟你往來' : '第 9 級開放'; if (k === 'under' && !S.ugKnow && !S.underworld) return '還不知道門路'; return ''; }
+  if (k === 'mer' && rankOf() < 4) return '第 5 級開放'; if (k === 'noble' && (rankOf() < 8 || (S.infamy || 0) >= 70)) return (S.infamy || 0) >= 70 ? '不跟你往來' : '第 9 級開放'; if (k === 'under' && youth(H())) return '他還小，對方不跟小孩談'; /* v21.50 少年 */ if (k === 'under' && !S.ugKnow && !S.underworld) return '還不知道門路'; return ''; }
 const bzHost = (k, a) => a === 'wine' && (S.office.guest || 0) >= 1 && k !== 'under';   // v19.10（招待所 1 級）：應酬請客戶來住，不用出門
 function bzDays(k, a){ const B = BIZ[k]; if (bzHost(k, a)) return 0; return B.go * 2 + B.t[a === 'talk' ? 0 : a === 'wine' ? 1 : 2]; }
 function bzCost(k, a, g){ const B = BIZ[k]; return Math.round((k === 'under' && typeof stT === 'function' && stT('mer', 2) ? .7 : 1) * (a === 'help' ? 0 : B.cost[a === 'wine' ? 1 : 0])) + (bzHost(k, a) ? 0 : B.fare) + (g && !giftHave() ? Math.round(B.cost[1] / 2) : 0); }
@@ -78,7 +78,7 @@ function bizMake(k, t){ const top = topZ(), zs = clamp(bestSafeZone() + (t ? ri(
     if (ty === '強敵') return bzOffer(k, t, zs, cellOpen(zs), 1.4, 1.3, `清掉${CELL_N[zs][cellOpen(zs)]}的強敵`);
     return bzOffer(k, t, zs, cs, ty === '採集' ? .8 : 1, 1, ty === '討伐' ? pick(Q_LAYER[zs][cs]) : ty === '採集' ? `採集${GATH_N[zs][1]}` : `護送${pick(['藥師', '旅人', '考古學者', '信差'])}`); }
   if (k === 'vil') { const ty = pick(['小委託', '代言', '介紹', '夜班', '夜班', '村裡']);   // v21.17（源-1）：巡邏、守貨棧、顧場子、義賣、教練、試刀都從村民這邊談
-    if (ty === '夜班') { const a = pick(['patrol', 'guardWh', 'bouncer']); return bzAg(k, t, a, AGT[a].n); }
+    if (ty === '夜班') { const a = pick(youth(H()) ? ['patrol', 'guardWh'] : ['patrol', 'guardWh', 'bouncer']);   /* v21.50 少年：不派酒館顧場子 */ return bzAg(k, t, a, AGT[a].n); }
     if (ty === '村裡') { const a = pick(['charity', 'coach', 'smith']); return bzAg(k, t, a, AGT[a].n); }
     if (ty === '代言') return bzAg(k, t, 'endorse', `店家代言：${pick(['麵包店', '雜貨店', '裁縫店', '旅館'])}`);
     if (ty === '介紹') return Object.assign(bzAg(k, t, 'meet', `人脈介紹：${pick(['村長的晚餐會', '商人朋友的聚會', '神殿的祭典'])}`), { intro:1 });

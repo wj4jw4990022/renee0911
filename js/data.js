@@ -43,11 +43,11 @@ const TEV = [
     fire:h => { const p = npc(h.partner); affAdd(p.id, 4); adj('mood', 8); adj('stress', -8); ev('good', '約會', `${h.name}和${p.name}在河邊散步看夕陽`); } },
   { k:'tavern', at:[20, 22], cond:h => (h.act === 'drink' || hx(h, 'X') > .6 || hasP(h, 'drinker')) && !busyAway(h),
     fire:h => { h.drankTonight = 1; const al = S.npcs.filter(n => n.alive && n.role !== 'rival'); if (al.length) affAdd(pick(al).id, 6); adj('mood', 4); adj('stress', -4);
-      ev('good', '酒館之夜', `${h.name}在酒館跟大家喝到很晚`); if (hx(h, 'E') > .6 && chance(.25) && !h.pendingSc) revealScandal('drunk'); } },
+      ev('good', '酒館之夜', youth(h) ? `${h.name}在酒館聽大人講冒險故事，聽到很晚` : `${h.name}在酒館跟大家喝到很晚`);   /* v21.50 少年：鬧事換成玩過頭（revealScandal 會換） */ if (hx(h, 'E') > .6 && chance(.25) && !h.pendingSc) revealScandal('drunk'); } },
   { k:'insomnia', at:[23, 23.6], cond:h => h.stress > 70 && !busyAway(h),
     fire:h => { adj('sta', -10); ev('warn', '失眠', `${h.name}翻來覆去睡不著`); say(pickS(['睡不著……一閉上眼就想到那些怪物', '老闆，你睡了嗎？'])); } },
   { k:'paparazzi', at:[23, 23.8], cond:h => S.fame > 120 && (h.partner || hx(h, 'X') > .6 || (hx(h, 'X') < .35 && S.fame > 800)) && !h.pendingSc && !busyAway(h),
-    fire:h => { if (chance(.4) && !S.q) revealScandal('affair'); else ev('warn', '狗仔', '有記者整晚守在旅館外面，想拍到什麼'); } },
+    fire:h => { if (chance(.4) && !S.q) revealScandal('affair'); else ev('warn', '狗仔', youth(h) ? '有記者一直跟在他後面，想拍到什麼' : '有記者整晚守在旅館外面，想拍到什麼'); } },   // v21.50 少年：緋聞換成少年緋聞
   { k:'nightRaid', at:[23.2, 23.9], cond:h => h.lv >= 5 && !busyAway(h) && !S.q && S.day >= (S.raidCd || 0),
     fire:h => { ev('bad', '魔物闖村', '半夜，一群魔物闖進了村子'); ask('raid', pick(['半夜魔物闖進村子了！我要去幫忙守村！', '外面有好多魔物！我去幫忙！', '魔物在撞村子的柵欄……我要出去嗎？', '村子被襲擊了，我不能坐著不管！']), ['去吧，小心點', '躲起來，別逞強'], {}, 1); S.raidCd = S.day + 40; } },
 ];
@@ -68,6 +68,7 @@ const START_AGE = 18;
 const LOAN_PAY = 250;   // v21.49（開發者 12/12 選丙）：高利貸每個月還 250 金（2,200 金約 9 個月還完）
 const LIFE_K = 5, DEBUT_AGE = 12;   // v21.49（開發者 12/13）：少年（12 歲）起就能接班，徒弟和他的孩子都一樣（原本 16）
 const lifeStage = a => a < 12 ? '小時候' : a < 20 ? '少年' : a < 35 ? '青年' : a < 50 ? '壯年' : '老年';
+const youth = h => !!h && (h.age ?? 20) < 20;   // v21.50 少年（開發者 12/13 選乙）：少年勇者碰到大人的事情（喝酒、賭博、緋聞……）都換成少年版，內容在 js/youth.js
 const kidBaby = h => !!(h && h.child) && kidAge(h.child) < 12;   // 孩子還小（嬰兒床、發燒、陪玩、會叫人了只在這時候）
 const kidAge = c => c ? LIFE_K * Math.max(0, S.day - (c.born != null ? c.born : S.day)) / 12 : 0;
 const OFF_MIN_PER_DAY = 15;    // v17.101：離線時現實 15 分鐘＝1 天（1 個月）；原本 4
@@ -325,11 +326,12 @@ const upkeep = () => Math.round(10 + rkx() * 18 + Object.values(S.office).reduce
 // v6：勇者的私人醜聞（看個性決定比較會出哪一種）
 const SCANDALS = [
   { k:'ug', n:'地下的事曝光', w:() => 0, t:h => h.ugExpT || `${h.name}幫地下勢力辦事的消息傳了出去`, fame:50 },   // v19.21（惡-6）：地下的案子出包、會加惡名
-  { k:'affair', n:'緋聞',     w:h => (hx(h, 'X') * .5 + dw(h, 'romance')) * (h.partner ? 1.2 : .6), t:h => `${h.name}被拍到深夜和神秘人進出旅館`, fame:25 },
-  { k:'drunk',  n:'酒後鬧事', w:h => hx(h, 'E') * (h.act === 'drink' ? 2 : .6) + (hasP(h, 'drinker') ? .5 : 0), t:h => `${h.name}在酒館喝醉，砸壞了桌椅`, fame:20 },
+  { k:'affair', n:'緋聞',     w:h => youth(h) ? 0 : (hx(h, 'X') * .5 + dw(h, 'romance')) * (h.partner ? 1.2 : .6), t:h => `${h.name}被拍到深夜和神秘人進出旅館`, fame:25 },
+  { k:'drunk',  n:'酒後鬧事', w:h => youth(h) ? 0 : hx(h, 'E') * (h.act === 'drink' ? 2 : .6) + (hasP(h, 'drinker') ? .5 : 0), t:h => `${h.name}在酒館喝醉，砸壞了桌椅`, fame:20 },
   { k:'fight',  n:'鬥毆',     w:h => (1 - hx(h, 'A')) * .9, t:h => `${h.name}在市集跟人起衝突，把對方打傷`, fame:30 },
   { k:'bribe',  n:'收賄',     w:h => (1 - hx(h, 'H')) * .9, t:h => `${h.name}被爆收了商會的錢，打表演賽故意放水`, fame:40 },
   { k:'noshow', n:'放鴿子',   w:h => (1 - hx(h, 'C')) * .7, t:h => `${h.name}沒出席答應好的商會活動`, fame:15 },
+  // v21.50 少年：另有 prank 玩過頭、crush 少年緋聞（js/youth.js 加進來）
   { k:'fraud',  n:'牽扯詐騙', w:h => { const m = npc('marco'); return m && m.alive && m.aff >= 40 ? 1.2 : 0; }, t:h => `${h.name}被發現幫旅行商人馬可拉人頭`, fame:45 },
 ];
 const officeCost = (k, l) => Math.round(OFFICE[k].base * Math.pow(2.5, l));   // v19.9（設-3）：每升一級 ×2.5

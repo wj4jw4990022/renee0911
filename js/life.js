@@ -67,7 +67,7 @@ const DQ = [
   // ---- 收工後 ----
   { id:'date', pm:1, c:h => { const n = h.partner && npc(h.partner); return n && n.alive; }, t:h => `晚上可以約${npc(h.partner).name}嗎？`, o:['去吧', '今天早點睡', '我陪你們去吃飯'], def:0,
     r:[h => { const n = npc(h.partner); h.lzWant = { day:dk(), k:'date', id:n.id, nm:n.name }; adj('trust', 1); }, h => { h.lzWant = { day:dk(), k:'sleep' }; adj('mood', dw(h, 'romance') ? -6 : -2); }, h => { const n = npc(h.partner); h.lzWant = { day:dk(), k:'date', id:n.id, nm:n.name, with:1 }; }] },
-  { id:'pub', pm:1, c:h => friendsN() >= 1 && (h.wallet || 0) >= 15, t:() => '朋友約我去酒館，可以晚點回家嗎？', o:['去吧', '別喝太多', '早點休息'], def:0,
+  { id:'pub', pm:1, c:h => !youth(h) && friendsN() >= 1 && (h.wallet || 0) >= 15, t:() => '朋友約我去酒館，可以晚點回家嗎？', o:['去吧', '別喝太多', '早點休息'], def:0,
     r:[h => { const n = dqFriend(h); h.lzWant = { day:dk(), k:'tchat', id:n ? n.id : null, nm:n ? n.name : '' }; adj('mood', 2); }, h => { const n = dqFriend(h); h.lzWant = { day:dk(), k:'tchat', id:n ? n.id : null, nm:n ? n.name : '' }; h.carefulNext = 1; }, h => { h.lzWant = { day:dk(), k:'sleep' }; adj('mood', hx(h, 'X') > .6 ? -4 : -1); }] },
   { id:'alone', pm:1, c:h => h.stress > 55 && !(S.lz && S.lz.day === dk()), t:() => '今天好累，想一個人靜一靜', o:['好好休息', '去散散步吧', '陪你聊聊'], def:0,
     r:[h => { h.lzWant = { day:dk(), k:'read' }; adj('trust', 1); }, h => { h.lzWant = { day:dk(), k:'walk' }; }, h => { adj('stress', -8); adj('trust', 2); adj('mood', hx(h, 'X') < .4 ? -1 : 2); }] },
@@ -96,7 +96,7 @@ const DQ = [
     r:[h => { h.lzWant = { day:dk(), k:'read' }; h.kidPlay = dk(); adj('mood', 5); adj('stress', -5); }, h => { h.lzWant = { day:dk(), k:'train' }; adj('mood', dw(h, 'family') ? -7 : -4); }] },
   { id:'groom', pm:1, c:h => typeof horseOk === 'function' && horseOk(h), t:h => `${h.horse.name}今天好像有點累，我想幫牠刷刷毛`, o:['去吧', '早點睡'], def:0,
     r:[h => { h.horse.bond = Math.min(100, (h.horse.bond || 0) + 4); adj('mood', 2); h.lzWant = { day:dk(), k:'horse' }; }, h => { h.lzWant = { day:dk(), k:'sleep' }; }] },   // v18.33：答應就去馬廄照顧馬
-  { id:'dice', pm:1, c:h => (h.wallet || 0) >= 100 && (hx(h, 'C') < .45 || hx(h, 'C') < .3), t:() => '酒館有人在擲骰子，我想玩兩把……', o:['玩一點點就好', '不准賭', '你自己的錢你決定'], def:2,
+  { id:'dice', pm:1, c:h => !youth(h) && (h.wallet || 0) >= 100 && (hx(h, 'C') < .45 || hx(h, 'C') < .3), t:() => '酒館有人在擲骰子，我想玩兩把……', o:['玩一點點就好', '不准賭', '你自己的錢你決定'], def:2,
     r:[h => { const w = chance(.45) ? 30 : -30; h.wallet = Math.max(0, h.wallet + w); adj('mood', w > 0 ? 4 : -2); h.lzWant = { day:dk(), k:'drink' }; },
        h => { adj('mood', -3); if (dw(h, 'independence')) adj('trust', -2); },
        h => { const w = chance(.45) ? 60 : -60; h.wallet = Math.max(0, h.wallet + w); adj('mood', w > 0 ? 6 : -5); h.lzWant = { day:dk(), k:'drink' }; say(w > 0 ? '贏了！今天手氣真好' : '……輸光了，下次不玩了'); }] },
@@ -104,7 +104,8 @@ const DQ = [
     r:[h => { h.lzWant = { day:dk(), k:'walk' }; adj('mood', 4); adj('stress', -4); }, h => { h.lzWant = { day:dk(), k:'sleep' }; adj('mood', -1); }] },
   { id:'autograph', pm:1, c:() => S.fame >= 200 && chance(.4), t:() => '回村的路上被粉絲認出來了，一直要我簽名……', o:['簽吧', '趕快走'], def:h => hx(h, 'X') > .5 ? 0 : 1,
     r:[h => { addFame(2); adj('mood', hx(h, 'X') > .5 ? 4 : -1); adj('sta', -3); }, h => { adj('mood', hx(h, 'X') > .5 ? -2 : 1); }] },
-  { id:'badday', pm:1, heart:1, c:h => h.mood < 40, t:() => '今天什麼都不順……', o:['說來聽聽', '喝一杯就好了（20 金）', '明天會更好'], def:0,
+  { id:'badday', pm:1, heart:1, c:h => !youth(h) && h.mood < 40,   // v21.50 少年：這三題少年版是 pubY、diceY、baddayY（js/youth.js）
+    t:() => '今天什麼都不順……', o:['說來聽聽', '喝一杯就好了（20 金）', '明天會更好'], def:0,
     r:[h => { adj('stress', -6); adj('trust', 2); adj('mood', 3); }, h => { if (S.gold >= 20) { S.gold -= 20; adj('mood', 4); } h.lzWant = { day:dk(), k:'drink' }; }, h => { adj('mood', hx(h, 'C') > .5 ? 1 : -2); }] },
   { id:'bday', pm:1, c:h => { const n = h.partner && npc(h.partner); return !!(n && n.alive) && chance(.25); }, t:h => `${npc(h.partner).name}生日快到了，送什麼好呢？`, o:['我幫你出（100 金）', '送你自己做的東西', '請對方吃頓飯'], def:1,
     r:[h => { if (S.gold >= 100) { S.gold -= 100; affAdd(h.partner, 8); adj('trust', 2); } }, h => { affAdd(h.partner, 5); adj('mood', 2); }, h => { h.wallet = Math.max(0, (h.wallet || 0) - 40); affAdd(h.partner, 6); const n = npc(h.partner); h.lzWant = { day:dk(), k:'date', id:n.id, nm:n.name }; }] },
@@ -202,7 +203,7 @@ function doCmd(k){
     case 'zone': { const z = bestSafeZone(), nz = z !== h.zone ? z : Math.max(0, h.zone - 1); startHunt(nz); say(`那我去${ZONES[nz].n}`); break; }
     case 'breath': adj('sta', 8); h.target = null; say('呼……喘口氣'); break;
     case 'gday': S.gatherDay = dk() + (hourOf() >= 7 ? 1 : 0); say(pickS(['好，明天不打怪，專心採東西', '採集日嗎？我會多帶幾個袋子'])); break;   // v19.5（E1-1b）
-    case 'l:tavern': lw('drink'); say('好，去喝一杯'); break;
+    case 'l:tavern': lw('drink'); say(youth(h) ? '好，去酒館喝果汁' : '好，去喝一杯'); break;   // v21.50 少年
     case 'l:friend': { const n = dqFriend(h); if (!n) { say('……我好像沒有可以找的朋友'); break; } lw('chat', { id:n.id, nm:n.name }); say(`那我去找${n.name}`); break; }
     case 'l:sleep': lw('sleep'); say('嗯，早點睡'); break;
     case 'l:train': lw('train'); say('去鬥技場練一下'); break;
@@ -331,7 +332,7 @@ const HL_T = {
       { a:'我最近一直夢到同一個夢', b:'我站在一條很長的路上，怎麼走都走不到底', f:'一直夢到走不完的路' },
       { a:'家裡最近寄信來', b:'信裡沒說什麼，就是問我過得好不好。我不知道怎麼回', f:'不知道怎麼回家裡的信' } ],
   3:[ { a:h => ({ family:'你有沒有想過……以後要跟誰一起過日子？', honor:'我昨天又寫信回家了', status:'你說，村子裡有多少人知道我的名字？', eating:'我有一個願望，你不要笑喔', idealism:'上次看到有人被欺負，我差點衝上去', social:'一個人吃飯好安靜喔', physical:'我最近一直在想，怎樣才能再變強', vengeance:'有一個人，我一直忘不了他對我做的事' }[(h.des || [])[1]] || '我最近常在想一些事'),
-      b:h => ({ family:'我想要一個家。下雨天有人等我回去的那種', honor:'我想讓爸媽在村子裡抬得起頭', status:'我想讓大家一聽到我的名字就說「喔！那個勇者」', eating:'我想把酒館每一道招牌菜都吃過一遍', idealism:'我想保護村子的人，誰都不准欺負他們', social:'我想要一群可以一起喝酒的夥伴', physical:'我想變成最強的。不是為了誰，就是想', vengeance:'總有一天，我要親手跟他算清楚' }[(h.des || [])[1]] || '……算了，下次再說'),
+      b:h => ({ family:'我想要一個家。下雨天有人等我回去的那種', honor:'我想讓爸媽在村子裡抬得起頭', status:'我想讓大家一聽到我的名字就說「喔！那個勇者」', eating:'我想把酒館每一道招牌菜都吃過一遍', idealism:'我想保護村子的人，誰都不准欺負他們', social:youth(h) ? '我想要一群可以一起冒險、一起吃宵夜的夥伴' : '我想要一群可以一起喝酒的夥伴', physical:'我想變成最強的。不是為了誰，就是想', vengeance:'總有一天，我要親手跟他算清楚' }[(h.des || [])[1]] || '……算了，下次再說'),
       f:h => (h.des || [])[1] ? `在乎的事：${DESIRES[h.des[1]].n}` : '' },
     { a:'如果明天什麼事都不用做，你猜我會去哪裡？',
       b:h => ({ family:'我會去看看村子東邊那間空房子。想像以後住在裡面的樣子', honor:'我會回老家，在門口站一下，讓鄰居看看我現在的樣子', status:'我會去廣場，看大家是不是在聊我', eating:'酒館。從菜單第一道點到最後一道', idealism:'我會去孤兒院幫忙。那些小孩笑起來很好看', social:'我會把認識的人全部叫出來，一起去河邊烤肉', physical:'鬥技場。不用比賽，我就是想練', vengeance:'我會去找那個人。不是要打架，只是想讓他知道我沒忘' }[(h.des || [])[1]] || '……我還沒想過耶'),
