@@ -629,6 +629,7 @@ function relWord(n){
   if (n.gone === 'moved') return '搬走了';
   if (n.gone === 'hero') return '成了你旗下的勇者';
   if (n.gone === 'retired') return '退休了';
+  if (n.gone === 'home') return '還太小，先回家了';
   if (n.gone === 'ward') return '還小，回去長大了，長大會再來';
   if (n.gone === 'away') return '離開村子去闖蕩了';
   if (n.gone === 'left') return '跟著師父離開了';
@@ -2825,7 +2826,7 @@ function nextGen(i){
   if (((n.master && !n.ward) || n.kid) && old.horse && !n.horse) n.horse = old.horse;   // v17.102：馬傳給徒弟、孩子
   S.hero = n; if (S.vault && S.vault.belt) n.trust = clamp((n.trust || 50) + 5 * S.vault.belt.lv, 0, 100);   /* v19.9：老舊的冠軍腰帶 */ S.gen = n.gen; { const P = S.cellPrev || {}; Object.entries(S.cellOpen || {}).forEach(([z, c]) => { P[z] = Math.max(P[z] || 0, c); }); S.cellPrev = P; S.cellK = {}; S.cellNew = {}; }   /* v21.49（開發者 12/12「路歸事務所」）：前代走過的地區誰接班都不用重新開路（原本 v20.39 每一層要新勇者重新打） */
   if (n.exRival != null && S.rivals && S.rivals[n.exRival]) S.rivals[n.exRival].hostile = (S.rivals[n.exRival].hostile || 0) + 1; if (n.excon && typeof repAdd === 'function') repAdd(-3, '簽了有前科的人'); delete n.pro; delete n.con; S.cands = null; S.q = null; S.qq = []; S.queue = [];   /* v17.82：換新勇者時，排程上的任務全部取消 */ S.plan = 0; S.cut = 30; S.paused = false;
-  n.born = S.day; n.age0 = n.kidAge ? clamp(n.kidAge, DEBUT_AGE, AGE_MAX) : ri(AGE_MIN, AGE_MAX); n.age = n.age0; delete n.ageNew; delete n.ten;   // v21.49：青年出道 20～22；他的孩子照實際年紀（少年 16 歲起）
+  n.born = S.day; n.age0 = n.kidAge ? clamp(n.kidAge, DEBUT_AGE, AGE_MAX) : ri(AGE_MIN, AGE_MAX); n.age = n.age0; delete n.ageNew; delete n.ten;   // v21.49：青年出道 20～22；他的孩子、徒弟照實際年紀（少年 12 歲起）
   if (n.age0 < 20) n.tenX = Math.round((20 - n.age0) / LIFE_K * 12);   // 少年出道的多走一段少年（另外記，放在上下限之後才加）
   try { sys(`第 ${n.gen || S.gen} 代 ${n.name} 接手`); sys(`${old.name}走過的路線都還開著，${n.name}可以直接走進去，打不打得動看他自己`); } catch (e) {}   // v21.26：換代說明＋分隔
   S.npcs.forEach(x => { if (x.role === 'rival' || x.role === 'elder' || (x.role === 'pupil' && x.alive)) return;   /* v21.49：留下來給新勇者帶的徒弟交情不重抽 */ x.aff = x.id === old.partner && n.kid ? 70 : ['guild', 'mayor', 'reporter', 'priest', 'merc'].includes(x.role) ? Math.round(x.aff * .5 + ri(0, 10)) : x.role === 'fan' ? Math.round(x.aff * .6) : ri(5, 25); });

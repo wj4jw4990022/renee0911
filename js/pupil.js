@@ -4,8 +4,8 @@
 // 徒-5 接班沒選上就離開村莊去闖蕩；師父鬧翻離開、被挖走時跟著師父走；師父退休、倒下時照樣當候選人
 'use strict';
 const PUPIL_ASK_LEFT = 30;   // v21.49（開發者 12/13 重看選甲）：照他還剩多久退休算，剩 2 年半左右開口（原本先改第 6 年＝年資下限，做得短的全部收不到）；8～11 歲收的孩子接班時約 20 歲出頭
-// v21.49（開發者 12/13 選丙）：收的時候年紀小（村民家的孩子 8～11 歲、公會的孩子 8～10 歲；挑戰輸了的新人 14 歲），跟著學幾年長成少年、青年；接班照實際年紀（最多 22）
-// 換代時還不到 16 歲：不能接班，留在事務所給新的勇者繼續帶（照樣看得到、照樣學），下次換代滿 16 歲就上名單（舊存檔留在 S.wards 的前代的徒弟照舊）
+// v21.49（開發者 12/13 選丙）：收的時候年紀小（村民家的孩子 8～11 歲、公會的孩子 8～10 歲；挑戰輸了的新人 14 歲），跟著學幾年長成少年、青年；接班照實際年紀（少年 12 歲起、最多 22）
+// 開發者 12/13：少年（12 歲）起就能接班（DEBUT_AGE）；換代時還是小時候（收了不到一年師父就換人）就先回家，不留下來（原本留給新勇者帶，要等一整代、年紀對不上）
 // 沒有房間時徒弟不放進村民名單（看不到，也不會被村子裡的事件找上）；房間蓋好才變成村子裡的人
 const pupilN = () => S.pupil && S.pupil.id ? npc(S.pupil.id) : null;
 const pupilRoom = () => S.build && S.build.k === 'dorm' ? S.build.was : (S.office && S.office.dorm) || 0;   // 施工中照舊住原本那一級
@@ -23,7 +23,7 @@ function pupilCard(){ const h = H(), P = S.pupil;
   if (!P) return `<div class="pb ns asr2 e"><small>還沒有徒弟<br>${esc(h.name)}跟你合作久了，可能會開口想收一個</small></div>`;
   const yrs = Math.max(0, Math.floor((S.day - P.since) / 12)), L = pupilRoom();
   return `<div class="pb ofc mtb"><div><span>名字</span><b>${esc(P.name)}</b></div><div><span>來歷</span><b>${esc(pupilSrc[P.src] || '')}</b></div><div><span>跟著學</span><b>${yrs ? `${yrs} 年` : '不到一年'}</b></div>
-    <div><span>現在</span><b>${esc(pupilDoing(h))}</b></div><div><span>年紀</span><b>${lifeStage(pupilAge())}</b></div><div><span>接班的話</span><b>${pupilAge() < DEBUT_AGE ? '還小，再大一點才能接班。換人的話會留下來跟新的勇者學' : `${pupilLv()} 級起跳${pupilPerkTxt(h)}`}</b></div><div><span>房間</span><b>${L ? `${L} 級` : '還沒蓋，在事務所的設施蓋'}</b></div></div>`; }
+    <div><span>現在</span><b>${esc(pupilDoing(h))}</b></div><div><span>年紀</span><b>${lifeStage(pupilAge())}</b></div><div><span>接班的話</span><b>${pupilAge() < DEBUT_AGE ? '還小，長到少年才能接班。這之前換人的話，他會先回家' : `${pupilLv()} 級起跳${pupilPerkTxt(h)}`}</b></div><div><span>房間</span><b>${L ? `${L} 級` : '還沒蓋，在事務所的設施蓋'}</b></div></div>`; }
 function pupilIn(h){ const P = S.pupil; if (P.id) return;
   const n = mkNpc({ id:'pupil' + dk(), title:`${h.name}的徒弟`, name:P.name, sex:P.sex, role:'pupil', age:P.age || DEBUT_AGE, pw:0, nodate:1 }, 60);
   S.npcs.push(n); P.id = n.id; ev('good', '徒弟', `${P.name}搬進了事務所旁邊的徒弟房間`); }
@@ -58,9 +58,9 @@ function pupilCand(h){ const P = S.pupil; if (!P || pupilFollow(h) || pupilAge()
   return { name:P.name, sex:P.sex, kidAge:pupilAge(), trait:pick([h.trait, h.trait2]), cls:h.cls, perks:pupilPerks(h), lv0:lv, trust:70, tag:`${h.name}的徒弟`, master:h.name,
     pro:`師父的真傳：同職業，${lv} 級起跳${pupilPerkTxt(h)}`, con:'只能是同職業' }; }
 function pupilAfter(n, old){ const P = S.pupil, p = pupilN(), lv = pupilLv(); S.pupilWant = null; S.pupilNext = 0; if (!P) return;
-  if (!(n.master && !n.ward) && !pupilFollow(old) && (P.age || DEBUT_AGE) < DEBUT_AGE) {   // 還太小：留下來給新的勇者繼續帶，滿 16 歲再上接班名單（12/13 開發者選甲）
-    if (p) p.title = `${n.name}的徒弟`; news('', `${P.name}還小，接不了班，留下來跟著${n.name}繼續學`, true); return; }
   S.pupil = null; if (p) p.alive = false;
+  if (!(n.master && !n.ward) && !pupilFollow(old) && (P.age || DEBUT_AGE) < DEBUT_AGE) {   // 還是小時候（收了不到一年師父就換人）：先回家，不留下來等一整代（12/13 開發者）
+    if (p) p.gone = 'home'; news('', `${P.name}還太小，接不了班，先回家了`, true); return; }
   if (n.master && !n.ward) { if (p) p.gone = 'hero'; return; }
   if (pupilFollow(old)) { if (p) p.gone = 'left'; news('', `${P.name}跟著師父${old.name}一起離開了村子`, true); return; }
   if (p) p.gone = 'away'; news('', `${P.name}沒有接班，離開村莊去別的地方闖蕩了`, true); }
