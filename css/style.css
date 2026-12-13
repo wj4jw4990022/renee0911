@@ -2689,3 +2689,15 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 /* v21.60 教「帶回來的案子」那張小卡時排緊一點，上面放得下教學框（js/tut.js） */
 #app #mission #mBox.tutpop { padding-bottom:14px; } #app #mission #mBox.tutpop .mtb { gap:2px; } #app #mission #mBox.tutpop .mtb > div { padding:1px 2px; }
 #mBox .vlb .d[hidden] { display:none; }
+/* v21.70（開發者 12/13 交際頁草圖甲）：找誰兩格一排、去做什麼一行一種、人在外面時一張大卡 */
+#app .sb .bzsec { margin:2px 2px 5px; } #app .sb .bznt { line-height:1.6; margin:0 2px 10px; }
+#app .sb .bzg.bzg2 { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+#app .sb .bzk.bzk2 { min-height:44px; padding:5px 8px; gap:7px; } #app .sb .bzk.bzk2 b { flex:1; min-width:0; font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#app .sb .bzk.bzk2 .bzt { position:static; flex:none; font-size:12px; line-height:18px; box-shadow:none; }
+#app .sb .bzshut { background:#efe4c6; color:#7a6650; border-radius:6px; padding:6px 10px; line-height:1.5; margin-bottom:8px; }
+#app .sb .bzas { display:flex; flex-direction:column; gap:8px; margin-bottom:10px; }
+#app .sb .bza { display:flex; align-items:center; gap:8px; width:100%; padding:7px 10px; text-align:left; background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 3px 0 #a8949a; filter:none; color:#3f2631; }
+#app .sb .bza.g { background:#a8c8f0; } #app .sb .bza > span { flex:1; min-width:0; display:flex; flex-direction:column; line-height:1.35; } #app .sb .bza b { font-size:17px; font-weight:normal; } #app #shB .bza small { font-size:14px!important; color:#5f4c3a; }
+#app .sb .bza em { flex:none; font-style:normal; font-size:14px; line-height:1.4; text-align:right; }
+#app .sb .bzgf { all:unset; box-sizing:border-box; display:flex; align-items:center; gap:8px; width:100%; min-height:36px; padding:2px; margin-bottom:6px; font-size:15px; color:#3f2631; cursor:pointer; } #app .sb .bzgf i { flex:none; box-sizing:border-box; width:22px; height:22px; border:3px solid #3f2631; border-radius:4px; background:#fffdf7; font-style:normal; font-size:14px; line-height:16px; text-align:center; } #app .sb .bzgf.on i { background:#f8c844; }
+#app .sb .bzaw { display:flex; flex-direction:row; align-items:center; gap:12px; padding:12px; margin-bottom:10px; background:#efe4ff; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; } #app .sb .bzaw > div { display:flex; flex-direction:column; gap:4px; min-width:0; } #app .sb .bzaw b { font-size:18px; font-weight:normal; } #app .sb .bzaw span { font-size:15px; }

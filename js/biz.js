@@ -11,7 +11,7 @@ const BIZ = {
   noble:{ n:'貴族王室', at:'王都（搭驛站去）', go:1, t:[1, 1.5, 3], cost:[200, 600], fare:60, img:'chief', rv:'金獅事務所', gives:'指名・王室・跨國', a0:0 },
   under:{ n:'地下勢力', at:'晚上，酒館後面', go:0, t:[.5, .5, 2], cost:[100, 300], fare:0, img:'tavern', rv:null, gives:'臥底・運貨（惡名會漲）', a0:0 },
 };
-const BIZ_ACT = { talk:'談案子', wine:'應酬', help:'無酬協助' }, TIER_N = ['一般', '內部', '機密'], TIER_C = ['k', 'b', 'y'];
+const BIZ_ACT = { talk:'談案子', wine:'應酬', help:'免費幫忙' }, TIER_N = ['一般', '內部', '機密'], TIER_C = ['k', 'b', 'y'];
 const FAM_N = ['生疏', '熟面孔', '熟悉', '老交情'], FAM_C = ['k', 'b', 'g', 'y'], FAM_B = [0, 3, 6, 10];
 const ASK = { r:['報酬', '報酬 +三成'], s:['安全', '受傷的醫藥費客戶出'], f:['名聲', '做完名聲加倍'], d:['期限', '期限多一半'] };
 const bzS = k => { S.bz = S.bz || {}; return S.bz[k] = S.bz[k] || { a:BIZ[k].a0, v:0, last:S.day, push:0, lost:null }; };
@@ -175,21 +175,24 @@ function bizBtn(v){ const p = v.split('_');
   if (p[0] === 'ugk') { if (p[1] === 'y') { S.ugKnow = 1; ev('warn', '門路', `${H().name}說的那些人，晚上在酒館後面`); } else addMsg('me', '當作沒聽到'); closeMission(); renderAll(); return; } }
 function bizBind(B){ B.querySelectorAll('[data-bz]').forEach(b => b.onclick = () => bizBtn(b.dataset.bz)); }
 // ---------- 案子 → 跑業務（K4-2c 甲：一頁選完就出發） ----------
-function bizView(h){ agS(); const sel = BZSEL, B = BIZ[sel.k], lk = bzLock(sel.k), o = S.agOut;
+// v21.70（開發者 12/13「這個頁面看不太懂」→ 草圖甲）：三種各一行寫清楚；還不能找的收成一小段；人在外面時只寫在哪、多久回來、帶回什麼
+function bzBring(k){ const t = bzTier(k), n = [1, '1～2', 2, 3][famLv(bzS(k).v + 1)], x = k === 'under' && typeof stT === 'function' && stT('under', 2) ? 1 : 0; return `${x ? (typeof n === 'number' ? n + x : '2～3') : n} 件${t ? TIER_N[t] : ''}案子`; }   // 件數跟 bizReturn 同一套算法（回來時去過的次數會先加 1）
+function bizView(h){ agS(); const sel = BZSEL, o = S.agOut; if (bzLock(sel.k)) sel.k = 'guild'; const B = BIZ[sel.k];
   const back = (S.bizBack || []).map((e, i) => `<button class="pb ns bzbk" data-bz="case_${i}">${facImg(e.k, 28)}<b>${esc(e.c.n.replace(/^[^：]*：/, ''))}</b><small>剩 ${Math.max(0, e.until - S.day)} 個月決定 ›</small></button>`).join('');
-  const grid = BIZ_K.map(k => { const l = bzLock(k);   // v21.11（開發者 12/9「顯示熟面孔，點進去卻顯示內部」，草圖 K）：牌子改寫交情（跟人際頁同一套字），案子等級只在「談案子・會帶回」寫
-    return `<button class="pb ns bzk${sel.k === k ? ' on' : ''}${l ? ' off' : ''}" data-bz="k_${k}">${facImg(k, 28, !!l)}<span class="bzkn"><b>${BIZ[k].n}</b>${l ? `<small>${l}</small>` : ''}</span>${l ? '' : `<span class="pb ns etag bzt bzf${famLv(bzS(k).v)}">${FAM_N[famLv(bzS(k).v)]}</span>`}</button>`; }).join('');   // v21.02（一頁放完，開發者選甲）：對象變扁格，圖示在左、字在右
-  const d = bzDays(sel.k, sel.a), c = bzCost(sel.k, sel.a, sel.g), gh = giftHave();
-  const tm = bzHost(sel.k, sel.a) ? '不用出門（來招待所住一晚）' : `${B.go ? `來回 ${dayTxt(B.go * 2)}＋` : ''}${{ talk:'談', wine:'應酬', help:'幫忙' }[sel.a]} ${dayTxt(d - B.go * 2)}`;
-  const cs = `${sel.a === 'help' && !B.fare && !(sel.g && !gh) ? '只花時間' : `${fmt(c)} 金`}${sel.g ? (gh ? `（用倉庫的${GIFT_N[gh]}）` : '（含禮物）') : ''}`;
-  const bk = sel.a === 'talk' ? `1 件${TIER_N[bzTier(sel.k)]}案子` : sel.a === 'wine' ? '交情大漲、常聽到消息' : '交情變好、惡名淡一點';
-  const trip = `<div class="pb ns ofc bztr bztr2"><div class="bzth"><b>這一趟：${esc(B.n)}</b><button class="pb ns${sel.g ? ' g' : ''}" data-bz="gift">＋送禮</button></div>
-    <div class="smt">${Object.keys(BIZ_ACT).map(a => `<button class="pb ns${sel.a === a ? ' g' : ''}" data-bz="a_${a}">${BIZ_ACT[a]}</button>`).join('')}</div>
-    <div class="bz3"><div><small>要多久</small><b>${tm}</b></div><div><small>花多少</small><b>${cs}</b></div><div><small>會帶回</small><b>${bk}</b></div></div>
-    <div class="bzgv2">${esc(B.n)}常給：${esc(B.gives)}</div></div>`;   // v21.02（一頁放完甲）：送禮到標題旁、三項並排一行
-  const out = o ? `<div class="pb ofc f16 bzout">${o.k === 'class' ? `你在上課：${AG_CLASS[o.sk]}` : `你在${BIZ[o.k].at}${BIZ_ACT[o.a]}`}，還要 ${dayTxt(Math.max(.5, o.back - bzNow()))}回來</div>` : '';
-  return `${back ? `<div class="bzbks">${back}</div>` : ''}<div class="bzg">${grid}</div>${out}${trip}<button class="pb ns bzgo au" data-bz="go" ${o || lk ? 'disabled' : ''}>${lk ? lk : o ? '你還在外面' : '出發'}</button>
-    <button class="pb ns bzpol bzpol2" data-bz="po_list">商會採購單 ${(S.po || []).length} 張 ›</button>`; }
+  const openK = BIZ_K.filter(k => !bzLock(k)), shut = BIZ_K.filter(k => bzLock(k)), backH = back ? `<div class="bzbks">${back}</div>` : '';
+  const who = k => { const f = famLv(bzS(k).v), in_ = `${facImg(k, 28)}<b>${BIZ[k].n}</b><span class="pb ns etag bzt bzf${f}">${FAM_N[f]}</span>`; return o ? `<div class="pb ns bzk bzk2">${in_}</div>` : `<button class="pb ns bzk bzk2${sel.k === k ? ' on' : ''}" data-bz="k_${k}">${in_}</button>`; };
+  const grid = `<div class="bzg bzg2">${openK.map(who).join('')}</div>`, poN = (S.po || []).length, po = poN ? `<button class="pb ns bzpol bzpol2" data-bz="po_list">商會採購單 ${poN} 張 ›</button>` : '';
+  if (o) { const cl = o.k === 'class', left = dayTxt(Math.max(.5, o.back - bzNow()));
+    return `${backH}<div class="pb ns ofc bzaw">${cl ? '' : facImg(o.k, 52)}<div><b>${cl ? `你正在上課：${AG_CLASS[o.sk]}` : `你正在${BIZ[o.k].n === '村民' ? '跟村民' : `${BIZ[o.k].n}那裡`}${BIZ_ACT[o.a]}`}</b><span>${left}後回來，${cl ? `${AGN[o.sk]}會變好` : o.a === 'talk' ? `帶回 ${bzBring(o.k)}` : '交情會變好'}</span></div></div>
+      <div class="f14 mu bznt">${o.a === 'talk' ? '回來時會跳出談到的案子，再決定要不要接。<br>' : ''}你在外面的時候，不能當面跟${esc(h.name)}說話。</div>
+      <div class="f14 mu bzsec">跟誰熟不熟</div>${grid}<div class="f14 mu bznt">越熟，一次帶回的案子越多件。</div>${po}`; }
+  const gf = Math.round(B.cost[1] / 2), tot = bzCost(sel.k, sel.a, sel.g), host = bzHost(sel.k, sel.a);
+  const txt = { talk:`帶 ${bzBring(sel.k)}回來（${B.gives}）`, wine:'不帶案子，交情漲最多', help:`不帶案子，交情變好${['under', 'mer'].includes(sel.k) ? '' : '、惡名變少'}` };
+  const acts = Object.keys(BIZ_ACT).map(a => { const c = bzCost(sel.k, a, 0); return `<button class="pb ns bza${sel.a === a ? ' g' : ''}" data-bz="a_${a}"><span><b>${BIZ_ACT[a]}</b><small>${txt[a]}</small></span><em>${bzHost(sel.k, a) ? '不用出門' : dayTxt(bzDays(sel.k, a))}<br>${c ? `${fmt(c)} 金` : '不用錢'}</em></button>`; }).join('');
+  return `${backH}<div class="f14 mu bzsec">找誰</div>${grid}${shut.length ? `<div class="f14 bzshut">之後才找得到：${shut.map(k => `${BIZ[k].n}（${bzLock(k).replace('開放', '').replace('才有據點', '')}）`).join('・')}</div>` : ''}
+    <div class="f14 mu bzsec">去做什麼</div><div class="bzas">${acts}</div>
+    <button class="bzgf${sel.g ? ' on' : ''}" data-bz="gift"><i>${sel.g ? '✓' : ''}</i>多帶一份禮，交情多漲一點（＋${fmt(gf)} 金）</button>
+    <button class="pb ns bzgo au" data-bz="go">${host ? '請他們來住一晚' : `出發・${dayTxt(bzDays(sel.k, sel.a))}後回來`}${tot ? `（${fmt(tot)} 金）` : ''}</button>${po}`; }
 // ---------- 經紀人資料（點左上你的小頭像；經-4 第一張） ----------
 function agentView(){ agS(); const yrs = Math.floor(S.day / 12) + 1;
   const row = k => { const [lv, xp] = S.ag[k], n = agXpNeed(lv), on = lv >= 10 ? 10 : Math.floor(xp / n * 10);
