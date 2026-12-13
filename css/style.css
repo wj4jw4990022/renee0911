@@ -2746,3 +2746,4 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mBox .smb { display:flex; align-items:center; justify-content:center; gap:4px; width:100%; min-height:50px; margin:4px 0 6px; background:#f8c844; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; color:#3f2631; font-size:17px; } #mBox .smb:disabled { background:#e8dcc4; color:#8a7460; opacity:1; }
 #mBox .smno { text-align:center; color:#8a5a3c; font-size:13px; margin-top:6px; }
 #mBox .smh { display:flex; align-items:center; gap:12px; margin:0 0 12px; } #mBox .smh > span { flex:none; padding:6px; background:#fff; border:3px solid #3f2631; border-radius:8px; } #mBox .smh b { font-size:17px; font-weight:normal; } #mBox .smh small { display:block; font-size:13px; color:#8a5a3c; } #mBox .smh small.ok { color:#2f7a3a; font-size:14px; }
+#app .sb .smkt, #app .sb .smkt small { white-space:nowrap; }

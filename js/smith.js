@@ -107,14 +107,15 @@ function smithView(h){ const top = Math.min(6, topZ()); if (SM.z == null || SM.z
     o += `<div class="smkg">${CRAFT_SLOTS.filter(s => s !== 'sub' || subOf(h)).map(s => { const l = smLack(s, SM.z); return tile('sm_s_' + s, `<img src="${gearURL(gk(h, s), null, SM.z)}" width="40" height="40" alt="">`, smSlN(h, s), l ? `還差 ${l} 個零件` : '可以打造', !l); }).join('')}</div>`;
   } else {
     const g = gearOf(h), sls = SLOTS7.filter(s => g[s]);
-    o += sls.length ? `<div class="smkg">${sls.map(s => { const it = g[s], f = it.f || 0, left = scrSlots(it) - (it.su || 0); return tile('sm_f_' + s, gearImg(h, s, it, 40), `${smSlN(h, s)} +${f}`, f >= 10 ? '強化到頂了' : left > 0 ? `還能強化 ${left} 次` : '次數用完了', f < 10 && left > 0); }).join('')}</div>` : '<div class="pb ofc f14 mu" style="text-align:center">身上還沒有裝備</div>'; }
+    o += sls.length ? `<div class="smkg">${sls.map(s => { const it = g[s], f = it.f || 0, left = scrSlots(it) - (it.su || 0); return tile('sm_f_' + s, gearImg(h, s, it, 40), `${smSlN(h, s)} +${f}`, f >= 10 ? '強化到頂了' : left > 0 ? `可強化 ${left} 次` : '次數用完了', f < 10 && left > 0); }).join('')}</div>` : '<div class="pb ofc f14 mu" style="text-align:center">身上還沒有裝備</div>'; }
   return o; }
+let smT = 0;   // 半秒內連點只算一次，不會手滑強化兩次
 const smPop = (html, t) => { openPop(html, t, IC('鐵匠', 2), true, 1); const B = $('mBox');
   B.querySelectorAll('[data-sm]').forEach(b => b.onclick = () => { const [a, v] = b.dataset.sm.split(':');
     if (a === 'ao') { SM.ao = !SM.ao; SM.od = false; } else if (a === 'od') { SM.od = !SM.od; SM.ao = false; } else if (a === 'add') { SM.add = v || null; SM.ao = false; } else if (a === 'scr') SM.scr = +v;
-    else if (a === 'go') { smithMake(H()); return; } else if (a === 'up') { smithForge(H()); smithUpPop(); return; }
+    else if (a === 'go') { smithMake(H()); return; } else if (a === 'up') { const now = Date.now(); if (now - smT < 500) return; smT = now; smithForge(H()); smithUpPop(); return; }
     if (a === 'scr') smithUpPop(); else smithMakePop(); }); };
-const smMat = (k, n) => { const ok = haveOf(k) >= n, buy = !ok && isBody(k); return `<div class="${ok ? 'ye' : buy ? 'by' : 'no'}">${matImgTag(k, 32)}<span>${matName(k)}</span><b>${haveOf(k)}／${n}</b>${buy ? '<small>可以買</small>' : ''}</div>`; };
+const smMat = (k, n) => { const hv = isBody(k) ? haveOf(k) : matHave(k), ok = hv >= n, buy = !ok && isBody(k); return `<div class="${ok ? 'ye' : buy ? 'by' : 'no'}">${matImgTag(k, 32)}<span>${matName(k)}</span><b>${hv}／${n}</b>${buy ? '<small>可以買</small>' : ''}</div>`; };
 const smHis = p => { const h = H(), sh = Math.round(p * GEAR_YOU); return h.goal === 'etf' || h.goal === 'filial' || (h.wallet || 0) < sh ? 0 : sh; };   // 他會出多少（跟 wallet.js heroPart 同一條規則）
 function smithMakePop(){ const h = H(), z = SM.z, R = rcpOf(SM.sl, z), adds = smAdds(SM.sl); if (SM.add && !adds.includes(SM.add)) SM.add = null;
   const rr = rarOf(SM.sl, z, SM.add), L = rr.map((v, i) => [v, i]).filter(([v]) => v > 0), pc = v => `${Math.round(v * 1000) / 10}%`, lack = smLack(SM.sl, z), BB = bodyBuy(R), tot = R.gold + BB.reduce((a, x) => a + x.g, 0), poor = S.gold < tot;

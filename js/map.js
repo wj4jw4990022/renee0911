@@ -238,7 +238,7 @@ function lzFree(h){ const hr = hourOf();
   if (h.act === 'mission' && h.mission && nightJob(h.mission)) return mPhase(h) === 'free' && hr >= 9 && hr < DAY_OUT_BACK && h.dayHunt !== dk();   // v18.7：夜間任務的白天也自己找事做
   if (hr >= 22.5 || hr < 12) return false;
   if (h.act === 'mission' && h.mission) { const o = h.mission, k = mKind(o); if (!k || o.ug) return false;
-    return k === 'slot' ? mPhase(h) === 'free' && hr >= mWin(o)[1] : mPhase(h) === 'home'; }
+    return k === 'slot' ? mPhase(h) === 'free' && hr >= mWin(o)[1] : ['home', 'back'].includes(mPhase(h)); }   // v21.84：收工走到村子就算有空（上面已經確定人在村子），先去商店再吃晚餐
   return ['idle', 'home', 'rest'].includes(h.act) && hr >= 17.5; }
 const lzBoss = h => h.date && h.date.day === dk() && !S.agOut ? { meal:h.date.k === 'meal' ? 1 : 0, dk:h.date.k } : null;   // v21.39：約好的那晚（你出門沒回來就去不成）
 // 照個性、心情、錢包挑一件
@@ -1980,7 +1980,7 @@ function durTxt(h, it){ if (it.kind === 'rest') return '1 週'; const d = durInf
 function mTxt(h){ const o = h.mission, ph = mPhase(h), hr = hourOf(), w = mWin(o);
   if (ph === 'free' && nightJob(o) && hr < 9) return '在家睡懶覺（晚上要上工）';   // v18.7
   if (o.ug) return { free:hr >= 22.5 ? '在家睡覺' : '晚上 20:00 有一件不能說的工作', nout:'天黑了，悄悄出門', nwork:'（不能說的工作）' }[ph] || '';
-  return { prep:'準備出門（7:00 出發）', go:`出發去「${o.n}」`, back:'收工回家中', home:hr >= 22.5 ? '在家睡覺' : '收工了，晚上在村子裡放鬆',
+  return { prep:'準備出門（7:00 出發）', go:`出發去「${o.n}」`, back:heroMapRaw(h) === 'vil' ? '收工回到村子了' : '收工回家中', home:hr >= 22.5 ? '在家睡覺' : '收工了，晚上在村子裡放鬆',
     camp:hr >= 22.5 || hr < 6.5 ? '在帳篷裡睡覺' : '在營地休息', free:hr >= 22.5 ? '在家睡覺' : hr < w[0] ? `${fmtH(w[0])} 要去「${o.n}」` : '今天的工作結束了' }[ph] || ''; }
 // ================= v17.9：結果揭曉、武鬥大會、地下夜班、升格考核、村民請託 =================
 let RES = null;   // 地圖中間的結果橫幅

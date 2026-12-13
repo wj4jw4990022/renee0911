@@ -1365,7 +1365,8 @@ function scandalTick(){
   if (h.scLie && S.day >= h.scLie.d) { const t = h.scLie; h.scLie = null; const loss = Math.round(t.hit * .6); addFame(-loss); repAdd(-5, '力挺的勇者被拆穿說謊');
     ev('bad', '證據曝光', `${h.name}當初喊冤的那件事，被人拿出了證據，事務所名聲 -${loss}`); logLife('喊冤被拆穿'); adj('mood', -8); say(pickS(['……對不起，我那時候不敢承認', '老闆……你還願意相信我嗎', '我以為不會被發現的……'])); return; }
   if (h.scTruth && S.day >= h.scTruth.d) { const t = h.scTruth; h.scTruth = null; const back = Math.round(t.hit * (t.i === 3 ? 1.2 : t.i === 1 ? .3 : .6)); addFame(back);
-    ev('good', '真相大白', `原來${h.name}的醜聞是${t.ag}放的假消息，事務所名聲 +${back}`); if (t.ai != null && S.rivals[t.ai]) S.rivals[t.ai].fame = Math.max(0, S.rivals[t.ai].fame - Math.round(back * .8));   // v19.21：換對手名聲掉 logLife('醜聞真相大白：是被誣陷的');
+    ev('good', '真相大白', `原來${h.name}的醜聞是${t.ag}放的假消息，事務所名聲 +${back}`); if (t.ai != null && S.rivals[t.ai]) S.rivals[t.ai].fame = Math.max(0, S.rivals[t.ai].fame - Math.round(back * .8));   // v19.21：換對手名聲掉
+    logLife('醜聞真相大白：是被誣陷的');
     if (t.i === 3) { adj('trust', 5); repAdd(4, '力挺被誣陷的勇者'); say('看吧！我就說不是我！老闆，謝謝你當時相信我'); }
     else if (t.i === 0) { adj('trust', -5); say('……我早就說了不是我'); }
     else if (t.i === 2) { repAdd(-6, '公開切割了被誣陷的勇者'); }
