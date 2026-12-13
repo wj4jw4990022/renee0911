@@ -41,10 +41,14 @@ function monthLine(h, m, a, b){ const E = (S.msgs || []).filter(x => x.d === m &
   const pool = cand.filter(t => t !== S.mcLast); const t = pick(pool.length ? pool : cand); S.mcLast = t; return t; }
 function monthCardHTML(h, m, a, b){ const fin = (S.finH || []).filter(x => x.d === m).pop(), c = fin ? fin.c : {}, inc = Object.values(c).filter(v => v > 0).reduce((s, v) => s + v, 0), out = -Object.values(c).filter(v => v < 0).reduce((s, v) => s + v, 0);
   const kills = b.kills - a.kills, mis = Math.max(0, b.mis - a.mis), pic = (typeof albLoad === 'function' ? albLoad() : []).filter(p => p.g === S.gen && p.d === m && p.img).sort((x, y) => (y.sc || 0) - (x.sc || 0))[0];
-  const tiles = [['金幣', `+${fmt(inc)}`, '這個月進來'], ['金幣', `−${fmt(out)}`, '這個月出去'], ['危險', kills, '打倒幾隻'], ['任務', mis, '做完的委託'], ['戰力', `Lv${b.lv}`, b.lv > a.lv ? `升了 ${b.lv - a.lv} 級` : '等級']];
-  return `<div class="mcT f14 mu">${ym(m)}・月結</div>
-    <div class="ptls mcN">${tiles.map(([ic, v, n]) => pTile(IC(ic, 2), `<b${String(v).length > 5 ? ' class="f16"' : ''}>${v}</b>`,   /* v21.38（錯 P）：超過 5 個字改小一號，四位數的收入不再被切掉 */ TIPA(ic, n, ''))).join('')}</div>
-    <div class="f14 mu" style="text-align:center;margin:2px 0 6px">事務所現在 ${fmt(Math.round(S.gold))} 金・${inc - out >= 0 ? '這個月多了' : '這個月少了'} ${fmt(Math.abs(Math.round(inc - out)))} 金</div>
+  // v21.69（開發者 12/13「月結單看不太懂」→ 草圖甲）：一行寫一件事，分「事務所的錢」「他這個月」；花掉的寫花在哪（最多三樣，其餘併成「等」）
+  const net = Math.round(inc - out), now = Math.round(b.gold), outs = Object.keys(c).filter(k => Math.round(c[k]) < 0).sort((x, y) => c[x] - c[y]), why = outs.slice(0, 3).map(k => `${typeof FIN_N === 'object' && FIN_N[k] || '其他'} ${fmt(-Math.round(c[k]))}`).join('・') + (outs.length > 3 ? '…等' : '');
+  const row = (ic, t, v, cl = '', sub = '') => `<div class="prw">${IC(ic, 2)}<div>${t}${sub ? `<small class="f14 mu mcS">${sub}</small>` : ''}</div><b class="${cl}">${v}</b></div>`;
+  return `${pSec('金幣', '事務所的錢')}
+    ${pList([row('金幣', '賺進', inc >= .5 ? `+${fmt(Math.round(inc))}` : '0', inc >= .5 ? 'cg' : ''), row('金幣', '花掉', out >= .5 ? `−${fmt(Math.round(out))}` : '0', out >= .5 ? 'cr' : '', why),
+      row('金幣', `${net > 0 ? `這個月多了 ${fmt(net)}` : net < 0 ? `這個月少了 ${fmt(-net)}` : '這個月不多不少'}，${Math.round(S.gold) === now ? '現在有' : '月底剩'}`, `${fmt(now)} 金`)])}
+    ${pSec('戰力', `${esc(h.name)}這個月`)}
+    ${pList([row('危險', '打倒的怪', `${fmt(kills)} 隻`), row('任務', '做完的委託', `${mis} 件`), row('戰力', '等級', b.lv > a.lv ? `Lv${a.lv} → Lv${b.lv}` : `Lv${b.lv}`, b.lv > a.lv ? 'cg' : '')])}
     ${pSay(h, monthLine(h, m, a, b))}
     ${pic ? `<div class="pb ns albc mcP"><img src="${pic.img}" alt=""><small class="f14">${esc(pic.t || '')}</small></div>` : ''}
     <div class="f12 mu" style="text-align:center;margin-top:6px">點右上角關掉・設定裡可以改成只在事務所看</div>`; }
@@ -57,9 +61,9 @@ function monthTurn(){ const h = H(); if (!h || ['dead', 'retired', 'left', 'dyin
   S.mcData = { m, a, b };   // 事務所「收支」頁也看得到最近這一張
   if (offline || S.mcQuiet) return;
   if (S.day % 12 === 0) return;   // 年終那一張比較大，這個月不另外跳月結
-  const show = () => { try { if (H() !== h) return; openPop(monthCardHTML(h, m, a, b), '月結・' + ym(m).replace(/^\d+ 年 /, ''), '金幣', 0, 1); } catch (e) { console.error(e); } };
+  const show = () => { try { if (H() !== h) return; openPop(monthCardHTML(h, m, a, b), '月結・第 ' + ym(m), '金幣', 0, 1); } catch (e) { console.error(e); } };
   if (typeof popWhenFree === 'function') popWhenFree(show); else show(); }
-function monthCardAgain(){ const d = S.mcData, h = H(); if (!d) return toast('還沒有上個月的月結'); openPop(monthCardHTML(h, d.m, d.a, d.b), '月結・' + ym(d.m).replace(/^\d+ 年 /, ''), '金幣', 0, 1); }
+function monthCardAgain(){ const d = S.mcData, h = H(); if (!d) return toast('還沒有上個月的月結'); openPop(monthCardHTML(h, d.m, d.a, d.b), '月結・第 ' + ym(d.m), '金幣', 0, 1); }
 
 // ---------- 年終（每年第 12 個月第 4 週結束）----------
 const YE_FUTURE = { first:['第一年就這樣過了。老實說，我本來以為撐不到年底', '明年我想打得更深一點。你會陪我吧'],

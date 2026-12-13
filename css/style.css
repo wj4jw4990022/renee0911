@@ -2616,8 +2616,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 
 /* v21.28：月結卡、年終（還沒畫草圖，先用現成小卡的樣子）、小字 */
 .f12 { font-size:12px; }
-.mcT { text-align:center; margin:2px 0 8px; }
-.mcN { flex-wrap:wrap; justify-content:center; }
+.ppop .mcS { display:block; font-weight:400; }
 .mcP { margin:8px auto 0; max-width:220px; align-items:center; text-align:center; }
 .mcP img { width:100%; image-rendering:pixelated; border:2px solid #3f2631; border-radius:4px; }
 #mission #mBox.yebox { background:linear-gradient(#e9f2fb, #fff8e6 46%); }
