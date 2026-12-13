@@ -73,7 +73,7 @@ function yearEnd(h, Y){ if (!h || ['dead', 'retired', 'left', 'dying'].includes(
   if (typeof yearSum === 'function') try { yearSum(); } catch (e) { console.error(e); }   // 年度總結不再只限有記帳助理
   const left = typeof tenureMo === 'function' ? tenureMo(h) - (servedMo(h) + 1) : 99, first = servedMo(h) < 13, late = left <= 15;
   let line; if (late && typeof retireHint === 'function' && !h.retHint) { retireHint(h); line = pick(YE_FUTURE.late); } else line = pick(first ? YE_FUTURE.first : late ? YE_FUTURE.late : h.trust >= 70 ? YE_FUTURE.good.concat(YE_FUTURE.mid) : h.trust < 35 ? YE_FUTURE.low : YE_FUTURE.mid);
-  const stage = typeof careerStage === 'function' ? careerStage(h) : 0, changed = h.lookS != null && stage !== h.lookS; h.lookS = stage;
+  const stage = typeof careerStage === 'function' ? careerStage(h) : 0, was0 = h.lookS != null ? h.lookS : servedMo(h) <= 12 ? careerStage({ age:h.age - servedMo(h) / 12 * LIFE_K }) : stage, changed = stage !== was0;   /* 來不到一年的跟剛簽約時比；舊存檔第一次不說 */ h.lookS = stage;
   logLife(`第 ${yN} 年年終`); ev('good', '年終', `第 ${yN} 年結束了：這一年進來 ${fmt(Math.round(Y.inc))} 金、出去 ${fmt(Math.round(Y.out))} 金`);
   if (offline) return;
   const r = rankOf(), rp = clamp(S.rep, 0, 100), seg = rp >= 75 ? '良心事務所' : rp >= 55 ? '風評不錯' : rp >= 35 ? '有些負評' : rp >= 15 ? '血汗事務所' : '沒人想來', am = Y.y.n ? Math.round(Y.y.mood / Y.y.n) : Math.round(h.mood);

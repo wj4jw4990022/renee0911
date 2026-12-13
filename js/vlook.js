@@ -38,3 +38,5 @@ function vlkOn(h){ const L = V.look; if (!L) return null; if (offline || L.hn !=
 //   小選單是照他在畫面哪裡擺的：他不在畫面裡時，鏡頭先直接跳回去、畫好了再開
 { const o0 = openCmd; openCmd = function(){ if (!V.look) return o0(); const p = heroScr(); if (p && p.x > 0 && p.x < cv.clientWidth && p.y > 0 && p.y < cv.clientHeight) return o0();
     vlkBack(); cam.snap = 1; scnFade(); const t0 = performance.now(), go = () => { const q = heroScr(); if (q || performance.now() - t0 > 1500) return o0(); setTimeout(go, 80); }; setTimeout(go, 120); }; }   // 他在屋裡時要等屋內畫面亮起來才知道他站哪
+// 他在野外、開著「村子」頁時，村子只是在背後更新誰在哪：只准畫在村子那一段，不蓋到野外的天空
+{ const d0 = drawVillage; drawVillage = function(now){ if (cam.x - 180 / cam.z - 80 <= VW) return d0(now); ctx.save(); ctx.beginPath(); ctx.rect(-4000, -4000, VW + 4000, 8000); ctx.clip(); try { d0(now); } finally { ctx.restore(); } }; }

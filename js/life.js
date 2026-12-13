@@ -690,9 +690,9 @@ function snapNow(){
     const sh = cv.width * Hh / W, sy = Math.max(0, (cv.height - sh) / 2); x.drawImage(cv, 0, sy, cv.width, sh, 0, 0, W, Hh); return c.toDataURL('image/jpeg', .82); } catch (e) { return null; }
 }
 function shotTry(txt, score, again){
-  if (V.look && !offline) { if ((score || 0) < 3 || again) return; vlkBack(); cam.snap = 1; scnFade(); setTimeout(() => shotTry(txt, score, 1), 700); return; }   // v21.60：鏡頭在看別的地方——小事不拍；大事先回到他身上再拍，照片裡才有他
   if (offline || !S || !H()) return; const m = S.mShot;
   if (m && m.day === S.day && m.score >= score) return;
+  if (V.look && !offline) { if ((score || 0) < 3 || again) return; vlkBack(); cam.snap = 1; scnFade(); setTimeout(() => shotTry(txt, score, 1), 700); return; }   // v21.60：鏡頭在看別的地方——小事不拍；大事先回到他身上再拍，照片裡才有他
   const img = snapNow(); if (!img) return; const h = H(), z = h.zone >= 0 && ZONES[h.zone] ? ZONES[h.zone].n : '村子'; S.mShot = { day:S.day, score, txt:String(txt).slice(0, 40), img, z };   // v19.94：多記在哪（相簿放大小卡用）
 }
 function albMonth(h){   // 月初：把上個月的照片收進相簿

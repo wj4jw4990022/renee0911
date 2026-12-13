@@ -513,7 +513,7 @@ cv.style.touchAction = 'none';
 cv.addEventListener('wheel', e => { e.preventDefault(); uzSet(UZ * (e.deltaY < 0 ? 1.1 : 1 / 1.1)); }, { passive:false });
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(k => document.addEventListener(k, e => e.preventDefault()));   // iPhone 自己的雙指縮放整頁：擋掉，交給遊戲
 cv.addEventListener('pointerdown', e => { PTS.set(e.pointerId, [e.clientX, e.clientY]); if (PTS.size === 2) { const [a, b] = [...PTS.values()]; PINCH = { d0:Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z0:UZ }; } });   // v20.62（開發者「在村子亂點畫面，會一直跳來跳去」）：只按一下還沒滑時 V.pan 是空的，鏡頭被拉到村子最左邊 → 要真的滑了才算在拖
-cv.addEventListener('pointermove', e => { if (!PTS.has(e.pointerId)) return; PTS.set(e.pointerId, [e.clientX, e.clientY]); if (PINCH && PTS.size === 2) { const [a, b] = [...PTS.values()]; uzSet(PINCH.z0 * Math.hypot(a[0] - b[0], a[1] - b[1]) / PINCH.d0); V.noClick = performance.now(); } });
+cv.addEventListener('pointermove', e => { if (!PTS.has(e.pointerId)) return; PTS.set(e.pointerId, [e.clientX, e.clientY]); if (PINCH && PTS.size === 2 && !V.look) { const [a, b] = [...PTS.values()]; uzSet(PINCH.z0 * Math.hypot(a[0] - b[0], a[1] - b[1]) / PINCH.d0); V.noClick = performance.now(); } });
 const vEnd = e => { PTS.delete(e.pointerId); if (PINCH && PTS.size < 2) { PINCH = null; V.noClick = performance.now(); } V.drag = null; };
 cv.addEventListener('pointerup', vEnd); cv.addEventListener('pointercancel', vEnd); cv.addEventListener('pointerleave', vEnd);
 // v19.3：三層村子的地形（照 tiers4：階梯式草坡、泥土路邊長草、商業區鋪石；只用 Kenney 顏色、外框 #3f2631）
