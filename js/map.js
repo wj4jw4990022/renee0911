@@ -650,9 +650,13 @@ function drawVillage(now){
   const hv = heroMap(h) === 'vil' && !V.inside ? villagePos(h)[0] : null, hvy = hv != null ? villagePos(h)[1] : 0;
   // v17.107：村民也讓勇者（原本只互相讓開，常和勇者站在同一格）：靠太近就往旁邊退，要往那邊走的就換一條線
   // v18.1：要從勇者旁邊走過去的人，改走離勇者最遠的那條線繞過去（原本一直被往回推，卡在勇者旁邊走不過去）
-  if (hv != null && V.fa > .5) list.forEach(([n, p]) => { const dx = p.x - hv; if (Math.abs(dx) < 15 && Math.abs(p.y + VOFF[p.t || 0] - hvy) < 7) {
+  // v21.68（開發者 12/13「勇者會推著村民」）：他在走路時不推人（他 34、推人 30，會一路推著走），快走到的人先換到另一條走道讓他過；他站著時才往旁邊退
+  const farLane = () => LANES.reduce((a, b) => Math.abs(b - V.y) > Math.abs(a - V.y) ? b : a);
+  if (hv != null && V.fa > .5) list.forEach(([n, p]) => { const dx = p.x - hv;
+    if (V.mv) { if (Math.abs(p.y + VOFF[p.t || 0] - hvy) < 9 && Math.abs(dx) < 34 && (Math.abs(dx) < 15 || (dx < 0) === !!V.left)) p.ty = farLane(); return; }
+    if (Math.abs(dx) < 15 && Math.abs(p.y + VOFF[p.t || 0] - hvy) < 7) {
     const passing = Math.abs(p.tx - p.x) > 2 && Math.abs(p.tx - hv) >= 15 && Math.sign(p.tx - p.x) === Math.sign(hv - p.x);
-    if (passing) { p.ty = LANES.reduce((a, b) => Math.abs(b - hvy) > Math.abs(a - hvy) ? b : a); return; }
+    if (passing) { p.ty = farLane(); return; }
     const push = (dx >= 0 ? 1 : -1) * 30 * dt; p.x += push; if (Math.abs(p.tx - hv) < 15) p.tx = hv + (dx >= 0 ? 1 : -1) * 16; } });
   let near = null, nd = 30; if (hv != null) list.forEach(([n, p]) => { const d = Math.abs(p.x - hv); if (d < nd) { nd = d; near = n.id; } });
   const tagId = V.tagId && now - V.tagT < 4000 ? V.tagId : near;
