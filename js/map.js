@@ -601,7 +601,7 @@ function drawVillage(now){
   const ppl = S.npcs.filter(n => n.role === 'pupil' && n.alive).concat(S.npcs.filter(n => n.role !== 'pupil')).filter(n => n.alive && !n.dark && !['rival', 'rival2'].includes(n.role) && !((n.sick || 0) > dk()));
   // v18.22（11/30 21:07 開發者選 A）：村民走路回家、早上從家裡走出來（原本 20:00、24:00 瞬間消失，6:00 同時冒出來）
   //   早上 6:00～7:00 一個一個出門；19:00～20:00 陸續走回家門口、進門才不見；晚上去酒館的人（酒館老闆、交情 60 以上，最多 4 個）23:24 起散場回家
-  const hrV = hourOf(), all16 = ppl.slice(0, 16), tavSet = all16.filter(n => n.role === 'tavern' || n.aff >= 60).slice(0, 4).map(n => n.id), HOUSES = VSLOTS.filter(b => b.k === 'house');
+  const hrV = hourOf(), all16 = ppl.slice(0, 16), tavSet = all16.filter(n => (n.role === 'tavern' || n.aff >= 60) && !(n.role === 'pupil' && (n.age || 20) < 20)).slice(0, 4).map(n => n.id), HOUSES = VSLOTS.filter(b => b.k === 'house');
   const vSch = (n, i) => ({ o:6 + (i % 10) * .1, l:tavSet.includes(n.id) ? 23.4 + (tavSet.indexOf(n.id) % 4) * .12 : 19 + (i % 10) * .09, door:HOUSES[i % HOUSES.length].door + ((i % 3) - 1) * 4 });
   const vis = all16.filter((n, i) => { const sc = vSch(n, i), p = vilPos.get(n.id); if (hrV < sc.o) { if (p) p.in = 1; return false; } if (hrV >= sc.l && (!p || p.in || hrV >= sc.l + 1)) { if (p) p.in = 1; return false; } return true; });
   const gIds = guestIds(), dt = Math.min(.1, (now - (V.vt || now)) / 1000); V.vt = now;

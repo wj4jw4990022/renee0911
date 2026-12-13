@@ -629,7 +629,7 @@ function relWord(n){
   if (n.gone === 'moved') return '搬走了';
   if (n.gone === 'hero') return '成了你旗下的勇者';
   if (n.gone === 'retired') return '退休了';
-  if (n.gone === 'ward') return '還小，在村子裡長大';
+  if (n.gone === 'ward') return '還小，回去長大了，長大會再來';
   if (n.gone === 'away') return '離開村子去闖蕩了';
   if (n.gone === 'left') return '跟著師父離開了';
   if (!n.alive) return '已故';
@@ -2797,8 +2797,8 @@ function makeCands(){
   if (h.child && h.child.born == null) h.child.born = S.day;   // 舊存檔的孩子沒有記生日，當成剛出生
   if (h.child && kidAge(h.child) >= DEBUT_AGE) out.push({ kidAge:Math.floor(kidAge(h.child)), name:h.child.name, sex:h.child.sex, trait:pick([h.trait, h.trait2]), perks:h.perks.filter(p => !PERKS[p].bad).slice(0, 1), tag:`${h.name}的${h.child.sex === 'm' ? '兒子' : '女兒'}`, trust:75, kid:1,
     pro:'一開始就很信任你，接下爸媽的武器和馬' });
-  S.wards = (S.wards || []).filter((w, i, A) => kidAge(w) < 35 && A.findIndex(x => x.name === w.name && x.parent === w.parent) === i);   // 過了青年就過自己的日子去了，不再來
-  S.wards.filter(w => kidAge(w) >= DEBUT_AGE).forEach(w => out.push(w.pupil ? { kidAge:Math.floor(kidAge(w)), name:w.name, sex:w.sex, tag:`前代${w.parent}的徒弟`, trust:70, ward:w.name, cls:w.cls, perks:w.perks || [], lv0:w.lv0 || 1,
+  S.wards = (S.wards || []).filter((w, i, A) => { const ok = kidAge(w) < 35 && A.findIndex(x => x.name === w.name && x.parent === w.parent) === i; if (!ok && w.pupil) S.npcs.filter(x => x.gone === 'ward' && x.name === w.name).forEach(x => { x.gone = 'away'; }); return ok; });   // 過了青年就過自己的日子去了，不再來
+  S.wards.filter(w => kidAge(w) >= DEBUT_AGE).forEach(w => out.push(w.pupil ? { kidAge:Math.floor(kidAge(w)), name:w.name, sex:w.sex, tag:`前代${w.parent}的徒弟`, trust:70, ward:w.name, master:w.parent, cls:w.cls, trait:w.trait, perks:w.perks || [], lv0:w.lv0 || 1,
     pro:`前代${w.parent}教過他：同職業，${w.lv0 || 1} 級起跳${(w.perks || []).length ? '，帶著師父的特點' : ''}`, con:'只能是同職業' } : { kidAge:Math.floor(kidAge(w)), name:w.name, sex:w.sex, tag:`前代${w.parent}的${w.sex === 'm' ? '兒子' : '女兒'}`, trust:70, ward:w.name,
     pro:'在村子裡長大，一開始就比較信任你' }));   // v21.49：前代還小的徒弟，16 歲也會來   // 前代退休時還太小的孩子，長大了也會來
   const T = (S.office && S.office.gym) || 0, G = (S.office && S.office.guest) || 0, good = START_PERKS.filter(p => !PERKS[p].bad), lvUp = b => Math.min(14, b + 2 * T);
@@ -2813,7 +2813,7 @@ function makeCands(){
     while (own + pickO.length < 2) pickO.push(wander());   // 保底 2 人
     pickO.slice(0, Math.max(0, 5 - own)).forEach(o => out.push(o)); }
   const keep = Math.min(5, out.length);
-  return [...fameRecruit(out.slice(0, keep).map(o => { const heir = !!(o.master || o.kid), n = newHero({ ...o, wpn:heir ? h.wpn : 0, gen:h.gen + 1, charms:[] });   /* v19.11（J3）：寶物留寶物庫，新勇者再挑 */   /* v17.83：只有徒弟和孩子繼承遺物 */ if (heir && (h.wpn || h.charms.length)) n.heir = 1; if (o.fanId) n.fanId = o.fanId; if (o.kidAge) n.kidAge = o.kidAge; if (o.ward) n.ward = o.ward; if (o.lv0 > 1) n.lv = o.lv0; ['fastLv', 'exRival', 'excon', 'pro', 'con'].forEach(k => { if (o[k] != null) n[k] = o[k]; }); n.tag = o.tag + (S.rep < 35 ? '（聽過你的傳聞）' : ''); if (o.shadow) { n.stress = 35; n.trust = 70; } n.trust = clamp(n.trust + (S.rep - 60) / 2, 5, 95); return n; }))];
+  return [...fameRecruit(out.slice(0, keep).map(o => { const heir = !!((o.master && !o.ward) || o.kid), n = newHero({ ...o, wpn:heir ? h.wpn : 0, gen:h.gen + 1, charms:[] });   /* v19.11（J3）：寶物留寶物庫，新勇者再挑 */   /* v17.83：只有徒弟和孩子繼承遺物 */ if (heir && (h.wpn || h.charms.length)) n.heir = 1; if (o.fanId) n.fanId = o.fanId; if (o.kidAge) n.kidAge = o.kidAge; if (o.ward) n.ward = o.ward; if (o.lv0 > 1) n.lv = o.lv0; ['fastLv', 'exRival', 'excon', 'pro', 'con'].forEach(k => { if (o[k] != null) n[k] = o[k]; }); n.tag = o.tag + (S.rep < 35 ? '（聽過你的傳聞）' : ''); if (o.shadow) { n.stress = 35; n.trust = 70; } n.trust = clamp(n.trust + (S.rep - 60) / 2, 5, 95); return n; }))];
 }
 function nextGen(i){
   const n = S.cands[i], old = H(); n.rel = (n.tag || '').replace(/（.*）/g, ''); delete n.tag;
@@ -2822,7 +2822,7 @@ function nextGen(i){
   if (n.ward) S.npcs.filter(x => x.gone === 'ward' && x.name === n.ward).forEach(x => { x.gone = 'hero'; });   // 前代的徒弟長大接班
   if (typeof pupilAfter === 'function') pupilAfter(n, old);
   if (old.supply) { old.supply = null; S.gold += 20; finAdd('shop', 20); }   // 送補給還在路上就換代：錢退回來   // v21.49：沒選上的徒弟離開村莊
-  if ((n.master || n.kid) && old.horse && !n.horse) n.horse = old.horse;   // v17.102：馬傳給徒弟、孩子
+  if (((n.master && !n.ward) || n.kid) && old.horse && !n.horse) n.horse = old.horse;   // v17.102：馬傳給徒弟、孩子
   S.hero = n; if (S.vault && S.vault.belt) n.trust = clamp((n.trust || 50) + 5 * S.vault.belt.lv, 0, 100);   /* v19.9：老舊的冠軍腰帶 */ S.gen = n.gen; { const P = S.cellPrev || {}; Object.entries(S.cellOpen || {}).forEach(([z, c]) => { P[z] = Math.max(P[z] || 0, c); }); S.cellPrev = P; S.cellK = {}; S.cellNew = {}; }   /* v21.49（開發者 12/12「路歸事務所」）：前代走過的地區誰接班都不用重新開路（原本 v20.39 每一層要新勇者重新打） */
   if (n.exRival != null && S.rivals && S.rivals[n.exRival]) S.rivals[n.exRival].hostile = (S.rivals[n.exRival].hostile || 0) + 1; if (n.excon && typeof repAdd === 'function') repAdd(-3, '簽了有前科的人'); delete n.pro; delete n.con; S.cands = null; S.q = null; S.qq = []; S.queue = [];   /* v17.82：換新勇者時，排程上的任務全部取消 */ S.plan = 0; S.cut = 30; S.paused = false;
   n.born = S.day; n.age0 = n.kidAge ? clamp(n.kidAge, DEBUT_AGE, AGE_MAX) : ri(AGE_MIN, AGE_MAX); n.age = n.age0; delete n.ageNew; delete n.ten;   // v21.49：青年出道 20～22；他的孩子照實際年紀（少年 16 歲起）
@@ -2832,7 +2832,7 @@ function nextGen(i){
   if (n.fanId) { const f = npc(n.fanId); if (f) { f.alive = false; f.gone = 'hero'; } delete n.fanId; }
   const opa = old.partner && npc(old.partner); if (opa && opa.alive) opa.nodate = 1;
   if (old.act === 'retired') { S.coachUntil = hasU('coach') ? 1e9 : S.day + 60;
-    const e = mkNpc({ id:'elder' + old.gen, title:'退休的前代勇者', name:old.name, sex:old.sex, role:'elder', age:old.age, pw:clamp(.5 - (old.age - 40) * .012, .12, .5) }, n.kid ? 85 : n.master ? 70 : 45);
+    const e = mkNpc({ id:'elder' + old.gen, title:'退休的前代勇者', name:old.name, sex:old.sex, role:'elder', age:old.age, pw:clamp(.5 - (old.age - 40) * .012, .12, .5) }, n.kid ? 85 : n.master && !n.ward ? 70 : 45);
     if (old.hex) e.hex = { ...old.hex }; e.goal = old.goal; e.trust0 = old.trust;   // v19.16：來信、遺產用
     if (opa && opa.alive) { e.mate = opa.id; opa.mate = e.id; e.wed = opa.wed = old.married || 1; e.dating = opa.dating = S.day; if (old.child) e.kids = opa.kids = 1; }
     S.npcs.push(e); news('good', `${old.name}退休了，留在村子裡生活`); }
