@@ -16,7 +16,7 @@ const pupilAge = () => Math.floor((S.pupil && S.pupil.age) || DEBUT_AGE);
 const pupilPerks = h => h.perks.filter(p => !PERKS[p].bad).slice(0, pupilRoom() >= 2 ? 2 : 1);
 const pupilPerkTxt = h => { const n = pupilPerks(h).length; return n ? `，帶著師父${n === 2 ? '兩個' : '的一個'}特點` : ''; };
 function pupilDoing(h){ if (!S.pupil) return '';
-  if (!pupilRoom()) return '還沒有房間，在外面跟著學（學得慢）';
+  if (!pupilRoom()) return '還沒有房間，在外面跟著學，學得慢';
   if (h && typeof inVil === 'function' && inVil(h) && !['bed', 'gone', 'visit'].includes(h.act)) return `跟著${h.name}練`;
   return `${h ? h.name : '師父'}不在，自己在村子裡練`; }
 function pupilCard(){ const h = H(), P = S.pupil;
@@ -58,8 +58,8 @@ function pupilCand(h){ const P = S.pupil; if (!P || pupilFollow(h) || pupilAge()
   return { name:P.name, sex:P.sex, kidAge:pupilAge(), trait:pick([h.trait, h.trait2]), cls:h.cls, perks:pupilPerks(h), lv0:lv, trust:70, tag:`${h.name}的徒弟`, master:h.name,
     pro:`師父的真傳：同職業，${lv} 級起跳${pupilPerkTxt(h)}`, con:'只能是同職業' }; }
 function pupilAfter(n, old){ const P = S.pupil, p = pupilN(), lv = pupilLv(); S.pupilWant = null; S.pupilNext = 0; if (!P) return;
-  if (!n.master && !pupilFollow(old) && (P.age || DEBUT_AGE) < DEBUT_AGE) {   // 還太小：留下來給新的勇者繼續帶，滿 16 歲再上接班名單（12/13 開發者選甲）
-    if (p) p.title = `${n.name}的徒弟`; news('', `${P.name}還小，接不了班，留在事務所跟著${n.name}繼續學`, true); return; }
+  if (!(n.master && !n.ward) && !pupilFollow(old) && (P.age || DEBUT_AGE) < DEBUT_AGE) {   // 還太小：留下來給新的勇者繼續帶，滿 16 歲再上接班名單（12/13 開發者選甲）
+    if (p) p.title = `${n.name}的徒弟`; news('', `${P.name}還小，接不了班，留下來跟著${n.name}繼續學`, true); return; }
   S.pupil = null; if (p) p.alive = false;
   if (n.master && !n.ward) { if (p) p.gone = 'hero'; return; }
   if (pupilFollow(old)) { if (p) p.gone = 'left'; news('', `${P.name}跟著師父${old.name}一起離開了村子`, true); return; }
