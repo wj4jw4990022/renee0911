@@ -1,5 +1,5 @@
 // 勇者經紀人 · tabs8.js：v20.25 選單補的「新」分支（草圖 ~/Desktop/勇者草圖_選單）
-// 委託 › 進行中／已完成、排程 › 方針、交際 › 搶客人／地下門路、案件簿 › 結案紀錄、商店 › 賣東西
+// 委託 › 進行中／已完成、排程 › 方針、對手動向、案件簿 › 結案紀錄、商店 › 賣東西
 // 做完的委託紀錄（S.qDone，map.js 的 resolveMission 收工時記）
 function qDoneAdd(h, o, ok, g, f){ S.qDone = S.qDone || []; S.qDone.push({ d:S.day, n:(o.n || '').replace(/^[^：]*：/, ''), ok:ok ? 1 : 0, g:Math.round(g), f:Math.round(f), who:h.name, bz:o.biz ? (o.bizK || 'guild') : null, ug:o.ug ? 1 : 0 }); if (S.qDone.length > 60) S.qDone.shift(); }
 function rvLog(t){ S.rvLog = S.rvLog || []; S.rvLog.push({ d:S.day, t }); if (S.rvLog.length > 20) S.rvLog.shift(); }
@@ -41,20 +41,9 @@ function rvView(sm){ const ks = BIZ_K.filter(k => BIZ[k].rv && !bzLock(k)), bb =
   const lg = (S.rvLog || []).slice().reverse();
   o += t8Sec('對手動向紀錄') + (lg.length ? `<div class="pb ofc t8l">${lg.map(x => `<div><small class="mu">${ym(x.d)}</small><span class="f14">${esc(x.t)}</span></div>`).join('')}</div>` : t8Empty('還沒有'));
   return o; }
-// ---------- 交際 › 地下門路 ----------
-function ugView(){ const know = S.ugKnow || S.underworld, v = Math.round(S.infamy || 0), b = bzS('under');
-  if (!know) return `<div class="pb ofc t8lk">${IC('鎖', 3)}<b class="f16">還不知道門路</b><small class="f14 mu">跟酒館的人混熟一點，或許會有人告訴你晚上該敲哪扇門。<br>手頭很緊的勇者，有時也會自己提起。</small></div>`;
-  const ug = (S.qDone || []).filter(x => x.ug || x.bz === 'under').slice().reverse(), ac = (S.accomp || []).slice().reverse();
-  return `<div class="pb ofc t8ug"><div class="ofr">${IC('危險', 2)}<b class="f16">惡名 ${v}／100</b><span class="rsp"></span><b class="f14 ${v >= 60 ? 'cr' : v >= 30 ? 'co' : 'mu'}">${v >= 60 ? '惡名昭彰' : v >= 30 ? '小有惡名' : v ? '有些傳聞' : '乾乾淨淨'}</b></div>
-      <span class="pbar t8ib"><i style="width:${clamp(v, 0, 100)}%"></i><em style="left:60%"></em><em style="left:70%"></em></span>
-      <div class="f14 mu">60：事務所稱號變成地下版本　70：貴族不跟你往來、可能被稽查。惡名會隨時間慢慢降</div></div>`
-    + t8Row('問號', '地下勢力', `晚上，酒館後面・交情 ${Math.round(b.a)}`, `<button class="pb" data-bz="goclue_under">去找 ›</button>`)
-    + (S.underworld ? `<div class="pb ofc t8w"><div class="f14">你和地下商會有往來，地下委託會一直送來。${S.ugSkip ? `已經連續 ${S.ugSkip} 次沒接，對方越來越不客氣。` : ''}</div><button class="pb au t8q" data-uwq="1" ${S.q ? 'disabled' : ''}>想辦法抽身</button></div>` : '')
-    + t8Sec('辦過的地下案子') + (ug.length ? ug.map(t8Done).join('') : t8Empty('還沒有'))
-    + (ac.length ? t8Sec('共犯紀錄') + `<div class="pb ofc t8l">${ac.map(x => `<div><small class="mu">${ym(x.d)}</small><span class="f14">${esc(x.t)}</span></div>`).join('')}</div>` : ''); }
 // ---------- 案件簿 › 結案紀錄 ----------
 function closedView(){ const L = (S.qDone || []).filter(x => x.bz).slice().reverse();
-  if (!L.length) return t8Empty('還沒有結案的案子。交際帶回來的案子做完，會記在這裡');
+  if (!L.length) return t8Empty('還沒有結案的案子。跑業務帶回來的案子做完，會記在這裡');
   const by = {}; L.forEach(x => by[x.bz] = (by[x.bz] || 0) + 1);
   return `<div class="pb ofc t8s">${Object.keys(by).map(k => `<span><small>${esc((BIZ[k] || {}).n || k)}</small><b class="f22">${by[k]}</b></span>`).join('')}</div>` + L.map(x => t8Done(Object.assign({}, x, { who:((BIZ[x.bz] || {}).n || '') + '・' + (x.who || '') }))).join(''); }
 // ---------- 商店 › 賣東西 ----------
@@ -69,7 +58,7 @@ function sell8(k){ const M = S.mat || {}, ks = k === '*' ? Object.keys(M) : [k];
   ks.forEach(x => { const m = Math.max(0, (M[x] || 0) - mSet(x).keep); if (!m) return; M[x] -= m; if (!(M[x] > 0)) delete M[x]; g += sellP8(x) * m; n += m; });
   if (!g) return; S.gold += g; finAdd('mat', g); toast(`賣了 ${n} 個${k !== '*' ? matName(k) : '東西'}，+${fmt(g)} 金`); renderAll(); }
 function tabs8(h){ const t = sheetT;
-  if (t === 'quest') return SS('run') ? qRunView(h) : SS('done') ? qDoneView() : SS('pol') ? polView(h) : SS('rv') ? rvView() : SS('ug') ? ugView() : SS('closed') ? closedView() : '';
+  if (t === 'quest') return SS('run') ? qRunView(h) : SS('done') ? qDoneView() : SS('pol') ? polView(h) : SS('rv') ? rvView() : SS('closed') ? closedView() : '';
   if (t === 'gear' && SS('sell')) return sellView();
   return ''; }
 function tabs8Bind(B){ B.querySelectorAll('[data-sl8]').forEach(b => b.onclick = () => sell8(b.dataset.sl8)); }

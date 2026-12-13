@@ -818,7 +818,7 @@ const MB = {
   mem:{ g:0, n:'回憶', ic:'生平', tabs:[['hero', 'album', '相簿'], ['hero', 'promise', '約定本'], ['hero', 'mem', '回憶']] },
   q:{ g:1, n:'委託', ic:'任務', tabs:[['quest', 'q', '可接的'], ['quest', 'run', '進行中'], ['quest', 'done', '已完成']] },   // v21.09：結案紀錄併進已完成
   sch:{ g:1, n:'排程', ic:'排程', tabs:[['quest', 'sch', '排程']] },   // v21.10：方針併進排程頁
-  biz:{ g:1, n:'交際', ic:'互動', tabs:[['quest', 'biz', '跑業務'], ['quest', 'ug', '地下門路', () => !(S.ugKnow || S.underworld)]] },
+  biz:{ g:1, n:'跑業務', ic:'互動', tabs:[['quest', 'biz', '跑業務']] },   // v21.85：「交際」跟「人際」太像，改叫跑業務；地下門路併進「地下勢力」的小卡
   book:{ g:1, n:'案件簿', ic:'說明書', tabs:[['quest', 'book', '線索板'], ['quest', 'hid', '傳聞']] },
   office:{ g:2, n:'事務所', ic:'事務所', tabs:[['office', 'fac9', '設施'], ['office', 'asst', '人手'], ['office', 'gens', '歷代', () => !featOn('gens')]] },   // v21.09：動態搬進鈴鐺
   fin:{ g:2, n:'錢', ic:'上升', tabs:[['office', 'money', '收支']] },
@@ -845,7 +845,7 @@ const FEAT = [
   { r:1, m:2,  k:['ware', 'fin', 'fame'],   t:'倉庫・錢・名聲', d:'勇者撿回來的素材、寶箱、藥水放在「東西 › 倉庫」；「事務所 › 錢」看每個月賺多少、花多少；「事務所 › 名聲」看名聲和別家事務所排第幾。' },
   { r:2, m:4,  k:['craft'],         t:'打造', d:'倉庫裡的素材可以拿去「東西 › 打造」請鐵匠做裝備。' },
   // v21.67（開發者 12/13 選甲「布告欄的案子第一次接完就開」）：交際從第 3 樣拆出來；升級（rk）、第 6 個月照舊當保底
-  { r:7, rk:3, m:6, k:['biz'], c:() => !S.needPick && !(S.offers || []).some(o => !o.post), t:'交際', d:'「工作 › 交際」讓你自己出門談案子，帶布告欄以外的案子回來。' },
+  { r:7, rk:3, m:6, k:['biz'], c:() => !S.needPick && !(S.offers || []).some(o => !o.post), t:'跑業務', d:'「工作 › 跑業務」讓你自己出門談案子，帶布告欄以外的案子回來。' },
   { r:3, m:6,  k:['ppl'],           t:'人際', d:'「他 › 人際」看他認識的朋友、欠誰人情。' },
   { r:4, m:8,  k:['office', 'cls'], t:'事務所・上課', d:'「事務所 › 事務所」可以蓋設施；「事務所 › 經紀人 › 上課」培養你自己的本事。' },
   { r:5, m:10, k:['book', 'rv'],    t:'案件簿・對手動向', d:'「工作 › 案件簿」整理一路上碰到的線索；「事務所 › 名聲 › 對手」多了別家事務所在做什麼。' },
@@ -878,6 +878,7 @@ function sheetFix(t, sb){ if (!sb) return sb;
   if (t === 'office' && !['comp', 'news'].includes(sb) && !SUBS.office.some(x => x[0] === sb)) return { main:'money', wall:'gens', art:'fac9' }[sb] || 'fac9';
   if (t === 'quest' && ['ag', 'offer', 'due', 'take'].includes(sb)) return 'q';
   if (t === 'quest' && ['queue', 'pol'].includes(sb)) return 'sch';
+  if (t === 'quest' && sb === 'ug') return 'biz';
   return sb; }
 function openSheet(t, sb){ sb = sheetFix(t, sb); { const mk = sb && mbFind(t, sb); if (mk && !featOn(mk)) { toast('這個還沒開放：事務所升級或玩久一點就會開'); return; } }   // v20.45：點建築也擋住還沒開的功能
   if (typeof closeHMenu === 'function') closeHMenu(); sheetT = t; if (sb) sub[t] = sb; if (t === 'quest') $('dQuest').classList.remove('on'); if (t === 'office') $('dOffice').classList.remove('on'); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); mbK = t === 'menu' ? null : mbFind(t, sub[t] || (SUBS[t] ? SUBS[t][0][0] : '')); if ($('bMenuT')) $('bMenuT').textContent = '關閉'; $('app').classList.add('shOn'); /* v21.01（開發者 12/8 一頁放完 ① 甲）：選單開著時訊息列縮成一行 */ document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', true)); renderSheet(); dockVars(); $('sheet').style.bottom = 'var(--navb)'; sheetMax(); $('sheet').classList.add('on'); }
@@ -1180,7 +1181,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 v21.84</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 v21.85</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕

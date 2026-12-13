@@ -34,11 +34,13 @@ const TUT = [
       && (sheetT === 'quest' && SS('biz') || (['hunt', 'mission'].includes(H().act) && heroMap(H()) !== 'vil')),
     at:() => {
       if (sheetT === 'quest' && SS('biz')) {
-        if (BZSEL.k !== 'guild') return [document.querySelector('#shB [data-bz="k_guild"]'), '先選「公會」。就在村子裡，最近。'];
-        if (BZSEL.a !== 'talk') return [document.querySelector('#shB [data-bz="a_talk"]'), '選「談案子」。'];
-        return [document.querySelector('#shB [data-bz="go"]'), '公會就在村裡，半週就回來，花 20 金。……你不在的時候，我不能當面跟你說話喔。'];
+        const pg = document.querySelector('#mission.on #mBox [data-bz="go"]');
+        if (!pg) return [document.querySelector('#shB [data-bz="k_guild"]'), '先點「公會」。就在村子裡，最近。'];
+        if (BZSEL.k !== 'guild') return [null, ''];
+        if (BZSEL.a !== 'talk') return [document.querySelector('#mBox [data-bz="a_talk"]'), '選「談案子」。'];
+        return [pg, '公會就在村裡，半週就回來，花 20 金。……你不在的時候，我不能當面跟你說話喔。'];
       }
-      if (sheetT === 'menu') return [document.querySelector('[data-mb="biz"]'), '按「交際」。'];
+      if (sheetT === 'menu') return [document.querySelector('[data-mb="biz"]'), '按「跑業務」。'];
       if (sheetT) return [null, ''];
       return [$('bMenu'), '老闆，我在外面忙，你在事務所也是閒著吧。……去公會談個案子？布告欄以外的案子，要你自己去談。']; } },
   { n:5, when:() => !!document.querySelector('#mission.on #mBox :is([data-bz^="more_"], [data-bz^="nego_"])'),
@@ -103,6 +105,7 @@ function tutPick(){ if (typeof tutMig === 'function') tutMig();
   if (!S || !S.tut || !S.tut.on || offline || typeof DEV !== 'undefined' && DEV) return null;
   const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return null;
   if (document.querySelector('#mission.on #mBox :is([data-bz^="more_"], [data-bz^="nego_"])') && !tutHas('d', 5) && !tutHas('k', 5)) return TUT[4];   // v21.45：談回來的案子那張小卡（第 5 步就是教這張）
+  if (document.querySelector('#mission.on #mBox [data-bz="go"]')) return !tutHas('d', 4) && !tutHas('k', 4) && TUT[3].when() ? TUT[3] : null;   // v21.85：出發按鈕搬進小卡了
   if (document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) return null;   // 有小卡、劇場、整頁畫面（你是誰、選勇者、換代）在開，先等；v20.76（開發者 12/7「經紀人還沒選完，教學擋住選經紀人的資訊」）
   if (tutCur && !tutHas('d', tutCur.n) && !tutHas('k', tutCur.n) && tutCur.when()) return tutCur;
   return TUT.find(t => !tutHas('d', t.n) && !tutHas('k', t.n) && t.when()) || null;

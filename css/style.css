@@ -2747,3 +2747,12 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mBox .smno { text-align:center; color:#8a5a3c; font-size:13px; margin-top:6px; }
 #mBox .smh { display:flex; align-items:center; gap:12px; margin:0 0 12px; } #mBox .smh > span { flex:none; padding:6px; background:#fff; border:3px solid #3f2631; border-radius:8px; } #mBox .smh b { font-size:17px; font-weight:normal; } #mBox .smh small { display:block; font-size:13px; color:#8a5a3c; } #mBox .smh small.ok { color:#2f7a3a; font-size:14px; }
 #app .sb .smkt, #app .sb .smkt small { white-space:nowrap; }
+/* v21.85 跑業務：一個人一行，點了才跳小卡 */
+#app .sb .bzp { display:flex; align-items:center; gap:12px; width:100%; margin:0 0 10px; padding:9px 10px; text-align:left; background:#fff; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; color:#3f2631; } #app .sb .bzp.off { background:#ece2bf; }
+#app .sb .bzpn { flex:1; min-width:0; line-height:1.4; } #app #shB .bzp b { display:block; font-size:16px !important; } #app #shB .bzp small { display:block; font-size:13px !important; font-weight:normal !important; color:#8a5a3c; }
+#app #shB .bzp .bzt { position:static; flex:none; font-size:13px !important; font-weight:normal !important; box-shadow:none; } #app .sb .bzp > i { font-style:normal; } #app .sb .bzmr { text-align:center; margin:2px 0 8px; }
+#mBox .sml.on { background:#b9d4f5; } #mBox .sml.bzac b { line-height:1.35; } #mBox .sml small { display:block; font-size:13px; color:#8a5a3c; } #mBox .sml.bzac span { color:#3f2631; line-height:1.35; }
+#mBox .sml.bzgi.on { background:#fff3c8; } #mBox .sml.bzgi i { flex:none; display:flex; align-items:center; justify-content:center; box-sizing:border-box; width:22px; height:22px; border:3px solid #3f2631; border-radius:4px; background:#fff; font-style:normal; font-size:14px; }
+#mBox .bzug { margin:0 0 8px; padding:8px 12px; background:#fff; border:3px solid #3f2631; border-radius:8px; font-size:15px; color:#3f2631; } #mBox .bzug > div { display:flex; justify-content:space-between; } #mBox .bzug em { font-style:normal; font-size:14px; } #mBox .bzug small { font-size:13px; color:#8a5a3c; }
+#mBox .bzscr { max-height:46vh; overflow:auto; margin-bottom:8px; }
+#mBox .bzscr .t8r { display:flex; flex-direction:row; align-items:center; gap:10px; text-align:left; margin:0 0 8px; padding:8px 10px; } #mBox .bzscr .t8m { flex:1; min-width:0; } #mBox .bzscr .t8m small { display:block; } #mBox .bzscr .t8v { text-align:right; }
