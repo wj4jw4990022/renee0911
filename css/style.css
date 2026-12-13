@@ -2733,3 +2733,4 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .ptg:disabled, #mBox .ptg:disabled { background:#e8dcc4; color:#8a7460; opacity:1; }
 #mBox .ptf { text-align:center; color:#8a5a3c; } #mBox .pts { display:flex; gap:8px; margin:0 0 10px; }
 #mBox .pts button { flex:1; width:auto; margin:0; min-height:40px; background:#fff; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; color:#3f2631; font-size:15px; } #mBox .pts button.on { background:#b9d4f5; }
+#app #shB .ptr .ptm { font-size:16px !important; } #app #shB .ptr .ptm small { font-size:13px !important; font-weight:normal !important; } #app #shB .ptb > b { font-size:20px !important; }

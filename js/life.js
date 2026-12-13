@@ -48,8 +48,8 @@ const DQ = [
   // ---- 早上（v17.104 補） ----
   { id:'rain', am:1, c:h => h.act === 'hunt' && chance(.3), t:() => '外面在下雨……今天還要出門嗎？', o:['帶傘出門', '今天休息', '下雨天怪比較少，去吧'], def:h => hx(h, 'C') < .3 || hx(h, 'C') < .4 ? 1 : 0,
     r:[h => { adj('mood', -1); }, h => { goHome(); setAct('rest'); adj('mood', 3); adj('trust', 1); }, h => { gainExp(expNeed(h.lv) * .02); if (chance(.1)) injure('light', '雨天路滑跌了一跤'); }] },
-  { id:'pot', am:1, c:h => h.act === 'hunt' && h.lv >= 3 && (h.pots || 0) < 1, t:() => '藥水用完了，可以先買一瓶再出門嗎？（30 金）', o:['買吧', '省著點'], def:0,
-    r:[h => { if (S.gold < 30) { say('……事務所好像沒錢了'); return; } S.gold -= 30; finAdd('shop', -30); h.pots = Math.min(POT_MAX, (h.pots || 0) + 1); adj('trust', 1); }, h => { adj('stress', 3); }] },
+  { id:'pot', am:1, c:h => h.act === 'hunt' && h.lv >= 3 && (h.pots || 0) < 1, t:() => `藥水用完了，可以先買一瓶再出門嗎？（${shopPotP('h')} 金）`, o:['買吧', '省著點'], def:0,
+    r:[h => { const p = shopPotP('h'); if (S.gold < p) { say('……事務所好像沒錢了'); return; } S.gold -= p; finAdd('shop', -p); h.pots = Math.min(POT_MAX, (h.pots || 0) + 1); adj('trust', 1); }, h => { adj('stress', 3); }] },
   { id:'kidsick', am:1, c:h => kidBaby(h) && chance(.3), t:() => '小孩今天發燒了……我可以晚點出門嗎？', o:['在家陪他', '我幫你請醫生（60 金）', '工作要緊'], def:0,
     r:[h => { h.halfDay = dk(); h.lateStart = dk(); h.kidSick = dk(); adj('mood', 2); adj('trust', 1); }, h => { if (S.gold >= 60) { S.gold -= 60; adj('trust', 3); adj('mood', 3); } }, h => { adj('stress', 6); adj('mood', -5); if (dw(h, 'family')) adj('trust', -3); }] },
   { id:'ride', am:1, c:h => h.act === 'hunt' && typeof horseOk === 'function' && horseOk(h), t:h => `今天想先騎${h.horse.name}出去兜一圈再上工`, o:['去吧', '直接上工'], def:0,

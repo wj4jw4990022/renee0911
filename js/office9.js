@@ -79,7 +79,7 @@ function asWork(a, j){ const h = H(), bag = (a.sp === 'fast' ? 12 : 9) + (a.lv -
       if (procSend(k, n)) { left -= n; did += n; a.doing = `背 ${n * 3} 個${matName(src)}去${k[0] === 'p' ? '鐵匠' : '裁縫店'}`; } }
     if (did) a.st.proc = (a.st.proc || 0) + 1; return did; }
   if (j === 'pot') { const need = asMode()[2]; let did = 0; PT.forEach(([k, , f]) => { const want = need[k] - ['', 'M', 'L'].reduce((s, x, i) => s + (h[PT.find(p => p[0] === k)[2 + i]] || 0), 0); for (let i = 0; i < want; i++) {
-      const bk = potKey(k, 0); if ((potBox()[bk] || 0) > 0) potBox()[bk]--; else { const c = Math.round(PSHOP[k] * (1 - haggle)); if (S.gold - c < floor) return; S.gold -= c; finAdd('shop', -c); } h[f] = (h[f] || 0) + 1; did++; } });
+      const bk = potKey(k, 0); if ((potBox()[bk] || 0) > 0) potBox()[bk]--; else { const c = Math.round(shopPotP(k) * (1 - haggle)); if (S.gold - c < floor) return; S.gold -= c; finAdd('shop', -c); } h[f] = (h[f] || 0) + 1; did++; } });
     if (did) { a.st.pot = (a.st.pot || 0) + 1; a.doing = `在商店補藥水（給${h.name} ${did} 瓶）`; } return did; }
   if (j === 'sell') { if (matUsed() < matCap() * .9 && !a.force) return 0; a.force = 0; let g = 0;
     const ks = Object.keys(M).filter(k => M[k] > mSet(k).keep && mSet(k).sell).sort((x, y) => M[y] - M[x] || matPrice(x) - matPrice(y));
