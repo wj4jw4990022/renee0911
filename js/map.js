@@ -419,6 +419,8 @@ function dayOutMiss(h){ const o = h.mission; h.dayOut = null; h.mission = null; 
   if (o.ug) { if (typeof ugSkipped === 'function') ugSkipped(o); return; }
   repAdd(-3, '勇者白天打怪受傷，晚上的工作開天窗'); ev('bad', '缺席', `${h.name}白天打怪受了傷，晚上的「${o.n}」去不了了`); }
 function dayOutTired(h, o){ if (offline) return;
+  if (o.tired === 2) { if (!o.ug && o.fame) addFame(-Math.round(o.fame * .5)); adj('mood', -4);   // v21.63：委託中累倒，跟白天打怪沒關係，話分開
+    ev('warn', '太累了', `${h.name}做到一半累倒，「${o.ug ? '晚上的工作' : o.n}」出了不少錯${o.ug ? '' : '（名聲少拿一半）'}`); say(pickS(['……做到後面，整個人都沒精神', '好累……下次讓我先休息再出門'])); return; }
   if (!o.ug && o.fame) addFame(-Math.round(o.fame * .5)); adj('mood', -4);
   ev('warn', '太累了', `${h.name}白天打怪打太累，「${o.ug ? '晚上的工作' : o.n}」一直出錯${o.ug ? '' : '（名聲少拿一半）'}`); say(pickS(['……白天打太久了，晚上整個人都沒精神', '好累……下次白天不要跑那麼遠'])); }
 
@@ -510,7 +512,7 @@ let UZ = 1; try { UZ = clamp(+localStorage.getItem('gy_zoom') || 1, 1, 3); } cat
 const PTS = new Map(); let PINCH = null;
 const uzSet = v => { UZ = clamp(v, 1, 3); try { localStorage.setItem('gy_zoom', UZ.toFixed(2)); } catch (e) {} };
 cv.style.touchAction = 'none';
-cv.addEventListener('wheel', e => { e.preventDefault(); uzSet(UZ * (e.deltaY < 0 ? 1.1 : 1 / 1.1)); }, { passive:false });
+cv.addEventListener('wheel', e => { e.preventDefault(); if (V.look) return; uzSet(UZ * (e.deltaY < 0 ? 1.1 : 1 / 1.1)); }, { passive:false });
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(k => document.addEventListener(k, e => e.preventDefault()));   // iPhone 自己的雙指縮放整頁：擋掉，交給遊戲
 cv.addEventListener('pointerdown', e => { PTS.set(e.pointerId, [e.clientX, e.clientY]); if (PTS.size === 2) { const [a, b] = [...PTS.values()]; PINCH = { d0:Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z0:UZ }; } });   // v20.62（開發者「在村子亂點畫面，會一直跳來跳去」）：只按一下還沒滑時 V.pan 是空的，鏡頭被拉到村子最左邊 → 要真的滑了才算在拖
 cv.addEventListener('pointermove', e => { if (!PTS.has(e.pointerId)) return; PTS.set(e.pointerId, [e.clientX, e.clientY]); if (PINCH && PTS.size === 2 && !V.look) { const [a, b] = [...PTS.values()]; uzSet(PINCH.z0 * Math.hypot(a[0] - b[0], a[1] - b[1]) / PINCH.d0); V.noClick = performance.now(); } });
@@ -2608,14 +2610,19 @@ function staRate(h, hr){ const a = h.act;
   const z = lzOn(h); if (z && ['drink', 'tchat', 'boss'].includes(z.k) && (offline || V.inside === 'tavern')) return .5;
   return 0; }
 // v21.15（開發者 12/9 選甲「不逼他每晚睡，可以為了賺錢熬夜」）：晚上 9 點到早上 6 點還醒著，每小時多扣 1；體力到 0 就累倒
-function staTick(h, hr, dt){ let r = staRate(h, hr);
+// v21.63（開發者 12/13 選乙、甲）：做什麼都更花體力——打怪、委託、練功、接外快每小時扣的都變 2 倍（數字暫定，等快跑）；離線照舊不加。熬夜多扣的 1 不加倍
+const STA_USE = 2;
+function staTick(h, hr, dt){ let r = staRate(h, hr); if (r < 0 && !offline) r *= STA_USE;
   if ((hr >= 21 || hr < 6) && r <= 0 && h.act !== 'dying' && !h.leg && !['dead', 'retired', 'left'].includes(h.act)) r -= 1;
   if (r) adj('sta', r * dt / DAY_SEC * 24);
   if (h.staMin == null || h.sta < h.staMin) h.staMin = h.sta;   // v21.30（開發者 12/11「過勞依照體力值決定」）：記這一週體力最低掉到多少，週末結算倦怠用（dayEnd）
   if (h.sta <= 0 && r < 0 && h.faintDay !== dk()) staFaint(h); }
 function staFaint(h){ h.faintDay = dk(); h.wkFaint = 1;
+  if (h.mission && h.act === 'mission') {   // v21.63：委託中累倒＝硬撐著做完，話和畫面要對得上（他人還在工作）；同一件委託只說一次。tired 2＝委託中累倒、1＝白天打怪打太累
+    if (h.mission.tired !== 2) { h.mission.tired = 2; ev('warn', '累倒', `${h.name}累到站不穩，還是撐著做「${h.mission.ug ? '晚上的工作' : h.mission.n}」`); if (!offline) say(pickS(['……眼皮好重……再撐一下就好……', '不行了……腳不聽使喚……'])); }
+    return; }
   ev('warn', '累倒', `${h.name}撐不住，累倒了`); if (!offline) say(pickS(['……眼皮好重……先、先睡一下……', '不行了……腳不聽使喚……', '我只是……閉一下眼睛……']));
-  if (h.mission) { h.mission.tired = 1; return; }   // 任務裡累倒：工作會出錯（跟白天打太累一樣）
+  if (h.mission) { h.mission.tired = 1; if (h.act === 'hunt') { huntBanner(h); goHome(); } return; }   // 晚上才上工、白天自己去打怪累倒：先回村子（dayOutTick 接手），晚上的工作會出錯
   if (['hunt', 'train', 'side', 'idle', 'home'].includes(h.act)) { goHome(); setAct('rest'); } }   // 打怪、練功累倒：回家休息，今天的工作沒了
 
 // ================= v17.16：勇者真的睡著了，時間才加快（約 3 倍） =================
