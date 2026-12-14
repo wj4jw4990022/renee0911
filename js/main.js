@@ -2,12 +2,13 @@
 // 這幾個檔案共用同一個全域範圍，要照 index.html 裡的順序載入
 'use strict';
 // ================= 存檔 =================
+const VW_OLD = 1473, GX_OLD = 1395;   // v21.89 以前村子的寬度、村口的位置
 function fixHero(h){
   if (!h.hex) h.hex = rollHex(h.trait, h.trait2); if (!h.des) h.des = rollDes(h.goal);
   if (!h.desK) { const km = (typeof S !== 'undefined' && S ? S.day : 0) - (h.born || 0); h.desK = [0, 1].map(i => km >= DES_REVEAL[i] || i < (h.desEarly || 0) ? 1 : 0); }   // v19.34：舊存檔已經露出的照算
   if (!h.wv) { if (h.x > 1727) h.x += 100; if (h.tx > 1727) h.tx += 100; [['y'], ['ty']].forEach(([k]) => { if (h[k] > 150) { const c = clamp(Math.floor((h[k] - 82) / 110), 0, 3); h[k] = 142 + c * 74; } }); h.wv = 61; if (h.x > 1827) h.x += 100; if (h.tx > 1827) h.tx += 100; h.wv = 64; }   // v19.59～61：野外每層變矮（110→74）、草原加寬 100，舊存檔的位置跟著挪
   if (h.wv === 61) { if (h.x > 1827) h.x += 100; if (h.tx > 1827) h.tx += 100; h.wv = 64; }   // v19.64：草原再加寬 100
-  if (h.wv === 64) { const mapX = x => { let o0 = VW + 24, n0 = VW + 24; for (let i = 0; i < WSEG.length; i++) { const ow = WSEG_OLD64[i], nw = WSEG[i][2]; if (x < o0 + ow + 14) return x < o0 ? x : n0 + Math.min(x - o0, nw); o0 += ow + 14; n0 += nw + 14; } return x - o0 + n0; }; h.x = mapX(h.x); h.tx = mapX(h.tx); h.wv = 65; }   // v19.65：路線加寬，舊存檔位置跟著挪
+  if (h.wv === 64) { const mapX = x => { let o0 = VW_OLD + 24, n0 = VW_OLD + 24; for (let i = 0; i < WSEG.length; i++) { const ow = WSEG_OLD64[i], nw = WSEG[i][2]; if (x < o0 + ow + 14) return x < o0 ? x : n0 + Math.min(x - o0, nw); o0 += ow + 14; n0 += nw + 14; } return x - o0 + n0; }; h.x = mapX(h.x); h.tx = mapX(h.tx); h.wv = 65; }   // v19.65：路線加寬，舊存檔位置跟著挪
   if (h.wv === 65) { if (h.x > 1941) h.x += 200; if (h.tx > 1941) h.tx += 200; h.wv = 67; }   // v19.67：草原再加寬 200
   if (h.wv === 67) { if (h.x > 2595) h.x += 340; if (h.tx > 2595) h.tx += 340; h.wv = 70; }   // v19.70：王都加寬 340
   h.mem = h.mem || []; h.charms = h.charms || [];
@@ -39,7 +40,12 @@ function migrate(o){
   if (o.exam == null) o.exam = 0;
   ['artists', 'rel', 'swapCd', 'aPool', 'aPoolDay', 'draft', 'draftY', 'loveBan', 'relEvNext'].forEach(k => delete o[k]);   // v21.04（開發者 12/9）：旗下藝人刪除，舊存檔的藝人資料拿掉
   if (!o.npcs.find(x => x.id === 'marco')) o.npcs.push({ id:'marco', title:'旅行商人', name:'馬可', sex:'m', role:'merchant', dark:1, aff:10, alive:true, age:41, pw:0, hex:{ H:5, E:50, X:80, A:30, C:50, O:60 } });
-  const h = o.hero; h.mem = h.mem || []; h.charms = h.charms || []; if (h.socialCd == null) h.socialCd = 3; h.boost = h.boost || 0; fixHero(h);
+  const h = o.hero; h.mem = h.mem || []; h.charms = h.charms || []; if (h.socialCd == null) h.socialCd = 3; h.boost = h.boost || 0; if (!h.wv && o.sv) h.wv = 70;   /* v21.89：新版才建的勇者位置本來就是新的，不用再照舊存檔挪 */ fixHero(h);
+  { const [w0, g0] = o.vw || [VW_OLD, GX_OLD];   // v21.89：村子變窄，野外整段往左移，存檔裡的位置跟著挪（以後村子寬度再改也會自己挪）
+    if (w0 !== VW || g0 !== GX) { const mv = x => x == null ? x : x <= g0 + 1.5 ? Math.max(20, x - g0 + GX) : Math.max(GX + 2, x - w0 + VW);
+      [h, ...(o.cands || [])].forEach(c => { if (c) ['x', 'tx', 'campX'].forEach(k => { if (c[k] != null) c[k] = mv(c[k]); }); });   // 等著接班的新勇者、營地的帳篷也要挪
+      h.target = null; h.fighting = false; h.gSpot = null; }   // 正要打的怪、正要採的點：位置是舊的，重找
+    o.vw = [VW, GX]; }
   (o.cands || []).forEach(fixHero);
   return o;
 }
@@ -60,7 +66,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 function exportNag(){ try { const k = 'guyongzhe_expnag', t = +localStorage.getItem(k) || 0; if (!t) { localStorage.setItem(k, Date.now()); return; } if (Date.now() - t < 14 * 864e5 || !S || S.day < 6) return; localStorage.setItem(k, Date.now()); ev('', '存檔', '好一陣子沒備份了：到「設定 › 搬家 › 匯出」把存檔那串文字存起來，換手機、清瀏覽器都不怕'); } catch (e) {} }
 setTimeout(exportNag, 60000);
 function save(){
-  if (noSave) return; S.lastSave = tNow(); S.maxSeen = Math.max(S.maxSeen || 0, S.lastSave); S.sv = GAME_VER;   // v21.28（清單 8）：存檔記是哪一版存的
+  if (noSave) return; S.lastSave = tNow(); S.vw = [VW, GX]; S.maxSeen = Math.max(S.maxSeen || 0, S.lastSave); S.sv = GAME_VER;   // v21.28（清單 8）：存檔記是哪一版存的
   const js = JSON.stringify(S);
   try { localStorage.setItem(SAVE_KEY, js); } catch (e) {}
   try { const bk = JSON.parse(localStorage.getItem(BK_KEY) || 'null'); if (!bk || S.day - (bk.day || 0) >= 12 || bk.gen !== S.gen) localStorage.setItem(BK_KEY, JSON.stringify({ day:S.day, gen:S.gen, at:Date.now(), js })); } catch (e) {}

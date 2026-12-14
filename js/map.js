@@ -45,19 +45,20 @@ const HOUSE_IMG = ['house', 'bluehouse', 'redhouse', 'longhouse'];
 const fName = (k, i, st, hm) => k === 'office' ? 'office_' + clamp(st || 1, 1, 4) : k === 'home' ? 'home_' + clamp((hm || 0) + 1, 1, 4) : k === 'house' ? HOUSE_IMG[i] : VFRONT[k];
 const fW = (k, i) => k === 'office' ? Math.max(...[1, 2, 3, 4].map(j => BFRONT['office_' + j][0])) : k === 'home' ? Math.max(...[1, 2, 3, 4].map(j => BFRONT['home_' + j][0])) : BFRONT[fName(k, i)][0];
 const VLAY = [
-  [1, [['garden', '菜園', 0, 56], ['house', '民宅', 0], ['well', '水井', 0, 30], ['house', '民宅', 1], ['laundry', '晒衣繩', 0, 44], ['gapT', '', 0, 70], ['lot', '空地'], ['house', '民宅', 2], ['home', '勇者的家'], ['gapL', '', 0, 84]]],   // v19.48（開發者 12/6 02:42）：冒險準備區（公會、鐵匠、裁縫、商店、診所）搬到大街中間
+  [1, [['garden', '菜園', 0, 56], ['house', '民宅', 0], ['well', '水井', 0, 30], ['house', '民宅', 1], ['laundry', '晒衣繩', 0, 44], ['gapT', '', 0, 50], ['lot', '空地'], ['house', '民宅', 2], ['home', '勇者的家'], ['gapL', '', 0, 60]]],   // v19.48（開發者 12/6 02:42）：冒險準備區（公會、鐵匠、裁縫、商店、診所）搬到大街中間
   [2, [['grave', '墓園'], ['monument', '歷代勇者紀念碑'], ['mayor', '村長家'], ['temple', '神殿'], ['arena', '鬥技場']]],
-  [0, [['inn', '旅館'], ['tavern', '酒館'], ['stage', '廣場'], ['office', '你的事務所'], ['pond', '池塘', 0, 70], ['guild', '冒險者公會'], ['smith', '鐵匠鋪'], ['tailor', '裁縫店'], ['shop', '商店'], ['gapS', '', 0, 44], ['clinic', '診所'], ['stable', '馬廄'], ['station', '驛馬車站'], ['gate', '村口']]],
+  [0, [['inn', '旅館'], ['tavern', '酒館'], ['stage', '廣場'], ['office', '你的事務所'], ['pond', '池塘', 0, 56], ['guild', '冒險者公會'], ['smith', '鐵匠鋪'], ['tailor', '裁縫店'], ['shop', '商店'], ['gapS', '', 0, 48], ['clinic', '診所'], ['stable', '馬廄'], ['station', '驛馬車站'], ['gate', '村口']]],
 ];
+// v21.89（開發者 12/14「各個房屋距離有點太遠，是否可以重繪房屋大小？」→ 看過草圖「可以」）：房子換成窄版，房子之間的空地也縮小
 const VSLOTS = [], VT = {}, VSTAIR = [];   // VSTAIR[a]＝第 a 層和第 a+1 層之間的階梯：lo＝下面那層的 x、hi＝上面那層的 x
 { const put = (t, [k, n, i, w], x) => { const b = { k, n, i:i || 0, t, w:w || fW(k, i || 0), x }; b.h = BFRONT[fName(k, b.i, 1, 0)] ? BFRONT[fName(k, b.i, 1, 0)][1] : 20; VSLOTS.push(b); return b; };
   let x = 150, gT = 0, gL = 0;
-  VLAY[0][1].forEach(e => { const b = put(1, e, x); if (e[0] === 'gapT') gT = x + b.w / 2; if (e[0] === 'gapL') gL = x + b.w / 2; x += b.w + 10; });
+  VLAY[0][1].forEach(e => { const b = put(1, e, x); if (e[0] === 'gapT') gT = x + b.w / 2; if (e[0] === 'gapL') gL = x + b.w / 2; x += b.w + 5; });
   const midEnd = x;
-  let r = gT - 40; [...VLAY[1][1]].reverse().forEach(e => { const w = fW(e[0], e[2] || 0); r -= w; put(2, e, r); r -= 12; });
+  let r = gT - 40; [...VLAY[1][1]].reverse().forEach(e => { const w = fW(e[0], e[2] || 0); r -= w; put(2, e, r); r -= 5; });
   VSTAIR[1] = { lo:gT - 26, hi:gT + 22 };   // 中層 ↔ 上層：草坡上的土階
   VSTAIR[0] = { lo:gL + 34, hi:gL - 14 };   // 大街 ↔ 中層：勇者的家旁邊的木階梯
-  x = 20; VLAY[2][1].forEach(e => { if (e[0] === 'stable') x = Math.max(x + 70, VSTAIR[0].lo + 40); if (e[0] === 'gate') x += 6;   /* v19.48：馬廄、驛站往村口靠 */ const b = put(0, e, x); if (e[0] === 'gapS') { VSTAIR[0].lo = x + b.w / 2; VSTAIR[0].hi = VSTAIR[0].lo - 46; }   /* v19.50：台地↔大街的階梯落在商店和診所中間的空地 */ x += b.w + 14; });
+  x = 20; VLAY[2][1].forEach(e => { if (e[0] === 'stable') x = Math.max(x + 4, VSTAIR[0].lo + 40); if (e[0] === 'gate') x += 6;   /* v19.48：馬廄、驛站往村口靠 */ if (e[0] === 'office') x += 20;   /* v21.89：左邊留給「宿舍」小屋（officeProps 畫在房子左邊 26 格） */ const b = put(0, e, x); if (e[0] === 'gapS') { VSTAIR[0].lo = x + b.w / 2; VSTAIR[0].hi = VSTAIR[0].lo - 46; }   /* v19.50：台地↔大街的階梯落在商店和診所中間的空地 */ x += b.w + 6 + (e[0] === 'office' ? 12 : 0);   /* 右邊留給「客房」小屋 */ });
 }
 let VW = Math.max(...VSLOTS.map(b => b.x + b.w)) + 18;
 VSLOTS.forEach(b => { b.door = Math.round(b.x + b.w / 2); b.dx = b.door; b.dy = V_DOOR; b.r = [b.x, V_BASE + VOFF[b.t] - b.h, b.w, b.h]; if (!['house', 'gapT', 'gapL'].includes(b.k)) { VD[b.k] = b.door; VT[b.k] = b.t; } });
@@ -687,6 +688,9 @@ function drawVillage(now){
 }
 // 前景（畫在人物前面）：路燈、木箱、花圃
 const VPROPS = []; for (let x = 124, i = 0; x < VW - 40; x += 46 + (i * 29) % 30, i++) VPROPS.push([x, i % 3 === 0 ? 'lamp' : ['crate', 'flowers', 'barrel', 'bench', 'flowers'][i % 5]]);
+// v21.89：房子換窄以後，路燈會剛好擋在鐵匠鋪、驛站門口和樓梯前面 → 路燈固定立在這幾棟右邊的空隙裡（間隔和以前差不多）
+for (let i = VPROPS.length - 1; i >= 0; i--) if (VPROPS[i][1] === 'lamp') VPROPS.splice(i, 1);
+{ const bs = VSLOTS.filter(b => b.t === 0); ['tavern', 'pond', 'tailor', 'stable'].forEach(k => { const i = bs.findIndex(b => b.k === k); VPROPS.push([Math.round((bs[i].x + bs[i].w + bs[i + 1].x) / 2), 'lamp']); }); }
 function drawVilFront(now){
   const hr = hourOf(), bm = hr >= 23 || hr < 6 ? 'late' : hr >= 18.5 ? 'night' : 'day', hw = 180 / cam.z;
   const h = H(), hv = heroMap(h) === 'vil' && !V.inside && V.x != null ? V.x : null;
