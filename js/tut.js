@@ -174,3 +174,5 @@ function tutDraw(){
 { const b0 = bizBtn; bizBtn = function(v){ const p = String(v).split('_')[0]; const was = (p === 'nego' || p === 'take') && tutCur && tutCur.n === 5; b0(v); if (was) tutDone(5); }; }
 function tutToggle(){ if (!S.tut) S.tut = { on:0, d:[], k:[] }; S.tut.on = S.tut.on ? 0 : 1; if (S.tut.on) { S.tut.k = []; S.tut.v = 2; } tutCur = null; tutDraw(); }
 setInterval(() => { try { tutDraw(); } catch (e) {} }, 150);
+// v21.87（試跑 12/14）：框的是地圖上的他時，每一格畫面都跟著他（原本一秒只跟 6 次，他走快一點就框到空地）
+(function tutFollow(){ try { if (tutCur && tutCur.n === 2 && !tutX && !$('hmenu') && !$('tmenu') && !document.hidden) tutDraw(); } catch (e) {} requestAnimationFrame(tutFollow); })();

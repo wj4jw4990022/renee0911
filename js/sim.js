@@ -288,6 +288,7 @@ function earn(g, src){
 function dayStart(){
   if (!offline && typeof closeHMenu === 'function') closeHMenu();   // v21.41（錯 AA）：換週時點他的小選單不留在畫面上
   const h = H(), MS = wkOf() === 0;   // v21.28：MS＝這一輪是新的一個月的第 1 週；月結的事（帳本、抽成、信任 −2、故事線、每月事件）只在這時候做，其他每週都做
+  if (MS) qSeason();   // v21.87：要放在新的月份開始時（月底結算時月份還沒加，會慢一個月）
   if (MS && typeof wlClose === 'function') wlClose(h);   // v21.21：勇者帳本換月
   if (MS && S.cutNext != null) { const old = S.cut, v = S.cutNext; S.cutNext = null; if (v !== old) { S.cut = v; adj('trust', v > old ? -(v - old) * .4 : (old - v) * .3); if (!offline) sys(`抽成改了：${cutTxt()}`); } }   // v17.96：抽成下個月才生效
   h.target = null; h.flash = 0; if (MS) travelMonthly(h);   // v17.12
@@ -1004,7 +1005,11 @@ function layerGold(z, c){ const M = MON2[z]; return CELL_MIX[c].reduce((a, p, t)
 function qPickCell(P, lo, hi, used){ const L = openCells().map(([z, c]) => [z, c, P / cellD(z, c)]); let ok = L.filter(x => x[2] >= lo && x[2] <= hi);
   if (!ok.length) ok = L.filter(x => x[2] >= lo).slice(-1); if (!ok.length) ok = [L.sort((a, b) => b[2] - a[2])[0]];
   const fr = ok.filter(x => !used.includes(x[0] + '_' + x[1])); const x = (fr.length ? fr : ok)[Math.floor(Math.random() * Math.min(2, (fr.length ? fr : ok).length)) + Math.max(0, (fr.length ? fr : ok).length - 2)] || ok[ok.length - 1]; return [x[0], x[1]]; }
-function layerOffer(z, c, id, tier, rk){ const nmUsed = S.offers.map(x => x.n), L = Q_LAYER[z][c], fr = L.filter(x => !nmUsed.includes(x)), nm = pick(fr.length ? fr : L), days = z === 0 ? ri(1, 2) : z === 1 ? ri(1, 3) : ri(2, 4), D = cellD(z, c) * rand(.92, 1.08);
+// v21.87（試跑 12/14「春天就出現秋收」）：秋天（9～11 月）才叫「秋收的麥田」，其他季節叫「草原的麥田」；每個月、讀檔時，還沒做的案子跟著換名字（正在做的不動）
+const isFall = () => [8, 9, 10].includes(S.day % 12);
+const qSeasonN = n => isFall() ? String(n).replace('守衛草原的麥田', '守衛秋收的麥田') : String(n).replace('守衛秋收的麥田', '守衛草原的麥田');
+function qSeason(){ const f = o => { if (o && o.n && o.n.includes('的麥田')) o.n = qSeasonN(o.n); }; (S.offers || []).forEach(f); (S.queue || []).forEach(f); (S.bizBack || []).forEach(e => f(e.c)); (S.wantQ || []).forEach(x => f(x.o)); }
+function layerOffer(z, c, id, tier, rk){ const nmUsed = S.offers.map(x => x.n), L = Q_LAYER[z][c].map(qSeasonN), fr = L.filter(x => !nmUsed.includes(x)), nm = pick(fr.length ? fr : L), days = z === 0 ? ri(1, 2) : z === 1 ? ri(1, 3) : ri(2, 4), D = cellD(z, c) * rand(.92, 1.08);
   return { id, z, cell:c, n:nm, D:Math.max(1, Math.round(D)), days, reward:Math.round(layerGold(z, c) * days * 2 * rk), tier }; }
 function refreshOffers(){
   const h = H(); S.offers = (S.offers || []).filter(o => (o.biz || o.vg) && o.until > S.day); S.offerDay = S.day;   // v19.9：跑業務帶回、還沒排的留著
@@ -1186,7 +1191,7 @@ function startTask(it){
   h.act = 'mission'; h.mission = { ...it }; tmMark(h.mission); h.mission.d0 = dk(); h.actDays = it.days; preRoll(h); h.zone = -1; h.target = null; h.fighting = false;
   endorseAsk(h, h.mission);   // v17.102：代言喊價
   if (z >= 0) { h.tx = ZONES[z].rect[0] + 10; h.ty = ZONES[z].rect[1] + 10; } else { h.tx = GX; h.ty = GY; }
-  sys(`${h.name}${it.comp && npc(it.comp) ? '和' + npc(it.comp).name : ''}出發去「${it.n}」了（約 ${durNum(h, h.mission)} 個月）`);
+  sys(`${h.name}${it.comp && npc(it.comp) ? '和' + npc(it.comp).name : ''}出發去「${it.n}」了（約 ${durNum(h, h.mission)} 週）`);
   const d = it.D ? danger(ratio(h, it.D) * compMul(it.comp)) : { i:0 };
   if (d.i === 2) adj('stress', 15); else if (d.i === 1) adj('stress', 6);
   if (d.i === 2 && (it.kind === 'ag' || it.by !== 'hero') && !offline && typeof bigOpen === 'function' && !DR && !S.q && S.day - ((S.bigSeen || {})[13] ?? -99) >= 6) { S.bigSeen = S.bigSeen || {}; setTimeout(() => { if (!DR) bigOpen(13, { flags:['你排的是危險的', hx(h, 'O') >= .5 ? '想去' : '怕去'], v:{ 格:it.z >= 0 ? ZONES[it.z].n : '那裡' } }); }, 400); }   // v19.2：你硬排危險的案子（大事 13）
@@ -1419,7 +1424,7 @@ function startMission(o){
   h.act = 'mission'; h.mission = { ...o }; tmMark(h.mission); h.mission.d0 = dk(); h.actDays = o.days; preRoll(h); h.zone = -1; h.target = null; h.fighting = false;
   h.tx = ZONES[o.z].rect[0] + 10; h.ty = ZONES[o.z].rect[1] + 10;
   S.offers = S.offers.filter(x => x.id !== o.id);
-  sys(`${h.name}出發去「${o.n}」了（約 ${durNum(h, h.mission)} 個月）`);
+  sys(`${h.name}出發去「${o.n}」了（約 ${durNum(h, h.mission)} 週）`);
   if (d.i === 2) adj('stress', 15); else if (d.i === 1) adj('stress', 6);
   renderAll();
 }

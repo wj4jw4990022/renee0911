@@ -165,7 +165,7 @@ const cellKills = (z, c) => ((S.cellK || {})[z + '_' + c]) || 0;
 function cellTag(o){ if (!o || o.cell != null || o.z == null || o.z < 0 || !ZONES[o.z]) return; const top = cellOpen(o.z);
   o.cell = o.boss || o.boss2 || o.rv ? 3 : o.ag === 'exam' ? Math.min(3, top) : ri(0, top);
   if (!(o.boss || o.boss2 || o.rv || o.ag === 'exam') && o.n) { const i = MON2[o.z].findIndex(r => o.n.includes(r[0]));   // v21.04（開發者 12/9 任-3）：名字寫哪隻怪就排在那隻怪主要的那層；那層還沒開就換成這層的委託名字
-    if (i >= 0) { const L = typeof matTier === 'function' ? matTier(o.z, i) : i; if (L <= top) o.cell = L; else { const pre = o.n.includes('：') ? o.n.slice(0, o.n.indexOf('：') + 1) : ''; o.n = pre + pick(Q_LAYER[o.z][o.cell]); } } }
+    if (i >= 0) { const L = typeof matTier === 'function' ? matTier(o.z, i) : i; if (L <= top) o.cell = L; else { const pre = o.n.includes('：') ? o.n.slice(0, o.n.indexOf('：') + 1) : ''; o.n = pre + qSeasonN(pick(Q_LAYER[o.z][o.cell])); } } }
   if (!(o.boss || o.boss2 || o.rv)) { if (o.D) o.D = Math.round(o.D * CELL_D[o.cell]); if (o.reward) o.reward = Math.round(o.reward * [.9, 1, 1.15, 1.3][o.cell]); if (o.n && !o.n.includes('：')) o.n = `${CELL_N[o.z][o.cell]}：${o.n}`; } }
 function cellTagAll(){ try { (S.offers || []).forEach(cellTag); (S.agTasks || []).forEach(cellTag); } catch (e) { console.error(e); } }
 // ---------- 畫：地底的層、土塊地板、藤蔓、據點、安全點、岔路口木牌 ----------

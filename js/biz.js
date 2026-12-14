@@ -77,7 +77,7 @@ function bzPO(k, t){ const z = ri(0, topZ()), m = pick([matKey(z, ri(0, 3)), mat
 function bizMake(k, t){ const top = topZ(), zs = clamp(bestSafeZone() + (t ? ri(0, 1) : 0), 0, top), cs = Math.min(cellOpen(zs), ri(0, 1) + t);
   if (k === 'guild') { const ty = pick(['討伐', '討伐', '採集', '護送', '強敵']);
     if (ty === '強敵') return bzOffer(k, t, zs, cellOpen(zs), 1.4, 1.3, `清掉${CELL_N[zs][cellOpen(zs)]}的強敵`);
-    return bzOffer(k, t, zs, cs, ty === '採集' ? .8 : 1, 1, ty === '討伐' ? pick(Q_LAYER[zs][cs]) : ty === '採集' ? `採集${GATH_N[zs][1]}` : `護送${pick(['藥師', '旅人', '考古學者', '信差'])}`); }
+    return bzOffer(k, t, zs, cs, ty === '採集' ? .8 : 1, 1, ty === '討伐' ? qSeasonN(pick(Q_LAYER[zs][cs])) : ty === '採集' ? `採集${GATH_N[zs][1]}` : `護送${pick(['藥師', '旅人', '考古學者', '信差'])}`); }
   if (k === 'vil') { const ty = pick(['小委託', '代言', '介紹', '夜班', '夜班', '村裡']);   // v21.17（源-1）：巡邏、守貨棧、顧場子、義賣、教練、試刀都從村民這邊談
     if (ty === '夜班') { const a = pick(youth(H()) ? ['patrol', 'guardWh'] : ['patrol', 'guardWh', 'bouncer']);   /* v21.50 少年：不派酒館顧場子 */ return bzAg(k, t, a, AGT[a].n); }
     if (ty === '村裡') { const a = pick(['charity', 'coach', 'smith']); return bzAg(k, t, a, AGT[a].n); }

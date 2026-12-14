@@ -3215,9 +3215,12 @@ function stagePlace(s, h, o, now, gm, run){ const L = o.lv; stageLay(s, h, o);
 // 守衛：一波 2～3 隻從路的盡頭走過來，打完喘口氣再來下一波
 function stageWave(s, h, o, now, gm, run){ const L = o.lv; if (!run || L.done) return; const placed = s.mobs.filter(m => !m.kt && !m.fl && m.fi != null);
   const next = placed.reduce((a, m) => Math.max(a, m.fi + 1), L.fi); if (next >= L.q.length) return;
+  const post = s.sx + (s.farm ? -34 : L.crop != null ? 24 : 0);   // 他守的位置（跟 stageGoal 同一點）
+  if (!s.wN && (Math.abs(h.x - post) > 40 || Math.abs(h.y - (s.sy + 4)) > 14)) return;   // v21.87：他走到位置了，第一批才來（不然人還沒到，田先被啃）
   if (!s.wLeft) { if (placed.length) return; if (!s.wEnd) s.wEnd = now; if (now - s.wEnd < (s.wN ? 3500 : 300) / gm) return; s.wLeft = Math.min(L.q.length - next, 2 + (s.wN || 0) % 2); s.wN = (s.wN || 0) + 1; s.wSide = L.crop != null ? 1 : s.wN % 2 ? 1 : -1; s.wEnd = 0; }
   if (now - (s.spT || 0) < 900 / gm) return;
-  const q = L.q[next], x = s.wSide > 0 ? s.R[2] - 6 : s.R[0] + 6; s.mobs.push({ x, home:x, y:(s.dy || 0) + SCN_Y0 + (SCN_Y1 - SCN_Y0) * Math.random(), ph:Math.random() * 6, type:stageType(s, q), vx:0, fi:next }); s.spT = now; s.wLeft--; }
+  const q = L.q[next], x = clamp(s.wSide > 0 ? Math.max(post + 190, h.x + 115) : Math.min(post - 190, h.x - 115), s.R[0] + 6, s.R[2] - 6);   // v21.87（試跑 12/14）：從他守的地方旁邊、畫面外一點點走來（原本從整區最邊邊走，一批要走大半天，一週打不完）
+  s.mobs.push({ x, home:x, born:now, y:(s.dy || 0) + SCN_Y0 + (SCN_Y1 - SCN_Y0) * Math.random(), ph:Math.random() * 6, type:stageType(s, q), vx:0, fi:next }); s.spT = now; s.wLeft--; }
 // 怪怎麼動：正在打的那隻走到他面前、下一隻排後面；靠近被保護的人就去打；守衛一直往農田走；其他站在原地
 function stageMove(s, h, o, now, sdt, run){ const L = o.lv, hx = h.x, gap = scnGap(s), mv = run ? sdt : 0, sameL = Math.abs(h.y - (s.sy + 4)) < 14;
   const ex = s.t === 'escort' && s.cart ? s.cart[0] + 22 : s.t === 'rescue' && L.ph && s.vic && !L.done ? s.vic[0] : null, T = s.t === 'guard' ? s.sx + (L.crop != null ? 6 : 0) : null; let bite = 0;
