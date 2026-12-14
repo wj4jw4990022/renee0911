@@ -151,7 +151,7 @@ function trePop(k){ const h = H(), e = vault()[k], T0 = TREASURES[k], on = (h.ch
 function treSet(k, on){ const h = H(); h.charms = h.charms || []; if (on) { if (h.charms.length >= CHARM_MAX) return; h.charms.push(k); (h.charmAt = h.charmAt || {})[k] = S.day; if (heroWant(h) === null || k === h.lastWant) adj('mood', 4); say(pickS(['謝啦，我會好好帶著', '這個我喜歡'])); }
   else { h.charms = h.charms.filter(x => x !== k); if (chance(.4)) say('欸……我用習慣了耶'); } closeMission(); renderAll(); }
 // ================= 名聲（K4-3d 甲：惡名不顯示） =================
-const RK_OPEN = { 3:'徒弟的房間', 6:'徒弟的房間 2 級', 10:'徒弟的房間 3 級', 4:'商會、招待所、機密案', 8:'貴族王室、設施 4 級', 9:'每年可以拒絕一次王國徵召', 11:'設施 5 級、退休勇者留下來當教練' };
+const RK_OPEN = { 1:'一年的代言合約', 3:'徒弟的房間、年度大賞可以入圍', 4:'商會、招待所、機密案', 6:'徒弟的房間 2 級', 8:'貴族王室、設施 4 級', 9:'傳送陣、拍賣會、遠方來的勇者、每年一次拒絕徵召不扣名聲', 10:'徒弟的房間 3 級', 11:'設施 5 級、之後退休的勇者一直當教練（原本 5 年）' };   // 升級訊息（sim.js 的 unlockMsg）也用這份；改看等級的東西時這裡要一起改
 // 升到這一級會開什麼：上面的固定項目＋選單裡還沒開的功能
 const rkOpen = i => [...(S.featNew ? FEAT.filter(x => (x.rk || x.r) === i && !(S.featOpen || []).includes(x.r)).map(x => x.t.replace(/・/g, '、')) : []), RK_OPEN[i]].filter(Boolean).join('、');
 // 升級還缺什麼（跟 sim.js 的 rankOk、examLv 同一套規則）：[做到了沒, 名稱, 進度, 小字]

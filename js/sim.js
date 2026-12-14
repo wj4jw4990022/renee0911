@@ -53,10 +53,7 @@ const rankOk = i => S.fame >= RANKS[i][0] && (S.agDone || 0) >= AG_GATE[i] && (i
 const examLv = i => i >= 3 && i % 3 === 0;   // 這一級要考核
 const examNeed = i => i < 3 ? 0 : i - i % 3;   // 這一級所在階段的考核等級
 const rankOf = () => { let r = 0; for (let i = 1; i < RANKS.length; i++) { if (rankOk(i) && (S.exam || 0) >= examNeed(i)) r = i; else break; } return r; };   // 王都經紀公司以上：旗下勇者要打倒過魔王
-const UNLOCK_TXT = { 1:'，可以簽公會合約了', 2:'，事務所任務的種類變多了', 3:'，委託報酬變高了', 4:'，委託報酬變高了', 5:'，公會開始送來指名委託',
-  6:'，委託報酬變高了', 7:'，拿到年度大賞的評審席', 8:'，設施可以升到 Lv4，也會接到王室委託', 9:'，每年可以拒絕一次王國徵召不扣名聲', 10:'，委託報酬變高了',
-  11:'，退休勇者可以留下來當教練，設施可以升到 Lv5', 12:'，開始接到跨國委託', 13:'，外國勇者也會來投靠', 14:'。這是一個經紀人能走到的最高處' };
-const unlockMsg = r => UNLOCK_TXT[r] || '，委託報酬變高了';
+const unlockMsg = r => r >= RANKS.length - 1 ? '。這是一個經紀人能走到的最高處' : `，委託報酬變高了${rkOpen(r) ? `，還開了：${rkOpen(r)}` : ''}`;   // v21.86：跟等級小卡用同一份（office9.js 的 RK_OPEN）
 function addFame(v){ if (v > 0 && S.vault && S.vault.medal) v *= 1 + .05 * S.vault.medal.lv; if (v > 0 && typeof stT === 'function' && stT('noble', 0)) v *= 1.1;   /* v19.9：王國勳章 */ if (typeof pfAdd === 'function') pfAdd(PF_WHO || H(), v); const r0 = rankOf(); S.fame = Math.max(0, S.fame + v); const r1 = rankOf(); if (r1 > r0) { ev('good', '晉升', `你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`); if (r1 >= UNLOCK.legend) S.legend = 1; $('dOffice').classList.add('on'); } }
 function affAdd(id, v){ const n = npc(id); if (!n || !n.alive) return; const b = n.aff; if (n.role === 'victim' && v > 0) return;
   if (v > 0 && n.role !== 'rival') v *= (.7 + .6 * hx(H(), 'X')) * compat(H(), n);   // 外向的人交朋友快，合得來的人好得快
