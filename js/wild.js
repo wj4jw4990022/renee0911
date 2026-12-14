@@ -6,7 +6,10 @@ const WROAD = () => RY1 - 20;   // v20.78（開發者 12/7「野外第一層改�
 const layY = y => clamp(Math.floor((y - RY0 + 30) / DH), 0, 3);
 const routeOf = x => ZONES.findIndex(Z => Z.rect0 && x >= Z.rect0[0] - 8 && x <= Z.rect0[2] + 14);
 // 勇者往下一層、往上一層：先走到藤蔓那裡，再沿藤蔓爬
-function wildWay(h){ return upWay(h) || gateWay(h) || layWay(h) || forkWay(h); }
+function wildWay(h){ return upWay(h) || gateWay(h) || layWay(h) || forkWay(h) || farWay(h); }
+// v21.90（開發者 12/14「再試跑一次走路時間的問題」）：接任務去下一區的下面幾層時，他在上面的路上朝著地底的目標斜斜走，越靠近目標那個左右位置就越走越慢（白白多花兩、三個小時）→ 還沒到那一區就先沿著路往前走，到了再找繩子下去
+function farWay(h){ if ((h.leg && h.leg.mode === 'tele') || layY(h.y) !== 0 || layY(h.ty) === 0) return null; const zt = routeOf(h.tx);
+  if (zt < 0 || zt === routeOf(h.x) || Math.abs(h.x - h.tx) <= 1.5) return null; return [h.tx, clamp(h.y, WY0, WY1)]; }
 // v20.83（開發者 12/7「從繩索要走到路口的時候，應該先爬上平地，再移動」）：腳不在這層的路面上（剛爬完繩子、還在土裡）時，不管要去哪，先直直上下到路面
 function upWay(h){ if ((h.leg && h.leg.mode === 'tele') || routeOf(h.x) < 0) return null; const Lh = layY(h.y), y0 = WY0 + Lh * DH, y1 = WY1 + Lh * DH;
   if (h.y > y1 + 1.5 || h.y < y0 - 1.5) { const Lt = routeOf(h.tx) === routeOf(h.x) ? layY(h.ty) : 0; if (Lt === Lh) return [h.x, clamp(h.y, y0, y1)]; }   /* 還要往別層爬的，交給 layWay 繼續爬 */
