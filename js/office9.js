@@ -236,10 +236,14 @@ function officeTick(){ if (!S || !H()) return; if (typeof supTick === 'function'
   if ((S.office.kitchen || 0) >= 3 && dw(h, 'eating')) adj('mood', 2);
   if ((h.charms || []).includes('harp')) adj('mood', 1); }
 // ================= 事務所外觀（設-5）：蓋了哪些就加小東西 =================
-function officeProps(ix, iy, w, hgt, now){ const o = S.office || {}, R = (c, x, y, a, b) => { ctx.fillStyle = c; ctx.fillRect(Math.round(ix + x), Math.round(iy + y), a, b); };
+function officeProps(ix, iy, w, hgt, now){ const o = {}; ['clinic', 'gym', 'intel', 'lounge', 'kitchen', 'guest', 'dorm'].forEach(k => o[k] = facLv(k));   // v21.93：升級施工中照原本等級畫，外面的東西不會消失、信箱不會跳位置
+  const R = (c, x, y, a, b) => { ctx.fillStyle = c; ctx.fillRect(Math.round(ix + x), Math.round(iy + y), a, b); };
   if (o.clinic) { R('#fff', w - 14, hgt - 30, 9, 9); R('#de4646', w - 11, hgt - 29, 3, 7); R('#de4646', w - 13, hgt - 27, 7, 3); }
   if (o.gym) { R('#784e2c', -8, hgt - 14, 3, 14); R('#b07848', -11, hgt - 11, 9, 2); }
-  if (o.intel) { R('#784e2c', w - 6, -8, 8, 7); R('#f5f8fc', w - 4 + Math.sin(now / 400) * 2, -12, 3, 3); }
+  if (o.intel) { const x = w + (o.guest ? 18 : 2), y = hgt - 38, O = '#3f2631', b = y - 8 + (Math.sin(now / 400) > .9 ? 1 : 0);   // v21.93（開發者 12/14 選乙）：鴿子信箱立在右邊地上，有客房就移到客房旁邊；原本浮在半空
+    R(O, x + 5, y + 12, 5, 26); R('#b07848', x + 7, y + 14, 1, 24);
+    R(O, x, y + 3, 15, 12); R(O, x - 1, y + 2, 17, 4); R(O, x + 2, y, 11, 3); R('#c9783a', x + 1, y + 4, 13, 1); R('#e09a50', x + 4, y + 2, 7, 2); R('#b07848', x + 2, y + 6, 11, 7); R(O, x + 5, y + 7, 5, 5);
+    R(O, x + 3, b, 11, 9); R(O, x + 1, b + 2, 3, 4); R('#f5f8fc', x + 5, b + 2, 4, 3); R('#f5f8fc', x + 6, b + 4, 6, 3); R('#d4dce6', x + 9, b + 4, 3, 2); R('#f2b14e', x + 2, b + 3, 2, 1); R(O, x + 6, b + 3, 1, 1); }
   if (o.lounge && hourOf() >= 18) R('rgba(255,210,120,.55)', 8, hgt - 24, 10, 8);
   if (o.kitchen && ((hourOf() >= 11 && hourOf() < 13) || (hourOf() >= 17 && hourOf() < 19))) for (let i = 0; i < 3; i++) { const q = (now / 1000 + i / 3) % 1; ctx.fillStyle = `rgba(220,220,220,${.5 - q * .5})`; ctx.fillRect(ix + 10 + Math.sin(q * 6) * 2, iy - 2 - q * 16, 3, 3); }
   if (o.guest) { R('#3f2631', w, hgt - 26, 16, 26); R('#dea070', w + 2, hgt - 24, 12, 22); R(hourOf() >= 18 ? '#ffd27a' : '#5ca0e8', w + 5, hgt - 20, 6, 5); }
