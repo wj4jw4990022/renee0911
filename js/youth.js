@@ -21,7 +21,7 @@ DQ.push(
        h => { adj('mood', -3); if (dw(h, 'independence')) adj('trust', -2); },
        h => { const w = chance(.45) ? 20 : -20; h.wallet = Math.max(0, h.wallet + w); adj('mood', w > 0 ? 6 : -5); h.lzWant = { day:dk(), k:'shop' }; say(w > 0 ? '套中了！一大包糖！今天手氣真好' : '……零用錢花光了，一個都沒套中'); }] },
   { id:'baddayY', pm:1, heart:1, c:h => youth(h) && h.mood < 40, t:() => '今天什麼都不順……', o:['說來聽聽', '吃點甜的就好了（20 金）', '明天會更好'], def:0,
-    r:[h => { adj('stress', -6); adj('trust', 2); adj('mood', 3); }, h => { if (S.gold >= 20) { S.gold -= 20; adj('mood', 4); } h.lzWant = { day:dk(), k:'shop' }; }, h => { adj('mood', hx(h, 'C') > .5 ? 1 : -2); }] });
+    r:[h => { adj('stress', -6); adj('trust', 2); adj('mood', 3); }, h => { const p = S.gold >= 20 ? 1 : 0; if (p) { S.gold -= 20; adj('mood', 4); } h.lzWant = { day:dk(), k:'shop', paid:p }; }, h => { adj('mood', hx(h, 'C') > .5 ? 1 : -2); }] });
 Object.assign(DQV, {
   pubY:() => ({ just:['朋友約我去廣場玩！我會注意安全的！……大概。', '朋友說廣場晚上有螢火蟲！正義也要看螢火蟲！'],
     vain:['朋友約我去廣場。大家都想聽我的冒險故事。', '廣場今晚很熱鬧。不去不給面子。'],

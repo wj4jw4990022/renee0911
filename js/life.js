@@ -106,9 +106,9 @@ const DQ = [
     r:[h => { addFame(2); adj('mood', hx(h, 'X') > .5 ? 4 : -1); adj('sta', -3); }, h => { adj('mood', hx(h, 'X') > .5 ? -2 : 1); }] },
   { id:'badday', pm:1, heart:1, c:h => !youth(h) && h.mood < 40,   // v21.50 少年：這三題少年版是 pubY、diceY、baddayY（js/youth.js）
     t:() => '今天什麼都不順……', o:['說來聽聽', '喝一杯就好了（20 金）', '明天會更好'], def:0,
-    r:[h => { adj('stress', -6); adj('trust', 2); adj('mood', 3); }, h => { if (S.gold >= 20) { S.gold -= 20; adj('mood', 4); } h.lzWant = { day:dk(), k:'drink' }; }, h => { adj('mood', hx(h, 'C') > .5 ? 1 : -2); }] },
+    r:[h => { adj('stress', -6); adj('trust', 2); adj('mood', 3); }, h => { const p = S.gold >= 20 ? 1 : 0; if (p) { S.gold -= 20; adj('mood', 4); } h.lzWant = { day:dk(), k:'drink', paid:p }; }, h => { adj('mood', hx(h, 'C') > .5 ? 1 : -2); }] },   // v21.88：你出了酒錢，他就不用再付
   { id:'bday', pm:1, c:h => { const n = h.partner && npc(h.partner); return !!(n && n.alive) && chance(.25); }, t:h => `${npc(h.partner).name}生日快到了，送什麼好呢？`, o:['我幫你出（100 金）', '送你自己做的東西', '請對方吃頓飯'], def:1,
-    r:[h => { if (S.gold >= 100) { S.gold -= 100; affAdd(h.partner, 8); adj('trust', 2); } }, h => { affAdd(h.partner, 5); adj('mood', 2); }, h => { h.wallet = Math.max(0, (h.wallet || 0) - 40); affAdd(h.partner, 6); const n = npc(h.partner); h.lzWant = { day:dk(), k:'date', id:n.id, nm:n.name }; }] },
+    r:[h => { if (S.gold >= 100) { S.gold -= 100; affAdd(h.partner, 8); adj('trust', 2); } }, h => { affAdd(h.partner, 5); adj('mood', 2); }, h => { if ((h.wallet || 0) < 40) { adj('mood', -1); say('……翻了翻錢包，請不起。改天再請'); return; } h.wallet -= 40; affAdd(h.partner, 6);   /* v21.88：請不起就不請；請了，當晚約會不再另外付 */ const n = npc(h.partner); h.lzWant = { day:dk(), k:'date', id:n.id, nm:n.name, paid:1 }; }] },
   { id:'pickles', pm:1, c:() => chance(.3), t:() => '爸媽寄了一大包家鄉的醃菜來', o:['分給鄰居吧', '自己留著吃'], def:h => hx(h, 'A') > .5 ? 0 : 1,
     r:[h => { const vs = S.npcs.filter(n => n.alive && n.role === 'villager'); if (vs.length) affAdd(pick(vs).id, 3); adj('mood', 2); }, h => { adj('mood', 3 + dw(h, 'eating') * 2); }] },
 ];
@@ -199,13 +199,13 @@ function doCmd(k){
   if (k === 'cheer') { if (h.cheerDay === dk()) { say('知道啦，我會加油的'); return; } h.cheerDay = dk(); adj('mood', 2); say(pickS(['好！', '交給我吧', '嘿嘿，有你在真好'])); renderAll(); return; }
   const p = h.trust >= 70 ? 1 : h.trust >= 40 ? .7 : .35, pp = p - (dw(h, 'independence') ? .15 : 0);
   if (!chance(pp)) { adj('mood', -1); say(pickS(['我想自己決定', '……不要', '現在這樣比較好', '你不用管我啦'])); renderAll(); return; }
-  const lw = (kk, x = {}) => { h.lzWant = { day:dk(), k:kk, ...x }; if (S.lz && S.lz.day === dk() && !S.lz.done) { Object.assign(S.lz, { k:kk, id:x.id || null, nm:x.nm || '', vs:null, bye:null }); if (kk === 'sleep') S.lz.done = 1; } };
+  const lw = (kk, x = {}) => { h.lzWant = { day:dk(), k:kk, ...x }; if (S.lz && S.lz.day === dk() && !S.lz.done) { Object.assign(S.lz, { k:kk, id:x.id || null, nm:x.nm || '', vs:null, bye:null, paid:0 }); if (kk === 'sleep') S.lz.done = 1; } };
   switch (k) {
     case 'retreat': goHome(); setAct('rest'); say('好，我先回去'); break;
     case 'zone': { const z = bestSafeZone(), nz = z !== h.zone ? z : Math.max(0, h.zone - 1); startHunt(nz); say(`那我去${ZONES[nz].n}`); break; }
     case 'breath': adj('sta', 8); h.target = null; say('呼……喘口氣'); break;
     case 'gday': S.gatherDay = dk() + (hourOf() >= 7 ? 1 : 0); say(pickS(['好，明天不打怪，專心採東西', '採集日嗎？我會多帶幾個袋子'])); break;   // v19.5（E1-1b）
-    case 'l:tavern': lw('drink'); say(youth(h) ? '好，去酒館喝果汁' : '好，去喝一杯'); break;   // v21.50 少年
+    case 'l:tavern': if (lzCost(h, { k:'drink' }) > (h.wallet || 0)) { say('我也想……可是錢包空空的'); break; } lw('drink'); say(youth(h) ? '好，去酒館喝果汁' : '好，去喝一杯'); break;   // v21.50 少年
     case 'l:friend': { const n = dqFriend(h); if (!n) { say('……我好像沒有可以找的朋友'); break; } lw('chat', { id:n.id, nm:n.name }); say(`那我去找${n.name}`); break; }
     case 'l:sleep': lw('sleep'); say('嗯，早點睡'); break;
     case 'l:train': lw('train'); say('去鬥技場練一下'); break;
@@ -751,7 +751,7 @@ function lifeLzHook(h){   // map.js lzTick：要開始休閒前。回 true＝先
   if (D && D.day === dk() && !D.done && D.when === 'pm' && !S.q) { D.done = 1; if (dqAsk(h, 'pm')) return true; }
   return false;
 }
-function lzForce(h){ const w = h.lzWant; if (!w || w.day !== dk()) return null; h.lzWant = null; const o = { k:w.k, id:w.id || null, nm:w.nm || '' }; if (w.with) o.with = 1; if (w.hs != null) o.hs = w.hs; if (w.vs) o.vs = w.vs; if (w.asked) o.asked = 1; if (w.bye) o.bye = 1; if (w.talk) o.talk = 1; return o; }
+function lzForce(h){ const w = h.lzWant; if (!w || w.day !== dk()) return null; h.lzWant = null; const o = { k:w.k, id:w.id || null, nm:w.nm || '' }; if (w.with) o.with = 1; if (w.hs != null) o.hs = w.hs; if (w.vs) o.vs = w.vs; if (w.asked) o.asked = 1; if (w.bye) o.bye = 1; if (w.talk) o.talk = 1; if (w.paid) o.paid = 1; return o; }
 function lifeEv(kind, tag, text){   // sim.js ev 呼叫：相簿、記者
   if (!S || !H()) return;
   if (['晉升', '魔王', '武鬥大會', '精英怪', '新秀挑戰', '防衛戰', '賽馬大會'].includes(tag) || /冠軍|打倒/.test(text)) S.ivBig = S.bigDay = S.day;   // bigDay：慶功宴（v17.103）

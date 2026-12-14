@@ -170,7 +170,8 @@ const HID_NO = { stars:'星星又不會跑。我要照我的來。', train:'下�
   kids:'小孩很吵。今天不行。', walk:'散步？我腿已經走了一整天了。', guild:'公會那群人……下次吧。', pray:'神明今天應該也想休息。' };
 function hidTipOk(id){ const T = HID_TIP[id], D = hidS(), d = D[id]; return !!(T && d && d.k && !d.done && S.hidTip !== dk() && !S.lz && (id !== 'star' || clearSky())); }
 function hidTip(id){ const T = HID_TIP[id], h = H(); if (!hidTipOk(id)) return; S.hidTip = dk();
-  if (heeds()) { h.lzWant = { day:dk(), k:T[0] }; say(pick(HID_YES)); } else { say(HID_NO[T[0]] || '今天不想。'); adj('trust', -1); }
+  if (lzCost(h, { k:T[0] }) > (h.wallet || 0)) say('我也想……可是錢包空空的。等我有錢再說。');   // v21.88：去不了就先講，不要答應了又反悔
+  else if (heeds()) { h.lzWant = { day:dk(), k:T[0] }; say(pick(HID_YES)); } else { say(HID_NO[T[0]] || '今天不想。'); adj('trust', -1); }
   renderAll(); }
 // ---------- 案件簿・傳聞（v21.02 自己一個分頁）：村子裡的傳聞 ----------
 // v21.02（一頁放完甲）：傳聞自己一個分頁、一頁 4 則（每則都有「提一句」按鈕時 5 則會超出）；有沒看過的新傳聞或剛解開的，分頁上出現「新」

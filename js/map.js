@@ -260,6 +260,11 @@ function lzPick(h){
   const who = k === 'chat' ? pick(fr) : k === 'date' ? pt : k === 'tchat' ? pick(any) : null;
   return { k, id:who ? who.id : null, nm:who ? who.name : '' };
 }
+// v21.88（開發者 12/14「改」）：自己付錢的休閒，錢包不夠就不去，改去散步。你陪他去（with）、已經付過的（paid）、自己開的酒館不算
+const lzCost = (h, z) => z.with || z.paid ? 0 : z.k === 'date' || z.k === 'shop' ? 20 : z.k === 'tchat' ? 15 : z.k === 'drink' && !h.ownTavern ? 30 : 0;
+const LZ_POOR = ['錢包空空的……去散步好了', '錢不夠，今天先不去了', '……算了，散步不用錢'];
+function lzPoor(h, z){ if (z.done || lzCost(h, z) <= (h.wallet || 0)) return; z.k = 'walk'; z.id = null; z.nm = ''; if (S.bq && S.bq.q.key === 'lzJoin' && !S.bq.open) { S.bq = null; if (typeof bqDraw === 'function') bqDraw(); }   // 問「要不要陪」的泡泡跟著收掉
+  if (!S.q) say(errGot(h) ? '今天花太多了……去散散步好了' : pick(LZ_POOR)); }
 // 每一格：挑活動、22:00 結算、隔天早上加減體力
 function lzTick(h, hr){
   if (h.date && typeof dateCheck === 'function') dateCheck(h, hr);   // v21.39：約好了卻沒去成
@@ -272,6 +277,7 @@ function lzTick(h, hr){
     if (S.lz.k === 'stars' && (dm || !clearSky())) S.lz.k = 'walk';   // v21.66：白天、下雨下雪沒有星星看，改散步
     if (dm) { S.lz.dm = 1; if (h.lzAm && h.lzAm.day === dk()) { S.lz.half = 1; if (S.lz.k === h.lzAm.k && S.lz.k !== 'boss') Object.assign(S.lz, lzPick(h)); }   // v18.10：白天分上午、下午兩件（下午盡量換一件）
       if (S.lz.k === 'sleep') S.lz.k = 'nap'; if (S.lz.k === 'drink') S.lz.k = 'walk'; }   // 晚上要上工：不喝酒，累了就補眠
+    lzPoor(h, S.lz);
     if (typeof lzJoinAsk === 'function') lzJoinAsk(h);   // v17.102：陪他
     if (S.lz.k === 'sleep' || S.lz.k === 'nap') S.lz.done = 1;   // v17.94：早點睡不再另外加，躺下就照時數回體力
     if (LZ_SAY[S.lz.k] && chance(.35) && !S.q) say(pick(LZ_SAY[S.lz.k]));   // v18.19：還有問題沒回答時不插話
@@ -280,13 +286,14 @@ function lzTick(h, hr){
   if (z.dm && !z.half && hr >= 13 && hr < 17.5) { if (!z.done && z.k !== 'boss') { z.done = 1; lzSettle(h, z); } h.lzAm = { day:dk(), k:z.k }; S.lz = null; return; }   // v18.10：上午那件 13:00 結算，下午另外挑
   if (z.done) return;
   if (z.k !== 'boss') { const b = lzBoss(h); if (b) { z.k = 'boss'; z.meal = b.meal; z.dk = b.dk; return; } }   // 玩家晚上才約：那晚改跟你去
+  lzPoor(h, z);   // v21.88：中途才改成要花錢的（你叫他去、路上買了東西）也要看錢包
   if (z.with && !z.talk && typeof lzTalk === 'function') lzTalk(h, z);   // v18.33：陪他去，到了地方問一題
   const endH = z.dm ? 18.5 : 22;   // v18.7：白天模式 18:30 結算（晚上要上工）
   if (hr < endH || z.k === 'boss') { if (z.k === 'boss' && hr >= endH) { z.done = 1; if (typeof dateSettle === 'function') dateSettle(h); } return; }
   z.done = 1; lzSettle(h, z);
 }
 function lzSettle(h, z){
-  if (offline || z.k === 'grave') return; if (z.bye) { const T = (S.byeT || []).find(x => x.id === z.id); if (T) byeDone(T); } const pay = v => { if (z.with) { S.gold -= v; finAdd('other', -v); return; } const c = Math.min(h.wallet || 0, v); h.wallet -= c; };   // v17.102：陪他去的話你出錢
+  if (offline || z.k === 'grave') return; if (z.bye) { const T = (S.byeT || []).find(x => x.id === z.id); if (T) byeDone(T); } const pay = v => { if (z.paid) return; if (z.with) { S.gold -= v; finAdd('other', -v); return; } const c = Math.min(h.wallet || 0, v); h.wallet -= c; };   // v17.102：陪他去的話你出錢
   const b0 = z.with ? { mood:h.mood, stress:h.stress } : null;
   switch (z.k) {
     case 'chat': adj('mood', 4); adj('stress', -4); affAdd(z.id, 3); break;
@@ -295,7 +302,7 @@ function lzSettle(h, z){
     case 'tchat': adj('mood', 3); affAdd(z.id, 2); pay(15); break;
     case 'walk': adj('stress', -5); break;
     case 'fish': adj('stress', -6); if (chance(.2)) { const g = ri(10, 40); h.wallet += g; say(`釣到大魚！賣了 ${g} 金`); } break;
-    case 'shop': adj('mood', 5); pay(ri(20, 60)); break;
+    case 'shop': adj('mood', 5); pay(z.with ? ri(20, 60) : Math.min(ri(20, 60), h.wallet || 0)); break;
     case 'eat': vcSettle(h, z); break;
     case 'train': if (z.vs) { vcSettle(h, z); break; } gainExp(2); adj('sta', -5); adj('stress', 2); break;
     case 'read': adj('stress', -4); if (hx(h, 'O') >= .6) adj('mood', 3); break;
