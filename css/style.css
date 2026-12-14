@@ -2757,3 +2757,8 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mBox .bzscr { max-height:300px; overflow:auto; margin-bottom:8px; }
 #mBox .bzscr .t8r { display:flex; flex-direction:row; align-items:center; gap:10px; text-align:left; margin:0 0 8px; padding:8px 10px; } #mBox .bzscr .t8m { flex:1; min-width:0; } #mBox .bzscr .t8m small { display:block; } #mBox .bzscr .t8v { text-align:right; }
 #mBox .bzqt { margin:0 4px 12px; font-size:15px; line-height:1.8; color:#3f2631; } #mBox .smno.bzwn { margin:-2px 0 8px; color:#c0392b; }
+/* v21.86 事務所等級小卡 */
+#mBox .rkc { margin:0 0 10px; padding:10px 12px; background:#fff; border:3px solid #3f2631; border-radius:8px; color:#3f2631; font-size:16px; line-height:1.45; } #mBox .rkc.now { background:#fff6c8; } #mBox .rkc small { font-size:13px; color:#8a5a3c; }
+#mBox .rkh { display:flex; justify-content:space-between; align-items:center; gap:8px; } #mBox .rkh small { flex:none; } #mBox .rkg { margin-top:6px; padding:5px 8px; background:#e2f2dc; border-radius:5px; font-size:14px; }
+#mBox .rkr { display:flex; align-items:center; gap:8px; margin-top:4px; padding-top:5px; border-top:2px dotted #d8c8a8; font-size:15px; } #mBox .rkr span { flex:1; min-width:0; } #mBox .rkr small { display:block; } #mBox .rkr em { flex:none; font-style:normal; } #mBox .rkr i { flex:none; display:flex; align-items:center; justify-content:center; box-sizing:border-box; width:20px; height:20px; border:3px solid #3f2631; border-radius:4px; background:#fff; font-style:normal; font-size:13px; }
+#mBox .rkall { max-height:400px; overflow:auto; margin-bottom:8px; }

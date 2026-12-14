@@ -151,14 +151,29 @@ function trePop(k){ const h = H(), e = vault()[k], T0 = TREASURES[k], on = (h.ch
 function treSet(k, on){ const h = H(); h.charms = h.charms || []; if (on) { if (h.charms.length >= CHARM_MAX) return; h.charms.push(k); (h.charmAt = h.charmAt || {})[k] = S.day; if (heroWant(h) === null || k === h.lastWant) adj('mood', 4); say(pickS(['謝啦，我會好好帶著', '這個我喜歡'])); }
   else { h.charms = h.charms.filter(x => x !== k); if (chance(.4)) say('欸……我用習慣了耶'); } closeMission(); renderAll(); }
 // ================= 名聲（K4-3d 甲：惡名不顯示） =================
-const RK_OPEN = { 3:'徒弟的房間', 6:'徒弟的房間 2 級', 10:'徒弟的房間 3 級', 4:'跑業務商會、招待所、機密案', 8:'跑業務貴族王室、設施 4 級', 11:'設施 5 級' };
+const RK_OPEN = { 3:'徒弟的房間', 6:'徒弟的房間 2 級', 10:'徒弟的房間 3 級', 4:'商會、招待所、機密案', 8:'貴族王室、設施 4 級', 9:'每年可以拒絕一次王國徵召', 11:'設施 5 級、退休勇者留下來當教練' };
+// 升到這一級會開什麼：上面的固定項目＋選單裡還沒開的功能
+const rkOpen = i => [...(S.featNew ? FEAT.filter(x => (x.rk || x.r) === i && !(S.featOpen || []).includes(x.r)).map(x => x.t.replace(/・/g, '、')) : []), RK_OPEN[i]].filter(Boolean).join('、');
+// 升級還缺什麼（跟 sim.js 的 rankOk、examLv 同一套規則）：[做到了沒, 名稱, 進度, 小字]
+function rkNeed(i){ const n = S.agDone || 0, need = AG_GATE[i], L = [[S.fame >= RANKS[i][0], '名聲', `${fmt(Math.floor(S.fame))}／${fmt(RANKS[i][0])}`, '']];
+  if (need) L.push([n >= need, '做完事務所任務', `${fmt(Math.min(n, need))}／${need} 件`, n < need && featOn('biz') ? '代言、夜班這類，去「業務」談' : '']);
+  if (i >= 6) L.push([!!S.bossDone, '打倒魔王', S.bossDone ? '做到了' : '還沒', '']);
+  if (examLv(i)) { const h = H(), ok = (S.exam || 0) >= i, has = S.agTasks.some(t => t.exam), q = S.queue.some(t => t.exam) || !!(h.mission && h.mission.exam), cd = (S.examCd || 0) - S.day;
+    L.push([ok, '通過升格考核', ok ? '通過了' : q ? '準備考' : has ? '可以考了' : '還沒', ok || q ? '' : has ? '在「委託」裡，記得接' : !rankOk(i) ? '上面幾樣夠了，公會會送來' : cd > 0 ? `再過 ${cd} 個月才能再考` : '公會下個月會送來']); }
+  return L; }
 // v21.02（一頁放完甲）：口碑收成一塊、拿掉三家名聲（同業排名分頁已有）、名聲夠了但沒考過時說清楚
-function fameView(){ const r = rankOf(), nx = RANKS[r + 1], f = Math.round(S.fame), rp = clamp(S.rep, 0, 100), seg = rp >= 75 ? 0 : rp >= 55 ? 1 : rp >= 35 ? 2 : rp >= 15 ? 3 : 4;
+function fameView(){ const r = rankOf(), nx = RANKS[r + 1], f = Math.floor(S.fame), rp = clamp(S.rep, 0, 100), seg = rp >= 75 ? 0 : rp >= 55 ? 1 : rp >= 35 ? 2 : rp >= 15 ? 3 : 4;
   const got = S.ach || {};
-  return `<button class="pb ns ofc fmlv fmc" data-of="ladder"><span class="pb ns fmn"><small>第</small><b>${r + 1} 級</b></span><div><b class="f18">${esc(RANKS[r][1])}</b>${nx ? `<span class="fmb"><i style="width:${clamp((f - RANKS[r][0]) / (nx[0] - RANKS[r][0]) * 100, 0, 100)}%"></i><em>名聲 ${fmt(f)}／${fmt(nx[0])}${f >= nx[0] ? ' ✓' : ''}</em></span>${f >= nx[0] ? '<small class="fmex">名聲夠了・通過升格考核才會升 ›</small>' : `<small>下一級「${esc(nx[1])}」${RK_OPEN[r + 1] ? '：' + RK_OPEN[r + 1] : ''} ›</small>`}` : '<small>已經是最高等級</small>'}</div></button>
+  return `<button class="pb ns ofc fmlv fmc" data-of="ladder"><span class="pb ns fmn"><small>第</small><b>${r + 1} 級</b></span><div><b class="f18">${esc(RANKS[r][1])}</b>${nx ? `<span class="fmb"><i style="width:${clamp((f - RANKS[r][0]) / (nx[0] - RANKS[r][0]) * 100, 0, 100)}%"></i><em>名聲 ${fmt(f)}／${fmt(nx[0])}${f >= nx[0] ? ' ✓' : ''}</em></span>${f >= nx[0] ? `<small class="fmex">名聲夠了・還差${(rkNeed(r + 1).find(x => !x[0]) || [0, '下個月升級'])[1].replace('做完事務所任務', ` ${AG_GATE[r + 1] - (S.agDone || 0)} 件事務所任務`)} ›</small>` : `<small>下一級「${esc(nx[1])}」${rkOpen(r + 1) ? '：' + rkOpen(r + 1) : ''} ›</small>`}` : '<small>已經是最高等級</small>'}</div></button>
     <div class="pb ns ofc fmc fmc2"><div class="fmh"><span class="mu">口碑</span><b>${['良心事務所', '風評不錯', '有些負評', '血汗事務所', '沒人想來'][seg]}</b><small class="mu">看你怎麼對${esc(H().name)}</small></div><div class="fmr">${[0, 1, 2, 3, 4].map(i => `<i class="${i === seg ? 'on' : ''}"></i>`).join('')}</div><div class="fmr fmt">${['良心', '風評不錯', '有些負評', '血汗', '沒人想來'].map(t => `<small>${t}</small>`).join('')}</div></div>
     <div class="pb ns ofc fmc"><button class="f14 mu bzc fmah" data-of="ach">事務所的成就 ${Object.keys(got).length}／${ACH.length}　全部 ›</button><div class="fmag">${ACH.slice(0, 12).map(a => `<span class="pb ns${got[a.k] ? '' : ' off'}" title="${esc(a.n)}">${IC(got[a.k] ? '金牌' : '問號', 2, !got[a.k])}</span>`).join('')}</div></div>`; }
-function ladderPop(){ const r = rankOf(); ofPop(RANKS.map(([f, n], i) => `<div class="pb ns fml${i <= r ? ' on' : ''}"><span class="pb ns">${i + 1}</span><div><b>${esc(n)}（名聲 ${fmt(f)}）${i === r ? '　← 現在' : ''}</b><small>${i <= r ? '已經有了' : RK_OPEN[i] ? '開放：' + RK_OPEN[i] : '—'}</small></div></div>`).join(''), `事務所等級（共 ${RANKS.length} 級）`, '名聲'); }
+// v21.86（開發者 12/14，草圖「事務所等級小卡」）：只列現在、下一級（條件和進度）、再下一個會開東西的；不用考核的等級不寫考核；全部 15 級點了才列
+function ladderPop(all){ const r = rankOf(), nx = r + 1, bk = '<button class="sml" data-of="ladder"><b>‹ 回上一頁</b></button>';
+  if (all) { ofPop(`<div class="rkall">${RANKS.map(([f, n], i) => `<div class="pb ns fml${i <= r ? ' on' : ''}"><span class="pb ns">${i + 1}</span><div><b>${esc(n)}${i === r ? '　← 現在' : ''}</b><small>名聲 ${fmt(f)}${i > r && rkOpen(i) ? `・會開 ${rkOpen(i)}` : ''}</small></div></div>`).join('')}</div>${bk}`, '全部等級', '名聲'); return; }
+  const head = (i, t) => `<div class="rkh"><span>第 ${i + 1} 級　${esc(RANKS[i][1])}</span><small>${t}</small></div>`, op = (i, t) => rkOpen(i) ? `<div class="rkg">${t}：${rkOpen(i)}</div>` : '';
+  let k = nx + 1; while (k < RANKS.length && !rkOpen(k)) k++;
+  ofPop(`<div class="rkc now">${head(r, '現在')}</div>${nx < RANKS.length ? `<div class="rkc">${head(nx, '下一級')}${rkNeed(nx).map(([ok, n, v, t]) => `<div class="rkr"><i>${ok ? '✓' : ''}</i><span>${n}${t ? `<small>${t}</small>` : ''}</span><em class="${ok ? 'cg' : ''}">${v}</em></div>`).join('')}${op(nx, '升上去會開')}</div>` : '<div class="smno">已經是最高等級</div>'}
+    ${k < RANKS.length ? `<div class="rkc">${head(k, k === nx + 1 ? '再下一級' : '之後')}${op(k, '會開')}</div>` : ''}<button class="sml" data-of="ladder_all"><b>看全部 ${RANKS.length} 級</b><span>›</span></button>`, '事務所等級', '名聲'); }
 function achPop(){ const got = S.ach || {}; ofPop(`<div class="pb ofc mtb">${ACH.map(a => `<div><span>${got[a.k] ? '✓' : '？'}</span><b>${esc(a.n)}${got[a.k] ? `（${esc(got[a.k].who || '')}）` : ''}</b></div>`).join('')}</div>`, '事務所的成就', '金牌'); }
 // ================= 收支（K4-3e 甲） =================
 function moneyView(){ const y = Math.floor(S.day / 12), H0 = (S.finH || []).filter(x => Math.floor(x.d / 12) === y), cur = Object.assign({}, S.finM || {}), net0 = Object.values(cur).reduce((a, v) => a + v, 0), oth = Math.round(S.gold - (S.finG0 ?? S.gold) - net0); if (oth) cur.other = (cur.other || 0) + oth;   /* v21.26（試玩報告）：對話裡花的錢月底才補進「其他」，這個月的帳先算進來，月初的數字才對 */ const net = Math.round(net0 + oth);
@@ -203,7 +218,7 @@ function ofBtn(v){ const p = v.split('_'), h = H();
   if (p[0] === 'tre') { trePop(p[1]); return; } if (p[0] === 'treon') { treSet(p[1], true); return; } if (p[0] === 'treoff') { treSet(p[1], false); return; } if (p[0] === 'treswap') { closeMission(); openSheet('office', 'vault'); return; }
   if (p[0] === 'trepick') { const w = heroWant(h); if (w) trePop(w); else toast('寶物庫還沒有寶物'); return; }
   if (p[0] === 'shp') { const k = p[1], e = vault()[k]; ofPop(`<div class="pb ofc mtb"><div><span>等級</span><b>${e.lv} 級${e.lv < 5 ? `（再 ${V_NEED[e.lv] - e.dup} 個升 ${e.lv + 1} 級）` : ''}</b></div><div><span>效果</span><b>${SHOPT[k][1]}</b></div><div><span>怎麼拿到</span><b>${SHOPT[k][2]}</b></div></div>`, SHOPT[k][0], '金牌'); return; }
-  if (p[0] === 'ladder') { ladderPop(); return; } if (p[0] === 'ach') { achPop(); return; }
+  if (p[0] === 'ladder') { ladderPop(p[1] === 'all'); return; } if (p[0] === 'ach') { achPop(); return; }
   if (p[0] === 'mrep') { mrepPop(+p[1]); return; } if (p[0] === 'mbook') { bookPop(); return; } if (p[0] === 'ysum') { ysumPop(); return; }
   if (p[0] === 'gw') { lifePop(p[1]); return; } if (p[0] === 'gcur') { openSheet('hero', 'state'); return; }
   if (p[0] === 'mon') { closeSheet(); toast('紀念碑在村子上層的山丘'); return; }
