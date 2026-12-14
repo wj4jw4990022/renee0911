@@ -43,10 +43,10 @@ let FORKFX = null;   // 畫面：小路上淡出的那個他（不存檔）
 function forkJump(h, nx, plain){ const d0 = Math.hypot(h.tx - h.x, h.ty - h.y); FORKFX = { t:performance.now(), x:h.x, y:h.y, up:!plain, plain:!!plain }; h.x = nx;
   const d1 = Math.hypot(h.tx - h.x, h.ty - h.y); if (h.leg && d0 > 1) { h.leg.dist *= d1 / d0; h.leg.spd *= d1 / d0; } }   // 抄近路：剩下的路程照比例縮，到的時間不變
 function forkWay(h){ if (layY(h.y) !== 0 || (h.leg && h.leg.mode === 'tele')) return null;
-  if (h.act === 'mission' && h.mission && !['go', 'back', 'home', 'free', 'nout', 'prep', 'camp'].includes(mPhase(h))) return null;   // 護送、救援這些照劇情走
+  const job = h.act === 'mission' && h.mission && !['go', 'back', 'home', 'free', 'nout', 'prep', 'camp'].includes(mPhase(h));   // v21.92（開發者 12/14「修」）：工作時段還在去的路上，也走到出口再換區（到了那一區，下面 gh === gt 就放手，護送、救援照劇情走）
   const gh = wGroup(h.x), gt = wGroup(h.tx); if (gh === gt) return null; const y = clamp(h.y, WY0, WY1);
   // 王都的馬車：付錢、瞬間到任何已開放的地區（隔一區以上、錢夠、不是很省的人才坐）
-  if (gh === 'c' && gt !== 'g' && gt !== 'f' && ancOf(gt).length >= 3 && zoneOpen(KZ[gt]) && h.wallet >= CAPFARE(gt) && !(h.goal === 'etf' || hx(h, 'H') < .3) || (gh === 'c' && CAPB && CAPB.k === gt)) {
+  if (h.act !== 'mission' && gh === 'c' && gt !== 'g' && gt !== 'f' && ancOf(gt).length >= 3 && zoneOpen(KZ[gt]) && h.wallet >= CAPFARE(gt) && !(h.goal === 'etf' || hx(h, 'H') < .3) || (h.act !== 'mission' && gh === 'c' && CAPB && CAPB.k === gt)) {   /* 出任務照舊走路，不另外付馬車錢 */
     const cx = CAPCOACH(), now = performance.now(), zn = KNM[gt];
     if (Math.abs(h.x - cx) > 1.5) return [cx, y];
     if (typeof offline === 'undefined' || !offline) { if (!CAPB || CAPB.k !== gt) { CAPB = { k:gt, t:now, text:pickS([`去${zn}！`, `麻煩載我去${zn}`, `${zn}，出發！`]) }; return [h.x, h.y]; } if (now - CAPB.t < 1400) return [h.x, h.y]; }

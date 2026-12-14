@@ -152,6 +152,10 @@ async function cloudInit(){
 
 // v18.10：提早收工後要不要當天接著做下一件：時段任務趕得上開始才去；出村的任務中午前才出發（原本 15 點還出發去森林，走到就得回頭）
 const qFits = (it, hr) => { const k = it && it.kind !== 'rest' ? mKind(it) : null; return k === 'slot' || k === 'night' ? hr < mWin(it)[0] - .5 : hr < 12; };
+// v21.92（開發者 12/14「修」）：村子裡的工作（代言、見面會、夜班）要等他真的走回村子才開始；原本人還在森林，一接就直接出現在村口。走回來已經趕不上的，留到下週
+const qInVil = it => !!it && it.kind !== 'rest' && ['slot', 'night'].includes(mKind(it));
+function qGoTick(h, hr){ if (!h.qGo) return; if (h.qGo !== dk() || !['idle', 'home'].includes(h.act) || h.mission || h.bedDays > 0) { h.qGo = 0; return; }
+  if (!inVil(h) || h.leg) return; h.qGo = 0; if (!S.queue.length) return; if (qFits(S.queue[0], hr)) runQueue(); else ev('', '委託', `${h.name}走回村子已經太晚，「${S.queue[0].n}」下週再去`); }
 // ================= 迴圈 =================
 let offline = false, stepAcc = 0, last = performance.now();
 function simulate(dt){
@@ -208,6 +212,7 @@ function simulate(dt){
       else if (tk === 'open') { h.actDays = 2; if (L.otD !== dk()) { L.otD = dk(); say(o.stay ? '還沒打完……明天繼續' : pickS(['還沒打完……明天繼續', '今天先到這，明天再來'])); } }
       else if (!L.ext) { L.ext = 1; h.actDays = 2; say(pickS(['還沒打完……明天再拚一天', '今天打不完，明天繼續'])); } else lvEnd(o, false, { why:'time' }); } }
   if (!offline && h.act === 'mission' && h.mission && ((h.mission.lv && h.mission.lv.done && !escortHold(h)) || (!h.mission.lv && h.actDays <= 1 && mKind(h.mission) && hr >= mEnd(h.mission)))) { resolveMission(); if (H() === h && h.act === 'idle' && h.bedDays <= 0 && S.queue.length && qFits(S.queue[0], hr)) runQueue(); save(); renderAll(); if (['dead', 'retired', 'left', 'dying'].includes(H().act)) return; }   // v17.7；v17.20：提早做完又不累，當天接著出發做下一件
+  if (!offline) qGoTick(h, hr);
   if (S.tourShow) tourTick(hr);
   staTick(h, hr, dt);   // v17.94：體力照時數
   if (typeof hpMpTick === 'function') hpMpTick(h, hr, dt);   // v18.44：血量、魔力照時間慢慢回
@@ -287,7 +292,7 @@ function catchUp(base){
   // v18.51（12/1 21:15 開發者錄影「一樣沒有打」）：離線補算中途出錯時，原本 offline 一直卡在 true，回來後任務不會當場打（mStep 只在線上跑）、換日不存檔……改成一定還原，並把錯誤寫在動態裡
   try { for (let d = 0; d < days; d++) { for (let t = 0; t < DAY_SEC; t += 1) { simulate(1); if (['dead', 'retired', 'left', 'dying'].includes(H().act)) break; } } }
   catch (e) { err = e; console.error(e); }
-  finally { offline = false; S.paused = wasPaused; try { const hh = H(), m = hh && hh.offMis; S.offHeld = null; if (m && offMisBack(hh)) S.offHeld = m.o.id; } catch (e) { console.error(e); } }   // v21.32（清單 118）：放下的委託接回來
+  finally { offline = false; S.paused = wasPaused; try { const hh = H(), m = hh && hh.offMis; S.offHeld = null; if (m && hh.act !== 'bed' && offMisBack(hh)) S.offHeld = m.o.id; } catch (e) { console.error(e); } }   // v21.32（清單 118）：放下的委託接回來
   if (err) sys(`（離線補算到一半出了錯，先算到這裡。請截圖給開發：${String((err && (err.message + ' @' + String(err.stack || '').split('\n')[1])) || err).slice(0, 120)}）`);
   const fw = (S.farmN || 0) - (snap.farmN || 0), cr = (S.cropN || 0) - (snap.cropN || 0);   // v21.37：離線種田；農作物是藥水素材，已經放進倉庫
   const evs = S.msgs.length - n0;

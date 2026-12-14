@@ -271,6 +271,7 @@ function lzTick(h, hr){
   if (h.date && typeof dateCheck === 'function') dateCheck(h, hr);   // v21.39：約好了卻沒去成
   if (h.lzNext && h.lzNext.day < dk() && hr >= 6.5) { adj('sta', h.lzNext.v); h.lzNext = null; }
   if (S.lz && S.lz.day !== dk()) S.lz = null;
+  if (!S.lz && h.qGo === dk()) return;   // v21.92：正要走回村子上工，不排休閒、不逛街
   if (errTick(h, hr)) return;   // v21.73：買完東西才挑晚上要做什麼
   if (!S.lz) { if (!lzFree(h)) return; const dm = h.act === 'mission' && h.mission && nightJob(h.mission); if (dm && hr >= 17.5) return;   // v18.7：白天模式太晚就不另外找事
     if (typeof lifeLzHook === 'function' && lifeLzHook(h)) return; const b = lzBoss(h);   // v17.102：收工時問一件小事
@@ -1923,7 +1924,7 @@ const escortOT = h => { const o = h.mission, L = o && o.lv; return !!(L && L.ot 
 function mPhase(h){
   const o = h.mission; if (h.act !== 'mission' || !o) return null;
   if (escortOT(h)) return 'work';
-  const k = mKind(o), hr = hourOf(), d = o.days || 1, first = h.actDays >= d;
+  const k = mKind(o), hr = hourOf(), d = o.days || 1, first = h.actDays >= d || o.reGo === dk();
   if (k === 'slot') {
     const s = SLOT[o.ag]; return !s || (hr >= s[0] - .5 && hr < s[1]) ? 'slot' : 'free';
   }
@@ -2450,7 +2451,7 @@ function missionTGo(h, o){ if (!o || o.z == null || o.z < 0 || !ZONES[o.z]) retu
 function startLeg(h){
   const fromX = h.x, toX = h.tx, dist = Math.hypot(h.tx - h.x, h.ty - h.y), mode = pickMode(h, fromX, toX), hours = Math.max(.05, legHours(h, mode, fromX, toX) + Math.abs(layY(h.ty) - layY(h.y)) * .5 * (hasP(h, 'compass') ? .6 : 1));   // v19.4：每深一格單程多約半小時；方向感好省一點
   const leg = { tx:h.tx, fromX, toX, dist, mode, hours, spd:dist / (hours * DAY_SEC / 24), eta:hourOf() + hours, big:Math.abs(toX - fromX) > 150, enc:null, met:0 };
-  if (mode === 'coach') { h.wallet -= COACH_FARE; trPay(h, COACH_FARE); }
+  if (mode === 'coach') { const F = h.fareAt, dr = Math.sign(toX - fromX); if (!(F && F.d === dk() && F.dr === dr && Math.abs(F.x - fromX) < 20)) { h.wallet -= COACH_FARE; trPay(h, COACH_FARE); } h.fareAt = { d:dk(), dr, x:fromX }; }   // v21.92：還站在上車的地方、只是目的地改了，不再付一次
   if (mode === 'tele') { S.gold -= TELE_FEE; finAdd('trav', -TELE_FEE); leg.tp = performance.now(); leg.tpFrom = [h.x, h.y]; h.x = h.tx - Math.sign(toX - fromX) * 12; h.y = h.ty; }
   if (leg.big && !offline && chance(.3 * (typeof stT === 'function' && stT('vil', 0) || typeof stT === 'function' && stT('under', 0) ? .5 : 1))) { leg.enc = pick(mode === 'walk' ? ['trav', 'merc', 'mon'] : ['trav', 'merc']); leg.encX = fromX + (toX - fromX) * rand(.4, .6); }   // v20.73（開發者 12/7「路上的人不要突然跑出來」）：一出發就站在半路上（還在畫面外），他走到面前才碰上   // v17.45：騎馬、坐車不會被偷襲
   h.leg = leg;
@@ -2459,6 +2460,7 @@ const trPay = (h, v) => { h.trSpent = (h.trSpent || 0) + v; h.trM = (h.trM || 0)
 // 每一格模擬：要走遠路就開始一段；走到了就結束；走到一半可能遇到人或怪
 function legTick(h, d){
   if (offline) { h.leg = null; return; }
+  if (h.act === 'mission' && h.tx > GX + 1.5 && mPhase(h) === 'prep') { h.leg = null; return; }   // v21.92：接到任務的那一刻還在家準備（7 點才出門），不先上車——原本馬車錢會付兩次
   if (d > 60 && (!h.leg || Math.abs(h.leg.tx - h.tx) > 30)) startLeg(h);
   const L = h.leg; if (!L) return;
   { const nw = performance.now(); if (L.stop > nw + 10000) L.stop = nw; if (L.encT > nw) L.encT = nw - 99999; if (L.tp > nw) L.tp = 0; }   // v21.02：保險——停下來的時間不可能超過 10 秒，超過就是舊時鐘留下來的（bug 表 #17、#64）
@@ -2473,9 +2475,12 @@ function legTick(h, d){
   if (L.enc && L.met && !L.done2 && performance.now() - L.encT > ENC_REPLY / Math.max(1, Math.min(G_MUL, 3))) { L.done2 = 1; encResult(h, L); }
 }
 const ENC_STOP = 2600, ENC_REPLY = 1300;
+// v21.92（開發者 12/14「修」）：接任務的路上被怪抓傷 → 手上的委託先放著（進度留著、放著的那幾週不算），傷好了再接著做；原本委託一直掛在身上不會動
+function roadHurt(h){ const o = h.act === 'mission' && h.mission; if (o) offMisHold(h); S.carry = { day:dk() }; injure('light', '趕路時被怪物抓傷'); say(o ? '嘶……被抓傷了，這件等我好了再接著做' : '嘶……被抓了一下');
+  if (o) ev('', '委託', `「${o.n}」先放著，${h.name}養好傷再接著做`); }
 function encResult(h, L){ const z = Math.max(0, ZONES.findIndex(Z => h.x >= Z.rect[0] && h.x <= Z.rect[2] + 14)), Z = ZONES[z];
   if (L.enc === 'mon') { const M = monOf(z, { i:0 }) || {}, g = Math.max(1, Math.round((M.gold || Z.gold) * rand(.8, 1.2))), e = Math.max(1, Math.round((M.exp || Z.exp) * EXP_X * .7));
-    earn(g, 'hunt'); gainExp(e); L.gain = `+${g} 金`; if (chance(.04)) { injure('light', '趕路時被怪物抓傷'); say('嘶……被抓了一下'); } else say(voLine('enc')); return; }
+    earn(g, 'hunt'); gainExp(e); L.gain = `+${g} 金`; if (chance(.04)) roadHurt(h); else say(voLine('enc')); return; }
   if (L.enc === 'merc') { if (h.wallet >= 5 && chance(.6)) { h.wallet -= 5; adj('sta', 8); L.gain = '體力 +8'; say(pickS(['熱茶好暖，精神都來了', '喝杯熱茶再上路'])); }
     else { const t = S.mt && S.mt.elite ? `聽說${ZONES[S.mt.elite.z].n}出現了精英怪` : S.mt && S.mt.lost ? `聽說有人在${ZONES[S.mt.lost.z].n}迷路了` : '聽說最近王都的鐵很貴'; say(`商人說：${t}`); } return; }
   if (chance(.5)) { const g = ri(10, 30) + z * 15; h.wallet += g; adj('mood', 4); L.gain = `+${g} 金`; say(pickS([`幫迷路的旅人指了路，他塞了 ${g} 金給我`, `迷路的旅人說謝謝，硬塞了 ${g} 金`]));   /* v20.47：原本沒頭沒尾的「他」 */ }
