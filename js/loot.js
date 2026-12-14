@@ -95,7 +95,7 @@ function hpMpTick(h, hr, dt){
   if (h.hp >= 1) return;
   const ph = h.act === 'mission' && typeof mPhase === 'function' ? mPhase(h) : null, fight = (h.act === 'hunt' && hr >= 7 && hr < 17.5) || ['work', 'nwork', 'slot'].includes(ph);
   if (fight) return;   // 打怪中不會自己回（靠回復、技能、藥水）
-  const rest = ['rest', 'bed', 'slack', 'strike', 'post'].includes(h.act) || (!offline && typeof V !== 'undefined' && V.inside === 'home');
+  const rest = ['rest', 'bed', 'slack', 'strike', 'post'].includes(h.act) || postIn(h) || (!offline && typeof V !== 'undefined' && V.inside === 'home');
   h.hp = Math.min(1, h.hp + (sl ? HP_SLEEP : rest ? HP_REST : HP_AWAKE) * hrs); }
 const SKCOST = { 重擊:5, 偷襲:5, 二連射:5, 火球:5, 鐵壁:8, 旋風斬:12, 突刺:8, 龍之咆哮:12, 犧牲:20, 箭雨:8, 暴風箭雨:20, 瞄準:8, 致命一箭:20, 爆炎:6, 隕石:10, 冰凍:8, 暴風雪:20,
   治癒:8, 淨化:12, 影分身:8, 背刺:12, 煙霧彈:8, 金錢鏢:20, 逆守之刃:10 };   // v18.55：逆守之刃
@@ -113,7 +113,7 @@ function bagHome(quiet){ const h = H(); S.ware = S.ware || []; h.bag = h.bag || 
   const n = Math.min(WARE_MAX - S.ware.length, h.bag.length); if (n <= 0) return 0; S.ware.push(...h.bag.splice(0, n));
   if (!quiet && !offline) ev('good', '寶箱', `${h.name}把 ${n} 個寶箱放進事務所倉庫${h.bag.length ? `（倉庫滿了，還背著 ${h.bag.length} 個）` : ''}`); return n; }
 function lootDay(){ const h = H(); S.ware = S.ware || []; h.bag = h.bag || [];
-  const camp = h.act === 'mission' && h.mission && typeof mKind === 'function' && mKind(h.mission) === 'trip';   // 離線、或沒走進家門的：早上照舊補放（紮營的不放）
+  const camp = h.act === 'mission' && h.mission && typeof mKind === 'function' && (mKind(h.mission) === 'trip' || !!h.mission.stay);   // 離線、或沒走進家門的：早上照舊補放（紮營的不放）
   if (!camp && (h.bag.length || matAny(h))) bagHome(true); }
 
 // ---------- v21.10 開寶箱動畫（開發者 12/9「物品從寶箱裡飛掉出來」，草圖 J 甲）：抖 → 打開發光 → 東西轉圈飛出、掉在旁邊彈一下 → 下面才出現卡片；點一下跳過
@@ -253,7 +253,7 @@ function lootView(h){
   const box = `<div class="pb ofc"><div class="ofr" style="gap:8px"><b class="f16">寶箱</b><span class="f14 mu">${S.ware.length}／${WARE_MAX}</span><span class="rsp"></span>${keySvg(false)}<b class="f16">×${S.keys || 0}</b></div>
       ${S.keyBroken ? `<div class="ofr zr" style="gap:8px">${keySvg(true)}<span class="f14" style="flex:1">斷掉的鑰匙 ×${S.keyBroken}</span>${priceBtn('data-b="kfix"', KEY_FIX, S.gold < KEY_FIX, '鎖匠修')}</div>` : ''}
       ${ware.length ? ware.map(chestRow).join('') : '<div class="f14 mu">還沒有寶箱。打怪、做委託會撿到寶箱和鑰匙。</div>'}
-      ${h.bag.length ? `<div class="f14 mu" style="margin-top:4px">${esc(h.name)}身上還背著 ${h.bag.length}／${BAG_MAX} 個（晚上回村會放進倉庫）</div>` : ''}
+      ${h.bag.length ? `<div class="f14 mu" style="margin-top:4px">${esc(h.name)}身上還背著 ${h.bag.length}／${BAG_MAX} 個（${h.mission && h.mission.stay ? '打完回村' : '晚上回村'}會放進倉庫）</div>` : ''}
       <div class="f14 mu" style="margin-top:4px">銀箱、金箱不一定開得起來，失敗鑰匙會斷，箱子還在。</div></div>`;
   return doll + stats + box;
 }

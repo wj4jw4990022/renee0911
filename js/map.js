@@ -899,7 +899,7 @@ function drawMap(now){
     const [hx0, hy0] = view === 'vil' ? villagePos(h) : [h.x, h.y];
     if (h.alpha > 0 && !heroHidden(h) && !(view === 'vil' && V.inside)) {
       const vfa = view === 'vil' ? V.fa : 1; ctx.globalAlpha = h.alpha * vfa;
-      const lying = view === 'vil' ? h.act === 'dying' || vCarry() : h.act === 'bed' || h.act === 'slack' || h.act === 'dying' || sleeping() || !!(SCN && !SCN.off && SCN.down) || !!(ELX && ELX.down) || (mPhase(h) === 'camp' && (hourOf() >= 22.5 || hourOf() < 6.5));
+      const lying = view === 'vil' ? h.act === 'dying' || vCarry() : h.act === 'bed' || h.act === 'slack' || h.act === 'dying' || sleeping() || !!(SCN && !SCN.off && SCN.down) || !!(ELX && ELX.down) || (mPhase(h) === 'camp' && !postZ(h) && (hourOf() >= 22.5 || hourOf() < 6.5));
       if (!lying) { ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(hx0, hy0 + 1, 8, 2.6, 0, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(242,193,78,' + (.55 + .25 * Math.sin(now / 400)) + ')'; ctx.lineWidth = .8; ctx.beginPath(); ctx.ellipse(hx0, hy0 + 1, 9.5, 3.2, 0, 0, 7); ctx.stroke(); }   // v17.1：主力腳下光圈
       if (view === 'vil' && vCarry()) drawCarry(now, Math.round(hx0), Math.round(hy0));
       RIDE_FRONT = null; RIDE_HA = 1; const ride = view === 'vil' ? 0 : drawRide(now, h, Math.round(hx0), Math.round(hy0));   // v17.12：馬、驛馬車、傳送陣
@@ -1928,6 +1928,7 @@ function mPhase(h){
     const s = SLOT[o.ag]; return !s || (hr >= s[0] - .5 && hr < s[1]) ? 'slot' : 'free';
   }
   if (k === 'night') return hr < 19.75 || hr >= 24 ? 'free' : hr < 20 ? 'nout' : 'nwork';
+  if (k === 'commute' && o.stay) return hr < 7 ? 'camp' : hr < 17.5 ? 'work' : 'camp';   // v21.91：住在獵人小屋
   if (k === 'commute') return hr < 7 ? 'prep' : hr < 8 ? 'go' : hr < 17.5 ? 'work' : hr < 18.5 ? 'back' : 'home';
   if (k === 'trip') return hr < 7 ? (first ? 'prep' : 'camp') : hr < 18 ? 'work' : 'camp';
   return null;
@@ -1955,7 +1956,7 @@ function drawCamp(now, view){
 }
 // 營地的晚上：勇者傳來一句話（只是聊天，不影響數值）
 function campLine(h){
-  const o = h.mission, cn = o && o.comp && npc(o.comp), L0 = ['今天就到這裡，生火紮營了', '野外的星星好多', '明天再拚一下', '睡袋好硬……', `${ZONES[o.z].n}的晚上好冷`];
+  const o = h.mission, cn = o && o.comp && npc(o.comp), hut = o.z >= 1 && OUTPOST[o.z], L0 = [hut ? `今天就到這裡，在${OUTPOST_N[o.z]}歇著` : '今天就到這裡，生火紮營了', '野外的星星好多', '明天再拚一下', hut ? '這裡的床好硬……' : '睡袋好硬……', `${ZONES[o.z].n}的晚上好冷`];
   if (h.married) L0.push(kidHere(h) ? `${h.child.name}睡了嗎？好想回家` : '不知道家裡還好嗎……');
   if (cn) L0.push(`${cn.name}在烤肉，聞起來好香`, `跟${cn.name}聊到半夜，${cn.name}其實人很好`);
   if (o.win === 0) L0.push('……這次好像有點難', '今天被打得好慘');
@@ -1992,7 +1993,7 @@ function mTxt(h){ const o = h.mission, ph = mPhase(h), hr = hourOf(), w = mWin(o
   if (ph === 'free' && nightJob(o) && hr < 9) return '在家睡懶覺（晚上要上工）';   // v18.7
   if (o.ug) return { free:hr >= 22.5 ? '在家睡覺' : '晚上 20:00 有一件不能說的工作', nout:'天黑了，悄悄出門', nwork:'（不能說的工作）' }[ph] || '';
   return { prep:'準備出門（7:00 出發）', go:`出發去「${o.n}」`, back:heroMapRaw(h) === 'vil' ? '收工回到村子了' : '收工回家中', home:hr >= 22.5 ? '在家睡覺' : '收工了，晚上在村子裡放鬆',
-    camp:hr >= 22.5 || hr < 6.5 ? '在帳篷裡睡覺' : '在營地休息', free:hr >= 22.5 ? '在家睡覺' : hr < w[0] ? `${fmtH(w[0])} 要去「${o.n}」` : '今天的工作結束了' }[ph] || ''; }
+    camp:o.z >= 1 && OUTPOST[o.z] ? (hr >= 22.5 || hr < 6.5 ? `在${OUTPOST_N[o.z]}睡覺` : typeof postIn === 'function' && postIn(h) ? `在${OUTPOST_N[o.z]}休息` : `收工了，走去${OUTPOST_N[o.z]}`) : hr >= 22.5 || hr < 6.5 ? '在帳篷裡睡覺' : '在營地休息', free:hr >= 22.5 ? '在家睡覺' : hr < w[0] ? `${fmtH(w[0])} 要去「${o.n}」` : '今天的工作結束了' }[ph] || ''; }
 // ================= v17.9：結果揭曉、武鬥大會、地下夜班、升格考核、村民請託 =================
 let RES = null;   // 地圖中間的結果橫幅
 // 小人（觀眾、擡擔架的村民、考官）
@@ -2404,7 +2405,7 @@ var CAMLOCK = false;   // v19.54：鏡頭鎖在勇者身上（他的腳固定在
 function worldCam(h, hm, now){
   { const b = typeof vlkOn === 'function' ? vlkOn(h) : null; if (b) { CAMLOCK = true; V.cx = null; return [b.x + b.w / 2, V_WALK + VOFF[b.t], Math.max(360 / 160, SH / (VH - VTOP))]; } }   // v21.60：看村子別的地方（js/vlook.js）
   const z = SH / VH, panning = V.pan != null && ((V.drag && V.drag.moved) || now - V.panT < 3500); if (!panning) V.pan = null;
-  const gone = ['dead', 'retired', 'left'].includes(h.act) || heroHidden(h);
+  const gone = ['dead', 'retired', 'left'].includes(h.act) || (heroHidden(h) && !(typeof postIn === 'function' && postIn(h)));   // v21.91：進據點過夜時鏡頭留在小屋門口（原本跳回村子的事務所，暗下來前閃一下村子）
   const vp = hm === 'vil' ? villagePos(h) : null; let x = panning ? V.pan : hm === 'vil' ? vp[0] : gone ? VD.office : h.x;
   // v17.38：村子裡鏡頭先不動，勇者快走出畫面（離中心超過半個畫面的 55%）才跟過去
   // v19.54（開發者 12/6 10:51 依推薦）：鏡頭一直把勇者放在左右正中間（拿掉原本快出畫面才跟的做法），慢半拍跟上

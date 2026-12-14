@@ -373,7 +373,7 @@ function ownChoice(){
 function setAct(a){ const h = H(); h.act = a; if (a === 'slack' || a === 'strike') h.misDay = S.day;   /* v17.101：擺爛、罷工的日子（責備看時機） */ if (a !== 'hunt') h.zone = -1; if (a === 'rest') h.restStreak++; else if (a !== 'bed') h.restStreak = 0; }
 // v19.0（A1 離線-2）：你不在時放假過生活、不打架
 const isFight = o => !!o && o.D > 0 && !MSPOT[o.ag] && o.ag !== 'spy';
-function offMisHold(h){ if (!h.mission) return; if (h.campOut && typeof campEnd === 'function') campEnd(h); h.offMis = { o:h.mission, days:h.actDays || 1, at:dk() }; h.mission = null; h.actDays = 0; h.act = 'idle'; h.zone = -1; h.target = null; h.fighting = false; h.x = h.tx = GX; h.y = h.ty = GY; }
+function offMisHold(h){ if (!h.mission) return; if (h.campOut && typeof campEnd === 'function') campEnd(h); delete h.mission.stay;   /* v21.91：人回村子了，住在獵人小屋的記號拿掉 */ h.offMis = { o:h.mission, days:h.actDays || 1, at:dk() }; h.mission = null; h.actDays = 0; h.act = 'idle'; h.zone = -1; h.target = null; h.fighting = false; h.x = h.tx = GX; h.y = h.ty = GY; }
 // 回到畫面：把放下的委託接回來（他正在養傷、不在村子、手上有別的事，就等他空下來那一週再接）
 function offMisBack(h){ const m = h && h.offMis; if (!m || offline) return false; if (['dead', 'retired', 'left', 'dying'].includes(h.act)) { delete h.offMis; return false; }
   if (h.mission || h.bedDays > 0 || h.goneDays > 0 || h.privDays > 0 || h.visit > 0 || h.strikeDays > 0 || h.slackDays > 0 || h.trainDays > 0 || h.jailed) return false;
@@ -1742,6 +1742,7 @@ function seasonTick(){
   }
   if (mo === 8 && S.tour && S.tour.y === curY() && !offline) ev('warn', '武鬥大會', `下個月就是武鬥大會，${h.name}會留在村裡準備，排程上的長任務會延後`);
   if (mo === 9 && S.tour && S.tour.y === curY()) {
+    if (h.mission && h.mission.stay) { delete h.mission.stay; h.x = h.tx = GX; h.y = h.ty = GY; h.leg = null; }   // v21.91：住在獵人小屋的，大會前趕回村子，不算缺席
     if (h.act === 'camp' || (h.mission && typeof mHome === 'function' && mHome(h))) { if (h.act === 'camp') { h.zone = -1; setAct('idle'); } }   // v21.26（試玩報告）：人在村裡（任務的空檔、在野外過夜趕得回來）不算缺席
     const tAway = ['bed', 'gone', 'private', 'visit', 'dying'].includes(h.act) || (!!h.mission && !(typeof mHome === 'function' && mHome(h)));
     if (tAway || h.bedDays > 0) { ev('warn', '武鬥大會', `${h.name}${h.bedDays > 0 ? '還在養傷' : '人不在村裡'}，只好棄權`); S.tour = null; if (!offline) say(L('tSad')); }
@@ -2600,8 +2601,9 @@ const TALK_IC = {
   heart:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8"/>',
   train:'<path d="M4 20L20 4M14 4h6v6"/><path d="M4 14l6 6"/>',
   gift:'<rect x="4" y="9" width="16" height="11" rx="1"/><path d="M12 9v11M4 13h16"/><path d="M12 9c-2-4-6-4-6-1s6 1 6 1c2-4 6-4 6-1s-6 1-6 1"/>' };
+const supNear = h => h.mission && h.mission.stay ? `他住在${OUTPOST_N[h.mission.z]}，那裡有小攤；礦坑以後的遠地才需要送` : '他在近的地方，晚上就回來了；礦坑以後的遠地才需要送';
 function talkState(h, t){
-  if (['gone', 'private', 'dying', 'visit'].includes(h.act) || (h.act === 'mission' && (heroHidden(h) || !mKind(h.mission)))) return { off:1, t:pron(h) + '不在' };
+  if (['gone', 'private', 'dying', 'visit'].includes(h.act) || noReach(h)) return { off:1, t:pron(h) + '不在' };
   const msg = MSG_TALK.includes(t.k);
   if (h.act === 'mission' && !mHome(h) && !msg) return { off:1, t:'出門在外' };
   if (!msg && S.agOut) return { off:1, t:'你出門了' };   // v21.02（I2-互 ③）：你出門跑業務也能傳訊息，約出去不行
@@ -2633,7 +2635,7 @@ function openTalkMenu(pg){
   d.querySelectorAll('[data-hlf]').forEach(b => b.onclick = () => { closeTalkMenu(); openSheet('hero', 'state'); try { hfIn = { k:'heart', tab:sub.hero }; renderSheet(); } catch (e) {} });
   d.querySelectorAll('[data-pg]').forEach(b => b.onclick = () => openTalkMenu(+b.dataset.pg));
   d.querySelectorAll('[data-bi]').forEach(b => b.onclick = () => { const i = +b.dataset.bi, st = bondState(H(), BOND[i]); if (st.off) { toast(st.lock ? '還沒解鎖' : st.cd ? `${BOND[i].n}還要等 ${talkLeft(H(), BOND[i].k)} 個月` : st.t); return; } closeTalkMenu(); bondDo(i); });
-  d.querySelectorAll('[data-ti]').forEach(b => b.onclick = () => { const i = +b.dataset.ti, st = talkState(H(), TALK[i]); if (st.off) { toast(st.cd ? `${TALK[i].n}還要等 ${talkLeft(H(), TALK[i].k)} ${talkU(TALK[i].k)}` : TALK[i].k === 'supply' && st.t === '他在附近' ? '他在近的地方，晚上就回來了；礦坑以後的遠地才需要送' : TALK[i].k === 'supply' && st.t === '在路上' ? '補給已經在路上了' : st.t); return; } closeTalkMenu(); talk(i); });
+  d.querySelectorAll('[data-ti]').forEach(b => b.onclick = () => { const i = +b.dataset.ti, st = talkState(H(), TALK[i]); if (st.off) { toast(st.cd ? `${TALK[i].n}還要等 ${talkLeft(H(), TALK[i].k)} ${talkU(TALK[i].k)}` : TALK[i].k === 'supply' && st.t === '他在附近' ? supNear(H()) : TALK[i].k === 'supply' && st.t === '在路上' ? '補給已經在路上了' : st.t); return; } closeTalkMenu(); talk(i); });
 }
 function closeTalkMenu(){ const m = $('tmenu'); if (m) m.remove(); }
 let talkFx = null, talkMore = false;
@@ -2681,9 +2683,9 @@ function talk(i){
   const h = H(), T0 = TALK[i];
   { const ds = dateState(h, T0.k); if (ds) { toast(ds.tip); return; } }
   if (talkLeft(h, T0.k) > 0) { toast(`${T0.n}還要等 ${talkLeft(h, T0.k)} ${talkU(T0.k)}`); return; }
-  if (T0.k === 'supply') { if (!supFar(h)) { toast('他在近的地方，晚上就回來了；礦坑以後的遠地才需要送'); return; } supSend(h); return; }
+  if (T0.k === 'supply') { if (!supFar(h)) { toast(supNear(h)); return; } supSend(h); return; }
   if (T0.cost && S.gold < T0.cost) { toast('錢不夠'); return; }
-  if (['gone', 'private', 'dying', 'visit'].includes(h.act) || (h.act === 'mission' && (heroHidden(h) || !mKind(h.mission)))) { toast(`${pron(h)}現在不在`); return; }
+  if (['gone', 'private', 'dying', 'visit'].includes(h.act) || noReach(h)) { toast(`${pron(h)}現在不在`); return; }
   if (h.act === 'mission' && !mHome(h) && !MSG_TALK.includes(T0.k)) { toast(`${pron(h)}出門在外，只能傳訊息`); return; }   // v17.7
   if (!MSG_TALK.includes(T0.k) && S.agOut) { toast('你出門了，回來才能約'); return; }
   if (T0.k === 'sorry' && !(h.sorry && S.day - h.sorry.d <= 1)) { toast('現在不用道歉'); return; }

@@ -365,7 +365,7 @@ function drawUnder(z, now, L, R){ if (z === 3) mineArt(); if (z === 6) demonArt(
   /* v19.86：草原的斜岔路拿掉（開發者 12/6「將每一個野外的分岔道路刪除」），出口改成最右端的路標（上面那行 drawExit） */ }
 // ---------- v19.16 據點（A3-4）：過夜、小攤（貴兩成）、委託板 ----------
 const postZ = h => { if (h && h.act === 'post') return h.postZ || 0; const m = h && h.act === 'mission' && h.mission; return m && m.z >= 1 && OUTPOST[m.z] ? m.z : 0; };
-const postSleep = h => { if (!postZ(h)) return false; const hr = hourOf(); return (h.act === 'post' ? hr >= 19.5 : mPhase(h) === 'camp' && hr >= 21) || hr < 6.5; };   // 晚上進據點睡
+const postSleep = h => { if (!postIn(h)) return false; const hr = hourOf(); return hr >= (h.act === 'post' ? 19.5 : 21) || hr < 6.5; };   // v21.91：要真的走到才算睡（原本時間一到，人在半路就不見）   // 晚上進據點睡
 // v20.37（開發者「跟進到野外房屋，卻沒有進房子，也沒有像在家裡一樣的動畫」）：住據點時走到門口就進屋（畫面上藏起來，小窗格演屋裡）
 const postIn = h => { const z = postZ(h); if (!z || !(h.act === 'post' || (h.act === 'mission' && mPhase(h) === 'camp'))) return false; if (offline) return true; const [x, y] = campPos(z); return Math.hypot(h.x - x - 9, h.y - y - 1) < 4; };
 // v19.18：打怪收工時住據點——王都以後的路線一律住；森林、荒地只有太累（體力不到 30）或血不到四成才住；住一晚 8 金（他自己付）
@@ -373,6 +373,13 @@ function postStayOk(h){ const z = h.zone; if (!(z >= 1 && OUTPOST[z])) return fa
 function postStay(h){ const z = h.zone, [x, y] = campPos(z); h.act = 'post'; h.postZ = z; h.postD = S.day; h.target = null; h.fighting = false; h.tx = x + 9; h.ty = y + 1;
   const fee = Math.min(8, h.wallet); h.wallet -= fee;
   if (!offline) say(pickS(z >= 3 ? [`今晚住${OUTPOST_N[z]}，明天直接從這裡出發`, `回村太遠了，在${OUTPOST_N[z]}睡一晚`] : [`走不動了……今晚住${OUTPOST_N[z]}`, `腳在抖，先在${OUTPOST_N[z]}睡一晚，明天再回去`])); }
+// v21.91（開發者 12/14 選丙「打不完就住森林，不走回家」）：當天來回的委託，收工時人在有據點的野外、還沒打完 → 住進獵人小屋，隔天 7 點直接從那裡接著打，打完才回村
+//   o.stay＝從這件委託的第幾週開始住下來；不算的：護送（本來就加班到打完）、最後一天的限時（當下就結束）、今晚跟你約好了
+// 出任務藏起來、連訊息都傳不到（臥底、地下工作）；住在據點的晚上照樣傳得到（「他出門在外也能傳訊息」）
+const noReach = h => h.act === 'mission' && ((heroHidden(h) && !postIn(h)) || !mKind(h.mission));
+function stayTick(h, hr){ const o = h.mission, L = o && o.lv; if (offline || h.act !== 'mission' || !L || L.done || o.stay || hr < 17.5 || hr >= 22 || mKind(o) !== 'commute' || !(o.z >= 1 && OUTPOST[o.z])) return;
+  if (scnType(o) === 'escort' || (h.actDays <= 1 && tmKind(o) !== 'open') || routeOf(h.x) !== o.z || (h.date && h.date.day === dk())) return;
+  o.stay = dk() + 1; L.otD = dk(); say(pickS([`還沒打完……今晚住${OUTPOST_N[o.z]}，明天接著打`, `不回去了，在${OUTPOST_N[o.z]}睡一晚，明天早點開工`])); }
 function postStall(h){ const z = postZ(h); if (!z) return; let n = 0, g = 0;
   const buy = (f, want, pr) => { pr = Math.round(pr * 1.2); while ((h[f] || 0) < want && h.wallet >= pr * 1.5) { h.wallet -= pr; h[f] = (h[f] || 0) + 1; n++; g += pr; } };
   buy('pots', 3, potP()); buy('staPots', 2, staPotP()); if (typeof skMinCost !== 'function' || skMinCost(h)) buy('mpPots', 1, mpPotP());

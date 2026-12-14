@@ -741,7 +741,7 @@ function lifeTick(h){   // sim.js dayStart（月初）呼叫
 function lifeHour(h, hr){   // main.js simulate 每一刻呼叫（只在線上）
   if (!lifeOk(h)) return;
   const D = S.dq;
-  if (D && D.day === dk() && !D.done && D.when === 'am' && hr >= 7 && hr < 9 && !S.q) { D.done = 1; dqAsk(h, 'am'); }
+  if (D && D.day === dk() && !D.done && D.when === 'am' && hr >= 7 && hr < 9 && !S.q) { D.done = 1; if (!(h.mission && h.mission.stay)) dqAsk(h, 'am'); }   // v21.91：住在獵人小屋的早上，不問早餐、小孩發燒這些在村子才有的事
   if (h.halfDay === dk() && h.act === 'hunt' && hr >= 12.5) { h.halfDay = null; goHome(); say(pickS(['半天到了，回去囉', '今天就到這裡'])); }
   if (h.lateStart === dk() && h.act === 'hunt' && hr < 12 && heroMap(h) !== 'vil') { h.lateStart = null; h.tx = GX; h.ty = GY; }
   if (hr >= 18 && hr < 18.2 && (!S.mShot || S.mShot.day !== S.day)) shotTry(pick(DAILY_SHOT), 0);
@@ -824,7 +824,7 @@ function bondTiming(h, k){
 }
 function bondState(h, b){
   if (!bondOpen(h, b)) return { off:1, lock:1 };
-  if (['gone', 'private', 'dying', 'visit'].includes(h.act) || (h.act === 'mission' && (heroHidden(h) || !mKind(h.mission)))) return { off:1, t:pron(h) + '不在' };
+  if (['gone', 'private', 'dying', 'visit'].includes(h.act) || noReach(h)) return { off:1, t:pron(h) + '不在' };
   if (h.act === 'mission' && !mHome(h)) return { off:1, t:'出門在外' };
   if (S.agOut) return { off:1, t:'你出門了' };
   if (b.k === 'home' && h.visit > 0) return { off:1, t:'他要出門了' };   // v21.57：說好要去看孩子
