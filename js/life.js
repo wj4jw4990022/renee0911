@@ -144,7 +144,7 @@ function cmdTol(h){ const e = h.entrust ? 1 : 0;   // v17.103：託付之後比�
 // v19.0（K4-1a 草圖 design-wip design/ui/k4/草圖_K4-1_點勇者的選單_第二版.png）：點他，左右各 3 顆胖膠囊鈕，字寫在鈕裡；要再選的下面升起小卡；點旁邊空的地方收起來
 function cmdOptions(h){
   if (h.act === 'mission') return [['cheer', '加油', '說話'], ['tac', '方針', '危險'], ...(typeof withPerson === 'function' && withPerson(h.mission) ? [] : [['quit', '撤退', '村子']]), ['file', '檔案', '個性']];   // v22.05（開發者 12/15 選「硬撐到倒下」）：有人跟著的任務不能叫他撤
-  if (h.act === 'hunt') return [['cheer', '加油', '說話'], ['breath', '休息', '休息'], ['retreat', '回村', '往上'], ['zone', '換地方', '快轉'], ['tac', '方針', '危險'], ['file', '檔案', '個性']];
+  if (h.act === 'hunt') return [['cheer', '加油', '說話'], ['breath', '休息', '休息'], ['retreat', '回村', '往上'], ...(typeof nightHunting === 'function' && !nightHunting(h) && hourOf() < 22 ? [['night', '今晚加班', '月亮']] : []), ['zone', '換地方', '快轉'], ['tac', '方針', '危險'], ['file', '檔案', '個性']];   // v22.15（開發者 12/15 選「打怪時點他多一顆今晚加班」）：白天在野外也能叫他晚上加班，不用等回村
   const lz = lzFree(h);
   if (lz || ['idle', 'rest', 'home', 'train'].includes(h.act)) return [['talk', '互動', '互動'], [lz ? 'l:sleep' : 'd:rest', '回家睡', '休息'], lz ? ['l:friend', '找朋友', '人際'] : ['gday', '採集日', '森林'], [lz ? 'l:train' : 'd:train', '去練劍', '訓練室'], ['file', '檔案', '個性']];
   return [['file', '檔案', '個性']];
@@ -184,12 +184,13 @@ function tacPick(){ const h = H(), cur = h.tac || 0;
     else say('好，照平常那樣');
     renderAll(); }); }
 function doCmd(k){
-  if (S.agOut && k !== 'file' && k !== 'tac' && k !== 'talk') { toast('你出門了，回來才能當面說（方針可以請人傳話）'); return; }   // v19.9（業-1）
-  if (['tac', 'file', 'talk', 'heart', 'quit', 'zone'].includes(k)) { const h = H();
+  if (S.agOut && k !== 'file' && k !== 'tac' && k !== 'talk' && k !== 'night') { toast('你出門了，回來才能當面說（方針可以請人傳話）'); return; }   // v19.9（業-1）
+  if (['tac', 'file', 'talk', 'heart', 'quit', 'zone', 'night'].includes(k)) { const h = H();
   if (k === 'tac') { tacPick(); return; }
   if (k === 'zone') { cellCard('go'); return; }
   if (k === 'file') { openSheet('hero', 'state'); return; }
   if (k === 'talk') { openTalkMenu(); return; }
+  if (k === 'night') { const i = TALK.findIndex(t => t.k === 'night'); if (i >= 0) { const st = talkState(h, TALK[i]); if (st.off) toast(st.t); else talk(i); } return; }   // v22.15：跟互動選單裡的「今晚加班」同一則訊息（打怪中照樣打完這一場才回）
   if (k === 'heart') { const i = TALK.findIndex(t => t.k === 'heart'); if (i >= 0) { const st = talkState(h, TALK[i]); if (st.off) toast(st.cd ? `聊心事還要等 ${talkLeft(h, 'heart')} 個月` : st.t); else talk(i); } return; }
   if (k === 'quit' && typeof withPerson === 'function' && withPerson(h.mission)) { say(pickS(['還有人在等我，不能丟下', '我不走，要做到完'])); return; }   // v22.05
   if (k === 'quit') { hCard(`撤退＝這次任務失敗，沒有報酬`, [['y', '叫他撤退', '', 0], ['n', '再撐一下', '', 1]], v => { if (v === 'y' && h.mission && h.mission.lv && !h.mission.lv.done) { tmQuit(h, h.mission, 'boss'); say('……好，我先撤'); } }); return; }
