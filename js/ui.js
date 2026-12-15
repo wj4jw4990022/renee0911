@@ -907,6 +907,14 @@ const PTAB = { gear:{ mat:['素材'], pot:['照顧'], chest:['寶物'], smith:['
 const sub = {};
 const SS = k => (sub[sheetT] || SUBS[sheetT][0][0]) === k;
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => { const t = b.dataset.t; if (sheetT) closeSheet(); else openSheet(t); });   // v20.23：只剩「選單」一顆；有東西開著就關掉
+// v22.14（開發者 12/15「排版是好的，但字體整個太大了」→ 選「選單裡每一頁都縮」，草圖 選單排版/草圖_委託頁字縮小.png）：選單打開的每一頁，字照原本大小縮成約八成，格子和位置不動；選單那一面、上面的標題、相關那排、分頁不縮
+const FZK = .82;
+function fzRatio(){ const t = document.createElement('i'); t.style.cssText = 'font-size:100px !important;position:absolute;visibility:hidden;pointer-events:none'; $('sheet').appendChild(t); const r = parseFloat(getComputedStyle(t).fontSize) / 100 || 1; t.remove(); return r; }   // 畫面有縮放時，量到的字大小要除回去
+function fzShrink(roots){ if (sheetT === 'menu' || !roots.length) return; const r = fzRatio(), els = [];
+  roots.forEach(n => { if (!n.isConnected) return; [n, ...n.querySelectorAll('*')].forEach(e => { if (!e.dataset.fz && !els.includes(e) && [...e.childNodes].some(c => c.nodeType === 3 && c.textContent.trim())) els.push(e); }); });
+  const fs = els.map(e => parseFloat(getComputedStyle(e).fontSize) / r);   // 先全部量完再改，裡外層才不會縮兩次
+  els.forEach((e, i) => { e.dataset.fz = 1; if (fs[i] > 0) e.style.setProperty('font-size', Math.max(10, Math.round(fs[i] * FZK * 10) / 10) + 'px', 'important'); }); }
+new MutationObserver(ms => { const rs = []; ms.forEach(m => m.addedNodes.forEach(n => { const e = n.nodeType === 1 ? n : n.nodeType === 3 ? n.parentElement : null; if (e && !rs.includes(e)) rs.push(e); })); fzShrink(rs); }).observe($('shB'), { childList:true, subtree:true });
 $('shB').addEventListener('click', e => { const b = e.target.closest('[data-mb]'); if (b && !b.disabled) mbOpen(b.dataset.mb); });
 $('shX').onclick = closeSheet;
 $('shHelp').onclick = e => { e.stopPropagation(); const h = H(); popAt($('shHelp'), `<b class="f16">怎麼玩</b><div class="f14" style="line-height:1.6">你是勇者的經紀人，不能直接操控${pron(h)}。設定方針、接委託、花錢、說話來影響${pron(h)}。${pron(h)}會累、會煩、會受傷、會逃跑，也可能死掉。死亡或退休後，選下一代繼續。</div><b class="f16">信任與提示</b><div class="f14" style="line-height:1.6">${pron(h)}越信任你，大事件的後果提示就說得越清楚：信任 40 以上看得到大方向，70 以上看得到實際機率。信任越高，他越會在聊天、一起出去時跟你說心裡的事。</div>`); };
