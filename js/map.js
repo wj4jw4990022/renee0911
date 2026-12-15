@@ -880,11 +880,11 @@ function drawMap(now){
   const h = H(), W = 360, Hh = SH, view = curView(), hm = heroMap(h), sc = cv.width / 360;
   const dt = Math.min(.1, (now - (cam.t || now)) / 1000); cam.t = now; vilTick(dt, now); scnTick(dt, now); elxTick(now, dt); bubbleTick(now);
   const [tx, ty0, tzB] = camTarget(h, view, hm), tz = tzB * (CAMLOCK && !V.look ? UZ : 1), dW = CAMLOCK ? 0 : (typeof DOCKPX === 'number' && cv.clientWidth ? DOCKPX * 360 / cv.clientWidth : 0) / (tz || 1), ty = ty0 + dW / 2;   /* v19.54：跟著勇者時不讓開下面那塊，選項、最近一句浮出來鏡頭都不動 */   // v19.35：下面浮著最近一句和書籤，鏡頭往下挪半個，人留在看得到的地方
-  { const side = sceneOf(tx, hm === 'vil' || !!V.look)[2], big = (cam.tz && Math.abs(tzB - cam.tz) / cam.tz > .2) || (cam.ty != null && Math.abs(ty - cam.ty) > 40 && Math.abs(cam.y - ty) > 40); if (((cam.side && cam.side !== side) || big) && !(V.drag && V.drag.moved)) { cam.snap = 1; scnFade(); } cam.side = side; cam.tz = tzB; cam.ty = ty; }   // 鏡頭遠近一下子要變很多也算換場景   // v19.29：村子⇄野外換場景——畫面暗一下、鏡頭直接跳到新場景（原本慢慢拉，中間會拍到地圖外沒畫的地方）
+  { const side = sceneOf(tx, V.look && V.look.me ? V.look.b.x <= GX + 1.5 : hm === 'vil' || !!V.look)[2], big = (cam.tz && Math.abs(tzB - cam.tz) / cam.tz > .2) || (cam.ty != null && Math.abs(ty - cam.ty) > 40 && Math.abs(cam.y - ty) > 40); if (((cam.side && cam.side !== side) || big) && !(V.drag && V.drag.moved)) { cam.snap = 1; scnFade(); } cam.side = side; cam.tz = tzB; cam.ty = ty; }   // 鏡頭遠近一下子要變很多也算換場景   // v19.29：村子⇄野外換場景——畫面暗一下、鏡頭直接跳到新場景（原本慢慢拉，中間會拍到地圖外沒畫的地方）
   const k = cam.snap ? 1 : 1 - Math.exp(-dt * 3.5); cam.snap = 0;
   cam.z += (tz - cam.z) * k; cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
   if (V.drag && V.drag.moved) cam.x = V.pan;
-  const MW = WW, MY0 = cam.x < VW + 60 ? VTOP : 0, MH = cam.x < VW + 60 ? VH : RY1 + 3 * DH + 30, hw = 180 / cam.z, hh0 = SH / 2 / cam.z; const SCN_ = sceneOf(tx, hm === 'vil' || !!V.look); if (!CAMLOCK) cam.x = clamp(cam.x, hw, MW - hw); else cam.x = SCN_[1] - SCN_[0] >= hw * 2 ? clamp(cam.x, SCN_[0] + hw, SCN_[1] - hw) : (SCN_[0] + SCN_[1]) / 2;   /* v19.63：鏡頭停在場景邊上 */ const dWz = (typeof DOCKPX === 'number' && cv.clientWidth ? DOCKPX * 360 / cv.clientWidth : 0) / cam.z; if (!CAMLOCK) cam.y = hh0 * 2 >= MH - MY0 + dWz ? (MH + MY0 + dWz) / 2 : clamp(cam.y, MY0 + hh0, MH - hh0 + dWz);
+  const MW = WW, MY0 = cam.x < VW + 60 ? VTOP : 0, MH = cam.x < VW + 60 ? VH : RY1 + 3 * DH + 30, hw = 180 / cam.z, hh0 = SH / 2 / cam.z; const SCN_ = sceneOf(tx, V.look && V.look.me ? V.look.b.x <= GX + 1.5 : hm === 'vil' || !!V.look); if (!CAMLOCK) cam.x = clamp(cam.x, hw, MW - hw); else cam.x = SCN_[1] - SCN_[0] >= hw * 2 ? clamp(cam.x, SCN_[0] + hw, SCN_[1] - hw) : (SCN_[0] + SCN_[1]) / 2;   /* v19.63：鏡頭停在場景邊上 */ const dWz = (typeof DOCKPX === 'number' && cv.clientWidth ? DOCKPX * 360 / cv.clientWidth : 0) / cam.z; if (!CAMLOCK) cam.y = hh0 * 2 >= MH - MY0 + dWz ? (MH + MY0 + dWz) / 2 : clamp(cam.y, MY0 + hh0, MH - hh0 + dWz);
   if (typeof DEV !== 'undefined' && DEV) { cam.x = DEV.x; cam.y = DEV.y; cam.z = DEV.z; }   // v19.77 開發者試用：鏡頭聽開發者的（拖曳、放大縮小），不跟著勇者
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#12161f'; ctx.fillRect(0, 0, cv.width, cv.height);
   const shk = !V.look && SCN && !SCN.off && SCN.fx && SCN.fx.charge && now - SCN.fx.t > 1450 && now - SCN.fx.t < 1750 ? (Math.floor(now / 40) % 2 ? 1.5 : -1.5) : 0;   // v17.45：魔王反擊，畫面晃一下
@@ -2409,7 +2409,7 @@ function drawWorldMini(now){
 // 鏡頭：整條路高度剛好塞滿畫面，左右跟著勇者（或玩家滑到的地方）
 var CAMLOCK = false;   // v19.54：鏡頭鎖在勇者身上（他的腳固定在螢幕正中間的高度）
 function worldCam(h, hm, now){
-  { const b = typeof vlkOn === 'function' ? vlkOn(h) : null; if (b) { CAMLOCK = true; V.cx = null; return [b.x + b.w / 2, V_WALK + VOFF[b.t], Math.max(360 / 160, SH / (VH - VTOP))]; } }   // v21.60：看村子別的地方（js/vlook.js）
+  { const b = typeof vlkOn === 'function' ? vlkOn(h) : null; if (b) { CAMLOCK = true; V.cx = null; if (V.look.me && b.x > GX + 1.5) return [b.x + b.w / 2, 137, Math.max(360 / 160, SH / (VH + 3 * DH + 40))];   /* v21.96：鏡頭跟著跑業務的你，你在野外 */ return [b.x + b.w / 2, V_WALK + VOFF[b.t], Math.max(360 / 160, SH / (VH - VTOP))]; } }   // v21.60：看村子別的地方（js/vlook.js）
   const z = SH / VH, panning = V.pan != null && ((V.drag && V.drag.moved) || now - V.panT < 3500); if (!panning) V.pan = null;
   const gone = ['dead', 'retired', 'left'].includes(h.act) || (heroHidden(h) && !(typeof postIn === 'function' && postIn(h)));   // v21.91：進據點過夜時鏡頭留在小屋門口（原本跳回村子的事務所，暗下來前閃一下村子）
   const vp = hm === 'vil' ? villagePos(h) : null; let x = panning ? V.pan : hm === 'vil' ? vp[0] : gone ? VD.office : h.x;
@@ -2428,7 +2428,7 @@ function mtFix(mt){ const fix = o => { if (!o || !ZONES[o.z]) return; const R = 
 // 勇者照固定速度一步一步走，不再瞬移；路上的時間算進任務。交通工具由勇者依個性和錢包自己選。
 const UPH = { walk:160, horse:400, coach:700 };   // 每小時走幾個世界單位（草原入口走路約 1 小時）
 const MODE_N = { walk:'走路', horse:'騎馬', coach:'坐驛馬車', tele:'用傳送陣' };
-const COACH_FARE = 20, TELE_FEE = 150, HORSE_PRICE = 600, HORSE_FEED = 15;
+const COACH_FARE = 20, TELE_FEE = 150, HORSE_PRICE = 5000, HORSE_FEED = 100;   // v21.96（開發者 12/15 選丙、「調成一樣」）：勇者的馬跟你的馬同價（原本 600、15）
 const COACH_A = () => GX, COACH_B = () => CAPCOACH();   // 驛馬車：村口 ↔ 王都驛站
 const teleOpen = () => stageOf() >= 3;   // 事務所到「王國」階段才有傳送陣
 // 勇者自己挑交通工具
@@ -2549,7 +2549,7 @@ function travelMonthly(h){
   h.trM = 0;
   if (h.horse && h.horse.by === 'you') return;   // v17.102：你送的馬，飼料由事務所付（life.js horseMonthly）
   if (h.horse) { if (h.wallet >= HORSE_FEED) { h.wallet -= HORSE_FEED; trPay(h, HORSE_FEED); } else { h.horse = null; ev('warn', '賣馬', `${h.name}養不起馬，只好把馬賣了`); if (!offline) say('……馬賣掉了，以後又要走路了'); } return; }
-  const want = h.goal === 'etf' ? h.wallet >= 2600 : h.goal === 'health' ? h.wallet >= 1800 : h.wallet >= 900 + (hx(h, 'H') < .3 ? 600 : 0);
+  const want = h.wallet >= HORSE_PRICE + (h.goal === 'etf' ? 2000 : h.goal === 'health' ? 1200 : 300 + (hx(h, 'H') < .3 ? 600 : 0));   // v21.96：馬變 5000 金，改成「買完還剩多少」才買（原本 900～2600 是照 600 金的馬定的）
   if (want && chance(.25)) { h.wallet -= HORSE_PRICE; trPay(h, HORSE_PRICE); h.horse = typeof newHorse === 'function' ? newHorse('self') : { since:S.day, name:'栗子' }; /* v18.19：自己買的馬也有名字（原本賽馬顯示 undefined） */ ev('good', '買馬', `${h.name}用自己的錢買了一匹馬（${HORSE_PRICE} 金），以後出門快多了`); if (!offline) say(pickS(['我買馬了！以後通勤快好多', '存了好久，終於有自己的馬了'])); }
 }
 function trLine(){ const h = H(); if (!h || !(h.trSpent > 0)) return ''; return `<div class="k" style="font-size:12px;margin-top:6px">${h.name}自己付的交通費（車資、養馬）：這個月 ${fmt(h.trM || 0)} 金，累計 ${fmt(h.trSpent)} 金${h.horse ? ' · 有一匹馬' : ''}</div>`; }

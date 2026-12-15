@@ -2,14 +2,15 @@
 'use strict';
 // ---------- 藥水小中大（D3）：血量、體力、魔力 × 小中大；小級商店買，小、中、大級都能用草藥 3 個＋工錢請診所做（v21.43 起小級也行）；事務所的藥水櫃，給阿雷帶 ----------
 const PT = [['h', '血量', 'pots', 'potM', 'potL'], ['s', '體力', 'staPots', 'staM', 'staL'], ['m', '魔力', 'mpPots', 'mpM', 'mpL']], PSZ = ['小', '中', '大'];
-const PV = { h:[.4, .7, 1], s:[30, 50, 80], m:[.5, .75, 1] }, PSHOP = { h:20, s:20, m:25 }, PFEE = [5, 20, 60];   // v21.43（開發者 12/11 選甲）：小藥水也能用草藥做（工錢 5，暫定），離線種田的收成一開始就有用
+const PV = { h:[50, 150, 400], s:[30, 50, 80], m:[15, 40, 100] },   // v21.96（開發者 12/15 選乙「血量與魔力補的數量不要用幾成，改成數字」）：血、魔力改成固定數字（原本回 4／7／10 成、5／7.5／10 成）
+  PSHOP = { h:20, s:20, m:25 }, PFEE = [5, 20, 60];   // v21.43（開發者 12/11 選甲）：小藥水也能用草藥做（工錢 5，暫定），離線種田的收成一開始就有用
 const potKey = (k, i) => 'pot_' + k + i, potName = (k, i) => `${PT.find(p => p[0] === k)[1]}藥水（${PSZ[i]}）`;
 const potOpen = i => i === 0 || (S && S.hero && S.hero.zonesSeen && (i === 1 ? S.hero.zonesSeen[2] : S.hero.zonesSeen[4]));   // 中＝荒地去過、大＝海岸去過
 const carry = (h, k, i) => h[PT.find(p => p[0] === k)[2 + i]] || 0;
 const potBox = () => (S.potBox = S.potBox || {});
 const potTot = h => (h.pots || 0) + (h.potM || 0) + (h.potL || 0);
 // 喝血量藥水：先喝最小夠用的
-function drinkHp(h){ if (!potTot(h)) return false; const need = 1 - h.hp, i = need > .85 && h.potL ? 2 : need > .55 && h.potM ? 1 : h.pots ? 0 : h.potM ? 1 : 2; const f = PT[0][2 + i]; h[f]--; h.hp = Math.min(1, h.hp + PV.h[i]); return true; }
+function drinkHp(h){ if (!potTot(h)) return false; const M = maxHp(h), need = (1 - h.hp) * M, i = need >= PV.h[2] * .8 && h.potL ? 2 : need >= PV.h[1] * .8 && h.potM ? 1 : h.pots ? 0 : h.potM ? 1 : 2; const f = PT[0][2 + i]; h[f]--; h.hp = Math.min(1, h.hp + PV.h[i] / Math.max(1, M)); return true; }   // v21.96：少的血夠多才喝大瓶，不浪費
 function potSync(h, after){ let used = potTot(h) - after; for (const f of ['pots', 'potM', 'potL']) { const u = Math.min(used, h[f] || 0); h[f] = (h[f] || 0) - u; used -= u; } }
 function potGive(k, i){ const h = H(), f = PT.find(p => p[0] === k)[2 + i], bk = potKey(k, i); if (!(potBox()[bk] > 0) || potAll(h, k) >= POT_MAX) return; potBox()[bk]--; h[f] = (h[f] || 0) + 1; toast(`給${h.name} 1 瓶${potName(k, i)}`); renderAll(); }
 const HERBS = i => Object.keys(S.mat || {}).filter(k => /^g\d_1$/.test(k) && S.mat[k] > 0 && (i < 2 || +k[1] >= 4));
@@ -32,7 +33,7 @@ function potMake(){ if (!potOpen(PBREW)) PBREW = 0; const i = PBREW, n = herbN(i
   B.querySelectorAll('[data-pm]').forEach(b => b.onclick = () => { potBrew(b.dataset.pm, PBREW); potMake(); }); }
 function potCard(k, i){ const h = H(), n = potBox()[potKey(k, i)] || 0;
   openPop(`${potSizes(i, 'data-pz')}<div class="mcd pcd"><span class="pb ns mci">${matImgTag(potKey(k, i), 64)}</span><div><b class="f16">櫃子裡 ${n} 瓶</b><div class="f14 mu">${esc(h.name)}身上 ${carry(h, k, i)} 瓶</div></div></div>
-    <div class="pb ns ofc mtb pctb"><div><span>效果</span><b>${k === 's' ? `體力 +${PV.s[i]}` : `回${PV[k][i] >= 1 ? '滿' : Math.round(PV[k][i] * 10) + ' 成'}${k === 'h' ? '血量' : '魔力'}`}</b></div><div><span>怎麼來</span><b>${i ? `草藥 3 個＋工錢 ${Math.round(PFEE[i] * potDisc())} 金，請診所做` : `商店買，或草藥 3 個＋工錢 ${Math.round(PFEE[0] * potDisc())} 金請診所做`}</b></div><div><span>商店</span><b>${i ? '買不到（只能請診所做）' : `${shopPotP(k)} 金一瓶`}</b></div><div><span>${esc(h.name)}怎麼喝</span><b>${k === 'h' ? '先喝最小夠用的' : k === 's' ? '體力快沒了才喝' : '要放技能沒魔力時喝'}</b></div></div>
+    <div class="pb ns ofc mtb pctb"><div><span>效果</span><b>${k === 's' ? `體力 +${PV.s[i]}` : `${k === 'h' ? '血量' : '魔力'} +${PV[k][i]}`}</b></div><div><span>怎麼來</span><b>${i ? `草藥 3 個＋工錢 ${Math.round(PFEE[i] * potDisc())} 金，請診所做` : `商店買，或草藥 3 個＋工錢 ${Math.round(PFEE[0] * potDisc())} 金請診所做`}</b></div><div><span>商店</span><b>${i ? '買不到（只能請診所做）' : `${shopPotP(k)} 金一瓶`}</b></div><div><span>${esc(h.name)}怎麼喝</span><b>${k === 'h' ? '先喝最小夠用的' : k === 's' ? '體力快沒了才喝' : '要放技能沒魔力時喝'}</b></div></div>
     <div class="mcb"><button class="pb ns au" id="pcG" ${n && potAll(h, k) < POT_MAX ? '' : 'disabled'}>${potAll(h, k) >= POT_MAX ? '他帶滿了' : `現在給${esc(h.name)} 1 瓶`}</button><button class="pb ns" id="pcN">先不要</button></div>`, potName(k, i), '照顧', true);
   $('popOk').style.display = 'none'; $('mBox').querySelectorAll('[data-pz]').forEach(b => b.onclick = () => potCard(k, +b.dataset.pz)); $('pcN').onclick = closeMission; $('pcG').onclick = () => { potGive(k, i); potCard(k, i); }; }
 function potBtn(c){ const [a, k, i] = c.split('_'); if (a === 'c') { potCard(k, +i); return; } if (a === 'g') { potGive(k, +i); return; } if (a === 'mk') { potMake(); return; } renderAll(); }

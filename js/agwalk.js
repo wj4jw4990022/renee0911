@@ -1,0 +1,106 @@
+// 勇者經紀人 · agwalk.js：v21.96 你跑業務真的走過去（開發者 12/15「玩家出去談案子的時候，就真的在地圖上面走路，來回的時間依照走路來算，能力值加上速度」→ 12:24 依建議）
+//   規格樹 業-路、經-速：
+//   ①路上的時間照真的走路算，談的時間不動；②走路基礎速度跟勇者一樣，「速度」2 級時一樣快、每升一級快一成；
+//   ③村子裡用走的；商會、貴族在村口搭馬車到王都（付錢一下就到）再走去；據點可走路、騎馬、加錢搭馬車；
+//   ④你可以自己買馬（5000 金、每月飼料 100 金，勇者的馬同價），騎馬是走路的 2.5 倍；⑤地圖上看得到你走，點左上你那格鏡頭跟過去
+'use strict';
+// ---------- 第四種能力：速度（經-速） ----------
+AGN.spd = '速度'; AG_CLASS.spd = '驛站的信差教抄近路';
+const AG_K4 = ['kou', 'ren', 'yan', 'spd'];
+{ const a0 = agS; agS = function(){ const A = a0(); if (!A.spd) A.spd = [2, 0]; return A; }; }   // 舊存檔沒有速度：從 2 級開始
+const agSpdMul = () => 1 + (agLv('spd') - 2) * .1;   // 2 級＝跟勇者走路一樣快；1 級慢一成
+// ---------- 怎麼去（走路／騎馬／搭馬車） ----------
+const AGW_N = { walk:'走路', horse:'騎馬', coach:'搭馬車' };
+const AGW_VIL = 700;   // 村子裡每小時走多遠：村子畫得比野外寬，勇者在村子裡也是走得快、時鐘放慢補回來（map.js vilTick），換算約野外的 4.4 倍
+const agHorse = () => !!(S && S.agHorse);
+const AGW_FAR = { mer:'cap', noble:'cap', out:'out' };
+function agModes(k){ const f = AGW_FAR[k], m = f === 'cap' ? ['coach'] : f === 'out' ? ['walk', 'coach'] : ['walk']; if (agHorse()) m.splice(f === 'cap' ? 1 : 1, 0, 'horse'); return m; }
+function agModeOf(k){ const L = agModes(k); if (BZSEL && BZSEL.k === k && L.includes(BZSEL.m)) return BZSEL.m; return L.includes('horse') && k === 'out' ? 'horse' : L[0]; }
+// 目的地：村子裡的門口（大街）或野外的位置
+function agDestX(k){ if (k === 'guild') return VD.guild; if (k === 'vil') return VD.stage; if (k === 'under') return VD.tavern;
+  if (k === 'mer') return CAP.x0 + 120; if (k === 'noble') return CAP.x0 + 400; return ZONES[1].rect0[0] + 30; }   // 商會在王都大街、貴族在城堡那頭；據點在森林入口
+// 單程的每一段：{ w:'vil'|'wild'|'coach', x0, x1, hr }
+function agRoute(k, m){ const sp = agSpdMul(), rd = m === 'horse' ? UPH.horse / UPH.walk : 1, L = [], dx = agDestX(k), off = VD.office;
+  const walk = (w, x0, x1) => L.push({ w, x0, x1, hr:Math.abs(x1 - x0) / ((w === 'vil' ? AGW_VIL : UPH.walk) * sp * rd) });
+  if (!AGW_FAR[k]) { walk('vil', off, dx); return L; }
+  walk('vil', off, GX);
+  if (m === 'coach') { const cx = AGW_FAR[k] === 'cap' ? CAPCOACH() : dx; L.push({ w:'coach', x0:GX, x1:cx, hr:.25 }); if (cx !== dx) walk('wild', cx, dx); return L; }   // 等車 15 分鐘，坐上去一下就到（跟勇者的驛馬車一樣）
+  walk('wild', GX + 20, dx); return L; }
+const agGoHr = (k, m) => agRoute(k, m).reduce((a, s) => a + s.hr, 0);
+const agTalkD = (k, a) => BIZ[k].t[a === 'talk' ? 0 : a === 'wine' ? 1 : 2];
+// 時間：談的時間照舊＋來回路上
+{ const d0 = bzDays; bzDays = function(k, a){ if (bzHost(k, a)) return 0; return agTalkD(k, a) + agGoHr(k, agModeOf(k)) * 2 / 24; }; }
+// 錢：車費只有搭馬車才付
+{ const c0 = bzCost; bzCost = function(k, a, g){ const c = c0(k, a, g); if (bzHost(k, a)) return c; return c - BIZ[k].fare + (agModeOf(k) === 'coach' ? BIZ[k].fare : 0); }; }
+BIZ.out.fare = 120; BIZ.mer.fare = 200; BIZ.noble.fare = 200;   // 車費（開發者 12/15 選丙）
+BIZ.mer.at = '王都的商會'; BIZ.noble.at = '王都'; BIZ.out.at = '森林入口的據點';
+const hrTxt = h => h < .75 ? '不到 1 小時' : `約 ${Math.round(h * 2) / 2} 小時`;
+// 小卡上的時間：「走路約 2 小時＋談半週」
+function agTimeTxt(k, a){ if (bzHost(k, a)) return '不用出門'; const r = agGoHr(k, agModeOf(k)) * 2; return `${r < .75 ? '路上不到 1 小時' : `路上 ${Math.round(r * 2) / 2} 小時`}＋${dayTxt(agTalkD(k, a))}`; }
+// 小卡上「怎麼去」那一排
+// v21.96（開發者 12/15「先點要去哪，接下來顯示要用什麼方式去」）：點了找誰，小卡先只問怎麼去；選好才換到做什麼（上面一行寫怎麼去，點了回去改）
+const agModeBtns = k => { const cur = agModeOf(k); return `<div class="agmd">${agModes(k).map(m => `<button class="sml agmb${m === cur ? ' on' : ''}" data-bz="m_${m}"><b>${AGW_N[m]}</b><span>來回${hrTxt(agGoHr(k, m) * 2)}${m === 'coach' ? `<br>車費 ${BIZ[k].fare} 金` : ''}</span></button>`).join('')}</div>`; };
+function agModeRow(k){ const L = agModes(k), cur = agModeOf(k);
+  if (L.length < 2) return `<div class="f14 mu bzsec">${AGW_N[cur]}過去，來回${hrTxt(agGoHr(k, cur) * 2)}</div>`;
+  return `<button class="sml agmsel" data-bz="mback"><b>${AGW_N[cur]}去<small>來回${hrTxt(agGoHr(k, cur) * 2)}${cur === 'coach' ? `・車費 ${BIZ[k].fare} 金` : ''}</small></b><span>改 ›</span></button><div class="f14 mu bzsec">做什麼</div>`; }
+{ const w0 = bzWho; bzWho = function(){ const k = BZSEL.k; if (S.agOut || bzLock(k) || agModes(k).length < 2 || BZSEL.mOk) return w0();
+    openPop(`<div class="f14 mu bzsec">怎麼去</div>${agModeBtns(k)}`, `去找${BIZ[k].n}`, IC('任務', 2), true, 1); bzPopB(); }; }
+// 出門：記下怎麼走、什麼時候出發
+{ const g0 = bizGo; bizGo = function(k, a, g){ const m = agModeOf(k), was = S.agOut; g0(k, a, g); const o = S.agOut; if (!o || o === was || o.host || o.k === 'class') return;
+    o.m = m; o.st = o.back - o.d; o.go = agGoHr(k, m) / 24; }; }
+// 回來：照走的路給速度經驗（騎馬一半、坐車不算）
+{ const r0 = bizReturn; bizReturn = function(){ const o = S.agOut; if (o && o.go && o.m) { const L = agRoute(o.k, o.m), hr = L.filter(s => s.w !== 'coach').reduce((a, s) => a + s.hr, 0) * 2; agXp('spd', Math.round(hr * (o.m === 'horse' ? 3 : 6))); } V.look && V.look.me && (V.look = null); return r0(); }; }
+// ---------- 你現在在哪 ----------
+// 回傳 { w:'vil'|'wild'|'coach'|'in', x, left, a（淡入淡出）, mv, ride, back, i（第幾段） }
+function agPos(o){ o = o || (S && S.agOut); if (!o || !o.go || !o.m || o.k === 'class' || !BIZ[o.k]) return null;
+  const t = bzNow() - o.st, go = o.go, L = agRoute(o.k, o.m), tot = L.reduce((a, s) => a + s.hr, 0) / 24 || go;
+  if (t >= go && t <= o.d - go) return { w:'in', x:agDestX(o.k), q:clamp((t - go) / Math.max(.001, o.d - go * 2), 0, 1) };
+  const back = t > go, u = clamp(back ? (o.d - t) : t, 0, go) / go * tot * 24;   // 回程＝去程倒著走
+  let a = 0; for (let i = 0; i < L.length; i++) { const s = L[i]; if (u <= a + s.hr || i === L.length - 1) { const p = clamp((u - a) / Math.max(.001, s.hr), 0, 1), x = s.x0 + (s.x1 - s.x0) * p, dir = Math.sign(s.x1 - s.x0) * (back ? -1 : 1);
+      const pv = L[i - 1], nx = L[i + 1], ends = Math.min(!pv || pv.w === 'coach' ? Math.abs(x - s.x0) : 99, !nx || nx.w === 'coach' ? Math.abs(x - s.x1) : 99);   // 走出事務所、走進建築、上下馬車時淡入淡出（出村口換場景不用）
+      return { w:s.w, x, left:dir < 0, a:clamp(ends / 10, 0, 1), mv:true, ride:o.m === 'horse' && s.w !== 'coach', back, i, p, L }; } a += s.hr; }
+  return null; }
+// ---------- 地圖上畫你 ----------
+function agWalkDraw(now){ const P = agPos(); if (!P || offline) return;
+  if (V.look && V.look.me) V.look.b.x = (P.w === 'in' ? agDestX(S.agOut.k) : P.w === 'coach' ? (P.back ? GX : P.L[P.i].x1) : Math.round(P.x)) - 1;   // 鏡頭跟著你（進了建築、上了馬車就停在那裡）
+  if (P.w === 'in' || P.w === 'coach') return;
+  const y = P.w === 'vil' ? V_WALK : 141, x = Math.round(P.x), hw = 180 / cam.z; if (x < cam.x - hw - 30 || x > cam.x + hw + 30) return;
+  ctx.save(); ctx.globalAlpha = P.a;
+  if (!P.ride) { ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(x, y + 1, 7, 2.4, 0, 0, 7); ctx.fill(); }
+  if (P.ride && ART.ride) { const f = Math.floor(now / 90) % 4; drawRideSpr(ctx, 'horse_run_' + f, x, y + 1, P.left, RIDE_AX); drawSprite(ctx, bossP(), x, y - (10 - RIDE_LIFT[f]), false, now, { moving:false, left:P.left, noEmo:true }); drawRideSpr(ctx, 'horse_runF_' + f, x, y + 1, P.left); }
+  else drawSprite(ctx, bossP(), x, y, false, now, { moving:G_MUL > 0, left:P.left, noEmo:true });
+  AGW_TAG = cam.z > 1.4 ? [x, y + 9, P.a] : null;
+  ctx.restore(); }
+let AGW_TAG = null;
+{ const t0 = drawThings; drawThings = function(now, view){ AGW_TAG = null; t0(now, view); try { agWalkDraw(now); } catch (e) { if (!scnErr++) console.error(e); } }; }
+{ const f0 = drawVilFront; drawVilFront = function(now){ f0(now); if (AGW_TAG) { ctx.save(); ctx.globalAlpha = AGW_TAG[2]; nameTag(ctx, agName(), AGW_TAG[0], AGW_TAG[1], 'friend'); ctx.restore(); } }; }   // 名牌畫在池塘、路燈前面，不被擋住
+// 鏡頭跟著你：點左上你那格（你在路上時）；走進建築、上了馬車就停在那裡；回來了自動回勇者身上
+function agFollow(){ const P = agPos(); if (!P) return false; const x = P.w === 'in' ? agDestX(S.agOut.k) : P.w === 'coach' ? (P.back ? GX : P.L[P.i].x1) : P.x;
+  closeMission(); if (typeof MAPZ !== 'undefined') MAPZ = null; V.pan = null; V.drag = null; cam.snap = 1; if (typeof scnFade === 'function') scnFade();
+  V.look = { b:{ x:x - 1, w:2, t:0 }, hn:H().name, gen:S.gen, me:1 }; return true; }
+{ const tc = $('tcard'), c0 = tc.onclick; tc.onclick = e => { if (S && S.agOut && S.agOut.go && !(V.look && V.look.me) && agFollow()) return; return c0(e); }; }   // 第二次點才打開經紀人資料
+// 小窗格（左上那格）的分段：照真的走到哪一段
+{ const p0 = agPhase; agPhase = function(o){ const P = agPos(o); if (!P) return p0(o);
+    if (P.w === 'in') return { k:'in', q:P.q, far:!!AGW_FAR[o.k] };
+    const k = P.w === 'coach' ? 'coach' : 'street'; return { k:P.back ? k + '_b' : k, q:P.back ? 1 - P.p : P.p, far:!!AGW_FAR[o.k] }; };
+  const t0 = agPhaseTxt; agPhaseTxt = function(o){ const P = agPos(o); if (!P) return t0(o); const B = BIZ[o.k], dn = o.k === 'out' ? '據點' : B.n, by = o.m === 'horse' ? '騎馬' : '走';
+    if (P.w === 'in') return o.a === 'help' ? '在幫忙' : '坐下來談';
+    if (P.w === 'coach') return P.back ? '搭馬車回村子' : `搭馬車去${AGW_FAR[o.k] === 'cap' ? '王都' : dn}`;
+    if (P.back) return P.w === 'wild' && P.i > 0 ? `${by}回馬車那裡` : P.w === 'wild' ? `${by}回村子` : `${by}回事務所`;
+    if (P.w === 'vil' && AGW_FAR[o.k]) return o.m === 'coach' ? '走去村口搭馬車' : `${by}出村子`;
+    return `${by}去${dn}`; }; }
+{ const d0 = agDest; agDest = o => o.k === 'class' && o.sk === 'spd' ? 'station' : d0(o); }
+// ---------- 你的馬 ----------
+const AG_HORSE_P = HORSE_PRICE, AG_HORSE_F = HORSE_FEED;   // 開發者 12/15 選丙（草原一件委託約 150 金，東西不能太便宜）
+function agHorseBuy(){ if (agHorse()) return; if (S.gold < AG_HORSE_P) { toast('錢不夠'); return; } S.gold -= AG_HORSE_P; finAdd('other', -AG_HORSE_P); S.agHorse = { d:S.day };
+  ev('good', '你的馬', `你在馬廄買了一匹馬（${AG_HORSE_P} 金），之後跑業務可以騎馬去`); renderAll(); }
+{ const b0 = bizTick; bizTick = function(){ if (S && H() && S.agHorse && S.bzDay !== S.day && S.agHorse.d !== S.day) { S.gold -= AG_HORSE_F; finAdd('other', -AG_HORSE_F); } return b0(); }; }   // 每月飼料（跟 bizTick 每月那段同一個時間點）
+{ const b0 = bizBtn; bizBtn = function(v){ const p = v.split('_');
+    if (p[0] === 'm') { BZSEL.m = p[1]; BZSEL.mOk = 1; bzWho(); return; }
+    if (p[0] === 'mback') { BZSEL.mOk = 0; bzWho(); return; }
+    if (p[0] === 'k') BZSEL.mOk = 0;   // 每次點找誰，都先問怎麼去
+    if (p[0] === 'horse') { agHorseBuy(); renderSheet && renderSheet(); return; }
+    return b0(v); }; }
+// 經紀人資料：速度下面一張「你的馬」
+function agHorseCard(){ const m = agHorse();
+  return `<div class="pb ns ofc agc ag2 aghs"><div class="f14 mu">你的馬</div><div class="agr"><span class="f14">${m ? `有一匹，跑業務可以騎（走路的 2.5 倍快）・每月飼料 ${AG_HORSE_F} 金` : `還沒有。騎馬是走路的 2.5 倍快，每月飼料 ${AG_HORSE_F} 金`}</span>${m ? '' : `<button class="pb ns" data-bz="horse_buy" ${S.gold < AG_HORSE_P ? 'disabled' : ''}>買一匹 ${fmt(AG_HORSE_P)} 金</button>`}</div></div>`; }

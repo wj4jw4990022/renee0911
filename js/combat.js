@@ -459,7 +459,7 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
   const pay = t => { const c = SKCOST[t] || 0; if (mp < c) return false; mp -= c; F[t] = 1; return true; }, tu = (N, t) => Math.random() < skP(N, t) && pay(t);
   for (let n = 0; T < rounds && cur; n++, T += used / aspNow) { used = 1;   // v18.14：攻速快的人同樣時間出手比較多次
     const cd = N => n % (2 * N) === 2 * N - 1, cd3 = cd(3); for (const k in F) delete F[k]; mp = Math.min(MPX, mp + MPX * MP_AWAKE * (STEP / DAY_SEC * 24) / aspNow);   // v18.44：醒著每小時回 3%
-    if (mpc && mpots > 0 && mp < mpc) { mpots--; mp = Math.min(MPX, mp + MPX * MP_POT_V); }
+    if (mpc && mpots > 0 && mp < mpc) { mpots--; mp = Math.min(MPX, mp + MP_POT_V); }   // v21.96：小瓶魔力 +15
     aspNow = 1 + Math.min(90, s.aspd + (st.spd ? 50 : 0)) / 100; macc += 1 / aspNow; const atkTurn = macc >= 2 - 1e-9; if (atkTurn) macc -= 2; const aN = an; if (atkTurn) an++;   // 怪物照時間出手
     if (br === 'knight' && !(st.blk > 0) && tu(5, '鐵壁')) st.blk = 4; if (br === 'knight' && !(st.rv > 0) && tu(5, '逆守之刃')) st.rv = 3; if (br === 'assassin' && !(st.spd > 0) && tu(5, '影分身')) st.spd = 4; if (br === 'rogue' && !(st.eva > 0) && tu(5, '煙霧彈')) st.eva = 4;
     if (br === 'lancer' && L30 && !(st.nc > 0) && tu(5, '龍之咆哮')) st.nc = 4; if (br === 'ice' && tu(4, L45 ? '暴風雪' : '冰凍')) st.nc = Math.max(st.nc, L45 ? 4 : 2);
@@ -513,7 +513,7 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
     if (br === 'priest' && hp < .5 && st.heal) { st.heal--; hp = Math.min(1, hp + .25); }
     if (inj) break;
     if (hp <= 0) { if (br === 'knight' && L45 && st.guard) { st.guard = 0; st.imm = 3; st.sv = 1; hp = .01; if (FS_DRY) FS_DRY.g = 1; else h.grdMo = S.day; } else if (br === 'priest' && L45 && st.rev) { st.rev = 0; hp = .3; if (FS_DRY) FS_DRY.r = 1; else h.revMo = S.day; } else { nd = 1; break; } }
-    if (hp < rtl + .1 && pots) { pots--; hp = Math.min(1, hp + .4); }   // v19.0：撤退線再多一成時喝
+    if (hp < rtl + .1 && pots) { pots--; hp = Math.min(1, hp + (typeof PV !== 'undefined' ? PV.h[0] : 50) / Math.max(1, maxHp(h))); }   // v21.96：小瓶血 +50（固定數字）   // v19.0：撤退線再多一成時喝
     if (hp < rtl && !(st.imm > 0)) { rt = 1; inj = injByHp(hp); if (st.sv && inj === 'heavy') inj = 'light'; break; }   // v18.37：撤退時看剩多少血決定輕傷、重傷；v21.49：免傷還在先不撤
   }
   return { cleared:!cur && !nd && !rt, hp:Math.max(0, hp), light:inj === 'light', heavy:inj === 'heavy', nd, rt, pots, left:cur ? mhp / cur.hp : 0, kills, gold, mp, mpots };

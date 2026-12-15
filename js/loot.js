@@ -82,10 +82,10 @@ const MPC = { warrior:.8, archer:1, thief:1, mage:1.6 };
 const maxMp = h => Math.round((20 + h.lv * 2) * (MPC[h.cls] || 1) + (hStats(h).mpx || 0));
 // v18.44（12/1 19:30～19:50 開發者「有魔力就盡量用技能」「睡覺不補滿血量也是，跟體力一樣依照時間慢慢回」「魔力、血量、體力藥水放商店，勇者跟玩家都可以買；血量最便宜、再來體力、再來魔力」→「開工」）
 const MP_SLEEP = .10, MP_AWAKE = .03, HP_SLEEP = .08, HP_REST = .04, HP_AWAKE = .01;   // 每遊戲小時回最大值的幾成
-const STA_POT_PRICE = 20, MP_POT_PRICE = 25, STA_POT_V = 30, MP_POT_V = .5, staPotP = () => Math.round(STA_POT_PRICE * potDisc()), mpPotP = () => Math.round(MP_POT_PRICE * potDisc());   // v18.55：診所折扣三種都算   // 體力藥水 +30、魔力藥水回 5 成；血量藥水沿用 POT_PRICE（v21.82 起三種都跟商店價一樣 20／20／25，開發者 12/13）、回 4 成；身上各最多 POT_MAX 瓶
+const STA_POT_PRICE = 20, MP_POT_PRICE = 25, STA_POT_V = 30, MP_POT_V = 15, staPotP = () => Math.round(STA_POT_PRICE * potDisc()), mpPotP = () => Math.round(MP_POT_PRICE * potDisc());   // v18.55：診所折扣三種都算   // 體力藥水 +30、魔力藥水回 5 成；血量藥水沿用 POT_PRICE（v21.82 起三種都跟商店價一樣 20／20／25，開發者 12/13）、回 4 成；身上各最多 POT_MAX 瓶
 const skMinCost = h => { const L = [...(SKILL[h.cls] || []), ...(h.br && SKILL[h.br] ? SKILL[h.br] : [])].map(x => SKCOST[x[0]]).filter(v => v > 0); return L.length ? Math.min(...L) : 0; };
 // 打怪中：魔力不夠放技能就喝魔力藥水；體力少於 20 喝體力藥水（回傳 true＝這次喝了，畫面跳字用）
-function mpDrink(h, MX){ const c = skMinCost(h), f = ['mpPots', 'mpM', 'mpL'].findIndex(k => (h[k] || 0) > 0); if (!c || f < 0 || (h.mpv ?? MX) >= c) return false; h[['mpPots', 'mpM', 'mpL'][f]]--; h.mpv = Math.min(MX, (h.mpv || 0) + MX * [.5, .75, 1][f]); return true; }   // v19.7：小中大
+function mpDrink(h, MX){ const c = skMinCost(h), f = ['mpPots', 'mpM', 'mpL'].findIndex(k => (h[k] || 0) > 0); if (!c || f < 0 || (h.mpv ?? MX) >= c) return false; h[['mpPots', 'mpM', 'mpL'][f]]--; h.mpv = Math.min(MX, (h.mpv || 0) + PV.m[f]); return true; }   // v21.96：固定數字（ware.js PV）   // v19.7：小中大
 function staDrink(h){ const f = ['staPots', 'staM', 'staL'].findIndex(k => (h[k] || 0) > 0); if (f < 0 || h.sta >= 20) return false; h[['staPots', 'staM', 'staL'][f]]--; adj('sta', [30, 50, 80][f]); return true; }
 // 每一格：血量、魔力照時間慢慢回（main.js simulate；離線補跑也一樣）
 function hpMpTick(h, hr, dt){
