@@ -47,8 +47,8 @@ const agNextBtn = k => `<button class="smb" data-bz="next">下一步：怎麼去
     const tot = bzCost(k, a, BZSEL.g), r = agGoHr(k, agModeOf(k)) * 2;
     openPop(`<div class="f14 mu bzsec">怎麼去</div>${agModeBtns(k)}
       <div class="f14 mu bznt">${BIZ_ACT[a]}${BZSEL.g ? '（多帶一份禮）' : ''}：${r < .75 ? '路上不到 1 小時' : `路上 ${Math.round(r * 2) / 2} 小時`}＋談 ${dayTxt(agTalkD(k, a))}</div>
-      <button class="smb" data-bz="go" ${S.gold < tot ? 'disabled' : ''}>${S.gold < tot ? `錢不夠，要 ${gIC(fmt(tot))}` : `出發${tot ? ` ${gIC(fmt(tot))}` : ''}`}</button>
-      <button class="sml" data-bz="mback"><b>‹ 回上一步</b></button>`, `去找${BIZ[k].n}`, IC('任務', 2), true, 1); bzPopB(); }; }
+      <button class="sml" data-bz="mback"><b>‹ 回上一步</b></button>
+      <button class="smb" data-bz="go" ${S.gold < tot ? 'disabled' : ''}>${S.gold < tot ? `錢不夠，要 ${gIC(fmt(tot))}` : `出發${tot ? ` ${gIC(fmt(tot))}` : ''}`}</button>`, `去找${BIZ[k].n}`, IC('任務', 2), true, 1); bzPopB(); }; }
 // 出門：記下怎麼走、什麼時候出發
 { const g0 = bizGo; bizGo = function(k, a, g){ const m = agModeOf(k), was = S.agOut; g0(k, a, g); const o = S.agOut; if (!o || o === was || o.host || o.k === 'class') return;
     o.m = m; o.st = o.back - o.d; o.go = agGoHr(k, m) / 24; }; }
