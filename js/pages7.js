@@ -83,8 +83,8 @@ function albPop(h, i){ const L = albList(h), p = L[i]; if (!p) return; const d =
 // ---------- 案子 → 委託：難度簡單綠、普通金、困難紅；強敵委託金框 ----------
 // v20.07（定案草圖 04-01 甲）：委託小卡左上的圖：名字裡有那區的怪就畫那隻怪，沒有就用任務圖示
 function qIcon(o, ag){ try { if (!ag && o.z >= 0 && typeof monPic === 'function' && MON_NAMES[o.z]) { const j = MON_NAMES[o.z].findIndex(m => (o.n || '').includes(m)); if (j >= 0) return monPic(o.z, j, /精英/.test(o.n || ''), 32); } } catch (e) {} return IC(ag ? '事務所' : '任務', 2); }
-// v22.14（開發者 12/15「委託改的跟談案子一樣，多張小卡顯示」草圖甲＋「不用顯示你拿，顯示總金額」）：跟帶回來的案子同一個樣子：圖示＋名字一行，下面三格 難不難／要多久／報酬（總額）
-function q4Body(ic, n, sub, d, tt, timed, rw){ const f = (k, v, c = '') => `<div class="q4f"><small>${k}</small><b class="${c}">${v}</b></div>`, di = d ? Math.min(2, d.i) : -1;
+// v22.14（開發者 12/15「委託改的跟談案子一樣，多張小卡顯示」草圖甲＋「不用顯示你拿，顯示總金額」）：跟帶回來的案子同一個樣子：圖示＋名字一行，下面三格 難不難／要多久／報酬（總額）；（12/15「不用顯示難不難、要多久、報酬的小字」）格子上的小標題拿掉，只留內容
+function q4Body(ic, n, sub, d, tt, timed, rw){ const f = (k, v, c = '') => `<div class="q4f" aria-label="${k}"><b class="${c}">${v}</b></div>`, di = d ? Math.min(2, d.i) : -1;
   return `<div class="q4h"><span class="qsi">${ic}</span><div><b>${esc(n)}</b><small>${esc(sub)}</small></div><i class="q4a">›</i></div>
     <div class="q4s">${f('難不難', di < 0 ? '不用打' : ['簡單', '普通', '困難'][di], di < 0 ? 'q4n' : ['cg', '', 'cr'][di])}${f('要多久', tt, timed ? 'cr' : '')}${f('報酬', gIC(rw))}</div>`; }
 function questListView(h){ if (typeof tmSweep === 'function') tmSweep(); cellTagAll();

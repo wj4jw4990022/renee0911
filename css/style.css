@@ -2873,3 +2873,4 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .qs4 .q4f { padding:3px 1px; }
 #app .sb .qk.qs4.hard { background:#fff6c8; box-shadow:inset 0 0 0 3px #e8b020, 0 4px 0 #a8949a; }
 #app .sb .qk.qs4.qbz { outline:none; background:#fff7dc; box-shadow:inset 0 0 0 3px #e0a020, 0 4px 0 #a8949a; margin:2px 0 6px; }
+#app .sb .qs4 .q4f { justify-content:center; padding:5px 1px; }   /* v22.15：三格只留內容（開發者 12/15「不用顯示難不難、要多久、報酬的小字」） */
