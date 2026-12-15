@@ -2851,3 +2851,19 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 /* v22.14（開發者 12/15 截圖「不一致」）：「相關」那排每顆一樣高、圖示一樣高（原本只限寬，劍這種長圖示會撐高） */
 #app #sheet .shR button { height:30px; box-sizing:border-box; }
 #app #sheet .shR button img, #app #sheet .shR button img.ic { height:20px !important; width:auto !important; max-width:24px; object-fit:contain; image-rendering:pixelated; flex:none; }
+/* v22.14（開發者 12/15 草圖甲）：委託改成跟帶回來的案子一樣的小卡：圖示＋名字一行，下面三格 難不難／要多久／報酬 */
+#app .sb .qk.qs4 { position:relative; display:flex; flex-direction:column; gap:6px; padding:8px 10px; text-align:left; }
+#app .sb .qs4 .q4h { display:flex; align-items:center; gap:8px; }
+#app .sb .qs4 .q4h > div { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+#app .sb .qs4 .q4h b { font-weight:normal; font-size:16px; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#app .sb .qs4 .q4h small { font-size:12px; color:#8a5a3c; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#app .sb .qs4 .qsi { flex:none; display:flex; align-items:center; justify-content:center; width:36px; }
+#app .sb .qs4 .qsi img { height:30px !important; width:auto; }
+#app .sb .qs4 .q4a { font-style:normal; font-size:20px; color:#3f2631; flex:none; }
+#app .sb .qs4 .q4s { display:flex; gap:6px; }
+#app .sb .qs4 .q4f { flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; padding:3px 2px; background:#fff; border:3px solid #3f2631; border-radius:6px; }
+#app .sb .qs4 .q4f small { font-size:11px; color:#7a6650; }
+#app .sb .qs4 .q4f b { font-weight:normal; font-size:15px; line-height:1.25; white-space:nowrap; color:#3f2631; }
+#app .sb .qs4 .q4f b img { height:14px !important; width:auto; vertical-align:-2px; }
+#app .sb .qs4 .q4f b.cg { color:#2f7a3a; } #app .sb .qs4 .q4f b.cr { color:#c0392b; } #app .sb .qs4 .q4f b.q4n { color:#6b4e33; }
+#app .sb .qk.qs4.qbz { margin:2px 0 4px; }

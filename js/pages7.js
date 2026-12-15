@@ -83,25 +83,26 @@ function albPop(h, i){ const L = albList(h), p = L[i]; if (!p) return; const d =
 // ---------- 案子 → 委託：難度簡單綠、普通金、困難紅；強敵委託金框 ----------
 // v20.07（定案草圖 04-01 甲）：委託小卡左上的圖：名字裡有那區的怪就畫那隻怪，沒有就用任務圖示
 function qIcon(o, ag){ try { if (!ag && o.z >= 0 && typeof monPic === 'function' && MON_NAMES[o.z]) { const j = MON_NAMES[o.z].findIndex(m => (o.n || '').includes(m)); if (j >= 0) return monPic(o.z, j, /精英/.test(o.n || ''), 32); } } catch (e) {} return IC(ag ? '事務所' : '任務', 2); }
+// v22.14（開發者 12/15「委託改的跟談案子一樣，多張小卡顯示」草圖甲＋「不用顯示你拿，顯示總金額」）：跟帶回來的案子同一個樣子：圖示＋名字一行，下面三格 難不難／要多久／報酬（總額）
+function q4Body(ic, n, sub, d, tt, timed, rw){ const f = (k, v, c = '') => `<div class="q4f"><small>${k}</small><b class="${c}">${v}</b></div>`, di = d ? Math.min(2, d.i) : -1;
+  return `<div class="q4h"><span class="qsi">${ic}</span><div><b>${esc(n)}</b><small>${esc(sub)}</small></div><i class="q4a">›</i></div>
+    <div class="q4s">${f('難不難', di < 0 ? '不用打' : ['簡單', '普通', '困難'][di], di < 0 ? 'q4n' : ['cg', '', 'cr'][di])}${f('要多久', tt, timed ? 'cr' : '')}${f('報酬', gIC(rw))}</div>`; }
 function questListView(h){ if (typeof tmSweep === 'function') tmSweep(); cellTagAll();
   const all = QPZ ? S.offers.filter(o => o.post === QPZ).map(o => [o, false]) : [...S.offers.filter(o => !o.post).map(o => [o, false]), ...S.agTasks.map(o => [o, true])], want = (S.wantQ || []).map(x => x.o.id);
   const card = ([o, ag]) => { const d = o.D ? danger(ratio(h, o.D)) : null, tk = typeof tmKind === 'function' ? tmKind(o) : null, Z = o.z >= 0 ? ZONES[o.z] : null, hard = o.boss || o.boss2 || o.hard || (o.cell === 3 && /精英|強敵/.test(o.n));
     const src = ag ? ['事務所', 'qtg'] : o.post ? ['據點', 'qtp'] : hard ? ['強敵', 'qtr'] : ['公會', 'qtb'], rw = fmt(ag ? o.gold || 0 : o.reward || o.gold || 0);   // v19.27（K4-2a）：一張一行的長卡
     const loc = (ag ? '事務所・' : '') + (Z ? (o.cell != null ? CELL_N[o.z][o.cell] : Z.n) : '村子'), tt = typeof withPerson === 'function' && withPerson(o) ? '做到完' : tk === 'timed' ? `限時 ${Math.max(1, o.days || 1)} 月` : tk === 'open' ? '不限時' : `約 ${Math.max(1, o.days || 1)} 月`;
-    return `<button class="pb ns qk qs2 qs3${hard ? ' hard' : ''}" ${ag ? `data-ag="${o.id}"` : `data-o="${o.id}"`}>${want.includes(o.id) ? `<span class="qkw">${esc(h.name)}想接</span>` : ''}
-      <div class="qsh2"><span class="qsi">${qIcon(o, ag)}</span><div><b>${esc((o.n || '').replace(/^[^：]*：/, hard && !/^強敵/.test(o.n || '') ? '強敵：' : ''))}</b><small>${esc(loc)}</small></div></div>
-      <div class="qsf qsf2"><b class="qkw2 d${d ? d.i : 'n'}">${d ? ['打得贏', '有點風險', '很危險'][d.i] : '不用打'}</b><span class="qmy">・<b>${gIC(fmt(Math.round(ag ? o.gold || 0 : (o.reward || o.gold || 0) * (o.biz ? .7 : .5))))}</b></span>${tk === 'timed' ? `<b class="qkw2 d2 qtm">${tt}</b>` : ''}</div></button>`; };   // v21.10（開發者 12/9「委託頁的任務文字介紹太多了」，草圖 H 甲）：兩行就好，細節點開看；限時才多一個紅牌子   // v21.07（評語 12，草圖 B）：第一行先講安不安全、你拿多少，細節放第二行
+    return `<button class="pb ns qk qs4${hard ? ' hard' : ''}" ${ag ? `data-ag="${o.id}"` : `data-o="${o.id}"`}>${want.includes(o.id) ? `<span class="qkw">${esc(h.name)}想接</span>` : ''}${q4Body(qIcon(o, ag), (o.n || '').replace(/^[^：]*：/, hard && !/^強敵/.test(o.n || '') ? '強敵：' : ''), (ag ? '' : '公會板・') + loc, d, tt, tk === 'timed', rw)}</button>`; };   // v21.10（開發者 12/9「委託頁的任務文字介紹太多了」，草圖 H 甲）：兩行就好，細節點開看；限時才多一個紅牌子   // v21.07（評語 12，草圖 B）：第一行先講安不安全、你拿多少，細節放第二行
   if (QPZ && !S.offers.some(o => o.post === QPZ)) QPZ = 0;
   // v21.24（節-6，開發者 12/10「工作選單裡找不到跑業務帶回來的案子」，草圖 草圖_跑業務的案子放在可接的.png）：帶回來還沒決定的放最上面，金框＋誰給的、剩幾個月
   const bb = S.bizBack || [], bzCard = (e, i) => { const c = e.c, d = c.D ? danger(ratio(h, c.D)) : null, Z = c.z >= 0 ? ZONES[c.z] : null, loc = Z ? (c.cell != null ? CELL_N[c.z][c.cell] : Z.n) : '村子';
-    return `<button class="pb ns qk qs2 qs3 qbz" data-bz="case_${i}"><div class="qsh2"><span class="qsi">${qIcon(c, !!c.ag)}</span><div><b>${esc((c.n || '').replace(/^[^：]*：/, ''))}</b><small>${esc(loc)}</small></div></div>
-      <div class="qsf qsf2"><b class="qkw2 d${d ? d.i : 'n'}">${d ? ['打得贏', '有點風險', '很危險'][d.i] : '不用打'}</b><span class="qmy">・<b>${gIC(fmt(Math.round(c.ag ? c.gold || 0 : (c.reward || c.gold || 0) * cutOf('biz') / 100)))}</b></span></div><span class="qbzt">${esc(BIZ[e.k].n)}・剩 ${Math.max(0, e.until - S.day)} 個月決定</span></button>`; };
+    return `<button class="pb ns qk qs4 qbz" data-bz="case_${i}">${q4Body(qIcon(c, !!c.ag), (c.n || '').replace(/^[^：]*：/, ''), `${BIZ[e.k].n}給的・剩 ${Math.max(0, e.until - S.day)} 個月決定`, d, `約 ${Math.max(1, c.days || 1)} 月`, false, fmt(c.ag ? c.gold || 0 : c.reward || c.gold || 0))}</button>`; };
   const bzSec0 = !QPZ && bb.length ? `<div class="sec2 f16 qbzh">跑業務帶回來的・${bb.length} 件</div><div class="qkg qkg3">${bb.map(bzCard).join('')}</div>` : '';
   // v21.99（任務重排 編-4b 甲，開發者 12/15）：退休村民託付的事也當成一件委託列出來（不用打、不給錢、沒做不扣分；怎麼做照 bye.js 那套，點了告訴你去哪）
   const bt = !QPZ ? (S.byeT || []).filter(T => typeof byeTaskOn === 'function' ? byeTaskOn(T) : !T.ok) : [], byeCard = T => `<button class="pb ns qk qs2 qs3 qbz" data-bye="${esc(T.id + '|' + (T.rid || ''))}"><div class="qsh2"><span class="qsi">${IC('心願', 2)}</span><div><b>${esc(byeTaskN(T))}</b><small>${esc(byeTaskAt(T))}</small></div></div>
       <div class="qsf qsf2"><b class="qkw2 dn">不用打</b><span class="qmy">・${esc(T.n || '')}託付的</span></div></button>`;
   const bzSec = bzSec0 + (bt.length ? `<div class="sec2 f16 qbzh">答應別人的事・${bt.length} 件</div><div class="qkg qkg3">${bt.map(byeCard).join('')}</div>` : '') + (bzSec0 || bt.length ? '<div class="sec2 f16 qbzh">公會板</div>' : '');
-  const [pg, bar] = pager('qlist', all, 4);   /* v21.10（12/9 依建議）：一頁 4 張，下面的素材收購才看得到 */   // v21.02（開發者 12/9 選甲）：一張一行、一頁 5 張翻頁
+  const [pg, bar] = pager('qlist', all, 3);   /* v22.14（開發者 12/15 草圖甲）：小卡變高，一頁 3 張 */   /* v21.10（12/9 依建議）：一頁 4 張，下面的素材收購才看得到 */   // v21.02（開發者 12/9 選甲）：一張一行、一頁 5 張翻頁
   return `<div class="smz qpz"><button class="pb ns${QPZ ? '' : ' g'}" data-pz="0">公會</button>${[...Array(Math.min(6, topZ()) + 1).keys()].slice(1).map(z => { const on = S.offers.some(o => o.post === z); return `<button class="pb ns${QPZ === z ? ' g' : ''}" data-pz="${z}"${on ? '' : ' disabled'}>${OUTPOST_N[z]}</button>`; }).join('')}</div>
     ${bzSec}<div class="qkg qkg3">${pg.map(card).join('') || '<div class="pb ofc f14 mu" style="text-align:center">目前沒有委託</div>'}</div>${bar}${typeof matReqView === 'function' ? matReqView(h, 1) : ''}`; }
 let QPZ = 0;   // v19.16：委託頁看哪塊板（0＝公會）
