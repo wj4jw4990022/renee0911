@@ -31,7 +31,7 @@ const HID = [
       h => { S.mascot = '噗噗'; adj('mood', 10); adj('stress', -6); remember('mascot'); return '牠叫噗噗！牠住在事務所的水桶裡！……老闆，牠吃掉了你的筆，對不起。'; }] },
   { id:'oldsword', n:'鐵匠的舊劍', who:'smith', hint:'跟鐵匠熟一點，他去鬥技場自主練習時', can:h => nAff('smith') >= 30,
     clue:['我店裡最裡面那把劍，不賣。……問什麼問，回去練劍。', '老葛以前好像不只是鐵匠……你看他握鎚子的手。'],
-    cond:h => atLz(h, 'train') && nAff('smith') >= 35,
+    cond:h => atLz(h, 'train'),   // v22.08：交情門檻跟傳聞一樣（can 的 30），原本 35，中間聽得到傳聞卻怎麼樣都不會演
     text:h => `（${nName('smith') || '老葛'}站在鬥技場邊看了很久，最後走過來，手上拿著一把用布包著的劍。「你揮劍的角度，跟我年輕的時候一模一樣。……一樣爛。」）`,
     opts:['問他這把劍的故事', '請他教一招', '說「我不需要舊東西」'],
     res:[h => { affR('smith', 10); adj('trust', 4); try { dropGear(h, Math.min(6, bestSafeZone() + 1), 1, '老葛的舊劍', 'w'); } catch (e) {} logLife('收下鐵匠年輕時的劍'); return '老葛以前是勇者。這把劍陪他打到魔王城門口。……然後他膝蓋壞了。他說，這把劍還想往前走。'; },
@@ -111,7 +111,7 @@ const HID = [
       h => { if (h.partner) affAdd(h.partner, 15); else adj('trust', 8); adj('mood', 8); return h.partner ? '我把它送出去了。對方說這是收過最好的禮物。……我說這是天上掉下來的，不用錢。說完我就後悔了。' : '我把它放在你桌上了。……不要問為什麼。你就是最重要的。工作上的。'; }] },
   { id:'debt', n:'傭兵的債', who:'merc', hint:'跟傭兵有點交情，晚上去酒館的時候', can:h => nAff('merc') >= 25,
     clue:['……沒事。別問。（鐵牙今天特別安靜）', '最近有幾個生面孔在找鐵牙。看起來不像來雇他的。'],
-    cond:h => (atLz(h, 'drink') || atLz(h, 'arm')) && nAff('merc') >= 30,
+    cond:h => atLz(h, 'drink') || atLz(h, 'arm'),   // v22.08：交情門檻跟傳聞一樣（can 的 25），原本 30
     text:h => `（酒館門被踢開，三個大漢圍住${nName('merc') || '鐵牙'}：「欠的錢，今天還。」${nName('merc') || '鐵牙'}沒動，只是看了${h.name}一眼。）`,
     opts:['替他還錢', '一起把人打出去', '假裝沒看到'],
     res:[h => { const c = Math.round(200 + rkx() * 150); gold(-c); affR('merc', 20); logLife('替傭兵還了一筆債'); return `我付了 ${c} 金。鐵牙說他會還。……然後他說：「以後你出任務，我不收錢。」這比錢還貴。`; },
@@ -136,9 +136,13 @@ const HID = [
 ];
 // ---------- 傳聞：每個月挑一則，NPC 說話時順口提 ----------
 function hidS(){ S.hid = S.hid || {}; return S.hid; }
+// v22.08：講這則傳聞的人還在村子裡嗎（不在了就沒人講，不要挑它）
+function hidTeller(E){ return (S.npcs || []).some(n => n.alive && !n.gone && (E.who === 'v' ? n.role === 'villager' : n.role === E.who)); }
+const hidCan = (E, h) => { try { return E.can(h); } catch (e) { return false; } };
 function hidMonth(){ const D = hidS(), h = H(); if (S.hidRM === S.day) return; S.hidRM = S.day;
-  if (S.hidR && !(D[S.hidR] && D[S.hidR].done) && chance(.6)) return;   // 上一則還沒解，多半還在傳
-  const ok = HID.filter(E => !(D[E.id] && D[E.id].k) && (() => { try { return E.can(h); } catch (e) { return false; } })());
+  const cur = S.hidR && HID.find(x => x.id === S.hidR);
+  if (cur && !(D[cur.id] && D[cur.id].done) && hidTeller(cur) && hidCan(cur, h) && chance(.6)) return;   // 上一則還沒解，多半還在傳（v22.08：講的人不在了、條件不成立了就換一則）
+  const ok = HID.filter(E => !(D[E.id] && (D[E.id].k || D[E.id].done)) && hidTeller(E) && hidCan(E, h));   // v22.08：已經演過的（沒聽過傳聞就撞見的）不再當傳聞
   S.hidR = ok.length ? pick(ok).id : null; }
 // NPC 說話時：有傳聞、說話的人對得上，就說傳聞（npctalk.js 呼叫）
 function hidClue(n){ if (!S.hidR) return null; const E = HID.find(x => x.id === S.hidR); if (!E) return null;
@@ -168,7 +172,13 @@ const HID_TIP = { grave:['stars', '晚上去散步、看看星星吧'], oldsword
 const HID_YES = ['……好啊。反正我也睡不著。', '你怎麼知道我剛好想去？', '好。……你今天怪怪的，但好。', '行。不過我不保證會發生什麼。'];
 const HID_NO = { stars:'星星又不會跑。我要照我的來。', train:'下班了還練？你是魔鬼嗎。', drink:'今天不想喝。……我知道，我也很意外。', fish:'魚今天放假。我也放假。',
   kids:'小孩很吵。今天不行。', walk:'散步？我腿已經走了一整天了。', guild:'公會那群人……下次吧。', pray:'神明今天應該也想休息。' };
-function hidTipOk(id){ const T = HID_TIP[id], D = hidS(), d = D[id]; return !!(T && d && d.k && !d.done && S.hidTip !== dk() && !S.lz && (id !== 'star' || clearSky())); }
+// v22.08：有季節、天氣、交情條件的，條件不對就不讓提（原本只有看星星會看天氣），按鈕位置寫要等什麼
+const HID_WAIT = { star:() => !inSea(8, 9, 10) ? '要等秋天才有流星，秋天再提' : !clearSky() ? '這種天氣看不到星星，放晴再提' : '',
+  snowman:() => S.weather !== 'snow' ? '要下雪才會有雪人，下雪那天再提' : '', fishking:() => !inSea(5, 6, 7) ? '金魚王夏天才出來，夏天再提' : '',
+  letter:() => !inSea(2, 3, 4) ? '要等春天，春天再提' : '', bell:() => !inSea(11, 0, 1) ? '要等冬天，冬天再提' : '',
+  oldsword:() => nAff('smith') < 30 ? '跟鐵匠再熟一點再提' : '', debt:() => nAff('merc') < 25 ? '跟傭兵再熟一點再提' : '' };
+const hidWait = id => { try { return HID_WAIT[id] ? HID_WAIT[id]() : ''; } catch (e) { return ''; } };
+function hidTipOk(id){ const T = HID_TIP[id], D = hidS(), d = D[id]; return !!(T && d && d.k && !d.done && S.hidTip !== dk() && !S.lz && !hidWait(id)); }
 function hidTip(id){ const T = HID_TIP[id], h = H(); if (!hidTipOk(id)) return; S.hidTip = dk();
   if (lzCost(h, { k:T[0] }) > (h.wallet || 0)) say('我也想……可是錢包空空的。等我有錢再說。');   // v21.88：去不了就先講，不要答應了又反悔
   else if (heeds()) { h.lzWant = { day:dk(), k:T[0] }; say(pick(HID_YES)); } else { say(HID_NO[T[0]] || '今天不想。'); adj('trust', -1); }
@@ -180,6 +190,6 @@ function hidNew(){ return !!S && hidSig() > (S.hidSeen || 0); }
 function hidView(){ const D = hidS(), L = HID.filter(E => D[E.id] && (D[E.id].k || D[E.id].done)); const n = HID.filter(E => D[E.id] && D[E.id].done).length;
   S.hidSeen = hidSig(); const [LP, bar] = typeof pager === 'function' ? pager('hid', L, 4) : [L, ''];
   return `<div class="pb ns hidb"><div class="hidh"><b>村子裡的傳聞</b><small>解開 ${n} / ${HID.length}</small></div>${L.length ? LP.map(E => { const d = D[E.id];
-    return `<div class="hidr${d.done ? ' ok' : ''}"><b>${d.done ? esc(E.n) : '？？？'}</b><small>${d.done ? `你選了「${esc(E.opts[d.pick])}」` : `${esc(d.by || '有人')}說的；條件：${esc(E.hint)}`}</small>${!d.done && HID_TIP[E.id] ? (hidTipOk(E.id) ? `<button class="pb hidtip" onclick="hidTip('${E.id}')">今晚提一句：「${HID_TIP[E.id][1]}」</button>` : `<small class="hidtn">${S.hidTip === dk() ? '今天已經提過了' : E.id === 'star' && !clearSky() ? '這種天氣看不到星星，放晴再提' : '他今晚已經有安排了，明天收工前再提'}</small>`) : ''}</div>`; }).join('') : '<div class="hidr"><small>還沒聽到什麼傳聞。多在村子裡走走，聽大家說話</small></div>'}${bar}</div>`; }
+    return `<div class="hidr${d.done ? ' ok' : ''}"><b>${d.done ? esc(E.n) : '？？？'}</b><small>${d.done ? `你選了「${esc(E.opts[d.pick])}」` : `${esc(d.by || '有人')}說的；條件：${esc(E.hint)}`}</small>${!d.done && HID_TIP[E.id] ? (hidTipOk(E.id) ? `<button class="pb hidtip" onclick="hidTip('${E.id}')">今晚提一句：「${HID_TIP[E.id][1]}」</button>` : `<small class="hidtn">${S.hidTip === dk() ? '今天已經提過了' : hidWait(E.id) || '他今晚已經有安排了，明天收工前再提'}</small>`) : ''}</div>`; }).join('') : '<div class="hidr"><small>還沒聽到什麼傳聞。多在村子裡走走，聽大家說話</small></div>'}${bar}</div>`; }
 
 QH.hid = hidAnswer;
