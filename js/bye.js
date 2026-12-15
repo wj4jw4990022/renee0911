@@ -174,3 +174,12 @@ setInterval(() => { try { if (!S || offline || !H()) return; VC_Q = BYS ? VC_Q :
     { const T = hr >= 9 && hr < 21 && (S.byeT || []).find(T => T.th != null && T.th <= dk()); if (T && byeFree()) byeThx(T); }
     if (S.graveGo) { if (byeFree() && lzAt(H(), 'grave')) return byeGraveShow(); if (hr >= 12) byeGo(); }
     if (S.byeL && S.byeL.length && !S.graveGo && hr >= 8 && hr < 16 && byeFree() && !sleeping()) byeMail(); } catch (e) { console.error(e); } }, 700);
+
+// v21.99（任務重排 編-4b 甲，開發者 12/15）：託付的事在「委託 › 可接的」怎麼寫、點了去哪
+const BYE_TN = { chen:'誇新來的鐵匠一句', tao:'帶{h}去酒館吃一次飯', guild:'新櫃台排錯時，別罵他', priest:'每年幫{n}點一盞燈', mayor:'慶典幫{n}留一個位子', reporter:'把第一篇報導拿給新記者看' };
+const BYE_TA = { chen:'鐵匠鋪', tao:'酒館', guild:'公會', priest:'神殿', mayor:'村長家', reporter:'村子裡碰到記者時' };
+const byeTaskN = T => T.id === 'sit' ? `路過時去陪${T.n || '他'}坐一下` : byeFill(BYE_TN[T.id] || '答應的事', { n:T.n || '', s:'', h:H() ? H().name : '' });
+const byeTaskAt = T => T.id === 'sit' ? `${T.n || '他'}家` : BYE_TA[T.id] || '村子裡';
+function byeTaskGo(id, rid){ const T = (S.byeT || []).find(x => x.id === id && String(x.rid || '') === String(rid || '')); if (!T) return;
+  if (T.id !== 'sit' && byeCan(T)) { closeSheet(); byeAsk(T.id); return; }
+  toast(T.id === 'sit' ? `路過${T.n || '他'}家的時候，進去坐一下就好` : `去${byeTaskAt(T)}的時候會碰到。現在還沒到時候，等等再去看看`); }

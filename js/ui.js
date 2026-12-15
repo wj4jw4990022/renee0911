@@ -1200,6 +1200,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
   B.querySelectorAll('[data-pz]').forEach(b => b.onclick = () => { if (typeof QPZ !== 'undefined') { QPZ = +b.dataset.pz; PG.qlist = 0; renderSheet(); } });   // v19.16：據點委託板
   B.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { const o = S.offers.find(x => x.id === +b.dataset.o); if (o) openMission(o); });
   B.querySelectorAll('[data-ag]').forEach(b => b.onclick = () => { const o = S.agTasks.find(x => x.id === +b.dataset.ag); if (o) openMission(o); });
+  B.querySelectorAll('[data-bye]').forEach(b => b.onclick = () => { const [id, rid] = b.dataset.bye.split('|'); if (typeof byeTaskGo === 'function') byeTaskGo(id, rid); });   // v21.99：託付的事
   B.querySelectorAll('.qcard[role=button]').forEach(c => c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.click(); } });
   B.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => schedPop(+b.dataset.sc));
   B.querySelectorAll('[data-pzp]').forEach(b => b.onclick = () => planPop());

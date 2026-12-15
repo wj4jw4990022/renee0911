@@ -33,7 +33,7 @@ function bzTier(k){ const b = bzS(k), r = agLv('ren') - 2, inf = S.infamy || 0;
   if ((S.office.intel || 0) >= 2 && t < 2 && (t === 0 || rankOf() >= 4)) t++;
   if (t === 2 && inf >= 50 && ['guild', 'vil', 'noble', 'out'].includes(k)) t = 1;   // 惡-4：黑心起正派客戶不給機密案
   return t; }
-function bzLock(k){ if (k === 'out' && !zoneOpen(1)) return '森林開了才有據點';   // v21.04：據點在森林以後，守門制下要先打倒草原的守門
+function bzLock(k){ if (k === 'out' && !zoneOpen(1)) return '森林開了才有據點'; if ((k === 'mer' || k === 'noble') && !zoneOpen(1)) return '森林開了才有生意';   /* v21.99（編-5 甲、編-5-1 乙，開發者 12/15）：王都兩家森林開之前整張灰掉 */   // v21.04：據點在森林以後，守門制下要先打倒草原的守門
   if (k === 'mer' && rankOf() < 4) return '第 5 級開放'; if (k === 'noble' && (rankOf() < 8 || (S.infamy || 0) >= 70)) return (S.infamy || 0) >= 70 ? '你惡名太高，不跟你往來' : '第 9 級開放'; if (k === 'under' && youth(H())) return '他還小，對方不跟小孩談'; /* v21.50 少年 */ if (k === 'under' && !S.ugKnow && !S.underworld) return '還不知道門路'; return ''; }
 const bzHost = (k, a) => a === 'wine' && (S.office.guest || 0) >= 1 && k !== 'under';   // v19.10（招待所 1 級）：應酬請客戶來住，不用出門
 function bzDays(k, a){ const B = BIZ[k]; if (bzHost(k, a)) return 0; return B.go * 2 + B.t[a === 'talk' ? 0 : a === 'wine' ? 1 : 2]; }
@@ -71,28 +71,44 @@ function bizReturn(){ const o = S.agOut, h = H(); S.agOut = null; S.agSwap = 0;
   renderAll(); if (!offline && o.a === 'talk' && S.bizBack && S.bizBack.length) bizCasePop(S.bizBack.length - 1); }
 // ---------- 做案子（業-3 各對象案子種類表） ----------
 const BZ_TM = [1, 1.4, 2.5];
-function bzOffer(k, t, z, c, Dk, rk, name, more){ const Z = ZONES[z], D = Math.round(cellD(z, c) * Dk);
+function bzOffer(k, t, z, c, Dk, rk, name, more){ if (/護送|出巡|使節/.test(name)) c = 0;   /* v21.99（編-3 甲）：護送一律走這區第一層大路，到岔路口／下一區入口 */ const Z = ZONES[z], D = Math.round(cellD(z, c) * Dk);
   return Object.assign({ id:Math.round(S.day * 1000 + ri(0, 999)), z, cell:c, n:`${CELL_N[z][c]}：${name}`, D, days:z <= 1 ? ri(1, 2) : ri(2, 3), reward:Math.round(qRew(z) * Z.gold * 12 * Dk * 1.5 * BZ_TM[t] * rk * ((k === 'mer' && typeof stT === 'function' && stT('mer', 1)) || (k === 'noble' && typeof stT === 'function' && stT('noble', 2)) ? 1.15 : 1)), biz:1, bizK:k, tier:t }, more || {}); }
 function bzAg(k, t, ag, name){ const h = H(), A = AGT[ag]; return { id:Math.round(S.day * 1000 + ri(0, 999)), ag, n:name, days:1, D:0, z:-1, fame:Math.round(A.fame * (1 + t * .5)), gold:Math.round(A.gold * BZ_TM[t] * (1 + h.lv / 20)), share:.3, biz:1, bizK:k, tier:t }; }
 function bzPO(k, t){ const z = ri(0, topZ()), m = pick([matKey(z, ri(0, 3)), matKey(z, ri(0, 3)), 'g' + z + '_0', 'p' + z]), n = ri(3, 6) + t * 2;
   return { id:Math.round(S.day * 1000 + ri(0, 999)), po:1, mat:m, cnt:n, price:Math.round(matPrice(m) * n * rand(1.5, 2) * (1 + t * .15)), n:`採購單：${matName(m)} ×${n}`, bizK:k, tier:t }; }
+// v21.99（任務重排，開發者 12/15）：公會板只剩討伐、採集；護送、救援、守衛、調查搬到跑業務（Q_MOVED，sim.js）；護送一律走第一層大路（編-3 甲）
+// 新的五種（編-4b 甲）：夜裡才出來的怪（公會）、在最深那層守一夜（據點）、幫守門探路（公會）、少年跑腿（村民）、託付的事（委託頁，bye.js 那套）
+const bzMovedOffer = (k, t, re, rk) => { const L = qMoved(k, re); if (!L.length) return null; const zs = k === 'noble' ? topZ() : bestSafeZone(), near = L.filter(x => x[0] <= zs + 1 && x[0] >= zs - 1), [z, c, n] = pick(near.length ? near : L);   /* 挑跟他現在差不多的區 */ return bzOffer(k, t, z, c, 1, rk || 1, n); };
+const layerMon = (z, c) => { const r = MON2[z].find(x => x[1] === ['弱', '普通', '偏強', '強敵'][c]); return r ? r[0] : ZONES[z].mon; };
+const scoutZ = () => { const L = []; for (let z = 0; z < 6; z++) if (zoneOpen(z) && cellOpen(z) >= 3 && !gateWon(z)) L.push(z); return L; };
 function bizMake(k, t){ const top = topZ(), zs = clamp(bestSafeZone() + (t ? ri(0, 1) : 0), 0, top), cs = Math.min(cellOpen(zs), ri(0, 1) + t);
-  if (k === 'guild') { const ty = pick(['討伐', '討伐', '採集', '護送', '強敵']);
+  if (k === 'guild') { const ty = pick(['討伐', '採集', '護送', '救援', '調查', '強敵', '夜怪', ...(scoutZ().length ? ['探路'] : [])]);
     if (ty === '強敵') return bzOffer(k, t, zs, cellOpen(zs), 1.4, 1.3, `清掉${CELL_N[zs][cellOpen(zs)]}的強敵`);
-    return bzOffer(k, t, zs, cs, ty === '採集' ? .8 : 1, 1, ty === '討伐' ? qSeasonN(pick(Q_LAYER[zs][cs])) : ty === '採集' ? `採集${GATH_N[zs][1]}` : `護送${pick(['藥師', '旅人', '考古學者', '信差'])}`); }
-  if (k === 'vil') { const ty = pick(['小委託', '代言', '介紹', '夜班', '夜班', '村裡']);   // v21.17（源-1）：巡邏、守貨棧、顧場子、義賣、教練、試刀都從村民這邊談
-    if (ty === '夜班') { const a = pick(youth(H()) ? ['patrol', 'guardWh'] : ['patrol', 'guardWh', 'bouncer']);   /* v21.50 少年：不派酒館顧場子 */ return bzAg(k, t, a, AGT[a].n); }
+    if (ty === '護送' || ty === '救援' || ty === '調查') { const o = bzMovedOffer(k, t, { '護送':/護送/, '救援':/救/, '調查':/調查/ }[ty]); if (o) return o; }
+    if (ty === '夜怪') return bzOffer(k, t, zs, cs, 1, 1.3, `清掉夜裡出沒的${layerMon(zs, cs)}`, { nite:1 });   // 20:00～02:00 在那層打
+    if (ty === '探路') { const z = pick(scoutZ()); return bzOffer(k, t, z, 3, 1, .5, `偵察${CELL_N[z][3]}的守門`, { scout:z }); }   // 看完知道守門多強
+    return bzOffer(k, t, zs, cs, ty === '採集' ? .8 : 1, 1, ty === '採集' ? `採集${GATH_N[zs][1]}` : qSeasonN(pick(Q_LAYER[zs][cs]))); }
+  if (k === 'vil') { const yg = youth(H()), ty = pick(['小委託', '代言', '介紹', '夜班', '夜班', '村裡', '守衛']);   // v21.17（源-1）：巡邏、守貨棧、顧場子、義賣、教練、試刀都從村民這邊談
+    if (ty === '守衛') { const o = bzMovedOffer(k, t, /守/); if (o) return o; }
+    if (ty === '夜班' && yg && chance(.5)) { const e = pick([['幫麵包店到草原岔路口找回掉的籃子', 120], ['陪村裡的小孩去草原採花', 80]]);   // v21.99（編-4b）：少年跑腿，取代他還不能顧的場子
+      return Object.assign(bzOffer(k, t, 0, 0, .6, 1, e[0]), { reward:e[1], fame:3, errand:1 }); }
+    if (ty === '夜班') { const a = pick(yg ? ['patrol', 'guardWh'] : ['patrol', 'guardWh', 'bouncer']);   /* v21.50 少年：不派酒館顧場子 */ return bzAg(k, t, a, AGT[a].n); }
     if (ty === '村裡') { const a = pick(['charity', 'coach', 'smith']); return bzAg(k, t, a, AGT[a].n); }
     if (ty === '代言') return bzAg(k, t, 'endorse', `店家代言：${pick(['麵包店', '雜貨店', '裁縫店', '旅館'])}`);
     if (ty === '介紹') return Object.assign(bzAg(k, t, 'meet', `人脈介紹：${pick(['村長的晚餐會', '商人朋友的聚會', '神殿的祭典'])}`), { intro:1 });
-    return bzOffer(k, t, Math.min(zs, 1), 0, .7, 1, pick(['找回走失的羊', '趕走菜園的野豬', '幫忙搬貨到隔壁村', '找回掉在森林的項鍊'])); }
-  if (k === 'mer') { const ty = pick(['採購', '護送', '代言', '表演']); if (ty === '採購') return bzPO(k, t);
+    return bzOffer(k, t, Math.min(zs, 1), 0, .7, 1, pick(['找回走失的羊', '找回菜園邊掉的鋤頭', '幫忙找回送貨途中掉的包裹', '找回掉在森林的項鍊'])); }
+  if (k === 'mer') { const ty = pick(['採購', '護送', '護送', '代言', '表演']); if (ty === '採購') return bzPO(k, t);
     if (ty === '表演') { const a = pick(['variety', 'trial']); return bzAg(k, t, a, AGT[a].n); }
     if (ty === '代言') return bzAg(k, t, 'endorse', `商會代言：${pick(['新口味麵包', '旅行背包', '耐用的皮靴', '王都的新藥水'])}`);
-    return bzOffer(k, t, zs, cs, 1, 1.2, '護送商會篷車'); }
+    const o = chance(.5) && bzMovedOffer(k, t, /護送/, 1.2); if (o) return o;
+    return bzOffer(k, t, Math.max(1, zs), 0, 1, 1.2, '護送商會篷車'); }   // v21.99（編-5 甲）：王都的案子最少給森林的
   if (k === 'noble' && chance(.3)) return bzAg(k, t, 'banquet', AGT.banquet.n);   // v21.17：王都晚宴
-  if (k === 'noble') { const ty = pick([['公會指名', 1.1, 1.5], ['王室委託', 1.15, 2], ['跨國委託', 1.25, 2.4]]);
-    return bzOffer(k, t, top, Math.min(cellOpen(top), 1 + t), ty[1], ty[2], `${ty[0]}：${pick(['護送公主出巡', '守衛王室寶庫', '調查宮廷怪事', '護送使節團', '討伐邊境的魔獸群'])}`.replace(/^([^：]*)：/, '$1・')); }
+  if (k === 'noble') { if (chance(.3)) { const o = bzMovedOffer(k, t, null, 2); if (o) return o; }   // v21.99：魔王城的調查、偵察
+    const ty = pick([['公會指名', 1.1, 1.5], ['王室委託', 1.15, 2], ['跨國委託', 1.25, 2.4]]);
+    return bzOffer(k, t, Math.max(1, top), Math.min(cellOpen(Math.max(1, top)), 1 + t), ty[1], ty[2], `${ty[0]}：${pick(['護送公主出巡', '守衛王室寶庫', '調查宮廷怪事', '護送使節團', '討伐邊境的魔獸群'])}`.replace(/^([^：]*)：/, '$1・')); }
+  if (k === 'out' && chance(.3)) { const o = bzMovedOffer(k, t, /守/, 1.2); if (o) return o; }
+  if (k === 'out' && chance(.3)) { const z = Math.max(1, ri(1, Math.max(1, top))), c = cellOpen(z);   // v21.99（編-4b）：在最深那層守一夜（20:00～05:00）
+    return bzOffer(k, t, z, c, 1, 1.5, `守住${CELL_N[z][c]}的營地一夜`, { nite:2 }); }
   if (k === 'out') { const z = Math.max(1, ri(1, Math.max(1, top))), c = cellOpen(z);
     return bzOffer(k, t, z, c, 1.3, 1.2, pick(['清掉附近的強敵', '守住據點一陣子', '探勘最深處'])); }
   if (topZ() >= 2 && chance(.35)) return bzAg(k, t, 'graveWatch', AGT.graveWatch.n);   // v21.17（夜-2）：墓園守夜（荒地開了才有）
@@ -271,6 +287,9 @@ function bizAfter(h, o, win){ const b = bzS(o.bizK || 'guild'), nm = (o.n || '')
   if (win && typeof vaultAdd === 'function') { if (o.tier === 2) vaultAdd({ noble:'elf', mer:'mscale', under:'crystal' }[o.bizK] || '', true); if (o.bizK === 'noble') vaultAdd('medal', true); }
   if (win) { b.a = clamp(b.a + 6 + (o.tier || 0) * 2, 0, 100); if (o.inf) infamyAdd(o.inf, `地下的案子「${nm}」`, true); if (o.fameX) { const f = 10 * ((o.tier || 0) + 1); addFame(f); ev('good', '名聲', `「${nm}」照談好的，多拿 ${f} 名聲`); } }
   else { b.a = Math.max(0, b.a - (o.tier === 2 ? 8 : 3)); if (o.inf) { h.ugExpT = `${h.name}辦的地下案子「${nm}」出包，消息傳了出去`; revealScandal('ug', 0, 0); } }   // v19.21：出包變醜聞
+  if (win && o.scout != null && ZONES[o.scout] && typeof gateD === 'function') { const z = o.scout, D = Math.round(gateD(z)), r = power(h) / D;   // v21.99（編-4b）：幫守門探路，看完知道守門多強
+    ev('good', '探路', `${h.name}看到${ZONES[z].n}的守門「${ELITE_N[z]}」了：建議戰力約 ${fmt(D)}，${h.name}現在 ${fmt(Math.round(power(h)))}（${r >= 1.3 ? '打得贏機會大' : r >= 1 ? '有機會，可能受傷' : '還打不過'}）`);
+    if (!offline) say(r >= 1.3 ? '那隻守門，我應該打得過！' : r >= 1 ? '那隻守門很大隻……拚一下應該有機會' : '那隻守門……現在去會被打扁'); }
   if (o.safe && (h.bedDays > 0 || !win)) { const m = 80 * ((o.tier || 0) + 1); S.gold += m; finAdd('biz', m); ev('good', '醫藥費', `照談好的，醫藥費客戶出（${m} 金）`); } }
 // ---------- 右下小窗（K2-4）：你出門時大畫面照樣看勇者，右下角是你；點了互換 ----------
 function agWinUpd(){ let w = $('agwin'); const o = S && S.agOut;

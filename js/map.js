@@ -1930,7 +1930,7 @@ function mKind(o){
   return 'commute';
 }
 // 工作的時段 [開始, 結束]
-function mWin(o){ const k = mKind(o); if (k === 'night') return [20, 24]; if (k === 'slot') return SLOT[o.ag] || [9, 17]; return k === 'trip' ? [7, 18] : [8, 17.5]; }
+function mWin(o){ const k = mKind(o); if (k === 'night') return [20, 24]; if (o.nite && (k === 'commute' || k === 'trip')) return o.nite === 2 ? [20, 29] : [20, 26];   /* v21.99（編-4b）：夜裡才出來的怪 20:00～02:00、守一夜 20:00～05:00（05:00～06:00 走回來，6 點換週前到家） */ if (k === 'slot') return SLOT[o.ag] || [9, 17]; return k === 'trip' ? [7, 18] : [8, 17.5]; }
 const tGoOf = o => o.tGo ?? (missionTGo(H(), o) || 1);
 // 現在是哪一段：prep 準備出門／go 出發／work 工作／back 收工回村／home 晚上在村子／camp 營地／slot 時段中／free 時段外
 // v18.38（12/1 17:52 開發者「帶藥師進森林的任務跟護送任務一樣，不可以時間到就回家，要直到打完或失敗」）：護送類收工時間到還沒打完就加班（L.ot），一直打到打完或失敗
@@ -1943,6 +1943,9 @@ function mPhase(h){
     const s = SLOT[o.ag]; return !s || (hr >= s[0] - .5 && hr < s[1]) ? 'slot' : 'free';
   }
   if (k === 'night') return hr < 19.75 || hr >= 24 ? 'free' : hr < 20 ? 'nout' : 'nwork';
+  if (o.nite && (k === 'commute' || k === 'trip')) { const e = mWin(o)[1];   // v21.99（編-4b）：夜裡的委託：白天在家（出差的在營地），晚上 7 點出門、8 點開打，打到收工再回來
+    if (k === 'trip') return hr < 20 ? (first && hr < 7 ? 'prep' : 'camp') : hr < e ? 'work' : 'camp';
+    return hr < 19 ? 'home' : hr < 20 ? 'go' : hr < e ? 'work' : hr < e + 1 ? 'back' : 'home'; }
   if (k === 'commute' && o.stay) return hr < 7 ? 'camp' : hr < 17.5 ? 'work' : 'camp';   // v21.91：住在獵人小屋
   if (k === 'commute') return hr < 7 ? 'prep' : hr < 8 ? 'go' : hr < 17.5 ? 'work' : hr < 18.5 ? 'back' : 'home';
   if (k === 'trip') return hr < 7 ? (first ? 'prep' : 'camp') : hr < 18 ? 'work' : 'camp';
@@ -2009,6 +2012,8 @@ function durTxt(h, it){ if (it.kind === 'rest') return '1 週'; const d = durInf
 function mTxt(h){ const o = h.mission, ph = mPhase(h), hr = hourOf(), w = mWin(o);
   if (ph === 'free' && nightJob(o) && hr < 9) return '在家睡懶覺（晚上要上工）';   // v18.7
   if (o.ug) return { free:hr >= 22.5 ? '在家睡覺' : '20:00 有一件不能說的工作', nout:'天黑了，悄悄出門', nwork:'（不能說的工作）' }[ph] || '';
+  if (o.nite && ph === 'home') return hr < 19 ? `白天在家補眠（19:00 出門去「${o.n}」）` : hr >= 22.5 ? '在家睡覺' : '收工回到村子了';   // v21.99（編-4b）：夜裡的委託
+  if (o.nite && ph === 'camp' && hr < 20) return `白天在營地補眠（20:00 開始「${o.n}」）`;
   return { prep:'準備出門（07:00 出發）', go:`出發去「${o.n}」`, back:heroMapRaw(h) === 'vil' ? '收工回到村子了' : '收工回家中', home:hr >= 22.5 ? '在家睡覺' : '收工了，晚上在村子裡放鬆',
     camp:o.z >= 1 && OUTPOST[o.z] ? (hr >= 22.5 || hr < 6.5 ? `在${OUTPOST_N[o.z]}睡覺` : typeof postIn === 'function' && postIn(h) ? `在${OUTPOST_N[o.z]}休息` : `收工了，走去${OUTPOST_N[o.z]}`) : hr >= 22.5 || hr < 6.5 ? '在帳篷裡睡覺' : '在營地休息', free:hr >= 22.5 ? '在家睡覺' : hr < w[0] ? `${fmtH(w[0])} 要去「${o.n}」` : '今天的工作結束了' }[ph] || ''; }
 // ================= v17.9：結果揭曉、武鬥大會、地下夜班、升格考核、村民請託 =================

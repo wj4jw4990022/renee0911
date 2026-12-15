@@ -984,14 +984,24 @@ const Q_NAMES = [   // v18.33：搬到外面，加班找委託（offerOne）也�
   ['討伐雪山的雪怪', '護送翻山的商隊', '尋找冰原上的遇難者', '趕走冰狼群', '打碎冰晶', '清除雪球怪', '救出雪崩困住的登山客', '調查冰洞裡的腳印', '採集雪蓮', '守衛山腰的小屋'],
   ['潛入魔王城偵察', '擊退魔王城的黑騎士', '奪回被搶走的聖物', '消滅小惡魔群', '打倒惡魔之眼', '討伐暗黑法師', '救出被抓走的騎士', '調查魔王城的地下室', '找回失竊的王冠', '守衛前線營地']];
 // v20.40（12/7 任務討論定案，docs/舊討論/勇者經紀人_任務清單.md）：公會委託綁層——每條路線 10 個名字分到四層（照每層出的怪），只出在已開的層；難度照那一層的怪
+// v21.99（任務重排 編-2 甲，開發者 12/15）：公會板每層只留討伐、採集／找東西；護送、救援、守衛、調查搬到跑業務（Q_MOVED）；缺的層補一個新名字
 const Q_LAYER = [
-  [['清掉田邊的史萊姆', '幫農夫找走失的牛', '找回農夫掉的懷錶'], ['趕走偷吃蜂蜜的蜜蜂', '護送商人過草原', '守衛秋收的麥田'], ['抓住撞壞柵欄的野豬', '救出被野豬追的小孩'], ['打倒會動的稻草人', '調查草原上的怪腳印']],
-  [['收集蘑菇怪的孢子', '救出迷路的小孩', '守衛伐木工人'], ['清除擋路的樹樁怪', '護送藥師進森林', '調查森林裡的怪聲'], ['掃蕩森林的哥布林', '找回被哥布林偷走的項鍊'], ['消滅毒蜘蛛的巢', '採集森林深處的草藥']],
-  [['砍倒擋路的仙人掌怪', '守衛荒地的驛站', '奪回被搶的貨物'], ['驅趕沙蟲', '救出困在流沙的旅人', '護送考古學者'], ['打倒襲擊商隊的禿鷹', '尋找失落的綠洲'], ['清除荒地的木乃伊', '調查荒地遺跡']],
-  [['打碎擋路的石頭精', '守衛礦坑入口', '找回礦工遺失的工具'], ['趕走礦坑裡的蝙蝠群', '護送礦石車', '救出受困的礦工'], ['清理礦坑裡的骷髏礦工', '採集礦坑裡的寶石'], ['討伐石魔像', '調查礦坑深處的光']],
-  [['打倒偷漁網的章魚', '守衛漁港', '尋找燈塔守的女兒'], ['清除礁岩上的海星', '護送漁村的祭典', '找回沉船的貨物'], ['擊退登陸的魚人', '救出被困在礁石上的漁夫'], ['驅逐海岸的大螃蟹', '調查海邊的怪船']],
-  [['清除雪球怪', '守衛山腰的小屋', '採集雪蓮'], ['趕走冰狼群', '護送翻山的商隊', '尋找冰原上的遇難者'], ['討伐雪山的雪怪', '救出雪崩困住的登山客'], ['打碎冰晶', '調查冰洞裡的腳印']],
-  [['消滅小惡魔群', '守衛前線營地', '潛入魔王城偵察'], ['打倒惡魔之眼', '救出被抓走的騎士', '找回失竊的王冠'], ['擊退魔王城的黑騎士', '奪回被搶走的聖物'], ['討伐暗黑法師', '調查魔王城的地下室']]];
+  [['清掉田邊的史萊姆', '幫農夫找走失的牛', '找回農夫掉的懷錶'], ['趕走偷吃蜂蜜的蜜蜂', '採集蜂巢裡的蜂蜜'], ['抓住撞壞柵欄的野豬', '採集野豬出沒處的野莓'], ['打倒會動的稻草人', '找回被稻草人搶走的草帽']],
+  [['收集蘑菇怪的孢子', '清掉林邊的蘑菇怪'], ['清除擋路的樹樁怪', '採集樹樁怪身上的木耳'], ['掃蕩森林的哥布林', '找回被哥布林偷走的項鍊'], ['消滅毒蜘蛛的巢', '採集森林深處的草藥']],
+  [['砍倒擋路的仙人掌怪', '奪回被搶的貨物'], ['驅趕沙蟲', '採集沙蟲窩邊的仙人掌果'], ['打倒襲擊商隊的禿鷹', '尋找失落的綠洲'], ['清除荒地的木乃伊', '找回木乃伊身上的古代護符']],
+  [['打碎擋路的石頭精', '找回礦工遺失的工具'], ['趕走礦坑裡的蝙蝠群', '採集蝙蝠洞裡的螢光石'], ['清理礦坑裡的骷髏礦工', '採集礦坑裡的寶石'], ['討伐石魔像', '採集石魔像身上的核心礦石']],
+  [['打倒偷漁網的章魚', '尋找燈塔守的女兒'], ['清除礁岩上的海星', '找回沉船的貨物'], ['擊退登陸的魚人', '奪回魚人搶走的漁網'], ['驅逐海岸的大螃蟹', '採集大螃蟹守著的珍珠']],
+  [['清除雪球怪', '採集雪蓮'], ['趕走冰狼群', '尋找冰原上的遇難者'], ['討伐雪山的雪怪', '找回被雪怪拖走的雪橇'], ['打碎冰晶', '採集冰晶碎片']],
+  [['消滅小惡魔群', '找回小惡魔偷走的聖水'], ['打倒惡魔之眼', '找回失竊的王冠'], ['擊退魔王城的黑騎士', '奪回被搶走的聖物'], ['討伐暗黑法師', '奪回暗黑法師的魔導書']]];
+// v21.99（編-2、編-3、編-4 乙）：從公會板搬出來的 28 個名字，[路線, 層, 名字, 誰給]；護送一律走第一層大路（層寫 0）
+// 誰給：guild 公會（護送人、救援、調查）／mer 王都商會（篷車、商隊）／vil 村民（村子附近的守衛）／out 據點的人（據點附近的守衛）／noble 貴族（魔王城的調查、偵察）
+const Q_MOVED = [
+  [0, 0, '護送商人過草原', 'guild'], [1, 0, '護送藥師進森林', 'guild'], [2, 0, '護送考古學者', 'guild'], [3, 0, '護送礦石車', 'mer'], [4, 0, '護送漁村的祭典', 'mer'], [5, 0, '護送翻山的商隊', 'mer'],
+  [0, 2, '救出被野豬追的小孩', 'guild'], [1, 0, '救出迷路的小孩', 'guild'], [2, 1, '救出困在流沙的旅人', 'guild'], [3, 1, '救出受困的礦工', 'guild'], [4, 2, '救出被困在礁石上的漁夫', 'guild'], [5, 2, '救出雪崩困住的登山客', 'guild'], [6, 1, '救出被抓走的騎士', 'guild'],
+  [0, 3, '調查草原上的怪腳印', 'guild'], [1, 1, '調查森林裡的怪聲', 'guild'], [2, 3, '調查荒地遺跡', 'guild'], [3, 3, '調查礦坑深處的光', 'guild'], [4, 3, '調查海邊的怪船', 'guild'], [5, 3, '調查冰洞裡的腳印', 'guild'], [6, 0, '潛入魔王城偵察', 'noble'], [6, 3, '調查魔王城的地下室', 'noble'],
+  [0, 1, '守衛秋收的麥田', 'vil'], [1, 0, '守衛伐木工人', 'vil'], [2, 0, '守衛荒地的驛站', 'out'], [3, 0, '守衛礦坑入口', 'out'], [4, 0, '守衛漁港', 'out'], [5, 0, '守衛山腰的小屋', 'out'], [6, 0, '守衛前線營地', 'out']];
+// 某個對象現在拿得到的搬家名字（只出在已開的層）
+const qMoved = (k, kind) => Q_MOVED.filter(([z, c, n, w]) => w === k && zoneOpen(z) && c <= cellOpen(z) && (!kind || kind.test(n)));
 // 已開的層（路線開了＋那條路線開到第幾層）
 const openCells = () => { const L = []; for (let z = 0; z <= topZ(); z++) { if (!zoneOpen(z)) continue; for (let c = 0; c <= cellOpen(z); c++) L.push([z, c]); } return L; };
 // 勇者能安全去的最深那層（王國徵召、限期討伐用）
@@ -1021,7 +1031,7 @@ function refreshOffers(){
   // v18.55（12/2 開發者「公會給予的任務比例（不分是否限時），40% 一定打得過的任務，40% 事務所任務，20% 比勇者戰力高一階的任務，特殊任務不算在此內」）：
   // 一般任務共 5 件（情報室每級 +1、公會櫃台是朋友 +1）：40% 安全（戰力 ÷ 建議戰力 1.35～1.8 倍）、40% 事務所任務（refreshAg）、20% 有風險（0.9～1.25 倍，下一區）；
   // 困難委託、魔王、指名、王室、跨國、素材委託、升格考核、地下委託照舊另外出，不算在比例裡
-  const nAll = 3 + (isFr('guild') ? 1 : 0), nSafe = nAll - 1, nAg = 0, nHi = 1, P = power(h);   // v21.17（源-1，開發者 12/9「多依賴經紀人談案子」）：公會板只剩 3 件打怪（2 件打得過、1 件有點危險）；代言、巡邏、護送、指名這些要跑業務談
+  const nAll = 3 + (isFr('guild') ? 1 : 0), nSafe = nAll - 1, nHi = 1, P = power(h);   // v21.17（源-1，開發者 12/9「多依賴經紀人談案子」）：公會板只剩 3 件打怪（2 件打得過、1 件有點危險）；代言、巡邏、護送、指名這些要跑業務談
   const rk = (1 + rkx() * .25) * (isFr('guild') ? 1.1 : 1) * (S.priceWar > S.day ? .8 : 1);
   const mk = (z, D, i, tier) => { const Z = ZONES[z], k = D / Z.D;
     const used = S.offers.map(x => x.n), fr = NAMES[z].filter(x => !used.includes(x)), nm = pick(fr.length ? fr : NAMES[z]);
@@ -1035,14 +1045,9 @@ function refreshOffers(){
   if (!h.bossKill && bossOpen(h) && cellOpen(2) >= 3) S.offers.push({ id:S.day * 10 + 9, z:2, cell:3, n:'討伐' + BOSS.n, D:BOSS.D, days:3, reward:BOSS.reward, boss:true });   // v21.24（節-3 甲，開發者 12/10）：期限 5→3 個月（打得過的都在 3 個月內打完）   // v20.40：荒地深處開了才掛、地點在荒地深處；v20.58（試跑：戰力 1.3 倍兩個月也打不完）：期限 2 → 5 個月（模擬：戰力 0.76 倍贏一成、0.94 倍贏六成、1.14 倍以上穩贏）
   if (S.rv) S.offers.push(rvOffer());   // v17.97：魔王復活
   if (zoneOpen(6) && cellOpen(6) >= 3 && !S.boss2Done) S.offers.push({ id:S.day * 10 + 8, z:6, cell:3, n:'討伐' + BOSS2.n, D:BOSS2.D, days:4, reward:BOSS2.reward, boss2:true });   // v20.58：期限 3 → 4 個月（模擬：3 個月連 1.06 倍都打不完；4 個月 0.81 倍輸、0.91 倍以上贏）
-  // v16：公會指名（約每半年一件，對手搶不走）、王室委託、跨國委託
-  if (0 && hasU('nominate') && S.day >= (S.nomNext || 0)) {   // v21.17：指名、王室、跨國改成去貴族王室那邊談
-   const z = Math.min(topZ(), bestSafeZone() + 1), Z = ZONES[z]; S.offers.push({ id:S.day * 10 + 6, z, n:'公會指名：' + pick(NAMES[z]), D:Math.round(Z.D * 1.1), days:3, reward:Math.round(qRew(z) * Z.gold * 12 * 1.5 * 1.5 * rk), nom:1 }); S.nomNext = S.day + ri(5, 7); }
-  if (0 && hasU('royal') && chance(.4)) { const z = topZ(), Z = ZONES[z]; S.offers.push({ id:S.day * 10 + 5, z, n:'王室委託：' + pick(['護送公主出巡', '守衛王室寶庫', '調查宮廷怪事']), D:Math.round(Z.D * 1.15), days:3, reward:Math.round(qRew(z) * Z.gold * 12 * 2 * rk), nom:1 }); }
-  if (0 && hasU('abroad') && chance(.4)) { const z = topZ(), Z = ZONES[z]; S.offers.push({ id:S.day * 10 + 4, z, n:'跨國委託：' + pick(['護送使節團', '討伐邊境的魔獸群', '鄰國的王家委託']), D:Math.round(Z.D * 1.25), days:4, reward:Math.round(qRew(z) * Z.gold * 12 * 2.4 * rk) }); }
   if (typeof postOffers === 'function') postOffers();   // v19.16：據點委託板
   if (typeof matReqRefresh === 'function') matReqRefresh();   // v18.48：素材委託
-  refreshAg(nAg);   // v18.55：事務所任務跟著公會委託一起刷新，佔 40%
+  agSweep();   // v21.99（編-4b）：舊的事務所任務整套拿掉，只留清掉過期的
   tmSweep();   // v18.52：限時的報酬 ×1.3
   $('dQuest').classList.add('on');
 }
@@ -1121,17 +1126,8 @@ function queueComment(){
   else if (S.queue.some(it => it.kind === 'rest') && maxRun >= 2) { if (chance(.5)) say('謝謝你幫我排休'); adj('trust', 1); }
 }
 const AG_POOL0 = ['endorse', 'variety', 'meet', 'arena', 'trial', 'smith', 'coach', 'charity', 'herb', 'patrol', 'spy', 'border', 'hunt', 'harvest', 'banquet'];
-function refreshAg(n){   // v18.55：n＝這次要幾件（公會委託刷新時一起出，佔 40%）；一般的事務所任務整批換新，地下委託、升格考核留著
-  if (n == null) return; const h = H(), rk = rkx(); S.agDay = S.day; S.agTasks = S.agTasks.filter(it => S.day <= it.until && (it.ug || it.biz || !AG_POOL0.includes(it.ag)));
-  const pool = ['endorse', 'variety', 'meet', 'arena', 'trial', 'smith', 'coach', 'charity', 'herb', 'patrol']; if (rk >= 1) pool.push('spy', 'border'); if (rk >= 2) pool.push('hunt', 'border');
-  if ([9, 10].includes(S.day % 12 + 1)) pool.push('harvest', 'harvest'); if (stageOf() >= 2) pool.push('banquet');   // v17.90
-  const m = 1 + rk * .3, P = power(h);
-  if (!n) { $('dQuest').classList.add('on'); return; }   // v21.17：公會板不再出事務所任務
-  for (let i = 0; i < n; i++) { const k = pick(pool), A = AGT[k];
-    const ds = ['border', 'hunt'].includes(k) ? deepSafe(h) : null, zz = ds ? ds[0] : k === 'herb' && zoneOpen(1) && chance(.5) ? 1 : A.z;   // v20.40：徵召、限期討伐出在勇者能安全去的最深那層
-    S.agTasks.push({ id:S.day * 100 + i + 50, ag:k, req:A.req || 0, cell:ds ? ds[1] : undefined, n:k === 'herb' ? `採集藥草（${ZONES[zz].n}）` : k === 'hunt' ? `限期討伐：${CELL_N[zz][ds[1]]}的魔獸群` : A.n, days:A.days, D:A.dk ? Math.round((ds ? cellD(zz, ds[1]) * 1.3 : P) * rand(A.dk[0], A.dk[1])) : 0, z:zz, fame:Math.round(A.fame * .6 * m), gold:Math.round(A.gold * .6 * m * (1 + h.lv / 20)), share:.1, until:S.day + ri(6, 12) }); }
-  $('dQuest').classList.add('on');
-}
+// v21.99（任務重排 編-4b 甲，開發者 12/15）：舊的「事務所任務」整套拿掉（原本的 refreshAg 移到 舊檔案/任務重排_v2199_拿掉的程式.js）；只留清過期：跑業務、地下、升格考核這些照舊留著
+function agSweep(){ S.agDay = S.day; S.agTasks = (S.agTasks || []).filter(it => S.day <= it.until && (it.ug || it.biz || !AG_POOL0.includes(it.ag))); $('dQuest').classList.add('on'); }
 // 他對排程第一項的反應：照做、談判、拒絕、睡過頭
 function reactTo(it){
   const h = H();
