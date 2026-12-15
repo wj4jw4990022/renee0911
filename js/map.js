@@ -459,10 +459,12 @@ function routineNow(h){ try {
   if (inT(hr, 'bf')) return 'bf';
   if (errOn(h)) return null;   // v21.73：先買完東西再吃晚餐
   if (hr < 22 && lzOn(h) && (S.lz.k === 'eat' || S.lz.k === 'grave' || S.lz.vs)) return null;   // v21.55：在朋友家吃、約了過招，不先回家
-  if (inT(hr, 'dn') || (errDay(h) && h.err.end && !lzBoss(h) && hr >= 18 && hr < Math.min(MEAL_T.bath[0], h.err.end + .7))) return S.lz && TAV_LZ.includes(S.lz.k) ? 'dnT' : 'dn';
-  if (inT(hr, 'bath') && !(S.lz && TAV_LZ.includes(S.lz.k) && hr < 22.5 && S.lz.k === 'drink')) return 'bath';
+  const z0 = lzOn(h), bz = z0 && z0.k === 'boss' && !z0.done && hr < 22 ? z0 : null;   // v21.95（開發者 12/15「跟玩家約好吃飯，一起走進酒館，但又走回家吃晚餐」）：跟你約好的那晚，晚餐就在酒館吃；約散步就邊走邊散，不先回家；22:00 結束前也不回家洗澡
+  if (bz && bz.dk === 'walk') return null;
+  if (inT(hr, 'dn') || (errDay(h) && h.err.end && !lzBoss(h) && hr >= 18 && hr < Math.min(MEAL_T.bath[0], h.err.end + .7))) return bz || (S.lz && TAV_LZ.includes(S.lz.k)) ? 'dnT' : 'dn';
+  if (inT(hr, 'bath') && !bz && !(S.lz && TAV_LZ.includes(S.lz.k) && hr < 22.5 && S.lz.k === 'drink')) return 'bath';
   return null; } catch (e) { return null; } }
-function routineTxt(h){ const r = routineNow(h); if (!r) return ''; if (r === 'lunch') return `在${ZONES[h.zone].n}吃午餐`;
+function routineTxt(h){ const r = routineNow(h); if (!r) return ''; if (r === 'lunch') return `在${ZONES[h.zone].n}吃午餐`; { const z = lzOn(h); if (r === 'dnT' && z && z.k === 'boss') return LZ.boss.txt(z); }   // v21.95：跟你約的那晚，上面寫「和老闆一起吃飯」
   return { bf:'在家吃早餐', dn:'在家吃晚餐', dnT:'在酒館吃晚餐', bath:'在家洗澡' }[r]; }
 // v18.24（11/30 21:45 開發者「讓吃飯有意義」）：每餐一次——早餐、晚餐體力 +3，午餐體力 +6，洗澡壓力 −3、心情 +2（離線也照時間算）
 const MEAL_FX = { bf:h => adj('sta', 3), lunch:h => { adj('sta', 6); if (typeof maxMp === 'function') { const M = maxMp(h); h.mpv = Math.min(M, (h.mpv ?? M) + M * .2); } } /* v18.25：午餐也回 2 成魔力 */, dn:h => adj('sta', 3), dnT:h => adj('sta', 3), bath:h => { adj('stress', -3); adj('mood', 2); } };
