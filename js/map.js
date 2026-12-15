@@ -346,7 +346,11 @@ const GUILD_P = { seed:'guild-adv', name:'', sex:'m', age:28, _cloth:'#9a6a3a' }
 function sprSmall(p, x, y, now, opt, k){ ctx.save(); ctx.translate(x, y); ctx.scale(k, k); drawSprite(ctx, p, 0, 0, false, now, opt); ctx.restore(); }
 // v20.84（12/8 試跑「陪他去，你在終點突然冒出來」）：答應陪他去之後，你從他後面淡淡地走出來、一路跟在他後面（走他走過的路，樓梯也是），到了地方再站到他旁邊
 // 鬥技場練習、騎馬、陪小孩、公會：你站他左邊（右邊有木頭人、馬、小孩、公會的人）
-let ME_F = null, ME_D = 1; const ME_TR = [];
+let ME_F = null, ME_D = 1; const ME_TR = [], ME_MEET = { z:null, go:null };
+// 從事務所門口（大街）走到第 t 層的 x：要換層就先走到階梯、爬上去（跟勇者走同一座階梯）
+function meetPath(x, t){ const P = []; let cx = VD.office;
+  for (let a = 0; a < t; a++) { const S0 = VSTAIR[a]; P.push({ x:S0.lo, y:V_WALK + VOFF[a] }, { x:S0.hi, y:V_WALK + VOFF[a + 1] }); cx = S0.hi; }
+  P.push({ x, y:V_WALK + VOFF[t] }); return P; }
 const lzSide = k => k === 'horse' || k === 'kids' || k === 'guild' || k === 'train' ? -1 : 1;
 function meFollow(now){
   const h = H(), z = lzOn(h), g = z && lzNow(h), vg = z && heroMap(h) === 'vil' ? vilGoal(h) : null;
@@ -361,12 +365,19 @@ function meFollow(now){
   if (at) { tx = (LZ_W ? hx : V.x) + lzSide(z.k) * (LZ_W ? 18 : 16); ty = V_WALK + VOFF[V.t || 0]; }
   else { const p = ME_TR.find(q => now - q.t <= 170) || ME_TR[ME_TR.length - 1]; const mv = hx - ME_TR[0].x; if (Math.abs(mv) > .5) ME_D = Math.sign(mv);
     tx = p.x; ty = p.y; if (Math.hypot(tx - hx, ty - hy) < 14) { tx = hx - ME_D * 14; ty = hy; } }   // 他停下來（或剛起步）時，你站在他後面一步，不疊在他身上
+  // v21.96（開發者 12/15「玩家跟勇者互動約出門，也是玩家要走路到勇者旁邊」→ 選丙「約在目的地見」）：答應的那一刻你從事務所門口走出來，自己走到那個地方等他，他到了才一起
+  if (ME_MEET.z !== z) { ME_MEET.z = z; ME_MEET.go = meetPath(VD[g[0]] + lzSide(z.k) * 16, VT[g[0]] || 0); if (ME_F) ME_F.out = 1; }
+  if (ME_MEET.go && at && (!ME_F || ME_F.out || !ME_MEET.go.length)) ME_MEET.go = null;   // 他先到了、你也到了：照舊站他旁邊
+  if (ME_MEET.go) { if (!ME_F || ME_F.out) ME_F = { x:VD.office, y:V_WALK, born:now, last:now, left:VD[g[0]] < VD.office, hx, hy };
+    const W = ME_MEET.go[0] || { x:VD[g[0]] + lzSide(z.k) * 16, y:V_WALK + VOFF[VT[g[0]] || 0] }; tx = W.x; ty = W.y;
+    if (Math.hypot(tx - ME_F.x, ty - ME_F.y) < .6 && ME_MEET.go.length) { ME_MEET.go.shift(); }
+    if (!ME_MEET.go.length && !at) ME_F.left = ME_F.x > V.x; }   // 到了，面向他來的方向等
   if (!ME_F || ME_F.out) ME_F = { x:tx - ME_D * 24, y:ty, born:now, last:now, left:ME_D < 0, hx, hy };
-  const dt = Math.min(.1, (now - ME_F.last) / 1000), hs = dt > 0 ? Math.hypot(hx - ME_F.hx, hy - ME_F.hy) / dt : 0; ME_F.last = now; ME_F.hx = hx; ME_F.hy = hy;
+  const dt = Math.min(.1, (now - ME_F.last) / 1000), hs = ME_MEET.go ? 0 : dt > 0 ? Math.hypot(hx - ME_F.hx, hy - ME_F.hy) / dt : 0; ME_F.last = now; ME_F.hx = hx; ME_F.hy = hy;
   const dx = tx - ME_F.x, dy = ty - ME_F.y, dist = Math.hypot(dx, dy), step = Math.min(dist, Math.max(40 * Math.max(0, G_MUL || 0), hs * 1.15) * dt);   // 跟他一樣快（落後時快一點點）；問你問題、時間停住時，你也站住
   if (dist > .01) { ME_F.x += dx / dist * step; ME_F.y += dy / dist * step; }
-  if (Math.abs(dx) > .3) ME_F.left = dx < 0; else if (at) ME_F.left = ME_F.x > V.x;
-  ME_F.at = at && dist < (LZ_W ? 3 : .5);
+  if (Math.abs(dx) > .3) ME_F.left = dx < 0; else if (at || (ME_MEET.go && !ME_MEET.go.length)) ME_F.left = ME_F.x > villagePos(h)[0];
+  ME_F.at = at && !ME_MEET.go && dist < (LZ_W ? 3 : .5);
   ctx.save(); ctx.globalAlpha = Math.min(1, (now - ME_F.born) / 600);
   drawSprite(ctx, bossP(), Math.round(ME_F.x), Math.round(ME_F.y), ME_F.at && z.k === 'stars', now, { moving:step > .05, left:ME_F.left, noEmo:true });
   ctx.restore();
