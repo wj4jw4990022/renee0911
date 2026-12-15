@@ -2459,7 +2459,7 @@ const COACH_A = () => GX, COACH_B = () => CAPCOACH();   // 驛馬車：村口 �
 const teleOpen = () => stageOf() >= 3;   // 事務所到「王國」階段才有傳送陣
 // 勇者自己挑交通工具
 function pickMode(h, fromX, toX){
-  const dist = Math.abs(toX - fromX); if (dist < 60 || h.dlv) return 'walk';   // v22.05（檢查員 12/15）：帶著人的時候用走的（傳送、騎馬、馬車會把人丟在後面）
+  const dist = Math.abs(toX - fromX); if (dist < 60 || h.dlv || h.dlv2) return 'walk';   // v22.05（檢查員 12/15）：帶著人的時候用走的（傳送、騎馬、馬車會把人丟在後面）
   const far = Math.max(fromX, toX) > CAP.x1 + 20;
   if (teleOpen() && far && dist > 900 && S.gold >= TELE_FEE * 4) return 'tele';
   const thrift = h.goal === 'etf' || hx(h, 'H') < .3, fancy = h.goal === 'seiko', health = h.goal === 'health';

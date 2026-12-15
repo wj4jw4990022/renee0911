@@ -194,7 +194,7 @@ function simulate(dt){
       else if (ph === 'go' && m.z >= 0 && ZONES[m.z]) { const R = ZONES[m.z].rect; h.tx = (R[0] + R[2]) / 2; h.ty = (R[1] + R[3]) / 2; }   // 往任務地點走
       else if (ph === 'camp') { const c = campPos(m.z); h.tx = c[0] + 9; h.ty = c[1] + 1; }
       else if (sp0) { h.tx = GX; h.ty = GY; }   // v18.7：村子裡的事務所任務，勇者在村子畫面裡走（V），世界座標留在村口；原本走向舊座標，狀態一直寫「走路回村子，預計 1:24 到」
-      else if (m.z >= 0 && typeof dlvGoal === 'function' && (dlvGoal(h) || msnChestGoal(h))) { const g = dlvGoal(h) || msnChestGoal(h); h.tx = g[0]; h.ty = g[1]; }   // v22.05：救到人＝帶他走到大門；看到寶箱＝先過去撿
+      else if (m.z >= 0 && typeof msnGoal === 'function' && msnGoal(h)) { const g = msnGoal(h); h.tx = g[0]; h.ty = g[1]; }   // v22.06：碰到迷路的旅人先帶上   // v22.05：救到人＝帶他走到大門；看到寶箱＝先過去撿
       else if (m.z >= 0) { const g = scnGoal(h);   // v17.6：照任務演出走位、出手
         if (g) { h.tx = g[0]; h.ty = g[1]; }   // v17.37：出手照演出的回合，不再亂閃
         else { const RZ = ZONES[m.z].rect; if (Math.hypot(h.tx - h.x, h.ty - h.y) < 3 && Math.random() < dt * .6) { h.tx = rand(RZ[0] + 20, RZ[2] - 20); h.ty = rand(RZ[1] + 20, RZ[3] - 20); } if (Math.random() < dt * .8) h.flash = .6; } }
@@ -213,7 +213,7 @@ function simulate(dt){
       if (tk === 'timed') lvEnd(o, false, { why:'time' });
       else if (tk === 'open') { h.actDays = 2; if (L.otD !== dk()) { L.otD = dk(); say(o.stay ? '還沒打完……明天繼續' : pickS(['還沒打完……明天繼續', '今天先到這，明天再來'])); } }
       else if (!L.ext) { L.ext = 1; h.actDays = 2; say(pickS(['還沒打完……明天再拚一天', '今天打不完，明天繼續'])); } else lvEnd(o, false, { why:'time' }); } }
-  if (!offline && h.act === 'mission' && h.mission && ((h.mission.lv && h.mission.lv.done && !escortHold(h)) || (!h.mission.lv && h.actDays <= 1 && mKind(h.mission) && hr >= mEnd(h.mission)))) { resolveMission(); if (H() === h && h.act === 'idle' && h.bedDays <= 0 && S.queue.length && qFits(S.queue[0], hr)) runQueue(); save(); renderAll(); if (['dead', 'retired', 'left', 'dying'].includes(H().act)) return; }   // v17.7；v17.20：提早做完又不累，當天接著出發做下一件
+  if (!offline && h.act === 'mission' && h.mission && ((h.mission.lv && h.mission.lv.done && !escortHold(h)) || (!h.mission.lv && h.actDays <= 1 && mKind(h.mission) && hr >= mEnd(h.mission)))) { resolveMission(); if (H() === h && h.act === 'idle' && h.bedDays <= 0 && !h.dlv && !h.dlv2 /* v22.06：帶著旅人先送到大門再出下一件 */ && S.queue.length && qFits(S.queue[0], hr)) runQueue(); save(); renderAll(); if (['dead', 'retired', 'left', 'dying'].includes(H().act)) return; }   // v17.7；v17.20：提早做完又不累，當天接著出發做下一件
   if (!offline) qGoTick(h, hr);
   if (!offline && typeof dlvTick === 'function') dlvTick(h, dt);   // v22.05：跟在他後面的人（救到的人、迷路的旅人）
   if (S.tourShow) tourTick(hr);
