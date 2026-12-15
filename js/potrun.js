@@ -9,7 +9,7 @@
 'use strict';
 const PR_FEE = { near:15, far:20 }, PR_LOW = 2;
 const PR_P = { seed:'potrun-boy', name:'', sex:'m', age:14, _cloth:'#4a7fc1' };   // 跑腿的（驛站的小弟）
-let PRSEL = null, PRV = null, PR_EST = null;
+let PRSEL = null, PRV = null, PR_EST = null, PR_SIDE = 0;   // PR_SIDE：跑腿的最後站在他哪一邊（站在他背後、不跟怪物疊）
 const prBad = h => !h || h.jailed || ['bed', 'gone', 'private', 'visit', 'dying', 'dead', 'left', 'retired'].includes(h.act);
 const prAway = h => !!h && heroMap(h) !== 'vil';   // 他人在外面（野外、據點、營地）
 const prMode = h => typeof supFar === 'function' && supFar(h) ? 'far' : 'near';
@@ -74,19 +74,21 @@ function prTick(){ const r = S && S.potRun; if (!r) return; const h = H(); if (!
   adj('trust', 1); ev('good', '緊急送藥', `${r.far ? '驛站' : '跑腿的'}把${prDesc(r.p)}交給${h.name}了`);
   if (offline) return;
   if (prAway(h)) PRV = { t:performance.now(), n, from:r.far ? 1 : 0 };   // 野外演遞藥
-  setTimeout(() => { if (offline || H() !== h) return; TALKN++; try { say(pickS(['謝啦，剛好快沒了', '是你叫人送來的吧？救了我一命', '藥水來得正好……再撐一下'])); } finally { TALKN--; } }, prAway(h) ? 1400 : 0);
+  setTimeout(() => { if (offline || H() !== h) return; TALKN++; try { say(pickS(['謝啦，剛好快沒了', '是你叫人送來的吧？救了我一命', '藥水來得正好……再撐一下'])); } finally { TALKN--; } }, prAway(h) ? 2900 : 0);   // 等跑腿的遞完、頭上「藥水＋N」飄完才道謝，泡泡不疊在一起
   renderAll(); }
 { const o0 = officeTick; officeTick = function(){ o0(); try { prTick(); } catch (e) { console.error(e); } }; }
 // ---------- ④ 野外畫跑腿的 ----------
-function prBox(x, y, left){ const d = left ? 1 : -1; ctx.fillStyle = '#3f2631'; ctx.fillRect(x + d * 3 - 3, y - 13, 6, 7); ctx.fillStyle = '#d8473a'; ctx.fillRect(x + d * 3 - 2, y - 12, 4, 5); ctx.fillStyle = '#fff'; ctx.fillRect(x + d * 3 - 1, y - 11, 2, 3); ctx.fillRect(x + d * 3 - 2, y - 10, 4, 1); }
+function prBox(x, y, left){ const d = left ? 1 : -1, X = x + d * 3 - 4; ctx.fillStyle = '#3f2631'; ctx.fillRect(X, y - 14, 8, 8); ctx.fillStyle = '#d8473a'; ctx.fillRect(X + 1, y - 13, 6, 6); ctx.fillStyle = '#fff'; ctx.fillRect(X + 3, y - 12, 2, 4); ctx.fillRect(X + 2, y - 11, 4, 2); }   // 紅色藥箱（白十字）
 function prBub(t, x, y){ ctx.font = fz(8) + 'px Cubic11, sans-serif'; const w = ctx.measureText(t).width + 6, hh = 10; ctx.fillStyle = '#3f2631'; ctx.fillRect(x - w / 2 - 1, y - hh - 1, w + 2, hh + 2); ctx.fillStyle = '#fff'; ctx.fillRect(x - w / 2, y - hh, w, hh); ctx.fillRect(x - 1, y, 3, 2); ctx.fillStyle = '#3f2631'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, x, y - hh / 2 + .5); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }
+// 站哪一邊：他背後、離同一層最近的怪遠的那一邊（不跟怪物疊在一起）
+function prSideOf(h, fb){ if (typeof mons === 'undefined' || !mons) return fb; let L = 999, R = 999; for (const m of mons) { if (m.z !== h.zone || Math.abs(m.y - h.y) > 12) continue; const d = m.x - h.x; if (d < 0) L = Math.min(L, -d); else R = Math.min(R, d); } return L === R ? fb : L > R ? -1 : 1; }
 function prDraw(now, view){ if (offline || view === 'vil') return; const h = H(); if (!h || !prAway(h) || h.x == null) return; const r = S.potRun;
-  let x, y, left = false, mv = true, a = 1, carry = true, give = 0;
+  let x, y, left = false, mv = true, a = 1, carry = true, give = 0, side = 1;
   if (r) { const span = r.far ? 1 / 24 : Math.max(.01, r.at - r.st), p = (bzNow() - (r.at - span)) / span; if (p < 0) return;
-    const sx = r.far && ZONES[r.z] && ZONES[r.z].rect0 ? ZONES[r.z].rect0[0] + 10 : GX + 20, side = sx > h.x ? 1 : -1, tx = h.x + side * 14, q = clamp(p, 0, 1);
+    const sx = r.far && ZONES[r.z] && ZONES[r.z].rect0 ? ZONES[r.z].rect0[0] + 10 : GX + 20; side = prSideOf(h, sx > h.x ? 1 : -1); if (p > .85 && PR_SIDE) side = PR_SIDE; else PR_SIDE = side;   /* 快到了就不再換邊 */ const tx = h.x + side * 17, q = clamp(p, 0, 1);
     x = sx + (tx - sx) * q; y = h.y; /* 跟他走同一層，不斜著走（bug 檢查表） */ a = clamp(p * 8, 0, 1); left = tx < sx; }
-  else if (PRV) { const e = now - PRV.t; if (e > 7000) { PRV = null; return; } const side = PRV.side || (PRV.side = h.x - GX > 30 ? -1 : 1);
-    if (e < 2800) { x = h.x + side * 14; y = h.y; mv = false; left = side > 0; give = e; } else { const q = (e - 2800) / 4200; x = h.x + side * (14 + q * 110); y = h.y; left = side < 0; a = 1 - q; carry = false; } }
+  else if (PRV) { const e = now - PRV.t; if (e > 7400) { PRV = null; return; } side = PRV.side || (PRV.side = PR_SIDE || (h.x - GX > 30 ? -1 : 1));   /* 接著跑過來那一邊站，不會跳位置 */   /* 站在他背後那一邊，不跟怪物疊在一起 */
+    if (e < 3200) { x = h.x + side * 17; y = h.y; mv = false; left = side > 0; give = e; } else { const q = (e - 3200) / 4200; x = h.x + side * (17 + q * 110); y = h.y; left = side < 0; a = 1 - q; carry = false; } }
   else return;
   const hw = 180 / cam.z; if (x < cam.x - hw - 30 || x > cam.x + hw + 30) return; x = Math.round(x); y = Math.round(y);
   ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(x, y + 1, 6, 2.2, 0, 0, 7); ctx.fill();
@@ -94,8 +96,8 @@ function prDraw(now, view){ if (offline || view === 'vil') return; const h = H()
   if (carry && !give) prBox(x, y - hop, !left);   // 背在背上
   drawSprite(ctx, PR_P, x, Math.round(y - hop), false, now, { moving:mv && G_MUL > 0, left, noEmo:true });
   if (give) { const d = left ? -1 : 1, k = clamp(give / 500, 0, 1); prBox(x + d * (4 + 3 * k), y - 2, left);   // 雙手遞過去
-    if (give < 2400) prBub('藥送來了！', x, y - 22);
-    if (give > 600) { const t = (give - 600) / 2200, Y = h.y - 26 - t * 10; ctx.globalAlpha = a * clamp(1.6 - t * 1.6, 0, 1); ctx.font = 'bold ' + fz(9) + 'px Cubic11, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 2.5; ctx.strokeStyle = '#3f2631'; ctx.strokeText(`藥水＋${PRV.n}`, h.x, Y); ctx.fillStyle = '#7bea8a'; ctx.fillText(`藥水＋${PRV.n}`, h.x, Y); ctx.textAlign = 'left'; } }
+    if (give < 1700) prBub('藥送來了！', x + side * 30, y - 8); /* 泡泡往外偏，不壓在他頭上 */
+    if (give > 1500) { const t = (give - 1500) / 1500, Y = h.y - 12 - t * 8; /* 從他身上往上飄，不跟頭上的泡泡疊 */ ctx.globalAlpha = a * clamp(1.6 - t * 1.6, 0, 1); ctx.font = 'bold ' + fz(9) + 'px Cubic11, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 2.5; ctx.strokeStyle = '#3f2631'; ctx.strokeText(`藥水＋${PRV.n}`, h.x, Y); ctx.fillStyle = '#7bea8a'; ctx.fillText(`藥水＋${PRV.n}`, h.x, Y); ctx.textAlign = 'left'; } }
   ctx.restore(); }
 { const t0 = drawThings; drawThings = function(now, view){ t0(now, view); try { prDraw(now, view); } catch (e) { if (!scnErr++) console.error(e); } }; }
 // ---------- ⑤ 他人在外面：倉庫的「給他」改成送過去 ----------

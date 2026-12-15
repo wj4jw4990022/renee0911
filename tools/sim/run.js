@@ -28,7 +28,7 @@ const INPAGE = `(() => { if (window.__sim) return; window.__sim = { err:[] };
     if (S && S.q) { try { answer(0); } catch (e) { __sim.err.push('answer ' + e.message); } return; }
     const opt = [...document.querySelectorAll('#thOpts button, #qbox button, #replies button, #evp button, #dying button, #mission button, #end button')].filter(vis)[0]; if (opt) { opt.click(); return; }
     if (document.getElementById('thea')) { ['thTap', 'thSub', 'thL', 'thCv', 'thea'].forEach(c => { const e = document.querySelector('#thea .' + c) || document.getElementById(c); if (e) e.click(); }); return; }   // 大事對話：點一下繼續
-    const x = [...document.querySelectorAll('button')].filter(vis).find(b => /^(✕|都看完了|知道了|關閉|好|繼續)$/.test(b.innerText.trim())); if (x) x.click(); } catch (e) { __sim.err.push('tap ' + e.message); } };
+    const x = [...document.querySelectorAll('button')].filter(vis).find(b => /^(✕|都看完了|知道了|關閉|好|繼續|整個教學都關掉)$/.test(b.innerText.trim())); if (x) x.click(); } catch (e) { __sim.err.push('tap ' + e.message); } };
   const hard = () => { const h = S.hero; if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return; S.plan = topZ() + 1;   // 硬排：沒委託就去最深的區
     const P = power(h), pool = [...(S.agTasks || []), ...(S.offers || [])].filter(o => (!o.D || o.D <= P) && (!o.until || o.until > S.day + 1));
     while (S.queue.length < Q_MAX && pool.length) { const o = pool.shift(); S.queue.push({ ...o, kind:o.ag ? 'ag' : 'offer', share:o.share || .1, comp:null }); if (o.ag) S.agTasks = S.agTasks.filter(x => x.id !== o.id); else S.offers = S.offers.filter(x => x.id !== o.id); } };

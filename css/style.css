@@ -1,10 +1,11 @@
 /* 字型：俐方體11號（Cubic 11，SIL OFL，見 fonts/Cubic_11-OFL.txt） */
 @font-face { font-family:'Cubic11'; src:url('../fonts/Cubic_11.woff2') format('woff2'); font-display:swap; }   /* 地圖上的小字（canvas）還用這個 */
 /* v17.74 介面字型：jf open 粉圓 2.0（SIL OFL，見 fonts/jf-openhuninn-OFL.txt；子集由 tools/font_subset.py 產生） */
-@font-face { font-family:'Huninn'; src:url('../fonts/jf-openhuninn-2.0-sub.woff2?v=22.17') format('woff2'); font-display:swap; }
+@font-face { font-family:'Huninn'; src:url('../fonts/jf-openhuninn-2.0-sub.woff2?v=22.18') format('woff2'); font-display:swap; }
 /* 孤勇者 樣式 */
 :root { --bg:#f3e0b2; --panel:#fbf0d2; --panel2:#fbf0d2; --line:#b08a55; --text:#3b2616; --muted:#7a5a3a; --gold:#f2c14e; --green:#6fcf97; --red:#ff7b7b; --orange:#ffb347; --blue:#59a8ff; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }   /* v17.21：雙點擊不縮放 */
+html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }   /* v22.18（開發者 12/15 手機截圖：下面訊息區字疊在一起、超出框外）：iPhone 會自己把某些段落的字放大，框量的是原本大小，字就跑出框、疊在一起；關掉自動放大 */
 html, body { margin:0; height:100%; background:#2a1c12; color:var(--text); font-family:'Huninn',-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif; overflow:hidden; touch-action:manipulation; }
 button { font-family:inherit; color:var(--text); cursor:pointer; }
 button:disabled { opacity:.4; cursor:default; }
@@ -2956,9 +2957,9 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mBox .smh > span img { width:32px; height:32px; image-rendering:pixelated; }
 
 /* 藥水剩量（開發者 12/15 選甲）：右下狀態列的藥水格、「他身上」小卡、送藥（js/potrun.js） */
-#potChip.pchip { display:inline-flex; align-items:center; gap:2px; flex:none; height:20px; padding:0 4px 0 2px; border:2px solid #3a8a4a; background:#e8f6e0; color:#2b6b38; border-radius:4px; }
+#app #actw > #potChip.pchip { display:inline-flex; align-items:center; gap:2px; flex:none; height:20px; padding:0 4px 0 2px; border:2px solid #3a8a4a !important; background:#e8f6e0 !important; color:#2b6b38; border-radius:4px; }
 #potChip b { font-size:13px; font-weight:700 !important; line-height:1; }
-#potChip.low { border-color:#c0392b; background:#ffe1dc; color:#c0392b; }
+#app #actw > #potChip.pchip.low { border-color:#c0392b !important; background:#ffe1dc !important; color:#c0392b; }
 #potChip.low img { animation:prBlink 1s steps(2) infinite; }
 #potChip .prrun { display:inline-block; width:6px; height:6px; margin-left:2px; background:#f8c844; border:1px solid #3f2631; animation:prBlink .8s steps(2) infinite; }
 @keyframes prBlink { 50% { opacity:.25; } }

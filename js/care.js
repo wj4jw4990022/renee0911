@@ -67,7 +67,7 @@ const CARE_ASK = [
   { id:'broke', gap:4, c:h => (h.wallet || 0) < 30 && !careHas('callow'), t:() => '那個……這個月可以先給我一點嗎', o:() => ['給你 100（100 金）', '這個月先撐一下'] },
   { id:'train', gap:12, c:h => h.cLvWk != null && dk() - h.cLvWk >= 16 && h.sta > 50 && ['hunt', 'idle', 'rest', 'home'].includes(h.act) && !h.trainDays && !careHas('ctrain'), t:() => '最近打不太動……想去特訓', o:h => [`陪你去（${fmt(careCoachC(h))} 金）`, `給你錢自己去（${fmt(careCoachC(h))} 金）`, '再等等'] },
 ];
-function careAsk(h){ if (S.q || offline || !h || busyAway(h) || h.act === 'bed' || h.bedDays > 0 || (typeof lfeMe === 'function' && !lfeMe())) return false;   // 你出門、他躺著時先不問 S.careLast = S.careLast || {};
+function careAsk(h){ if (S.q || offline || !h || busyAway(h) || h.act === 'bed' || h.bedDays > 0 || (typeof lfeMe === 'function' && !lfeMe())) return false; S.careLast = S.careLast || {};   // 你出門、他躺著時先不問   // v22.18（試跑抓到）：原本這句被寫進註解裡，新存檔第一次要問就出錯、整個時鐘停住
   const q = CARE_ASK.find(x => dk() - (S.careLast[x.id] ?? -99) >= x.gap && (() => { try { return x.c(h); } catch (e) { return false; } })()); if (!q) return false;
   S.careLast[q.id] = dk(); ask('care', q.t(h), q.o(h), { id:q.id }, 1); return true; }
 { const d0 = dqAsk; dqAsk = function(h, slot){ if (!(S.q || offline || h.bedDays > 0 || h.act === 'bed') && careAsk(h)) return true; return d0.apply(this, arguments); }; }
