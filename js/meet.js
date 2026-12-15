@@ -45,12 +45,14 @@ function meetWho(q){ if (q.key === 'interview') { const n = npc('reporter'); ret
 const meetLine = q => { const m = q.text.match(/「(.+?)」/); return m ? m[1] : q.text.replace(/^（|）$/g, ''); };
 const meetCan = () => !offline && H() && typeof heroMap === 'function' && heroMap(H()) === 'vil' && !V.inside && V.x != null && !(typeof heroHidden === 'function' && heroHidden(H()));
 const lfeOn = () => !offline && typeof LFE !== 'undefined' && !!LFE;   // v22.07 檢查員：人生大事演出中，記者、新人先在旁邊等，演完才走過來
-let MEET_WAIT = [];
+const meetWait = () => (S.meetWait = S.meetWait || []);   // 排著的存進存檔，重新整理不會不見
 function meetAsk(q){
-  if (lfeOn()) { MEET_WAIT.push(q); return; }
+  if (lfeOn()) { meetWait().push(q); return; }
   if (MEET.q && !MEET.done) meetResolve();   // 上一個還沒演完：直接收尾
   const w = meetWho(q); Object.assign(MEET, { q, w, line:meetLine(q), t0:performance.now(), done:false, said:false, d:Math.ceil(190 / ((typeof cam !== 'undefined' && cam.z) || 2)) + 10, bx:null });
   if (!meetCan()) { meetResolve(); MEET.q = null; } }
+// 人生大事演完：排著的記者、新人接著走過來（不在村子就照原本當場收尾）；不靠畫面，出村也會處理
+setInterval(() => { try { if (typeof S === 'undefined' || !S || !S.meetWait || !S.meetWait.length || lfeOn() || (MEET.q && !MEET.done)) return; meetAsk(S.meetWait.shift()); } catch (e) { console.error(e); } }, 1000);
 function meetResolve(){ const q = MEET.q; if (!q || MEET.done) return; MEET.done = true;
   if (!MEET.said) { MEET.said = true; npcMsg(MEET.w, MEET.line); }
   const i = meetPick(q); TALKN++;
@@ -58,7 +60,7 @@ function meetResolve(){ const q = MEET.q; if (!q || MEET.done) return; MEET.done
     (QH[q.key] || (() => {}))(i, q.data); } catch (e) { console.error(e); } finally { TALKN--; }
   if (!offline) { renderTop(); renderFeed(); } }
 // 畫在村子裡（世界座標）：那個人從右邊走過來，頭上先冒「！」，停下來開口
-function meetDraw(now){ const M = MEET; if (!M.q && MEET_WAIT.length && !lfeOn()) meetAsk(MEET_WAIT.shift()); if (!M.q) return;
+function meetDraw(now){ const M = MEET; if (!M.q) return;
   if (!meetCan()) { meetResolve(); M.q = null; return; }
   const dt = now - M.t0, T0 = meetT(M); if (dt > T0.end) { M.q = null; return; }
   if (dt > T0.walk && !M.said) { M.said = true; npcMsg(M.w, M.line); }

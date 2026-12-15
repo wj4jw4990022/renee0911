@@ -108,7 +108,7 @@ const lfeSay = (x, y, t) => pxSay(Math.round(x), Math.round(y), t);
 const lfeIn = (el, a, b) => el >= a && el < b;
 const lfeW = (el, a, b, x0, x1) => { const k = Math.max(0, Math.min(1, (el - a) / (b - a))); return { x:x0 + (x1 - x0) * k, mv:el >= a && el < b }; };
 const lfeFade = (el, a, b) => Math.max(0, Math.min(1, (el - a) / (b - a)));
-const lfeMe = () => (typeof S.agOut !== 'undefined' && S.agOut) ? null : bossP();
+const lfeMe = () => ((typeof S.agOut !== 'undefined' && S.agOut) || (typeof ME !== 'undefined' && ME.bed)) ? null : bossP();   // 你出門或在後面房間睡了就不在現場（v22.07）
 
 // ---------- 十段 ----------
 const LFED = {
