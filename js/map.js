@@ -1015,7 +1015,7 @@ function mapClick(x, y){
        gate:() => { if (V.look) return toast('村口'); V.pan = VW + 80; V.panT = performance.now(); },
        stable:() => toast(h.horse ? `${h.name}的馬，每月飼料 ${HORSE_FEED} 金` : `馬一匹 ${HORSE_PRICE} 金，${h.name}存夠錢會自己來買`),
        station:() => toast(`驛馬車：村口 ↔ 王都，一趟 ${COACH_FARE} 金（由${h.name}自己付）`),
-       tailor:() => openSheet('gear', 'proc'),   /* v21.13：裁縫店做皮布已經有了（打造 › 加工），點了直接去 */ shop:() => openSheet('gear', 'shop'), grave:() => toast('墓園'), monument:() => toast(S.wall && S.wall.length ? `歷代勇者紀念碑：${S.wall.map(w => w.name).join('、')}` : '歷代勇者紀念碑：還沒有刻上名字'), rent:() => toast('空房：出租給外地人、新來的助理'), well:() => toast('水井'), garden:() => toast('菜園'), laundry:() => toast('晒衣繩'), pond:() => toast('池塘：可以釣魚'),
+       tailor:() => openSheet('gear', 'proc'),   /* v21.13：裁縫店做皮布已經有了（打造 › 加工），點了直接去 */ shop:() => openSheet('gear', 'shop'), grave:() => toast('墓園'), monument:() => toast(S.wall && S.wall.length ? `歷代勇者紀念碑：${S.wall.map(w => w.name).join('、')}` : '歷代勇者紀念碑：還沒有刻上名字'), rent:() => toast('空房：出租給外地人'), well:() => toast('水井'), garden:() => toast('菜園'), laundry:() => toast('晒衣繩'), pond:() => toast('池塘：可以釣魚'),
        telepad:() => toast(teleOpen() ? `傳送陣：一次 ${TELE_FEE} 金（事務所付），去王都以後很遠的地方時會用` : '傳送陣預定地：事務所升到「王國」階段才會蓋好'), home:() => toast(HOME_B !== 'home' ? `出租的小屋：一個月 260 金，${h.name}現在住${homeOf(h).n}` : `${h.name}${h.house ? '自己買的房子' : '租的小房子'}${kidHere(h) ? '，一家人住在這裡' : h.married ? '，和另一半一起住' : ''}${V.inside === 'home' ? '（現在在家）' : ''}`) })[o.k]();
     return;
   }

@@ -2812,3 +2812,10 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .tsfsb { margin-top:8px; opacity:0; } #app .tsfs.tsend + .tsfsb { animation:tsSlide .4s .3s ease-out forwards; }
 #app .tsfsb .tsbar.tsan .tsc span.on { animation-delay:calc(.6s + var(--d)); }
 #app #shB .tsown, #app .tsown { font-size:10px !important; line-height:13px; min-width:13px; }   /* 檢查員：裝備頁一律 14 字，「所」要照小記號的大小 */
+
+/* v22.10 素材小卡「賣幾個」：數字有固定寬度不被－＋夾住；改數字時跳一下 */
+.msq .mkp { gap:6px; margin-left:0; flex:1; min-width:0; justify-content:flex-start; }
+.msq .mkp button { min-width:40px; min-height:36px; padding:0 !important; font-size:16px; color:var(--text); }
+.msq .mkp b { min-width:2.2em; text-align:center; font-size:18px; display:inline-block; color:var(--text); }
+.msq .mkp .mqa { min-width:52px; margin-left:auto; font-size:14px; }
+.msq #mcQ.bump { animation:pwBump .25s ease-out; }

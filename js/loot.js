@@ -408,25 +408,27 @@ const MCATS = [['all', '全部'], ['common', '常見'], ['rare', '少見'], ['ga
 const mSet = k => Object.assign({ sell:['common', 'gath'].includes(matKind(k)), give:true, keep:0 }, (S.matSet || {})[k] || {});
 function matView(h){ S.mat = S.mat || {}; const all = matOrder().filter(k => S.mat[k] > 0), ks = all.filter(k => MAT_CAT === 'all' || matKind(k) === MAT_CAT), cap = matCap(), up = MAT_UP[S.matUp || 0];
   const coin = typeof ART !== 'undefined' && ART.ui['金幣'] ? `<img src="${ART.ui['金幣'][2]}" width="14" height="14" style="position:absolute;left:3px;top:3px;image-rendering:pixelated" alt="">` : '';
-  const cell = k => `<button class="pb ns mcl" data-b="mt_s_${k}" aria-label="${matName(k)}">${mSet(k).sell ? coin : ''}${matImgTag(k, 44)}<b class="mcn">${fmt(S.mat[k])}</b></button>`;
+  const cell = k => `<button class="pb ns mcl" data-b="mt_s_${k}" aria-label="${matName(k)}">${matImgTag(k, 44)}<b class="mcn">${fmt(S.mat[k])}</b></button>`;
   const nEmpty = Math.max(0, Math.max(18, Math.ceil(ks.length / 6) * 6) - ks.length);
   const onBody = h.mats ? Object.values(h.mats).reduce((a, b) => a + (b > 0 ? b : 0), 0) : 0;
   return `<div class="pb ns ofc mrow2 wk"><span class="f14">倉庫格子</span><span class="pbar mbar"><i style="width:${Math.min(100, all.length / cap * 100)}%;background:var(--ok)"></i><b>${all.length}／${cap}</b></span>${up ? `<button class="pb ns mexp" data-b="mt_up" ${S.gold < up ? 'disabled' : ''}>擴充 ›<small>${gIC(fmt(up))}</small></button>` : ''}</div>
     <div class="mcats">${MCATS.map(([k, n]) => `<button class="pb ns${MAT_CAT === k ? ' g' : ''}" data-b="mt_c_${k}">${n}</button>`).join('')}</div>
     <div class="pb ns ofc wk mgw"><div class="mgrid">${(ks.length > 24 ? pager('mat', ks, 24)[0] : ks).map(cell).join('')}${ks.length > 24 ? '' : '<span class="pb ns mcl e"></span>'.repeat(nEmpty)}</div>${ks.length > 24 ? pager('mat', ks, 24)[1] : ''}${!ks.length ? `<div class="f14 mu" style="text-align:center;margin-top:6px">${all.length ? '這一類還沒有' : '還沒有素材。打怪會掉、路邊會採，勇者回家會放進來'}</div>` : ''}</div>
-    <div class="pb ns ofc mnote wk">金幣小圖＝可以賣<br>點一格設定：可以賣、留幾個、能不能拿去交委託${onBody ? `<br>${esc(h.name)}身上還帶著 ${onBody} 個，回家會放進來` : ''}</div>`; }
-function matCard(k){ const n = (S.mat || {})[k] || 0, st = mSet(k), sellN = Math.max(0, n - st.keep), req = (S.mreq || []).find(q => q.k === k && q.until > S.day);
-  const set = (key, v) => { S.matSet = S.matSet || {}; S.matSet[k] = Object.assign(mSet(k), { [key]:v }); matCard(k); renderAll(); };
+    <div class="pb ns ofc mnote wk">點一格看賣價、能做什麼，也能直接賣${onBody ? `<br>${esc(h.name)}身上還帶著 ${onBody} 個，回家會放進來` : ''}</div>`; }
+function matCard(k){ const n = (S.mat || {})[k] || 0, req = (S.mreq || []).find(q => q.until > S.day && q.k === k), sp = typeof sellP8 === 'function' ? sellP8 : x => Math.round(matPrice(x) * scaleK());
+  let q = n;   // v22.10（開發者 12/15「只出現要賣幾個，可以自己選擇」）：拿掉助理留下的三行設定（可以賣、能拿去交委託、至少留幾個），改成自己選賣幾個，預設全部
   openPop(`<div class="mcd"><span class="pb ns mci">${matImgTag(k, 64)}</span><div><b class="f16">有 ${fmt(n)} 個・${{ common:'常見', rare:'少見', gath:'採集', elite:'精英魔王', scroll:'卷軸', proc:'加工品' }[matKind(k)]}</b><div class="f14 mu">${matSrc(k)}</div></div></div>
-    <div class="pb ofc mtb"><div><span>賣價</span><b>一個 ${gIC(fmt(Math.round(matPrice(k) * scaleK())))}</b></div><div><span>能做什麼</span><b>${matUse(k)}</b></div>${req ? `<div><span>委託要</span><b>${esc(req.who || req.w || '')}「交${matName(k)} ${req.n} 個」</b></div>` : ''}</div>
-    <div class="pb ofc mtb"><div><span>可以賣</span><button class="pb tg${st.sell ? ' g' : ''}" id="mcSell">${st.sell ? '開' : '關'}</button></div><div><span>能拿去交委託</span><button class="pb tg${st.give ? ' g' : ''}" id="mcGive">${st.give ? '開' : '關'}</button></div>
-      <div><span>至少留幾個（不賣、不加工）</span><span class="mkp"><button class="pb" id="mcK0">－</button><b>${st.keep}</b><button class="pb" id="mcK1">＋</button></span></div></div>
-    <div class="mcb"><button class="pb au" id="mcNow" ${sellN ? '' : 'disabled'}>現在賣 ${sellN} 個</button><button class="pb" id="mcNo">先不要</button></div>`, matName(k), '照顧', true);
+    <div class="pb ofc mtb"><div><span>賣價</span><b>一個 ${gIC(fmt(sp(k)))}</b></div><div><span>能做什麼</span><b>${matUse(k)}</b></div>${req ? `<div><span>委託要</span><b>${esc(req.who || req.w || '')}「交${matName(k)} ${req.n} 個」</b></div>` : ''}</div>
+    <div class="pb ofc mtb msq"><div><span>賣幾個</span><span class="mkp"><button class="pb" id="mcK0" aria-label="少一個">－</button><b id="mcQ">${q}</b><button class="pb" id="mcK1" aria-label="多一個">＋</button><button class="pb mqa" id="mcAll">全部</button></span></div>
+      <div><span>可以拿到</span><b id="mcG">${gIC(fmt(sp(k) * q))}</b></div></div>
+    <div class="mcb"><button class="pb au" id="mcNow" ${q ? '' : 'disabled'}>賣 ${q} 個</button><button class="pb" id="mcNo">先不要</button></div>`, matName(k), '照顧', true);
   $('popOk').style.display = 'none';
-  $('mcSell').onclick = () => set('sell', !st.sell); $('mcGive').onclick = () => set('give', !st.give);
-  $('mcK0').onclick = () => set('keep', Math.max(0, st.keep - 1)); $('mcK1').onclick = () => set('keep', st.keep + 1);
+  const upd = d => { q = Math.max(0, Math.min(n, d)); const e = $('mcQ'); e.textContent = q; e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump');
+    $('mcG').innerHTML = gIC(fmt(sp(k) * q)); $('mcNow').textContent = `賣 ${q} 個`; $('mcNow').disabled = !q; $('mcK0').disabled = q <= 0; $('mcK1').disabled = q >= n; $('mcAll').disabled = q >= n; };
+  upd(q);
+  $('mcK0').onclick = () => upd(q - 1); $('mcK1').onclick = () => upd(q + 1); $('mcAll').onclick = () => upd(n);
   $('mcNo').onclick = closeMission;
-  $('mcNow').onclick = () => { const have = S.mat[k] || 0, m = Math.max(0, have - st.keep); if (!m) return; S.mat[k] = have - m; if (!(S.mat[k] > 0)) delete S.mat[k]; const g = Math.round(matPrice(k) * m * scaleK()); S.gold += g; finAdd('mat', g); toast(`賣了 ${m} 個${matName(k)}，+${fmt(g)} 金`); closeMission(); renderAll(); }; }
+  $('mcNow').onclick = () => { const have = S.mat[k] || 0, m = Math.min(q, have); if (!m) return; S.mat[k] = have - m; if (!(S.mat[k] > 0)) delete S.mat[k]; const g = sp(k) * m; S.gold += g; finAdd('mat', g); toast(`賣了 ${m} 個${matName(k)}，+${fmt(g)} 金`); closeMission(); renderAll(); }; }
 function matBuy(c){ S.mat = S.mat || {};
   if (c === 'up') { const p = MAT_UP[S.matUp || 0]; if (!p || S.gold < p) return; S.gold -= p; finAdd('office', -p); S.matUp = (S.matUp || 0) + 1; toast(`素材倉庫擴充到 ${matCap()} 格`); }
   else if (c.startsWith('s_')) { matCard(c.slice(2)); return; }
