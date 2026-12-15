@@ -830,7 +830,7 @@ const MB = {
   mem:{ g:2, n:'回憶', ic:'生平', tabs:[['hero', 'album', '相簿'], ['hero', 'promise', '約定本'], ['hero', 'mem', '回憶']] },
   q:{ g:0, n:'委託', ic:'任務', tabs:[['quest', 'q', '可接的'], ['quest', 'run', '進行中'], ['quest', 'done', '已完成']] },   // v21.09：結案紀錄併進已完成
   sch:{ g:0, n:'排程', ic:'排程', tabs:[['quest', 'sch', '排程']] },   // v21.10：方針併進排程頁
-  biz:{ g:0, n:'業務', ic:'互動', tabs:[['quest', 'biz', '業務']] },   // v21.85：「交際」跟「人際」太像，改叫業務（開發者 12/13）；地下門路併進「地下勢力」的小卡
+  biz:{ g:0, n:'業務', ic:'說話', tabs:[['quest', 'biz', '業務']] },   // v21.85：「交際」跟「人際」太像，改叫業務（開發者 12/13）；地下門路併進「地下勢力」的小卡
   book:{ g:0, n:'案件簿', ic:'說明書', tabs:[['quest', 'book', '線索板'], ['quest', 'hid', '傳聞']] },
   office:{ g:3, n:'事務所', ic:'事務所', tabs:[['office', 'fac9', '設施'], ['office', 'asst', '人手'], ['office', 'gens', '歷代', () => !featOn('gens')]] },   // v21.09：動態搬進鈴鐺
   fin:{ g:3, n:'錢', ic:'上升', tabs:[['office', 'money', '收支']] },
@@ -859,13 +859,13 @@ const REL = {   // 照「頁面關係圖」①素材變裝備 ②寶箱和寶物
   hero:[['care', 'hero', 'care', '照顧', '生病'], ['ware', 'gear', 'pot', '藥水', '寶物'], ['equip', 'hero', 'gear', '他的裝備', '戰力']],
   care:[['hero', 'hero', 'state', '狀態', '個性'], ['ware', 'gear', 'pot', '藥水', '寶物'], ['shop', 'gear', 'shop', '商店', '金幣']],
   mem:[['hero', 'hero', 'state', '狀態', '個性'], ['sch', 'quest', 'sch', '排程', '排程']],
-  q:[['biz', 'quest', 'biz', '業務', '互動'], ['sch', 'quest', 'sch', '排程', '排程'], ['fin', 'office', 'money', '收支', '上升']],
+  q:[['biz', 'quest', 'biz', '業務', '說話'], ['sch', 'quest', 'sch', '排程', '排程'], ['fin', 'office', 'money', '收支', '上升']],
   biz:[['q', 'quest', 'q', '委託', '任務'], ['me', 'agent', 'me', '經紀人', '代表作'], ['sch', 'quest', 'sch', '排程', '排程']],
-  sch:[['q', 'quest', 'q', '委託', '任務'], ['biz', 'quest', 'biz', '業務', '互動'], ['mem', 'hero', 'promise', '約定本', '生平']],
+  sch:[['q', 'quest', 'q', '委託', '任務'], ['biz', 'quest', 'biz', '業務', '說話'], ['mem', 'hero', 'promise', '約定本', '生平']],
   fin:[['office', 'office', 'fac9', '設施', '事務所'], ['q', 'quest', 'done', '已完成', '任務'], ['fame', 'office', 'fame', '名聲', '名聲']],
   fame:[['q', 'quest', 'q', '委託', '任務'], ['fin', 'office', 'money', '收支', '上升'], ['me', 'agent', 'me', '經紀人', '代表作']],
   office:[['fin', 'office', 'money', '收支', '上升'], ['fame', 'office', 'fame', '名聲', '名聲']],
-  me:[['biz', 'quest', 'biz', '業務', '互動'], ['fame', 'office', 'fame', '名聲', '名聲']] };
+  me:[['biz', 'quest', 'biz', '業務', '說話'], ['fame', 'office', 'fame', '名聲', '名聲']] };
 function relRow(){ const e = $('shR'); if (!e) return; const L = (mbK && REL[mbK] || []).filter(x => featOn(x[0]));
   e.hidden = !L.length; e.innerHTML = L.length ? `<span>相關</span>${L.map((x, i) => `<button class="pb ns" data-rel="${i}">${IC(x[4], 2)}${x[3]} ›</button>`).join('')}` : '';
   e.querySelectorAll('[data-rel]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const x = L[+b.dataset.rel]; if (x[1] === 'gear' && x[2] === 'smith' && typeof SM !== 'undefined') SM.tab = 'make'; openSheet(x[1], x[2]); }); }
