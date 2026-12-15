@@ -11,7 +11,7 @@ function procSend(k, n){ const src = procSrc(k), need = n * 3, fee = procFee(k) 
   S.mat[src] -= need; if (!(S.mat[src] > 0)) delete S.mat[src]; S.gold -= fee; finAdd('smith', -fee);
   (S.procQ = S.procQ || []).push({ k, n, at:nowH() + 12 }); toast(`送去做 ${n} 份${matName(k)}，半天好`); return true; }
 function procTick(){ if (!S.procQ || !S.procQ.length) return; const t = nowH();
-  S.procQ = S.procQ.filter(q => { if (t < q.at) return true; shelf()[q.k] = (shelf()[q.k] || 0) + q.n; if (!offline) ev('good', '加工', `${matName(q.k)} ×${q.n} 做好了，放在工坊材料架`); return false; }); }
+  S.procQ = S.procQ.filter(q => { if (t < q.at) return true; shelf()[q.k] = (shelf()[q.k] || 0) + q.n; ev('good', '加工', `${matName(q.k)} ×${q.n} 加工好了，放在工坊材料架`); { const m = S.msgs[S.msgs.length - 1]; if (m) { m.see = 1; m.loc = locName(H()); } } if (!offline) renderFeed(true); return false;   /* v21.95（開發者 12/15「不用寫半天好，但要在訊息框跳出什麼做好了」）：下面訊息列、對話、事件都看得到；不在遊戲裡的時候做好的也寫 */ }); }
 // ---------- 打造（製-2、製-3、製-4）：本體（加工好的）＋零件（那區怪的常見素材）＋加成（少見部位／精英／魔王，可不放）＋工錢 ----------
 const RCP = { w:{ b:[['p', 2]], p:[[3, 2], [2, 2]], g:1.5 }, sub:{ b:[['p', 1], ['l', 1]], p:[[2, 1], [3, 1]], g:.8 }, body:{ b:[['l', 2], ['p', 1]], p:[[1, 3]], g:1 }, head:{ b:[['p', 1], ['l', 1]], p:[[0, 3]], g:1 },
   hand:{ b:[['l', 1]], p:[[0, 2], [2, 1]], g:1 }, foot:{ b:[['l', 1]], p:[[0, 2], [1, 2]], g:1 }, acc:{ b:[['p', 1]], p:[[1, 2], [3, 1]], g:.8 } };
@@ -148,7 +148,7 @@ function procView(h){ const top = Math.min(6, topZ()), ks = []; for (let z = 0; 
     let k = PRZ[t]; if (!opts.includes(k)) k = PRZ[t] = opts[0] || null; const n = PRZ[t + 'n'] || 1, have = k ? (S.mat[procSrc(k)] || 0) : 0, mx = Math.floor(have / 3);
     return `<div class="pb ns ofc prc prc3"><div class="prh3">${who}<b class="f16">${verb}<small>${sub}</small></b></div>
       ${k ? `<div class="prcv">${opts.length > 1 ? `<button class="pb ns prit" data-b="pr_pick_${t}">${matImgTag(procSrc(k), 26)}<span>${matName(procSrc(k))} ×3</span><i>換</i></button>` : `<span class="pb ns prit">${matImgTag(procSrc(k), 26)}<span>${matName(procSrc(k))} ×3</span></span>`}<b class="prar">→</b><span class="pb ns prit">${matImgTag(k, 26)}<span>${matName(k)} ×1</span></span></div>
-        <div class="prr"><small class="mu">倉庫有 ${have}<br>最多做 ${mx} 個</small><button class="pb ns" data-b="pr_m_${t}">－</button><b>${Math.min(n, mx)}</b><button class="pb ns" data-b="pr_p_${t}">＋</button><button class="pb ns au" data-b="pr_go_${t}" ${mx < 1 ? 'disabled' : ''}><b>送去做</b><small>${fmt(procFee(k) * Math.min(n, mx))} 金・半天好</small></button></div>`
+        <div class="prr"><small class="mu">倉庫有 ${have}<br>最多做 ${mx} 個</small><button class="pb ns" data-b="pr_m_${t}">－</button><b>${Math.min(n, mx)}</b><button class="pb ns" data-b="pr_p_${t}">＋</button><button class="pb ns au" data-b="pr_go_${t}" ${mx < 1 ? 'disabled' : ''}><b>送去做</b><small>${fmt(procFee(k) * Math.min(n, mx))} 金</small></button></div>`
         : `<div class="f14 mu" style="text-align:center">倉庫裡沒有湊滿 3 個的${t === 'p' ? '礦石、硬木' : '獸皮、布料'}</div>`}</div>`; };
   const ch = typeof npc === 'function' && npc('chen');
   o += card('p', ch ? `<span class="prf">${pimg(ch)}</span>` : IC('鐵匠', 2), byeNm('老陳・熔礦'), '礦石熔成、硬木加工成打造用的材料') + card('l', IC('布衣', 2), '裁縫店・做皮布', '獸皮、布料做成打造用的材料');
