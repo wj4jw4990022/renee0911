@@ -2884,3 +2884,46 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .qs4 .q4h .q4r { display:flex; align-items:center; gap:3px; min-width:52px; justify-content:flex-end; color:#3f2631; }
 #app .sb .qs4 .q4h .q4r img { height:16px !important; width:auto; }
 #app .sb .qk.qs4 { padding:4px 10px; } #app .sb .qs4 .qsi { width:32px; height:32px; } #app .sb .qs4 .qsi img { height:24px !important; }
+/* v22.16（開發者 12/15「出發前這頁的排版重新設計，參考其他頁面」）：委託卡照委託小卡；字跟選單裡其他頁一樣（名字 16～18、其他 13～15）；不再斷行、不被切 */
+:is(#mission, #mIn) .mbd { gap:10px; }
+:is(#mission, #mIn) .mq4 { position:relative; display:flex; flex-direction:column; gap:6px; padding:8px 10px; background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; color:#3f2631; }
+:is(#mission, #mIn) .mq4.ag { background:#f3ecfb; } :is(#mission, #mIn) .mq4.boss { background:#fff6c8; box-shadow:inset 0 0 0 3px #e8b020, 0 4px 0 #a8949a; }
+:is(#mission, #mIn) .mq4 .q4h { display:flex; align-items:center; gap:8px; }
+:is(#mission, #mIn) .mq4 .q4h > div { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+:is(#mission, #mIn) .mq4 .q4h b { font-weight:normal; font-size:17px; line-height:1.3; }
+:is(#mission, #mIn) .mq4 .q4h small { font-size:13px; color:#8a5a3c; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+:is(#mission, #mIn) .mq4 .qsi { flex:none; display:flex; align-items:center; justify-content:center; width:36px; }
+:is(#mission, #mIn) .mq4 .qsi img { height:30px !important; width:auto; }
+:is(#mission, #mIn) .mq4 .mback2 { flex:none; align-self:flex-start; }
+:is(#mission, #mIn) .mq4 .q4s { display:flex; gap:6px; }
+:is(#mission, #mIn) .mq4 .q4f { flex:1; min-width:0; display:flex; align-items:center; justify-content:center; padding:4px 1px; background:#fff; border:3px solid #3f2631; border-radius:6px; }
+:is(#mission, #mIn) .mq4 .q4f b { font-weight:normal; font-size:15px; line-height:1.25; white-space:nowrap; color:#3f2631; }
+:is(#mission, #mIn) .mq4 .q4f b img { height:14px !important; width:auto; vertical-align:-2px; }
+:is(#mission, #mIn) .mq4 .q4f b.cg { color:#2f7a3a; } :is(#mission, #mIn) .mq4 .q4f b.cr { color:#c0392b; } :is(#mission, #mIn) .mq4 .q4f b.q4n { color:#6b4e33; }
+:is(#mission, #mIn) .mq4x { display:flex; align-items:center; gap:10px; font-size:13px; color:#7a6650; white-space:nowrap; }
+:is(#mission, #mIn) .mq4x > span { display:inline-flex; align-items:center; gap:3px; min-width:0; } :is(#mission, #mIn) .mq4x .rsp { flex:1; }
+:is(#mission, #mIn) .mq4x img { height:14px !important; width:auto; } :is(#mission, #mIn) .mq4x b { font-weight:normal; font-size:15px; } :is(#mission, #mIn) .mq4x small { font-size:12px; }
+:is(#mission, #mIn) .mlate { font-size:13px !important; }
+:is(#mission, #mIn) .mteam { gap:6px; padding:8px 10px 10px; margin:4px 0 6px; background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; filter:none; }
+:is(#mission, #mIn) .msec2 { font-size:13px; color:#8a5a3c; margin:0 2px -2px; }
+#app #shB #mIn .mnm > b, :is(#mission, #mIn) .mnm > b { font-size:17px !important; font-weight:normal; }
+:is(#mission, #mIn) .mnm { gap:6px; flex-wrap:nowrap; } :is(#mission, #mIn) .mnm .num b { font-size:15px; } :is(#mission, #mIn) .mnm .num img { height:16px !important; width:auto; }
+:is(#mission, #mIn) .mteam .mslot.me { align-items:center; padding:6px 8px; min-height:0; border-radius:6px; }
+:is(#mission, #mIn) .mteam .mslot.me .mst { margin:2px 0 0; gap:5px; }
+:is(#mission, #mIn) .mteam .mslot.me .mchip { padding:1px 6px; font-size:13px; gap:4px; } :is(#mission, #mIn) .mteam .mchip img { height:16px !important; width:auto; }
+:is(#mission, #mIn) .mbub2 { margin-left:auto; font-size:13px !important; padding:2px 8px !important; }
+:is(#mission, #mIn) .mcrow { display:block; }
+:is(#mission, #mIn) .mteam .mpicks { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; }
+:is(#mission, #mIn) .mteam .mpick { padding:5px 3px; gap:2px; border-radius:6px; }
+:is(#mission, #mIn) .mteam .mpick b.f16 { font-size:14px; font-weight:normal; } :is(#mission, #mIn) .mteam .mpick b.f14 { font-size:12px; } :is(#mission, #mIn) .mteam .mpick .num img { height:12px !important; width:auto; }
+:is(#mission, #mIn) .mteam .mpick.none { justify-content:center; font-size:14px; min-height:0; }
+:is(#mission, #mIn) .mteam .f14.mu { font-size:13px; }
+:is(#mission, #mIn) .mgo { min-height:46px; margin-top:4px; font-size:18px; justify-content:center; }
+:is(#mission, #mIn) .mgo b { font-size:18px; font-weight:normal; }
+/* 對齊委託小卡「乙 一行」（開發者 12/15）：名字、難不難、錢一行；這頁是點開的，下面再寫要多久、地點、剩幾月接 */
+:is(#mission, #mIn) .mq4 .mq4d { flex:none; font-size:15px; } :is(#mission, #mIn) .mq4 .mq4d.cg { color:#2f7a3a; } :is(#mission, #mIn) .mq4 .mq4d.cr { color:#c0392b; } :is(#mission, #mIn) .mq4 .mq4d.q4n { color:#6b4e33; }
+:is(#mission, #mIn) .mq4 .mq4g { flex:none; font-size:16px; } :is(#mission, #mIn) .mq4 .mq4g img { height:16px !important; width:auto; vertical-align:-2px; }
+:is(#mission, #mIn) .mq4t { display:flex; align-items:center; gap:0; font-size:13px; color:#8a5a3c; white-space:nowrap; padding:4px 8px; background:#fff; border:3px solid #3f2631; border-radius:6px; }
+:is(#mission, #mIn) .mq4t > span { display:inline-flex; align-items:center; gap:3px; } :is(#mission, #mIn) .mq4t > span + span::before { content:'・'; margin:0 4px; color:#b8a080; }
+:is(#mission, #mIn) .mq4t img { height:14px !important; width:auto; } :is(#mission, #mIn) .mq4t b { font-weight:normal; color:#3f2631; } :is(#mission, #mIn) .mq4t .cr, :is(#mission, #mIn) .mq4t b.cr { color:#c0392b; }
+:is(#mission, #mIn) .mq4t .mback2 { margin-left:auto; } :is(#mission, #mIn) .mq4t .mback2::before { content:none; }
