@@ -853,7 +853,18 @@ const REL = {   // 照「頁面關係圖」①素材變裝備 ②寶箱和寶物
   ware:[['craft', 'gear', 'smith', '打造', '鐵匠'], ['shop', 'gear', 'sell', '賣東西', '金幣'], ['equip', 'hero', 'gear', '他的裝備', '戰力']],
   craft:[['ware', 'gear', 'mat', '倉庫', '寶物'], ['equip', 'hero', 'gear', '他的裝備', '戰力'], ['shop', 'gear', 'shop', '商店', '金幣']],
   shop:[['ware', 'gear', 'mat', '倉庫', '寶物'], ['equip', 'hero', 'gear', '他的裝備', '戰力'], ['craft', 'gear', 'smith', '打造', '鐵匠']],
-  equip:[['craft', 'gear', 'smith', '打造', '鐵匠'], ['ware', 'office', 'vault', '寶物庫', '寶物'], ['ware', 'gear', 'chest', '寶箱', '寶物'], ['shop', 'gear', 'shop', '商店', '金幣']] };
+  equip:[['craft', 'gear', 'smith', '打造', '鐵匠'], ['ware', 'office', 'vault', '寶物庫', '寶物'], ['ware', 'gear', 'chest', '寶箱', '寶物'], ['shop', 'gear', 'shop', '商店', '金幣']],
+  // v22.12（開發者 12/15 草圖「其他幾條相關那排」「可以」）：關係圖 ④照顧他 ⑤接案子 ⑥事務所 ⑦回憶和約定
+  hero:[['care', 'hero', 'care', '照顧', '生病'], ['ware', 'gear', 'pot', '藥水', '寶物'], ['equip', 'hero', 'gear', '他的裝備', '戰力']],
+  care:[['hero', 'hero', 'state', '狀態', '個性'], ['ware', 'gear', 'pot', '藥水', '寶物'], ['shop', 'gear', 'shop', '商店', '金幣']],
+  mem:[['hero', 'hero', 'state', '狀態', '個性'], ['sch', 'quest', 'sch', '排程', '排程']],
+  q:[['biz', 'quest', 'biz', '業務', '互動'], ['sch', 'quest', 'sch', '排程', '排程'], ['fin', 'office', 'money', '收支', '上升']],
+  biz:[['q', 'quest', 'q', '委託', '任務'], ['me', 'agent', 'me', '經紀人', '代表作'], ['sch', 'quest', 'sch', '排程', '排程']],
+  sch:[['q', 'quest', 'q', '委託', '任務'], ['biz', 'quest', 'biz', '業務', '互動'], ['mem', 'hero', 'promise', '約定本', '生平']],
+  fin:[['office', 'office', 'fac9', '設施', '事務所'], ['q', 'quest', 'done', '已完成', '任務'], ['fame', 'office', 'fame', '名聲', '名聲']],
+  fame:[['q', 'quest', 'q', '委託', '任務'], ['fin', 'office', 'money', '收支', '上升'], ['me', 'agent', 'me', '經紀人', '代表作']],
+  office:[['fin', 'office', 'money', '收支', '上升'], ['fame', 'office', 'fame', '名聲', '名聲']],
+  me:[['biz', 'quest', 'biz', '業務', '互動'], ['fame', 'office', 'fame', '名聲', '名聲']] };
 function relRow(){ const e = $('shR'); if (!e) return; const L = (mbK && REL[mbK] || []).filter(x => featOn(x[0]));
   e.hidden = !L.length; e.innerHTML = L.length ? `<span>相關</span>${L.map((x, i) => `<button class="pb ns" data-rel="${i}">${IC(x[4], 2)}${x[3]} ›</button>`).join('')}` : '';
   e.querySelectorAll('[data-rel]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const x = L[+b.dataset.rel]; if (x[1] === 'gear' && x[2] === 'smith' && typeof SM !== 'undefined') SM.tab = 'make'; openSheet(x[1], x[2]); }); }
