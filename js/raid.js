@@ -79,7 +79,8 @@ function rdPend(){ if (!S || VRAID) return; if (S.raidA && !S.raidLive) { S.raid
 //   隔天白天村長走進事務所請你出修理費（跟村長來請捐款同一套）；全出：柵欄 3 週、攤子下週修好；出一半：6 週、3 週；不出：村民慢慢湊，12 週才修好
 const RD_FIX = { fence:{ g:400, n:'村口的柵欄', w:[3, 6, 12] }, stall:{ g:150, n:'被撞翻的攤子', w:[1, 3, 12] } };
 function rdFixAsk(){ if (!S) return; const F = S.raidFix; if (!F || offline || VRAID) return; const M = S.raidMark, my = npc('mayor');
-  if (!M || M.k !== F.k || M.at !== F.at || dk() >= M.until || dk() > F.at + 2) { S.raidFix = null; return; }   // 過太久：就照村民慢慢湊
+  if (!M || M.k !== F.k || M.at !== F.at || dk() >= M.until) { S.raidFix = null; return; }
+  if (dk() > F.at + (S.agOut ? 6 : 2)) { S.raidFix = null; ev('warn', '修繕', `村長來找過你，你不在，${RD_FIX[F.k].n}只能等村民慢慢湊錢修，大概要 ${RD_FIX[F.k].w[2]} 週`); return; }   // 你出門：等你回來再問（最多 6 週）；過太久就照村民慢慢湊，寫一行
   if (!my || !my.alive || my.gone) { S.raidFix = null; ev('warn', '修繕', `村長不在了，沒人出面籌錢修${RD_FIX[F.k].n}，村民說只能慢慢湊，大概要 ${RD_FIX[F.k].w[2]} 週`); return; }
   const hr = hourOf(); if (hr < 9 || hr >= 18 || S.q || S.agOut || (S.bq && S.bq.open) || (S.qq || []).some(q => q.key === 'donate')) return;
   if ((typeof TS !== 'undefined' && TS) || (typeof LFE !== 'undefined' && LFE) || (typeof DR !== 'undefined' && DR) || (typeof MEET !== 'undefined' && MEET.q && !MEET.done) || $('evp').classList.contains('on') || $('mission').classList.contains('on') || uiHold()) return;   // 別的演出、大事頁、你出門時先等
