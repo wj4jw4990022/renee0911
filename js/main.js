@@ -194,6 +194,7 @@ function simulate(dt){
       else if (ph === 'go' && m.z >= 0 && ZONES[m.z]) { const R = ZONES[m.z].rect; h.tx = (R[0] + R[2]) / 2; h.ty = (R[1] + R[3]) / 2; }   // 往任務地點走
       else if (ph === 'camp') { const c = campPos(m.z); h.tx = c[0] + 9; h.ty = c[1] + 1; }
       else if (sp0) { h.tx = GX; h.ty = GY; }   // v18.7：村子裡的事務所任務，勇者在村子畫面裡走（V），世界座標留在村口；原本走向舊座標，狀態一直寫「走路回村子，預計 1:24 到」
+      else if (m.z >= 0 && typeof dlvGoal === 'function' && (dlvGoal(h) || msnChestGoal(h))) { const g = dlvGoal(h) || msnChestGoal(h); h.tx = g[0]; h.ty = g[1]; }   // v22.05：救到人＝帶他走到大門；看到寶箱＝先過去撿
       else if (m.z >= 0) { const g = scnGoal(h);   // v17.6：照任務演出走位、出手
         if (g) { h.tx = g[0]; h.ty = g[1]; }   // v17.37：出手照演出的回合，不再亂閃
         else { const RZ = ZONES[m.z].rect; if (Math.hypot(h.tx - h.x, h.ty - h.y) < 3 && Math.random() < dt * .6) { h.tx = rand(RZ[0] + 20, RZ[2] - 20); h.ty = rand(RZ[1] + 20, RZ[3] - 20); } if (Math.random() < dt * .8) h.flash = .6; } }
@@ -205,8 +206,8 @@ function simulate(dt){
   } else { h.x = h.tx; h.y = h.ty; }
   const hr = hourOf();
   { const o = h.mission, L = o && o.lv;   // v18.11：當場打的任務：打完（成功、受傷、撤退）就當場收工；最後一天收工還沒打完延長一天，再打不完就失敗
-    if (!offline && h.act === 'mission' && L && !L.done && scnType(o) === 'escort' && mKind(o) && (hr >= mEnd(o) || L.ot)) {   // v18.38：護送類時間到不收工，打到打完或失敗
-      if (!L.ot) { L.ot = 1; say(pickS(['還沒送到，不能丟下不管', '天黑了也要送到！', '再撐一下，快到了'])); } if (h.actDays < 2) h.actDays = 2; }
+    if (!offline && h.act === 'mission' && L && !L.done && (typeof withPerson === 'function' ? withPerson(o) : scnType(o) === 'escort') && mKind(o) && (hr >= mEnd(o) || L.ot)) {   // v18.38：護送類時間到不收工，打到打完或失敗；v22.05（開發者 12/15）：救援、守衛伐木工人也一樣，有別人在就做到完
+      if (!L.ot) { L.ot = 1; say(typeof otSay === 'function' ? otSay(o) : pickS(['還沒送到，不能丟下不管', '天黑了也要送到！', '再撐一下，快到了'])); } if (h.actDays < 2) h.actDays = 2; }
     else if (!offline && h.act === 'mission' && L && !L.done && h.actDays <= 1 && mKind(o) && hr >= mEnd(o)) {
       const tk = tmKind(o);   // v18.52：限時→時間到直接失敗；不限時→明天接著打
       if (tk === 'timed') lvEnd(o, false, { why:'time' });
@@ -214,6 +215,7 @@ function simulate(dt){
       else if (!L.ext) { L.ext = 1; h.actDays = 2; say(pickS(['還沒打完……明天再拚一天', '今天打不完，明天繼續'])); } else lvEnd(o, false, { why:'time' }); } }
   if (!offline && h.act === 'mission' && h.mission && ((h.mission.lv && h.mission.lv.done && !escortHold(h)) || (!h.mission.lv && h.actDays <= 1 && mKind(h.mission) && hr >= mEnd(h.mission)))) { resolveMission(); if (H() === h && h.act === 'idle' && h.bedDays <= 0 && S.queue.length && qFits(S.queue[0], hr)) runQueue(); save(); renderAll(); if (['dead', 'retired', 'left', 'dying'].includes(H().act)) return; }   // v17.7；v17.20：提早做完又不累，當天接著出發做下一件
   if (!offline) qGoTick(h, hr);
+  if (!offline && typeof dlvTick === 'function') dlvTick(h, dt);   // v22.05：跟在他後面的人（救到的人、迷路的旅人）
   if (S.tourShow) tourTick(hr);
   staTick(h, hr, dt);   // v17.94：體力照時數
   if (typeof hpMpTick === 'function') hpMpTick(h, hr, dt);   // v18.44：血量、魔力照時間慢慢回
@@ -231,7 +233,7 @@ function simulate(dt){
   if (typeof nightHunting === 'function' && nightHunting(h) && hr >= (h.nightTo || 26)) nightMore(h);
   if (h.act === 'camp' && hr >= 23 && h.raidDay !== dk()) { h.raidDay = dk(); campRaid(h); }   // v21.05（野-3）：半夜偶爾有怪摸到營地
   if (!offline && ((h.bag && h.bag.length) || (typeof matAny === 'function' && matAny(h))) && typeof V !== 'undefined' && V.inside === 'home' && typeof bagHome === 'function') bagHome();   // v18.42：進家門就把寶箱放進倉庫
-  if (h.act === 'hunt' && hr >= 17.5 && !(h.nightHunt === dk() && hr >= 19.5)) { huntBanner(h); if (typeof postStayOk === 'function' && postStayOk(h)) postStay(h); else if (typeof campWant === 'function' && campWant(h)) campStart(h); else { goHome(); if (!offline && chance(.25)) say(voLine('off')); } }   // v19.18：太累、受傷、太遠就住據點   // v17.10：照通勤作息，17:30 收工
+  if (h.act === 'hunt' && hr >= 17.5 && !(h.nightHunt === dk() && hr >= 19.5)) { huntBanner(h); if (h.dlv) goHome(); /* v22.05：帶著迷路的旅人：不住據點、不紮營，直接往回走（會經過大門） */ else if (typeof postStayOk === 'function' && postStayOk(h)) postStay(h); else if (typeof campWant === 'function' && campWant(h)) campStart(h); else { goHome(); if (!offline && chance(.25)) say(voLine('off')); } }   // v19.18：太累、受傷、太遠就住據點   // v17.10：照通勤作息，17:30 收工
   const STp = STEP / (H().aspdC || 1);   // v18.14：攻速快，出手間隔短
   while (stepAcc >= STp) { stepAcc -= STp; if ((hr >= 7 && hr < 18.5 && !(H().act === 'mission' && H().mission && H().mission.nite)) || (H().act === 'mission' && H().mission && H().mission.nite && hr >= 20 && hr < mWin(H().mission)[1]) || escortOT(H()) || (H().nightHunt === dk() && H().act === 'hunt' && hr >= 20 && hr < (H().nightTo || 26))) step();   /* v18.41：護送加班到晚上也照樣交手 */ if (H().credit) { stepAcc += STp * H().credit; H().credit = 0; } if (H().act === 'dying' || S.paused) return; }   // v18.2：打倒怪時沒揮完的，下一次交手提早開始
   if (S.t >= DAY_SEC) {
@@ -243,7 +245,8 @@ function simulate(dt){
 // v17.101：有事慢、沒事快。畫面上有演出時時鐘放慢到 1/3，讓動畫演完；問你問題時時鐘停住（等你回答或 15 秒到）
 const SLOW_MUL = 1 / 3, TRAIN_FAST = 3, FIXED_FAST = 5;   // v18.28 開發者：畫面固定時一個月約 20 秒（輕傷約 30 秒）
 // v18.29 開發者：護送打完之後，等篷車走到終點才收工（不會丟下篷車就跑；最多等 20 秒）
-function escortHold(h){ const o = h.mission, L = o && o.lv; if (L && L.done && typeof SCN !== 'undefined' && SCN && !SCN.off && SCN.t === 'rescue') { L.holdT = L.holdT || performance.now(); const w = performance.now() - L.holdT; return o.win ? w < 15000 && !SCN.vicHome : !(o.res && o.res.nd) && w < (SCN.saved ? 5000 : 2500); }   // v18.32：救援成功等人質走回入口；失敗停 2.5 秒
+function escortHold(h){ const o = h.mission, L = o && o.lv; { const d = typeof dlvHold === 'function' ? dlvHold(h) : null; if (d != null) return d; }   // v22.05（開發者 12/15）：救到人之後帶他走到村子大門／王都，送到才收工
+  if (L && L.done && typeof SCN !== 'undefined' && SCN && !SCN.off && SCN.t === 'rescue') { L.holdT = L.holdT || performance.now(); const w = performance.now() - L.holdT; return o.win ? w < 15000 && !SCN.vicHome : !(o.res && o.res.nd) && w < (SCN.saved ? 5000 : 2500); }   // v18.32：救援成功等人質走回入口；失敗停 2.5 秒
   if (L && L.done && !o.win && typeof SCN !== 'undefined' && SCN && !SCN.off && SCN.t === 'escort' && SCN.cart && !(o.res && o.res.nd)) { L.holdT = L.holdT || performance.now(); const w = performance.now() - L.holdT; return w < 6000 && (w < 500 || SCN.cartMv); }   // 撤退：護著篷車往回跑一段（最多 6 秒）
   if (!L || !L.done || !o.win || typeof SCN === 'undefined' || !SCN || SCN.off || SCN.t !== 'escort' || !SCN.cart || SCN.cart[0] >= SCN.p1[0] - 1 || (SCN.stall || 0) > 1.5) return false;
   L.holdT = L.holdT || performance.now(); return performance.now() - L.holdT < 20000; }

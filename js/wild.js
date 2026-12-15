@@ -393,8 +393,8 @@ function postStay(h){ const z = h.zone, [x, y] = campPos(z); h.act = 'post'; h.p
 // 出任務藏起來、連訊息都傳不到（臥底、地下工作）；住在據點的晚上照樣傳得到（「他出門在外也能傳訊息」）
 const noReach = h => h.act === 'mission' && ((heroHidden(h) && !postIn(h)) || !mKind(h.mission));
 function stayTick(h, hr){ const o = h.mission, L = o && o.lv; if (offline || h.act !== 'mission' || !L || L.done || o.stay || hr < 17.5 || hr >= 22 || mKind(o) !== 'commute' || !(o.z >= 1 && OUTPOST[o.z])) return;
-  if (scnType(o) === 'escort' || (h.actDays <= 1 && tmKind(o) !== 'open') || routeOf(h.x) !== o.z || (h.date && h.date.day === dk())) return;
-  o.stay = dk() + 1; L.otD = dk(); if (typeof outAdd === 'function') outAdd(o.z, 1); say(pickS([`還沒打完……今晚住${OUTPOST_N[o.z]}，明天接著打`, `不回去了，在${OUTPOST_N[o.z]}睡一晚，明天早點開工`])); }
+  if ((typeof withPerson === 'function' ? withPerson(o) : scnType(o) === 'escort') || (h.actDays <= 1 && tmKind(o) !== 'open') || routeOf(h.x) !== o.z || (h.date && h.date.day === dk())) return;
+  o.stay = dk() + 1; L.otD = dk(); /* v22.05：有人跟著的任務不住小屋（上面擋掉） */ if (typeof outAdd === 'function') outAdd(o.z, 1); say(pickS([`還沒打完……今晚住${OUTPOST_N[o.z]}，明天接著打`, `不回去了，在${OUTPOST_N[o.z]}睡一晚，明天早點開工`])); }
 function postStall(h){ const z = postZ(h); if (!z) return; let n = 0, g = 0;
   const buy = (f, want, pr) => { pr = Math.round(pr * 1.2); while ((h[f] || 0) < want && h.wallet >= pr * 1.5) { h.wallet -= pr; h[f] = (h[f] || 0) + 1; n++; g += pr; } };
   buy('pots', 3, potP()); buy('staPots', 2, staPotP()); if (typeof skMinCost !== 'function' || skMinCost(h)) buy('mpPots', 1, mpPotP());

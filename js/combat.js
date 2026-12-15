@@ -204,6 +204,7 @@ function step2(){
   if (h.gathering && typeof gatherDayStep === 'function') { gatherDayStep(h); return; }   // v19.5：採集日不打怪
   if (typeof ELX !== 'undefined' && ELX) return;   // 正在和精英怪對戰（演出中）
   if (h.target && h.target.elite) { h.target = null; h.fighting = false; }
+  if (typeof lostStep === 'function' && lostStep(h)) return;   // v22.05（開發者 12/15 選「帶到大門再回去打怪」）：看到迷路的旅人先走過去，帶他走到大門
   if (Math.hypot(h.tx - h.x, h.ty - h.y) > 8 && !h.fighting) return;   // 還在路上
   const Z = ZONES[h.zone], r = ratio(h, Z.D);
   if (!h.target && typeof routineNow === 'function' && routineNow(h) === 'lunch') { h.fighting = false; lunchSay(h); return; }   // v18.22：午餐時間，打完這隻就坐下吃便當
@@ -601,6 +602,7 @@ function mStep(){
   const sc = SCN; if (!sc || sc.off || sc.key !== (o.id || 0) + '|' + o.n) return;
   const L = o.lv, cur = L.q[L.fi]; if (!cur) return;
   if (sc.t === 'rescue' && !L.ph) return;   // v21.05（演-3）：還沒找到被困的人，路過的怪先不打
+  if (typeof msnChestBusy === 'function' && msnChestBusy(h)) return;   // v22.05（開發者 12/15「寶箱就算在任務時，也會過去撿」）：走去撿寶箱、跟寶箱怪打的時候，任務的怪先不打
   const mob = sc.mobs.find(m => m.fi === L.fi && !m.kt && !m.fl); if (!mob) return;
   if (Math.abs(Math.abs(h.x - mob.x) - scnGap(sc)) > 8 || Math.abs(h.y - (mob.y + 4)) > 8) return;   // 還沒走到怪物面前
   const s = tempoS(missionStats(h, o, true)); if (typeof entrustP === 'function') s.atk *= 1 + entrustP(h);   // v18.55：戰鬥夥伴自己出手（下面），不算進勇者攻擊   // 託付：打得比較用力（v18.40：傷害 ÷TEMPO）
@@ -689,17 +691,17 @@ function mStep(){
   if (L.mhp <= 0) { L.mhp = 1; }   // 盾擊把牠打到見底：下一回合再收掉
   if (h.hp <= 0) { h.hp = 0; lvEnd(o, false, { nd:1 }); return; }
   if (h.grdSv && !(h.grdN > 0) && h.hp >= .25) h.grdSv = 0;   /* 救回來之後血回上來了，那一次就算過了（兩套算法一樣） */
-  if (!(h.grdN > 0) && h.hp < rtLine(h, { boss:cur.boss, mine:1, big:cur.boss || cur.el })) {   // v19.0：任務也照個性（D4）；v21.49：神聖守護的免傷還在，先不撤
+  if (!(h.grdN > 0) && !(typeof withPerson === 'function' && withPerson(o)) && h.hp < rtLine(h, { boss:cur.boss, mine:1, big:cur.boss || cur.el })) {   /* v22.05（開發者 12/15 選「硬撐到倒下」）：有人跟著的任務不撤退，藥水照喝，打到瀕死為止 */   // v19.0：任務也照個性（D4）；v21.49：神聖守護的免傷還在，先不撤
  const inj = grdInj(h, injByHp(h.hp)); lvEnd(o, false, { why:'hp', light:inj === 'light' ? 1 : 0, heavy:inj === 'heavy' ? 1 : 0 }); /* v18.37：撤退時看剩多少血 */ if (chance(.6)) say(pickS(['撐不住了，先撤！', '……這樣下去會死，我先退'])); }   // 撤退
 }
 // 離線（或畫面沒在跑）：從目前的進度用模擬一次算完
 function lvFinish(h, o, nd){ const L = o.lv;   // v18.52：nd＝只算幾天（不限時用，沒打完就停在那、不算失敗）
   if (!L || L.done) return; const s = missionStats(h, o), fi0 = L.fi; let kd = 0; const drop = n => lvDrops(h, o, L.q.slice(fi0, fi0 + n));   // v18.47：離線一次算完，打倒的照樣掉素材
   let left = L.q.slice(L.fi).map((m, i) => Object.assign({}, m, { hp:i === 0 ? Math.max(1, L.mhp) : m.hp - (m.pre || 0) })), hp = h.hp || 1, pots = potTot(h), r = null;
-  const esc = typeof scnType === 'function' && scnType(o) === 'escort';   // v18.38：護送類沒有時間限制，算到打完或失敗
+  const esc = typeof withPerson === 'function' ? withPerson(o) : typeof scnType === 'function' && scnType(o) === 'escort';   // v18.38：護送類沒有時間限制，算到打完或失敗；v22.05：救援、守衛伐木工人也是，而且不撤退
   const tmd = typeof tmKind === 'function' ? tmKind(o) : null;
   for (let d = 0; d < (nd != null ? nd : esc || tmd === 'open' ? 30 : tmd === 'timed' ? (offline ? tmEst(o) : 1) : Math.max(1, h.actDays || 1) + (L.ext ? 0 : 1)); d++) {   // 限時：離線照預計月數算、線上只補今天，不多給一天
-    r = fightSim(h, s, left, 13, hp, pots, rtLine(h, { boss:o.boss || o.boss2, mine:1, big:o.boss || o.boss2 }), { mpots:h.mpPots || 0 }); h.mpv = r.mp; h.mpPots = r.mpots;   // v18.44：魔力、魔力藥水帶過去
+    r = fightSim(h, s, left, 13, hp, pots, esc && typeof withPerson === 'function' && withPerson(o) ? 0 : rtLine(h, { boss:o.boss || o.boss2, mine:1, big:o.boss || o.boss2 }), { mpots:h.mpPots || 0 }); h.mpv = r.mp; h.mpPots = r.mpots;   // v18.44：魔力、魔力藥水帶過去
     if (r.cleared) { drop(L.q.length - fi0); lvEnd(o, true); return; }
     if (r.light || r.heavy || r.nd || r.rt) { drop(kd + (r.kills || 0)); L.kills = (L.kills || 0) + (r.kills || 0); L.fi = Math.min(L.q.length - 1, L.fi + (r.kills || 0)); lvEnd(o, false, { why:'hp', light:r.light ? 1 : 0, heavy:r.heavy || (r.nd && chance(.6)) ? 1 : 0, nd:r.nd && chance(.4) ? 1 : 0 }); return; }
     kd += r.kills; L.kills = (L.kills || 0) + r.kills; L.fi = Math.min(L.q.length - 1, L.fi + r.kills); left = left.slice(r.kills); if (left[0]) left[0].hp *= Math.max(.05, r.left || 1); hp = Math.min(1, r.hp + .5); pots = r.pots;

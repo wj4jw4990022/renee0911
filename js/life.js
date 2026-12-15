@@ -143,7 +143,7 @@ function cmdTol(h){ const e = h.entrust ? 1 : 0;   // v17.103：託付之後比�
   if (dw(h, 'independence') || hx(h, 'A') < .35 || ['hot', 'proud'].includes(h.trait)) return 1; if (hx(h, 'A') > .65) return 5 - e; return 3 - e; }
 // v19.0（K4-1a 草圖 design-wip design/ui/k4/草圖_K4-1_點勇者的選單_第二版.png）：點他，左右各 3 顆胖膠囊鈕，字寫在鈕裡；要再選的下面升起小卡；點旁邊空的地方收起來
 function cmdOptions(h){
-  if (h.act === 'mission') return [['cheer', '加油', '說話'], ['tac', '方針', '危險'], ['quit', '撤退', '村子'], ['file', '檔案', '個性']];
+  if (h.act === 'mission') return [['cheer', '加油', '說話'], ['tac', '方針', '危險'], ...(typeof withPerson === 'function' && withPerson(h.mission) ? [] : [['quit', '撤退', '村子']]), ['file', '檔案', '個性']];   // v22.05（開發者 12/15 選「硬撐到倒下」）：有人跟著的任務不能叫他撤
   if (h.act === 'hunt') return [['cheer', '加油', '說話'], ['breath', '休息', '休息'], ['retreat', '回村', '往上'], ['zone', '換地方', '快轉'], ['tac', '方針', '危險'], ['file', '檔案', '個性']];
   const lz = lzFree(h);
   if (lz || ['idle', 'rest', 'home', 'train'].includes(h.act)) return [['talk', '互動', '互動'], [lz ? 'l:sleep' : 'd:rest', '回家睡', '休息'], lz ? ['l:friend', '找朋友', '人際'] : ['gday', '採集日', '森林'], [lz ? 'l:train' : 'd:train', '去練劍', '訓練室'], ['file', '檔案', '個性']];
@@ -191,6 +191,7 @@ function doCmd(k){
   if (k === 'file') { openSheet('hero', 'state'); return; }
   if (k === 'talk') { openTalkMenu(); return; }
   if (k === 'heart') { const i = TALK.findIndex(t => t.k === 'heart'); if (i >= 0) { const st = talkState(h, TALK[i]); if (st.off) toast(st.cd ? `聊心事還要等 ${talkLeft(h, 'heart')} 個月` : st.t); else talk(i); } return; }
+  if (k === 'quit' && typeof withPerson === 'function' && withPerson(h.mission)) { say(pickS(['還有人在等我，不能丟下', '我不走，要做到完'])); return; }   // v22.05
   if (k === 'quit') { hCard(`撤退＝這次任務失敗，沒有報酬`, [['y', '叫他撤退', '', 0], ['n', '再撐一下', '', 1]], v => { if (v === 'y' && h.mission && h.mission.lv && !h.mission.lv.done) { tmQuit(h, h.mission, 'boss'); say('……好，我先撤'); } }); return; }
   }
   const h = H(); if (h.cmdDay !== dk()) { h.cmdDay = dk(); h.cmdN = 0; }

@@ -2945,9 +2945,11 @@ function mLine(h){ const o = h.mission; if (!o) return '出任務'; const k = tm
   let pg = '';
   if (typeof SCN !== 'undefined' && SCN && !SCN.off && typeof mPhase === 'function' && mPhase(h) === 'work' && typeof scnCnt === 'function') pg = scnCnt();
   else if (o.lv && o.lv.total) pg = `打倒 ${o.lv.kills || 0}/${o.lv.total}`;
-  return [k === 'timed' ? '限時' : k === 'open' ? '不限時' : '', o.n, pg].filter(Boolean).join('｜'); }
+  if (o.lv && o.lv.done && h.dlv && h.dlv.k === 'rescue') pg = h.dlv.dest === 'vil' ? '帶人走回村子大門' : '帶人走回王都';   // v22.05
+  return [typeof withPerson === 'function' && withPerson(o) ? '做到完' : k === 'timed' ? '限時' : k === 'open' ? '不限時' : '', o.n, pg].filter(Boolean).join('｜'); }   // v22.05：有人跟著的任務沒有時間限制、也不中途回家
 function tmTxt(h){ const o = h.mission, k = tmKind(o);
   if (k === 'open') return `（不限時・第 ${tmEl(o)} 週，預計 ${tmEst(o)}）`;
+  if (typeof withPerson === 'function' && withPerson(o)) return '（做到完）';   // v22.05
   return `（${k === 'timed' ? '限時・' : ''}剩 ${h.actDays} 週）`; }
 // 放棄（老闆叫回來 by:'boss'、勇者自己要求 by:'hero'）：沒報酬、不算配額，心情不扣（不是他的錯）
 function tmQuit(h, o, by){ if (!o || !o.lv || o.lv.done) return; lvEnd(o, false, { why:'quit', by }); }
@@ -2956,7 +2958,7 @@ function tmQuitDone(h, o){ h.mission = null; h.alpha = 1; h.leg = null; h.tx = G
   if (o.favor && typeof favorDone === 'function') favorDone(o, false);
   setAct('rest'); }
 // 每個月月初：不限時、超過預計月數還沒做完 → 勇者問要不要放棄
-function tmGiveUpAsk(){ const h = H(), o = h.mission; if (h.act !== 'mission' || !o || !o.lv || o.lv.done || tmKind(o) !== 'open' || o.d0 == null) return;
+function tmGiveUpAsk(){ const h = H(), o = h.mission; if (h.act !== 'mission' || !o || !o.lv || o.lv.done || tmKind(o) !== 'open' || o.d0 == null || (typeof withPerson === 'function' && withPerson(o))) return;   // v22.05：有人跟著的任務不問要不要放棄
   if (tmEl(o) <= tmEst(o) || o.guAsk === S.day) return; o.guAsk = S.day;
   const txt = `「老闆，『${o.n}』比想的難……已經第 ${tmEl(o)} 週了，我想放棄。」`;
   // v20.70（開發者 12/7「離線回來被連問三次想放棄」）：同一件委託只問一次；還在排隊沒回的，只把月數改成最新的
@@ -2970,11 +2972,12 @@ QH.giveup = (i, d) => { const h = H(), o = h.mission; if (!o || !o.lv || o.lv.do
 let RC_ARM = 0;
 function tmCard(h){ const o = h.mission, k = h.act === 'mission' && tmKind(o); if (!k) return '';
   const L = o.lv || {}, prog = L.total ? `打倒 ${L.kills || 0}／${L.total}` : '';
+  if (typeof withPerson === 'function' && withPerson(o)) return `<div class="duty"><div class="row"><b>正在做：${esc(o.n)}</b><span class="dg g" style="font-size:12px">做到完</span></div><div class="row" style="font-size:12.5px;margin-top:4px"><span>${prog ? prog + '・' : ''}有人跟著他，天黑也不回家、不撤退</span></div></div>`;   // v22.05（開發者 12/15）：救援、護送、守衛伐木工人：沒有叫回來
   if (k === 'timed') return `<div class="duty risk"><div class="row"><b>正在做：${esc(o.n)}</b><span class="dg r" style="font-size:12px">限時・剩 ${h.actDays} 週</span></div><div class="row" style="font-size:12.5px;margin-top:4px"><span>${prog ? prog + '・' : ''}時間到沒做完就失敗</span></div></div>`;
   return `<div class="duty"><div class="row"><b>正在做：${esc(o.n)}</b><span class="dg g" style="font-size:12px">不限時</span></div>
     <div class="row" style="font-size:12.5px;margin-top:4px"><span>第 ${tmEl(o)} 週（預計 ${tmEst(o)} 週）${prog ? '・' + prog : ''}</span>${L.done ? '' : `<button class="pb${RC_ARM ? ' r' : ''}" data-b="recall" style="min-height:40px;font-size:15px;padding:0 12px">${RC_ARM ? '確定叫回來？' : '叫回來'}</button>`}</div>
     <div style="font-size:12px;color:#8a7560;margin-top:4px">叫回來＝放棄這個任務，沒有報酬</div></div>`; }
-function tmRecall(){ const h = H(), o = h.mission; if (h.act !== 'mission' || tmKind(o) !== 'open') { RC_ARM = 0; return; }
+function tmRecall(){ const h = H(), o = h.mission; if (h.act !== 'mission' || tmKind(o) !== 'open' || (typeof withPerson === 'function' && withPerson(o))) { RC_ARM = 0; return; }
   if (!RC_ARM) { RC_ARM = 1; setTimeout(() => { RC_ARM = 0; }, 4000); return; }
   RC_ARM = 0; tmQuit(h, o, 'boss'); say(pickS(['好，我回去了', '收到，馬上回去'])); }
 
