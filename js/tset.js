@@ -20,13 +20,13 @@ function setCount(h, z, g){ g = g || gearOf(h); return SET_SLOTS.filter(s => g[s
 // 身上湊到的套裝加成：[[能力, 數值]]
 function setBonus(h){ const g = h && (h.gear || null); if (!g) return []; const out = [];
   SET_D.forEach((d, z) => { const n = setCount(h, z, g); if (n >= 2) out.push(...d.b2); if (n >= 4) out.push(...d.b4); }); return out; }
-const setStatTxt = ([k, v]) => k === 'atkp' ? `攻擊 +${v}%` : k === 'hpp' ? `血量 +${v}%` : k === 'mpp' ? `魔力 +${v}%` : `${STAT_N[k] || k} +${v}`;
+const setStatTxt = ([k, v]) => k === 'atkp' ? `攻擊 +${v}%` : k === 'hpp' ? `血量 +${v}%` : k === 'mpp' ? `魔力 +${v}%` : `${STAT_N[k] || k} +${v}%`;
 const setTxt = L => L.map(setStatTxt).join('、');
 // 打造：防具＋加成放同一區的精英素材 → 套裝件
 const setMakeZ = (sl, z, add) => isSetSl(sl) && add === 'e' + z ? z : null;
 // 小記號：左上角盾牌（那套的顏色）、右下角「所」（事務所的）
 function setMark(z, w){ const c = (SET_D[z] || SET_D[0]).c, s = Math.max(10, Math.round(w * .34));
-  return `<svg width="${s}" height="${s}" viewBox="0 0 8 8" style="position:absolute;left:-3px;top:-3px;image-rendering:pixelated" shape-rendering="crispEdges"><path d="M0 0h8v5h-1v1h-1v1h-1v1h-2v-1h-1v-1h-1v-1h-1z" fill="#3f2631"/><path d="M1 1h6v4h-1v1h-1v1h-2v-1h-1v-1h-1z" fill="${c[1]}"/><path d="M1 1h6v1h-6z" fill="${c[0]}"/><path d="M3 2h2v3h-2z" fill="${c[2]}"/></svg>`
+  return `<svg width="${s}" height="${s}" viewBox="0 0 10 10" style="position:absolute;left:-3px;top:-3px;image-rendering:pixelated" shape-rendering="crispEdges"><path d="M0 0h10v6h-1v1h-1v1h-1v1h-1v1h-2v-1h-1v-1h-1v-1h-1v-1h-1z" fill="#3f2631"/><path d="M2 2h6v4h-1v1h-1v1h-2v-1h-1v-1h-1z" fill="${c[1]}"/><path d="M2 2h6v1h-6z" fill="${c[0]}"/><path d="M4 3h2v4h-2z" fill="${c[2]}"/></svg>`
     + `<b class="tsown" style="font-size:${Math.max(9, Math.round(w * .24))}px">所</b>`; }
 // 套裝條（裝備頁、鐵匠、演出共用）：n＝幾件、lit＝亮到第幾格（演出時一格一格亮）
 function setBarHtml(z, n, opt = {}){ const d = SET_D[z], g = opt.g;
@@ -50,15 +50,20 @@ function setPanel(h){ const g = gearOf(h), zs = SET_D.map((d, z) => z).filter(z 
 function setBoxWear(i){ const h = H(), it = setBox()[i]; if (!it) return; if (h.lv < ZLV[it.z]) { toast(`要 ${ZLV[it.z]} 級才能穿`); return; }
   showLoot(h, it, { title:`${SET_D[it.set].n}・${itemName(h, it)}`, head:'事務所的套裝', box:1 }); }
 // 換上之後：4 件第一次湊齊就演一次
-function setAfterEquip(h, it){ const z = setOf(it); if (z == null || setCount(h, z) < 4) return; h.setShow = h.setShow || {}; if (h.setShow[z]) return; h.setShow[z] = S.day;
-  setTimeout(() => setFullShow(h, z), 450); }
+// 檢查員：要等他人在村子、沒在忙、沒有別的小窗和大事，演出來了才記「演過了」（中途重新整理也不會漏）
+function setAfterEquip(h, it){ const z = setOf(it); if (z == null || setCount(h, z) < 4) return; if ((h.setShow || {})[z]) return; h.setQ = z; }
+let SET_WAIT = 0;
+const setFree = h => h && h === H() && !busyAway(h) && !h.jailed && !['dead', 'dying', 'retired', 'left', 'hunt'].includes(h.act) && (typeof inVil !== 'function' || inVil(h));
+if (typeof setInterval === 'function') setInterval(() => { try { if (typeof S === 'undefined' || !S || offline || SET_WAIT) return; const h = H(); if (!h || h.setQ == null) return;
+  if ((h.setShow || {})[h.setQ] || setCount(h, h.setQ) < 4) { delete h.setQ; return; } if (!setFree(h)) return;
+  SET_WAIT = 1; popWhenFree(() => { SET_WAIT = 0; const z = h.setQ; if (z == null || !setFree(h) || setCount(h, z) < 4) return; h.setShow = h.setShow || {}; h.setShow[z] = S.day; delete h.setQ; setFullShow(h, z); }); } catch (e) { SET_WAIT = 0; } }, 2500);
 // 他離開、換下一代：身上的套裝件收回事務所（套-7）
 function setReturn(old){ if (!old || !old.gear) return 0; let n = 0; SET_SLOTS.forEach(s => { const it = old.gear[s]; if (setOf(it) != null) { setBoxAdd(it); old.gear[s] = null; n++; } });
-  if (n && !offline) try { ev('', '套裝', `${old.name}把 ${n} 件套裝還給事務所，下一位可以接著穿`); } catch (e) {} return n; }
+  if (n && !offline) try { ev('', '套裝', old.act === 'dead' ? `${old.name}身上的 ${n} 件套裝收回事務所，下一位可以接著穿` : `${old.name}把 ${n} 件套裝還給事務所，下一位可以接著穿`); } catch (e) {} return n; }
 if (typeof nextGen === 'function') { const _ng = nextGen; nextGen = function(i){ try { setReturn(H()); } catch (e) { console.error(e); } return _ng.apply(this, arguments); }; }
 
 // ---------- 鐵匠敲完：套裝件蓋章（草圖②）：火星變那套的顏色 → 東西浮起來、盾牌從上面蓋下去「叮」→ 套裝條滑出來一格一格亮 ----------
-function setStamp(h, it, st, cb){ const z = setOf(it); let done = false; const end = () => { if (done) return; done = true; clearTimeout(t1); B && B.removeEventListener('click', sk, true); cb(); };
+function setStamp(h, it, st, cb){ const z = setOf(it); let done = false; const end = () => { if (done) return; done = true; clearTimeout(t1); B && B.removeEventListener('click', sk, true); if (st.isConnected) { cb(); return; } const w = () => { if ($('mission').classList.contains('on')) setTimeout(w, 800); else cb(); }; w(); };   // 被別的小窗蓋掉：等那個關了再出結果
   const B = $('mBox'); if (z == null || !st || !st.isConnected) { cb(); return; }
   const d = SET_D[z], g = gearOf(h), n = SET_SLOTS.filter(s => s === it.slot || (g[s] && g[s].set === z)).length;
   st.style.setProperty('--fg', d.c[1]); st.style.setProperty('--ts0', d.c[0]); st.style.setProperty('--ts2', d.c[2]); st.classList.remove('fgon', 'fgbig'); void st.offsetWidth; st.classList.add('tsfg');
@@ -83,7 +88,7 @@ function setDrawHero(g, G, x, yb, f, flip){ const W = kenWalk(G, f), dy = f % 2 
   g.save(); if (flip) { g.translate(Math.round(x) * 2 + 16, 0); g.scale(-1, 1); }
   W.forEach((r, y) => r.forEach((c, xx) => { if (c) { g.fillStyle = c; g.fillRect(Math.round(x) + xx, yb - 17 + y, 1, 1); } }));
   (G.ex || []).forEach(([xx, y, c]) => { if (c) { g.fillStyle = c; g.fillRect(Math.round(x) + xx, yb - 17 + y + dy, 1, 1); } }); g.restore(); }
-function setFullShow(h, z){ if (!h || h !== H()) return; if ($('mission').classList.contains('on')) { setTimeout(() => setFullShow(h, z), 900); return; }   // 別的小窗開著：等關了再演（不蓋掉別人的）
+function setFullShow(h, z){ if (!h || h !== H()) return;
   const d = SET_D[z], line = pick(SET_SAY).replace('{set}', d.n);
   openPop(`<div class="tsfs" style="--s0:${d.c[0]};--s1:${d.c[1]};--s2:${d.c[2]}"><canvas width="150" height="84"></canvas><div class="tscard">${esc(d.n)}・湊齊了！</div><div class="tsbub">${esc(line)}</div></div>
     <div class="tsfsb">${setBarHtml(z, 4, { anim:1, noTip:1 })}</div><div class="f14 mu" style="text-align:center;margin-top:6px">點畫面可以直接看完</div>`, '套裝・湊齊了', IC('寶物', 2), true, 1);

@@ -38,7 +38,7 @@ function smithMake(h){ const z = SM.z, R = rcpOf(SM.sl, z), add = SM.add && have
   if (bg) { B.forEach(x => { shelf()[x.k] = (shelf()[x.k] || 0) + x.n; }); S.gold -= bg; finAdd('smith', -bg); }
   R.list.forEach(x => { if (x.k[0] === 'p' || x.k[0] === 'l') shelf()[x.k] -= x.n; else matTake(x.k, x.n); }); if (add) matTake(add, 1);
   const setZ = typeof setMakeZ === 'function' ? setMakeZ(SM.sl, z, add) : null;   // v22.04（套-2、套-5）：防具放同一區的精英素材＝套裝件，事務所全付
-  { const hp = typeof heroPart === 'function' && setZ == null ? heroPart(R.gold) : 0; S.gold -= R.gold - hp; finAdd('smith', -(R.gold - hp)); }   /* v21.21（錢-2 ①）：你叫他換，他出三成 */ const c = wpick(rarOf(SM.sl, z, add)), it = mkItem(h, SM.sl, z, c); if (setZ != null) it.set = setZ; SM.add = null;
+  { const hp = typeof heroPart === 'function' && setZ == null ? heroPart(R.gold) : 0; S.gold -= R.gold - hp; finAdd('smith', -(R.gold - hp)); }   /* v21.21（錢-2 ①）：你叫他換，他出三成 */ const c = wpick(rarOf(SM.sl, z, add)), it = mkItem(h, SM.sl, z, c); if (setZ != null) { it.set = setZ; setBoxAdd(it); } SM.add = null;   /* 檢查員：做好就先放進套裝櫃，關掉小窗也不會不見 */
   forgeAnim(h, it, c, z); renderAll(); }
 // ---------- v21.11 打造敲三下（製-3b，開發者 12/9，草圖 L「可以」）：先骰好等級 c，再排三下：成功 +1、沒成功 0、大成功 +2；普通起跳，傳說要 1 下大成功、神話 2 下；點一下跳過 ----------
 function forgeHits(c){ const big = Math.max(0, c - 3), one = c - big * 2, L = [...Array(big).fill(2), ...Array(one).fill(1), ...Array(3 - big - one).fill(0)];
@@ -63,7 +63,7 @@ const fgMk = () => fgImg().mk || (fgImg().mk = [
   pxArt(22, 22, (x, y) => inStar(x + .5, y + .5) ? (y < 9 ? '#fff3a0' : '#ffd23a') : null)]);
 function forgeAnim(h, it, c, z){ const hits = forgeHits(c), C = ICOL.map(q => q.c), N = ICOL.map(q => q.n), I = fgImg(), M = fgMk(), T = [];
   const sp = Array.from({ length:8 }, (_, i) => { const a = -Math.PI * (.05 + .9 * i / 7), r = 56 + (i % 2) * 14; return `<i style="--dx:${Math.round(Math.cos(a) * r)}px;--dy:${Math.round(Math.sin(a) * r)}px"></i>`; }).join('');
-  openPop(`<div class="fgs"><div class="fgl"></div><div class="fgsp">${sp}</div><span class="fgi">${gearImg(h, SM.sl, it, 48)}</span><img class="fga" src="${I.anv}" alt=""><img class="fgh" src="${I.ham}" alt=""><b class="fgk">鏘！</b></div>
+  openPop(`<div class="fgs"><div class="fgl"></div><div class="fgsp">${sp}</div><span class="fgi">${gearImg(h, SM.sl, Object.assign({}, it, { set:null }), 48)}</span><img class="fga" src="${I.anv}" alt=""><img class="fgh" src="${I.ham}" alt=""><b class="fgk">鏘！</b></div>
     <div class="fgt"><span class="fgb">${N[0]}</span><b class="fgr"></b></div><div class="fgm">${hits.map(() => '<span></span>').join('')}</div>
     <button class="pb au fgbtn" id="fgHit">敲！<small>第 1 下</small></button>`, '打造中', IC('鐵匠', 2), true, 1);
   const st = $('mBox').querySelector('.fgs'), bd = $('mBox').querySelector('.fgb'), rs = $('mBox').querySelector('.fgr'), ms = $('mBox').querySelectorAll('.fgm span'), bt = $('fgHit');
@@ -73,7 +73,7 @@ function forgeAnim(h, it, c, z){ const hits = forgeHits(c), C = ICOL.map(q => q.
   const finish = f => { if (over && !f) return; over = true; T.forEach(clearTimeout); clearInterval(wt); $('mBox').removeEventListener('click', toEnd, true);
     if (!f && !st.isConnected) { setTimeout(later, 800); return; }
     if (c >= 3) say(['', '', '', '紫色！這把很不錯', '金色的！老葛手都在抖', '紅色的……老葛說他這輩子第一次敲出來'][c]);
-    const show = () => showLoot(h, it, { title:`${ICOL[c].n}・${it.set != null && typeof SET_D !== 'undefined' ? SET_D[it.set].n + '・' : ''}${itemName(h, it)}${h.lv < ZLV[z] ? `（要 ${ZLV[z]} 級才能穿）` : ''}`, head:'打造好了' });
+    const show = () => showLoot(h, it, { title:`${ICOL[c].n}・${it.set != null && typeof SET_D !== 'undefined' ? SET_D[it.set].n + '・' : ''}${itemName(h, it)}${h.lv < ZLV[z] ? `（要 ${ZLV[z]} 級才能穿）` : ''}`, head:'打造好了', box:it.set != null ? 1 : 0 });
     if (it.set != null && typeof setStamp === 'function') setStamp(h, it, st, show); else show(); };   // v22.04：套裝件多蓋一個章、套裝條滑出來
   const toEnd = e => { if (!e.target.closest('#popX')) return; e.stopPropagation(); e.preventDefault(); finish(); };   // 按 x＝直接看結果（東西要選換上或不換，不能半路關掉）
   $('mBox').addEventListener('click', toEnd, true);
@@ -91,7 +91,7 @@ function forgeAnim(h, it, c, z){ const hits = forgeHits(c), C = ICOL.map(q => q.
 function smithForge(h){ const it = gearOf(h)[SM.fs], t = SM.scr, k = 's' + t; S.mat = S.mat || {}; if (!it || (it.f || 0) >= 10 || (it.su || 0) >= scrSlots(it)) return;
   const need = forgeNeed(it), p = forgeP(it); if (forgeLack(need) || S.gold < p) { toast('材料或錢不夠'); return; }
   if (!(S.mat[k] > 0)) { if (t === 2 || S.gold < p + SCR_PRICE[t]) { toast('倉庫沒有這種卷軸'); return; } S.gold -= SCR_PRICE[t]; finAdd('smith', -SCR_PRICE[t]); S.mat[k] = 1; }
-  S.mat[k]--; if (!(S.mat[k] > 0)) delete S.mat[k]; need.forEach(x => matTake(x.k, x.n)); { const hp = typeof heroPart === 'function' ? heroPart(p) : 0; S.gold -= p - hp; finAdd('smith', -(p - hp)); } it.su = (it.su || 0) + 1;
+  S.mat[k]--; if (!(S.mat[k] > 0)) delete S.mat[k]; need.forEach(x => matTake(x.k, x.n)); { const hp = typeof heroPart === 'function' && it.set == null ? heroPart(p) : 0; S.gold -= p - hp; finAdd('smith', -(p - hp)); } it.su = (it.su || 0) + 1;   /* v22.04：套裝件是事務所的，強化事務所全付 */
   S.smUp = (S.smUp || 0) + 1; const ok = chance(SCR_P[t] + (typeof stT === 'function' && stT('vil', 1) ? .1 : 0));   // v21.20：強化次數（故事線開頭）、閉眼劍柄平安版
   if (ok) { it.f = (it.f || 0) + 1; it.sc = (it.sc || 0) + SCR_V[t]; adj('mood', 2); }
   toast(ok ? `成功！${itemName(h, it)}` : '沒成功，卷軸用掉了（裝備沒事）'); renderAll(); save(); }
@@ -129,7 +129,7 @@ function smithMakePop(){ const h = H(), z = SM.z, R = rcpOf(SM.sl, z), adds = sm
     ${SM.od ? `<div class="smx">${L.map(([v, i]) => `<span><i style="background:${ICOL[i].c}"></i>${ICOL[i].n} ${pc(v)}</span>`).join('')}</div>` : ''}
     ${h.lv < ZLV[z] ? `<div class="smno">要 ${ZLV[z]} 級才能穿，他現在 ${h.lv} 級</div>` : ''}
     <button class="smb" data-sm="go" ${lack || poor ? 'disabled' : ''}>${lack ? `零件還差 ${lack} 個` : poor ? `錢不夠，要 ${gIC(fmt(tot))}` : `打造 ${gIC(fmt(tot))}`}</button>
-    <div class="smno">${lack ? '零件要他打怪帶回來' : [BB.length ? `含買 ${BB.map(x => `${matName(x.k)} ${x.n} 個`).join('、')}` : '', !poor && smHis(R.gold) ? `其中 ${fmt(smHis(R.gold))} 金他自己出` : ''].filter(Boolean).join('・') || '&nbsp;'}</div>`, `打造・${ZONES[z].n}的${smSlN(h, SM.sl)}`); }
+    <div class="smno">${lack ? '零件要他打怪帶回來' : [BB.length ? `含買 ${BB.map(x => `${matName(x.k)} ${x.n} 個`).join('、')}` : '', !poor && setMakeZ(SM.sl, z, SM.add) == null && smHis(R.gold) ? `其中 ${fmt(smHis(R.gold))} 金他自己出` : ''].filter(Boolean).join('・') || '&nbsp;'}</div>`, `打造・${ZONES[z].n}的${smSlN(h, SM.sl)}`); }
 function smithUpPop(){ const h = H(), it = gearOf(h)[SM.fs]; if (!it) return; const f = it.f || 0, left = scrSlots(it) - (it.su || 0), need = forgeNeed(it), t = SM.scr, has = ((S.mat || {})['s' + t] || 0) > 0, tot = forgeP(it) + (has || t === 2 ? 0 : SCR_PRICE[t]);
   const m0 = itemMain(h, it)[0], m1 = itemMain(h, Object.assign({}, it, { f:f + 1, sc:(it.sc || 0) + SCR_V[t] }))[0], pct = m0 && !['atkx', 'atk', 'hp', 'mp'].includes(m0[0]), same = pct && m1 && Math.round(m0[1]) === Math.round(m1[1]),
     val = m => m[0] === 'atkx' ? `威力 ×${m[1].toFixed(2)}` : same ? `${STAT_N[m[0]] || m[0]} +${m[1].toFixed(1)}%` : statTxt(m[0], m[1]);   // 四捨五入後一樣的多寫一位，才看得出有變高
@@ -166,8 +166,9 @@ function procBtn(c){ const [a, t, k] = c.split('_'); if (a === 'pick') { procPic
   renderAll(); }
 // ---------- 精英怪、魔王直接掉一件那區、顏色比較好的（鐵匠討論 4） ----------
 function dropGear(h, z, boss, src, slot){ const c = wpick(boss === 2 ? [0, 0, 0, .65, .35] : boss ? [0, 0, .5, .4, .1] : [0, .5, .35, .13, .02]),   /* v20.60：boss＝2 保底紫色（流星之夜） */ sls = CRAFT_SLOTS.filter(s => s !== 'sub' || subOf(h)), it = mkItem(h, slot || pick(sls), clamp(z, 0, 6), c);   // v20.59：slot＝指定哪一格（隱藏事件的禮物用）
-  if (!boss && !slot && typeof isSetSl === 'function' && isSetSl(it.slot) && chance(.3)) it.set = clamp(z, 0, 6);   // v22.04（套-2）：精英怪掉的防具三成是套裝件
-  if (offline) { S.gearBox = (S.gearBox || []).concat([it]); return; } ev('good', '掉寶', slot ? `${src}：拿到一件${ICOL[c].n}的${itemName(h, it)}` : `打倒${src || (boss ? '魔王' : '精英怪')}，掉了一件${ICOL[c].n}的${it.set != null ? SET_D[it.set].n + '・' : ''}${itemName(h, it)}`); setTimeout(() => showLoot(h, it, { title:`${ICOL[c].n}・${it.set != null ? SET_D[it.set].n + '・' : ''}${itemName(h, it)}`, head:'掉了一件裝備' }), 600); }
+  if (!boss && !slot && !src && typeof isSetSl === 'function' && isSetSl(it.slot) && chance(.3)) { it.set = clamp(z, 0, 6); setBoxAdd(it); }   // v22.04（套-2）：精英怪（沒寫來源的那種）掉的防具三成是套裝件；先放進套裝櫃，關掉小窗、離線都不會不見
+  if (it.set != null && offline) return;
+  if (offline) { S.gearBox = (S.gearBox || []).concat([it]); return; } ev('good', '掉寶', slot ? `${src}：拿到一件${ICOL[c].n}的${itemName(h, it)}` : `打倒${src || (boss ? '魔王' : '精英怪')}，掉了一件${ICOL[c].n}的${it.set != null ? SET_D[it.set].n + '・' : ''}${itemName(h, it)}`); setTimeout(() => showLoot(h, it, { title:`${ICOL[c].n}・${it.set != null ? SET_D[it.set].n + '・' : ''}${itemName(h, it)}`, head:'掉了一件裝備', box:it.set != null ? 1 : 0 }), 600); }
 // ---------- 勇者月底自己做（製-5）：自己的錢、倉庫和材料架的東西；不放加成；挑身上最差那格；動態寫一句 ----------
 function heroCraft(h){ if (offline && !S) return; const sm = typeof npc === 'function' ? npc('chen') : null; if (sm && !sm.alive) return; const g = gearOf(h);
   let best = null; for (let z = Math.min(6, topZ()); z >= 0 && !best; z--) { if (h.lv < ZLV[z]) continue; CRAFT_SLOTS.filter(s => s !== 'sub' || subOf(h)).forEach(sl => { const cur = g[sl]; if (best || (cur && cur.z >= z) || (cur && cur.set != null)) return;   /* v22.04：套裝件是事務所借的，他自己不會換掉 */ const R = rcpOf(sl, z); if (R.list.every(x => haveOf(x.k) >= x.n) && h.wallet >= R.gold * 1.5) best = [sl, z, R]; }); }

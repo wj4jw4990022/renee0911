@@ -2787,7 +2787,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .tsbar .tsc { display:flex; gap:6px; } #app .tsbar .tsc span { flex:1; text-align:center; font-size:14px; padding:3px 0; border:2px solid #c9b28a; border-radius:4px; color:#a89a88; background:#efe8da; }
 #app .tsbar .tsc span.on { border-color:#3f2631; color:#3f2631; background:var(--s0); }
 #app .tsbar.tsan .tsc span.on { animation:tsCell .35s steps(3) both; animation-delay:var(--d); } @keyframes tsCell { 0%{background:#efe8da;color:#a89a88;transform:scale(1)} 60%{background:#fff;transform:scale(1.12)} 100%{background:var(--s0);color:#3f2631;transform:scale(1)} }
-#app .tsbar .tsl { display:flex; justify-content:space-between; gap:6px; font-size:14px; color:#b0a494; } #app .tsbar .tsl.on { color:#3f9a3d; font-weight:700; } #app .tsbar .tsl small { white-space:nowrap; }
+#app .tsbar .tsl { display:flex; justify-content:space-between; gap:6px; font-size:14px; color:#b0a494; } #app .tsbar .tsl.on { color:#3f9a3d; font-weight:700; } #app .tsbar .tsl small { text-align:right; }
 #app .tsbar .tst { font-size:13px; color:#8a8070; }
 #app .tsbx { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:6px; } #app .tsbx button { display:flex; align-items:center; gap:6px; padding:6px; text-align:left; } #app .tsbx button span:last-child { display:flex; flex-direction:column; min-width:0; }
 #app .tsmk { display:flex; align-items:center; gap:6px; margin:4px 0; padding:6px 8px; border:2px solid #b8860b; border-radius:6px; background:#fff7d6; font-size:14px; } #app .tsmk svg { position:static !important; flex:none; } #app .tsmk.off { border-color:#d9ccb4; background:#faf5ea; color:#8a8070; }
@@ -2811,3 +2811,4 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .tsfs.tsskip .tscard, #app .tsfs.tsskip .tsbub { animation-duration:.01s; animation-delay:0s; }
 #app .tsfsb { margin-top:8px; opacity:0; } #app .tsfs.tsend + .tsfsb { animation:tsSlide .4s .3s ease-out forwards; }
 #app .tsfsb .tsbar.tsan .tsc span.on { animation-delay:calc(.6s + var(--d)); }
+#app #shB .tsown, #app .tsown { font-size:10px !important; line-height:13px; min-width:13px; }   /* 檢查員：裝備頁一律 14 字，「所」要照小記號的大小 */

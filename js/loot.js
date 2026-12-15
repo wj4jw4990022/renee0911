@@ -230,7 +230,7 @@ function forgeItem(slot){ const h = H(), it = gearOf(h)[slot]; if (!it || (it.f 
 // v18.54：勇者自己強化（不用卷軸）。武器優先，再挑強化最少的；錢要夠多才捨得（看人生目標），素材從倉庫拿
 function heroForge(h, spare, off){ const g = gearOf(h), sm = typeof npc === 'function' ? npc('chen') : null; if (sm && !sm.alive) return;
   const m = { cert:1.5, slash:1.5, health:2, filial:2.5, seiko:3, etf:4, shop:3 }[h.goal] || 2;
-  const L = ['w', 'body', 'head', 'hand', 'foot', 'acc', 'acc2', 'sub'].filter(sl => g[sl] && (g[sl].f || 0) < 10)
+  const L = ['w', 'body', 'head', 'hand', 'foot', 'acc', 'acc2', 'sub'].filter(sl => g[sl] && g[sl].set == null && (g[sl].f || 0) < 10)   /* v22.04：套裝件他不出錢強化 */
     .sort((a, b) => (g[a].f || 0) + (a === 'w' ? -.5 : 0) - ((g[b].f || 0) + (b === 'w' ? -.5 : 0)));
   for (const sl of L) { const it = g[sl], p = forgeP(it), need = forgeNeed(it); if (forgeLack(need) || spare() < p * m) continue;
     const nm0 = itemName(h, it); h.wallet -= p; need.forEach(x => matTake(x.k, x.n)); it.f = (it.f || 0) + 1; if (sl === 'w') h.wf = it.f; if (sl === 'body') h.af = it.f; affAdd('chen', 1);
