@@ -9,7 +9,7 @@ const nowH = () => S.day * 24 + hourOf();
 function procSend(k, n){ const src = procSrc(k), need = n * 3, fee = procFee(k) * n; S.mat = S.mat || {};
   if ((S.mat[src] || 0) < need || S.gold < fee || n < 1) return false;
   S.mat[src] -= need; if (!(S.mat[src] > 0)) delete S.mat[src]; S.gold -= fee; finAdd('smith', -fee);
-  (S.procQ = S.procQ || []).push({ k, n, at:nowH() + 12 }); toast(`送去做 ${n} 份${matName(k)}，半天好`); return true; }
+  (S.procQ = S.procQ || []).push({ k, n, at:nowH() + 12 }); toast(`送去做 ${n} 份${matName(k)}，做好會跟你說`); return true; }
 function procTick(){ if (!S.procQ || !S.procQ.length) return; const t = nowH();
   S.procQ = S.procQ.filter(q => { if (t < q.at) return true; shelf()[q.k] = (shelf()[q.k] || 0) + q.n; ev('good', '加工', `${matName(q.k)} ×${q.n} 加工好了，放在工坊材料架`); { const m = S.msgs[S.msgs.length - 1]; if (m) { m.see = 1; m.loc = locName(H()); } } if (!offline) renderFeed(true); return false;   /* v21.95（開發者 12/15「不用寫半天好，但要在訊息框跳出什麼做好了」）：下面訊息列、對話、事件都看得到；不在遊戲裡的時候做好的也寫 */ }); }
 // ---------- 打造（製-2、製-3、製-4）：本體（加工好的）＋零件（那區怪的常見素材）＋加成（少見部位／精英／魔王，可不放）＋工錢 ----------
