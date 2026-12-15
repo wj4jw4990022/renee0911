@@ -31,7 +31,7 @@ function newHero(o = {}){
 }
 function newGame(keepMeta){
   const meta = keepMeta || { gold:500, wall:[], gen:1 };
-  S = { v:3, wk2:1, exam:0, rep:60, agDone:0, queue:[], agTasks:[], agDay:-99, loan:0, debtDays:0, fame:0, office:{ gym:0, lounge:0, intel:0, guest:0, dorm:0 }, clinicLv:0, of5:1, rivals:RIVAL_AG.map(n => ({ n, fame:0 })), npcs:makeNpcs(), gold:meta.gold, day:0, t:0, speed:1, paused:false, cut:30, plan:0, msgs:[], q:null, qq:[], offers:[], offerDay:-99,
+  S = { v:3, wk2:1, exam:0, rep:60, agDone:0, queue:[], agTasks:[], agDay:-99, loan:0, debtDays:0, fame:0, office:{ clinic:0, gym:0, lounge:0, intel:0, kitchen:0, guest:0, dorm:0 }, rivals:RIVAL_AG.map(n => ({ n, fame:0 })), npcs:makeNpcs(), gold:meta.gold, day:0, t:0, speed:1, paused:false, cut:30, plan:0, msgs:[], q:null, qq:[], offers:[], offerDay:-99,
         wall:meta.wall, gen:meta.gen, featNew:(meta.gen || 1) > 1 ? 0 : 1, featOpen:[], tut:(meta.gen || 1) > 1 ? null : { on:1, d:[], k:[] },   /* v20.45：只有第一代慢慢開；換代後全開 */ hero:null, lastSave:Date.now(), unread:0 };
   S.finG0 = S.gold;   // v21.65：第一個月的帳要從開局的錢算起，不然月結卡會寫「這個月多了 0 金」
   return S;
@@ -431,7 +431,7 @@ function injure(kind, why){ if (kind === 'heavy') setTimeout(() => keepEcho('hur
     if (!offline) say(L('hurtLight'));
   } else {
     h.lastHeavy = S.day; yr().hurt++;
-    h.health = clamp(h.health - 20, 0, 100); h.bedDays = Math.max(h.bedDays, Math.max(1, ri(3, 5) - clinicLv()));
+    h.health = clamp(h.health - 20, 0, 100); h.bedDays = Math.max(h.bedDays, Math.max(1, ri(3, 5) - (S.office.clinic || 0)));
     if (h.obeyed && z0 >= 0) { remember('forced', { z:z0 }); if (typeof sorryMark === 'function') sorryMark(h, 5); }
     if (hasP(h, 'scar') && !hasP(h, 'lame')) {
       h.perks.push('lame');
@@ -519,7 +519,7 @@ function dyingScene(c, h){ if (!c) return; const g = c.getContext('2d'); g.image
   g.fillStyle = 'rgba(16,12,18,.6)'; g.fillRect(0, 0, 120, 102);
   try { drawSprite(g, h, 60, 142 - Y0, true, 0, { moving:false, noEmo:true, expr:'sick' }); } catch (e) {} }
 const dyingSafe = () => !!S.featNew && S.day < 12;   // v21.07（評語 2）：第一代第一年，錢不夠也能請神官（身上的錢全拿去）
-const healCost = () => Math.round((200 + H().lv * 120) * [1, .85, .7, .55, .5, .45][clinicLv()] * (isFr('priest') ? .85 : 1));   // v17.96：每級 -15%，最多 -75%
+const healCost = () => Math.round((200 + H().lv * 120) * [1, .85, .7, .55, .5, .45][S.office.clinic || 0] * (isFr('priest') ? .85 : 1));   // v17.96：每級 -15%，最多 -75%
 function dyingChoose(k){
   clearInterval(dyingTimer); $('dying').classList.remove('on');
   const h = H(); S.paused = false;
