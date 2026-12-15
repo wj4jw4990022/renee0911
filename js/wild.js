@@ -83,8 +83,15 @@ function pickCell(h, z){ const top = cellOpen(z); let c = 0;
 // v21.22（節-2 甲，開發者 12/10）：委託裡打倒的怪也算進那一層的進度（只算已經打開的層、不算魔王）
 function msnCell(o){ if (!o || o.boss || o.boss2 || !(o.z >= 0) || !zoneOpen(o.z)) return; const c = o.cell || 0; if (c <= cellOpen(o.z)) cellKill(o.z, c); }
 function cellKill(z, c){ if (z == null || z < 0) return; S.cellK = S.cellK || {}; const k = z + '_' + c; S.cellK[k] = (S.cellK[k] || 0) + 1;
-  if (c === cellOpen(z) && c < 3 && S.cellK[k] >= cellNeed(z, c)) cellOpenUp(z, c + 1);
-  if (c === 3 && cellOpen(z) >= 3 && z < 6 && !(S.gateUp || {})[z] && S.cellK[k] >= cellNeed(z, 3)) gateRise(z); }
+  cellCheck(z); }
+// v22.14（開發者 12/15「改成全部的」選甲）：開下一層看「這一區四層加起來打倒幾隻」，不再只看上一層；門檻每層加一份（草原 76→第 2 層、152→第 3 層、228→第 4 層、304→守門）。
+// 在淺層打的也算數；一次只開一層，藤蔓正在長的時候先等它長完，下一隻再開
+const zoneKills = z => [0, 1, 2, 3].reduce((a, c) => a + cellKills(z, c), 0);
+const cellCum = (z, c) => { let n = 0; for (let i = 0; i <= c; i++) n += cellNeed(z, i); return n; };   // 開第 c+1 層（c=3 是出守門）要的總數
+const cellLeft = (z, c) => Math.max(0, cellCum(z, c) - zoneKills(z));
+function cellCheck(z){ const top = cellOpen(z);
+  if (top < 3) { if (!(S.vineGrow && S.vineGrow.z === z && !offline && Math.abs(performance.now() - S.vineGrow.t) < 4000) && cellLeft(z, top) <= 0) cellOpenUp(z, top + 1); return; }
+  if (z < 6 && !(S.gateUp || {})[z] && !gateWon(z) && cellLeft(z, 3) <= 0) gateRise(z); }
 // v21.04（開發者 12/9 任-4 甲）：開一層要打幾隻照區——草原 2～3 個月、森林 4～5 個月、荒地礦坑 8～10 個月、海岸以後 12 個月以上（一個月約打 7.5 隻）；前代走過的層七成、好奇的人八成
 const CELL_NEED_Z = [19, 34, 67, 67, 90, 97, 105];
 const cellNeed = (z, c) => Math.round(CELL_NEED_Z[z] * WK *   /* v21.28：一個月打四輪，每層要打的隻數跟著乘 4（幾個月開下一層不變；暫定） */ (((S.cellPrev || {})[z] || 0) > c ? .7 : 1) * (hasT(H(), 'curious') ? .8 : 1));
@@ -154,7 +161,7 @@ QH.gateAsk = function(i, d){ const h = H(), z = d.z; if (!gateOn(z)) return;
   if (h.act === 'hunt') gateGo(z); else if (typeof sitOn === 'function' && sitOn(h)) say('今天下午答應要顧小孩，改天再去'); else if (['idle', 'rest', 'home'].includes(h.act) && hourOf() < 14 && !(h.bedDays > 0)) { say(pickS(['好，我這就去！', '等我的好消息'])); startHunt(z); } else say('好！下次出門我就去'); };
 // 舊存檔、新遊戲：照守門制重算（開發者 12/9 任-1b 乙）——只有草原開著；草原第 4 層已經打夠的，出口直接出現守門；正在別區的勇者回事務所；別區的委託拿掉
 function gateMig(){ if (!S || S.gateV) return; S.gateV = 1; S.gateWon = {}; S.gateUp = {}; S.gateCh = null;
-  if (cellOpen(0) >= 3 && cellKills(0, 3) >= cellNeed(0, 3)) S.gateUp[0] = 1;
+  if (cellOpen(0) >= 3 && cellLeft(0, 3) <= 0) S.gateUp[0] = 1;
   const h = S.hero; if (h) { h.gateGo = null; if (S.pinCell && S.pinCell.z > 0) S.pinCell = null;
     if ((h.act === 'hunt' && h.zone > 0) || (h.act === 'mission' && h.mission && h.mission.z > 0)) { h.mission = null; goHome(); h.x = GX; h.y = GY; } }
   const ok = o => !o || o.z == null || o.z <= 0; S.offers = (S.offers || []).filter(ok); S.queue = (S.queue || []).filter(ok); S.agTasks = (S.agTasks || []).filter(ok);
@@ -490,8 +497,8 @@ function cellCard(mode){ const h = H(); if (MAPZ === 'v' && mode === 'go') MAPZ 
   const vimg = (() => { try { return vineTile().toDataURL(); } catch (e) { return ''; } })(), face = `<span class="mzf">${typeof pimg === 'function' ? pimg(h) : ''}</span>`;
   const rows = [0, 1, 2, 3].map(c => { const open = c <= top && zoneOpen(z), d = danger(ratio(h, cellD(z, c))), isH = c === here, nx = !open && c === top + 1;
     const st = mode === 'go'
-      ? (isH ? '現在在這裡' : open ? (c === 0 ? '安全' + (z ? '・據點' : '') + '・採集' : `${d.n}・建議戰力 ${fmt(Math.round(cellD(z, c)))}`) + (c === 3 ? '・精英怪出沒' : '') : nx ? `再打倒 ${Math.max(0, cellNeed(z, c - 1) - cellKills(z, c - 1))} 隻開放` : '？')
-      : [isH ? `${esc(h.name)}在這` : null, open ? (c === 0 ? '安全' + (z ? '・據點' : '') + '・採集' : `${d.n}・建議戰力 ${fmt(Math.round(cellD(z, c)))}`) : nx ? `再打倒 ${Math.max(0, cellNeed(z, c - 1) - cellKills(z, c - 1))} 隻開放` : '？'].filter(Boolean).join('・');
+      ? (isH ? '現在在這裡' : open ? (c === 0 ? '安全' + (z ? '・據點' : '') + '・採集' : `${d.n}・建議戰力 ${fmt(Math.round(cellD(z, c)))}`) + (c === 3 ? '・精英怪出沒' : '') : nx ? `再打倒 ${cellLeft(z, c - 1)} 隻開放` : '？')
+      : [isH ? `${esc(h.name)}在這` : null, open ? (c === 0 ? '安全' + (z ? '・據點' : '') + '・採集' : `${d.n}・建議戰力 ${fmt(Math.round(cellD(z, c)))}`) : nx ? `再打倒 ${cellLeft(z, c - 1)} 隻開放` : '？'].filter(Boolean).join('・');
     const cls = isH ? ' g' : open ? '' : nx ? ' nx' : ' gy', link = c ? `<div class="mzv2" style="margin-left:${10 + (c - 1) * 14}px">${c <= top && vimg ? `<img src="${vimg}" alt="">` : ''}</div>` : '';
     return `${link}<button class="pb mzr2${cls}${mode === 'go' ? ' go' : ''}" data-mc="${c}" style="margin-left:${c * 14}px;width:calc(100% - ${c * 14}px)">
       <span class="mzn">${CELL_N[z][c]}</span><small>${st}</small>${isH ? face : ''}</button>`; }).join('');
@@ -518,7 +525,7 @@ function smallCard(html){ const o = document.createElement('div'); o.className =
   o.onclick = e => { if (e.target === o || e.target.classList.contains('mzx')) o.remove(); }; $('mBox').appendChild(o); return o; }
 function layerCard(z, c){ const h = H(), D = cellD(z, c), d = danger(ratio(h, D)), top = cellOpen(z);
   const ms = MON2[z].map((r, i) => [i, CELL_MIX[c][typeof matTier === 'function' ? matTier(z, i) : i]]).filter(x => x[1] > 0).map(x => x[0]);
-  const what = [c === 0 && z ? '據點、安全點' : '', '採集點', c < 3 ? (c + 1 <= top ? `往下 ${CELL_N[z][c + 1]} 已開` : `往下：還要打倒 ${Math.max(0, cellNeed(z, c) - cellKills(z, c))} 隻`) : (z < 6 ? (gateWon(z) ? '守門已打倒・' : gateOn(z) ? '守門在這層走動・' : `再打倒 ${Math.max(0, cellNeed(z, 3) - cellKills(z, 3))} 隻出現守門・`) : '') + '精英怪' + (z === 2 ? '、骸骨魔王' : z === 6 ? '、深淵魔王' : '')].filter(Boolean).join('・');
+  const what = [c === 0 && z ? '據點、安全點' : '', '採集點', c < 3 ? (c + 1 <= top ? `往下 ${CELL_N[z][c + 1]} 已開` : `往下：這一區再打倒 ${cellLeft(z, c)} 隻`) : (z < 6 ? (gateWon(z) ? '守門已打倒・' : gateOn(z) ? '守門在這層走動・' : `這一區再打倒 ${cellLeft(z, 3)} 隻出現守門・`) : '') + '精英怪' + (z === 2 ? '、骸骨魔王' : z === 6 ? '、深淵魔王' : '')].filter(Boolean).join('・');
   const nq = (S.offers || []).filter(o => o.z === z).length;
   const o = smallCard(`<b class="f18 mzh">${esc(CELL_N[z][c])}</b><div class="pb ofc mtb"><div><span>難度</span><b>${d.n}（戰力 ${fmt(Math.round(power(h)))}／建議 ${fmt(Math.round(D))}）</b></div><div><span>有什麼</span><b>${what}</b></div><div><span>委託</span><b>${nq ? `${nq} 件在${ZONES[z].n}` : '沒有'}</b></div></div>
     <div class="f14 mu" style="text-align:center">這層的怪</div><div class="mzml">${ms.map(i => { const j = monJ(z, i), n = dexN(z, j); return `<button class="pb ns mzm" data-dm="${j}">${n ? monPic(z, j) : '<b class="f22 mu">？</b>'}<b class="f14">${n ? MON_NAMES[z][j] : '？？？'}</b><small>打倒 ${fmt(n)} 隻</small></button>`; }).join('')}</div>
