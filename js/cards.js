@@ -1,0 +1,167 @@
+// 勇者經紀人 · cards.js：v22.17 全部介面改成「業務」那種小卡，一張一張往下選
+//   開發者 12/15「我目前最喜歡的介面模樣是「業務」裏面的多張小卡逐步顯示的概念，我想要全部的介面都跟他一樣」
+//   草圖 `草圖_三頁改成業務小卡.png`，開發者選「三頁一起連其他頁全做」。
+//   做法：選單每一頁先只放一排大小卡（左圖、名字、一行小字、右邊小牌子、›）；點一張＝這一頁只留那一塊（「‹ 回上一步」在上）。
+//   原本的內容和按鈕都還在，只是先收起來，所以每個按鈕照舊能用。小卡出現時一張接一張浮上來，點進去從右邊滑進來、回上一步從左邊滑回來。
+//   商店、上課、人際照草圖另外做：商店買東西多一張「買幾個」；上課一項一張、點了跳「去哪上」；人際一人一張。
+'use strict';
+const CK = { step:{}, last:'', seen:'', dir:1 };
+const ckKey = () => sheetT + '/' + (sub[sheetT] || (SUBS[sheetT] && SUBS[sheetT][0] ? SUBS[sheetT][0][0] : ''));
+const ckTx = el => el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
+const ckIc = (n, gray) => `<span class="ckic">${IC(n, 3, gray)}</span>`;
+const ckImg = el => { const i = el && el.querySelector('img, canvas'); if (!i) return ''; if (i.tagName === 'CANVAS') { try { return `<span class="ckic"><img src="${i.toDataURL()}" alt=""></span>`; } catch (e) { return ''; } } return `<span class="ckic">${i.outerHTML}</span>`; };
+const CK_TC = { mu:0, cb:1, cg:2, cp:3, cr:4 };
+function ckRow(ic, n, s, tag, tc, attr, noArrow){ return `<${attr ? 'button' : 'div'} class="pb ns bzp ckr" ${attr || ''}>${ic || ''}<span class="bzpn"><b>${n}</b>${s ? `<small>${s}</small>` : ''}</span>${tag ? `<span class="pb ns etag bzt bzf${tc || 0}">${tag}</span>` : ''}${attr && !noArrow ? '<i>›</i>' : ''}</${attr ? 'button' : 'div'}>`; }
+const ckKids = B => [...B.children];
+const ckCh = (B, sel) => ckKids(B).find(c => c.matches(sel));
+const ckAll = (B, sel) => ckKids(B).filter(c => c.matches(sel));
+const ckOnBtn = el => el ? [...el.querySelectorAll('button')].filter(b => /(^|\s)(on|g|au)(\s|$)/.test(b.className)).map(ckTx).join('・') : '';
+// ---------- 每一頁要分成哪幾張小卡 ----------
+// 回傳 { cards:[{ n, ic, s, tag, tc, nodes:[要收起來／點進去才看的], tap:(點了直接按原本那顆), pre:(點進去前先做) }], keep:[兩種模式都留著的], hide:[列小卡時收起來的] }
+const CKP = {
+  'quest/sch': B => { const w = B.querySelector('.sch2'); if (!w) return; const c = [...w.children], n = S.queue.length, pol = ckOnBtn(c[3]), rest = ckOnBtn(c[4]);
+    return { cards:[
+      { n:'接下來 12 週', ic:ckIc('排程'), s:n ? `排了 ${n} 件・下一件：${esc((S.queue[0] && S.queue[0].n) || '')}` : '還沒排・點一週排休息或挑委託', tag:`${n} 件`, tc:n ? 1 : 0, nodes:[c[0], c[1]] },
+      { n:'方針', ic:ckIc('說明書'), s:[pol && `自己接案：${pol}`, rest && `沒排程時：${rest}`].filter(Boolean).join('・'), nodes:[c[2], c[3], c[4]].filter(Boolean) }] }; },
+  'quest/book': B => { const clb = ckCh(B, '.clb'); if (!clb) return;
+    return { cards:[...clb.children].map(b => { const k = (b.dataset.bz || '').replace('clue_', ''), t = ckTx(b).replace(/？/g, '').replace(BIZ[k] ? BIZ[k].n : '', '').trim(), off = b.classList.contains('off');
+      return { n:BIZ[k] ? BIZ[k].n : ckTx(b), ic:ckImg(b), s:t, tag:off ? '還不能接' : '', tc:0, tap:b, off }; }), hide:[clb] }; },
+  'hero/gear': B => { const d = ckCh(B, '.gdoll'), t = ckCh(B, '.gtrc'), a = ckCh(B, '.hf4'); if (!d) return; const h = H(), on = d.querySelectorAll('.gcol button:not(.emp), .gcol [data-b^="hg_s_"]').length;
+    const tr = t ? t.querySelectorAll('img').length : 0, sl = ['wpn', 'arm', 'head', 'hand', 'feet', 'ring'].filter(k => h.gear && h.gear[k]).length;
+    return { cards:[
+      { n:'身上裝備', ic:ckIc('戰力'), s:`${ckTx(d.querySelector('.gmid'))}・穿了 ${sl || 0} 件`, nodes:[d] },
+      t && { n:'帶著的寶物', ic:ckIc('寶物'), s:tr ? `帶了 ${tr} 樣` : '還沒帶，最多 3 樣', tag:`${tr}／3`, tc:tr ? 1 : 0, nodes:[t] },
+      a && { n:'九種能力', ic:ckIc('個性'), s:'力量、敏捷、耐力…', tap:a.querySelector('button') || a }].filter(Boolean), hide:[a].filter(Boolean) }; },
+  'gear/mat': B => { const cats = ckCh(B, '.mcats'), g = ckCh(B, '.mgw'), nt = ckCh(B, '.mnote'); if (!cats || !g) return;
+    const D = { all:'倉庫裡全部的素材', common:'打怪最常掉的', rare:'比較少掉、價錢好', gath:'路邊、採集工採的', elite:'精英怪和魔王掉的' };
+    return { keep:[ckCh(B, '.mrow2')].filter(Boolean), hide:[cats], cards:[...cats.children].map(b => { const k = (b.dataset.b || '').replace('mt_c_', '');
+      return { n:ckTx(b), ic:ckIc(k === 'gath' ? '生病' : k === 'elite' ? '危險' : '寶物'), s:D[k] || '', nodes:[g, nt].filter(Boolean), pre:() => b.click() }; }) }; },
+  'office/vault': B => { const a = ckCh(B, '.vtop'), b = ckCh(B, '.vtw2'), c = ckCh(B, '.vsh'); if (!a) return; const cnt = el => el ? [...el.querySelectorAll('img')].length : 0;
+    return { cards:[
+      { n:`${esc(H().name)}帶著的`, ic:ckIc('戰力'), s:'最多 3 樣，出門會用到', tag:`${cnt(a)}／3`, tc:cnt(a) ? 1 : 0, nodes:[a] },
+      b && { n:'帶在身上的', ic:ckIc('寶物'), s:ckTx(b.firstElementChild).replace(/？/g, ''), nodes:[b] },
+      c && { n:'鎮店之寶', ic:ckIc('代表作'), s:'事務所收藏的寶物', nodes:[c] }].filter(Boolean) }; },
+  'gear/shop': B => { const top = ckCh(B, '.shtop'), K = ckKids(B), out = []; let cur = null;
+    K.forEach(el => { if (el.matches('.shh2')) { cur = { n:ckTx(el), nodes:[el] }; out.push(cur); } else if (cur && el.matches('.shg')) { cur.nodes.push(el); const L = [...el.querySelectorAll('button small')].map(ckTx);
+      cur.ic = ckImg(el); cur.s = L.slice(0, 3).join('、') + (L.length > 3 ? '…' : ''); cur.tag = `${L.length} 種`; cur.tc = 1; } });
+    if (!out.length) return; return { keep:[top].filter(Boolean), cards:out }; },
+  'hero/state': B => { const a = ckCh(B, '.hf2'), b = ckCh(B, '.hf3'); if (!a || !b) return; const h = H();
+    const f = k => { const r = [...b.children].find(x => ckTx(x.firstElementChild) === k); return r ? ckTx(r).replace(k, '').trim() : ''; };
+    return { keep:[ckCh(B, '.hf1'), ckCh(B, '.hf4')].filter(Boolean), cards:[
+      { n:'身體和心情', ic:ckIc('心情'), s:ckTx(a).replace(/^體力健康/, '').replace(/最近/, '・'), nodes:[a] },
+      { n:`${esc(h.name)}心裡`, ic:ckIc('個性'), s:[f('心願') && `心願：${f('心願')}`, f('人生目標')].filter(Boolean).join('・') || f(`${h.name}怎麼看你`), nodes:[b] }] }; },
+  'hero/mind': B => { const K = ckKids(B); if (!K[0] || !K[0].matches('.hxw')) return; const hx = K[0], tal = K[1], cr = K[2];
+    return { cards:[
+      { n:'個性', ic:ckIc('個性'), s:ckTx(hx.querySelector('.hxi')), nodes:[hx] },
+      tal && { n:'天賦', ic:ckIc('代表作'), s:'六格，相處越久看得越多', nodes:[tal] },
+      cr && { n:'最在乎的事', ic:ckIc('心情'), s:ckTx(cr).replace('最在乎的事', '').replace(/^1/, '').slice(0, 26), nodes:[cr] }].filter(Boolean) }; },
+  'hero/life': B => { const K = ckKids(B), sb = ckCh(B, '.lsub'), fl = ckCh(B, '.lflt'); if (!sb || !fl) return; const i = K.indexOf(fl), sum = K[1];
+    return { keep:[sb], cards:[
+      sum && sum !== fl && { n:'這一代', ic:ckIc('生平'), s:[...sum.querySelectorAll('small, b')].map(ckTx).filter(x => x && !/當勇者/.test(x)).join(' ').replace(/(\d)\s*([^\d\s])/g, '$1 $2').slice(0, 30), nodes:[sum] },
+      { n:'年表', ic:ckIc('排程'), s:`${ckOnBtn(fl) || '全部'}・${ckTx(K[i + 1]).slice(0, 20)}`, nodes:K.slice(i) }].filter(Boolean) }; },
+  'office/money': B => { const w = ckCh(B, '.mnw'), l = ckCh(B, '.lgw'); if (!w || !l) return;
+    return { keep:[ckCh(B, '.mny'), ...ckAll(B, '.mnbt')].filter(Boolean), cards:[
+      { n:'這一年每個月', ic:ckIc('上升'), s:'長條圖：每個月賺多少、花多少', nodes:[w] },
+      { n:'這個月的帳', ic:ckIc('金幣'), s:ckTx(l).replace(/項目.*?出去/, '').slice(0, 26), nodes:[l] }] }; },
+  'office/fame': B => { const c2 = ckCh(B, '.fmc2'), ac = ckAll(B, '.fmc').find(x => !x.matches('.fmlv, .fmc2')); if (!c2) return;
+    return { keep:[ckCh(B, '.fmlv')].filter(Boolean), cards:[
+      { n:'口碑', ic:ckIc('名聲'), s:ckTx(c2).split('良心')[0].replace('口碑', '').trim(), nodes:[c2] },
+      ac && { n:'事務所的成就', ic:ckIc('代表作'), s:ckTx(ac).replace('事務所的成就', '').replace('全部 ›', '').trim(), nodes:[ac] }].filter(Boolean) }; },
+  'office/comp': B => { const r = ckCh(B, '.rk2'), s2 = ckCh(B, '.sec2'), g = ckCh(B, '.rvg'); if (!r) return;
+    return { cards:[
+      { n:'同業排名', ic:ckIc('名聲'), s:ckTx(r).split('第 1')[0], nodes:[r] },
+      g && { n:'每個地方的對手', ic:ckIc('對手'), s:[...g.children].map(x => ckTx(x).split('交情')[0]).join('、'), tag:`${g.children.length} 個`, tc:1, nodes:[s2, g].filter(Boolean) }].filter(Boolean) }; },
+  'agent/me': B => { const K = ckKids(B), st = ckCh(B, '.agst2'), hs = ckCh(B, '.aghs'), ab = K.find(x => /你的能力/.test(ckTx(x.firstElementChild))), fm = K.find(x => /打交道/.test(ckTx(x.firstElementChild))); if (!st) return;
+    return { keep:[ckCh(B, '.aghd')].filter(Boolean), cards:[
+      { n:'說話風格', ic:ckIc('說話'), s:`現在：${ckOnBtn(st) || ''}・只影響你說話的口氣`, nodes:[st] },
+      ab && { n:'你的能力', ic:ckIc('代表作'), s:(typeof AG_K4 !== 'undefined' ? AG_K4 : []).map(k => `${AGN[k]} ${agLv(k)}`).join('・'), nodes:[ab] },
+      hs && { n:'你的馬', ic:ckIc('商隊'), s:agHorse() ? '有一匹，跑業務可以騎' : '還沒有・騎馬是走路的 2.5 倍快', tag:agHorse() ? '有' : '', tc:2, nodes:[hs] },
+      fm && { n:'跟誰熟', ic:ckIc('人際'), s:['guild', 'vil', 'mer', 'out'].map(k => `${k === 'out' ? '據點' : BIZ[k].n}${FAM_N[famLv(bzS(k).v)]}`).join('・'), nodes:[fm] }].filter(Boolean) }; },
+};
+// ---------- 套上去：renderSheet 畫完之後 ----------
+function ckApply(){ const B = $('shB'), sh = $('sheet'); if (!B || !sh || !sh.classList.contains('on')) return;
+  if (B.querySelector(':scope > .ckhd, .ckl.ckg')) return;   // 已經套過（同一份畫面又叫一次）
+  const k = ckKey(); if (k !== CK.last) { delete CK.step[k]; CK.last = k; CK.dir = 1; }
+  B.classList.remove('ckst', 'ckback');
+  const f = CKP[k]; if (!f) { CK.seen = k; return; }
+  let P; try { P = f(B); } catch (e) { console.error(e); P = null; } if (!P || !P.cards || P.cards.length < 2) { CK.seen = k; return; }
+  const cards = P.cards, keep = P.keep || [], st = CK.step[k], cur = st && cards.find(c => c.n === st && c.nodes);
+  if (st && !cur) delete CK.step[k];
+  const seenK = k + '|' + (cur ? cur.n : ''), fresh = CK.seen !== seenK; CK.seen = seenK;
+  if (!cur) {
+    const all = cards.flatMap(c => c.nodes || []).concat(P.hide || []).filter(Boolean);
+    all.forEach(n => n.style.display = 'none');
+    const html = cards.map((c, i) => ckRow(c.ic, c.n, c.s, c.tag, c.tc, `data-ck="${i}"${c.off ? ' data-off="1"' : ''}`)).join('');
+    const first = all.length ? all.slice().sort((a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)[0] : null;
+    const w = document.createElement('div'); w.className = 'ckl ckg' + (fresh ? ' ckin' : ''); w.innerHTML = html;
+    if (first && first.parentNode) first.parentNode.insertBefore(w, first); else B.appendChild(w);
+    w.querySelectorAll('.ckr').forEach((r, i) => { if (r.dataset.off) r.classList.add('off'); if (fresh) r.style.animationDelay = (i * 55) + 'ms'; });
+    w.querySelectorAll('[data-ck]').forEach(r => r.onclick = () => { const c = cards[+r.dataset.ck]; if (!c) return;
+      if (c.tap) { c.tap.click(); return; }
+      CK.step[k] = c.n; CK.dir = 1; B.scrollTop = 0; if (c.pre) c.pre(); renderSheet(); });
+    return; }
+  // 點進去的那一張：這一頁只留這一塊
+  const n0 = cur.nodes.find(Boolean), want = cur.nodes.concat(keep.filter(n => n && n0 && (n.compareDocumentPosition(n0) & Node.DOCUMENT_POSITION_FOLLOWING))).filter(Boolean);   // 留在上面的（名字、錢）照留，排在下面的先收起來
+  const walk = el => { [...el.children].forEach(c => { if (want.includes(c)) return; if (want.some(w => c.contains(w))) walk(c); else c.style.display = 'none'; }); };
+  walk(B);
+  const hd = document.createElement('div'); hd.className = 'ckhd';
+  hd.innerHTML = `<button class="pb ns ckbk"><b>‹ 回上一步</b></button><span class="pb ns ckt">${cur.ic || ''}<b>${cur.n}</b></span>`;
+  n0.parentNode.insertBefore(hd, n0);
+  hd.querySelector('.ckbk').onclick = () => { delete CK.step[k]; CK.dir = -1; B.scrollTop = 0; renderSheet(); };
+  if (fresh) B.classList.add('ckst');
+}
+// 回上一步滑回來：列小卡那一層也要動
+{ const a0 = ckApply; ckApply = function(){ const d = CK.dir, before = CK.seen; a0(); const B = $('shB'); if (B && d < 0 && before !== CK.seen && !CK.step[ckKey()]) { const w = B.querySelector('.ckl'); if (w) w.classList.add('ckback'); CK.dir = 1; } }; }
+{ const o0 = openSheet; openSheet = function(){ const r = o0.apply(this, arguments); try { ckApply(); } catch (e) { console.error(e); } return r; }; }   // 打開面板時 renderSheet 先畫、面板才打開，這時再套一次
+{ const r0 = renderSheet; renderSheet = function(){ const r = r0.apply(this, arguments); try { ckApply(); } catch (e) { console.error(e); } return r; }; }
+// ---------- 樣板一：商店買東西（第三張「買幾個」） ----------
+CK.buy = { k:null, n:1 };
+shopBuy = function(k){ const L = SHOP.flatMap(x => x[1]), e0 = L.find(x => x[0] === k); if (!e0) return; if (CK.buy.k !== k) CK.buy = { k, n:1 }; ckBuyPop(); };
+function ckBuyPop(){ const k = CK.buy.k, L = SHOP.flatMap(x => x[1]), e0 = L.find(x => x[0] === k); if (!e0) return; const p = shP(k, e0[1]), nm = shopNm(k), pot = k.startsWith('pot_');
+  const have = pot ? (potBox()[k] || 0) : ((S.mat || {})[k] || 0), N = CK.buy.n, t = p * N;
+  openPop(`<div class="smh"><span>${shopImg(k)}</span><div><b>${esc(nm)}</b><small>一個 ${fmt(p)} 金・倉庫裡有 ${have} 個</small></div></div>
+    <div class="f14 mu bzsec">買幾個</div><div class="agmd">${[1, 3, 5].map(n => `<button class="sml agmb${n === N ? ' on' : ''}" data-ckn="${n}" ${S.gold < p * n ? 'disabled' : ''}><b>${n} 個</b><span>${fmt(p * n)} 金</span></button>`).join('')}</div>
+    <div class="f14 mu bznt">買了放進倉庫（${have} → ${have + N} 個），事務所付錢，買完剩 ${fmt(S.gold - t)} 金</div>
+    <button class="sml" id="ckBk"><b>‹ 回上一步</b></button>
+    <button class="smb" id="ckBy" ${S.gold < t ? 'disabled' : ''}>${S.gold < t ? `錢不夠，要 ${gIC(fmt(t))}` : `買 ${gIC(fmt(t))}`}</button>`, `買${esc(nm)}`, IC('金幣', 2), true, 1);
+  const ok = $('popOk'); if (ok) ok.remove();
+  $('mBox').querySelectorAll('[data-ckn]').forEach(b => b.onclick = e => { e.stopPropagation(); CK.buy.n = +b.dataset.ckn; ckBuyPop(); });
+  $('ckBk').onclick = e => { e.stopPropagation(); closeMission(); };
+  $('ckBy').onclick = e => { e.stopPropagation(); { const now = Date.now(); if (now - shopT < 500) return; shopT = now; } const n = CK.buy.n, c = p * n; if (S.gold < c) return;
+    S.gold -= c; finAdd('shop', -c); if (pot) potBox()[k] = (potBox()[k] || 0) + n; else { S.mat = S.mat || {}; S.mat[k] = (S.mat[k] || 0) + n; }
+    closeMission(); toast(`買了 ${nm}${n > 1 ? ` ×${n}` : ''}`); renderAll(); }; }
+// ---------- 樣板二：經紀人・上課（學哪一項 → 去哪上、出發） ----------
+const CK_CLSIC = { kou:'說話', ren:'人際', yan:'說明書', spd:'地圖' };
+classView = function(){ agS(); const o = S.agOut, K = typeof AG_K4 !== 'undefined' ? AG_K4 : ['kou', 'ren', 'yan'];
+  return (o && o.k === 'class' ? `<div class="pb ns ofc f16 bzout">你在上課：${AG_CLASS[o.sk]}，還要 ${dayTxt(Math.max(0, o.back - bzNow()))}，${bzAt(o.back)} 回來</div>` : '')
+    + `<div class="ckl ckin">${K.map((k, i) => { const lv = agLv(k), c = classCost(k);
+      return ckRow(ckIc(CK_CLSIC[k] || '說話'), AGN[k], `${AG_CLASS[k]}・${lv >= 7 ? '6 級以上只能實際去做' : `24 小時・${fmt(c)} 金`}`, `${lv} 級`, lv >= 7 ? 3 : 2, `data-bz="cls_${k}" style="animation-delay:${i * 55}ms"`); }).join('')}</div>`
+    + `<div class="f14 mu bzmr">上課只算到 6 級；之後要實際去${'談、交朋友、看人、走路'}才會再長</div>`; };
+classPop = function(k){ const lv = agLv(k), c = classCost(k), A = S.ag[k] || [lv, 0], need = agXpNeed(lv), pc = lv >= 10 ? 100 : Math.min(99, Math.floor((A[1] || 0) / need * 100));
+  const g = typeof agGoHr === 'function' ? agGoHr('cls:' + k, 'walk') : 0, where = { kou:'公會', ren:'酒館', yan:'神殿', spd:'驛站' }[k] || '上課的地方', away = bzAway(), dis = away || S.gold < c || lv >= 7;
+  openPop(`<div class="pb ofc mtb"><div><span>現在</span><b>${AGN[k]} ${lv} 級・這一級 ${pc}%</b></div><div><span>上限</span><b>上課只算到 6 級</b></div></div>
+    <div class="f14 mu bzsec">去哪上</div><button class="sml bzac on"><b>${AG_CLASS[k]}<small>${AGN[k]}經驗 +4 成</small></b><span>24 小時<br>${fmt(c)} 金</span></button>
+    <div class="f14 mu bznt">從事務所走去${where}，路上${typeof hrTxt === 'function' ? hrTxt(g) : '不到 1 小時'}；上課這段時間你不在事務所</div>
+    <button class="sml" data-bz="no"><b>‹ 回上一步</b></button>
+    <button class="smb" data-bz="clsgo_${k}" ${dis ? 'disabled' : ''}>${lv >= 7 ? '6 級以上只能實際去做' : away ? '你現在不在事務所' : S.gold < c ? `錢不夠，要 ${gIC(fmt(c))}` : `${typeof agWithH === 'function' && agWithH() ? `陪完${esc(H().name)}再去上課` : '去上課'} ${gIC(fmt(c))}`}</button>`, `學${AGN[k]}`, IC(CK_CLSIC[k] || '說話', 2), true, 1);
+  bzPopB(); };
+// ---------- 樣板三：勇者・人際（一人一張小卡，點了跳人物卡） ----------
+heroPplView = function(h){ const mate = h.partner ? npc(h.partner) : null, hs = h.horse;
+  const ppl = S.npcs.filter(n => n.alive && !n.gone && n.id !== h.partner && n.role !== 'fan2').sort((a, b) => b.aff - a.aff), top = ppl.slice(0, 7);
+  const pi = n => `<span class="ckic ckpi">${pimg(n)}</span>`;
+  return `<div class="ckl ckin">
+    <div class="f14 mu bzsec">家人・${esc(h.name)}的馬</div>
+    ${mate ? ckRow(pi(mate), esc(mate.name), esc(mate.title || ''), h.married ? '結婚了' : '交往中', 3, `data-b="hp_n_${mate.id}"`) : ckRow(ckIc('人際', 1), '家人・戀人', '還沒有')}
+    ${hs ? ckRow(ckIc('商隊'), esc(hs.name || '馬'), hs.by === 'you' ? '你送的' : '自己買的', (hs.bond || 0) >= 100 ? '心意相通' : (hs.bond || 0) >= 50 ? '默契' : '還在熟悉', 1) : ckRow(ckIc('商隊', 1), `${esc(h.name)}的馬`, '還沒有馬')}
+    <div class="f14 mu bzsec">認識的人（照交情排）</div>
+    ${top.map(n => { const [c, t] = affWord(n), sick = (n.sick || 0) > dk(); return ckRow(pi(n), esc(n.name), `${esc(n.title || '')}${sick ? '・生病了' : ''}`, t, CK_TC[c] || 0, `data-b="hp_n_${n.id}"`); }).join('')}
+    ${ppl.length > 7 ? ckRow(ckIc('人際'), `全部 ${ppl.length} 人`, '照交情排', '', 0, 'data-b="hp_all"') : ''}</div>`; };
+{ const fix = () => document.querySelectorAll('#shB .ckl.ckin .ckr').forEach((r, i) => { if (!r.style.animationDelay) r.style.animationDelay = (i * 55) + 'ms'; });
+  const r1 = renderSheet; renderSheet = function(){ const k0 = CK.seen, r = r1.apply(this, arguments); try { const B = $('shB'), k = ckKey();
+      if (B && (k === 'hero/ppl' || k === 'agent/cls' || k === 'office/fac9')) { if (CK.plain === k) B.querySelectorAll('.ckl.ckin').forEach(w => w.classList.remove('ckin')); else fix(); CK.plain = k; } else CK.plain = ''; } catch (e) {} return r; }; }
+// ---------- 事務所・設施：剖面圖（會動）照留，下面一間一張小卡（v22.16 建築那版之後） ----------
+{ const f0 = facView; facView = function(){ const h = f0(), RT = OF5_RECT(), K = Object.keys(RT);
+    const rows = K.map(k => { const L = facLv(k), lk = facLock(k), b = S.build && S.build.k === k, O = OFFICE[k], mx = Math.max(O.max || 3, officeMax(k));
+      return ckRow(ckIc({ intel:'說明書', dorm:'人際', lounge:'心情', guest:'事務所', gym:'戰力' }[k] || '事務所', !L), O.n, lk ? lk : b ? '施工中' : L ? esc((O.d[L - 1] || '').split('：')[0]) : '還沒蓋・點了看要多少錢', lk ? '' : `${L}／${mx} 級`, L ? 2 : 0, `data-ckf="${k}"`); }).join('');
+    return h.replace('<button class="pb ns of5cl"', `<div class="ckl ckin ckfac">${rows}</div><button class="pb ns of5cl"`); }; }
+{ const r2 = renderSheet; renderSheet = function(){ const r = r2.apply(this, arguments); try { document.querySelectorAll('#shB [data-ckf]').forEach(b => b.onclick = () => facPop(b.dataset.ckf)); } catch (e) {} return r; }; }

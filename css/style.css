@@ -2929,3 +2929,28 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 :is(#mission, #mIn) .mq4t > span { display:inline-flex; align-items:center; gap:3px; } :is(#mission, #mIn) .mq4t > span + span::before { content:'・'; margin:0 4px; color:#b8a080; }
 :is(#mission, #mIn) .mq4t img { height:14px !important; width:auto; } :is(#mission, #mIn) .mq4t b { font-weight:normal; color:#3f2631; } :is(#mission, #mIn) .mq4t .cr, :is(#mission, #mIn) .mq4t b.cr { color:#c0392b; }
 :is(#mission, #mIn) .mq4t .mback2 { margin-left:auto; } :is(#mission, #mIn) .mq4t .mback2::before { content:none; }
+/* v22.17 全部介面改成「業務」那種小卡（js/cards.js）：一排大小卡一張接一張浮上來；點進去從右邊滑進來，回上一步從左邊滑回來 */
+#app .sb .ckl { display:block; }
+#app .sb .ckr .ckic { flex:none; display:flex; align-items:center; justify-content:center; width:44px; height:44px; }
+#app .sb .ckr .ckic img { width:40px; height:40px; max-width:none; object-fit:contain; image-rendering:pixelated; }
+#app .sb .ckr .ckpi img { width:40px; height:40px; max-width:none; max-height:none; }
+#app #shB .ckr small { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#app .sb .ckr.off { opacity:.6; }
+#app .sb .ckl.ckin .ckr { animation:ckUp .3s ease-out both; }
+#app .sb .ckl.ckback .ckr { animation:ckFromL .25s ease-out both; }
+@keyframes ckUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:none; } }
+@keyframes ckFromL { from { opacity:0; transform:translateX(-26px); } to { opacity:1; transform:none; } }
+@keyframes ckFromR { from { opacity:0; transform:translateX(30px); } to { opacity:1; transform:none; } }
+#app .sb.ckst > * { animation:ckFromR .26s ease-out both; }
+#app .sb .ckhd { display:flex; align-items:center; gap:10px; margin:0 0 10px; }
+#app .sb .ckhd .ckbk { flex:none; min-height:40px; padding:4px 12px; background:#fff; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 3px 0 #a8949a; filter:none; color:#3f2631; font-size:14px; }
+#app .sb .ckhd .ckt { display:flex; align-items:center; gap:6px; min-width:0; padding:3px 12px 3px 6px; background:#3f6fb0; border:3px solid #3f2631; border-image:none; border-radius:8px; filter:none; color:#fff; font-size:16px; }
+#app .sb .ckhd .ckt .ckic { display:flex; } #app .sb .ckhd .ckt .ckic img { max-width:26px; max-height:26px; }
+#app .sb .ckhd .ckt b { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+/* 商店點進去：一樣一行（像業務第二張） */
+#app .sb.ckst .shg, #app .sb .shg:only-of-type { }
+#app #shB .ckhd ~ .shg { display:flex; flex-direction:column; gap:8px; }
+#app #shB .ckhd ~ .shg .shc2 { display:flex; flex-direction:row; align-items:center; gap:10px; width:100%; min-height:54px; padding:6px 12px; text-align:left; }
+#app #shB .ckhd ~ .shg .shc2 small { flex:1; text-align:left; font-size:15px !important; }
+#app #shB .ckhd ~ .shg .shc2 b { margin-left:auto; }
+#mBox .smh > span img { width:32px; height:32px; image-rendering:pixelated; }
