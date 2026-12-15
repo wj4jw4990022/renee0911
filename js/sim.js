@@ -245,7 +245,7 @@ function gainExp(n){
   }
   if (h.lv > lv0) { fxPop('Lv UP!', 'lv'); if (!offline && chance(.6)) say(voLine('lvUp')); }   // v17.29；v20.49 升級說一句
 }
-function finAdd(k, v){ if (!S || !v) return; S.finM = S.finM || {}; S.finM[k] = (S.finM[k] || 0) + v; }
+function finAdd(k, v){ if (!S || !v) return; S.finM = S.finM || {}; S.finM[k] = (S.finM[k] || 0) + v; if (offline) { const o = S.offFin = S.offFin || {}; o[k] = (o[k] || 0) + v; } }   // 開發者 12/15 甲：離線卡「事務所」點開看明細
 function finClose(){
   const m = S.finM || {}, g0 = S.finG0 ?? S.gold, tracked = Object.values(m).reduce((a, b) => a + b, 0), other = Math.round(S.gold - g0 - tracked);
   if (other) m.other = (m.other || 0) + other;
@@ -1409,7 +1409,7 @@ function revealScandal(k, leak, fake, ai = 0){
   const d0 = { k, si, ai, ugT, fake:fake ? 1 : 0, att, leak:leak ? 1 : 0 };
   ask('scandal', st ? scOpen(d0, h) : leak ? '……老闆，對不起，又上新聞了' : scLine(h, k, att, fake), [`讓${pron(h)}公開道歉`, `花 ${fmt(cost)} 金壓新聞`, '公開和他切割', '力挺到底'].concat(fake ? [`告${S.rivals[ai].n}誹謗`] : []), { hit, cost, k, head:st ? st.head : sc.t(h), leak:leak ? 1 : 0, att, fake:fake ? 1 : 0, ai, si, ugT }, 2);   // v19.21：被抹黑時多一個「告誹謗」
 }
-function closeMission(){ clearInterval(mTimer); $('mission').classList.remove('on'); $('mBox').classList.remove('awbox'); document.querySelectorAll('#mission .awsay').forEach(e => e.remove()); S.paused = false; mHold = 0; }
+function closeMission(){ clearInterval(mTimer); $('mission').classList.remove('on'); $('mBox').classList.remove('awbox'); $('mBox').style.maxHeight = ''; document.querySelectorAll('#mission .awsay').forEach(e => e.remove()); S.paused = false; mHold = 0; }
 function startMission(o){
   const h = H(); const d = danger(ratio(h, o.D));
   closeMission();
@@ -1482,7 +1482,7 @@ function dayEnd(){
   const fw = !!h.wkFaint && (was === 'rest' || was === 'bed');   // v21.63：這週是累倒才躺下的，不是休假——照有工作的一週算（倦怠 +8、疲勞 +1、壓力不減）
   if (!fw && (was === 'rest' || was === 'bed' || was === 'slack' || was === 'strike')) { adj('stress', -12); }
   if (was === 'train') { gainExp(expNeed(h.lv) * .45 * WK_Y * 2); adj('stress', 4); }   // v21.28：訓練一週的經驗（暫定原本一個月的一半）
-  if (was === 'side') { const g = Math.round(ri(40, 120) * (1 + h.lv / 8) * WK_Y * 2); h.wallet += g; adj('mood', 3); if (chance(.3)) ev('warn', '外快', `${h.name}自己接案賺了 ${g} 金，沒有經過你`); }
+  if (was === 'side') { const g = Math.round(ri(40, 120) * (1 + h.lv / 8) * WK_Y * 2); h.wallet += g; if (typeof wlAdd === 'function') wlAdd(h, 'side', g, '自己接的'); adj('mood', 3); if (chance(.3)) ev('warn', '外快', `${h.name}自己接案賺了 ${g} 金，沒有經過你`); }
   // 倦怠：v21.30（開發者 12/11「過勞依照體力值決定」、依推薦）看這一週體力最低掉到多少，不再看連續工作幾週。數字暫定：
   // 有工作的週：最低還有 75 以上 −3（排得剛好）、55～75 不動、55 以下 +4、這週累倒過 +8；壓力很高再 +3；這週硬撐過（pushMark）再 +6。休假那週 −9，其他沒工作的週 −5（照舊）
   // v21.34：線從 50／25 收緊到 75／55（兩批快跑數據：硬排時約 8% 的週最低點在 55 以下，放著不管約 1%）
@@ -1490,7 +1490,7 @@ function dayEnd(){
   h.workStreak = working ? (h.workStreak || 0) + 1 : 0;
   const b0 = h.burn || 0;
   const low = h.staMin != null ? Math.min(h.staMin, h.sta) : h.sta, fainted = !!h.wkFaint; h.staLow = fainted ? 0 : low; h.staMin = null; h.wkFaint = 0;   // staLow＝剛過完這一週的最低體力（談條件、出事原因那句也看它）
-  if (h.farmWk) { h.farmWk = 0; if (offline && was === 'rest') { h.wallet = (h.wallet || 0) + FARM_WAGE; S.farmN = (S.farmN || 0) + 1; S.cropN = (S.cropN || 0) + FARM_CROP; S.cropK = farmKey(); h.mats = h.mats || {}; h.mats[S.cropK] = (h.mats[S.cropK] || 0) + FARM_CROP;   /* 放進他的包包，隔天早上照平常收進倉庫（lootDay） */ h.wkFarm = 1; } }
+  if (h.farmWk) { h.farmWk = 0; if (offline && was === 'rest') { h.wallet = (h.wallet || 0) + FARM_WAGE; if (typeof wlAdd === 'function') wlAdd(h, 'farm', FARM_WAGE, '種田'); S.farmN = (S.farmN || 0) + 1; S.cropN = (S.cropN || 0) + FARM_CROP; S.cropK = farmKey(); h.mats = h.mats || {}; h.mats[S.cropK] = (h.mats[S.cropK] || 0) + FARM_CROP;   /* 放進他的包包，隔天早上照平常收進倉庫（lootDay） */ h.wkFarm = 1; } }
   { const f0 = h.fat || 0, off = !fw && ['rest', 'bed', 'slack', 'strike', 'gone', 'private', 'visit'].includes(was);   // v21.35 累積疲勞：休假、養傷的一週 −4；有工作（或這週體力有明顯花掉）的一週 +1
     h.fat = clamp(f0 + (off ? -FAT_REST : offline ? 0 : working || low < 92 ? 1 : 0), 0, FAT_MAX);   // v21.36（開發者 12/11「改完」，照推薦甲）：離線是他自己安排、不是你逼的，離線那幾週疲勞不累積
     if (f0 < 8 && h.fat >= 8) { ev('warn', '疲勞', `${h.name}已經很久沒有好好休假，睡一覺也補不回來了`); if (!offline) say(pickS(['最近怎麼睡都睡不飽……', '老闆，我好像很久沒放假了'])); } }
@@ -1893,7 +1893,7 @@ function rvCounter(i, k){
 // ================= v9：回來時的摘要 =================
 // v17.84 新版（design-wip design/ui/草圖_離線摘要.png）：標題列（圖示＋標題＋叉叉）＋內容＋「知道了」；plain＝知道了不是金色（框裡另有要按的）
 function openPop(html, t = '', ic = '時間', plain, noOk){   // v21.10（開發者 12/9「不用顯示『知道了』右上角已經有 x」）：noOk＝不放「知道了」
-  $('mBox').classList.remove('awbox', 'yebox'); document.querySelectorAll('#mission .awsay').forEach(e => e.remove());   // v20.71：從「你不在的這段時間」點進去的小卡，不帶那張卡的樣子
+  $('mBox').classList.remove('awbox', 'yebox'); $('mBox').style.maxHeight = ''; document.querySelectorAll('#mission .awsay').forEach(e => e.remove());   // v20.71：從「你不在的這段時間」點進去的小卡，不帶那張卡的樣子
   const tp = String(t).replace(/<[^>]*>/g, ''), ti = tp.search(/[・：]/), tg = ti > 0 ? tp.slice(0, ti) : tp, tr = ti > 0 ? tp.slice(ti + 1) : '';   // v19.26（K4 小卡）：標題前段放小標籤、後段灰字
   $('mBox').dataset.pt = /武鬥|拍賣|賽馬|大賞|冠軍|開箱|寶物|打造/.test(tg) ? 'gold' : /圖鑑|前代|一生|歷代|劇場/.test(tg) ? 'purple' : /醜聞|罰|出包|受傷|危險|周轉/.test(tg) ? 'red' : /採集|素材|藥水|商店|倉庫/.test(tg) ? 'green' : 'blue';
   $('mBox').innerHTML = `<div class="mh"><b class="mtag">${esc(tg)}</b>${tr ? `<span class="mtr">${esc(tr)}</span>` : ''}<span class="rsp"></span><button class="pb mx" id="popX" aria-label="關閉">✕</button></div>
@@ -1929,10 +1929,14 @@ function showSummary(a){
   const guTx = () => { const m = (gu.text.match(/第 (\d+) 個月/) || [])[1]; return `「${h.mission.n}」${m ? `第 ${m} 個月` : ''}，${pron(h)}想回來`; };
   // 草圖甲：他的生活這張只寫一行重點（種田 6 週・收 6 份止血草），工錢、花掉、收成、心情收進細節
   const LF = (() => { const n = S.msgs.filter(m => m.d >= a.day && /^(累倒|過勞|重傷|意外|生病|病情惡化)$/.test(m.g)).length, kl = (h.kills || 0) - (a.kills != null ? a.kills : h.kills || 0), ch = ((S.stat || {})['寶箱'] || 0) - (a.chest != null ? a.chest : (S.stat || {})['寶箱'] || 0), fw = (S.farmN || 0) - (a.farmN || 0), cr = (S.cropN || 0) - (a.cropN || 0), crN = matName(S.cropK || farmKey());
-    const sp = Math.round((a.wallet || 0) + fw * FARM_WAGE - (b.wallet || 0)), o = S.offSp || {}, ks = Object.keys(o).filter(k => o[k] > 0 && WL_N[k]).sort((x, y) => o[y] - o[x]).slice(0, 2).map(k => WL_N[k]);   /* v21.42：離線時他照平常花錢 */
+    /* 開發者 12/15 甲（照實記帳）：收入、花掉都用離線時真的記下來的；對不上的差額（吃喝、被搶、撿到的…）另寫一筆，加起來一定等於錢包的變化 */
+    const oi = S.offIn || {}, os = S.offSp || {}, IN_N = { farm:'工錢', allow:'零用錢', hunt:'打怪撿的', case:'委託分成', side:'外快', kid:'孩子寄的', other:'別人給的' }, IN_S = { farm:`種田 ${fw} 週・自己收著`, allow:'事務所給的', side:'自己接的案子', kid:'孩子寄回來的' };
+    const inT = Object.values(oi).reduce((x, v) => x + v, 0), spT = Object.values(os).reduce((x, v) => x + v, 0), dW = Math.round((b.wallet || 0) - (a.wallet || 0)), gap = dW - (inT - spT);
+    const spAll = spT + (gap < 0 ? -gap : 0), spL = Object.keys(os).filter(k => os[k] > 0).sort((x, y) => os[y] - os[x]).map(k => [WL_N[k] || '其他', os[k]]).concat(gap < 0 ? [['吃喝、雜支', -gap]] : []);
+    const inRows = Object.keys(oi).filter(k => oi[k] > 0).sort((x, y) => (x === 'farm' ? -1 : y === 'farm' ? 1 : oi[y] - oi[x])).map(k => [IN_N[k] || WL_N[k] || '收入', `${fmt(oi[k])} 金・${IN_S[k] || '這段時間進來的'}`]).concat(gap > 0 ? [['其他收入', `${fmt(gap)} 金・撿到的、別人給的`]] : []);
     const mood = (h.burn || 0) >= 70 ? '看起來提不起勁' : (n || (h.burn || 0) > 45) && h.mood >= 50 ? '這陣子有點累' : moodTxt(h);   /* v21.32（清單 124）：倒下或受傷過不寫「心情還不錯」 */
     const top = [n ? `累倒或受傷 ${n} 次` : '', fw > 0 ? `種田 ${fw} 週` : '', cr > 0 ? `收 ${cr} 份${crN}` : '', b.lv > a.lv ? `升到 Lv${b.lv}` : ''].filter(Boolean).slice(0, 2).join('・')   /* 檢查員：受傷一定排第一個，不能被好消息擠掉 */ || (kl > 0 ? `打倒 ${fmt(kl)} 隻` : '照常過自己的日子');
-    const det = [fw > 0 ? ['工錢', `${fmt(fw * FARM_WAGE)} 金・${esc(h.name)}自己收著`] : null, sp >= 20 ? ['他花掉', `${fmt(sp)} 金・${ks.concat('吃喝').join('、')}`] : null, ['錢包', `現在 ${fmt(Math.round(b.wallet || 0))} 金・${b.wallet - a.wallet >= 0 ? '+' : ''}${fmt(Math.round(b.wallet - a.wallet))}`], cr > 0 ? [esc(crN), `${cr} 份，放進倉庫`] : null, n ? ['受傷', `累倒或受傷 ${n} 次`] : null, b.lv > a.lv ? ['升級', `Lv${a.lv} → Lv${b.lv}`] : null, kl > 0 ? ['打倒', `${fmt(kl)} 隻`] : null, ch > 0 ? ['寶箱', `${ch} 個`] : null, ['心情', esc(mood)]].filter(Boolean);
+    const det = [...inRows, spAll > 0 ? ['他花掉', `${fmt(spAll)} 金・${spL.slice(0, 3).map(([n, v]) => `${n} ${fmt(v)}`).join('、')}`] : null, ['錢包', `現在 ${fmt(Math.round(b.wallet || 0))} 金・${dW > 0 ? `比你出門前多 ${fmt(dW)} 金` : dW < 0 ? `比你出門前少 ${fmt(-dW)} 金` : '跟你出門前一樣'}`], cr > 0 ? [esc(crN), `${cr} 份，放進倉庫`] : null, n ? ['受傷', `累倒或受傷 ${n} 次`] : null, b.lv > a.lv ? ['升級', `Lv${a.lv} → Lv${b.lv}`] : null, kl > 0 ? ['打倒', `${fmt(kl)} 隻`] : null, ch > 0 ? ['寶箱', `${ch} 個`] : null, ['心情', esc(mood)]].filter(Boolean);
     return { top, det }; })();
   const show = () => {
     openPop(`<div class="awtab">你不在的這段時間・${months}</div><div class="awl">
@@ -1940,13 +1944,18 @@ function showSummary(a){
       ${row('life', '心情', esc(LF.top), '', '', 0, LF.det)}
       ${(() => { const W = []; if (h.mission && isFight(h.mission) && S.offHeld === h.mission.id) W.push(`「${esc(h.mission.n)}」先放著，${hurtOff ? `${pron(h)}這陣子在養傷，` : fw0 > 0 ? `${pron(h)}這陣子在田裡種田，` : ''}現在接著打`); else if (h.offMis) W.push(`「${esc(h.offMis.o.n)}」先放著，等${pron(h)}空下來接著打`); const qf = (S.queue || []).filter(isFight); if (qf.length) W.push(`排程上 ${qf.length} 件要打的委託等你回來才出發`); if (typeof gateOn === 'function') { const gz = [0, 1, 2, 3, 4, 5].find(gateOn); if (gz != null) W.push(`${ZONES[gz].n}的守門在等${pron(h)}`); } if (S.mt && S.mt.elite) W.push(`${ZONES[S.mt.elite.z].n}最深處有精英怪在等`); return W.length ? row('wait', '時間', `等你回來 ${W.length} 件`, '', '', 0, W.map((w, i) => [String(i + 1), w])) : ''; })()}
       ${want() ? row('want', '任務', `${esc(h.name)}想接 ${want()} 件委託`, '', '你決定', 1) : ''}
-      ${row('gold', '金幣', '事務所', '', `${b.gold - a.gold >= 0 ? '+' : '−'}${fmt(Math.abs(b.gold - a.gold))} 金`)}
+      ${(() => { const dg = Math.round(b.gold - a.gold), F = S.offFin || {}, ks = Object.keys(F).filter(k => Math.round(F[k])).sort((x, y) => F[x] - F[y]), L = ks.map(k => [Math.round(F[k]), FIN_N[k] || '其他']), r = dg - L.reduce((x, [v]) => x + v, 0); if (r) L.push([r, r > 0 ? '其他進帳' : '其他開銷']);   /* 開發者 12/15 甲：點開看這段時間錢進出在哪 */
+        const sg = v => `${v >= 0 ? '+' : '−'}${fmt(Math.abs(v))} 金`; return row('gold', '金幣', '事務所', '', sg(dg), 0, L.length ? L.map(([v, n]) => [sg(v), n]) : null); })()}
       ${al.length ? row('alb', '生平', `相簿多了 ${al.length} 張`, '', '') : ''}
       ${evs.length || nws.length ? row('etc', '近況', `其他 ${evs.length + nws.length} 件`, '', '') : ''}</div>`,
       '你不在的這段時間', '時間');
     $('mBox').classList.add('awbox'); $('popOk').className = 'pb mgo awok'; $('popOk').innerHTML = '<b>都看完了</b>'; $('popOk').style.display = '';   /* 這顆會把「你不在的這段時間」收掉，留著 */
     { const sy = document.createElement('div'); sy.className = 'awsay'; sy.innerHTML = `<span class="awf">${pimg(h)}</span><div class="pb ns awbub f16">${esc(greet)}</div>`; $('mission').appendChild(sy);
-      const put = () => { const t = $('mBox').offsetTop; sy.style.top = Math.max(8, t - sy.offsetHeight - 10) + 'px'; }; put(); requestAnimationFrame(put); }
+      // 開發者 12/15「打開細節後，被勇者的話遮擋」：卡片貼著底往上長，點開細節變高後泡泡還停在原本的位置。改成卡片一變高就跟著往上移；卡片最多長到泡泡下面，再多就在卡片裡捲
+      const bx = $('mBox'), M = $('mission'), put = () => { if (!sy.isConnected) { ro && ro.disconnect(); return; }
+        const z = parseFloat(getComputedStyle(bx).zoom) || 1, room = M.clientHeight - sy.offsetHeight - 18 - 8; bx.style.maxHeight = room > 120 ? Math.floor(room / z) + 'px' : '';
+        const t = bx.getBoundingClientRect().top - M.getBoundingClientRect().top; sy.style.top = Math.max(8, t - sy.offsetHeight - 10) + 'px'; };
+      const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(put) : null; if (ro) ro.observe(bx); put(); requestAnimationFrame(put); }
     const done = () => { (S.wantQ || []).forEach(x => (x.ag ? S.agTasks : S.offers).push(x.o)); S.wantQ = []; h.offRest = 0; closeMission();
       if (guOk()) { S.qq = S.qq || []; S.qq.push(gu); gu = null; if (!S.q) { const n = S.qq.shift(); n.until = S.day + 2; S.q = n; qCount(); renderReplies(); } } };   // 沒決定：回到平常的問題（只問一次）
     $('popOk').onclick = $('popX').onclick = done;

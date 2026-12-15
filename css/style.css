@@ -2779,7 +2779,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mission #mBox.awbox .awr .awar { flex:none; width:12px; color:#9a7a68; font-size:18px; } #mission #mBox.awbox .awr[aria-expanded="true"] .awar { transform:rotate(90deg); }
 #mission #mBox.awbox .awr .awb { font-size:15px; }
 #mission #mBox.awbox .awdet { margin:-4px 0 2px 16px; padding:6px 12px; background:#fffbe9; border:3px dashed #7a5a48; border-radius:6px; font-size:13px; line-height:1.7; color:#3f2631; }
-#mission #mBox.awbox .awdet > div { display:flex; gap:10px; } #mission #mBox.awbox .awdet span { flex:none; width:52px; color:#7a5a48; } #mission #mBox.awbox .awdet b { font-weight:400; }
+#mission #mBox.awbox .awdet > div { display:flex; gap:10px; } #mission #mBox.awbox [data-aw="gold"] + .awdet span { width:68px; text-align:right; } #mission #mBox.awbox .awdet span { flex:none; width:52px; color:#7a5a48; } #mission #mBox.awbox .awdet b { font-weight:400; }
 /* ===== v22.04 裝備套裝（開發者 12/15，草圖_套裝畫面三張） ===== */
 #app .tsown { position:absolute; right:-3px; bottom:-3px; min-width:1.4em; line-height:1.4em; text-align:center; background:#5a78aa; color:#fff; border:2px solid #3f2631; border-radius:2px; font-weight:700; }
 #app .tsbar { --s0:#f2d27a; --s1:#d9a93e; --s2:#8a6420; background:#fff7d6; border:2px solid var(--s2); border-radius:6px; padding:6px 8px; display:flex; flex-direction:column; gap:4px; text-align:left; }

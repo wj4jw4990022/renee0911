@@ -30,7 +30,7 @@ function homeTreat(){ const h = H(), t = homeUp(h); if (!t || h.homeGift > S.day
 // v21.28（清單 76）：每月零用錢（照顧頁開關）。每筆他都說一句，看他錢包的狀況說不一樣的話
 const ALLOW_M = 50;
 function allowTick(h){ if (!S.allowAuto || !h || ['dead', 'retired', 'left'].includes(h.act)) return; if (S.gold < ALLOW_M + 100) { if (!offline) say(pickS(['這個月的零用錢……沒關係，我知道事務所最近比較緊', '零用錢先不用啦，你留著周轉'])); return; }
-  const low = h.wallet < 150; S.gold -= ALLOW_M; finAdd('care', -ALLOW_M); h.wallet += ALLOW_M; if (typeof wlAdd === 'function') wlAdd(h, 'other', ALLOW_M); adj('mood', 2); if (S.day % 3 === 0) adj('trust', 1);
+  const low = h.wallet < 150; S.gold -= ALLOW_M; finAdd('care', -ALLOW_M); h.wallet += ALLOW_M; if (typeof wlAdd === 'function') wlAdd(h, 'allow', ALLOW_M, '事務所給的'); adj('mood', 2); if (S.day % 3 === 0) adj('trust', 1);
   if (!offline) say(low ? pickS(['零用錢收到了。剛好，這個月有點緊', '謝謝老闆，這筆來得正好', '收到了……每次都在我快沒錢的時候']) : pickS(['這個月的零用錢收到了，謝啦', '零用錢收到～我存一半起來', '收到了。你每個月都記得耶', '謝啦老闆，晚上加菜'])); }
 function rentPay(h){ if (typeof keepEcho === 'function') keepEcho('money');
   if (!h.home && !h.house) h.home = (h.wallet || 0) >= 360 ? 'single' : 'dorm';   // v21.23：還沒選過住處的照錢包挑（新簽的勇者錢包只有幾十金，原本一來就付不出單人房、搬去馬廄）
@@ -168,10 +168,10 @@ function heroPart(total){ const h = H(); if (!h || !total) return 0; const sh = 
   h.wallet -= sh; wlAdd(h, 'gear', -sh, '你叫他換的・他出三成'); if (chance(.5)) adj('mood', -1); return sh; }
 
 // ---------- 帳本（錢-4 甲） ----------
-const WL_N = { hunt:'打怪撿的錢', case:'委託分成', rent:'房租', gear:'裝備、強化', pot:'藥水', hobby:'嗜好', big:'人生大事', kid:'孩子', other:'其他' };
-const WL_ORD = ['hunt', 'case', 'other', 'rent', 'gear', 'pot', 'hobby', 'big'];
+const WL_N = { hunt:'打怪撿的錢', case:'委託分成', farm:'種田工錢', side:'外快', allow:'零用錢', rent:'房租', gear:'裝備、強化', pot:'藥水', hobby:'嗜好', big:'人生大事', kid:'孩子', other:'其他' };
+const WL_ORD = ['hunt', 'case', 'farm', 'side', 'allow', 'other', 'rent', 'gear', 'pot', 'hobby', 'big'];
 function wlS(h){ if (!h.wl || h.wl.d !== S.day) { h.wl = { d:S.day, s:Math.round(h.wallet || 0), r:{}, n:{} }; } return h.wl; }
-function wlAdd(h, k, v, note){ if (!h || !v) return; if (offline && v < 0) { const o = S.offSp = S.offSp || {}; o[k] = (o[k] || 0) - Math.round(v); }   /* v21.42：離線時他花在哪，離線卡要寫 */ const w = wlS(h); w.r[k] = (w.r[k] || 0) + Math.round(v); if (note) w.n[k] = note; }
+function wlAdd(h, k, v, note){ if (!h || !v) return; if (offline && v < 0) { const o = S.offSp = S.offSp || {}; o[k] = (o[k] || 0) - Math.round(v); } if (offline && v > 0) { const o = S.offIn = S.offIn || {}; o[k] = (o[k] || 0) + Math.round(v); }   /* 開發者 12/15 甲：進來的也記，離線卡照實寫 */   /* v21.42：離線時他花在哪，離線卡要寫 */ const w = wlS(h); w.r[k] = (w.r[k] || 0) + Math.round(v); if (note) w.n[k] = note; }
 function wlNote(h, k, note){ const w = wlS(h); w.n[k] = note; if (!(k in w.r)) w.r[k] = 0; }
 function wlClose(h){ if (!h || !h.wl) return; h.wlP = { ...h.wl, e:Math.round(h.wallet || 0) }; h.wl = null; wlS(h); }
 // 一個月的列：記到的照分類，對不上的差額算「其他」（吃喝、坐車、送禮、撿到的…）
