@@ -211,6 +211,7 @@ function answer(i, silent){
   qLog(q);   // v20.85（開發者 12/8 選「答完再補」）：問的那句和你的回答一起補進訊息列
   if (i >= 0) { addMsg('me', typeof meSay === 'function' ? meSay(q.opts[i]) : q.opts[i]); const mm = S.msgs[S.msgs.length - 1]; if (mm && mm.k === 'me') mm.o = q.opts[i]; }   // v20.89（開發者 12/8）：寫進訊息列的是說出口的樣子（加語助詞），原本的選項存在 o
   else if (silent) addMsg('me', '（不說話）');   // v19.39：選了（不說話），跟時間到一樣由他自己決定
+  else if (q.data && q.data.me) sysSee('（你趕著走，沒停下來）');   // v22.01：問你本人的題（跑業務路上），沒回不是他自己決定
   else sysSee(`（來不及回，${H().name}自己決定了）`);
   const h0 = H(), b0 = h0 ? { mood:h0.mood, trust:h0.trust, stress:h0.stress } : null;
   TALKN++; try { (QH[q.key] || (() => {}))(i, q.data); } catch (e) { console.error(e); } finally { TALKN--; }
@@ -653,8 +654,8 @@ function socialTick(){
   const alive = S.npcs.filter(n => n.alive && n.role !== 'rival');
   const opts = [];
   if (alive.some(n => n.aff >= 40) && h.lv >= 4) opts.push('kidnap');
-  opts.push('purse', 'shady');
-  if (h.lv >= 5 && npc('rival')) opts.push('duel');
+  // v22.01 突發事件重排（開發者 12/15）：撿錢包搬到偶發好事（併掉路邊撿錢、改成頭上泡泡）、可疑神藥拿掉（留馬可假祕藥）
+  { const rv = npc('rival'); if (h.lv >= 5 && rv && rv.alive && !rv.gone) opts.push('duel'); }
   const lover = !h.partner && h.age >= 20 && alive.find(n => dateable(n) && n.aff >= (dw(h, 'romance') ? 50 : 60));
   if (lover) opts.push('love', 'love', 'love');
   const pa = h.partner && npc(h.partner);
@@ -670,10 +671,7 @@ function socialTick(){
     ev('bad', '急報', `${n.title}${n.name}在${ZONES[z].n}被${ZONES[z].mon}抓走了`);
     ask('kidnap', `老闆！${n.name}被抓走了！我要去救他！`, ['去救！', `花 ${fmt(cost)} 金請傭兵`, '太危險了，別去'], { id:n.id, z, cost }, 1);
   }
-  if (k === 'purse') { const g = ri(80, 200); ask('purse', `我在路上撿到一個錢包，裡面有 ${g} 金……`, ['拿去還人家', '你自己留著吧', '分我一半'], { g }); }
-  if (k === 'shady') ask('shady', pickS(['市集有人在賣「勇者神藥」，說喝了會變強，一瓶 200 金。要買嗎？', '有個戴斗篷的人說他有「一喝就升級」的藥水，200 金……要試試嗎？', '酒館裡有人在兜售「龍血精華」，200 金一瓶，好多人在搶。要買嗎？']), ['買給你試試（200）', '不要亂喝來路不明的東西'], {});
-  if (k === 'duel') { const rv = npc('rival'); ask('duel', `${rv.title}${rv.name}向我下戰帖，說要在廣場決鬥！`, ['接受，讓他見識一下', '別理他'], {}); }
-  if (k === 'raid') { ev('bad', '魔物闖村', '一群魔物趁夜闖進村子'); ask('raid', '魔物闖進村子了！我要去幫忙守村！', ['去吧，小心點', '躲起來，別逞強'], {}, 1); }
+  if (k === 'duel') h.duelLater = { d:S.day };   // v22.01：改成新人下戰帖那套（人走到他旁邊開口、他照個性自己回答）；先記著，等他白天在村子路上才讓對手走過來（js/tufa.js tfDuel）
   if (k === 'love') ask('love', `老闆……我好像喜歡上${lover.title}${lover.name}了。你覺得我該告白嗎？`, ['去吧！', '專心當勇者', '你自己決定'], { id:lover.id });
   if (k === 'parents') {
     if (!h.partner && h.age >= 24 && chance(.5)) ask('parents', '爸媽又在催婚了，說隔壁的誰誰誰都生第二胎了……', ['你的人生你決定', '那就認真找找看吧', '別理他們'], { t:'marry' });
@@ -771,7 +769,7 @@ const QH = {
     else if (i === 1 && S.gold >= 200) { S.gold -= 200; affAdd(n.id, 10); n.sick = Math.min(n.sick || dk() + 1, dk() + 1); n.cured = 1; ev('good', '探病', `${n.name}接受治療，很快就會好`); }
     else if (i === 2 || i < 0) { if (hx(h, 'A') > .6 && !heeds()) { affAdd(n.id, 6); say('……我還是偷偷去看了一下'); } else affAdd(n.id, -3); }
     else sys('錢不夠'); },
-  draft(i, d){ const h = H();
+  draft(i, d){ const h = H();   // v22.01：突發的徵召令已經拿掉（只剩定期徵召 draft2），留著給舊存檔裡排著的那題答完
     if (i === 1 && S.gold >= d.fine) { S.gold -= d.fine; adj('trust', 5); say('謝謝老闆……我欠你一次'); keep('draft', 1); return; }
     if (i === 2 && hasU('draftPass') && S.draftPassY !== Math.floor(S.day / 12)) { S.draftPassY = Math.floor(S.day / 12); adj('trust', 8); ev('good', '首席特權', '以王國首席經紀的身分婉拒了徵召，王國沒有追究'); say('……謝謝你保護我'); keep('draft', 1); return; }
     if (i === 2) { addFame(-60); repAdd(4, '拒絕徵召，保護勇者'); adj('trust', 8); ev('bad', '抗命', '你的事務所拒絕王國徵召，王國對你們很不滿（名聲 -60）'); say('……謝謝你保護我'); keep('draft', 1); return; }
@@ -784,7 +782,7 @@ const QH = {
     if (i === 0 && S.gold >= d.cost) { S.gold -= d.cost; h.health = clamp(h.health + 40, 0, 100); h.bedDays = 0; adj('trust', 6); say('喝了藥，好多了。謝謝老闆'); keep('plague', 1); return; }
     if (i === 1) keep('plague', 0);
     if (chance(.35)) { h.health = clamp(h.health - 20, 0, 100); h.bedDays = Math.max(h.bedDays, 3); ev('bad', '病情惡化', `${h.name}的病情惡化了`); say('好難受……'); if (h.health <= 0) die('在流行病中病逝', 'dead'); } },
-  lawsuit(i, d){
+  lawsuit(i, d){   // v22.01：官司已經不會再發生，留著給舊存檔裡排著的那題答完
     if (i === 0) { S.gold -= d.c; ev('warn', '和解', `你賠了 ${fmt(d.c)} 金和解`); return; }
     if (chance(.5)) { addFame(20); ev('good', '勝訴', '官司打贏了，反而讓事務所名聲更響亮'); }
     else { S.gold -= d.c * 2; addFame(-30); ev('bad', '敗訴', `官司打輸了，賠了 ${fmt(d.c * 2)} 金，還丟了面子`); } },
@@ -868,7 +866,7 @@ const QH = {
     if (c === 0) { adj('mood', 6); addFame(3); const al = S.npcs.filter(n => n.alive && n.role !== 'rival'); if (al.length) affAdd(pick(al).id, 6); ev('good', '拾金不昧', `${h.name}把錢包還給了失主`); }
     else if (c === 1) { h.wallet += d.g; if (chance(.3)) { adj('mood', -8); addFame(-5); ev('warn', '被發現', `失主找上門，村裡開始傳${h.name}私吞錢包`); } }
     else { h.wallet += Math.round(d.g / 2); S.gold += Math.round(d.g / 2); adj('trust', -3); say('……老闆你也太會算了吧'); } },
-  shady(i){ const h = H();
+  shady(i){ const h = H();   // v22.01：可疑神藥已經拿掉，留著給舊存檔裡排著的那題答完
     if (i === 0 && S.gold >= 200) { S.gold -= 200; drinkPotion(); }
     else if ((h.trait === 'curious' || h.trait === 'hot') && h.wallet >= 200 && chance(.5)) { h.wallet -= 200; say('……我還是偷偷買了一瓶'); drinkPotion(); }
     else say(L('noBuy')); },
@@ -1336,26 +1334,27 @@ function heroPlan(){
 }
 // v7：突發危機——照顧得再好也可能遇到，逼你做取捨
 const CRISES = [
-  { k:'draft', cond:h => h.lv >= 6 && !busyAway(h),
-    fire:h => { const fine = 800 + rkx() * 500; ev('bad', '徵召令', `王國發來徵召令：${h.name}必須立刻去邊境駐守三個月`); ask('draft', '老闆……王國的徵召令，指名要我去邊境。', [`讓${pron(h)}去吧`, `付罰金 ${fmt(fine)} 免役`, '抗命，不去'], { fine }, 1); } },
+  // v22.01 突發事件重排（開發者 12/15）：徵召令拿掉（留 dutyTick 的定期徵召 draft2）、官司拿掉；拿掉的程式在 舊檔案/突發事件重排_v2201_拿掉的程式.js
   { k:'plague', cond:h => !h.mission,
     fire:h => { const cost = 400 + h.lv * 40; ev('bad', '流行病', '村子爆發流行病，很多人病倒了'); h.health = clamp(h.health - 25, 0, 100); h.bedDays = Math.max(h.bedDays, 2); setAct('bed');
       const al = S.npcs.filter(n => n.alive && n.role !== 'rival' && n.role !== 'elder'); if (al.length && funeralOk() && chance(.35)) npcDies(pick(al), '死於流行病');
       ask('plague', '咳咳……我也染上了。藥師說有特效藥，但很貴', [`買特效藥（${fmt(cost)}）`, '先躺著熬過去'], { cost }, 2); } },
-  { k:'lawsuit', cond:() => S.fame > 100,
-    fire:() => { const c = Math.round(300 + S.fame * .4); ev('bad', '官司', '金獅事務所控告你的事務所搶走他們的委託'); ask('lawsuit', `（金獅事務所提告，要求賠償 ${fmt(c)} 金。怎麼辦？）`, [`和解，賠 ${fmt(c)} 金`, '打官司（可能贏，也可能賠更多）'], { c }, 3); } },
   { k:'relapse', cond:h => hasP(h, 'scar') && !busyAway(h), fire:h => { h.act = 'idle'; injure('heavy', '舊傷突然復發'); } },
   { k:'family', cond:h => !busyAway(h) && (h.goal !== 'seiko' || chance(.3)),
     fire:h => { ev('bad', '家書', `${h.name}收到家書：家人病危`); ask('family', '老闆，我媽病得很重……我想回家幾天。可是排程上還有工作', ['馬上回去，工作我來處理', '做完手上的工作再回去', '現在不行'], {}, 1); } },
-  { k:'surge', cond:() => !(S.surge > S.day), fire:h => { S.surge = S.day + 20; ev('bad', '魔物大潮', '各地的魔物突然變得狂暴，接下來 20 個月到處都更危險'); say('外面的怪變得好兇……'); } },
-  { k:'tax', cond:() => S.gold > 1500, fire:() => { const t = Math.round(S.gold * .15); S.gold -= t; ev('bad', '加稅', `王國臨時加稅，事務所被收走 ${fmt(t)} 金`); } },
+  { k:'surge', cond:() => !(S.surge > S.day), fire:h => { S.surge = S.day + 3; ev('bad', '魔物大潮', '各地的魔物突然變得狂暴，接下來 3 個月到處都更危險'); say('外面的怪變得好兇……'); } },
+  { k:'tax', cond:() => S.gold > 1500 && S.taxDue == null, fire:() => { S.taxDue = S.day + 1; ev('warn', '稅務公告', '王國公告：下個月要向事務所多收一次稅，收錢的一成（最多 1,000 金）'); } },   // v22.01：先預告，下個月才收（taxCollect）
 ];
+// v22.01 突發事件重排（開發者 12/15）：家裡和村子的大事第 3 個月起、隔 6～10 個月一件（原本第 30 個月起、每 35～60 個月）
+function taxCollect(){ S.taxDue = null; const t = Math.min(1000, Math.round(Math.max(0, S.gold) * .1)); if (!t) return; S.gold -= t; finAdd('other', -t); ev('bad', '加稅', `王國照上個月的公告收了加稅，事務所被收走 ${fmt(t)} 金`); }
 function crisisTick(){
-  if (offline || S.q || S.day < (S.nextCrisis ?? 30)) return;
+  if (S.taxDue != null && S.day >= S.taxDue) taxCollect();   // 預告過的加稅：你不在也照收
+  if (!S.cr2201) { S.cr2201 = 1; if (S.nextCrisis != null && S.nextCrisis > S.day + 10) S.nextCrisis = S.day + ri(6, 10); }   // 舊存檔：照舊規則排得很遠的，改成新的間隔
+  if (offline || S.q || S.day < (S.nextCrisis ?? 3)) return;
   const h = H(); if (['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   const ok = CRISES.filter(c => { try { return c.cond(h); } catch (e) { return false; } });
   if (!ok.length) return;
-  S.nextCrisis = S.day + ri(35, 60);
+  S.nextCrisis = S.day + ri(6, 10);
   pick(ok).fire(h);
 }
 // 醜聞
@@ -1443,7 +1442,7 @@ function resolveMission0(){
     if (o.boss2) { S.boss2Done = 1; addFame(300); findTreasure(10); remember('boss2'); ev('good', '傳說', `${h.name}打倒了${BOSS2.n}！全國都在傳頌${pron(h)}的名字`); logLife(`打倒${BOSS2.n}，成為傳說`); say('……結束了。老闆，我們做到了'); }
     else if (o.rescue) { rescued(npc(o.rescue), true); }
     else if (o.favor) { favorDone(o, true); S.thank = { id:o.favor, day:dk() }; }
-    else if (o.rv) { h.bossKill++; const n = S.rv ? S.rv.n : (S.rvN || 0) + 1; S.rv = null; S.rvN = n; S.rvNext = S.day + ri(96, 120); addFame(100 + n * 30); findTreasure(Math.min(6, 2 + n)); remember('boss');
+    else if (o.rv) { h.bossKill++; const n = S.rv ? S.rv.n : (S.rvN || 0) + 1; S.rv = null; S.rvEnd = S.day;   /* v22.01：魔王的事結束 6 個月內不出半夜闖村 */ S.rvN = n; S.rvNext = S.day + ri(96, 120); addFame(100 + n * 30); findTreasure(Math.min(6, 2 + n)); remember('boss');
       ev('good', '魔王再臨', `${h.name}打倒了第 ${n} 次復活的${BOSS.n}！村子又平安了`); logLife(`打倒第 ${n} 次復活的${BOSS.n}`); say('牠還會再回來吧……下次我也會在這裡等牠'); }
     else if (o.boss) { setTimeout(keepBig, 12000); if (!S.big6b && typeof bigQueue === 'function') { S.big6b = 1; bigQueue(6, { force:1, flags:['魔王'] }); } h.bossKill++; if (!S.bossDone) { S.bossDone = 1; ev('good', '里程碑', '你的事務所培養出了屠王勇者！可以挑戰「王都經紀公司」了'); } remember('boss'); findTreasure(9); ev('good', '傳說', `${h.name}打倒了${BOSS.n}！整個村子都在歡呼`); logLife(`打倒${BOSS.n}`); say('老闆！！我做到了！！'); if (h.wish && h.wish.k === 'boss') h.wish.p = 1; }
     else { ev('good', '委託完成', `「${o.n}」完成，報酬 ${fmt(o.reward)} 金，你分到 ${fmt(mine)} 金`); say(d.i === 2 ? L('agWinHard') : L('missionWin')); }
@@ -2496,26 +2495,34 @@ function newWish(){
 
 // ================= 偶發事件 =================
 // v20.74（開發者 12/7「被旅行商人騙買了假密藥，但是當時勇者在家裡吃飯」）：發生在外面的（撿錢、老勇者指點、救商人、被騙、迷路）先記著，等他人在外面、畫面看得到他時才發生；一個月內沒機會就算了
-const EV_OUT = ['coin', 'master', 'merchant', 'scam', 'lost'];
+// v22.01 突發事件重排（開發者 12/15）：路邊撿錢併進撿錢包（改成頭上泡泡）；老勇者有前代就寫前代；救商人改成救被那區怪圍住的旅人；迷路改成走錯層；
+//   被偷改成大中小瓶各偷一半；著涼你不在時不發生；嘲笑改成金獅的勁敵在公會嗆他。舊的在 舊檔案/突發事件重排_v2201_拿掉的程式.js
+const EV_OUT = ['purse', 'master', 'merchant', 'scam', 'lost', 'rival'];
 const evOutNow = h => !offline && h && !heroHidden(h) && !pipIn() && !(typeof sleeping === 'function' && sleeping()) && hourOf() >= 8 && hourOf() < 19 && (h.act === 'hunt' || (h.leg && h.leg.big) || (typeof heroMap === 'function' && heroMap(h) === 'vil' && !['home', 'bed'].includes(h.act)));
 function evDefer(h, e){ if (offline || !EV_OUT.includes(e) || evOutNow(h)) return false; h.evLater = { e, d:S.day }; return true; }
 setInterval(() => { try { const h = S && H(); if (!h || !h.evLater) return; if (S.day - h.evLater.d > 1) { h.evLater = null; return; } if (evOutNow(h)) { const e = h.evLater.e; h.evLater = null; randomEvent(e); } } catch (e) {} }, 1500);
+const evZone = h => h.act === 'hunt' && h.zone >= 0 && ZONES[h.zone] ? h.zone : Math.max(0, Math.min(6, bestSafeZone()));   // 他現在打的那一區（不在野外就看平常打的那區）
 function randomEvent(fe){
-  const h = H(); const lucky = (hasP(h, 'lucky') ? .15 : 0) + ch(h, 'luck');
-  if (fe ? ['coin', 'friend', 'master', 'merchant', 'fame'].includes(fe) : chance(.55 + lucky)) {
-    const e = fe || pick(['coin', 'friend', 'master', 'merchant', 'fame']); if (!fe && evDefer(h, e)) return;
-    if (e === 'coin') { const g = ri(20, 60) * (1 + h.lv / 8); h.wallet += Math.round(g); ev('good', '好運', `${h.name}在路邊撿到 ${fmt(g)} 金`); adj('mood', 5); }
+  const h = H(); const lucky = (hasP(h, 'lucky') ? .15 : 0) + ch(h, 'luck'); if (fe === 'coin') fe = 'purse';   // 舊存檔記著的路邊撿錢，換成撿錢包
+  if (fe ? ['purse', 'friend', 'master', 'merchant', 'fame'].includes(fe) : chance(.55 + lucky)) {
+    const e = fe || pick(['purse', 'friend', 'master', 'merchant', 'fame']); if (!fe && evDefer(h, e)) return;
+    if (e === 'purse' && offline) QH.purse(-1, { g:ri(80, 200) });   // 你不在：不開問題框，照他自己的個性決定
+    else if (e === 'purse') { const g = ri(80, 200); ask('purse', `我在路邊撿到一個錢包，裡面有 ${g} 金……`, ['拿去還人家', '你自己留著吧', '分我一半'], { g }); }   // 頭上泡泡（js/bubq.js），不理他自己決定
     if (e === 'friend') { const al = S.npcs.filter(n => n.alive && n.role !== 'rival'); if (al.length) { const n = pick(al); affAdd(n.id, ri(10, 20)); adj('mood', 6); ev('good', '相處', `${h.name}和${n.title}${n.name}聊得很開心`); } }
-    if (e === 'master') { gainExp(expNeed(h.lv) * .3); ev('good', '指點', `一位退休的老勇者指點了${h.name}幾招`); }
-    if (e === 'merchant') { const g = ri(60, 150); h.wallet += g; adj('mood', 8); ev('good', '善行', `${h.name}救了被史萊姆圍住的商人，拿到 ${g} 金謝禮`); }
+    if (e === 'master') { const el = typeof heroMap === 'function' && heroMap(h) === 'vil' ? (S.npcs || []).find(n => n.role === 'elder' && n.alive && !n.ill && !n.far) : null; gainExp(expNeed(h.lv) * .3);   // 前代住村裡：他在村子才碰得到
+      if (el) { affAdd(el.id, 3); ev('good', '指點', `前代勇者${el.name}來看${h.name}練劍，順手指點了幾招`); } else ev('good', '指點', `一位路過的老勇者指點了${h.name}幾招`); }
+    if (e === 'merchant') { const vil = typeof heroMap === 'function' && heroMap(h) === 'vil', z = vil ? 0 : evZone(h), g = Math.round(ri(60, 150) * Math.sqrt(Math.max(1, ZONES[z].gold / ZONES[0].gold))); h.wallet += g; adj('mood', 8); ev('good', '善行', `${h.name}${vil ? '在村口' : ''}救了被${ZONES[z].mon}圍住的旅人，拿到 ${fmt(g)} 金謝禮`); }   // 人在村子：就是村口外的草原   // 謝禮照區調（草原 60～150，越深越多）
     if (e === 'fame' && h.lv >= 10) { adj('mood', 12); ev('good', '名聲', `村裡的小孩說長大要像${h.name}一樣`); }
   } else {
     const e = fe || pick(['scam', 'sick', 'stolen', 'lost', 'rival']); if (!fe && evDefer(h, e)) return;
     if (e === 'scam' && h.wallet > 30) { const mk = npc('marco'), l = Math.round(h.wallet * (.3 + (1 - hx(h, 'H')) * .1 + (mk && mk.aff >= 40 ? .3 : 0))); h.wallet -= l; adj('mood', -10); ev('bad', '被騙', `${h.name}被旅行商人馬可說服，買了假的「勇者祕藥」，被騙走 ${fmt(l)} 金`); if (mk) mk.aff = clamp(mk.aff + 8, 0, 100); }
-    if (e === 'sick') { h.health = clamp(h.health - 12, 0, 100); h.bedDays = Math.max(h.bedDays, 1); adj('mood', -6); ev('warn', '生病', h.act === 'mission' ? `${h.name}淋了雨著涼，還是撐著把任務做完，回來要躺一陣子` : `${h.name}淋了雨著涼，要躺床休息`); }   // v18.45（12/1 20:00 開發者截圖）：出任務中著涼，原本寫「這個月要躺床」但人還在出任務（躺床排在任務做完之後）   // v18.19：原本寫「躺幾天」實際躺 2 個月（線上 2、離線 1）
-    if (e === 'stolen' && h.pots > 0) { h.pots = 0; ev('warn', '被偷', `家裡遭小偷，${h.name}的藥水全被偷了`); }
-    if (e === 'lost' && (hasP(h, 'lost'))) { adj('sta', -20); ev('warn', '迷路', `${h.name}在森林迷路了大半天才走出來`); }
-    if (e === 'rival' && !offline) { adj('stress', 10); adj('mood', -5); ev('warn', '挑釁', `隔壁村的勇者嘲笑${h.name}「只會打史萊姆」`); say(L('provoked')); }
+    if (e === 'sick' && !offline) { h.health = clamp(h.health - 12, 0, 100); h.bedDays = Math.max(h.bedDays, 1); adj('mood', -6); ev('warn', '生病', h.act === 'mission' ? `${h.name}淋了雨著涼，還是撐著把任務做完，回來要躺一陣子` : `${h.name}淋了雨著涼，要躺床休息`); }   // v22.01：你不在的時候不發生   // v18.45（12/1 20:00 開發者截圖）：出任務中著涼，原本寫「這個月要躺床」但人還在出任務（躺床排在任務做完之後）   // v18.19：原本寫「躺幾天」實際躺 2 個月（線上 2、離線 1）
+    if (e === 'stolen') { const L = [['pots', '小'], ['potM', '中'], ['potL', '大']].map(([f, n]) => [f, n, Math.floor((h[f] || 0) / 2)]).filter(x => x[2] > 0);   // v22.01：大中小瓶各偷一半，不偷光
+      if (L.length) { L.forEach(([f, , n]) => { h[f] -= n; }); ev('warn', '被偷', `家裡遭小偷，${h.name}的藥水被偷走一半（${L.map(([, n, k]) => `${n}瓶 ${k}`).join('、')}）`); } }
+    if (e === 'lost' && hasP(h, 'lost') && h.act === 'hunt' && h.zone >= 0 && ZONES[h.zone]) { const z = h.zone, c = h.cell || 0;   // v22.01：路痴在野外走錯層，浪費半天，哪一區都會
+      adj('sta', -15); adj('mood', -4); ev('warn', '迷路', c ? `${h.name}想去${CELL_N[z][c]}，結果繞到${CELL_N[z][c - 1]}，白白走了半天` : `${h.name}在${ZONES[z].n}的岔路走錯邊，繞了半天才回到${CELL_N[z][0]}`); if (!offline) say(pickS(['咦……這裡是哪裡', '我明明是照路標走的啊', '又走錯了……'])); }
+    if (e === 'rival' && !offline) { const rv = npc('rival');   // v22.01：金獅事務所的勁敵在公會嗆他，用他現在打的那區的怪名
+      if (rv && rv.alive && !rv.gone) { const mn = ZONES[evZone(h)].mon, vil = typeof heroMap === 'function' && heroMap(h) === 'vil'; adj('stress', 10); adj('mood', -5); ev('warn', '挑釁', `金獅事務所的${rv.name}${vil ? '在公會' : `在${ZONES[evZone(h)].n}碰到${h.name}，`}當眾嗆${vil ? h.name : '他'}：「還在打${mn}啊？」`); say(pickS([`打${mn}又怎樣，走著瞧`, '可惡……我一定要證明給他看', '這口氣我先記下來', '被看不起了……', '下次見面，我會讓他閉嘴'])); } }   // 原本的 provoked 台詞寫死「史萊姆」，這裡換成那區的怪；也等他人在外面才演（EV_OUT）
   }
 }
 
@@ -2899,7 +2906,7 @@ function lateTick(h){
       const vs = S.npcs.filter(x => x.alive && !x.dark && !['rival', 'rival2', 'elder'].includes(x.role)), v = vs.length ? pick(vs) : null;
       if (v) { if (funeralOk() && chance(.15)) npcDies(v, `在${BOSS.n}攻村時喪命`); else { v.sick = dk() + ri(2, 4); news('warn', `${v.name}在魔王攻村時受了傷`, true); } }
       ev('bad', '魔王攻村', `${BOSS.n}攻進了村子！重建花了 ${fmt(loss)} 金。牠吃飽了就走，過幾年還會再來`);
-      S.offers = S.offers.filter(o => !o.rv); S.queue = S.queue.filter(o => !o.defB); S.qKey = S.queue.map(x => x.id).join(',');   /* 已經攻進來了，還排著的村口防衛戰拿掉 */ S.rv = null; S.rvN = n; S.rvNext = S.day + ri(36, 60); }
+      S.offers = S.offers.filter(o => !o.rv); S.queue = S.queue.filter(o => !o.defB); S.qKey = S.queue.map(x => x.id).join(',');   /* 已經攻進來了，還排著的村口防衛戰拿掉 */ S.rv = null; S.rvEnd = S.day; S.rvN = n; S.rvNext = S.day + ri(36, 60); }
   }
   // 新秀挑戰：名聲夠高，大約一年一次有年輕勇者來下戰帖
   if (!offline && !S.q && h.lv >= 15 && S.fame >= 300 && S.day >= (S.rookNext || 0) && ['idle', 'rest', 'home', 'hunt'].includes(h.act) && chance(.12)) {

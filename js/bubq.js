@@ -10,24 +10,26 @@
 //   檢查員 12/13 對過一遍後補：每題有編號（重開頁面後也認得出是同一題）、換代就丟掉上一代的泡泡、跟休閒有關的泡泡綁住那一段休閒（那段結束或換掉就收）、
 //   隔週才回來直接收、住院睡覺你出門時不能答、紀錄或小卡蓋住時暫停、點開只算一次「跳出選項」
 // =====================================================================
-const BQ_KEYS = ['daily', 'lzJoin', 'lzTalk', 'kid'], BQ_MIN = 20000, BQ_FADE = 1600;
+const BQ_KEYS = ['daily', 'lzJoin', 'lzTalk', 'kid', 'purse', 'pguard'], BQ_MIN = 20000, BQ_FADE = 1600;
+// v22.01 突發事件重排（開發者 12/15）：撿到錢包（purse）、據點隊長拜託守夜（pguard）也改冒泡泡；這兩件跟休閒無關，跟孩子來信一樣照時間收
+const BQ_END = { kid:21, purse:21, pguard:21 }, bqSolo = k => k === 'daily' || BQ_END[k] != null;
 let bqLast = Date.now();
 // 這個泡泡照遊戲時間該收了沒（早上的小事到中午；傍晚的小事和要不要一起到那段休閒結束；到地方問的那句到那段休閒結束）
 function bqGameDone(b){
   if (dk() !== b.wk) return true;
   const z = S.lz && S.lz.day === dk() ? S.lz : null, hr = hourOf();
   if (b.q.key === 'daily' && b.slot === 'am') return hr >= 12;
-  if (b.q.key === 'kid') return hr >= 21;   // v21.57：孩子來信要你決定的，等到晚上
+  if (BQ_END[b.q.key] != null) return hr >= BQ_END[b.q.key];   // v21.57：孩子來信要你決定的，等到晚上（v22.01：撿錢包、守夜也一樣）
   if (b.q.key === 'daily') return hr >= 21 || !!(z && z.done);
   return bqLzGone(b);
 }
 // 要不要一起、到地方問的那句：問的那一段休閒結束了、或換成別件了（白天模式 13:00 換下午那件）
 // v21.51（開發者 12/13 試玩抓到「泡泡 13 秒就不見」、說「修」）：這一段快結束時時鐘自己走慢一點（不停），剛好讓泡泡留滿 20 秒；快轉時也一樣
 function bqSlow(){ const b = S && S.bq; if (!b || offline || b.open || S.q || b.seen >= BQ_MIN + BQ_FADE || dk() !== b.wk || bqHide()) return Infinity;   // 不用放慢就回無限大：main.js 取小的那個，回 1 會把住院、特訓的快轉壓掉（檢查員 12/13）
-  const z = S.lz, end = b.q.key === 'daily' ? (b.slot === 'am' ? 12 : 21.9) : b.q.key === 'kid' ? 21.9 : bqLzGone(b) ? 0 : lzEndH(z) - .1, left = (end - hourOf()) * DAY_SEC / 24; if (left <= 0) return Infinity;
+  const z = S.lz, end = b.q.key === 'daily' ? (b.slot === 'am' ? 12 : 21.9) : BQ_END[b.q.key] != null ? BQ_END[b.q.key] + .9 : bqLzGone(b) ? 0 : lzEndH(z) - .1, left = (end - hourOf()) * DAY_SEC / 24; if (left <= 0) return Infinity;
   return Math.max(.01, left / ((BQ_MIN + BQ_FADE + 500 - b.seen) / 1000 * (S.speed || 1))); }
 // 現在才問，離該收的時候還有幾小時（太晚就不冒泡泡，他自己決定）
-const bqLeft = key => { const hr = hourOf(); return key === 'daily' ? (hr < 12 ? 12 : 21.9) - hr : key === 'kid' ? 21.9 - hr : key === 'lzJoin' && S.lz ? lzEndH(S.lz) - hr : 9; };
+const bqLeft = key => { const hr = hourOf(); return key === 'daily' ? (hr < 12 ? 12 : 21.9) - hr : BQ_END[key] != null ? BQ_END[key] + .9 - hr : key === 'lzJoin' && S.lz ? lzEndH(S.lz) - hr : 9; };
 const bqLzGone = b => { const z = S.lz; return !z || z.day !== dk() || z.bid !== b.q.bid || !!z.done; };
 // 他自己決定（沒點、或已經有泡泡又來一件）
 function bqAuto(q, log){
@@ -96,7 +98,7 @@ function bqTick(){
     if (b.open) { if (S.q && S.q.bid === b.q.bid) return; b.open = 0; }   // 框開著：時間停住、不倒數；重新整理後框不見了，泡泡回到頭上
     const z = S.lz, lzSame = z && z.day === dk() && z.bid === b.q.bid;
     if (b.q.key === 'lzJoin' && z && z.day === dk() && (z.with || z.k === 'boss')) { S.bq = null; bqDraw(); return; }   // 這段時間你約他出去了：「要不要一起」安靜收掉，不寫「他自己去了」
-    if (dk() !== b.wk || (b.q.key !== 'daily' && b.q.key !== 'kid' && (!lzSame || (z.done && (b.q.key === 'lzJoin' || z.k === 'arm') && b.seen < BQ_MIN)))) { S.bq = null; bqAuto(b.q, true); bqDraw(); save(); renderAll(); return; }   // 隔週才回來、或那段休閒換成別件了：直接收。到地方問的那句，休閒剛結束也照樣留滿 20 秒（v21.51）
+    if (dk() !== b.wk || (!bqSolo(b.q.key) && (!lzSame || (z.done && (b.q.key === 'lzJoin' || z.k === 'arm') && b.seen < BQ_MIN)))) { S.bq = null; bqAuto(b.q, true); bqDraw(); save(); renderAll(); return; }   // 隔週才回來、或那段休閒換成別件了：直接收。到地方問的那句，休閒剛結束也照樣留滿 20 秒（v21.51）
     const live = !document.hidden && !S.paused && !bqHide();
     if (live) b.seen += dt;
     if (b.seen >= BQ_MIN && bqGameDone(b)) { if (live) b.fade += dt; if (b.fade >= BQ_FADE) { S.bq = null; bqAuto(b.q, true); bqDraw(); save(); renderAll(); } }

@@ -42,15 +42,19 @@ const TEV = [
       else { const l = Math.round(h.wallet * rand(.2, .5)); h.wallet -= l; adj('mood', -8); adj('stress', 6); ev('bad', '搶劫', `${h.name}在回村的路上被搶走 ${fmt(l)} 金`); } } },
   { k:'date', at:[18.8, 20], cond:h => h.partner && npc(h.partner) && npc(h.partner).alive && !busyAway(h),
     fire:h => { const p = npc(h.partner); affAdd(p.id, 4); adj('mood', 8); adj('stress', -8); ev('good', '約會', `${h.name}和${p.name}在河邊散步看夕陽`); } },
-  { k:'tavern', at:[20, 22], cond:h => (h.act === 'drink' || hx(h, 'X') > .6 || hasP(h, 'drinker')) && !busyAway(h),
+  { k:'tavern', at:[20, 22], cond:h => !youth(h) && (h.act === 'drink' || hx(h, 'X') > .6 || hasP(h, 'drinker')) && !busyAway(h),   // v22.01：少年改成下面的顧小孩
     fire:h => { h.drankTonight = 1; const al = S.npcs.filter(n => n.alive && n.role !== 'rival'); if (al.length) affAdd(pick(al).id, 6); adj('mood', 4); adj('stress', -4);
       ev('good', '酒館之夜', youth(h) ? `${h.name}在酒館聽大人講冒險故事，聽到很晚` : `${h.name}在酒館跟大家喝到很晚`);   /* v21.50 少年：鬧事換成玩過頭（revealScandal 會換） */ if (hx(h, 'E') > .6 && chance(.25) && !h.pendingSc) revealScandal('drunk'); } },
   { k:'insomnia', at:[23, 23.6], cond:h => h.stress > 70 && !busyAway(h),
     fire:h => { adj('sta', -10); ev('warn', '失眠', `${h.name}翻來覆去睡不著`); say(pickS(['睡不著……一閉上眼就想到那些怪物', '老闆，你睡了嗎？'])); } },
   { k:'paparazzi', at:[23, 23.8], cond:h => S.fame > 120 && (h.partner || hx(h, 'X') > .6 || (hx(h, 'X') < .35 && S.fame > 800)) && !h.pendingSc && !busyAway(h),
     fire:h => { if (chance(.4) && !S.q) revealScandal('affair'); else ev('warn', '狗仔', youth(h) ? '有記者一直跟在他後面，想拍到什麼' : '有記者整晚守在旅館外面，想拍到什麼'); } },   // v21.50 少年：緋聞換成少年緋聞
-  { k:'nightRaid', at:[23.2, 23.9], cond:h => h.lv >= 5 && !busyAway(h) && !S.q && S.day >= (S.raidCd || 0),
+  { k:'nightRaid', at:[23.2, 23.9], cond:h => h.lv >= 5 && !busyAway(h) && !S.q && S.day >= (S.raidCd || 0) && !S.rv && S.day - (S.rvEnd ?? -99) >= 6 && !(S.bossDone && S.rvNext != null && S.rvNext > S.day && S.rvNext - S.day < 6),   // v22.01：魔王攻村前後 6 個月內不出
     fire:h => { ev('bad', '魔物闖村', '半夜，一群魔物闖進了村子'); ask('raid', pick(['半夜魔物闖進村子了！我要去幫忙守村！', '外面有好多魔物！我去幫忙！', '魔物在撞村子的柵欄……我要出去嗎？', '村子被襲擊了，我不能坐著不管！']), ['去吧，小心點', '躲起來，別逞強'], {}, 1); S.raidCd = S.day + 40; } },
+  // v22.01 突發事件重排（開發者 12/15）：少年勇者碰不到酒館之夜，改成村裡大人拜託他顧小孩一下午（名聲 +、那位村民交情 +）
+  { k:'babysit', at:[13, 15.5], cond:h => youth(h) && !busyAway(h) && ['idle', 'rest', 'home'].includes(h.act) && S.npcs.some(n => n.alive && !n.gone && n.role === 'villager'),
+    fire:h => { const n = pick(S.npcs.filter(n => n.alive && !n.gone && n.role === 'villager')); affAdd(n.id, 8); addFame(2); adj('mood', 4); adj('sta', -5);
+      ev('good', '顧小孩', `${n.title}${n.name}臨時要出門，拜託${h.name}幫忙顧小孩一下午，村裡的人都誇他懂事`); say(pickS(['小孩子的體力怎麼這麼好……', '陪他們玩了一下午，比打怪還累', '他們說長大也要當勇者耶'])); } },
 ];
 function planTimed(){
   S.tev = null; if (offline || !chance(.4)) return;
