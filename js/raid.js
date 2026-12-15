@@ -25,6 +25,7 @@ function rdFoe(z, t, el){ const i = rdRow(z, t), m = zMon(z, i), r = MON2[z][i];
   return Object.assign(m, { z, t, i, el:el ? 1 : 0, max:m.hp, exp:r[8] * MON_HPX * BAL_KX, type:el ? 'z' + z : 'z' + z + ambKey(z, t) }); }   // 帶頭的畫成那一區的精英怪樣子
 function rdWaves(z){ const zs = rdZs(), p = () => { const x = Math.random(); return x < .45 ? 0 : x < .8 ? 1 : 2; }, lead = z > zs ? rdFoe(z, 1, 1) : rdFoe(z, 3, 2);
   return [[rdFoe(zs, p()), rdFoe(zs, p())], [rdFoe(zs, p()), rdFoe(zs, p())], [rdFoe(zs, p()), lead]]; }
+// v22.06：闖村警報響時，突發事件演出正在演就先收掉（結果照補），闖村優先
 const rdCanShow = h => !offline && !!h && heroMapRaw(h) === 'vil' && !heroHidden(h) && !(typeof TRIP !== 'undefined' && TRIP) && !['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act) && VD.gate != null && V.x != null;
 
 // ---------- 整場一次算好（一波一次 fightSim，跟委託同一套；兩波之間喘口氣回一點血） ----------
@@ -70,7 +71,7 @@ QH.raid = function(i){ const h = H(); let go = i === 0;
 function rdNew(o){ return Object.assign({ c:0, t:0, fx:[], zs:rdZs() }, o); }
 // 先演警報約 3 秒，再問你
 { const e = typeof TEV !== 'undefined' && TEV.find(x => x.k === 'nightRaid'); if (e) { const f0 = e.fire; e.fire = function(h){
-  try { if (!offline && !VRAID && rdCanShow(H())) { if (typeof TS !== 'undefined' && TS && typeof tfSceneEnd === 'function') tfSceneEnd(true); VRAID = rdNew({ ph:'alarm', f0, h }); return; }   // v22.06：突發事件演出正在演就先收掉（結果照補），闖村優先 } catch (er) { console.error(er); }
+  try { if (!offline && !VRAID && rdCanShow(H())) { if (typeof TS !== 'undefined' && TS && typeof tfSceneEnd === 'function') tfSceneEnd(true); VRAID = rdNew({ ph:'alarm', f0, h }); return; } } catch (er) { console.error(er); }
   return f0.apply(this, arguments); }; } }
 // 重新整理、切出去很久：還沒給的一次給完；躲起來那段被打斷：他照樣看得到
 function rdPend(){ if (!S || VRAID) return; if (S.raidA && !S.raidLive) { S.raidA = 0; const h = H(); if (h && !heroHidden(h)) h.alpha = 1; } if (S.raidLive) rdApply(H()); }
