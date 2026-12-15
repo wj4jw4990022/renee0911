@@ -1067,7 +1067,7 @@ function openMission(o, keep){
   const etaEnd = (() => { const e = etaList(); return e.length ? e[e.length - 1] + (S.queue[S.queue.length - 1].days || 1) : dk() + 1 + (h.act === 'mission' ? h.actDays : 0); })();   // v21.28：第幾週輪到
   const cn = mComp && npc(mComp);
   const fear = cn && d.i >= 1 ? pickS([`有${cn.name}在，我比較放心。`, `${cn.name}也一起去的話，應該沒問題`]) : fd.i === 2 ? (h.trait === 'brave' ? '九死一生？聽起來很刺激！' : h.trust > 60 ? '這趟……老實說我有點怕。但你說去，我就去。' : '你是想害死我嗎？') : fd.i === 1 ? pick(['有點難，但應該還行', '我會小心的']) : pick(['小事一樁！', '輕鬆啦']);
-  const Z = o.z >= 0 ? ZONES[o.z] : null, st = [h.sta < 25 ? ['r', '很累'] : h.sta < 50 ? ['o', '有點累'] : ['g', '精神好'], h.bedDays > 0 ? ['r', '養傷中'] : hasP(h, 'lame') ? ['o', '跛腳'] : hasP(h, 'scar') ? ['o', '有舊傷'] : null, [h.pots ? '' : 'o', `藥水 ×${h.pots}`], fd.i !== d.i ? ['o', fd.i < d.i ? '他太有自信了' : '他太擔心了'] : null].filter(Boolean);
+  const Z = o.z >= 0 ? ZONES[o.z] : null, st = [h.sta < 25 ? ['r', '很累'] : h.sta < 50 ? ['o', '有點累'] : ['g', '精神好'], h.bedDays > 0 ? ['r', '養傷中'] : hasP(h, 'lame') ? ['o', '跛腳'] : hasP(h, 'scar') ? ['o', '有舊傷'] : null, [potTot(h) ? '' : 'o', `藥水 ×${potTot(h)}`], fd.i !== d.i ? ['o', fd.i < d.i ? '他太有自信了' : '他太擔心了'] : null].filter(Boolean);
   const comps = showComp ? S.npcs.filter(canComp) : [], cools = showComp ? S.npcs.filter(n => compCdLeft(n) > 0 && canComp(Object.assign({}, n, { compCd:0 }))) : [];   // v18.55：剛陪過的人要休息
   const cTag = n => compFights(n) ? `幫打 +${Math.round(n.pw * 100)}%` : compBuffTxt(n), cTip = n => compFights(n) ? `${n.name}會跟著一起打怪，每次交手多打一下（${pron(h)}攻擊的 ${Math.round(n.pw * 100)}%）` : `${n.name}不會打架，但跟著去${pron(h)}的${compBuffTxt(n)}`;
   // v21.01（開發者 12/8 委託頁 ①②③ 都選甲）：三塊＝委託卡（回列表在右上）、出發隊伍（勇者大格含狀況和說的話、同伴空位、能帶的人一排小卡）、排進排程
@@ -2704,12 +2704,14 @@ function dateCheck(h, hr){ const d = h.date; if (!d) return;
 function talkDeliver(h){ const q = h.msgQ; h.msgQ = null; const T0 = q && TALK.find(t => t.k === q.k); if (T0) talkFire(h, T0, 1); }
 // v21.49（開發者 12/12 選甲，草圖確認）：送補給——他在礦坑以後的遠地時，傳訊息頁第八格；20 金、一週一次；驛站馬車送藥水和便當，他晚上回據點拿到（心情 +5、體力 +10）
 const supFar = h => { const z = h.act === 'mission' && h.mission ? h.mission.z : h.zone; return z >= 3 && !['gone', 'private', 'dying', 'visit'].includes(h.act); };
-function supSend(h){ if (S.gold < 20) { toast('錢不夠'); return; } S.gold -= 20; finAdd('shop', -20); (h.talkW = h.talkW || {}).supply = dk(); const late = hourOf() >= 15; h.supply = { w:dk() + (late ? 1 : 0) };
-  addMsg('me', '我請驛站送了便當和補給品過去，記得拿'); ev('good', '送補給', `驛站馬車出發了，${h.name}${late ? '明天' : ''}晚上回據點就拿得到（20 金）`); toast(late ? '驛站馬車出發了，明天晚上送到' : '驛站馬車出發了，晚上送到'); renderAll(); }
+function supSend(h){ if (S.gold < 20) { toast('錢不夠'); return; } S.gold -= 20; finAdd('shop', -20); (h.talkW = h.talkW || {}).supply = dk(); const late = hourOf() >= 15;
+  const pp = shopPotP('h'), np = Math.max(0, Math.min(3 - potTot(h), POT_MAX - potAll(h, 'h'), Math.floor(S.gold / pp))); if (np) { S.gold -= np * pp; finAdd('shop', -np * pp); }   // 藥水剩量（開發者 12/15）：送補給原本只送便當；血量藥水不到 3 瓶就補到 3 瓶（照商店價）
+  h.supply = { w:dk() + (late ? 1 : 0), p:np };
+  addMsg('me', '我請驛站送了便當和補給品過去，記得拿'); ev('good', '送補給', `驛站馬車出發了，${h.name}${late ? '明天' : ''}晚上回據點就拿得到（20 金${np ? `，加 ${np} 瓶血量藥水 ${np * pp} 金` : ''}）`); toast(late ? '驛站馬車出發了，明天晚上送到' : '驛站馬車出發了，晚上送到'); renderAll(); }
 function supTick(h){ const s = h.supply; if (!s) return; if (!offline && (dk() < s.w || (dk() === s.w && hourOf() < 18))) return; h.supply = null;
-  if (!supFar(h) || h.jailed || ['bed', 'gone', 'private', 'visit', 'dying', 'dead', 'left', 'retired'].includes(h.act)) { S.gold += 20; finAdd('shop', 20); if (h.talkW) delete h.talkW.supply; ev('', '送補給', `補給送到時${h.name}不在據點，驛站把 20 金退回來了`); return; }   // 去不成就說一聲、錢和冷卻還回去
-  adj('mood', 5); adj('sta', 10); const zz = typeof isAsleep === 'function' && isAsleep();
-  if (!offline && !zz) { TALKN++; try { say(pickS(['補給收到了！便當還是熱的', '是你送的吧？謝啦，剛好肚子餓了', '……有人記得我在這裡，真好'])); } finally { TALKN--; } } ev('good', '送補給', `${h.name}${zz ? '醒來時看到' : '拿到'}補給了（心情、體力回了一點）`); }
+  if (!supFar(h) || h.jailed || ['bed', 'gone', 'private', 'visit', 'dying', 'dead', 'left', 'retired'].includes(h.act)) { S.gold += 20; finAdd('shop', 20); if (s.p) potBox().pot_h0 = (potBox().pot_h0 || 0) + s.p; if (h.talkW) delete h.talkW.supply; ev('', '送補給', `補給送到時${h.name}不在據點，驛站把 20 金退回來了${s.p ? '，藥水放回事務所的櫃子' : ''}`); return; }   // 去不成就說一聲、錢和冷卻還回去
+  adj('mood', 5); adj('sta', 10); if (s.p) { const g = Math.min(s.p, POT_MAX - potAll(h, 'h')); h.pots = (h.pots || 0) + g; if (s.p > g) potBox().pot_h0 = (potBox().pot_h0 || 0) + s.p - g; } const zz = typeof isAsleep === 'function' && isAsleep();
+  if (!offline && !zz) { TALKN++; try { say(pickS(['補給收到了！便當還是熱的', '是你送的吧？謝啦，剛好肚子餓了', '……有人記得我在這裡，真好'])); } finally { TALKN--; } } ev('good', '送補給', `${h.name}${zz ? '醒來時看到' : '拿到'}補給了（心情、體力回了一點${s.p ? `，血量藥水多 ${s.p} 瓶` : ''}）`); }
 function talk(i){
   const h = H(), T0 = TALK[i];
   { const ds = dateState(h, T0.k); if (ds) { toast(ds.tip); return; } }
@@ -2875,7 +2877,7 @@ function nextGen(i){
   if (n.ward) S.wards = (S.wards || []).filter(w => w.name !== n.ward);
   if (n.ward) S.npcs.filter(x => x.gone === 'ward' && x.name === n.ward).forEach(x => { x.gone = 'hero'; });   // 前代的徒弟長大接班
   if (typeof pupilAfter === 'function') pupilAfter(n, old);
-  if (old.supply) { old.supply = null; S.gold += 20; finAdd('shop', 20); }   // 送補給還在路上就換代：錢退回來   // v21.49：沒選上的徒弟離開村莊
+  if (old.supply) { if (old.supply.p) potBox().pot_h0 = (potBox().pot_h0 || 0) + old.supply.p; old.supply = null; S.gold += 20; finAdd('shop', 20); }   // 送補給還在路上就換代：錢退回來   // v21.49：沒選上的徒弟離開村莊
   if (((n.master && !n.ward) || n.kid) && old.horse && !n.horse) n.horse = old.horse;   // v17.102：馬傳給徒弟、孩子
   S.hero = n; if (S.vault && S.vault.belt) n.trust = clamp((n.trust || 50) + 5 * S.vault.belt.lv, 0, 100);   /* v19.9：老舊的冠軍腰帶 */ S.gen = n.gen; { const P = S.cellPrev || {}; Object.entries(S.cellOpen || {}).forEach(([z, c]) => { P[z] = Math.max(P[z] || 0, c); }); S.cellPrev = P; S.cellK = {}; S.cellNew = {}; }   /* v21.49（開發者 12/12「路歸事務所」）：前代走過的地區誰接班都不用重新開路（原本 v20.39 每一層要新勇者重新打） */
   if (n.exRival != null && S.rivals && S.rivals[n.exRival]) S.rivals[n.exRival].hostile = (S.rivals[n.exRival].hostile || 0) + 1; if (n.excon && typeof repAdd === 'function') repAdd(-3, '簽了有前科的人'); delete n.pro; delete n.con; S.cands = null; S.q = null; S.qq = []; S.queue = [];   /* v17.82：換新勇者時，排程上的任務全部取消 */ S.plan = 0; S.cut = 30; S.paused = false;

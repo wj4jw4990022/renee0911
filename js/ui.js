@@ -1320,6 +1320,7 @@ function buy0(k){
   if (k === 'rehab') { if (!h.addict || S.gold < 600) return; S.gold -= 600; h.addict = 0; h.bedDays = (h.bedDays || 0) + 2; affAdd('priest', 5); adj('trust', 6); ev('good', '戒癮', `${h.name}住進神殿，由茵祭司陪著戒魔藥`); logLife('在神殿戒掉魔藥'); return; }
   if (k === 'w') { if (h.wpn >= 3) return; const p = quote(WPN.price[h.wpn + 1], 'agent').p; if (S.gold < p) return; S.gold -= p; S.smithDisc = 0; h.wpn++; adj('trust', 6); adj('mood', 10); say(`${WPN.n[h.wpn]}${WNAME[h.cls]}！謝謝老闆！`); logLife(`經紀人送了${WPN.n[h.wpn]}${WNAME[h.cls]}`); remember('gift'); affAdd('chen', 6); }
   if (k === 'a') { if (h.arm >= 3) return; const p = quote(ARM.price[h.arm + 1], 'agent').p; if (S.gold < p) return; S.gold -= p; S.smithDisc = 0; h.arm++; affAdd('chen', 4); adj('trust', 4); say(`穿上${ARM.n[h.arm]}，安心多了`); }
+  if (['p', 'sp', 'mp'].includes(k) && typeof prAway === 'function' && prAway(h) && !prBad(h)) { prSendPop({ p:'h', sp:'s', mp:'m' }[k]); return; }   // 藥水剩量（開發者 12/15 選甲）：他人在外面，買的藥改成跑腿送過去，不再瞬間到手
   if (k === 'p') { const pp = shopPotP('h'); if (S.gold < pp || h.pots >= POT_MAX) return; S.gold -= pp; h.pots++; }
   if (k === 'sp') { const pp = shopPotP('s'); if (S.gold < pp || (h.staPots || 0) >= POT_MAX) return; S.gold -= pp; h.staPots = (h.staPots || 0) + 1; }   // v18.44
   if (k === 'mp') { const pp = shopPotP('m'); if (S.gold < pp || (h.mpPots || 0) >= POT_MAX) return; S.gold -= pp; h.mpPots = (h.mpPots || 0) + 1; }

@@ -2954,3 +2954,19 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app #shB .ckhd ~ .shg .shc2 small { flex:1; text-align:left; font-size:15px !important; }
 #app #shB .ckhd ~ .shg .shc2 b { margin-left:auto; }
 #mBox .smh > span img { width:32px; height:32px; image-rendering:pixelated; }
+
+/* 藥水剩量（開發者 12/15 選甲）：右下狀態列的藥水格、「他身上」小卡、送藥（js/potrun.js） */
+#potChip.pchip { display:inline-flex; align-items:center; gap:2px; flex:none; height:20px; padding:0 4px 0 2px; border:2px solid #3a8a4a; background:#e8f6e0; color:#2b6b38; border-radius:4px; }
+#potChip b { font-size:13px; font-weight:700 !important; line-height:1; }
+#potChip.low { border-color:#c0392b; background:#ffe1dc; color:#c0392b; }
+#potChip.low img { animation:prBlink 1s steps(2) infinite; }
+#potChip .prrun { display:inline-block; width:6px; height:6px; margin-left:2px; background:#f8c844; border:1px solid #3f2631; animation:prBlink .8s steps(2) infinite; }
+@keyframes prBlink { 50% { opacity:.25; } }
+#mBox .prhp { display:flex; align-items:center; gap:8px; margin:0 0 10px; font-size:15px; color:#3f2631; }
+#mBox .prhp i { flex:1; height:12px; display:block; border:2px solid #3f2631; background:#eee; }
+#mBox .prhp i b { display:block; height:100%; }
+#mBox .prn { margin-left:auto; font-size:18px; white-space:nowrap; } #mBox .prn.low { color:#c0392b; }
+#mBox .prest { background:#fff1c2; border:2px solid #d8b24a; border-radius:6px; padding:6px 10px; font-size:14px; line-height:1.5; margin:0 0 6px; color:#3f2631; }
+#mBox .prgt { display:flex; flex-direction:column; align-items:center; line-height:1.2; } #mBox .prgt small { font-size:12px; font-weight:400; }
+#mBox .prsum { font-size:14px; margin:2px 2px 6px; color:#3f2631; }
+#mBox .prk { margin-left:auto; display:flex; align-items:center; gap:6px; } #mBox .prk button { min-width:36px; min-height:34px; padding:0; font-size:16px; } #mBox .prk b { min-width:1.6em; text-align:center; font-size:18px; }

@@ -1,0 +1,102 @@
+// 勇者經紀人 · potrun.js：藥水剩幾瓶一眼看得到＋緊急送藥
+//   開發者 12/15「這樣不順暢，我要看藥水剩多少，才知道勇者還能撐多久，要不要緊急送藥給他」→ 草圖 `藥水剩量/草圖_藥水剩幾瓶和緊急送藥.png` 選甲（放在右下他的狀態列）
+//   ①右下狀態列最前面：藥水瓶＋血量藥水大中小加起來幾瓶；剩 2 瓶以下紅底、瓶子一閃一閃；跑腿的在路上時旁邊多一個小黃點
+//   ②點狀態列：「藥水・他身上」小卡＝血量、三種藥水各幾瓶（大中小分開寫）、照這區的怪大概還能打幾隻、金色「緊急送藥」
+//   ③緊急送藥：選幾瓶（櫃子有的先拿，沒有才照商店價買）＋跑腿費；近的地方跑腿的從村口跑過去（照距離算時間），
+//     礦坑以後的遠地驛站送到據點、晚上拿到（最後一段從那區入口走過去）；一天一次；他在村子裡就直接去倉庫給他
+//   ④野外演出來：跑腿的背紅色藥箱跑過去 → 站在他旁邊遞藥、頭上「藥送來了！」、他頭上「＋3」 → 他說謝謝，跑腿的往回走淡出
+//   ⑤他人在外面時，倉庫藥水頁的「給他」「買」改成走這條送藥（不再瞬間到他手上）
+'use strict';
+const PR_FEE = { near:15, far:20 }, PR_LOW = 2;
+const PR_P = { seed:'potrun-boy', name:'', sex:'m', age:14, _cloth:'#4a7fc1' };   // 跑腿的（驛站的小弟）
+let PRSEL = null, PRV = null, PR_EST = null;
+const prBad = h => !h || h.jailed || ['bed', 'gone', 'private', 'visit', 'dying', 'dead', 'left', 'retired'].includes(h.act);
+const prAway = h => !!h && heroMap(h) !== 'vil';   // 他人在外面（野外、據點、營地）
+const prMode = h => typeof supFar === 'function' && supFar(h) ? 'far' : 'near';
+const prZ = h => h.act === 'hunt' && h.zone >= 0 ? h.zone : h.act === 'camp' && h.campZ >= 0 ? h.campZ : h.act === 'mission' && h.mission && !h.mission.ug ? h.mission.z : -1;
+// ---------- ① 狀態列的藥水格 ----------
+function prChip(){ const h = H(), w = $('actw'); if (!h || !w || typeof matImgTag !== 'function') return; let c = $('potChip');
+  if (!c) { c = document.createElement('span'); c.id = 'potChip'; w.insertBefore(c, w.firstChild); w.style.cursor = 'pointer'; w.onclick = e => { e.stopPropagation(); prCard(); }; }
+  const n = potTot(h), low = n <= PR_LOW, k = `${n}|${low}|${!!S.potRun}`;
+  if (c.dataset.k !== k) { c.dataset.k = k; c.className = 'pchip' + (low ? ' low' : ''); c.innerHTML = `${matImgTag('pot_h0', 14)}<b>${n}</b>${S.potRun ? '<i class="prrun"></i>' : ''}`; c.title = `${h.name}身上的血量藥水`; }
+  const d = w.querySelector('.hdot'); if (d) d.style.display = 'none'; }
+{ const r0 = renderTop; renderTop = function(){ r0(); try { prChip(); } catch (e) { console.error(e); } }; }
+// ---------- ② 他身上 ----------
+function prEst(h){ const z = prZ(h); if (z == null || z < 0 || !MON2[z] || typeof fightSim !== 'function') return null;   // 照這區的怪試打幾次（不會真的用掉一個月一次的技能）
+  const k = [z, Math.round((h.hp || 0) * 20), potTot(h), h.mpPots || 0, h.lv, S.day].join(); if (PR_EST && PR_EST.k === k) return PR_EST.v;
+  let t = 0; const N = 5; FS_DRY = {};
+  try { for (let i = 0; i < N; i++) { const F = Array.from({ length:40 }, () => zRand(z)); const r = fightSim(h, hStats(h), F, 40, h.hp || 1, potTot(h), rtLine(h, {}), { mpots:h.mpPots || 0 }); t += r.kills || 0; } }
+  catch (e) { console.error(e); return null; } finally { FS_DRY = 0; }
+  PR_EST = { k, v:Math.round(t / N) }; return PR_EST.v; }
+function prState(h){ const r = S.potRun;
+  if (r) return { off:1, t:`跑腿的在路上，預計 ${clock24(6 + (r.at - dk()) * 24)} 到` };
+  if (prBad(h)) return { off:1, t:'他現在收不到藥' };
+  if (!prAway(h)) return { mode:'vil', t:'他在村子裡，去倉庫直接給他' };
+  if (S.potRunDay === dk()) return { off:1, t:'今天送過了，明天才能再送' };
+  const m = prMode(h); return { mode:m, t:m === 'far' ? `驛站送到據點，${hourOf() >= 15 ? '明天' : '今天'}晚上拿到` : `約 ${prHrTxt(prHr(h))} 送到` }; }
+const prHr = h => Math.abs((h.x || GX) - GX) / (UPH.walk * 1.6) + .15;   // 跑腿的用跑的，比走路快六成
+const prHrTxt = hr => hr < .75 ? '半小時' : `${Math.max(1, Math.round(hr * 2) / 2)} 小時`;
+function prCard(){ const h = H(); if (!h) return; const hp = Math.round(clamp(h.hp || 0, 0, 1) * 100), st = prState(h);
+  const rows = PT.map(([k, n, ...F]) => { const a = F.map(f => h[f] || 0), t = a[0] + a[1] + a[2]; if (k === 'm' && !h.mpMax && !t) return '';
+    const sz = a.map((x, i) => x ? `${PSZ[i]} ${x}` : '').filter(Boolean).join('・');
+    return `<div class="ptr"><span class="pti">${matImgTag(potKey(k, 0), 32)}</span><span class="ptm">${n}藥水<small>${sz || '沒有了'}</small></span><b class="prn${k === 'h' && t <= PR_LOW ? ' low' : ''}">${t} 瓶</b></div>`; }).join('');
+  const est = prAway(h) ? prEst(h) : null;
+  const et = est == null ? '' : `<div class="prest">${est >= 30 ? '藥水還夠，照這區的怪能打很久' : est <= 0 ? '再打下去很危險，<b>現在就該撤退</b>' : `照這區的怪，大概還能打<b> 約 ${est} 隻</b>；藥水用完會提早撤退回村`}</div>`;
+  openPop(`<div class="prhp"><span>血量 ${hp}%</span><i><b style="width:${hp}%;background:${hp > 50 ? '#6fcf97' : hp > 25 ? '#ffb347' : '#ff7b7b'}"></b></i></div>${rows}${et}
+    <button class="pb au mgo" id="prGo" ${st.off ? 'disabled' : ''}><span class="prgt"><b>${st.mode === 'vil' ? '去倉庫給他 ›' : '緊急送藥 ›'}</b><small>${esc(st.t)}</small></span></button>`, `藥水・${h.name}身上`, '時間', false, true);
+  $('prGo').onclick = () => { if (st.mode === 'vil') { closeMission(); openSheet('gear', 'pot'); } else prSendPop(); }; }
+// ---------- ③ 選幾瓶、送出去 ----------
+function prCost(h, sel){ let buy = 0, n = 0; for (const [k] of PT) { const want = sel[k] || 0, bx = [0, 1, 2].reduce((a, i) => a + (potBox()[potKey(k, i)] || 0), 0); n += want; buy += Math.max(0, want - bx) * shopPotP(k); } return { n, buy, fee:PR_FEE[prMode(h)], tot:buy + PR_FEE[prMode(h)] }; }
+function prSendPop(pre){ const h = H(), st = prState(h); if (st.off) { toast(st.t); return; } if (st.mode === 'vil') { closeMission(); openSheet('gear', 'pot'); return; }
+  if (!PRSEL || PRSEL.gen !== S.gen || PRSEL.day !== dk() || pre) { PRSEL = { gen:S.gen, day:dk(), h:Math.min(3, POT_MAX - potAll(h, 'h')), s:0, m:0 }; if (pre) PRSEL[pre] = Math.max(1, Math.min(POT_MAX - potAll(h, pre), PRSEL[pre])); }
+  const C = prCost(h, PRSEL), far = st.mode === 'far', Z = ZONES[prZ(h)];
+  const rows = PT.map(([k, n]) => { const bx = [0, 1, 2].reduce((a, i) => a + (potBox()[potKey(k, i)] || 0), 0), mx = POT_MAX - potAll(h, k); if (k === 'm' && !h.mpMax && !bx) return '';
+    return `<div class="ptr"><span class="pti">${matImgTag(potKey(k, 0), 32)}</span><span class="ptm">${n}藥水<small>櫃子 ${bx}${(PRSEL[k] || 0) > bx ? `・不夠的買 ${shopPotP(k)} 金` : ''}${mx <= 0 ? '・他帶滿了' : ''}</small></span><span class="mkp prk"><button class="pb" data-pk="${k}" data-d="-1" ${(PRSEL[k] || 0) <= 0 ? 'disabled' : ''}>－</button><b>${PRSEL[k] || 0}</b><button class="pb" data-pk="${k}" data-d="1" ${(PRSEL[k] || 0) >= mx ? 'disabled' : ''}>＋</button></span></div>`; }).join('');
+  const where = far ? `驛站送到${typeof OUTPOST_N !== 'undefined' && OUTPOST_N[prZ(h)] ? OUTPOST_N[prZ(h)] : '據點'}，${hourOf() >= 15 ? '明天' : '今天'}晚上拿到` : `約 ${prHrTxt(prHr(h))} 到${Z ? Z.n : ''}`;
+  const no = !C.n ? '選要送幾瓶' : S.gold < C.tot ? '事務所的錢不夠' : '';
+  openPop(`${rows}<div class="prsum">藥水 ${fmt(C.buy)} 金＋${far ? '驛站' : '跑腿'} ${C.fee} 金＝<b>${fmt(C.tot)} 金</b>・${where}</div>
+    <button class="pb au mgo" id="prSend" ${no ? 'disabled' : ''}><b>${no || '送出去'}</b></button>`, `送藥・送給${h.name}`, '時間', false, true);
+  $('mBox').querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { const k = b.dataset.pk; PRSEL[k] = clamp((PRSEL[k] || 0) + +b.dataset.d, 0, POT_MAX - potAll(H(), k)); prSendPop(); });
+  $('prSend').onclick = () => prGo(); }
+function prGo(){ const h = H(), st = prState(h); if (st.off || st.mode === 'vil') { toast(st.t); return; } const C = prCost(h, PRSEL); if (!C.n || S.gold < C.tot) return;
+  const p = {}; for (const [k, , ...F] of PT) { let want = PRSEL[k] || 0; for (const i of [2, 1, 0]) { const bk = potKey(k, i), u = Math.min(want, potBox()[bk] || 0); if (u) { potBox()[bk] -= u; p[F[i]] = (p[F[i]] || 0) + u; want -= u; } } if (want) p[F[0]] = (p[F[0]] || 0) + want; }
+  S.gold -= C.tot; finAdd('shop', -C.tot); const far = st.mode === 'far', now = bzNow(), z = prZ(h);
+  const at = far ? dk() + (hourOf() >= 15 ? 1 : 0) + 12 / 24 : now + prHr(h) / 24;   // 遠地：晚上 6 點送到據點（跟送補給一樣）
+  S.potRun = { st:now, at, far:far ? 1 : 0, z, p, fee:C.fee }; S.potRunDay = dk(); PRSEL = null;
+  addMsg('me', far ? '我請驛站把藥水送去據點了，晚上記得拿' : '藥水快沒了吧？我叫跑腿的送過去了，等一下就到');
+  ev('good', '緊急送藥', `${far ? '驛站' : '跑腿的'}帶著 ${prDesc(p)} 出發了（${fmt(C.tot)} 金）`); toast(far ? '驛站馬車出發了，晚上送到' : '跑腿的出發了'); closeMission(); renderAll(); }
+const prDesc = p => PT.map(([k, n, ...F]) => { const t = F.reduce((a, f) => a + (p[f] || 0), 0); return t ? `${t} 瓶${n}藥水` : ''; }).filter(Boolean).join('、') || '藥水';
+// ---------- 送到 ----------
+function prTick(){ const r = S && S.potRun; if (!r) return; const h = H(); if (!h || bzNow() < r.at) return; S.potRun = null;
+  if (prBad(h)) { for (const [k, , ...F] of PT) F.forEach((f, i) => { if (r.p[f]) potBox()[potKey(k, i)] = (potBox()[potKey(k, i)] || 0) + r.p[f]; }); S.gold += r.fee; finAdd('shop', r.fee);   // 去不成：藥水放回櫃子、跑腿費退回來
+    ev('', '緊急送藥', `藥送到時${h.name}不在，藥水放回事務所的櫃子，${r.far ? '驛站' : '跑腿'}費退回來了`); return; }
+  let n = 0; for (const [k, , ...F] of PT) F.forEach((f, i) => { const u = r.p[f] || 0; if (!u) return; const room = Math.max(0, POT_MAX - potAll(h, k)), g = Math.min(u, room); h[f] = (h[f] || 0) + g; n += g; if (u > g) potBox()[potKey(k, i)] = (potBox()[potKey(k, i)] || 0) + u - g; });
+  adj('trust', 1); ev('good', '緊急送藥', `${r.far ? '驛站' : '跑腿的'}把${prDesc(r.p)}交給${h.name}了`);
+  if (offline) return;
+  if (prAway(h)) PRV = { t:performance.now(), n, from:r.far ? 1 : 0 };   // 野外演遞藥
+  setTimeout(() => { if (offline || H() !== h) return; TALKN++; try { say(pickS(['謝啦，剛好快沒了', '是你叫人送來的吧？救了我一命', '藥水來得正好……再撐一下'])); } finally { TALKN--; } }, prAway(h) ? 1400 : 0);
+  renderAll(); }
+{ const o0 = officeTick; officeTick = function(){ o0(); try { prTick(); } catch (e) { console.error(e); } }; }
+// ---------- ④ 野外畫跑腿的 ----------
+function prBox(x, y, left){ const d = left ? 1 : -1; ctx.fillStyle = '#3f2631'; ctx.fillRect(x + d * 3 - 3, y - 13, 6, 7); ctx.fillStyle = '#d8473a'; ctx.fillRect(x + d * 3 - 2, y - 12, 4, 5); ctx.fillStyle = '#fff'; ctx.fillRect(x + d * 3 - 1, y - 11, 2, 3); ctx.fillRect(x + d * 3 - 2, y - 10, 4, 1); }
+function prBub(t, x, y){ ctx.font = fz(8) + 'px Cubic11, sans-serif'; const w = ctx.measureText(t).width + 6, hh = 10; ctx.fillStyle = '#3f2631'; ctx.fillRect(x - w / 2 - 1, y - hh - 1, w + 2, hh + 2); ctx.fillStyle = '#fff'; ctx.fillRect(x - w / 2, y - hh, w, hh); ctx.fillRect(x - 1, y, 3, 2); ctx.fillStyle = '#3f2631'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, x, y - hh / 2 + .5); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }
+function prDraw(now, view){ if (offline || view === 'vil') return; const h = H(); if (!h || !prAway(h) || h.x == null) return; const r = S.potRun;
+  let x, y, left = false, mv = true, a = 1, carry = true, give = 0;
+  if (r) { const span = r.far ? 1 / 24 : Math.max(.01, r.at - r.st), p = (bzNow() - (r.at - span)) / span; if (p < 0) return;
+    const sx = r.far && ZONES[r.z] && ZONES[r.z].rect0 ? ZONES[r.z].rect0[0] + 10 : GX + 20, side = sx > h.x ? 1 : -1, tx = h.x + side * 14, q = clamp(p, 0, 1);
+    x = sx + (tx - sx) * q; y = h.y; /* 跟他走同一層，不斜著走（bug 檢查表） */ a = clamp(p * 8, 0, 1); left = tx < sx; }
+  else if (PRV) { const e = now - PRV.t; if (e > 7000) { PRV = null; return; } const side = PRV.side || (PRV.side = h.x - GX > 30 ? -1 : 1);
+    if (e < 2800) { x = h.x + side * 14; y = h.y; mv = false; left = side > 0; give = e; } else { const q = (e - 2800) / 4200; x = h.x + side * (14 + q * 110); y = h.y; left = side < 0; a = 1 - q; carry = false; } }
+  else return;
+  const hw = 180 / cam.z; if (x < cam.x - hw - 30 || x > cam.x + hw + 30) return; x = Math.round(x); y = Math.round(y);
+  ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(x, y + 1, 6, 2.2, 0, 0, 7); ctx.fill();
+  const hop = mv && G_MUL > 0 ? Math.abs(Math.sin(now / 90)) * 1.5 : 0;
+  if (carry && !give) prBox(x, y - hop, !left);   // 背在背上
+  drawSprite(ctx, PR_P, x, Math.round(y - hop), false, now, { moving:mv && G_MUL > 0, left, noEmo:true });
+  if (give) { const d = left ? -1 : 1, k = clamp(give / 500, 0, 1); prBox(x + d * (4 + 3 * k), y - 2, left);   // 雙手遞過去
+    if (give < 2400) prBub('藥送來了！', x, y - 22);
+    if (give > 600) { const t = (give - 600) / 2200, Y = h.y - 26 - t * 10; ctx.globalAlpha = a * clamp(1.6 - t * 1.6, 0, 1); ctx.font = 'bold ' + fz(9) + 'px Cubic11, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 2.5; ctx.strokeStyle = '#3f2631'; ctx.strokeText(`藥水＋${PRV.n}`, h.x, Y); ctx.fillStyle = '#7bea8a'; ctx.fillText(`藥水＋${PRV.n}`, h.x, Y); ctx.textAlign = 'left'; } }
+  ctx.restore(); }
+{ const t0 = drawThings; drawThings = function(now, view){ t0(now, view); try { prDraw(now, view); } catch (e) { if (!scnErr++) console.error(e); } }; }
+// ---------- ⑤ 他人在外面：倉庫的「給他」改成送過去 ----------
+{ const g0 = potGive; potGive = function(k, i){ const h = H(); if (h && prAway(h) && !prBad(h)) { prSendPop(k); return; } return g0(k, i); }; }
