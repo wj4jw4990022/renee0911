@@ -354,7 +354,7 @@ function meetPath(x, t){ const P = []; let cx = VD.office;
 const lzSide = k => k === 'horse' || k === 'kids' || k === 'guild' || k === 'train' ? -1 : 1;
 function meFollow(now){
   const h = H(), z = lzOn(h), g = z && lzNow(h), vg = z && heroMap(h) === 'vil' ? vilGoal(h) : null;
-  if (!z || !(z.with || z.k === 'boss') || !g || heroMap(h) !== 'vil' || V.x == null || V.inside || V.exiting || !vg || vg[0] !== g[0]) {   // 只有往你們要去的地方走、在那裡的時候才跟著；其他時候（他進屋、散了要回家）你慢慢淡掉
+  if (!z || S.agOut || !(z.with || z.k === 'boss') || !g || heroMap(h) !== 'vil' || V.x == null || V.inside || V.exiting || !vg || vg[0] !== g[0]) {   // 只有往你們要去的地方走、在那裡的時候才跟著；其他時候（他進屋、散了要回家）你慢慢淡掉
     ME_TR.length = 0; if (!ME_F || heroMap(h) !== 'vil') { ME_F = null; return; }
     if (!ME_F.out) ME_F.out = now; const a = 1 - (now - ME_F.out) / 400; if (a <= 0) { ME_F = null; return; }
     ctx.save(); ctx.globalAlpha = a * Math.min(1, (now - ME_F.born) / 600); drawSprite(ctx, bossP(), Math.round(ME_F.x), Math.round(ME_F.y), false, now, { moving:false, left:ME_F.left, noEmo:true }); ctx.restore(); return; }
