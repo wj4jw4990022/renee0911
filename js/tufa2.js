@@ -1,0 +1,264 @@
+// 勇者經紀人 · tufa2.js：v22.01 突發事件「另外 14 件」的畫面演出（開發者 12/15 08:36 選「甲 十四件都依建議」）
+//   草圖 docs/草圖/草圖_突發事件其他十四件演出.png；規則：遊戲中的畫面為重，不可為了簡單省去動畫（CLAUDE.md，開發者 12/15 08:17）
+//   做法：開著遊戲時，sim.js randomEvent 先叫 tfShow(e)：他在畫面上看得到時演一段（人從畫面外走過來、說話、動作），演到該寫結果的那一刻（TF_RUN）才回去跑原本的結果；
+//   看不到（在屋裡、在打架、在路上趕路、鏡頭不在他那裡）就先記著等一下再演（跟 EV_OUT 一樣，過一陣子沒機會就算了）。你不在（補跑）時照舊直接算。
+//   演出時間只放在這個頁面裡（不存檔），只在沒暫停、沒開選單、沒在問問題時往前走；演出那幾秒時鐘停住（跟村民走過來說話一樣），畫面看不到就不停。
+'use strict';
+let TS = null, TF_RUN = 0, TF_NPC = null, TF_MSGBUF = null, TF_COACH = null, TF_STK = false, TF_T = 0;
+const tfLerp = (a, b, k) => a + (b - a) * clamp(k, 0, 1);
+const tfK = (p, a, b) => clamp((p - a) / (b - a), 0, 1);
+const tfHeroXY = h => heroMap(h) === 'vil' ? villagePos(h) : [h.x, h.y];
+const tfFar = () => Math.round(190 / cam.z + 10);   // 畫面外（跟 meet.js 一樣）：從這裡走進來、走到這裡才算離開
+const TF_V = .05;   // 走路速度（座標／毫秒）
+const TFP = {   // 這幾件用到的路人（照遊戲裡人物的畫法）
+  trav:{ seed:'tf2-trav', name:'', sex:'m', age:33, _cloth:'#59a8ff' }, oldh:{ seed:'tf2-old', name:'', sex:'m', age:68, _cloth:'#7a6a5a' },
+  her:{ seed:'tf2-herald', name:'', sex:'m', age:30, _cloth:'#3f6ea0' }, tax:{ seed:'tf2-tax', name:'', sex:'m', age:50, _cloth:'#5a5a6a' },
+  thief:{ seed:'tf2-thief', name:'', sex:'m', age:28, _cloth:'#2a2d38' }, drv:{ seed:'tf2-driver', name:'', sex:'m', age:44, _cloth:'#6a5a3a' },
+  mer:{ seed:'tf2-mer', name:'', sex:'m', age:47, _cloth:'#8a5a3a' }, owner:{ seed:'tf2-owner', name:'', sex:'f', age:36, _cloth:'#c98a6a' } };
+const TF_KIDS = [0, 1, 2].map(i => ({ seed:'tf2-kid' + i, name:'', sex:i % 2 ? 'm' : 'f', age:7 + i, _cloth:['#f28fb0', '#6fcf97', '#f2c14e'][i] }));
+const tfDraw = (P, x, y, now, o) => drawSprite(ctx, P, Math.round(x), Math.round(y), !!(o && o.lie), now, Object.assign({ moving:false, left:false, noEmo:true }, o || {}));
+function tfFade(a, f){ ctx.save(); ctx.globalAlpha = clamp(a, 0, 1); try { f(); } finally { ctx.restore(); } }
+// 小道具（外框一律兩格粗）
+const TFO = '#3f2631';
+function tfBag(x, y, c){ pR2(x - 3, y - 3, 7, 6, TFO); pR2(x - 1, y - 1, 3, 2, c || '#8a5a3a'); }
+function tfBottle(x, y, now){ pR2(x - 2, y - 6, 5, 8, TFO); pR2(x, y - 4, 1, 4, '#be78ff'); if (Math.floor(now / 300) % 2) pR2(x - 3, y - 8, 1, 1, '#fff6c8'); }
+function tfCup(x, y){ pR2(x - 3, y - 5, 7, 7, TFO); pR2(x - 1, y - 3, 3, 3, '#f2c14e'); }
+function tfScroll(x, y){ pR2(x - 4, y - 5, 9, 6, TFO); pR2(x - 2, y - 3, 5, 2, '#f1ece0'); }
+function tfCoin(x, y){ pR2(x - 3, y - 3, 6, 6, TFO); pR2(x - 1, y - 1, 2, 2, '#f2c14e'); }
+function tfSword(x, y){ pR2(x - 2, y - 12, 5, 12, TFO); pR2(x, y - 10, 1, 8, '#c8a070'); }
+function tfBoard(x, y){ pR2(x + 7, y - 22, 3, 22, TFO); pR2(x, y - 32, 18, 14, TFO); pR2(x + 2, y - 30, 14, 10, '#c8a070'); pR2(x + 4, y - 29, 10, 7, '#f1ece0'); pR2(x + 6, y - 27, 6, 1, TFO); }   // 公告板（插在地上）
+// 從畫面外走過來、停在 near、E 毫秒時再走回畫面外（side：1＝從右邊來、-1＝從左邊來）
+function tfWalk(p, W, E, near, side){ const far = TS.far; if (p < W) return { x:TS.x + side * tfLerp(far, near, p / W), mv:true, left:side > 0 };
+  if (p < E) return { x:TS.x + side * near, mv:false, left:side > 0 }; return { x:TS.x + side * tfLerp(near, far, (p - E) / W), mv:true, left:side < 0 }; }
+// 村子裡挑一個可以出場的村民：活著、在村子、沒生病、不是對手、不是正在約會或顧小孩那家；交情好的優先
+function tfVil(h){ const ok = (S.npcs || []).filter(n => n.alive && !n.dark && !n.gone && !n.far && !n.ill && !(n.sick > dk()) && !['rival', 'rival2', 'elder'].includes(n.role)
+    && !(h.date && h.date.day === dk() && h.date.id === n.id) && !(h.sitKids && h.sitKids.id === n.id) && !(typeof EPC !== 'undefined' && EPC && EPC.npc === n.id) && !(MEET.q && MEET.w === n.id));
+  ok.sort((a, b) => (b.aff || 0) - (a.aff || 0)); return ok.length ? pick(ok.slice(0, 3)) : null; }
+
+// ---------------- 演出的骨架 ----------------
+// def：{ k, dur, ids（演出時村子裡不另外畫的村民）, draw(p, now), pose(p, now)（他本人的動作）, cues:[[毫秒, 做什麼]] }
+function tfScene(def){ const h = H(), [x, y] = tfHeroXY(h); TS = Object.assign({ x, y, vil:heroMap(h) === 'vil', ids:[], cues:[], ci:0, far:tfFar() }, def, { p:0 }); TS.W = Math.round((TS.far - 18) / TF_V); if (typeof def.mk === 'function') def.mk(TS); TS.cues.sort((a, b) => a[0] - b[0]); TF_T = performance.now(); }
+function tfSceneEnd(all){ const S0 = TS; if (!S0) return; TS = null; if (all) for (let i = S0.ci; i < S0.cues.length; i++) { try { S0.cues[i][1](); } catch (e) { console.error(e); } } }
+const tfRunEv = e => { TF_RUN = 1; try { randomEvent(e); } finally { TF_RUN = 0; TF_NPC = null; } if (!offline) renderAll(); };
+const tfBusy = () => !!(S.q || (MEET.q && !MEET.done) || (typeof DR !== 'undefined' && DR) || S.paused || uiHold() || document.hidden);   // 這時候演出不往前走
+const tfOther = () => !!((typeof EPC !== 'undefined' && EPC) || (typeof TF_CAMP !== 'undefined' && TF_CAMP) || (typeof TF_CART !== 'undefined' && TF_CART) || (typeof TF_CAP !== 'undefined' && TF_CAP)
+  || (typeof TF_SIT !== 'undefined' && TF_SIT) || (typeof TRIP !== 'undefined' && TRIP) || MEET.q);   // 別的演出正在演
+const tfCanShow = (h, loose) => !offline && !!h && !TS && !heroHidden(h) && !h.fighting && !h.leg && !(typeof sleeping === 'function' && sleeping()) && !tfBusy() && (loose || !tfOther())
+  && (heroMap(h) !== 'vil' || (V.x != null && !V.inside && !V.st && !V.pk)) && tfSeen(...tfHeroXY(h)) && !(typeof sitOn === 'function' && sitOn(h)) && !(typeof guardOn === 'function' && guardOn(h));
+const tfLater = (h, e) => { if (h.evLater && h.evLater.e !== e) return true; h.evLater = { e, d:(h.evLater && h.evLater.e === e) ? h.evLater.d : S.day }; return true; };   // 現在演不了：等他看得到的時候（已經排著別件就不搶）
+function tf2Frame(){ const h = H(), now = performance.now(), dt = Math.min(100, now - TF_T); TF_T = now; if (!TS) return;
+  if (offline || !h || (!TS.free && (heroHidden(h) || (heroMap(h) === 'vil') !== TS.vil))) { tfSceneEnd(true); return; }   // 演到一半他不見了：剩下的結果照算，不留尾巴
+  if (!tfBusy()) TS.p += dt; const p = TS.p;
+  while (TS && TS.ci < TS.cues.length && TS.cues[TS.ci][0] <= p) { const c = TS.cues[TS.ci++]; try { c[1](); } catch (e) { console.error(e); } }
+  if (TS && p > TS.dur) tfSceneEnd(false); }
+const tfSceneHold = () => !!TS && tfSeen(TS.x, TS.y);
+function tfSceneDraw(now, vil){ if (!TS || TS.vil !== vil || !TS.draw) return; try { TS.draw(TS.p, now); } catch (e) { if (!scnErr++) console.error(e); } }
+// 他本人的動作（蹲下、揮劍、拿東西、抖一下）：包在 drawSprite 上，只改畫面上的他
+{ const d0 = drawSprite; drawSprite = function(c, p, x, y, lying, now, opt){
+    if (c !== ctx || !S || p !== H()) return d0(c, p, x, y, lying, now, opt);
+    let P = TS && TS.pose && !TS.free ? TS.pose(TS.p, now) : null; if (!P && !lying) P = tfHeld(p); if (!P) return d0(c, p, x, y, lying, now, opt);
+    const o = P.opt ? Object.assign({ moving:false, noEmo:false }, opt || { left:false }, P.opt) : opt, X = x + (P.dx || 0), Y = y + (P.dy || 0), r = d0(c, p, X, Y, P.lie != null ? P.lie : lying, now, o);
+    if (P.prop) try { P.prop(X, Y, !!(o && o.left), now); } catch (e) {} return r; }; }
+// 撿到的錢包，泡泡還沒回答前拿在手上（打怪、趕路、躺著、看不到時不畫）
+function tfHeld(h){ const b = S.bq; if (!b || b.q.key !== 'purse' || offline || h.fighting || h.leg || heroHidden(h)) return null; return { prop:(x, y, l) => tfBag(x + (l ? -6 : 6), y - 8) }; }
+// 演出裡跑的結果：訊息裡寫到村民名字時，不要再叫那個村民另外走過來（他已經在演出裡了）
+{ const e0 = epFromEv; epFromEv = function(tag, text){ if (TF_RUN || TF_MSGBUF) return; return e0(tag, text); }; }
+
+// ---------------- 開著遊戲時先演：sim.js randomEvent 叫這個 ----------------
+function tfShow(e){ if (TF_RUN) return false; const h = H(); if (!h) return false; const F = TF_SHOW[e]; if (!F) return false;
+  return F(h, heroMap(h) === 'vil', tfCanShow(h)); }
+const TF_SHOW = {
+  // 撿到錢包：一個路人從右邊走過他身邊、掉了錢包沒發現、走出畫面 → 他看到（驚訝）、蹲下撿起來 → 拿在手上冒泡泡問你
+  purse(h, vil, can){ if (!can) return tfLater(h, 'purse'); const n = vil ? tfVil(h) : null, P = n || TFP.owner;
+    tfScene({ k:'purse', ids:n ? [n.id] : [], mk:T => { const A = T.far / .07; T.A = A; T.drop = (T.far - 10) / .07; T.dur = A * 2 + 2600; T.cues = [[A * 2 + 2300, () => { h.purseWho = n ? n.id : null; tfRunEv('purse'); }]]; },
+      draw:(p, now) => { const x = TS.x + TS.far - p * .07; if (p < TS.A * 2) tfDraw(P, x, TS.y, now, { moving:true, left:true });
+        if (p >= TS.drop && p < TS.A * 2 + 1300) { const k = tfK(p, TS.drop, TS.drop + 250); tfBag(TS.x + 10, TS.y - 1 - (1 - k) * 8, '#a0683a'); if (k >= 1 && Math.floor(p / 250) % 2) pR2(TS.x + 13, TS.y - 6, 1, 1, '#fff6c8'); } },
+      pose:(p, now) => { const t = TS.A * 2; return p < t - 600 ? null : p < t ? { opt:{ left:false }, prop:(x, y) => emoAt('驚訝', x, y - 24, now) } : p < t + 1300 ? { opt:{ left:false, crouch:true } } : { opt:{ left:false }, prop:(x, y) => tfBag(x + 6, y - 8) }; } });
+    return true; },
+  // 跟村民聊天：村民從畫面外走過來，兩人面對面說幾句（他頭上開心），再各走各的
+  friend(h, vil, can){ if (!vil || !can) return tfLater(h, 'friend'); const n = tfVil(h); if (!n) return false;
+    const L1 = pick(['最近打怪還順利嗎？', '今天天氣真好！', '下次來店裡坐坐！', '你最近是不是變壯了？']), L2 = pick(['還不錯喔！', '對呀，適合出門！', '好啊，一定去', '有嗎？哈哈']);
+    tfScene({ k:'friend', ids:[n.id], mk:T => { const W = T.W; T.E = W + 5200; T.dur = T.E + W; T.cues = [[W + 2200, () => say(L2)], [W + 2600, () => { TF_NPC = n; tfRunEv('friend'); }]]; },
+      draw:(p, now) => { const w = tfWalk(p, TS.W, TS.E, 18, 1); tfDraw(n, w.x, TS.y, now, { moving:w.mv, left:w.left });
+        if (p > TS.W && p < TS.W + 2100) tfSay(w.x, TS.y - 34, L1); if (p > TS.W + 2800 && p < TS.E) emoAt('開心', w.x, TS.y - 24, now); },
+      pose:(p, now) => ({ opt:{ left:false }, prop:p > TS.W + 2800 && p < TS.E ? (x, y) => emoAt('開心', x, y - 24, now) : null }) }); return true; },
+  // 前代（或路過的老勇者）來指點：拿木劍從畫面外走過來，對練四回合（輪流揮），最後說一句，他頭上「想到了」
+  master(h, vil, can){ if (!can) return tfLater(h, 'master'); const el = vil ? (S.npcs || []).find(n => n.role === 'elder' && n.alive && !n.ill && !n.far && !(n.sick > dk())) : null, P = el || TFP.oldh;
+    tfScene({ k:'master', ids:el ? [el.id] : [], mk:T => { const W = T.W; T.sw = [W + 400, W + 1400, W + 2400, W + 3400]; T.E = W + 6400; T.dur = T.E + W; T.cues = [[W + 4600, () => tfRunEv('master')]]; },
+      draw:(p, now) => { const w = tfWalk(p, TS.W, TS.E, 20, 1), i = TS.sw.findIndex(t => p >= t && p < t + 1000);
+        tfDraw(P, w.x, TS.y, now, { moving:w.mv, left:w.left, atkT:i % 2 === 1 ? now - (p - TS.sw[i]) : undefined }); if (!w.mv) tfSword(w.x - 9, TS.y - 4);
+        if (p > TS.W + 4400 && p < TS.E) tfSay(w.x, TS.y - 34, el ? '腳步再穩一點！' : '年輕人，劍要握低一點'); },
+      pose:(p, now) => { const i = TS.sw.findIndex(t => p >= t && p < t + 1000); return { opt:{ left:false, atkT:i % 2 === 0 ? now - (p - TS.sw[i]) : undefined }, prop:p > TS.W + 4800 && p < TS.E ? (x, y) => emoAt('想到了', x, y - 24, now) : null }; } });
+    return true; },
+  // 救被怪圍住的旅人（野外）：旅人從畫面外逃過來、蹲在他前面喊救命，三隻這區的怪追過來圍住 → 怪一隻一隻衝向他、被他打倒 → 旅人站起來道謝、給謝禮、走掉
+  merchant(h, vil, can){ if (vil || !can) return tfLater(h, 'merchant');
+    const z = evZone(h), seed = Math.random();
+    tfScene({ k:'merchant', mk:T => { const Wt = (T.far - 44) / .09; T.Wt = Wt; T.mon = [[30, Wt + 300], [58, Wt + 500], [70, Wt + 700]].map(([s, a]) => ({ s, a }));
+        const F0 = Wt + 2600; T.F = [F0, F0 + 1000, F0 + 2000]; T.up = F0 + 2800; T.E = T.up + 4200; T.dur = T.E + T.W; T.cues = [[T.up + 2200, () => tfRunEv('merchant')]]; },
+      draw:(p, now) => { const y = TS.y, x0 = TS.x, far = TS.far;
+        TS.mon.forEach((m, i) => { const t = TS.F[i]; let mx = tfLerp(far + 30, m.s, p / m.a), kind = 'idle', a = 1;
+          if (p >= t - 300) mx = tfLerp(m.s, 14, (p - t + 300) / 300); if (p >= t) { mx = 14 + (p - t < 400 ? 2 : 3); kind = p - t < 400 ? 'hurt' : 'down'; a = 1 - tfK(p, t + 400, t + 900); }
+          if (a > 0) tfFade(a, () => { try { drawMonster(ctx, zoneMon(z), x0 + mx, y, kind, Math.floor(now / 200) % 4, false, true, seed + i); } catch (e) {} }); });
+        const tx = p < TS.Wt ? x0 + tfLerp(far, 44, p / TS.Wt) : p < TS.up ? x0 + 44 : p < TS.E ? x0 + tfLerp(44, 22, (p - TS.up) / 450) : x0 + tfLerp(22, far, (p - TS.E) / TS.W);
+        tfDraw(TFP.trav, tx, y, now, { crouch:p >= TS.Wt && p < TS.up, moving:p < TS.Wt || (p > TS.up && p < TS.up + 450) || p > TS.E, left:p < TS.E });
+        if (p > TS.Wt && p < TS.F[0]) tfSay(x0 + 44, y - 26, '救命！'); else if (p > TS.up + 500 && p < TS.up + 2600) tfSay(tx, y - 34, '謝謝你！這是一點謝禮');
+        if (p > TS.up + 1600 && p < TS.up + 2200) tfBag(tfLerp(tx - 6, x0 + 6, tfK(p, TS.up + 1600, TS.up + 2200)), y - 10, '#f2c14e'); },
+      pose:(p, now) => { const i = TS.F.findIndex(t => p >= t - 250 && p < t + 350); return { opt:{ left:false, atkT:i >= 0 ? now - (p - TS.F[i] + 250) : undefined }, prop:p > TS.up + 2200 && p < TS.E ? (x, y) => emoAt('開心', x, y - 24, now) : null }; } });
+    return true; },
+  // 小孩說長大要像他：三個小孩從畫面外（左邊）跑過來跟著他、學他揮手，他頭上「害羞」，再跑回去
+  fame(h, vil, can){ if (h.lv < 10) return false; if (!vil || !can) return tfLater(h, 'fame');
+    tfScene({ k:'fame', mk:T => { T.Wk = (T.far - 14) / .07; T.E = T.Wk + 4600; T.dur = T.E + T.Wk; T.cues = [[T.Wk + 1400, () => tfRunEv('fame')]]; },
+      draw:(p, now) => { TF_KIDS.forEach((k, i) => { const near = 14 + i * 11, x = TS.x - (p < TS.Wk ? tfLerp(TS.far, near, p / TS.Wk) : p < TS.E ? near : tfLerp(near, TS.far, (p - TS.E) / TS.Wk)), j = Math.floor(now / 220 + i) % 2, st = p >= TS.Wk && p < TS.E;
+          sprSmall(k, Math.round(x), TS.y - (st ? j * 2 : 0), now, { moving:!st, left:p >= TS.E, noEmo:true }, .58); });
+        if (p > TS.Wk && p < TS.Wk + 3000) tfSay(TS.x - 30, TS.y - 22, '我長大也要當勇者！'); },
+      pose:(p, now) => ({ opt:{ left:p > TS.Wk - 600 && p < TS.E }, prop:p > TS.Wk + 600 && p < TS.E ? (x, y) => emoAt('害羞', x, y - 24, now) : null }) });
+    return true; },
+  // 被旅行商人騙：阿可拎著發光的瓶子從畫面外走過來推銷 → 他掏錢（金幣飛過去）→ 阿可開心走掉；過幾天他喝了沒效
+  scam(h, vil, can){ if (!(h.wallet > 30)) return false; if (!can) return tfLater(h, 'scam'); const mk = npc('marco'), P = mk && mk.alive ? mk : TFP.mer;
+    tfScene({ k:'scam', ids:mk ? [mk.id] : [], mk:T => { const W = T.W; T.E = W + 4200; T.dur = T.E + W; T.cues = [[W + 2100, () => { tfRunEv('scam'); h.scamDrink = { wk:dk() + ri(1, 3) }; }]]; },
+      draw:(p, now) => { const W = TS.W, w = tfWalk(p, W, TS.E, 18, 1); tfDraw(P, w.x, TS.y, now, { moving:w.mv, left:w.left }); if (p < W + 2300) tfBottle(w.x - 7, TS.y - 9, now);
+        if (p > W && p < W + 1500) tfSay(w.x, TS.y - 34, '傳說中的勇者祕藥，只賣你！'); if (p > W + 2400 && p < TS.E) emoAt('開心', w.x, TS.y - 24, now);
+        for (let i = 0; i < 3; i++) { const q = tfK(p, W + 1500 + i * 180, W + 2100 + i * 180); if (q > 0 && q < 1) tfCoin(tfLerp(TS.x + 6, w.x - 6, q), TS.y - 10 - Math.sin(q * Math.PI) * 8); } },
+      pose:(p, now) => { const W = TS.W; return { opt:{ left:false }, prop:p > W + 300 && p < W + 1500 ? (x, y) => emoAt('疑惑', x, y - 24, now) : p >= W + 2300 && p < TS.E ? (x, y) => tfBottle(x + 6, y - 9, now) : null }; } });
+    return true; },
+  // 淋雨著涼：打一個大噴嚏（身體抖一下、噴出水花），頭上冒「生病」，接著自己回家躺著
+  sick(h, vil, can){ if (!can) return tfLater(h, 'sick');
+    tfScene({ k:'sick', dur:3200, cues:[[0, () => say('哈……哈啾！')], [2400, () => tfRunEv('sick')]],
+      pose:(p, now) => ({ dx:p > 500 && p < 900 ? (Math.floor(p / 60) % 2 ? 1 : -1) : 0, dy:p > 500 && p < 700 ? 1 : 0, prop:p > 900 ? (x, y) => emoAt('生病', x, y - 24, now) : null }),
+      draw:(p) => { if (p > 520 && p < 1000) { const k = tfK(p, 520, 1000); for (let i = 0; i < 4; i++) pR2(Math.round(TS.x + 8 + k * 10 + i * 2), Math.round(TS.y - 14 + (i - 1.5) * 3 * k), 1, 1, '#d8ecff'); } } });
+    return true; },
+  // 金獅的勁敵嗆他：勁敵從畫面外走過來嗆一句 → 他頭上「生氣」、回一句 → 勁敵笑著走掉
+  rival(h, vil, can){ const rv = npc('rival'); if (!rv || !rv.alive || rv.gone) return false; if (!can) return tfLater(h, 'rival'); const mn = ZONES[evZone(h)].mon;
+    tfScene({ k:'rival', ids:[rv.id], mk:T => { const W = T.W; T.E = W + 4400; T.dur = T.E + W; T.cues = [[W + 2400, () => tfRunEv('rival')]]; },
+      draw:(p, now) => { const W = TS.W, w = tfWalk(p, W, TS.E, 18, 1); tfDraw(rv, w.x, TS.y, now, { moving:w.mv, left:w.left });
+        if (p > W && p < W + 2300) tfSay(w.x, TS.y - 34, `還在打${mn}啊？`); if (p > W + 3400 && p < TS.E + 800) tfSay(w.x, TS.y - 34, '哈哈，走著瞧'); },
+      pose:(p, now) => ({ opt:{ left:false }, prop:p > TS.W + 400 && p < TS.E + 600 ? (x, y) => emoAt('生氣', x, y - 24, now) : null }) });
+    return true; },
+  // 路痴走錯層：真的往上一層走，走到才發現（「疑惑」），過一陣子再走回來；在第一層就是在岔路左右張望
+  lost(h, vil, can){ if (!(hasP(h, 'lost') && h.act === 'hunt' && h.zone >= 0 && ZONES[h.zone])) return false; if (!can) return tfLater(h, 'lost'); const c = h.cell || 0;
+    if (c > 0 && h.gateGo !== h.zone) { h.lostGo = { wk:dk(), z:h.zone, c, at:hourOf() }; h.cell = c - 1; h.target = null; h.fighting = false; return true; }   // 走到才寫（tf2Tick）
+    tfScene({ k:'lost', dur:3600, cues:[[2600, () => tfRunEv('lost')]], pose:(p, now) => ({ opt:{ left:Math.floor(p / 700) % 2 === 1 }, prop:(x, y) => emoAt('疑惑', x, y - 24, now) }) }); return true; },
+  // 家裡遭小偷：記下來，當天半夜（1 點半起）演小偷從他家窗戶爬出來逃走（tf2Tick）
+  stolen(h){ if (!['pots', 'potM', 'potL'].some(f => Math.floor((h[f] || 0) / 2) > 0)) return false; h.thief = { wk:dk() }; return true; },
+};
+
+// ---------------- 錢包回答之後：還人家（掉錢包的人從他走掉的那邊走回來道謝）、自己留（想要錢）、分一半（開心） ----------------
+{ const a0 = addMsg; addMsg = function(kind, text, tag){ if (TF_MSGBUF && String(kind).startsWith('ev')) { TF_MSGBUF.push([kind, text, tag]); return; } return a0(kind, text, tag); }; }   // 演出中先收著，演到那一刻才寫進訊息列
+{ const p0 = QH.purse; QH.purse = function(i, d){ const h = H(), w0 = h.wallet, g0 = S.gold, vil = heroMap(h) === 'vil';
+    const who = h.purseWho != null ? npc(h.purseWho) : null; h.purseWho = null; const ow = who && who.alive && !who.far && !who.gone && vil ? who : null;
+    const show = tfCanShow(h, true); if (show) TF_MSGBUF = []; TF_NPC = ow;
+    try { p0(i, d); } finally { TF_NPC = null; const B = TF_MSGBUF; TF_MSGBUF = null; if (show) tfPurseAfter(h, w0, g0, ow, B || []); } }; }
+function tfPurseAfter(h, w0, g0, n, B){ const flush = () => { const q = B.splice(0); TF_RUN = 1; try { q.forEach(a => addMsg(...a)); } finally { TF_RUN = 0; } if (!offline) renderAll(); }, keep = h.wallet > w0, split = S.gold > g0;
+  if (keep) { tfScene({ k:'purse2', dur:2200, cues:[[1200, flush]], pose:(p, now) => ({ prop:(x, y) => { if (p < 1200) tfBag(x + 6, y - 8); emoAt(split ? '開心' : '想要錢', x, y - 24, now); } }) }); return; }
+  const P = n || TFP.owner;   // 失主：村子裡是掉錢包的那位村民，野外是旅人；從他剛剛走掉的那邊（左邊）走回來
+  tfScene({ k:'purse3', ids:n ? [n.id] : [], mk:T => { const W = T.W; T.E = W + 4600; T.dur = T.E + W; T.cues = [[W + 1900, flush]]; },
+    draw:(p, now) => { const W = TS.W, w = tfWalk(p, W, TS.E, 18, -1); tfDraw(P, w.x, TS.y, now, { moving:w.mv, left:w.left }); if (p > W + 1100) tfBag(w.x + 7, TS.y - 9);
+      if (p > W + 1100 && p < W + 3400) tfSay(w.x, TS.y - 34, '太好了！謝謝你！'); if (p > W + 200 && p < W + 1100) tfBag(tfLerp(TS.x - 6, w.x + 7, tfK(p, W + 300, W + 1000)), TS.y - 9); },
+    pose:(p, now) => { const W = TS.W; return { opt:{ left:true }, prop:(x, y) => { if (p < W + 300) tfBag(x - 6, y - 8); if (p > W + 1900 && p < TS.E) emoAt('開心', x, y - 24, now); } }; } }); }
+
+// ---------------- 每一格：路痴走錯層、半夜小偷、過幾天喝假祕藥、稅務、據點喝一杯收尾 ----------------
+function tf2Tick(){ const h = H(); if (!h || offline) return; const hr = hourOf();
+  // 路痴：走到上一層（那層的高度）才發現走錯；過三小時再回原本那層
+  const L = h.lostGo; if (L) { if (L.wk !== dk() || h.act !== 'hunt' || h.zone !== L.z || h.gateGo === L.z) { h.lostGo = null; if (!L.said) tfRunEvLost(L); }
+    else if (!L.said) { const yy = campXY(L.z, L.c - 1)[1] + 3; if ((Math.abs(h.y - yy) < 10 && !h.fighting) || hr > L.at + 1.5) { L.said = 1; tfRunEvLost(L); if (tfCanShow(h, true)) tfScene({ k:'lost2', dur:2600, pose:(p, now) => ({ opt:{ left:Math.floor(p / 650) % 2 === 1 }, prop:(x, y) => emoAt('疑惑', x, y - 24, now) }) }); } }
+    else if (hr > L.at + 3) { h.cell = L.c; h.target = null; h.lostGo = null; } }
+  // 半夜小偷（那一週 1:30 起）：看得到他家就演，看不到 3:00 照算
+  const T = h.thief; if (T) { if (T.wk !== dk()) { h.thief = null; tfRunEv('stolen'); h.thiefMad = dk(); }
+    else if (hr >= 25.5 && !TS && !T.go) { const y = V_WALK + VOFF[VT.home || 0]; if (tfSeen(VD.home, y) || hr >= 27) { T.go = 1; if (tfSeen(VD.home, y)) tfThief(); else { h.thief = null; tfRunEv('stolen'); h.thiefMad = dk() + 1; } } } }
+  // 隔天早上發現藥水少了：在村子裡頭上冒「生氣」、說一句
+  if (h.thiefMad != null && dk() >= h.thiefMad) { if (dk() > h.thiefMad + 1) h.thiefMad = null; else if (hr >= 6.5 && hr < 12 && heroMap(h) === 'vil' && !heroHidden(h) && !h.thiefSaid) { h.thiefSaid = 1; say(pickS(['家裡的藥水少了一半……可惡的小偷！', '窗戶被撬開了……我的藥水！'])); } }
+  if (h.thiefMad == null) h.thiefSaid = 0;
+  // 過幾天：他拿出那瓶「祕藥」喝下去 → 什麼事都沒發生（「無言」）
+  const D = h.scamDrink; if (D && dk() >= D.wk && hr >= 9 && hr < 18 && tfCanShow(h)) { h.scamDrink = null;
+    tfScene({ k:'drink', dur:4200, cues:[[2600, () => say(pickS(['……什麼都沒發生', '這個……是不是被騙了', '……好像只是糖水']))]], pose:(p, now) => ({ prop:(x, y) => { if (p < 2200) tfBottle(x + 5, y - 12 - (p > 900 ? 3 : 0), now); if (p > 2200) emoAt('無言', x, y - 24, now); } }) }); }
+  if (D && dk() > D.wk + 4) h.scamDrink = null;
+  // 稅務公告：傳令兵 8:50 把公告板插好才寫訊息；加稅：收稅官 9:48 拿到錢才收
+  const Hr = S.taxHer; if (Hr && !Hr.said && (dk() > Hr.wk || (dk() === Hr.wk && hr >= 8.85))) { Hr.said = 1; ev('warn', '稅務公告', '王國的傳令兵在廣場插了公告板：下個月要向事務所多收一次稅，收錢的一成（最多 1,000 金）'); }
+  if (Hr && dk() > Hr.wk) S.taxHer = null;
+  const C = S.taxCol; if (C && (dk() > C.wk || (dk() === C.wk && hr >= 9.8))) taxPay();
+  // 據點喝一杯：坐完、進屋那一刻才寫（tufa.js 原本的 tfMoon）
+  const M = h.moonSit; if (M && M.pend && (M.wk !== dk() || hr >= (M.b || 21) || !postIn(h) || postZ(h) !== M.z)) { M.pend = 0; MOON0(h, M.z); }
+}
+const tfRunEvLost = L => { const h = H(), c0 = h.cell; h.cell = L.c; try { tfRunEv('lost'); } finally { h.cell = c0; } };   // 訊息要寫「想去原本那層，結果繞到上一層」
+// 小偷：從他家窗戶爬出來、跳下來、背著一包東西往左跑出畫面
+function tfThief(){ const x0 = VD.home, y = V_WALK + VOFF[VT.home || 0], far = tfFar();
+  TS = { k:'thief', vil:true, free:1, x:x0, y, ids:[], ci:0, p:0, far, dur:1400 + (far + 20) / .09, cues:[[2400, () => { H().thief = null; tfRunEv('stolen'); H().thiefMad = dk() + 1; }]],
+    draw:(p, now) => { const wx = x0 + 12, wy = y - 26, x = p < 1400 ? wx : wx - (p - 1400) * .09, yy = p < 800 ? wy : p < 1400 ? tfLerp(wy, y, tfK(p, 800, 1400)) : y;
+      if (p < 1400) pR2(wx - 7, wy - 18, 14, 4, TFO);   // 撬開的窗框
+      tfFade(tfK(p, 0, 500) + .01, () => { tfDraw(TFP.thief, x, yy, now, { moving:p > 1400, left:true, crouch:p < 800 }); tfBag(x + 5, yy - 12, '#8a7a5a'); }); } }; TF_T = performance.now(); }
+function taxPay(){ S.taxCol = null; const t = Math.min(1000, Math.round(Math.max(0, S.gold) * .1)); if (!t) return; S.gold -= t; finAdd('other', -t); ev('bad', '加稅', `王國的收稅官來事務所收了加稅，事務所被收走 ${fmt(t)} 金`); renderAll(); }
+const tfTaxHer = 1, tfTaxCol = 1;   // sim.js 看到有這兩個，就改成演出來再寫
+
+// 稅務：傳令兵扛著公告板從畫面外走到廣場插好、站著（頭上「！」），傍晚拔起來扛走；收稅官從畫面外走到事務所門口，你出來交錢（照遊戲裡的鐘點畫，不停時鐘）
+function tfTaxDraw(now){ const hr = hourOf(), Hr = S.taxHer, far = tfFar();
+  if (Hr && Hr.wk === dk() && hr >= 8 && hr < 17) { const y = V_WALK + VOFF[VT.stage || 0], bx = VD.stage + 34, x = hr < 8.6 ? bx + tfLerp(far, 0, (hr - 8) / .6) : hr < 16.4 ? bx : bx + tfLerp(0, far, (hr - 16.4) / .6);
+    const up = hr >= 8.85 && hr < 16.2; if (up || (hr >= 8.6 && hr < 8.85)) tfBoard(bx + 2, y - (hr < 8.85 ? (8.85 - hr) / .25 * 10 : 0));
+    tfDraw(TFP.her, x - 8, y, now, { moving:hr < 8.6 || hr >= 16.4, left:hr < 8.6, crouch:(hr >= 8.6 && hr < 8.85) || (hr >= 16.2 && hr < 16.4) });
+    if (hr < 8.6 || hr >= 16.4) { pR2(x - 10, y - 26, 14, 10, TFO); pR2(x - 8, y - 24, 10, 6, '#c8a070'); }   // 扛著的公告板
+    if (up && Math.floor(now / 1500) % 2) tfSay(x - 8, y - 34, '！'); }
+  const C = S.taxCol; if (C && C.wk === dk() && hr >= 9 && hr < 10.8) { const y = V_WALK + VOFF[VT.office || 0], dx = VD.office, x = hr < 9.5 ? dx + tfLerp(far, 14, (hr - 9) / .5) : hr < 10.2 ? dx + 14 : dx + tfLerp(14, far, (hr - 10.2) / .6);
+    tfDraw(TFP.tax, x, y, now, { moving:hr < 9.5 || hr >= 10.2, left:hr < 10.2 });
+    if (!S.agOut && hr >= 9.45 && hr < 10.05) tfFade(Math.min(tfK(hr, 9.45, 9.55), 1 - tfK(hr, 9.95, 10.05)), () => tfDraw(bossP(), dx - 2, y, now, { left:false }));   // 你從門口出來交錢
+    if (hr >= 9.6 && hr < 9.8) tfBag(tfLerp(dx + 4, x - 6, (hr - 9.6) / .2), y - 10, '#f2c14e'); else if (hr >= 9.8) tfBag(x - 6, y - 10, '#f2c14e'); if (hr >= 9.5 && hr < 9.8) tfSay(x, y - 34, '王國收稅'); } }
+
+// ---------------- 你跑業務：驛馬車壞在半路（路上停著馬車、車夫修輪子、你在旁邊等）、商會的人請喝茶（門口露天茶桌） ----------------
+const tfCoachX = o => { const L = agRoute(o.ck || o.k, o.m, null), s = L.find(x => x.w === 'coach'); return s ? Math.round(s.x0 + (s.x1 - s.x0) * .5) : null; };
+function tfAgentDraw(now){ const o = S.agOut, y = 141; if (!o || offline) { TF_STK = false; TF_COACH = null; return; }
+  const stk = o.tf === 'coach' && tfStuck(o) != null, cx = stk ? tfCoachX(o) : null;
+  if (stk && cx != null) { TF_STK = cx; if (V.look && V.look.me) V.look.b.x = cx - 1;   // 鏡頭跟著你：停在壞掉的馬車那裡
+    drawRideSpr(ctx, 'coach_0', cx, y + 1, true); const wx = cx + 20, wy = y - 3; ctx.fillStyle = TFO; ctx.beginPath(); ctx.arc(wx + 10, wy, 6, 0, 7); ctx.fill(); ctx.fillStyle = '#a07040'; ctx.beginPath(); ctx.arc(wx + 10, wy, 4, 0, 7); ctx.fill(); pR2(wx + 9, wy - 1, 2, 2, TFO);   // 掉下來的輪子
+    tfDraw(TFP.drv, wx, y, now, { crouch:true, left:false, atkT:Math.floor(now / 1400) % 2 ? now - (now % 1400) : undefined }); tfDraw(bossP(), cx - 24, y, now, { left:false }); emoAt('無言', cx - 24, y - 24, now); return; }
+  if (TF_STK !== false && TF_STK != null && !stk && o.tf === 'coach') TF_COACH = { t:now, x:TF_STK }; TF_STK = false;
+  if (TF_COACH) { const p = now - TF_COACH.t, X = TF_COACH.x; if (p > 4000) TF_COACH = null;
+    else { const run = tfK(p, 1100, 4000), cxx = Math.round(X - run * run * 160); if (V.look && V.look.me) V.look.b.x = cxx - 1;   // 修好了：你和車夫走回車上（上車淡出），馬車開走（你在車上）
+      tfFade(1 - tfK(p, 3200, 4000), () => drawRideSpr(ctx, 'coach_' + (p > 1100 ? Math.floor(now / 170) % 4 : 0), cxx, y + 1, true));
+      if (p < 1000) tfFade(1 - tfK(p, 700, 1000), () => { tfDraw(bossP(), tfLerp(X - 24, X - 8, p / 700), y, now, { moving:p < 700, left:false }); tfDraw(TFP.drv, tfLerp(X + 20, X + 8, p / 700), y, now, { moving:p < 700, left:true }); }); } }
+  if (o.tf === 'tea') { const P = agPos(o), dx = agDestX(o.ck || o.k) + 22; if (!P) return;
+    pR2(dx - 9, y - 11, 20, 6, TFO); pR2(dx - 7, y - 9, 16, 2, '#8a5a3a'); pR2(dx - 1, y - 6, 3, 7, TFO);   // 商會門口的露天茶桌（這一趟都擺著）
+    if (P.w === 'in' && P.q > .45 && P.q < .97) { const q = P.q, door = dx - 22, out = tfK(q, .45, .5), back = tfK(q, .92, .97), sit = out >= 1 && back <= 0;
+      const a = Math.min(tfK(q, .45, .46), 1 - tfK(q, .96, .97)), bx = sit ? dx - 16 : back > 0 ? tfLerp(dx - 16, door, back) : tfLerp(door, dx - 16, out), mx = sit ? dx + 18 : back > 0 ? tfLerp(dx + 18, door + 4, back) : tfLerp(door + 4, dx + 18, out);
+      tfFade(a, () => { tfDraw(bossP(), bx, y + (sit ? 2 : 0), now, { crouch:sit, moving:!sit, left:back > 0 }); tfDraw(TFP.mer, mx, y + (sit ? 2 : 0), now, { crouch:sit, moving:!sit, left:true }); });
+      if (sit) { tfCup(dx - 4, y - 11); tfCup(dx + 6, y - 11); if (q < .7) tfSay(dx + 18, y - 28, '有件小案子想拜託你'); else { tfScroll(dx - 10, y - 12); emoAt('開心', dx + 18, y - 22, now); } }
+      if (back > 0) tfScroll(bx + 6, y - 10); } } }
+{ const t0 = agPhaseTxt; agPhaseTxt = function(o){ if (o && o.tf === 'coach' && tfStuck(o) != null) return '馬車壞了，在路邊等修'; if (o && o.tf === 'tea') { const P = agPos(o); if (P && P.w === 'in' && P.q > .45 && P.q < .97) return '跟商會的人喝茶'; } return t0(o); }; }
+
+// ---------------- 據點：跟銀月的勇者坐在門口長椅喝一杯（少年是一碗宵夜），聊到 21:00 才進屋，進屋那一刻才寫訊息 ----------------
+const MOON0 = tfMoon;
+tfMoon = function(h, z){ if (offline) return MOON0(h, z); const rv = npc('rival2'); if (!rv || !rv.alive || rv.gone) return; const a = Math.max(19.5, hourOf()); h.moonSit = { wk:dk(), z, y:youth(h) ? 1 : 0, a, b:Math.max(21, Math.min(a + 1.5, 23)), pend:1 }; };
+const moonOut = h => { const m = h && h.moonSit; if (!m || m.wk !== dk() || offline) return false; const hr = hourOf(); return hr >= (m.a || 19.5) && hr < (m.b || 21) + .3 && postZ(h) === m.z && postIn(h); };
+const tfOutside = h => guardOn(h) || moonOut(h);   // map.js：這時候不開據點屋內小窗
+function tfMoonDraw(now){ const h = H(); if (!moonOut(h)) return; const m = h.moonSit, rv = npc('rival2'), d = postDoor(m.z); if (!d || !rv) return; const hr = hourOf(), y = d[1];
+  const A = m.a || 19.5, B = m.b || 21, out = tfK(hr, A, A + .12), back = tfK(hr, B, B + .3), a = Math.min(out, 1 - back), s1 = d[0] + 18, s2 = d[0] + 36, sit = out >= 1 && back <= 0;
+  pR2(d[0] + 10, y - 10, 34, 5, TFO); pR2(d[0] + 12, y - 8, 30, 1, '#8a5a3a'); pR2(d[0] + 12, y - 5, 2, 5, TFO); pR2(d[0] + 40, y - 5, 2, 5, TFO);   // 長椅
+  tfFade(a, () => { const x1 = sit ? s1 : back > 0 ? tfLerp(s1, d[0], back) : tfLerp(d[0], s1, out), x2 = sit ? s2 : back > 0 ? tfLerp(s2, d[0], back) : tfLerp(d[0], s2, out);
+    tfDraw(h, x1, y, now, { crouch:sit, moving:!sit, left:back > 0 }); tfDraw(rv, x2, y, now, { crouch:sit, moving:!sit, left:true });
+    if (sit) { tfCup(x1 + 6, y - 9); tfCup(x2 - 6, y - 9); } });
+  if (!sit) return; const u = (hr - A - .12) / .22, c = Math.floor(u); if (u % 1 > .8) return;   // 照遊戲鐘點換句（長椅那段時間放慢，看得到兩人輪流說）
+  const RV = [m.y ? '這碗麵好好吃' : '原來你也覺得這裡的怪很難打', '下次換我請客', '你們事務所的老闆人怎麼樣？'], ME = [m.y ? '對呀，再來一碗！' : '真的超難打的', '好啊，說好了', '人很好喔'];
+  const i = Math.floor(c / 2) % 3; if (c % 2 === 0) tfSay(s2, y - 30, RV[i]); else tfSay(s1, y - 30, ME[i]); }
+{ const l0 = legTxt; legTxt = function(h){ if (h === H() && moonOut(h)) return '在據點門口跟銀月的勇者聊天'; return l0(h); }; }
+{ const e0 = emoKey; emoKey = function(h, expr, lying, now){ if (!lying && S && h === H() && h.thiefMad != null && dk() === h.thiefMad && hourOf() < 12) return 'angry'; return e0(h, expr, lying, now); }; }   // 隔天早上發現藥水被偷
+
+// 他新說的話：四種口氣（照 voice_hero2.js 的格式：正直、愛面子、豪爽、懶散）
+hsV({
+  '哈……哈啾！':['哈……哈啾！……沒事，我還撐得住！', '哈……哈啾！……剛剛那個不算。', '哈……哈啾！！！好大一聲！！', '哈……哈啾……好想躺著。'],
+  '家裡的藥水少了一半……可惡的小偷！':['家裡的藥水少了一半……可惡的小偷！我一定要抓到他！', '……藥水少了一半。不是我沒鎖門喔。', '藥水少了一半！！哪個小偷！！給我出來！！', '……藥水少了一半。……算了，又要去買了。'],
+  '窗戶被撬開了……我的藥水！':['窗戶被撬開了……我的藥水！得把窗戶修好才行。', '……窗戶被撬開了。這種小偷我根本不放在眼裡。', '窗戶被撬開了！！我的藥水啊！！', '……窗戶被撬開了。……好麻煩。'],
+  '……什麼都沒發生':['……什麼都沒發生。下次要更小心才行。', '……什麼都沒發生。我、我本來就沒期待。', '……咦？什麼都沒發生！？我的錢啊！！', '……什麼都沒發生。……果然。'],
+  '這個……是不是被騙了':['這個……是不是被騙了？下次不能再上當了。', '這個……我只是想試試看而已，才沒被騙。', '這個……是不是被騙了啊！！可惡！！', '……是被騙了吧。……懶得追究了。'],
+  '……好像只是糖水':['……好像只是糖水。還是乖乖練劍吧。', '……只是糖水。我早就知道了。', '……只是糖水！！不過還滿好喝的！！', '……只是糖水。……至少是甜的。'],
+  '還不錯喔！':['還不錯喔！每天都有進步！', '還不錯喔。……其實是非常好。', '還不錯喔！！昨天打了一大堆！！', '……還不錯吧。沒受傷就好。'],
+  '對呀，適合出門！':['對呀，適合出門！等一下要去打怪！', '對呀。這種天氣最適合我了。', '對呀！！適合出門！！也適合吃東西！！', '……對呀。適合睡午覺。'],
+  '好啊，一定去':['好啊，一定去！', '……好啊，有空的話。', '好啊！！一定去！！要多準備點吃的喔！！', '……好啊。……記得提醒我。'],
+  '有嗎？哈哈':['有嗎？哈哈，每天都有在練！', '有嗎？……嗯，大概有吧。', '有嗎！？哈哈哈！！吃多了吧！！', '……有嗎？哈哈。沒感覺。'],
+});
+
+// ---------------- 掛上畫面、時鐘 ----------------
+const tfGuest = () => TS && TS.ids ? TS.ids.slice() : [];   // map.js guestIds：演出中的村民不在村民那一圈另外畫
+{ const v0 = drawVilGuests; drawVilGuests = function(now){ v0(now); try { tfTaxDraw(now); tfSceneDraw(now, true); } catch (e) { if (!scnErr++) console.error(e); } }; }
+{ const t0 = drawThings; drawThings = function(now, view){ t0(now, view); if (view !== 'wild') return; try { tfSceneDraw(now, false); tfAgentDraw(now); tfMoonDraw(now); } catch (e) { if (!scnErr++) console.error(e); } }; }
+function tf2SlowHook(){ if (typeof slowMul !== 'function' || !slowMul.tf || slowMul.tf2) return; const s1 = slowMul;
+  slowMul = function(){ try { tf2Frame(); tf2Tick(); } catch (e) { console.error(e); } const r = s1(); if (r === 0) return 0; if (tfSceneHold()) return 0;
+    const h = H(); if (h && moonOut(h)) { const d = postDoor(h.moonSit.z); if (d && tfSeen(d[0], d[1])) return Math.min(r, 1 / 3); } return r; };   // 長椅那段慢一點，看得到兩人聊天
+  slowMul.tf = 1; slowMul.tf2 = 1; }
+setInterval(() => { try { tf2SlowHook(); if (!S || !H()) return; tf2Frame(); tf2Tick(); } catch (e) { console.error(e); } }, 1000);
