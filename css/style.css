@@ -2842,3 +2842,9 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app #sheet .mnic { position:relative; width:36px; height:32px; margin-left:6px; padding:0; display:inline-flex; align-items:center; justify-content:center; vertical-align:middle; background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 2px 0 #a8949a; clip-path:none; }
 #app #sheet .mnic:first-of-type { margin-left:10px; }
 #app #sheet .mnic .bdg { position:absolute; right:-7px; top:-8px; display:block; min-width:18px; height:18px; padding:0 3px; font-size:12px; font-style:normal; line-height:14px; text-align:center; background:var(--bad, #d8402e); color:#fff; border:2px solid #3f2631; }
+/* v22.14（開發者 12/15「選單整體縮小一點」「排版要一致」，草圖_選單縮小「可以」）：按鈕 84→62；每顆圖示一樣高、字對齊同一條線；上面地圖、設定小圖示一樣大 */
+#app .mnu { gap:5px; } #app .mnu .mng { font-size:12px; padding:1px 6px; } #app .mnu .mngr { gap:6px; }
+#app .mnu .mnb { height:62px; display:grid; grid-template-rows:30px 16px; grid-auto-rows:12px; align-content:center; justify-items:center; gap:3px; font-size:13px; }
+#app .mnu .mnb img.ic { height:28px !important; width:auto !important; max-width:40px; object-fit:contain; align-self:center; image-rendering:pixelated; }
+#app .mnu .mnb b { line-height:16px; }
+#app #sheet .mnic img.ic { height:22px !important; width:auto !important; }
