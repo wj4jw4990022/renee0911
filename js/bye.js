@@ -177,9 +177,11 @@ setInterval(() => { try { if (!S || offline || !H()) return; VC_Q = BYS ? VC_Q :
 
 // v21.99（任務重排 編-4b 甲，開發者 12/15）：託付的事在「委託 › 可接的」怎麼寫、點了去哪
 const BYE_TN = { chen:'誇新來的鐵匠一句', tao:'帶{h}去酒館吃一次飯', guild:'新櫃台排錯時，別罵他', priest:'每年幫{n}點一盞燈', mayor:'慶典幫{n}留一個位子', reporter:'把第一篇報導拿給新記者看' };
-const BYE_TA = { chen:'鐵匠鋪', tao:'酒館', guild:'公會', priest:'神殿', mayor:'村長家', reporter:'村子裡碰到記者時' };
+const byeTaskOn = T => { if (T.ok) return false; const B = BYE[T.id]; if (B && B.year && T.yr === curY()) return false; const r = S.npcs.find(x => x.id === T.rid); return !(r && r.gone === 'dead'); };   // 檢查員：今年做過的每年那種、人已經過世的「陪坐」不列
+const BYE_TA = { chen:'鐵匠鋪', tao:'酒館', guild:'公會', priest:'神殿', mayor:'村長家', reporter:'村子裡（碰到記者）' };
 const byeTaskN = T => T.id === 'sit' ? `路過時去陪${T.n || '他'}坐一下` : byeFill(BYE_TN[T.id] || '答應的事', { n:T.n || '', s:'', h:H() ? H().name : '' });
 const byeTaskAt = T => T.id === 'sit' ? `${T.n || '他'}家` : BYE_TA[T.id] || '村子裡';
 function byeTaskGo(id, rid){ const T = (S.byeT || []).find(x => x.id === id && String(x.rid || '') === String(rid || '')); if (!T) return;
-  if (T.id !== 'sit' && byeCan(T)) { closeSheet(); byeAsk(T.id); return; }
-  toast(T.id === 'sit' ? `路過${T.n || '他'}家的時候，進去坐一下就好` : `去${byeTaskAt(T)}的時候會碰到。現在還沒到時候，等等再去看看`); }
+  const out = T.id !== 'reporter' || (typeof VC_OUT !== 'undefined' && VC_OUT.has('reporter'));   // 記者那件要真的碰到他
+  if (T.id !== 'sit' && out && byeCan(T)) { closeSheet(); byeAsk(T.id); return; }
+  const B = BYE[T.id]; toast(T.id === 'sit' ? `路過${T.n || '他'}家的時候，進去坐一下就好` : T.id === 'reporter' ? '在村子裡碰到新記者的時候，就能拿給他看' : B && B.year ? `去${byeTaskAt(T)}看看。一年一次，${B.mo != null ? `${B.mo + 1} 月` : '到時候'}再去` : `去${byeTaskAt(T)}看看。現在還沒到時候，等等再去`); }

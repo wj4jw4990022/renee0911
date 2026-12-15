@@ -4,11 +4,11 @@
 // t＝談案子／應酬／無酬協助要幾天；go＝單程車程；cost＝談案子、應酬的花費；fare＝來回車費；rv＝哪家對手會來搶（對-2）
 const BIZ_K = ['guild', 'vil', 'mer', 'out', 'noble', 'under'];
 const BIZ = {
-  guild:{ n:'公會', at:'村子的公會', go:0, t:[.5, .5, 2], cost:[20, 60], fare:0, img:'guild', rv:'金獅事務所', gives:'討伐・採集・護送・強敵', a0:20 },
-  vil:{ n:'村民', at:'村子裡', go:0, t:[.5, .5, 2], cost:[10, 30], fare:0, img:'house', rv:'銀月經紀社', gives:'小委託・店家代言・人脈介紹', a0:25 },
+  guild:{ n:'公會', at:'村子的公會', go:0, t:[.5, .5, 2], cost:[20, 60], fare:0, img:'guild', rv:'金獅事務所', gives:'討伐・採集・護送・救援・調查・夜裡的怪・探路・強敵', a0:20 },
+  vil:{ n:'村民', at:'村子裡', go:0, t:[.5, .5, 2], cost:[10, 30], fare:0, img:'house', rv:'銀月經紀社', gives:'小委託・守衛・店家代言・人脈介紹・夜班', a0:25 },
   mer:{ n:'商會', at:'王都的商會（搭驛站去）', go:1, t:[1, 1.5, 3], cost:[80, 240], fare:60, img:'shop', rv:'金獅事務所', gives:'採購單・護送商隊・代言', a0:0 },
-  out:{ n:'據點的人', at:'野外的據點（搭驛站去）', go:.75, t:[1, 1, 3], cost:[40, 120], fare:40, img:'outpost_forest', rv:'銀月經紀社', gives:'清強敵・守據點・探勘最深處', a0:0 },
-  noble:{ n:'貴族王室', at:'王都（搭驛站去）', go:1, t:[1, 1.5, 3], cost:[200, 600], fare:60, img:'chief', rv:'金獅事務所', gives:'指名・王室・跨國', a0:0 },
+  out:{ n:'據點的人', at:'野外的據點（搭驛站去）', go:.75, t:[1, 1, 3], cost:[40, 120], fare:40, img:'outpost_forest', rv:'銀月經紀社', gives:'清強敵・守據點・守一夜・探勘最深處', a0:0 },
+  noble:{ n:'貴族王室', at:'王都（搭驛站去）', go:1, t:[1, 1.5, 3], cost:[200, 600], fare:60, img:'chief', rv:'金獅事務所', gives:'指名・王室・跨國・魔王城調查', a0:0 },
   under:{ n:'地下勢力', at:'晚上，酒館後面', go:0, t:[.5, .5, 2], cost:[100, 300], fare:0, img:'tavern', rv:null, gives:'臥底・運貨（惡名會漲）', a0:0 },
 };
 const BIZ_ACT = { talk:'談案子', wine:'應酬', help:'免費幫忙' }, TIER_N = ['一般', '內部', '機密'], TIER_C = ['k', 'b', 'y'];
@@ -78,7 +78,7 @@ function bzPO(k, t){ const z = ri(0, topZ()), m = pick([matKey(z, ri(0, 3)), mat
   return { id:Math.round(S.day * 1000 + ri(0, 999)), po:1, mat:m, cnt:n, price:Math.round(matPrice(m) * n * rand(1.5, 2) * (1 + t * .15)), n:`採購單：${matName(m)} ×${n}`, bizK:k, tier:t }; }
 // v21.99（任務重排，開發者 12/15）：公會板只剩討伐、採集；護送、救援、守衛、調查搬到跑業務（Q_MOVED，sim.js）；護送一律走第一層大路（編-3 甲）
 // 新的五種（編-4b 甲）：夜裡才出來的怪（公會）、在最深那層守一夜（據點）、幫守門探路（公會）、少年跑腿（村民）、託付的事（委託頁，bye.js 那套）
-const bzMovedOffer = (k, t, re, rk) => { const L = qMoved(k, re); if (!L.length) return null; const zs = k === 'noble' ? topZ() : bestSafeZone(), near = L.filter(x => x[0] <= zs + 1 && x[0] >= zs - 1), [z, c, n] = pick(near.length ? near : L);   /* 挑跟他現在差不多的區 */ return bzOffer(k, t, z, c, 1, rk || 1, n); };
+const bzMovedOffer = (k, t, re, rk) => { const L = qMoved(k, re); if (!L.length) return null; const zs = k === 'noble' ? topZ() : bestSafeZone(), near = L.filter(x => x[0] <= zs + 1 && x[0] >= zs - 1), [z, c, n] = pick(near.length ? near : L);   /* 挑跟他現在差不多的區 */ return bzOffer(k, t, z, c, 1, rk || 1, qSeasonN(n)); };   // 檢查員：麥田照季節叫
 const layerMon = (z, c) => { const r = MON2[z].find(x => x[1] === ['弱', '普通', '偏強', '強敵'][c]); return r ? r[0] : ZONES[z].mon; };
 const scoutZ = () => { const L = []; for (let z = 0; z < 6; z++) if (zoneOpen(z) && cellOpen(z) >= 3 && !gateWon(z)) L.push(z); return L; };
 function bizMake(k, t){ const top = topZ(), zs = clamp(bestSafeZone() + (t ? ri(0, 1) : 0), 0, top), cs = Math.min(cellOpen(zs), ri(0, 1) + t);
@@ -90,7 +90,7 @@ function bizMake(k, t){ const top = topZ(), zs = clamp(bestSafeZone() + (t ? ri(
     return bzOffer(k, t, zs, cs, ty === '採集' ? .8 : 1, 1, ty === '採集' ? `採集${GATH_N[zs][1]}` : qSeasonN(pick(Q_LAYER[zs][cs]))); }
   if (k === 'vil') { const yg = youth(H()), ty = pick(['小委託', '代言', '介紹', '夜班', '夜班', '村裡', '守衛']);   // v21.17（源-1）：巡邏、守貨棧、顧場子、義賣、教練、試刀都從村民這邊談
     if (ty === '守衛') { const o = bzMovedOffer(k, t, /守/); if (o) return o; }
-    if (ty === '夜班' && yg && chance(.5)) { const e = pick([['幫麵包店到草原岔路口找回掉的籃子', 120], ['陪村裡的小孩去草原採花', 80]]);   // v21.99（編-4b）：少年跑腿，取代他還不能顧的場子
+    if (ty === '夜班' && yg && chance(.5)) { const e = pick([['幫麵包店到草原找回掉的籃子', 120], ['幫村裡的小孩去草原採花', 80]]);   // v21.99（編-4b）：少年跑腿，取代他還不能顧的場子
       return Object.assign(bzOffer(k, t, 0, 0, .6, 1, e[0]), { reward:e[1], fame:3, errand:1 }); }
     if (ty === '夜班') { const a = pick(yg ? ['patrol', 'guardWh'] : ['patrol', 'guardWh', 'bouncer']);   /* v21.50 少年：不派酒館顧場子 */ return bzAg(k, t, a, AGT[a].n); }
     if (ty === '村裡') { const a = pick(['charity', 'coach', 'smith']); return bzAg(k, t, a, AGT[a].n); }
@@ -108,7 +108,7 @@ function bizMake(k, t){ const top = topZ(), zs = clamp(bestSafeZone() + (t ? ri(
     return bzOffer(k, t, Math.max(1, top), Math.min(cellOpen(Math.max(1, top)), 1 + t), ty[1], ty[2], `${ty[0]}：${pick(['護送公主出巡', '守衛王室寶庫', '調查宮廷怪事', '護送使節團', '討伐邊境的魔獸群'])}`.replace(/^([^：]*)：/, '$1・')); }
   if (k === 'out' && chance(.3)) { const o = bzMovedOffer(k, t, /守/, 1.2); if (o) return o; }
   if (k === 'out' && chance(.3)) { const z = Math.max(1, ri(1, Math.max(1, top))), c = cellOpen(z);   // v21.99（編-4b）：在最深那層守一夜（20:00～05:00）
-    return bzOffer(k, t, z, c, 1, 1.5, `守住${CELL_N[z][c]}的營地一夜`, { nite:2 }); }
+    return bzOffer(k, t, z, c, 1, 1.5, `守住${CELL_N[z][c]}一夜`, { nite:2 }); }
   if (k === 'out') { const z = Math.max(1, ri(1, Math.max(1, top))), c = cellOpen(z);
     return bzOffer(k, t, z, c, 1.3, 1.2, pick(['清掉附近的強敵', '守住據點一陣子', '探勘最深處'])); }
   if (topZ() >= 2 && chance(.35)) return bzAg(k, t, 'graveWatch', AGT.graveWatch.n);   // v21.17（夜-2）：墓園守夜（荒地開了才有）
@@ -207,9 +207,9 @@ function bizBind(B){ B.querySelectorAll('[data-bz]').forEach(b => b.onclick = ()
 // v21.70（開發者 12/13「這個頁面看不太懂」→ 草圖甲）：三種各一行寫清楚；還不能找的收成一小段；人在外面時只寫在哪、多久回來、帶回什麼
 function bzBring(k){ const t = bzTier(k), n = [1, '1～2', 2, 3][famLv(bzS(k).v + 1)], x = k === 'under' && typeof stT === 'function' && stT('under', 2) ? 1 : 0; return `${x ? (typeof n === 'number' ? n + x : '2～3') : n} 件${t ? TIER_N[t] : ''}案子`; }   // 件數跟 bizReturn 同一套算法（回來時去過的次數會先加 1）
 // v21.85（開發者 12/13「合在一起」，草圖「跑業務頁簡化」）：第一頁只選找誰，點了才跳小卡選做什麼、要不要帶禮、出發；「地下門路」那頁併進「地下勢力」的小卡
-const BZ_G = { guild:'討伐、採集、護送', vil:'小委託、店家代言', mer:'採購單、護送商隊', out:'清強敵、守據點', noble:'指名、王室委託', under:'臥底、運貨，惡名會漲' };
+const BZ_G = { guild:'討伐、護送、救援、調查、夜裡的怪', vil:'小委託、守衛、代言、夜班', mer:'採購單、護送篷車商隊', out:'清強敵、守據點、守一夜', noble:'指名、王室委託、魔王城調查',   /* v21.99 任務重排 */ under:'臥底、運貨，惡名會漲' };
 const ugKnown = () => !!(S.ugKnow || S.underworld);
-const bzShow = k => !bzLock(k) || (k === 'under' ? ugKnown() : k === 'noble' && rankOf() >= 8 || bzS(k).v > 0);   // 認識了但暫時不理你的也要列，寫為什麼
+const bzShow = k => !bzLock(k) || (k === 'under' ? ugKnown() : k === 'noble' && rankOf() >= 8 || k === 'mer' && rankOf() >= 4 || bzS(k).v > 0);   /* v21.99（編-5-1 乙）：等級到了、只差森林沒開的商會也列出來，灰掉寫原因 */   // 認識了但暫時不理你的也要列，寫為什麼
 function bizView(h){ agS(); const o = S.agOut;
   const back = (S.bizBack || []).map((e, i) => `<button class="pb ns bzbk" data-bz="case_${i}">${facImg(e.k, 28)}<b>${esc(e.c.n.replace(/^[^：]*：/, ''))}</b><small>剩 ${Math.max(0, e.until - S.day)} 個月決定 ›</small></button>`).join(''), backH = back ? `<div class="bzbks">${back}</div>` : '';
   const ks = BIZ_K.filter(bzShow), poN = (S.po || []).length, po = poN ? `<button class="pb ns bzpol bzpol2" data-bz="po_list">商會採購單 ${poN} 張 ›</button>` : '';
