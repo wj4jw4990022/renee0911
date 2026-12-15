@@ -155,7 +155,7 @@ function gearURL(key, ab, z){ const k = key + '|' + ab + '|' + z; if (GIC_URL[k]
   const cv = document.createElement('canvas'); cv.width = 16; cv.height = 16; const x = cv.getContext('2d');
   g.forEach((r, y) => r.forEach((c, xx) => { if (c) { x.fillStyle = c; x.fillRect(xx, y, 1, 1); } })); return GIC_URL[k] = cv.toDataURL(); }
 const gemSvg = (z, w) => { const c = ZRAMP[clamp(z, 0, 6)]; return `<svg width="${w}" height="${w}" viewBox="0 0 8 8" style="position:absolute;left:-2px;bottom:-2px;image-rendering:pixelated" shape-rendering="crispEdges"><path d="M2 0h4v1h1v1h1v4h-1v1h-1v1h-4v-1h-1v-1h-1v-4h1v-1h1z" fill="#fff"/><path d="M2 1h4v1h1v4h-1v1h-4v-1h-1v-4h1z" fill="#3f2631"/><path d="M2 2h4v2h-4z" fill="${c[0]}"/><path d="M2 4h4v2h-4z" fill="${c[1]}"/></svg>`; };
-const gearImg = (h, sl, it, z = 48) => `<span style="position:relative;display:block;width:${z}px;height:${z}px"><img src="${gearURL(icKey(h, sl), topAb(it), it ? clamp(it.z, 0, 6) : undefined)}" width="${z}" height="${z}" alt="" style="image-rendering:pixelated;display:block">${it ? gemSvg(it.z, Math.round(z * .38)) : ''}</span>`;
+const gearImg = (h, sl, it, z = 48) => `<span style="position:relative;display:block;width:${z}px;height:${z}px"><img src="${gearURL(icKey(h, sl), topAb(it), it ? clamp(it.z, 0, 6) : undefined)}" width="${z}" height="${z}" alt="" style="image-rendering:pixelated;display:block">${it ? gemSvg(it.z, Math.round(z * .38)) : ''}${it && it.set != null && typeof setMark === 'function' ? setMark(it.set, z) : ''}</span>`;   // v22.04：套裝件左上盾牌、右下「所」
 // 戒指兩格：有空格放空格；都戴著就換掉比較弱的那個
 function slotFor(h, it){ if (it.slot !== 'acc') return it.slot; const g = gearOf(h); if (!g.acc) return 'acc'; if (!g.acc2) return 'acc2';
   const p = sl => { const o = g[sl]; g[sl] = it; const v = power2(h); g[sl] = o; return v; }; return p('acc2') >= p('acc') ? 'acc2' : 'acc'; }
@@ -182,19 +182,21 @@ function lootCard(h, t, it, sl, vs){ const col = it ? ICOL[it.c] : ICOL[0], me =
 function showLoot(h, it, ch){
   const sl = slotFor(h, it), cur = gearOf(h)[sl], two = it.slot === 'acc' && gearOf(h).acc && gearOf(h).acc2;
   const anim = ch.t != null;   // v21.10：開寶箱才有動畫（打造好了照舊）
+  const isSet = it.set != null, oldSet = cur && cur.set != null;   // v22.04（套-7）：套裝件是事務所的：換下來、不換都收進事務所的套裝櫃，不回收
   const html = `<div style="text-align:center;margin-bottom:6px">${anim ? `${chestStage(ch.t, ch.z, gearImg(h, sl, it, 48))}<div class="f14 mu">打開了${CHEST[ch.t].n}・${ZONES[ch.z].n}</div>` : `<div class="f16">${ch.title}</div>`}</div>${anim ? '<div class="cxr">' : ''}
+    ${isSet && typeof setBarHtml === 'function' ? (() => { const g2 = Object.assign({}, gearOf(h), { [sl]:it }); return `<div class="tslt">${setBarHtml(it.set, setCount(h, it.set, g2), { g:g2, noTip:1 })}<div class="f14 mu">套裝件是事務所的，借他穿；他離開時會還回來</div></div>`; })() : ''}
     <div class="ofr" style="gap:6px;align-items:stretch">${lootCard(h, two ? '身上（比較弱的戒指）' : '身上', cur, sl)}<b class="f22" style="align-self:center">→</b>${lootCard(h, '新的', it, sl, cur || null)}</div>
     <div style="height:8px"></div>
-    <div class="ofr" style="gap:8px"><button class="pb au" id="lootEq" style="flex:1;min-height:52px;font-size:16px;padding:4px 6px">換上${cur ? `<div class="f14">舊的回收 +${gIC(fmt(recycleP(cur)))}</div>` : ''}</button><button class="pb" id="lootRc" style="flex:1;min-height:52px;font-size:16px;padding:4px 6px">不換<div class="f14">新的回收 +${gIC(fmt(recycleP(it)))}</div></button></div>${anim ? '</div>' : ''}`;
+    <div class="ofr" style="gap:8px"><button class="pb au" id="lootEq" style="flex:1;min-height:52px;font-size:16px;padding:4px 6px">換上${cur ? (oldSet ? '<div class="f14">舊的收回事務所</div>' : `<div class="f14">舊的回收 +${gIC(fmt(recycleP(cur)))}</div>`) : ''}</button><button class="pb" id="lootRc" style="flex:1;min-height:52px;font-size:16px;padding:4px 6px">不換<div class="f14">${isSet ? (ch.box ? '留在事務所' : '收進事務所') : `新的回收 +${gIC(fmt(recycleP(it)))}`}</div></button></div>${anim ? '</div>' : ''}`;
   openPop(html, ch.t != null ? '開箱' : (ch.head || '打造好了'), IC('寶物', 2), true);
   $('popOk').style.display = 'none'; if (anim) chestPlay();
-  $('lootEq').onclick = () => { const p0 = Math.round(power(h)), pr = power(h), old = equipItem(h, it, sl); if (old) { S.gold += recycleP(old); finAdd('recycle', recycleP(old)); } const pa = power(h), dd = !old || pa > pr + .05 ? 1 : pa < pr - .05 ? -1 : 0, nm = itemName(h, it);   // 原本空著＝一定是變強   // v18.19：台詞看換上之後是變強、差不多、還是變弱
+  $('lootEq').onclick = () => { const p0 = Math.round(power(h)), pr = power(h), old = equipItem(h, it, sl); if (ch.box && S.setBox) S.setBox = S.setBox.filter(x => x !== it); if (old) { if (old.set != null && typeof setBoxAdd === 'function') setBoxAdd(old); else { S.gold += recycleP(old); finAdd('recycle', recycleP(old)); } } const pa = power(h), dd = !old || pa > pr + .05 ? 1 : pa < pr - .05 ? -1 : 0, nm = itemName(h, it);   // 原本空著＝一定是變強   // v18.19：台詞看換上之後是變強、差不多、還是變弱
     if (dd > 0) { adj('mood', 4); say(pickS([`${nm}！謝謝老闆`, `${nm}好順手！`, '穿起來剛剛好，感覺變強了', '有這個，下次可以打更遠的地方了'])); }
     else if (dd === 0) say(pickS(['跟原本的差不多嘛', '嗯……好像沒什麼差', '換個新的，心情也好']));
     else { adj('mood', -2); say(pickS(['……老闆，這個其實比較弱耶', '換這個？好吧，聽你的', '原本那個比較順手說'])); }
     closeMission(); renderAll(); save();
-    const d = Math.round(power(h)) - p0; if (d) pwAnim(p0, d); };
-  $('lootRc').onclick = () => { S.gold += recycleP(it); finAdd('recycle', recycleP(it)); closeMission(); renderAll(); save(); };
+    const d = Math.round(power(h)) - p0; if (d) pwAnim(p0, d); if (typeof setAfterEquip === 'function') setAfterEquip(h, it); };
+  $('lootRc').onclick = () => { if (isSet) { if (!ch.box && typeof setBoxAdd === 'function') setBoxAdd(it); } else { S.gold += recycleP(it); finAdd('recycle', recycleP(it)); } closeMission(); renderAll(); save(); };
 }
 // 按「換上」後：戰力旁邊跳「戰力 ▲N」往上飄、數字跳一下並滾到新值（減少＝紅色 ▼）
 function pwAnim(p0, d){ const pw = document.getElementById('gpw'); if (!pw) return; const r = pw.getBoundingClientRect(), up = d > 0;
@@ -208,16 +210,17 @@ const FORGE_TXT = { w:'攻擊 +6%', body:'防禦 +10%', head:'血量 +10%', hand
 function gearPop(sl){ const h = H(), it = gearOf(h)[sl]; if (!it) return; const col = ICOL[it.c], p = forgeP(it), top = (it.f || 0) >= 10, lack = top ? null : forgeLack(forgeNeed(it));
   const sub = SUB_BASE[subOf(h)], ft = sl === 'sub' ? `${STAT_N[sub.k] || sub.k}${sub.k2 ? '、' + STAT_N[sub.k2] : ''} +10%` : FORGE_TXT[sl];
   openPop(`<div class="ofr" style="gap:10px"><span class="pb ns cbx" style="width:66px;height:66px;max-width:none;flex:none;box-shadow:inset 0 0 0 3px ${col.c}">${gearImg(h, sl, it, 48)}</span>
-    <div style="min-width:0"><b class="f22" style="color:${col.tx}">${esc(itemName(h, it))}</b><div class="f14 mu">${col.n}・${ZONES[it.z].n}・${sl === 'sub' ? (SUB2[subOf(h)] || {}).n || '副手' : SLOT_N[sl]}</div></div></div>
+    <div style="min-width:0"><b class="f22" style="color:${col.tx}">${esc(itemName(h, it))}</b><div class="f14 mu">${col.n}・${ZONES[it.z].n}・${sl === 'sub' ? (SUB2[subOf(h)] || {}).n || '副手' : SLOT_N[sl]}</div></div></div>${it.set != null && typeof SET_D !== 'undefined' ? `<div class="tsln">${setMark(it.set, 24).replace(/<b class="tsown".*<\/b>/, '')}<b>${SET_D[it.set].n} ${setCount(h, it.set)}/4</b><small>事務所的，借他穿</small></div>` : ''}
     <div class="pb ofc" style="margin:10px 0 0;background:#fff8e8">${itemTxt(h, it).split('・').map(t => `<div class="f16">${t}</div>`).join('')}</div>
     <div class="f14 mu" style="margin:6px 0">${top ? '強化到頂了（+10）' : `強化一級：${ft}（最多 +10）`}</div>
     <div class="f14 mu" style="margin:4px 0 8px;text-align:center">強化到「打造 › 鐵匠 › 強化」${(S.mat || {}).cube > 0 ? `・倉庫有 ${S.mat.cube} 顆方塊` : ''}</div>
     ${(S.mat || {}).cube > 0 && (it.x || []).length ? '<button class="pb au" id="gpC" style="width:100%;min-height:44px;margin-bottom:8px">用方塊（附帶能力重擲一次）</button>' : ''}
-    <div class="ofr" style="gap:8px">${sl === 'w' ? '<span class="f14 mu" style="flex:1">武器不能回收（換上新的時舊的才回收）</span>' : `<button class="pb" id="gpR" style="flex:1;min-height:48px;font-size:16px">回收（+${gIC(fmt(recycleP(it)))}）</button>`}</div>`, SLOT_N[sl], IC('鐵匠', 2), true);
+    <div class="ofr" style="gap:8px">${sl === 'w' ? '<span class="f14 mu" style="flex:1">武器不能回收（換上新的時舊的才回收）</span>' : (it.set != null ? '<button class="pb" id="gpB" style="flex:1;min-height:48px;font-size:16px">脫下來，收回事務所</button>' : `<button class="pb" id="gpR" style="flex:1;min-height:48px;font-size:16px">回收（+${gIC(fmt(recycleP(it)))}）</button>`)}</div>`, SLOT_N[sl], IC('鐵匠', 2), true);
   $('popOk').style.display = 'none';
   [0, 1, 2].forEach(t => { const b = $('gpS' + t); if (b) b.onclick = () => scrUse(sl, t); });   // v18.48：卷軸
   { const c = $('gpC'); if (c) c.onclick = () => { useCube(sl); gearPop(sl); }; }
   const f = null; if (f) f.onclick = () => { const p0 = Math.round(power(h)); forgeItem(sl); gearPop(sl); const d = Math.round(power(h)) - p0; if (d) pwAnim(p0, d); };
+  { const b = $('gpB'); if (b) b.onclick = () => { const p0 = Math.round(power(h)); setBoxAdd(it); gearOf(h)[sl] = null; closeMission(); renderAll(); save(); const d = Math.round(power(h)) - p0; if (d) pwAnim(p0, d); }; }   // v22.04：套裝件不能回收，脫下來放回套裝櫃
   const r = $('gpR'); if (r) r.onclick = () => { const p0 = Math.round(power(h)); S.gold += recycleP(it); finAdd('recycle', recycleP(it)); gearOf(h)[sl] = null; closeMission(); renderAll(); save(); const d = Math.round(power(h)) - p0; if (d) pwAnim(p0, d); };
 }
 function fixKey(){ if (!(S.keyBroken > 0) || S.gold < KEY_FIX) return; S.gold -= KEY_FIX; finAdd('smith', -KEY_FIX); S.keyBroken--; S.keys = (S.keys || 0) + 1; renderAll(); }
@@ -255,12 +258,13 @@ function lootView(h){
       ${ware.length ? ware.map(chestRow).join('') : '<div class="f14 mu">還沒有寶箱。打怪、做委託會撿到寶箱和鑰匙。</div>'}
       ${h.bag.length ? `<div class="f14 mu" style="margin-top:4px">${esc(h.name)}身上還背著 ${h.bag.length}／${BAG_MAX} 個（${h.mission && h.mission.stay ? '打完回村' : '晚上回村'}會放進倉庫）</div>` : ''}
       <div class="f14 mu" style="margin-top:4px">銀箱、金箱不一定開得起來，失敗鑰匙會斷，箱子還在。</div></div>`;
-  return doll + stats + box;
+  return doll + (typeof setPanel === 'function' ? setPanel(h) : '') + stats + box;   // v22.04：套裝條、事務所的套裝櫃
 }
 function lootBuy(k){
   if (k.startsWith('ck_')) { openChest(+k.slice(3)); return true; }
   if (k === 'kfix') { fixKey(); return true; }
   if (k.startsWith('gs_')) { gearPop(k.slice(3)); return true; }
+  if (k.startsWith('gsb_') && typeof setBoxWear === 'function') { setBoxWear(+k.slice(4)); return true; }   // v22.04：事務所的套裝櫃
   if (k.startsWith('fg_')) { forgeItem(k.slice(3)); return true; }
   if (k.startsWith('mt_')) { matBuy(k.slice(3)); return true; }
   if (k.startsWith('po_')) { potBtn(k.slice(3)); return true; }   // v19.7 藥水

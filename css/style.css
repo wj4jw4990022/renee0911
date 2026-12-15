@@ -2780,3 +2780,34 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mission #mBox.awbox .awr .awb { font-size:15px; }
 #mission #mBox.awbox .awdet { margin:-4px 0 2px 16px; padding:6px 12px; background:#fffbe9; border:3px dashed #7a5a48; border-radius:6px; font-size:13px; line-height:1.7; color:#3f2631; }
 #mission #mBox.awbox .awdet > div { display:flex; gap:10px; } #mission #mBox.awbox .awdet span { flex:none; width:52px; color:#7a5a48; } #mission #mBox.awbox .awdet b { font-weight:400; }
+/* ===== v22.04 裝備套裝（開發者 12/15，草圖_套裝畫面三張） ===== */
+#app .tsown { position:absolute; right:-3px; bottom:-3px; min-width:1.4em; line-height:1.4em; text-align:center; background:#5a78aa; color:#fff; border:2px solid #3f2631; border-radius:2px; font-weight:700; }
+#app .tsbar { --s0:#f2d27a; --s1:#d9a93e; --s2:#8a6420; background:#fff7d6; border:2px solid var(--s2); border-radius:6px; padding:6px 8px; display:flex; flex-direction:column; gap:4px; text-align:left; }
+#app .tsbar .tsh { display:flex; align-items:center; gap:6px; } #app .tsbar .tsh svg { position:static !important; } #app .tsbar .tsh small { color:#8a8070; } #app .tsbar .tsn { color:var(--s2); }
+#app .tsbar .tsc { display:flex; gap:6px; } #app .tsbar .tsc span { flex:1; text-align:center; font-size:14px; padding:3px 0; border:2px solid #c9b28a; border-radius:4px; color:#a89a88; background:#efe8da; }
+#app .tsbar .tsc span.on { border-color:#3f2631; color:#3f2631; background:var(--s0); }
+#app .tsbar.tsan .tsc span.on { animation:tsCell .35s steps(3) both; animation-delay:var(--d); } @keyframes tsCell { 0%{background:#efe8da;color:#a89a88;transform:scale(1)} 60%{background:#fff;transform:scale(1.12)} 100%{background:var(--s0);color:#3f2631;transform:scale(1)} }
+#app .tsbar .tsl { display:flex; justify-content:space-between; gap:6px; font-size:14px; color:#b0a494; } #app .tsbar .tsl.on { color:#3f9a3d; font-weight:700; } #app .tsbar .tsl small { white-space:nowrap; }
+#app .tsbar .tst { font-size:13px; color:#8a8070; }
+#app .tsbx { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:6px; } #app .tsbx button { display:flex; align-items:center; gap:6px; padding:6px; text-align:left; } #app .tsbx button span:last-child { display:flex; flex-direction:column; min-width:0; }
+#app .tsmk { display:flex; align-items:center; gap:6px; margin:4px 0; padding:6px 8px; border:2px solid #b8860b; border-radius:6px; background:#fff7d6; font-size:14px; } #app .tsmk svg { position:static !important; flex:none; } #app .tsmk.off { border-color:#d9ccb4; background:#faf5ea; color:#8a8070; }
+#app .tsln { display:flex; align-items:center; gap:6px; margin-top:8px; padding:4px 8px; background:#fff7d6; border-radius:6px; } #app .tsln svg { position:static !important; } #app .tsln small { color:#8a8070; }
+#app .tslt { margin-bottom:8px; }
+/* 鐵匠：套裝件蓋章 */
+#app .fgs.tsfg .fgsp i { background:var(--ts0, #ffe14a); box-shadow:0 0 0 2px var(--ts2, #c07a10); animation:cxSp .8s ease-out forwards; }
+#app .fgs.tsfg .fgl { background:radial-gradient(circle, var(--fg) 0%, transparent 62%); opacity:.85; }
+#app .fgs.tsfg .fgi { animation:tsUp .5s ease-out forwards; } @keyframes tsUp { 0%{transform:translateY(0)} 100%{transform:translateY(-18px) scale(1.15)} }
+#app .fgs .tsstamp { position:absolute; left:-10px; top:-12px; width:26px; height:26px; animation:tsStamp .45s .45s steps(4) both; } #app .fgs .tsstamp svg { position:static !important; width:26px; height:26px; }
+@keyframes tsStamp { 0%{opacity:0;transform:translateY(-40px) scale(1.8)} 70%{opacity:1;transform:translateY(2px) scale(.9)} 100%{opacity:1;transform:translateY(0) scale(1)} }
+#app .fgs .tsding { position:absolute; left:30px; top:-26px; font-size:18px; color:#b8860b; text-shadow:0 0 0 #fff, 1px 1px 0 #fff; opacity:0; animation:tsDing .8s .8s ease-out both; } @keyframes tsDing { 0%{opacity:0;transform:translateY(6px)} 30%{opacity:1} 100%{opacity:0;transform:translateY(-14px)} }
+#app .tsfgb { animation:tsSlide .4s 1s ease-out both; margin-bottom:6px; } @keyframes tsSlide { 0%{opacity:0;transform:translateY(14px)} 100%{opacity:1;transform:translateY(0)} }
+#app .tsfgb .tsbar.tsan .tsc span.on { animation-delay:calc(1.3s + var(--d)); }
+/* 4 件湊齊的演出 */
+#app .tsfs { position:relative; cursor:pointer; } #app .tsfs canvas { display:block; width:100%; height:auto; image-rendering:pixelated; border:2px solid #3f2631; border-radius:6px; background:#bfe3f2; }
+#app .tsfs .tscard { position:absolute; left:50%; top:6%; transform:translate(-50%, -160%); padding:4px 12px; background:#fff7d6; border:2px solid var(--s2); border-radius:6px; font-weight:700; font-size:16px; white-space:nowrap; opacity:0; box-shadow:0 2px 0 var(--s1); }
+#app .tsfs .tsbub { position:absolute; right:3%; top:30%; max-width:46%; padding:4px 8px; background:#fff; border:2px solid #3f2631; border-radius:8px; font-size:14px; opacity:0; }
+#app .tsfs.tsend .tscard { animation:tsCard .5s steps(5) forwards; } @keyframes tsCard { 0%{opacity:0;transform:translate(-50%, -160%)} 70%{opacity:1;transform:translate(-50%, 8%)} 100%{opacity:1;transform:translate(-50%, 0)} }
+#app .tsfs.tsend .tsbub { animation:tsSlide .35s .5s ease-out forwards; }
+#app .tsfs.tsskip .tscard, #app .tsfs.tsskip .tsbub { animation-duration:.01s; animation-delay:0s; }
+#app .tsfsb { margin-top:8px; opacity:0; } #app .tsfs.tsend + .tsfsb { animation:tsSlide .4s .3s ease-out forwards; }
+#app .tsfsb .tsbar.tsan .tsc span.on { animation-delay:calc(.6s + var(--d)); }

@@ -66,12 +66,14 @@ function hStats(h){
   if (b && b.b.df) add('df', b.b.df);   // 分支只留防禦、血量加成
   // v18.6：裝備全部從寶箱來（js/loot.js）：主能力看寶箱的區域、顏色、強化；附帶看顏色
   SLOTS7.forEach(sl => { const it = g[sl]; if (!it || (sl === 'sub' && !subOf(h))) return; itemMain(h, it).forEach(([k, v]) => add(k, v)); (it.x || []).forEach(([k, v]) => add(k, v)); });
+  let setAtk = 0; if (typeof setBonus === 'function') setBonus(h).forEach(([k, v]) => { if (k === 'atkp') setAtk += v; else if (k === 'mpp') s.mpx += (20 + h.lv * 2) * ((typeof MPC !== 'undefined' && MPC[h.cls]) || 1) * v / 100; else add(k, v); });   // v22.04（套裝，開發者 12/15）：湊 2 件、4 件的加成
   if (g.w) Object.entries(wt.a).forEach(([k, v]) => add(k, v * (g.w.z >= 2 ? 1 : .5)));   // 武器種類的附帶（森林以前拿到的只有一半）
   if (hasP(h, 'iron')) s.df += 10;
   s.df += ch(h, 'guard') * 80;   // 古代護符 0.15 → +12%、人魚的鱗片 0.12 → +10%
   Object.keys(CAP2).forEach(k => { s[k] = clamp(s[k], 0, CAP2[k]); });
   let atk = (8 + h.lv * 3.2) * watk * wt.m * c.atk * JOB_ATK[job] * ageMul(h);
   if (hasP(h, 'lame')) atk *= [.85, .9, .95][h.aid || 0];
+  if (setAtk) atk *= 1 + setAtk / 100;   // v22.04：套裝的攻擊加成
   atk *= 1 + ch(h, 'pw') + (h.boost || 0) + ((h.sharp || 0) > S.day ? .03 : 0) + ((h.tune || 0) > dk() ? .05 : 0);   // v18.33：你加班幫他保養裝備，隔天攻擊 +5%
   if (h.sta < 20) atk *= .7; else if (h.sta < 40) atk *= .88;
   if (h.health < 50) atk *= .85;

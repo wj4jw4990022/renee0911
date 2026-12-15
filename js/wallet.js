@@ -119,7 +119,7 @@ const GEAR_HIS = .7, GEAR_YOU = .3;
 function gearWantOf(h, spare, m){ const g = gearOf(h), sm = typeof npc === 'function' ? npc('chen') : null; if (sm && !sm.alive) return null;
   // 先看能不能做一件新的（原本 heroCraft）
   for (let z = Math.min(6, topZ()); z >= 0; z--) { if (h.lv < ZLV[z]) continue;
-    for (const sl of CRAFT_SLOTS.filter(s => s !== 'sub' || subOf(h))) { const cur = g[sl]; if (cur && cur.z >= z) continue; const R = rcpOf(sl, z);
+    for (const sl of CRAFT_SLOTS.filter(s => s !== 'sub' || subOf(h))) { const cur = g[sl]; if (cur && (cur.z >= z || cur.set != null)) continue;   /* v22.04：套裝件他不會自己換 */ const R = rcpOf(sl, z);
       if (R.list.every(x => isBody(x.k) || haveOf(x.k) >= x.n)) return { t:'craft', sl, z, p:R.gold + bodyBuy(R).reduce((a, x) => a + x.g, 0), n:`做一件新的${SLOT_N[sl] || '裝備'}` }; } }   // v21.22：缺本體可以跟鐵匠鋪買
   // 再看強化（原本 heroForge）
   const L = ['w', 'body', 'head', 'hand', 'foot', 'acc', 'acc2', 'sub'].filter(sl => g[sl] && (g[sl].f || 0) < 10)

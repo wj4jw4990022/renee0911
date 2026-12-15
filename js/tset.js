@@ -1,0 +1,111 @@
+// 勇者經紀人 · tset.js：v22.04 裝備套裝（開發者 12/15，docs/勇者經紀人_裝備套裝_討論.md、草圖/草圖_套裝畫面三張.png）
+// 套-0 每區一套（7 套）；套-1 衣服、護額、手套、鞋子 4 件，湊 2 件、4 件兩段；套-2 打造防具時加成放「同一區的精英素材」一定做成套裝件、那區精英怪掉的防具三成是套裝件、拍賣會偶爾有；
+// 套-3 稀有度、強化、方塊照舊，套裝加成固定；套-4 兩段都加數字；套-5 只有你能做，事務所付錢，他不開口；套-6 只在 4 件湊齊演一次；套-7 套裝件是事務所的，借他穿，他離開時留下來給下一代；
+// 套-8 平常走路圖不變，只有湊齊那次演出時看得到整套。裝備上 it.set＝哪一區（0～6）；不穿的放事務所的套裝櫃 S.setBox
+'use strict';
+const SET_SLOTS = ['body', 'head', 'hand', 'foot'];
+// k：hpp 血量%、atkp 攻擊%、mpp 魔力%（照他本來的魔力算）、其他照九種能力（都是 %）
+const SET_D = [
+  { n:'守田人套', e:'精英稻草人王', c:['#f2d27a', '#d9a93e', '#8a6420'], b2:[['hpp', 5]], b4:[['atkp', 5], ['hpp', 5]], fx:'straw' },
+  { n:'蛛絲套', e:'精英毒蜘蛛女王', c:['#c9b4ee', '#8a6ac8', '#4e3a7e'], b2:[['eva', 3]], b4:[['cri', 4], ['eva', 3]], fx:'silk' },
+  { n:'古繃帶套', e:'精英木乃伊王', c:['#f4ecd4', '#d8c89c', '#8e7a50'], b2:[['reg', 2]], b4:[['hpp', 10], ['reg', 2]], fx:'sand' },
+  { n:'石甲套', e:'精英石魔像王', c:['#b8bcc8', '#7e8496', '#464b5c'], b2:[['df', 5]], b4:[['df', 10]], fx:'rock' },
+  { n:'蟹殼套', e:'精英螃蟹王', c:['#ff9a80', '#e0624a', '#9a3424'], b2:[['hit', 3]], b4:[['cmb', 5], ['hit', 3]], fx:'bubble' },
+  { n:'冰晶套', e:'精英冰晶王', c:['#d6f6ff', '#8fe0f8', '#3a9ac8'], b2:[['hpp', 8]], b4:[['aspd', 6], ['hpp', 8]], fx:'snow' },
+  { n:'暗法套', e:'精英暗黑法師王', c:['#e09ae8', '#9b4ca3', '#4e2258'], b2:[['mpp', 10]], b4:[['atkp', 10], ['cri', 5]], fx:'dark' } ];
+const SET_SAY = ['穿起來剛剛好。……是你幫我湊的吧。', '全身都是同一套，走起路來好像比較有架勢', '{set}！我第一次穿得這麼整齊', '這套很合身。謝謝你一直幫我留素材'];
+const isSetSl = sl => SET_SLOTS.includes(sl);
+const setOf = it => it && it.set != null && SET_D[it.set] ? it.set : null;
+function setCount(h, z, g){ g = g || gearOf(h); return SET_SLOTS.filter(s => g[s] && g[s].set === z).length; }
+// 身上湊到的套裝加成：[[能力, 數值]]
+function setBonus(h){ const g = h && (h.gear || null); if (!g) return []; const out = [];
+  SET_D.forEach((d, z) => { const n = setCount(h, z, g); if (n >= 2) out.push(...d.b2); if (n >= 4) out.push(...d.b4); }); return out; }
+const setStatTxt = ([k, v]) => k === 'atkp' ? `攻擊 +${v}%` : k === 'hpp' ? `血量 +${v}%` : k === 'mpp' ? `魔力 +${v}%` : `${STAT_N[k] || k} +${v}`;
+const setTxt = L => L.map(setStatTxt).join('、');
+// 打造：防具＋加成放同一區的精英素材 → 套裝件
+const setMakeZ = (sl, z, add) => isSetSl(sl) && add === 'e' + z ? z : null;
+// 小記號：左上角盾牌（那套的顏色）、右下角「所」（事務所的）
+function setMark(z, w){ const c = (SET_D[z] || SET_D[0]).c, s = Math.max(10, Math.round(w * .34));
+  return `<svg width="${s}" height="${s}" viewBox="0 0 8 8" style="position:absolute;left:-3px;top:-3px;image-rendering:pixelated" shape-rendering="crispEdges"><path d="M0 0h8v5h-1v1h-1v1h-1v1h-2v-1h-1v-1h-1v-1h-1z" fill="#3f2631"/><path d="M1 1h6v4h-1v1h-1v1h-2v-1h-1v-1h-1z" fill="${c[1]}"/><path d="M1 1h6v1h-6z" fill="${c[0]}"/><path d="M3 2h2v3h-2z" fill="${c[2]}"/></svg>`
+    + `<b class="tsown" style="font-size:${Math.max(9, Math.round(w * .24))}px">所</b>`; }
+// 套裝條（裝備頁、鐵匠、演出共用）：n＝幾件、lit＝亮到第幾格（演出時一格一格亮）
+function setBarHtml(z, n, opt = {}){ const d = SET_D[z], g = opt.g;
+  const cells = SET_SLOTS.map((s, i) => { const on = g ? !!(g[s] && g[s].set === z) : i < n; return `<span class="${on ? 'on' : ''}" style="--d:${i * .18}s">${SLOT_N[s]}</span>`; }).join('');
+  const miss = g ? SET_SLOTS.filter(s => !(g[s] && g[s].set === z)).map(s => SLOT_N[s]) : [];
+  return `<div class="tsbar${opt.anim ? ' tsan' : ''}" style="--s0:${d.c[0]};--s1:${d.c[1]};--s2:${d.c[2]}"><div class="tsh">${setMark(z, 28).replace(/<b class="tsown".*<\/b>/, '')}<b>${d.n}</b><small>（${ZONES[z].n}）</small><span class="rsp"></span><b class="tsn">${n} / 4</b></div>
+    <div class="tsc">${cells}</div>
+    <div class="tsl${n >= 2 ? ' on' : ''}"><span>2 件：${setTxt(d.b2)}</span><small>${n >= 2 ? '亮著' : ''}</small></div>
+    <div class="tsl${n >= 4 ? ' on' : ''}"><span>4 件：再加 ${setTxt(d.b4)}</span><small>${n >= 4 ? '亮著' : miss.length ? '還差' + miss.join('、') : ''}</small></div>
+    ${n < 4 && !opt.noTip ? `<div class="tst">${ZONES[z].n}的精英素材放進防具打造，就會做成套裝件</div>` : ''}</div>`; }
+// 事務所的套裝櫃
+const setBox = () => (S.setBox = S.setBox || []);
+function setBoxAdd(it){ if (setOf(it) == null) return; setBox().push(it); }
+// 裝備頁：身上有的套裝條＋事務所的套裝櫃
+function setPanel(h){ const g = gearOf(h), zs = SET_D.map((d, z) => z).filter(z => setCount(h, z, g) > 0), B = setBox();
+  let o = zs.map(z => `<div class="pb ofc">${setBarHtml(z, setCount(h, z, g), { g })}</div>`).join('');
+  if (B.length) o += `<div class="pb ofc"><div class="ofr"><b class="f16">事務所的套裝</b><span class="rsp"></span><span class="f14 mu">${B.length} 件・借他穿</span></div>
+    <div class="tsbx">${B.map((it, i) => { const sl = it.slot, lv = h.lv < ZLV[it.z]; return `<button class="pb ns" data-b="gsb_${i}" style="box-shadow:inset 0 0 0 3px ${ICOL[it.c].c}">${gearImg(h, sl, it, 40)}<span><b class="f14">${esc(SET_D[it.set].n)}・${SLOT_N[sl]}</b><small class="${lv ? 'cr' : 'mu'}">${ICOL[it.c].n}${lv ? `・要 ${ZLV[it.z]} 級` : ''}</small></span></button>`; }).join('')}</div>
+    <div class="f14 mu" style="margin-top:4px">事務所做的、打到的套裝件都放這裡，前一代留下來的也是。點一件給他穿。</div></div>`;
+  return o; }
+function setBoxWear(i){ const h = H(), it = setBox()[i]; if (!it) return; if (h.lv < ZLV[it.z]) { toast(`要 ${ZLV[it.z]} 級才能穿`); return; }
+  showLoot(h, it, { title:`${SET_D[it.set].n}・${itemName(h, it)}`, head:'事務所的套裝', box:1 }); }
+// 換上之後：4 件第一次湊齊就演一次
+function setAfterEquip(h, it){ const z = setOf(it); if (z == null || setCount(h, z) < 4) return; h.setShow = h.setShow || {}; if (h.setShow[z]) return; h.setShow[z] = S.day;
+  setTimeout(() => setFullShow(h, z), 450); }
+// 他離開、換下一代：身上的套裝件收回事務所（套-7）
+function setReturn(old){ if (!old || !old.gear) return 0; let n = 0; SET_SLOTS.forEach(s => { const it = old.gear[s]; if (setOf(it) != null) { setBoxAdd(it); old.gear[s] = null; n++; } });
+  if (n && !offline) try { ev('', '套裝', `${old.name}把 ${n} 件套裝還給事務所，下一位可以接著穿`); } catch (e) {} return n; }
+if (typeof nextGen === 'function') { const _ng = nextGen; nextGen = function(i){ try { setReturn(H()); } catch (e) { console.error(e); } return _ng.apply(this, arguments); }; }
+
+// ---------- 鐵匠敲完：套裝件蓋章（草圖②）：火星變那套的顏色 → 東西浮起來、盾牌從上面蓋下去「叮」→ 套裝條滑出來一格一格亮 ----------
+function setStamp(h, it, st, cb){ const z = setOf(it); let done = false; const end = () => { if (done) return; done = true; clearTimeout(t1); B && B.removeEventListener('click', sk, true); cb(); };
+  const B = $('mBox'); if (z == null || !st || !st.isConnected) { cb(); return; }
+  const d = SET_D[z], g = gearOf(h), n = SET_SLOTS.filter(s => s === it.slot || (g[s] && g[s].set === z)).length;
+  st.style.setProperty('--fg', d.c[1]); st.style.setProperty('--ts0', d.c[0]); st.style.setProperty('--ts2', d.c[2]); st.classList.remove('fgon', 'fgbig'); void st.offsetWidth; st.classList.add('tsfg');
+  const fi = st.querySelector('.fgi'); if (fi) fi.insertAdjacentHTML('beforeend', `<span class="tsstamp">${setMark(z, 48).replace(/<b class="tsown".*<\/b>/, '')}</span><b class="tsding">叮</b>`);
+  const m = B.querySelector('.fgm'); if (m) m.insertAdjacentHTML('afterend', `<div class="tsfgb">${setBarHtml(z, n, { anim:1, noTip:1 })}<div class="f14 mu" style="text-align:center">套裝件是事務所的，借他穿（穿上就 ${n} / 4）</div></div>`);
+  const sk = e => { if (e.target.closest('#popX')) return; e.stopPropagation(); e.preventDefault(); end(); }; B.addEventListener('click', sk, true);
+  const t1 = setTimeout(end, 2300); }
+
+// ---------- 4 件湊齊的演出（草圖③）：他走到事務所門口 → 護額、衣服、手套、鞋子一件一件亮起換色 → 原地轉一圈、腳下光圈 → 名字卡落下＋泡泡；之後走路圖回到平常 ----------
+function setGrid(h, z, upto){ const G0 = kenGrid(h), G = G0.map(r => r.slice()); G.ex = (G0.ex || []).map(p => p.slice()); const [c0, c1, c2] = SET_D[z].c, OL = KEN_COL['#'];
+  const cnt = {}; for (let y = 5; y <= 8; y++) for (let x = 5; x <= 10; x++) { const c = G0[y][x]; if (c && c !== OL) cnt[c] = (cnt[c] || 0) + 1; }
+  const skin = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+  const shade = c => { const v = parseInt((c || '#808080').slice(1), 16), L = ((v >> 16) & 255) * .3 + ((v >> 8) & 255) * .59 + (v & 255) * .11; return L > 150 ? c0 : L > 80 ? c1 : c2; };
+  const P = [];
+  P.push(() => { let y0 = -1; for (let y = 2; y <= 8 && y0 < 0; y++) if (G0[y].some(c => c === skin)) y0 = y; if (y0 < 0) return; for (let x = 0; x < 16; x++) if (G[y0][x] && G[y0][x] !== OL) G[y0][x] = x % 3 ? c1 : c0;
+    if (G[y0 + 1]) for (let x = 0; x < 16; x++) if (G0[y0 + 1][x] && G0[y0 + 1][x] !== OL && G0[y0 + 1][x] !== skin && (x <= 4 || x >= 11)) G[y0 + 1][x] = c2; });
+  P.push(() => { for (let y = 10; y <= 13; y++) for (let x = 0; x < 16; x++) { const c = G0[y][x]; if (c && c !== OL && c !== skin && !(y >= 11 && (x <= 3 || x >= 12))) G[y][x] = shade(c); } });
+  P.push(() => { for (let y = 11; y <= 14; y++) for (let x = 0; x < 16; x++) { const c = G0[y][x]; if (c && c !== OL && (x <= 4 || x >= 11) && (c === skin || y >= 12)) G[y][x] = y === 14 ? c2 : c1; } });
+  P.push(() => { for (let y = 14; y <= 15; y++) for (let x = 0; x < 16; x++) { const c = G0[y][x]; if (c && c !== OL && (y === 15 || x <= 6 || x >= 9)) G[y][x] = y === 15 ? c2 : c1; } });
+  P.slice(0, upto).forEach(f => f()); return G; }
+function setDrawHero(g, G, x, yb, f, flip){ const W = kenWalk(G, f), dy = f % 2 === 0 ? 1 : 0;
+  g.save(); if (flip) { g.translate(Math.round(x) * 2 + 16, 0); g.scale(-1, 1); }
+  W.forEach((r, y) => r.forEach((c, xx) => { if (c) { g.fillStyle = c; g.fillRect(Math.round(x) + xx, yb - 17 + y, 1, 1); } }));
+  (G.ex || []).forEach(([xx, y, c]) => { if (c) { g.fillStyle = c; g.fillRect(Math.round(x) + xx, yb - 17 + y + dy, 1, 1); } }); g.restore(); }
+function setFullShow(h, z){ if (!h || h !== H()) return; if ($('mission').classList.contains('on')) { setTimeout(() => setFullShow(h, z), 900); return; }   // 別的小窗開著：等關了再演（不蓋掉別人的）
+  const d = SET_D[z], line = pick(SET_SAY).replace('{set}', d.n);
+  openPop(`<div class="tsfs" style="--s0:${d.c[0]};--s1:${d.c[1]};--s2:${d.c[2]}"><canvas width="150" height="84"></canvas><div class="tscard">${esc(d.n)}・湊齊了！</div><div class="tsbub">${esc(line)}</div></div>
+    <div class="tsfsb">${setBarHtml(z, 4, { anim:1, noTip:1 })}</div><div class="f14 mu" style="text-align:center;margin-top:6px">點畫面可以直接看完</div>`, '套裝・湊齊了', IC('寶物', 2), true, 1);
+  adj('mood', 6); adj('trust', 3); try { logLife(`穿上了一整套${d.n}`); } catch (e) {} try { ev('good', '套裝', `${h.name}湊齊了${d.n}：${setTxt([...d.b2, ...d.b4])}`); } catch (e) {} save();
+  const box = $('mBox').querySelector('.tsfs'), cv = box.querySelector('canvas'), g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+  const st = Math.max(1, Math.min(4, typeof stageOf === 'function' ? stageOf() : 1)), fk = 'office_' + st, F = typeof BFRONT !== 'undefined' && BFRONT[fk], im = typeof BFIMG !== 'undefined' && BFIMG[fk];
+  const PT = Array.from({ length:14 }, (_, i) => ({ x:58 + (i * 37) % 36, y:72 - (i * 13) % 10, v:.012 + (i % 4) * .004, p:i * 70 })), t0 = performance.now(), Tw = 1500, Tl = 2000, Tp = 520, Ts = Tl + Tp * 4, Te = Ts + 1300;
+  let skip = 0, raf = 0, said = 0;
+  const frame = now => { if (!cv.isConnected) { cancelAnimationFrame(raf); return; } const t = skip ? Te + 2000 : now - t0;
+    g.clearRect(0, 0, 150, 84); g.fillStyle = '#bfe3f2'; g.fillRect(0, 0, 150, 60); g.fillStyle = '#7bc061'; g.fillRect(0, 60, 150, 24); g.fillStyle = '#5c9a4a'; g.fillRect(0, 60, 150, 2); g.fillStyle = '#c9a26c'; g.fillRect(0, 66, 150, 8);
+    if (F && im && im.complete && im.naturalWidth) { const hh = 56, w = F[0] * hh / F[1]; g.drawImage(im, Math.round(100 - w / 2), 66 - hh, Math.round(w), hh); }
+    const hx = t < Tw ? -16 + (66 + 16) * (t / Tw) : 66, walking = t < Tw, f = walking ? Math.floor(t / 130) % 4 : 0;
+    const upto = t < Tl ? 0 : Math.min(4, Math.floor((t - Tl) / Tp) + 1), spin = t >= Ts && t < Te, flip = spin ? Math.floor((t - Ts) / 160) % 2 === 1 : false;
+    if (t >= Ts) { const k = Math.min(1, (t - Ts) / 400); g.strokeStyle = d.c[1]; g.lineWidth = 1; g.beginPath(); g.ellipse(hx + 8, 74, 4 + 10 * k, 1.5 + 2.5 * k, 0, 0, Math.PI * 2); g.stroke(); g.strokeStyle = d.c[0]; g.beginPath(); g.ellipse(hx + 8, 74, 2 + 7 * k, 1 + 1.5 * k, 0, 0, Math.PI * 2); g.stroke();
+      PT.forEach(p => { const a = ((t - Ts - p.p) * p.v) % 40; if (t - Ts < p.p) return; g.fillStyle = p.x % 2 ? d.c[0] : d.c[1]; g.fillRect(Math.round(p.x - 2), Math.round(p.y - a), d.fx === 'snow' || d.fx === 'bubble' ? 2 : 1, d.fx === 'straw' || d.fx === 'silk' ? 3 : 2); }); }
+    setDrawHero(g, setGrid(h, z, upto), hx, 75, f, walking ? false : flip);
+    if (upto > 0 && upto <= 4 && t < Ts) { const k = (t - Tl) % Tp; if (k < 180) { const ys = [[60, 66], [64, 72], [66, 74], [71, 76]][upto - 1]; g.fillStyle = 'rgba(255,255,255,' + (.7 - k / 260) + ')'; g.fillRect(hx - 1, ys[0] - 4, 18, ys[1] - ys[0]); } }
+    if (t >= Te) { box.classList.add('tsend'); if (!said) { said = 1; try { say(line); } catch (e) {} } }
+    if (t < Te + 2000) raf = requestAnimationFrame(frame); };
+  box.onclick = () => { skip = 1; box.classList.add('tsskip'); };
+  raf = requestAnimationFrame(frame); }
+
+// ---------- 拍賣會偶爾一件套裝件（套-2） ----------
+function setLot(h){ const z = Math.max(0, Math.min(6, typeof topZ === 'function' ? topZ() : 0)), sl = pick(SET_SLOTS), it = mkItem(h, sl, z, chance(.3) ? 4 : 3); it.set = z;
+  return { k:'set', it, n:`${SET_D[z].n}・${SLOT_N[sl]}`, d:`${ICOL[it.c].n}的套裝件（${ZONES[z].n}），標到放進事務所的套裝櫃`, base:ri(25, 45) * 100 }; }

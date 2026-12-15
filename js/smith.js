@@ -37,7 +37,8 @@ function smithMake(h){ const z = SM.z, R = rcpOf(SM.sl, z), add = SM.add && have
   if (R.list.some(x => !isBody(x.k) && haveOf(x.k) < x.n) || S.gold < R.gold + bg) return;
   if (bg) { B.forEach(x => { shelf()[x.k] = (shelf()[x.k] || 0) + x.n; }); S.gold -= bg; finAdd('smith', -bg); }
   R.list.forEach(x => { if (x.k[0] === 'p' || x.k[0] === 'l') shelf()[x.k] -= x.n; else matTake(x.k, x.n); }); if (add) matTake(add, 1);
-  { const hp = typeof heroPart === 'function' ? heroPart(R.gold) : 0; S.gold -= R.gold - hp; finAdd('smith', -(R.gold - hp)); }   /* v21.21（錢-2 ①）：你叫他換，他出三成 */ const c = wpick(rarOf(SM.sl, z, add)), it = mkItem(h, SM.sl, z, c); SM.add = null;
+  const setZ = typeof setMakeZ === 'function' ? setMakeZ(SM.sl, z, add) : null;   // v22.04（套-2、套-5）：防具放同一區的精英素材＝套裝件，事務所全付
+  { const hp = typeof heroPart === 'function' && setZ == null ? heroPart(R.gold) : 0; S.gold -= R.gold - hp; finAdd('smith', -(R.gold - hp)); }   /* v21.21（錢-2 ①）：你叫他換，他出三成 */ const c = wpick(rarOf(SM.sl, z, add)), it = mkItem(h, SM.sl, z, c); if (setZ != null) it.set = setZ; SM.add = null;
   forgeAnim(h, it, c, z); renderAll(); }
 // ---------- v21.11 打造敲三下（製-3b，開發者 12/9，草圖 L「可以」）：先骰好等級 c，再排三下：成功 +1、沒成功 0、大成功 +2；普通起跳，傳說要 1 下大成功、神話 2 下；點一下跳過 ----------
 function forgeHits(c){ const big = Math.max(0, c - 3), one = c - big * 2, L = [...Array(big).fill(2), ...Array(one).fill(1), ...Array(3 - big - one).fill(0)];
@@ -72,7 +73,8 @@ function forgeAnim(h, it, c, z){ const hits = forgeHits(c), C = ICOL.map(q => q.
   const finish = f => { if (over && !f) return; over = true; T.forEach(clearTimeout); clearInterval(wt); $('mBox').removeEventListener('click', toEnd, true);
     if (!f && !st.isConnected) { setTimeout(later, 800); return; }
     if (c >= 3) say(['', '', '', '紫色！這把很不錯', '金色的！老葛手都在抖', '紅色的……老葛說他這輩子第一次敲出來'][c]);
-    showLoot(h, it, { title:`${ICOL[c].n}・${itemName(h, it)}${h.lv < ZLV[z] ? `（要 ${ZLV[z]} 級才能穿）` : ''}`, head:'打造好了' }); };
+    const show = () => showLoot(h, it, { title:`${ICOL[c].n}・${it.set != null && typeof SET_D !== 'undefined' ? SET_D[it.set].n + '・' : ''}${itemName(h, it)}${h.lv < ZLV[z] ? `（要 ${ZLV[z]} 級才能穿）` : ''}`, head:'打造好了' });
+    if (it.set != null && typeof setStamp === 'function') setStamp(h, it, st, show); else show(); };   // v22.04：套裝件多蓋一個章、套裝條滑出來
   const toEnd = e => { if (!e.target.closest('#popX')) return; e.stopPropagation(); e.preventDefault(); finish(); };   // 按 x＝直接看結果（東西要選換上或不換，不能半路關掉）
   $('mBox').addEventListener('click', toEnd, true);
   const wt = setInterval(() => { if (!over && !st.isConnected) finish(); }, 500);   // 等你按的時候被別的小窗蓋掉
@@ -122,6 +124,7 @@ function smithMakePop(){ const h = H(), z = SM.z, R = rcpOf(SM.sl, z), adds = sm
   smPop(`<div class="smm">${R.list.map(x => smMat(x.k, x.n)).join('')}</div>
     <button class="sml" data-sm="ao"><b>加成素材</b><span>${SM.add ? esc(matName(SM.add)) : adds.length ? '沒放（可以不放）' : '倉庫沒有（可以不放）'} ${SM.ao ? '・收起' : '›'}</span></button>
     ${SM.ao ? `<div class="smx">${adds.length ? adds.map(k => `<button class="${SM.add === k ? 'on' : ''}" data-sm="add:${k}">${matImgTag(k, 28)}${matName(k)}</button>`).join('') + `<button class="${SM.add ? '' : 'on'}" data-sm="add:">不放</button>` : '<small>打精英怪、魔王，或怪物偶爾掉的少見素材，放了更容易做出好的</small>'}</div>` : ''}
+    ${typeof setMakeZ === 'function' && isSetSl(SM.sl) ? (setMakeZ(SM.sl, z, SM.add) != null ? `<div class="tsmk">${setMark(z, 28).replace(/<b class="tsown".*<\/b>/, '')}<span>會做成<b>${SET_D[z].n}</b>的套裝件（事務所的，借他穿；工錢事務所全付）</span></div>` : `<div class="tsmk off"><span>加成放「${ZONES[z].n}的精英素材」，就會做成${SET_D[z].n}</span></div>`) : ''}
     <button class="sml" data-sm="od"><b>會做出什麼</b><span>${SM.od ? '收起' : `${L.slice(0, 2).map(([v, i]) => `${ICOL[i].n} ${Math.round(v * 100)}%`).join('、')}… ›`}</span></button>
     ${SM.od ? `<div class="smx">${L.map(([v, i]) => `<span><i style="background:${ICOL[i].c}"></i>${ICOL[i].n} ${pc(v)}</span>`).join('')}</div>` : ''}
     ${h.lv < ZLV[z] ? `<div class="smno">要 ${ZLV[z]} 級才能穿，他現在 ${h.lv} 級</div>` : ''}
@@ -163,10 +166,11 @@ function procBtn(c){ const [a, t, k] = c.split('_'); if (a === 'pick') { procPic
   renderAll(); }
 // ---------- 精英怪、魔王直接掉一件那區、顏色比較好的（鐵匠討論 4） ----------
 function dropGear(h, z, boss, src, slot){ const c = wpick(boss === 2 ? [0, 0, 0, .65, .35] : boss ? [0, 0, .5, .4, .1] : [0, .5, .35, .13, .02]),   /* v20.60：boss＝2 保底紫色（流星之夜） */ sls = CRAFT_SLOTS.filter(s => s !== 'sub' || subOf(h)), it = mkItem(h, slot || pick(sls), clamp(z, 0, 6), c);   // v20.59：slot＝指定哪一格（隱藏事件的禮物用）
-  if (offline) { S.gearBox = (S.gearBox || []).concat([it]); return; } ev('good', '掉寶', slot ? `${src}：拿到一件${ICOL[c].n}的${itemName(h, it)}` : `打倒${src || (boss ? '魔王' : '精英怪')}，掉了一件${ICOL[c].n}的${itemName(h, it)}`); setTimeout(() => showLoot(h, it, { title:`${ICOL[c].n}・${itemName(h, it)}`, head:'掉了一件裝備' }), 600); }
+  if (!boss && !slot && typeof isSetSl === 'function' && isSetSl(it.slot) && chance(.3)) it.set = clamp(z, 0, 6);   // v22.04（套-2）：精英怪掉的防具三成是套裝件
+  if (offline) { S.gearBox = (S.gearBox || []).concat([it]); return; } ev('good', '掉寶', slot ? `${src}：拿到一件${ICOL[c].n}的${itemName(h, it)}` : `打倒${src || (boss ? '魔王' : '精英怪')}，掉了一件${ICOL[c].n}的${it.set != null ? SET_D[it.set].n + '・' : ''}${itemName(h, it)}`); setTimeout(() => showLoot(h, it, { title:`${ICOL[c].n}・${it.set != null ? SET_D[it.set].n + '・' : ''}${itemName(h, it)}`, head:'掉了一件裝備' }), 600); }
 // ---------- 勇者月底自己做（製-5）：自己的錢、倉庫和材料架的東西；不放加成；挑身上最差那格；動態寫一句 ----------
 function heroCraft(h){ if (offline && !S) return; const sm = typeof npc === 'function' ? npc('chen') : null; if (sm && !sm.alive) return; const g = gearOf(h);
-  let best = null; for (let z = Math.min(6, topZ()); z >= 0 && !best; z--) { if (h.lv < ZLV[z]) continue; CRAFT_SLOTS.filter(s => s !== 'sub' || subOf(h)).forEach(sl => { const cur = g[sl]; if (best || (cur && cur.z >= z)) return; const R = rcpOf(sl, z); if (R.list.every(x => haveOf(x.k) >= x.n) && h.wallet >= R.gold * 1.5) best = [sl, z, R]; }); }
+  let best = null; for (let z = Math.min(6, topZ()); z >= 0 && !best; z--) { if (h.lv < ZLV[z]) continue; CRAFT_SLOTS.filter(s => s !== 'sub' || subOf(h)).forEach(sl => { const cur = g[sl]; if (best || (cur && cur.z >= z) || (cur && cur.set != null)) return;   /* v22.04：套裝件是事務所借的，他自己不會換掉 */ const R = rcpOf(sl, z); if (R.list.every(x => haveOf(x.k) >= x.n) && h.wallet >= R.gold * 1.5) best = [sl, z, R]; }); }
   if (!best) return; const [sl, z, R] = best; R.list.forEach(x => { if (x.k[0] === 'p' || x.k[0] === 'l') shelf()[x.k] -= x.n; else matTake(x.k, x.n); }); h.wallet -= R.gold;
   const c = wpick(RAR.none), it = mkItem(h, sl, z, c); equipItem(h, it, sl === 'acc' ? slotFor(h, it) : sl);
   ev('good', '打造', `${h.name}在鐵匠鋪做了一件（${ICOL[c].n}）的${itemName(h, it)}`); }
