@@ -828,7 +828,7 @@ const MB = {
   care:{ g:2, n:'照顧', ic:'生病', tabs:[['hero', 'care', '照顧']] },   // v21.09：原本藏在「裝備 › 照顧用品」；藥水搬去倉庫
   ppl:{ g:2, n:'人際', ic:'人際', tabs:[['hero', 'ppl', '身邊的人'], ['hero', 'ledger', '人情帳']] },   // v21.09：全部名冊從「身邊的人」最下面進去
   mem:{ g:2, n:'回憶', ic:'生平', tabs:[['hero', 'album', '相簿'], ['hero', 'promise', '約定本'], ['hero', 'mem', '回憶']] },
-  q:{ g:0, n:'委託', ic:'任務', tabs:[['quest', 'q', '可接的'], ['quest', 'run', '進行中'], ['quest', 'done', '已完成']] },   // v21.09：結案紀錄併進已完成
+  q:{ g:0, n:'委託', ic:'任務', tabs:[['quest', 'q', '可接的'], ['quest', 'done', '已完成']] },   // v22.14（開發者 12/15「委託不用顯示進行中，排程裡面就有顯示了，委託主要是看有什麼任務」）   // v21.09：結案紀錄併進已完成
   sch:{ g:0, n:'排程', ic:'排程', tabs:[['quest', 'sch', '排程']] },   // v21.10：方針併進排程頁
   biz:{ g:0, n:'業務', ic:'說話', tabs:[['quest', 'biz', '業務']] },   // v21.85：「交際」跟「人際」太像，改叫業務（開發者 12/13）；地下門路併進「地下勢力」的小卡
   book:{ g:0, n:'案件簿', ic:'說明書', tabs:[['quest', 'book', '線索板'], ['quest', 'hid', '傳聞']] },
@@ -915,7 +915,7 @@ $('cap').onclick = () => { if (sheetT === 'hero') closeSheet(); else openSheet('
 function sheetFix(t, sb){ if (!sb) return sb;
   if (t === 'office' && !['comp', 'news'].includes(sb) && !SUBS.office.some(x => x[0] === sb)) return { main:'money', wall:'gens', art:'fac9' }[sb] || 'fac9';
   if (t === 'quest' && ['ag', 'offer', 'due', 'take'].includes(sb)) return 'q';
-  if (t === 'quest' && ['queue', 'pol'].includes(sb)) return 'sch';
+  if (t === 'quest' && ['queue', 'pol', 'run'].includes(sb)) return 'sch';   // v22.14：進行中拿掉，看排程
   if (t === 'quest' && sb === 'ug') return 'biz';
   return sb; }
 function openSheet(t, sb){ sb = sheetFix(t, sb); { const mk = sb && mbFind(t, sb); if (mk && !featOn(mk)) { toast('這個還沒開放：事務所升級或玩久一點就會開'); return; } }   // v20.45：點建築也擋住還沒開的功能
