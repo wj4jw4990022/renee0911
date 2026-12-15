@@ -2244,7 +2244,7 @@ function drawVilGuests(now){
     lzGuest(now); lzShow(now); try { meetDraw(now); } catch (e) {} meFollow(now); patrolDraw(now); chaseDraw(now);
   } catch (e) { if (!scnErr++) console.error(e); }
 }
-const guestIds = () => { const hr = hourOf(), a = EPC ? [EPC.npc] : []; if (S.welcome && S.welcome.day === dk() && hr < 20) a.push(S.welcome.id); if (S.thank && S.thank.day === dk() && hr >= 18.5 && hr < 22) a.push(S.thank.id); { const z = lzOn(H()); if (z && (z.k === 'chat' || z.k === 'date') && z.id) a.push(z.id); } { const m = H().mission; if (m && m.ag === 'smith' && H().act === 'mission' && mPhase(H()) === 'slot') a.push('chen'); } if (CH && CH.vic) a.push(CH.vic); return a; };
+const guestIds = () => { const hr = hourOf(), a = EPC ? [EPC.npc] : []; { const k = H().sitKids, F = typeof TF_SIT !== 'undefined' && TF_SIT; if (k && k.id) a.push(k.id); if (F && F.id) a.push(F.id); }   /* v22.01：顧小孩那段，家長出門去了（交接、來接由 tufa.js 另外畫） */ if (S.welcome && S.welcome.day === dk() && hr < 20) a.push(S.welcome.id); if (S.thank && S.thank.day === dk() && hr >= 18.5 && hr < 22) a.push(S.thank.id); { const z = lzOn(H()); if (z && (z.k === 'chat' || z.k === 'date') && z.id) a.push(z.id); } { const m = H().mission; if (m && m.ag === 'smith' && H().act === 'mission' && mPhase(H()) === 'slot') a.push('chen'); } if (CH && CH.vic) a.push(CH.vic); return a; };
 
 // 武鬥大會打完才公布（內容和原本的 runTour 後半段一樣）
 function tourApply(pl){
@@ -2736,6 +2736,7 @@ function pipCtx(h){
   if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return null;
   const hr = hourOf(), m = h.mission;
   if (h.act === 'camp') return null;   // v21.05：野外紮營照草圖在那一層看（不換成整頁小場景）
+  if (typeof guardOn === 'function' && guardOn(h)) return null;   // v22.01：守夜那晚他站在據點門口（tufa.js 畫），不開屋內小窗
   if (typeof postIn === 'function' && postIn(h)) return { k:'post', sig:(isAsleep() || postSleep(h) ? 's' : 'a') + (h.mood >= 70 ? 2 : h.mood < 35 ? 0 : 1) };   // v20.37：據點屋裡（醒著／睡覺）   // v19.18
   if (h.act === 'mission' && m) {
     if (m.ag === 'spy') return { k:'spy' };

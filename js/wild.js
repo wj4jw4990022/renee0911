@@ -151,7 +151,7 @@ function gateAsk(h){ try { if (offline || S.q || S.gateCh != null || h.bedDays >
 QH.gateAsk = function(i, d){ const h = H(), z = d.z; if (!gateOn(z)) return;
   if (i !== 0) { if (i === 1) say(pickS(['好……那我再練一陣子', '嗯，聽你的，再準備一下'])); return; }
   S.gateCh = z; S.gateYes = 1; adj('mood', 4);
-  if (h.act === 'hunt') gateGo(z); else if (['idle', 'rest', 'home'].includes(h.act) && hourOf() < 14 && !(h.bedDays > 0)) { say(pickS(['好，我這就去！', '等我的好消息'])); startHunt(z); } else say('好！下次出門我就去'); };
+  if (h.act === 'hunt') gateGo(z); else if (typeof sitOn === 'function' && sitOn(h)) say('今天下午答應要顧小孩，改天再去'); else if (['idle', 'rest', 'home'].includes(h.act) && hourOf() < 14 && !(h.bedDays > 0)) { say(pickS(['好，我這就去！', '等我的好消息'])); startHunt(z); } else say('好！下次出門我就去'); };
 // 舊存檔、新遊戲：照守門制重算（開發者 12/9 任-1b 乙）——只有草原開著；草原第 4 層已經打夠的，出口直接出現守門；正在別區的勇者回事務所；別區的委託拿掉
 function gateMig(){ if (!S || S.gateV) return; S.gateV = 1; S.gateWon = {}; S.gateUp = {}; S.gateCh = null;
   if (cellOpen(0) >= 3 && cellKills(0, 3) >= cellNeed(0, 3)) S.gateUp[0] = 1;

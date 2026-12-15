@@ -52,9 +52,8 @@ const TEV = [
   { k:'nightRaid', at:[23.2, 23.9], cond:h => h.lv >= 5 && !busyAway(h) && !S.q && S.day >= (S.raidCd || 0) && !S.rv && S.day - (S.rvEnd ?? -99) >= 6 && !(S.bossDone && S.rvNext != null && S.rvNext > S.day && S.rvNext - S.day < 6),   // v22.01：魔王攻村前後 6 個月內不出
     fire:h => { ev('bad', '魔物闖村', '半夜，一群魔物闖進了村子'); ask('raid', pick(['半夜魔物闖進村子了！我要去幫忙守村！', '外面有好多魔物！我去幫忙！', '魔物在撞村子的柵欄……我要出去嗎？', '村子被襲擊了，我不能坐著不管！']), ['去吧，小心點', '躲起來，別逞強'], {}, 1); S.raidCd = S.day + 40; } },
   // v22.01 突發事件重排（開發者 12/15）：少年勇者碰不到酒館之夜，改成村裡大人拜託他顧小孩一下午（名聲 +、那位村民交情 +）
-  { k:'babysit', at:[13, 15.5], cond:h => youth(h) && !busyAway(h) && ['idle', 'rest', 'home'].includes(h.act) && S.npcs.some(n => n.alive && !n.gone && n.role === 'villager'),
-    fire:h => { const n = pick(S.npcs.filter(n => n.alive && !n.gone && n.role === 'villager')); affAdd(n.id, 8); addFame(2); adj('mood', 4); adj('sta', -5);
-      ev('good', '顧小孩', `${n.title}${n.name}臨時要出門，拜託${h.name}幫忙顧小孩一下午，村裡的人都誇他懂事`); say(pickS(['小孩子的體力怎麼這麼好……', '陪他們玩了一下午，比打怪還累', '他們說長大也要當勇者耶'])); } },
+  { k:'babysit', at:[13, 15.5], cond:h => youth(h) && !busyAway(h) && ['idle', 'rest', 'home'].includes(h.act) && heroMapRaw(h) === 'vil' && !(S.lz && S.lz.day === dk()) && !(h.date && h.date.day === dk()) && S.npcs.some(n => n.alive && !n.gone && n.role === 'villager'),
+    fire:h => { const n = pick(S.npcs.filter(n => n.alive && !n.gone && n.role === 'villager')); h.sitKids = { wk:dk(), id:n.id }; } },   // v22.01 演出（開發者 12/15 選甲）：家長帶小孩來、陪玩一下午、傍晚來接，都在 js/tufa.js；訊息和好處等家長來接才給（tfSitDone）
 ];
 function planTimed(){
   S.tev = null; if (offline || !chance(.4)) return;

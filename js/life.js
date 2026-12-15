@@ -202,7 +202,7 @@ function doCmd(k){
   const lw = (kk, x = {}) => { h.lzWant = { day:dk(), k:kk, ...x }; if (S.lz && S.lz.day === dk() && !S.lz.done) { Object.assign(S.lz, { k:kk, id:x.id || null, nm:x.nm || '', vs:null, bye:null, paid:0 }); if (kk === 'sleep') S.lz.done = 1; } };
   switch (k) {
     case 'retreat': goHome(); setAct('rest'); say('好，我先回去'); break;
-    case 'zone': { const z = bestSafeZone(), nz = z !== h.zone ? z : Math.max(0, h.zone - 1); startHunt(nz); say(`那我去${ZONES[nz].n}`); break; }
+    case 'zone': { if (typeof sitOn === 'function' && sitOn(h)) { say('今天下午答應要顧小孩，改天再去'); break; } const z = bestSafeZone(), nz = z !== h.zone ? z : Math.max(0, h.zone - 1); startHunt(nz); say(`那我去${ZONES[nz].n}`); break; }
     case 'breath': adj('sta', 8); h.target = null; say('呼……喘口氣'); break;
     case 'gday': S.gatherDay = dk() + (hourOf() >= 7 ? 1 : 0); say(pickS(['好，明天不打怪，專心採東西', '採集日嗎？我會多帶幾個袋子'])); break;   // v19.5（E1-1b）
     case 'l:tavern': if (lzCost(h, { k:'drink' }) > (h.wallet || 0)) { say('我也想……可是錢包空空的'); break; } lw('drink'); say(youth(h) ? '好，去酒館喝果汁' : '好，去喝一杯'); break;   // v21.50 少年
@@ -210,7 +210,7 @@ function doCmd(k){
     case 'l:sleep': lw('sleep'); say('嗯，早點睡'); break;
     case 'l:train': lw('train'); say('去鬥技場練一下'); break;
     case 'd:rest': setAct('rest'); say('好，回家休息'); break;
-    case 'd:train': if (h.sta < 30) { say('我現在練不動……'); break; } setAct('train'); say('去練劍！'); break;
+    case 'd:train': if (typeof sitOn === 'function' && sitOn(h)) { say('今天下午答應要顧小孩，改天再去'); break; } if (h.sta < 30) { say('我現在練不動……'); break; } setAct('train'); say('去練劍！'); break;
   }
   renderAll();
 }
