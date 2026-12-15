@@ -7,8 +7,8 @@
 //       試算（12/15，每種 150 場）：跟原本「下一區」的成功率差不多——下一區戰力比 0.45 約一半、0.55 以上幾乎都贏但會掉不少血、0.3 以下打不贏
 //     村長交情好：村民拿火把站在後面幫忙，怪打他少一成（取代原本成功率 +1 成）
 //   ③打贏：村民提燈出來圍著他；原本的獎勵（名聲 +15、心情 +12、全村交情 +8……）＋每隻怪照野外給經驗和素材（素材跟野外一樣四次掉一次，帶頭的一定掉 2 個）
-//   ④打輸（到撤退線或血見底，不會死）：他倒下，村民跑來抬去診所（輕傷、重傷照剩多少血；只是退下來沒受傷就不送診所）；剩下的怪走掉；村口柵欄壞 3 週（開發者 12/15「寫週」）
-//   ⑤不去（躲起來）：結果照原本（可能有村民遇害、村子被破壞）；畫面上怪從右邊進來撞翻他在的那棟房子旁邊的攤子，他在窗戶後面看；攤子壞到下週
+//   ④打輸（到撤退線或血見底，不會死）：他倒下，村民跑來抬去診所（輕傷、重傷照剩多少血；只是退下來沒受傷就不送診所）；剩下的怪走掉；村口柵欄壞掉，壞多久看有沒有錢修（見下面 RD_FIX，開發者 12/15）
+//   ⑤不去（躲起來）：結果照原本（可能有村民遇害、村子被破壞）；畫面上怪從右邊進來撞翻他在的那棟房子旁邊的攤子，他在窗戶後面看；攤子壞到有錢修（同上）
 //   規則：你不在（離線補算）、他不在村裡時照同一套算完，不演；演的時候遊戲時間停住，問你問題、開選單時演出也停；畫面上的秒數不存檔。
 //   一開打就先把整場算好存在 S.raidLive（每打倒一隻就先給那隻的經驗、素材）；重新整理、切出去很久回來，就把還沒給的一次給完。
 'use strict';
@@ -51,11 +51,11 @@ function rdApply(h){ const L = S.raidLive; if (!L) return; S.raidLive = null; S.
 // ---------- 結果（跟原本一樣，打贏另外加經驗和素材） ----------
 function rdWin(h, kills, mats){ addFame(15); adj('mood', 12); remember('raid'); wishHook('hero'); if (dw(h, 'idealism')) adj('mood', 10); S.npcs.forEach(n => { if (n.role !== 'rival') affAdd(n.id, 8); });
   ev('good', '守住了', `${h.name}在村口擋下三波魔物，村民們都來道謝（打倒 ${kills} 隻${mats ? `、撿到素材 ${mats} 個` : ''}）`); logLife('擊退闖進村子的魔物'); }
-function rdLose(h, inj){ S.raidMark = { k:'fence', until:dk() + 3 }; h.act = 'idle';
+function rdLose(h, inj){ S.raidMark = { k:'fence', at:dk(), until:dk() + RD_FIX.fence.w[2] }; S.raidFix = offline ? null : { k:'fence', at:dk() }; h.act = 'idle';
   if (inj) injure(inj, '守村時被魔物打傷'); else { ev('warn', '守村', `${h.name}在村口撐不住退了下來，魔物在村子裡亂撞一陣才走`); adj('mood', -6); } }
 function rdNoGo(h, x){ const al = S.npcs.filter(n => n.alive && n.role !== 'rival' && n.role !== 'elder');
   if (al.length && funeralOk() && chance(.35)) npcDies(pick(al), '在魔物闖村時遇害'); else ev('warn', '損失', '村子被魔物破壞了不少地方');
-  if (h.trait === 'loyal') adj('trust', -10); adj('stress', 8); S.raidMark = { k:'stall', until:dk() + 1, x }; }
+  if (h.trait === 'loyal') adj('trust', -10); adj('stress', 8); S.raidMark = { k:'stall', at:dk(), until:dk() + RD_FIX.stall.w[2], x }; S.raidFix = offline ? null : { k:'stall', at:dk() }; }
 
 // ---------- 你回答之後 ----------
 const rdFrom = () => V.inside && VD[V.inside] != null ? { x:VD[V.inside], door:1, b:V.inside } : { x:V.x, door:0, b:null };   // 他現在在哪：屋裡就從那棟的門口出來
@@ -75,7 +75,18 @@ function rdNew(o){ return Object.assign({ c:0, t:0, fx:[], zs:rdZs() }, o); }
   return f0.apply(this, arguments); }; } }
 // 重新整理、切出去很久：還沒給的一次給完；躲起來那段被打斷：他照樣看得到
 function rdPend(){ if (!S || VRAID) return; if (S.raidA && !S.raidLive) { S.raidA = 0; const h = H(); if (h && !heroHidden(h)) h.alpha = 1; } if (S.raidLive) rdApply(H()); }
-setInterval(() => { try { rdPend(); } catch (e) { console.error(e); } }, 1000);
+// 壞了誰出錢修（開發者 12/15「壞多久是依照村子有沒有錢維修來算」→ 選甲「村長來事務所請你出錢」）：村子沒有自己的錢，
+//   隔天白天村長走進事務所請你出修理費（跟村長來請捐款同一套）；全出：柵欄 3 週、攤子下週修好；出一半：6 週、3 週；不出：村民慢慢湊，12 週才修好
+const RD_FIX = { fence:{ g:400, n:'村口的柵欄', w:[3, 6, 12] }, stall:{ g:150, n:'被撞翻的攤子', w:[1, 3, 12] } };
+function rdFixAsk(){ if (!S) return; const F = S.raidFix; if (!F || offline || VRAID) return; const M = S.raidMark, my = npc('mayor');
+  if (!M || M.k !== F.k || M.at !== F.at || dk() >= M.until || dk() > F.at + 2 || !my || !my.alive || my.gone) { S.raidFix = null; return; }   // 過太久、村長不在：就照村民慢慢湊
+  const hr = hourOf(); if (hr < 9 || hr >= 18 || S.q || (S.qq || []).some(q => q.key === 'donate')) return;
+  const R = RD_FIX[F.k]; S.raidFix = null;
+  ask('donate', `（村長${my.name}慢慢走進事務所：「${dk() > F.at ? '前幾天' : '昨晚'}魔物把${R.n}弄壞了……村裡沒錢修。事務所……能不能出個 ${fmt(R.g)} 金啊……不然只能等大家慢慢湊了……」）`, [`出 ${fmt(R.g)} 金`, `出一半（${fmt(Math.round(R.g / 2))} 金）`, '婉拒'], { id:my.id, g:R.g, fix:F.k, at:F.at }, 2); }
+{ const d0 = QH.donate; QH.donate = function(i, d){ const g0 = S.gold, r = d0.apply(this, arguments); try { if (d && d.fix) { const M = S.raidMark, R = RD_FIX[d.fix], paid = g0 - S.gold;
+    const w = paid >= d.g ? R.w[0] : paid > 0 ? R.w[1] : R.w[2]; if (M && M.k === d.fix && M.at === d.at) M.until = Math.min(M.until, (d.at ?? dk()) + w);
+    if (paid > 0) ev('good', '修繕', `${R.n}用事務所捐的錢修，${w === 1 ? '下週' : `${w} 週內`}就會修好`); else ev('warn', '修繕', `村民說只能慢慢湊錢修${R.n}，大概要 ${w} 週`); } } catch (e) { console.error(e); } return r; }; }
+setInterval(() => { try { rdPend(); rdFixAsk(); } catch (e) { console.error(e); } }, 1000);
 
 // ---------- 演出：照算好的結果排每一次交手 ----------
 function rdScript(k){ const P = S.raidLive && S.raidLive.P; if (!P || !P.res[k]) return null; const r = P.res[k], W = P.W[k], h = H(), s = hStats(h), q = [];
