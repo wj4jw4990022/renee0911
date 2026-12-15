@@ -31,7 +31,11 @@ function migrate(o){
       Object.keys(o.cellK || {}).forEach(k => { o.cellK[k] = o.cellK[k] * 4; }); } catch (e) { console.error(e); } }
   if (!o.wk2) { o.wk2 = 1;   // v21.47：村民生病、施工、徵人從「第幾個月」換成「第幾週」
     try { (o.npcs || []).forEach(n => { if (n.sick) n.sick = n.sick * 4; }); if (o.build && o.build.until != null) o.build.until = o.build.until * 4; if (o.hireAt) o.hireAt = o.hireAt * 4; if (o.hireUntil) o.hireUntil = o.hireUntil * 4; } catch (e) { console.error(e); } }
-  o.v = o.v === 3 ? 3 : 2; o.fame = o.fame || 0; if (o.rep == null) o.rep = 60; o.agDone = o.agDone || 0; o.queue = o.queue || []; o.agTasks = o.agTasks || []; if (o.agDay == null) o.agDay = -99; o.loan = o.loan || 0; o.debtDays = 0; o.office = Object.assign({ clinic:0, gym:0, lounge:0, intel:0, cellar:0 }, o.office || {});
+  o.v = o.v === 3 ? 3 : 2; o.fame = o.fame || 0; if (o.rep == null) o.rep = 60; o.agDone = o.agDone || 0; o.queue = o.queue || []; o.agTasks = o.agTasks || []; if (o.agDay == null) o.agDay = -99; o.loan = o.loan || 0; o.debtDays = 0; o.office = Object.assign({ gym:0, lounge:0, intel:0 }, o.office || {});
+  if (!o.of5) { o.of5 = 1; const f = o.office;   // v22.16（開發者 12/15 事務所建築討論）：醫務室拿掉改成捐錢給診所（同一級）；廚房、酒窖、休息室併進交誼廳（取高的）
+    if (o.build && ['clinic', 'kitchen', 'cellar', 'rest'].includes(o.build.k)) { f[o.build.k] = o.build.to; o.build = null; }   // 施工到一半的直接算蓋好
+    o.clinicLv = Math.max(o.clinicLv || 0, f.clinic || 0); f.lounge = Math.max(f.lounge || 0, f.kitchen || 0, f.cellar || 0, f.rest || 0);
+    ['clinic', 'kitchen', 'cellar', 'rest'].forEach(k => delete f[k]); }
   o.rivals = o.rivals || RIVAL_AG.map(n => ({ n, fame:0 })); if (!o.npcs) o.npcs = makeNpcs(); nmMigrate(o);
   o.npcs.forEach(x => { if (!x.hex) x.hex = rollHex(); });
   o.npcs.forEach(x => { if (x.age == null) x.age = AGE0[x.id] ?? (x.role === 'villager' ? ri(19, 28) : 30); if (x.pw == null) x.pw = PW0[x.id] ?? ((NPC_POOL.find(p => p[1] === x.name) || [])[3] || .1); });

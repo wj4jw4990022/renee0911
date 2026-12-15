@@ -199,7 +199,7 @@ function scStory(d, h){ const L = SCNEWS[d.k] || SCNEWS.drunk, s = L[d.si || 0] 
 // 你打聽到的：基本一條；情報站 2 級以上、跟記者交情好各多一條（情報站 4 級看得出是不是被抹黑）
 function scClues(d, h){ const { s, v } = scStory(d, h), L = (d.fake ? s.cF : s.cR).map(t => scFill(t, v)), it = (S.office && S.office.intel) || 0, rp = npc('reporter');
   const n = 1 + (it >= 2 ? 1 : 0) + (rp && rp.alive && rp.aff >= 50 ? 1 : 0), out = L.slice(0, n);
-  if (it >= 4) out.push(d.fake ? '情報站判斷：這篇報導是有人故意放的' : '情報站判斷：報上寫的大致是真的');
+  if (it >= 3) out.push(d.fake ? '情報站判斷：這篇報導是有人故意放的' : '情報站判斷：報上寫的大致是真的');
   return out; }
 // 報紙那張卡（劇場一開場、大事件頁都用這個）
 function scNewsHTML(d, h){ const { s, v, head, body } = scStory(d, h), rp = npc('reporter'), by = d.fake ? '消息來源：匿名投稿' : `記者：${rp && rp.alive ? rp.name : '本報記者'}`;

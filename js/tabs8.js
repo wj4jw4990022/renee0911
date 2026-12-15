@@ -37,7 +37,7 @@ function rvView(sm){ const ks = BIZ_K.filter(k => BIZ[k].rv && !bzLock(k)), bb =
     return o; }
   o += t8Sec('每個地方的對手') + ks.map(k => { const B = BIZ[k], b = bzS(k), gap = S.day - (b.last || 0), risk = b.v && gap >= 6;
     return t8Row(b.lost ? '危險' : '對手', `${esc(B.n)}<small class="mu">　對手：${esc(B.rv)}</small>`, b.lost ? `${esc(b.lost)}最近常去，交情掉了；去跑一趟就知道` : !b.v ? '還沒去跑過' : risk ? `${gap} 個月沒去，${esc(B.rv)}可能會來拉` : `${gap <= 0 ? '這個月' : gap + ' 個月前'}去過`, `<span class="t8v"><small>交情</small><b class="${b.a >= 70 ? 'cg' : b.a < 35 ? 'cr' : ''}">${Math.round(b.a)}</b></span>`); }).join('');
-  o += `<div class="f14 mu bzc">交情 70 以上，對手來搶你多半搶得贏；太久沒去，對手會趁機拉走交情${(S.office.intel || 0) >= 4 ? '' : '。情報站 4 級以後，對手去拉關係你會先聽到'}</div>`;
+  o += `<div class="f14 mu bzc">交情 70 以上，對手來搶你多半搶得贏；太久沒去，對手會趁機拉走交情${(S.office.intel || 0) >= 3 ? '' : '。情報站 3 級以後，對手去拉關係你會先聽到'}</div>`;
   const lg = (S.rvLog || []).slice().reverse();
   o += t8Sec('對手動向紀錄') + (lg.length ? `<div class="pb ofc t8l">${lg.map(x => `<div><small class="mu">${ym(x.d)}</small><span class="f14">${esc(x.t)}</span></div>`).join('')}</div>` : t8Empty('還沒有'));
   return o; }

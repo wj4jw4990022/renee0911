@@ -62,7 +62,7 @@ setInterval(() => { try { careTick(); careWatch(); } catch (e) { console.error(e
 // ---------- 他自己開口（12/15 選丙：身體＋錢包快空＋想變強）；排在每天那件小事前面，每件有自己的間隔 ----------
 const CARE_ASK = [
   { id:'doc', gap:2, c:h => careHurt(h) && !(h.bedDays > 0) && h.act !== 'bed' && !careHas('cdoc'), t:() => '老闆……可以陪我去診所嗎？', o:h => [`陪你去（${fmt(careDocC(h))} 金）`, `給你錢自己去（${fmt(careDocC(h))} 金）`, '先睡一覺看看'] },
-  { id:'rehab', gap:12, c:h => (hasP(h, 'scar') || hasP(h, 'side')) && (S.office.clinic || 0) >= 3 && !busyAway(h) && !careHas('crehab'), t:h => `${hasP(h, 'scar') ? '舊傷' : '後遺症'}又在痛了……醫務室真的治得好嗎？`, o:h => [`陪你去做復健（${fmt(careRehabC(h))} 金）`, '再等等'] },
+  { id:'rehab', gap:12, c:h => (hasP(h, 'scar') || hasP(h, 'side')) && clinicLv() >= 3 && !busyAway(h) && !careHas('crehab'), t:h => `${hasP(h, 'scar') ? '舊傷' : '後遺症'}又在痛了……診所真的治得好嗎？`, o:h => [`陪你去做復健（${fmt(careRehabC(h))} 金）`, '再等等'] },
   { id:'quit', gap:8, c:h => !!h.addict && !careHas('cquit'), t:() => '我……想把魔藥戒掉', o:() => ['陪你去神殿（600 金）', '再忍一下'] },
   { id:'broke', gap:4, c:h => (h.wallet || 0) < 30 && !careHas('callow'), t:() => '那個……這個月可以先給我一點嗎', o:() => ['給你 100（100 金）', '這個月先撐一下'] },
   { id:'train', gap:12, c:h => h.cLvWk != null && dk() - h.cLvWk >= 16 && h.sta > 50 && ['hunt', 'idle', 'rest', 'home'].includes(h.act) && !h.trainDays && !careHas('ctrain'), t:() => '最近打不太動……想去特訓', o:h => [`陪你去（${fmt(careCoachC(h))} 金）`, `給你錢自己去（${fmt(careCoachC(h))} 金）`, '再等等'] },
@@ -95,8 +95,8 @@ function careView(h){ const rows = [], P = pron(h);
   const away = busyAway(h) ? `${P}不在` : '';
   sec(`${esc(P)}的身體`);
   if (careHurt(h)) row('照顧', '看醫生', `你陪${P}走去診所，健康大幅回復、傷勢少躺一週（現在健康 ${Math.round(h.health)}）`, [['心情', '+'], ['信任', '+']], careBtn('d', h.act === 'bed' ? '請醫生' : '陪他去', careDocC(h), careHas('cdoc') ? '已經排好了' : h.act === 'bed' ? (h.docBedWk === dk() ? '這週看過了' : '') : away));
-  if (hasP(h, 'scar') || hasP(h, 'side')) { const what = hasP(h, 'scar') ? '舊傷' : '後遺症', ok = (S.office.clinic || 0) >= 3;
-    row('醫務室', '復健療程', `你陪${P}去診所，治好${what}，要躺 3 週${hasP(h, 'scar') && !hasP(h, 'lame') ? `（不治的話，再 ${Math.max(0, 60 - (S.day - (h.lastHeavy ?? h.born)))} 個月沒受重傷也會好）` : ''}`, [['', '治好' + what]], careBtn('rehab', '陪他去', careRehabC(h), !ok ? '醫務室 Lv3' : careHas('crehab') ? '已經排好了' : away)); }
+  if (hasP(h, 'scar') || hasP(h, 'side')) { const what = hasP(h, 'scar') ? '舊傷' : '後遺症', ok = clinicLv() >= 3;
+    row('醫務室', '復健療程', `你陪${P}去診所，治好${what}，要躺 3 週${hasP(h, 'scar') && !hasP(h, 'lame') ? `（不治的話，再 ${Math.max(0, 60 - (S.day - (h.lastHeavy ?? h.born)))} 個月沒受重傷也會好）` : ''}`, [['', '治好' + what]], careBtn('rehab', '陪他去', careRehabC(h), !ok ? '診所要捐到 3 級' : careHas('crehab') ? '已經排好了' : away)); }
   if (h.addict) row('醫務室', '送神殿戒癮', `你陪${P}走上神殿，茵祭司陪${P}戒掉魔藥，要休養 2 週`, [['', '戒掉魔藥']], careBtn('quit', '陪他去', 600, careHas('cquit') ? '已經排好了' : away));
   if (hasP(h, 'lame') && (h.aid || 0) < 2) { const a = h.aid || 0; row('上升', ['拐杖', '魔導義足'][a], `跛腳治不好，但能減輕：戰力 ${['-15% → -10%', '-10% → -5%'][a]}，走路也比較快。你在事務所門口拿給${P}`, [['戰力', '+']], careBtn('aid', '拿給他', [300, 2000][a], careHas('caid') ? '已經排好了' : '')); }
   row('戰力', '教練特訓 1 週', `你陪${P}去鬥技場，經驗增加，但很累`, [['上升', ''], ['', '經驗']], careBtn('c', '陪他去', careCoachC(h), careHas('ctrain') ? '已經排好了' : !['idle', 'rest', 'home', 'hunt'].includes(h.act) || h.mission ? `${P}走不開` : ''));
@@ -111,7 +111,7 @@ function careBuy(k){ const h = H(); if (!h) return false; const pay = c => { if 
     if (h.act === 'bed') { if (h.docBedWk === dk()) return true; if (pay(c)) { h.docBedWk = dk(); CARE_FX.cdoc(h, { me:1 }); } return true; }   // 躺在診所：醫生到病床邊看（一週一次），不演
     if (!careFree(h)) return true; if (pay(c)) careQ('cdoc', { paid:c }); return true; }
   if (k === 'c') { const c = careCoachC(h); if (careHas('ctrain') || !careFree(h) || !['idle', 'rest', 'home', 'hunt'].includes(h.act)) return true; if (pay(c)) careQ('ctrain', { paid:c }); return true; }
-  if (k === 'rehab') { const c = careRehabC(h); if (!(hasP(h, 'scar') || hasP(h, 'side')) || (S.office.clinic || 0) < 3 || careHas('crehab') || !careFree(h)) return true; if (pay(c)) careQ('crehab', { paid:c }); return true; }
+  if (k === 'rehab') { const c = careRehabC(h); if (!(hasP(h, 'scar') || hasP(h, 'side')) || clinicLv() < 3 || careHas('crehab') || !careFree(h)) return true; if (pay(c)) careQ('crehab', { paid:c }); return true; }
   if (k === 'quit') { if (!h.addict || careHas('cquit') || !careFree(h)) return true; if (pay(600)) careQ('cquit', { paid:600 }); return true; }
   if (k === 'aid') { const a = h.aid || 0; if (a >= 2 || careHas('caid')) return true; if (pay([300, 2000][a])) careQ('caid', { a }); return true; }
   if (k === 'horse') { if (h.horse || careHas('chorse')) return true; if (!pay(HORSE_PRICE)) return true; careQ('chorse', { hs:newHorse('you'), hr:15, paid:HORSE_PRICE });   /* 下午他收工回來才演（lifev 的 hr：幾點以後才演） */ toast('馬準備好了，等他回來'); return true; }

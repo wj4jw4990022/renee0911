@@ -222,7 +222,7 @@ function stDone(k, win){ const h = H(), s = stS(k), D = STORY[k], c = D.ch[s.ch]
   if (c.back) ev('good', '故事', stTxt(c.back)); if (c.after) setTimeout(() => { if (!offline) ev('warn', '故事', c.after); }, 3000);
   if (c.warn && stRec().s <= -1) ev('bad', '警告', `${D.who}說：「他一直在看你怎麼對待勇者。再這樣下去，他會來帶走${h.name}。」`);
   if (c.last) { stEnd(k); return; }
-  s.ch++; s.next = S.day + (D.ch[s.ch] ? D.ch[s.ch].wait : 0); renderAll(); }
+  s.ch++; s.next = S.day + (D.ch[s.ch] ? Math.ceil(D.ch[s.ch].wait * ((S.office.intel || 0) >= 4 ? .5 : 1)) : 0); renderAll(); }   // v22.16：情報站 4 級線索櫃，下一章等一半
 function stEnd(k){ const h = H(), s = stS(k), D = STORY[k], c = D.ch[s.ch]; let e = s.ans[s.ans.length - 1];
   if (c.final) { const r = stRec().s; e = r <= -1 ? 1 : e === 0 && r >= 1 ? 0 : 2; }
   s.end = e; s.ch++; s.ends.push({ gen:h.gen, name:h.name, e });

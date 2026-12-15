@@ -47,7 +47,7 @@ function bizGo(k, a, g){ const h = H(); if (bzAway()) { toast('你已經在外�
   const c = bzCost(k, a, g); if (S.gold < c) { toast('錢不夠'); return; }
   S.gold -= c; finAdd('biz', -c); let gk = null; if (g) { gk = giftHave(); if (gk) { S.mat[gk]--; if (!(S.mat[gk] > 0)) delete S.mat[gk]; } }
   BZSEL.g = 0; const d = bzDays(k, a); S.agOut = { k, a, g:g ? 1 : 0, gk, back:bzNow() + d, d, host:bzHost(k, a) ? 1 : 0 };
-  if (S.agOut.host) { sys(`你請${BIZ[k].n}的人來招待所住一晚（花 ${c} 金）`); closeMission(); bizReturn(); return; }
+  if (S.agOut.host) { S.gStay = { until:dk(), k, rich:['noble', 'mer'].includes(k) ? 1 : 0 }; sys(`你請${BIZ[k].n}的人來招待所住一晚（花 ${c} 金）`); closeMission(); bizReturn(); return; }
   addMsg('me', `我去${BIZ[k].at}${BIZ_ACT[a]}，${bzAt(S.agOut.back)} 回來`); sys(`你出門跑業務：${BIZ[k].n}・${BIZ_ACT[a]}（${dayTxt(d)}，花 ${c} 金）`);
   if (!offline && h && ['idle', 'rest', 'home'].includes(h.act) && chance(.5)) say(pickS([`${agName()}要出門啊？路上小心`, '你不在，我也會乖乖的啦', '帶點好吃的回來！']));
   closeMission(); renderAll(); }
@@ -55,7 +55,7 @@ function classGo(k){ if (bzAway()) { toast('你已經在外面了'); return; } c
   S.gold -= c; finAdd('biz', -c); S.agOut = { k:'class', sk:k, back:bzNow() + 1, d:1 }; sys(`你去上課：${AG_CLASS[k]}（24 小時，花 ${c} 金）`); closeMission(); renderAll(); }
 function bizReturn(){ const o = S.agOut, h = H(); S.agOut = null; S.agSwap = 0;
   if (o.k === 'class') { agXp(o.sk, agXpNeed(agLv(o.sk)) * .4, true); ev('good', '上課', `${AG_CLASS[o.sk]}上完了，${AGN[o.sk]}經驗 +4 成`); renderAll(); return; }
-  const b = bzS(o.k), B = BIZ[o.k], mul = (1 + agLv('ren') * .08) * (o.host ? 1.5 * ((S.office.kitchen || 0) >= 2 ? 1.2 : 1) : 1) * (o.k === 'noble' && S.vault && S.vault.elf ? 1 + .3 * S.vault.elf.lv : 1) * (o.k === 'noble' && typeof stT === 'function' && stT('noble', 1) ? 1.3 : 1);
+  const b = bzS(o.k), B = BIZ[o.k], mul = (1 + agLv('ren') * .08) * (o.host ? 1.5 * ((S.office.lounge || 0) >= 3 ? 1.2 : 1) * ((S.office.guest || 0) >= 3 && ['noble', 'mer'].includes(o.k) ? 1.3 : 1) : 1) * (o.k === 'noble' && S.vault && S.vault.elf ? 1 + .3 * S.vault.elf.lv : 1) * (o.k === 'noble' && typeof stT === 'function' && stT('noble', 1) ? 1.3 : 1);
   b.v++; b.last = S.day;
   const g = ({ talk:4, wine:12, help:10 }[o.a] + (o.g ? 5 : 0)) * mul; b.a = clamp(b.a + g, 0, 100);
   if (o.k === 'out' && typeof outAdd === 'function') outAdd(o.oz || Math.max(1, Math.min(6, topZ())), g);   // 採集工分地區（12/15）：各區據點交情分開算；跑業務選了哪一區的據點就加那一區
@@ -283,7 +283,7 @@ function bizTick(){ if (!S || !H()) return;
   BIZ_K.forEach(k => { const b = bzS(k), B = BIZ[k];
     if (b.v && S.day - b.last > 12 && S.day % 6 === 0) b.v = Math.max(0, b.v - 1);   // 很久沒去會慢慢生疏
     if (B.rv && b.v && !b.lost && S.day - b.last >= 6 && b.a > 0 && chance(.12)) { const t = bzTier(k), lo = [0, 35, 70][t]; b.a = t ? Math.max(lo - 8, b.a - 15) : Math.max(0, b.a - 6); b.lost = B.rv; rvLog(`${B.rv}去找${B.n}拉關係，交情掉了`); if (k === 'out' && typeof outAdd === 'function') { const zs = Object.keys(S.safe || {}).filter(z => +z >= 1); outAdd(zs.length ? pick(zs) : Math.max(1, topZ()), -10); }   /* 採集工分地區（12/15）：對手去拉某一區的據點 */   // 對-2：很久沒顧，對手來拉；最多掉一級
-      if ((S.office.intel || 0) >= 4) ev('warn', '情報', `聽說${B.rv}最近常去找${B.n}`); } });
+      if ((S.office.intel || 0) >= 3) ev('warn', '情報', `聽說${B.rv}最近常去找${B.n}`); } });
   if (rankOf() >= 4 && bzS('mer').a >= 30 && (S.po || []).length < 3 && chance(.06)) { const c = bzPO('mer', 0); c.until = S.day + 4; S.po = S.po || []; S.po.push(c); ev('good', '採購單', `商會派人送來採購單：${matName(c.mat)} ×${c.cnt}（${fmt(c.price)} 金）`); }
   if (!S.ugKnow) { if (S.underworld) S.ugKnow = 1;
     else { const t = npc('tao'); if (t && t.alive && t.aff >= 70 && chance(.04)) { S.ugKnow = 1; ev('warn', '門路', `酒館的${t.name}壓低聲音說：「晚上要找人辦事，就敲後面那扇門。」`); }
