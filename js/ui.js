@@ -269,8 +269,8 @@ $('tcard').onclick = () => { if (byeDoor() && byeFree(1)) return byeTalk(); if (
 $('cline').onclick = () => { $('chX').onclick(); const f = $('feed'); f.scrollTop = (['ev', 'mail'].includes(S.feedF)) ? 0 : f.scrollHeight; };   // v19.79：對話拉起來先看最下面（最新）   // v19.36：新的在上面，拉起來先看最上面
 if ($('bVil')) $('bVil').onclick = e => { e.stopPropagation(); if (V.pan != null && V.panT > performance.now()) { V.pan = null; V.drag = null; } else { const b = VSLOTS.find(x => x.k === 'office'); V.pan = b ? b.x : 300; V.panT = performance.now() + 1e9; } renderCaps(); };
 if ($('bMini')) $('bMini').onclick = e => { e.stopPropagation(); cellCard('view'); };   // v19.4：小地圖＝換地方小卡同一套
-function renderCaps(){ if (!$('bVil')) return; const away = V.pan != null && V.panT > performance.now(), o = S && S.agOut, left = !away && o && typeof bzNow === 'function' ? dayTxt(Math.max(.5, o.back - bzNow())) : '';
-  const full = away ? `去找${H().name}` : left ? `回村子（還要${left.startsWith('半') ? '' : ' '}${left}）` : '回村子', b = $('bVil'), t = $('bVilT');
+function renderCaps(){ if (!$('bVil')) return; const away = V.pan != null && V.panT > performance.now(), o = S && S.agOut, left = !away && o && typeof bzNow === 'function' ? dayTxt(Math.max(0, o.back - bzNow())) : '';
+  const full = away ? `去找${H().name}` : left ? `回村子（還要 ${left}）` : '回村子', b = $('bVil'), t = $('bVilT');
   if (b.title !== full) { b.title = full; b.setAttribute('aria-label', full); }
   const tag = away ? '找勇者' : left; if (t.textContent !== tag) t.textContent = tag; t.hidden = !tag; }   // v20.22（開發者「回村子跟小地圖改到右上角，變成小圖示」）：完整文字放在提示，圖示下只留小標（還要幾天／找勇者）   // v19.36（定案草圖 02-08 二）：你出門時寫還要幾天
 function renderAll(){ renderTop(); renderReplies(); if (sheetT) renderSheet(); }

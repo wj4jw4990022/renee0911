@@ -39,18 +39,20 @@ const bzHost = (k, a) => a === 'wine' && (S.office.guest || 0) >= 1 && k !== 'un
 function bzDays(k, a){ const B = BIZ[k]; if (bzHost(k, a)) return 0; return B.go * 2 + B.t[a === 'talk' ? 0 : a === 'wine' ? 1 : 2]; }
 function bzCost(k, a, g){ const B = BIZ[k]; return Math.round((k === 'under' && typeof stT === 'function' && stT('mer', 2) ? .7 : 1) * (a === 'help' ? 0 : B.cost[a === 'wine' ? 1 : 0])) + (bzHost(k, a) ? 0 : B.fare) + (g && !giftHave() ? Math.round(B.cost[1] / 2) : 0); }
 const giftHave = () => null;   // v21.18：禮物拿掉，送禮一律付錢（舊存檔倉庫裡的禮物只能拿去賣）
-const dayTxt = d => d < 1 ? '半週' : `${Math.round(d * 2) / 2} 週`;   /* v21.47（開發者 12/12「之前的天，是現在的週」） */
+const dayTxt = d => { const m = Math.max(0, d) * 24 * 60; return m < 60 ? `${Math.max(10, Math.ceil(m / 10) * 10)} 分鐘` : `${Math.round(m / 60)} 小時`; };   // v21.98（開發者 12/15「上課、談案子還是顯示半週，應該要顯示時間」）：一週＝24 小時，改寫幾小時
+// v21.98：哪個時間回來（24 小時制）；過了早上 6 點換下一週就寫「下週」
+const bzAt = back => { const n = Math.floor(back) - Math.floor(bzNow()); return (n >= 2 ? `${n} 週後 ` : n === 1 ? '下週 ' : '') + clock24(6 + (back - Math.floor(back)) * 24); };   /* v21.47（開發者 12/12「之前的天，是現在的週」） */
 // ---------- 出門（業-1）：你本人出門，那幾天不能陪他、聊心事、當面給指示 ----------
 function bizGo(k, a, g){ const h = H(); if (bzAway()) { toast('你已經在外面了'); return; } if (bzLock(k)) { toast(bzLock(k)); return; }
   const c = bzCost(k, a, g); if (S.gold < c) { toast('錢不夠'); return; }
   S.gold -= c; finAdd('biz', -c); let gk = null; if (g) { gk = giftHave(); if (gk) { S.mat[gk]--; if (!(S.mat[gk] > 0)) delete S.mat[gk]; } }
   BZSEL.g = 0; const d = bzDays(k, a); S.agOut = { k, a, g:g ? 1 : 0, gk, back:bzNow() + d, d, host:bzHost(k, a) ? 1 : 0 };
   if (S.agOut.host) { sys(`你請${BIZ[k].n}的人來招待所住一晚（花 ${c} 金）`); closeMission(); bizReturn(); return; }
-  addMsg('me', `我去${BIZ[k].at}${BIZ_ACT[a]}，${dayTxt(d)}後回來`); sys(`你出門跑業務：${BIZ[k].n}・${BIZ_ACT[a]}（${dayTxt(d)}，花 ${c} 金）`);
+  addMsg('me', `我去${BIZ[k].at}${BIZ_ACT[a]}，${bzAt(S.agOut.back)} 回來`); sys(`你出門跑業務：${BIZ[k].n}・${BIZ_ACT[a]}（${dayTxt(d)}，花 ${c} 金）`);
   if (!offline && h && ['idle', 'rest', 'home'].includes(h.act) && chance(.5)) say(pickS([`${agName()}要出門啊？路上小心`, '你不在，我也會乖乖的啦', '帶點好吃的回來！']));
   closeMission(); renderAll(); }
 function classGo(k){ if (bzAway()) { toast('你已經在外面了'); return; } const c = classCost(k); if (agLv(k) >= 7) return; if (S.gold < c) { toast('錢不夠'); return; }
-  S.gold -= c; finAdd('biz', -c); S.agOut = { k:'class', sk:k, back:bzNow() + 1, d:1 }; sys(`你去上課：${AG_CLASS[k]}（1 週，花 ${c} 金）`); closeMission(); renderAll(); }
+  S.gold -= c; finAdd('biz', -c); S.agOut = { k:'class', sk:k, back:bzNow() + 1, d:1 }; sys(`你去上課：${AG_CLASS[k]}（24 小時，花 ${c} 金）`); closeMission(); renderAll(); }
 function bizReturn(){ const o = S.agOut, h = H(); S.agOut = null; S.agSwap = 0;
   if (o.k === 'class') { agXp(o.sk, agXpNeed(agLv(o.sk)) * .4, true); ev('good', '上課', `${AG_CLASS[o.sk]}上完了，${AGN[o.sk]}經驗 +4 成`); renderAll(); return; }
   const b = bzS(o.k), B = BIZ[o.k], mul = (1 + agLv('ren') * .08) * (o.host ? 1.5 * ((S.office.kitchen || 0) >= 2 ? 1.2 : 1) : 1) * (o.k === 'noble' && S.vault && S.vault.elf ? 1 + .3 * S.vault.elf.lv : 1) * (o.k === 'noble' && typeof stT === 'function' && stT('noble', 1) ? 1.3 : 1);
@@ -198,8 +200,8 @@ function bizView(h){ agS(); const o = S.agOut;
   const row = k => { const l = bzLock(k), f = famLv(bzS(k).v), tap = !o || k === 'under', in_ = `${facImg(k, 40, !!l)}<span class="bzpn"><b>${BIZ[k].n}</b><small>${l || BZ_G[k]}</small></span><span class="pb ns etag bzt bzf${f}">${FAM_N[f]}</span>${tap ? '<i>›</i>' : ''}`;
     return tap ? `<button class="pb ns bzp${l ? ' off' : ''}" data-bz="k_${k}">${in_}</button>` : `<div class="pb ns bzp">${in_}</div>`; };
   const more = ['mer', 'out', 'noble'].some(k => !bzShow(k)), list = ks.map(row).join('');
-  if (o) { const cl = o.k === 'class', left = dayTxt(Math.max(.5, o.back - bzNow()));
-    return `${backH}<div class="pb ns ofc bzaw">${cl ? '' : facImg(o.k, 52)}<div><b>${cl ? `你正在上課：${AG_CLASS[o.sk]}` : o.a === 'help' ? `你正在幫${BIZ[o.k].n}的忙` : `你正在跟${BIZ[o.k].n}${BIZ_ACT[o.a]}`}</b><span>${left}後回來，${cl ? `${AGN[o.sk]}會變好` : o.a === 'talk' ? `帶回 ${bzBring(o.k)}` : '交情會變好'}</span></div></div>
+  if (o) { const cl = o.k === 'class', left = dayTxt(Math.max(0, o.back - bzNow()));
+    return `${backH}<div class="pb ns ofc bzaw">${cl ? '' : facImg(o.k, 52)}<div><b>${cl ? `你正在上課：${AG_CLASS[o.sk]}` : o.a === 'help' ? `你正在幫${BIZ[o.k].n}的忙` : `你正在跟${BIZ[o.k].n}${BIZ_ACT[o.a]}`}</b><span>${bzAt(o.back)} 回來，${cl ? `${AGN[o.sk]}會變好` : o.a === 'talk' ? `帶回 ${bzBring(o.k)}` : '交情會變好'}</span></div></div>
       <div class="f14 mu bznt">${o.a === 'talk' ? '回來時會跳出談到的案子，再決定要不要接。<br>' : ''}你在外面的時候，不能當面跟${esc(h.name)}說話。</div>
       <div class="f14 mu bzsec">跟誰熟不熟</div>${list}<div class="f14 mu bznt">越熟，一次帶回的案子越多件。</div>${po}`; }
   return `${backH}${list}${more ? '<div class="f14 mu bzmr">事務所升級、地區打開，會認識更多人</div>' : ''}${po}`; }
@@ -231,9 +233,9 @@ function agentView(){ agS(); const yrs = Math.floor(S.day / 12) + 1;
     <div class="pb ns ofc agc ag2"><div class="f14 mu">跟誰打交道越多次，就跟他越熟</div><div class="agfs">${fam}</div></div>`; }   // v21.01（開發者 12/8「這兩行不用顯示」）：拿掉「拿手的爭取」「全部 6 個對象」
 // v20.23（選單 › 經紀人 › 上課）：三種能力各一張卡，點「去上課」跳原本的上課小卡
 function classView(){ agS(); const o = S.agOut;
-  return (o && o.k === 'class' ? `<div class="pb ns ofc f16 bzout">你在上課：${AG_CLASS[o.sk]}，還要 ${dayTxt(Math.max(.5, o.back - bzNow()))}回來</div>` : '') + (typeof AG_K4 !== 'undefined' ? AG_K4 : ['kou', 'ren', 'yan']).map(k => { const [lv, xp] = S.ag[k], n = agXpNeed(lv), on = lv >= 10 ? 10 : Math.floor(xp / n * 10), c = classCost(k);
+  return (o && o.k === 'class' ? `<div class="pb ns ofc f16 bzout">你在上課：${AG_CLASS[o.sk]}，還要 ${dayTxt(Math.max(0, o.back - bzNow()))}，${bzAt(o.back)} 回來</div>` : '') + (typeof AG_K4 !== 'undefined' ? AG_K4 : ['kou', 'ren', 'yan']).map(k => { const [lv, xp] = S.ag[k], n = agXpNeed(lv), on = lv >= 10 ? 10 : Math.floor(xp / n * 10), c = classCost(k);
     return `<div class="pb ns ofc agc clsc"><div class="agr"><span class="pb ns agl">${AGN[k]} ${lv}</span><span class="agb">${Array.from({ length:10 }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</span></div>
-      <div class="clsr"><span><b class="f16">${AG_CLASS[k]}</b><small>1 週・${fmt(c)} 金・經驗 +4 成</small></span>${lv >= 7 ? '<small class="mu">6 級以上只能實際去做</small>' : `<button class="pb ns" data-bz="cls_${k}" ${bzAway() ? 'disabled' : ''}>去上課 ›</button>`}</div></div>`; }).join('') + `<div class="f14 mu bzc">上課只算到 6 級；之後要實際去${'談、交朋友、看人、走路'}才會再長</div>`; }
+      <div class="clsr"><span><b class="f16">${AG_CLASS[k]}</b><small>24 小時・${fmt(c)} 金・經驗 +4 成</small></span>${lv >= 7 ? '<small class="mu">6 級以上只能實際去做</small>' : `<button class="pb ns" data-bz="cls_${k}" ${bzAway() ? 'disabled' : ''}>去上課 ›</button>`}</div></div>`; }).join('') + `<div class="f14 mu bzc">上課只算到 6 級；之後要實際去${'談、交朋友、看人、走路'}才會再長</div>`; }
 function agentDraw(){ const c = $('agcv'); if (!c) return; try { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 64, 64); g.drawImage(kenCanvas(ME_LOOK, 'idle', 0, 'happy'), KEN_OX, KEN_OY + 1, 16, 16, 0, 0, 64, 64); } catch (e) {} }
 function classPop(k){ const lv = agLv(k), c = classCost(k);
   bzPop(`<div class="pb ofc mtb"><div><span>得到</span><b>${AGN[k]}經驗 +40%（一條的四成）</b></div><div><span>花費</span><b>${fmt(c)} 金（事務所付）</b></div><div><span>要多久</span><b>1 週，這週你不在事務所</b></div><div><span>上限</span><b>只算到 6 級，之後要實際去${k === 'kou' ? '談' : k === 'ren' ? '交朋友' : k === 'spd' ? '走' : '看'}</b></div></div>
@@ -276,7 +278,7 @@ function agWinUpd(){ let w = $('agwin'); const o = S && S.agOut;
   if (true) { if (w) w.hidden = true; const big = $('agbig'); if (big) big.hidden = true; return; }
   if (!w) { w = document.createElement('button'); w.id = 'agwin'; w.className = 'pb ns agwin'; w.onclick = () => { S.agSwap = S.agSwap ? 0 : 1; agWinUpd(); }; ($('caps') || $('mapw')).appendChild(w);   // v20.21（開發者選甲）：小窗放進「回村子」那一排，跟著它一起往上移，不會被對話框蓋住
     const bg = document.createElement('div'); bg.id = 'agbig'; bg.className = 'agbig'; bg.onclick = () => { S.agSwap = 0; agWinUpd(); }; $('mapw').appendChild(bg); }
-  const h = H(), img = o.k === 'class' ? (o.sk === 'yan' ? 'temple' : o.sk === 'ren' ? 'tavern' : 'guild') : BIZ[o.k].img, F = BFRONT[img], left = dayTxt(Math.max(.5, o.back - bzNow()));
+  const h = H(), img = o.k === 'class' ? (o.sk === 'yan' ? 'temple' : o.sk === 'ren' ? 'tavern' : 'guild') : BIZ[o.k].img, F = BFRONT[img], left = dayTxt(Math.max(0, o.back - bzNow()));
   const what = o.k === 'class' ? `上課：${AG_CLASS[o.sk]}` : `${BIZ[o.k].n}・${BIZ_ACT[o.a]}`, dark = o.k === 'under' ? ';filter:brightness(.6)' : '';
   const me = `<div class="agsc"><canvas class="agme" width="100" height="54"></canvas></div>`;   // v20.34（開發者「畫建築內部加上客戶」）：整格都是室內場景
   const he = `<div class="aghe"><b>${esc(h.name)}</b><small>${esc(($('act') && $('act').textContent) || '')}</small><small>體力 ${Math.round(h.sta)}・血量藥水 ${(h.pots || 0) + (h.potM || 0) + (h.potL || 0)}</small></div>`;
