@@ -80,15 +80,17 @@ function rdPend(){ if (!S || VRAID) return; if (S.raidA && !S.raidLive) { S.raid
 const RD_FIX = { fence:{ g:400, n:'村口的柵欄', w:[3, 6, 12] }, stall:{ g:150, n:'被撞翻的攤子', w:[1, 3, 12] } };
 function rdFixAsk(){ if (!S) return; const F = S.raidFix; if (!F || offline || VRAID) return; const M = S.raidMark, my = npc('mayor');
   if (!M || M.k !== F.k || M.at !== F.at || dk() >= M.until) { S.raidFix = null; return; }
-  if (dk() > F.at + (S.agOut ? 6 : 2)) { S.raidFix = null; ev('warn', '修繕', `村長來找過你，你不在，${RD_FIX[F.k].n}只能等村民慢慢湊錢修，大概要 ${RD_FIX[F.k].w[2]} 週`); return; }   // 你出門：等你回來再問（最多 6 週）；過太久就照村民慢慢湊，寫一行
+  if (S.agOut) F.away = 1;   // v22.08 檢查員：出過門就記著，回來那刻不會又變回 2 週
+  if (dk() > F.at + (F.away ? 6 : 2)) { S.raidFix = null; ev('warn', '修繕', `村長來找過你，你不在，${RD_FIX[F.k].n}只能等村民慢慢湊錢修，大概要 ${RD_FIX[F.k].w[2]} 週`); return; }   // 你出門：等你回來再問（最多 6 週）；過太久就照村民慢慢湊，寫一行
   if (!my || !my.alive || my.gone) { S.raidFix = null; ev('warn', '修繕', `村長不在了，沒人出面籌錢修${RD_FIX[F.k].n}，村民說只能慢慢湊，大概要 ${RD_FIX[F.k].w[2]} 週`); return; }
   const hr = hourOf(); if (hr < 9 || hr >= 18 || S.q || S.agOut || (S.bq && S.bq.open) || (S.qq || []).some(q => q.key === 'donate')) return;
   if ((typeof TS !== 'undefined' && TS) || (typeof LFE !== 'undefined' && LFE) || (typeof DR !== 'undefined' && DR) || (typeof MEET !== 'undefined' && MEET.q && !MEET.done) || $('evp').classList.contains('on') || $('mission').classList.contains('on') || uiHold()) return;   // 別的演出、大事頁、你出門時先等
   const R = RD_FIX[F.k]; S.raidFix = null;
   ask('donate', `（村長${my.name}慢慢走進事務所：「魔物闖村把${R.n}弄壞了……村裡沒錢修。事務所……能不能出個 ${fmt(R.g)} 金啊……不然只能等大家慢慢湊了……」）`, [`出 ${fmt(R.g)} 金`, `出一半（${fmt(Math.round(R.g / 2))} 金）`, '婉拒'], { id:my.id, g:R.g, fix:F.k, at:F.at }, 2); }
 { const d0 = QH.donate; QH.donate = function(i, d){ const g0 = S.gold, r = d0.apply(this, arguments); try { if (d && d.fix) { const M = S.raidMark, R = RD_FIX[d.fix], paid = g0 - S.gold;
-    const w = paid >= d.g ? R.w[0] : paid > 0 ? R.w[1] : R.w[2]; if (M && M.k === d.fix && M.at === d.at) M.until = Math.min(M.until, (d.at ?? dk()) + w);
-    if (paid > 0) ev('good', '修繕', `${R.n}用事務所捐的錢修，${w === 1 ? '下週' : `${w} 週內`}就會修好`); else ev('warn', '修繕', `村民說只能慢慢湊錢修${R.n}，大概要 ${w} 週`); } } catch (e) { console.error(e); } return r; }; }
+    const w = paid >= d.g ? R.w[0] : paid > 0 ? R.w[1] : R.w[2]; if (M && M.k === d.fix && M.at === d.at) M.until = Math.min(M.until, dk() + w);   // v22.08 檢查員：從問的那週起算
+    const left = M && M.k === d.fix ? Math.max(1, M.until - dk()) : w;
+    if (paid > 0) ev('good', '修繕', `${R.n}用事務所捐的錢修，${left === 1 ? '下週' : `${left} 週內`}就會修好`); else ev('warn', '修繕', `村民說只能慢慢湊錢修${R.n}，大概還要 ${left} 週`); } } catch (e) { console.error(e); } return r; }; }
 setInterval(() => { try { rdPend(); rdFixAsk(); } catch (e) { console.error(e); } }, 1000);
 
 // ---------- 演出：照算好的結果排每一次交手 ----------
