@@ -25,7 +25,7 @@ function rdFoe(z, t, el){ const i = rdRow(z, t), m = zMon(z, i), r = MON2[z][i];
   return Object.assign(m, { z, t, i, el:el ? 1 : 0, max:m.hp, exp:r[8] * MON_HPX * BAL_KX, type:el ? 'z' + z : 'z' + z + ambKey(z, t) }); }   // 帶頭的畫成那一區的精英怪樣子
 function rdWaves(z){ const zs = rdZs(), p = () => { const x = Math.random(); return x < .45 ? 0 : x < .8 ? 1 : 2; }, lead = z > zs ? rdFoe(z, 1, 1) : rdFoe(z, 3, 2);
   return [[rdFoe(zs, p()), rdFoe(zs, p())], [rdFoe(zs, p()), rdFoe(zs, p())], [rdFoe(zs, p()), lead]]; }
-const rdCanShow = h => !offline && !!h && heroMapRaw(h) === 'vil' && !heroHidden(h) && !(typeof TRIP !== 'undefined' && TRIP) && !['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act) && VD.gate != null && V.x != null;
+const rdCanShow = h => !offline && !!h && heroMapRaw(h) === 'vil' && !heroHidden(h) && !(typeof TRIP !== 'undefined' && TRIP) && !(typeof TS !== 'undefined' && TS) && !['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act) && VD.gate != null && V.x != null;
 
 // ---------- 整場一次算好（一波一次 fightSim，跟委託同一套；兩波之間喘口氣回一點血） ----------
 function rdPlan(h){ const z = rdZ(), W = rdWaves(z), s = hStats(h), res = []; let hp = h.hp || 1, pots = potTot(h), mp = h.mpv != null ? h.mpv : maxMp(h), win = true, inj = null;

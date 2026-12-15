@@ -51,8 +51,8 @@ function tfSceneEnd(all){ const S0 = TS; if (!S0) return; TS = null; if (all) fo
 const tfRunEv = e => { const h0 = H(); if (h0 && h0.tfD) delete h0.tfD[e]; TF_RUN = 1; try { randomEvent(e); } finally { TF_RUN = 0; TF_NPC = null; } if (!offline) renderAll(); };
 const tfBusy = () => !!(S.q || (MEET.q && !MEET.done) || (typeof DR !== 'undefined' && DR) || S.paused || uiHold() || document.hidden || (typeof sheetT !== 'undefined' && sheetT) || (typeof bqHide === 'function' && bqHide()));   // 這時候演出不往前走（問題框、大事、暫停、選單、大選單、小卡、任務卡蓋住時）
 const tfOther = () => !!((typeof EPC !== 'undefined' && EPC) || (typeof TF_CAMP !== 'undefined' && TF_CAMP) || (typeof TF_CART !== 'undefined' && TF_CART) || (typeof TF_CAP !== 'undefined' && TF_CAP)
-  || (typeof TF_SIT !== 'undefined' && TF_SIT) || (typeof TRIP !== 'undefined' && TRIP) || MEET.q);   // 別的演出正在演
-const tfCanShow = (h, loose) => !offline && !!h && !TS && !heroHidden(h) && !h.fighting && !h.leg && !(typeof sleeping === 'function' && sleeping()) && !tfBusy() && (loose || !tfOther())
+  || (typeof TF_SIT !== 'undefined' && TF_SIT) || (typeof TRIP !== 'undefined' && TRIP) || (typeof VRAID !== 'undefined' && VRAID) || MEET.q);   // v22.06：闖村在演也不演   // 別的演出正在演
+const tfCanShow = (h, loose) => !offline && !!h && !TS && !heroHidden(h) && !h.fighting && !h.leg && !h.dlv && !(typeof sleeping === 'function' && sleeping()) && !tfBusy() && (loose || !tfOther())
   && (heroMap(h) !== 'vil' ? tfRoad(h) : (V.x != null && !V.inside && !V.st && !V.pk)) && tfSeen(...tfHeroXY(h)) && !(typeof sitOn === 'function' && sitOn(h)) && !(typeof guardOn === 'function' && guardOn(h));
 function tfRoad(h){ try { const L = layY(h.y), y0 = WY0 + L * DH, y1 = WY1 + L * DH, r = routeOf(h.x); if (r < 0 || h.y > y1 + 1.5 || h.y < y0 - 1.5) return false;
     const f = tfFar(h.x); return [h.x + f, h.x - f].every(x => { const q = routeOf(x); return L ? q === r : q >= 0; }); } catch (e) { return false; } }
