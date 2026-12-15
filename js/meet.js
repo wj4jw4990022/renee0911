@@ -77,12 +77,13 @@ function meSetup(){ if ($('meSc')) return; const c = document.createElement('can
 const ME = { bed:null, t0:-1e9 }, ME_WALK = 2200, QI_KNOCK = 1300;
 const meNight = () => { const hr = hourOf() % 24; return hr >= 22 || hr < 6; };
 // v21.00（開發者 12/8「明明陪勇者出去，卻在事務所看見經紀人還在裡面」）：陪他去的時候，左上這格的事務所空著、字寫陪他在做什麼
-function meWith(){ try { const h = H(), z = h && typeof lzOn === 'function' ? lzOn(h) : null; return z && z.with && !z.done ? z : null;   /* v21.51：陪完了就不再寫陪他 */ } catch (e) { return null; } }
+function meWith(){ try { const h = H(), z = h && typeof lzOn === 'function' ? lzOn(h) : null; return z && (z.with || z.k === 'boss') && !z.done ? z : null;   /* v21.51：陪完了就不再寫陪他；v21.99（開發者 12/15 截圖「明明在酒館一起吃飯，左上寫在事務所看委託」）：約好一起吃飯、散步、慶功宴的那晚也算你出門了 */ } catch (e) { return null; } }
 const byeDoor = () => { try { const w = byeWait(); return w && !S.q && !S.bq && !(S.qq || []).some(q => !qAway(q)) && !meWith() && byeAtDoor(w) ? w : null; } catch (e) { return null; } };
 function meText(now){ const o = S.agOut, q = S.q, v = q ? qWho(q) : null;
   if (v && !v.hero) return (v.t || '') + v.n + (meNight() && !o && now - QV.t0 < QI_KNOCK ? '來敲門' : '來找你');
   if (o && typeof BIZ !== 'undefined') return (o.k === 'class' ? `上課：${AG_CLASS[o.sk]}` : `${BIZ[o.k].n}・${BIZ_ACT[o.a]}`) + (typeof bzNow === 'function' && o.back ? `・還要${dayTxt(Math.max(0, o.back - bzNow()))}` : '');   // v21.00：右下小窗拿掉，剩幾天寫在這行
-  { const z = meWith(); if (z) { const L = typeof LZ !== 'undefined' && LZ[z.k]; return `陪${H().name}・${L ? (L.txt ? L.txt(z) : L.n) : '出去'}`; } }
+  { const z = meWith(); if (z && z.k === 'boss') { const n = H().name; return ({ meal:`和${n}一起吃飯`, walk:`和${n}一起散步`, party:`和${n}開慶功宴` })[z.dk || (z.meal ? 'meal' : '')] || `和${n}喝一杯`; }   // v21.99：約他的那晚，寫你們在做什麼（不寫「陪」）
+    if (z) { const L = typeof LZ !== 'undefined' && LZ[z.k]; return `陪${H().name}・${L ? (L.txt ? L.txt(z) : L.n) : '出去'}`; } }
   if (!o) { const w = byeDoor(); if (w) return `${w.name}在門口等你`; }   // v21.57：老了來道別的熟面孔，點這格就請他進來
   if (now - ME.t0 < ME_WALK) return ME.bed ? '回後面房間睡覺' : '起床，回事務所';
   return ME.bed ? '在後面房間睡覺' : '在事務所看委託'; }
