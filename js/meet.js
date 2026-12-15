@@ -44,7 +44,10 @@ function meetWho(q){ if (q.key === 'interview') { const n = npc('reporter'); ret
   const nm = (q.data && q.data.nm) || '新人'; return { p:seedP('rk-' + nm, nm, 'm', 19, '#c04a3a'), n:nm }; }
 const meetLine = q => { const m = q.text.match(/「(.+?)」/); return m ? m[1] : q.text.replace(/^（|）$/g, ''); };
 const meetCan = () => !offline && H() && typeof heroMap === 'function' && heroMap(H()) === 'vil' && !V.inside && V.x != null && !(typeof heroHidden === 'function' && heroHidden(H()));
+const lfeOn = () => !offline && typeof LFE !== 'undefined' && !!LFE;   // v22.07 檢查員：人生大事演出中，記者、新人先在旁邊等，演完才走過來
+let MEET_WAIT = [];
 function meetAsk(q){
+  if (lfeOn()) { MEET_WAIT.push(q); return; }
   if (MEET.q && !MEET.done) meetResolve();   // 上一個還沒演完：直接收尾
   const w = meetWho(q); Object.assign(MEET, { q, w, line:meetLine(q), t0:performance.now(), done:false, said:false, d:Math.ceil(190 / ((typeof cam !== 'undefined' && cam.z) || 2)) + 10, bx:null });
   if (!meetCan()) { meetResolve(); MEET.q = null; } }
@@ -55,7 +58,7 @@ function meetResolve(){ const q = MEET.q; if (!q || MEET.done) return; MEET.done
     (QH[q.key] || (() => {}))(i, q.data); } catch (e) { console.error(e); } finally { TALKN--; }
   if (!offline) { renderTop(); renderFeed(); } }
 // 畫在村子裡（世界座標）：那個人從右邊走過來，頭上先冒「！」，停下來開口
-function meetDraw(now){ const M = MEET; if (!M.q) return;
+function meetDraw(now){ const M = MEET; if (!M.q && MEET_WAIT.length && !lfeOn()) meetAsk(MEET_WAIT.shift()); if (!M.q) return;
   if (!meetCan()) { meetResolve(); M.q = null; return; }
   const dt = now - M.t0, T0 = meetT(M); if (dt > T0.end) { M.q = null; return; }
   if (dt > T0.walk && !M.said) { M.said = true; npcMsg(M.w, M.line); }
@@ -120,7 +123,7 @@ function meCard(now){ const c = $('meSc'); if (!c || offline) return; const g = 
       if (vis && !knock) { drawSprite(g, v.p, 14, 50, false, now, { moving:false, noEmo:true }); drawSprite(g, me, 34, 50, false, now, { moving:false, left:true, noEmo:true }); }
       else { meLie(g, me, now); fx = knock ? 'knock' : 'zz'; } }
     else { meRM(g, 'my_office', 0, 54);
-      if (wz && !vis) {}   // 陪他出去了：桌子空著
+      if ((wz && !vis) || (typeof LFE !== 'undefined' && LFE && typeof LFE_ME !== 'undefined' && LFE_ME[LFE.k] && lfeMe() && !S.q)) {}   // 陪他出去了、你在人生大事現場（v22.07）：桌子空著
       else if (vis) { const k = Math.min(1, (now - QV.t0) / 1000), x = 14 + 26 * k; drawSprite(g, v.p, x, 50, false, now, { moving:k < 1, left:false, noEmo:true }); drawSprite(g, me, 62, 50, false, now, { moving:false, left:true, noEmo:true }); }
       else if (byeDoor()) { drawSprite(g, byeDoor(), 14, 50, false, now, { moving:false, noEmo:true }); drawSprite(g, me, 52, 50, false, now, { moving:false, left:true, noEmo:true }); meR(g, 22, 22, 12, 13, MEINK); meR(g, 24, 24, 8, 9, '#ffd23f'); meR(g, 26, 25, 4, 1, MEINK); meR(g, 29, 26, 1, 2, MEINK); meR(g, 27, 28, 2, 1, MEINK); meR(g, 27, 31, 2, 1, MEINK); }
       else drawSprite(g, me, 52, 50, false, now, { moving:false, noEmo:true }); }

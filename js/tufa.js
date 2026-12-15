@@ -16,7 +16,7 @@ const tfDuelGo = h => !!(dw(h, 'vengeance') || hx(h, 'A') < .3 || h.trait === 'b
 // 月底那一輪是早上 6 點、他多半在睡：先記著（socialTick 的 h.duelLater），等他白天在村子路上、人看得到才讓對手走過來；一個月內沒機會就算了（檢查員 12/15）
 function tfDuel(h){ const L = h.duelLater; if (!L) return; if (S.day - L.d > 1) { h.duelLater = null; return; }
   const rv = npc('rival'); if (!rv || !rv.alive || rv.gone) { h.duelLater = null; return; }
-  if (offline || S.q || hourOf() < 8 || hourOf() >= 19 || h.bedDays > 0 || !meetCan() || (MEET.q && !MEET.done)) return;
+  if (offline || S.q || hourOf() < 8 || hourOf() >= 19 || h.bedDays > 0 || !meetCan() || (MEET.q && !MEET.done) || (typeof LFE !== 'undefined' && LFE)) return;
   h.duelLater = null; ask('duel', `（${rv.title}${rv.name}走過來：「${pick(['聽說你最近很囂張？來鬥技場跟我打一場！', '敢不敢跟我在鬥技場打一場？還是你只敢打小怪？', '我向你下戰帖，輸的人以後見面要讓路！'])}」）`, ['接受', '不理他'], { meet:1 }); }
 { const d0 = QH.duel; QH.duel = function(i, d){ if (i === 1 && d && d.meet && !offline) say(pickS(['……不打。你回去吧', '我沒空陪你鬧', '想打？等你先打得贏我再說'])); return d0(i, d); }; }
 
