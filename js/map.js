@@ -2625,7 +2625,7 @@ function drawEpisode(now){
     const h = H();
     if (heroMap(h) === 'vil' && V.inside && !EPC && EPQ.length) { const e = EPQ.shift(); if (now - e.at < 60000) pipPush({ k:'ep', npc:e.npc, tag:e.tag, hi:e.hi, room:V.inside }); }   // v17.18：勇者在屋裡，改在小窗格演
     if (heroMap(h) !== 'vil' || V.inside || V.x == null) { if (EPC && now - EPC.t0 > 4200) EPC = null; return; }
-    if ((!EPC || now - EPC.t0 > 4200) && typeof TS !== 'undefined' && TS) { EPC = null; return; }   // v22.01：突發事件演出中（tufa2.js），排著的村民先不走過來
+    if ((!EPC || now - EPC.t0 > 4200) && ((typeof TS !== 'undefined' && TS) || (typeof LFE !== 'undefined' && LFE))) { EPC = null; return; }   // 人生大事演出中也先不走過來   // v22.01：突發事件演出中（tufa2.js），排著的村民先不走過來
     if (!EPC || now - EPC.t0 > 4200) { EPC = null; while (EPQ.length && now - EPQ[0].at > 60000) EPQ.shift(); const e = EPQ.shift(); if (e) EPC = { ...e, t0:now, x0:V.x + (Math.random() < .5 ? -70 : 70) }; }
     if (!EPC) return; const n = npc(EPC.npc); if (!n || !n.alive) { EPC = null; return; }
     const k = Math.min(1, (now - EPC.t0) / 1200), tx = V.x + (EPC.x0 < V.x ? -16 : 16), x = Math.round(EPC.x0 + (tx - EPC.x0) * k), y = Math.round(V.y);
