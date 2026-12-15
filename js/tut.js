@@ -76,7 +76,7 @@ const TUT_SAY = [
   { k:'month', c:() => S.day >= 1, t:'第一個月過了。每個月初會跳一張月結卡：我賺的、你抽的、事務所花的。……錢不夠的話，多接幾件案子。' },
   { k:'feat',  c:() => (S.featOpen || []).length > 0, t:'選單多了新東西，標「新」的就是。……事務所越做越大，東西會慢慢多起來。' },
   // 第一次碰到才說
-  { k:'bizout', any:1, c:() => !!S.agOut && S.agOut.k !== 'class' && !S.agOut.host, t:'你出門的這段時間，有事我會自己決定。……想叫我改方針，可以請人傳話。' },
+  { k:'bizout', any:1, c:() => !!S.agOut && S.agOut.k !== 'class' && !S.agOut.host, t:'你出門的這段時間，有事我會自己決定。……有話想跟我說，可以傳訊息給我。' },
   { k:'bizwait', any:1, c:() => !S.agOut && (S.bizBack || []).some(e => e.until - S.day > 0 && e.until - S.day <= 2), t:() => `老闆，那件談回來的案子還沒決定喔，剩 ${Math.max(1, Math.min(...S.bizBack.map(e => e.until - S.day).filter(n => n > 0)))} 個月。不接的話客戶會找別人。` },
   { k:'meet',  any:1, c:() => !!$('tmenu') && typeof talkPg !== 'undefined' && talkPg === 1, t:'約我出去的話，是當天晚上收工才去喔。去了才算錢。' },
   { k:'heart', any:1, c:h => (h.heartN || 0) >= 1, t:'……剛剛那種話，我不常說。你回的，我會記得。檔案的「心裡話」看得到我說過什麼。' },

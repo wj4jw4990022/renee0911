@@ -184,7 +184,7 @@ function tacPick(){ const h = H(), cur = h.tac || 0;
     else say('好，照平常那樣');
     renderAll(); }); }
 function doCmd(k){
-  if (S.agOut && k !== 'file' && k !== 'tac' && k !== 'talk' && k !== 'night') { toast('你出門了，回來才能當面說（方針可以請人傳話）'); return; }   // v19.9（業-1）
+  if (S.agOut && k !== 'file' && k !== 'tac' && k !== 'talk' && k !== 'night') { toast(typeof bigWait === 'function' && bigWait(H()) ? '他有事想當面問你，等你回來再說' : '你出門了，等你回來才能當面叫他'); return; }   // v19.9（業-1）；v22.18（開發者 12/16「下面的提示詞很奇怪」選「改文字」）：村裡的選單沒有方針、也沒人傳話，拿掉「方針可以請人傳話」；他頭上有問號時改說他在等你
   if (['tac', 'file', 'talk', 'heart', 'quit', 'zone', 'night'].includes(k)) { const h = H();
   if (k === 'tac') { tacPick(); return; }
   if (k === 'zone') { cellCard('go'); return; }
