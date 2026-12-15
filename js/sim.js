@@ -1916,7 +1916,8 @@ function showSummary(a){
   const hurtN = S.msgs.filter(m => m.d >= a.day && /^(累倒|過勞|重傷|意外|生病|病情惡化)$/.test(m.g)).length;   // v21.33：這段時間倒下或受傷過，招呼那句不說「一切都好」；離線改成照常打怪後，也不再說「很悠閒」「好好休息」
   // 種田台詞對上收成（開發者 12/15 三項都選甲）：有種田才提田，講他真的收到的東西（不寫數字，數字在下面卡片上）；每週收的量固定，不說「收成不錯」
   const fw0 = (S.farmN || 0) - (a.farmN || 0), cr0 = (S.cropN || 0) - (a.cropN || 0), crN0 = matName(S.cropK || farmKey());
-  const farmSay = fw0 > 0 ? `${fw0 >= 4 ? '這陣子我都在田裡，' : `我去田裡種了${fw0 >= 2 ? '幾' : '一'}週，`}${cr0 > 0 ? `${crN0}都放倉庫了` : '工錢我自己收著'}` : '';
+  const hurtOff = S.msgs.filter(m => (m.w != null && a.k != null ? m.w >= a.k : m.d >= a.day) && /^(累倒|過勞|重傷|意外|生病|病情惡化)$/.test(m.g)).length;   // 檢查員：照週算，不把你離開前同一個月的傷算進來
+  const farmSay = fw0 > 0 ? `${fw0 >= weeks * .6 ? '這陣子我都在田裡，' : `我去田裡種了${fw0 >= 2 ? '幾' : '一'}週，`}${cr0 > 0 ? `${crN0}都放倉庫了` : '工錢我自己收著'}` : '';
   const greet = hurtN && h.trust >= 35 ? (h.trust > 70 ? '你回來啦！這陣子有點累，不過我撐住了' : '你回來了。這陣子有點累') : h.trust > 70 ? (h.mood > 60 ? `${pickS(['老闆你回來啦！', '你回來啦！'])}${pickS([farmSay, '有好多事想跟你說', '等你好久了'].filter(Boolean))}` : '你回來了……最近有點累') : h.trust < 35 ? pickS(['喔，你還記得我啊', '……回來了喔']) : h.mood > 60 ? pickS(['回來啦，一切都好', farmSay && `回來啦。${farmSay}`].filter(Boolean)) : '你回來了';
   const al = (typeof albLoad === 'function' ? albLoad() : []).filter(p => (p.d || 0) >= a.day && p.g === S.gen);
   const want = () => (S.wantQ || []).length;
@@ -1936,7 +1937,7 @@ function showSummary(a){
     openPop(`<div class="awtab">你不在的這段時間・${months}</div><div class="awl">
       ${guOk() ? row('gu', '驚嘆', `${h.name}想放棄委託`, esc(guTx()), '你決定', 1) : ''}
       ${row('life', '心情', esc(LF.top), '', '', 0, LF.det)}
-      ${(() => { const W = []; if (h.mission && isFight(h.mission) && S.offHeld === h.mission.id) W.push(`「${esc(h.mission.n)}」先放著，${pron(h)}這陣子${fw0 > 0 ? '在田裡種田' : hurtN ? '在養傷' : '在家休息'}，現在接著打`); else if (h.offMis) W.push(`「${esc(h.offMis.o.n)}」先放著，等${pron(h)}空下來接著打`); const qf = (S.queue || []).filter(isFight); if (qf.length) W.push(`排程上 ${qf.length} 件要打的委託等你回來才出發`); if (typeof gateOn === 'function') { const gz = [0, 1, 2, 3, 4, 5].find(gateOn); if (gz != null) W.push(`${ZONES[gz].n}的守門在等${pron(h)}`); } if (S.mt && S.mt.elite) W.push(`${ZONES[S.mt.elite.z].n}最深處有精英怪在等`); return W.length ? row('wait', '時間', `等你回來 ${W.length} 件`, '', '', 0, W.map((w, i) => [String(i + 1), w])) : ''; })()}
+      ${(() => { const W = []; if (h.mission && isFight(h.mission) && S.offHeld === h.mission.id) W.push(`「${esc(h.mission.n)}」先放著，${hurtOff ? `${pron(h)}這陣子在養傷，` : fw0 > 0 ? `${pron(h)}這陣子在田裡種田，` : ''}現在接著打`); else if (h.offMis) W.push(`「${esc(h.offMis.o.n)}」先放著，等${pron(h)}空下來接著打`); const qf = (S.queue || []).filter(isFight); if (qf.length) W.push(`排程上 ${qf.length} 件要打的委託等你回來才出發`); if (typeof gateOn === 'function') { const gz = [0, 1, 2, 3, 4, 5].find(gateOn); if (gz != null) W.push(`${ZONES[gz].n}的守門在等${pron(h)}`); } if (S.mt && S.mt.elite) W.push(`${ZONES[S.mt.elite.z].n}最深處有精英怪在等`); return W.length ? row('wait', '時間', `等你回來 ${W.length} 件`, '', '', 0, W.map((w, i) => [String(i + 1), w])) : ''; })()}
       ${want() ? row('want', '任務', `${esc(h.name)}想接 ${want()} 件委託`, '', '你決定', 1) : ''}
       ${row('gold', '金幣', '事務所', '', `${b.gold - a.gold >= 0 ? '+' : '−'}${fmt(Math.abs(b.gold - a.gold))} 金`)}
       ${al.length ? row('alb', '生平', `相簿多了 ${al.length} 張`, '', '') : ''}
