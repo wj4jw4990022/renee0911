@@ -20,7 +20,7 @@ function dlvXY(d){ return d.dest === 'vil' ? [ENTX() + 22, WY0 + 4] : [CAP.x1 - 
 const dlvMid = o => o ? (o.id || 0) + '|' + o.n : '';
 function dlvStart(h, k, x, y, z, extra){ h.dlv = Object.assign({ k, z, dest:dlvDestOf(z), tr:[[Math.round(x), Math.round(y), 0], [Math.round(h.x), Math.round(h.y), 0]], x, y, left:h.x < x, ph:'walk', ew:0, mid:k === 'rescue' ? dlvMid(h.mission) : '' }, extra || {}); }
 // 到了沒：在對的那一段路、走過大門前那一點
-function dlvAt(h, d){ const [dx] = dlvXY(d); if (layY(h.y) !== 0) return false;
+function dlvAt(h, d){ const [dx] = dlvXY(d); if (inVil(h)) return true;   /* v22.06 檢查員：他已經回到村子（沒經過王都）就算送到，不一直跟著 */ if (layY(h.y) !== 0) return false;
   if (d.dest === 'vil') return wGroup(h.x) === 'g' && h.x <= dx + 2;
   return wGroup(h.x) === 'c' && h.x <= dx + 2; }
 // 他要往哪走（任務、打怪時用；回家的路上不改，回家本來就經過大門）
@@ -40,7 +40,8 @@ function folStep(h, d, gap){ const t = d.tr, last = t[t.length - 1], jd = Math.h
 const DEAD_ACT = ['dead', 'dying', 'retired', 'left', 'gone', 'bed'];
 // 每一格畫面：救到的人跟在後面 16 格；任務途中撿到的迷路旅人（h.dlv2）跟在更後面
 function dlvTick(h, dt){ dlv2Tick(h, dt); const d = h.dlv; if (!d) return;
-  if (d.k === 'lost' && h.act === 'mission' && !h.dlv2) { h.dlv2 = d; h.dlv = null; return; }   // v22.06：帶著旅人又出任務：旅人跟著做完再一起送 const run = !S.paused, sd = run ? Math.min(dt, .1) : 0;
+  if (d.k === 'lost' && h.act === 'mission' && !h.dlv2 && d.ph !== 'bye') { h.dlv2 = d; h.dlv = null; return; }   // v22.06：帶著旅人又出任務：旅人跟著做完再一起送（已經在道謝的照樣演完）
+  const run = !S.paused, sd = run ? Math.min(dt, .1) : 0;
   ['fa', 'bt', 't0'].forEach(k => delete d[k]);   // 舊版存的 performance.now
   if (d.ew != null) d.ew += sd; if (d.fw != null) d.fw += sd;
   if (d.k === 'rescue' && h.act === 'mission' && h.actDays < 2) h.actDays = 2;   // 檢查員 12/15：送人途中換週不結案（送到才收）
@@ -52,8 +53,8 @@ function dlvTick(h, dt){ dlv2Tick(h, dt); const d = h.dlv; if (!d) return;
     if (d.bw >= DLV_BYE) dlvDone(h, d); return; }
   folStep(h, d, DLV_GAP);
   if (dlvAt(h, d)) dlvBye(h, d, 0); }
-function dlvBye(h, d, cut){ d.ph = 'bye'; d.bw = 0; d.cut = cut; if (h.act === 'home' || h.act === 'hunt') d.go = [h.tx, h.ty]; d.left = h.x < d.x;
-  if (offline) return;
+function dlvBye(h, d, cut){ d.ph = 'bye'; d.bw = 0; d.cut = cut; if (h.act !== 'mission') d.go = [h.tx, h.ty]; d.left = h.x < d.x;   // v22.06：收工回家路上（idle、rest）道謝完也接著走回去
+  if (offline || DEAD_ACT.includes(h.act) || h.bedDays > 0) return;   // 他倒下、躺著時不講話
   if (cut) say(pickS(['剩下的路，你自己小心走', '前面就是大路了，你先走']));
   else if (d.dest === 'cap') say(pickS(['到王都了，這裡就安全了', '王都到了，路上小心', '平安送到王都了！']));
   else say(d.k === 'lost' ? pickS(['到了，從這裡回去就好', '這裡就是大門了，路上小心']) : pickS(['到了，你安全了', '平安送到了！', '回去讓家人放心吧'])); }
@@ -61,7 +62,7 @@ function dlvDone(h, d){ if (h.dlv === d) h.dlv = null; if (h.dlv2 === d) h.dlv2 
   if (d.k === 'lost') { const g = ri(100, 300) + z * 60; h.wallet += g; addFame(5); adj('mood', 6);
     ev('good', '救人', `${h.name}在${Z.n}找到迷路的旅人，${d.off ? '帶他走出去' : `帶他走到${d.dest === 'vil' ? '村子大門' : '王都'}`}，對方塞了 ${g} 金當謝禮`);
     if (h.act === 'hunt' && (d.cut || hourOf() >= 15.5)) goHome();   // 還早：照原本那區、那層繼續打（自己走回去，不重開一天的打怪，檢查員 12/15）
-    else if (d.go && h.act === 'home') { h.tx = d.go[0]; h.ty = d.go[1]; }
+    else if (d.go && h.act !== 'mission' && h.act !== 'hunt') { h.tx = d.go[0]; h.ty = d.go[1]; }
     return; }
   const o = h.mission; if (o && o.lv && dlvMid(o) === d.mid) o.lv.dlvDone = 1; }
 // 離線補算前（sim.js）：畫面看不到，帶路這段直接算完（救援算送到、旅人照樣給謝禮），不留到下次（檢查員 12/15：接回來時人憑空出現）
@@ -113,7 +114,7 @@ const msnChestBusy = h => (typeof ELX !== 'undefined' && !!ELX) || !!msnChest(h)
 // 旅人跟在他後面（有被救的人時排在後面），他照樣做任務，收工回家順路送到大門（村子大門／王都），道謝給謝禮
 function lostMsn(h){ const l = S.mt && S.mt.lost, o = h.mission; if (offline || !l || h.act !== 'mission' || !o || h.dlv2 || (h.dlv && (h.dlv.k === 'lost' || h.dlv.ph === 'bye')) || heroHidden(h) || (typeof ELX !== 'undefined' && ELX)) return null;
   if (mPhase(h) !== 'work' || routeOf(h.x) !== l.z || layY(l.y) !== layY(h.y) || Math.abs(l.x - h.x) >= 110) return null;
-  const s = SCN; if (s && !s.off && s.mobs.some(m => !m.kt && !m.fl && Math.abs(m.y - (h.y - 4)) < 14 && Math.abs(m.x - h.x) < 60)) return null;   // 正在打：打完這隻再去
+  const s = SCN, wp = withPerson(o); if (s && !s.off && s.mobs.some(m => !m.kt && !m.fl && Math.abs(m.y - (h.y - 4)) < 14 && (wp || Math.abs(m.x - h.x) < 60 || Math.abs(m.x - l.x) < 60))) return null;   // 正在打、旅人旁邊有怪：先打完；有人跟著的任務要整層沒怪才去（不丟下篷車）
   return l; }
 function lostMsnGoal(h){ const l = lostMsn(h); if (!l) return null;
   if (Math.abs(h.x - l.x) > 14 || Math.abs(h.y - l.y) > 6) return [l.x + (h.x < l.x ? -12 : 12), l.y];
@@ -126,6 +127,6 @@ function dlv2Tick(h, dt){ const d = h.dlv2; if (!d) return; const run = !S.pause
   if (d.ew != null) d.ew += sd; if (d.fw != null) d.fw += sd;
   if ((DEAD_ACT.includes(h.act) || h.bedDays > 0) && !h.dlv) { h.dlv = d; h.dlv2 = null; return; }   // 他倒下：交給 dlvTick，旅人道別自己走（謝禮照給）
   if (DEAD_ACT.includes(h.act) || h.bedDays > 0) { d.cut = 1; dlvDone(h, d); return; }
-  if (h.act !== 'mission' && !h.dlv) { h.dlv = d; h.dlv2 = null; return; }   // 收工了：開始送
+  if (!h.dlv && (h.act !== 'mission' || dlvAt(h, d))) { h.dlv = d; h.dlv2 = null; return; }   // 收工了、或任務途中（例如每天收工回村）走到大門：開始送
   if (heroHidden(h)) { d.mv = false; return; }
-  folStep(h, d, h.dlv ? 34 : 18); }
+  folStep(h, d, h.dlv ? 44 : 30); }   // 離他遠一點，打怪時不會跟著衝到前面
