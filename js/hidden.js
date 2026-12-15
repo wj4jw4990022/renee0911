@@ -12,6 +12,20 @@ const affR = (r, v) => { const n = (S.npcs || []).find(x => x.role === r && x.al
 const gold = v => { S.gold += v; finAdd('other', v); };
 const gift = (h, sl, why, q) => { try { dropGear(h, Math.min(6, bestSafeZone() + 1), q || 1, why, sl); } catch (e) {} };   // v20.60：隱藏事件送的裝備（藍紫金；q＝2 保底紫）
 const chest = (h, t, why) => { try { giveChest(h, t, Math.max(0, Math.min(topZ(), bestSafeZone())), why); } catch (e) {} };
+// v22.08（開發者 12/15「改實際的人」）：台詞裡寫死的名字，換成現在真的在那個位子上的人；位子沒人就用稱呼（鐵匠、記者……）
+const HID_NM = [['茵祭司', 'priest', '祭司'], ['老葛', 'smith', '鐵匠'], ['小莎', 'tavern', '酒館老闆'], ['阿柯', 'reporter', '記者'], ['鐵牙', 'merc', '傭兵'],
+  ['小皮', 'fan', '那個孩子'], ['小琪', 'guild', '公會櫃台'], ['老霍', 'mayor', '村長'], ['阿諾', 'novice', '路過的村民']];
+const hidLive = n => n && n.alive && !n.gone;
+function hidWho(r, k){ const L = (S.npcs || []).filter(hidLive);
+  if (r === 'novice') { const n = L.find(x => x.role === 'villager' && x.name === k) || L.find(x => x.role === 'villager' && /神殿/.test(x.title || '')) || L.find(x => x.role === 'villager'); return n ? n.name : ''; }
+  const n = L.find(x => x.role === r); return n ? n.name : ''; }
+function hidNm(t, keepH){ if (typeof t !== 'string' || !S || !S.npcs) return t; const hn = keepH && (H() || {}).name, L = (S.npcs || []).filter(hidLive);
+  if (hn) t = t.split(hn).join('\u0001');   // 開場描述裡的勇者名字不換（他可能就叫小皮）；他自己講的話、傳聞裡不會出現自己的名字，不用擋
+  for (const [k, r, g] of HID_NM) { if (!t.includes(k)) continue; const w = hidWho(r, k); if (w === k) continue;
+    if (L.some(x => x.name === k && (r === 'novice' ? x.role !== 'villager' : x.role !== r))) continue;   // 這個名字現在是別人的，不動
+    t = t.split(k).join(w || g); }
+  return hn ? t.split('\u0001').join(hn) : t; }
+const hidShort = nm => String(nm || '').replace(/祭司$/, '').replace(/^[老小阿](?=..?$)/, '');   // 茵祭司→茵、老霍→霍（情書署名用）
 const HID = [
   { id:'grave', n:'墓園的哭聲', who:'priest', hint:'晚上在村子裡散步、看星星的時候', can:h => S.day >= 2,
     clue:['最近半夜，墓園那邊有哭聲……我不敢去看。女神原諒我。', '墓園的花，每天早上都被人整理過。可是沒人承認。'],
@@ -77,10 +91,10 @@ const HID = [
     res:[h => { gainKey(2); affR('fan', 8); adj('mood', 8); return '地圖指到一棵老樹下面！我們挖到兩把生鏽的鑰匙。小皮說這是他人生最棒的一天。……我也是。'; },
       h => { affR('fan', 12); adj('trust', 2); return '我們打勾勾了。他說如果我說出去，他就要把我的海報撕掉。……這個威脅很有效。'; },
       h => { affR('fan', -10); affR('mayor', 5); return '村長把籬笆補起來了。小皮三天沒跟我說話。……我做的是對的吧？'; }] },
-  { id:'letter', n:'村長的舊情書', who:'mayor', hint:'春天在廣場散步的時候', can:h => S.day >= 4,
+  { id:'letter', n:'村長的舊情書', who:'mayor', hint:'春天在廣場散步的時候', can:h => S.day >= 4 && !!nName('priest'),   /* v22.08：信是寫給祭司的，祭司不在了就沒有這件事 */
     clue:['我年輕的時候寫過一封信。沒寄出去。……我在說什麼，聽老人家胡說。', '村長最近一直在廣場找東西，問他他就說在找年輕。'],
     cond:h => atLz(h, 'walk') && inSea(2, 3, 4),
-    text:h => `（噴水池旁的石縫裡，夾著一封很舊的信。信封上寫著：「給茵。——霍」。信紙已經黃了，字還看得很清楚。）`,
+    text:h => `（噴水池旁的石縫裡，夾著一封很舊的信。信封上寫著：「給${hidShort(nName('priest'))}。——${hidShort(nName('mayor') || '老霍')}」。信紙已經黃了，字還看得很清楚。）`,
     opts:['還給村長', '偷偷交給茵祭司', '交給記者'],
     res:[h => { affR('mayor', 12); return '村長拿到信，看了很久。他說：「四十年了，我還是寫得很爛。」……然後他把信收進口袋，說要重寫一封。'; },
       h => { affR('mayor', 8); affR('priest', 8); adj('mood', 6); logLife('把村長四十年前的情書交給了祭司'); return '祭司看完信，笑了：「我等這封信等了四十年，他還是寫錯我的名字。」……隔天村長的頭髮梳得特別整齊。'; },
@@ -148,22 +162,22 @@ function hidMonth(){ const D = hidS(), h = H(); if (S.hidRM === S.day) return; S
 function hidClue(n){ if (!S.hidR) return null; const E = HID.find(x => x.id === S.hidR); if (!E) return null;
   const ok = E.who === 'v' ? n.role === 'villager' : n.role === E.who; if (!ok || !chance(.35)) return null;
   const D = hidS(); if (!D[E.id]) D[E.id] = {}; if (!D[E.id].k) { D[E.id].k = S.day; D[E.id].by = n.name; if (!offline) ev('good', '傳聞', `${n.name}說了一件怪事，記在案件簿的「傳聞」`); hidOpenBook(); }
-  return pick(E.clue); }
+  return hidNm(pick(E.clue)); }
 // ---------- 條件對上就開演（一個月最多一件） ----------
 let hidLastHr = -1;
 function hidTick(){ if (offline || !S || S.q || (typeof DR !== 'undefined' && DR) || S.paused) return; const hr = Math.floor(hourOf() * 2); if (hr === hidLastHr) return; hidLastHr = hr;
   hidMonth(); if (S.hidM === S.day) return; const h = H(), D = hidS(); if (['dead', 'retired', 'left', 'dying', 'bed'].includes(h.act)) return;
   for (const E of HID) { const d = D[E.id] || {}; if (d.done) continue; let c = false; try { c = E.can(h) && E.cond(h); } catch (e) {} if (!c) continue;
     if (!chance(d.k ? .5 : .05)) continue;
-    S.hidM = S.day; D[E.id] = Object.assign(d, { seen:S.day }); ask('hid', E.text(h), E.opts, { id:E.id }, 2); return; } }
+    S.hidM = S.day; D[E.id] = Object.assign(d, { seen:S.day }); ask('hid', hidNm(E.text(h), 1), E.opts.map(hidNm), { id:E.id }, 2);   /* v22.08：名字換成現在的人 */ return; } }
 // v20.61：案件簿原本第 48 個月才開，傳聞第 1 個月就有 → 第一次聽到傳聞（或遇到隱藏事件）就開
 function hidOpenBook(){ if (S.hidOpen) return; S.hidOpen = 1; if (offline || !S.featNew || (S.featOpen || []).includes(5)) return;
   ev('good', '新功能', '選單開了新功能：案件簿・傳聞');
   if (typeof openPop === 'function' && typeof popWhenFree === 'function') popWhenFree(() => { openPop(`<div style="text-align:center"><b class="f22">✨ 案件簿・傳聞</b><div class="f16" style="margin:10px 4px 4px;line-height:1.6">村子裡聽到的傳聞會記在這裡，還有發生的條件。收工前可以「提一句」，建議他今晚去哪裡。</div><div class="f14 mu">在右上角的選單裡</div></div>`, '新功能', '說明書'); }); }
 function hidAnswer(i, d){ const E = HID.find(x => x.id === d.id); if (!E) return; const h = H(), D = hidS(); if (i < 0) i = E.opts.length - 1;
-  let line = ''; try { line = E.res[i](h); } catch (e) { console.error(e); }
+  let line = ''; try { line = hidNm(E.res[i](h)); } catch (e) { console.error(e); }
   D[E.id] = Object.assign(D[E.id] || {}, { done:S.day, pick:i }); if (S.hidR === E.id) S.hidR = null; hidOpenBook();
-  ev('good', '隱藏事件', `「${E.n}」：你選了「${E.opts[i]}」`); logLife(`隱藏事件：${E.n}`); hidLastLine = line && typeof heroSay === 'function' ? heroSay(line) : line; if (line) say(line); }
+  ev('good', '隱藏事件', `「${E.n}」：你選了「${hidNm(E.opts[i])}」`); logLife(`隱藏事件：${E.n}`); hidLastLine = line && typeof heroSay === 'function' ? heroSay(line) : line; if (line) say(line); }
 let hidLastLine = '';   // v20.97：選完寫在場景圖下面的那句（js/hidart.js）
 // ---------- 提一句（12/7 開發者「隱藏事件能不能靠技巧」→ 推薦案）：聽過傳聞，收工前可以建議他今晚做什麼；信任夠才照做 ----------
 const HID_TIP = { grave:['stars', '晚上去散步、看看星星吧'], oldsword:['train', '去鬥技場練一下吧'], gamble:['drink', '晚上去酒館坐坐吧'], fishking:['fish', '去池塘釣個魚吧'],
@@ -190,6 +204,6 @@ function hidNew(){ return !!S && hidSig() > (S.hidSeen || 0); }
 function hidView(){ const D = hidS(), L = HID.filter(E => D[E.id] && (D[E.id].k || D[E.id].done)); const n = HID.filter(E => D[E.id] && D[E.id].done).length;
   S.hidSeen = hidSig(); const [LP, bar] = typeof pager === 'function' ? pager('hid', L, 4) : [L, ''];
   return `<div class="pb ns hidb"><div class="hidh"><b>村子裡的傳聞</b><small>解開 ${n} / ${HID.length}</small></div>${L.length ? LP.map(E => { const d = D[E.id];
-    return `<div class="hidr${d.done ? ' ok' : ''}"><b>${d.done ? esc(E.n) : '？？？'}</b><small>${d.done ? `你選了「${esc(E.opts[d.pick])}」` : `${esc(d.by || '有人')}說的；條件：${esc(E.hint)}`}</small>${!d.done && HID_TIP[E.id] ? (hidTipOk(E.id) ? `<button class="pb hidtip" onclick="hidTip('${E.id}')">今晚提一句：「${HID_TIP[E.id][1]}」</button>` : `<small class="hidtn">${S.hidTip === dk() ? '今天已經提過了' : hidWait(E.id) || '他今晚已經有安排了，明天收工前再提'}</small>`) : ''}</div>`; }).join('') : '<div class="hidr"><small>還沒聽到什麼傳聞。多在村子裡走走，聽大家說話</small></div>'}${bar}</div>`; }
+    return `<div class="hidr${d.done ? ' ok' : ''}"><b>${d.done ? esc(E.n) : '？？？'}</b><small>${d.done ? `你選了「${esc(hidNm(E.opts[d.pick]))}」` : `${esc(d.by || '有人')}說的；條件：${esc(E.hint)}`}</small>${!d.done && HID_TIP[E.id] ? (hidTipOk(E.id) ? `<button class="pb hidtip" onclick="hidTip('${E.id}')">今晚提一句：「${HID_TIP[E.id][1]}」</button>` : `<small class="hidtn">${S.hidTip === dk() ? '今天已經提過了' : hidWait(E.id) || '他今晚已經有安排了，明天收工前再提'}</small>`) : ''}</div>`; }).join('') : '<div class="hidr"><small>還沒聽到什麼傳聞。多在村子裡走走，聽大家說話</small></div>'}${bar}</div>`; }
 
 QH.hid = hidAnswer;
