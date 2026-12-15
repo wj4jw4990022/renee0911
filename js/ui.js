@@ -1080,28 +1080,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
     if (SS('smith')) html += smithView(h);   // v19.6（K4-4d）
     if (SS('proc')) html += procView(h);   // v19.6（K4-4e）
     if (SS('caravan')) html += caravanView(h);
-    if (SS('care')) {
-      const docC = 80 + h.lv * 20, coachC = 150 + h.lv * 40, rows = [];
-      const eic = l => l.map(([n, t]) => n ? `<span class="num s">${IC(n, 2)}${t ? `<b class="cg">${t}</b>` : ''}</span>` : `<b class="cg f16">${t}</b>`).join('');
-      const row = (ic, t, d, effs, code, price, why) => rows.push(`<div class="pb care care2"><span class="cbi"${TIPA(ic, t, d)}>${IC(ic, 3)}</span><div class="cbm"><b class="f22">${esc(t)}</b><div class="cbe">${eic(effs)}</div></div>${priceBtn(`data-b="${code}"`, price, !!why || S.gold < price, why || (S.gold < price ? `還差 ${fmt(Math.ceil(price - S.gold))} 金` : ''))}</div>`);   // v21.28（清單 41）：不能按的按鈕寫原因
-      row('照顧', '看醫生', `健康大幅回復，傷勢少躺一週（現在健康 ${Math.round(h.health)}）`, [['心情', '+'], ['體力', '+']], 'd', docC, h.docM === S.day ? '這個月看過了' : h.health > 95 && !h.bedDays ? '現在不用' : '');
-      row('戰力', '教練特訓 1 月', '經驗增加，但很累', [['上升', ''], ['', '經驗']], 'c', coachC, !['idle', 'rest', 'home'].includes(h.act) ? `${pron(h)}走不開` : '');
-      // v21.02（照顧用品甲）：三種藥水收一行、診所做藥水收一行（點了跳小框）
-      const pc = (ic, n, f, code, p) => { const c = h[f] || 0, full = c >= POT_MAX; return `<button class="pb ns cpb" data-b="${code}" ${full || S.gold < p ? 'disabled' : ''}${TIPA(ic, n, `身上最多 ${POT_MAX} 瓶，打怪時自動喝`)}><span>${IC(ic, 1)}${c}/${POT_MAX}</span><b>${full ? '帶滿了' : fmt(p) + ' 金'}</b></button>`; };
-      if (false) rows.push(`<div class="pb care care2 cpr"><b class="cpt">帶在身上的藥水</b>${pc('照顧', '血量藥水', 'pots', 'p', potP())}${pc('體力藥水', '體力藥水', 'staPots', 'sp', staPotP())}${pc('魔力藥水', '魔力藥水', 'mpPots', 'mp', mpPotP())}</div>`);
-      if (false && typeof potCraftView === 'function') rows.push(`<div class="pb care care2"><span class="cbi">${IC('醫務室', 2)}</span><div class="cbm"><b class="f22">診所做藥水</b><small class="mu">用素材做，比買便宜</small></div><button class="pb ns cpgo" data-b="jp_potcraft">看 ›</button></div>`);
-      if (hasP(h, 'scar') || hasP(h, 'side')) { const rc = 1500 + h.lv * 80, ok = (S.office.clinic || 0) >= 3, what = hasP(h, 'scar') ? '舊傷' : '後遺症';
-        row('醫務室', '復健療程', `治好${what}，要在醫務室躺 3 週${hasP(h, 'scar') && !hasP(h, 'lame') ? `（不治的話，再 ${Math.max(0, 60 - (S.day - (h.lastHeavy ?? h.born)))} 個月沒受重傷也會好）` : ''}`, [['', '治好' + what]], 'rehab', rc, !ok ? '醫務室 Lv3' : busyAway(h) ? `${pron(h)}不在` : ''); }
-      if (hasP(h, 'lame')) { const aid = h.aid || 0;
-        if (aid < 2) row('上升', ['拐杖', '魔導義足'][aid], `跛腳治不好，但能減輕：戰力 ${['-15% → -10%', '-10% → -5%'][aid]}，走路也比較快`, [['戰力', '+']], 'aid', [300, 2000][aid], ''); }
-      if (h.addict) row('醫務室', '送神殿戒癮', `茵祭司會陪${pron(h)}戒掉魔藥，要休養 2 週`, [['', '戒掉魔藥']], 'rehab', 600, '');
-      row('商隊', '送他一匹馬', `每月飼料 ${HORSE_FEED} 金由事務所付；感情越好跑越快，換代會傳給徒弟或孩子`, [['信任', '+'], ['心情', '+']], 'horse', HORSE_PRICE, h.horse ? '已經有馬了' : '');   // v17.102
-      { const up = typeof homeUp === 'function' ? homeUp(h) : null;   // v21.26（試玩報告 76，開發者 12/11「一次付三個月」）：事務所出錢讓他住好一級，三個月後他自己決定續不續
-        if (up) row('休息', `讓${pron(h)}住進${up.n.replace(/^租一間/, '出租')}（3 個月）`, `事務所一次付三個月房租 ${fmt(up.p * 3)} 金；到期${pron(h)}錢夠就自己續住，不夠就搬回去`, [['信任', '+'], ['心情', '+']], 'homeup', up.p * 3, h.homeGift > S.day ? `還有 ${h.homeGift - S.day} 個月` : ''); }
-      row('金幣', '給零用錢', `${pron(h)}的錢包：${fmt(h.wallet)} 金（${h.wallet < 20 ? '快空了' : h.wallet < 150 ? '還夠用' : '很充裕'}）`, [['心情', h.allowM === S.day ? '' : '+']], 'm', 100, '');
-      rows.push(`<div class="pb care care2"><span class="cbi"${TIPA('金幣', '每月零用錢', '每個月月初事務所自動給他 ' + ALLOW_M + ' 金，他會說一聲；事務所錢不夠那個月就跳過')}>${IC('金幣', 3)}</span><div class="cbm"><b class="f22">每月零用錢</b><div class="f14 mu">每月月初自動給 ${ALLOW_M} 金</div></div><span class="pbw"><button class="pb pbtn" data-b="mauto"><b>${S.allowAuto ? '開著' : '關著'}</b></button><small>${S.allowAuto ? '點一下停掉' : '點一下開始'}</small></span></div>`);   // v21.28（清單 76）：每月固定給零用錢
-      html += rows.join('');
-    }
+    if (SS('care')) html += careView(h);   // v22.10（開發者 12/15 照顧頁討論）：分「他的身體」「送他的」兩區、按了你陪他做（js/care.js）
   }
   if (sheetT === 'hero' && SS('life') && ['mem', 'album'].includes(S.lifeT)) S.lifeT = 'log';   // v20.23：回憶、相簿搬到「回憶」按鈕
   const lifeIs = k => sheetT === 'hero' && ((SS('life') && (S.lifeT || 'log') === k) || (SS('mem') && k === 'mem'));
@@ -1312,6 +1291,7 @@ function buy(k){ if (typeof pageBtn === 'function' && /^(hf|hg|hp|al|pm|jp|pg)_/
   if (/^(ck\d?_|kfix|gs_|fg_|mt_|po_|sm_|pr_)/.test(k)) { buy0(k); return; } const g0 = S.gold; buy0(k); if (S.gold !== g0) finAdd(k === 'homeup' || k === 'm' ? 'care' : 'shop', S.gold - g0); }   // v21.28（試跑回報 117）：幫他付的房租、零用錢另外記一類   // v18.47：寶箱、鐵匠、素材自己記帳（原本會再記一次「買裝備與照顧」）
 function buy0(k){
   const h = H();
+  if (typeof careBuy === 'function' && careBuy(k)) { renderAll(); return; }   // v22.10：照顧頁的事改成排演出（js/care.js）
   if (k === 'homeup') { if (typeof homeTreat === 'function') homeTreat(); renderAll(); return; }
   if (k === 'horse') { if (typeof buyHorse === 'function') buyHorse(); return; }   // v17.102
   if (typeof lootBuy === 'function' && lootBuy(k)) return;   // v18.6：開箱、修鑰匙、強化

@@ -2830,3 +2830,11 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .mgo { display:flex; gap:6px; justify-content:flex-end; margin:6px 0 2px; }
 #app .mgo button { font-size:13px; padding:2px 8px; color:#2f6fb0; background:#eef5ff; border:2px solid #2f6fb0; border-image:none; border-radius:6px; box-shadow:none; clip-path:none; }
 #app .ges { position:relative; } #app .ges .gem { position:absolute; left:0; right:0; bottom:1px; font-size:10px; color:#2f6fb0; text-align:center; }
+/* v22.10（開發者 12/15 照顧頁討論）：照顧頁分兩區、按鈕寫要做的事、價錢寫在下面 */
+#app .sb .csec { font-size:13px; font-weight:bold; color:var(--muted); margin:2px 2px 4px; }
+#app .sb .care2 .ctag { font-size:11px; background:#6fcf97; color:#fff; padding:0 4px; margin-left:6px; vertical-align:middle; }
+#app .sb .care2 .pbtn.cbt { flex-direction:column; height:38px; gap:0; line-height:1.05; padding:2px 4px; }
+#app .sb .care2 .pbtn.cbt b { font-size:14px; } #app .sb .care2 .pbtn.cbt small { font-size:11px; display:flex; align-items:center; gap:2px; }
+#app .sb .care2 .pbtn.cbt small img { width:12px !important; height:12px !important; }
+#app .sb .care2 .pbtn.cbs { width:70px; margin-right:4px; }
+#app .sb .care2.cr { margin-bottom:5px; padding-top:2px; padding-bottom:2px; } #app .sb .csec { margin:0 2px 2px; line-height:16px; }

@@ -23,7 +23,7 @@ function homeMove(h, k, why){ const a = homeOf(h), b = HOMES[homeI(k)]; if (!b |
 // v21.26（試玩報告 76）：事務所出錢讓他住好一級，一次付三個月（h.homeGift＝付到哪個月；這段時間房租不扣他的錢包）
 function homeUp(h){ if (!h || h.house) return null; const i = homeI(homeK(h)); const t = HOMES[i + 1]; return t && t.k !== 'own' ? t : null; }
 function homeTreat(){ const h = H(), t = homeUp(h); if (!t || h.homeGift > S.day) return; const c = t.p * 3; if (S.gold < c) { toast('錢不夠'); return; }
-  const from = homeOf(h); S.gold -= c; finAdd('other', -c); h.homeGift = S.day + 3; h.homeBack = null; homeMove(h, t.k, '事務所出三個月房租'); adj('trust', 5); adj('mood', 8);
+  const from = homeOf(h); S.gold -= c; /* v22.10：帳由 ui.js buy() 記進「幫他付房租、零用錢」，這裡不再記一次 */ h.homeGift = S.day + 3; h.homeBack = null; homeMove(h, t.k, '事務所出三個月房租'); adj('trust', 5); adj('mood', 8);
   say(from.k === 'stable' ? pickS(['……有床？真的有床？老闆，我今晚要睡到中午', '不用再跟馬搶稻草了……謝謝你，真的']) : pickS([`${t.n}？給我住？……老闆，你對我也太好了`, '哇，安靜多了。我會好好睡、好好打的', '……我可以把東西攤開放了。謝謝老闆']));
   if (typeof keep === 'function') keep('room', 1); }
 // 每月底付房租（取代原本每天扣的生活費）
