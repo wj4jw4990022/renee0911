@@ -9,9 +9,11 @@ const LFE_TTL = { confess:2, meet:2, propose:2, born:2, wed:4, feast:4, grave:0 
 const LFE_OUT = '#3b2a20';   // 自己畫的小東西：外框一律兩格粗
 const LFE_V = [0, 1, 2, 3, 4, 5].map(i => ({ seed:'lv-v' + i, name:'', sex:i % 2 ? 'f' : 'm', age:[52, 34, 24, 61, 40, 29][i], _cloth:['#7a5a3a', '#b05a5a', '#4a7a5a', '#6a5a8a', '#8a6a3a', '#3a6a8a'][i] }));
 const LFE_PRIEST = { seed:'lv-priest', name:'', sex:'f', age:48, _cloth:'#e8e0d0' };
-const lfeBusy = () => (typeof TRIP !== 'undefined' && TRIP) || (typeof VRAID !== 'undefined' && VRAID) || (typeof TS !== 'undefined' && TS) || (typeof SCN !== 'undefined' && SCN) || (typeof CH !== 'undefined' && CH) || (typeof EPC !== 'undefined' && EPC) || !!(typeof vlkOn === 'function' && S && vlkOn(H()));   // 村子裡別的演出、你在看別處時先不演
-const lfeCanShow = h => !offline && !!h && heroMapRaw(h) === 'vil' && !heroHidden(h) && !lfeBusy() && !['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act) && VD.gate != null && V.x != null;
+const lfeBusy = () => (typeof TRIP !== 'undefined' && TRIP) || (typeof VRAID !== 'undefined' && VRAID) || (typeof TS !== 'undefined' && TS) || (typeof SCN !== 'undefined' && SCN) || (typeof CH !== 'undefined' && CH) || (typeof EPC !== 'undefined' && EPC) || (typeof MEET !== 'undefined' && MEET.q && !MEET.done) || !!(typeof vlkOn === 'function' && S && vlkOn(H()));   // 村子裡別的演出、你在看別處時先不演
+const lfeCanShow = (h, end) => !offline && !!h && heroMapRaw(h) === 'vil' && !heroHidden(h) && !lfeBusy() && !['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act) && VD.gate != null && V.x != null
+  && (end || (!V.inside && !V.st && !V.pk && !h.fighting && !h.leg && !h.dlv && !(typeof sleeping === 'function' && sleeping()) && !(typeof tourRound === 'function' && S.tourShow && tourRound() >= 0)));   // 他在屋裡（洗澡、吃飯）、打鬥、比武大會、睡覺時先排著；離開、退休是最後一幕，在屋裡也演
 const lfeRun = end => !uiHold() && !S.q && !(S.bq && S.bq.open) && !$('evp').classList.contains('on') && !$('mission').classList.contains('on') && !(typeof DR !== 'undefined' && DR) && (end || !S.paused);
+const LFE_TAGS = ['戀愛', '失戀', '邂逅', '求婚', '婚禮', '喜事'];
 const lfeAdd = (k, o = {}) => { if (offline || !S) return; S.lfeQ = S.lfeQ || []; S.lfeQ.push(Object.assign({ k, at:dk() }, o)); };
 const lfeNpcByText = (t, f, st) => S.npcs.find(n => n.alive && (st ? t.startsWith(f(n)) : t.includes(f(n))));
 
@@ -23,13 +25,14 @@ const lfeNpcByText = (t, f, st) => S.npcs.find(n => n.alive && (st ? t.startsWit
   else if (tag === '求婚' && kind === 'warn' && h.partner != null) lfeAdd('propose', { id:h.partner, yes:0 });
   else if (tag === '婚禮' && h.partner != null) { lfeAdd('propose', { id:h.partner, yes:1 }); lfeAdd('wed', { id:h.partner }); lfeAdd('feast', { id:h.partner, hr:18 }); }   // 求婚答應了才會辦婚禮：先演求婚，再演教堂，晚上再喝喜酒
   else if (tag === '喜事' && h.child) lfeAdd('born', { id:h.partner, n:h.child.name });
-} } catch (e) { console.error(e); } return l0.apply(this, arguments); }; }
+}   if (LFE_TAGS.includes(tag) && typeof EPQ !== 'undefined') for (let i = EPQ.length - 1; i >= 0; i--) if (EPQ[i].tag === tag) EPQ.splice(i, 1);   // 這幾件改成演一段：不要再讓對方先在街上走過來打招呼
+} catch (e) { console.error(e); } return l0.apply(this, arguments); }; }
 // 熟識的村民（交情 50 以上，會出大事頁的那種）過世：先在墓園演一段，大事頁等演完才出
 { const n0 = npcDies; npcDies = function(n, why){ const h = H(), go = !!n && n.alive && n.aff >= 50 && !offline && lfeCanShow(h);
   const r = n0.apply(this, arguments); if (go && !n.alive) { S.lfeQ = (S.lfeQ || []).filter(x => x.k !== 'grave'); S.lfeQ.unshift({ k:'grave', at:dk(), id:n.id, n:n.name }); } return r; }; }
 { const b0 = bigTick; bigTick = function(){ if (LFE || (S && S.lfeQ && S.lfeQ.some(x => x.k === 'grave' && x.at === dk()) && lfeCanShow(H()) && !isAsleep())) return; return b0.apply(this, arguments); }; }
 // 離開、退休：結局畫面出來之前先演他走（他當時在村子裡才演）
-{ const d0 = die; die = function(why, kind){ const h = H(); if ((kind === 'left' || kind === 'retired') && !h.lfeEnd && lfeCanShow(h)) LFE_END = { kind, why:String(why || ''), x:V.inside && VD[V.inside] != null ? VD[V.inside] : V.x }; return d0.apply(this, arguments); }; }
+{ const d0 = die; die = function(why, kind){ const h = H(); if ((kind === 'left' || kind === 'retired') && !h.lfeEnd && lfeCanShow(h, 1)) LFE_END = { kind, why:String(why || ''), x:V.inside && VD[V.inside] != null ? VD[V.inside] : V.x }; return d0.apply(this, arguments); }; }
 { const o0 = openEnd; openEnd = function(){ const h = H();
   if (LFE && LFE.end) return;   // 還在演，演完會自己叫
   if (typeof DR !== 'undefined' && DR) return o0.apply(this, arguments);   // 劇場還在演（例如剛答應退休）：原本的會等演完再叫一次
@@ -154,7 +157,7 @@ const LFED = {
       if (me) lfeSp(me, X - 34, Y + 6, now, { moving:happy && Math.floor(now / 500) % 4 === 0, expr:happy ? 'happy' : 'normal' });
       lfeSp(h, w.x, Y + 6, now, { moving:w.mv, expr:happy ? 'happy' : 'blush' }); lfeSp(P, w.x + 12, Y + 6, now, { moving:w.mv, expr:happy ? 'happy' : 'blush' });
       if (lfeIn(el, 3400, 6000)) lfeSay(X + 14, Y - 32, '今天，我們在這裡見證兩個人……');
-      if (lfeIn(el, 6000, 9000)) lfeSay(X + 14, Y - 32, '我宣布，你們正式結為夫妻');
+      if (lfeIn(el, 6000, 9000)) lfeSay(X + 14, Y - 32, '我宣布，從今天起你們就是一家人了');
       if (happy) { lfeHearts(X - 4, Y - 20, el, now); if (me) emoAt('開心', X - 34, Y - 18, now); emoAt('開心', X + 43, Y - 18, now); }
       if (lfeIn(el, 11000, 14500)) lfeSay(X - 10, Y - 38, '謝謝大家！'); } },
   // ⑤ 喜酒：當晚酒館門口擺長桌，乾杯
@@ -167,7 +170,7 @@ const LFED = {
       if (up) { lfeMug(X - 8, Y - 26, now); lfeMug(X + 6, Y - 26, now + 80); }
       if (lfeIn(el, 2600, 5000)) lfeSay(X + 30, Y - 44, '恭喜恭喜！');
       if (lfeIn(el, 5000, 7500)) lfeSay(X - 6, Y - 44, '乾杯！');
-      if (el >= 7500) { emoAt('開心', X - 34, Y - 24, now); emoAt('開心', X + 38, Y - 24, now); lfeHearts(X, Y - 30, el, now, 2); if (el < 11000) lfeSay(X - 28, Y - 44, Math.floor(el / 1700) % 2 ? '再來一杯！' : '新郎新娘喝一個！'); } } },
+      if (el >= 7500) { emoAt('開心', X - 34, Y - 24, now); emoAt('開心', X + 38, Y - 24, now); lfeHearts(X, Y - 30, el, now, 2); if (el < 11000) lfeSay(X - 28, Y - 44, Math.floor(el / 1700) % 2 ? '再來一杯！' : '新人喝一個！'); } } },
   // ⑥ 孩子出生：抱著嬰兒從診所出來，你走過去
   born:{ x:() => VD.clinic, dur:() => 11000, leg:'孩子出生了', start:L => { L.endX = L.X - 4; },
     draw(L, el, now, h){ const X = L.X, Y = L.Y, P = L.P, me = lfeMe(), m = lfeW(el, 0, 3000, X - 84, X - 24);
@@ -205,6 +208,9 @@ const LFED = {
       if (lfeIn(el, 6000, 9000)) lfeSay(X - 20, Y - 44, '願你安息');
       if (lfeIn(el, 9000, 12000)) lfeSay(X + 12, Y - 44, `${L.it.n || ''}……`); } },
 };
+// 左上經紀人那格：你在現場時寫你在哪
+const LFE_ME = { wed:n => `在教堂參加${n}的婚禮`, born:n => `在診所看${n}的孩子`, retire:n => `在事務所門口送${n}`, leave:n => `在村口送${n}` };
+{ const m0 = meText; meText = function(now){ const L = LFE; try { if (L && LFE_ME[L.k] && lfeMe() && !S.q) return LFE_ME[L.k](H().name); } catch (e) { console.error(e); } return m0.apply(this, arguments); }; }
 const lfePriestN = () => S.npcs.find(n => n.role === 'priest' && n.alive && n.id !== H().partner);
 const lfeTao = () => S.npcs.find(n => n.role === 'tavern' && n.alive && n.id !== H().partner);
 

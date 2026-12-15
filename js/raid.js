@@ -26,7 +26,7 @@ function rdFoe(z, t, el){ const i = rdRow(z, t), m = zMon(z, i), r = MON2[z][i];
 function rdWaves(z){ const zs = rdZs(), p = () => { const x = Math.random(); return x < .45 ? 0 : x < .8 ? 1 : 2; }, lead = z > zs ? rdFoe(z, 1, 1) : rdFoe(z, 3, 2);
   return [[rdFoe(zs, p()), rdFoe(zs, p())], [rdFoe(zs, p()), rdFoe(zs, p())], [rdFoe(zs, p()), lead]]; }
 // v22.06：闖村警報響時，突發事件演出正在演就先收掉（結果照補），闖村優先
-const rdCanShow = h => !offline && !!h && heroMapRaw(h) === 'vil' && !heroHidden(h) && !(typeof TRIP !== 'undefined' && TRIP) && !['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act) && VD.gate != null && V.x != null;
+const rdCanShow = h => !offline && !!h && heroMapRaw(h) === 'vil' && !heroHidden(h) && !(typeof TRIP !== 'undefined' && TRIP) && !(typeof LFE !== 'undefined' && LFE) && !['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act) && VD.gate != null && V.x != null;
 
 // ---------- 整場一次算好（一波一次 fightSim，跟委託同一套；兩波之間喘口氣回一點血） ----------
 function rdPlan(h){ const z = rdZ(), W = rdWaves(z), s = hStats(h), res = []; let hp = h.hp || 1, pots = potTot(h), mp = h.mpv != null ? h.mpv : maxMp(h), win = true, inj = null;
@@ -79,10 +79,12 @@ function rdPend(){ if (!S || VRAID) return; if (S.raidA && !S.raidLive) { S.raid
 //   隔天白天村長走進事務所請你出修理費（跟村長來請捐款同一套）；全出：柵欄 3 週、攤子下週修好；出一半：6 週、3 週；不出：村民慢慢湊，12 週才修好
 const RD_FIX = { fence:{ g:400, n:'村口的柵欄', w:[3, 6, 12] }, stall:{ g:150, n:'被撞翻的攤子', w:[1, 3, 12] } };
 function rdFixAsk(){ if (!S) return; const F = S.raidFix; if (!F || offline || VRAID) return; const M = S.raidMark, my = npc('mayor');
-  if (!M || M.k !== F.k || M.at !== F.at || dk() >= M.until || dk() > F.at + 2 || !my || !my.alive || my.gone) { S.raidFix = null; return; }   // 過太久、村長不在：就照村民慢慢湊
-  const hr = hourOf(); if (hr < 9 || hr >= 18 || S.q || (S.qq || []).some(q => q.key === 'donate')) return;
+  if (!M || M.k !== F.k || M.at !== F.at || dk() >= M.until || dk() > F.at + 2) { S.raidFix = null; return; }   // 過太久：就照村民慢慢湊
+  if (!my || !my.alive || my.gone) { S.raidFix = null; ev('warn', '修繕', `村長不在了，沒人出面籌錢修${RD_FIX[F.k].n}，村民說只能慢慢湊，大概要 ${RD_FIX[F.k].w[2]} 週`); return; }
+  const hr = hourOf(); if (hr < 9 || hr >= 18 || S.q || S.agOut || (S.bq && S.bq.open) || (S.qq || []).some(q => q.key === 'donate')) return;
+  if ((typeof TS !== 'undefined' && TS) || (typeof LFE !== 'undefined' && LFE) || (typeof DR !== 'undefined' && DR) || (typeof MEET !== 'undefined' && MEET.q && !MEET.done) || $('evp').classList.contains('on') || $('mission').classList.contains('on') || uiHold()) return;   // 別的演出、大事頁、你出門時先等
   const R = RD_FIX[F.k]; S.raidFix = null;
-  ask('donate', `（村長${my.name}慢慢走進事務所：「${dk() > F.at ? '前幾天' : '昨晚'}魔物把${R.n}弄壞了……村裡沒錢修。事務所……能不能出個 ${fmt(R.g)} 金啊……不然只能等大家慢慢湊了……」）`, [`出 ${fmt(R.g)} 金`, `出一半（${fmt(Math.round(R.g / 2))} 金）`, '婉拒'], { id:my.id, g:R.g, fix:F.k, at:F.at }, 2); }
+  ask('donate', `（村長${my.name}慢慢走進事務所：「魔物闖村把${R.n}弄壞了……村裡沒錢修。事務所……能不能出個 ${fmt(R.g)} 金啊……不然只能等大家慢慢湊了……」）`, [`出 ${fmt(R.g)} 金`, `出一半（${fmt(Math.round(R.g / 2))} 金）`, '婉拒'], { id:my.id, g:R.g, fix:F.k, at:F.at }, 2); }
 { const d0 = QH.donate; QH.donate = function(i, d){ const g0 = S.gold, r = d0.apply(this, arguments); try { if (d && d.fix) { const M = S.raidMark, R = RD_FIX[d.fix], paid = g0 - S.gold;
     const w = paid >= d.g ? R.w[0] : paid > 0 ? R.w[1] : R.w[2]; if (M && M.k === d.fix && M.at === d.at) M.until = Math.min(M.until, (d.at ?? dk()) + w);
     if (paid > 0) ev('good', '修繕', `${R.n}用事務所捐的錢修，${w === 1 ? '下週' : `${w} 週內`}就會修好`); else ev('warn', '修繕', `村民說只能慢慢湊錢修${R.n}，大概要 ${w} 週`); } } catch (e) { console.error(e); } return r; }; }
