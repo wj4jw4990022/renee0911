@@ -820,24 +820,25 @@ const SUBS = {
 };
 // v20.23（開發者「改成開羅那種選單」，草圖 ~/Desktop/勇者草圖_選單）：最下面四顆拿掉，右下一顆「選單」；打開一面大按鈕分五區，點一顆直接打開，上面一排是它的分支
 // 每顆按鈕的分支：[哪一個面板, 哪一頁, 名字]；同一顆按鈕可以跨面板（倉庫裡的寶物庫在事務所面板）
-const MB_G = ['他', '工作', '事務所', '東西', '', '其他'];   // v21.09（開發者 12/9「選單很凌亂找不到東西」，選甲：照「這是誰的事」分 4 區，草圖 F）
+const MB_G = ['接案子', '裝備', '勇者', '事務所', '', '其他'];   // v22.13（開發者 12/15 選「重新分區・照關係圖連著做的事分」，草圖_選單照關係圖分區；「照顧他」改叫「勇者」）：每區 4 顆
+// 原本（v21.09）：   // v21.09（開發者 12/9「選單很凌亂找不到東西」，選甲：照「這是誰的事」分 4 區，草圖 F）
 const MB = {
-  hero:{ g:0, n:'狀態', ic:'個性', tabs:[['hero', 'state', '狀態'], ['hero', 'mind', '個性'], ['hero', 'life', '生平']] },
-  equip:{ g:0, n:'裝備', ic:'戰力', tabs:[['hero', 'gear', '身上裝備']] },
-  care:{ g:0, n:'照顧', ic:'生病', tabs:[['hero', 'care', '照顧']] },   // v21.09：原本藏在「裝備 › 照顧用品」；藥水搬去倉庫
-  ppl:{ g:0, n:'人際', ic:'人際', tabs:[['hero', 'ppl', '身邊的人'], ['hero', 'ledger', '人情帳']] },   // v21.09：全部名冊從「身邊的人」最下面進去
-  mem:{ g:0, n:'回憶', ic:'生平', tabs:[['hero', 'album', '相簿'], ['hero', 'promise', '約定本'], ['hero', 'mem', '回憶']] },
-  q:{ g:1, n:'委託', ic:'任務', tabs:[['quest', 'q', '可接的'], ['quest', 'run', '進行中'], ['quest', 'done', '已完成']] },   // v21.09：結案紀錄併進已完成
-  sch:{ g:1, n:'排程', ic:'排程', tabs:[['quest', 'sch', '排程']] },   // v21.10：方針併進排程頁
-  biz:{ g:1, n:'業務', ic:'互動', tabs:[['quest', 'biz', '業務']] },   // v21.85：「交際」跟「人際」太像，改叫業務（開發者 12/13）；地下門路併進「地下勢力」的小卡
-  book:{ g:1, n:'案件簿', ic:'說明書', tabs:[['quest', 'book', '線索板'], ['quest', 'hid', '傳聞']] },
-  office:{ g:2, n:'事務所', ic:'事務所', tabs:[['office', 'fac9', '設施'], ['office', 'asst', '人手'], ['office', 'gens', '歷代', () => !featOn('gens')]] },   // v21.09：動態搬進鈴鐺
-  fin:{ g:2, n:'錢', ic:'上升', tabs:[['office', 'money', '收支']] },
-  fame:{ g:2, n:'名聲', ic:'名聲', tabs:[['office', 'fame', '名聲'], ['office', 'comp', '對手']] },   // v21.09：對手動向＋同業排名合成「對手」
-  me:{ g:2, n:'經紀人', ic:'代表作', tabs:[['agent', 'me', '我的資料'], ['agent', 'cls', '上課', () => !featOn('cls')]] },   // v21.09：我的資料、上課合成一顆
-  ware:{ g:3, n:'倉庫', ic:'寶物', tabs:[['gear', 'mat', '素材'], ['gear', 'pot', '藥水'], ['gear', 'chest', '寶箱'], ['office', 'vault', '寶物庫']] },
-  craft:{ g:3, n:'打造', ic:'鐵匠', tabs:[['gear', 'smith', '鐵匠'], ['gear', 'proc', '加工']] },
-  shop:{ g:3, n:'商店', ic:'金幣', tabs:[['gear', 'shop', '買東西'], ['gear', 'sell', '賣東西'], ['hero', 'caravan', '商隊', () => !(S.mt && S.mt.caravan)]] },   // v21.09：商隊來了才多一個分頁
+  hero:{ g:2, n:'狀態', ic:'個性', tabs:[['hero', 'state', '狀態'], ['hero', 'mind', '個性'], ['hero', 'life', '生平']] },
+  equip:{ g:1, n:'裝備', ic:'戰力', tabs:[['hero', 'gear', '身上裝備']] },
+  care:{ g:2, n:'照顧', ic:'生病', tabs:[['hero', 'care', '照顧']] },   // v21.09：原本藏在「裝備 › 照顧用品」；藥水搬去倉庫
+  ppl:{ g:2, n:'人際', ic:'人際', tabs:[['hero', 'ppl', '身邊的人'], ['hero', 'ledger', '人情帳']] },   // v21.09：全部名冊從「身邊的人」最下面進去
+  mem:{ g:2, n:'回憶', ic:'生平', tabs:[['hero', 'album', '相簿'], ['hero', 'promise', '約定本'], ['hero', 'mem', '回憶']] },
+  q:{ g:0, n:'委託', ic:'任務', tabs:[['quest', 'q', '可接的'], ['quest', 'run', '進行中'], ['quest', 'done', '已完成']] },   // v21.09：結案紀錄併進已完成
+  sch:{ g:0, n:'排程', ic:'排程', tabs:[['quest', 'sch', '排程']] },   // v21.10：方針併進排程頁
+  biz:{ g:0, n:'業務', ic:'互動', tabs:[['quest', 'biz', '業務']] },   // v21.85：「交際」跟「人際」太像，改叫業務（開發者 12/13）；地下門路併進「地下勢力」的小卡
+  book:{ g:0, n:'案件簿', ic:'說明書', tabs:[['quest', 'book', '線索板'], ['quest', 'hid', '傳聞']] },
+  office:{ g:3, n:'事務所', ic:'事務所', tabs:[['office', 'fac9', '設施'], ['office', 'asst', '人手'], ['office', 'gens', '歷代', () => !featOn('gens')]] },   // v21.09：動態搬進鈴鐺
+  fin:{ g:3, n:'錢', ic:'上升', tabs:[['office', 'money', '收支']] },
+  fame:{ g:3, n:'名聲', ic:'名聲', tabs:[['office', 'fame', '名聲'], ['office', 'comp', '對手']] },   // v21.09：對手動向＋同業排名合成「對手」
+  me:{ g:3, n:'經紀人', ic:'代表作', tabs:[['agent', 'me', '我的資料'], ['agent', 'cls', '上課', () => !featOn('cls')]] },   // v21.09：我的資料、上課合成一顆
+  ware:{ g:1, n:'倉庫', ic:'寶物', tabs:[['gear', 'mat', '素材'], ['gear', 'pot', '藥水'], ['gear', 'chest', '寶箱'], ['office', 'vault', '寶物庫']] },
+  craft:{ g:1, n:'打造', ic:'鐵匠', tabs:[['gear', 'smith', '鐵匠'], ['gear', 'proc', '加工']] },
+  shop:{ g:1, n:'商店', ic:'金幣', tabs:[['gear', 'shop', '買東西'], ['gear', 'sell', '賣東西'], ['hero', 'caravan', '商隊', () => !(S.mt && S.mt.caravan)]] },   // v21.09：商隊來了才多一個分頁
   mini:{ g:5, n:'小地圖', ic:'地圖', tabs:[], fn:() => { closeSheet(); MAPZ = null; cellCard('view'); } },
   set:{ g:5, n:'設定', ic:'設定', tabs:[['set', 'set', '遊戲'], ['set', 'save', '存檔和其他']] },
 };
@@ -869,23 +870,24 @@ function relRow(){ const e = $('shR'); if (!e) return; const L = (mbK && REL[mbK
   e.hidden = !L.length; e.innerHTML = L.length ? `<span>相關</span>${L.map((x, i) => `<button class="pb ns" data-rel="${i}">${IC(x[4], 2)}${x[3]} ›</button>`).join('')}` : '';
   e.querySelectorAll('[data-rel]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const x = L[+b.dataset.rel]; if (x[1] === 'gear' && x[2] === 'smith' && typeof SM !== 'undefined') SM.tab = 'make'; openSheet(x[1], x[2]); }); }
 const mbFind = (t, s) => Object.keys(MB).find(k => MB[k].tabs.some(x => x[0] === t && x[1] === s)) || null;
+const MB_ORD = ['biz', 'q', 'sch', 'book', 'equip', 'ware', 'craft', 'shop', 'hero', 'care', 'ppl', 'mem', 'fin', 'fame', 'office', 'me', 'mini', 'set'];   // v22.13：選單裡的排法
 const MB_BD = { hero:'hero', q:'quest', office:'office', ware:'gear', set:'set' };   // 原本四顆書籤的紅數字，掛到選單裡對應的按鈕
 const BDG = {};
-function menuView(){ const grp = gi => `<span class="mng">${MB_G[gi]}</span><div class="mngr${gi === 5 ? ' two' : gi === 0 ? ' five' : ''}">${Object.keys(MB).filter(k => MB[k].g === gi && featOn(k)).map(k => { const b = MB[k], lk = b.lock && b.lock(), bd = MB_BD[k] && BDG[MB_BD[k]];
+function menuView(){ const grp = gi => `<span class="mng">${MB_G[gi]}</span><div class="mngr${gi === 5 ? ' two' : ''}">${MB_ORD.filter(k => MB[k] && MB[k].g === gi && featOn(k)).map(k => { const b = MB[k], lk = b.lock && b.lock(), bd = MB_BD[k] && BDG[MB_BD[k]];
     return `<button class="pb ns mnb${lk ? ' lk' : ''}" data-mb="${k}" ${lk ? 'disabled' : ''}>${IC(b.ic, 3, !!lk)}<b>${b.n}</b>${lk ? `<small>${lk}</small>` : ''}${bd && bd[0] ? `<i class="bdg on ${bd[1] || ''}">${bd[0]}</i>` : ''}</button>`; }).join('')}</div>`;
   const left = Object.keys(MB).filter(k => !featOn(k)).length;
   return `<div class="mnu">${[0, 1, 2, 3].filter(g => Object.keys(MB).some(k => MB[k].g === g && featOn(k))).map(grp).join('')}${grp(5)}${left ? `<div class="f14 mu" style="text-align:center;margin-top:10px">還有 ${left} 樣，事務所升級或玩久一點會慢慢開</div>` : ''}</div>`; }   // 買賣、經紀人各兩顆，並排一列
 // v20.45（開發者 12/7「像開羅遊戲一樣一個一個慢慢打開」，K0 依推薦）：事務所升級或玩到第幾個月，先到先開；開的時候跳「新功能」卡片。
 // 舊存檔（沒有 S.featNew）全部直接開。商隊、地下門路照舊碰到才開；歷代第一次換代才開。
 const FEAT = [
-  { r:1, m:2,  k:['ware', 'fin', 'fame'],   t:'倉庫・錢・名聲', d:'勇者撿回來的素材、寶箱、藥水放在「東西 › 倉庫」；「事務所 › 錢」看每個月賺多少、花多少；「事務所 › 名聲」看名聲和別家事務所排第幾。' },
-  { r:2, m:4,  k:['craft'],         t:'打造', d:'倉庫裡的素材可以拿去「東西 › 打造」請鐵匠做裝備。' },
+  { r:1, m:2,  k:['ware', 'fin', 'fame'],   t:'倉庫・錢・名聲', d:'勇者撿回來的素材、寶箱、藥水放在「裝備 › 倉庫」；「事務所 › 錢」看每個月賺多少、花多少；「事務所 › 名聲」看名聲和別家事務所排第幾。' },
+  { r:2, m:4,  k:['craft'],         t:'打造', d:'倉庫裡的素材可以拿去「裝備 › 打造」請鐵匠做裝備。' },
   // v21.67（開發者 12/13 選甲「布告欄的案子第一次接完就開」）：交際從第 3 樣拆出來；升級（rk）、第 6 個月照舊當保底
-  { r:7, rk:3, m:6, k:['biz'], c:() => !S.needPick && !(S.offers || []).some(o => !o.post), t:'業務', d:'「工作 › 業務」讓你自己出門談案子，帶布告欄以外的案子回來。' },
-  { r:3, m:6,  k:['ppl'],           t:'人際', d:'「他 › 人際」看他認識的朋友、欠誰人情。' },
+  { r:7, rk:3, m:6, k:['biz'], c:() => !S.needPick && !(S.offers || []).some(o => !o.post), t:'業務', d:'「接案子 › 業務」讓你自己出門談案子，帶布告欄以外的案子回來。' },
+  { r:3, m:6,  k:['ppl'],           t:'人際', d:'「勇者 › 人際」看他認識的朋友、欠誰人情。' },
   { r:4, m:8,  k:['office', 'cls'], t:'事務所・上課', d:'「事務所 › 事務所」可以蓋設施；「事務所 › 經紀人 › 上課」培養你自己的本事。' },
-  { r:5, m:10, k:['book', 'rv'],    t:'案件簿・對手動向', d:'「工作 › 案件簿」整理一路上碰到的線索；「事務所 › 名聲 › 對手」多了別家事務所在做什麼。' },
-  { r:6, m:12, k:['mem'],           t:'回憶', d:'「他 › 回憶」收著他的相簿、約定本和回憶。' } ];   // v21.07（新手試玩評語 1、13、14）：排程（方針）一開始就有；其他一年內每 2 個月開一樣
+  { r:5, m:10, k:['book', 'rv'],    t:'案件簿・對手動向', d:'「接案子 › 案件簿」整理一路上碰到的線索；「事務所 › 名聲 › 對手」多了別家事務所在做什麼。' },
+  { r:6, m:12, k:['mem'],           t:'回憶', d:'「勇者 › 回憶」收著他的相簿、約定本和回憶。' } ];   // v21.07（新手試玩評語 1、13、14）：排程（方針）一開始就有；其他一年內每 2 個月開一樣
 const featRow = k => FEAT.find(f => f.k.includes(k));
 function featOn(k){ if (!S || !S.featNew) return true; if (k === 'gens') return false; if (k === 'book' && S.hidOpen) return true; if (k === 'cara') { if (S.mt && S.mt.caravan) S.caraSeen = 1; return !!S.caraSeen; } const f = featRow(k); if (!f) return true; return (S.featOpen || []).includes(f.r) || k === 'biz' && (S.featOpen || []).includes(3); }   // v20.61：book 聽到第一則傳聞就開（原本要第 48 個月）
 // v21.28（試跑回報 115）：「新功能」卡片等問題答完、大事演完才跳（原本會蓋住正在問的問題，按鈕點不到）
