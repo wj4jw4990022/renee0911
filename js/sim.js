@@ -1701,7 +1701,7 @@ function npcLifeTick(){
     else if (a.wed && !a.kids && S.day - a.wed > 10 && chance(.01)) { a.kids = b.kids = 1; a.kidsAt = b.kidsAt = S.day; news('good', `${a.name}和${b.name}的孩子出生了`, a.aff >= 40 || b.aff >= 40); }
   });
   // 開店
-  al.forEach(n => { if (n.alive && n.role === 'villager' && !n.shop && n.age >= 22 && n.age < 50 && chance(.003)) { n.shop = pick(SHOPS); n.title = `開${n.shop}的`; news('good', `${n.name}開了一間${n.shop}`, n.aff >= 30);
+  al.forEach(n => { if (n.alive && n.role === 'villager' && !n.shop && n.age >= 22 && n.age < 50 && chance(.003)) { const fr = SHOPS.filter(x => !al.some(o => o.alive && o.shop === x)); if (!fr.length) return; n.shop = pick(fr); /* v21.95（開發者 12/15）：村子裡已經有的店不再開第二間 */ n.title = `開${n.shop}的`; news('good', `${n.name}開了一間${n.shop}`, n.aff >= 30);
     if (n.aff >= 50 && !offline && !busyAway(h)) { say(`${n.name}的${n.shop}開幕了，我去捧場！`); adj('mood', 4); } } });
   // 搬走
   al.forEach(n => { if (n.role !== 'villager' || n.id === h.partner || !n.alive || n.age >= 45) return;

@@ -1930,7 +1930,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .ofr2 .oflk { position:absolute; left:50%; top:62%; transform:translate(-50%, -50%); } #app .sb .ofr2 .oflk img { width:6cqw; height:auto; image-rendering:pixelated; }
 #app .sb .ofr2 .ofbd { position:absolute; right:-1.6cqw; bottom:-2.4cqw; padding:0 1.6cqw; font-size:3.2cqw; line-height:4.4cqw; background:#f8c844; border:2px solid #3f2631; border-image:none; border-radius:3px; filter:none; color:#3f2631; z-index:2; }
 #app .sb .ofnp2 { position:absolute; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.4cqw; background:#fff6e5; border:2px solid #3f2631; border-radius:3px; box-shadow:0 2px 0 rgba(63,38,49,.35); pointer-events:none; color:#3f2631; box-sizing:border-box; }
-#app .sb .ofnp2 b { font-weight:normal; font-size:3.6cqw; line-height:1; } #app .sb .ofnp2 small { font-size:2.6cqw; line-height:1; color:#8a5a3c; } #app .sb .ofnp2.off { background:#e9e0d3; }
+#app .sb .ofnp2 b { font-weight:normal; font-size:3.6cqw; line-height:1; } #app .sb .ofnp2 small { font-size:2.6cqw; line-height:1; color:#8a5a3c; } #app .sb .ofnp2.off { background:#e9e0d3; } #app #shB .ofnp2 { height:auto !important; padding:3px 2px; gap:3px; } #app #shB .ofnp2 small { white-space:nowrap; letter-spacing:-.5px; }
 #app .sb .ofnp2 .osq { display:flex; gap:.8cqw; } #app .sb .ofnp2 .osq i { width:2.6cqw; height:3cqw; border:2px solid #3f2631; background:#fff6e5; border-radius:1px; box-sizing:border-box; } #app .sb .ofnp2 .osq i.on { background:#f8c844; }
 #app .sb .ofsg2 { position:absolute; display:flex; align-items:center; justify-content:center; background:#f8c844; font-size:3.8cqw; color:#3f2631; pointer-events:none; white-space:nowrap; }
 #app .sb .offt { background:#fff; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 4px 0 #a8949a; filter:none; color:#8a5a3c; text-align:center; }
@@ -2584,7 +2584,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 .lgt .in { color:#3e8948; } .lgt .out { color:#b03a2e; }
 .lgt tr.sum td { border-top:3px solid #3f2631; border-bottom:0; background:#fff6c8; font-weight:bold; }
 .lgt tr.end td { border-top:3px double #3f2631; border-bottom:0; background:#fff; font-weight:bold; font-size:16px; }
-.lgt .t2 td:first-child { white-space:nowrap; width:5em; color:#8a5a3c; } .lgt .t2 td:nth-child(2) { text-align:left; }
+.lgt .t2 td:first-child { white-space:nowrap; width:5em; color:#8a5a3c; } .lgt .t2 td:nth-child(2) { text-align:left; white-space:normal; } .lgt .t2 td:last-child small { display:block; }   /* v21.95（開發者 12/15 截圖）：他的生活那張表太寬超出外框，中間那欄可以換行、目標金額放到下一行 */
 .lgt .lbar { height:10px; border:2px solid #3f2631; border-radius:4px; background:#fff; overflow:hidden; width:60px; display:inline-block; vertical-align:middle; margin-right:6px; } .lgt .lbar i { display:block; height:100%; background:#f2c14e; }
 .lgt .zz { display:inline-flex; gap:2px; vertical-align:middle; } .lgt .zz i { width:10px; height:8px; border:2px solid #3f2631; background:#fff; border-radius:2px; } .lgt .zz i.on { background:#3e8948; }
 .lgt .lgb { padding:2px 8px; border:3px solid #3f2631; border-radius:6px; background:#fff6c8; font-weight:bold; font-size:13px; color:#3f2631; font-family:inherit; }
