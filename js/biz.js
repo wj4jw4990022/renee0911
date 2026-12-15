@@ -58,6 +58,7 @@ function bizReturn(){ const o = S.agOut, h = H(); S.agOut = null; S.agSwap = 0;
   const b = bzS(o.k), B = BIZ[o.k], mul = (1 + agLv('ren') * .08) * (o.host ? 1.5 * ((S.office.kitchen || 0) >= 2 ? 1.2 : 1) : 1) * (o.k === 'noble' && S.vault && S.vault.elf ? 1 + .3 * S.vault.elf.lv : 1) * (o.k === 'noble' && typeof stT === 'function' && stT('noble', 1) ? 1.3 : 1);
   b.v++; b.last = S.day;
   const g = ({ talk:4, wine:12, help:10 }[o.a] + (o.g ? 5 : 0)) * mul; b.a = clamp(b.a + g, 0, 100);
+  if (o.k === 'out' && typeof outAdd === 'function') outAdd(o.oz || Math.max(1, Math.min(6, topZ())), g);   // 採集工分地區（12/15）：各區據點交情分開算；跑業務選了哪一區的據點就加那一區
   if (o.a === 'wine') { agXp('ren', 25); agXp('kou', 5); } if (o.a === 'help') { agXp('ren', 15); if (o.k !== 'under' && o.k !== 'mer' && (S.infamy || 0) > 0) S.infamy = Math.max(0, S.infamy - 2); } if (o.g) agXp('ren', 8);
   if (b.lost) { ev('warn', '跑業務', `${B.n}說：「${b.lost}最近常來我這裡喔。」`); b.lost = null; }
   if (o.a === 'wine' && chance(.4)) ev('good', '消息', pick([`應酬時聽說：${ZONES[Math.min(topZ(), bestSafeZone() + 1)].n}深處最近有強敵出沒`, `應酬時聽說：${pick(['金獅事務所', '銀月經紀社'])}最近在找新的勇者`, `應酬時聽說：${B.n}下個月可能有大案子`]));
@@ -277,7 +278,7 @@ function bizTick(){ if (!S || !H()) return;
   S.po = (S.po || []).filter(c => { if (S.day < c.until) return true; bzS('mer').a = Math.max(0, bzS('mer').a - 3); ev('warn', '採購單', `${matName(c.mat)}的採購單過期了，商會有點失望`); return false; });
   BIZ_K.forEach(k => { const b = bzS(k), B = BIZ[k];
     if (b.v && S.day - b.last > 12 && S.day % 6 === 0) b.v = Math.max(0, b.v - 1);   // 很久沒去會慢慢生疏
-    if (B.rv && b.v && !b.lost && S.day - b.last >= 6 && b.a > 0 && chance(.12)) { const t = bzTier(k), lo = [0, 35, 70][t]; b.a = t ? Math.max(lo - 8, b.a - 15) : Math.max(0, b.a - 6); b.lost = B.rv; rvLog(`${B.rv}去找${B.n}拉關係，交情掉了`);   // 對-2：很久沒顧，對手來拉；最多掉一級
+    if (B.rv && b.v && !b.lost && S.day - b.last >= 6 && b.a > 0 && chance(.12)) { const t = bzTier(k), lo = [0, 35, 70][t]; b.a = t ? Math.max(lo - 8, b.a - 15) : Math.max(0, b.a - 6); b.lost = B.rv; rvLog(`${B.rv}去找${B.n}拉關係，交情掉了`); if (k === 'out' && typeof outAdd === 'function') { const zs = Object.keys(S.safe || {}).filter(z => +z >= 1); outAdd(zs.length ? pick(zs) : Math.max(1, topZ()), -10); }   /* 採集工分地區（12/15）：對手去拉某一區的據點 */   // 對-2：很久沒顧，對手來拉；最多掉一級
       if ((S.office.intel || 0) >= 4) ev('warn', '情報', `聽說${B.rv}最近常去找${B.n}`); } });
   if (rankOf() >= 4 && bzS('mer').a >= 30 && (S.po || []).length < 3 && chance(.06)) { const c = bzPO('mer', 0); c.until = S.day + 4; S.po = S.po || []; S.po.push(c); ev('good', '採購單', `商會派人送來採購單：${matName(c.mat)} ×${c.cnt}（${fmt(c.price)} 金）`); }
   if (!S.ugKnow) { if (S.underworld) S.ugKnow = 1;
@@ -286,6 +287,7 @@ function bizTick(){ if (!S || !H()) return;
 // 案子做完（map.js resolveMission 呼叫）
 function bizAfter(h, o, win){ const b = bzS(o.bizK || 'guild'), nm = (o.n || '').replace(/^[^：]*：/, '');
   if (win && typeof vaultAdd === 'function') { if (o.tier === 2) vaultAdd({ noble:'elf', mer:'mscale', under:'crystal' }[o.bizK] || '', true); if (o.bizK === 'noble') vaultAdd('medal', true); }
+  if (o.bizK === 'out' && typeof outAdd === 'function') outAdd(o.z, win ? 6 + (o.tier || 0) * 2 : -(o.tier === 2 ? 8 : 3));   // 採集工分地區（12/15）：據點的案子只加減那一區的交情
   if (win) { b.a = clamp(b.a + 6 + (o.tier || 0) * 2, 0, 100); if (o.inf) infamyAdd(o.inf, `地下的案子「${nm}」`, true); if (o.fameX) { const f = 10 * ((o.tier || 0) + 1); addFame(f); ev('good', '名聲', `「${nm}」照談好的，多拿 ${f} 名聲`); } }
   else { b.a = Math.max(0, b.a - (o.tier === 2 ? 8 : 3)); if (o.inf) { h.ugExpT = `${h.name}辦的地下案子「${nm}」出包，消息傳了出去`; revealScandal('ug', 0, 0); } }   // v19.21：出包變醜聞
   if (win && o.scout != null && ZONES[o.scout] && typeof gateD === 'function') { const z = o.scout, D = Math.round(gateD(z)), r = power(h) / D;   // v21.99（編-4b）：幫守門探路，看完知道守門多強

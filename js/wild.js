@@ -173,6 +173,21 @@ function cellTag(o){ if (!o || o.cell != null || o.z == null || o.z < 0 || !ZONE
 function cellTagAll(){ try { (S.offers || []).forEach(cellTag); (S.agTasks || []).forEach(cellTag); } catch (e) { console.error(e); } }
 // ---------- 畫：地底的層、土塊地板、藤蔓、據點、安全點、岔路口木牌 ----------
 const WC = { wall:['#5a3a2a', '#4a2f22', '#3d261c', '#311f18'], blk:'#8a5a36', blk2:'#6a4228', top:'#74c058', ol:'#3f2631', vine:'#3c8c46', vine2:'#5bb05a', leaf:'#74c058' };
+// 採集工分地區（12/15）：各區當地採集工（背景人物）：草原村子的人、森林獵人小屋、荒地綠洲營地、礦坑礦工營地、海岸小漁港、雪山山屋、魔王城前線堡壘
+const GATH_LOOK = [['#6f9a4a', '#b0884a', '#5a7a9a'], ['#4e6b3a', '#7a5a34', '#5d7b4a'], ['#d8c08a', '#c07a3a', '#e0d4b0'], ['#6a5a4a', '#8a6a3a', '#4a4a52'], ['#3a6a9a', '#e8e0c8', '#2f5a7a'], ['#b03a3a', '#e8e8f0', '#5a6a8a'], ['#4a3a52', '#6a2a2a', '#3a3a3a']].map((L, z) => L.map((c, i) => ({ seed:'gath' + z + '_' + i, name:'', sex:i === 1 ? 'f' : 'm', age:[30, 24, 46][i], _cloth:c })));
+const GATH_HAT = [[{"y": "#e6c46a", "r": "#b8443a"}, ["......OOOOOOOO......", ".....OyyyyyyyyO.....", ".....OyyyyyyyyO.....", "...OOOrrrrrrrrOOO...", "..OyyyyyyyyyyyyyyO..", "..OOOOOOOOOOOOOOOO.."]], [{"g": "#4f7a3a", "d": "#33502a", "R": "#d24a3a"}, ["..............RR....", "......OOOOOOORR.....", ".....OgggggggggO....", "....OgggggggggggO...", "....OddddddddddddO..", "....OOOOOOOOOOOOOO.."]], [{"w": "#efe2c2", "v": "#c9a46a"}, ["......OOOOOOOO......", "....OOwwwwwwwwOO....", "...OwwvvwwwwvvwwO...", "...OwwwwvvvvwwwwO...", "...OOwwwwwwwwwwOO...", "....OOOOOOOOOOOO...."]], [{"y": "#f0c030", "L": "#fff7b0"}, ["......OOOOOOOO......", ".....OyyyLLyyyO.....", "....OyyyyLLyyyyO....", "....OyyyyyyyyyyO....", "..OOOyyyyyyyyyyOOO..", "..OyyyyyyyyyyyyyyO..", "..OOOOOOOOOOOOOOOO.."]], [{"b": "#3a5f86", "w": "#e8e4d8"}, ["......OOOOOOOO......", ".....ObbbbbbbbO.....", ".....ObbbbbbbbO.....", ".....OwwwwwwwwO.....", "...OObbbbbbbbbbOO...", "..ObbbbbbbbbbbbbbO..", "..OOOOOOOOOOOOOOOO.."]], [{"r": "#c63c3c", "R": "#9a2a2a", "w": "#f4f4f8"}, ["........OOOO........", ".......OwwwwO.......", "......OOwwwwOO......", ".....OrrrrrrrrO.....", "....OrrRrrRrrRrO....", "....OrrrrrrrrrrO....", "....OwwwwwwwwwwO....", "....OOOOOOOOOOOO...."]], [{"i": "#9aa4b8", "I": "#6a7488", "h": "#d8dee8"}, ["......OOOOOOOO......", ".....OihiiiiiiO.....", "....OihiiiiiiiiO....", "....OiiiiiiiiiiO....", "....OiiiiiiiiiiO....", "....OIIIIIIIIIIO....", "....OOOOOOOOOOOO...."]]];
+// 採集工分地區（開發者 12/15，草圖_各區採集工帽子「帽子可以」、「稍微蓋住頭髮」）：小人上面加當地帽子，外框兩格粗；做好一張存起來
+const GATH_CV = {};
+function gathCv(z, i){ const k = z + '_' + i; if (GATH_CV[k]) return GATH_CV[k]; const P = GATH_LOOK[z][i], src = kenCanvas(P, 'idle', 0, 'normal', false), o = document.createElement('canvas'); o.width = src.width; o.height = src.height; const g = o.getContext('2d'); g.drawImage(src, 0, 0);
+  const [C, T] = GATH_HAT[z], OUT = KEN_COL['#'], y0 = 22 + (T.length < 7 ? 1 : 0), D = g.getImageData(0, 0, o.width, o.height).data, add = [];
+  T.forEach((row, j) => [...row].forEach((ch, x) => { if (ch !== 'O') return; [[1, 0], [-1, 0], [0, -1]].forEach(([dx, dy]) => { const X = 14 + x + dx, Y = y0 + j + dy; if (!D[(Y * o.width + X) * 4 + 3]) add.push([X, Y]); }); }));
+  T.forEach((row, j) => [...row].forEach((ch, x) => { if (ch === '.') return; g.fillStyle = ch === 'O' ? OUT : C[ch]; g.fillRect(14 + x, y0 + j, 1, 1); }));
+  g.fillStyle = OUT; add.forEach(([X, Y]) => g.fillRect(X, Y, 1, 1));
+  return GATH_CV[k] = o; }
+function gathDraw(z, i, x, y, left){ const cv = gathCv(z, i), t = ctx.getTransform(), p = Math.max(1, Math.round(KEN_SCALE * t.a)), sx = Math.round(t.a * x + t.e), sy = Math.round(t.d * y + t.f);
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
+  if (left) { ctx.translate(sx, 0); ctx.scale(-1, 1); ctx.drawImage(cv, -24 * p, sy - KEN_FOOT * p, KEN_W * p, KEN_H * p); } else ctx.drawImage(cv, sx - 24 * p, sy - KEN_FOOT * p, KEN_W * p, KEN_H * p);
+  ctx.restore(); }
 const OUTPOST = ['', 'outpost_forest', 'outpost_oasis', 'outpost_mine', 'outpost_coast', 'outpost_snow', 'outpost_front'], SAFEP = ['safe_wild', 'safe_forest', 'safe_base', 'safe_mine', 'safe_coast', 'safe_snow', 'safe_front'];
 // v19.59 野外每層的樹（照草圖 02-03：森林是 Kenney 樹一排；其他路線用自己的東西）、變暗的小圖、藤蔓一節（design-wip design/ui/k2/vine.py）
 const WTREE = [['tree', 'bush', 'treeM'], ['tree', 'treeD', 'treeM'], ['cactus', 'rock', 'satree'], ['rock', 'crys', 'rock', 'pillar2'], ['tree', 'rock', 'bush'], ['stree', 'streeD', 'streeM'], ['pillar2', 'skull', 'rock']];
@@ -357,8 +372,8 @@ function drawUnder(z, now, L, R){ if (z === 3) mineArt(); if (z === 6) demonArt(
   // 入口那層最左邊：據點＋安全點（草藥田＋低柵欄）
   const gb = WROAD() + 1, put = (nm, x) => { const F = BFRONT[nm], im = BFIMG[nm]; if (F && im && im.complete) ctx.drawImage(im, Math.round(x), gb - F[1]); return F ? F[0] : 0; };
   // v19.60（開發者 14:30「農田也不一樣」→ 照草圖 02-03／down.py）：安全點＝平地上一塊翻過的土、一排小芽、前面一道 Kenney 低柵欄（不再用有木框的菜園圖）
-  const gath = x => { const sf = S.safe && S.safe[z], n = sf ? sf.w || 0 : 0, pool = (S.npcs || []).filter(p => p.alive !== false && !p.shop); if (!n || !pool.length) return;   // v19.67：雇了採集工，他們就在草藥田裡（背景人物，不掛名字）
-    for (let i = 0; i < n; i++) { const p = pool[(z * 3 + i) % pool.length]; try { ctx.save(); ctx.translate(Math.round(x + 18 + i * 22), gb - 4); drawSprite(ctx, p, 0, 0, false, now + i * 300, { moving:false, left:i % 2 === 1, noEmo:true }); ctx.restore(); } catch (e) { ctx.restore(); } } };
+  const gath = x => { const sf = S.safe && S.safe[z], n = sf ? sf.w || 0 : 0; if (!n) return;   // 採集工分地區（開發者 12/15 選乙）：各區請當地人，換當地衣服顏色，不再借村民的臉   // v19.67：雇了採集工，他們就在草藥田裡（背景人物，不掛名字）
+    for (let i = 0; i < n; i++) { try { ctx.save(); ctx.translate(Math.round(x + 18 + i * 22), gb - 4); gathDraw(GATH_LOOK[z] ? z : 0, i % 3, 0, 0, i % 2 === 1); ctx.restore(); } catch (e) { ctx.restore(); } } };
   const herb = x => { const sp = rideCanvas('sprout', 'wild'), fc = rideCanvas('fence', 'wild'); ctx.fillStyle = '#966e46'; ctx.fillRect(Math.round(x), gb - 4, 78, 6); for (let k = 0; k < 6; k++) ctx.drawImage(sp, Math.round(x + 2 + k * 12), gb - 2 - sp.height); gath(x); ctx.drawImage(fc, Math.round(x - 1), gb + 2 - fc.height); };   /* 採集工在柵欄後面 */
   if (x0 < R && x0 + 300 > L) { let x = x0 + 2; if (OUTPOST[z]) x += put(OUTPOST[z], x) + 8; herb(z ? x : ENTX() + 70); }   /* v19.64（開發者 15:49 選甲）：草原的安全點放在大門和岔路中間 */   /* 草原入口照草圖 02-05 不放草藥田 */
   { const pk = Object.keys(KZ).find(k => KZ[k] === z); if (EXITS[pk]) drawExit(signX(pk), WROAD() + 1, EXITS[pk].map(k => KNM[k])); }   // v20.63：路標也站在道路後面   // v19.72：這區入口那層最右端的出口
@@ -371,7 +386,7 @@ const postIn = h => { const z = postZ(h); if (!z || !(h.act === 'post' || (h.act
 // v19.18：打怪收工時住據點——王都以後的路線一律住；森林、荒地只有太累（體力不到 30）或血不到四成才住；住一晚 8 金（他自己付）
 function postStayOk(h){ const z = h.zone; if (!(z >= 1 && OUTPOST[z])) return false; return z >= 3 || h.sta < 30 || h.hp < .45; }
 function postStay(h){ const z = h.zone, [x, y] = campPos(z); h.act = 'post'; h.postZ = z; h.postD = S.day; h.target = null; h.fighting = false; h.tx = x + 9; h.ty = y + 1;
-  const fee = Math.min(8, h.wallet); h.wallet -= fee;
+  const fee = Math.min(8, h.wallet); h.wallet -= fee; if (typeof outAdd === 'function') outAdd(z, 1);   // 採集工分地區（12/15）：他住那區據點，那區交情加一點
   if (!offline) say(pickS(z >= 3 ? [`今晚住${OUTPOST_N[z]}，明天直接從這裡出發`, `回村太遠了，在${OUTPOST_N[z]}睡一晚`] : [`走不動了……今晚住${OUTPOST_N[z]}`, `腳在抖，先在${OUTPOST_N[z]}睡一晚，明天再回去`])); }
 // v21.91（開發者 12/14 選丙「打不完就住森林，不走回家」）：當天來回的委託，收工時人在有據點的野外、還沒打完 → 住進獵人小屋，隔天 7 點直接從那裡接著打，打完才回村
 //   o.stay＝從這件委託的第幾週開始住下來；不算的：護送（本來就加班到打完）、最後一天的限時（當下就結束）、今晚跟你約好了
@@ -379,7 +394,7 @@ function postStay(h){ const z = h.zone, [x, y] = campPos(z); h.act = 'post'; h.p
 const noReach = h => h.act === 'mission' && ((heroHidden(h) && !postIn(h)) || !mKind(h.mission));
 function stayTick(h, hr){ const o = h.mission, L = o && o.lv; if (offline || h.act !== 'mission' || !L || L.done || o.stay || hr < 17.5 || hr >= 22 || mKind(o) !== 'commute' || !(o.z >= 1 && OUTPOST[o.z])) return;
   if (scnType(o) === 'escort' || (h.actDays <= 1 && tmKind(o) !== 'open') || routeOf(h.x) !== o.z || (h.date && h.date.day === dk())) return;
-  o.stay = dk() + 1; L.otD = dk(); say(pickS([`還沒打完……今晚住${OUTPOST_N[o.z]}，明天接著打`, `不回去了，在${OUTPOST_N[o.z]}睡一晚，明天早點開工`])); }
+  o.stay = dk() + 1; L.otD = dk(); if (typeof outAdd === 'function') outAdd(o.z, 1); say(pickS([`還沒打完……今晚住${OUTPOST_N[o.z]}，明天接著打`, `不回去了，在${OUTPOST_N[o.z]}睡一晚，明天早點開工`])); }
 function postStall(h){ const z = postZ(h); if (!z) return; let n = 0, g = 0;
   const buy = (f, want, pr) => { pr = Math.round(pr * 1.2); while ((h[f] || 0) < want && h.wallet >= pr * 1.5) { h.wallet -= pr; h[f] = (h[f] || 0) + 1; n++; g += pr; } };
   buy('pots', 3, potP()); buy('staPots', 2, staPotP()); if (typeof skMinCost !== 'function' || skMinCost(h)) buy('mpPots', 1, mpPotP());
