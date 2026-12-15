@@ -36,15 +36,19 @@ BIZ.out.fare = 120; BIZ.mer.fare = 200; BIZ.noble.fare = 200;   // 車費（開�
 BIZ.mer.at = '王都的商會'; BIZ.noble.at = '王都'; BIZ.out.at = '森林入口的據點';
 const hrTxt = h => h < .75 ? '不到 1 小時' : `約 ${Math.round(h * 2) / 2} 小時`;
 // 小卡上的時間：「走路約 2 小時＋談半週」
-function agTimeTxt(k, a){ if (bzHost(k, a)) return '不用出門'; const r = agGoHr(k, agModeOf(k)) * 2; return `${r < .75 ? '路上不到 1 小時' : `路上 ${Math.round(r * 2) / 2} 小時`}＋${dayTxt(agTalkD(k, a))}`; }
+function agTimeTxt(k, a){ return bzHost(k, a) ? '不用出門' : `談 ${dayTxt(agTalkD(k, a))}`; }   // 第二張只寫談多久，路上多久到第三張看
 // 小卡上「怎麼去」那一排
-// v21.96（開發者 12/15「先點要去哪，接下來顯示要用什麼方式去」）：點了找誰，小卡先只問怎麼去；選好才換到做什麼（上面一行寫怎麼去，點了回去改）
+// v21.96（開發者 12/15「先選要去拜訪哪一間，在顯示要談什麼，在選要怎麼去，三張卡片」）：找誰 → 談什麼（＋多帶禮）→ 怎麼去（選好按出發）；請他們來住一晚不用出門，第二張就直接出發
 const agModeBtns = k => { const cur = agModeOf(k); return `<div class="agmd">${agModes(k).map(m => `<button class="sml agmb${m === cur ? ' on' : ''}" data-bz="m_${m}"><b>${AGW_N[m]}</b><span>來回${hrTxt(agGoHr(k, m) * 2)}${m === 'coach' ? `<br>車費 ${BIZ[k].fare} 金` : ''}</span></button>`).join('')}</div>`; };
-function agModeRow(k){ const L = agModes(k), cur = agModeOf(k);
-  if (L.length < 2) return `<div class="f14 mu bzsec">${AGW_N[cur]}過去，來回${hrTxt(agGoHr(k, cur) * 2)}</div>`;
-  return `<button class="sml agmsel" data-bz="mback"><b>${AGW_N[cur]}去<small>來回${hrTxt(agGoHr(k, cur) * 2)}${cur === 'coach' ? `・車費 ${BIZ[k].fare} 金` : ''}</small></b><span>改 ›</span></button><div class="f14 mu bzsec">做什麼</div>`; }
-{ const w0 = bzWho; bzWho = function(){ const k = BZSEL.k; if (S.agOut || bzLock(k) || agModes(k).length < 2 || BZSEL.mOk) return w0();
-    openPop(`<div class="f14 mu bzsec">怎麼去</div>${agModeBtns(k)}`, `去找${BIZ[k].n}`, IC('任務', 2), true, 1); bzPopB(); }; }
+const agModeRow = k => '<div class="f14 mu bzsec">談什麼</div>';
+const agActCost = (k, a) => bzCost(k, a, 0) - (!bzHost(k, a) && agModeOf(k) === 'coach' ? BIZ[k].fare : 0);   // 第二張還沒選怎麼去：不算車費
+const agNextBtn = k => `<button class="smb" data-bz="next">下一步：怎麼去 ›</button>`;
+{ const w0 = bzWho; bzWho = function(){ const k = BZSEL.k, a = BZSEL.a; if (S.agOut || bzLock(k) || bzHost(k, a) || BZSEL.st !== 1) return w0();
+    const tot = bzCost(k, a, BZSEL.g), r = agGoHr(k, agModeOf(k)) * 2;
+    openPop(`<div class="f14 mu bzsec">怎麼去</div>${agModeBtns(k)}
+      <div class="f14 mu bznt">${BIZ_ACT[a]}${BZSEL.g ? '（多帶一份禮）' : ''}：${r < .75 ? '路上不到 1 小時' : `路上 ${Math.round(r * 2) / 2} 小時`}＋談 ${dayTxt(agTalkD(k, a))}</div>
+      <button class="smb" data-bz="go" ${S.gold < tot ? 'disabled' : ''}>${S.gold < tot ? `錢不夠，要 ${gIC(fmt(tot))}` : `出發${tot ? ` ${gIC(fmt(tot))}` : ''}`}</button>
+      <button class="sml" data-bz="mback"><b>‹ 回上一步</b></button>`, `去找${BIZ[k].n}`, IC('任務', 2), true, 1); bzPopB(); }; }
 // 出門：記下怎麼走、什麼時候出發
 { const g0 = bizGo; bizGo = function(k, a, g){ const m = agModeOf(k), was = S.agOut; g0(k, a, g); const o = S.agOut; if (!o || o === was || o.host || o.k === 'class') return;
     o.m = m; o.st = o.back - o.d; o.go = agGoHr(k, m) / 24; }; }
@@ -96,9 +100,10 @@ function agHorseBuy(){ if (agHorse()) return; if (S.gold < AG_HORSE_P) { toast('
   ev('good', '你的馬', `你在馬廄買了一匹馬（${AG_HORSE_P} 金），之後跑業務可以騎馬去`); renderAll(); }
 { const b0 = bizTick; bizTick = function(){ if (S && H() && S.agHorse && S.bzDay !== S.day && S.agHorse.d !== S.day) { S.gold -= AG_HORSE_F; finAdd('other', -AG_HORSE_F); } return b0(); }; }   // 每月飼料（跟 bizTick 每月那段同一個時間點）
 { const b0 = bizBtn; bizBtn = function(v){ const p = v.split('_');
-    if (p[0] === 'm') { BZSEL.m = p[1]; BZSEL.mOk = 1; bzWho(); return; }
-    if (p[0] === 'mback') { BZSEL.mOk = 0; bzWho(); return; }
-    if (p[0] === 'k') BZSEL.mOk = 0;   // 每次點找誰，都先問怎麼去
+    if (p[0] === 'm') { BZSEL.m = p[1]; bzWho(); return; }
+    if (p[0] === 'next') { BZSEL.st = 1; bzWho(); return; }
+    if (p[0] === 'mback') { BZSEL.st = 0; bzWho(); return; }
+    if (p[0] === 'k') BZSEL.st = 0;   // 每次點找誰，都從談什麼開始
     if (p[0] === 'horse') { agHorseBuy(); renderSheet && renderSheet(); return; }
     return b0(v); }; }
 // 經紀人資料：速度下面一張「你的馬」

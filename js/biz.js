@@ -211,9 +211,9 @@ function bzWho(){ const k = BZSEL.k, o = S.agOut, l = bzLock(k), B = BIZ[k], ic 
   if (l) h += `<div class="smno">${l}${k === 'noble' && (S.infamy || 0) >= 70 ? '<br>惡名會慢慢降，降到 70 以下就會再理你' : ''}</div>`;
   else if (o) h += '<div class="smno">你現在在外面，回來才能再出門</div>';
   else { const gf = Math.round(B.cost[1] / 2), tot = bzCost(k, BZSEL.a, BZSEL.g), host = bzHost(k, BZSEL.a), txt = { talk:`帶 ${bzBring(k)}回來`, wine:'交情漲最多', help:`交情變好${['under', 'mer'].includes(k) ? '' : '、惡名變少'}` };
-    h += (typeof agModeRow === 'function' ? agModeRow(k) : '') + Object.keys(BIZ_ACT).map(a => { const c = bzCost(k, a, 0); return `<button class="sml bzac${BZSEL.a === a ? ' on' : ''}" data-bz="a_${a}"><b>${BIZ_ACT[a]}<small>${txt[a]}</small></b><span>${typeof agTimeTxt === 'function' ? agTimeTxt(k, a) : bzHost(k, a) ? '不用出門' : dayTxt(bzDays(k, a))}<br>${c ? `${fmt(c)} 金` : '不用錢'}</span></button>`; }).join('')
+    h += (typeof agModeRow === 'function' ? agModeRow(k) : '') + Object.keys(BIZ_ACT).map(a => { const c = typeof agActCost === 'function' ? agActCost(k, a) : bzCost(k, a, 0); return `<button class="sml bzac${BZSEL.a === a ? ' on' : ''}" data-bz="a_${a}"><b>${BIZ_ACT[a]}<small>${txt[a]}</small></b><span>${typeof agTimeTxt === 'function' ? agTimeTxt(k, a) : bzHost(k, a) ? '不用出門' : dayTxt(bzDays(k, a))}<br>${c ? `${fmt(c)} 金` : '不用錢'}</span></button>`; }).join('')
       + `<button class="sml bzgi${BZSEL.g ? ' on' : ''}" data-bz="gift"><i>${BZSEL.g ? '✓' : ''}</i><b>多帶一份禮，交情多漲</b><span>＋${fmt(gf)} 金</span></button>
-      <button class="smb" data-bz="go" ${S.gold < tot ? 'disabled' : ''}>${S.gold < tot ? `錢不夠，要 ${gIC(fmt(tot))}` : `${host ? '請他們來住一晚' : '出發'}${tot ? ` ${gIC(fmt(tot))}` : ''}`}</button>`; }
+      ${typeof agNextBtn === 'function' && !host ? agNextBtn(k) : `<button class="smb" data-bz="go" ${S.gold < tot ? 'disabled' : ''}>${S.gold < tot ? `錢不夠，要 ${gIC(fmt(tot))}` : `${host ? '請他們來住一晚' : '出發'}${tot ? ` ${gIC(fmt(tot))}` : ''}`}</button>`}`; }
   openPop(h, `去找${B.n}`, ic, true, 1); bzPopB(); }
 const ugList = () => (S.qDone || []).filter(x => x.ug || x.bz === 'under').slice().reverse();
 function ugDonePop(){ const ug = ugList(), ac = (S.accomp || []).slice().reverse();
