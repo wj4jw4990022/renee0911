@@ -216,14 +216,14 @@ function renderFeed(){
     let pd = null;
     html = all.slice().reverse().map(m => { const dh = dayH(m), hd = dh !== pd ? `<div class="evdh">${esc(dh)}</div>` : ''; pd = dh;
       const tg = isNow(m) && m.hr != null ? clock24(m.hr) : (m.g || '事件').slice(0, 4);
-      return hd + `<div class="msg ${m.k} evbox evln${evOpen.has(evKey(m)) ? ' op' : ''}" data-evo="${esc(evKey(m))}"><span class="evtm">${esc(tg)}</span><div class="evb">${esc(m.t)}</div><span class="evar" hidden>›</span></div>`; }).join('') + `<div class="ffoot">${esc(h.name)}做了什麼、變了什麼，都寫在這裡</div>`;
+      return hd + `<div class="msg ${m.k} evbox evln${evOpen.has(evKey(m)) ? ' op' : ''}" data-evo="${esc(evKey(m))}"><span class="evtm">${esc(tg)}</span><div class="evb">${m.s ? `<span class="evs">${esc(m.s)}</span><span class="evf">${esc(m.t)}</span>` : esc(m.t)}</div><span class="evar" hidden>›</span></div>`; }).join('') + `<div class="ffoot">${esc(h.name)}做了什麼、變了什麼，都寫在這裡</div>`;
   } else {
     html = all.slice().reverse().map(m => `<div class="msg mailr${m.rd ? '' : ' nw'}" data-mail="${m.i}" role="button"><span class="evi">${IC('歷代', 2)}</span><div class="evc"><b>${esc(mailWho(m))}${m.rd ? '' : '<span class="mnew">新的</span>'}</b><small>「${esc(mailQ(m).length > 18 ? mailQ(m).slice(0, 18) + '…' : mailQ(m))}」</small></div></div>`).join('') || '<div class="ffoot">還沒有信</div>';
   }
   const nearEnd = f.scrollHeight - f.scrollTop - f.clientHeight < 60; f.innerHTML = html;
   f.querySelectorAll('[data-big]').forEach(b => b.onclick = () => { const d = +b.dataset.big, st = f.scrollTop; bigOpenSet.has(d) ? bigOpenSet.delete(d) : bigOpenSet.add(d); renderFeed(); f.scrollTop = st; });
   f.querySelectorAll('[data-mail]').forEach(b => b.onclick = () => mailOpen(+b.dataset.mail));
-  f.querySelectorAll('[data-evo]').forEach(b => { const t = b.querySelector('.evb'); if (b.classList.contains('op') || t.scrollWidth > t.clientWidth + 1) { b.classList.add('cut'); b.querySelector('.evar').hidden = false; b.setAttribute('role', 'button'); b.onclick = () => { const k = b.dataset.evo; b.classList.toggle('op') ? evOpen.add(k) : evOpen.delete(k); }; } });   // 展開的記住，新訊息進來重畫也不會收回去   // 動態草圖甲：有被切掉的才有 ›，點了展開／收起
+  f.querySelectorAll('[data-evo]').forEach(b => { const t = b.querySelector('.evb'); if (b.querySelector('.evf') || b.classList.contains('op') || t.scrollWidth > t.clientWidth + 1) {   /* 有短句的一定可以點開看原句 */ b.classList.add('cut'); b.querySelector('.evar').hidden = false; b.setAttribute('role', 'button'); b.onclick = () => { const k = b.dataset.evo; b.classList.toggle('op') ? evOpen.add(k) : evOpen.delete(k); }; } });   // 展開的記住，新訊息進來重畫也不會收回去   // 動態草圖甲：有被切掉的才有 ›，點了展開／收起
   { const ok = m => m.k === 'hero' || m.k === 'me' || m.k === 'npc' || m.see || (m.k.startsWith('ev') && m.g !== '日記'), L3 = [], nw = S.msgs.length > (S.clineSeen || 0) && !$('app').classList.contains('chatx');   // v19.0：書籤上方留最近一句（K4-0）
     for (let i = S.msgs.length - 1; i >= 0 && L3.length < 3; i--) if (ok(S.msgs[i])) L3.unshift(S.msgs[i]);   // v19.55（開發者 12/6 10:59、14:06）：最近三句，像 LINE——舊的在上、新的在最下面，每句看完整；經紀人的話靠右
     const row = (lm, i) => { const last = i === L3.length - 1, op = last ? 1 : i === L3.length - 2 ? .75 : .55, tail = last ? `<i class="cdot${nw ? ' on' : ''}"></i><span class="tri"></span>` : '<span class="cpad"></span>';

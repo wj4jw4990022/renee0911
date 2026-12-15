@@ -162,7 +162,7 @@ function locName(h){ try { if (!h) return ''; try { if (DR) return '事務所'; 
   return '村子'; } catch (e) { return ''; } }
 function addMsg(kind, text, tag){
   if (tag) { S.stat = S.stat || {}; S.stat[tag] = (S.stat[tag] || 0) + 1; if (/^自己|^自費/.test(tag) && tag !== '自己安排' && S.hero) { const hb = S.hero.buys = S.hero.buys || []; hb.push({ d:S.day, t:text, k:tag }); if (hb.length > 30) hb.shift(); } }
-  text = byeNm(text);   /* v21.56：換人接手後，台詞裡寫死的名字換成現在的人（js/bye.js） */ const M = { k:kind, t:text, g:tag || '', d:S.day, hr:Math.round(hourOf() * 6) / 6 }; try { M.w = dk(); } catch (e) {}   /* 動態頁（12/15 草圖甲）：記第幾週，才分得出「今天」和「這個月」 */ if (kind === 'hero' || kind === 'me') M.loc = locName(H()); if (kind === 'hero' && S.hero) { M.who = S.hero.name; M.gen = S.gen || 1; }   /* v21.26：換代以後，前一代說過的話還是掛他的名字 */ try { if (DR && DR.id) M.bg = DR.id; } catch (e) {}   // v19.36（定案草圖 07-03）：對話記地點；大事裡的話收成一張卡
+  text = byeNm(text);   /* v21.56：換人接手後，台詞裡寫死的名字換成現在的人（js/bye.js） */ const M = { k:kind, t:text, g:tag || '', d:S.day, hr:Math.round(hourOf() * 6) / 6 }; try { M.w = dk(); } catch (e) {} if (kind.startsWith('ev') && typeof evShort === 'function') try { const sh = evShort(tag, M.t); if (sh && sh !== M.t) M.s = sh; } catch (e) {}   /* 動態頁短句（12/15，js/evshort.js）：一行先顯示短句，點開看原句 */   /* 動態頁（12/15 草圖甲）：記第幾週，才分得出「今天」和「這個月」 */ if (kind === 'hero' || kind === 'me') M.loc = locName(H()); if (kind === 'hero' && S.hero) { M.who = S.hero.name; M.gen = S.gen || 1; }   /* v21.26：換代以後，前一代說過的話還是掛他的名字 */ try { if (DR && DR.id) M.bg = DR.id; } catch (e) {}   // v19.36（定案草圖 07-03）：對話記地點；大事裡的話收成一張卡
   S.msgs.push(M);
   if (S.msgs.length > 80) S.msgs.splice(0, S.msgs.length - 80);
   if (!offline) renderFeed(true);

@@ -1636,6 +1636,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app #feed .evln.op .evb { white-space:normal; }
 #app #feed .evln .evar { flex:none; color:#9a7a68; font-size:16px; line-height:1; } #app #feed .evln.op .evar { transform:rotate(90deg); }
 #app #feed .evln.cut { cursor:pointer; }
+#app #feed .evln .evf { display:none; } #app #feed .evln.op .evf { display:inline; } #app #feed .evln.op .evs { display:none; }   /* 短句／點開看原句 */
 #app .tcol #mew { display:inline-flex; align-items:center; gap:6px; padding:2px 10px 2px 6px; min-width:188px; min-height:28px; box-sizing:border-box; font-size:12px; background:#f6e0f0; }
 #app .tcol .hdot.me { background:#b05cc8; }
 #app .agwin .agwt { font-size:11px; white-space:nowrap; }
