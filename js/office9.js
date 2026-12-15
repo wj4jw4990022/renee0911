@@ -130,7 +130,7 @@ function safeDay(){ Object.keys(S.safe || {}).forEach(z => { const s = S.safe[z]
 const FIN_N = { cut:'委託', biz:'跑業務', ag:'事務所任務', mat:'賣素材', shop:'藥水、商店', care:'幫他付房租、零用錢', smith:'鐵匠、加工', upkeep:'設施維護、開銷', wage:'採集工薪水', office:'蓋設施', loan:'借錢', recycle:'回收', trav:'車費', other:'其他' };
 function yearSum(){ const L = (S.finH || []).slice(-12), inc = L.reduce((a, x) => a + Object.values(x.c || {}).filter(v => v > 0).reduce((s, v) => s + v, 0), 0), out = L.reduce((a, x) => a + Object.values(x.c || {}).filter(v => v < 0).reduce((s, v) => s - v, 0), 0);
   const a = asDoes('book')[0]; S.yearRep = S.yearRep || []; S.yearRep.push({ y:Math.floor(S.day / 12), inc, out, g:S.gold, lv:H().lv, who:a ? a.name : '' });
-  ev('good', '年度總結', `${a ? a.name : '你'}整理了今年的帳：進來 ${fmt(inc)} 金、出去 ${fmt(out)} 金`); }
+  return S.yearRep[S.yearRep.length - 1]; }   // 年結只留一筆（開發者 12/15「依建議」）：動態不再另寫「你整理了今年的帳」，數字交給年終那一筆（monthcard.js yearEnd）用
 // ================= 寶物庫（H8）：帶在身上的、鎮店之寶 =================
 Object.assign(TREASURES, { compass:{ n:'旅人的指南針', z:-1, d:'岔路不會走錯，連路痴也不會' }, harp:{ n:'吟遊詩人的豎琴', z:-1, d:'每天心情好一點' }, moon:{ n:'月光項鍊', z:-1, d:'晚上的任務表現好' } });
 const SHOPT = { elf:['精靈伯爵的信物', '跟貴族王室的交情漲得快', '貴族的機密案偶爾謝禮'], mscale:['商會的金秤', '你賣素材多一成', '商會的機密案做完'], medal:['王國勳章', '名聲漲得快一點', '貴族王室的案子做完、打倒魔王'],

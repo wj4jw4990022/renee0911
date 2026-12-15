@@ -75,7 +75,8 @@ function yearSnap(h){ const y = Object.assign({}, typeof yr === 'function' ? yr(
   return { y, inc, out, kills:(h.kills || 0) - (S.yKills0 || 0), lv:h.lv, lv0:S.yLv0 || 1 }; }
 function yearEnd(h, Y){ if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   const yN = Math.floor(S.day / 12) + 1; S.yKills0 = h.kills || 0; S.yLv0 = h.lv;
-  if (typeof yearSum === 'function') try { yearSum(); } catch (e) { console.error(e); }   // 年度總結不再只限有記帳助理
+  if (typeof yearSum === 'function') try { const R = yearSum(); if (R) { Y.inc = R.inc; Y.out = R.out; } } catch (e) { console.error(e); }   // 年度總結不再只限有記帳助理
+  // 年結只留一筆（開發者 12/15「依建議」）：yearSnap 在月底結帳之前拍，只有前 11 個月；這裡改用結帳之後 12 個月都算進去的數字（年終那一筆、這一年多的錢、有賺獎都用這個）
   const left = typeof tenureMo === 'function' ? tenureMo(h) - (servedMo(h) + 1) : 99, first = servedMo(h) < 13, late = left <= 15;
   let line; if (late && typeof retireHint === 'function' && !h.retHint) { retireHint(h); line = pick(YE_FUTURE.late); } else line = pick(first ? YE_FUTURE.first : late ? YE_FUTURE.late : h.trust >= 70 ? YE_FUTURE.good.concat(YE_FUTURE.mid) : h.trust < 35 ? YE_FUTURE.low : YE_FUTURE.mid);
   const stage = typeof careerStage === 'function' ? careerStage(h) : 0, was0 = h.lookS != null ? h.lookS : servedMo(h) <= 12 ? careerStage({ age:h.age - servedMo(h) / 12 * LIFE_K }) : stage, changed = stage !== was0;   /* 來不到一年的跟剛簽約時比；舊存檔第一次不說 */ h.lookS = stage;

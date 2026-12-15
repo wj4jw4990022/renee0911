@@ -2774,3 +2774,9 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mBox .rkh { display:flex; justify-content:space-between; align-items:center; gap:8px; } #mBox .rkh small { flex:none; } #mBox .rkg { margin-top:6px; padding:5px 8px; background:#e2f2dc; border-radius:5px; font-size:14px; }
 #mBox .rkr { display:flex; align-items:center; gap:8px; margin-top:4px; padding-top:5px; border-top:2px dotted #d8c8a8; font-size:15px; } #mBox .rkr span { flex:1; min-width:0; } #mBox .rkr small { display:block; } #mBox .rkr em { flex:none; font-style:normal; } #mBox .rkr i { flex:none; display:flex; align-items:center; justify-content:center; box-sizing:border-box; width:20px; height:20px; border:3px solid #3f2631; border-radius:4px; background:#fff; font-style:normal; font-size:13px; }
 #mBox .rkall { max-height:400px; overflow:auto; margin-bottom:8px; }
+/* 「你不在的這段時間」草圖甲（開發者 12/15「依建議」）：一行重點、右邊 ›，細節點了在下面虛線框打開 */
+#mission #mBox.awbox .awr { min-height:52px; } #mission #mBox.awbox .awr b.f16 { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #mission #mBox.awbox .awr > div { min-width:0; align-items:flex-start; }
+#mission #mBox.awbox .awr .awar { flex:none; width:12px; color:#9a7a68; font-size:18px; } #mission #mBox.awbox .awr[aria-expanded="true"] .awar { transform:rotate(90deg); }
+#mission #mBox.awbox .awr .awb { font-size:15px; }
+#mission #mBox.awbox .awdet { margin:-4px 0 2px 16px; padding:6px 12px; background:#fffbe9; border:3px dashed #7a5a48; border-radius:6px; font-size:13px; line-height:1.7; color:#3f2631; }
+#mission #mBox.awbox .awdet > div { display:flex; gap:10px; } #mission #mBox.awbox .awdet span { flex:none; width:52px; color:#7a5a48; } #mission #mBox.awbox .awdet b { font-weight:400; }
