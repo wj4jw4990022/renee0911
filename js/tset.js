@@ -58,8 +58,29 @@ if (typeof setInterval === 'function') setInterval(() => { try { if (typeof S ==
   if ((h.setShow || {})[h.setQ] || setCount(h, h.setQ) < 4) { delete h.setQ; return; } if (!setFree(h)) return;
   SET_WAIT = 1; popWhenFree(() => { SET_WAIT = 0; const z = h.setQ; if (z == null || !setFree(h) || setCount(h, z) < 4) return; h.setShow = h.setShow || {}; h.setShow[z] = S.day; delete h.setQ; setFullShow(h, z); }); } catch (e) { SET_WAIT = 0; } }, 2500);
 // 他離開、換下一代：身上的套裝件收回事務所（套-7）
-function setReturn(old){ if (!old || !old.gear) return 0; let n = 0; SET_SLOTS.forEach(s => { const it = old.gear[s]; if (setOf(it) != null) { setBoxAdd(it); old.gear[s] = null; n++; } });
-  if (n && !offline) try { ev('', '套裝', old.act === 'dead' ? `${old.name}身上的 ${n} 件套裝收回事務所，下一位可以接著穿` : `${old.name}把 ${n} 件套裝還給事務所，下一位可以接著穿`); } catch (e) {} return n; }
+// 套-7 補（開發者 12/15「要」）：鬧翻離開（挖角、切割、撕約、舉報、不告而別）而且誠實低的，六成會偷偷帶走身上一件（挑最好的那件），其他照樣收回
+const SET_BAD = /挖角|切割|鬧翻|撕毀合約|舉報|再也沒有回來/;
+function setReturn(old){ if (!old || !old.gear) return 0; let n = 0, took = null;
+  const worn = SET_SLOTS.map(s => [s, old.gear[s]]).filter(([, it]) => setOf(it) != null);
+  if (worn.length && old.act === 'left' && SET_BAD.test(old.endWhy || '') && hx(old, 'H') < .35 && chance(.6)) { const [s, it] = worn.slice().sort((a, b) => b[1].c - a[1].c || (b[1].f || 0) - (a[1].f || 0))[0]; took = it; old.gear[s] = null;
+    (S.setGone = S.setGone || []).push({ it, who:old.name, gen:old.gen || S.gen, day:S.day, why:old.endWhy || '' }); }
+  worn.forEach(([s, it]) => { if (it === took) return; setBoxAdd(it); old.gear[s] = null; n++; });
+  if (n && !offline) try { ev('', '套裝', old.act === 'dead' ? `${old.name}身上的 ${n} 件套裝收回事務所，下一位可以接著穿` : `${old.name}把 ${n} 件套裝還給事務所，下一位可以接著穿`); } catch (e) {}
+  if (took && !offline) { try { ev('bad', '套裝', `清點套裝櫃時發現少了${SET_D[took.set].n}的${SLOT_N[took.slot]}……${old.name}走的時候帶走了`); logLife(`${old.name}離開時帶走了事務所的${SET_D[took.set].n}${SLOT_N[took.slot]}`); } catch (e) {}
+    const who = old.name; popWhenFree(() => setGoneShow(who, took)); }
+  return n; }
+// 少了一件的演出：套裝櫃打開，那一格的東西一閃一閃淡掉，只剩虛線框和問號
+function setGoneShow(who, it){ const h = H(), d = SET_D[it.set], B = setBox();
+  const cells = [...B.slice(0, 5).map(x => `<span class="tsgc">${gearImg(h, x.slot, x, 40)}</span>`), `<span class="tsgc tsgx">${gearImg(h, it.slot, it, 40)}<b>？</b></span>`].join('');
+  openPop(`<div class="tsgone"><div class="tsgbox">${cells}</div><div class="f16" style="margin-top:10px;text-align:center">清點套裝櫃的時候……<br><b>${esc(d.n)}的${SLOT_N[it.slot]}</b>不見了。</div>
+    <div class="f14 mu" style="text-align:center;margin-top:6px">最後穿著它的是${esc(who)}。他走的時候，沒有把它還回來。</div></div>`, '套裝・少了一件', IC('寶物', 2), true, 1); }
+(() => { if (typeof document === 'undefined' || document.getElementById('tsGoneCss')) return; const st = document.createElement('style'); st.id = 'tsGoneCss';
+  st.textContent = `#app .tsgone .tsgbox{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:10px;background:#7a5236;border:2px solid #3f2631;border-radius:6px;box-shadow:inset 0 0 0 2px #a8754e}
+#app .tsgone .tsgc{position:relative;width:52px;height:52px;display:flex;align-items:center;justify-content:center;background:#fff8e8;border:2px solid #3f2631;border-radius:4px}
+#app .tsgone .tsgx{animation:tsGoneBox .01s 2.4s forwards} #app .tsgone .tsgx > span{animation:tsGone 2.4s steps(12) forwards}
+#app .tsgone .tsgx b{position:absolute;font-size:24px;color:#8a7a68;opacity:0;animation:tsQ .4s 2.4s forwards}
+@keyframes tsGone{0%,20%{opacity:1}30%{opacity:.2}40%{opacity:1}55%{opacity:.15}65%{opacity:.8}100%{opacity:0}}
+@keyframes tsGoneBox{to{background:transparent;border-style:dashed;border-color:#e8d8b8}} @keyframes tsQ{to{opacity:1}}`; document.head.appendChild(st); })();
 if (typeof nextGen === 'function') { const _ng = nextGen; nextGen = function(i){ try { setReturn(H()); } catch (e) { console.error(e); } return _ng.apply(this, arguments); }; }
 
 // ---------- 鐵匠敲完：套裝件蓋章（草圖②）：火星變那套的顏色 → 東西浮起來、盾牌從上面蓋下去「叮」→ 套裝條滑出來一格一格亮 ----------
