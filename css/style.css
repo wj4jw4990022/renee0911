@@ -2821,3 +2821,12 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 .msq #mcQ.bump { animation:pwBump .25s ease-out; }
 /* v22.10 鈴鐺「接下來的行程」：生日、賽馬、拍賣會、武鬥大會報名（原本助理提醒） */
 #alerts .ale { background:#d9e7f3; }
+/* v22.11（開發者 12/15 快速跳轉草圖「可以」）：分頁上面一排「相關」、素材小卡和打造好了的「›」連結、裝備空格「打造 ›」 */
+#app #sheet .shR { display:flex; align-items:center; gap:5px; margin:0 10px 6px; padding:4px 6px; background:#fff6c8; border:2px solid #3f2631; border-image:none; border-radius:6px; overflow-x:auto; scrollbar-width:none; }
+#app #sheet .shR[hidden] { display:none; }
+#app #sheet .shR > span { font-size:12px; color:#8a5a3c; white-space:nowrap; flex:none; }
+#app #sheet .shR button { display:flex; align-items:center; gap:2px; flex:none; font-size:13px; padding:2px 6px; background:#fffdf7; border:2px solid #3f2631; border-image:none; border-radius:6px; box-shadow:none; clip-path:none; color:#3f2631; white-space:nowrap; }
+#app #sheet .shR button img { width:20px; height:auto; }
+#app .mgo { display:flex; gap:6px; justify-content:flex-end; margin:6px 0 2px; }
+#app .mgo button { font-size:13px; padding:2px 8px; color:#2f6fb0; background:#eef5ff; border:2px solid #2f6fb0; border-image:none; border-radius:6px; box-shadow:none; clip-path:none; }
+#app .ges { position:relative; } #app .ges .gem { position:absolute; left:0; right:0; bottom:1px; font-size:10px; color:#2f6fb0; text-align:center; }
