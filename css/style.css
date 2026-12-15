@@ -2819,3 +2819,5 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 .msq .mkp b { min-width:2.2em; text-align:center; font-size:18px; display:inline-block; color:var(--text); }
 .msq .mkp .mqa { min-width:52px; margin-left:auto; font-size:14px; }
 .msq #mcQ.bump { animation:pwBump .25s ease-out; }
+/* v22.10 鈴鐺「接下來的行程」：生日、賽馬、拍賣會、武鬥大會報名（原本助理提醒） */
+#alerts .ale { background:#d9e7f3; }
