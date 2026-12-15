@@ -299,6 +299,7 @@ function dayStart(){
   if (MS) try { if (typeof lifeTick === 'function') lifeTick(h); } catch (e) { console.error(e); }
   else try { if (typeof lifeOk === 'function' && lifeOk(h) && typeof dqPlan === 'function') dqPlan(h); } catch (e) { console.error(e); }   // v21.28：每天問一句的小問題照舊一輪排一次（現實裡的頻率不變，等整體節奏討論再調）   // v17.102：新玩法（life.js）
   if (h.act === 'dead' || h.act === 'retired' || h.act === 'left') return;
+  if (offline && h.dlv && typeof dlvOff === 'function') dlvOff(h);   // v22.05：離線補算前，帶路那段直接算完
   if (h.act === 'mission' && offline && isFight(h.mission)) offMisHold(h);   // v21.32（開發者 12/11「離線＝勇者自己種田」，清單 118）：要打的委託先放下（進度留著），他回家照平常過日子，你回來再接著打
   if (!offline && offMisBack(h)) return;   // v21.92：接回來的這一週從頭算，不先扣一週（原本剩 1 週的救援、採集會當場結案，人還沒出門）
   if (h.act === 'mission') {

@@ -175,7 +175,7 @@ function hCard(title, rows, on){ const m = $('hmenu') || (() => { const d = docu
   m.appendChild(c); c.querySelectorAll('[data-hv]').forEach(b => b.onclick = e => { e.stopPropagation(); closeHMenu(); on(b.dataset.hv); }); }
 // v19.0：戰術方針（D7）：叮嚀一句，聽不聽看個性和信任；一直叫他拚壓力會漲，叫謹慎的人拚他不高興
 function tacPick(){ const h = H(), cur = h.tac || 0;
-  hCard('戰術方針（今天出門前／打怪中都能改）', [[1, '這次保守一點', '撤退、喝藥水都提早一成', cur === 1], [0, '照你的習慣', cur === 0 ? '（現在）' : '', cur === 0], [-1, '這次拚一點', '都晚一成，壓力會漲', cur === -1]], v => { v = +v;
+  hCard('戰術方針（今天出門前／打怪中都能改）', [[1, '這次保守一點', h.act === 'mission' && typeof withPerson === 'function' && withPerson(h.mission) ? '喝藥水提早一成（有人跟著，不撤退）' : '撤退、喝藥水都提早一成', cur === 1], [0, '照你的習慣', cur === 0 ? '（現在）' : '', cur === 0], [-1, '這次拚一點', '都晚一成，壓力會漲', cur === -1]], v => { v = +v;
     const ok = hasT(h, 'loyal') || (!(hasT(h, 'calm') || hasT(h, 'rash') || hasT(h, 'curious')) || chance(.5)) && heeds();
     if (!ok) { h.tac = 0; say(pickS(['我照我的習慣就好', '放心，我知道分寸', '我自己看著辦'])); renderAll(); return; }
     h.tac = v;
