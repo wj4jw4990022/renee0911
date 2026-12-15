@@ -405,9 +405,7 @@ function matOrder(){ const L = []; for (let z = 0; z < 7; z++) { for (let t = 0;
 // v19.5（K4-4a 甲，草圖 design-wip design/ui/k4/草圖_K4-4a_素材.png）：格子一頁放完；上面格子用了多少、分類小鈕；一格一種、數量在右下、金幣小圖＝可以賣；點一格跳小卡
 let MAT_CAT = 'all';
 const MCATS = [['all', '全部'], ['common', '常見'], ['rare', '少見'], ['gath', '採集'], ['elite', '精英魔王']];
-const mSet = k => Object.assign({ sell:['common', 'gath'].includes(matKind(k)), give:true, keep:0 }, (S.matSet || {})[k] || {});
 function matView(h){ S.mat = S.mat || {}; const all = matOrder().filter(k => S.mat[k] > 0), ks = all.filter(k => MAT_CAT === 'all' || matKind(k) === MAT_CAT), cap = matCap(), up = MAT_UP[S.matUp || 0];
-  const coin = typeof ART !== 'undefined' && ART.ui['金幣'] ? `<img src="${ART.ui['金幣'][2]}" width="14" height="14" style="position:absolute;left:3px;top:3px;image-rendering:pixelated" alt="">` : '';
   const cell = k => `<button class="pb ns mcl" data-b="mt_s_${k}" aria-label="${matName(k)}">${matImgTag(k, 44)}<b class="mcn">${fmt(S.mat[k])}</b></button>`;
   const nEmpty = Math.max(0, Math.max(18, Math.ceil(ks.length / 6) * 6) - ks.length);
   const onBody = h.mats ? Object.values(h.mats).reduce((a, b) => a + (b > 0 ? b : 0), 0) : 0;

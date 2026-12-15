@@ -1554,7 +1554,7 @@ function dayEnd(){
   }
   // 事務所開銷與周轉
   if (ME) { const u = offline ? Math.min(upkeep(), Math.max(0, S.gold)) : upkeep(); S.gold -= u; finAdd('upkeep', -u); }
-  if (ME && typeof wagePay === 'function') wagePay();   // v19.9：助理薪水、採集工
+  if (ME && typeof wagePay === 'function') wagePay();   // 採集工薪水
   if (ME && S.loan > 0 && (!offline || S.gold >= LOAN_PAY)) { const pb = Math.min(S.loan, LOAN_PAY); S.gold -= pb; S.loan -= pb; finAdd('loan', -pb); }
   if (ME) S.debtDays = S.gold < 0 ? (S.debtDays || 0) + 1 : 0;
   if (ME && S.debtDays >= 8 && !S.q && !offline) { S.debtDays = 0; ask('crisis', '（事務所周轉不靈，已經赤字好一陣子了。有個商會的人說可以幫忙，只要之後幫他們一點小忙。怎麼辦？）', ['賣掉一項設施', '借高利貸 1,500 金', '接受銀月經紀社的收購', '接受地下商會的幫忙'], {}, 3); }
