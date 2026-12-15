@@ -84,9 +84,8 @@ function albPop(h, i){ const L = albList(h), p = L[i]; if (!p) return; const d =
 // v20.07（定案草圖 04-01 甲）：委託小卡左上的圖：名字裡有那區的怪就畫那隻怪，沒有就用任務圖示
 function qIcon(o, ag){ try { if (!ag && o.z >= 0 && typeof monPic === 'function' && MON_NAMES[o.z]) { const j = MON_NAMES[o.z].findIndex(m => (o.n || '').includes(m)); if (j >= 0) return monPic(o.z, j, /精英/.test(o.n || ''), 32); } } catch (e) {} return IC(ag ? '事務所' : '任務', 2); }
 // v22.14（開發者 12/15「委託改的跟談案子一樣，多張小卡顯示」草圖甲＋「不用顯示你拿，顯示總金額」）：跟帶回來的案子同一個樣子：圖示＋名字一行，下面三格 難不難／要多久／報酬（總額）；（12/15「不用顯示難不難、要多久、報酬的小字」）格子上的小標題拿掉，只留內容
-function q4Body(ic, n, sub, d, tt, timed, rw){ const f = (k, v, c = '') => `<div class="q4f" aria-label="${k}"><b class="${c}">${v}</b></div>`, di = d ? Math.min(2, d.i) : -1;
-  return `<div class="q4h"><span class="qsi">${ic}</span><div><b>${esc(n)}</b><small>${esc(sub)}</small></div><i class="q4a">›</i></div>
-    <div class="q4s">${f('難不難', di < 0 ? '不用打' : ['簡單', '普通', '困難'][di], di < 0 ? 'q4n' : ['cg', '', 'cr'][di])}${f('要多久', tt, timed ? 'cr' : '')}${f('報酬', gIC(rw))}</div>`; }
+function q4Body(ic, n, sub, d, tt, timed, rw){ const di = d ? Math.min(2, d.i) : -1;   // v22.15（12/15「能更精簡嗎」→ 草圖 選單排版/草圖_委託小卡再精簡.png 選乙）：一行就好：圖示、名字、難不難、錢；要多久、地點點開才看（限時的多一個紅色「限時」）
+  return `<div class="q4h" title="${esc(sub)}・${esc(tt)}"><span class="qsi">${ic}</span><div><b>${esc(n)}</b></div>${timed ? '<b class="q4t">限時</b>' : ''}<b class="q4d ${di < 0 ? 'q4n' : ['cg', '', 'cr'][di]}">${di < 0 ? '不用打' : ['簡單', '普通', '困難'][di]}</b><b class="q4r">${gIC(rw)}</b></div>`; }
 function questListView(h){ if (typeof tmSweep === 'function') tmSweep(); cellTagAll();
   const all = QPZ ? S.offers.filter(o => o.post === QPZ).map(o => [o, false]) : [...S.offers.filter(o => !o.post).map(o => [o, false]), ...S.agTasks.map(o => [o, true])], want = (S.wantQ || []).map(x => x.o.id);
   const card = ([o, ag]) => { const d = o.D ? danger(ratio(h, o.D)) : null, tk = typeof tmKind === 'function' ? tmKind(o) : null, Z = o.z >= 0 ? ZONES[o.z] : null, hard = o.boss || o.boss2 || o.hard || (o.cell === 3 && /精英|強敵/.test(o.n));
@@ -102,7 +101,7 @@ function questListView(h){ if (typeof tmSweep === 'function') tmSweep(); cellTag
   const bt = !QPZ ? (S.byeT || []).filter(T => typeof byeTaskOn === 'function' ? byeTaskOn(T) : !T.ok) : [], byeCard = T => `<button class="pb ns qk qs2 qs3 qbz" data-bye="${esc(T.id + '|' + (T.rid || ''))}"><div class="qsh2"><span class="qsi">${IC('心願', 2)}</span><div><b>${esc(byeTaskN(T))}</b><small>${esc(byeTaskAt(T))}</small></div></div>
       <div class="qsf qsf2"><b class="qkw2 dn">不用打</b><span class="qmy">・${esc(T.n || '')}託付的</span></div></button>`;
   const bzSec = bzSec0 + (bt.length ? `<div class="sec2 f16 qbzh">答應別人的事・${bt.length} 件</div><div class="qkg qkg3">${bt.map(byeCard).join('')}</div>` : '') + (bzSec0 || bt.length ? '<div class="sec2 f16 qbzh">公會板</div>' : '');
-  const [pg, bar] = pager('qlist', all, 3);   /* v22.14（開發者 12/15 草圖甲）：小卡變高，一頁 3 張 */   /* v21.10（12/9 依建議）：一頁 4 張，下面的素材收購才看得到 */   // v21.02（開發者 12/9 選甲）：一張一行、一頁 5 張翻頁
+  const [pg, bar] = pager('qlist', all, 5);   /* v22.15（12/15 選乙）：一行一張，一頁 5 張 */   /* v21.10（12/9 依建議）：一頁 4 張，下面的素材收購才看得到 */   // v21.02（開發者 12/9 選甲）：一張一行、一頁 5 張翻頁
   return `<div class="smz qpz"><button class="pb ns${QPZ ? '' : ' g'}" data-pz="0">公會</button>${[...Array(Math.min(6, topZ()) + 1).keys()].slice(1).map(z => { const on = S.offers.some(o => o.post === z); return `<button class="pb ns${QPZ === z ? ' g' : ''}" data-pz="${z}"${on ? '' : ' disabled'}>${OUTPOST_N[z]}</button>`; }).join('')}</div>
     ${bzSec}<div class="qkg qkg3">${pg.map(card).join('') || '<div class="pb ofc f14 mu" style="text-align:center">目前沒有委託</div>'}</div>${bar}${typeof matReqView === 'function' ? matReqView(h, 1) : ''}`; }
 let QPZ = 0;   // v19.16：委託頁看哪塊板（0＝公會）
