@@ -2838,3 +2838,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .care2 .pbtn.cbt small img { width:12px !important; height:12px !important; }
 #app .sb .care2 .pbtn.cbs { width:70px; margin-right:4px; }
 #app .sb .care2.cr { margin-bottom:5px; padding-top:2px; padding-bottom:2px; } #app .sb .csec { margin:0 2px 2px; line-height:16px; }
+/* v22.13（開發者 12/15「地圖跟設定可以移到選單的右邊，只留下圖示」）：選單兩個字右邊兩個小圖示 */
+#app #sheet .mnic { position:relative; width:36px; height:32px; margin-left:6px; padding:0; display:inline-flex; align-items:center; justify-content:center; vertical-align:middle; background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 2px 0 #a8949a; clip-path:none; }
+#app #sheet .mnic:first-of-type { margin-left:10px; }
+#app #sheet .mnic .bdg { position:absolute; right:-7px; top:-8px; display:block; min-width:18px; height:18px; padding:0 3px; font-size:12px; font-style:normal; line-height:14px; text-align:center; background:var(--bad, #d8402e); color:#fff; border:2px solid #3f2631; }
