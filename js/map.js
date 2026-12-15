@@ -1070,7 +1070,7 @@ function huntThings(h){
     if (r < .9) { giveChest(h, Math.min(2, rollChestT(z) + (chance(.3) ? 1 : 0)), z, `在${Z.n}的草叢裡`); if (chance(.5)) gainKey(1); }   // v18.6：地圖上的寶箱帶回去開
     else { ev('warn', '寶箱', `${Z.n}的寶箱是陷阱！`); injure('light', '打開寶箱時被機關彈到'); return true; }
     if (!offline && chance(.5)) say(pickS(['有寶箱！', '今天運氣不錯', '寶箱！我最喜歡開寶箱了'])); }
-  if (offline && mt.lost && mt.lost.z === z && chance(.3)) {   // v22.05：有畫面時改成看到就走過去、帶他走到大門（follow.js lostStep），離線照舊 mt.lost = null; const g = ri(100, 300) + z * 60; h.wallet += g; addFame(5); adj('mood', 6);
+  if (offline && mt.lost && mt.lost.z === z && chance(.3)) { mt.lost = null;   /* v22.05：有畫面時改成看到就走過去、帶他走到大門（follow.js lostStep），離線照舊 */ const g = ri(100, 300) + z * 60; h.wallet += g; addFame(5); adj('mood', 6);
     ev('good', '救人', `${h.name}在${Z.n}找到迷路的旅人，對方塞了 ${g} 金當謝禮`); if (!offline) say(pickS(['找到迷路的人了，還好沒事', '他說他已經在裡面繞三天了'])); }
   if (!offline && mt.elite && mt.elite.z === z && (h.cell || 0) === 3 && chance(.25)) {   /* v21.32（清單 121）：離線不碰精英，留給你 */ const e0 = mt.elite; mt.elite = null;   // v19.4：精英怪只在最深處
     const EF = eliteFight(h, z), win = EF.cleared;   // v18：真的打（普通怪 4 倍血、1.5 倍攻擊）
@@ -1090,7 +1090,7 @@ function chestOpen(h, c){ const mt = S.mt, z = c.z, Z = ZONES[z], t = c.t || 0; 
   const e = zMon(z, 3); e.hp *= 2; e.atk *= 2; e.nm = '寶箱怪';   // 寶箱怪＝那區強敵的兩倍
   const EF = fightSim(h, hStats(h), [e], 13, h.hp || 1, potTot(h), rtLine(h, { mine:1, big:1 })), win = EF.cleared;
   const res = () => { if (win) { if (typeof dropGear === 'function') dropGear(h, z, 0, '寶箱怪'); const g = Math.round(Z.gold * 10); earn(g, 'hunt'); gainExp(Z.exp * 6 * EXP_X); adj('mood', 6); if (!offline) say(voLine('mimicWin')); h.hp = Math.max(.05, EF.hp); }
-    else if ((EF.light || EF.heavy || EF.nd) && !(h.act === 'mission' && typeof withPerson === 'function' && withPerson(h.mission))) injure(EF.heavy || EF.nd ? 'heavy' : 'light', `在${Z.n}被寶箱怪咬傷`);   /* v22.05：有人跟著的任務不能因為寶箱怪受傷回家，掉血就好 */ else { h.hp = Math.max(.05, EF.hp); ev('warn', '寶箱怪', `${h.name}打不過寶箱怪，${h.act === 'mission' ? '只好先閃開，回去做任務' : '先撤了'}`); } };
+    else if ((EF.light || EF.heavy || EF.nd) && h.act !== 'mission') injure(EF.heavy || EF.nd ? 'heavy' : 'light', `在${Z.n}被寶箱怪咬傷`);   /* v22.05：任務中打輸寶箱怪只掉血不受傷（受傷會寫休息到下週，他卻還在出任務；檢查員 12/15） */ else { h.hp = Math.max(.05, EF.hp); ev('warn', '寶箱怪', `${h.name}打不過寶箱怪，${h.act === 'mission' ? '只好先閃開，回去做任務' : '先撤了'}`); } };
   if (!offline) { say(voLine('mimic')); eliteDuel(h, { x:c.x + (monHalf(zoneMon(z)) + 13) * (h.x <= c.x ? 1 : -1), y:monGY(z), z }, win, res);   /* v20.48：寶箱怪跳到勇者前面（原本跟勇者站同一點被蓋住） */ ELX.e.mimic = 1; ELX.e.t = t; } else res(); }
 function mimicDraw(e, dx, kind, now){ const im = chestImg(e.t || 0, e.z), hop = kind === 'down' ? 0 : Math.abs(Math.sin(now / 160)) * 3, x = e.x + dx, y = e.y + 4 - hop;
   if (im) ctx.drawImage(im, x - 10, y - 18, 20, 20); const open = Math.floor(now / 260) % 2 && kind !== 'down';
@@ -2459,7 +2459,7 @@ const COACH_A = () => GX, COACH_B = () => CAPCOACH();   // 驛馬車：村口 �
 const teleOpen = () => stageOf() >= 3;   // 事務所到「王國」階段才有傳送陣
 // 勇者自己挑交通工具
 function pickMode(h, fromX, toX){
-  const dist = Math.abs(toX - fromX); if (dist < 60) return 'walk';
+  const dist = Math.abs(toX - fromX); if (dist < 60 || h.dlv) return 'walk';   // v22.05（檢查員 12/15）：帶著人的時候用走的（傳送、騎馬、馬車會把人丟在後面）
   const far = Math.max(fromX, toX) > CAP.x1 + 20;
   if (teleOpen() && far && dist > 900 && S.gold >= TELE_FEE * 4) return 'tele';
   const thrift = h.goal === 'etf' || hx(h, 'H') < .3, fancy = h.goal === 'seiko', health = h.goal === 'health';
@@ -3181,7 +3181,7 @@ function scnType(o){
   const n = o.n || '';
   if (/護送|出巡|使節/.test(n)) return 'escort';
   if (/救出|救/.test(n) || o.rescue) return 'rescue';
-  if (/(尋找|找).*(孩子|遇難者)/.test(n)) return 'rescue';   // v22.05（開發者 12/15「有關於別人存在的任務」）：找人的委託演成救援：找到人、帶他走到大門
+  if (/(尋找|找).*(孩子|遇難者)/.test(n) && !(o.lv && o.lv.sp && o.lv.sp.length)) return 'rescue';   /* 舊存檔已經照搜尋在做的，照舊演完 */   // v22.05（開發者 12/15「有關於別人存在的任務」）：找人的委託演成救援：找到人、帶他走到大門
   if (/調查|偵察|潛入|怪事/.test(n)) return 'probe';
   if (/採|找回|尋找|找|奪回|草藥/.test(n)) return 'search';
   if (/守衛|駐守|圍事|守/.test(n) || o.ag === 'border' || o.ag === 'ugGuard') return 'guard';
