@@ -123,7 +123,7 @@ function rdEnd(h, won){ VRAID = null; h.alpha = 1; S.raidA = 0;
     catchUp.raid = 1; catchUp.trip = c0.trip; return true; };
   let a = hook(), b = cu(); if (!a || !b) { const iv = setInterval(() => { a = a || hook(); b = b || cu(); if (a && b) clearInterval(iv); }, 200); } }
 // 大事頁的提示：改成用同一套試打幾次估（原本是擲機率的公式）
-if (typeof HINT !== 'undefined' && HINT.raid) { const h0 = HINT.raid; HINT.raid = function(d, h){ try { const p = Math.round(rdOdds(h) * 100); return [['可能受傷，守住了會很有名', '村子可能有人遇害'], [`守住的機會${p >= 85 ? '很大' : p >= 60 ? '不小' : p >= 35 ? '一半一半' : '不大'}，打輸會受傷`, '三成五機率有村民遇害']]; } catch (e) { return h0(d, h); } }; }
+if (typeof HINT !== 'undefined' && HINT.raid) { const h0 = HINT.raid; HINT.raid = function(d, h){ try { const p = Math.round(rdOdds(h) * 100); return [['可能受傷，守住了會很有名', '村子可能有人遇害'], [`難度：${p >= 85 ? '簡單' : p >= 60 ? '普通' : p >= 35 ? '困難' : '地獄'}，打輸會受傷`, '三成五機率有村民遇害']]; } catch (e) { return h0(d, h); } }; }
 
 // ---------- 鏡頭、左上那格 ----------
 { const w0 = worldCam; worldCam = function(h, hm, now){ const R = VRAID; if (!R || h !== H() || V.pan != null) return w0(h, hm, now);
@@ -177,3 +177,7 @@ function rdDraw(now){ const R = VRAID, h = S && H(), M = S && S.raidMark;
   R.fx.forEach(f => { const a = R.c - f.t0; if (a < 0) return; ctx.save(); ctx.globalAlpha = Math.max(0, 1 - a / 1100); fxText(f.t, f.x, f.y - a / 90, f.col, fz(8)); ctx.restore(); });
 }
 { const v0 = drawVilGuests; drawVilGuests = function(now){ v0(now); try { rdDraw(now); } catch (e) { if (!scnErr++) console.error(e); } }; }
+// 難度四個字上色（開發者 12/15「簡單 普通 困難 地獄」）：跟委託的難度同一套顏色——簡單綠、普通金、困難紅，地獄深紫
+const RD_DC = { 簡單:'#2f7a3a', 普通:'#b8860b', 困難:'#b03a30', 地獄:'#5a1a6a' };
+{ const ep = $('evp'); if (ep && typeof MutationObserver !== 'undefined') new MutationObserver(() => { ep.querySelectorAll('small').forEach(el => { if (el.dataset.rdc) return; const m = /^難度：(簡單|普通|困難|地獄)/.exec(el.textContent); if (!m) return;
+  el.dataset.rdc = 1; el.innerHTML = el.innerHTML.replace(m[1], `<b style="color:${RD_DC[m[1]]}">${m[1]}</b>`); }); }).observe(ep, { childList:true, subtree:true }); }
