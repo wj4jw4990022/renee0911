@@ -16,9 +16,10 @@ const STEP = 1.5 * (DAY_SEC / 24) / (30 / 18) / 2 / TEMPO * .6;   // v21.22（�
 const hourOf = () => 6 + ((S && S.t) || 0) / DAY_SEC * 24;   // 6～30：24 以後是隔天凌晨 0～6 點
 function clockTxt(hr){
   const w = hr < 8 ? '清晨' : hr < 11 ? '上午' : hr < 13 ? '中午' : hr < 17 ? '下午' : hr < 19 ? '傍晚' : hr < 22.5 ? '晚上' : hr < 24 ? '深夜' : '凌晨';
-  const H24 = Math.floor(hr) % 24, m = Math.floor((hr % 1) * 6) * 10, h12 = H24 % 12 || 12;
-  return `${w} ${h12}:${String(m).padStart(2, '0')}`;
+  return `${w} ${clock24(hr)}`;   // 前面的「早上／下午」只給對話分段用，畫面上只顯示後面的 24 小時制時間
 }
+// v21.97（開發者 12/15「統一顯示 24 小時制」）：畫面上的時間一律寫成 14:30 這種（10 分鐘一跳，24 以後是隔天凌晨）
+const clock24 = hr => { const H24 = Math.floor(hr) % 24, m = Math.floor((hr % 1) * 6) * 10; return `${String(H24).padStart(2, '0')}:${String(m).padStart(2, '0')}`; };
 const MSPOT = { endorse:[250, 266], variety:[250, 266], meet:[250, 266], arena:[205, 266], trial:[338, 266], smith:[250, 266], coach:[205, 266], charity:[250, 266], banquet:[250, 266], patrol:[250, 266], guardWh:[250, 266], bouncer:[250, 266], graveWatch:[250, 266] };
 const heroHidden = h => ['gone', 'private', 'visit'].includes(h.act) || (typeof campSleep === 'function' && campSleep(h)) || (typeof postIn === 'function' && (postIn(h) || postSleep(h))) || (h.act === 'mission' && h.mission && (h.mission.ag === 'spy' || (h.mission.ug && hourOf() >= 20 && hourOf() < 24)));
 const NIGHT_ACTS = ['idle', 'rest', 'home', 'strike', 'drink', 'train', 'side'];
@@ -306,14 +307,14 @@ const AGT = {
   smith:  { n:'鐵匠鋪代言試刀', days:1, fame:8,  gold:250, z:-1, d:'在鐵匠鋪門口試新刀。跟鐵匠的交情變好' },
   coach:  { n:'公會新人教練',   days:1, fame:8,  gold:300, z:-1, d:'在鬥技場教新人。勇者經驗增加，之後比較容易招到新人' },
   charity:{ n:'慈善義賣',       days:1, fame:10, gold:60,  z:-1, d:'在廣場義賣做公益。錢很少，但口碑變好、惡名淡化' },
-  banquet:{ n:'王都晚宴',       days:1, fame:40, gold:400, z:-1, d:'王國貴族的晚宴，晚上 20～24 點。名聲很大，想出名的人很開心' },
+  banquet:{ n:'王都晚宴',       days:1, fame:40, gold:400, z:-1, d:'王國貴族的晚宴，20:00～24:00。名聲很大，想出名的人很開心' },
   herb:   { n:'採集藥草',       days:1, fame:3,  gold:150, z:0, req:1, d:'在草原或森林採草藥，不太需要打。之後半年診所的藥水（三種，含自己做）都打七折' },
   harvest:{ n:'秋收幫忙',       days:1, fame:3,  gold:120, z:0, req:1, d:'9～10 月才有。幫村子割稻，全村的人交情 +1' },
-  patrol: { n:'夜間巡邏',       days:1, fame:5,  gold:200, z:-1, req:1, d:'晚上 20 點到凌晨 2 點提燈巡村子，有機會抓到小偷' },
+  patrol: { n:'夜間巡邏',       days:1, fame:5,  gold:200, z:-1, req:1, d:'20:00～02:00 提燈巡村子，有機會抓到小偷' },
   // v21.17（夜-2，開發者 12/9「可以為了賺錢熬夜，多增加一點夜間任務」）：三種夜班，跑業務談得到（村民、地下勢力）
-  guardWh:  { n:'守貨棧',     days:1, fame:4,  gold:300, z:-1, req:1, d:'晚上 21 點到凌晨 4 點守驛馬車站的貨，三成會有小偷' },
-  bouncer:  { n:'酒館顧場子', days:1, fame:3,  gold:200, z:-1, req:1, d:'晚上 20 點到凌晨 1 點顧酒館，四成會有醉漢鬧事' },
-  graveWatch:{ n:'墓園守夜',  days:1, fame:6,  gold:500, z:-1, req:1, d:'晚上 22 點到凌晨 4 點守墓園，會有亡靈爬出來，比較危險' },
+  guardWh:  { n:'守貨棧',     days:1, fame:4,  gold:300, z:-1, req:1, d:'21:00～04:00 守驛馬車站的貨，三成會有小偷' },
+  bouncer:  { n:'酒館顧場子', days:1, fame:3,  gold:200, z:-1, req:1, d:'20:00～01:00 顧酒館，四成會有醉漢鬧事' },
+  graveWatch:{ n:'墓園守夜',  days:1, fame:6,  gold:500, z:-1, req:1, d:'22:00～04:00 守墓園，會有亡靈爬出來，比較危險' },
 };
 const Q_MAX = 4;
 function etaList(){ const h = H(); let off = 1 + (h.act === 'mission' ? Math.max(0, h.actDays) : (h.bedDays || 0) + (h.visit || 0) + (h.goneDays || 0)); return S.queue.map(it => { const st = dk() + off; off += estDays(h, it); return st; }); }   // v21.28：排程照週排，回傳的是第幾週（dk）

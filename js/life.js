@@ -309,7 +309,7 @@ const HL_LOC = [
   { n:'市場小吃攤', ic:'幫忙', c:h => dw(h, 'eating') > 0 },
   { n:'鬥技場看台', ic:'訓練室', c:h => dw(h, 'physical') > 0 || h.trait === 'brave' },
   { n:'村口大樹下', ic:'森林', c:() => true } ];
-const hlWhen = () => { const r = hourOf(); return r < 11 ? '早上' : r < 17 ? '下午' : r < 19 ? '傍晚' : '晚上'; };
+const hlWhen = () => clock24(hourOf());   // v21.97：24 小時制（原本寫早上／下午／傍晚／晚上）
 // 話題：a 第一回合他先說、b 第二回合往下說、f 記進檔案的一句（第 1 層不記）
 const HL_T = {
   1:[ { a:'今天在路上看到一隻好大的狗，嚇死我了', b:'……後來發現牠只是想要我手上的麵包' },

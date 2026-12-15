@@ -1956,7 +1956,7 @@ function mFrac(h){
   const today = mKind(o) ? clamp((hourOf() - ws) / (we - ws), 0, 1) : S.t / DAY_SEC;
   return clamp((done + today) / d, 0, 1);
 }
-const fmtH = x => { const m = Math.round(x * 60); return `${Math.floor(m / 60) % 24}:${String(m % 60).padStart(2, '0')}`; };
+const fmtH = x => { const m = Math.round(x * 60); return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };   // v21.97：24 小時制補零（07:00）
 // 營地：在任務區域的角落
 function campPos(z){ if (z >= 1 && typeof OUTPOST !== 'undefined' && OUTPOST[z] && BFRONT[OUTPOST[z]]) { const R = ZONES[z].rect0; return [R[0] + 2 + BFRONT[OUTPOST[z]][0] / 2 - 9, RY1 - 14]; }   // v19.16：有據點的路線住據點
   const [x0, y0, x1, y1] = ZONES[z].rect; return [x0 + 16 + (x1 - x0) * .08, y1 - 14]; }
@@ -2008,8 +2008,8 @@ function durTxt(h, it){ if (it.kind === 'rest') return '1 週'; const d = durInf
 // 狀態列文字（任務期間不在工作時）
 function mTxt(h){ const o = h.mission, ph = mPhase(h), hr = hourOf(), w = mWin(o);
   if (ph === 'free' && nightJob(o) && hr < 9) return '在家睡懶覺（晚上要上工）';   // v18.7
-  if (o.ug) return { free:hr >= 22.5 ? '在家睡覺' : '晚上 20:00 有一件不能說的工作', nout:'天黑了，悄悄出門', nwork:'（不能說的工作）' }[ph] || '';
-  return { prep:'準備出門（7:00 出發）', go:`出發去「${o.n}」`, back:heroMapRaw(h) === 'vil' ? '收工回到村子了' : '收工回家中', home:hr >= 22.5 ? '在家睡覺' : '收工了，晚上在村子裡放鬆',
+  if (o.ug) return { free:hr >= 22.5 ? '在家睡覺' : '20:00 有一件不能說的工作', nout:'天黑了，悄悄出門', nwork:'（不能說的工作）' }[ph] || '';
+  return { prep:'準備出門（07:00 出發）', go:`出發去「${o.n}」`, back:heroMapRaw(h) === 'vil' ? '收工回到村子了' : '收工回家中', home:hr >= 22.5 ? '在家睡覺' : '收工了，晚上在村子裡放鬆',
     camp:o.z >= 1 && OUTPOST[o.z] ? (hr >= 22.5 || hr < 6.5 ? `在${OUTPOST_N[o.z]}睡覺` : typeof postIn === 'function' && postIn(h) ? `在${OUTPOST_N[o.z]}休息` : `收工了，走去${OUTPOST_N[o.z]}`) : hr >= 22.5 || hr < 6.5 ? '在帳篷裡睡覺' : '在營地休息', free:hr >= 22.5 ? '在家睡覺' : hr < w[0] ? `${fmtH(w[0])} 要去「${o.n}」` : '今天的工作結束了' }[ph] || ''; }
 // ================= v17.9：結果揭曉、武鬥大會、地下夜班、升格考核、村民請託 =================
 let RES = null;   // 地圖中間的結果橫幅
