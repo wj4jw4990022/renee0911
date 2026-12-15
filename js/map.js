@@ -1986,9 +1986,11 @@ function durInfo(h, o){
 function mDur(h){ const o = h.mission; if (o && o.tGo == null) o.tGo = missionTGo(h, o); if (!o || o.hours != null) return; const d = durInfo(h, o); if (!d) return;
   o.baseDays = d.base; o.hours = d.hours; o.days = d.days; o.endH = d.endH; o.extra = d.extra; h.actDays = d.days; }
 const mEnd = o => o.endH ?? mWin(o)[1];
+// v21.94（開發者 12/15「修」）：委託卡、出發訊息寫的週數要算進第一天走過去的路（只算不限時的；限時的時間到就收，照原本寫）（森林要走三、四個小時，原本寫「1 週」實際第二週才打完）；任務本身怎麼算不變
+const walkLoss = (h, o) => mKind(o) === 'commute' && tmKind(o) === 'open' ? Math.max(0, (o.tGo ?? missionTGo(h, o)) - (mWin(o)[0] - 7)) : 0;
 const estDays = (h, it) => { const d = it.kind === 'rest' ? null : durInfo(h, it); return d ? d.days : it.days || 1; };
-const durNum = (h, o) => { const d = o.hours != null ? { hours:o.hours } : durInfo(h, o); return d ? Math.round(d.hours / dayLen(o) * 10) / 10 : o.days || 1; };
-function durTxt(h, it){ if (it.kind === 'rest') return '1 週'; const d = durInfo(h, it); if (!d) return `${it.days || 1} 週`; const x = Math.round(d.hours / dayLen(it) * 10) / 10; return Math.abs(x - d.base) < .05 ? `${d.base} 週` : `約 ${x} 週`; }
+const durNum = (h, o) => { const d = o.hours != null ? { hours:o.hours } : durInfo(h, o); return d ? Math.round((d.hours + walkLoss(h, o)) / dayLen(o) * 10) / 10 : o.days || 1; };
+function durTxt(h, it){ if (it.kind === 'rest') return '1 週'; const d = durInfo(h, it); if (!d) return `${it.days || 1} 週`; const x = Math.round((d.hours + walkLoss(h, it)) / dayLen(it) * 10) / 10; return Math.abs(x - d.base) < .05 ? `${d.base} 週` : `約 ${x} 週`; }
 // 狀態列文字（任務期間不在工作時）
 function mTxt(h){ const o = h.mission, ph = mPhase(h), hr = hourOf(), w = mWin(o);
   if (ph === 'free' && nightJob(o) && hr < 9) return '在家睡懶覺（晚上要上工）';   // v18.7
@@ -3296,9 +3298,12 @@ function stageDraw(s, now){ const h = H(), o = h && h.mission, L = o && o.lv; if
   if (s.pop && now - s.pop.t < 1500) { const k = (now - s.pop.t) / 1500; ctx.globalAlpha = 1 - Math.max(0, k - .6) / .4; lab(s.pop.txt, s.pop.x, SCN_Y1 - 16 - k * 8); ctx.globalAlpha = 1; } }
 function scnTick(dt, now){
   try {
-    const h = H(); if (!scnHas(h)) { if (SCN && !offline) { const z0 = SCN.z; try { mons.filter(m => m.z === z0).forEach(m => respawn(m, 1)); } catch (e) {} } SCN = null; return; }   // v21.05：任務結束，那一層的怪淡入（不閃現）
+    const h = H(); if (SCN && SCN.t === 'rescue' && h.act === 'mission' && h.mission && heroHidden(h) && SCN.key === (h.mission.id || 0) + '|' + h.mission.n) { SCN.off = 1; return; }   // v21.94：他進小屋、睡帳篷，被救的人還在原地
+    if (!scnHas(h)) { if (SCN && !offline) { const z0 = SCN.z; try { mons.filter(m => m.z === z0).forEach(m => respawn(m, 1)); } catch (e) {} } SCN = null; return; }   // v21.05：任務結束，那一層的怪淡入（不閃現）
     const o = h.mission, key = (o.id || 0) + '|' + o.n; if (!SCN || SCN.key !== key) SCN = scnMake(h);
-    if (!scnOn(h)) { SCN.off = 1; return; } SCN.off = 0;   // v17.7：收工、紮營時演出暫停
+    if (!scnOn(h)) { SCN.off = 1; const L0 = h.mission.lv;   // v21.94（開發者 12/15「修」）：救援收工過夜，被救的人留在原地等他（原本整個不見，隔天又冒出來）；重新整理後也擺回去
+      if (SCN.t === 'rescue' && !SCN.vic && L0 && !L0.done) { const F = stageArr(SCN, h.mission)[1]; SCN.vic = [L0.ph && L0.vx != null ? L0.vx : F - (L0.dir || 1) * 16, SCN.sy]; }
+      return; } SCN.off = 0;   // v17.7：收工、紮營時演出暫停
     const s = SCN, f = scnFrac(h), lose = o.win === 0, run = !S.paused; s.f = f; s.back = s.t === 'escort' && lose && !!(o.lv && o.lv.done) && !(o.res && o.res.nd); s.down = lose && f > .86 && !s.back;   // v18.31：護送撤退時護著篷車往回跑（瀕死還是倒下）
     const sdt = o.lv ? dt * Math.max(1, Math.min(G_MUL || 1, 10)) : dt, gm = o.lv ? Math.max(1, Math.min(G_MUL || 1, 10)) : 1;   // v18.11：當場打的任務，怪物走路跟著遊戲速度（不然 3 倍速時一天打不了幾隻）
     s.mobs = s.mobs.filter(m => (!m.kt || now - m.kt < (m.boss ? 2700 : 1150)) && (!m.fl || now - m.fl < 1400));   // v17.45：魔王倒得久一點；v17.107：逃走的 1.4 秒後消失
@@ -3379,7 +3384,12 @@ function scnFlag(x, y, c, now){ const w = Math.floor(now / 400) % 2; pR2(x - 1, 
 // 在地圖上畫演出（勇者以外的部分）
 function drawScene(now, view){
   try {
-    const s = SCN; if (!s || s.off || ZONES[s.z].map !== view) return;
+    const s = SCN; if (!s || ZONES[s.z].map !== view) return;
+    if (s.off) { const h = H(), L = h.mission && h.mission.lv;   // v21.94：收工過夜時，被救的人還是要在：還沒找到＝綁在原地；找到了＝坐在原地休息
+      if (s.t === 'rescue' && s.vic && L && !L.done && !s.vicDead) { const p = PXP['#59a8ff|3'] || (PXP['#59a8ff|3'] = { seed:'px#59a8ff|3', name:'', sex:'f', age:22, _cloth:'#59a8ff' }), [x, y] = s.vic.map(Math.round);
+        if (!L.ph) { drawSprite(ctx, p, x, y, false, now, { moving:false, left:true, crouch:true, noEmo:true }); pR2(x - 5, y - 9, 10, 1, '#763b36'); pR2(x - 5, y - 7, 10, 1, '#763b36'); }
+        else drawSprite(ctx, p, x, y, false, now, { moving:false, left:true, crouch:true, noEmo:true }); }   // 救出來了：坐在原地休息，等他明天來
+      return; }
     if (s.prop && !s.farm && s.z <= 2 && ART.wild && (s.prop === 'field' || s.prop === 'ruins')) drawRideSpr(ctx, s.prop === 'field' ? 'field' : 'pillar', s.sx, V_ROAD - 2 + (s.dy || 0), false);   // v17.40：新風格
     else if (s.prop && !s.farm) drawBld(ctx, s.prop, s.sx - 22, V_ROAD - 31 + (s.dy || 0), 44, 30, 'day');   // 田、遺跡等放在路邊，不擋路
     if (s.work) { const h0 = H(); s.pts.forEach((p, i) => { const [x, y] = [Math.round(p[0]), Math.round(p[1])];   // v17.90：藥草／稻子
