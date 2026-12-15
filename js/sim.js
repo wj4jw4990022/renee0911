@@ -1010,7 +1010,7 @@ function deepSafe(h){ let b = [0, 0]; openCells().forEach(([z, c]) => { if (rati
 const Q_KPM = BAL_KPM;   // v20.47：委託報酬照實測一個月打倒的隻數算
 // 升格考核地點：要升到第幾級 → [路線, 層]
 const EXAM_AT = [[0, 0], [0, 3], [2, 3], [3, 3], [4, 1], [4, 2], [4, 3], [5, 1], [5, 2], [5, 3], [5, 3], [6, 1], [6, 2], [6, 3]];
-function layerGold(z, c){ const M = MON2[z]; return CELL_MIX[c].reduce((a, p, t) => { const i = M.findIndex(r => r[1] === ['弱', '普通', '偏強', '強敵'][t]); return a + p * (i >= 0 ? M[i][7] : 0); }, 0) * MON_HPX * BAL_GOLD * Q_KPM; }
+function layerGold(z, c){ const M = MON2[z]; return CELL_MIX[c].reduce((a, p, t) => { const i = M.findIndex(r => r[1] === ['弱', '普通', '偏強', '強敵'][t]); return a + p * (i >= 0 ? M[i][7] : 0); }, 0) * MON_HPX * BAL_GOLD * Q_KPM * QPAY; }   // v21.99（開發者 12/15「草原委託最低 150 一件，錢一直偏緊」）：委託報酬乘 QPAY（草原第 1 層一天 150）
 // 挑一層：照戰力比（lo～hi）挑最深的；沒有就挑最接近的
 function qPickCell(P, lo, hi, used){ const L = openCells().map(([z, c]) => [z, c, P / cellD(z, c)]); let ok = L.filter(x => x[2] >= lo && x[2] <= hi);
   if (!ok.length) ok = L.filter(x => x[2] >= lo).slice(-1); if (!ok.length) ok = [L.sort((a, b) => b[2] - a[2])[0]];
@@ -2303,10 +2303,10 @@ function chatter(){
 // ================= v4：勇者自己的錢 =================
 function saveTarget(h){
   // v21.21（錢-2 ⑧）：存大錢金額調高、不只存錢型的人會想買房子
-  if (h.goal === 'etf' && !h.house) return { k:'house', n:'買房子', t:5000 + h.lv * 100 };
+  if (h.goal === 'etf' && !h.house) return { k:'house', n:'買房子', t:8000 + h.lv * 100 };   // v21.99（開發者 12/15）：買房 5,000 → 8,000 起，比馬（5,000）貴
   if (h.partner && !h.married && h.goal !== 'seiko') return { k:'wedding', n:'婚禮基金', t:1000 + h.lv * 40 };
   if (h.married && !h.child && !h.readyKid && h.kidWish === 'want') return { k:'child', n:'育兒基金', t:1800 + h.lv * 50 };
-  if (!h.house && h.lv >= 10 && h.goal !== 'seiko' && (h.married || dw(h, 'family') || dw(h, 'saving'))) return { k:'house', n:'買房子', t:5000 + h.lv * 100 };
+  if (!h.house && h.lv >= 10 && h.goal !== 'seiko' && (h.married || dw(h, 'family') || dw(h, 'saving'))) return { k:'house', n:'買房子', t:8000 + h.lv * 100 };
   if (h.goal === 'etf') return { k:'retire', n:'退休金', t:Math.round((5000 + h.lv * 250) * (h.richMul || 1)) };
   return dreamOf(h);
 }

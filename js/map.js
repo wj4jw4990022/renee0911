@@ -2452,7 +2452,7 @@ function mtFix(mt){ const fix = o => { if (!o || !ZONES[o.z]) return; const R = 
 // 勇者照固定速度一步一步走，不再瞬移；路上的時間算進任務。交通工具由勇者依個性和錢包自己選。
 const UPH = { walk:160, horse:400, coach:700 };   // 每小時走幾個世界單位（草原入口走路約 1 小時）
 const MODE_N = { walk:'走路', horse:'騎馬', coach:'坐驛馬車', tele:'用傳送陣' };
-const COACH_FARE = 20, TELE_FEE = 150, HORSE_PRICE = 5000, HORSE_FEED = 100;   // v21.96（開發者 12/15 選丙、「調成一樣」）：勇者的馬跟你的馬同價（原本 600、15）
+const COACH_FARE = 200, TELE_FEE = 400, HORSE_PRICE = 5000, HORSE_FEED = 100;   // v21.99（開發者 12/15 選甲）：勇者搭驛馬車跟你一樣 200（原本 20）；傳送陣 150 → 400，比馬車貴   // v21.96（開發者 12/15 選丙、「調成一樣」）：勇者的馬跟你的馬同價（原本 600、15）
 const COACH_A = () => GX, COACH_B = () => CAPCOACH();   // 驛馬車：村口 ↔ 王都驛站
 const teleOpen = () => stageOf() >= 3;   // 事務所到「王國」階段才有傳送陣
 // 勇者自己挑交通工具
@@ -2462,7 +2462,7 @@ function pickMode(h, fromX, toX){
   if (teleOpen() && far && dist > 900 && S.gold >= TELE_FEE * 4) return 'tele';
   const thrift = h.goal === 'etf' || hx(h, 'H') < .3, fancy = h.goal === 'seiko', health = h.goal === 'health';
   if (h.horse && !((h.horse.hurt || 0) > S.day) && !(health && dist < 500)) return 'horse';
-  const lo = Math.min(fromX, toX), hi = Math.max(fromX, toX), coachOk = lo <= COACH_A() + 4 && hi >= COACH_B() - 10 && h.wallet >= COACH_FARE;
+  const lo = Math.min(fromX, toX), hi = Math.max(fromX, toX), coachOk = lo <= COACH_A() + 4 && hi >= COACH_B() - 10 && (h.act === 'mission' ? S.gold >= COACH_FARE : h.wallet >= COACH_FARE);   // v21.99：出任務的車費事務所出（錢-1），平常他自己付
   if (coachOk && (fancy || dist > 700 || (!thrift && dist > 450))) return 'coach';
   return 'walk';
 }
@@ -2480,7 +2480,7 @@ function missionTGo(h, o){ if (!o || o.z == null || o.z < 0 || !ZONES[o.z]) retu
 function startLeg(h){
   const fromX = h.x, toX = h.tx, dist = Math.hypot(h.tx - h.x, h.ty - h.y), mode = pickMode(h, fromX, toX), hours = Math.max(.05, legHours(h, mode, fromX, toX) + Math.abs(layY(h.ty) - layY(h.y)) * .5 * (hasP(h, 'compass') ? .6 : 1));   // v19.4：每深一格單程多約半小時；方向感好省一點
   const leg = { tx:h.tx, fromX, toX, dist, mode, hours, spd:dist / (hours * DAY_SEC / 24), eta:hourOf() + hours, big:Math.abs(toX - fromX) > 150, enc:null, met:0 };
-  if (mode === 'coach') { const F = h.fareAt, dr = Math.sign(toX - fromX); if (!(F && F.d === dk() && F.dr === dr && Math.abs(F.x - fromX) < 20)) { h.wallet -= COACH_FARE; trPay(h, COACH_FARE); } h.fareAt = { d:dk(), dr, x:fromX }; }   // v21.92：還站在上車的地方、只是目的地改了，不再付一次
+  if (mode === 'coach') { const F = h.fareAt, dr = Math.sign(toX - fromX); if (!(F && F.d === dk() && F.dr === dr && Math.abs(F.x - fromX) < 20)) { if (h.act === 'mission') { S.gold -= COACH_FARE; finAdd('trav', -COACH_FARE); } else { h.wallet -= COACH_FARE; trPay(h, COACH_FARE); } } h.fareAt = { d:dk(), dr, x:fromX }; }   // v21.92：還站在上車的地方、只是目的地改了，不再付一次
   if (mode === 'tele') { S.gold -= TELE_FEE; finAdd('trav', -TELE_FEE); leg.tp = performance.now(); leg.tpFrom = [h.x, h.y]; h.x = h.tx - Math.sign(toX - fromX) * 12; h.y = h.ty; }
   if (leg.big && !offline && chance(.3 * (typeof stT === 'function' && stT('vil', 0) || typeof stT === 'function' && stT('under', 0) ? .5 : 1))) { leg.enc = pick(mode === 'walk' ? ['trav', 'merc', 'mon'] : ['trav', 'merc']); leg.encX = fromX + (toX - fromX) * rand(.4, .6); }   // v20.73（開發者 12/7「路上的人不要突然跑出來」）：一出發就站在半路上（還在畫面外），他走到面前才碰上   // v17.45：騎馬、坐車不會被偷襲
   h.leg = leg;

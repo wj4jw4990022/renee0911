@@ -82,7 +82,7 @@ const MPC = { warrior:.8, archer:1, thief:1, mage:1.6 };
 const maxMp = h => Math.round((20 + h.lv * 2) * (MPC[h.cls] || 1) + (hStats(h).mpx || 0));
 // v18.44（12/1 19:30～19:50 開發者「有魔力就盡量用技能」「睡覺不補滿血量也是，跟體力一樣依照時間慢慢回」「魔力、血量、體力藥水放商店，勇者跟玩家都可以買；血量最便宜、再來體力、再來魔力」→「開工」）
 const MP_SLEEP = .10, MP_AWAKE = .03, HP_SLEEP = .08, HP_REST = .04, HP_AWAKE = .01;   // 每遊戲小時回最大值的幾成
-const STA_POT_PRICE = 20, MP_POT_PRICE = 25, STA_POT_V = 30, MP_POT_V = 15, staPotP = () => Math.round(STA_POT_PRICE * potDisc()), mpPotP = () => Math.round(MP_POT_PRICE * potDisc());   // v18.55：診所折扣三種都算   // 體力藥水 +30、魔力藥水回 5 成；血量藥水沿用 POT_PRICE（v21.82 起三種都跟商店價一樣 20／20／25，開發者 12/13）、回 4 成；身上各最多 POT_MAX 瓶
+const STA_POT_PRICE = 30, MP_POT_PRICE = 30,   /* v21.99（開發者 12/15）：小瓶都 30 */ STA_POT_V = 30, MP_POT_V = 15, staPotP = () => Math.round(STA_POT_PRICE * potDisc()), mpPotP = () => Math.round(MP_POT_PRICE * potDisc());   // v18.55：診所折扣三種都算   // 體力藥水 +30、魔力藥水回 5 成；血量藥水沿用 POT_PRICE（v21.82 起三種都跟商店價一樣 20／20／25，開發者 12/13）、回 4 成；身上各最多 POT_MAX 瓶
 const skMinCost = h => { const L = [...(SKILL[h.cls] || []), ...(h.br && SKILL[h.br] ? SKILL[h.br] : [])].map(x => SKCOST[x[0]]).filter(v => v > 0); return L.length ? Math.min(...L) : 0; };
 // 打怪中：魔力不夠放技能就喝魔力藥水；體力少於 20 喝體力藥水（回傳 true＝這次喝了，畫面跳字用）
 function mpDrink(h, MX){ const c = skMinCost(h), f = ['mpPots', 'mpM', 'mpL'].findIndex(k => (h[k] || 0) > 0); if (!c || f < 0 || (h.mpv ?? MX) >= c) return false; h[['mpPots', 'mpM', 'mpL'][f]]--; h.mpv = Math.min(MX, (h.mpv || 0) + PV.m[f]); return true; }   // v21.96：固定數字（ware.js PV）   // v19.7：小中大
@@ -287,7 +287,7 @@ const MATR_N = [['史萊姆核', '蜂針', '野豬牙', '粗麻布'], ['毒菇�
 const MATR_C = ['CBBP', 'CCPB', 'CBCB', 'CPBC', 'PCBB', 'CBBC', 'PCBC'], RCAT_N = { C:'晶核', B:'牙骨', P:'皮布' }, MAT_RARE = .05;
 const GATH_N = [['硬木', '止血草'], ['銅礦', '月光菇'], ['鐵礦', '沙漠薄荷'], ['精鋼礦', '夜光苔'], ['銀礦', '海鹽結晶'], ['秘銀礦', '雪蓮'], ['暗鐵礦', '魔血花']];
 const PROC_N = ['草原木材', '銅錠', '鐵錠', '鋼錠', '銀錠', '秘銀錠', '暗鐵錠'], LEA_N = ['野豬皮革', '蛛絲布', '舊亞麻布', '蝠皮', '魚鱗皮', '狼皮'];
-const MISC_N = { cube:'方塊', gift_cake:'甜點禮盒', gift_wine:'好酒', gift_flower:'花束', gift_bento:'便當' }, MISC_P = { cube:300, gift_cake:15, gift_wine:30, gift_flower:7, gift_bento:10 };
+const MISC_N = { cube:'方塊', gift_cake:'甜點禮盒', gift_wine:'好酒', gift_flower:'花束', gift_bento:'便當' }, MISC_P = { cube:300, gift_cake:45, gift_wine:90, gift_flower:20, gift_bento:30 };   // v21.99（開發者 12/15）：禮物漲三倍（原本 15／30／7／10）
 const matKind = k => MISC_N[k] ? 'misc' : k[0] === 'r' ? 'rare' : k[0] === 'g' ? 'gath' : k[0] === 'p' || k[0] === 'l' ? 'proc' : k[0] === 'e' || k[0] === 'b' ? 'elite' : k[0] === 's' ? 'scroll' : 'common';
 const mZI = k => (/^[rgpl]/.test(k) ? k.slice(1) : k).split('_').map(Number);
 const MAT_TP = [[3, 5, 7, 12], [8, 14, 20, 30], [22, 37, 52, 80], [40, 65, 90, 145], [65, 110, 155, 240], [90, 150, 210, 330], [95, 155, 220, 345]];   // 賣價（照強弱），約那隻怪金幣的四成

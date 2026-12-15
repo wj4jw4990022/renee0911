@@ -38,7 +38,7 @@ const exitX = (p, k) => (p === 'c' ? CAP.x1 : ZONES[KZ[p]].rect0[2]) - 14;   // 
 const signX = p => (p === 'c' ? CAP.x1 : ZONES[KZ[p]].rect0[2]) - 2;
 const entX = k => entryX(k);
 const ancOf = k => { const a = []; let c = k; while (c && PARENT[c]) { a.push(PARENT[c]); c = PARENT[c]; } return a; };
-const CAPFARE = k => 20 + 15 * Math.max(0, ancOf(k).length - 2);   // 王都馬車：越遠越貴（荒地、海岸 20 金，再往後每一區多 15）
+const CAPFARE = k => Math.max(40, Math.round(120 * (ZONES[KZ[k]].rect0[0] - GX) / (ZONES[1].rect0[0] - GX) / 10) * 10 - COACH_FARE);   // v21.99（開發者 12/15「勇者搭車跟你一樣」）：村口到王都 200＋這段＝你搭車去那區據點的價錢（荒地 80、礦坑 160、海岸 240、雪山 330、魔王城 430；原本 20 起）
 let FORKFX = null;   // 畫面：小路上淡出的那個他（不存檔）
 function forkJump(h, nx, plain){ const d0 = Math.hypot(h.tx - h.x, h.ty - h.y); FORKFX = { t:performance.now(), x:h.x, y:h.y, up:!plain, plain:!!plain }; h.x = nx;
   const d1 = Math.hypot(h.tx - h.x, h.ty - h.y); if (h.leg && d0 > 1) { h.leg.dist *= d1 / d0; h.leg.spd *= d1 / d0; } }   // 抄近路：剩下的路程照比例縮，到的時間不變

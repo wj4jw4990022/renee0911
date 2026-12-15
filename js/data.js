@@ -134,8 +134,10 @@ const ZGATE = [null, null, null,
   { t:'打倒骸骨魔王，而且勇者 Lv36 或事務所是「傳說經紀人」', ok:h => S.bossDone && (h.lv >= 36 || rankOf() >= 10) }];
 const zoneOpen = z => !z || !!(S && S.gateWon && S.gateWon[z - 1]);   // v21.04（開發者 12/9 任-1）：打倒上一區的守門才開（原本看等級、事務所升格，ZGATE 不再用）
 const topZ = () => { let z = 0; while (z + 1 < ZONES.length && zoneOpen(z + 1)) z++; return z; };
-const BOSS2 = { n:'深淵魔王', D:Math.round(974 * BAL_ZM[6]), reward:20000 };   // v20.39：跟著魔王城變強   // v18：D 換成新戰力尺度（舊 1200）
-const BOSS = { n:'骸骨魔王', D:Math.round(143 * BAL_ZM[2]), reward:5000 };   // v21.22（節-2 甲，開發者 12/10）：照牠住的荒地調，500 → 300（荒地守門 235）   // v20.39：跟著荒地變強   // v18：D 換成新戰力尺度（舊 300）
+// v21.99（開發者 12/15「草原委託最低 150 一件，錢一直偏緊」）：委託報酬全部照比例降（草原第 1 層一件 150～300，原本 220～440）；layerGold、qRew、魔王懸賞都乘這個
+const QPAY = .68;
+const BOSS2 = { n:'深淵魔王', D:Math.round(974 * BAL_ZM[6]), reward:Math.round(20000 * QPAY) };   // v20.39：跟著魔王城變強   // v18：D 換成新戰力尺度（舊 1200）
+const BOSS = { n:'骸骨魔王', D:Math.round(143 * BAL_ZM[2]), reward:Math.round(5000 * QPAY) };   // v21.22（節-2 甲，開發者 12/10）：照牠住的荒地調，500 → 300（荒地守門 235）   // v20.39：跟著荒地變強   // v18：D 換成新戰力尺度（舊 300）
 const bossOpen = h => zoneOpen(2) && (h.lv >= 18 || bestSafeZone() >= 2);   // v21.04：荒地要先開   // v17.21：勇者到 Lv18，或荒地打得安全，村長才掛出魔王懸賞
 const CLS = {
   warrior:{ n:'戰士', hp:1.35, pw:0.95, A:['狂戰士','戰神'], B:['騎士','聖騎士'], col:'#ef8354' },
@@ -189,7 +191,7 @@ const ARM = { n:['布衣','皮甲','鎖子甲','板甲'], mul:[1, 1.4, 2.0, 3.0]
 const WNAME = { warrior:'劍', archer:'弓', mage:'杖', thief:'匕首' };
 const MALE = ['阿哲','阿傑','大熊','阿光','鐵牛','小虎','阿翔','老王','阿星','阿龍','阿寶','阿凱','阿德','石頭','阿豪','阿峰'];
 const FEMALE = ['小美','小雪','阿月','小蓮','小楓','小葵','小滿','小薇','小晴','小芸','小柔','小花'];
-const POT_PRICE = 20, POT_MAX = 10;   // v18.53（12/2 開發者）：三種藥水身上各最多 10 瓶
+const POT_PRICE = 30, POT_MAX = 10;   // v21.99（開發者 12/15 選甲）：小瓶 20 → 30   // v18.53（12/2 開發者）：三種藥水身上各最多 10 瓶
 const potDisc = () => S && S.herbDisc > S.day ? .7 : 1, potP = () => Math.round(POT_PRICE * potDisc());   // v17.90：採集藥草之後半年打七折；v18.55：三種藥水、診所做藥水都打折
 // v2：寶物（只有危險的地方比較容易撿到），最多帶 3 個，死後傳一個給下一代
 const TREASURES = {
