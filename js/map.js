@@ -10,19 +10,21 @@ cv.addEventListener('click', e => { $('alerts').classList.remove('open'); $('bel
   if (vilMiniHit(sx, sy)) return; mapClick(cam.x + (sx - 180) / cam.z, cam.y + (sy - SH / 2) / cam.z); });
 let mons = [];
 // v17.36：每區 4 隻，區域橫切成 4 格、一隻一格，不會擠在一起（打倒的那隻重生前看不到，所以畫面上通常 3～4 隻）
-const MON_N = 4;
+const WILD_K = 1.2;   // 12/15（開發者「在野外的移動速度再快 1.2 倍」）：他在野外走路比原本（34）快 1.2 倍；走路的路程時間（legHours）也跟著短 1.2 倍，預計到達才對得上
+const MON_N = 6;   // 12/15（開發者「增加怪物數量」）：他在打的那層、任務那層 4 → 6 隻（路分 6 格、一格一隻）
 // v19.64（開發者 15:51「門口到安全點末端的位置不要有怪物」「怪物是站在平面道路上的，會飛的可以稍微騰空」）
 const monLo = z => { const R = ZONES[z].rect; return cellOf(z) === 0 && typeof safeEnd === 'function' ? Math.max(R[0] + 14, safeEnd(z) + 34) : R[0] + 14; };   // v19.84（開發者 12/6「會站在農田上，這是不對的，應該在平地上，農田是給工人進去耕作的」）：怪物離農田（安全點）再遠 34 格，勇者站在怪的左邊打也不會踩進農田
 const G_LAST = {};
 const GATE_K = 2;   // 守門畫大 2 倍（開發者 12/9 說了兩次「要比較大隻」）
 const monGY = z => ZONES[z].rect[3] - 5;   // 怪物腳底＝這層的路面（畫的時候 y＋4）
 const MFLY = new Set(['z0c', 'z2d', 'z3c', 'z5d', 'z6a', 'z6c']);   // 蜜蜂、禿鷹、蝙蝠、冰晶、小惡魔、惡魔之眼：稍微騰空
-const monHi = z => cellOf(z) === 0 && [0, 1, 2, 4, 5].includes(z) && typeof VINEX === 'function' ? VINEX(z, 0) - 26 : null;   // v19.72：有出口的路線，入口那層的怪只到往下的藤蔓前   // v19.67：草原最上層的怪只在農田和藤蔓、岔路口中間
+const monHiC = (z, c) => { if (c !== 0 || ![0, 1, 2, 4, 5].includes(z) || typeof VINEX !== 'function') return null; const r = ZONES[z].rect0, lo = typeof safeEnd === 'function' ? Math.max(r[0] + 14, safeEnd(z) + 34) : r[0] + 120, v = VINEX(z, 0) - 26; return v - lo >= MON_N * 28 ? v : null; };   // 12/15（檢查員：怪變 6 隻後）：安全區到藤蔓中間放不下一格 28 時（森林、荒地、海岸、雪山入口層），怪就站到藤蔓後面那段，不再全擠在同一點
+const monHi = z => monHiC(z, cellOf(z));   // v19.72：有出口的路線，入口那層的怪只到往下的藤蔓前   // v19.67：草原最上層的怪只在農田和藤蔓、岔路口中間
 const monSlot = m => { const R = ZONES[m.z].rect, lo = monLo(m.z), end = monHi(m.z) ?? (R[2] - 14 - (m.z === 2 || m.z === 6 ? 56 : 0)), w = (end - lo) / MON_N, i = (m.s ?? 0) % MON_N; return [lo + w * i + 9, lo + w * (i + 1) - 9]; };   // 每格左右各留 9，相鄰兩隻至少隔 18；荒地、魔王城右邊留給魔王
 function respawn(m, fade){ const R = ZONES[m.z].rect, [a, b] = monSlot(m); m.x = rand(a, b);
   try { const h = S && H(), near = x => h && h.act === 'hunt' && h.zone === m.z && Math.abs(x - h.x) < 80;   /* v18.6：重生離勇者至少 80（原本會冒在勇者旁邊、馬上圍上來） */
     for (let k = 0; k < 8 && near(m.x); k++) m.x = rand(a, b);
-    if (near(m.x)) { const lo = R[0] + 14, hi = R[2] - 14; m.x = h.x < (lo + hi) / 2 ? rand(Math.min(hi, h.x + 80), hi) : rand(lo, Math.max(lo, h.x - 80)); } } catch (e) {} m.y = monGY(m.z); m.ph = typeof cellSpecies === 'function' ? cellSpecies(m.z, Math.random() * 6) : Math.random() * 6; m.wx = m.x; m.born = fade ? performance.now() : 0; }   // fade：剛重生的怪先藏起來再淡入
+    if (near(m.x)) { const lo = monLo(m.z), hi = monHi(m.z) ?? (R[2] - 14 - (m.z === 2 || m.z === 6 ? 56 : 0));   /* 12/15（檢查員）：找不到離他 80 的位置時，只在怪能站的那段裡挑（原本用整條路，會挑到農田或藤蔓後面再被拉回來疊在一起） */ m.x = h.x < (lo + hi) / 2 ? rand(Math.min(hi, h.x + 80), hi) : rand(lo, Math.max(lo, h.x - 80)); } } catch (e) {} m.y = monGY(m.z); m.ph = typeof cellSpecies === 'function' ? cellSpecies(m.z, Math.random() * 6) : Math.random() * 6; m.wx = m.x; m.born = fade ? performance.now() : 0; }   // fade：剛重生的怪先藏起來再淡入
 function initMons(){ mons = []; ZONES.forEach((Z, z) => { for (let i = 0; i < MON_N; i++) { const m = { z, s:i }; respawn(m); mons.push(m); } }); }
 const TREES = [[22,40],[70,96],[30,160],[118,30],[112,180],[60,20],[20,110],[95,140],[130,120],[45,70]];
 const ROCKS = [[180,30],[250,55],[320,25],[210,70],[300,70]];
@@ -771,10 +773,10 @@ function ambFx(h, now){ const L = h && h.leg; if (!L || L.enc !== 'mon' || !L.en
   let fx = AMB.get(L); if (!fx) { fx = { t, tg:{ x:L.ex, y:L.ey - 4 }, kill:1, hurt:0, amb:1 }; AMB.set(L, fx); } return fx; }
 const heroFx = (h, now) => hfxOn(h, now) || scnFxOn(h, now) || ambFx(h, now);
 // v20.74（開發者 12/7「第二層打開後第一層就沒怪了；每一層都要有怪，不管有沒有開放」）：真的會打的怪只在他現在那層；其他層（有沒有開都一樣）站幾隻這層的怪，原地晃，不會打
-const AMB_ROW = [[0, 0, 0], [1, 0, 1], [2, 1, 2], [3, 2, 3]];   // v21.04（任-2 乙）：沒在打的層擺的怪＝那層主要的怪兩隻＋上一層一隻（照強弱）
+const AMB_ROW = [[0, 0, 0, 0, 0], [1, 0, 1, 0, 1], [2, 1, 2, 1, 2], [3, 2, 3, 2, 3]];   // v21.04（任-2 乙）：沒在打的層擺的怪＝那層主要的怪＋上一層的怪（照強弱）   // 12/15（開發者「增加怪物數量」）：3 → 5 隻（主要 3 隻＋上一層 2 隻）
 const ambKey = (z, t) => { const i = MON2[z].findIndex(r => r[1] === ['弱', '普通', '偏強', '強敵'][t]), j = i >= 0 ? MON_NAMES[z].indexOf(MON2[z][i][0]) : t; return 'acbd'[j >= 0 ? j : t]; };
 // v21.99（開發者 12/15「打任務時，其他層的怪物不見，應該是怪物一直存在著」→ 甲）：出任務時只有任務那一層換成任務的怪，同一區其他層照樣站著（原本整區跳過）
-const ambRowX = (z, c, i, n, now) => { const r = ZONES[z].rect0, a = c === 0 ? (typeof safeEnd === 'function' ? Math.max(r[0] + 14, safeEnd(z) + 34) : r[0] + 120) : r[0] + 24, b = c === 0 && [0, 1, 2, 4, 5].includes(z) && typeof VINEX === 'function' ? VINEX(z, 0) - 26 : r[2] - 14 - (z === 2 || z === 6 ? 56 : 0);
+const ambRowX = (z, c, i, n, now) => { const r = ZONES[z].rect0, a = c === 0 ? (typeof safeEnd === 'function' ? Math.max(r[0] + 14, safeEnd(z) + 34) : r[0] + 120) : r[0] + 24, b = monHiC(z, c) ?? (r[2] - 14 - (z === 2 || z === 6 ? 56 : 0));
   return Math.round(a + (b - a) * (i + .5) / n + (c % 2 ? 14 : 0) + Math.sin(now / 2400 + i * 1.7 + c + z) * 6); };
 const scnRow = z => SCN && !SCN.off && SCN.z === z ? (SCN.c || 0) : null;   // 任務演出在這區的第幾層（沒有＝null）
 let AMB_IN = null, MFADE = [];   // v21.99：任務收工，那層的擺設怪慢慢出現；MFADE＝正在淡出的怪（任務剩下的、被接手換掉的），不閃一下換掉
@@ -2471,8 +2473,8 @@ function legHours(h, mode, fromX, toX){
   const dist = Math.abs(toX - fromX);
   if (mode === 'tele') return .3;
   if (mode === 'coach') { const lo = Math.min(fromX, toX), hi = Math.max(fromX, toX), seg = Math.max(0, Math.min(hi, COACH_B()) - Math.max(lo, COACH_A()));
-    return .25 + (dist - seg) / (h.horse ? UPH.horse * horseSpd(h) : UPH.walk); }   /* v19.72：坐馬車那段瞬間到 */   // 平均等車 15 分鐘
-  return dist / (UPH[mode] * (mode === 'horse' ? horseSpd(h) : 1));   // v17.102：馬的感情越好跑越快
+    return .25 + (dist - seg) / (h.horse ? UPH.horse * horseSpd(h) : UPH.walk * WILD_K); }   /* v19.72：坐馬車那段瞬間到 */   // 平均等車 15 分鐘
+  return dist / (UPH[mode] * (mode === 'horse' ? horseSpd(h) : mode === 'walk' ? WILD_K : 1));   // 12/15：他走路照野外新速度（你跑業務的 agwalk 不用這個，照舊）   // v17.102：馬的感情越好跑越快
 }
 // 任務的單程時間（接任務時算好，存在任務上）
 function missionTGo(h, o){ if (!o || o.z == null || o.z < 0 || !ZONES[o.z]) return 0; const R = ZONES[o.z].rect, cx = (R[0] + R[2]) / 2, m = pickMode(h, GX, cx); return legHours(h, m, GX, cx); }
@@ -3256,9 +3258,9 @@ function stageLay(s, h, o){ const L = o.lv; if (L.mx && L.mx.length === L.q.leng
   for (let fi = 0; fi < n; fi++) if (hid[fi]) { L.mx[fi] = F; L.mt[fi] = seq.length; }
   L.hit = s.t === 'search' && !s.work && np ? Math.floor(Math.random() * np) : -1; L.dir = dir; L.ax = A; }
 const stageType = (s, q) => q.hid ? lvType(s.z, q.i) : s.only || (q.i != null ? lvType(s.z, q.i) : zoneMon(s.z));
-// v21.99（開發者 12/15「打任務時……應該是怪物一直存在著，勇者打怪物就會累積進程」→ 甲）：任務那層跟平常野外一樣，路上站幾隻怪（一層 4 格、一格一隻），
+// v21.99（開發者 12/15「打任務時……應該是怪物一直存在著，勇者打怪物就會累積進程」→ 甲）：任務那層跟平常野外一樣，路上站幾隻怪（一層 MON_N 格、一格一隻；12/15 起 6 格），
 //   他打最近的那隻，打倒算一隻、空出來的格子過一下再冒一隻（離他 80 以外、淡入），直到任務要打的數量都出完；原本是接任務就把整批怪排滿路上
-const stgSlots = s => { const lo = s.R[0] + 14, hi = !(s.c || 0) && [0, 1, 2, 4, 5].includes(s.z) && typeof VINEX === 'function' ? VINEX(s.z, 0) - 26 : s.R[2] - 14 - (s.z === 2 || s.z === 6 ? 56 : 0), w = (hi - lo) / MON_N;
+const stgSlots = s => { const lo = s.R[0] + 14, hi = monHiC(s.z, s.c || 0) ?? (s.R[2] - 14 - (s.z === 2 || s.z === 6 ? 56 : 0)), w = (hi - lo) / MON_N;
   return [...Array(MON_N)].map((_, i) => [lo + w * i + 9, lo + w * (i + 1) - 9]); };
 function stagePlace(s, h, o, now, gm, run){ const L = o.lv; stageLay(s, h, o); if (L.done) return;
   const live = s.mobs.filter(m => !m.kt && !m.fl && m.fi != null), has = new Set(live.map(m => m.fi)), SL = stgSlots(s), first = !s.built;
