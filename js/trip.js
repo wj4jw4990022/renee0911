@@ -120,6 +120,7 @@ function trTick(){ const T = TRIP, h = S && H(), now = performance.now(), rdt = 
   if (T.k === 'jail') { if (el > 1600 && T.lines) { T.lines.forEach(t => bubble(t)); T.lines = null; } if (el > 4200) TRIP = null; }
 }
 // 時鐘：他在走的時候照平常走路的速度算（原本人不在畫面上就快轉），問你問題時照樣停
+//   離線補算前收掉演出：只有真的要補算（隔了一輪以上）才收；切個分頁馬上回來照樣演完（檢查員 12/15）
 //   tufa.js、tufa2.js 也包 slowMul（用 .tf／.tf2 記號），trip 等它們包好再包在最外面，並把記號帶著，免得它們再包一次（檢查員 12/15）
 { const hook = () => { if (typeof slowMul !== 'function' || slowMul.trip) return false;
     if (typeof tfSlowHook === 'function' && !slowMul.tf) return false; if (typeof tf2SlowHook === 'function' && !slowMul.tf2) return false;
@@ -127,7 +128,7 @@ function trTick(){ const T = TRIP, h = S && H(), now = performance.now(), rdt = 
     slowMul = function(){ const r = s0(); try { trTick(); if (r === 0) return 0; const T = TRIP, h = S && H(); if (!T || !h || offline || !S || S.q) return r;
       if (!heroHidden(h)) return r; return V.mv && trVil(h) ? Math.min(1, V.slow || 1) : 1; } catch (e) { console.error(e); return r; } };
     slowMul.tf = s0.tf; slowMul.tf2 = s0.tf2; slowMul.trip = 1; return true; };
-  const cu = () => { if (typeof catchUp !== 'function' || catchUp.trip) return false; const c0 = catchUp; catchUp = function(){ try { trFlush(); } catch (e) { console.error(e); } return c0.apply(this, arguments); }; catchUp.trip = 1; return true; };
+  const cu = () => { if (typeof catchUp !== 'function' || catchUp.trip) return false; const c0 = catchUp; catchUp = function(base){ try { const now = tNow(), mins = (now - (base ?? S.lastSave ?? now)) / 60000; if (mins >= OFF_MIN_PER_DAY / WK) trFlush(); } catch (e) { console.error(e); } return c0.apply(this, arguments); }; catchUp.trip = 1; return true; };
   let a = hook(), b = cu(); if (!a || !b) { const iv = setInterval(() => { a = a || hook(); b = b || cu(); if (a && b) clearInterval(iv); }, 200); } }
 setInterval(() => { try { trPend(); } catch (e) { console.error(e); } }, 1000);
 
