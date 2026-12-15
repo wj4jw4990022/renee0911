@@ -33,7 +33,7 @@ const AS_SP = { fast:['手腳快', '加工快、一趟背 12 個'], haggle:['會
 const AS_PE = { diligent:'勤快', chatty:'愛聊天', careless:'粗心', thrifty:'精打細算' };
 const AS_JOB = [['proc', '搬貨加工'], ['pot', '補藥水'], ['sell', '賣素材'], ['req', '交素材委託'], ['book', '記帳月報'], ['send', '送補給'], ['remind', '提醒行程'], ['intel', '蒐集情報']];
 const AS_MODE = { save:['省錢', 2, { h:2, s:0, m:0 }], bal:['平衡', 1, { h:3, s:0, m:0 }], full:['全力支援', .5, { h:5, s:5, m:5 }] };
-const AS_NAMES = ['小豆', '阿福', '小葵', '阿土', '小麥', '阿蓮', '大寶', '小鈴', '阿樂', '小松'];
+const AS_NAMES = ['小皮', '阿頓', '小葵', '阿土', '小蜜', '阿蓮', '大寶', '小薇', '阿羅', '小松'];
 const scaleK = () => 1 + .1 * ((S.vault && S.vault.mscale) ? S.vault.mscale.lv || 1 : 0);   // v21.49（開發者 12/12 選甲）：商會的金秤改成你自己賣素材多一成，每級再多一成
 const asList = () => [];   // v21.49（開發者 12/12）：拿掉助理。舊存檔的 S.asst 不理（開發者：舊存檔不用理）
 const asSlots = () => 0;

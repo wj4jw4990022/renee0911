@@ -32,14 +32,14 @@ function migrate(o){
   if (!o.wk2) { o.wk2 = 1;   // v21.47：村民生病、施工、徵人從「第幾個月」換成「第幾週」
     try { (o.npcs || []).forEach(n => { if (n.sick) n.sick = n.sick * 4; }); if (o.build && o.build.until != null) o.build.until = o.build.until * 4; if (o.hireAt) o.hireAt = o.hireAt * 4; if (o.hireUntil) o.hireUntil = o.hireUntil * 4; } catch (e) { console.error(e); } }
   o.v = o.v === 3 ? 3 : 2; o.fame = o.fame || 0; if (o.rep == null) o.rep = 60; o.agDone = o.agDone || 0; o.queue = o.queue || []; o.agTasks = o.agTasks || []; if (o.agDay == null) o.agDay = -99; o.loan = o.loan || 0; o.debtDays = 0; o.office = Object.assign({ clinic:0, gym:0, lounge:0, intel:0, cellar:0 }, o.office || {});
-  o.rivals = o.rivals || RIVAL_AG.map(n => ({ n, fame:0 })); if (!o.npcs) o.npcs = makeNpcs();
+  o.rivals = o.rivals || RIVAL_AG.map(n => ({ n, fame:0 })); if (!o.npcs) o.npcs = makeNpcs(); nmMigrate(o);
   o.npcs.forEach(x => { if (!x.hex) x.hex = rollHex(); });
   o.npcs.forEach(x => { if (x.age == null) x.age = AGE0[x.id] ?? (x.role === 'villager' ? ri(19, 28) : 30); if (x.pw == null) x.pw = PW0[x.id] ?? ((NPC_POOL.find(p => p[1] === x.name) || [])[3] || .1); });
   CAST().forEach(c => { if (!o.npcs.find(x => x.id === c.id)) o.npcs.push(mkNpc(c, c.id === 'rival2' ? 10 : ri(5, 20))); });
   o.news = o.news || [];
   if (o.exam == null) o.exam = 0;
   ['artists', 'rel', 'swapCd', 'aPool', 'aPoolDay', 'draft', 'draftY', 'loveBan', 'relEvNext'].forEach(k => delete o[k]);   // v21.04（開發者 12/9）：旗下藝人刪除，舊存檔的藝人資料拿掉
-  if (!o.npcs.find(x => x.id === 'marco')) o.npcs.push({ id:'marco', title:'旅行商人', name:'馬可', sex:'m', role:'merchant', dark:1, aff:10, alive:true, age:41, pw:0, hex:{ H:5, E:50, X:80, A:30, C:50, O:60 } });
+  if (!o.npcs.find(x => x.id === 'marco')) o.npcs.push({ id:'marco', title:'旅行商人', name:'阿可', sex:'m', role:'merchant', dark:1, aff:10, alive:true, age:41, pw:0, hex:{ H:5, E:50, X:80, A:30, C:50, O:60 } });
   const h = o.hero; h.mem = h.mem || []; h.charms = h.charms || []; if (h.socialCd == null) h.socialCd = 3; h.boost = h.boost || 0; if (!h.wv && o.sv) h.wv = 70;   /* v21.89：新版才建的勇者位置本來就是新的，不用再照舊存檔挪 */ fixHero(h);
   { const [w0, g0] = o.vw || [VW_OLD, GX_OLD];   // v21.89：村子變窄，野外整段往左移，存檔裡的位置跟著挪（以後村子寬度再改也會自己挪）
     if (w0 !== VW || g0 !== GX) { const mv = x => x == null ? x : x <= g0 + 1.5 ? Math.max(20, x - g0 + GX) : Math.max(GX + 2, x - w0 + VW);

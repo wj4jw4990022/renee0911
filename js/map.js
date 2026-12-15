@@ -2185,7 +2185,7 @@ function arenaShow(now, kind){
       arenaCrowd(now, cx, [[F, [-38, -24, 46]]]); }
   } catch (e) { if (!scnErr++) console.error(e); }
 }
-// v17.90：鐵匠鋪試刀：門口的稻草木樁被砍到會晃、掉稻草；老陳在旁邊看，路人圍觀
+// v17.90：鐵匠鋪試刀：門口的稻草木樁被砍到會晃、掉稻草；老葛在旁邊看，路人圍觀
 function smithShow(now){ const h = H(), am = arenaMode(h); if (!am || am.kind !== 'smith') return; const hx = V.x, y = (V_WALK + VOFF[V.t || 0]), R = arenaRound(now, 'smith'), p = R.p, px = hx + 22, tilt = p > .3 && p < .55 ? (p < .42 ? 8 : 4) : 0;
   ctx.save(); ctx.translate(px, y + 1); ctx.rotate(tilt * Math.PI / 180); pR2(-2, -22, 5, 22, '#3f2631'); pR2(-1, -21, 3, 21, '#8a5a3a'); pR2(-4, -19, 9, 12, '#3f2631'); pR2(-3, -18, 7, 10, '#e2c46e'); pR2(-3, -14, 7, 1, '#a07a3a'); pR2(-3, -11, 7, 1, '#a07a3a'); ctx.restore();
   if (p > .3 && p < .45) { const k = (p - .3) / .15; for (let i = 0; i < 4; i++) pR2(Math.round(px + 2 + i * 2 + k * 4), Math.round(y - 16 - i + k * (i - 1) * 3), 1, 1, '#eac46e'); }

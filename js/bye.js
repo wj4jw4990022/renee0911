@@ -43,8 +43,8 @@ const byeVi = h => Math.max(0, ['just', 'vain', 'big', 'lazy'].indexOf(voiceOf(h
 const byeRid = r => String(r.id).split('_')[0];
 const byeP = n => ({ id:n.id, seed:n.seed, name:n.name, sex:n.sex, age:n.age, _cloth:n._cloth, role:n.role, title:n.title });
 
-// 台詞裡寫死的名字（老陳、阿桃……）：那個位子換人之後，換成現在的人。講退休那位的句子不換（vcEv 那種、或句子裡有「退休的」）
-const BYE_NM = { 老陳:'chen', 阿桃:'tao', 小雯:'guild', 艾琳修女:'priest', 老吳:'mayor', 阿哲:'reporter' };
+// 台詞裡寫死的名字（老葛、小莎……）：那個位子換人之後，換成現在的人。講退休那位的句子不換（vcEv 那種、或句子裡有「退休的」）
+const BYE_NM = { 老葛:'chen', 小莎:'tao', 小琪:'guild', 茵祭司:'priest', 老霍:'mayor', 阿柯:'reporter' };
 function byeNm(t){ if (typeof t !== 'string' || VC_Q || !S || !S.npcs || !H() || /退休的|以前|如果還在|為了救|舊劍|過世/.test(t)) return t;   // 講往事、懷念的不換
   for (const k in BYE_NM) { if (!t.includes(k)) continue; const n = npc(BYE_NM[k]); if (!n || n.name === k || H().name === k || (H().child && H().child.name === k) || (S.wall || []).some(w => w.name === k) || S.npcs.some(x => x.alive && x.name === k)) continue; t = t.split(k).join(n.name); }
   return t; }

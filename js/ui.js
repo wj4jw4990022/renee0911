@@ -414,7 +414,7 @@ const lvSq = (n, cur) => `<span class="lvsq">${Array.from({ length:n }, (_, i) =
 function shopView(h){
   const sm = npc('chen'), smOk = sm && sm.alive, nw = h.wpn + 1, na = h.arm + 1, qw = nw < 4 ? quote(WPN.price[nw], 'agent') : null, qa = na < 4 ? quote(ARM.price[na], 'agent') : null;
   const q0 = qw || qa, base = qw ? WPN.price[nw] : qa ? ARM.price[na] : 0;
-  const line = smOk ? '強化照定價，素材記得帶來。' : byeNm('老陳不在了……'), why = '強化照定價（要素材），沒有折扣';   // v18.56（12/2 開發者「不折扣了」）：原本照舊武器價錢算交情折扣，已經沒用
+  const line = smOk ? '強化照定價，素材記得帶來。' : byeNm('老葛不在了……'), why = '強化照定價（要素材），沒有折扣';   // v18.56（12/2 開發者「不折扣了」）：原本照舊武器價錢算交情折扣，已經沒用
   let out = `<div class="pb smith"${TIPA('鐵匠', smOk ? '鐵匠' + sm.name : '鐵匠鋪', why || '沒有東西可以升級了')}>${smOk ? `<span class="sav">${pimg(sm)}</span>` : ''}${IC('鐵匠', 2)}<span>「${esc(line)}」</span></div>`;
   const AIC = ['布衣', '皮甲'];
   const up = (kind, cur) => { const T0 = kind === 'w' ? WPN : ARM, nm = i => T0.n[i] + (kind === 'w' ? WNAME[h.cls] : '');
@@ -609,13 +609,13 @@ function viceUp(h, cause){
     h.crime = k; logLife(`犯下：${t}`);
     if (k === 'drug') h.addict = 1;
     if (k === 'dv') { const pa = npc(h.partner); if (pa) pa.aff = Math.max(0, pa.aff - 40); }
-    if (!offline) ask('vCrime', `（記者阿哲衝進事務所：「你家${h.name}${t}——我手上有證據！你要怎麼處理？！」）`, ['包庇，把新聞壓下來', '交給公會處理', '勸他自首'], { k }, 2);
+    if (!offline) ask('vCrime', `（記者阿柯衝進事務所：「你家${h.name}${t}——我手上有證據！你要怎麼處理？！」）`, ['包庇，把新聞壓下來', '交給公會處理', '勸他自首'], { k }, 2);
     else { addFame(-30); }
   }
   if (lv === 4) {
     const kill = hx(h, 'A') < .4 && chance(.4);
     h.wanted = 1; h.crime = kill ? 'kill' : h.crime;
-    if (kill) { S.npcs.push(mkNpc({ id:'vf' + S.day, title:'被害者家屬', name:pick(['林太太', '陳先生', '王阿嬤', '小張']), sex:chance(.5) ? 'm' : 'f', role:'victim', age:ri(25, 70), pw:0, grudge:h.name }, 0)); logLife('在衝突中失手殺了人'); }
+    if (kill) { S.npcs.push(mkNpc({ id:'vf' + S.day, title:'被害者家屬', name:freeName(), sex:chance(.5) ? 'm' : 'f', role:'victim', age:ri(25, 70), pw:0, grudge:h.name }, 0)); logLife('在衝突中失手殺了人'); }
     if (!offline) ask('vWanted', `（公會發出通緝令：${h.name}${kill ? '在衝突中失手殺了人' : '犯下重罪'}，限期交人）`, ['交人', '包庇他'], { kill }, 2);
   }
 }
@@ -868,7 +868,7 @@ function featTick(){ if (!S || !S.featNew || offline || S.q || performance.now()
     if (typeof save === 'function') save(); break; } }
 setInterval(() => { try { featTick(); } catch (e) {} }, 2000);
 function newsPop(){ const nw = (S.news || []).slice().reverse();   // v21.09：村子近況改從鈴鐺看
-  const nic = t => /病好|康復|出院/.test(t) ? '打勾' : /病|受傷|過世|離世|倒下/.test(t) ? '生病' : /交往|結婚|告白|喜歡/.test(t) ? '戀人' : /金獅|銀月|對手|雷恩|凱爾|亞斯|蒂娜/.test(t) ? '對手' : /大賞|武鬥|冠軍|獎/.test(t) ? '代表作' : /退休|出生|長大/.test(t) ? '心情' : '近況';
+  const nic = t => /病好|康復|出院/.test(t) ? '打勾' : /病|受傷|過世|離世|倒下/.test(t) ? '生病' : /交往|結婚|告白|喜歡/.test(t) ? '戀人' : /金獅|銀月|對手|阿雷|阿凱|阿亞|小蒂/.test(t) ? '對手' : /大賞|武鬥|冠軍|獎/.test(t) ? '代表作' : /退休|出生|長大/.test(t) ? '心情' : '近況';
   openPop(nw.length ? `<div class="nwl pop" style="max-height:55vh;overflow:auto">${nw.map(x => `<div>${IC(nic(x.t), 2)}<span class="f16">${esc(x.t)}</span><small class="mu">${S.day - x.d <= 0 ? '這個月' : (S.day - x.d) + ' 月前'}</small></div>`).join('')}</div>` : '<div class="f14 mu">最近很平靜</div>', '村子近況', '近況'); }
 function mbOpen(k){ if (MB[k].fn) return MB[k].fn(); const [t, s] = MB[k].tabs[0]; openSheet(t, s); }
 // v17.59：新版分頁（大圖示＋一行小字）；第二格回傳 true＝整顆變灰不能按
@@ -968,7 +968,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
     html += `<div class="pb ofc"><div class="ofr">${IC('心情', 2)}<b class="f16">最在乎的事</b></div>${h.des.map((k, i) => `<div class="ofr dsr"><b class="f22 mu">${i + 1}</b>${desKn(h, i) ? `<b class="f16"${TIPA('心情', DESIRES[k].n, DESIRES[k].d + '。會怎樣：' + DES_FX[k])}>${DESIRES[k].n}</b><span class="f14 mu">${DESIRES[k].d}</span>` : `${IC('鎖', 1)}<b class="f14">？</b><span class="f14 mu">${i === 0 ? '許心願時會知道' : '一起出去時他自己說了才知道'}</span>`}</div>`).join('')}</div>`;
   }
   if (SS('news')) { const nw = (S.news || []).slice().reverse();
-    const nic = t => /病好|康復|出院/.test(t) ? '打勾' : /病|受傷|過世|離世|倒下/.test(t) ? '生病' : /交往|結婚|告白|喜歡/.test(t) ? '戀人' : /金獅|銀月|對手|雷恩|凱爾|亞斯|蒂娜/.test(t) ? '對手' : /大賞|武鬥|冠軍|獎/.test(t) ? '代表作' : /退休|出生|長大/.test(t) ? '心情' : '近況';   // v17.83
+    const nic = t => /病好|康復|出院/.test(t) ? '打勾' : /病|受傷|過世|離世|倒下/.test(t) ? '生病' : /交往|結婚|告白|喜歡/.test(t) ? '戀人' : /金獅|銀月|對手|阿雷|阿凱|阿亞|小蒂/.test(t) ? '對手' : /大賞|武鬥|冠軍|獎/.test(t) ? '代表作' : /退休|出生|長大/.test(t) ? '心情' : '近況';   // v17.83
     html += `<div class="sec2 f16 mu">村子近況</div>` + (nw.length ? `<div class="pb nwl">${nw.map(x => `<div>${IC(nic(x.t), 2)}<span class="f16">${esc(x.t)}</span><small class="mu">${S.day - x.d <= 0 ? '這個月' : (S.day - x.d) + ' 月前'}</small></div>`).join('')}</div>` : '<div class="pb ofc f14 mu">最近很平靜</div>'); }
   if (SS('ledger')) {   // v17.67：人情帳新版，一組一張卡
     const owe = S.npcs.filter(n => n.alive && n.owe), fav = S.queue.filter(it => it.favor), comps = S.npcs.filter(canComp), helped = (h.mem || []).filter(m => m.k === 'helped').slice(-5).reverse();
@@ -1074,7 +1074,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         row('醫務室', '復健療程', `治好${what}，要在醫務室躺 3 週${hasP(h, 'scar') && !hasP(h, 'lame') ? `（不治的話，再 ${Math.max(0, 60 - (S.day - (h.lastHeavy ?? h.born)))} 個月沒受重傷也會好）` : ''}`, [['', '治好' + what]], 'rehab', rc, !ok ? '醫務室 Lv3' : busyAway(h) ? `${pron(h)}不在` : ''); }
       if (hasP(h, 'lame')) { const aid = h.aid || 0;
         if (aid < 2) row('上升', ['拐杖', '魔導義足'][aid], `跛腳治不好，但能減輕：戰力 ${['-15% → -10%', '-10% → -5%'][aid]}，走路也比較快`, [['戰力', '+']], 'aid', [300, 2000][aid], ''); }
-      if (h.addict) row('醫務室', '送神殿戒癮', `艾琳修女會陪${pron(h)}戒掉魔藥，要休養 2 週`, [['', '戒掉魔藥']], 'rehab', 600, '');
+      if (h.addict) row('醫務室', '送神殿戒癮', `茵祭司會陪${pron(h)}戒掉魔藥，要休養 2 週`, [['', '戒掉魔藥']], 'rehab', 600, '');
       row('商隊', '送他一匹馬', `每月飼料 ${HORSE_FEED} 金由事務所付；感情越好跑越快，換代會傳給徒弟或孩子`, [['信任', '+'], ['心情', '+']], 'horse', HORSE_PRICE, h.horse ? '已經有馬了' : '');   // v17.102
       { const up = typeof homeUp === 'function' ? homeUp(h) : null;   // v21.26（試玩報告 76，開發者 12/11「一次付三個月」）：事務所出錢讓他住好一級，三個月後他自己決定續不續
         if (up) row('休息', `讓${pron(h)}住進${up.n.replace(/^租一間/, '出租')}（3 個月）`, `事務所一次付三個月房租 ${fmt(up.p * 3)} 金；到期${pron(h)}錢夠就自己續住，不夠就搬回去`, [['信任', '+'], ['心情', '+']], 'homeup', up.p * 3, h.homeGift > S.day ? `還有 ${h.homeGift - S.day} 個月` : ''); }
@@ -1188,7 +1188,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 v22.00</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 v22.02</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕
@@ -1295,7 +1295,7 @@ function buy0(k){
   if (k === 'homeup') { if (typeof homeTreat === 'function') homeTreat(); renderAll(); return; }
   if (k === 'horse') { if (typeof buyHorse === 'function') buyHorse(); return; }   // v17.102
   if (typeof lootBuy === 'function' && lootBuy(k)) return;   // v18.6：開箱、修鑰匙、強化
-  if (k === 'rehab') { if (!h.addict || S.gold < 600) return; S.gold -= 600; h.addict = 0; h.bedDays = (h.bedDays || 0) + 2; affAdd('priest', 5); adj('trust', 6); ev('good', '戒癮', `${h.name}住進神殿，由艾琳修女陪著戒魔藥`); logLife('在神殿戒掉魔藥'); return; }
+  if (k === 'rehab') { if (!h.addict || S.gold < 600) return; S.gold -= 600; h.addict = 0; h.bedDays = (h.bedDays || 0) + 2; affAdd('priest', 5); adj('trust', 6); ev('good', '戒癮', `${h.name}住進神殿，由茵祭司陪著戒魔藥`); logLife('在神殿戒掉魔藥'); return; }
   if (k === 'w') { if (h.wpn >= 3) return; const p = quote(WPN.price[h.wpn + 1], 'agent').p; if (S.gold < p) return; S.gold -= p; S.smithDisc = 0; h.wpn++; adj('trust', 6); adj('mood', 10); say(`${WPN.n[h.wpn]}${WNAME[h.cls]}！謝謝老闆！`); logLife(`經紀人送了${WPN.n[h.wpn]}${WNAME[h.cls]}`); remember('gift'); affAdd('chen', 6); }
   if (k === 'a') { if (h.arm >= 3) return; const p = quote(ARM.price[h.arm + 1], 'agent').p; if (S.gold < p) return; S.gold -= p; S.smithDisc = 0; h.arm++; affAdd('chen', 4); adj('trust', 4); say(`穿上${ARM.n[h.arm]}，安心多了`); }
   if (k === 'p') { const pp = shopPotP('h'); if (S.gold < pp || h.pots >= POT_MAX) return; S.gold -= pp; h.pots++; }

@@ -1,6 +1,6 @@
 // 勇者經紀人 · smith.js：v19.6 加工、鐵匠打造、強化（E3 製-1～製-5、卷-1；介面 K4-4d 甲、K4-4e 甲）
 'use strict';
-// ---------- 加工（製-1）：礦石、硬木 → 金屬錠、木材（鐵匠老陳，3 換 1）；皮布 → 皮革、布料（裁縫店，3 換 1）；半天好，放工坊材料架、不佔倉庫 ----------
+// ---------- 加工（製-1）：礦石、硬木 → 金屬錠、木材（鐵匠老葛，3 換 1）；皮布 → 皮革、布料（裁縫店，3 換 1）；半天好，放工坊材料架、不佔倉庫 ----------
 const LEA_SRC = ['0_2', '1_3', '2_2', '3_1', '4_2', '5_1'];   // 草原野豬皮、森林蜘蛛絲、荒地古老繃帶、礦坑蝙蝠翅膀、海岸魚鱗、雪山冰狼毛皮（魔王城不做皮革，防具全金屬）
 const procSrc = k => k[0] === 'p' ? 'g' + k.slice(1) + '_0' : LEA_SRC[+k.slice(1)];
 const procFee = k => Math.round(ZBASE[+k.slice(1)] * .05);
@@ -53,7 +53,7 @@ let FG_IMG = null;
 const fgImg = () => FG_IMG || (FG_IMG = {
   ham:pxArt(24, 24, (x, y) => x >= 4 && x <= 19 && y >= 4 && y <= 9 ? (y === 4 ? '#ebf3f6' : y === 9 ? '#8c9cb5' : x <= 5 || x >= 18 ? '#8c9cb5' : '#c0cbdc') : x >= 10 && x <= 13 && y >= 10 && y <= 20 ? (x === 13 ? '#763b36' : '#bd6c4a') : null),
   anv:pxArt(34, 18, (x, y) => (y >= 2 && y <= 5 && x >= 8 && x <= 31) || (y >= 2 && y <= 3 && x >= 2 && x < 8) || (y === 4 && x >= 5 && x < 8) ? (y === 2 ? '#a0a8bc' : '#5a6078') : (y >= 6 && y <= 9 && x >= 14 && x <= 25) ? '#4a5068' : (y >= 10 && y <= 15 && x >= 10 && x <= 29) ? (y === 10 ? '#5a6078' : '#3a3e52') : null) });
-// v21.12（開發者 12/9「打造裝備是由玩家點擊按鈕進行敲擊」「x o 跟星星要照粗兩格原則」）：你按一下「敲！」老陳敲一下；三個記號是新畫的像素圖
+// v21.12（開發者 12/9「打造裝備是由玩家點擊按鈕進行敲擊」「x o 跟星星要照粗兩格原則」）：你按一下「敲！」老葛敲一下；三個記號是新畫的像素圖
 const inStar = (x, y) => { const cx = 11, cy = 11.6, P = []; for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 3.8 : 8.6; P.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
   let o = false; for (let a = 0, b = 9; a < 10; b = a++) { const [xi, yi] = P[a], [xj, yj] = P[b]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) o = !o; } return o; };
 const fgMk = () => fgImg().mk || (fgImg().mk = [
@@ -71,7 +71,7 @@ function forgeAnim(h, it, c, z){ const hits = forgeHits(c), C = ICOL.map(q => q.
   const later = () => { if ($('mission').classList.contains('on')) { setTimeout(later, 800); return; } finish(1); };   // 半路被別的小窗蓋掉：等那個關了再給你看打出來的東西（不能蓋掉別人的、也不能弄丟）
   const finish = f => { if (over && !f) return; over = true; T.forEach(clearTimeout); clearInterval(wt); $('mBox').removeEventListener('click', toEnd, true);
     if (!f && !st.isConnected) { setTimeout(later, 800); return; }
-    if (c >= 3) say(['', '', '', '紫色！這把很不錯', '金色的！老陳手都在抖', '紅色的……老陳說他這輩子第一次敲出來'][c]);
+    if (c >= 3) say(['', '', '', '紫色！這把很不錯', '金色的！老葛手都在抖', '紅色的……老葛說他這輩子第一次敲出來'][c]);
     showLoot(h, it, { title:`${ICOL[c].n}・${itemName(h, it)}${h.lv < ZLV[z] ? `（要 ${ZLV[z]} 級才能穿）` : ''}`, head:'打造好了' }); };
   const toEnd = e => { if (!e.target.closest('#popX')) return; e.stopPropagation(); e.preventDefault(); finish(); };   // 按 x＝直接看結果（東西要選換上或不換，不能半路關掉）
   $('mBox').addEventListener('click', toEnd, true);
@@ -137,7 +137,7 @@ function smithUpPop(){ const h = H(), it = gearOf(h)[SM.fs]; if (!it) return; co
 let PRZ = { p:null, l:null };
 function procOpts(t, top){ const L = []; for (let z = 0; z <= top; z++) { const k = t + z; if (t === 'l' && z === 6) continue; if (((S.mat || {})[procSrc(k)] || 0) >= 3) L.push(k); } return L; }
 function procPick(t){ const L = procOpts(t, Math.min(6, topZ())); if (!L.length) return;
-  openPop(`<div class="pkh">湊得滿 3 個的才列出來・點一個換過去</div><div class="pkg">${L.map(k => { const src = procSrc(k), hv = S.mat[src] || 0; return `<button class="pb ns pkc${PRZ[t] === k ? ' on' : ''}" data-pk="${k}">${matImgTag(src, 30)}<b>${matName(src)}</b><small>有 ${hv}・可做 ${Math.floor(hv / 3)}</small><span class="pkto">→ ${matName(k)}</span></button>`; }).join('')}</div>`, t === 'p' ? '老陳要熔哪一種' : '裁縫店要做哪一種', t === 'p' ? '鐵匠' : '布衣', true, 1);
+  openPop(`<div class="pkh">湊得滿 3 個的才列出來・點一個換過去</div><div class="pkg">${L.map(k => { const src = procSrc(k), hv = S.mat[src] || 0; return `<button class="pb ns pkc${PRZ[t] === k ? ' on' : ''}" data-pk="${k}">${matImgTag(src, 30)}<b>${matName(src)}</b><small>有 ${hv}・可做 ${Math.floor(hv / 3)}</small><span class="pkto">→ ${matName(k)}</span></button>`; }).join('')}</div>`, t === 'p' ? '老葛要熔哪一種' : '裁縫店要做哪一種', t === 'p' ? '鐵匠' : '布衣', true, 1);
   $('mBox').querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { PRZ[t] = b.dataset.pk; PRZ[t + 'n'] = 1; closeMission(); renderAll(); }); }
 function procView(h){ const top = Math.min(6, topZ()), ks = []; for (let z = 0; z <= top; z++) { ks.push('p' + z); if (z < 6) ks.push('l' + z); }
   const [pg, bar] = pager('proc', ks.filter(k => haveOf(k) > 0), 6);   // v21.02（加工甲）：材料架只列有的，兩欄一頁 6 樣，多了左右翻
@@ -151,7 +151,7 @@ function procView(h){ const top = Math.min(6, topZ()), ks = []; for (let z = 0; 
         <div class="prr"><small class="mu">倉庫有 ${have}<br>最多做 ${mx} 個</small><button class="pb ns" data-b="pr_m_${t}">－</button><b>${Math.min(n, mx)}</b><button class="pb ns" data-b="pr_p_${t}">＋</button><button class="pb ns au" data-b="pr_go_${t}" ${mx < 1 ? 'disabled' : ''}><b>送去做</b><small>${fmt(procFee(k) * Math.min(n, mx))} 金</small></button></div>`
         : `<div class="f14 mu" style="text-align:center">倉庫裡沒有湊滿 3 個的${t === 'p' ? '礦石、硬木' : '獸皮、布料'}</div>`}</div>`; };
   const ch = typeof npc === 'function' && npc('chen');
-  o += card('p', ch ? `<span class="prf">${pimg(ch)}</span>` : IC('鐵匠', 2), byeNm('老陳・熔礦'), '礦石熔成、硬木加工成打造用的材料') + card('l', IC('布衣', 2), '裁縫店・做皮布', '獸皮、布料做成打造用的材料');
+  o += card('p', ch ? `<span class="prf">${pimg(ch)}</span>` : IC('鐵匠', 2), byeNm('老葛・熔礦'), '礦石熔成、硬木加工成打造用的材料') + card('l', IC('布衣', 2), '裁縫店・做皮布', '獸皮、布料做成打造用的材料');
   // v21.13（開發者 12/9「沒開放的功能就先隱藏不顯示，不然會誤導玩家」）：助理自動加工還沒做，先不顯示
   return o; }
 function smithBtn(c){ const h = H(), [a, b, x] = c.split('_');

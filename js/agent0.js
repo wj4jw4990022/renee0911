@@ -5,7 +5,7 @@ const AG_SKIN = { vamp:['#f4ece8', '#e8dcd8', '#d8c8c8', '#c8b4b4'], elf:['#f8e0
 const AG_HAIR = ['#2a2a2e', '#6a4428', '#e8c860', '#e8e4d8', '#e07a32', '#b04a32', '#e8a0b8', '#2e4a6a'];
 const AG_CLOTH = ['#9a5a80', '#4a7a5a', '#3a5a8a', '#8a3a3a', '#6a4a8a', '#c88a2a'];
 const AG_WAS = { 冒險者:'眼光 +2', 商人:'口才 +2', 公會職員:'人脈 +2', 村裡的老住戶:'人脈 +2' };
-const AG_NAMES = ['莉絲', '艾薇', '諾恩', '卡洛', '希雅', '路克', '薇拉', '奧斯'];
+const AG_NAMES = ['小莉', '阿維', '小菲', '阿洛', '小黛', '阿路', '小雅', '阿奧'];   // v22.02 命名：阿／小＋洋名一個字，不分男女
 // 種族特徵：畫在小人外框外面幾格（Kenney 小人加特徵＋同樣粗外框）
 function raceFx(O, race, sk){ const X0 = KEN_OX, Y0 = KEN_OY, OL = '#3f2631', H = O.length, W = O[0].length;
   let top = 16, l = 16, r = -1; for (let y = 0; y < 10; y++) for (let x = 0; x < 16; x++) if (O[Y0 + y] && O[Y0 + y][X0 + x]) top = Math.min(top, y);
@@ -51,7 +51,7 @@ function agentMake(then){ if (!AGM) AGM = { name:pick(AG_NAMES), race:'elf', was
     if (k === 'more') M.more = M.more ? 0 : 1;
     if (k === 'was') M.was = v; if (k === 'voice') M.voice = v; if (k === 'sex') M.sex = v; if (['hair', 'skin', 'cloth'].includes(k)) M[k] = v;
     if (k === 'st') { const i = SPR_STYLES.indexOf(M.style); M.style = SPR_STYLES[(i + +v + SPR_STYLES.length) % SPR_STYLES.length]; }
-    if (k === 'ok') { M.name = M.name.slice(0, 6) || '莉絲'; S.agName = M.name; S.agRace = AG_RACE[M.race][0]; S.agRaceK = M.race; S.agWas = M.was; S.agVoice = M.voice || 'soft'; S.agLook = { style:M.style, hair:M.hair, skin:M.skin, cloth:M.cloth, sex:M.sex }; S.agMade = 1;
+    if (k === 'ok') { M.name = M.name.slice(0, 6) || '小莉'; S.agName = M.name; S.agRace = AG_RACE[M.race][0]; S.agRaceK = M.race; S.agWas = M.was; S.agVoice = M.voice || 'soft'; S.agLook = { style:M.style, hair:M.hair, skin:M.skin, cloth:M.cloth, sex:M.sex }; S.agMade = 1;
       S.ag = null; agS(); agApply(); AGM = null; $('end').classList.remove('on'); if (then) then(); else if (S.needPick) startPick(); else { S.paused = false; renderAll(); } save(); return; }
     agentMake(then); }); }
 // 開新遊戲：先搭配經紀人，再選勇者；舊存檔第一次開新版時跳一次（題 18）

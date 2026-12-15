@@ -11,7 +11,7 @@ function newHero(o = {}){
   const t1 = o.trait || pick(TK); let t2 = o.trait2 || pick(TK); while (t2 === t1) t2 = pick(TK);
   const perks = o.perks || (chance(.6) ? [pick(START_PERKS)] : []);
   const hh = {
-    name: o.name || pick(sex === 'm' ? MALE : FEMALE), sex, cls, trait:t1, trait2:t2, perks,
+    name: o.name || freeName(), sex, cls, trait:t1, trait2:t2, perks,
     lv:1, exp:0, job:0, br:null, born:S ? S.day : 0, age:START_AGE, ageNew:1,   // v21.28：ageNew＝出道年齡待抽（20～28）
     hp:1, sta:80, mood:65, stress:15, trust:o.trust || 55, health:100, wallet:30,
     wpn:o.wpn || 0, arm:0, pots:2, staPots:0, mpPots:0, act:'idle', actDays:0, zone:-1, mission:null,
@@ -583,7 +583,7 @@ function humanEvent(){
     if (youth(h)) { const toy = hx(h, 'H') < .3 || chance(.4); if (!toy) setAct('drink'); adj('stress', -15); adj('mood', toy ? -5 : 5);   // v21.50 少年：套圈圈花光零用錢、吃悶點心；欠的是雜貨店的帳
       ev('warn', toy ? '亂花錢' : '吃悶點心', toy ? `${h.name}跑去市集的套圈圈攤，花掉了 ${fmt(lose)} 金` : `${h.name}跑去酒館點了一桌點心，花掉了 ${fmt(lose)} 金`);
       say(toy ? '本來想套中那個大獎的……零用錢全花光了' : '再一塊……再吃一塊蛋糕就好');
-      if (h.wallet < 10 && toy) { h.debt = ri(30, 80); ask('debt', `老闆……我跟雜貨店賒了 ${h.debt} 金的帳，老闆娘說要來找你`, [`我幫你還（${h.debt} 金）`, '自己闖的禍自己扛', '從下次的報酬裡扣'], {}); }
+      if (h.wallet < 10 && toy) { h.debt = ri(30, 80); ask('debt', `老闆……我跟雜貨店賒了 ${h.debt} 金的帳，雜貨店老闆說要來找你`, [`我幫你還（${h.debt} 金）`, '自己闖的禍自己扛', '從下次的報酬裡扣'], {}); }
       return go(); }
     const gamble = hx(h, 'H') < .3 || chance(.4);
     setAct('drink'); adj('stress', -15); adj('mood', gamble ? -5 : 5);
@@ -654,7 +654,7 @@ function socialTick(){
   const alive = S.npcs.filter(n => n.alive && n.role !== 'rival');
   const opts = [];
   if (alive.some(n => n.aff >= 40) && h.lv >= 4) opts.push('kidnap');
-  // v22.01 突發事件重排（開發者 12/15）：撿錢包搬到偶發好事（併掉路邊撿錢、改成頭上泡泡）、可疑神藥拿掉（留馬可假祕藥）
+  // v22.01 突發事件重排（開發者 12/15）：撿錢包搬到偶發好事（併掉路邊撿錢、改成頭上泡泡）、可疑神藥拿掉（留阿可假祕藥）
   { const rv = npc('rival'); if (h.lv >= 5 && rv && rv.alive && !rv.gone) opts.push('duel'); }
   const lover = !h.partner && h.age >= 20 && alive.find(n => dateable(n) && n.aff >= (dw(h, 'romance') ? 50 : 60));
   if (lover) opts.push('love', 'love', 'love');
@@ -1230,7 +1230,7 @@ function runQueue0(){
 // v17.90 新任務的結算
 const NEW_AG = ['smith', 'coach', 'charity', 'banquet', 'herb', 'harvest', 'patrol', 'guardWh', 'bouncer', 'graveWatch'];
 function newAgEnd(h, o){ const g = t => ev('good', o.req ? '委託完成' : '事務所任務', t);
-  if (o.ag === 'smith') { S.smithDisc = 0; affAdd('chen', 4); g(`「${o.n}」完成，跟老陳的交情變好了`); if (!offline) say(pickS(['這把刀真好砍！', '老陳說我砍得很漂亮'])); }
+  if (o.ag === 'smith') { S.smithDisc = 0; affAdd('chen', 4); g(`「${o.n}」完成，跟老葛的交情變好了`); if (!offline) say(pickS(['這把刀真好砍！', '老葛說我砍得很漂亮'])); }
   if (o.ag === 'coach') { gainExp(expNeed(h.lv) * .2); S.coachUp = S.day + 12; S.aPoolDay = -99; affAdd('guild', 2); adj('mood', hx(h, 'A') > .5 ? 6 : 0); g(`「${o.n}」完成，有新人說想來你的事務所`); }
   if (o.ag === 'charity') { repAdd(3, '慈善義賣', true); if ((S.infamy || 0) > 0) S.infamy = Math.max(0, S.infamy - 5); adj('mood', hx(h, 'A') > .5 ? 8 : 2); g(`「${o.n}」完成，村民都說你的事務所很有心`); }
   if (o.ag === 'banquet') { const st = dw(h, 'status'); adj('mood', st ? 12 : hx(h, 'X') < .4 ? -4 : 4); adj('stress', hx(h, 'X') < .4 ? 6 : 0); g(`「${o.n}」結束，貴族們記住了${h.name}的名字`); if (!offline) say(st ? '跟貴族一起吃飯耶！' : pickS(['好多規矩……累死了', '菜很好吃'])); }
@@ -1385,7 +1385,7 @@ function scAtt(h, k, fake){ if (fake) return 'unfair';
   const l = SC_LEAN[k] || [1, 1, 1], tn = toneOf(h), w = [l[0] * (.4 + hx(h, 'H')) * (tn === 'warm' ? 1.4 : 1), l[1] * (1.4 - hx(h, 'A')) * (tn === 'blunt' ? 1.6 : 1), l[2] * (.4 + hx(h, 'X')) * (tn === 'cheer' ? 1.5 : 1) * .7];
   let r = Math.random() * (w[0] + w[1] + w[2]); for (let i = 0; i < 3; i++) { r -= w[i]; if (r <= 0) return ['sorry', 'unfair', 'shrug'][i]; } return 'sorry'; }
 const SC_UNFAIR = { fight:['是對方先動手的！我只是還手', '他先砸我的攤子，報紙怎麼不寫？'], drunk:['我只是喝了兩杯，他們寫得像我拆了酒館', '桌子本來就快壞了好嗎'], affair:['就吃個飯而已，哪來的旅館？', '跟朋友見個面也要上報紙？'],
-  noshow:['那天我明明跟他們說過要改期', '是他們自己沒把時間講清楚'], bribe:['我沒收！那是商會硬塞的謝禮', '放水？那場我是真的打不贏'], fraud:['我只是幫馬可介紹朋友，我哪知道他在騙人', '我也是被騙的那個啊'] };
+  noshow:['那天我明明跟他們說過要改期', '是他們自己沒把時間講清楚'], bribe:['我沒收！那是商會硬塞的謝禮', '放水？那場我是真的打不贏'], fraud:['我只是幫阿可介紹朋友，我哪知道他在騙人', '我也是被騙的那個啊'] };
 function scLine(h, k, att, fake){
   if (att === 'sorry') return L('scandalAsk');
   if (att === 'shrug') return pickS(['上新聞而已，過幾天大家就忘了', '反正有人罵就有人愛', '老闆，你看起來比我還緊張', '欸，我上報紙了耶'].concat(k === 'noshow' ? ['那個活動本來就很無聊嘛'] : []));
@@ -1541,14 +1541,14 @@ function dayEnd(){
   // 休息室、伴侶、酒館
   if ((was === 'rest' || was === 'bed') && S.office.lounge) adj('stress', -4 * S.office.lounge);
   if (h.partner) { adj('stress', -2); affAdd(h.partner, .5); }
-  if (was === 'drink') { affAdd('tao', 3); const tao = npc('tao'); if (tao && tao.alive && tao.grumpy && !offline && chance(.5)) { adj('mood', -3 - hx(h, 'E') * 4); ev('warn', '臭臉', `阿桃今天心情很差，${h.name}被唸了幾句`); } }
+  if (was === 'drink') { affAdd('tao', 3); const tao = npc('tao'); if (tao && tao.alive && tao.grumpy && !offline && chance(.5)) { adj('mood', -3 - hx(h, 'E') * 4); ev('warn', '臭臉', `小莎今天心情很差，${h.name}被唸了幾句`); } }
   // 村民每天的心情：情緒性高的人比較常擺臭臉
   S.npcs.forEach(n => { n.grumpy = n.alive && chance(.06 + hx(n, 'E') * .12); });
   // 喜事：孩子出生
   if (ME && h.married && !h.child && h.kidWish !== 'no' && S.day - h.married > 10 && chance(h.readyKid ? .2 : h.kidWish === 'want' ? 0 : h.wallet > 500 ? .04 : .02)) {
     const sex = chance(.5) ? 'm' : 'f', p = npc(h.partner);
-    h.child = { name:pick((sex === 'm' ? MALE : FEMALE).filter(x => x !== h.name && !/^老/.test(x))), sex, born:S.day };   // v21.49：孩子有年紀（kidAge）
-    ev('good', '喜事', `${h.name}和${p ? p.name : '伴侶'}的${sex === 'm' ? '兒子' : '女兒'}「${h.child.name}」出生了`); logLife(`${sex === 'm' ? '兒子' : '女兒'}${h.child.name}出生`);
+    h.child = { name:freeName(), sex, born:S.day };   // v21.49：孩子有年紀（kidAge）
+    ev('good', '喜事', `${h.name}和${p ? p.name : '伴侶'}的孩子「${h.child.name}」出生了`); logLife(`孩子${h.child.name}出生`);
     adj('mood', 25); adj('stress', -10); if (!offline) say('老闆！我當爸媽了！我以後……是不是該小心一點'); lifeShift(h, 'kid');
   }
   // 事務所開銷與周轉
@@ -1615,18 +1615,18 @@ function dayEnd(){
 // ================= v8：配角的人生 =================
 // 有職位的人過世或退休後，會有人接手（同一個 id，功能不中斷）
 const SUCC = {
-  tao:{ t:'酒館老闆', n:[['阿德', 'm'], ['小梅', 'f'], ['阿珠', 'f'], ['胖叔', 'm'], ['阿蘭', 'f']], ret:99, age:[30, 42], pw:.1 },
-  chen:{ t:'鐵匠', n:[['阿力', 'm'], ['大熊', 'm'], ['小鐵', 'f'], ['阿鋼', 'm'], ['火花', 'f']], ret:99, age:[26, 36], pw:.25 },
-  guild:{ t:'公會櫃台', n:[['小琪', 'f'], ['阿凱', 'm'], ['小真', 'f'], ['小婷', 'f'], ['阿文', 'm']], ret:55, age:[21, 27], pw:0 },
-  priest:{ t:'神殿祭司', n:[['約翰神父', 'm'], ['莉亞修女', 'f'], ['安德烈神父', 'm'], ['瑪莎修女', 'f'], ['保羅神父', 'm']], ret:75, age:[35, 48], pw:.2 },
-  mayor:{ t:'村長', n:[['老林', 'm'], ['阿珍村長', 'f'], ['王村長', 'm'], ['陳伯', 'm'], ['李嬸', 'f']], ret:76, age:[48, 60], pw:0 },
-  reporter:{ t:'《勇者週報》記者', n:[['小葉', 'f'], ['阿光', 'm'], ['美美', 'f'], ['阿明', 'm'], ['小晴', 'f']], ret:60, age:[23, 30], pw:.05 },
+  tao:{ t:'酒館老闆', n:[['阿德', 'm'], ['小梅', 'f'], ['小珊', 'f'], ['老胖', 'm'], ['小蘭', 'f']], ret:99, age:[30, 42], pw:.1 },
+  chen:{ t:'鐵匠', n:[['阿克', 'm'], ['阿柏', 'm'], ['小潔', 'f'], ['阿格', 'm'], ['火花', 'f']], ret:99, age:[26, 36], pw:.25 },
+  guild:{ t:'公會櫃台', n:[['小婕', 'f'], ['阿凱', 'm'], ['小妮', 'f'], ['小婭', 'f'], ['阿維', 'm']], ret:55, age:[21, 27], pw:0 },
+  priest:{ t:'神殿祭司', n:[['約祭司', 'm'], ['莉祭司', 'f'], ['安祭司', 'm'], ['瑪祭司', 'f'], ['保祭司', 'm']], ret:75, age:[35, 48], pw:.2 },
+  mayor:{ t:'村長', n:[['老羅', 'm'], ['老珍', 'f'], ['老漢', 'm'], ['老迪', 'm'], ['老蘿', 'f']], ret:76, age:[48, 60], pw:0 },
+  reporter:{ t:'《勇者週報》記者', n:[['小葳', 'f'], ['阿路', 'm'], ['小瑪', 'f'], ['阿奇', 'm'], ['小曦', 'f']], ret:60, age:[23, 30], pw:.05 },
   merc:{ t:'傭兵', n:[['黑狼', 'm'], ['紅刃', 'f'], ['老疤', 'm'], ['獨眼', 'm'], ['銀狐', 'f']], ret:55, age:[26, 34], pw:.4 },
-  rival:{ t:'金獅事務所的勇者', n:[['雷恩', 'm'], ['凱爾', 'm'], ['亞斯', 'm'], ['蒂娜', 'f']], ret:60, age:[18, 21], pw:0 },   // v21.49：人生時鐘，對手的勇者也做八年左右（原本 42）
-  rival2:{ t:'銀月經紀社的勇者', n:[['小夜', 'f'], ['露娜', 'f'], ['希兒', 'f'], ['阿翔', 'm']], ret:60, age:[18, 21], pw:.35 },
+  rival:{ t:'金獅事務所的勇者', n:[['阿雷', 'm'], ['阿凱', 'm'], ['阿亞', 'm'], ['小蒂', 'f']], ret:60, age:[18, 21], pw:0 },   // v21.49：人生時鐘，對手的勇者也做八年左右（原本 42）
+  rival2:{ t:'銀月經紀社的勇者', n:[['小希', 'f'], ['小露', 'f'], ['小娜', 'f'], ['阿修', 'm']], ret:60, age:[18, 21], pw:.35 },
 };
 function succeed(n, why, aff0){   // v21.56：aff0＝跟舊的人的交情，40 以上帶三成過去
-  const c = SUCC[n.id], used = S.npcs.map(x => x.name);
+  const c = SUCC[n.id], used = [...liveNames()];   // v22.02：只避開還活著的人（過世、搬走的名字可以再用）
   const oid = n.id + '_' + S.day; S.npcs.push({ ...n, id:oid, seed:n.seed ?? n.id, mate:null, dieAt:n.alive && BYE_RET[n.id] ? S.day + ri(10, 20) : undefined, gone:n.alive ? 'retired' : n.gone, alive:false });   // 原本的人留在名單上
   S.npcs.forEach(x => { if (x.mate === n.id) x.mate = null; });
   const q = c.n.filter(x => !used.includes(x[0])), [nm, sx] = q.length ? pick(q) : pick(c.n);
@@ -1658,10 +1658,10 @@ function npcLifeTick(){
     else if (n.alive && !BYE_RET[id] && n.age >= SUCC[id].ret && n.id !== h.partner) succeed(n, `${n.title}${n.name}${['rival', 'rival2'].includes(id) ? '引退了' : '退休了'}`); });
   byeMonth(h);   // v21.56：熟面孔先來道別才退休；退下來一陣子才過世（js/bye.js）
   { const f = npc('fan'); if (f && f.alive && f.age >= 24) { f.id = 'fan_' + S.day; f.role = 'villager'; f.title = '冒險者'; f.pw = .3;
-      S.npcs.push(mkNpc({ id:'fan', title:'崇拜勇者的小孩', name:pick(['小米', '阿弟', '小花', '豆豆']), sex:chance(.5) ? 'm' : 'f', role:'fan', age:ri(8, 11), pw:0 }, ri(10, 25)));
+      S.npcs.push(mkNpc({ id:'fan', title:'崇拜勇者的小孩', name:freeName(), sex:chance(.5) ? 'm' : 'f', role:'fan', age:ri(8, 11), pw:0 }, ri(10, 25)));
       news('good', `${f.name}長大自立了；村裡又出現一個天天跟在勇者後面的小孩`, true); } }
   al.forEach(a => { if (a.kids && a.kidsAt != null && !a.kidGrown && S.day - a.kidsAt >= Math.round(200 / LIFE_K) && a.id < (a.mate || 'zz')) { a.kidGrown = 1; const kb = a.kidBack || (S.npcs.find(x => x.id === a.mate) || {}).kidBack, sx = kb ? kb.sex : chance(.5) ? 'm' : 'f'; delete a.kidBack;
-    S.npcs.push(mkNpc({ id:'k' + S.day, title:`${a.name}家的孩子`, name:kb ? kb.name : pick((sx === 'm' ? MALE : FEMALE).filter(x => !/^老/.test(x))), sex:sx, role:'villager', age:18, pw:.1 }, ri(10, 25))); news('good', `${a.name}家的孩子長大了`, true); } });
+    S.npcs.push(mkNpc({ id:'k' + S.day, title:`${a.name}家的孩子`, name:kb ? kb.name : freeName(), sex:sx, role:'villager', age:18, pw:.1 }, ri(10, 25))); news('good', `${a.name}家的孩子長大了`, true); } });
   // 借錢的人來還錢（或不還）
   al.forEach(n => { if (!n.owe || S.day < n.owe.due) return;
     if (chance(.45 + hx(n, 'H') * .5)) { h.wallet += Math.round(n.owe.g * 1.1); affAdd(n.id, 6); news('good', `${n.name}把借的 ${n.owe.g} 金還給${h.name}，還多包了一點`, true); }
@@ -1675,7 +1675,7 @@ function npcLifeTick(){
       const pr = npc('priest'), prOk = pr && pr.alive && n.id !== 'priest';
       n.sick = dk() + ri(3, 8) - (prOk ? 1 : 0);
       if (n.aff >= 25) news('warn', `${n.title}${n.name}生病了`, n.aff >= 35);
-      if (n.aff >= 50 && !offline && !S.q && !busyAway(h) && n.id !== h.partner) ask('visitNpc', `${n.name}生病了……我想去看看${thp(n)}`, ['去吧，帶點水果（50）', prOk ? '請艾琳修女去看看（200）' : '請醫生去看看（200）', '現在沒空'], { id:n.id }, 2);
+      if (n.aff >= 50 && !offline && !S.q && !busyAway(h) && n.id !== h.partner) ask('visitNpc', `${n.name}生病了……我想去看看${thp(n)}`, ['去吧，帶點水果（50）', prOk ? '請茵祭司去看看（200）' : '請醫生去看看（200）', '現在沒空'], { id:n.id }, 2);
     }
   });
   // 壽命
@@ -1707,8 +1707,8 @@ function npcLifeTick(){
     if (n.aff >= 50 && !offline) { adj('mood', -8); say(pickS([`${n.name}要搬走了……以後很難見面了`, `送${n.name}上馬車的時候，我差點哭出來`])); } });
   // 新村民
   if (S.npcs.filter(n => n.alive && n.role === 'villager' && n.age < 45).length < 3 && chance(.06)) {
-    const used = S.npcs.map(n => n.name), q = NPC_POOL.filter(x => !used.includes(x[1]));
-    const x = q.length ? pick(q) : [pick(['新搬來的', '外地來的']), pick([...MALE, ...FEMALE].filter(m => !used.includes(m))), null, .1]; if (!x[2]) x[2] = MALE.includes(x[1]) ? 'm' : 'f';
+    const used = [...liveNames()], tt = S.npcs.filter(n => n.alive).map(n => n.title), q = NPC_POOL.filter(x => !used.includes(x[1]) && !tt.includes(x[0]));   // v22.02：同職業還有人在就不再搬來一個
+    const x = q.length ? pick(q) : [pick(['新搬來的', '外地來的']), freeName(), null, .1]; if (!x[2]) x[2] = chance(.5) ? 'm' : 'f';
     if (x[1]) { S.npcs.push(mkNpc({ id:'v' + S.day, title:x[0], name:x[1], sex:x[2], role:'villager', pw:x[3] || .1, age:ri(19, 30) }, ri(5, 15))); news('good', `${x[0]}${x[1]}搬到村子裡了`, true); }
   }
   // 平常的往來
@@ -1865,7 +1865,7 @@ function rivalTick(){   // v19.0：對手變背景（H4），不再出招；名�
   const k = pick(acts.filter(a => a !== 'steal' || S.offers.some(o => !o.boss && !o.nom)));
   if (k === 'steal') { const o = S.offers.filter(o => !o.boss && !o.nom && !o.story).sort((a, b) => b.reward - a.reward)[0], c = Math.round(o.reward * (isFr('guild') ? .15 : .3));
     r.last = `想搶「${o.n}」`;
-    ask('rvSteal', `（${r.n}開更低的價，想搶走「${o.n}」這筆委託${isFr('guild') ? '。小雯偷偷先通知了你' : ''}）`, [`加碼 ${fmt(c)} 金留住客戶`, '讓給他們'], { i, id:o.id, c }, 1); }
+    ask('rvSteal', `（${r.n}開更低的價，想搶走「${o.n}」這筆委託${isFr('guild') ? '。小琪偷偷先通知了你' : ''}）`, [`加碼 ${fmt(c)} 金留住客戶`, '讓給他們'], { i, id:o.id, c }, 1); }
   if (k === 'poach') { r.last = `私下挖角${h.name}`;
     const tempt = h.trust < 70 || h.burn > 50 || S.cut > 35;
     if (!tempt) { adj('trust', 2); ev('good', '挖角', `${r.n}私下找${h.name}跳槽，被${pron(h)}一口回絕`); say(pickS([`${r.n}找我跳槽，我說不要`, '有人想挖我，我才不走呢', `${r.n}開的條件不錯……但我還是想跟你`])); return; }
@@ -2037,7 +2037,7 @@ function npcFavor(){
   if (!c.length) return;
   const n = pick(c), z = Math.max(0, Math.min(topZ(), bestSafeZone()));
   const k = pick(n.role === 'mayor' ? ['donate', 'donate', 'escort'] : h.wallet >= 150 ? ['escort', 'herb', 'loan'] : ['escort', 'herb']);
-  if (k === 'donate') { const g = 300 + rkx() * 200; ask('donate', `（村長老吳慢慢走進事務所：「村裡的${pick(['橋', '水車', '學堂屋頂'])}啊……壞了呢。事務所……能不能捐個 ${fmt(g)} 金啊……」）`, [`捐 ${fmt(g)} 金`, '捐一半', '婉拒'], { id:n.id, g }, 2); return; }
+  if (k === 'donate') { const g = 300 + rkx() * 200; ask('donate', `（村長老霍慢慢走進事務所：「村裡的${pick(['橋', '水車', '學堂屋頂'])}啊……壞了呢。事務所……能不能捐個 ${fmt(g)} 金啊……」）`, [`捐 ${fmt(g)} 金`, '捐一半', '婉拒'], { id:n.id, g }, 2); return; }
   if (k === 'loan') { const g = Math.min(ri(100, 300), Math.round(h.wallet * .6)); ask('npcLoan', `${n.name}跟我借 ${g} 金，說${pick(['店裡周轉不過來', '家裡有人生病', '想進一批貨'])}……要借嗎？`, ['借吧，朋友有難', '別借，錢會要不回來', '你自己決定'], { id:n.id, g }, 2); return; }
   const w = k === 'escort' ? [`護送${thp(n)}去鄰村`, '護送'] : [`去${ZONES[z].n}採一種藥草`, '採藥草'];
   ask('favor', `${n.title}${n.name}拜託我${w[0]}，沒有報酬，但${thp(n)}會很感激。可以排進去嗎？`, ['排進去吧', '婉拒', '你自己決定'], { id:n.id, z, w:w[1] }, 2);
@@ -2059,7 +2059,7 @@ function friendVisit(){
   adj('mood', 4 * fr.length); adj('stress', -3 * fr.length); fr.forEach(n => { n.aff = clamp(n.aff + 2, 0, 100); });
   const pr = fr.find(n => n.role === 'priest'); if (pr) h.bedDays = Math.max(1, h.bedDays - 1);
   const gift = n => ({ tavern:'一鍋燉肉', smith:'修好的護具', priest:'祝福', guild:'公會的慰問金', mayor:'村裡的慰問品', reporter:'一疊報紙', fan:'自己畫的畫', merc:'一瓶烈酒', elder:'當年的故事', rival2:'一籃水果' })[n.role] || pick(['自己做的點心', '一束花', '一籃水果']);
-  ev('good', '探病', fr.map(n => `${n.name}帶了${gift(n)}`).join('、') + `來看${h.name}${pr ? '（修女的祝福讓傷好得快一點）' : ''}`);
+  ev('good', '探病', fr.map(n => `${n.name}帶了${gift(n)}`).join('、') + `來看${h.name}${pr ? '（祭司的祝福讓傷好得快一點）' : ''}`);
   say(fr.length >= 3 ? '大家都來了……原來我不是一個人' : `${fr[0].name}來看我了，好開心`);
 }
 function memLine(){
@@ -2129,7 +2129,7 @@ const LINES = {
     cheer:['好！我又活過來了！'], warm:['謝謝你一直陪著我'], shy:['……嗯，謝謝'], blunt:['……我又沒怎樣'] },
   scoldSorry:{ all:['……對不起，我會改', '是我不好', '我知道了……', '下次不會了'] },
   scoldAngry:{ all:['你憑什麼罵我！', '……我已經很努力了', '你根本不知道外面有多危險', '每次都只會罵我', '那你自己去打啊'] },
-  drinkCheers:{ all:['乾杯！老闆最好了', '其實……我一直很想跟你說聲謝謝', '這杯敬還活著的我們', '阿桃的酒今天特別順', '再一杯！最後一杯！', '喝了酒，好像什麼煩惱都忘了'],
+  drinkCheers:{ all:['乾杯！老闆最好了', '其實……我一直很想跟你說聲謝謝', '這杯敬還活著的我們', '小莎的酒今天特別順', '再一杯！最後一杯！', '喝了酒，好像什麼煩惱都忘了'],
     cheer:['今天不醉不歸！'], warm:['能跟你這樣聊天，真好'], shy:['……其實我酒量很差'], blunt:['你請客喔，我不客氣了'] },
   favorYes:{ all:['好！我會幫到底', '交給我吧', '朋友有難，當然要幫', '小事一樁'] },
   tWant:{ all:['武鬥大會要報名了！我想參加', '今年的武鬥大會，我想試試看', '老闆，大會那個……可以報名嗎？', '我想站上那個擂台'],
@@ -2248,7 +2248,7 @@ const ROLE_TALK = {
   merc:['{n}說他以前在北方打過龍，八成是吹牛', '{n}教了我一招保命的技巧', '{n}說錢比命重要，我不太同意'],
   rival2:['在公會遇到{n}，聊了一下彼此的經紀人', '{n}說他的經紀人很嚴格', '{n}約我哪天一起出任務'],
   elder:['{n}又在講當年打魔物的故事', '{n}說我出劍的角度不對', '{n}說，勇者最重要的是活著回來', '{n}的膝蓋好像越來越不好了'],
-  merchant:['馬可又在推銷奇怪的東西', '馬可說有一筆穩賺不賠的生意，聽起來好可疑'],
+  merchant:['阿可又在推銷奇怪的東西', '阿可說有一筆穩賺不賠的生意，聽起來好可疑'],
 };
 const GOSSIP = ['欸你知道嗎？{t}', '村子裡都在說：{t}', '聽說{t}……', '{t}，大家都在聊這件事'];
 const MORE_TALK = {
@@ -2293,7 +2293,7 @@ const VOICE = {   // v19.0：想要的人生改奇幻版，不用現代用語
   cert:['我在讀新的戰鬥教本', '拿到騎士團的認證，身價會不一樣吧', '最近練的招式終於成功了', '公會有新的講習，好想去', '多學一點總沒錯', '我在整理戰鬥筆記，已經第三本了', '下次轉職考試我一定要過', '師父說我的理論很好，實戰還差一點', '想去王都的騎士學院旁聽', '聽說東邊山上有個隱居的劍聖'],
   health:['今天有好好睡飽', '我開始每天喝藥草茶', '身體是一切的本錢', '別排太晚的工作喔', '最近在學靜坐', '今天早起跑了一圈', '賺再多錢，躺在床上也花不到', '我戒酒第三十天了', '藥師說我的脈象很穩', '等存夠了，我要回鄉下種田'],
   filial:['媽寫信問我有沒有吃飽', '寄回家的錢，爸說拿去修屋頂了', '過年一定要回家', '我爸以前也是勇者喔', '好想吃媽煮的菜', '弟弟考上學院了，學費我來出', '阿嬤說她每天都在拜拜保佑我', '爸的腰又痛了，想寄藥回去', '家裡的田今年收成不好', '我是長子，總要扛起來'],
-  shop:['我在想店名要叫什麼', '等我開店，第一個客人一定是你', '鐵匠老陳說開店沒那麼簡單', '今天又存了一點開店的錢', '我想賣自己打的劍', '酒館老闆教我怎麼算進貨', '店面租金好貴……', '開店的話，招牌要掛大一點', '你說賣武器好還是開酒館好？', '有一天我會當老闆的'],
+  shop:['我在想店名要叫什麼', '等我開店，第一個客人一定是你', '鐵匠老葛說開店沒那麼簡單', '今天又存了一點開店的錢', '我想賣自己打的劍', '酒館老闆教我怎麼算進貨', '店面租金好貴……', '開店的話，招牌要掛大一點', '你說賣武器好還是開酒館好？', '有一天我會當老闆的'],
 };
 function chatter(){
   const h = H();
@@ -2304,7 +2304,7 @@ function chatter(){
     ...(kidBaby(h) ? [`${h.child.name}今天會叫我了！`, `${h.child.name}說長大要當勇者，我不太想`, `${h.child.name}發燒了，昨晚都沒睡`, `${h.child.name}畫了一張我打怪的圖`] : kidHere(h) ? [`${h.child.name}最近長好快`, `${h.child.name}說想跟我學怎麼打怪`, `${h.child.name}昨天幫家裡做了晚飯`] : [])])); return; }
   if (chance(.55) && chatterV8()) return;
   say(moodLine(h)); return;
-  const lines = h.mood > 70 ? ['今天天氣真好！', '老闆，我覺得我越來越強了', '鎮上的麵包店出新口味了', '今天的風好舒服', '河邊的花開了', '我今天一口氣打了好多隻！', '最近覺得當勇者真不錯'] : h.mood < 30 ? ['……', '當勇者到底是為了什麼', '好累喔', '我好像什麼都做不好', '今天不想說話', '如果當初沒當勇者就好了'] : ['今天也平安回來了', '晚餐吃什麼好呢', '欸，你覺得我該換把武器嗎', '酒館的燉肉漲價了', '最近村子好熱鬧', '老陳說他想收徒弟', '昨天夢到自己變成史萊姆'];
+  const lines = h.mood > 70 ? ['今天天氣真好！', '老闆，我覺得我越來越強了', '鎮上的麵包店出新口味了', '今天的風好舒服', '河邊的花開了', '我今天一口氣打了好多隻！', '最近覺得當勇者真不錯'] : h.mood < 30 ? ['……', '當勇者到底是為了什麼', '好累喔', '我好像什麼都做不好', '今天不想說話', '如果當初沒當勇者就好了'] : ['今天也平安回來了', '晚餐吃什麼好呢', '欸，你覺得我該換把武器嗎', '酒館的燉肉漲價了', '最近村子好熱鬧', '老葛說他想收徒弟', '昨天夢到自己變成史萊姆'];
   if (h.stress > 70) lines.push('最近晚上都睡不好', '我常常夢到被怪物追');
   if (h.trust < 35) lines.push('你是不是只把我當賺錢工具？');
   if (h.wallet < 15) lines.push('我口袋快空了……');
@@ -2343,16 +2343,16 @@ function dreamOf(h){
   const d = DREAMS.find(x => !(h.dreams || []).includes(x.k) && x.ok(h)); if (!d) return null;
   return { k:'dream', dk:d.k, n:d.n, t:Math.round(d.t(h) * 1.5), dream:1 }; }
 const WHY = h => ({ seiko:'人生苦短，對自己好一點', etf:'雖然很心痛', slash:'接私活也需要好裝備', cert:'這樣就能接更危險、更賺的委託', health:'安全第一', filial:'寄完家裡的錢，這是剩下的', shop:'這算是開店前的練習' })[h.goal] || '';
-// 鐵匠報價：老陳越貪心、你們看起來越好坑、他今天心情越差，價錢越高；交情好會打折
+// 鐵匠報價：老葛越貪心、你們看起來越好坑、他今天心情越差，價錢越高；交情好會打折
 function quote(base, who){
   const n = npc('chen'), h = H();
-  if (!n || !n.alive) return { p:Math.round(base * 1.15), why:byeNm('老陳不在了，只能跟外地商人買，貴 15%') };
+  if (!n || !n.alive) return { p:Math.round(base * 1.15), why:byeNm('老葛不在了，只能跟外地商人買，貴 15%') };
   const greed = 1 - hx(n, 'H');
   const naive = who === 'hero' ? clamp((h.lv < 6 ? .6 : .2) + (S.day - h.born < 12 ? .2 : 0) + (h.wallet > base * 3 ? .3 : 0), 0, 1) : .25;
   const disc = 0;   // v18.56（12/2 開發者「不折扣了」）：交情不再打折
   const m = (1 + greed * naive * .6) * (1 - disc) * (n.grumpy ? 1.1 : 1);
-  const why = [n.grumpy ? '老陳今天心情很差' : '', greed * naive > .25 ? `看${who === 'hero' ? H().name : '你'}好坑，抬了價` : '', disc > .03 ? '交情好打了折' : ''].filter(Boolean).join('、');
-  return { p:Math.round(base * m), why:why || (m > 1.01 ? '老陳習慣多算一點' : '照定價'), m };
+  const why = [n.grumpy ? '老葛今天心情很差' : '', greed * naive > .25 ? `看${who === 'hero' ? H().name : '你'}好坑，抬了價` : '', disc > .03 ? '交情好打了折' : ''].filter(Boolean).join('、');
+  return { p:Math.round(base * m), why:why || (m > 1.01 ? '老葛習慣多算一點' : '照定價'), m };
 }
 function heroShop(){
   const h = H(); if (!GOALS[h.goal]) h.goal = V3MAP[h.goal] || pickGoal(h.trait);
@@ -2519,7 +2519,7 @@ function randomEvent(fe){
     if (e === 'fame' && h.lv >= 10) { adj('mood', 12); ev('good', '名聲', `村裡的小孩說長大要像${h.name}一樣`); }
   } else {
     const e = fe || pick(['scam', 'sick', 'stolen', 'lost', 'rival']); if (!fe && evDefer(h, e)) return;
-    if (e === 'scam' && h.wallet > 30) { const mk = npc('marco'), l = Math.round(h.wallet * (.3 + (1 - hx(h, 'H')) * .1 + (mk && mk.aff >= 40 ? .3 : 0))); h.wallet -= l; adj('mood', -10); ev('bad', '被騙', `${h.name}被旅行商人馬可說服，買了假的「勇者祕藥」，被騙走 ${fmt(l)} 金`); if (mk) mk.aff = clamp(mk.aff + 8, 0, 100); }
+    if (e === 'scam' && h.wallet > 30) { const mk = npc('marco'), l = Math.round(h.wallet * (.3 + (1 - hx(h, 'H')) * .1 + (mk && mk.aff >= 40 ? .3 : 0))); h.wallet -= l; adj('mood', -10); ev('bad', '被騙', `${h.name}被旅行商人阿可說服，買了假的「勇者祕藥」，被騙走 ${fmt(l)} 金`); if (mk) mk.aff = clamp(mk.aff + 8, 0, 100); }
     if (e === 'sick' && !offline) { h.health = clamp(h.health - 12, 0, 100); h.bedDays = Math.max(h.bedDays, 1); adj('mood', -6); ev('warn', '生病', h.act === 'mission' ? `${h.name}淋了雨著涼，還是撐著把任務做完，回來要躺一陣子` : `${h.name}淋了雨著涼，要躺床休息`); }   // v22.01：你不在的時候不發生   // v18.45（12/1 20:00 開發者截圖）：出任務中著涼，原本寫「這個月要躺床」但人還在出任務（躺床排在任務做完之後）   // v18.19：原本寫「躺幾天」實際躺 2 個月（線上 2、離線 1）
     if (e === 'stolen') { const L = [['pots', '小'], ['potM', '中'], ['potL', '大']].map(([f, n]) => [f, n, Math.floor((h[f] || 0) / 2)]).filter(x => x[2] > 0);   // v22.01：大中小瓶各偷一半，不偷光
       if (L.length) { L.forEach(([f, , n]) => { h[f] -= n; }); ev('warn', '被偷', `家裡遭小偷，${h.name}的藥水被偷走一半（${L.map(([, n, k]) => `${n}瓶 ${k}`).join('、')}）`); } }
@@ -2544,7 +2544,7 @@ const TALK = [
       if (touchy) { adj('trust', -8 * tc); say(L('scoldAngry')); } else { adj('trust', -2 * tc); say(L('scoldSorry')); }
       if (tm === 'bad' && hx(h, 'A') > .6) adj('trust', -5); } },
   { k:'drink', n:'請喝一杯', cost:80, f(){ const h = H(), m = (1 + (S.office.lounge || 0) * .4 * ((S.office.lounge || 0) >= 4 ? 2 : 1)) * (dk() - (h.lastDrink ?? -99) < 6 ? .4 : 1); h.lastDrink = dk(); S.gold -= 80; adj('mood', 15 * m * (1 + dw(h, 'eating') * .5)); adj('stress', -15 * m); adj('trust', 6 * m); affAdd('tao', 5); wishHook('drink');
-      const tao = npc('tao'); if (tao && tao.alive && tao.grumpy) { adj('mood', -4); ev('warn', '臭臉', '阿桃今天擺臭臉，好像剛被前一桌客人罵過'); } if (h.wish && h.wish.k === 'drink') h.wish.p = 1; say(L(youth(h) ? 'drinkCheersY' : 'drinkCheers')); } },   // v21.50 少年：請吃點心（名字在 youth.js 換）
+      const tao = npc('tao'); if (tao && tao.alive && tao.grumpy) { adj('mood', -4); ev('warn', '臭臉', '小莎今天擺臭臉，好像剛被前一桌客人罵過'); } if (h.wish && h.wish.k === 'drink') h.wish.p = 1; say(L(youth(h) ? 'drinkCheersY' : 'drinkCheers')); } },   // v21.50 少年：請吃點心（名字在 youth.js 換）
   { k:'meal', n:'一起吃飯', cost:50, more:1, f(){ const h = H(); h.lastMeal = dk(); S.gold -= 50; adj('mood', 6 + dw(h, 'social') * 3 + dw(h, 'eating') * 3); adj('stress', -6); adj('trust', 2);
       say(pickS(['這家的滷肉飯好好吃', '跟老闆一起吃飯，好像家人一樣', '你請客喔？那我要加點', '吃飽了，心情也好了'])); } },
   { k:'heart', n:'聊心事', more:1, f(){ const h = H();
@@ -2834,11 +2834,11 @@ function makeCands(){
   // 外來的一人一個長處一個代價：長處多強看訓練室、代價多輕看招待所、選人時看不看得到代價看情報站。數字都是暫定。
   if (h.child && h.child.born == null) h.child.born = S.day;   // 舊存檔的孩子沒有記生日，當成剛出生
   if (kidAt(h)) { const o = kidCand(h); if (o) out.push(o); }   // v21.57：出去闖蕩的，信來往得好才回來
-  else if (h.child && kidAge(h.child) >= DEBUT_AGE) out.push({ kidAge:Math.floor(kidAge(h.child)), name:h.child.name, sex:h.child.sex, trait:pick([h.trait, h.trait2]), perks:h.perks.filter(p => !PERKS[p].bad).slice(0, 1), tag:`${h.name}的${h.child.sex === 'm' ? '兒子' : '女兒'}`, trust:75, kid:1,
+  else if (h.child && kidAge(h.child) >= DEBUT_AGE) out.push({ kidAge:Math.floor(kidAge(h.child)), name:h.child.name, sex:h.child.sex, trait:pick([h.trait, h.trait2]), perks:h.perks.filter(p => !PERKS[p].bad).slice(0, 1), tag:`${h.name}的孩子`, trust:75, kid:1,
     pro:'一開始就很信任你，接下爸媽的武器和馬' });
   S.wards = (S.wards || []).filter((w, i, A) => { const ok = kidAge(w) < 35 && A.findIndex(x => x.name === w.name && x.parent === w.parent) === i; if (!ok && w.pupil) S.npcs.filter(x => x.gone === 'ward' && x.name === w.name).forEach(x => { x.gone = 'away'; }); return ok; });   // 過了青年就過自己的日子去了，不再來
   S.wards.filter(w => kidAge(w) >= DEBUT_AGE).forEach(w => out.push(w.pupil ? { kidAge:Math.floor(kidAge(w)), name:w.name, sex:w.sex, tag:`前代${w.parent}的徒弟`, trust:70, ward:w.name, master:w.parent, cls:w.cls, trait:w.trait, perks:w.perks || [], lv0:w.lv0 || 1,
-    pro:`前代${w.parent}教過他：同職業，${w.lv0 || 1} 級起跳${(w.perks || []).length ? '，帶著師父的特點' : ''}`, con:'只能是同職業' } : { kidAge:Math.floor(kidAge(w)), name:w.name, sex:w.sex, tag:`前代${w.parent}的${w.sex === 'm' ? '兒子' : '女兒'}`, trust:70, ward:w.name, lv0:w.lv0 || 1, seed:w.seed, kwn:w.kwn, kbb:w.kbb,
+    pro:`前代${w.parent}教過他：同職業，${w.lv0 || 1} 級起跳${(w.perks || []).length ? '，帶著師父的特點' : ''}`, con:'只能是同職業' } : { kidAge:Math.floor(kidAge(w)), name:w.name, sex:w.sex, tag:`前代${w.parent}的孩子`, trust:70, ward:w.name, lv0:w.lv0 || 1, seed:w.seed, kwn:w.kwn, kbb:w.kbb,
     pro:w.out ? `在外面闖過才回來，${w.lv0 || 1} 級起跳，一開始就比較信任你` : '在村子裡長大，一開始就比較信任你' }));   // v21.49：前代還小的徒弟、孩子，少年（12 歲）起也會來   // 前代退休時還太小的孩子，長大了也會來
   const T = (S.office && S.office.gym) || 0, G = (S.office && S.office.guest) || 0, good = START_PERKS.filter(p => !PERKS[p].bad), lvUp = b => Math.min(14, b + 2 * T);
   const wander = () => ({ tag:'從別村來的流浪者', trust:35 + 5 * G, lv0:lvUp(3), perks:[pick(good)], pro:`身手：在外面闖過，${lvUp(3)} 級起跳，多帶一個特點`, con:'不太信任你' });
@@ -2890,7 +2890,7 @@ function nextGen(i){
 
 // ================= v17.97：後期——魔王復活、新秀挑戰、年紀衰退 =================
 const rvOffer = () => ({ id:900000 + S.rv.n, z:2, n:`討伐復活的${BOSS.n}（第 ${S.rv.n} 次）`, D:S.rv.D, days:3, reward:S.rv.reward, boss:true, rv:1 });   // v20.58：跟骸骨魔王一樣（v21.24：3 個月）
-const ROOKIES = ['疾風的阿凱', '新星莉娜', '紅髮的托爾', '少年劍士小遙', '鐵拳伊凡', '銀弓的希兒', '狂犬巴德', '天才法師諾亞', '白狼凱恩', '流星的米亞'];
+const ROOKIES = ['疾風的', '新星', '紅髮的', '少年劍士', '鐵拳', '銀弓的', '狂犬', '天才法師', '白狼', '流星的'];   // v22.02 命名：外號＋大名單裡現在沒人用的名字
 function lateTick(h){
   if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   h.peakP = Math.max(h.peakP || 0, power(h) / ageMul(h));
@@ -2914,7 +2914,7 @@ function lateTick(h){
   }
   // 新秀挑戰：名聲夠高，大約一年一次有年輕勇者來下戰帖
   if (!offline && !S.q && h.lv >= 15 && S.fame >= 300 && S.day >= (S.rookNext || 0) && ['idle', 'rest', 'home', 'hunt'].includes(h.act) && chance(.12)) {
-    S.rookNext = S.day + ri(8, 14); const nm = (S.rvRookies || []).length && chance(.6) ? pick(S.rvRookies) : pick(ROOKIES), rp = Math.round((h.peakP || power(h)) * rand(.85, 1.12));
+    S.rookNext = S.day + ri(8, 14); const nm = (S.rvRookies || []).length && chance(.6) ? pick(S.rvRookies) : pick(ROOKIES) + freeName(), rp = Math.round((h.peakP || power(h)) * rand(.85, 1.12));
     ask('rookie', `（新人「${nm}」在廣場公開向${h.name}下戰帖：「聽說你是這裡最強的？——跟我打一場啊！」）`, ['接受挑戰', '不理他'], { nm, rp }); }
 }
 Object.assign(QH, {

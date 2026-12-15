@@ -172,7 +172,7 @@ const moodTxt = h => h.mood >= 75 ? '看起來很開心' : h.mood >= 50 ? '心�
 const stressTxt = h => h.stress >= 85 ? '快撐不住了' : h.stress >= 65 ? '最近好像有心事' : h.stress >= 40 ? '有點累' : '很放鬆';
 const TRUST_T = [30, 50, 70, 88], trustI = h => { const idx = v => TRUST_T.filter(t => v >= t).length; h.trI = clamp(h.trI == null ? idx(h.trust) : h.trI, idx(h.trust - 3), idx(h.trust + 3)); return h.trI; };   // v21.26：過了門檻 3 點才換字，不在一段對話裡來回跳
 const trustTxt = h => (i => [`${h.name}最近好像有話想說`, `${h.name}還在觀察你`, `${h.name}覺得你還算可靠`, `${h.name}很信任你`, `${h.name}覺得你是可以把命交給你的人`][i])(trustI(h));
-const agName = () => (typeof S !== 'undefined' && S && S.agName) || '莉絲';   // v19.0：經紀人名字（H1 經紀人人物做進來前先用莉絲）
+const agName = () => (typeof S !== 'undefined' && S && S.agName) || '小莉';   // v19.0：經紀人名字（H1 經紀人人物做進來前先用莉絲）
 const TAC_N = ['照你的習慣', '這次保守一點', '這次拚一點'];   // h.tac：0 習慣、1 保守、-1 拚（D7）
 const TK = Object.keys(TRAITS);
 const PERKS = {   // v19.0：天生特質改叫「特點」（B4 12/2 23:28）
@@ -192,8 +192,14 @@ const START_PERKS = ['genius','lucky','iron','lost','social','drinker','night','
 const WPN = { n:['木製','鐵製','鋼製','秘銀'], mul:[1, 1.6, 2.6, 4.2], price:[0, 300, 1500, 3500] };
 const ARM = { n:['布衣','皮甲','鎖子甲','板甲'], mul:[1, 1.4, 2.0, 3.0], price:[0, 250, 1200, 3000] };
 const WNAME = { warrior:'劍', archer:'弓', mage:'杖', thief:'匕首' };
-const MALE = ['阿哲','阿傑','大熊','阿光','鐵牛','小虎','阿翔','老王','阿星','阿龍','阿寶','阿凱','阿德','石頭','阿豪','阿峰'];
-const FEMALE = ['小美','小雪','阿月','小蓮','小楓','小葵','小滿','小薇','小晴','小芸','小柔','小花'];
+// v22.02（開發者 12/15 角色命名，docs/勇者經紀人_角色命名.md）：名字一律「阿／小＋洋名的一個字」、不分男女，大家從同一份抽；同時活著的人不同名
+const NAMES = ['阿洛','阿倫','阿斯','阿德','阿卡','阿克','阿維','阿奧','阿里','阿薩','阿迪','阿爾','阿賽','阿傑','阿蒙','阿路','阿恩','阿格','阿托','阿馬','阿班','阿尼','阿貝','阿歐','阿吉','阿漢','阿費','阿加','阿達','阿泰','阿寇','阿摩','阿丹','阿昆','阿曼','阿威','阿唐','阿奇','阿波','阿杭','阿席','阿塔','阿魯','阿提','阿勞','阿瑞','阿柏','阿朗','小莉','小雅','小菲','小妮','小安','小蕾','小黛','小茱','小珊','小艾','小伊','小曦','小拉','小瑪','小蘿','小潔','小婕','小琳','小妲','小蘇','小朵','小綺','小梅','小喬','小葳','小蔓','小黎','小珂','小奈','小芮','小嘉','小瑟','小蓮','小茜','小茉','小薔','小苡','小姬','小優','小珀','小霓','小婭','小蘭','小珮','小蓉','小佩','小蕊','小寧'];   // 熟面孔、一開始的村民、對手寫死在台詞裡的名字不放進來，免得勇者跟他們同名
+const MALE = NAMES, FEMALE = NAMES;   // 舊的兩份合成一份（不分男女）
+const liveNames = (...ex) => { const s = typeof S !== 'undefined' && S, h = s && s.hero; return new Set([...((s && s.npcs) || []).filter(n => n.alive || n.gone === 'retired').map(n => n.name), h && h.name, h && h.child && h.child.name, s && s.agName, s && s.pupil && s.pupil.name, ...((s && s.wards) || []).map(w => w.name), ...ex].filter(Boolean)); };
+const freeName = (...ex) => { const u = liveNames(...ex), L = NAMES.filter(x => !u.has(x)); return pick(L.length ? L : NAMES); };   // 挑一個現在沒有活著的人在用的名字
+const NM_MIG = { 老陳:'老葛', 阿桃:'小莎', 小雯:'小琪', 艾琳修女:'茵祭司', 老吳:'老霍', 阿哲:'阿柯', 小豆:'小皮', 馬可:'阿可', 小麥:'小蜜', 阿安:'阿諾', 阿鷹:'阿森', 小鈴:'小薇', 阿福:'阿頓', 小芷:'小芙', 阿牛:'阿巴', 小蝶:'小緹', 阿樂:'阿羅', 小羊:'小蓓', 阿珠:'小珊', 胖叔:'老胖', 阿蘭:'小蘭', 阿力:'阿克', 大熊:'阿柏', 小鐵:'小潔', 阿鋼:'阿格', 小琪:'小婕', 小真:'小妮', 小婷:'小婭', 阿文:'阿維', 約翰神父:'約祭司', 莉亞修女:'莉祭司', 安德烈神父:'安祭司', 瑪莎修女:'瑪祭司', 保羅神父:'保祭司', 老林:'老羅', 阿珍村長:'老珍', 王村長:'老漢', 陳伯:'老迪', 李嬸:'老蘿', 小葉:'小葳', 阿光:'阿路', 美美:'小瑪', 阿明:'阿奇', 小晴:'小曦', 雷恩:'阿雷', 凱爾:'阿凱', 亞斯:'阿亞', 蒂娜:'小蒂', 小夜:'小希', 露娜:'小露', 希兒:'小娜', 阿翔:'阿修' };   // 舊名字→新名字（舊存檔讀進來時換）
+function nmMigrate(o){ if (o.nm22 || !o.npcs) return; o.nm22 = 1; const L = o.npcs, live = new Set(L.filter(n => n.alive || n.gone === 'retired').map(n => n.name).concat(o.hero ? [o.hero.name] : []));   // v22.02 命名：還在的人（含退休還住村裡的）換成新名字，過世的留舊名字（回憶、信對得上）
+  L.forEach(n => { if (n.title) n.title = n.title.replace('酒館老闆娘', '酒館老闆'); if (!(n.alive || n.gone === 'retired')) return; const m = NM_MIG[n.name], old = n.name; if (!m || live.has(m)) return; live.delete(old); live.add(m); n.name = m; L.forEach(x => { if (x.title) x.title = x.title.split(old + '家的').join(m + '家的'); }); }); }
 const POT_PRICE = 30, POT_MAX = 10;   // v21.99（開發者 12/15 選甲）：小瓶 20 → 30   // v18.53（12/2 開發者）：三種藥水身上各最多 10 瓶
 const potDisc = () => S && S.herbDisc > S.day ? .7 : 1, potP = () => Math.round(POT_PRICE * potDisc());   // v17.90：採集藥草之後半年打七折；v18.55：三種藥水、診所做藥水都打折
 // v2：寶物（只有危險的地方比較容易撿到），最多帶 3 個，死後傳一個給下一代
@@ -339,20 +345,20 @@ const SCANDALS = [
   { k:'bribe',  n:'收賄',     w:h => (1 - hx(h, 'H')) * .9, t:h => `${h.name}被爆收了商會的錢，打表演賽故意放水`, fame:40 },
   { k:'noshow', n:'放鴿子',   w:h => (1 - hx(h, 'C')) * .7, t:h => `${h.name}沒出席答應好的商會活動`, fame:15 },
   // v21.50 少年：另有 prank 玩過頭、crush 少年緋聞（js/youth.js 加進來）
-  { k:'fraud',  n:'牽扯詐騙', w:h => { const m = npc('marco'); return m && m.alive && m.aff >= 40 ? 1.2 : 0; }, t:h => `${h.name}被發現幫旅行商人馬可拉人頭`, fame:45 },
+  { k:'fraud',  n:'牽扯詐騙', w:h => { const m = npc('marco'); return m && m.alive && m.aff >= 40 ? 1.2 : 0; }, t:h => `${h.name}被發現幫旅行商人阿可拉人頭`, fame:45 },
 ];
 const officeCost = (k, l) => Math.round(OFFICE[k].base * Math.pow(2.5, l));   // v19.9（設-3）：每升一級 ×2.5
-const NPC_POOL = [['麵包店的', '小麥', 'f', .1], ['神殿見習生', '阿安', 'm', .15], ['獵人', '阿鷹', 'm', .3], ['花店的', '小鈴', 'f', .1], ['旅館的', '阿福', 'm', .1], ['藥師', '小芷', 'f', .1],
-  ['農家的', '阿牛', 'm', .2], ['裁縫店的', '小蝶', 'f', .1], ['吟遊詩人', '阿樂', 'm', .1], ['牧場的', '小羊', 'f', .15]];
+const NPC_POOL = [['麵包店的', '小蜜', 'f', .1], ['神殿見習生', '阿諾', 'm', .15], ['獵人', '阿森', 'm', .3], ['花店的', '小薇', 'f', .1], ['旅館的', '阿頓', 'm', .1], ['藥師', '小芙', 'f', .1],
+  ['農家的', '阿巴', 'm', .2], ['裁縫店的', '小緹', 'f', .1], ['吟遊詩人', '阿羅', 'm', .1], ['牧場的', '小蓓', 'f', .15]];
 // v8：村子裡有功能的人
 const CAST = () => [
-  { id:'guild', title:'公會櫃台', name:'小雯', sex:'f', role:'guild', age:24, pw:0 },
-  { id:'priest', title:'神殿祭司', name:'艾琳修女', sex:'f', role:'priest', age:46, pw:.2 },
-  { id:'mayor', title:'村長', name:'老吳', sex:'m', role:'mayor', age:63, pw:0 },
-  { id:'reporter', title:'《勇者週報》記者', name:'阿哲', sex:'m', role:'reporter', age:29, pw:.05 },
-  { id:'fan', title:'崇拜勇者的小孩', name:'小豆', sex:chance(.5) ? 'm' : 'f', role:'fan', age:10, pw:0 },
+  { id:'guild', title:'公會櫃台', name:'小琪', sex:'f', role:'guild', age:24, pw:0 },
+  { id:'priest', title:'神殿祭司', name:'茵祭司', sex:'f', role:'priest', age:46, pw:.2 },
+  { id:'mayor', title:'村長', name:'老霍', sex:'m', role:'mayor', age:63, pw:0 },
+  { id:'reporter', title:'《勇者週報》記者', name:'阿柯', sex:'m', role:'reporter', age:29, pw:.05 },
+  { id:'fan', title:'崇拜勇者的小孩', name:'小皮', sex:chance(.5) ? 'm' : 'f', role:'fan', age:10, pw:0 },
   { id:'merc', title:'傭兵', name:'鐵牙', sex:'m', role:'merc', age:34, pw:.4 },
-  { id:'rival2', title:'銀月經紀社的勇者', name:pick(['小夜', '露娜', '希兒']), sex:'f', role:'rival2', age:21, pw:.35 },
+  { id:'rival2', title:'銀月經紀社的勇者', name:pick(['小希', '小露', '小娜']), sex:'f', role:'rival2', age:21, pw:.35 },
 ];
 const AGE0 = { tao:38, chen:55, rival:20, marco:41 }, PW0 = { tao:.1, chen:.25, rival:0, marco:0 };
 const ROLE_FX = { pupil:'跟著勇者學的徒弟，不跟出門、不幫打',
@@ -393,10 +399,10 @@ const canFightComp = o => o.D && !o.ug && (!o.ag || ['border', 'hunt', 'exam'].i
 const RIVAL_AG = ['金獅事務所', '銀月經紀社'];
 function makeNpcs(){
   const pool = [...NPC_POOL].sort(() => Math.random() - .5).slice(0, 3);
-  const n = [{ id:'tao', title:'酒館老闆娘', name:'阿桃', sex:'f', role:'tavern' }, { id:'chen', title:'鐵匠', name:'老陳', sex:'m', role:'smith' }];
+  const n = [{ id:'tao', title:'酒館老闆', name:'小莎', sex:'f', role:'tavern' }, { id:'chen', title:'鐵匠', name:'老葛', sex:'m', role:'smith' }];
   pool.forEach((q, i) => n.push({ id:'v' + i, title:q[0], name:q[1], sex:q[2], role:'villager' }));
-  n.push({ id:'rival', title:'金獅事務所的勇者', name:pick(['雷恩', '凱爾', '亞斯', '蒂娜']), sex:'m', role:'rival' });
-  n.push({ id:'marco', title:'旅行商人', name:'馬可', sex:'m', role:'merchant', dark:1 });
+  n.push({ id:'rival', title:'金獅事務所的勇者', name:pick(['阿雷', '阿凱', '阿亞', '小蒂']), sex:'m', role:'rival' });
+  n.push({ id:'marco', title:'旅行商人', name:'阿可', sex:'m', role:'merchant', dark:1 });
   pool.forEach((q, i) => { n[2 + i].pw = q[3]; n[2 + i].age = ri(19, 28); });
   n.forEach(x => { if (x.age == null) x.age = AGE0[x.id]; if (x.pw == null) x.pw = PW0[x.id]; });
   n.push(...CAST());
