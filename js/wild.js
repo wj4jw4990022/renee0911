@@ -454,12 +454,12 @@ QH.campFetch = function(i, d){ const h = H(), fee = d.fee || campFee(h);
     ev('good', '紮營', `派人騎快馬去接，${h.name}趕回村子了（${fmt(fee)} 金）`); if (typeof defStart === 'function' && defStart('wave')) { try { runQueue(); } catch (e) { console.error(e); } return; } }
   defenseRun(h); };
 // 委託板：每條開了的路線（有據點的）2 件小委託，跟公會委託一起換新；抽成照公會委託
-const POST_N = [[], ['清掉小屋旁的毒蘑菇', '幫獵人趕走哥布林', '護送獵人到林子裡'], ['綠洲水邊的蠍子', '護送商人穿過沙丘', '清掉營地外的沙蟲'], ['礦工營地的骷髏', '護送礦車到下一層', '清掉坑道口的石魔像'],
+const POST_N = [[], ['清掉小屋旁的毒蘑菇', '幫獵人趕走哥布林', '護送獵人到林子裡'], ['綠洲水邊的蠍子', '護送商人穿過沙丘', '清掉營地外的沙蟲'], ['礦工營地的骷髏', '護送礦車回營地', '清掉坑道口的石魔像'],
   ['漁港碼頭的螃蟹', '護送漁夫到暗礁', '清掉岸邊的魚人'], ['山屋門口的冰狼', '護送登山客上山', '清掉步道上的雪怪'], ['堡壘外的黑騎士', '護送補給到前線', '清掉城牆下的暗黑法師']];
 function postOffers(){ const rk = 1 + rkx() * .25;
   for (let z = 1; z <= Math.min(6, topZ()); z++) { if (!zoneOpen(z) || !OUTPOST[z]) continue; const Z = ZONES[z], L = POST_N[z].slice().sort(() => Math.random() - .5);
-    const ok = L.filter(n => !/^護送/.test(n) || cellOpen(z) >= 1);   // v20.40：只出在已開的層；護送到下一層的要下一層也開了
-    for (let j = 0; j < Math.min(2, ok.length); j++) { const c = /^護送/.test(ok[j]) ? 1 : 0, days = ri(1, 2); S.offers.push({ id:S.day * 10 + 5 + z / 10 + j / 100, z, cell:c, n:ok[j], D:Math.max(1, Math.round(cellD(z, c) * rand(.9, 1.05))), days, reward:Math.round(layerGold(z, c) * days * 2 * rk), post:z }); } } }
+    const ok = L;   // v21.99（任務重排 編-3，開發者 12/15 小事 1 選甲）：護送也走第一層大路，不用等下一層開
+    for (let j = 0; j < Math.min(2, ok.length); j++) { const c = 0, days = ri(1, 2); S.offers.push({ id:S.day * 10 + 5 + z / 10 + j / 100, z, cell:c, n:ok[j], D:Math.max(1, Math.round(cellD(z, c) * rand(.9, 1.05))), days, reward:Math.round(layerGold(z, c) * days * 2 * rk), post:z }); } } }
 // ---------- 小地圖＝換地方小卡（K2-3、K4-1a）：上面選路線，下面那條路線一層一層錯開、藤蔓連起來；點一層看詳細 ----------
 let MAPZ = null;
 function cellCard(mode){ const h = H(); if (MAPZ === 'v' && mode === 'go') MAPZ = null; if (MAPZ == null && mode !== 'go' && heroMap(h) === 'vil') MAPZ = 'v';

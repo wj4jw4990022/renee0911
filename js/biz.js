@@ -85,7 +85,8 @@ function bizMake(k, t){ const top = topZ(), zs = clamp(bestSafeZone() + (t ? ri(
   if (k === 'guild') { const ty = pick(['討伐', '採集', '護送', '救援', '調查', '強敵', '夜怪', ...(scoutZ().length ? ['探路'] : [])]);
     if (ty === '強敵') return bzOffer(k, t, zs, cellOpen(zs), 1.4, 1.3, `清掉${CELL_N[zs][cellOpen(zs)]}的強敵`);
     if (ty === '護送' || ty === '救援' || ty === '調查') { const o = bzMovedOffer(k, t, { '護送':/護送/, '救援':/救/, '調查':/調查/ }[ty]); if (o) return o; }
-    if (ty === '夜怪') return bzOffer(k, t, zs, cs, 1, 1.3, `清掉夜裡出沒的${layerMon(zs, cs)}`, { nite:1 });   // 20:00～02:00 在那層打
+    if (ty === '夜怪') { const m = layerMon(zs, cs), i = MON_NAMES[zs] ? MON_NAMES[zs].indexOf(m) : -1, nn = zs <= NIGHT_ZMAX && NIGHT_NM[zs] && i >= 0 ? NIGHT_NM[zs][i] : m;   // 小事 3 甲：名字用夜行版（草原、森林、荒地），原本的怪名記在 monN
+      return bzOffer(k, t, zs, cs, 1, 1.3, `清掉夜裡出沒的${nn}`, { nite:1, monN:m }); };   // 20:00～02:00 在那層打
     if (ty === '探路') { const z = pick(scoutZ()); return bzOffer(k, t, z, 3, 1, .5, `偵察${CELL_N[z][3]}的守門`, { scout:z }); }   // 看完知道守門多強
     return bzOffer(k, t, zs, cs, ty === '採集' ? .8 : 1, 1, ty === '採集' ? `採集${GATH_N[zs][1]}` : qSeasonN(pick(Q_LAYER[zs][cs]))); }
   if (k === 'vil') { const yg = youth(H()), ty = pick(['小委託', '代言', '介紹', '夜班', '夜班', '村裡', '守衛']);   // v21.17（源-1）：巡邏、守貨棧、顧場子、義賣、教練、試刀都從村民這邊談

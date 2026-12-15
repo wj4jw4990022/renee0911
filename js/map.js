@@ -3193,7 +3193,7 @@ function scnOn(h){ return scnHas(h) && (!mKind(h.mission) || mPhase(h) === 'work
 // 怪物只站在路面上、互相間隔一格，最多 3 隻，從畫面外走進來；任務名稱有怪名就只出那種，護送、救援出該區雜魚
 const MON_NAMES = [['史萊姆', '蜜蜂', '野豬', '稻草人'], ['蘑菇怪', '樹樁怪', '哥布林', '毒蜘蛛'], ['仙人掌怪', '沙蟲', '木乃伊', '禿鷹'], ['石頭精', '蝙蝠', '骷髏礦工', '石魔像'],
   ['章魚', '海星', '魚人', '螃蟹'], ['雪球怪', '冰狼', '雪怪', '冰晶'], ['小惡魔', '惡魔之眼', '黑騎士', '暗黑法師']];   // 照 a、c、b、d 的順序
-function scnOnly(o){ const n = o.n || '', L = 'acbd'; let best = null;
+function scnOnly(o){ const n = (o.monN || '') + (o.n || ''), L = 'acbd'; let best = null;
   MON_NAMES.forEach((row, z) => row.forEach((w, i) => { if (n.includes(w) && (!best || w.length > best[0].length)) best = [w, 'z' + z + L[i]]; }));
   return best && ART.mon[best[1]] ? best[1] : null; }
 const MON_FULL = [['史萊姆', '蜜蜂', '野豬', '稻草人'], ['蘑菇怪', '樹樁怪', '哥布林', '毒蜘蛛'], ['仙人掌怪', '沙蟲', '木乃伊', '禿鷹'], ['水晶石頭精', '洞窟蝙蝠', '骷髏礦工', '石魔像'],

@@ -131,9 +131,11 @@ const tempoS = s => Object.assign({}, s, { atk:s.atk / TEMPO }), PZ = (n, v) => 
 const monCrit = M => chance(MON_CRIT + (M && (M.fx === 'charge' || M.fx === 'gaze') ? .2 : 0));
 const injByHp = hp => hp < .1 ? 'heavy' : hp < .25 ? 'light' : null;
 const grdInj = (h, inj) => { if (h.grdSv) { h.grdSv = 0; if (inj === 'heavy') return 'light'; } return inj; };   // v21.49（開發者 12/12 選甲）：神聖守護救回來的那一次，撤退只算輕傷
+// v21.99（小事 3，開發者 12/15 選甲）：夜裡的委託開打時也算夜行怪（名字、強一成五、錢 1.5 倍，跟晚上自己打怪一樣）
+const nightMis = h => !!(h && h.act === 'mission' && h.mission && h.mission.nite === 1);   // 排怪物隊伍的時候可能還是白天，所以只看是不是夜怪委託
 const monOf = (z, m) => { const row = MON2[z] || MON2[0], i = typeof monIdx === 'function' ? monIdx(m) : ((m && m.s) || 0) % 4, r = row[i];
   const zi = MON2.indexOf(row), zm = BAL_ZM[zi] || 1;   // v20.39：數值平衡（血、攻擊照區放大，打得久一點；金幣補回每月收入）
-  const nt = typeof nightHunting === 'function' && nightHunting(H()) && zi <= NIGHT_ZMAX ? (typeof stT === 'function' && stT('out', 1) ? 1 : 1.15) : 1, ng = typeof nightHunting === 'function' && nightHunting(H()) && zi <= NIGHT_ZMAX ? 1.5 : 1;   // v21.17 夜-1：夜行怪強一成五、錢 1.5 倍
+  const nf = typeof nightHunting === 'function' && (nightHunting(H()) || nightMis(H())), nt = nf && zi <= NIGHT_ZMAX ? (typeof stT === 'function' && stT('out', 1) ? 1 : 1.15) : 1, ng = nf && zi <= NIGHT_ZMAX ? 1.5 : 1;   // v21.17 夜-1：夜行怪強一成五、錢 1.5 倍
   const o = { nm:ng > 1 && NIGHT_NM[zi] ? NIGHT_NM[zi][MON_NAMES[zi].indexOf(r[0])] || r[0] : r[0], tier:r[1], hp:r[2] * MON_HPX * zm * BAL_HP * nt, atk:r[3] * MON_ATKX * zm / BAL_LONG * nt /* v20.47：攻擊照 v20.39（不然受傷變很多） */, df:r[4], ev:r[5], sp:r[6], gold:r[7] * MON_HPX * BAL_GOLD * BAL_KX * ng, exp:r[8] * MON_HPX * BAL_KX, ud:r[9], fx:r[10], i }; return m && m.amb && typeof ambMon === 'function' ? ambMon(o, r, row[3]) : o; };   // v21.23：偷襲的怪
 
 // ---------- 技能（11/29 定案；技能都對每一隻怪有效）：大類 Lv1、分支 Lv15、Lv30、四轉 Lv45 ----------
@@ -568,7 +570,7 @@ function lvInit(h, o){
   if (o.boss || o.boss2) { const B = BOSS_ST[o.boss2 ? 1 : 0], f = o.rv ? o.D / BOSS.D : 1;
     q.push({ hp:B.hp * f, atk:B.atk * Math.sqrt(f), df:B.df, ev:0, sp:1, ud:B.ud, fx:'', boss:1, every:B.every, rage:B.rage }); }
   else if (o.ag === 'exam') { const e = zMon(z, 3); e.hp *= 1.5; e.atk *= 1.5; e.i = 3;   /* v21.06（開發者 12/9）：精英怪＝那區最強的怪 1.5 倍（跟守門一樣） */ e.el = 1; q.push(e); }
-  else { const days = clamp(o.days || 3, 1, 4), oi = MON2[z].findIndex(r => (o.n || '').includes(r[0]));
+  else { const days = clamp(o.days || 3, 1, 4), oi = MON2[z].findIndex(r => ((o.monN || '') + (o.n || '')).includes(r[0]));   /* v21.99：夜怪委託名字寫夜行版，原本的怪名記在 monN */
     const mix = CELL_MIX[clamp(o.cell || 0, 0, 3)], pickI = () => { if (oi >= 0) return oi; let x = Math.random(), t = 0; for (; t < 3 && x >= mix[t]; t++) x -= mix[t]; const j = MON2[z].findIndex(r => r[1] === ['弱', '普通', '偏強', '強敵'][t]); return j >= 0 ? j : t; };   // v20.49（試跑：草原入口的找懷錶抽到稻草人，拖兩個月）：照委託那一層會出的怪抽
     for (let d = 0; d < days; d++) { for (let i = 0; i < 4; i++) { const ii = pickI(), m = zMon(z, ii); m.i = ii; q.push(m); } }
     q.forEach(m => { m.hp *= k; m.atk *= 1 + (k - 1) / 2; }); }
