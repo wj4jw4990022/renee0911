@@ -221,7 +221,7 @@ function bizView(h){ agS(); const o = S.agOut;
   const ks = BIZ_K.filter(bzShow), poN = (S.po || []).length, po = poN ? `<button class="pb ns bzpol bzpol2" data-bz="po_list">商會採購單 ${poN} 張 ›</button>` : '';
   const row = k => { const l = bzLock(k), f = famLv(bzS(k).v), tap = !o || k === 'under', in_ = `${facImg(k, 40, !!l)}<span class="bzpn"><b>${BIZ[k].n}</b><small>${l || BZ_G[k]}</small></span><span class="pb ns etag bzt bzf${f}">${FAM_N[f]}</span>${tap ? '<i>›</i>' : ''}`;
     return tap ? `<button class="pb ns bzp${l ? ' off' : ''}" data-bz="k_${k}">${in_}</button>` : `<div class="pb ns bzp">${in_}</div>`; };
-  const more = ['mer', 'out', 'noble'].some(k => !bzShow(k)), list = ks.map(row).join('');
+  const more = ['mer', 'out', 'noble'].some(k => !bzShow(k)), kOff = ks.filter(k => bzLock(k)), list = ks.filter(k => !bzLock(k)).map(row).join('') + (kOff.length ? `<div class="cklk">🔒 暫時談不了</div>${kOff.map(row).join('')}` : '');   // v22.27（介面整理 ②）：暫時談不了的（灰掉、寫原因）排到最下面「🔒」那條線下面
   if (o) { const cl = o.k === 'class', left = dayTxt(Math.max(0, o.back - bzNow()));
     return `${backH}<div class="pb ns ofc bzaw">${cl ? '' : facImg(o.k, 52)}<div><b>${cl ? `你正在上課：${AG_CLASS[o.sk]}` : o.a === 'help' ? `你正在幫${BIZ[o.k].n}的忙` : `你正在跟${BIZ[o.k].n}${BIZ_ACT[o.a]}`}</b><span>${bzAt(o.back)} 回來，${cl ? `${AGN[o.sk]}會變好` : o.a === 'talk' ? `帶回 ${bzBring(o.k)}` : '交情會變好'}</span></div></div>
       <div class="f14 mu bznt">${o.a === 'talk' ? '回來時會跳出談到的案子，再決定要不要接。<br>' : ''}你在外面的時候，不能當面跟${esc(h.name)}說話。</div>

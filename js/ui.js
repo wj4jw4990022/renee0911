@@ -867,17 +867,25 @@ const REL = {   // 照「頁面關係圖」①素材變裝備 ②寶箱和寶物
   fame:[['q', 'quest', 'q', '委託', '任務'], ['fin', 'office', 'money', '收支', '上升'], ['me', 'agent', 'me', '經紀人', '代表作']],
   office:[['fin', 'office', 'money', '收支', '上升'], ['fame', 'office', 'fame', '名聲', '名聲']],
   me:[['biz', 'quest', 'biz', '業務', '說話'], ['fame', 'office', 'fame', '名聲', '名聲']] };
-function relRow(){ const e = $('shR'); if (!e) return; const L = (mbK && REL[mbK] || []).filter(x => featOn(x[0]));
-  e.hidden = !L.length; e.innerHTML = L.length ? `<span>相關</span>${L.map((x, i) => `<button class="pb ns" data-rel="${i}">${IC(x[4], 2)}${x[3]} ›</button>`).join('')}` : '';
-  e.querySelectorAll('[data-rel]').forEach(b => b.onclick = ev => { ev.stopPropagation(); const x = L[+b.dataset.rel]; if (x[1] === 'gear' && x[2] === 'smith' && typeof SM !== 'undefined') SM.tab = 'make'; openSheet(x[1], x[2]); }); }
+// v22.27（介面整理 ①頁首變薄）：「相關」那排從面板上面搬到清單最下面一行（cards.js ckRelFoot 畫），上面那條 #shR 一直收著
+let REL_L = [];
+function relRow(){ const e = $('shR'); REL_L = (mbK && REL[mbK] || []).filter(x => featOn(x[0])); if (e) { e.hidden = true; e.innerHTML = ''; } }
+function relGo(i){ const x = REL_L[i]; if (!x) return; if (x[1] === 'gear' && x[2] === 'smith' && typeof SM !== 'undefined') SM.tab = 'make'; openSheet(x[1], x[2]); }
 const mbFind = (t, s) => Object.keys(MB).find(k => MB[k].tabs.some(x => x[0] === t && x[1] === s)) || null;
 const MB_ORD = ['biz', 'q', 'sch', 'book', 'equip', 'ware', 'craft', 'shop', 'hero', 'care', 'ppl', 'mem', 'fin', 'fame', 'office', 'me', 'mini', 'set'];   // v22.13：選單裡的排法
 const MB_BD = { hero:'hero', q:'quest', office:'office', ware:'gear', set:'set' };   // 原本四顆書籤的紅數字，掛到選單裡對應的按鈕
 const BDG = {};
 function menuView(){ const grp = gi => `<span class="mng">${MB_G[gi]}</span><div class="mngr${gi === 5 ? ' two' : ''}">${MB_ORD.filter(k => MB[k] && MB[k].g === gi && featOn(k)).map(k => { const b = MB[k], lk = b.lock && b.lock(), bd = MB_BD[k] && BDG[MB_BD[k]];
     return `<button class="pb ns mnb${lk ? ' lk' : ''}" data-mb="${k}" ${lk ? 'disabled' : ''}>${IC(b.ic, 3, !!lk)}<b>${b.n}</b>${lk ? `<small>${lk}</small>` : ''}${bd && bd[0] ? `<i class="bdg on ${bd[1] || ''}">${bd[0]}</i>` : ''}</button>`; }).join('')}</div>`;
-  const left = Object.keys(MB).filter(k => !featOn(k)).length;
-  return `<div class="mnu">${[0, 1, 2, 3].filter(g => Object.keys(MB).some(k => MB[k].g === g && featOn(k))).map(grp).join('')}${left ? `<div class="f14 mu" style="text-align:center;margin-top:10px">還有 ${left} 樣，事務所升級或玩久一點會慢慢開</div>` : ''}</div>`; }   // 買賣、經紀人各兩顆，並排一列
+  return `<div class="mnu">${[0, 1, 2, 3].filter(g => Object.keys(MB).some(k => MB[k].g === g && featOn(k))).map(grp).join('')}${menuLockView()}</div>`; }   // 買賣、經紀人各兩顆，並排一列
+// v22.27（介面整理 ②）：還沒開的功能不再只寫「還有幾樣」，變淡排在最下面「🔒」那條線下面，一樣一行寫怎樣才會開（條件照 FEAT 和 featTick 實際在算的：先到先開）
+const FEAT_C = { 1:'他第一次把素材或寶箱放進倉庫', 2:'倉庫的素材夠做一件裝備', 7:'布告欄的案子第一次接完', 4:'事務所的錢夠蓋第一個設施', 5:'在村子裡聽到第一則傳聞' };
+function featHow(f){ if (rankOf() >= (f.rk || f.r) || S.day >= f.m || f.c && f.c()) return '條件到了，等一下就開';   // 檢查員：條件到了、featTick 還在等（有問題沒答、小卡開著）
+  const left = Math.max(1, f.m - S.day), a = [FEAT_C[f.r], `事務所升到第 ${(f.rk || f.r) + 1} 級`, `再過 ${left} 個月`].filter(Boolean);
+  return a.join('、') + '，先到先開'; }
+function menuLockView(){ if (!S || !S.featNew) return ''; const R = FEAT.map(f => [f, MB_ORD.filter(k => MB[k] && f.k.includes(k) && !featOn(k))]).filter(x => x[1].length);
+  if (!R.length || typeof ckRow !== 'function') return '';
+  return `<span class="mng mnglk">🔒 還沒開</span><div class="ckl mnlk">${R.map(([f, ks]) => ckRow(`<span class="ckic">${IC(MB[ks[0]].ic, 3, true)}</span>`, ks.map(k => MB[k].n).join('・'), featHow(f), '', 0)).join('').replace(/class="pb ns bzp ckr"/g, 'class="pb ns bzp ckr off"')}</div>`; }
 // v20.45（開發者 12/7「像開羅遊戲一樣一個一個慢慢打開」，K0 依推薦）：事務所升級或玩到第幾個月，先到先開；開的時候跳「新功能」卡片。
 // 舊存檔（沒有 S.featNew）全部直接開。商隊、地下門路照舊碰到才開；歷代第一次換代才開。
 const FEAT = [
@@ -946,7 +954,10 @@ function sheetMax(){ const k = sheetDock() || UIZ; try { if (typeof actPlace ===
 try { if (typeof ResizeObserver !== 'undefined') { let rzT = 0; new ResizeObserver(() => { if (!sheetT || !$('sheet').classList.contains('on')) return; cancelAnimationFrame(rzT); rzT = requestAnimationFrame(() => { if (sheetT) sheetMax(); }); }).observe(document.querySelector('#app .chat')); } } catch (e) {}
 // v22.23（新手試玩 12/16「全修」①）：問題框冒出來、收起來時，面板頂端也跟著讓開／回來（問題框的位置是畫完才排好，所以晚一點再對一次）
 try { if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { if (!sheetT || !$('sheet').classList.contains('on')) return; requestAnimationFrame(() => { if (sheetT) sheetMax(); }); setTimeout(() => { try { if (sheetT) sheetMax(); } catch (e) {} }, 150); }).observe($('qbox')); } catch (e) {}
-function fixH(){ const sh = $('sheet'), on = ['hero', 'gear', 'office'].includes(sheetT); sh.style.height = on && sh.style.maxHeight ? sh.style.maxHeight : ''; if (on) sh.style.minHeight = ''; }
+// v22.27（介面整理 ⑤「面板大片空白收掉」）：原本狀態、倉庫、事務所這幾個面板一打開就撐到最高，小卡只有兩三張時下面一大片空的 → 面板高度照內容
+function fixH(){ const sh = $('sheet'), mx = parseFloat(sh.style.maxHeight), mn = parseFloat(sh.style.minHeight); sh.style.height = ''; if (mx && mn > mx) sh.style.minHeight = mx + 'px'; }   // 檢查員：「只長不縮」的最低高度不能超過最高高度（問題框冒出來、畫面變矮時面板要縮）
+// 高度「只長不縮」（換分頁時不跳）只在同一顆選單按鈕、同一層裡算：從點進去的那張「‹ 回上一步」回到小卡清單時，面板縮回清單的高度
+const shTK = () => (mbK || sheetT) + '|' + (typeof CK !== 'undefined' && typeof ckKey === 'function' && CK.step[ckKey()] ? CK.step[ckKey()] : '');
 let archArm = false;
 function closeSheet(){ mbK = null; NAVB = []; NAVK = 0; if (typeof hfIn !== 'undefined') hfIn = null; if (typeof mIn !== 'undefined') mIn = null; if ($('bMenuT')) $('bMenuT').textContent = '選單'; qSel = null; $('sheet')._t = null; resetArm = false; archArm = false; sheetT = null; $('sheet').classList.remove('on'); $('app').classList.remove('shOn'); document.querySelectorAll('nav button').forEach(b => b.classList.remove('on')); }
 
@@ -973,7 +984,7 @@ function timeDots(){
 }
 function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setTimeout(() => { if (typeof shopDrawCanvas === 'function') shopDrawCanvas(); }, 0);
   const h = H(), B = $('shB'), st = B.scrollTop;
-  { const sh = $('sheet'); if (sh.classList.contains('on') && sh._t === sheetT) sh.style.minHeight = Math.max(parseFloat(sh.style.minHeight) || 0, sh.offsetHeight) + 'px'; else sh.style.minHeight = ''; sh._t = sheetT; B.classList.toggle('sm', sheetT === 'gear'); fixH(); }   // v17.72：花錢頁內容縮小、人際固定高度；v17.69：同一個面板換分頁時不縮回去（高度只長不縮，免得跳動）
+  { const sh = $('sheet'); const tk = shTK(); if (sh.classList.contains('on') && sh._t === tk) sh.style.minHeight = Math.max(parseFloat(sh.style.minHeight) || 0, sh.offsetHeight) + 'px'; else sh.style.minHeight = ''; sh._t = tk; B.classList.toggle('sm', sheetT === 'gear'); fixH(); }   // v17.72：花錢頁內容縮小、人際固定高度；v17.69：同一個面板換分頁時不縮回去（高度只長不縮，免得跳動）
   // v19.24（K4-0 頁面外框）：左上有顏色的小標籤＋名字（灰字），分頁一排小字方塊
   const tag = { hero:'勇者', quest:'案子', gear:'倉庫', life:'勇者', office:'事務所', set:'設定', agent:'你' }[sheetT] || '', nm = { hero:H().name, life:H().name, office:agName() + '事務所', agent:S.agName || '' }[sheetT] || '';
   setH($('shT'), `<span class="shTag">${esc(tag)}</span><span class="shNm">${esc(nm)}</span>`); $('sheet').dataset.t = sheetT === 'life' ? 'hero' : sheetT;
@@ -1216,7 +1227,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 v22.25</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 v22.27</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕

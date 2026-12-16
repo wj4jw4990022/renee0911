@@ -15,6 +15,9 @@ function ckRow(ic, n, s, tag, tc, attr, noArrow){ return `<${attr ? 'button' : '
 const ckKids = B => [...B.children];
 const ckCh = (B, sel) => ckKids(B).find(c => c.matches(sel));
 const ckAll = (B, sel) => ckKids(B).filter(c => c.matches(sel));
+// v22.27（介面整理 ③）：一排格子按鈕（.hf4）→ 一顆一張一行小卡；名字＝按鈕的粗字，小字＝按鈕的小字（拿掉 ›），點了直接按原本那顆
+const ckBtns = (el, ics) => el ? [...el.querySelectorAll('button')].map(b => { const id = b.dataset.b || b.dataset.of || (b.dataset.mcag ? 'mcag' : '');
+  return { n:ckTx(b.querySelector('b')) || ckTx(b), ic:ckIc(ics[id] || '說明書'), s:ckTx(b.querySelector('small')).replace(/\s*›$/, ''), tap:b, off:b.disabled }; }) : [];
 const ckOnBtn = el => el ? [...el.querySelectorAll('button')].filter(b => /(^|\s)(on|g|au)(\s|$)/.test(b.className)).map(ckTx).join('・') : '';
 // ---------- 每一頁要分成哪幾張小卡 ----------
 // 回傳 { cards:[{ n, ic, s, tag, tc, nodes:[要收起來／點進去才看的], tap:(點了直接按原本那顆), pre:(點進去前先做) }], keep:[兩種模式都留著的], hide:[列小卡時收起來的] }
@@ -25,7 +28,7 @@ const CKP = {
       { n:'方針', ic:ckIc('說明書'), s:[pol && `自己接案：${pol}`, rest && `沒排程時：${rest}`].filter(Boolean).join('・'), nodes:[c[2], c[3], c[4]].filter(Boolean) }] }; },
   'quest/book': B => { const clb = ckCh(B, '.clb'); if (!clb) return;
     return { cards:[...clb.children].map(b => { const k = (b.dataset.bz || '').replace('clue_', ''), t = ckTx(b).replace(/？/g, '').replace(BIZ[k] ? BIZ[k].n : '', '').trim(), off = b.classList.contains('off');
-      return { n:BIZ[k] ? BIZ[k].n : ckTx(b), ic:ckImg(b), s:t, tag:off ? '還不能接' : '', tc:0, tap:b, off }; }), hide:[clb] }; },
+      return { n:BIZ[k] ? BIZ[k].n : ckTx(b), ic:ckImg(b), s:off && typeof bzLock === 'function' && bzLock(k) ? bzLock(k).replace(/^第/, '事務所升到第') : t, tag:'', tc:0, tap:b, off }; }), hide:[clb], lockT:'還不能接' }; },   // v22.27（介面整理 ②）：還不能接的寫為什麼
   'hero/gear': B => { const d = ckCh(B, '.gdoll'), t = ckCh(B, '.gtrc'), a = ckCh(B, '.hf4'); if (!d) return; const h = H(), on = d.querySelectorAll('.gcol button:not(.emp), .gcol [data-b^="hg_s_"]').length;
     const tr = t ? t.querySelectorAll('img').length : 0, sl = ['wpn', 'arm', 'head', 'hand', 'feet', 'ring'].filter(k => h.gear && h.gear[k]).length;
     return { cards:[
@@ -34,8 +37,10 @@ const CKP = {
       a && { n:'九種能力', ic:ckIc('個性'), s:'力量、敏捷、耐力…', tap:a.querySelector('button') || a }].filter(Boolean), hide:[a].filter(Boolean) }; },
   'gear/mat': B => { const cats = ckCh(B, '.mcats'), g = ckCh(B, '.mgw'), nt = ckCh(B, '.mnote'); if (!cats || !g) return;
     const D = { all:'倉庫裡全部的素材', common:'打怪最常掉的', rare:'比較少掉、價錢好', gath:'路邊、採集工採的', elite:'精英怪和魔王掉的' };
-    return { keep:[ckCh(B, '.mrow2')].filter(Boolean), hide:[cats], cards:[...cats.children].map(b => { const k = (b.dataset.b || '').replace('mt_c_', '');
-      return { n:ckTx(b), ic:ckIc(k === 'gath' ? '生病' : k === 'elite' ? '危險' : '寶物'), s:D[k] || '', nodes:[g, nt].filter(Boolean), pre:() => b.click() }; }) }; },
+    // v22.27（介面整理 ①）：上面那條「倉庫格子」在小卡清單時收起來，用了幾格寫進第一張「全部」（點進去照舊看得到，也能擴充）
+    const r2 = ckCh(B, '.mrow2'), cap = r2 ? ckTx(r2.querySelector('.mbar b')) : '', full = /^(\d+)／(\d+)$/.test(cap) && +cap.split('／')[0] >= +cap.split('／')[1];
+    return { keep:[r2].filter(Boolean), hide:[cats, r2].filter(Boolean), cards:[...cats.children].map((b, i) => { const k = (b.dataset.b || '').replace('mt_c_', '');
+      return { n:ckTx(b), ic:ckIc(k === 'gath' ? '生病' : k === 'elite' ? '危險' : '寶物'), s:i === 0 && full ? `${D[k] || ''}・格子滿了，點進去可以擴充` : D[k] || '', tag:i === 0 && cap ? `${cap} 格` : '', tc:full ? 4 : 1, nodes:[g, nt].filter(Boolean), pre:() => b.click() }; }) }; },
   'office/vault': B => { const a = ckCh(B, '.vtop'), b = ckCh(B, '.vtw2'), c = ckCh(B, '.vsh'); if (!a) return; const cnt = el => el ? [...el.querySelectorAll('img')].length : 0;
     return { cards:[
       { n:`${esc(H().name)}帶著的`, ic:ckIc('戰力'), s:'最多 3 樣，出門會用到', tag:`${cnt(a)}／3`, tc:cnt(a) ? 1 : 0, nodes:[a] },
@@ -47,9 +52,11 @@ const CKP = {
     if (!out.length) return; return { keep:[top].filter(Boolean), cards:out }; },
   'hero/state': B => { const a = ckCh(B, '.hf2'), b = ckCh(B, '.hf3'); if (!a || !b) return; const h = H();
     const f = k => { const r = [...b.children].find(x => ckTx(x.firstElementChild) === k); return r ? ckTx(r).replace(k, '').trim() : ''; };
-    return { keep:[ckCh(B, '.hf1'), ckCh(B, '.hf4')].filter(Boolean), cards:[
+    const q4 = ckCh(B, '.hf4');   // v22.27（介面整理 ③）：下面四小格（戰力、內在、心裡話、稱號）也排成一樣的一行小卡，點了照舊按原本那顆
+    return { keep:[ckCh(B, '.hf1')].filter(Boolean), hide:[q4].filter(Boolean), cards:[
       { n:'身體和心情', ic:ckIc('心情'), s:ckTx(a).replace(/^體力健康/, '').replace(/最近/, '・'), nodes:[a] },
-      { n:`${esc(h.name)}心裡`, ic:ckIc('個性'), s:[f('心願') && `心願：${f('心願')}`, f('人生目標') && `人生目標：${f('人生目標').replace(/^.+?說：/, '')}`].filter(Boolean).join('・') || f(`${h.name}怎麼看你`), nodes:[b] }] }; },
+      { n:`${esc(h.name)}心裡`, ic:ckIc('個性'), s:[f('心願') && `心願：${f('心願')}`, f('人生目標') && `人生目標：${f('人生目標').replace(/^.+?說：/, '')}`].filter(Boolean).join('・') || f(`${h.name}怎麼看你`), nodes:[b] },
+      ...ckBtns(q4, { hf_pw:'戰力', hf_hex:'個性', hf_heart:'說話', hf_ttl:'代表作' })] }; },
   'hero/mind': B => { const K = ckKids(B); if (!K[0] || !K[0].matches('.hxw')) return; const hx = K[0], tal = K[1], cr = K[2];
     return { cards:[
       { n:'個性', ic:ckIc('個性'), s:ckTx(hx.querySelector('.hxi')), nodes:[hx] },
@@ -60,11 +67,15 @@ const CKP = {
       sum && sum !== fl && { n:'這一代', ic:ckIc('生平'), s:[...sum.querySelectorAll('small, b')].map(ckTx).filter(x => x && !/當勇者/.test(x)).join(' ').replace(/(\d)\s*([^\d\s])/g, '$1 $2').slice(0, 30), nodes:[sum] },
       { n:'年表', ic:ckIc('排程'), s:`${ckOnBtn(fl) || '全部'}・${ckTx(K[i + 1]).slice(0, 20)}`, nodes:K.slice(i) }].filter(Boolean) }; },
   'office/money': B => { const w = ckCh(B, '.mnw'), l = ckCh(B, '.lgw'); if (!w || !l) return;
-    return { keep:[ckCh(B, '.mny'), ...ckAll(B, '.mnbt')].filter(Boolean), cards:[
+    const bt = ckAll(B, '.mnbt');   // v22.27（介面整理 ③）：報告本、年度總結、月結卡三顆格子按鈕也變一行小卡
+    return { keep:[ckCh(B, '.mny')].filter(Boolean), hide:bt, cards:[
       { n:'這一年每個月', ic:ckIc('上升'), s:'長條圖：每個月賺多少、花多少', nodes:[w] },
-      { n:'這個月的帳', ic:ckIc('金幣'), s:ckTx(l).replace(/項目.*?出去/, '').slice(0, 26), nodes:[l] }] }; },
+      { n:'這個月的帳', ic:ckIc('金幣'), s:ckTx(l).replace(/項目.*?出去/, '').slice(0, 26), nodes:[l] },
+      ...bt.flatMap(x => ckBtns(x, { mbook:'說明書', ysum:'生平', mcag:'排程' }))] }; },
   'office/fame': B => { const c2 = ckCh(B, '.fmc2'), ac = ckAll(B, '.fmc').find(x => !x.matches('.fmlv, .fmc2')); if (!c2) return;
-    return { keep:[ckCh(B, '.fmlv')].filter(Boolean), cards:[
+    const lv = ckCh(B, '.fmlv'), r = rankOf();   // v22.27（介面整理 ③）：上面那張事務所等級大按鈕也變成一行小卡（點了照舊開等級小卡）
+    return { hide:[lv].filter(Boolean), cards:[
+      lv && { n:esc(RANKS[r][1]), ic:ckIc('名聲'), s:[ckTx(lv.querySelector('em')), ckTx(lv.querySelector('div > small')).replace(/\s*›$/, '')].filter(Boolean).join('・'), tag:`第 ${r + 1} 級`, tc:2, tap:lv },
       { n:'口碑', ic:ckIc('名聲'), s:ckTx(c2).split('良心')[0].replace('口碑', '').trim(), nodes:[c2] },
       ac && { n:'事務所的成就', ic:ckIc('代表作'), s:ckTx(ac).replace('事務所的成就', '').replace('全部 ›', '').trim(), nodes:[ac] }].filter(Boolean) }; },
   'office/comp': B => { const r = ckCh(B, '.rk2'), s2 = ckCh(B, '.sec2'), g = ckCh(B, '.rvg'); if (!r) return;
@@ -79,7 +90,7 @@ const CKP = {
       fm && { n:'跟誰熟', ic:ckIc('人際'), s:['guild', 'vil', 'mer', 'out'].map(k => `${k === 'out' ? '據點' : BIZ[k].n}${FAM_N[famLv(bzS(k).v)]}`).join('・'), nodes:[fm] }].filter(Boolean) }; },
 };
 // v22.20（開發者 12/16「委託不是一張張浮上來」）：本來就是小卡的頁，第一次打開時小卡也一張接一張浮上來（跟業務頁一樣）
-const CK_FLOAT = { 'quest/biz':'.bzp, .bzbk, .bzpol', 'quest/q':'.qkg > *, .mrq2, .qpz', 'quest/done':':scope > .pb', 'gear/pot':'.ptr', 'gear/chest':'.ck3g > *, .ckt', 'gear/smith':'.smkg > *', 'gear/proc':'.prc, .shelfw',
+const CK_FLOAT = { 'quest/biz':'.bzp, .bzbk, .bzpol, .cklk', 'quest/q':'.qkg > *, .mrq2, .qpz', 'quest/done':':scope > .pb', 'gear/pot':'.ptr', 'gear/chest':'.ck3g > *, .ckt', 'gear/smith':'.smkg > *', 'gear/proc':'.prc, .shelfw',
   'hero/care':'.care2', 'office/asst':'.asw', 'hero/ledger':'.lgc', 'office/gens':'.gnl > *, .gnm', 'quest/hid':'.hidb' };
 function ckFloat(B, k){ const fresh = CK.seen !== k; CK.seen = k; const sel = CK_FLOAT[k]; if (!fresh || !sel) return;
   B.querySelectorAll(sel).forEach((r, i) => { r.classList.remove('ckfl'); void r.offsetWidth; r.classList.add('ckfl'); r.style.animationDelay = Math.min(i, 10) * 55 + 'ms'; }); }
@@ -96,18 +107,20 @@ function ckApply(){ const B = $('shB'), sh = $('sheet'); if (!B || !sh || !sh.cl
   if (!cur) {
     const all = cards.flatMap(c => c.nodes || []).concat(P.hide || []).filter(Boolean);
     all.forEach(n => n.style.display = 'none');
-    const html = cards.map((c, i) => ckRow(c.ic, c.n, c.s, c.tag, c.tc, `data-ck="${i}"${c.off ? ' data-off="1"' : ''}`)).join('');
+    // v22.27（介面整理 ②）：還不能點的（變淡的）排到最下面「🔒」那條線下面，能點的在上面
+    const row = i => { const c = cards[i]; return ckRow(c.ic, c.n, c.s, c.tag, c.tc, `data-ck="${i}"${c.off ? ' data-off="1"' : ''}`); }, I = cards.map((c, i) => i), on = I.filter(i => !cards[i].off), lk = I.filter(i => cards[i].off);
+    const html = on.map(row).join('') + (lk.length ? `<div class="cklk">🔒 ${P.lockT || '還沒開放'}</div>${lk.map(row).join('')}` : '');
     const first = all.length ? all.slice().sort((a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)[0] : null;
     const w = document.createElement('div'); w.className = 'ckl ckg' + (fresh ? ' ckin' : ''); w.innerHTML = html;
     if (first && first.parentNode) first.parentNode.insertBefore(w, first); else B.appendChild(w);
-    w.querySelectorAll('.ckr').forEach((r, i) => { if (r.dataset.off) r.classList.add('off'); if (fresh) r.style.animationDelay = (i * 55) + 'ms'; });
+    [...w.children].forEach((r, i) => { if (r.dataset.off) r.classList.add('off'); if (fresh) r.style.animationDelay = (i * 55) + 'ms'; });
     w.querySelectorAll('[data-ck]').forEach(r => r.onclick = () => { const c = cards[+r.dataset.ck]; if (!c) return;
       if (c.tap) { c.tap.click(); return; }
       CK.step[k] = c.n; CK.dir = 1; B.scrollTop = 0; if (c.pre) c.pre(); renderSheet(); });
     return; }
   // 點進去的那一張：這一頁只留這一塊
   const n0 = cur.nodes.find(Boolean), want = cur.nodes.concat(keep.filter(n => n && n0 && (n.compareDocumentPosition(n0) & Node.DOCUMENT_POSITION_FOLLOWING))).filter(Boolean);   // 留在上面的（名字、錢）照留，排在下面的先收起來
-  const walk = el => { [...el.children].forEach(c => { if (want.includes(c)) return; if (want.some(w => c.contains(w))) walk(c); else c.style.display = 'none'; }); };
+  const walk = el => { [...el.children].forEach(c => { if (want.includes(c) || c.classList.contains('ckrel')) return; if (want.some(w => c.contains(w))) walk(c); else c.style.display = 'none'; }); };
   walk(B);
   const hd = document.createElement('div'); hd.className = 'ckhd';
   hd.innerHTML = `<button class="pb ns ckbk"><b>‹ 回上一步</b></button><span class="pb ns ckt">${cur.ic || ''}<b>${cur.n}</b></span>`;
@@ -116,7 +129,13 @@ function ckApply(){ const B = $('shB'), sh = $('sheet'); if (!B || !sh || !sh.cl
   if (fresh) B.classList.add('ckst');
 }
 // 回上一步滑回來：列小卡那一層也要動
-{ const a0 = ckApply; ckApply = function(){ const d = CK.dir, before = CK.seen; a0(); const B = $('shB'); if (B && d < 0 && before !== CK.seen && !CK.step[ckKey()]) { const w = B.querySelector('.ckl'); if (w) w.classList.add('ckback'); CK.dir = 1; } }; }
+// v22.27（介面整理 ①）：「相關」那排放在清單最下面一行（原本在面板上面，分頁上方多佔一條）
+function ckRelFoot(){ const B = $('shB'); if (!B) return; let e = B.querySelector(':scope > .ckrel'); const L = typeof REL_L !== 'undefined' && sheetT !== 'menu' ? REL_L : [];
+  if (!L.length) { if (e) e.remove(); return; }
+  const html = `<span>相關</span>${L.map((x, i) => `<button class="pb ns" data-rel="${i}">${IC(x[4], 2)}${x[3]} ›</button>`).join('')}`;
+  if (!e) { e = document.createElement('div'); e.className = 'ckrel'; } if (e._h !== html) { e._h = html; e.innerHTML = html; e.querySelectorAll('[data-rel]').forEach(b => b.onclick = ev => { ev.stopPropagation(); relGo(+b.dataset.rel); }); }
+  e.style.display = ''; if (B.lastElementChild !== e) B.appendChild(e); }
+{ const a0 = ckApply; ckApply = function(){ const d = CK.dir, before = CK.seen; a0(); try { ckRelFoot(); } catch (e) { console.error(e); } const B = $('shB'); if (B && d < 0 && before !== CK.seen && !CK.step[ckKey()]) { const w = B.querySelector('.ckl'); if (w) w.classList.add('ckback'); CK.dir = 1; } }; }
 { const o0 = openSheet; openSheet = function(){ const r = o0.apply(this, arguments); try { ckApply(); } catch (e) { console.error(e); } return r; }; }   // 打開面板時 renderSheet 先畫、面板才打開，這時再套一次
 { const r0 = renderSheet; renderSheet = function(){ const r = r0.apply(this, arguments); try { ckApply(); } catch (e) { console.error(e); } return r; }; }
 // ---------- 樣板一：商店買東西（第三張「買幾個」） ----------
@@ -161,12 +180,15 @@ heroPplView = function(h){ const mate = h.partner ? npc(h.partner) : null, hs = 
     <div class="f14 mu bzsec">認識的人（照交情排）</div>
     ${top.map(n => { const [c, t] = affWord(n), sick = (n.sick || 0) > dk(); return ckRow(pi(n), esc(n.name), `${esc(n.title || '')}${sick ? '・生病了' : ''}`, t, CK_TC[c] || 0, `data-b="hp_n_${n.id}"`); }).join('')}
     ${ppl.length > 7 ? ckRow(ckIc('人際'), `全部 ${ppl.length} 人`, '照交情排', '', 0, 'data-b="hp_all"') : ''}</div>`; };
-{ const fix = () => document.querySelectorAll('#shB .ckl.ckin .ckr').forEach((r, i) => { if (!r.style.animationDelay) r.style.animationDelay = (i * 55) + 'ms'; });
+{ const fix = () => document.querySelectorAll('#shB .ckl.ckin > :is(.ckr, .cklk)').forEach((r, i) => { if (!r.style.animationDelay) r.style.animationDelay = (i * 55) + 'ms'; });
   const r1 = renderSheet; renderSheet = function(){ const k0 = CK.seen, r = r1.apply(this, arguments); try { const B = $('shB'), k = ckKey();
       if (B && (k === 'hero/ppl' || k === 'agent/cls' || k === 'office/fac9')) { if (CK.plain === k) B.querySelectorAll('.ckl.ckin').forEach(w => w.classList.remove('ckin')); else fix(); CK.plain = k; } else CK.plain = ''; } catch (e) {} return r; }; }
 // ---------- 事務所・設施：剖面圖（會動）照留，下面一間一張小卡（v22.16 建築那版之後） ----------
 { const f0 = facView; facView = function(){ const h = f0(), RT = OF5_RECT(), K = Object.keys(RT);
-    const rows = K.map(k => { const L = facLv(k), lk = facLock(k), b = S.build && S.build.k === k, O = OFFICE[k], mx = Math.max(O.max || 3, officeMax(k));
-      return ckRow(ckIc({ intel:'說明書', dorm:'人際', lounge:'心情', guest:'事務所', gym:'戰力' }[k] || '事務所', !L), O.n, lk ? lk : b ? '施工中' : L ? esc((O.d[L - 1] || '').split('：')[0]) : '還沒蓋・點了看要多少錢', lk ? '' : `${L}／${mx} 級`, L ? 2 : 0, `data-ckf="${k}"`); }).join('');
+    const row = k => { const L = facLv(k), lk = facLock(k), b = S.build && S.build.k === k, O = OFFICE[k], mx = Math.max(O.max || 3, officeMax(k));
+      const r = ckRow(ckIc({ intel:'說明書', dorm:'人際', lounge:'心情', guest:'事務所', gym:'戰力' }[k] || '事務所', !L), O.n, lk ? `事務所升到${lk.replace('開放', '')}才能蓋` : b ? '施工中' : L ? esc((O.d[L - 1] || '').split('：')[0]) : '還沒蓋・點了看要多少錢', lk ? '' : `${L}／${mx} 級`, L ? 2 : 0, `data-ckf="${k}"`);
+      return lk ? r.replace('class="pb ns bzp ckr"', 'class="pb ns bzp ckr off"') : r; };
+    // v22.27（介面整理 ②）：還不能蓋的排到最下面「🔒」那條線下面
+    const on = K.filter(k => !facLock(k)), lk = K.filter(k => facLock(k)), rows = on.map(row).join('') + (lk.length ? `<div class="cklk">🔒 還不能蓋</div>${lk.map(row).join('')}` : '');
     return h.replace('<button class="pb ns of5cl"', `<div class="ckl ckin ckfac">${rows}</div><button class="pb ns of5cl"`); }; }
 { const r2 = renderSheet; renderSheet = function(){ const r = r2.apply(this, arguments); try { document.querySelectorAll('#shB [data-ckf]').forEach(b => b.onclick = () => facPop(b.dataset.ckf)); } catch (e) {} return r; }; }

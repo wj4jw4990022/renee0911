@@ -1,7 +1,7 @@
 /* 字型：俐方體11號（Cubic 11，SIL OFL，見 fonts/Cubic_11-OFL.txt） */
 @font-face { font-family:'Cubic11'; src:url('../fonts/Cubic_11.woff2') format('woff2'); font-display:swap; }   /* 地圖上的小字（canvas）還用這個 */
 /* v17.74 介面字型：jf open 粉圓 2.0（SIL OFL，見 fonts/jf-openhuninn-OFL.txt；子集由 tools/font_subset.py 產生） */
-@font-face { font-family:'Huninn'; src:url('../fonts/jf-openhuninn-2.0-sub.woff2?v=22.24') format('woff2'); font-display:swap; }
+@font-face { font-family:'Huninn'; src:url('../fonts/jf-openhuninn-2.0-sub.woff2?v=22.27') format('woff2'); font-display:swap; }
 /* 孤勇者 樣式 */
 :root { --bg:#f3e0b2; --panel:#fbf0d2; --panel2:#fbf0d2; --line:#b08a55; --text:#3b2616; --muted:#5e4128; --gold:#f2c14e; --green:#6fcf97; --red:#ff7b7b; --orange:#ffb347; --blue:#59a8ff; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }   /* v17.21：雙點擊不縮放 */
@@ -2974,3 +2974,29 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mBox .prk { margin-left:auto; display:flex; align-items:center; gap:6px; } #mBox .prk button { min-width:36px; min-height:34px; padding:0; font-size:16px; } #mBox .prk b { min-width:1.6em; text-align:center; font-size:18px; }
 /* v22.20：本來就是小卡的頁（委託、藥水、寶箱、鐵匠、加工、照顧…）第一次打開也一張接一張浮上來 */
 #app .sb .ckfl { animation:ckUp .3s ease-out both; }
+
+/* ===== v22.27 介面整理（標準樣式＝業務頁的一行小卡 .bzp/.ckr；字級不動、按鈕至少 44px 高） ===== */
+/* ① 頁首變薄：標題列、分頁那排上下的空白收掉；「相關」不在上面了（#shR 一直收著，改成清單最下面一行 .ckrel） */
+#app #sheet .sh { padding:10px 12px 4px; }
+#app #sheet #shS.subs { padding:0 12px 6px; }
+#app #sheet .shR { display:none !important; }
+#app .sb .ckrel { display:flex; align-items:center; gap:6px; margin:4px 0 2px; padding:6px 0 0; border-top:2px dashed #c9ad86; overflow-x:auto; scrollbar-width:none; }
+#app .sb .ckrel::-webkit-scrollbar { display:none; }
+#app #shB .ckrel > span { flex:none; font-size:12px !important; color:#6b452d; white-space:nowrap; }
+#app .sb .ckrel button { display:flex; align-items:center; gap:3px; flex:none; min-height:44px; padding:2px 10px; font-size:14px; background:#fff; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 3px 0 #a8949a; clip-path:none; filter:none; color:#3f2631; white-space:nowrap; }
+#app .sb .ckrel button:active { transform:translateY(2px); box-shadow:0 1px 0 #a8949a; }
+#app .sb .ckrel button img, #app .sb .ckrel button img.ic { height:20px !important; width:auto !important; max-width:24px; object-fit:contain; image-rendering:pixelated; flex:none; }
+/* ② 還不能點的：變淡、排在「🔒」那條線下面，小字寫怎樣才會開（可以換行，不截掉） */
+#app #shB .cklk { display:flex; align-items:center; gap:8px; margin:4px 2px 6px; font-size:12px !important; color:#6b452d; white-space:nowrap; }
+#app .sb .cklk::before, #app .sb .cklk::after { content:''; flex:1; border-top:2px dashed #c9ad86; }
+#app .sb .ckl.ckin .cklk { animation:ckUp .3s ease-out both; }
+#app .sb .ckr.off, #app .sb .bzp.off { opacity:.55 !important; background:#ece2bf; box-shadow:0 2px 0 #c9b8a0; }
+#app #shB .ckr.off small, #app #shB .bzp.off small { white-space:normal; overflow:visible; text-overflow:clip; }
+#app .mnu .mng.mnglk { background:#a8949a; margin-top:4px; }
+#app .mnu .ckl.mnlk .ckr { margin:0 0 6px; }
+/* ③⑤ 一行小卡：內距、卡片之間收緊，高度至少 44px */
+#app .sb .bzp { min-height:44px; padding:6px 10px; margin:0 0 6px; gap:10px; box-shadow:0 3px 0 #a8949a; }
+#app .sb .ckr .ckic { width:40px; height:40px; }
+#app .sb .ckhd { margin:0 0 6px; } #app .sb .ckhd .ckbk { min-height:44px; }
+#app .sb .ofc { margin-bottom:6px; }
+#app .sb { padding-bottom:8px; }
