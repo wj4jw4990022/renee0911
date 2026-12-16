@@ -31,7 +31,7 @@ const dlyPurse = (x, y) => lfeArt(x, y, [[0, -5, 6, 5, '#8a5a30'], [1, -6, 4, 1,
 const dlyLeaf = (x, y) => lfeArt(x, y, [[0, 0, 12, 2, '#4a9a4a'], [2, -1, 8, 1, '#6abf5a'], [5, 2, 1, 4, '#3a6a2a']]);
 const dlyBarrel = (x, y) => lfeArt(x, y, [[0, -11, 9, 11, '#8a5a30'], [0, -9, 9, 1, '#5a3a20'], [0, -3, 9, 1, '#5a3a20']]);
 const dlyBlade = (x, y) => lfeArt(x, y, [[0, -12, 2, 9, '#d8dde8'], [-2, -3, 6, 2, '#8a6a30']]);
-function dlyCam(x, y, flash){ lfeArt(x, y, [[0, 0, 7, 5, '#3a3a44'], [2, 1, 3, 3, '#9ad8ff'], [5, -1, 2, 1, '#3a3a44']]);
+function dlyCam(x, y, flash){ tfPut(tfArt('camera'), x + 3, y + 7);   // v22.43 相機重畫（大鏡頭、閃光燈、觀景窗，外框兩格；開發者 12/16「新圖可以」）
   if (flash) { ctx.save(); ctx.fillStyle = 'rgba(255,255,230,.6)'; ctx.beginPath(); ctx.arc(x + 3, y + 2, 9, 0, 7); ctx.fill(); ctx.restore(); } }
 function dlySweat(x, y, now){ const k = (now % 600) / 600; dlyFade(1 - k, () => lfeArt(x, y + k * 6, [[0, 0, 1, 2, '#9ad8ff']])); }
 function dlyPuff(x, y, el){ for (let i = 0; i < 2; i++) { const k = ((el / 900) + i / 2) % 1; dlyFade(1 - k, () => lfeArt(x + k * 8, y - k * 5, [[0, 0, 2, 1, '#eef2fa']])); } }

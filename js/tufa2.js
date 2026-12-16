@@ -18,15 +18,36 @@ const TFP = {   // 這幾件用到的路人（照遊戲裡人物的畫法）
 const TF_KIDS = [0, 1, 2].map(i => ({ seed:'tf2-kid' + i, name:'', sex:i % 2 ? 'm' : 'f', age:7 + i, _cloth:['#f28fb0', '#6fcf97', '#f2c14e'][i] }));
 const tfDraw = (P, x, y, now, o) => drawSprite(ctx, P, Math.round(x), Math.round(y), !!(o && o.lie), now, Object.assign({ moving:false, left:false, noEmo:true }, o || {}));
 function tfFade(a, f){ ctx.save(); ctx.globalAlpha = clamp(a, 0, 1); try { f(); } finally { ctx.restore(); } }
-// 小道具（外框一律兩格粗）
+// 小道具（外框一律兩格粗）——v22.43 重畫成跟勇者同一套（開發者 12/16「檢查畫風」→ 草圖 docs/草圖/畫風檢查/草圖_1_動畫小道具重畫.png「新圖可以」）：
+//   角修圓、有亮面暗面、只用遊戲調色盤；圖用 hidart.js 的 haSpr（自動描兩格外框）畫一次存起來；位置照原本的大小對齊（底邊不變）
 const TFO = '#3f2631';
-function tfBag(x, y, c){ pR2(x - 3, y - 3, 7, 6, TFO); pR2(x - 1, y - 1, 3, 2, c || '#8a5a3a'); }
-function tfBottle(x, y, now){ pR2(x - 2, y - 6, 5, 8, TFO); pR2(x, y - 4, 1, 4, '#be78ff'); if (Math.floor(now / 300) % 2) pR2(x - 3, y - 8, 1, 1, '#fff6c8'); }
-function tfCup(x, y){ pR2(x - 3, y - 5, 7, 7, TFO); pR2(x - 1, y - 3, 3, 3, '#f2c14e'); }
-function tfScroll(x, y){ pR2(x - 4, y - 5, 9, 6, TFO); pR2(x - 2, y - 3, 5, 2, '#f1ece0'); }
-function tfCoin(x, y){ pR2(x - 3, y - 3, 6, 6, TFO); pR2(x - 1, y - 1, 2, 2, '#f2c14e'); }
-function tfSword(x, y){ pR2(x - 2, y - 12, 5, 12, TFO); pR2(x, y - 10, 1, 8, '#c8a070'); }
-function tfBoard(x, y){ pR2(x + 7, y - 22, 3, 22, TFO); pR2(x, y - 32, 18, 14, TFO); pR2(x + 2, y - 30, 14, 10, '#c8a070'); pR2(x + 4, y - 29, 10, 7, '#f1ece0'); pR2(x + 6, y - 27, 6, 1, TFO); }   // 公告板（插在地上）
+const TF_ART = {
+  cup:[['FFFFF..', 'YYYYYYY', 'YLYYY.Y', 'YLYYYYY', 'YYYYY..', 'DDDDD..'], { F:'#fff6e8', Y:'#fac846', L:'#ffec96', D:'#d29628' }],
+  scroll:[['rRRRRRRRr', '.PPPPPPP.', '.PlllllP.', '.PPPPPPP.', '.PllllPP.', '.PPPPPPP.', 'rRRRRRRRr'], { r:'#966036', R:'#c4b288', P:'#fff6e8', l:'#b0b8c2' }],
+  sword:[['..G..', '..B..', '..B..', 'GGGGG', '.LSD.', '.LSD.', '.LSD.', '.LSD.', '.LSD.', '.LSD.', '..S..'], { G:'#f2c14e', B:'#784e2c', L:'#f5f8fc', S:'#c0cbdc', D:'#8b9bb4' }],
+  board:[['BBBBBBBBBBBBBBBB', 'BWWWWWWWWWWWWWbB', 'BWPPPPPWPPPPPWbB', 'BWPlllPWPllPPWbB', 'BWPPPPPWPPPPPWbB', 'BWPllPPWPlllPWbB', 'BWPPPPPWPPPPPWbB', 'BWWWWWWWWWWWWWbB', 'BbbbbbbbbbbbbbbB'].concat(Array(19).fill('......Bb........')), { B:'#966036', b:'#6b4423', W:'#c89628', P:'#fff6e8', l:'#b0b8c2' }],
+  basket:[['.h..h.', '.RGYR.', 'WwWwWw', 'wWwWwW', '.wwww.'], { h:'#966036', R:'#de4646', G:'#78be60', Y:'#fac846', W:'#c98b52', w:'#a0683a' }],
+  lamp:[['.hh..', '.h.h.', 'MMMMM', 'MLYYM', 'MYYYM', 'MYYYM', 'MMMMM'], { h:'#767e8a', M:'#767e8a', Y:'#ffd860', L:'#fff6c8' }],
+  camera:[['.FFF....VVV.', 'KKKKKKKKKKKK', 'KLLKKRRRRKKK', 'KLKKRBBBBRKK', 'KKKKRBWBBRKK', 'KKKKRBBBBRKK', 'KKKKKRRRRKKK', 'DDDDDDDDDDDD'], { F:'#fff6c8', V:'#b0b8c2', K:'#767e8a', L:'#b0b8c2', R:'#4a4e5c', B:'#3468c4', W:'#d8ecff', D:'#4a4e5c' }],
+  ringbox:[['ddddddddd', 'dvvvvvvvd', 'dvvvWvvvd', 'dvvGHGvvd', 'dvGvvvGvd', 'kkkGkGkkk', 'RLRRRRRRR', 'RRRRRRRRD', 'DDDDDDDDD'], { d:'#a02830', v:'#6e1c22', W:'#ffffff', G:'#f2c14e', H:'#ffec96', k:'#3f2631', R:'#de4646', L:'#f49696', D:'#a02830' }],
+};
+TF_ART.pack = [['kk......kk', '.kkk..kkk.', '...kkkk...', '..CCkkCC..', '.CLCCCCCD.', 'CLCWCCWCDD', 'CCCCCCCCDD', 'CWCCCWCCDD', '.CCCCCCDD.', '..DDDDDD..'], { k:'#3468c4', C:'#5ca0e8', L:'#96b6d4', D:'#3468c4', W:'#ffffff' }];   // 包袱：藍底白點（開發者 12/16「甲包袱可以」）
+const TF_BAG = ['..BBB..', '..tTt..', '.BBBBB.', 'BLBBBBD', 'BBBBBDD', 'BBBBBDD', '.DDDDD.'];
+function tfArt(n, c){ if (n === 'bag') { c = c || '#8a5a3a'; const t = c === '#f2c14e' ? ['#de4646', '#a02830'] : ['#f2c14e', '#d29628'];
+    return haSpr('tfbag' + c, TF_BAG, { B:c, L:sprMix(c, '#ffffff', .3), D:sprMix(c, '#000000', .3), t:t[0], T:t[1] }); }
+  const A = TF_ART[n]; return A ? haSpr('tf_' + n, A[0], A[1]) : null; }
+// 畫在 (cx, yb)：cx＝水平中心、yb＝圖的底邊（含外框）
+function tfPut(c, cx, yb){ if (c) ctx.drawImage(c, Math.round(cx - c.width / 2), Math.round(yb - c.height)); }
+function tfBag(x, y, c){ tfPut(tfArt('bag', c), x, y + 5); }
+const TF_UI = {};   // 遊戲裡現成的圖示（ART.ui）：錢幣用「金幣」、藥瓶用「魔力藥水」（開發者 12/16「錢幣已有現成的圖示」「藥瓶已有現成的圖」）
+function tfUi(n){ let im = TF_UI[n]; if (!im && ART.ui && ART.ui[n]) { im = TF_UI[n] = new Image(); im.src = ART.ui[n][2]; } return im && im.complete && im.naturalWidth ? im : null; }
+tfUi('金幣'); tfUi('魔力藥水');   // 先載好，第一次用到時不會少畫一格
+function tfBottle(x, y, now){ tfPut(tfUi('魔力藥水'), x, y + 3); if (Math.floor(now / 300) % 2) pR2(x - 4, y - 10, 1, 1, '#fff6c8'); }
+function tfCup(x, y){ tfPut(tfArt('cup'), x + 1, y + 4); }
+function tfScroll(x, y){ tfPut(tfArt('scroll'), x, y + 3); }
+function tfCoin(x, y){ const im = tfUi('金幣'); if (im) ctx.drawImage(im, Math.round(x - im.width / 2), Math.round(y - im.height / 2)); }
+function tfSword(x, y){ tfPut(tfArt('sword'), x, y + 2); }
+function tfBoard(x, y){ tfPut(tfArt('board'), x + 8, y + 2); }   // 公告板（插在地上）
 // 從畫面外走過來、停在 near、E 毫秒時再走回畫面外（side：1＝從右邊來、-1＝從左邊來）
 function tfWalk(p, W, E, near, side){ const far = TS.far; if (p < W) return { x:TS.x + side * tfLerp(far, near, p / W), mv:true, left:side > 0 };
   if (p < E) return { x:TS.x + side * near, mv:false, left:side > 0 }; return { x:TS.x + side * tfLerp(near, far, (p - E) / W), mv:true, left:side < 0 }; }

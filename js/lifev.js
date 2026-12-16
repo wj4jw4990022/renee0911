@@ -85,8 +85,8 @@ setInterval(() => { try { lfePend(); } catch (e) { console.error(e); } }, 500);
 function lfeArt(x, y, R){ x = Math.round(x); y = Math.round(y); R.forEach(([a, d, w, hh]) => pR2(x + a - 2, y + d - 2, w + 4, hh + 4, LFE_OUT)); R.forEach(([a, d, w, hh, c]) => pR2(x + a, y + d, w, hh, c)); }
 const lfeHeart = (x, y) => lfeArt(x, y, [[0, 0, 2, 2, '#e84570'], [3, 0, 2, 2, '#e84570'], [0, 1, 5, 2, '#e84570'], [1, 3, 3, 1, '#e84570'], [2, 4, 1, 1, '#e84570'], [1, 0, 1, 1, '#ffb0c8']]);
 function lfeHearts(x, y, el, now, n = 3){ for (let i = 0; i < n; i++) { const k = ((el / 1600) + i / n) % 1; ctx.save(); ctx.globalAlpha *= k < .8 ? 1 : (1 - k) * 5; lfeHeart(x - 3 + Math.sin(now / 300 + i * 2) * 4 + (i - 1) * 6, y - k * 18); ctx.restore(); } }
-function lfeRing(x, y, now){ lfeArt(x, y, [[-2, 0, 6, 3, '#c03040'], [-2, -3, 6, 1, '#a02030'], [0, -2, 2, 2, '#f2c14e'], [0, -2, 1, 1, '#ffffff']]);   // 打開的戒指盒：紅色盒子、金戒指
-  if (Math.floor(now / 220) % 3 === 0) { lfeArt(x + 5, y - 7, [[0, 0, 1, 1, '#fff6a0']]); lfeArt(x - 5, y - 6, [[0, 0, 1, 1, '#fff6a0']]); } }
+function lfeRing(x, y, now){ tfPut(tfArt('ringbox'), x + 1, y + 5);   // 打開的戒指盒（v22.43 重畫：盒蓋打開、深紅絨布上插一枚有寶石的金戒指，外框兩格；開發者 12/16「新圖可以」）
+  if (Math.floor(now / 220) % 3 === 0) { lfeArt(x + 7, y - 9, [[0, 0, 1, 1, '#fff6a0']]); lfeArt(x - 6, y - 8, [[0, 0, 1, 1, '#fff6a0']]); } }
 function lfeLanterns(x0, x1, y, now){ ctx.fillStyle = LFE_OUT; for (let x = x0; x <= x1; x++) { const t = (x - x0) / (x1 - x0); pR2(x, Math.round(y + 10 * t * (1 - t) * 2), 1, 2, LFE_OUT); }   // 繩子兩格粗
   for (let x = x0 + 8; x < x1 - 4; x += 16) { const t = (x - x0) / (x1 - x0), yy = Math.round(y + 10 * t * (1 - t) * 2) + 1, c = ['#e84537', '#f2c14e', '#ff9a4a'][Math.round(x / 16) % 3], sw = Math.round(Math.sin(now / 500 + x) * .6);
     lfeArt(x + sw, yy, [[0, 0, 3, 5, c], [1, 1, 1, 3, '#fff0b0']]); } }

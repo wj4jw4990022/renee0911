@@ -160,12 +160,10 @@ PIP_DRAW.jail = function(h, now){   // 牢房：石牆、小鐵窗、草蓆，�
   if (T.k === 'gone' && T.st === 'walk') return '低著頭走回來'; } return l0(h); }; }
 
 // ---------- 畫 ----------
-function trPack(x, y, left, big){ const d = left ? 1 : -1, w = big ? 7 : 5, hh = big ? 9 : 6, bx = Math.round(x + d * 5 - w / 2), by = Math.round(y - 14);   // 背在背上的包袱（兩格粗的深色外框）
-  pR2(bx - 1, by - 1, w + 2, hh + 2, '#3b2a20'); pR2(bx, by, w, hh, big ? '#8a5a30' : '#a8743a'); pR2(bx, by + 2, w, 1, '#6a4020'); if (big) { pR2(bx + 1, by - 3, w - 2, 2, '#d8c8a0'); pR2(bx, by - 4, w, 1, '#3b2a20'); } }
+function trPack(x, y, left, big){ const d = left ? 1 : -1; tfPut(tfArt('pack'), x + d * 5, y - (big ? 3 : 5)); }   // 背在背上的包袱（v22.43 重畫：藍底白點方巾、上面打結，外框兩格；開發者 12/16「甲包袱可以」）
 function trLamp(x, y, left, now){ const d = left ? -1 : 1, lx = Math.round(x + d * 6), ly = Math.round(y - 8), f = .16 + .04 * Math.sin(now / 160);
-  ctx.fillStyle = `rgba(255,214,120,${f})`; ctx.beginPath(); ctx.arc(lx, ly, 16, 0, 7); ctx.fill(); pR2(lx - 1, ly - 4, 1, 2, '#3b2a20'); pR2(lx - 2, ly - 2, 4, 4, '#3b2a20'); pR2(lx - 1, ly - 1, 2, 2, '#ffd860'); }
-function trBasket(x, y, left){ const d = left ? -1 : 1, bx = Math.round(x + d * 6 - 2), by = Math.round(y - 9);
-  pR2(bx - 1, by - 1, 6, 5, '#3b2a20'); pR2(bx, by, 4, 3, '#c08a48'); pR2(bx, by - 1, 1, 1, '#e84537'); pR2(bx + 2, by - 1, 1, 1, '#6fcf6f'); pR2(bx + 3, by - 1, 1, 1, '#f2c14e'); }
+  ctx.fillStyle = `rgba(255,214,120,${f})`; ctx.beginPath(); ctx.arc(lx, ly, 16, 0, 7); ctx.fill(); tfPut(tfArt('lamp'), lx, ly + 5); }   // v22.43 提燈重畫（外框兩格），光暈照留
+function trBasket(x, y, left){ const d = left ? -1 : 1, bx = Math.round(x + d * 6 - 2), by = Math.round(y - 9); tfPut(tfArt('basket'), bx + 2, by + 6); }   // v22.43 提籃重畫（水果放在編織籃裡，外框兩格）
 function trSay(x, y, t){ try { pxSay(Math.round(x), Math.round(y), t); } catch (e) {} }
 function trCoach(x, now, moving, a){ if (!ART.ride) return; ctx.save(); ctx.globalAlpha = a; drawRideSpr(ctx, 'coach_' + (moving ? Math.floor(now / 170) % 4 : 0), Math.round(x), V_WALK + 1, false); ctx.restore(); }
 function trHero(h, x, y, now, o){ ctx.save(); ctx.globalAlpha = o.a ?? 1;
