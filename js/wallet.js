@@ -177,7 +177,7 @@ QH.gearw = function(i, d){ const h = H(); h.gw = 0;
 };
 QH.gearw2 = function(i, d){ const h = H(); h.gw = 0; const p = d.w.p;
   if (i === 0) { if (S.gold < p) { say('事務所也沒錢……那我再存存看'); return; } if (gearDo(h, d.w, 0, p)) { adj('trust', 3); adj('mood', 4); say(pickS(['老闆你最好了！', '我會好好用的！'])); keep('gear', 1); } }
-  else if (i === 1) { if (S.gold < p) { say('事務所也沒錢……那我再存存看'); return; } if (gearDo(h, d.w, 0, p)) { const debt = Math.round(p * GEAR_HIS); h.payback = (h.payback || 0) + debt; adj('trust', 1); say(`好，我之後從報酬慢慢還你 ${fmt(debt)}`); } }
+  else if (i === 1) { if (S.gold < p) { say('事務所也沒錢……那我再存存看'); return; } if (gearDo(h, d.w, 0, p)) { const debt = Math.round(p * GEAR_HIS); h.payback = (h.payback || 0) + debt; adj('trust', 1); say(`好，我之後從報酬慢慢還你 ${fmt(debt)} 金`); } }
   else if (i === 2) { adj('mood', -3); say('嗯……我再存一陣子'); }
 };
 QH.rentHelp = function(i, d){ const h = H();

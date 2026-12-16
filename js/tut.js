@@ -23,6 +23,7 @@ const TUT = [
   { n:3, when:() => (tutHas('d', 2) || tutHas('k', 2)) && !S.q && S.offers.some(o => !o.post) && !S.queue.some(it => it.kind !== 'rest' && it.by !== 'hero') && H().act !== 'mission',
     at:() => {
       if (sheetT === 'quest' && SS('q')) {
+        { const nx = document.querySelector('#mission.on #mBox [data-ckm="next"]'); if (nx) return [nx, '要不要找人陪我，下一頁選。……先按「下一步」。']; }   /* 12/16 試跑：出發前第一張小卡沒有「排進排程」，黃框原本消失，新手不知道按哪裡 */
         if (((typeof mIn !== 'undefined' && mIn) || document.querySelector('#mission.on #mGo')) && $('mGo'))   /* v22.26：委託改成跳小卡，排進排程在小卡裡 */ return [$('mGo'), !S.queue.length && goNow() ? '排進排程，我就出發。……要反悔趁現在。' : '排進排程，下一週一早我就出發。……要反悔趁現在。'];
         return [document.querySelector('#shB .qk[data-o]'), '挑一件。……挑我打得贏的，拜託。'];
       }
@@ -113,6 +114,7 @@ function tutPick(){ if (typeof tutMig === 'function') tutMig();
   const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return null;
   if (document.querySelector('#mission.on #mBox :is([data-bz^="more_"], [data-bz^="nego_"])') && !tutHas('d', 5) && !tutHas('k', 5)) return TUT[4];   // v21.45：談回來的案子那張小卡（第 5 步就是教這張）
   if (document.querySelector('#mission.on #mBox [data-bz="go"]')) return !tutHas('d', 4) && !tutHas('k', 4) && TUT[3].when() ? TUT[3] : null;   // v21.85：出發按鈕搬進小卡了
+  if (document.querySelector('#mission.on #mBox :is([data-ckm="next"], #mGo)')) return !tutHas('d', 3) && !tutHas('k', 3) && TUT[2].when() ? TUT[2] : null;   // 12/16 試跑：v22.26 委託改成跳小卡後，小卡一開下面那行就把教學收掉，「下一步」「排進排程」都沒框到
   if (document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) return null;   // 有小卡、劇場、整頁畫面（你是誰、選勇者、換代）在開，先等；v20.76（開發者 12/7「經紀人還沒選完，教學擋住選經紀人的資訊」）
   if (tutCur && !tutHas('d', tutCur.n) && !tutHas('k', tutCur.n) && tutCur.when()) return tutCur;
   return TUT.find(t => !tutHas('d', t.n) && !tutHas('k', t.n) && t.when()) || null;

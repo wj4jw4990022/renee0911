@@ -2990,7 +2990,7 @@ function tmTxt(h){ const o = h.mission, k = tmKind(o);
 // 放棄（老闆叫回來 by:'boss'、勇者自己要求 by:'hero'）：沒報酬、不算配額，心情不扣（不是他的錯）
 function tmQuit(h, o, by){ if (!o || !o.lv || o.lv.done) return; lvEnd(o, false, { why:'quit', by }); }
 function tmQuitDone(h, o){ h.mission = null; h.alpha = 1; h.leg = null; h.tx = GX; h.ty = GY; if (offline && o.z >= 0 && ZONES[o.z]) { h.x = ZONES[o.z].rect[0] + 10; h.y = ZONES[o.z].rect[1] + 10; }
-  const r = o.res || {}; ev('warn', '任務', `「${o.n}」${r.by === 'hero' ? `太難了，${h.name}放棄回來` : `老闆把${h.name}叫回來了`}（打倒 ${r.kills || 0}／${r.total || 0}），沒有報酬`);
+  const r = o.res || {}; ev('warn', '任務', `「${o.n}」${r.by === 'hero' ? `太難了，${h.name}放棄回來` : `老闆把${h.name}叫回來了`}（打倒 ${r.kills || 0}／${r.total || 0}${(() => { const sp = o.lv && o.lv.sp; return sp && sp.length ? `，找了 ${sp.filter(p => p.d).length}／${sp.length} 處` : ''; })()}），沒有報酬`);   // 12/16 試跑：找東西的委託怪打完了卻寫「打倒 4／4」放棄，看不出是沒找到
   if (o.favor && typeof favorDone === 'function') favorDone(o, false);
   setAct('rest'); }
 // 每個月月初：不限時、超過預計月數還沒做完 → 勇者問要不要放棄
