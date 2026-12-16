@@ -3056,3 +3056,11 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 /* v22.28（開發者 12/16「被吃字了」）：右下他的狀態列字太長時換到第二行，不再切成「…」 */
 #app > #actRow.br #act, #app.vlk > #actRow.br #act { white-space:normal; overflow:visible; text-overflow:clip; line-height:1.35; overflow-wrap:anywhere; }
 #app > #actRow.br #actw, #app.vlk > #actRow.br #actw { overflow:visible; }
+
+/* v22.36（開發者 12/16「文字跑版」）：頁首按鈕和標籤的字不准折成兩行；擠的時候只讓灰色名字變短（…），不擠按鈕 */
+#app #sheet #shT { min-width:0; }
+#app #sheet .mbk, #app #sheet .shTag { flex:none; white-space:nowrap; }
+#app #sheet .mbk { margin-right:0; }
+#app #sheet .shNm { flex:0 1 auto; min-width:0; }
+#app #sheet .sh .shh, #app #sheet #shX { flex:none; }
+#app .sb .ckhd .ckbk { white-space:nowrap; }   /* v22.36：小卡上面「‹ 回上一步」也不折行 */
