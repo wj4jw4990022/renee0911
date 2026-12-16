@@ -239,13 +239,13 @@ if (typeof HINT !== 'undefined' && HINT.raid) { const h0 = HINT.raid; HINT.raid 
 
 // ---------- 畫 ----------
 function rdGlow(x, y, r, a){ ctx.fillStyle = `rgba(255,190,90,${a})`; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
-function rdTorch(x, y, now){ const f = .2 + .06 * Math.sin(now / 120 + x); rdGlow(x, y - 14, 18, f); pR2(x - 1, y - 15, 3, 10, '#3b2a20'); pR2(x, y - 14, 1, 8, '#7a5a32'); pR2(x - 1, y - 18, 3, 3, '#ffb040'); pR2(x, y - 19, 1, 1, '#fff0a0'); }
+function rdTorch(x, y, now){ const f = .2 + .06 * Math.sin(now / 120 + x); rdGlow(x, y - 14, 18, f); pR2(x - 1, y - 15, 3, 10, '#3f2631'); pR2(x, y - 14, 1, 8, '#7a5a32'); pR2(x - 1, y - 18, 3, 3, '#ffb040'); pR2(x, y - 19, 1, 1, '#fff0a0'); }
 function rdBar(x, y, w, p, col){ pR2(x - w / 2 - 1, y - 1, w + 2, 4, '#1a1420'); pR2(x - w / 2, y, w, 2, '#3a2a30'); pR2(x - w / 2, y, Math.max(0, Math.round(w * p)), 2, col); }
 function rdFence(x, broken, now, shake){ const s = shake ? Math.round(Math.sin(now / 40)) : 0;   // 村口柵欄（兩格粗的深色外框）
-  for (let i = 0; i < 4; i++) { const px = x + i * 4 + s; if (broken && (i === 1 || i === 2)) { pR2(px - 1, V_WALK - 5, 4, 6, '#3b2a20'); pR2(px, V_WALK - 4, 2, 4, '#a07a48'); continue; } pR2(px - 1, V_WALK - 14, 4, 15, '#3b2a20'); pR2(px, V_WALK - 13, 2, 13, '#a07a48'); }
-  if (!broken) { pR2(x - 1 + s, V_WALK - 11, 16, 3, '#3b2a20'); pR2(x + s, V_WALK - 10, 14, 1, '#c09a60'); } else { pR2(x + 6, V_WALK - 1, 8, 2, '#3b2a20'); pR2(x + 7, V_WALK - 1, 6, 1, '#8a6a40'); } }
-function rdStall(x, broken){ if (!broken) { pR2(x - 1, V_WALK - 12, 18, 13, '#3b2a20'); pR2(x, V_WALK - 11, 16, 11, '#a87a48'); pR2(x, V_WALK - 14, 16, 3, '#e84537'); return; }
-  pR2(x - 1, V_WALK - 5, 20, 6, '#3b2a20'); pR2(x, V_WALK - 4, 8, 4, '#a87a48'); pR2(x + 9, V_WALK - 3, 9, 3, '#8a6a40'); pR2(x + 4, V_WALK - 1, 3, 2, '#f2c14e'); pR2(x + 14, V_WALK - 2, 3, 2, '#6fcf6f'); pR2(x + 2, V_WALK - 6, 14, 2, '#e84537'); }
+  for (let i = 0; i < 4; i++) { const px = x + i * 4 + s; if (broken && (i === 1 || i === 2)) { pR2(px - 1, V_WALK - 5, 4, 6, '#3f2631'); pR2(px, V_WALK - 4, 2, 4, '#a07a48'); continue; } pR2(px - 1, V_WALK - 14, 4, 15, '#3f2631'); pR2(px, V_WALK - 13, 2, 13, '#a07a48'); }
+  if (!broken) { pR2(x - 1 + s, V_WALK - 11, 16, 3, '#3f2631'); pR2(x + s, V_WALK - 10, 14, 1, '#c09a60'); } else { pR2(x + 6, V_WALK - 1, 8, 2, '#3f2631'); pR2(x + 7, V_WALK - 1, 6, 1, '#8a6a40'); } }
+function rdStall(x, broken){ if (!broken) { pR2(x - 1, V_WALK - 12, 18, 13, '#3f2631'); pR2(x, V_WALK - 11, 16, 11, '#a87a48'); pR2(x, V_WALK - 14, 16, 3, '#e84537'); return; }
+  pR2(x - 1, V_WALK - 5, 20, 6, '#3f2631'); pR2(x, V_WALK - 4, 8, 4, '#a87a48'); pR2(x + 9, V_WALK - 3, 9, 3, '#8a6a40'); pR2(x + 4, V_WALK - 1, 3, 2, '#f2c14e'); pR2(x + 14, V_WALK - 2, 3, 2, '#6fcf6f'); pR2(x + 2, V_WALK - 6, 14, 2, '#e84537'); }
 function rdMon(m, now, R){ const F = m.F, dead = m.die != null, k = dead ? Math.min(1, (R.c - m.die) / 600) : 0; if (k >= 1 || m.a <= 0 || !m.seen) return;
   const out = !dead && m.rk >= 2 && R.ph === 'fight', bang = out && Math.floor(now / 700 + m.rk) % 3 === 0;   // 被擋在外面的：一陣一陣撞柵欄
   const atk = (m.atT != null && R.c - m.atT < 360) || bang, hit = m.hitT != null && R.c - m.hitT < 200, walk = !dead && Math.abs(m.x - rdSlot(m.rk || 0, F)) > 1;
@@ -253,10 +253,10 @@ function rdMon(m, now, R){ const F = m.F, dead = m.die != null, k = dead ? Math.
   if (!dead && m.a > .8 && (F.hp < F.max || m.rk < 2)) rdBar(m.x, V_WALK - (F.el ? 30 : 22), F.el ? 18 : 14, F.hp / F.max, '#e84537'); }
 // v22.46：村口柵欄（6 根，兩格粗的深色外框）；gap＝中間兩根被撞斷，缺口一次擠得進 2 隻
 function rdFenceGap(x, gap, now, shake){ for (let i = 0; i < 6; i++) { const s = shake && (!gap || i < 2 || i > 3) ? Math.round(Math.sin(now / 40 + i)) : 0, px = x + i * 4 + s;
-    if (gap && (i === 2 || i === 3)) { pR2(px - 1, V_WALK - 5, 4, 6, '#3b2a20'); pR2(px, V_WALK - 4, 2, 4, '#a07a48'); continue; }
-    pR2(px - 1, V_WALK - 14, 4, 15, '#3b2a20'); pR2(px, V_WALK - 13, 2, 13, '#a07a48'); }
-  (gap ? [[0, 8], [16, 8]] : [[0, 24]]).forEach(([d, w]) => { const s = shake ? Math.round(Math.sin(now / 40 + d)) : 0; pR2(x - 1 + d + s, V_WALK - 11, w, 3, '#3b2a20'); pR2(x + d + s, V_WALK - 10, w - 2, 1, '#c09a60'); });
-  if (gap) { pR2(x + 7, V_WALK - 1, 10, 2, '#3b2a20'); pR2(x + 8, V_WALK - 1, 8, 1, '#8a6a40'); } }
+    if (gap && (i === 2 || i === 3)) { pR2(px - 1, V_WALK - 5, 4, 6, '#3f2631'); pR2(px, V_WALK - 4, 2, 4, '#a07a48'); continue; }
+    pR2(px - 1, V_WALK - 14, 4, 15, '#3f2631'); pR2(px, V_WALK - 13, 2, 13, '#a07a48'); }
+  (gap ? [[0, 8], [16, 8]] : [[0, 24]]).forEach(([d, w]) => { const s = shake ? Math.round(Math.sin(now / 40 + d)) : 0; pR2(x - 1 + d + s, V_WALK - 11, w, 3, '#3f2631'); pR2(x + d + s, V_WALK - 10, w - 2, 1, '#c09a60'); });
+  if (gap) { pR2(x + 7, V_WALK - 1, 10, 2, '#3f2631'); pR2(x + 8, V_WALK - 1, 8, 1, '#8a6a40'); } }
 function rdVil(i, x, now, o = {}){ drawSprite(ctx, RD_V[i % RD_V.length], Math.round(x), V_WALK, false, now, Object.assign({ moving:false, left:false, noEmo:true }, o)); }
 function rdDraw(now){ const R = VRAID, h = S && H(), M = S && S.raidMark;
   if (M && dk() < M.until && VD.gate != null) { if (M.k === 'fence' && !(R && R.ph !== 'alarm' && R.ph !== 'hide')) rdFence(VD.gate + 6, true, now, 0); if (M.k === 'stall' && !(R && R.ph === 'hide')) rdStall(M.x, true); }

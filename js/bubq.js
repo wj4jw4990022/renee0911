@@ -106,7 +106,7 @@ function bqTick(){
 setInterval(bqTick, 250);
 
 // 畫泡泡：放在地圖上面的一個小按鈕（螢幕上固定大小，地圖拉近拉遠都一樣大）
-const BQ_MUG = `<svg viewBox="0 0 12 12" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true"><path fill="#3b2a20" d="M2 2h7v1h1v1h1v4h-1v1h-1v1h-7v-1h-1v-7h1z"/><path fill="#fff6e0" d="M2 2h6v1h-6z"/><path fill="#e07b1a" d="M2 3h6v6h-6z"/><path fill="#fff6e0" d="M2 3h6v1h-6z"/><path fill="#f6a94a" d="M3 5h1v3h-1z"/><path fill="#fdf3dc" d="M9 4h1v4h-1z"/></svg>`;
+const BQ_MUG = `<svg viewBox="0 0 12 12" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true"><path fill="#3f2631" d="M2 2h7v1h1v1h1v4h-1v1h-1v1h-7v-1h-1v-7h1z"/><path fill="#fff6e0" d="M2 2h6v1h-6z"/><path fill="#e07b1a" d="M2 3h6v6h-6z"/><path fill="#fff6e0" d="M2 3h6v1h-6z"/><path fill="#f6a94a" d="M3 5h1v3h-1z"/><path fill="#fdf3dc" d="M9 4h1v4h-1z"/></svg>`;
 function bqDraw(){
   try { let el = $('bqb'); const b = S && S.bq, st = $('mapw');
     if (!b || b.open || bqHide()) { if (el) el.hidden = true; return; }

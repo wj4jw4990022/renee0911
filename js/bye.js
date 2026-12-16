@@ -72,12 +72,12 @@ function byeWalk(n, p, home, myT){ const w = byeWait(), t = performance.now(), g
 const BYE_B = { chen:'smith', tao:'tavern', guild:'guild', priest:'temple', mayor:'mayor' };
 function byeMap(now){ try {
     const n = byeWait(); if (n && vilPos.get(n.id) && byeAtDoor(n)) { const p = vilPos.get(n.id), x = Math.round(p.x), y = Math.round(p.y + VOFF[p.t || 0]) - 46 - (Math.floor(now / 400) % 4 === 0 ? 2 : 0);
-      ctx.fillStyle = '#3b2a20'; ctx.fillRect(x - 10, y + 1, 20, 18); ctx.fillRect(x - 9, y, 18, 20); ctx.fillRect(x - 3, y + 20, 6, 3); ctx.fillStyle = '#ffd23f'; ctx.fillRect(x - 8, y + 2, 16, 16);
+      ctx.fillStyle = '#3f2631'; ctx.fillRect(x - 10, y + 1, 20, 18); ctx.fillRect(x - 9, y, 18, 20); ctx.fillRect(x - 3, y + 20, 6, 3); ctx.fillStyle = '#ffd23f'; ctx.fillRect(x - 8, y + 2, 16, 16);
       [[-3, 5, 6, 2], [-5, 6, 2, 3], [3, 6, 2, 3], [1, 9, 2, 2], [-1, 10, 2, 3], [-1, 14, 2, 2]].forEach(([a, b, w, hh]) => { ctx.fillStyle = '#3b2616'; ctx.fillRect(x + a, y + b, w, hh); });
       vilHits.push({ r:[x - 14, y - 4, 28, 52], k:'bye' }); }
     (S.byeT || []).forEach(T => { if (!BYE_B[T.id] || !byeCan(T)) return; const b = VSLOTS.find(b => b.k === BYE_B[T.id]); if (!b || !b.r) return; const x = Math.round(b.r[0] + b.r[2] / 2) - 4, y = Math.round(b.r[1]) - 11;
-      ctx.fillStyle = '#3b2a20'; ctx.fillRect(x + 1, y, 6, 8); ctx.fillRect(x, y + 1, 8, 6); ctx.fillStyle = '#ffd23f'; ctx.fillRect(x + 2, y + 2, 4, 4); vilHits.push({ r:[x - 6, y - 6, 20, 20], k:'byeT', i:T.id }); });
-    { const T = (S.byeT || []).find(T => T.id === 'reporter' && byeCan(T)), p = T && VC_OUT.has('reporter') && vilPos.get('reporter'); if (p) { const x = Math.round(p.x) - 4, y = Math.round(p.y + VOFF[p.t || 0]) - 44; ctx.fillStyle = '#3b2a20'; ctx.fillRect(x + 1, y, 6, 8); ctx.fillRect(x, y + 1, 8, 6); ctx.fillStyle = '#ffd23f'; ctx.fillRect(x + 2, y + 2, 4, 4); } }   // 記者沒有自己的房子，小黃點在他頭上
+      ctx.fillStyle = '#3f2631'; ctx.fillRect(x + 1, y, 6, 8); ctx.fillRect(x, y + 1, 8, 6); ctx.fillStyle = '#ffd23f'; ctx.fillRect(x + 2, y + 2, 4, 4); vilHits.push({ r:[x - 6, y - 6, 20, 20], k:'byeT', i:T.id }); });
+    { const T = (S.byeT || []).find(T => T.id === 'reporter' && byeCan(T)), p = T && VC_OUT.has('reporter') && vilPos.get('reporter'); if (p) { const x = Math.round(p.x) - 4, y = Math.round(p.y + VOFF[p.t || 0]) - 44; ctx.fillStyle = '#3f2631'; ctx.fillRect(x + 1, y, 6, 8); ctx.fillRect(x, y + 1, 8, 6); ctx.fillStyle = '#ffd23f'; ctx.fillRect(x + 2, y + 2, 4, 4); } }   // 記者沒有自己的房子，小黃點在他頭上
   } catch (e) { if (!scnErr++) console.error(e); } }
 
 // ---------- 整個畫面的場景：上面畫面、下面一句話，點一下換下一句 ----------

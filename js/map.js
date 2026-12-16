@@ -1541,9 +1541,13 @@ function kenCanvas(h, kind, f, expr, armed){
 // 表情泡泡：狀態 → 泡泡名稱
 const EMO_OF = { happy:'開心', blush:'害羞', love:'戀愛', angry:'生氣', sad:'難過', nervous:'緊張', tired:'累', sleepy:'想睡', sick:'生病', hurt:'好痛', ouch:'好痛', serious:'認真', down:'沮喪', surprise:'驚訝', puzzled:'疑惑', idea:'想到了', money:'想要錢', speechless:'無言', drunk:'喝醉' };
 const EMO_CV = {};
-function emoStrip(nm){ if (EMO_CV[nm]) return EMO_CV[nm]; const e = ART.emo[nm]; if (!e) return null;
-  const cv = document.createElement('canvas'); cv.width = e.w * e.n; cv.height = e.h; const g = cv.getContext('2d');
-  artGrid(e.px, e.w * e.n, e.h).forEach((row, y) => row.forEach((c, x) => { if (c) { g.fillStyle = c; g.fillRect(x, y, 1, 1); } }));
+function emoStrip(nm){ if (EMO_CV[nm]) return EMO_CV[nm]; const e0 = ART.emo[nm]; if (!e0) return null;
+  // 12/17 畫風檢查：情緒泡泡原本外框只有 1 格，每格四周各留 1 格空，外面再描一圈 #3f2631，外框變 2 格粗（跟勇者一樣）
+  const W = e0.w + 2, Hh = e0.h + 2, e = Object.assign({}, e0, { w:W, h:Hh }), G = artGrid(e0.px, e0.w * e0.n, e0.h);
+  const cv = document.createElement('canvas'); cv.width = W * e0.n; cv.height = Hh; const g = cv.getContext('2d');
+  for (let i = 0; i < e0.n; i++) { const on = (x, y) => x >= 0 && y >= 0 && x < e0.w && y < e0.h && !!G[y][i * e0.w + x];
+    for (let y = -1; y <= e0.h; y++) for (let x = -1; x <= e0.w; x++) { const c = on(x, y) ? G[y][i * e0.w + x] : (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1)) ? '#3f2631' : null;
+      if (c) { g.fillStyle = c; g.fillRect(i * W + x + 1, y + 1, 1, 1); } } }
   const tot = e.d.reduce((a, b) => a + b, 0); return EMO_CV[nm] = { cv, e, tot }; }
 function emoFrame(nm, now){ const s = emoStrip(nm); if (!s) return null; let t = ((now % s.tot) + s.tot) % s.tot, i = 0; while (i < s.e.n - 1 && t >= s.e.d[i]) { t -= s.e.d[i]; i++; } return { s, i }; }
 // 沒有特別狀態的時候，偶爾冒一個小念頭（每 8 秒有 1/5 機會，冒 2.6 秒）

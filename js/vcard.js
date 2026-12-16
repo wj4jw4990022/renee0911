@@ -106,7 +106,7 @@ function vcMap(now){ try { vcWeek(); const hw = 180 / cam.z + 30;
       vilHits.push({ r:[x - 7, 102, 14, 24], k:'stage' }); });
     const e = vcOn(); if (!e) return; const b = VSLOTS.find(b => b.k === e.at && (e.at !== 'house' || b.i === e.i)); if (!b || !b.r) return;
     const x = Math.round(b.r[0] + b.r[2] / 2) - 4, y = Math.round(b.r[1]) - 11; if (Math.abs(x - cam.x) > hw) return;
-    ctx.fillStyle = '#3b2a20'; ctx.fillRect(x + 1, y, 6, 8); ctx.fillRect(x, y + 1, 8, 6); ctx.fillStyle = '#ffd23f'; ctx.fillRect(x + 2, y + 2, 4, 4);   // 外框兩格粗
+    ctx.fillStyle = '#3f2631'; ctx.fillRect(x + 1, y, 6, 8); ctx.fillRect(x, y + 1, 8, 6); ctx.fillStyle = '#ffd23f'; ctx.fillRect(x + 2, y + 2, 4, 4);   // 外框兩格粗
     vilHits.push({ r:[x - 6, y - 6, 20, 20], k:e.at, i:e.i });
   } catch (err) { if (!scnErr++) console.error(err); } }
 

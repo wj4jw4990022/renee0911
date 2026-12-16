@@ -6,7 +6,7 @@
 'use strict';
 let LFE = null, LFE_LT = 0, LFE_END = null;
 const LFE_TTL = { confess:2, meet:2, propose:2, born:2, wed:4, feast:4, grave:0 };
-const LFE_OUT = '#3b2a20';   // 自己畫的小東西：外框一律兩格粗
+const LFE_OUT = '#3f2631';   // 自己畫的小東西：外框一律兩格粗
 const LFE_V = [0, 1, 2, 3, 4, 5].map(i => ({ seed:'lv-v' + i, name:'', sex:i % 2 ? 'f' : 'm', age:[52, 34, 24, 61, 40, 29][i], _cloth:['#7a5a3a', '#b05a5a', '#4a7a5a', '#6a5a8a', '#8a6a3a', '#3a6a8a'][i] }));
 const LFE_PRIEST = { seed:'lv-priest', name:'', sex:'f', age:48, _cloth:'#e8e0d0' };
 const lfeBusy = () => (typeof TRIP !== 'undefined' && TRIP) || (typeof VRAID !== 'undefined' && VRAID) || (typeof TS !== 'undefined' && TS) || (typeof SCN !== 'undefined' && SCN) || (typeof CH !== 'undefined' && CH) || (typeof EPC !== 'undefined' && EPC) || (typeof MEET !== 'undefined' && MEET.q && !MEET.done) || !!(typeof vlkOn === 'function' && S && vlkOn(H()));   // 村子裡別的演出、你在看別處時先不演

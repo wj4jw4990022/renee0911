@@ -232,10 +232,10 @@ function trWildDraw(now){ const T = TRIP, h = S && H(); if (!T || !h || offline 
 function trNoteOn(){ const h = S && H(); return !!h && !!h.gNote && h.act === 'gone' && !h.jailed && !(TRIP && TRIP.k === 'gone'); }
 let TRIP_NR = null;
 function trNoteDraw(now){ TRIP_NR = null; if (!trNoteOn() || VD.home == null) return; const x = Math.round(VD.home + 3), y = Math.round(V_DOOR + VOFF[VT.home || 0] - 12), b = Math.sin(now / 600) > .9 ? 1 : 0;
-  pR2(x - 2, y - 2, 9, 10, '#3b2a20'); pR2(x - 1, y - 1, 7, 8, '#f4eee0'); pR2(x, y + 1, 5, 1, '#8a7a6a'); pR2(x, y + 3, 4, 1, '#8a7a6a'); pR2(x, y + 5, 5, 1, '#8a7a6a'); pR2(x + 2, y - 2 - b, 1, 2, '#c0703a');
+  pR2(x - 2, y - 2, 9, 10, '#3f2631'); pR2(x - 1, y - 1, 7, 8, '#f4eee0'); pR2(x, y + 1, 5, 1, '#8a7a6a'); pR2(x, y + 3, 4, 1, '#8a7a6a'); pR2(x, y + 5, 5, 1, '#8a7a6a'); pR2(x + 2, y - 2 - b, 1, 2, '#c0703a');
   TRIP_NR = [x - 8, y - 8, 22, 22]; }
 { const m0 = mapClick; mapClick = function(x, y){ const r = TRIP_NR, h = S && H(); if (r && trNoteOn() && x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3]) {
-    openPop(`<div style="background:#f4eee0;color:#3b2a20;border:2px solid #3b2a20;padding:14px 16px;font-size:16px;line-height:1.7">${esc(h.gNote.t)}<div style="text-align:right;margin-top:8px">── ${esc(h.name)}</div></div>`, `紙條・貼在${esc(h.name)}${HOME_B === 'home' ? '家' : '住的地方'}門上`, '信'); return; }
+    openPop(`<div style="background:#f4eee0;color:#3f2631;border:2px solid #3f2631;padding:14px 16px;font-size:16px;line-height:1.7">${esc(h.gNote.t)}<div style="text-align:right;margin-top:8px">── ${esc(h.name)}</div></div>`, `紙條・貼在${esc(h.name)}${HOME_B === 'home' ? '家' : '住的地方'}門上`, '信'); return; }
   return m0(x, y); }; }
 { const v0 = drawVilGuests; drawVilGuests = function(now){ v0(now); try { trNoteDraw(now); trVilDraw(now); } catch (e) { if (!scnErr++) console.error(e); } }; }
 { const f0 = drawVilFront; drawVilFront = function(now){ f0(now); try { trFrontDraw(now); } catch (e) { if (!scnErr++) console.error(e); } }; }
