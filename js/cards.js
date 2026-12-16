@@ -192,3 +192,45 @@ heroPplView = function(h){ const mate = h.partner ? npc(h.partner) : null, hs = 
     const on = K.filter(k => !facLock(k)), lk = K.filter(k => facLock(k)), rows = on.map(row).join('') + (lk.length ? `<div class="cklk">🔒 還不能蓋</div>${lk.map(row).join('')}` : '');
     return h.replace('<button class="pb ns of5cl"', `<div class="ckl ckin ckfac">${rows}</div><button class="pb ns of5cl"`); }; }
 { const r2 = renderSheet; renderSheet = function(){ const r = r2.apply(this, arguments); try { document.querySelectorAll('#shB [data-ckf]').forEach(b => b.onclick = () => facPop(b.dataset.ckf)); } catch (e) {} return r; }; }
+// ---------- v22.26 委託：跟業務一樣「一層一層跳小卡」（開發者 12/16「我喜歡像業務一樣的多層卡面顯示，不用上下滑動，但委託卻不是」＋螢幕錄影） ----------
+//   原本點委託＝整頁換成出發前（要往下滑才看到出發的人、帶誰、排進排程）。改成：列表照留，點一件跳小卡 ①這件委託（要多久、在哪、剩幾月、建議戰力、你分多少、他怎麼說）
+//   → 能帶人的按「下一步：帶誰一起去」②帶誰（不帶／一人一行，傭金、休息中寫在右邊），「回上一步」在上、「排進排程」在最下面；不能帶人的第一張就排進排程。
+CK.mis = { o:null, st:0, say:{} };
+function ckMisSay(h, o, d, fd, cn){ const k = o.id + '|' + (cn ? cn.id : '') + '|' + d.i + fd.i; if (CK.mis.say[k]) return CK.mis.say[k];
+  const t = cn && d.i >= 1 ? pickS([`有${cn.name}在，我比較放心。`, `${cn.name}也一起去的話，應該沒問題`]) : fd.i === 2 ? (h.trait === 'brave' ? '九死一生？聽起來很刺激！' : h.trust > 60 ? '這趟……老實說我有點怕。但你說去，我就去。' : '你是想害死我嗎？') : fd.i === 1 ? pick(['有點難，但應該還行', '我會小心的']) : pick(['小事一樁！', '輕鬆啦']);
+  return (CK.mis.say[k] = t); }
+function ckMis(o, st){ const h = H(); if (!h || !o) return; if (!mOffer || mOffer.id !== o.id) { mComp = null; st = 0; } mOffer = o; mIn = null; CK.mis.o = o; CK.mis.st = st = st || 0;
+  const showComp = canFightComp(o), cm = showComp ? compMul(mComp) : 1, De = o.D / cm, d = danger(ratio(h, De)), fd = feelDanger(h, De), cn = mComp && npc(mComp);
+  const Z = o.z >= 0 ? ZONES[o.z] : null, mLoc = Z ? (o.cell != null && CELL_N[o.z] ? CELL_N[o.z][o.cell] : Z.n) : '村子', left = o.until ? o.until - S.day : null;
+  const mSrc = o.ag ? '事務所的案子' : o.boss || o.boss2 ? '村長的懸賞' : o.biz ? '跑業務帶回來的' : '公會板';
+  const tk = typeof tmKind === 'function' ? tmKind(o) : null, wp = typeof withPerson === 'function' && withPerson(o), tt = wp ? '做到完' : tk === 'timed' ? `限時 ${Math.max(1, o.days || 1)} 月` : tk === 'open' ? '不限時' : `約 ${Math.max(1, o.days || 1)} 月`;
+  const pct = o.ag ? Math.round((o.share || .1) * 100) : cutOf(srcOf(o)), di = o.D ? Math.min(2, d.i) : -1, pw = Math.round(power(h));
+  const etaEnd = (() => { const e = etaList(); return e.length ? e[e.length - 1] + (S.queue[S.queue.length - 1].days || 1) : dk() + 1 + (h.act === 'mission' ? h.actDays : 0); })();
+  const late = o.until && typeof dkMo === 'function' && dkMo(etaEnd) > o.until;
+  const stt = [h.sta < 25 ? '很累' : h.sta < 50 ? '有點累' : '精神好', h.bedDays > 0 ? '養傷中' : hasP(h, 'lame') ? '跛腳' : hasP(h, 'scar') ? '有舊傷' : '', `藥水 ×${potTot(h)}`].filter(Boolean).join('・');
+  const full = S.queue.length >= Q_MAX, goB = `<button class="smb" id="mGo" ${full ? 'disabled' : ''}>${full ? '排程滿了' : '排進排程'}</button>`;
+  const comps = showComp ? S.npcs.filter(canComp) : [], cools = showComp ? S.npcs.filter(n => compCdLeft(n) > 0 && canComp(Object.assign({}, n, { compCd:0 }))) : [];
+  let html;
+  if (st === 0) html = `<div class="smh"><span>${typeof qIcon === 'function' ? qIcon(o, !!o.ag) : IC('任務', 2)}</span><div><b>${esc((o.n || '').replace(/^[^：]*：/, ''))}</b><small>${esc(mSrc)}・${esc(String(typeTag(o) || "").replace(/[・\s]+$/, ""))}</small></div></div>
+    <div class="pb ofc mtb ckmt"><div><span>難不難</span><b class="${di < 0 ? '' : ['cg', '', 'cr'][di]}">${di < 0 ? '不用打' : ['簡單', '普通', '困難'][di]}</b></div>
+      <div><span>要多久</span><b class="${tk === 'timed' || wp ? 'cr' : ''}">${tt}</b></div><div><span>在哪</span><b>${esc(mLoc)}</b></div>
+      ${left != null ? `<div><span>剩幾月接</span><b class="${left <= 1 ? 'cr' : ''}">${Math.max(0, left)} 月</b></div>` : ''}
+      ${o.D ? `<div><span>建議戰力</span><b class="${d.i === 0 ? 'cg' : d.i === 1 ? 'co' : 'cr'}">${fmt(Math.round(o.D))}<small class="mu">（${esc(h.name)}現在 ${pw}${cn ? `，加上${esc(cn.name)}` : ''}）</small></b></div>` : ''}
+      <div><span>報酬</span><b>${gIC(fmt(o.ag ? o.gold : o.reward))}　${o.ag ? `${esc(h.name)}拿 ${pct}%` : `你分 ${fmt(Math.round((o.reward || 0) * pct / 100))}`}${o.ag && o.fame ? `・名聲 +${o.fame}` : ''}</b></div></div>
+    <div class="smh ckwho"><span>${pimg(h)}</span><div><b>${esc(h.name)}：「${esc(ckMisSay(h, o, d, fd, cn))}」</b><small>${stt}</small></div></div>
+    ${late ? `<div class="smno cr">大約 ${etaEnd - dk()} 週後才輪到，會趕不上期限</div>` : ''}
+    ${showComp ? `<button class="smb" data-ckm="next">下一步：帶誰一起去 ›</button>` : `<div class="f14 mu bznt">這件${esc(h.name)}一個人去</div>${goB}`}`;
+  else html = `<div class="f14 mu bzsec">帶誰一起去</div>
+    <button class="sml bzac${!mComp ? ' on' : ''}" data-cmp=""><b>不帶，${esc(h.name)}一個人去</b><span></span></button>
+    ${comps.map(n => `<button class="sml bzac ckcp${mComp === n.id ? ' on' : ''}" data-cmp="${n.id}"><i class="ckcf">${pimg(n)}</i><b>${esc(n.name)}<small>${compFights(n) ? `幫打 +${Math.round(n.pw * 100)}%` : esc(compBuffTxt(n))}</small></b><span>${compCost(n) ? `傭金<br>${fmt(compCost(n))} 金` : '不用錢'}</span></button>`).join('')}
+    ${cools.map(n => `<button class="sml bzac ckcp" disabled><i class="ckcf">${pimg(n)}</i><b>${esc(n.name)}<small>剛陪過，在休息</small></b><span>再 ${compCdLeft(n)} 月</span></button>`).join('')}
+    ${!comps.length && !cools.length ? `<div class="smno">交情到「朋友」以上的人，才願意陪著出任務</div>` : ''}
+    <div class="f14 mu bznt">${o.D ? `建議戰力 ${fmt(Math.round(o.D))}，${cn ? `${esc(h.name)}加上${esc(cn.name)}` : `${esc(h.name)}一個人`}${d.i === 0 ? '應該沒問題' : d.i === 1 ? '有點難' : '很危險'}` : ''}</div>
+    <button class="sml" data-ckm="back"><b>‹ 回上一步</b></button>${goB}`;
+  openPop(html, '出發前', IC('任務', 2), true, 1); const ok = $('popOk'); if (ok) ok.remove(); $('mBox').dataset.pt = o.ag ? 'purple' : o.boss || o.boss2 ? 'red' : 'blue';
+  const M = $('mBox');
+  M.querySelectorAll('[data-ckm]').forEach(b => b.onclick = e => { e.stopPropagation(); ckMis(o, b.dataset.ckm === 'next' ? 1 : 0); });
+  M.querySelectorAll('[data-cmp]').forEach(b => b.onclick = e => { e.stopPropagation(); mComp = b.dataset.cmp || null; ckMis(o, 1); });
+  const g = $('mGo'); if (g) g.onclick = e => { e.stopPropagation(); CK.mis.o = null; enqueue(o); };
+  M.classList.remove('ckmv'); void M.offsetWidth; M.classList.add('ckmv'); }
+{ const om = openMission; openMission = function(o, keep){ const inS = typeof sheetT !== 'undefined' && sheetT === 'quest' && SS('q'); if (inS || (keep && CK.mis.o && CK.mis.o.id === (o && o.id))) { ckMis(o, keep ? CK.mis.st : 0); return; } return om(o, keep); }; }

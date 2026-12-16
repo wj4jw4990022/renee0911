@@ -23,7 +23,7 @@ const TUT = [
   { n:3, when:() => (tutHas('d', 2) || tutHas('k', 2)) && !S.q && S.offers.some(o => !o.post) && !S.queue.some(it => it.kind !== 'rest' && it.by !== 'hero') && H().act !== 'mission',
     at:() => {
       if (sheetT === 'quest' && SS('q')) {
-        if (typeof mIn !== 'undefined' && mIn && $('mGo')) return [$('mGo'), !S.queue.length && goNow() ? '排進排程，我就出發。……要反悔趁現在。' : '排進排程，下一週一早我就出發。……要反悔趁現在。'];
+        if (((typeof mIn !== 'undefined' && mIn) || document.querySelector('#mission.on #mGo')) && $('mGo'))   /* v22.26：委託改成跳小卡，排進排程在小卡裡 */ return [$('mGo'), !S.queue.length && goNow() ? '排進排程，我就出發。……要反悔趁現在。' : '排進排程，下一週一早我就出發。……要反悔趁現在。'];
         return [document.querySelector('#shB .qk[data-o]'), '挑一件。……挑我打得贏的，拜託。'];
       }
       if (sheetT === 'menu') return [document.querySelector('[data-mb="q"]'), '按這個。……危險的部分我來，簽名的部分你來。'];

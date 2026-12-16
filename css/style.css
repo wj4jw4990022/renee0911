@@ -3000,3 +3000,11 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .ckhd { margin:0 0 6px; } #app .sb .ckhd .ckbk { min-height:44px; }
 #app .sb .ofc { margin-bottom:6px; }
 #app .sb { padding-bottom:8px; }
+/* v22.26 委託點了跳小卡（跟業務一樣）：①這件委託 ②帶誰一起去 */
+#mBox.ckmv .mbd > *, #mBox.ckmv > *:not(.mh) { animation:ckFromR .24s ease-out both; }
+#mBox .ckmt { background:#fff; border:3px solid #3f2631; border-image:none; border-radius:8px; filter:none; margin:0 0 8px; padding:4px 10px; }
+#mBox .ckmt > div { display:flex; align-items:center; gap:10px; padding:3px 0; font-size:14px; } #mBox .ckmt > div + div { border-top:1px dashed #d8c9a8; }
+#mBox .ckmt span { width:72px; flex:none; color:#8a5a3c; } #mBox .ckmt b { font-weight:normal; } #mBox .ckmt b small { font-size:12px; }
+#mBox .ckwho { background:#fffdf7; border:3px solid #3f2631; border-radius:8px; padding:6px 8px; margin:0 0 8px; } #mBox .ckwho > span { padding:2px; } #mBox .ckwho > span img { width:32px; height:32px; image-rendering:pixelated; }
+#mBox .ckwho b { font-size:14px !important; white-space:normal; }
+#mBox .sml .ckcf { flex:none; display:flex; font-style:normal; } #mBox .sml .ckcf img { width:30px; height:30px; image-rendering:pixelated; }
