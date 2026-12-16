@@ -1064,7 +1064,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
   if (sheetT === 'agent') html += SS('cls') ? classView() : agentView();   // v19.9（經-4）
   if (sheetT === 'quest' && SS('sch')) {   // v17.66：排程和挑任務合成一頁（design/ui/草圖_任務.png）
     const eta = etaList(), busyD = h.act === 'mission' ? Math.max(0, h.actDays) : (h.bedDays || 0) + (h.visit || 0) + (h.goneDays || 0), mo0 = S.day % 12;
-    const qIc = it => it.kind === 'rest' ? '休息' : it.kind === 'ag' ? '事務所' : '任務';
+    const qIc = it => it.kind === 'rest' ? '休息' : it.kind === 'gate' ? '危險' : it.kind === 'ag' ? '事務所' : '任務';
     const zIc = i => i === 0 ? '休息' : ['草原', '森林', '荒地'][i - 1] || '危險';
     const pol = S.autonomy || 'ask', PIC = { mine:'鎖', ask:'問號', free:'放手' }, PN = { mine:'由我安排', ask:'先問我', free:'放手' };
     const lateOf = i => { const it = S.queue[i]; return !!(it.until && dkMo(eta[i]) > it.until); };
@@ -1092,7 +1092,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
     if (false) {
     // 挑任務
     if (typeof tmSweep === 'function') tmSweep();   // v18.52：限時／不限時標記（限時報酬 ×1.3）
-    const F = S.takeF || 'all', all = [...S.agTasks.map(o => [o, true, 0]), ...S.offers.map(o => [o, false, 0]), ...S.queue.filter(it => it.kind !== 'rest').map(o => [o, o.kind === 'ag', 1])];
+    const F = S.takeF || 'all', all = [...S.agTasks.map(o => [o, true, 0]), ...S.offers.map(o => [o, false, 0]), ...S.queue.filter(it => it.kind !== 'rest' && it.kind !== 'gate').map(o => [o, o.kind === 'ag', 1])];
     const due = o => o.until && o.until - S.day <= 2;
     const cnt = { all:all.length, offer:all.filter(x => !x[1]).length, ag:all.filter(x => x[1]).length, due:all.filter(([o]) => due(o)).length };
     html += `<div class="qflt" id="qflt">${[['all', ''], ['offer', '任務'], ['ag', '事務所'], ['due', '時間']].map(([k, ic]) => `<button class="pb${F === k ? ' g' : ''}" data-tf="${k}">${ic ? IC(ic, 2) : '<b class="f16">全</b>'}<b>${cnt[k]}</b></button>`).join('')}</div>`;
