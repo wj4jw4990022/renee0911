@@ -52,6 +52,13 @@ const friendsN = () => S.npcs.filter(x => x.alive && x.role !== 'rival' && x.aff
 const rankOk = i => S.fame >= RANKS[i][0] && (S.agDone || 0) >= AG_GATE[i] && (i < 6 || S.bossDone);
 const examLv = i => i >= 3 && i % 3 === 0;   // 這一級要考核
 const examNeed = i => i < 3 ? 0 : i - i % 3;   // 這一級所在階段的考核等級
+// v22.46（開發者 12/16「升格考核改為開通的地區或層」選甲「開通下一區或下一層就算考過」）：不再派考核任務、不再出考核的精英怪；
+// 升級要的其他條件都到了之後，他下一次開通新的一層（藤蔓長出來）或打倒守門開了下一區，就算考過。全部都開完了就在月底直接算過
+const examDue = () => { const nx = rankOf() + 1; return nx < RANKS.length && examLv(nx) && rankOk(nx) && (S.exam || 0) < nx ? nx : 0; };
+function examByOpen(where){ const nx = examDue(); if (!nx) return; const r0 = rankOf(); S.exam = nx; S.examCd = 0; const r1 = rankOf(); addFame(30 + nx * 15);
+  if (r1 > r0) { ev('good', '晉升', `${where ? where + '，' : ''}公會認可了實力：通過升格考核！你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`); if (r1 >= UNLOCK.legend) S.legend = 1; try { $('dOffice').classList.add('on'); } catch (e) {} }
+  else ev('good', '考核通過', `${where ? where + '，' : ''}公會認可了實力：通過升格考核`);
+  logLife('通過升格考核'); if (!offline && r1 > r0) setTimeout(() => say('考核過了！事務所要升格了！'), 2500); }   // 檢查員 12/16：晚一點講，不跟開路那句疊在一起
 const rankOf = () => { let r = 0; for (let i = 1; i < RANKS.length; i++) { if (rankOk(i) && (S.exam || 0) >= examNeed(i)) r = i; else break; } return r; };   // 王都經紀公司以上：旗下勇者要打倒過魔王
 const unlockMsg = r => r >= RANKS.length - 1 ? '。這是一個經紀人能走到的最高處' : `，委託報酬變高了${rkOpen(r) ? `，還開了：${rkOpen(r)}` : ''}`;   // v21.86：跟等級小卡用同一份（office9.js 的 RK_OPEN）
 function addFame(v){ if (v > 0 && S.vault && S.vault.medal) v *= 1 + .05 * S.vault.medal.lv; if (v > 0 && typeof stT === 'function' && stT('noble', 0)) v *= 1.1;   /* v19.9：王國勳章 */ if (typeof pfAdd === 'function') pfAdd(PF_WHO || H(), v); const r0 = rankOf(); S.fame = Math.max(0, S.fame + v); const r1 = rankOf(); if (r1 > r0) { ev('good', '晉升', `你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`); if (r1 >= UNLOCK.legend) S.legend = 1; $('dOffice').classList.add('on'); } }
@@ -716,7 +723,7 @@ const QH = {
   draft2(i){ const h = H();
     if (i === 1 && hasU('draftPass') && S.draftPassY !== Math.floor(S.day / 12)) { S.draftPassY = Math.floor(S.day / 12); adj('trust', 8); S.draftNext = S.day + ri(36, 48); ev('good', '首席特權', '以王國首席經紀的身分婉拒了徵召，王國沒有追究'); say('……謝謝你保護我'); keep('draft', 1); return; }
     if (i === 1) { addFame(-80); repAdd(3, '抗命拒絕王國徵召'); adj('trust', 8); S.draftNext = S.day + ri(18, 24); ev('bad', '抗命', '你的事務所拒絕了王國的定期徵召，王國記下了這筆帳（名聲 -80，下次徵召會更快來）'); say('……謝謝你保護我'); return; }
-    S.queue.unshift({ id:Date.now(), urg:1, kind:'ag', ag:'border', n:'王國定期徵召：駐守邊境', days:3, ...(([z, c]) => ({ z, cell:c, D:Math.round(cellD(z, c) * rand(.95, 1.15)) }))(deepSafe(h)), fame:30, gold:0, share:0, until:S.day + 3, agreed:1 });
+    S.queue.unshift({ id:Date.now(), urg:1, kind:'ag', ag:'border', n:'王國定期徵召：駐守邊境', days:3, ...(([z, c]) => ({ z, cell:c, D:Math.round(cellD0(z, c)) }))(deepSafe(h)), fame:30, gold:0, share:0, until:S.day + 3, agreed:1 });
     S.qKey = S.queue.map(x => x.id).join(','); say(pickS(['……知道了，我會活著回來', '國家的命令，沒辦法']));
     if (dw(h, 'independence')) adj('mood', -8); },
   tReg(i, d){ const h = H();
@@ -738,7 +745,7 @@ const QH = {
     if (i === 1 && (hx(h, 'A') > .7 || dw(h, 'idealism')) && !heeds()) { yes = true; say(`${n.name}都開口了，我不能不幫`); }
     if (!yes) { affAdd(n.id, -6); if (i !== 1) say('……這次就先不幫了'); ev('warn', '婉拒', `${h.name}沒有答應${n.name}的請託`); return; }
     if (S.queue.length >= Q_MAX) { sys('排程滿了，只好跟對方說之後再說'); affAdd(n.id, -2); return; }
-    S.queue.push({ id:Date.now(), kind:'offer', n:`幫${n.name}${d.w}`, z:d.z, D:Math.round(zD(d.z) * rand(.8, 1.05)), days:1, reward:0, favor:n.id, until:S.day + 6, agreed:1 }); S.qKey = S.queue.map(x => x.id).join(',');
+    S.queue.push({ id:Date.now(), kind:'offer', n:`幫${n.name}${d.w}`, z:d.z, cell:0, D:Math.round(cellD0(d.z, 0)), days:1, reward:0, favor:n.id, until:S.day + 6, agreed:1 }); S.qKey = S.queue.map(x => x.id).join(',');
     say(i === 0 ? L('favorYes') : `我答應${n.name}了`); },
   npcLoan(i, d){ const h = H(), n = npc(d.id); if (!n || !n.alive) return;
     let yes = i === 0 ? true : i === 1 ? (hx(h, 'A') > .75 && !heeds()) : chance(.3 + hx(h, 'A') * .4 + (n.aff >= 60 ? .2 : 0) - dw(h, 'saving') * .4);
@@ -765,7 +772,7 @@ const QH = {
     if (i === 2) { addFame(-60); repAdd(4, '拒絕徵召，保護勇者'); adj('trust', 8); ev('bad', '抗命', '你的事務所拒絕王國徵召，王國對你們很不滿（名聲 -60）'); say('……謝謝你保護我'); keep('draft', 1); return; }
     if (i === 0) keep('draft', 0);
     if (i === 1) sys('罰金不夠，只能讓他去了');
-    S.queue.unshift({ id:Date.now(), urg:1, kind:'ag', ag:'border', n:'王國徵召：駐守邊境', days:3, ...(([z, c]) => ({ z, cell:c, D:Math.round(cellD(z, c) * rand(.95, 1.15)) }))(deepSafe(h)), fame:30, gold:0, share:0, until:S.day + 3, agreed:1 });
+    S.queue.unshift({ id:Date.now(), urg:1, kind:'ag', ag:'border', n:'王國徵召：駐守邊境', days:3, ...(([z, c]) => ({ z, cell:c, D:Math.round(cellD0(z, c)) }))(deepSafe(h)), fame:30, gold:0, share:0, until:S.day + 3, agreed:1 });
     S.qKey = S.queue.map(x => x.id).join(','); say(pickS(['……知道了，我會活著回來', '國家的命令，沒辦法']));
     if (dw(h, 'independence')) adj('mood', -8); },
   plague(i, d){ const h = H();
@@ -847,7 +854,7 @@ const QH = {
     if (c === -1) c = (h.trait === 'careful' && h.stress > 50 || dw(h, 'tranquility') && !dw(h, 'idealism')) ? 2 : 0;   // 自己的意思：通常會去救
     if (i >= 0 && c !== i) say(c === 0 ? `不行，我不能丟下${n.name}！` : '……對不起，我真的不敢去');
     if (c === 1 && S.gold < d.cost) { sys('錢不夠請傭兵'); c = h.trait === 'careful' ? 2 : 0; }
-    if (c === 0) { h.act = 'mission'; h.mission = { n:'救出' + n.name, z:d.z, D:Math.round(zD(d.z) * 1.25), days:1, reward:0, rescue:n.id, tmk:'timed', d0:dk() }; h.actDays = 1; preRoll(h); h.zone = -1; h.target = null;
+    if (c === 0) { h.act = 'mission'; h.mission = { n:'救出' + n.name, z:d.z, cell:0, D:Math.round(cellD0(d.z, 0)), days:1, reward:0, rescue:n.id, tmk:'timed', d0:dk() }; h.actDays = 1; preRoll(h); h.zone = -1; h.target = null;
       h.tx = ZONES[d.z].rect[0] + 10; h.ty = ZONES[d.z].rect[1] + 10; sys(`${h.name}衝去${ZONES[d.z].n}救${n.name}了`); adj('stress', 10); }
     else if (c === 1) { S.gold -= d.cost; if (chance(.7)) rescued(n, false); else npcDies(n, '沒能被傭兵救回來'); }
     else { if (chance(.6)) npcDies(n, `在${ZONES[d.z].n}遇害`); else { ev('warn', '脫困', `${n.name}自己逃了回來，但不太想理${h.name}`); n.aff = clamp(n.aff - 25, 0, 100); } adj('trust', -6); } },
@@ -1007,7 +1014,7 @@ function qPickCell(P, lo, hi, used){ const L = openCells().map(([z, c]) => [z, c
 const isFall = () => [8, 9, 10].includes(S.day % 12);
 const qSeasonN = n => isFall() ? String(n).replace('守衛草原的麥田', '守衛秋收的麥田') : String(n).replace('守衛秋收的麥田', '守衛草原的麥田');
 function qSeason(){ const f = o => { if (o && o.n && o.n.includes('的麥田')) o.n = qSeasonN(o.n); }; (S.offers || []).forEach(f); (S.queue || []).forEach(f); (S.bizBack || []).forEach(e => f(e.c)); (S.wantQ || []).forEach(x => f(x.o)); }
-function layerOffer(z, c, id, tier, rk){ const nmUsed = S.offers.map(x => x.n), L = Q_LAYER[z][c].map(qSeasonN), fr = L.filter(x => !nmUsed.includes(x)), nm = pick(fr.length ? fr : L), days = z === 0 ? ri(1, 2) : z === 1 ? ri(1, 3) : ri(2, 4), D = cellD(z, c) * rand(.92, 1.08);
+function layerOffer(z, c, id, tier, rk){ const nmUsed = S.offers.map(x => x.n), L = Q_LAYER[z][c].map(qSeasonN), fr = L.filter(x => !nmUsed.includes(x)), nm = pick(fr.length ? fr : L), days = z === 0 ? ri(1, 2) : z === 1 ? ri(1, 3) : ri(2, 4), D = cellD0(z, c);   /* v22.46：建議戰力照那一層算 */
   return { id, z, cell:c, n:nm, D:Math.max(1, Math.round(D)), days, reward:Math.round(layerGold(z, c) * days * 2 * rk), tier }; }
 function refreshOffers(){
   const h = H(); S.offers = (S.offers || []).filter(o => (o.biz || o.vg) && o.until > S.day); S.offerDay = S.day;   // v19.9：跑業務帶回、還沒排的留著
@@ -1028,8 +1035,8 @@ function refreshOffers(){
   for (let i = 0; i < nSafe; i++) { const [z, c] = qPickCell(P, 1.35, 9, usedC); usedC.push(z + '_' + c); S.offers.push(layerOffer(z, c, S.day * 10 + i, 'safe', rk)); }
   for (let i = 0; i < nHi; i++) { const [z, c] = qPickCell(P, .9, 1.25, usedC); usedC.push(z + '_' + c); S.offers.push(layerOffer(z, c, S.day * 10 + nSafe + i, 'hi', rk)); }
   zs.length = 0; S.offers.forEach(o => zs.push(o.z));
-  { const hc = openCells().filter(([z, c]) => c >= 2 && zs.includes(z)); if (hc.length && chance(.35)) { const [z, c] = pick(hc), k = rand(1.9, 2.4), days = ri(2, 3);   // v18.20：很困難的委託；v20.40：只出在第三層（第一個名字）和深處（第二個）
-    S.offers.push({ id:S.day * 10 + 3.5, z, cell:c, n:'困難委託：' + HARD[z][c === 2 ? 0 : 1], D:Math.round(cellD(z, c) * k), days, reward:Math.round(layerGold(z, c) * days * 2 * 2.6 * rk), hard:1 }); } }
+  { const hc = openCells().filter(([z, c]) => c >= 2 && zs.includes(z)); if (hc.length && chance(.35)) { const [z, c] = pick(hc), k = 1, days = ri(4, 6);   /* v22.46：怪跟那層一樣強，困難改成要打的多（週數加倍、每週報酬減半，總數照舊） */   // v18.20：很困難的委託；v20.40：只出在第三層（第一個名字）和深處（第二個）
+    S.offers.push({ id:S.day * 10 + 3.5, z, cell:c, n:'困難委託：' + HARD[z][c === 2 ? 0 : 1], D:Math.round(cellD0(z, c) * k), days, reward:Math.round(layerGold(z, c) * days * 2 * 1.3 * rk), hard:1 }); } }
   if (!h.bossKill && bossOpen(h) && cellOpen(2) >= 3) S.offers.push({ id:S.day * 10 + 9, z:2, cell:3, n:'討伐' + BOSS.n, D:BOSS.D, days:3, reward:BOSS.reward, boss:true });   // v21.24（節-3 甲，開發者 12/10）：期限 5→3 個月（打得過的都在 3 個月內打完）   // v20.40：荒地深處開了才掛、地點在荒地深處；v20.58（試跑：戰力 1.3 倍兩個月也打不完）：期限 2 → 5 個月（模擬：戰力 0.76 倍贏一成、0.94 倍贏六成、1.14 倍以上穩贏）
   if (S.rv) S.offers.push(rvOffer());   // v17.97：魔王復活
   if (zoneOpen(6) && cellOpen(6) >= 3 && !S.boss2Done) S.offers.push({ id:S.day * 10 + 8, z:6, cell:3, n:'討伐' + BOSS2.n, D:BOSS2.D, days:4, reward:BOSS2.reward, boss2:true });   // v20.58：期限 3 → 4 個月（模擬：3 個月連 1.06 倍都打不完；4 個月 0.81 倍輸、0.91 倍以上贏）
@@ -1277,8 +1284,9 @@ function resolveAg(){
   } else {   // 表演賽、駐守邊境、限期討伐：要打
     const r = ratio(h, o.D) * compMul(o.comp), d = danger(r), p = Math.min(.99, winP(r) + (typeof entrustP === 'function' ? entrustP(h) : 0));
     if (o.ag === 'border') { h.burn = clamp((h.burn || 0) + 25, 0, 100); adj('stress', 15); }
+    if (o.ag === 'exam' && (S.exam || 0) >= (o.exam || 0)) { if (winOf(o, p)) { compAfter(o, true, d.i); pay(); } setAct('rest'); return; }   // 檢查員 12/16：舊存檔的考核任務，開路時已經算過了 → 只拿報酬、不再通知
     if (o.ag === 'exam' && winOf(o, p)) { compAfter(o, true, d.i); pay(); { const r0 = rankOf(); S.exam = o.exam; const r1 = rankOf(); if (r1 > r0) { ev('good', '晉升', `通過考核！你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`); $('dOffice').classList.add('on'); } else ev('good', '考核通過', `通過升格考核，名聲和代表作夠了就會升格`); } gainExp(ZONES[o.z].exp * 6); adj('mood', 15); logLife(`通過升格考核「${o.n.replace('升格考核：', '')}」`); say(pickS(['考核過了！事務所要升格了！', '通過了……手還在抖'])); setAct('rest'); return; }
-    if (o.ag === 'exam') { S.examCd = S.day + 6; ev('bad', '考核失敗', `「${o.n}」沒有通過，半年後才能再考`); }
+    if (o.ag === 'exam') { S.examCd = S.day + 6; ev('bad', '考核失敗', `「${o.n}」沒有通過；之後開通新的一層或新的一區就算過`); }   // v22.46
     if (o.ag !== 'exam' && winOf(o, p)) { compAfter(o, true, d.i); pay(); gainExp(ZONES[2].exp * 4 * (o.baseDays || o.days)); adj('mood', 10 + dw(h, 'status') * 10); ev('good', '事務所任務', `「${o.n}」完成！事務所名聲 +${o.fame}`); if (d.i === 2) logLife(`完成九死一生的事務所任務「${o.n}」`); say(d.i === 2 ? L('agWinHard') : L('agWin')); }
     else { remember('used', { n:o.n }); compAfter(o, false, d.i);
       const R0 = o.res;   // v18：照真的打的結果
@@ -1932,7 +1940,7 @@ function showSummary(a){
         const z = parseFloat(getComputedStyle(bx).zoom) || 1, room = M.clientHeight - sy.offsetHeight - 18 - 8; bx.style.maxHeight = room > 120 ? Math.floor(room / z) + 'px' : '';
         const t = bx.getBoundingClientRect().top - M.getBoundingClientRect().top; sy.style.top = Math.max(8, t - sy.offsetHeight - 10) + 'px'; };
       const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(put) : null; if (ro) ro.observe(bx); put(); requestAnimationFrame(put); }
-    const done = () => { (S.wantQ || []).forEach(x => (x.ag ? S.agTasks : S.offers).push(x.o)); S.wantQ = []; h.offRest = 0; closeMission();
+    const done = () => { (S.wantQ || []).forEach(x => { if (!(x.o && x.o.exam)) (x.ag ? S.agTasks : S.offers).push(x.o); });   /* v22.46：舊的考核任務不放回去 */ S.wantQ = []; h.offRest = 0; closeMission();
       if (guOk()) { S.qq = S.qq || []; S.qq.push(gu); gu = null; if (!S.q) { const n = S.qq.shift(); n.until = S.day + 2; S.q = n; qCount(); renderReplies(); } } };   // 沒決定：回到平常的問題（只問一次）
     $('popOk').onclick = $('popX').onclick = done;
     $('mBox').querySelectorAll('[data-aw]').forEach(x => x.onclick = () => {
@@ -1977,13 +1985,9 @@ function dutyTick(){ if (typeof cellTagAll === 'function') cellTagAll();
     quotaYear(mo);   // v18.36（12/1 15:14 開發者「改」）：離線碰上年底也照算（原本跳過不結算）
     return;
   }
-  // 升格考核
-  const nx = rankOf() + 1;
-  if (nx < RANKS.length && examLv(nx) && rankOk(nx) && (S.exam || 0) < nx && S.day >= (S.examCd || 0) && !S.agTasks.some(t => t.exam) && !S.queue.some(t => t.exam) && !(h.mission && h.mission.exam) && !(h.offMis && h.offMis.o.exam)) {
-    const [z, ec] = openCells().reduce((a, b) => cellD(b[0], b[1]) > cellD(a[0], a[1]) ? b : a); {   // v21.06（開發者 12/9 甲）：考場＝已經開了的地方裡最深的那一層（原本每級指定地點，守門制下常常還沒開，考核一直不出）
-    S.agTasks.push({ id:S.day * 100 + 77, ag:'exam', exam:nx, cell:ec, n:`升格考核：討伐${CELL_N[z][ec]}的${ELITE_N[z]}`, days:2, D:Math.round(ZONES[z].D * CELL_D[3] * 1.5), z, fame:30 + nx * 15, gold:600 + nx * 300, share:.2, until:S.day + 12 });
-    if (!offline) { ev('warn', '升格考核', `公會通知：要升格「${RANKS[nx][1]}」，必須先通過考核任務（12 個月內）`); $('dQuest').classList.add('on'); } }
-  }
+  // 升格考核（v22.46 改成開通新的一層／新的一區就算過，見 examByOpen）：舊存檔留下的考核任務收掉；整張地圖都開完了，月底直接算過
+  S.agTasks = S.agTasks.filter(t => !t.exam || t === (h.mission || {})); S.queue = S.queue.filter(t => !t.exam);
+  if (zoneOpen(6) && cellOpen(6) >= 3) examByOpen('');
   quotaYear(mo);
   // 代言合約：結算與邀約
   const c = S.contract;
@@ -2014,7 +2018,7 @@ function dutyCard(h){
     out.push(`<div class="duty ${ok ? 'ok' : risk ? 'risk' : ''}"><div class="row"><b>${esc(c.who)}代言合約</b><span class="${ok ? 'dg g' : risk ? 'dg r' : 'k'}" style="font-size:12px">${ok ? '已完成' : `剩 ${l2} 個月`}</span></div><div class="row" style="font-size:12px;margin-top:4px"><span>代言／綜藝／見面會 ${c.done} / ${c.need}</span><span class="k" style="font-size:12px">違約賠 ${fmt(c.pen)}</span></div><div class="xbar" style="margin-top:4px"><i style="width:${clamp(c.done / c.need * 100, 3, 100)}%;background:${ok ? 'var(--green)' : risk ? 'var(--red)' : 'var(--gold)'}"></i></div></div>`); }
   const ex = S.agTasks.find(t => t.exam) || S.queue.find(t => t.exam);
   if (ex) out.push(`<div class="duty"><div class="row"><b>升格考核</b><span class="k" style="font-size:12px">${dueTxt(ex.until)}</span></div><div style="font-size:12px;margin-top:4px">${esc(ex.n.replace('升格考核：', ''))}${S.queue.includes(ex) ? ' · <span class="dg g">已排進排程</span>' : ' · <button class="lnk" data-go="take">去接任務 ›</button>'}</div></div>`);
-  else if (S.examCd > S.day) out.push(`<div class="duty"><div class="row"><b>升格考核</b><span class="k" style="font-size:12px">${S.examCd - S.day} 個月後可以再考</span></div></div>`);
+  else if (typeof examDue === 'function' && examDue()) out.push(`<div class="duty"><div class="row"><b>升格考核</b><span class="k" style="font-size:12px">條件都到了</span></div><div style="font-size:12px;margin-top:4px">下次開通新的一層或新的一區就算考過</div></div>`);   // v22.46
   const mc = tmCard(h); if (mc) out.unshift(mc);   // v18.52：正在做（限時／不限時、叫回來）
   return out.length ? `<div class="sec" style="margin-top:2px">必做的事</div>${out.join('')}` : '';
 }

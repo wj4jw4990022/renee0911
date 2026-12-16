@@ -91,8 +91,8 @@ const rkOpen = i => [...(S.featNew ? FEAT.filter(x => (x.rk || x.r) === i && !(S
 function rkNeed(i){ const n = S.agDone || 0, need = AG_GATE[i], L = [[S.fame >= RANKS[i][0], '名聲', `${fmt(Math.floor(S.fame))}／${fmt(RANKS[i][0])}`, '']];
   if (need) L.push([n >= need, '做完事務所任務', `${fmt(Math.min(n, need))}／${need} 件`, n < need && featOn('biz') ? '代言、夜班這類，去「業務」談' : '']);
   if (i >= 6) L.push([!!S.bossDone, '打倒魔王', S.bossDone ? '做到了' : '還沒', '']);
-  if (examLv(i)) { const h = H(), ok = (S.exam || 0) >= i, has = S.agTasks.some(t => t.exam), q = S.queue.some(t => t.exam) || !!(h.mission && h.mission.exam) || !!(h.offMis && h.offMis.o.exam), cd = (S.examCd || 0) - S.day;
-    L.push([ok, '通過升格考核', ok ? '通過了' : q ? '準備考' : has ? '可以考了' : '還沒', ok || q ? '' : has ? '在「委託」裡，記得接' : !rankOk(i) ? '上面幾樣夠了，公會會送來' : cd > 0 ? `再過 ${cd} 個月才能再考` : '公會下個月會送來']); }
+  if (examLv(i)) { const h = H(), ok = (S.exam || 0) >= i, q = !!(h.mission && h.mission.exam) || !!(h.offMis && h.offMis.o.exam);   // v22.46：考核改成開通新的一層／一區就算過
+    L.push([ok, '通過升格考核', ok ? '通過了' : q ? '考核中' : rankOk(i) ? '等開路' : '還沒', ok || q ? '' : rankOk(i) ? '下次開通新的一層或新的一區就算過' : '上面幾樣夠了之後，下次開通新的一層或新的一區就算過']); }
   return L; }
 // v21.02（一頁放完甲）：口碑收成一塊、拿掉三家名聲（同業排名分頁已有）、名聲夠了但沒考過時說清楚
 function fameView(){ const r = rankOf(), nx = RANKS[r + 1], f = Math.floor(S.fame), rp = clamp(S.rep, 0, 100), seg = rp >= 75 ? 0 : rp >= 55 ? 1 : rp >= 35 ? 2 : rp >= 15 ? 3 : 4;

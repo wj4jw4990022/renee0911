@@ -927,6 +927,7 @@ function drawThings(now, view){
       else if (p > .3 && p < .55) { kind = 'hurt'; f = p < .42 ? 1 : 0; dx = d * 2; }
       else if (fx.hurt && p > .65 && p < .9) { kind = 'attack'; f = Math.min(2, Math.floor((p - .65) / .08)); } }
     else if (X.win && X.r >= 3) a = 0;
+    if (e.rush && X.r < 0) { f = Math.floor(now / 110) % 4; if (now - X.t0 < 1600) emoAt('驚訝', e.x, e.y + 4 - monH(zoneMon(e.z)) - 2, now - X.t0); }   // v22.46：衝過來時腳步快一點、頭上先冒驚訝
     if (a > 0) { ctx.globalAlpha = a; ctx.fillStyle = `rgba(242,193,78,${.3 * a})`; ctx.beginPath(); ctx.ellipse(e.x + dx, e.y + 4, monHalf(zoneMon(e.z)) + 4, 5, 0, 0, 7); ctx.fill(); if (e.mimic) mimicDraw(e, dx, kind, now); else if (e.gate) { ctx.save(); ctx.translate(e.x + dx, e.y + 4); ctx.scale(GATE_K, GATE_K); ctx.translate(-(e.x + dx), -(e.y + 4)); drawMonster(ctx, lvType(e.z, 3), e.x + dx, e.y + 4, kind, f, true, left); ctx.restore(); } else drawMonster(ctx, lvType(e.z, 3), e.x + dx, e.y + 4, kind, f, true, left); ctx.globalAlpha = 1; } }
   if (mt.lost && ZONES[mt.lost.z].map === view) { const l = mt.lost, P = PXP['#b07a4a|lost'] || (PXP['#b07a4a|lost'] = { seed:'px#b07a4a|lost', name:'', sex:'m', age:30, _cloth:'#b07a4a' });   // v18.57：迷路的旅人改成褐色斗篷的 Kenney 小人＋疑惑泡泡（原本藍色方塊）
     const ph = (now / 1000) % 8, k = ph < 3 ? ph / 3 : ph < 4 ? 1 : ph < 7 ? 1 - (ph - 4) / 3 : 0, mv = ph < 3 || (ph >= 4 && ph < 7);   // 左右慢慢走來走去（各 3 秒、停 1 秒）
@@ -1116,13 +1117,10 @@ function openNpcPop(id){
 function mapTick(){
   S.mt = S.mt || { chests:[], elite:null, lost:null, caravan:null };
   const mt = S.mt, tz = topZ(), bz = bestSafeZone(), near = () => ri(Math.max(0, bz - 1), Math.min(tz, bz + 1)), rp = z => { const R = ZONES[z].rect; return { x:rand(R[0] + 18, R[2] - 18), y:rand(R[1] + 18, R[3] - 18) }; };
-  if (mt.elite && offline) mt.elite.until = Math.max(mt.elite.until, S.day + 1);   /* v21.32（清單 121）：你不在的時候精英不走 */
-  if (mt.elite && S.day > mt.elite.until) mt.elite = null;
   if (mt.lost && S.day > mt.lost.until) { if (!offline) news('warn', `在${ZONES[mt.lost.z].n}迷路的旅人一直沒被找到`); mt.lost = null; }
   if (mt.caravan && S.day > mt.caravan.until) mt.caravan = null;
   mt.chests = mt.chests.filter(c => c.z <= tz);
   if (mt.chests.length < 3 && chance(.1)) { const z = near(), R = ZONES[z].rect; mt.chests.push({ z, cell:ri(0, cellOpen(z)), t:rollChestT(z), mimic:chance(.15) ? 1 : 0, x:rand(R[0] + 30, R[2] - 30), y:monGY(z) }); }   // v20.41：寶箱放在路面上、記住在哪一層和哪種箱；一成五是寶箱怪
-  if (!mt.elite && chance(.04) && !(typeof gateOn === 'function' && gateOn(Math.min(tz, bz + 1)) && gateOn(Math.min(tz, bz)))) { let z = Math.min(tz, bz + (chance(.5) ? 1 : 0)); if (typeof gateOn === 'function' && gateOn(z)) z = [bz, Math.min(tz, bz + 1)].find(x => !gateOn(x));   /* v21.26：守門還在的那一區不出遊蕩精英，兩種不混在一起 */ mt.elite = { z, until:S.day + ri(4, 8), ...rp(z) }; if (!offline) ev('warn', '精英怪', `${ZONES[z].n}出現了${ELITE_N[z]}，打贏有大獎，但很危險`); }
   if (!mt.lost && chance(.035)) { const z = near(); mt.lost = { z, until:S.day + ri(3, 6), ...rp(z) }; if (!offline) ev('warn', '迷路', `聽說有旅人在${ZONES[z].n}迷路了`); }
   if (!mt.caravan && chance(.04)) { const tk = Object.keys(TREASURES).filter(k => TREASURES[k].z <= tz && !H().charms.includes(k));
     mt.caravan = { until:S.day + ri(2, 4), t:tk.length ? pick(tk) : null }; if (!offline) ev('good', '商隊', '一支遠方來的商隊在草原紮營，點地圖上的商隊可以逛逛'); }
@@ -1132,6 +1130,12 @@ function mapTick(){
   if (S.weather === 'storm' && !offline) ev('warn', '颱風', '颱風要來了，下個月出門很危險');
   // 新區域開放
   if (tz > (S.zOpen ?? 0)) { S.zOpen = tz; if (!offline) { ev('good', '新區域', `「${ZONES[tz].n}」開放了！遠方地圖可以去冒險了`); say(pickS([`聽說${ZONES[tz].n}那邊很危險……但報酬也很高`, `老闆！公會說我們可以去${ZONES[tz].n}了！`])); } }
+}
+// v22.46（開發者 12/16「每週抽 每週20%出現」）：遊蕩精英改成每週抽一次、兩成出現（原本每月底 4%）；待 4～8 週（原本 4～8 個月，一次只有一隻，待太久每週抽也抽不到）
+const eUntil = e => e.untilW ?? ((e.until ?? S.day) * WK + WK - 1);   // 舊存檔的精英記的是月，換成週
+function eliteTick(){ const mt = S.mt = S.mt || { chests:[], elite:null, lost:null, caravan:null }, tz = topZ(), bz = bestSafeZone(), rp = z => { const R = ZONES[z].rect; return { x:rand(R[0] + 18, R[2] - 18), y:rand(R[1] + 18, R[3] - 18) }; };
+  if (mt.elite) { mt.elite.untilW = eUntil(mt.elite); if (offline) mt.elite.untilW = Math.max(mt.elite.untilW, dk() + 1);   /* v21.32（清單 121）：你不在的時候精英不走 */ if (dk() > mt.elite.untilW) mt.elite = null; }
+  if (!mt.elite && chance(.2) && !(typeof gateOn === 'function' && gateOn(Math.min(tz, bz + 1)) && gateOn(Math.min(tz, bz)))) { let z = Math.min(tz, bz + (chance(.5) ? 1 : 0)); if (typeof gateOn === 'function' && gateOn(z)) z = [bz, Math.min(tz, bz + 1)].find(x => !gateOn(x));   /* v21.26：守門還在的那一區不出遊蕩精英，兩種不混在一起 */ mt.elite = { z, untilW:dk() + ri(4, 8), ...rp(z) }; if (!offline) ev('warn', '精英怪', `${ZONES[z].n}出現了${ELITE_N[z]}，打贏有大獎，但很危險`); }
 }
 // 打怪時碰到地圖上的東西
 function huntThings(h){
@@ -1144,15 +1148,17 @@ function huntThings(h){
     if (!offline && chance(.5)) say(pickS(['有寶箱！', '今天運氣不錯', '寶箱！我最喜歡開寶箱了'])); }
   if (offline && mt.lost && mt.lost.z === z && chance(.3)) { mt.lost = null;   /* v22.05：有畫面時改成看到就走過去、帶他走到大門（follow.js lostStep），離線照舊 */ const g = ri(100, 300) + z * 60; h.wallet += g; addFame(5); adj('mood', 6);
     ev('good', '救人', `${h.name}在${Z.n}找到迷路的旅人，對方塞了 ${g} 金當謝禮`); if (!offline) say(pickS(['找到迷路的人了，還好沒事', '他說他已經在裡面繞三天了'])); }
-  if (!offline && mt.elite && mt.elite.z === z && (h.cell || 0) === 3 && chance(.25)) {   /* v21.32（清單 121）：離線不碰精英，留給你 */ const e0 = mt.elite; mt.elite = null;   // v19.4：精英怪只在最深處
-    const EF = eliteFight(h, z), win = EF.cleared;   // v18：真的打（普通怪 4 倍血、1.5 倍攻擊）
-    const res = () => { if (win && !S.big6 && typeof bigQueue === 'function') { S.big6 = 1; bigQueue(6, { force:1 }); } if (win && typeof dropGear === 'function' && chance(.25)) dropGear(h, z, 0); if (win) { const g = Math.round(Z.gold * 30), mine = earn(g, 'hunt'); h.kills = (h.kills || 0) + 1; if (typeof huntMark === 'function') huntMark(h);   /* v21.28（清單 78）：流浪精英也算進當天卡片的隻數 */ gainExp(Z.exp * 12 * EXP_X); addFame(8); remember('elite', { n:ELITE_N[z] }); if (typeof dexAdd === 'function') dexAdd(ZONES.indexOf(Z), 'e'); ev('good', '精英怪', `${h.name}在${Z.n}打倒了${ELITE_N[z]}！拿到 ${fmt(earnG(g))} 金（事務所分到 ${fmt(mine)}）`); logLife(`打倒${Z.n}的${ELITE_N[z]}`); if (!offline) say(pickS(['精英怪被我打倒了！', '剛剛那隻好大……但我贏了'])); giveChest(h, Math.min(2, rollChestT(z) + 1), z, `從${ELITE_N[z]}身上`); gainKey(1); matElite(h, z); }
-    else if (EF.light || EF.heavy || EF.nd) injure(EF.heavy || EF.nd ? 'heavy' : 'light', `在${Z.n}被${ELITE_N[z]}打傷`); else { h.hp = Math.max(.05, EF.hp); ev('warn', '精英怪', `${h.name}打不過${Z.n}的${ELITE_N[z]}，先撤了`); }
-    if (win) h.hp = Math.max(.05, EF.hp); };
-    if (!offline) { eliteDuel(h, e0, win, res); return true; }   // v17.45：當場演完再出結果
-    res(); if (!win) return true; }
+  if (!offline && mt.elite && mt.elite.z === z && (h.cell || 0) === 3 && chance(.25)) return eliteMeet(h, z);   /* v21.32（清單 121）：離線不碰精英，留給你；v19.4：精英怪只在最深處 */
   return false;
 }
+// v22.46（開發者 12/16「委託中也可以碰到，怪物一直都在野外遊蕩」）：遇到遊蕩精英抽出來，打獵和任務共用；msn＝任務中（精英怪看到他、自己衝過來，打輸不受傷）
+function eliteMeet(h, z, msn){ const mt = S.mt, Z = ZONES[z], e0 = mt.elite; mt.elite = null;
+    const EF = eliteFight(h, z), win = EF.cleared;   // v18：真的打（普通怪 4 倍血、1.5 倍攻擊）
+    const res = () => { if (win && !S.big6 && typeof bigQueue === 'function') { S.big6 = 1; bigQueue(6, { force:1 }); } if (win && typeof dropGear === 'function' && chance(.25)) dropGear(h, z, 0); if (win) { const g = Math.round(Z.gold * 30), mine = earn(g, 'hunt'); h.kills = (h.kills || 0) + 1; if (!msn && typeof huntMark === 'function') huntMark(h);   /* v21.28（清單 78）：流浪精英也算進當天卡片的隻數 */ gainExp(Z.exp * 12 * EXP_X); addFame(8); remember('elite', { n:ELITE_N[z] }); if (typeof dexAdd === 'function') dexAdd(ZONES.indexOf(Z), 'e'); ev('good', '精英怪', `${h.name}在${Z.n}打倒了${ELITE_N[z]}！拿到 ${fmt(earnG(g))} 金（事務所分到 ${fmt(mine)}）`); logLife(`打倒${Z.n}的${ELITE_N[z]}`); if (!offline) say(pickS(['精英怪被我打倒了！', '剛剛那隻好大……但我贏了'])); giveChest(h, Math.min(2, rollChestT(z) + 1), z, `從${ELITE_N[z]}身上`); gainKey(1); matElite(h, z); }
+    else if ((EF.light || EF.heavy || EF.nd) && !msn) injure(EF.heavy || EF.nd ? 'heavy' : 'light', `在${Z.n}被${ELITE_N[z]}打傷`); else { h.hp = Math.max(.05, EF.hp); ev('warn', '精英怪', `${h.name}打不過${Z.n}的${ELITE_N[z]}，${msn ? '只好先閃開，回去做任務' : '先撤了'}`); }   /* v22.46：任務中打輸只掉血不受傷（跟寶箱怪一樣） */
+    if (win) h.hp = Math.max(.05, EF.hp); if (msn) h.hp = Math.max(h.hp, (typeof rtLine === 'function' ? rtLine(h, { mine:1 }) : .25) + .08); };   // 檢查員 12/16：任務中跟精英打完，血留在撤退線上面（不然下一回合就撤退、算受傷）
+    if (!offline) { eliteDuel(h, e0, win, res); if (msn) ELX.e.rush = 1; return true; }   // v17.45：當場演完再出結果；v22.46：任務中是精英怪自己衝過來
+    res(); return !win; }
 // v20.41（開發者「野外有寶箱，經過不能撿就不要出現；勇者會跑過去開心地撿起來，也可能開到寶箱怪（當前區域怪物強度 ×2），打死寶箱怪開到那區的裝備；地圖上的寶箱要那區專屬顏色」）
 const CHEST_IM = {}; function chestImg(t, z){ const k = t + '_' + z; let im = CHEST_IM[k]; if (!im) { im = CHEST_IM[k] = new Image(); try { im.src = chestURL(t, z); } catch (e) {} } return im.complete && im.naturalWidth ? im : null; }
 const CHEST_POP = new Map();   // v21.05：剛掉出來的寶箱彈一下（不存檔）
@@ -1176,6 +1182,9 @@ function elxTick(now, dt){
   if ((h.act !== 'hunt' && !(h.act === 'mission' && h.mission && h.mission.lv)) || offline) { end(); return; }   // 中途被叫走：直接出結果；v22.05：任務中撿到寶箱怪也當場打
   if (S.paused) { const k = dt * 1000; X.t0 += k; X.rt += k; if (X.down) X.down += k; return; }   // 暫停時演出也停
   const e = X.e, gap = monHalf(zoneMon(e.z)) + 13;
+  if (X.r < 0 && e.rush) { const tx = h.x + (h.x <= e.x ? gap : -gap), st = 110 * dt;   // v22.46：任務中遇到遊蕩精英：牠看到他、自己衝過來（他站著等），到了才開打
+    e.y = h.y - 4; if (Math.abs(e.x - tx) > st && now - X.t0 < 9000) { e.x += Math.sign(tx - e.x) * st; return; } e.x = tx;
+    X.r = 0; X.rt = now; HFX = { t:now, tg:e, kill:0, hurt:0, hp0:h.hp }; return; }
   if (X.r < 0) { if ((Math.abs(Math.abs(h.x - e.x) - gap) < 6 && Math.abs(h.y - (e.y + 4)) < 6) || now - X.t0 > 3000) { X.r = 0; X.rt = now; HFX = { t:now, tg:e, kill:0, hurt:0, hp0:h.hp }; } return; }
   if (X.down) { if (now - X.down > 1500) end(); return; }
   if (X.r >= 3) { if (X.win ? now - X.rt > 1800 : now - X.rt > 1000) { if (X.win) end(); else X.down = now; } return; }
@@ -3362,12 +3371,14 @@ function stagePlace(s, h, o, now, gm, run){ const L = o.lv; stageLay(s, h, o); i
   if (first) mobFade(amb.filter(e => !e.u || e.real || !s.mobs.some(m => m.x === e.x && m.type === e.t && !m.born)), now);   // 換掉的、沒接到的原地淡出
   s.built = 1; }
 // 守衛：站在路上的怪，一波 2～3 隻（離他守的地方最近的那幾隻）走過來啃農田，打完喘口氣再來下一波
-function stageWave(s, h, o, now, gm, run){ const L = o.lv; if (!run || L.done) return; const live = s.mobs.filter(m => !m.kt && !m.fl && m.fi != null);
+function stageWave(s, h, o, now, gm, run){ const L = o.lv; if (ELX) run = false; if (!run || L.done) return;   /* 檢查員 12/16：跟精英、寶箱怪打的時候不放怪 */ const live = s.mobs.filter(m => !m.kt && !m.fl && m.fi != null);
   const post = s.sx + (s.farm ? -34 : L.crop != null ? 24 : 0);   // 他守的位置（跟 stageGoal 同一點）
   if (!s.wN && (Math.abs(h.x - post) > 40 || Math.abs(h.y - (s.sy + 4)) > 14)) return;   // v21.87：他走到位置了，第一批才來（不然人還沒到，田先被啃）
-  if (live.some(m => m.go)) { s.wEnd = 0; return; } if (!s.wEnd) s.wEnd = now; if (now - s.wEnd < (s.wN ? 3500 : 300) / gm) return;
-  const idle = live.filter(m => !(m.born && now - m.born < 900)).sort((a, b) => Math.abs(a.x - post) - Math.abs(b.x - post)); if (!idle.length) return;
-  idle.slice(0, 2 + (s.wN || 0) % 2).forEach(m => { m.go = 1; }); s.wN = (s.wN || 0) + 1; s.wEnd = 0; }
+  // v22.46（開發者 12/16「守護農田是因為怪物被農田吸引而靠近，不是特地生成怪物一波一波來」，看草圖「守田可以」）：不再一批一批放，
+  // 那一層原本在遊蕩的怪，每隔 2.5～6 秒有一隻被農田吸引、頭上冒愛心走過來（七成是離田最近那隻）
+  if (now < (s.nextLure || 0)) return;
+  const idle = live.filter(m => !m.go && !(m.born && now - m.born < 900)).sort((a, b) => Math.abs(a.x - post) - Math.abs(b.x - post)); if (!idle.length) return;
+  const m = idle[chance(.7) ? 0 : Math.min(1, idle.length - 1)]; m.go = 1; m.lureT = now; s.wN = (s.wN || 0) + 1; s.nextLure = now + rand(2500, 6000) / gm; }
 // 他打哪一隻：最近的那隻（護送＝篷車前面最近的、守衛＝走過來的）；還沒開打才換，換的時候兩隻的資料對調（怪的樣子跟著自己的資料）
 const lvSwap0 = (L, i, j) => { const q = L.q; [q[i], q[j]] = [q[j], q[i]]; ['mx', 'mt'].forEach(k => { const a = L[k]; if (a) [a[i], a[j]] = [a[j], a[i]]; }); };
 function lvSwap(L, s, j){ const i = L.fi; if (i === j || !L.q[j]) return; lvSwap0(L, i, j); s.mobs.forEach(m => { if (m.fi === i) m.fi = j; else if (m.fi === j) m.fi = i; }); L.mhp = L.q[i].hp - (L.q[i].pre || 0); L.first = 1; }   // v22.39：換成另一隻＝新的一隻（遠程重新拉開、先射）
@@ -3384,7 +3395,7 @@ function stageAim(s, h, o, now){ const L = o.lv; if (!L || L.done || !L.first ||
   const ref = s.t === 'escort' && s.cart ? s.cart[0] + 22 : h.x, d = m => Math.abs(m.x - ref) + (Math.abs(h.y - (m.y + 4)) > 14 ? 999 : 0), best = pool.reduce((a, m) => d(m) < d(a) ? m : a), cur = pool.find(m => m.fi === L.fi);
   if (cur && d(cur) <= d(best) + 12) return; lvSwap(L, s, best.fi); }
 // 怪怎麼動：正在打的那隻走到他面前、下一隻排後面；靠近被保護的人就去打；守衛一直往農田走；其他站在原地
-function stageMove(s, h, o, now, sdt, run){ const L = o.lv, hx = h.x, gap = scnGap(s), mv = run ? sdt : 0, sameL = Math.abs(h.y - (s.sy + 4)) < 14;
+function stageMove(s, h, o, now, sdt, run){ if (ELX) run = false;   /* 檢查員 12/16：跟精英、寶箱怪打的時候，任務的怪停著看（不啃田、不打被保護的人） */ const L = o.lv, hx = h.x, gap = scnGap(s), mv = run ? sdt : 0, sameL = Math.abs(h.y - (s.sy + 4)) < 14;
   const ex = s.t === 'escort' && s.cart ? s.cart[0] + 22 : s.t === 'rescue' && L.ph && s.vic && !L.done ? s.vic[0] : null, T = s.t === 'guard' ? s.sx + (L.crop != null ? 6 : 0) : null; let bite = 0;
   s.mobs.forEach(m => { if (m.kt || m.fl || m.fi == null) return; const cur = m.fi === L.fi, dh = Math.abs(m.x - hx), sd = m.x >= hx ? 1 : -1; let w = m.home, sp = m.born && now - m.born < 2500 ? 14 : 10; m.bite = 0;
     if (s.t === 'rescue' && !L.ph) w = m.home;
@@ -3608,6 +3619,7 @@ function drawScene(now, view){
       if (m.bite && !m.kt && kind === 'idle') { kind = 'attack'; f = Math.floor(now / 160) % 3; }   // v21.05：在啃農田／打被保護的人
       if (a <= 0) return;
       ctx.globalAlpha = a; drawMonster(ctx, m.type || s.mob, m.x + dx, m.y + 4, kind, f, !!(s.elite && m.boss), left, m.ph, sq); ctx.globalAlpha = 1; });
+    if (s.t === 'guard' && (s.prop === 'field' || s.farm)) s.mobs.forEach(m => { if (m.lureT && !m.kt && now - m.lureT < 1600) emoAt('戀愛', m.x, m.y + 4 - monH(m.type || s.mob) - 2, now - m.lureT); });   // v22.46：被農田吸引的那隻頭上冒愛心
     if (s.t === 'boss' && s.mobs[0] && !s.mobs[0].kt) { const m = s.mobs[0], w = 28, by = m.y + 4 - monH(s.mob) - 5; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(m.x - w / 2, by, w, 3); ctx.fillStyle = '#ff7b7b'; ctx.fillRect(m.x - w / 2, by, w * clamp(s.bossHp, 0, 1), 3);   // v17.45：血條在頭上，寬 28
       if (fx && fx.charge && fx.tg === m && now - fx.t < 1300) { ctx.font = fz(10) + 'px Cubic11, sans-serif'; ctx.fillStyle = 'rgba(16,20,30,.8)'; ctx.fillText('!', m.x - 1, by - 2); ctx.fillStyle = '#ff5a5a'; ctx.fillText('!', m.x - 2, by - 3); } }   // 蓄力時頭上的「！」
     if (s.bossKt && s.mobs[0] && s.mobs[0].kt) { const p = (now - s.bossKt) / 1000, m = s.mobs[0]; if (p > 1.6 && p < 2.7) { ctx.globalAlpha = Math.min(1, (2.7 - p) / .3); nameTag(ctx, '打倒了！', m.x, m.y - 14 - Math.min(4, (p - 1.6) * 10), 'hero'); ctx.globalAlpha = 1; } }

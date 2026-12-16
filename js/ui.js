@@ -113,7 +113,7 @@ function renderAlerts(){
   else if (S.queue.length) a.push(['g', `排了 ${S.queue.length} 件（最多 ${Q_MAX} 件）：下一個「${S.queue[0].n}」`, 'quest', 'queue']);
   if (false && 11 - S.day % 12 + 1 <= 3) a.push(['r', `年度配額 ${yr().mis}/${quotaNeed()}，剩 ${11 - S.day % 12 + 1} 個月`, 'quest', 'queue']);
   if (S.contract && S.contract.done < S.contract.need && S.contract.until - S.day <= 3) a.push(['r', `代言合約 ${S.contract.done}/${S.contract.need}，剩 ${S.contract.until - S.day} 個月`, 'quest', 'queue']);
-  if (S.agTasks.some(t => t.exam)) a.push(['', '升格考核可以接了', 'quest', 'ag']);
+
   (S.bizBack || []).forEach(e => a.push(['r', `跑業務帶回的案子：${e.c.n.replace(/^[^：]*：/, '')}（剩 ${Math.max(0, e.until - S.day)} 個月決定）`, 'quest', 'biz']));   // v19.9
   if ((S.po || []).some(c => c.until - S.day <= 1)) a.push(['r', '商會採購單快到期', 'quest', 'biz']);
   if (S.mt && S.mt.caravan) a.push(['g', '商隊來了', 'hero', 'caravan']);   /* v21.09：跳到 商店 › 商隊 */
@@ -362,7 +362,7 @@ function qCard(h, o, ag){
 function rankReqL(i){
   const it = [['名聲', S.fame >= RANKS[i][0], `${fmt(Math.round(S.fame))}/${fmt(RANKS[i][0])}`, '名聲'], ['代表作', (S.agDone || 0) >= AG_GATE[i], `${S.agDone || 0}/${AG_GATE[i]}`, '代表作（完成的事務所任務）']];
   if (i >= 6) it.push(['危險', !!S.bossDone, '魔王', '打倒骸骨魔王']);
-  if (examLv(i)) it.push(['任務', (S.exam || 0) >= i, (S.exam || 0) >= i ? '通過' : rankOk(i) ? '可考' : '未考', '升格考核']);
+  if (examLv(i)) it.push(['任務', (S.exam || 0) >= i, (S.exam || 0) >= i ? '通過' : rankOk(i) ? '等開路' : '未考', '升格考核']);
   return it;
 }
 let AGF = null;
@@ -746,7 +746,7 @@ const EVT = { hid:['隱藏事件', '#2a2440'], vCrime:['罪行', '#3a1e24'], vWa
 const HINT = {
   draft2:(d, h) => [['他要去邊境，可能受傷', '名聲大跌，他會很感激'], ['駐守 3 個月，危險度看他的實力', '名聲 -80、信任 +8，下次徵召會提早來']],
   draft:(d, h) => [['他要去邊境，可能受傷', '花錢，他會感激', '名聲大跌，他會很感激'], ['駐守 3 個月，危險度看他的實力', `事務所付 ${fmt(d.fine || 0)}、信任 +5`, '名聲 -60、口碑 +4、信任 +8']],
-  kidnap:(d, h) => { const dg = d.z != null ? danger(ratio(h, zD(d.z) * 1.25)).n : '有風險'; return [['他可能受傷，也可能救不回來', '花錢，大概救得回來', '朋友可能遇害，他會失望'], [`他親自去，對他來說「${dg}」`, '七成救得回來', '六成會遇害、信任 -6']]; },
+  kidnap:(d, h) => { const dg = d.z != null ? danger(ratio(h, cellD0(d.z, 0))).n : '有風險'; return [['他可能受傷，也可能救不回來', '花錢，大概救得回來', '朋友可能遇害，他會失望'], [`他親自去，對他來說「${dg}」`, '七成救得回來', '六成會遇害、信任 -6']]; },
   love:(d, h) => { const n = npc(d.id), p = n ? Math.round(clamp(n.aff / 100 + .1, 0, 1) * 100) : 50; return [['成不成看對方的心意', '他會失落、有點不滿', '交給他自己'], [`對方答應的機率約 ${p}%`, '心情 -12、信任 -4（他也可能不聽）', `他會自己去告白，機率約 ${p}%`]]; },
   propose:(d, h) => [['事務所出錢，他會很感激', '他會失落', '用他自己的錢，他會覺得你不夠意思'], ['婚禮辦成、信任 +10', '心情 -10、信任 -5', `他要出 300（他現在有 ${fmt(h.wallet)}）、信任 -2`]],
   retire:(d, h) => [['他會退休，這一代結束', '只能留一次，看他信不信任你'], ['走之前先一起做最後一件事', `留得住的機率約 ${Math.round(clamp(h.trust / 100 + .1, .15, .9) * 100)}%，多做半年到一年`]],
@@ -960,7 +960,7 @@ function infamyView(){
 function rankReq(i){
   const it = [['名聲', S.fame >= RANKS[i][0], `${fmt(S.fame)}/${fmt(RANKS[i][0])}`], ['代表作', (S.agDone || 0) >= AG_GATE[i], `${S.agDone || 0}/${AG_GATE[i]}`]];
   if (i >= 6) it.push(['魔王', !!S.bossDone, '骸骨魔王']);
-  if (examLv(i)) it.push(['考核', (S.exam || 0) >= i, (S.exam || 0) >= i ? '通過' : rankOk(i) ? '可以考了' : '未考']);
+  if (examLv(i)) it.push(['考核', (S.exam || 0) >= i, (S.exam || 0) >= i ? '通過' : rankOk(i) ? '開路就過' : '未考']);
   return it.map(([n, ok, d]) => `<span class="${ok ? 'ok' : ''}">${ok ? '✓' : '✗'} ${n} ${d}</span>`).join('');
 }
 function timeDots(){
@@ -1213,7 +1213,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 v22.45</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 v22.46</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕

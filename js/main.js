@@ -23,6 +23,7 @@ function fixHero(h){
 }
 function migrate(o){
   if (o.hero) { delete o.hero.bubble; delete o.hero.bq; }   // v17.27：舊存檔裡卡住的泡泡清掉
+  { const cur = o.hero && o.hero.mission; if (o.agTasks) o.agTasks = o.agTasks.filter(t => !t.exam || (cur && cur.id === t.id)); if (o.queue) o.queue = o.queue.filter(t => !t.exam); }   // v22.46：升格考核改成開通新的一層／一區就算過，舊的考核任務收掉（正在打的那件打完照算）
   { const fix = x => { if (!x) return; if (x.cls === 'monk') x.cls = 'warrior'; if (x.cls === 'priest') x.cls = 'mage'; };   // v17：拿掉武僧、牧師
     fix(o.hero); (o.cands || []).forEach(fix); }
   if (o.wk == null) { o.wk = 0;   // v21.28：舊存檔從第 1 週開始；一輪一次的記號清掉、正在做的任務和每層打倒數換算成「週」的算法
@@ -245,7 +246,7 @@ function simulate(dt){
   const STp = STEP / (H().aspdC || 1);   // v18.14：攻速快，出手間隔短
   while (stepAcc >= STp) { stepAcc -= STp; if ((hr >= 7 && hr < 18.5 && !(H().act === 'mission' && H().mission && H().mission.nite)) || (H().act === 'mission' && H().mission && H().mission.nite && hr >= 20 && hr < mWin(H().mission)[1]) || escortOT(H()) || (typeof otOn === 'function' && otOn(H())) || (H().nightHunt === dk() && H().act === 'hunt' && hr >= 20 && hr < (H().nightTo || 26))) step();   /* v18.41：護送加班到晚上也照樣交手 */ if (H().credit) { stepAcc += STp * H().credit; H().credit = 0; } if (H().act === 'dying' || S.paused) return; }   // v18.2：打倒怪時沒揮完的，下一次交手提早開始
   if (S.t >= DAY_SEC) {
-    S.t = 0; dayEnd(); if (typeof statWeek === 'function') statWeek();   /* v21.31：後台數據，每週記一行 */
+    S.t = 0; dayEnd(); if (typeof eliteTick === 'function') eliteTick();   /* v22.46：遊蕩精英每週抽 */ if (typeof statWeek === 'function') statWeek();   /* v21.31：後台數據，每週記一行 */
     if (['dead', 'retired', 'left', 'dying'].includes(H().act)) return;
     S.wk = wkOf() + 1; if (S.wk >= WK) { S.wk = 0; S.day++; }   /* v21.28：四週一個月 */ dayStart(); if (wkOf() === 0 && typeof monthTurn === 'function') try { monthTurn(); } catch (e) { console.error(e); }   /* 月結卡 */ if (typeof lootDay === 'function') lootDay(); planTimed(); if (typeof tmGiveUpAsk === 'function') tmGiveUpAsk();   /* v18.52 */ if (!offline) { save(); renderAll(); }
   }

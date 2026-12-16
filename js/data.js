@@ -109,6 +109,7 @@ const CELL_D = [.8, 1, 1.25, 1.55], CELL_MIX = [[1, 0, 0, 0], [.2, .8, 0, 0], [0
 function cellOf(z){ const h = typeof S !== 'undefined' && S && S.hero; if (!h) return 0; if (h.act === 'mission' && h.mission && h.mission.z === z) return h.mission.cell || 0; if (h.act === 'hunt' && h.zone === z) return h.cell || 0; if (h.act === 'camp' && h.campZ === z) return h.campC || 0; return 0; }
 const cellOpen = z => (S && S.cellOpen && S.cellOpen[z]) || 0;
 const cellD = (z, c) => ZONES[z].D * CELL_D[c] * (S && S.surge > S.day ? 1.5 : 1) * (S && S.weather === 'storm' ? 1.25 : S && S.weather === 'snow' ? 1.1 : 1);
+const cellD0 = (z, c) => ZONES[z].D * CELL_D[c];   // v22.46：出委託寫的建議戰力（不算當下天氣、怪物潮；怪本身也不會跟著變）
 const zD = z => CELL_D[cellOf(z)] * ZONES[z].D * (S && S.surge > S.day ? 1.5 : 1) * (S && S.weather === 'storm' ? 1.25 : S && S.weather === 'snow' ? 1.1 : 1);
 const ZONES = [   // v17.33：mon＝各區代表怪（有菁英版的那隻強敵，和 design/monsters 的圖一致）
   { n:'草原', D:6,    exp:4,  gold:6,  mon:'野豬', rect:[150, 92, 360, 212],  c:'#5c8f47', mc:'#7bd17a', map:'out' },
@@ -318,7 +319,7 @@ const AGT = {
   trial:  { n:'煉金公會新藥試驗',  days:1, fame:15, gold:1200, z:-1, d:'報酬很好，但健康會受損，可能留下後遺症' },
   border: { n:'王國徵召：駐守邊境', days:4, fame:60, gold:1500, z:2, dk:[.8, 1.15], d:'名聲很大，但連續好幾天不能回家，非常累' },
   hunt:   { n:'限期討伐：荒地魔獸群', days:2, fame:45, gold:2000, z:2, dk:[1.1, 1.6], d:'很可能九死一生，但事務所會一戰成名' },
-  exam:   { n:'升格考核', days:2, fame:30, gold:800, z:2, d:'公會指定的考核。通過才能升格；失敗要等半年才能再考' },
+  exam:   { n:'升格考核', days:2, fame:30, gold:800, z:2, d:'公會認可的考核：升級要的條件都到了以後，開通新的一層或新的一區就算過（v22.46）' },
   // v17.90 新任務（開發者 11/27 選 2、3、4、6、7、8、9、10；req＝畫面上當委託顯示）
   smith:  { n:'鐵匠鋪代言試刀', days:1, fame:8,  gold:250, z:-1, d:'在鐵匠鋪門口試新刀。跟鐵匠的交情變好' },
   coach:  { n:'公會新人教練',   days:1, fame:8,  gold:300, z:-1, d:'在鬥技場教新人。勇者經驗增加，之後比較容易招到新人' },
