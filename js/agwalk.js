@@ -153,7 +153,7 @@ function agcVil(g, x, y, now){ const hw = 180 / AGC_K / 2 + 10, h = H(), st = st
   const sk = g.createLinearGradient(0, y - 60, 0, y); sk.addColorStop(0, VC.sky0); sk.addColorStop(1, VC.sky1); g.fillStyle = sk; g.fillRect(x - hw, y - 80, hw * 2, 110);
   [2, 1, 0].forEach(t => { const o = agcTierBg(t), gy = V_BASE + VOFF[t] + 2;
     if (o) { const a = Math.max(o.x, Math.floor(x - hw)), b = Math.min(o.x + o.w, Math.ceil(x + hw)); if (b > a) g.drawImage(o.c, (a - o.x) * o.k, 0, (b - a) * o.k, o.c.height, a, o.y, b - a, o.c.height / o.k); }
-    VSLOTS.forEach(b => { if (b.t !== t || b.x + b.w < x - hw || b.x > x + hw) return; const nm = fName(b.k, b.i, st, hm), F = BFRONT[nm], im = BFIMG[nm]; if (!F || !im || !im.complete) return;
+    VSLOTS.forEach(b => { if (b.t !== t || b.x + b.w < x - hw || b.x > x + hw) return; if (b.k === 'pond') { pondBack(g, b.x + b.w / 2, gy, now); return; }   /* 12/16：池塘在廣場右後方，小窗也畫 */ const nm = fName(b.k, b.i, st, hm), F = BFRONT[nm], im = BFIMG[nm]; if (!F || !im || !im.complete) return;
       g.drawImage(im, Math.round(b.x + (b.w - F[0]) / 2), gy - F[1]); }); });
   if (h && heroMap(h) === 'vil' && V.x != null && !V.inside && !heroHidden(h)) { const [hx, hy] = villagePos(h); if (Math.abs(hx - x) < hw && Math.abs(hy - y) < 60) drawSprite(g, h, Math.round(hx), Math.round(hy), false, now, { moving:!!V.mv, left:V.left, noEmo:true }); } }   // 他也在旁邊（陪他、或剛好路過）
 function agcWild(g, x, y){ const hw = 180 / AGC_K / 2 + 10, W = wildGround(), sx = clamp(Math.round(x - hw - VW), 0, W.width - 1), sw = Math.min(Math.round(hw * 2), W.width - sx);

@@ -52,10 +52,10 @@ const fW = (k, i) => k === 'office' ? Math.max(...[1, 2, 3, 4].map(j => BFRONT['
 const VLAY = [
   [1, [['garden', '菜園', 0, 56], ['house', '民宅', 0], ['well', '水井', 0, 30], ['house', '民宅', 1], ['laundry', '晒衣繩', 0, 44], ['gapT', '', 0, 50], ['lot', '空地'], ['house', '民宅', 2], ['home', '勇者的家'], ['gapL', '', 0, 60]]],   // v19.48（開發者 12/6 02:42）：冒險準備區（公會、鐵匠、裁縫、商店、診所）搬到大街中間
   [2, [['grave', '墓園'], ['monument', '歷代勇者紀念碑'], ['mayor', '村長家'], ['temple', '神殿'], ['arena', '鬥技場']]],
-  [0, [['gapW', '', 0, 64], ['inn', '旅館'], ['tavern', '酒館'], ['stage', '廣場'], ['office', '你的事務所'], ['pond', '池塘', 0, 56], ['gapM', '', 0, 48], ['guild', '冒險者公會'], ['smith', '鐵匠鋪'], ['tailor', '裁縫店'], ['shop', '商店'], ['gapS', '', 0, 48], ['clinic', '診所'], ['stable', '馬廄'], ['station', '驛馬車站'], ['gate', '村口']]],
+  [0, [['gapW', '', 0, 64], ['tailor', '裁縫店'], ['stage', '廣場'], ['pond', '池塘', 0, 44], ['office', '你的事務所'], ['gapY', '', 0, 56], ['gapM', '', 0, 48], ['guild', '冒險者公會'], ['smith', '鐵匠鋪'], ['shop', '商店'], ['gapS', '', 0, 48], ['tavern', '酒館'], ['inn', '旅館'], ['clinic', '診所'], ['stable', '馬廄'], ['station', '驛馬車站'], ['gate', '村口']]],   // 12/16（開發者「依照目前的玩法，重新規劃村莊房屋位置」→ 草圖 村子重新排 選甲）：酒館、旅館、商店搬到村口那頭，裁縫店搬最左；池塘不占街位，畫在廣場右後方的草地上（開發者「池塘做在廣場的右後方，就像事務所的後院訓練室一樣」）；gapY＝原本池塘那格，留給事務所後院
 ];
 // v21.89（開發者 12/14「各個房屋距離有點太遠，是否可以重繪房屋大小？」→ 看過草圖「可以」）：房子換成窄版，房子之間的空地也縮小
-const VSLOTS = [], VT = {}, VSTAIR = [], VSTAIRS = [[], []];   // v22.40（開發者 12/16「村莊內的樓梯太少 走太遠」選乙）：VSTAIRS[a]＝第 a 層和上一層之間的全部階梯（第一座就是 VSTAIR[a]）；大街多兩座：池塘和公會中間、旅館左邊
+const VSLOTS = [], VT = {}, VSTAIR = [], VSTAIRS = [[], []];   // v22.40（開發者 12/16「村莊內的樓梯太少 走太遠」選乙）：VSTAIRS[a]＝第 a 層和上一層之間的全部階梯（第一座就是 VSTAIR[a]）；大街多兩座：事務所後院和公會中間、最左邊（12/16 重排後）
 //   VSTAIR[a]＝第 a 層和第 a+1 層之間的階梯：lo＝下面那層的 x、hi＝上面那層的 x
 { const put = (t, [k, n, i, w], x) => { const b = { k, n, i:i || 0, t, w:w || fW(k, i || 0), x }; b.h = BFRONT[fName(k, b.i, 1, 0)] ? BFRONT[fName(k, b.i, 1, 0)][1] : 20; VSLOTS.push(b); return b; };
   let x = 150, gT = 0, gL = 0;
@@ -65,14 +65,14 @@ const VSLOTS = [], VT = {}, VSTAIR = [], VSTAIRS = [[], []];   // v22.40（開�
   VSTAIR[1] = { lo:gT - 26, hi:gT + 22 };   // 中層 ↔ 上層：草坡上的土階
   VSTAIR[0] = { lo:gL + 34, hi:gL - 14 };   // 大街 ↔ 中層：勇者的家旁邊的木階梯
   VSTAIRS[1].push(VSTAIR[1]); VSTAIRS[0].push(VSTAIR[0]);
-  x = 20; VLAY[2][1].forEach(e => { if (e[0] === 'stable') x = Math.max(x + 4, VSTAIR[0].lo + 40); if (e[0] === 'gate') x += 6;   /* v19.48：馬廄、驛站往村口靠 */ if (e[0] === 'office') x += 20;   /* v21.89：左邊留給「宿舍」小屋（officeProps 畫在房子左邊 26 格） */ const b = put(0, e, x); if (e[0] === 'gapS') { VSTAIR[0].lo = x + b.w / 2; VSTAIR[0].hi = VSTAIR[0].lo - 46; } if (e[0] === 'gapM') VSTAIRS[0].push({ lo:x + b.w / 2, hi:x + b.w / 2 - 46 }); if (e[0] === 'gapW') VSTAIRS[0].push({ lo:x + 27, hi:x + 73 });   /* v19.50：台地↔大街的階梯落在商店和診所中間的空地 */ x += b.w + 6 + (e[0] === 'office' ? 12 : 0);   /* 右邊留給「客房」小屋 */ });
+  x = 20; VLAY[2][1].forEach(e => { if (e[0] === 'stable') x = Math.max(x + 4, VSTAIR[0].lo + 40); if (e[0] === 'gate') x += 6;   /* v19.48：馬廄、驛站往村口靠 */ if (e[0] === 'office') x += 20;   /* v21.89：左邊留給「宿舍」小屋（officeProps 畫在房子左邊 26 格） */ const b = put(0, e, x); if (e[0] === 'gapS') { VSTAIR[0].lo = x + b.w / 2; VSTAIR[0].hi = VSTAIR[0].lo - 46; } if (e[0] === 'gapM') VSTAIRS[0].push({ lo:x + b.w / 2, hi:x + b.w / 2 - 46 }); if (e[0] === 'gapW') VSTAIRS[0].push({ lo:x + 27, hi:x + 73 });   /* v19.50：台地↔大街的階梯落在商店和診所中間的空地（12/16 重排後＝商店和酒館中間） */ x += b.w + 6 + (e[0] === 'office' ? 12 : 0);   /* 右邊留給「客房」小屋 */ });
 }
 let VW = Math.max(...VSLOTS.map(b => b.x + b.w)) + 18;
 VSLOTS.forEach(b => { b.door = Math.round(b.x + b.w / 2); b.dx = b.door; b.dy = V_DOOR; b.r = [b.x, V_BASE + VOFF[b.t] - b.h, b.w, b.h]; if (!['house', 'gapT', 'gapL'].includes(b.k)) { VD[b.k] = b.door; VT[b.k] = b.t; } });
 VSLOTS.splice(0, VSLOTS.length, ...VSLOTS.filter(b => !b.k.startsWith('gap')));
 // 要上下層時走哪一座：從 x 走到階梯、爬上（下）去、再走到 tx，加起來最短的那座
 function stairOf(a, up, x, tx){ let best = VSTAIR[a], bc = 1e9; VSTAIRS[a].forEach(s => { const c = Math.abs(x - (up ? s.lo : s.hi)) + Math.abs((up ? s.hi : s.lo) - (tx ?? x)); if (c < bc) { bc = c; best = s; } }); return best; }
-VD.pond = VD.pond - 30;   // v17.90：釣魚的位置（pondDraw 畫在 VD.pond + 30）
+VD.pond = VD.pond - 14;   // v17.90：釣魚的位置（池塘中心在 VD.pond + 14；12/16 池塘搬到廣場右後方，人站池塘左前方的路上，不跟廣場路人疊在一起）
 
 // ================= v17.11：一條長路（村子在最左邊，村口在右端直接接著野外） =================
 // 村子和野外共用同一條橫軸。勇者「在村子裡」時，模擬座標就停在村口（GX, GY）；x 超過村口就是在野外。
@@ -562,15 +562,17 @@ function patrolLight(now){ const h = H(); if (!patrolOn(h) || heroMap(h) !== 'vi
   const g = ctx.createRadialGradient(x, y, 2, x, y, r); g.addColorStop(0, `rgba(255,200,110,${.5 * f})`); g.addColorStop(1, 'rgba(255,200,110,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, r, r * .7, 0, 0, 7); ctx.fill(); ctx.restore(); }
 function patrolDraw(now){ const h = H(); if (!patrolOn(h) || heroMap(h) !== 'vil' || V.inside || V.x == null) return; const x = V.x + (V.left ? -7 : 7), y = (V_WALK + VOFF[V.t || 0]) - 9, f = .85 + .15 * Math.sin(now / 180);
   pR2(x - 2, y - 3, 5, 7, '#3f2631'); pR2(x - 1, y - 2, 3, 5, '#fadc6e'); pR2(x - 1, y - 4, 3, 1, '#8b9bb4'); }
-// 釣魚：村口外的小池塘（畫在人物前面），勇者蹲在岸邊甩竿，浮標上下動，偶爾沉下去＋驚訝
+// 釣魚：池塘（12/16 搬到廣場右後方，池水 pondBack 跟房子一起畫在人後面；釣竿浮標 pondDraw 畫在人前面），勇者蹲在岸邊甩竿，浮標上下動，偶爾沉下去＋驚訝
 // v19.42（定案草圖 02-01 村莊三層第四版）：瀑布（山丘流下來、穿過台地、落進大街前面的池塘）、公會門口的委託板、診所右邊往大街的階梯式草坡、大街上的柵欄小樹乾草、最前面一排圓樹叢
 function vilExtras(now){}   // v19.50（開發者 12/6 02:58「瀑布拿掉」）
 function vilHedge(now){}   // v19.49：大街前面的圓樹叢拿掉（開發者 02:51）
-function pondDraw(now){ const cx = VD.pond + 30, cy = VROAD_B + 3, hw = 180 / cam.z; if (Math.abs(cx - cam.x) > hw + 40) return;
-  ctx.fillStyle = '#3f2631'; ctx.beginPath(); ctx.ellipse(cx, cy, 25, 7, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#4082c8'; ctx.beginPath(); ctx.ellipse(cx, cy, 23.5, 5.6, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = '#549cdc'; ctx.beginPath(); ctx.ellipse(cx + 2, cy + 1, 16, 3.4, 0, 0, 7); ctx.fill(); pR2(cx - 10, cy - 1, 5, 1, '#bee6fa'); pR2(cx + 8, cy + 2, 4, 1, '#bee6fa');
-  [[cx - 24, 0], [cx + 22, 1]].forEach(([x, k]) => { for (let i = 0; i < 3; i++) pR2(x + i * 2, cy - 7 - (i + k) % 2 * 2, 1, 7 + (i + k) % 2 * 2, '#3c783c'); });
-  const h = H(); if (!lzAt(h, 'fish')) return; const t = (now % 6000) / 6000, bite = t > .8, hx = V.x + 6, hy = (V_WALK + VOFF[V.t || 0]) - 8, bx = cx - 6, by = cy - 1 + (bite ? 2 : Math.round(Math.sin(now / 300)));
+// 12/16：池塘搬到廣場右後方（路後面的草地上，跟房子同一排、畫在人後面），外框兩格粗、水面會閃、兩邊蘆葦會晃；小窗（agwalk.js）也用這個畫
+function pondBack(g, cx, gy, now){ const cy = gy - 6, sw = Math.round(Math.sin(now / 700)), gl = Math.floor(now / 900) % 3;
+  g.fillStyle = '#3f2631'; g.beginPath(); g.ellipse(cx, cy, 22, 6.5, 0, 0, 7); g.fill(); g.fillStyle = '#4082c8'; g.beginPath(); g.ellipse(cx, cy, 20, 4.5, 0, 0, 7); g.fill();
+  g.fillStyle = '#549cdc'; g.beginPath(); g.ellipse(cx + 2, cy + 1, 13, 2.6, 0, 0, 7); g.fill(); g.fillStyle = '#bee6fa'; g.fillRect(cx - 10 + gl * 2, cy - 1, 4, 1); g.fillRect(cx + 6 - gl, cy + 1, 3, 1);
+  [[cx - 21, 0], [cx + 12, 1]].forEach(([x, k]) => { for (let i = 0; i < 3; i++) { const hh = 8 + (i + k) % 2 * 3; g.fillStyle = '#2a5a2a'; g.fillRect(x + i * 2 + (i === 1 ? sw : 0), cy - hh, 2, hh); g.fillStyle = '#6aa84a'; g.fillRect(x + i * 2 + (i === 1 ? sw : 0), cy - hh, 1, hh - 1); } g.fillStyle = '#8a5a34'; g.fillRect(x + 2 + sw, cy - 12 - k * 2, 2, 3); }); }
+function pondDraw(now){ const cx = VD.pond + 14, cy = V_BASE + VOFF[VT.pond || 0] - 4, hw = 180 / cam.z; if (Math.abs(cx - cam.x) > hw + 40) return;   // 釣竿和浮標（畫在人前面）；池水本身在 vilProp 跟房子一起畫
+  const h = H(); if (!lzAt(h, 'fish')) return; const t = (now % 6000) / 6000, bite = t > .8, hx = V.x + 6, hy = (V_WALK + VOFF[V.t || 0]) - 8, bx = cx + 4, by = cy - 1 + (bite ? 2 : Math.round(Math.sin(now / 300)));
   ctx.strokeStyle = '#8a5a3a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + 14, hy - 12); ctx.stroke(); ctx.strokeStyle = 'rgba(240,240,240,.85)'; ctx.beginPath(); ctx.moveTo(hx + 14, hy - 12); ctx.lineTo(bx, by - 1); ctx.stroke();
   pR2(bx - 1, by - 2, 3, 2, '#e84537'); pR2(bx - 1, by, 3, 1, '#f4eee0'); if (bite) emoAt('驚訝', V.x, (V_WALK + VOFF[V.t || 0]) - 18, (t - .8) * 6000); }
 // 鏡頭：村子永遠讓整條街的高度剛好塞滿畫面，左右跟著勇者（或玩家滑到的地方）
@@ -665,6 +667,7 @@ function vilProp(b, gy, now){ const cx = b.x + b.w / 2;
   if (b.k === 'garden') { for (let r = 0; r < 3; r++) for (let x = b.x + 4; x < b.x + b.w - 4; x += 7) { ctx.fillStyle = VC.dirt2; ctx.fillRect(x, gy - 4 - r * 6, 6, 3); ctx.fillStyle = r === 1 ? '#e05a3a' : VC.gd; ctx.fillRect(x + 1, gy - 7 - r * 6, 3, 3); } }
   if (b.k === 'well') { ctx.fillStyle = VC.ol; ctx.fillRect(cx - 11, gy - 13, 22, 13); ctx.fillStyle = VC.st; ctx.fillRect(cx - 10, gy - 12, 20, 11); ctx.fillStyle = '#3a7fd0'; ctx.fillRect(cx - 7, gy - 12, 14, 3); ctx.fillStyle = '#8a5a36'; ctx.fillRect(cx - 10, gy - 30, 2, 18); ctx.fillRect(cx + 8, gy - 30, 2, 18); ctx.fillStyle = '#c0392b'; ctx.fillRect(cx - 13, gy - 33, 26, 4); nameTag(ctx, b.n, cx, gy + 9, 'npc'); }
   if (b.k === 'laundry') { ctx.fillStyle = '#8a5a36'; ctx.fillRect(b.x + 3, gy - 22, 2, 22); ctx.fillRect(b.x + b.w - 5, gy - 22, 2, 22); ctx.fillStyle = VC.ol; ctx.fillRect(b.x + 4, gy - 21, b.w - 8, 1); ['#fff', '#5b8fd0', '#f7c94a'].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(b.x + 9 + i * 11, gy - 20 + Math.round(Math.sin(now / 600 + i)), 8, 9); }); }
+  if (b.k === 'pond') pondBack(ctx, cx, gy, now);
   if (b.k === 'garden') nameTag(ctx, b.n, cx, gy + 9, 'npc'); }
 function drawVillage(now){
   const hr = hourOf(), night = hr >= 20 || hr < 6, bm = night ? (hr >= 23 || hr < 6 ? 'late' : 'night') : 'day', h = H();
@@ -765,7 +768,7 @@ function drawVillage(now){
 const VPROPS = []; for (let x = 124, i = 0; x < VW - 40; x += 46 + (i * 29) % 30, i++) VPROPS.push([x, i % 3 === 0 ? 'lamp' : ['crate', 'flowers', 'barrel', 'bench', 'flowers'][i % 5]]);
 // v21.89：房子換窄以後，路燈會剛好擋在鐵匠鋪、驛站門口和樓梯前面 → 路燈固定立在這幾棟右邊的空隙裡（間隔和以前差不多）
 for (let i = VPROPS.length - 1; i >= 0; i--) if (VPROPS[i][1] === 'lamp') VPROPS.splice(i, 1);
-{ const bs = VSLOTS.filter(b => b.t === 0); ['tavern', 'guild', 'tailor', 'stable'].forEach(k => { const i = bs.findIndex(b => b.k === k); VPROPS.push([Math.round((bs[i].x + bs[i].w + bs[i + 1].x) / 2), 'lamp']); }); }   // 12/16：池塘右邊那根改到公會右邊（池塘和公會中間多了階梯）
+{ const bs = VSLOTS.filter(b => b.t === 0); ['tavern', 'guild', 'tailor', 'stable', 'pond'].forEach(k => { const i = bs.findIndex(b => b.k === k); VPROPS.push([Math.round((bs[i].x + bs[i].w + bs[i + 1].x) / 2), 'lamp']); }); }   // 12/16：池塘右邊那根改到公會右邊（池塘和公會中間多了階梯）；大街重排後池塘和事務所中間再補一根（廣場、事務所門口晚上有燈）
 for (let i = VPROPS.length - 1; i >= 0; i--) if (VSTAIRS[0].some(s => Math.abs(VPROPS[i][0] - s.lo) < 16)) VPROPS.splice(i, 1);   // 12/16：階梯口前面不放木箱、花圃（不擋路口）
 function drawVilFront(now){
   const hr = hourOf(), bm = hr >= 23 || hr < 6 ? 'late' : hr >= 18.5 ? 'night' : 'day', hw = 180 / cam.z;

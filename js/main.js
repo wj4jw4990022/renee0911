@@ -48,6 +48,7 @@ function migrate(o){
   { const [w0, g0] = o.vw || [VW_OLD, GX_OLD];   // v21.89：村子變窄，野外整段往左移，存檔裡的位置跟著挪（以後村子寬度再改也會自己挪）
     if (w0 !== VW || g0 !== GX) { const mv = x => x == null ? x : x <= g0 + 1.5 ? Math.max(20, x - g0 + GX) : Math.max(GX + 2, x - w0 + VW);
       [h, ...(o.cands || [])].forEach(c => { if (c) ['x', 'tx', 'campX'].forEach(k => { if (c[k] != null) c[k] = mv(c[k]); }); });   // 等著接班的新勇者、營地的帳篷也要挪
+      [h.dlv, h.dlv2, o.mt && o.mt.lost, o.raidMark].forEach(d => { if (!d) return; if (d.x != null) d.x = mv(d.x); if (Array.isArray(d.tr)) d.tr.forEach(p => { p[0] = mv(p[0]); }); });   // 12/16（村子重排變寬）：正帶著走的人、魔物闖村留下的壞攤子也跟著挪
       h.target = null; h.fighting = false; h.gSpot = null; }   // 正要打的怪、正要採的點：位置是舊的，重找
     o.vw = [VW, GX]; }
   (o.cands || []).forEach(fixHero);

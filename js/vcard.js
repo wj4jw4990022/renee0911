@@ -102,7 +102,7 @@ const vcKidP = g => ({ seed:'vgk' + g.n, name:'', sex:g.sex === 'f' ? 'm' : 'f',
 function vcMap(now){ try { vcWeek(); const hw = 180 / cam.z + 30;
     // 路人從旁邊走進來、走出去（不會整點突然冒出來）
     const on = vcPz(), dt = Math.min(.1, (now - VC_AT) / 1000); VC_AT = now; VC_A = clamp(VC_A + (on.length ? dt : -dt) / 1.8, 0, 1);
-    if (VC_A > 0 && S.vg) S.vg.pz.forEach((g, i) => { const mv = VC_A < 1, go = on.length ? !!i : !i, x = VD.stage + (i ? 1 : -1) * (50 + (1 - VC_A) * 26); if (Math.abs(x - cam.x) > hw) return; ctx.save(); ctx.globalAlpha = Math.min(1, VC_A * 1.6); drawSprite(ctx, vcP(g), x, 126, false, now, { moving:mv, left:mv ? go : !!i, noEmo:true }); if (g.k === 'kid') drawSprite(ctx, vcKidP(g), x + (i ? -11 : 11), 127, false, now + 400, { moving:mv, left:mv ? go : !i, noEmo:true }); ctx.restore();
+    if (VC_A > 0 && S.vg) S.vg.pz.forEach((g, i) => { const mv = VC_A < 1, go = on.length ? !!i : !i, x = VD.stage + (i ? 1 : -1) * ((i ? 72 : 50) + (1 - VC_A) * 26); if (Math.abs(x - cam.x) > hw) return; ctx.save(); ctx.globalAlpha = Math.min(1, VC_A * 1.6); drawSprite(ctx, vcP(g), x, 126, false, now, { moving:mv, left:mv ? go : !!i, noEmo:true }); if (g.k === 'kid') drawSprite(ctx, vcKidP(g), x + (i ? -11 : 11), 127, false, now + 400, { moving:mv, left:mv ? go : !i, noEmo:true }); ctx.restore();
       vilHits.push({ r:[x - 7, 102, 14, 24], k:'stage' }); });
     const e = vcOn(); if (!e) return; const b = VSLOTS.find(b => b.k === e.at && (e.at !== 'house' || b.i === e.i)); if (!b || !b.r) return;
     const x = Math.round(b.r[0] + b.r[2] / 2) - 4, y = Math.round(b.r[1]) - 11; if (Math.abs(x - cam.x) > hw) return;
