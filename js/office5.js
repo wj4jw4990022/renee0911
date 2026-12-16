@@ -98,8 +98,7 @@ function of5Yard(lv, W, w, hh) { const n = OF5_NOW, h = H(), gy = hh - 8;
   const hitD = tr && !sp && (n % 700) < 150;   // 打到木樁晃一下
   oRM('dummy', 8 + (hitD ? -1 : 0), gy);
   if (lv >= 2) { const tx = 64, ty = hh - 34; oR(tx - 1, ty + 8, 3, 18, OF5_O); [[9, OF5_O], [8, '#f4eee0'], [6, '#e84537'], [4, '#f4eee0'], [2, '#e84537']].forEach(([r, c]) => { OFX.fillStyle = c; OFX.beginPath(); OFX.arc(tx, ty, r, 0, 7); OFX.fill(); });   // 靶
-    const sb = tr ? Math.round(Math.sin(n / 300) * 1.5) : 0; oR(48, hh - 44, 1, 4, OF5_O); oHo(45 + sb, hh - 40, 6, 12, '#c9a060'); oR(46 + sb, hh - 36, 4, 1, '#a07a40'); }   // 沙包（他練的時候晃）
-  if (lv >= 4) { oRM('crate', 70, hh - 6); oR(72, hh - 30, 18, 2, OF5_O); oHo(70, hh - 33, 4, 7, '#5a5a6a'); oHo(87, hh - 33, 4, 7, '#5a5a6a'); }   // 啞鈴
+  }
   if (lv >= 5) oFlags(0, 4, w);
   if (tr) { if (sp) { oSp(h, 30, gy, { left:false, atkT:oSwing(900) }); oSp(oArm(W.spar), 52, gy, { left:true, atkT:oSwing(900, 450) }); } else oSp(h, 34, gy, { left:true, atkT:oSwing(700) }); }
   if (W.pupil === 'yard') oSp(oArm(W.pupilP), 82, gy, { left:true, atkT:oSwing(800, 300) });
@@ -164,7 +163,7 @@ const of5Fr = (ex) => S.npcs.filter(n => n.alive && !n.dark && n.aff >= 50 && ![
 Object.assign(LZ, {
   lchat: { n:'約朋友來交誼廳', g:['office', 1], txt:z => `在事務所交誼廳和${z.nm}${z.nm2 ? '、' + z.nm2 : ''}喝酒打牌` },
   sofa:  { n:'來事務所待一晚', g:['office', 1], txt:() => '壓力好大，來事務所交誼廳的沙發待著' },
-  ytrain:{ n:'在後院練習',     g:['office', 0], txt:z => z.vs2 ? `在事務所後院跟${z.vs2}對打` : '在事務所後院練習' },
+  ytrain:{ n:'在後院練習',     g:['oyard', 0], txt:z => z.vs2 ? `在事務所後院跟${z.vs2}對打` : '在事務所後院練習' },
 });
 Object.assign(LZ_SAY, { lchat:['約了朋友來事務所打牌', '今晚交誼廳見'], sofa:['……今晚想待在事務所', '回家也睡不著'], ytrain:['去後院練一下', '木樁等我'] });
 { const p0 = lzPick; lzPick = function(h){ const z = p0(h), L = k => S.office[k] || 0;
@@ -219,3 +218,24 @@ function clinicProps(ix, iy, w, hgt, now){ const l = clinicLv(), O = '#3f2631', 
 }
 // 在事務所裡的時候，門口上方的表情：喝一杯、打牌開心，睡沙發想睡
 { const e0 = insideEmo; insideEmo = function(h){ if (V.inside === 'office') { const z = lzOn(h); if (z && (z.k === 'lchat' || z.k === 'boss')) return '開心'; if (z && z.k === 'sofa') return '想睡'; } return e0(h); }; }
+
+// ================= 村子地圖上的後院（開發者 12/16 圈事務所右邊那塊草地，草圖 草圖_村子地圖上的後院_v2.png 選「只留木樁和靶」） =================
+//   木籬圍一塊地：1 級木樁、2 級起多一個靶、5 級掛彩旗；他練習時走到這裡揮劍，對練的人、徒弟也畫在這裡（地圖上別處就不畫他們，見 map.js guestIds）
+const OYD_W = 40;
+const oydX0 = () => { if (!S || !S.office) return null; const b = VSLOTS.find(b => b.k === 'office'); if (!b) return null; const F = BFRONT[fName('office', 0, stageOf())]; if (!F) return null; return Math.round(b.x + (b.w - F[0]) / 2) + F[0] + (facLv('guest') ? 18 : 2); };   // 招待所小屋右邊
+Object.defineProperty(VD, 'oyard', { get(){ const x = oydX0(); return x == null ? VD.office : x + 9; }, enumerable:false, configurable:true });   // 他練習時站的地方
+Object.defineProperty(VT, 'oyard', { get(){ return VT.office || 0; }, enumerable:false, configurable:true });
+function oydDraw(gy, now){ const lv = facLv('gym'), x0 = oydX0(); if (!lv || x0 == null) return; const O = '#3f2631', R = (c, x, y, a, b) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x0 + x), Math.round(gy + y), a, b); };
+  const h = H(), yW = V_WALK + VOFF[VT.office || 0], tr = !!h && lzAt(h, 'ytrain'), z = tr ? lzOn(h) : null, AR = tr ? arenaRound(now, 'train') : null;
+  const sp = tr && z.vs2 && lv >= 3 ? (z.vsId && npc(z.vsId) && npc(z.vsId).alive ? npc(z.vsId) : vcP({ n:z.vs2, cl:'#6a3a3a', sex:'m', age:30 })) : null;
+  const pp = tr && lv >= 3 && S.pupil && S.pupil.id && facLv('dorm') && typeof pupilN === 'function' ? pupilN() : null;
+  R(O, -1, -2, OYD_W + 2, 3); R('#b8925e', 0, -1, OYD_W, 2); for (let i = 2; i < OYD_W; i += 7) R('#a07c4a', i, 0, 2, 1);   // 踩平的土
+  for (let i = 0; i <= OYD_W - 3; i += 6) { R(O, i, -14, 3, 13); R('#d8b080', i + 1, -13, 1, 12); } R(O, 0, -11, OYD_W, 2); R(O, 0, -6, OYD_W, 2); R('#b07848', 0, -10.5, OYD_W, 1); R('#b07848', 0, -5.5, OYD_W, 1);   // 矮木籬
+  if (lv >= 2) { const tx = OYD_W - 5, ty = -18; R(O, tx - 1, ty + 5, 2, 15); [[6, O], [5, '#f4eee0'], [3.8, '#e84537'], [2.5, '#f4eee0'], [1.2, '#e84537']].forEach(([r, c]) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x0 + tx, gy + ty, r, 0, 7); ctx.fill(); }); }   // 靶
+  if (lv >= 5) { R(O, 0, -31, OYD_W, 1); for (let x = 0; x < OYD_W; x += 6) { const c = ['#e84537', '#f7c94a', '#6eaadc', '#8cc8ec'][(x / 6 | 0) % 4], sw = Math.floor(now / 400 + x) % 2; ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x0 + x, gy - 30); ctx.lineTo(x0 + x + 4, gy - 30); ctx.lineTo(x0 + x + 2 + sw * .5, gy - 26); ctx.fill(); } }   // 彩旗（比武那年的級數）
+  const dx = sp ? 1 : 24, hit = AR && !sp && AR.p > .2 && AR.p < .42;   // 木樁：他面向右打；對練時木樁靠到左邊
+  { const v = rideCanvas('dummy', 'room'); ctx.drawImage(v, Math.round(x0 + dx - v.width / 2 + (hit ? 1 : 0)), Math.round(yW - 1) - v.height); }
+  if (sp) drawSprite(ctx, sp.cls ? sp : Object.assign({}, sp, { cls:'warrior' }), x0 + 25, yW, false, now, { moving:false, left:true, noEmo:true, atkT:AR.t0 + 450 });   // 對練的人跟他輪流出手
+  if (pp && pp.alive) drawSprite(ctx, pp.cls ? pp : Object.assign({}, pp, { cls:'warrior' }), x0 - 4, yW, false, now, { moving:false, left:false, noEmo:true, atkT:AR.t0 + 250 });   // 徒弟在旁邊跟著揮
+}
+{ const p0 = officeProps; officeProps = function(ix, iy, w, hgt, now){ p0(ix, iy, w, hgt, now); try { oydDraw(iy + hgt, now); } catch (e) { console.error(e); } }; }
