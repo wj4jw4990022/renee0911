@@ -221,14 +221,14 @@ function elderCheer(what){ const h = H(); if (!h || offline) return; const e = (
   e.cheerD = S.day; adj('mood', 4); affAdd(e.id, 3);
   ev('good', '前代', `${e.name}聽說${h.name}${what}，特地跑來事務所：「${pick([`我當年花了三年才做到，你怎麼這麼快？……不准驕傲。`, '做得好。回來的路要比去的路走得慢一點，才看得到風景。', '很好。我第一次做到的時候，高興到把頭盔丟進河裡，你不要學。', `（拍拍${h.name}的肩膀）有我年輕時候的樣子。差一點點，我比較帥。`])}」`); }
 // ================= 當場打：新秀挑戰（鬥技場一對一）、防衛戰與魔王攻村（村口一波一波） =================
-function rookieGo(d){ const h = H(); S.queue.unshift({ id:S.day * 100 + 77, ag:'arena', kind:'ag', n:`新秀挑戰：${d.nm}`, days:1, D:d.rp, z:-1, fame:25, gold:0, share:0, rookie:d.nm, until:S.day + 2 }); ev('good', '新秀挑戰', `${h.name}接下了${d.nm}的戰帖，明天在鬥技場打`); say(pickS(['好啊，來吧', '讓你見識一下'])); }
+function rookieGo(d){ const h = H(); S.queue.unshift({ id:S.day * 100 + 77, urg:1, ag:'arena', kind:'ag', n:`新秀挑戰：${d.nm}`, days:1, D:d.rp, z:-1, fame:25, gold:0, share:0, rookie:d.nm, until:S.day + 2 }); ev('good', '新秀挑戰', `${h.name}接下了${d.nm}的戰帖，明天在鬥技場打`); say(pickS(['好啊，來吧', '讓你見識一下'])); }
 const elderHelp = () => (S.npcs || []).some(n => n.role === 'elder' && n.alive && !n.ill) ? .85 : 1;
 function defStart(k){ const h = H(); if (offline || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return false;
   if (k === 'boss') { if (!S.rv) return false; S.rv.until = S.day + 2; S.offers = S.offers.filter(o => !o.rv); const o = { ...rvOffer(), z:0, cell:0, n:`草原入口：村口防衛戰・復活的${BOSS.n}`, D:Math.round(S.rv.D * .9 * elderHelp()), days:1, defB:1 };
-    S.queue.unshift({ ...o, kind:'offer', share:.1 }); ev('bad', '魔王攻村', `${BOSS.n}往村子來了！${h.name}要在村口擋住牠${elderHelp() < 1 ? '，退休的前代勇者也拿起劍站在村口' : ''}`); return true; }
+    S.queue.unshift({ ...o, kind:'offer', share:.1, urg:1, pin:0, qs:null }); ev('bad', '魔王攻村', `${BOSS.n}往村子來了！${h.name}要在村口擋住牠${elderHelp() < 1 ? '，退休的前代勇者也拿起劍站在村口' : ''}`); return true; }
   const P = S.defPrep || {}; S.defPrep = null; const str = zD(topZ()) * rand(.8, 1.2) * (1 + curY() * .02) * (P.fence ? .8 : 1) * (1 - (P.merc || 0) * .08) * elderHelp();
   S.defNext = S.day + ri(24, 36); S.defPend = { until:S.day + 2 };
-  S.queue.unshift({ id:S.day * 100 + 88, z:0, cell:0, n:'草原入口：村口防衛戰・怪物潮', D:Math.round(str), days:1, reward:Math.round(qRew(0) * ZONES[0].gold * 40), defW:1, kind:'offer', share:.1, until:S.day + 2 });
+  S.queue.unshift({ id:S.day * 100 + 88, urg:1, z:0, cell:0, n:'草原入口：村口防衛戰・怪物潮', D:Math.round(str), days:1, reward:Math.round(qRew(0) * ZONES[0].gold * 40), defW:1, kind:'offer', share:.1, until:S.day + 2 });
   ev('bad', '防衛戰', `怪物潮來了！${h.name}去村口擋住牠們`); return true; }
 function ev10After(h, o, win){
   if (o.duel) { const rv = npc(o.duel) || { name:o.n.replace(/^決鬥：/, '') };   // v20.74：對手的決鬥打完才算

@@ -159,7 +159,7 @@ const qFits = (it, hr) => { const k = it && it.kind !== 'rest' ? mKind(it) : nul
 // v21.92（開發者 12/14「修」）：村子裡的工作（代言、見面會、夜班）要等他真的走回村子才開始；原本人還在森林，一接就直接出現在村口。走回來已經趕不上的，留到下週
 const qInVil = it => !!it && it.kind !== 'rest' && ['slot', 'night'].includes(mKind(it));
 function qGoTick(h, hr){ if (!h.qGo) return; if (h.qGo !== dk() || !['idle', 'home'].includes(h.act) || h.mission || h.bedDays > 0) { h.qGo = 0; return; }
-  if (!inVil(h) || h.leg) return; h.qGo = 0; if (!S.queue.length) return; if (!runQueue(hr)) ev('', '委託', `${h.name}走回村子已經太晚，「${S.queue[0].n}」下週再去`); }
+  if (!inVil(h) || h.leg) return; h.qGo = 0; if (!S.queue.length) return; const w = S.queue.find(qInVil); if (!runQueue(hr)) ev('', '委託', `${h.name}走回村子已經太晚，「${(w || S.queue[0]).n}」下週再去`); }
 // ================= 迴圈 =================
 let offline = false, stepAcc = 0, last = performance.now();
 function simulate(dt){

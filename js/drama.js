@@ -33,7 +33,7 @@ function pickBr(list, ctx){ if (!list || !list.length) return null; let best = [
 function bigFx(fx, ctx, you){ if (!fx) return; const h = H(), cnt = (k, s) => { const m = fx.match(new RegExp(k + '\\s*([+＋−－-](?:\\s*[+＋−－-])*)')); if (!m) return 0; const t = m[1].replace(/\s/g, ''); return (/[+＋]/.test(t[0]) ? 1 : -1) * t.length; };
   const tr = cnt('信任'), md = cnt('心情'), st = cnt('壓力');
   if (tr) adj('trust', tr * 3); if (md) adj('mood', md * 4); if (st) adj('stress', st * 4);
-  if (/放假|排休/.test(fx) && !S.queue.some(it => it.kind === 'rest')) { S.queue.unshift({ id:Date.now(), kind:'rest', n:'休息', days:1, by:'you' }); S.qKey = S.queue.map(x => x.id).join(','); }
+  if (/放假|排休/.test(fx) && !S.queue.some(it => it.kind === 'rest')) { S.queue.unshift({ id:Date.now(), kind:'rest', n:'休息', days:1, by:'you', urg:1 }); S.qKey = S.queue.map(x => x.id).join(','); }
   if (/延一次/.test(fx) && ctx && ctx.pid != null) { const p = (S.prom || []).find(x => x.d === ctx.pid && !x.st); if (p) { p.until += 2; p.ext = 1; } return; }   // v19.15：約定延一次
   if (/陪他去/.test(fx)) { (h.talked = h.talked || {}).with = S.day;   // v21.26
     if (!(h.date && h.date.day === dk()) && hourOf() < 22) { h.date = { day:dk(), k:'walk', src:'b', had:'walk' in h.talked, prev:h.talked.walk, free:1 }; toast('約好了，今晚一起去走走'); } }   // v21.42（建議 148，開發者 12/11 選甲）：「今天陪你」算一次免費的散步，交情頁顯示「今晚去」、不佔散步的冷卻

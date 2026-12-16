@@ -716,7 +716,7 @@ const QH = {
   draft2(i){ const h = H();
     if (i === 1 && hasU('draftPass') && S.draftPassY !== Math.floor(S.day / 12)) { S.draftPassY = Math.floor(S.day / 12); adj('trust', 8); S.draftNext = S.day + ri(36, 48); ev('good', '首席特權', '以王國首席經紀的身分婉拒了徵召，王國沒有追究'); say('……謝謝你保護我'); keep('draft', 1); return; }
     if (i === 1) { addFame(-80); repAdd(3, '抗命拒絕王國徵召'); adj('trust', 8); S.draftNext = S.day + ri(18, 24); ev('bad', '抗命', '你的事務所拒絕了王國的定期徵召，王國記下了這筆帳（名聲 -80，下次徵召會更快來）'); say('……謝謝你保護我'); return; }
-    S.queue.unshift({ id:Date.now(), kind:'ag', ag:'border', n:'王國定期徵召：駐守邊境', days:3, ...(([z, c]) => ({ z, cell:c, D:Math.round(cellD(z, c) * rand(.95, 1.15)) }))(deepSafe(h)), fame:30, gold:0, share:0, until:S.day + 3, agreed:1 });
+    S.queue.unshift({ id:Date.now(), urg:1, kind:'ag', ag:'border', n:'王國定期徵召：駐守邊境', days:3, ...(([z, c]) => ({ z, cell:c, D:Math.round(cellD(z, c) * rand(.95, 1.15)) }))(deepSafe(h)), fame:30, gold:0, share:0, until:S.day + 3, agreed:1 });
     S.qKey = S.queue.map(x => x.id).join(','); say(pickS(['……知道了，我會活著回來', '國家的命令，沒辦法']));
     if (dw(h, 'independence')) adj('mood', -8); },
   tReg(i, d){ const h = H();
@@ -777,7 +777,7 @@ const QH = {
     if (i === 2) { addFame(-60); repAdd(4, '拒絕徵召，保護勇者'); adj('trust', 8); ev('bad', '抗命', '你的事務所拒絕王國徵召，王國對你們很不滿（名聲 -60）'); say('……謝謝你保護我'); keep('draft', 1); return; }
     if (i === 0) keep('draft', 0);
     if (i === 1) sys('罰金不夠，只能讓他去了');
-    S.queue.unshift({ id:Date.now(), kind:'ag', ag:'border', n:'王國徵召：駐守邊境', days:3, ...(([z, c]) => ({ z, cell:c, D:Math.round(cellD(z, c) * rand(.95, 1.15)) }))(deepSafe(h)), fame:30, gold:0, share:0, until:S.day + 3, agreed:1 });
+    S.queue.unshift({ id:Date.now(), urg:1, kind:'ag', ag:'border', n:'王國徵召：駐守邊境', days:3, ...(([z, c]) => ({ z, cell:c, D:Math.round(cellD(z, c) * rand(.95, 1.15)) }))(deepSafe(h)), fame:30, gold:0, share:0, until:S.day + 3, agreed:1 });
     S.qKey = S.queue.map(x => x.id).join(','); say(pickS(['……知道了，我會活著回來', '國家的命令，沒辦法']));
     if (dw(h, 'independence')) adj('mood', -8); },
   plague(i, d){ const h = H();
@@ -799,7 +799,7 @@ const QH = {
     if (insist) { it.agreed = 1; h.st.self += 3; adj('trust', -6); say('對不起，這次我想自己決定'); return; }
     S.queue = S.queue.filter(x => x !== it); if (it.kind === 'ag' && S.day < it.until) S.agTasks.push(it); else if (it.kind === 'offer') S.offers.push(it);
     h.st.forced += 2; adj('mood', -5 - (S.autonomy === 'mine' ? 3 : 0)); if (dw(h, 'independence')) adj('trust', -4); say('……好吧'); keep('self', 0); },
-  nego(i, d){ const h = H(), it = (d && d.id != null && S.queue.find(x => x.id === d.id)) || S.queue[0]; if (!it || it.kind === 'rest') return;   // v22.35：照問的那件（排程會換順序）
+  nego(i, d){ const h = H(), it = d && d.id != null ? S.queue.find(x => x.id === d.id) : S.queue[0]; if (!it || it.kind === 'rest') return;   /* 問的那件已經拿掉就不算數 */   // v22.35：照問的那件（排程會換順序）
     if (i === 0) { if (it.kind === 'ag') it.share = Math.max(it.share || .1, .3); else S.cut = Math.max(10, S.cut - 5); S.cutNext = null; it.agreed = 1; adj('trust', 3); say(pickS(['好，那就這樣', '成交！', '這還差不多', '好吧，看在錢的份上', '你都這樣說了，我就去吧', '三成？好，我認真做', '有誠意，我收下了', '早說嘛', '好啦好啦，我去'])); }
     else if (i === 1) { it.agreed = 1; it.pin = it.pin || (S.qPin = (S.qPin || 0) + 1); S.queue.splice(S.queue.indexOf(it) + 1, 0, ...[1, 2, 3].map(j => ({ id:Date.now() + j, kind:'rest', n:'休息', days:1, after:it.id }))); adj('trust', 4); repAdd(1, '談判時答應讓勇者休假'); S.qKey = S.queue.map(x => x.id).join(','); say('說好了喔，做完要放假'); keep('nego', 1); }
     else if (i === 2) { adj('trust', -10); adj('stress', 8); h.st.forced += 3;
@@ -877,7 +877,7 @@ const QH = {
     if (!go && (h.trait === 'brave' || h.trait === 'hot') && !heeds()) { go = true; say('被嗆成這樣我忍不下去！'); }
     if (!go) { adj('stress', 8); if (h.trait === 'brave' || h.trait === 'hot') adj('mood', -8); ev('warn', '嘲笑', `${rv.name}到處說${h.name}是膽小鬼`); return; }
     // v20.74（開發者 12/7「躺在診所裡，按了接受就直接顯示打贏打輸，很不自然」）：接下戰帖＝排進排程，等他能出門那天在鬥技場打（跟新秀挑戰一樣），打完才知道輸贏（ev10After）
-    const wait = Math.max(0, h.bedDays || 0); S.queue.unshift({ id:S.day * 100 + 79, ag:'arena', kind:'ag', n:`決鬥：${rv.name}`, days:1, D:Math.round(power(h) * rand(.85, 1.15)), z:-1, fame:10, gold:0, share:0, duel:rv.id, until:S.day + wait + 3 }); S.qKey = S.queue.map(x => x.id).join(',');
+    const wait = Math.max(0, h.bedDays || 0); S.queue.unshift({ id:S.day * 100 + 79, urg:1, ag:'arena', kind:'ag', n:`決鬥：${rv.name}`, days:1, D:Math.round(power(h) * rand(.85, 1.15)), z:-1, fame:10, gold:0, share:0, duel:rv.id, until:S.day + wait + 3 }); S.qKey = S.queue.map(x => x.id).join(',');
     ev('good', '決鬥', `${h.name}接下了${rv.name}的戰帖，${wait ? '等傷好了' : '最近'}在鬥技場打（排進排程了）`); say(wait ? pickS(['等我傷好，一定讓他好看', '先記著，傷好了再算帳']) : pickS(['好，來吧', '讓他見識一下'])); },
   raid(i){ const h = H(); let go = i === 0;
     if (!go && dw(h, 'idealism') && !heeds()) { go = true; say('我不能看著大家被欺負！'); }
@@ -1113,7 +1113,7 @@ function goNow(){ const h = H(); return !offline && (h.act === 'idle' || h.act =
 function enqueue(o){
   if (mIn) mIn = null; else closeMission();
   if (S.queue.length >= Q_MAX) { toast('排程滿了'); return; }
-  S.queue.push({ ...o, kind:o.ag ? 'ag' : 'offer', share:o.share || .1, comp:canFightComp(o) ? mComp : null });
+  S.queue.push({ ...o, kind:o.ag ? 'ag' : 'offer', share:o.share || .1, comp:canFightComp(o) ? mComp : null, pin:0, qs:null });   // v22.35：退回清單再接回來，插隊記號和接案先後重算
   if (o.ag) S.agTasks = S.agTasks.filter(x => x.id !== o.id); else S.offers = S.offers.filter(x => x.id !== o.id);
   queueComment();
   // v21.26（試玩報告，開發者 12/11 依推薦）：中午前排的、排程原本是空的、他又閒著，當月就出發（原本要等下個月初）
@@ -1199,11 +1199,12 @@ function startTask(it){
   if (it.kind === 'ag') h.st.forced += it.days; else h.st.self += it.days;
 }
 // ---------- v22.35 排程順序：他自己挑，你可以插隊（開發者 12/16「不一定要照接案的先後順序去做任務」→ 卡片選「他挑，你可以插隊」） ----------
-// 順序：①你按「排到最前面」的（最後按的最先）②他累了，排的休息先休 ③期限剩 3 個月內的，越快到期越先 ④其他照接案先後 ⑤不累時，排的休息放最後
+// 順序：⓪緊急的（魔王攻村、怪物潮、新秀挑戰、決鬥、徵召）①你按「排到最前面」的（最後按的最先）②他累了，排的休息先休 ③期限剩 3 個月內的，越快到期越先 ④其他照接案先後 ⑤不累時，排的休息放最後
 // 第一件做不了（過期、在等你點頭、今天時間趕不上）就先做下一件；沒照接案順序時他說一句為什麼
 const Q_URG = 3;
 const qTired = h => h.sta < 45 || (h.burn || 0) > 60 || (h.bedDays || 0) > 0;
-const qRank = (h, it) => it.pin ? [0, -it.pin] : it.kind === 'rest' && it.after ? ((t => t && t !== it ? qRank(h, t) : [1, 0])(S.queue.find(x => x.id === it.after))) /* 談好「做完放三週假」的，緊接在那件後面 */ : it.kind === 'rest' ? [qTired(h) ? 1 : 4, 0] : it.until && it.until - S.day <= Q_URG ? [2, it.until] : [3, 0];
+const qUrg = it => !!(it.urg || it.defW || it.defB || it.rookie || it.duel || it.ag === 'border');   // 緊急的（魔王攻村、怪物潮、新秀挑戰、決鬥、徵召、大事件答應的放假、他累到自己排的休假）一定最先
+const qRank = (h, it) => qUrg(it) ? [-1, it.until || 0] : it.pin ? [0, -it.pin] : it.kind === 'rest' && it.after ? ((t => t && t !== it ? qRank(h, t) : [1, 0])(S.queue.find(x => x.id === it.after))) /* 談好「做完放三週假」的，緊接在那件後面 */ : it.kind === 'rest' ? [qTired(h) ? 1 : 4, 0] : it.until && it.until - S.day <= Q_URG ? [2, it.until] : [3, 0];
 function qSort(){ if (!S.queue || !S.queue.length) return; const h = H(); S.queue.forEach(it => { if (it.qs == null) it.qs = S.qSeq = (S.qSeq || 0) + 1; });   // qs＝接案先後
   if (!h || S.queue.length < 2) return; S.queue.sort((a, b) => { const A = qRank(h, a), B = qRank(h, b); return A[0] - B[0] || A[1] - B[1] || a.qs - b.qs; }); }
 const qCan = (it, hr) => !(it.until && S.day > it.until) && !(it.by === 'hero' && !it.agreed && S.q && S.q.key === 'selfTask' && S.q.data.id === it.id) && (hr == null || qFits(it, hr));
@@ -1334,7 +1335,7 @@ function heroPlan(){
   if (busyAway(h) || S.q || h.bedDays > 0 || ['dead', 'retired', 'left'].includes(h.act)) return;   // v18.19：臥床時不來問要不要接委託
   // 累了：自己排休
   if (h.sta < 35 && pol !== 'mine' && !S.queue.some(it => it.kind === 'rest') && S.queue.length < Q_MAX) {
-    S.queue.unshift({ id:Date.now(), kind:'rest', n:'休息', days:1, by:'hero' }); S.qKey = S.queue.map(x => x.id).join(',');
+    S.queue.unshift({ id:Date.now(), kind:'rest', n:'休息', days:1, by:'hero', urg:1 }); S.qKey = S.queue.map(x => x.id).join(',');
     if (!offline) say('我下週幫自己排了休假'); h.st.self++; return;
   }
   if (S.queue.filter(it => it.kind !== 'rest').length >= 2 || S.queue.length >= Q_MAX) return;
@@ -1350,7 +1351,7 @@ function heroPlan(){
   const [o, ag] = best, it = { ...o, kind:ag ? 'ag' : 'offer', share:o.share || .1, by:'hero' };
   if (ag) S.agTasks = S.agTasks.filter(x => x.id !== o.id); else S.offers = S.offers.filter(x => x.id !== o.id);
   if (offline && isFight(o)) { (S.wantQ = S.wantQ || []).push({ o, ag }); return; }   // v19.0（A1 離線-4）：想接的先記下，等你回來決定
-  S.queue.push(it); S.qKey = S.queue.map(x => x.id).join(',');
+  it.pin = 0; it.qs = null; S.queue.push(it); S.qKey = S.queue.map(x => x.id).join(',');
   const why = taskWhy(h, it);
   if (offline) { it.agreed = 1; h.st.self += 2; ev('good', '自己安排', `你不在的時候，${h.name}自己接了「${it.n}」`); }   // 「先問我」離線沒人回答，當成同意
   else if (pol === 'free') { it.agreed = 1; h.st.self += 2; ev('good', '自己安排', `${h.name}自己接了「${it.n}」`); say(`我接了「${it.n}」，${why}`); }
@@ -1996,7 +1997,7 @@ function showSummary(a){
   const wantCard = () => { const L = S.wantQ || [];
     openPop(`<div class="f14 mu" style="text-align:center">沒點頭的，放回公會的委託板</div><div class="awl">${L.map((x, i) => `<div class="pb awq"><div><b class="f16">${esc(x.o.n)}</b><div class="f14 mu">${x.o.days || 1} 週${x.o.reward ? `・報酬 ${fmt(x.o.reward)}` : ''}</div></div><button class="pb g" data-wy="${i}">接</button><button class="pb" data-wn="${i}">不接</button></div>`).join('')}</div>`, `${h.name}想接的委託`, '任務');
     $('popOk').onclick = $('popX').onclick = show;
-    $('mBox').querySelectorAll('[data-wy]').forEach(x => x.onclick = () => { const it = L.splice(+x.dataset.wy, 1)[0]; S.queue.push({ ...it.o, kind:it.ag ? 'ag' : 'offer', share:it.o.share || .1, by:'hero', agreed:1 }); S.qKey = S.queue.map(q => q.id).join(','); h.st.self += 2; adj('mood', 3); wantCard(); });
+    $('mBox').querySelectorAll('[data-wy]').forEach(x => x.onclick = () => { const it = L.splice(+x.dataset.wy, 1)[0]; S.queue.push({ ...it.o, pin:0, qs:null, kind:it.ag ? 'ag' : 'offer', share:it.o.share || .1, by:'hero', agreed:1 }); S.qKey = S.queue.map(q => q.id).join(','); h.st.self += 2; adj('mood', 3); wantCard(); });
     $('mBox').querySelectorAll('[data-wn]').forEach(x => x.onclick = () => { const it = L.splice(+x.dataset.wn, 1)[0]; (it.ag ? S.agTasks : S.offers).push(it.o); adj('mood', -1); wantCard(); });
   };
   show();
