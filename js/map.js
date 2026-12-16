@@ -970,7 +970,7 @@ function drawMap(now){
   { const L = h.leg; if (L && L.gain && L.done2 && view !== 'vil' && !offline) { const t0 = L.gT ??= now, a = (now - t0) / 1400; if (a < 1) { ENC_AT = performance.now(); const sx = 180 + (h.x - cam.x) * cam.z, sy = SH / 2 + (h.y - cam.y) * cam.z - 24 * cam.z - a * 14; ctx.globalAlpha = Math.min(1, (1 - a) * 2); dmgText(L.gain, sx + 14, sy, L.gain.includes('金') ? '#ffd75a' : '#8ee08a', 14, 1); ctx.globalAlpha = 1; } } }
   if (V.look && bub && vOff(180 + (bub[1] - cam.x) * cam.z, SH / 2 + (bub[2] - cam.y) * cam.z)) bub = null;   // v21.60：他不在畫面裡，話不要貼在畫面邊上
   if (bub) { drawBubble(bub[0], 180 + (bub[1] - cam.x) * cam.z, SH / 2 + (bub[2] - cam.y) * cam.z - bub[3] * cam.z - 2);
-    const t = ctx.getTransform(), q = BUB_R[BUB_R.length - 1]; HERO_BT = { y0:t.d * q.y + t.f, y1:t.d * (q.y + q.h) + t.f, at:performance.now() }; }   // v21.51：記下他說話的泡泡在畫面哪裡，「？」泡泡（bubq.js）疊到它上面
+    const t = ctx.getTransform(), q = BUB_R[BUB_R.length - 1]; if (q) BUY_BT = q.y; HERO_BT = { y0:t.d * q.y + t.f, y1:t.d * (q.y + q.h) + t.f, at:performance.now() }; }   // v21.51：記下他說話的泡泡在畫面哪裡，「？」泡泡（bubq.js）疊到它上面
   if (NPC_BUB && view === 'vil' && !bub) { const bx = 180 + (NPC_BUB[1] - cam.x) * cam.z, by = SH / 2 + (NPC_BUB[2] - cam.y) * cam.z - 2, t = ctx.getTransform(), q = BQ_R && performance.now() - BQ_R.at < 250 ? BQ_R : null;
     ctx.font = '13px Huninn, Cubic11, sans-serif'; const L = bubLines(NPC_BUB[0]), w = Math.max(...L.map(s => ctx.measureText(s).width)) + 22, x0 = clamp(bx - w / 2, 3, 357 - w);   // 跟 drawBubble 同一套大小
     const hit = q && t.a * (x0 + w) + t.e > q.x0 && t.a * x0 + t.e < q.x1 && t.d * by + t.f > q.y0 && t.d * (by - 19 - L.length * 17) + t.f < q.y1;
@@ -994,6 +994,7 @@ function drawMap(now){
   if (m < 50) { ctx.fillStyle = `rgba(50,62,90,${(50 - m) / 50 * .38})`; ctx.fillRect(0, 0, W, Hh); }
   else if (m > 75) { ctx.fillStyle = `rgba(255,190,90,${(m - 75) / 25 * .1})`; ctx.fillRect(0, 0, W, Hh); }
   if (st > 80) { const g = ctx.createRadialGradient(W / 2, Hh / 2, 80, W / 2, Hh / 2, 220); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(60,0,0,${(st - 80) / 20 * .35})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hh); }
+  try { drawBuyLayer(now); } catch (e) { console.error(e); }   // v22.21：買東西的牌子畫在夜色、他的說話泡泡上面，才看得清楚
   drawWorldMini(now);
   drawResBanner(now);
   drawPip(now);
@@ -3605,14 +3606,16 @@ function fxText(t, x, y, col, size){
 // v22.21（開發者 12/16）：他自己買東西 → 頭上一顆一顆彈出小牌子「藥水圖示 +幾」…「金幣圖示 -幾」
 // 每顆：彈出（放大一下再縮回）→ 慢慢往上飄 → 最後一起淡掉；藥水那顆冒一下小星星，金幣那顆先轉一圈、底下掉兩個小金幣（錢出去了）；外框兩格粗
 const BUY_IM = {}; function buyImg(n){ const u = ART.ui && ART.ui[n]; if (!u) return null; let im = BUY_IM[n]; if (!im) { im = BUY_IM[n] = new Image(); im.src = u[2]; } return im.complete && im.naturalWidth ? [im, u[0], u[1]] : null; }
-function drawBuyFx(f, now, sx, sy, a){
+let BUY_DRAW = [], BUY_BT = null;   // 這一格要畫的牌子、他說話泡泡的上緣（沒泡泡＝null）
+function drawBuyLayer(now){ BUY_DRAW.forEach(([f, sx, sy, a]) => { ctx.save(); drawBuyFx(f, now, sx, sy, a, BUY_BT); ctx.restore(); }); }
+function drawBuyFx(f, now, sx, sy, a, bt){
   const ms = now - f.t, H = 20, gap = 7, zz = typeof cam !== 'undefined' && cam.z ? cam.z : 1; ctx.font = '12px Cubic11, sans-serif';
   const W = f.items.map(it => { const u = it.ic && ART.ui && ART.ui[it.ic]; return 6 + (u ? u[0] : ctx.measureText(it.nm || '').width) + 3 + ctx.measureText(it.t).width + 6; });
   const tw = W.reduce((s, w) => s + w, 0) + gap * (W.length - 1); let x = clamp(sx, tw / 2 + 6, 354 - tw / 2) - tw / 2;
   const fade = a > .78 ? (1 - a) / .22 : 1;
   f.items.forEach((it, j) => { const w = W[j], t0 = j * 220, e = ms - t0, cx = x + w / 2; x += w + gap; if (e < 0) return;
     const p = Math.min(1, e / 280), pop = p < .6 ? .3 + p / .6 * .95 : 1.25 - (p - .6) / .4 * .25;
-    const rise = Math.min(1, e / (f.dur - t0)) * 22, y = Math.round(sy - 28 * zz - 8 - H - rise), x0 = Math.round(cx - w / 2);
+    const rise = Math.min(1, e / (f.dur - t0)) * 22, y = Math.round(Math.max(4, Math.min(sy - 28 * zz - 8, bt != null ? bt - 6 : 1e9) - H - rise)), x0 = Math.round(cx - w / 2);
     ctx.save(); ctx.globalAlpha = fade * Math.min(1, e / 120); ctx.translate(cx, y + H / 2); ctx.scale(pop, pop); ctx.translate(-cx, -(y + H / 2));
     // 牌子：深色外框兩格、裡面暗底，上半亮一點
     ctx.fillStyle = '#3b2616'; ctx.fillRect(x0 - 2, y - 2, w + 4, H + 4);
@@ -3631,6 +3634,7 @@ function drawBuyFx(f, now, sx, sy, a){
       ctx.fillStyle = '#3b2616'; ctx.fillRect(qx - 3, qy - 3, 6, 6); ctx.fillStyle = '#ffd34d'; ctx.fillRect(qx - 2, qy - 2, 4, 4); ctx.fillStyle = '#fff3a0'; ctx.fillRect(qx - 2, qy - 2, 2, 2); ctx.restore(); }
   }); }
 function drawFx(now, h, hm, view){
+  BUY_DRAW.length = 0; BUY_BT = null;
   if (!FXQ.length) return;
   let sx = 180, sy = SH * .5, vis = 0;
   try { if (hm === view && h.alpha > 0 && !heroHidden(h)) { vis = 1; const [hx1, hy1] = view === 'vil' ? villagePos(h) : [h.x, h.y]; sx = 180 + (hx1 - cam.x) * cam.z; sy = SH / 2 + (hy1 - cam.y) * cam.z; } } catch (e) {}
@@ -3638,6 +3642,7 @@ function drawFx(now, h, hm, view){
   sx = clamp(sx, 50, 310); sy = clamp(sy, 70, SH - 20);
   ctx.save();
   for (let i = FXQ.length - 1; i >= 0; i--) {
+    if (FXQ[i].kind === 'buy' && now < FXQ[i].t) FXQ[i].t = now;   // v22.21 試跑：畫面這一格的時間比 buyFx 記下的還早一點，不然算出負的就被當成過期丟掉
     if (FXQ[i].kind === 'buy' && !vis) { const f = FXQ[i]; f.t0 = f.t0 || f.t; if (now - f.t0 < 90000) { f.t = now; continue; } }   // 買東西的牌子：他在屋裡看不到就先留著，等他出來再彈（最多等一分半）
     const f = FXQ[i], a = (now - f.t) / f.dur;
     if (a >= 1 || a < 0) { FXQ.splice(i, 1); continue; }
@@ -3658,7 +3663,7 @@ function drawFx(now, h, hm, view){
       ctx.fillStyle = '#e0582a'; ctx.fillRect(sx - w / 2, y - hh / 2, w, hh); ctx.fillStyle = '#ff9d2e'; ctx.fillRect(sx - w / 2, y - hh / 2, w, hh / 2);
       ctx.fillStyle = '#ffe14d'; ctx.fillRect(sx - w / 2, y - hh / 2, w, 2);
       fxText('Lv UP!', sx, y + 1, '#fff', Math.round(15 * pop));
-    } else if (f.kind === 'buy') { if (vis) drawBuyFx(f, now, sx, sy, a);   /* 他在屋裡、不在這張圖上：不要冒在畫面正中間 */
+    } else if (f.kind === 'buy') { if (vis) BUY_DRAW.push([f, sx, sy, a]);   /* 先記下來，等夜色、泡泡畫完再畫（drawBuyLayer）；他在屋裡、不在這張圖上就不畫 */
   } else {
       const col = f.kind === 'fame' ? '#9fd0ff' : f.kind === 'bad' ? '#ff7a6a' : '#ffe14d';
       const x = sx + 18 + (f.n - 1) * 14, y = sy - 40 - f.n * 14 - Math.min(a, .6) / .6 * 22;
