@@ -2971,3 +2971,5 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mBox .prgt { display:flex; flex-direction:column; align-items:center; line-height:1.2; } #mBox .prgt small { font-size:12px; font-weight:400; }
 #mBox .prsum { font-size:14px; margin:2px 2px 6px; color:#3f2631; }
 #mBox .prk { margin-left:auto; display:flex; align-items:center; gap:6px; } #mBox .prk button { min-width:36px; min-height:34px; padding:0; font-size:16px; } #mBox .prk b { min-width:1.6em; text-align:center; font-size:18px; }
+/* v22.20：本來就是小卡的頁（委託、藥水、寶箱、鐵匠、加工、照顧…）第一次打開也一張接一張浮上來 */
+#app .sb .ckfl { animation:ckUp .3s ease-out both; }

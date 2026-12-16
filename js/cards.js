@@ -78,13 +78,18 @@ const CKP = {
       hs && { n:'你的馬', ic:ckIc('商隊'), s:agHorse() ? '有一匹，跑業務可以騎' : '還沒有・騎馬是走路的 2.5 倍快', tag:agHorse() ? '有' : '', tc:2, nodes:[hs] },
       fm && { n:'跟誰熟', ic:ckIc('人際'), s:['guild', 'vil', 'mer', 'out'].map(k => `${k === 'out' ? '據點' : BIZ[k].n}${FAM_N[famLv(bzS(k).v)]}`).join('・'), nodes:[fm] }].filter(Boolean) }; },
 };
+// v22.20（開發者 12/16「委託不是一張張浮上來」）：本來就是小卡的頁，第一次打開時小卡也一張接一張浮上來（跟業務頁一樣）
+const CK_FLOAT = { 'quest/biz':'.bzp, .bzbk, .bzpol', 'quest/q':'.qkg > *, .mrq2, .qpz', 'quest/done':':scope > .pb', 'gear/pot':'.ptr', 'gear/chest':'.ck3g > *, .ckt', 'gear/smith':'.smkg > *', 'gear/proc':'.prc, .shelfw',
+  'hero/care':'.care2', 'office/asst':'.asw', 'hero/ledger':'.lgc', 'office/gens':'.gnl > *, .gnm', 'quest/hid':'.hidb' };
+function ckFloat(B, k){ const fresh = CK.seen !== k; CK.seen = k; const sel = CK_FLOAT[k]; if (!fresh || !sel) return;
+  B.querySelectorAll(sel).forEach((r, i) => { r.classList.remove('ckfl'); void r.offsetWidth; r.classList.add('ckfl'); r.style.animationDelay = Math.min(i, 10) * 55 + 'ms'; }); }
 // ---------- 套上去：renderSheet 畫完之後 ----------
 function ckApply(){ const B = $('shB'), sh = $('sheet'); if (!B || !sh || !sh.classList.contains('on')) return;
   if (B.querySelector(':scope > .ckhd, .ckl.ckg')) return;   // 已經套過（同一份畫面又叫一次）
   const k = ckKey(); if (k !== CK.last) { delete CK.step[k]; CK.last = k; CK.dir = 1; }
   B.classList.remove('ckst', 'ckback');
-  const f = CKP[k]; if (!f) { CK.seen = k; return; }
-  let P; try { P = f(B); } catch (e) { console.error(e); P = null; } if (!P || !P.cards || P.cards.length < 2) { CK.seen = k; return; }
+  const f = CKP[k]; if (!f) { ckFloat(B, k); return; }
+  let P; try { P = f(B); } catch (e) { console.error(e); P = null; } if (!P || !P.cards || P.cards.length < 2) { ckFloat(B, k); return; }
   const cards = P.cards, keep = P.keep || [], st = CK.step[k], cur = st && cards.find(c => c.n === st && c.nodes);
   if (st && !cur) delete CK.step[k];
   const seenK = k + '|' + (cur ? cur.n : ''), fresh = CK.seen !== seenK; CK.seen = seenK;
