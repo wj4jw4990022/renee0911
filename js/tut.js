@@ -136,7 +136,7 @@ function tutDraw(){
   if (r && !tutX) {
     Object.assign(G.style, { left:r.left - 4 + 'px', top:r.top - 4 + 'px', width:r.width + 8 + 'px', height:r.height + 8 + 'px' }); G.hidden = false;
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2; let d, x, y;
-    if (el && (el.id === 'mGo' || (el.dataset && (el.dataset.bz === 'go' || /^more_/.test(el.dataset.bz || ''))))) { d = 'r'; x = r.left + 14; y = cy - 18; }   // v21.45（錯 AJ）：「排進排程」的箭頭放在按鈕裡左邊，不蓋同伴那一排
+    if (el && (el.id === 'mGo' || (el.dataset && (el.dataset.ckm === 'next' || el.dataset.bz === 'go' || /^more_/.test(el.dataset.bz || ''))))) { d = 'r'; x = r.left + 14; y = cy - 18; }   // v21.45（錯 AJ）：「排進排程」的箭頭放在按鈕裡左邊，不蓋同伴那一排
     else if (r.width > ap.width * .6) { d = 'd'; x = cx - 18; y = r.top - 48; }   // 寬的（回話）：箭頭在上面往下指
     else if (cy < innerHeight * .4) { d = 'u'; x = cx - 18; y = r.bottom + 8; }
     else if (cx < ap.left + ap.width / 2) { d = 'l'; x = r.right + 8; y = cy - 18; }
