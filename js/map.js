@@ -999,7 +999,7 @@ function drawMap(now){
   if (bub) { drawBubble(bub[0], 180 + (bub[1] - cam.x) * cam.z, SH / 2 + (bub[2] - cam.y) * cam.z - bub[3] * cam.z - 2);
     const t = ctx.getTransform(), q = BUB_R[BUB_R.length - 1]; if (q) BUY_BT = q.y; HERO_BT = { y0:t.d * q.y + t.f, y1:t.d * (q.y + q.h) + t.f, at:performance.now() }; }   // v21.51：記下他說話的泡泡在畫面哪裡，「？」泡泡（bubq.js）疊到它上面
   if (NPC_BUB && view === 'vil' && !bub) { const bx = 180 + (NPC_BUB[1] - cam.x) * cam.z, by = SH / 2 + (NPC_BUB[2] - cam.y) * cam.z - 2, t = ctx.getTransform(), q = BQ_R && performance.now() - BQ_R.at < 250 ? BQ_R : null;
-    ctx.font = '13px Huninn, Cubic11, sans-serif'; const L = bubLines(NPC_BUB[0]), w = Math.max(...L.map(s => ctx.measureText(s).width)) + 22, x0 = clamp(bx - w / 2, 3, 357 - w);   // 跟 drawBubble 同一套大小
+    ctx.font = '13px GenSen, Cubic11, sans-serif'; const L = bubLines(NPC_BUB[0]), w = Math.max(...L.map(s => ctx.measureText(s).width)) + 22, x0 = clamp(bx - w / 2, 3, 357 - w);   // 跟 drawBubble 同一套大小
     const hit = q && t.a * (x0 + w) + t.e > q.x0 && t.a * x0 + t.e < q.x1 && t.d * by + t.f > q.y0 && t.d * (by - 19 - L.length * 17) + t.f < q.y1;
     if (NPC_OFF && (NPC_OFF.t !== NPC_BUB[0] || now - NPC_OFF.at > 600)) NPC_OFF = null;   // 同一句只要被擋到過，整句就不再畫，免得一閃一閃
     if (hit || NPC_OFF) NPC_OFF = { t:NPC_BUB[0], at:now }; else drawBubble(NPC_BUB[0], bx, by); } NPC_BUB = null;   // v21.00：NPC_BUB[2] 已經是泡泡尖角的位置（避開名牌）   // v20.55：村民說話
@@ -3600,7 +3600,7 @@ function bubLines(t){ const MW = 150; if (ctx.measureText(t).width <= MW) return
   return b ? [a, b] : [a]; }
 const vOff = (x, y) => x < -6 || x > 366 || y < 0 || y > SH + 20;
 function drawBubble(t, x, y){ if (V.look && vOff(x, y)) return;   // v19.39（定案草圖 01-01 小事）：白底、3 點深色粗框、方角、下面尖角也描邊；字用粉圓 13（約手機 14 點）
-  ctx.font = '13px Huninn, Cubic11, sans-serif';
+  ctx.font = '13px GenSen, Cubic11, sans-serif';
   const L = bubLines(t), O = 2.6, w = Math.max(...L.map(s => ctx.measureText(s).width)) + 22, hh = 12 + L.length * 17, bx = Math.round(clamp(x - w / 2, 3, 357 - w)), by = Math.round(y - 7 - hh), tx = clamp(x, bx + 12, bx + w - 12);
   if (BUB_R.length > 8) BUB_R.length = 0; BUB_R.push({ y:by, h:hh, x:bx, w });   // v20.84：記下這一格泡泡在哪，「今天收工」字卡避開
   ctx.fillStyle = 'rgba(63,38,49,.35)'; ctx.fillRect(bx + 2, by + hh + 1, w - 2, 2.5);
