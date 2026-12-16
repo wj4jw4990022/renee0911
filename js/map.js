@@ -3632,12 +3632,13 @@ function drawBuyFx(f, now, sx, sy, a){
   }); }
 function drawFx(now, h, hm, view){
   if (!FXQ.length) return;
-  let sx = 180, sy = SH * .5;
-  try { if (hm === view && h.alpha > 0 && !heroHidden(h)) { const [hx1, hy1] = view === 'vil' ? villagePos(h) : [h.x, h.y]; sx = 180 + (hx1 - cam.x) * cam.z; sy = SH / 2 + (hy1 - cam.y) * cam.z; } } catch (e) {}
-  if (V.look && vOff(sx, sy)) { for (let i = FXQ.length - 1; i >= 0; i--) if (now - FXQ[i].t >= FXQ[i].dur) FXQ.splice(i, 1); return; }   // v21.60：他不在畫面裡，升級、加錢的字不要冒在別棟房子上
+  let sx = 180, sy = SH * .5, vis = 0;
+  try { if (hm === view && h.alpha > 0 && !heroHidden(h)) { vis = 1; const [hx1, hy1] = view === 'vil' ? villagePos(h) : [h.x, h.y]; sx = 180 + (hx1 - cam.x) * cam.z; sy = SH / 2 + (hy1 - cam.y) * cam.z; } } catch (e) {}
+  if (V.look && vOff(sx, sy)) { for (let i = FXQ.length - 1; i >= 0; i--) { const f = FXQ[i]; if (f.kind === 'buy') { f.t0 = f.t0 || f.t; if (now - f.t0 < 90000) { f.t = now; continue; } } if (now - f.t >= f.dur) FXQ.splice(i, 1); } return; }   // v21.60：他不在畫面裡，升級、加錢的字不要冒在別棟房子上
   sx = clamp(sx, 50, 310); sy = clamp(sy, 70, SH - 20);
   ctx.save();
   for (let i = FXQ.length - 1; i >= 0; i--) {
+    if (FXQ[i].kind === 'buy' && !vis) { const f = FXQ[i]; f.t0 = f.t0 || f.t; if (now - f.t0 < 90000) { f.t = now; continue; } }   // 買東西的牌子：他在屋裡看不到就先留著，等他出來再彈（最多等一分半）
     const f = FXQ[i], a = (now - f.t) / f.dur;
     if (a >= 1 || a < 0) { FXQ.splice(i, 1); continue; }
     if (f.kind === 'lv') {
@@ -3657,7 +3658,7 @@ function drawFx(now, h, hm, view){
       ctx.fillStyle = '#e0582a'; ctx.fillRect(sx - w / 2, y - hh / 2, w, hh); ctx.fillStyle = '#ff9d2e'; ctx.fillRect(sx - w / 2, y - hh / 2, w, hh / 2);
       ctx.fillStyle = '#ffe14d'; ctx.fillRect(sx - w / 2, y - hh / 2, w, 2);
       fxText('Lv UP!', sx, y + 1, '#fff', Math.round(15 * pop));
-    } else if (f.kind === 'buy') { drawBuyFx(f, now, sx, sy, a);
+    } else if (f.kind === 'buy') { if (vis) drawBuyFx(f, now, sx, sy, a);   /* 他在屋裡、不在這張圖上：不要冒在畫面正中間 */
   } else {
       const col = f.kind === 'fame' ? '#9fd0ff' : f.kind === 'bad' ? '#ff7a6a' : '#ffe14d';
       const x = sx + 18 + (f.n - 1) * 14, y = sy - 40 - f.n * 14 - Math.min(a, .6) / .6 * 22;
