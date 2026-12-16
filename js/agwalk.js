@@ -144,16 +144,18 @@ function agFrom(p){ const o = S.agOut; if (!o || !o.go || o.k !== p.k) return;
 //   你在村子、野外走路時（跑業務、上課的路上、陪他走過去），左上那格改成一台小鏡頭跟著你：你在正中間走，
 //   旁邊是村子真的房子、真的路（野外是那一段真的地面），照你真的走到哪往旁邊滑；走進建築、上馬車照舊播原本那段（室內談、馬車在路上）
 const AGC_K = 1.25, AGC_FY = 56;   // 放大幾倍、腳踩在這格的哪個高度
-function agcTier(y){ let t = 0, d = 1e9; VOFF.forEach((o, i) => { const e = Math.abs(y - (V_WALK + o)); if (e < d) { d = e; t = i; } }); return t; }
-function agcVil(g, x, y, now){ const t = agcTier(y), hw = 180 / AGC_K / 2 + 10, gy = V_BASE + VOFF[t] + 2, back = V_BASE + VOFF[t] - 10, h = H();
-  const sk = g.createLinearGradient(0, y - 60, 0, back); sk.addColorStop(0, VC.sky0); sk.addColorStop(1, VC.sky1); g.fillStyle = sk; g.fillRect(x - hw, y - 80, hw * 2, back - y + 80);
-  g.fillStyle = TIER_G[t]; g.fillRect(x - hw, back, hw * 2, y + 30 - back);
-  if (t === 0) { g.fillStyle = VC.st; g.fillRect(x - hw, gy, hw * 2, VROAD_B - V_BASE - 2); g.fillStyle = VC.st2; for (let yy = V_BASE + 5; yy < VROAD_B; yy += 5) for (let xx = Math.floor((x - hw) / 10) * 10 + (yy / 5 % 2) * 5; xx < x + hw; xx += 10) g.fillRect(xx, yy, 8, 1); g.fillStyle = VC.dirt2; g.fillRect(x - hw, VROAD_B, hw * 2, 1.5); }
-  else { g.fillStyle = VC.dirt; g.fillRect(x - hw, gy, hw * 2, VROAD_B - V_BASE - 2); }
-  const st = stageOf(), hm = h && (h.child ? 3 : h.married ? 2 : h.house ? 1 : 0);
-  VSLOTS.forEach(b => { if (b.t !== t || b.x + b.w < x - hw || b.x > x + hw) return; const nm = fName(b.k, b.i, st, hm), F = BFRONT[nm], im = BFIMG[nm]; if (!F || !im || !im.complete) return;
-    g.drawImage(im, Math.round(b.x + (b.w - F[0]) / 2), gy - F[1]); });
-  if (h && heroMap(h) === 'vil' && V.x != null && !V.inside && !heroHidden(h)) { const [hx, hy] = villagePos(h); if (Math.abs(hx - x) < hw && agcTier(hy) === t) drawSprite(g, h, Math.round(hx), Math.round(hy), false, now, { moving:!!V.mv, left:V.left, noEmo:true }); } }   // 他也在旁邊（陪他、或剛好路過）
+// 12/16（開發者「經紀人小圖 沒樓梯 會飄在空中」）：地面改用大畫面同一張先畫好存起來的村子背景（三層草坡、路、階梯都在上面，map.js bgCache），
+//   三層從上往下疊，走階梯時看得到階梯、上下兩層也對得上；房子照大畫面的順序一層一層畫上去
+function agcTierBg(t){ if (typeof bgCache !== 'function') return null; const x0 = Math.min(TIERX[t][0], -220), x1 = TIERX[t][1], back = V_BASE + VOFF[t] - 10, bot = t ? V_BASE + VOFF[t - 1] - 8 : VH;
+  const L = Math.floor(t ? x0 - 20 : -250), R = Math.ceil(t ? x1 + 80 : VW + 30), T = Math.floor(t === 2 ? back - 130 : VROAD_B + VOFF[t + 1] - 4), B = Math.ceil(t ? bot + 4 : VH + 46);
+  return bgCache('vt' + t, [L, R, T, B].join(), L, T, R - L, B - T, 2, () => { vilTier(t, performance.now()); if (t < 2) vilStair(t); }); }   // 跟 map.js vilTierDraw 同一把鑰匙：大畫面已經存好就直接拿來用
+function agcVil(g, x, y, now){ const hw = 180 / AGC_K / 2 + 10, h = H(), st = stageOf(), hm = h && (h.child ? 3 : h.married ? 2 : h.house ? 1 : 0);
+  const sk = g.createLinearGradient(0, y - 60, 0, y); sk.addColorStop(0, VC.sky0); sk.addColorStop(1, VC.sky1); g.fillStyle = sk; g.fillRect(x - hw, y - 80, hw * 2, 110);
+  [2, 1, 0].forEach(t => { const o = agcTierBg(t), gy = V_BASE + VOFF[t] + 2;
+    if (o) { const a = Math.max(o.x, Math.floor(x - hw)), b = Math.min(o.x + o.w, Math.ceil(x + hw)); if (b > a) g.drawImage(o.c, (a - o.x) * o.k, 0, (b - a) * o.k, o.c.height, a, o.y, b - a, o.c.height / o.k); }
+    VSLOTS.forEach(b => { if (b.t !== t || b.x + b.w < x - hw || b.x > x + hw) return; const nm = fName(b.k, b.i, st, hm), F = BFRONT[nm], im = BFIMG[nm]; if (!F || !im || !im.complete) return;
+      g.drawImage(im, Math.round(b.x + (b.w - F[0]) / 2), gy - F[1]); }); });
+  if (h && heroMap(h) === 'vil' && V.x != null && !V.inside && !heroHidden(h)) { const [hx, hy] = villagePos(h); if (Math.abs(hx - x) < hw && Math.abs(hy - y) < 60) drawSprite(g, h, Math.round(hx), Math.round(hy), false, now, { moving:!!V.mv, left:V.left, noEmo:true }); } }   // 他也在旁邊（陪他、或剛好路過）
 function agcWild(g, x, y){ const hw = 180 / AGC_K / 2 + 10, W = wildGround(), sx = clamp(Math.round(x - hw - VW), 0, W.width - 1), sw = Math.min(Math.round(hw * 2), W.width - sx);
   g.fillStyle = VC.sky0; g.fillRect(x - hw, y - 80, hw * 2, 100); g.fillStyle = '#76a076'; g.fillRect(x - hw, 64, hw * 2, 40);
   g.drawImage(W, sx, 0, sw, W.height, VW + sx, 0, sw, W.height); }
