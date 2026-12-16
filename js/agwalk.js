@@ -9,6 +9,9 @@ AGN.spd = '速度'; AG_CLASS.spd = '驛站的信差教抄近路';
 const AG_K4 = ['kou', 'ren', 'yan', 'spd'];
 { const a0 = agS; agS = function(){ const A = a0(); if (!A.spd) A.spd = [2, 0]; return A; }; }   // 舊存檔沒有速度：從 2 級開始
 const agSpdMul = () => 1 + (agLv('spd') - 2) * .1;   // 2 級＝跟勇者走路一樣快；1 級慢一成
+// 12/16（開發者「經紀人去談案子在房子裡的走路速度很慢，應該走路速度要維持一致，時間主要消耗在談的時候」）：屋裡走進來、走出去那段照外面走路的速度（原本是談的時間的 6%，談越久走越慢）
+//   屋裡那格放大 1.82 倍、外面跟拍的鏡頭放大 1.25 倍，換成畫面上一樣快：屋裡走 58 格＝外面走 58×1.82÷1.25 格；回傳要走幾天
+const agInWalkD = () => 58 * 1.82 / AGC_K / (AGW_VIL * agSpdMul()) / 24;
 // ---------- 怎麼去（走路／騎馬／搭馬車） ----------
 const AGW_N = { walk:'走路', horse:'騎馬', coach:'搭馬車' };
 const AGW_VIL = 700;   // 村子裡每小時走多遠：村子畫得比野外寬，勇者在村子裡也是走得快、時鐘放慢補回來（map.js vilTick），換算約野外的 4.4 倍
@@ -66,7 +69,7 @@ const agNextBtn = k => `<button class="smb" data-bz="next">下一步：怎麼去
 // 回傳 { w:'vil'|'wild'|'coach'|'in', x, left, a（淡入淡出）, mv, ride, back, i（第幾段） }
 function agPos(o){ o = o || (S && S.agOut); if (!o || !o.go || !o.m || !(BIZ[o.k] || o.ck)) return null; const K = o.ck || o.k;   // v21.99：上課（o.ck）也照路走
   const t = bzNow() - o.st, gb = o.gb || o.go, back = t > o.go, go = back ? gb : o.go, L = agRoute(K, o.m, back ? null : o.fx), tot = L.reduce((a, s) => a + s.hr, 0) / 24 || go;
-  if (t >= o.go && t <= o.d - gb) return { w:'in', x:agDestX(K), q:clamp((t - o.go) / Math.max(.001, o.d - o.go - gb), 0, 1) };
+  if (t >= o.go && t <= o.d - gb) return { w:'in', x:agDestX(K), q:clamp((t - o.go) / Math.max(.001, o.d - o.go - gb), 0, 1), e:t - o.go, r:o.d - gb - t };   // e、r：進門多久、離出門還多久（屋裡走路照真的速度，biz.js agAnim）
   const u = clamp(back ? (o.d - t) : t, 0, go) / go * tot * 24;   // 回程＝從事務所出發的那條倒著走（去程可能是從陪他的地方出發）
   let a = 0; for (let i = 0; i < L.length; i++) { const s = L[i]; if (u <= a + s.hr || i === L.length - 1) { const p = clamp((u - a) / Math.max(.001, s.hr), 0, 1), x = s.x0 + (s.x1 - s.x0) * p, dir = Math.sign(s.x1 - s.x0) * (back ? -1 : 1);
       const pv = L[i - 1], nx = L[i + 1], ends = Math.min(!pv || pv.w === 'coach' ? Math.abs(x - s.x0) : 99, !nx || nx.w === 'coach' ? Math.abs(x - s.x1) : 99);   // 走出事務所、走進建築、上下馬車時淡入淡出（出村口換場景不用）
@@ -93,7 +96,7 @@ function agFollow(){ const P = agPos(); if (!P) return false; const x = P.w === 
 { const tc = $('tcard'), c0 = tc.onclick; tc.onclick = e => { if (S && S.agOut && S.agOut.go && !(V.look && V.look.me) && agFollow()) return; return c0(e); }; }   // 第二次點才打開經紀人資料
 // 小窗格（左上那格）的分段：照真的走到哪一段
 { const p0 = agPhase; agPhase = function(o){ const P = agPos(o); if (!P) return p0(o);
-    if (P.w === 'in') return { k:'in', q:P.q, far:!!AGW_FAR[o.k] };
+    if (P.w === 'in') return { k:'in', q:P.q, far:!!AGW_FAR[o.k], e:P.e, r:P.r };
     const k = P.w === 'coach' ? 'coach' : 'street'; return { k:P.back ? k + '_b' : k, q:P.back ? 1 - P.p : P.p, far:!!AGW_FAR[o.k] }; };
   const t0 = agPhaseTxt; agPhaseTxt = function(o){ const P = agPos(o); if (!P) return t0(o); const B = BIZ[o.k], dn = o.ck ? '上課的地方' : o.k === 'out' ? '據點' : B.n, by = o.m === 'horse' ? '騎馬' : '走';
     if (P.w === 'in') return o.ck ? '在上課' : o.a === 'help' ? '在幫忙' : '坐下來談';
@@ -175,3 +178,40 @@ const AGC = { x:null };
       agcMe(g, P, now); g.restore();
       const hr = hourOf() % 24; if (hr >= 19 || hr < 6) { g.fillStyle = `rgba(20,24,60,${hr >= 23 || hr < 6 ? .4 : .28})`; g.fillRect(0, 0, 180, 62); }
     } catch (e) { g.restore(); if (!scnErr++) console.error(e); } }; }
+// ---------- 12/16 陪完他，你從原地走回事務所（開發者「經紀人陪勇者出去，結束時卻閃現出現在事務所裡面，應該是要走回去」）----------
+//   原本陪完（或約他的那晚結束）你在原地淡掉、下一刻就在事務所；改成從你站的地方（他進屋的話從那棟的門口淡淡走出來）沿路走回事務所門口再進門，
+//   上面幾層先走到階梯、一階一階下來；速度跟你跑業務走路一樣（看「速度」等級）；路上左上那格鏡頭跟著你、寫「走回事務所」。
+//   陪完接著去跑業務（先排好的）就照舊直接從那裡出發，不走回來
+let ME_HM = null, ME_LK = null;
+function meHomeGo(x, y, now, fade){ let t = 0, dd = 1e9; VOFF.forEach((o, i) => { const e = Math.abs(y - (V_WALK + o)); if (e < dd) { dd = e; t = i; } });
+  const P = [{ x, y }]; for (let a = t - 1; a >= 0; a--) P.push({ x:VSTAIR[a].hi, y:V_WALK + VOFF[a + 1] }, { x:VSTAIR[a].lo, y:V_WALK + VOFF[a] }); P.push({ x:VD.office, y:V_WALK });
+  let L = 0; for (let i = 1; i < P.length; i++) L += Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y);
+  ME_HM = { P, L, d0:bzNow(), born:fade ? now : now - 1000, x, y, left:VD.office < x, mv:true, out:0 }; }
+function meHomePos(){ const M = ME_HM; let s = Math.max(0, (bzNow() - M.d0) * 24 * AGW_VIL * agSpdMul());
+  for (let i = 1; i < M.P.length; i++) { const a = M.P[i - 1], b = M.P[i], l = Math.hypot(b.x - a.x, b.y - a.y); if (s <= l) { const k = l ? s / l : 1; if (Math.abs(b.x - a.x) > .3) M.left = b.x < a.x; M.x = a.x + (b.x - a.x) * k; M.y = a.y + (b.y - a.y) * k; return false; } s -= l; }
+  M.x = VD.office; M.y = V_WALK; return true; }   // 走到門口了
+const meAway = () => !!(ME_HM && !ME_HM.out && !meHomeDone());   // 走回去的路上：事務所裡、交稅那段不畫你（office5.js、tufa2.js）
+function meHomeDone(){ if (!ME_HM) return true; if (!ME_HM.out && meHomePos()) { ME_HM = null; return true; } return false; }   // 照時間算到哪了；畫面不在村子時也照樣往前走、到了就算進門
+// 走回去的半路被叫去跑業務、上課：從你走到的地方出發（上面幾層就從階梯口出來），不從事務所門口冒出來
+function meHomeOut(){ const o = S.agOut; ME_LK = null; if (!ME_HM) return; const M = ME_HM; ME_HM = null; if (M.out || !o || !o.go || !o.m || o.fx != null || o.gb || Math.abs(bzNow() - o.st) > .02) return;
+  const fx = Math.abs(M.y - V_WALK) < 3 ? M.x : VSTAIR[0].lo, gb = o.go, g2 = agGoHr(o.ck || o.k, o.m, fx) / 24; o.fx = Math.round(fx); o.gb = gb; o.go = g2; o.d = o.d - gb + g2; o.back = o.st + o.d; }
+{ const f0 = meFollow; meFollow = function(now){ const h = H(), w = typeof meWith === 'function' ? meWith() : null;
+    if (!h || offline) { ME_HM = null; ME_LK = null; return f0(now); }
+    if (S.agOut) { meHomeOut(); return f0(now); }
+    if (w) { const g = lzNow(h); if (g) ME_LK = g[0]; if (ME_HM && !ME_HM.out) ME_HM.out = now; }   // 又約了：走到一半的那個你淡掉，照舊跟著他
+    if (ME_HM && !w && ME_F && !ME_F.out) ME_F = null;   // 已經在走回去了：不在他旁邊再生一個你
+    f0(now);
+    if (!w && ME_LK && !ME_HM) { if (S.agPend) ME_LK = null;   // 陪完接著跑業務：照舊直接從那裡出發
+      else if (ME_F && !ME_F.out) { /* 約好的時間過了，他還在那裡（散步、看星星到 22:30）：你照舊陪著，他走了你才走 */ }
+      else { const k = ME_LK; ME_LK = null;
+        if (ME_F) { meHomeGo(ME_F.x, ME_F.y, now, false); ME_F = null; }   // 他走了：你從站的地方轉身走回去
+        else if (VD[k] != null) meHomeGo(VD[k], V_WALK + VOFF[VT[k] || 0], now, true); } }   // 你們在屋裡：從門口淡淡走出來
+    const M = ME_HM; if (!M || heroMap(h) !== 'vil') return;
+    const home = M.out ? true : meHomePos(); if (home && !M.out) M.out = now; M.mv = !home && G_MUL > 0;
+    const a = Math.min(1, (now - M.born) / 600) * (M.out ? 1 - (now - M.out) / 400 : 1); if (M.out && a <= 0) { ME_HM = null; return; }   // 進門淡掉
+    ctx.save(); ctx.globalAlpha = Math.max(0, a); drawSprite(ctx, bossP(), Math.round(M.x), Math.round(M.y), false, now, { moving:M.mv, left:M.left, noEmo:true }); ctx.restore(); }; }
+{ const w0 = agcWhere; agcWhere = function(){ const r = w0(); if (r || !S || S.agOut || !meAway()) return r; return { w:'vil', x:ME_HM.x, y:ME_HM.y, a:1, mv:ME_HM.mv, left:ME_HM.left }; }; }   // 走回去的路上，左上那格鏡頭跟著你
+{ const t0 = meText; meText = function(now){ if (S && !S.agOut && !S.q && meAway()) return '走回事務所'; return t0.apply(this, arguments); }; }
+// 跑業務、上課出門的那一刻：走回去途中的你接著從那裡出發
+{ const g1 = bizGo; bizGo = function(k, a, g){ const was = S.agOut; g1(k, a, g); if (S.agOut && S.agOut !== was) meHomeOut(); }; }
+{ const c1 = classGo; classGo = function(k){ const was = S.agOut; c1(k); if (S.agOut && S.agOut !== was) meHomeOut(); }; }

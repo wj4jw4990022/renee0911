@@ -47,7 +47,7 @@ const oFlags = (x, y, w) => { for (let i = 0; i < w - 6; i += 8) { OFX.fillStyle
 function of5Who(){ const h = H(), t = hourOf(), W = {}, z = h && typeof lzOn === 'function' ? lzOn(h) : null, lv = k => facLv(k);
   const atBar = z && z.k === 'boss' && (z.dk || 'drink') === 'drink' && lv('lounge') >= 1;   // 跟你約了喝一杯：在交誼廳吧台
   W.hero = atBar ? 'bar' : z && z.k === 'sofa' ? 'sofa' : z && z.k === 'ytrain' ? 'yard' : z && z.k === 'lchat' ? 'cards' : '';
-  W.me = atBar ? 'bar' : S.agOut ? '' : 'desk';
+  W.me = atBar ? 'bar' : S.agOut || (typeof meAway === 'function' && meAway()) ? '' : 'desk';   // 12/16：陪完走回來的路上還不在桌前
   W.friends = z && z.k === 'lchat' ? (z.id2 ? 2 : 1) : 0;
   W.spar = z && z.k === 'ytrain' && z.vs2;
   W.pupil = S.pupil && S.pupil.id && lv('dorm') ? (lv('gym') >= 3 && W.hero === 'yard' ? 'yard' : 'room') : '';
