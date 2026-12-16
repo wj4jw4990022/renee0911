@@ -163,7 +163,7 @@ function officeTick(){ if (!S || !H()) return; if (typeof supTick === 'function'
 // ================= 事務所外觀（設-5）：蓋了哪些就加小東西 =================
 function officeProps(ix, iy, w, hgt, now){ const o = {}; ['gym', 'intel', 'lounge', 'guest', 'dorm'].forEach(k => o[k] = facLv(k));   // v21.93：升級施工中照原本等級畫，外面的東西不會消失、信箱不會跳位置
   const R = (c, x, y, a, b) => { ctx.fillStyle = c; ctx.fillRect(Math.round(ix + x), Math.round(iy + y), a, b); };
-  if (o.intel) { const x = w + (o.guest ? 18 : 2) + (o.gym ? 42 : 0), y = hgt - 38, O = '#3f2631', b = y - 8 + (Math.sin(now / 400) > .9 ? 1 : 0);   // v21.93（開發者 12/14 選乙）：鴿子信箱立在右邊地上，有客房就移到客房旁邊；原本浮在半空
+  if (o.intel) { const x = w + (o.guest ? 18 : 2), y = hgt - 38, O = '#3f2631', b = y - 8 + (Math.sin(now / 400) > .9 ? 1 : 0);   // v21.93（開發者 12/14 選乙）：鴿子信箱立在右邊地上，有客房就移到客房旁邊；原本浮在半空
     R(O, x + 5, y + 12, 5, 26); R('#b07848', x + 7, y + 14, 1, 24);
     R(O, x, y + 3, 15, 12); R(O, x - 1, y + 2, 17, 4); R(O, x + 2, y, 11, 3); R('#c9783a', x + 1, y + 4, 13, 1); R('#e09a50', x + 4, y + 2, 7, 2); R('#b07848', x + 2, y + 6, 11, 7); R(O, x + 5, y + 7, 5, 5);
     R(O, x + 3, b, 11, 9); R(O, x + 1, b + 2, 3, 4); R('#f5f8fc', x + 5, b + 2, 4, 3); R('#f5f8fc', x + 6, b + 4, 6, 3); R('#d4dce6', x + 9, b + 4, 3, 2); R('#f2b14e', x + 2, b + 3, 2, 1); R(O, x + 6, b + 3, 1, 1); }
