@@ -79,12 +79,12 @@ function otMealLight(now){ const s = OTM_SCR; if (!s || performance.now() - s.at
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(s.x, s.y, 2, s.x, s.y, s.r * 1.6);
   g.addColorStop(0, `rgba(255,190,100,${.42 * f})`); g.addColorStop(1, 'rgba(255,190,100,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(s.x, s.y, s.r * 1.6, s.r * 1.1, 0, 0, 7); ctx.fill(); ctx.restore(); }
 // 喝體力藥水：瓶子舉到嘴邊仰頭喝，頭上跳「+30 體力」（1.4 秒）
-let OT_POT_IMG = null;
-function drawPotSip(h, x, y, now){ const t0 = h.potFx && h.potFx.t; if (!t0) return; const e = performance.now() - t0; if (e < 0 || e > 1400) { if (e > 1400) h.potFx = null; return; }
+let OT_POT_IMG = null, POT_FX = null;
+function drawPotSip(h, x, y, now){ const t0 = POT_FX && POT_FX.t; if (!t0 || h !== H()) return; const e = performance.now() - t0; if (e < 0 || e > 1400) { if (e > 1400) POT_FX = null; return; }
   if (!OT_POT_IMG && typeof ART !== 'undefined' && ART.ui && ART.ui['體力藥水']) { OT_POT_IMG = new Image(); OT_POT_IMG.src = ART.ui['體力藥水'][2]; }
   x = Math.round(x); y = Math.round(y);
   if (OT_POT_IMG && OT_POT_IMG.complete && e < 1000) { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(x - 2, y - 12); ctx.rotate(e < 350 ? -.4 * e / 350 : -1.3); ctx.drawImage(OT_POT_IMG, -5, -7, 10, 13); ctx.restore(); }
-  const up = Math.min(10, e / 90), a = e > 1000 ? 1 - (e - 1000) / 400 : 1; ctx.save(); ctx.globalAlpha = Math.max(0, a); ctx.font = '8px Cubic11'; const s = `+${h.potFx.v || 30} 體力`;
+  const up = Math.min(10, e / 90), a = e > 1000 ? 1 - (e - 1000) / 400 : 1; ctx.save(); ctx.globalAlpha = Math.max(0, a); ctx.font = '8px Cubic11'; const s = `+${POT_FX.v || 30} 體力`;
   ctx.fillStyle = '#3f2631'; ctx.fillText(s, x + 9, y - 15 - up); ctx.fillStyle = '#7ee07e'; ctx.fillText(s, x + 8, y - 16 - up); ctx.restore(); }
 // ---------- 藥水傷身（開發者 12/16「喝體力藥水會傷身體，這樣才符合過勞的狀態」→「做」）----------
 // 藥水是借明天的體力：每喝一瓶健康 −2，這 4 週每多喝過一瓶再多扣 0.5（一瓶最多 −6）；健康掉到 50 以下他會開口（一週一次，照個性講）；
@@ -92,7 +92,7 @@ function drawPotSip(h, x, y, now){ const t0 = h.potFx && h.potFx.t; if (!t0) ret
 function potHurt(h, v){ if (!h) return; const k = dk(); h.potLog = (h.potLog || []).filter(x => x > k - 4); const n = h.potLog.length; h.potLog.push(k);
   h.health = clamp((h.health ?? 100) - Math.min(6, 2 + n * .5), 0, 100);
   if (h.ot && h.ot.d === dk() && !h.ot.stop) h.ot.p = (h.ot.p || 0) + 1;
-  if (!offline && h === H()) { h.potFx = { t:performance.now(), v:v || STA_POT_V }; if (otRash(h) && otOn(h) && chance(.35)) say(pickS(['藥水再來一瓶，我還能打！', '咕嚕咕嚕……好，繼續！', '這點累算什麼'])); }
+  if (!offline && h === H()) { POT_FX = { t:performance.now(), v:v || STA_POT_V };   /* 畫面用的時間不放進存檔 */ if (otRash(h) && otOn(h) && chance(.35)) say(pickS(['藥水再來一瓶，我還能打！', '咕嚕咕嚕……好，繼續！', '這點累算什麼'])); }
   const hl = h.health;
   if (hl < 30 && h.potLog.length >= 4 && h.potSick !== k) { h.potSick = k; const d = ri(1, 2); h.bedDays = Math.max(h.bedDays || 0, d); adj('mood', -6);
     ev('bad', '過勞', `${h.name}靠體力藥水硬撐太久，身體撐不住病倒了${h.act === 'mission' ? '，這件做完要躺' : '，要躺'} ${d} 週`); logLife('靠體力藥水硬撐到病倒');
