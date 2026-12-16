@@ -709,19 +709,25 @@ function drawVillage(now){
     const ai = all16.indexOf(n), sc = vSch(n, ai);
     if (!p || p.v !== 177) { p = { v:177, x:home + rand(-4, 4), tx:home, y:LANES[i % 4], ty:LANES[i % 4], w:rand(2, 8) }; vilPos.set(n.id, p); }
     const myT = homeOf[n.id][2]; if (p.t == null) p.t = myT;
-    if (p.in) { p.in = 0; p.t = myT; p.x = sc.door; p.tx = home; p.y = LANES[i % 4]; p.ty = p.y; p.outT = hrV; }   // 從家門口走出來
+    if (p.in) { p.in = 0; p.cl = null; p.t = myT; p.x = sc.door; p.tx = home; p.y = LANES[i % 4]; p.ty = p.y; p.outT = hrV; }   // 從家門口走出來
     p.a = p.outT != null && hrV - p.outT < .1 ? clamp((hrV - p.outT) / .1, 0, 1) : 1;
+    // 12/16（開發者「爬樓梯」）：村民換層不再一下跳上去，走到階梯口後沿著階梯一階一階走上（下）去，跟勇者一樣
+    if (p.cl) { const c = p.cl, k = clamp((p.x - c.x0) / ((c.x1 - c.x0) || 1), 0, 1);
+      if (k >= .995) { p.t += c.d; p.x = c.x1; p.y = p.ty = V_WALK; p.cl = null; }
+      else { p.tx = c.x1; p.y = p.ty = c.y0 + (c.y1 - c.y0) * k - VOFF[p.t]; list.push([n, p, i]); return; } }
+    const climb = (tt, tx2) => { const d = tt > p.t ? 1 : -1, sx = stairOf(d > 0 ? p.t : p.t - 1, d > 0, p.x, tx2), f = d > 0 ? sx.lo : sx.hi, e = d > 0 ? sx.hi : sx.lo; p.tx = f;
+      if (Math.abs(p.x - f) < 3) { p.x = f; p.cl = { d, x0:f, x1:e, y0:p.y + VOFF[p.t], y1:V_WALK + VOFF[p.t + d] }; p.tx = e; } };
     const bw = hrV < sc.l ? byeWalk(n, p, home, myT) : null, dst = bw || sc;   // v21.56：走去事務所跟你道別
-    if ((hrV >= sc.l || bw) && p.t !== dst.t) { const d = dst.t > p.t ? 1 : -1, sx = stairOf(d > 0 ? p.t : p.t - 1, d > 0, p.x, dst.door); p.tx = d > 0 ? sx.lo : sx.hi; if (Math.abs(p.x - p.tx) < 3) { p.x = d > 0 ? sx.hi : sx.lo; p.t += d; } }   // v21.55：住在別層的先走到階梯
+    if ((hrV >= sc.l || bw) && p.t !== dst.t) climb(dst.t, dst.door);   // v21.55：住在別層的先走到階梯
     else if (bw) p.tx = bw.door;
     else if (hrV >= sc.l) { p.tx = sc.door; p.a = clamp(Math.abs(p.x - sc.door) / 8, 0, 1); if (Math.abs(p.x - sc.door) < 2) { p.in = 1; return; } }   // 走回家，到門口淡出進屋
-    else if (night && tavSet.includes(n.id)) { const j = tavSet.indexOf(n.id); if (p.t !== 0) { p.t = 0; p.x = stairOf(0, false, p.x, VD.tavern).lo; } p.tx = VD.tavern - 21 + j * 14; p.ty = LANES[j % 2]; }
+    else if (night && tavSet.includes(n.id)) { const j = tavSet.indexOf(n.id); if (p.t !== 0) climb(0, VD.tavern); else { p.tx = VD.tavern - 21 + j * 14; p.ty = LANES[j % 2]; } }
     else if (hrV >= 19 && !tavSet.includes(n.id)) { /* 準備回家，不再亂晃 */ }
     else if (Math.abs(p.tx - p.x) < 2 && (p.w -= dt) <= 0) { p.w = rand(4, 10); p.tx = Math.random() < .8 || p.t !== myT ? home + rand(-6, 6) : pick(VSLOTS.filter(b => b.t === p.t)).door + rand(-6, 6); }
     list.push([n, p, i]); });
   VC_OUT = new Set(list.map(([n]) => n.id).concat(gIds)); VC_GID = gIds; VC_TAV = tavSet; vcMap(now);   // v21.55
   // 互相讓開：靠太近（左右 14、上下 5 以內）就各自往旁邊推，走路的人換一條線
-  list.forEach(([n, p]) => list.forEach(([n2, q]) => { if (n === n2 || (p.t || 0) !== (q.t || 0)) return; const dx = p.x - q.x, dy = p.y - q.y;
+  list.forEach(([n, p]) => list.forEach(([n2, q]) => { if (n === n2 || p.cl || q.cl || (p.t || 0) !== (q.t || 0)) return; const dx = p.x - q.x, dy = p.y - q.y;
     if (Math.abs(dx) < 14 && Math.abs(dy) < 5) { const push = (dx >= 0 ? 1 : -1) * 6 * dt; p.x += push; if (Math.abs(p.tx - p.x) < 4) p.tx += push; const mv = Math.abs(p.tx - p.x) > 2; if (mv && n.id > n2.id && Math.abs(p.ty - q.ty) < 5) p.ty = LANES[(LANES.indexOf(p.ty) + 1 + LANES.length) % LANES.length] ?? LANES[0]; } }));
   // 誰的名牌要顯示：最近點到的那位，或勇者身邊最近的那位（只有一個，不會疊在一起）
   const hv = heroMap(h) === 'vil' && !V.inside ? villagePos(h)[0] : null, hvy = hv != null ? villagePos(h)[1] : 0;
@@ -729,7 +735,7 @@ function drawVillage(now){
   // v18.1：要從勇者旁邊走過去的人，改走離勇者最遠的那條線繞過去（原本一直被往回推，卡在勇者旁邊走不過去）
   // v21.68（開發者 12/13「勇者會推著村民」）：他在走路時不推人（他 34、推人 30，會一路推著走），快走到的人先換到另一條走道讓他過；他站著時才往旁邊退
   const farLane = () => LANES.reduce((a, b) => Math.abs(b - V.y) > Math.abs(a - V.y) ? b : a);
-  if (hv != null && V.fa > .5) list.forEach(([n, p]) => { const dx = p.x - hv;
+  if (hv != null && V.fa > .5) list.forEach(([n, p]) => { if (p.cl) return; const dx = p.x - hv;
     if (V.mv || (LZ_W && LZ_W.mv)) { if (Math.abs(p.y + VOFF[p.t || 0] - hvy) < 9 && Math.abs(dx) < 34 && (Math.abs(dx) < 15 || (dx < 0) === !!(V.mv ? V.left : LZ_W.left))) p.ty = farLane(); return; }
     if (Math.abs(dx) < 15 && Math.abs(p.y + VOFF[p.t || 0] - hvy) < 7) {
     const passing = Math.abs(p.tx - p.x) > 2 && Math.abs(p.tx - hv) >= 15 && Math.sign(p.tx - p.x) === Math.sign(hv - p.x);
