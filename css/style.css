@@ -3000,3 +3000,6 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .ckhd { margin:0 0 6px; } #app .sb .ckhd .ckbk { min-height:44px; }
 #app .sb .ofc { margin-bottom:6px; }
 #app .sb { padding-bottom:8px; }
+/* v22.28（開發者 12/16「被吃字了」）：右下他的狀態列字太長時換到第二行，不再切成「…」 */
+#app > #actRow.br #act, #app.vlk > #actRow.br #act { white-space:normal; overflow:visible; text-overflow:clip; line-height:1.35; overflow-wrap:anywhere; }
+#app > #actRow.br #actw, #app.vlk > #actRow.br #actw { overflow:visible; }

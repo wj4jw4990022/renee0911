@@ -137,3 +137,41 @@ function agFrom(p){ const o = S.agOut; if (!o || !o.go || o.k !== p.k) return;
 // v21.99（開發者 12/15 選甲「上課跟跑業務一樣走過去」）：上課從事務所走去（公會、酒館、神殿、驛站），上 24 小時，再走回來；陪他時排著的照舊陪完才出發
 { const c2 = classGo; classGo = function(k){ const was = S.agOut; c2(k); const o = S.agOut; if (!o || o === was || o.k !== 'class' || o.go) return;
     const ck = 'cls:' + k, g = agGoHr(ck, 'walk') / 24; o.ck = ck; o.m = 'walk'; o.go = g; o.st = bzNow(); o.d = 1 + 2 * g; o.back = o.st + o.d; }; }
+// ---------- v22.28 左上你那格跟著你走（開發者 12/16「左上角的經紀人小窗，要跟著經紀人移動」）----------
+//   你在村子、野外走路時（跑業務、上課的路上、陪他走過去），左上那格改成一台小鏡頭跟著你：你在正中間走，
+//   旁邊是村子真的房子、真的路（野外是那一段真的地面），照你真的走到哪往旁邊滑；走進建築、上馬車照舊播原本那段（室內談、馬車在路上）
+const AGC_K = 1.25, AGC_FY = 56;   // 放大幾倍、腳踩在這格的哪個高度
+function agcTier(y){ let t = 0, d = 1e9; VOFF.forEach((o, i) => { const e = Math.abs(y - (V_WALK + o)); if (e < d) { d = e; t = i; } }); return t; }
+function agcVil(g, x, y, now){ const t = agcTier(y), hw = 180 / AGC_K / 2 + 10, gy = V_BASE + VOFF[t] + 2, back = V_BASE + VOFF[t] - 10, h = H();
+  const sk = g.createLinearGradient(0, y - 60, 0, back); sk.addColorStop(0, VC.sky0); sk.addColorStop(1, VC.sky1); g.fillStyle = sk; g.fillRect(x - hw, y - 80, hw * 2, back - y + 80);
+  g.fillStyle = TIER_G[t]; g.fillRect(x - hw, back, hw * 2, y + 30 - back);
+  if (t === 0) { g.fillStyle = VC.st; g.fillRect(x - hw, gy, hw * 2, VROAD_B - V_BASE - 2); g.fillStyle = VC.st2; for (let yy = V_BASE + 5; yy < VROAD_B; yy += 5) for (let xx = Math.floor((x - hw) / 10) * 10 + (yy / 5 % 2) * 5; xx < x + hw; xx += 10) g.fillRect(xx, yy, 8, 1); g.fillStyle = VC.dirt2; g.fillRect(x - hw, VROAD_B, hw * 2, 1.5); }
+  else { g.fillStyle = VC.dirt; g.fillRect(x - hw, gy, hw * 2, VROAD_B - V_BASE - 2); }
+  const st = stageOf(), hm = h && (h.child ? 3 : h.married ? 2 : h.house ? 1 : 0);
+  VSLOTS.forEach(b => { if (b.t !== t || b.x + b.w < x - hw || b.x > x + hw) return; const nm = fName(b.k, b.i, st, hm), F = BFRONT[nm], im = BFIMG[nm]; if (!F || !im || !im.complete) return;
+    g.drawImage(im, Math.round(b.x + (b.w - F[0]) / 2), gy - F[1]); });
+  if (h && heroMap(h) === 'vil' && V.x != null && !V.inside && !heroHidden(h)) { const [hx, hy] = villagePos(h); if (Math.abs(hx - x) < hw && agcTier(hy) === t) drawSprite(g, h, Math.round(hx), Math.round(hy), false, now, { moving:!!V.mv, left:V.left, noEmo:true }); } }   // 他也在旁邊（陪他、或剛好路過）
+function agcWild(g, x, y){ const hw = 180 / AGC_K / 2 + 10, W = wildGround(), sx = clamp(Math.round(x - hw - VW), 0, W.width - 1), sw = Math.min(Math.round(hw * 2), W.width - sx);
+  g.fillStyle = VC.sky0; g.fillRect(x - hw, y - 80, hw * 2, 100); g.fillStyle = '#76a076'; g.fillRect(x - hw, 64, hw * 2, 40);
+  g.drawImage(W, sx, 0, sw, W.height, VW + sx, 0, sw, W.height); }
+function agcMe(g, P, now){ const x = Math.round(P.x), y = Math.round(P.y); g.save(); g.globalAlpha = P.a;
+  if (!P.ride) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(x, y + 1, 7, 2.4, 0, 0, 7); g.fill(); }
+  if (P.ride && ART.ride) { const f = Math.floor(now / 90) % 4; drawRideSpr(g, 'horse_run_' + f, x, y + 1, P.left, RIDE_AX); drawSprite(g, bossP(), x, y - (10 - RIDE_LIFT[f]), false, now, { moving:false, left:P.left, noEmo:true }); drawRideSpr(g, 'horse_runF_' + f, x, y + 1, P.left); }
+  else drawSprite(g, bossP(), x, y, false, now, { moving:P.mv, left:P.left, noEmo:true });
+  g.restore(); }
+// 你現在在地圖上哪裡走（沒有在走就回 null）
+function agcWhere(){ const o = S && S.agOut;
+  if (o) { const P = agPos(); if (!P || (P.w !== 'vil' && P.w !== 'wild')) return null; return { w:P.w, x:P.x, y:P.w === 'vil' ? V_WALK : 141, a:P.a, mv:G_MUL > 0, left:P.left, ride:P.ride }; }
+  if (ME_F && !ME_F.out && typeof meWith === 'function' && meWith() && heroMap(H()) === 'vil') return { w:'vil', x:ME_F.x, y:ME_F.y, a:1, mv:G_MUL > 0 && !ME_F.at, left:ME_F.left };   // 陪他走過去：你跟在他旁邊
+  return null; }
+const AGC = { x:null };
+{ const m0 = meCard; meCard = function(now){ const c = $('meSc'), q = S && S.q, v = q ? qWho(q) : null;
+    const P = !c || offline || (v && !v.hero && v.p) ? null : agcWhere(); if (!P) { AGC.x = null; return m0(now); }
+    const t = meText(now), te = $('meT2'); if (te && te.textContent !== t) te.textContent = t;
+    AGC.x = AGC.x == null || Math.abs(AGC.x - P.x) > 60 ? P.x : AGC.x + (P.x - AGC.x) * .35;   // 鏡頭慢半拍跟上（跟大畫面一樣），跳很遠就直接過去
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 180, 62);
+    try { g.save(); g.setTransform(AGC_K, 0, 0, AGC_K, Math.round(90 - AGC.x * AGC_K), Math.round(AGC_FY - P.y * AGC_K));
+      if (P.w === 'vil') agcVil(g, AGC.x, P.y, now); else agcWild(g, AGC.x, P.y);
+      agcMe(g, P, now); g.restore();
+      const hr = hourOf() % 24; if (hr >= 19 || hr < 6) { g.fillStyle = `rgba(20,24,60,${hr >= 23 || hr < 6 ? .4 : .28})`; g.fillRect(0, 0, 180, 62); }
+    } catch (e) { g.restore(); if (!scnErr++) console.error(e); } }; }
