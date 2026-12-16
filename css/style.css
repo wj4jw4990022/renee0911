@@ -3008,3 +3008,8 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mBox .ckwho { background:#fffdf7; border:3px solid #3f2631; border-radius:8px; padding:6px 8px; margin:0 0 8px; } #mBox .ckwho > span { padding:2px; } #mBox .ckwho > span img { width:32px; height:32px; image-rendering:pixelated; }
 #mBox .ckwho b { font-size:14px !important; white-space:normal; }
 #mBox .sml .ckcf { flex:none; display:flex; font-style:normal; } #mBox .sml .ckcf img { width:30px; height:30px; image-rendering:pixelated; }
+/* v22.27 ④ 委託第二張：「回上一步」固定在左上（跟業務頁點進去的一樣）、建議戰力那句寫在選中的那張裡 */
+#mBox .ckhdm { display:flex; align-items:center; gap:10px; margin:0 0 8px; }
+#mBox .ckhdm .ckbk { flex:none; min-height:44px; padding:4px 12px; background:#fff; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 3px 0 #a8949a; filter:none; color:#3f2631; font-size:14px; }
+#mBox .ckhdm .ckt { display:flex; align-items:center; padding:3px 12px; background:#3f6fb0; border:3px solid #3f2631; border-image:none; border-radius:8px; filter:none; color:#fff; font-size:15px; }
+#mBox .sml .ckok { display:block; font-style:normal; font-size:13px; }
