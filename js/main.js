@@ -223,7 +223,7 @@ function simulate(dt){
   if (S.tourShow) tourTick(hr);
   staTick(h, hr, dt);   // v17.94：體力照時數
   if (typeof hpMpTick === 'function') hpMpTick(h, hr, dt);   // v18.44：血量、魔力照時間慢慢回
-  lzTick(h, hr); dayOutTick(h, hr); chaseTick(h, hr, performance.now());   // v18.7：夜間任務的白天
+  gjTick(h, hr); lzTick(h, hr); dayOutTick(h, hr); chaseTick(h, hr, performance.now());   // v18.7：夜間任務的白天
   if (typeof bizTick === 'function') bizTick();
   if (typeof officeTick === 'function') officeTick();
   if (typeof ev10Tick === 'function') ev10Tick();   // v19.11：挖角、前代晚年、防衛戰、重播   // v19.10：施工、助理、採集工、情報   // v19.9：跑業務回來、搶客人、採購單
@@ -270,7 +270,7 @@ function slowMul(){
     if (arenaMode(h) || plazaMode(h)) return SLOW_MUL;   // 鬥技場、廣場舞台
     if (heroMap(h) === 'vil' && !V.inside && V.x != null && V.mv && !V.exiting && hourOf() >= 16) return SLOW_MUL * vs;   // v21.05（開發者 12/9「等待勇者在村子裡走路很趕，經常還沒走到家門口，就已經深夜了」→ 依建議甲）：傍晚以後他在村子裡走路時時鐘放慢，走到門口才恢復
     if (vs < 1) return vs;   // v21.64：村子裡走路跟野外一樣慢，時鐘跟著放慢，到的鐘點不變
-    if (errAt(h)) return SLOW_MUL;   // v21.74：在商店門口挑東西，時鐘也放慢，看得到他挑、提著紙袋
+    if (errAt(h) || gjAt(h)) return SLOW_MUL;   /* v22.24：在鐵匠鋪看鐵匠敲也放慢 */   // v21.74：在商店門口挑東西，時鐘也放慢，看得到他挑、提著紙袋
     if (lzNow(h) && !S.lz.dm && heroMap(h) === 'vil' && !V.inside) return SLOW_MUL;   // v18.8：夜間任務白天的休閒不放慢（原本整個白天 1/3 速）   // 收工後的休閒（人在外面時）
     { const L = h.leg; if (L && L.big && L.spd > 0 && !(L.stop > now) && (L.mode === 'walk' || (L.mode === 'coach' && !(h.x >= COACH_A() - 2 && h.x <= COACH_B() + 2)))) { const cap = 34 * WILD_K * 1.2; if (L.spd > cap) return Math.max(.15, cap / L.spd); } }   // v20.74（開發者 12/7「去王都、回村子不要像跑步一樣快步走，走路速度跟野外一樣，頂多快一點」）：走路的那段最快是野外的 1.2 倍，時間跟著放慢（到的鐘點不變）（12/15 野外走路變快 1.2 倍，這裡跟著用新的野外速度）
   } catch (e) {}

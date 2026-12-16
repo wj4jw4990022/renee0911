@@ -114,6 +114,7 @@ function vilGoal(h){
   if (sleeping()) return h.act === 'drink' ? ['tavern', 1] : ['home', 1];
   if (h.act === 'bed') return ['clinic', 1];
   if (errOn(h)) return ['shop', 0];   // v21.73：下班先去商店買東西
+  if (gjOn(h)) return ['smith', 0];   // v22.24：他自己做裝備、強化，走去鐵匠鋪拿
   { const r = routineNow(h); if (r === 'bf' || r === 'dn' || r === 'bath') return ['home', 1]; if (r === 'dnT') return ['tavern', 1]; }   // v18.22：吃飯、洗澡
   { const z = lzNow(h); if (z) return z; }   // v17.87：收工後的休閒
   if (h.act === 'slack') return ['home', 1];
@@ -275,6 +276,7 @@ function lzTick(h, hr){
   if (S.lz && S.lz.day !== dk()) S.lz = null;
   if (!S.lz && h.qGo === dk()) return;   // v21.92：正要走回村子上工，不排休閒、不逛街
   if (errTick(h, hr)) return;   // v21.73：買完東西才挑晚上要做什麼
+  if (gjOn(h)) return;   // v22.24：先去鐵匠鋪拿裝備，再挑晚上要做什麼
   if (!S.lz) { if (!lzFree(h)) return; const dm = h.act === 'mission' && h.mission && nightJob(h.mission); if (dm && hr >= 17.5) return;   // v18.7：白天模式太晚就不另外找事
     if (typeof lifeLzHook === 'function' && lifeLzHook(h)) return; const b = lzBoss(h);   // v17.102：收工時問一件小事
     S.lz = b ? { day:dk(), k:'boss', meal:b.meal, dk:b.dk } : { day:dk(), ...((typeof lzForce === 'function' && lzForce(h)) || lzPick(h)) };
@@ -396,6 +398,31 @@ function lzShow(now){ const h = H(), er = errOn(h), z = er ? { k:'shop' } : lzOn
   if (k === 'guild') { drawSprite(ctx, GUILD_P, x + 16, y, false, now, { moving:false, left:true, noEmo:true }); emoAt(t ? '想到了' : '開心', t ? x + 16 : x, y - 18, now); }
   // 看星星的星星改到夜色之後畫（lzTopFx），才亮得起來
   if (z.with && ME_F && ME_F.at && !t) emoAt('開心', ME_F.x, y - 18, now);   // v20.84：你畫在 meFollow（一路跟著他走過來）
+}
+// v22.24（開發者 12/16「繼續，不用草圖」）：他自己做裝備、強化——走到鐵匠鋪門口，鐵匠在鐵砧上敲三下（第三下火花是那件的稀有度顏色），做好他舉起來看、開心；頭上彈出那件的圖示（wallet.js gjTick）
+const GJ_IM = {}; function gjImg(u){ let im = GJ_IM[u]; if (!im) { im = GJ_IM[u] = new Image(); im.src = u; } return im.complete && im.naturalWidth ? im : null; }
+function gjShow(now){ const h = H(), J = h && h.gjob; if (!J || !gjAt(h)) return;
+  const x = villagePos(h)[0], y = V_WALK + VOFF[V.t || 0], p = J.at || 0, ax = x + 15, ay = y - 7, sm = npc('chen');
+  const it = J.t === 'craft' ? J.it : gearOf(h)[J.sl], col = it && ICOL[it.c] ? ICOL[it.c].c : '#f2c14e';
+  // 鐵砧：上面一條亮邊、左邊尖角、下面窄腳
+  pR2(ax - 6, ay, 13, 3, '#3a3a46'); pR2(ax - 6, ay, 13, 1, '#7a7a8a'); pR2(ax - 9, ay + 1, 3, 1, '#3a3a46'); pR2(ax - 3, ay + 3, 7, 2, '#2a2a32'); pR2(ax - 5, ay + 5, 11, 2, '#3a3a46');
+  const sx = x + 33, hand = [sx - 6, y - 13];
+  if (sm && sm.alive) drawSprite(ctx, sm, sx, y, false, now, { moving:false, left:true, noEmo:true });
+  if (!J.ok) {
+    pR2(ax - 3, ay - 2, 7, 2, p < GJ_HIT ? '#c9c2b4' : '#f08a3a'); if (p >= GJ_HIT) pR2(ax - 2, ay - 2, 5, 1, '#ffd27a');   // 交給鐵匠的料：放上去先燒紅
+    if (p < GJ_HIT) emoAt('想到了', x, y - 24, now);
+    else { const s = Math.min(2.999, (p - GJ_HIT) / (GJ_DONE - GJ_HIT) * 3), n = Math.floor(s), k = s - n;   // 第幾下、這一下走到哪
+      const a = k < .55 ? -100 + k / .55 * 40 : k < .68 ? -60 + (k - .55) / .13 * 70 : 10;   // 舉高 → 往下砸 → 停在鐵砧上
+      ctx.save(); ctx.translate(hand[0], hand[1]); ctx.scale(-1, 1); ctx.rotate(a * Math.PI / 180);   /* 鐵匠面向左，鎚子往左邊的鐵砧砸 */ pR2(0, -1, 9, 2, '#8a5a3a'); pR2(8, -3, 4, 6, '#3f2631'); pR2(9, -2, 2, 4, '#8a8a96'); ctx.restore();
+      if (k >= .66 && k < .92) { const q = (k - .66) / .26, c = n === 2 ? col : '#f2c14e';   // 火花：第三下才看得出是什麼顏色
+        for (let i = 0; i < 7; i++) { const an = -Math.PI * (.15 + i / 7 * .7), r = 3 + q * (8 + (i % 3) * 3); pR2(Math.round(ax + Math.cos(an) * r), Math.round(ay - 2 + Math.sin(an) * r + q * q * 6), 1, 1, i % 2 ? c : '#fff3c4'); }
+        if (k < .74) { pR2(ax - 4, ay - 4, 9, 1, '#fff'); if (n === 2 && it && it.c >= 3) pR2(ax - 8, ay - 5, 17, 1, col); } }
+      emoAt(n === 2 ? '驚訝' : '認真', x, y - 24, now); } }
+  else {   // 做好了：他舉起來看，旁邊一圈小亮點；鐵匠笑
+    const u = it ? gearURL(icKey(h, J.sl), topAb(it), clamp(it.z, 0, 6)) : '', im = u && gjImg(u), bob = Math.floor(now / 300) % 2;
+    pR2(x + 2, y - 31 - bob, 14, 14, col); pR2(x + 3, y - 30 - bob, 12, 12, '#2a2030'); if (im) ctx.drawImage(im, x + 3, y - 30 - bob, 12, 12);
+    for (let i = 0; i < 4; i++) { const an = now / 400 + i * Math.PI / 2; if (Math.floor(now / 150 + i) % 3) pR2(Math.round(x + 9 + Math.cos(an) * 11), Math.round(y - 24 - bob + Math.sin(an) * 11), 1, 1, i % 2 ? col : '#fff3c4'); }
+    emoAt('開心', x - 6, y - 26, now); if (sm && sm.alive && Math.floor(now / 1600) % 2) emoAt('開心', sx, y - 22, now); }
 }
 // 12/1 草圖修改：祈禱的金光、看星星的星星畫在夜色之後（才亮得起來）
 function lzTopFx(now){ const h = H(), pray = lzAt(h, 'pray'), stars = lzAt(h, 'stars') && hourOf() >= 18.5; if (!pray && !stars) return; const z = cam.z, sx = 180 + (V.x - cam.x) * z, sy = SH / 2 + ((V_WALK + VOFF[V.t || 0]) - cam.y) * z;
@@ -2245,10 +2272,10 @@ function drawVilGuests(now){
     if (w && w.alive) { const x = VD.gate + 20; drawSprite(ctx, w, x, 146, false, now, { moving:false, left:true }); if (heroMap(h) === 'vil' && V.x != null && Math.abs(V.x - x) < 50) pxSay(x, 112, '歡迎回來！'); }
     const t = S.thank && S.thank.day === dk() && hr >= 18.5 && hr < 22 ? npc(S.thank.id) : null;
     if (t && t.alive) { const x = VD.home + 18; drawSprite(ctx, t, x, 140, false, now, { moving:false, left:true }); pxSay(x, 106, '謝謝你！'); }
-    lzGuest(now); lzShow(now); try { meetDraw(now); } catch (e) {} meFollow(now); patrolDraw(now); chaseDraw(now);
+    lzGuest(now); lzShow(now); try { gjShow(now); } catch (e) { if (!scnErr++) console.error(e); } try { meetDraw(now); } catch (e) {} meFollow(now); patrolDraw(now); chaseDraw(now);
   } catch (e) { if (!scnErr++) console.error(e); }
 }
-const guestIds = () => { const hr = hourOf(), a = EPC ? [EPC.npc] : []; { const k = H().sitKids, F = typeof TF_SIT !== 'undefined' && TF_SIT; if (k && k.id) a.push(k.id); if (F && F.id) a.push(F.id); if (typeof tfGuest === 'function') a.push(...tfGuest()); }   /* v22.01：顧小孩那段，家長出門去了（交接、來接由 tufa.js 另外畫） */ if (S.welcome && S.welcome.day === dk() && hr < 20) a.push(S.welcome.id); if (S.thank && S.thank.day === dk() && hr >= 18.5 && hr < 22) a.push(S.thank.id); { const z = lzOn(H()); if (z && (z.k === 'chat' || z.k === 'date') && z.id) a.push(z.id); } { const m = H().mission; if (m && m.ag === 'smith' && H().act === 'mission' && mPhase(H()) === 'slot') a.push('chen'); } if (CH && CH.vic) a.push(CH.vic); return a; };
+const guestIds = () => { const hr = hourOf(), a = EPC ? [EPC.npc] : []; { const k = H().sitKids, F = typeof TF_SIT !== 'undefined' && TF_SIT; if (k && k.id) a.push(k.id); if (F && F.id) a.push(F.id); if (typeof tfGuest === 'function') a.push(...tfGuest()); }   /* v22.01：顧小孩那段，家長出門去了（交接、來接由 tufa.js 另外畫） */ if (S.welcome && S.welcome.day === dk() && hr < 20) a.push(S.welcome.id); if (S.thank && S.thank.day === dk() && hr >= 18.5 && hr < 22) a.push(S.thank.id); { const z = lzOn(H()); if (z && (z.k === 'chat' || z.k === 'date') && z.id) a.push(z.id); } { const m = H().mission; if (m && m.ag === 'smith' && H().act === 'mission' && mPhase(H()) === 'slot') a.push('chen'); } if (gjAt(H())) a.push('chen');   /* v22.24：鐵匠在鐵匠鋪門口替他敲（gjShow 畫），平常站的那個不畫 */ if (CH && CH.vic) a.push(CH.vic); return a; };
 
 // 武鬥大會打完才公布（內容和原本的 runTour 後半段一樣）
 function tourApply(pl){

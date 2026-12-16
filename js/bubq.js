@@ -90,7 +90,7 @@ const bqCover = () => $('app').classList.contains('chatx') || $('alerts').classL
   || ['pop', 'mBox'].some(id => { const e = document.getElementById(id); return !!e && !e.hidden && e.getClientRects().length > 0 && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden'; });
 function bqHide(){ const h = H(); if (performance.now() - ENC_AT < 250) return true;   // 路上的旅人、商人正在跟他說話，不蓋住那句
   return !h || offline || !!S.q || bqSleep(h) || bqCover() || (typeof DR !== 'undefined' && !!DR) || $('app').classList.contains('drama') || (typeof meetHold === 'function' && meetHold())
-    || (typeof heroHidden === 'function' && heroHidden(h)) || (typeof sheetT !== 'undefined' && !!sheetT) || ['dead', 'retired', 'left', 'dying'].includes(h.act); }
+    || (typeof heroHidden === 'function' && heroHidden(h)) || (typeof sheetT !== 'undefined' && !!sheetT) || (typeof gjAt === 'function' && gjAt(h)) /* v22.24：在鐵匠鋪看敲打那十秒先收起來 */ || ['dead', 'retired', 'left', 'dying'].includes(h.act); }
 function bqTick(){
   const now = Date.now(), dt = Math.min(1000, now - bqLast); bqLast = now;
   try { const b = S && S.bq; if (!b || offline) return;

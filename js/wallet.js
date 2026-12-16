@@ -126,18 +126,41 @@ function gearWantOf(h, spare, m){ const g = gearOf(h), sm = typeof npc === 'func
     .sort((a, b) => (g[a].f || 0) + (a === 'w' ? -.5 : 0) - ((g[b].f || 0) + (b === 'w' ? -.5 : 0)));
   for (const sl of L) { const it = g[sl]; if (forgeLack(forgeNeed(it))) continue; return { t:'forge', sl, p:forgeP(it), n:`把${itemName(h, it)}再強化一級` }; }
   return null; }
-function gearDo(h, w, his, you){ const g = gearOf(h);
+// v22.24（開發者 12/16「繼續，不用草圖」）：你在的時候，他自己做裝備、強化改成真的走去鐵匠鋪：錢和素材當下付掉，東西等他走到鐵匠鋪、鐵匠敲三下才拿到（map.js gjShow 畫）；離線照舊一下就好
+function gearDo(h, w, his, you){ const g = gearOf(h), live = !offline && h === H() && !h.gjob;
   if (w.t === 'craft') { if (g[w.sl] && g[w.sl].set != null) return false; const R = rcpOf(w.sl, w.z);   /* v22.04：問完到真的做之間換上了套裝件，就不做 */ if (!R.list.every(x => isBody(x.k) || haveOf(x.k) >= x.n)) return false; bodyBuy(R).forEach(x => { shelf()[x.k] = (shelf()[x.k] || 0) + x.n; });
     R.list.forEach(x => { if (x.k[0] === 'p' || x.k[0] === 'l') shelf()[x.k] -= x.n; else matTake(x.k, x.n); });
-    const c = wpick(RAR.none), it = mkItem(h, w.sl, w.z, c); equipItem(h, it, w.sl === 'acc' ? slotFor(h, it) : w.sl);
-    ev('good', '打造', `${h.name}在鐵匠鋪做了一件（${ICOL[c].n}）的${itemName(h, it)}${you ? `（事務所出 ${fmt(you)}）` : ''}`); }
+    const c = wpick(RAR.none), it = mkItem(h, w.sl, w.z, c), J = { day:S.day, t:'craft', sl:w.sl, it, his, you };
+    if (live) h.gjob = J; else gjApply(h, J); }
   else { const it = g[w.sl]; if (!it || (it.f || 0) >= 10 || forgeLack(forgeNeed(it))) return false;
-    const nm0 = itemName(h, it); forgeNeed(it).forEach(x => matTake(x.k, x.n)); it.f = (it.f || 0) + 1; if (w.sl === 'w') h.wf = it.f; if (w.sl === 'body') h.af = it.f; affAdd('chen', 1);
-    ev('good', '強化', `${h.name}把${nm0} 強化到 +${it.f}${you ? `（事務所出 ${fmt(you)}）` : '（自己出的錢）'}`); }
+    forgeNeed(it).forEach(x => matTake(x.k, x.n)); const J = { day:S.day, t:'forge', sl:w.sl, his, you };
+    if (live) h.gjob = J; else gjApply(h, J); }
   if (his) { h.wallet -= his; wlAdd(h, 'gear', -his, w.t === 'craft' ? '做新裝備' : '強化'); }
   if (you) { S.gold -= you; finAdd('smith', -you); }
   return true; }
-function heroGear(h, spare){ if (h.gw && h.gw > S.day) return;   // 問過了，等這一題結束
+// 東西真的到手：換上新做的、或那件 +1，寫一行動態；回傳那件裝備
+function gjApply(h, J){ const g = gearOf(h);
+  if (J.t === 'craft') { const it = J.it; equipItem(h, it, J.sl === 'acc' ? slotFor(h, it) : J.sl);
+    ev('good', '打造', `${h.name}在鐵匠鋪做了一件（${ICOL[it.c].n}）的${itemName(h, it)}${J.you ? `（事務所出 ${fmt(J.you)}）` : ''}`); return it; }
+  const it = g[J.sl]; if (!it || (it.f || 0) >= 10) return null;   // 等他走過去的時候那件被換掉、已經滿了：素材和錢已經付了，就不再加
+  const nm0 = itemName(h, it); it.f = (it.f || 0) + 1; if (J.sl === 'w') h.wf = it.f; if (J.sl === 'body') h.af = it.f; affAdd('chen', 1);
+  ev('good', '強化', `${h.name}把${nm0} 強化到 +${it.f}${J.you ? `（事務所出 ${fmt(J.you)}）` : '（自己出的錢）'}`); return it; }
+// 走去鐵匠鋪：有空、在村子裡、白天到晚上九點半；先去商店買完再去
+const gjOn = h => { const hr = hourOf(); return !!(h && h.gjob) && !offline && heroMapRaw(h) === 'vil' && !h.jailed && !((h.bedDays || 0) > 0) && !sleeping() && hr >= 8 && hr < (h.gjob.at != null && h.gjob.atD === dk() ? 23 : 21.5) && !errCall(h) && !errOn(h) && (lzFree(h) || (['idle', 'home', 'rest'].includes(h.act) && !h.dayOut)); };
+const gjAt = h => gjOn(h) && heroMap(h) === 'vil' && V.x != null && !V.mv && !V.inside && !V.st && !V.pk && !V.exiting && (V.t || 0) === (VT.smith || 0) && Math.abs(V.x - VD.smith) < 4;
+const GJ_HIT = 1500, GJ_DONE = 6600, GJ_END = 9600;   // 走到門口後（畫面上的毫秒，時間停住時不算）：交給鐵匠 → 敲三下 → 拿到、舉起來高興一下 → 走。用毫秒不用遊戲時數，因為放慢後半小時也只有一兩秒，看不清楚
+function gjTick(h, hr){ const J = h && h.gjob; if (!J) return;
+  if (offline || (S.day - J.day >= 7 && heroMapRaw(h) === 'vil' && !gjOn(h))) { h.gjob = null; gjApply(h, J); return; }   // 離線、拖了一週都沒空去：直接做好（不讓東西不見）
+  if (!gjAt(h)) { if (J.ok) h.gjob = null; else J.at = null; return; }   // 拿到了就走；還沒做好就被叫走，下次再從頭交給老陳
+  const now = performance.now(); if (J.at == null || J.atD !== dk()) { J.at = 0; J.atD = dk(); J.lh = hr; J.ln = now; }
+  if (hr !== J.lh) J.at += Math.min(120, now - (J.ln || now)); J.lh = hr; J.ln = now; const p = J.at;   // 時鐘有在走才算（問問題、看選單時停住）
+  if (!J.ok && p >= GJ_DONE) { J.ok = 1; const it = gjApply(h, J); J.c = it ? it.c : 0; J.f = it ? it.f || 0 : 0;
+    if (it) { const k = 'gj|' + icKey(h, J.sl) + '|' + topAb(it) + '|' + clamp(it.z, 0, 6); if (ART.ui && !ART.ui[k]) ART.ui[k] = [16, 16, gearURL(icKey(h, J.sl), topAb(it), clamp(it.z, 0, 6))];
+      const FX = [{ ic:k, t:J.t === 'craft' ? ICOL[it.c].n : `+${it.f}` }]; if (J.his) FX.push({ ic:'金幣', t:`-${fmt(J.his)}`, bad:1 }); buyFx(FX); }
+    renderAll(); }
+  if (J.ok && p >= GJ_END) h.gjob = null; }
+const gjTxt = h => { const J = h.gjob, n = SLOT_N[J.sl] || '裝備', s0 = typeof npc === 'function' && npc('chen'), sm = s0 && s0.alive ? s0.name : '鐵匠'; return !gjAt(h) ? (J.t === 'craft' ? `走去鐵匠鋪做新的${n}` : `走去鐵匠鋪強化${n}`) : J.ok ? (J.t === 'craft' ? `拿到新的${n}了` : `${n}強化好了`) : (J.t === 'craft' ? `在鐵匠鋪看${sm}打${n}` : `在鐵匠鋪看${sm}強化${n}`); };
+function heroGear(h, spare){ if (h.gw && h.gw > S.day) return; if (h.gjob) return;   /* v22.24：上一件還沒去鐵匠鋪拿，先不想下一件 */   // 問過了，等這一題結束
   const m = { cert:1.5, slash:1.5, health:2, filial:2.5, seiko:3, etf:4, shop:3 }[h.goal] || 2;
   const w = gearWantOf(h, spare, m); if (!w) return; const his = Math.round(w.p * GEAR_HIS), you = w.p - his;
   if (offline) { if (spare() >= w.p * m) gearDo(h, w, w.p, 0); return; }   // 你不在：照舊自己全出
