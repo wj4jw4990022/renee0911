@@ -296,7 +296,7 @@ function bizAfter(h, o, win){ const b = bzS(o.bizK || 'guild'), nm = (o.n || '')
   if (win) { b.a = clamp(b.a + 6 + (o.tier || 0) * 2, 0, 100); if (o.inf) infamyAdd(o.inf, `地下的案子「${nm}」`, true); if (o.fameX) { const f = 10 * ((o.tier || 0) + 1); addFame(f); ev('good', '名聲', `「${nm}」照談好的，多拿 ${f} 名聲`); } }
   else { b.a = Math.max(0, b.a - (o.tier === 2 ? 8 : 3)); if (o.inf) { h.ugExpT = `${h.name}辦的地下案子「${nm}」出包，消息傳了出去`; revealScandal('ug', 0, 0); } }   // v19.21：出包變醜聞
   if (win && o.scout != null && ZONES[o.scout] && typeof gateD === 'function') { const z = o.scout, D = Math.round(gateD(z)), r = power(h) / D;   // v21.99（編-4b）：幫守門探路，看完知道守門多強
-    ev('good', '探路', `${h.name}看到${ZONES[z].n}的守門「${ELITE_N[z]}」了：建議戰力約 ${fmt(D)}，${h.name}現在 ${fmt(Math.round(power(h)))}（${r >= 1.3 ? '打得贏機會大' : r >= 1 ? '有機會，可能受傷' : '還打不過'}）`);
+    ev('good', '探路', `${h.name}看到${ZONES[z].n}的守門「${GATE_N[z]}」了：建議戰力約 ${fmt(D)}，${h.name}現在 ${fmt(Math.round(power(h)))}（${r >= 1.3 ? '打得贏機會大' : r >= 1 ? '有機會，可能受傷' : '還打不過'}）`);
     if (!offline) say(r >= 1.3 ? '那隻守門，我應該打得過！' : r >= 1 ? '那隻守門很大隻……拚一下應該有機會' : '那隻守門……現在去會被打扁'); }
   if (o.safe && (h.bedDays > 0 || !win)) { const m = 80 * ((o.tier || 0) + 1); S.gold += m; finAdd('biz', m); ev('good', '醫藥費', `照談好的，醫藥費客戶出（${m} 金）`); } }
 // ---------- 右下小窗（K2-4）：你出門時大畫面照樣看勇者，右下角是你；點了互換 ----------

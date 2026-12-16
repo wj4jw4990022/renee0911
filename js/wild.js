@@ -111,11 +111,11 @@ function gateMove(z, dt, now){ const [g, lo, hi] = gatePos(z); if ((ELX && ELX.e
 const gateD = z => ZONES[z].D * CELL_D[3] * 1.5;   // v21.06：守門＝那區最強的怪 1.5 倍
 const gateGold = z => Math.round(ZONES[z].gold * 200);
 function gateRise(z){ S.gateUp = S.gateUp || {}; S.gateUp[z] = 1; (S.gateUpD = S.gateUpD || {})[z] = S.day;
-  ev('warn', '守門', `${CELL_N[z][3]}打夠了，那裡出現了一隻好大的${ELITE_N[z]}——打倒它，${ZONES[z].n}的出口才會打開，往${ZONES[z + 1].n}`);
-  if (!offline) say(pickS([`老闆，${CELL_N[z][3]}出現一隻好大的${MON2[z][3][0]}`, `${ELITE_N[z]}在${CELL_N[z][3]}晃來晃去……要打倒它，出口才會開`])); }
+  ev('warn', '守門', `${CELL_N[z][3]}打夠了，那裡出現了一隻好大的${GATE_N[z]}——打倒它，${ZONES[z].n}的出口才會打開，往${ZONES[z + 1].n}`);
+  if (!offline) say(pickS([`老闆，${CELL_N[z][3]}出現一隻好大的${MON2[z][3][0]}`, `${GATE_N[z]}在${CELL_N[z][3]}晃來晃去……要打倒它，出口才會開`])); }
 function gatePop(z){ const h = H(), D = gateD(z), P = power(h), r = P / D, cl = r >= 1.3 ? ['cg', '打得贏機會大'] : r >= 1 ? ['gty', '有機會，可能受傷'] : ['cr', '很危險，可能重傷'], wait = S.gateCh === z;
   const away = h.act === 'mission' || h.act === 'bed' || h.act === 'dying' || h.jailed;
-  openPop(`<div class="gtop"><span class="pb ns gtpic"><canvas id="gtCv" width="32" height="32"></canvas></span><b class="f16">${ZONES[z].n}的守門：${ELITE_N[z]}</b><small class="mu">打倒它，才能沿著小路往${ZONES[z + 1].n}</small></div>
+  openPop(`<div class="gtop"><span class="pb ns gtpic"><canvas id="gtCv" width="32" height="32"></canvas></span><b class="f16">${ZONES[z].n}的守門：${GATE_N[z]}</b><small class="mu">打倒它，才能沿著小路往${ZONES[z + 1].n}</small></div>
     <div class="pb ofc mtb"><div><span>建議戰力</span><b>${fmt(Math.round(D))}</b></div><div><span>${esc(h.name)}現在</span><b class="${cl[0]}">${fmt(Math.round(P))}（${cl[1]}）</b></div><div><span>打贏</span><b>往${ZONES[z + 1].n}的路打開・大獎 ${fmt(gateGold(z))} 金・紀錄「打倒${ZONES[z].n}守門」</b></div><div><span>打輸</span><b>可能受傷，養好可以再來</b></div></div>
     ${wait ? `<div class="f14 mu gtw">${esc(h.name)}${h.act === 'hunt' ? '正在過去' : '下次出門打怪會先去'}</div>` : ''}
     <div class="gtbt"><button class="pb au" id="gtGo" ${wait || away ? 'disabled' : ''}>挑戰守門</button><button class="pb" id="gtNo">先不要</button></div>${away ? `<div class="f14 mu gtw">${esc(h.name)}現在不能去（${h.act === 'mission' ? '出任務中' : '在養傷'}）</div>` : ''}`, '守門', '警告');
@@ -132,7 +132,7 @@ function elitePop(z){ const h = H(), e = S.mt && S.mt.elite; if (!e || e.z !== z
   try { const g = $('gtCv').getContext('2d'); g.imageSmoothingEnabled = false; drawMonster(g, lvType(z, 3), 16, 30, 'idle', 0, true, true); } catch (e) {}
   $('gtNo').onclick = closeMission; $('gtGo').onclick = () => { closeMission(); S.pinCell = { z, c:3, day:dk() }; if (h.act === 'hunt') { if (h.zone !== z) startHunt(z); say(pickS(['好，我去看看那隻', `${ELITE_N[z]}是吧……我去會會牠`])); } else say(`好，下次出門打怪先去${CELL_N[z][3]}看看`); renderAll(); }; }
 function gateGo(z){ const h = H(); if (!gateOn(z)) return; S.gateCh = z;
-  if (h.act === 'hunt') { S.pinCell = { z, c:3, day:dk() }; if (h.zone !== z || (h.cell || 0) !== 0) startHunt(z); gateAim(h, z); say(pickS(['好，我去會會它', `${ELITE_N[z]}是吧……我去`])); }
+  if (h.act === 'hunt') { S.pinCell = { z, c:3, day:dk() }; if (h.zone !== z || (h.cell || 0) !== 0) startHunt(z); gateAim(h, z); say(pickS(['好，我去會會它', `${GATE_N[z]}是吧……我去`])); }
   else say(`好，下次出門打怪先去打${ZONES[z].n}的守門`); renderAll(); }
 function gateAim(h, z){ if (h.zone !== z) return; h.cell = 3; h.gateGo = z; h.target = null; h.fighting = false; h.tx = gateX(z) - (monHalf(zoneMon(z)) * GATE_K + 13); h.ty = gateY(z) + 4; }
 // 打怪時：要挑戰守門 → 打完手上這隻，走到守門前面開打（step2 呼叫）
@@ -142,23 +142,23 @@ function gateStep(h){ const z = h.zone; if (h.gateGo !== z || !gateOn(z) || offl
   gateFight(h, z); return true; }
 function gateFight(h, z){ const Z = ZONES[z], EF = eliteFight(h, z), win = EF.cleared; h.gateGo = null; S.gateCh = null;
   const res = () => { if (win) { S.gateWon = S.gateWon || {}; S.gateWon[z] = 1; const g = gateGold(z), mine = earn(g, 'hunt'); h.kills = (h.kills || 0) + 1; if (typeof huntMark === 'function') huntMark(h); gainExp(Z.exp * 20 * EXP_X); addFame(15); adj('mood', 10); h.hp = Math.max(.05, EF.hp);
-      remember('elite', { n:ELITE_N[z] }); if (typeof dexAdd === 'function') dexAdd(z, 'e'); logLife(`打倒${Z.n}的守門${ELITE_N[z]}`); giveChest(h, Math.min(2, rollChestT(z) + 1), z, `從${ELITE_N[z]}身上`); gainKey(1); matElite(h, z);
-      ev('good', '守門', `${h.name}打倒了${Z.n}的守門${ELITE_N[z]}！往${ZONES[z + 1].n}的路打開了，大獎 ${fmt(earnG(g))} 金（事務所分到 ${fmt(mine)}）`); if (!offline) say(pickS([`過去了！老闆，${ZONES[z + 1].n}我來了`, '守門被我打倒了！路開了！'])); }
-    else if (EF.light || EF.heavy || EF.nd) injure(EF.heavy || EF.nd ? 'heavy' : 'light', `挑戰${Z.n}的守門，被${ELITE_N[z]}打傷`);
-    else { h.hp = Math.max(.05, EF.hp); ev('warn', '守門', `${h.name}打不過${Z.n}的守門${ELITE_N[z]}，先撤了，養好可以再挑戰`); } };
+      remember('elite', { n:GATE_N[z] }); if (typeof dexAdd === 'function') dexAdd(z, 'e'); logLife(`打倒${Z.n}的守門${GATE_N[z]}`); giveChest(h, Math.min(2, rollChestT(z) + 1), z, `從${GATE_N[z]}身上`); gainKey(1); matElite(h, z);
+      ev('good', '守門', `${h.name}打倒了${Z.n}的守門${GATE_N[z]}！往${ZONES[z + 1].n}的路打開了，大獎 ${fmt(earnG(g))} 金（事務所分到 ${fmt(mine)}）`); if (!offline) say(pickS([`過去了！老闆，${ZONES[z + 1].n}我來了`, '守門被我打倒了！路開了！'])); }
+    else if (EF.light || EF.heavy || EF.nd) injure(EF.heavy || EF.nd ? 'heavy' : 'light', `挑戰${Z.n}的守門，被${GATE_N[z]}打傷`);
+    else { h.hp = Math.max(.05, EF.hp); ev('warn', '守門', `${h.name}打不過${Z.n}的守門${GATE_N[z]}，先撤了，養好可以再挑戰`); } };
   if (!offline) { eliteDuel(h, { x:gateX(z), y:gateY(z), z }, win, res); ELX.e.gate = 1; } else res(); }
 // v21.08（開發者 12/9 甲）：他在第 4 層自己判斷——打得贏就自己上；打不贏碰到就繞開、說一聲（一天一次）
 function gateThink(h){ const z = h.zone; if (offline || h.act !== 'hunt' || !(z >= 0) || !gateOn(z) || h.gateGo === z || h.target) return;
   const r = power(h) / gateD(z), need = hasT(h, 'careful') ? 1.3 : hasT(h, 'proud') || hasT(h, 'hot') ? .9 : 1, gx = gateX(z);
-  if (r >= need && h.hp >= .7 && (h.sta == null || h.sta >= 40)) { h.gateGo = z; S.gateCh = z; h.gateSay = dk();   /* v21.26（開發者 12/11）：不必剛好站在第 4 層，在這一區打怪、體力血量夠就會去 */ say(pickS([`${ELITE_N[z]}……我現在打得過，上！`, '守門，來吧！', `老闆，我去把${ELITE_N[z]}打倒`])); return; }
-  if ((h.cell || 0) === 3 && Math.abs(h.x - gx) < 50 && h.gateSay !== dk()) { h.gateSay = dk(); say(pickS(['那隻守門太強了……先繞開，打旁邊的', `${ELITE_N[z]}……現在還打不過，先不要惹它`, '好大一隻……等我再變強一點'])); } }
+  if (r >= need && h.hp >= .7 && (h.sta == null || h.sta >= 40)) { h.gateGo = z; S.gateCh = z; h.gateSay = dk();   /* v21.26（開發者 12/11）：不必剛好站在第 4 層，在這一區打怪、體力血量夠就會去 */ say(pickS([`${GATE_N[z]}……我現在打得過，上！`, '守門，來吧！', `老闆，我去把${GATE_N[z]}打倒`])); return; }
+  if ((h.cell || 0) === 3 && Math.abs(h.x - gx) < 50 && h.gateSay !== dk()) { h.gateSay = dk(); say(pickS(['那隻守門太強了……先繞開，打旁邊的', `${GATE_N[z]}……現在還打不過，先不要惹它`, '好大一隻……等我再變強一點'])); } }
 function gateAsk(h){ try { if (offline || S.q || S.gateCh != null || h.bedDays > 0 || !['idle', 'rest', 'home', 'hunt'].includes(h.act)) return; const z = [0, 1, 2, 3, 4, 5].find(gateOn); if (z == null) return;
   if (h.gateAskD != null && S.day - h.gateAskD < 3) return; const need = hasT(h, 'careful') ? 1.3 : hasT(h, 'proud') || hasT(h, 'hot') ? .9 : 1; if (power(h) / gateD(z) < need) return;
-  h.gateAskD = S.day; ask('gateAsk', pickS([`老闆，${ZONES[z].n}出口那隻${ELITE_N[z]}……我覺得我現在打得過。讓我去？`, `我想去挑戰${ZONES[z].n}的守門。打倒它，就能往${ZONES[z + 1].n}走了`, `${ELITE_N[z]}擋在那裡很久了。老闆，我準備好了`]), ['去吧，小心點', '再等等，先準備'], { z }, 1); } catch (e) {} }
+  h.gateAskD = S.day; ask('gateAsk', pickS([`老闆，${ZONES[z].n}出口那隻${GATE_N[z]}……我覺得我現在打得過。讓我去？`, `我想去挑戰${ZONES[z].n}的守門。打倒它，就能往${ZONES[z + 1].n}走了`, `${GATE_N[z]}擋在那裡很久了。老闆，我準備好了`]), ['去吧，小心點', '再等等，先準備'], { z }, 1); } catch (e) {} }
 // 12/16 試跑第一階段（開發者選乙「出現滿一個月他冒泡泡」）：守門出現滿一個月還沒人去打，他頭上冒泡泡跟你談守門——打得過（建議的 1 倍以上）問你要不要去，打不過說還差多少；每一區只冒一次
 function gateBub(h){ try { if (offline || S.q || S.bq || S.gateCh != null || h.bedDays > 0 || !['idle', 'rest', 'home', 'hunt'].includes(h.act)) return; const z = [0, 1, 2, 3, 4, 5].find(gateOn); if (z == null) return;
   const D = (S.gateUpD = S.gateUpD || {}); if (D[z] == null) { D[z] = S.day; return; } if (S.day - D[z] < 1 || (S.gateBubDone || {})[z]) return;
-  const P = Math.round(power(h)), G = Math.round(gateD(z)), ok = P >= G, nm = ELITE_N[z];
+  const P = Math.round(power(h)), G = Math.round(gateD(z)), ok = P >= G, nm = GATE_N[z];
   ask('gateBub', ok ? `老闆，${ZONES[z].n}出口那隻${nm}擋了一個月了。它建議戰力 ${fmt(G)}，我現在 ${fmt(P)}……有機會，但我沒把握。要我去試試嗎？` : `老闆，${ZONES[z].n}出口那隻${nm}擋了一個月了。它建議戰力 ${fmt(G)}，我現在才 ${fmt(P)}，還差 ${fmt(G - P)}。……我再練一陣子。`,
     ok ? ['去吧，我相信你', '再等等，先準備'] : ['好，慢慢來', '換好裝備再去'], { z, ok }, 1);
   if (S.bq && S.bq.q.key === 'gateBub') (S.gateBubDone = S.gateBubDone || {})[z] = 1; } catch (e) { console.error(e); } }

@@ -96,8 +96,8 @@ Object.assign(QH, {
 
 // ============ ②野外和路上：營火邊碰到別的冒險者，交換情報 ============
 function tfIntel(z){ if (!ZONES[z]) return '';
-  if (typeof gateOn === 'function' && gateOn(z)) return `${ZONES[z].n}的守門「${ELITE_N[z]}」已經站在${CELL_N[z][3]}了，打倒牠出口才會開`;
-  if (typeof gateWon === 'function' && !gateWon(z) && z < 6 && typeof cellOpen === 'function' && cellOpen(z) >= 3) return `${ZONES[z].n}的守門「${ELITE_N[z]}」還沒出來，${CELL_N[z][3]}再打一陣子牠就會出現`;
+  if (typeof gateOn === 'function' && gateOn(z)) return `${ZONES[z].n}的守門「${GATE_N[z]}」已經站在${CELL_N[z][3]}了，打倒牠出口才會開`;
+  if (typeof gateWon === 'function' && !gateWon(z) && z < 6 && typeof cellOpen === 'function' && cellOpen(z) >= 3) return `${ZONES[z].n}的守門「${GATE_N[z]}」還沒出來，${CELL_N[z][3]}再打一陣子牠就會出現`;
   if (S.mt && S.mt.elite && S.mt.elite.z === z) return `最近${CELL_N[z][3]}有精英怪出沒`;
   return `${CELL_N[z][3]}最近很平靜`; }
 { const c0 = campStart; campStart = function(h){ c0(h); try { if (offline || !h.campOut || !chance(.25)) return; const z = h.campZ; if (!tfIntel(z)) return;
