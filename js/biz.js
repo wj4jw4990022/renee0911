@@ -224,9 +224,9 @@ function bizView(h){ agS(); const o = S.agOut;
   const more = ['mer', 'out', 'noble'].some(k => !bzShow(k)), kOff = ks.filter(k => bzLock(k)), list = ks.filter(k => !bzLock(k)).map(row).join('') + (kOff.length ? `<div class="cklk">🔒 暫時談不了</div>${kOff.map(row).join('')}` : '');   // v22.27（介面整理 ②）：暫時談不了的（灰掉、寫原因）排到最下面「🔒」那條線下面
   if (o) { const cl = o.k === 'class', left = dayTxt(Math.max(0, o.back - bzNow()));
     return `${backH}<div class="pb ns ofc bzaw">${cl ? '' : facImg(o.k, 52)}<div><b>${cl ? `你正在上課：${AG_CLASS[o.sk]}` : o.a === 'help' ? `你正在幫${BIZ[o.k].n}的忙` : `你正在跟${BIZ[o.k].n}${BIZ_ACT[o.a]}`}</b><span>${bzAt(o.back)} 回來，${cl ? `${AGN[o.sk]}會變好` : o.a === 'talk' ? `帶回 ${bzBring(o.k)}` : '交情會變好'}</span></div></div>
-      <div class="f14 mu bznt">${o.a === 'talk' ? '回來時會跳出談到的案子，再決定要不要接。<br>' : ''}你在外面的時候，不能當面跟${esc(h.name)}說話。</div>
-      <div class="f14 mu bzsec">跟誰熟不熟</div>${list}<div class="f14 mu bznt">越熟，一次帶回的案子越多件。</div>${po}`; }
-  return `${backH}${list}${more ? '<div class="f14 mu bzmr">事務所升級、地區打開，會認識更多人</div>' : ''}${po}`; }
+      ${o.a === 'talk' ? '<div class="f14 mu bznt">回來時會跳出談到的案子，再決定要不要接。</div>' : ''}
+      <div class="f14 mu bzsec">跟誰熟不熟</div>${list}${po}`; }   // v22.33（開發者 12/16 說明搬進右上「？」）：「越熟帶回越多」「出門不能當面說話」搬進說明
+  return `${backH}${list}${po}`; }   // v22.33：「會認識更多人」搬進右上「？」
 function bzWho(){ const k = BZSEL.k, o = S.agOut, l = bzLock(k), B = BIZ[k], ic = IC('任務', 2); let h = '';
   if (k === 'under' && ugKnown()) { const v = Math.round(S.infamy || 0), n = ugList().length;
     h += `<div class="bzug"><div><span>惡名 ${v}／100</span><em class="${v >= 60 ? 'cr' : ''}">${v >= 60 ? '惡名昭彰' : v >= 30 ? '小有惡名' : v ? '有些傳聞' : '乾乾淨淨'}</em></div><span class="pbar t8ib"><i style="width:${clamp(v, 0, 100)}%"></i></span>${v >= 70 ? '<small>貴族不跟你往來，王國可能來查帳</small>' : v >= 60 ? '<small>事務所稱號變成地下版本了。到 70，貴族就不跟你往來</small>' : v >= 45 ? '<small>到 60，事務所稱號會變成地下版本</small>' : v ? '<small>不再做壞事，惡名會慢慢降</small>' : ''}</div>
@@ -269,7 +269,7 @@ const CLUE = [['mer', '消失的商隊', 4], ['vil', '鐵匠的秘密', 3], ['gu
 function clueView(){ return `<div class="pb ns clb">${CLUE.map(([k, n, ch]) => { const l = bzLock(k), s = typeof stS === 'function' ? stS(k) : { ch:0 }, D = typeof STORY !== 'undefined' ? STORY[k] : null, seen = s.ch || s.on || (s.ends || []).length;
     const done = D && s.ch >= D.ch.length, tag = done ? `結局：${ST_END[k][s.end]}` : s.on ? '委託來了' : s.ch ? `第 ${s.ch + 1} 章等待中` : l ? '還不能接' : '還沒開始';   // v21.20：故事線做進遊戲
     return `<button class="pb ns clc k-${k}${l && !seen ? ' off' : ''}" data-bz="clue_${k}"><i class="clp"></i><span class="pb ns clic">${facImg(k, 32, !!l && !seen)}</span><span class="clt"><b>${seen ? esc(n) : '？？？'}</b><small>${BIZ[k].n}</small></span><span class="clch">${Array.from({ length:ch }, (_, i) => `<i${i < s.ch ? ' class="on"' : ''}></i>`).join('')}</span><span class="pb ns clst ${done ? 'y' : seen ? 'b' : l ? 'g' : 'w'}">${tag}</span></button>`; }).join('')}</div>
-  ${typeof stAll6 === 'function' && stAll6() ? `<button class="pb ns ofc stall" data-bz="clueall">把線索拼起來 ›</button>` : ''}<div class="f14 mu bzc">跟對方越熟、開到越遠，客戶會派人送來故事的下一章</div>`; }
+  ${typeof stAll6 === 'function' && stAll6() ? `<button class="pb ns ofc stall" data-bz="clueall">把線索拼起來 ›</button>` : ''}`; }   // v22.33：「越熟越遠會送來下一章」搬進右上「？」
 function cluePop(k){ const C = CLUE.find(x => x[0] === k), l = bzLock(k);
   bzPop(`<div class="pb ofc mtb">${Array.from({ length:C[2] }, (_, i) => `<div><span>第 ${i + 1} 章</span><b>${i === 0 ? (l ? `${l}` : `要：跟${BIZ[k].n}「熟悉」，拿得到機密案`) : '？'}</b></div>`).join('')}<div><span>結局</span><b>？？？</b></div></div>
     <div class="bzbt"><button class="pb au" data-bz="goclue_${k}" ${l ? 'disabled' : ''}>去跑業務找${BIZ[k].n}</button></div>`, `？？？・${BIZ[k].n}`, '問號'); }

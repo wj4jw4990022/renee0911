@@ -85,31 +85,66 @@ QH.care = function(i, d){ const h = H(), id = d && d.id; if (!h) return;
   if (id === 'train') { const c = careCoachC(h); if (i === 0 || i === 1) { if (carePay(c)) careQ('ctrain', { ask:1, me:i === 0 ? 1 : 0, paid:c }); } else adj('mood', -2); return; }
 };
 
-// ---------- 照顧頁：分「他的身體」「送他的」兩區；按鈕寫要做的事 ----------
-function careBtn(code, label, price, why){ const poor = price > 0 && S.gold < price, dis = !!why || poor;
-  return `<span class="pbw"><button class="pb pbtn cbt" data-b="${code}" ${dis ? 'disabled' : ''}><b>${esc(label)}</b>${price > 0 ? `<small>${IC('金幣', 1, dis)}${fmt(price)}</small>` : ''}</button>${why || poor ? `<small>${esc(why || `還差 ${fmt(Math.ceil(price - S.gold))} 金`)}</small>` : ''}</span>`; }
-function careView(h){ const rows = [], P = pron(h);
-  const eic = l => l.map(([n, t]) => n ? `<span class="num s">${IC(n, 2)}${t ? `<b class="cg">${t}</b>` : ''}</span>` : `<b class="cg f16">${t}</b>`).join('');
-  const row = (ic, t, d, effs, btn, tag) => rows.push(`<div class="pb care care2 cr"><span class="cbi"${TIPA(ic, t, d)}>${IC(ic, 3)}</span><div class="cbm"><b class="f22">${esc(t)}${tag ? `<span class="ctag">${tag}</span>` : ''}</b><div class="cbe">${eic(effs)}</div></div>${btn}</div>`);
-  const sec = t => rows.push(`<div class="csec">${t}</div>`);
-  const away = busyAway(h) ? `${P}不在` : '';
-  sec(`${esc(P)}的身體`);
-  if (careHurt(h)) row('照顧', '看醫生', `你陪${P}走去診所，健康大幅回復、傷勢少躺一週（現在健康 ${Math.round(h.health)}）`, [['心情', '+'], ['信任', '+']], careBtn('d', h.act === 'bed' ? '請醫生' : '陪他去', careDocC(h), careHas('cdoc') ? '已經排好了' : h.act === 'bed' ? (h.docBedWk === dk() ? '這週看過了' : '') : away));
-  if (hasP(h, 'scar') || hasP(h, 'side')) { const what = hasP(h, 'scar') ? '舊傷' : '後遺症', ok = clinicLv() >= 3;
-    row('醫務室', '復健療程', `你陪${P}去診所，治好${what}，要躺 3 週${hasP(h, 'scar') && !hasP(h, 'lame') ? `（不治的話，再 ${Math.max(0, 60 - (S.day - (h.lastHeavy ?? h.born)))} 個月沒受重傷也會好）` : ''}`, [['', '治好' + what]], careBtn('rehab', '陪他去', careRehabC(h), !ok ? '診所要捐到 3 級' : careHas('crehab') ? '已經排好了' : away)); }
-  if (h.addict) row('醫務室', '送神殿戒癮', `你陪${P}走上神殿，茵祭司陪${P}戒掉魔藥，要休養 2 週`, [['', '戒掉魔藥']], careBtn('quit', '陪他去', 600, careHas('cquit') ? '已經排好了' : away));
-  if (hasP(h, 'lame') && (h.aid || 0) < 2) { const a = h.aid || 0; row('上升', ['拐杖', '魔導義足'][a], `跛腳治不好，但能減輕：戰力 ${['-15% → -10%', '-10% → -5%'][a]}，走路也比較快。你在事務所門口拿給${P}`, [['戰力', '+']], careBtn('aid', '拿給他', [300, 2000][a], careHas('caid') ? '已經排好了' : '')); }
-  row('戰力', '教練特訓 1 週', `你陪${P}去鬥技場，經驗增加，但很累`, [['上升', ''], ['', '經驗']], careBtn('c', '陪他去', careCoachC(h), careHas('ctrain') ? '已經排好了' : !['idle', 'rest', 'home', 'hunt'].includes(h.act) || h.mission ? `${P}走不開` : ''));
-  sec('送' + esc(P) + '的');
-  row('商隊', '送他一匹馬', `驚喜：你牽著馬在事務所門口等${P}收工回來，${P}取好名字才算${P}的；每月飼料 ${HORSE_FEED} 金由事務所付`, [['信任', '+'], ['心情', '+']], careBtn('horse', '準備驚喜', HORSE_PRICE, h.horse ? '已經有馬了' : careHas('chorse') ? '在門口等他' : ''), '驚喜');
+// ---------- 照顧頁（v22.33，開發者 12/16「照顧頁東西太亂了」→ 草圖「可以」「做進遊戲」）：跟業務頁一樣一件事一行小卡；點了跳第二張小卡寫你會看到什麼、會變怎樣，金黃按鈕在最下面 ----------
+//   做不了的（診所等級不夠、錢不夠、他不在）排到最下面「🔒 暫時做不了」；演出照舊（按下去還是你陪他走去、牽馬、扛箱子）
+const CR = { sel:{} };
+function careItems(h){ const P = pron(h), L = [], away = busyAway(h) ? `${P}不在` : '', poor = c => S.gold < c ? `還差 ${fmt(Math.ceil(c - S.gold))} 金` : '';
+  const add = o => { o.done = o.done || ''; o.why = o.done ? '' : (o.why || poor(o.c)); L.push(o); };   // 已經排好的（錢付了）不算做不了
+  const me = typeof lfeMe === 'function' && lfeMe(), w = t => me ? t : '你在外面，他自己去';   // 你出門的時候，按了是他自己去
+  if (careHurt(h)) { const bed = h.act === 'bed', c = careDocC(h);
+    add({ k:'doc', sec:0, ic:'照顧', n:bed ? '請醫生來看' : '看醫生', s:bed ? `${P}躺在診所・健康 ${Math.round(h.health)}` : `受傷了・健康 ${Math.round(h.health)}`, c,
+      d:bed ? `醫生到病床邊幫${P}看傷，健康回復一些（一週一次）。` : `你陪${P}走去診所，醫生幫${P}看傷。健康大幅回復，傷少躺一週。`, fx:['健康 ＋＋', '心情 ＋', '信任 ＋'],
+      opts:bed ? [['d', '請醫生來看', '醫生走到病床邊']] : [['d', me ? '陪他去' : '讓他去', w('你一起走去診所（有畫面）')], ['dself', '給他錢自己去', '信任漲少一點']],
+      done:careHas('cdoc') ? '已經排好了' : '', why:bed ? (h.docBedWk === dk() ? '這週看過了' : '') : away }); }
+  if (hasP(h, 'scar') || hasP(h, 'side')) { const what = hasP(h, 'scar') ? '舊傷' : '後遺症';
+    add({ k:'rehab', sec:0, ic:'醫務室', n:'復健療程', s:`治好${what}・要躺 3 週`, c:careRehabC(h),
+      d:`你陪${P}去診所做復健，治好${what}，要在診所躺 3 週。${hasP(h, 'scar') && !hasP(h, 'lame') ? `（不治的話，再 ${Math.max(0, 60 - (S.day - (h.lastHeavy ?? h.born)))} 個月沒受重傷也會好）` : ''}`, fx:['治好' + what, '心情 ＋', '信任 ＋'],
+      opts:[['rehab', '陪他去', w('你一起走去診所（有畫面）')]], done:careHas('crehab') ? '已經排好了' : '', why:clinicLv() < 3 ? '診所要捐到 3 級' : away }); }
+  if (h.addict) add({ k:'quit', sec:0, ic:'醫務室', n:'戒魔藥', s:'陪他去神殿・休養 2 週', c:600, d:`你陪${P}走上神殿，${carePriest().name || '祭司'}陪${P}戒掉魔藥。之後在診所休養 2 週，你再去接${P}。`, fx:['戒掉魔藥', '信任 ＋'],
+    opts:[['quit', '陪他去', w('你一起走去神殿（有畫面）')]], done:careHas('cquit') ? '已經排好了' : '', why:away });
+  if (hasP(h, 'lame') && (h.aid || 0) < 2) { const a = h.aid || 0;
+    add({ k:'aid', sec:0, ic:'上升', n:['拐杖', '魔導義足'][a], s:'跛腳走路輕鬆一點', c:[300, 2000][a], d:`跛腳治不好，但能減輕：戰力 ${['-15% → -10%', '-10% → -5%'][a]}，走路也比較快。你在事務所門口拿給${P}。`, fx:['戰力 ＋', '心情 ＋', '信任 ＋'],
+      opts:[['aid', '拿給他', '你在門口拿給他（有畫面）']], done:careHas('caid') ? '已經排好了' : '' }); }
+  { const busy = !['idle', 'rest', 'home', 'hunt'].includes(h.act) || h.mission;
+    add({ k:'train', sec:0, ic:'戰力', n:'特訓 1 週', s:'去鬥技場練・經驗變多', c:careCoachC(h), d:`你陪${P}去鬥技場，教練陪${P}練一週。經驗變多，但會很累。`, fx:['經驗 ＋', '體力 －'],
+      opts:[['c', me ? '陪他去' : '讓他去', w('你在旁邊喊加油（有畫面）')], ['cself', '給他錢自己去', '信任不會漲']], done:careHas('ctrain') ? '已經排好了' : '', why:busy ? `${P}走不開` : '' }); }
+  add({ k:'horse', sec:1, ic:'商隊', n:'送他一匹馬', s:'驚喜・跑得比較快', c:HORSE_PRICE, tag:'驚喜', d:`你牽著綁蝴蝶結的馬在事務所門口等${P}收工回來，${P}取好名字才算${P}的。每月飼料 ${HORSE_FEED} 金由事務所付。`, fx:['信任 ＋＋', '心情 ＋＋'],
+    opts:[['horse', '準備驚喜', '他收工回來才演']], done:h.horse ? '已經有馬了' : careHas('chorse') ? '在門口等他' : '' });
   { const up = typeof homeUp === 'function' ? homeUp(h) : null;
-    if (up) row('休息', `讓${P}住進${up.n.replace(/^租一間/, '出租')}（3 個月）`, `你幫${P}扛箱子搬家；事務所一次付三個月房租 ${fmt(up.p * 3)} 金，到期${P}錢夠就自己續住，不夠就搬回去`, [['信任', '+'], ['心情', '+']], careBtn('homeup', '幫他搬家', up.p * 3, h.homeGift > S.day ? `還有 ${h.homeGift - S.day} 個月` : ''), '驚喜'); }
-  rows.push(`<div class="pb care care2 cr"><span class="cbi"${TIPA('金幣', '零用錢', '左邊：每個月月初事務所自動給他 ' + ALLOW_M + ' 金（事務所錢不夠那個月就跳過）；右邊：這個月多給 100，你走去拿給他')}>${IC('金幣', 3)}</span><div class="cbm"><b class="f22">零用錢</b><div class="f14 mu">${esc(P)}的錢包：${fmt(h.wallet)} 金（${h.wallet < 20 ? '快空了' : h.wallet < 150 ? '還夠用' : '很充裕'}）</div></div><span class="pbw"><button class="pb pbtn cbt cbs" data-b="mauto"><b>每月 ${ALLOW_M}</b><small>${S.allowAuto ? '開著' : '關著'}</small></button></span>${careBtn('m', '多給', 100, careHas('callow') ? '已經排好了' : '')}</div>`);
-  return rows.join(''); }
+    if (up) add({ k:'homeup', sec:1, ic:'休息', n:'住好一點', s:`幫${P}搬進${up.n.replace(/^租一間/, '')}（3 個月）`, c:up.p * 3, tag:'驚喜', d:`你幫${P}扛箱子搬家，事務所一次付三個月房租。到期${P}錢夠就自己續住，不夠就搬回去。`, fx:['信任 ＋', '心情 ＋'],
+      opts:[['homeup', '幫他搬家', '那個週末一起扛箱子（有畫面）']], done:h.homeGift > S.day ? `還有 ${h.homeGift - S.day} 個月` : '' }); }
+  return L; }
+function careView(h){ const P = pron(h), L = careItems(h), ok = L.filter(x => !x.why), no = L.filter(x => x.why);
+  const row = x => `<button class="pb ns bzp${x.why ? ' off' : ''}" data-crc="${x.k}">${IC(x.ic, 3, !!x.why)}<span class="bzpn"><b>${esc(x.n)}</b><small>${esc(x.why || x.s)}</small></span>${x.why ? '' : `<span class="pb ns etag bzt bzf${x.done ? 2 : 0}">${esc(x.done || (x.c ? fmt(x.c) + ' 金' : ''))}</span>`}<i>›</i></button>`;
+  const w = h.wallet || 0, allow = `<button class="pb ns bzp" data-crc="allow">${IC('金幣', 3)}<span class="bzpn"><b>零用錢</b><small>錢包 ${fmt(w)} 金・${w < 20 ? '快空了' : w < 150 ? '還夠用' : '很充裕'}</small></span><span class="pb ns etag bzt bzf${S.allowAuto ? 2 : 0}">每月 ${ALLOW_M}・${S.allowAuto ? '開著' : '關著'}</span><i>›</i></button>`;
+  const sec = i => ok.filter(x => x.sec === i).map(row).join('');
+  return `<div class="csec">${esc(P)}的身體</div>${sec(0)}<div class="csec">送${esc(P)}的</div>${sec(1)}${allow}${no.length ? `<div class="cklk">🔒 暫時做不了</div>${no.map(row).join('')}` : ''}`; }
+// 第二張小卡
+function careCard(k){ const h = H(); if (!h) return;
+  if (k === 'allow') { const w = h.wallet || 0, done = careHas('callow'), poor = S.gold < 100;
+    openPop(`<div class="crw">${IC('金幣', 3)}<span>${esc(pron(h))}的錢包：${fmt(w)} 金・${w < 20 ? '快空了' : w < 150 ? '還夠用' : '很充裕'}</span></div>
+      <button class="sml bzgi${S.allowAuto ? ' on' : ''}" data-cra="mauto"><i>${S.allowAuto ? '✓' : ''}</i><b>每個月月初自動給 ${ALLOW_M}<small>事務所錢不夠那個月就跳過</small></b><span>${S.allowAuto ? '開著' : '關著'}</span></button>
+      <button class="smb" data-cra="m" ${done || poor ? 'disabled' : ''}>${done ? '已經排好了' : poor ? '錢不夠' : `這個月多給 ${gIC('100')}・你走去拿給他`}</button>`, '零用錢・給他的', '金幣', true, 1);
+    careCardBind('allow'); return; }
+  const x = careItems(h).find(i => i.k === k); if (!x) { closeMission(); renderAll(); return; }
+  let sel = CR.sel[k]; if (!x.opts.some(o => o[0] === sel)) sel = CR.sel[k] = x.opts[0][0];
+  const o = x.opts.find(q => q[0] === sel), no = x.done || x.why;
+  openPop(`<div class="crw">${IC(x.ic, 3)}<span>${esc(x.d)}</span></div><div class="crfx">${x.fx.map(f => `<span>${esc(f)}</span>`).join('')}</div>
+    ${x.opts.length > 1 ? x.opts.map(q => `<button class="sml bzac${q[0] === sel ? ' on' : ''}" data-cro="${q[0]}"><b>${esc(q[1])}<small>${esc(q[2])}</small></b><span>${fmt(x.c)} 金</span></button>`).join('') : ''}
+    <button class="smb" data-cra="${sel}" ${no ? 'disabled' : ''}>${no ? esc(no) : `${esc(o[1])} ${gIC(fmt(x.c))}`}</button>${x.opts.length === 1 && !no ? `<div class="crno" style="color:#6b452d">${esc(o[2])}</div>` : ''}`,
+    `${x.n}・${x.tag || (x.sec ? '送他的' : `現在健康 ${Math.round(h.health)}`)}`, x.ic, true, 1);
+  careCardBind(k); }
+function careCardBind(k){ const B = $('mBox');
+  B.querySelectorAll('[data-cro]').forEach(b => b.onclick = e => { e.stopPropagation(); CR.sel[k] = b.dataset.cro; careCard(k); });
+  B.querySelectorAll('[data-cra]').forEach(b => b.onclick = e => { e.stopPropagation(); const a = b.dataset.cra;
+    if (a === 'mauto') { buy('mauto'); careCard('allow'); return; }
+    buy(a); closeMission(); renderAll(); }); }
 function careBuy(k){ const h = H(); if (!h) return false; const pay = c => { if (S.gold < c) { toast('錢不夠'); return false; } S.gold -= c; return true; };   // 照顧頁按的：帳由 ui.js buy() 一起記
   if (k === 'd') { const c = careDocC(h); if (!careHurt(h) || careHas('cdoc')) return true;
     if (h.act === 'bed') { if (h.docBedWk === dk()) return true; if (pay(c)) { h.docBedWk = dk(); CARE_FX.cdoc(h, { me:1 }); } return true; }   // 躺在診所：醫生到病床邊看（一週一次），不演
     if (!careFree(h)) return true; if (pay(c)) careQ('cdoc', { paid:c }); return true; }
+  if (k === 'dself') { const c = careDocC(h); if (!careHurt(h) || careHas('cdoc') || h.act === 'bed' || !careFree(h)) return true; if (pay(c)) careQ('cdoc', { paid:c, me:0 }); return true; }   // v22.33：小卡選「給他錢自己去」
+  if (k === 'cself') { const c = careCoachC(h); if (careHas('ctrain') || !careFree(h) || !['idle', 'rest', 'home', 'hunt'].includes(h.act)) return true; if (pay(c)) careQ('ctrain', { paid:c, me:0 }); return true; }
   if (k === 'c') { const c = careCoachC(h); if (careHas('ctrain') || !careFree(h) || !['idle', 'rest', 'home', 'hunt'].includes(h.act)) return true; if (pay(c)) careQ('ctrain', { paid:c }); return true; }
   if (k === 'rehab') { const c = careRehabC(h); if (!(hasP(h, 'scar') || hasP(h, 'side')) || clinicLv() < 3 || careHas('crehab') || !careFree(h)) return true; if (pay(c)) careQ('crehab', { paid:c }); return true; }
   if (k === 'quit') { if (!h.addict || careHas('cquit') || !careFree(h)) return true; if (pay(600)) careQ('cquit', { paid:600 }); return true; }

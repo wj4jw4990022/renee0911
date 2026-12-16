@@ -3027,3 +3027,26 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mBox .ckmat { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:0 0 6px; } #mBox .ckmat > div { display:flex; align-items:center; gap:6px; min-width:0; background:#fff; border:3px solid #3f2631; border-radius:8px; padding:4px 8px; font-size:14px; min-height:44px; box-sizing:border-box; box-shadow:0 3px 0 #a8949a; } #mBox .ckmat img { width:28px; height:28px; image-rendering:pixelated; flex:none; } #mBox .ckmat span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } #mBox .ckmat b { margin-left:auto; font-weight:normal; flex:none; }
 #mBox .ckhh { font-size:14px; color:#6b452d; margin:0 2px 4px; }
 #mBox .ckres3.on > *, #mBox .ckres3.on .ckmat > * { animation:ckUp .3s ease-out both; }   /* 動畫落地後，小卡一張一張滑進來 */
+
+/* ===== v22.33 每頁右上「？」說明小卡（js/help.js）、照顧頁和加工頁改成一行小卡（js/care.js、js/smith.js） ===== */
+#app .sh .shh.hlpq { background:#f8c844; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 3px 0 #a8949a; color:#3f2631; margin-right:6px; }
+#app .sh .shh.hlpq b { font-size:24px; line-height:1; }
+#app .sh .shh.hlpq.hlpnew { animation:hlpHop 1.6s ease-in-out 3; }
+@keyframes hlpHop { 0%, 60%, 100% { transform:none; } 70% { transform:translateY(-5px); } 80% { transform:none; } 88% { transform:translateY(-2px); } }
+#mBox .hlp { display:flex; gap:10px; align-items:flex-start; padding:9px 2px; border-bottom:2px dashed #e2cfa6; animation:ckUp .3s ease-out both; }
+#mBox .hlp:last-child { border-bottom:0; }
+#mBox .hlpi { flex:none; width:44px; display:flex; justify-content:center; } #mBox .hlpi img { image-rendering:pixelated; }
+#mBox .hlp b { display:block; font-size:16px; color:#3f2631; } #mBox .hlp span { font-size:14px; line-height:1.6; color:#6b452d; }
+/* 照顧、加工的第二張小卡 */
+#mBox .crw { display:flex; gap:10px; align-items:center; background:#fff; border:3px solid #3f2631; border-radius:8px; padding:10px; margin-bottom:10px; }
+#mBox .crw span { flex:1; font-size:15px; line-height:1.55; color:#3f2631; }
+#mBox .crfx { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 10px; } #mBox .crfx span { border:2px solid #3f2631; border-radius:6px; background:#fff; padding:2px 8px; font-size:14px; color:#3f2631; }
+#mBox .crno { text-align:center; font-size:14px; color:#9a5a3a; margin-top:6px; }
+#mBox .crcnt { display:flex; align-items:center; justify-content:center; gap:14px; margin:6px 0 12px; } #mBox .crcnt b { font-size:22px; min-width:40px; text-align:center; color:#3f2631; }
+#mBox .crcnt button { width:48px; height:44px; font-size:20px; }
+#mBox .sml.bzac img { vertical-align:middle; margin-right:4px; }
+#mBox .sml.bzac:disabled { opacity:.55; background:#ece2bf; }
+#mBox .crsh { display:grid; grid-template-columns:1fr 1fr; gap:8px; } #mBox .crsh > div { display:flex; align-items:center; gap:6px; background:#fff; border:3px solid #3f2631; border-radius:8px; padding:6px 8px; font-size:14px; color:#3f2631; } #mBox .crsh b { margin-left:auto; font-size:16px; }
+#app .sb .prq2 { background:#fff; border:3px solid #3f2631; border-radius:8px; padding:8px 12px; margin:2px 0 10px; font-size:14px; color:#3f2631; }
+#app .sb .prq2 .prbar { height:10px; border:2px solid #3f2631; border-radius:4px; background:#fbf0d2; overflow:hidden; margin-top:6px; } #app .sb .prq2 .prbar i { display:block; height:100%; background:#f8c844; transition:width .5s; }
+#app .sb .prhint { text-align:center; margin:2px 0 8px; }

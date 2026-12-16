@@ -1227,7 +1227,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 v22.31</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 v22.33</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕
@@ -1269,6 +1269,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
   B.querySelectorAll('[data-np]').forEach(b => b.onclick = e => { e.stopPropagation(); npcPop(b, b.dataset.np); });
   B.querySelectorAll('[data-hx]').forEach(b => b.onclick = () => { hexSel = b.dataset.hx; renderSheet(); });
   B.querySelectorAll('[data-b]').forEach(b => b.onclick = () => buy(b.dataset.b));
+  B.querySelectorAll('[data-crc]').forEach(b => b.onclick = () => careCard(b.dataset.crc)); B.querySelectorAll('[data-prc]').forEach(b => b.onclick = () => procCard(b.dataset.prc));   // v22.33：照顧、加工的一行小卡，點了跳第二張
   if (typeof bizBind === 'function') { bizBind(B); agentDraw(); }
   if (typeof tabs8Bind === 'function') tabs8Bind(B);
   if (typeof mIn !== 'undefined' && mIn && $('mIn')) openMission(mIn, true);   // v20.30   // v19.9
