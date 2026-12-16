@@ -353,8 +353,8 @@ function hexRadar(h, ok, km){
 function qCard(h, o, ag){
   const Z = o.z >= 0 ? ZONES[o.z] : null, d = o.D ? danger(ratio(h, o.D)) : null;   // v18.11：不再顯示成功率
   return `<div class="qcard" role="button" tabindex="0" ${ag ? `data-ag="${o.id}"` : `data-o="${o.id}"`} style="${o.ug ? 'border:2px solid #9a3a3a;background:#26181c' : o.boss || o.boss2 ? 'border:2px solid #7a5ac8' : ag ? 'border-color:#6b5aa8' : ''}"><div class="qa" style="background:${o.ug ? '#3a2228' : Z ? Z.c : '#8a6a46'}"><span>${o.ug ? '地下 · ' : ''}${typeTag(o)}${Z ? Z.n : '村子'} · ${durTxt(H(), o)}</span></div>
-    <div class="qb"><div class="qn px">${o.n}</div><div style="font-size:12.5px;color:#6b4e33">${o.ug ? `${fmt(o.gold)} 金 · 惡名 +${o.inf}${o.violent ? ' · 要動手' : ''}` : ag ? `名聲 +${o.fame} · ${fmt(o.gold)} 金` : `報酬 <b style="color:var(--gold)">${fmt(o.reward)}</b> 金`}</div>
-    ${d ? `<div class="seg"><i class="${d.i === 0 ? 'on' : ''}" style="background:#6fcf97"></i><i class="${d.i === 1 ? 'on' : ''}" style="background:#ffb347"></i><i class="${d.i === 2 ? 'on' : ''}" style="background:#ff7b7b"></i></div><div class="dg ${d.k}" style="font-size:12.5px">${d.n} · 建議戰力 ${fmt(Math.round(o.D))}</div>` : '<div class="dg g" style="font-size:12.5px">不用打</div>'}
+    <div class="qb"><div class="qn px">${o.n}</div><div style="font-size:12px;color:#6b4e33">${o.ug ? `${fmt(o.gold)} 金 · 惡名 +${o.inf}${o.violent ? ' · 要動手' : ''}` : ag ? `名聲 +${o.fame} · ${fmt(o.gold)} 金` : `報酬 <b style="color:var(--gold)">${fmt(o.reward)}</b> 金`}</div>
+    ${d ? `<div class="seg"><i class="${d.i === 0 ? 'on' : ''}" style="background:#6fcf97"></i><i class="${d.i === 1 ? 'on' : ''}" style="background:#ffb347"></i><i class="${d.i === 2 ? 'on' : ''}" style="background:#ff7b7b"></i></div><div class="dg ${d.k}" style="font-size:12px">${d.n} · 建議戰力 ${fmt(Math.round(o.D))}</div>` : '<div class="dg g" style="font-size:12px">不用打</div>'}
     ${o.until ? `<div style="font-size:12px" class="${o.until - S.day <= 1 ? 'dg r' : 'k'}">${dueTxt(o.until)}</div>` : ''}</div></div>`;
 }
 // v17.68 事務所：升格條件（圖示、達到沒、進度、名稱）、預設 100 家事務所（線上排名開放前的暫時名單）
@@ -472,7 +472,7 @@ function caravanView(h){ const c = S.mt && S.mt.caravan;
 const FINN = { cut:['委託與打怪抽成', '#6fcf97'], ag:['事務所任務', '#59a8ff'], upkeep:['每月開銷', '#ff7b7b'], loan:['還高利貸', '#ff5a5a'], shop:['買裝備與照顧', '#ffb347'], care:['幫他付房租、零用錢', '#ff9ec4'], office:['蓋設施', '#c9b6ff'], other:['其他（賽事、商隊、人情…）', '#a3abbd'], trav:['交通（傳送陣）', '#9a7ac8'], smith:['鐵匠（強化、修鑰匙）', '#e0a050'], recycle:['回收裝備', '#8fd0a8'], mat:['素材（賣、交委託）', '#b8d870'] };   // v18.19：原本都算進「其他」
 function finView(){
   const hs = (S.finH || []).slice(-12);
-  if (hs.length < 2) return `<div class="sec">收支</div><div class="card k" style="font-size:12.5px">再過幾個月，這裡會畫出金庫的變化和錢的去向</div>`;
+  if (hs.length < 2) return `<div class="sec">收支</div><div class="card k" style="font-size:12px">再過幾個月，這裡會畫出金庫的變化和錢的去向</div>`;
   const W = 300, Hh = 90, gs = hs.map(x => x.g), lo = Math.min(0, ...gs), hi = Math.max(...gs, 1), xs = i => 10 + i * (W - 20) / (hs.length - 1), ys = v => Hh - 10 - (v - lo) / (hi - lo || 1) * (Hh - 24);
   const pts = gs.map((v, i) => `${xs(i).toFixed(1)},${ys(v).toFixed(1)}`).join(' ');
   const sum = {}; hs.forEach(x => Object.keys(x.c).forEach(k => sum[k] = (sum[k] || 0) + x.c[k]));
@@ -481,7 +481,7 @@ function finView(){
   const bar = k => `<div class="fr"><span class="fl">${FINN[k] ? FINN[k][0] : k}</span><span class="fb"><i style="width:${Math.abs(sum[k]) / mx * 100}%;background:${FINN[k] ? FINN[k][1] : '#7a5a3a'}"></i></span><span class="fv ${sum[k] < 0 ? 'dg r' : 'dg g'}">${sum[k] > 0 ? '+' : ''}${fmt(Math.round(sum[k]))}</span></div>`;
   const net = tin - tout;
   return `<div class="sec">收支（最近 ${hs.length} 個月）</div><div class="card">${trLine()}
-    <div class="row" style="font-size:12.5px"><span>收入 <b class="dg g">+${fmt(Math.round(tin))}</b></span><span>支出 <b class="dg r">-${fmt(Math.round(tout))}</b></span><span>淨賺 <b style="color:${net >= 0 ? '#2f7a3a' : '#b03a30'}">${net >= 0 ? '+' : ''}${fmt(Math.round(net))}</b></span></div>
+    <div class="row" style="font-size:12px"><span>收入 <b class="dg g">+${fmt(Math.round(tin))}</b></span><span>支出 <b class="dg r">-${fmt(Math.round(tout))}</b></span><span>淨賺 <b style="color:${net >= 0 ? '#2f7a3a' : '#b03a30'}">${net >= 0 ? '+' : ''}${fmt(Math.round(net))}</b></span></div>
     <svg width="100%" viewBox="0 0 ${W} ${Hh}" style="display:block;margin:6px 0" role="img" aria-label="最近 ${hs.length} 個月的金庫變化，從 ${fmt(gs[0])} 到 ${fmt(gs[gs.length - 1])}">${lo < 0 ? `<line x1="0" x2="${W}" y1="${ys(0)}" y2="${ys(0)}" stroke="#ff7b7b" stroke-dasharray="3 3" stroke-width="1"/>` : ''}<polyline points="${pts}" fill="none" stroke="#f2c14e" stroke-width="2.5" stroke-linejoin="round"/>${gs.map((v, i) => i === gs.length - 1 ? `<circle cx="${xs(i)}" cy="${ys(v)}" r="3.5" fill="#f2c14e"/>` : '').join('')}<text x="${W - 4}" y="12" text-anchor="end" font-size="10" fill="#a3abbd">${fmt(hi)}</text><text x="${W - 4}" y="${Hh - 2}" text-anchor="end" font-size="10" fill="#a3abbd">${fmt(lo)}</text></svg>
     ${ins.map(bar).join('')}${outs.map(bar).join('')}</div>`;
 }
@@ -490,7 +490,7 @@ function repView(){
   const log = (S.repLog || []).slice(-6).reverse();
   return `<div class="sec">口碑（你怎麼對待勇者）</div><div class="card"><div class="row"><b style="color:${cur[2]}">${cur[1]}</b><span>${Math.round(rp)} / 100</span></div>
     <div class="repg">${L.map(([v, n, c], i) => `<i style="flex:${(L[i + 1] ? L[i + 1][0] : 100) - v};background:${c}"></i>`).join('')}<b style="left:${clamp(rp, 1, 99)}%"></b></div>
-    <div class="row k" style="font-size:10.5px;margin-top:2px"><span>惡名昭彰</span><span>良心事務所</span></div>
+    <div class="row k" style="font-size:12px;margin-top:2px"><span>惡名昭彰</span><span>良心事務所</span></div>
     ${log.length ? `<div style="margin-top:8px">${log.map(x => `<div class="kv"><span>${esc(x.why)}</span><span class="${x.v > 0 ? 'dg g' : 'dg r'}" style="flex:none;margin-left:8px">${x.v > 0 ? '+' : ''}${x.v}</span></div>`).join('')}</div>` : '<div class="k" style="font-size:12px;margin-top:6px">最近沒有大事影響口碑</div>'}
     <div class="k" style="font-size:12px;margin-top:6px">口碑越低，下一代願意簽約的人越少，一開始也越不信任你。</div></div>`;
 }
@@ -501,11 +501,11 @@ function rivalView(){
                ['steal', '挖客戶', 400, '拿到一筆高報酬委託', '對方敵意 +1', '<path d="M4 12h12M12 6l6 6-6 6"/>'],
                ['leak', '爆料', 250, '六成機會讓對方名聲大跌', '失手會被說手段骯髒；敵意 +2', '<path d="M4 4h16v12H8l-4 4z"/>']];
   S.rivals.forEach((r, i) => { const hn = npc(i ? 'rival2' : 'rival'), cd = (r.cd || 0) > S.day, ho = r.hostile || 0;
-    out += `<div class="vsc"><div class="vsh"><div class="vss"><span class="k" style="font-size:11px">你</span><b style="color:var(--gold)">${fmt(Math.round(S.fame))}</b></div><span class="vs px">VS</span><div class="vss" style="text-align:right"><span class="k" style="font-size:11px">${r.n}</span><b>${fmt(Math.round(r.fame))}</b></div></div>
+    out += `<div class="vsc"><div class="vsh"><div class="vss"><span class="k" style="font-size:12px">你</span><b style="color:var(--gold)">${fmt(Math.round(S.fame))}</b></div><span class="vs px">VS</span><div class="vss" style="text-align:right"><span class="k" style="font-size:12px">${r.n}</span><b>${fmt(Math.round(r.fame))}</b></div></div>
       <div class="row" style="font-size:12px;margin:6px 0"><span>旗下勇者：${hn && hn.alive ? esc(hn.name) : '—'}</span><span>敵意 <span class="pips" style="display:inline-flex;vertical-align:middle">${[0, 1, 2, 3, 4].map(j => `<i class="${j < ho ? 'on' : ''}" style="${j < ho ? 'background:#ff7b7b' : ''}"></i>`).join('')}</span></span></div>
       ${r.last ? `<div class="k" style="font-size:12px;margin-bottom:6px">最近：${esc(r.last)}</div>` : ''}
       <div class="acts">${ACT.map(([k, n, c, ef, rk, ic]) => `<button class="actc" data-rv="${i}" data-rk="${k}" ${cd || S.gold < c ? 'disabled' : ''}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${ic}</svg><b>${n}</b><span class="ef">${ef}</span><span class="rk2">${rk}</span><span class="pr">${fmt(c)}</span></button>`).join('')}</div>
-      ${cd ? `<div class="k" style="font-size:11.5px;margin-top:6px">${r.cd - S.day} 個月後才能再對${r.n}出手</div>` : ''}</div>`; });
+      ${cd ? `<div class="k" style="font-size:12px;margin-top:6px">${r.cd - S.day} 個月後才能再對${r.n}出手</div>` : ''}</div>`; });
   out += `<div class="k" style="font-size:12px;margin:2px 2px 8px">出手越多，對方越常找你麻煩。</div>`;
   return out;
 }
@@ -916,7 +916,9 @@ function fzRatio(){ const t = document.createElement('i'); t.style.cssText = 'fo
 function fzShrink(roots){ if (sheetT === 'menu' || !roots.length) return; const r = fzRatio(), els = [];
   roots.forEach(n => { if (!n.isConnected) return; [n, ...n.querySelectorAll('*')].forEach(e => { if (!e.dataset.fz && !els.includes(e) && [...e.childNodes].some(c => c.nodeType === 3 && c.textContent.trim())) els.push(e); }); });
   const fs = els.map(e => parseFloat(getComputedStyle(e).fontSize) / r);   // 先全部量完再改，裡外層才不會縮兩次
-  els.forEach((e, i) => { e.dataset.fz = 1; if (fs[i] > 0) e.style.setProperty('font-size', Math.max(10, Math.round(fs[i] * FZK * 10) / 10) + 'px', 'important'); }); }
+  els.forEach((e, i) => { e.dataset.fz = 1; if (fs[i] > 0) e.style.setProperty('font-size', fzSnap(fs[i]) + 'px', 'important'); }); }
+// v22.25（開發者 12/16「有大有小，細體字看的眼睛會不舒服」選乙）：選單裡不再照八成縮（會縮出 10、10.3、11.5 一堆大小），改成收到固定幾種：說明小字 12、內文和按鈕 14、名字小標 15、大一點的 16 以上
+const fzSnap = s => s < 13 ? 12 : s < 15 ? 14 : s < 17 ? 15 : s < 19 ? 16 : Math.max(16, Math.round(s * FZK));
 new MutationObserver(ms => { const rs = []; ms.forEach(m => m.addedNodes.forEach(n => { const e = n.nodeType === 1 ? n : n.nodeType === 3 ? n.parentElement : null; if (e && !rs.includes(e)) rs.push(e); })); fzShrink(rs); }).observe($('shB'), { childList:true, subtree:true });
 $('shB').addEventListener('click', e => { const b = e.target.closest('[data-mb]'); if (b && !b.disabled) mbOpen(b.dataset.mb); });
 $('shX').onclick = closeSheet;
@@ -952,10 +954,10 @@ const STAGE_C = ['#8b93a7', '#6fcf97', '#59a8ff', '#c99aff', '#f2c14e'];
 function infamyView(){
   const v = Math.round(S.infamy || 0), ac = (S.accomp || []).slice().reverse();
   return `<div class="sec">惡名（地下風評：事務所對外做了多少壞事）</div><div class="card" style="border-color:#6a2a2e;background:#24181c">
-    <div class="row"><b style="color:${v >= 60 ? '#ff7b7b' : v >= 30 ? '#ffb347' : '#6b4e33'};font-size:15px">${v >= 60 ? '惡名昭彰' : v >= 30 ? '小有惡名' : '有些傳聞'}</b><span>${v} / 100</span></div>
+    <div class="row"><b style="color:${v >= 60 ? '#ff7b7b' : v >= 30 ? '#ffb347' : '#6b4e33'};font-size:16px">${v >= 60 ? '惡名昭彰' : v >= 30 ? '小有惡名' : '有些傳聞'}</b><span>${v} / 100</span></div>
     <div class="xbar" style="margin-top:6px;background:#3a2a2e"><i style="width:${clamp(v, 2, 100)}%;background:#d0505a"></i></div>
     <div class="k" style="font-size:12px;margin-top:6px">${S.underworld ? `你和地下商會有往來，地下委託會一直送來。${S.ugSkip ? `已經連續 ${S.ugSkip} 次沒接，一直不接對方會越來越不客氣。` : '一直不接，對方會越來越不客氣。'}` : '目前和地下世界沒有往來。'}惡名會隨時間慢慢下降；60 以上，事務所的稱號會變成地下版本，70 以上可能被王國稽查。</div>
-    ${ac.length ? `<details style="margin-top:6px"><summary class="k" style="font-size:12.5px;cursor:pointer">共犯紀錄（${ac.length}）</summary><div style="font-size:12.5px;margin-top:4px;line-height:1.6">${ac.map(x => `${ym(x.d)}：${esc(x.t)}`).join('<br>')}</div></details>` : ''}
+    ${ac.length ? `<details style="margin-top:6px"><summary class="k" style="font-size:12px;cursor:pointer">共犯紀錄（${ac.length}）</summary><div style="font-size:12px;margin-top:4px;line-height:1.6">${ac.map(x => `${ym(x.d)}：${esc(x.t)}`).join('<br>')}</div></details>` : ''}
     ${S.underworld ? `<button class="btn warn" data-uwq="1" style="width:100%;margin-top:8px" ${S.q ? 'disabled' : ''}>想辦法抽身</button>` : ''}</div>`;
 }
 function rankReq(i){
@@ -1214,7 +1216,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 v22.24</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 v22.25</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕
