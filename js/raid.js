@@ -37,7 +37,7 @@ function rdPlan(h){ const z = rdZ(), W = rdWaves(z), s = hStats(h), res = []; le
   return { z, W, res, win, inj, hp, used:potTot(h) - pots, mp, kills:res.reduce((a, r) => a + r.kills, 0) }; }
 function rdOdds(h){ const key = Math.round(power(h)) + '|' + rdZ() + '|' + rdZs() + '|' + Math.round((h.hp || 1) * 10); if (RD_ODDS && RD_ODDS.key === key) return RD_ODDS.p;
   let w = 0; const N = 24; FS_DRY = {}; try { for (let n = 0; n < N; n++) if (rdPlan(h).win) w++; } finally { FS_DRY = 0; } RD_ODDS = { key, p:w / N }; return w / N; }
-function rdPotUse(h, n){ for (let k = 0; k < n; k++) { if (h.pots > 0) h.pots--; else if (h.potM > 0) h.potM--; else if (h.potL > 0) h.potL--; } }
+function rdPotUse(h, n){ if (typeof statPot === 'function') statPot('puH', Math.min(n, potTot(h))); for (let k = 0; k < n; k++) { if (h.pots > 0) h.pots--; else if (h.potM > 0) h.potM--; else if (h.potL > 0) h.potL--; } }
 function rdKillOne(h, F, pos){ gainExp(F.exp * WK_Y * EXP_X); h.kills = (h.kills || 0) + 1; const a = JSON.stringify(h.mats || {});
   if (F.el) matKill(h, F.z, { i:F.i, head:1 }, pos); else if (chance(WK_Y)) matKill(h, F.z, { i:F.i }, pos);
   const b = h.mats || {}, o = JSON.parse(a); let n = 0; for (const k in b) n += Math.max(0, b[k] - (o[k] || 0)); return n; }

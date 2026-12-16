@@ -701,7 +701,7 @@ function lvFinish(h, o, nd){ const L = o.lv;   // v18.52：nd＝只算幾天（�
   const esc = typeof withPerson === 'function' ? withPerson(o) : typeof scnType === 'function' && scnType(o) === 'escort';   // v18.38：護送類沒有時間限制，算到打完或失敗；v22.05：救援、守衛伐木工人也是，而且不撤退
   const tmd = typeof tmKind === 'function' ? tmKind(o) : null;
   for (let d = 0; d < (nd != null ? nd : esc || tmd === 'open' ? 30 : tmd === 'timed' ? (offline ? tmEst(o) : 1) : Math.max(1, h.actDays || 1) + (L.ext ? 0 : 1)); d++) {   // 限時：離線照預計月數算、線上只補今天，不多給一天
-    r = fightSim(h, s, left, 13, hp, pots, esc && typeof withPerson === 'function' && withPerson(o) ? 0 : rtLine(h, { boss:o.boss || o.boss2, mine:1, big:o.boss || o.boss2 }), { mpots:h.mpPots || 0 }); h.mpv = r.mp; h.mpPots = r.mpots;   // v18.44：魔力、魔力藥水帶過去
+    r = fightSim(h, s, left, 13, hp, pots, esc && typeof withPerson === 'function' && withPerson(o) ? 0 : rtLine(h, { boss:o.boss || o.boss2, mine:1, big:o.boss || o.boss2 }), { mpots:h.mpPots || 0 }); h.mpv = r.mp; if (typeof statPot === 'function') statPot('puM', (h.mpPots || 0) - (r.mpots || 0)); h.mpPots = r.mpots;   // v18.44：魔力、魔力藥水帶過去
     if (r.cleared) { drop(L.q.length - fi0); lvEnd(o, true); return; }
     if (r.light || r.heavy || r.nd || r.rt) { drop(kd + (r.kills || 0)); L.kills = (L.kills || 0) + (r.kills || 0); L.fi = Math.min(L.q.length - 1, L.fi + (r.kills || 0)); lvEnd(o, false, { why:'hp', light:r.light ? 1 : 0, heavy:r.heavy || (r.nd && chance(.6)) ? 1 : 0, nd:r.nd && chance(.4) ? 1 : 0 }); return; }
     kd += r.kills; L.kills = (L.kills || 0) + r.kills; L.fi = Math.min(L.q.length - 1, L.fi + r.kills); left = left.slice(r.kills); if (left[0]) left[0].hp *= Math.max(.05, r.left || 1); hp = Math.min(1, r.hp + .5); pots = r.pots;

@@ -10,8 +10,8 @@ const carry = (h, k, i) => h[PT.find(p => p[0] === k)[2 + i]] || 0;
 const potBox = () => (S.potBox = S.potBox || {});
 const potTot = h => (h.pots || 0) + (h.potM || 0) + (h.potL || 0);
 // 喝血量藥水：先喝最小夠用的
-function drinkHp(h){ if (!potTot(h)) return false; const M = maxHp(h), need = (1 - h.hp) * M, i = need >= PV.h[2] * .8 && h.potL ? 2 : need >= PV.h[1] * .8 && h.potM ? 1 : h.pots ? 0 : h.potM ? 1 : 2; const f = PT[0][2 + i]; h[f]--; h.hp = Math.min(1, h.hp + PV.h[i] / Math.max(1, M)); return true; }   // v21.96：少的血夠多才喝大瓶，不浪費
-function potSync(h, after){ let used = potTot(h) - after; for (const f of ['pots', 'potM', 'potL']) { const u = Math.min(used, h[f] || 0); h[f] = (h[f] || 0) - u; used -= u; } }
+function drinkHp(h){ if (!potTot(h)) return false; if (typeof statPot === 'function') statPot('puH'); const M = maxHp(h), need = (1 - h.hp) * M, i = need >= PV.h[2] * .8 && h.potL ? 2 : need >= PV.h[1] * .8 && h.potM ? 1 : h.pots ? 0 : h.potM ? 1 : 2; const f = PT[0][2 + i]; h[f]--; h.hp = Math.min(1, h.hp + PV.h[i] / Math.max(1, M)); return true; }   // v21.96：少的血夠多才喝大瓶，不浪費
+function potSync(h, after){ let used = potTot(h) - after; if (typeof statPot === 'function') statPot('puH', used); for (const f of ['pots', 'potM', 'potL']) { const u = Math.min(used, h[f] || 0); h[f] = (h[f] || 0) - u; used -= u; } }
 function potGive(k, i){ const h = H(), f = PT.find(p => p[0] === k)[2 + i], bk = potKey(k, i); if (!(potBox()[bk] > 0) || potAll(h, k) >= POT_MAX) return; potBox()[bk]--; h[f] = (h[f] || 0) + 1; toast(`給${h.name} 1 瓶${potName(k, i)}`); renderAll(); }
 const HERBS = i => Object.keys(S.mat || {}).filter(k => /^g\d_1$/.test(k) && S.mat[k] > 0 && (i < 2 || +k[1] >= 4));
 function potBrew(k, i){ const fee = Math.round(PFEE[i] * potDisc()); let need = 3; const hs = HERBS(i); if (hs.reduce((a, x) => a + S.mat[x], 0) < 3 || S.gold < fee || !potOpen(i)) return;
