@@ -21,7 +21,7 @@ function agModes(k){ const f = AGW_FAR[k], m = f === 'cap' ? ['coach'] : f === '
 function agModeOf(k){ const L = agModes(k); if (BZSEL && BZSEL.k === k && L.includes(BZSEL.m)) return BZSEL.m; return L.includes('horse') && k === 'out' ? 'horse' : L[0]; }
 // 目的地：村子裡的門口（大街）或野外的位置
 const CLS_B = { kou:'guild', ren:'tavern', yan:'temple', spd:'station' };   // v21.99（開發者 12/15 選甲「上課跟跑業務一樣走過去」）：上課的地方；神殿在上層，走到階梯口就算上去了
-function agDestX(k){ if (typeof k === 'string' && k.startsWith('cls:')) { const b = CLS_B[k.slice(4)] || 'guild'; return (VT[b] || 0) ? VSTAIR[0].lo : VD[b]; }
+function agDestX(k){ if (typeof k === 'string' && k.startsWith('cls:')) { const b = CLS_B[k.slice(4)] || 'guild'; return (VT[b] || 0) ? stairOf(0, true, VD.office, VD[b]).lo : VD[b]; }
   if (k === 'guild') return VD.guild; if (k === 'vil') return VD.stage; if (k === 'under') return VD.tavern;
   if (k === 'mer') return CAP.x0 + 120; if (k === 'noble') return CAP.x0 + 400; return ZONES[agOutDz()].rect0[0] + 30; }   // 採集工分地區（開發者 12/15「要越走越遠」）：選哪一區的據點就走到那區入口
 const agOutDz = () => (S && S.agOut && S.agOut.k === 'out' && S.agOut.oz) || (typeof agOutZ === 'function' ? agOutZ() : 1);
@@ -132,7 +132,7 @@ const agWithH = () => { const h = H(), z = h && lzOn(h); return z && (z.with || 
     if (p.t === 'class') classGo(p.k); else { BZSEL = { k:p.k, a:p.a, g:p.g, m:p.m, st:1 }; bizGo(p.k, p.a, p.g); agFrom(p); } } return r; }; }
 // 開發者 12/15「然後直接從陪勇者的地方，走去談案子」：去程從陪他的地方出發（在上面幾層就從階梯口出來），回程照樣回事務所
 function agFrom(p){ const o = S.agOut; if (!o || !o.go || o.k !== p.k) return;
-  const fx = ME_F && Math.abs(ME_F.y - V_WALK) < 3 ? ME_F.x : p.fg && VD[p.fg] != null ? ((VT[p.fg] || 0) ? VSTAIR[0].lo : VD[p.fg]) : null; if (fx == null) return;
+  const fx = ME_F && Math.abs(ME_F.y - V_WALK) < 3 ? ME_F.x : p.fg && VD[p.fg] != null ? ((VT[p.fg] || 0) ? stairOf(0, false, VD[p.fg], VD.office).lo : VD[p.fg]) : null; if (fx == null) return;
   const gb = o.go, g2 = agGoHr(o.k, o.m, fx) / 24; o.fx = Math.round(fx); o.gb = gb; o.go = g2; o.d = o.d - gb + g2; o.back = o.st + o.d; }
 { const w1 = bzWho; bzWho = function(){ const p = S.agPend; if (!p || S.agOut) return w1(); const h = H();
     openPop(`<div class="smno">已經排好了：陪完${esc(h.name)}，你就${p.t === 'class' ? `去上課：${AG_CLASS[p.k]}` : `去找${BIZ[p.k].n}${BIZ_ACT[p.a]}（${AGW_N[p.m] || '走路'}去）`}</div><button class="sml" data-bz="pendx"><b>取消這次</b><span>›</span></button>`, `去找${BIZ[BZSEL.k].n}`, IC('任務', 2), true, 1); bzPopB(); }; }
@@ -186,7 +186,7 @@ const AGC = { x:null };
 //   陪完接著去跑業務（先排好的）就照舊直接從那裡出發，不走回來
 let ME_HM = null, ME_LK = null;
 function meHomeGo(x, y, now, fade){ let t = 0, dd = 1e9; VOFF.forEach((o, i) => { const e = Math.abs(y - (V_WALK + o)); if (e < dd) { dd = e; t = i; } });
-  const P = [{ x, y }]; for (let a = t - 1; a >= 0; a--) P.push({ x:VSTAIR[a].hi, y:V_WALK + VOFF[a + 1] }, { x:VSTAIR[a].lo, y:V_WALK + VOFF[a] }); P.push({ x:VD.office, y:V_WALK });
+  const P = [{ x, y }]; let cx = x; for (let a = t - 1; a >= 0; a--) { const SA = stairOf(a, false, cx, VD.office); P.push({ x:SA.hi, y:V_WALK + VOFF[a + 1] }, { x:SA.lo, y:V_WALK + VOFF[a] }); cx = SA.lo; } P.push({ x:VD.office, y:V_WALK });
   let L = 0; for (let i = 1; i < P.length; i++) L += Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y);
   ME_HM = { P, L, d0:bzNow(), born:fade ? now : now - 1000, x, y, left:VD.office < x, mv:true, out:0 }; }
 function meHomePos(){ const M = ME_HM; let s = Math.max(0, (bzNow() - M.d0) * 24 * AGW_VIL * agSpdMul());
@@ -196,7 +196,7 @@ const meAway = () => !!(ME_HM && !ME_HM.out && !meHomeDone());   // 走回去的
 function meHomeDone(){ if (!ME_HM) return true; if (!ME_HM.out && meHomePos()) { ME_HM = null; return true; } return false; }   // 照時間算到哪了；畫面不在村子時也照樣往前走、到了就算進門
 // 走回去的半路被叫去跑業務、上課：從你走到的地方出發（上面幾層就從階梯口出來），不從事務所門口冒出來
 function meHomeOut(){ const o = S.agOut; ME_LK = null; if (!ME_HM) return; const M = ME_HM; ME_HM = null; if (M.out || !o || !o.go || !o.m || o.fx != null || o.gb || Math.abs(bzNow() - o.st) > .02) return;
-  const fx = Math.abs(M.y - V_WALK) < 3 ? M.x : VSTAIR[0].lo, gb = o.go, g2 = agGoHr(o.ck || o.k, o.m, fx) / 24; o.fx = Math.round(fx); o.gb = gb; o.go = g2; o.d = o.d - gb + g2; o.back = o.st + o.d; }
+  const fx = Math.abs(M.y - V_WALK) < 3 ? M.x : stairOf(0, false, M.x, VD.office).lo, gb = o.go, g2 = agGoHr(o.ck || o.k, o.m, fx) / 24; o.fx = Math.round(fx); o.gb = gb; o.go = g2; o.d = o.d - gb + g2; o.back = o.st + o.d; }
 { const f0 = meFollow; meFollow = function(now){ const h = H(), w = typeof meWith === 'function' ? meWith() : null;
     if (!h || offline) { ME_HM = null; ME_LK = null; return f0(now); }
     if (S.agOut) { meHomeOut(); return f0(now); }
