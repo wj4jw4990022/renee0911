@@ -90,7 +90,7 @@ const CKP = {
       fm && { n:'跟誰熟', ic:ckIc('人際'), s:['guild', 'vil', 'mer', 'out'].map(k => `${k === 'out' ? '據點' : BIZ[k].n}${FAM_N[famLv(bzS(k).v)]}`).join('・'), nodes:[fm] }].filter(Boolean) }; },
 };
 // v22.20（開發者 12/16「委託不是一張張浮上來」）：本來就是小卡的頁，第一次打開時小卡也一張接一張浮上來（跟業務頁一樣）
-const CK_FLOAT = { 'quest/biz':'.bzp, .bzbk, .bzpol, .cklk', 'quest/q':'.qkg > *, .mrq2, .qpz', 'quest/done':':scope > .pb', 'gear/pot':'.ptr', 'gear/chest':'.ck3g > *, .ckt', 'gear/smith':'.smkg > *', 'gear/proc':'.prc, .shelfw',
+const CK_FLOAT = { 'quest/biz':'.bzp, .bzbk, .bzpol, .cklk', 'quest/q':'.qkg > *, .mrq2, .qpz', 'quest/done':':scope > .pb', 'gear/pot':'.ptr', 'gear/chest':'.ckr, .ckt', 'gear/smith':'.smkg > *', 'gear/proc':'.prc, .shelfw',
   'hero/care':'.care2', 'office/asst':'.asw', 'hero/ledger':'.lgc', 'office/gens':'.gnl > *, .gnm', 'quest/hid':'.hidb' };
 function ckFloat(B, k){ const fresh = CK.seen !== k; CK.seen = k; const sel = CK_FLOAT[k]; if (!fresh || !sel) return;
   B.querySelectorAll(sel).forEach((r, i) => { r.classList.remove('ckfl'); void r.offsetWidth; r.classList.add('ckfl'); r.style.animationDelay = Math.min(i, 10) * 55 + 'ms'; }); }

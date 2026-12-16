@@ -3013,3 +3013,17 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mBox .ckhdm .ckbk { flex:none; min-height:44px; padding:4px 12px; background:#fff; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 3px 0 #a8949a; filter:none; color:#3f2631; font-size:14px; }
 #mBox .ckhdm .ckt { display:flex; align-items:center; padding:3px 12px; background:#3f6fb0; border:3px solid #3f2631; border-image:none; border-radius:8px; filter:none; color:#fff; font-size:15px; }
 #mBox .sml .ckok { display:block; font-style:normal; font-size:13px; }
+
+/* v22.31 開寶箱改成一行小卡（草圖_開寶箱改成小卡，開發者 12/16「可以」） */
+#app .sb .ckr .ckci { flex:none; display:flex; align-items:center; justify-content:center; width:44px; } #app .sb .ckr .ckci img { width:40px !important; height:auto !important; image-rendering:pixelated; }
+#mBox .ckzr .ckcf { width:44px; justify-content:center; } #mBox .ckzr .ckcf img { width:36px !important; height:auto !important; }
+#mBox .ckrw { cursor:default; margin:0 0 6px; } #mBox .ckrw .ckcf { width:40px; justify-content:center; } #mBox .ckrw .ckcf img { width:32px !important; height:32px !important; image-rendering:pixelated; }
+#mBox .ckrw.on { background:#fff4c8; border-color:#c07a10; } #mBox .ckrw b, #mBox .ckrw b small { white-space:normal; } #mBox .ckrw > span { flex:none; white-space:nowrap; }   /* 寶物說明長（四葉幸運草）可以換行，不擠出框 */
+#mBox .ckres3 { min-height:206px; display:flex; flex-direction:column; justify-content:flex-end; }   /* 結果一行到三行，上面的箱子都不跳（清單 138、139 那條） */
+#app #shB .ckr .ckci ~ .bzpn small { white-space:normal; overflow:visible; text-overflow:clip; }   /* 三區以上的箱子，「要 1 把鑰匙」不被切掉 */
+#mBox .cknew { font-style:normal; background:#e84537; color:#fff; border:2px solid #3f2631; border-radius:4px; padding:0 6px; font-size:14px; white-space:nowrap; }
+#mBox .ckkey { display:flex; align-items:center; gap:8px; margin:2px 2px 8px; font-size:14px; color:#c34b35; } #mBox .ckkey img { image-rendering:pixelated; flex:none; } #mBox .ckkey b { margin-left:auto; color:#6b452d; font-weight:normal; } #mBox .ckkey.ok { color:#2f7a3a; }
+#mBox .ckbt { display:flex; gap:8px; align-items:stretch; } #mBox .ckbt > * { flex:1; margin:0 !important; } #mBox .ckbt .sml small { display:block; font-size:12px; font-weight:normal; } #mBox .ckbt .sml:disabled { opacity:.55; }
+#mBox .ckmat { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:0 0 6px; } #mBox .ckmat > div { display:flex; align-items:center; gap:6px; min-width:0; background:#fff; border:3px solid #3f2631; border-radius:8px; padding:4px 8px; font-size:14px; min-height:44px; box-sizing:border-box; box-shadow:0 3px 0 #a8949a; } #mBox .ckmat img { width:28px; height:28px; image-rendering:pixelated; flex:none; } #mBox .ckmat span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } #mBox .ckmat b { margin-left:auto; font-weight:normal; flex:none; }
+#mBox .ckhh { font-size:14px; color:#6b452d; margin:0 2px 4px; }
+#mBox .ckres3.on > *, #mBox .ckres3.on .ckmat > * { animation:ckUp .3s ease-out both; }   /* 動畫落地後，小卡一張一張滑進來 */
