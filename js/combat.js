@@ -138,7 +138,7 @@ const nightMis = h => !!(h && h.act === 'mission' && h.mission && h.mission.nite
 const monOf = (z, m) => { const row = MON2[z] || MON2[0], i = typeof monIdx === 'function' ? monIdx(m) : ((m && m.s) || 0) % 4, r = row[i];
   const zi = MON2.indexOf(row), zm = BAL_ZM[zi] || 1;   // v20.39：數值平衡（血、攻擊照區放大，打得久一點；金幣補回每月收入）
   const nf = typeof nightHunting === 'function' && (nightHunting(H()) || nightMis(H())), nt = nf && zi <= NIGHT_ZMAX ? (typeof stT === 'function' && stT('out', 1) ? 1 : 1.15) : 1, ng = nf && zi <= NIGHT_ZMAX ? 1.5 : 1;   // v21.17 夜-1：夜行怪強一成五、錢 1.5 倍
-  const o = { nm:ng > 1 && NIGHT_NM[zi] ? NIGHT_NM[zi][MON_NAMES[zi].indexOf(r[0])] || r[0] : r[0], tier:r[1], hp:r[2] * MON_HPX * zm * BAL_HP * nt, atk:r[3] * MON_ATKX * zm / BAL_LONG * nt /* v20.47：攻擊照 v20.39（不然受傷變很多） */, df:r[4], ev:r[5], sp:r[6], gold:r[7] * MON_HPX * BAL_GOLD * BAL_KX * ng, exp:r[8] * MON_HPX * BAL_KX, ud:r[9], fx:r[10], i }; return m && m.amb && typeof ambMon === 'function' ? ambMon(o, r, row[3]) : o; };   // v21.23：偷襲的怪
+  const o = { nm:ng > 1 && NIGHT_NM[zi] ? NIGHT_NM[zi][MON_NAMES[zi].indexOf(r[0])] || r[0] : r[0], tier:r[1], hp:r[2] * MON_HPX * zm * BAL_HP * nt, atk:r[3] * MON_ATKX * zm / BAL_LONG * nt * (DNG_A[zi] || 1) /* v20.47：攻擊照 v20.39（不然受傷變很多） */, df:r[4], ev:r[5], sp:r[6], gold:r[7] * MON_HPX * BAL_GOLD * BAL_KX * ng, exp:r[8] * MON_HPX * BAL_KX, ud:r[9], fx:r[10], i }; return m && m.amb && typeof ambMon === 'function' ? ambMon(o, r, row[3]) : o; };   // v21.23：偷襲的怪
 
 // ---------- 技能（11/29 定案；技能都對每一隻怪有效）：大類 Lv1、分支 Lv15、Lv30、四轉 Lv45 ----------
 const SKILL = {
@@ -523,7 +523,7 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
   }
   return { cleared:!cur && !nd && !rt, hp:Math.max(0, hp), light:inj === 'light', heavy:inj === 'heavy', nd, rt, pots, left:cur ? mhp / cur.hp : 0, kills, gold, mp, mpots };
 }
-const zMon = (z, i) => { const r = MON2[z][i]; return { nm:r[0], hp:r[2] * MON_HPX * BAL_ZM[z] * BAL_HP, atk:r[3] * MON_ATKX * BAL_ZM[z] / BAL_LONG, df:r[4], ev:r[5], sp:r[6], ud:r[9], fx:r[10] }; };
+const zMon = (z, i) => { const r = MON2[z][i]; return { nm:r[0], hp:r[2] * MON_HPX * BAL_ZM[z] * BAL_HP, atk:r[3] * MON_ATKX * BAL_ZM[z] / BAL_LONG * (DNG_A[z] || 1), df:r[4], ev:r[5], sp:r[6], ud:r[9], fx:r[10] }; };
 const zRand = z => { const x = Math.random(), i = x < .4 ? 0 : x < .7 ? 1 : x < (z === 2 ? .8 : .9) ? 2 : 3; return zMon(z, i); };
 // v18.55：夥伴分兩種：戰鬥夥伴（compFights）一起打（live＝當場打時自己出手，不算進勇者攻擊；離線模擬照舊當成攻擊 × 1＋強度），村民照職業加一項能力（compApply）
 function missionStats(h, o, live){ const cn = o.comp && npc(o.comp), fc = cn && cn.alive && compFights(cn);
