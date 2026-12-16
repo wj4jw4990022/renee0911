@@ -276,15 +276,23 @@ function slowMul(){
   } catch (e) {}
   return 1;
 }
+// v22.35（開發者 12/16「為什麼玩遊戲手機這麼燙」→ 依建議前三項）：
+//   ①畫面一秒最多畫 30 次（原本跟著螢幕一秒 60 次，新手機 120 次）；時鐘、走路、打怪照樣每 1/60 秒算一次，快慢和以前一樣，動畫一個都沒拿掉
+//   ②整頁蓋住地圖的時候（大事、瀕死、結局）地圖先不畫，關掉就接著畫
+//   ③不會動的背景先畫好存起來：map.js bgCache
+const FPS_MS = 1000 / 30; let drawAt = -1e9, FRAME_N = 0;   // FRAME_N：畫了幾格（「？」泡泡、新手教學的框跟著同一拍更新，bubq.js、tut.js）
+const mapCovered = () => ['evp', 'dying', 'end'].some(id => { const e = $(id); return e && e.classList.contains('on'); });
 function frame(now){
+  if (now - drawAt < FPS_MS - 4) { requestAnimationFrame(frame); return; }   // 60 次的螢幕隔一格畫一次、120 次的隔三格（留 4 毫秒誤差）
+  drawAt = now; FRAME_N++;
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   const busy = $('mission').classList.contains('on') || $('end').classList.contains('on') || $('dying').classList.contains('on') || $('evp').classList.contains('on');
   const mk = menuMul();   // v17.23：看選單時時間放慢（或暫停），不會一抬頭就錯過事
   const n = (mk < 1 ? 1 : S.speed) * (isAsleep() ? 3 : 1); G_MUL = !busy && mk > 0 && !S.paused && !uiHold() ? n * mk : 0;   // v17.93：村子裡走路跟著遊戲速度
   const sm = Math.min(slowMul(), bqSlow());   // v17.101：有事慢（演出 1/3 速）、問你問題時時鐘停住
   if (sm === 0) G_MUL = 0;   // v20.79（開發者 12/7「跳出對話選項＝他在跟你說話，應該停下手邊的動作等你回答」）：問你問題時，時鐘停住、他也站住不走（原本只停時鐘，村子裡的路還在走）
-  if (!busy && mk > 0 && sm > 0) { for (let i = 0; i < n; i++) simulate(dt * mk * sm); }   // v17.16：睡著時約 3 倍速
-  drawMap(now);
+  if (!busy && mk > 0 && sm > 0) { const sub = Math.max(1, Math.min(6, Math.round(dt * 60))); for (let i = 0; i < n; i++) for (let j = 0; j < sub; j++) simulate(dt * mk * sm / sub); }   // v17.16：睡著時約 3 倍速   // v22.35：一格畫 1/30 秒，時鐘還是一次算 1/60 秒（分兩次算），跟以前一樣細
+  if (!mapCovered()) drawMap(now);
   if (Math.floor(now / 500) !== Math.floor((now - dt * 1000) / 500)) renderTop();
   requestAnimationFrame(frame);
 }

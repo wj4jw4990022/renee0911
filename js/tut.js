@@ -186,4 +186,4 @@ function tutDraw(){
 function tutToggle(){ if (!S.tut) S.tut = { on:0, d:[], k:[] }; S.tut.on = S.tut.on ? 0 : 1; if (S.tut.on) { S.tut.k = []; S.tut.v = 2; } tutCur = null; tutDraw(); }
 setInterval(() => { try { tutDraw(); } catch (e) {} }, 150);
 // v21.87（試跑 12/14）：框的是地圖上的他時，每一格畫面都跟著他（原本一秒只跟 6 次，他走快一點就框到空地）
-(function tutFollow(){ try { if (tutCur && tutCur.n === 2 && !tutX && !$('hmenu') && !$('tmenu') && !document.hidden) tutDraw(); } catch (e) {} requestAnimationFrame(tutFollow); })();
+let TUT_N = -1; (function tutFollow(){ try { if (tutCur && tutCur.n === 2 && !tutX && !$('hmenu') && !$('tmenu') && !document.hidden && FRAME_N !== TUT_N) { TUT_N = FRAME_N; tutDraw(); } } catch (e) {} requestAnimationFrame(tutFollow); })();   // v22.35：跟著地圖同一拍更新

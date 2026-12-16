@@ -134,4 +134,4 @@ function bqDraw(){
     BQ_R = { x0:(x1 - S2 / 2) * cv.width / cv.clientWidth, x1:(x1 + S2 / 2) * cv.width / cv.clientWidth, y0:(Math.min(y1, home ?? y1) - S2 / 2) * cv.height / cv.clientHeight, y1:(Math.max(y1, home ?? y1) + S2 / 2) * cv.height / cv.clientHeight, at:performance.now() };   // 給 map.js：村民的話會被「？」蓋到時先不說
     el.dataset.edge = edge; el.classList.toggle('fade', b.fade > 0);
   } catch (e) { console.error(e); } }
-(function bqLoop(){ try { bqDraw(); } catch (e) {} requestAnimationFrame(bqLoop); })();
+let BQ_N = -1; (function bqLoop(){ try { const n = typeof FRAME_N === 'number' ? FRAME_N : -2; if (n !== BQ_N || n < 0) { BQ_N = n; bqDraw(); } } catch (e) {} requestAnimationFrame(bqLoop); })();   // v22.35：跟著地圖同一拍（一秒 30 次）更新位置，不用每格都量一次畫面

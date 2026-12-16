@@ -207,8 +207,8 @@ const ZT = { 2:{ sky:'#f6e8c8', far:'#e9cc92', far2:'#dcb676', gb:'#efd7a2', rim
   5:{ sky:'#dce8f2', far:'#9fb4c8', far2:'#eef4fa', gb:'#f2f7fb', rim:'#ffffff', body:'#e4edf5', spk:'#bfd0e2', wall:['#7f98b0', '#64798f', '#a9c6de'], bush:'srock', path:'#eef4fa', climb:1, snow:1 },
   6:{ sky:'#2e2440', far:'#231a30', far2:'#4a2e4a', gb:'#3e3248', rim:'#8a809a', body:'#625a72', spk:'#463e54', wall:['#4a4258', '#3a3346', '#5c546c'], bush:'skull', path:'#6a607a', bone:1, demon:1 } };   // v19.83 魔王城（開發者 12/6「換下一個魔王城」，直接做在桌面版當草圖）：暗紫夜空＋紅月、遠處魔王城的剪影（窗戶亮著）、石板路；地下是城裡的石磚牆＋火把＋紅旗，層和層之間骨頭梯   // v19.81 雪山（開發者 12/6 選「直接做在桌面版當草圖」「登山繩＋岩釘」）：淡藍灰天空、白頂大山、會飄的雪、雪地路；地下是冰岩壁＋冰柱，層和層之間紅色登山繩   // v19.76 海岸（照開發者草圖 海岸_第一版）：淡青天空、淡綠遠山、大海＋白浪、沙灘、沙地路；地下是灰藍岩壁＋海草，層和層之間用鐵鍊   // v19.75 礦坑：灰色岩山＋礦坑口、碎石路、地下是坑道（石塊牆、木頭支架、吊燈、礦石），層和層之間用木梯   // rope：層和層之間用繩索（開發者 16:52「荒地不應該是藤蔓，換繩索」）
 function themeFloor(T, x0, x1, y, f){ const m = c => f ? monMix(c, '#140e28', f) : c, w = x1 - x0;
-  ctx.fillStyle = m(T.body); ctx.fillRect(x0, y, w, 16); ctx.fillStyle = m(T.rim); ctx.fillRect(x0, y, w, 3); ctx.fillStyle = m(T.spk); for (let x = x0 + 3, i = 0; x < x1; x += 7, i++) ctx.fillRect(x, y + 5 + (i * 5) % 8, 2, 1);
-  ctx.fillStyle = WC.ol; ctx.fillRect(x0, y + 16, w, 2); }
+  VG.fillStyle = m(T.body); VG.fillRect(x0, y, w, 16); VG.fillStyle = m(T.rim); VG.fillRect(x0, y, w, 3); VG.fillStyle = m(T.spk); for (let x = x0 + 3, i = 0; x < x1; x += 7, i++) VG.fillRect(x, y + 5 + (i * 5) % 8, 2, 1);
+  VG.fillStyle = WC.ol; VG.fillRect(x0, y + 16, w, 2); }
 // 出口：從路面往右上斜著伸向遠處的小路、盡頭兩邊各一叢草、木牌立在路口左邊（跟草原的岔路同一套）
 function drawExit(x, G0, names){ x = Math.round(x); const o = '#3f2631', L = [].concat(names), top = G0 - 18 - 13 * L.length;   // v19.86：最右端的路標——一根木柱、往右指的箭頭牌子（外框 2 格），寫著往哪裡；王都兩塊疊起來
   ctx.fillStyle = o; ctx.fillRect(x - 3, top, 6, G0 - top + 1); ctx.fillStyle = '#a8763e'; ctx.fillRect(x - 1, top + 2, 2, G0 - top - 2);
@@ -329,40 +329,51 @@ function demonWall(z, c, x0, x1, yA, yB, f, now){ const rnd = i => ((i * 9301 + 
     const fl = Math.sin(now / 120 + x) > 0 ? 1 : 0; ctx.fillStyle = 'rgba(255,170,90,.16)'; ctx.beginPath(); ctx.arc(x, y + 2, 14 + fl, 0, 7); ctx.fill();   // 火把：亮光＋火焰會閃
     ctx.fillStyle = o; ctx.fillRect(x - 3, y + 2, 6, 14); ctx.fillRect(x - 5, y - 1, 10, 5); ctx.fillStyle = '#8a5a34'; ctx.fillRect(x - 1, y + 4, 2, 10); ctx.fillStyle = o; ctx.fillRect(x - 4, y - 9 - fl, 8, 9 + fl);
     ctx.fillStyle = '#f2a03a'; ctx.fillRect(x - 2, y - 7 - fl, 4, 7 + fl); ctx.fillStyle = '#ffe68a'; ctx.fillRect(x - 1, y - 4, 2, 3); } }
+// v22.35（開發者 12/16「手機很燙」→ 依建議：背景先畫好存起來）：每區的地面拆成兩段——天空和遠山（mode 1，每次畫）、其他（mode 2：草地、路、樹、每層的土牆和土塊）。
+//   草原、森林、荒地沒有會動的東西，mode 2 先畫好存起來（map.js bgCache）；礦坑的吊燈、海岸的浪、雪山的雪、魔王城的火把會動，那幾區照原本每次全部畫（mode 0）。
+function underBase(z, now, x0, x1, mode){ const A = mode !== 2, B = mode !== 1;
+  const gl = c => RY1 + c * DH, rnd = i => ((i * 9301 + z * 49297 + 233) % 233280) / 233280;
+  if (z === 0) { const yF = gl(0) - 2;   // v19.61（照草圖 02-05／aff.py）：草原入口＝天空、淡綠遠山、一條草地、腳下兩排土塊（寬的橘色路），下面接土
+    VG.save(); VG.beginPath(); VG.rect(x0, -2000, x1 - x0 + 14, yF + 2004); VG.clip(); if (A) { VG.fillStyle = VC.sky1; VG.fillRect(x0, -2000, x1 - x0 + 14, yF + 2004);
+    VG.fillStyle = '#aac896'; VG.beginPath(); VG.moveTo(x0, yF); for (let x = x0 - (x0 % 26), i = Math.floor(x0 / 26); x <= x1 + 40; x += 26, i++) VG.lineTo(x, gl(0) - 50 - Math.round(Math.sin(i * .9) * 5 + Math.sin(i * .37 + 1) * 7)); VG.lineTo(x1 + 40, yF); VG.fill();
+    } if (B) { VG.fillStyle = '#96c46e'; VG.fillRect(x0, gl(0) - 20, x1 - x0 + 14, 20); } VG.restore();
+    if (B) { const ft = rideCanvas('frT', 'wild'); for (let x = x0; x < x1 + 14; x += 16) { const w = Math.min(16, x1 + 14 - x); VG.drawImage(ft, 0, 0, w, 16, x, gl(0) - 2, w, 16); }   // v20.78（開發者 12/7 選乙）：土塊從兩排變一排，跟下面幾層一樣
+    VG.fillStyle = WC.ol; VG.fillRect(x0, gl(0) + 14, x1 - x0 + 14, 2); }
+    if (mode === 0) underGate(); }  // v19.63：草原這頭也立著村口大門（走進去回村子）；v20.63（開發者「路標 農田 門口應該是在道路的後面」）：底部移到淺綠道路的後緣
+  if (z >= 1) { const GB = ['', '#76a076', '#d9bd86', '#6e6458', '#86b4c4', '#dfe8ef', '#4e3f5a'][z], yT = 92, yF = gl(0) - 2;   // v19.59（照草圖 02-03 森林入口）：路線的地面那層也是細路——後面遠景、一排樹，腳下一排土塊（草原地面照 02-05 留寬路）
+    const T = ZT[z];
+    VG.save(); VG.beginPath(); VG.rect(x0, -2000, x1 - x0 + 14, yF + 2004); VG.clip(); if (A) { VG.fillStyle = T ? T.sky : VC.sky1; VG.fillRect(x0, -2000, x1 - x0 + 14, 2100); if (T && T.sea) coastBack(T, x0, x1, yF, now); else if (T && T.snow) snowBack(T, x0, x1, yF, now); else if (T && T.demon) demonBack(T, x0, x1, yF, now); else { VG.fillStyle = T ? T.far : '#76a076'; VG.beginPath(); VG.moveTo(x0, 100); for (let x = x0 - (x0 % 22), i = Math.floor(x0 / 22); x <= x1 + 36; x += 22, i++) VG.lineTo(x, 70 - Math.round(Math.sin(i * .9) * 4 + Math.sin(i * .37 + 1) * 6)); VG.lineTo(x1 + 36, 100); VG.fill(); VG.fillStyle = T ? T.gb : GB; VG.fillRect(x0, yT, x1 - x0 + 14, yF + 4 - yT); if (T) { VG.fillStyle = T.far2; VG.beginPath(); VG.moveTo(x0, yT + 6); for (let x = x0; x <= x1 + 20; x += 18) VG.lineTo(x, yT - 6 - Math.round(Math.sin(x / 41) * 6 + Math.sin(x / 17) * 2)); VG.lineTo(x1 + 20, yT + 6); VG.fill(); } }
+    if (T && T.jag) { VG.fillStyle = T.far2; VG.beginPath(); VG.moveTo(x0, yF); for (let x = x0 - (x0 % 14), i = Math.floor(x0 / 14); x <= x1 + 28; x += 14, i++) VG.lineTo(x, 66 + (i % 2 ? 14 : 0) - Math.round(Math.sin(i * .5) * 10 + rnd(i) * 8)); VG.lineTo(x1 + 28, yF); VG.fill();   /* 礦坑：一整面尖尖的灰色岩山 */
+      VG.fillStyle = monMix(T.far2, '#000000', .12); for (let x = x0, i = 0; x < x1 + 14; x += 9, i++) VG.fillRect(x, 84 + (i * 7) % 24, 5, 2);
+      /* v19.75（開發者 17:05「也不要礦坑洞」）：山腳不放礦坑口 */ }   /* 荒地：近一點的沙丘 */   /* 蓋掉原本密密的樹，重畫天空和遠山 */
+    if (z >= 3 && !T) { VG.translate(0, yF - 118); try { drawZoneBack(z, x0, x1, 'day'); } catch (e) {} VG.translate(0, 118 - yF); } }
+    if (B) {
+    const TS = WTREE[z] || WTREE[1], pk0 = Object.keys(KZ).find(k => KZ[k] === z), EXS = (EXITS[pk0] || []).map(k => exitX(pk0, k));   /* v19.74：岔路後面空出來，不放仙人掌石頭；v19.75 礦坑入口那層整排不放（開發者 17:04「礦坑第一層不要裝飾物」） */
+    if (T && T.sea) { const sf = rideCanvas('cstarB', 'wild'), v0 = VINEX(z, 0); for (let x = safeEnd(z) + 14, i = 0; x < x1; x += 26, i++) { if (rnd(i * 5 + 3) < .3 || Math.abs(x + 6 - v0) < 34 || EXS.some(e => x + 13 > e - 30 && x < e + 66)) continue; VG.drawImage(sf, Math.round(x), WROAD() + 1 - sf.height); } }   /* v19.76 海岸：沙灘上只有幾隻海星 */
+    for (let x = x0 - 4, i = 0; x < x1 + 14 && !(T && (T.mine || T.sea)); x += 12, i++) { const t = wDark(TS[Math.floor(rnd(i * 7 + 5) * TS.length)], .15); if (EXS.some(e => x + t.width > e - 22 && x < e + 66)) continue; VG.drawImage(t, Math.round(x), WROAD() + 1 - t.height); }
+    }
+    VG.restore();
+    if (B) { VG.fillStyle = T ? T.path : '#96c46e'; VG.fillRect(x0, WROAD(), x1 - x0 + 14, gl(0) - 2 - WROAD()); VG.fillStyle = monMix(T ? T.path : '#96c46e', '#3f2631', .18); VG.fillRect(x0, WROAD(), x1 - x0 + 14, 1); } }   // v20.78：其他野外的第一層也一樣：一條道路（這區自己的路色）＋下面一排土塊，樹和裝飾在道路後面
+  if (!B) return;   // 下面都是存起來的那張
+  if (z && ZT[z]) themeFloor(ZT[z], x0, x1 + 14, gl(0) - 2, 0);
+  else if (z) { const ft = wDark('frT', .05); for (let x = x0; x < x1 + 14; x += 16) VG.drawImage(ft, x, gl(0) - 2, Math.min(16, x1 + 14 - x), 16); VG.fillStyle = WC.ol; VG.fillRect(x0, gl(0) + 14, x1 - x0 + 14, 2); }   // 地面那層腳下也是一排土塊（草圖 02-03）
+  for (let c = 1; c <= 3; c++) { const T = ZT[z], yA = gl(c - 1) + 14, yB = gl(c) + 2, col = monMix(T ? T.wall[0] : '#5c4232', '#000000', .13 * c);
+    VG.fillStyle = col; VG.fillRect(x0, yA, x1 - x0 + 14, yB - yA);
+    if (T && T.mine) mineWall(z, c, x0, x1, yA, yB, .13 * c, now); else if (T && T.sea) coastWall(z, c, x0, x1, yA, yB, .13 * c); else if (T && T.snow) snowWall(z, c, x0, x1, yA, yB, .13 * c); else if (T && T.demon) demonWall(z, c, x0, x1, yA, yB, .13 * c, now); else if (T) for (let k = 1; k < 3; k++) { VG.fillStyle = monMix(T.wall[k], '#000000', .13 * c); for (let x = x0; x < x1 + 14; x += 4) VG.fillRect(x, Math.round(yA + 8 + k * 9 + Math.sin(x / 23 + k) * 2), 4, 4); }   // 荒地：橫的岩層
+    for (let i = 0; i < (T && (T.mine || T.sea || T.snow || T.demon) ? 0 : (x1 - x0) / 7); i++) { const x = x0 + rnd(i * 3 + c) * (x1 - x0 + 10), y = yA + 16 + rnd(i * 5 + c * 7) * Math.max(4, yB - yA - 20); VG.fillStyle = monMix(col, '#000000', .15); VG.fillRect(Math.round(x), Math.round(y), 3, 1); }   // 土裡的小點
+    if (!T) { VG.fillStyle = '#60422c'; } for (let i = 0; i < (T ? 0 : (x1 - x0) / 55); i++) { const x = Math.round(x0 + 4 + rnd(i * 11 + c) * (x1 - x0 - 8)); for (let k = 0; k < 12; k++) VG.fillRect(x + Math.round((rnd(i + k) - .5) * 2 * (k / 12)), yA + 14 + k, 1, 1); }   // 樹根
+    const LK = WLAY[z] && WLAY[z][c], TS = LK ? LK[0] : (WTREE[z] || WTREE[1]), stp = LK ? LK[1] : c < 2 ? 12 : 16; for (let x = x0 - 4, i = 0; x < x1 + 14; x += stp, i++) { const t = wDark(TS[Math.floor(rnd(i * 7 + c * 13) * TS.length)], .18 * c + .15); VG.drawImage(t, Math.round(x), WROAD() + c * DH + 1 - t.height); }   // 後面（v21.04：底部貼這層道路的後緣，跟第一層一樣）
+    { const pc = monMix(T ? T.path : '#96c46e', '#000000', .14 * c), yr = WROAD() + c * DH; VG.fillStyle = pc; VG.fillRect(x0, yr, x1 - x0 + 14, gl(c) - 2 - yr); VG.fillStyle = monMix(pc, '#3f2631', .18); VG.fillRect(x0, yr, x1 - x0 + 14, 1); }   // v21.04（開發者 12/9「第一層以外的怪物都不站在平面上，都高於平面」）：下面幾層也鋪一條路（跟第一層一樣，越深越暗），他和怪走在路上一排樹（越深越暗）
+    if (T && T.mine && c < 3) { const mc = wDark('mcart', .12 * c); VG.drawImage(mc, Math.round(x0 + 150 + c * 140), gl(c) - mc.height); }   // 坑道裡停一台礦車
+    if (T) themeFloor(T, x0, x1 + 14, gl(c) - 2, .14 * c + .1); else { const tt = wDark('sT', .14 * c + .1); for (let x = x0; x < x1 + 14; x += 16) VG.drawImage(tt, x, gl(c) - 2, Math.min(16, x1 + 14 - x), 16); }   // 腳下的土塊（有自己顏色的地區照地區畫）
+    VG.fillStyle = WC.ol; VG.fillRect(x0, gl(c) + 14, x1 - x0 + 14, 2); }   // 土塊下緣（下一層的天花板邊）
+}
+function underGate(){ const F = BFRONT.gate, im = BFIMG.gate; if (F && im && im.complete) ctx.drawImage(im, Math.round(ENTX() - F[0] / 2), WROAD() + 1 - F[1]); }   // 草原這頭的村口大門（v19.63、v20.63）
 function drawUnder(z, now, L, R){ if (z === 3) mineArt(); if (z === 6) demonArt(); if (z === 4) coastArt(); if (z === 5) { coastArt(); snowArt(); } const Z = ZONES[z], [xr0, , x1] = Z.rect0, x0 = z ? xr0 : xr0 - 12,   /* 草原從村子尾巴就接上（不留一段怪怪的空地） */ top = typeof DEV !== 'undefined' && DEV ? 3 : cellOpen(z),   /* v19.77 開發者試用：四層都打開來畫（不改存檔） */ cur = cellOf(z);
   // v19.59（照定案草圖 02-03，程式 design-wip design/ui/k2/down.py）：每層＝後面一排樹＋腳下一排 Kenney 土塊（細路）；層和層之間是土牆（越深越暗、有小點和樹根）；還沒開的層照樣畫，只是沒有藤蔓
   const gl = c => RY1 + c * DH, rnd = i => ((i * 9301 + z * 49297 + 233) % 233280) / 233280;
-  if (z === 0) { const yF = gl(0) - 2;   // v19.61（照草圖 02-05／aff.py）：草原入口＝天空、淡綠遠山、一條草地、腳下兩排土塊（寬的橘色路），下面接土
-    ctx.save(); ctx.beginPath(); ctx.rect(x0, -2000, x1 - x0 + 14, yF + 2004); ctx.clip(); ctx.fillStyle = VC.sky1; ctx.fillRect(x0, -2000, x1 - x0 + 14, yF + 2004);
-    ctx.fillStyle = '#aac896'; ctx.beginPath(); ctx.moveTo(x0, yF); for (let x = x0 - (x0 % 26), i = Math.floor(x0 / 26); x <= x1 + 40; x += 26, i++) ctx.lineTo(x, gl(0) - 50 - Math.round(Math.sin(i * .9) * 5 + Math.sin(i * .37 + 1) * 7)); ctx.lineTo(x1 + 40, yF); ctx.fill();
-    ctx.fillStyle = '#96c46e'; ctx.fillRect(x0, gl(0) - 20, x1 - x0 + 14, 20); ctx.restore();
-    const ft = rideCanvas('frT', 'wild'); for (let x = x0; x < x1 + 14; x += 16) { const w = Math.min(16, x1 + 14 - x); ctx.drawImage(ft, 0, 0, w, 16, x, gl(0) - 2, w, 16); }   // v20.78（開發者 12/7 選乙）：土塊從兩排變一排，跟下面幾層一樣
-    ctx.fillStyle = WC.ol; ctx.fillRect(x0, gl(0) + 14, x1 - x0 + 14, 2);
-    { const F = BFRONT.gate, im = BFIMG.gate; if (F && im && im.complete) ctx.drawImage(im, Math.round(ENTX() - F[0] / 2), WROAD() + 1 - F[1]); } }   // v19.63：草原這頭也立著村口大門（走進去回村子）；v20.63（開發者「路標 農田 門口應該是在道路的後面」）：底部移到淺綠道路的後緣
-  if (z >= 1) { const GB = ['', '#76a076', '#d9bd86', '#6e6458', '#86b4c4', '#dfe8ef', '#4e3f5a'][z], yT = 92, yF = gl(0) - 2;   // v19.59（照草圖 02-03 森林入口）：路線的地面那層也是細路——後面遠景、一排樹，腳下一排土塊（草原地面照 02-05 留寬路）
-    const T = ZT[z];
-    ctx.save(); ctx.beginPath(); ctx.rect(x0, -2000, x1 - x0 + 14, yF + 2004); ctx.clip(); ctx.fillStyle = T ? T.sky : VC.sky1; ctx.fillRect(x0, -2000, x1 - x0 + 14, 2100); if (T && T.sea) coastBack(T, x0, x1, yF, now); else if (T && T.snow) snowBack(T, x0, x1, yF, now); else if (T && T.demon) demonBack(T, x0, x1, yF, now); else { ctx.fillStyle = T ? T.far : '#76a076'; ctx.beginPath(); ctx.moveTo(x0, 100); for (let x = x0 - (x0 % 22), i = Math.floor(x0 / 22); x <= x1 + 36; x += 22, i++) ctx.lineTo(x, 70 - Math.round(Math.sin(i * .9) * 4 + Math.sin(i * .37 + 1) * 6)); ctx.lineTo(x1 + 36, 100); ctx.fill(); ctx.fillStyle = T ? T.gb : GB; ctx.fillRect(x0, yT, x1 - x0 + 14, yF + 4 - yT); if (T) { ctx.fillStyle = T.far2; ctx.beginPath(); ctx.moveTo(x0, yT + 6); for (let x = x0; x <= x1 + 20; x += 18) ctx.lineTo(x, yT - 6 - Math.round(Math.sin(x / 41) * 6 + Math.sin(x / 17) * 2)); ctx.lineTo(x1 + 20, yT + 6); ctx.fill(); } }
-    if (T && T.jag) { ctx.fillStyle = T.far2; ctx.beginPath(); ctx.moveTo(x0, yF); for (let x = x0 - (x0 % 14), i = Math.floor(x0 / 14); x <= x1 + 28; x += 14, i++) ctx.lineTo(x, 66 + (i % 2 ? 14 : 0) - Math.round(Math.sin(i * .5) * 10 + rnd(i) * 8)); ctx.lineTo(x1 + 28, yF); ctx.fill();   /* 礦坑：一整面尖尖的灰色岩山 */
-      ctx.fillStyle = monMix(T.far2, '#000000', .12); for (let x = x0, i = 0; x < x1 + 14; x += 9, i++) ctx.fillRect(x, 84 + (i * 7) % 24, 5, 2);
-      /* v19.75（開發者 17:05「也不要礦坑洞」）：山腳不放礦坑口 */ }   /* 荒地：近一點的沙丘 */   /* 蓋掉原本密密的樹，重畫天空和遠山 */
-    if (z >= 3 && !T) { ctx.translate(0, yF - 118); try { drawZoneBack(z, x0, x1, 'day'); } catch (e) {} ctx.translate(0, 118 - yF); }
-    const TS = WTREE[z] || WTREE[1], pk0 = Object.keys(KZ).find(k => KZ[k] === z), EXS = (EXITS[pk0] || []).map(k => exitX(pk0, k));   /* v19.74：岔路後面空出來，不放仙人掌石頭；v19.75 礦坑入口那層整排不放（開發者 17:04「礦坑第一層不要裝飾物」） */
-    if (T && T.sea) { const sf = rideCanvas('cstarB', 'wild'), v0 = VINEX(z, 0); for (let x = safeEnd(z) + 14, i = 0; x < x1; x += 26, i++) { if (rnd(i * 5 + 3) < .3 || Math.abs(x + 6 - v0) < 34 || EXS.some(e => x + 13 > e - 30 && x < e + 66)) continue; ctx.drawImage(sf, Math.round(x), WROAD() + 1 - sf.height); } }   /* v19.76 海岸：沙灘上只有幾隻海星 */
-    for (let x = x0 - 4, i = 0; x < x1 + 14 && !(T && (T.mine || T.sea)); x += 12, i++) { const t = wDark(TS[Math.floor(rnd(i * 7 + 5) * TS.length)], .15); if (EXS.some(e => x + t.width > e - 22 && x < e + 66)) continue; ctx.drawImage(t, Math.round(x), WROAD() + 1 - t.height); }
-    ctx.restore();
-    ctx.fillStyle = T ? T.path : '#96c46e'; ctx.fillRect(x0, WROAD(), x1 - x0 + 14, gl(0) - 2 - WROAD()); ctx.fillStyle = monMix(T ? T.path : '#96c46e', '#3f2631', .18); ctx.fillRect(x0, WROAD(), x1 - x0 + 14, 1); }   // v20.78：其他野外的第一層也一樣：一條道路（這區自己的路色）＋下面一排土塊，樹和裝飾在道路後面
-  if (z && ZT[z]) themeFloor(ZT[z], x0, x1 + 14, gl(0) - 2, 0);
-  else if (z) { const ft = wDark('frT', .05); for (let x = x0; x < x1 + 14; x += 16) ctx.drawImage(ft, x, gl(0) - 2, Math.min(16, x1 + 14 - x), 16); ctx.fillStyle = WC.ol; ctx.fillRect(x0, gl(0) + 14, x1 - x0 + 14, 2); }   // 地面那層腳下也是一排土塊（草圖 02-03）
-  for (let c = 1; c <= 3; c++) { const T = ZT[z], yA = gl(c - 1) + 14, yB = gl(c) + 2, col = monMix(T ? T.wall[0] : '#5c4232', '#000000', .13 * c);
-    ctx.fillStyle = col; ctx.fillRect(x0, yA, x1 - x0 + 14, yB - yA);
-    if (T && T.mine) mineWall(z, c, x0, x1, yA, yB, .13 * c, now); else if (T && T.sea) coastWall(z, c, x0, x1, yA, yB, .13 * c); else if (T && T.snow) snowWall(z, c, x0, x1, yA, yB, .13 * c); else if (T && T.demon) demonWall(z, c, x0, x1, yA, yB, .13 * c, now); else if (T) for (let k = 1; k < 3; k++) { ctx.fillStyle = monMix(T.wall[k], '#000000', .13 * c); for (let x = x0; x < x1 + 14; x += 4) ctx.fillRect(x, Math.round(yA + 8 + k * 9 + Math.sin(x / 23 + k) * 2), 4, 4); }   // 荒地：橫的岩層
-    for (let i = 0; i < (T && (T.mine || T.sea || T.snow || T.demon) ? 0 : (x1 - x0) / 7); i++) { const x = x0 + rnd(i * 3 + c) * (x1 - x0 + 10), y = yA + 16 + rnd(i * 5 + c * 7) * Math.max(4, yB - yA - 20); ctx.fillStyle = monMix(col, '#000000', .15); ctx.fillRect(Math.round(x), Math.round(y), 3, 1); }   // 土裡的小點
-    if (!T) { ctx.fillStyle = '#60422c'; } for (let i = 0; i < (T ? 0 : (x1 - x0) / 55); i++) { const x = Math.round(x0 + 4 + rnd(i * 11 + c) * (x1 - x0 - 8)); for (let k = 0; k < 12; k++) ctx.fillRect(x + Math.round((rnd(i + k) - .5) * 2 * (k / 12)), yA + 14 + k, 1, 1); }   // 樹根
-    const LK = WLAY[z] && WLAY[z][c], TS = LK ? LK[0] : (WTREE[z] || WTREE[1]), stp = LK ? LK[1] : c < 2 ? 12 : 16; for (let x = x0 - 4, i = 0; x < x1 + 14; x += stp, i++) { const t = wDark(TS[Math.floor(rnd(i * 7 + c * 13) * TS.length)], .18 * c + .15); ctx.drawImage(t, Math.round(x), WROAD() + c * DH + 1 - t.height); }   // 後面（v21.04：底部貼這層道路的後緣，跟第一層一樣）
-    { const pc = monMix(T ? T.path : '#96c46e', '#000000', .14 * c), yr = WROAD() + c * DH; ctx.fillStyle = pc; ctx.fillRect(x0, yr, x1 - x0 + 14, gl(c) - 2 - yr); ctx.fillStyle = monMix(pc, '#3f2631', .18); ctx.fillRect(x0, yr, x1 - x0 + 14, 1); }   // v21.04（開發者 12/9「第一層以外的怪物都不站在平面上，都高於平面」）：下面幾層也鋪一條路（跟第一層一樣，越深越暗），他和怪走在路上一排樹（越深越暗）
-    if (T && T.mine && c < 3) { const mc = wDark('mcart', .12 * c); ctx.drawImage(mc, Math.round(x0 + 150 + c * 140), gl(c) - mc.height); }   // 坑道裡停一台礦車
-    if (T) themeFloor(T, x0, x1 + 14, gl(c) - 2, .14 * c + .1); else { const tt = wDark('sT', .14 * c + .1); for (let x = x0; x < x1 + 14; x += 16) ctx.drawImage(tt, x, gl(c) - 2, Math.min(16, x1 + 14 - x), 16); }   // 腳下的土塊（有自己顏色的地區照地區畫）
-    ctx.fillStyle = WC.ol; ctx.fillRect(x0, gl(c) + 14, x1 - x0 + 14, 2); }   // 土塊下緣（下一層的天花板邊）
+  if (z <= 2) { underBase(z, now, x0, x1, 1); const o = bgCache('wz' + z, x0 + ',' + x1, Math.floor(x0 - 30), 0, Math.ceil(x1 - x0 + 110), 404, 1, () => underBase(z, now, x0, x1, 2)); if (!bgBlit(o)) underBase(z, now, x0, x1, 2); if (z === 0) underGate(); }   // v22.35：草原、森林、荒地的地面先畫好存起來
+  else underBase(z, now, x0, x1, 0);
   // 藤蔓：開了的才長；剛開的從土裡慢慢長出來（v19.59 照草圖 02-03：Kenney 風格 16 格一節、從這層的土塊垂到下一層，洞口兩邊各一叢草）
   if (S.vineGrow && (S.vineGrow.t > now + 500 || now - S.vineGrow.t > 4000)) S.vineGrow = null;   // v20.75（開發者 12/7「更新後繩索整個不見」）：長繩子的起始時間存在存檔裡，重新整理後時鐘歸零，繩子一直算「還沒開始長」→ 重新整理過或長完了就直接畫整條
   for (let c = 0; c < 3; c++) { const vx = VINEX(z, c), ya = gl(c) - 2, yb = gl(c + 1) - 2;
