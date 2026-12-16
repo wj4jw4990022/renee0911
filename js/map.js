@@ -2817,7 +2817,6 @@ function pipCtx(h){
   if (typeof tfOutside === 'function' && tfOutside(h)) return null;   // v22.01：守夜、跟銀月的勇者坐長椅時他在據點門口（tufa.js、tufa2.js 畫），不開屋內小窗
   if (typeof postIn === 'function' && postIn(h)) return { k:'post', sig:(isAsleep() || postSleep(h) ? 's' : 'a') + (h.mood >= 70 ? 2 : h.mood < 35 ? 0 : 1) };   // v20.37：據點屋裡（醒著／睡覺）   // v19.18
   if (h.act === 'mission' && m) {
-    if (m.ag === 'spy') return { k:'spy' };
     if (m.ug && hr >= 20 && hr < 24) return { k:'ug' };
     if (m.ag === 'banquet' && hr >= 20 && hr < 24) return { k:'banquet' };   // v17.90
     if (mPhase(h) === 'camp' && isAsleep()) return { k:'camp', sig:'c' + (h.mood >= 70 ? 2 : h.mood < 35 ? 0 : 1) };
@@ -2984,8 +2983,6 @@ const PIP_DRAW = {
   camp(h, now){ RM('bg_camp', 0, 54); for (let i = 0; i < 14; i++) if ((Math.floor(now / 500) + i) % 5) pR((i * 37) % 100, (i * 13) % 28, 1, 1, '#ffffff');
     const f = Math.floor(now / 250) % 3; ctx.fillStyle = `rgba(240,160,60,${f % 2 ? .18 : .14})`; ctx.beginPath(); ctx.ellipse(54, 44, 20, 10, 0, 0, 7); ctx.fill(); RM('fire' + f, 52, 50);   // 營火
     drawSprite(ctx, h, 17, 48, true, now, { moving:false, noEmo:true }); RM('bedroll', 18, 53); rZ(18, 22, now); if (h.mood >= 70) pBubble(40, 6, now, 'heart'); },
-  spy(h, now){ RM('bg_alley', 0, 54); const peek = Math.floor(now / 1250) % 2; RM('hood', 36, 37 - peek * 2); RM('crate', 30, 48);   // 兜帽身影從木箱後面探頭
-    ctx.fillStyle = '#f3c86a'; ctx.font = '11px Cubic11, sans-serif'; ctx.fillText('?', 47, 17 + Math.floor(now / 250) % 2); },
   gone(h, now){ RM('bg_alley', 0, 54); ctx.fillStyle = '#f3c86a'; ctx.font = '11px Cubic11, sans-serif'; ctx.fillText('?', 44, 17 + Math.floor(now / 250) % 2); },
   ug(h, now){ RM('bg_ug', 0, 54); const fl = Math.floor(now / 250) % 7 === 3 ? .4 : 1; ctx.fillStyle = `rgba(240,192,96,${.22 * fl})`; ctx.beginPath(); ctx.moveTo(50, 8); ctx.lineTo(26, 46); ctx.lineTo(74, 46); ctx.fill();   // 吊燈偶爾閃
     drawSprite(ctx, h, 30, 45, false, now, { moving:false }); RM('hooded', 64, 46); RM('ctable', 36, 50); },
@@ -3023,7 +3020,6 @@ function pipCap(h, c){ const n = h.name, p = h.married && h.partner && npc(h.par
     case 'office': return `${n}在事務所`;
     case 'post': return c.sig && c.sig[0] === 's' ? `${n}在${OUTPOST_N[postZ(h)] || '據點'}裡睡覺` : `${n}在${OUTPOST_N[postZ(h)] || '據點'}裡休息`;
     case 'camp': return typeof postZ === 'function' && postZ(h) ? `${n}在${OUTPOST_N[postZ(h)]}過夜` : `${n}在野外紮營過夜`;
-    case 'spy': return '臥底中，行蹤不明';
     case 'gone': return `${n}不知道去了哪裡`;
     case 'ug': return '地下夜班';
     case 'private': return '私事，不便打擾';
@@ -3201,7 +3197,7 @@ function pipTxt(h){ const c = PIPF.c; if (!PIP.shown || !c || PIPF.out != null) 
 // ================= v17.10：委託卡演法、月曆條、平常打怪的作息與收工橫幅 =================
 function typeTag(o){
   if (o.ug) return '';
-  const t = MSPOT[o.ag] ? '活動' : o.ag === 'spy' ? '臥底' : o.ag === 'exam' ? '考核' : SCN_NAME[scnType(o)] || '';
+  const t = MSPOT[o.ag] ? '活動' : o.ag === 'exam' ? '考核' : SCN_NAME[scnType(o)] || '';
   return t ? t + ' · ' : '';
 }
 // 排程的月曆條：參考月曆 App 的月份列＋橫跨好幾格的事件條，今天的月份用金色圓角標出來

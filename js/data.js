@@ -21,7 +21,7 @@ function clockTxt(hr){
 // v21.97（開發者 12/15「統一顯示 24 小時制」）：畫面上的時間一律寫成 14:30 這種（10 分鐘一跳，24 以後是隔天凌晨）
 const clock24 = hr => { const H24 = Math.floor(hr) % 24, m = Math.floor((hr % 1) * 6) * 10; return `${String(H24).padStart(2, '0')}:${String(m).padStart(2, '0')}`; };
 const MSPOT = { endorse:[250, 266], variety:[250, 266], meet:[250, 266], arena:[205, 266], trial:[338, 266], smith:[250, 266], coach:[205, 266], charity:[250, 266], banquet:[250, 266], patrol:[250, 266], guardWh:[250, 266], bouncer:[250, 266], graveWatch:[250, 266] };
-const heroHidden = h => ['gone', 'private', 'visit'].includes(h.act) || (typeof campSleep === 'function' && campSleep(h)) || (typeof postIn === 'function' && (postIn(h) || postSleep(h))) || (h.act === 'mission' && h.mission && (h.mission.ag === 'spy' || (h.mission.ug && hourOf() >= 20 && hourOf() < 24)));
+const heroHidden = h => ['gone', 'private', 'visit'].includes(h.act) || (typeof campSleep === 'function' && campSleep(h)) || (typeof postIn === 'function' && (postIn(h) || postSleep(h))) || (h.act === 'mission' && h.mission && (h.mission.ug && hourOf() >= 20 && hourOf() < 24));
 const NIGHT_ACTS = ['idle', 'rest', 'home', 'strike', 'drink', 'train', 'side'];
 // v6.4：特定時段才會發生的事件。每天早上排定（約四成機率），時間到了才觸發
 const busyAway = h => !!h.mission || ['bed', 'gone', 'private', 'visit', 'dying', 'camp'].includes(h.act);
@@ -316,7 +316,6 @@ const AGT = {
   meet:   { n:'粉絲見面會',        days:1, fame:10, gold:250,  z:-1, d:'簽名握手好幾個小時，內向的人會累壞' },
   arena:  { n:'鬥技場表演賽',      days:1, fame:20, gold:900,  z:-1, dk:[.75, 1.05], d:'觀眾想看流血，可能受傷' },
   trial:  { n:'煉金公會新藥試驗',  days:1, fame:15, gold:1200, z:-1, d:'報酬很好，但健康會受損，可能留下後遺症' },
-  spy:    { n:'臥底對手事務所',    days:3, fame:25, gold:600,  z:-1, d:'削弱銀月經紀社。誠實的人會很痛苦，被抓到就是醜聞' },
   border: { n:'王國徵召：駐守邊境', days:4, fame:60, gold:1500, z:2, dk:[.8, 1.15], d:'名聲很大，但連續好幾天不能回家，非常累' },
   hunt:   { n:'限期討伐：荒地魔獸群', days:2, fame:45, gold:2000, z:2, dk:[1.1, 1.6], d:'很可能九死一生，但事務所會一戰成名' },
   exam:   { n:'升格考核', days:2, fame:30, gold:800, z:2, d:'公會指定的考核。通過才能升格；失敗要等半年才能再考' },

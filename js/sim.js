@@ -375,7 +375,7 @@ function ownChoice(){
 }
 function setAct(a){ const h = H(); h.act = a; if (a === 'slack' || a === 'strike') h.misDay = S.day;   /* v17.101：擺爛、罷工的日子（責備看時機） */ if (a !== 'hunt') h.zone = -1; if (a === 'rest') h.restStreak++; else if (a !== 'bed') h.restStreak = 0; }
 // v19.0（A1 離線-2）：你不在時放假過生活、不打架
-const isFight = o => !!o && o.D > 0 && !MSPOT[o.ag] && o.ag !== 'spy';
+const isFight = o => !!o && o.D > 0 && !MSPOT[o.ag];
 function offMisHold(h){ if (!h.mission) return; if (h.campOut && typeof campEnd === 'function') campEnd(h); delete h.mission.stay;   /* v21.91：人回村子了，住在獵人小屋的記號拿掉 */ h.offMis = { o:h.mission, days:h.actDays || 1, at:dk() }; h.mission = null; h.actDays = 0; h.act = 'idle'; h.zone = -1; h.target = null; h.fighting = false; h.x = h.tx = GX; h.y = h.ty = GY; }
 // 回到畫面：把放下的委託接回來（他正在養傷、不在村子、手上有別的事，就等他空下來那一週再接）
 function offMisBack(h){ const m = h && h.offMis; if (!m || offline) return false; if (['dead', 'retired', 'left', 'dying'].includes(h.act)) { delete h.offMis; return false; }
@@ -1113,13 +1113,12 @@ function queueComment(){
   S.queue.forEach(it => { if (it.kind === 'rest') run = 0; else { run += it.days; maxRun = Math.max(maxRun, run); } });
   const key = S.queue.map(it => it.id).join(','); if (key === S.qKey) return; S.qKey = key;
   if (maxRun >= 6) { say(pickS([`連排 ${maxRun} 個月的工作？你是要累死我嗎`, '老闆，排程表上完全沒有休假……'])); adj('trust', -2); }
-  else if (S.queue.some(it => it.ag === 'spy') && hx(h, 'H') > .6) say('臥底？……這種事我真的不想做');
   else if (S.queue.some(it => it.ag === 'trial')) say(pickS(['試藥……真的安全嗎', '拿我的身體去試藥喔？']));
   else if (S.queue.some(it => it.kind === 'rest') && maxRun >= 2) { if (chance(.5)) say('謝謝你幫我排休'); adj('trust', 1); }
 }
 const AG_POOL0 = ['endorse', 'variety', 'meet', 'arena', 'trial', 'smith', 'coach', 'charity', 'herb', 'patrol', 'spy', 'border', 'hunt', 'harvest', 'banquet'];
 // v21.99（任務重排 編-4b 甲，開發者 12/15）：舊的「事務所任務」整套拿掉（原本的 refreshAg 移到 舊檔案/任務重排_v2199_拿掉的程式.js）；只留清過期：跑業務、地下、升格考核這些照舊留著
-function agSweep(){ S.agDay = S.day; S.agTasks = (S.agTasks || []).filter(it => S.day <= it.until && (it.ug || it.biz || !AG_POOL0.includes(it.ag))); $('dQuest').classList.add('on'); }
+function agSweep(){ S.agDay = S.day; S.agTasks = (S.agTasks || []).filter(it => S.day <= it.until && (it.ug || it.biz || !AG_POOL0.includes(it.ag))); S.queue = (S.queue || []).filter(it => it.ag !== 'spy');   /* v22.46：「臥底對手事務所」拿掉，舊存檔排著的一起清掉（AG_POOL0 留著 spy 是為了清掉舊的） */ $('dQuest').classList.add('on'); }
 // 他對排程第一項的反應：照做、談判、拒絕、睡過頭
 function reactTo(it){
   const h = H();
@@ -1129,7 +1128,6 @@ function reactTo(it){
   if (fd.i === 2) no += h.trait === 'brave' ? .2 : .6;   // v17.21：更怕死
   if (h.goal === 'health' && (fd.i >= 1 || it.ag === 'trial' || it.ag === 'border')) no += .5;
   if (dw(h, 'tranquility') && fd.i >= 1) no += .25;
-  if (it.ag === 'spy') no += hx(h, 'H') * .5;
   if (it.ug) { no += hx(h, 'H') * .6 - (h.wallet < 60 ? .2 : 0);
     if (it.violent && (hx(h, 'H') > .6 || hx(h, 'A') > .65)) { if (hx(h, 'H') > .7 && !S.q && !offline) ask('vWhistle', '老闆，這種事我不會做。你再叫我碰，我就去公會把一切說出來。', ['好，我們收手', '你敢就試試看'], {}, 2); return 'refuse'; } }
   if (it.ag === 'endorse') no += dw(h, 'independence') * .3;
@@ -1183,7 +1181,6 @@ function startTask(it){
   const d = it.D ? danger(ratio(h, it.D) * compMul(it.comp)) : { i:0 };
   if (d.i === 2) adj('stress', 15); else if (d.i === 1) adj('stress', 6);
   if (d.i === 2 && (it.kind === 'ag' || it.by !== 'hero') && !offline && typeof bigOpen === 'function' && !DR && !S.q && S.day - ((S.bigSeen || {})[13] ?? -99) >= 6) { S.bigSeen = S.bigSeen || {}; setTimeout(() => { if (!DR) bigOpen(13, { flags:['你排的是危險的', hx(h, 'O') >= .5 ? '想去' : '怕去'], v:{ 格:it.z >= 0 ? ZONES[it.z].n : '那裡' } }); }, 400); }   // v19.2：你硬排危險的案子（大事 13）
-  if (it.ag === 'spy') adj('stress', hx(h, 'H') * 20);
   if (it.kind === 'ag') h.st.forced += it.days; else h.st.self += it.days;
 }
 // ---------- v22.35 排程順序：他自己挑，你可以插隊（開發者 12/16「不一定要照接案的先後順序去做任務」→ 卡片選「他挑，你可以插隊」） ----------
@@ -1238,7 +1235,7 @@ function runQueue0(hr){
     // 拒絕
     S.queue.shift(); if (it.kind === 'ag' && S.day <= it.until) S.agTasks.push(it); else if (it.kind === 'offer') S.offers.push(it);
     const fd = it.D ? feelDanger(h, it.D) : { i:0 };
-    say(it.ag === 'spy' ? '臥底？這種事我做不出來' : it.ag === 'trial' ? '拿我的身體去試藥？不要' : fd.i === 2 ? '這根本是去送死，我不去' : it.ag ? pick(['這種工作我不幹', '這個我真的不想接', '換別人去吧', '饒了我吧，這個不行']) : pick(['這個我不想做', '這個委託我沒興趣', '跳過這個吧']));
+    say(it.ag === 'trial' ? '拿我的身體去試藥？不要' : fd.i === 2 ? '這根本是去送死，我不去' : it.ag ? pick(['這種工作我不幹', '這個我真的不想接', '換別人去吧', '饒了我吧，這個不行']) : pick(['這個我不想做', '這個委託我沒興趣', '跳過這個吧']));
   }
   return false;
 }
@@ -1263,6 +1260,7 @@ function newAgEnd(h, o){ const g = t => ev('good', o.req ? '委託完成' : '事
 function thiefCaught(h, quiet){ addFame(6); repAdd(1, '抓到小偷', true); adj('mood', 6); ev('good', '抓小偷', `${h.name}抓到了偷錢的小偷，村民都在稱讚`); if (!quiet && !offline) say(pickS(['抓到了！錢還給你', '別想從我眼前溜走！'])); }
 function resolveAg(){
   const h = H(), o = h.mission; h.mission = null; h.alpha = 1;
+  if (o.ag === 'spy') { h.x = GX; h.y = GY; h.leg = null; h.tx = GX; h.ty = GY; setAct('idle'); return; }   // v22.46：「臥底對手事務所」拿掉；舊存檔正在臥底的，直接回來、沒事發生
   if (o.ug || !(o.z >= 0)) { h.x = GX; h.y = GY; } else if (offline) { h.x = ZONES[o.z].rect[0] + 10; h.y = ZONES[o.z].rect[1] + 10; } h.leg = null; h.tx = GX; h.ty = GY;   // v18.10：地下委託、村子裡的工作收工就在村子（原本地下委託被移到野外、半夜坐驛馬車回來）
   if (o.ug) { if (!h.ugTalk && typeof bigQueue === 'function' && (hx(h, 'H') >= .45 || chance(.5))) { h.ugTalk = 1; bigQueue(16, { force:1 }); }   // v19.15：他發現你接了地下委託
     resolveUg(h, o); if (o.last) { S.underworld = 0; S.ugSkip = 0; S.quitAfter = 0; S.agTasks = S.agTasks.filter(t => !t.ug); ev('good', '抽身', '最後一件事辦完了，地下商會放你走了'); } if (h.act !== 'dying' && h.bedDays <= 0 && !h.jailed) setAct('rest'); return; }
@@ -1275,9 +1273,6 @@ function resolveAg(){
     pay(); h.health = clamp(h.health - rand(10, 30), 0, 100); adj('mood', -6);
     if (chance(.3)) { if (!hasP(h, 'side')) h.perks.push('side'); ev('bad', '後遺症', `${h.name}試完藥後，身體留下後遺症（健康回復變慢）`); logLife('新藥試驗留下後遺症'); remember('used', { n:o.n }); say('……老闆，我的手一直在抖'); repAdd(-6, '試藥讓勇者留下後遺症'); }
     else { ev('warn', '事務所任務', `「${o.n}」結束，${h.name}虛弱了好幾天`); say(L('trialYuck')); }
-  } else if (o.ag === 'spy') {
-    if (chance(.25 + hx(h, 'H') * .2)) { ev('bad', '醜聞', `${h.name}臥底被抓包，報紙大篇幅報導你的事務所搞小動作`); addFame(-40); infamyAdd(8, '臥底被抓包', true); adj('trust', -10); adj('mood', -15); logLife('臥底對手事務所被抓包'); remember('used', { n:o.n }); h.act = 'idle'; injure('light', '臥底被抓時挨了一頓打'); return; }
-    pay(); S.rivals[1].fame = Math.max(0, S.rivals[1].fame - 60); adj('stress', hx(h, 'H') * 25); ev('good', '事務所任務', '臥底成功，銀月經紀社的名聲大跌'); say(hx(h, 'H') > .6 ? '我完成了……可是我晚上睡不著' : '輕鬆搞定');
   } else if (NEW_AG.includes(o.ag)) { pay(); newAgEnd(h, o);
   } else {   // 表演賽、駐守邊境、限期討伐：要打
     const r = ratio(h, o.D) * compMul(o.comp), d = danger(r), p = Math.min(.99, winP(r) + (typeof entrustP === 'function' ? entrustP(h) : 0));
@@ -1302,7 +1297,7 @@ function scoreTask(h, o, ag){
   if (o.boss) sc += dw(h, 'power') * .5 + dw(h, 'status') * .3;
   if (ag) {
     sc += -.25 + dw(h, 'status') * .3 + dw(h, 'acceptance') * .2 + (h.trust - 60) / 200 + (h.trait === 'loyal' ? .15 : 0);
-    if (o.ag === 'spy') sc -= hx(h, 'H') * .6; if (o.ag === 'trial') sc -= .3;
+    if (o.ag === 'trial') sc -= .3;
     if (o.ug) sc -= hx(h, 'H') * .8 - (h.wallet < 60 ? .3 : 0) + (o.violent ? .4 : 0);
     if (o.ag === 'meet' || o.ag === 'variety') sc += (hx(h, 'X') - .5) * .6; if (o.ag === 'endorse') sc -= dw(h, 'independence') * .3;
   }

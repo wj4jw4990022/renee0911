@@ -580,7 +580,7 @@ const qRew = z => 2.2 * (z === 6 ? .85 : 1) * QPAY;   // v21.99（開發者 12/1
 // 工作時段勇者走到怪物面前，每次交手照新規則打一回合（和野外同一套：傷害數字、血條、爆擊、技能、魔力、被打、閃、擋）。
 // 全部打倒＝成功（當場收工）；被打傷＝失敗＋受傷；血歸零＝瀕死；血少於撤退線＝撤退（失敗）；最後一天收工還沒打完延長一天，再打不完就失敗。
 // 離線沒有畫面：從目前的進度用模擬（fightSim）一次算完。不打的任務（採藥、秋收、村子裡的、地下委託、臥底）照舊。
-const lvOk = o => !!o && o.D > 0 && o.z >= 0 && !!ZONES[o.z] && !o.ug && !MSPOT[o.ag] && o.ag !== 'spy';
+const lvOk = o => !!o && o.D > 0 && o.z >= 0 && !!ZONES[o.z] && !o.ug && !MSPOT[o.ag];
 function lvInit(h, o){
   if (!lvOk(o) || o.lv) return; const z = o.z, k = clamp(o.D / ZONES[z].D, .5, 4), q = [];
   if (o.boss || o.boss2) { const B = BOSS_ST[o.boss2 ? 1 : 0], f = o.rv ? o.D / BOSS.D : 1;
