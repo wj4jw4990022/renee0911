@@ -87,7 +87,7 @@ function trTick(){ const T = TRIP, h = S && H(), now = performance.now(), rdt = 
     if ((T.k === 'visit' || T.k === 'fun') && T.st !== 'drive') T.cx = Math.max(trCoachX(), T.cx - 40 * dt);   // 馬車從村口開進站等他
     if (T.st === 'away') { if (el > 2600) TRIP = null; return; }
     if (T.k === 'jail' && T.st === 'walk') {   // 衛兵從村口走進來，走到他旁邊
-      const on = trVil(h) && trOnSt(), aim = on ? V.x + 12 : trVil(h) && (V.t || 0) > 0 ? VSTAIR[0].lo + 12 : VD.gate - 4, d = aim - T.gx;
+      const on = trVil(h) && trOnSt(), aim = on ? V.x + 12 : trVil(h) && (V.t || 0) > 0 ? stairOf(0, false, (V.t || 0) > 1 ? VSTAIR[1].lo : V.x, VD.gate).lo + 12 : VD.gate - 4, d = aim - T.gx;
       T.gx += Math.sign(d) * Math.min(Math.abs(d), 30 * dt); if (on && Math.abs(d) < 2) step('stop', { hx:V.x }); return; }
     if (T.k === 'jail' && T.st === 'stop') { if (el > 1900) step('lead'); return; }
     if (T.st === 'walk' || T.st === 'lead') { if (!trVil(h) || V.mv) return;
