@@ -160,7 +160,8 @@ const vPathLen = k => { const d = vDoor(k); return d ? Math.max(4, Math.hypot(d.
 // v17.93：遊戲時間倍率（×1／×3／×10、睡著再 ×3）；村子裡走路、進門、閒晃停頓都乘上它，才不會時鐘跑很快人卻慢慢走
 let G_MUL = 1;
 // v21.64（開發者 12/13「勇者在村莊走路的速度太快了，移動速度跟野外一樣」）：村子裡走路＝野外的 34（跛腳一樣打折）；走得慢的份用時鐘放慢補回來（V.slow，main.js slowMul），幾點到照舊
-const V_SPD = 34, vLame = h => hasP(h, 'lame') ? [.7, .85, .95][h.aid || 0] : 1;
+// 12/16（開發者「勇者在村莊走路的速度增加1.2倍 時間流速不變」）：村子裡走路、走階梯、走門前小路都快 1.2 倍（VIL_K）；時鐘放慢的份照原本 34 算（V.slow 除回 VIL_K），所以時間流速跟原本一樣，只是比較早走到
+const VIL_K = 1.2, V_SPD = 34 * VIL_K, vLame = h => hasP(h, 'lame') ? [.7, .85, .95][h.aid || 0] : 1;
 function vilTick(dt0, now){ homeSync(H());
   const dt = dt0 * Math.max(0, Math.min(G_MUL, 30)), h = H(), raw = heroMapRaw(h), alive = !['dead', 'retired', 'left'].includes(h.act) && !heroHidden(h);
   if (V.lastRaw === 'vil' && raw !== 'vil' && alive && V.x != null && !offline) { V.exiting = now + 3000; V.exT = 0; }   // 要出門：先走到村口（v21.64：走多久都等他，走到才出發）
@@ -176,15 +177,15 @@ function vilTick(dt0, now){ homeSync(H());
   // 在門前小路上（或屋裡），但現在要去別的地方：先在門口淡入，再沿小路走出來
   if (V.pk && V.pk !== inGoal) { V.inside = null;
     if (V.fa < 1) { V.fa = Math.min(1, V.fa + dt / .4); V.mv = false; vOnPath(); return; }
-    V.p = Math.max(0, V.p - dt * 26 / vPathLen(V.pk)); vOnPath(); V.mv = true; const d = vDoor(V.pk); V.left = d ? d.sx < d.dx : false;
+    V.p = Math.max(0, V.p - dt * 26 * VIL_K / vPathLen(V.pk)); vOnPath(); V.mv = true; const d = vDoor(V.pk); V.left = d ? d.sx < d.dx : false;
     if (V.p > 0) return; V.pk = null; }
   // 正在進門：沿小路走到門口，再淡出
   if (V.pk && V.pk === inGoal) {
-    if (V.p < 1) { V.p = Math.min(1, V.p + dt * 26 / vPathLen(V.pk)); vOnPath(); V.mv = true; const d = vDoor(V.pk); V.left = d ? d.dx < d.sx : true; V.inside = null; return; }
+    if (V.p < 1) { V.p = Math.min(1, V.p + dt * 26 * VIL_K / vPathLen(V.pk)); vOnPath(); V.mv = true; const d = vDoor(V.pk); V.left = d ? d.dx < d.sx : true; V.inside = null; return; }
     V.mv = false; V.fa = Math.max(0, V.fa - dt / .4); vOnPath(); V.inside = V.fa <= 0 ? V.pk : null;
     if (V.inside === 'clinic' && vCarry()) S.carry.done = 1; return; }
   // v19.3：走階梯：一階一階往上／往下，走完換到那一層
-  if (V.st) { const q = V.st; q.p += dt * 34 / Math.max(20, Math.hypot(q.x1 - q.x0, VOFF[q.to] - VOFF[q.from])); V.mv = true; V.left = q.x1 < q.x0; V.inside = null;
+  if (V.st) { const q = V.st; q.p += dt * V_SPD / Math.max(20, Math.hypot(q.x1 - q.x0, VOFF[q.to] - VOFF[q.from])); V.mv = true; V.left = q.x1 < q.x0; V.inside = null;
     if (q.p >= 1) { V.t = q.to; V.x = q.x1; V.y = V_WALK; V.st = null; } return; }
   if (goal) { tx = VD[goal[0]]; V.wander = null; }
   else { if (!V.wander || (Math.abs(V.x - V.wander) < 2 && (V.wait -= dt) <= 0)) { V.wait = rand(2, 6); const tl = VSLOTS.filter(b => b.t === (V.t || 0)), [a0, a1] = TIERX[V.t || 0]; V.wander = Math.random() < .5 && tl.length ? pick(tl).door + rand(-10, 10) : clamp((V.x ?? VD.office) + rand(-60, 60), Math.max(a0, tl.length ? Math.min(...tl.map(b => b.x)) - 20 : a0) + 20, a1 - 20); } tx = V.wander; }
@@ -193,10 +194,10 @@ function vilTick(dt0, now){ homeSync(H());
     if (tt !== (V.t || 0)) { const nx = V.t + Math.sign(tt - V.t), a = Math.min(V.t, nx), here = V.t === a ? VSTAIR[a].lo : VSTAIR[a].hi, there = V.t === a ? VSTAIR[a].hi : VSTAIR[a].lo;
       tx = here; if (Math.abs(V.x - here) < 2 && Math.abs(V.y - V_WALK) < 1) { V.st = { from:V.t, to:nx, p:0, x0:here, x1:there }; return; } } }
   const d = tx - V.x, far = Math.abs(d), sp0 = V_SPD * vLame(h), sp = sp0 * dt;
-  V.mv = far > 1.5; if (V.mv && (goal || V.exiting)) V.slow = sp0 / (V.exiting ? 150 : far > 150 ? 130 : 70);   // 原本的速度，拿來算時鐘要放慢多少
+  V.mv = far > 1.5; if (V.mv && (goal || V.exiting)) V.slow = sp0 / VIL_K / (V.exiting ? 150 : far > 150 ? 130 : 70);   // 原本的速度，拿來算時鐘要放慢多少
   if (V.mv) { V.left = d < 0; V.x += Math.sign(d) * Math.min(far, sp); }
   const atDoor = goal && far < 3, ty = atDoor && goal[1] ? V_DOOR : atDoor && goal[2] ? goal[2] : V_WALK;
-  V.y += clamp(ty - V.y, -40 * dt, 40 * dt); if (Math.abs(ty - V.y) > .5) V.mv = true;
+  V.y += clamp(ty - V.y, -40 * VIL_K * dt, 40 * VIL_K * dt); if (Math.abs(ty - V.y) > .5) V.mv = true;
   V.inside = null;
   if (atDoor && inGoal && Math.abs(V.y - V_DOOR) < 1) { if (vDoor(inGoal)) { V.pk = inGoal; V.p = 0; } else { V.inside = inGoal; V.fa = 1; } }   // 走到小路口：接著走小路
   if (V.exiting && !V.t && Math.abs(V.x - VD.gate) < 3) V.exiting = 0;
