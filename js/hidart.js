@@ -265,6 +265,15 @@ const EVB = { raid:['plaza', 'raid'], kidnap:['forest', 'dusk'], plague:['plaza'
   scandal:['tavern', 'dark'], vCrime:['tavern', 'dark'], vWhistle:['tavern', 'dark'], vQuit:['tavern', 'dark'], rvPoach:['tavern'], aPoach:['tavern'], aScandal:['tavern', 'dark'],
   vWanted:['plaza', 'dark'], vAudit:['guild'], draft:['guild'], draft2:['guild', 'dusk'], crisis:['guild', 'dark'], aReport:['guild'], aLeave:['guild', 'dusk'],
   retire:['plaza', 'dusk'], family:['shack'], reveal:['tower'], tStrat:['arena'], tAdv:['arena'], aBreak:['plaza', 'rain'], aBully:['shack', 'dark'] };
+// 大事場景自己的小圖（和其他場景一樣用 haSpr 描 2 格粗的深色邊）
+const EVB_PAL = { a:'#6a4430', b:'#8a5a3c', r:'#e8542a', o:'#f39a30', y:'#ffe070', p:'#ff6f9e', w:'#ffd0e0' };
+const EVB_SP = {
+  fence:(() => { const R = []; for (let y = 0; y < 13; y++) { let s = ''; for (let x = 0; x < 116; x++) { const post = x % 12 < 2, rail = y === 4 || y === 5 || y === 9 || y === 10; s += post ? (y === 0 ? '.' : y === 1 ? 'b' : 'a') : rail ? (y === 4 || y === 9 ? 'b' : 'a') : '.'; } R.push(s); } return R; })(),
+  fire0:['...r.....', '..rr..r..', '..ror.rr.', '.rooo.ro.', '.roooror.', 'rooyyoor.', 'roOyyyoor', 'royyyyyor', '.ryyyyyr.'],
+  fire1:['.....r...', '..r..rr..', '.rr.ror..', '.ro.ooor.', '.roroooor', '.rooyyoor', 'rooyyyoor', 'royyyyyor', '.ryyyyyr.'],
+  fire2:['....r....', '...rr.r..', '..ror.r..', '.rooorrr.', '.rooooor.', 'roooyyor.', 'rooyyyyor', 'royyyyyor', '.ryyyyyr.'],
+  heart:['.pp.pp.', 'pwppppp', 'ppppppp', '.ppppp.', '..ppp..', '...p...'] };
+const evbSpr = k => haSpr('evb_' + k, EVB_SP[k].map(r => r.replace(/O/g, 'o')), EVB_PAL);
 let EB = null;
 function evBgStart(key){ const ev = document.querySelector('#evp .evs'); if (!ev || typeof HA_BG === 'undefined') return false;
   const [bg, fx] = EVB[key] || ['plaza']; if (!HA_BG[bg]) return false;
@@ -275,15 +284,14 @@ function evBgFx(g, W, Hh, gy, now, fx){
     g.fillStyle = 'rgba(30,8,24,.55)'; g.fillRect(0, 0, W, Hh);
     const f = .5 + .5 * Math.sin(now / 160) * Math.sin(now / 97);
     for (let i = 0; i < 6; i++) { g.fillStyle = `rgba(255,${110 + i * 12},40,${(.05 + .03 * f) * (6 - i) / 6})`; g.fillRect(0, gy - 6 - i * 5, W, 5); }
-    for (const [x, w] of [[18, 10], [70, 14], [100, 8]]) { const fh = 5 + Math.round(3 * Math.sin(now / 90 + x)); haR(g, x, gy - 14 - fh, w, fh, '#f08a2a'); haR(g, x + 2, gy - 12 - fh + 2, w - 4, fh - 2, '#ffd060'); }
-    for (let x = 2; x < W; x += 9) { haR(g, x, gy - 12, 2, 14, '#2a1418'); haR(g, x, gy - 13, 2, 1, '#4a2a22'); } haR(g, 0, gy - 9, W, 2, '#3a2018'); haR(g, 0, gy - 4, W, 2, '#3a2018');
+    for (const [x, k] of [[22, 0], [72, 1], [104, 2]]) haPut(g, evbSpr('fire' + ((Math.floor(now / 140) + k) % 3)), x, gy - 9);   // 柵欄後面的火（三格輪流，有描邊）
+    haPut(g, evbSpr('fence'), W / 2, gy + 3);
     for (let i = 0; i < 14; i++) { const x = (i * 23 + Math.sin(now / 500 + i) * 4) % W, y = gy - ((now / 30 + i * 17) % (gy + 10)); haR(g, x, y, 1, 1, i % 3 ? '#ffb050' : '#ffe080'); } return; }
   if (fx === 'dusk') { g.fillStyle = 'rgba(255,110,60,.18)'; g.fillRect(0, 0, W, Hh); g.fillStyle = 'rgba(60,20,60,.15)'; g.fillRect(0, 0, W, gy * .4); return; }
   if (fx === 'dark') { g.fillStyle = 'rgba(20,10,30,.38)'; g.fillRect(0, 0, W, Hh); return; }
   if (fx === 'sick') { g.fillStyle = 'rgba(70,100,50,.28)'; g.fillRect(0, 0, W, Hh); for (let i = 0; i < 12; i++) { const x = (i * 31 + now / 60) % W, y = gy - 4 - ((i * 13 + now / 80) % (gy * .8)); haR(g, x, y, 2, 2, 'rgba(160,200,90,.55)'); } return; }
   if (fx === 'rain') { g.fillStyle = 'rgba(40,50,70,.3)'; g.fillRect(0, 0, W, Hh); haRain(g, W, Hh, now); return; }
-  if (fx === 'heart') { for (let i = 0; i < 6; i++) { const x = (i * 41 + 9) % (W - 6), y = Hh - ((now / 45 + i * 29) % (Hh + 8)), a = Math.min(1, y / 30); g.globalAlpha = Math.max(0, a) * .8;
-      haR(g, x, y, 2, 2, '#ff7aa8'); haR(g, x + 3, y, 2, 2, '#ff7aa8'); haR(g, x, y + 1, 5, 2, '#ff7aa8'); haR(g, x + 1, y + 3, 3, 1, '#ff7aa8'); haR(g, x + 2, y + 4, 1, 1, '#ff7aa8'); } g.globalAlpha = 1; } }
+  if (fx === 'heart') { const hs = evbSpr('heart'); for (let i = 0; i < 5; i++) { const x = (i * 41 + 12) % (W - 10), y = Hh + 6 - ((now / 45 + i * 37) % (Hh + 14)), a = Math.min(1, y / 30); haPut(g, hs, x, y, Math.max(0, a)); } } }
 function evBgLoop(now){ if (!EB || !EB.c.isConnected || !$('evp').classList.contains('on')) { EB = null; return; } const ev = EB.c.parentNode;
   const W = 120, Hh = Math.max(40, Math.round(120 * ev.clientHeight / Math.max(1, ev.clientWidth))); if (EB.c.width !== W || EB.c.height !== Hh) { EB.c.width = W; EB.c.height = Hh; }
   const g = EB.c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, W, Hh);
