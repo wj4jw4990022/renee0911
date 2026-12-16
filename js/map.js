@@ -50,10 +50,11 @@ const fW = (k, i) => k === 'office' ? Math.max(...[1, 2, 3, 4].map(j => BFRONT['
 const VLAY = [
   [1, [['garden', '菜園', 0, 56], ['house', '民宅', 0], ['well', '水井', 0, 30], ['house', '民宅', 1], ['laundry', '晒衣繩', 0, 44], ['gapT', '', 0, 50], ['lot', '空地'], ['house', '民宅', 2], ['home', '勇者的家'], ['gapL', '', 0, 60]]],   // v19.48（開發者 12/6 02:42）：冒險準備區（公會、鐵匠、裁縫、商店、診所）搬到大街中間
   [2, [['grave', '墓園'], ['monument', '歷代勇者紀念碑'], ['mayor', '村長家'], ['temple', '神殿'], ['arena', '鬥技場']]],
-  [0, [['inn', '旅館'], ['tavern', '酒館'], ['stage', '廣場'], ['office', '你的事務所'], ['pond', '池塘', 0, 56], ['guild', '冒險者公會'], ['smith', '鐵匠鋪'], ['tailor', '裁縫店'], ['shop', '商店'], ['gapS', '', 0, 48], ['clinic', '診所'], ['stable', '馬廄'], ['station', '驛馬車站'], ['gate', '村口']]],
+  [0, [['gapW', '', 0, 54], ['inn', '旅館'], ['tavern', '酒館'], ['stage', '廣場'], ['office', '你的事務所'], ['pond', '池塘', 0, 56], ['gapM', '', 0, 48], ['guild', '冒險者公會'], ['smith', '鐵匠鋪'], ['tailor', '裁縫店'], ['shop', '商店'], ['gapS', '', 0, 48], ['clinic', '診所'], ['stable', '馬廄'], ['station', '驛馬車站'], ['gate', '村口']]],
 ];
 // v21.89（開發者 12/14「各個房屋距離有點太遠，是否可以重繪房屋大小？」→ 看過草圖「可以」）：房子換成窄版，房子之間的空地也縮小
-const VSLOTS = [], VT = {}, VSTAIR = [];   // VSTAIR[a]＝第 a 層和第 a+1 層之間的階梯：lo＝下面那層的 x、hi＝上面那層的 x
+const VSLOTS = [], VT = {}, VSTAIR = [], VSTAIRS = [[], []];   // v22.40（開發者 12/16「村莊內的樓梯太少 走太遠」選乙）：VSTAIRS[a]＝第 a 層和上一層之間的全部階梯（第一座就是 VSTAIR[a]）；大街多兩座：池塘和公會中間、旅館左邊
+//   VSTAIR[a]＝第 a 層和第 a+1 層之間的階梯：lo＝下面那層的 x、hi＝上面那層的 x
 { const put = (t, [k, n, i, w], x) => { const b = { k, n, i:i || 0, t, w:w || fW(k, i || 0), x }; b.h = BFRONT[fName(k, b.i, 1, 0)] ? BFRONT[fName(k, b.i, 1, 0)][1] : 20; VSLOTS.push(b); return b; };
   let x = 150, gT = 0, gL = 0;
   VLAY[0][1].forEach(e => { const b = put(1, e, x); if (e[0] === 'gapT') gT = x + b.w / 2; if (e[0] === 'gapL') gL = x + b.w / 2; x += b.w + 5; });
@@ -61,11 +62,14 @@ const VSLOTS = [], VT = {}, VSTAIR = [];   // VSTAIR[a]＝第 a 層和第 a+1 �
   let r = gT - 40; [...VLAY[1][1]].reverse().forEach(e => { const w = fW(e[0], e[2] || 0); r -= w; put(2, e, r); r -= 5; });
   VSTAIR[1] = { lo:gT - 26, hi:gT + 22 };   // 中層 ↔ 上層：草坡上的土階
   VSTAIR[0] = { lo:gL + 34, hi:gL - 14 };   // 大街 ↔ 中層：勇者的家旁邊的木階梯
-  x = 20; VLAY[2][1].forEach(e => { if (e[0] === 'stable') x = Math.max(x + 4, VSTAIR[0].lo + 40); if (e[0] === 'gate') x += 6;   /* v19.48：馬廄、驛站往村口靠 */ if (e[0] === 'office') x += 20;   /* v21.89：左邊留給「宿舍」小屋（officeProps 畫在房子左邊 26 格） */ const b = put(0, e, x); if (e[0] === 'gapS') { VSTAIR[0].lo = x + b.w / 2; VSTAIR[0].hi = VSTAIR[0].lo - 46; }   /* v19.50：台地↔大街的階梯落在商店和診所中間的空地 */ x += b.w + 6 + (e[0] === 'office' ? 12 : 0);   /* 右邊留給「客房」小屋 */ });
+  VSTAIRS[1].push(VSTAIR[1]); VSTAIRS[0].push(VSTAIR[0]);
+  x = 20; VLAY[2][1].forEach(e => { if (e[0] === 'stable') x = Math.max(x + 4, VSTAIR[0].lo + 40); if (e[0] === 'gate') x += 6;   /* v19.48：馬廄、驛站往村口靠 */ if (e[0] === 'office') x += 20;   /* v21.89：左邊留給「宿舍」小屋（officeProps 畫在房子左邊 26 格） */ const b = put(0, e, x); if (e[0] === 'gapS') { VSTAIR[0].lo = x + b.w / 2; VSTAIR[0].hi = VSTAIR[0].lo - 46; } if (e[0] === 'gapM') VSTAIRS[0].push({ lo:x + b.w / 2, hi:x + b.w / 2 - 46 }); if (e[0] === 'gapW') VSTAIRS[0].push({ lo:x + 27, hi:x + 73 });   /* v19.50：台地↔大街的階梯落在商店和診所中間的空地 */ x += b.w + 6 + (e[0] === 'office' ? 12 : 0);   /* 右邊留給「客房」小屋 */ });
 }
 let VW = Math.max(...VSLOTS.map(b => b.x + b.w)) + 18;
 VSLOTS.forEach(b => { b.door = Math.round(b.x + b.w / 2); b.dx = b.door; b.dy = V_DOOR; b.r = [b.x, V_BASE + VOFF[b.t] - b.h, b.w, b.h]; if (!['house', 'gapT', 'gapL'].includes(b.k)) { VD[b.k] = b.door; VT[b.k] = b.t; } });
 VSLOTS.splice(0, VSLOTS.length, ...VSLOTS.filter(b => !b.k.startsWith('gap')));
+// 要上下層時走哪一座：從 x 走到階梯、爬上（下）去、再走到 tx，加起來最短的那座
+function stairOf(a, up, x, tx){ let best = VSTAIR[a], bc = 1e9; VSTAIRS[a].forEach(s => { const c = Math.abs(x - (up ? s.lo : s.hi)) + Math.abs((up ? s.hi : s.lo) - (tx ?? x)); if (c < bc) { bc = c; best = s; } }); return best; }
 VD.pond = VD.pond - 30;   // v17.90：釣魚的位置（pondDraw 畫在 VD.pond + 30）
 
 // ================= v17.11：一條長路（村子在最左邊，村口在右端直接接著野外） =================
@@ -192,7 +196,7 @@ function vilTick(dt0, now){ homeSync(H());
   else { if (!V.wander || (Math.abs(V.x - V.wander) < 2 && (V.wait -= dt) <= 0)) { V.wait = rand(2, 6); const tl = VSLOTS.filter(b => b.t === (V.t || 0)), [a0, a1] = TIERX[V.t || 0]; V.wander = Math.random() < .5 && tl.length ? pick(tl).door + rand(-10, 10) : clamp((V.x ?? VD.office) + rand(-60, 60), Math.max(a0, tl.length ? Math.min(...tl.map(b => b.x)) - 20 : a0) + 20, a1 - 20); } tx = V.wander; }
   if (V.x == null) { V.x = tx; if (goal) V.t = VT[goal[0]] || 0; }
   { const tt = goal ? (VT[goal[0]] ?? 0) : (V.t || 0);
-    if (tt !== (V.t || 0)) { const nx = V.t + Math.sign(tt - V.t), a = Math.min(V.t, nx), here = V.t === a ? VSTAIR[a].lo : VSTAIR[a].hi, there = V.t === a ? VSTAIR[a].hi : VSTAIR[a].lo;
+    if (tt !== (V.t || 0)) { const nx = V.t + Math.sign(tt - V.t), a = Math.min(V.t, nx), up = V.t === a, SA = stairOf(a, up, V.x ?? tx, tx), here = up ? SA.lo : SA.hi, there = up ? SA.hi : SA.lo;
       tx = here; if (Math.abs(V.x - here) < 2 && Math.abs(V.y - V_WALK) < 1) { V.st = { from:V.t, to:nx, p:0, x0:here, x1:there }; return; } } }
   const d = tx - V.x, far = Math.abs(d), sp0 = V_SPD * vLame(h), sp = sp0 * dt;
   V.mv = far > 1.5; if (V.mv && (goal || V.exiting)) V.slow = sp0 / VIL_K / (V.exiting ? 150 : far > 150 ? 130 : 70);   // 原本的速度，拿來算時鐘要放慢多少
@@ -355,7 +359,7 @@ function sprSmall(p, x, y, now, opt, k){ ctx.save(); ctx.translate(x, y); ctx.sc
 let ME_F = null, ME_D = 1; const ME_TR = [], ME_MEET = { z:null, go:null };
 // 從事務所門口（大街）走到第 t 層的 x：要換層就先走到階梯、爬上去（跟勇者走同一座階梯）
 function meetPath(x, t){ const P = []; let cx = VD.office;
-  for (let a = 0; a < t; a++) { const S0 = VSTAIR[a]; P.push({ x:S0.lo, y:V_WALK + VOFF[a] }, { x:S0.hi, y:V_WALK + VOFF[a + 1] }); cx = S0.hi; }
+  for (let a = 0; a < t; a++) { const S0 = stairOf(a, true, cx, x); P.push({ x:S0.lo, y:V_WALK + VOFF[a] }, { x:S0.hi, y:V_WALK + VOFF[a + 1] }); cx = S0.hi; }
   P.push({ x, y:V_WALK + VOFF[t] }); return P; }
 const lzSide = k => k === 'horse' || k === 'kids' || k === 'guild' || k === 'train' || k === 'ytrain' ? -1 : 1;   // 後院：你站他左邊，右邊是木樁和對練的人
 function meFollow(now){
@@ -585,7 +589,7 @@ const vEnd = e => { PTS.delete(e.pointerId); if (PINCH && PTS.size < 2) { PINCH 
 cv.addEventListener('pointerup', vEnd); cv.addEventListener('pointercancel', vEnd); cv.addEventListener('pointerleave', vEnd);
 // v19.3：三層村子的地形（照 tiers4：階梯式草坡、泥土路邊長草、商業區鋪石；只用 Kenney 顏色、外框 #3f2631）
 const VC = { sky0:'#a7cdea', sky1:'#cfe3f2', mt:'#b4cbe0', mt2:'#c4d6e8', g:'#76a94f', g2:'#62943f', gd:'#557f37', dirt:'#c9a571', dirt2:'#b08a5e', spot:'#c49a68', st:'#a8a29b', st2:'#8f8a84', ol:'#3f2631', tree:'#97c793', tree2:'#7fb77a', treeO:'#747777' };   // v19.44：照開發者 12/6 02:24 傳的參考圖（02-02）的顏色
-const tierX = t => t === 0 ? [0, VW] : t === 1 ? [-30,   /* v19.44：左邊一路是草坡，不露天空 */ Math.max(...VSLOTS.filter(b => b.t === 1).map(b => b.x + b.w)) + 70] : [Math.min(...VSLOTS.filter(b => b.t === 2).map(b => b.x)) - 40, VSTAIR[1].hi + 34];
+const tierX = t => t === 0 ? [0, VW] : t === 1 ? [-30,   /* v19.44：左邊一路是草坡，不露天空 */ Math.max(VSTAIR[0].hi - 30, ...VSLOTS.filter(b => b.t === 1).map(b => b.x + b.w)) + 70] : [Math.min(...VSLOTS.filter(b => b.t === 2).map(b => b.x)) - 40, VSTAIR[1].hi + 34];
 const TIERX = [0, 1, 2].map(tierX);
 function vilSky(now){ const y0 = VTOP - 120, y1 = V_BASE + VOFF[2]; const g = ctx.createLinearGradient(0, y0, 0, y1 + 60); g.addColorStop(0, VC.sky0); g.addColorStop(1, VC.sky1); ctx.fillStyle = g; ctx.fillRect(-240, y0 - 1200, WW + 260, VH - y0 + 1200);   /* v19.63：往上鋪滿，鏡頭往上看不會有接縫 */   /* v19.29：天空往右鋪到整張地圖（原本只到村子尾巴，村口到草原之間上面沒畫，露出深色底） */ ctx.fillStyle = '#4a352e'; ctx.fillRect(VW - 20, VH, ZONES[0].rect0[0] - VW + 24, 3 * DH + 400);   /* 村口到草原之間的地底也補土色 */
   ctx.fillStyle = VC.mt; ctx.beginPath(); ctx.moveTo(-240, y1 + 30); for (let x = -240, i = 0; x <= VW + 400; x += 420, i++) ctx.lineTo(x + 210, y1 - 120 - (i * 53 % 60)), ctx.lineTo(x + 420, y1 + 10); ctx.lineTo(VW + 400, VH); ctx.lineTo(-240, VH); ctx.fill();   // v19.44：參考圖是幾座大的淡藍山
@@ -626,7 +630,7 @@ function hillK(a, y){ const yr = VROAD_B + VOFF[a + 1] + 2, dy = y - yr, back = 
   let k = dy < 2 ? .5 : dy < 5 ? .4 : dy < 7 ? .34 : dy < 11 ? .28 : dy < 13 ? .22 : dy < 18 ? .16 : dy < 21 ? .1 : 0;   // 跟 vilTier 路下面的色帶同一套
   if (db >= 0 && db < 9) k = Math.max(k, db < 2 ? .45 : db < 4 ? .3 : db < 6 ? .25 : .15);   // 下一層坡腳的陰影
   return k; }
-function vilStair(a){ const S2 = VSTAIR[a], ylo = V_BASE + VOFF[a] + 2, yhi = VROAD_B + VOFF[a + 1] + 1, n = Math.max(9, Math.round((ylo - yhi) / 7));
+function vilStair(a, S2){ if (!S2) { VSTAIRS[a].forEach(s => vilStair(a, s)); return; } const ylo = V_BASE + VOFF[a] + 2, yhi = VROAD_B + VOFF[a + 1] + 1, n = Math.max(9, Math.round((ylo - yhi) / 7));
   const rnd = i => ((i * 9301 + a * 49297 + 233) % 233280) / 233280, DK = '#1e3a14', sh = (c, y, extra) => monMix(c, DK, Math.min(.85, hillK(a, y) * .9 + (extra || 0)));
   for (let i = 0; i < n; i++) { const k0 = i / n, k1 = (i + 1) / n, cx = S2.lo + (S2.hi - S2.lo) * (k0 + k1) / 2 + Math.round((rnd(i) - .5) * 4), yb = Math.round(ylo + (yhi - ylo) * k0), yt = Math.round(ylo + (yhi - ylo) * k1), h = Math.max(3, yb - yt);
     const w = Math.round((i === 0 || i === n - 1 ? 13 : 9) + rnd(i + 7) * 3), x = Math.round(cx - w / 2), ym = yt + h / 2;
@@ -708,10 +712,10 @@ function drawVillage(now){
     if (p.in) { p.in = 0; p.t = myT; p.x = sc.door; p.tx = home; p.y = LANES[i % 4]; p.ty = p.y; p.outT = hrV; }   // 從家門口走出來
     p.a = p.outT != null && hrV - p.outT < .1 ? clamp((hrV - p.outT) / .1, 0, 1) : 1;
     const bw = hrV < sc.l ? byeWalk(n, p, home, myT) : null, dst = bw || sc;   // v21.56：走去事務所跟你道別
-    if ((hrV >= sc.l || bw) && p.t !== dst.t) { const d = dst.t > p.t ? 1 : -1, sx = VSTAIR[d > 0 ? p.t : p.t - 1]; p.tx = d > 0 ? sx.lo : sx.hi; if (Math.abs(p.x - p.tx) < 3) { p.x = d > 0 ? sx.hi : sx.lo; p.t += d; } }   // v21.55：住在別層的先走到階梯
+    if ((hrV >= sc.l || bw) && p.t !== dst.t) { const d = dst.t > p.t ? 1 : -1, sx = stairOf(d > 0 ? p.t : p.t - 1, d > 0, p.x, dst.door); p.tx = d > 0 ? sx.lo : sx.hi; if (Math.abs(p.x - p.tx) < 3) { p.x = d > 0 ? sx.hi : sx.lo; p.t += d; } }   // v21.55：住在別層的先走到階梯
     else if (bw) p.tx = bw.door;
     else if (hrV >= sc.l) { p.tx = sc.door; p.a = clamp(Math.abs(p.x - sc.door) / 8, 0, 1); if (Math.abs(p.x - sc.door) < 2) { p.in = 1; return; } }   // 走回家，到門口淡出進屋
-    else if (night && tavSet.includes(n.id)) { const j = tavSet.indexOf(n.id); if (p.t !== 0) { p.t = 0; p.x = VSTAIR[0].lo; } p.tx = VD.tavern - 21 + j * 14; p.ty = LANES[j % 2]; }
+    else if (night && tavSet.includes(n.id)) { const j = tavSet.indexOf(n.id); if (p.t !== 0) { p.t = 0; p.x = stairOf(0, false, p.x, VD.tavern).lo; } p.tx = VD.tavern - 21 + j * 14; p.ty = LANES[j % 2]; }
     else if (hrV >= 19 && !tavSet.includes(n.id)) { /* 準備回家，不再亂晃 */ }
     else if (Math.abs(p.tx - p.x) < 2 && (p.w -= dt) <= 0) { p.w = rand(4, 10); p.tx = Math.random() < .8 || p.t !== myT ? home + rand(-6, 6) : pick(VSLOTS.filter(b => b.t === p.t)).door + rand(-6, 6); }
     list.push([n, p, i]); });
