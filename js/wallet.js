@@ -95,8 +95,6 @@ const errGot = h => { const E = errDay(h); return !!(E && E.got); };
 const errAt = h => errOn(h) && heroMap(h) === 'vil' && V.x != null && !V.mv && !V.inside && !V.st && !V.pk && !V.exiting && (V.t || 0) === (VT.shop || 0) && Math.abs(V.x - VD.shop) < 4;
 const errCall = h => !!(lzBoss(h) || (h.lzWant && h.lzWant.day === dk() && h.lzWant.k !== 'shop'));   // 你約他、叫他去做別的：這趟不去了，先聽你的
 let ERR_H = null;   // 幾點走到店門口的（只在這次開著的頁面裡）
-const ERR_SAY = { just:['{x}，買好了！有準備的正義才是正義！', '我去買了{x}。這樣就能保護更多人了！'], vain:['買了{x}。要帥，也要準備周全。', '{x}。店員還多看了我兩眼。'],
-  big:['買了{x}！！袋子好重！！', '我買了{x}！全部都是我的！'], lazy:['買了{x}……這樣下次就不用一直跑了。', '{x}，買好了。走去商店比打怪還累。'] };
 // 回傳 true＝他還在買東西，晚上要做的事先等一下
 function errTick(h, hr){ if (offline) return false; let E = errDay(h);
   if (!E) { if (hr < 17.5 || hr >= 20 || (S.lz && S.lz.day === dk()) || !lzFree(h) || errCall(h) || (h.mission && nightJob(h.mission))) return false;
@@ -109,10 +107,12 @@ function errTick(h, hr){ if (offline) return false; let E = errDay(h);
   if (!errAt(h)) { ERR_H = null; return true; }
   if (ERR_H == null) ERR_H = hr;
   if (hr - ERR_H < .45 || S.q) return true;   // 在店門口挑一下
-  const P = potWant(h), T = []; let g = 0; if (P.n) { T.push(potTxt(P).trim()); potTake(h, P); g += P.g; }
-  if (E.hb && (h.wallet || 0) >= E.hb.p) { const [n, u] = HOBBY[E.hb.k]; T.push(`1 ${u}${E.hb.k === 'sword' ? '刀劍' : n}`); hobPay(h, E.hb); g += E.hb.p; }
+  const P = potWant(h), T = [], FX = []; let g = 0; if (P.n) { T.push(potTxt(P).trim()); P.L.forEach(x => FX.push({ ic:ERR_IC[x.k] || '照顧', t:`+${x.n}` })); potTake(h, P); g += P.g; }
+  if (E.hb && (h.wallet || 0) >= E.hb.p) { const [n, u] = HOBBY[E.hb.k]; T.push(`1 ${u}${E.hb.k === 'sword' ? '刀劍' : n}`); FX.push({ nm:E.hb.k === 'sword' ? '刀劍' : n, t:'+1' }); hobPay(h, E.hb); g += E.hb.p; }
   if (!T.length) { E.done = 1; E.no = 1; E.end = hr; return false; } E.got = hr;
-  say(pickS(ERR_SAY[voiceOf(h)] || ERR_SAY.just).replace('{x}', T.join('、')) + `（花了 ${fmt(g)} 金）`); renderAll(); return true; }
+  // v22.21（開發者 12/16）：買完不再說一句話，改成頭上彈出「藥水圖示 +幾」「金幣圖示 -幾」（data.js buyFx、map.js drawFx 'buy'）；買了什麼照舊記在「自己買」那頁
+  FX.push({ ic:'金幣', t:`-${fmt(g)}`, bad:1 }); buyFx(FX); renderAll(); return true; }
+const ERR_IC = { pots:'照顧', staPots:'體力藥水', mpPots:'魔力藥水' };
 
 // ---------- 換裝備、強化：他想換時開口（錢-2 ①、錢-3-1） ----------
 const GEAR_HIS = .7, GEAR_YOU = .3;

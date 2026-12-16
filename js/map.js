@@ -3602,6 +3602,34 @@ function fxText(t, x, y, col, size){
   for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1], [0, 2]]) ctx.fillText(t, Math.round(x) + dx, Math.round(y) + dy);
   ctx.fillStyle = col; ctx.fillText(t, Math.round(x), Math.round(y)); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 }
+// v22.21（開發者 12/16）：他自己買東西 → 頭上一顆一顆彈出小牌子「藥水圖示 +幾」…「金幣圖示 -幾」
+// 每顆：彈出（放大一下再縮回）→ 慢慢往上飄 → 最後一起淡掉；藥水那顆冒一下小星星，金幣那顆先轉一圈、底下掉兩個小金幣（錢出去了）；外框兩格粗
+const BUY_IM = {}; function buyImg(n){ const u = ART.ui && ART.ui[n]; if (!u) return null; let im = BUY_IM[n]; if (!im) { im = BUY_IM[n] = new Image(); im.src = u[2]; } return im.complete && im.naturalWidth ? [im, u[0], u[1]] : null; }
+function drawBuyFx(f, now, sx, sy, a){
+  const ms = now - f.t, H = 20, gap = 7, zz = typeof cam !== 'undefined' && cam.z ? cam.z : 1; ctx.font = '12px Cubic11, sans-serif';
+  const W = f.items.map(it => { const u = it.ic && ART.ui && ART.ui[it.ic]; return 6 + (u ? u[0] : ctx.measureText(it.nm || '').width) + 3 + ctx.measureText(it.t).width + 6; });
+  const tw = W.reduce((s, w) => s + w, 0) + gap * (W.length - 1); let x = clamp(sx, tw / 2 + 6, 354 - tw / 2) - tw / 2;
+  const fade = a > .78 ? (1 - a) / .22 : 1;
+  f.items.forEach((it, j) => { const w = W[j], t0 = j * 220, e = ms - t0, cx = x + w / 2; x += w + gap; if (e < 0) return;
+    const p = Math.min(1, e / 280), pop = p < .6 ? .3 + p / .6 * .95 : 1.25 - (p - .6) / .4 * .25;
+    const rise = Math.min(1, e / (f.dur - t0)) * 22, y = Math.round(sy - 28 * zz - 8 - H - rise), x0 = Math.round(cx - w / 2);
+    ctx.save(); ctx.globalAlpha = fade * Math.min(1, e / 120); ctx.translate(cx, y + H / 2); ctx.scale(pop, pop); ctx.translate(-cx, -(y + H / 2));
+    // 牌子：深色外框兩格、裡面暗底，上半亮一點
+    ctx.fillStyle = '#3b2616'; ctx.fillRect(x0 - 2, y - 2, w + 4, H + 4);
+    ctx.fillStyle = it.bad ? '#5a2a22' : '#24402a'; ctx.fillRect(x0, y, w, H); ctx.fillStyle = it.bad ? '#6e3628' : '#2f5535'; ctx.fillRect(x0, y, w, H / 2);
+    let ix = x0 + 6; const I = it.ic ? buyImg(it.ic) : null;
+    if (I) { const [im, iw, ih] = I, spin = it.ic === '金幣' && e < 560 ? Math.max(.15, Math.abs(Math.cos(e / 560 * Math.PI * 2))) : 1;
+      ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(ix + iw / 2, 0); ctx.scale(spin, 1); ctx.drawImage(im, -iw / 2, Math.round(y + (H - ih) / 2), iw, ih); ctx.restore(); ix += iw; }
+    else if (it.nm) { fxText(it.nm, ix + ctx.measureText(it.nm).width / 2, y + H / 2 + 1, '#fff6d8', 12); ix += ctx.measureText(it.nm).width; }
+    fxText(it.t, ix + 3 + ctx.measureText(it.t).width / 2, y + H / 2 + 1, it.bad ? '#ff8a72' : '#8ff07a', 12);
+    ctx.restore();
+    // 藥水：右上角冒一下小星星
+    if (!it.bad && e > 80 && e < 520 && Math.floor(e / 110) % 2 === 0) { ctx.save(); ctx.globalAlpha = fade; ctx.fillStyle = '#fff6a8'; const qx = x0 + w - 1, qy = y - 3; ctx.fillRect(qx - 1, qy - 4, 2, 8); ctx.fillRect(qx - 4, qy - 1, 8, 2); ctx.restore(); }
+    // 金幣：底下掉兩個小金幣，越掉越淡
+    if (it.bad && e > 160 && e < 900) for (let k = 0; k < 2; k++) { const d = (e - 160 - k * 140) / 600; if (d < 0 || d > 1) continue;
+      const qx = Math.round(x0 + 9 + k * 7 + d * (k ? 5 : -4)), qy = Math.round(y + H + 3 + d * d * 26); ctx.save(); ctx.globalAlpha = fade * (1 - d);
+      ctx.fillStyle = '#3b2616'; ctx.fillRect(qx - 3, qy - 3, 6, 6); ctx.fillStyle = '#ffd34d'; ctx.fillRect(qx - 2, qy - 2, 4, 4); ctx.fillStyle = '#fff3a0'; ctx.fillRect(qx - 2, qy - 2, 2, 2); ctx.restore(); }
+  }); }
 function drawFx(now, h, hm, view){
   if (!FXQ.length) return;
   let sx = 180, sy = SH * .5;
@@ -3629,7 +3657,8 @@ function drawFx(now, h, hm, view){
       ctx.fillStyle = '#e0582a'; ctx.fillRect(sx - w / 2, y - hh / 2, w, hh); ctx.fillStyle = '#ff9d2e'; ctx.fillRect(sx - w / 2, y - hh / 2, w, hh / 2);
       ctx.fillStyle = '#ffe14d'; ctx.fillRect(sx - w / 2, y - hh / 2, w, 2);
       fxText('Lv UP!', sx, y + 1, '#fff', Math.round(15 * pop));
-    } else {
+    } else if (f.kind === 'buy') { drawBuyFx(f, now, sx, sy, a);
+  } else {
       const col = f.kind === 'fame' ? '#9fd0ff' : f.kind === 'bad' ? '#ff7a6a' : '#ffe14d';
       const x = sx + 18 + (f.n - 1) * 14, y = sy - 40 - f.n * 14 - Math.min(a, .6) / .6 * 22;
       ctx.globalAlpha = a > .7 ? (1 - a) / .3 : 1;

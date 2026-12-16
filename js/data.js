@@ -426,3 +426,10 @@ function fxPop(text, kind = 'gold'){
   FXQ.push({ t:now, text, kind, dur:kind === 'lv' ? 2300 : 1500, n:live % 3 });
   if (FXQ.length > 12) FXQ.shift();
 }
+// v22.21（開發者 12/16「他自己買東西的時候，現在是說出文字，改成出現藥水圖示+幾 金錢圖示-幾」）：頭上一顆一顆彈出小牌子，畫在 map.js drawFx 的 'buy'
+// items：[{ ic:'照顧', t:'+3' }, …, { ic:'金幣', t:'-120', bad:1 }]；沒有圖示的（嗜好）用 nm 寫字。不跟「飄字」設定一起關，因為這是他買了什麼的唯一畫面
+function buyFx(items){
+  if (typeof offline !== 'undefined' && offline) return; if (!items || !items.length) return;
+  FXQ.push({ t:performance.now(), kind:'buy', items, dur:2600 + 220 * (items.length - 1), n:0 });
+  if (FXQ.length > 12) FXQ.shift();
+}
