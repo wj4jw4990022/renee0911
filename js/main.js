@@ -209,10 +209,10 @@ function simulate(dt){
     mons.forEach(m => { if (Math.random() < dt * .3) { const R = ZONES[m.z].rect; m.x = clamp(m.x + rand(-6, 6), monLo(m.z), monHi(m.z) ?? (R[2] - 10)); m.y = monGY(m.z);   /* v19.64：只左右走、站在路面上 */ } });
   } else { h.x = h.tx; h.y = h.ty; }
   const hr = hourOf();
-  { const o = h.mission, L = o && o.lv;   // v18.11：當場打的任務：打完（成功、受傷、撤退）就當場收工；最後一天收工還沒打完延長一天，再打不完就失敗
-    if (!offline && h.act === 'mission' && L && !L.done && (typeof withPerson === 'function' ? withPerson(o) : scnType(o) === 'escort') && mKind(o) && (hr >= mEnd(o) || L.ot)) {   // v18.38：護送類時間到不收工，打到打完或失敗；v22.05（開發者 12/15）：救援、守衛伐木工人也一樣，有別人在就做到完
+  { const o = h.mission, L = o && o.lv; if (h.act === 'mission' && L && L.endWait && !L.done && !lvDying(L)) lvEnd(o, true);   /* v22.39：最後一隻的死亡動畫跑完才算完成（收工時間之後也照樣收尾） */   // v18.11：當場打的任務：打完（成功、受傷、撤退）就當場收工；最後一天收工還沒打完延長一天，再打不完就失敗
+    if (!offline && h.act === 'mission' && L && !L.done && !L.endWait && (typeof withPerson === 'function' ? withPerson(o) : scnType(o) === 'escort') && mKind(o) && (hr >= mEnd(o) || L.ot)) {   // v18.38：護送類時間到不收工，打到打完或失敗；v22.05（開發者 12/15）：救援、守衛伐木工人也一樣，有別人在就做到完
       if (!L.ot) { L.ot = 1; say(typeof otSay === 'function' ? otSay(o) : pickS(['還沒送到，不能丟下不管', '天黑了也要送到！', '再撐一下，快到了'])); } if (h.actDays < 2) h.actDays = 2; }
-    else if (!offline && h.act === 'mission' && L && !L.done && h.actDays <= 1 && mKind(o) && hr >= mEnd(o)) {
+    else if (!offline && h.act === 'mission' && L && !L.done && !L.endWait && h.actDays <= 1 && mKind(o) && hr >= mEnd(o)) {
       const tk = tmKind(o);   // v18.52：限時→時間到直接失敗；不限時→明天接著打
       if (tk === 'timed') lvEnd(o, false, { why:'time' });
       else if (tk === 'open') { h.actDays = 2; if (L.otD !== dk()) { L.otD = dk(); say(o.stay ? '還沒打完……明天繼續' : pickS(['還沒打完……明天繼續', '今天先到這，明天再來'])); } }
@@ -252,6 +252,7 @@ const SLOW_MUL = 1 / 3, TRAIN_FAST = 3, FIXED_FAST = 5;   // v18.28 開發者：
 function escortHold(h){ const o = h.mission, L = o && o.lv; { const d = typeof dlvHold === 'function' ? dlvHold(h) : null; if (d != null) return d; }   // v22.05（開發者 12/15）：救到人之後帶他走到村子大門／王都，送到才收工
   if (L && L.done && typeof SCN !== 'undefined' && SCN && !SCN.off && SCN.t === 'rescue') { L.holdT = L.holdT || performance.now(); const w = performance.now() - L.holdT; return o.win ? w < 15000 && !SCN.vicHome : !(o.res && o.res.nd) && w < (SCN.saved ? 5000 : 2500); }   // v18.32：救援成功等人質走回入口；失敗停 2.5 秒
   if (L && L.done && !o.win && typeof SCN !== 'undefined' && SCN && !SCN.off && SCN.t === 'escort' && SCN.cart && !(o.res && o.res.nd)) { L.holdT = L.holdT || performance.now(); const w = performance.now() - L.holdT; return w < 6000 && (w < 500 || SCN.cartMv); }   // 撤退：護著篷車往回跑一段（最多 6 秒）
+  if (L && L.done && o.win && typeof SCN !== 'undefined' && SCN && !SCN.off && SCN.t === 'escort' && SCN.cart && (SCN.cart[0] >= SCN.p1[0] - 1 || (SCN.stall || 0) > 1.5)) { SCN.fadeT = SCN.fadeT || performance.now(); return performance.now() - SCN.fadeT < 900; }   // v22.39（開發者規則：不省動畫）：篷車到終點後慢慢淡出（0.9 秒）再收工，不再一下子消失
   if (!L || !L.done || !o.win || typeof SCN === 'undefined' || !SCN || SCN.off || SCN.t !== 'escort' || !SCN.cart || SCN.cart[0] >= SCN.p1[0] - 1 || (SCN.stall || 0) > 1.5) return false;
   L.holdT = L.holdT || performance.now(); return performance.now() - L.holdT < 20000; }
 function slowMul(){

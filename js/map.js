@@ -22,10 +22,12 @@ const MFLY = new Set(['z0c', 'z2d', 'z3c', 'z5d', 'z6a', 'z6c']);   // 蜜蜂、
 const monHiC = (z, c) => { if (c !== 0 || ![0, 1, 2, 4, 5].includes(z) || typeof VINEX !== 'function') return null; const r = ZONES[z].rect0, lo = typeof safeEnd === 'function' ? Math.max(r[0] + 14, safeEnd(z) + 34) : r[0] + 120, v = VINEX(z, 0) - 26; return v - lo >= MON_N * 28 ? v : null; };   // 12/15（檢查員：怪變 6 隻後）：安全區到藤蔓中間放不下一格 28 時（森林、荒地、海岸、雪山入口層），怪就站到藤蔓後面那段，不再全擠在同一點
 const monHi = z => monHiC(z, cellOf(z));   // v19.72：有出口的路線，入口那層的怪只到往下的藤蔓前   // v19.67：草原最上層的怪只在農田和藤蔓、岔路口中間
 const monSlot = m => { const R = ZONES[m.z].rect, lo = monLo(m.z), end = monHi(m.z) ?? (R[2] - 14 - (m.z === 2 || m.z === 6 ? 56 : 0)), w = (end - lo) / MON_N, i = (m.s ?? 0) % MON_N; return [lo + w * i + 9, lo + w * (i + 1) - 9]; };   // 每格左右各留 9，相鄰兩隻至少隔 18；荒地、魔王城右邊留給魔王
-function respawn(m, fade){ const R = ZONES[m.z].rect, [a, b] = monSlot(m); m.x = rand(a, b);
-  try { const h = S && H(), near = x => h && h.act === 'hunt' && h.zone === m.z && Math.abs(x - h.x) < 80;   /* v18.6：重生離勇者至少 80（原本會冒在勇者旁邊、馬上圍上來） */
+function respawn(m, fade){ m.mMet = 0;   /* v22.39：重生＝新的一隻，怪物出手的計時重算 */ const R = ZONES[m.z].rect, [a, b] = monSlot(m); m.x = rand(a, b);
+  try { const h = S && H(), D = 80, here = h && !['dead', 'retired', 'left'].includes(h.act) && (h.zone === m.z || (h.act === 'mission' && h.mission && h.mission.z === m.z) || (h.act === 'camp' && h.campZ === m.z) || (typeof SCN !== 'undefined' && SCN && SCN.z === m.z)), near = x => here && Math.abs(x - h.x) < D;   /* v18.6：重生離勇者至少 80（約他走 2 秒）；v22.39（開發者 12/16「怪物復活不能是在勇者身邊」「維持 2 秒」）：委託打完、紮營時那一層的怪重生也照這條 */
     for (let k = 0; k < 8 && near(m.x); k++) m.x = rand(a, b);
-    if (near(m.x)) { const lo = monLo(m.z), hi = monHi(m.z) ?? (R[2] - 14 - (m.z === 2 || m.z === 6 ? 56 : 0));   /* 12/15（檢查員）：找不到離他 80 的位置時，只在怪能站的那段裡挑（原本用整條路，會挑到農田或藤蔓後面再被拉回來疊在一起） */ m.x = h.x < (lo + hi) / 2 ? rand(Math.min(hi, h.x + 80), hi) : rand(lo, Math.max(lo, h.x - 80)); } } catch (e) {} m.y = monGY(m.z); m.ph = typeof cellSpecies === 'function' ? cellSpecies(m.z, Math.random() * 6) : Math.random() * 6; m.wx = m.x; m.born = fade ? performance.now() : 0; }   // fade：剛重生的怪先藏起來再淡入
+    if (near(m.x)) { const lo = monLo(m.z), hi = monHi(m.z) ?? (R[2] - 14 - (m.z === 2 || m.z === 6 ? 56 : 0)), rL = h.x - D - lo, rR = hi - (h.x + D);   /* 12/15（檢查員）：找不到時只在怪能站的那段裡挑 */
+      m.x = rR >= 0 && (rL < 0 || m.x >= h.x || rL < rR * .5) ? rand(h.x + D, hi) : rL >= 0 ? rand(lo, h.x - D) : (hi - h.x > h.x - lo ? hi : lo); }   /* v22.39：兩邊都放不下（路太短）就放在離他最遠的那一頭（原本可能剛好冒在他旁邊） */
+  } catch (e) {} m.y = monGY(m.z); m.ph = typeof cellSpecies === 'function' ? cellSpecies(m.z, Math.random() * 6) : Math.random() * 6; m.wx = m.x; m.born = fade ? performance.now() : 0; }   // fade：剛重生的怪先藏起來再淡入
 function initMons(){ mons = []; ZONES.forEach((Z, z) => { for (let i = 0; i < MON_N; i++) { const m = { z, s:i }; respawn(m); mons.push(m); } }); }
 const TREES = [[22,40],[70,96],[30,160],[118,30],[112,180],[60,20],[20,110],[95,140],[130,120],[45,70]];
 const ROCKS = [[180,30],[250,55],[320,25],[210,70],[300,70]];
@@ -842,7 +844,7 @@ function drawMons(now, view){
     let kind = 'idle', f = Math.floor(now / 240 + m.ph) % 4, left = m.ph > 3, dx = 0;
     if (m === tg && h.fighting) {
       left = h.x < m.x; const gap = monHalf(type) * (m.amb ? 2 : 1) + 13;
-      if (Math.abs(h.x - m.x) > gap + 4 && !S.paused && !(RANGED(h) && m.fresh)) { const rs = RANGED(h) && !m.fresh; m.x += Math.sign(h.x - m.x) * (rs ? 30 : 8) * dt; kind = 'idle'; if (rs) f = Math.floor(now / 90) % 4; }   // 迎上來（遠程：被打了一下之後衝過來）
+      if (Math.abs(h.x - m.x) > gap + 4 && !S.paused && !(RANGED(h) && m.fresh)) { const rs = RANGED(h) && !m.fresh; m.x += Math.sign(h.x - m.x) * (rs ? 36 * Math.max(1, Math.min(G_MUL || 1, 10)) /* v22.39：衝過來約 MON_WALK 秒（36 格），跟著遊戲速度 */ : 8) * dt; kind = 'idle'; if (rs) f = Math.floor(now / 90) % 4; }   // 迎上來（遠程：被打了一下之後衝過來）
       if (fx && fx.tg === m) { const p = Math.max(0, now - fx.t) / 1000 - fxDly(fx), ha = fxHitAge(fx, now) / 1000;   // v18.12：每打一下都閃一下
         if (ha > .18 && ha < .43) { kind = 'hurt'; f = ha < .3 ? 1 : 0; dx = (left ? 1 : -1) * 2; }
         else if ((m.atkT === fx.t || (fx.hurt && !fx.kill)) && p > .65 && p < .9) { kind = 'attack'; f = Math.min(2, Math.floor((p - .65) / .08)); } } }
@@ -3343,7 +3345,14 @@ function stageWave(s, h, o, now, gm, run){ const L = o.lv; if (!run || L.done) r
   idle.slice(0, 2 + (s.wN || 0) % 2).forEach(m => { m.go = 1; }); s.wN = (s.wN || 0) + 1; s.wEnd = 0; }
 // 他打哪一隻：最近的那隻（護送＝篷車前面最近的、守衛＝走過來的）；還沒開打才換，換的時候兩隻的資料對調（怪的樣子跟著自己的資料）
 const lvSwap0 = (L, i, j) => { const q = L.q; [q[i], q[j]] = [q[j], q[i]]; ['mx', 'mt'].forEach(k => { const a = L[k]; if (a) [a[i], a[j]] = [a[j], a[i]]; }); };
-function lvSwap(L, s, j){ const i = L.fi; if (i === j || !L.q[j]) return; lvSwap0(L, i, j); s.mobs.forEach(m => { if (m.fi === i) m.fi = j; else if (m.fi === j) m.fi = i; }); L.mhp = L.q[i].hp - (L.q[i].pre || 0); }
+function lvSwap(L, s, j){ const i = L.fi; if (i === j || !L.q[j]) return; lvSwap0(L, i, j); s.mobs.forEach(m => { if (m.fi === i) m.fi = j; else if (m.fi === j) m.fi = i; }); L.mhp = L.q[i].hp - (L.q[i].pre || 0); L.first = 1; }   // v22.39：換成另一隻＝新的一隻（遠程重新拉開、先射）
+// v22.39（開發者 12/16 看草圖「可以」）：委託畫面的弓手、法師也照遠程打法——新的一隻先退開到射程（離怪 gap＋RANGE_FAR）射第一下，怪被射了才衝過來（30／秒，跟著遊戲速度），他站著等；魔王照舊近戰
+const scnRgWait = L => !!(L && L.first && !(L.rgT && performance.now() - L.rgT > 2000 && performance.now() >= L.rgT));   // 還沒射第一下、也還沒等滿 2 秒（等滿還退不開就讓怪走過來）
+const scnRanged = (h, o) => { const c = o && o.lv && o.lv.q[o.lv.fi]; return RANGED(h) && !!c && !c.boss; };
+function scnFightX(s, h, tg, o){ const g = scnGap(s), sd = h.x > tg.x ? 1 : -1; if (!scnRanged(h, o)) return tg.x + sd * g;
+  const far = g + RANGE_FAR, dd = Math.abs(h.x - tg.x);
+  if (o.lv.first) { if (!scnRgWait(o.lv)) return tg.x + sd * g; let x = clamp(tg.x + sd * far, s.R[0] + 6, s.R[2] - 6); if (s.t === 'escort' && s.cart && sd < 0) x = Math.max(x, s.cart[0] + (s.fav ? 16 : 42)); return x; }   // 還沒射第一下：退到射程（護送不退到篷車、馬身上）
+  return dd <= far + 4 && dd >= g - 2 ? h.x : tg.x + sd * (dd < g - 2 ? g : far); }   // 射了之後站著不動，等怪衝過來
 function stageAim(s, h, o, now){ const L = o.lv; if (!L || L.done || !L.first || s.t === 'boss' || (s.t === 'rescue' && !L.ph)) return;
   let pool = s.mobs.filter(m => !m.kt && !m.fl && m.fi != null && m.fi >= L.fi && !(m.born && now - m.born < 900)); if (s.t === 'guard') pool = pool.filter(m => m.go);
   if (s.t === 'escort' && s.cart) { const a = pool.filter(m => m.x > s.cart[0] - 10); if (a.length) pool = a; } if (!pool.length) return;
@@ -3355,7 +3364,7 @@ function stageMove(s, h, o, now, sdt, run){ const L = o.lv, hx = h.x, gap = scnG
   s.mobs.forEach(m => { if (m.kt || m.fl || m.fi == null) return; const cur = m.fi === L.fi, dh = Math.abs(m.x - hx), sd = m.x >= hx ? 1 : -1; let w = m.home, sp = m.born && now - m.born < 2500 ? 14 : 10; m.bite = 0;
     if (s.t === 'rescue' && !L.ph) w = m.home;
     else if (s.t === 'guard' && !m.go) w = m.home + Math.sin(now / 1800 + m.ph) * 3;   // v21.99：守衛時還沒輪到的怪站在原地
-    else if (cur && (dh < 70 || s.t === 'escort') && sameL) w = hx + sd * gap;   // v21.17：他還沒爬到這層，怪不追
+    else if (cur && (dh < 70 || s.t === 'escort') && sameL) { const rg = scnRanged(h, o); if (rg && scnRgWait(L)) w = m.x; else { w = hx + sd * gap; if (rg && dh > gap + 2) sp = 36; } }   // v21.17：他還沒爬到這層，怪不追；v22.39：遠程還沒射之前怪站著，射了才衝過來
     else if (m.fi === L.fi + 1 && dh < 55 && T == null && sameL) w = hx + sd * (gap + 24);   // 守衛：只有正在打的那隻停下來，其他的繞過他走向農田
     else if (ex != null && Math.abs(m.x - ex) < 45) { w = ex + (m.x >= ex ? 1 : -1) * 12; if (Math.abs(m.x - w) < 2) { m.bite = 1; bite++; } }
     else if (T != null) { w = T + (m.x >= T ? 1 : -1) * 4; sp = 9; if (Math.abs(m.x - w) < 3) { m.bite = 1; if (L.crop != null) bite++; } }
@@ -3391,7 +3400,7 @@ function scnNeedMore(o){ const s = SCN, L = o.lv; if (!s || s.off || !L || s.key
 // 他要往哪走
 function stageGoal(s, h, o){ const L = o.lv; if (!L || !L.mx) return null; const now = performance.now(), tg = s.tg && !s.tg.kt && !(s.tg.born && now - s.tg.born < 400) ? s.tg : null, gap = scnGap(s), fx = scnFxOn(h, now, 1.1), dir = L.dir || 1;
   if (fx && fx.kill) return [h.x, h.y, 0];
-  const fight = () => [tg.x + (h.x > tg.x ? 1 : -1) * gap, tg.y + 4, 1];
+  const fight = () => [scnFightX(s, h, tg, o), tg.y + 4, 1];   // v22.39：遠程站遠一點
   if (s.t === 'rescue') { if (!L.ph) return [s.vic ? s.vic[0] - dir * 12 : h.x, s.sy + 4, 0]; if (tg) return fight(); return [L.ax - dir * 12, s.sy + 4, 0]; }
   if (s.t === 'guard') { if (tg && Math.abs(tg.x - h.x) < 140) return fight(); return [s.sx + (s.farm ? -34 : L.crop != null ? 24 : 0), s.sy + 4, 0]; }   // 草原守田：他站在安全區裡、農田旁邊等，怪到邊線再迎上去
   if (s.t === 'search' || s.t === 'probe') { const p = (L.sp || []).find(q => !q.d);
@@ -3427,14 +3436,14 @@ function scnTick(dt, now){
     if (s.t === 'escort' && o.lv) {   // v21.99（開發者 12/15「護送任務則是依照馬車移動的距離算進程，而勇者負責將馬車前進路線的怪清除」）：篷車自己照固定速度往前走，前面路上有怪就停，他把怪清掉再走；進度＝篷車走了多遠，走到終點就完成
       const L = o.lv, P0 = s.p0[0], P1 = s.p1[0]; if (!s.cart) s.cart = [L.cx != null ? clamp(L.cx, P0, P1) : P0 + (P1 - P0) * clamp(f, 0, 1), s.p0[1]];
       if (s.back) { s.backT = s.backT || now; if (s.backX == null) s.backX = Math.max(s.R[0] + 24, s.cart[0] - 90); const bx2 = s.backX; s.cartMv = run && s.cart[0] > bx2; if (s.cartMv) s.cart[0] = Math.max(bx2, s.cart[0] - 22 * sdt); s.cartWant = false; s.stall = 0; } else {
-      const lead = s.fav ? 16 : 42, room = h.x - lead - s.cart[0], ahead = alive.some(m => m.x > s.cart[0] - 10 && m.x < s.cart[0] + lead + 50 && Math.abs(m.y - s.sy) < 14), fight = alive.some(m => Math.abs(m.x - hx) < gap + 40), v = clamp((P1 - P0) / 26, 6, 16);   // 沒有怪擋路時，大約半天走完全程（護送時間到也不收工，main.js L.ot）
+      const lead = s.fav ? 16 : 42, room = escWaitOn(s, h) ? 1e9 : h.x - lead - s.cart[0], ahead = alive.some(m => m.x > s.cart[0] - 10 && m.x < s.cart[0] + lead + 50 && Math.abs(m.y - s.sy) < 14), fight = alive.some(m => Math.abs(m.x - hx) < gap + 40), v = clamp((P1 - P0) / 26, 6, 16);   // 沒有怪擋路時，大約半天走完全程（護送時間到也不收工，main.js L.ot）
       s.cartWant = !L.done && !fight && !ahead && s.cart[0] < P1 - .5; s.cartMv = run && s.cartWant && room > .5; if (s.cartMv) s.cart[0] = Math.min(P1, s.cart[0] + Math.min(room, v * sdt));
       L.cx = s.cart[0]; L.ef = clamp((s.cart[0] - P0) / Math.max(1, P1 - P0), 0, 1); s.stall = 0; s.arrived = s.cart[0] >= P1 - 1;
       if (s.arrived && !L.done && o.win !== 0) lvEnd(o, true); } }
     else if (s.t === 'escort') {   // v18.29 開發者：篷車慢慢往前走，有怪的時候停下來等打完（原本照進度瞬間移過去）
       const tx = s.p0[0] + (s.p1[0] - s.p0[0]) * Math.min(f, lose ? .75 : 1); if (!s.cart) s.cart = [tx, s.p0[1]];
       if (s.back) { s.backT = s.backT || now; if (s.backX == null) s.backX = Math.max(s.R[0] + 24, s.cart[0] - 90); const bx2 = s.backX; s.cartMv = run && s.cart[0] > bx2; if (s.cartMv) s.cart[0] = Math.max(bx2, s.cart[0] - 22 * sdt); s.cartWant = false; s.stall = 0; } else {
-      const dx = tx - s.cart[0], room = h.x - (s.fav ? 16 : 42) - s.cart[0], fight = alive.some(m => Math.abs(m.x - hx) < gap + 40);   // 怪走到勇者面前（開打）才停
+      const dx = tx - s.cart[0], room = escWaitOn(s, h) ? 1e9 : h.x - (s.fav ? 16 : 42) - s.cart[0], fight = alive.some(m => Math.abs(m.x - hx) < gap + 40);   // 怪走到勇者面前（開打）才停
       s.cartWant = !fight && dx > .5; s.cartMv = run && s.cartWant && room > .5; if (s.cartMv) s.cart[0] += Math.min(dx, room, (16 + dx * .4) * sdt);   /* 篷車不會超過勇者 */ else if (dx < -.5) s.cart[0] = tx;
       s.stall = s.cartWant && !s.cartMv && run ? (s.stall || 0) + dt : 0; s.arrived = dx <= 1 || s.stall > 1.5; } }   // arrived：打完之後篷車走到終點才收工（main.js escortHold）
     // 救援：前半段打倒看守的怪，後半段帶人走回入口
@@ -3486,6 +3495,8 @@ const scnFxOn = (h, now, dur = 1.2) => SCN && !SCN.off && SCN.fx && h && h.act =
 function scnFoe(h, now){ const s = SCN; if (!s || s.off || !h || h.act !== 'mission') return null; const fx = scnFxOn(h, now); if (fx) return fx.tg;
   return s.tg && !s.tg.kt && Math.abs(s.tg.x - h.x) < 40 ? s.tg : null; }
 // 給模擬用：勇者現在要往哪走（只影響畫面上的位置）
+// v22.39（開發者 12/16「現在勇者會直接穿到下一張地圖，改成勇者在終點等候，馬車穿越他走到目的地」）：護送時他走到終點前一點停下，篷車從他身邊經過走到終點才結算
+const escWaitX = s => s.p1[0] - 20, escWaitOn = (s, h) => !!(s && s.p1 && !s.back && h && h.x >= escWaitX(s) - 3);   // 他站到等的位置後，篷車可以越過他
 function scnGoal(h){
   const s = SCN; if (!s || s.off || !scnOn(h)) return null; if (s.down) return [h.x, h.y, 0];
   if (s.back && s.cart) return [s.cart[0] + 42, s.cart[1], 0];
@@ -3494,8 +3505,8 @@ function scnGoal(h){
   if (s.t === 'rescue' && h.mission.lv && !s.phase) return [s.sx + 56, s.sy + 4, 0];   // v18.32：守在人質前面，怪自己走過來   // 撤退：擋在篷車和怪物中間一起往回跑
   const tg = s.tg && !s.tg.kt && !(s.tg.born && performance.now() - s.tg.born < 400) ? s.tg : null, fx = scnFxOn(h, performance.now(), 1.1);
   if (fx && fx.kill) return [h.x, h.y, 0];   // 打倒的那隻倒下時先站著
-  if (tg && Math.abs(tg.x - h.x) < 70 && !(s.t === 'escort' && s.cart && Math.abs(tg.x - (s.cart[0] + 42)) > 110)) { const sd = h.x > tg.x ? 1 : -1; return [tg.x + sd * scnGap(s), tg.y + 4, 1]; }   // v17.34：和怪物保持距離，不重疊；v17.107：護送時不離開篷車太遠
-  if (s.t === 'escort') return [s.cart[0] + (s.fav ? 16 : 42) + (s.cartWant ? 26 : 0), s.cart[1], 0];   // v18.29：要上路時勇者先走在前面帶路，篷車跟在後面   // v17.91：篷車比較長，勇者走在馬前面
+  if (tg && Math.abs(tg.x - h.x) < 70 && !(s.t === 'escort' && s.cart && Math.abs(tg.x - (s.cart[0] + 42)) > 110)) { return [scnFightX(s, h, tg, h.mission), tg.y + 4, 1]; }   /* v22.39：遠程站遠一點 */   // v17.34：和怪物保持距離，不重疊；v17.107：護送時不離開篷車太遠
+  if (s.t === 'escort') return [Math.min(escWaitX(s), s.cart[0] + (s.fav ? 16 : 42) + (s.cartWant ? 26 : 0)), s.cart[1], 0];   // v22.39：走到終點就停下來等，不再一路走到下一張地圖   // v18.29：要上路時勇者先走在前面帶路，篷車跟在後面   // v17.91：篷車比較長，勇者走在馬前面
   if (s.t === 'rescue') return s.phase ? [s.vic[0] - 12, s.vic[1] + 4, 0] : [s.sx, s.sy + 4, 0];
   if (s.t === 'guard') return [s.sx, s.sy + 4, 0];
   if ((s.t === 'search' || s.t === 'probe') && s.found < s.pts.length) { const p = s.pts[s.found]; return [p[0] - 6, p[1] + 2, 0]; }
@@ -3531,9 +3542,10 @@ function drawScene(now, view){
       const a = .5 + .5 * Math.sin(now / 220 + i); ctx.fillStyle = s.t === 'probe' ? `rgba(159,208,255,${a})` : `rgba(255,240,170,${a})`;
       ctx.fillRect(p[0] - 1, p[1] - 5, 2, 6); ctx.fillRect(p[0] - 3, p[1] - 3, 6, 2);
       if (s.t === 'probe' && i === s.found) { ctx.font = fz(9) + 'px Cubic11, sans-serif'; ctx.fillStyle = '#9fd0ff'; ctx.fillText('?', p[0] - 2, p[1] - 9 - Math.sin(now / 300) * 1.5); } });
-    if (s.t === 'escort' && s.cart && !s.fav) drawRideSpr(ctx, 'wagon_' + (!s.cartMv ? 0 : Math.floor(now / 170) % 4), s.cart[0], s.cart[1] + 1, !!s.back);   /* 撤退時篷車掉頭 */   // v17.91：棕馬拉的篷車
+    const cfa = s.fadeT ? Math.max(0, 1 - (now - s.fadeT) / 850) : 1, ga0 = ctx.globalAlpha;   // v22.39：篷車（和坐車的朋友）到終點後淡出
+    if (s.t === 'escort' && s.cart && !s.fav) { ctx.globalAlpha = ga0 * cfa; drawRideSpr(ctx, 'wagon_' + (!s.cartMv ? 0 : Math.floor(now / 170) % 4), s.cart[0], s.cart[1] + 1, !!s.back); ctx.globalAlpha = ga0; }   /* 撤退時篷車掉頭 */   // v17.91：棕馬拉的篷車
     if (s.examiner) { pxPerson(s.sx - 34, s.sy, '#3f6ea0', 2, now); scnFlag(s.sx - 26, s.sy, '#5a96dc', now); }   // 公會考官
-    if (s.fav) { const n = npc(s.fav); if (n && n.alive) { const p = s.t === 'escort' && s.cart ? [s.cart[0] - 2, s.cart[1] + 2] : [s.sx - 22, s.sy + 2]; drawSprite(ctx, n, p[0], p[1], false, now, { moving:s.t === 'escort' && !!s.cartMv, left:false }); } }   // 拜託的村民
+    if (s.fav) { const n = npc(s.fav); if (n && n.alive) { const p = s.t === 'escort' && s.cart ? [s.cart[0] - 2, s.cart[1] + 2] : [s.sx - 22, s.sy + 2]; const fa = s.t === 'escort' ? cfa : 1; ctx.globalAlpha = ga0 * fa; drawSprite(ctx, n, p[0], p[1], false, now, { moving:s.t === 'escort' && !!s.cartMv, left:false }); ctx.globalAlpha = ga0; } }   // 拜託的村民（護送到了一起淡出）
     if (s.t === 'rescue' && s.vic && !(H().dlv && H().dlv.k === 'rescue')) { const [x, y] = s.vic,   /* v22.05：開始帶人走之後改由 drawDlv 畫 */ key = '#59a8ff|3', p = PXP[key] || (PXP[key] = { seed:'px' + key, name:'', sex:'f', age:22, _cloth:'#59a8ff' });   // v17.91：Kenney 村民
       if (s.vicDead && !s.saved) drawSprite(ctx, p, x, y, true, now, { moving:false, left:true, noEmo:true });   // v18.32：沒救成功
       else if (s.vicDead && s.vicUp) drawSprite(ctx, p, x, y, false, now, { moving:!!s.vicMv, left:true, noEmo:true });   // 被路人救走
