@@ -733,18 +733,6 @@ const QH = {
     if (i >= 0 && i !== pf && !heeds()) { st = pf; say(pf === 2 ? '穩穩打？那多無聊！這場我要贏得漂亮' : pf === 0 ? '不惜代價……我做不到，我會好好打，但不拚命' : '我照自己的節奏打就好'); }
     else if (i >= 0) say(pickS(['好，照你說的', '知道了，交給我', '嗯……我試試看']));
     if (st !== mm.st) { mm.st = st; tourRoll(T.pl, mm); } T.pl.st = st; },
-  rvSteal(i, d){ const r = S.rivals[d.i];
-    if (i === 0 && S.gold >= d.c) { S.gold -= d.c; r.hostile = (r.hostile || 0) + 1; ev('good', '搶單', '你加碼留住了客戶'); return; }
-    S.offers = S.offers.filter(o => o.id !== d.id); r.fame += 10; ev('warn', '搶單', `委託被${r.n}搶走了`); renderAll(); },
-  rvPoach(i, d){ const h = H(), r = S.rivals[d.i];
-    if (i === 0) { const c0 = S.cut; S.cut = Math.min(S.cut, 20); S.cutNext = null; sys(`${S.cut < c0 ? '合約的基本抽成降到兩成' : `合約的基本抽成本來就只有 ${S.cut}%，維持不變`}，各種收入實際是：${cutTxt()}`); adj('trust', 6); say(pickS(['……好，我留下來', '你願意讓步，我就留下'])); return; }
-    const stay = chance(clamp(h.trust / 100 + .25 - (h.burn || 0) / 200 + (S.cut <= 25 ? .1 : 0) + (dw(h, 'status') || hx(h, 'X') > .65 ? Math.min(.15, stageOf() * .04) : 0) - (i === 2 || i < 0 ? .2 : 0), .08, .95));
-    if (stay) { adj('trust', i === 1 ? 6 : -5); say(i === 1 ? pickS(['我才不會走呢', '……你都這麼說了，我留下']) : pickS(['你都不留我的嗎……算了，我還是留下', '……我留下，但我很難過'])); return; }
-    r.fame += 40; ev('bad', '跳槽', `${h.name}被${r.n}挖走了`); die(`被${r.n}挖角，跳槽了`, 'left'); },
-  rvSmear(i, d){ const r = S.rivals[d.i]; r.hostile = (r.hostile || 0) + 1;
-    if (i === 0 && S.gold >= 300) { S.gold -= 300; addFame(-Math.round(d.hit * .3)); ev('warn', '抹黑', '你發了聲明澄清，風波很快平息'); return; }
-    if (i === 1) { if (chance(.5)) { r.fame = Math.max(0, r.fame - 50); S.gold += 200; ev('good', '官司', `你告贏了${r.n}，他們賠了 200 金`); } else { addFame(-Math.round(d.hit * 1.3)); S.gold -= 300; ev('bad', '官司', `誹謗官司輸了，還賠了 300 金`); } return; }
-    addFame(-d.hit); repAdd(-2, '被對手抹黑'); ev('bad', '抹黑', `不實傳言越傳越廣，名聲 -${d.hit}`); },
   favor(i, d){ const h = H(), n = npc(d.id); if (!n || !n.alive) return;
     let yes = i === 0 || (i === 2 || i < 0) && chance(.35 + hx(h, 'A') * .4 + dw(h, 'idealism') * .3 + (n.aff >= 50 ? .2 : 0));
     if (i === 1 && (hx(h, 'A') > .7 || dw(h, 'idealism')) && !heeds()) { yes = true; say(`${n.name}都開口了，我不能不幫`); }
@@ -1032,7 +1020,7 @@ function refreshOffers(){
   // 一般任務共 5 件（情報室每級 +1、公會櫃台是朋友 +1）：40% 安全（戰力 ÷ 建議戰力 1.35～1.8 倍）、40% 事務所任務（refreshAg）、20% 有風險（0.9～1.25 倍，下一區）；
   // 困難委託、魔王、指名、王室、跨國、素材委託、升格考核、地下委託照舊另外出，不算在比例裡
   const nAll = 3 + (isFr('guild') ? 1 : 0), nSafe = nAll - 1, nHi = 1, P = power(h);   // v21.17（源-1，開發者 12/9「多依賴經紀人談案子」）：公會板只剩 3 件打怪（2 件打得過、1 件有點危險）；代言、巡邏、護送、指名這些要跑業務談
-  const rk = (1 + rkx() * .25) * (isFr('guild') ? 1.1 : 1) * (S.priceWar > S.day ? .8 : 1);
+  const rk = (1 + rkx() * .25) * (isFr('guild') ? 1.1 : 1);
   const mk = (z, D, i, tier) => { const Z = ZONES[z], k = D / Z.D;
     const used = S.offers.map(x => x.n), fr = NAMES[z].filter(x => !used.includes(x)), nm = pick(fr.length ? fr : NAMES[z]);
     S.offers.push({ id:S.day * 10 + i, z, n:nm, D:Math.max(1, Math.round(D)), days:z === 0 ? ri(1, 2) : z === 1 ? ri(1, 3) : ri(2, 4), reward:Math.round(qRew(z) * Z.gold * 12 * clamp(k, .5, 4) * ri(2, 4) / 2 * rk), tier }); };   // v18.20：草原 1～2 個月、森林 1～3（原本 2～3）
@@ -1052,7 +1040,7 @@ function refreshOffers(){
   $('dQuest').classList.add('on');
 }
 // v18.33（12/1 開發者「陪他去」D）：不陪他、你在事務所加班「多找一個委託」：照一般委託的算法多加一件
-function offerOne(){ const z = Math.min(topZ(), bestSafeZone() + ri(0, 1)), Z = ZONES[z], k = rand(.9, 1.5), rk = (1 + rkx() * .25) * (isFr('guild') ? 1.1 : 1) * (S.priceWar > S.day ? .8 : 1);
+function offerOne(){ const z = Math.min(topZ(), bestSafeZone() + ri(0, 1)), Z = ZONES[z], k = rand(.9, 1.5), rk = (1 + rkx() * .25) * (isFr('guild') ? 1.1 : 1);
   const [z1, c1] = qPickCell(power(H()), 1.35, 9, []), o = layerOffer(z1, c1, S.day * 10 + 7 + (S.offers.length % 10) / 10, 'safe', rk);   // v20.40：綁層
   S.offers.push(o); $('dQuest').classList.add('on'); return o; }
 let mHold = 0, mTimer = null, mOffer = null, mComp = null, mIn = null;   // v20.30：mIn＝在選單「委託 › 可接的」裡面打開的出發前（不另外跳視窗）
@@ -1880,41 +1868,8 @@ function yearAwards(){
   S.yr = null;
 }
 // ================= v9：對手事務所 =================
-function rivalTick(){   // v19.0：對手變背景（H4），不再出招；名聲大致跟著你
-  if (!(S.day % 1) && S.rivals) S.rivals.forEach(r => { if (r.abroad) return; r.fame = Math.max(0, r.fame + (S.fame * rand(.8, 1.05) - r.fame) * .06 + rand(0, 2)); }); return;
-  const h = H(); if (offline || S.q || ['dead', 'retired', 'left', 'dying'].includes(h.act) || S.day < 18) return;
-  if (S.rvNext == null) S.rvNext = S.day + ri(8, 14);
-  if (S.day < S.rvNext) return;
-  const i = chance(.5 + ((S.rivals[0].hostile || 0) - (S.rivals[1].hostile || 0)) * .08) ? 0 : 1, r = S.rivals[i];
-  S.rvNext = S.day + Math.max(6, ri(12, 20) - (r.hostile || 0) * 2);
-  if (S.rvShield > S.day) { S.rvShield = 0; ev('good', '情報', `你事先掌握了${r.n}的動作，對方撲了個空`); r.last = '被你識破'; return; }
-  const acts = i === 0 ? ['steal', 'steal', 'poach', 'smear', 'price'] : ['smear', 'smear', 'poach', 'steal', 'price'];
-  const k = pick(acts.filter(a => a !== 'steal' || S.offers.some(o => !o.boss && !o.nom)));
-  if (k === 'steal') { const o = S.offers.filter(o => !o.boss && !o.nom && !o.story).sort((a, b) => b.reward - a.reward)[0], c = Math.round(o.reward * (isFr('guild') ? .15 : .3));
-    r.last = `想搶「${o.n}」`;
-    ask('rvSteal', `（${r.n}開更低的價，想搶走「${o.n}」這筆委託${isFr('guild') ? '。小琪偷偷先通知了你' : ''}）`, [`加碼 ${fmt(c)} 金留住客戶`, '讓給他們'], { i, id:o.id, c }, 1); }
-  if (k === 'poach') { r.last = `私下挖角${h.name}`;
-    const tempt = h.trust < 70 || h.burn > 50 || S.cut > 35;
-    if (!tempt) { adj('trust', 2); ev('good', '挖角', `${r.n}私下找${h.name}跳槽，被${pron(h)}一口回絕`); say(pickS([`${r.n}找我跳槽，我說不要`, '有人想挖我，我才不走呢', `${r.n}開的條件不錯……但我還是想跟你`])); return; }
-    ask('rvPoach', `${r.n}私下找我，說合約抽成只收 15%，還${pick(['保證每個月休四天', '答應不排危險任務', '說要幫我出寫真集'])}……`, ['留下來，抽成降到 20%', '我相信你會留下', '想走就走吧'], { i }, 2); }
-  if (k === 'smear') { r.last = '在報上抹黑你';
-    if (isFr('reporter')) { ev('good', '抹黑', `${r.n}想在報紙上抹黑你，被記者${npc('reporter').name}擋了下來`); r.hostile = (r.hostile || 0) + 1; return; }
-    const hit = 20 + rkx() * 12;
-    ask('rvSmear', `（${r.n}在報紙上說你的事務所${pick(['苛扣勇者的薪水', '跟魔物勾結', '做假帳', '逼勇者帶傷上工'])}。怎麼回應？）`, ['發聲明澄清（300）', '告他們誹謗（有輸有贏）', '不理它'], { i, hit }, 2); }
-  if (k === 'price') { r.last = '削價搶單'; S.priceWar = S.day + 6; ev('warn', '價格戰', `${r.n}削價搶單，接下來半年委託報酬 -20%`); }
-}
-function rvCounter(i, k){
-  const r = S.rivals[i], h = H(), cost = { spy:150, steal:400, leak:250 }[k];
-  if (S.gold < cost || (r.cd || 0) > S.day) return;
-  S.gold -= cost; r.cd = S.day + (k === 'leak' ? 18 : 12);
-  if (k === 'spy') { S.rvShield = S.day + 24; ev('good', '情報', `你派人盯著${r.n}，他們下一步動作會被你識破`); }
-  if (k === 'steal') { const z = Math.min(topZ(), bestSafeZone() + 1), Z = ZONES[z];
-    S.offers.push({ id:S.day * 10 + 7, z, n:`${r.n}的老客戶：${pick(['商隊長期護衛', '貴族的私人委託', '領主的討伐令'])}`, D:Math.round(Z.D * rand(1, 1.3)), days:ri(2, 3), reward:Math.round(qRew(z) * Z.gold * 30 * (1 + rkx() * .25)) });
-    r.fame = Math.max(0, r.fame - 15); r.hostile = (r.hostile || 0) + 1; ev('good', '搶客戶', `你挖到${r.n}的大客戶，委託已經放進清單`); }
-  if (k === 'leak') { r.hostile = (r.hostile || 0) + 2;
-    if (chance(.6)) { r.fame = Math.max(0, r.fame - 60); addFame(5); ev('good', '爆料', `你放出${r.n}的黑料，他們名聲大跌`); }
-    else { addFame(-30); repAdd(-3, '爆料對手被抓包'); ev('bad', '爆料', `你爆料${r.n}被抓包，反而被說手段骯髒`); } }
-  renderAll();
+function rivalTick(){   // v19.0：對手變背景（H4），不再出招；名聲大致跟著你。v22.46：舊的出招（搶委託、挖角、抹黑、價格戰）和你回擊（盯動向、挖客戶、爆料）整段拿掉（早就不會觸發）
+  if (!(S.day % 1) && S.rivals) S.rivals.forEach(r => { if (r.abroad) return; r.fame = Math.max(0, r.fame + (S.fame * rand(.8, 1.05) - r.fame) * .06 + rand(0, 2)); });
 }
 // ================= v9：回來時的摘要 =================
 // v17.84 新版（design-wip design/ui/草圖_離線摘要.png）：標題列（圖示＋標題＋叉叉）＋內容＋「知道了」；plain＝知道了不是金色（框裡另有要按的）

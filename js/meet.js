@@ -37,7 +37,7 @@ const meetT = M => { const w = M.d / MEET_V; return { walk:w, ask:w + 3000, stay
 // 他被問話時停下手邊的事（檢查表 #23），回答完再走
 const meetHold = () => !!(MEET.q && !offline && performance.now() - MEET.t0 < meetT(MEET).ask + 1800);
 function meetPick(q){ const h = H(), d = q.data || {};
-  if (q.key === 'interview') { if (d.sc && q.opts.length > 3 && hx(h, 'E') > .6) return 3; if (h.trait === 'hot' || dw(h, 'status')) return 1; if (hx(h, 'H') < .3 && chance(.5)) return 2; return 0; }
+  if (q.key === 'interview') { if (d.sc && q.opts.includes('哭著道歉') && hx(h, 'E') > .6) return 3; if (h.trait === 'hot' || dw(h, 'status')) return 1; return 0; }   // v22.46：不老實的人五成機會「爆料對手」拿掉；道歉照舊傳 3
   if (q.key === 'rookie') return h.trait === 'brave' || h.trait === 'hot' || dw(h, 'status') ? 0 : 1;
   return 0; }
 function meetWho(q){ if (q.key === 'interview') { const n = npc('reporter'); return n ? { p:n, n:n.name, id:'reporter' } : { p:qSeed('guild'), n:'記者', s:'guild' }; }

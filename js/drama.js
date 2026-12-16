@@ -131,7 +131,7 @@ function thFin(){ const F = DR.ctx.fin, h = H();
       if (nw && nw.t) thSay(nw.t, bigClose, 1); else bigClose(); }); };
   const t = q.text.replace(/^（|）$/g, ''); if (t && !DR.said) { DR.said = 1; thSay(t, go); } else go(); }
 // 舊問答 → 劇場：key 對到哪一種大事、先演幾輪台詞
-const TALK_OF = { cut:[4, 2], retire:[5, 2], job:[7, 2], reveal:[15, 2], rvPoach:[14, 2], love:[20, 2], propose:[21, 2], family:[22, 2], scandal:[25, 2] };   // v20.98（12/8 開發者「依建議」大事至少三來回）：先聊兩輪再做決定
+const TALK_OF = { cut:[4, 2], retire:[5, 2], job:[7, 2], reveal:[15, 2], love:[20, 2], propose:[21, 2], family:[22, 2], scandal:[25, 2] };   // v20.98（12/8 開發者「依建議」大事至少三來回）：先聊兩輪再做決定
 function bigAsk(q){ const m = TALK_OF[q.key]; if (!m || DR || offline || S.agOut || !BIGT[m[0]]) return false;
   if (q.key === 'scandal' && typeof scEvent === 'function' && q.data && q.data.si != null) { const h = H(); BIGT.sc = scEvent(q.data, h); bigOpen('sc', { fin:{ q }, pre:2, v:{}, flags:[] }); if (!DR) return false;   // v20.54：醜聞先看報紙，他的話照這則醜聞講
     DR.said = 1; const nw = document.createElement('div'); nw.className = 'scOv'; nw.innerHTML = scNewsHTML(q.data, h) + '<div class="scTap">點一下聽他怎麼說 ▾</div>'; nw.onclick = () => nw.remove(); $('thea').appendChild(nw); return true; }

@@ -451,20 +451,19 @@ function interviewTick(h){
   const big = S.ivBig != null && S.day - S.ivBig <= 1;
   if (!big && S.day < (S.ivNext ?? 6)) return;
   S.ivNext = S.day + ri(4, 6); S.ivBig = null;
-  const sc = S.day - (h.misDay ?? -99) <= 3, o = ['謙虛', '霸氣', '爆料對手'].concat(sc ? ['哭著道歉'] : []);
+  const sc = S.day - (h.misDay ?? -99) <= 3, o = ['謙虛', '霸氣'].concat(sc ? ['哭著道歉'] : []);   // v22.46：「爆料對手」拿掉（H6 名-4：對手改背景，你不對他們出招）
   const QS = [['近況', '大家都很好奇你的近況！說兩句吧！'], ['新人', '對剛出道的冒險者，有什麼話想說？'],
     ['等級', `你現在 ${h.lv} 級了，下一個目標是什麼？`]].concat(h.zone >= 0 && ZONES[h.zone] ? [['區', `聽說你最近在${ZONES[h.zone].n}打得很順，有什麼祕訣？`]] : []).concat((h.bossKill || 0) > 0 ? [['魔王', '打倒魔王的時候，你心裡在想什麼？']] : []).concat(S.fame >= 300 ? [['名氣', '走在路上常被認出來吧？有什麼感覺？']] : []);
   const qq = QS.filter(x => x[0] !== S.ivLastQ), q0 = sc ? null : pick(qq.length ? qq : QS); if (q0) S.ivLastQ = q0[0];   // v20.99（12/8 試跑：每次都問一樣的）：問題照他最近的事換，不跟上次一樣
-  ask('interview', `（《勇者週報》的${rp.name}來採訪：「${h.name}——${sc ? '關於最近的新聞，你有什麼話想說？！' : q0[1]}」你替${pron(h)}回答——）`, o, { sc, q:q0 && q0[0] }, 1);
+  ask('interview', `（《勇者週報》的${rp.name}來採訪：「${h.name}——${sc ? '關於最近的新聞，你有什麼話想說？！' : q0[1]}」你替${pron(h)}回答——）`, o, { sc, q:q0 && q0[0], v2:1 }, 1);
 }
 const IV_SAY = { '新人':['我自己也還在學。打不過就跑，這個最重要', '想變強，就來看我怎麼打'], '等級':['下一個目標……先把現在這區打穩吧', '下一個目標？當然是最上面那一個'], '區':['沒什麼祕訣，就是每天去', '那邊的怪看到我，都會先退一步'], '魔王':['在想……還好大家都平安', '在想：下一隻在哪裡'], '名氣':['有點不好意思。大家都對我很好', '被認出來是應該的'] };   // v20.99（12/8 開發者「寫一批」）：記者問什麼，他謙虛、霸氣的回答就對著那題講
 QH.interview = function(i, d){
   const h = H(), rp = npc('reporter'), fr = rp && rp.aff >= 50 ? 2 : 1;
   if (i < 0) i = h.trait === 'hot' || dw(h, 'status') ? 1 : 0;
+  if (d.v2 && i === 2) i = 3;   // v22.46：新的選項是 謙虛／霸氣／哭著道歉；舊存檔還掛著的舊題目選「爆料對手」就當沒說
   if (i === 0) { repAdd(3 * fr, '受訪很謙虛'); addFame(5 * fr); adj('mood', dw(h, 'status') || hx(h, 'X') > .7 ? -4 : 2); say((IV_SAY[d.q] || [])[0] || '我只是運氣好，大家都很照顧我'); }
   if (i === 1) { addFame(15 * fr); repAdd(-2, '受訪太囂張'); adj('stress', 5); if (chance(.3)) { const r = pick(S.rivals); r.hostile = (r.hostile || 0) + 1; ev('warn', '記仇', `${r.n}看了報導很不爽`); } say((IV_SAY[d.q] || [])[1] || '這一帶沒有人打得贏我'); }
-  if (i === 2) { const r = pick(S.rivals); r.fame = Math.max(0, r.fame - 20); addFame(8 * fr); infamyAdd(5, '在週報上爆料對手'); say(`聽說${r.n}的勇者……算了，你們自己去查吧`);
-    if (chance(.2)) { addFame(-15); repAdd(-3, '被對手反咬'); ev('bad', '反咬', `${r.n}也在報上爆了你們的料`); } }
   if (i === 3) { adj('trust', -5); addFame(10); ev('good', '道歉', `${h.name}在週報上哭著道歉，大家的氣消了一半`); }
   if (rp) affAdd(rp.id, 2);
 };

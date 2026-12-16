@@ -495,21 +495,6 @@ function repView(){
     ${log.length ? `<div style="margin-top:8px">${log.map(x => `<div class="kv"><span>${esc(x.why)}</span><span class="${x.v > 0 ? 'dg g' : 'dg r'}" style="flex:none;margin-left:8px">${x.v > 0 ? '+' : ''}${x.v}</span></div>`).join('')}</div>` : '<div class="k" style="font-size:12px;margin-top:6px">最近沒有大事影響口碑</div>'}
     <div class="k" style="font-size:12px;margin-top:6px">口碑越低，下一代願意簽約的人越少，一開始也越不信任你。</div></div>`;
 }
-function rivalView(){
-  const me = { n:'你的事務所', fame:S.fame, me:1 }, all = [me, ...S.rivals], mx = Math.max(...all.map(x => x.fame), 1), order = [...all].sort((a, b) => b.fame - a.fame);
-  let out = `<div class="sec" style="margin-top:2px">排行榜${S.rvShield > S.day ? ' · <span class="dg g">你正盯著他們</span>' : ''}${S.priceWar > S.day ? ' · <span class="dg r">價格戰中</span>' : ''}</div><div class="card">${order.map((b, i) => `<div class="rrow"><span class="rk">${i + 1}</span><span style="flex:1;min-width:0"><span style="${b.me ? 'color:var(--gold)' : ''}">${b.n}</span><span class="fb" style="display:block;margin-top:3px"><i style="width:${b.fame / mx * 100}%;background:${b.me ? 'var(--gold)' : '#6b5aa8'}"></i></span></span><b style="margin-left:8px">${fmt(Math.round(b.fame))}</b></div>`).join('')}</div>`;
-  const ACT = [['spy', '盯動向', 150, '擋下對方下一次出招', '沒有風險', '<circle cx="12" cy="12" r="3"/><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/>'],
-               ['steal', '挖客戶', 400, '拿到一筆高報酬委託', '對方敵意 +1', '<path d="M4 12h12M12 6l6 6-6 6"/>'],
-               ['leak', '爆料', 250, '六成機會讓對方名聲大跌', '失手會被說手段骯髒；敵意 +2', '<path d="M4 4h16v12H8l-4 4z"/>']];
-  S.rivals.forEach((r, i) => { const hn = npc(i ? 'rival2' : 'rival'), cd = (r.cd || 0) > S.day, ho = r.hostile || 0;
-    out += `<div class="vsc"><div class="vsh"><div class="vss"><span class="k" style="font-size:12px">你</span><b style="color:var(--gold)">${fmt(Math.round(S.fame))}</b></div><span class="vs px">VS</span><div class="vss" style="text-align:right"><span class="k" style="font-size:12px">${r.n}</span><b>${fmt(Math.round(r.fame))}</b></div></div>
-      <div class="row" style="font-size:12px;margin:6px 0"><span>旗下勇者：${hn && hn.alive ? esc(hn.name) : '—'}</span><span>敵意 <span class="pips" style="display:inline-flex;vertical-align:middle">${[0, 1, 2, 3, 4].map(j => `<i class="${j < ho ? 'on' : ''}" style="${j < ho ? 'background:#ff7b7b' : ''}"></i>`).join('')}</span></span></div>
-      ${r.last ? `<div class="k" style="font-size:12px;margin-bottom:6px">最近：${esc(r.last)}</div>` : ''}
-      <div class="acts">${ACT.map(([k, n, c, ef, rk, ic]) => `<button class="actc" data-rv="${i}" data-rk="${k}" ${cd || S.gold < c ? 'disabled' : ''}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${ic}</svg><b>${n}</b><span class="ef">${ef}</span><span class="rk2">${rk}</span><span class="pr">${fmt(c)}</span></button>`).join('')}</div>
-      ${cd ? `<div class="k" style="font-size:12px;margin-top:6px">${r.cd - S.day} 個月後才能再對${r.n}出手</div>` : ''}</div>`; });
-  out += `<div class="k" style="font-size:12px;margin:2px 2px 8px">出手越多，對方越常找你麻煩。</div>`;
-  return out;
-}
 function eventView(h){
   const mo = S.day % 12, until = m => (m - mo + 12) % 12, reg = S.tour && S.tour.y === curY();
   const ev3 = [['武鬥大會報名', 7, reg ? '<span class="dg g">已報名</span>' : h.lv < 3 ? `四年一次・勇者 Lv3 才能報名` : '四年一次，會問你要不要報名', 1], ['武鬥大會', 9, reg ? `<span class="dg g">${esc(h.name)}會出賽</span>` : '四年一次・沒報名就不會出賽', 1], ['年度勇者大賞', 11, stageOf() >= 1 ? '五個獎項，也有「最操事務所」' : '事務所到「地方」階段才會入圍']];
@@ -541,7 +526,7 @@ function updBadges(h){ setTimeout(menuBadge, 0);
   const ring = $('qRing'); if (ring) { const n = S.queue.length; ring.setAttribute('stroke-dashoffset', 182.2 * (1 - n / Q_MAX)); ring.parentNode.parentNode.classList.toggle('empty', !n && !['dead', 'retired', 'left'].includes(h.act)); ring.parentNode.parentNode.dataset.q = Math.min(n, Q_MAX); }   // v17.29：任務方塊下方 4 格進度
 }
 // 大事件：整頁劇情
-const BIG_Q = new Set(['hid', 'draft2', 'kidnap', 'love', 'propose', 'retire', 'scandal', 'family', 'draft', 'rvPoach', 'plague', 'crisis', 'reveal', 'raid', 'tStrat', 'tAdv', 'aLeave', 'aPoach', 'aScandal', 'aBreak', 'aBully', 'aReport']);
+const BIG_Q = new Set(['hid', 'draft2', 'kidnap', 'love', 'propose', 'retire', 'scandal', 'family', 'draft', 'plague', 'crisis', 'reveal', 'raid', 'tStrat', 'tAdv', 'aLeave', 'aPoach', 'aScandal', 'aBreak', 'aBully', 'aReport']);
 // ================= v15：惡劣系統（惡名、惡行階梯、入獄、地下委託、稽查、抽身、改過）＋名聲的好處 =================
 // 口碑＝雇主風評（你怎麼對待勇者）；惡名＝地下風評（事務所對外做了多少壞事），20 以下不顯示
 const VICE_N = ['', '小毛病', '惡行', '犯罪', '失控'];
@@ -756,7 +741,7 @@ function fameRecruit(list){
 
 
 const EVT = { hid:['隱藏事件', '#2a2440'], vCrime:['罪行', '#3a1e24'], vWanted:['通緝令', '#3a1e24'], vAudit:['王國稽查', '#2e2a1e'], vQuit:['抽身', '#2a2030'], vWhistle:['吹哨', '#3a1e24'], draft2:['王國徵召', '#2e2a1e'], kidnap:['急報', '#3a1e24'], raid:['魔物闖村', '#3a1e24'], draft:['徵召令', '#2e2a1e'], love:['心事', '#3a2440'], propose:['求婚', '#3a2440'], scandal:['醜聞', '#2a2a30'], retire:['退休', '#3a2e1e'],
-  family:['家書', '#1e2a3a'], plague:['流行病', '#1e2e2a'], crisis:['周轉不靈', '#2e1e1e'], rvPoach:['挖角', '#24203a'], reveal:['真心話', '#2a2440'], tStrat:['武鬥大會', '#2e2a1e'], tAdv:['武鬥大會', '#2e2a1e'] };
+  family:['家書', '#1e2a3a'], plague:['流行病', '#1e2e2a'], crisis:['周轉不靈', '#2e1e1e'], reveal:['真心話', '#2a2440'], tStrat:['武鬥大會', '#2e2a1e'], tAdv:['武鬥大會', '#2e2a1e'] };
 // v14.4：大事件選項的後果提示——他越信任你，說得越清楚
 const HINT = {
   draft2:(d, h) => [['他要去邊境，可能受傷', '名聲大跌，他會很感激'], ['駐守 3 個月，危險度看他的實力', '名聲 -80、信任 +8，下次徵召會提早來']],
@@ -769,7 +754,6 @@ const HINT = {
     return [[a === 'unfair' ? '他覺得自己沒錯，會很不服氣' : a === 'shrug' ? '名聲少扣一些，他無所謂' : '他會接受，名聲少扣一些', '花錢壓新聞，之後可能又爆出來', a === 'unfair' ? '他會覺得連你都不信他，很可能離開' : '他會非常受傷，可能離開', a === 'unfair' ? '名聲扣多一點，他會非常感激' : a === 'shrug' ? '名聲扣多一點，他覺得本來就沒事' : '名聲扣多一點，他會很感激', '贏了討回公道，輸了賠錢'],
       [a === 'unfair' ? '名聲傷害減半、口碑 +2、信任 -10、心情 -15' : a === 'shrug' ? '名聲傷害減半、口碑 +2、信任 -2' : '名聲傷害減半、口碑 +2、信任 +3', '名聲傷害只剩一成，三成機率之後又爆', a === 'unfair' ? '信任 -40、口碑 -12，一半機率他會離開' : '信任 -30、口碑 -12，四成機率他會離開', `名聲多扣三成、口碑 +6、信任 +${a === 'unfair' ? 20 : a === 'shrug' ? 8 : 15}${a === 'unfair' && !d.fake && h.trust >= 90 ? '；三成機率之後被拆穿' : ''}`, '大約六成會贏：對方賠錢、名聲掉；輸了你賠錢']]; },
   family:(d, h) => [['他會趕回去，大概來得及', '可能來不及見最後一面', '他會恨你'], ['回家 4 個月、信任 +8', '一半機率沒趕上：心情 -30、信任 -10', '信任 -20 以上，一半機率家人就這樣走了']],
-  rvPoach:(d, h) => { const st = k => Math.round(clamp(h.trust / 100 + .25 - (h.burn || 0) / 200 + (S.cut <= 25 ? .1 : 0) - k, .08, .95) * 100); return [['他一定留下，但你少賺', '看他信不信任你', '他可能真的會走'], ['一定留下、信任 +6，抽成降到 20%', `他留下的機率約 ${st(0)}%`, `他留下的機率約 ${st(.2)}%`]]; },
   plague:(d, h) => [['他會很快好起來', '可能惡化'], ['健康 +40、信任 +6', '三成五機率惡化，嚴重時可能病逝']],
   crisis:(d, h) => [['設施會少一級', '之後每月要還錢', '事務所從頭開始'], ['賣掉等級最高的設施，拿回一半的錢', `拿到 1,500，之後每月還 ${LOAN_PAY}，共 2,200`, '名聲、設施、代表作全部歸零']],
   reveal:(d, h) => [['他會很開心', '他會受傷', '他會很壓抑'], ['信任 +10、心情 +10', '信任 -8', '心情 -10、壓力 +8，「忠於自己」的遺憾變重']],
@@ -1260,7 +1244,6 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
     else if (q === 'unpin') qPin(i, 0);
     queueComment(); renderAll(); }
   qDo = qDo0;
-  B.querySelectorAll('[data-rv]').forEach(b => b.onclick = () => rvCounter(+b.dataset.rv, b.dataset.rk));
   B.querySelectorAll('[data-treat]').forEach(b => b.onclick = () => { const n = npc(b.dataset.treat); if (!n || S.gold < 30) return; S.gold -= 30; n.treat = S.day; affAdd(n.id, 4); toast(`${H().name}和${n.name}吃了頓飯`); renderAll(); });
   B.querySelectorAll('[data-auto]').forEach(b => b.onclick = () => { qSel = null; const k = b.dataset.auto, old = S.autonomy || 'ask'; if (k === old) return; S.autonomy = k;
     if (k === 'free') { adj('mood', 3 + dw(h, 'independence') * 5); adj('trust', 2); addMsg('me', '之後你想接什麼就自己接吧'); say(dw(h, 'independence') ? '真的嗎？太好了！' : '好，我會挑適合自己的'); }
