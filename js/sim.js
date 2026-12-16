@@ -2612,7 +2612,7 @@ const TALK = [
       else { adj('mood', -2); say(pickS(['今晚想休息……', '白天已經打很多了啦'])); } } },
   { k:'rest', n:'叫他早點休息', f(){ const h = H();
       if (nightHunting(h)) { if (heeds() || h.sta < 30) { nightEnd(h, true); adj('trust', 1); } else say(pickS(['再打幾隻就回去', '晚上的怪很值錢耶……'])); return; }   // v21.17：在加班＝叫他今晚別打了
-      if (h.act === 'mission' && typeof otOn === 'function') {   // v22.42：在做委託＝今晚不加班／加班中叫他收工
+      if (h.act === 'mission' && typeof otAble === 'function' && (otAble(h) || (h.ot && h.ot.d === dk() && !h.ot.stop)) && (otWant(h) || (h.ot && h.ot.d === dk() && !h.ot.stop))) {   // v22.42：在做委託＝今晚不加班／加班中叫他收工（檢查員：只在有加班的時候攔，其他照原本）
         if (h.ot && h.ot.d === dk() && !h.ot.stop) { if (heeds() || h.sta < 30 || (h.health ?? 100) < 50 || !otRash(h)) { otStop(h, 'done'); adj('trust', 1); } else say(pickS(['再打一隻就收', '快做完了，讓我打完嘛'])); return; }
         if (hourOf() < 22) { h.otOrd = { day:dk(), v:-1 }; say(pickS(['好，今天照常收工', '嗯，今晚回家睡'])); adj('trust', 1); return; } }
       if (hourOf() >= 17 && hourOf() < 20 && ['idle', 'home', 'hunt'].includes(h.act)) h.nightOrd = { day:dk(), v:-1 };   // 傍晚說＝今晚別去加班

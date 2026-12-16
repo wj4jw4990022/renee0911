@@ -20,7 +20,8 @@ function otTick(h, hr){
   if (offline || !h || H() !== h) return;
   if (S.otWk && S.otWk.length && S.otWk[0] < dk()) S.otWk = S.otWk.filter(k => k >= dk());
   if (!h.ot || h.ot.d !== dk()) {   // 17:30 收工時間：要不要留下來加班
-    if (hr < 17.5 || hr >= 22 || h.otAsk === dk() || !otWant(h) || !otAble(h)) return; h.otAsk = dk();
+    if (hr < 17.5 || hr >= 22 || h.otAsk === dk() || !otWant(h) || !otAble(h) || heroMap(h) === 'vil' || inVil(h)) return; h.otAsk = dk();   // 檢查員：人已經回到村子就不拉回野外
+    if (h.date && h.date.day === dk()) { say('今晚跟人約好了，不加班喔'); return; }   // 檢查員：約好今晚出去的不加班
     if (h.trait === 'careful' && ((h.health ?? 100) < 60 || (h.potLog || []).length >= 4)) {   // 謹慎型：身體不好就勸你讓他休息
       adj('mood', -2); say(pickS(['……這幾天身體不太對，今晚讓我回去睡吧', '藥水喝太多了，心跳一直很快……今晚先不加班', '老闆，再這樣撐會出事的，讓我休息一晚']));
       ev('warn', '加班', `${h.name}說身體不太對，今晚不加班（健康 ${Math.round(h.health ?? 100)}）`); return; }
@@ -35,11 +36,12 @@ function otTick(h, hr){
   if (h.act !== 'mission' || !o || !otAble0(h, o)) { if (h.act === 'mission' && o && o.lv && (o.lv.done || o.lv.endWait)) return; otStop(h, 'done'); return; }   // 做完了、沒接到下一件就收工
   if (h.sta <= 8 && !((h.staPots || 0) + (h.staM || 0) + (h.staL || 0))) { otStop(h, 'tired'); return; }
   // 晚餐：18:00 以後、手上沒在打的時候坐下來
-  if (!h.ot.m0 && hr >= OT_MEAL[0] && hr < 19.5 && o.lv && otFree(h)) { h.ot.m0 = hr; const m = h.meals && h.meals.d === dk() ? h.meals : (h.meals = { d:dk() }); if (!m.dn) { m.dn = 1; adj('sta', 3); } }
+  if (!h.ot.m0 && hr >= OT_MEAL[0] && hr < 19.5 && o.lv && scnType(o) !== 'guard' /* 檢查員：守田時坐下吃飯，別的怪會去啃田 */ && otFree(h)) { h.ot.m0 = hr; const m = h.meals && h.meals.d === dk() ? h.meals : (h.meals = { d:dk() }); if (!m.dn) { m.dn = 1; adj('sta', 3); } }
   if (h.ot.m0 && !h.ot.ms && hr - h.ot.m0 >= .3) { h.ot.ms = 1; say(pickS(['吃飽再打！', '好香……再一口就好', '野外吃飯也不錯嘛'])); }
 }
 // 手上沒在打：正在打的那隻不在旁邊
-function otFree(h){ const s = typeof SCN !== 'undefined' && SCN; if (!s || s.off || !s.mobs) return true; const L = h.mission.lv, g = typeof scnGap === 'function' ? scnGap(s) : 14;
+function otFree(h){ const s = typeof SCN !== 'undefined' && SCN; if (!s || s.off || !s.mobs) return false; const L = h.mission.lv, g = typeof scnGap === 'function' ? scnGap(s) : 14;
+  if (Math.abs(h.y - (s.sy + 4)) > 6 || Math.abs((h.tx ?? h.x) - h.x) > 1 || Math.abs((h.ty ?? h.y) - h.y) > 1) return false;   // 檢查員：要站在那一層的路面上、沒在走，才坐下（不會在繩子上、半路生火）
   return !s.mobs.some(m => !m.kt && !m.fl && m.fi === L.fi && Math.abs(m.x - h.x) < g + 26); }
 // 晚餐動畫在哪一段：light 生火 → roast 烤肉 → eat 吃 → stamp 踩熄（共 0.7 小時）
 function otMealPh(h){ if (!h || h !== H() || !h.ot || !h.ot.m0 || h.ot.d !== dk() || h.ot.stop || h.act !== 'mission') return null; const e = hourOf() - h.ot.m0;
@@ -53,7 +55,7 @@ function otStop(h, why){ if (!h.ot || h.ot.stop) return; h.ot.stop = 1; const o 
   if (h.act === 'mission' && o && mKind(o) === 'commute' && !o.stay && o.z >= 1 && OUTPOST[o.z] && typeof stayTick === 'function' && o.lv && !o.lv.done) stayTick(h, 18);   // 有獵人小屋的地方住小屋，不半夜走回村
 }
 // 做完一件：同一晚接著出下一件（sim.js qFits）
-const otChain = (h, it, hr) => !!h && otDays(h) && hr >= 12 && hr < OT_END - 1.5 && !!it && it.kind !== 'rest' && otAble0({ act:'mission' }, it) && heroMap(h) !== 'vil';
+const otChain = (h, it, hr) => !!h && otDays(h) && hr >= 12 && hr < OT_END - 1.5 && !!it && it.kind !== 'rest' && otAble0({ act:'mission' }, it) && !(typeof tmKind === 'function' && tmKind(it) === 'timed') /* 檢查員：限時的晚上才出發，02:00 一收工就算到期，不接 */ && heroMap(h) !== 'vil';
 // 排程：那一週勾加班
 function otToggle(c){ const k = dk() + c; S.otWk = (S.otWk || []).filter(x => x >= dk()); const i = S.otWk.indexOf(k); if (i >= 0) S.otWk.splice(i, 1); else { S.otWk.push(k); S.otWk.sort((a, b) => a - b); }
   const h = H(); if (!offline && h && !['dead', 'retired', 'left'].includes(h.act)) say(i >= 0 ? pickS(['那週不用加班？好', '知道了，那週照常收工']) : otRash(h) ? pickS(['加班？好啊，多打幾件！', '藥水多帶幾瓶就好']) : pickS(['那週要加班啊……知道了', '好，那週晚點收工'])); }

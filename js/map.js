@@ -2020,6 +2020,7 @@ function mPhase(h){
     if (k === 'trip') return hr < 20 ? (first && hr < 7 ? 'prep' : 'camp') : hr < e ? 'work' : 'camp';
     return hr < 20 - tGoOf(o) ? 'free' : hr < 20 ? 'go' : hr < e ? 'work' : !inVil(h) ? 'back' : 'home'; }
   if (k === 'commute' && o.stay) return hr < 7 ? 'camp' : hr < 17.5 ? 'work' : 'camp';   // v21.91：住在獵人小屋
+  if (k === 'commute' && hr >= 18.5 && h.ot && h.ot.d === dk() && !inVil(h)) return 'back';   // v22.42（檢查員）：加班收工後半夜還在走回村，算回家中（不寫在家睡覺、不快轉）
   if (k === 'commute') return hr < 7 ? 'prep' : hr < 8 ? 'go' : hr < 17.5 ? 'work' : hr < 18.5 ? 'back' : 'home';
   if (k === 'trip') return hr < 7 ? (first ? 'prep' : 'camp') : hr < 18 ? 'work' : 'camp';
   return null;
@@ -2089,7 +2090,7 @@ function mTxt(h){ const o = h.mission, ph = mPhase(h), hr = hourOf(), w = mWin(o
   if (o.nite && ph === 'home') return hr >= 22.5 ? '收工回家，倒頭就睡' : '收工回到村子了';
   if (o.nite && ph === 'camp' && hr < 20) return `白天在營地補眠（20:00 開始「${o.n}」）`;
   return { prep:'準備出門（07:00 出發）', go:`出發去「${o.n}」`, back:heroMapRaw(h) === 'vil' ? '收工回到村子了' : '收工回家中', home:hr >= 22.5 ? '在家睡覺' : '收工了，晚上在村子裡放鬆',
-    camp:o.z >= 1 && OUTPOST[o.z] ? (hr >= 22.5 || hr < 6.5 ? `在${OUTPOST_N[o.z]}睡覺` : typeof postIn === 'function' && postIn(h) ? `在${OUTPOST_N[o.z]}休息` : `收工了，走去${OUTPOST_N[o.z]}`) : hr >= 22.5 || hr < 6.5 ? '在帳篷裡睡覺' : '在營地休息', free:hr >= 22.5 ? '在家睡覺' : hr < w[0] ? `${fmtH(w[0])} 要去「${o.n}」` : '今天的工作結束了' }[ph] || ''; }
+    camp:o.z >= 1 && OUTPOST[o.z] ? (typeof postIn === 'function' && !postIn(h) ? `收工了，走去${OUTPOST_N[o.z]}` : hr >= 22.5 || hr < 6.5 ? `在${OUTPOST_N[o.z]}睡覺` : `在${OUTPOST_N[o.z]}休息`) /* v22.42（檢查員）：還在走就寫走去，到了才寫睡覺 */ : hr >= 22.5 || hr < 6.5 ? '在帳篷裡睡覺' : '在營地休息', free:hr >= 22.5 ? '在家睡覺' : hr < w[0] ? `${fmtH(w[0])} 要去「${o.n}」` : '今天的工作結束了' }[ph] || ''; }
 // ================= v17.9：結果揭曉、武鬥大會、地下夜班、升格考核、村民請託 =================
 let RES = null;   // 地圖中間的結果橫幅
 // 小人（觀眾、擡擔架的村民、考官）
@@ -2762,6 +2763,7 @@ function isAsleep(){ try { const h = H(), hr = hourOf(); if (!h || hr < 22.5 || 
   if (['idle', 'rest', 'home'].includes(h.act) && typeof inVil === 'function' && !inVil(h)) return false;   // v21.99 檢查員：深夜收工還在野外走回來，不算睡著、不快轉
   if (!offline && heroMapRaw(h) === 'vil' && V.x != null && !V.inside) return false;   // v17.93：人還在村子路上走，就還沒睡，不加速
   if (sleeping()) return true;
+  if (h.act === 'mission' && mPhase(h) === 'camp' && h.mission.z >= 1 && OUTPOST[h.mission.z] && typeof postIn === 'function' && !postIn(h)) return false;   // v22.42（檢查員）：加班收工走去小屋的路上不算睡著、不快轉
   if (h.act === 'mission') { const ph = mPhase(h); return ph === 'camp' || ph === 'home' || ph === 'prep' || (ph === 'free' && !(h.mission.ug && hr < 24)); }
   return ['bed', 'slack', 'rest', 'idle', 'home', 'post', 'camp'].includes(h.act); } catch (e) { return false; } }
 
