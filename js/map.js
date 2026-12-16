@@ -97,6 +97,7 @@ function heroMapRaw(h){
   if (h.act === 'mission' && h.mission) { if (MSPOT[h.mission.ag] || h.mission.ug) return 'vil'; const z = h.mission.z;
     const ph = mPhase(h); if (ph === 'prep') return 'vil'; if (ph === 'home') return inVil(h) ? 'vil' : 'wild';   // v17.13：還在回村的路上就照實際位置
     if (ph === 'back' && z >= 0 && ZONES[z]) return inVil(h) ? 'vil' : 'wild';   // v17.7：通勤，晚上在村子
+    if (ph === 'free') return inVil(h) ? 'vil' : 'wild';   // v22.38（開發者 12/16 截圖：接了夜裡的委託，白天他卡在村口一整天、畫面只剩天空）：夜裡的委託白天是自由時間，人在村子裡就算村子（原本照委託那區算成野外，村子裡的他不會走、鏡頭對到上一層的高度）
     if (z >= 0 && ZONES[z]) return ZONES[z].map; }
   return inVil(h) ? 'vil' : 'wild';
 }
@@ -2492,7 +2493,7 @@ function worldCam(h, hm, now){
   // v19.54（開發者 12/6 10:51 依推薦）：鏡頭一直把勇者放在左右正中間（拿掉原本快出畫面才跟的做法），慢半拍跟上
   V.cx = null; CAMLOCK = !panning && !gone;
   // v19.3（12/4 12:07）：村子裡畫面放大、鏡頭上下也跟著他（看得到約 160 寬）；野外照舊（第 5 批改）
-  if (x < VW + 40 && !gone) return [x, vp && !panning ? vp[1] : V_BASE + VOFF[1], Math.max(360 / 160, SH / (VH - VTOP))];
+  if (x < VW + 40 && !gone) return [x, vp && !panning ? vp[1] : !panning && h.x <= GX + 1.5 ? h.y : V_BASE + VOFF[1], Math.max(360 / 160, SH / (VH - VTOP))];   // v22.38：他已經算在野外、人還站在村口（剛要出村），鏡頭照他站的高度，不跳到上一層
   return [x, !gone && !panning && hm !== 'vil' ? h.y : VH / 2, Math.max(360 / 160, SH / (VH + 3 * DH + 40))];   // v19.4：野外也放大、上下跟著他（往下的格子看得到）
 }
 // 舊存檔：寶箱、精英怪、迷路旅人不在新的路上的話，重新放到該區的路上
