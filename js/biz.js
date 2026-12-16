@@ -358,7 +358,8 @@ function agAnim(one){ const o = S && S.agOut; if (!o || !(o.d > 0)) return false
       drawRideSpr(g, 'coach_' + (Math.floor(t / 170) % 4), 50, 49 - (Math.floor(t / 340) % 2), back); return; }
     // 建築裡面：走進來 → 坐在椅子上，跟客戶輪流冒泡泡 → 談完開心 → 起身往左走出去
     const p = t % 6000, who = agScene(g, o, t), cx = 72; if (who) agRM(g, who, cx, who === 'hooded' ? 46 : 47);
-    if (q < .06 || q > .94) { const x = q < .06 ? -10 + q / .06 * 58 : 48 - (q - .94) / .06 * 58; agMe(g, x, 'walk', t, 'normal', q > .94); return; }
+    { const wd = ph.e != null && typeof agInWalkD === 'function' ? agInWalkD() : 0, wi = wd ? ph.e / wd : q / .06, wo = wd ? ph.r / wd : (1 - q) / .06;   // 12/16：屋裡走路照外面的速度（agwalk.js agInWalkD）；沒有真的走路的舊行程照舊用比例
+      if (wi < 1 || wo < 1) { const x = wi < 1 ? -10 + wi * 58 : 48 - (1 - wo) * 58; agMe(g, x, 'walk', t, 'normal', wi >= 1); return; } }
     g.save(); g.translate(0, 3); agMe(g, 50, 'idle', t, q > .85 ? 'happy' : 'normal'); g.restore(); agRM(g, 'stool', 44, 52);   // v20.37（開發者「經紀人不用壓扁」）：正常站姿往下坐一點，凳子擋在前面
     if (cls) { agBub(g, 44, 14, 'book', p); if (who) agBub(g, cx + 2, 10, 'dots', p); return; }
     if (q > .85) { agBub(g, 44, 14, 'note', p); if (who) agBub(g, cx + 2, 10, 'note', p); }
