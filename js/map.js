@@ -675,7 +675,7 @@ function drawVillage(now){
       if (im && im.complete) ctx.drawImage(im, ix, iy);
       if (b.k === 'office' && typeof officeProps === 'function') officeProps(ix, iy, F[0], F[1], now);   // v19.10（設-5）：蓋了哪些設施，外面就多小東西
       if (b.k === 'clinic' && typeof clinicProps === 'function') clinicProps(ix, iy, F[0], F[1], now);   // v22.16：事務所捐錢，診所外面跟著變（js/office5.js）
-      if (b.k === 'smith') for (let i = 0; i < 3; i++) { const q = (now / 900 + i / 3) % 1; ctx.fillStyle = `rgba(210,210,210,${.55 - q * .55})`; ctx.fillRect(ix + 14 + Math.sin(q * 6) * 2, iy + 4 - q * 20, 3 + q * 3, 3 + q * 3); }
+      if (b.k === 'smith') { for (let i = 0; i < 3; i++) { const q = (now / 900 + i / 3) % 1; ctx.fillStyle = `rgba(210,210,210,${.55 - q * .55})`; ctx.fillRect(ix + 13 + Math.sin(q * 6) * 2, iy - 1 - q * 20, 3 + q * 3, 3 + q * 3); } smithFire(ix, iy, now); }   // v22.35：鐵匠鋪換成跟村子同畫風的圖（開發者 12/16 選甲），煙從新煙囪冒、爐火一閃一閃
       if (b.k === 'stable' && h.horse && heroMap(h) === 'vil' && !(h.leg && h.leg.mode === 'horse') && !lzAt(h, 'horse')) drawRideSpr(ctx, 'horse_stand', ix + F[0] - 10, gy - 1, false);
       const label = b.k === 'home' ? (HOME_B !== 'home' ? '出租小屋' : `${h.name}${h.married ? '家' : '的家'}`) : b.k === 'office' ? `${agName()}事務所` : sh ? sh.shop.slice(0, 4) : b.k === 'house' ? '' : b.n;
       const hNear = heroMap(h) === 'vil' && V.x != null && !V.inside && (V.t || 0) === t && Math.abs(V.x - (ix + F[0] / 2)) < 30;   /* v21.26：走過去的時候也收（試玩報告「小小楓家」） */   // v20.84（12/8 試跑「鐵 鐵牛 家」）：他站在門牌前面，門牌先收起來，不跟他的名字疊在一起
@@ -3644,37 +3644,48 @@ function ART_STILL(s){ if (s.still != null) return s.still; const g = s.cv.getCo
 function drawLying(c){ if (!c) return; const g = c.getContext('2d'); g.fillStyle = '#a9a59e'; g.fillRect(1, 3, 6, 6); g.fillStyle = '#55524c'; g.fillRect(0, 2, 3, 8); g.fillStyle = '#7e8a88'; g.fillRect(7, 3, 9, 7); g.fillStyle = '#5a5650'; g.fillRect(16, 4, 6, 2); g.fillRect(16, 7, 6, 2); g.fillStyle = '#2a2826'; g.fillRect(10, 10, 8, 1); }
 
 
+// v22.35（開發者 12/16「鐵匠鋪的畫風跟目前不同」選甲）：新鐵匠鋪樓下爐口（圖上 21～25、49～52 格）的火三格輪流跳，旁邊牆上映一點火光
+function smithFire(ix, iy, now){ const f = Math.floor(now / 140) % 3, P = [['#fff4b0', '#ffe066', '#ff9a2e', '#e85a24'], ['#ffe066', '#fff4b0', '#ffe066', '#ff9a2e'], ['#ff9a2e', '#ffe066', '#fff4b0', '#ffe066']][f], tips = [[0, 2, 4], [1, 3], [0, 2, 3, 4]][f];
+  ctx.fillStyle = '#3a221c'; ctx.fillRect(ix + 21, iy + 49, 5, 1); ctx.fillStyle = P[1]; tips.forEach(k => ctx.fillRect(ix + 21 + k, iy + 49, 1, 1));
+  ctx.fillStyle = P[2]; ctx.fillRect(ix + 21, iy + 50, 5, 1); ctx.fillStyle = P[0]; ctx.fillRect(ix + 22 + (f % 2), iy + 51, 3, 1); ctx.fillStyle = P[3]; ctx.fillRect(ix + 21, iy + 51, 1, 1); ctx.fillRect(ix + 25, iy + 51, 1, 1);
+  ctx.fillStyle = '#fff4b0'; ctx.fillRect(ix + 21, iy + 52, 5, 1); ctx.save(); ctx.globalAlpha = .25 + .1 * f; ctx.fillStyle = '#ff9a2e'; ctx.fillRect(ix + 29, iy + 48, 2, 6); ctx.restore(); }
+
 // ================= v17.29：回饋特效（點點英雄式：跳字往上飄、Lv UP 橫幅、星星、光圈） =================
-function fxText(t, x, y, col, size){
+const FX_OF1 = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1], [0, 2]], FX_OF2 = []; for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 3; dy++) if (Math.abs(dx) + Math.abs(dy) <= 3) FX_OF2.push([dx, dy]);
+function fxText(t, x, y, col, size, thick){   // thick：v22.35 浮出提示沒有底了，字描粗一點才看得清
   ctx.font = `${size}px Cubic11, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#3b2616';
-  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1], [0, 2]]) ctx.fillText(t, Math.round(x) + dx, Math.round(y) + dy);
+  for (const [dx, dy] of (thick ? FX_OF2 : FX_OF1)) ctx.fillText(t, Math.round(x) + dx, Math.round(y) + dy);
   ctx.fillStyle = col; ctx.fillText(t, Math.round(x), Math.round(y)); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 }
 // v22.21（開發者 12/16）：他自己買東西 → 頭上一顆一顆彈出小牌子「藥水圖示 +幾」…「金幣圖示 -幾」
-// 每顆：彈出（放大一下再縮回）→ 慢慢往上飄 → 最後一起淡掉；藥水那顆冒一下小星星，金幣那顆先轉一圈、底下掉兩個小金幣（錢出去了）；外框兩格粗
+// 每顆：彈出（放大一下再縮回）→ 慢慢往上飄 → 最後一起淡掉；藥水那顆冒一下小星星，金幣那顆先轉一圈、底下掉兩個小金幣（錢出去了）
+// v22.35（開發者 12/16「浮出來的畫風也不同，不長方格底，但可以邊框不同顏色來凸顯物品」選甲）：拿掉深色長方形底；圖示沿著形狀描一圈彩色邊（拿到＝綠、花掉＝紅），外面再一圈深色；數字直接浮著、深色描粗邊
+const BUY_SIL = {}; function buySil(im, col){ const k = im.src.length + ':' + im.src.slice(-40) + col; let c = BUY_SIL[k]; if (c) return c; c = BUY_SIL[k] = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const q = c.getContext('2d'); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, c.width, c.height); return c; }
+const BUY_RING = { good:'#6fd35a', bad:'#ff6a52' };
 const BUY_IM = {}; function buyImg(n){ const u = ART.ui && ART.ui[n]; if (!u) return null; let im = BUY_IM[n]; if (!im) { im = BUY_IM[n] = new Image(); im.src = u[2]; } return im.complete && im.naturalWidth ? [im, u[0], u[1]] : null; }
 let BUY_DRAW = [], BUY_BT = null;   // 這一格要畫的牌子、他說話泡泡的上緣（沒泡泡＝null）
 function drawBuyLayer(now){ BUY_DRAW.forEach(([f, sx, sy, a]) => { ctx.save(); drawBuyFx(f, now, sx, sy, a, BUY_BT); ctx.restore(); }); }
 function drawBuyFx(f, now, sx, sy, a, bt){
-  const ms = now - f.t, H = 20, gap = 7, zz = typeof cam !== 'undefined' && cam.z ? cam.z : 1; ctx.font = '12px Cubic11, sans-serif';
-  const W = f.items.map(it => { const u = it.ic && ART.ui && ART.ui[it.ic]; return 6 + (u ? u[0] : ctx.measureText(it.nm || '').width) + 3 + ctx.measureText(it.t).width + 6; });
+  const ms = now - f.t, H = 20, gap = 8, zz = typeof cam !== 'undefined' && cam.z ? cam.z : 1; ctx.font = '12px Cubic11, sans-serif';
+  const W = f.items.map(it => { const u = it.ic && ART.ui && ART.ui[it.ic]; return (u ? u[0] + 4 : ctx.measureText(it.nm || '').width + 2) + 3 + ctx.measureText(it.t).width + 2; });
   const tw = W.reduce((s, w) => s + w, 0) + gap * (W.length - 1); let x = clamp(sx, tw / 2 + 6, 354 - tw / 2) - tw / 2;
   const fade = a > .78 ? (1 - a) / .22 : 1;
   f.items.forEach((it, j) => { const w = W[j], t0 = j * 220, e = ms - t0, cx = x + w / 2; x += w + gap; if (e < 0) return;
     const p = Math.min(1, e / 280), pop = p < .6 ? .3 + p / .6 * .95 : 1.25 - (p - .6) / .4 * .25;
     const rise = Math.min(1, e / (f.dur - t0)) * 22, y = Math.round(Math.max(4, Math.min(sy - 28 * zz - 8, bt != null ? bt - 6 : 1e9) - H - rise)), x0 = Math.round(cx - w / 2);
     ctx.save(); ctx.globalAlpha = fade * Math.min(1, e / 120); ctx.translate(cx, y + H / 2); ctx.scale(pop, pop); ctx.translate(-cx, -(y + H / 2));
-    // 牌子：深色外框兩格、裡面暗底，上半亮一點
-    ctx.fillStyle = '#3b2616'; ctx.fillRect(x0 - 2, y - 2, w + 4, H + 4);
-    ctx.fillStyle = it.bad ? '#5a2a22' : '#24402a'; ctx.fillRect(x0, y, w, H); ctx.fillStyle = it.bad ? '#6e3628' : '#2f5535'; ctx.fillRect(x0, y, w, H / 2);
-    let ix = x0 + 6; const I = it.ic ? buyImg(it.ic) : null;
-    if (I) { const [im, iw, ih] = I, spin = it.ic === '金幣' && e < 560 ? Math.max(.15, Math.abs(Math.cos(e / 560 * Math.PI * 2))) : 1;
-      ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(ix + iw / 2, 0); ctx.scale(spin, 1); ctx.drawImage(im, -iw / 2, Math.round(y + (H - ih) / 2), iw, ih); ctx.restore(); ix += iw; }
-    else if (it.nm) { fxText(it.nm, ix + ctx.measureText(it.nm).width / 2, y + H / 2 + 1, '#fff6d8', 12); ix += ctx.measureText(it.nm).width; }
-    fxText(it.t, ix + 3 + ctx.measureText(it.t).width / 2, y + H / 2 + 1, it.bad ? '#ff8a72' : '#8ff07a', 12);
+    // 沒有底：圖示描彩色邊（深色一圈在最外面），數字描粗邊
+    let ix = x0 + 2; const I = it.ic ? buyImg(it.ic) : null;
+    if (I) { const [im, iw, ih] = I, spin = it.ic === '金幣' && e < 560 ? Math.max(.15, Math.abs(Math.cos(e / 560 * Math.PI * 2))) : 1, iy = Math.round(y + (H - ih) / 2), dk = buySil(im, '#3b2616'), cl = buySil(im, BUY_RING[it.bad ? 'bad' : 'good']);
+      ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(ix + iw / 2, 0); ctx.scale(spin, 1); const ox = -iw / 2;
+      for (let dx = -3; dx <= 3; dx++) for (let dy = -3; dy <= 3; dy++) if (Math.max(Math.abs(dx), Math.abs(dy)) === 3 && Math.abs(dx) + Math.abs(dy) < 6) ctx.drawImage(dk, ox + dx, iy + dy, iw, ih);
+      for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) if ((dx || dy) && Math.abs(dx) + Math.abs(dy) <= 3) ctx.drawImage(cl, ox + dx, iy + dy, iw, ih);
+      ctx.drawImage(im, ox, iy, iw, ih); ctx.restore(); ix += iw + 2; }
+    else if (it.nm) { fxText(it.nm, ix + ctx.measureText(it.nm).width / 2, y + H / 2 + 1, '#fff6d8', 12, 1); ix += ctx.measureText(it.nm).width; }
+    fxText(it.t, ix + 3 + ctx.measureText(it.t).width / 2, y + H / 2 + 1, it.bad ? '#ff9a84' : '#9dff86', 12, 1);
     ctx.restore();
     // 藥水：右上角冒一下小星星
-    if (!it.bad && e > 80 && e < 520 && Math.floor(e / 110) % 2 === 0) { ctx.save(); ctx.globalAlpha = fade; ctx.fillStyle = '#fff6a8'; const qx = x0 + w - 1, qy = y - 3; ctx.fillRect(qx - 1, qy - 4, 2, 8); ctx.fillRect(qx - 4, qy - 1, 8, 2); ctx.restore(); }
+    if (!it.bad && e > 80 && e < 520 && Math.floor(e / 110) % 2 === 0) { ctx.save(); ctx.globalAlpha = fade; ctx.fillStyle = '#fff6a8'; const qx = x0 + (it.ic && ART.ui && ART.ui[it.ic] ? ART.ui[it.ic][0] + 3 : w - 1), qy = y - 3; ctx.fillRect(qx - 1, qy - 4, 2, 8); ctx.fillRect(qx - 4, qy - 1, 8, 2); ctx.restore(); }
     // 金幣：底下掉兩個小金幣，越掉越淡
     if (it.bad && e > 160 && e < 900) for (let k = 0; k < 2; k++) { const d = (e - 160 - k * 140) / 600; if (d < 0 || d > 1) continue;
       const qx = Math.round(x0 + 9 + k * 7 + d * (k ? 5 : -4)), qy = Math.round(y + H + 3 + d * d * 26); ctx.save(); ctx.globalAlpha = fade * (1 - d);
