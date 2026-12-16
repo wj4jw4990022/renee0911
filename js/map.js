@@ -1470,9 +1470,12 @@ const ART_IX = {}; for (let i = 0; i < ART.ch.length; i++) ART_IX[ART.ch[i]] = A
 function artGrid(s, w, h, ox = 0, stride = w){ const G = []; for (let y = 0; y < h; y++) { const row = []; for (let x = 0; x < w; x++) { const c = s[y * stride + ox + x]; row.push(c === ' ' ? null : ART_IX[c]); } G.push(row); } return G; }
 const EQ_WP = { warrior:'sword', archer:'bow', mage:'staff', thief:'dagger' };
 const EQ_G = {};
-function eqGrid(n, rot){ const k = n + (rot ? 'r' : ''); if (EQ_G[k]) return EQ_G[k]; const E = artGrid(ART.eq[n], 16, 16);
+// v22.43（開發者 12/16「檢查畫風」第 3 項）：別的勇者手上的武器也改用新武器圖（loot.js GEARIC，外框 2 格、胖），材質照武器等級：0 木、1 銅、2 鐵、3 鋼；舊圖（ART.eq）只剩防具在用
+const EQ_GEAR = { sword:'onehand', dagger:'dagger', staff:'staff', bow:'bow' };
+const eqKey = n => { const m = /^([a-z]+)(\d+)$/.exec(n) || []; return EQ_GEAR[m[1]] && typeof gearGrid === 'function' ? [EQ_GEAR[m[1]], clamp(+m[2] || 0, 0, 6)] : null; };
+function eqGrid(n, rot){ const k = n + (rot ? 'r' : ''); if (EQ_G[k]) return EQ_G[k]; const nk = eqKey(n), E = (nk && gearGrid(nk[0], null, nk[1])) || artGrid(ART.eq[n], 16, 16);
   return EQ_G[k] = rot ? E.map((row, y) => row.map((_, x) => E[15 - x][y])) : E; }
-const eqImg = (n, z = 20) => ART.equrl[n] ? `<img class="eqi" src="${ART.equrl[n]}" width="${z}" height="${z}" alt="">` : '';
+const eqImg = (n, z = 20) => { const nk = eqKey(n), u = nk && typeof gearURL === 'function' ? gearURL(nk[0], null, nk[1]) : ART.equrl[n]; return u ? `<img class="eqi" src="${u}" width="${z}" height="${z}" alt="" style="image-rendering:pixelated">` : ''; };
 // 攻擊動作：武器圖示拿在右手，劍往下砍、匕首往前刺、杖舉高發光、弓拉弦放箭
 const KEN_ATK = {
   sword:[{ dy:-3 }, { dy:-3 }, { rot:1, dx:1, fx:'arc' }, { rot:1, dx:2 }, { rot:1, dx:1 }, {}],
