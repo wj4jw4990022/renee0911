@@ -14,6 +14,8 @@ const oRM = (n, x, yb) => { const v = rideCanvas(n, 'room'); if (v) OFX.drawImag
 const oFD = (v, x, yb) => { if (v) OFX.drawImage(v, Math.round(x) - 2, Math.round(yb) - v.height + 2); };
 const oSp = (p, x, y, o, lying) => { if (p) drawSprite(OFX, p, x, y, !!lying, OF5_NOW, Object.assign({ moving:false, noEmo:true }, o || {})); };
 const oVP = (n, cl, sex, age) => vcP({ n, cl, sex:sex || 'm', age:age || 25 });
+const oArm = p => p && !p.cls ? Object.assign({}, p, { cls:'warrior' }) : p;   // 村民、臨時的人沒有職業，揮不出武器：畫的時候借一把劍
+const oLive = id => { const n = id && npc(id); return n && n.alive ? n : null; };
 const oSwing = (gap, off) => OF5_NOW - ((OF5_NOW + (off || 0)) % gap);   // 每 gap 毫秒揮一下（drawSprite 的 atkT）
 let OF5_FONT = '';
 const of5Font = () => OF5_FONT || (OF5_FONT = getComputedStyle(document.body).fontFamily || 'sans-serif');
@@ -26,15 +28,19 @@ const OF5_ORIG_IMG = new Image(); OF5_ORIG_IMG.src = OF5_ORIG;
 
 // ---------- 現在誰在哪（照遊戲狀態） ----------
 function of5Who(){ const h = H(), W = {}, z = h && typeof lzOn === 'function' ? lzOn(h) : null, lv = k => facLv(k);
-  const atBar = z && z.k === 'boss' && (z.dk || 'drink') === 'drink' && lv('lounge') >= 1;   // 跟你約了喝一杯：在交誼廳吧台
-  W.hero = atBar ? 'bar' : z && z.k === 'sofa' ? 'sofa' : z && z.k === 'ytrain' ? 'yard' : z && z.k === 'lchat' ? 'cards' : '';
-  W.me = atBar ? 'bar' : S.agOut ? '' : 'desk';
-  W.friends = z && z.k === 'lchat' ? [npc(z.id) || oVP(z.nm || '朋友', '#d0607a', 'f'), z.id2 ? npc(z.id2) || oVP(z.nm2 || '朋友', '#4f8a4a') : null].filter(Boolean) : [];
-  W.spar = z && z.k === 'ytrain' && z.vs2 ? (z.vsId && npc(z.vsId)) || oVP(z.vs2, '#6a3a3a', 'm', 30) : null;
-  W.pupil = S.pupil && S.pupil.id && lv('dorm') ? (lv('gym') >= 3 && W.hero === 'yard' ? 'yard' : 'room') : '';
-  W.pupilP = W.pupil ? (typeof pupilN === 'function' && pupilN()) || oVP('徒弟', '#8fae6a', 'm', 11) : null;
+  const inO = !!h && V.inside === 'office';   // 他真的走進事務所了才畫在房間裡（還在路上就不畫，v21.91）
+  const yd = !!h && z && z.k === 'ytrain' && (inO || lzAt(h, 'ytrain'));   // 後院：走到事務所那裡才算
+  const atBar = inO && z && z.k === 'boss' && !z.done && (z.dk || 'drink') === 'drink' && lv('lounge') >= 1;   // 跟你約了喝一杯：在交誼廳吧台
+  W.hero = atBar ? 'bar' : !inO ? (yd ? 'yard' : '') : z && z.k === 'sofa' ? 'sofa' : yd ? 'yard' : z && z.k === 'lchat' ? 'cards' : '';
+  const wz = typeof meWith === 'function' ? meWith() : null, bed = typeof ME !== 'undefined' && ME.bed;   // 跟左上你那格同一套：陪他出去、睡了就不在桌前
+  W.me = atBar && wz ? 'bar' : S.agOut || wz || bed ? '' : 'desk';
+  W.friends = W.hero === 'cards' ? [oLive(z.id) || oVP(z.nm || '朋友', '#d0607a', 'f'), z.id2 ? oLive(z.id2) || oVP(z.nm2 || '朋友', '#4f8a4a') : null].filter(Boolean) : [];
+  W.spar = W.hero === 'yard' && z.vs2 ? oLive(z.vsId) || oVP(z.vs2, '#6a3a3a', 'm', 30) : null;
+  const pp = S.pupil && S.pupil.id && lv('dorm') ? (typeof pupilN === 'function' && pupilN()) : null, pOut = pp && typeof VC_OUT !== 'undefined' && VC_OUT.has(pp.id);   // 徒弟在村子路上（鬥技場、酒館）就不在房間
+  W.pupil = !pp || !pp.alive ? '' : lv('gym') >= 3 && W.hero === 'yard' ? 'yard' : pOut ? '' : 'room';
+  W.pupilP = W.pupil ? pp : null;
   W.guest = S.gStay && S.gStay.until >= dk() ? S.gStay : null;
-  W.eye = lv('intel') >= 2 && S.eyeAt === dk();
+  const hr = hourOf(); W.eye = lv('intel') >= 2 && S.eyeAt === dk() && hr >= 9 && hr < 17;   // 眼線白天來坐一下
   return W; }
 // ---------- 各間：房間左上角為 (0,0)、100×54；lv 0～5 ----------
 function of5Intel(lv, W) { const n = OF5_NOW, me = bossP(), hr = hourOf();
@@ -55,20 +61,20 @@ function of5Dorm(lv, W) { const n = OF5_NOW, hr = hourOf(); oRM(oNight() ? 'win_
   if (lv >= 2) { oHo(46, 8, 2, 22, '#bd6c4a'); oR(44, 10, 6, 1, '#c0cbdc'); oR(44, 16, 6, 1, '#c0cbdc'); }   // 兵器架
   const hit = lv >= 3 && W.pupil === 'room' && hr < 10 && !oNight();
   if (lv >= 3) oRM('dummy', 86 + (hit && (n % 700) < 150 ? 1 : 0), 54);
-  if (W.pupil === 'room') { const p = W.pupilP; if (oNight() && hr >= 23) { oSp(p, 20, 44, {}, true); oZz(30, 34); } else if (hit) oSp(p, 74, 47, { left:false, atkT:oSwing(700) }); else oSp(p, 66, 47, { left:true, crouch:Math.floor(n / 3000) % 2 === 1 }); }
+  if (W.pupil === 'room') { const p = W.pupilP; if (oNight() && hr >= 23) { oSp(p, 20, 44, {}, true); oZz(30, 34); } else if (hit) oSp(oArm(p), 74, 47, { left:false, atkT:oSwing(700) }); else oSp(p, 66, 47, { left:true, crouch:Math.floor(n / 3000) % 2 === 1 }); }
 }
 function of5Lounge(lv, W) { const n = OF5_NOW, me = bossP(), h = H(); if (!lv) return;
   if (lv >= 4) oRM('rug', 34, 54);
+  const ck = Math.floor(n / 1600) % 3 === 0, up = ck ? 3 : 0, bar = W.me === 'bar' || W.hero === 'bar';   // 乾杯
+  if (bar) { if (W.me === 'bar') oSp(me, 14, 50, { expr:ck ? 'happy' : undefined }); if (W.hero === 'bar' && h) oSp(h, 30, 50, { left:true, expr:'happy' }); }   // 人先畫，吧台擋住下半身（跟酒館一樣）
   oRM('counter', 2, 52);
-  const ck = Math.floor(n / 1600) % 3 === 0, up = ck ? 3 : 0;   // 乾杯
-  if (W.me === 'bar' || W.hero === 'bar') { if (W.me === 'bar') { oSp(me, 14, 38, { expr:ck ? 'happy' : undefined }); oCup(18, 27, up); } if (W.hero === 'bar' && h) { oSp(h, 30, 38, { left:true, expr:'happy' }); oCup(24, 27, up); } }
-  else { oRM('mug', 10, 31); oRM('mug', 22, 31); }
+  if (bar) { if (W.me === 'bar') oCup(18, 27, up); if (W.hero === 'bar' && h) oCup(24, 27, up); } else { oRM('mug', 10, 31); oRM('mug', 22, 31); }
   if (lv >= 3) { oFD(FS.stove(), 72, 50); oFD(FS.pot(), 76, 26); OFX.globalAlpha = .7; for (let i = 0; i < 3; i++) { const q = (n / 1400 + i / 3) % 1; oR(79 + Math.sin(q * 6) * 2, 18 - q * 14, 2, 2, '#fff'); } OFX.globalAlpha = 1; oR(75, 46, 8, 1, Math.floor(n / 200) % 2 ? '#f28c28' : '#f7c94a'); }   // 爐子冒煙、火光
   if (lv >= 2) { const cards = W.hero === 'cards' && W.friends.length;
     if (cards) { const F = W.friends; if (F.length >= 2) { oSp(F[0], 34, 47); oSp(F[1], 70, 47, { left:true }); oSp(h, 52, 45, { expr:Math.floor(n / 2100) % 2 ? 'happy' : undefined }); } else { oSp(F[0], 38, 47); oSp(h, 66, 47, { left:true, expr:Math.floor(n / 2100) % 2 ? 'happy' : undefined }); } }
     oRM('ctable', 40, 51); if (!cards) { oRM('stool', 36, 52); oRM('stool', 62, 52); }
     const cd = Math.floor(n / 700) % 4; oR(46 + cd * 2, 40, 4, 3, OF5_O); oR(47 + cd * 2, 40, 2, 2, '#fff6e5'); oR(56, 40, 4, 3, OF5_O); oR(57, 40, 2, 2, '#e84537'); }   // 牌在桌上翻
-  if (W.hero === 'sofa' && h) { oSp(h, 50, 52, {}, true); oZz(60, 40); }   // 壓力大睡沙發（壁爐前）
+  if (W.hero === 'sofa' && h) { oHo(74, 44, 24, 6, '#b04040'); oHo(94, 38, 4, 12, '#8a3030'); oSp(h, 84, 47, {}, true); oR(74, 49, 24, 3, '#b04040'); oZz(90, 34); }   // 壓力大睡沙發（爐子前，畫在牌桌後面不壓到）
   if (lv >= 5) oFlags(0, 2, 100);
 }
 function of5Guest(lv, W) { const n = OF5_NOW, hr = hourOf(); if (!lv) return;
@@ -95,12 +101,12 @@ function of5Yard(lv, W, w, hh) { const n = OF5_NOW, h = H(), gy = hh - 8;
     const sb = tr ? Math.round(Math.sin(n / 300) * 1.5) : 0; oR(48, hh - 44, 1, 4, OF5_O); oHo(45 + sb, hh - 40, 6, 12, '#c9a060'); oR(46 + sb, hh - 36, 4, 1, '#a07a40'); }   // 沙包（他練的時候晃）
   if (lv >= 4) { oRM('crate', 70, hh - 6); oR(72, hh - 30, 18, 2, OF5_O); oHo(70, hh - 33, 4, 7, '#5a5a6a'); oHo(87, hh - 33, 4, 7, '#5a5a6a'); }   // 啞鈴
   if (lv >= 5) oFlags(0, 4, w);
-  if (tr) { if (sp) { oSp(h, 30, gy, { left:false, atkT:oSwing(900) }); oSp(W.spar, 52, gy, { left:true, atkT:oSwing(900, 450) }); } else oSp(h, 34, gy, { left:true, atkT:oSwing(700) }); }
-  if (W.pupil === 'yard') oSp(W.pupilP, 82, gy, { left:true, atkT:oSwing(800, 300) });
+  if (tr) { if (sp) { oSp(h, 30, gy, { left:false, atkT:oSwing(900) }); oSp(oArm(W.spar), 52, gy, { left:true, atkT:oSwing(900, 450) }); } else oSp(h, 34, gy, { left:true, atkT:oSwing(700) }); }
+  if (W.pupil === 'yard') oSp(oArm(W.pupilP), 82, gy, { left:true, atkT:oSwing(800, 300) });
 }
 // 施工中：鷹架＋工人敲
 function of5Build(w, hh) { const n = OF5_NOW; oR(0, 0, w, hh, 'rgba(60,40,30,.35)'); for (let i = 6; i < w; i += 22) oHo(i, 4, 2, hh - 8, '#bd6c4a'); oHo(4, hh / 2 - 6, w - 8, 2, '#bd6c4a');
-  oSp(oVP('工人', '#e09a50', 'm', 35), w / 2, hh - 7, { left:false, atkT:oSwing(500) }); if ((n % 500) < 120) { oR(w / 2 + 10, hh - 26, 2, 2, '#f7c94a'); oR(w / 2 + 13, hh - 24, 2, 2, '#f7c94a'); } }   // 敲出火花
+  oSp(oArm(oVP('工人', '#e09a50', 'm', 35)), w / 2, hh - 7, { left:false, atkT:oSwing(500) }); if ((n % 500) < 120) { oR(w / 2 + 10, hh - 26, 2, 2, '#f7c94a'); oR(w / 2 + 13, hh - 24, 2, 2, '#f7c94a'); } }   // 敲出火花
 const of5Lock = (x, y) => { const lx = x + 45, ly = y + 24; oR(lx + 2, ly - 6, 6, 2, OF5_O); oR(lx + 1, ly - 5, 2, 6, OF5_O); oR(lx + 7, ly - 5, 2, 6, OF5_O); oR(lx, ly, 10, 9, OF5_O); oR(lx + 1, ly + 1, 8, 7, '#f8c844'); oR(lx + 4, ly + 3, 2, 3, OF5_O); };
 function of5Plate(x, y, t, lv, mx, sub) { OFX.font = '7px ' + of5Font(); OFX.textBaseline = 'middle'; const tw = Math.ceil(OFX.measureText(t).width), sw = sub ? Math.ceil(OFX.measureText(sub).width) + 4 : 0, ww = tw + (sub ? sw : mx * 5 + 3) + 6;
   oR(x, y, ww, 11, OF5_O); oR(x + 1, y + 1, ww - 2, 9, '#fff6e5'); OFX.fillStyle = OF5_O; OFX.fillText(t, x + 3, y + 6);
@@ -110,11 +116,11 @@ const OF5_W = 352, OF5_H = 214, OF5_OX = 8, OF5_OY = 4;
 const OF5_RECT = () => { const ox = OF5_OX, oy = OF5_OY; return { intel:[ox + 19, oy + 70, 100, 54], dorm:[ox + 129, oy + 70, 100, 54], lounge:[ox + 19, oy + 135, 100, 54], guest:[ox + 129, oy + 135, 100, 54], gym:[ox + 246, oy + 66, 96, 125] }; };
 function of5House(){ const ox = OF5_OX, oy = OF5_OY, RT = OF5_RECT(), Wh = of5Who(), nt = oNight();
   oR(0, 0, OF5_W, OF5_H, nt ? '#26304f' : '#cfe8f4');
-  if (nt) for (let i = 0; i < 14; i++) { const sx = (i * 53) % OF5_W, sy = (i * 29) % 60 + 2; if ((Math.floor(OF5_NOW / 700) + i) % 5) oR(sx, sy, 1, 1, '#fff6c0'); }   // 晚上星星閃
+  if (nt && !(typeof vcWet === 'function' && vcWet())) for (let i = 0; i < 14; i++) { const sx = (i * 53) % OF5_W, sy = (i * 29) % 60 + 2; if ((Math.floor(OF5_NOW / 700) + i) % 5) oR(sx, sy, 1, 1, '#fff6c0'); }   // 晚上星星閃
   const im = OF5_ORIG_IMG; if (im.complete && im.naturalWidth) { OFX.drawImage(im, 0, 0, 250, 132, ox, oy, 250, 132); OFX.drawImage(im, 0, 190, 250, 79, ox, oy + 126, 250, 79); }   // 屋頂＋第一排、第三排＋地基
   oR(ox + 16, oy + 133, 218, 59, '#8a5434'); oR(ox + 120, oy + 133, 8, 59, '#b07848'); oR(ox + 121, oy + 133, 1, 59, OF5_O); oR(ox + 126, oy + 133, 1, 59, OF5_O);
   oR(ox + 16, oy + 67, 218, 61, '#8a5434'); oR(ox + 120, oy + 67, 8, 61, '#b07848'); oR(ox + 121, oy + 67, 1, 61, OF5_O); oR(ox + 126, oy + 67, 1, 61, OF5_O);
-  const lk = k => !!facLock(k), BG = { intel:'bg_office', dorm:'bg_rent', lounge:'bg_tavern', guest:'bg_private' }, D = { intel:of5Intel, dorm:of5Dorm, lounge:of5Lounge, guest:of5Guest };
+  const lk = k => !!facLock(k), BG = { intel:'my_office', dorm:'bg_rent', lounge:'bg_tavern', guest:'bg_private' }, D = { intel:of5Intel, dorm:of5Dorm, lounge:of5Lounge, guest:of5Guest };
   Object.keys(BG).forEach(k => { const [x, y, w, h] = RT[k], L = facLv(k), L2 = lk(k);
     OFX.save(); OFX.translate(x, y); OFX.beginPath(); OFX.rect(0, 0, w, h); OFX.clip(); oRM(BG[k], 0, h);
     try { if (!L2) D[k](L, Wh); } catch (e) { console.error(e); }
@@ -127,7 +133,7 @@ function of5House(){ const ox = OF5_OX, oy = OF5_OY, RT = OF5_RECT(), Wh = of5Wh
   { OFX.font = '8px ' + of5Font(); OFX.textBaseline = 'middle'; const t = `${agName()}事務所・第 ${rankOf() + 1} 級`, tw = Math.ceil(OFX.measureText(t).width) + 12, x = ox + 125 - tw / 2;   // 招牌：蓋掉原圖上的舊字
     oR(ox + 72, oy + 47, 106, 19, OF5_O); oR(ox + 73, oy + 48, 104, 17, '#f8c844'); oR(x, oy + 51, tw, 13, OF5_O); oR(x + 1, oy + 52, tw - 2, 11, '#f8c844'); OFX.fillStyle = OF5_O; OFX.fillText(t, x + 6, oy + 58); }
   Object.keys(RT).forEach(k => { const [x, y] = RT[k], L = facLv(k), b = S.build && S.build.k === k;
-    of5Plate(x + 2, k === 'gym' ? y + 66 : y + 2, OFFICE[k].n, L, Math.max(OFFICE[k].max || 3, officeMax(k)), lk(k) ? facLock(k).replace(/ /g, '') : b ? '施工中' : L ? '' : '還沒蓋'); }); }
+    of5Plate(x + 2, k === 'gym' ? y + RT.gym[3] - 13 : y + 2, OFFICE[k].n, L, Math.max(OFFICE[k].max || 3, officeMax(k)), lk(k) ? facLock(k).replace(/ /g, '') : b ? '施工中' : L ? '' : '還沒蓋'); }); }
 // ---------- 動畫：設施頁開著才畫（大約 12 格／秒） ----------
 let OF5_LAST = 0;
 function of5Loop(now){ requestAnimationFrame(of5Loop); const cv = document.getElementById('of5cv'); if (!cv || !cv.isConnected || !S || now - OF5_LAST < 80) return; OF5_LAST = now; OF5_NOW = now;
