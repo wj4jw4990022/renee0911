@@ -62,19 +62,28 @@ function otToggle(c){ const k = dk() + c; S.otWk = (S.otWk || []).filter(x => x 
 const otWkOn = c => !!(S.otWk && S.otWk.includes(dk() + c));
 // ---------- 畫面 ----------
 let OTM_SCR = null;
+// v22.43 重畫成跟勇者同一套（開發者 12/16「檢查畫風」第 2 項）：柴堆、串肉、便當盒、踩熄的炭都用 haSpr 畫（外框兩格、角修圓、有亮暗面）
+const OTM_ART = {
+  logs:[['..RBBBBBBR..', '..rbbbbbbr..', 'RBBBBBBBBBBR', 'rbbbbbbbbbbr'], { R:'#dea070', r:'#b07848', B:'#966036', b:'#6b4423' }],
+  ash:[['..RBBBBBBR..', '..rbbEbbbr..', 'RBBBBBBBBEBR', 'rbbbbbbbbbbr'], { R:'#9aa3ad', r:'#6b6f75', B:'#4a4e5c', b:'#262b44', E:'#e05020' }],
+  spit0:[['Y...............Y', 'YY..LM..LM..LM.YY', 'SSSSMMSSMMSSMMSSS', '.Y..MD..MD..MD.Y.', '.Y.............Y.', '.Y.............Y.', '.Y.............Y.', '.Y.............Y.', '.Y.............Y.', '.Y.............Y.', '.Y.............Y.', '.Y.............Y.', '.Y.............Y.', '.Y.............Y.', '.Y.............Y.'], { S:'#b07848', Y:'#966036', M:'#b0602a', L:'#e09050', D:'#704424' }],   // 肉串橫放在兩根叉子上
+  spit1:[['Y...............Y', 'YY..DM..DM..DM.YY', 'SSSSMMSSMMSSMMSSS', '.Y..ML..ML..ML.Y.', '.Y.............Y.', '.Y.............Y.', '.Y.............Y.', '.Y.............Y.', '.Y.............Y.', '.Y.............Y.', '.Y.............Y.', '.Y.............Y.', '.Y.............Y.', '.Y.............Y.', '.Y.............Y.'], { S:'#b07848', Y:'#966036', M:'#b0602a', L:'#e09050', D:'#704424' }],   // 翻一面
+  bento:[['BBBBBB', 'BWRWGB', 'BWWWGB', 'DDDDDD'], { B:'#c98b52', D:'#a0683a', W:'#fff6e8', R:'#de4646', G:'#78be60' }],
+};
+const OTM_BITE = n => haSpr('otm_bite' + n, ['LM', 'MD', '.S', 'LM', 'MD', '.S', 'LM', 'MD', '.S', '.S'].slice((3 - n) * 3), { S:'#b07848', M:'#b0602a', L:'#e09050', D:'#704424' });   // 手上的串：還剩幾塊（3→1）
+const otmArt = n => haSpr('otm_' + n, OTM_ART[n][0], OTM_ART[n][1]);
+const otmPut = (c, cx, yb) => ctx.drawImage(c, Math.round(cx - c.width / 2), Math.round(yb - c.height));
 function drawOtMeal(x, y, now, ph){ x = Math.round(x); y = Math.round(y); const fx = x + 12, fy = y;
-  const pr = (c, X, Y, w, hh) => { ctx.fillStyle = c; ctx.fillRect(Math.round(X), Math.round(Y), w, hh); }, box = (X, Y, w, hh, c) => { pr('#3f2631', X - 2, Y - 2, w + 4, hh + 4); pr(c, X, Y, w, hh); };   // 外框兩格粗
-  const logs = () => { box(fx - 5, fy - 3, 10, 2, '#8a5a30'); pr('#6a4428', fx - 3, fy - 3, 6, 1); };
-  if (ph === 'light' || ph === 'roast' || ph === 'eat') logs();
+  const pr = (c, X, Y, w, hh) => { ctx.fillStyle = c; ctx.fillRect(Math.round(X), Math.round(Y), w, hh); };
+  if (ph === 'light' || ph === 'roast' || ph === 'eat') otmPut(otmArt('logs'), fx, fy + 2);
   if (ph === 'light') { const k = Math.floor(now / 120) % 4; [[0, -7], [2, -9], [-2, -8], [1, -11]].forEach((d, i) => { if ((i + k) % 2) pr(i % 2 ? '#ffd060' : '#ff8030', fx + d[0], fy + d[1], 1, 1); }); pr('rgba(220,220,220,.7)', fx, fy - 12 - Math.floor(now / 200) % 3, 1, 2); }   // 敲火花、冒一縷煙
   if (ph === 'roast' || ph === 'eat') { const g = ctx.createRadialGradient(fx, fy - 5, 1, fx, fy - 5, 22); g.addColorStop(0, 'rgba(255,200,100,.35)'); g.addColorStop(1, 'rgba(255,200,100,0)'); ctx.fillStyle = g; ctx.fillRect(fx - 24, fy - 28, 48, 32);
-    drawBld(ctx, Math.floor(now / 180) % 2 ? 'fire' : 'fire2', fx - 5, fy - 9, 10, 10, 'night'); const t = ctx.getTransform(); OTM_SCR = { x:t.a * fx + t.e, y:t.d * (fy - 5) + t.f, r:30 * t.a, at:performance.now() }; }
-  if (ph === 'roast') { ctx.fillStyle = '#5a3a22'; for (let i = 0; i <= 8; i++) ctx.fillRect(x - 1 + i, y - 9 - Math.round(i * .6), 1, 1);   // 竹籤串肉伸到火上
-    box(fx - 3, fy - 16, 4, 3, '#b0602a'); pr('#e09050', fx - 3, fy - 16, 2, 1); if (Math.floor(now / 300) % 2) pr('rgba(255,255,255,.7)', fx - 2, fy - 21, 1, 2); }
-  if (ph === 'eat') { const k = Math.floor(now / 500) % 2, hy = y - 12 + k, b = Math.floor(now / 1500) % 3;   // 拿到嘴邊一口一口咬，便當盒放腳邊
-    ctx.fillStyle = '#5a3a22'; ctx.fillRect(x + 1, hy, 1, 4); box(x, hy - 4, Math.max(1, 3 - b), 3, '#b0602a'); pr('#e09050', x, hy - 4, 1, 1);
-    box(x + 3, y - 3, 5, 2, '#c0703a'); pr('#f4eee0', x + 4, y - 3, 2, 1); if (Math.floor(now / 400) % 3 === 0) pr('rgba(255,255,255,.6)', x + 5, y - 7, 1, 2); }
-  if (ph === 'stamp') { const a = Math.floor(now / 180) % 3; box(fx - 5, fy - 2, 10, 1, '#4a3a34'); if (a) pr('#e05020', fx + 2, fy - 2, 1, 1);   // 踩熄，冒幾縷灰煙
+    drawBld(ctx, Math.floor(now / 180) % 2 ? 'fire' : 'fire2', fx - 5, fy - 11, 10, 10, 'night'); const t = ctx.getTransform(); OTM_SCR = { x:t.a * fx + t.e, y:t.d * (fy - 5) + t.f, r:30 * t.a, at:performance.now() }; }
+  if (ph === 'roast') { otmPut(otmArt(Math.floor(now / 600) % 2 ? 'spit1' : 'spit0'), fx, fy + 2);   // 肉串橫放架在火上烤（開發者 12/16「直接躺著讓肉串烤肉」），隔一下翻一面
+    if (Math.floor(now / 300) % 2) pr('rgba(255,255,255,.7)', fx - 2, fy - 24, 1, 2); }
+  if (ph === 'eat') { const k = Math.floor(now / 500) % 2, b = Math.floor(now / 1500) % 3;   // 拿到嘴邊一口一口咬，便當盒放腳邊
+    otmPut(OTM_BITE(3 - b), x + 2, y - 5 + k); otmPut(otmArt('bento'), x - 19, y + 2); if (Math.floor(now / 400) % 3 === 0) pr('rgba(255,255,255,.6)', x - 19, y - 9, 1, 2); }
+  if (ph === 'stamp') { const a = Math.floor(now / 180) % 3; otmPut(otmArt('ash'), fx, fy + 2);   // 踩熄，冒幾縷灰煙
     for (let i = 0; i < 4; i++) { const yy = fy - 7 - ((a + i) % 3) * 4 - i * 2, xx = fx - 3 + i * 2 + ((a + i) % 2); ctx.fillStyle = `rgba(200,200,200,${.75 - i * .15})`; ctx.fillRect(xx, yy, 3, 3); } } }
 // 火光畫在夜色之後（螢幕座標），晚上才亮得起來
 function otMealLight(now){ const s = OTM_SCR; if (!s || performance.now() - s.at > 200 || hourOf() < 18.3) return; const f = .85 + .15 * Math.sin(now / 160);
