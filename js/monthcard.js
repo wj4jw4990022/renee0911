@@ -109,3 +109,8 @@ function careerSum(h){ const yrs = Math.max(1, Math.round((S.day - (h.joined != 
 function careerHTML(h){ if (h.act !== 'retired') return ''; const c = careerSum(h);
   return `<div class="esec"><span>生涯總結</span><span class="num s mu"><b>當了 ${c.yrs} 年勇者</b></span></div>
     <div class="pb erows">${[['危險', c.boss], ['金幣', `存了 ${fmt(c.money)} 金`], ['寶物', '帶過的：' + c.tre], ['心願', c.stay], c.last ? ['生平', c.last] : null].filter(Boolean).map(([ic, t]) => `<div>${IC(ic, 2)}<span class="f14">${esc(t)}</span></div>`).join('')}</div>`; }
+// 12/16 試跑第一階段（開發者選甲「卡片關掉才浮出來」）：月結卡、年終卡開著時，「信任 +1」「放棄，沒報酬」這類浮字會蓋住卡片上的數字 → 先排著，卡片關掉再一個一個浮出來
+const mcOpen = () => !!document.querySelector('#mission.on #mBox :is(.mcP, .mcS, .mcT, .yeSnow)');
+{ const t0 = toast, Q = []; let tm = null;
+  const flush = () => { if (mcOpen()) return; clearInterval(tm); tm = null; Q.splice(0).forEach((x, i) => setTimeout(() => t0(x), i * 1700)); };
+  toast = function(t){ if (!mcOpen()) return t0(t); if (!Q.includes(t)) Q.push(t); if (!tm) tm = setInterval(flush, 400); }; }
