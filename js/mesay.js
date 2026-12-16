@@ -45,7 +45,7 @@ function meV(o){ Object.assign(ME_V, o); }
 const ME_VP = [];   // 有變數的（他／她、金額）：左邊用 *，右邊用 {1}{2}
 const meReK = k => new RegExp('^' + k.split('*').map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)') + '$');
 function meVP(o){ Object.entries(o).forEach(([k, w]) => ME_VP.push([meReK(k), w])); }
-function meSay(t){ t = String(t); const v = agVoice(); let w = ME_V[t], m = null;
+function meSay(t){ t = String(t); { const s = t.replace(/（[\d,]+ 金）$/, ''); if (s !== t && !ME_V[t] && !ME_SAY[t] && (ME_V[s] || ME_SAY[s])) t = s; }   /* v22.41：按鈕上多了價錢，說出口時照沒價錢的那句 */ const v = agVoice(); let w = ME_V[t], m = null;
   if (!w) for (const [re, x] of ME_VP) { m = t.match(re); if (m) { w = x; break; } }
   if (w && w[AGV_I[v]]) { const L = w[AGV_I[v]].split('|'); return L[Math.floor(Math.random() * L.length)].replace(/\{(\d)\}/g, (_, n) => m ? m[+n] : ''); }
   if (v === 'cold') { const c = t.replace(/（[^（）]*）$/, '').replace(/[！!～~]+$/, ''); return /[。？?…]$/.test(c) ? c : c + '。'; }

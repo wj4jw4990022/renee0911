@@ -147,7 +147,10 @@ const DQR = {
     big:['吼……好啦。', '……好吧。那晚餐可以多一點嗎？'],
     lazy:['知道了。我會把這件事寫進離職信的草稿裡。開玩笑的。', '好吧。我本來也沒抱什麼期待。'] },
 };
-function dqText(q, h){ try { const f = DQV[q.id]; if (f && chance(.75)) { const v = f(h)[voiceOf(h)]; if (v && v.length) return pickS(v); } } catch (e) {} return q.t(h); }
+// v22.41（試跑 12/16，開發者選甲）：價錢不夾在他說的話裡，移到要事務所出錢的那個按鈕上
+const DQ_PAY = { sharpen:[0, () => 80], meal:[0, () => 20], pot:[0, () => shopPotP('h')], hair:[0, () => 15] };
+const dqNoP = t => String(t).replace(/[（(][\d,]+ ?金[）)]$/, '');
+function dqText(q, h){ try { const f = DQV[q.id]; if (f && chance(.75)) { const v = f(h)[voiceOf(h)]; if (v && v.length) return dqNoP(pickS(v)); } } catch (e) {} return dqNoP(q.t(h)); }
 function dqReact(q, h, k, def, yes){ if (offline || !yes || chance(.3)) return; const P = DQR[k === def ? 'yes' : 'no'][voiceOf(h)]; if (P) setTimeout(() => { try { say(pickS(P)); } catch (e) {} }, 900); }
 // v20.52（開發者 12/7「我的選項也更有個性」）：你的回答選項，每個選項 2～3 種說法隨機出現（意思、效果不變；有花錢的照樣標金額）
 // 經紀人的口氣：精打細算、會吐槽，但心是軟的
@@ -162,7 +165,7 @@ const DQO = {
   early:[['好，早起的勇者有怪打', '練吧，別練到遲到', '好，練完記得吃早餐'], ['準時出門就好', '睡飽比較重要', '練功可以，遲到不行']],
   rival:[['你比他強，我說的', '他？差你一截', '別擔心，你才是我家的'], ['別管別人，打好自己的', '比較會累，打怪不會', '他是他，你是你'], ['那就更努力，追過去', '輸了就練，練完再比', '好，下個月讓他看看']],
   rain:[['帶傘出門，別感冒', '去吧，雨衣在門後', '出門！淋濕了回來泡熱水'], ['今天休息，雨天放假', '下雨天，在家擦劍吧', '休息，我不想你滑倒'], ['下雨天怪比較少，去吧', '雨天怪都在躲雨，好打', '去，雨天報酬比較好賺']],
-  pot:[['買吧，命比錢貴', '買兩瓶都可以', '買，帳記事務所'], ['省著點，小心就好', '別受傷就不用喝了', '這個月先忍一下']],
+  pot:[['買吧，命比錢貴', '買吧，平安最重要', '買，帳記事務所'], ['省著點，小心就好', '別受傷就不用喝了', '這個月先忍一下']],
   kidsick:[['在家陪他，工作我扛', '陪他，今天不准出門', '回去陪小孩，這是命令'], ['我幫你請醫生（60 金）', '醫生我來請（60 金）', '放心，我找最好的醫生（60 金）'], ['工作要緊，請鄰居顧', '先上工，早點回來', '……工作要緊，抱歉']],
   ride:[['去吧，別跑太遠', '兜一圈，記得回來上班', '去，順便讓大家看看你'], ['直接上工吧', '馬今天也要上班', '兜風留到放假']],
   hair:[['去剪吧，我請', '剪！形象很重要', '剪吧，剪帥一點'], ['留長也不錯', '長髮很有勇者感', '長頭髮比較像傳說']],
@@ -194,4 +197,6 @@ const DQO = {
   pickles:[['分給鄰居吧', '分出去，人情最划算', '分一點給大家'], ['自己留著吃', '留著配飯', '留著，分我一點']],
 };
 // 照原本選項的數量換說法；數量對不上（原本的選項改過）就用原本的
-function dqOpts(q){ const V = DQO[q.id]; if (!V || V.length !== q.o.length) return q.o; return V.map((vs, i) => vs && vs.length ? pick(vs) : q.o[i]); }
+function dqOpts(q){ const V = DQO[q.id], o = !V || V.length !== q.o.length ? q.o.slice() : V.map((vs, i) => vs && vs.length ? pick(vs) : q.o[i]), P = DQ_PAY[q.id];
+  if (P && o[P[0]] != null) try { o[P[0]] = `${dqNoP(o[P[0]])}（${fmt(P[1]())} 金）`; } catch (e) {}
+  return o; }
