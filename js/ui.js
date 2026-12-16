@@ -802,6 +802,7 @@ function evPage(){
       <button class="pb ns evl" id="evLater">晚點再回答</button></div>`;
   $('evp').classList.add('on'); $('evp').scrollTop = 0; $('evp').onclick = null; evFig($('evFig'), h, EV_EXPR[q.key] || exprOf(h));
   const hidA = q.key === 'hid' && q.data && typeof hidArtStart === 'function' && hidArtStart(q.data.id);   // v20.97：隱藏事件照地點畫場景（js/hidart.js）
+  if (!hidA && typeof evBgStart === 'function') evBgStart(q.key);   // v22.41（試跑 12/16）：大事也畫場景，他的大圖站在前面
   $('evp').querySelectorAll('[data-ea]').forEach(b => b.onclick = () => { if (S.q === q && optPoor(q.opts[+b.dataset.ea], q, +b.dataset.ea)) { toast('錢不夠'); return; }   /* v21.94 */ if (!hidA || S.q !== q) $('evp').classList.remove('on'); if (S.q === q) { const nt = optTx(q.opts[+b.dataset.ea] || '')[1]; hidLastLine = ''; answer(+b.dataset.ea); if (nt) toast(nt);
     if (hidA) { if (!hidArtReact(+b.dataset.ea, hidLastLine)) $('evp').classList.remove('on'); } } });   // 選完：主角換小動作，點一下才關
   $('evLater').onclick = () => $('evp').classList.remove('on');

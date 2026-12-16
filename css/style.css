@@ -3064,3 +3064,8 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app #sheet .shNm { flex:0 1 auto; min-width:0; }
 #app #sheet .sh .shh, #app #sheet #shX { flex:none; }
 #app .sb .ckhd .ckbk { white-space:nowrap; }   /* v22.36：小卡上面「‹ 回上一步」也不折行 */
+/* v22.41（試跑 12/16，開發者選甲＋「大事畫面太空了」）：大事、隱藏事件頁的圖往下長，把下面的空白吃掉；大事背後畫場景（js/hidart.js evBgStart） */
+#evp.on:has(> .evs) { display:flex; flex-direction:column; }
+#evp .evs { flex:1 0 auto; height:auto; min-height:calc(min(46vh, 72vw) / var(--z, 1)); }
+#evp .evb { flex:0 0 auto; }
+#evp .evs canvas#evBg { position:absolute; inset:0; width:100%; height:100%; margin:0; transform:none; z-index:0; image-rendering:pixelated; }

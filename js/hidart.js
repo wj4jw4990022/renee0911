@@ -258,3 +258,34 @@ function hidArtReact(i, line){ if (!HA) return false; HA.st = i; HA.t0 = perform
   const due = document.querySelector('#evp .evdue'); if (due) due.remove();
   setTimeout(() => { $('evp').onclick = () => { $('evp').onclick = null; $('evp').classList.remove('on'); HA = null; renderAll(); }; }, 400);
   return true; }
+
+// ---- v22.41（試跑 12/16，開發者「大事畫面太空了」）：大事頁的圖拉高後，背後畫和事件有關的場景，他的大圖站在前面 ----
+// 場景沿用隱藏事件的背景；再疊一層氣氛（夜裡的火光、黃昏、病氣、雨、愛心……），會動
+const EVB = { raid:['plaza', 'raid'], kidnap:['forest', 'dusk'], plague:['plaza', 'sick'], love:['pond', 'heart'], propose:['pondNight', 'heart'],
+  scandal:['tavern', 'dark'], vCrime:['tavern', 'dark'], vWhistle:['tavern', 'dark'], vQuit:['tavern', 'dark'], rvPoach:['tavern'], aPoach:['tavern'], aScandal:['tavern', 'dark'],
+  vWanted:['plaza', 'dark'], vAudit:['guild'], draft:['guild'], draft2:['guild', 'dusk'], crisis:['guild', 'dark'], aReport:['guild'], aLeave:['guild', 'dusk'],
+  retire:['plaza', 'dusk'], family:['shack'], reveal:['tower'], tStrat:['arena'], tAdv:['arena'], aBreak:['plaza', 'rain'], aBully:['shack', 'dark'] };
+let EB = null;
+function evBgStart(key){ const ev = document.querySelector('#evp .evs'); if (!ev || typeof HA_BG === 'undefined') return false;
+  const [bg, fx] = EVB[key] || ['plaza']; if (!HA_BG[bg]) return false;
+  let c = $('evBg'); if (!c) { c = document.createElement('canvas'); c.id = 'evBg'; ev.prepend(c); }
+  EB = { c, bg, fx }; requestAnimationFrame(evBgLoop); return true; }
+function evBgFx(g, W, Hh, gy, now, fx){
+  if (fx === 'raid') {   // 夜裡、柵欄、遠處的火光一閃一閃，火星往上飄
+    g.fillStyle = 'rgba(30,8,24,.55)'; g.fillRect(0, 0, W, Hh);
+    const f = .5 + .5 * Math.sin(now / 160) * Math.sin(now / 97);
+    for (let i = 0; i < 6; i++) { g.fillStyle = `rgba(255,${110 + i * 12},40,${(.05 + .03 * f) * (6 - i) / 6})`; g.fillRect(0, gy - 6 - i * 5, W, 5); }
+    for (const [x, w] of [[18, 10], [70, 14], [100, 8]]) { const fh = 5 + Math.round(3 * Math.sin(now / 90 + x)); haR(g, x, gy - 14 - fh, w, fh, '#f08a2a'); haR(g, x + 2, gy - 12 - fh + 2, w - 4, fh - 2, '#ffd060'); }
+    for (let x = 2; x < W; x += 9) { haR(g, x, gy - 12, 2, 14, '#2a1418'); haR(g, x, gy - 13, 2, 1, '#4a2a22'); } haR(g, 0, gy - 9, W, 2, '#3a2018'); haR(g, 0, gy - 4, W, 2, '#3a2018');
+    for (let i = 0; i < 14; i++) { const x = (i * 23 + Math.sin(now / 500 + i) * 4) % W, y = gy - ((now / 30 + i * 17) % (gy + 10)); haR(g, x, y, 1, 1, i % 3 ? '#ffb050' : '#ffe080'); } return; }
+  if (fx === 'dusk') { g.fillStyle = 'rgba(255,110,60,.18)'; g.fillRect(0, 0, W, Hh); g.fillStyle = 'rgba(60,20,60,.15)'; g.fillRect(0, 0, W, gy * .4); return; }
+  if (fx === 'dark') { g.fillStyle = 'rgba(20,10,30,.38)'; g.fillRect(0, 0, W, Hh); return; }
+  if (fx === 'sick') { g.fillStyle = 'rgba(70,100,50,.28)'; g.fillRect(0, 0, W, Hh); for (let i = 0; i < 12; i++) { const x = (i * 31 + now / 60) % W, y = gy - 4 - ((i * 13 + now / 80) % (gy * .8)); haR(g, x, y, 2, 2, 'rgba(160,200,90,.55)'); } return; }
+  if (fx === 'rain') { g.fillStyle = 'rgba(40,50,70,.3)'; g.fillRect(0, 0, W, Hh); haRain(g, W, Hh, now); return; }
+  if (fx === 'heart') { for (let i = 0; i < 6; i++) { const x = (i * 41 + 9) % (W - 6), y = Hh - ((now / 45 + i * 29) % (Hh + 8)), a = Math.min(1, y / 30); g.globalAlpha = Math.max(0, a) * .8;
+      haR(g, x, y, 2, 2, '#ff7aa8'); haR(g, x + 3, y, 2, 2, '#ff7aa8'); haR(g, x, y + 1, 5, 2, '#ff7aa8'); haR(g, x + 1, y + 3, 3, 1, '#ff7aa8'); haR(g, x + 2, y + 4, 1, 1, '#ff7aa8'); } g.globalAlpha = 1; } }
+function evBgLoop(now){ if (!EB || !EB.c.isConnected || !$('evp').classList.contains('on')) { EB = null; return; } const ev = EB.c.parentNode;
+  const W = 120, Hh = Math.max(40, Math.round(120 * ev.clientHeight / Math.max(1, ev.clientWidth))); if (EB.c.width !== W || EB.c.height !== Hh) { EB.c.width = W; EB.c.height = Hh; }
+  const g = EB.c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, W, Hh);
+  try { const gy = HA_BG[EB.bg](g, W, Hh, now); evBgFx(g, W, Hh, gy, now, EB.fx); } catch (e) { console.error(e); EB = null; return; }
+  requestAnimationFrame(evBgLoop); }
