@@ -80,7 +80,8 @@ function hobBuy(h, spare){ const b = hobPick(h, spare); if (!b) return false; ho
 
 // ---------- v21.73 下班走去商店買東西（開發者 12/13） ----------
 // 藥水：想帶幾瓶看人生目標，錢要留一點才買（規則跟原本一樣，從 sim.js heroShop 搬來）
-function potWant(h){ const W = { cert:[10, 8, 8], health:[10, 8, 6], seiko:[4, 3, 3] }[h.goal] || [8, 6, 5], e = h.goal === 'etf', L = []; let w = h.wallet || 0;
+function potWant(h){ const W = ({ cert:[10, 8, 8], health:[10, 8, 6], seiko:[4, 3, 3] }[h.goal] || [8, 6, 5]).slice(), e = h.goal === 'etf', L = []; let w = h.wallet || 0;
+  if (S.otWk && S.otWk.some(k => k >= dk() && k <= dk() + 2)) W[1] += 3;   // v22.42：這兩三週有勾加班，體力藥水多帶 3 瓶
   const f = (k, nm, want, pr, mul) => { let n = 0; want = Math.min(POT_MAX, want); while ((h[k] || 0) + n < want && w >= pr * mul) { w -= pr; n++; } if (n) L.push({ k, nm, n, g:n * pr }); };
   f('pots', '血量藥水', W[0], potP(), e ? 3 : 1.5); f('staPots', '體力藥水', W[1], staPotP(), e ? 3 : 2);
   if (typeof skMinCost !== 'function' || skMinCost(h)) f('mpPots', '魔力藥水', W[2], mpPotP(), e ? 4 : 3);   // 沒有要魔力的技能就不買

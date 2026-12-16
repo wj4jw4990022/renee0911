@@ -127,7 +127,7 @@ function schedCells(h, p = 0){ const eta = etaList(), mo0 = S.day % 12, w0 = wkO
 function schedView(h){ const np = schedPages(h); SCHP = clamp(SCHP, 0, np - 1); const p = SCHP, o = p * 12, cells = schedCells(h, p), mo0 = S.day % 12, pol = S.autonomy || 'ask', PN = { mine:'由我安排', ask:'先問我', free:'放手' }, PIC = { mine:'鎖', ask:'問號', free:'放手' };
   const zIc = i => i === 0 ? '休息' : ['草原', '森林', '荒地'][i - 1] || '危險', tz = topZ();
   const cal = cells.map((x, c0) => { const c = c0 + o, m = (mo0 + Math.floor((wkOf() + c) / WK)) % 12, wn = (wkOf() + c) % WK + 1, qi = x.i != null ? S.queue[x.i] : null, wait = qi && qi.by === 'hero' && !qi.agreed, pin = qi && qi.pin && (c0 === 0 || cells[c0 - 1].i !== x.i), ic = x.ic || x.eic;
-    return `<button class="pb ns scl2${c === 0 ? ' now' : ''}${x.c ? ' ' + x.c : ''}${wait ? ' wt' : ''}" data-sc="${c}" aria-label="${m + 1} 月第 ${wn} 週${x.t ? '：' + esc(x.t) : ''}${pin ? '（你排到最前面的）' : ''}${x.e ? '：' + esc(x.e) : ''}"><small>${wn === 1 || c0 === 0 ? (m + 1) + '月' : ''}${wn}週</small>${ic ? IC(ic, 2) : ''}${wait ? '<i class="scw2">?</i>' : ''}${pin ? '<i class="scp2">先</i>' : ''}</button>`; }).join('')
+    return `<button class="pb ns scl2${c === 0 ? ' now' : ''}${x.c ? ' ' + x.c : ''}${wait ? ' wt' : ''}" data-sc="${c}" aria-label="${m + 1} 月第 ${wn} 週${x.t ? '：' + esc(x.t) : ''}${pin ? '（你排到最前面的）' : ''}${x.e ? '：' + esc(x.e) : ''}"><small>${wn === 1 || c0 === 0 ? (m + 1) + '月' : ''}${wn}週</small>${ic ? IC(ic, 2) : ''}${wait ? '<i class="scw2">?</i>' : ''}${pin ? '<i class="scp2">先</i>' : ''}${x.c === 'w' && typeof otWkOn === 'function' && otWkOn(c) ? `<i class="sot2">${IC('月亮', 1)}</i>` : ''}</button>`; }).join('')
     + (np > 1 ? `<div class="pgbar scpg"><button class="pb ns" data-scp="-1" ${p <= 0 ? 'disabled' : ''}>‹</button><b>${p + 1} ／ ${np}</b><button class="pb ns" data-scp="1" ${p >= np - 1 ? 'disabled' : ''}>›</button></div>` : '');   /* v22.35：排到 10 件，12 週放不下就翻頁 */
   const zs = [-1, ...ZONES.slice(0, tz + 1).map((_, i) => i)];
   return `<div class="sch2"><div class="sec3">${p ? `第 ${o + 1}～${o + 12} 週` : '接下來 12 週'}・點一格看詳細、排休息或挑委託</div><div class="scal2">${cal}</div>
@@ -147,9 +147,12 @@ function schedPop(c){ const h = H(), x = schedCells(h, Math.floor(c / 12))[c % 1
       + `<div class="scpb">${it.pin ? `<button class="pb qbtn" data-sq="unpin">${IC('放手', 2)}不用先做</button>` : `<button class="pb qbtn" data-sq="pin">${IC('往上', 2)}排到最前面</button>`}<button class="pb qbtn" data-sq="del">${IC('刪除', 2)}拿掉</button></div>`; }
   else if (x.t) o += `<div class="f16" style="margin:6px 0 2px">${IC(x.ic, 2)} ${esc(x.t)}</div><div class="f14 mu">${x.c === 'w' ? `${esc(h.name)}正在做` : `${esc(h.name)}在休養`}</div>`;
   else o += `<div class="f16" style="margin:6px 0 2px">還空著</div><div class="scpb"><button class="pb qbtn" data-sq="rest" ${S.queue.length >= Q_MAX ? 'disabled' : ''}>${IC('休息', 2)}排休息</button><button class="pb qbtn" data-sq="pick">${IC('任務', 2)}挑委託</button></div>`;
+  { const fo = it ? (it.kind !== 'rest' && typeof otAble0 === 'function' && otAble0({ act:'mission' }, it)) : x.now && x.c === 'w' && h.mission && typeof otAble0 === 'function' && otAble0(h, h.mission);   // v22.42（開發者 12/16 選丙）：要打的委託那幾週可以勾「這週加班」
+    if (fo) { const on = otWkOn(c); o += `<button class="pb qbtn otwk${on ? ' g' : ''}" data-sq="ot">${IC('月亮', 2)}這週加班${on ? '　✓' : ''}</button><div class="f14 mu" style="margin-top:4px">${on ? `做到晚上、做完接著出下一件；體力不夠就喝體力藥水（身上 ${(h.staPots || 0) + (h.staM || 0) + (h.staL || 0)} 瓶，喝多會傷身）` : '勾了，那週收工時間到不回村，晚上接著做'}</div>`; } }
   if (x.e) o += `<div class="f14" style="margin-top:8px">${IC(x.eic, 1)} ${esc(x.e)}</div>`;
   openPop(o + '</div>', '排程', '排程', 0, 1);
   document.querySelectorAll('#mBox [data-sq]').forEach(b => b.onclick = () => { const k = b.dataset.sq; closeMission();
+    if (k === 'ot') { otToggle(c); renderAll(); schedPop(c); return; }   // v22.42
     if (k === 'pick') { openSheet('quest', 'q'); return; }
     if (k === 'rest') { if (S.queue.length < Q_MAX) { S.queue.push({ id:Date.now(), kind:'rest', n:'休息', days:1 }); queueComment(); } renderAll(); return; }
     if (it && S.queue.indexOf(it) >= 0) qDo(k, S.queue.indexOf(it)); }); }   // v22.35：排程會換順序，照點的那件找

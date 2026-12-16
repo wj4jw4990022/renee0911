@@ -617,6 +617,7 @@ function mStep(){
   if (o.lv.endWait) { if (!lvDying(o.lv)) lvEnd(o, true); return; }   // v22.39：等最後一隻的死亡動畫跑完才算完成
   if (typeof stPause === 'function' && stPause(h)) return;   // v21.20：故事線現場問你，他停下來等你回
   if (mKind(o) && mPhase(h) !== 'work') return;
+  if (typeof otMealPh === 'function' && otMealPh(h)) return;   // v22.42：加班坐下吃晚餐，吃完再打
   const sc = SCN; if (!sc || sc.off || sc.key !== (o.id || 0) + '|' + o.n) return;
   const L = o.lv, cur = L.q[L.fi]; if (!cur) return;
   if (sc.t === 'rescue' && !L.ph) return;   // v21.05（演-3）：還沒找到被困的人，路過的怪先不打

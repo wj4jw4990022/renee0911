@@ -86,7 +86,7 @@ const STA_POT_PRICE = 30, MP_POT_PRICE = 30,   /* v21.99（開發者 12/15）：
 const skMinCost = h => { const L = [...(SKILL[h.cls] || []), ...(h.br && SKILL[h.br] ? SKILL[h.br] : [])].map(x => SKCOST[x[0]]).filter(v => v > 0); return L.length ? Math.min(...L) : 0; };
 // 打怪中：魔力不夠放技能就喝魔力藥水；體力少於 20 喝體力藥水（回傳 true＝這次喝了，畫面跳字用）
 function mpDrink(h, MX){ const c = skMinCost(h), f = ['mpPots', 'mpM', 'mpL'].findIndex(k => (h[k] || 0) > 0); if (!c || f < 0 || (h.mpv ?? MX) >= c) return false; h[['mpPots', 'mpM', 'mpL'][f]]--; if (typeof statPot === 'function') statPot('puM'); h.mpv = Math.min(MX, (h.mpv || 0) + PV.m[f]); return true; }   // v21.96：固定數字（ware.js PV）   // v19.7：小中大
-function staDrink(h){ const f = ['staPots', 'staM', 'staL'].findIndex(k => (h[k] || 0) > 0); if (f < 0 || h.sta >= 20) return false; h[['staPots', 'staM', 'staL'][f]]--; if (typeof statPot === 'function') statPot('puS'); adj('sta', [30, 50, 80][f]); return true; }
+function staDrink(h){ const f = ['staPots', 'staM', 'staL'].findIndex(k => (h[k] || 0) > 0); if (f < 0 || h.sta >= (typeof otOn === 'function' && otOn(h) && otRash(h) ? 30 : 20)) return false; h[['staPots', 'staM', 'staL'][f]]--; if (typeof statPot === 'function') statPot('puS'); adj('sta', [30, 50, 80][f]); if (typeof potHurt === 'function') potHurt(h, [30, 50, 80][f]); return true; }   // v22.42：加班時拚命型 30 就喝；喝了傷身（ot.js potHurt）
 // 每一格：血量、魔力照時間慢慢回（main.js simulate；離線補跑也一樣）
 function hpMpTick(h, hr, dt){
   if (!h || ['dead', 'dying', 'retired', 'left'].includes(h.act)) return;
