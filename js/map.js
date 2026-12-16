@@ -1156,7 +1156,7 @@ function eliteMeet(h, z, msn){ const mt = S.mt, Z = ZONES[z], e0 = mt.elite; mt.
     const EF = eliteFight(h, z), win = EF.cleared;   // v18：真的打（普通怪 4 倍血、1.5 倍攻擊）
     const res = () => { if (win && !S.big6 && typeof bigQueue === 'function') { S.big6 = 1; bigQueue(6, { force:1 }); } if (win && typeof dropGear === 'function' && chance(.25)) dropGear(h, z, 0); if (win) { const g = Math.round(Z.gold * 30), mine = earn(g, 'hunt'); h.kills = (h.kills || 0) + 1; if (!msn && typeof huntMark === 'function') huntMark(h);   /* v21.28（清單 78）：流浪精英也算進當天卡片的隻數 */ gainExp(Z.exp * 12 * EXP_X); addFame(8); remember('elite', { n:ELITE_N[z] }); if (typeof dexAdd === 'function') dexAdd(ZONES.indexOf(Z), 'e'); ev('good', '精英怪', `${h.name}在${Z.n}打倒了${ELITE_N[z]}！拿到 ${fmt(earnG(g))} 金（事務所分到 ${fmt(mine)}）`); logLife(`打倒${Z.n}的${ELITE_N[z]}`); if (!offline) say(pickS(['精英怪被我打倒了！', '剛剛那隻好大……但我贏了'])); giveChest(h, Math.min(2, rollChestT(z) + 1), z, `從${ELITE_N[z]}身上`); gainKey(1); matElite(h, z); }
     else if ((EF.light || EF.heavy || EF.nd) && !msn) injure(EF.heavy || EF.nd ? 'heavy' : 'light', `在${Z.n}被${ELITE_N[z]}打傷`); else { h.hp = Math.max(.05, EF.hp); ev('warn', '精英怪', `${h.name}打不過${Z.n}的${ELITE_N[z]}，${msn ? '只好先閃開，回去做任務' : '先撤了'}`); }   /* v22.46：任務中打輸只掉血不受傷（跟寶箱怪一樣） */
-    if (win) h.hp = Math.max(.05, EF.hp); if (msn) h.hp = Math.max(h.hp, (typeof rtLine === 'function' ? rtLine(h, { mine:1 }) : .25) + .08); };   // 檢查員 12/16：任務中跟精英打完，血留在撤退線上面（不然下一回合就撤退、算受傷）
+    if (win) h.hp = Math.max(.05, EF.hp); };   /* v22.46（開發者 12/16「不」）：任務中跟精英打完不補血，剩多少就多少（太少會照常撤退） */
     if (!offline) { eliteDuel(h, e0, win, res); if (msn) ELX.e.rush = 1; return true; }   // v17.45：當場演完再出結果；v22.46：任務中是精英怪自己衝過來
     res(); return !win; }
 // v20.41（開發者「野外有寶箱，經過不能撿就不要出現；勇者會跑過去開心地撿起來，也可能開到寶箱怪（當前區域怪物強度 ×2），打死寶箱怪開到那區的裝備；地圖上的寶箱要那區專屬顏色」）
@@ -3347,7 +3347,7 @@ function stageLay(s, h, o){ const L = o.lv; if (L.mx && L.mx.length === L.q.leng
   L.mx = []; L.mt = []; L.sp = []; let mi = 0; seq.forEach((k, i) => { if (k === 'm') { const fi = mfi[mi++]; L.mx[fi] = pos(i); L.mt[fi] = i; } else L.sp.push({ x:pos(i), d:0, t:i }); });   // t＝沿路的順序
   for (let fi = 0; fi < n; fi++) if (hid[fi]) { L.mx[fi] = F; L.mt[fi] = seq.length; }
   L.hit = s.t === 'search' && !s.work && np ? Math.floor(Math.random() * np) : -1; L.dir = dir; L.ax = A; }
-const stageType = (s, q) => q.hid ? lvType(s.z, q.i) : s.only || (q.i != null ? lvType(s.z, q.i) : zoneMon(s.z));
+const stageType = (s, q) => q.hid || q.ext ? lvType(s.z, q.i) :   /* v22.46：路上別種的怪照牠自己的樣子 */ s.only || (q.i != null ? lvType(s.z, q.i) : zoneMon(s.z));
 // v21.99（開發者 12/15「打任務時……應該是怪物一直存在著，勇者打怪物就會累積進程」→ 甲）：任務那層跟平常野外一樣，路上站幾隻怪（一層 MON_N 格、一格一隻；12/15 起 6 格），
 //   他打最近的那隻，打倒算一隻、空出來的格子過一下再冒一隻（離他 80 以外、淡入），直到任務要打的數量都出完；原本是接任務就把整批怪排滿路上
 const stgSlots = s => { const lo = s.R[0] + 14, hi = monHiC(s.z, s.c || 0) ?? (s.R[2] - 14 - (s.z === 2 || s.z === 6 ? 56 : 0)), w = (hi - lo) / MON_N;
@@ -3424,7 +3424,7 @@ function stageRescue(s, h, o, now, sdt, run){ const L = o.lv; stageLay(s, h, o);
 // 搜尋、調查：走到點上停一下翻找／查看
 function stagePts(s, h, o, now, sdt, run){ const L = o.lv; stageLay(s, h, o); const P = L.sp || [];
   s.pts = P.map(p => [p.x, SCN_Y1 + 2 + (s.dy || 0)]); s.found = P.filter(p => p.d).length; s.rum = 0; if (L.done) return;
-  const p = P.find(q => !q.d); if (!p) { if (L.fi >= L.q.length) lvEnd(o, true); return; }
+  const p = P.find(q => !q.d); if (!p) { if (L.q.slice(L.fi).every(m => m.ext)) lvEnd(o, true); return; }   /* v22.46：剩下別種的怪不用打完 */
   const tg = s.tg; if ((tg && !tg.kt && Math.abs(tg.x - h.x) < scnGap(s) + 18) || Math.abs(h.x - p.x) > 4 || Math.abs(h.y - (s.sy + 4)) > 12) { L.rum = 0; return; }   // v21.17：還沒爬到這層不算到
   L.rum = (L.rum || 0) + (run ? sdt : 0); s.rum = 1; if (L.rum < 1.4) return; L.rum = 0; p.d = 1; s.found++; const i = P.indexOf(p); let end = false;
   if (s.t === 'probe') { L.clue = (L.clue || 0) + 1; s.pop = { x:p.x, t:now, txt:L.clue >= 3 ? '！' : '？' };
@@ -3434,7 +3434,7 @@ function stagePts(s, h, o, now, sdt, run){ const L = o.lv; stageLay(s, h, o); co
   else if (s.work) { s.pop = { x:p.x, t:now, txt:'+1' }; end = P.every(q => q.d); }
   else if (i === L.hit) { s.pop = { x:p.x, t:now, txt:'找到了！' }; say(pickS(['找到了！就是這個', '在這裡！'])); L.got = 1; end = true; }
   else s.pop = { x:p.x, t:now, txt:'空的' };
-  if (end && (s.t === 'search' || L.fi >= L.q.length)) lvEnd(o, true); }
+  if (end && (s.t === 'search' || L.q.slice(L.fi).every(m => m.ext))) lvEnd(o, true); }
 // 打倒最後一隻時：還有事沒做完就先不算完成
 function scnNeedMore(o){ const s = SCN, L = o.lv; if (!s || s.off || !L || s.key !== (o.id || 0) + '|' + o.n) return false;
   if (s.t === 'search') return !(L.got || (s.work && (L.sp || []).length && L.sp.every(p => p.d))); if (s.t === 'probe') return (L.clue || 0) < 3; if (s.t === 'escort') return !(L.ef >= .995); return false; }   // v21.99：護送打完怪還要等篷車走到
