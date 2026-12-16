@@ -10,9 +10,9 @@
 //   檢查員 12/13 對過一遍後補：每題有編號（重開頁面後也認得出是同一題）、換代就丟掉上一代的泡泡、跟休閒有關的泡泡綁住那一段休閒（那段結束或換掉就收）、
 //   隔週才回來直接收、住院睡覺你出門時不能答、紀錄或小卡蓋住時暫停、點開只算一次「跳出選項」
 // =====================================================================
-const BQ_KEYS = ['daily', 'lzJoin', 'lzTalk', 'kid', 'purse', 'pguard'], BQ_MIN = 20000, BQ_FADE = 1600;
+const BQ_KEYS = ['daily', 'lzJoin', 'lzTalk', 'kid', 'purse', 'pguard', 'gateBub'], BQ_MIN = 20000, BQ_FADE = 1600;
 // v22.01 突發事件重排（開發者 12/15）：撿到錢包（purse）、據點隊長拜託守夜（pguard）也改冒泡泡；這兩件跟休閒無關，跟孩子來信一樣照時間收
-const BQ_END = { kid:21, purse:21, pguard:21 }, bqSolo = k => k === 'daily' || BQ_END[k] != null;
+const BQ_END = { kid:21, purse:21, pguard:21, gateBub:21 }, bqSolo = k => k === 'daily' || BQ_END[k] != null;
 let bqLast = Date.now();
 // 這個泡泡照遊戲時間該收了沒（早上的小事到中午；傍晚的小事和要不要一起到那段休閒結束；到地方問的那句到那段休閒結束）
 function bqGameDone(b){

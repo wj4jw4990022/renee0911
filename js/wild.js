@@ -110,7 +110,7 @@ function gateMove(z, dt, now){ const [g, lo, hi] = gatePos(z); if ((ELX && ELX.e
   const d = g.tx - g.x, st = Math.min(Math.abs(d), 6 * Math.min(.1, dt)); g.x += Math.sign(d) * st; g.left = d < 0 ? true : d > 0 ? false : g.left; return g; }
 const gateD = z => ZONES[z].D * CELL_D[3] * 1.5;   // v21.06：守門＝那區最強的怪 1.5 倍
 const gateGold = z => Math.round(ZONES[z].gold * 200);
-function gateRise(z){ S.gateUp = S.gateUp || {}; S.gateUp[z] = 1;
+function gateRise(z){ S.gateUp = S.gateUp || {}; S.gateUp[z] = 1; (S.gateUpD = S.gateUpD || {})[z] = S.day;
   ev('warn', '守門', `${CELL_N[z][3]}打夠了，那裡出現了一隻好大的${ELITE_N[z]}——打倒它，${ZONES[z].n}的出口才會打開，往${ZONES[z + 1].n}`);
   if (!offline) say(pickS([`老闆，${CELL_N[z][3]}出現一隻好大的${MON2[z][3][0]}`, `${ELITE_N[z]}在${CELL_N[z][3]}晃來晃去……要打倒它，出口才會開`])); }
 function gatePop(z){ const h = H(), D = gateD(z), P = power(h), r = P / D, cl = r >= 1.3 ? ['cg', '打得贏機會大'] : r >= 1 ? ['gty', '有機會，可能受傷'] : ['cr', '很危險，可能重傷'], wait = S.gateCh === z;
@@ -155,6 +155,17 @@ function gateThink(h){ const z = h.zone; if (offline || h.act !== 'hunt' || !(z 
 function gateAsk(h){ try { if (offline || S.q || S.gateCh != null || h.bedDays > 0 || !['idle', 'rest', 'home', 'hunt'].includes(h.act)) return; const z = [0, 1, 2, 3, 4, 5].find(gateOn); if (z == null) return;
   if (h.gateAskD != null && S.day - h.gateAskD < 3) return; const need = hasT(h, 'careful') ? 1.3 : hasT(h, 'proud') || hasT(h, 'hot') ? .9 : 1; if (power(h) / gateD(z) < need) return;
   h.gateAskD = S.day; ask('gateAsk', pickS([`老闆，${ZONES[z].n}出口那隻${ELITE_N[z]}……我覺得我現在打得過。讓我去？`, `我想去挑戰${ZONES[z].n}的守門。打倒它，就能往${ZONES[z + 1].n}走了`, `${ELITE_N[z]}擋在那裡很久了。老闆，我準備好了`]), ['去吧，小心點', '再等等，先準備'], { z }, 1); } catch (e) {} }
+// 12/16 試跑第一階段（開發者選乙「出現滿一個月他冒泡泡」）：守門出現滿一個月還沒人去打，他頭上冒泡泡跟你談守門——打得過（建議的 1 倍以上）問你要不要去，打不過說還差多少；每一區只冒一次
+function gateBub(h){ try { if (offline || S.q || S.bq || S.gateCh != null || h.bedDays > 0 || !['idle', 'rest', 'home', 'hunt'].includes(h.act)) return; const z = [0, 1, 2, 3, 4, 5].find(gateOn); if (z == null) return;
+  const D = (S.gateUpD = S.gateUpD || {}); if (D[z] == null) { D[z] = S.day; return; } if (S.day - D[z] < 1 || (S.gateBubDone || {})[z]) return;
+  const P = Math.round(power(h)), G = Math.round(gateD(z)), ok = P >= G, nm = ELITE_N[z];
+  ask('gateBub', ok ? `老闆，${ZONES[z].n}出口那隻${nm}擋了一個月了。它建議戰力 ${fmt(G)}，我現在 ${fmt(P)}……有機會，但我沒把握。要我去試試嗎？` : `老闆，${ZONES[z].n}出口那隻${nm}擋了一個月了。它建議戰力 ${fmt(G)}，我現在才 ${fmt(P)}，還差 ${fmt(G - P)}。……我再練一陣子。`,
+    ok ? ['去吧，我相信你', '再等等，先準備'] : ['好，慢慢來', '換好裝備再去'], { z, ok }, 1);
+  if (S.bq && S.bq.q.key === 'gateBub') (S.gateBubDone = S.gateBubDone || {})[z] = 1; } catch (e) { console.error(e); } }
+QH.gateBub = function(i, d){ const h = H(), z = d.z; if (!gateOn(z)) return;
+  if (d.ok && i === 0) { QH.gateAsk(0, { z }); return; }
+  if (!d.ok && i === 1) { say(pickS(['好，我先去看看能換什麼裝備', '嗯，裝備好一點應該就打得過'])); return; }
+  say(i < 0 ? (d.ok ? '……還是再準備一下好了。等我更有把握再去' : '……我再練練，總有一天打得過') : pickS(['嗯，我會加油的', '好，等我再強一點'])); };
 QH.gateAsk = function(i, d){ const h = H(), z = d.z; if (!gateOn(z)) return;
   if (i !== 0) { if (i === 1) say(pickS(['好……那我再練一陣子', '嗯，聽你的，再準備一下'])); return; }
   S.gateCh = z; S.gateYes = 1; adj('mood', 4);
