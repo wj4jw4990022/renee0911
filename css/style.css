@@ -3051,3 +3051,6 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .prq2 { background:#fff; border:3px solid #3f2631; border-radius:8px; padding:8px 12px; margin:2px 0 10px; font-size:14px; color:#3f2631; }
 #app .sb .prq2 .prbar { height:10px; border:2px solid #3f2631; border-radius:4px; background:#fbf0d2; overflow:hidden; margin-top:6px; } #app .sb .prq2 .prbar i { display:block; height:100%; background:#f8c844; transition:width .5s; }
 #app .sb .prhint { text-align:center; margin:2px 0 8px; }
+/* v22.28（開發者 12/16「被吃字了」）：右下他的狀態列字太長時換到第二行，不再切成「…」 */
+#app > #actRow.br #act, #app.vlk > #actRow.br #act { white-space:normal; overflow:visible; text-overflow:clip; line-height:1.35; overflow-wrap:anywhere; }
+#app > #actRow.br #actw, #app.vlk > #actRow.br #actw { overflow:visible; }
