@@ -159,7 +159,7 @@ const qFits = (it, hr) => { const k = it && it.kind !== 'rest' ? mKind(it) : nul
 // v21.92（開發者 12/14「修」）：村子裡的工作（代言、見面會、夜班）要等他真的走回村子才開始；原本人還在森林，一接就直接出現在村口。走回來已經趕不上的，留到下週
 const qInVil = it => !!it && it.kind !== 'rest' && ['slot', 'night'].includes(mKind(it));
 function qGoTick(h, hr){ if (!h.qGo) return; if (h.qGo !== dk() || !['idle', 'home'].includes(h.act) || h.mission || h.bedDays > 0) { h.qGo = 0; return; }
-  if (!inVil(h) || h.leg) return; h.qGo = 0; if (!S.queue.length) return; if (qFits(S.queue[0], hr)) runQueue(); else ev('', '委託', `${h.name}走回村子已經太晚，「${S.queue[0].n}」下週再去`); }
+  if (!inVil(h) || h.leg) return; h.qGo = 0; if (!S.queue.length) return; if (!runQueue(hr)) ev('', '委託', `${h.name}走回村子已經太晚，「${S.queue[0].n}」下週再去`); }
 // ================= 迴圈 =================
 let offline = false, stepAcc = 0, last = performance.now();
 function simulate(dt){
@@ -217,7 +217,7 @@ function simulate(dt){
       if (tk === 'timed') lvEnd(o, false, { why:'time' });
       else if (tk === 'open') { h.actDays = 2; if (L.otD !== dk()) { L.otD = dk(); say(o.stay ? '還沒打完……明天繼續' : pickS(['還沒打完……明天繼續', '今天先到這，明天再來'])); } }
       else if (!L.ext) { L.ext = 1; h.actDays = 2; say(pickS(['還沒打完……明天再拚一天', '今天打不完，明天繼續'])); } else lvEnd(o, false, { why:'time' }); } }
-  if (!offline && h.act === 'mission' && h.mission && ((h.mission.lv && h.mission.lv.done && !escortHold(h)) || (!h.mission.lv && h.actDays <= 1 && mKind(h.mission) && hr >= mEnd(h.mission)))) { resolveMission(); if (H() === h && h.act === 'idle' && h.bedDays <= 0 && !h.dlv && !h.dlv2 /* v22.06：帶著旅人先送到大門再出下一件 */ && S.queue.length && qFits(S.queue[0], hr)) runQueue(); save(); renderAll(); if (['dead', 'retired', 'left', 'dying'].includes(H().act)) return; }   // v17.7；v17.20：提早做完又不累，當天接著出發做下一件
+  if (!offline && h.act === 'mission' && h.mission && ((h.mission.lv && h.mission.lv.done && !escortHold(h)) || (!h.mission.lv && h.actDays <= 1 && mKind(h.mission) && hr >= mEnd(h.mission)))) { resolveMission(); if (H() === h && h.act === 'idle' && h.bedDays <= 0 && !h.dlv && !h.dlv2 /* v22.06：帶著旅人先送到大門再出下一件 */ && S.queue.length) runQueue(hr) /* v22.35：照他自己挑的，趕得上的才去（原本只看第一件） */; save(); renderAll(); if (['dead', 'retired', 'left', 'dying'].includes(H().act)) return; }   // v17.7；v17.20：提早做完又不累，當天接著出發做下一件
   if (!offline) qGoTick(h, hr);
   if (!offline && typeof dlvTick === 'function') dlvTick(h, dt);   // v22.05：跟在他後面的人（救到的人、迷路的旅人）
   if (S.tourShow) tourTick(hr);

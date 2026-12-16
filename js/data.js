@@ -332,8 +332,8 @@ const AGT = {
   bouncer:  { n:'酒館顧場子', days:1, fame:3,  gold:200, z:-1, req:1, d:'20:00～01:00 顧酒館，四成會有醉漢鬧事' },
   graveWatch:{ n:'墓園守夜',  days:1, fame:6,  gold:500, z:-1, req:1, d:'22:00～04:00 守墓園，會有亡靈爬出來，比較危險' },
 };
-const Q_MAX = 4;
-function etaList(){ const h = H(); let off = 1 + (h.act === 'mission' ? Math.max(0, h.actDays) : (h.bedDays || 0) + (h.visit || 0) + (h.goneDays || 0)); return S.queue.map(it => { const st = dk() + off; off += estDays(h, it); return st; }); }   // v21.28：排程照週排，回傳的是第幾週（dk）
+const Q_MAX = 10;   // v22.35（開發者 12/16「排程現在只能四個任務，太少了，增加到10個」）
+function etaList(){ if (typeof qSort === 'function') qSort(); const h = H(); let off = 1 + (h.act === 'mission' ? Math.max(0, h.actDays) : (h.bedDays || 0) + (h.visit || 0) + (h.goneDays || 0)); return S.queue.map(it => { const st = dk() + off; off += estDays(h, it); return st; }); }   // v21.28：排程照週排，回傳的是第幾週（dk）
 const dueTxt = u => { const n = u - S.day; return n <= 0 ? '這個月截止' : n === 1 ? '下個月截止' : `期限剩 ${n} 個月`; };
 const AG_GATE = [0, 0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 17, 20, 24];   // 升格需要的代表作（完成的事務所任務）數
 // v21.24（錢-5 後期，開發者 12/10 依推薦「後期也要有賺錢壓力」）：他走得越遠，事務所的開銷越大（公會會費、補給、情報、人手）；照最深打開的地區

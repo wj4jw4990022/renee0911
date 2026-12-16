@@ -799,11 +799,11 @@ const QH = {
     if (insist) { it.agreed = 1; h.st.self += 3; adj('trust', -6); say('對不起，這次我想自己決定'); return; }
     S.queue = S.queue.filter(x => x !== it); if (it.kind === 'ag' && S.day < it.until) S.agTasks.push(it); else if (it.kind === 'offer') S.offers.push(it);
     h.st.forced += 2; adj('mood', -5 - (S.autonomy === 'mine' ? 3 : 0)); if (dw(h, 'independence')) adj('trust', -4); say('……好吧'); keep('self', 0); },
-  nego(i){ const h = H(), it = S.queue[0]; if (!it || it.kind === 'rest') return;
+  nego(i, d){ const h = H(), it = (d && d.id != null && S.queue.find(x => x.id === d.id)) || S.queue[0]; if (!it || it.kind === 'rest') return;   // v22.35：照問的那件（排程會換順序）
     if (i === 0) { if (it.kind === 'ag') it.share = Math.max(it.share || .1, .3); else S.cut = Math.max(10, S.cut - 5); S.cutNext = null; it.agreed = 1; adj('trust', 3); say(pickS(['好，那就這樣', '成交！', '這還差不多', '好吧，看在錢的份上', '你都這樣說了，我就去吧', '三成？好，我認真做', '有誠意，我收下了', '早說嘛', '好啦好啦，我去'])); }
-    else if (i === 1) { it.agreed = 1; S.queue.splice(1, 0, ...[1, 2, 3].map(j => ({ id:Date.now() + j, kind:'rest', n:'休息', days:1 }))); adj('trust', 4); repAdd(1, '談判時答應讓勇者休假'); S.qKey = S.queue.map(x => x.id).join(','); say('說好了喔，做完要放假'); keep('nego', 1); }
+    else if (i === 1) { it.agreed = 1; it.pin = it.pin || (S.qPin = (S.qPin || 0) + 1); S.queue.splice(S.queue.indexOf(it) + 1, 0, ...[1, 2, 3].map(j => ({ id:Date.now() + j, kind:'rest', n:'休息', days:1, after:it.id }))); adj('trust', 4); repAdd(1, '談判時答應讓勇者休假'); S.qKey = S.queue.map(x => x.id).join(','); say('說好了喔，做完要放假'); keep('nego', 1); }
     else if (i === 2) { adj('trust', -10); adj('stress', 8); h.st.forced += 3;
-      if (h.trust < 25 || chance(h.burn > 80 ? .3 : .05)) { S.queue.shift(); if (it.kind === 'ag') S.agTasks.push(it); say('那我不做了。你自己去');
+      if (h.trust < 25 || chance(h.burn > 80 ? .3 : .05)) { S.queue = S.queue.filter(x => x !== it); if (it.kind === 'ag') S.agTasks.push(it); say('那我不做了。你自己去');
         if (h.burn > 80 && h.trust < 35) { h.goneDays = ri(2, 5); setAct('gone'); h.alpha = 0; repAdd(-6, '勇者受不了而出走'); ev('bad', '出走', `${h.name}受不了被一直壓榨，離開了村子`); } }
       else { it.agreed = 1; remember('used', { n:it.n }); pushMark(h, `不想做「${it.n}」，還是被你要求去`);   /* 硬撐 3 */ say(pickS(['……知道了', '你眼裡只有事務所吧'])); keep('nego', 0); } }
     else adj('mood', -3); },
@@ -1198,23 +1198,41 @@ function startTask(it){
   if (it.ag === 'spy') adj('stress', hx(h, 'H') * 20);
   if (it.kind === 'ag') h.st.forced += it.days; else h.st.self += it.days;
 }
+// ---------- v22.35 排程順序：他自己挑，你可以插隊（開發者 12/16「不一定要照接案的先後順序去做任務」→ 卡片選「他挑，你可以插隊」） ----------
+// 順序：①你按「排到最前面」的（最後按的最先）②他累了，排的休息先休 ③期限剩 3 個月內的，越快到期越先 ④其他照接案先後 ⑤不累時，排的休息放最後
+// 第一件做不了（過期、在等你點頭、今天時間趕不上）就先做下一件；沒照接案順序時他說一句為什麼
+const Q_URG = 3;
+const qTired = h => h.sta < 45 || (h.burn || 0) > 60 || (h.bedDays || 0) > 0;
+const qRank = (h, it) => it.pin ? [0, -it.pin] : it.kind === 'rest' && it.after ? ((t => t && t !== it ? qRank(h, t) : [1, 0])(S.queue.find(x => x.id === it.after))) /* 談好「做完放三週假」的，緊接在那件後面 */ : it.kind === 'rest' ? [qTired(h) ? 1 : 4, 0] : it.until && it.until - S.day <= Q_URG ? [2, it.until] : [3, 0];
+function qSort(){ if (!S.queue || !S.queue.length) return; const h = H(); S.queue.forEach(it => { if (it.qs == null) it.qs = S.qSeq = (S.qSeq || 0) + 1; });   // qs＝接案先後
+  if (!h || S.queue.length < 2) return; S.queue.sort((a, b) => { const A = qRank(h, a), B = qRank(h, b); return A[0] - B[0] || A[1] - B[1] || a.qs - b.qs; }); }
+const qCan = (it, hr) => !(it.until && S.day > it.until) && !(it.by === 'hero' && !it.agreed && S.q && S.q.key === 'selfTask' && S.q.data.id === it.id) && (hr == null || qFits(it, hr));
+const qShort = n => String(n || '').replace(/^[^：]*：/, '');
+function qWhy(h, it){ const sk = it.qSkip; delete it.qSkip; if (offline || it.pin || it.kind === 'rest' || H() !== h) return;
+  const older = S.queue.filter(x => x.kind !== 'rest' && !x.pin && x.qs < it.qs).sort((a, b) => a.qs - b.qs)[0]; if (!older) return;
+  const a = qShort(it.n), b = qShort(older.n);
+  say(sk === older.n ? pickS([`「${b}」現在還去不了，我先做「${a}」`, `「${b}」今天趕不上，先去「${a}」`]) : it.until && it.until - S.day <= Q_URG ? pickS([`「${a}」比較快到期，我先做這件，「${b}」晚點再去`, `先把快到期的「${a}」做掉，「${b}」不會跑掉`]) : `我先做「${a}」，「${b}」晚點再去`);
+  ev('', '排程', `${h.name}沒照接案的順序，先去做「${it.n}」`); }
+// 你按「排到最前面」：那件他就先做；再按一次「不用先做」就交回給他挑
+function qPin(i, on){ const it = S.queue[i]; if (!it) return; if (on) it.pin = S.qPin = (S.qPin || 0) + 1; else delete it.pin; qSort();
+  if (!offline && on && H().act !== 'dead') say(pickS([`好，「${qShort(it.n)}」先做`, `知道了，「${qShort(it.n)}」排第一個`, '那件先，了解'])); }
 // v21.32（清單 119）：離線時排程上要打的委託先跳過（留在排程裡等你回來），往下做下一件；都沒有就照平常去打怪
-function runQueue(){ if (!offline || !S.queue.some(isFight)) return runQueue0();
+function runQueue(hr){ if (!offline || !S.queue.some(isFight)) return runQueue0(hr);
   const orig = S.queue.slice(), held = orig.filter(isFight); S.queue = orig.filter(x => !isFight(x)); let r = false;
-  try { r = S.queue.length ? runQueue0() : false; } finally { const left = S.queue; S.queue = orig.filter(x => held.includes(x) || left.includes(x)).concat(left.filter(x => !orig.includes(x))); }
+  try { r = S.queue.length ? runQueue0(hr) : false; } finally { const left = S.queue; S.queue = orig.filter(x => held.includes(x) || left.includes(x)).concat(left.filter(x => !orig.includes(x))); }
   return r; }
-function runQueue0(){
-  const h = H();
+function runQueue0(hr){
+  const h = H(); qSort();
   while (S.queue.length) {
+    const k = S.queue.findIndex(x => qCan(x, hr)); if (k < 0) return false;   // v22.35：第一件做不了（過期、在等你點頭、今天趕不上）就看下一件，不再整排卡住
+    if (k > 0) { const sk = S.queue[0]; S.queue.unshift(S.queue.splice(k, 1)[0]); S.queue[0].qSkip = sk.n; }
     const it = S.queue[0];
     if (it.kind === 'rest') { S.queue.shift(); setAct('rest'); h.st.self++; if (!offline && chance(.3)) say(L('restDay')); return true; }
-    if (it.until && S.day > it.until) return false;
-    if (it.by === 'hero' && !it.agreed && S.q && S.q.key === 'selfTask' && S.q.data.id === it.id) return false;   // 還在等你回覆
     if (!offline && qInVil(it) && !inVil(h)) { goHome(); h.qGo = dk(); return true; }   // v21.92：村子裡的工作，人還在外面就先走回去，到了才開始（main.js qGoTick）
     const r = it.agreed ? 'go' : reactTo(it);
     if (r === 'go' && S.tour && S.tour.y === curY() && S.day % 12 <= 9 && it.days > 9 - S.day % 12) { setAct('rest'); if (!offline && chance(.5)) say(pickS(['武鬥大會快到了，我先不出遠門', '大會前我想留在村裡調整狀態'])); return true; }
     if (r === 'go' && offline && isFight(it)) { setAct('rest'); return true; }   // v19.0：離線不打架，要打的等你回來
-    if (r === 'go') { S.queue.shift(); startTask(it); return true; }
+    if (r === 'go') { S.queue.shift(); startTask(it); qWhy(h, it); return true; }
     if (r === 'skip') { setAct('rest'); ev('warn', '放鴿子', `${h.name}睡過頭，沒去「${it.n}」`); return true; }
     if (r === 'nego' && offline) {   // v18.46：離線沒人跟他談：今天先休息，明天再想；連 3 天不想做就退掉
       setAct('rest'); it.offNego = (it.offNego || 0) + 1;
@@ -1223,7 +1241,7 @@ function runQueue0(){
     }
     if (r === 'nego') {
       setAct('rest');
-      ask('nego', `「${it.n}」……${h.sta < 25 || h.bedDays > 0 ? pickS(['我現在真的沒力氣', '我站著都快睡著了', '身體還沒恢復']) : (h.staLow ?? 100) < 25 || h.burn > 60 ? pickS(['我最近體力一直很低', '我這陣子都沒有好好休息', '再這樣下去我會爆掉']) : pickS(['這個我不太想做', '這個我有點抗拒', '說真的，我不喜歡這種工作', '我可以不要嗎'])}，${pickS(['能不能談一下？', '有沒有商量的餘地？', '條件能不能好一點？'])}`, ['多分你一點（三成）', '做完放你三週假', '照排，沒得商量'], {}, 2);
+      ask('nego', `「${it.n}」……${h.sta < 25 || h.bedDays > 0 ? pickS(['我現在真的沒力氣', '我站著都快睡著了', '身體還沒恢復']) : (h.staLow ?? 100) < 25 || h.burn > 60 ? pickS(['我最近體力一直很低', '我這陣子都沒有好好休息', '再這樣下去我會爆掉']) : pickS(['這個我不太想做', '這個我有點抗拒', '說真的，我不喜歡這種工作', '我可以不要嗎'])}，${pickS(['能不能談一下？', '有沒有商量的餘地？', '條件能不能好一點？'])}`, ['多分你一點（三成）', '做完放你三週假', '照排，沒得商量'], { id:it.id }, 2);   /* v22.35：記住問的是哪件（排程會換順序） */
       return true;
     }
     // 拒絕

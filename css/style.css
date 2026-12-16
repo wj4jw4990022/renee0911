@@ -2479,6 +2479,8 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sch2 .scl2 { position:relative; height:74px; padding:9px 4px 0; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:4px; overflow:hidden; }
 #app .sch2 .scl2 small { font-size:14px; font-weight:700; line-height:1; } #app .sch2 .scl2 .ic { flex:none; }
 #app .sch2 .scl2.now { background:#fbe7a1; outline:3px solid #e0a030; } #app .sch2 .scl2.w { background:#dce9fb; } #app .sch2 .scl2.g { background:#dcf1d6; } #app .sch2 .scl2.p { background:#ecdcf7; }
+#app .sch2 .scp2 { position:absolute; top:3px; left:4px; font-style:normal; font-weight:700; font-size:14px; color:#fff; background:#c0392b; border-radius:2px; padding:0 4px; }   /* v22.35：你排到最前面的 */
+#app .sch2 .scpg { grid-column:1 / -1; margin:0; }
 #app .sch2 .scw2 { position:absolute; top:3px; right:4px; font-style:normal; font-weight:700; font-size:14px; color:#fff; background:#e0703a; border-radius:2px; padding:0 4px; }
 #app .sch2 .prow { display:flex; align-items:flex-start; gap:6px; margin-top:6px; } #app .sch2 .prow > b { flex:none; width:72px; font-size:14px; line-height:40px; }
 #app .sch2 .pbs { flex:1; min-width:0; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; }
