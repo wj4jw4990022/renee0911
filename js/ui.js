@@ -110,7 +110,7 @@ function renderAlerts(){
   if (due) a.push(['r', `${due} 個任務快到期`, 'quest', 'due']);
   if (h.offMis) a.push(['', `「${h.offMis.o.n}」先放著，${pron(h)}好了就接著做`, 'quest', 'queue']);   // v21.92
   if (!S.queue.length && !['dead', 'retired', 'left'].includes(h.act)) a.push(['', h.act === 'mission' && h.mission ? '這件做完之後還沒排' : '排程是空的', 'quest', 'queue']);   // v21.46（錯 AI）：剛排的那件正在做，不寫「空的」
-  else if (S.queue.length) a.push(['g', `排程 ${S.queue.length}/${Q_MAX}：下一個「${S.queue[0].n}」`, 'quest', 'queue']);
+  else if (S.queue.length) a.push(['g', `排了 ${S.queue.length} 件（最多 ${Q_MAX} 件）：下一個「${S.queue[0].n}」`, 'quest', 'queue']);
   if (false && 11 - S.day % 12 + 1 <= 3) a.push(['r', `年度配額 ${yr().mis}/${quotaNeed()}，剩 ${11 - S.day % 12 + 1} 個月`, 'quest', 'queue']);
   if (S.contract && S.contract.done < S.contract.need && S.contract.until - S.day <= 3) a.push(['r', `代言合約 ${S.contract.done}/${S.contract.need}，剩 ${S.contract.until - S.day} 個月`, 'quest', 'queue']);
   if (S.agTasks.some(t => t.exam)) a.push(['', '升格考核可以接了', 'quest', 'ag']);
@@ -133,10 +133,11 @@ function renderAlerts(){
   // v19.30（定案草圖 07-02 待辦）：鈴鐺下面掉下一張清單，分三段（要你決定粉紅、快到期黃、好消息綠），每條小圖示＋右邊剩幾天小牌
   const sec = x => x[5] ? x[5] : /跑業務帶回|應徵|考核|雲端|赤字|排程是空|新的事務所任務/.test(x[1]) ? 'd' : /快到期|剩 \d+ ?(個月|天)|心願|代言/.test(x[1]) ? 'w' : x[0] === 'g' || /精英怪|商隊/.test(x[1]) ? 'g' : 'd';
   const SEC = [['d', '要你決定', '驚嘆'], ['w', '快到期', '時間'], ['e', '接下來的行程', '時間'], ['g', '好消息', '打勾']];
-  $('alerts').innerHTML = `<div class="alh"><b>待辦（${a.length} 件）</b><small>點一條直接去那裡</small></div>` + (a.length ? '' : '<div class="f14 mu" style="padding:6px 10px">現在沒有要你處理的事</div>') + SEC.map(([k, n, ic]) => { const L = a.map((x, i) => [x, i]).filter(([x]) => sec(x) === k); if (!L.length) return '';
+  const nTodo = a.filter(x => ['d', 'w'].includes(sec(x))).length;   // v22.23（新手試玩 12/16「全修」⑦）：鈴鐺的數字只算要你決定、快到期的；好消息、接下來的行程不算（原本開場就一直掛著 1）
+  $('alerts').innerHTML = `<div class="alh"><b>待辦（${nTodo} 件）</b><small>點一條直接去那裡</small></div>` + (nTodo ? '' : '<div class="f14 mu" style="padding:6px 10px">現在沒有要你處理的事</div>') + SEC.map(([k, n, ic]) => { const L = a.map((x, i) => [x, i]).filter(([x]) => sec(x) === k); if (!L.length) return '';
     return `<div class="als">${n}</div>` + L.map(([x, i]) => { const m = x[1].match(/[（(]?剩 ?(\d+) ?(個月|天)[^）)]*[）)]?/), t = m ? x[1].replace(m[0], '').trim() : x[1];
       return `<button class="al al${k}" data-al="${i}"><span class="ali">${IC(x[4] || ic, 2)}</span><span class="alt">${esc(t)}</span>${m ? `<span class="alb">剩 ${m[1]} ${m[2]}</span>` : ''}</button>`; }).join(''); }).join('') + `<div class="als">村子近況</div><button class="al alg" data-news="1"><span class="ali">${IC('近況', 2)}</span><span class="alt">${esc(((S.news || []).slice(-1)[0] || { t:'最近很平靜' }).t)}</span><span class="alb">看全部 ›</span></button>`;   // v21.09：選單「事務所 › 動態」搬來這裡
-  const bn = $('bellN'), urg = a.some(x => x[0] === 'r'); bn.textContent = a.length; bn.className = a.length ? 'on' + (urg ? ' r' : '') : '';
+  const bn = $('bellN'), urg = a.some(x => x[0] === 'r'); bn.textContent = nTodo; bn.className = nTodo ? 'on' + (urg ? ' r' : '') : '';
   { const nb = $('alerts').querySelector('[data-news]'); if (nb) nb.onclick = () => { $('alerts').classList.remove('open'); $('bell').classList.remove('open'); newsPop(); }; }
   $('alerts').querySelectorAll('[data-al]').forEach(b => b.onclick = () => { const x = a[+b.dataset.al]; $('alerts').classList.remove('open'); $('bell').classList.remove('open'); if (x[2] === 'caravan') openCaravan(); else if (x[2] === 'gate') gatePop(x[3]); else if (x[2] === 'map') { if (typeof gateOn === 'function' && gateOn(x[3])) gatePop(x[3]); else if (typeof elitePop === 'function') elitePop(x[3]); } else openSheet(x[2], x[3]); });
 }
@@ -880,7 +881,8 @@ function menuView(){ const grp = gi => `<span class="mng">${MB_G[gi]}</span><div
 // v20.45（開發者 12/7「像開羅遊戲一樣一個一個慢慢打開」，K0 依推薦）：事務所升級或玩到第幾個月，先到先開；開的時候跳「新功能」卡片。
 // 舊存檔（沒有 S.featNew）全部直接開。商隊、地下門路照舊碰到才開；歷代第一次換代才開。
 const FEAT = [
-  { r:1, m:2,  k:['ware', 'fin', 'fame'],   t:'倉庫・錢・名聲', d:'勇者撿回來的素材、寶箱、藥水放在「裝備 › 倉庫」；「事務所 › 錢」看每個月賺多少、花多少；「事務所 › 名聲」看名聲和別家事務所排第幾。' },
+  // v22.23（新手試玩 12/16「全修」④）：倉庫也改「碰到才開」：他第一次把素材或寶箱放進倉庫就開（原本第 3 個月，前兩個月一直說「放進倉庫」卻找不到），第 3 個月照舊當保底
+  { r:1, m:2,  c:() => (S.ware || []).length > 0 || Object.values(S.mat || {}).some(v => v > 0), k:['ware', 'fin', 'fame'],   t:'倉庫・錢・名聲', d:'勇者撿回來的素材、寶箱、藥水放在「裝備 › 倉庫」；「事務所 › 錢」看每個月賺多少、花多少；「事務所 › 名聲」看名聲和別家事務所排第幾。' },
   // v22.22（開發者 12/16 選甲「碰到才開＋保底」）：打造＝倉庫的素材夠做一件就開（鐵匠鋪買得到的鐵錠皮革不算），最晚第 2 個月；事務所＝錢夠蓋第一個設施就開，最晚第 4 個月（原本第 4、8 個月，是一天＝一個月時訂的）
   { r:2, m:2,  k:['craft'], c:() => typeof smLack === 'function' && !!H() && CRAFT_SLOTS.some(sl => (sl !== 'sub' || subOf(H())) && smLack(sl, 0) === 0), t:'打造', d:'倉庫裡的素材可以拿去「裝備 › 打造」請鐵匠做裝備。' },
   // v21.67（開發者 12/13 選甲「布告欄的案子第一次接完就開」）：交際從第 3 樣拆出來；升級（rk）、第 6 個月照舊當保底
@@ -935,11 +937,13 @@ function openSheet(t, sb){ sb = sheetFix(t, sb); { const mk = sb && mbFind(t, sb
 const sheetFloor = () => { const A = $('app').getBoundingClientRect(), c = document.querySelector('#app .chat'), r = c && c.getBoundingClientRect(); return r && r.height && r.top > A.top + 200 ? r.top - 6 : A.bottom; };
 function sheetDock(){ try { const sh = $('sheet'), n = $('nav').getBoundingClientRect(); if (!n.height) return; sh.style.bottom = '0px'; const b0 = sh.getBoundingClientRect().bottom; sh.style.bottom = '100px'; const k = (b0 - sh.getBoundingClientRect().bottom) / 100 || 1; let ty = 0; try { ty = new DOMMatrix(getComputedStyle(sh).transform).m42 || 0; } catch (e) {} sh.style.bottom = Math.max(0, (b0 - ty * k - sheetFloor()) / k) + 'px'; return k; } catch (e) { console.error(e); } return 0; }   // v21.00：原本的算法用到沒定義的 A，每次都出錯、面板底部一直停在 100；改成量兩次直接算：bottom 0 時的底 b0、每 1px 實際移動 k，扣掉還在滑的那段 ty   // v19.90：量的時候面板可能還在往上滑（transform 往下推），要把那段扣掉，不然滑完會被推出畫面上方
 // v17.65：面板高度看內容，最高長到勇者卡下面（勇者卡一直看得到）
-function sheetMax(){ const k = sheetDock() || UIZ; try { if (typeof actPlace === 'function') actPlace(); const c = $('actRow').getBoundingClientRect(), n = $('nav').getBoundingClientRect(); if (c.height && n.height) $('sheet').style.maxHeight = Math.max(160, (sheetFloor() - c.bottom - 8) / k) + 'px'; } catch (e) {}  fixH(); }   // v19.92（開發者 12/6「頁面打開不要遮擋到目前的進程，最高就到這個的下方」）：原本 ÷ UIZ，電腦視窗放大時算錯、面板長太高蓋到「勇者在做什麼」那條 → 改用 sheetDock 量出來的實際倍數；最低 160
+function sheetMax(){ const k = sheetDock() || UIZ; try { if (typeof actPlace === 'function') actPlace(); const c = $('actRow').getBoundingClientRect(), n = $('nav').getBoundingClientRect(), qb = $('qbox'), qr = qb && !qb.hidden && $('app').classList.contains('asking') ? qb.getBoundingClientRect() : null, top = Math.max(c.bottom, qr && qr.height ? qr.bottom : 0); if (c.height && n.height) $('sheet').style.maxHeight = Math.max(160, (sheetFloor() - top - 8) / k) + 'px'; }   /* v22.23（新手試玩 12/16「全修」①）：他在問你話時，面板矮到問題框下面，不把問題框蓋住 */ catch (e) {}  fixH(); }   // v19.92（開發者 12/6「頁面打開不要遮擋到目前的進程，最高就到這個的下方」）：原本 ÷ UIZ，電腦視窗放大時算錯、面板長太高蓋到「勇者在做什麼」那條 → 改用 sheetDock 量出來的實際倍數；最低 160
 // v17.73 有分頁的面板（人際、花錢、事務所）：換分頁時高度不變，固定撐到最高（勇者卡下面）
 // v21.00（12/8 試跑：委託頁捲到底時，下面訊息列的字透到面板底部）：面板打開後，訊息列多了幾句、或冒出回答按鈕而長高，
 // 面板底部還停在原本的位置，訊息列的舊句子就疊進面板底部 → 訊息列高度一變，面板底部跟著重新貼到訊息列上面
 try { if (typeof ResizeObserver !== 'undefined') { let rzT = 0; new ResizeObserver(() => { if (!sheetT || !$('sheet').classList.contains('on')) return; cancelAnimationFrame(rzT); rzT = requestAnimationFrame(() => { if (sheetT) sheetMax(); }); }).observe(document.querySelector('#app .chat')); } } catch (e) {}
+// v22.23（新手試玩 12/16「全修」①）：問題框冒出來、收起來時，面板頂端也跟著讓開／回來（問題框的位置是畫完才排好，所以晚一點再對一次）
+try { if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { if (!sheetT || !$('sheet').classList.contains('on')) return; requestAnimationFrame(() => { if (sheetT) sheetMax(); }); setTimeout(() => { try { if (sheetT) sheetMax(); } catch (e) {} }, 150); }).observe($('qbox')); } catch (e) {}
 function fixH(){ const sh = $('sheet'), on = ['hero', 'gear', 'office'].includes(sheetT); sh.style.height = on && sh.style.maxHeight ? sh.style.maxHeight : ''; if (on) sh.style.minHeight = ''; }
 let archArm = false;
 function closeSheet(){ mbK = null; NAVB = []; NAVK = 0; if (typeof hfIn !== 'undefined') hfIn = null; if (typeof mIn !== 'undefined') mIn = null; if ($('bMenuT')) $('bMenuT').textContent = '選單'; qSel = null; $('sheet')._t = null; resetArm = false; archArm = false; sheetT = null; $('sheet').classList.remove('on'); $('app').classList.remove('shOn'); document.querySelectorAll('nav button').forEach(b => b.classList.remove('on')); }

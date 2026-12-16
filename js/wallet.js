@@ -143,7 +143,7 @@ function heroGear(h, spare){ if (h.gw && h.gw > S.day) return;   // 問過了，
   if (offline) { if (spare() >= w.p * m) gearDo(h, w, w.p, 0); return; }   // 你不在：照舊自己全出
   if (spare() >= his * m) { h.gw = S.day + 2; ask('gearw', `老闆，我想${w.n}，要 ${fmt(w.p)} 金。我出七成，剩下 ${fmt(you)} 事務所可以幫忙嗎？`, ['好，三成事務所出', '你自己全出', '先不要換'], { w, his, you }); }
   else if ((h.wallet || 0) >= w.p * .2 && chance(.15)) { h.gw = S.day + 2;   // 12/15 開發者選「改說實話」：錢包付得起他那七成就不說錢不夠
-    const tg = saveTarget(h), has = (h.wallet || 0) >= his, why = !has ? '……可是我的錢不夠' : tg ? `。錢是有，可是我在存${/金$/.test(tg.n) ? tg.n : tg.n + '的錢'}，不太想動……` : '。錢是有，可是付了就沒剩多少了……';
+    const tg = saveTarget(h), has = (h.wallet || 0) >= his, why = !has ? `……可是我自己錢包裡只有 ${fmt(Math.round(h.wallet || 0))} 金，不夠` : tg ? `。錢是有，可是我在存${/金$/.test(tg.n) ? tg.n : tg.n + '的錢'}，不太想動……` : '。錢是有，可是付了就沒剩多少了……';
     ask('gearw2', `我想${w.n}，要 ${fmt(w.p)} 金${why}`, [`事務所幫你出（${fmt(w.p)} 金）`, '先借你，之後從報酬扣', '再存一陣子'], { w }); }
 }
 QH.gearw = function(i, d){ const h = H(); h.gw = 0;

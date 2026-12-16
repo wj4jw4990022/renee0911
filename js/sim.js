@@ -213,6 +213,7 @@ function answer(i, silent){
   else if (silent) addMsg('me', '（不說話）');   // v19.39：選了（不說話），跟時間到一樣由他自己決定
   else if (q.data && q.data.me) sysSee('（你趕著走，沒停下來）');   // v22.01：問你本人的題（跑業務路上），沒回不是他自己決定
   else sysSee(`（來不及回，${H().name}自己決定了）`);
+  if (i < 0 && !silent && !(q.data && q.data.me) && !offline && S.tut && !S.qtoTip) { S.qtoTip = 1; setTimeout(() => { try { if (!H()) return; TALKN++; try { say('剛剛問你的，你沒回，我就照我的意思決定了。……問題框底下那條細線是倒數，跑完我就自己來。想管的話，記得點黃色按鈕。'); } finally { TALKN--; } renderAll(); } catch (e) {} }, 1800); }   // v22.23（新手試玩 12/16「全修」②）：第一次沒回到，他講一次是怎麼回事
   const h0 = H(), b0 = h0 ? { mood:h0.mood, trust:h0.trust, stress:h0.stress } : null;
   TALKN++; try { (QH[q.key] || (() => {}))(i, q.data); } catch (e) { console.error(e); } finally { TALKN--; }
   if (b0 && H() === h0 && !offline) { const it = [], dt = Math.round(h0.trust - b0.trust), dm = Math.round(h0.mood - b0.mood), ds = Math.round(h0.stress - b0.stress);   // v21.07（評語 7）：回答完跳出結果（跟聊天一樣的飄字），設定裡「飄字」可以關
@@ -793,7 +794,7 @@ const QH = {
     adj('trust', -20); adj('mood', -20); h.st.forced += 15; remember('familyNo');
     if (chance(.5)) { ev('bad', '遺憾', `${h.name}的家人過世了，${pron(h)}沒能回去`); logLife('家人過世時，被經紀人留下來工作'); say('……我永遠不會原諒你'); adj('trust', -15); } else say('……好。我留下來'); },   // v20.99（12/8 試跑）：原本「……知道了」被換成被罵時的話
   selfTask(i, d){ const h = H(), it = S.queue.find(x => x.id === d.id); if (!it) return;
-    if (i !== 1) { it.agreed = 1; h.st.self += 2; if (i >= 0) adj('trust', i === 2 ? 3 : 2); if (i >= 0) say(i === 2 ? L('trusted') : L('thanks')); if (i === 2) keep('self', 1); return; }
+    if (i !== 1) { it.agreed = 1; h.st.self += 2; if (i >= 0) adj('trust', i === 2 ? 3 : 2); if (i >= 0) say(i === 2 ? L('trusted') : L('thanks')); else say(`你沒回，我就先接了「${it.n}」。……我自己接的案子，你分得比你排的少一點喔。`); if (i === 2) keep('self', 1); return; }   // v22.23（新手試玩「全修」②⑤）：沒回到也講清楚他接了什麼、分成會少
     const insist = !heeds() || (dw(h, 'independence') > .6 && chance(.5));
     if (insist) { it.agreed = 1; h.st.self += 3; adj('trust', -6); say('對不起，這次我想自己決定'); return; }
     S.queue = S.queue.filter(x => x !== it); if (it.kind === 'ag' && S.day < it.until) S.agTasks.push(it); else if (it.kind === 'offer') S.offers.push(it);
@@ -1089,7 +1090,7 @@ function openMission(o, keep){
     <div class="pb ns mq4${o.ag ? ' ag' : ''}${o.boss || o.boss2 ? ' boss' : ''}">
       <div class="q4h"><span class="qsi"${TIPA(o.ag ? '事務所' : '任務', mSrc, typeTag(o) + mLoc)}>${typeof qIcon === 'function' ? qIcon(o, !!o.ag) : IC('任務', 2)}</span><div><b>${esc((o.n || '').replace(/^[^：]*：/, ''))}</b></div><b class="mq4d ${di < 0 ? 'q4n' : ['cg', '', 'cr'][di]}">${di < 0 ? '不用打' : ['簡單', '普通', '困難'][di]}</b><span class="mq4g">${gIC(fmt(o.ag ? o.gold : o.reward))}</span></div>
       <div class="mq4t"><span>${IC('時間', 1)}<b class="${tk === 'timed' || wp ? 'cr' : ''}">${tt}</b></span><span>${esc(mLoc)}</span>${left != null ? `<span class="${left <= 1 ? 'cr' : ''}">剩 ${Math.max(0, left)} 月接</span>` : ''}${mIn ? `<button class="pb ns mback2" id="mNo">‹ 回列表</button>` : ''}</div>
-      <div class="mq4x">${o.D ? `<span${TIPA('戰力', '建議戰力', '這件任務建議的戰力；勇者現在 ' + Math.round(power(h)) + '。任務會當場真的打，成敗看打的結果')}>${IC('戰力', 1)}建議戰力 <b class="${d.i === 0 ? 'cg' : d.i === 1 ? 'co' : 'cr'}">${fmt(Math.round(o.D))}</b>${cn ? `<small>（加上${esc(cn.name)}）</small>` : ''}</span>` : `<span>${IC('心情', 1)}不用打</span>`}<span class="rsp"></span>${o.ag ? `<span${TIPA('名聲')}>${IC('名聲', 1)}+${o.fame}</span>` : ''}<span${TIPA('事務所', o.ag ? pron(h) + '拿多少' : '事務所拿多少', o.ag ? `${pron(h)}只拿 ${pct}%，其他歸事務所` : `這件事務所拿 ${pct}%，剩下是${pron(h)}的`)}>${IC('事務所', 1)}${o.ag ? `${pron(h)}拿 ${pct}%` : `事務所拿 ${fmt(Math.round((o.reward || 0) * pct / 100))}`}</span></div>
+      <div class="mq4x">${o.D ? `<span${TIPA('戰力', '建議戰力', '這件任務建議的戰力；勇者現在 ' + Math.round(power(h)) + '。任務會當場真的打，成敗看打的結果')}>${IC('戰力', 1)}建議戰力 <b class="${d.i === 0 ? 'cg' : d.i === 1 ? 'co' : 'cr'}">${fmt(Math.round(o.D))}</b>${cn ? `<small>（加上${esc(cn.name)}）</small>` : ''}</span>` : `<span>${IC('心情', 1)}不用打</span>`}<span class="rsp"></span>${o.ag ? `<span${TIPA('名聲')}>${IC('名聲', 1)}+${o.fame}</span>` : ''}<span${TIPA('事務所', o.ag ? pron(h) + '拿多少' : '事務所拿多少', o.ag ? `${pron(h)}只拿 ${pct}%，其他歸事務所` : `這件事務所拿 ${pct}%，剩下是${pron(h)}的`)}>${IC('事務所', 1)}${o.ag ? `${pron(h)}拿 ${pct}%` : `你分 ${fmt(Math.round((o.reward || 0) * pct / 100))}（其他歸${pron(h)}）`}</span></div>
     </div>
     ${o.until && dkMo(etaEnd) > o.until ? `<div class="mlate cr f14">${IC('時間', 2)}<b>大約 ${etaEnd - dk()} 週後才輪到，會趕不上期限</b></div>` : ''}
     <div class="pb ns ofc mteam">
@@ -1098,7 +1099,7 @@ function openMission(o, keep){
       <div class="pb mslot me">${who(h)}<div><div class="mnm"><b class="f22">${esc(h.name)}</b><span class="num"${TIPA('戰力')}>${IC('戰力', 2)}<b>${Math.round(power(h))}</b></span><div class="mbub2">${esc(fear)}</div></div><div class="mst">${st.map(([c, t]) => `<span class="pb ns mchip"${TIPA(stIc(t), stTx(t), '他現在的狀況')}>${IC(stIc(t), 2)}<b class="${c === 'r' ? 'cr' : c === 'o' ? 'co' : c === 'g' ? 'cg' : ''}">${esc(stTx(t))}</b></span>`).join('')}</div></div></div>
       ${!showComp ? `<div class="msolo f14 mu">這件一個人去</div>` : ''}
     </div>
-    ${showComp ? (comps.length || cools.length ? `<div class="msec2">帶誰一起去</div><div class="mcrow"><div class="mpicks">${comps.map(n => `<button class="pb mpick${mComp === n.id ? ' g' : ''}" data-cmp="${n.id}">${who(n, 's')}<span><b class="f16">${esc(n.name)}</b><b class="f16 cg">${cTag(n)}</b>${compCost(n) ? `<span class="num s">${IC('金幣', 1)}<b class="f14">${fmt(compCost(n))}</b></span>` : ''}</span></button>`).join('')}${cools.map(n => `<button class="pb mpick" disabled>${who(n, 's')}<span><b class="f16">${esc(n.name)}</b><b class="f14 mu">休息中，再 ${compCdLeft(n)} 月</b></span></button>`).join('')}<button class="pb mpick none${!mComp ? ' g' : ''}" data-cmp="">不帶</button></div></div>`
+    ${showComp ? (comps.length || cools.length ? `<div class="msec2">帶誰一起去</div><div class="mcrow"><div class="mpicks">${comps.map(n => `<button class="pb mpick${mComp === n.id ? ' g' : ''}" data-cmp="${n.id}">${who(n, 's')}<span><b class="f16">${esc(n.name)}</b><b class="f16 cg">${cTag(n)}</b>${compCost(n) ? `<span class="num s">${IC('金幣', 1)}<b class="f14">傭金 ${fmt(compCost(n))}</b></span>` : ''}</span></button>`).join('')}${cools.map(n => `<button class="pb mpick" disabled>${who(n, 's')}<span><b class="f16">${esc(n.name)}</b><b class="f14 mu">休息中，再 ${compCdLeft(n)} 月</b></span></button>`).join('')}<button class="pb mpick none${!mComp ? ' g' : ''}" data-cmp="">不帶</button></div></div>`
       : `<div class="f14 mu">交情到「朋友」以上的人，才願意陪著出任務</div>`) : ''}</div>
     <button class="pb au mgo" id="mGo" ${S.queue.length >= Q_MAX ? 'disabled' : ''}>${IC('排程', 2)}<b>${S.queue.length >= Q_MAX ? '排程滿了' : '排進排程'}</b></button>
     </div>`;
@@ -1450,7 +1451,7 @@ function resolveMission0(){
     else if (o.rv) { h.bossKill++; const n = S.rv ? S.rv.n : (S.rvN || 0) + 1; S.rv = null; S.rvEnd = S.day;   /* v22.01：魔王的事結束 6 個月內不出半夜闖村 */ S.rvN = n; S.rvNext = S.day + ri(96, 120); addFame(100 + n * 30); findTreasure(Math.min(6, 2 + n)); remember('boss');
       ev('good', '魔王再臨', `${h.name}打倒了第 ${n} 次復活的${BOSS.n}！村子又平安了`); logLife(`打倒第 ${n} 次復活的${BOSS.n}`); say('牠還會再回來吧……下次我也會在這裡等牠'); }
     else if (o.boss) { setTimeout(keepBig, 12000); if (!S.big6b && typeof bigQueue === 'function') { S.big6b = 1; bigQueue(6, { force:1, flags:['魔王'] }); } h.bossKill++; if (!S.bossDone) { S.bossDone = 1; ev('good', '里程碑', '你的事務所培養出了屠王勇者！可以挑戰「王都經紀公司」了'); } remember('boss'); findTreasure(9); ev('good', '傳說', `${h.name}打倒了${BOSS.n}！整個村子都在歡呼`); logLife(`打倒${BOSS.n}`); say('老闆！！我做到了！！'); if (h.wish && h.wish.k === 'boss') h.wish.p = 1; }
-    else { ev('good', '委託完成', `「${o.n}」完成，報酬 ${fmt(o.reward)} 金，你分到 ${fmt(mine)} 金`); say(d.i === 2 ? L('agWinHard') : L('missionWin')); }
+    else { ev('good', '委託完成', `「${o.n}」完成，報酬 ${fmt(o.reward)} 金，你分到 ${fmt(mine)} 金${o.reward && mine > 0 ? `（${o.by === 'hero' ? `${h.name}自己接的` : '你排的'}，你分 ${cutOf(srcOf(o))}%）` : ''}`);   /* v22.23（新手試玩「全修」⑤）：寫出這件是誰接的、分幾成 */ say(d.i === 2 ? L('agWinHard') : L('missionWin')); }
     if (d.i === 2 && !o.boss) logLife(`完成九死一生的委託「${o.n}」`);
     setAct(restAfter(h) ? 'rest' : 'idle');   // v17.20
   } else {

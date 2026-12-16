@@ -23,7 +23,7 @@ const TUT = [
   { n:3, when:() => (tutHas('d', 2) || tutHas('k', 2)) && !S.q && S.offers.some(o => !o.post) && !S.queue.some(it => it.kind !== 'rest' && it.by !== 'hero') && H().act !== 'mission',
     at:() => {
       if (sheetT === 'quest' && SS('q')) {
-        if (typeof mIn !== 'undefined' && mIn && $('mGo')) return [$('mGo'), !S.queue.length && goNow() ? '排進排程，我就出發。……要反悔趁現在。' : '排進排程，下一輪一早我就出發。……要反悔趁現在。'];
+        if (typeof mIn !== 'undefined' && mIn && $('mGo')) return [$('mGo'), !S.queue.length && goNow() ? '排進排程，我就出發。……要反悔趁現在。' : '排進排程，下一週一早我就出發。……要反悔趁現在。'];
         return [document.querySelector('#shB .qk[data-o]'), '挑一件。……挑我打得贏的，拜託。'];
       }
       if (sheetT === 'menu') return [document.querySelector('[data-mb="q"]'), '按這個。……危險的部分我來，簽名的部分你來。'];
@@ -62,20 +62,27 @@ function tutMig(){ const T = S && S.tut; if (!T || T.v === 2) return; const d = 
 // 前幾週他一路講現在是什麼狀況、怎樣能幫他；新功能（約出去、心裡話、離線種田…）第一次碰到才冒一句。每句一輩子只說一次，兩句之間隔一小段。
 const tutSaid = k => !!(S.tut && (S.tut.s || []).includes(k));
 const TUT_SAY = [
+  { k:'voice', c:() => tutHas('d', 1), t:'對了，老闆你按的按鈕是意思，說出口的那句會照你的說話風格，所以跟按鈕上寫的不太一樣。……想換口氣，到選單的「經紀人」改。' },   // v22.23（新手試玩「全修」⑧）：按了「當然，慢慢來」說出口卻不一樣，新手以為按錯
   { k:'out',   c:h => ['hunt', 'mission'].includes(h.act) && heroMap(h) !== 'vil', t:'我出門了。沒排案子的日子，我就自己去打怪——打怪會升級，撿到的錢照合約跟你分。' },
-  { k:'bar',   c:h => (h.kills || 0) >= 1 && h.act === 'hunt', t:'打倒一隻！……我腳下那兩條，綠的是血，藍的是體力。體力見底我會倒，記得讓我休息。' },
-  { k:'mat',   c:h => Object.values(h.mats || {}).some(v => v > 0) || Object.values(S.mat || {}).some(v => v > 0), t:'撿到素材了。我先收著，過一陣子選單會多一顆「倉庫」，到時候可以做藥水、打裝備。' },
+  { k:'bar',   c:h => (h.kills || 0) >= 1 && h.act === 'hunt', t:'打倒一隻！……我腳下那兩條，上面是血（少了會變黃、變紅），下面藍的是體力。體力見底我會倒，記得讓我休息。' },
+  { k:'mat',   c:h => Object.values(h.mats || {}).some(v => v > 0) || Object.values(S.mat || {}).some(v => v > 0), t:'撿到素材了。我先收著，晚上回家放進倉庫——選單會多一顆「倉庫」，到時候可以做藥水、打裝備。' },
   { k:'hi',    any:1, c:h => S.day < 3 && tutHas('d', 2) && !(S.tut.hiD === dk()) && ['idle', 'home'].includes(h.act) && heroMap(h) === 'vil' && hourOf() >= 17.5 && hourOf() < 21.5 && !$('tmenu') && !$('hmenu') && !sheetT, ask:1 },   // 他自己開口的示範：照個性問你一句
   { k:'home',  c:h => (tutSaid('hi') || S.tut.hiN) && ['idle', 'home'].includes(h.act) && heroMap(h) === 'vil' && hourOf() >= 17.5 && hourOf() < 21, t:'收工。晚上我會自己找事做。……你傳訊息、約我吃飯，信任會慢慢變高。信任高了，我才敢跟你說真話。' },
   { k:'lv',    c:h => h.lv >= 2, t:'升級了！想讓我長快一點：接我打得贏的案子、別讓我太累、有錢幫我換裝備。' },
   { k:'tired', c:h => h.sta < 45 && !isAsleep(), t:'老闆……我有點累。點我可以叫我休息，排程裡也能排休假。' },
   { k:'hurt',  c:h => h.health < 70 && !isAsleep(), t:'受了點傷……傷重的話我得躺好幾週。危險的案子，接之前先看打不打得贏。' },
-  { k:'sch',   c:() => tutHas('d', 3), t:'排好了。選單的「排程」看得到我哪一週做什麼，沒案子的日子去哪也在那裡選。……布告欄的案子要好幾個月才換一批，接完了就要出門去談。' },
+  { k:'sch',   c:() => tutHas('d', 3), t:'排好了。選單的「排程」看得到我哪一週做什麼，沒案子的日子去哪也在那裡選。……布告欄的案子要好幾個月才換一批；全部接完，選單會開「業務」，你就能出門去談新案子。' },
   { k:'bell',  c:() => tutSaid('sch'), t:'還有，右上角的鈴鐺。有事要你決定的時候它會亮，點它就看得到。……基本的就這些，剩下的我邊做邊跟你說。' },
-  { k:'wk',    c:h => S.day === 0 && (dk() >= 1 ? hourOf() >= 7 && hourOf() < 12 : hourOf() >= 20 && hourOf() < 24 && heroMap(h) === 'vil'), t:() => dk() >= 1 ? '新的一週。……這裡一天一夜就是一週，四週一個月，月初結一次帳。' : '天黑了。……這裡一天一夜就是一週，四週一個月，月初結一次帳。' },
+  { k:'wk',    c:h => S.day === 0 && !isAsleep() && (dk() >= 1 ? hourOf() >= 7 && hourOf() < 12 : hourOf() >= 20 && hourOf() < 24 && heroMap(h) === 'vil'), t:() => dk() >= 1 ? '新的一週。……這裡一天一夜就是一週，四週一個月，月初結一次帳。' : '天黑了。……這裡一天一夜就是一週，四週一個月，月初結一次帳。' },
   { k:'month', c:() => S.day >= 1, t:'第一個月過了。每個月初會跳一張月結卡：我賺的、你抽的、事務所花的。……錢不夠的話，多接幾件案子。' },
   { k:'feat',  c:() => (S.featOpen || []).length > 0, t:'選單多了新東西，標「新」的就是。……事務所越做越大，東西會慢慢多起來。' },
+  // v22.23（新手試玩 12/16「全修」⑦）：新手看不懂的按鈕、數字，第一次碰到他講一句
+  { k:'cmds',  c:() => tutHas('d', 2) && tutSaid('bell'), t:'點我跳出來的其他按鈕：「休息」叫我回家睡、「回村」先收工、「今晚加班」晚上繼續打、「換地方」換打怪的地方、「方針」決定我能不能自己接案、「檔案」看我的狀態。' },
+  { k:'card',  c:() => tutSaid('cmds'), t:'左上角那張卡是你：金幣是事務所的錢，底下那行寫你現在在做什麼。……我自己另外有一個錢包。' },
   // 第一次碰到才說
+  { k:'paid',  any:1, c:() => typeof yr === 'function' && yr().mis >= 1, t:() => `報酬我們照合約分：你排給我的案子你拿 ${cutOf('board')}%，我自己接的你拿 ${cutOf('self')}%，打怪撿的錢你拿 ${cutOf('hunt')}%。……剩下的放我自己的錢包，買藥水、做裝備從那裡出。` },
+  { k:'pot',   any:1, c:h => (h.buys || []).some(b => b.k === '自己買藥'), t:'我去買了藥水。……狀態列紅框裡的數字，就是我身上還有幾瓶血量藥水，用我自己的錢買的。' },
+  { k:'last1', any:1, c:() => !featOn('biz') && !S.needPick && (S.offers || []).filter(o => !o.post).length === 1, t:'公會布告欄只剩一件了。……這件接完，選單會開「業務」，你就能自己出門談案子回來。' },
   { k:'bizout', any:1, c:() => !!S.agOut && S.agOut.k !== 'class' && !S.agOut.host, t:'你出門的這段時間，有事我會自己決定。……有話想跟我說，可以傳訊息給我。' },
   { k:'bizwait', any:1, c:() => !S.agOut && (S.bizBack || []).some(e => e.until - S.day > 0 && e.until - S.day <= 2), t:() => `老闆，那件談回來的案子還沒決定喔，剩 ${Math.max(1, Math.min(...S.bizBack.map(e => e.until - S.day).filter(n => n > 0)))} 個月。不接的話客戶會找別人。` },
   { k:'meet',  any:1, c:() => !!$('tmenu') && typeof talkPg !== 'undefined' && talkPg === 1, t:'約我出去的話，是當天晚上收工才去喔。去了才算錢。' },
@@ -131,7 +138,10 @@ function tutDraw(){
     else if (cy < innerHeight * .4) { d = 'u'; x = cx - 18; y = r.bottom + 8; }
     else if (cx < ap.left + ap.width / 2) { d = 'l'; x = r.right + 8; y = cy - 18; }
     else { d = 'r'; x = r.left - 48; y = cy - 18; }
-    A.className = 'tuta ' + d; Object.assign(A.style, { left:x + 'px', top:y + 'px' }); A.hidden = !!(el && el.classList && el.classList.contains('bzmo'));   // 一整排四顆（爭取項目）：光框就夠，箭頭會蓋住上面那行字
+    // v22.23（新手試玩 12/16「全修」⑧）：箭頭不蓋住旁邊的按鈕（原本蓋住「休息」「排程」的字）：照原本的方向先試，蓋到別的按鈕就換一邊；四邊都會蓋到就只留黃框
+    let hideA = false; if (el instanceof Element && !(d === 'r' && x > r.left)) { const C = { u:[cx - 18, r.bottom + 8], d:[cx - 18, r.top - 48], l:[r.right + 8, cy - 18], r:[r.left - 48, cy - 18] }, hit = (ax, ay) => ax < ap.left || ax + 36 > ap.right || ay < ap.top || ay + 36 > ap.bottom || [...document.querySelectorAll('button, [data-cmd], [data-mb], .mng')].some(b => { if (b === el || b.contains(el) || el.contains(b) || !b.offsetParent) return false; const q = b.getBoundingClientRect(); return q.width && ax < q.right && ax + 36 > q.left && ay < q.bottom && ay + 36 > q.top; });
+      const k = [d, ...['u', 'd', 'l', 'r'].filter(z => z !== d)].find(z => !hit(...C[z])); if (k) { d = k; [x, y] = C[k]; } else hideA = true; }
+    A.className = 'tuta ' + d; Object.assign(A.style, { left:x + 'px', top:y + 'px' }); A.hidden = hideA || !!(el && el.classList && el.classList.contains('bzmo'));   // 一整排四顆（爭取項目）：光框就夠，箭頭會蓋住上面那行字
   } else G.hidden = A.hidden = true;
   // 說話框：要按的在下半部就貼上面，不然貼下面（訊息列上面）
   const at0 = $('tcol') && tutVis($('tcol')), shS = sheetT && tutVis($('shS')), bh = B.offsetHeight || 100;
@@ -146,6 +156,7 @@ function tutDraw(){
   const safe = tutSafe(), roof = ap.top + (safe ? safe + 24 : 4);
   if (shR && shR.top - bh - 6 < roof && inPop && r) { B.style.top = ''; B.style.bottom = innerHeight - r.top + 12 + 'px'; }
   else if (shR && shR.top - bh - 8 > ap.top) { B.style.top = ''; B.style.bottom = innerHeight - shR.top + 6 + 'px'; }
+  else if ((() => { const sa = !shR && sheetT && el instanceof Element && el.closest('#sheet') ? tutVis($('sheet')) : null; const tc = $('tcard') && tutVis($('tcard')); if (!sa || sa.top - bh - 8 < (tc ? tc.bottom : roof) + 4) return false; B.style.top = ''; B.style.bottom = innerHeight - sa.top + 6 + 'px'; return true; })()) {}   // v22.23（新手試玩 12/16「全修」⑧）：要按的在選單頁裡，上面地圖放得下就放面板上面，不蓋選單下半、委託列表
   else if (top) { B.style.top = topY + 'px'; B.style.bottom = ''; }
   else { B.style.top = ''; B.style.bottom = innerHeight - (ft ? ft.top : innerHeight) + 8 + 'px'; }
   B.hidden = false;

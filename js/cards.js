@@ -49,7 +49,7 @@ const CKP = {
     const f = k => { const r = [...b.children].find(x => ckTx(x.firstElementChild) === k); return r ? ckTx(r).replace(k, '').trim() : ''; };
     return { keep:[ckCh(B, '.hf1'), ckCh(B, '.hf4')].filter(Boolean), cards:[
       { n:'身體和心情', ic:ckIc('心情'), s:ckTx(a).replace(/^體力健康/, '').replace(/最近/, '・'), nodes:[a] },
-      { n:`${esc(h.name)}心裡`, ic:ckIc('個性'), s:[f('心願') && `心願：${f('心願')}`, f('人生目標')].filter(Boolean).join('・') || f(`${h.name}怎麼看你`), nodes:[b] }] }; },
+      { n:`${esc(h.name)}心裡`, ic:ckIc('個性'), s:[f('心願') && `心願：${f('心願')}`, f('人生目標') && `人生目標：${f('人生目標').replace(/^.+?說：/, '')}`].filter(Boolean).join('・') || f(`${h.name}怎麼看你`), nodes:[b] }] }; },
   'hero/mind': B => { const K = ckKids(B); if (!K[0] || !K[0].matches('.hxw')) return; const hx = K[0], tal = K[1], cr = K[2];
     return { cards:[
       { n:'個性', ic:ckIc('個性'), s:ckTx(hx.querySelector('.hxi')), nodes:[hx] },

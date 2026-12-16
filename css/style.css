@@ -1549,7 +1549,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #alerts .ald { background:#f9c9c4; } #alerts .alw { background:#fbe8a8; } #alerts .alg { background:#cfe8b8; }
 #alerts .ali { flex:none; width:30px; height:30px; display:flex; align-items:center; justify-content:center; background:#fff; border:2px solid #3f2631; border-radius:4px; }
 #alerts .alt { flex:1; min-width:0; }
-#alerts .alb { flex:none; padding:0 6px; background:#3f2631; color:#fff; border-radius:4px; font-size:11px; }
+#alerts .alb { flex:none; padding:0 6px; background:#3f2631; color:#fff; border-radius:4px; font-size:11px; line-height:18px; white-space:nowrap; }   /* v22.23：「看全部 ›」字不超出底色 */
 /* v19.31 結束畫面（他的一生、接班）照定案草圖 08-07、08-08：疊在遊戲畫面上的一張米色卡、粗外框；標題變成左上小標籤 */
 #end.on { background:rgba(18,21,29,.55); padding:calc(92px + env(safe-area-inset-top)) 6px 0; }
 #end > .eh, #end > .ebd { background:#fff6e0; border-left:4px solid #3f2631; border-right:4px solid #3f2631; }
@@ -2187,6 +2187,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .qbox .qbtm { height:5px; margin:10px 0 0 -64px; background:#e8dcc8; border:2px solid #3b2a20; }
 #app .qbox .qbtm i { display:block; height:100%; background:#e0962a; transition:width .25s linear; }
 #app.drama .qbox, #app.chatx .qbox { visibility:hidden; }
+#app.asking .qbox { z-index:22; }   /* v22.23（新手試玩 12/16「全修」①）：他在問你話時，問題框浮在選單頁上面 */
 
 /* v20.89（開發者 12/8 選甲）：訊息列名字不用「：」，小字放在框裡第一行 */
 #app .cline .ct b.cn, #app #feed .msg b.cn { display:block; font-size:10px; line-height:12px; font-weight:700; color:var(--gold2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
