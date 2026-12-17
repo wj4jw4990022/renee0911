@@ -196,7 +196,7 @@ function showLoot(h, it, ch){
     ${isSet && typeof setBarHtml === 'function' ? (() => { const g2 = Object.assign({}, gearOf(h), { [sl]:it }); return `<div class="tslt">${setBarHtml(it.set, setCount(h, it.set, g2), { g:g2, noTip:1 })}<div class="f14 mu">套裝件是事務所的，借他穿；他離開時會還回來</div></div>`; })() : ''}
     <div class="ofr" style="gap:6px;align-items:stretch">${lootCard(h, two ? '身上（比較弱的戒指）' : '身上', cur, sl)}<b class="f22" style="align-self:center">→</b>${lootCard(h, mvF ? `新的（搬過去 +${mvF}）` : '新的', mvF ? Object.assign({}, it, { f:mvF }) : it, sl, cur || null)}</div>${mvF ? `<div class="f14 cg" style="text-align:center;margin-top:4px">換上的話，身上那件的 +${mvF} 會整個搬到新的上面</div>` : ''}
     <div style="height:8px"></div>
-    <div class="ofr" style="gap:8px"><button class="pb au" id="lootEq" style="flex:1;min-height:52px;font-size:16px;padding:4px 6px">換上${cur ? (oldSet ? '<div class="f14">舊的收回事務所</div>' : `<div class="f14">舊的回收 +${gIC(fmt(recycleP(cur)))}</div>`) : ''}</button><button class="pb" id="lootRc" style="flex:1;min-height:52px;font-size:16px;padding:4px 6px">不換<div class="f14">${isSet ? (ch.box ? '留在事務所' : '收進事務所') : `新的回收 +${gIC(fmt(recycleP(it)))}`}</div></button></div>${anim ? '</div>' : ''}`;
+    <div class="ofr" style="gap:8px"><button class="pb au" id="lootEq" style="flex:1;min-height:52px;font-size:16px;padding:4px 6px">換上${cur ? (oldSet ? '<div class="f14">舊的收回事務所</div>' : `<div class="f14">舊的回收 +${gIC(fmt(recycleP(mvF ? Object.assign({}, cur, { f:0 }) : cur)))}</div>`) : ''}</button><button class="pb" id="lootRc" style="flex:1;min-height:52px;font-size:16px;padding:4px 6px">不換<div class="f14">${isSet ? (ch.box ? '留在事務所' : '收進事務所') : `新的回收 +${gIC(fmt(recycleP(it)))}`}</div></button></div>${anim ? '</div>' : ''}`;
   openPop(html, ch.t != null ? '開箱' : (ch.head || '打造好了'), IC('寶物', 2), true);
   $('popOk').style.display = 'none'; if (anim) chestPlay();
   $('lootEq').onclick = () => { const p0 = Math.round(power(h)), pr = power(h); if (mvF) fgMove(h, it, sl); const old = equipItem(h, it, sl); if (ch.box && S.setBox) S.setBox = S.setBox.filter(x => x !== it); if (old) { if (old.set != null && typeof setBoxAdd === 'function') setBoxAdd(old); else { S.gold += recycleP(old); finAdd('recycle', recycleP(old)); } } const pa = power(h), dd = !old || pa > pr + .05 ? 1 : pa < pr - .05 ? -1 : 0, nm = itemName(h, it);   // 原本空著＝一定是變強   // v18.19：台詞看換上之後是變強、差不多、還是變弱
@@ -243,7 +243,7 @@ function heroForge(h, spare, off){ const g = gearOf(h), sm = typeof npc === 'fun
   const m = { cert:1.5, slash:1.5, health:2, filial:2.5, seiko:3, etf:4, shop:3 }[h.goal] || 2;
   const L = ['w', 'body', 'head', 'hand', 'foot', 'acc', 'acc2', 'sub'].filter(sl => g[sl] && g[sl].set == null && (g[sl].f || 0) < FORGE_MAX)   /* v22.04：套裝件他不出錢強化 */
     .sort((a, b) => (g[a].f || 0) + (a === 'w' ? -.5 : 0) - ((g[b].f || 0) + (b === 'w' ? -.5 : 0)));
-  for (const sl of L) { const it = g[sl], p = forgeP(it), need = forgeNeed(it); if (forgeLack(need) || spare() < p * m) continue;
+  for (const sl of L) { const it = g[sl], p = forgeP(it), need = forgeNeed(it); if (fgJump(it.f || 0) || forgeLack(need) || spare() < p * m) continue;   /* v22.53：跳階要用倉庫的精英素材，留給你決定，他不自己跳 */
     const nm0 = itemName(h, it); h.wallet -= p; need.forEach(x => matTake(x.k, x.n)); it.f = (it.f || 0) + 1; if (sl === 'w') h.wf = it.f; if (sl === 'body') h.af = it.f; affAdd('chen', 1);
     ev('good', '自己強化', `${h.name}用自己的錢把${nm0} 強化到 +${it.f}（${fmt(p)} 金）`);
     if (!off && chance(.5)) say(pickS(['去老葛那邊強化了一下，手感更好了', `${itemName(h, it)} +${it.f}！自己出的錢`, '存了一點錢，先拿去強化裝備']));

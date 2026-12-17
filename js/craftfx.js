@@ -2,11 +2,11 @@
 // 新畫的圖（藥瓶、煙）用 smith.js 的 pxArt：外框兩格粗。點畫面一下＝直接看結果
 let CFX = null;   // 正在演的：{ T:[計時], wt, end() }
 function cfxStop(){ if (!CFX) return; CFX.T.forEach(clearTimeout); clearInterval(CFX.wt); CFX = null; }
-function cfxRun(steps, end){ cfxStop(); const B = $('mBox'), st = B.querySelector('.cfx'), C = CFX = { T:[], wt:0 };
+function cfxRun(steps, end){ cfxStop(); const B = $('mBox'), st = B.querySelector('.cfx'), C = CFX = { T:[], wt:0, done:[] };
   let over = false; const fin = () => { if (over) return; over = true; C.T.forEach(clearTimeout); clearInterval(C.wt); B.removeEventListener('click', skip, true); if (CFX === C) CFX = null; if (st && st.isConnected) end(); };
-  const skip = e => { if (e.target.closest('#popX') || e.target.closest('.cfend')) return; e.stopPropagation(); e.preventDefault(); steps.forEach(([, f]) => { try { f(1); } catch (er) {} }); fin(); };
+  const skip = e => { if (e.target.closest('#popX') || e.target.closest('.cfend')) return; e.stopPropagation(); e.preventDefault(); steps.forEach(([, f], i) => { if (C.done[i]) return; try { f(1); } catch (er) {} }); fin(); };   /* v22.53：已經演過的步驟不再跑一次 */
   B.addEventListener('click', skip, true); C.wt = setInterval(() => { if (!st || !st.isConnected) { over = true; C.T.forEach(clearTimeout); clearInterval(C.wt); B.removeEventListener('click', skip, true); if (CFX === C) CFX = null; } }, 400);
-  steps.forEach(([ms, f]) => C.T.push(setTimeout(() => { if (!over && st && st.isConnected) f(0); }, ms)));
+  steps.forEach(([ms, f], i) => C.T.push(setTimeout(() => { if (!over && st && st.isConnected) { C.done[i] = 1; f(0); } }, ms)));
   const last = Math.max(...steps.map(s => s[0])); C.T.push(setTimeout(fin, last + 350)); }
 
 // ---------- 藥瓶：玻璃、軟木塞，液體高度 0～5 ----------

@@ -125,13 +125,13 @@ function gearWantOf(h, spare, m){ const g = gearOf(h), sm = typeof npc === 'func
   // 再看強化（原本 heroForge）
   const L = ['w', 'body', 'head', 'hand', 'foot', 'acc', 'acc2', 'sub'].filter(sl => g[sl] && g[sl].set == null && (g[sl].f || 0) < 10)   /* v22.04：套裝件他不出錢強化 */
     .sort((a, b) => (g[a].f || 0) + (a === 'w' ? -.5 : 0) - ((g[b].f || 0) + (b === 'w' ? -.5 : 0)));
-  for (const sl of L) { const it = g[sl]; if (forgeLack(forgeNeed(it))) continue; return { t:'forge', sl, p:forgeP(it), n:`把${itemName(h, it)}再強化一級` }; }
+  for (const sl of L) { const it = g[sl]; if (fgJump(it.f || 0) || forgeLack(forgeNeed(it))) continue;   /* v22.53：跳階留給你 */ return { t:'forge', sl, p:forgeP(it), n:`把${itemName(h, it)}再強化一級` }; }
   return null; }
 // v22.24（開發者 12/16「繼續，不用草圖」）：你在的時候，他自己做裝備、強化改成真的走去鐵匠鋪：錢和素材當下付掉，東西等他走到鐵匠鋪、鐵匠敲三下才拿到（map.js gjShow 畫）；離線照舊一下就好
 function gearDo(h, w, his, you){ const g = gearOf(h), live = !offline && h === H() && !h.gjob;
   if (w.t === 'craft') { if (g[w.sl] && g[w.sl].set != null) return false; const R = rcpOf(w.sl, w.z);   /* v22.04：問完到真的做之間換上了套裝件，就不做 */ if (!R.list.every(x => isBody(x.k) || haveOf(x.k) >= x.n)) return false; bodyBuy(R).forEach(x => { shelf()[x.k] = (shelf()[x.k] || 0) + x.n; });
     R.list.forEach(x => { if (x.k[0] === 'p' || x.k[0] === 'l') shelf()[x.k] -= x.n; else matTake(x.k, x.n); });
-    const c = wpick(RAR.none), it = mkItem(h, w.sl, w.z, c), J = { day:S.day, wk:dk(), t:'craft', sl:w.sl, it, his, you };
+    const c = wpick(smLvRow(RAR.none)), it = mkItem(h, w.sl, w.z, c), J = { day:S.day, wk:dk(), t:'craft', sl:w.sl, it, his, you };
     if (live) h.gjob = J; else gjApply(h, J); }
   else { const it = g[w.sl]; if (!it || (it.f || 0) >= FORGE_MAX || forgeLack(forgeNeed(it))) return false;
     forgeNeed(it).forEach(x => matTake(x.k, x.n)); const J = { day:S.day, wk:dk(), t:'forge', sl:w.sl, his, you };
