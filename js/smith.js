@@ -167,9 +167,9 @@ function smithUpPop(){ const h = H(), it = gearOf(h)[SM.fs]; if (!it) return; co
       ${need.length ? `<div class="smm">${need.map(x => smMat(x.k, x.n)).join('')}</div>` : ''}
       <button class="smb" data-sm="up" ${no ? 'disabled' : ''}>${no || `${jump ? '跳階' : '強化'} ${gIC(fmt(p))}`}</button>${!no && smHis(p) ? `<div class="smno">其中 ${fmt(smHis(p))} 金他自己出</div>` : `<div class="smno">${f < FORGE_MAX && !jump ? `下一次跳階在 +${(Math.floor(f / 5) + 1) * 5}` : '&nbsp;'}</div>`}`, `強化・${smSlN(h, SM.fs)}`); return; }
   const t = SM.scr, left = scrSlots(it) - (it.su || 0), has = ((S.mat || {})['s' + t] || 0) > 0, tot = has ? 0 : SCR_PRICE[t];
-  const no = !X.length ? '這件沒有詞條' : left <= 0 ? '能貼的次數用完了' : !has && t === 2 ? '沒有這種卷軸' : S.gold < tot ? '錢不夠' : '';
+  const no = !X.length ? '普通裝備沒有詞條' : left <= 0 ? '能貼的次數用完了' : !has && t === 2 ? '沒有這種卷軸' : S.gold < tot ? '錢不夠' : '';
   smPop(`${tabs}${head}${X.length ? `<div class="smm smsc">${[0, 1, 2].map(i => { const n = (S.mat || {})['s' + i] || 0; return `<button class="${i === t ? 'on' : ''}" data-sm="scr:${i}"><b>${['一定成功', '六成成功', '三成成功'][i]}</b><small>${SCR_N[i]}</small><small>${n ? `有 ${n} 張` : i < 2 ? `買 ${SCR_PRICE[i]} 金` : '沒有'}</small></button>`; }).join('')}</div>
-    <div class="smno">隨機挑一行詞條加上去・還能貼 ${Math.max(0, left)}／${scrSlots(it)} 次，沒成功也算一次</div>` : '<div class="smno">這件是舊的裝備，沒有詞條；新打造的每件都有</div>'}
+    <div class="smno">隨機挑一行詞條加上去・還能貼 ${Math.max(0, left)}／${scrSlots(it)} 次，沒成功也算一次</div>` : '<div class="smno">優良以上的裝備才有詞條，才能貼卷軸</div>'}
     <button class="smb" data-sm="sc" ${no ? 'disabled' : ''}>${no || `貼${SCR_N[t]}${tot ? ` ${gIC(fmt(tot))}` : ''}`}</button>`, `強化・${smSlN(h, SM.fs)}`); }
 let PRZ = { p:null, l:null };
 function procOpts(t, top){ const L = []; for (let z = 0; z <= top; z++) { const k = t + z; if (t === 'l' && z === 6) continue; if (((S.mat || {})[procSrc(k)] || 0) >= 3) L.push(k); } return L; }
