@@ -17,7 +17,7 @@ const prZ = h => h.act === 'hunt' && h.zone >= 0 ? h.zone : h.act === 'camp' && 
 // ---------- ① 狀態列的藥水格 ----------
 function prChip(){ const h = H(), w = $('actw'); if (!h || !w || typeof matImgTag !== 'function') return; let c = $('potChip');
   if (!c) { c = document.createElement('span'); c.id = 'potChip'; w.insertBefore(c, w.firstChild); w.style.cursor = 'pointer'; w.onclick = e => { e.stopPropagation(); prCard(); }; }
-  const n = potTot(h), low = n <= PR_LOW, k = `${n}|${low}|${!!S.potRun}`;
+  const n = potTot(h), low = n <= PR_LOW, k = `${n}|${low}|${!!S.potRun}|${h.name}`;   /* v22.52（法師試跑：選完勇者還寫「阿席身上的血量藥水」）：換人也要重寫 */
   if (c.dataset.k !== k) { c.dataset.k = k; c.className = 'pchip' + (low ? ' low' : ''); c.innerHTML = `${matImgTag('pot_h0', 14)}<b>${n}</b>${S.potRun ? '<i class="prrun"></i>' : ''}`; c.title = `${h.name}身上的血量藥水`; }
   const d = w.querySelector('.hdot'); if (d) d.style.display = 'none'; }
 { const r0 = renderTop; renderTop = function(){ r0(); try { prChip(); } catch (e) { console.error(e); } }; }

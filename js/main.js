@@ -296,7 +296,7 @@ function frame(now){
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   const busy = $('mission').classList.contains('on') || $('end').classList.contains('on') || $('dying').classList.contains('on') || $('evp').classList.contains('on');
   const mk = menuMul();   // v17.23：看選單時時間放慢（或暫停），不會一抬頭就錯過事
-  const n = (mk < 1 ? 1 : S.speed) * (isAsleep() ? 3 : 1); G_MUL = !busy && mk > 0 && !S.paused && !uiHold() ? n * mk : 0;   // v17.93：村子裡走路跟著遊戲速度
+  const n = (mk < 1 || gateLive() ? 1 : S.speed) * (isAsleep() ? 3 : 1);   /* v22.52（法師試跑：×10 時打守門一下就過去，沒看到）：打守門、勝利畫面演完前照 ×1 跑 */ G_MUL = !busy && mk > 0 && !S.paused && !uiHold() ? n * mk : 0;   // v17.93：村子裡走路跟著遊戲速度
   const sm = Math.min(slowMul(), bqSlow());   // v17.101：有事慢（演出 1/3 速）、問你問題時時鐘停住
   if (sm === 0) G_MUL = 0;   // v20.79（開發者 12/7「跳出對話選項＝他在跟你說話，應該停下手邊的動作等你回答」）：問你問題時，時鐘停住、他也站住不走（原本只停時鐘，村子裡的路還在走）
   if (!busy && mk > 0 && sm > 0) { const sub = Math.max(1, Math.min(6, Math.round(dt * 60))); for (let i = 0; i < n; i++) for (let j = 0; j < sub; j++) simulate(dt * mk * sm / sub); }   // v17.16：睡著時約 3 倍速   // v22.35：一格畫 1/30 秒，時鐘還是一次算 1/60 秒（分兩次算），跟以前一樣細

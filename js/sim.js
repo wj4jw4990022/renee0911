@@ -2962,7 +2962,8 @@ function tmQuitDone(h, o){ h.mission = null; h.alpha = 1; h.leg = null; h.tx = G
 // 每個月月初：不限時、超過預計月數還沒做完 → 勇者問要不要放棄
 function tmGiveUpAsk(){ const h = H(), o = h.mission; if (h.act !== 'mission' || !o || !o.lv || o.lv.done || tmKind(o) !== 'open' || o.d0 == null || (typeof withPerson === 'function' && withPerson(o))) return;   // v22.05：有人跟著的任務不問要不要放棄
   if (tmEl(o) <= tmEst(o) || o.guAsk === S.day) return; o.guAsk = S.day;
-  const txt = `「老闆，『${o.n}』比想的難……已經第 ${tmEl(o)} 週了，我想放棄。」`;
+  const L = o.lv, sp = L.sp, prog = [L.total ? `打倒 ${L.kills || 0}／${L.total}` : '', sp && sp.length ? `找到 ${sp.filter(p => p.d).length}／${sp.length} 處` : ''].filter(Boolean).join('、');
+  const txt = `「老闆，『${o.n}』比想的難……已經第 ${tmEl(o)} 週了（原本預計 ${tmEst(o)} 週），我想放棄。」${prog ? `（現在${prog}；放棄就沒有報酬，再撐一下可以接著做）` : ''}`;   // v22.52（法師試跑：新手照第一個「好，回來吧」按，三件簡單委託全部白做）：寫出做到哪、放棄的代價
   // v20.70（開發者 12/7「離線回來被連問三次想放棄」）：同一件委託只問一次；還在排隊沒回的，只把月數改成最新的
   const wait = (S.qq || []).find(q => q.key === 'giveup' && q.data && q.data.id === o.id); if (wait) { wait.text = txt; wait.until = S.day + 2; return; }
   if (o.guAsked || (S.q && S.q.key === 'giveup' && S.q.data && S.q.data.id === o.id)) return; o.guAsked = 1;

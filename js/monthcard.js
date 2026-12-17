@@ -3,7 +3,7 @@
 // 還沒畫過草圖、也還沒進遊戲看過，版面先用現成的小卡零件，等開發者看了再調
 
 // ---------- 月結卡 ----------
-function monthSnap(h){ const y = typeof yr === 'function' ? yr() : {}; return { d:S.day, gen:S.gen, nm:h.name, kills:h.kills || 0, lv:h.lv, mis:(y.mis || 0) + (y.ag || 0), trust:h.trust, mood:h.mood, gold:S.gold, wallet:h.wallet || 0, bed:0 }; }
+function monthSnap(h){ const y = typeof yr === 'function' ? yr() : {}; return { d:S.day, gen:S.gen, nm:h.name, kills:h.kills || 0, mk:h.misKills || 0, lv:h.lv, mis:(y.mis || 0) + (y.ag || 0), trust:h.trust, mood:h.mood, gold:S.gold, wallet:h.wallet || 0, bed:0 }; }
 // 他提到這個月真的發生過的一件事（照紀錄裡這個月的事挑；每個月不講同一句）
 const MC_LINE = [
   [/守門|精英怪|魔王/, 'good', ['這個月最爽的，就是打倒那隻大的', '那隻大傢伙倒下去的聲音，我到現在還記得', '打贏那天晚上我根本睡不著']],
@@ -40,7 +40,7 @@ function monthLine(h, m, a, b){ const E = (S.msgs || []).filter(x => x.d === m &
   if (!cand.length) cand.push('這個月沒什麼大事。這樣也不錯', '平平安安的一個月。我喜歡這樣', '又一個月了。時間過得好快', '這個月就是出門、打怪、回家。明天也是');
   const pool = cand.filter(t => t !== S.mcLast); const t = pick(pool.length ? pool : cand); S.mcLast = t; return t; }
 function monthCardHTML(h, m, a, b){ const fin = (S.finH || []).filter(x => x.d === m).pop(), c = fin ? fin.c : {}, inc = Object.values(c).filter(v => v > 0).reduce((s, v) => s + v, 0), out = -Object.values(c).filter(v => v < 0).reduce((s, v) => s + v, 0);
-  const kills = b.kills - a.kills, mis = Math.max(0, b.mis + (b.misL || 0) - a.mis), pic = (typeof albLoad === 'function' ? albLoad() : []).filter(p => p.g === S.gen && p.d === m && p.img).sort((x, y) => (y.sc || 0) - (x.sc || 0))[0];
+  const kills = b.kills + (b.mk || 0) - a.kills - (a.mk || 0), mis = Math.max(0, b.mis + (b.misL || 0) - a.mis), pic = (typeof albLoad === 'function' ? albLoad() : []).filter(p => p.g === S.gen && p.d === m && p.img).sort((x, y) => (y.sc || 0) - (x.sc || 0))[0];
   // v21.69（開發者 12/13「月結單看不太懂」→ 草圖甲）：一行寫一件事，分「事務所的錢」「他這個月」；花掉的寫花在哪（最多三樣，其餘併成「等」）
   const net = Math.round(inc - out), now = Math.round(fin && fin.g != null ? fin.g : b.gold), mine = b.gen == null || b.gen === S.gen, outs = Object.keys(c).filter(k => Math.round(c[k]) < 0).sort((x, y) => c[x] - c[y]), why = outs.slice(0, 3).map(k => `${typeof FIN_N === 'object' && FIN_N[k] || '其他'} ${fmt(-Math.round(c[k]))}`).join('・') + (outs.length > 3 ? '…等' : '');
   const row = (ic, t, v, cl = '', sub = '') => `<div class="prw">${IC(ic, 2)}<div>${t}${sub ? `<small class="f14 mu mcS">${sub}</small>` : ''}</div><b class="${cl}">${v}</b></div>`;
