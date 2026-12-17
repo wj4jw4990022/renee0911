@@ -44,7 +44,7 @@ const TUT = [
       }
       if (sheetT === 'menu') return [document.querySelector('[data-mb="biz"]'), '按「業務」。'];
       if (sheetT) return [null, ''];
-      return [$('bMenu'), heroMap(H()) === 'vil' ? '老闆，布告欄空了。換你出門去公會談案子吧。' : '老闆，我在外面忙，你在事務所也是閒著吧。……去公會談個案子？布告欄以外的案子，要你自己去談。']; } },
+      return [$('bMenu'), heroMap(H()) === 'vil' ? ((S.offers || []).some(o => !o.post) ? '老闆，除了布告欄，你也可以自己出門去公會談案子。' : '老闆，布告欄空了。換你出門去公會談案子吧。') : '老闆，我在外面忙，你在事務所也是閒著吧。……去公會談個案子？布告欄以外的案子，要你自己去談。']; } },
   { n:5, when:() => !!document.querySelector('#mission.on #mBox :is([data-bz^="more_"], [data-bz^="nego_"])'),
     at:() => { const mo = document.querySelector('#mBox [data-bz^="more_"]');
       if (mo && mo.disabled) return [document.querySelector('#mBox .bzrv'), '別家也在搶這件。……先選怎麼對付他們，下面兩顆才按得下去。'];

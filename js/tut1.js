@@ -31,7 +31,11 @@ function t1Slot(){ const h = H(); if (S.tut.sl && CRAFT_SLOTS.includes(S.tut.sl)
   const best = (em.length ? em : L).slice().sort((a, b) => smLack(a, 0) - smLack(b, 0))[0]; S.tut.sl = best; return best; }
 { const k0 = matKill; matKill = function(h, z, m, pos, bossK){ k0(h, z, m, pos, bossK); try {
     if (!t1On() || z !== 0 || !m || m.boss || m.el || m.head) return; const k = z + '_' + clamp(m.i || 0, 0, 3), need = rcpOf(t1Slot(), 0).list.find(x => x.k === k);
-    if (need && haveOf(k) + ((h.mats || {})[k] || 0) < need.n && chance(.5)) gainMat(h, k, 1, pos); } catch (e) { console.error(e); } }; }
+    const has = x => haveOf(x.k) + ((h.mats || {})[x.k] || 0), L = rcpOf(t1Slot(), 0).list;
+    if (need && has(need) < need.n && chance(wkOf() >= 1 ? 1 : .5)) { gainMat(h, k, 1, pos); return; }
+    // 開發者 12/17「一定發生」：第 3 週起還湊不齊，打倒草原的怪就掉還缺的那樣零件（照樣有掉落動畫），一定做得出一件
+    if (wkOf() >= 2 && !t1Make()) { const miss = L.find(x => /^0_/.test(x.k) && has(x) < x.n); if (miss) gainMat(h, miss.k, 1, pos); }
+  } catch (e) { console.error(e); } }; }
 
 // ---------- 每一格的小檢查：體力底線、第 3 週有點累、約吃飯之後開人際、寶箱、問當過經紀人嗎 ----------
 function t1Tick(){ try { if (!S || !S.tut || offline) return; t1AskTick(); if (!t1On()) return; const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
