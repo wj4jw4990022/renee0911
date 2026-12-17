@@ -175,12 +175,12 @@ function tutDraw(){
   B.hidden = false;
   const key = t.n + '|' + line + '|' + tutX + '|' + H().name; if (key === tutKey) return; tutKey = key;
   const ORD = [1, 2, 3, 6, 8, 9, 7, 4, 5], m1 = !!(S.tut && S.tut.m1), TUT_N = m1 ? 9 : t.n <= 3 ? 3 : 5, tn = m1 ? ORD.filter(n => tutHas('d', n) || tutHas('k', n)).length + 1 : t.n;   // 前三步是第一天的；第 4、5 步（出門談案子）等「交際」開了才有；v22.58 新手第一個月共 9 步，照教的順序編號
-  const dots = Array.from({ length:TUT_N }, (_, i) => `<i class="${i < tn ? 'on' : ''}"></i>`).join('');
+  const pz = typeof t.n !== 'number', dots = pz ? '' : Array.from({ length:TUT_N }, (_, i) => `<i class="${i < tn ? 'on' : ''}"></i>`).join('');
   if (t.line) { B.innerHTML = `<span class="tutp">${pimg(H())}</span><b class="tutn">${esc(H().name)}</b><div class="tutt">${esc(line)}</div><div class="tutf"><span></span><button class="smb tutok" data-t1ok="1">知道了 ›</button></div>`; B.querySelector('[data-t1ok]').onclick = () => t1LineOk(); return; }   // v22.62：一次一句，按了才繼續
   B.innerHTML = `<span class="tutp">${pimg(H())}</span>${tutX ? '' : '<button class="tutx" data-tut-x="1" aria-label="關掉教學">✕</button>'}<b class="tutn">${esc(H().name)}</b>
     <div class="tutt">${tutX ? '……好吧，你很懂。那我閉嘴。' : esc(line)}</div>
     ${tutX ? `<div class="tutc"><button class="pb" data-tut-k="step">這步先不用</button><button class="pb tutoff" data-tut-k="all">整個教學都關掉</button><button class="pb" data-tut-k="back">還是教我</button></div><div class="tutf">關掉之後，設定裡可以再打開</div>`
-      : `<div class="tutf"><span class="tutd">${dots}</span><span>${tn}／${TUT_N}</span></div>`}`;
+      : pz ? '' : `<div class="tutf"><span class="tutd">${dots}</span><span>${tn}／${TUT_N}</span></div>`}`;   /* v22.65：帶你按新功能那幾步不算在 9 步裡，不顯示進度（檢查員 3） */
   B.querySelectorAll('[data-tut-x]').forEach(b => b.onclick = () => { tutX = true; tutDraw(); });
   B.querySelectorAll('[data-tut-k]').forEach(b => b.onclick = () => { const k = b.dataset.tutK;
     if (k === 'step') { S.tut.k = S.tut.k || []; S.tut.k.push(t.n); }

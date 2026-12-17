@@ -87,7 +87,7 @@ function treSet(k, on){ const h = H(); h.charms = h.charms || []; if (on) { if (
 // ================= 名聲（K4-3d 甲：惡名不顯示） =================
 const RK_OPEN = { 1:'一年的代言合約', 3:'徒弟的房間、年度大賞可以入圍', 4:'商會、招待所、機密案', 6:'徒弟的房間 2 級', 8:'貴族王室、設施 4 級', 9:'傳送陣、拍賣會、遠方來的勇者、每年一次拒絕徵召不扣名聲', 10:'徒弟的房間 3 級', 11:'設施 5 級、之後退休的勇者一直當教練（原本 5 年）' };   // 升級訊息（sim.js 的 unlockMsg）也用這份；改看等級的東西時這裡要一起改
 // 升到這一級會開什麼：上面的固定項目＋選單裡還沒開的功能
-const rkOpen = i => [...(S.featNew ? FEAT.filter(x => (x.rk || x.r) === i && !(S.featOpen || []).includes(x.r)).map(x => x.t.replace(/・/g, '、')) : []), RK_OPEN[i]].filter(Boolean).join('、');
+const rkOpen = i => [...(S.featNew ? FEAT.filter(x => (x.rk || x.r) === i && !(S.featOpen || []).includes(fid(x))).map(x => x.t.replace(/・/g, '、')) : []), RK_OPEN[i]].filter(Boolean).join('、');
 // 升級還缺什麼（跟 sim.js 的 rankOk、examLv 同一套規則）：[做到了沒, 名稱, 進度, 小字]
 function rkNeed(i){ const n = S.agDone || 0, need = AG_GATE[i], L = [[S.fame >= RANKS[i][0], '名聲', `${fmt(Math.floor(S.fame))}／${fmt(RANKS[i][0])}`, '']];
   if (need) L.push([n >= need, '做完事務所任務', `${fmt(Math.min(n, need))}／${need} 件`, n < need && featOn('biz') ? '代言、夜班這類，去「業務」談' : '']);

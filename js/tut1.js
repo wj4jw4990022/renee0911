@@ -50,6 +50,8 @@ function t1Tick(){ try { if (!S || !S.tut || offline) return; if (!document.hidd
   if (h.sta < 15) h.sta = 15;   // 第一個月不會累倒（體力 0 才倒）
   if (!S.tut.tired && wkOf() === 2 && t1Hr() >= 17.5 && heroMap(h) === 'vil' && h.act !== 'mission' && !isAsleep()) { S.tut.tired = 1; if (h.sta > 40) h.sta = 40; }   // 第 3 週傍晚固定「有點累」一次，教排休假
   if (!S.tut.ppl && tutHas('d', 9) && h.lastMeal === dk() && t1Hr() >= 19) S.tut.ppl = 1;   // 約吃飯那晚在酒館碰到小莎 → 人際開（ui.js FEAT r3）
+  if (!S.tut.chest && (((h.bag || []).length) || (S.ware || []).length)) S.tut.chest = 1;   // 撿過寶箱了（loot.js chestMul 看這個：沒撿過寶箱掉得多；檢查員 12/17）
+  if (!S.tut.bq1 && wkOf() >= 1 && !S.q && !S.agOut && heroMap(h) === 'vil' && ['idle', 'home'].includes(h.act) && t1Hr() >= (wkOf() >= 3 ? 7 : 17.5) && t1Hr() < 22 && !(S.bq && S.bq.q)) t1Dq(h, 'pm');   // v22.65：頭上冒東西被隊伍擋掉時（檢查員 A），空下來再問
   if (S.queue.some(it => it.kind === 'rest' && it.by !== 'hero') && S.tut.tired && !tutHas('d', 7)) tutDone(7);
 } catch (e) { console.error(e); } }
 setInterval(t1Tick, 400);
@@ -83,7 +85,7 @@ TUT.push(
       if (sheetT === 'menu') return [document.querySelector('[data-mb="craft"]'), '按「打造」。'];
       if (sheetT) return [null, ''];
       return [$('bMenu'), '素材夠了，幫我做件裝備。']; } },
-  { n:9, when:() => t1On() && (tutHas('d', 8) || tutHas('k', 8) || wkOf() >= 3) && ((tutHas('d', 6) || tutHas('k', 6)) && S.tut.bq1w !== dk() || wkOf() >= 3) &&   /* 試跑 12/17：先教頭上泡泡、隔天才約吃飯，不擠在同一晚 */ !S.q && !sheetT && wkOf() >= 2 && t1Hr() >= 15 && t1Hr() < 20 && heroMap(H()) === 'vil' && H().act !== 'mission' && !isAsleep() && cmdOptions(H()).some(o => o[0] === 'talk') && !S.agOut && !(H().date && H().date.day === dk()) && t1MealI() >= 0 && !talkState(H(), TALK[t1MealI()]).off,
+  { n:9, when:() => t1On() && (tutHas('d', 8) || tutHas('k', 8) || wkOf() >= 3) && ((tutHas('d', 6) || tutHas('k', 6)) && S.tut.bq1w !== dk() || wkOf() >= 3) &&   /* 試跑 12/17：先教頭上泡泡、隔天才約吃飯，不擠在同一晚 */ !S.q && !sheetT && wkOf() >= 2 && t1Hr() >= 15 && t1Hr() < 22 && heroMap(H()) === 'vil' && H().act !== 'mission' && !isAsleep() && cmdOptions(H()).some(o => o[0] === 'talk') && !S.agOut && !(H().date && H().date.day === dk()) && t1MealI() >= 0 && !talkState(H(), TALK[t1MealI()]).off,
     at:() => { const tm = $('tmenu');
       if (tm) { if (talkPg !== 1) return [tm.querySelector('[data-pg="1"]'), '「交情」是約我出去。點這裡。']; return [tm.querySelector(`[data-ti="${t1MealI()}"]`), '約我吃飯，收工就去。']; }
       if ($('hmenu')) return [document.querySelector('#hmenu [data-cmd="talk"]'), '按「互動」。'];
