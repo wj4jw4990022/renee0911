@@ -151,7 +151,8 @@ function thDraw(){ const c = $('thCv'); if (!c || !DR) return; const h = H(), W 
 function thSay(t, next, quiet){ const h = H(); if (!quiet) addMsg('hero', t.replace(/（.*?）/g, '').trim() || t);   // v21.28：quiet＝這句已經在紀錄裡了（回答後他說的那句），不要再記一次
   $('thOpts').innerHTML = ''; $('thSub').innerHTML = `<div class="thN"><b>${esc(h.name)}</b><small>${esc(trustTxt(h).replace(h.name, '').replace(/^覺得/, ''))}・${esc(moodTxt(h))}</small></div><div class="thL">${esc(t)}</div><div class="thTap">點一下繼續 ▾</div>`;
   $('thSub').onclick = () => { $('thSub').onclick = null; if (DR) DR.emo = null; thDraw(); next(); }; }
-function thRound(){ if (DR.ctx.fin && DR.r >= (DR.ctx.pre || 0)) return thFin(); if (+DR.no === 13 && (DR.ctx.flags || []).includes('換掉')) return thEnd();   // v22.60：決定不去了，就不再講出發的事 const R = DR.E.rounds[DR.r]; if (!R) return thEnd();
+function thRound(){ if (DR.ctx.fin && DR.r >= (DR.ctx.pre || 0)) return thFin(); if (+DR.no === 13 && (DR.ctx.flags || []).includes('換掉')) return thEnd();   // v22.60：決定不去了，就不再講出發的事
+  const R = DR.E.rounds[DR.r]; if (!R) return thEnd();
   $('thSub').onclick = null; $('thSub').querySelector('.thTap') && ($('thSub').querySelector('.thTap').textContent = '');
   let k1 = 0; $('thOpts').innerHTML = R.you.map((y, i) => !optOk(y.t, DR.ctx) ? '' : `<button class="thO" data-o="${i}" data-k="${k1++}">${y.a ? `<small>${esc(y.a)}</small>` : ''}<span>${esc(optTx(bigFill(bigAlt(y.t, DR.r + ':' + i), DR.ctx))[0])}</span></button>`).join('') + `<button class="thO2" data-o="-1">（不說話）</button>`;   // v19.39（定案草圖 01-01 大事）：每個選項上面一行小字寫是哪種說法，第一個金色
   $('thOpts').querySelectorAll('[data-o]').forEach(b => b.onclick = () => { const i = +b.dataset.o; $('thOpts').innerHTML = '';
