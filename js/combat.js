@@ -83,7 +83,7 @@ function hStats(h){
   if (hasT(h, 'rash')) s.aspd += h.trait === 'rash' ? 5 : 2.5;   // v19.0：急躁出手稍快
   if (hasP(h, 'night') && typeof hourOf === 'function' && S) { const hr = hourOf(); if (hr >= 18 || hr < 6) atk *= 1.1; else if (hr < 8) atk *= .9; }   // 夜貓子：晚上打得好、早上第一個小時慢
   const hp = (60 + h.lv * 12) * c.hp * (1 + (b && b.b.hp || 0)) * JOB_HP[job] * (1 + hpp / 100) * (1 + ch(h, 'hp')) * fb.hp * fb.all;
-  s.atk = atk; s.hp = hp; s.tk = fb.take;   // tk＝衣服強化：受到的傷害再乘這個（不算進防禦上限） s.crd = b ? b.crd : 2; s.br = b ? h.br : null; s.job = job;
+  s.atk = atk; s.hp = hp; s.tk = fb.take; s.crd = b ? b.crd : 2; s.br = b ? h.br : null; s.job = job;   // tk＝衣服強化：受到的傷害再乘這個（不算進防禦上限）
   return s;
 }
 // v18.55：28 種怪的平均打空機率（怪物閃避 − 命中，最少 0）
@@ -280,7 +280,7 @@ function step2(){
     d *= 1 - M.df * (br === 'xbow' && L30 ? 0 : br === 'lancer' && j >= 2 ? .5 : 1);
     if (M.fx === 'shell' && chance(.2)) d *= .3;
     m.mhp -= d; fx.hits.push({ d:Math.max(1, Math.round(d)), crit, p:[m.x, m.y], q:qN });
-    if (M.fx === 'thorn') { if (h.grdN > 0) h.grdN--; else h.hp -= d * .03 / s.hp; }   /* v21.49：有刺的反彈也算一次傷害，免傷擋得住 */
+    if (M.fx === 'thorn') { if (h.grdN > 0) h.grdN--; else h.hp -= d * .03 * (s.tk || 1) / s.hp; }   /* v21.49：有刺的反彈也算一次傷害，免傷擋得住 */
     if (br === 'fire') m.poi = 1;
     return d; };
   // v18.2（21:34 開發者：普通攻擊一次一隻，技能才會打到旁邊的怪）：範圍技能打到目標旁邊（40 以內）最多 2 隻
@@ -674,7 +674,7 @@ function mStep(){
     let d = s.atk * rand(.8, 1.2) * mul * (br === 'sword' && h.hp < .5 ? 1.3 : 1); const cr = cr0 != null ? cr0 : chance((s.cri + (br === 'xbow' && L30 ? 10 : 0)) / 100); if (cr) d *= s.crd;
     if (br === 'fire') { d *= 1.15; L.poi = 1; } if (br === 'priest' && cur.ud) d *= 2;
     d *= 1 - cur.df * (br === 'xbow' && L30 ? 0 : br === 'lancer' && j >= 2 ? .5 : 1); if (cur.fx === 'shell' && chance(.2)) d *= .3;
-    L.mhp -= d; fx.hits.push({ d:Math.max(1, Math.round(d)), crit:cr, p:P, q:qN }); if (cur.fx === 'thorn') { if (h.grdN > 0) h.grdN--; else h.hp -= d * .03 / s.hp; } };
+    L.mhp -= d; fx.hits.push({ d:Math.max(1, Math.round(d)), crit:cr, p:P, q:qN }); if (cur.fx === 'thorn') { if (h.grdN > 0) h.grdN--; else h.hp -= d * .03 * (s.tk || 1) / s.hp; } };
   const spl = d => { const nx = L.q[L.fi + 1]; if (!nx) return; const v = d * (1 - nx.df); nx.pre = (nx.pre || 0) + v; const nm = sc.mobs.find(m => m.fi === L.fi + 1 && !m.kt); if (nm) fx.hits.push({ d:Math.max(1, Math.round(v)), p:[nm.x, nm.y], aoe:1, q:1 }); };   // 範圍技能：打到排在後面那隻
   if (h.cls === 'mage' && tryUse(4, '火球')) hit(1.5, false);
   if (br === 'fire' && L30 && n % 2 === 1 && use(L45 ? '隕石' : '爆炎')) { hit(L45 ? 1.6 : .8); spl(s.atk * (L45 ? 1.6 : .8) * 1.15 * .5); }

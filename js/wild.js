@@ -114,7 +114,7 @@ const gateGold = z => Math.round(ZONES[z].gold * 200);
 // v22.44（開發者 12/16「打守衛也要排進行程裡面」）：挑戰守門排進排程，跟委託一樣佔一週、照排程順序輪；輪到那週他一早出門直接去那區第 4 層打守門（sim.js runQueue0）
 const gateQ = z => (S.queue || []).find(x => x.kind === 'gate' && (z == null || x.z === z));
 function gateQAdd(z, by, now = true){ if (!gateOn(z) || gateQ(z)) return false; if (S.queue.length >= Q_MAX) { toast('排程滿了'); return false; }
-  S.queue.unshift({ id:Date.now(), kind:'gate', z, n:`守門：挑戰${ZONES[z].n}的${GATE_N[z]}`, days:1, by, agreed:1, pin:0, qs:null }); queueComment();   // v22.66（12/18 討論決定 2）：守門排在排程最前面，下一週就去（原本排在委託後面，等了好幾週）
+  S.queue.unshift({ id:Date.now(), kind:'gate', z, n:`守門：挑戰${ZONES[z].n}的${GATE_N[z]}`, days:1, by, agreed:1, pin:S.qPin = (S.qPin || 0) + 1 /* 檢查員 12/18：給排最前面的記號，重排時才不會掉到最後 */, qs:null }); queueComment();   // v22.66（12/18 討論決定 2）：守門排在排程最前面，下一週就去（原本排在委託後面，等了好幾週）
   if (now) try { if (S.queue.length === 1 && goNow()) runQueue(); } catch (e) { console.error(e); }   // 跟委託一樣：排程原本是空的、中午前他又閒著，當週就出發
   return true; }
 function gateRise(z){ S.gateUp = S.gateUp || {}; S.gateUp[z] = 1; (S.gateUpD = S.gateUpD || {})[z] = S.day; (S.gateUpK = S.gateUpK || {})[z] = dk();
@@ -192,7 +192,7 @@ function gateAsk(h){ try { if (offline || S.q || S.gateCh != null || gateQ() || 
 function gateBub(h){ try { if (offline || S.q || S.bq || S.gateCh != null || gateQ() || h.bedDays > 0 || !['idle', 'rest', 'home', 'hunt'].includes(h.act)) return; const z = [0, 1, 2, 3, 4, 5].find(gateOn); if (z == null) return;
   const D = (S.gateUpD = S.gateUpD || {}); if (D[z] == null) { D[z] = S.day; return; } if (S.day - D[z] < 1 || (S.gateBubDone || {})[z]) return;
   const P = Math.round(power(h)), G = Math.round(gateD(z)), ok = P >= G, nm = GATE_N[z];
-  ask('gateBub', ok ? `老闆，${ZONES[z].n}出口那隻${nm}擋了一個月了。它建議戰力 ${pwN(gateD(z))}，我現在 ${pwN(power(h))}……有機會，但我沒把握。要我去試試嗎？` : `老闆，${ZONES[z].n}出口那隻${nm}擋了一個月了。它建議戰力 ${pwN(gateD(z))}，我現在才 ${pwN(power(h))}，還差 ${fmt(G - P)}。……我再練一陣子。`,
+  ask('gateBub', ok ? `老闆，${ZONES[z].n}出口那隻${nm}擋了一個月了。它建議戰力 ${pwN(gateD(z))}，我現在 ${pwN(power(h))}……有機會，但我沒把握。要我去試試嗎？` : `老闆，${ZONES[z].n}出口那隻${nm}擋了一個月了。它建議戰力 ${pwN(gateD(z))}，我現在才 ${pwN(power(h))}，還差 ${pwN(Math.max(0, gateD(z) - power(h)))}。……我再練一陣子。`,
     ok ? ['去吧，我相信你', '再等等，先準備'] : ['好，慢慢來', '換好裝備再去'], { z, ok }, 1);
   if (S.bq && S.bq.q.key === 'gateBub') (S.gateBubDone = S.gateBubDone || {})[z] = 1; } catch (e) { console.error(e); } }
 QH.gateBub = function(i, d){ const h = H(), z = d.z; if (!gateOn(z)) return;

@@ -52,7 +52,7 @@ function t1Tick(){ try { if (!S || !S.tut || offline) return; if (!document.hidd
   if (!S.tut.tired && wkOf() === 2 && t1Hr() >= 17.5 && heroMap(h) === 'vil' && h.act !== 'mission' && !isAsleep()) { S.tut.tired = 1; if (h.sta > 40) h.sta = 40; }   // 第 3 週傍晚固定「有點累」一次，教排休假
   if (!S.tut.ppl && tutHas('d', 9) && h.lastMeal === dk() && t1Hr() >= 19) S.tut.ppl = 1;   // 約吃飯那晚在酒館碰到小莎 → 人際開（ui.js FEAT r3）
   if (!S.tut.chest && (((h.bag || []).length) || (S.ware || []).length)) S.tut.chest = 1;   // 撿過寶箱了（loot.js chestMul 看這個：沒撿過寶箱掉得多；檢查員 12/17）
-  if (!S.tut.bq1 && wkOf() >= 1 && !S.q && !S.agOut && heroMap(h) === 'vil' && ['idle', 'home'].includes(h.act) && t1Hr() >= (wkOf() >= 3 ? 7 : 17.5) && t1Hr() < 22 && !(S.bq && S.bq.q)) t1Dq(h, 'pm');   // v22.65：頭上冒東西被隊伍擋掉時（檢查員 A），空下來再問
+  if (!S.tut.bq1 && wkOf() >= 1 && !S.q && !S.agOut && heroMap(h) === 'vil' && ['idle', 'home'].includes(h.act) && !isAsleep() && t1Hr() >= (wkOf() >= 3 ? 7 : 17.5) && t1Hr() < 20 /* 檢查員 12/18：晚上那次最晚 20 點、睡了不問 */ && !(S.bq && S.bq.q)) t1Dq(h, 'pm');   // v22.65：頭上冒東西被隊伍擋掉時（檢查員 A），空下來再問
   if (S.queue.some(it => it.kind === 'rest' && it.by !== 'hero') && S.tut.tired && !tutHas('d', 7)) tutDone(7);
 } catch (e) { console.error(e); } }
 setInterval(t1Tick, 400);

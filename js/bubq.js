@@ -97,12 +97,13 @@ function bqTick(){
   try { const b = S && S.bq; if (!b || offline) return;
     if (!H() || (b.hn && H().name !== b.hn)) { S.bq = null; bqDraw(); return; }   // 換代了：上一代的泡泡丟掉，不掛到新勇者頭上
     if (b.open) { if (S.q && S.q.bid === b.q.bid) return; b.open = 0; }
-    if (typeof t1On === 'function' && t1On()) { b.wk = dk(); return; }   // v22.66（12/18 討論決定 11）：新手第一個月頭上的問題也不倒數，等你點   // 框開著：時間停住、不倒數；重新整理後框不見了，泡泡回到頭上
+    // 框開著：時間停住、不倒數；重新整理後框不見了，泡泡回到頭上
     const z = S.lz, lzSame = z && z.day === dk() && z.bid === b.q.bid;
     if (b.q.key === 'lzJoin' && z && z.day === dk() && (z.with || z.k === 'boss')) { S.bq = null; bqDraw(); return; }   // 這段時間你約他出去了：「要不要一起」安靜收掉，不寫「他自己去了」
     if (dk() !== b.wk || (!bqSolo(b.q.key) && (!lzSame || (z.done && (b.q.key === 'lzJoin' || z.k === 'arm') && b.seen < BQ_MIN)))) { S.bq = null; bqAuto(b.q, true); bqDraw(); save(); renderAll(); return; }   // 隔週才回來、或那段休閒換成別件了：直接收。到地方問的那句，休閒剛結束也照樣留滿 20 秒（v21.51）
     const live = !document.hidden && !S.paused && !bqHide();
     if (live) b.seen += dt;
+    if (typeof t1On === 'function' && t1On()) return;   // v22.66（12/18 討論決定 11）：新手第一個月只停倒數（不會時間到自己消失）；隔週、那段休閒結束照樣收（檢查員 12/18）
     if (b.seen >= BQ_MIN && bqGameDone(b)) { if (live) b.fade += dt; if (b.fade >= BQ_FADE) { S.bq = null; bqAuto(b.q, true); bqDraw(); save(); renderAll(); } }
   } catch (e) { console.error(e); } }
 setInterval(bqTick, 250);

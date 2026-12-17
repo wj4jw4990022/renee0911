@@ -331,6 +331,7 @@ function dayStart(){
     else { setAct('rest'); if (!offline && chance(.6)) say(pickS(['傷還沒好，今天在家休息', '血還沒回來……今天先躺著'])); return; } }
   if (h.sta < 35 && (h.staPots || 0) > 0) { h.staPots--; adj('sta', STA_POT_V); if (typeof potHurt === 'function') potHurt(h);   /* v22.42：藥水傷身 */ if (!offline && chance(.4)) say('喝瓶體力藥水，精神來了！'); }
   if (MS && !offline && humanEvent()) return;   // v21.28：出走、挖角、談抽成這類事一個月看一次
+  if (typeof gateAuto === 'function') gateAuto(h);   // v22.66（檢查員 12/18）：放在排程前面，排程有委託時也會自己把守門排第一
   if (S.queue.length && runQueue()) return;   // v18.46（12/1 20:02 開發者「要改」）：離線也照排程做任務（原本只有線上）
   // 斜槓：自己接外快
   if (h.goal === 'slash' && h.sta > 40 && chance(.15)) { setAct('side'); clue('又自己跑去接外快'); if (!offline && chance(.5)) say(pickS(['今天有個外快，我先去一下', '朋友介紹的案子，很快就回來'])); h.st.self++; return; }
@@ -348,7 +349,7 @@ function dayStart(){
   const scare = plan >= 1 && h.mem.some(m => (m.k === 'nearDeath' || m.k === 'forced') && m.z === plan - 1 && S.day - m.d < 60);
   if (scare) obey -= .22;
   let choice = plan, own = false;
-  if (typeof gateAuto === 'function') gateAuto(h); if (typeof gateAsk === 'function') gateAsk(h);   if (typeof gateBub === 'function') gateBub(h);   // v21.26：守門開了、他覺得打得過 → 主動來問你
+  if (typeof gateAsk === 'function') gateAsk(h);   if (typeof gateBub === 'function') gateBub(h);   // v21.26：守門開了、他覺得打得過 → 主動來問你
   const gateYes = S.gateYes && S.gateCh != null && typeof gateOn === 'function' && gateOn(S.gateCh) && h.hp >= .7; if (!gateYes) S.gateYes = 0;
   obey -= (h.burn || 0) / 250;
   const pref = ownChoice();
@@ -1081,7 +1082,7 @@ function openMission(o, keep){
   const who = (n, cls) => `<span class="mfc${cls ? ' ' + cls : ''}">${pimg(n)}</span>`;
   // v22.16（開發者 12/15「這頁的排版重新設計，參考其他頁面」）：標題照其他小窗（顏色小標籤＋方形關閉）；委託卡照委託小卡（圖示＋名字＋灰字一行，下面三格 難不難／要多久／報酬，再一行建議戰力和事務所拿多少）；字跟選單裡其他頁一樣大小
   const tk = typeof tmKind === 'function' ? tmKind(o) : null, wp = typeof withPerson === 'function' && withPerson(o);
-  const tt = wp ? '做到完' : tk === 'timed' ? `限時 ${Math.max(1, o.days || 1)} 月` : tk === 'open' ? '不限時' : `約 ${Math.max(1, o.days || 1)} 月`;
+  const tt = wp ? '做到完' : tk === 'timed' ? `限時 ${Math.max(1, o.days || 1)} 週` : tk === 'open' ? '不限時' : (t => /^約/.test(t) ? t : '約 ' + t)(durTxt(H(), o));   // 檢查員 12/18：單位是週
   const mSrc = o.ag ? '事務所的案子' : o.boss || o.boss2 ? '村長的懸賞' : o.biz ? '跑業務帶回來的' : '公會板', mLoc = Z ? (o.cell != null && CELL_N[o.z] ? CELL_N[o.z][o.cell] : Z.n) : '村子';
   const di = o.D ? Math.min(2, d.i) : -1, mCell = (k, v, c = '') => `<div class="q4f" aria-label="${k}"><b class="${c}">${v}</b></div>`;
   if (!mIn) $('mBox').dataset.pt = o.ag ? 'purple' : o.boss || o.boss2 ? 'red' : 'blue';
@@ -2970,7 +2971,7 @@ function tmKind(o){ if (!o) return null; if (o.tmk) return o.tmk === 'none' ? nu
 function tmMark(o){ if (!o || o.tmk || o.kind === 'rest') return; const k = tmCalc(o); o.tmk = k || 'none';
   if (k === 'timed') { if (o.reward) o.reward = Math.round(o.reward * TIMED_X); if (o.gold) o.gold = Math.round(o.gold * TIMED_X); } }
 function tmSweep(){ (S.offers || []).forEach(tmMark); (S.agTasks || []).forEach(tmMark); (S.queue || []).forEach(tmMark); }
-const tmEst = o => Math.max(1, (o.days || o.baseDays || 1) + (o.dx || 0));   // v22.66：找東西、調查多算的那週（map.js scnX）
+const tmEst = o => Math.max(1, (o.days || o.baseDays || 1) + (o.baseDays ? 0 : o.dx || 0));   // 出發時已經算進 days 的不再加   // v22.66：找東西、調查多算的那週（map.js scnX）
 const tmEl = o => o.d0 != null ? Math.max(1, dk() - o.d0 + 1) : 1;   // v21.28：任務做了幾週（d0 存的是第幾週）
 // v18.53（12/2 開發者「出任務的文字顯示改為『限時或不限時』『任務名稱』『達標程度』」）：例「不限時｜討伐野豬群｜打倒 6/9」
 function mLine(h){ const o = h.mission; if (!o) return '出任務'; const k = tmKind(o);
