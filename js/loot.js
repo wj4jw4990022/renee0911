@@ -445,6 +445,7 @@ function matBuy(c){ S.mat = S.mat || {};
   else if (c.startsWith('s_')) { matCard(c.slice(2)); return; }
   else if (c.startsWith('c_')) MAT_CAT = c.slice(2);
   else if (c.startsWith('q_')) matReqGive(+c.slice(2));   // v18.48 素材委託
+  else if (c.startsWith('pa_')) potCraft(+c.slice(3), 1);   // v22.53：一次做到能做的最多瓶
   else if (c.startsWith('p_')) potCraft(+c.slice(2));   // v18.48 做藥水
   else if (c.startsWith('1_') || c.startsWith('a_')) { const k = c.slice(2), have = S.mat[k] || 0; if (!have) return; const n = c[0] === '1' ? 1 : have, g = Math.round(matPrice(k) * n * scaleK());
     S.mat[k] = have - n; if (!(S.mat[k] > 0)) delete S.mat[k]; S.gold += g; finAdd('mat', g); }
@@ -483,15 +484,17 @@ function matReqGive(id){ const q = (S.mreq || []).find(x => x.id === id); if (!q
 // ---------- v18.48 診所做藥水：素材＋一點金幣，比直接買便宜（花錢頁「照顧」，三種藥水下面） ----------
 const POT_RCP = [{ n:'血量藥水', f:'pots', m:[['0_0', 2]], g:10 }, { n:'體力藥水', f:'staPots', m:[['0_1', 2], ['1_1', 1]], g:10 }, { n:'魔力藥水', f:'mpPots', m:[['1_0', 2], ['2_0', 1]], g:15 }];
 const potIc = i => IC(['照顧', '體力藥水', '魔力藥水'][i], 2), rcpG = r => Math.round(r.g * potDisc());   // v18.55：做藥水的工錢也打折
+// v22.53（開發者 12/17「也能一次做多瓶」）：最多能做幾瓶＝身上還能帶的、錢、每種素材夠做的，取最少
+const potCan = (h, r) => { const M = S.mat || {}, g = rcpG(r); return Math.max(0, Math.min(POT_MAX - (h[r.f] || 0), g > 0 ? Math.floor(S.gold / g) : 99, ...r.m.map(([k, n]) => Math.floor((M[k] || 0) / n)))); };
 function potCraftView(h){ const M = S.mat || {};
   return `<div class="pb ofc"><div class="ofr" style="gap:6px">${IC('醫務室', 2)}<b class="f16">診所做藥水</b><span class="rsp"></span><span class="f14 mu">用素材做，比買便宜</span></div>
     ${POT_RCP.map((r, i) => { const full = (h[r.f] || 0) >= POT_MAX, lack = r.m.find(([k, n]) => (M[k] || 0) < n), dis = full || !!lack || S.gold < rcpG(r);
       return `<div class="ofr zr" style="gap:6px;flex-wrap:wrap">${potIc(i)}<b class="f16" style="min-width:72px">${r.n}</b>
         <span class="f14" style="flex:1;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center">${r.m.map(([k, n]) => `<span style="white-space:nowrap">${matImgTag(k, 24)}<b class="${(M[k] || 0) >= n ? 'cg' : 'cr'}">${M[k] || 0}/${n}</b></span>`).join('')}<span style="white-space:nowrap">＋${gIC(rcpG(r))}</span></span>
-        <button class="pb au${!i && S.potHL && !dis ? ' pthl' : ''}" data-b="mt_p_${i}" ${dis ? 'disabled' : ''} style="min-width:64px;min-height:44px;font-size:16px">${full ? '帶滿了' : '做一瓶'}</button></div>`; }).join('')}
+        <span style="display:flex;flex-direction:column;gap:4px"><button class="pb au${!i && S.potHL && !dis ? ' pthl' : ''}" data-b="mt_p_${i}" ${dis ? 'disabled' : ''} style="min-width:64px;min-height:44px;font-size:16px">${full ? '帶滿了' : '做一瓶'}</button>${potCan(h, r) >= 2 ? `<button class="pb au" data-b="mt_pa_${i}" style="min-width:64px;min-height:40px;font-size:15px">做 ${potCan(h, r)} 瓶</button>` : ''}</span></div>`; }).join('')}
     <div class="f14 mu" style="margin-top:4px">做好直接放到${esc(h.name)}身上</div></div>`; }
 function potCraftPop(){ openPop(potCraftView(H()), '藥水・診所做藥水', '醫務室', true);
   $('mBox').querySelectorAll('[data-b]').forEach(b => b.onclick = e => { e.stopPropagation(); buy(b.dataset.b); renderAll(); if (!CFX) potCraftPop(); }); }   // v22.53：做好了在演動畫，演完按「好」才回這張
-function potCraft(i){ const h = H(), r = POT_RCP[i], M = S.mat || {}, g = r ? rcpG(r) : 0; if (!r || (h[r.f] || 0) >= POT_MAX || S.gold < g || r.m.some(([k, n]) => (M[k] || 0) < n)) return;
-  r.m.forEach(([k, n]) => matTake(k, n)); S.gold -= g; finAdd('shop', -g); h[r.f] = (h[r.f] || 0) + 1; if (!i) S.potHL = 0;
-  if (!offline && typeof potAnim === 'function') potAnim(h, i, 'pop'); else toast(`做好一瓶${r.n}`); }   // v22.53：做藥水動畫（craftfx.js）；只有診所做藥水小窗會叫到這裡   // v22.51：做好一瓶，黃框收掉
+function potCraft(i, all){ const h = H(), r = POT_RCP[i]; if (!r) return; const n = all ? potCan(h, r) : Math.min(1, potCan(h, r)), g = rcpG(r) * n; if (n < 1) return;
+  r.m.forEach(([k, q]) => matTake(k, q * n)); S.gold -= g; finAdd('shop', -g); h[r.f] = (h[r.f] || 0) + n; if (!i) S.potHL = 0;
+  if (!offline && typeof potAnim === 'function') potAnim(h, i, 'pop', n); else toast(`做好 ${n} 瓶${r.n}`); }   // v22.53：做藥水動畫（craftfx.js）；只有診所做藥水小窗會叫到這裡   // v22.51：做好一瓶，黃框收掉

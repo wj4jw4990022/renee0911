@@ -3134,3 +3134,4 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .cfu.cfno.cfres .cfsm { animation:cfSmk 1.1s ease-out forwards; } @keyframes cfSmk { 0%{opacity:0; transform:translateY(0) scale(.6)} 25%{opacity:1} 100%{opacity:0; transform:translateY(-50px) scale(1.3)} }
 #mBox .cfst { text-align:center; font-size:15px; color:#3f2631; min-height:22px; } #mBox .cfst b { color:#3f9a3d; }
 #mBox .cfend, #mBox .cft, #mBox .cfst, #mBox .cfbag { width:100%; box-sizing:border-box; }
+#app .cfp .cfpo .cfxn { position:absolute; right:-26px; bottom:-2px; font-size:18px; color:#3f2631; }
