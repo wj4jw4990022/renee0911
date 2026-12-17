@@ -32,7 +32,7 @@ const TUT = [
       if (sheetT) return [null, ''];   // v20.84（12/8 試跑：教學框蓋住設施、人物這些不相干的頁）：開著別的頁，這步先不出來
       return [$('bMenu'), '接個案子吧，房租在看我。']; } },
   // v21.45（開發者 12/12「教學加一段經紀人出門談案子」）：「交際」開了之後才出現。挑他在外面的時候教（你出門不會錯過跟他說話）
-  { n:4, when:() => (tutHas('d', 3) || tutHas('k', 3) || !S.offers.some(o => !o.post)) && typeof featOn === 'function' && featOn('biz') && typeof BIZ !== 'undefined' && !S.q && !S.agOut && !(S.bizBack || []).length && S.gold >= 20 && !bzLock('guild')
+  { n:4, when:() => (tutHas('d', 3) || tutHas('k', 3) || !S.offers.some(o => !o.post)) && typeof featOn === 'function' && featOn('biz') && typeof BIZ !== 'undefined' && !S.q && !S.agOut && !S.agPend && !(typeof agWithH === 'function' && agWithH()) /* 試跑 12/18：你陪他吃飯時不教、排好「陪完再去」就不再指公會（原本一直指公會、跳「已經排好了」，繞圈） */ && !(S.bizBack || []).length && S.gold >= 20 && !bzLock('guild')
       && (sheetT === 'quest' && SS('biz') || (['hunt', 'mission'].includes(H().act) && heroMap(H()) !== 'vil') || (typeof t1On === 'function' && t1On() && !S.q && H().act !== 'mission' && !isAsleep())),   // v22.58：新手第一個月他在村裡也教
     at:() => {
       if (sheetT === 'quest' && SS('biz')) {
