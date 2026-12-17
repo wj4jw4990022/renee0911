@@ -11,7 +11,7 @@ function potTipTick(h, hr){ try { if (S.potTip !== 1 || offline || hr < 18 || hr
   if (potTipN() < 1) { S.potTip = 2; return; }   // 素材已經拿去用掉了，就不提
   S.potTip = 2; potTipPop(h); } catch (e) { console.error(e); } }
 function potTipPop(h){ const r = potTipRcp(), M = S.mat || {}, dr = typeof npc === 'function' ? npc('priest') : null, ok = dr && dr.alive, who = ok ? dr.name : '診所的醫生', [mk, mn] = r.m[0];
-  openPop(`<div class="fgak"><span class="prf">${ok ? pimg(dr) : IC('醫務室', 3)}</span><div class="fgbub"><b>診所・${esc(who)}</b>藥水不用一直買啦！倉庫有 ${fmt(M[mk] || 0)} 個${esc(matName(mk))}，拿來診所，一瓶只要 ${fmt(rcpG(r))} 金工錢，做好直接給${esc(pron(h))}帶著。</div></div>
+  openPop(`<div class="fgak"><span class="prf">${ok ? pimg(dr) : IC('醫務室', 3)}</span><div class="fgbub"><b>神殿・${esc(who)}</b>藥水不用一直買啦！倉庫有 ${fmt(M[mk] || 0)} 個${esc(matName(mk))}，拿來診所，一瓶只要 ${fmt(rcpG(r))} 金工錢，做好直接給${esc(pron(h))}帶著。</div></div>
     <div class="fgbt"><button class="smb" id="ptGo">去做藥水</button><button class="smb fgg" id="ptNo">知道了</button></div>`, '藥水・可以自己做', '醫務室', true, true);
   $('ptNo').onclick = closeMission; $('ptGo').onclick = () => { closeMission(); S.potHL = 1; potCraftPop(); }; }
 // ③ 診所做藥水小窗：血量藥水的「做一瓶」黃框閃，做好一瓶就收（loot.js potCraftView、potCraft）
