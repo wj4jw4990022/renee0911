@@ -2456,7 +2456,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 /* v21.04 守門小卡（草圖 12/9）：上面大圖＋名字，下面表格、兩個按鈕 */
 #mBox .gtop { display:flex; flex-direction:column; align-items:center; gap:6px; margin-bottom:10px; text-align:center; }
 #mBox .gtpic { width:96px; height:96px; display:flex; align-items:center; justify-content:center; background:#fde8cf; }
-#mBox .gtpic canvas { width:80px; height:80px; image-rendering:pixelated; }
+#mBox .gtpic canvas { width:92px; height:92px; image-rendering:pixelated; }
 #mBox .gty { color:#c46a12; }
 #mBox .gtw { text-align:center; margin-top:8px; }
 #mBox .gtbt { display:flex; gap:10px; justify-content:center; margin-top:12px; }
