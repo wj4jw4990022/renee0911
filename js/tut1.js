@@ -1,0 +1,96 @@
+// v22.58 新手第一個月（開發者 12/17「新手的第一個月完全走新手教學模式，不加入突發事件，有一套固定的走法」→ 提案第 2 版「做」）
+// 提案：專案資料夾 新手第一個月/新手第一個月_教學路線_提案.md；規格樹「新手教學」第一個月那條
+// S.tut.m1＝這局走新手第一個月（新開的第一代才有；開場問「當過經紀人嗎」選很熟了就關掉）
+// 第一個月（S.day 0）：不擲突發事件、問題不倒數、他不自己接案、布告欄固定 2 件、不會累倒或受重傷、功能照週開、黃框出來時鐘停住
+// 黃框 9 步：1 回話、2 點他、3 接委託、6 點頭上泡泡、8 打造、9 約吃飯、7 排休假、4 出門談案子、5 帶回來的案子（tut.js 的 TUT 加 6～9）
+const t1On = () => !!(S && S.tut && S.tut.on && S.tut.m1 && S.day < 1 && (S.gen || 1) === 1 && !offline);
+const t1Hr = () => typeof hourOf === 'function' ? hourOf() : 12;
+// 黃框出來、說話框看得到時，時鐘停住（main.js uiHold）；按 ✕ 收起來就照走
+function tutHold(){ if (!t1On() || !tutCur || tutX) return false; const G = document.getElementById('tutG'), B = document.getElementById('tutB'); return !!(G && !G.hidden && B && !B.hidden); }
+
+// ---------- 開場問一次：當過經紀人嗎（決定 C：很熟了就整個教學關掉，照現在的規則） ----------
+QH.t1Ask = function(i){ const h = H(); if (!S.tut) return;
+  if (i === 1) { S.tut.on = 0; S.tut.m1 = 0; tutCur = null; say(pickS(['好，那我就不囉嗦了。', '懂了，老手。那我照自己的步調來。'])); }
+  else say(pickS(['好，那我邊做邊跟你說。', '沒問題，我一件一件教你。'])); if (typeof tutDraw === 'function') tutDraw(); if (typeof save === 'function') save(); };
+function t1AskTick(){ if (!S || !S.tut || !S.tut.m1 || S.tut.asked || !tutHas('d', 1) || S.q || offline || S.day > 0) return;
+  S.tut.asked = 1; ask('t1Ask', '老闆，你以前當過經紀人嗎？', ['第一次，你帶我一下', '很熟了，不用教'], {}, 2); }
+
+// ---------- 布告欄固定 2 件：草原第 1 層、最好打的 ----------
+{ const r0 = refreshOffers; refreshOffers = function(){ r0(); try { if (!t1On()) return;
+  const f = (S.offers || []).filter(o => !o.biz && !o.vg && !o.post && o.z === 0 && isFight(o)).sort((a, b) => (a.D || 0) - (b.D || 0)).slice(0, 2);
+  if (f.length) S.offers = (S.offers || []).filter(o => o.biz || o.vg).concat(f); } catch (e) { console.error(e); } }; }
+
+// ---------- 不會受重傷、不會累倒 ----------
+{ const j0 = injure; injure = function(kind, why){ if (kind === 'heavy' && t1On()) kind = 'light'; return j0(kind, why); }; }
+
+// ---------- 第 3 週要打造的那一格：零件掉落偏向那一格（真的從怪身上掉，不憑空變出來） ----------
+function t1Slot(){ const h = H(); if (S.tut.sl && CRAFT_SLOTS.includes(S.tut.sl)) return S.tut.sl; const g = gearOf(h) || {};
+  const L = CRAFT_SLOTS.filter(s => s !== 'sub' || subOf(h)), em = L.filter(s => !g[s]);
+  const best = (em.length ? em : L).slice().sort((a, b) => smLack(a, 0) - smLack(b, 0))[0]; S.tut.sl = best; return best; }
+{ const k0 = matKill; matKill = function(h, z, m, pos, bossK){ k0(h, z, m, pos, bossK); try {
+    if (!t1On() || z !== 0 || !m || m.boss || m.el || m.head) return; const k = z + '_' + clamp(m.i || 0, 0, 3), need = rcpOf(t1Slot(), 0).list.find(x => x.k === k);
+    if (need && haveOf(k) + ((h.mats || {})[k] || 0) < need.n && chance(.5)) gainMat(h, k, 1, pos); } catch (e) { console.error(e); } }; }
+
+// ---------- 每一格的小檢查：體力底線、第 3 週有點累、約吃飯之後開人際、寶箱、問當過經紀人嗎 ----------
+function t1Tick(){ try { if (!S || !S.tut || offline) return; t1AskTick(); if (!t1On()) return; const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
+  if (h.sta < 15) h.sta = 15;   // 第一個月不會累倒（體力 0 才倒）
+  if (!S.tut.tired && wkOf() === 2 && t1Hr() >= 17.5 && heroMap(h) === 'vil' && h.act !== 'mission' && !isAsleep()) { S.tut.tired = 1; if (h.sta > 40) h.sta = 40; }   // 第 3 週傍晚固定「有點累」一次，教排休假
+  if (!S.tut.ppl && tutHas('d', 9) && h.lastMeal === dk() && t1Hr() >= 19) S.tut.ppl = 1;   // 約吃飯那晚在酒館碰到小莎 → 人際開（ui.js FEAT r3）
+  if (!S.tut.chest && (((h.bag || []).length) || (S.ware || []).length)) S.tut.chest = 1;
+  if (S.queue.some(it => it.kind === 'rest' && it.by !== 'hero') && S.tut.tired && !tutHas('d', 7)) tutDone(7);
+} catch (e) { console.error(e); } }
+setInterval(t1Tick, 400);
+
+// ---------- 第 2 週晚上固定一個頭上「？」泡泡（隨機的泡泡第一個月不出） ----------
+DQ.push({ id:'t1eat', pm:1, c:() => false, t:() => '老闆，今天想去酒館吃頓好的，可以嗎？', o:['去吧，吃好一點', '今天早點睡'], def:0,
+  r:[h => { h.lzWant = { day:dk(), k:'drink' }; adj('mood', 4); }, h => { h.lzWant = { day:dk(), k:'sleep' }; adj('mood', -1); }] });
+function t1Dq(h, slot){ if (slot !== 'pm' || wkOf() < 1 || S.tut.bq1) return false; const q = DQ.find(x => x.id === 't1eat'); if (!q) return false;
+  S.tut.bq1 = 1; ask('daily', q.t(h), typeof dqOpts === 'function' ? dqOpts(q) : q.o, { id:q.id }, 1); return true; }
+{ const o0 = bqOpen; bqOpen = function(){ const was = tutCur && tutCur.n === 6; o0(); if (was) tutDone(6); }; }
+
+// ---------- 新的黃框（tut.js TUT 的第 6～9 步） ----------
+const t1MealI = () => TALK.findIndex(t => t.k === 'meal');
+TUT.push(
+  { n:6, when:() => t1On() && !!$('bqb') && !!(S.bq && S.bq.q && (S.bq.q.data || {}).id === 't1eat') && !sheetT,
+    at:() => [$('bqb'), '頭上冒東西，就是我想問你。點一下。'] },
+  { n:7, when:() => t1On() && !!S.tut.tired && !S.queue.some(it => it.kind === 'rest') && !S.q && H().act !== 'mission',
+    at:() => { const r = document.querySelector('#mBox [data-sq="rest"]'); if (r) return [r, '按「排休息」。'];
+      if (sheetT === 'quest' && SS('sch')) { const c = [...document.querySelectorAll('#shB [data-sc]')].find(b => !/：/.test(b.getAttribute('aria-label') || '') && !b.classList.contains('now')) || document.querySelector('#shB [data-sc]'); return [c, '點一格空的週。']; }
+      if (sheetT === 'menu') return [document.querySelector('[data-mb="sch"]'), '按「排程」。'];
+      if (sheetT) return [null, ''];
+      return [$('bMenu'), '老闆……我有點累了。幫我排一週休假？']; } },
+  { n:8, when:() => t1On() && typeof featOn === 'function' && featOn('craft') && !S.q && !(H().gjob),
+    at:() => { const g = document.querySelector('#mBox [data-sm="go"]'); if (g) return [g, '按「打造」。本體不夠，會一起跟鐵匠買。'];
+      if (document.querySelector('#mBox [data-sm]')) return [null, ''];
+      if (sheetT === 'gear' && SS('smith')) { const sl = [t1Slot(), ...CRAFT_SLOTS].find(x => (x !== 'sub' || subOf(H())) && smLack(x, SM.z || 0) === 0) || t1Slot(); return [document.querySelector(`#shB [data-b="sm_s_${sl}"]`), '素材夠做這一件了，點它。']; }
+      if (sheetT === 'menu') return [document.querySelector('[data-mb="craft"]'), '按「打造」。'];
+      if (sheetT) return [null, ''];
+      return [$('bMenu'), '老闆，素材湊夠了！幫我做一件裝備吧。']; } },
+  { n:9, when:() => t1On() && (tutHas('d', 8) || tutHas('k', 8) || wkOf() >= 3) && !S.q && !sheetT && wkOf() >= 2 && t1Hr() >= 15 && t1Hr() < 20 && heroMap(H()) === 'vil' && H().act !== 'mission' && !isAsleep() && cmdOptions(H()).some(o => o[0] === 'talk'),
+    at:() => { const tm = $('tmenu');
+      if (tm) { if (talkPg !== 1) return [tm.querySelector('[data-pg="1"]'), '「交情」是約我出去。點這裡。']; return [tm.querySelector(`[data-ti="${t1MealI()}"]`), '約我吃飯，收工就去。']; }
+      if ($('hmenu')) return [document.querySelector('#hmenu [data-cmd="talk"]'), '按「互動」。'];
+      return [tutHero(), '老闆，今晚一起吃個飯？點我。']; } });
+{ const t0 = talk; talk = function(i){ const was = tutCur && tutCur.n === 9 && TALK[i] && TALK[i].k === 'meal'; t0(i); if (was) tutDone(9); }; }
+{ const m0 = smithMake; smithMake = function(h){ const was = tutCur && tutCur.n === 8; m0(h); if (was && (H().gjob || !$('mBox'))) tutDone(8); }; }
+
+// ---------- 第一個月他另外講的話（每句一句話；tut.js tutSayTick 照順序挑、兩句隔一小段） ----------
+TUT_SAY.push(
+  { k:'t1mini', c:h => t1On() && heroMap(h) !== 'vil', t:'想看我在哪，點選單旁邊的小地圖。' },
+  { k:'t1layer', c:h => t1On() && (h.kills || 0) >= 3 && h.act === 'hunt', t:'這一區打夠數量，就會開下一層。' },
+  { k:'t1ware', c:() => t1On() && featOn('ware'), t:'撿到的素材我放進倉庫了，選單的「倉庫」看得到。' },
+  { k:'t1feed', c:() => t1On() && tutSaid('card'), t:'發生過的事都記在下面那條，點開看得到全部。' },
+  { k:'t1state', c:h => t1On() && tutSaid('home') && heroMap(h) === 'vil' && !isAsleep(), t:'想知道我現在怎樣，看選單的「狀態」。我不會跟你說數字的。' },
+  { k:'t1inn', c:h => t1On() && tutSaid('t1state') && heroMap(h) === 'vil' && t1Hr() >= 19 && !isAsleep(), t:'我先住旅館大通鋪，房租我自己付。' },
+  { k:'t1mis', c:h => t1On() && h.act === 'mission', t:'右下那條寫我在做什麼、做到哪。' },
+  { k:'t1fame', c:() => t1On() && typeof yr === 'function' && yr().mis >= 1 && featOn('fame'), t:'做完委託名聲會漲，名聲夠了事務所會升級。' },
+  { k:'t1shop', any:1, c:() => t1On() && tutSaid('pot'), t:'想幫我多帶藥水，選單的「商店」也能買給我。' },
+  { k:'t1chest', any:1, c:() => t1On() && !!S.tut.chest, t:'撿到寶箱了！先放倉庫，之後再開。' },
+  { k:'t1care', any:1, c:() => t1On() && tutHas('d', 7), t:'累了也可以在選單的「照顧」買點東西給我。' },
+  { k:'t1slot', any:1, c:() => t1On() && tutHas('d', 8), t:'裝備空的格子也能點，寫「缺零件」就是素材還不夠。' },
+  { k:'t1cup', any:1, c:() => t1On() && tutHas('d', 9), t:'到了我會問你一題，頭上冒杯子就點它。' },
+  { k:'t1ppl', any:1, c:() => t1On() && !!S.tut.ppl && featOn('ppl'), t:'我在村裡認識的人，選單的「人際」看得到。' },
+  { k:'t1me', any:1, c:() => t1On() && featOn('biz'), t:'選單的「經紀人」是你的能力，談判、走路快慢都看那裡。' },
+  { k:'t1cam', any:1, c:() => t1On() && !!S.agOut && tutSaid('bizout'), t:'你出門了，左上那格會跟著你走。' },
+  { k:'t1end', any:1, c:h => t1On() && wkOf() === 3 && t1Hr() >= 18 && !isAsleep(), t:'第一個月快過了，月初會結帳。' },
+  { k:'t1done', any:1, c:() => !!(S.tut && S.tut.m1) && S.day >= 1 && tutSaid('month'), t:'基本的就這些，之後碰到新的我再跟你說。' });

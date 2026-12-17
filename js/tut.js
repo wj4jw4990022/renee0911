@@ -32,7 +32,7 @@ const TUT = [
       return [$('bMenu'), '老闆，接個案子吧。……不是我想工作，是房租在看我。']; } },
   // v21.45（開發者 12/12「教學加一段經紀人出門談案子」）：「交際」開了之後才出現。挑他在外面的時候教（你出門不會錯過跟他說話）
   { n:4, when:() => (tutHas('d', 3) || tutHas('k', 3) || !S.offers.some(o => !o.post)) && typeof featOn === 'function' && featOn('biz') && typeof BIZ !== 'undefined' && !S.q && !S.agOut && !(S.bizBack || []).length && S.gold >= 20 && !bzLock('guild')
-      && (sheetT === 'quest' && SS('biz') || (['hunt', 'mission'].includes(H().act) && heroMap(H()) !== 'vil')),
+      && (sheetT === 'quest' && SS('biz') || (['hunt', 'mission'].includes(H().act) && heroMap(H()) !== 'vil') || (typeof t1On === 'function' && t1On() && !S.q && H().act !== 'mission')),   // v22.58：新手第一個月他在村裡也教
     at:() => {
       if (sheetT === 'quest' && SS('biz')) {
         const pg = document.querySelector('#mission.on #mBox [data-bz="go"]');
@@ -43,7 +43,7 @@ const TUT = [
       }
       if (sheetT === 'menu') return [document.querySelector('[data-mb="biz"]'), '按「業務」。'];
       if (sheetT) return [null, ''];
-      return [$('bMenu'), '老闆，我在外面忙，你在事務所也是閒著吧。……去公會談個案子？布告欄以外的案子，要你自己去談。']; } },
+      return [$('bMenu'), heroMap(H()) === 'vil' ? '老闆，布告欄空了。換你出門去公會談案子吧。' : '老闆，我在外面忙，你在事務所也是閒著吧。……去公會談個案子？布告欄以外的案子，要你自己去談。']; } },
   { n:5, when:() => !!document.querySelector('#mission.on #mBox :is([data-bz^="more_"], [data-bz^="nego_"])'),
     at:() => { const mo = document.querySelector('#mBox [data-bz^="more_"]');
       if (mo && mo.disabled) return [document.querySelector('#mBox .bzrv'), '別家也在搶這件。……先選怎麼對付他們，下面兩顆才按得下去。'];
@@ -116,6 +116,9 @@ function tutPick(){ if (typeof tutMig === 'function') tutMig();
   if (document.querySelector('#mission.on #mBox :is([data-bz^="more_"], [data-bz^="nego_"])') && !tutHas('d', 5) && !tutHas('k', 5)) return TUT[4];   // v21.45：談回來的案子那張小卡（第 5 步就是教這張）
   if (document.querySelector('#mission.on #mBox [data-bz="go"]')) return !tutHas('d', 4) && !tutHas('k', 4) && TUT[3].when() ? TUT[3] : null;   // v21.85：出發按鈕搬進小卡了
   if (document.querySelector('#mission.on #mBox :is([data-ckm="next"], #mGo)')) return !tutHas('d', 3) && !tutHas('k', 3) && TUT[2].when() ? TUT[2] : null;   // 12/16 試跑：v22.26 委託改成跳小卡後，小卡一開下面那行就把教學收掉，「下一步」「排進排程」都沒框到
+  { const tn = n => TUT.find(t => t.n === n), ok = n => { const t = tn(n); return t && !tutHas('d', n) && !tutHas('k', n) && t.when() ? t : null; };   // v22.58 新手第一個月：排休息、打造的按鈕在小卡裡
+    if (document.querySelector('#mission.on #mBox [data-sq="rest"]') && ok(7)) return ok(7);
+    if (document.querySelector('#mission.on #mBox [data-sm="go"]') && ok(8)) return ok(8); }
   if (document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) return null;   // 有小卡、劇場、整頁畫面（你是誰、選勇者、換代）在開，先等；v20.76（開發者 12/7「經紀人還沒選完，教學擋住選經紀人的資訊」）
   if (tutCur && !tutHas('d', tutCur.n) && !tutHas('k', tutCur.n) && tutCur.when()) return tutCur;
   return TUT.find(t => !tutHas('d', t.n) && !tutHas('k', t.n) && t.when()) || null;
@@ -164,12 +167,12 @@ function tutDraw(){
   else { B.style.top = ''; B.style.bottom = innerHeight - (ft ? ft.top : innerHeight) + 8 + 'px'; }
   B.hidden = false;
   const key = t.n + '|' + line + '|' + tutX + '|' + H().name; if (key === tutKey) return; tutKey = key;
-  const TUT_N = t.n <= 3 ? 3 : 5;   // 前三步是第一天的；第 4、5 步（出門談案子）等「交際」開了才有
-  const dots = Array.from({ length:TUT_N }, (_, i) => `<i class="${i < t.n ? 'on' : ''}"></i>`).join('');
+  const ORD = [1, 2, 3, 6, 8, 9, 7, 4, 5], m1 = !!(S.tut && S.tut.m1), TUT_N = m1 ? 9 : t.n <= 3 ? 3 : 5, tn = m1 ? ORD.indexOf(t.n) + 1 : t.n;   // 前三步是第一天的；第 4、5 步（出門談案子）等「交際」開了才有；v22.58 新手第一個月共 9 步，照教的順序編號
+  const dots = Array.from({ length:TUT_N }, (_, i) => `<i class="${i < tn ? 'on' : ''}"></i>`).join('');
   B.innerHTML = `<span class="tutp">${pimg(H())}</span>${tutX ? '' : '<button class="tutx" data-tut-x="1" aria-label="關掉教學">✕</button>'}<b class="tutn">${esc(H().name)}</b>
     <div class="tutt">${tutX ? '……好吧，你很懂。那我閉嘴。' : esc(line)}</div>
     ${tutX ? `<div class="tutc"><button class="pb" data-tut-k="step">這步先不用</button><button class="pb tutoff" data-tut-k="all">整個教學都關掉</button><button class="pb" data-tut-k="back">還是教我</button></div><div class="tutf">關掉之後，設定裡可以再打開</div>`
-      : `<div class="tutf"><span class="tutd">${dots}</span><span>${t.n}／${TUT_N}</span></div>`}`;
+      : `<div class="tutf"><span class="tutd">${dots}</span><span>${tn}／${TUT_N}</span></div>`}`;
   B.querySelectorAll('[data-tut-x]').forEach(b => b.onclick = () => { tutX = true; tutDraw(); });
   B.querySelectorAll('[data-tut-k]').forEach(b => b.onclick = () => { const k = b.dataset.tutK;
     if (k === 'step') { S.tut.k = S.tut.k || []; S.tut.k.push(t.n); }

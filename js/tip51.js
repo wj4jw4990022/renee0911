@@ -3,7 +3,7 @@
 // ① 他第一次拿自己的錢買血量藥水，而且倉庫的素材夠做一瓶：走出商店說一句（wallet.js errTick 呼叫）
 const potTipRcp = () => (typeof POT_RCP !== 'undefined' && POT_RCP[0]) || null;
 function potTipN(){ const r = potTipRcp(), M = S.mat || {}; if (!r) return 0; return Math.min(...r.m.map(([k, n]) => Math.floor((M[k] || 0) / n))); }
-function potTipMark(h, P){ try { if (S.potTip || offline || !P || !P.L.some(x => x.k === 'pots') || potTipN() < 1) return; S.potTip = 1;
+function potTipMark(h, P){ try { if (S.potTip || offline || (typeof t1On === 'function' && t1On()) /* v22.58：第一個月不提，第 2 個月再買才提 */ || !P || !P.L.some(x => x.k === 'pots') || potTipN() < 1) return; S.potTip = 1;
   say(`藥水好貴……又花了 ${fmt(P.g)} 金`); } catch (e) { console.error(e); } }
 // ② 回家以後（晚上沒有別的小卡開著），診所的茵祭司探頭說話；整局一次（map.js lzTick 呼叫）
 function potTipTick(h, hr){ try { if (S.potTip !== 1 || offline || hr < 18 || hr >= 23.5 || S.q || S.bq || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on')) return;   // 跟 popWhenFree 一樣：別的整頁畫面開著就先不跳

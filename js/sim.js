@@ -32,7 +32,7 @@ function newHero(o = {}){
 function newGame(keepMeta){
   const meta = keepMeta || { gold:500, wall:[], gen:1 };
   S = { v:3, wk2:1, exam:0, rep:60, agDone:0, queue:[], agTasks:[], agDay:-99, loan:0, debtDays:0, fame:0, office:{ gym:0, lounge:0, intel:0, guest:0, dorm:0 }, clinicLv:0, of5:1, rivals:RIVAL_AG.map(n => ({ n, fame:0 })), npcs:makeNpcs(), gold:meta.gold, day:0, t:0, speed:1, paused:false, cut:30, plan:0, msgs:[], q:null, qq:[], offers:[], offerDay:-99,
-        wall:meta.wall, gen:meta.gen, featNew:(meta.gen || 1) > 1 ? 0 : 1, featOpen:[], tut:(meta.gen || 1) > 1 ? null : { on:1, d:[], k:[] },   /* v20.45：只有第一代慢慢開；換代後全開 */ hero:null, lastSave:Date.now(), unread:0 };
+        wall:meta.wall, gen:meta.gen, featNew:(meta.gen || 1) > 1 ? 0 : 1, featOpen:[], tut:(meta.gen || 1) > 1 ? null : { on:1, d:[], k:[], m1:1 },   /* v20.45：只有第一代慢慢開；換代後全開 */ hero:null, lastSave:Date.now(), unread:0 };
   S.finG0 = S.gold;   // v21.65：第一個月的帳要從開局的錢算起，不然月結卡會寫「這個月多了 0 金」
   return S;
 }
@@ -1326,7 +1326,7 @@ function taskWhy(h, it){
 }
 function heroPlan(){
   const h = H(), pol = S.autonomy || 'ask';
-  if (busyAway(h) || S.q || h.bedDays > 0 || ['dead', 'retired', 'left'].includes(h.act)) return;   // v18.19：臥床時不來問要不要接委託
+  if (busyAway(h) || S.q || h.bedDays > 0 || ['dead', 'retired', 'left'].includes(h.act) || (typeof t1On === 'function' && t1On())) return;   /* v22.58：新手第一個月不自己接案、不自己排休假（第 3 週教你排） */   // v18.19：臥床時不來問要不要接委託
   // 累了：自己排休
   if (h.sta < 35 && pol !== 'mine' && !S.queue.some(it => it.kind === 'rest') && S.queue.length < Q_MAX) {
     S.queue.unshift({ id:Date.now(), kind:'rest', n:'休息', days:1, by:'hero', urg:1 }); S.qKey = S.queue.map(x => x.id).join(',');
@@ -1586,7 +1586,7 @@ function dayEnd(){
   if (exp.length) { exp.forEach(it => addFame(-Math.round((it.fame || 0) * .3))); if (!offline) ev('warn', '逾期', `${exp.map(it => `「${it.n}」`).join('、')}過了期限沒做，委託方很不滿`); S.queue = S.queue.filter(it => !exp.includes(it)); }
   if (ME) { S.agTasks.filter(it => it.ug && S.day >= it.until).forEach(ugSkipped);   // v17.99：地下委託放著不接 → 地下商會越來越不耐煩
     S.agTasks = S.agTasks.filter(it => S.day < it.until);
-    scandalTick();
+    if (!(typeof t1On === 'function' && t1On())) scandalTick();   // v22.58：新手第一個月不擲醜聞
     crisisTick(); }
   // 社會比較：同期勇者的近況
   if (ME && !offline && S.day >= (h.cmpDay || 20) && npc('rival')) { h.cmpDay = S.day + ri(20, 35); compareRival(); }
@@ -1606,9 +1606,9 @@ function dayEnd(){
     viceTick(); }
   if (h.newMainUntil > S.day) adj('stress', 3);
   // 人際與兩難
-  if (ME && !offline && !S.q) socialTick();
+  if (ME && !offline && !S.q && !(typeof t1On === 'function' && t1On())) socialTick();   // v22.58：新手第一個月不擲人際兩難
   // 偶發好壞事
-  if (ME && chance(.22)) randomEvent();
+  if (ME && chance(.22) && !(typeof t1On === 'function' && t1On())) randomEvent();   // v22.58：新手第一個月不擲偶發好壞事
   // 委託
   if (S.day - S.offerDay >= 5) refreshOffers();   // v19.9：情報站不再多委託
   // 太安逸也會出事：一直很舒服，會開始無聊、想冒險
