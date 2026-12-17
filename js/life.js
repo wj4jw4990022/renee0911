@@ -133,7 +133,7 @@ QH.daily = function(i, d){
 // 一天決定一次：問不問、早上還是收工後
 function dqPlan(h){
   const p = .6 * (1 - Math.min(.5, (h.dqNo || 0) * .04));
-  S.dq = { day:dk(), when:chance(p) ? (chance(.5) ? 'am' : 'pm') : null, done:0 };
+  S.dq = { day:dk(), when:(typeof t1On === 'function' && t1On()) && wkOf() >= 1 && !S.tut.bq1 ? 'pm' : chance(p) ? (chance(.5) ? 'am' : 'pm') : null, done:0 };   // v22.58：新手第一個月第 2 週起固定傍晚問一次（檢查員 5）
 }
 
 // =====================================================================

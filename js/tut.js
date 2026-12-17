@@ -32,7 +32,7 @@ const TUT = [
       return [$('bMenu'), '老闆，接個案子吧。……不是我想工作，是房租在看我。']; } },
   // v21.45（開發者 12/12「教學加一段經紀人出門談案子」）：「交際」開了之後才出現。挑他在外面的時候教（你出門不會錯過跟他說話）
   { n:4, when:() => (tutHas('d', 3) || tutHas('k', 3) || !S.offers.some(o => !o.post)) && typeof featOn === 'function' && featOn('biz') && typeof BIZ !== 'undefined' && !S.q && !S.agOut && !(S.bizBack || []).length && S.gold >= 20 && !bzLock('guild')
-      && (sheetT === 'quest' && SS('biz') || (['hunt', 'mission'].includes(H().act) && heroMap(H()) !== 'vil') || (typeof t1On === 'function' && t1On() && !S.q && H().act !== 'mission')),   // v22.58：新手第一個月他在村裡也教
+      && (sheetT === 'quest' && SS('biz') || (['hunt', 'mission'].includes(H().act) && heroMap(H()) !== 'vil') || (typeof t1On === 'function' && t1On() && !S.q && H().act !== 'mission' && !isAsleep())),   // v22.58：新手第一個月他在村裡也教
     at:() => {
       if (sheetT === 'quest' && SS('biz')) {
         const pg = document.querySelector('#mission.on #mBox [data-bz="go"]');
@@ -167,7 +167,7 @@ function tutDraw(){
   else { B.style.top = ''; B.style.bottom = innerHeight - (ft ? ft.top : innerHeight) + 8 + 'px'; }
   B.hidden = false;
   const key = t.n + '|' + line + '|' + tutX + '|' + H().name; if (key === tutKey) return; tutKey = key;
-  const ORD = [1, 2, 3, 6, 8, 9, 7, 4, 5], m1 = !!(S.tut && S.tut.m1), TUT_N = m1 ? 9 : t.n <= 3 ? 3 : 5, tn = m1 ? ORD.indexOf(t.n) + 1 : t.n;   // 前三步是第一天的；第 4、5 步（出門談案子）等「交際」開了才有；v22.58 新手第一個月共 9 步，照教的順序編號
+  const ORD = [1, 2, 3, 6, 8, 9, 7, 4, 5], m1 = !!(S.tut && S.tut.m1), TUT_N = m1 ? 9 : t.n <= 3 ? 3 : 5, tn = m1 ? ORD.filter(n => tutHas('d', n) || tutHas('k', n)).length + 1 : t.n;   // 前三步是第一天的；第 4、5 步（出門談案子）等「交際」開了才有；v22.58 新手第一個月共 9 步，照教的順序編號
   const dots = Array.from({ length:TUT_N }, (_, i) => `<i class="${i < tn ? 'on' : ''}"></i>`).join('');
   B.innerHTML = `<span class="tutp">${pimg(H())}</span>${tutX ? '' : '<button class="tutx" data-tut-x="1" aria-label="關掉教學">✕</button>'}<b class="tutn">${esc(H().name)}</b>
     <div class="tutt">${tutX ? '……好吧，你很懂。那我閉嘴。' : esc(line)}</div>
