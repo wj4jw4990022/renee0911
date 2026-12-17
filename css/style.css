@@ -3152,3 +3152,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .cfu.cfjp.cfres .cfjt { animation:cfPop .4s .2s ease-out forwards; }
 /* v22.53 改：跳階的星星（取代銀框金框），左下排一列，最多 5 顆 */
 .gstar { position:absolute; left:-2px; bottom:-3px; display:flex; gap:0; pointer-events:none; } .gstar img { width:13px !important; height:11px !important; image-rendering:pixelated; margin-right:-4px; }
+/* v22.53：強化小卡排版（開發者 12/17「排版跑掉」）：名字、詞條、+幾那幾行拉開 */
+#mBox .smh b { display:block; line-height:1.35; } #mBox .smh small { margin-top:2px; line-height:1.35; }
+#mBox .smup b { line-height:1.4; margin-bottom:4px; } #mBox .smup span { line-height:1.45; margin-bottom:4px; } #mBox .smup small { line-height:1.45; }
+#mBox .smh > span > span > img:first-child { width:44px; height:44px; }

@@ -160,7 +160,7 @@ function smithMakePop(){ const h = H(), z = SM.z, R = rcpOf(SM.sl, z), adds = sm
 // v22.53：強化小卡分兩頁——「強化」只花金幣（跳階多放素材）、「貼卷軸」隨機一行詞條加上去
 function smithUpPop(){ const h = H(), it = gearOf(h)[SM.fs]; if (!it) return; const f = it.f || 0, um = SM.um === 'scr' ? 'scr' : 'up', X = it.x || [];
   const tabs = `<div class="smtab"><button class="${um === 'up' ? 'on' : ''}" data-sm="um:up">強化</button><button class="${um === 'scr' ? 'on' : ''}" data-sm="um:scr">貼卷軸</button></div>`;
-  const head = `<div class="smh"><span>${gearImg(h, SM.fs, it, 48)}</span><div><b>${esc(itemName(h, it))}</b><small>${X.length ? X.map(([k, v]) => statTxt(k, v)).join('・') : '沒有詞條'}</small></div></div>`;
+  const head = `<div class="smh"><span>${gearImg(h, SM.fs, it, 44)}</span><div><b>${esc(itemName(h, it))}</b><small>${X.length ? X.map(([k, v]) => statTxt(k, v)).join('・') : '沒有詞條'}</small></div></div>`;
   if (um === 'up') { const need = forgeNeed(it), p = forgeP(it), jump = fgJump(f), nx = Object.assign({}, it, { f:f + 1 });
     const no = f >= FORGE_MAX ? '強化到頂了' : forgeLack(need) ? '素材不夠' : S.gold < p ? '錢不夠' : '';
     smPop(`${tabs}${head}${f < FORGE_MAX ? `<div class="smup${jump ? ' jp' : ''}"><b>+${f} → +${f + 1}${jump ? '　跳階！' : ''}</b><span>${smMv(h, it)} → <i>${smMv(h, nx)}</i></span>${jump ? `<small>這一級要放素材，放了一定成功，多一顆星（第 ${(f + 1) / 5} 顆），再 ×1.05</small>` : '<small>只花金幣，一定成功</small>'}</div>` : ''}
