@@ -47,22 +47,29 @@ function potAnim(h, i, from, n = 1){ const r = POT_RCP[i], pn = ['照顧', '體�
     const back = () => { if (from === 'pop' && typeof potCraftPop === 'function') potCraftPop(); else closeMission(); renderAll(); };
     $('cfOk').onclick = back; if ($('cfMore')) $('cfMore').onclick = () => { potCraft(i); renderAll(); }; }); }
 
-// ---------- 強化：卷軸飄到裝備上方攤開 → 化成光點鑽進去，光環轉三圈 → 成功：金光爆開、「+N」跳出來；沒成功：光滅掉、冒灰煙 ----------
-// m0、m1：強化前後的主要能力字（smith.js 算好傳進來）；back：演完按「好」回強化小卡
-function upAnim(h, sl, it, ok, t, m0, m1, back){ const I = fgImg(), f = it.f || 0, sk = 's' + t;
-  openPop(`<div class="cfx cfu${ok ? ' cfok' : ' cfno'}"><div class="cfgl"></div><div class="cfsp">${cfSparks(11, 54, 70)}</div>
+// ---------- 強化（v22.53 改成只花金幣）：金幣叮叮掉進裝備 → 光點轉圈 → 「+N」跳出來（一定成功）
+//   跳階（到 +5、+10）：放的素材一個個飛進去，光環轉更久、更亮，爆開後裝備框變銀（+5）／金（+10）
+//   貼卷軸：卷軸飄在上面攤開 → 光點轉圈 → 成功：那一行詞條亮起來、數字變大；沒成功：光滅、冒灰煙
+// o：{ mode:'up'|'jump'|'scr', m0, m1, need, t, r }；back：演完按「好」回強化小卡
+function upAnim(h, sl, it, o, back){ const I = fgImg(), f = it.f || 0, md = o.mode, jump = md === 'jump', scr = md === 'scr', ok = scr ? o.r.ok : true;
+  const fly = scr ? `<span class="cfs">${matImgTag('s' + o.t, 34)}</span>`
+    : jump ? (o.need || []).map((x, j) => `<span class="cfm" style="--mx:${(j ? 1 : -1) * 46}px;animation-delay:${.15 + j * .25}s">${matImgTag(x.k, 28)}</span>`).join('')
+    : [0, 1, 2].map(j => `<span class="cfc" style="--cx:${[-26, 0, 26][j]}px;animation-delay:${.1 + j * .18}s">${IC('金幣', 2)}</span>`).join('');
+  const X = it.x || [], line = scr && o.r ? `${statTxt(o.r.k, o.r.v0)} → <b>${statTxt(o.r.k, o.r.v1)}</b>` : o.m0 && o.m1 ? `${o.m0} → <b>${o.m1}</b>` : '';
+  openPop(`<div class="cfx cfu${ok ? ' cfok' : ' cfno'}${jump ? ' cfjp' : ''}${jump && f >= 10 ? ' cf10' : ''}"><div class="cfgl"></div><div class="cfsp">${cfSparks(jump ? 15 : 11, 54, jump ? 82 : 70)}</div>
       <div class="cfr">${[0, 1, 2, 3, 4, 5].map(j => `<i style="--a:${j * 60}deg"></i>`).join('')}</div>
-      <span class="cfi">${gearImg(h, sl, Object.assign({}, it, { set:null }), 48)}</span><img class="fga cfa" src="${I.anv}" alt="">
-      <span class="cfs">${matImgTag(sk, 34)}</span>${[0, 1, 2].map(j => `<img class="cfsm" style="--sx:${[-22, 6, 26][j]}px;animation-delay:${j * .18}s" src="${cfSmoke()}" alt="">`).join('')}
-      <b class="cfplus">+${f}</b></div>
-    <div class="cft"><b class="cfmsg">${esc(SCR_N[t])}貼上去……</b></div>
-    <div class="cfst">&nbsp;</div><div class="cfend"></div>`, `強化・${typeof smSlN === 'function' ? smSlN(h, sl) : ''}`, IC('鐵匠', 2), true, 1);
-  const B = $('mBox'), st = B.querySelector('.cfx'), msg = B.querySelector('.cfmsg');
+      <span class="cfi">${gearImg(h, sl, Object.assign({}, it, { set:null, f:scr ? f : f - 1 }), 48)}</span><img class="fga cfa" src="${I.anv}" alt="">
+      ${fly}${[0, 1, 2].map(j => `<img class="cfsm" style="--sx:${[-22, 6, 26][j]}px;animation-delay:${j * .18}s" src="${cfSmoke()}" alt="">`).join('')}
+      ${scr ? '' : `<b class="cfplus">+${f}</b>`}${jump ? `<b class="cfjt">跳階！</b>` : ''}</div>
+    <div class="cft"><b class="cfmsg">${scr ? `${esc(SCR_N[o.t])}貼上去……` : jump ? '素材放上去……' : '老葛敲打中……'}</b></div>
+    <div class="cfst">&nbsp;</div><div class="cfend"></div>`, `${scr ? '貼卷軸' : jump ? '跳階' : '強化'}・${typeof smSlN === 'function' ? smSlN(h, sl) : ''}`, IC('鐵匠', 2), true, 1);
+  const B = $('mBox'), st = B.querySelector('.cfx'), msg = B.querySelector('.cfmsg'), T = jump ? 1.5 : 1;
   cfxRun([
-    [450, () => st.classList.add('cfin')],
-    [1050, () => { st.classList.add('cfspin'); msg.textContent = '……'; }],
-    [2150, () => { st.classList.remove('cfspin'); st.classList.add('cfres');
-      msg.innerHTML = ok ? `<span class="cg">成功！</span>${esc(itemName(h, it))}` : '<span class="mu">沒成功……卷軸用掉了（裝備沒事）</span>';
-      if (ok && m0 && m1) B.querySelector('.cfst').innerHTML = `${m0} → <b>${m1}</b>`;   // 結果出來才寫變多少
-      if (ok) say(pickS(['亮起來了！', '這下更順手了', '謝啦老闆！'])); }],
+    [Math.round(450 * T), () => st.classList.add('cfin')],
+    [Math.round(1000 * T), () => { st.classList.add('cfspin'); msg.textContent = '……'; }],
+    [Math.round(2100 * T), () => { st.classList.remove('cfspin'); st.classList.add('cfres');
+      const gi = st.querySelector('.cfi'); if (gi && !scr) gi.innerHTML = gearImg(h, sl, Object.assign({}, it, { set:null }), 48);   // 換成強化後的（跳階的框在這時候出來）
+      msg.innerHTML = !ok ? '<span class="mu">沒成功……卷軸用掉了（裝備沒事）</span>' : `<span class="cg">${jump ? '跳階成功！' : '成功！'}</span>${scr ? '詞條變強了' : esc(itemName(h, it))}`;
+      if (ok && line) B.querySelector('.cfst').innerHTML = line;   // 結果出來才寫變多少
+      if (ok) say(pickS(jump ? ['整個不一樣了！', '這把……在發光！', '謝啦老闆！跳上去了！'] : ['亮起來了！', '這下更順手了', '謝啦老闆！'])); }],
   ], () => { B.querySelector('.cfend').innerHTML = `<div class="fgbt"><button class="pb au smb" id="cfOk">好</button></div>`; $('cfOk').onclick = () => { renderAll(); back && back(); }; }); }

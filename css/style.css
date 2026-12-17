@@ -3135,3 +3135,18 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mBox .cfst { text-align:center; font-size:15px; color:#3f2631; min-height:22px; } #mBox .cfst b { color:#3f9a3d; }
 #mBox .cfend, #mBox .cft, #mBox .cfst, #mBox .cfbag { width:100%; box-sizing:border-box; }
 #app .cfp .cfpo .cfxn { position:absolute; right:-26px; bottom:-2px; font-size:18px; color:#3f2631; }
+/* v22.53：強化只花金幣、跳階、貼卷軸（smith.js smithUpPop、craftfx.js upAnim） */
+.gtier { position:absolute; inset:-1px; border:2px solid #c8d4e4; box-shadow:0 0 0 2px #3f2631, inset 0 0 0 2px #3f2631; border-radius:3px; pointer-events:none; }
+.gtier.g10 { border-color:#f2c14e; }
+.gtier::after { content:''; position:absolute; right:-5px; top:-5px; width:6px; height:6px; background:#fff; box-shadow:0 0 0 2px #3f2631; transform:rotate(45deg); }
+.gtier.g10::after { background:#ffe14a; }
+#mBox .smtab { display:flex; gap:6px; margin:0 0 10px; } #mBox .smtab button { flex:1; min-height:42px; font-size:16px; font-weight:700; background:#efe6d2; border:3px solid #3f2631; border-radius:8px; color:#3f2631; } #mBox .smtab button.on { background:#f8c844; }
+#mBox .smup { margin:0 0 8px; padding:8px 10px; background:#fff; border:3px solid #3f2631; border-radius:8px; color:#3f2631; } #mBox .smup b { display:block; font-size:18px; } #mBox .smup span { display:block; font-size:15px; } #mBox .smup i { font-style:normal; color:#3f9a3d; font-weight:700; } #mBox .smup small { display:block; font-size:13px; color:#7a6450; }
+#mBox .smup.jp { background:#fff4cc; } #mBox .smup.jp b { color:#b8860b; }
+#app .cfu .cfc { position:absolute; left:50%; top:-20px; margin-left:calc(var(--cx) - 8px); opacity:0; animation:cfCoin .55s ease-in forwards; } @keyframes cfCoin { 0%{opacity:1; transform:translate(0,0)} 85%{opacity:1; transform:translate(calc(var(--cx) * -1), 82px)} 100%{opacity:0; transform:translate(calc(var(--cx) * -1), 88px) scale(.5)} }
+#app .cfu .cfm { position:absolute; left:50%; top:4px; margin-left:calc(var(--mx) - 14px); opacity:0; animation:cfMat .7s ease-in forwards; } @keyframes cfMat { 0%{opacity:1; transform:translate(0,0) rotate(0)} 80%{opacity:1; transform:translate(calc(var(--mx) * -1), 60px) rotate(300deg) scale(.8)} 100%{opacity:0; transform:translate(calc(var(--mx) * -1), 66px) scale(.3)} }
+#app .cfu.cfjp.cfspin .cfr { animation-duration:.24s; } #app .cfu.cfjp.cfspin { --fg:#fff8d0; }
+#app .cfu.cfjp.cfres { --fg:#e8eef8; } #app .cfu.cfjp.cf10.cfres { --fg:#ffd84a; }
+#app .cfu.cfjp.cfres .cfgl { width:150px; height:150px; margin-left:-75px; bottom:10px; }
+#app .cfu .cfjt { position:absolute; left:50%; top:4px; margin-left:-60px; font-size:22px; color:#b8860b; text-shadow:2px 0 #3f2631, -2px 0 #3f2631, 0 2px #3f2631, 0 -2px #3f2631; opacity:0; }
+#app .cfu.cfjp.cfres .cfjt { animation:cfPop .4s .2s ease-out forwards; }
