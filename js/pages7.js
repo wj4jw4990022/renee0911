@@ -1,3 +1,4 @@
+// §K4-1 §K4-2 §F3　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // 勇者經紀人 · pages7.js：v19.8 勇者 5 頁、案子的委託和排程（K4-1b 第三版、K4-1c、K4-1d 甲、K4-1e 甲、K4-2a 甲、K4-2b 甲）
 'use strict';
 const sq10 = (v, c) => `<span class="sq10">${Array.from({ length:10 }, (_, i) => `<i class="${i < Math.round(v / 10) ? 'on' : ''}" style="${i < Math.round(v / 10) ? `background:${c}` : ''}"></i>`).join('')}</span>`;

@@ -1,7 +1,8 @@
+// §A1 §B5 §F3 §F4 §I4　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // 勇者經紀人 · sim.js：狀態、每天的流程、戰鬥、傷病、事件、人際、委託、結局與下一代
 // 這幾個檔案共用同一個全域範圍，要照 index.html 裡的順序載入
 'use strict';
-// ================= 狀態 =================
+// ================= 狀態 =================　§B2 §B3 §B4
 let S = null;
 const H = () => S.hero;
 
@@ -37,7 +38,7 @@ function newGame(keepMeta){
   return S;
 }
 
-// ================= 衍生數值 =================
+// ================= 衍生數值 =================　§B2 §H2 §C2-3
 const T = h => TRAITS[h.trait];
 const hasP = (h, k) => h.perks.includes(k);
 function power(h){   // v18：新戰鬥系統的戰力（js/combat.js power2：九種能力合起來）
@@ -68,7 +69,7 @@ function affAdd(id, v){ const n = npc(id); if (!n || !n.alive) return; const b =
   if (b < 50 && n.aff >= 50 && n.role !== 'rival') wishHook('friend');
   if (b < 50 && n.aff >= 50 && n.role !== 'rival' && n.id !== H().partner) { ev('good', '朋友', `${H().name}和${n.title}${n.name}成了好朋友`); logLife(`和${n.name}成為好朋友`); } }
 function remember(k, o = {}){ const h = H(); h.mem.push({ k, d:S.day, ...o }); if (h.mem.length > 30) h.mem.shift(); if (KEEP_M[k]) keep(KEEP_M[k][0], KEEP_M[k][1]); }
-// ================= v21.26：勇者記得你（開發者 12/11；清單 docs/勇者經紀人_勇者記得你_清單草稿.md） =================
+// ================= v21.26：勇者記得你（開發者 12/11；清單 docs/勇者經紀人_勇者記得你_清單草稿.md） =================　§I1-3
 // 只記「你和他之間的事」，一件一輩子記一次、不會自己變淡；c＝6 類（結局主題用），g＝他感激的寫法，b＝他過不去的寫法
 const KEEP_C = { life:'救命', money:'錢', fam:'家人', heart:'心裡話', back:'挺他', free:'放手' };
 const KEEP = {
@@ -101,7 +102,7 @@ function keep(k, good, d){ try { const h = H(), B = KEEP[k]; if (!h || !B || !(g
   const e = { k, s:good ? 1 : -1, d:d != null ? d : S.day, q:d == null && SAY_L ? String(SAY_L).slice(0, 40) : '' }; h.keep.push(e); if (d != null) return;
   KEEP_P = e; keepSync(); if (!offline && typeof toast === 'function') setTimeout(() => toast('◆ 他會記得這件事'), 50); } catch (e) {} }
 function keepFill(h){ if (!h || h.keepF) return; h.keepF = 1; (h.mem || []).forEach(m => { const x = KEEP_M[m.k]; if (x) keep(x[0], x[1], m.d); }); }   // 舊存檔：把以前記得的事補進來（沒有當時的話）
-// ---------- v21.28：勇者記得你 第二步——他在相關的時刻提起（開發者 12/11：只說一句、你不用回；一件最多三次） ----------
+// ---------- v21.28：勇者記得你 第二步——他在相關的時刻提起（開發者 12/11：只說一句、你不用回；一件最多三次） ----------　§I1-3
 // 三句＝[當下碰到同樣的事, 整數的日子回頭看, 大事的時候總結]；at＝第一次會在什麼情況提（hunt 出門打怪、hurt 受傷、money 月底算錢、talk 你陪他、free 他自己安排）
 const KEEP_E = {
   dying:  { at:['hunt', 'hurt'], g:['出門前我都會想到那次……是你把我救回來的', '這一年我能站在這裡，是因為那天你沒有猶豫', '我這條命有一半是你給的。今天這個，也有你的一半'],
@@ -159,7 +160,7 @@ const jobName = h => jobName2(h);
 const ym = d => `${Math.floor(d / 12) + 1} 年 ${d % 12 + 1} 月`;
 const pron = h => '他';   // v18.19（11/30 20:30 開發者）：不分男女，統一用「他」
 
-// ================= 訊息 =================
+// ================= 訊息 =================　§K2-10 §K3
 // v19.36（定案草圖 07-03）：紀錄分隔線寫「時段・地點」：野外寫「森林 ①」、村子裡寫在哪棟（家寫「阿雷的家」）、大事寫事務所
 function locName(h){ try { if (!h) return ''; try { if (DR) return '事務所'; } catch (e) {}
   const mp = typeof inVil === 'function' && inVil(h) ? 'vil' : typeof heroMap === 'function' ? heroMap(h) : 'vil';
@@ -230,7 +231,7 @@ function answer(i, silent){
   renderReplies(); renderAll();
 }
 
-// ================= 數值變化 =================
+// ================= 數值變化 =================　§B3 §G2 §H6
 function adj(k, v){
   const h = H();
   if (k === 'stress' && v > 0) v *= T(h).stress * (1 - ch(h, 'calm')) * (1 - (h.stab || 0)) * (.7 + .6 * hx(h, 'E'));
@@ -293,7 +294,7 @@ function earn(g, src){
   return mine;
 }
 
-// ================= 每天開始：勇者決定今天做什麼 =================
+// ================= 每天開始：勇者決定今天做什麼 =================　§A1 §A2-4 §F3
 function dayStart(){
   if (!offline && typeof closeHMenu === 'function') closeHMenu();   // v21.41（錯 AA）：換週時點他的小選單不留在畫面上
   const h = H(), MS = wkOf() === 0;   // v21.28：MS＝這一輪是新的一個月的第 1 週；月結的事（帳本、抽成、信任 −2、故事線、每月事件）只在這時候做，其他每週都做
@@ -400,7 +401,7 @@ function startHunt(z){ if (!offline) setTimeout(() => keepEcho('hunt'), 5000);
   if (S.gateCh === z && typeof gateAim === 'function') gateAim(h, z);
 }
 
-// ================= 戰鬥（每 2 遊戲秒） =================
+// ================= 戰鬥（每 2 遊戲秒） =================　§D1
 // v17.35：HFX 記下這一回合的結果給畫面演（打倒了沒、勇者有沒有被打到），只影響畫面
 let HFX = null;
 function step(){ step2(); if (typeof mStep === 'function') mStep(); }   // v18.11：任務也當場真的打   // v18：新戰鬥規則在 js/combat.js（step2）
@@ -416,7 +417,7 @@ function findTreasure(z){ if (typeof vaultFind === 'function') return vaultFind(
 }
 function goHome(){ const h = H(); if (h.campOut && typeof campEnd === 'function') campEnd(h); h.act = 'home'; h.zone = -1; h.target = null; h.fighting = false; h.tx = GX; h.ty = GY; }
 
-// ================= 傷病 =================
+// ================= 傷病 =================　§D4 §B5
 // v21.07（評語 6）：出事時接一句原因，讓你知道哪裡可以改
 function hurtWhy(h){ try { const P = power(h), o = h.mission;
   if (o && o.D && P < o.D) return `（這件任務建議戰力 ${fmt(Math.round(o.D))}，${pron(h)}只有 ${fmt(Math.round(P))}）`;
@@ -459,7 +460,7 @@ function injure(kind, why){ if (kind === 'heavy') setTimeout(() => keepEcho('hur
   setAct('bed'); h.zone = -1; h.target = null; h.fighting = false; h.tx = GX; h.ty = GY; h.x = GX; h.y = GY; h.hp = Math.max(h.hp, .2);
 }
 
-// ================= 瀕死 / 死亡 =================
+// ================= 瀕死 / 死亡 =================　§D4 §J1
 let dyingTimer = null, dyingLeft = 0;
 // v19.0（B4-4）：本性不變，人生大事改變一部分；一輩子副個性最多換兩次，每次動態寫一句
 function lifeShift(h, k, who){ if (!h) return;
@@ -545,7 +546,7 @@ function die(why, kind){
   S.paused = true; save(); openEnd();
 }
 
-// ================= 人性事件（每天早上檢查） =================
+// ================= 人性事件（每天早上檢查） =================　§I4 §B4
 function humanEvent(){
   const h = H();
   if (--h.humanCd > 0) return false;
@@ -641,7 +642,7 @@ function privReturn(){
   } else { setAct('idle'); injure(chance(.5) ? 'heavy' : 'light', '接私活時出了差錯'); }
 }
 
-// ================= v2：人際與兩難 =================
+// ================= v2：人際與兩難 =================　§I3 §I4
 function relWord(n){
   const h = H();
   if (n.gone === 'moved') return '搬走了';
@@ -971,7 +972,7 @@ function autoBranch(h){ const bs = BRANCHES_OF(h.cls), tr = [h.trait, h.trait2];
   if (tr.some(t => ['brave', 'hot', 'proud', 'rash'].includes(t))) return bold;
   return pick(bs); }
 
-// ================= 委託 =================
+// ================= 委託 =================　§F1 §F3 §F4
 // v18.20（11/30 20:36 開發者「增加各區域的委託」）：每區 10 種（討伐、護送、救援、調查、搜尋、守衛都有）
 const Q_NAMES = [   // v18.33：搬到外面，加班找委託（offerOne）也用
   ['清掉田邊的史萊姆', '護送商人過草原', '幫農夫找走失的牛', '趕走偷吃蜂蜜的蜜蜂', '抓住撞壞柵欄的野豬', '打倒會動的稻草人', '救出被野豬追的小孩', '調查草原上的怪腳印', '找回農夫掉的懷錶', '守衛秋收的麥田'],
@@ -1193,7 +1194,7 @@ function startTask(it){
   // v22.60（開發者 12/17 選「出發前問」）：大事 13 改到出發前問（riskAsk），這裡不再跳
   if (it.kind === 'ag') h.st.forced += it.days; else h.st.self += it.days;
 }
-// ---------- v22.35 排程順序：他自己挑，你可以插隊（開發者 12/16「不一定要照接案的先後順序去做任務」→ 卡片選「他挑，你可以插隊」） ----------
+// ---------- v22.35 排程順序：他自己挑，你可以插隊（開發者 12/16「不一定要照接案的先後順序去做任務」→ 卡片選「他挑，你可以插隊」） ----------　§F3-序 §F3-守
 // 順序：⓪緊急的（魔王攻村、怪物潮、新秀挑戰、決鬥、徵召）①你按「排到最前面」的（最後按的最先）②他累了，排的休息先休 ③期限剩 3 個月內的，越快到期越先 ④其他照接案先後 ⑤不累時，排的休息放最後
 // 第一件做不了（過期、在等你點頭、今天時間趕不上）就先做下一件；沒照接案順序時他說一句為什麼
 const Q_URG = 3;
@@ -1214,12 +1215,14 @@ function qPin(i, on){ const it = S.queue[i]; if (!it) return; if (on) it.pin = S
   if (!offline && on && H().act !== 'dead') say(pickS([`好，「${qShort(it.n)}」先做`, `知道了，「${qShort(it.n)}」排第一個`, '那件先，了解'])); }
 // v21.32（清單 119）：離線時排程上要打的委託先跳過（留在排程裡等你回來），往下做下一件；都沒有就照平常去打怪
 const qHold = x => isFight(x) || x.kind === 'gate';   // v22.44：守門也等你回來
+// §F3-序
 function runQueue(hr){ if (!offline || !S.queue.some(qHold)) return runQueue0(hr);
   const orig = S.queue.slice(), held = orig.filter(qHold); S.queue = orig.filter(x => !qHold(x)); let r = false;
   try { r = S.queue.length ? runQueue0(hr) : false; } finally { const left = S.queue; S.queue = orig.filter(x => held.includes(x) || left.includes(x)).concat(left.filter(x => !orig.includes(x))); }
   return r; }
 // v22.60（開發者 12/17 選「出發前問，選了就真的取消」）：大事 13 你硬排危險的案子——輪到這件時先不出發，排一件大事 13（照一般大事：白天、他在村子、自己走到事務所門口才談）；
 // 等談的這段時間這件先擱著，他照做排程上的下一件或照方針打怪。談完：選「換掉」這件退回清單；其他選法、晚點再談＝照排的去（riskOk，不再問）。緊急的（魔王攻村、怪物潮、新秀、決鬥、徵召）不問。
+// §I2-6
 function riskAsk(h, it){ if (offline || it.riskOk || it.riskQ || !it.D || typeof bigQueue !== 'function' || qUrg(it) || !(it.kind === 'ag' || it.by !== 'hero')) return false;
   if (danger(ratio(h, it.D)).i !== 2 || S.day - ((S.bigSeen || {})[13] ?? -99) < 6 || (S.bigQ || []).some(x => x.no === 13)) return false;   // 同伴可能臨時不去，危險照他一個人算
   if (it.id == null) it.id = Date.now() + Math.random();
@@ -1338,6 +1341,7 @@ function taskWhy(h, it){
   if (['seiko', 'etf', 'slash'].includes(h.goal)) return pickS(['報酬不錯，我需要錢', '這筆錢剛好可以補我的缺口', '價錢很漂亮']);
   return pickS(['感覺我做得來', '這個我有把握', '剛好順路']);
 }
+// §F3 §F3-1
 function heroPlan(){
   const h = H(), pol = S.autonomy || 'ask';
   if (busyAway(h) || S.q || h.bedDays > 0 || ['dead', 'retired', 'left'].includes(h.act) || (typeof t1On === 'function' && t1On())) return;   /* v22.58：新手第一個月不自己接案、不自己排休假（第 3 週教你排） */   // v18.19：臥床時不來問要不要接委託
@@ -1380,6 +1384,7 @@ const CRISES = [
 ];
 // v22.01 突發事件重排（開發者 12/15）：家裡和村子的大事第 3 個月起、隔 6～10 個月一件（原本第 30 個月起、每 35～60 個月）
 function taxCollect(){ S.taxDue = null; if (!offline && typeof tfTaxCol !== 'undefined') { S.taxCol = { wk:dk() + (hourOf() >= 9 ? 1 : 0) }; return; }   /* v22.01 演出：收稅官走到事務所門口才收（js/tufa2.js taxPay） */ const t = Math.min(1000, Math.round(Math.max(0, S.gold) * .1)); if (!t) return; S.gold -= t; finAdd('other', -t); ev('bad', '加稅', `王國照上個月的公告收了加稅，事務所被收走 ${fmt(t)} 金`); }
+// §I4-5
 function crisisTick(){
   if (S.taxDue != null && S.day >= S.taxDue) taxCollect();   // 預告過的加稅：你不在也照收
   if (!S.cr2201) { S.cr2201 = 1; if (S.nextCrisis != null && S.nextCrisis > S.day + 10) S.nextCrisis = S.day + ri(6, 10); }   // 舊存檔：照舊規則排得很遠的，改成新的間隔
@@ -1391,6 +1396,7 @@ function crisisTick(){
   pick(ok).fire(h);
 }
 // 醜聞
+// §惡-6
 function scandalTick(){
   const h = H(); if (offline || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   if (h.scLie && S.day >= h.scLie.d) { const t = h.scLie; h.scLie = null; const loss = Math.round(t.hit * .6); addFame(-loss); repAdd(-5, '力挺的勇者被拆穿說謊');
@@ -1442,6 +1448,7 @@ function revealScandal(k, leak, fake, ai = 0){
   ask('scandal', st ? scOpen(d0, h) : leak ? '……老闆，對不起，又上新聞了' : scLine(h, k, att, fake), [`讓${pron(h)}公開道歉`, `花 ${fmt(cost)} 金壓新聞`, '公開和他切割', '力挺到底'].concat(fake ? [`告${S.rivals[ai].n}誹謗`] : []), { hit, cost, k, head:st ? st.head : sc.t(h), leak:leak ? 1 : 0, att, fake:fake ? 1 : 0, ai, si, ugT }, 2);   // v19.21：被抹黑時多一個「告誹謗」
 }
 function closeMission(){ clearInterval(mTimer); if (S && S.potHL) S.potHL = 0;   /* v22.51：做藥水小窗關掉，「做一瓶」的黃框跟著收 */ $('mission').classList.remove('on'); $('mBox').classList.remove('awbox'); $('mBox').style.maxHeight = ''; document.querySelectorAll('#mission .awsay').forEach(e => e.remove()); S.paused = false; mHold = 0; }
+// §F4
 function startMission(o){
   const h = H(); const d = danger(ratio(h, o.D));
   closeMission();
@@ -1503,7 +1510,8 @@ function resolveMission0(){
   }
 }
 
-// ================= 每天結束 =================
+// ================= 每天結束 =================　§A1
+// §A1
 function dayEnd(){
   const h = H();
   if (h.act === 'dying') return;
@@ -1647,7 +1655,7 @@ function dayEnd(){
   // 問題過期
   if (ME && S.q && S.day + 1 > S.q.until && offline && !(typeof NO_AUTO !== 'undefined' && NO_AUTO.has(S.q.key))) answer(-1);   // v17.58：開著遊戲時改成限時 15 秒（map.js qTick），只有離線補跑時才照天數過期
 }
-// ================= v8：配角的人生 =================
+// ================= v8：配角的人生 =================　§A4 §A1-3
 // 有職位的人過世或退休後，會有人接手（同一個 id，功能不中斷）
 const SUCC = {
   tao:{ t:'酒館老闆', n:[['阿德', 'm'], ['小梅', 'f'], ['小珊', 'f'], ['老胖', 'm'], ['小蘭', 'f']], ret:99, age:[30, 42], pw:.1 },
@@ -1755,7 +1763,7 @@ function npcLifeTick(){
   // 有人來拜託
   if (!offline && !S.q && !busyAway(h) && chance(.05)) npcFavor();
 }
-// ================= v9：武鬥大會 =================
+// ================= v9：武鬥大會 =================　§名-2
 const TOUR_NAMES = ['北境的狂戰士', '流浪劍客', '王都騎士見習生', '沙漠來的拳師', '神殿的武僧', '蒙面的怪人', '獵龍人', '前任冠軍'];
 const curY = () => Math.floor(S.day / 12) + 1;
 // v17.50：武鬥大會改成四年一次（第 4、8、12…… 年的 7 月報名、9 月比賽）
@@ -1845,7 +1853,7 @@ function tourReplay(R){ const h = H(), my = R.my, cn = (R.champ.ag ? R.champ.ag 
     B.innerHTML = head + rows + bub + btn;
     B.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => { if (b.dataset.tr === 'all') { sh = my.length; said.length = 0; } else { said.push(line(my[sh])); sh++; } draw(); }); };
   openPop(`<div id="trp"></div>`, `第 ${R.y} 年武鬥大會．重播`, '戰力'); draw(); }
-// ================= v9：年度勇者大賞 =================
+// ================= v9：年度勇者大賞 =================　§名-3
 function yearAwards(){
   const h = H(), y = yr(), Y = curY(), n = Math.max(1, y.n), am = y.mood / n, ab = y.burn / n;
   const gain = [S.fame - y.f0, ...S.rivals.map((r, i) => r.fame - (y.r0[i] || 0))];
@@ -1887,11 +1895,11 @@ function yearAwards(){
   S.misL = { d:S.day, n:(y.mis || 0) + (y.ag || 0) };   // v21.69：歸零前記下件數，12 月的月結卡要用
   S.yr = null;
 }
-// ================= v9：對手事務所 =================
+// ================= v9：對手事務所 =================　§H4
 function rivalTick(){   // v19.0：對手變背景（H4），不再出招；名聲大致跟著你。v22.46：舊的出招（搶委託、挖角、抹黑、價格戰）和你回擊（盯動向、挖客戶、爆料）整段拿掉（早就不會觸發）
   if (!(S.day % 1) && S.rivals) S.rivals.forEach(r => { if (r.abroad) return; r.fame = Math.max(0, r.fame + (S.fame * rand(.8, 1.05) - r.fame) * .06 + rand(0, 2)); });
 }
-// ================= v9：回來時的摘要 =================
+// ================= v9：回來時的摘要 =================　§A1-4
 // v17.84 新版（design-wip design/ui/草圖_離線摘要.png）：標題列（圖示＋標題＋叉叉）＋內容＋「知道了」；plain＝知道了不是金色（框裡另有要按的）
 function openPop(html, t = '', ic = '時間', plain, noOk){   // v21.10（開發者 12/9「不用顯示『知道了』右上角已經有 x」）：noOk＝不放「知道了」
   $('mBox').classList.remove('awbox', 'yebox'); $('mBox').style.maxHeight = ''; document.querySelectorAll('#mission .awsay').forEach(e => e.remove());   // v20.71：從「你不在的這段時間」點進去的小卡，不帶那張卡的樣子
@@ -1910,6 +1918,7 @@ const pList = rows => `<div class="pb plst">${rows.join('')}</div>`;
 const pSay = (n, t) => `<div class="msay">${n ? `<span class="mfc s">${pimg(n)}</span>` : ''}<div class="pb ns mbub f16">${esc(t)}</div></div>`;
 function snapOf(){ const h = H(); return { farmN:S.farmN || 0, cropN:S.cropN || 0, kills:h.kills || 0, chest:(S.stat || {})['寶箱'] || 0, day:S.day, k:dk(), gold:S.gold, fame:S.fame, lv:h.lv, wallet:h.wallet, mood:h.mood, trust:h.trust, health:h.health, n:S.msgs.length, nw:(S.news || []).length, name:h.name, gen:S.gen }; }
 // v19.0（K4-5d 甲，草圖 design-wip design/ui/k4/草圖_K4-5d_你不在的這段時間.png）：他先說一句，下面一件一行；要你決定的粉紅
+// §A1-4
 function showSummary(a){
   const h = H(), b = snapOf(); if (b.gen !== a.gen || ['dead', 'retired', 'left'].includes(h.act)) return;
   const weeks = b.k - (a.k != null ? a.k : a.day * WK), months = weeks >= WK ? Math.round(weeks / WK) + ' 個月' : weeks + ' 週'; if (weeks < 1) return;   // v21.28：不到一個月寫幾週
@@ -1979,7 +1988,7 @@ function showSummary(a){
   };
   show();
 }
-// ================= v14：必做的事（年度配額、代言合約、升格考核、王國徵召） =================
+// ================= v14：必做的事（年度配額、代言合約、升格考核、王國徵召） =================　§H2 §C2-3 §名-5 §F1-9
 const quotaNeed = () => 3 + stageOf();   // v16：2＋階段（階段從 1 算起）
 // 年度配額：第 2 年起，年底結算（v18.36：抽成函式，離線也照算）
 function quotaYear(mo){ return;   // v19.0：年度配額取消（12/2 23:57）
@@ -2087,7 +2096,7 @@ function memText(m){
     raid:'那天守住村子之後，大家看我的眼神都不一樣了', boss:'打倒骸骨魔王那天，是我人生最棒的一天', boss2:'打倒深淵魔王之後，我常常在想，接下來要做什麼', elite:`那隻${m.n}，現在想起來還會冒冷汗`, love:`認識${m.n}是我最幸運的事`,
   })[m.k] || null;
 }
-// ================= v8.1：對白庫（依個性換語氣，最近講過的話會避開） =================
+// ================= v8.1：對白庫（依個性換語氣，最近講過的話會避開） =================　§I7 §B4
 // 語氣：開朗(cheer)、溫和(warm)、內向(shy)、嗆(blunt)
 const toneOf = h => hx(h, 'X') > .62 ? 'cheer' : (hx(h, 'A') < .38 || h.trait === 'hot') ? 'blunt' : hx(h, 'X') < .38 ? 'shy' : 'warm';
 const LINES = {
@@ -2318,7 +2327,7 @@ function chatter(){
   say(pickS(lines));
 }
 
-// ================= v4：勇者自己的錢 =================
+// ================= v4：勇者自己的錢 =================　§G4 §錢-2
 function saveTarget(h){
   // v21.21（錢-2 ⑧）：存大錢金額調高、不只存錢型的人會想買房子
   if (h.goal === 'etf' && !h.house) return { k:'house', n:'買房子', t:8000 + h.lv * 100 };   // v21.99（開發者 12/15）：買房 5,000 → 8,000 起，比馬（5,000）貴
@@ -2439,7 +2448,7 @@ function wedding(n){
   if (h.kidWish === 'maybe' && chance(.4)) { h.kidWish = 'want'; ev('good', '改變', `結婚後，${h.name}開始想要一個孩子`); logLife('婚後想要孩子'); }
 }
 
-// ================= 心願 =================
+// ================= 心願 =================　§B4-3
 function wishHook(k, n = 1){ const w = H().wish; if (w && w.k === 'cnt' && w.hook === k) w.p += n; }
 function wishTick(){
   const h = H();
@@ -2505,7 +2514,7 @@ function newWish(){
   if (!offline) { say(`老闆，我有個心願……${w.n.replace('想', '我想')}`); }
 }
 
-// ================= 偶發事件 =================
+// ================= 偶發事件 =================　§I4-2
 // v20.74（開發者 12/7「被旅行商人騙買了假密藥，但是當時勇者在家裡吃飯」）：發生在外面的（撿錢、老勇者指點、救商人、被騙、迷路）先記著，等他人在外面、畫面看得到他時才發生；一個月內沒機會就算了
 // v22.01 突發事件重排（開發者 12/15）：路邊撿錢併進撿錢包（改成頭上泡泡）；老勇者有前代就寫前代；救商人改成救被那區怪圍住的旅人；迷路改成走錯層；
 //   被偷改成大中小瓶各偷一半；著涼你不在時不發生；嘲笑改成金獅的勁敵在公會嗆他。舊的在 舊檔案/突發事件重排_v2201_拿掉的程式.js
@@ -2539,7 +2548,7 @@ function randomEvent(fe){
   }
 }
 
-// ================= 經紀人的行動 =================
+// ================= 經紀人的行動 =================　§I2 §I2-7
 const TALK = [
   { k:'praise', n:'稱讚', f(){ const h = H(); const did = h.lastGood >= S.day - 1 || (h.earnToday || 0) > 0; adj('mood', 8 * (1 + dw(h, 'acceptance')) * (dk() - (h.lastPraiseW ?? -99) < 3 ? .4 : 1));   /* v21.49：傳訊息冷卻照週（一週一次）；連著三週內再稱讚效果打折，跟原本「每月一次、三個月內打折」同比例 */ h.lastPraiseW = dk();   /* v21.49（開發者 12/12 選丙）：稱讚照週，同一週再稱讚效果打折（原本 3 個月內） */ adj('trust', did ? 3 : -1); wishHook('praise'); say(did ? L('praised') : L('praisedOdd')); } },
   { k:'warn', n:'提醒小心', f(){ const h = H(); h.carefulNext = 1; adj('trust', S.day - h.lastHurt < 5 ? 3 : 0); say(h.trait === 'brave' ? '知道啦知道啦，囉嗦' : '嗯，我會小心'); } },
@@ -2763,7 +2772,7 @@ function talkResult(h, k, b, bm, tmul, tm){
   renderAll();
 }
 
-// ================= 臨終五大遺憾 =================
+// ================= 臨終五大遺憾 =================　§J1-3
 function regrets(h){
   const s = h.st || {}, d = Math.max(1, s.days || 1);
   const own = (s.self || 0) / Math.max(1, (s.self || 0) + (s.forced || 0));
@@ -2784,7 +2793,7 @@ function regrets(h){
 }
 const happyOf = rg => 100 - rg.reduce((a, r) => a + r.lv, 0) * 10;
 
-// ================= 結局與下一代 =================
+// ================= 結局與下一代 =================　§J1 §J2 §J3
 function openEnd(){
   const h = H();
   if (typeof DR !== 'undefined' && DR) { DR.after = openEnd; return; }   // v19.15：劇場還在演（例如剛答應退休），演完再出結束畫面
@@ -2875,6 +2884,7 @@ function makeCands(){
   const keep = Math.min(5, out.length);
   return [...fameRecruit(out.slice(0, keep).map(o => { const heir = !!((o.master && !o.ward) || o.kid), n = newHero({ ...o, wpn:heir ? h.wpn : 0, gen:h.gen + 1, charms:[] });   /* v19.11（J3）：寶物留寶物庫，新勇者再挑 */   /* v17.83：只有徒弟和孩子繼承遺物 */ if (heir && (h.wpn || h.charms.length)) n.heir = 1; if (o.fanId) n.fanId = o.fanId; if (o.kidAge) n.kidAge = o.kidAge; if (o.ward) n.ward = o.ward; if (o.lv0 > 1) n.lv = o.lv0; ['kid', /* v21.58：原本漏抄，選了他的孩子卻被當外人（馬沒傳、爸媽交情沒算、孩子又「出去闖蕩」） */ 'fastLv', 'exRival', 'excon', 'pro', 'con', 'seed', 'kidOut', 'kwn', 'kbb'].forEach(k => { if (o[k] != null) n[k] = o[k]; }); n.tag = o.tag + (S.rep < 35 ? '（聽過你的傳聞）' : ''); if (o.shadow) { n.stress = 35; n.trust = 70; } n.trust = clamp(n.trust + (S.rep - 60) / 2, 5, 95); return n; }))];
 }
+// §J2
 function nextGen(i){
   const n = S.cands[i], old = H(); n.rel = (n.tag || '').replace(/（.*）/g, ''); delete n.tag;
   if (old.child && kidAge(old.child) < DEBUT_AGE) (S.wards = S.wards || []).push({ name:old.child.name, sex:old.child.sex, born:old.child.born != null ? old.child.born : S.day, parent:old.name });   // v21.49：還太小的孩子留在村子裡長大
@@ -2909,7 +2919,7 @@ function nextGen(i){
 }
 
 
-// ================= v17.97：後期——魔王復活、新秀挑戰、年紀衰退 =================
+// ================= v17.97：後期——魔王復活、新秀挑戰、年紀衰退 =================　§J5
 const rvOffer = () => ({ id:900000 + S.rv.n, z:2, n:`討伐復活的${BOSS.n}（第 ${S.rv.n} 次）`, D:S.rv.D, days:3, reward:S.rv.reward, boss:true, rv:1 });   // v20.58：跟骸骨魔王一樣（v21.24：3 個月）
 const ROOKIES = ['疾風的', '新星', '紅髮的', '少年劍士', '鐵拳', '銀弓的', '狂犬', '天才法師', '白狼', '流星的'];   // v22.02 命名：外號＋大名單裡現在沒人用的名字
 function lateTick(h){
@@ -2947,7 +2957,7 @@ Object.assign(QH, {
     else { addFame(-40); adj('mood', -15); adj('stress', 10); const r = pick(S.rivals); if (r) r.fame += 30; ev('bad', '新秀挑戰', `${h.name}輸給了新人${d.nm}，${d.nm}被${r ? r.n : '別家事務所'}簽走了`); logLife(`輸給新人${d.nm}`); if (chance(.3)) injure('light', `和${d.nm}比試時受傷`); say(pickS(['……我老了嗎', '可惡，下次不會輸'])); } },
 });
 
-// ================= v18.52 限時／不限時任務（12/2 05:41～05:47 開發者，docs/舊討論/勇者經紀人_限時任務_討論.md、草圖 design-wip design/ui/timed） =================
+// ================= v18.52 限時／不限時任務（12/2 05:41～05:47 開發者，docs/舊討論/勇者經紀人_限時任務_討論.md、草圖 design-wip design/ui/timed） =================　§F1 §F4
 // 限時：救人、護送、魔王（含升格考核）、王室委託、王國徵召 → N 個月內做完，時間到沒做完直接失敗（不再多給 1 個月），報酬 ×1.3
 // 不限時：其他要打的任務 → 做到完為止；超過預計月數，每個月月初勇者問要不要放棄（不回答也扣心情）；老闆可以在任務頁叫回來
 const TIMED_X = 1.3;
@@ -3002,7 +3012,7 @@ function tmRecall(){ const h = H(), o = h.mission; if (h.act !== 'mission' || tm
   if (!RC_ARM) { RC_ARM = 1; setTimeout(() => { RC_ARM = 0; }, 4000); return; }
   RC_ARM = 0; if (o.lv && o.lv.endWait) return; tmQuit(h, o, 'boss'); say(pickS(['好，我回去了', '收到，馬上回去'])); }
 
-// ---------- v21.28 退休照「預計年資」（開發者 12/11 下午，清單 93～97）----------
+// ---------- v21.28 退休照「預計年資」（開發者 12/11 下午，清單 93～97）----------　§J5-1 §A1-3
 // 簽約時抽一個基本年資（約 8 年，看性格），之後照受傷和舊傷、心情和壓力、信任和陪伴、戀愛結婚加減，落在 6～10 年。數字都是暫定。
 // v21.49（開發者 12/12「改成 8 年變老年」、上下限整個往後移一年）：原本基本 7 年、5～9 年；已經簽約的勇者也多一年（h.ten8 記改過了）
 const AGE_MIN = 20, AGE_MAX = 22;   // v21.49：青年出道（原本 20～28）
@@ -3037,6 +3047,7 @@ function retireWhy(h){ const L = [];
 function retireHint(h){ if (h.retHint) return false; h.retHint = S.day + 1; h.retNext = S.day + ri(3, 4); const W = retireWhy(h)[0];
   ev('warn', '退休', `${h.name}第一次提起退休的事`); logLife('第一次跟經紀人提起退休'); if (!offline) say(`老闆……${W.hint}。我在想，再做一年左右，就差不多了`); return true; }
 // 每個月月底看一次（dayEnd）。回傳 true＝他已經退休了
+// §J5-1
 function retireTick(h){ if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return false;
   const left = tenureMo(h) - (servedMo(h) + 1);
   if (left <= 9 && !h.retHint) { retireHint(h); return false; }   // 平常是年終那天第一次提（yearEnd）；年終沒趕上的在這裡補

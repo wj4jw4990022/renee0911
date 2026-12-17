@@ -1,3 +1,4 @@
+// §A2 §A2-2 §A2-3 §A2-4 §任-4　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // 勇者經紀人 · wild.js：v19.4 野外每區 4 格、越深越往下爬藤蔓（K2-3 12/4 14:17 定，草圖 design-wip design/ui/k2/草圖_K2-3_野外越深越往下.png）
 // 每格一層：入口那層在路上（據點、安全點、弱的怪），往下爬藤蔓到下一格；還沒開放的格子藤蔓不長，打倒夠多隻後藤蔓從土裡長出來
 'use strict';
@@ -95,7 +96,7 @@ function cellCheck(z){ const top = cellOpen(z);
 // v21.04（開發者 12/9 任-4 甲）：開一層要打幾隻照區——草原 2～3 個月、森林 4～5 個月、荒地礦坑 8～10 個月、海岸以後 12 個月以上（一個月約打 7.5 隻）；前代走過的層七成、好奇的人八成
 const CELL_NEED_Z = [13, 34, 67, 67, 90, 97, 105];   // v22.49（開發者 12/17「草原通關調整成 8 月左右，重要的還是要依玩家自己的操作」）：草原 19 → 13（開守門 304 → 208 隻）；快跑認真排第 7～9 個月出守門、放著不管第 9 個月以後，打不打得過看他當時的戰力
 const cellNeed = (z, c) => Math.round(CELL_NEED_Z[z] * WK *   /* v21.28：一個月打四輪，每層要打的隻數跟著乘 4（幾個月開下一層不變；暫定） */ (((S.cellPrev || {})[z] || 0) > c ? .7 : 1) * (hasT(H(), 'curious') ? .8 : 1));
-// ---------- v21.04 守門（開發者 12/9 任-1a 乙、任-1a-1 甲）：第 4 層打夠數量，那區的精英怪站到入口那層最右邊的出口前；你按「挑戰守門」他才去打，打贏開下一區 ----------
+// ---------- v21.04 守門（開發者 12/9 任-1a 乙、任-1a-1 甲）：第 4 層打夠數量，那區的精英怪站到入口那層最右邊的出口前；你按「挑戰守門」他才去打，打贏開下一區 ----------　§C2 §任-1a-2 §F3-守
 const gateWon = z => !!(S.gateWon && S.gateWon[z]);
 const gateOn = z => z >= 0 && z < 6 && !!(S.gateUp && S.gateUp[z]) && !gateWon(z);
 // 守門在第 4 層走來走去：位置只放在記憶裡（不存檔），每隔幾秒挑一個新地方慢慢走過去
@@ -462,7 +463,7 @@ function postStall(h){ const z = postZ(h); if (!z) return; let n = 0, g = 0;
   buy('pots', 3, potP()); buy('staPots', 2, staPotP()); if (typeof skMinCost !== 'function' || skMinCost(h)) buy('mpPots', 1, mpPotP());
   if (n && typeof wlAdd === 'function') wlAdd(h, 'pot', -g, `${n} 瓶（據點）`);
   if (n) { ev('', '據點', `${h.name}在${OUTPOST_N[z]}的小攤補了 ${n} 瓶藥水（${fmt(g)} 金，比村子貴兩成）`); } }
-// ---------- v21.05 野外過夜（開發者 12/9「如果勇者可以不用每天都回家呢？」→ 野-1～野-5 都選定） ----------
+// ---------- v21.05 野外過夜（開發者 12/9「如果勇者可以不用每天都回家呢？」→ 野-1～野-5 都選定） ----------　§野-根 §A3-4
 // 野-1 甲：打怪收工可以在那層繩子旁紮營，隔天醒來直接打；野-2 甲：他看個性、體力、心情、傷自己決定，你傳「叫他早點休息」叫他回來（照不照做看信任）
 // 野-3 甲：帳篷＋營火，夜裡偶爾有怪摸過來；野-4 甲：大事派人叫他、趕不上可以花錢派人去接；野-5 丙：乾糧、帳篷他自己出錢
 const CAMP_FOOD = 20, TENT_P = 300;
@@ -537,7 +538,7 @@ function postOffers(){ const rk = 1 + rkx() * .25;
   for (let z = 1; z <= Math.min(6, topZ()); z++) { if (!zoneOpen(z) || !OUTPOST[z]) continue; const Z = ZONES[z], L = POST_N[z].slice().sort(() => Math.random() - .5);
     const ok = L;   // v21.99（任務重排 編-3，開發者 12/15 小事 1 選甲）：護送也走第一層大路，不用等下一層開
     for (let j = 0; j < Math.min(2, ok.length); j++) { const c = 0, days = ri(1, 2); S.offers.push({ id:S.day * 10 + 5 + z / 10 + j / 100, z, cell:c, n:ok[j], D:Math.max(1, Math.round(cellD0(z, c))), days, reward:Math.round(layerGold(z, c) * days * 2 * rk), post:z }); } } }
-// ---------- 小地圖＝換地方小卡（K2-3、K4-1a）：上面選路線，下面那條路線一層一層錯開、藤蔓連起來；點一層看詳細 ----------
+// ---------- 小地圖＝換地方小卡（K2-3、K4-1a）：上面選路線，下面那條路線一層一層錯開、藤蔓連起來；點一層看詳細 ----------　§K2 §C5
 let MAPZ = null;
 function cellCard(mode){ const h = H(); if (MAPZ === 'v' && mode === 'go') MAPZ = null; if (MAPZ == null && mode !== 'go' && heroMap(h) === 'vil') MAPZ = 'v';
   const vTab = `<button class="pb mzt${MAPZ === 'v' ? ' g' : ''}" data-mz="v">村子</button>`;   // v21.60（開發者 12/13 選甲）：多一頁「村子」
@@ -599,7 +600,7 @@ function monCard(z, j){ const h = H(), i = MON2[z].findIndex(r => r[0] === MON_N
   const where = [0, 1, 2, 3].filter(c => i >= 0 && CELL_MIX[c][typeof matTier === 'function' ? matTier(z, i) : i] > 0).map(c => CELL_N[z][c]).join('、');
   smallCard(`<b class="f18 mzh">${esc(MON_NAMES[z][j])}</b><div class="mzmb"><span class="pb ns mzbig">${monPic(z, j, false, 72)}</span><div><b class="f16">${esc(h.name)}打倒 ${fmt(n)} 隻</b>${n >= 100 ? '<small class="cg">熟練：這區經驗、金幣 +10%</small>' : `<small class="mu">打滿 100 隻會熟練</small>`}</div></div>
     <div class="pb ofc mtb"><div><span>出沒</span><b>${where}</b></div><div><span>常掉</span><b>${i >= 0 && typeof matName === 'function' ? matName(k) : '？'}</b></div><div><span>少見</span><b>${i >= 0 && typeof matName === 'function' ? (() => { try { return matName('r' + k); } catch (e) { return '？'; } })() : '？'}</b></div><div><span>強敵版</span><b>${ELITE_N[z]}（${CELL_N[z][3]}）</b></div></div>`); }
-// ---------- v19.5（E1-1b）採集：每格路邊的礦石、草叢；平常打怪途中順便採，採集日一整天只採（約 15 個） ----------
+// ---------- v19.5（E1-1b）採集：每格路邊的礦石、草叢；平常打怪途中順便採，採集日一整天只採（約 15 個） ----------　§E1-1 §H9-2
 function gatherOne(h, hb){ const z = h.zone, c = h.cell || 0; if (z == null || z < 0) return; const herb = hb != null ? hb : chance([.8, .6, .3, .2][c]);
   gainMat(h, 'g' + z + '_' + (herb ? 1 : 0), 1, { x:h.x, y:h.y - 6 }); h.gatherT = performance.now(); }
 // v20.67（E1-1b「兩隻怪之間走過去蹲下採，有動作、不跳過」）：路邊冒出一叢草藥或一塊礦石 → 他走過去 → 蹲約 1.2 秒 → 才拿到
@@ -617,7 +618,7 @@ function gatherDayStep(h){ h.target = null; h.fighting = false; const hr = hourO
   if (!h.gNext) h.gNext = hr + .3; if (hr < h.gNext) return; h.gNext = hr + .65;
   const R = ZONES[h.zone].rect; h.tx = rand(Math.max(R[0] + 20, monLo(h.zone)), R[2] - 20); h.ty = rand(R[1] + 6, R[3] - 6); gatherOne(h); }   // v19.84：採集也不站在農田上
 
-// ---------- v21.17 夜-1 夜裡打怪（開發者 12/9「不逼他每晚睡，可以為了賺錢熬夜」選甲、夜行怪選甲）----------
+// ---------- v21.17 夜-1 夜裡打怪（開發者 12/9「不逼他每晚睡，可以為了賺錢熬夜」選甲、夜行怪選甲）----------　§夜-1
 // 晚上 8 點到凌晨 2 點、草原森林荒地；夜行怪＝白天的怪換成晚上的樣子，強一成五、掉的錢和材料 1.5 倍；他看錢、體力、個性自己決定，你可以傳訊息叫他加班或別去；隔天睡到 9 點
 const NIGHT_ZMAX = 2, NIGHT_GLOW = ['#b8f070', '#8fd8ff', '#ffb060'];
 const NIGHT_NM = [['夜光史萊姆', '螢火蜂', '影野豬', '夜遊稻草人'], ['鬼火菇', '影樹樁', '夜哥布林', '夜蛛'], ['月影仙人掌', '沙穴夜怪', '夜行木乃伊', '夜禿鷹']];   // 照 MON_NAMES 的順序

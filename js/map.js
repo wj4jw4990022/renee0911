@@ -1,3 +1,4 @@
+// §A2 §A3 §K2　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // 勇者經紀人 · map.js：地圖、鏡頭、角色／怪物／建築造型、任務演出、交通、事件小窗格
 // 這幾個檔案共用同一個全域範圍，要照 index.html 裡的順序載入
 'use strict';
@@ -32,11 +33,11 @@ function initMons(){ mons = []; ZONES.forEach((Z, z) => { for (let i = 0; i < MO
 const TREES = [[22,40],[70,96],[30,160],[118,30],[112,180],[60,20],[20,110],[95,140],[130,120],[45,70]];
 const ROCKS = [[180,30],[250,55],[320,25],[210,70],[300,70]];
 const fz = n => +(n / Math.sqrt(Math.max(1, cam.z))).toFixed(1);
-// ================= v10：三張地圖（村子／周邊／遠方） =================
+// ================= v10：三張地圖（村子／周邊／遠方） =================　§A2-1 §K2
 let userView = null, viewMan = 0;
 const curView = () => heroMap(H());   // v17.11：只有一條路
 const MAPN = { vil:'村子', out:'周邊', far:'遠方' };
-// ================= v17.5：村子＝一條橫向街道（建築全排在上方，鏡頭跟著勇者左右捲動） =================
+// ================= v17.5：村子＝一條橫向街道（建築全排在上方，鏡頭跟著勇者左右捲動） =================　§A3 §A3-5 §A3-6
 // 勇者在模擬裡的座標（h.x / h.y）不動，村子裡另外有一個「街上的位置」V.x / V.y，
 // 依照他正在做的事走到對應建築的門口；要進屋的事（睡覺、看病、在家耍廢……）走到門口就進去。
 const VH = 170, V_BASE = 118, V_WALK = 130, V_DOOR = 122, V_GAP = 6, VROAD_B = V_WALK + 4;   // v19.45（開發者 02:29「道路的寬度只有兩條走道」）：村子的路＝建築腳下 V_BASE+2 到 VROAD_B，兩條走道（124、130），勇者走外面那條
@@ -74,7 +75,7 @@ VSLOTS.splice(0, VSLOTS.length, ...VSLOTS.filter(b => !b.k.startsWith('gap')));
 function stairOf(a, up, x, tx){ let best = VSTAIR[a], bc = 1e9; VSTAIRS[a].forEach(s => { const c = Math.abs(x - (up ? s.lo : s.hi)) + Math.abs((up ? s.hi : s.lo) - (tx ?? x)); if (c < bc) { bc = c; best = s; } }); return best; }
 VD.pond = VD.pond - 14;   // v17.90：釣魚的位置（池塘中心在 VD.pond + 14；12/16 池塘搬到廣場右後方，人站池塘左前方的路上，不跟廣場路人疊在一起）
 
-// ================= v17.11：一條長路（村子在最左邊，村口在右端直接接著野外） =================
+// ================= v17.11：一條長路（村子在最左邊，村口在右端直接接著野外） =================　§A2-1 §A3
 // 村子和野外共用同一條橫軸。勇者「在村子裡」時，模擬座標就停在村口（GX, GY）；x 超過村口就是在野外。
 const GX = VD.gate, GY = V_WALK;
 const inVil = h => h.x <= GX + 1.5;
@@ -215,7 +216,7 @@ function vWalkTxt(h){ if (offline || heroMap(h) !== 'vil' || V.x == null || V.ex
   if (!g[1] && (VD[g[0]] == null || !V.st && Math.abs(V.x - VD[g[0]]) < 4)) return '';   // v20.84（12/8 試跑「還在走樓梯，上面就寫在鬥技場自主練習」）：要去的是屋外的地方（鬥技場、廣場……），還沒走到也寫「走去…」
   return { home:'回家中', tavern:'走去酒館', clinic:'走去診所' }[g[0]] || '走去' + ((VSLOTS.find(b => b.k === g[0]) || {}).n || ''); }
 
-// ================= v17.87：收工後的休閒（開發者 11/27：勇者自己決定；你「請喝一杯」「一起吃飯」那晚就跟你去） =================
+// ================= v17.87：收工後的休閒（開發者 11/27：勇者自己決定；你「請喝一杯」「一起吃飯」那晚就跟你去） =================　§I2-3 §A3
 // 收工後到 22:30，一晚選一件；花他自己的錢包；22:00 結算（早點睡隔天早上才加體力）。離線補跑時不演也不算。
 // v21.66（開發者 12/13「勇者下午就在看星星，很奇怪」）：天黑（20 點，畫面上的星星出來）才躺下看；之前先在廣場散步等。下雨下雪不看星星
 const STAR_H = 20, starUp = () => hourOf() >= STAR_H, clearSky = () => !S.weather || S.weather === 'clear';
@@ -447,7 +448,7 @@ function lzGuest(now){ const h = H(); for (const k of ['chat', 'date']) { if (!l
   const x = V.x + 16; V.left = false; drawSprite(ctx, n, x, (V_WALK + VOFF[V.t || 0]), false, now, { moving:false, left:true });
   const t = Math.floor(now / 1600) % 2; emoAt(k === 'date' ? '戀愛' : t ? '開心' : '想到了', t ? x : V.x, (V_WALK + VOFF[V.t || 0]) - 22, now); } }
 
-// ================= v18.7：接了夜間任務，白天勇者自己決定做什麼（開發者 11/29 22:28「也可以出去打怪」） =================
+// ================= v18.7：接了夜間任務，白天勇者自己決定做什麼（開發者 11/29 22:28「也可以出去打怪」） =================　§夜-2
 // 夜間任務＝地下委託、王都晚宴、夜間巡邏（19 點以後才開工）。早上 6:30～9:00 決定一次：
 // 出去打怪（照個性、體力；只去來得及傍晚回村、還能打 3 小時以上的區域），或留在村子裡（睡懶覺到 9 點，之後照個性找事做，見上面的休閒）。
 // 白天打太累（回村時體力低於 35）晚上有機會出錯：事務所名聲少拿一半。白天受傷臥床的話晚上的工作就去不了。
@@ -494,7 +495,7 @@ function dayOutTired(h, o){ if (offline) return;
   if (!o.ug && o.fame) addFame(-Math.round(o.fame * .5)); adj('mood', -4);
   ev('warn', '太累了', `${h.name}白天打怪打太累，「${o.ug ? '晚上的工作' : o.n}」一直出錯${o.ug ? '' : '（名聲少拿一半）'}`); say(pickS(['……白天打太久了，晚上整個人都沒精神', '好累……下次白天不要跑那麼遠'])); }
 
-// ================= v18.22：吃飯、洗澡（開發者 11/30 21:07「勇者會正常吃飯，正常洗澡」） =================
+// ================= v18.22：吃飯、洗澡（開發者 11/30 21:07「勇者會正常吃飯，正常洗澡」） =================　§B5 §I4-9
 // 早餐 6:00～6:36、午餐 12:00～12:36（在野外打怪時坐下吃便當）、晚餐 18:00～18:42（要去酒館的在酒館吃）、洗澡 21:54～22:30（睡前）
 const MEAL_T = { bf:[6, 6.6], lunch:[12, 12.6], dn:[18, 18.7], bath:[21.9, 22.5] };
 const inT = (hr, k) => hr >= MEAL_T[k][0] && hr < MEAL_T[k][1];
@@ -532,7 +533,7 @@ function lunchSay(h){ if (h.lunchD === dk()) return; h.lunchD = dk(); if (chance
 function drawBento(x, y, now){ ctx.fillStyle = '#3f2631'; ctx.fillRect(x - 1, y - 4, 8, 5); ctx.fillStyle = '#c0703a'; ctx.fillRect(x, y - 3, 6, 3); ctx.fillStyle = '#f4eee0'; ctx.fillRect(x + 1, y - 3, 3, 2); ctx.fillStyle = '#e84537'; ctx.fillRect(x + 4, y - 3, 1, 1);
   if (Math.floor(now / 400) % 3 === 0) { ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(x + 2, y - 7, 1, 2); } }
 
-// ================= v17.90：蹲下、夜間巡邏、抓小偷、釣魚 =================
+// ================= v17.90：蹲下、夜間巡邏、抓小偷、釣魚 =================　§A3-9 §夜-2
 function heroCrouch(h, now){ const s = SCN; if (!s || s.off || !s.work || h !== H() || h.act !== 'mission') return false;
   return Math.abs((h.tx ?? h.x) - h.x) < .6 && Math.abs((h.ty ?? h.y) - h.y) < .6 && Math.floor(now / 700) % 2 === 0; }   // 到了採集點：一蹲一起
 const lzAt2 = (h, k) => { const z = lzOn(h); return !!z && z.k === k; };
@@ -1138,6 +1139,7 @@ function mapTick(){
 }
 // v22.46（開發者 12/16「每週抽 每週20%出現」）：遊蕩精英改成每週抽一次、兩成出現（原本每月底 4%）；待 4～8 週（原本 4～8 個月，一次只有一隻，待太久每週抽也抽不到）
 const eUntil = e => e.untilW ?? ((e.until ?? S.day) * WK + WK - 1);   // 舊存檔的精英記的是月，換成週
+// §C2 §C2-1
 function eliteTick(){ const mt = S.mt = S.mt || { chests:[], elite:null, lost:null, caravan:null }, tz = topZ(), bz = bestSafeZone(), rp = z => { const R = ZONES[z].rect; return { x:rand(R[0] + 18, R[2] - 18), y:rand(R[1] + 18, R[3] - 18) }; };
   if (mt.elite) { mt.elite.untilW = eUntil(mt.elite); if (offline) mt.elite.untilW = Math.max(mt.elite.untilW, dk() + 1);   /* v21.32（清單 121）：你不在的時候精英不走 */ if (dk() > mt.elite.untilW) mt.elite = null; }
   if (!mt.elite && chance(.2) && !(typeof gateOn === 'function' && gateOn(Math.min(tz, bz + 1)) && gateOn(Math.min(tz, bz)))) { let z = Math.min(tz, bz + (chance(.5) ? 1 : 0)); if (typeof gateOn === 'function' && gateOn(z)) z = [bz, Math.min(tz, bz + 1)].find(x => !gateOn(x));   /* v21.26：守門還在的那一區不出遊蕩精英，兩種不混在一起 */ mt.elite = { z, untilW:dk() + ri(4, 8), ...rp(z) }; if (!offline) ev('warn', '精英怪', `${ZONES[z].n}出現了${ELITE_N[z]}，打贏有大獎，但很危險`); }
@@ -1167,6 +1169,7 @@ function eliteMeet(h, z, msn){ const mt = S.mt, Z = ZONES[z], e0 = mt.elite; mt.
 // v20.41（開發者「野外有寶箱，經過不能撿就不要出現；勇者會跑過去開心地撿起來，也可能開到寶箱怪（當前區域怪物強度 ×2），打死寶箱怪開到那區的裝備；地圖上的寶箱要那區專屬顏色」）
 const CHEST_IM = {}; function chestImg(t, z){ const k = t + '_' + z; let im = CHEST_IM[k]; if (!im) { im = CHEST_IM[k] = new Image(); try { im.src = chestURL(t, z); } catch (e) {} } return im.complete && im.naturalWidth ? im : null; }
 const CHEST_POP = new Map();   // v21.05：剛掉出來的寶箱彈一下（不存檔）
+// §E2
 function chestNear(h){ const mt = S.mt; if (!mt || !mt.chests || h.act !== 'hunt' || ELX) return null; return mt.chests.find(c => !c.open && c.z === h.zone && (c.cell || 0) === (h.cell || 0) && Math.abs(c.x - h.x) < 110) || null; }
 function chestOpen(h, c){ const mt = S.mt, z = c.z, Z = ZONES[z], t = c.t || 0; mt.chests = mt.chests.filter(x => x !== c);
   if (!c.mimic) { adj('mood', 3); giveChest(h, t, z, `在${CELL_N[z][c.cell || 0]}`); if (!c.drop && chance(.5)) gainKey(1); if (!offline) { say(voLine('chest', { c:chestName(t, z) })); h.joyT = performance.now(); } return; }
@@ -1399,7 +1402,7 @@ function sprHair(style, hc, rect, set, X0, Y0, age){
   };
   (s[style] || s.short)();
 }
-// ================= v17.31：Kenney 換裝小人（CC0）＋walk3 走路＋頭上表情泡泡＋裝備圖示 =================
+// ================= v17.31：Kenney 換裝小人（CC0）＋walk3 走路＋頭上表情泡泡＋裝備圖示 =================　§B6 §K6
 // 圖檔資料在 js/art.js（tools/build_art.py 產生）。舊的 24×32 程序造型（sprGrid）留著備用，不再畫在地圖上。
 const KEN_SCALE = 1, KEN_TAG = 19, KEN_W = 48, KEN_H = 48, KEN_OX = 16, KEN_OY = 23, KEN_FOOT = 39;   // 畫布裡腳底在 y=39、人物中心 x=24
 const KEN_COL = { '#':'#3f2631', H:'#bd6c4a', h:'#763b36', S:'#f7c282', s:'#e19a65', C:'#c0cbdc', c:'#8b9bb4', k:'#262b44', P:'#9b4ca3', p:'#d176d0', m:'#52607c', G:'#25956a', g:'#43e1b3', o:'#eaa56c', x:'#aab7cc', r:'#e84537' };
@@ -1642,7 +1645,7 @@ function drawComp(h, n, hx, hy, now){ if (!n || !n.alive) return;
   let atkT = null; if (fight && fx && fx.hits) fx.hits.forEach((x, i) => { if (x.cp) atkT = fx.t + fxTm(fx)[i] - 130; });
   drawSprite(ctx, n, Math.round(hx - d * 14), Math.round(hy + 3), false, now, { moving:mv, left, atkT, expr:fight ? 'normal' : 'happy', noEmo:fight }); }
 const monMix = (a, b, t) => { const p = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)); const [r1, g1, b1] = p(a), [r2, g2, b2] = p(b); return '#' + [r1 + (r2 - r1) * t, g1 + (g2 - g1) * t, b1 + (b2 - b1) * t].map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join(''); };
-// ================= v17.33：怪物換成 design/monsters 的定案圖（ART.mon，16×16，魔王 24×24，和勇者同比例 1 格＝1 世界單位） =================
+// ================= v17.33：怪物換成 design/monsters 的定案圖（ART.mon，16×16，魔王 24×24，和勇者同比例 1 格＝1 世界單位） =================　§C1 §K6
 // 每區一個「族」z0～z6：雜魚 a、c，強敵 b、d，菁英 e（強敵 b 的菁英版）。同一族裡每隻怪用 seed 固定挑一種
 // 圖本身不動，動作用程式做：待機上下彈、攻擊往前衝、受傷閃白／泛紅、倒下壓扁變暗
 const zoneMon = z => 'z' + Math.max(0, Math.min(6, z));
@@ -1683,7 +1686,7 @@ function drawMonster(c, type, x, y, kind, f, elite, left, seed, sq){
   else c.drawImage(cv, sx - Math.round(w / 2), sy - hh, w, hh);
   c.restore();
 }
-// ================= v17.4：建築與地景造型（和人物、怪物同風格：粗描邊、平塗、少陰影） =================
+// ================= v17.4：建築與地景造型（和人物、怪物同風格：粗描邊、平塗、少陰影） =================　§A3 §K總-6
 // 每棟建築是一張像素格，像素密度和人物一樣（1 格＝SPR_SCALE 世界單位），快取成小畫布，畫的時候像素對齊。
 // 'W' 是窗戶玻璃：白天反光藍、晚上暖黃、深夜暗黃。
 const BLD_INK = '#262230';
@@ -2016,7 +2019,7 @@ function vilStreet(){ if (VSTREET) return VSTREET; const c = document.createElem
   paveIso(g, 0, VW, 0);
   g.fillStyle = '#6f9a48'; g.fillRect(0, V_ROAD_B + 2, VW, VH - V_ROAD_B - 2); speckle(g, 0, V_ROAD_B + 2, VW, VH - V_ROAD_B - 2, ['#7eab52', '#5f8a3e', '#86b65a'], VW / 3, 13);
   return VSTREET = c; }
-// ================= v17.7：任務作息 =================
+// ================= v17.7：任務作息 =================　§F4 §野-根
 // 委託分成「通勤」（每天回家）和「出差」（在外紮營）；村子裡的事務所任務只在固定時段工作。
 // 只改作息和畫面，不改數值；成敗在接任務時就決定好了（preRoll），最後一天收工時當場結算。
 const TRIP_N = /跨國|出巡|使節|護送公主/;
@@ -2091,7 +2094,7 @@ Object.assign(BLD_ART, {
   fire(P){ const { W, H } = P; P.rect(1, H - 3, W - 2, H - 2, '#6a4428'); P.line(1, H - 1, W - 2, H - 4, '#5a3a22'); P.poly([[2, H - 3], [W / 2, 1], [W - 3, H - 3]], 'W'); P.poly([[W / 2 - 2, H - 3], [W / 2, 4], [W / 2 + 2, H - 3]], 'Wh'); },
   fire2(P){ const { W, H } = P; P.rect(1, H - 3, W - 2, H - 2, '#6a4428'); P.line(1, H - 4, W - 2, H - 1, '#5a3a22'); P.poly([[3, H - 3], [W / 2 - 1, 2], [W - 2, H - 3]], 'W'); P.poly([[W / 2 - 2, H - 3], [W / 2 + 1, 5], [W / 2 + 2, H - 3]], 'Wh'); },
 });
-// ================= v17.8：任務長短依戰力比 =================
+// ================= v17.8：任務長短依戰力比 =================　§F4
 // 委託上寫的天數是「標準天數」（戰力比 1.3 時要做多久）。越強做得越快（最快 1/6），越弱做得越久（最多 1.3 倍）。
 // 以工作時數計算，接任務那一刻就決定好；可能第二天中午就收工。只看得出實力的演法才縮短：
 const DUR_W = { slay:1, boss:1, rescue:.5, search:.15, probe:.15, escort:0, guard:0 };
@@ -2121,13 +2124,14 @@ function mTxt(h){ const o = h.mission, ph = mPhase(h), hr = hourOf(), w = mWin(o
   if (o.nite && ph === 'camp' && hr < 20) return `白天在營地補眠（20:00 開始「${o.n}」）`;
   return { prep:'準備出門（07:00 出發）', go:`出發去「${o.n}」`, back:heroMapRaw(h) === 'vil' ? '收工回到村子了' : '收工回家中', home:hr >= 22.5 ? '在家睡覺' : '收工了，晚上在村子裡放鬆',
     camp:o.z >= 1 && OUTPOST[o.z] ? (typeof postIn === 'function' && !postIn(h) ? `收工了，走去${OUTPOST_N[o.z]}` : hr >= 22.5 || hr < 6.5 ? `在${OUTPOST_N[o.z]}睡覺` : `在${OUTPOST_N[o.z]}休息`) /* v22.42（檢查員）：還在走就寫走去，到了才寫睡覺 */ : o.tent ? (hr >= 22 || hr < 6 ? '在帳篷裡睡覺' : hr < 7 ? '收帳篷，等一下接著打' : hr < 19 ? '紮營' : '在營火邊吃乾糧') /* v22.48 */ : hr >= 22.5 || hr < 6.5 ? '在帳篷裡睡覺' : '在營地休息', free:hr >= 22.5 ? '在家睡覺' : hr < w[0] ? `${fmtH(w[0])} 要去「${o.n}」` : '今天的工作結束了' }[ph] || ''; }
-// ================= v17.9：結果揭曉、武鬥大會、地下夜班、升格考核、村民請託 =================
+// ================= v17.9：結果揭曉、武鬥大會、地下夜班、升格考核、村民請託 =================　§F4 §名-2 §C2-3
 let RES = null;   // 地圖中間的結果橫幅
 // 小人（觀眾、擡擔架的村民、考官）
 const PXP = {};
 function pxPerson(x, y, c, k, now){ const key = c + '|' + k, p = PXP[key] || (PXP[key] = { seed:'px' + key, name:'', sex:k % 2 ? 'f' : 'm', age:[28, 40, 22, 55][k % 4], _cloth:c }); drawSprite(ctx, p, x, y, false, now + k * 300, { moving:false, left:k % 2 === 1, scale:1, noEmo:true }); }
 function pxSay(x, y, t){ ctx.font = fz(8) + 'px Cubic11, sans-serif'; const w = ctx.measureText(t).width + 6; ctx.fillStyle = '#f1ece0'; ctx.fillRect(x - w / 2, y - 9, w, 10); ctx.fillStyle = '#161b27'; ctx.fillText(t, x - w / 2 + 3, y - 1); }
 // 結算外面包一層：記下前後的差別做成橫幅；勇者的感想留到晚上才說；決定要不要村口迎接、擡擔架
+// §F4 §F3
 function resolveMission(){
   const h = H(), o = h.mission || {}, g0 = S.gold, f0 = S.fame, lv0 = h.lv, live = !offline, k = mKind(o);
   if (live) SAYQ = [];
@@ -2176,7 +2180,7 @@ function scnCnt(){ const s = SCN; if (!s) return ''; const pct = v => Math.round
   if (s.t === 'boss') return `${s.elite ? '精英' + ZONES[s.z].mon : '魔王'}剩 ${pct(s.bossHp)}`;
   if (s.t === 'escort') return `路程 ${pct(Math.min(s.f || 0, H().mission && H().mission.win === 0 ? .75 : 1))}`;
   return `${s.only ? MON_FULL[+s.only[1]]['acbd'.indexOf(s.only[2])] : '打倒'} ${s.kills}/${s.total}`; }   // v18.35（12/1 14:39 開發者）：沒點名哪種怪的任務寫「打倒」，打哪一種都算（原本寫區域代表怪，像「野豬」）
-// ---- 武鬥大會：先把整個賽程算好，再在鬥技場一場一場演，打完才公布 ----
+// ---- 武鬥大會：先把整個賽程算好，再在鬥技場一場一場演，打完才公布 ----　§名-2
 const TRN = ['八強', '四強', '決賽'];
 // v19.19（H6、12/3 定「每場開打前可叮嚀三種打法」）：三場改成一場一場算；第二、三場開打前停下來問怎麼打，聽不聽看個性和信任
 function tourPlan(st){
@@ -2228,7 +2232,7 @@ function drawTourShow(now){
     if (mm && hr >= tR(k) + 2) pxSay(V.x ?? bx, 112, mm.win ? '勝！' : '敗……');
   } catch (e) { if (!scnErr++) console.error(e); }
 }
-// ================= v17.49：鬥技場（任務對打、武鬥大會、特訓）：Kenney 路人小人（ART.room）＋野外那套打法 =================
+// ================= v17.49：鬥技場（任務對打、武鬥大會、特訓）：Kenney 路人小人（ART.room）＋野外那套打法 =================　§名-2 §H3
 // 勇者站在鬥技場門口（V.x），對手在右邊 36；觀眾：人行道一排（V_ROAD - 2）、路下方一排（V_ROAD_B + 14），輪流跳一下歡呼
 const TINT = new Map();
 function tintRoom(n, kind){ const key = n + '|' + kind; let cv = TINT.get(key); if (cv) return cv; const src = rideCanvas(n, 'room'); cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height;
@@ -2288,7 +2292,7 @@ function smithShow(now){ const h = H(), am = arenaMode(h); if (!am || am.kind !=
   if (p > .3 && p < .45) { const k = (p - .3) / .15; for (let i = 0; i < 4; i++) pR2(Math.round(px + 2 + i * 2 + k * 4), Math.round(y - 16 - i + k * (i - 1) * 3), 1, 1, '#eac46e'); }
   const sm = npc('chen'); if (sm && sm.alive) { drawSprite(ctx, sm, hx + 44, y, false, now, { moving:false, left:true, noEmo:true }); if (Math.floor(now / 2400) % 2 === 0) emoAt('開心', hx + 44, y - 22, now % 2400); }
   plazaCrowd(now, hx, [-44, -30, 64], V_ROAD_B + 12, '驚訝'); }
-// ================= v17.51：廣場（代言、綜藝、見粉絲）：Kenney 路人小人＋勇者大頭貼看板 =================
+// ================= v17.51：廣場（代言、綜藝、見粉絲）：Kenney 路人小人＋勇者大頭貼看板 =================　§名-5
 // 勇者站在廣場門口前的路上（V.x、V_WALK）；觀眾在路下方一排（V_ROAD_B + 12），輪流跳一下
 function plazaMode(h){ if (heroMap(h) !== 'vil' || V.inside || V.mv || V.x == null) return null;
   if (h.act === 'strike' || h.act === 'side') return h.act;   // v17.53：罷工（事務所門口）、接外快（廣場邊擺攤）
@@ -2362,7 +2366,7 @@ function tourApply(pl){
   if (!offline) tourPop(y, log, place, champ, fame); else S.tourRep = { y, log, place, champ, fame };
 }
 
-// ---- v17.11：長路的畫法 ----
+// ---- v17.11：長路的畫法 ----　§A2 §A2-6
 // 天空、雲、兩層遠山（整條路共用，視差）
 function drawSky(now){
   const hw = 180 / cam.z, L = cam.x - hw - 10, R = cam.x + hw + 10;
@@ -2549,7 +2553,7 @@ function worldCam(h, hm, now){
 function mtFix(mt){ const fix = o => { if (!o || !ZONES[o.z]) return; const R = ZONES[o.z].rect; if (!(o.x >= R[0] && o.x <= R[2] && o.y >= R[1] - 2 && o.y <= R[3] + 2)) { o.x = rand(R[0] + 14, R[2] - 14); o.y = rand(R[1] + 6, R[3] - 4); } };
   (mt.chests || []).forEach(fix); fix(mt.elite); fix(mt.lost); }
 
-// ================= v17.12：交通（徒步、騎馬、驛馬車、傳送陣） =================
+// ================= v17.12：交通（徒步、騎馬、驛馬車、傳送陣） =================　§A2-1 §G7-4 §I5
 // 勇者照固定速度一步一步走，不再瞬移；路上的時間算進任務。交通工具由勇者依個性和錢包自己選。
 const UPH = { walk:160, horse:400, coach:700 };   // 每小時走幾個世界單位（草原入口走路約 1 小時）
 const MODE_N = { walk:'走路', horse:'騎馬', coach:'坐驛馬車', tele:'用傳送陣' };
@@ -2683,7 +2687,7 @@ Object.assign(BLD_ART, {
   stop(P){ const { W, H } = P; P.rect(W / 2 - 1, 6, W / 2, H - 1, '#5a4a3a'); P.rect(1, 0, W - 2, 8, '#f2e2b0'); P.ell(W / 2 - .5, 4, 2.5, 2, '#3f6ea0'); },
 });
 
-// ================= v17.14：急報（整頁大事件）20 秒；v17.58：一般問題也改成限時 15 秒（拿掉「已讀不回」），時間到勇者自己決定 =================
+// ================= v17.14：急報（整頁大事件）20 秒；v17.58：一般問題也改成限時 15 秒（拿掉「已讀不回」），時間到勇者自己決定 =================　§Z5-1 §K3
 // 一般問題只在看著主畫面時倒數（打開選單、暫停、切到別的 App 時停住）；剩多少存在 q.rem（毫秒），重開頁面接著倒數
 const URGENT_MS = 15000, ASK_MS = 15000;
 // v21.26（試玩報告，開發者 12/11 依推薦）：字多的問題照字數加長（超過 40 個字每個字多 0.25 秒），最長 30 秒
@@ -2713,7 +2717,7 @@ function qTick(){
 }
 setInterval(qTick, 250);
 
-// ================= v17.15：小插曲排隊、在地圖上演出 =================
+// ================= v17.15：小插曲排隊、在地圖上演出 =================　§I4
 let EPQ = [], EPC = null;
 const EP_HI = ['來看你了！', '在家嗎？打擾一下～', '我帶了點東西來', '路過，順便來看看', '嗨！有空嗎？'];   // v20.99（12/8 試跑：泡泡只寫「同期」「村子」這種分類字）：改成打招呼
 function epPush(e){ if (offline) return; EPQ.push({ ...e, hi:pick(EP_HI), at:performance.now() }); if (EPQ.length > 6) EPQ.shift(); }
@@ -2744,7 +2748,7 @@ function bubbleTick(now){ const h = H(); if (!h) return;
     if (BUB.cur && BUB.cur.pin) BUB.cur = null; }
   if (!BUB.cur && BUB.q.length) BUB.cur = { t:BUB.q.shift(), until:now + 3500 }; }
 
-// ================= v17.94：體力照時數加減（每遊戲小時）；開發者 11/27「依建議」 =================
+// ================= v17.94：體力照時數加減（每遊戲小時）；開發者 11/27「依建議」 =================　§B5-2
 // 睡著 +3、白天在家休息／臥床 +2.5、打怪／出任務工作 -3.5、時段工作 -3、特訓 -3、外快 -2、酒館 +0.5、其他 0
 function staSleep(h, hr){
   if (isAsleep()) return true;
@@ -2790,7 +2794,7 @@ function staFaint(h){ h.faintDay = dk(); h.wkFaint = 1;
   if (h.mission) { h.mission.tired = 1; if (h.act === 'hunt') { huntBanner(h); goHome(); } return; }   // 晚上才上工、白天自己去打怪累倒：先回村子（dayOutTick 接手），晚上的工作會出錯
   if (['hunt', 'train', 'side', 'idle', 'home'].includes(h.act)) { goHome(); setAct('rest'); } }   // 打怪、練功累倒：回家休息，今天的工作沒了
 
-// ================= v17.16：勇者真的睡著了，時間才加快（約 3 倍） =================
+// ================= v17.16：勇者真的睡著了，時間才加快（約 3 倍） =================　§A1
 function isAsleep(){ try { const h = H(), hr = hourOf(); if (!h || hr < 22.5 || h.leg) return false;
   if (['idle', 'rest', 'home'].includes(h.act) && typeof inVil === 'function' && !inVil(h)) return false;   // v21.99 檢查員：深夜收工還在野外走回來，不算睡著、不快轉
   if (!offline && heroMapRaw(h) === 'vil' && V.x != null && !V.inside) return false;   // v17.93：人還在村子路上走，就還沒睡，不加速
@@ -2799,7 +2803,7 @@ function isAsleep(){ try { const h = H(), hr = hourOf(); if (!h || hr < 22.5 || 
   if (h.act === 'mission') { const ph = mPhase(h); return ph === 'camp' || ph === 'home' || ph === 'prep' || (ph === 'free' && !(h.mission.ug && hr < 24)); }
   return ['bed', 'slack', 'rest', 'idle', 'home', 'post', 'camp'].includes(h.act); } catch (e) { return false; } }
 
-// ================= v17.17：村子的交通設施、左端景色 =================
+// ================= v17.17：村子的交通設施、左端景色 =================　§A3
 Object.assign(BLD_ART, {
   stable(P){ const { W, H } = P, eave = Math.round(H * .38);
     P.wall(3, eave, W - 4, H - 3, '#a8784a', 'wood'); P.roof(1, W - 2, 4, eave - 1, '#7a4a32', { top:.3 });
@@ -2831,7 +2835,7 @@ function drawVilEnd(now){
   } catch (e) { if (!scnErr++) console.error(e); }
 }
 
-// ================= v17.18：事件小窗格（畫面正中央演幾秒） =================
+// ================= v17.18：事件小窗格（畫面正中央演幾秒） =================　§I4 §K2
 // 勇者進屋、看不到人、或在屋裡時有村民來訪，就在畫面中央開一個小窗格演 4.5 秒，演完自動收起；點一下可提早收起。
 const PIP = { q:[], ep:null, k:null, t0:0, hid:null, box:null, boxT:0 }, PIP_EP_MS = 4500;
 const pipHurt = h => h.act === 'bed' || (h.bedDays || 0) > 0;
@@ -2909,7 +2913,7 @@ function pRoom(h, now, sig){ const own = h.house, wall = own ? '#6a5a7a' : '#5a4
   pR(0, 0, 100, 46, wall); if (own) for (let x = 3; x < 100; x += 8) pR(x, 0, 1, 46, '#76668a'); else { pR(22, 6, 1, 8, '#3a2e24'); pR(23, 13, 1, 6, '#3a2e24'); pR(80, 30, 6, 4, '#6a5a4a'); }
   pR(0, 46, 100, 8, own ? '#6a4a30' : '#4a3628'); if (own) pR(20, 47, 40, 6, '#8a4a4a');
   pWin(68, 8, 18, 13, now); }
-// ---- v17.47：屋裡的新畫法（ART.room，design-wip 的 design/rooms/rooms.py）：Kenney Q 版、家具 2 像素粗線 ----
+// ---- v17.47：屋裡的新畫法（ART.room，design-wip 的 design/rooms/rooms.py）：Kenney Q 版、家具 2 像素粗線 ----　§K2-6
 const RM = (n, x, yb) => { if (!ART.room || !ART.room[n]) return; const cv = rideCanvas(n, 'room'); ctx.drawImage(cv, Math.round(x), Math.round(yb) - cv.height); };
 const rNight = () => { const hr = hourOf() % 24; return hr >= 19 || hr < 6; };
 function rWin(x, y, rent){ RM((rent ? 'winR_' : 'win_') + (rNight() ? 'n' : 'd'), x, y + 18); }
@@ -3220,7 +3224,7 @@ function drawPip(now){
 // 狀態列寫場景說明（原本小窗下面那行字）
 function pipTxt(h){ const c = PIPF.c; if (!PIP.shown || !c || PIPF.out != null) return ''; let t = pipCap(h, c) || ''; if (t.startsWith(h.name)) t = t.slice(h.name.length);
   if (c.k === 'visit') t += '・' + ((h.visit || 0) <= 1 ? '下週回來' : `${h.visit} 週後回來`); return t; }
-// ================= v17.10：委託卡演法、月曆條、平常打怪的作息與收工橫幅 =================
+// ================= v17.10：委託卡演法、月曆條、平常打怪的作息與收工橫幅 =================　§F4 §K4-2
 function typeTag(o){
   if (o.ug) return '';
   const t = MSPOT[o.ag] ? '活動' : o.ag === 'exam' ? '考核' : SCN_NAME[scnType(o)] || '';
@@ -3262,7 +3266,7 @@ function huntMark(h){ if (h.act === 'hunt' && (!S.huntDay || S.huntDay.day !== d
 function huntBanner(h){ if (offline || !S.huntDay || S.huntDay.day !== dk()) return; const z = ZONES[S.huntDay.z];
   RES = { t:performance.now(), mini:1, ok:true, n:z ? z.n : '', kills:Math.max(0, (h.kills || 0) - S.huntDay.k0), earn:h.earnToday || 0 }; }
 
-// ================= v17.6：任務演出 =================
+// ================= v17.6：任務演出 =================　§F4 §演-根
 // 接下委託時就先擲好成敗（preRoll，機率和原本一樣），演出照這個結果走：
 // 會成功的一路打到完；會失敗的越打越吃力，最後一段倒下。
 // 演出只影響畫面（勇者要走去哪、哪隻怪被打倒），不改變任何數值。
@@ -3333,7 +3337,7 @@ function scnSpawn(s, h, now){ const [x0, , x1] = s.R, hx = h.x; let d;
   s.mobs.push({ x, y:rand(SCN_Y0, SCN_Y1) + (s.dy || 0), born:now, ph:Math.random() * 6, type, vx:0 }); }
 const scnGap = s => monHalf(s.mob) + 13;
 const lvType = (z, i) => { const j = MON_NAMES[z].indexOf(MON2[z][i][0]), t = 'z' + z + 'acbd'[j]; return j >= 0 && ART.mon[t] ? t : zoneMon(z); };   // v18.11：隊伍裡的怪 → 畫面上的怪   // 勇者和怪物中間留的距離（v17.34）
-// ---------- v21.05 任務演出（開發者 12/9 演-1～演-5b 都選甲；「不用畫草圖，直接修改程式」） ----------
+// ---------- v21.05 任務演出（開發者 12/9 演-1～演-5b 都選甲；「不用畫草圖，直接修改程式」） ----------　§演-根 §F4
 // 演-1：怪本來就站在那一層的路上（接任務就擺好），他一路走過去一隻一隻打，不會從旁邊突然冒出來
 // 演-3：救援＝人在最裡面，找到後帶他走回出口；護送＝篷車有血；靠近的怪會打人／篷車
 // 演-4：守農田＝怪分波從右邊走向農田，碰到就啃收成；演-5a：搜尋＝路上幾個地方一處處翻；演-5b：調查＝3 個線索，查完揭曉
@@ -3712,7 +3716,7 @@ function smithFire(ix, iy, now){ const f = Math.floor(now / 140) % 3, P = [['#ff
   ctx.fillStyle = P[2]; ctx.fillRect(ix + 21, iy + 50, 5, 1); ctx.fillStyle = P[0]; ctx.fillRect(ix + 22 + (f % 2), iy + 51, 3, 1); ctx.fillStyle = P[3]; ctx.fillRect(ix + 21, iy + 51, 1, 1); ctx.fillRect(ix + 25, iy + 51, 1, 1);
   ctx.fillStyle = '#fff4b0'; ctx.fillRect(ix + 21, iy + 52, 5, 1); ctx.save(); ctx.globalAlpha = .25 + .1 * f; ctx.fillStyle = '#ff9a2e'; ctx.fillRect(ix + 29, iy + 48, 2, 6); ctx.restore(); }
 
-// ================= v17.29：回饋特效（點點英雄式：跳字往上飄、Lv UP 橫幅、星星、光圈） =================
+// ================= v17.29：回饋特效（點點英雄式：跳字往上飄、Lv UP 橫幅、星星、光圈） =================　§K2
 const FX_OF1 = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1], [0, 2]], FX_OF2 = []; for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 3; dy++) if (Math.abs(dx) + Math.abs(dy) <= 3) FX_OF2.push([dx, dy]);
 function fxText(t, x, y, col, size, thick){   // thick：v22.35 浮出提示沒有底了，字描粗一點才看得清
   ctx.font = `${size}px Cubic11, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#3b2616';

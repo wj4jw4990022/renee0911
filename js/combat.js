@@ -1,3 +1,4 @@
+// §D1 §B1 §B2　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // ================= v18：新戰鬥系統（11/29 定案，見 docs/勇者經紀人_能力數據表.md、怪物數據表.md、戰鬥模擬第二～五輪） =================
 // 九種能力：攻擊、血量（點數）、防禦、速度、爆擊、閃避、連擊、回復、格擋。h.hp 仍是 0～1 的比例，扣血＝傷害 ÷ 血量點數。
 // 數字由 design-wip design/data/stats.py、monsters.py 算出來（改那邊要同步這裡）。
@@ -104,7 +105,7 @@ function power2(h, sx){   // v18.55：sx＝另外給的能力（夥伴加成試�
   return Math.sqrt(out * tough) / PW_REF;
 }
 
-// ---------- 怪物（7 區 × 4 種；順序照 MON_NAMES：a、c、b、d） ----------
+// ---------- 怪物（7 區 × 4 種；順序照 MON_NAMES：a、c、b、d） ----------　§C1
 // [名字, 強弱, 血, 攻擊, 防禦, 閃避, 每次交手出手幾下, 金幣, 經驗, 不死系, 特色]
 const MON2 = [
   [['史萊姆', '弱', 17, 4.7, 0, 0, 1, 3.6, 2.4, 0, ''], ['蜜蜂', '普通', 24, 6.8, 0, .1, 2, 6, 4, 0, ''], ['野豬', '偏強', 31, 8.1, 0, 0, 1, 8.4, 5.6, 0, 'charge'], ['稻草人', '強敵', 44, 5.3, .2, 0, 1, 13.2, 8.8, 0, '']],
@@ -155,7 +156,7 @@ const monOf = (z, m) => { const row = MON2[z] || MON2[0], i = typeof monIdx === 
   const o = { nm:ng > 1 && NIGHT_NM[zi] ? NIGHT_NM[zi][MON_NAMES[zi].indexOf(r[0])] || r[0] : r[0], tier:r[1], hp:r[2] * MON_HPX * zm * BAL_HP * nt, atk:r[3] * MON_ATKX * zm / BAL_LONG * nt * (DNG_A[zi] || 1) /* v20.47：攻擊照 v20.39（不然受傷變很多） */, df:r[4], ev:r[5], sp:r[6], gold:r[7] * MON_HPX * BAL_GOLD * BAL_KX * ng, exp:r[8] * MON_HPX * BAL_KX, ud:r[9], fx:r[10], i }; return m && m.amb && typeof ambMon === 'function' ? ambMon(o, r, row[3]) : o; };   // v21.23：偷襲的怪
 
 // v22.56（開發者 12/17「技能現在不是改有魔力就使用嗎？」）：→「說明可以改技能的效果或威力」：說明字只寫效果和威力，拿掉舊的「每 N 次交手」（現行是 v18.25／v18.44 起每次交手魔力夠就一半機會放）
-// ---------- 技能（11/29 定案；技能都對每一隻怪有效）：大類 Lv1、分支 Lv15、Lv30、四轉 Lv45 ----------
+// ---------- 技能（11/29 定案；技能都對每一隻怪有效）：大類 Lv1、分支 Lv15、Lv30、四轉 Lv45 ----------　§D2 §B1
 const SKILL = {
   warrior:[['重擊', '傷害 ×2']], archer:[['二連射', '多射 2 下']], mage:[['火球', '先放一發，傷害 ×1.5']], thief:[['偷襲', '必定爆擊'], ['偷竊', '打倒怪三成機率多拿半份金幣'], ['眼尖', '撿到寶箱的機率 ×1.5']],
   sword:[['怒氣', '血少於一半時攻擊 +30%'], ['旋風斬', '多揮 2 下'], ['無雙', '旋風斬必定爆擊']],
@@ -180,7 +181,7 @@ function mobOf(h, tg){ const now = performance.now(); if (!MOB_ON(h.zone)) retur
   return L; }
 
 const HUNT_HURT = 5;   // v21.23（開發者 12/10「沒有差點死掉的刺激感」）：平常在地圖上打的怪打人痛五倍（一隻約掉一成血）；委託、守門、魔王不動
-// ---------- 每天打怪：一次交手（取代舊的 step；每 STEP 遊戲秒一次） ----------
+// ---------- 每天打怪：一次交手（取代舊的 step；每 STEP 遊戲秒一次） ----------　§D1 §D1-1 §D1-2
 // 勇者揮 2 下＋速度機率多 1 下；打倒一隻後剩下的揮擊接著打旁邊下一隻（模擬第二輪 B 版，19:19 開發者「依模擬」）；怪物回擊照牠的攻擊扣勇者血（比例＝傷害 ÷ 血量點數）；
 // 受傷機率照「這一下掉多少血」：（比例 − 4%）× 0.4，掉超過 18% 的那下一半是重傷。HFX 記下每一下給畫面跳數字。
 let C2_ROUNDS = 0;   // 測試用：交手次數
@@ -315,7 +316,7 @@ function step2(){
   }
   if (br === 'sword' && L30 && FIRED['旋風斬']) splash(s.atk * sw * .25);   // 旋風斬：轉一圈掃到旁邊
   if (fx.kill && huntThings(h)) return;
-  // ---- 怪物回擊：正在打的那隻＋附近圍上來的（v18.3：附近的都一起打） ----
+  // ---- 怪物回擊：正在打的那隻＋附近圍上來的（v18.3：附近的都一起打） ----　§D1-2
   const mob = mobOf(h, dead ? null : m);
   const all = [...(!dead && h.target === m ? [[m, M]] : []), ...mob.map(o => [o, monOf(h.zone, o)])];
   // v22.46（開發者 12/16「野外不是也是圍攻的方式嗎？」）：圍上來的每一隻各自照那一層的秒數出手（原本 v18.5 輪流、一次交手只有一隻打）；正在打的那隻照舊用勇者身上的計時
@@ -370,7 +371,7 @@ function step2(){
   }
 }
 
-// ---------- 畫面：傷害數字、怪物血條（螢幕座標；11/29 草圖 design/ui/草圖_傷害數字_新版.png、草圖_爆擊數字.png） ----------
+// ---------- 畫面：傷害數字、怪物血條（螢幕座標；11/29 草圖 design/ui/草圖_傷害數字_新版.png、草圖_爆擊數字.png） ----------　§D1 §D0
 function dmgText(t, x, y, col, sz, a){ ctx.globalAlpha = a; fxText(t, x, y, col, sz); ctx.globalAlpha = 1; }
 function critText(t, x, y, sz, a){   // 爆擊：黃字紅框（外面再一圈深色），比普通大
   ctx.globalAlpha = a; ctx.font = `${sz}px Cubic11, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const X = Math.round(x), Y = Math.round(y);
@@ -427,7 +428,7 @@ function drawHuntFx(now){
 function heroTag(c, t, x, top){ const sz = fz(6.5); c.font = sz + 'px Cubic11, sans-serif'; const w = c.measureText(t).width, hh = sz + 2;
   c.fillStyle = 'rgba(16,20,30,.55)'; c.fillRect(x - w / 2 - 1.5, top, w + 3, hh); c.fillStyle = NAME_C.hero; c.textBaseline = 'middle'; c.fillText(t, x - w / 2, top + hh / 2 + .3); c.textBaseline = 'alphabetic'; }
 
-// ---------- 裝備：頭盔、手套、鞋子、飾品、副手（花錢頁）；稀有度掉落 ----------
+// ---------- 裝備：頭盔、手套、鞋子、飾品、副手（花錢頁）；稀有度掉落 ----------　§E3
 const GSLOTS = ['head', 'hand', 'foot', 'acc', 'sub'];
 const gDef = (h, slot) => slot === 'sub' ? (subOf(h) ? SUB2[subOf(h)] : null) : GEAR2[slot];
 const gPrice = slot => slot === 'sub' ? SUB_PRICE : GEAR2[slot].price;
@@ -469,7 +470,7 @@ function statPanel(h){
     <div class="pb ofc"><b class="f16">技能</b>${sks.map(([n, d]) => `<div class="ofr zr"><b class="f16" style="min-width:5em">${n}</b><span class="f14">${d}</span></div>`).join('')}<div class="f14 mu">${nxt}</div></div>`;
 }
 
-// ---------- 任務、精英怪、魔王：真的打一遍（不畫畫面，算結果；畫面照結果演） ----------
+// ---------- 任務、精英怪、魔王：真的打一遍（不畫畫面，算結果；畫面照結果演） ----------　§F4 §C2 §C3
 // foes：怪物陣列 { hp, atk, df, ev, sp, ud, fx, boss }；回傳 { cleared, hp, light, heavy, nd, rt, pots }
 function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
   const br = s.br, j = s.job, L15 = j >= 1, L30 = j >= 2, L45 = j >= 3, st = { blk:0, spd:0, eva:0, nc:0, pure:0, heal:2, guard:h.grdMo !== S.day && !(FS_DRY && FS_DRY.g) ? 1 : 0, rev:h.revMo !== S.day && !(FS_DRY && FS_DRY.r) ? 1 : 0, imm:0 };   // v21.49：神聖守護、復活一個月一次（跟畫面上打的共用）；估成功率時（FS_DRY）不會真的用掉
@@ -582,7 +583,7 @@ function eliteFight(h, z){ const e = zMon(z, 3); e.hp *= 1.5; e.atk *= 1.5;   //
 // 任務報酬：×2.2；魔王城再 ×0.85（11/29 17:57、18:09 定案）
 const qRew = z => 2.2 * (z === 6 ? .85 : 1) * QPAY;   // v21.99（開發者 12/15「草原委託最低 150 一件，錢一直偏緊」）：乘 QPAY
 
-// ================= v18.11：任務當場真的打（11/29 23:45 開發者選「2」：任務進行中一下一下打，成敗當場決定；接任務時不顯示成功率，只顯示建議戰力） =================
+// ================= v18.11：任務當場真的打（11/29 23:45 開發者選「2」：任務進行中一下一下打，成敗當場決定；接任務時不顯示成功率，只顯示建議戰力） =================　§F4 §D0
 // 接任務時排好怪物隊伍（和模擬同規則：每天 4 隻該區的怪＋最後一天頭目；魔王一隻；升格考核一隻精英怪），
 // 工作時段勇者走到怪物面前，每次交手照新規則打一回合（和野外同一套：傷害數字、血條、爆擊、技能、魔力、被打、閃、擋）。
 // 全部打倒＝成功（當場收工）；被打傷＝失敗＋受傷；血歸零＝瀕死；血少於撤退線＝撤退（失敗）；最後一天收工還沒打完延長一天，再打不完就失敗。
@@ -700,7 +701,7 @@ function mStep(){
     { const e = S.mt && S.mt.elite; if (nx && !L.q.slice(L.fi).every(m => m.ext) && e && e.z === o.z && (o.cell || 0) === 3 && sc.t !== 'boss' && Math.abs(e.x - h.x) < 260 && typeof eliteMeet === 'function' && chance(.25)) eliteMeet(h, o.z, 1); }   // v22.46（開發者 12/16「委託中也可以碰到」）：任務在最深處、遊蕩精英就在附近 → 跟打獵一樣 25% 撞上，牠衝過來先打牠（打完再接著做任務）
     if (!nx || L.q.slice(L.fi).every(m => m.ext)) { if (typeof scnNeedMore === 'function' && scnNeedMore(o)) { L.clr = 1; return; } lvEnd(o, true); return; }   /* v22.46：剩下的都是路上別種的怪（不算數）＝目標打完了 */   // v21.05：搜尋還沒找到、調查還沒查完、被救的人還沒走到出口 → 先不算完成
     L.mhp = nx.hp - (nx.pre || 0) - over; L.first = 1; return; }
-  // ---- 怪物回擊：正在打的那隻＋排在後面那隻輪流（奇數回合換後面那隻）；魔王每幾回合蓄力一次 ×2.5 ----
+  // ---- 怪物回擊：正在打的那隻＋排在後面那隻輪流（奇數回合換後面那隻）；魔王每幾回合蓄力一次 ×2.5 ----　§F4 §C3
   if (cur.fx === 'regen') L.mhp = Math.min(cur.hp, L.mhp + cur.hp * .025 / TEMPO);
   const charge = cur.boss && atkTurn && an % cur.every === cur.every - 1;
   const skip = !atkTurn || st.nc > 0 || (br === 'ice' && chance(.2)) || (br === 'lancer' && chance(.15)) || (cur.fx === 'slow' && an % 3 === 2);   // 怪物隔一次交手才出手

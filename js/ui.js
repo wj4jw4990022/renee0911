@@ -1,7 +1,8 @@
+// §K　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // 勇者經紀人 · ui.js：介面：上方資訊、對話、底部選單各分頁、設定
 // 這幾個檔案共用同一個全域範圍，要照 index.html 裡的順序載入
 'use strict';
-// ================= 介面 =================
+// ================= 介面 =================　§K2 §K2-7 §K2-9 §K2-10 §K總
 // v17.57 新介面零件：圖示（ART.ui，設計稿 design/ui）、點圖示跳說明框
 // IC('金幣', 2) → 放大 2 倍的像素圖示；gray=1 變灰（不能按／空格）
 function IC(n, sc = 2, gray){ const u = ART.ui[n]; if (!u) return ''; return `<img class="ic${gray ? ' gy' : ''}" src="${u[2]}" width="${u[0] * sc}" height="${u[1] * sc}" alt="${n}" draggable="false">`; }
@@ -197,6 +198,7 @@ function mailOpen(i){ const m = S.msgs[i]; if (!m) return; m.rd = 1; const who =
   let d = $('ltrov'); if (!d) { d = document.createElement('div'); d.id = 'ltrov'; $('chat').appendChild(d); d.onclick = () => d.remove(); }
   d.innerHTML = `<div class="ltr"><b class="ltt">${esc(who)}的信</b><div class="ltl">${m.to ? esc(m.to) : esc(agName()) + '老闆'}：</div>${lines.map(l => `<div class="ltl">${esc(l)}</div>`).join('')}<div class="ltl lts">${esc(who)}</div>${kidCanR(m) ? `<div class="ltk"><small>要${esc(H().name)}回一句嗎？</small>${KID_R.map((r, i) => `<button class="pb" data-kr="${i}">${esc(r[0])}</button>`).join('')}</div>` : m.ra ? `<div class="ltk"><small>回信：${esc(m.ra)}</small></div>` : ''}</div>`;
   d.querySelectorAll('[data-kr]').forEach(b => b.onclick = e => { e.stopPropagation(); d.remove(); kidReply(m, +b.dataset.kr); }); renderFeed(); }
+// §K2-10
 function renderFeed(){
   const f = $('feed');
   setH($('ff'), FF.map(([k, n, ic]) => `<button class="pb fbtn${(['hero', 'ev', 'mail'].includes(S.feedF) ? S.feedF : 'hero') === k ? ' g' : ''}${k === 'mail' && S.msgs.some(m => /信/.test(m.g || '') && !m.rd) ? ' nw' : ''}" data-ff="${k}" aria-label="${n}"><b>${n}</b></button>`).join(''));
@@ -291,6 +293,7 @@ $('chH').onclick = () => $('chX').onclick(); if (typeof S !== 'undefined' && S) 
 $('chX').onclick = () => { const on = $('app').classList.toggle('chatx'); $('chX').textContent = '✕'; if (on) S.clineSeen = S.msgs.length; $('chT').textContent = on ? H().name : '最新動態'; if (!on) { S.feedF = 'all'; } renderFeed(); $('feed').scrollTop = $('feed').scrollHeight; };
 // v17.62 響應式：介面照螢幕寬度等比例縮放（以 390 寬為 1 倍，0.8～1.25）；地圖畫布本來就會自己撐滿，不縮放
 let UIZ = 1, UIK = 1;   // v19.35：照 K3 螢幕大小定案，寬 393 就是草圖原尺寸（原本整體再縮成 0.82）
+// §K總-5
 function fitZoom(){ const ah = $('app').clientHeight || innerHeight; UIZ = clamp(Math.min(($('app').clientWidth || 393) / 393, ah / 852), .6, 2.2) * UIK; document.documentElement.style.setProperty('--z', UIZ); document.documentElement.style.setProperty('--zb', UIZ); }   // v19.80（開發者 12/6「記得我說的，當畫面變矮的時候，依比例進行調整」）：整個介面照寬（393＝1 倍）和高（852＝1 倍）比較小的那個縮放，畫面變矮就跟著縮小（最小 0.6）   // v19.78（開發者 12/6「將功能列跟對話框依比例縮小」）：功能列、對話框、回村子／小地圖、他在做什麼那條照螢幕「高度」放大（手機 852 高＝1 倍），電腦視窗寬但不高時不會大到蓋住勇者
 // v17.71 iPhone 主畫面 App：畫面高度有時少了狀態列那一截（底下露出深色條），改用螢幕高度撐滿
 function fitH(){ try { if (!navigator.standalone) return; const port = innerHeight >= innerWidth, full = port ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
@@ -417,6 +420,7 @@ function qCard2(h, o, ag, inQ){
 const gIC = (p, sc = 1) => `<span class="gic">${IC('金幣', sc)}${typeof p === 'number' ? fmt(p) : p}</span>`;   // v21.18（開發者 12/9「金額不用寫『金』，用圖示代替」）
 const priceBtn = (attr, p, dis, note) => `<span class="pbw"><button class="pb pbtn" ${attr} ${dis ? 'disabled' : ''}>${IC('金幣', 2, dis)}<b>${fmt(p)}</b></button>${note ? `<small>${esc(note)}</small>` : ''}</span>`;
 const lvSq = (n, cur) => `<span class="lvsq">${Array.from({ length:n }, (_, i) => `<i class="${i <= cur ? 'on' : ''}"></i>`).join('')}</span>`;
+// §K4-4 §E2
 function shopView(h){
   const sm = npc('chen'), smOk = sm && sm.alive, nw = h.wpn + 1, na = h.arm + 1, qw = nw < 4 ? quote(WPN.price[nw], 'agent') : null, qa = na < 4 ? quote(ARM.price[na], 'agent') : null;
   const q0 = qw || qa, base = qw ? WPN.price[nw] : qa ? ARM.price[na] : 0;
@@ -469,7 +473,7 @@ function caravanView(h){ const c = S.mt && S.mt.caravan;
   return `<div class="pst f16">${IC('時間', 2)}<b>${c.until > S.day ? `再 ${c.until - S.day} 個月就走` : '這個月就走'}</b><span class="f14 mu cvn">這次帶了 ${L.length} 樣（每次不一樣）</span></div>`
     + L.map(e => cvRow(h, c, e, 'data-cv')).join('') + `<div class="f14 mu">用事務所的錢買；藥劑、寶物直接給${esc(h.name)}，其他放進倉庫</div>`;
 }
-// ================= v13：事務所頁的元件 =================
+// ================= v13：事務所頁的元件 =================　§K4-3 §G1 §H6
 const FINN = { cut:['委託與打怪抽成', '#6fcf97'], ag:['事務所任務', '#59a8ff'], upkeep:['每月開銷', '#ff7b7b'], loan:['還高利貸', '#ff5a5a'], shop:['買裝備與照顧', '#ffb347'], care:['幫他付房租、零用錢', '#ff9ec4'], office:['蓋設施', '#c9b6ff'], other:['其他（賽事、商隊、人情…）', '#a3abbd'], trav:['交通（傳送陣）', '#9a7ac8'], smith:['鐵匠（強化、修鑰匙）', '#e0a050'], recycle:['回收裝備', '#8fd0a8'], mat:['素材（賣、交委託）', '#b8d870'] };   // v18.19：原本都算進「其他」
 function finView(){
   const hs = (S.finH || []).slice(-12);
@@ -527,7 +531,7 @@ function updBadges(h){ setTimeout(menuBadge, 0);
 }
 // 大事件：整頁劇情
 const BIG_Q = new Set(['hid', 'draft2', 'kidnap', 'love', 'propose', 'retire', 'scandal', 'family', 'draft', 'plague', 'crisis', 'reveal', 'raid', 'tStrat', 'tAdv', 'aLeave', 'aPoach', 'aScandal', 'aBreak', 'aBully', 'aReport']);
-// ================= v15：惡劣系統（惡名、惡行階梯、入獄、地下委託、稽查、抽身、改過）＋名聲的好處 =================
+// ================= v15：惡劣系統（惡名、惡行階梯、入獄、地下委託、稽查、抽身、改過）＋名聲的好處 =================　§H5 §惡-1 §惡-3 §惡-4 §惡-5 §惡-7
 // 口碑＝雇主風評（你怎麼對待勇者）；惡名＝地下風評（事務所對外做了多少壞事），20 以下不顯示
 const VICE_N = ['', '小毛病', '惡行', '犯罪', '失控'];
 const CAUSE_N = { debt:'背債缺錢', family:'家裡缺錢', addict:'魔藥成癮', betray:'覺得被背叛', burn:'長期過勞', astray:'被人帶壞' };
@@ -793,7 +797,7 @@ function evPage(){
   $('evLater').onclick = () => $('evp').classList.remove('on');
 }
 
-// ---------- 底部頁籤 ----------
+// ---------- 底部頁籤 ----------　§K1 §K4 §K0
 let sheetT = null, hexSel = null;
 const SUBS = {
   hero:[['state', '檔案'], ['gear', '裝備與寶物'], ['ppl', '人際'], ['album', '相簿'], ['promise', '約定本']],   // v19.8（K4-1）：5 頁；舊頁 mind／life／charm／care／caravan／ledger／pplall 留著從按鈕進去
@@ -889,6 +893,7 @@ const featRow = k => FEAT.find(f => f.k.includes(k));
 function featOn(k){ if (!S || !S.featNew) return true; if (k === 'gens') return false; if (k === 'book' && S.hidOpen) return true; if (k === 'cara') { if (S.mt && S.mt.caravan) S.caraSeen = 1; return !!S.caraSeen; } const f = featRow(k); if (!f) return true; return (S.featOpen || []).includes(f.r) || k === 'biz' && (S.featOpen || []).includes(3); }   // v20.61：book 聽到第一則傳聞就開（原本要第 48 個月）
 // v21.28（試跑回報 115）：「新功能」卡片等問題答完、大事演完才跳（原本會蓋住正在問的問題，按鈕點不到）
 function popWhenFree(fn){ const t = setInterval(() => { if (!S || S.q || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on')) return; clearInterval(t); try { fn(); } catch (e) { console.error(e); } }, 800); }
+// §K0
 function featTick(){ if (!S || !S.featNew || offline || S.q || performance.now() < 6000 || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea')) return;   /* v21.67：有小卡開著就等，一張看完再跳下一張（原本會蓋掉月結卡）；剛打開先等離線補算 */
   S.featOpen = S.featOpen || []; const r = rankOf(); if (S.featOpen.includes(3) && !S.featOpen.includes(7)) S.featOpen.push(7);   /* 舊存檔：交際已經跟人際一起開過，不再跳一次 */
   for (const f of FEAT) { if (S.featOpen.includes(f.r) || !(r >= (f.rk || f.r) || S.day >= f.m || f.c && f.c())) continue; S.featOpen.push(f.r);
@@ -968,6 +973,7 @@ function timeDots(){
   const free = TALK.filter(t => !talkLeft(h, t.k)).length;
   return `<div class="tdots" aria-label="這個月還能做 ${free} 種互動"><span>經紀人的時間</span>${TALK.map(t => `<i class="${talkLeft(h, t.k) ? '' : 'on'}" title="${t.n}"></i>`).join('')}<b>還能做 ${free}/${TALK.length} 種</b></div>`;
 }
+// §K4
 function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setTimeout(() => { if (typeof shopDrawCanvas === 'function') shopDrawCanvas(); }, 0);
   const h = H(), B = $('shB'), st = B.scrollTop;
   { const sh = $('sheet'); const tk = shTK(); if (sh.classList.contains('on') && sh._t === tk) sh.style.minHeight = Math.max(parseFloat(sh.style.minHeight) || 0, sh.offsetHeight) + 'px'; else sh.style.minHeight = ''; sh._t = tk; B.classList.toggle('sm', sheetT === 'gear'); fixH(); }   // v17.72：花錢頁內容縮小、人際固定高度；v17.69：同一個面板換分頁時不縮回去（高度只長不縮，免得跳動）

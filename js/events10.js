@@ -1,3 +1,4 @@
+// §H6 §名-2 §名-3 §I5 §E4 §J2 §J4 §H4 §對-3 §K4-6　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // 勇者經紀人 · events10.js：v19.11 第 10 批：活動與人生（K4-6a 武鬥大會報名合併版、K4-6b 拍賣會甲＋爆炸框、K4-6c 賽馬甲、K4-6d 年度大賞甲、K4-6e 接班候選人甲、K4-6f 阿雷的一生甲）、挖角（對-3）、前代晚年（J2、J4）、各種戰鬥改當場打（D、J5）
 'use strict';
 const e10Pop = (html, t, ic = '代表作') => { openPop(html, t, ic, 1); const ok = $('popOk'); if (ok) ok.remove(); };

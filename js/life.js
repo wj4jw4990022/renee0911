@@ -1,3 +1,4 @@
+// §I2　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // ================= v17.102：參與感＋新玩法（claude/勇者經紀人_參與感與互動決議.md、claude/勇者經紀人_新玩法提案.md） =================
 // 載入順序：data → sim → art → map → ui → life → main。這裡只放新系統，舊檔案只加掛勾（typeof 檢查）。
 // 數字都是先抓的，開發者玩過再調。
@@ -5,11 +6,11 @@
 const lifeOk = h => h && !['dead', 'retired', 'left', 'dying'].includes(h.act);
 const moNow = () => S.day % 12;   // 0＝1 月
 
-// ---------- 個人名聲（每個勇者各自累積） ----------
+// ---------- 個人名聲（每個勇者各自累積） ----------　§H6
 let PF_WHO = null;   // 名聲記在誰身上（沒指定＝勇者）
 function pfAdd(who, v){ if (!who || !v) return; who.pf = Math.max(0, Math.round(((who.pf || 0) + v) * 10) / 10); }
 
-// ---------- 看出個性（陪他、聊心事、回老家） ----------
+// ---------- 看出個性（陪他、聊心事、回老家） ----------　§B4-3
 function revealOne(h, why){
   const km = S.day - h.born, early = h.hexEarly || (h.hexEarly = []);
   const k = Object.keys(HEX).filter(x => km < HEX_REVEAL[x] && !early.includes(x) && !(x === 'H' && h.revealed)).sort((a, b) => HEX_REVEAL[a] - HEX_REVEAL[b])[0];
@@ -25,7 +26,7 @@ function revealGoal(h, why){
 // 3-1 每天一件小事（約 6 成的日子問一次：早上 7 點或收工回村）
 // =====================================================================
 const DQ = [
-  // ---- 早上 ----
+  // ---- 早上 ----　§I2-3 §I7
   { id:'zone', am:1, c:h => h.act === 'hunt' && h.zone >= 0 && h.zone + 1 <= topZ() && zoneOpen(h.zone + 1) && ratio(h, zD(h.zone + 1)) >= .85 && (hx(h, 'O') > .5 || h.trait === 'brave' || dw(h, 'curiosity')),
     t:h => `今天想去${ZONES[h.zone + 1].n}試試，可以嗎？`, o:['去吧', '照原本的', '你自己決定'], def:2,
     r:[h => { startHunt(h.zone + 1); adj('trust', 1); adj('mood', 3); }, h => { adj('mood', dw(h, 'independence') ? -4 : -1); if (dw(h, 'independence')) adj('trust', -1); }, h => { if (chance(.5)) startHunt(h.zone + 1); adj('trust', 1); }] },
@@ -45,7 +46,7 @@ const DQ = [
     r:[h => { gainExp(expNeed(h.lv) * .05); adj('sta', -6); adj('mood', 2); }, h => { adj('mood', -2); }] },
   { id:'rival', am:1, c:h => h.lv >= 8 && S.rivals && S.rivals.length, t:() => `聽說${S.rivals[0].n}的勇者最近很紅……我是不是輸給他了？`, o:['你比他強', '別管別人', '那就更努力'], def:1,
     r:[h => { adj('mood', 4); adj('stress', -2); }, h => { adj('stress', -3); }, h => { adj('stress', 3); gainExp(expNeed(h.lv) * .03); adj('mood', hx(h, 'C') > .55 ? 2 : -3); }] },
-  // ---- 早上（v17.104 補） ----
+  // ---- 早上（v17.104 補） ----　§I2-3 §I7
   { id:'rain', am:1, c:h => h.act === 'hunt' && chance(.3), t:() => '外面在下雨……今天還要出門嗎？', o:['帶傘出門', '今天休息', '下雨天怪比較少，去吧'], def:h => hx(h, 'C') < .3 || hx(h, 'C') < .4 ? 1 : 0,
     r:[h => { adj('mood', -1); }, h => { goHome(); setAct('rest'); adj('mood', 3); adj('trust', 1); }, h => { gainExp(expNeed(h.lv) * .02); if (chance(.1)) injure('light', '雨天路滑跌了一跤'); }] },
   { id:'pot', am:1, c:h => h.act === 'hunt' && h.lv >= 3 && (h.pots || 0) < 1, t:() => `藥水用完了，可以先買一瓶再出門嗎？（${shopPotP('h')} 金）`, o:['買吧', '省著點'], def:0,
@@ -64,7 +65,7 @@ const DQ = [
     r:[h => { adj('sta', 4); adj('mood', 2); }, h => { adj('mood', -3); adj('stress', 2); adj('trust', -1); }, h => { h.lateStart = dk(); adj('sta', 6); adj('mood', 2); }] },
   { id:'flowers', am:1, c:h => h.act === 'hunt' && [2, 3, 4].includes(moNow()) && chance(.4), t:() => '今天天氣好好，想繞遠路經過花田再去打怪', o:['去吧', '走近路'], def:0,
     r:[h => { adj('mood', 4); adj('stress', -3); h.lateStart = dk(); }, h => { adj('mood', -1); }] },
-  // ---- 收工後 ----
+  // ---- 收工後 ----　§I2-3
   { id:'date', pm:1, c:h => { const n = h.partner && npc(h.partner); return n && n.alive; }, t:h => `晚上可以約${npc(h.partner).name}嗎？`, o:['去吧', '今天早點睡', '我陪你們去吃飯'], def:0,
     r:[h => { const n = npc(h.partner); h.lzWant = { day:dk(), k:'date', id:n.id, nm:n.name }; adj('trust', 1); }, h => { h.lzWant = { day:dk(), k:'sleep' }; adj('mood', dw(h, 'romance') ? -6 : -2); }, h => { const n = npc(h.partner); h.lzWant = { day:dk(), k:'date', id:n.id, nm:n.name, with:1 }; }] },
   { id:'pub', pm:1, c:h => !youth(h) && friendsN() >= 1 && (h.wallet || 0) >= 15, t:() => '朋友約我去酒館，可以晚點回家嗎？', o:['去吧', '別喝太多', '早點休息'], def:0,
@@ -89,7 +90,7 @@ const DQ = [
     r:[h => { adj('mood', 4); adj('trust', 3); adj('stress', -5); }, h => { h.restAsk = S.day + 1; adj('stress', -3); adj('trust', 2); }, h => { adj('trust', -6); adj('mood', -8); if (chance(.15)) h.wantRetire = 1; }] },
   { id:'thanks', pm:1, c:h => h.trust >= 75 && chance(.4), t:() => '謝謝你一直照顧我', o:['應該的', '你也辛苦了', '那就多賺點錢吧'], def:0,
     r:[h => { adj('trust', 1); }, h => { adj('mood', 3); adj('trust', 2); }, h => { adj('mood', -3); adj('trust', -1); }] },
-  // ---- 收工後（v17.104 補） ----
+  // ---- 收工後（v17.104 補） ----　§I2-3
   { id:'cook', pm:1, c:h => !youth(h) && !!(h.house || h.married), t:() => '今晚想自己煮飯，要來吃嗎？', o:['好啊', '改天吧', '我帶酒過去（30 金）'], def:0,
     r:[h => { h.lzWant = { day:dk(), k:'read' }; adj('trust', 2); adj('mood', 3); }, h => { adj('mood', dw(h, 'social') ? -3 : -1); }, h => { if (S.gold >= 30) { S.gold -= 30; adj('trust', 3); adj('mood', 5); } h.lzWant = { day:dk(), k:'read' }; }] },
   { id:'kidplay', pm:1, c:h => kidBaby(h), t:h => `今天想早點回家陪${h.child.name || '小孩'}玩`, o:['去吧', '先去練劍'], def:0,
@@ -157,6 +158,7 @@ function closeHMenu(){ const m = $('hmenu'); if (m) m.remove(); }
 // v21.41（第八輪試跑錯 AA）：他在屋裡（診所）時，點別的地方、按 Esc 都關不掉小選單，一直浮在畫面上 → 點選單以外的任何地方、按 Esc、換週都關
 document.addEventListener('pointerdown', e => { const m = $('hmenu'); if (m && !(e.target.closest && e.target.closest('.hmb, .hcard'))) closeHMenu(); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeHMenu(); if (typeof closeTalkMenu === 'function') closeTalkMenu(); } });   // v21.45：互動選單也能用 Esc 關
+// §I2-2 §D7
 function openCmd(){
   closeHMenu(); const h = H(), ops = cmdOptions(h), pt = heroScr(); if (!pt) { openSheet('hero', 'state'); return; }
   const st = $('mapw'), W = st.clientWidth, z = UIZ, m = document.createElement('div'); m.className = 'hmenu'; m.id = 'hmenu';
@@ -228,6 +230,7 @@ function heroTapHit(x, y){
 // =====================================================================
 // 3-3 陪他（收工後他要去休閒時問你）
 // =====================================================================
+// §I2-3
 function lzJoinAsk(h){   // v21.01（開發者 12/8「經紀人出去談案子，卻被問要不要陪勇者」）：你在外面就不問
   const z = S.lz; if (!z || offline || (typeof t1On === 'function' && t1On()) /* v22.58：新手第一個月不問要不要陪 */ || S.agOut || (S.bigQ && S.bigQ.length) /* v21.51：有大事等著談的那晚不問 */ || (typeof nightHunting === 'function' && nightHunting(h)) || S.q || (S.qEnd != null && S.t - S.qEnd < 8 && S.t >= S.qEnd) || z.k === 'boss' || z.k === 'sleep' || z.k === 'nap' || z.with || z.asked) return;
   z.asked = 1; if (S.dq && S.dq.day === dk() && S.dq.done) { if (!chance(.35)) return; } else if (!chance(.7)) return;
@@ -371,6 +374,7 @@ const HL_RE = [
 let HLD = null;   // 這次聊心事（只在畫面上，不存檔）
 function hlCap(h){ let c = HL_TR.reduce((m, t, i) => i && h.trust >= t ? i : m, 1); if (h.mood < 35 || h.stress > 65) c = Math.min(c, 2); return c; }
 function hlPickL(h){ const cap = hlCap(h), d = h.heartD || 0; if (d < cap) return Math.min(cap, d + 1); return ri(1, cap); }
+// §I2-8
 function heartOpen(h, o){
   const L = o && o.L || hlPickL(h), P = HL_T[L].filter(t => !t.c || t.c(h)), T = pick(P.length ? P : HL_T[L]), locs = HL_LOC.filter(x => x.c(h)), loc = o && o.loc || pick(locs.length ? locs : HL_LOC);
   h.st.heard = (h.st.heard || 0) + 1;
@@ -445,6 +449,7 @@ function heartDate(h, k){
 // =====================================================================
 // 2 記者採訪
 // =====================================================================
+// §名-4
 function interviewTick(h){
   if (offline || S.q || !lifeOk(h) || h.act === 'mission') return;
   const rp = npc('reporter'); if (!rp || !rp.alive) return;
@@ -471,6 +476,7 @@ QH.interview = function(i, d){
 // =====================================================================
 // 1 代言喊價（名聲 100 以上）
 // =====================================================================
+// §名-5
 function endorseAsk(h, it){
   if (offline || it.ag !== 'endorse' || S.fame < 100 || it.nego) return;
   it.nego = 1; if (h.mission) h.mission.nego = 1;
@@ -489,6 +495,7 @@ QH.endorse = function(i){
 // =====================================================================
 const HORSE_NAMES = ['栗子', '旋風', '阿黃', '小黑', '雪球', '閃電', '麻糬', '豆花', '疾風', '黑糖'];
 const HORSE_COLS = ['棕', '黑', '白', '花'];
+// §I5
 function newHorse(by, bond = 0){ return { since:S.day, name:pick(HORSE_NAMES), col:pick(HORSE_COLS), bond, by, born:S.day }; }
 function horseSpd(h){ const b = h && h.horse ? h.horse.bond || 0 : 0; return b >= 100 ? 1.3 : b >= 50 ? 1.15 : 1; }
 const horseOk = h => h && h.horse && !((h.horse.hurt || 0) > S.day);
@@ -548,6 +555,7 @@ function raceRun(mode, bet = 2, amt = 300){
 // =====================================================================
 // 7 怪物圖鑑＋成就＋稱號
 // =====================================================================
+// §C5
 function dexAdd(z, m){
   if (z == null || z < 0) return; const key = m === 'e' ? z + '_e' : m === 'b' ? 'b' + z : z + '_' + monIdx(m);
   const d = S.dex || (S.dex = {}); d[key] = (d[key] || 0) + 1;
@@ -574,6 +582,7 @@ const ACH = [
   { k:'trust', n:'信任到 100', t:'最好的搭檔', c:h => h.trust >= 99.5, f:10 },
   { k:'horse', n:'和馬的感情到 100', t:'人馬一體', c:h => !!(h.horse && h.horse.bond >= 100), f:15 },
 ];
+// §名-6
 function achTick(h){
   const got = S.ach || (S.ach = {});
   ACH.forEach(a => { if (got[a.k]) return; let ok = false; try { ok = a.c(h); } catch (e) {} if (!ok) return;
@@ -592,6 +601,7 @@ function achView(h){
 // =====================================================================
 // 3 拍賣會（王都，每年 11 月，王國級以上）
 // =====================================================================
+// §E4
 function auctionTick(h){
   if (offline || moNow() !== 10 || S.aucY === curY() || stageOf() < 3 || !lifeOk(h)) return; S.aucY = curY();
   const lots = [], own = new Set(h.charms || []);
@@ -649,6 +659,7 @@ function aucEnd(){ aucStop(); const A = S.auc; S.auc = null; openPop(pList(A.log
 // =====================================================================
 // 8 村子防衛戰（先做文字版）
 // =====================================================================
+// §D6 §I4-7
 function defenseTick(h){
   if (!lifeOk(h)) return;
   if (S.defNext == null) S.defNext = Math.max(S.day + ri(24, 36), 30);
@@ -684,6 +695,7 @@ function defenseRun(h){
 // =====================================================================
 const ALB_KEY = 'gy_album';
 let ALB = null;
+// §I2-9
 function albLoad(){ if (ALB) return ALB; try { ALB = JSON.parse(localStorage.getItem(ALB_KEY) || '[]'); } catch (e) { ALB = []; } return ALB; }
 function albSave(){ try { localStorage.setItem(ALB_KEY, JSON.stringify(ALB)); } catch (e) { if (ALB.length > 60) { ALB.splice(0, Math.floor(ALB.length / 4)); try { localStorage.setItem(ALB_KEY, JSON.stringify(ALB)); } catch (e2) {} } } }
 function snapNow(){
@@ -806,6 +818,7 @@ const BOND = [   // v21.02（I2-互 ②）：拍拍肩併進鼓勵、聊未來�
       if (chance(Math.min(1, (n.aff >= 75 ? 1 : .6) + .3))) { adj('trust', 5); say(`謝謝老闆……我去了！`); wedding(n); }
       else { adj('mood', -10); affAdd(n.id, -5); ev('warn', '求婚', `${n.name}說還沒準備好，拒絕了${h.name}的求婚`); say('……戒指先收著吧'); } } },
 ];
+// §I8
 function bondDesire(h, why){ return false; }   // v19.34（B4-3）：在乎的事改成只在許心願、聊心事露出
 function sorryMark(h, t){ if (!h || !(t > 0)) return; const o = h.sorry && S.day - h.sorry.d <= 1 ? h.sorry.t : 0; h.sorry = { d:S.day, t:Math.round((o + t) * 10) / 10 }; }
 const entrustP = h => h && h.entrust ? .05 : 0;
@@ -871,7 +884,7 @@ QH.hello = function(i){
   if (h.act === 'idle' && hourOf() < 12 && h.bedDays <= 0) { startHunt(0); say(i === 2 ? pickS(['……好啦，我這就去', '知道了，馬上出發']) : voLine('go', { z:'草原' })); }
 };
 
-// ================= v18：一開始選勇者（11/29 定案：四種職業各一位，都是最基本數值、沒有天賦，不給換一批；草圖 design/ui/草圖_選勇者.png） =================
+// ================= v18：一開始選勇者（11/29 定案：四種職業各一位，都是最基本數值、沒有天賦，不給換一批；草圖 design/ui/草圖_選勇者.png） =================　§J2 §B1
 // v22.53（試跑三職業、開發者 12/17）：選勇者頁多寫一行 Lv1 招式、要不要魔力（新手看到他買魔力藥水會以為亂花錢）
 // v22.55（開發者 12/17「介紹太多太雜 要習慣用問號」，草圖 專案資料夾 選勇者問號/）：上面只留一句＋問號；招式、轉職、戰力的說明收進問號，點了才看
 const PICK_INFO = { warrior:['血量、防禦', '攻速'], archer:['攻速、連擊', '防禦'], mage:['攻擊、爆擊', '血量'], thief:['閃避、打怪多拿錢', '攻擊略低'] };

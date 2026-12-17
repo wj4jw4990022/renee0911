@@ -1,3 +1,4 @@
+// §H3 §H8 §H9 §H2 §K4-3　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // 勇者經紀人 · office9.js：v19.10 第 9 批：事務所 6 頁（K4-3a 設施第二版、K4-3b 助理甲、K4-3c 寶物庫甲、K4-3d 名聲甲、K4-3e 收支甲、K4-3f 歷代甲）、助理與採集工（H9）、寶物庫（H8）、事務所外觀（設-5）
 'use strict';
 const ofPop = (html, t, ic = '事務所') => { openPop(html, t, ic); const ok = $('popOk'); if (ok) ok.remove(); $('mBox').querySelectorAll('[data-of]').forEach(b => b.onclick = e => { e.stopPropagation(); ofBtn(b.dataset.of); }); };
