@@ -35,7 +35,7 @@ function gateTipDraw(ctx, z, gx, ty, now){ if (!gateTipOn(z)) { GT_HAND = null; 
   ctx.fillStyle = '#3f2631'; ctx.font = '10px Cubic11, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('點牠', lx + 13, ly + 5.5); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }
 // ② 第一次打開守門小卡：多一段說明、「排進排程」黃框閃（wild.js gatePop）
 function gateTipNote(z, h){ if (z !== 0 || S.gateTip !== 1) return ''; S.gateTip = 2; GT_HAND = null;
-  return `<div class="pb gttip f14">你不叫的話，${esc(h.name)}要等到自己覺得打得過（戰力 ${fmt(Math.round(gateD(z) * gateNeed(h)))} 以上）才會去。<br>想早點試，就按「排進排程」叫${esc(pron(h))}去，帶幾瓶藥水更穩。</div>`; }
+  return `<div class="pb gttip f14">你不叫的話，${esc(h.name)}要等到自己覺得打得過（戰力 ${pwN(gateD(z) * gateNeed(h))} 以上）才會去。<br>想早點試，就按「排進排程」叫${esc(pron(h))}去，帶幾瓶藥水更穩。</div>`; }
 // ③ 排進去了：他回一句，排程那格閃一下（ui.js 排程格 qfl）
 function gateTipDone(z, it){ if (z !== 0) return false; S.gateTip = 3; if (it) it.fl = Date.now();
   if (!offline) say(`好！我帶上藥水，輪到就去打${GATE_N[z]}`); return true; }

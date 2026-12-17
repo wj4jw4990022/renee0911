@@ -46,6 +46,8 @@ function power(h){   // v18：新戰鬥系統的戰力（js/combat.js power2：�
   if (typeof stT === 'function' && stT('guild', 0)) p *= 1.15; else if (typeof stT === 'function' && stT('guild', 2)) p *= 1.08;   // v21.20：第一位勇者的劍
   return p;
 }
+// v22.66（12/18 討論決定 4，方絢確認）：畫面上的戰力（含建議戰力）×100；擠的地方超過一千寫 1.0k，勇者詳細頁、裝備頁、強化卡寫完整數字（full）。程式裡比大小照舊用原本的數
+const pwN = (v, full) => { const n = Math.round((v || 0) * 100); return !full && n >= 1000 ? (n / 1000).toFixed(1) + 'k' : fmt(n); };
 const maxHp = h => Math.round(hStats(h).hp);
 const ch = (h, k) => (h.charms || []).reduce((a, c) => a + ((TREASURES[c] || {})[k] || 0) * (1 + .2 * ((((S && S.vault) || {})[c] || { lv:1 }).lv - 1)), 0);   // v19.9（寶-1）：寶物每升一級效果 +兩成
 const npc = id => S.npcs.find(x => x.id === id);
@@ -420,8 +422,8 @@ function goHome(){ const h = H(); if (h.campOut && typeof campEnd === 'function'
 // ================= 傷病 =================　§D4 §B5
 // v21.07（評語 6）：出事時接一句原因，讓你知道哪裡可以改
 function hurtWhy(h){ try { const P = power(h), o = h.mission;
-  if (o && o.D && P < o.D) return `（這件任務建議戰力 ${fmt(Math.round(o.D))}，${pron(h)}只有 ${fmt(Math.round(P))}）`;
-  if (h.act === 'hunt' && h.zone >= 0 && typeof cellD === 'function') { const c = h.cell || 0, D = cellD(h.zone, c); if (P < D) return `（${CELL_N[h.zone][c]}建議戰力 ${fmt(Math.round(D))}，${pron(h)}只有 ${fmt(Math.round(P))}）`; }
+  if (o && o.D && P < o.D) return `（這件任務建議戰力 ${pwN(o.D)}，${pron(h)}只有 ${pwN(P)}）`;
+  if (h.act === 'hunt' && h.zone >= 0 && typeof cellD === 'function') { const c = h.cell || 0, D = cellD(h.zone, c); if (P < D) return `（${CELL_N[h.zone][c]}建議戰力 ${pwN(D)}，${pron(h)}只有 ${pwN(P)}）`; }
   if (h.sta < 30) return `（${pron(h)}太累了還在硬撐）`; if (h.health < 50) return '（身體狀況不好，比較容易受傷）'; } catch (e) {} return ''; }
 // v21.34（開發者 12/11 晚選甲「過勞只在你逼他的時候出現」、情況和數字照推薦）：他累了還被你排去工作＝硬撐，那一週倦怠多 +6（一週最多算一次），紀錄寫一行原因
 const BURN_PUSH = 6;
@@ -1089,13 +1091,13 @@ function openMission(o, keep){
     <div class="pb ns mq4${o.ag ? ' ag' : ''}${o.boss || o.boss2 ? ' boss' : ''}">
       <div class="q4h"><span class="qsi"${TIPA(o.ag ? '事務所' : '任務', mSrc, typeTag(o) + mLoc)}>${typeof qIcon === 'function' ? qIcon(o, !!o.ag) : IC('任務', 2)}</span><div><b>${esc((o.n || '').replace(/^[^：]*：/, ''))}</b></div><b class="mq4d ${di < 0 ? 'q4n' : ['cg', '', 'cr'][di]}">${di < 0 ? '不用打' : ['簡單', '普通', '困難'][di]}</b><span class="mq4g">${gIC(fmt(o.ag ? o.gold : o.reward))}</span></div>
       <div class="mq4t"><span>${IC('時間', 1)}<b class="${tk === 'timed' || wp ? 'cr' : ''}">${tt}</b></span><span>${esc(mLoc)}</span>${left != null ? `<span class="${left <= 1 ? 'cr' : ''}">剩 ${Math.max(0, left)} 月接</span>` : ''}${mIn ? `<button class="pb ns mback2" id="mNo">‹ 回列表</button>` : ''}</div>
-      <div class="mq4x">${o.D ? `<span${TIPA('戰力', '建議戰力', '這件任務建議的戰力；勇者現在 ' + Math.round(power(h)) + '。任務會當場真的打，成敗看打的結果')}>${IC('戰力', 1)}建議戰力 <b class="${d.i === 0 ? 'cg' : d.i === 1 ? 'co' : 'cr'}">${fmt(Math.round(o.D))}</b>${cn ? `<small>（加上${esc(cn.name)}）</small>` : ''}</span>` : `<span>${IC('心情', 1)}不用打</span>`}<span class="rsp"></span>${o.ag ? `<span${TIPA('名聲')}>${IC('名聲', 1)}+${o.fame}</span>` : ''}<span${TIPA('事務所', o.ag ? pron(h) + '拿多少' : '事務所拿多少', o.ag ? `${pron(h)}只拿 ${pct}%，其他歸事務所` : `這件事務所拿 ${pct}%，剩下是${pron(h)}的`)}>${IC('事務所', 1)}${o.ag ? `${pron(h)}拿 ${pct}%` : `你分 ${fmt(Math.round((o.reward || 0) * pct / 100))}（其他歸${pron(h)}）`}</span></div>
+      <div class="mq4x">${o.D ? `<span${TIPA('戰力', '建議戰力', '這件任務建議的戰力；勇者現在 ' + pwN(power(h)) + '。任務會當場真的打，成敗看打的結果')}>${IC('戰力', 1)}建議戰力 <b class="${d.i === 0 ? 'cg' : d.i === 1 ? 'co' : 'cr'}">${pwN(o.D)}</b>${cn ? `<small>（加上${esc(cn.name)}）</small>` : ''}</span>` : `<span>${IC('心情', 1)}不用打</span>`}<span class="rsp"></span>${o.ag ? `<span${TIPA('名聲')}>${IC('名聲', 1)}+${o.fame}</span>` : ''}<span${TIPA('事務所', o.ag ? pron(h) + '拿多少' : '事務所拿多少', o.ag ? `${pron(h)}只拿 ${pct}%，其他歸事務所` : `這件事務所拿 ${pct}%，剩下是${pron(h)}的`)}>${IC('事務所', 1)}${o.ag ? `${pron(h)}拿 ${pct}%` : `你分 ${fmt(Math.round((o.reward || 0) * pct / 100))}（其他歸${pron(h)}）`}</span></div>
     </div>
     ${o.until && dkMo(etaEnd) > o.until ? `<div class="mlate cr f14">${IC('時間', 2)}<b>大約 ${etaEnd - dk()} 週後才輪到，會趕不上期限</b></div>` : ''}
     <div class="pb ns ofc mteam">
     <div class="msec2">出發的人</div>
     <div class="mparty">
-      <div class="pb mslot me">${who(h)}<div><div class="mnm"><b class="f22">${esc(h.name)}</b><span class="num"${TIPA('戰力')}>${IC('戰力', 2)}<b>${Math.round(power(h))}</b></span><div class="mbub2">${esc(fear)}</div></div><div class="mst">${st.map(([c, t]) => `<span class="pb ns mchip"${TIPA(stIc(t), stTx(t), '他現在的狀況')}>${IC(stIc(t), 2)}<b class="${c === 'r' ? 'cr' : c === 'o' ? 'co' : c === 'g' ? 'cg' : ''}">${esc(stTx(t))}</b></span>`).join('')}</div></div></div>
+      <div class="pb mslot me">${who(h)}<div><div class="mnm"><b class="f22">${esc(h.name)}</b><span class="num"${TIPA('戰力')}>${IC('戰力', 2)}<b>${pwN(power(h))}</b></span><div class="mbub2">${esc(fear)}</div></div><div class="mst">${st.map(([c, t]) => `<span class="pb ns mchip"${TIPA(stIc(t), stTx(t), '他現在的狀況')}>${IC(stIc(t), 2)}<b class="${c === 'r' ? 'cr' : c === 'o' ? 'co' : c === 'g' ? 'cg' : ''}">${esc(stTx(t))}</b></span>`).join('')}</div></div></div>
       ${!showComp ? `<div class="msolo f14 mu">這件一個人去</div>` : ''}
     </div>
     ${showComp ? (comps.length || cools.length ? `<div class="msec2">帶誰一起去</div><div class="mcrow"><div class="mpicks">${comps.map(n => `<button class="pb mpick${mComp === n.id ? ' g' : ''}" data-cmp="${n.id}">${who(n, 's')}<span><b class="f16">${esc(n.name)}</b><b class="f16 cg">${cTag(n)}</b>${compCost(n) ? `<span class="num s">${IC('金幣', 1)}<b class="f14">傭金 ${fmt(compCost(n))}</b></span>` : ''}</span></button>`).join('')}${cools.map(n => `<button class="pb mpick" disabled>${who(n, 's')}<span><b class="f16">${esc(n.name)}</b><b class="f14 mu">休息中，再 ${compCdLeft(n)} 月</b></span></button>`).join('')}<button class="pb mpick none${!mComp ? ' g' : ''}" data-cmp="">不帶</button></div></div>`

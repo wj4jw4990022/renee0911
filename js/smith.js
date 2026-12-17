@@ -89,7 +89,9 @@ function forgeAnim(h, it, c, z){ const hits = forgeHits(c), C = ICOL.map(q => q.
       if (n >= hits.length) { bt.innerHTML = '完成！'; T.push(setTimeout(finish, c >= 3 ? 900 : 600)); }
       else T.push(setTimeout(() => { busy = false; bt.disabled = false; bt.innerHTML = `敲！<small>第 ${n + 1} 下</small>`; }, v === 2 ? 500 : 300)); }, 180)); }; }
 // v22.53（開發者 12/17 語音、決定卡丙）：強化只花金幣、一定成功；到 +5、+10 跳階要放素材（forgeNeed）；卷軸另外貼，隨機一行詞條加上去（loot.js scrAff）
-const smMv = (h, it) => { const m = itemMain(h, it)[0]; return m ? (m[0] === 'atkx' ? `威力 ×${m[1].toFixed(2)}` : statTxt(m[0], m[1])) : ''; };
+const smMv = (h, it) => { if (it.slot !== 'w') { const f = it.f || 0, v = (x => x % 1 ? x.toFixed(1) : x)(f * (it.slot === 'body' || it.slot === 'head' ? 1.5 : .5)); return it.slot === 'body' ? `受到傷害 −${v}%` : it.slot === 'head' ? `全部血量 +${v}%` : `全身 +${v}%`; }   /* v22.66：防具、飾品強化加在他全身 */
+  const m = itemMain(h, it)[0]; return m ? (m[0] === 'atkx' ? `威力 ×${m[1].toFixed(2)}` : statTxt(m[0], m[1])) : ''; };
+const smPw = (h, sl, it) => { const g = gearOf(h), o = g[sl]; g[sl] = it; const p = power(h); g[sl] = o; return p; };   // v22.66：換成這件（強化後）戰力會是多少
 function smithForge(h, back){ const it = gearOf(h)[SM.fs]; S.mat = S.mat || {}; if (!it || (it.f || 0) >= FORGE_MAX) return back && back();
   const need = forgeNeed(it), p = forgeP(it); if (forgeLack(need) || S.gold < p) { toast('材料或錢不夠'); return back && back(); }
   const jump = fgJump(it.f || 0); need.forEach(x => matTake(x.k, x.n)); { const hp = typeof heroPart === 'function' && it.set == null ? heroPart(p) : 0; S.gold -= p - hp; finAdd('smith', -(p - hp)); }   /* v22.04：套裝件是事務所的，強化事務所全付 */
@@ -165,7 +167,7 @@ function smithUpPop(){ const h = H(), it = gearOf(h)[SM.fs]; if (!it) return; co
   const head = `<div class="smh"><span>${gearImg(h, SM.fs, it, 44)}</span><div><b>${esc(itemName(h, it))}</b><small>${X.length ? X.map(([k, v]) => statTxt(k, v)).join('・') : '沒有詞條'}</small></div></div>`;
   if (um === 'up') { const need = forgeNeed(it), p = forgeP(it), jump = fgJump(f), nx = Object.assign({}, it, { f:f + 1 });
     const no = f >= FORGE_MAX ? '強化到頂了' : forgeLack(need) ? '素材不夠' : S.gold < p ? '錢不夠' : '';
-    smPop(`${tabs}${head}${f < FORGE_MAX ? `<div class="smup${jump ? ' jp' : ''}"><b>+${f} → +${f + 1}${jump ? '　跳階！' : ''}</b><span>${smMv(h, it)} → <i>${smMv(h, nx)}</i></span>${jump ? `<small>這一級要放素材，放了一定成功，多一顆星（第 ${(f + 1) / 5} 顆），再 ×1.05</small>` : '<small>只花金幣，一定成功</small>'}</div>` : ''}
+    smPop(`${tabs}${head}${f < FORGE_MAX ? `<div class="smup${jump ? ' jp' : ''}"><b>+${f} → +${f + 1}${jump ? '　跳階！' : ''}</b><span>${smMv(h, it)} → <i>${smMv(h, nx)}</i></span><span>戰力 ${pwN(power(h), 1)} → <i>${pwN(smPw(h, SM.fs, nx), 1)}</i></span>${jump ? `<small>這一級要放素材，放了一定成功，多一顆星（第 ${(f + 1) / 5} 顆）${it.slot === 'w' ? '，再 ×1.02' : ''}</small>` : '<small>只花金幣，一定成功</small>'}</div>` : ''}
       ${need.length ? `<div class="smm">${need.map(x => smMat(x.k, x.n)).join('')}</div>` : ''}
       <button class="smb" data-sm="up" ${no ? 'disabled' : ''}>${no || `${jump ? '跳階' : '強化'} ${gIC(fmt(p))}`}</button>${!no && smHis(p) ? `<div class="smno">其中 ${fmt(smHis(p))} 金他自己出</div>` : `<div class="smno">${f < FORGE_MAX && !jump ? `下一次跳階在 +${(Math.floor(f / 5) + 1) * 5}` : '&nbsp;'}</div>`}`, `強化・${smSlN(h, SM.fs)}`); return; }
   const t = SM.scr, left = scrSlots(it) - (it.su || 0), has = ((S.mat || {})['s' + t] || 0) > 0, tot = has ? 0 : SCR_PRICE[t];

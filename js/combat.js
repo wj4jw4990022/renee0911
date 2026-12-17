@@ -72,7 +72,9 @@ function hStats(h){
   if (hasP(h, 'iron')) s.df += 10;
   s.df += ch(h, 'guard') * 80;   // 古代護符 0.15 → +12%、人魚的鱗片 0.12 → +10%
   Object.keys(CAP2).forEach(k => { s[k] = clamp(s[k], 0, CAP2[k]); });
-  let atk = (8 + h.lv * 3.2) * watk * wt.m * c.atk * JOB_ATK[job] * ageMul(h);
+  // v22.66（12/18 討論決定 6）：空手（沒拿武器）威力 ×0.8，拿到草原白武器就看得出變強
+  const fb = typeof fgBody === 'function' ? fgBody(h) : { take:1, hp:1, all:1 };   // v22.66：防具、飾品強化加在勇者全身
+  let atk = (8 + h.lv * 3.2) * (g.w ? watk : .8) * wt.m * c.atk * JOB_ATK[job] * ageMul(h) * fb.all;
   if (hasP(h, 'lame')) atk *= [.85, .9, .95][h.aid || 0];
   if (setAtk) atk *= 1 + setAtk / 100;   // v22.04：套裝的攻擊加成
   atk *= 1 + ch(h, 'pw') + (h.boost || 0) + ((h.sharp || 0) > S.day ? .03 : 0) + ((h.tune || 0) > dk() ? .05 : 0);   // v18.33：你加班幫他保養裝備，隔天攻擊 +5%
@@ -80,8 +82,8 @@ function hStats(h){
   if (h.health < 50) atk *= .85;
   if (hasT(h, 'rash')) s.aspd += h.trait === 'rash' ? 5 : 2.5;   // v19.0：急躁出手稍快
   if (hasP(h, 'night') && typeof hourOf === 'function' && S) { const hr = hourOf(); if (hr >= 18 || hr < 6) atk *= 1.1; else if (hr < 8) atk *= .9; }   // 夜貓子：晚上打得好、早上第一個小時慢
-  const hp = (60 + h.lv * 12) * c.hp * (1 + (b && b.b.hp || 0)) * JOB_HP[job] * (1 + hpp / 100) * (1 + ch(h, 'hp'));
-  s.atk = atk; s.hp = hp; s.crd = b ? b.crd : 2; s.br = b ? h.br : null; s.job = job;
+  const hp = (60 + h.lv * 12) * c.hp * (1 + (b && b.b.hp || 0)) * JOB_HP[job] * (1 + hpp / 100) * (1 + ch(h, 'hp')) * fb.hp * fb.all;
+  s.atk = atk; s.hp = hp; s.tk = fb.take;   // tk＝衣服強化：受到的傷害再乘這個（不算進防禦上限） s.crd = b ? b.crd : 2; s.br = b ? h.br : null; s.job = job;
   return s;
 }
 // v18.55：28 種怪的平均打空機率（怪物閃避 − 命中，最少 0）
@@ -99,7 +101,7 @@ function power2(h, sx){   // v18.55：sx＝另外給的能力（夥伴加成試�
   if (typeof maxMp === 'function' && typeof skMinCost === 'function') { const mc = skMinCost(h);
     if (mc) { const N = 10.5 / (STEP / DAY_SEC * 24) * (1 + s.aspd / 100), r = m => .5 * (1 - Math.exp(-2.2 * m / (mc * N))), M = maxMp(h); out *= (1 + r(M)) / (1 + r(Math.max(0, M - (s.mpx || 0)))); } }
   if (s.br === 'knight') out *= 1 + .5 * s.df / 200;   // 逆守之刃：大約一半的出手有加成
-  let take = (1 - s.df / 100) * (1 - s.eva / 100) * (1 - s.blk / 100 * (s.br === 'knight' ? .8 : .7));
+  let take = (1 - s.df / 100) * (1 - s.eva / 100) * (1 - s.blk / 100 * (s.br === 'knight' ? .8 : .7)) * (s.tk || 1);
   if (s.br === 'ice' || s.br === 'lancer') take *= .85;
   const tough = s.hp / take * (1 + s.reg / 100 * 2);
   return Math.sqrt(out * tough) / PW_REF;
@@ -332,7 +334,7 @@ function step2(){
       if (h.grdN > 0) { h.grdN--; fx.took.push({ imm:1 }); continue; }   /* v21.49：神聖守護的 3 次免傷 */
       let d = MO.atk / TEMPO * rand(.8, 1.2) * (MO.sp === 2 ? .6 : 1) * HUNT_HURT; const mcr = monCrit(MO); if (mcr) d *= MON_CRD;
       if (MO.fx === 'rage' && o.mhp < o.mmax / 2) d *= 1.3;
-      d *= 1 - s.df / 100 * (MO.fx === 'dark' ? .5 : 1);
+      d *= 1 - s.df / 100 * (MO.fx === 'dark' ? .5 : 1); d *= s.tk || 1;   // v22.66 衣服強化
       if (h.carefulNext) d *= .8;
       const blk = chance((s.blk + (st.blk > 0 ? 40 : 0)) / 100);
       if (blk) { d *= s.br === 'knight' ? .2 : .3; if (s.br === 'knight' && o === m) m.mhp -= s.atk * .5 * (1 - MO.df); }   // 騎士盾擊（打正在打的那隻）
@@ -521,7 +523,7 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
       if (st.imm > 0) { st.imm--; continue; }
       let d = cur.atk / TEMPO * rand(.8, 1.2) * (cur.sp === 2 ? .6 : 1) * (charge ? 2.5 : 1) * (cur.rage && mhp < cur.hp * .3 ? 1.5 : 1);
       if (monCrit(cur)) d *= MON_CRD; if (cur.fx === 'rage' && mhp < cur.hp / 2) d *= 1.3;
-      d *= 1 - s.df / 100 * (cur.fx === 'dark' ? .5 : 1);
+      d *= 1 - s.df / 100 * (cur.fx === 'dark' ? .5 : 1); d *= s.tk || 1;   // v22.66 衣服強化
       if (Math.random() < (s.blk + (st.blk ? 40 : 0)) / 100) { d *= br === 'knight' ? .2 : .3; if (br === 'knight') mhp -= s.atk * .5 * (1 - cur.df); }
       const fr = d / s.hp; hp -= fr;
       if (!(br === 'priest' && L30) && ((cur.fx === 'spore' && chance(.2)) || (cur.fx === 'venom' && chance(.3)))) poison = PZ(cur.fx === 'spore' ? 4 : 6, cur.fx === 'spore' ? .015 : .02);
@@ -530,7 +532,7 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
     const side = !cur.boss && !o.noMob ? foes[fi] : null;   // v18.3：排在後面那隻也一起上來打
     if ((sideTurn || (o.siege && sideK > 0)) && side && !inj && side.hp > 0) for (let i = 0; i < side.sp * sideK; i++) { if (Math.random() < (s.eva + (st.eva ? 40 : 0)) / 100) continue;
       if (st.imm > 0) { st.imm--; continue; }
-      let d = side.atk / TEMPO * rand(.8, 1.2) * (side.sp === 2 ? .6 : 1) * (monCrit(side) ? MON_CRD : 1) * (1 - s.df / 100 * (side.fx === 'dark' ? .5 : 1));
+      let d = side.atk / TEMPO * rand(.8, 1.2) * (side.sp === 2 ? .6 : 1) * (monCrit(side) ? MON_CRD : 1) * (1 - s.df / 100 * (side.fx === 'dark' ? .5 : 1)) * (s.tk || 1);   /* v22.66 衣服強化 */
       if (Math.random() < (s.blk + (st.blk ? 40 : 0)) / 100) d *= br === 'knight' ? .2 : .3;
       hp -= d / s.hp; }
     ['blk', 'spd', 'eva', 'nc', 'pure'].forEach(x => { st[x] = Math.max(0, st[x] - 1); });
@@ -618,7 +620,7 @@ function lvEnd(o, ok, res){ const L = o.lv; if (L.done) return;
   if (!ok) { const c = L.q[L.fi]; o.res.kills = L.kills; o.res.total = L.total; o.res.foe = c ? (c.boss ? '魔王' : (c.head ? '頭目' : '') + (c.nm || '')) : ''; } }   // v18.22：記下打到第幾隻、對手是誰（失敗時說得出原因）
 // v18.22（11/30 21:25 開發者「沒有原因會不知道失敗的理由」）：失敗、撤退的原因
 function failWhy(h, o){ const r = o.res || {}, k = r.kills || 0, n = r.total || 0, pw = Math.round(power(h)), D = Math.round(o.D || 0), prog = n ? `打倒 ${k}／${n} 隻` : '';
-  const gap = D && pw < D ? `戰力 ${pw}，建議 ${D}` : '';
+  const gap = D && pw < D ? `戰力 ${pwN(power(h))}，建議 ${pwN(o.D)}` : '';
   if (r.why === 'quit') return r.by === 'hero' ? `${h.name}覺得太難，放棄了` : '老闆叫回來了';   // v18.52
   if (r.why === 'crop') return '農田的收成被怪物啃光了';   // v21.05
   if (r.why === 'vic') return typeof scnType === 'function' && scnType(o) === 'escort' ? '篷車被怪物打壞了' : '被救的人被怪物打傷了';
@@ -715,7 +717,7 @@ function mStep(){
       if (h.grdN > 0) { h.grdN--; fx.took.push({ imm:1 }); continue; }   /* v21.49：神聖守護的 3 次免傷 */
       let d = A.atk / TEMPO * rand(.8, 1.2) * (A.sp === 2 ? .6 : 1) * (A === cur && charge ? 2.5 : 1) * (A.rage && L.mhp < A.hp * .3 ? 1.5 : 1);
       const mcr = monCrit(A); if (mcr) d *= MON_CRD; if (A.fx === 'rage' && A === cur && L.mhp < cur.hp / 2) d *= 1.3;
-      d *= 1 - s.df / 100 * (A.fx === 'dark' ? .5 : 1);
+      d *= 1 - s.df / 100 * (A.fx === 'dark' ? .5 : 1); d *= s.tk || 1;   // v22.66 衣服強化
       const blk = chance((s.blk + (st.blk > 0 ? 40 : 0)) / 100); if (blk) { d *= br === 'knight' ? .2 : .3; if (br === 'knight' && A === cur) L.mhp -= s.atk * .5 * (1 - cur.df); }
       const fr = d / s.hp; h.hp -= fr; fx.took.push({ d:Math.max(1, Math.round(d)), blk, crit:mcr && !blk ? 1 : 0 }); fx.hurt = 1;
       if (!(br === 'priest' && L30) && ((A.fx === 'spore' && chance(.2)) || (A.fx === 'venom' && chance(.3)))) h.poison = PZ(A.fx === 'spore' ? 4 : 6, A.fx === 'spore' ? .015 : .02);

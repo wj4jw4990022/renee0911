@@ -216,12 +216,12 @@ function ckMis(o, st){ const h = H(); if (!h || !o) return; if (!mOffer || mOffe
     <div class="pb ofc mtb ckmt"><div><span>難不難</span><b class="${di < 0 ? '' : ['cg', '', 'cr'][di]}">${di < 0 ? '不用打' : ['簡單', '普通', '困難'][di]}</b></div>
       <div><span>要多久</span><b class="${tk === 'timed' || wp ? 'cr' : ''}">${tt}</b></div><div><span>在哪</span><b>${esc(mLoc)}</b></div>
       ${left != null ? `<div><span>剩幾月接</span><b class="${left <= 1 ? 'cr' : ''}">${Math.max(0, left)} 月</b></div>` : ''}
-      ${o.D ? `<div><span>建議戰力</span><b class="${d.i === 0 ? 'cg' : d.i === 1 ? 'co' : 'cr'}">${fmt(Math.round(o.D))}<small class="mu">（${esc(h.name)}現在 ${pw}${cn ? `，加上${esc(cn.name)}` : ''}）</small></b></div>` : ''}
+      ${o.D ? `<div><span>建議戰力</span><b class="${d.i === 0 ? 'cg' : d.i === 1 ? 'co' : 'cr'}">${pwN(o.D)}<small class="mu">（${esc(h.name)}現在 ${pwN(power(h))}${cn ? `，加上${esc(cn.name)}` : ''}）</small></b></div>` : ''}
       <div><span>報酬</span><b>${gIC(fmt(o.ag ? o.gold : o.reward))}　${o.ag ? `${esc(h.name)}拿 ${pct}%` : `你分 ${fmt(Math.round((o.reward || 0) * pct / 100))}`}${o.ag && o.fame ? `・名聲 +${o.fame}` : ''}</b></div></div>
     <div class="smh ckwho"><span>${pimg(h)}</span><div><b>${esc(h.name)}：「${esc(ckMisSay(h, o, d, fd, cn))}」</b><small>${stt}</small></div></div>
     ${late ? `<div class="smno cr">大約 ${etaEnd - dk()} 週後才輪到，會趕不上期限</div>` : ''}
     ${showComp ? `<button class="smb" data-ckm="next">下一步：帶誰一起去 ›</button>` : `<div class="f14 mu bznt">這件${esc(h.name)}一個人去</div>${goB}`}`;
-  else { const ok = o.D ? `建議 ${fmt(Math.round(o.D))}，${d.i === 0 ? '應該沒問題' : d.i === 1 ? '有點難' : '很危險'}` : '', sel = on => on && ok ? `<em class="ckok ${d.i === 0 ? 'cg' : d.i === 1 ? 'co' : 'cr'}">${ok}</em>` : '';   // v22.27 介面整理④（開發者 12/16 同意）：建議戰力那句併進選中的那張
+  else { const ok = o.D ? `建議 ${pwN(o.D)}，${d.i === 0 ? '應該沒問題' : d.i === 1 ? '有點難' : '很危險'}` : '', sel = on => on && ok ? `<em class="ckok ${d.i === 0 ? 'cg' : d.i === 1 ? 'co' : 'cr'}">${ok}</em>` : '';   // v22.27 介面整理④（開發者 12/16 同意）：建議戰力那句併進選中的那張
     html = `<div class="ckhd ckhdm"><button class="pb ns ckbk" data-ckm="back"><b>‹ 回上一步</b></button><span class="pb ns ckt"><b>帶誰一起去</b></span></div>
     <button class="sml bzac${!mComp ? ' on' : ''}" data-cmp=""><b>不帶，${esc(h.name)}一個人去${sel(!mComp)}</b><span></span></button>
     ${comps.map(n => `<button class="sml bzac ckcp${mComp === n.id ? ' on' : ''}" data-cmp="${n.id}"><i class="ckcf">${pimg(n)}</i><b>${esc(n.name)}<small>${compFights(n) ? `幫打 +${Math.round(n.pw * 100)}%` : esc(compBuffTxt(n))}</small>${sel(mComp === n.id)}</b><span>${compCost(n) ? `傭金<br>${fmt(compCost(n))} 金` : '不用錢'}</span></button>`).join('')}

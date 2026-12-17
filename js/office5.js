@@ -171,11 +171,12 @@ function smHam(sc){ const t = smTier(), u = ART.ui['鐵匠']; if (!t || !u) retu
   return `<img class="ic" data-smham="1" src="${SMHAM[t]}" width="${u[0] * sc}" height="${u[1] * sc}" alt="鐵匠" draggable="false">`; }
 function smithyBtn(){ const l = smithLv(); return `<button class="pb ns of5cl" data-b="sm_dn"><span class="of5ci">${smHam(3)}</span><span><b class="f16">村裡的鐵匠鋪・Lv ${l}</b><small>${l ? `做出菁英以上的機會 ${smLvHi(0)}% → ${smLvHi(l)}%` : '捐錢給老葛：更容易做出好裝備'}</small></span><i>›</i></button>`; }
 function smithyPop(){ const l = smithLv(), mx = smLvMx(), c = smithCost(l), nx = l < mx, A = smLvRow(RAR.none, l), B = smLvRow(RAR.none, l + 1), t1 = smTier(l + 1);
-  const row = r => [0, 1, 2, 3, 4].map(i => `<span><i style="background:${ICOL[i].c}"></i>${ICOL[i].n} ${Math.round(r[i] * 1000) / 10}%</span>`).join('');
-  ofPop(`<div class="bzhd"><span class="pb ns bzic">${smHam(4)}</span><div><b class="f16">Lv ${l}（最高 ${mx} 級）</b><span class="smlb"><i style="width:${l / SMITHY.max * 100}%"></i></span><small class="smlc">鐵砧、鐵鎚是${SMITHY.col[smTier(l)]}</small></div></div>
-    <div class="pb ofc mtb">${nx ? `<div><span>下一級</span><b>好裝備的機會再多一點${t1 !== smTier(l) ? `，鐵砧、鐵鎚換${SMITHY.col[t1]}` : ''}${l + 1 >= SMITHY.max ? '，名聲 +10' : ''}</b></div><div><span>捐</span><b>${fmt(c)} 金（不用維護費）</b></div>` : `<div><span>下一級</span><b>${l >= SMITHY.max ? '已經最高' : '事務所再升級才能再捐'}</b></div>`}</div>
-    <div class="pb ofc smlv"><small>沒放加成素材時，打造出來的顏色</small><div class="smlr"><b>現在</b>${row(A)}</div>${nx ? `<div class="smlr nx"><b>捐了以後</b>${row(B)}</div>` : ''}<small>每一級，每種顏色都有 2% 往上跳一色；放了加成素材也一樣會跳</small></div>
-    <div class="bzbt"><button class="pb au" data-of="sdonate" ${nx && S.gold >= c ? '' : 'disabled'}>${nx ? (S.gold >= c ? `捐 ${fmt(c)} 金` : `錢不夠（要 ${fmt(c)} 金）`) : l >= SMITHY.max ? '已經捐到最高' : '等事務所升級'}</button><button class="pb" data-of="no">先不要</button></div>`, SMITHY.n, '鐵匠'); }
+  // v22.66（12/18 討論決定 5、10）：機率表收進問號，畫面只留「下一級：好裝備多一點・要多少金」；按鈕不再寫一長串（原本「錢不夠（要 500 金）」會斷行）
+  const row = r => [0, 1, 2, 3, 4].map(i => `${ICOL[i].n} ${Math.round(r[i] * 1000) / 10}%`).join('、');
+  const tip = `沒放加成素材時，打造出來的顏色——現在：${row(A)}。${nx ? `捐了以後：${row(B)}。` : ''}每一級，每種顏色有 8% 往上跳一色；13 級起不會再做出普通。放了加成素材也一樣會跳。`;
+  ofPop(`<div class="bzhd"><span class="pb ns bzic">${smHam(4)}</span><div><b class="f16">Lv ${l}（最高 ${mx} 級）<span${TIPA('問號', '捐了有什麼用', tip)}>${IC('問號', 2)}</span></b><span class="smlb"><i style="width:${l / SMITHY.max * 100}%"></i></span><small class="smlc">鐵砧、鐵鎚是${SMITHY.col[smTier(l)]}</small></div></div>
+    <div class="pb ofc mtb">${nx ? `<div><span>下一級</span><b>好裝備多一點${t1 !== smTier(l) ? `・鐵砧換${SMITHY.col[t1]}` : ''}${l + 1 >= SMITHY.max ? '・名聲 +10' : ''}</b></div><div><span>捐</span><b>${fmt(c)} 金</b></div>` : `<div><span>下一級</span><b>${l >= SMITHY.max ? '已經最高' : '事務所再升級才能再捐'}</b></div>`}</div>
+    <div class="bzbt"><button class="pb au" data-of="sdonate" ${nx && S.gold >= c ? '' : 'disabled'}>${nx ? (S.gold >= c ? `捐 ${fmt(c)} 金` : '錢不夠') : l >= SMITHY.max ? '已經捐到最高' : '等事務所升級'}</button><button class="pb" data-of="no">先不要</button></div>`, SMITHY.n, '鐵匠'); }
 function smithyDonate(){ const l = smithLv(), c = smithCost(l); if (l >= smLvMx() || S.gold < c) return;
   S.gold -= c; finAdd('office', -c); S.smithLv = l + 1;
   if (l + 1 >= SMITHY.max) addFame(10);

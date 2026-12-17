@@ -125,7 +125,7 @@ function gatePop(z){ const h = H(), D = gateD(z), P = power(h), r = P / D, cl = 
   const away = h.act === 'mission' || h.act === 'bed' || h.act === 'dying' || h.jailed;   // v22.44：出任務、養傷中也能先排進排程，等他空下來輪到再去
   const tipN = typeof gateTipNote === 'function' && !wait && !full ? gateTipNote(z, h) : '';   // v22.51：第一次打開草原守門小卡，多一段說明（tip51.js）
   openPop(`<div class="gtop"><span class="pb ns gtpic"><canvas id="gtCv" width="32" height="32"></canvas></span><b class="f16">${ZONES[z].n}的守門：${GATE_N[z]}</b><small class="mu">打倒它，才能沿著小路往${ZONES[z + 1].n}</small></div>
-    <div class="pb ofc mtb"><div><span>建議戰力</span><b>${fmt(Math.round(D))}</b></div><div><span>${esc(h.name)}現在</span><b class="${cl[0]}">${fmt(Math.round(P))}（${cl[1]}）</b></div><div><span>打贏</span><b>往${ZONES[z + 1].n}的路打開・大獎 ${fmt(gateGold(z))} 金・紀錄「打倒${ZONES[z].n}守門」</b></div><div><span>打輸</span><b>可能受傷，養好可以再來</b></div></div>
+    <div class="pb ofc mtb"><div><span>建議戰力</span><b>${pwN(D)}</b></div><div><span>${esc(h.name)}現在</span><b class="${cl[0]}">${pwN(P)}（${cl[1]}）</b></div><div><span>打贏</span><b>往${ZONES[z + 1].n}的路打開・大獎 ${fmt(gateGold(z))} 金・紀錄「打倒${ZONES[z].n}守門」</b></div><div><span>打輸</span><b>可能受傷，養好可以再來</b></div></div>
     ${q ? `<div class="f14 mu gtw">已經排進排程（第 ${qi + 1} 個），輪到那週${esc(h.name)}就去</div>` : going ? `<div class="f14 mu gtw">${esc(h.name)}正在過去</div>` : S.gateCh === z ? `<div class="f14 mu gtw">${esc(h.name)}下次出門打怪會先去${full ? '' : '，也可以排進排程'}</div>` : ''}
     ${tipN}<div class="gtbt"><button class="pb au${tipN ? ' gtfl' : ''}" id="gtGo" ${wait || full ? 'disabled' : ''}>${q ? '已經排了' : full ? '排程滿了' : '排進排程'}</button><button class="pb" id="gtNo">先不要</button></div>${away && !wait ? `<div class="f14 mu gtw">${esc(h.name)}現在${h.act === 'mission' ? '出任務中' : '在養傷'}，排進去等${pron(h)}空下來再去</div>` : ''}`, '守門', '警告');
   { const ok = $('popOk'); if (ok) ok.style.display = 'none'; }
@@ -138,7 +138,7 @@ function gatePop(z){ const h = H(), D = gateD(z), P = power(h), r = P / D, cl = 
 function elitePop(z){ const h = H(), e = S.mt && S.mt.elite; if (!e || e.z !== z) return toast('那隻精英怪已經走了');
   const D = ZONES[z].D * CELL_D[3], P = power(h), r = P / D, cl = r >= 1.3 ? ['cg', '打得贏機會大'] : r >= 1 ? ['gty', '有機會，可能受傷'] : Math.round(P) >= Math.round(D) ? ['gty', '勢均力敵，可能受傷'] : ['cr', '很危險，可能重傷'], away = h.act === 'mission' || h.act === 'bed' || h.act === 'dying' || h.jailed, pin = S.pinCell && S.pinCell.z === z && S.pinCell.c === 3 && S.pinCell.day === dk();
   openPop(`<div class="gtop"><span class="pb ns gtpic"><canvas id="gtCv" width="32" height="32"></canvas></span><b class="f16">${ZONES[z].n}・遊蕩的${ELITE_N[z]}</b><small class="mu">在${CELL_N[z][3]}晃，還會待 ${Math.max(0, eUntil(e) - dk()) + 1} 週</small></div>
-    <div class="pb ofc mtb"><div><span>那一帶的怪</span><b>${fmt(Math.round(D))}</b></div><div><span>${esc(h.name)}現在</span><b class="${cl[0]}">${fmt(Math.round(P))}（${cl[1]}）</b></div><div><span>打贏</span><b>約 ${fmt(earnG(Math.round(ZONES[z].gold * 30)))} 金・寶箱・精英素材</b></div><div><span>打輸</span><b>可能受傷</b></div></div>
+    <div class="pb ofc mtb"><div><span>那一帶的怪</span><b>${pwN(D)}</b></div><div><span>${esc(h.name)}現在</span><b class="${cl[0]}">${pwN(P)}（${cl[1]}）</b></div><div><span>打贏</span><b>約 ${fmt(earnG(Math.round(ZONES[z].gold * 30)))} 金・寶箱・精英素材</b></div><div><span>打輸</span><b>可能受傷</b></div></div>
     <div class="gtbt"><button class="pb au" id="gtGo" ${away || pin ? 'disabled' : ''}>${pin ? '已經叫他去了' : '叫他去那裡打怪'}</button><button class="pb" id="gtNo">先不要</button></div>${away ? `<div class="f14 mu gtw">${esc(h.name)}現在不能去（${h.act === 'mission' ? '出任務中' : '在養傷'}）</div>` : `<div class="f14 mu gtw">他到了${CELL_N[z][3]}碰上了，會自己決定打不打</div>`}`, '精英怪', '警告');
   { const ok = $('popOk'); if (ok) ok.style.display = 'none'; }
   try { const g = $('gtCv').getContext('2d'); g.imageSmoothingEnabled = false; drawMonster(g, lvType(z, 3), 16, 30, 'idle', 0, true, true); } catch (e) {}
@@ -188,7 +188,7 @@ function gateAsk(h){ try { if (offline || S.q || S.gateCh != null || gateQ() || 
 function gateBub(h){ try { if (offline || S.q || S.bq || S.gateCh != null || gateQ() || h.bedDays > 0 || !['idle', 'rest', 'home', 'hunt'].includes(h.act)) return; const z = [0, 1, 2, 3, 4, 5].find(gateOn); if (z == null) return;
   const D = (S.gateUpD = S.gateUpD || {}); if (D[z] == null) { D[z] = S.day; return; } if (S.day - D[z] < 1 || (S.gateBubDone || {})[z]) return;
   const P = Math.round(power(h)), G = Math.round(gateD(z)), ok = P >= G, nm = GATE_N[z];
-  ask('gateBub', ok ? `老闆，${ZONES[z].n}出口那隻${nm}擋了一個月了。它建議戰力 ${fmt(G)}，我現在 ${fmt(P)}……有機會，但我沒把握。要我去試試嗎？` : `老闆，${ZONES[z].n}出口那隻${nm}擋了一個月了。它建議戰力 ${fmt(G)}，我現在才 ${fmt(P)}，還差 ${fmt(G - P)}。……我再練一陣子。`,
+  ask('gateBub', ok ? `老闆，${ZONES[z].n}出口那隻${nm}擋了一個月了。它建議戰力 ${pwN(gateD(z))}，我現在 ${pwN(power(h))}……有機會，但我沒把握。要我去試試嗎？` : `老闆，${ZONES[z].n}出口那隻${nm}擋了一個月了。它建議戰力 ${pwN(gateD(z))}，我現在才 ${pwN(power(h))}，還差 ${fmt(G - P)}。……我再練一陣子。`,
     ok ? ['去吧，我相信你', '再等等，先準備'] : ['好，慢慢來', '換好裝備再去'], { z, ok }, 1);
   if (S.bq && S.bq.q.key === 'gateBub') (S.gateBubDone = S.gateBubDone || {})[z] = 1; } catch (e) { console.error(e); } }
 QH.gateBub = function(i, d){ const h = H(), z = d.z; if (!gateOn(z)) return;
@@ -553,8 +553,8 @@ function cellCard(mode){ const h = H(); if (MAPZ === 'v' && mode === 'go') MAPZ 
   const vimg = (() => { try { return vineTile().toDataURL(); } catch (e) { return ''; } })(), face = `<span class="mzf">${typeof pimg === 'function' ? pimg(h) : ''}</span>`;
   const rows = [0, 1, 2, 3].map(c => { const open = c <= top && zoneOpen(z), d = danger(ratio(h, cellD(z, c))), isH = c === here, nx = !open && c === top + 1;
     const st = mode === 'go'
-      ? (isH ? '現在在這裡' : open ? (c === 0 ? '安全' + (z ? '・據點' : '') + '・採集' : `${d.n}・建議戰力 ${fmt(Math.round(cellD(z, c)))}`) + (c === 3 ? '・精英怪出沒' : '') : nx ? `再打倒 ${cellLeft(z, c - 1)} 隻開放` : '？')
-      : [isH ? `${esc(h.name)}在這` : null, open ? (c === 0 ? '安全' + (z ? '・據點' : '') + '・採集' : `${d.n}・建議戰力 ${fmt(Math.round(cellD(z, c)))}`) : nx ? `再打倒 ${cellLeft(z, c - 1)} 隻開放` : '？'].filter(Boolean).join('・');
+      ? (isH ? '現在在這裡' : open ? (c === 0 ? '安全' + (z ? '・據點' : '') + '・採集' : `${d.n}・建議戰力 ${pwN(cellD(z, c))}`) + (c === 3 ? '・精英怪出沒' : '') : nx ? `再打倒 ${cellLeft(z, c - 1)} 隻開放` : '？')
+      : [isH ? `${esc(h.name)}在這` : null, open ? (c === 0 ? '安全' + (z ? '・據點' : '') + '・採集' : `${d.n}・建議戰力 ${pwN(cellD(z, c))}`) : nx ? `再打倒 ${cellLeft(z, c - 1)} 隻開放` : '？'].filter(Boolean).join('・');
     const cls = isH ? ' g' : open ? '' : nx ? ' nx' : ' gy', link = c ? `<div class="mzv2" style="margin-left:${10 + (c - 1) * 14}px">${c <= top && vimg ? `<img src="${vimg}" alt="">` : ''}</div>` : '';
     return `${link}<button class="pb mzr2${cls}${mode === 'go' ? ' go' : ''}" data-mc="${c}" style="margin-left:${c * 14}px;width:calc(100% - ${c * 14}px)">
       <span class="mzn">${CELL_N[z][c]}</span><small>${st}</small>${isH ? face : ''}</button>`; }).join('');
@@ -583,7 +583,7 @@ function layerCard(z, c){ const h = H(), D = cellD(z, c), d = danger(ratio(h, D)
   const ms = MON2[z].map((r, i) => [i, CELL_MIX[c][typeof matTier === 'function' ? matTier(z, i) : i]]).filter(x => x[1] > 0).map(x => x[0]);
   const what = [c === 0 && z ? '據點、安全點' : '', '採集點', c < 3 ? (c + 1 <= top ? `往下 ${CELL_N[z][c + 1]} 已開` : `往下：這一區再打倒 ${cellLeft(z, c)} 隻`) : (z < 6 ? (gateWon(z) ? '守門已打倒・' : gateOn(z) ? '守門在這層走動・' : `這一區再打倒 ${cellLeft(z, 3)} 隻出現守門・`) : '') + '精英怪' + (z === 2 ? '、骸骨魔王' : z === 6 ? '、深淵魔王' : '')].filter(Boolean).join('・');
   const nq = (S.offers || []).filter(o => o.z === z).length;
-  const o = smallCard(`<b class="f18 mzh">${esc(CELL_N[z][c])}</b><div class="pb ofc mtb"><div><span>難度</span><b>${d.n}（戰力 ${fmt(Math.round(power(h)))}／建議 ${fmt(Math.round(D))}）</b></div><div><span>有什麼</span><b>${what}</b></div><div><span>委託</span><b>${nq ? `${nq} 件在${ZONES[z].n}` : '沒有'}</b></div></div>
+  const o = smallCard(`<b class="f18 mzh">${esc(CELL_N[z][c])}</b><div class="pb ofc mtb"><div><span>難度</span><b>${d.n}（戰力 ${pwN(power(h))}／建議 ${pwN(D)}）</b></div><div><span>有什麼</span><b>${what}</b></div><div><span>委託</span><b>${nq ? `${nq} 件在${ZONES[z].n}` : '沒有'}</b></div></div>
     <div class="f14 mu" style="text-align:center">這層的怪</div><div class="mzml">${ms.map(i => { const j = monJ(z, i), n = dexN(z, j); return `<button class="pb ns mzm" data-dm="${j}">${n ? monPic(z, j) : '<b class="f22 mu">？</b>'}<b class="f14">${n ? MON_NAMES[z][j] : '？？？'}</b><small>打倒 ${fmt(n)} 隻</small></button>`; }).join('')}</div>
     <div class="mzbt"><button class="pb au" data-go="1">叫${esc(h.name)}去這層</button><button class="pb" data-dx="1">看${ZONES[z].n}的圖鑑</button></div>`);
   o.querySelector('[data-go]').onclick = () => cellGo(z, c); o.querySelector('[data-dx]').onclick = () => { o.remove(); dexCard(z); };

@@ -57,7 +57,7 @@ function rdSim(h, s, W, hp0, pots, rtl, o = {}){
       if (Math.random() < (s.eva + (st.eva ? 40 : 0)) / 100) { e.eva = 1; ev.push(e); continue; }
       if (st.imm > 0) { st.imm--; e.imm = 1; ev.push(e); continue; }
       let d = f.atk / TEMPO * RD_ATKX * rand(.8, 1.2) * (f.sp === 2 ? .6 : 1); if (monCrit(f)) { d *= MON_CRD; e.cr = 1; } if (f.fx === 'rage' && f.hp < f.max / 2) d *= 1.3;
-      d *= 1 - s.df / 100 * (f.fx === 'dark' ? .5 : 1);
+      d *= 1 - s.df / 100 * (f.fx === 'dark' ? .5 : 1); d *= s.tk || 1;   // v22.66 衣服強化
       if (Math.random() < (s.blk + (st.blk ? 40 : 0)) / 100) { d *= br === 'knight' ? .2 : .3; e.blk = 1; if (br === 'knight' && f === tg) { const x = Math.max(0, Math.min(f.hp - 1, s.atk * .5 * (1 - f.df))); f.hp -= x; e.ref = x; } }
       hp -= d / s.hp; e.d = d; e.hp = hp; ev.push(e);
       if (!(br === 'priest' && L30) && ((f.fx === 'spore' && chance(.2)) || (f.fx === 'venom' && chance(.3)))) poison = PZ(f.fx === 'spore' ? 4 : 6, f.fx === 'spore' ? .015 : .02);

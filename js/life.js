@@ -897,7 +897,7 @@ function startPick(){
       ${cs.map((c, i) => { const f = PICK_INFO[c.cls], k = (SKILL[c.cls] || [])[0], br = BRANCHES_OF(c.cls).map(k => BRANCH[k].n[0]);
         return `<div class="pb ecand"><span class="eav">${pimg(c)}</span><div class="ecm eq">
           <div class="enm"><b class="f22">${esc(c.name)}</b><span class="pb ns etag p">${CLS[c.cls].n}</span></div>
-          <div class="etr"><span class="num s"${TIPA('戰力', '戰力', '現在多能打')}>${IC('戰力', 2)}<b>戰力 ${Math.round(power2(c))}</b></span>${[c.trait, c.trait2].filter(Boolean).map(t => `<span class="num s"${TIPA('個性', TRAITS[t].n, TRAITS[t].d)}>${IC('個性', 2)}<b>${TRAITS[t].n}</b></span>`).join('')}</div>
+          <div class="etr"><span class="num s"${TIPA('戰力', '戰力', '現在多能打')}>${IC('戰力', 2)}<b>戰力 ${pwN(power2(c))}</b></span>${[c.trait, c.trait2].filter(Boolean).map(t => `<span class="num s"${TIPA('個性', TRAITS[t].n, TRAITS[t].d)}>${IC('個性', 2)}<b>${TRAITS[t].n}</b></span>`).join('')}</div>
           <div class="f14" style="margin-top:4px"><b class="cg">強項</b> ${f[0]}　<b class="cr">弱項</b> ${f[1]}</div>
           <div class="f14 epqr">${k ? `<span${TIPA('問號', '招式：' + k[0], k[1])}><b class="co">招式</b> ${k[0]}${IC('問號', 2)}</span>` : ''}<span${TIPA('問號', 'Lv15 轉職', '練到 15 級可以換成更強的職業：' + br.join('／'))}><b class="mu">轉職</b> ${br.length} 選 1${IC('問號', 2)}</span></div>
         </div><button class="pb au epick" data-pk="${i}">就是他</button></div>`; }).join('')}
