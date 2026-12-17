@@ -687,7 +687,7 @@ function drawVillage(now){
       if (im && im.complete) ctx.drawImage(im, ix, iy);
       if (b.k === 'office' && typeof officeProps === 'function') officeProps(ix, iy, F[0], F[1], now);   // v19.10（設-5）：蓋了哪些設施，外面就多小東西
       if (b.k === 'clinic' && typeof clinicProps === 'function') clinicProps(ix, iy, F[0], F[1], now);   // v22.16：事務所捐錢，診所外面跟著變（js/office5.js）
-      if (b.k === 'smith') { for (let i = 0; i < 3; i++) { const q = (now / 900 + i / 3) % 1; ctx.fillStyle = `rgba(210,210,210,${.55 - q * .55})`; ctx.fillRect(ix + 13 + Math.sin(q * 6) * 2, iy - 1 - q * 20, 3 + q * 3, 3 + q * 3); } smithFire(ix, iy, now); }   // v22.35：鐵匠鋪換成跟村子同畫風的圖（開發者 12/16 選甲），煙從新煙囪冒、爐火一閃一閃
+      if (b.k === 'smith') { for (let i = 0; i < 3; i++) { const q = (now / 900 + i / 3) % 1; ctx.fillStyle = `rgba(210,210,210,${.55 - q * .55})`; ctx.fillRect(ix + 13 + Math.sin(q * 6) * 2, iy - 1 - q * 20, 3 + q * 3, 3 + q * 3); } smithFire(ix, iy, now); if (typeof smithProps === 'function') smithProps(ix, iy, F[0], F[1], now); }   // v22.35：鐵匠鋪換成跟村子同畫風的圖（開發者 12/16 選甲），煙從新煙囪冒、爐火一閃一閃
       if (b.k === 'stable' && h.horse && heroMap(h) === 'vil' && !(h.leg && h.leg.mode === 'horse') && !lzAt(h, 'horse')) drawRideSpr(ctx, 'horse_stand', ix + F[0] - 10, gy - 1, false);
       const label = b.k === 'home' ? (HOME_B !== 'home' ? '出租小屋' : `${h.name}${h.married ? '家' : '的家'}`) : b.k === 'office' ? `${agName()}事務所` : sh ? sh.shop.slice(0, 4) : b.k === 'house' ? '' : b.n;
       const hNear = heroMap(h) === 'vil' && V.x != null && !V.inside && (V.t || 0) === t && Math.abs(V.x - (ix + F[0] / 2)) < 30;   /* v21.26：走過去的時候也收（試玩報告「小小楓家」） */   // v20.84（12/8 試跑「鐵 鐵牛 家」）：他站在門牌前面，門牌先收起來，不跟他的名字疊在一起

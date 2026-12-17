@@ -309,6 +309,11 @@ const CLINIC = { n:'村裡的診所', base:800, d:['加一張病床：重傷少�
 const clinicLv = () => (S && S.clinicLv) || (S && S.office && S.office.clinic) || 0;   // 舊存檔還沒轉換前照醫務室等級
 const drinkC = () => (S && S.office && S.office.lounge || 0) >= 1 ? 50 : 80;   // 請喝一杯：交誼廳有吧台就在事務所喝，比較便宜
 const clinicCost = l => Math.round(CLINIC.base * Math.pow(2.5, l));
+// v22.53（開發者 12/17「跟診所一樣捐款，讓鐵匠鋪等級變高」）：每捐一級，打造時每種顏色有 5% 往上跳一色（神話還是只有精英、魔王素材才有）
+const SMITHY = { n:'村裡的鐵匠鋪', base:1000, up:.05, d:['換一座大火爐：火更旺，做出好東西的機會多一點', '添一塊好鐵砧：敲得更準，機會再多一點', '收一個學徒幫忙敲鐵：老葛專心打好的，機會再多一點', '門口擺上武器架：老葛照著好貨打，機會再多一點', '門口掛上事務所的名字：機會再多一點，名聲漲一點'] };
+const smithLv = () => (S && S.smithLv) || 0;
+const smithCost = l => Math.round(SMITHY.base * Math.pow(2.5, l));
+const smLvRow = (row, lv = smithLv()) => { const s = lv * SMITHY.up; if (!s) return row; const r = row.slice(), top = row[5] > 0 ? 5 : 4; for (let i = 0; i < top; i++) { const m = row[i] * s; r[i] -= m; r[i + 1] += m; } return r; };
 const OFFICE_MAX = 3;
 // v6：事務所任務（替事務所賺名聲，勇者拿得很少）
 const AGT = {

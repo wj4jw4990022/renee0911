@@ -144,7 +144,7 @@ function of5Click(e){ const cv = e.currentTarget, r = cv.getBoundingClientRect()
 function facView(){ const up = Object.values(S.office).reduce((a, b) => a + b, 0) * 5 + (S.build ? S.build.was * 5 : 0), cl = clinicLv();
   setTimeout(() => { const cv = document.getElementById('of5cv'); if (cv) cv.onclick = of5Click; }, 0);
   return `<div class="of5hs"><canvas id="of5cv" width="${OF5_W * 3}" height="${OF5_H * 3}" aria-label="事務所剖面圖，點一間看效果"></canvas></div>
-    <button class="pb ns of5cl" data-of="clinic"><span class="of5ci">${IC('照顧', 3)}</span><span><b class="f16">村裡的診所・捐了 ${cl} 級</b><small>${cl ? esc(CLINIC.d[cl - 1].split('：')[1] || '') : '捐錢讓診所變好：他受傷躺得少、看病便宜'}</small></span><i>›</i></button>
+    <button class="pb ns of5cl" data-of="clinic"><span class="of5ci">${IC('照顧', 3)}</span><span><b class="f16">村裡的診所・捐了 ${cl} 級</b><small>${cl ? esc(CLINIC.d[cl - 1].split('：')[1] || '') : '捐錢讓診所變好：他受傷躺得少、看病便宜'}</small></span><i>›</i></button>${smithyBtn().replace('data-b="sm_dn"', 'data-of="smithy"')}
     <div class="pb ns ofc f14 bzc offt">每月維護 ${up} 金・點一間看效果、升級</div>`; }
 // ================= 村裡的診所：捐錢 =================
 function clinicPop(){ const l = clinicLv(), mx = officeMax('gym'), c = clinicCost(l), nx = l < Math.min(5, mx);
@@ -156,6 +156,45 @@ function clinicDonate(){ const l = clinicLv(), c = clinicCost(l); if (l >= Math.
   if (l + 1 >= 5) addFame(10);
   ev('good', '診所', `你捐了 ${fmt(c)} 金給診所：${CLINIC.d[l]}`); closeMission(); renderAll(); }
 { const b0 = ofBtn; ofBtn = function(v){ if (v === 'clinic') { clinicPop(); return; } if (v === 'donate') { clinicDonate(); return; } return b0(v); }; }
+
+// ================= 村裡的鐵匠鋪：捐錢（v22.53，開發者 12/17「跟診所一樣捐款，讓鐵匠鋪等級變高，打造的稀有度機率變高」） =================
+const smLvMx = () => Math.min(5, officeMax('gym'));
+const smLvHi = lv => { const r = smLvRow(RAR.none, lv); return Math.round((r[2] + r[3] + r[4] + r[5]) * 1000) / 10; };   // 沒放加成素材時，做出菁英以上的機率
+function smithyBtn(){ const l = smithLv(); return `<button class="pb ns of5cl" data-b="sm_dn"><span class="of5ci">${IC('鐵匠', 3)}</span><span><b class="f16">村裡的鐵匠鋪・捐了 ${l} 級</b><small>${l ? `做出菁英以上的機會 ${smLvHi(0)}% → ${smLvHi(l)}%` : '捐錢讓老葛換工具：更容易做出好裝備'}</small></span><i>›</i></button>`; }
+function smithyPop(){ const l = smithLv(), mx = smLvMx(), c = smithCost(l), nx = l < mx, A = smLvRow(RAR.none, l), B = smLvRow(RAR.none, l + 1);
+  const row = r => [0, 1, 2, 3, 4].map(i => `<span><i style="background:${ICOL[i].c}"></i>${ICOL[i].n} ${Math.round(r[i] * 1000) / 10}%</span>`).join('');
+  ofPop(`<div class="bzhd"><span class="pb ns bzic">${IC('鐵匠', 4)}</span><div><b class="f16">捐了 ${l} 級（最高 ${mx} 級）</b>${sqN(Math.max(3, mx), l)}</div></div>
+    <div class="pb ofc mtb"><div><span>現在</span><b>${l ? SMITHY.d[l - 1] : '還沒捐'}</b></div>${nx ? `<div><span>下一級</span><b>${SMITHY.d[l]}</b></div><div><span>捐</span><b>${fmt(c)} 金（不用維護費）</b></div>` : `<div><span>下一級</span><b>${l >= 5 ? '已經最高' : '事務所再升級才能再捐'}</b></div>`}</div>
+    <div class="pb ofc smlv"><small>沒放加成素材時，打造出來的顏色</small><div class="smlr"><b>現在</b>${row(A)}</div>${nx ? `<div class="smlr nx"><b>捐了以後</b>${row(B)}</div>` : ''}<small>每一級，每種顏色都有 5% 往上跳一色；放了加成素材也一樣會跳</small></div>
+    <div class="bzbt"><button class="pb au" data-of="sdonate" ${nx && S.gold >= c ? '' : 'disabled'}>捐 ${fmt(c)} 金</button><button class="pb" data-of="no">先不要</button></div>`, SMITHY.n, '鐵匠'); }
+function smithyDonate(){ const l = smithLv(), c = smithCost(l); if (l >= smLvMx() || S.gold < c) return;
+  S.gold -= c; finAdd('office', -c); S.smithLv = l + 1; S.smithUp = { lv:l + 1, at:dk() };   // 鐵匠鋪外面施工一週（村子裡看得到工人）
+  if (l + 1 >= 5) addFame(10);
+  ev('good', '鐵匠鋪', `你捐了 ${fmt(c)} 金給${smName()}：${SMITHY.d[l]}`); closeMission(); renderAll(); }
+{ const b0 = ofBtn; ofBtn = function(v){ if (v === 'smithy') { smithyPop(); return; } if (v === 'sdonate') { smithyDonate(); return; } return b0(v); }; }
+{ const r0 = rarOf; rarOf = function(sl, z, add){ return smLvRow(r0(sl, z, add)); }; }   // 打造的機率照鐵匠鋪等級往上推
+{ const s0 = smithBtn; smithBtn = function(c){ if (c === 'dn') { smithyPop(); return; } return s0(c); }; }
+// 鐵匠鋪外觀：捐了幾級就多幾樣；剛捐的那週旁邊有工人在敲（外框兩格粗 #3f2631）
+function smithProps(ix, iy, w, hgt, now){ const l = smithLv(), O = '#3f2631', R = (c, x, y, a, b) => { ctx.fillStyle = c; ctx.fillRect(Math.round(ix + x), Math.round(iy + y), a, b); }, hr = hourOf(), day = hr >= 7 && hr < 19;
+  if (l >= 1) { const f = Math.floor(now / 200) % 2; R(O, 9, 4, 10, 6); R('#8a5a44', 11, 5, 6, 5); R('#6a4434', 11, 8, 6, 1); R(f ? '#ff9a2e' : '#ffe066', 12, 4, 4, 1);   // 1：大火爐，煙囪加高一截、口子透火光，煙多一道
+    for (let i = 0; i < 3; i++) { const q = (now / 650 + i / 3 + .17) % 1; ctx.fillStyle = `rgba(190,190,195,${.5 - q * .5})`; ctx.fillRect(ix + 12 + Math.sin(q * 7) * 2, iy + 2 - q * 24, 3 + q * 4, 3 + q * 4); } }
+  if (l >= 2) { const x = 4, y = hgt + 4, k = Math.floor(now / 600) % 4 === 0;   // 2：門口一塊好鐵砧，白天偶爾冒火花
+    R(O, x - 2, y - 13, 17, 6); R('#c4ccd8', x, y - 11, 13, 2); R('#7a8498', x, y - 9, 13, 1); R(O, x + 3, y - 8, 7, 6); R('#6a7488', x + 5, y - 7, 3, 4); R(O, x, y - 3, 13, 3); R('#4a5060', x + 2, y - 2, 9, 1);
+    if (k && day) { R('#fff4b0', x + 3, y - 16, 1, 1); R('#ffe066', x + 9, y - 17, 1, 1); R('#ff9a2e', x + 6, y - 15, 1, 1); } }
+  const yW = iy + hgt - 2 - V_BASE + V_WALK;   // 跟路上的人站同一條線
+  const ham = (hx, by, k) => { const hy = by - (k ? 16 : 10); R(O, hx, hy, 2, 7); R('#7a4a2a', hx, hy + 1, 1, 5); R(O, hx - 3, hy - 2, 7, 4); R('#8a8a9a', hx - 2, hy - 1, 5, 2); if (!k) { R('#fff4b0', hx - 5, hy + 6, 1, 1); R('#ffe066', hx - 3, hy + 8, 1, 1); } };   // 揮鎚子（兩格）
+  if (l >= 3 && day) { const k = Math.floor((now + 300) / 380) % 2;   // 3：學徒白天站在鐵砧前面幫忙敲（人跟村民同一套畫法）
+    drawSprite(ctx, vcP({ n:'學徒', cl:'#7a5a3a', sex:'m', age:14 }), ix + 10, yW, false, now, { moving:false, left:false, noEmo:true }); ham(15, yW - iy, k); }
+  if (l >= 4) { const x = 46, y = hgt - 1;   // 4：門口右邊靠牆一排武器架
+    R(O, x - 1, y - 16, 11, 2); R(O, x - 1, y - 3, 11, 3); R(O, x - 1, y - 16, 2, 16); R(O, x + 8, y - 16, 2, 16); R('#b07848', x + 1, y - 2, 7, 1);
+    [[x + 2, '#d0d8e4'], [x + 4, '#f2c14e'], [x + 6, '#d0d8e4']].forEach(([sx, c]) => { R(O, sx - 1, y - 21, 3, 18); R(c, sx, y - 20, 1, 12); R('#7a4a2a', sx, y - 7, 1, 3); }); }
+  if (l >= 5) { ctx.font = '5px Cubic11'; const t = `${agName()}事務所捐`, tw = Math.ceil(ctx.measureText(t).width) + 4, x = Math.round(w / 2 - tw / 2), y = 14;   // 5：屋簷下掛事務所的名字
+    R(O, x - 1, y - 1, tw + 2, 9); R('#f2c14e', x, y, tw, 7); R(O, x + 3, y - 4, 1, 3); R(O, x + tw - 4, y - 4, 1, 3); ctx.fillStyle = O; ctx.textBaseline = 'middle'; ctx.fillText(t, ix + x + 2, iy + y + 3.5); }
+  const u = S.smithUp; if (u && u.at === dk() && day) { const x = w - 8, y = hgt + 4;   // 剛捐：工人在門口右邊敲（揮鎚子）
+    R(O, x - 18, y - 7, 10, 7); R('#b07848', x - 17, y - 6, 8, 5); R('#8a8a9a', x - 15, y - 9, 4, 2);
+    drawSprite(ctx, vcP({ n:'工人', cl:'#e09a50', sex:'m', age:35 }), ix + x, yW, false, now, { moving:false, left:true, noEmo:true });
+    ham(x - 7, yW - iy, Math.floor(now / 250) % 2); }
+}
 
 // ================= 每一級的事（v22.16，開發者 12/15 一間一間定的） =================
 const of5Fr = (ex) => S.npcs.filter(n => n.alive && !n.dark && n.aff >= 50 && !['rival', 'rival2', 'pupil'].includes(n.role) && n.id !== ex && !((n.sick || 0) > dk()));
