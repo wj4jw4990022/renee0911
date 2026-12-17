@@ -1,0 +1,40 @@
+// v22.51（開發者 12/17）兩個一次性的提示——草圖 docs/草圖/草圖_藥水可以自己做提醒.png、草圖_守門可以自己叫他去打提示.png，都選甲
+// ---------- 藥水可以自己做（S.potTip：1＝今晚要提醒、2＝提醒過了） ----------
+// ① 他第一次拿自己的錢買血量藥水，而且倉庫的素材夠做一瓶：走出商店說一句（wallet.js errTick 呼叫）
+const potTipRcp = () => (typeof POT_RCP !== 'undefined' && POT_RCP[0]) || null;
+function potTipN(){ const r = potTipRcp(), M = S.mat || {}; if (!r) return 0; return Math.min(...r.m.map(([k, n]) => Math.floor((M[k] || 0) / n))); }
+function potTipMark(h, P){ try { if (S.potTip || offline || !P || !P.L.some(x => x.k === 'pots') || potTipN() < 1) return; S.potTip = 1;
+  say(`藥水好貴……又花了 ${fmt(P.g)} 金`); } catch (e) { console.error(e); } }
+// ② 回家以後（晚上沒有別的小卡開著），診所的茵祭司探頭說話；整局一次（map.js lzTick 呼叫）
+function potTipTick(h, hr){ try { if (S.potTip !== 1 || offline || hr < 18 || hr >= 23.5 || S.q || S.bq || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on')) return;   // 跟 popWhenFree 一樣：別的整頁畫面開著就先不跳
+  if (h.act === 'mission' || h.act === 'hunt' || h.bedDays > 0 || (typeof errOn === 'function' && errOn(h)) || (typeof errGot === 'function' && errGot(h) && !(errDay(h) || {}).done)) return;
+  if (potTipN() < 1) { S.potTip = 2; return; }   // 素材已經拿去用掉了，就不提
+  S.potTip = 2; potTipPop(h); } catch (e) { console.error(e); } }
+function potTipPop(h){ const r = potTipRcp(), M = S.mat || {}, dr = typeof npc === 'function' ? npc('priest') : null, ok = dr && dr.alive, who = ok ? dr.name : '診所的醫生', [mk, mn] = r.m[0];
+  openPop(`<div class="fgak"><span class="prf">${ok ? pimg(dr) : IC('醫務室', 3)}</span><div class="fgbub"><b>診所・${esc(who)}</b>藥水不用一直買啦！倉庫有 ${fmt(M[mk] || 0)} 個${esc(matName(mk))}，拿來診所，一瓶只要 ${fmt(rcpG(r))} 金工錢，做好直接給${esc(pron(h))}帶著。</div></div>
+    <div class="fgbt"><button class="smb" id="ptGo">去做藥水</button><button class="smb fgg" id="ptNo">知道了</button></div>`, '藥水・可以自己做', '醫務室', true, true);
+  $('ptNo').onclick = closeMission; $('ptGo').onclick = () => { closeMission(); S.potHL = 1; potCraftPop(); }; }
+// ③ 診所做藥水小窗：血量藥水的「做一瓶」黃框閃，做好一瓶就收（loot.js potCraftView、potCraft）
+
+// ---------- 守門可以自己叫他去打（S.gateTip：1＝手指掛著、2＝點過守門、3＝排進去了）；只在草原的守門 ----------
+// ① 守門出現：他多說一句，守門頭上掛一隻上下點的白手指（map.js 畫 gateTipDraw），點過守門才收
+const gateTipOn = z => { if (z !== 0 || S.gateTip !== 1 || gateQ(0)) return false; const h = H(); return !(h && (h.gateGo === 0 || (h.target && h.target.gate))); };   // 已經排進排程、他自己走過去打、正在打，就不掛
+let GT_HAND = null;   // 手指和「點牠」畫在哪（點這一塊也能打開守門小卡，map.js 點畫面）
+function gateTipRise(z){ if (z !== 0 || S.gateTip) return false; S.gateTip = 1;
+  ev('warn', '守門', `${CELL_N[z][3]}出現了${GATE_N[z]}。點牠可以叫${H().name}去打`);
+  if (!offline) say(`老闆，出現一隻好大的${GATE_N[z]}！你點牠，就能叫我去打`); return true; }
+const HAND_PX = ['...kk.....','..kwwk....','..kwwk....','..kwwkkk..','..kwwwwwkk','kkkwwwwwwk','kwkwwwwwwk','kwwwwwwwwk','.kwwwwwwk.','..kwwwwk..','...kkkk...'];
+function gateTipDraw(ctx, z, gx, ty, now){ if (!gateTipOn(z)) { GT_HAND = null; return; } const b = Math.round(Math.abs(Math.sin(now / 220)) * 4), bl = Math.floor(now / 450) % 2;
+  // 「!」
+  const ex = gx - 3, ey = ty - 22 - b; ctx.fillStyle = '#3f2631'; ctx.fillRect(ex, ey, 6, 12); ctx.fillRect(ex, ey + 14, 6, 6); ctx.fillStyle = '#f3cf5a'; ctx.fillRect(ex + 1, ey + 1, 4, 10); ctx.fillRect(ex + 1, ey + 15, 4, 4);
+  // 白手指（外框 2 格粗）
+  const hx = gx + 16, hy = ty - 14 + b; HAND_PX.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const c = row[i]; if (c === '.') continue; ctx.fillStyle = c === 'k' ? '#3f2631' : bl ? '#fff4dc' : '#ffe08a'; ctx.fillRect(hx + i * 2, hy + j * 2, 2, 2); } });
+  // 「點牠」
+  const lx = hx + 2, ly = hy - 15; GT_HAND = { z, x0:lx - 4, y0:ly - 4, x1:hx + 24, y1:hy + 26 }; ctx.fillStyle = '#3f2631'; ctx.fillRect(lx - 2, ly - 2, 30, 14); ctx.fillStyle = '#fff3c8'; ctx.fillRect(lx, ly, 26, 10);
+  ctx.fillStyle = '#3f2631'; ctx.font = '10px Cubic11, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('點牠', lx + 13, ly + 5.5); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }
+// ② 第一次打開守門小卡：多一段說明、「排進排程」黃框閃（wild.js gatePop）
+function gateTipNote(z, h){ if (z !== 0 || S.gateTip !== 1) return ''; S.gateTip = 2; GT_HAND = null;
+  return `<div class="pb gttip f14">你不叫的話，${esc(h.name)}要等到自己覺得打得過（戰力 ${fmt(Math.round(gateD(z) * gateNeed(h)))} 以上）才會去。<br>想早點試，就按「排進排程」叫${esc(pron(h))}去，帶幾瓶藥水更穩。</div>`; }
+// ③ 排進去了：他回一句，排程那格閃一下（ui.js 排程格 qfl）
+function gateTipDone(z, it){ if (z !== 0) return false; S.gateTip = 3; if (it) it.fl = Date.now();
+  if (!offline) say(`好！我帶上藥水，輪到就去打${GATE_N[z]}`); return true; }

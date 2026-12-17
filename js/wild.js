@@ -117,18 +117,21 @@ function gateQAdd(z, by, now = true){ if (!gateOn(z) || gateQ(z)) return false; 
   if (now) try { if (S.queue.length === 1 && goNow()) runQueue(); } catch (e) { console.error(e); }   // 跟委託一樣：排程原本是空的、中午前他又閒著，當週就出發
   return true; }
 function gateRise(z){ S.gateUp = S.gateUp || {}; S.gateUp[z] = 1; (S.gateUpD = S.gateUpD || {})[z] = S.day;
+  if (typeof gateTipRise === 'function' && gateTipRise(z)) return;   // v22.51：草原第一隻守門——多說一句「你點牠就能叫我去打」、頭上掛手指（tip51.js）
   ev('warn', '守門', `${CELL_N[z][3]}打夠了，那裡出現了一隻好大的${GATE_N[z]}——打倒它，${ZONES[z].n}的出口才會打開，往${ZONES[z + 1].n}`);
   if (!offline) say(pickS([`老闆，${CELL_N[z][3]}出現一隻好大的${MON2[z][3][0]}`, `${GATE_N[z]}在${CELL_N[z][3]}晃來晃去……要打倒它，出口才會開`])); }
 function gatePop(z){ const h = H(), D = gateD(z), P = power(h), r = P / D, cl = r >= 1.3 ? ['cg', '打得贏機會大'] : r >= 1 ? ['gty', '有機會，可能受傷'] : ['cr', '很危險，可能重傷'], q = gateQ(z), going = h.act === 'hunt' && h.gateGo === z, wait = !!q || going /* v22.44 修（開發者截圖）：舊的「下次出門先去」記號不再把按鈕鎖住，只有已經排了、正在走過去才灰 */, qi = q ? (qSort(), S.queue.indexOf(q)) : -1, full = !wait && S.queue.length >= Q_MAX;
   const away = h.act === 'mission' || h.act === 'bed' || h.act === 'dying' || h.jailed;   // v22.44：出任務、養傷中也能先排進排程，等他空下來輪到再去
+  const tipN = typeof gateTipNote === 'function' && !wait && !full ? gateTipNote(z, h) : '';   // v22.51：第一次打開草原守門小卡，多一段說明（tip51.js）
   openPop(`<div class="gtop"><span class="pb ns gtpic"><canvas id="gtCv" width="32" height="32"></canvas></span><b class="f16">${ZONES[z].n}的守門：${GATE_N[z]}</b><small class="mu">打倒它，才能沿著小路往${ZONES[z + 1].n}</small></div>
     <div class="pb ofc mtb"><div><span>建議戰力</span><b>${fmt(Math.round(D))}</b></div><div><span>${esc(h.name)}現在</span><b class="${cl[0]}">${fmt(Math.round(P))}（${cl[1]}）</b></div><div><span>打贏</span><b>往${ZONES[z + 1].n}的路打開・大獎 ${fmt(gateGold(z))} 金・紀錄「打倒${ZONES[z].n}守門」</b></div><div><span>打輸</span><b>可能受傷，養好可以再來</b></div></div>
     ${q ? `<div class="f14 mu gtw">已經排進排程（第 ${qi + 1} 個），輪到那週${esc(h.name)}就去</div>` : going ? `<div class="f14 mu gtw">${esc(h.name)}正在過去</div>` : S.gateCh === z ? `<div class="f14 mu gtw">${esc(h.name)}下次出門打怪會先去${full ? '' : '，也可以排進排程'}</div>` : ''}
-    <div class="gtbt"><button class="pb au" id="gtGo" ${wait || full ? 'disabled' : ''}>${q ? '已經排了' : full ? '排程滿了' : '排進排程'}</button><button class="pb" id="gtNo">先不要</button></div>${away && !wait ? `<div class="f14 mu gtw">${esc(h.name)}現在${h.act === 'mission' ? '出任務中' : '在養傷'}，排進去等${pron(h)}空下來再去</div>` : ''}`, '守門', '警告');
+    ${tipN}<div class="gtbt"><button class="pb au${tipN ? ' gtfl' : ''}" id="gtGo" ${wait || full ? 'disabled' : ''}>${q ? '已經排了' : full ? '排程滿了' : '排進排程'}</button><button class="pb" id="gtNo">先不要</button></div>${away && !wait ? `<div class="f14 mu gtw">${esc(h.name)}現在${h.act === 'mission' ? '出任務中' : '在養傷'}，排進去等${pron(h)}空下來再去</div>` : ''}`, '守門', '警告');
   { const ok = $('popOk'); if (ok) ok.style.display = 'none'; }
   try { const g = $('gtCv').getContext('2d'); g.imageSmoothingEnabled = false; drawMonster(g, lvType(z, 3), 16, 30, 'idle', 0, true, true); } catch (e) {}   // 跟地圖上站的同一隻
   $('gtNo').onclick = closeMission; $('gtGo').onclick = () => { closeMission(); const ch = S.gateCh, gy = S.gateYes; if (S.gateCh === z) { S.gateCh = null; S.gateYes = 0; }   /* 舊的「下次出門先去」改成照排程去 */
     const ok = gateQAdd(z, 'you'); if (!ok && ch === z && S.gateCh == null) { S.gateCh = ch; S.gateYes = gy; }
+    if (ok && tipN && typeof gateTipDone === 'function' && gateTipDone(z, gateQ(z))) { renderAll(); return; }   // v22.51：提示過的那次，他回「我帶上藥水」、排程那格閃
     if (ok && !offline && h.act !== 'hunt') say(pickS([`好，排進去了，輪到就去打${GATE_N[z]}`, `${GATE_N[z]}是吧……排好了，到時候我去`, '守門排進行程了，我會先準備好'])); renderAll(); }; }
 // v21.28（清單 67）：待辦「遊蕩的精英怪」點下去直接打開這張小卡（原本只跳一行提示）
 function elitePop(z){ const h = H(), e = S.mt && S.mt.elite; if (!e || e.z !== z) return toast('那隻精英怪已經走了');
@@ -166,8 +169,9 @@ function gateLost(h, T, how){ const z = T.z; if (!gateOn(z)) return;   /* 這一
   if (how === 'run') ev('warn', '守門', `${h.name}打不過${ZONES[z].n}的守門${GATE_N[z]}，先撤了，養好可以再挑戰`);
   if (!offline && how === 'run') say(pickS([`${GATE_N[z]}好硬……先撤！`, '打不動，先退回去', '這次不行……下次再來'])); }
 // v21.08（開發者 12/9 甲）：他在第 4 層自己判斷——打得贏就自己上；打不贏碰到就繞開、說一聲（一天一次）
+const gateNeed = h => hasT(h, 'careful') ? 1.3 : hasT(h, 'proud') || hasT(h, 'hot') ? .9 : 1;   // v22.51：他自己覺得打得過的門檻（守門提示也要寫）
 function gateThink(h){ const z = h.zone; if (offline || h.act !== 'hunt' || !(z >= 0) || !gateOn(z) || h.gateGo === z || h.target) return;
-  const r = power(h) / gateD(z), need = hasT(h, 'careful') ? 1.3 : hasT(h, 'proud') || hasT(h, 'hot') ? .9 : 1, gx = gateX(z);
+  const r = power(h) / gateD(z), need = gateNeed(h), gx = gateX(z);
   if (r >= need && h.hp >= .7 && (h.sta == null || h.sta >= 40)) { h.gateGo = z; S.gateCh = z; h.gateSay = dk();   /* v21.26（開發者 12/11）：不必剛好站在第 4 層，在這一區打怪、體力血量夠就會去 */ say(pickS([`${GATE_N[z]}……我現在打得過，上！`, '守門，來吧！', `老闆，我去把${GATE_N[z]}打倒`])); return; }
   if ((h.cell || 0) === 3 && Math.abs(h.x - gx) < 50 && h.gateSay !== dk()) { h.gateSay = dk(); say(pickS(['那隻守門太強了……先繞開，打旁邊的', `${GATE_N[z]}……現在還打不過，先不要惹它`, '好大一隻……等我再變強一點'])); } }
 function gateAsk(h){ try { if (offline || S.q || S.gateCh != null || gateQ() || h.bedDays > 0 || !['idle', 'rest', 'home', 'hunt'].includes(h.act)) return; const z = [0, 1, 2, 3, 4, 5].find(gateOn); if (z == null) return;

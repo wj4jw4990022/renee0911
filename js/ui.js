@@ -1056,7 +1056,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
     for (let i = 0; i < Q_MAX; i++) { const it = S.queue[i];
       if (!it) { top += `<button class="qslot em${qSel === 'add' && i === S.queue.length ? ' sel' : ''}" data-qs="add" aria-label="排進排程">${IC('加號', 3)}</button>`; continue; }
       const st = eta[i] - dk(), en = st + estDays(h, it) - 1, late = lateOf(i), wkT = k => { const w = wkOf() + k; return `${(S.day + Math.floor(w / WK)) % 12 + 1}月${w % WK + 1}週`; };
-      top += `<button class="pb qslot ${it.kind === 'rest' ? 'b' : 'gn'}${qSel === i ? ' sel' : ''}${late ? ' late' : ''}" data-qs="${i}">${IC(qIc(it), 2)}<b>${esc(it.n.replace(/^升格考核：/, '考核：'))}</b><small>${wkT(st)}${en > st ? '～' + wkT(en) : ''}</small></button>`; }
+      top += `<button class="pb qslot ${it.kind === 'rest' ? 'b' : 'gn'}${qSel === i ? ' sel' : ''}${late ? ' late' : ''}${it.fl && Date.now() - it.fl < 4000 ? ' qfl' : ''}" data-qs="${i}">${IC(qIc(it), 2)}<b>${esc(it.n.replace(/^升格考核：/, '考核：'))}</b><small>${wkT(st)}${en > st ? '～' + wkT(en) : ''}</small></button>`; }
     top += `</div>`; const t0 = top.length;
     // 點了才出現的一行：排程格（往前移、刪除）、空格（休息、挑任務）、沒排程時去哪、自己接任務
     if (typeof qSel === 'number' && S.queue[qSel]) { const it = S.queue[qSel];

@@ -285,6 +285,7 @@ function lzTick(h, hr){
   if (S.lz && S.lz.day !== dk()) S.lz = null;
   if (!S.lz && h.qGo === dk()) return;   // v21.92：正要走回村子上工，不排休閒、不逛街
   if (errTick(h, hr)) return;   // v21.73：買完東西才挑晚上要做什麼
+  if (typeof potTipTick === 'function') potTipTick(h, hr);   // v22.51：買完藥水回家，茵祭司提醒可以自己做（tip51.js）
   if (gjOn(h)) return;   // v22.24：先去鐵匠鋪拿裝備，再挑晚上要做什麼
   if (!S.lz) { if (!lzFree(h)) return; const dm = h.act === 'mission' && h.mission && nightJob(h.mission); if (dm && hr >= 17.5) return;   // v18.7：白天模式太晚就不另外找事
     if (typeof lifeLzHook === 'function' && lifeLzHook(h)) return; const b = lzBoss(h);   // v17.102：收工時問一件小事
@@ -917,7 +918,8 @@ function drawThings(now, view){
       if (ha > .18 && ha < .43) { gk = 'hurt'; gf = ha < .3 ? 1 : 0; gdx = (G.left ? 1 : -1) * 2; } else if ((T.atkT === fx.t || (fx.hurt && !fx.kill)) && p > .65 && p < .9) { gk = 'attack'; gf = Math.min(2, Math.floor((p - .65) / .08)); } } }
     ctx.fillStyle = `rgba(242,193,78,${a})`; ctx.beginPath(); ctx.ellipse(gx, gy + 4, monHalf(t) * GATE_K + 4, 6, 0, 0, 7); ctx.fill(); ctx.save(); ctx.translate(gx + gdx, gy + 4); ctx.scale(GATE_K, GATE_K); ctx.translate(-(gx + gdx), -(gy + 4)); drawMonster(ctx, t, gx + gdx, gy + 4, gk, gf, true, G.left); ctx.restore();   /* v21.08（開發者 12/9「守門要比較大隻」）：放大 1.5 倍 */
     const ty = Math.round(gy + 4 - hm * GATE_K - 15); ctx.fillStyle = '#3f2631'; ctx.fillRect(gx - 12, ty, 24, 12); ctx.fillStyle = '#f3cf5a'; ctx.fillRect(gx - 11, ty + 1, 22, 10);
-    ctx.fillStyle = '#3f2631'; ctx.font = '10px Cubic11, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('守門', gx, ty + 6.5); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }
+    ctx.fillStyle = '#3f2631'; ctx.font = '10px Cubic11, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('守門', gx, ty + 6.5); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    if (typeof gateTipDraw === 'function') gateTipDraw(ctx, gz, gx, ty, now); }   // v22.51：草原第一隻守門頭上的「!」和手指（tip51.js）
   if (typeof GDIE !== 'undefined' && GDIE && ZONES[GDIE.z].map === view) { const D = GDIE, p = Math.max(0, now - D.t) / 1000 - D.dly, d = D.left ? 1 : -1;   // v22.46：守門被打倒——比雜魚多閃一下、倒得慢一點、淡出（跟原本精英怪對戰的倒法一樣）
     if (p > 2) GDIE = null; else { let kind = 'idle', f = 0, dx = 0, al = 1; if (p > .3 && p < .75) { kind = 'hurt'; f = Math.floor(p * 12) % 2; dx = d * 2; } else if (p >= .75) { kind = 'down'; dx = d * 3; al = Math.max(0, 1 - (p - .75) / .9); }
       if (al > 0) { ctx.globalAlpha = al; ctx.save(); ctx.translate(D.x + dx, D.y + 4); ctx.scale(GATE_K, GATE_K); ctx.translate(-(D.x + dx), -(D.y + 4)); drawMonster(ctx, lvType(D.z, 3), D.x + dx, D.y + 4, kind, f, true, D.left); ctx.restore(); ctx.globalAlpha = 1; } } }
@@ -1096,6 +1098,7 @@ function mapClick(x, y){
   }
   const mt = S.mt || {};
   if (mt.caravan && Math.hypot(x - CARX, y - 144) < 18) return openCaravan();
+  if (typeof GT_HAND !== 'undefined' && GT_HAND && gateOn(GT_HAND.z) && ZONES[GT_HAND.z].map === view && x >= GT_HAND.x0 && x <= GT_HAND.x1 && y >= GT_HAND.y0 && y <= GT_HAND.y1) return gatePop(GT_HAND.z);   // v22.51：點守門頭上的手指、「點牠」也打開守門小卡
   for (let gz = 0; gz < 6; gz++) if (gateOn(gz) && ZONES[gz].map === view && Math.abs(x - gateX(gz)) < 16 * GATE_K && y < gateY(gz) + 8 && y > gateY(gz) - 22 * GATE_K) return gatePop(gz);   /* 守門畫大了，點得到的範圍跟著大 */   // v21.04：點守門
   if (mt.elite && ZONES[mt.elite.z].map === view && Math.hypot(x - mt.elite.x, y - mt.elite.y) < 16) return toast(`${ELITE_N[mt.elite.z]}：在${ZONES[mt.elite.z].n}打怪時可能遇上，打贏有大獎，打輸可能重傷`);
   if (mt.lost && ZONES[mt.lost.z].map === view && Math.hypot(x - mt.lost.x, y - mt.lost.y) < 14) return toast(`迷路的旅人：讓${h.name}去${ZONES[mt.lost.z].n}打怪就有機會找到他`);

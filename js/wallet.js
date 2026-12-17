@@ -108,7 +108,7 @@ function errTick(h, hr){ if (offline) return false; let E = errDay(h);
   if (!errAt(h)) { ERR_H = null; return true; }
   if (ERR_H == null) ERR_H = hr;
   if (hr - ERR_H < .45 || S.q) return true;   // 在店門口挑一下
-  const P = potWant(h), T = [], FX = []; let g = 0; if (P.n) { T.push(potTxt(P).trim()); P.L.forEach(x => FX.push({ ic:ERR_IC[x.k] || '照顧', t:`+${x.n}` })); potTake(h, P); g += P.g; }
+  const P = potWant(h), T = [], FX = []; let g = 0; if (P.n) { T.push(potTxt(P).trim()); P.L.forEach(x => FX.push({ ic:ERR_IC[x.k] || '照顧', t:`+${x.n}` })); potTake(h, P); g += P.g; if (typeof potTipMark === 'function') potTipMark(h, P); }   /* v22.51：第一次自己買藥水、倉庫素材夠 → 說一句，回家茵祭司提醒（tip51.js） */
   if (E.hb && (h.wallet || 0) >= E.hb.p) { const [n, u] = HOBBY[E.hb.k]; T.push(`1 ${u}${E.hb.k === 'sword' ? '刀劍' : n}`); FX.push({ nm:E.hb.k === 'sword' ? '刀劍' : n, t:'+1' }); hobPay(h, E.hb); g += E.hb.p; }
   if (!T.length) { E.done = 1; E.no = 1; E.end = hr; return false; } E.got = hr;
   // v22.21（開發者 12/16）：買完不再說一句話，改成頭上彈出「藥水圖示 +幾」「金幣圖示 -幾」（data.js buyFx、map.js drawFx 'buy'）；買了什麼照舊記在「自己買」那頁
