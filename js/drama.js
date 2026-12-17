@@ -11,7 +11,7 @@ function varPick(t, ctx){ let s = String(t); const fl = (ctx && ctx.flags) || []
   return s.replace(VLBL, ''); }
 const optOk = (t, ctx) => { const m = String(t).match(/^(快到期|過期了)：/), fl = (ctx && ctx.flags) || []; return !m || fl.includes(m[1]) || !fl.some(f => f === '快到期' || f === '過期了'); };
 function bigFill(t, ctx){ t = varPick(t, ctx); const h = H(), V2 = Object.assign({ 名字:h.name, 叫你:callYou(h), 經紀人:agName(), 事務所:agName() + '事務所', 怪:'那隻怪', 地方:h.zone >= 0 ? ZONES[h.zone].n : '那裡', 格:h.zone >= 0 ? ZONES[h.zone].n : '那一格', 錢:'一筆錢', 人:'那個人', 天:'三', 數字:String(Math.max(5, h.workStreak || 0)), 救他的人:'路過的冒險者',
-    真正的目標:(GOALS[h.goal] && GOALS[h.goal].d ? GOALS[h.goal].d.split(/[，、。]/)[0].replace(/^想/, '') : '過自己想過的日子'), 新職業:'新的職業', 東西:'燉菜', 折衷:'一半', 年數:String(Math.max(1, Math.floor((S.day - (h.joined != null ? h.joined : 0)) / 12))), 醜聞內容:'做了見不得人的事', 精英素材:'牠身上的東西', 第一隻怪:'草原上最弱的那隻', 店的種類:'一間小店', 藥水數:'兩', 武器:'武器', 條件:'你的條件', 朋友:'朋友們', 寶物:'其中一件', 精英怪:(typeof ELITE_N !== 'undefined' && typeof topZ === 'function' && ELITE_N[topZ()]) || '那隻大傢伙', 勁敵:'那個傢伙', 徒弟:'那孩子', 下一區:'下一區', 週:'幾', 幾週:'好幾', 幾次:'好幾', 多久:'好一陣子', 你說的話:'那句話', 上次:'出去', 等級:'更高', 幾隻:'好多', 你去的地方:'外面', 抽成:'這麼多', 想要:'少一點', 在意:'別的事', 心願:'那件事', 案子:'那個案子' }, (ctx && ctx.v) || {});
+    真正的目標:(GOALS[h.goal] && GOALS[h.goal].d ? GOALS[h.goal].d.split(/[，、。]/)[0].replace(/^想/, '') : '過自己想過的日子'), 新職業:'新的職業', 原因:'我想換個活法', 東西:'燉菜', 折衷:'一半', 年數:String(Math.max(1, Math.round((S.day - (h.joined != null ? h.joined : h.born)) / 12))), 醜聞內容:'做了見不得人的事', 精英素材:'牠身上的東西', 第一隻怪:'草原上最弱的那隻', 店的種類:'一間小店', 藥水數:'兩', 武器:'武器', 條件:'你的條件', 朋友:'朋友們', 寶物:'其中一件', 精英怪:(typeof ELITE_N !== 'undefined' && typeof topZ === 'function' && ELITE_N[topZ()]) || '那隻大傢伙', 勁敵:'那個傢伙', 徒弟:'那孩子', 下一區:'下一區', 週:'幾', 幾週:'好幾', 幾次:'好幾', 多久:'好一陣子', 你說的話:'那句話', 上次:'出去', 等級:'更高', 幾隻:'好多', 你去的地方:'外面', 抽成:'這麼多', 想要:'少一點', 在意:'別的事', 心願:'那件事', 案子:'那個案子' }, (ctx && ctx.v) || {});
   return String(t).replace(/\{(.+?)\}/g, (m, k) => V2[k] != null ? V2[k] : k).replace(/([\u4e00-\u9fff])[ ]+(?=[\u4e00-\u9fff])/g, '$1').replace(/那隻那隻/g, '那隻'); }   // 12/17 試跑：{怪} 沒帶名字時是「那隻怪」，原句又寫「那隻{怪}」會變「那隻那隻怪」   // v20.99（12/8 試跑「剩 一 天」）：中文字中間的空格拿掉（數字旁邊的照留）
 // 條件（▸ 後面那段）：一個詞一個詞看，對上越多越優先；「其他」「平常」是預設
 function condScore(c, ctx){ if (!c) return .5; if (c === '其他' || c === '平常') return .3; const h = H(), fl = (ctx && ctx.flags) || [];
@@ -182,7 +182,7 @@ function thFin(){ const F = DR.ctx.fin, h = H();
       const last = S.msgs[S.msgs.length - 1], nt = optTx(q.opts[+b.dataset.o] || '')[1]; evShown = q; answer(+b.dataset.o); save(); if (nt) toast(nt);
       const nw = S.msgs.slice(S.msgs.lastIndexOf(last) + 1).filter(m => m.k === 'hero' || m.k === 'sys').pop();
       if (nw && nw.t) thSay(nw.t, bigClose, 1); else bigClose(); }); };
-  const t = q.text.replace(/^（|）$/g, ''); if (t && !DR.said) { DR.said = 1; thSay(t, go); } else go(); }
+  const t = (DR.ctx && DR.ctx.ask1) || q.text.replace(/^（|）$/g, ''); if (t && !DR.said) {   /* v22.60（檢查員）：開場已經講過原因的，做決定前只問短的一句 */ DR.said = 1; thSay(t, go); } else go(); }
 // 舊問答 → 劇場：key 對到哪一種大事、先演幾輪台詞
 const TALK_OF = { cut:[4, 2], retire:[5, 2], job:[7, 2], reveal:[15, 2], love:[20, 2], propose:[21, 2], family:[22, 2], scandal:[25, 2] };   // v20.98（12/8 開發者「依建議」大事至少三來回）：先聊兩輪再做決定
 function bigAsk(q){ const m = TALK_OF[q.key]; if (!m || DR || offline || S.agOut || !BIGT[m[0]]) return false;
@@ -192,7 +192,11 @@ function bigAsk(q){ const m = TALK_OF[q.key]; if (!m || DR || offline || S.agOut
   if (d.id && nn(d.id)) v.人 = nn(d.id);
   if (q.key === 'cut' && typeof cutOf === 'function') { v.抽成 = cutOf('board') + '%'; if (d.want != null) v.想要 = cutOf('board', d.want) + '%'; }   // v22.60：談判講真的抽成
   if (q.key === 'reveal') { const h = H(), GW = { seiko:'到處玩，錢花在想花的地方', etf:'存錢買一間自己的房子', slash:'自由自在，不被誰綁住', cert:'拿到王國騎士團的認證', health:'平安存夠錢，回鄉下種田', filial:'讓老家的爸媽過好日子', shop:'開一間自己的店' }; v.真正的目標 = GW[h.goal] || '過自己的日子'; v.說出口的目標 = GW[h.said] || '當最強的勇者'; }   // v20.98：說謊被拆穿多演兩輪，台詞要填他真正想要的
-  bigOpen(m[0], { fin:{ q }, pre:m[1], v, flags:q.key === 'reveal' ? ['你找他'] : [] }); return !!DR; }
+  const fl = q.key === 'reveal' ? ['你找他'] : [];
+  if (q.key === 'retire') { const h = H(), m1 = (q.text || '').match(/^老闆……(.+?)。我想退休/); if (/退休金/.test(q.text || '')) fl.push('存夠錢'); else if (m1) { v.原因 = m1[1]; fl.push('有原因'); } }   // v22.60：退休照他真的原因講
+  if (q.key === 'job') { const h = H(), m1 = (q.text || '').match(/再轉職成「(.+?)」/); if (m1) { v.新職業 = m1[1]; fl.push('再轉職'); } else { v.等級 = String(h.lv); fl.push('第一次轉職'); } }   // v22.60：轉職照第幾次講
+  const ASK1 = { retire:'我想退休了，可以嗎？', job:fl.includes('再轉職') ? '我可以去神殿轉職嗎？' : '你覺得我該走哪條路？', love:'你覺得我該告白嗎？', propose:'可以借我錢買戒指嗎？（500 金）', family:'我想回家幾天。你覺得呢？' };
+  bigOpen(m[0], { fin:{ q }, pre:m[1], v, flags:fl, ask1:ASK1[q.key] }); return !!DR; }
 // 活動前先演一段（武鬥大會報名、挖角、告別），演完打開那一頁
 function bigPre(no, ctx, page, pre = 2){ if (DR || offline || S.agOut || !BIGT[no]) { page(); return; } bigOpen(no, Object.assign({}, ctx, { fin:{ page }, pre })); if (!DR) page(); }
 function bigClose(){ const d = $('thea'); if (d) d.remove(); $('app').classList.remove('drama'); const af = DR && DR.after, rk = DR && +DR.no === 13 && DR.ctx && DR.ctx.riskId != null ? DR.ctx : null; if (DR) S.paused = DR.paused; DR = null; renderAll(); if (af) af(); if (rk && typeof riskDone === 'function') riskDone(rk); }

@@ -705,7 +705,7 @@ const FUNERAL_GAP = 6, funeralOk = () => !elderIll() && S.day - (S.fnAt ?? Math.
 function npcDies(n, why){
   if (!n || !n.alive) return; const h = H(), bad = /遇害|喪命|救|流行病/.test(why);   // bad＝不是老了病了走的
   S.fnAt = S.day; if (S.byeV && S.byeV.id === n.id) S.byeV = null;
-  n.alive = false; n.diedAt = S.day; const close = n.aff / 100 + (n.id === h.partner ? .8 : 0); if (n.aff >= 50) { lifeShift(h, 'proud'); lifeShift(h, 'loss', n.name); if (typeof bigQueue === 'function') bigQueue(23, { force:1, v:{ 人:n.name } }); }
+  n.alive = false; n.diedAt = S.day; const close = n.aff / 100 + (n.id === h.partner ? .8 : 0); if (n.aff >= 50) { lifeShift(h, 'proud'); lifeShift(h, 'loss', n.name); if (typeof bigQueue === 'function') bigQueue(23, { force:1, flags:['過世'].concat(n.id === h.partner ? ['另一半'] : []), v:{ 人:n.name } }); }
   if (n.aff >= 50 && n.id !== h.partner && !offline && typeof byeLetter === 'function') byeLetter(n.id);   // v21.56：可以帶他去墓園
   // v21.54：看交情難過——要好的（50 以上、另一半）照舊很難過；認識的（25～49）難過一陣子；不熟的只難過一下，也不寫進他的一生
   const tier = n.aff >= 50 || n.id === h.partner ? 2 : n.aff >= 25 || /救|掩護/.test(why) ? 1 : 0;   // 為了他、或你們沒救到的，不熟也一樣難過
@@ -1769,7 +1769,7 @@ function seasonTick(){
   if (mo === 7 && tourYear(curY()) && h.lv >= 3 && !offline) {
     const fee = 100 + rkx() * 100, bet = Math.max(100, Math.min(1000, Math.round(S.gold * .2 / 100) * 100));
     if (tWants(h)) say(L('tWant')); else if (tHates(h)) say(L('tNo'));
-    if (typeof tourRegPop === 'function') { if (typeof bigPre === 'function') bigPre(9, { v:{ 勁敵:(npc('rival') || {}).name || '金獅的勇者' } }, () => tourRegPop(fee), 2); else tourRegPop(fee); } else ask('tReg', `（四年一度的武鬥大會開放報名了。報名費 ${fmt(fee)}，冠軍有 ${fmt(600 + rkx() * 400)} 金獎金和大量名聲）`, [`幫${pron(h)}報名（${fmt(fee)}）`, `報名，再押 ${fmt(bet)} 金賭${pron(h)}奪冠（4 倍）`, '今年不參加'], { fee, bet }, 3);
+    if (typeof tourRegPop === 'function') { if (typeof bigPre === 'function') bigPre(9, (rv => ({ flags:[rv ? '有勁敵' : '沒勁敵'], v:{ 勁敵:rv ? rv.name : '金獅的勇者' } }))((n => n && n.alive ? n : null)(npc('rival'))), () => tourRegPop(fee), 2); else tourRegPop(fee); } else ask('tReg', `（四年一度的武鬥大會開放報名了。報名費 ${fmt(fee)}，冠軍有 ${fmt(600 + rkx() * 400)} 金獎金和大量名聲）`, [`幫${pron(h)}報名（${fmt(fee)}）`, `報名，再押 ${fmt(bet)} 金賭${pron(h)}奪冠（4 倍）`, '今年不參加'], { fee, bet }, 3);
   }
   if (mo === 8 && S.tour && S.tour.y === curY() && !offline) ev('warn', '武鬥大會', `下個月就是武鬥大會，${h.name}會留在村裡準備，排程上的長任務會延後`);
   if (mo === 9 && S.tour && S.tour.y === curY()) {
@@ -2789,7 +2789,7 @@ function openEnd(){
   const h = H();
   if (typeof DR !== 'undefined' && DR) { DR.after = openEnd; return; }   // v19.15：劇場還在演（例如剛答應退休），演完再出結束畫面
   S.paused = true;
-  if (h.act === 'retired' && !h.bye && typeof bigPre === 'function') { h.bye = 1; bigPre(27, {}, openEnd, 2); return; }   // v19.15：退休先來說再見
+  if (h.act === 'retired' && !h.bye && typeof bigPre === 'function') { h.bye = 1; bigPre(27, { v:{ 幾隻:String(h.kills || 0) } }, openEnd, 2); return; }   // v19.15：退休先來說再見
   const title = { dead:'戰死', retired:'安穩退休', left:'離開' }[h.act] || '結束';
   const tag = h.bossKill ? '傳奇勇者' : title;
   const rg = regrets(h), happy = happyOf(rg);
