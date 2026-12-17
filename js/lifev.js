@@ -59,7 +59,7 @@ function lfeStart(it, end){ if (LFE) lfeEnd(1); const h = H(), D = LFED[it.k]; i
 function lfeEnd(skip){ const L = LFE, h = H(); if (!L) return; LFE = null; S.lfeA = 0;
   L.hide.forEach((x, id) => { const p = vilPos.get(id); if (p) p.x = x; });
   if (S.lfeQ) S.lfeQ = S.lfeQ.filter(x => x !== L.it);
-  if (h) { h.alpha = L.end ? 0 : (heroHidden(h) ? L.a0 : 1); if (!L.end) { if (typeof trReset === 'function') trReset(Math.round(L.endX != null ? L.endX : L.X)); V.t = L.endT != null ? L.endT : L.t; if (L.lnWk === dk()) (L.lines || []).forEach(t => bubble(t)); } }   /* v22.47（試跑 v22.46）：晚上收起來的話，演完已經隔天就不再冒（原本隔天早上整串重冒一次） */   // 站回演的那一層
+  if (h) { h.alpha = L.end ? 0 : (heroHidden(h) ? L.a0 : 1); if (!L.end) { if (typeof trReset === 'function') trReset(Math.round(L.endX != null ? L.endX : L.X)); V.t = L.endT != null ? L.endT : L.t; V.lfeHome = L.home ? dk() : null; if (L.lnWk === dk()) (L.lines || []).forEach(t => bubble(t)); } }   /* v22.47（試跑 v22.46）：晚上收起來的話，演完已經隔天就不再冒（原本隔天早上整串重冒一次） */   // 站回演的那一層
   if (L.end) openEnd(); }
 function lfeTick(){ const now = performance.now(), dt = Math.min(.1, (now - (LFE_LT || now)) / 1000); LFE_LT = now; const L = LFE; if (!L || !S) return;
   const h = H(); if (!h || offline) { lfeEnd(1); return; }
@@ -200,7 +200,7 @@ const LFED = {
       if (vk >= 1 && el < 13500) { emoAt('難過', X - 40, Y - 24, now); emoAt('難過', X + 52, Y - 24, now); }
       if (lfeIn(el, 10000, 13500)) { if (me) lfeSay(X + 12, Y - 44, '……辛苦了'); emoAt('開心', X - 6, Y - 24, now); } } },
   // ⑨ 熟識的村民過世：墓園，他蹲下放花，修女說「願你安息」
-  grave:{ x:() => VD.grave + 10, t:VT.grave || 0, dur:() => 12000, leg:L => `在墓園送${L.it.n || ''}最後一程`, crowd:2, ids:() => [lfePriestN() && lfePriestN().id], start:L => { if (VT.grave || 0) { L.endX = VD.home; L.endT = VT.home || 0; } else L.endX = L.X; },
+  grave:{ x:() => VD.grave + 10, t:VT.grave || 0, dur:() => 12000, leg:L => `在墓園送${L.it.n || ''}最後一程`, crowd:2, ids:() => [lfePriestN() && lfePriestN().id], start:L => { L.endX = L.X + 12; L.endT = L.t; L.home = 1; },   /* v22.57（開發者 12/17「從神殿回家的時候會瞬移」）：演完站在墓前（他蹲下放花的地方），再自己走下階梯回家；原本一演完就直接出現在家門口 */
     draw(L, el, now, h){ const X = L.X, Y = L.Y, pr = lfePriestN() || LFE_PRIEST, w = lfeW(el, 0, 3000, X + 90, X + 12), down = el >= 3000;
       lfeStone(X, Y); if (el >= 3600) lfeFlowers(X - 4, Y);
       lfeSp(pr, X - 20, Y, now, { left:false }); lfeSp(lfeWho(L, 0), X + 36, Y, now, { left:true, expr:'sad' }); lfeSp(lfeWho(L, 1), X + 48, Y, now, { left:true, expr:'sad' });
@@ -209,6 +209,11 @@ const LFED = {
       if (lfeIn(el, 6000, 9000)) lfeSay(X - 20, Y - 44, '願你安息');
       if (lfeIn(el, 9000, 12000)) lfeSay(X + 12, Y - 44, `${L.it.n || ''}……`); } },
 };
+// v22.57（開發者 12/17「從神殿回家的時候會瞬移」）：墓園那段演完，沒有別的事要做就自己走回家（走階梯、有走路動畫）；走到家門口、有別的事、或換週就不再拉他回家（V 不存檔）
+{ const g0 = vilGoal; vilGoal = function(h){ const g = g0.apply(this, arguments); if (V.lfeHome == null) return g;
+    if (g || V.lfeHome !== dk() || h !== H()) { V.lfeHome = null; return g; }
+    if (!V.st && (V.t || 0) === (VT.home || 0) && V.x != null && Math.abs(V.x - VD.home) < 4) { V.lfeHome = null; return g; }
+    return ['home', 0]; }; }
 // 左上經紀人那格：你在現場時寫你在哪
 const LFE_ME = { wed:n => `在教堂參加${n}的婚禮`, born:n => `在診所看${n}的孩子`, retire:n => `在事務所門口送${n}`, leave:n => `在村口送${n}` };
 { const m0 = meText; meText = function(now){ const L = LFE; try { if (L && LFE_ME[L.k] && lfeMe() && !S.q) return LFE_ME[L.k](H().name); } catch (e) { console.error(e); } return m0.apply(this, arguments); }; }
