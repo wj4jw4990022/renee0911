@@ -2363,7 +2363,8 @@ function heroShop(){
   // v18.53（12/2 開發者「勇者可以自己買每一種藥水（上限10罐）」）：三種藥水都自己買，各最多 POT_MAX（10）瓶；想帶幾瓶看人生目標
   // v21.73（開發者 12/13「他下班時真的走去商店，買完說一句買了什麼」）：你在的時候改成下班走去買（wallet.js errTick）；離線照舊自動補。那週沒買成、人又在村子裡才在這裡補，也寫一行；人在外面就不補（東西不會憑空出現）
   { const P = potWant(h), E = h.err && h.err.day === dk() ? h.err : null;
-    if (offline) potTake(h, P); else if (!(E && (E.got || E.no)) && errNeed(h, P) && heroMapRaw(h) === 'vil') { const t = potTxt(P); if (typeof buyFx === 'function') buyFx(P.L.map(x => ({ ic:ERR_IC[x.k] || '照顧', t:`+${x.n}` })).concat([{ ic:'金幣', t:`-${fmt(P.g)}`, bad:1 }]));   /* v22.21（開發者 12/16「沒看到圖示，身上藥水增多了」）：沒走去商店、隔天才補的這條也彈圖示 */ potTake(h, P); sysSee(`${h.name}昨晚回家前補了${t}（${fmt(P.g)} 金）`); } }
+    const bedNow = h.act === 'bed' || (h.bedDays || 0) > 0;   // 12/17（開發者截圖「躺在診所的病床上，卻說去買了藥水」）：躺在診所走不到商店，這週不補
+    if (bedNow) {} else if (offline) potTake(h, P); else if (!(E && (E.got || E.no)) && errNeed(h, P) && heroMapRaw(h) === 'vil') { const t = potTxt(P); if (typeof buyFx === 'function') buyFx(P.L.map(x => ({ ic:ERR_IC[x.k] || '照顧', t:`+${x.n}` })).concat([{ ic:'金幣', t:`-${fmt(P.g)}`, bad:1 }]));   /* v22.21（開發者 12/16「沒看到圖示，身上藥水增多了」）：沒走去商店、隔天才補的這條也彈圖示 */ potTake(h, P); sysSee(`${h.name}昨晚回家前補了${t}（${fmt(P.g)} 金）`); } }
   const docC = 80 + h.lv * 20;
   if (h.health < (h.goal === 'health' ? 75 : 45) && h.wallet >= docC * (h.goal === 'etf' ? 2 : 1)) { h.wallet -= docC; h.health = clamp(h.health + 35, 0, 100); if (h.bedDays > 0) h.bedDays--; ev('warn', '自己看病', `${h.name}自己掏錢去看了醫生（${fmt(docC)} 金）`); if (h.goal === 'health') clue('身體一點小狀況就去看醫生'); }
   // v18.6：裝備只從寶箱開，勇者不會自己買裝備

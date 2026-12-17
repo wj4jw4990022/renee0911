@@ -83,7 +83,7 @@ const TUT_SAY = [
   { k:'card',  c:() => tutSaid('cmds'), t:'左上角那張卡是你：金幣是事務所的錢，底下那行寫你現在在做什麼。……我自己另外有一個錢包。' },
   // 第一次碰到才說
   { k:'paid',  any:1, c:() => typeof yr === 'function' && yr().mis >= 1, t:() => `報酬我們照合約分：你排給我的案子你拿 ${cutOf('board')}%，我自己接的你拿 ${cutOf('self')}%，打怪撿的錢你拿 ${cutOf('hunt')}%。……剩下的放我自己的錢包，買藥水、做裝備從那裡出。` },
-  { k:'pot',   any:1, c:h => (h.buys || []).some(b => b.k === '自己買藥'), t:'我去買了藥水。……狀態列紅框裡的數字，就是我身上還有幾瓶血量藥水，用我自己的錢買的。' },
+  { k:'pot',   any:1, c:h => h.act !== 'bed' && !((h.bedDays || 0) > 0) && !isAsleep() && heroMap(h) === 'vil' && (h.buys || []).some(b => b.k === '自己買藥' && b.d === S.day),   /* 12/17（開發者截圖）：躺在診所、睡著時不說；買過很久的不再拖到之後才說 */ t:'我去買了藥水。……狀態列紅框裡的數字，就是我身上還有幾瓶血量藥水，用我自己的錢買的。' },
   { k:'last1', any:1, c:() => !featOn('biz') && !S.needPick && (S.offers || []).filter(o => !o.post).length === 1, t:'公會布告欄只剩一件了。……這件接完，選單會開「業務」，你就能自己出門談案子回來。' },
   { k:'bizout', any:1, c:() => !!S.agOut && S.agOut.k !== 'class' && !S.agOut.host, t:'你出門的這段時間，有事我會自己決定。……有話想跟我說，可以傳訊息給我。' },
   { k:'bizwait', any:1, c:() => !S.agOut && (S.bizBack || []).some(e => e.until - S.day > 0 && e.until - S.day <= 2), t:() => `老闆，那件談回來的案子還沒決定喔，剩 ${Math.max(1, Math.min(...S.bizBack.map(e => e.until - S.day).filter(n => n > 0)))} 個月。不接的話客戶會找別人。` },
