@@ -921,6 +921,7 @@ function drawThings(now, view){
   if (typeof GDIE !== 'undefined' && GDIE && ZONES[GDIE.z].map === view) { const D = GDIE, p = Math.max(0, now - D.t) / 1000 - D.dly, d = D.left ? 1 : -1;   // v22.46：守門被打倒——比雜魚多閃一下、倒得慢一點、淡出（跟原本精英怪對戰的倒法一樣）
     if (p > 2) GDIE = null; else { let kind = 'idle', f = 0, dx = 0, al = 1; if (p > .3 && p < .75) { kind = 'hurt'; f = Math.floor(p * 12) % 2; dx = d * 2; } else if (p >= .75) { kind = 'down'; dx = d * 3; al = Math.max(0, 1 - (p - .75) / .9); }
       if (al > 0) { ctx.globalAlpha = al; ctx.save(); ctx.translate(D.x + dx, D.y + 4); ctx.scale(GATE_K, GATE_K); ctx.translate(-(D.x + dx), -(D.y + 4)); drawMonster(ctx, lvType(D.z, 3), D.x + dx, D.y + 4, kind, f, true, D.left); ctx.restore(); ctx.globalAlpha = 1; } } }
+  if (typeof gwDraw === 'function') gwDraw(now, view);   // v22.48：打倒守門的勝利畫面（gwin.js）
   if (ELX && ZONES[ELX.e.z].map === view) { const X = ELX, e = X.e, left = h.x < e.x, d = left ? 1 : -1, fx = hfxOn(h, now, 2); let kind = 'idle', f = Math.floor(now / 200) % 4, dx = 0, a = 1;
     if (fx && fx.tg === e) { const p = Math.max(0, now - fx.t) / 1000;
       if (fx.kill) { if (p > .3 && p < .75) { kind = 'hurt'; f = Math.floor(p * 12) % 2; dx = d * 2; } else if (p >= .75) { kind = 'down'; dx = d * 3; a = Math.max(0, 1 - (p - .75) / .9); } }   // 打贏：比雜魚多閃一下、倒得慢一點
@@ -984,15 +985,15 @@ function drawMap(now){
   drawSky(now); drawVillage(now); drawWild(now);   // v17.11：村子和野外畫在同一條路上
   if (CAMLOCK && !(typeof DEV !== 'undefined' && DEV)) { const [a, b] = SCN_; ctx.fillStyle = '#12161f'; ctx.fillRect(a - 2000, -3000, 2000, 6000); ctx.fillRect(b, -3000, 2000, 6000); }   // v19.63：場景外面（比畫面窄的場景兩邊）塗暗，像楓之谷
   { const sy = Math.floor(sc * (SH / 2 - cam.y * cam.z) + sc * cam.z * MH) - 2; if (sy > 0 && sy < cv.height && !(typeof DEV !== 'undefined' && DEV)) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(cv, 0, sy - 2, cv.width, 2, 0, sy, cv.width, cv.height - sy); ctx.restore(); } }   // v19.35：地圖最下面被書籤蓋住的那段，用最下面那排地面接下去
-  if (typeof drawCamp === 'function') drawCamp(now); drawMons(now, 'wild'); if (typeof ambUI === 'function') ambUI(); if (!DEV) ambMons(now); if (typeof devMons === 'function') devMons(now);   // v19.82 開發者試用：每層站一排這區的怪
+  if (typeof drawCamp === 'function') drawCamp(now); if (typeof mcDraw === 'function') mcDraw(now); drawMons(now, 'wild'); if (typeof ambUI === 'function') ambUI(); if (!DEV) ambMons(now); if (typeof devMons === 'function') devMons(now);   // v19.82 開發者試用：每層站一排這區的怪
   drawThings(now, 'wild');
   drawScene(now, 'wild'); if (typeof drawDlv === 'function') drawDlv(now, 'wild'); drawCamp(now, 'wild');   // v22.05：跟在他後面的人（v22.06 檢查員：註解原本吃掉 drawCamp）
   // 勇者
   if (hm === view) {
     const [hx0, hy0] = view === 'vil' ? villagePos(h) : [h.x, h.y];
-    if (h.alpha > 0 && !heroHidden(h) && !(view === 'vil' && V.inside)) {
+    if (h.alpha > 0 && !heroHidden(h) && !(view === 'vil' && V.inside) && !(view !== 'vil' && typeof mcIn === 'function' && mcIn(h))) {   // v22.48：睡在帳篷裡
       const vfa = view === 'vil' ? V.fa : 1; ctx.globalAlpha = h.alpha * vfa;
-      const lying = view === 'vil' ? h.act === 'dying' || vCarry() : h.act === 'bed' || h.act === 'slack' || h.act === 'dying' || sleeping() || !!(SCN && !SCN.off && SCN.down) || !!(ELX && ELX.down) || (mPhase(h) === 'camp' && !postZ(h) && (hourOf() >= 22.5 || hourOf() < 6.5));
+      const lying = view === 'vil' ? h.act === 'dying' || vCarry() : h.act === 'bed' || h.act === 'slack' || h.act === 'dying' || sleeping() || !!(SCN && !SCN.off && SCN.down) || !!(ELX && ELX.down) || (mPhase(h) === 'camp' && !postZ(h) && !(typeof mcTent === 'function' && mcTent(h)) && (hourOf() >= 22.5 || hourOf() < 6.5));
       if (!lying) { ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(hx0, hy0 + 1, 8, 2.6, 0, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(242,193,78,' + (.55 + .25 * Math.sin(now / 400)) + ')'; ctx.lineWidth = .8; ctx.beginPath(); ctx.ellipse(hx0, hy0 + 1, 9.5, 3.2, 0, 0, 7); ctx.stroke(); }   // v17.1：主力腳下光圈
       if (view === 'vil' && vCarry()) drawCarry(now, Math.round(hx0), Math.round(hy0));
       RIDE_FRONT = null; RIDE_HA = 1; const ride = view === 'vil' ? 0 : drawRide(now, h, Math.round(hx0), Math.round(hy0));   // v17.12：馬、驛馬車、傳送陣
@@ -1008,7 +1009,7 @@ function drawMap(now){
         if (fx && fx.charge) { const p = Math.max(0, now - fx.t) / 1000; if (p > 1.42 && p < 2.2) { ox = -d * Math.round(6 * Math.min(1, (p - 1.42) * 4) * (p < 1.9 ? 1 : (2.2 - p) / .3)); if (p < 1.75 && Math.floor(now / 60) % 2) ctx.globalAlpha = h.alpha * .35; } }   // v17.45：魔王反擊，被擊退
         else if (fx) { const p = Math.max(0, now - fx.t) / 1000, ha = fxHitAge(fx, now) / 1000, pd = p - fxDly(fx); if (ha > -.02 && ha < .28) ox = d * 2; if (fx.hurt && !fx.kill && pd > .72 && pd < .95) { ox = -d * 2; if (Math.floor(now / 60) % 2) ctx.globalAlpha = h.alpha * .35; } }   // 出手往前踏、被打到往後退＋閃
         if (typeof forkFx === 'function' && FORKFX) ctx.globalAlpha *= forkFx(h, now);   // v19.16：岔路口淡出淡入
-        drawHero(ctx, Math.round(hx0 + ox), Math.round(hy0) - (ride || 0), lying, now); if (RIDE_FRONT) drawRideSpr(ctx, RIDE_FRONT[0], RIDE_FRONT[1], RIDE_FRONT[2], RIDE_FRONT[3], RIDE_AX); ctx.globalAlpha = h.alpha * vfa;
+        { const mp = typeof mcPose === 'function' && mcPose(h); if (mp) drawSprite(ctx, h, Math.round(hx0 + ox), Math.round(hy0) - (ride || 0), false, now, mp); else drawHero(ctx, Math.round(hx0 + ox), Math.round(hy0) - (ride || 0), lying, now); }   // v22.48：坐在營火邊 if (RIDE_FRONT) drawRideSpr(ctx, RIDE_FRONT[0], RIDE_FRONT[1], RIDE_FRONT[2], RIDE_FRONT[3], RIDE_AX); ctx.globalAlpha = h.alpha * vfa;
         if (fx && foe && !fx.charge) { let p = Math.max(0, now - fx.t) / 1000; if (fx.hits) { p = -1; fx.hits.forEach((x, i) => { const q = (now - (fx.t + fxTm(fx)[i] - 60)) / 1000; if (q >= 0 && q < .2) p = .22 + q; }); }   // v18.6：每打一下一道刀光
           if (p > .22 && p < .42 && RANGED(h)) { const k = (p - .22) / .2, x0 = hx0 + d * 10, y0 = hy0 - 9, x1 = foe.x, y1 = foe.y - 6, X = Math.round(x0 + (x1 - x0) * k), Y = Math.round(y0 + (y1 - y0) * k);   // v18.17 遠程：箭、法術飛過去
             if (h.cls === 'archer') { ctx.fillStyle = '#bd6c4a'; ctx.fillRect(X - d * 5, Y, 5, 1); ctx.fillStyle = '#e6ecf5'; ctx.fillRect(d > 0 ? X : X - 1, Y - 1, 1, 3); }
@@ -1068,6 +1069,7 @@ function drawMap(now){
   try { drawBuyLayer(now); } catch (e) { console.error(e); }   // v22.21：買東西的牌子畫在夜色、他的說話泡泡上面，才看得清楚
   drawWorldMini(now);
   drawResBanner(now);
+  if (typeof gwOverlay === 'function') gwOverlay(now);   // v22.48
   drawPip(now);
   meetTop(now);   // v20.85：經紀人列的圖、說話框和狀態列的位置、記者開口的泡泡
   // v17.11：地圖只有一條路，右側只留「跟拍」：按了鏡頭回到勇者身上
@@ -2115,7 +2117,7 @@ function mTxt(h){ const o = h.mission, ph = mPhase(h), hr = hourOf(), w = mWin(o
   if (o.nite && ph === 'home') return hr >= 22.5 ? '收工回家，倒頭就睡' : '收工回到村子了';
   if (o.nite && ph === 'camp' && hr < 20) return `白天在營地補眠（20:00 開始「${o.n}」）`;
   return { prep:'準備出門（07:00 出發）', go:`出發去「${o.n}」`, back:heroMapRaw(h) === 'vil' ? '收工回到村子了' : '收工回家中', home:hr >= 22.5 ? '在家睡覺' : '收工了，晚上在村子裡放鬆',
-    camp:o.z >= 1 && OUTPOST[o.z] ? (typeof postIn === 'function' && !postIn(h) ? `收工了，走去${OUTPOST_N[o.z]}` : hr >= 22.5 || hr < 6.5 ? `在${OUTPOST_N[o.z]}睡覺` : `在${OUTPOST_N[o.z]}休息`) /* v22.42（檢查員）：還在走就寫走去，到了才寫睡覺 */ : hr >= 22.5 || hr < 6.5 ? '在帳篷裡睡覺' : '在營地休息', free:hr >= 22.5 ? '在家睡覺' : hr < w[0] ? `${fmtH(w[0])} 要去「${o.n}」` : '今天的工作結束了' }[ph] || ''; }
+    camp:o.z >= 1 && OUTPOST[o.z] ? (typeof postIn === 'function' && !postIn(h) ? `收工了，走去${OUTPOST_N[o.z]}` : hr >= 22.5 || hr < 6.5 ? `在${OUTPOST_N[o.z]}睡覺` : `在${OUTPOST_N[o.z]}休息`) /* v22.42（檢查員）：還在走就寫走去，到了才寫睡覺 */ : o.tent ? (hr >= 22 || hr < 6 ? '在帳篷裡睡覺' : hr < 7 ? '收帳篷，等一下接著打' : hr < 19 ? '紮營' : '在營火邊吃乾糧') /* v22.48 */ : hr >= 22.5 || hr < 6.5 ? '在帳篷裡睡覺' : '在營地休息', free:hr >= 22.5 ? '在家睡覺' : hr < w[0] ? `${fmtH(w[0])} 要去「${o.n}」` : '今天的工作結束了' }[ph] || ''; }
 // ================= v17.9：結果揭曉、武鬥大會、地下夜班、升格考核、村民請託 =================
 let RES = null;   // 地圖中間的結果橫幅
 // 小人（觀眾、擡擔架的村民、考官）
@@ -2528,6 +2530,7 @@ function drawWorldMini(now){
 // 鏡頭：整條路高度剛好塞滿畫面，左右跟著勇者（或玩家滑到的地方）
 var CAMLOCK = false;   // v19.54：鏡頭鎖在勇者身上（他的腳固定在螢幕正中間的高度）
 function worldCam(h, hm, now){
+  { const g = typeof gwCam === 'function' ? gwCam(h, now) : null; if (g) { CAMLOCK = true; V.cx = null; return g; } }   // v22.48：打倒守門的勝利畫面，鏡頭先拉近、再看出口
   { const b = typeof vlkOn === 'function' ? vlkOn(h) : null; if (b) { CAMLOCK = true; V.cx = null; if (V.look.me && b.x > GX + 1.5) return [b.x + b.w / 2, 137, Math.max(360 / 160, SH / (VH + 3 * DH + 40))];   /* v21.96：鏡頭跟著跑業務的你，你在野外 */ return [b.x + b.w / 2, V_WALK + VOFF[b.t], Math.max(360 / 160, SH / (VH - VTOP))]; } }   // v21.60：看村子別的地方（js/vlook.js）
   const z = SH / VH, panning = V.pan != null && ((V.drag && V.drag.moved) || now - V.panT < 3500); if (!panning) V.pan = null;
   const gone = ['dead', 'retired', 'left'].includes(h.act) || (heroHidden(h) && !(typeof postIn === 'function' && postIn(h)));   // v21.91：進據點過夜時鏡頭留在小屋門口（原本跳回村子的事務所，暗下來前閃一下村子）
@@ -2750,7 +2753,8 @@ const FAT_MAX = 12, FAT_STEP = .04, FAT_REST = 4;
 const fatK = h => 1 - Math.min(.5, (h.fat || 0) * FAT_STEP);
 function staRate(h, hr){ const a = h.act;
   if (a === 'dying' || h.leg) return 0;
-  if (a === 'camp') return hr >= 21 || hr < 6.5 ? 1.8 * fatK(h) : 0;   // v21.05（野-1）：帳篷沒有家裡好睡，體力只回六成
+  if (a === 'camp') return hr >= 21 || hr < 6.5 ? 1.8 * fatK(h) : 0;
+  if (typeof mcIn === 'function' && mcIn(h)) return 3 * MC_STA * fatK(h);   // v22.48：委託紮營，帳篷睡體力只回 7 成   // v21.05（野-1）：帳篷沒有家裡好睡，體力只回六成
   if (staSleep(h, hr)) return 3 * fatK(h);   // v21.35：很久沒休假，睡一覺補回的體力變少（fatK）
   if (['rest', 'bed', 'slack', 'strike'].includes(a)) return 2.5;
   if (a === 'hunt') return hr >= 7 && hr < 17.5 || (h.nightHunt === dk() && hr >= 20 && hr < (h.nightTo || 26)) ? (hx(h, 'C') < .3 ? -2.85 : -3.5) : 0;   // v21.17：夜裡打怪也扣

@@ -173,7 +173,7 @@ function simulate(dt){
   // 移動
   if (!offline) {
     if (typeof otTick === 'function') otTick(h, hourOf());   // v22.42（檢查員）：17:30 先決定要不要加班，再看住小屋、算收工，不然同一刻先說「明天繼續」又說「加班」
-    stayTick(h, hourOf());   // v21.91：要放在決定往哪走之前，不然會先踏出回村的第一步
+    stayTick(h, hourOf()); if (typeof mcTick === 'function') mcTick(h, hourOf());   // v22.48：委託紮營（mcamp.js）   // v21.91：要放在決定往哪走之前，不然會先踏出回村的第一步
     const hm = heroMap(h);
     if (hm !== h.lastMap) h.lastMap = hm;   // v17.11：同一條路，不再瞬移
     const sp = (hm !== 'vil' || h.act === 'hunt' || h.act === 'home' || h.act === 'mission' ? 34 : 18) * (hm === 'wild' ? WILD_K : 1) * (hasP(h, 'lame') ? [.7, .85, .95][h.aid || 0] : 1) * (dt);   // 12/16（開發者「勇者打完任務後，為什麼移動速度會變慢？」→「改」）：在野外不管在做什麼都用正常速度   // 12/15（開發者「在野外的移動速度再快 1.2 倍」）：野外走路 ×1.2（村子裡不變；同行的人跟著他的腳印走，一起變快）
@@ -199,7 +199,7 @@ function simulate(dt){
       const m = h.mission, sp0 = MSPOT[m.ag], ph = mPhase(h);
       if (['prep', 'back', 'home', 'free', 'nout'].includes(ph)) { h.tx = GX; h.ty = GY; }   // v17.7：在村子／收工回村
       else if (ph === 'go' && m.z >= 0 && ZONES[m.z]) { const R = ZONES[m.z].rect; h.tx = (R[0] + R[2]) / 2; h.ty = (R[1] + R[3]) / 2; }   // 往任務地點走
-      else if (ph === 'camp') { const c = campPos(m.z); h.tx = c[0] + 9; h.ty = c[1] + 1; }
+      else if (ph === 'camp') { const T = typeof mcTent === 'function' && mcTent(h), c = T ? [T.x - 9, T.y - 1] : campPos(m.z);   /* v22.48：帳篷搭在收工的地方 */ h.tx = c[0] + 9; h.ty = c[1] + 1; }
       else if (sp0) { h.tx = GX; h.ty = GY; }   // v18.7：村子裡的事務所任務，勇者在村子畫面裡走（V），世界座標留在村口；原本走向舊座標，狀態一直寫「走路回村子，預計 1:24 到」
       else if (m.z >= 0 && typeof msnGoal === 'function' && msnGoal(h)) { const g = msnGoal(h); h.tx = g[0]; h.ty = g[1]; }   // v22.06：碰到迷路的旅人先帶上   // v22.05：救到人＝帶他走到大門；看到寶箱＝先過去撿
       else if (m.z >= 0 && typeof otMealPh === 'function' && otMealPh(h)) { h.tx = h.x; h.ty = h.y; }   // v22.42：加班時在野外坐下吃晚餐，不走動
@@ -265,6 +265,7 @@ function slowMul(){
   try {
     const h = H(), now = performance.now(); if (!h) return 1;
     if (S.q) return 0;
+    { const g = typeof gwSlow === 'function' ? gwSlow() : null; if (g != null) return g; }   // v22.48：打倒守門那一下頓格 0.3 秒，演完前放慢
     if (typeof meetHold === 'function' && meetHold()) return 0;   // v20.85：記者、新人來找他說話時，他停下來
     const vs = heroMap(h) === 'vil' && !heroHidden(h) && !V.inside && V.x != null && V.mv ? V.slow || 1 : 1;   // v21.64：村子裡走路要放慢多少（特訓、養傷、大會也要算，不然走過去就是大半天）
     if (h.act === 'train') return TRAIN_FAST * vs;

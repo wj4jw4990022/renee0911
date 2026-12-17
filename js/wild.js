@@ -160,7 +160,7 @@ function gateWin(h, T, fx){ const z = T.z, Z = ZONES[z]; h.gateGo = null; S.gate
   GDIE = { z, x:T.x, y:T.y, t:fx ? fx.t : performance.now(), dly:fx ? fxDly(fx) : 0, left:h.x < T.x };
   S.gateWon = S.gateWon || {}; S.gateWon[z] = 1; S.queue = (S.queue || []).filter(x => !(x.kind === 'gate' && x.z === z));   /* v22.44：排程上那件打守門拿掉 */ const g = gateGold(z), mine = earn(g, 'hunt'); h.kills = (h.kills || 0) + 1; if (typeof huntMark === 'function') huntMark(h); gainExp(Z.exp * 20 * EXP_X); addFame(15); adj('mood', 10);
   remember('elite', { n:GATE_N[z] }); if (typeof dexAdd === 'function') dexAdd(z, 'e'); logLife(`打倒${Z.n}的守門${GATE_N[z]}`); giveChest(h, Math.min(2, rollChestT(z) + 1), z, `從${GATE_N[z]}身上`); gainKey(1); matElite(h, z, GATE_N[z]);
-  ev('good', '守門', `${h.name}打倒了${Z.n}的守門${GATE_N[z]}！往${ZONES[z + 1].n}的路打開了，大獎 ${fmt(earnG(g))} 金（事務所分到 ${fmt(mine)}）`); if (!offline) setTimeout(() => say(pickS([`過去了！老闆，${ZONES[z + 1].n}我來了`, '守門被我打倒了！路開了！'])), 1200); if (typeof examByOpen === 'function') examByOpen(`開通了${ZONES[z + 1].n}`); }   // v22.46：升格考核＝開通新的一區
+  ev('good', '守門', `${h.name}打倒了${Z.n}的守門${GATE_N[z]}！往${ZONES[z + 1].n}的路打開了，大獎 ${fmt(earnG(g))} 金（事務所分到 ${fmt(mine)}）`); if (!offline) { if (typeof gwStart === 'function') gwStart(h, T, fx); else setTimeout(() => say(pickS([`過去了！老闆，${ZONES[z + 1].n}我來了`, '守門被我打倒了！路開了！'])), 1200); }   /* v22.48：勝利畫面（gwin.js），他那句話在柵門打開時說 */ if (typeof examByOpen === 'function') examByOpen(`開通了${ZONES[z + 1].n}`); }   // v22.46：升格考核＝開通新的一區
 // 這次沒打下來（撤退、受傷、倒下；step2 在他離開前叫）
 function gateLost(h, T, how){ const z = T.z; if (!gateOn(z)) return;   /* 這一下已經打倒了 */ h.gateGo = null; S.gateCh = null; if (h.target === T) h.target = null;
   if (how === 'run') ev('warn', '守門', `${h.name}打不過${ZONES[z].n}的守門${GATE_N[z]}，先撤了，養好可以再挑戰`);
@@ -427,7 +427,7 @@ function drawUnder(z, now, L, R){ if (z === 3) mineArt(); if (z === 6) demonArt(
     for (let i = 0; i < n; i++) { try { ctx.save(); ctx.translate(Math.round(x + 18 + i * 22), gb - 4); gathDraw(GATH_LOOK[z] ? z : 0, i % 3, 0, 0, i % 2 === 1); ctx.restore(); } catch (e) { ctx.restore(); } } };
   const herb = x => { const sp = rideCanvas('sprout', 'wild'), fc = rideCanvas('fence', 'wild'); ctx.fillStyle = '#966e46'; ctx.fillRect(Math.round(x), gb - 4, 78, 6); for (let k = 0; k < 6; k++) ctx.drawImage(sp, Math.round(x + 2 + k * 12), gb - 2 - sp.height); gath(x); ctx.drawImage(fc, Math.round(x - 1), gb + 2 - fc.height); };   /* 採集工在柵欄後面 */
   if (x0 < R && x0 + 300 > L) { let x = x0 + 2; if (OUTPOST[z]) x += put(OUTPOST[z], x) + 8; herb(z ? x : ENTX() + 70); }   /* v19.64（開發者 15:49 選甲）：草原的安全點放在大門和岔路中間 */   /* 草原入口照草圖 02-05 不放草藥田 */
-  { const pk = Object.keys(KZ).find(k => KZ[k] === z); if (EXITS[pk]) drawExit(signX(pk), WROAD() + 1, EXITS[pk].map(k => KNM[k])); }   // v20.63：路標也站在道路後面   // v19.72：這區入口那層最右端的出口
+  { const pk = Object.keys(KZ).find(k => KZ[k] === z); if (EXITS[pk]) { drawExit(signX(pk), WROAD() + 1, EXITS[pk].map(k => KNM[k])); if (typeof gwFence === 'function') gwFence(z, signX(pk), WROAD() + 1); } }   // v22.48：下一區還沒開，出口擋著柵門   // v20.63：路標也站在道路後面   // v19.72：這區入口那層最右端的出口
   /* v19.86：草原的斜岔路拿掉（開發者 12/6「將每一個野外的分岔道路刪除」），出口改成最右端的路標（上面那行 drawExit） */ }
 // ---------- v19.16 據點（A3-4）：過夜、小攤（貴兩成）、委託板 ----------
 const postZ = h => { if (h && h.act === 'post') return h.postZ || 0; const m = h && h.act === 'mission' && h.mission; return m && m.z >= 1 && OUTPOST[m.z] ? m.z : 0; };
@@ -443,8 +443,9 @@ function postStay(h){ const z = h.zone, [x, y] = campPos(z); h.act = 'post'; h.p
 //   o.stay＝從這件委託的第幾週開始住下來；不算的：護送（本來就加班到打完）、最後一天的限時（當下就結束）、今晚跟你約好了
 // 出任務藏起來、連訊息都傳不到（臥底、地下工作）；住在據點的晚上照樣傳得到（「他出門在外也能傳訊息」）
 const noReach = h => h.act === 'mission' && ((heroHidden(h) && !postIn(h)) || !mKind(h.mission));
-function stayTick(h, hr){ const o = h.mission, L = o && o.lv; if ((typeof otOn === 'function' && otOn(h)) /* v22.42：加班中先不住小屋，收工時再住（ot.js otStop） */ || offline || h.act !== 'mission' || !L || L.done || o.stay || hr < 17.5 || hr >= 22 || mKind(o) !== 'commute' || !(o.z >= 1 && OUTPOST[o.z])) return;
+function stayTick(h, hr){ const o = h.mission, L = o && o.lv; if ((typeof otOn === 'function' && otOn(h)) /* v22.42：加班中先不住小屋，收工時再住（ot.js otStop） */ || offline || h.act !== 'mission' || !L || L.done || o.stay || hr < 17.5 || hr >= 22 || mKind(o) !== 'commute') return; const post = o.z >= 1 && OUTPOST[o.z]; if (!post && !(typeof mcFar === 'function' && mcFar(h, o))) return;   /* v22.48：沒有據點、走回去要很久 → 就地紮營（mcamp.js） */
   if ((typeof withPerson === 'function' ? withPerson(o) : scnType(o) === 'escort') || (h.actDays <= 1 && tmKind(o) !== 'open') || routeOf(h.x) !== o.z || (h.date && h.date.day === dk())) return;
+  if (!post) { o.stay = dk() + 1; L.otD = dk(); mcPitch(h, o, true); return; }
   o.stay = dk() + 1; L.otD = dk(); /* v22.05：有人跟著的任務不住小屋（上面擋掉） */ if (typeof outAdd === 'function') outAdd(o.z, 1); say(pickS([`還沒打完……今晚住${OUTPOST_N[o.z]}，明天接著打`, `不回去了，在${OUTPOST_N[o.z]}睡一晚，明天早點開工`])); }
 function postStall(h){ const z = postZ(h); if (!z) return; let n = 0, g = 0;
   const buy = (f, want, pr) => { pr = Math.round(pr * 1.2); while ((h[f] || 0) < want && h.wallet >= pr * 1.5) { h.wallet -= pr; h[f] = (h[f] || 0) + 1; n++; g += pr; } };

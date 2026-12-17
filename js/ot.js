@@ -52,7 +52,7 @@ function otStop(h, why){ if (!h.ot || h.ot.stop) return; h.ot.stop = 1; const o 
   ev(why === 'sick' ? 'bad' : 'good', '加班', `${h.name}${why === 'tired' ? '撐不住了，' : ''}加班到 ${clock24(hr)} 收工${L ? '，' + L : ''}`);
   if (why === 'sick') return;
   say(pickS(why === 'tired' ? ['……真的撐不住了，收工', '眼睛快睜不開了……今天到這裡'] : why === 'done' ? ['今晚的份做完了，回去睡覺', '收工！好睏……'] : ['兩點了……今天到這裡', '天快亮了，先回去睡']));
-  if (h.act === 'mission' && o && mKind(o) === 'commute' && !o.stay && o.z >= 1 && OUTPOST[o.z] && typeof stayTick === 'function' && o.lv && !o.lv.done) stayTick(h, 18);   // 有獵人小屋的地方住小屋，不半夜走回村
+  if (h.act === 'mission' && o && mKind(o) === 'commute' && !o.stay && ((o.z >= 1 && OUTPOST[o.z]) || (typeof mcFar === 'function' && mcFar(h, o))) && typeof stayTick === 'function' && o.lv && !o.lv.done) stayTick(h, 18);   // 有獵人小屋的地方住小屋，不半夜走回村
 }
 // 做完一件：同一晚接著出下一件（sim.js qFits）
 const otChain = (h, it, hr) => !!h && otDays(h) && hr >= 12 && hr < OT_END - 1.5 && !!it && it.kind !== 'rest' && otAble0({ act:'mission' }, it) && !(typeof tmKind === 'function' && tmKind(it) === 'timed') /* 檢查員：限時的晚上才出發，02:00 一收工就算到期，不接 */ && heroMap(h) !== 'vil';
