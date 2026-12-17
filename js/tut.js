@@ -151,6 +151,7 @@ function tutDraw(){
     // v22.23（新手試玩 12/16「全修」⑧）：箭頭不蓋住旁邊的按鈕（原本蓋住「休息」「排程」的字）：照原本的方向先試，蓋到別的按鈕就換一邊；四邊都會蓋到就只留黃框
     let hideA = false; if (el instanceof Element && !(d === 'r' && x > r.left)) { const C = { u:[cx - 18, r.bottom + 8], d:[cx - 18, r.top - 48], l:[r.right + 8, cy - 18], r:[r.left - 48, cy - 18] }, hit = (ax, ay) => ax < ap.left || ax + 36 > ap.right || ay < ap.top || ay + 36 > ap.bottom || [...document.querySelectorAll('button, [data-cmd], [data-mb], .mng')].some(b => { if (b === el || b.contains(el) || el.contains(b) || !b.offsetParent) return false; const q = b.getBoundingClientRect(); return q.width && ax < q.right && ax + 36 > q.left && ay < q.bottom && ay + 36 > q.top; });
       const k = [d, ...['u', 'd', 'l', 'r'].filter(z => z !== d)].find(z => !hit(...C[z])); if (k) { d = k; [x, y] = C[k]; } else hideA = true; }
+    if (t.line) { G.hidden = true; hideA = false; }   // v22.64（開發者 12/17「只是玩家知道在哪的話，不要用黃框，用箭頭指那個位置就好」）：他說給你聽的那一句只用箭頭指
     A.className = 'tuta ' + d; Object.assign(A.style, { left:x + 'px', top:y + 'px' }); A.hidden = hideA || !!(el && el.classList && el.classList.contains('bzmo'));   // 一整排四顆（爭取項目）：光框就夠，箭頭會蓋住上面那行字
   } else G.hidden = A.hidden = true;
   // 說話框：要按的在下半部就貼上面，不然貼下面（訊息列上面）
