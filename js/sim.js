@@ -1218,19 +1218,21 @@ function runQueue(hr){ if (!offline || !S.queue.some(qHold)) return runQueue0(hr
   const orig = S.queue.slice(), held = orig.filter(qHold); S.queue = orig.filter(x => !qHold(x)); let r = false;
   try { r = S.queue.length ? runQueue0(hr) : false; } finally { const left = S.queue; S.queue = orig.filter(x => held.includes(x) || left.includes(x)).concat(left.filter(x => !orig.includes(x))); }
   return r; }
-// v22.60（開發者 12/17 選「出發前問，選了就真的取消」）：大事 13 你硬排危險的案子——輪到要出發時先開；選「換掉」這件退回清單、他留在村子；其他選法談完照排的出發
-function riskAsk(h, it){ if (offline || it.riskOk || !it.D || typeof bigOpen !== 'function' || DR || S.q || S.agOut || !(it.kind === 'ag' || it.by !== 'hero')) return false;
-  if (danger(ratio(h, it.D) * compMul(it.comp)).i !== 2 || S.day - ((S.bigSeen || {})[13] ?? -99) < 6) return false;
-  const ctx = { z:it.z, once:1, flags:['你排的是危險的', hx(h, 'O') >= .5 ? '想去' : '怕去'], v:{ 格:it.z >= 0 ? ZONES[it.z].n : '那裡' } };
-  bigOpen(13, ctx); if (!DR) return false;
-  DR.after = () => { if (!S.queue.includes(it)) return;
-    if ((ctx.flags || []).includes('換掉')) { S.queue = S.queue.filter(x => x !== it); if (it.kind === 'ag' && S.day < it.until) S.agTasks.push(it); else if (it.kind === 'offer') S.offers.push(it); ev('', '排程', `「${it.n}」先不去了${it.kind === 'ag' && S.day < it.until ? '，放回委託清單' : it.kind === 'offer' ? '，放回邀約清單' : ''}，${h.name}留在村子裡`); toast(`「${qShort(it.n)}」先不去了`); renderAll(); return; }
-    it.riskOk = 1; if (S.queue[0] === it && ['idle', 'rest', 'home'].includes(h.act) && !(h.bedDays > 0) && !S.q) { S.queue.shift(); startTask(it); qWhy(h, it); renderAll(); } };   // 談完照去：他在村子裡閒著就馬上出發，不然等下一次排程輪到（riskOk 不會再問）
-  return true; }
+// v22.60（開發者 12/17 選「出發前問，選了就真的取消」）：大事 13 你硬排危險的案子——輪到這件時先不出發，排一件大事 13（照一般大事：白天、他在村子、自己走到事務所門口才談）；
+// 等談的這段時間這件先擱著，他照做排程上的下一件或照方針打怪。談完：選「換掉」這件退回清單；其他選法、晚點再談＝照排的去（riskOk，不再問）。緊急的（魔王攻村、怪物潮、新秀、決鬥、徵召）不問。
+function riskAsk(h, it){ if (offline || it.riskOk || it.riskQ || !it.D || typeof bigQueue !== 'function' || qUrg(it) || !(it.kind === 'ag' || it.by !== 'hero')) return false;
+  if (danger(ratio(h, it.D)).i !== 2 || S.day - ((S.bigSeen || {})[13] ?? -99) < 6 || (S.bigQ || []).some(x => x.no === 13)) return false;   // 同伴可能臨時不去，危險照他一個人算
+  if (it.id == null) it.id = Date.now() + Math.random();
+  it.riskQ = 1; bigQueue(13, { force:1, once:1, riskId:it.id, z:it.z, flags:['你排的是危險的', hx(h, 'O') >= .5 ? '想去' : '怕去'], v:{ 格:it.z >= 0 ? ZONES[it.z].n : '那裡' } }); return true; }
+function riskDone(ctx){ const it = S.queue.find(x => x.id === ctx.riskId), h = H(); if (!it) return; delete it.riskQ;   // bigClose 談完叫這裡（存在 ctx 裡，重新整理也不會掉）
+  if ((ctx.flags || []).includes('換掉')) { const ok = it.kind === 'ag' && S.day < it.until; S.queue = S.queue.filter(x => x !== it); delete it.qSkip; delete it.pin; if (ok) S.agTasks.push(it); else if (it.kind === 'offer') S.offers.push(it);
+    ev('', '排程', `「${it.n}」先不去了${ok ? '，放回委託清單' : it.kind === 'offer' ? '，放回邀約清單' : it.kind === 'ag' ? '（這件已經到期，退掉了）' : ''}`); toast(`「${qShort(it.n)}」先不去了`); renderAll(); return; }
+  it.riskOk = 1; try { if (S.queue[0] === it && goNow()) runQueue(); } catch (e) { console.error(e); } renderAll(); }
 function runQueue0(hr){
   const h = H(); S.queue = S.queue.filter(x => x.kind !== 'gate' || (typeof gateOn === 'function' && gateOn(x.z)));   /* v22.44：守門已經被打倒（他打怪時自己上了），排程上那件拿掉 */ qSort();
   while (S.queue.length) {
-    const k = S.queue.findIndex(x => qCan(x, hr)); if (k < 0) return false;   // v22.35：第一件做不了（過期、在等你點頭、今天趕不上）就看下一件，不再整排卡住
+    S.queue.forEach(x => { if (x.riskQ && !DR && !(S.bigQ || []).some(b => b.no === 13 && b.ctx && b.ctx.riskId === x.id)) { delete x.riskQ; x.riskOk = 1; } });   // v22.60：等談的大事不見了（過了半年、談到一半重新整理），就照排的去
+    const k = S.queue.findIndex(x => qCan(x, hr) && !x.riskQ); if (k < 0) return false;   // v22.35：第一件做不了（過期、在等你點頭、今天趕不上）就看下一件，不再整排卡住
     if (k > 0) { const sk = S.queue[0]; S.queue.unshift(S.queue.splice(k, 1)[0]); S.queue[0].qSkip = sk.n; }
     const it = S.queue[0];
     if (it.kind === 'rest') { S.queue.shift(); setAct('rest'); h.st.self++; if (!offline && chance(.3)) say(L('restDay')); return true; }
@@ -1239,7 +1241,7 @@ function runQueue0(hr){
     const r = it.agreed ? 'go' : reactTo(it);
     if (r === 'go' && S.tour && S.tour.y === curY() && S.day % 12 <= 9 && it.days > 9 - S.day % 12) { setAct('rest'); if (!offline && chance(.5)) say(pickS(['武鬥大會快到了，我先不出遠門', '大會前我想留在村裡調整狀態'])); return true; }
     if (r === 'go' && offline && isFight(it)) { setAct('rest'); return true; }   // v19.0：離線不打架，要打的等你回來
-    if (r === 'go' && riskAsk(h, it)) return true;   // v22.60：危險的案子，出發前先來找你談
+    if (r === 'go' && riskAsk(h, it)) continue;   // v22.60：危險的案子先擱著等他來找你談，先看下一件
     if (r === 'go') { S.queue.shift(); startTask(it); qWhy(h, it); return true; }
     if (r === 'skip') { setAct('rest'); ev('warn', '放鴿子', `${h.name}睡過頭，沒去「${it.n}」`); return true; }
     if (r === 'nego' && offline) {   // v18.46：離線沒人跟他談：今天先休息，明天再想；連 3 天不想做就退掉
