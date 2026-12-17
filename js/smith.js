@@ -120,23 +120,26 @@ let smT = 0;   // 半秒內連點只算一次，不會手滑強化兩次
 const smPop = (html, t) => { openPop(html, t, IC('鐵匠', 2), true, 1); const B = $('mBox');
   B.querySelectorAll('[data-sm]').forEach(b => b.onclick = () => { const [a, v] = b.dataset.sm.split(':');
     if (a === 'ao') { SM.ao = !SM.ao; SM.od = false; } else if (a === 'od') { SM.od = !SM.od; SM.ao = false; } else if (a === 'add') { SM.add = v || null; SM.ao = false; } else if (a === 'scr') SM.scr = +v;
-    else if (a === 'go') { if (typeof fgAsk === 'function' && fgAsk(H())) return; smithMake(H()); return; }   /* v22.48：第一次打造、做出來跟身上那件差不多 → 老葛先提醒一次 */ else if (a === 'up') { const now = Date.now(); if (now - smT < 500) return; smT = now; smithForge(H(), smithUpPop); return; }   /* v22.53：強化動畫演完按「好」才回小卡 */
+    else if (a === 'go') { if (typeof fgAsk === 'function' && fgAsk(H())) return; smithMake(H()); return; } else if (a === 'fgyes') { smithMake(H()); return; }   /* v22.48：第一次打造、做出來跟身上那件差不多 → 老葛先提醒一次 */ else if (a === 'up') { const now = Date.now(); if (now - smT < 500) return; smT = now; smithForge(H(), smithUpPop); return; }   /* v22.53：強化動畫演完按「好」才回小卡 */
     if (a === 'fgno') SM.fgFl = Date.now();   // 先不要：回小卡，加成素材那列閃兩下
     if (a === 'scr') smithUpPop(); else smithMakePop(); }); };
 const smMat = (k, n) => { const hv = isBody(k) ? haveOf(k) : matHave(k), ok = hv >= n, buy = !ok && isBody(k); return `<div class="${ok ? 'ye' : buy ? 'by' : 'no'}">${matImgTag(k, 32)}<span>${matName(k)}</span><b>${hv}／${n}</b>${buy ? '<small>可以買</small>' : ''}</div>`; };
 const smHis = p => { const h = H(), sh = Math.round(p * GEAR_YOU); return h.goal === 'etf' || h.goal === 'filial' || (h.wallet || 0) < sh ? 0 : sh; };   // 他會出多少（跟 wallet.js heroPart 同一條規則）
 // v22.48（開發者 12/17 試跑第四題「第一次打造時提醒就好」，草圖 docs/草圖/草圖_第一次打造提醒.png 全照推薦甲）：
-//   整個遊戲第一次按「打造」，而且最可能做出來的那件跟他身上那件差不多（主要數值沒有高過 5%）→ 老葛探頭說一句，排出對照；「先不要」回小卡、加成素材那列閃兩下；不管選哪個都不再問（S.fgAsk）
+//   整個遊戲第一次按「打造」，而且最可能做出來的那件跟他身上那件差不多（主要數值沒有高過 5%）→ 老葛探頭說一句，排出對照；「先不要」回小卡、加成素材那列閃兩下；不管選哪個都不再問（S.fgAsk；v22.53 起每次都問）
 const fgMain = (h, it) => (itemMain(h, it) || [])[0] || null, fgTxt = m => m[0] === 'atkx' ? `威力 ×${m[1].toFixed(2)}` : statTxt(m[0], m[1]);
-function fgAsk(h){ if (!h || S.fgAsk) return false; const sl = SM.sl, z = SM.z, cur = gearOf(h)[sl]; if (!cur) return false;
-  const rr = rarOf(sl, z, SM.add), L = rr.map((v, i) => [v, i]).filter(([v]) => v > 0).sort((a, b) => b[0] - a[0]); if (!L.length) return false;
-  const mk = c => ({ slot:sl, z, c, f:0, x:[] }), m0 = fgMain(h, cur), m1 = fgMain(h, mk(L[0][1])); if (!m0 || !m1 || m0[0] !== m1[0] || m1[1] > m0[1] * 1.05) return false;
-  S.fgAsk = 1; const sm = typeof npc === 'function' ? npc('chen') : null, who = sm && sm.alive ? sm.name : '鐵匠';
-  smPop(`<div class="fgak"><span class="prf">${sm && sm.alive ? pimg(sm) : IC('鐵匠', 3)}</span><div class="fgbub"><b>${esc(who)}</b>等一下！這件做出來，跟${esc(h.name)}身上那件差不多喔。還要打嗎？</div></div>
+// v22.53（戰士試跑、開發者 12/17 第 5 件）：不只第一次——每次「最可能做出來的」不比身上強，小卡上寫紅字、按打造老葛也先問（S.fgAsk 不再用）
+function fgCmp(h){ const sl = SM.sl, z = SM.z, cur = h && gearOf(h)[sl]; if (!cur) return null;
+  const rr = rarOf(sl, z, SM.add), L = rr.map((v, i) => [v, i]).filter(([v]) => v > 0).sort((a, b) => b[0] - a[0]); if (!L.length) return null;
+  const mk = c => ({ slot:sl, z, c, f:0, x:[] }), m0 = fgMain(h, cur), m1 = fgMain(h, mk(L[0][1])); if (!m0 || !m1 || m0[0] !== m1[0] || m1[1] > m0[1] * 1.05) return null;
+  return { cur, L, mk, m0, m1, weak:m1[1] < m0[1] * .95 }; }
+function fgAsk(h){ const F = fgCmp(h); if (!F) return false; const { cur, L, mk, m0 } = F;
+  const sm = typeof npc === 'function' ? npc('chen') : null, who = sm && sm.alive ? sm.name : '鐵匠';
+  smPop(`<div class="fgak"><span class="prf">${sm && sm.alive ? pimg(sm) : IC('鐵匠', 3)}</span><div class="fgbub"><b>${esc(who)}</b>等一下！這件做出來，${F.weak ? `比${esc(h.name)}身上那件還弱` : `跟${esc(h.name)}身上那件差不多`}喔。還要打嗎？</div></div>
     <div class="fgcmp"><div><b>身上的</b><span>${esc(itemName(h, cur))}</span><span>${ICOL[cur.c].n}・${fgTxt(m0)}</span></div>
       <div class="ye"><b>這次大概</b>${L.slice(0, 2).map(([v, i]) => `<span>${ICOL[i].n} ${Math.round(v * 100)}%：${fgTxt(fgMain(h, mk(i)))}</span>`).join('')}</div></div>
     <div class="smno">放加成素材、或等下一區的素材，會好很多。</div>
-    <div class="fgbt"><button class="smb" data-sm="fgno">先不要</button><button class="smb fgg" data-sm="go">還是要打</button></div>`, '打造之前');
+    <div class="fgbt"><button class="smb" data-sm="fgno">先不要</button><button class="smb fgg" data-sm="fgyes">還是要打</button></div>`, '打造之前');
   return true; }
 function smithMakePop(){ const h = H(), z = SM.z, R = rcpOf(SM.sl, z), adds = smAdds(SM.sl); if (SM.add && !adds.includes(SM.add)) SM.add = null;
   const rr = rarOf(SM.sl, z, SM.add), L = rr.map((v, i) => [v, i]).filter(([v]) => v > 0), pc = v => `${Math.round(v * 1000) / 10}%`, lack = smLack(SM.sl, z), BB = bodyBuy(R), tot = R.gold + BB.reduce((a, x) => a + x.g, 0), poor = S.gold < tot;
@@ -144,6 +147,7 @@ function smithMakePop(){ const h = H(), z = SM.z, R = rcpOf(SM.sl, z), adds = sm
     <button class="sml${SM.fgFl && Date.now() - SM.fgFl < 1500 ? ' fgfl' : ''}" data-sm="ao"><b>加成素材</b><span>${SM.add ? esc(matName(SM.add)) : adds.length ? '沒放（可以不放）' : '倉庫沒有（可以不放）'} ${SM.ao ? '・收起' : '›'}</span></button>
     ${SM.ao ? `<div class="smx">${adds.length ? adds.map(k => `<button class="${SM.add === k ? 'on' : ''}" data-sm="add:${k}">${matImgTag(k, 28)}${matName(k)}</button>`).join('') + `<button class="${SM.add ? '' : 'on'}" data-sm="add:">不放</button>` : '<small>打精英怪、魔王，或怪物偶爾掉的少見素材，放了更容易做出好的</small>'}</div>` : ''}
     ${typeof setMakeZ === 'function' && isSetSl(SM.sl) ? (setMakeZ(SM.sl, z, SM.add) != null ? `<div class="tsmk">${setMark(z, 28).replace(/<b class="tsown".*<\/b>/, '')}<span>會做成<b>${SET_D[z].n}</b>的套裝件（事務所的，借他穿；工錢事務所全付）</span></div>` : `<div class="tsmk off"><span>加成放「${ZONES[z].n}的精英素材」，就會做成${SET_D[z].n}</span></div>`) : ''}
+    ${(() => { const F = fgCmp(h); return F ? `<div class="smno" style="color:#c8372b">大概做出${ICOL[F.L[0][1]].n}・${fgTxt(F.m1)}，${F.weak ? '比身上那件還弱' : '跟身上那件差不多'}</div>` : ''; })()}
     <button class="sml" data-sm="od"><b>會做出什麼</b><span>${SM.od ? '收起' : `${L.slice(0, 2).map(([v, i]) => `${ICOL[i].n} ${Math.round(v * 100)}%`).join('、')}… ›`}</span></button>
     ${SM.od ? `<div class="smx">${L.map(([v, i]) => `<span><i style="background:${ICOL[i].c}"></i>${ICOL[i].n} ${pc(v)}</span>`).join('')}</div>` : ''}
     ${h.lv < ZLV[z] ? `<div class="smno">要 ${ZLV[z]} 級才能穿，他現在 ${h.lv} 級</div>` : ''}
