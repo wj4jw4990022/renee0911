@@ -2,7 +2,9 @@
 // 新畫的圖（藥瓶、煙）用 smith.js 的 pxArt：外框兩格粗。點畫面一下＝直接看結果
 let CFX = null;   // 正在演的：{ T:[計時], wt, end() }
 function cfxStop(){ if (!CFX) return; CFX.T.forEach(clearTimeout); clearInterval(CFX.wt); CFX = null; }
-function cfxRun(steps, end){ cfxStop(); const B = $('mBox'), st = B.querySelector('.cfx'), C = CFX = { T:[], wt:0, done:[] };
+// v22.53（試跑）：動畫開始時小卡不縮：記住原本小卡的高度，動畫那幾秒撐住（下一張小卡打開就放掉，見 sim.js openPop 外面那層）
+let CF_H0 = 0; const cfH0 = () => { const B = $('mBox'), M = $('mission'); CF_H0 = B && M && M.classList.contains('on') ? B.offsetHeight : 0; return CF_H0; };
+function cfxRun(steps, end){ cfxStop(); const B = $('mBox'); if (B && CF_H0) B.style.minHeight = CF_H0 + 'px'; CF_H0 = 0; const st0 = 0, st = B.querySelector('.cfx'), C = CFX = { T:[], wt:0, done:[] };
   let over = false; const fin = () => { if (over) return; over = true; C.T.forEach(clearTimeout); clearInterval(C.wt); B.removeEventListener('click', skip, true); if (CFX === C) CFX = null; if (st && st.isConnected) end(); };
   const skip = e => { if (e.target.closest('#popX') || e.target.closest('.cfend')) return; e.stopPropagation(); e.preventDefault(); steps.forEach(([, f], i) => { if (C.done[i]) return; try { f(1); } catch (er) {} }); fin(); };   /* v22.53：已經演過的步驟不再跑一次 */
   B.addEventListener('click', skip, true); C.wt = setInterval(() => { if (!st || !st.isConnected) { over = true; C.T.forEach(clearTimeout); clearInterval(C.wt); B.removeEventListener('click', skip, true); if (CFX === C) CFX = null; } }, 400);
@@ -27,7 +29,7 @@ const cfSparks = (n, r0, r1) => Array.from({ length:n }, (_, i) => { const a = -
 // from：'pop'＝從診所做藥水小窗來的（演完回那張小窗）
 function potAnim(h, i, from, n = 1){ const r = POT_RCP[i], pn = ['照顧', '體力藥水', '魔力藥水'][i], n1 = h[r.f] || 0, n0 = n1 - n, cnt = n > 1 ? ` ${n} 瓶` : '一瓶', pr = typeof npc === 'function' ? npc('priest') : null;
   const herbs = r.m.flatMap(([k, n]) => Array(n).fill(k)).slice(0, 4);
-  openPop(`<div class="cfx cfp" style="--pc:${CF_PC[i][0]};--pl:${CF_PC[i][1]}"><div class="cfgl"></div><div class="cfsp">${cfSparks(9, 46, 60)}</div>
+  const mh0 = cfH0(); openPop(`<div class="cfx cfp" style="--pc:${CF_PC[i][0]};--pl:${CF_PC[i][1]}"><div class="cfgl"></div><div class="cfsp">${cfSparks(9, 46, 60)}</div>
       ${herbs.map((k, j) => `<span class="cfh" style="--hx:${(j - (herbs.length - 1) / 2) * 18}px;animation-delay:${j * .22}s">${matImgTag(k, 26)}</span>`).join('')}
       <img class="cff" src="${cfFlask(i, 0)}" alt=""><span class="cfpo">${IC(pn, 3)}${n > 1 ? `<b class="cfxn">×${n}</b>` : ''}</span>
       <div class="cfbb">${[0, 1, 2, 3, 4, 5].map(j => `<i style="--bx:${[-9, 4, -2, 8, -6, 1][j]}px;animation-delay:${j * .17}s"></i>`).join('')}</div><b class="cfk">咕嘟</b></div>
@@ -56,7 +58,7 @@ function upAnim(h, sl, it, o, back){ const I = fgImg(), f = it.f || 0, md = o.mo
     : jump ? (o.need || []).map((x, j) => `<span class="cfm" style="--mx:${(j ? 1 : -1) * 46}px;animation-delay:${.15 + j * .25}s">${matImgTag(x.k, 28)}</span>`).join('')
     : [0, 1, 2].map(j => `<span class="cfc" style="--cx:${[-26, 0, 26][j]}px;animation-delay:${.1 + j * .18}s">${IC('金幣', 2)}</span>`).join('');
   const X = it.x || [], line = scr && o.r ? `${statTxt(o.r.k, o.r.v0)} → <b>${statTxt(o.r.k, o.r.v1)}</b>` : o.m0 && o.m1 ? `${o.m0} → <b>${o.m1}</b>` : '';
-  openPop(`<div class="cfx cfu${ok ? ' cfok' : ' cfno'}${jump ? ' cfjp' : ''}${jump && f >= 10 ? ' cf10' : ''}"><div class="cfgl"></div><div class="cfsp">${cfSparks(jump ? 15 : 11, 54, jump ? 82 : 70)}</div>
+  const mh0 = cfH0(); openPop(`<div class="cfx cfu${ok ? ' cfok' : ' cfno'}${jump ? ' cfjp' : ''}${jump && f >= 10 ? ' cf10' : ''}"><div class="cfgl"></div><div class="cfsp">${cfSparks(jump ? 15 : 11, 54, jump ? 82 : 70)}</div>
       <div class="cfr">${[0, 1, 2, 3, 4, 5].map(j => `<i style="--a:${j * 60}deg"></i>`).join('')}</div>
       <span class="cfi">${gearImg(h, sl, Object.assign({}, it, { set:null, f:0 }), 48)}</span><img class="fga cfa" src="${I.anv}" alt="">
       ${fly}${[0, 1, 2].map(j => `<img class="cfsm" style="--sx:${[-22, 6, 26][j]}px;animation-delay:${j * .18}s" src="${cfSmoke()}" alt="">`).join('')}

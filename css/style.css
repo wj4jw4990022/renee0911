@@ -3167,3 +3167,4 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #mBox .smlb { display:block; width:150px; height:10px; border:2px solid #3f2631; background:#fff6e8; margin:4px 0 2px; } #mBox .smlb i { display:block; height:100%; background:#f2c14e; }
 #mBox .smlc { display:block; font-size:12px; color:#6b452d; }
 #mBox .bzbt .pb.au:disabled { background:#e8dcc4 !important; color:#8a7460 !important; opacity:1; }   /* v22.53：捐到最高、錢不夠時按鈕變灰（診所、鐵匠鋪） */
+#app .toast.up { top:200px; bottom:auto; }

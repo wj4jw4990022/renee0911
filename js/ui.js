@@ -1353,5 +1353,5 @@ $('bPause').onclick = () => { S.paused = !S.paused; renderTop(); };
 
 $('bSpeed').onclick = () => { S.speed = S.speed === 1 ? 3 : S.speed === 3 ? 10 : 1; renderTop(); };
 let toastT = null;
-function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 1600); }
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.toggle('up', !!document.querySelector('#mission.on, #pop.on, #sheet.on, #app .sheet.on'));   /* v22.53：小卡或面板開著時飄到上面，不疊在卡片上 */ el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 1600); }
 

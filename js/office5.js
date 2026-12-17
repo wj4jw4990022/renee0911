@@ -282,3 +282,4 @@ function oydDraw(now){ const lv = facLv('gym'), x0 = oydX0(); if (!lv || x0 == n
 { const e0 = vilExtras; vilExtras = function(now){ e0(now); try { if ((VT.office || 0) === 0) oydDraw(now); } catch (e) { console.error(e); } }; }   // 跟大街同一層、畫在房子前面一起
 { const p0 = officeProps; officeProps = function(ix, iy, w, hgt, now){ p0(ix, iy, w, hgt, now); try { if ((VT.office || 0) !== 0) oydDraw(now); } catch (e) { console.error(e); } }; }
 { const w0 = vWalkTxt; vWalkTxt = function(h){ const t = w0(h); if (t === '走去') { const g = vilGoal(h); if (g && g[0] === 'oyard') return '走去事務所後院'; } return t; }; }
+{ const o0 = openPop; openPop = function(...a){ const B = $('mBox'); if (B) B.style.minHeight = ''; return o0.apply(this, a); }; }   // v22.53：每次開新的小卡先放掉做藥水、強化動畫撐住的高度（craftfx.js cfxRun 會再撐回去；放這裡是因為 sim.js 比 craftfx.js 晚載入）
