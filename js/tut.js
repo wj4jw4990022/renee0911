@@ -36,7 +36,8 @@ const TUT = [
     at:() => {
       if (sheetT === 'quest' && SS('biz')) {
         const pg = document.querySelector('#mission.on #mBox [data-bz="go"]');
-        if (!pg) return [document.querySelector('#shB [data-bz="k_guild"]'), '先點「公會」。就在村子裡，最近。'];
+        if (!pg) { const nx = document.querySelector('#mission.on #mBox [data-bz="next"]'); if (nx && document.querySelector('#mBox [data-bz="a_talk"]')) return BZSEL.a !== 'talk' ? [document.querySelector('#mBox [data-bz="a_talk"]'), '選「談案子」。'] : [nx, '「談案子」會帶一件案子回來。按「下一步」。'];   // 試跑 12/17：業務小卡第一頁
+          return [document.querySelector('#shB [data-bz="k_guild"]'), '先點「公會」。就在村子裡，最近。']; }
         if (BZSEL.k !== 'guild') return [null, ''];
         if (BZSEL.a !== 'talk') return [document.querySelector('#mBox [data-bz="a_talk"]'), '選「談案子」。'];
         return [pg, BZSEL.g ? '帶禮也行，會多花一點。公會就在村裡，12 小時就回來。……你不在的時候，我不能當面跟你說話喔。' : '公會就在村裡，12 小時就回來，花 20 金。……你不在的時候，我不能當面跟你說話喔。'];
@@ -114,6 +115,7 @@ function tutPick(){ if (typeof tutMig === 'function') tutMig();
   if (!S || !S.tut || !S.tut.on || offline || typeof DEV !== 'undefined' && DEV) return null;
   const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return null;
   if (document.querySelector('#mission.on #mBox :is([data-bz^="more_"], [data-bz^="nego_"])') && !tutHas('d', 5) && !tutHas('k', 5)) return TUT[4];   // v21.45：談回來的案子那張小卡（第 5 步就是教這張）
+  if (document.querySelector('#mission.on #mBox [data-bz="next"]') && document.querySelector('#mission.on #mBox [data-bz^="a_"]')) return !tutHas('d', 4) && !tutHas('k', 4) && TUT[3].when() ? TUT[3] : null;   // 試跑 12/17：業務小卡第一頁（談什麼）也要框，不然一點公會教學就不見
   if (document.querySelector('#mission.on #mBox [data-bz="go"]')) return !tutHas('d', 4) && !tutHas('k', 4) && TUT[3].when() ? TUT[3] : null;   // v21.85：出發按鈕搬進小卡了
   if (document.querySelector('#mission.on #mBox :is([data-ckm="next"], #mGo)')) return !tutHas('d', 3) && !tutHas('k', 3) && TUT[2].when() ? TUT[2] : null;   // 12/16 試跑：v22.26 委託改成跳小卡後，小卡一開下面那行就把教學收掉，「下一步」「排進排程」都沒框到
   { const tn = n => TUT.find(t => t.n === n), ok = n => { const t = tn(n); return t && !tutHas('d', n) && !tutHas('k', n) && t.when() ? t : null; };   // v22.58 新手第一個月：排休息、打造的按鈕在小卡裡

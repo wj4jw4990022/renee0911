@@ -49,18 +49,19 @@ Object.assign(ME_SAY, { '第一次，你帶我一下':'第一次啦，你帶我�
 // ---------- 第 2 週晚上固定一個頭上「？」泡泡（隨機的泡泡第一個月不出） ----------
 DQ.push({ id:'t1eat', pm:1, c:() => false, t:() => '老闆，今晚想去酒館喝一杯，可以嗎？', o:['去吧，喝一杯', '今晚早點休息'], def:0,
   r:[h => { h.lzWant = { day:dk(), k:'drink' }; adj('mood', 4); }, h => { h.lzWant = { day:dk(), k:'sleep' }; adj('mood', -1); }] });
-function t1Dq(h, slot){ if (slot !== 'pm' || wkOf() < 1 || S.tut.bq1) return false; const q = DQ.find(x => x.id === 't1eat'); if (!q) return false;
-  S.tut.bq1 = 1; ask('daily', q.t(h), typeof dqOpts === 'function' ? dqOpts(q) : q.o, { id:q.id }, 1); return true; }
+function t1Dq(h, slot){ if ((slot !== 'pm' && wkOf() < 3) || wkOf() < 1 || S.tut.bq1 || (h.date && h.date.day === dk())) return false;   /* 試跑 12/17：約了吃飯那晚不再問「想去酒館喝一杯」；第 2 週晚上沒問成（他在外面、別的事先問了），第 4 週改早上問 */ const q = DQ.find(x => x.id === 't1eat'); if (!q) return false;
+  S.tut.bq1 = 1; S.tut.bq1w = dk(); S.bqTip = 1; ask('daily', q.t(h), typeof dqOpts === 'function' ? dqOpts(q) : q.o, { id:q.id }, 1); return true; }
 { const o0 = bqOpen; bqOpen = function(){ const was = tutCur && tutCur.n === 6; o0(); if (was && S.q && (S.q.data || {}).id === 't1eat') tutDone(6); }; }
 
 // ---------- 新的黃框（tut.js TUT 的第 6～9 步） ----------
 const t1MealI = () => TALK.findIndex(t => t.k === 'meal');
 TUT.push(
-  { n:6, when:() => t1On() && !!$('bqb') && !!(S.bq && S.bq.q && (S.bq.q.data || {}).id === 't1eat') && !sheetT,
+  { n:6, when:() => t1On() && !S.q && !!$('bqb') && !!(S.bq && S.bq.q && (S.bq.q.data || {}).id === 't1eat') && !sheetT,
     at:() => [$('bqb'), '頭上冒東西，就是我想問你。點一下。'] },
   { n:7, when:() => t1On() && !!S.tut.tired && !S.queue.some(it => it.kind === 'rest') && S.queue.length < Q_MAX && !S.q && H().act !== 'mission',
     at:() => { const r = document.querySelector('#mBox [data-sq="rest"]'); if (r) return [r, '按「排休息」。'];
-      if (sheetT === 'quest' && SS('sch')) { const c = [...document.querySelectorAll('#shB [data-sc]')].find(b => !/：/.test(b.getAttribute('aria-label') || '') && !b.classList.contains('now')) || document.querySelector('#shB [data-sc]'); return [c, '點一格空的週。']; }
+      if (sheetT === 'quest' && SS('sch')) { const c = [...document.querySelectorAll('#shB [data-sc]')].find(b => !/：/.test(b.getAttribute('aria-label') || '') && !b.classList.contains('now')) || document.querySelector('#shB [data-sc]'); if (c && c.offsetParent) return [c, '點一格空的週。'];
+        const ck = [...document.querySelectorAll('#shB [data-ck]')].find(r => /接下來/.test(r.textContent)); return [ck || null, '點「接下來 12 週」。']; }   // 試跑 12/17：排程頁改成小卡後，週曆收在「接下來 12 週」裡面，要先點開
       if (sheetT === 'menu') return [document.querySelector('[data-mb="sch"]'), '按「排程」。'];
       if (sheetT) return [null, ''];
       return [$('bMenu'), '老闆……我有點累了。幫我排一週休假？']; } },
@@ -71,7 +72,7 @@ TUT.push(
       if (sheetT === 'menu') return [document.querySelector('[data-mb="craft"]'), '按「打造」。'];
       if (sheetT) return [null, ''];
       return [$('bMenu'), '老闆，素材湊夠了！幫我做一件裝備吧。']; } },
-  { n:9, when:() => t1On() && (tutHas('d', 8) || tutHas('k', 8) || wkOf() >= 3) && !S.q && !sheetT && wkOf() >= 2 && t1Hr() >= 15 && t1Hr() < 20 && heroMap(H()) === 'vil' && H().act !== 'mission' && !isAsleep() && cmdOptions(H()).some(o => o[0] === 'talk') && !S.agOut && !(H().date && H().date.day === dk()) && t1MealI() >= 0 && !talkState(H(), TALK[t1MealI()]).off,
+  { n:9, when:() => t1On() && (tutHas('d', 8) || tutHas('k', 8) || wkOf() >= 3) && ((tutHas('d', 6) || tutHas('k', 6)) && S.tut.bq1w !== dk() || wkOf() >= 3) &&   /* 試跑 12/17：先教頭上泡泡、隔天才約吃飯，不擠在同一晚 */ !S.q && !sheetT && wkOf() >= 2 && t1Hr() >= 15 && t1Hr() < 20 && heroMap(H()) === 'vil' && H().act !== 'mission' && !isAsleep() && cmdOptions(H()).some(o => o[0] === 'talk') && !S.agOut && !(H().date && H().date.day === dk()) && t1MealI() >= 0 && !talkState(H(), TALK[t1MealI()]).off,
     at:() => { const tm = $('tmenu');
       if (tm) { if (talkPg !== 1) return [tm.querySelector('[data-pg="1"]'), '「交情」是約我出去。點這裡。']; return [tm.querySelector(`[data-ti="${t1MealI()}"]`), '約我吃飯，收工就去。']; }
       if ($('hmenu')) return [document.querySelector('#hmenu [data-cmd="talk"]'), '按「互動」。'];
