@@ -43,7 +43,7 @@ function monthLine(h, m, a, b){ const E = (S.msgs || []).filter(x => x.d === m &
 function monthCardHTML(h, m, a, b){ const fin = (S.finH || []).filter(x => x.d === m).pop(), c = fin ? fin.c : {}, inc = Object.values(c).filter(v => v > 0).reduce((s, v) => s + v, 0), out = -Object.values(c).filter(v => v < 0).reduce((s, v) => s + v, 0);
   const kills = b.kills + (b.mk || 0) - a.kills - (a.mk || 0), mis = Math.max(0, b.mis + (b.misL || 0) - a.mis), pic = (typeof albLoad === 'function' ? albLoad() : []).filter(p => p.g === S.gen && p.d === m && p.img).sort((x, y) => (y.sc || 0) - (x.sc || 0))[0];
   // v21.69（開發者 12/13「月結單看不太懂」→ 草圖甲）：一行寫一件事，分「事務所的錢」「他這個月」；花掉的寫花在哪（最多三樣，其餘併成「等」）
-  const net = Math.round(inc - out), now = Math.round(fin && fin.g != null ? fin.g : b.gold), mine = b.gen == null || b.gen === S.gen, outs = Object.keys(c).filter(k => Math.round(c[k]) < 0).sort((x, y) => c[x] - c[y]), why = outs.slice(0, 3).map(k => `${typeof FIN_N === 'object' && FIN_N[k] || '其他'} ${fmt(-Math.round(c[k]))}`).join('・') + (outs.length > 3 ? '…等' : '');
+  const net = Math.round(inc - out), now = Math.round(fin && fin.g != null ? fin.g : b.gold), mine = b.gen == null || b.gen === S.gen, outs = Object.keys(c).filter(k => Math.round(c[k]) < 0).sort((x, y) => c[x] - c[y]), why = outs.slice(0, 2).map(k => `${typeof FIN_N === 'object' && FIN_N[k] || '其他'} ${fmt(-Math.round(c[k]))}`).join('・') + (outs.length > 2 ? '等' : '');   /* v22.66（12/18 討論決定 10）：只寫最多的兩樣（原本三樣塞不下，「等」前面被切掉） */
   const row = (ic, t, v, cl = '', sub = '') => `<div class="prw">${IC(ic, 2)}<div>${t}${sub ? `<small class="f14 mu mcS">${sub}</small>` : ''}</div><b class="${cl}">${v}</b></div>`;
   return `${pSec('金幣', '事務所的錢')}
     ${pList([row('金幣', '賺進', inc >= .5 ? `+${fmt(Math.round(inc))}` : '0', inc >= .5 ? 'cg' : ''), row('金幣', '花掉', out >= .5 ? `−${fmt(Math.round(out))}` : '0', out >= .5 ? 'cr' : '', why),
@@ -52,7 +52,7 @@ function monthCardHTML(h, m, a, b){ const fin = (S.finH || []).filter(x => x.d =
     ${pList([row('危險', '打倒的怪', `${fmt(kills)} 隻`), row('任務', '做完的委託', `${mis} 件`), row('戰力', '等級', b.lv > a.lv ? `Lv${a.lv} → Lv${b.lv}` : `Lv${b.lv}`, b.lv > a.lv ? 'cg' : '')])}
     ${mine ? pSay(h, monthLine(h, m, a, b)) : ''}
     ${pic ? `<div class="pb ns albc mcP"><img src="${pic.img}" alt=""><small class="f14">${esc(pic.t || '')}</small></div>` : ''}
-    <div class="f12 mu" style="text-align:center;margin-top:6px">點右上角關掉・設定裡可以改成只在事務所看</div>`; }
+    ${S.mcHint ? '' : (S.mcHint = 1, '<div class="f12 mu" style="text-align:center;margin-top:6px">點右上角關掉・設定裡可以改成只在事務所看</div>')}`; }   // v22.66（12/18 討論決定 10）：看過一次就不再寫
 // 月份換了（main.js 在新的一個月第 1 週開始時呼叫）
 // v21.45（錯 AF）：新開的遊戲第一個月也要有底，月初才跳得出第一張月結卡
 setInterval(() => { try { if (S && S.day === 0 && !S.mSnap && !offline && H() && !['dead', 'retired', 'left', 'dying'].includes(H().act)) S.mSnap = monthSnap(H()); } catch (e) {} }, 300);

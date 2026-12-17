@@ -3178,3 +3178,8 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #end .epq { display:flex; align-items:center; gap:6px; } #end .eqm, #end .epqr > span { cursor:pointer; }
 #end .ecm.eq { padding-bottom:0; } #end .epqr { display:flex; flex-direction:column; align-items:flex-start; gap:4px; margin-top:6px; padding-right:96px; min-height:46px; } #end .epqr > span { display:inline-flex; align-items:center; gap:4px; }
 #end .epqr .ic, #end .eqm .ic { flex:none; }
+/* v22.66（12/18 討論決定 10，試跑字跑版）：一個字單獨掉到下一行的，盡量把前面的字一起帶下去（不支援的瀏覽器照舊）；按鈕上的字兩行時平均分 */
+body { text-wrap:pretty; }
+button, .pb b, .pb small { text-wrap:balance; }
+/* 狀態列太長不換兩行，後面用「…」 */
+#app #actw > #act { min-width:0; flex:0 1 auto; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }

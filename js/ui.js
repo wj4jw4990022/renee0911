@@ -784,7 +784,7 @@ function evPage(){
     <div class="evb">
       ${q.key === 'scandal' && q.data && q.data.si != null && typeof scNewsHTML === 'function' ? scNewsHTML(q.data, h) : q.key === 'scandal' && q.data && q.data.head ? `<div class="pb ns evnews"${TIPA('近況', '報紙', '外面現在在傳的事')}>${IC('近況', 2)}<b>${esc(q.data.head)}${q.data.leak ? '。而且有人爆料你花錢壓新聞' : ''}</b></div>` : ''}
       <div class="pb ns evbox">${sys0 ? '' : `<span class="evn">${esc(h.name)}</span>`}<div>${esc(sys0 ? q.text.replace(/^（|）$/g, '') : q.text)}</div></div>
-      ${hs ? `<div class="evh"><span class="num s"${TIPA('信任', trustTxt(h), '信任 40 以上才會說後果，70 以上會說清楚' + (q.key === 'scandal' ? '；90 以上看得出他是不是在說謊' : ''))}>${IC('信任', 2)}</span><span class="mu f14">${q.key === 'scandal' && q.data && q.data.att === 'unfair' && h.trust >= 90 ? (q.data.fake ? '他看起來是真的冤枉' : '他眼神有點閃躲') : ['看不出後果', '只透露大概', '把話說清楚了'][lv]}</span></div>` : ''}
+      ${hs ? `<div class="evh"><span class="num s"${TIPA('信任', trustTxt(h), '信任 40 以上才會說後果，70 以上會說清楚' + (q.key === 'scandal' ? '；90 以上看得出他是不是在說謊' : ''))}>${IC('信任', 2)}</span><span class="mu f14">${q.key === 'scandal' && q.data && q.data.att === 'unfair' && h.trust >= 90 ? (q.data.fake ? '他看起來是真的冤枉' : '他眼神有點閃躲') : ['看不出後果', '只透露大概', '把話說清楚了'][lv]}</span><span${TIPA('問號', '他說了多少', '他說的話透露多少，看他信不信任你：信任 40 以上才會說後果，70 以上會說清楚。')}>${IC('問號', 2)}</span></div>` : ''}
       ${q.key === 'scandal' && q.data && q.data.si != null && typeof scCluesHTML === 'function' ? scCluesHTML(q.data, h) : ''}
       <div class="evo">${q.opts.map((o, i) => { const pr = optPoor(o, q, i); return `<button class="pb au opt2${pr ? ' qpoor' : ''}" data-ea="${i}"${pr ? ' aria-disabled="true"' : ''}><b>${esc(optTx(o)[0])}</b>${pr ? '<small class="cr">錢不夠</small>' : ''}${hs && lv && hs[lv - 1][i] ? `<small class="${lv === 2 ? 'cg' : 'co'}">${esc(hs[lv - 1][i].replace(/他/g, pron(h)))}</small>` : ''}</button>`; }).join('')}</div>
       <div class="qtime evq"${TIPA('時間', '限時回答', `時間到了，${pron(h)}會自己決定`)}>${IC('時間', 2)}<span class="pbar"><i id="evBar" style="width:${rem / tot * 100}%"></i></span><b id="evCd">${Math.ceil(rem / 1000)} 秒</b></div>
@@ -871,8 +871,8 @@ function menuView(){ const grp = gi => `<span class="mng">${MB_G[gi]}</span><div
 // v22.27（介面整理 ②）：還沒開的功能不再只寫「還有幾樣」，變淡排在最下面「🔒」那條線下面，一樣一行寫怎樣才會開（條件照 FEAT 和 featTick 實際在算的：先到先開）
 const FEAT_C = { 1:'他第一次把素材或寶箱放進倉庫', 2:'倉庫的素材夠做一件裝備', 7:'布告欄的案子第一次接完', 4:'事務所的錢夠蓋第一個設施', 5:'在村子裡聽到第一則傳聞' };
 function featHow(f){ if (rankOf() >= (f.rk || f.r) || S.day >= f.m || f.c && f.c()) return '條件到了，等一下就開';   // 檢查員：條件到了、featTick 還在等（有問題沒答、小卡開著）
-  const left = Math.max(1, f.m - S.day), a = [FEAT_C[fid(f)], `事務所升到第 ${(f.rk || f.r) + 1} 級`, `再過 ${left} 個月`].filter(Boolean);
-  return a.join('、') + '，先到先開'; }
+  const left = Math.max(1, f.m - S.day), a = [FEAT_C[fid(f)], `第 ${(f.rk || f.r) + 1} 級`, `${left} 個月後`].filter(Boolean);
+  return a.join('或') + '開'; }   // v22.66（12/18 討論決定 10）：「先到先開」看不懂、會斷行 → 「第 2 級或 1 個月後開」
 function menuLockView(){ if (!S || !S.featNew || typeof t1On === 'function' && t1On()) return '';   /* v22.65：新手第一個月不列「還沒開」，一次只看到開了的 */ const R = FEAT.map(f => [f, MB_ORD.filter(k => MB[k] && f.k.includes(k) && !featOn(k))]).filter(x => x[1].length);
   if (!R.length || typeof ckRow !== 'function') return '';
   return `<span class="mng mnglk">🔒 還沒開</span><div class="ckl mnlk">${R.map(([f, ks]) => ckRow(`<span class="ckic">${IC(MB[ks[0]].ic, 3, true)}</span>`, ks.map(k => MB[k].n).join('・'), featHow(f), '', 0)).join('').replace(/class="pb ns bzp ckr"/g, 'class="pb ns bzp ckr off"')}</div>`; }

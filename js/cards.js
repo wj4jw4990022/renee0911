@@ -71,7 +71,7 @@ const CKP = {
     const bt = ckAll(B, '.mnbt');   // v22.27（介面整理 ③）：報告本、年度總結、月結卡三顆格子按鈕也變一行小卡
     return { keep:[ckCh(B, '.mny')].filter(Boolean), hide:bt, cards:[
       { n:'這一年每個月', ic:ckIc('上升'), s:'長條圖：每個月賺多少、花多少', nodes:[w] },
-      { n:'這個月的帳', ic:ckIc('金幣'), s:ckTx(l).replace(/項目.*?出去/, '').slice(0, 26), nodes:[l] },
+      { n:'這個月的帳', ic:ckIc('金幣'), s:(n => `這個月 ${n >= 0 ? '+' : ''}${fmt(n)} 金`)(Math.round(Object.values(S.finM || {}).reduce((a, v) => a + v, 0))) /* v22.66（12/18 討論決定 10）：原本把整張表擠成一行被切掉 */, nodes:[l] },
       ...bt.flatMap(x => ckBtns(x, { mbook:'說明書', ysum:'生平', mcag:'排程' }))] }; },
   'office/fame': B => { const c2 = ckCh(B, '.fmc2'), ac = ckAll(B, '.fmc').find(x => !x.matches('.fmlv, .fmc2')); if (!c2) return;
     const lv = ckCh(B, '.fmlv'), r = rankOf();   // v22.27（介面整理 ③）：上面那張事務所等級大按鈕也變成一行小卡（點了照舊開等級小卡）
@@ -88,7 +88,7 @@ const CKP = {
       { n:'說話風格', ic:ckIc('說話'), s:`現在：${ckOnBtn(st) || ''}・只影響你說話的口氣`, nodes:[st] },
       ab && { n:'你的能力', ic:ckIc('代表作'), s:(typeof AG_K4 !== 'undefined' ? AG_K4 : []).map(k => `${AGN[k]} ${agLv(k)}`).join('・'), nodes:[ab] },
       hs && { n:'你的馬', ic:ckIc('商隊'), s:agHorse() ? '有一匹，跑業務可以騎' : '還沒有・騎馬是走路的 2.5 倍快', tag:agHorse() ? '有' : '', tc:2, nodes:[hs] },
-      fm && { n:'跟誰熟', ic:ckIc('人際'), s:['guild', 'vil', 'mer', 'out'].map(k => `${k === 'out' ? '據點' : BIZ[k].n}${FAM_N[famLv(bzS(k).v)]}`).join('・'), nodes:[fm] }].filter(Boolean) }; },
+      fm && { n:'跟誰熟', ic:ckIc('人際'), s:(L => L.length ? L.join('・') : '還沒有熟的')(['guild', 'vil', 'mer', 'out'].filter(k => famLv(bzS(k).v) > 0).map(k => `${k === 'out' ? '據點' : BIZ[k].n}${FAM_N[famLv(bzS(k).v)]}`)) /* v22.66（12/18 討論決定 10）：只寫熟的（原本四個都寫被切掉） */, nodes:[fm] }].filter(Boolean) }; },
 };
 // v22.20（開發者 12/16「委託不是一張張浮上來」）：本來就是小卡的頁，第一次打開時小卡也一張接一張浮上來（跟業務頁一樣）
 const CK_FLOAT = { 'quest/biz':'.bzp, .bzbk, .bzpol, .cklk', 'quest/q':'.qkg > *, .mrq2, .qpz', 'quest/done':':scope > .pb', 'gear/pot':'.ptr', 'gear/chest':'.ckr, .ckt', 'gear/smith':'.smkg > *', 'gear/proc':'.bzp, .prq2',
@@ -187,7 +187,7 @@ heroPplView = function(h){ const mate = h.partner ? npc(h.partner) : null, hs = 
 // ---------- 事務所・設施：剖面圖（會動）照留，下面一間一張小卡（v22.16 建築那版之後） ----------
 { const f0 = facView; facView = function(){ const h = f0(), RT = OF5_RECT(), K = Object.keys(RT);
     const row = k => { const L = facLv(k), lk = facLock(k), b = S.build && S.build.k === k, O = OFFICE[k], mx = Math.max(O.max || 3, officeMax(k));
-      const r = ckRow(ckIc({ intel:'說明書', dorm:'人際', lounge:'心情', guest:'事務所', gym:'戰力' }[k] || '事務所', !L), O.n, lk ? `事務所升到${lk.replace('開放', '')}才能蓋` : b ? '施工中' : L ? esc((O.d[L - 1] || '').split('：')[0]) : '還沒蓋・點了看要多少錢', lk ? '' : `${L}／${mx} 級`, L ? 2 : 0, `data-ckf="${k}"`);
+      const r = ckRow(ckIc({ intel:'說明書', dorm:'人際', lounge:'心情', guest:'事務所', gym:'戰力' }[k] || '事務所', !L), O.n, lk ? `事務所升到${lk.replace('開放', '')}才能蓋` : b ? '施工中' : L ? esc((O.d[L - 1] || '').split('：')[0]) : `蓋 ${fmt(officeCost(k, 0))} 金` /* v22.66（12/18 討論決定 10）：直接寫價錢 */, lk ? '' : `${L}／${mx} 級`, L ? 2 : 0, `data-ckf="${k}"`);
       return lk ? r.replace('class="pb ns bzp ckr"', 'class="pb ns bzp ckr off"') : r; };
     // v22.27（介面整理 ②）：還不能蓋的排到最下面「🔒」那條線下面
     const on = K.filter(k => !facLock(k)), lk = K.filter(k => facLock(k)), rows = on.map(row).join('') + (lk.length ? `<div class="cklk">🔒 還不能蓋</div>${lk.map(row).join('')}` : '');
