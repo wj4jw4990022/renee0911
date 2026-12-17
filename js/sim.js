@@ -1190,7 +1190,7 @@ function startTask(it){
   sys(`${h.name}${it.comp && npc(it.comp) ? '和' + npc(it.comp).name : ''}出發去「${it.n}」了（約 ${durNum(h, h.mission)} 週）`);
   const d = it.D ? danger(ratio(h, it.D) * compMul(it.comp)) : { i:0 };
   if (d.i === 2) adj('stress', 15); else if (d.i === 1) adj('stress', 6);
-  if (d.i === 2 && (it.kind === 'ag' || it.by !== 'hero') && !offline && typeof bigOpen === 'function' && !DR && !S.q && S.day - ((S.bigSeen || {})[13] ?? -99) >= 6) { S.bigSeen = S.bigSeen || {}; setTimeout(() => { if (!DR) bigOpen(13, { z:it.z, flags:['你排的是危險的', hx(h, 'O') >= .5 ? '想去' : '怕去'], v:{ 格:it.z >= 0 ? ZONES[it.z].n : '那裡' } }); }, 400); }   // v19.2：你硬排危險的案子（大事 13）
+  // v22.60（開發者 12/17 選「出發前問」）：大事 13 改到出發前問（riskAsk），這裡不再跳
   if (it.kind === 'ag') h.st.forced += it.days; else h.st.self += it.days;
 }
 // ---------- v22.35 排程順序：他自己挑，你可以插隊（開發者 12/16「不一定要照接案的先後順序去做任務」→ 卡片選「他挑，你可以插隊」） ----------
@@ -1218,6 +1218,15 @@ function runQueue(hr){ if (!offline || !S.queue.some(qHold)) return runQueue0(hr
   const orig = S.queue.slice(), held = orig.filter(qHold); S.queue = orig.filter(x => !qHold(x)); let r = false;
   try { r = S.queue.length ? runQueue0(hr) : false; } finally { const left = S.queue; S.queue = orig.filter(x => held.includes(x) || left.includes(x)).concat(left.filter(x => !orig.includes(x))); }
   return r; }
+// v22.60（開發者 12/17 選「出發前問，選了就真的取消」）：大事 13 你硬排危險的案子——輪到要出發時先開；選「換掉」這件退回清單、他留在村子；其他選法談完照排的出發
+function riskAsk(h, it){ if (offline || it.riskOk || !it.D || typeof bigOpen !== 'function' || DR || S.q || S.agOut || !(it.kind === 'ag' || it.by !== 'hero')) return false;
+  if (danger(ratio(h, it.D) * compMul(it.comp)).i !== 2 || S.day - ((S.bigSeen || {})[13] ?? -99) < 6) return false;
+  const ctx = { z:it.z, once:1, flags:['你排的是危險的', hx(h, 'O') >= .5 ? '想去' : '怕去'], v:{ 格:it.z >= 0 ? ZONES[it.z].n : '那裡' } };
+  bigOpen(13, ctx); if (!DR) return false;
+  DR.after = () => { if (!S.queue.includes(it)) return;
+    if ((ctx.flags || []).includes('換掉')) { S.queue = S.queue.filter(x => x !== it); if (it.kind === 'ag' && S.day < it.until) S.agTasks.push(it); else if (it.kind === 'offer') S.offers.push(it); ev('', '排程', `「${it.n}」先不去了${it.kind === 'ag' && S.day < it.until ? '，放回委託清單' : it.kind === 'offer' ? '，放回邀約清單' : ''}，${h.name}留在村子裡`); toast(`「${qShort(it.n)}」先不去了`); renderAll(); return; }
+    it.riskOk = 1; if (S.queue[0] === it && ['idle', 'rest', 'home'].includes(h.act) && !(h.bedDays > 0) && !S.q) { S.queue.shift(); startTask(it); qWhy(h, it); renderAll(); } };   // 談完照去：他在村子裡閒著就馬上出發，不然等下一次排程輪到（riskOk 不會再問）
+  return true; }
 function runQueue0(hr){
   const h = H(); S.queue = S.queue.filter(x => x.kind !== 'gate' || (typeof gateOn === 'function' && gateOn(x.z)));   /* v22.44：守門已經被打倒（他打怪時自己上了），排程上那件拿掉 */ qSort();
   while (S.queue.length) {
@@ -1230,6 +1239,7 @@ function runQueue0(hr){
     const r = it.agreed ? 'go' : reactTo(it);
     if (r === 'go' && S.tour && S.tour.y === curY() && S.day % 12 <= 9 && it.days > 9 - S.day % 12) { setAct('rest'); if (!offline && chance(.5)) say(pickS(['武鬥大會快到了，我先不出遠門', '大會前我想留在村裡調整狀態'])); return true; }
     if (r === 'go' && offline && isFight(it)) { setAct('rest'); return true; }   // v19.0：離線不打架，要打的等你回來
+    if (r === 'go' && riskAsk(h, it)) return true;   // v22.60：危險的案子，出發前先來找你談
     if (r === 'go') { S.queue.shift(); startTask(it); qWhy(h, it); return true; }
     if (r === 'skip') { setAct('rest'); ev('warn', '放鴿子', `${h.name}睡過頭，沒去「${it.n}」`); return true; }
     if (r === 'nego' && offline) {   // v18.46：離線沒人跟他談：今天先休息，明天再想；連 3 天不想做就退掉
@@ -1272,7 +1282,7 @@ function resolveAg(){
   const h = H(), o = h.mission; h.mission = null; h.alpha = 1;
   if (o.ag === 'spy') { h.x = GX; h.y = GY; h.leg = null; h.tx = GX; h.ty = GY; setAct('idle'); return; }   // v22.46：「臥底對手事務所」拿掉；舊存檔正在臥底的，直接回來、沒事發生
   if (o.ug || !(o.z >= 0)) { h.x = GX; h.y = GY; } else if (offline) { h.x = ZONES[o.z].rect[0] + 10; h.y = ZONES[o.z].rect[1] + 10; } h.leg = null; h.tx = GX; h.ty = GY;   // v18.10：地下委託、村子裡的工作收工就在村子（原本地下委託被移到野外、半夜坐驛馬車回來）
-  if (o.ug) { if (!h.ugTalk && typeof bigQueue === 'function' && (hx(h, 'H') >= .45 || chance(.5))) { h.ugTalk = 1; bigQueue(16, { force:1 }); }   // v19.15：他發現你接了地下委託
+  if (o.ug) { if (!h.ugTalk && typeof bigQueue === 'function' && (hx(h, 'H') >= .45 || chance(.5))) { h.ugTalk = 1; bigQueue(16, { force:1, v:{ 案子:o.n } }); }   // v19.15：他發現你接了地下委託
     resolveUg(h, o); if (o.last) { S.underworld = 0; S.ugSkip = 0; S.quitAfter = 0; S.agTasks = S.agTasks.filter(t => !t.ug); ev('good', '抽身', '最後一件事辦完了，地下商會放你走了'); } if (h.act !== 'dying' && h.bedDays <= 0 && !h.jailed) setAct('rest'); return; }
   const pay = () => { const his = Math.round(o.gold * o.share); S.gold += o.gold - his; finAdd('ag', o.gold - his); h.wallet += his; if (typeof wlAdd === 'function') wlAdd(h, 'case', his); addFame(o.fame); S.agDone = (S.agDone || 0) + 1; yr().ag++; };
   if (o.ag === 'endorse' || o.ag === 'variety' || o.ag === 'meet') {
@@ -1465,7 +1475,7 @@ function resolveMission0(){
     else if (o.favor) { favorDone(o, true); S.thank = { id:o.favor, day:dk() }; }
     else if (o.rv) { h.bossKill++; const n = S.rv ? S.rv.n : (S.rvN || 0) + 1; S.rv = null; S.rvEnd = S.day;   /* v22.01：魔王的事結束 6 個月內不出半夜闖村 */ S.rvN = n; S.rvNext = S.day + ri(96, 120); addFame(100 + n * 30); findTreasure(Math.min(6, 2 + n)); remember('boss');
       ev('good', '魔王再臨', `${h.name}打倒了第 ${n} 次復活的${BOSS.n}！村子又平安了`); logLife(`打倒第 ${n} 次復活的${BOSS.n}`); say('牠還會再回來吧……下次我也會在這裡等牠'); }
-    else if (o.boss) { setTimeout(keepBig, 12000); if (!S.big6b && typeof bigQueue === 'function') { S.big6b = 1; bigQueue(6, { force:1, flags:['魔王'] }); } h.bossKill++; if (!S.bossDone) { S.bossDone = 1; ev('good', '里程碑', '你的事務所培養出了屠王勇者！可以挑戰「王都經紀公司」了'); } remember('boss'); findTreasure(9); ev('good', '傳說', `${h.name}打倒了${BOSS.n}！整個村子都在歡呼`); logLife(`打倒${BOSS.n}`); say('老闆！！我做到了！！'); if (h.wish && h.wish.k === 'boss') h.wish.p = 1; }
+    else if (o.boss) { setTimeout(keepBig, 12000); if (!S.big6b && typeof bigQueue === 'function') { S.big6b = 1; bigQueue(6, { force:1, flags:['魔王'], v:{ 精英怪:BOSS.n } }); } h.bossKill++; if (!S.bossDone) { S.bossDone = 1; ev('good', '里程碑', '你的事務所培養出了屠王勇者！可以挑戰「王都經紀公司」了'); } remember('boss'); findTreasure(9); ev('good', '傳說', `${h.name}打倒了${BOSS.n}！整個村子都在歡呼`); logLife(`打倒${BOSS.n}`); say('老闆！！我做到了！！'); if (h.wish && h.wish.k === 'boss') h.wish.p = 1; }
     else { ev('good', '委託完成', `「${o.n}」完成，報酬 ${fmt(o.reward)} 金，你分到 ${fmt(mine)} 金${o.reward && mine > 0 ? `（${o.by === 'hero' ? `${h.name}自己接的` : '你排的'}，你分 ${cutOf(srcOf(o))}%）` : ''}`);   /* v22.23（新手試玩「全修」⑤）：寫出這件是誰接的、分幾成 */ say(d.i === 2 ? L('agWinHard') : L('missionWin')); }
     if (d.i === 2 && !o.boss) logLife(`完成九死一生的委託「${o.n}」`);
     setAct(restAfter(h) ? 'rest' : 'idle');   // v17.20
