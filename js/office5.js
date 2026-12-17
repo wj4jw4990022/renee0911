@@ -172,9 +172,9 @@ function smithyBtn(){ const l = smithLv(); return `<button class="pb ns of5cl" d
 function smithyPop(){ const l = smithLv(), mx = smLvMx(), c = smithCost(l), nx = l < mx, A = smLvRow(RAR.none, l), B = smLvRow(RAR.none, l + 1), t1 = smTier(l + 1);
   const row = r => [0, 1, 2, 3, 4].map(i => `<span><i style="background:${ICOL[i].c}"></i>${ICOL[i].n} ${Math.round(r[i] * 1000) / 10}%</span>`).join('');
   ofPop(`<div class="bzhd"><span class="pb ns bzic">${smHam(4)}</span><div><b class="f16">Lv ${l}（最高 ${mx} 級）</b><span class="smlb"><i style="width:${l / SMITHY.max * 100}%"></i></span><small class="smlc">鐵砧、鐵鎚是${SMITHY.col[smTier(l)]}</small></div></div>
-    <div class="pb ofc mtb">${nx ? `<div><span>下一級</span><b>做出好東西的機會再多一點${t1 !== smTier(l) ? `，招牌上的鐵砧、鐵鎚換成${SMITHY.col[t1]}` : ''}${l + 1 >= SMITHY.max ? '，名聲漲一點' : ''}</b></div><div><span>捐</span><b>${fmt(c)} 金（不用維護費）</b></div>` : `<div><span>下一級</span><b>${l >= SMITHY.max ? '已經最高' : '事務所再升級才能再捐'}</b></div>`}</div>
+    <div class="pb ofc mtb">${nx ? `<div><span>下一級</span><b>好裝備的機會再多一點${t1 !== smTier(l) ? `，鐵砧、鐵鎚換${SMITHY.col[t1]}` : ''}${l + 1 >= SMITHY.max ? '，名聲 +10' : ''}</b></div><div><span>捐</span><b>${fmt(c)} 金（不用維護費）</b></div>` : `<div><span>下一級</span><b>${l >= SMITHY.max ? '已經最高' : '事務所再升級才能再捐'}</b></div>`}</div>
     <div class="pb ofc smlv"><small>沒放加成素材時，打造出來的顏色</small><div class="smlr"><b>現在</b>${row(A)}</div>${nx ? `<div class="smlr nx"><b>捐了以後</b>${row(B)}</div>` : ''}<small>每一級，每種顏色都有 2% 往上跳一色；放了加成素材也一樣會跳</small></div>
-    <div class="bzbt"><button class="pb au" data-of="sdonate" ${nx && S.gold >= c ? '' : 'disabled'}>捐 ${fmt(c)} 金</button><button class="pb" data-of="no">先不要</button></div>`, SMITHY.n, '鐵匠'); }
+    <div class="bzbt"><button class="pb au" data-of="sdonate" ${nx && S.gold >= c ? '' : 'disabled'}>${nx ? (S.gold >= c ? `捐 ${fmt(c)} 金` : `錢不夠（要 ${fmt(c)} 金）`) : l >= SMITHY.max ? '已經捐到最高' : '等事務所升級'}</button><button class="pb" data-of="no">先不要</button></div>`, SMITHY.n, '鐵匠'); }
 function smithyDonate(){ const l = smithLv(), c = smithCost(l); if (l >= smLvMx() || S.gold < c) return;
   S.gold -= c; finAdd('office', -c); S.smithLv = l + 1;
   if (l + 1 >= SMITHY.max) addFame(10);
