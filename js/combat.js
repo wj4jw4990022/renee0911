@@ -592,7 +592,7 @@ function lvInit(h, o){
   if (o.boss || o.boss2) { const B = BOSS_ST[o.boss2 ? 1 : 0], f = o.rv ? o.D / BOSS.D : 1;
     q.push({ hp:B.hp * f, atk:B.atk * Math.sqrt(f), df:B.df, ev:0, sp:1, ud:B.ud, fx:'', boss:1, every:B.every, rage:B.rage }); }
   else if (o.ag === 'exam') { const e = zMon(z, 3); e.hp *= 1.5; e.atk *= 1.5; e.i = 3;   /* v21.06（開發者 12/9）：精英怪＝那區最強的怪 1.5 倍（跟守門一樣） */ e.el = 1; e.cell = o.cell || 0; q.push(e); }
-  else { const days = clamp(o.days || 3, 1, 6), oi =   /* v22.46：困難委託 4～6 週＝要打比較多隻 */ MON2[z].findIndex(r => ((o.monN || '') + (o.n || '')).includes(r[0]));   /* v21.99：夜怪委託名字寫夜行版，原本的怪名記在 monN */
+  else { const days = o.nk ? o.nk / 4 : clamp(o.days || 3, 1, 6), oi =   /* v22.53：夜裡的委託隻數另外記（期限照一晚打幾隻拉長，隻數不跟著變多） */   /* v22.46：困難委託 4～6 週＝要打比較多隻 */ MON2[z].findIndex(r => ((o.monN || '') + (o.n || '')).includes(r[0]));   /* v21.99：夜怪委託名字寫夜行版，原本的怪名記在 monN */
     const mix = CELL_MIX[clamp(o.cell || 0, 0, 3)], pickI = () => { if (oi >= 0) return oi; let x = Math.random(), t = 0; for (; t < 3 && x >= mix[t]; t++) x -= mix[t]; const j = MON2[z].findIndex(r => r[1] === ['弱', '普通', '偏強', '強敵'][t]); return j >= 0 ? j : t; };   // v20.49（試跑：草原入口的找懷錶抽到稻草人，拖兩個月）：照委託那一層會出的怪抽
     // v22.46（開發者 12/16「要」）：寫明討伐哪種怪的委託，畫面上是那層原本的怪混著出（照那層的比例），擋在路上的別種也要打（ext＝不算數），只算目標那種；最後一隻一定是目標
     const mixI = () => { let x = Math.random(), t = 0; for (; t < 3 && x >= mix[t]; t++) x -= mix[t]; const j = MON2[z].findIndex(r => r[1] === ['弱', '普通', '偏強', '強敵'][t]); return j >= 0 ? j : t; };

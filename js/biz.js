@@ -72,6 +72,7 @@ function bizReturn(){ const o = S.agOut, h = H(); S.agOut = null; S.agSwap = 0;
   renderAll(); if (!offline && o.a === 'talk' && S.bizBack && S.bizBack.length) bizCasePop(S.bizBack.length - 1); }
 // ---------- 做案子（業-3 各對象案子種類表） ----------
 const BZ_TM = [1, 1.4, 2.5];
+const NITE_PER = 3;   // 夜裡的委託一晚大約打得到幾隻（20:00～02:00、夜行的怪比較硬）
 function bzOffer(k, t, z, c, Dk, rk, name, more){ if (/護送|出巡|使節/.test(name)) c = 0;   /* v21.99（編-3 甲）：護送一律走這區第一層大路，到岔路口／下一區入口 */ const Z = ZONES[z], D = Math.round(cellD0(z, c));   /* v22.46：建議戰力照那一層；難的案子報酬照舊高（Dk 只算錢） */
   return Object.assign({ id:Math.round(S.day * 1000 + ri(0, 999)), z, cell:c, n:`${CELL_N[z][c]}：${name}`, D, days:z <= 1 ? ri(1, 2) : ri(2, 3), reward:Math.round(qRew(z) * Z.gold * 12 * Dk * 1.5 * BZ_TM[t] * rk * ((k === 'mer' && typeof stT === 'function' && stT('mer', 1)) || (k === 'noble' && typeof stT === 'function' && stT('noble', 2)) ? 1.15 : 1)), biz:1, bizK:k, tier:t }, more || {}); }
 // v21.99（開發者 12/15 選甲「跟著地區漲，比打怪少」）：不用打的案子不再是固定價，照他現在打的那區「第 1 層一件委託」算倍率（一定比打怪少）
@@ -91,7 +92,7 @@ function bizMake(k, t){ const top = topZ(), zs = clamp(bestSafeZone() + (t ? ri(
     if (ty === '強敵') return bzOffer(k, t, zs, cellOpen(zs), 1.4, 1.3, `清掉${CELL_N[zs][cellOpen(zs)]}的強敵`);
     if (ty === '護送' || ty === '救援' || ty === '調查') { const o = bzMovedOffer(k, t, { '護送':/護送/, '救援':/救/, '調查':/調查/ }[ty]); if (o) return o; }
     if (ty === '夜怪') { const m = layerMon(zs, cs), i = MON_NAMES[zs] ? MON_NAMES[zs].indexOf(m) : -1, nn = zs <= NIGHT_ZMAX && NIGHT_NM[zs] && i >= 0 ? NIGHT_NM[zs][i] : m;   // 小事 3 甲：名字用夜行版（草原、森林、荒地），原本的怪名記在 monN
-      return bzOffer(k, t, zs, cs, 1, 1.3, `清掉夜裡出沒的${nn}`, { nite:1, monN:m }); };   // 20:00～02:00 在那層打
+      const o = bzOffer(k, t, zs, cs, 1, 1.3, `清掉夜裡出沒的${nn}`, { nite:1, monN:m }); o.nk = o.days * 4; o.days = Math.ceil(o.nk / NITE_PER); return o; };   // v22.53（盜賊試跑 B，開發者 12/17 選甲）：要打的隻數照原本，期限照「一晚打幾隻」算（一晚約 3 隻：原本 1 週→2 週、2 週→3 週）   // 20:00～02:00 在那層打
     if (ty === '探路') { const z = pick(scoutZ()); return bzOffer(k, t, z, 3, 1, .5, `偵察${CELL_N[z][3]}的守門`, { scout:z }); }   // 看完知道守門多強
     return bzOffer(k, t, zs, cs, ty === '採集' ? .8 : 1, 1, ty === '採集' ? `採集${GATH_N[zs][1]}` : qSeasonN(pick(Q_LAYER[zs][cs]))); }
   if (k === 'vil') { const yg = youth(H()), ty = pick(['小委託', '代言', '介紹', '夜班', '夜班', '村裡', '守衛']);   // v21.17（源-1）：巡邏、守貨棧、顧場子、義賣、教練、試刀都從村民這邊談
