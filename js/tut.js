@@ -25,7 +25,7 @@ const TUT = [
     at:() => {
       if (sheetT === 'quest' && SS('q')) {
         { const nx = document.querySelector('#mission.on #mBox [data-ckm="next"]'); if (nx) return [nx, '按「下一步」。']; }   /* 12/16 試跑：出發前第一張小卡沒有「排進排程」，黃框原本消失，新手不知道按哪裡 */
-        if (((typeof mIn !== 'undefined' && mIn) || document.querySelector('#mission.on #mGo')) && $('mGo'))   /* v22.26：委託改成跳小卡，排進排程在小卡裡 */ return [$('mGo'), !S.queue.length && goNow() ? '排進排程，我就出發。……要反悔趁現在。' : '排進排程，下週出發。'];
+        if (((typeof mIn !== 'undefined' && mIn) || document.querySelector('#mission.on #mGo')) && $('mGo'))   /* v22.26：委託改成跳小卡，排進排程在小卡裡 */ return [$('mGo'), !S.queue.length && goNow() ? '排進排程，我就出發。' : '排進排程，下週出發。'];
         return [document.querySelector('#shB .qk[data-o]'), '挑一件我打得贏的。'];
       }
       if (sheetT === 'menu') return [document.querySelector('[data-mb="q"]'), '按「委託」。'];
@@ -41,7 +41,7 @@ const TUT = [
           return [document.querySelector('#shB [data-bz="k_guild"]'), '先點「公會」。就在村子裡，最近。']; }
         if (BZSEL.k !== 'guild') return [null, ''];
         if (BZSEL.a !== 'talk') return [document.querySelector('#mBox [data-bz="a_talk"]'), '選「談案子」。'];
-        return [pg, BZSEL.g ? '按「出發」，半天就回來。' : '按「出發」，半天就回來。'];
+        return [pg, BZSEL.g ? '帶禮會多花一點。按「出發」，12 小時就回來。' : '按「出發」，12 小時就回來。'];
       }
       if (sheetT === 'menu') return [document.querySelector('[data-mb="biz"]'), '按「業務」。'];
       if (sheetT) return [null, ''];
@@ -115,7 +115,7 @@ setInterval(() => { try { tutSayTick(); } catch (e) {} }, 400);
 function tutPick(){ if (typeof tutMig === 'function') tutMig();
   if (!S || !S.tut || !S.tut.on || offline || typeof DEV !== 'undefined' && DEV) return null;
   const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return null;
-  if (S.tut.line && typeof T1LS !== 'undefined') return document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on') || S.q ? null : T1LS;   // v22.62 新手第一個月：他說給你聽的那一句，按「知道了」才走
+  if (S.tut.line && typeof T1LS !== 'undefined') { if (!t1On()) S.tut.line = null; else if (!document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on') && !S.q && !sheetT && !$('tmenu') && !$('hmenu')) return T1LS; }   // 檢查員：有開選單、小卡時照原本的黃框走，那一句等關掉再講；不是第一個月就清掉   // v22.62 新手第一個月：他說給你聽的那一句，按「知道了」才走
   if (document.querySelector('#mission.on #mBox :is([data-bz^="more_"], [data-bz^="nego_"])') && !tutHas('d', 5) && !tutHas('k', 5)) return TUT[4];   // v21.45：談回來的案子那張小卡（第 5 步就是教這張）
   if (document.querySelector('#mission.on #mBox [data-bz="next"]') && document.querySelector('#mission.on #mBox [data-bz^="a_"]')) return !tutHas('d', 4) && !tutHas('k', 4) && TUT[3].when() ? TUT[3] : null;   // 試跑 12/17：業務小卡第一頁（談什麼）也要框，不然一點公會教學就不見
   if (document.querySelector('#mission.on #mBox [data-bz="go"]')) return !tutHas('d', 4) && !tutHas('k', 4) && TUT[3].when() ? TUT[3] : null;   // v21.85：出發按鈕搬進小卡了

@@ -89,9 +89,9 @@ const t1Make = () => { const h = H(); return CRAFT_SLOTS.some(s => (s !== 'sub' 
 // ---------- 第一個月他另外講的話（每句一句話；tut.js tutSayTick 照順序挑、兩句隔一小段） ----------
 // ---------- 他說給你聽的話（開發者 12/17「勇者一直講話又跳很快，其實不太清楚要表達什麼」「字又很多」→ 選「照提案改」，提案 新手第一個月/新手教學_少講話_提案.md） ----------
 // 第一個月只在事情剛發生時講這 9 句，一句一件事；講的時候時鐘停住、出現在下面的框，按「知道了」才繼續；講到哪個東西就框哪個。其他介紹按鈕的話第一個月不講
-const T1L = { out:['沒案子的日子，我自己去打怪。', 'he'], bar:['藍色那條是體力，見底我會倒。', 'he'], lv:['升級了！打得贏的案子讓我長最快。', 'he'],
+const T1L = { out:['沒案子的日子，我自己去打怪。', 'he'], bar:['藍色那條是體力，累了要讓我休息。', 'he'], lv:['升級了！打得贏的案子讓我長最快。', 'he'],
   mat:['素材晚上會放進倉庫。', ''], t1chest:['撿到寶箱，先放倉庫。', ''], paid:[() => `報酬照合約分，這件你拿 ${cutOf('board')}%。`, 'gold'],
-  pot:['紅框是我身上有幾瓶藥水。', 'pot'], bell:['鈴鐺亮了，就是有事要你決定。', 'bell'], t1end:['月初會結一次帳。', ''] };
+  pot:['紅框是我身上有幾瓶藥水。', 'pot'], bizout:['你出門時，我沒辦法當面跟你說話。', ''], bell:['鈴鐺亮了，就是有事要你決定。', 'bell'], t1end:['月初會結一次帳。', ''] };
 TUT_SAY.push({ k:'t1chest', any:1, c:() => t1On() && !!S.tut.chest },
   { k:'t1end', any:1, c:h => t1On() && wkOf() === 3 && t1Hr() >= 18 && !isAsleep() });
 const t1El = w => w === 'he' ? tutHero() : w === 'gold' ? $('gold') : w === 'pot' ? $('potChip') : w === 'bell' ? $('bell') : null;
@@ -100,9 +100,9 @@ function t1LineOk(){ const k = S.tut.line; if (!k) return; const L = T1L[k]; S.t
   if (L) { const t = typeof L[0] === 'function' ? L[0]() : L[0]; if (typeof addMsg === 'function') addMsg('hero', t); }   // 只記進訊息列，不再冒頭上泡泡
   tutCur = null; tutDraw(); if (typeof save === 'function') save(); }
 { const s0 = tutSayTick; tutSayTick = function(){ if (!(S && S.tut && t1On())) return s0();
-    if (!S.tut.on || offline || S.paused || S.q || S.tut.line || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) return;
+    if (!S.tut.on || offline || S.paused || S.q || S.tut.line || isAsleep() || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) return;
     const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
-    const it = TUT_SAY.find(x => !tutSaid(x.k) && (() => { try { return x.c(h); } catch (e) { return false; } })()); if (!it) return;
+    const it = TUT_SAY.find(x => !tutSaid(x.k) && (!S.agOut || x.k === 'bizout') && (() => { try { return x.c(h); } catch (e) { return false; } })()); if (!it) return;
     (S.tut.s = S.tut.s || []).push(it.k);
     if (it.ask) ask('tutHi', TUT_HI.q[toneOf(h)], TUT_HI.o.slice(), {}, 1); else if (T1L[it.k]) { S.tut.line = it.k; tutDraw(); }
     if (typeof save === 'function') save(); }; }
