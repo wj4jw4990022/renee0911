@@ -428,7 +428,7 @@ function pushMark(h, why){ try { if (!h || h.wkPushK === dk()) return; h.wkPushK
 // v21.37 離線種田（數字暫定）：每週工錢 30 金進他的錢包、收 1 份農作物。農作物＝目前開到最遠那一區的藥水素材（草原止血草、森林月光菇……，開發者 12/11 晚），放進倉庫，可以拿去做藥水
 const FARM_WAGE = 30, FARM_CROP = 1, farmKey = () => 'g' + topZ() + '_1';
 const moodWhy = h => (h.staLow ?? 100) < 25 ? `（${pron(h)}這陣子體力一直很低，沒有好好休息）` : h.burn > 80 ? `（${pron(h)}累過頭了，需要好好休息）` : h.mood < 25 ? `（心情只剩 ${Math.round(h.mood)}，最近不開心的事太多）` : '';
-function injure(kind, why){ if (kind === 'heavy') setTimeout(() => keepEcho('hurt'), 4000); if (kind === 'heavy') { lifeShift(H(), 'health'); if (typeof bigQueue === 'function') bigQueue(1, { flags:[H().tac === -1 || (H().mission && H().mission.kind === 'ag') ? '你排的是危險的' : '是他自己衝的'] }); }
+function injure(kind, why){ if (kind === 'heavy') setTimeout(() => keepEcho('hurt'), 4000); let bq1 = null; if (kind === 'heavy') { lifeShift(H(), 'health'); if (typeof bigQueue === 'function' && !(S.bigQ || []).some(x => x.no === 2 && x.d === S.day)) { bq1 = { flags:[H().tac === -1 || (H().mission && H().mission.kind === 'ag') ? '你排的是危險的' : '是他自己衝的'], v:{} }; bigQueue(1, bq1); } }   // v22.60：剛排了「差點死掉」就不再排「受重傷回來」；在哪、被什麼打傷、躺幾週在下面記
   const h = H(); const z0 = h.zone; h.dyingAg = 0;
   // v17.96：離線補跑也照算重傷（原本全變輕傷）
   h.lastHurt = S.day; h.hurtWk = dk(); adj('mood', kind === 'light' ? -6 : -15); adj('stress', kind === 'light' ? 4 : 12);
@@ -440,6 +440,7 @@ function injure(kind, why){ if (kind === 'heavy') setTimeout(() => keepEcho('hur
   } else {
     h.lastHeavy = S.day; yr().hurt++;
     h.health = clamp(h.health - 20, 0, 100); h.bedDays = Math.max(h.bedDays, Math.max(1, ri(3, 5) - clinicLv()));
+    h.heavyN = (h.heavyN || 0) + 1; h.heavyLog = (h.heavyLog || []).filter(d => S.day - d < 12).concat(S.day); if (typeof hurtFill === 'function') { hurtFill(h, bq1, z0, why); const q2 = (S.bigQ || []).find(x => x.no === 2 && x.d === S.day); if (q2) hurtFill(h, q2.ctx, z0 >= 0 ? z0 : h.dyingZ, why); }   // v22.60：大事台詞照真的填（這一年第幾次、躺幾週）
     if (h.obeyed && z0 >= 0) { remember('forced', { z:z0 }); if (typeof sorryMark === 'function') sorryMark(h, 5); }
     if (hasP(h, 'scar') && !hasP(h, 'lame')) {
       h.perks.push('lame');
@@ -1188,7 +1189,7 @@ function startTask(it){
   sys(`${h.name}${it.comp && npc(it.comp) ? '和' + npc(it.comp).name : ''}出發去「${it.n}」了（約 ${durNum(h, h.mission)} 週）`);
   const d = it.D ? danger(ratio(h, it.D) * compMul(it.comp)) : { i:0 };
   if (d.i === 2) adj('stress', 15); else if (d.i === 1) adj('stress', 6);
-  if (d.i === 2 && (it.kind === 'ag' || it.by !== 'hero') && !offline && typeof bigOpen === 'function' && !DR && !S.q && S.day - ((S.bigSeen || {})[13] ?? -99) >= 6) { S.bigSeen = S.bigSeen || {}; setTimeout(() => { if (!DR) bigOpen(13, { flags:['你排的是危險的', hx(h, 'O') >= .5 ? '想去' : '怕去'], v:{ 格:it.z >= 0 ? ZONES[it.z].n : '那裡' } }); }, 400); }   // v19.2：你硬排危險的案子（大事 13）
+  if (d.i === 2 && (it.kind === 'ag' || it.by !== 'hero') && !offline && typeof bigOpen === 'function' && !DR && !S.q && S.day - ((S.bigSeen || {})[13] ?? -99) >= 6) { S.bigSeen = S.bigSeen || {}; setTimeout(() => { if (!DR) bigOpen(13, { z:it.z, flags:['你排的是危險的', hx(h, 'O') >= .5 ? '想去' : '怕去'], v:{ 格:it.z >= 0 ? ZONES[it.z].n : '那裡' } }); }, 400); }   // v19.2：你硬排危險的案子（大事 13）
   if (it.kind === 'ag') h.st.forced += it.days; else h.st.self += it.days;
 }
 // ---------- v22.35 排程順序：他自己挑，你可以插隊（開發者 12/16「不一定要照接案的先後順序去做任務」→ 卡片選「他挑，你可以插隊」） ----------

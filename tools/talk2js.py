@@ -50,7 +50,7 @@ for f in sorted(glob.glob(root + '/docs/台詞/0[1-9]_大事_*.md')):
             elif ph.startswith('收尾'):
                 for l in lines:
                     l = l.strip()
-                    if l.startswith('- '): ev['end'].append(l[2:].strip())
+                    if l.startswith('- ') and '**他：**' in l: ev['end'].append(l[2:].strip())   # v22.60：只收他說的話；「之後……」「你選……」這種說明不收（以前會被當成台詞講出來）
         out[no] = ev
 def br(s):  # 一行回話 → {c:條件, t:台詞, fx:效果}
     c = ''
@@ -71,7 +71,7 @@ for no, ev in out.items():
         if mm: cond, e = mm.group(1), mm.group(2)
         mm = re.match(r'(.+?)時多一來回：(.*)', e)
         if mm: cond, e = mm.group(1), mm.group(2)
-        E.append({'c': cond, 't': e.replace('**他：**', '').strip(), 'fx': ''})
+        E.append({'c': cond, 't': e.split('**他：**', 1)[-1].strip(), 'fx': ''})
     ev['end'] = E
 js = '// 自動產生（design 工具 talk2js.py 從 docs/台詞/ 轉的），不要手改；台詞改了就重轉\n// v19.2：大事台詞（第一批 28 種），記號見 docs/台詞/00_寫法說明.md\nconst BIGT = ' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n'
 open(root + '/js/talk.js', 'w', encoding='utf-8').write(js)
