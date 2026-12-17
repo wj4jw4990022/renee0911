@@ -445,7 +445,7 @@ function postStay(h){ const z = h.zone, [x, y] = campPos(z); h.act = 'post'; h.p
 const noReach = h => h.act === 'mission' && ((heroHidden(h) && !postIn(h)) || !mKind(h.mission));
 function stayTick(h, hr){ const o = h.mission, L = o && o.lv; if ((typeof otOn === 'function' && otOn(h)) /* v22.42：加班中先不住小屋，收工時再住（ot.js otStop） */ || offline || h.act !== 'mission' || !L || L.done || o.stay || hr < 17.5 || hr >= 22 || mKind(o) !== 'commute') return; const post = o.z >= 1 && OUTPOST[o.z]; if (!post && !(typeof mcFar === 'function' && mcFar(h, o))) return;   /* v22.48：沒有據點、走回去要很久 → 就地紮營（mcamp.js） */
   if ((typeof withPerson === 'function' ? withPerson(o) : scnType(o) === 'escort') || (h.actDays <= 1 && tmKind(o) !== 'open') || routeOf(h.x) !== o.z || (h.date && h.date.day === dk())) return;
-  if (!post) { o.stay = dk() + 1; L.otD = dk(); mcPitch(h, o, true); return; }
+  if (!post) { o.stay = dk() + 1; L.otD = dk(); mcPitch(h, o, !h.otPitch); return; }   /* 加班收工才紮營的，前面已經說過「收工」，不再多說一句 */
   o.stay = dk() + 1; L.otD = dk(); /* v22.05：有人跟著的任務不住小屋（上面擋掉） */ if (typeof outAdd === 'function') outAdd(o.z, 1); say(pickS([`還沒打完……今晚住${OUTPOST_N[o.z]}，明天接著打`, `不回去了，在${OUTPOST_N[o.z]}睡一晚，明天早點開工`])); }
 function postStall(h){ const z = postZ(h); if (!z) return; let n = 0, g = 0;
   const buy = (f, want, pr) => { pr = Math.round(pr * 1.2); while ((h[f] || 0) < want && h.wallet >= pr * 1.5) { h.wallet -= pr; h[f] = (h[f] || 0) + 1; n++; g += pr; } };

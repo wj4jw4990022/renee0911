@@ -1009,7 +1009,7 @@ function drawMap(now){
         if (fx && fx.charge) { const p = Math.max(0, now - fx.t) / 1000; if (p > 1.42 && p < 2.2) { ox = -d * Math.round(6 * Math.min(1, (p - 1.42) * 4) * (p < 1.9 ? 1 : (2.2 - p) / .3)); if (p < 1.75 && Math.floor(now / 60) % 2) ctx.globalAlpha = h.alpha * .35; } }   // v17.45：魔王反擊，被擊退
         else if (fx) { const p = Math.max(0, now - fx.t) / 1000, ha = fxHitAge(fx, now) / 1000, pd = p - fxDly(fx); if (ha > -.02 && ha < .28) ox = d * 2; if (fx.hurt && !fx.kill && pd > .72 && pd < .95) { ox = -d * 2; if (Math.floor(now / 60) % 2) ctx.globalAlpha = h.alpha * .35; } }   // 出手往前踏、被打到往後退＋閃
         if (typeof forkFx === 'function' && FORKFX) ctx.globalAlpha *= forkFx(h, now);   // v19.16：岔路口淡出淡入
-        { const mp = typeof mcPose === 'function' && mcPose(h); if (mp) drawSprite(ctx, h, Math.round(hx0 + ox), Math.round(hy0) - (ride || 0), false, now, mp); else drawHero(ctx, Math.round(hx0 + ox), Math.round(hy0) - (ride || 0), lying, now); }   // v22.48：坐在營火邊 if (RIDE_FRONT) drawRideSpr(ctx, RIDE_FRONT[0], RIDE_FRONT[1], RIDE_FRONT[2], RIDE_FRONT[3], RIDE_AX); ctx.globalAlpha = h.alpha * vfa;
+        { const mp = typeof mcPose === 'function' && mcPose(h); if (mp) drawSprite(ctx, h, Math.round(hx0 + ox), Math.round(hy0) - (ride || 0), false, now, mp); else drawHero(ctx, Math.round(hx0 + ox), Math.round(hy0) - (ride || 0), lying, now); }   /* v22.48：坐在營火邊 */ if (RIDE_FRONT) drawRideSpr(ctx, RIDE_FRONT[0], RIDE_FRONT[1], RIDE_FRONT[2], RIDE_FRONT[3], RIDE_AX); ctx.globalAlpha = h.alpha * vfa;
         if (fx && foe && !fx.charge) { let p = Math.max(0, now - fx.t) / 1000; if (fx.hits) { p = -1; fx.hits.forEach((x, i) => { const q = (now - (fx.t + fxTm(fx)[i] - 60)) / 1000; if (q >= 0 && q < .2) p = .22 + q; }); }   // v18.6：每打一下一道刀光
           if (p > .22 && p < .42 && RANGED(h)) { const k = (p - .22) / .2, x0 = hx0 + d * 10, y0 = hy0 - 9, x1 = foe.x, y1 = foe.y - 6, X = Math.round(x0 + (x1 - x0) * k), Y = Math.round(y0 + (y1 - y0) * k);   // v18.17 遠程：箭、法術飛過去
             if (h.cls === 'archer') { ctx.fillStyle = '#bd6c4a'; ctx.fillRect(X - d * 5, Y, 5, 1); ctx.fillStyle = '#e6ecf5'; ctx.fillRect(d > 0 ? X : X - 1, Y - 1, 1, 3); }
@@ -2836,7 +2836,7 @@ const pipTired = h => !pipHurt(h) && (h.hp < .4 || h.stress > 70);
 function pipCtx(h){
   if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return null;
   const hr = hourOf(), m = h.mission;
-  if (h.act === 'camp') return null;   // v21.05：野外紮營照草圖在那一層看（不換成整頁小場景）
+  if (h.act === 'camp' || (typeof mcTent === 'function' && mcTent(h))) return null;   // v22.48：委託紮營也在那一層看帳篷   // v21.05：野外紮營照草圖在那一層看（不換成整頁小場景）
   if (typeof tfOutside === 'function' && tfOutside(h)) return null;   // v22.01：守夜、跟銀月的勇者坐長椅時他在據點門口（tufa.js、tufa2.js 畫），不開屋內小窗
   if (typeof postIn === 'function' && postIn(h)) return { k:'post', sig:(isAsleep() || postSleep(h) ? 's' : 'a') + (h.mood >= 70 ? 2 : h.mood < 35 ? 0 : 1) };   // v20.37：據點屋裡（醒著／睡覺）   // v19.18
   if (h.act === 'mission' && m) {

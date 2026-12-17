@@ -52,4 +52,6 @@ function gwOverlay(now){ if (!GWIN) return; const p = gwP(now), G = GWIN; if (p 
       ctx.font = '11px Cubic11, sans-serif'; ctx.fillStyle = '#ffe7a0'; ctx.fillText(`${ZONES[G.z].n}的守門　${GATE_N[G.z]}`, 180, yb + 41); ctx.textAlign = 'left'; ctx.restore(); } }
   if (p > .4 && p < GW_END - .3) { ctx.font = '9px Cubic11, sans-serif'; ctx.fillStyle = 'rgba(241,236,224,.75)'; const t = '點一下畫面跳過'; ctx.fillText(t, 352 - ctx.measureText(t).width, SH - 8); } }
 // 點一下畫面跳過（頓格那一下不算，免得打到最後一下時剛好在點）
-cv.addEventListener('pointerdown', e => { if (!GWIN || gwP(performance.now()) < .35) return; gwSay(); GWIN = null; e.stopImmediatePropagation(); e.preventDefault(); }, true);
+let GW_EAT = 0;   // 跳過那一下的 click 也吞掉，不然同一下點到地圖上的東西
+cv.addEventListener('pointerdown', e => { const p = gwP(performance.now()); if (GWIN && p > GW_END) GWIN = null; if (!GWIN || p < .35) return; gwSay(); GWIN = null; GW_EAT = performance.now(); e.stopImmediatePropagation(); e.preventDefault(); }, true);
+cv.addEventListener('click', e => { if (performance.now() - GW_EAT < 600) { GW_EAT = 0; e.stopImmediatePropagation(); e.preventDefault(); } }, true);

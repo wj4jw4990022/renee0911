@@ -117,7 +117,7 @@ let smT = 0;   // 半秒內連點只算一次，不會手滑強化兩次
 const smPop = (html, t) => { openPop(html, t, IC('鐵匠', 2), true, 1); const B = $('mBox');
   B.querySelectorAll('[data-sm]').forEach(b => b.onclick = () => { const [a, v] = b.dataset.sm.split(':');
     if (a === 'ao') { SM.ao = !SM.ao; SM.od = false; } else if (a === 'od') { SM.od = !SM.od; SM.ao = false; } else if (a === 'add') { SM.add = v || null; SM.ao = false; } else if (a === 'scr') SM.scr = +v;
-    else if (a === 'go') { if (typeof fgAsk === 'function' && fgAsk(H())) return; smithMake(H()); return; }   // v22.48：第一次打造、做出來跟身上那件差不多 → 老葛先提醒一次 else if (a === 'up') { const now = Date.now(); if (now - smT < 500) return; smT = now; smithForge(H()); smithUpPop(); return; }
+    else if (a === 'go') { if (typeof fgAsk === 'function' && fgAsk(H())) return; smithMake(H()); return; }   /* v22.48：第一次打造、做出來跟身上那件差不多 → 老葛先提醒一次 */ else if (a === 'up') { const now = Date.now(); if (now - smT < 500) return; smT = now; smithForge(H()); smithUpPop(); return; }
     if (a === 'fgno') SM.fgFl = Date.now();   // 先不要：回小卡，加成素材那列閃兩下
     if (a === 'scr') smithUpPop(); else smithMakePop(); }); };
 const smMat = (k, n) => { const hv = isBody(k) ? haveOf(k) : matHave(k), ok = hv >= n, buy = !ok && isBody(k); return `<div class="${ok ? 'ye' : buy ? 'by' : 'no'}">${matImgTag(k, 32)}<span>${matName(k)}</span><b>${hv}／${n}</b>${buy ? '<small>可以買</small>' : ''}</div>`; };
@@ -129,7 +129,7 @@ function fgAsk(h){ if (!h || S.fgAsk) return false; const sl = SM.sl, z = SM.z, 
   const rr = rarOf(sl, z, SM.add), L = rr.map((v, i) => [v, i]).filter(([v]) => v > 0).sort((a, b) => b[0] - a[0]); if (!L.length) return false;
   const mk = c => ({ slot:sl, z, c, f:0, x:[] }), m0 = fgMain(h, cur), m1 = fgMain(h, mk(L[0][1])); if (!m0 || !m1 || m0[0] !== m1[0] || m1[1] > m0[1] * 1.05) return false;
   S.fgAsk = 1; const sm = typeof npc === 'function' ? npc('chen') : null, who = sm && sm.alive ? sm.name : '鐵匠';
-  smPop(`<div class="fgak"><span class="prf">${sm ? pimg(sm) : IC('鐵匠', 3)}</span><div class="fgbub"><b>${esc(who)}</b>等一下！這件做出來，跟${esc(h.name)}身上那件差不多喔。還要打嗎？</div></div>
+  smPop(`<div class="fgak"><span class="prf">${sm && sm.alive ? pimg(sm) : IC('鐵匠', 3)}</span><div class="fgbub"><b>${esc(who)}</b>等一下！這件做出來，跟${esc(h.name)}身上那件差不多喔。還要打嗎？</div></div>
     <div class="fgcmp"><div><b>身上的</b><span>${esc(itemName(h, cur))}</span><span>${ICOL[cur.c].n}・${fgTxt(m0)}</span></div>
       <div class="ye"><b>這次大概</b>${L.slice(0, 2).map(([v, i]) => `<span>${ICOL[i].n} ${Math.round(v * 100)}%：${fgTxt(fgMain(h, mk(i)))}</span>`).join('')}</div></div>
     <div class="smno">放加成素材、或等下一區的素材，會好很多。</div>

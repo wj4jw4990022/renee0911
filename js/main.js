@@ -235,7 +235,7 @@ function simulate(dt){
   if (!offline && typeof lifeHour === 'function') lifeHour(h, hr);   // v17.102：每天一件小事、半天、相簿   // v17.87：收工後的休閒；v17.90：抓小偷
   if (S.evening) { if (S.evening.day !== dk() || offline) S.evening = null; else if (hr >= S.evening.at && S.evening.lines.length) { say(S.evening.lines.shift()); S.evening.at = hr + .4; } }
   if ((mPhase(h) === 'camp' || h.act === 'post') && hr >= 18.5 && hr < 23 /* v22.42（檢查員）：加班到半夜才到小屋，小攤不開 */ && postIn(h) && h.postBuy !== dk() && typeof postStall === 'function') { h.postBuy = dk(); postStall(h); }   // v19.16：據點小攤
-  if (!offline && mPhase(h) === 'camp' && hr >= 19.5 && hr < 22 && !(h.mission && h.mission.nite) && (!postZ(h) || postIn(h)) && h.campMsg !== dk()) { h.campMsg = dk(); if (chance(.6)) say(campLine(h)); }
+  if (!offline && mPhase(h) === 'camp' && hr >= 19.5 && hr < 22 && !(h.mission && h.mission.nite) && (!postZ(h) || postIn(h)) && !(typeof mcTent === 'function' && mcTent(h)) /* v22.48：帳篷那晚 mcamp.js 自己說 */ && h.campMsg !== dk()) { h.campMsg = dk(); if (chance(.6)) say(campLine(h)); }
   if (S.tev && hr >= S.tev.at) { const e = TEV.find(x => x.k === S.tev.k); S.tev = null; if (e && !offline && e.cond(h)) { try { e.fire(h); } catch (err) { console.error(err); } renderAll(); } }
   huntMark(h);
   if (hr >= 19.8 && hr < 20.6 && typeof nightTry === 'function') nightTry(h);   // v21.17 夜-1

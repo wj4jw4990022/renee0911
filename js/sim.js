@@ -2618,7 +2618,7 @@ const TALK_IC = {
   heart:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8"/>',
   train:'<path d="M4 20L20 4M14 4h6v6"/><path d="M4 14l6 6"/>',
   gift:'<rect x="4" y="9" width="16" height="11" rx="1"/><path d="M12 9v11M4 13h16"/><path d="M12 9c-2-4-6-4-6-1s6 1 6 1c2-4 6-4 6-1s-6 1-6 1"/>' };
-const supNear = h => h.mission && h.mission.stay ? `他住在${OUTPOST_N[h.mission.z]}，那裡有小攤；礦坑以後的遠地才需要送` : '他在近的地方，晚上就回來了；礦坑以後的遠地才需要送';
+const supNear = h => h.mission && h.mission.stay && h.mission.tent ? `他在${ZONES[h.mission.z].n}紮營，委託做完就回來了；礦坑以後的遠地才需要送` : h.mission && h.mission.stay ? `他住在${OUTPOST_N[h.mission.z]}，那裡有小攤；礦坑以後的遠地才需要送` : '他在近的地方，晚上就回來了；礦坑以後的遠地才需要送';
 function talkState(h, t){
   if (['gone', 'private', 'dying', 'visit'].includes(h.act) || noReach(h)) return { off:1, t:pron(h) + '不在' };
   const msg = MSG_TALK.includes(t.k);
