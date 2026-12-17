@@ -112,11 +112,18 @@ function t1NextHTML(h){
   const row = ([ic, n, s, t], i) => `<div class="t1nx" style="animation-delay:${.25 + i * .12}s"><span class="t1ic">${IC(ic, 3)}</span><span class="t1tx"><b>${esc(n)}</b>${t ? `<span class="t1tg">${esc(t)}</span>` : ''}<br><small>${esc(s)}</small></span></div>`;
   return `<div class="fgak"><span class="prf">${pimg(h)}</span><div class="fgbub"><b>${esc(h.name)}</b>基本的就這些。接下來還會碰到這些，到時候我再跟你說。</div></div>`
     + `<div>${T1_NEXT.map(row).join('')}</div><div class="fgbt"><button class="smb" id="t1nxOk">知道了</button></div>`; }
+// 月結卡真的打開過才算看過（月結卡要先跳，這張接在後面；檢查員 4）
+{ const _op = openPop; openPop = function(html, t){ try { if (S && S.tut && S.tut.m1 && /^月結/.test(String(t || ''))) S.tut.mcSeen = S.day; } catch (e) {} return _op.apply(this, arguments); }; }
 function t1NextTick(){ try {
-  if (!S || !S.tut || !S.tut.m1 || S.tut.wh || S.day < 1 || offline || !tutSaid('month')) return;
-  const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
-  if (S.q || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on')) return;   // 月結卡、問題、大事都看完才跳（同 popWhenFree）
-  S.tut.wh = 1; openPop(t1NextHTML(h), '接下來會碰到的事', '問號', true, true);
-  const b = $('t1nxOk'); if (b) b.onclick = closeMission; if (typeof save === 'function') save();
+  if (!S || !S.tut || !S.tut.m1 || S.tut.wh || S.day < 1 || offline || performance.now() < 6000) return;   // 剛打開先等，不然會擋掉離線補算（檢查員 1）
+  if (S.day > 2) { S.tut.wh = 1; return; }   // 舊存檔已經玩很久了就不補跳（檢查員 3）
+  if (!S.tut.on || !tutSaid('month')) return;
+  const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act) || isAsleep()) return;
+  const mc = S.mcData && S.mcData.m === S.day - 1 && !S.mcQuiet && S.day % 12 !== 0;   // 這個月會跳月結卡
+  if (mc && S.tut.mcSeen !== S.day && S.day === 1 && wkOf() === 0) return;   // 等月結卡先跳（第 1 週過了還沒跳就不等了）
+  if (S.q || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on')) return;
+  openPop(t1NextHTML(h), '接下來會碰到的事', '問號', true, true);
+  const done = () => { if (!S.tut.wh) { S.tut.wh = 1; TALKN++; try { say('基本的就這些，之後碰到新的我再跟你說。'); } finally { TALKN--; } if (typeof save === 'function') save(); } closeMission(); };   // 真的關掉才記「看過了」（檢查員 2）
+  $('popX').onclick = done; const b = $('t1nxOk'); if (b) b.onclick = done; $('mission').onclick = e => { if (e.target.id === 'mission') done(); };
 } catch (e) { console.error(e); } }
 setInterval(t1NextTick, 1000);

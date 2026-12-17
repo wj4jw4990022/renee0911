@@ -3088,7 +3088,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 /* v22.58 新手第一個月：第 2 個月初「接下來會碰到的事」卡，一行一行滑進來 */
 #mBox .t1nx { display:flex; align-items:center; gap:10px; border:4px solid #3a2a20; border-radius:6px; background:#fff8e6; padding:8px 10px; margin:8px 0; animation:t1nxin .35s ease-out both; }
 #mBox .t1nx .t1ic { flex:none; width:48px; text-align:center; }
-#mBox .t1nx .t1tx { flex:1; line-height:1.35; } #mBox .t1nx .t1tx b { font-size:17px; } #mBox .t1nx small { font-size:13px; color:#7a6050; }
+#mBox .t1nx .t1tx { flex:1; line-height:1.35; } #mBox .t1nx .t1tx b { font-size:18px; } #mBox .t1nx small { font-size:14px; color:#7a6050; }
 #mBox .t1nx .t1tg { font-size:12px; background:#e8a93a; color:#3a2a20; border:2px solid #3a2a20; padding:0 5px; margin-left:6px; }
 @keyframes t1nxin { from { transform:translateX(-18px); opacity:0; } to { transform:none; opacity:1; } }
 @keyframes fgfl { 0%, 50%, 100% { background:#fff; box-shadow:none; } 25%, 75% { background:#fff8d8; box-shadow:0 0 0 4px #ffe08a; } }
