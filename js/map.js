@@ -2098,10 +2098,12 @@ Object.assign(BLD_ART, {
 // 委託上寫的天數是「標準天數」（戰力比 1.3 時要做多久）。越強做得越快（最快 1/6），越弱做得越久（最多 1.3 倍）。
 // 以工作時數計算，接任務那一刻就決定好；可能第二天中午就收工。只看得出實力的演法才縮短：
 const DUR_W = { slay:1, boss:1, rescue:.5, search:.15, probe:.15, escort:0, guard:0 };
+// v22.66（12/18 討論決定 9）：找東西、調查的委託，路上要一處一處翻（找 4 處、查 3 個線索），試跑寫「1 週」實際做 2～4 週、他一直想放棄 → 預計多算 1 週（接案時照現在的戰力和要找的東西重算，記在 o.dx）
+const scnX = o => o.dx != null ? o.dx : (o.boss || o.boss2 || o.ag) ? 0 : ['search', 'probe'].includes(scnType(o)) ? 1 : 0;
 const dayLen = o => { const w = mWin(o); return w[1] - w[0]; };
 function durInfo(h, o){
   const k = mKind(o); if (!k || k === 'slot' || k === 'night' || !o.D || o.ag === 'exam') return null;   // 事務所時段任務、升格考核不縮短
-  const base = o.baseDays || o.days || 1, dl = dayLen(o), w = DUR_W[scnType(o)] ?? 1;
+  const base = (o.baseDays || o.days || 1) + (o.baseDays ? 0 : scnX(o)), dl = dayLen(o), w = DUR_W[scnType(o)] ?? 1;
   const r = ratio(h, o.D) * compMul(o.comp), sp = clamp(r / 1.3, 1 / 1.3, 6);
   const cap = o.z <= 1 ? 3 * dl : Infinity;   // v17.88 開發者：草原、森林的任務最多 3 個月
   const hours = Math.min(cap, Math.max(2, base * dl * (w / sp + 1 - w))), extra = 0, days = Math.max(1, Math.ceil(hours / dl - 1e-6));   // v17.13：路上的時間不算進任務
@@ -2113,8 +2115,8 @@ const mEnd = o => o.endH ?? mWin(o)[1];
 // v21.94（開發者 12/15「修」）：委託卡、出發訊息寫的週數要算進第一天走過去的路（只算不限時的；限時的時間到就收，照原本寫）（森林要走三、四個小時，原本寫「1 週」實際第二週才打完）；任務本身怎麼算不變
 const walkLoss = (h, o) => mKind(o) === 'commute' && tmKind(o) === 'open' && !o.nite ? Math.max(0, (o.tGo ?? missionTGo(h, o)) - (mWin(o)[0] - 7)) : 0;   // v21.99：夜裡的委託算好路程提早出門，不吃開工時間
 const estDays = (h, it) => { const d = it.kind === 'rest' ? null : durInfo(h, it); return d ? d.days : it.days || 1; };
-const durNum = (h, o) => { const d = o.hours != null ? { hours:o.hours } : durInfo(h, o); return d ? Math.round((d.hours + walkLoss(h, o)) / dayLen(o) * 10) / 10 : o.days || 1; };
-function durTxt(h, it){ if (it.kind === 'rest') return '1 週'; const d = durInfo(h, it); if (!d) return `${it.days || 1} 週`; const x = Math.round((d.hours + walkLoss(h, it)) / dayLen(it) * 10) / 10; return Math.abs(x - d.base) < .05 ? `${d.base} 週` : `約 ${x} 週`; }
+const durNum = (h, o) => { const d = o.hours != null ? { hours:o.hours } : durInfo(h, o); return d ? Math.round((d.hours + walkLoss(h, o)) / dayLen(o) * 10) / 10 : (o.days || 1) + scnX(o); };
+function durTxt(h, it){ if (it.kind === 'rest') return '1 週'; const d = durInfo(h, it); if (!d) return `${(it.days || 1) + scnX(it)} 週`; const x = Math.round((d.hours + walkLoss(h, it)) / dayLen(it) * 10) / 10; return Math.abs(x - d.base) < .05 ? `${d.base} 週` : `約 ${x} 週`; }
 // 狀態列文字（任務期間不在工作時）
 function mTxt(h){ const o = h.mission, ph = mPhase(h), hr = hourOf(), w = mWin(o);
   if (ph === 'free' && nightJob(o) && hr < 9) return '在家睡懶覺（晚上要上工）';   // v18.7

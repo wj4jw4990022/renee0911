@@ -1114,7 +1114,7 @@ function goNow(){ const h = H(); return !offline && (h.act === 'idle' || h.act =
 function enqueue(o){
   if (mIn) mIn = null; else closeMission();
   if (S.queue.length >= Q_MAX) { toast('排程滿了'); return; }
-  S.queue.push({ ...o, kind:o.ag ? 'ag' : 'offer', share:o.share || .1, comp:canFightComp(o) ? mComp : null, pin:0, qs:null });   // v22.35：退回清單再接回來，插隊記號和接案先後重算
+  S.queue.push({ ...o, kind:o.ag ? 'ag' : 'offer', share:o.share || .1, comp:canFightComp(o) ? mComp : null, pin:0, qs:null, dx:typeof scnX === 'function' ? scnX(Object.assign({}, o, { dx:null })) : 0 });   // v22.66（12/18 討論決定 9）：接案時重算要多久   // v22.35：退回清單再接回來，插隊記號和接案先後重算
   if (o.ag) S.agTasks = S.agTasks.filter(x => x.id !== o.id); else S.offers = S.offers.filter(x => x.id !== o.id);
   queueComment();
   // v21.26（試玩報告，開發者 12/11 依推薦）：中午前排的、排程原本是空的、他又閒著，當月就出發（原本要等下個月初）
@@ -2970,7 +2970,7 @@ function tmKind(o){ if (!o) return null; if (o.tmk) return o.tmk === 'none' ? nu
 function tmMark(o){ if (!o || o.tmk || o.kind === 'rest') return; const k = tmCalc(o); o.tmk = k || 'none';
   if (k === 'timed') { if (o.reward) o.reward = Math.round(o.reward * TIMED_X); if (o.gold) o.gold = Math.round(o.gold * TIMED_X); } }
 function tmSweep(){ (S.offers || []).forEach(tmMark); (S.agTasks || []).forEach(tmMark); (S.queue || []).forEach(tmMark); }
-const tmEst = o => Math.max(1, o.days || o.baseDays || 1);
+const tmEst = o => Math.max(1, (o.days || o.baseDays || 1) + (o.dx || 0));   // v22.66：找東西、調查多算的那週（map.js scnX）
 const tmEl = o => o.d0 != null ? Math.max(1, dk() - o.d0 + 1) : 1;   // v21.28：任務做了幾週（d0 存的是第幾週）
 // v18.53（12/2 開發者「出任務的文字顯示改為『限時或不限時』『任務名稱』『達標程度』」）：例「不限時｜討伐野豬群｜打倒 6/9」
 function mLine(h){ const o = h.mission; if (!o) return '出任務'; const k = tmKind(o);
