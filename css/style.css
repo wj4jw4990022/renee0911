@@ -3150,3 +3150,5 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .cfu.cfjp.cfres .cfgl { width:150px; height:150px; margin-left:-75px; bottom:10px; }
 #app .cfu .cfjt { position:absolute; left:50%; top:4px; margin-left:-60px; font-size:22px; color:#b8860b; text-shadow:2px 0 #3f2631, -2px 0 #3f2631, 0 2px #3f2631, 0 -2px #3f2631; opacity:0; }
 #app .cfu.cfjp.cfres .cfjt { animation:cfPop .4s .2s ease-out forwards; }
+/* v22.53 改：跳階的星星（取代銀框金框），左下排一列，最多 5 顆 */
+.gstar { position:absolute; left:-2px; bottom:-3px; display:flex; gap:0; pointer-events:none; } .gstar img { width:13px !important; height:11px !important; image-rendering:pixelated; margin-right:-4px; }

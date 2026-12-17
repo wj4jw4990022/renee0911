@@ -82,7 +82,7 @@ const OFF_MAX_DAYS = 3;        // v21.49（開發者 12/12「離線最多補三�
 const PUSH_URL = '';
 const OFF_MAX_NOCLK = 3;
 // v17.97：後期——裝備強化（最高級之後再鍛造 +1～+10）、勇者年紀變大戰力下降
-const FORGE_MAX = 10;
+const FORGE_MAX = 25;   // v22.53（開發者 12/17 語音）：強化最高 +25，每 5 級跳一階多一顆星，最多 5 顆
 const forgeCost = n => Math.round(1200 * Math.pow(1.45, n));
 const FORGE_P = [.95, .9, .85, .75, .65, .55, .45, .35, .28, .2];
 const ageMul = h => { if (!h) return 1; const k = typeof careerK === 'function' ? careerK(h) : 0; return k > .7 ? Math.max(.8, 1 - (k - .7) * .5) : 1; };   // v21.28：身手變差改看年資走到七成以後（退休時約 85%），不看歲數（暫定）　   // v17.96：連不到伺服器時間時，離線最多補 3 個月

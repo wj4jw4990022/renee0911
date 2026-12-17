@@ -48,7 +48,7 @@ function potAnim(h, i, from, n = 1){ const r = POT_RCP[i], pn = ['照顧', '體�
     $('cfOk').onclick = back; if ($('cfMore')) $('cfMore').onclick = () => { potCraft(i); renderAll(); }; }); }
 
 // ---------- 強化（v22.53 改成只花金幣）：金幣叮叮掉進裝備 → 光點轉圈 → 「+N」跳出來（一定成功）
-//   跳階（到 +5、+10）：放的素材一個個飛進去，光環轉更久、更亮，爆開後裝備框變銀（+5）／金（+10）
+//   跳階（每 5 級）：放的素材一個個飛進去，光環轉更久、更亮，爆開後裝備左下多一顆星
 //   貼卷軸：卷軸飄在上面攤開 → 光點轉圈 → 成功：那一行詞條亮起來、數字變大；沒成功：光滅、冒灰煙
 // o：{ mode:'up'|'jump'|'scr', m0, m1, need, t, r }；back：演完按「好」回強化小卡
 function upAnim(h, sl, it, o, back){ const I = fgImg(), f = it.f || 0, md = o.mode, jump = md === 'jump', scr = md === 'scr', ok = scr ? o.r.ok : true;

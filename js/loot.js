@@ -3,7 +3,7 @@
 // 裝備：{ slot, z:寶箱的區域 0～6, c:顏色 0 白 1 綠 2 藍 3 紫 4 金, x:[[能力, 數值]] 附帶, f:強化 0～10 }；勇者身上 h.gear = { w, body, head, hand, foot, acc, sub }
 
 const ICOL = [{ n:'普通', c:'#e8e2d4', tx:'#8a8070' }, { n:'優良', c:'#6ccf6a', tx:'#3f9a3d' }, { n:'菁英', c:'#59a8ff', tx:'#2f7fd6' }, { n:'英雄', c:'#b77cff', tx:'#8a4fd6' }, { n:'傳說', c:'#f2c14e', tx:'#b8860b' }, { n:'神話', c:'#e8483c', tx:'#c0392b' }];   // v21.11（製-3b）：第 6 級神話，只能打造
-const COL_BASE = [1, 1.1, 1.2, 1.35, 1.5, 1.7], COL_EXTRA = [0, 1, 1, 2, 3, 3], COL_RANGE = [null, [2, 4], [4, 7], [4, 7], [6, 10], [8, 12]];
+const COL_BASE = [1, 1.1, 1.2, 1.35, 1.5, 1.7], COL_EXTRA = [1, 1, 1, 2, 3, 3], COL_RANGE = [[1, 3], [2, 4], [4, 7], [4, 7], [6, 10], [8, 12]];   // v22.53（開發者 12/17 語音「詞條每次做裝備都會隨機附上」）：普通也有一行詞條（1～3）
 const ZMAT = [0, 0, 1, 1, 2, 2, 3];
 const WATK_Z = [1, 1.3, 1.6, 2.1, 2.6, 3.4, 4.2];
 const SLOT_BASE = { body:{ k:'df', v:[4, 8, 12, 17, 22, 27, 32] }, head:{ k:'hpp', v:[4, 8, 12, 17, 22, 28, 35] }, hand:{ k:'cri', v:[2, 3, 4, 5.5, 7, 8.5, 10], k2:'hit', v2:[1, 1.5, 2, 3, 4, 5, 6] },   // v18.14：手套多一項命中
@@ -54,7 +54,8 @@ function rollItem(h, z, c){
 }
 // 這件裝備的主要能力（含顏色、強化）：[[能力, 數值]]
 // v22.53（開發者 12/17 語音「強化只要消耗金幣，五等、十等跳階要加素材」）：每級武器 +10%、其他 +15%（原本 6%、10%＋卷軸），跳到 +5 再 ×1.1、+10 再 ×1.2；舊存檔卷軸加過的主要能力（it.sc）照留
-const FG_STEP = { w:.1, o:.15 }, fgTier = f => (f >= 5 ? 1.1 : 1) * (f >= 10 ? 1.2 : 1);
+// v22.53 改（12/17 語音第二次）：最高 +25，每 5 級一顆星（最多 5 顆），每顆星再 ×1.05；每級武器 +4%、其他 +6%——+10 約 ×1.54、+25 約 ×2.55（武器），不會失控
+const FG_STEP = { w:.04, o:.06 }, fgStar = f => Math.min(5, Math.floor((f || 0) / 5)), fgTier = f => Math.pow(1.05, fgStar(f));
 function itemMain(h, it){ if (!it) return []; const f = it.f || 0, sc = 1 + (it.sc || 0), m = COL_BASE[it.c] * (1 + FG_STEP.o * f) * fgTier(f) * sc;   // v18.48：卷軸加的（it.sc）
   if (it.slot === 'w') return [['atkx', WATK_Z[it.z] * COL_BASE[it.c] * (1 + FG_STEP.w * f) * fgTier(f) * sc]];
   const B = it.slot === 'sub' ? SUB_BASE[subOf(h)] : SLOT_BASE[it.slot]; if (!B) return [];
@@ -160,7 +161,9 @@ function gearURL(key, ab, z){ const k = key + '|' + ab + '|' + z; if (GIC_URL[k]
   const cv = document.createElement('canvas'); cv.width = 16; cv.height = 16; const x = cv.getContext('2d');
   g.forEach((r, y) => r.forEach((c, xx) => { if (c) { x.fillStyle = c; x.fillRect(xx, y, 1, 1); } })); return GIC_URL[k] = cv.toDataURL(); }
 const gemSvg = (z, w) => { const c = ZRAMP[clamp(z, 0, 6)]; return `<svg width="${w}" height="${w}" viewBox="0 0 8 8" style="position:absolute;left:-2px;bottom:-2px;image-rendering:pixelated" shape-rendering="crispEdges"><path d="M2 0h4v1h1v1h1v4h-1v1h-1v1h-4v-1h-1v-1h-1v-4h1v-1h1z" fill="#fff"/><path d="M2 1h4v1h1v4h-1v1h-4v-1h-1v-4h1z" fill="#3f2631"/><path d="M2 2h4v2h-4z" fill="${c[0]}"/><path d="M2 4h4v2h-4z" fill="${c[1]}"/></svg>`; };
-const gearImg = (h, sl, it, z = 48) => `<span style="position:relative;display:block;width:${z}px;height:${z}px"><img src="${gearURL(icKey(h, sl), topAb(it), it ? clamp(it.z, 0, 6) : undefined)}" width="${z}" height="${z}" alt="" style="image-rendering:pixelated;display:block">${it ? gemSvg(it.z, Math.round(z * .38)) : ''}${it && it.set != null && typeof setMark === 'function' ? setMark(it.set, z) : ''}${it && (it.f || 0) >= 5 ? `<i class="gtier${it.f >= 10 ? ' g10' : ''}"></i>` : ''}</span>`;   /* v22.53：跳階過的框：+5 銀、+10 金 */   // v22.04：套裝件左上盾牌、右下「所」
+// v22.53：星星（新畫，外框兩格粗）
+let FG_STAR = null; const fgStarImg = () => FG_STAR || (FG_STAR = (() => { const S5 = ['....#....', '...###...', '#########', '.#######.', '..#####..', '.###.###.', '.##...##.']; return pxArt(13, 11, (x, y) => { const r = S5[y - 2], c = r && r[x - 2]; return c === '#' ? (y <= 4 ? '#fff3a0' : '#ffd23a') : null; }, 1); })());
+const gearImg = (h, sl, it, z = 48) => `<span style="position:relative;display:block;width:${z}px;height:${z}px"><img src="${gearURL(icKey(h, sl), topAb(it), it ? clamp(it.z, 0, 6) : undefined)}" width="${z}" height="${z}" alt="" style="image-rendering:pixelated;display:block">${it ? gemSvg(it.z, Math.round(z * .38)) : ''}${it && it.set != null && typeof setMark === 'function' ? setMark(it.set, z) : ''}${it && fgStar(it.f) ? `<i class="gstar">${`<img src="${fgStarImg()}" alt="">`.repeat(fgStar(it.f))}</i>` : ''}</span>`;   /* v22.53：跳階過幾次，左下排幾顆星（最多 5 顆） */   // v22.04：套裝件左上盾牌、右下「所」
 // 戒指兩格：有空格放空格；都戴著就換掉比較弱的那個
 function slotFor(h, it){ if (it.slot !== 'acc') return it.slot; const g = gearOf(h); if (!g.acc) return 'acc'; if (!g.acc2) return 'acc2';
   const p = sl => { const o = g[sl]; g[sl] = it; const v = power2(h); g[sl] = o; return v; }; return p('acc2') >= p('acc') ? 'acc2' : 'acc'; }
@@ -213,13 +216,13 @@ function pwAnim(p0, d){ const pw = document.getElementById('gpw'); if (!pw) retu
   const t0 = performance.now(), tick = () => { if (!pw.isConnected) return; const k = Math.min(1, (performance.now() - t0) / 600); pw.textContent = fmt(Math.round(p0 + d * k)); if (k < 1) requestAnimationFrame(tick); else setTimeout(() => { pw.style.color = ''; }, 600); }; tick(); }
 
 // ---------- 點格子：詳細、強化、回收 ----------
-const FORGE_TXT = { w:'攻擊 +10%', body:'防禦 +15%', head:'血量 +15%', hand:'爆擊、命中 +15%', foot:'攻速、閃避 +15%', acc:'回復、魔力 +15%', acc2:'回復、魔力 +15%' };   // v22.53
-function gearPop(sl){ const h = H(), it = gearOf(h)[sl]; if (!it) return; const col = ICOL[it.c], p = forgeP(it), top = (it.f || 0) >= 10, lack = top ? null : forgeLack(forgeNeed(it));
-  const sub = SUB_BASE[subOf(h)], ft = sl === 'sub' ? `${STAT_N[sub.k] || sub.k}${sub.k2 ? '、' + STAT_N[sub.k2] : ''} +15%` : FORGE_TXT[sl];
+const FORGE_TXT = { w:'攻擊 +4%', body:'防禦 +6%', head:'血量 +6%', hand:'爆擊、命中 +6%', foot:'攻速、閃避 +6%', acc:'回復、魔力 +6%', acc2:'回復、魔力 +6%' };   // v22.53
+function gearPop(sl){ const h = H(), it = gearOf(h)[sl]; if (!it) return; const col = ICOL[it.c], p = forgeP(it), top = (it.f || 0) >= FORGE_MAX, lack = top ? null : forgeLack(forgeNeed(it));
+  const sub = SUB_BASE[subOf(h)], ft = sl === 'sub' ? `${STAT_N[sub.k] || sub.k}${sub.k2 ? '、' + STAT_N[sub.k2] : ''} +6%` : FORGE_TXT[sl];
   openPop(`<div class="ofr" style="gap:10px"><span class="pb ns cbx" style="width:66px;height:66px;max-width:none;flex:none;box-shadow:inset 0 0 0 3px ${col.c}">${gearImg(h, sl, it, 48)}</span>
     <div style="min-width:0"><b class="f22" style="color:${col.tx}">${esc(itemName(h, it))}</b><div class="f14 mu">${col.n}・${ZONES[it.z].n}・${sl === 'sub' ? (SUB2[subOf(h)] || {}).n || '副手' : SLOT_N[sl]}</div></div></div>${it.set != null && typeof SET_D !== 'undefined' ? `<div class="tsln">${setMark(it.set, 24).replace(/<b class="tsown".*<\/b>/, '')}<b>${SET_D[it.set].n} ${setCount(h, it.set)}/4</b><small>事務所的，借他穿</small></div>` : ''}
     <div class="pb ofc" style="margin:10px 0 0;background:#fff8e8">${itemTxt(h, it).split('・').map(t => `<div class="f16">${t}</div>`).join('')}</div>
-    <div class="f14 mu" style="margin:6px 0">${top ? '強化到頂了（+10）' : `強化一級：${ft}（最多 +10；+5、+10 跳階要素材，再多一段）`}</div>
+    <div class="f14 mu" style="margin:6px 0">${top ? `強化到頂了（+${FORGE_MAX}）` : `強化一級：${ft}（最多 +${FORGE_MAX}；每 5 級跳一階要素材，多一顆星）`}</div>
     <div class="f14 mu" style="margin:4px 0 8px;text-align:center">強化到「打造 › 鐵匠 › 強化」${(S.mat || {}).cube > 0 ? `・倉庫有 ${S.mat.cube} 顆方塊` : ''}</div>
     ${(S.mat || {}).cube > 0 && (it.x || []).length ? '<button class="pb au" id="gpC" style="width:100%;min-height:44px;margin-bottom:8px">用方塊（附帶能力重擲一次）</button>' : ''}
     <div class="ofr" style="gap:8px">${sl === 'w' ? '<span class="f14 mu" style="flex:1">武器不能回收（換上新的時舊的才回收）</span>' : (it.set != null ? '<button class="pb" id="gpB" style="flex:1;min-height:48px;font-size:16px">脫下來，收回事務所</button>' : `<button class="pb" id="gpR" style="flex:1;min-height:48px;font-size:16px">回收（+${gIC(fmt(recycleP(it)))}）</button>`)}</div>`, SLOT_N[sl], IC('鐵匠', 2), true);
@@ -231,13 +234,13 @@ function gearPop(sl){ const h = H(), it = gearOf(h)[sl]; if (!it) return; const 
   const r = $('gpR'); if (r) r.onclick = () => { const p0 = Math.round(power(h)); S.gold += recycleP(it); finAdd('recycle', recycleP(it)); gearOf(h)[sl] = null; closeMission(); renderAll(); save(); const d = Math.round(power(h)) - p0; if (d) pwAnim(p0, d); };
 }
 function fixKey(){ if (!(S.keyBroken > 0) || S.gold < KEY_FIX) return; S.gold -= KEY_FIX; finAdd('smith', -KEY_FIX); S.keyBroken--; S.keys = (S.keys || 0) + 1; renderAll(); }
-function forgeItem(slot){ const h = H(), it = gearOf(h)[slot]; if (!it || (it.f || 0) >= 10) return; const p = forgeP(it), need = forgeNeed(it); if (S.gold < p || forgeLack(need)) return; { const hp = typeof heroPart === 'function' ? heroPart(p) : 0; S.gold -= p - hp; finAdd('smith', -(p - hp)); } need.forEach(x => matTake(x.k, x.n)); it.f = (it.f || 0) + 1;
+function forgeItem(slot){ const h = H(), it = gearOf(h)[slot]; if (!it || (it.f || 0) >= FORGE_MAX) return; const p = forgeP(it), need = forgeNeed(it); if (S.gold < p || forgeLack(need)) return; { const hp = typeof heroPart === 'function' ? heroPart(p) : 0; S.gold -= p - hp; finAdd('smith', -(p - hp)); } need.forEach(x => matTake(x.k, x.n)); it.f = (it.f || 0) + 1;
   if (slot === 'w') h.wf = it.f; if (slot === 'body') h.af = it.f; affAdd('chen', 2); renderAll(); save(); }
 
 // v18.54：勇者自己強化（不用卷軸）。武器優先，再挑強化最少的；錢要夠多才捨得（看人生目標），素材從倉庫拿
 function heroForge(h, spare, off){ const g = gearOf(h), sm = typeof npc === 'function' ? npc('chen') : null; if (sm && !sm.alive) return;
   const m = { cert:1.5, slash:1.5, health:2, filial:2.5, seiko:3, etf:4, shop:3 }[h.goal] || 2;
-  const L = ['w', 'body', 'head', 'hand', 'foot', 'acc', 'acc2', 'sub'].filter(sl => g[sl] && g[sl].set == null && (g[sl].f || 0) < 10)   /* v22.04：套裝件他不出錢強化 */
+  const L = ['w', 'body', 'head', 'hand', 'foot', 'acc', 'acc2', 'sub'].filter(sl => g[sl] && g[sl].set == null && (g[sl].f || 0) < FORGE_MAX)   /* v22.04：套裝件他不出錢強化 */
     .sort((a, b) => (g[a].f || 0) + (a === 'w' ? -.5 : 0) - ((g[b].f || 0) + (b === 'w' ? -.5 : 0)));
   for (const sl of L) { const it = g[sl], p = forgeP(it), need = forgeNeed(it); if (forgeLack(need) || spare() < p * m) continue;
     const nm0 = itemName(h, it); h.wallet -= p; need.forEach(x => matTake(x.k, x.n)); it.f = (it.f || 0) + 1; if (sl === 'w') h.wf = it.f; if (sl === 'body') h.af = it.f; affAdd('chen', 1);
@@ -320,8 +323,8 @@ const matPrice0 = k => MISC_P[k] ? MISC_P[k] : k[0] === 'r' ? MAT_TP[mZI(k)[0]][
 const matName = k => { try { return matName0(k) || ''; } catch (e) { return ''; } }, matPrice = k => { try { const v = matPrice0(k); return isFinite(v) ? v : 0; } catch (e) { return 0; } };   // v21.10：認不得的素材（舊存檔、資料對不上）不讓整頁壞掉：名字空白、價錢 0
 const matRare = k => k[0] === 'e' || k[0] === 'b' || k === 's2' || k[0] === 'r';
 const matSrc = k => MISC_N[k] ? (k === 'cube' ? '銀箱、金箱開出來的' : '商店買的') : k[0] === 'r' ? `${ZONES[mZI(k)[0]].n}・${MON2[mZI(k)[0]][mZI(k)[1]][0]}偶爾掉的（少見，${RCAT_N[MATR_C[mZI(k)[0]][mZI(k)[1]]]}）` : k[0] === 'g' ? `${ZONES[mZI(k)[0]].n}路邊採的（${mZI(k)[1] ? '草藥' : '材料'}）` : k[0] === 'p' ? `鐵匠老葛用${GATH_N[+k.slice(1)][0]}做的` : k[0] === 'l' ? '裁縫店做的' : k[0] === 's' ? '打怪偶爾掉；精英怪、魔王比較會掉' : k[0] === 'e' ? `${ZONES[+k.slice(1)].n}・${ELITE_N[+k.slice(1)]}（強敵偶爾也會掉）` : k[0] === 'b' ? (k === 'b0' ? '骸骨魔王' : '深淵魔王') : `${ZONES[matZI(k)[0]].n}・${MON2[matZI(k)[0]][matZI(k)[1]][0]}掉的`;
-const matUse = k => { if (k === 'cube') return '點身上的裝備用：附帶能力重新擲一次'; if (MISC_N[k]) return '舊的禮物，現在沒有用處，可以拿去賣'; const [z1, i1] = mZI(k); if (k[0] === 'r') return `打造的加成（${RCAT_N[MATR_C[z1][i1]]}：${{ C:'戒指、法杖', B:'武器、副手', P:'衣服、護額、手套、鞋子' }[MATR_C[z1][i1]]}），做出好東西的機會變高`; if (k[0] === 'g') return i1 ? '請診所做藥水' : `熔成${PROC_N[z1]}（加工），打造${ZONES[z1].n}裝備的本體`; if (k[0] === 'p') return `打造${ZONES[+k.slice(1)].n}裝備的本體`; if (k[0] === 'l') return `打造${ZONES[+k.slice(1)].n}防具的本體`; if (k[0] === 's') return `鐵匠「貼卷軸」：優良以上的裝備，成功時隨機一行詞條 +${Math.round(SCR_V[+k.slice(1)] * 100)}%，失敗只用掉一次、裝備不會壞`; if (k[0] === 'b') return '鐵匠（魔王城裝備 +10，可以代替黑騎士的徽章）'; if (k[0] === 'e') return `鐵匠（${ZONES[+k.slice(1)].n}裝備跳階到 +10）`;
-  const [z, i] = matZI(k), t = matTier(z, i); return t >= 2 ? `鐵匠（${ZONES[z].n}裝備跳階到 ${t === 2 ? '+5' : '+5、+10'}）` : `打造${ZONES[z].n}裝備的零件`; };   // v22.53：平常強化不用素材，只有跳階要
+const matUse = k => { if (k === 'cube') return '點身上的裝備用：附帶能力重新擲一次'; if (MISC_N[k]) return '舊的禮物，現在沒有用處，可以拿去賣'; const [z1, i1] = mZI(k); if (k[0] === 'r') return `打造的加成（${RCAT_N[MATR_C[z1][i1]]}：${{ C:'戒指、法杖', B:'武器、副手', P:'衣服、護額、手套、鞋子' }[MATR_C[z1][i1]]}），做出好東西的機會變高`; if (k[0] === 'g') return i1 ? '請診所做藥水' : `熔成${PROC_N[z1]}（加工），打造${ZONES[z1].n}裝備的本體`; if (k[0] === 'p') return `打造${ZONES[+k.slice(1)].n}裝備的本體`; if (k[0] === 'l') return `打造${ZONES[+k.slice(1)].n}防具的本體`; if (k[0] === 's') return `鐵匠「貼卷軸」：成功時裝備隨機一行詞條 +${Math.round(SCR_V[+k.slice(1)] * 100)}%，失敗只用掉一次、裝備不會壞`; if (k[0] === 'b') return '鐵匠（魔王城裝備 +10，可以代替黑騎士的徽章）'; if (k[0] === 'e') return `鐵匠（${ZONES[+k.slice(1)].n}裝備跳階加星）`;
+  const [z, i] = matZI(k), t = matTier(z, i); return t >= 2 ? `鐵匠（${ZONES[z].n}裝備跳階${t === 2 ? '第一顆星' : '加星'}）` : `打造${ZONES[z].n}裝備的零件`; };   // v22.53：平常強化不用素材，只有跳階要
 const MAT_IMGEL = {};
 const matSrcURL = k => k === 'pot' ? (typeof ART !== 'undefined' && ART.ui['照顧'] ? ART.ui['照顧'][2] : '') : MAT_IMG[k] || '';
 const matImgTag = (k, z = 48) => `<img src="${matSrcURL(k)}" width="${z}" height="${z}" alt="" style="image-rendering:pixelated;vertical-align:middle;flex:none">`;
@@ -397,10 +400,11 @@ function drawMatFx(now){
 }
 
 // ---------- 鐵匠：每一級要的素材（裝備那一區的） ----------
-// v22.53：平常只花金幣；跳階（到 +5、+10）才要素材，放了一定成功。+5：那一區第三、四種素材各 2 個；+10：第四種 3 個＋那一區的精英素材 1 個
-const fgJump = f => f === 4 || f === 9;
-function forgeNeed(it){ const f = it.f || 0; if (f >= 10 || !fgJump(f)) return []; const z = clamp(it.z, 0, 6);
-  return f === 4 ? [{ k:matKey(z, 2), n:2 }, { k:matKey(z, 3), n:2 }] : [{ k:matKey(z, 3), n:3 }, { k:'e' + z, n:1 }]; }
+// v22.53：平常只花金幣；跳階（到 +5、+10、+15、+20、+25，多一顆星）才要素材，放了一定成功；越後面的星要越多那一區的精英素材
+const fgJump = f => (f + 1) % 5 === 0 && f + 1 <= FORGE_MAX;
+const FG_JMAT = [[[2, 2], [3, 2]], [[3, 3], ['e', 1]], [[3, 5], ['e', 2]], [[3, 6], ['e', 3]], [[3, 8], ['e', 5]]];   // 第幾顆星：[素材強弱或精英, 幾個]
+function forgeNeed(it){ const f = it.f || 0; if (f >= FORGE_MAX || !fgJump(f)) return []; const z = clamp(it.z, 0, 6);
+  return FG_JMAT[(f + 1) / 5 - 1].map(([t, n]) => ({ k:t === 'e' ? 'e' + z : matKey(z, t), n })); }
 const forgeLack = need => need.find(x => matHave(x.k) < x.n) || null;
 function forgeBox(it){ const need = forgeNeed(it), p = forgeP(it);
   return `<div class="pb ofc" style="margin:0 0 8px;background:#fff8e8"><div class="f14 mu">+${(it.f || 0) + 1} 要的東西</div>
