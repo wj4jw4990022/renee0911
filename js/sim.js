@@ -440,7 +440,8 @@ function injure(kind, why){ if (kind === 'heavy') setTimeout(() => keepEcho('hur
   } else {
     h.lastHeavy = S.day; yr().hurt++;
     h.health = clamp(h.health - 20, 0, 100); h.bedDays = Math.max(h.bedDays, Math.max(1, ri(3, 5) - clinicLv()));
-    h.heavyN = (h.heavyN || 0) + 1; h.heavyLog = (h.heavyLog || []).filter(d => S.day - d < 12).concat(S.day); if (typeof hurtFill === 'function') { hurtFill(h, bq1, z0, why); const q2 = (S.bigQ || []).find(x => x.no === 2 && x.d === S.day); if (q2) hurtFill(h, q2.ctx, z0 >= 0 ? z0 : h.dyingZ, why); }   // v22.60：大事台詞照真的填（這一年第幾次、躺幾週）
+    if (h.heavyN == null) h.heavyN = hasP(h, 'scar') ? 1 : 0;   // 舊存檔：身上有疤＝以前重傷過
+    h.heavyN++; h.heavyLog = (h.heavyLog || []).filter(d => S.day - d < 12).concat(S.day); if (typeof hurtFill === 'function') { hurtFill(h, bq1, why); const q2 = (S.bigQ || []).find(x => x.no === 2 && x.d === S.day); if (q2) hurtFill(h, q2.ctx, why); }   // v22.60：大事台詞照真的填（這一年第幾次、躺幾週）
     if (h.obeyed && z0 >= 0) { remember('forced', { z:z0 }); if (typeof sorryMark === 'function') sorryMark(h, 5); }
     if (hasP(h, 'scar') && !hasP(h, 'lame')) {
       h.perks.push('lame');

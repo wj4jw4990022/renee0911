@@ -11,7 +11,7 @@ function varPick(t, ctx){ let s = String(t); const fl = (ctx && ctx.flags) || []
   return s.replace(VLBL, ''); }
 const optOk = (t, ctx) => { const m = String(t).match(/^(快到期|過期了)：/), fl = (ctx && ctx.flags) || []; return !m || fl.includes(m[1]) || !fl.some(f => f === '快到期' || f === '過期了'); };
 function bigFill(t, ctx){ t = varPick(t, ctx); const h = H(), V2 = Object.assign({ 名字:h.name, 叫你:callYou(h), 經紀人:agName(), 事務所:agName() + '事務所', 怪:'那隻怪', 地方:h.zone >= 0 ? ZONES[h.zone].n : '那裡', 格:h.zone >= 0 ? ZONES[h.zone].n : '那一格', 錢:'一筆錢', 人:'那個人', 天:'三', 數字:String(Math.max(5, h.workStreak || 0)), 救他的人:'路過的冒險者',
-    真正的目標:(GOALS[h.goal] && GOALS[h.goal].d ? GOALS[h.goal].d.split(/[，、。]/)[0].replace(/^想/, '') : '過自己想過的日子'), 新職業:'新的職業', 東西:'燉菜', 折衷:'一半', 年數:String(Math.max(1, Math.floor((S.day - (h.joined != null ? h.joined : 0)) / 12))), 醜聞內容:'做了見不得人的事', 精英素材:'牠身上的東西', 第一隻怪:'草原上最弱的那隻', 店的種類:'一間小店', 藥水數:'兩', 武器:'武器', 條件:'你的條件', 朋友:'朋友們', 寶物:'其中一件', 精英怪:(typeof ELITE_N !== 'undefined' && typeof topZ === 'function' && ELITE_N[topZ()]) || '那隻大傢伙', 勁敵:'那個傢伙', 徒弟:'那孩子', 下一區:'下一區' }, (ctx && ctx.v) || {});
+    真正的目標:(GOALS[h.goal] && GOALS[h.goal].d ? GOALS[h.goal].d.split(/[，、。]/)[0].replace(/^想/, '') : '過自己想過的日子'), 新職業:'新的職業', 東西:'燉菜', 折衷:'一半', 年數:String(Math.max(1, Math.floor((S.day - (h.joined != null ? h.joined : 0)) / 12))), 醜聞內容:'做了見不得人的事', 精英素材:'牠身上的東西', 第一隻怪:'草原上最弱的那隻', 店的種類:'一間小店', 藥水數:'兩', 武器:'武器', 條件:'你的條件', 朋友:'朋友們', 寶物:'其中一件', 精英怪:(typeof ELITE_N !== 'undefined' && typeof topZ === 'function' && ELITE_N[topZ()]) || '那隻大傢伙', 勁敵:'那個傢伙', 徒弟:'那孩子', 下一區:'下一區', 週:'幾', 幾週:'好幾', 幾次:'好幾', 多久:'好一陣子', 你說的話:'那句話', 上次:'出去', 等級:'更高', 幾隻:'好多', 你去的地方:'外面' }, (ctx && ctx.v) || {});
   return String(t).replace(/\{(.+?)\}/g, (m, k) => V2[k] != null ? V2[k] : k).replace(/([\u4e00-\u9fff])[ ]+(?=[\u4e00-\u9fff])/g, '$1').replace(/那隻那隻/g, '那隻'); }   // 12/17 試跑：{怪} 沒帶名字時是「那隻怪」，原句又寫「那隻{怪}」會變「那隻那隻怪」   // v20.99（12/8 試跑「剩 一 天」）：中文字中間的空格拿掉（數字旁邊的照留）
 // 條件（▸ 後面那段）：一個詞一個詞看，對上越多越優先；「其他」「平常」是預設
 function condScore(c, ctx){ if (!c) return .5; if (c === '其他' || c === '平常') return .3; const h = H(), fl = (ctx && ctx.flags) || [];
@@ -46,23 +46,25 @@ function lone12(h, ctx){ const tk = h.talked || {}, ks = Object.keys(tk).filter(
   if ((h.lastHurt ?? -99) > base) fl.push('受過傷');
   const z = S.huntDay && S.huntDay.z >= 0 ? S.huntDay.z : h.zone >= 0 ? h.zone : topZ(); if (ZONES[z]) { v.地方 = ZONES[z].n; v.怪 = ZONES[z].mon; }
   const last = Math.max(h.born || 0, away, ...ks.map(k => +tk[k])), s0 = h.l12; if (s0 && s0.ok && s0.d === last) { const bt = Object.values(S.bz || {}).reduce((a, b) => a + (b.v || 0), 0) - s0.b, kn = (h.kills || 0) - s0.k;
-    fl.push(bt >= 3 ? '你常出門' : bt >= 1 ? '你出門過' : '你都在'); v.幾次 = zhN(bt);
+    if (bt >= 0) { fl.push(bt >= 3 ? '你常出門' : bt >= 1 ? '你出門過' : '你都在'); v.幾次 = zhN(bt); }   // 很久沒去的對象次數會慢慢減，算出負的就不講
     if (h.lv > s0.lv) { fl.push('升級了'); v.等級 = String(h.lv); }
     if (kn >= 20) { fl.push('打很多怪'); v.幾隻 = String(kn); } }
-  const bz = Object.keys(S.bz || {}).filter(k => BIZ[k] && S.bz[k].v > 0 && S.bz[k].last >= base).sort((a, b) => S.bz[b].v - S.bz[a].v)[0]; v.你去的地方 = bz ? BIZ[bz].at.replace(/（.*?）/g, '') : '外面';
+  const bz = Object.keys(S.bz || {}).filter(k => k !== 'vil' && BIZ[k] && S.bz[k].v > 0 && S.bz[k].last >= base).sort((a, b) => S.bz[b].v - S.bz[a].v)[0]; v.你去的地方 = bz ? BIZ[bz].at.replace(/（.*?）/g, '') : '外面';
   const fr = (S.npcs || []).filter(n => n.alive && n.aff >= 40 && !['rival', 'rival2', 'victim'].includes(n.role) && n.id !== h.partner).sort((a, b) => b.aff - a.aff)[0]; v.朋友 = fr ? fr.name : '酒館的人'; }
 // v22.60：其他大事也照真的情況填（第一批：受重傷、差點死掉、太累了、約定、硬排危險）
 const bigZ = (h, v) => { const z = S.huntDay && S.huntDay.z >= 0 ? S.huntDay.z : h.zone >= 0 ? h.zone : topZ(); if (ZONES[z]) { if (!v.地方) v.地方 = ZONES[z].n; if (!v.怪) v.怪 = ZONES[z].mon; } };
-function hurtFill(h, q, z, why){ if (!q) return; const v = q.v = q.v || {}, fl = q.flags = q.flags || [], Z = ZONES[z], m = String(why || '').match(/被(.+?)(打倒|圍攻)/);   // 受重傷、差點死掉：在 sim.js 受傷那一刻記下（之後他就回村子了）
-  if (Z) v.地方 = Z.n; v.怪 = m ? m[1] : Z ? Z.mon : '那隻怪'; v.週 = zhN(Math.max(1, Math.round(h.bedDays || 1))); const n = (h.heavyLog || []).length; v.幾次 = zhN(Math.max(1, n));
-  if (/任務|執行|出事/.test(why)) fl.push('任務中'); if (/舊傷/.test(why)) fl.push('舊傷'); if ((h.heavyN || 0) <= 1) fl.push('第一次重傷'); if (n >= 3) fl.push('常受傷'); }
+function hurtFill(h, q, why){ if (!q) return; const v = q.v = q.v || {}, fl = q.flags = (q.flags || []).filter(f => !['野外打怪', '任務中', '守村', '舊傷', '其他傷', '第一次重傷', '常受傷'].includes(f)), w = String(why || ''), m = w.match(/^(?:在)?(.+?)被(.+?)(打倒|圍攻|打成重傷|打傷|咬傷)/);   // 受重傷、差點死掉：在 sim.js 受傷那一刻記下。地方和怪照受傷原因的字抓（「在森林被哥布林打成重傷」），不是在野外被怪打的就不講地方和怪（檢查員 12/17）
+  if (m && ZONES.some(Z => Z.n === m[1])) { fl.push('野外打怪'); v.地方 = m[1]; v.怪 = m[2]; }
+  else { fl.push(/任務|失敗|執行|出事/.test(w) ? '任務中' : /舊傷/.test(w) ? '舊傷' : /守村/.test(w) ? '守村' : '其他傷'); v.怪 = /舊傷/.test(w) ? '舊傷' : /守村/.test(w) ? '魔物' : '那隻怪'; }
+  v.週 = zhN(Math.max(1, Math.round(h.bedDays || 1))); const n = (h.heavyLog || []).length; v.幾次 = zhN(Math.max(1, n));
+  if ((h.heavyN || 0) <= 1) fl.push('第一次重傷'); if (n >= 3) fl.push('常受傷'); }
 function tiredCtx(h, ctx){ const v = ctx.v = Object.assign({}, ctx.v || {}), fl = ctx.flags = (ctx.flags || []).slice(), ws = h.workStreak || 0; bigZ(h, v); v.幾週 = zhN(Math.max(1, ws));
   if (ws >= 6) fl.push('連續很多週'); if ((h.nightLog || []).filter(d => S.day - d < 12).length >= 3) fl.push('常加班'); if ((h.staLow ?? 100) < 30 || h.sta < 30) fl.push('體力很低'); if (h.lastHurt >= 0 && S.day - h.lastHurt <= 1) fl.push('剛受過傷'); }
 function riskCtx(h, ctx){ const v = ctx.v = Object.assign({}, ctx.v || {}), fl = ctx.flags = (ctx.flags || []).slice(), z = ctx.z, pt = typeof potTot === 'function' ? potTot(h) : 0;
   if (ZONES[z]) { v.格 = v.地方 = ZONES[z].n; v.怪 = ZONES[z].mon; } v.藥水數 = zhN(Math.min(19, pt));
   if (pt <= 2) fl.push('藥水很少'); if ((h.mem || []).some(m => m.k === 'nearDeath' && m.z === z)) fl.push('在那裡出過事'); if ((h.mem || []).some(m => m.k === 'forced')) fl.push('上次也硬排'); }
 const BIG_CTX = { 12:lone12, 3:tiredCtx, 13:riskCtx };
-const bigEndFl = (ctx, f) => { if (!ctx) return; ctx.flags = ctx.flags || []; if (!ctx.flags.includes(f)) ctx.flags.push(f); };   // 收尾照結果記一個情況（陪他、下個月、排休、照去……）；收尾寫「沒X」＝沒有記到 X
+const bigEndFl = (ctx, f) => { if (!ctx) return; if (DR && DR.ctx === ctx) DR.res = 1; ctx.flags = ctx.flags || []; if (!ctx.flags.includes(f)) ctx.flags.push(f); };   // 收尾照結果記一個情況（陪他、下個月、排休、照去……）；收尾寫「沒X」＝沒有記到 X
 const BIG_NO = { '12:0:2':'month', '18:0:3':1 };
 function pickBr(list, ctx){ if (!list || !list.length) return null; let best = [], bs = -1; list.forEach(x => { const v = condScore(x.c, ctx); if (v > bs) { bs = v; best = [x]; } else if (v === bs) best.push(x); }); return bs > 0 ? bigFresh(best) : list[list.length - 1]; }
 // 〔效果〕：只做看得出來的（信任、心情、壓力、放假、承諾），其他是劇情提示
@@ -98,7 +100,7 @@ const BIG_WARM = [22, 23, 27];   // v20.99：只用溫暖的大事（家裡出�
 const STYLE_LIKE = { brave:[['務實', '嚴格'], '關心'], careful:[['務實', '關心'], '開玩笑'], hot:[['一起感受', '開玩笑'], '務實'], calm:[['務實', '追問'], '一起感受'], curious:[['追問', '開玩笑'], '嚴格'], loyal:[['關心', '嚴格'], '追問'], proud:[['一起感受', '嚴格'], '開玩笑'], rash:[['務實', '開玩笑'], '追問'] };
 function styleHit(h, a){ if (!h || !a) return 0; const f = (k, w) => { const L = STYLE_LIKE[k]; return !L ? 0 : L[0].includes(a) ? w : L[1] === a ? -w : 0; };
   return f(h.trait, 1) + (h.trait2 && h.trait2 !== h.trait ? f(h.trait2, .5) : 0); }
-function bigOpen(no, ctx = {}){ const E = BIGT[no], h = H(); if (!E || DR) return; if (BIG_CTX[no]) BIG_CTX[no](h, ctx); S.bigSeen = S.bigSeen || {}; if (typeof statPop === 'function') statPop('big'); if (ctx.fin && ctx.fin.q && typeof statUnq === 'function') statUnq(ctx.fin.q);   /* v21.49：同一題不算兩次 */
+function bigOpen(no, ctx = {}){ const E = BIGT[no], h = H(); if (!E || DR) return; const ctx0 = { flags:(ctx.flags || []).slice(), v:Object.assign({}, ctx.v || {}) }; if (BIG_CTX[no]) BIG_CTX[no](h, ctx); S.bigSeen = S.bigSeen || {}; if (typeof statPop === 'function') statPop('big'); if (ctx.fin && ctx.fin.q && typeof statUnq === 'function') statUnq(ctx.fin.q);   /* v21.49：同一題不算兩次 */
   if (ctx.fin) ctx.pre = Math.min(ctx.pre || 0, E.rounds.length);   // v20.98：先演的輪數不能比寫好的多，不然演完就直接關掉、沒做決定
   S.bigSeen[no] = S.day; DR = { no, E, ctx, r:0, step:'open', paused:S.paused }; S.paused = true;
   DR.id = S.bigN = (S.bigN || 0) + 1; S.msgs.push({ k:'big', t:E.n.replace(/（.*?）/g, ''), id:DR.id, d:S.day, hr:Math.round(hourOf() * 6) / 6, loc:'事務所' });   // v19.36（定案草圖 07-03）：大事在紀錄裡收成一張卡
@@ -111,7 +113,7 @@ function bigOpen(no, ctx = {}){ const E = BIGT[no], h = H(); if (!E || DR) retur
   $('app').appendChild(d); $('app').classList.add('drama');
   try { [['thLater', 'hour'], ['thLog', 'menu']].forEach(([id, nm]) => { const [u, w, h2] = tabPx(nm, '#3f2631'), el = $(id).firstElementChild; if (el && el.tagName !== 'SMALL') el.outerHTML = `<span class="tpx" style="width:${w * 3}px;height:${h2 * 3}px;background-image:url(${u})"></span>`; }); } catch (e) {}   // v19.39（定案草圖 01-01 大事）：沙漏、三條線
   thDraw(); if (ctx.fin) { $('thLater').onclick = () => { if (ctx.fin.page) { const f = ctx.fin.page; bigClose(); f(); } else { evShown = ctx.fin.q; bigClose(); } }; }   // v19.15：舊問答換成劇場時，晚點再談＝回到原本的回答列（活動直接打開那一頁）
-  else $('thLater').onclick = () => { S.bigQ = S.bigQ || []; S.bigQ.push({ no, ctx:Object.assign({}, ctx, { force:1 }), d:S.day + 1 }); bigClose(); say('好，那我們晚點再說'); };
+  else $('thLater').onclick = () => { const done = DR && DR.res; S.bigQ = S.bigQ || []; if (!done) S.bigQ.push({ no, ctx:Object.assign({}, ctx, ctx0, { force:1 }), d:S.day + 1 }); bigClose(); say(done ? '好，那就先這樣' : '好，那我們晚點再說'); };   // v22.60（檢查員 12/17）：重新排隊用一開始的情況，不帶這次談到一半記下的結果；已經談出結果（約好、排休、叫他撐……）就不再排
   $('thLog').onclick = () => { $('app').classList.add('chatx'); S.clineSeen = S.msgs.length; renderFeed(); };
   // v21.00（開發者 12/8「大事件名稱要先從正中央浮現出來再淡出，接著再跳出對話」選甲）：正中央浮出標題卡 → 淡出 → 他才開口；左上角小卡等標題淡出後才出現。點一下可以跳過
   const id0 = DR.id, nm = E.n.replace(/（.*?）/g, ''), go = () => { if (!DR || DR.id !== id0 || DR.introDone) return; DR.introDone = 1; const it = $('thIntro'); if (it) it.remove(); d.classList.remove('intro'); const seq = (ops || [op]).slice(), nx = () => { const t = seq.shift(); if (t == null) return thRound(); thSay(bigFill(t, ctx), nx); }; nx(); };
