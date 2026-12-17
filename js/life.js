@@ -145,7 +145,7 @@ function cmdTol(h){ const e = h.entrust ? 1 : 0;   // v17.103：託付之後比�
 // v19.0（K4-1a 草圖 design-wip design/ui/k4/草圖_K4-1_點勇者的選單_第二版.png）：點他，左右各 3 顆胖膠囊鈕，字寫在鈕裡；要再選的下面升起小卡；點旁邊空的地方收起來
 function cmdOptions(h){
   if (h.act === 'mission') return [['cheer', '加油', '說話'], ['tac', '方針', '危險'], ...(typeof otAble === 'function' && otAble(h) ? (h.ot && h.ot.d === dk() && !h.ot.stop ? [['otoff', '今晚收工', '休息']] : hourOf() < 22 && hourOf() >= 6 ? [['night', '今晚加班', '月亮']] : []) : []) /* v22.42：做委託時也能叫他加班、叫他收工 */, ...(typeof withPerson === 'function' && withPerson(h.mission) ? [] : [['quit', '撤退', '村子']]), ['file', '檔案', '個性']];   // v22.05（開發者 12/15 選「硬撐到倒下」）：有人跟著的任務不能叫他撤
-  if (h.act === 'hunt') return [['cheer', '加油', '說話'], ['breath', '休息', '休息'], ['retreat', '回村', '往上'], ...(typeof nightHunting === 'function' && !nightHunting(h) && hourOf() < 22 ? [['night', '今晚加班', '月亮']] : []), ['zone', '換地方', '快轉'], ['tac', '方針', '危險'], ['file', '檔案', '個性']];   // v22.15（開發者 12/15 選「打怪時點他多一顆今晚加班」）：白天在野外也能叫他晚上加班，不用等回村
+  if (h.act === 'hunt') return [['cheer', '加油', '說話'], ['breath', '休息', '休息'], ...(heroMap(h) === 'vil' ? [] : [['retreat', '回村', '往上']]) /* v22.66（12/18 決定 12）：人還在村子裡不列「回村」 */, ...(typeof nightHunting === 'function' && !nightHunting(h) && hourOf() < 22 && !(typeof t1On === 'function' && t1On() && dk() === 0) /* 第一天不列「今晚加班」 */ ? [['night', '今晚加班', '月亮']] : []), ['zone', '換地方', '快轉'], ['tac', '方針', '危險'], ['file', '檔案', '個性']];   // v22.15（開發者 12/15 選「打怪時點他多一顆今晚加班」）：白天在野外也能叫他晚上加班，不用等回村
   const lz = lzFree(h);
   if (lz || ['idle', 'rest', 'home', 'train'].includes(h.act)) return [['talk', '互動', '互動'], [lz ? 'l:sleep' : 'd:rest', '回家睡', '休息'], lz ? ['l:friend', '找朋友', '人際'] : ['gday', '採集日', '森林'], [lz ? 'l:train' : 'd:train', '去練功', '訓練室'], ['file', '檔案', '個性']];
   return [['file', '檔案', '個性']];
@@ -881,7 +881,7 @@ function bondFire(h, B0, late){ if (h.st) h.st.cared++;
 QH.hello = function(i){
   const h = H(); if (!h) return;
   if (i === 0) adj('mood', 3); else if (i === 2) { adj('mood', -3); adj('trust', -1); }
-  if (h.act === 'idle' && hourOf() < 12 && h.bedDays <= 0) { startHunt(0); say(i === 2 ? pickS(['……好啦，我這就去', '知道了，馬上出發']) : voLine('go', { z:'草原' })); }
+  if (h.act === 'idle' && hourOf() < 12 && h.bedDays <= 0) { startHunt(0); say(i === 2 ? pickS(['……好啦，我這就去', '知道了，馬上出發']) : typeof t1On === 'function' && t1On() ? pickS(['好，那我先去草原看看', '知道了，草原對吧']) /* v22.66：第一天不講「去上班了，有事等我回來」，教學正叫你點他 */ : voLine('go', { z:'草原' })); }
 };
 
 // ================= v18：一開始選勇者（11/29 定案：四種職業各一位，都是最基本數值、沒有天賦，不給換一批；草圖 design/ui/草圖_選勇者.png） =================　§J2 §B1

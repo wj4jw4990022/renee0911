@@ -207,7 +207,7 @@ function showLoot(h, it, ch){
     else { adj('mood', -2); say(pickS(['……老闆，這個其實比較弱耶', '換這個？好吧，聽你的', '原本那個比較順手說'])); }
     closeMission(); renderAll(); save();
     const d = Math.round(power(h) * 100) - p0; if (d) pwAnim(p0, d); if (typeof setAfterEquip === 'function') setAfterEquip(h, it); };
-  if (!anim && $('lootEq')) { const r = document.createElement('div'); r.className = 'mgo'; r.innerHTML = '<button class="pb ns" id="lootEqGo">換上，去看他的裝備 ›</button>'; $('lootEq').parentNode.after(r);   // v22.11（快速跳轉 ④）：打造好了
+  if (!anim && $('lootEq')) { const r = document.createElement('div'); r.className = 'ofr'; r.style.marginTop = '6px'; r.innerHTML = '<button class="pb" id="lootEqGo" style="flex:1;min-height:48px;font-size:16px;padding:4px 6px">換上，去看他的裝備 ›</button>';   /* v22.66（12/18 決定 12）：跟「換上」「不換」同一種按鈕 */ $('lootEq').parentNode.after(r);   // v22.11（快速跳轉 ④）：打造好了
     $('lootEqGo').onclick = () => { $('lootEq').onclick(); openSheet('hero', 'gear'); }; }
   $('lootRc').onclick = () => { if (isSet) { if (!ch.box && typeof setBoxAdd === 'function') setBoxAdd(it); } else { S.gold += recycleP(it); finAdd('recycle', recycleP(it)); } closeMission(); renderAll(); save(); };
 }

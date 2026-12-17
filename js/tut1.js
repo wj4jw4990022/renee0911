@@ -82,7 +82,7 @@ TUT.push(
   { n:8, when:() => t1On() && typeof featOn === 'function' && featOn('craft') && !S.q && !(H().gjob) && t1Make(),
     at:() => { const g = document.querySelector('#mBox [data-sm="go"]'); if (g) return [g, '按「打造」。'];
       if (document.querySelector('#mBox [data-sm]')) return [null, ''];
-      if (sheetT === 'gear' && SS('smith')) { const sl = [t1Slot(), ...CRAFT_SLOTS].find(x => (x !== 'sub' || subOf(H())) && smLack(x, SM.z || 0) === 0) || t1Slot(); return [document.querySelector(`#shB [data-b="sm_s_${sl}"]`), '素材夠做這一件了，點它。']; }
+      if (sheetT === 'gear' && SS('smith')) { const sl = [t1Slot(), ...CRAFT_SLOTS].find(x => (x !== 'sub' || subOf(H())) && smLack(x, SM.z || 0) === 0) || t1Slot(); return [document.querySelector(`#shB [data-b="sm_s_${sl}"]`), '點這件。缺的零件可以順便買。']; }
       if (sheetT === 'menu') return [document.querySelector('[data-mb="craft"]'), '按「打造」。'];
       if (sheetT) return [null, ''];
       return [$('bMenu'), '素材夠了，幫我做件裝備。']; } },

@@ -1,9 +1,9 @@
 // §新-根 §D3 §F3-守　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // v22.51（開發者 12/17）兩個一次性的提示——草圖 docs/草圖/草圖_藥水可以自己做提醒.png、草圖_守門可以自己叫他去打提示.png，都選甲
 // ---------- 藥水可以自己做（S.potTip：1＝今晚要提醒、2＝提醒過了） ----------
-// ① 他第一次拿自己的錢買血量藥水，而且倉庫的素材夠做一瓶：走出商店說一句（wallet.js errTick 呼叫）
-const potTipRcp = () => (typeof POT_RCP !== 'undefined' && POT_RCP[0]) || null;
-function potTipN(){ const r = potTipRcp(), M = S.mat || {}; if (!r) return 0; return Math.min(...r.m.map(([k, n]) => Math.floor((M[k] || 0) / n))); }
+// ① 他第一次拿自己的錢買血量藥水，而且倉庫的草藥夠做一瓶（3 個）：走出商店說一句（wallet.js errTick 呼叫）
+// v22.66（12/18 決定 11）：看草藥（3 個草藥做一瓶小藥水，跟 倉庫›藥水›做藥水 同一套）
+function potTipN(){ return typeof herbN === 'function' ? Math.floor(herbN(0) / 3) : 0; }
 function potTipMark(h, P){ try { if (S.potTip || offline || (typeof t1On === 'function' && t1On()) /* v22.58：第一個月不提，第 2 個月再買才提 */ || !P || !P.L.some(x => x.k === 'pots') || potTipN() < 1) return; S.potTip = 1;
   say(`藥水好貴……又花了 ${fmt(P.g)} 金`); } catch (e) { console.error(e); } }
 // ② 回家以後（晚上沒有別的小卡開著），診所的茵祭司探頭說話；整局一次（map.js lzTick 呼叫）
@@ -11,10 +11,10 @@ function potTipTick(h, hr){ try { if (S.potTip !== 1 || offline || hr < 18 || hr
   if (h.act === 'mission' || h.act === 'hunt' || h.bedDays > 0 || (typeof errOn === 'function' && errOn(h)) || (typeof errGot === 'function' && errGot(h) && !(errDay(h) || {}).done)) return;
   if (potTipN() < 1) { S.potTip = 2; return; }   // 素材已經拿去用掉了，就不提
   S.potTip = 2; potTipPop(h); } catch (e) { console.error(e); } }
-function potTipPop(h){ const r = potTipRcp(), M = S.mat || {}, dr = typeof npc === 'function' ? npc('priest') : null, ok = dr && dr.alive, who = ok ? dr.name : '診所的醫生', [mk, mn] = r.m[0];
-  openPop(`<div class="fgak"><span class="prf">${ok ? pimg(dr) : IC('醫務室', 3)}</span><div class="fgbub"><b>神殿・${esc(who)}</b>藥水不用一直買啦！倉庫有 ${fmt(M[mk] || 0)} 個${esc(matName(mk))}，拿來診所，一瓶只要 ${fmt(rcpG(r))} 金工錢，做好直接給${esc(pron(h))}帶著。</div></div>
+function potTipPop(h){ const dr = typeof npc === 'function' ? npc('priest') : null, ok = dr && dr.alive, who = ok ? dr.name : '診所的醫生', fee = Math.round(PFEE[0] * potDisc());
+  openPop(`<div class="fgak"><span class="prf">${ok ? pimg(dr) : IC('醫務室', 3)}</span><div class="fgbub"><b>神殿・${esc(who)}</b>藥水不用一直買啦！倉庫有 ${fmt(herbN(0))} 個草藥，3 個草藥加 ${fmt(fee)} 金工錢就能做一瓶，做好直接給${esc(pron(h))}帶著。</div></div>
     <div class="fgbt"><button class="smb" id="ptGo">去做藥水</button><button class="smb fgg" id="ptNo">知道了</button></div>`, '藥水・可以自己做', '醫務室', true, true);
-  $('ptNo').onclick = closeMission; $('ptGo').onclick = () => { closeMission(); S.potHL = 1; potCraftPop(); }; }
+  $('ptNo').onclick = closeMission; $('ptGo').onclick = () => { closeMission(); potMake(); }; }
 // ③ 診所做藥水小窗：血量藥水的「做一瓶」黃框閃，做好一瓶就收（loot.js potCraftView、potCraft）
 
 // ---------- 守門可以自己叫他去打（S.gateTip：1＝手指掛著、2＝點過守門、3＝排進去了）；只在草原的守門 ----------

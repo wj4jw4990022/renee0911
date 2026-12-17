@@ -170,6 +170,7 @@ function tutDraw(){
   if (shR && shR.top - bh - 6 < roof && inPop && r) { B.style.top = ''; B.style.bottom = innerHeight - r.top + 12 + 'px'; }
   else if (shR && shR.top - bh - 8 > ap.top) { B.style.top = ''; B.style.bottom = innerHeight - shR.top + 6 + 'px'; }
   else if ((() => { const sa = !shR && sheetT && el instanceof Element && el.closest('#sheet') ? tutVis($('sheet')) : null; const tc = $('tcard') && tutVis($('tcard')); if (!sa || sa.top - bh - 8 < (tc ? tc.bottom : roof) + 4) return false; B.style.top = ''; B.style.bottom = innerHeight - sa.top + 6 + 'px'; return true; })()) {}   // v22.23（新手試玩 12/16「全修」⑧）：要按的在選單頁裡，上面地圖放得下就放面板上面，不蓋選單下半、委託列表
+  else if (t.line && !el && sheetT && (() => { const sa = tutVis($('sheet')); if (!sa || sa.top - bh - 8 < roof + 4) return false; B.style.top = ''; B.style.bottom = innerHeight - sa.top + 6 + 'px'; return true; })()) {}   // v22.66（12/18 決定 12）：他講這頁怎麼用的那一句，放在頁面上面（地圖那塊），不蓋名聲頁的成就卡
   else if (top) { B.style.top = topY + 'px'; B.style.bottom = ''; }
   else { B.style.top = ''; B.style.bottom = innerHeight - (ft ? ft.top : innerHeight) + 8 + 'px'; }
   B.hidden = false;
