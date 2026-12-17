@@ -39,7 +39,7 @@ function t1Slot(){ const h = H(); if (S.tut.sl && CRAFT_SLOTS.includes(S.tut.sl)
   } catch (e) { console.error(e); } }; }
 
 // ---------- 每一格的小檢查：體力底線、第 3 週有點累、約吃飯之後開人際、寶箱、問當過經紀人嗎 ----------
-function t1Tick(){ try { if (!S || !S.tut || offline) return; t1AskTick(); if (!t1On()) return; const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
+function t1Tick(){ try { if (!S || !S.tut || offline) return; if (!document.hidden) S.tut.hold = tutHold() ? 1 : 0;   /* 教學框開著＝時鐘停住；離開再回來時不補算（main.js catchUp） */ t1AskTick(); if (!t1On()) return; const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   if (h.sta < 15) h.sta = 15;   // 第一個月不會累倒（體力 0 才倒）
   if (!S.tut.tired && wkOf() === 2 && t1Hr() >= 17.5 && heroMap(h) === 'vil' && h.act !== 'mission' && !isAsleep()) { S.tut.tired = 1; if (h.sta > 40) h.sta = 40; }   // 第 3 週傍晚固定「有點累」一次，教排休假
   if (!S.tut.ppl && tutHas('d', 9) && h.lastMeal === dk() && t1Hr() >= 19) S.tut.ppl = 1;   // 約吃飯那晚在酒館碰到小莎 → 人際開（ui.js FEAT r3）
