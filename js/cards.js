@@ -30,7 +30,7 @@ const CKP = {
     return { cards:[...clb.children].map(b => { const k = (b.dataset.bz || '').replace('clue_', ''), t = ckTx(b).replace(/？/g, '').replace(BIZ[k] ? BIZ[k].n : '', '').trim(), off = b.classList.contains('off');
       return { n:BIZ[k] ? BIZ[k].n : ckTx(b), ic:ckImg(b), s:off && typeof bzLock === 'function' && bzLock(k) ? bzLock(k).replace(/^第/, '事務所升到第') : t, tag:'', tc:0, tap:b, off }; }), hide:[clb], lockT:'還不能接' }; },   // v22.27（介面整理 ②）：還不能接的寫為什麼
   'hero/gear': B => { const d = ckCh(B, '.gdoll'), t = ckCh(B, '.gtrc'), a = ckCh(B, '.hf4'); if (!d) return; const h = H(), on = d.querySelectorAll('.gcol button:not(.emp), .gcol [data-b^="hg_s_"]').length;
-    const tr = t ? t.querySelectorAll('img').length : 0, sl = typeof gearOf === 'function' ? Object.values(gearOf(h) || {}).filter(Boolean).length : 0;   // 12/17 試跑：以前用舊的欄位名（wpn、arm…），永遠算成 0 件
+    const tr = t ? t.querySelectorAll('img').length : 0, sl = typeof gearOf === 'function' ? (g => SLOTS7.filter(s => g[s] && (s !== 'sub' || (typeof subOf === 'function' && subOf(h)))).length)(gearOf(h) || {}) : 0;   // 12/17 試跑：以前用舊的欄位名（wpn、arm…），永遠算成 0 件
     return { cards:[
       { n:'身上裝備', ic:ckIc('戰力'), s:`${ckTx(d.querySelector('.gmid'))}・穿了 ${sl || 0} 件`, nodes:[d] },
       t && { n:'帶著的寶物', ic:ckIc('寶物'), s:tr ? `帶了 ${tr} 樣` : '還沒帶，最多 3 樣', tag:`${tr}／3`, tc:tr ? 1 : 0, nodes:[t] },

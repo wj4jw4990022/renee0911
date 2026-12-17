@@ -332,7 +332,7 @@ function matTake(k, n){ const M = S.mat = S.mat || {}; const L = k === 'e6' ? ['
 function matKill(h, z, m, pos, bossK){
   if (!h || z == null || z < 0 || !m) return; z = clamp(z, 0, 6);
   if (m.boss) { gainMat(h, 'b' + (bossK || 0), 1, pos, '魔王'); gainMat(h, 's2', 1, pos, '魔王'); return; }
-  if (m.el) { gainMat(h, 'e' + z, 1, pos, m.nm || ELITE_N[z]); gainMat(h, matKey(z, 3), 2, pos); if (chance(.3)) gainMat(h, 's1', 1, pos); return; }
+  if (m.el) { gainMat(h, 'e' + z, 1, pos, m.from || ELITE_N[z]); gainMat(h, matKey(z, 3), 2, pos); if (chance(.3)) gainMat(h, 's1', 1, pos); return; }
   const i = clamp(m.i || 0, 0, 3), t = matTier(z, i), k = z + '_' + i;
   if (m.head) gainMat(h, k, 2, pos);
   else if (chance(MAT_DROP[t])) gainMat(h, k, 1, pos);
@@ -347,7 +347,7 @@ function gainMat(h, k, n, pos, from){ h.mats = h.mats || {}; h.mats[k] = (h.mats
   matFx(k, pos, matName(k) + (n > 1 ? ` ×${n}` : ''));
   if (matRare(k) && k[0] !== 'r') ev('good', '素材', `${h.name}${from ? `打倒${from}，` : ''}撿到${matName(k)}！`); }
 // 精英怪（地圖上的）打倒：1 個精英素材＋2 個那一區強敵的素材
-function matElite(h, z, nm){ matKill(h, z, { el:1, nm }, null); }   // v22.47：nm＝打倒的是誰（守門傳自己的名字，不要寫成遊蕩精英的名字）
+function matElite(h, z, nm){ matKill(h, z, { el:1, from:nm }, null); }   // v22.47：nm＝打倒的是誰（守門傳自己的名字，不要寫成遊蕩精英的名字）
 // 任務離線一次算完時，打倒的那幾隻也照樣掉
 function lvDrops(h, o, list){ (list || []).forEach(m => matKill(h, o.z, m, null, o.boss2 ? 1 : 0)); }
 // 回家：身上的素材放進倉庫（同種疊一格；新的種類要有空格）
