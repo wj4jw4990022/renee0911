@@ -9,8 +9,9 @@ const t1Hr = () => typeof hourOf === 'function' ? hourOf() : 12;
 // v22.65（開發者 12/17「一次只開一個東西」「玩家是新手，不可以一次塞太多資訊給他，要一步一步來」→ 選「照提案改」，提案 新手第一個月/一次只開一個東西_提案.md）
 // 第一個月所有新東西排同一條隊：黃框那一步、他說給你聽的那一句、新功能卡、他問你的問題，一樣結束後隔 2 小時（遊戲時間，一般速度約 11 秒）才來下一樣
 const T1_GAP = DAY_SEC * 2 / 24, t1Now = () => dk() * DAY_SEC + (S.t || 0);
-function t1Gap(){ if (S && S.tut && t1On()) S.tut.gapAt = t1Now(); }
-function t1Free(){ if (!t1On()) return true; const g = S.tut.gapAt, n = t1Now(); return !g || n < g || n - g >= T1_GAP; }
+let t1GapR = 0;   // 試跑 12/17：他睡著、開快轉時 2 小時一下就過，另外至少隔 4 秒真的時間（只記在這次開著的頁面）
+function t1Gap(){ if (S && S.tut && t1On()) { S.tut.gapAt = t1Now(); t1GapR = performance.now(); } }
+function t1Free(){ if (!t1On()) return true; if (t1GapR && performance.now() - t1GapR < 4000) return false; const g = S.tut.gapAt, n = t1Now(); return !g || n < g || n - g >= T1_GAP; }
 { const d0 = tutDone; tutDone = function(n){ const had = S && S.tut && (S.tut.d || []).includes(n); d0(n); if (!had) t1Gap(); }; }
 { const a0 = answer; answer = function(i, silent){ const q = S && S.q; a0(i, silent); if (q && S.q !== q) t1Gap(); }; }
 // 黃框出來、說話框看得到時，時鐘停住（main.js uiHold）；按 ✕ 收起來就照走
