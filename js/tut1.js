@@ -98,5 +98,25 @@ TUT_SAY.push(
   { k:'t1ppl', any:1, c:() => t1On() && !!S.tut.ppl && featOn('ppl'), t:'我在村裡認識的人，選單的「人際」看得到。' },
   { k:'t1me', any:1, c:() => t1On() && featOn('biz'), t:'選單的「經紀人」是你的能力，談判、走路快慢都看那裡。' },
   { k:'t1cam', any:1, c:() => t1On() && !!S.agOut && tutSaid('bizout'), t:'你出門了，左上那格會跟著你走。' },
-  { k:'t1end', any:1, c:h => t1On() && wkOf() === 3 && t1Hr() >= 18 && !isAsleep(), t:'第一個月快過了，月初會結帳。' },
-  { k:'t1done', any:1, c:() => !!(S.tut && S.tut.m1) && S.day >= 1 && tutSaid('month'), t:'基本的就這些，之後碰到新的我再跟你說。' });
+  { k:'t1end', any:1, c:h => t1On() && wkOf() === 3 && t1Hr() >= 18 && !isAsleep(), t:'第一個月快過了，月初會結帳。' });
+
+// ---------- 第 2 個月初：「接下來會碰到的事」卡（開發者 12/17 選「照草圖做」，草圖 新手第一個月/草圖_接下來會碰到的事.png） ----------
+// 月結卡關掉、他講完「第一個月過了」那句之後跳一次；只跳一次（S.tut.wh），選「很熟了」跳過教學的不跳
+const T1_NEXT = [['危險', '打夠怪，開下一層', '草原 4 層打完，打倒守門就開森林', '下一個目標'],
+  ['月亮', '加班、夜班', '晚上也能打怪、接夜班的委託'],
+  ['鐵匠', '強化、做藥水、加工', '素材還能拿去強化，也能自己做藥水'],
+  ['事務所', '蓋設施、上課', '錢夠了，事務所能蓋房間，你能去上課'],
+  ['戀人', '交朋友、談戀愛', '他會在村裡交朋友，可能結婚生子'],
+  ['歷代', '變老、換下一代', '他會變老、退休，換下一代接班']];
+function t1NextHTML(h){
+  const row = ([ic, n, s, t], i) => `<div class="t1nx" style="animation-delay:${.25 + i * .12}s"><span class="t1ic">${IC(ic, 3)}</span><span class="t1tx"><b>${esc(n)}</b>${t ? `<span class="t1tg">${esc(t)}</span>` : ''}<br><small>${esc(s)}</small></span></div>`;
+  return `<div class="fgak"><span class="prf">${pimg(h)}</span><div class="fgbub"><b>${esc(h.name)}</b>基本的就這些。接下來還會碰到這些，到時候我再跟你說。</div></div>`
+    + `<div>${T1_NEXT.map(row).join('')}</div><div class="fgbt"><button class="smb" id="t1nxOk">知道了</button></div>`; }
+function t1NextTick(){ try {
+  if (!S || !S.tut || !S.tut.m1 || S.tut.wh || S.day < 1 || offline || !tutSaid('month')) return;
+  const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
+  if (S.q || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on')) return;   // 月結卡、問題、大事都看完才跳（同 popWhenFree）
+  S.tut.wh = 1; openPop(t1NextHTML(h), '接下來會碰到的事', '問號', true, true);
+  const b = $('t1nxOk'); if (b) b.onclick = closeMission; if (typeof save === 'function') save();
+} catch (e) { console.error(e); } }
+setInterval(t1NextTick, 1000);
