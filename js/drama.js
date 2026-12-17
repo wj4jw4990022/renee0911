@@ -27,8 +27,33 @@ function condScore(c, ctx){ if (!c) return .5; if (c === '其他' || c === '平�
     if (!ok) return 0; n++; }
   return 1 + n; }
 // v21.28（試跑回報 110）：哪個選項算「拒絕、往後推」直接標在這裡（大事號:第幾輪:第幾個），不再用文字比對（「從下個月開始存一點」是答應，被當成拒絕）
+// v22.59（開發者 12/17「詞彙很少」「每次都一樣」）：同樣對得上的幾句裡，最近說過的先不說（記在存檔 S.saidB，最多 80 句）
+function bigFresh(list){ if (!list || !list.length) return null; const R = (S.saidB = S.saidB || []), tx = x => typeof x === 'string' ? x : x.t;
+  const f = list.filter(x => !R.includes(tx(x))), v = pick(f.length ? f : list); R.push(tx(v)); if (R.length > 80) R.shift(); return v; }
+// 「A｜B｜C」＝同一句的幾種說法：你的選項同一輪固定一種（key），他說錯的那句每次挑一句
+function bigAlt(t, key){ t = String(t || ''); if (!t.includes('｜')) return t; const ps = t.split('｜');
+  if (key == null || !DR) return bigFresh(ps); DR.alt = DR.alt || {}; if (DR.alt[key] == null) DR.alt[key] = ps.indexOf(bigFresh(ps)); return ps[DR.alt[key]]; }
+// v22.59（開發者 12/17「沒有上下文就不知道在幹嘛」）：很久沒陪他——照真的情況填：多久沒一起做什麼、這段時間你出門幾次、他升級受傷打了幾隻
+const LONE_W = { with:'出去走走', drink:'喝一杯', meal:'吃飯', walk:'散步', party:'辦慶功宴', home:'回老家', gift:'挑禮物', heart:'聊心事', entrust:'聊託付的事', match:'準備求婚的事', train:'練劍' };
+const zhN = n => n <= 10 ? '零一兩三四五六七八九十'[n] : n < 20 ? '十' + '零一二三四五六七八九'[n - 10] : String(n);
+const zhLong = m => m >= 24 ? zhN(Math.floor(m / 12)) + '年多' : m >= 12 ? '一年多' : m >= 10 ? '快一年' : zhN(Math.max(1, m)) + '個月';
+function lone12(h, ctx){ const tk = h.talked || {}, ks = Object.keys(tk).filter(k => !isNaN(+tk[k])), fl = ctx.flags = ['沒約成'], v = ctx.v = Object.assign({}, ctx.v || {});
+  const meet = ks.filter(k => !MSG_TALK.includes(k)).sort((a, b) => tk[b] - tk[a])[0], md = meet ? +tk[meet] : -99, away = h.awayLast ?? -99;
+  const base = Math.max(h.born || 0, away, md); v.多久 = zhLong(S.day - base);
+  if (meet && md >= away) { fl.push('上次有約'); v.上次 = LONE_W[meet] || (((typeof BOND !== 'undefined' && BOND.find(b => b.k === meet)) || {}).n || '出去').replace(/^(一起|陪他)/, ''); }
+  else if (!meet && base === (h.born || 0)) fl.push('沒約過');
+  if (ks.some(k => MSG_TALK.includes(k) && +tk[k] > base)) fl.push('只傳訊息');
+  if ((h.lastHurt ?? -99) > base) fl.push('受過傷');
+  const z = S.huntDay && S.huntDay.z >= 0 ? S.huntDay.z : h.zone >= 0 ? h.zone : topZ(); if (ZONES[z]) { v.地方 = ZONES[z].n; v.怪 = ZONES[z].mon; }
+  const last = Math.max(h.born || 0, away, ...ks.map(k => +tk[k])), s0 = h.l12; if (s0 && s0.ok && s0.d === last) { const bt = Object.values(S.bz || {}).reduce((a, b) => a + (b.v || 0), 0) - s0.b, kn = (h.kills || 0) - s0.k;
+    fl.push(bt >= 3 ? '你常出門' : bt >= 1 ? '你出門過' : '你都在'); v.幾次 = zhN(bt);
+    if (h.lv > s0.lv) { fl.push('升級了'); v.等級 = String(h.lv); }
+    if (kn >= 20) { fl.push('打很多怪'); v.幾隻 = String(kn); } }
+  const bz = Object.keys(S.bz || {}).filter(k => BIZ[k] && S.bz[k].v > 0 && S.bz[k].last >= base).sort((a, b) => S.bz[b].v - S.bz[a].v)[0]; v.你去的地方 = bz ? BIZ[bz].at.replace(/（.*?）/g, '') : '外面';
+  const fr = (S.npcs || []).filter(n => n.alive && n.aff >= 40 && !['rival', 'rival2', 'victim'].includes(n.role) && n.id !== h.partner).sort((a, b) => b.aff - a.aff)[0]; v.朋友 = fr ? fr.name : '酒館的人'; }
+const bigEndFl = (ctx, f) => { if (!ctx || !ctx.flags) return; ctx.flags = ctx.flags.filter(x => x !== '沒約成'); if (!ctx.flags.includes(f)) ctx.flags.push(f); };   // 收尾照結果：陪他／下個月／沒約成
 const BIG_NO = { '12:0:2':'month', '18:0:3':1 };
-function pickBr(list, ctx){ if (!list || !list.length) return null; let best = [], bs = -1; list.forEach(x => { const v = condScore(x.c, ctx); if (v > bs) { bs = v; best = [x]; } else if (v === bs) best.push(x); }); return bs > 0 ? pick(best) : list[list.length - 1]; }
+function pickBr(list, ctx){ if (!list || !list.length) return null; let best = [], bs = -1; list.forEach(x => { const v = condScore(x.c, ctx); if (v > bs) { bs = v; best = [x]; } else if (v === bs) best.push(x); }); return bs > 0 ? bigFresh(best) : list[list.length - 1]; }
 // 〔效果〕：只做看得出來的（信任、心情、壓力、放假、承諾），其他是劇情提示
 function bigFx(fx, ctx, you){ if (!fx) return; const h = H(), cnt = (k, s) => { const m = fx.match(new RegExp(k + '\\s*([+＋−－-](?:\\s*[+＋−－-])*)')); if (!m) return 0; const t = m[1].replace(/\s/g, ''); return (/[+＋]/.test(t[0]) ? 1 : -1) * t.length; };
   const tr = cnt('信任'), md = cnt('心情'), st = cnt('壓力');
@@ -36,7 +61,8 @@ function bigFx(fx, ctx, you){ if (!fx) return; const h = H(), cnt = (k, s) => { 
   if (/放假|排休/.test(fx) && !S.queue.some(it => it.kind === 'rest')) { S.queue.unshift({ id:Date.now(), kind:'rest', n:'休息', days:1, by:'you', urg:1 }); S.qKey = S.queue.map(x => x.id).join(','); }
   if (/延一次/.test(fx) && ctx && ctx.pid != null) { const p = (S.prom || []).find(x => x.d === ctx.pid && !x.st); if (p) { p.until += 2; p.ext = 1; } return; }   // v19.15：約定延一次
   if (/陪他去/.test(fx)) { (h.talked = h.talked || {}).with = S.day;   // v21.26
-    if (!(h.date && h.date.day === dk()) && hourOf() < 22) { h.date = { day:dk(), k:'walk', src:'b', had:'walk' in h.talked, prev:h.talked.walk, free:1 }; toast('約好了，今晚一起去走走'); } }   // v21.42（建議 148，開發者 12/11 選甲）：「今天陪你」算一次免費的散步，交情頁顯示「今晚去」、不佔散步的冷卻
+    if (!(h.date && h.date.day === dk()) && hourOf() < 22) { h.date = { day:dk(), k:'walk', src:'b', had:'walk' in h.talked, prev:h.talked.walk, free:1 }; toast('約好了，今晚一起去走走'); }
+    if (h.date && h.date.day === dk()) bigEndFl(ctx, '陪他'); }   // v21.42（建議 148，開發者 12/11 選甲）：「今天陪你」算一次免費的散步，交情頁顯示「今晚去」、不佔散步的冷卻
   if (/承諾|約定本/.test(fx)) promiseAdd(you || '', ctx); }
 // ---------- 大事排隊：他有空、你在、沒有別的事才開始 ----------
 function bigQueue(no, ctx = {}){ if (offline || !BIGT[no]) return; S.bigQ = S.bigQ || []; S.bigSeen = S.bigSeen || {};
@@ -59,13 +85,14 @@ const BIG_WARM = [22, 23, 27];   // v20.99：只用溫暖的大事（家裡出�
 const STYLE_LIKE = { brave:[['務實', '嚴格'], '關心'], careful:[['務實', '關心'], '開玩笑'], hot:[['一起感受', '開玩笑'], '務實'], calm:[['務實', '追問'], '一起感受'], curious:[['追問', '開玩笑'], '嚴格'], loyal:[['關心', '嚴格'], '追問'], proud:[['一起感受', '嚴格'], '開玩笑'], rash:[['務實', '開玩笑'], '追問'] };
 function styleHit(h, a){ if (!h || !a) return 0; const f = (k, w) => { const L = STYLE_LIKE[k]; return !L ? 0 : L[0].includes(a) ? w : L[1] === a ? -w : 0; };
   return f(h.trait, 1) + (h.trait2 && h.trait2 !== h.trait ? f(h.trait2, .5) : 0); }
-function bigOpen(no, ctx = {}){ const E = BIGT[no], h = H(); if (!E || DR) return; S.bigSeen = S.bigSeen || {}; if (typeof statPop === 'function') statPop('big'); if (ctx.fin && ctx.fin.q && typeof statUnq === 'function') statUnq(ctx.fin.q);   /* v21.49：同一題不算兩次 */
+function bigOpen(no, ctx = {}){ const E = BIGT[no], h = H(); if (!E || DR) return; if (+no === 12) lone12(h, ctx); S.bigSeen = S.bigSeen || {}; if (typeof statPop === 'function') statPop('big'); if (ctx.fin && ctx.fin.q && typeof statUnq === 'function') statUnq(ctx.fin.q);   /* v21.49：同一題不算兩次 */
   if (ctx.fin) ctx.pre = Math.min(ctx.pre || 0, E.rounds.length);   // v20.98：先演的輪數不能比寫好的多，不然演完就直接關掉、沒做決定
   S.bigSeen[no] = S.day; DR = { no, E, ctx, r:0, step:'open', paused:S.paused }; S.paused = true;
   DR.id = S.bigN = (S.bigN || 0) + 1; S.msgs.push({ k:'big', t:E.n.replace(/（.*?）/g, ''), id:DR.id, d:S.day, hr:Math.round(hourOf() * 6) / 6, loc:'事務所' });   // v19.36（定案草圖 07-03）：大事在紀錄裡收成一張卡
   let op = null; if (E.openBy && ctx.by && E.openBy[ctx.by]) op = E.openBy[ctx.by];
   if (!op && E.tone && chance(.4)) { const tg = hasT(h, 'brave') || hasT(h, 'hot') || hasT(h, 'proud') ? '熱血' : hasT(h, 'calm') || hasT(h, 'careful') ? '冷靜' : hasT(h, 'rash') ? '急躁' : hx(h, 'E') >= .65 ? '敏感' : null; if (tg && E.tone[tg]) op = E.tone[tg]; }
   if (!op && E.openF) { const fk = Object.keys(E.openF).find(k => (ctx.flags || []).includes(k)); if (fk || !E.open.length) op = pick(E.openF[fk || Object.keys(E.openF)[0]]); }   // v19.15
+  let ops = null; if (!op && E.openP) { ops = Object.entries(E.openP).map(([k, L]) => !L.length ? null : /進門|想要/.test(k) ? bigFresh(L.flatMap(x => { const v = condScore(x.c, ctx); return v <= 0 ? [] : v >= 2 ? [x, x, x] : [x]; })) : pickBr(L, ctx)).filter(x => x && x.t).map(x => x.t); if (ops.length) op = ops[0]; else ops = null; }   // v22.59：開場分幾句講（進門 → 多久 → 這段時間 → 想要），每組挑對得上的一句；進門、想要從所有對得上的裡挑（個性的機會大三倍），多久、這段時間一定先講真的情況
   if (!op) op = E.open.length ? pick(E.open) : (E.openBy ? Object.values(E.openBy)[0] : '……');
   const d = document.createElement('div'); d.id = 'thea'; d.innerHTML = `<canvas id="thCv"></canvas><div class="thTop"><div class="thT"><small>事務所・大事</small><b>${esc(E.n.replace(/（.*?）/g, ''))}</b></div><button class="thb" id="thLater">${IC('時間', 2)}<small>晚點再談</small></button><button class="thb" id="thLog">${IC('近況', 2)}<small>紀錄</small></button></div><div class="thOpts" id="thOpts"></div><div class="thSub" id="thSub"></div>`;
   $('app').appendChild(d); $('app').classList.add('drama');
@@ -74,7 +101,7 @@ function bigOpen(no, ctx = {}){ const E = BIGT[no], h = H(); if (!E || DR) retur
   else $('thLater').onclick = () => { S.bigQ = S.bigQ || []; S.bigQ.push({ no, ctx:Object.assign({}, ctx, { force:1 }), d:S.day + 1 }); bigClose(); say('好，那我們晚點再說'); };
   $('thLog').onclick = () => { $('app').classList.add('chatx'); S.clineSeen = S.msgs.length; renderFeed(); };
   // v21.00（開發者 12/8「大事件名稱要先從正中央浮現出來再淡出，接著再跳出對話」選甲）：正中央浮出標題卡 → 淡出 → 他才開口；左上角小卡等標題淡出後才出現。點一下可以跳過
-  const id0 = DR.id, nm = E.n.replace(/（.*?）/g, ''), go = () => { if (!DR || DR.id !== id0 || DR.introDone) return; DR.introDone = 1; const it = $('thIntro'); if (it) it.remove(); d.classList.remove('intro'); thSay(bigFill(op, ctx), () => thRound()); };
+  const id0 = DR.id, nm = E.n.replace(/（.*?）/g, ''), go = () => { if (!DR || DR.id !== id0 || DR.introDone) return; DR.introDone = 1; const it = $('thIntro'); if (it) it.remove(); d.classList.remove('intro'); const seq = (ops || [op]).slice(), nx = () => { const t = seq.shift(); if (t == null) return thRound(); thSay(bigFill(t, ctx), nx); }; nx(); };
   const it = document.createElement('div'); it.id = 'thIntro'; it.className = 'thIntro'; it.innerHTML = `<div class="thIc"><small>事務所・大事</small><b>${esc(nm)}</b></div>`; d.appendChild(it); d.classList.add('intro');
   it.onclick = () => { it.classList.add('out'); setTimeout(go, 250); };
   setTimeout(() => { if (it.isConnected) it.classList.add('out'); }, 2200); setTimeout(go, 2750); }
@@ -100,16 +127,16 @@ function thSay(t, next, quiet){ const h = H(); if (!quiet) addMsg('hero', t.repl
   $('thSub').onclick = () => { $('thSub').onclick = null; if (DR) DR.emo = null; thDraw(); next(); }; }
 function thRound(){ if (DR.ctx.fin && DR.r >= (DR.ctx.pre || 0)) return thFin(); const R = DR.E.rounds[DR.r]; if (!R) return thEnd();
   $('thSub').onclick = null; $('thSub').querySelector('.thTap') && ($('thSub').querySelector('.thTap').textContent = '');
-  let k1 = 0; $('thOpts').innerHTML = R.you.map((y, i) => !optOk(y.t, DR.ctx) ? '' : `<button class="thO" data-o="${i}" data-k="${k1++}">${y.a ? `<small>${esc(y.a)}</small>` : ''}<span>${esc(optTx(bigFill(y.t, DR.ctx))[0])}</span></button>`).join('') + `<button class="thO2" data-o="-1">（不說話）</button>`;   // v19.39（定案草圖 01-01 大事）：每個選項上面一行小字寫是哪種說法，第一個金色
+  let k1 = 0; $('thOpts').innerHTML = R.you.map((y, i) => !optOk(y.t, DR.ctx) ? '' : `<button class="thO" data-o="${i}" data-k="${k1++}">${y.a ? `<small>${esc(y.a)}</small>` : ''}<span>${esc(optTx(bigFill(bigAlt(y.t, DR.r + ':' + i), DR.ctx))[0])}</span></button>`).join('') + `<button class="thO2" data-o="-1">（不說話）</button>`;   // v19.39（定案草圖 01-01 大事）：每個選項上面一行小字寫是哪種說法，第一個金色
   $('thOpts').querySelectorAll('[data-o]').forEach(b => b.onclick = () => { const i = +b.dataset.o; $('thOpts').innerHTML = '';
     if (i < 0) { addMsg('me', '（不說話）'); adj('mood', -1); DR.r++; return thSay(pick(['（等了一下）……好吧。', '（看著你）……你不說話喔。', '……嗯。']), thRound); }
-    const you = bigFill(R.you[i].t, DR.ctx), yo = optTx(you); addMsg('me', yo[0]); if (yo[1]) toast(yo[1]);
+    const you = bigFill(bigAlt(R.you[i].t, DR.r + ':' + i), DR.ctx), yo = optTx(you); addMsg('me', yo[0]); if (yo[1]) toast(yo[1]);
     const br = pickBr(R.him[i] || R.him[R.him.length - 1], DR.ctx); DR.r++;
     let sh = styleHit(H(), R.you[i].a); const warm = BIG_WARM.includes(+DR.no), no = BIG_NO[DR.no + ':' + (DR.r - 1) + ':' + i];
-    if (no) { adj('trust', -2); if (no === 'month' && !(S.prom || []).some(p => !p.st && p.k === 'company')) { promiseAdd('下個月陪你', DR.ctx); const p = S.prom[S.prom.length - 1]; p.until = S.day + 2; } }   // v21.28（開發者 12/11 第 74 項）：拒絕、往後推只扣一點信任，愛心照原本的算；說了「下個月」就記進約定本
+    if (no) { adj('trust', -2); if (no === 'month' && !(S.prom || []).some(p => !p.st && p.k === 'company')) { promiseAdd('下個月陪你', DR.ctx); const p = S.prom[S.prom.length - 1]; p.until = S.day + 2; } if (no === 'month') bigEndFl(DR.ctx, '下個月'); }   // v21.28（開發者 12/11 第 74 項）：拒絕、往後推只扣一點信任，愛心照原本的算；說了「下個月」就記進約定本
     DR.emo = sh > 0 ? 'love' : sh < 0 ? (warm ? 'sad' : 'angry') : null;   // v20.98：說法對不對他的胃口（v21.28：這行在 v21.26 被註解蓋掉，救回來）
     if (sh > 0) { adj('trust', 2 * sh); adj('mood', sh); } else if (sh < 0) { adj('trust', sh); adj('mood', 2 * sh); }
-    const bad = sh < 0 && R.bad && R.bad[i];   // v20.99（12/8 開發者選乙）：說錯時他改說另外寫好的那句（不再是好話前面加「臉一沉」）；溫暖的大事是受傷、退縮，頭上換難過
+    const bad = sh < 0 && R.bad && R.bad[i] && bigAlt(R.bad[i]);   // v20.99（12/8 開發者選乙）：說錯時他改說另外寫好的那句（不再是好話前面加「臉一沉」）；溫暖的大事是受傷、退縮，頭上換難過
     thDraw(); if (bad) return thSay(bigFill(bad, DR.ctx), thRound);
     if (!br || !br.t) return thRound();
     bigFx(br.fx, DR.ctx, yo[0]); let t = bigFill(br.t, DR.ctx); if (sh < 0 && !warm) t = '（臉一沉）' + t.replace(/^（.*?）/, '');

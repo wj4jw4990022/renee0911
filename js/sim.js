@@ -1542,7 +1542,9 @@ function dayEnd(){
   if (ME && typeof bigQueue === 'function') {   // v19.2：大事對話的時機
     if (h.stress >= 85) bigQueue(3, { cd:12 });
     if (h.act === 'visit' || h.jailed) h.awayLast = S.day;   // v20.99（12/8 試跑：回老家兩個月一回來就說很久沒陪）：他不在村子的日子不算
-    { const last = Math.max(h.born, h.awayLast ?? -99, ...Object.values(h.talked || {}).map(Number).filter(x => !isNaN(x))); if (S.day - last >= 8) bigQueue(12, { cd:12 }); }
+    { const last = Math.max(h.born, h.awayLast ?? -99, ...Object.values(h.talked || {}).map(Number).filter(x => !isNaN(x)));
+      if (!h.l12 || h.l12.d !== last) h.l12 = { d:last, k:h.kills || 0, lv:h.lv, b:Object.values(S.bz || {}).reduce((a, b) => a + (b.v || 0), 0), ok:S.day - last <= 1 ? 1 : 0 };   // v22.59：記下上次一起之後的起點（你出門幾次、他打了幾隻、升了幾級），很久沒陪他那段照這個講；舊存檔中途才記的不算（ok:0）
+      if (S.day - last >= 8) bigQueue(12, { cd:12 }); }
     stgDue(h);   // v21.54：記住他現在是哪個人生階段（新來的、舊存檔第一次記）
     if (careerK(h) >= .8 && h.big28 !== 1 && !offline && S.day - (h.stgAt ?? -99) >= 3 && !(stgDue(h) && careerK(h) < .88)) { h.big28 = 1; bigQueue(28, stgEcho(h)); }   // v21.28：「覺得自己老了」改看年資走到八成
     { const tz = topZ(); if (h.big8z == null) h.big8z = tz; else if (tz > h.big8z) { h.big8z = tz; if (typeof elderNewZone === 'function') try { elderNewZone(tz); } catch (e) { console.error(e); } const fear = hasT(h, 'careful') || hx(h, 'E') >= .65 || h.goal === 'health'; bigQueue(8, { force:1, flags:[fear ? '怕去' : '想去'], v:{ 下一區:ZONES[tz].n, 怪:(typeof ELITE_N !== 'undefined' && ELITE_N[tz]) || '那邊的怪' } }); } }   // v19.15：下一區開了

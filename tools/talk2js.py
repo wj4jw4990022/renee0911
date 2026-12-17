@@ -17,7 +17,12 @@ for f in sorted(glob.glob(root + '/docs/台詞/0[1-9]_大事_*.md')):
             ph, pb = (p.split('\n', 1) + [''])[:2]
             ph = ph.strip()
             lines = [l.rstrip() for l in pb.split('\n')]
-            if ph.startswith('開場'):
+            if ph.startswith('開場・'):   # v22.59：開場分幾句組（進門、多久、這段時間、想要），每組挑一句
+                L = ev.setdefault('openP', {}).setdefault(ph[3:].strip(), [])
+                for l in lines:
+                    l = l.strip()
+                    if l.startswith('- '): L.append(l[2:].strip())
+            elif ph.startswith('開場'):
                 mf = re.match(r'開場（(.+?)）', ph); fk = mf.group(1) if mf and mf.group(1) not in ('三選一', '共用', '照在乎的事', '轉職前') else None   # v19.15：分情況的開場（得獎／落選、想去／怕去……）
                 for l in lines:
                     l = l.strip()
@@ -39,7 +44,7 @@ for f in sorted(glob.glob(root + '/docs/台詞/0[1-9]_大事_*.md')):
                     if mm:
                         item = []; cur_round['him'].append(item); rest = mm.group(2).strip()
                         if rest: item.append(rest)
-                    elif l.strip().startswith('✖') and item is not None: cur_round.setdefault('bad', {})[len(cur_round['him']) - 1] = l.strip()[1:].strip()   # v20.99：說法說錯時他改說這句
+                    elif l.strip().startswith('✖') and item is not None: bd = cur_round.setdefault('bad', {}); i0 = len(cur_round['him']) - 1; bd[i0] = (bd[i0] + '｜' if i0 in bd else '') + l.strip()[1:].strip()   # v22.59：寫好幾句 ✖ 的用「｜」接起來，說錯時挑一句   # v20.99：說法說錯時他改說這句
                     elif l.strip().startswith('▸') and item is not None: item.append(l.strip())
                     elif l.strip() and item is not None and not l.strip().startswith('#'): item.append(l.strip())
             elif ph.startswith('收尾'):
@@ -55,6 +60,7 @@ def br(s):  # 一行回話 → {c:條件, t:台詞, fx:效果}
     s = s.replace('**他：**', '').strip()
     return {'c': c, 't': s, 'fx': fx}
 for no, ev in out.items():
+    if 'openP' in ev: ev['openP'] = {k: [br(x if x.startswith('▸') else x) for x in v] for k, v in ev['openP'].items()}
     for r in ev['rounds']:
         r['him'] = [[br(x) for x in it] for it in r['him']]
         if 'bad' in r: bd = r['bad']; r['bad'] = [bd.get(i, '') for i in range(len(r['him']))]
