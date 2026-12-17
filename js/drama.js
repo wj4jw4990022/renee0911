@@ -12,7 +12,7 @@ function varPick(t, ctx){ let s = String(t); const fl = (ctx && ctx.flags) || []
 const optOk = (t, ctx) => { const m = String(t).match(/^(快到期|過期了)：/), fl = (ctx && ctx.flags) || []; return !m || fl.includes(m[1]) || !fl.some(f => f === '快到期' || f === '過期了'); };
 function bigFill(t, ctx){ t = varPick(t, ctx); const h = H(), V2 = Object.assign({ 名字:h.name, 叫你:callYou(h), 經紀人:agName(), 事務所:agName() + '事務所', 怪:'那隻怪', 地方:h.zone >= 0 ? ZONES[h.zone].n : '那裡', 格:h.zone >= 0 ? ZONES[h.zone].n : '那一格', 錢:'一筆錢', 人:'那個人', 天:'三', 數字:String(Math.max(5, h.workStreak || 0)), 救他的人:'路過的冒險者',
     真正的目標:(GOALS[h.goal] && GOALS[h.goal].d ? GOALS[h.goal].d.split(/[，、。]/)[0].replace(/^想/, '') : '過自己想過的日子'), 新職業:'新的職業', 東西:'燉菜', 折衷:'一半', 年數:String(Math.max(1, Math.floor((S.day - (h.joined != null ? h.joined : 0)) / 12))), 醜聞內容:'做了見不得人的事', 精英素材:'牠身上的東西', 第一隻怪:'草原上最弱的那隻', 店的種類:'一間小店', 藥水數:'兩', 武器:'武器', 條件:'你的條件', 朋友:'朋友們', 寶物:'其中一件', 精英怪:(typeof ELITE_N !== 'undefined' && typeof topZ === 'function' && ELITE_N[topZ()]) || '那隻大傢伙', 勁敵:'那個傢伙', 徒弟:'那孩子', 下一區:'下一區' }, (ctx && ctx.v) || {});
-  return String(t).replace(/\{(.+?)\}/g, (m, k) => V2[k] != null ? V2[k] : k).replace(/([\u4e00-\u9fff])[ ]+(?=[\u4e00-\u9fff])/g, '$1'); }   // v20.99（12/8 試跑「剩 一 天」）：中文字中間的空格拿掉（數字旁邊的照留）
+  return String(t).replace(/\{(.+?)\}/g, (m, k) => V2[k] != null ? V2[k] : k).replace(/([\u4e00-\u9fff])[ ]+(?=[\u4e00-\u9fff])/g, '$1').replace(/那隻那隻/g, '那隻'); }   // 12/17 試跑：{怪} 沒帶名字時是「那隻怪」，原句又寫「那隻{怪}」會變「那隻那隻怪」   // v20.99（12/8 試跑「剩 一 天」）：中文字中間的空格拿掉（數字旁邊的照留）
 // 條件（▸ 後面那段）：一個詞一個詞看，對上越多越優先；「其他」「平常」是預設
 function condScore(c, ctx){ if (!c) return .5; if (c === '其他' || c === '平常') return .3; const h = H(), fl = (ctx && ctx.flags) || [];
   let n = 0; for (const w0 of c.split(/[、，]/)) { const w = w0.trim(); if (!w) continue; let ok = false;
@@ -44,7 +44,7 @@ function bigQueue(no, ctx = {}){ if (offline || !BIGT[no]) return; S.bigQ = S.bi
   if (S.bigQ.some(x => x.no === no)) return; if (!ctx.force && S.day - (S.bigSeen[no] ?? -99) < (ctx.cd || 12)) return;
   S.bigQ.push({ no, ctx, d:S.day }); }
 function bigTick(){ if (!S || !S.bigQ || !S.bigQ.length || DR || S.agOut) return; const h = H();   // v19.9：你出門時大事等你回來
-  S.bigQ = S.bigQ.filter(x => S.day - x.d <= 6);
+  S.bigQ = S.bigQ.filter(x => S.day - x.d <= 6 && !(x.no === 1 && !((h.bedDays || 0) > 0) && ['mission', 'hunt'].includes(h.act)));   // v22.47（試跑 v22.46）：「受重傷回來」在他躺著時開不了；傷好直接回去上工了，就不再演（原本隔好幾週還「一跛一跛」、問要躺幾天）
   if (!S.bigQ.length || S.q || sheetT || $('mission').classList.contains('on') || $('evp').classList.contains('on') || busyAway(h) || heroHidden(h) || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   const hr = hourOf(); if (hr < 8 || hr > 21.5 || (typeof lzTwo === 'function' && lzTwo())) return;   // v21.51：正陪著他就等陪完
   // v20.41（開發者「勇者明明不在事務所，卻跳出在事務所的大事件對話」）：一定要他人在村子裡才開；等他走到事務所門口，等超過一天就是他自己回事務所找你（人移到門口再開），不在村子（野外、據點、出遠門）就繼續等

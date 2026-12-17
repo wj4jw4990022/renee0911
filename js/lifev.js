@@ -52,14 +52,14 @@ function lfePend(){ if (!S || LFE) return; const h = H(); if (!h) return;
   const it = S.lfeQ.find((x, i) => !(x.hr && !(hr >= x.hr && hr < 23.5)) && !S.lfeQ.slice(0, i).some(y => y.id === x.id && ['propose', 'wed'].includes(y.k)));   // 喜酒等到晚上；同一對的求婚、婚禮照順序
   if (it) lfeStart(it, 0); }
 function lfeStart(it, end){ if (LFE) lfeEnd(1); const h = H(), D = LFED[it.k]; if (!D) return; const X = D.x(it), t = D.t || 0;
-  LFE = { it, k:it.k, end, c:0, X, t, Y:V_WALK + VOFF[t], a0:h.alpha, lines:typeof trGrab === 'function' ? trGrab() : [], hide:new Map(), ids:[], crowd:[] };
+  LFE = { it, k:it.k, end, c:0, X, t, Y:V_WALK + VOFF[t], a0:h.alpha, lines:typeof trGrab === 'function' ? trGrab() : [], lnWk:dk(), hide:new Map(), ids:[], crowd:[] };
   LFE.P = it.id != null ? npc(it.id) : null; LFE.ids = (D.ids ? D.ids(it) : []).filter(x => x != null); if (LFE.P) LFE.ids.push(LFE.P.id);
   if (D.crowd) { const ex = new Set(LFE.ids); LFE.crowd = S.npcs.filter(n => n.alive && !n.dark && !['rival', 'rival2'].includes(n.role) && !ex.has(n.id) && !((n.sick || 0) > dk())).sort((a, b) => b.aff - a.aff).slice(0, D.crowd); LFE.ids.push(...LFE.crowd.map(n => n.id)); }
   h.alpha = 0; S.lfeA = 1; if (D.start) D.start(LFE, h); }
 function lfeEnd(skip){ const L = LFE, h = H(); if (!L) return; LFE = null; S.lfeA = 0;
   L.hide.forEach((x, id) => { const p = vilPos.get(id); if (p) p.x = x; });
   if (S.lfeQ) S.lfeQ = S.lfeQ.filter(x => x !== L.it);
-  if (h) { h.alpha = L.end ? 0 : (heroHidden(h) ? L.a0 : 1); if (!L.end) { if (typeof trReset === 'function') trReset(Math.round(L.endX != null ? L.endX : L.X)); V.t = L.endT != null ? L.endT : L.t; (L.lines || []).forEach(t => bubble(t)); } }   // 站回演的那一層
+  if (h) { h.alpha = L.end ? 0 : (heroHidden(h) ? L.a0 : 1); if (!L.end) { if (typeof trReset === 'function') trReset(Math.round(L.endX != null ? L.endX : L.X)); V.t = L.endT != null ? L.endT : L.t; if (L.lnWk === dk()) (L.lines || []).forEach(t => bubble(t)); } }   /* v22.47（試跑 v22.46）：晚上收起來的話，演完已經隔天就不再冒（原本隔天早上整串重冒一次） */   // 站回演的那一層
   if (L.end) openEnd(); }
 function lfeTick(){ const now = performance.now(), dt = Math.min(.1, (now - (LFE_LT || now)) / 1000); LFE_LT = now; const L = LFE; if (!L || !S) return;
   const h = H(); if (!h || offline) { lfeEnd(1); return; }

@@ -301,9 +301,9 @@ const MAT_EN = ['金穗稻草', '蛛后的毒牙', '法老護符', '符文核心
 const MAT_BN = ['魔王的骸骨', '深淵結晶'], MAT_BP = [3000, 8000];
 const MAT_DROP = [.15, .15, .2, .2], MAT_ELITE = .01, POT_DROP = .02;   // 自己的素材（弱、普通 15%，偏強、強敵 20%）；強敵另外 1% 精英素材；所有怪 2% 血量藥水
 const MAT_CAP0 = 30, MAT_UP = [500, 1500, 3000, 5000, 8000];   // 倉庫一開始 30 格（同種一格），每次擴充 +10 格
-const matTier = (z, i) => Math.max(0, MAT_TIER.indexOf(MON2[z][i][1]));
-const matIdx = (z, t) => Math.max(0, MON2[z].findIndex(r => r[1] === MAT_TIER[t]));
-const matKey = (z, t) => z + '_' + matIdx(z, t);   // 這一區某個強弱的素材
+const matTier = (z, i) => Math.max(0, MAT_TIER.indexOf(((MON2[z] || MON2[0])[i] || [])[1]));   // v22.47（試跑 v22.46）：在村子裡（區域 −1）查素材時不要出錯
+const matIdx = (z, t) => Math.max(0, (MON2[z] || MON2[0]).findIndex(r => r[1] === MAT_TIER[t]));
+const matKey = (z, t) => { z = z >= 0 ? Math.min(6, z) : 0; return z + '_' + matIdx(z, t); };   // v22.47：區域 −1（村子）當草原   // 這一區某個強弱的素材
 const matZI = k => k.split('_').map(Number);
 // v18.48（12/1 20:53 開發者「全部都執行」）：卷軸（楓之谷式）：100%／60%／10%，成功率越低加越多；失敗只用掉一次，裝備不會壞
 const SCR_N = ['卷軸 +2%', '卷軸 +6%', '卷軸 +12%'], SCR_P = [1, .6, .3], SCR_V = [.02, .06, .12], SCR_PRICE = [40, 120, 600];   // v19.6（卷-1 乙）：一定成功 +2%、六成 +6%、三成 +12%   // 成功：主要能力 +3%／+7%／+15%
@@ -332,7 +332,7 @@ function matTake(k, n){ const M = S.mat = S.mat || {}; const L = k === 'e6' ? ['
 function matKill(h, z, m, pos, bossK){
   if (!h || z == null || z < 0 || !m) return; z = clamp(z, 0, 6);
   if (m.boss) { gainMat(h, 'b' + (bossK || 0), 1, pos, '魔王'); gainMat(h, 's2', 1, pos, '魔王'); return; }
-  if (m.el) { gainMat(h, 'e' + z, 1, pos, ELITE_N[z]); gainMat(h, matKey(z, 3), 2, pos); if (chance(.3)) gainMat(h, 's1', 1, pos); return; }
+  if (m.el) { gainMat(h, 'e' + z, 1, pos, m.nm || ELITE_N[z]); gainMat(h, matKey(z, 3), 2, pos); if (chance(.3)) gainMat(h, 's1', 1, pos); return; }
   const i = clamp(m.i || 0, 0, 3), t = matTier(z, i), k = z + '_' + i;
   if (m.head) gainMat(h, k, 2, pos);
   else if (chance(MAT_DROP[t])) gainMat(h, k, 1, pos);
@@ -347,7 +347,7 @@ function gainMat(h, k, n, pos, from){ h.mats = h.mats || {}; h.mats[k] = (h.mats
   matFx(k, pos, matName(k) + (n > 1 ? ` ×${n}` : ''));
   if (matRare(k) && k[0] !== 'r') ev('good', '素材', `${h.name}${from ? `打倒${from}，` : ''}撿到${matName(k)}！`); }
 // 精英怪（地圖上的）打倒：1 個精英素材＋2 個那一區強敵的素材
-function matElite(h, z){ matKill(h, z, { el:1 }, null); }
+function matElite(h, z, nm){ matKill(h, z, { el:1, nm }, null); }   // v22.47：nm＝打倒的是誰（守門傳自己的名字，不要寫成遊蕩精英的名字）
 // 任務離線一次算完時，打倒的那幾隻也照樣掉
 function lvDrops(h, o, list){ (list || []).forEach(m => matKill(h, o.z, m, null, o.boss2 ? 1 : 0)); }
 // 回家：身上的素材放進倉庫（同種疊一格；新的種類要有空格）

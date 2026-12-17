@@ -131,10 +131,10 @@ function gearWantOf(h, spare, m){ const g = gearOf(h), sm = typeof npc === 'func
 function gearDo(h, w, his, you){ const g = gearOf(h), live = !offline && h === H() && !h.gjob;
   if (w.t === 'craft') { if (g[w.sl] && g[w.sl].set != null) return false; const R = rcpOf(w.sl, w.z);   /* v22.04：問完到真的做之間換上了套裝件，就不做 */ if (!R.list.every(x => isBody(x.k) || haveOf(x.k) >= x.n)) return false; bodyBuy(R).forEach(x => { shelf()[x.k] = (shelf()[x.k] || 0) + x.n; });
     R.list.forEach(x => { if (x.k[0] === 'p' || x.k[0] === 'l') shelf()[x.k] -= x.n; else matTake(x.k, x.n); });
-    const c = wpick(RAR.none), it = mkItem(h, w.sl, w.z, c), J = { day:S.day, t:'craft', sl:w.sl, it, his, you };
+    const c = wpick(RAR.none), it = mkItem(h, w.sl, w.z, c), J = { day:S.day, wk:dk(), t:'craft', sl:w.sl, it, his, you };
     if (live) h.gjob = J; else gjApply(h, J); }
   else { const it = g[w.sl]; if (!it || (it.f || 0) >= 10 || forgeLack(forgeNeed(it))) return false;
-    forgeNeed(it).forEach(x => matTake(x.k, x.n)); const J = { day:S.day, t:'forge', sl:w.sl, his, you };
+    forgeNeed(it).forEach(x => matTake(x.k, x.n)); const J = { day:S.day, wk:dk(), t:'forge', sl:w.sl, his, you };
     if (live) h.gjob = J; else gjApply(h, J); }
   if (his) { h.wallet -= his; wlAdd(h, 'gear', -his, w.t === 'craft' ? '做新裝備' : '強化'); }
   if (you) { S.gold -= you; finAdd('smith', -you); }
@@ -151,7 +151,7 @@ const gjOn = h => { const hr = hourOf(); return !!(h && h.gjob) && !offline && h
 const gjAt = h => gjOn(h) && heroMap(h) === 'vil' && V.x != null && !V.mv && !V.inside && !V.st && !V.pk && !V.exiting && (V.t || 0) === (VT.smith || 0) && Math.abs(V.x - VD.smith) < 4;
 const GJ_HIT = 1500, GJ_DONE = 6600, GJ_END = 9600;   // 走到門口後（畫面上的毫秒，時間停住時不算）：交給鐵匠 → 敲三下 → 拿到、舉起來高興一下 → 走。用毫秒不用遊戲時數，因為放慢後半小時也只有一兩秒，看不清楚
 function gjTick(h, hr){ const J = h && h.gjob; if (!J) return;
-  if (offline || (S.day - J.day >= 7 && heroMapRaw(h) === 'vil' && !gjOn(h))) { h.gjob = null; gjApply(h, J); return; }   // 離線、拖了一週都沒空去：直接做好（不讓東西不見）
+  if (offline || ((J.wk != null ? dk() - J.wk >= 1 : S.day - J.day >= 1) && heroMapRaw(h) === 'vil' && !gjOn(h))) { h.gjob = null; gjApply(h, J); return; }   // 離線、拖了一週都沒空去：直接做好（不讓東西不見）   // v22.47（試跑 v22.46）：原本拿「月」比 7，等於拖 7 個月；改成記下週數、隔週就算（舊存檔沒有週數的，隔月就算）
   if (!gjAt(h)) { if (J.ok) h.gjob = null; else J.at = null; return; }   // 拿到了就走；還沒做好就被叫走，下次再從頭交給老陳
   const now = performance.now(); if (J.at == null || J.atD !== dk()) { J.at = 0; J.atD = dk(); J.lh = hr; J.ln = now; }
   if (hr !== J.lh) J.at += Math.min(120, now - (J.ln || now)); J.lh = hr; J.ln = now; const p = J.at;   // 時鐘有在走才算（問問題、看選單時停住）
