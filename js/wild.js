@@ -93,7 +93,7 @@ function cellCheck(z){ const top = cellOpen(z);
   if (top < 3) { if (!(S.vineGrow && S.vineGrow.z === z && !offline && Math.abs(performance.now() - S.vineGrow.t) < 4000) && cellLeft(z, top) <= 0) cellOpenUp(z, top + 1); return; }
   if (z < 6 && !(S.gateUp || {})[z] && !gateWon(z) && cellLeft(z, 3) <= 0) gateRise(z); }
 // v21.04（開發者 12/9 任-4 甲）：開一層要打幾隻照區——草原 2～3 個月、森林 4～5 個月、荒地礦坑 8～10 個月、海岸以後 12 個月以上（一個月約打 7.5 隻）；前代走過的層七成、好奇的人八成
-const CELL_NEED_Z = [19, 34, 67, 67, 90, 97, 105];
+const CELL_NEED_Z = [13, 34, 67, 67, 90, 97, 105];   // v22.49（開發者 12/17「草原通關調整成 8 月左右，重要的還是要依玩家自己的操作」）：草原 19 → 13（開守門 304 → 208 隻）；快跑認真排第 7～9 個月出守門、放著不管第 9 個月以後，打不打得過看他當時的戰力
 const cellNeed = (z, c) => Math.round(CELL_NEED_Z[z] * WK *   /* v21.28：一個月打四輪，每層要打的隻數跟著乘 4（幾個月開下一層不變；暫定） */ (((S.cellPrev || {})[z] || 0) > c ? .7 : 1) * (hasT(H(), 'curious') ? .8 : 1));
 // ---------- v21.04 守門（開發者 12/9 任-1a 乙、任-1a-1 甲）：第 4 層打夠數量，那區的精英怪站到入口那層最右邊的出口前；你按「挑戰守門」他才去打，打贏開下一區 ----------
 const gateWon = z => !!(S.gateWon && S.gateWon[z]);
