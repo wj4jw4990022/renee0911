@@ -161,11 +161,13 @@ function gateStep(h){ const z = h.zone, T = h.target && h.target.gate ? h.target
 function gateLive(){ if (offline || !S) return false; const h = H(); return !!(h && h.act === 'hunt' && h.target && h.target.gate) || (typeof GWIN !== 'undefined' && !!GWIN); }
 // 打倒守門（step2 打到守門沒血時叫）
 let GDIE = null;   // 倒下的演出（只在記憶裡）
+// v22.53（試跑三職業、開發者 12/17）：打倒守門當下就跳「開放了」（原本等月初，晚 2～3 週）；畫面上在柵門打開、他說話時跳（gwin.js gwSay），離線、沒有勝利畫面時打倒就跳
+function zoneNews(z){ const tz = Math.min(ZONES.length - 1, z + 1); if (!S || tz <= (S.zOpen ?? 0) || !zoneOpen(tz)) return; S.zOpen = tz; ev('good', '新區域', `「${ZONES[tz].n}」開放了！遠方地圖可以去冒險了`); }
 function gateWin(h, T, fx){ const z = T.z, Z = ZONES[z]; h.gateGo = null; S.gateCh = null; h.target = null; h.fighting = false; if (fx) { fx.kill = (fx.kill || 0) + 1; fx.seg && fx.seg[0] && (fx.seg[0].dead = 1); }
   GDIE = { z, x:T.x, y:T.y, t:fx ? fx.t : performance.now(), dly:fx ? fxDly(fx) : 0, left:h.x < T.x };
   S.gateWon = S.gateWon || {}; S.gateWon[z] = 1; S.queue = (S.queue || []).filter(x => !(x.kind === 'gate' && x.z === z));   /* v22.44：排程上那件打守門拿掉 */ const g = gateGold(z), mine = earn(g, 'hunt'); h.kills = (h.kills || 0) + 1; if (typeof huntMark === 'function') huntMark(h); gainExp(Z.exp * 20 * EXP_X); addFame(15); adj('mood', 10);
   remember('elite', { n:GATE_N[z] }); if (typeof dexAdd === 'function') dexAdd(z, 'e'); logLife(`打倒${Z.n}的守門${GATE_N[z]}`); giveChest(h, Math.min(2, rollChestT(z) + 1), z, `從${GATE_N[z]}身上`); gainKey(1); matElite(h, z, GATE_N[z]);
-  ev('good', '守門', `${h.name}打倒了${Z.n}的守門${GATE_N[z]}！往${ZONES[z + 1].n}的路打開了，大獎 ${fmt(earnG(g))} 金（事務所分到 ${fmt(mine)}）`); if (!offline) { if (typeof gwStart === 'function') gwStart(h, T, fx); else setTimeout(() => say(pickS([`過去了！老闆，${ZONES[z + 1].n}我來了`, '守門被我打倒了！路開了！'])), 1200); }   /* v22.48：勝利畫面（gwin.js），他那句話在柵門打開時說 */ if (typeof examByOpen === 'function') examByOpen(`開通了${ZONES[z + 1].n}`); }   // v22.46：升格考核＝開通新的一區
+  ev('good', '守門', `${h.name}打倒了${Z.n}的守門${GATE_N[z]}！往${ZONES[z + 1].n}的路打開了，大獎 ${fmt(earnG(g))} 金（事務所分到 ${fmt(mine)}）`); if (offline || typeof gwStart !== 'function') zoneNews(z); if (!offline) { if (typeof gwStart === 'function') gwStart(h, T, fx); else setTimeout(() => say(pickS([`過去了！老闆，${ZONES[z + 1].n}我來了`, '守門被我打倒了！路開了！'])), 1200); }   /* v22.48：勝利畫面（gwin.js），他那句話在柵門打開時說 */ if (typeof examByOpen === 'function') examByOpen(`開通了${ZONES[z + 1].n}`); }   // v22.46：升格考核＝開通新的一區
 // 這次沒打下來（撤退、受傷、倒下；step2 在他離開前叫）
 function gateLost(h, T, how){ const z = T.z; if (!gateOn(z)) return;   /* 這一下已經打倒了 */ h.gateGo = null; S.gateCh = null; if (h.target === T) h.target = null;
   if (how === 'run') ev('warn', '守門', `${h.name}打不過${ZONES[z].n}的守門${GATE_N[z]}，先撤了，養好可以再挑戰`);

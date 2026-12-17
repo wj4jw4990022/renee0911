@@ -88,13 +88,16 @@ function forgeAnim(h, it, c, z){ const hits = forgeHits(c), C = ICOL.map(q => q.
       if (n >= hits.length) { bt.innerHTML = '完成！'; T.push(setTimeout(finish, c >= 3 ? 900 : 600)); }
       else T.push(setTimeout(() => { busy = false; bt.disabled = false; bt.innerHTML = `敲！<small>第 ${n + 1} 下</small>`; }, v === 2 ? 500 : 300)); }, 180)); }; }
 // 強化（卷-1）：選一件、選卷軸；成功 +1 級、主要能力多卷軸那麼多；成功失敗都用掉一次機會；到 +10 為止；事務所付工錢＝送他
-function smithForge(h){ const it = gearOf(h)[SM.fs], t = SM.scr, k = 's' + t; S.mat = S.mat || {}; if (!it || (it.f || 0) >= 10 || (it.su || 0) >= scrSlots(it)) return;
-  const need = forgeNeed(it), p = forgeP(it); if (forgeLack(need) || S.gold < p) { toast('材料或錢不夠'); return; }
-  if (!(S.mat[k] > 0)) { if (t === 2 || S.gold < p + SCR_PRICE[t]) { toast('倉庫沒有這種卷軸'); return; } S.gold -= SCR_PRICE[t]; finAdd('smith', -SCR_PRICE[t]); S.mat[k] = 1; }
+function smithForge(h, back){ const it = gearOf(h)[SM.fs], t = SM.scr, k = 's' + t; S.mat = S.mat || {}; if (!it || (it.f || 0) >= 10 || (it.su || 0) >= scrSlots(it)) return back && back();
+  const need = forgeNeed(it), p = forgeP(it); if (forgeLack(need) || S.gold < p) { toast('材料或錢不夠'); return back && back(); }
+  if (!(S.mat[k] > 0)) { if (t === 2 || S.gold < p + SCR_PRICE[t]) { toast('倉庫沒有這種卷軸'); return back && back(); } S.gold -= SCR_PRICE[t]; finAdd('smith', -SCR_PRICE[t]); S.mat[k] = 1; }
   S.mat[k]--; if (!(S.mat[k] > 0)) delete S.mat[k]; need.forEach(x => matTake(x.k, x.n)); { const hp = typeof heroPart === 'function' && it.set == null ? heroPart(p) : 0; S.gold -= p - hp; finAdd('smith', -(p - hp)); } it.su = (it.su || 0) + 1;   /* v22.04：套裝件是事務所的，強化事務所全付 */
   S.smUp = (S.smUp || 0) + 1; const ok = chance(SCR_P[t] + (typeof stT === 'function' && stT('vil', 1) ? .1 : 0));   // v21.20：強化次數（故事線開頭）、閉眼劍柄平安版
+  const mv = () => { const m = itemMain(h, it)[0]; return m ? (m[0] === 'atkx' ? `威力 ×${m[1].toFixed(2)}` : statTxt(m[0], m[1])) : ''; }, m0 = mv();
   if (ok) { it.f = (it.f || 0) + 1; it.sc = (it.sc || 0) + SCR_V[t]; adj('mood', 2); }
-  toast(ok ? `成功！${itemName(h, it)}` : '沒成功，卷軸用掉了（裝備沒事）'); renderAll(); save(); }
+  renderAll(); save();
+  if (!offline && typeof upAnim === 'function') upAnim(h, SM.fs, it, ok, t, m0, mv(), back);   // v22.53：強化動畫（craftfx.js）
+  else { toast(ok ? `成功！${itemName(h, it)}` : '沒成功，卷軸用掉了（裝備沒事）'); back && back(); } }
 // ---------- 鐵匠頁（K4-4d 甲）、加工頁（K4-4e 甲） ----------
 const gk = (h, sl) => icKey(h, sl);
 // v21.84（開發者 12/13「可以」，草圖_鐵匠頁簡化）：第一頁只選部位，點了才跳出小卡；加成、機率各收成一行，點了才展開；第二區開了才有地區可以選
@@ -117,7 +120,7 @@ let smT = 0;   // 半秒內連點只算一次，不會手滑強化兩次
 const smPop = (html, t) => { openPop(html, t, IC('鐵匠', 2), true, 1); const B = $('mBox');
   B.querySelectorAll('[data-sm]').forEach(b => b.onclick = () => { const [a, v] = b.dataset.sm.split(':');
     if (a === 'ao') { SM.ao = !SM.ao; SM.od = false; } else if (a === 'od') { SM.od = !SM.od; SM.ao = false; } else if (a === 'add') { SM.add = v || null; SM.ao = false; } else if (a === 'scr') SM.scr = +v;
-    else if (a === 'go') { if (typeof fgAsk === 'function' && fgAsk(H())) return; smithMake(H()); return; }   /* v22.48：第一次打造、做出來跟身上那件差不多 → 老葛先提醒一次 */ else if (a === 'up') { const now = Date.now(); if (now - smT < 500) return; smT = now; smithForge(H()); smithUpPop(); return; }
+    else if (a === 'go') { if (typeof fgAsk === 'function' && fgAsk(H())) return; smithMake(H()); return; }   /* v22.48：第一次打造、做出來跟身上那件差不多 → 老葛先提醒一次 */ else if (a === 'up') { const now = Date.now(); if (now - smT < 500) return; smT = now; smithForge(H(), smithUpPop); return; }   /* v22.53：強化動畫演完按「好」才回小卡 */
     if (a === 'fgno') SM.fgFl = Date.now();   // 先不要：回小卡，加成素材那列閃兩下
     if (a === 'scr') smithUpPop(); else smithMakePop(); }); };
 const smMat = (k, n) => { const hv = isBody(k) ? haveOf(k) : matHave(k), ok = hv >= n, buy = !ok && isBody(k); return `<div class="${ok ? 'ye' : buy ? 'by' : 'no'}">${matImgTag(k, 32)}<span>${matName(k)}</span><b>${hv}／${n}</b>${buy ? '<small>可以買</small>' : ''}</div>`; };

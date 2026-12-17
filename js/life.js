@@ -872,6 +872,7 @@ QH.hello = function(i){
 };
 
 // ================= v18：一開始選勇者（11/29 定案：四種職業各一位，都是最基本數值、沒有天賦，不給換一批；草圖 design/ui/草圖_選勇者.png） =================
+// v22.53（試跑三職業、開發者 12/17）：選勇者頁多寫一行 Lv1 招式、要不要魔力（新手看到他買魔力藥水會以為亂花錢）
 const PICK_INFO = { warrior:['血量、防禦', '攻速'], archer:['攻速、連擊', '防禦'], mage:['攻擊、爆擊', '血量'], thief:['閃避、打怪多拿錢', '攻擊略低'] };
 function startPick(){
   const used = new Set(), cs = ['warrior', 'archer', 'mage', 'thief'].map(k => { let c, n = 0; do { c = newHero({ cls:k }); } while (used.has(c.name) && n++ < 20); used.add(c.name); c.perks = []; return c; });
@@ -879,12 +880,13 @@ function startPick(){
   $('end').innerHTML = `<div class="eh">${IC('歷代', 2)}<b>選一位勇者</b></div>
     <div class="ebd">
       <div class="f14 mu">公會介紹了四位新人，大家都是 Lv1、木製武器、布衣。選了就不能換。</div>
-      <div class="f14 mu" style="margin-top:4px;line-height:1.5">戰力＝現在多能打；兩個紫色標籤是個性，會影響他自己做決定的樣子（點一下看說明）；「Lv15 可以轉」＝練到 15 級可以換成更強的職業。不知道選誰的話，戰士血多、最不容易倒，適合第一次玩。</div>
+      <div class="f14 mu" style="margin-top:4px;line-height:1.5">戰力＝現在多能打；兩個紫色標籤是個性，會影響他自己做決定的樣子（點一下看說明）；「Lv15 可以轉」＝練到 15 級可以換成更強的職業。「招式」用掉魔力，魔力不夠他會自己買魔力藥水。不知道選誰的話，戰士血多、最不容易倒，適合第一次玩。</div>
       ${cs.map((c, i) => { const f = PICK_INFO[c.cls];
         return `<div class="pb ecand"><span class="eav">${pimg(c)}</span><div class="ecm">
           <div class="enm"><b class="f22">${esc(c.name)}</b><span class="pb ns etag p">${CLS[c.cls].n}</span>${c.cls === 'warrior' ? '<span class="pb ns etag">新手推薦</span>' : ''}</div>
           <div class="etr"><span class="num s">${IC('戰力', 2)}<b>戰力 ${Math.round(power2(c))}</b></span>${[c.trait, c.trait2].filter(Boolean).map(t => `<span class="num s"${TIPA('個性', TRAITS[t].n, TRAITS[t].d)}>${IC('個性', 2)}<b>${TRAITS[t].n}</b></span>`).join('')}</div>
           <div class="f14" style="margin-top:4px"><b class="cg">強項</b> ${f[0]}　<b class="cr">弱項</b> ${f[1]}</div>
+          ${(() => { const k = (SKILL[c.cls] || [])[0]; return k ? `<div class="f14" style="margin-top:4px"><b class="co">招式</b> ${k[0]}：${k[1]}${SKCOST[k[0]] > 0 ? '<span class="mu">（要魔力）</span>' : ''}</div>` : ''; })()}
           <div class="f14 mu" style="margin-top:4px">Lv15 可以轉：${BRANCHES_OF(c.cls).map(k => BRANCH[k].n[0]).join('／')}</div>
         </div><button class="pb au epick" data-pk="${i}">就是他</button></div>`; }).join('')}
     </div>`;

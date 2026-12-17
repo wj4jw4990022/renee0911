@@ -10,7 +10,7 @@ const gwP = now => GWIN ? (now - GWIN.tk) / 1000 : -9;
 function gwStart(h, T, fx){ if (offline) return; const z = T.z, pk = gwPk(z);
   GWIN = { z, x:T.x, y:T.y, tk:(fx ? fx.t + fxDly(fx) * 1000 : performance.now()) + 220, left:h.x < T.x, pk, sx:gwGo(z) ? signX(pk) : null, sy:WROAD(), said:0 }; }
 // 時鐘：頓格的 0.3 秒停住，之後到演完都放慢（main.js slowMul）
-function gwSlow(){ const p = gwP(performance.now()); if (!GWIN || p < -1) return null; if (p > GW_END) { GWIN = null; return null; } return p >= 0 && p < .3 ? 0 : 1 / 3; }
+function gwSlow(){ const p = gwP(performance.now()); if (!GWIN || p < -1) return null; if (p > GW_END) { gwSay(); GWIN = null; return null; }   /* v22.53：沒在看草原也要跳「開放了」 */ return p >= 0 && p < .3 ? 0 : 1 / 3; }
 // 鏡頭（map.js worldCam）：先拉近他和守門，再移到出口，最後交還
 function gwCam(h, now){ const p = gwP(now); if (!GWIN || p < 0 || p > 4.9) return null; const z0 = Math.max(360 / 160, SH / (VH + 3 * DH + 40));
   if (p < 2.6) return [(h.x + GWIN.x) / 2, GWIN.y - 10, z0 * 1.25];
@@ -40,7 +40,7 @@ function gwDraw(now, view){ if (!GWIN || ZONES[GWIN.z].map !== view) return; con
     gwChest(G.x + d * (6 + 12 * t), G.y + 4 - arc); gwKey(G.x + d * (2 + 22 * t), G.y - 2 - arc * 1.3);
     if (t >= 1 && Math.floor(now / 160) % 2) { ctx.fillStyle = '#fff8b0'; ctx.fillRect(Math.round(G.x + d * 18 - 9), Math.round(G.y - 10), 2, 2); ctx.fillRect(Math.round(G.x + d * 24 + 6), Math.round(G.y - 14), 2, 2); } }
   if (p > 4.3) gwSay(); }
-function gwSay(){ const G = GWIN; if (!G || G.said) return; G.said = 1; const h = H(), nx = ZONES[Math.min(6, G.z + 1)].n;
+function gwSay(){ const G = GWIN; if (!G || G.said) return; G.said = 1; const h = H(), nx = ZONES[Math.min(6, G.z + 1)].n; if (typeof zoneNews === 'function') zoneNews(G.z);
   say(pickS(h && ['brave', 'hot'].includes(h.trait) ? [`${nx}，我來了！`, '路開了！走走走！'] : h && h.trait === 'careful' ? ['……路開了。先回去準備好再進去。', `${nx}……看起來不好惹。`] : [`過去了！老闆，${nx}我來了`, '守門被我打倒了！路開了！'])); }
 // 畫面上（螢幕座標，map.js drawResBanner 旁邊）：白閃、橫幅、跳過提示
 function gwOverlay(now){ if (!GWIN) return; const p = gwP(now), G = GWIN; if (p < 0) return;
@@ -53,5 +53,5 @@ function gwOverlay(now){ if (!GWIN) return; const p = gwP(now), G = GWIN; if (p 
   if (p > .4 && p < GW_END - .3) { ctx.font = '9px Cubic11, sans-serif'; ctx.fillStyle = 'rgba(241,236,224,.75)'; const t = '點一下畫面跳過'; ctx.fillText(t, 352 - ctx.measureText(t).width, SH - 8); } }
 // 點一下畫面跳過（頓格那一下不算，免得打到最後一下時剛好在點）
 let GW_EAT = 0;   // 跳過那一下的 click 也吞掉，不然同一下點到地圖上的東西
-cv.addEventListener('pointerdown', e => { const p = gwP(performance.now()); if (GWIN && p > GW_END) GWIN = null; if (!GWIN || p < .35) return; gwSay(); GWIN = null; GW_EAT = performance.now(); e.stopImmediatePropagation(); e.preventDefault(); }, true);
+cv.addEventListener('pointerdown', e => { const p = gwP(performance.now()); if (GWIN && p > GW_END) { gwSay(); GWIN = null; } if (!GWIN || p < .35) return; gwSay(); GWIN = null; GW_EAT = performance.now(); e.stopImmediatePropagation(); e.preventDefault(); }, true);
 cv.addEventListener('click', e => { if (performance.now() - GW_EAT < 600) { GW_EAT = 0; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
