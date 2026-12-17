@@ -123,8 +123,10 @@ function tutPick(){ if (typeof tutMig === 'function') tutMig();
   { const tn = n => TUT.find(t => t.n === n), ok = n => { const t = tn(n); return t && !tutHas('d', n) && !tutHas('k', n) && t.when() ? t : null; };   // v22.58 新手第一個月：排休息、打造的按鈕在小卡裡
     if (document.querySelector('#mission.on #mBox [data-sq="rest"]') && ok(7)) return ok(7);
     if (document.querySelector('#mission.on #mBox [data-sm="go"]') && ok(8)) return ok(8); }
+  if (S.tut.fk && typeof t1FS === 'function' && !document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) { const f = t1FS(); if (f) return f; }   // v22.65：開了新功能，帶你自己按進去（tut1.js）
   if (document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) return null;   // 有小卡、劇場、整頁畫面（你是誰、選勇者、換代）在開，先等；v20.76（開發者 12/7「經紀人還沒選完，教學擋住選經紀人的資訊」）
-  if (tutCur && !tutHas('d', tutCur.n) && !tutHas('k', tutCur.n) && tutCur.when()) return tutCur;
+  if (tutCur && typeof tutCur.n === 'number' && tutCur.n > 0 && !tutHas('d', tutCur.n) && !tutHas('k', tutCur.n) && tutCur.when()) return tutCur;
+  if (typeof t1Free === 'function' && !t1Free()) return null;   // v22.65 新手第一個月：上一樣剛結束，隔一段才開下一步
   return TUT.find(t => !tutHas('d', t.n) && !tutHas('k', t.n) && t.when()) || null;
 }
 // 手機最上面那排（時間、電量）有多高：放一個只有那麼高的看不見的東西來量（#app 的內距被蓋成 0，量不到）
@@ -138,7 +140,7 @@ function tutDraw(){
   if (el && el !== tutScr && el.closest && el.closest('#shB') && !tutVis(el)) { tutScr = el; try { el.scrollIntoView({ block:'center', behavior:'smooth' }); } catch (e) {} }
   const r = tutVis(el);
   // v20.84（12/8 試跑）：開著面板或互動選單、要按的又不在畫面上，整個教學先收起來，不擋你在看的東西
-  if (!r && (sheetT || $('tmenu') || $('hmenu'))) { G.hidden = A.hidden = B.hidden = true; return; }
+  if (!r && !(t.line && !el) && (sheetT || $('tmenu') || $('hmenu'))) { G.hidden = A.hidden = B.hidden = true; return; }
   // 黃光＋箭頭
   if (r && !tutX) {
     Object.assign(G.style, { left:r.left - 4 + 'px', top:r.top - 4 + 'px', width:r.width + 8 + 'px', height:r.height + 8 + 'px' }); G.hidden = false;

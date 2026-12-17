@@ -6,6 +6,13 @@
 // 黃框 9 步：1 回話、2 點他、3 接委託、6 點頭上泡泡、8 打造、9 約吃飯、7 排休假、4 出門談案子、5 帶回來的案子（tut.js 的 TUT 加 6～9）
 const t1On = () => !!(S && S.tut && S.tut.on && S.tut.m1 && S.day < 1 && (S.gen || 1) === 1);   // 離線補算也照第一個月的規則（檢查員 6）
 const t1Hr = () => typeof hourOf === 'function' ? hourOf() : 12;
+// v22.65（開發者 12/17「一次只開一個東西」「玩家是新手，不可以一次塞太多資訊給他，要一步一步來」→ 選「照提案改」，提案 新手第一個月/一次只開一個東西_提案.md）
+// 第一個月所有新東西排同一條隊：黃框那一步、他說給你聽的那一句、新功能卡、他問你的問題，一樣結束後隔 2 小時（遊戲時間，一般速度約 11 秒）才來下一樣
+const T1_GAP = DAY_SEC * 2 / 24, t1Now = () => dk() * DAY_SEC + (S.t || 0);
+function t1Gap(){ if (S && S.tut && t1On()) S.tut.gapAt = t1Now(); }
+function t1Free(){ if (!t1On()) return true; const g = S.tut.gapAt, n = t1Now(); return !g || n < g || n - g >= T1_GAP; }
+{ const d0 = tutDone; tutDone = function(n){ const had = S && S.tut && (S.tut.d || []).includes(n); d0(n); if (!had) t1Gap(); }; }
+{ const a0 = answer; answer = function(i, silent){ const q = S && S.q; a0(i, silent); if (q && S.q !== q) t1Gap(); }; }
 // 黃框出來、說話框看得到時，時鐘停住（main.js uiHold）；按 ✕ 收起來就照走
 function tutHold(){ if (offline || !t1On() || !tutCur || tutX) return false;
   try { const el = tutCur.at()[0]; if (el instanceof Element && (el.disabled || el.getAttribute('aria-disabled') === 'true' || el.classList.contains('gy'))) return false; } catch (e) { return false; }   /* 要按的那顆按不下去就不停鐘（檢查員 3） */ const G = document.getElementById('tutG'), B = document.getElementById('tutB'); return !!(B && !B.hidden && (tutCur.line || (G && !G.hidden))); }
@@ -43,7 +50,6 @@ function t1Tick(){ try { if (!S || !S.tut || offline) return; if (!document.hidd
   if (h.sta < 15) h.sta = 15;   // 第一個月不會累倒（體力 0 才倒）
   if (!S.tut.tired && wkOf() === 2 && t1Hr() >= 17.5 && heroMap(h) === 'vil' && h.act !== 'mission' && !isAsleep()) { S.tut.tired = 1; if (h.sta > 40) h.sta = 40; }   // 第 3 週傍晚固定「有點累」一次，教排休假
   if (!S.tut.ppl && tutHas('d', 9) && h.lastMeal === dk() && t1Hr() >= 19) S.tut.ppl = 1;   // 約吃飯那晚在酒館碰到小莎 → 人際開（ui.js FEAT r3）
-  if (!S.tut.chest && (((h.bag || []).length) || (S.ware || []).length)) S.tut.chest = 1;
   if (S.queue.some(it => it.kind === 'rest' && it.by !== 'hero') && S.tut.tired && !tutHas('d', 7)) tutDone(7);
 } catch (e) { console.error(e); } }
 setInterval(t1Tick, 400);
@@ -54,7 +60,7 @@ Object.assign(ME_SAY, { '第一次，你帶我一下':'第一次啦，你帶我�
 // ---------- 第 2 週晚上固定一個頭上「？」泡泡（隨機的泡泡第一個月不出） ----------
 DQ.push({ id:'t1eat', pm:1, c:() => false, t:() => '老闆，今晚想去酒館喝一杯，可以嗎？', o:['去吧，喝一杯', '今晚早點休息'], def:0,
   r:[h => { h.lzWant = { day:dk(), k:'drink' }; adj('mood', 4); }, h => { h.lzWant = { day:dk(), k:'sleep' }; adj('mood', -1); }] });
-function t1Dq(h, slot){ if ((slot !== 'pm' && wkOf() < 3) || wkOf() < 1 || S.tut.bq1 || (h.date && h.date.day === dk())) return false;   /* 試跑 12/17：約了吃飯那晚不再問「想去酒館喝一杯」；第 2 週晚上沒問成（他在外面、別的事先問了），第 4 週改早上問 */ const q = DQ.find(x => x.id === 't1eat'); if (!q) return false;
+function t1Dq(h, slot){ if (!t1Free() || tutCur || S.tut.line || S.tut.fk) return false; if ((slot !== 'pm' && wkOf() < 3) || wkOf() < 1 || S.tut.bq1 || (h.date && h.date.day === dk())) return false;   /* 試跑 12/17：約了吃飯那晚不再問「想去酒館喝一杯」；第 2 週晚上沒問成（他在外面、別的事先問了），第 4 週改早上問 */ const q = DQ.find(x => x.id === 't1eat'); if (!q) return false;
   S.tut.bq1 = 1; S.tut.bq1w = dk(); S.bqTip = 1; ask('daily', q.t(h), typeof dqOpts === 'function' ? dqOpts(q) : q.o, { id:q.id }, 1); return true; }
 { const o0 = bqOpen; bqOpen = function(){ const was = tutCur && tutCur.n === 6; o0(); if (was && S.q && (S.q.data || {}).id === 't1eat') tutDone(6); }; }
 
@@ -90,17 +96,17 @@ const t1Make = () => { const h = H(); return CRAFT_SLOTS.some(s => (s !== 'sub' 
 // ---------- 他說給你聽的話（開發者 12/17「勇者一直講話又跳很快，其實不太清楚要表達什麼」「字又很多」→ 選「照提案改」，提案 新手第一個月/新手教學_少講話_提案.md） ----------
 // 第一個月只在事情剛發生時講這 9 句，一句一件事；講的時候時鐘停住、出現在下面的框，按「知道了」才繼續；講到哪個東西就框哪個。其他介紹按鈕的話第一個月不講
 const T1L = { out:['沒案子的日子，我自己去打怪。', 'he'], bar:['藍色那條是體力，累了要讓我休息。', 'he'], lv:['升級了！打得贏的案子讓我長最快。', 'he'],
-  mat:['素材晚上會放進倉庫。', ''], t1chest:['撿到寶箱，先放倉庫。', ''], paid:[() => `報酬照合約分，這件你拿 ${cutOf('board')}%。`, 'gold'],
+  paid:[() => `報酬照合約分，這件你拿 ${cutOf('board')}%。`, 'gold'],
   pot:['紅框是我身上有幾瓶藥水。', 'pot'], bizout:['你出門時，我沒辦法當面跟你說話。', ''], bell:['鈴鐺亮了，就是有事要你決定。', 'bell'], t1end:['月初會結一次帳。', ''] };
-TUT_SAY.push({ k:'t1chest', any:1, c:() => t1On() && !!S.tut.chest },
-  { k:'t1end', any:1, c:h => t1On() && wkOf() === 3 && t1Hr() >= 18 && !isAsleep() });
+TUT_SAY.push({ k:'t1end', any:1, c:h => t1On() && wkOf() === 3 && t1Hr() >= 18 && !isAsleep() });
 const t1El = w => w === 'he' ? tutHero() : w === 'gold' ? $('gold') : w === 'pot' ? $('potChip') : w === 'bell' ? $('bell') : null;
 const T1LS = { n:0, line:1, when:() => true, at:() => { const L = T1L[S.tut.line] || ['', '']; return [t1El(L[1]), typeof L[0] === 'function' ? L[0]() : L[0]]; } };
-function t1LineOk(){ const k = S.tut.line; if (!k) return; const L = T1L[k]; S.tut.line = null;
+function t1LineOk(){ const F = S.tut.fk; if (!S.tut.line && F && F.st === 1) { const f = FEAT.find(x => x.k[0] === F.k); S.tut.fk = null; if (f && typeof addMsg === 'function') addMsg('hero', f.p); t1Gap(); tutCur = null; tutDraw(); if (typeof save === 'function') save(); return; }
+  const k = S.tut.line; if (!k) return; const L = T1L[k]; S.tut.line = null; t1Gap();
   if (L) { const t = typeof L[0] === 'function' ? L[0]() : L[0]; if (typeof addMsg === 'function') addMsg('hero', t); }   // 只記進訊息列，不再冒頭上泡泡
   tutCur = null; tutDraw(); if (typeof save === 'function') save(); }
 { const s0 = tutSayTick; tutSayTick = function(){ if (!(S && S.tut && t1On())) return s0();
-    if (!S.tut.on || offline || S.paused || S.q || S.tut.line || isAsleep() || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) return;
+    if (!S.tut.on || offline || S.paused || S.q || S.tut.line || S.tut.fk || tutCur || !t1Free() || isAsleep() || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) return;
     const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
     const it = TUT_SAY.find(x => !tutSaid(x.k) && (!S.agOut || x.k === 'bizout') && (() => { try { return x.c(h); } catch (e) { return false; } })()); if (!it) return;
     (S.tut.s = S.tut.s || []).push(it.k);
@@ -110,15 +116,10 @@ function t1LineOk(){ const k = S.tut.line; if (!k) return; const L = T1L[k]; S.t
 
 // ---------- 第 2 個月初：「接下來會碰到的事」卡（開發者 12/17 選「照草圖做」，草圖 新手第一個月/草圖_接下來會碰到的事.png） ----------
 // 月結卡關掉、他講完「第一個月過了」那句之後跳一次；只跳一次（S.tut.wh），選「很熟了」跳過教學的不跳
-const T1_NEXT = [['危險', '打夠怪，開下一層', '草原 4 層打完，打倒守門就開森林', '下一個目標'],
-  ['月亮', '加班、夜班', '晚上也能打怪、接夜班的委託'],
-  ['鐵匠', '強化、做藥水、加工', '素材還能拿去強化，也能自己做藥水'],
-  ['事務所', '蓋設施、上課', '錢夠了，事務所能蓋房間，你能去上課'],
-  ['戀人', '交朋友、談戀愛', '他會在村裡交朋友，可能結婚生子'],
-  ['歷代', '變老、換下一代', '他會變老、退休，換下一代接班']];
+const T1_NEXT = [['危險', '打夠怪，開下一層', '草原 4 層打完，打倒守門就開森林', '下一個目標']];   // v22.65（開發者 12/17「一次只開一個東西」）：只講下一個目標，其他的碰到再講
 function t1NextHTML(h){
   const row = ([ic, n, s, t], i) => `<div class="t1nx" style="animation-delay:${.25 + i * .12}s"><span class="t1ic">${IC(ic, 3)}</span><span class="t1tx"><b>${esc(n)}</b>${t ? `<span class="t1tg">${esc(t)}</span>` : ''}<br><small>${esc(s)}</small></span></div>`;
-  return `<div class="fgak"><span class="prf">${pimg(h)}</span><div class="fgbub"><b>${esc(h.name)}</b>基本的就這些。接下來還會碰到這些，到時候我再跟你說。</div></div>`
+  return `<div class="fgak"><span class="prf">${pimg(h)}</span><div class="fgbub"><b>${esc(h.name)}</b>基本的就這些。下一個目標是這個，其他的碰到再跟你說。</div></div>`
     + `<div>${T1_NEXT.map(row).join('')}</div><div class="fgbt"><button class="smb" id="t1nxOk">知道了</button></div>`; }
 // 月結卡真的打開過才算看過（月結卡要先跳，這張接在後面；檢查員 4）
 { const _op = openPop; openPop = function(html, t){ try { if (S && S.tut && S.tut.m1 && /^月結/.test(String(t || ''))) S.tut.mcSeen = S.day; } catch (e) {} return _op.apply(this, arguments); }; }
@@ -135,3 +136,16 @@ function t1NextTick(){ try {
   $('popX').onclick = done; const b = $('t1nxOk'); if (b) b.onclick = done; $('mission').onclick = e => { if (e.target.id === 'mission') done(); };
 } catch (e) { console.error(e); } }
 setInterval(t1NextTick, 1000);
+
+// ---------- 開了新功能：帶你自己按進去（開發者 12/17「開了新東西，要不就是直接做一個翻頁的教學，不然就是引導玩家自己去按」→ 選「照提案改」，草圖 新手第一個月/草圖_開新東西_引導自己去按.png） ----------
+// 新功能卡按「去看看」→ S.tut.fk＝{k, st:0}：箭頭指「選單」→ 指那顆新按鈕 → 按進去（st:1）他講一句這頁怎麼用，按「知道了」結束
+const T1FS = { n:'f', when:() => true, at:() => { const F = S.tut.fk, go = FEAT_GO[F.k] || F.k;
+  if (sheetT === 'menu') return [document.querySelector(`[data-mb="${go}"]`), `點「${MB[go].n}」。`];
+  if (sheetT) return [null, ''];
+  return [$('bMenu'), '點「選單」。']; } };
+const T1FL = { n:'fl', line:1, when:() => true, at:() => { const f = FEAT.find(x => x.k[0] === S.tut.fk.k); return [null, f ? f.p : '']; } };
+function t1FS(){ const F = S.tut.fk; if (!F || !MB[FEAT_GO[F.k] || F.k]) { S.tut.fk = null; return null; }
+  if (tutHas('k', 'f')) { S.tut.k = S.tut.k.filter(x => x !== 'f'); S.tut.fk = null; return null; }   // 按 ✕「這步先不用」
+  if (S.q || $('tmenu') || $('hmenu')) return null;
+  if (F.st !== 1 && sheetT && sheetT !== 'menu' && mbK === (FEAT_GO[F.k] || F.k)) { F.st = 1; if (typeof save === 'function') save(); }
+  return F.st === 1 ? T1FL : T1FS; }
