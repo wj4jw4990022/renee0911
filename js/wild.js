@@ -158,7 +158,7 @@ function gateStep(h){ const z = h.zone, T = h.target && h.target.gate ? h.target
   const M = gateM(z); h.target = { z, x:gateX(z), y:gateY(z), gate:1, s:3, mhp:M.hp, mmax:M.hp, fresh:RANGED(h) ? 0 : 1, mMet:0, d:dk() }; h.fighting = true; h.tx = h.x; h.ty = h.y;   // 開打：守門變成他手上這隻
   if (!offline) say(pickS([`${GATE_N[z]}，來吧！`, '上了！', `看我把${GATE_N[z]}打倒`])); return false; }
 // v22.52（法師試跑）：正在跟守門打、或勝利畫面還在演 → main.js 照 ×1 跑，第一階段最重要的一戰看得到
-function gateLive(){ if (offline || !S) return false; const h = H(); return !!(h && h.target && h.target.gate) || (typeof GWIN !== 'undefined' && !!GWIN); }
+function gateLive(){ if (offline || !S) return false; const h = H(); return !!(h && h.act === 'hunt' && h.target && h.target.gate) || (typeof GWIN !== 'undefined' && !!GWIN); }
 // 打倒守門（step2 打到守門沒血時叫）
 let GDIE = null;   // 倒下的演出（只在記憶裡）
 function gateWin(h, T, fx){ const z = T.z, Z = ZONES[z]; h.gateGo = null; S.gateCh = null; h.target = null; h.fighting = false; if (fx) { fx.kill = (fx.kill || 0) + 1; fx.seg && fx.seg[0] && (fx.seg[0].dead = 1); }

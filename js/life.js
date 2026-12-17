@@ -31,7 +31,7 @@ const DQ = [
     r:[h => { startHunt(h.zone + 1); adj('trust', 1); adj('mood', 3); }, h => { adj('mood', dw(h, 'independence') ? -4 : -1); if (dw(h, 'independence')) adj('trust', -1); }, h => { if (chance(.5)) startHunt(h.zone + 1); adj('trust', 1); }] },
   { id:'tired', am:1, c:h => h.act === 'hunt' && h.sta < 45, t:() => '今天好累……可以休息一天嗎？', o:['休息吧', '撐一下', '只打半天'], def:h => hx(h, 'C') < .3 ? 0 : 2,
     r:[h => { goHome(); setAct('rest'); adj('trust', 2); adj('mood', 3); }, h => { adj('stress', 4); adj('trust', -2); if (hx(h, 'C') < .3) adj('mood', -4); }, h => { h.halfDay = dk(); adj('trust', 1); }] },
-  { id:'sharpen', am:1, c:h => h.wpn >= 1 && (h.sharp || 0) <= S.day && chance(.5), t:() => '劍有點鈍了，可以拿去磨嗎？（80 金）', o:['去磨吧', '再撐一下'], def:1,
+  { id:'sharpen', am:1, c:h => h.wpn >= 1 && (h.sharp || 0) <= S.day && chance(.5), t:() => '武器有點鈍了，可以拿去磨嗎？（80 金）', o:['去磨吧', '再撐一下'], def:1,
     r:[h => { if (S.gold < 80) { say('……事務所好像沒錢了'); return; } S.gold -= 80; finAdd('shop', -80); h.sharp = S.day + 3; adj('trust', 1); say('磨好了，砍起來順多了'); }, h => { adj('trust', -1); }] },
   { id:'meal', am:1, c:() => true, t:() => '今天早餐想吃好一點，可以嗎？（20 金）', o:['吃吧，我請', '你自己付', '吃簡單點'], def:1,
     r:[h => { if (S.gold >= 20) { S.gold -= 20; adj('mood', 5); adj('trust', 1); adj('sta', 3); } }, h => { if ((h.wallet || 0) < 20) { adj('mood', -1); say(pickS(['……我翻了翻錢包。還是吃饅頭好了', '錢包說不行。……饅頭也不錯啦'])); return; } h.wallet -= 20; adj('mood', 3); adj('sta', 3); }, h => { adj('mood', dw(h, 'eating') ? -4 : -1); }] },
@@ -146,7 +146,7 @@ function cmdOptions(h){
   if (h.act === 'mission') return [['cheer', '加油', '說話'], ['tac', '方針', '危險'], ...(typeof otAble === 'function' && otAble(h) ? (h.ot && h.ot.d === dk() && !h.ot.stop ? [['otoff', '今晚收工', '休息']] : hourOf() < 22 && hourOf() >= 6 ? [['night', '今晚加班', '月亮']] : []) : []) /* v22.42：做委託時也能叫他加班、叫他收工 */, ...(typeof withPerson === 'function' && withPerson(h.mission) ? [] : [['quit', '撤退', '村子']]), ['file', '檔案', '個性']];   // v22.05（開發者 12/15 選「硬撐到倒下」）：有人跟著的任務不能叫他撤
   if (h.act === 'hunt') return [['cheer', '加油', '說話'], ['breath', '休息', '休息'], ['retreat', '回村', '往上'], ...(typeof nightHunting === 'function' && !nightHunting(h) && hourOf() < 22 ? [['night', '今晚加班', '月亮']] : []), ['zone', '換地方', '快轉'], ['tac', '方針', '危險'], ['file', '檔案', '個性']];   // v22.15（開發者 12/15 選「打怪時點他多一顆今晚加班」）：白天在野外也能叫他晚上加班，不用等回村
   const lz = lzFree(h);
-  if (lz || ['idle', 'rest', 'home', 'train'].includes(h.act)) return [['talk', '互動', '互動'], [lz ? 'l:sleep' : 'd:rest', '回家睡', '休息'], lz ? ['l:friend', '找朋友', '人際'] : ['gday', '採集日', '森林'], [lz ? 'l:train' : 'd:train', '去練劍', '訓練室'], ['file', '檔案', '個性']];
+  if (lz || ['idle', 'rest', 'home', 'train'].includes(h.act)) return [['talk', '互動', '互動'], [lz ? 'l:sleep' : 'd:rest', '回家睡', '休息'], lz ? ['l:friend', '找朋友', '人際'] : ['gday', '採集日', '森林'], [lz ? 'l:train' : 'd:train', '去練功', '訓練室'], ['file', '檔案', '個性']];
   return [['file', '檔案', '個性']];
 }
 function heroScr(){ const h = H(); if (!h || heroHidden(h)) return null; let p;
@@ -213,7 +213,7 @@ function doCmd(k){
     case 'l:sleep': lw('sleep'); say('嗯，早點睡'); break;
     case 'l:train': lw('train'); say('去鬥技場練一下'); break;
     case 'd:rest': setAct('rest'); say('好，回家休息'); break;
-    case 'd:train': if (typeof sitOn === 'function' && sitOn(h)) { say('今天下午答應要顧小孩，改天再去'); break; } if (h.sta < 30) { say('我現在練不動……'); break; } setAct('train'); say('去練劍！'); break;
+    case 'd:train': if (typeof sitOn === 'function' && sitOn(h)) { say('今天下午答應要顧小孩，改天再去'); break; } if (h.sta < 30) { say('我現在練不動……'); break; } setAct('train'); say('去練功！'); break;
   }
   renderAll();
 }
@@ -274,7 +274,7 @@ const LZ_TALK = {
     r:[h => { if (h.horse) h.horse.bond = Math.min(100, (h.horse.bond || 0) + 5); adj('mood', 3); say('兩個人刷快多了！'); }, h => { if (h.horse) h.horse.bond = Math.min(100, (h.horse.bond || 0) + 1); }] },
   pray:{ t:'你都祈禱什麼？', o:['祈禱你平安回來', '生意興隆', '不告訴你'],
     r:[h => { adj('trust', 3); adj('mood', 4); say('……我會的'); }, h => { adj('mood', hx(h, 'H') < .3 ? 2 : -1); }, h => { adj('mood', 1); say('小氣'); }] },
-  kids:{ t:'小孩說長大也要當勇者耶，我要跟他們說什麼？', o:['說你打怪的故事', '叫他們好好讀書', '讓他們摸摸你的劍'],
+  kids:{ t:'小孩說長大也要當勇者耶，我要跟他們說什麼？', o:['說你打怪的故事', '叫他們好好讀書', '讓他們摸摸你的武器'],
     r:[h => { pfAdd(h, 1); adj('mood', 3); say('好，那我講打野豬那次！'); }, h => { adj('mood', 1); say('哈哈，你好像老師'); }, h => { adj('mood', 4); say('小心喔，很重的'); }] },
   guild:{ t:'公會的人說最近有個不錯的委託，要不要去問問看？', o:['去問問看', '今天先休息'],
     r:[h => { if (chance(.6)) { const o = offerOne(); sys(`（公會的人介紹了委託「${o.n}」）`); } else say('……好像被別人接走了'); }, h => { adj('stress', -3); }] },

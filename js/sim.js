@@ -1910,7 +1910,7 @@ function showSummary(a){
   // v20.71（開發者 12/7「這個介面沒有改得像草圖一樣」）：他的話放在卡片外面（地圖上）、藍色籤「你不在的這段時間・N 個月」只出現一次、小圖加框、綠色「都看完了」；離線時想放棄的委託變成卡片裡粉紅的一行
   let gu = null; { const all = [S.q, ...(S.qq || [])].filter(q => q && q.key === 'giveup'); if (all.length) { gu = all[all.length - 1]; if (S.q && S.q.key === 'giveup') { S.q = null; renderReplies(); } S.qq = (S.qq || []).filter(q => q.key !== 'giveup'); } }
   const guOk = () => gu && h.mission && h.mission.id === (gu.data || {}).id && h.act === 'mission';
-  const guTx = () => { const m = (gu.text.match(/第 (\d+) 個月/) || [])[1]; return `「${h.mission.n}」${m ? `第 ${m} 個月` : ''}，${pron(h)}想回來`; };
+  const guTx = () => { const m = (gu.text.match(/第 (\d+) 週/) || [])[1], pg = (gu.text.match(/現在([^。」]+)。/) || [])[1]; return `「${h.mission.n}」${m ? `第 ${m} 週` : ''}${pg ? `・${pg}` : ''}，${pron(h)}想回來`; };   /* v22.52（檢查員）：問句早就改成「第 N 週」，這裡還找「個月」；也帶上做到哪 */
   // 草圖甲：他的生活這張只寫一行重點（種田 6 週・收 6 份止血草），工錢、花掉、收成、心情收進細節
   const LF = (() => { const n = S.msgs.filter(m => m.d >= a.day && /^(累倒|過勞|重傷|意外|生病|病情惡化)$/.test(m.g)).length, kl = (h.kills || 0) - (a.kills != null ? a.kills : h.kills || 0), ch = ((S.stat || {})['寶箱'] || 0) - (a.chest != null ? a.chest : (S.stat || {})['寶箱'] || 0), fw = (S.farmN || 0) - (a.farmN || 0), cr = (S.cropN || 0) - (a.cropN || 0), crN = matName(S.cropK || farmKey());
     /* 開發者 12/15 甲（照實記帳）：收入、花掉都用離線時真的記下來的；對不上的差額（吃喝、被搶、撿到的…）另寫一筆，加起來一定等於錢包的變化 */
@@ -2237,14 +2237,14 @@ const ROLE_TALK = {
   fan:['{n}今天又跟在我後面', '{n}拿木劍說要跟我比劃', '{n}問我怎樣才能變強'],
   merc:['{n}說他以前在北方打過龍，八成是吹牛', '{n}教了我一招保命的技巧', '{n}說錢比命重要，我不太同意'],
   rival2:['在公會遇到{n}，聊了一下彼此的經紀人', '{n}說他的經紀人很嚴格', '{n}約我哪天一起出任務'],
-  elder:['{n}又在講當年打魔物的故事', '{n}說我出劍的角度不對', '{n}說，勇者最重要的是活著回來', '{n}的膝蓋好像越來越不好了'],
+  elder:['{n}又在講當年打魔物的故事', '{n}說我出手的角度不對', '{n}說，勇者最重要的是活著回來', '{n}的膝蓋好像越來越不好了'],
   merchant:['阿可又在推銷奇怪的東西', '阿可說有一筆穩賺不賠的生意，聽起來好可疑'],
 };
 const GOSSIP = ['欸你知道嗎？{t}', '村子裡都在說：{t}', '聽說{t}……', '{t}，大家都在聊這件事'];
 const MORE_TALK = {
   high:['今天天氣真好！', '老闆，我覺得我越來越強了', '鎮上的麵包店出新口味了', '今天的風好舒服', '我今天一口氣打了好多隻！', '最近覺得當勇者真不錯', '今天走路都想哼歌', '早餐的蛋是雙黃的，好兆頭', '我覺得今天做什麼都會成功', '有個小孩說我很帥，哈哈', '好想把今天的心情存起來'],
   low:['……', '當勇者到底是為了什麼', '好累喔', '我好像什麼都做不好', '今天不想說話', '如果當初沒當勇者就好了', '最近看什麼都灰灰的', '吃飯也覺得沒味道', '我是不是讓大家失望了', '別問我，我也不知道怎麼了'],
-  mid:['今天也平安回來了', '晚餐吃什麼好呢', '欸，你覺得我該換把武器嗎', '酒館的燉肉漲價了', '最近村子好熱鬧', '昨天夢到自己變成史萊姆', '靴子破了一個洞', '老闆，你小時候想當什麼？', '我最近在練左手拿劍', '王都的人都在穿什麼啊', '鄰居家的狗一直跟著我', '我在想要不要養隻貓', '聽說王都開了一間很貴的餐廳'],
+  mid:['今天也平安回來了', '晚餐吃什麼好呢', '欸，你覺得我該換把武器嗎', '酒館的燉肉漲價了', '最近村子好熱鬧', '昨天夢到自己變成史萊姆', '靴子破了一個洞', '老闆，你小時候想當什麼？', '我最近在練左手拿武器', '王都的人都在穿什麼啊', '鄰居家的狗一直跟著我', '我在想要不要養隻貓', '聽說王都開了一間很貴的餐廳'],
   morning:['早安，老闆', '今天也要努力了', '昨晚睡得不太好……'],
   night:['今天辛苦了', '晚上的村子好安靜', '星星好多'],
   old:['最近爬個坡就會喘', '腰好痠……年紀到了嗎', '看到新來的冒險者，覺得自己老了', '年輕時候的傷，下雨天會痛'],
@@ -2505,7 +2505,7 @@ function randomEvent(fe){
     else if (e === 'purse') { const g = ri(80, 200); ask('purse', `我在路邊撿到一個錢包，裡面有 ${g} 金……`, ['拿去還人家', '你自己留著吧', '分我一半'], { g }); }   // 頭上泡泡（js/bubq.js），不理他自己決定
     if (e === 'friend') { const al = S.npcs.filter(n => n.alive && n.role !== 'rival'); if (al.length) { const n = typeof TF_NPC !== 'undefined' && TF_NPC && al.includes(TF_NPC) ? TF_NPC : pick(al);   /* v22.01：演出時走過來的那個人 */ affAdd(n.id, ri(10, 20)); adj('mood', 6); ev('good', '相處', `${h.name}和${n.title}${n.name}聊得很開心`); } }
     if (e === 'master') { const el = typeof TF_RUN !== 'undefined' && TF_RUN ? TF_NPC : typeof heroMap === 'function' && heroMap(h) === 'vil' ? (S.npcs || []).find(n => n.role === 'elder' && n.alive && !n.ill && !n.far) : null;   /* v22.01：演出時走過來的那位（沒有就是路過的老勇者） */ gainExp(expNeed(h.lv) * .3);   // 前代住村裡：他在村子才碰得到
-      if (el) { affAdd(el.id, 3); ev('good', '指點', `前代勇者${el.name}來看${h.name}練劍，順手指點了幾招`); } else ev('good', '指點', `一位路過的老勇者指點了${h.name}幾招`); }
+      if (el) { affAdd(el.id, 3); ev('good', '指點', `前代勇者${el.name}來看${h.name}練功，順手指點了幾招`); } else ev('good', '指點', `一位路過的老勇者指點了${h.name}幾招`); }
     if (e === 'merchant') { const vil = typeof heroMap === 'function' && heroMap(h) === 'vil', z = vil ? 0 : evZone(h), g = Math.round(ri(60, 150) * Math.sqrt(Math.max(1, ZONES[z].gold / ZONES[0].gold))); h.wallet += g; adj('mood', 8); ev('good', '善行', `${h.name}${vil ? '在村口' : ''}救了被${ZONES[z].mon}圍住的旅人，拿到 ${fmt(g)} 金謝禮`); }   // 人在村子：就是村口外的草原   // 謝禮照區調（草原 60～150，越深越多）
     if (e === 'fame' && h.lv >= 10) { adj('mood', 12); ev('good', '名聲', `村裡的小孩說長大要像${h.name}一樣`); }
   } else {
@@ -2552,7 +2552,7 @@ const TALK = [
       if (h.stress > 60 && chance(.5)) { say(pickS(['……老實說，最近壓力有點大', '沒事啦……只是最近睡不太好'])); return; }
       if ((h.wallet || 0) < 20 && chance(.5)) { say('在算錢……這個月好像又不夠用了'); return; }
       if (hurt && chance(.5)) { say('在擦藥，上次的傷還有點痛'); return; }
-      say(h.fighting ? '剛打完一隻！' : { mission:'在路上，晚點跟你說', hunt:'在找怪打', home:'在家躺著', rest:'在休息', idle:'沒幹嘛，在發呆', train:'在練劍' }[h.act] || '沒幹嘛'); } },
+      say(h.fighting ? '剛打完一隻！' : { mission:'在路上，晚點跟你說', hunt:'在找怪打', home:'在家躺著', rest:'在休息', idle:'沒幹嘛，在發呆', train:'在練功' }[h.act] || '沒幹嘛'); } },
   { k:'night', n:'今晚加班', f(){ const h = H(), hr = hourOf();   // v21.17 夜-1：叫他今晚去打怪（聽不聽看信任、體力）
       if (nightHunting(h)) { say('已經在打了啦！'); return; }
       if (h.act === 'mission' && typeof otAble === 'function') {   // v22.42（開發者 12/16 選丙）：在做委託＝今晚留在野外加班趕委託（ot.js）
@@ -2898,7 +2898,7 @@ function lateTick(h){
   if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   h.peakP = Math.max(h.peakP || 0, power(h) / ageMul(h));
   // 年紀：35 歲開始戰力每年 -2%（最多 -40%），第一次提醒
-  if (careerK(h) >= .7 && !h.ageWarn) { h.ageWarn = 1; ev('warn', '歲月', `${h.name}當勇者好些年了，身手開始不如從前`); if (!offline) say(pickS(['最近早上起床，膝蓋會響……', '以前一劍就砍倒的怪，現在要兩劍了'])); }
+  if (careerK(h) >= .7 && !h.ageWarn) { h.ageWarn = 1; ev('warn', '歲月', `${h.name}當勇者好些年了，身手開始不如從前`); if (!offline) say(pickS(['最近早上起床，膝蓋會響……', '以前一下就打倒的怪，現在要兩下了'])); }
   // 魔王復活：打倒骸骨魔王後，每 8～10 年回來一次，一次比一次強
   if (S.bossDone) {
     if (S.rvNext == null) S.rvNext = S.day + ri(24, 48);
@@ -2962,8 +2962,8 @@ function tmQuitDone(h, o){ h.mission = null; h.alpha = 1; h.leg = null; h.tx = G
 // 每個月月初：不限時、超過預計月數還沒做完 → 勇者問要不要放棄
 function tmGiveUpAsk(){ const h = H(), o = h.mission; if (h.act !== 'mission' || !o || !o.lv || o.lv.done || tmKind(o) !== 'open' || o.d0 == null || (typeof withPerson === 'function' && withPerson(o))) return;   // v22.05：有人跟著的任務不問要不要放棄
   if (tmEl(o) <= tmEst(o) || o.guAsk === S.day) return; o.guAsk = S.day;
-  const L = o.lv, sp = L.sp, prog = [L.total ? `打倒 ${L.kills || 0}／${L.total}` : '', sp && sp.length ? `找到 ${sp.filter(p => p.d).length}／${sp.length} 處` : ''].filter(Boolean).join('、');
-  const txt = `「老闆，『${o.n}』比想的難……已經第 ${tmEl(o)} 週了（原本預計 ${tmEst(o)} 週），我想放棄。」${prog ? `（現在${prog}；放棄就沒有報酬，再撐一下可以接著做）` : ''}`;   // v22.52（法師試跑：新手照第一個「好，回來吧」按，三件簡單委託全部白做）：寫出做到哪、放棄的代價
+  const L = o.lv, sp = L.sp, prog = [L.total ? `打倒 ${L.kills || 0}／${L.total}` : '', sp && sp.length ? `找了 ${sp.filter(p => p.d).length}／${sp.length} 處` : ''].filter(Boolean).join('、');
+  const txt = `「老闆，『${o.n}』比想的難……已經第 ${tmEl(o)} 週了，原本預計 ${tmEst(o)} 週。${prog ? `現在${prog}。` : ''}我想放棄。」`;   // v22.52（法師試跑：新手照第一個「好，回來吧」按，三件簡單委託全部白做）：寫出做到哪、原本預計幾週（放棄沒報酬寫在選項上）
   // v20.70（開發者 12/7「離線回來被連問三次想放棄」）：同一件委託只問一次；還在排隊沒回的，只把月數改成最新的
   const wait = (S.qq || []).find(q => q.key === 'giveup' && q.data && q.data.id === o.id); if (wait) { wait.text = txt; wait.until = S.day + 2; return; }
   if (o.guAsked || (S.q && S.q.key === 'giveup' && S.q.data && S.q.data.id === o.id)) return; o.guAsked = 1;
@@ -3014,7 +3014,7 @@ function retireWhy(h){ const L = [];
   if (h.trust < 40) L.push([5, '我在想，換個活法會不會比較好', '我想換個活法', '我最近常想，不當勇者的話我會是什麼樣子']);
   if (h.goal === 'filial' || h.goal === 'health') L.push([4, '老家的田，再不回去就荒了', '我想回老家看看', '老家來信了，問我什麼時候回去']);
   if (h.goal === 'shop') L.push([4, '店面我看好了，就差我這個老闆', '我想去開我的店了', '我又去看了一次那間店面']);
-  L.push([1, '我想趁還走得動，去做點別的事', '我想趁還走得動的時候停下來', '以前一劍就倒的怪，現在要兩劍了']);
+  L.push([1, '我想趁還走得動，去做點別的事', '我想趁還走得動的時候停下來', '以前一下就倒的怪，現在要兩下了']);
   return L.sort((a, b) => b[0] - a[0]).slice(0, 2).map(x => ({ hint:x[1], why:x[2], again:x[3] })); }
 function retireHint(h){ if (h.retHint) return false; h.retHint = S.day + 1; h.retNext = S.day + ri(3, 4); const W = retireWhy(h)[0];
   ev('warn', '退休', `${h.name}第一次提起退休的事`); logLife('第一次跟經紀人提起退休'); if (!offline) say(`老闆……${W.hint}。我在想，再做一年左右，就差不多了`); return true; }

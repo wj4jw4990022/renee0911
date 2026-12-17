@@ -102,10 +102,10 @@ const dlyHomeX = () => VD.home, dlyHomeT = () => VT.home || 0;
 const dlyOut = (T, p, a, b) => T.wasIn ? { a:dlyK(p, a, b), dx:-10 + 10 * dlyK(p, a, b), mv:p < b } : { a:1, dx:0, mv:false };
 const DLYD = {
   // ① 早起練功：天還沒亮，在家門口一下一下揮劍，頭上冒汗、呼出白氣；練完擦汗
-  dawnRun:{ leg:'天還沒亮，在家門口練劍', inOk:1, where:h => heroMapRaw(h) === 'vil' ? 'vil' : null,
+  dawnRun:{ leg:'天還沒亮，在家門口練功', inOk:1, where:h => heroMapRaw(h) === 'vil' ? 'vil' : null,
     mkV:(T, h) => { T.wasIn = V.inside === 'home'; T.x = dlyHomeX() + 14; T.t = dlyHomeT(); T.dur = 8200; T.cue = 6000; T.endX = T.x; },
     apply:(T, h) => DLY_F0.dawnRun(h),
-    draw(T, p, now){ ctx.save(); ctx.fillStyle = `rgba(40,50,120,${.3 - .12 * dlyK(p, 0, T.dur)})`; ctx.fillRect(T.x - 400, T.y - 300, 800, 400); ctx.restore(); if (dlyIn(p, 1600, 4600)) dlySay(T.x, T.y - 40, '（天還沒亮，練劍）'); },
+    draw(T, p, now){ ctx.save(); ctx.fillStyle = `rgba(40,50,120,${.3 - .12 * dlyK(p, 0, T.dur)})`; ctx.fillRect(T.x - 400, T.y - 300, 800, 400); ctx.restore(); if (dlyIn(p, 1600, 4600)) dlySay(T.x, T.y - 40, '（天還沒亮，練功）'); },
     pose(T, p, now){ const o = dlyOut(T, p, 0, 1000), sw = dlyIn(p, 1200, 5800);
       return { a:o.a, dx:o.dx, opt:{ moving:o.mv, left:false, atkT:sw ? now - ((p - 1200) % 650) : undefined, expr:p > 6000 ? 'happy' : 'serious' },
         prop:(x, y, l, n) => { if (sw) { dlySweat(x + 6, y - 22, n); dlyPuff(x + 7, y - 15, p); } if (p >= 6000) { emoAt('開心', x, y - 24, n); if (p < 7600) dlySay(x, y - 40, dlyHS('呼……好，出門前再喝口水')); } } }; } },

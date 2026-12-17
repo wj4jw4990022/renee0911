@@ -33,7 +33,7 @@ const MC_LINE = [
 function monthLine(h, m, a, b){ const E = (S.msgs || []).filter(x => x.d === m && x.k && x.k.indexOf('ev') === 0 && x.g !== '村子' && x.g !== '日記' && x.g !== '新功能');
   const cand = [];
   MC_LINE.forEach(([re, kd, L, ok]) => { const hit = E.find(x => re.test(x.g) && (!kd || x.k.indexOf(kd) > 0)); if (hit && (!ok || ok(a, b))) cand.push(...L); });
-  const kills = b.kills - a.kills;
+  const kills = b.kills + (b.mk || 0) - a.kills - (a.mk || 0);
   if (!cand.length) { if (kills >= 20) cand.push(`這個月打了 ${kills} 隻，手都酸了`, `${kills} 隻。我有在數`); if (b.lv > a.lv) cand.push(`升到 Lv${b.lv} 了。慢慢來，但有在往前`); if (h.mood < 35) cand.push('這個月有點悶。說不上來為什麼', '這個月……普通。下個月會好一點吧'); if (b.trust - a.trust >= 5) cand.push('這個月跟你講話，比較不用想那麼多了'); }
   // v21.29（第四輪試跑問題 A）：那個月有壞事卻沒對到上面任何一類，也不能說「平平安安」
   if (!cand.length && (E.some(x => x.k.indexOf('bad') > 0))) cand.push('這個月不太順。下個月會好一點吧', '這個月發生了一些事……我還在想', '這個月辛苦你了。我也是');
@@ -72,9 +72,9 @@ const YE_FUTURE = { first:['第一年就這樣過了。老實說，我本來以�
   good:['有你在，明年我什麼都敢試', '明年也一起。這句我是認真的'], low:['明年……我想過得輕鬆一點', '新的一年，希望我們能好好講話'],
   late:['我在想，再做一年左右，就差不多了', '明年的這個時候，我可能不在這張桌子前面了'] };
 function yearSnap(h){ const y = Object.assign({}, typeof yr === 'function' ? yr() : {}), L = (S.finH || []).slice(-11), inc = L.reduce((a, x) => a + Object.values(x.c || {}).filter(v => v > 0).reduce((s, v) => s + v, 0), 0), out = L.reduce((a, x) => a + Object.values(x.c || {}).filter(v => v < 0).reduce((s, v) => s - v, 0), 0);
-  return { y, inc, out, kills:(h.kills || 0) - (S.yKills0 || 0), lv:h.lv, lv0:S.yLv0 || 1 }; }
+  return { y, inc, out, kills:(h.kills || 0) + (h.misKills || 0) - (S.yKills0 || 0), lv:h.lv, lv0:S.yLv0 || 1 }; }
 function yearEnd(h, Y){ if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
-  const yN = Math.floor(S.day / 12) + 1; S.yKills0 = h.kills || 0; S.yLv0 = h.lv;
+  const yN = Math.floor(S.day / 12) + 1; S.yKills0 = (h.kills || 0) + (h.misKills || 0); S.yLv0 = h.lv;
   if (typeof yearSum === 'function') try { const R = yearSum(); if (R) { Y.inc = R.inc; Y.out = R.out; } } catch (e) { console.error(e); }   // 年度總結不再只限有記帳助理
   // 年結只留一筆（開發者 12/15「依建議」）：yearSnap 在月底結帳之前拍，只有前 11 個月；這裡改用結帳之後 12 個月都算進去的數字（年終那一筆、這一年多的錢、有賺獎都用這個）
   const left = typeof tenureMo === 'function' ? tenureMo(h) - (servedMo(h) + 1) : 99, first = servedMo(h) < 13, late = left <= 15;

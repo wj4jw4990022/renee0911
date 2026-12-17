@@ -196,7 +196,7 @@ const LFED = {
       lfeSp(h, w.x, Y, now, { moving:w.mv, expr:el >= 10000 ? 'happy' : 'normal' });
       lfeSword(w.x + 5 + k * 3, Y - 2 - Math.sin(k * Math.PI) * 4);
       const vk = lfeFade(el, 7000, 10000); [[-40, 0], [-52, 1], [40, 2], [52, 3]].forEach(([d, i]) => { ctx.save(); ctx.globalAlpha = vk; lfeSp(lfeWho(L, i), X + d + (d < 0 ? -1 : 1) * (1 - vk) * 40, Y, now, { moving:vk < 1, left:d > 0, expr:'sad' }); ctx.restore(); });
-      if (lfeIn(el, 2800, 6000)) lfeSay(X - 6, Y - 44, '這把劍，留在事務所吧');
+      if (lfeIn(el, 2800, 6000)) lfeSay(X - 6, Y - 44, '我的武器，留在事務所吧');
       if (vk >= 1 && el < 13500) { emoAt('難過', X - 40, Y - 24, now); emoAt('難過', X + 52, Y - 24, now); }
       if (lfeIn(el, 10000, 13500)) { if (me) lfeSay(X + 12, Y - 44, '……辛苦了'); emoAt('開心', X - 6, Y - 24, now); } } },
   // ⑨ 熟識的村民過世：墓園，他蹲下放花，修女說「願你安息」
