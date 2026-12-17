@@ -348,7 +348,7 @@ function dayStart(){
   const scare = plan >= 1 && h.mem.some(m => (m.k === 'nearDeath' || m.k === 'forced') && m.z === plan - 1 && S.day - m.d < 60);
   if (scare) obey -= .22;
   let choice = plan, own = false;
-  if (typeof gateAsk === 'function') gateAsk(h);   if (typeof gateBub === 'function') gateBub(h);   // v21.26：守門開了、他覺得打得過 → 主動來問你
+  if (typeof gateAuto === 'function') gateAuto(h); if (typeof gateAsk === 'function') gateAsk(h);   if (typeof gateBub === 'function') gateBub(h);   // v21.26：守門開了、他覺得打得過 → 主動來問你
   const gateYes = S.gateYes && S.gateCh != null && typeof gateOn === 'function' && gateOn(S.gateCh) && h.hp >= .7; if (!gateYes) S.gateYes = 0;
   obey -= (h.burn || 0) / 250;
   const pref = ownChoice();

@@ -114,7 +114,7 @@ const gateGold = z => Math.round(ZONES[z].gold * 200);
 // v22.44（開發者 12/16「打守衛也要排進行程裡面」）：挑戰守門排進排程，跟委託一樣佔一週、照排程順序輪；輪到那週他一早出門直接去那區第 4 層打守門（sim.js runQueue0）
 const gateQ = z => (S.queue || []).find(x => x.kind === 'gate' && (z == null || x.z === z));
 function gateQAdd(z, by, now = true){ if (!gateOn(z) || gateQ(z)) return false; if (S.queue.length >= Q_MAX) { toast('排程滿了'); return false; }
-  S.queue.push({ id:Date.now(), kind:'gate', z, n:`守門：挑戰${ZONES[z].n}的${GATE_N[z]}`, days:1, by, agreed:1, pin:0, qs:null }); queueComment();
+  S.queue.unshift({ id:Date.now(), kind:'gate', z, n:`守門：挑戰${ZONES[z].n}的${GATE_N[z]}`, days:1, by, agreed:1, pin:0, qs:null }); queueComment();   // v22.66（12/18 討論決定 2）：守門排在排程最前面，下一週就去（原本排在委託後面，等了好幾週）
   if (now) try { if (S.queue.length === 1 && goNow()) runQueue(); } catch (e) { console.error(e); }   // 跟委託一樣：排程原本是空的、中午前他又閒著，當週就出發
   return true; }
 function gateRise(z){ S.gateUp = S.gateUp || {}; S.gateUp[z] = 1; (S.gateUpD = S.gateUpD || {})[z] = S.day; (S.gateUpK = S.gateUpK || {})[z] = dk();
@@ -173,6 +173,10 @@ function gateWin(h, T, fx){ const z = T.z, Z = ZONES[z]; h.gateGo = null; S.gate
 function gateLost(h, T, how){ const z = T.z; if (!gateOn(z)) return;   /* 這一下已經打倒了 */ h.gateGo = null; S.gateCh = null; if (h.target === T) h.target = null;
   if (how === 'run') ev('warn', '守門', `${h.name}打不過${ZONES[z].n}的守門${GATE_N[z]}，先撤了，養好可以再挑戰`);
   if (!offline && how === 'run') say(pickS([`${GATE_N[z]}好硬……先撤！`, '打不動，先退回去', '這次不行……下次再來'])); }
+// v22.66（12/18 討論決定 2）：守門出來滿 2 週、他打得過，就自己把守門排到排程最前面（原本只有沒事自己去打怪時才會想去，一直有委託就一直不去）
+function gateAuto(h){ try { if (offline || S.gateCh != null || gateQ() || h.bedDays > 0 || (typeof t1On === 'function' && t1On())) return; const z = [0, 1, 2, 3, 4, 5].find(gateOn); if (z == null) return;
+  const K = (S.gateUpK = S.gateUpK || {}); if (K[z] == null) { K[z] = dk(); return; } if (dk() - K[z] < 2 || power(h) / gateD(z) < gateNeed(h) || S.queue.length >= Q_MAX) return;
+  if (gateQAdd(z, 'hero', false)) { ev('good', '守門', `${h.name}覺得打得過${ZONES[z].n}的守門，自己排到排程最前面了`); if (!S.q) say(pickS([`老闆，${GATE_N[z]}我打得過了。下週先去打它！`, `我把${GATE_N[z]}排到最前面了，下週就去`])); } } catch (e) { console.error(e); } }
 // v21.08（開發者 12/9 甲）：他在第 4 層自己判斷——打得贏就自己上；打不贏碰到就繞開、說一聲（一天一次）
 const gateNeed = h => hasT(h, 'careful') ? 1.3 : hasT(h, 'proud') || hasT(h, 'hot') ? .9 : 1;   // v22.51：他自己覺得打得過的門檻（守門提示也要寫）
 // v22.53（戰士試跑、開發者 12/17 第 4 件）：草原守門剛出來、手指還掛著的頭 2 天，他先不開口問、也不自己衝去打，留給你點守門（點過、或過了 2 天就照舊）

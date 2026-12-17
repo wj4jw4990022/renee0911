@@ -63,14 +63,14 @@ Object.assign(ME_SAY, { '第一次，你帶我一下':'第一次啦，你帶我�
 // ---------- 第 2 週晚上固定一個頭上「？」泡泡（隨機的泡泡第一個月不出） ----------
 DQ.push({ id:'t1eat', pm:1, c:() => false, t:() => '老闆，今晚想去酒館喝一杯，可以嗎？', o:['去吧，喝一杯', '今晚早點休息'], def:0,
   r:[h => { h.lzWant = { day:dk(), k:'drink' }; adj('mood', 4); }, h => { h.lzWant = { day:dk(), k:'sleep' }; adj('mood', -1); }] });
-function t1Dq(h, slot){ if (!t1Free() || tutCur || S.tut.line || S.tut.fk) return false; if ((slot !== 'pm' && wkOf() < 3) || wkOf() < 1 || S.tut.bq1 || (h.date && h.date.day === dk())) return false;   /* 試跑 12/17：約了吃飯那晚不再問「想去酒館喝一杯」；第 2 週晚上沒問成（他在外面、別的事先問了），第 4 週改早上問 */ const q = DQ.find(x => x.id === 't1eat'); if (!q) return false;
+function t1Dq(h, slot){ if (!t1Free() || tutCur || S.tut.line || S.tut.fk || S.agOut) return false; if ((slot !== 'pm' && wkOf() < 3) || wkOf() < 1 || S.tut.bq1 || (h.date && h.date.day === dk())) return false;   /* 試跑 12/17：約了吃飯那晚不再問「想去酒館喝一杯」；第 2 週晚上沒問成（他在外面、別的事先問了），第 4 週改早上問 */ const q = DQ.find(x => x.id === 't1eat'); if (!q) return false;
   S.tut.bq1 = 1; S.tut.bq1w = dk(); S.bqTip = 1; ask('daily', q.t(h), typeof dqOpts === 'function' ? dqOpts(q) : q.o, { id:q.id }, 1); return true; }
 { const o0 = bqOpen; bqOpen = function(){ const was = tutCur && tutCur.n === 6; o0(); if (was && S.q && (S.q.data || {}).id === 't1eat') tutDone(6); }; }
 
 // ---------- 新的黃框（tut.js TUT 的第 6～9 步） ----------
 const t1MealI = () => TALK.findIndex(t => t.k === 'meal');
 TUT.push(
-  { n:6, when:() => t1On() && !S.q && !!$('bqb') && !!(S.bq && S.bq.q && (S.bq.q.data || {}).id === 't1eat') && !sheetT,
+  { n:6, when:() => t1On() && !S.q && !S.agOut /* 12/18 討論決定 1：你出門談案子時先不教，回事務所再教 */ && !!$('bqb') && !!(S.bq && S.bq.q && (S.bq.q.data || {}).id === 't1eat') && !sheetT,
     at:() => [$('bqb'), '頭上冒東西，點一下。'] },
   { n:7, when:() => t1On() && !!S.tut.tired && !S.queue.some(it => it.kind === 'rest') && S.queue.length < Q_MAX && !S.q && H().act !== 'mission',
     at:() => { const r = document.querySelector('#mBox [data-sq="rest"]'); if (r) return [r, '按「排休息」。'];
