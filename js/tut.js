@@ -13,44 +13,44 @@ function tutDone(n){ if (!S || !S.tut) return; S.tut.d = S.tut.d || []; if (!S.t
 // 每一步：when＝時機到了沒；at＝現在要按哪顆（回傳 [元素, 他說的話]）
 const TUT = [
   { n:1, when:() => !!S.q && !$('app').classList.contains('drama'),
-    at:() => { tutQ = S.q; return [document.querySelector('#qbox [data-a="0"]'), '老闆，我問你話的時候，點框裡的黃色按鈕回我。……不回也行，我會自己腦補。']; } },
+    at:() => { tutQ = S.q; return [document.querySelector('#qbox [data-a="0"]'), '我問你話時，點黃色按鈕回我。']; } },
   // v21.44（開發者 12/11 晚「第一天先帶我點勇者、打開互動，只教最核心的一兩個動作；之後的新功能等第一次碰到再冒一句短提示；勇者前幾週可以一直講話，不一定要黃框」）：
   //   有黃框的只剩 3 步：①回話 ②點他（在外面：加油；在村子：互動傳一則）③接委託。其他都改成他自己開口說（下面的 TUT_SAY），不框按鈕。
   { n:2, when:() => !S.q && !sheetT && !isAsleep() && cmdOptions(H()).some(o => o[0] === 'talk' || o[0] === 'cheer') && (!!tutHero() || !!$('hmenu') || !!$('tmenu')),   // v21.45（錯 AC）：原本只認 5 種狀態，他在走路、在店裡時整天不出現
     at:() => { const out = heroMap(H()) !== 'vil';
-      if ($('tmenu')) return [document.querySelector('#tmenu [data-ti]:not([aria-disabled])'), '「日常」是傳訊息，我在外面也收得到。「交情」是約我出去。……挑一個試試。'];
-      if ($('hmenu')) { const c = document.querySelector('#hmenu [data-cmd="talk"]'); return c ? [c, '按「互動」。'] : [document.querySelector('#hmenu [data-cmd="cheer"]'), '按「加油」試試。……被加油我會比較有勁，真的。']; }
-      return [tutHero(), out ? '老闆，點我一下。……我在外面的時候，加油、休息、叫我回來，都從這裡。' : '老闆，點我一下。……想跟我說話、約我出去，都從這裡。']; } },
+      if ($('tmenu')) return [document.querySelector('#tmenu [data-ti]:not([aria-disabled])'), '挑一個試試。'];
+      if ($('hmenu')) { const c = document.querySelector('#hmenu [data-cmd="talk"]'); return c ? [c, '按「互動」。'] : [document.querySelector('#hmenu [data-cmd="cheer"]'), '按「加油」試試。']; }
+      return [tutHero(), out ? '點我一下。' : '點我一下。']; } },
   { n:3, when:() => (tutHas('d', 2) || tutHas('k', 2)) && !S.q && S.offers.some(o => !o.post) && !S.queue.some(it => it.kind !== 'rest' && it.by !== 'hero') && H().act !== 'mission',
     at:() => {
       if (sheetT === 'quest' && SS('q')) {
-        { const nx = document.querySelector('#mission.on #mBox [data-ckm="next"]'); if (nx) return [nx, '要不要找人陪我，下一頁選。……先按「下一步」。']; }   /* 12/16 試跑：出發前第一張小卡沒有「排進排程」，黃框原本消失，新手不知道按哪裡 */
-        if (((typeof mIn !== 'undefined' && mIn) || document.querySelector('#mission.on #mGo')) && $('mGo'))   /* v22.26：委託改成跳小卡，排進排程在小卡裡 */ return [$('mGo'), !S.queue.length && goNow() ? '排進排程，我就出發。……要反悔趁現在。' : '排進排程，下一週一早我就出發。……要反悔趁現在。'];
-        return [document.querySelector('#shB .qk[data-o]'), '挑一件。……挑我打得贏的，拜託。'];
+        { const nx = document.querySelector('#mission.on #mBox [data-ckm="next"]'); if (nx) return [nx, '按「下一步」。']; }   /* 12/16 試跑：出發前第一張小卡沒有「排進排程」，黃框原本消失，新手不知道按哪裡 */
+        if (((typeof mIn !== 'undefined' && mIn) || document.querySelector('#mission.on #mGo')) && $('mGo'))   /* v22.26：委託改成跳小卡，排進排程在小卡裡 */ return [$('mGo'), !S.queue.length && goNow() ? '排進排程，我就出發。……要反悔趁現在。' : '排進排程，下週出發。'];
+        return [document.querySelector('#shB .qk[data-o]'), '挑一件我打得贏的。'];
       }
-      if (sheetT === 'menu') return [document.querySelector('[data-mb="q"]'), '按這個。……危險的部分我來，簽名的部分你來。'];
+      if (sheetT === 'menu') return [document.querySelector('[data-mb="q"]'), '按「委託」。'];
       if (sheetT) return [null, ''];   // v20.84（12/8 試跑：教學框蓋住設施、人物這些不相干的頁）：開著別的頁，這步先不出來
-      return [$('bMenu'), '老闆，接個案子吧。……不是我想工作，是房租在看我。']; } },
+      return [$('bMenu'), '接個案子吧，房租在看我。']; } },
   // v21.45（開發者 12/12「教學加一段經紀人出門談案子」）：「交際」開了之後才出現。挑他在外面的時候教（你出門不會錯過跟他說話）
   { n:4, when:() => (tutHas('d', 3) || tutHas('k', 3) || !S.offers.some(o => !o.post)) && typeof featOn === 'function' && featOn('biz') && typeof BIZ !== 'undefined' && !S.q && !S.agOut && !(S.bizBack || []).length && S.gold >= 20 && !bzLock('guild')
       && (sheetT === 'quest' && SS('biz') || (['hunt', 'mission'].includes(H().act) && heroMap(H()) !== 'vil') || (typeof t1On === 'function' && t1On() && !S.q && H().act !== 'mission' && !isAsleep())),   // v22.58：新手第一個月他在村裡也教
     at:() => {
       if (sheetT === 'quest' && SS('biz')) {
         const pg = document.querySelector('#mission.on #mBox [data-bz="go"]');
-        if (!pg) { const nx = document.querySelector('#mission.on #mBox [data-bz="next"]'); if (nx && document.querySelector('#mBox [data-bz="a_talk"]')) return BZSEL.a !== 'talk' ? [document.querySelector('#mBox [data-bz="a_talk"]'), '選「談案子」。'] : [nx, '「談案子」會帶一件案子回來。按「下一步」。'];   // 試跑 12/17：業務小卡第一頁
+        if (!pg) { const nx = document.querySelector('#mission.on #mBox [data-bz="next"]'); if (nx && document.querySelector('#mBox [data-bz="a_talk"]')) return BZSEL.a !== 'talk' ? [document.querySelector('#mBox [data-bz="a_talk"]'), '選「談案子」。'] : [nx, '選好按「下一步」。'];   // 試跑 12/17：業務小卡第一頁
           return [document.querySelector('#shB [data-bz="k_guild"]'), '先點「公會」。就在村子裡，最近。']; }
         if (BZSEL.k !== 'guild') return [null, ''];
         if (BZSEL.a !== 'talk') return [document.querySelector('#mBox [data-bz="a_talk"]'), '選「談案子」。'];
-        return [pg, BZSEL.g ? '帶禮也行，會多花一點。公會就在村裡，12 小時就回來。……你不在的時候，我不能當面跟你說話喔。' : '公會就在村裡，12 小時就回來，花 20 金。……你不在的時候，我不能當面跟你說話喔。'];
+        return [pg, BZSEL.g ? '按「出發」，半天就回來。' : '按「出發」，半天就回來。'];
       }
       if (sheetT === 'menu') return [document.querySelector('[data-mb="biz"]'), '按「業務」。'];
       if (sheetT) return [null, ''];
-      return [$('bMenu'), heroMap(H()) === 'vil' ? ((S.offers || []).some(o => !o.post) ? '老闆，除了布告欄，你也可以自己出門去公會談案子。' : '老闆，布告欄空了。換你出門去公會談案子吧。') : '老闆，我在外面忙，你在事務所也是閒著吧。……去公會談個案子？布告欄以外的案子，要你自己去談。']; } },
+      return [$('bMenu'), heroMap(H()) === 'vil' ? ((S.offers || []).some(o => !o.post) ? '你也可以自己去公會談案子。' : '布告欄空了，換你去公會談案子。') : '去公會談個案子吧。']; } },
   { n:5, when:() => !!document.querySelector('#mission.on #mBox :is([data-bz^="more_"], [data-bz^="nego_"])'),
     at:() => { const mo = document.querySelector('#mBox [data-bz^="more_"]');
-      if (mo && mo.disabled) return [document.querySelector('#mBox .bzrv'), '別家也在搶這件。……先選怎麼對付他們，下面兩顆才按得下去。'];
-      if (!mo) return [document.querySelector('#mBox .bzmo'), '挑一樣跟客戶要。……膽子大一點啦，沒談成也照樣接。'];
-      return [mo, '案子談回來了！可以直接接；想多拿一點，就按這裡。']; } },   // v21.71：照新的兩張卡改
+      if (mo && mo.disabled) return [document.querySelector('#mBox .bzrv'), '別家也在搶，先選怎麼對付。'];
+      if (!mo) return [document.querySelector('#mBox .bzmo'), '挑一樣跟客戶要，沒談成也照樣接。'];
+      return [mo, '案子談回來了！想多拿一點就按這裡。']; } },   // v21.71：照新的兩張卡改
 ];
 // 畫面上的他（畫在畫布上，沒有按鈕可以框）：照他剛剛畫在哪，做一個假的框
 function tutHero(){ try { const h = H(); if (!h || (V.look && V.inside) || heroHidden(h) || (typeof view !== 'undefined' && heroMap(h) !== view)) return null;
@@ -115,6 +115,7 @@ setInterval(() => { try { tutSayTick(); } catch (e) {} }, 400);
 function tutPick(){ if (typeof tutMig === 'function') tutMig();
   if (!S || !S.tut || !S.tut.on || offline || typeof DEV !== 'undefined' && DEV) return null;
   const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return null;
+  if (S.tut.line && typeof T1LS !== 'undefined') return document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on') || S.q ? null : T1LS;   // v22.62 新手第一個月：他說給你聽的那一句，按「知道了」才走
   if (document.querySelector('#mission.on #mBox :is([data-bz^="more_"], [data-bz^="nego_"])') && !tutHas('d', 5) && !tutHas('k', 5)) return TUT[4];   // v21.45：談回來的案子那張小卡（第 5 步就是教這張）
   if (document.querySelector('#mission.on #mBox [data-bz="next"]') && document.querySelector('#mission.on #mBox [data-bz^="a_"]')) return !tutHas('d', 4) && !tutHas('k', 4) && TUT[3].when() ? TUT[3] : null;   // 試跑 12/17：業務小卡第一頁（談什麼）也要框，不然一點公會教學就不見
   if (document.querySelector('#mission.on #mBox [data-bz="go"]')) return !tutHas('d', 4) && !tutHas('k', 4) && TUT[3].when() ? TUT[3] : null;   // v21.85：出發按鈕搬進小卡了
@@ -172,6 +173,7 @@ function tutDraw(){
   const key = t.n + '|' + line + '|' + tutX + '|' + H().name; if (key === tutKey) return; tutKey = key;
   const ORD = [1, 2, 3, 6, 8, 9, 7, 4, 5], m1 = !!(S.tut && S.tut.m1), TUT_N = m1 ? 9 : t.n <= 3 ? 3 : 5, tn = m1 ? ORD.filter(n => tutHas('d', n) || tutHas('k', n)).length + 1 : t.n;   // 前三步是第一天的；第 4、5 步（出門談案子）等「交際」開了才有；v22.58 新手第一個月共 9 步，照教的順序編號
   const dots = Array.from({ length:TUT_N }, (_, i) => `<i class="${i < tn ? 'on' : ''}"></i>`).join('');
+  if (t.line) { B.innerHTML = `<span class="tutp">${pimg(H())}</span><b class="tutn">${esc(H().name)}</b><div class="tutt">${esc(line)}</div><div class="tutf"><span></span><button class="smb tutok" data-t1ok="1">知道了 ›</button></div>`; B.querySelector('[data-t1ok]').onclick = () => t1LineOk(); return; }   // v22.62：一次一句，按了才繼續
   B.innerHTML = `<span class="tutp">${pimg(H())}</span>${tutX ? '' : '<button class="tutx" data-tut-x="1" aria-label="關掉教學">✕</button>'}<b class="tutn">${esc(H().name)}</b>
     <div class="tutt">${tutX ? '……好吧，你很懂。那我閉嘴。' : esc(line)}</div>
     ${tutX ? `<div class="tutc"><button class="pb" data-tut-k="step">這步先不用</button><button class="pb tutoff" data-tut-k="all">整個教學都關掉</button><button class="pb" data-tut-k="back">還是教我</button></div><div class="tutf">關掉之後，設定裡可以再打開</div>`
