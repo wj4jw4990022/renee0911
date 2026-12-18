@@ -3185,3 +3185,6 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app #actw > #act { min-width:0; flex:0 1 auto; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 /* v22.66（試跑 12/18）：回來時「你不在的這段時間」卡開著，他的問題先藏起來（原本浮在卡上面卻按不到），看完卡再問 */
 #app:has(#mission.on #mBox.awbox) .qbox { visibility:hidden; }
+/* v22.67（開發者 12/18「2要改」）：鐵匠鋪捐款小卡兩行字靠左對齊，不留左邊一大塊空白 */
+:is(#mission, #mIn) .mtb.smdn span { width:auto; min-width:3.5em; text-align:left; }
+:is(#mission, #mIn) .mtb.smdn > div { padding:6px 10px; }
