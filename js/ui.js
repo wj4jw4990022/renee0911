@@ -911,8 +911,10 @@ function featTick(){ if (!S || !S.featNew || offline || S.q || performance.now()
   const m1 = typeof t1On === 'function' && t1On(), T = S.tut || {};
   if (!T.on) T.fk = null;   // 教學關掉了：不再帶你按，也不等教學（檢查員 2、D）
   if (T.on && (T.fk || T.line || (typeof tutCur !== 'undefined' && tutCur && !(typeof tutCur.n === 'number' && tutCur.n >= 4 && tutCur.n <= 5 && !m1)) || (T.m1 && !T.wh && S.day >= 1 && S.day <= 2))) return;   /* 第 2 個月起，出門談案子那步一直掛著也不擋（檢查員 C） */
-  if (m1 ? typeof t1Free === 'function' && !t1Free() : S.featWk === dk()) return;
-  for (const f of FEAT) { const id = fid(f); if (S.featOpen.includes(id) || m1 && !['ware', 'craft', 'biz', 'ppl'].includes(f.k[0]) || !(r >= (f.rk || f.r) || S.day >= f.m || f.c && f.c())) continue; S.featWk = dk();
+  const bzF = featRow('biz'), bizDue = m1 && wkOf() >= 3 && bzF && !S.featOpen.includes(fid(bzF)) && bzF.c && bzF.c();   // 第 4 週業務還沒開：不等前一樣隔 2 小時，一早就開
+  if (m1 ? typeof t1Free === 'function' && !t1Free() && !bizDue : S.featWk === dk()) return;
+  const FL = m1 && wkOf() >= 3 ? [...FEAT].sort((a, b) => (b.k[0] === 'biz') - (a.k[0] === 'biz')) : FEAT;   // v22.67（開發者 12/18「1要改」）：新手第一個月第 4 週業務先開，一早（07:00）就教出門談案子，12 小時後回來還趕得上約吃飯
+  for (const f of FL) { const id = fid(f); if (S.featOpen.includes(id) || m1 && !['ware', 'craft', 'biz', 'ppl'].includes(f.k[0]) || !(r >= (f.rk || f.r) || S.day >= f.m || f.c && f.c())) continue; S.featWk = dk();
     featCard(f); break; } }
 // 新功能卡：一張一樣，大圖示＋名字＋一句話（草圖 新手第一個月/草圖_開新東西_引導自己去按.png）；有開教學的按「去看看」，箭頭帶你從選單按進去（tut1.js t1FS）
 // 新手第一個月的打造、業務，後面接著就是教你按的那一步，這裡只按「好」
