@@ -126,7 +126,7 @@ function tutPick(){ if (typeof tutMig === 'function') tutMig();
   if (S.tut.fk && typeof t1FS === 'function' && !document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) { const f = t1FS(); if (f) return f; }   // v22.65：開了新功能，帶你自己按進去（tut1.js）
   if (document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) return null;   // 有小卡、劇場、整頁畫面（你是誰、選勇者、換代）在開，先等；v20.76（開發者 12/7「經紀人還沒選完，教學擋住選經紀人的資訊」）
   if (tutCur && typeof tutCur.n === 'number' && tutCur.n > 0 && !tutHas('d', tutCur.n) && !tutHas('k', tutCur.n) && tutCur.when()) return tutCur;
-  if (typeof t1Free === 'function' && !t1Free()) return null;   // v22.65 新手第一個月：上一樣剛結束，隔一段才開下一步
+  if (typeof t1Free === 'function' && !t1Free()) { const s9 = wkOf() >= 3 && TUT.find(t => t.n === 9); return s9 && !tutHas('d', 9) && !tutHas('k', 9) && s9.when() ? s9 : null; }   // v22.67（試跑 12/18）：第 4 週約吃飯是最後機會，不等隔 2 小時（談案子回來接著談好處，常常過了 22 點就錯過）   // v22.65 新手第一個月：上一樣剛結束，隔一段才開下一步
   return TUT.find(t => !tutHas('d', t.n) && !tutHas('k', t.n) && t.when()) || null;
 }
 // 手機最上面那排（時間、電量）有多高：放一個只有那麼高的看不見的東西來量（#app 的內距被蓋成 0，量不到）

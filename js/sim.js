@@ -2689,7 +2689,7 @@ let talkFx = null, talkMore = false;
 const TALK_ME = { night:'今晚去打一下怪，多賺一點吧', get rest(){ const h = typeof H === 'function' && S && H(); return h && h.campOut ? '在外面待夠了，回家睡吧' : '今天早點休息吧'; }, praise:'做得很好！', warn:'出門小心點，別逞強', cheer:'別擔心，你可以的', scold:'你最近太散漫了！', drink:'走，今晚我請你喝一杯', meal:'一起去吃頓飯吧', heart:'最近還好嗎？想聊聊嗎？', train:'走，我陪你練一下', gift:'這個送你', sorry:'上次是我不對，對不起', ask:'在幹嘛？' };
 // v21.02（I2-互）：日常＝傳訊息（不用見面）、交情＝約出去（要見面）
 const MEET_TALK = ['drink', 'meal', 'gift'];   // 交情頁前三格（定義在 TALK，其餘五格在 life.js 的 BOND）；v21.40：聊心事不再單獨一格，第九格改放「心裡話」
-const meetNo = h => h.sta < 20 || h.mood < 25;
+const meetNo = h => (h.sta < 20 || h.mood < 25) && !(typeof t1On === 'function' && t1On());   // v22.67（試跑 12/18）：新手第一個月約他一定答應（教學教約吃飯，他說「好累改天」會一直重來卡住）
 function meetLater(h, n){ addMsg('me', `要不要一起${n.replace(/^(請|一起|陪他|陪她)/, '')}？`); TALKN++; try { say(pickS(['今天不想出門……改天吧', '好累，改天好嗎', '……下次吧，今天真的沒力氣'])); } finally { TALKN--; } toast(`${pron(h)}想改天，這次不算`); renderAll(); }
 // v21.39（改動要求 R，開發者 12/11）：一起吃飯、請喝一杯、一起散步、慶功宴＝約好當晚去。按下去他只先答應；晚上真的出去之後（22:00）才算錢、算心情；
 // 去不成（受傷躺著、在外面露營、談判中、你出門沒回來……）就取消，不收錢、不算用掉。記的是第幾週（dk），不存 performance.now。
