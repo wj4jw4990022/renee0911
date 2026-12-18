@@ -15,7 +15,7 @@ function newHero(o = {}){
     name: o.name || freeName(), sex, cls, trait:t1, trait2:t2, perks,
     lv:1, exp:0, job:0, br:null, born:S ? S.day : 0, age:START_AGE, ageNew:1,   // v21.28：ageNew＝出道年齡待抽（20～28）
     hp:1, sta:80, mood:65, stress:15, trust:o.trust || 55, health:100, wallet:30,
-    wpn:o.wpn || 0, arm:0, pots:2, staPots:0, mpPots:0, act:'idle', actDays:0, zone:-1, mission:null,
+    wpn:o.wpn || 0, arm:0, pots:3, staPots:0, mpPots:0, act:'idle', actDays:0, zone:-1, mission:null,   // v22.69（開發者 12/18「新手開局帶三罐藥水」）：原本 2 瓶
     bedDays:0, goneDays:0, strikeDays:0, slackDays:0, restStreak:0, friends:0, kills:0, bossKill:0,
     goal:o.goal || pickGoal(t1), sentHome:0, readyKid:0, kidWish:o.kidWish || pickKid(), house:0,
     honest:clamp(ri(20, 95) + (t1 === 'loyal' ? 15 : 0), 5, 100), clues:0, revealed:false,
