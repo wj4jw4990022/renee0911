@@ -15,7 +15,7 @@ function mcFar(h, o){ if (!o || !(o.z >= 0) || (o.z >= 1 && OUTPOST[o.z])) retur
   try { return legHours(h, pickMode(h, h.x, GX), h.x, GX) + layY(h.y) * .5 >= MC_FAR; } catch (e) { return false; } }
 function mcPitch(h, o, first){ const c = layY(h.y);
   o.tent = { x:Math.round(h.x), y:Math.round(h.y), z:o.z, c, d:dk() }; MC_FX = { T:o.tent, t:performance.now() };
-  ev('', '紮營', `${h.name}的委託「${o.n}」還沒做完、離村子又遠，今晚在${(CELL_N[o.z] || [])[c] || ZONES[o.z].n}紮營`);
+  ev('', '紮營', `${h.name}今晚在${(CELL_N[o.z] || [])[c] || ZONES[o.z].n}紮營`);   // v22.84（開發者 12/20「紮營也是」說明太繁瑣）：只寫在哪紮營
   if (first && !offline) say(pickS(['今天打不完……就地紮營！', '走回去天都黑了，今晚睡這裡', '搭帳篷囉，明天醒來直接開打'])); }
 const MC_WAKE = { brave:['天亮了！今天一定打完！', '睡飽了，繼續！'], hot:['天亮了！今天一定打完！', '快點收一收，怪不等人！'], careful:['先看看四周……好，晚上沒有怪摸過來。收帳篷。', '帳篷收好，東西都在。出發。'],
   proud:['野外睡一晚算什麼，繼續！'], loyal:['今天做完就能回去跟你報告了。'], calm:['早安，草原。……收帳篷吧。'] };
