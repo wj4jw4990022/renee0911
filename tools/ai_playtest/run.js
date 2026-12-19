@@ -140,6 +140,7 @@ const flags = f => [f.stuck && '卡住', f.overload && '太多', f.confused && '
 
   const hist = []; let memo = '（剛打開遊戲，什麼都還不知道）', stuckRun = 0, giveUp = 0, why = '走完設定的步數', est = 0;
   for (let i = 1; i <= MAX_STEPS; i++) {
+    await sleep(800);   // 等跳出來的卡片滑上來、淡入演完再拍（那些動畫照真實時間跑，太早拍會只拍到半張）
     await page.evaluate(INPAGE);
     const st = await page.evaluate(() => __ai.stamp()), dbg = await page.evaluate(() => __ai.dbg()), items = await page.evaluate(() => __ai.list());
     if (st.wk >= UNTIL_WK) { why = `玩到第 ${UNTIL_WK} 週了`; break; }
