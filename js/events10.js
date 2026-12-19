@@ -156,13 +156,13 @@ function endView(h, tag, rg, happy, cands){
   $('end').querySelectorAll('[data-cs]').forEach(b => b.onclick = () => { const v = +b.dataset.cs; CAND_SEL = v < 0 || CAND_SEL === v ? null : v; endView(h, tag, rg, happy, cands); });
   $('end').querySelectorAll('[data-pk]').forEach(b => b.onclick = () => nextGen(+b.dataset.pk)); }
 // ================= 挖角（對-3）：不跳視窗通知，都是他的言行；他走進事務所說，你選怎麼留 =================
-const POACH_WHY = { money:['錢', '金獅事務所', '多一點錢'], danger:['常被叫去危險的地方', '銀月經紀社', '不排危險的地方'], tired:['太累了', '銀月經紀社', '多放假'], lonely:['你很久沒陪我', '銀月經紀社', '常陪我'], promise:['答應我的事沒做到', '銀月經紀社', '說到做到'] };
+const POACH_WHY = { money:['錢', '金獅事務所', '多一點錢'], danger:['常被叫去危險的地方', '銀月經紀社', '不排危險的地方'], tired:['太累了', '銀月經紀社', '多放假'], lonely:['你很久沒陪我', '銀月經紀社', '常陪我'], promise:['答應我的事沒做到', '銀月經紀社', '說到做到'], owe:['薪酬一直拖著沒發', '金獅事務所', '月底準時發薪酬'] };   // §G2-薪 v22.84：欠薪也是挖角的理由
 function poachWhy(h){ const L = []; if (['seiko', 'etf'].includes(h.goal) || dw(h, 'wealth')) L.push('money'); if (S.day - (h.lastHurt ?? -99) < 6) L.push('danger'); if (h.stress > 70 || (h.burn || 0) > 60) L.push('tired');
-  if (S.day - Math.max(-99, ...Object.values(h.talked || {})) > 8) L.push('lonely'); if ((S.prom || []).some(p => p.st === 2 && S.day - p.until < 12)) L.push('promise'); return L; }
+  if (S.day - Math.max(-99, ...Object.values(h.talked || {})) > 8) L.push('lonely'); if ((S.prom || []).some(p => p.st === 2 && S.day - p.until < 12)) L.push('promise'); if (S.pay && S.pay.g === S.gen && S.pay.owe > 0) L.push('owe'); return L; }
 function poachTick(h){ const P = S.poach; if (P && !P.wk) { P.wk = 1; P.at = dk() + 1; }   /* 舊的照月記的，改成下週 */
   if (!P) { if (S.day - (h.joined ?? h.born) < 12 || h.act === 'mission' || (S.poachY || -1) === curY()) return; const W = poachWhy(h); if (W.length < 2) return;
     const p = .03 * W.length * (1 - h.trust / 120) * (S.rep >= 55 ? .7 : 1) * ((S.infamy || 0) >= 50 ? .5 : 1) * (hasT(h, 'loyal') ? .1 : 1) * (1 + S.fame / 3000); if (!chance(p)) return;
-    const k = W.includes('money') ? 'money' : W[0], r = POACH_WHY[k][1]; S.poachY = curY();
+    const k = W.includes('owe') ? 'owe' : W.includes('money') ? 'money' : W[0], r = POACH_WHY[k][1]; S.poachY = curY();
     if (h.trust >= 85) { adj('trust', 3); ev('good', '挖角', `${h.name}說：「${r}的人來找我，我回絕了。」`); return; }
     S.poach = { k, W, r, st:0, wk:1, at:dk() + ri(1, 2) }; ev('warn', '挖角', `${h.name}：「${r}的人今天請我${youth(h) ? '吃飯' : '喝酒'}。」`);   /* v21.50 少年 */ if ((S.office.intel || 0) >= 3) ev('warn', '情報', `情報站：${r}在找${h.name}談`); return; }
   if (P.st === 0 && dk() >= P.at && !offline && !S.agOut && !$('mission').classList.contains('on') && h.act !== 'mission') { P.st = 1; if (typeof bigPre === 'function') bigPre(14, { v:{ 人:P.r } }, poachPop, 2); else poachPop(); return; }   // v19.15：先演劇場再開條件

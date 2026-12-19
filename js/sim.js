@@ -305,16 +305,18 @@ function payAdd(n){ const P = payS(); P.due += Math.max(0, Math.round(n)); }
 // 換人（他離開、退休、倒下）：還沒發的勇者薪酬當下結清（事務所付掉，記一筆）
 function payQuit(){ const P = S.pay; if (!P) return; const n = Math.round(P.due + P.owe); S.pay = { g:S.gen, due:0, owe:0, oweN:0, warn:-1 }; if (n > 0) { S.gold -= n; finAdd('pay', -n); ev('', '勇者薪酬', `還沒發的勇者薪酬 ${fmt(n)} 金，跟前一位勇者結清了`); } }
 // 月結：發勇者薪酬；錢不夠先發多少算多少，欠的記著
-function payDay(h){ const P = payS(), due = Math.round(P.due + P.owe); if (due <= 0) { P.last = null; return; }
+function payDay(h){ const P = payS(); let due = Math.round(P.due + P.owe); if (due <= 0) { P.last = null; return; }
+  const pb = h.payback > 0 ? Math.min(h.payback, Math.round(due * .7)) : 0; if (pb > 0) { h.payback -= pb; due -= pb; ev('', '勇者薪酬', `${h.name}之前跟你借的錢，這個月從薪酬扣 ${fmt(pb)} 金${h.payback > 0 ? `（還欠 ${fmt(h.payback)}）` : '，還清了'}`); }   // §G4 錢-3 v22.84（開發者 12/20「全做」）：借他的錢從勇者薪酬扣，最多扣七成
   const n = Math.min(due, Math.max(0, Math.floor(S.gold))); S.gold -= n; finAdd('pay', -n); h.wallet += n; if (typeof wlAdd === 'function') wlAdd(h, 'case', n, '勇者薪酬');
-  P.last = { d:S.day, n, due, owe:due - n }; P.due = 0; P.owe = due - n;
+  P.last = { d:S.day, n, due, owe:due - n, pb }; P.due = 0; P.owe = due - n;
   if (P.owe > 0) { P.oweN = (P.oweN || 0) + 1; adj('trust', -10); adj('mood', -10);
     ev('warn', '欠薪', `事務所的錢不夠，勇者薪酬 ${fmt(due)} 金只發了 ${fmt(n)}，還欠 ${fmt(P.owe)}，下個月先補`);
     if (!offline) say(P.oweN >= 2 ? '老闆……已經兩個月了。我也要吃飯的' : '老闆，這個月的薪酬呢……？');
-    if (P.oweN >= 2) { h.strikeDays = Math.max(h.strikeDays || 0, 1); P.oweN = 0; ev('warn', '欠薪', `連著兩個月欠薪，${h.name}不肯出門了`); } }
+    if (P.oweN >= 2) { h.strikeDays = Math.max(h.strikeDays || 0, 1); P.oweN = 0; ev('warn', '欠薪', `連著兩個月欠薪，${h.name}不肯出門了`);
+      if (!S.poach && h.trust < 85 && !hasT(h, 'loyal')) S.poach = { k:'owe', W:['owe'], r:'金獅事務所', st:0, wk:1, at:dk() + 1 }; /* §G2-薪 v22.84（開發者 12/20「全做」）：連欠兩個月，別家也來挖角（走挖角那套：開條件、打感情牌、尊重他） */ } }
   else { P.oweN = 0; ev('good', '勇者薪酬', `發了勇者薪酬 ${fmt(n)} 金給${h.name}`); } }
 // 月底前（最後一週一早）：錢不夠發勇者薪酬，提醒一次
-function payWarn(){ const P = payS(); if (P.warn === S.day || wkOf() !== 3) return; const n = payAll(); if (n > 0 && S.gold < n) { P.warn = S.day; ev('warn', '勇者薪酬', `月底要發勇者薪酬 ${fmt(n)} 金，事務所的錢不夠，記得留一點`); } }
+function payWarn(){ const P = payS(); if (P.warn === S.day || !monEnd()) return; const n = payAll(); if (n > 0 && S.gold < n) { P.warn = S.day; ev('warn', '勇者薪酬', `月底要發勇者薪酬 ${fmt(n)} 金，事務所的錢不夠，記得留一點`); } }
 
 // ================= 每天開始：勇者決定今天做什麼 =================　§A1 §A2-4 §F3
 function dayStart(){
@@ -1577,7 +1579,7 @@ function dayEnd(){
   if (h.stress > 70) adj('mood', -4);
   // 生活費
   if (ME && typeof rentPay === 'function') rentPay(h); if (ME && typeof allowTick === 'function') allowTick(h);   // v21.21（錢-2 ④）：每天的生活費改成每月付房租，住處能挑
-  if (h.payback && h.wallet > 30) { const p = Math.min(h.payback, Math.round(h.wallet * .5)); h.wallet -= p; S.gold += p; h.payback -= p; }
+  // §G4 錢-3 v22.84：借他的錢改成月結時從勇者薪酬扣（payDay），不再每天從錢包拿
   // 健康
   { const hr = hasP(h, 'side') ? .5 : 1; if (h.bedDays > 0 || was === 'rest') h.health = clamp(h.health + 4 * hr, 0, 100); else h.health = clamp(h.health + hr, 0, 100); }
   if (ME && careerK(h) > .85) h.health = clamp(h.health - .3, 0, 100);
@@ -1968,7 +1970,7 @@ function showSummary(a){
   // 草圖甲：他的生活這張只寫一行重點（種田 6 週・收 6 份止血草），工錢、花掉、收成、心情收進細節
   const LF = (() => { const n = S.msgs.filter(m => m.d >= a.day && /^(累倒|過勞|重傷|意外|生病|病情惡化)$/.test(m.g)).length, kl = (h.kills || 0) - (a.kills != null ? a.kills : h.kills || 0), ch = ((S.stat || {})['寶箱'] || 0) - (a.chest != null ? a.chest : (S.stat || {})['寶箱'] || 0), fw = (S.farmN || 0) - (a.farmN || 0), cr = (S.cropN || 0) - (a.cropN || 0), crN = matName(S.cropK || farmKey());
     /* 開發者 12/15 甲（照實記帳）：收入、花掉都用離線時真的記下來的；對不上的差額（吃喝、被搶、撿到的…）另寫一筆，加起來一定等於錢包的變化 */
-    const oi = S.offIn || {}, os = S.offSp || {}, IN_N = { farm:'工錢', allow:'零用錢', hunt:'打怪撿的', case:'委託分成', side:'外快', kid:'孩子寄的', other:'別人給的' }, IN_S = { farm:`種田 ${fw} 週・自己收著`, allow:'事務所給的', side:'自己接的案子', kid:'孩子寄回來的' };
+    const oi = S.offIn || {}, os = S.offSp || {}, IN_N = { farm:'工錢', allow:'零用錢', hunt:'打怪撿的', case:'勇者薪酬', side:'外快', kid:'孩子寄的', other:'別人給的' }, IN_S = { farm:`種田 ${fw} 週・自己收著`, allow:'事務所給的', side:'自己接的案子', kid:'孩子寄回來的' };
     const inT = Object.values(oi).reduce((x, v) => x + v, 0), spT = Object.values(os).reduce((x, v) => x + v, 0), dW = Math.round((b.wallet || 0) - (a.wallet || 0)), gap = dW - (inT - spT);
     const spAll = spT + (gap < 0 ? -gap : 0), spL = Object.keys(os).filter(k => os[k] > 0).sort((x, y) => os[y] - os[x]).map(k => [WL_N[k] || '其他', os[k]]).concat(gap < 0 ? [['吃喝、雜支', -gap]] : []);
     const inRows = Object.keys(oi).filter(k => oi[k] > 0).sort((x, y) => (x === 'farm' ? -1 : y === 'farm' ? 1 : oi[y] - oi[x])).map(k => [IN_N[k] || WL_N[k] || '收入', `${fmt(oi[k])} 金・${IN_S[k] || '這段時間進來的'}`]).concat(gap > 0 ? [['其他收入', `${fmt(gap)} 金・撿到的、別人給的`]] : []);

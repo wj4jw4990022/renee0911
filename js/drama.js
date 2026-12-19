@@ -66,7 +66,7 @@ function riskCtx(h, ctx){ const v = ctx.v = Object.assign({}, ctx.v || {}), fl =
   if (ZONES[z]) { v.格 = v.地方 = ZONES[z].n; v.怪 = ZONES[z].mon; } v.藥水數 = zhN(Math.min(19, pt));
   if (pt <= 2) fl.push('藥水很少'); if ((h.mem || []).some(m => m.k === 'nearDeath' && m.z === z)) fl.push('在那裡出過事'); if ((h.mem || []).some(m => m.k === 'forced')) fl.push('上次也硬排'); }
 // 第二批（談判、精英怪、下一區、挖角、心願）
-const WHY_FL = { money:'錢', danger:'危險', tired:'太累', lonely:'很久沒陪', promise:'食言' };
+const WHY_FL = { money:'錢', danger:'危險', tired:'太累', lonely:'很久沒陪', promise:'食言', owe:'欠薪' };
 function strikeCtx(h, ctx){ const v = ctx.v = Object.assign({}, ctx.v || {}), fl = ctx.flags = (ctx.flags || []).slice(); v.數字 = zhN(Math.max(1, h.workStreak || 0));
   if (v.抽成) fl.push('錢'); if (typeof poachWhy === 'function') poachWhy(h).forEach(k => { if (WHY_FL[k] && !fl.includes(WHY_FL[k])) fl.push(WHY_FL[k]); }); }
 function poachCtx(h, ctx){ const v = ctx.v = Object.assign({}, ctx.v || {}), fl = ctx.flags = (ctx.flags || []).slice(), P = S.poach, W = P && typeof POACH_WHY !== 'undefined' && POACH_WHY[P.k];
