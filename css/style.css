@@ -1,8 +1,8 @@
 /* 字型：俐方體11號（Cubic 11，SIL OFL，見 fonts/Cubic_11-OFL.txt） */
 @font-face { font-family:'Cubic11'; src:url('../fonts/Cubic_11.woff2') format('woff2'); font-display:swap; }   /* 地圖上的小字（canvas）還用這個 */
 /* v22.32 介面字型：源泉圓體 TW（SIL OFL，見 fonts/GenSenRounded2-OFL.txt；子集由 tools/font_subset.py 產生）。v17.74～v22.31 是 jf open 粉圓 2.0 */
-@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=22.68') format('woff2'); font-display:swap; }
-@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=22.68') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
+@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=22.69') format('woff2'); font-display:swap; }
+@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=22.69') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
 /* 孤勇者 樣式 */
 :root { --bg:#f3e0b2; --panel:#fbf0d2; --panel2:#fbf0d2; --line:#b08a55; --text:#3b2616; --muted:#5e4128; --gold:#f2c14e; --green:#6fcf97; --red:#ff7b7b; --orange:#ffb347; --blue:#59a8ff; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }   /* v17.21：雙點擊不縮放 */
@@ -2985,7 +2985,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app #sheet .sh { padding:10px 12px 4px; }
 #app #sheet #shS.subs { padding:0 12px 6px; }
 #app #sheet .shR { display:none !important; }
-#app .sb .ckrel { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:4px 0 2px; padding:6px 0 0; border-top:2px dashed #c9ad86; overflow-x:visible; scrollbar-width:none; }   /* v22.69（試跑 v22.68）：放不下就換行，不再往右藏（身上裝備頁的「商店」被切掉一半、看不出能滑） */
+#app .sb .ckrel { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:4px 0 2px; padding:6px 0 0; border-top:2px dashed #c9ad86; overflow-x:visible; scrollbar-width:none; }   /* v22.69（試跑 v22.69）：放不下就換行，不再往右藏（身上裝備頁的「商店」被切掉一半、看不出能滑） */
 #app .sb .ckrel::-webkit-scrollbar { display:none; }
 #app #shB .ckrel > span { flex:none; font-size:12px !important; color:#6b452d; white-space:nowrap; }
 #app .sb .ckrel button { display:flex; align-items:center; gap:3px; flex:none; min-height:44px; padding:2px 10px; font-size:14px; background:#fff; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 3px 0 #a8949a; clip-path:none; filter:none; color:#3f2631; white-space:nowrap; }
@@ -3180,7 +3180,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #end .epqr .ic, #end .eqm .ic { flex:none; }
 /* v22.66（12/18 討論決定 10，試跑字跑版）：一個字單獨掉到下一行的，盡量把前面的字一起帶下去（不支援的瀏覽器照舊）；按鈕上的字兩行時平均分 */
 #mission, #sheet, #tipbox { text-wrap:pretty; }
-#qbox .qbt, #evp, #thea .thL { text-wrap:pretty; }   /* v22.69（試跑 v22.68）：問題框、大事和隱藏事件的字框，最後一行不只剩一兩個字 */   /* 檢查員 12/18：只套在小卡、頁面，不整頁套（手機會頓） */
+#qbox .qbt, #evp, #thea .thL { text-wrap:pretty; }   /* v22.69（試跑 v22.69）：問題框、大事和隱藏事件的字框，最後一行不只剩一兩個字 */   /* 檢查員 12/18：只套在小卡、頁面，不整頁套（手機會頓） */
 button, .pb b, .pb small { text-wrap:balance; }
 /* 狀態列太長不換兩行，後面用「…」 */
 #app #actw > #act { min-width:0; flex:0 1 auto; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
