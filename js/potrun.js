@@ -15,11 +15,11 @@ const prBad = h => !h || h.jailed || ['bed', 'gone', 'private', 'visit', 'dying'
 const prAway = h => !!h && heroMap(h) !== 'vil';   // 他人在外面（野外、據點、營地）
 const prMode = h => typeof supFar === 'function' && supFar(h) ? 'far' : 'near';
 const prZ = h => h.act === 'hunt' && h.zone >= 0 ? h.zone : h.act === 'camp' && h.campZ >= 0 ? h.campZ : h.act === 'mission' && h.mission && !h.mission.ug ? h.mission.z : -1;
-const prMpOn = h => !!h && (h.cls === 'mage' || potAll(h, 'm') > 0);   // §D3 v22.84：法師（技能靠魔力）、或身上帶著魔力藥水
+const prMpOn = h => !!h;   // §D3 v22.84（開發者 12/19「每個職業都要」）：每個職業的藥水格都顯示魔力藥水
 // ---------- ① 狀態列的藥水格 ----------
 function prChip(){ const h = H(), w = $('actw'); if (!h || !w || typeof matImgTag !== 'function') return; let c = $('potChip');
   if (!c) { c = document.createElement('span'); c.id = 'potChip'; w.insertBefore(c, w.firstChild); w.style.cursor = 'pointer'; w.onclick = e => { e.stopPropagation(); prCard(); }; }
-  const n = potTot(h), mo = prMpOn(h), mn = mo ? potAll(h, 'm') : 0, low = n <= PR_LOW, k = `${n}|${low}|${!!S.potRun}|${h.name}|${mo ? mn : '-'}`;   /* §D3 v22.84（Duet 五局第 2 局：法師的魔力藥水看不到）：法師、身上有魔力藥水，格子裡多一個藍瓶和數字 */   /* v22.52（法師試跑：選完勇者還寫「阿席身上的血量藥水」）：換人也要重寫 */
+  const n = potTot(h), mo = prMpOn(h), mn = mo ? potAll(h, 'm') : 0, low = n <= PR_LOW, k = `${n}|${low}|${!!S.potRun}|${h.name}|${mo ? mn : '-'}`;   /* §D3 v22.84（Duet 五局第 2 局：法師的魔力藥水看不到）：格子裡多一個藍瓶和數字（每個職業） */   /* v22.52（法師試跑：選完勇者還寫「阿席身上的血量藥水」）：換人也要重寫 */
   if (c.dataset.k !== k) { c.dataset.k = k; c.className = 'pchip' + (low ? ' low' : ''); c.innerHTML = `${matImgTag('pot_h0', 14)}<b>${n}</b>${mo ? `${matImgTag('pot_m0', 14)}<b class="${mn <= 0 ? 'mlow' : 'mp'}">${mn}</b>` : ''}${S.potRun ? '<i class="prrun"></i>' : ''}`; c.title = `${h.name}身上的藥水`; }
   const d = w.querySelector('.hdot'); if (d) d.style.display = 'none'; }
 { const r0 = renderTop; renderTop = function(){ r0(); try { prChip(); } catch (e) { console.error(e); } }; }
@@ -41,9 +41,9 @@ const prHrTxt = hr => hr < .75 ? '半小時' : `${Math.max(1, Math.round(hr * 2)
 function prCard(){ const h = H(); if (!h) return; const hp = Math.round(clamp(h.hp || 0, 0, 1) * 100), st = prState(h);
   const rows = PT.map(([k, n, ...F]) => { const a = F.map(f => h[f] || 0), t = a[0] + a[1] + a[2]; if (k === 'm' && !h.mpMax && !t) return '';
     const sz = a.map((x, i) => x ? `${PSZ[i]} ${x}` : '').filter(Boolean).join('・');
-    return `<div class="ptr"><span class="pti">${matImgTag(potKey(k, 0), 32)}</span><span class="ptm">${n}藥水<small>${sz || '沒有了'}</small></span><b class="prn${k === 'h' && t <= PR_LOW || k === 'm' && h.cls === 'mage' && t <= 0 ? ' low' : ''}">${t} 瓶</b></div>`; }).join('');
+    return `<div class="ptr"><span class="pti">${matImgTag(potKey(k, 0), 32)}</span><span class="ptm">${n}藥水<small>${sz || '沒有了'}</small></span><b class="prn${k === 'h' && t <= PR_LOW || k === 'm' && t <= 0 ? ' low' : ''}">${t} 瓶</b></div>`; }).join('');
   const est = prAway(h) ? prEst(h) : null;
-  const mp0 = prMpOn(h) && h.cls === 'mage' && potAll(h, 'm') <= 0;   // §D3 v22.84（Duet 第 2 局：魔力藥水 0 瓶還寫「藥水還夠」）
+  const mp0 = potAll(h, 'm') <= 0;   // §D3 v22.84（Duet 第 2 局：魔力藥水 0 瓶還寫「藥水還夠」）
   const et = est == null ? '' : `<div class="prest">${mp0 && est > 0 ? `魔力藥水沒了，魔力用完就放不出技能。` : ''}${est >= 30 ? (mp0 ? '血量藥水還夠，照這區的怪能打很久' : '藥水還夠，照這區的怪能打很久') : est <= 0 ? '再打下去很危險，<b>現在就該撤退</b>' : `照這區的怪，大概還能打<b> 約 ${est} 隻</b>；藥水用完會提早撤退回村`}</div>`;
   openPop(`<div class="prhp"><span>血量 ${hp}%</span><i><b style="width:${hp}%;background:${hp > 50 ? '#6fcf97' : hp > 25 ? '#ffb347' : '#ff7b7b'}"></b></i></div>${rows}${et}
     <button class="pb au mgo" id="prGo" ${st.off ? 'disabled' : ''}><span class="prgt"><b>${st.mode === 'vil' ? '去倉庫給他 ›' : '緊急送藥 ›'}</b><small>${esc(st.t)}</small></span></button>`, `藥水・${h.name}身上`, '時間', false, true);
