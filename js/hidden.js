@@ -162,7 +162,7 @@ function hidMonth(){ const D = hidS(), h = H(); if (S.hidRM === S.day) return; S
 // NPC 說話時：有傳聞、說話的人對得上，就說傳聞（npctalk.js 呼叫）
 function hidClue(n){ if (!S.hidR) return null; const E = HID.find(x => x.id === S.hidR); if (!E) return null;
   const ok = E.who === 'v' ? n.role === 'villager' : n.role === E.who; if (!ok || !chance(.35)) return null;
-  const D = hidS(); if (!D[E.id]) D[E.id] = {}; if (!D[E.id].k) { D[E.id].k = S.day; D[E.id].by = n.name; if (!offline) ev('good', '傳聞', `${n.name}說了一件怪事，記在案件簿的「傳聞」`); hidOpenBook(); }
+  const D = hidS(); if (!D[E.id]) D[E.id] = {}; if (!D[E.id].k) { D[E.id].k = S.day; D[E.id].by = n.name; if (!offline) ev('good', '傳聞', typeof featOn === 'function' && !featOn('book') ? `${n.name}說了一件怪事，我先記下來了` : `${n.name}說了一件怪事，記在案件簿的「傳聞」`);   /* v22.84：案件簿還沒開，不提案件簿 */ hidOpenBook(); }
   return hidNm(pick(E.clue)); }
 // ---------- 條件對上就開演（一個月最多一件） ----------
 let hidLastHr = -1;

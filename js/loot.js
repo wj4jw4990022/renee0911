@@ -437,6 +437,7 @@ function matGo(k){ if (k === 'cube') return ['去他的裝備', () => openSheet(
   const h = H(), top = Math.min(6, typeof topZ === 'function' ? topZ() : 0);
   for (let z = 0; z <= top; z++) for (const sl of CRAFT_SLOTS) { if (sl === 'sub' && !subOf(h)) continue; if (rcpOf(sl, z).list.some(x => x.k === k)) return ['拿去打造', sm('make', () => { SM.z = z; SM.sl = sl; SM.add = null; SM.ao = SM.od = false; smithMakePop(); })]; }
   return ['拿去打造', sm('make')]; }
+{ const g0 = matGo; matGo = function(k){ const r = g0(k); if (!r || typeof sheetOk !== 'function') return r; const need = r[0] === '去他的裝備' ? ['hero', 'gear'] : r[0] === '拿去做藥水' ? ['gear', 'pot'] : r[0] === '拿去加工' ? ['gear', 'proc'] : ['gear', 'smith']; return sheetOk(...need) ? r : null; }; }   // §K0 v22.84（Duet 五局第 4 局：「拿去打造」按了是還沒開放）：要去的地方還沒開，就不出這顆
 function matCard(k){ const n = (S.mat || {})[k] || 0, req = (S.mreq || []).find(q => q.until > S.day && q.k === k), sp = typeof sellP8 === 'function' ? sellP8 : x => Math.round(matPrice(x) * scaleK());
   let q = req ? Math.max(0, n - (req.n || 0)) : n;   // v22.83（AI 試跑 v22.80 第 97 步）：委託要用的先留著，預設只賣多出來的   // v22.10（開發者 12/15「只出現要賣幾個，可以自己選擇」）：拿掉助理留下的三行設定（可以賣、能拿去交委託、至少留幾個），改成自己選賣幾個，預設全部
   openPop(`<div class="mcd"><span class="pb ns mci">${matImgTag(k, 64)}</span><div><b class="f16">有 ${fmt(n)} 個・${{ common:'常見', rare:'少見', gath:'採集', elite:'精英魔王', scroll:'卷軸', proc:'加工品' }[matKind(k)]}</b><div class="f14 mu">${matSrc(k)}</div></div></div>${typeof matDesc === 'function' && matDesc(k) ? `<div class="pb ofc gdsc">${esc(matDesc(k))}</div>` /* v22.81：素材介紹（js/gear_more.js） */ : ''}
@@ -454,7 +455,11 @@ function matCard(k){ const n = (S.mat || {})[k] || 0, req = (S.mreq || []).find(
   { const g = matGo(k), go = $('mcGo'); if (go && g) go.onclick = () => { closeMission(); g[1](); }; $('mcSell').onclick = () => { closeMission(); openSheet('gear', 'sell'); }; }   // v22.11（快速跳轉 ②）
   $('mcNow').onclick = () => { const have = S.mat[k] || 0, m = Math.min(q, have); if (!m) return; S.mat[k] = have - m; if (!(S.mat[k] > 0)) delete S.mat[k]; const g = sp(k) * m; S.gold += g; finAdd('mat', g); toast(`賣了 ${m} 個${matName(k)}，+${fmt(g)} 金`); closeMission(); renderAll(); }; }
 function matBuy(c){ S.mat = S.mat || {};
-  if (c === 'up') { const p = MAT_UP[S.matUp || 0]; if (!p || S.gold < p) return; S.gold -= p; finAdd('office', -p); S.matUp = (S.matUp || 0) + 1; toast(`素材倉庫擴充到 ${matCap()} 格`); }
+  if (c === 'up') { const p = MAT_UP[S.matUp || 0]; if (!p || S.gold < p) return;   // §E1-2 v22.84（Duet 五局第 4 局：擴建一按就扣 500，沒先問、沒紀錄）：先問一次，扣了記一筆
+    openPop(`<div class="f14" style="text-align:center;margin:6px 0 10px">要花 <b>${fmt(p)} 金</b>，把倉庫擴充到 ${matCap() + 10} 格嗎？</div><button class="pb au mgo" id="muYes"><b>擴充（${fmt(p)} 金）</b></button><button class="pb ns" id="muNo" style="margin-top:6px;width:100%">先不要</button>`, '倉庫擴充', '寶物', false, true);
+    $('muNo').onclick = () => closeMission();
+    $('muYes').onclick = () => { if (S.gold < p) { toast('事務所的錢不夠'); return; } S.gold -= p; finAdd('office', -p); S.matUp = (S.matUp || 0) + 1; ev('', '倉庫', `花了 ${fmt(p)} 金，倉庫擴充到 ${matCap()} 格`); toast(`素材倉庫擴充到 ${matCap()} 格`); closeMission(); renderAll(); };
+    return; }
   else if (c.startsWith('s_')) { matCard(c.slice(2)); return; }
   else if (c.startsWith('c_')) MAT_CAT = c.slice(2);
   else if (c.startsWith('q_')) matReqGive(+c.slice(2));   // v18.48 素材委託

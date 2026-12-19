@@ -2149,7 +2149,7 @@ function resolveMission(){
   if (o.n && typeof qDoneAdd === 'function') try { qDoneAdd(h, o, o.win != null ? !!o.win : S.fame >= f0, S.gold - g0, S.fame - f0); } catch (e) { console.error(e); }   // v20.25：已完成／結案紀錄
   if (!live || H() !== h) return;
   const ok = o.win != null ? !!o.win : S.fame >= f0, hurt = h.bedDays > 0 || h.act === 'bed';
-  RES = { t:performance.now(), ok, n:o.n || '', gold:S.gold - g0, fame:S.fame - f0, lv:h.lv > lv0, hurt };
+  RES = { t:performance.now(), ok, n:o.n || '', gold:S.gold - g0, fame:S.fame - f0, lv:h.lv > lv0, lvN:h.lv, hn:h.name, hurt };
   h.retT = S.day;
   const away = k === 'commute' || k === 'trip';
   if (ok && away) { const fan = S.npcs.find(n => n.role === 'fan' && n.alive) || S.npcs.filter(n => n.alive && !n.dark && n.aff >= 50).sort((a, b) => b.aff - a.aff)[0]; if (fan) S.welcome = { id:fan.id, day:dk() }; }
@@ -2166,7 +2166,7 @@ function drawResBanner(now){
     ctx.globalAlpha = a; ctx.fillStyle = 'rgba(16,20,30,.88)'; ctx.fillRect(x, y, w, 52); ctx.fillStyle = RES.ok ? '#f2c14e' : '#ff7b7b'; ctx.fillRect(x, y, w, 3);
     ctx.font = '15px Cubic11, sans-serif'; const t1 = RES.mini ? '今天收工' : RES.ok ? '委託完成！' : '委託失敗……'; ctx.fillText(t1, 180 - ctx.measureText(t1).width / 2, y + 21);
     ctx.font = '11px Cubic11, sans-serif'; ctx.fillStyle = '#f1ece0'; const t2 = RES.mini ? `${RES.n} · 打倒 ${RES.kills} 隻` : RES.n.length > 18 ? RES.n.slice(0, 17) + '…' : RES.n; ctx.fillText(t2, 180 - ctx.measureText(t2).width / 2, y + 35);
-    const t3 = RES.mini ? `今天賺了 ${fmt(RES.earn)} 金` : RES.ok ? `事務所 ${RES.gold >= 0 ? '+' : ''}${fmt(RES.gold)} 金 · 名聲 ${RES.fame >= 0 ? '+' : ''}${RES.fame}${RES.lv ? ' · 升級了！' : ''}` : `名聲 ${RES.fame >= 0 ? '+' : ''}${RES.fame}${RES.hurt ? ' · 受傷了' : ''}`;
+    const t3 = RES.mini ? `今天打怪賺了 ${fmt(RES.earn)} 金${RES.cut ? ` · 事務所分到 ${fmt(RES.cut)}` : ''}` : RES.ok ? `事務所 ${RES.gold >= 0 ? '+' : ''}${fmt(RES.gold)} 金 · 名聲 ${RES.fame >= 0 ? '+' : ''}${RES.fame}${RES.lv ? ` · ${RES.hn}升到 Lv${RES.lvN}` : ''}`   /* §G2 v22.84（Duet 五局：「今天賺了 83 金」跟事務所的錢對不起來、「升級了！」不知道是誰升級） */ : `名聲 ${RES.fame >= 0 ? '+' : ''}${RES.fame}${RES.hurt ? ' · 受傷了' : ''}`;
     ctx.fillStyle = '#a3abbd'; ctx.fillText(t3, 180 - ctx.measureText(t3).width / 2, y + 48); ctx.globalAlpha = 1;
   } catch (e) { if (!scnErr++) console.error(e); } finally { BUB_R.length = 0; }
 }
@@ -3268,7 +3268,7 @@ function calStrip(h, eta){
 // 平常打怪：記下今天一開始的打倒數，收工時做成小橫幅
 function huntMark(h){ if (h.act === 'hunt' && (!S.huntDay || S.huntDay.day !== dk())) S.huntDay = { day:dk(), k0:h.kills || 0, z:h.zone }; }
 function huntBanner(h){ if (offline || !S.huntDay || S.huntDay.day !== dk()) return; const z = ZONES[S.huntDay.z];
-  RES = { t:performance.now(), mini:1, ok:true, n:z ? z.n : '', kills:Math.max(0, (h.kills || 0) - S.huntDay.k0), earn:h.earnToday || 0 }; }
+  RES = { t:performance.now(), mini:1, ok:true, n:z ? z.n : '', kills:Math.max(0, (h.kills || 0) - S.huntDay.k0), earn:h.earnToday || 0, cut:h.cutToday || 0 }; }
 
 // ================= v17.6：任務演出 =================　§F4 §演-根
 // 接下委託時就先擲好成敗（preRoll，機率和原本一樣），演出照這個結果走：

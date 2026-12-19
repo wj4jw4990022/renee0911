@@ -66,7 +66,7 @@ const DQ = [
   { id:'flowers', am:1, c:h => h.act === 'hunt' && [2, 3, 4].includes(moNow()) && chance(.4), t:() => '今天天氣好好，想繞遠路經過花田再去打怪', o:['去吧', '走近路'], def:0,
     r:[h => { adj('mood', 4); adj('stress', -3); h.lateStart = dk(); }, h => { adj('mood', -1); }] },
   // ---- 收工後 ----　§I2-3
-  { id:'date', pm:1, c:h => { const n = h.partner && npc(h.partner); return n && n.alive; }, t:h => `晚上可以約${npc(h.partner).name}嗎？`, o:['去吧', '今天早點睡', '我陪你們去吃飯'], def:0,
+  { id:'date', pm:1, c:h => { const n = h.partner && npc(h.partner); return n && n.alive && (h.wallet || 0) >= 20; } /* §I2-3 v22.84（Duet 五局：答應了才說錢不夠）：約會要 20 金，錢包不夠就不問 */, t:h => `晚上可以約${npc(h.partner).name}嗎？`, o:['去吧', '今天早點睡', '我陪你們去吃飯'], def:0,
     r:[h => { const n = npc(h.partner); h.lzWant = { day:dk(), k:'date', id:n.id, nm:n.name }; adj('trust', 1); }, h => { h.lzWant = { day:dk(), k:'sleep' }; adj('mood', dw(h, 'romance') ? -6 : -2); }, h => { const n = npc(h.partner); h.lzWant = { day:dk(), k:'date', id:n.id, nm:n.name, with:1 }; }] },
   { id:'pub', pm:1, c:h => !youth(h) && friendsN() >= 1 && (h.wallet || 0) >= 15, t:() => '朋友約我去酒館，可以晚點回家嗎？', o:['去吧', '別喝太多', '早點休息'], def:0,
     r:[h => { const n = dqFriend(h); h.lzWant = { day:dk(), k:'tchat', id:n ? n.id : null, nm:n ? n.name : '' }; adj('mood', 2); }, h => { const n = dqFriend(h); h.lzWant = { day:dk(), k:'tchat', id:n ? n.id : null, nm:n ? n.name : '' }; h.carefulNext = 1; }, h => { h.lzWant = { day:dk(), k:'sleep' }; adj('mood', hx(h, 'X') > .6 ? -4 : -1); }] },
@@ -167,7 +167,7 @@ function openCmd(){
   m.innerHTML = ops.map(([k, n, ic], i) => { const L = i < half, odd = !L && ops.length - half < half, r = L ? i : i - half + (odd ? .5 : 0), zz = odd ? 10 : r === 1 ? 15 : 0, top = (y0 + r * PIT * z) / z,   /* v21.41（第八輪試跑）：右邊少一顆時往下半格，兩邊對稱 */ x = ops.length === 1 ? `left:${clamp(pt.x, 64 * z, W - 64 * z) / z}px;transform:translateX(-50%)` /* v22.70：只有一顆（新手教學期間）時放在他頭上正中間，站在畫面邊邊也不會被切掉 */ : L ? `right:${(W - cx + (30 + zz) * z) / z}px` : `left:${(cx + (36 + zz) * z) / z}px`;   /* 中間那顆往外一點，像圍成弧形 */
     return `<button class="pb hmb" data-cmd="${k}" style="top:${top}px;${x}">${IC(ic, 2)}<b>${n}</b></button>`; }).join('')
     + `<span class="pb ns htag" style="left:${pt.x / z}px;top:${(pt.y + 16 * z) / z}px">${esc(h.name)}・${esc(($('act').textContent || '').replace(/^[^：]*：/, ''))}</span>`;
-  st.appendChild(m);
+  st.appendChild(m); m.dataset.act = h.act; m.dataset.px = pt.x; m.dataset.py = pt.y;   // v22.84：記下開的時候他在做什麼、在哪
   m.onclick = e => { if (e.target === m) closeHMenu(); };
   m.querySelectorAll('[data-cmd]').forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.cmd; if (k !== 'tac' && k !== 'quit') closeHMenu(); doCmd(k); });
 }
@@ -900,7 +900,7 @@ const PICK_SAY = {
 };
 const PICK_INFO = { warrior:['血量、防禦', '攻速'], archer:['攻速、連擊', '防禦'], mage:['攻擊、爆擊', '血量'], thief:['閃避、打怪多拿錢', '攻擊略低'] };
 function startPick(){
-  const used = new Set(), cs = ['warrior', 'archer', 'mage', 'thief'].map(k => { let c, n = 0; do { c = newHero({ cls:k }); } while (used.has(c.name) && n++ < 20); used.add(c.name); c.perks = []; c.pickSay = pick(PICK_SAY[c.trait] || PICK_SAY.calm); return c; });
+  const used = new Set(), cs = ['warrior', 'archer', 'mage', 'thief'].map(k => { let c, n = 0; do { c = newHero({ cls:k }); } while (used.has(c.name) && n++ < 20); used.add(c.name); c.perks = []; c.pickSay = pick((PICK_SAY[c.trait] || PICK_SAY.calm).filter(t => !(['archer', 'mage'].includes(k) && /站在前面/.test(t))));   /* v22.84（Duet 五局第 3 局：弓箭手說「我還站在前面」）：弓手、法師不抽站前面那句 */ return c; });
   S.pick = cs; S.pickI = 0; pickView();
 }
 // v22.70（開發者 12/18「改的跟經紀人頁差不多」）：跟「你是誰」頁同一種排法：上面固定一格看這位，下面四個頁籤一次看一位，最下面「就是他」
@@ -986,3 +986,9 @@ if (typeof ART !== 'undefined' && ART.ui) Object.assign(ART.ui, {
 });
 // v18.47：花錢頁「素材」分頁的圖示（史萊姆黏液，design-wip design/ui/material/icons）
 if (typeof ART !== 'undefined' && ART.ui && typeof MAT_IMG !== 'undefined') ART.ui['素材'] = [16, 16, MAT_IMG['0_0']];
+
+// §K4-1 v22.84（Duet 五局第 3 局：點他跳出「檔案」，按了卻是「還沒開放」）：功能還沒開，選單就不列那一顆
+{ const c0 = cmdOptions; cmdOptions = function(h){ const a = c0(h); return typeof sheetOk === 'function' ? a.filter(o => o[0] !== 'file' || sheetOk('hero', 'state')) : a; }; }
+// §K4-1 v22.84（Duet 五局第 5 局：點他跳出的小框一直黏在畫面上，字是舊的、位置跟他錯開）：他換事做、或走開了，小框自己收起來（下面的小卡開著時不收）
+setInterval(() => { try { const m = $('hmenu'); if (!m || !m.dataset.act || m.querySelector('.hcard')) return; const h = H(), pt = typeof heroScr === 'function' ? heroScr() : null;
+  if (!h || h.act !== m.dataset.act || !pt || Math.hypot(pt.x - +m.dataset.px, pt.y - +m.dataset.py) > 90 * (typeof UIZ !== 'undefined' ? UIZ : 1)) closeHMenu(); } catch (e) {} }, 500);

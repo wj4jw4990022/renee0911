@@ -33,7 +33,7 @@ function prEst(h){ const z = prZ(h); if (z == null || z < 0 || !MON2[z] || typeo
 function prState(h){ const r = S.potRun;
   if (r) return { off:1, t:`跑腿的在路上，預計 ${clock24(6 + (r.at - dk()) * 24)} 到` };
   if (prBad(h)) return { off:1, t:'他現在收不到藥' };
-  if (!prAway(h)) return { mode:'vil', t:'他在村子裡，去倉庫直接給他' };
+  if (!prAway(h)) return typeof sheetOk === 'function' && !sheetOk('gear', 'pot') ? { off:1, t:'他在村子裡，缺藥水會自己去買' } : { mode:'vil', t:'他在村子裡，去倉庫直接給他' };   // §K0 v22.84（Duet 五局第 4 局：「去倉庫給他」按了是還沒開放）
   if (S.potRunDay === dk()) return { off:1, t:'今天送過了，明天才能再送' };
   const m = prMode(h); return { mode:m, t:m === 'far' ? `驛站送到據點，${hourOf() >= 15 ? '明天' : '今天'}晚上拿到` : `約 ${prHrTxt(prHr(h))} 送到` }; }
 const prHr = h => Math.abs((h.x || GX) - GX) / (UPH.walk * 1.6) + .15;   // 跑腿的用跑的，比走路快六成
@@ -66,7 +66,7 @@ function prGo(){ const h = H(), st = prState(h); if (st.off || st.mode === 'vil'
   S.gold -= C.tot; finAdd('shop', -C.tot); const far = st.mode === 'far', now = bzNow(), z = prZ(h);
   const at = far ? dk() + (hourOf() >= 15 ? 1 : 0) + 12 / 24 : now + prHr(h) / 24;   // 遠地：晚上 6 點送到據點（跟送補給一樣）
   S.potRun = { st:now, at, far:far ? 1 : 0, z, p, fee:C.fee }; S.potRunDay = dk(); PRSEL = null;
-  addMsg('me', far ? '我請驛站把藥水送去據點了，晚上記得拿' : '藥水快沒了吧？我叫跑腿的送過去了，等一下就到');
+  addMsg('me', far ? '我請驛站把藥水送去據點了，晚上記得拿' : potTot(h) <= PR_LOW ? '藥水快沒了吧？我叫跑腿的送過去了，等一下就到' : '我叫跑腿的送藥水過去，等一下就到');   /* v22.84（Duet 五局第 2 局：身上還有 6 瓶也說「快沒了吧」） */
   ev('good', '緊急送藥', `${far ? '驛站' : '跑腿的'}帶著 ${prDesc(p)} 出發了（${fmt(C.tot)} 金）`); toast(far ? '驛站馬車出發了，晚上送到' : '跑腿的出發了'); closeMission(); renderAll(); }
 const prDesc = p => PT.map(([k, n, ...F]) => { const t = F.reduce((a, f) => a + (p[f] || 0), 0); return t ? `${t} 瓶${n}藥水` : ''; }).filter(Boolean).join('、') || '藥水';
 // ---------- 送到 ----------
@@ -77,7 +77,7 @@ function prTick(){ const r = S && S.potRun; if (!r) return; const h = H(); if (!
   adj('trust', 1); ev('good', '緊急送藥', `${r.far ? '驛站' : '跑腿的'}把${prDesc(r.p)}交給${h.name}了`);
   if (offline) return;
   if (prAway(h)) PRV = { t:performance.now(), n, from:r.far ? 1 : 0 };   // 野外演遞藥
-  setTimeout(() => { if (offline || H() !== h) return; TALKN++; try { say(pickS(['謝啦，剛好快沒了', '是你叫人送來的吧？救了我一命', '藥水來得正好……再撐一下'])); } finally { TALKN--; } }, prAway(h) ? 2900 : 0);   // 等跑腿的遞完、頭上「藥水＋N」飄完才道謝，泡泡不疊在一起
+  setTimeout(() => { if (offline || H() !== h) return; TALKN++; try { say(pickS((h.hp || 0) >= .8 ? ['謝啦，備著總是安心', '收到了，我會留著用'] : ['謝啦，剛好快沒了', '是你叫人送來的吧？救了我一命', '藥水來得正好……再撐一下']));   /* v22.84（Duet 五局第 2 局：滿血也說「救了我一命」） */ } finally { TALKN--; } }, prAway(h) ? 2900 : 0);   // 等跑腿的遞完、頭上「藥水＋N」飄完才道謝，泡泡不疊在一起
   renderAll(); }
 { const o0 = officeTick; officeTick = function(){ o0(); try { prTick(); } catch (e) { console.error(e); } }; }
 // ---------- ④ 野外畫跑腿的 ----------

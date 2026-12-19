@@ -293,7 +293,7 @@ function earn(g, src){
   const h = H(); g *= (CLS[h.cls].gold || 1) * (1 + ch(h, 'gold'));
   const cut = cutOf(src);   // v19.8（G2、F3）：打怪的錢全歸勇者；他自己接的事務所三成五、你幫他接的五五、你跑業務找來的七成
   const mine = Math.round(g * cut / 100), his = Math.round(g) - mine;
-  S.gold += mine; finAdd('cut', mine); h.wallet += his; if (typeof wlAdd === 'function') wlAdd(h, src === 'hunt' ? 'hunt' : 'case', his); h.earnToday = (h.earnToday || 0) + g;
+  S.gold += mine; finAdd('cut', mine); h.wallet += his; if (typeof wlAdd === 'function') wlAdd(h, src === 'hunt' ? 'hunt' : 'case', his); h.earnToday = (h.earnToday || 0) + g; h.cutToday = (h.cutToday || 0) + mine;   // v22.84：今天事務所分到多少（打怪結算寫）
   return mine;
 }
 
@@ -305,7 +305,7 @@ function dayStart(){
   if (MS && typeof wlClose === 'function') wlClose(h);   // v21.21：勇者帳本換月
   if (MS && S.cutNext != null) { const old = S.cut, v = S.cutNext; S.cutNext = null; if (v !== old) { S.cut = v; adj('trust', v > old ? -(v - old) * .4 : (old - v) * .3); if (!offline) sys(`抽成改了：${cutTxt()}`); } }   // v17.96：抽成下個月才生效
   h.target = null; h.flash = 0; if (MS) travelMonthly(h);   // v17.12
-  if (MS && h.trust > 40 && !['dead', 'retired', 'left'].includes(h.act)) adj('trust', -2);
+  if (MS && h.trust > 40 && !['dead', 'retired', 'left'].includes(h.act)) { adj('trust', -2); if (!offline) ev('', '信任', `新的一個月，信任會自己淡掉一點（−2）。常跟${h.name}說說話、稱讚${pron(h)}，就補得回來`); }   // §I1 v22.84（Duet 五局：每到月初信任 −2、−3，沒說為什麼）
   if (MS && typeof stTick === 'function') { try { stTick(); } catch (e) { console.error(e); } if (stT('under', 1)) adj('stress', -3); if (stT('out', 2)) adj('mood', 3); }   // v21.20：故事線   // v21.15（丙）：每個月自己淡掉一點（降到 40 為止；忠誠的掉一半）
   if (MS) try { lateTick(h); } catch (e) { console.error(e); }   // v17.97：後期（魔王復活、新秀挑戰、年紀）
   if (MS) try { if (typeof lifeTick === 'function') lifeTick(h); } catch (e) { console.error(e); }
@@ -1657,7 +1657,7 @@ function dayEnd(){
   // 隨機閒聊
   if (!offline && chance(.25) && !S.q) chatter();
   h.drankYesterday = !youth(h) && (was === 'drink' || !!h.drankTonight);   /* v21.51 少年不宿醉 */ h.drankTonight = 0;
-  h.carefulNext = 0; h.ownToday = 0; h.earnToday = 0;
+  h.carefulNext = 0; h.ownToday = 0; h.earnToday = 0; h.cutToday = 0;
   S.coach = S.coachUntil > S.day + 1;
   // 問題過期
   if (ME && S.q && S.day + 1 > S.q.until && offline && !(typeof NO_AUTO !== 'undefined' && NO_AUTO.has(S.q.key))) answer(-1);   // v17.58：開著遊戲時改成限時 15 秒（map.js qTick），只有離線補跑時才照天數過期

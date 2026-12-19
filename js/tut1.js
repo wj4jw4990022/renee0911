@@ -85,13 +85,14 @@ setInterval(() => { try { if (S && S.tut && !offline && t1On() && wkOf() >= 2 &&
 // 第 2 個月一開始，布告欄換成 2 件最好打的（第一個月只有 1 件，第 3 週再補 1 件；第 3 個月起換回一般的；檢查員 10）
 setInterval(() => { try { if (S && S.tut && S.tut.m1 && S.day >= 1 && !S.tut.m2 && !offline) { S.tut.m2 = 1; refreshOffers(); }
     if (S && S.tut && S.tut.m1 && S.day >= 2 && !S.tut.m3 && !offline) { S.tut.m3 = 1; refreshOffers(); } } catch (e) {} }, 2000);
-Object.assign(ME_SAY, { '要，教我':'要，你教我一下吧', '不用，我很熟了':'不用啦，我很熟了', '去吧，喝一杯':'去吧，好好喝一杯', '今晚早點休息':'今晚早點休息吧' });
+Object.assign(ME_SAY, { '要，教我':'要，你教我一下吧', '不用，我很熟了':'不用啦，我很熟了', '去吧，喝一杯':'去吧，好好喝一杯', '去吧，走走也好':'去吧，走走也好', '今晚早點休息':'今晚早點休息吧' });
 
 // ---------- 第 2 週晚上固定一個頭上「？」泡泡（隨機的泡泡第一個月不出） ----------
 DQ.push({ id:'t1eat', pm:1, c:() => false, t:() => '老闆，今晚想去酒館喝一杯，可以嗎？', o:['去吧，喝一杯', '今晚早點休息'], def:0,
-  r:[h => { h.lzWant = { day:dk(), k:'drink' }; adj('mood', 4); }, h => { h.lzWant = { day:dk(), k:'sleep' }; adj('mood', -1); }] });
+  r:[h => { h.lzWant = { day:dk(), k:(h.wallet || 0) >= 30 ? 'drink' : 'walk' }; adj('mood', 4); }, h => { h.lzWant = { day:dk(), k:'sleep' }; adj('mood', -1); }] });
 function t1Dq(h, slot){ if (!t1Free() || tutCur || S.tut.line || S.tut.fk || S.agOut) return false; if (slot !== 'pm' || wkOf() < 1 || S.tut.bq1 || (h.date && h.date.day === dk())) return false;   /* 試跑 12/17：約了吃飯那晚不再問「想去酒館喝一杯」；v22.70（開發者 12/19 選「固定第 2 週他回村那晚」）：第 2 週起他回到村子的第一個傍晚問，不再改早上 */ const q = DQ.find(x => x.id === 't1eat'); if (!q) return false;
-  S.tut.bq1 = 1; S.tut.bq1w = dk(); S.bqTip = 1; ask('daily', q.t(h), typeof dqOpts === 'function' ? dqOpts(q) : q.o, { id:q.id }, 1); return true; }
+  S.tut.bq1 = 1; S.tut.bq1w = dk(); S.bqTip = 1; const poor = (h.wallet || 0) < 30;   // §I2-3 v22.84（Duet 五局第 1 局：答應去酒館，他卻說「今天花太多了」去散步）：錢包不夠喝酒，改問散步
+  ask('daily', poor ? '老闆，今晚想去河邊散散步，可以嗎？' : q.t(h), poor ? ['去吧，走走也好', '今晚早點休息'] : typeof dqOpts === 'function' ? dqOpts(q) : q.o, { id:q.id }, 1); return true; }
 { const o0 = bqOpen; bqOpen = function(){ const was = tutCur && tutCur.n === 6; o0(); if (was && S.q && (S.q.data || {}).id === 't1eat') tutDone(6); }; }
 
 // ---------- 新的黃框（tut.js TUT 的第 6～9 步） ----------
@@ -125,9 +126,9 @@ const t1Make = () => { const h = H(); return CRAFT_SLOTS.some(s => (s !== 'sub' 
 // ---------- 第一個月他另外講的話（每句一句話；tut.js tutSayTick 照順序挑、兩句隔一小段） ----------
 // ---------- 他說給你聽的話（開發者 12/17「勇者一直講話又跳很快，其實不太清楚要表達什麼」「字又很多」→ 選「照提案改」，提案 新手第一個月/新手教學_少講話_提案.md） ----------
 // 第一個月只在事情剛發生時講這 9 句，一句一件事；講的時候時鐘停住、出現在下面的框，按「知道了」才繼續；講到哪個東西就框哪個。其他介紹按鈕的話第一個月不講
-const T1L = { out:[() => (S.queue || []).some(q => q.kind !== 'rest') ? '排好的案子還沒輪到，我先去打怪。' : '沒案子的日子，我自己去打怪。', 'he'] /* v22.77（新手試玩：剛排了案子他卻說「沒案子的日子」） */, bar:['藍色那條是魔力，放技能會用掉。', 'he'] /* v22.83（開發者 12/19：藍色是魔力不是體力） */, lv:['升級了！打得贏的案子讓我長最快。', 'he'],
+const T1L = { out:[() => H() && (H().act === 'mission' || mPhase(H()) === 'prep') ? '今天有案子，我先去做案子。' /* §A1 v22.84（Duet 五局第 5 局：他有案子卻說「沒案子的日子」） */ : (S.queue || []).some(q => q.kind !== 'rest') ? '排好的案子還沒輪到，我先去打怪。' : '沒案子的日子，我自己去打怪。', 'he'] /* v22.77（新手試玩：剛排了案子他卻說「沒案子的日子」） */, bar:['藍色那條是魔力，放技能會用掉。', 'mp'] /* v22.83（開發者 12/19：藍色是魔力不是體力） */, lv:['升級了！打得贏的案子讓我長最快。', 'he'],
   paid:[() => `報酬照合約分，你分 ${cutOf('board')}%。`, 'gold'],
-  pot:['框起來的這格是我身上的藥水，紅的補血、藍的補魔力，數字是剩幾瓶，我會自己喝。', 'pot'] /* §D3 v22.84（Duet 五局第 2 局：魔力藥水沒人教；開發者 12/19「每個職業都要」） */ /* v22.83（AI 試跑 v22.80：框平常是綠的，寫「紅框」對不上；綠色 10 看不懂） */, wait:[() => S.tut.wt ? '好，我這就出發。你看著就好。' : '排好了，輪到那天我自己去。你等著看就好。', 'he'], bizout:[() => `${typeof agName === 'function' ? agName() : '老闆'}，你出門跑業務的時候，我們沒辦法當面說話，要找我就傳訊息。`, ''] /* v22.83（AI 試跑 v22.80 第 75、81 步：新手沒發現「你」就是自己） */, bell:['鈴鐺亮了，就是有事要你決定。', 'bell'],
+  pot:['框起來的這格是我身上的藥水，紅的補血、藍的補魔力，數字是剩幾瓶，我會自己喝。', 'pot'] /* §D3 v22.84（Duet 五局第 2 局：魔力藥水沒人教；開發者 12/19「每個職業都要」） */ /* v22.83（AI 試跑 v22.80：框平常是綠的，寫「紅框」對不上；綠色 10 看不懂） */, wait:[() => S.tut.wt ? '好，我這就出發。你看著就好。' : '排好了，輪到那天我自己去。你等著看就好。', 'he'], bizout:[() => `${typeof agName === 'function' ? agName() : '老闆'}，你出門跑業務的時候，我們沒辦法當面說話。要找我一樣點我，你說的話會變成訊息傳過來。`, ''] /* v22.83（AI 試跑 v22.80 第 75、81 步：新手沒發現「你」就是自己） */, bell:['鈴鐺亮了，就是有事要你決定。', 'bell'],
   nd:['剛剛差點沒命。之後可不會這麼好運。', 'he'], hurt:[() => S.tut.hurtT || '我受傷了，要躺幾天。', 'he'] };
 TUT_SAY.push({ k:'nd', any:1, c:h => t1On() && !!S.tut.nd1 });
 // v22.75（AI 試跑 v22.73，開發者 12/19「修」）：①排好第一件委託，黃框收掉後新手不知道下一步 → 他馬上講一句「你等著看就好」②紅框（藥水）原本等他第一次自己買藥才講，新手一直看不懂 → 第一次打倒怪講完體力條之後就講
@@ -135,7 +136,10 @@ TUT_SAY.push({ k:'nd', any:1, c:h => t1On() && !!S.tut.nd1 });
   if (first && h && (S.queue.some(it => it.kind !== 'rest' && it.by !== 'hero') || h.act === 'mission')) { (S.tut.s = S.tut.s || []).push('wait'); if (typeof closeSheet === 'function' && sheetT) closeSheet();   /* 委託頁收起來，回地圖看他（試跑：委託頁一直開著，那句講不出來） */ S.tut.wt = h.act === 'mission' ? 1 : 0; S.tut.line = 'wait'; if (typeof tutDraw === 'function') tutDraw(); if (typeof save === 'function') save(); } }; }
 { const p0 = TUT_SAY.find(x => x.k === 'pot'); if (p0) { const c0 = p0.c; p0.c = h => c0(h) || (t1On() && tutSaid('out') && h.act !== 'bed' && !isAsleep()); } }   // v22.83（AI 試跑 v22.80：第 11 步就看到，第 41 步才講）：他第一次出門講完就講   // v22.70：新手期間第一次打到沒血（只算輕傷）之後講
 // v22.70（開發者 12/19 選「拿掉月初結帳那句」）：第一個月最後一晚不再講「月初會結一次帳」，月結卡跳出來時他本來就會說
-const t1El = w => w === 'he' ? tutHero() : w === 'gold' ? $('gold') : w === 'pot' ? $('potChip') : w === 'bell' ? $('bell') : null;
+// §D2 v22.84（Duet 五局第 1 局：「藍色那條是魔力」箭頭指著他，沒指著藍條）：框他腳下那條藍的
+const t1MpBar = () => { try { if (!tutHero() || typeof HERO_SCR === 'undefined' || !HERO_SCR || performance.now() - HERO_SCR.at > 800) return tutHero(); const r = cv.getBoundingClientRect(), fx = r.width / cv.width, fy = r.height / cv.height, k = HERO_SCR.r / 18;
+  const x = r.left + HERO_SCR.x * fx, y = r.top + (HERO_SCR.y + 16.5 * k) * fy, W = 16 * k * fx, Hh = 5 * k * fy; return { getBoundingClientRect:() => ({ left:x - W, top:y - Hh, right:x + W, bottom:y + Hh, width:2 * W, height:2 * Hh }) }; } catch (e) { return tutHero(); } };
+const t1El = w => w === 'he' ? tutHero() : w === 'mp' ? t1MpBar() : w === 'gold' ? $('gold') : w === 'pot' ? $('potChip') : w === 'bell' ? $('bell') : null;
 const T1LS = { n:0, line:1, when:() => true, at:() => { const L = T1L[S.tut.line] || ['', '']; return [t1El(L[1]), typeof L[0] === 'function' ? L[0]() : L[0]]; } };
 function t1LineOk(){ const F = S.tut.fk; if (!S.tut.line && F && F.st === 1) { const f = FEAT.find(x => x.k[0] === F.k); S.tut.fk = null; if (f && typeof addMsg === 'function') addMsg('hero', f.p); t1Gap(); tutCur = null; tutDraw(); if (typeof save === 'function') save(); return; }
   const k = S.tut.line; if (!k) return; const L = T1L[k]; S.tut.line = null; t1Gap();
@@ -194,3 +198,6 @@ function t1FS(){ const F = S.tut.fk; if (!F || !MB[FEAT_GO[F.k] || F.k]) { S.tut
 { const j1 = injure; injure = function(kind, why){ j1(kind, why); try { if (offline || !S.tut || !S.tut.on || !tNew() || tutSaid('hurt')) return; const h = H(); if (!h || !(h.bedDays > 0)) return;
   S.tut.hurtT = `我受傷了，要躺到${typeof bedEnd === 'function' ? bedEnd(h.bedDays) : '下週'}結束。` + ((S.queue || []).some(q => q.kind !== 'rest') ? '排好的案子等我好了再去。' : '');
   if (!S.tut.line) { (S.tut.s = S.tut.s || []).push('hurt'); S.tut.line = 'hurt'; if (typeof tutDraw === 'function') tutDraw(); } } catch (e) { console.error(e); } }; }
+// §新-1 v22.84（Duet 五局第 5 局：他講一句、時間就停住等你按「知道了」，只看不按的玩家一直卡著；開發者 12/19「依建議」）：他講的這種一句話，8 秒沒按就自己收掉，時間繼續走（話留在訊息列）
+{ let k0 = null, t0 = 0; setInterval(() => { try { const k = S && S.tut && S.tut.line; if (!k) { k0 = null; return; } if (k !== k0) { k0 = k; t0 = performance.now(); return; }
+  if (performance.now() - t0 > 8000 && !document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) { k0 = null; t1LineOk(); } } catch (e) {} }, 500); }

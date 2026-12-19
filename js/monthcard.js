@@ -22,7 +22,8 @@ const MC_LINE = [
   [/買馬|賣馬/, '', ['這個月跟馬有關的事，你大概也看到了']],
   [/外快/, '', ['這個月我有自己接一點小案子……你應該不會介意吧']],
   [/累倒|太累了/, '', ['這個月我倒下去過……我自己也嚇到了', '這個月身體先撐不住了。我想慢一點']],
-  [/意外/, '', ['這個月受了點小傷，不礙事。下次我會看路', '那點小傷已經不痛了，你不用一直看']],
+  [/意外/, '', ['這個月受了點小傷，不礙事。下次我會看路', '那點小傷已經不痛了，你不用一直看'], () => { const h = H(); return !(h.bedDays > 0 || h.act === 'bed'); }],   // §A5 v22.84（Duet 五局第 5 局：說「不痛了」，他還躺診所）：還在躺就不講這兩句
+  [/意外/, '', ['傷還沒好，我再躺幾天。你不用擔心', '躺著好無聊……快好了啦'], () => { const h = H(); return h.bedDays > 0 || h.act === 'bed'; }],
   [/搬家/, 'warn', ['這個月換了個比較差的地方睡……我會習慣的', '新住的地方有點吵。我沒事，只是跟你說一聲']],
   [/加稅|罰款|違約|搶劫|被騙|討債|官司|敗訴/, '', ['這個月錢的事不太順。你也辛苦了', '這個月被拿走不少錢……下個月賺回來'], (a, b) => b.gold + b.wallet < a.gold + a.wallet],   // v21.36（第六輪試跑錯 H）：「被偷襲」「藥水被偷」沒少錢，不算；這個月錢有變少才講
   [/^被偷$/, '', ['家裡遭小偷那件事，我到現在還在氣', '藥水被偷光了……下次我會把門鎖好']],
@@ -43,7 +44,7 @@ function monthLine(h, m, a, b){ const E = (S.msgs || []).filter(x => x.d === m &
 function monthCardHTML(h, m, a, b){ const fin = (S.finH || []).filter(x => x.d === m).pop(), c = fin ? fin.c : {}, inc = Object.values(c).filter(v => v > 0).reduce((s, v) => s + v, 0), out = -Object.values(c).filter(v => v < 0).reduce((s, v) => s + v, 0);
   const kills = b.kills + (b.mk || 0) - a.kills - (a.mk || 0), mis = Math.max(0, b.mis + (b.misL || 0) - a.mis), pic = (typeof albLoad === 'function' ? albLoad() : []).filter(p => p.g === S.gen && p.d === m && p.img).sort((x, y) => (y.sc || 0) - (x.sc || 0))[0];
   // v21.69（開發者 12/13「月結單看不太懂」→ 草圖甲）：一行寫一件事，分「事務所的錢」「他這個月」；花掉的寫花在哪（最多三樣，其餘併成「等」）
-  const net = Math.round(inc - out), now = Math.round(fin && fin.g != null ? fin.g : b.gold), mine = b.gen == null || b.gen === S.gen, outs = Object.keys(c).filter(k => Math.round(c[k]) < 0).sort((x, y) => c[x] - c[y]), why = outs.slice(0, 2).map(k => `${typeof FIN_N === 'object' && FIN_N[k] || '其他'} ${fmt(-Math.round(c[k]))}`).join('・') + (outs.length > 2 ? '等' : '');   /* v22.66（12/18 討論決定 10）：只寫最多的兩樣（原本三樣塞不下，「等」前面被切掉） */
+  const net = Math.round(inc - out), now = Math.round(fin && fin.g != null ? fin.g : b.gold), mine = b.gen == null || b.gen === S.gen, outs = Object.keys(c).filter(k => Math.round(c[k]) < 0).sort((x, y) => c[x] - c[y]), why = outs.slice(0, 2).map(k => `${typeof FIN_N === 'object' && FIN_N[k] || '其他'} ${fmt(-Math.round(c[k]))}`).join('・') + (outs.length > 2 ? `・其他 ${fmt(-Math.round(outs.slice(2).reduce((a, k) => a + c[k], 0)))}` : '');   /* §A5 v22.84（Duet 五局：「花掉」加起來對不上，剩下的藏在「等」裡）：第三樣以後合成「其他 N」 */   /* v22.66（12/18 討論決定 10）：只寫最多的兩樣（原本三樣塞不下，「等」前面被切掉） */
   const row = (ic, t, v, cl = '', sub = '') => `<div class="prw">${IC(ic, 2)}<div>${t}${sub ? `<small class="f14 mu mcS">${sub}</small>` : ''}</div><b class="${cl}">${v}</b></div>`;
   return `${pSec('金幣', '事務所的錢')}
     ${pList([row('金幣', '賺進', inc >= .5 ? `+${fmt(Math.round(inc))}` : '0', inc >= .5 ? 'cg' : ''), row('金幣', '花掉', out >= .5 ? `−${fmt(Math.round(out))}` : '0', out >= .5 ? 'cr' : '', why),
