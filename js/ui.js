@@ -483,7 +483,7 @@ function caravanView(h){ const c = S.mt && S.mt.caravan;
     + L.map(e => cvRow(h, c, e, 'data-cv')).join('') + `<div class="f14 mu">用事務所的錢買；藥劑、寶物直接給${esc(h.name)}，其他放進倉庫</div>`;
 }
 // ================= v13：事務所頁的元件 =================　§K4-3 §G1 §H6
-const FINN = { cut:['委託與打怪抽成', '#6fcf97'], ag:['事務所任務', '#59a8ff'], upkeep:['每月開銷', '#ff7b7b'], loan:['還高利貸', '#ff5a5a'], shop:['買裝備與照顧', '#ffb347'], care:['幫他付房租、零用錢', '#ff9ec4'], office:['蓋設施', '#c9b6ff'], other:['其他（賽事、商隊、人情…）', '#a3abbd'], trav:['交通（傳送陣）', '#9a7ac8'], smith:['鐵匠（強化、修鑰匙）', '#e0a050'], recycle:['回收裝備', '#8fd0a8'], mat:['素材（賣、交委託）', '#b8d870'] };   // v18.19：原本都算進「其他」
+const FINN = { cut:['委託報酬與打怪抽成', '#6fcf97'], ag:['事務所任務', '#59a8ff'], upkeep:['每月開銷', '#ff7b7b'], loan:['還高利貸', '#ff5a5a'], shop:['買裝備與照顧', '#ffb347'], care:['幫他付房租、零用錢', '#ff9ec4'], office:['蓋設施', '#c9b6ff'], other:['其他（賽事、商隊、人情…）', '#a3abbd'], trav:['交通（傳送陣）', '#9a7ac8'], smith:['鐵匠（強化、修鑰匙）', '#e0a050'], recycle:['回收裝備', '#8fd0a8'], mat:['素材（賣、交委託）', '#b8d870'] };   // v18.19：原本都算進「其他」
 function finView(){
   const hs = (S.finH || []).slice(-12);
   if (hs.length < 2) return `<div class="sec">收支</div><div class="card k" style="font-size:12px">再過幾個月，這裡會畫出金庫的變化和錢的去向</div>`;
@@ -1261,7 +1261,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
           html += `<div class="pb ofc"><div class="ofr">${IC('金幣', 2)}<b class="f16">每月淨賺</b><span class="rsp"></span><i class="lgd g"></i><span class="f14">賺</span><i class="lgd r"></i><span class="f14">賠</span></div>
             <div class="nchart">${nets.map((v, i) => `<div class="nc"><div class="nu">${v >= 0 ? `<small class="cg">+${fmt(v)}</small><i class="g" style="height:${Math.max(2, v / mx * 40)}px"></i>` : ''}</div><div class="nd">${v < 0 ? `<i class="r" style="height:${Math.max(2, -v / mx * 40)}px"></i><small class="cr">${fmt(v)}</small>` : ''}</div><small class="nm">${(hs[i].d - 1 + 12) % 12 + 1}月</small></div>`).join('')}</div></div>`; } }
       if (S.infamySeen) html += infamyView();
-      html += `<div class="pb ofc"><div class="ofr">${IC('金幣', 2)}<b class="f16" id="cutT">抽成 ${cutOf('board')}%${S.cutNext != null && S.cutNext !== S.cut ? `<small class="mu">（下個月起 ${cutOf('board', S.cutNext)}%）</small>` : ''}</b><span class="rsp"></span><span class="f14 mu">${h.name}：「${S.cut <= 15 ? '佛心來的' : S.cut <= 25 ? '很公道' : S.cut <= 35 ? '還算合理' : S.cut <= 40 ? '有點多……' : '這是剝削'}」</span></div><input type="range" min="10" max="50" step="5" value="${S.cutNext ?? S.cut}" id="cutR" aria-label="抽成比例"><div class="f12 mu" id="cutD">${cutTxt(S.cutNext ?? S.cut)}</div></div>`;
+      html += `<div class="pb ofc"><div class="ofr">${IC('金幣', 2)}<b class="f16" id="cutT">事務所留 ${cutOf('board')}%・勇者薪酬 ${100 - cutOf('board')}%${S.cutNext != null && S.cutNext !== S.cut ? `<small class="mu">（下個月起留 ${cutOf('board', S.cutNext)}%）</small>` : ''}</b><span class="rsp"></span><span class="f14 mu">${h.name}：「${S.cut <= 15 ? '佛心來的' : S.cut <= 25 ? '很公道' : S.cut <= 35 ? '還算合理' : S.cut <= 40 ? '有點多……' : '這是剝削'}」</span></div><input type="range" min="10" max="50" step="5" value="${S.cutNext ?? S.cut}" id="cutR" aria-label="抽成比例"><div class="f12 mu" id="cutD">${cutTxt(S.cutNext ?? S.cut)}</div></div>`;
     }
     if (SS('comp')) {   // 線上排名開放前：預設 100 家事務所（名字和名聲是暫時的，之後再討論）；不顯示敵意、先隱藏攻擊手段
       { const all = [...S.rivals.filter(r => !r.abroad).map(r => ({ n:r.n, fame:r.fame })), { n:'你的事務所', fame:S.fame, me:1 }].sort((a, b) => b.fame - a.fame), mx = Math.max(1, ...all.map(x => x.fame));   // v19.0：只比你、金獅、銀月三家（H4 對-5）
@@ -1352,7 +1352,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
   if (typeof ofBind === 'function') ofBind(B);   // v19.10
   const pc = $('pcv'); if (pc) drawPortrait(pc);
   B.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { const k = b.dataset.up, l = S.office[k] || 0, c = officeCost(k, l); if (S.gold < c || l >= officeMax()) return; S.gold -= c; finAdd('office', -c); S.office[k] = l + 1; toast(`${OFFICE[k].n}升到 Lv${l + 1}`); renderAll(); });
-  const cr = $('cutR'); if (cr) cr.oninput = () => { const v = +cr.value; S.cutNext = v === S.cut ? null : v; const t = $('cutT'); if (t) t.innerHTML = `抽成 ${cutOf('board')}%${S.cutNext != null ? `<small class="mu">（下個月起 ${cutOf('board', v)}%）</small>` : ''}`; const d = $('cutD'); if (d) d.textContent = cutTxt(v); };   // v21.28：寫的是實際抽的 %（你接的案子），下面一行列出四種   // v17.96：下個月才生效，信任也那時候才變
+  const cr = $('cutR'); if (cr) cr.oninput = () => { const v = +cr.value; S.cutNext = v === S.cut ? null : v; const t = $('cutT'); if (t) t.innerHTML = `事務所留 ${cutOf('board')}%・勇者薪酬 ${100 - cutOf('board')}%${S.cutNext != null ? `<small class="mu">（下個月起留 ${cutOf('board', v)}%）</small>` : ''}`;   /* §G2-薪 v22.84（開發者 12/20「全都做」）：抽成跟勇者薪酬寫在一起 */ const d = $('cutD'); if (d) d.textContent = cutTxt(v); };   // v21.28：寫的是實際抽的 %（你接的案子），下面一行列出四種   // v17.96：下個月才生效，信任也那時候才變
   if ($('bCloud')) $('bCloud').onclick = () => cloudRestore(cloud.remote.js);
   if ($('bArch')) $('bArch').onclick = () => { if (!archArm) { archArm = true; renderSheet(); return; } archRestore(); };
   const ta = $('saveTxt');

@@ -51,7 +51,7 @@ function safeDay(){ Object.keys(S.safe || {}).forEach(z => { const s = S.safe[z]
   { const M = S.mat = S.mat || {}; let n = 0; Object.keys(s.bag).forEach(k => { if (!(M[k] > 0) && matUsed() >= matCap()) return; M[k] = (M[k] || 0) + s.bag[k]; n += s.bag[k]; delete s.bag[k]; });
     if (n) { const fee = 5 + +z * 5; S.gold -= fee; finAdd('shop', -fee); } } }); }
 // 年度總結、月報（⑤記帳月報）
-const FIN_N = { cut:'委託', biz:'跑業務', ag:'事務所任務', mat:'賣素材', shop:'藥水、商店', care:'幫他付房租、零用錢', smith:'鐵匠、加工', upkeep:'設施維護、開銷', pay:'勇者薪酬', wage:'採集工薪水', office:'蓋設施', loan:'借錢', recycle:'回收', trav:'車費', other:'其他' };
+const FIN_N = { cut:'委託報酬', biz:'跑業務', ag:'事務所任務', mat:'賣素材', shop:'藥水、商店', care:'幫他付房租、零用錢', smith:'鐵匠、加工', upkeep:'設施維護、開銷', pay:'勇者薪酬', wage:'採集工薪水', office:'蓋設施', loan:'借錢', recycle:'回收', trav:'車費', other:'其他' };
 function yearSum(){ const L = (S.finH || []).slice(-12), inc = L.reduce((a, x) => a + Object.values(x.c || {}).filter(v => v > 0).reduce((s, v) => s + v, 0), 0), out = L.reduce((a, x) => a + Object.values(x.c || {}).filter(v => v < 0).reduce((s, v) => s - v, 0), 0);
   S.yearRep = S.yearRep || []; S.yearRep.push({ y:Math.floor(S.day / 12), inc, out, g:S.gold, lv:H().lv, who:'' });
   return S.yearRep[S.yearRep.length - 1]; }   // 年結只留一筆（開發者 12/15「依建議」）：動態不再另寫「你整理了今年的帳」，數字交給年終那一筆（monthcard.js yearEnd）用
