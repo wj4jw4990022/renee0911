@@ -2320,6 +2320,7 @@ const VOICE = {   // v19.0：想要的人生改奇幻版，不用現代用語
 };
 function chatter(){
   const h = H();
+  if (typeof HABITS !== 'undefined' && HABITS.length && chance(.15)) { if (h.habit == null || !HABITS[h.habit]) h.habit = Math.floor(Math.random() * HABITS.length); say(pickS(HABITS[h.habit].L)); return; }   // v22.78 小習慣（habit.js）
   if (VOICE[h.goal] && chance(.22)) { say(pickS(VOICE[h.goal])); return; }
   if (h.mem.length && chance(.3)) { for (let k = 0; k < 4; k++) { const l = memLine(); if (l && !(S.recentL || []).includes(l)) { say(l); return; } } }
   const pa = h.partner && npc(h.partner);
