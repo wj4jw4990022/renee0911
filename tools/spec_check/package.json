@@ -1,0 +1,8 @@
+{
+  "name": "spec-check",
+  "private": true,
+  "description": "勇者經紀人：讓 AI 對照規格樹和程式，找寫的跟做的不一樣的地方",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0"
+  }
+}
