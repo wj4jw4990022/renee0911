@@ -193,11 +193,11 @@ function evIcon(m){ const g = (m.g || '') + (m.t || ''), h = H();
   const k = /改變|心裡話|個性|謹慎|好勝/.test(g) ? '心情' : /金|錢|收入|報酬|醫藥費|收支|薪水/.test(m.g || '') ? '金幣' : /朋友|交情|人際|戀|婚/.test(m.g || '') ? '人際' : /助理|加工|鐵匠|素材|打造|強化/.test(m.g || '') ? '鐵匠'
     : /前代|歷代|祝賀|坐坐/.test(m.g || '') ? '歷代' : /名聲|口碑|醜聞/.test(m.g || '') ? '名聲' : /寶|禮物/.test(m.g || '') ? '寶物' : /受傷|生病|病|傷/.test(m.g || '') ? '生病' : /good/.test(m.k) ? '打勾' : '驚嘆';
   return IC(k, 2); }
-const mailWho = m => { const t = m.t || '', w = t.match(/^(.+?)(?:寄來|從|留了)/); return w ? w[1] : (m.g || '信'); };
+const mailWho = m => { const t = m.t || '', w = t.match(/^(.+?)(?:寄來|從|留了|寫給家裡)/); return w ? w[1] : (m.g || '信'); };
 const mailQ = m => { const q = (m.t || '').match(/「([\s\S]*)」/); return q ? q[1] : (m.t || ''); };
 function mailOpen(i){ const m = S.msgs[i]; if (!m) return; m.rd = 1; const who = mailWho(m).replace(/（.*?）/, ''), lines = mailQ(m).split(/(?<=[，。！？])/).filter(Boolean).reduce((a, x) => { if (a.length && (a[a.length - 1] + x).length <= 15) a[a.length - 1] += x; else a.push(x); return a; }, []);   // 點一封信：攤開一張信紙（定案草圖 07-03 甲：信），點一下收起
   let d = $('ltrov'); if (!d) { d = document.createElement('div'); d.id = 'ltrov'; $('chat').appendChild(d); d.onclick = () => d.remove(); }
-  d.innerHTML = `<div class="ltr"><b class="ltt">${esc(who)}的信</b><div class="ltl">${m.to ? esc(m.to) : esc(agName()) + '老闆'}：</div>${lines.map(l => `<div class="ltl">${esc(l)}</div>`).join('')}<div class="ltl lts">${esc(who)}</div>${kidCanR(m) ? `<div class="ltk"><small>要${esc(H().name)}回一句嗎？</small>${KID_R.map((r, i) => `<button class="pb" data-kr="${i}">${esc(r[0])}</button>`).join('')}</div>` : m.ra ? `<div class="ltk"><small>回信：${esc(m.ra)}</small></div>` : ''}</div>`;
+  d.innerHTML = `<div class="ltr${m.home ? ' kraft' : ''}"><b class="ltt">${esc(who)}${m.home ? '寫給家裡' : ''}的信</b>${m.home ? '<i class="stamp" aria-hidden="true"></i>' : ''}<div class="ltl">${m.to ? esc(m.to) : esc(agName()) + '老闆'}：</div>${lines.map(l => `<div class="ltl">${esc(l)}</div>`).join('')}<div class="ltl lts">${esc(who)}</div>${kidCanR(m) ? `<div class="ltk"><small>要${esc(H().name)}回一句嗎？</small>${KID_R.map((r, i) => `<button class="pb" data-kr="${i}">${esc(r[0])}</button>`).join('')}</div>` : m.ra ? `<div class="ltk"><small>回信：${esc(m.ra)}</small></div>` : ''}</div>`;
   d.querySelectorAll('[data-kr]').forEach(b => b.onclick = e => { e.stopPropagation(); d.remove(); kidReply(m, +b.dataset.kr); }); renderFeed(); }
 // §K2-10
 function renderFeed(){
@@ -1290,7 +1290,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 v22.78</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 v22.79</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕

@@ -13,7 +13,7 @@
 // =====================================================================
 const BQ_KEYS = ['daily', 'lzJoin', 'lzTalk', 'kid', 'purse', 'pguard', 'gateBub', 'tutHi'], BQ_MIN = 20000, BQ_FADE = 1600;   // v22.70（開發者 12/19）：教學裡他問「你為什麼選了我」也改冒泡泡
 // v22.01 突發事件重排（開發者 12/15）：撿到錢包（purse）、據點隊長拜託守夜（pguard）也改冒泡泡；這兩件跟休閒無關，跟孩子來信一樣照時間收
-const BQ_END = { kid:21, purse:21, pguard:21, gateBub:21, tutHi:22 }, bqSolo = k => k === 'daily' || BQ_END[k] != null;
+const BQ_END = { kid:21, purse:21, pguard:21, gateBub:21, tutHi:22, letter:21 /* v22.79：寫給家裡的信，沒點那週晚上 9 點他自己寄（js/letter_home.js） */ }, bqSolo = k => k === 'daily' || BQ_END[k] != null;
 let bqLast = Date.now();
 // 這個泡泡照遊戲時間該收了沒（早上的小事到中午；傍晚的小事和要不要一起到那段休閒結束；到地方問的那句到那段休閒結束）
 function bqGameDone(b){
@@ -69,6 +69,7 @@ function bqLzSwap(q){ try { const h = H(), z = S.lz, w = h && h.lzWant;
   if (q && q.bub && S.q !== q) { if (S.bq && S.bq.q.bid === q.bid) S.bq = null; if (q.key === 'daily') bqLzSwap(q); bqDraw(); } }; }
 // 點泡泡：打開問題框（不倒數、時間停住）
 function bqOpen(){ const b = S.bq; if (!b || S.q) { if (b && S.q) toast('先回完這一題'); return; }
+  if (b.q.key === 'letter') { if (S.agOut) { toast('你出門了，回來才能幫他寄'); return; } if (typeof ltrOpen === 'function') ltrOpen(b); return; }   // v22.79：信封泡泡＝信攤開，不是問題框
   if (S.agOut) { toast('你出門了，回來才能當面說'); return; }   // 跟點他給指示同一個擋法（life.js doCmd）
   if (bqSleep(H())) { toast(`${H().name}${H().act === 'bed' ? '躺在床上' : '睡著了'}，等一下再說`); return; }
   if ($('app').classList.contains('chatx')) $('chX').click();   // 紀錄展開時問題框會被藏起來，先收紀錄
@@ -114,7 +115,7 @@ function bqDraw(){
   try { let el = $('bqb'); const b = S && S.bq, st = $('mapw');
     if (!b || b.open || bqHide()) { if (el) el.hidden = true; return; }
     if (!el) { el = document.createElement('button'); el.id = 'bqb'; el.type = 'button'; el.className = 'bqb'; el.setAttribute('aria-label', '他有事想問你，點一下回答'); el.onclick = e => { e.stopPropagation(); bqOpen(); }; st.appendChild(el); }
-    const cup = b.q.key === 'lzJoin', yc = cup && youth(H()), inner = yc ? Y_JUICE_SVG : cup ? BQ_MUG : '<b>?</b>', bk = b.q.key + (yc ? 'Y' : '');   // v21.53：少年是果汁杯
+    const cup = b.q.key === 'lzJoin', yc = cup && youth(H()), inner = b.q.key === 'letter' && typeof LTR_ENV !== 'undefined' ? LTR_ENV /* v22.79：信封 */ : yc ? Y_JUICE_SVG : cup ? BQ_MUG : '<b>?</b>', bk = b.q.key + (yc ? 'Y' : '');   // v21.53：少年是果汁杯
     if (el._k !== bk) { el._k = bk; el.innerHTML = `<span class="bqi">${inner}</span><i class="bqa"></i>`; el.classList.toggle('cup', cup); }
     el.hidden = false;
     const W = st.clientWidth, Hh = st.clientHeight, z = Math.max(44 / 50, typeof UIZ !== 'undefined' ? UIZ : 1), S2 = 62 * z, pad = 6 * z;   // 螢幕上最小 44 點（一根手指寬）
