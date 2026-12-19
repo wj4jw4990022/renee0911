@@ -116,7 +116,7 @@ function moneyView(){ const y = Math.floor(S.day / 12), H0 = (S.finH || []).filt
   const bars = Array.from({ length:12 }, (_, m) => { const e = H0.find(x => x.d % 12 === m), c = e ? e.c : m === S.day % 12 ? cur : null; return c ? io(c) : null; }), mx = Math.max(1, ...bars.filter(Boolean).flat());
   const ins = Object.keys(cur).filter(k => cur[k] > 0), outs = Object.keys(cur).filter(k => cur[k] < 0);
   const pn = typeof payAll === 'function' ? payAll() : 0, pbad = pn > 0 && S.gold < pn;   // §G2-薪 v22.86（開發者 12/20 選「放在錢頁最上面」）：這個月要發的勇者薪酬，錢不夠變紅
-  return `<div class="pb ns ofc mnc0 mnPay"><span>${IC('金幣', 2)}</span><b>這個月要發的勇者薪酬</b><b class="f18 ${pbad ? 'cr' : ''}">${gIC(fmt(pn))}</b></div>
+  return `<div class="pb ns ofc mnc0 mnPay"><span>${IC('金幣', 2)}</span><b>勇者薪酬未結</b><b class="f18 ${pbad ? 'cr' : ''}">${gIC(fmt(pn))}</b></div>
     <div class="pb ns ofc mny mnc0"><span>${IC('金幣', 4)}</span><div><small>事務所的錢</small><b class="f22">${gIC(fmt(S.gold))}</b></div><div><small>這個月</small><b class="f22 ${net >= 0 ? 'cg' : 'cr'}">${net >= 0 ? '+' : ''}${fmt(net)}</b></div></div>
     <div class="pb ns ofc mnc0 mnw"><div class="f14 mu bzc">第 ${y + 1} 年</div><div class="mnc">${bars.map((b, m) => `<button class="mnb${m === S.day % 12 ? ' now' : ''}" data-of="mrep_${m}" ${b ? '' : 'disabled'}><span><i class="g" style="height:${b ? b[0] / mx * 100 : 0}%"></i><i class="r" style="height:${b ? b[1] / mx * 100 : 0}%"></i></span><small>${m + 1}</small></button>`).join('')}</div></div>
     <div class="pb ns ofc mnc0 lgw">${lgTable(`${MONTH_T(S.day % 12)}的帳`, S.gold - net, [...ins, ...outs].map(k => [FIN_N[k] || k, '', cur[k]]), S.gold, '現在有')}</div>
