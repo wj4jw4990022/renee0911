@@ -22,6 +22,7 @@ function condScore(c, ctx){ if (!c) return .5; if (c === '其他' || c === '平�
     else if (/^心情(還行|還好)$/.test(w)) ok = h.mood >= 40; else if (/^心情(很差|差)$/.test(w)) ok = h.mood < 35;
     else if (/^(敏感|隨和|自律|誠實|外向)(高|低)$/.test(w)) { const k = { 敏感:'E', 隨和:'A', 自律:'C', 誠實:'H', 外向:'X' }[w.slice(0, 2)]; ok = w.endsWith('高') ? hx(h, k) >= .6 : hx(h, k) <= .4; }
     else if (w === '聽話高') ok = (T(h).obey || 0) > .04 || hasT(h, 'loyal'); else if (w === '聽話低') ok = (T(h).obey || 0) < 0;
+    else if (/^(少年|青年|壯年|老年)$/.test(w)) ok = lifeStage(h.age ?? 20) === w;   // v22.76（開發者 12/19「都開始」）：照年紀挑台詞
     else if (w === '有小傷') ok = h.health < 90; else if (w === '沒受傷') ok = h.health >= 90; else if (w === '很多舊傷') ok = hasP(h, 'scar') || hasP(h, 'side'); else if (w === '還有體力') ok = h.sta >= 50;
     else { const tk = Object.keys(TRAITS).find(k => TRAITS[k].n === w), gk = Object.keys(GOALS).find(k => GOALS[k].n === w), dk = Object.keys(DESIRES).find(k => DESIRES[k].n === w);
       ok = tk ? hasT(h, tk) : gk ? h.goal === gk : dk ? (h.des || []).includes(dk) : false; }
