@@ -3264,16 +3264,17 @@ button, .pb b, .pb small { text-wrap:balance; }
 
 /* v22.84（開發者截圖「跑版」）：出發前卡片報酬那一列：金額＋你分幾 % 一行，加成一行 */
 #mBox .ckmt b.ckrw { display:flex; flex-direction:column; align-items:flex-start; gap:2px; }
-#mBox .ckmt .ckr1 { display:flex; align-items:center; gap:14px; font-style:normal; white-space:nowrap; }
+#mBox .ckmt .ckr1 { display:flex; align-items:center; gap:4px; font-style:normal; white-space:nowrap; }
 #mBox .ckmt .ckr1 span { width:auto !important; flex:none; text-align:left; }
 #mBox .ckmt .ckr1 em { font-style:normal; }
 #mBox .ckmt .ckr2 { display:block; font-size:12px !important; }
-/* v22.84（開發者截圖「跑版」、「格子太大了」）：一格兩行＝圖示和 ×幾並排、名字（太長才換行），格子照內容高 */
-#app .sb .mgrid4 .mcl { height:auto; min-height:52px; }
-#app .sb .mcl.mcl2 { padding:4px 0 3px; gap:1px; }
-#app .sb .mcl.mcl2 .mct { display:flex; align-items:center; justify-content:center; gap:2px; }
-#app .sb .mcl.mcl2 .mcnm { white-space:normal; word-break:break-all; overflow:visible; text-overflow:clip; letter-spacing:-1.2px; font-size:11px !important; line-height:13px; margin-top:1px; }
-#app .sb .mcl.mcl2 .mcn { position:static; display:inline; line-height:12px; font-size:12px !important; }
+/* v22.84（開發者「道具與數量 不用名稱」＋參考圖）：格子只放圖示，×幾白字黑邊壓在左下角 */
+#app .sb .mgrid4 .mcl { aspect-ratio:auto; height:56px; min-height:0; }
+#app .sb .mcl.mcl2 { position:relative; padding:0; justify-content:center; align-items:center; }
+#app .sb .mcl.mcl2 .mcn { position:absolute; left:3px; right:auto; bottom:1px; top:auto; min-width:0; padding:0; background:none; border:0; border-radius:0; box-shadow:none;
+  font-size:14px !important; font-weight:700; line-height:14px; color:#fff; text-shadow:-2px 0 #3f2631, 2px 0 #3f2631, 0 -2px #3f2631, 0 2px #3f2631, -2px -2px #3f2631, 2px 2px #3f2631, -2px 2px #3f2631, 2px -2px #3f2631; }
 #mBox .ckmt small.ckpc { display:inline; width:auto !important; margin:0 0 0 4px !important; flex:none; }
 #mBox .ckmt b:has(> .ckpc) { display:flex; align-items:center; }
 #mBox .ckmt b .gic { width:auto !important; flex:none; text-align:left; }
+#mBox .ckmt .ckadd { font-style:normal; color:#2f8a3a; margin-left:2px; }   /* v22.84：加成多出來的錢，綠字 */
+#mBox .ckmt > div > span .ic { vertical-align:middle; margin-left:2px; }

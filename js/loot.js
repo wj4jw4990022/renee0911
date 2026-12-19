@@ -421,7 +421,7 @@ function matOrder(){ const L = []; for (let z = 0; z < 7; z++) { for (let t = 0;
 let MAT_CAT = 'all';
 const MCATS = [['all', '全部'], ['common', '常見'], ['rare', '少見'], ['gath', '採集'], ['elite', '精英魔王']];
 function matView(h){ S.mat = S.mat || {}; const all = matOrder().filter(k => S.mat[k] > 0), ks = all.filter(k => MAT_CAT === 'all' || matKind(k) === MAT_CAT), cap = matCap(), up = MAT_UP[S.matUp || 0];
-  const cell = k => `<button class="pb ns mcl mcl2" data-b="mt_s_${k}" aria-label="${matName(k)}"><span class="mct">${matImgTag(k, 26)}<b class="mcn">×${fmt(S.mat[k])}</b></span><small class="mcnm">${esc(matName(k))}</small></button>`;   /* v22.84（開發者「格子太大了」）：兩行＝圖示和 ×幾並排、名字 */   // v22.83（AI 試跑 v22.80 第 96、107 步：數量像紅點、圖示沒名字）：格子裡寫名字，數量改成「×5」不加框
+  const cell = k => `<button class="pb ns mcl mcl2" data-b="mt_s_${k}" aria-label="${matName(k)}">${matImgTag(k, 32)}<b class="mcn">×${fmt(S.mat[k])}</b></button>`;   /* v22.84（開發者「道具與數量 不用名稱」＋參考圖）：格子只放圖示，×幾白字黑邊壓在左下角；名字點進去看 */   // v22.83（AI 試跑 v22.80 第 96、107 步：數量像紅點、圖示沒名字）：格子裡寫名字，數量改成「×5」不加框
   const nEmpty = Math.max(0, Math.max(12, Math.ceil(ks.length / 4) * 4) - ks.length);   // v22.83：一排 4 格（寫得下名字）
   const onBody = h.mats ? Object.values(h.mats).reduce((a, b) => a + (b > 0 ? b : 0), 0) : 0;
   return `<div class="pb ns ofc mrow2 wk"><span class="f14">倉庫格子</span><span class="pbar mbar"><i style="width:${Math.min(100, all.length / cap * 100)}%;background:var(--ok)"></i><b>${all.length}／${cap}</b></span>${up ? `<button class="pb ns mexp" data-b="mt_up" ${S.gold < up ? 'disabled' : ''}>擴充 ›<small>${gIC(fmt(up))}</small></button>` : ''}</div>
