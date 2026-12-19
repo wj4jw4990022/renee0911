@@ -57,7 +57,7 @@ function monthCardHTML(h, m, a, b){ const fin = (S.finH || []).filter(x => x.d =
       // §A5 v22.84（開發者 12/20「收入跟支出不用顯示小字明細，點下去後展開詳細明細，排法跟月結卡一樣」）
       return tap('收入', gv(inc >= .5 ? `+${fmt(Math.round(inc))}` : '0', 'cg'), 'cg', ins) + tap('支出', gv(out >= .5 ? `−${fmt(Math.round(out))}` : '0', 'cr'), 'cr', outs) + pList([row('金幣', '餘額', gv(fmt(now), ''))]); })()}
     ${(() => { const L = S.pay && S.pay.last; if (!mine || !L || L.d !== m) return '';   // §G2-薪 v22.84（開發者 12/20「勇者薪資不用另外打出來」）：薪酬算在「支出」裡，不另列一段；只留金幣飛過去、他講一句
-      return `<div class="mcPayW"><span class="mcPayB">${IC('金幣', 3)}</span>${pSay(h, L.owe > 0 ? `老闆，這個月的薪酬還欠我 ${fmt(L.owe)}……` : pick(['謝啦老闆！這個月辛苦了', '薪酬收到了，下個月也交給我', '拿到了！今晚加個菜']))}</div>`; })()}
+      return `<div class="mcPayW"><span class="mcPayB">${IC('金幣', 3)}</span>${pSay(h, L.owe > 0 ? `老闆，這個月的薪酬還欠我 ${fmt(L.owe)}……` : !L.n ? '這個月的薪酬都拿去還你了。下個月再加油' : pick(['謝啦老闆！這個月辛苦了', '薪酬收到了，下個月也交給我', '拿到了！今晚加個菜']))}</div>`; })()}
     ${pSec('戰力', `${esc(b.nm || h.name)}這個月`)}
     ${pList([row('危險', '打倒的怪', `${fmt(kills)} 隻`), row('任務', '做完的委託', `${mis} 件`), row('戰力', '等級', b.lv > a.lv ? `Lv${a.lv} → Lv${b.lv}` : `Lv${b.lv}`, b.lv > a.lv ? 'cg' : '')])}
     ${mine ? pSay(h, monthLine(h, m, a, b)) : ''}

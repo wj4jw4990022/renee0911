@@ -62,17 +62,17 @@ setInterval(() => { try { careTick(); careWatch(); } catch (e) { console.error(e
 
 // ---------- 他自己開口（12/15 選丙：身體＋錢包快空＋想變強）；排在每天那件小事前面，每件有自己的間隔 ----------
 // §G2-薪 v22.84（開發者 12/20「全都做」）：預支勇者薪酬：這個月已經累積的薪酬一半、最多 100，算到 10 金；有得預支才問
-const careAdv = h => { if (typeof payS !== 'function') return 0; const P = payS(); if (P.advM === S.day) return 0; return Math.floor(Math.min(100, P.due * .5) / 10) * 10; };
+const careAdv = h => { if (typeof payS !== 'function') return 0; const P = payS(); if (P.advM === S.day) return 0; const n = Math.floor(Math.min(100, P.due * .5) / 10) * 10; return n > 0 && S.gold >= n ? n : 0; };   // 檢查員：事務所錢不夠就不問預支
 const CARE_ASK = [
   { id:'doc', gap:2, c:h => careHurt(h) && !(h.bedDays > 0) && h.act !== 'bed' && !careHas('cdoc'), t:() => '老闆……可以陪我去診所嗎？', o:h => [`陪你去（${fmt(careDocC(h))} 金）`, `給你錢自己去（${fmt(careDocC(h))} 金）`, '先睡一覺看看'] },
   { id:'rehab', gap:12, c:h => (hasP(h, 'scar') || hasP(h, 'side')) && clinicLv() >= 3 && !busyAway(h) && !careHas('crehab'), t:h => `${hasP(h, 'scar') ? '舊傷' : '後遺症'}又在痛了……診所真的治得好嗎？`, o:h => [`陪你去做復健（${fmt(careRehabC(h))} 金）`, '再等等'] },
   { id:'quit', gap:8, c:h => !!h.addict && !careHas('cquit'), t:() => '我……想把魔藥戒掉', o:() => ['陪你去神殿（600 金）', '再忍一下'] },
-  { id:'broke', gap:4, c:h => (h.wallet || 0) < 30 && !careHas('callow'), t:h => careAdv(h) ? '老闆……我錢包快見底了。可以先預支一點薪酬嗎？' : '那個……這個月可以先給我一點嗎', o:h => careAdv(h) ? [`先預支給你（${fmt(careAdv(h))} 金，月底扣）`, '給你零用錢（100 金）', '這個月先撐一下'] : ['給你零用錢（100 金）', '這個月先撐一下'] },
+  { id:'broke', gap:4, c:h => (h.wallet || 0) < 30 && !careHas('callow'), t:h => careAdv(h) ? '老闆……我錢包快見底了。可以先預支一點薪酬嗎？月底發的時候再扣' : '那個……這個月可以先給我一點嗎', o:h => careAdv(h) ? [`先預支 ${fmt(careAdv(h))} 金給你`, '給你零用錢（100 金）', '這個月先撐一下'] : ['給你零用錢（100 金）', '這個月先撐一下'] },
   { id:'train', gap:12, c:h => h.cLvWk != null && dk() - h.cLvWk >= 16 && h.sta > 50 && ['hunt', 'idle', 'rest', 'home'].includes(h.act) && !h.trainDays && !careHas('ctrain'), t:() => '最近打不太動……想去特訓', o:h => [`陪你去（${fmt(careCoachC(h))} 金）`, `給你錢自己去（${fmt(careCoachC(h))} 金）`, '再等等'] },
 ];
 function careAsk(h){ if (typeof t1Safe === 'function' && t1Safe()) return false;   /* 試跑 12/17：新手第一個月他不開口要錢、要看醫生（會佔掉固定的泡泡那一晚） */ if (S.q || offline || !h || busyAway(h) || h.act === 'bed' || h.bedDays > 0 || (typeof lfeMe === 'function' && !lfeMe())) return false; S.careLast = S.careLast || {};   // 你出門、他躺著時先不問   // v22.18（試跑抓到）：原本這句被寫進註解裡，新存檔第一次要問就出錯、整個時鐘停住
   const q = CARE_ASK.find(x => dk() - (S.careLast[x.id] ?? -99) >= x.gap && (() => { try { return x.c(h); } catch (e) { return false; } })()); if (!q) return false;
-  S.careLast[q.id] = dk(); ask('care', q.t(h), q.o(h), { id:q.id }, 1); return true; }
+  S.careLast[q.id] = dk(); ask('care', q.t(h), q.o(h), { id:q.id, adv:q.id === 'broke' ? careAdv(h) : 0 }, 1); return true; }   // 預支多少記在題目上（檢查員 E：回答時用問的那一刻的）
 { const d0 = dqAsk; dqAsk = function(h, slot){ if (!(S.q || offline || h.bedDays > 0 || h.act === 'bed') && careAsk(h)) return true; return d0.apply(this, arguments); }; }
 // 原本小事裡的「被打到的地方還在痛」「錢有點不夠用」改由這裡問
 for (let i = DQ.length - 1; i >= 0; i--) if (['ache', 'broke'].includes(DQ[i].id)) DQ.splice(i, 1);
@@ -84,8 +84,8 @@ QH.care = function(i, d){ const h = H(), id = d && d.id; if (!h) return;
     else { h.lzWant = { day:dk(), k:'sleep' }; if (i < 0 && h.wallet >= c) { h.wallet -= c; if (typeof wlAdd === 'function') wlAdd(h, 'other', -c, '看醫生'); careQ('cdoc', { me:0, wallet:c }); } } return; }   // 不說話：錢夠就自己去
   if (id === 'rehab') { const c = careRehabC(h); if (i === 0 && carePay(c)) careQ('crehab', { ask:1, paid:c }); return; }
   if (id === 'quit') { if (i === 0) { if (carePay(600)) careQ('cquit', { ask:1, paid:600 }); } else adj('mood', -2); return; }
-  if (id === 'broke') { const adv = careAdv(h), j = adv ? i - 1 : i;   // 有預支時第一個選項是預支，其他往後一格
-    if (adv && i === 0) { if (S.gold < adv) { toast('錢不夠'); return; } const P = payS(); S.gold -= adv; finAdd('pay', -adv); P.due -= adv; P.advM = S.day; h.wallet += adv; if (typeof wlAdd === 'function') wlAdd(h, 'case', adv, '預支勇者薪酬'); adj('trust', 2); ev('', '勇者薪酬', `預支了 ${fmt(adv)} 金薪酬給${h.name}，月底發的時候扣掉`); if (!offline) say(pickS(['謝啦老闆，救了我一命', '太好了，這樣藥水買得起了', '月底記得扣喔，謝啦'])); return; }
+  if (id === 'broke') { const adv = d.adv || 0, j = adv ? i - 1 : i;   // 有預支時第一個選項是預支，其他往後一格
+    if (adv && i === 0) { if (S.gold < adv) { toast('錢不夠'); say('沒關係，我再撐一下'); return; } const P = payS(); S.gold -= adv; finAdd('pay', -adv); P.due -= adv; P.advM = S.day; h.wallet += adv; if (typeof wlAdd === 'function') wlAdd(h, 'case', adv, '預支勇者薪酬'); adj('trust', 2); ev('', '勇者薪酬', `預支了 ${fmt(adv)} 金薪酬給${h.name}，月底發的時候扣掉`); if (!offline) say(pickS(['謝啦老闆，救了我一命', '太好了，這樣藥水買得起了', '月底記得扣喔，謝啦'])); return; }
     if (j === 0) { if (carePay(100, 'care')) careQ('callow', { ask:1, paid:100, fin:'care' }); } else adj('mood', -2); return; }
   if (id === 'train') { const c = careCoachC(h); if (i === 0 || i === 1) { if (carePay(c)) careQ('ctrain', { ask:1, me:i === 0 ? 1 : 0, paid:c }); } else adj('mood', -2); return; }
 };
