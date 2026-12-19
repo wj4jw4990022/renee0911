@@ -433,6 +433,8 @@ function pushMark(h, why){ try { if (!h || h.wkPushK === dk()) return; h.wkPushK
 // v21.37 離線種田（數字暫定）：每週工錢 30 金進他的錢包、收 1 份農作物。農作物＝目前開到最遠那一區的藥水素材（草原止血草、森林月光菇……，開發者 12/11 晚），放進倉庫，可以拿去做藥水
 const FARM_WAGE = 30, FARM_CROP = 1, farmKey = () => 'g' + topZ() + '_1';
 const moodWhy = h => (h.staLow ?? 100) < 25 ? `（${pron(h)}這陣子體力一直很低，沒有好好休息）` : h.burn > 80 ? `（${pron(h)}累過頭了，需要好好休息）` : h.mood < 25 ? `（心情只剩 ${Math.round(h.mood)}，最近不開心的事太多）` : '';
+// v22.71（AI 試跑 v22.70 第 5 條，開發者 12/19「修」）：「休息到下週結束」隔一週再看會以為是看的那週的下一週 → 寫幾月第幾週
+const bedEnd = n => { const k = dk() + n; return ` ${dkMo(k) % 12 + 1} 月第 ${k % WK + 1} 週`; };
 function injure(kind, why){ if (kind === 'heavy') setTimeout(() => keepEcho('hurt'), 4000); let bq1 = null; if (kind === 'heavy') { lifeShift(H(), 'health'); if (typeof bigQueue === 'function' && !(S.bigQ || []).some(x => x.no === 2 && x.d === S.day)) { bq1 = { flags:[H().tac === -1 || (H().mission && H().mission.kind === 'ag') ? '你排的是危險的' : '是他自己衝的'], v:{} }; bigQueue(1, bq1); } }   // v22.60：剛排了「差點死掉」就不再排「受重傷回來」；在哪、被什麼打傷、躺幾週在下面記
   const h = H(); const z0 = h.zone; h.dyingAg = 0;
   // v17.96：離線補跑也照算重傷（原本全變輕傷）
@@ -440,7 +442,7 @@ function injure(kind, why){ if (kind === 'heavy') setTimeout(() => keepEcho('hur
   if (S.plan > 0 && !h.ownToday) adj('trust', kind === 'light' ? -1 : -5);
   if (kind === 'light') {
     h.health = clamp(h.health - 5, 0, 100); h.bedDays = Math.max(h.bedDays, 1);
-    ev('warn', '意外', `${why}，受了輕傷，要休息到下週結束${hurtWhy(h)}`);
+    ev('warn', '意外', `${why}，受了輕傷，要休息到${bedEnd(h.bedDays)}結束${hurtWhy(h)}`);
     if (!offline) say(L('hurtLight'));
   } else {
     h.lastHeavy = S.day; yr().hurt++;
@@ -456,7 +458,7 @@ function injure(kind, why){ if (kind === 'heavy') setTimeout(() => keepEcho('hur
     } else {
       if (!hasP(h, 'scar')) h.perks.push('scar');
       h.visitDue = S.day + 1;
-      ev('bad', '重傷', `${why}，重傷臥床 ${h.bedDays} 週${hurtWhy(h)}`);
+      ev('bad', '重傷', `${why}，重傷臥床，要躺到${bedEnd(h.bedDays)}結束${hurtWhy(h)}`);
       logLife(`${why}，重傷臥床`);
       say(L('hurtHeavy'));
     }
