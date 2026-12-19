@@ -214,6 +214,7 @@ function ckMis(o, st){ const h = H(); if (!h || !o) return; if (!mOffer || mOffe
   const comps = showComp ? S.npcs.filter(canComp) : [], cools = showComp ? S.npcs.filter(n => compCdLeft(n) > 0 && canComp(Object.assign({}, n, { compCd:0 }))) : [];
   let html;
   if (st === 0) html = `<div class="smh"><span>${typeof qIcon === 'function' ? qIcon(o, !!o.ag) : IC('任務', 2)}</span><div><b>${esc((o.n || '').replace(/^[^：]*：/, ''))}</b><small>${esc(mSrc)}・${esc(String(typeTag(o) || "").replace(/[・·\s]+$/, ""))}</small></div></div>
+    ${!nb && typeof misBoard === 'function' ? misBoard(o) /* v22.81：委託人的話（js/event_more.js），教學期間不出 */ : ''}
     <div class="pb ofc mtb ckmt"><div><span>難不難</span><b class="${di < 0 ? '' : ['cg', '', 'cr'][di]}">${di < 0 ? '不用打' : ['簡單', '普通', '困難'][di]}</b></div>
       ${nb ? '' : `<div><span>要多久</span><b class="${tk === 'timed' || wp ? 'cr' : ''}">${tt}</b></div>`}<div><span>在哪</span><b>${esc(mLoc)}</b></div>
       ${left != null && !nb ? `<div><span>剩幾月接</span><b class="${left <= 1 ? 'cr' : ''}">${Math.max(0, left)} 月</b></div>` : ''}
