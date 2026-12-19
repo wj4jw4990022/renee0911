@@ -3261,3 +3261,10 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app .sb .mgrid4 .mcl { aspect-ratio:auto; height:58px; }
 #app .sb .mcl.mcl2 .mcnm { display:block; width:100%; margin-top:2px; font-size:12px !important; line-height:14px; color:#3f2631; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #app .sb .mcl.mcl2 .mcn { right:4px; top:3px; bottom:auto; min-width:0; padding:0; font-size:12px !important; line-height:12px; background:none; border:0; border-radius:0; box-shadow:none; color:#7a5a3a; }
+
+/* v22.84（開發者截圖「跑版」）：出發前卡片報酬那一列：金額＋你分幾 % 一行，加成一行 */
+#mBox .ckmt b.ckrw { display:flex; flex-direction:column; align-items:flex-start; gap:2px; }
+#mBox .ckmt .ckr1 { display:flex; align-items:center; gap:14px; font-style:normal; white-space:nowrap; }
+#mBox .ckmt .ckr1 span { width:auto !important; flex:none; text-align:left; }
+#mBox .ckmt .ckr1 em { font-style:normal; }
+#mBox .ckmt .ckr2 { display:block; font-size:12px !important; }
