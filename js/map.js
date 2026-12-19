@@ -1020,7 +1020,7 @@ function drawMap(now){
           else if (p > .22 && p < .42) { const k = (p - .22) / .2, cx = hx0 + d * 10, cy = hy0 - 8; ctx.strokeStyle = `rgba(255,255,255,${1 - k * .7})`; ctx.lineWidth = 1.6; ctx.beginPath();   // 揮砍弧線
           if (d > 0) ctx.arc(cx, cy, 9, -1.3, -1.3 + 2.4 * Math.min(1, k * 1.6)); else ctx.arc(cx, cy, 9, Math.PI + 1.3 - 2.4 * Math.min(1, k * 1.6), Math.PI + 1.3); ctx.stroke(); } } }
       if (h.act === 'hunt') { const fx = hfxOn(h, now), hp = fx && fx.hurt && Math.max(0, now - fx.t) < fxTook(fx) ? fx.hp0 : h.hp;   // 血條等怪物打到才掉
-        ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(hx0 - 12, hy0 + 4, 24, 3); ctx.fillStyle = '#ff5a4a' /* v22.84（開發者 12/20「勇者下面的綠條也改為紅色」）：血條紅、魔力條藍 */; ctx.fillRect(hx0 - 12, hy0 + 4, 24 * clamp(hp, 0, 1), 3);
+        ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(hx0 - 12, hy0 + 4, 24, 3); ctx.fillStyle = hp <= .25 && Math.floor(performance.now() / 300) % 2 ? '#ffffff' : '#ff5a4a' /* v22.84（開發者 12/20「勇者下面的綠條也改為紅色」「血很少閃」）：血條紅、魔力條藍；剩不到四分之一紅白閃 */; ctx.fillRect(hx0 - 12, hy0 + 4, 24 * clamp(hp, 0, 1), 3);
           if (h.mpMax) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(hx0 - 12, hy0 + 7.5, 24, 2); ctx.fillStyle = '#59a8ff'; ctx.fillRect(hx0 - 12, hy0 + 7.5, 24 * clamp((h.mpv ?? h.mpMax) / h.mpMax, 0, 1), 2); } }   // v18.6：魔力條
       if (SCN && view !== 'vil') drawScnHero(now, hx0, hy0);
       if (h.mission && h.mission.comp && npc(h.mission.comp) && h.act === 'mission' && !MSPOT[h.mission.ag] && view !== 'vil' && ride !== 'hide' && !lying) drawComp(h, npc(h.mission.comp), hx0, hy0, now);   // v18.57：夥伴改成他自己的 Kenney 小人（原本紫色方塊）
@@ -3649,13 +3649,13 @@ function drawScnHero(now, hx, hy){
   try {
     const s = SCN, h = H(); if (!s || s.off) return;
     if (h.mission.lv) { const fx = hfxOn(h, now), hp = fx && fx.hurt && Math.max(0, now - fx.t) < fxTook(fx) ? fx.hp0 : h.hp;   // v18.11：當場打的任務：真的血條＋魔力條（和野外一樣）
-      ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(hx - 12, hy + 4, 24, 3); ctx.fillStyle = '#ff5a4a' /* v22.84（開發者 12/20「勇者下面的綠條也改為紅色」）：血條紅、魔力條藍 */; ctx.fillRect(hx - 12, hy + 4, 24 * clamp(hp, 0, 1), 3);
+      ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(hx - 12, hy + 4, 24, 3); ctx.fillStyle = hp <= .25 && Math.floor(performance.now() / 300) % 2 ? '#ffffff' : '#ff5a4a' /* v22.84（開發者 12/20「勇者下面的綠條也改為紅色」「血很少閃」）：血條紅、魔力條藍；剩不到四分之一紅白閃 */; ctx.fillRect(hx - 12, hy + 4, 24 * clamp(hp, 0, 1), 3);
       if (h.mpMax) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(hx - 12, hy + 7.5, 24, 2); ctx.fillStyle = '#59a8ff'; ctx.fillRect(hx - 12, hy + 7.5, 24 * clamp((h.mpv ?? h.mpMax) / h.mpMax, 0, 1), 2); } return; }
     const lose = h.mission.win === 0, di = danger(ratio(h, h.mission.D || 1) * compMul(h.mission.comp)).i, fx = scnFxOn(h, now);
     let hp = lose ? 1 - .9 * Math.min(s.f / .86, 1) : 1 - .35 * s.f * di / 2;
     const hT = fx && fx.charge ? 1450 : 720;
     if (fx && fx.hurt && now - fx.t < hT) hp += fx.charge ? .08 : .04;   // 血條等怪物打到才掉
-    ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(hx - 12, hy + 4, 24, 3); ctx.fillStyle = '#ff5a4a' /* v22.84（開發者 12/20「勇者下面的綠條也改為紅色」）：血條紅、魔力條藍 */; ctx.fillRect(hx - 12, hy + 4, 24 * clamp(hp, 0, 1), 3);
+    ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(hx - 12, hy + 4, 24, 3); ctx.fillStyle = hp <= .25 && Math.floor(performance.now() / 300) % 2 ? '#ffffff' : '#ff5a4a' /* v22.84（開發者 12/20「勇者下面的綠條也改為紅色」「血很少閃」）：血條紅、魔力條藍；剩不到四分之一紅白閃 */; ctx.fillRect(hx - 12, hy + 4, 24 * clamp(hp, 0, 1), 3);
     if (fx && fx.hurt) { const k = (now - fx.t - hT) / 700; if (k >= 0 && k < 1) { ctx.globalAlpha = 1 - k; ctx.fillStyle = '#ff7b7b'; ctx.font = fz(fx.charge ? 12 : 9) + 'px Cubic11, sans-serif'; ctx.fillText('-' + fx.dmg, hx + 6, hy - 20 - k * 10); ctx.globalAlpha = 1; } }
   } catch (e) { if (!scnErr++) console.error(e); }
 }
