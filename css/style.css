@@ -3268,3 +3268,8 @@ button, .pb b, .pb small { text-wrap:balance; }
 #mBox .ckmt .ckr1 span { width:auto !important; flex:none; text-align:left; }
 #mBox .ckmt .ckr1 em { font-style:normal; }
 #mBox .ckmt .ckr2 { display:block; font-size:12px !important; }
+/* v22.84（開發者截圖「跑版」：數量壓在圖示上、名字被截成「史萊姆…」、字被格子下緣切掉）：一格三行＝圖示、名字（可以兩行）、×幾，格子照內容長高 */
+#app .sb .mgrid4 .mcl { height:auto; min-height:84px; }
+#app .sb .mcl.mcl2 { padding:6px 3px 5px; gap:2px; }
+#app .sb .mcl.mcl2 .mcnm { white-space:normal; overflow:visible; text-overflow:clip; word-break:break-all; line-height:15px; margin-top:3px; }
+#app .sb .mcl.mcl2 .mcn { position:static; display:block; margin-top:1px; line-height:14px; }
