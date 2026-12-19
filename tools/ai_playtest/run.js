@@ -82,6 +82,8 @@ const INPAGE = `(() => { if (window.__ai) return;
         if (r && r.width > 6 && r.height > 6 && !out.some(o => Math.abs(o.x - (r.left + r.width / 2)) < 8 && Math.abs(o.y - (r.top + r.height / 2)) < 8)) out.push({ n: ++n, t: '（黃框圈起來的地方）', x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), w: Math.round(r.width), h: Math.round(r.height), g: 1 }); }
       return out; },
     stamp() { try { if (typeof S === 'undefined' || !S || !S.hero) return { txt: '開場', wk: 0 }; const wk = S.day * 4 + (S.wk || 0) + 1; return { txt: '第' + (Math.floor(S.day / 12) + 1) + '年' + (S.day % 12 + 1) + '月第' + ((S.wk || 0) + 1) + '週 ' + (typeof clock24 === 'function' ? clock24(hourOf()) : ''), wk }; } catch (e) { return { txt: '?', wk: 0 }; } },
+    sig() { const q = '#pkFade, .ov.on, .ov.on .box, #sheet, #tutB, #tutG, #qbox, #bqb';   // 畫面上會滑進來、淡入淡出的東西現在的位置：拿來判斷演完了沒
+      return [...document.querySelectorAll(q)].map(e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return (e.id || e.className) + ':' + Math.round(r.top) + ',' + Math.round(r.height) + ',' + (+cs.opacity).toFixed(2) + ',' + e.className + ',' + (e.hidden ? 'h' : ''); }).join('|') + (document.getElementById('pkFade') ? '|fade' : ''); },
     dbg() { try { if (typeof S === 'undefined' || !S || !S.hero) return '';   // 時間為什麼停住：給 Claude 查問題用，AI 看不到
       const o = []; if (S.q) o.push('有問題等回答「' + String(S.q.text || '').slice(0, 20) + '」' + (S.q.bub ? '（頭上泡泡）' : ''));
       if (typeof tutHold === 'function' && tutHold()) o.push('教學黃框停鐘'); if (typeof sheetT !== 'undefined' && sheetT) o.push('選單開著（' + sheetT + '）');
@@ -140,8 +142,10 @@ const flags = f => [f.stuck && '卡住', f.overload && '太多', f.confused && '
 
   const hist = []; let memo = '（剛打開遊戲，什麼都還不知道）', stuckRun = 0, giveUp = 0, why = '走完設定的步數', est = 0;
   for (let i = 1; i <= MAX_STEPS; i++) {
-    await sleep(800);   // 等跳出來的卡片滑上來、淡入演完再拍（那些動畫照真實時間跑，太早拍會只拍到半張）
     await page.evaluate(INPAGE);
+    // 等跳出來的卡片滑上來、轉場黑幕淡掉再拍：有的動畫跟著遊戲時鐘走，時鐘一停就停在半路（例：簽約後的黑幕、新功能卡只滑一半）
+    { let last = '', same = 0; for (let k = 0; k < 10 && same < 2; k++) { await page.evaluate(() => __clk.run(250)); const sg = await page.evaluate(() => __ai.sig()); same = sg === last && !/fade/.test(sg) ? same + 1 : 0; last = sg; } }
+    await sleep(500);   // 照真實時間跑的動畫（CSS）也等它演完
     const st = await page.evaluate(() => __ai.stamp()), dbg = await page.evaluate(() => __ai.dbg()), items = await page.evaluate(() => __ai.list());
     if (st.wk >= UNTIL_WK) { why = `玩到第 ${UNTIL_WK} 週了`; break; }
     const fn = `${String(i).padStart(3, '0')}.jpg`, img = await page.screenshot({ type: 'jpeg', quality: 80 });
