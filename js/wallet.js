@@ -169,7 +169,7 @@ function heroGear(h, spare){ if (h.gw && h.gw > S.day) return; if (typeof tNew =
   if (spare() >= his * m) { h.gw = S.day + 2; ask('gearw', `老闆，我想${w.n}，要 ${fmt(w.p)}\u00a0金。我出七成，剩下 ${fmt(you)} 事務所可以幫忙嗎？`, ['好，三成事務所出', '你自己全出', '先不要換'], { w, his, you }); }
   else if ((h.wallet || 0) >= w.p * .2 && chance(.15)) { h.gw = S.day + 2;   // 12/15 開發者選「改說實話」：錢包付得起他那七成就不說錢不夠
     const tg = saveTarget(h), has = (h.wallet || 0) >= his, why = !has ? `……可是我自己錢包裡只有 ${fmt(Math.round(h.wallet || 0))}\u00a0金，不夠` : tg ? `。錢是有，可是我在存${/金$/.test(tg.n) ? tg.n : tg.n + '的錢'}，不太想動……` : '。錢是有，可是付了就沒剩多少了……';
-    ask('gearw2', `我想${w.n}，要 ${fmt(w.p)}\u00a0金${why}`, [`事務所幫你出（${fmt(w.p)} 金）`, '先借你，之後從報酬扣', '再存一陣子'], { w }); }
+    ask('gearw2', `我想${w.n}，要 ${fmt(w.p)}\u00a0金${why}`, [`事務所幫你出（${fmt(w.p)} 金）`, '先借你，從薪酬扣', '再存一陣子'], { w }); }
 }
 QH.gearw = function(i, d){ const h = H(); h.gw = 0;
   if (i === 0) { if (S.gold < d.you) { if ((h.wallet || 0) >= d.w.p && gearDo(h, d.w, d.w.p, 0)) { adj('trust', -1); adj('mood', -3); say('……事務所也沒錢了啊。算了，我自己全出'); } else say('……事務所也沒錢了啊，那我再等等'); return; }   /* v21.26（錢-5 甲）：事務所沒錢、他錢夠 → 唸一句自己全出 */ if (gearDo(h, d.w, Math.min(d.his, h.wallet || 0), d.you)) { adj('trust', 1); say(pickS(['謝謝老闆！', '有你出一點，我輕鬆多了'])); } }
@@ -179,7 +179,7 @@ QH.gearw = function(i, d){ const h = H(); h.gw = 0;
 };
 QH.gearw2 = function(i, d){ const h = H(); h.gw = 0; const p = d.w.p;
   if (i === 0) { if (S.gold < p) { say('事務所也沒錢……那我再存存看'); return; } if (gearDo(h, d.w, 0, p)) { adj('trust', 3); adj('mood', 4); say(pickS(['老闆你最好了！', '我會好好用的！'])); keep('gear', 1); } }
-  else if (i === 1) { if (S.gold < p) { say('事務所也沒錢……那我再存存看'); return; } if (gearDo(h, d.w, 0, p)) { const debt = Math.round(p * GEAR_HIS); h.payback = (h.payback || 0) + debt; adj('trust', 1); say(`好，我之後從報酬慢慢還你 ${fmt(debt)} 金`); } }
+  else if (i === 1) { if (S.gold < p) { say('事務所也沒錢……那我再存存看'); return; } if (gearDo(h, d.w, 0, p)) { const debt = Math.round(p * GEAR_HIS); h.payback = (h.payback || 0) + debt; adj('trust', 1); say(`好，月底從我的薪酬扣 ${fmt(debt)} 金還你`); } }
   else if (i === 2) { adj('mood', -3); say('嗯……我再存一陣子'); }
 };
 QH.rentHelp = function(i, d){ const h = H();

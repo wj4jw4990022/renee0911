@@ -623,13 +623,13 @@ function humanEvent(){
     if (youth(h)) { const toy = hx(h, 'H') < .3 || chance(.4); if (!toy) setAct('drink'); adj('stress', -15); adj('mood', toy ? -5 : 5);   // v21.50 少年：套圈圈花光零用錢、吃悶點心；欠的是雜貨店的帳
       ev('warn', toy ? '亂花錢' : '吃悶點心', toy ? `${h.name}跑去市集的套圈圈攤，花掉了 ${fmt(lose)} 金` : `${h.name}跑去酒館點了一桌點心，花掉了 ${fmt(lose)} 金`);
       say(toy ? '本來想套中那個大獎的……零用錢全花光了' : '再一塊……再吃一塊蛋糕就好');
-      if (h.wallet < 10 && toy) { h.debt = ri(30, 80); ask('debt', `老闆……我跟雜貨店賒了 ${h.debt} 金的帳，雜貨店老闆說要來找你`, [`我幫你還（${h.debt} 金）`, '自己闖的禍自己扛', '從下次的報酬裡扣'], {}); }
+      if (h.wallet < 10 && toy) { h.debt = ri(30, 80); ask('debt', `老闆……我跟雜貨店賒了 ${h.debt} 金的帳，雜貨店老闆說要來找你`, [`我幫你還（${h.debt} 金）`, '自己闖的禍自己扛', '從薪酬裡扣'], {}); }
       return go(); }
     const gamble = hx(h, 'H') < .3 || chance(.4);
     setAct('drink'); adj('stress', -15); adj('mood', gamble ? -5 : 5);
     ev('warn', gamble ? '賭博' : '喝悶酒', `${h.name}跑去${gamble ? '賭場' : '酒館'}，花掉了 ${fmt(lose)} 金`);
     say(gamble ? '本來想翻本的……全輸光了' : '再一杯……再一杯就好');
-    if (h.wallet < 10 && gamble) { h.debt = ri(100, 300); ask('debt', `老闆……我欠了賭場 ${h.debt} 金，他們說不還就要我好看`, [`我幫你還（${h.debt} 金）`, '自己闖的禍自己扛', '從下次的報酬裡扣'], {}); }
+    if (h.wallet < 10 && gamble) { h.debt = ri(100, 300); ask('debt', `老闆……我欠了賭場 ${h.debt} 金，他們說不還就要我好看`, [`我幫你還（${h.debt} 金）`, '自己闖的禍自己扛', '從薪酬裡扣'], {}); }
     return go();
   }
   // 接私活
