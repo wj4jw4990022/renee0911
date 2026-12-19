@@ -43,7 +43,7 @@ const bzHost = (k, a) => a === 'wine' && (S.office.guest || 0) >= 1 && k !== 'un
 function bzDays(k, a){ const B = BIZ[k]; if (bzHost(k, a)) return 0; return B.go * 2 + B.t[a === 'talk' ? 0 : a === 'wine' ? 1 : 2]; }
 function bzCost(k, a, g){ const B = BIZ[k]; return Math.round((k === 'under' && typeof stT === 'function' && stT('mer', 2) ? .7 : 1) * (a === 'help' ? 0 : B.cost[a === 'wine' ? 1 : 0])) + (bzHost(k, a) ? 0 : B.fare) + (g && !giftHave() ? Math.round(B.cost[1] / 2) : 0); }
 const giftHave = () => null;   // v21.18：禮物拿掉，送禮一律付錢（舊存檔倉庫裡的禮物只能拿去賣）
-const dayTxt = d => { const m = Math.max(0, d) * 24 * 60; return m < 60 ? `${Math.max(10, Math.ceil(m / 10) * 10)} 分鐘` : `${Math.round(m / 60)} 小時`; };   // v21.98（開發者 12/15「上課、談案子還是顯示半週，應該要顯示時間」）：一週＝24 小時，改寫幾小時
+const dayTxt = d => { const m = Math.max(0, d) * 24 * 60; if (m < 60) return `${Math.max(10, Math.ceil(m / 10) * 10)} 分鐘`; const hh = Math.round(m / 30) / 2; return hh % 1 ? `${Math.floor(hh)} 小時半` : `${hh} 小時`; };   // §F2 v22.84（Duet 五局：寫「談 6 小時」，左上卻是「還要 7 小時」）：算到半小時   // v21.98（開發者 12/15「上課、談案子還是顯示半週，應該要顯示時間」）：一週＝24 小時，改寫幾小時
 // v21.98：哪個時間回來（24 小時制）；過了早上 6 點換下一週就寫「下週」
 const bzAt = back => { const n = Math.floor(back) - Math.floor(bzNow()); return (n >= 2 ? `${n} 週後 ` : n === 1 ? '下週 ' : '') + clock24(6 + (back - Math.floor(back)) * 24); };   /* v21.47（開發者 12/12「之前的天，是現在的週」） */
 // ---------- 出門（業-1）：你本人出門，那幾天不能陪他、聊心事、當面給指示 ----------

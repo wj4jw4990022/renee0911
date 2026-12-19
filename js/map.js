@@ -2630,7 +2630,7 @@ function legTxt(h){ const L = h.leg; if (!L || !L.big || offline) return '';
   if (!toV && !cap && z >= 0) { const R = ZONES[z].rect; if (h.x >= R[0] - 2 && h.x <= R[2] + 14) return ''; }   // v21.41（第八輪試跑錯 AB）：人已經在那一區（不管站在哪一排）就不寫「預計到」
   if (h.fighting) return '';   // v18.10：已經在那一區裡（任務中換位置）就不寫「走路去」
   const rem = Math.hypot(h.tx - h.x, h.ty - h.y), e0 = hourOf() + rem / Math.max(1, L.dist / L.hours);   // v18.10：預計時間照剩下的路重算（原本出發時算一次，晚了還寫早的時間）
-  const dest = toV ? '村子' : cap ? '王都' : z >= 0 ? ZONES[z].n : '野外', eta = e0 >= 30 ? '明天' : fmtH(e0);
+  const dest = toV ? '村子' : cap ? '王都' : z >= 0 ? ZONES[z].n : '野外', eta = e0 >= 30 ? '明天' : fmtH(Math.ceil(e0 * 6) / 6);   // v22.84（Duet 五局：「預計 19:39 到」一下變 19:32、19:31）：算到 10 分鐘，不一直跳
   if (h === H() && V.exiting && performance.now() < V.exiting) return `${MODE_N[L.mode]}${toV ? '回' : '去'}${dest}`;   // 還在村子裡走向村口：先不寫預計時間（不然時間一直往後跳）
   return `${MODE_N[L.mode]}${toV ? '回' : '去'}${dest}，${eta === '明天' ? '預計明天到' : `預計 ${eta} 到`}`; }   // v20.99：「預計 明天 到」多空格
 // 畫交通工具：回傳 'hide' 表示勇者在車裡，不畫人；回傳數字表示勇者要往上抬幾格（騎在馬上）

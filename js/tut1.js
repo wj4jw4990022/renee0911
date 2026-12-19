@@ -55,7 +55,7 @@ function t1Slot(){ const h = H(); if (S.tut.sl && CRAFT_SLOTS.includes(S.tut.sl)
   const L = CRAFT_SLOTS.filter(s => s !== 'sub' || subOf(h)), em = L.filter(s => !g[s]);
   const best = (em.length ? em : L).slice().sort((a, b) => smLack(a, 0) - smLack(b, 0))[0]; S.tut.sl = best; return best; }
 { const k0 = matKill; matKill = function(h, z, m, pos, bossK){ k0(h, z, m, pos, bossK); try {
-    if (!t1On() || z !== 0 || !m || m.boss || m.el || m.head) return; const k = z + '_' + clamp(m.i || 0, 0, 3), need = rcpOf(t1Slot(), 0).list.find(x => x.k === k);
+    if (!t1On() || !m || m.boss || m.el || m.head) return; const k = z + '_' + clamp(m.i || 0, 0, 3), need = z === 0 && rcpOf(t1Slot(), 0).list.find(x => x.k === k);   // v22.84（Duet 五局第 2、3 局：法師、弓手整個月沒開打造）：第 3 週起不管在哪一區打倒怪，都補還缺的草原零件
     const has = x => haveOf(x.k) + ((h.mats || {})[x.k] || 0), L = rcpOf(t1Slot(), 0).list;
     if (need && has(need) < need.n && chance(wkOf() >= 1 ? 1 : .5)) { gainMat(h, k, 1, pos); return; }
     // 開發者 12/17「一定發生」：第 3 週起還湊不齊，打倒草原的怪就掉還缺的那樣零件（照樣有掉落動畫），一定做得出一件

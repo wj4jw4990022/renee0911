@@ -9,7 +9,7 @@ const H = () => S.hero;
 function newHero(o = {}){
   const sex = o.sex || (chance(.5) ? 'm' : 'f');
   const cls = o.cls || pick(Object.keys(CLS));
-  const t1 = o.trait || pick(TK); let t2 = o.trait2 || pick(TK); while (t2 === t1) t2 = pick(TK);
+  const t1 = o.trait || pick(TK); let t2 = o.trait2 || pick(TK); const OPP = { hot:['calm'], calm:['hot', 'rash'], brave:['careful'], careful:['brave', 'rash'], rash:['calm', 'careful'] }; while (t2 === t1 || !o.trait2 && (OPP[t1] || []).includes(t2)) t2 = pick(TK);   // §B4 v22.84（Duet 五局第 4 局：熱血和冷靜同時出現）：主、副個性不抽相反的
   const perks = o.perks || (chance(.6) ? [pick(START_PERKS)] : []);
   const hh = {
     name: o.name || freeName(), sex, cls, trait:t1, trait2:t2, perks,
@@ -226,7 +226,7 @@ function answer(i, silent){
   if (i < 0 && !silent && !(q.data && q.data.me) && !offline && S.tut && !S.qtoTip) { S.qtoTip = 1; setTimeout(() => { try { if (!H()) return; TALKN++; try { say('剛剛問你的，你沒回，我就照我的意思決定了。……問題框底下那條細線是倒數，跑完我就自己來。想管的話，記得點黃色按鈕。'); } finally { TALKN--; } renderAll(); } catch (e) {} }, 1800); }   // v22.23（新手試玩 12/16「全修」②）：第一次沒回到，他講一次是怎麼回事
   const h0 = H(), b0 = h0 ? { mood:h0.mood, trust:h0.trust, stress:h0.stress } : null;
   TALKN++; try { (QH[q.key] || (() => {}))(i, q.data); } catch (e) { console.error(e); } finally { TALKN--; }
-  if (b0 && H() === h0 && !offline) { const it = [], dt = Math.round(h0.trust - b0.trust), dm = Math.round(h0.mood - b0.mood), ds = Math.round(h0.stress - b0.stress);   // v21.07（評語 7）：回答完跳出結果（跟聊天一樣的飄字），設定裡「飄字」可以關
+  if (b0 && H() === h0 && !offline) { const it = [], dt = Math.round(h0.trust) - Math.round(b0.trust) /* v22.84（Duet 五局第 1 局：飄「信任 +1」左上沒變）：信任 50 以上只漲一半，照左上顯示的數字差算 */, dm = Math.round(h0.mood - b0.mood), ds = Math.round(h0.stress - b0.stress);   // v21.07（評語 7）：回答完跳出結果（跟聊天一樣的飄字），設定裡「飄字」可以關
     if (dt) it.push({ t:`信任 ${dt > 0 ? '+' : ''}${dt}`, c:dt > 0 ? '#8fd0ff' : '#ff9a9a' }); if (dm) it.push({ t:`心情 ${dm > 0 ? '+' : ''}${dm}`, c:dm > 0 ? '#8fe0b0' : '#ff9a9a' }); if (ds) it.push({ t:`壓力 ${ds > 0 ? '+' : ''}${ds}`, c:ds < 0 ? '#8fe0b0' : '#ff9a9a' });
     if (it.length) { talkFx = { t:performance.now(), items:it, em:dt + dm - ds > 0 ? { t:'♥', c:'#ff8ab4' } : { t:'!', c:'#ff7b7b' } }; if (pref.fx) toast(it.map(x => x.t).join('　')); } }
   qNext();
