@@ -375,6 +375,11 @@ function step2(){
 
 // ---------- 畫面：傷害數字、怪物血條（螢幕座標；11/29 草圖 design/ui/草圖_傷害數字_新版.png、草圖_爆擊數字.png） ----------　§D1 §D0
 function dmgText(t, x, y, col, sz, a){ ctx.globalAlpha = a; fxText(t, x, y, col, sz); ctx.globalAlpha = 1; }
+// §D4-1a v22.84（開發者 12/20 草圖選乙「不顯示瓶子」）：他被打的數字改白字紅邊（外面再一圈深色），補血的紅字才分得出來
+function hurtText(t, x, y, sz, a){ ctx.globalAlpha = a; ctx.font = `${sz}px Cubic11, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const X = Math.round(x), Y = Math.round(y);
+  ctx.fillStyle = '#3b2616'; for (let dx = -3; dx <= 3; dx++) for (let dy = -3; dy <= 3; dy++) if (Math.abs(dx) + Math.abs(dy) >= 3) ctx.fillText(t, X + dx, Y + dy);
+  ctx.fillStyle = '#e8402f'; for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) if (dx || dy) ctx.fillText(t, X + dx, Y + dy);
+  ctx.fillStyle = '#ffffff'; ctx.fillText(t, X, Y); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1; }
 function critText(t, x, y, sz, a){   // 爆擊：黃字紅框（外面再一圈深色），比普通大
   ctx.globalAlpha = a; ctx.font = `${sz}px Cubic11, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const X = Math.round(x), Y = Math.round(y);
   ctx.fillStyle = '#3b2616'; for (let dx = -3; dx <= 3; dx++) for (let dy = -3; dy <= 3; dy++) if (Math.abs(dx) + Math.abs(dy) >= 3) ctx.fillText(t, X + dx, Y + dy);
@@ -423,11 +428,11 @@ function drawHuntFx(now){
     else if (x.eva) dmgText('閃！', X, Y, '#f4f0e6', 20, a);
     else if (x.blk) { dmgText('擋！', X - 6, Y, '#a8d8ff', 20, a); dmgText('-' + x.d, X + 22, Y + 2, '#a8d8ff', 14, a); }
     else if (x.crit) critText('-' + x.d, X, Y - 2, 30, a);   // v18.37：怪物爆擊（和勇者爆擊同樣黃字紅框）
-    else dmgText('-' + x.d, X, Y, '#ff6b5a', 24, a); });
+    else hurtText('-' + x.d, X, Y, 24, a); });   // v22.84：白字紅邊
   // 回復（打倒後）
   if (fx.heal && !fast) { const a0 = age - endT - 80; if (a0 >= 0 && a0 < HIT_LIFE) { const k = a0 / HIT_LIFE, a = fade(k);
-    dmgText('+' + fx.heal, hx, hy - 21 * z - k * RISE, '#7ee08a', 24, a);
-    ctx.globalAlpha = a; ctx.fillStyle = '#7ee08a'; for (const [dx, dy] of [[-8, -6], [7, -10], [-4, -14], [9, -3]]) { const x = hx + dx * z * .7, y = hy + dy * z * .7 - k * 6; ctx.fillRect(x - 1, y - 3, 2, 6); ctx.fillRect(x - 3, y - 1, 6, 2); } ctx.globalAlpha = 1; } }
+    dmgText('+' + fx.heal, hx, hy - 21 * z - k * RISE, '#ff5a4a', 24, a);   /* v22.84：補血一律紅字 */
+    ctx.globalAlpha = a; ctx.fillStyle = '#ff5a4a'; for (const [dx, dy] of [[-8, -6], [7, -10], [-4, -14], [9, -3]]) { const x = hx + dx * z * .7, y = hy + dy * z * .7 - k * 6; ctx.fillRect(x - 1, y - 3, 2, 6); ctx.fillRect(x - 3, y - 1, 6, 2); } ctx.globalAlpha = 1; } }
   // 技能名稱：頭頂黃框（約 1 秒）
   if (fx.skill && age < 1100) { const a = age > 850 ? (1100 - age) / 250 : 1; ctx.globalAlpha = a; ctx.font = '13px Cubic11, sans-serif';
     const t = fx.skill, tw = ctx.measureText(t).width, bw = tw + 12, bh = 17, bx = Math.round(hx - bw / 2), by = Math.round(hy - 21 * z - bh);
