@@ -108,7 +108,7 @@ function questListView(h){ if (typeof tmSweep === 'function') tmSweep(); cellTag
   const bzSec = bzSec0 + (bt.length ? `<div class="sec2 f16 qbzh">答應別人的事・${bt.length} 件</div><div class="qkg qkg3">${bt.map(byeCard).join('')}</div>` : '') + (bzSec0 || bt.length ? '<div class="sec2 f16 qbzh">公會板</div>' : '');
   const [pg, bar] = pager('qlist', all, 5);   /* v22.15（12/15 選乙）：一行一張，一頁 5 張 */   /* v21.10（12/9 依建議）：一頁 4 張，下面的素材收購才看得到 */   // v21.02（開發者 12/9 選甲）：一張一行、一頁 5 張翻頁
   return `<div class="smz qpz"><button class="pb ns${QPZ ? '' : ' g'}" data-pz="0">公會</button>${[...Array(Math.min(6, topZ()) + 1).keys()].slice(1).map(z => { const on = S.offers.some(o => o.post === z); return `<button class="pb ns${QPZ === z ? ' g' : ''}" data-pz="${z}"${on ? '' : ' disabled'}>${OUTPOST_N[z]}</button>`; }).join('')}</div>
-    ${bzSec}<div class="qkg qkg3">${pg.map(card).join('') || '<div class="pb ofc f14 mu" style="text-align:center">目前沒有委託</div>'}</div>${bar}${typeof matReqView === 'function' ? matReqView(h, 1) : ''}`; }
+    ${bzSec}<div class="qkg qkg3">${pg.map(card).join('') || '<div class="pb ofc f14 mu" style="text-align:center">目前沒有委託</div>'}</div>${bar}${typeof matReqView === 'function' && (typeof featOn !== 'function' || featOn('mreq')) /* v22.70：交出素材教學期間不列，開了才列（翻頁卡） */ ? matReqView(h, 1) : ''}`; }
 let QPZ = 0;   // v19.16：委託頁看哪塊板（0＝公會）
 const OUTPOST_N = ['', '獵人小屋', '綠洲營地', '礦工營地', '小漁港', '山屋', '前線堡壘'];
 // ---------- 案子 → 排程：上面三種模式；一格＝一個月，條＝那段在做什麼（藍＝工作、綠＝休假、紫＝約定） ----------

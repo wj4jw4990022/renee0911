@@ -828,7 +828,7 @@ const MB = {
   fame:{ g:3, n:'名聲', ic:'名聲', tabs:[['office', 'fame', '名聲'], ['office', 'comp', '對手']] },   // v21.09：對手動向＋同業排名合成「對手」
   me:{ g:3, n:'經紀人', ic:'代表作', tabs:[['agent', 'me', '我的資料'], ['agent', 'cls', '上課', () => !featOn('cls')]] },   // v21.09：我的資料、上課合成一顆
   ware:{ g:1, n:'倉庫', ic:'寶物', tabs:[['gear', 'mat', '素材'], ['gear', 'pot', '藥水'], ['gear', 'chest', '寶箱'], ['office', 'vault', '寶物庫']] },
-  craft:{ g:1, n:'打造', ic:'鐵匠', tabs:[['gear', 'smith', '鐵匠'], ['gear', 'proc', '加工']] },
+  craft:{ g:1, n:'打造', ic:'鐵匠', tabs:[['gear', 'smith', '鐵匠'], ['gear', 'proc', '加工', () => typeof featOn === 'function' && !featOn('smx') /* v22.70：加工等鐵匠進階的翻頁卡開了才有 */]] },
   shop:{ g:1, n:'商店', ic:'金幣', tabs:[['gear', 'shop', '買東西'], ['gear', 'sell', '賣東西'], ['hero', 'caravan', '商隊', () => !(S.mt && S.mt.caravan)]] },   // v21.09：商隊來了才多一個分頁
   mini:{ g:5, n:'小地圖', ic:'地圖', tabs:[], fn:() => { closeSheet(); MAPZ = null; cellCard('view'); } },
   set:{ g:5, n:'設定', ic:'設定', tabs:[['set', 'set', '遊戲'], ['set', 'save', '存檔和其他']] },
@@ -859,7 +859,7 @@ const REL = {   // 照「頁面關係圖」①素材變裝備 ②寶箱和寶物
   me:[['biz', 'quest', 'biz', '業務', '說話'], ['fame', 'office', 'fame', '名聲', '名聲']] };
 // v22.27（介面整理 ①頁首變薄）：「相關」那排從面板上面搬到清單最下面一行（cards.js ckRelFoot 畫），上面那條 #shR 一直收著
 let REL_L = [];
-function relRow(){ const e = $('shR'); REL_L = (mbK && REL[mbK] || []).filter(x => featOn(x[0])); if (e) { e.hidden = true; e.innerHTML = ''; } }
+function relRow(){ const e = $('shR'); REL_L = (mbK && REL[mbK] || []).filter(x => featOn(x[0])); if (sheetT === 'quest' && SS('biz') && typeof bzNb === 'function' && bzNb()) REL_L = [];   /* v22.70：教學期間業務頁不列「相關」 */ if (e) { e.hidden = true; e.innerHTML = ''; } }
 function relGo(i){ const x = REL_L[i]; if (!x) return; if (x[1] === 'gear' && x[2] === 'smith' && typeof SM !== 'undefined') SM.tab = 'make'; openSheet(x[1], x[2]); }
 const mbFind = (t, s) => Object.keys(MB).find(k => MB[k].tabs.some(x => x[0] === t && x[1] === s)) || null;
 const MB_ORD = ['biz', 'q', 'sch', 'book', 'equip', 'ware', 'craft', 'shop', 'hero', 'care', 'ppl', 'mem', 'fin', 'fame', 'office', 'me', 'mini', 'set'];   // v22.13：選單裡的排法
@@ -873,7 +873,7 @@ const FEAT_C = { 1:'他第一次把素材或寶箱放進倉庫', 2:'倉庫的素
 function featHow(f){ if (rankOf() >= (f.rk || f.r) || S.day >= f.m || f.c && f.c()) return '條件到了，等一下就開';   // 檢查員：條件到了、featTick 還在等（有問題沒答、小卡開著）
   const left = Math.max(1, f.m - S.day), a = [FEAT_C[fid(f)], `第 ${(f.rk || f.r) + 1} 級`, `${left} 個月後`].filter(Boolean);
   return a.join('或') + '開'; }   // v22.66（12/18 討論決定 10）：「先到先開」看不懂、會斷行 → 「第 2 級或 1 個月後開」
-function menuLockView(){ if (!S || !S.featNew || typeof t1On === 'function' && t1On()) return '';   /* v22.65：新手第一個月不列「還沒開」，一次只看到開了的 */ const R = FEAT.map(f => [f, MB_ORD.filter(k => MB[k] && f.k.includes(k) && !featOn(k))]).filter(x => x[1].length);
+function menuLockView(){ if (!S || !S.featNew || (typeof tNew === 'function' && tNew())) return '';   /* v22.65：新手第一個月不列「還沒開」，一次只看到開了的 */ const R = FEAT.map(f => [f, MB_ORD.filter(k => MB[k] && f.k.includes(k) && !featOn(k))]).filter(x => x[1].length);
   if (!R.length || typeof ckRow !== 'function') return '';
   return `<span class="mng mnglk">🔒 還沒開</span><div class="ckl mnlk">${R.map(([f, ks]) => ckRow(`<span class="ckic">${IC(MB[ks[0]].ic, 3, true)}</span>`, ks.map(k => MB[k].n).join('・'), featHow(f), '', 0)).join('').replace(/class="pb ns bzp ckr"/g, 'class="pb ns bzp ckr off"')}</div>`; }
 // v20.45（開發者 12/7「像開羅遊戲一樣一個一個慢慢打開」，K0 依推薦）：事務所升級或玩到第幾個月，先到先開；開的時候跳「新功能」卡片。
@@ -882,23 +882,37 @@ const FEAT = [
   // v22.23（新手試玩 12/16「全修」④）：倉庫也改「碰到才開」：他第一次把素材或寶箱放進倉庫就開，第 3 個月照舊當保底
   // v22.65（開發者 12/17「一次只開一個東西」「玩家是新手，不可以一次塞太多資訊」→ 選「照提案改」，提案 新手第一個月/一次只開一個東西_提案.md）：一個功能一列、一張卡；錢、名聲、上課、對手從原本那列拆出來（id 是存檔裡記的號碼，r 還是事務所要升到幾級）
   // d＝卡片上那一句；p＝帶你按進去之後他講的那一句
-  { r:1, m:2,  c:() => (S.ware || []).length > 0 || Object.values(S.mat || {}).some(v => v > 0), k:['ware'], t:'倉庫', d:'撿回來的素材、寶箱放這裡', p:'我撿回來的東西都放這裡。' },
-  { id:8, r:1, m:1, k:['fin'],  t:'錢',   d:'每個月賺多少、花多少', p:'每個月的進出都記在這裡。' },   // 第 2 個月初（看過第一張月結卡）才開
-  { id:9, r:1, m:2, k:['fame'], t:'名聲', d:'名聲，和別家排第幾', p:'名聲越高，找上門的案子越好。' },
+  { r:1, m:2,  c:() => (S.ware || []).length > 0 || Object.values(S.mat || {}).some(v => v > 0), k:['ware'], t:'倉庫', d:'撿回來的素材、寶箱放這裡', p:'我撿回來的東西都放這裡。', pg:['撿到的素材和寶箱，會自動放進倉庫。', '打造裝備要用的素材，也從這裡拿。', '選單裡多了「倉庫」，想看再點。'] },
+  { id:8, r:1, m:1, k:['fin'],  t:'錢',   d:'每個月賺多少、花多少', p:'每個月的進出都記在這裡。', pg:['每個月賺多少、花多少，都記在這裡。', '月初會結一次帳，看這個月賺了沒。', '選單裡多了「錢」，想看再點。'] },   // 第 2 個月初（看過第一張月結卡）才開
+  { id:9, r:1, m:2, k:['fame'], t:'名聲', d:'名聲，和別家排第幾', p:'名聲越高，找上門的案子越好。', pg:['事務所做得好，名聲就會變高。', '名聲越高，找上門的案子越好。', '選單裡多了「名聲」，想看再點。'] },
   // v22.22（開發者 12/16 選甲「碰到才開＋保底」）：打造＝倉庫的素材夠做一件就開（鐵匠鋪買得到的鐵錠皮革不算），最晚第 2 個月
   { r:2, m:2,  k:['craft'], c:() => !((typeof t1On === 'function' && t1On()) && wkOf() < 2) /* v22.58：新手第一個月第 3 週才開 */ && typeof smLack === 'function' && !!H() && CRAFT_SLOTS.some(sl => (sl !== 'sub' || subOf(H())) && smLack(sl, 0) === 0), t:'打造', d:'用素材請鐵匠做裝備', p:'素材夠的那件點它就能做，缺的零件可以順便買。' },
   // v21.67（開發者 12/13 選甲「布告欄的案子第一次接完就開」）：升級（rk）、第 6 個月照舊當保底
-  { r:7, rk:3, m:6, k:['biz'], c:() => !S.needPick && !(S.offers || []).some(o => !o.post) || (typeof t1On === 'function' && t1On() && wkOf() >= 3 && (tutHas('d', 3) || tutHas('k', 3))),   /* 開發者 12/17「一定發生」：新手第一個月第 4 週布告欄沒接完也開業務 */ t:'業務', d:'自己出門談案子', p:'選一個地方，出門去談。' },
-  { r:3, m:6,  k:['ppl'], c:() => !!(S.tut && S.tut.ppl) /* v22.58：新手第一個月約吃飯碰到小莎就開 */, t:'人際', d:'他認識的人', p:'我在村裡認識的人都在這裡。' },
+  { r:7, rk:3, m:6, k:['biz'], c:() => !S.needPick && !(typeof t1On === 'function' && t1On()) && !(S.offers || []).some(o => !o.post) ||   /* v22.70：新手第一個月布告欄只有 1 件，接完空了也不提早開業務，照第 4 週開 */ (typeof t1On === 'function' && t1On() && wkOf() >= 3 && (tutHas('d', 3) || tutHas('k', 3))),   /* 開發者 12/17「一定發生」：新手第一個月第 4 週布告欄沒接完也開業務 */ t:'業務', d:'自己出門談案子', p:'選一個地方，出門去談。' },
+  { r:3, m:6,  k:['ppl'], c:() => !!(S.tut && S.tut.ppl) /* v22.58：新手第一個月約吃飯碰到小莎就開 */, t:'人際', d:'他認識的人', p:'我在村裡認識的人都在這裡。', pg:['他在村子裡認識的人，都記在這裡。', '跟誰比較熟、關係好不好，看得到。', '選單裡多了「人際」，想看再點。'] },
   { r:4, m:4,  k:['office'], c:() => !S.build && Object.keys(OFFICE).some(k => officeMax(k) > 0 && !(S.office || {})[k] && S.gold >= officeCost(k, 0)), t:'事務所', d:'蓋房間，讓事務所變強', p:'錢夠了就能蓋。' },
-  { id:10, r:4, m:4, k:['cls'], t:'上課', d:'你自己去上課變強', p:'「上課」在這頁上面的分頁。' },
-  { r:5, m:10, k:['book'], c:() => !!S.hidOpen /* 第一次聽到傳聞就開（hidden.js hidOpenBook） */, t:'案件簿', d:'聽到的傳聞、碰到的線索', p:'傳聞和線索都記在這裡。' },
-  { id:11, r:5, m:10, k:['rv'], t:'對手動向', d:'別家事務所在做什麼', p:'「對手」分頁看得到別家在做什麼。' },
-  { r:6, m:12, k:['mem'], t:'回憶', d:'他的相簿和回憶', p:'我們一起的回憶都收在這裡。' } ];   // v21.07（新手試玩評語 1、13、14）：排程（方針）一開始就有
+  { id:10, r:4, m:4, k:['cls'], t:'上課', d:'你自己去上課變強', p:'「上課」在這頁上面的分頁。', pg:['你自己也能去上課，變得更會談案子。', '「上課」在「經紀人」頁上面的分頁。'] },
+  { r:5, m:10, k:['book'], c:() => !!S.hidOpen /* 第一次聽到傳聞就開（hidden.js hidOpenBook） */, t:'案件簿', d:'聽到的傳聞、碰到的線索', p:'傳聞和線索都記在這裡。', pg:['在村子裡聽到的傳聞，會記在案件簿。', '線索湊齊了，就能去查。', '選單裡多了「案件簿」，想看再點。'] },
+  { id:11, r:5, m:10, k:['rv'], t:'對手動向', d:'別家事務所在做什麼', p:'「對手」分頁看得到別家在做什麼。', pg:['別家事務所也在帶勇者。', '他們最近在做什麼，看「名聲」頁的「對手」分頁。'] },
+  { r:6, m:12, k:['mem'], t:'回憶', d:'他的相簿和回憶', p:'我們一起的回憶都收在這裡。', pg:['你們一起的回憶，會收成相簿。', '選單裡多了「回憶」，想看再點。'] },
+  // v22.70（開發者 12/19 選「新手期間教到才出現」）：新手教學期間選單一開始只有「委託」，下面這幾顆教到、用到才開：排程＝教排休假那天（他第一次有點累）；其他的教學結束後一週開一樣（c：不在新手教學就算條件到了）。選「不用教」、舊存檔一開始全開（featMig）
+  { id:12, m:99, k:['sch'],   c:() => !(typeof t1On === 'function' && t1On()) || !!(S.tut && S.tut.tired), t:'排程', d:'排他接下來每週做什麼', p:'接下來每一週要做什麼，都排在這裡。' },
+  { id:13, m:99, k:['hero'],  c:() => !(typeof t1On === 'function' && t1On()), t:'狀態', d:'他現在的血、體力、心情', p:'我現在好不好，看這裡就知道。', pg:['他現在的血、體力、心情，都在「狀態」。', '累了、不開心了，這裡先看得出來。', '選單裡多了「狀態」，想看再點。'] },
+  { id:14, m:99, k:['equip'], c:() => !(typeof t1On === 'function' && t1On()), t:'裝備', d:'他身上穿戴的東西', p:'我身上穿的、拿的都在這裡。', pg:['他身上穿的、拿的，都在「裝備」。', '每一格點進去，看得到這件有多強。', '選單裡多了「裝備」，想看再點。'] },
+  { id:15, m:99, k:['shop'],  c:() => !(typeof t1On === 'function' && t1On()), t:'商店', d:'幫他買藥水和東西', p:'藥水不夠，可以在這裡幫我買。', pg:['藥水、素材不夠時，可以在「商店」買。', '選單裡多了「商店」，想看再點。'] },
+  { id:16, m:99, k:['care'],  c:() => !(typeof t1On === 'function' && t1On()), t:'照顧', d:'他累了、受傷了，在這裡照顧他', p:'我累了、受傷了，可以在這裡照顧我。', pg:['他累了、受傷了，可以在「照顧」幫他。', '選單裡多了「照顧」，想看再點。'] },
+  { id:17, m:99, k:['me'],    c:() => !(typeof t1On === 'function' && t1On()), t:'經紀人', d:'你自己的資料', p:'這是你自己的資料，說話的口氣也在這裡改。', pg:['這是你自己的資料。', '說話的口氣，也在這裡改。', '選單裡多了「經紀人」，想看再點。'] } ];
+FEAT.push({ id:18, m:99, k:['mreq'], c:() => !(typeof t1On === 'function' && t1On()), t:'交出素材', d:'公會收素材，交了有錢拿', p:'', pg:['公會也收素材，交出去就有錢拿。', '素材夠的那一件，按「交出」就好。', '在「委託」頁的最下面。'] });   // v22.70（12/19）：委託頁下面的素材收購，新手教學期間不列，教學結束後一週開一樣（翻頁卡）
+FEAT.push({ id:19, m:99, k:['comp'], c:() => !(typeof t1On === 'function' && t1On()), t:'出發前多兩樣', d:'建議戰力、帶誰一起去', p:'', pg:['接委託的「出發前」，多了「建議戰力」。', '跟他現在的戰力比一比，就知道打不打得贏。', '打不贏的，下一頁可以花錢找人一起去。'] });   // v22.70（12/19 選「教學期間收成一頁」）：出發前的建議戰力、帶誰一起去，教學結束後一週開一樣（翻頁卡）
+FEAT.push({ id:20, m:99, k:['smx'], c:() => !(typeof t1On === 'function' && t1On()) && featOn('craft'), t:'鐵匠還能做更多', d:'強化、加工、加成素材', p:'', pg:['打造頁多了「強化」：把身上的裝備打得更強。', '「加工」可以把素材做成更好的材料。', '打造時放加成素材，比較容易做出好東西。', '捐錢給鐵匠鋪，以後做出好東西的機會變高。'] });   // v22.70（12/19 選「教學期間只留要做的那件」）：打造頁的強化、加工、捐錢、加成素材、會做出什麼，教學結束後一週開一樣（翻頁卡）
+FEAT.push({ id:21, m:99, k:['tlk'], c:() => !(typeof t1On === 'function' && t1On()), t:'互動還有很多', d:'傳訊息、約出去，還有更多種', p:'', pg:['點他按「互動」，日常那頁可以傳訊息給他。', '稱讚、鼓勵、提醒小心……每一種他聽了感覺不一樣。', '交情那頁可以約他喝一杯、送禮物、一起散步。', '跟他越熟，能約的事越多，也會聽到他的心裡話。'] });   // v22.70（12/19 選「教學期間只留要按的」）：互動選單的其他按鈕，教學結束後一週開一樣（翻頁卡）
+FEAT.push({ id:22, m:99, k:['bzx'], c:() => !(typeof t1On === 'function' && t1On()) && featOn('biz'), t:'業務還能做更多', d:'應酬、帶禮、村民', p:'', pg:['業務除了「談案子」，還能「應酬」：不帶案子回來，交情漲最多。', '「免費幫忙」不用錢，交情變好、惡名變少。', '多帶一份禮，交情多漲一點。也可以選怎麼去。', '村民那邊也能去談，越熟帶回來的案子越多。', '談回來的案子，可以跟客戶多要一點好處，有四種能挑。'] });   // v22.70（12/19 選「兩段都只留要按的」）：業務的應酬、免費幫忙、帶禮、怎麼去、村民，還有多要好處的其他三樣，教學結束後一週開一樣（翻頁卡）
+const FEAT_V3 = [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22];
 const fid = f => f.id || f.r;
-const FEAT_GO = { cls:'me', rv:'fame' };   // 上課、對手是別頁裡的分頁：帶去按那一頁
+const FEAT_GO = { cls:'me', rv:'fame', mreq:'q', comp:'q', smx:'craft', tlk:'hero', bzx:'biz' };   // 上課、對手是別頁裡的分頁：帶去按那一頁
 // 舊存檔：原本一列開三樣，已經開過的那幾樣照舊開著（v22.65 拆開）
-function featMig(){ if (!S || S.featV === 2) return; const o = S.featOpen = S.featOpen || []; if (S.hidOpen && !o.includes(5)) o.push(5); [[1, [8, 9]], [4, [10]], [5, [11]]].forEach(([a, b]) => { if (o.includes(a)) b.forEach(x => { if (!o.includes(x)) o.push(x); }); }); S.featV = 2; }
+function featMig(){ if (!S) return; if (!S.featV3) { S.featV3 = 1; if (!(S.tut && S.tut.on && S.tut.m1 && S.day < 1)) { const o = S.featOpen = S.featOpen || []; FEAT_V3.forEach(x => { if (!o.includes(x)) o.push(x); }); } }   // v22.70：不是新手教學中的（舊存檔、選不用教的）這幾顆直接開
+  if (S.featV === 2) return; const o = S.featOpen = S.featOpen || []; if (S.hidOpen && !o.includes(5)) o.push(5); [[1, [8, 9]], [4, [10]], [5, [11]]].forEach(([a, b]) => { if (o.includes(a)) b.forEach(x => { if (!o.includes(x)) o.push(x); }); }); S.featV = 2; }
 const featRow = k => FEAT.find(f => f.k.includes(k));
 function featOn(k){ if (!S || !S.featNew) return true; featMig(); if (k === 'gens') return false; if (k === 'book' && S.hidOpen) return true; if (k === 'cara') { if (S.mt && S.mt.caravan) S.caraSeen = 1; return !!S.caraSeen; } const f = featRow(k); if (!f) return true; return (S.featOpen || []).includes(fid(f)) || k === 'biz' && (S.featOpen || []).includes(3); }   // v20.61：book 聽到第一則傳聞就開（原本要第 48 個月）
 // v21.28（試跑回報 115）：「新功能」卡片等問題答完、大事演完才跳（原本會蓋住正在問的問題，按鈕點不到）
@@ -908,24 +922,49 @@ function featTick(){ if (!S || !S.featNew || offline || S.q || performance.now()
   { const hr = hourOf(); if (hr < 7 || hr >= 21) return; }   // v22.66（12/18 決定 11）：新功能卡等天亮才跳（不在半夜帶你出門談案子）
   featMig(); S.featOpen = S.featOpen || []; const r = rankOf(); if (S.featOpen.includes(3) && !S.featOpen.includes(7)) S.featOpen.push(7);   /* 舊存檔：交際已經跟人際一起開過，不再跳一次 */
   // v22.65（開發者 12/17「一次只開一個東西」）：前一樣還在帶你按、教學框或他那一句還在、「接下來會碰到的事」還沒跳，都先等；新手第一個月跟其他教學排同一條隊（隔一段才來下一樣），之後一週最多開一樣
-  const m1 = typeof t1On === 'function' && t1On(), T = S.tut || {};
+  const m1 = typeof t1On === 'function' && t1On(), m2 = typeof t2On === 'function' && t2On(), T = S.tut || {};
+  if ((m1 || m2) && S.bq) return;   // v22.70：新手第一個月他頭上有泡泡在等你時，新功能卡先不跳（一次一樣）
   if (!T.on) T.fk = null;   // 教學關掉了：不再帶你按，也不等教學（檢查員 2、D）
-  if (T.on && (T.fk || T.line || (typeof tutCur !== 'undefined' && tutCur && !(typeof tutCur.n === 'number' && tutCur.n >= 4 && tutCur.n <= 5 && !m1)) || (T.m1 && !T.wh && S.day >= 1 && S.day <= 2))) return;   /* 第 2 個月起，出門談案子那步一直掛著也不擋（檢查員 C） */
+  if (T.on && (T.fk || T.line || (typeof tutCur !== 'undefined' && tutCur && !(typeof tutCur.n === 'number' && tutCur.n >= 4 && tutCur.n <= 5 && !m1)) || (T.m1 && !T.wh && S.day >= 2 && S.day <= 3))) return;   /* v22.70：「接下來會碰到的事」移到第 3 個月初 */   /* 第 2 個月起，出門談案子那步一直掛著也不擋（檢查員 C） */
   const bzF = featRow('biz'), bizDue = m1 && wkOf() >= 3 && bzF && !S.featOpen.includes(fid(bzF)) && bzF.c && bzF.c();   // 第 4 週業務還沒開：不等前一樣隔 2 小時，一早就開
-  if (m1 ? typeof t1Free === 'function' && !t1Free() && !bizDue : S.featWk === dk()) return;
-  const FL = m1 && wkOf() >= 3 ? [...FEAT].sort((a, b) => (b.k[0] === 'biz') - (a.k[0] === 'biz')) : FEAT;   // v22.67（開發者 12/18「1要改」）：新手第一個月第 4 週業務先開，一早（07:00）就教出門談案子，12 小時後回來還趕得上約吃飯
-  for (const f of FL) { const id = fid(f); if (S.featOpen.includes(id) || m1 && !['ware', 'craft', 'biz', 'ppl'].includes(f.k[0]) || !(r >= (f.rk || f.r) || S.day >= f.m || f.c && f.c())) continue; S.featWk = dk();
+  if (m1 || m2 ? typeof t1Free === 'function' && !t1Free() && !bizDue : S.featWk === dk()) return;
+  if (m2) { const f = t2Feat(); if (f) { S.featWk = dk(); featCard(f); } return; }
+  const FL = m1 && wkOf() >= 3 ? [...FEAT].sort((a, b) => (b.k[0] === 'biz') - (a.k[0] === 'biz')) : FEAT.filter(f => !T2_SMALL.includes(f.k[0])).concat(T2_SMALL.map(featRow).filter(Boolean));   // v22.70：教學收起來的小東西照 T2_SMALL 的順序開   // v22.67（開發者 12/18「1要改」）：新手第一個月第 4 週業務先開，一早（07:00）就教出門談案子，12 小時後回來還趕得上約吃飯
+  for (const f of FL) { const id = fid(f); if (S.featOpen.includes(id) || m1 && !['ware', 'craft', 'biz'].includes(f.k[0]) /* v22.70：人際、排程移到第 2 個月 */ || !(r >= (f.rk || f.r) || S.day >= f.m || f.c && f.c())) continue; S.featWk = dk();
     featCard(f); break; } }
+// v22.70（開發者 12/18「第 2 個月：第 1 週錢 → 第 2 週排休假 → 第 3 週人際 → 第 4 週事務所」、12/19 選 5-1「第 2 個月就開始，穿插著開」、7-1「照第一個月」）：
+// 新手第 2 個月每週開那週的大事（錢等第一張月結卡看過；排程等他第一次有點累），再穿插一張教學收起來的小東西（翻頁卡，一週一張）；照第一個月排隊、隔 2 小時。第 3 個月起剩下的照一週一樣
+const T2_BIG = ['fin', 'sch', 'ppl', 'office'], T2_SMALL = ['hero', 'equip', 'shop', 'care', 'tlk', 'comp', 'smx', 'bzx', 'mreq', 'me'];
+function t2Feat(){ const w = wkOf(), T = S.tut, op = f => S.featOpen.includes(fid(f));
+  for (let i = 0; i <= Math.min(3, w); i++) { const k = T2_BIG[i], f = featRow(k); if (!f || op(f)) continue;
+    if (k === 'fin' && w === 0 && T.mcSeen !== S.day && S.mcData && S.mcData.m === S.day - 1) continue;   // 錢：月結卡先跳
+    if (k === 'sch' && !T.tired) continue;   // 排程：他第一次有點累那晚開，接著教排休假
+    return f; }
+  if (T.sw === dk()) return null;
+  { const b = featRow(T2_BIG[Math.min(3, w)]); if (b && !op(b)) return null; }   // 這週的大事先開，小卡排在後面（開發者 12/19「先修」：第 2 週的「裝備」比排程早跳）
+  const f = T2_SMALL.map(featRow).find(f => f && !op(f) && (!f.c || f.c())); if (f) T.sw = dk(); return f || null; }
 // 新功能卡：一張一樣，大圖示＋名字＋一句話（草圖 新手第一個月/草圖_開新東西_引導自己去按.png）；有開教學的按「去看看」，箭頭帶你從選單按進去（tut1.js t1FS）
 // 新手第一個月的打造、業務，後面接著就是教你按的那一步，這裡只按「好」
-function featCard(f){ const k = f.k[0], go = FEAT_GO[k] || k, m1 = typeof t1On === 'function' && t1On(), T = S.tut, step = m1 && (k === 'craft' || k === 'biz'), lead = !!(T && T.on && !step && MB[go]);
+function featCard(f){ const k = f.k[0], go = FEAT_GO[k] || k, m1 = typeof t1On === 'function' && t1On(), T = S.tut, step = m1 && (k === 'craft' || k === 'biz') || (m1 || typeof t2On === 'function' && t2On()) && k === 'sch', lead = !!(T && T.on && !step && MB[go]);
   if (sheetT) closeSheet();   // v22.66（12/18 決定 12）：先把開著的頁面收起來，不讓兩層疊在一起
   // 檢查員 12/17：卡真的關掉才記「開了」（還沒看就重新整理，下次會再跳）；只有「去看看」一顆按鈕，其他的只留右上 ✕（檢查表：按鈕不跟 ✕ 做一樣的事）；按 ✕ 就不帶你去按
+  // v22.70（開發者 12/19「比較小的事件，就畫面暫停，然後跳出一張卡，讓玩家可以翻篇……不用一定要玩家自己手動按來教學」）：小的新功能（有 pg 的）改成翻頁卡：時間停住，一頁一句，按「下一頁」翻、最後一頁「知道了」，不帶你去按；大的（打造、業務、排程、事務所）照舊教你親手按
+  if (f.pg && !step) { flipCard(IC(MB[k] ? MB[k].ic : MB[go].ic, 5), f.t, f.pg, () => { const id = fid(f); if (!S.featOpen.includes(id)) S.featOpen.push(id); ev('good', '新功能', `${MB[k] ? '選單開了新功能' : '新功能'}：${f.t}`); if (m1 && typeof t1Gap === 'function') t1Gap(); if (typeof tutDraw === 'function') tutDraw(); if (typeof save === 'function') save(); }); return; }
   openPop(`<div style="text-align:center"><div style="margin:4px 0 6px">${IC(MB[k] ? MB[k].ic : MB[go].ic, 5)}</div><b class="f22">${esc(f.t)}</b><div class="f16" style="margin:8px 4px 2px">${esc(f.d)}</div></div>${lead ? '<div class="fgbt"><button class="smb" id="featOk">去看看</button></div>' : ''}`, '新功能', '說明書', true, true);
   let done = 0; const end = go1 => { if (done) return; done = 1; closeMission(); const id = fid(f); if (!S.featOpen.includes(id)) S.featOpen.push(id); ev('good', '新功能', `選單開了新功能：${f.t}`);
     if (go1) { T.fk = { k, st:0 }; if (sheetT) closeSheet(); } else if (m1 && !step && typeof t1Gap === 'function') t1Gap(); if (typeof tutDraw === 'function') tutDraw(); if (typeof save === 'function') save(); };
   $('popX').onclick = () => end(0); const b = $('featOk'); if (b) b.onclick = () => end(1); $('mission').onclick = e => { if (e.target.id === 'mission') end(0); }; }
 setInterval(() => { try { featTick(); } catch (e) {} }, 2000);
+// v22.70 翻頁卡：上面大圖示＋名字，中間一頁一句，下面圓點看第幾頁；「‹」回上一頁、「下一頁 ›」、最後一頁「知道了」。開著的時候時間停住（main.js uiHold 看 .flipc）。按 ✕、點外面也算看完
+function flipCard(ic, title, pages, onEnd){ let i = 0, done = 0;
+  const end = () => { if (done) return; done = 1; closeMission(); onEnd && onEnd(); };
+  const draw = () => { const last = i >= pages.length - 1, b = $('mBox').querySelector('.flipc'); if (!b) return;
+    b.innerHTML = `<div class="flipi">${ic}</div><b class="f22">${esc(title)}</b><div class="f16 flipt">${esc(pages[i])}</div>
+      <div class="flipd">${pages.map((_, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="fgbt">${i > 0 ? '<button class="smb fgg" data-fp="-1">‹</button>' : ''}<button class="smb" data-fp="1">${last ? '知道了' : '下一頁 ›'}</button></div>`;
+    b.querySelectorAll('[data-fp]').forEach(x => x.onclick = () => { const d = +x.dataset.fp; if (d > 0 && last) { end(); return; } i = Math.max(0, Math.min(pages.length - 1, i + d)); draw(); }); };
+  openPop('<div class="flipc"></div>', '新功能', '說明書', true, true); draw();
+  $('popX').onclick = end; $('mission').onclick = e => { if (e.target.id === 'mission') end(); }; }
 function newsPop(){ const nw = (S.news || []).slice().reverse();   // v21.09：村子近況改從鈴鐺看
   const nic = t => /病好|康復|出院/.test(t) ? '打勾' : /病|受傷|過世|離世|倒下/.test(t) ? '生病' : /交往|結婚|告白|喜歡/.test(t) ? '戀人' : /金獅|銀月|對手|阿雷|阿凱|阿亞|小蒂/.test(t) ? '對手' : /大賞|武鬥|冠軍|獎/.test(t) ? '代表作' : /退休|出生|長大/.test(t) ? '心情' : '近況';
   openPop(nw.length ? `<div class="nwl pop" style="max-height:55vh;overflow:auto">${nw.map(x => `<div>${IC(nic(x.t), 2)}<span class="f16">${esc(x.t)}</span><small class="mu">${S.day - x.d <= 0 ? '這個月' : (S.day - x.d) + ' 月前'}</small></div>`).join('')}</div>` : '<div class="f14 mu">最近很平靜</div>', '村子近況', '近況'); }
@@ -1245,7 +1284,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 v22.69</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 v22.70</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕

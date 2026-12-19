@@ -111,15 +111,19 @@ const gk = (h, sl) => icKey(h, sl);
 const smSlN = (h, sl) => sl === 'sub' ? (SUB2[subOf(h)] || {}).n || '副手' : SLOT_N[sl];
 const smLack = (sl, z) => rcpOf(sl, z).list.filter(x => !isBody(x.k) && haveOf(x.k) < x.n).reduce((a, x) => a + x.n - haveOf(x.k), 0);
 const smAdds = sl => Object.keys(S.mat || {}).filter(k => S.mat[k] > 0 && (k[0] === 'r' ? addOk(sl, k) : k[0] === 'e' || k[0] === 'b'));
+// v22.70（開發者 12/19 選「教學期間只留要做的那件」）：新手教學期間（鐵匠進階還沒開）打造頁只列要做的那一件，沒有打造／強化頁籤、捐錢、地區；小卡裡沒有加成素材、套裝、會做出什麼。教學結束後跳翻頁卡（FEAT id 20）才出現
+const smNb = () => typeof featOn === 'function' && !featOn('smx');
+const t1CraftSl = h => [t1Slot(), ...CRAFT_SLOTS].find(x => (x !== 'sub' || subOf(h)) && smLack(x, SM.z || 0) === 0) || t1Slot();
 function smithView(h){ const top = Math.min(6, topZ()); if (SM.z == null || SM.z > top) SM.z = Math.max(0, Math.min(top, bestSafeZone()));
-  let o = `<div class="smt smv"><button class="pb ns${SM.tab === 'make' ? ' g' : ''}" data-b="sm_t_make">打造</button><button class="pb ns${SM.tab === 'up' ? ' g' : ''}" data-b="sm_t_up">強化</button></div>`;
+  const nb = smNb(); if (nb) SM.tab = 'make';
+  let o = nb ? '' : `<div class="smt smv"><button class="pb ns${SM.tab === 'make' ? ' g' : ''}" data-b="sm_t_make">打造</button><button class="pb ns${SM.tab === 'up' ? ' g' : ''}" data-b="sm_t_up">強化</button></div>`;
   const tile = (code, img, nm, tx, ok) => `<button class="smk" data-b="${code}"><span>${img}</span><span class="smkt">${nm}<small class="${ok ? 'ok' : ''}">${tx}</small></span></button>`;
   if (SM.tab === 'make') {
-    if (typeof smithyBtn === 'function') o += smithyBtn();
-    if (top > 0) o += `<div class="smz">${[...Array(top + 1).keys()].map(z => `<button class="pb ns${SM.z === z ? ' g' : ''}" data-b="sm_z_${z}">${ZONES[z].n}</button>`).join('')}</div>`;
+    if (typeof smithyBtn === 'function' && !nb) o += smithyBtn();
+    if (top > 0 && !nb) o += `<div class="smz">${[...Array(top + 1).keys()].map(z => `<button class="pb ns${SM.z === z ? ' g' : ''}" data-b="sm_z_${z}">${ZONES[z].n}</button>`).join('')}</div>`;
     // v22.23（新手試玩 12/16「全修」③）：缺的本體要花錢買時，不寫「可以打造」，寫「要先花錢買幾樣」
     // v22.33：「零件要打怪撿、本體可以跟鐵匠買」搬進右上「？」
-    o += `<div class="smkg">${CRAFT_SLOTS.filter(s => s !== 'sub' || subOf(h)).map(s => { const l = smLack(s, SM.z), nb = rcpOf(s, SM.z).list.filter(x => isBody(x.k) && haveOf(x.k) < x.n).length; return tile('sm_s_' + s, `<img src="${gearURL(gk(h, s), null, SM.z)}" width="40" height="40" alt="">`, smSlN(h, s), l ? `還差 ${l} 個零件` : nb ? `要先花錢買 ${nb} 樣` : '可以打造', !l && !nb); }).join('')}</div>`;
+    o += `<div class="smkg">${CRAFT_SLOTS.filter(s => (s !== 'sub' || subOf(h)) && (!nb || typeof t1Slot !== 'function' || s === t1CraftSl(h))).map(s => { const l = smLack(s, SM.z), nb = rcpOf(s, SM.z).list.filter(x => isBody(x.k) && haveOf(x.k) < x.n).length; return tile('sm_s_' + s, `<img src="${gearURL(gk(h, s), null, SM.z)}" width="40" height="40" alt="">`, smSlN(h, s), l ? `還差 ${l} 個零件` : nb ? `要先花錢買 ${nb} 樣` : '可以打造', !l && !nb); }).join('')}</div>`;
   } else {
     const g = gearOf(h), sls = SLOTS7.filter(s => g[s]);
     o += sls.length ? `<div class="smkg">${sls.map(s => { const it = g[s], f = it.f || 0; return tile('sm_f_' + s, gearImg(h, s, it, 40), `${smSlN(h, s)} +${f}`, f >= FORGE_MAX ? '強化到頂了' : fgJump(f) ? `下一級跳階 +${f + 1}` : `可以強化到 +${f + 1}`, f < FORGE_MAX); }).join('')}</div>` : '<div class="pb ofc f14 mu" style="text-align:center">身上還沒有裝備</div>'; }
@@ -152,12 +156,12 @@ function fgAsk(h){ const F = fgCmp(h); if (!F) return false; const { cur, L, mk,
 function smithMakePop(){ const h = H(), z = SM.z, R = rcpOf(SM.sl, z), adds = smAdds(SM.sl); if (SM.add && !adds.includes(SM.add)) SM.add = null;
   const rr = rarOf(SM.sl, z, SM.add), L = rr.map((v, i) => [v, i]).filter(([v]) => v > 0), pc = v => `${Math.round(v * 1000) / 10}%`, lack = smLack(SM.sl, z), BB = bodyBuy(R), tot = R.gold + BB.reduce((a, x) => a + x.g, 0), poor = S.gold < tot;
   smPop(`<div class="smm">${R.list.map(x => smMat(x.k, x.n)).join('')}</div>
-    <button class="sml${SM.fgFl && Date.now() - SM.fgFl < 1500 ? ' fgfl' : ''}" data-sm="ao"><b>加成素材</b><span>${SM.add ? esc(matName(SM.add)) : adds.length ? '沒放（可以不放）' : '倉庫沒有（可以不放）'} ${SM.ao ? '・收起' : '›'}</span></button>
-    ${SM.ao ? `<div class="smx">${adds.length ? adds.map(k => `<button class="${SM.add === k ? 'on' : ''}" data-sm="add:${k}">${matImgTag(k, 28)}${matName(k)}</button>`).join('') + `<button class="${SM.add ? '' : 'on'}" data-sm="add:">不放</button>` : '<small>打精英怪、魔王，或怪物偶爾掉的少見素材，放了更容易做出好的</small>'}</div>` : ''}
-    ${typeof setMakeZ === 'function' && isSetSl(SM.sl) ? (setMakeZ(SM.sl, z, SM.add) != null ? `<div class="tsmk">${setMark(z, 28).replace(/<b class="tsown".*<\/b>/, '')}<span>會做成<b>${SET_D[z].n}</b>的套裝件（事務所的，借他穿；工錢事務所全付）</span></div>` : `<div class="tsmk off"><span>加成放「${ZONES[z].n}的精英素材」，就會做成${SET_D[z].n}</span></div>`) : ''}
-    ${(() => { const F = fgCmp(h); return F ? `<div class="smno" style="color:#c8372b">大概做出${ICOL[F.L[0][1]].n}・${fgTxt(F.m1)}，${F.weak ? '比身上那件還弱' : '跟身上那件差不多'}</div>` : ''; })()}
-    <button class="sml" data-sm="od"><b>會做出什麼</b><span>${SM.od ? '收起' : `${L.slice(0, 2).map(([v, i]) => `${ICOL[i].n} ${Math.round(v * 100)}%`).join('、')}… ›`}</span></button>
-    ${SM.od ? `<div class="smx">${L.map(([v, i]) => `<span><i style="background:${ICOL[i].c}"></i>${ICOL[i].n} ${pc(v)}</span>`).join('')}${smithLv() ? `<small>鐵匠鋪 Lv ${smithLv()}，已經算進去了</small>` : ''}</div>` : ''}
+    ${smNb() ? '' : `<button class="sml${SM.fgFl && Date.now() - SM.fgFl < 1500 ? ' fgfl' : ''}" data-sm="ao"><b>加成素材</b><span>${SM.add ? esc(matName(SM.add)) : adds.length ? '沒放（可以不放）' : '倉庫沒有（可以不放）'} ${SM.ao ? '・收起' : '›'}</span></button>`}
+    ${!smNb() && SM.ao ? `<div class="smx">${adds.length ? adds.map(k => `<button class="${SM.add === k ? 'on' : ''}" data-sm="add:${k}">${matImgTag(k, 28)}${matName(k)}</button>`).join('') + `<button class="${SM.add ? '' : 'on'}" data-sm="add:">不放</button>` : '<small>打精英怪、魔王，或怪物偶爾掉的少見素材，放了更容易做出好的</small>'}</div>` : ''}
+    ${!smNb() && typeof setMakeZ === 'function' && isSetSl(SM.sl) ? (setMakeZ(SM.sl, z, SM.add) != null ? `<div class="tsmk">${setMark(z, 28).replace(/<b class="tsown".*<\/b>/, '')}<span>會做成<b>${SET_D[z].n}</b>的套裝件（事務所的，借他穿；工錢事務所全付）</span></div>` : `<div class="tsmk off"><span>加成放「${ZONES[z].n}的精英素材」，就會做成${SET_D[z].n}</span></div>`) : ''}
+    ${(() => { const F = !smNb() && fgCmp(h); return F ? `<div class="smno" style="color:#c8372b">大概做出${ICOL[F.L[0][1]].n}・${fgTxt(F.m1)}，${F.weak ? '比身上那件還弱' : '跟身上那件差不多'}</div>` : ''; })()}
+    ${smNb() ? '' : `<button class="sml" data-sm="od"><b>會做出什麼</b><span>${SM.od ? '收起' : `${L.slice(0, 2).map(([v, i]) => `${ICOL[i].n} ${Math.round(v * 100)}%`).join('、')}… ›`}</span></button>`}
+    ${!smNb() && SM.od ? `<div class="smx">${L.map(([v, i]) => `<span><i style="background:${ICOL[i].c}"></i>${ICOL[i].n} ${pc(v)}</span>`).join('')}${smithLv() ? `<small>鐵匠鋪 Lv ${smithLv()}，已經算進去了</small>` : ''}</div>` : ''}
     ${h.lv < ZLV[z] ? `<div class="smno">要 ${ZLV[z]} 級才能穿，他現在 ${h.lv} 級</div>` : ''}
     <button class="smb" data-sm="go" ${lack || poor ? 'disabled' : ''}>${lack ? `零件還差 ${lack} 個` : poor ? `錢不夠，要 ${gIC(fmt(tot))}` : `打造 ${gIC(fmt(tot))}`}</button>
     <div class="smno">${lack ? '零件要他打怪帶回來' : [BB.length ? `含買 ${BB.map(x => `${matName(x.k)} ${x.n} 個`).join('、')}` : '', !poor && setMakeZ(SM.sl, z, SM.add) == null && smHis(R.gold) ? `其中 ${fmt(smHis(R.gold))} 金他自己出` : ''].filter(Boolean).join('・') || '&nbsp;'}</div>`, `打造・${ZONES[z].n}的${smSlN(h, SM.sl)}`); }

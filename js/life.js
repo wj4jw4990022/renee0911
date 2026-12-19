@@ -115,7 +115,7 @@ const DQ = [
 ];
 function dqFriend(h){ const fs = S.npcs.filter(n => n.alive && !n.dark && !['rival', 'rival2'].includes(n.role) && n.aff >= 50 && n.id !== h.partner && !((n.sick || 0) > dk())); return fs.length ? fs[S.day % fs.length] : null; }
 function dqAsk(h, slot){
-  if (S.q || offline || h.bedDays > 0 || h.act === 'bed') return false; if (typeof t1On === 'function' && t1On()) return t1Dq(h, slot);   /* v22.58：新手第一個月只出第 2 週那一個固定的泡泡 */   // v21.26（試玩報告）：躺在診所時不問早餐這種小事
+  if (S.q || offline || h.bedDays > 0 || h.act === 'bed') return false; if (typeof t1On === 'function' && t1On()) return t1Dq(h, slot); if (typeof t2On === 'function' && t2On()) return false;   /* v22.70：新手第 2 個月也不出隨機的頭上泡泡 */   /* v22.58：新手第一個月只出第 2 週那一個固定的泡泡 */   // v21.26（試玩報告）：躺在診所時不問早餐這種小事
   if (stgAsk(h)) return true;   // v21.54：剛換了人生階段，先問這一題
   S.dqLast = S.dqLast || {};   // v20.99（12/8 試跑：剪頭髮連兩個月問）：同一件小事至少隔半年才再問
   const pool = DQ.filter(q => q[slot] && dk() - (S.dqLast[q.id] ?? -99) >= 6 && (() => { try { return q.c(h); } catch (e) { return false; } })());
@@ -134,7 +134,7 @@ QH.daily = function(i, d){
 // 一天決定一次：問不問、早上還是收工後
 function dqPlan(h){
   const p = .6 * (1 - Math.min(.5, (h.dqNo || 0) * .04));
-  S.dq = { day:dk(), when:(typeof t1On === 'function' && t1On()) && wkOf() >= 1 && !S.tut.bq1 ? (wkOf() >= 3 ? 'am' : 'pm') : chance(p) ? (chance(.5) ? 'am' : 'pm') : null, done:0 };   // v22.58：新手第一個月第 2 週起固定傍晚問一次（檢查員 5）
+  S.dq = { day:dk(), when:(typeof t1On === 'function' && t1On()) && wkOf() >= 1 && !S.tut.bq1 ? 'pm' /* v22.70：固定傍晚 */ : chance(p) ? (chance(.5) ? 'am' : 'pm') : null, done:0 };   // v22.58：新手第一個月第 2 週起固定傍晚問一次（檢查員 5）
 }
 
 // =====================================================================
@@ -164,7 +164,7 @@ function openCmd(){
   const st = $('mapw'), W = st.clientWidth, z = UIZ, m = document.createElement('div'); m.className = 'hmenu'; m.id = 'hmenu';
   const half = Math.ceil(ops.length / 2), PIT = 49, BH = 35, y0 = clamp(pt.y - (34 + BH + (half - 1) * PIT) * z, 70 * z, st.clientHeight - 220 * z);   // v19.69（照定案草圖 02-09）：鈕大一點、行距 49、圍在他頭上兩側
   const cx = clamp(pt.x, 128 * z, W - 128 * z);   // v19.29：他站在畫面邊邊時，選單不要被切掉
-  m.innerHTML = ops.map(([k, n, ic], i) => { const L = i < half, odd = !L && ops.length - half < half, r = L ? i : i - half + (odd ? .5 : 0), zz = odd ? 10 : r === 1 ? 15 : 0, top = (y0 + r * PIT * z) / z,   /* v21.41（第八輪試跑）：右邊少一顆時往下半格，兩邊對稱 */ x = L ? `right:${(W - cx + (30 + zz) * z) / z}px` : `left:${(cx + (36 + zz) * z) / z}px`;   /* 中間那顆往外一點，像圍成弧形 */
+  m.innerHTML = ops.map(([k, n, ic], i) => { const L = i < half, odd = !L && ops.length - half < half, r = L ? i : i - half + (odd ? .5 : 0), zz = odd ? 10 : r === 1 ? 15 : 0, top = (y0 + r * PIT * z) / z,   /* v21.41（第八輪試跑）：右邊少一顆時往下半格，兩邊對稱 */ x = ops.length === 1 ? `left:${clamp(pt.x, 64 * z, W - 64 * z) / z}px;transform:translateX(-50%)` /* v22.70：只有一顆（新手教學期間）時放在他頭上正中間，站在畫面邊邊也不會被切掉 */ : L ? `right:${(W - cx + (30 + zz) * z) / z}px` : `left:${(cx + (36 + zz) * z) / z}px`;   /* 中間那顆往外一點，像圍成弧形 */
     return `<button class="pb hmb" data-cmd="${k}" style="top:${top}px;${x}">${IC(ic, 2)}<b>${n}</b></button>`; }).join('')
     + `<span class="pb ns htag" style="left:${pt.x / z}px;top:${(pt.y + 16 * z) / z}px">${esc(h.name)}・${esc(($('act').textContent || '').replace(/^[^：]*：/, ''))}</span>`;
   st.appendChild(m);
@@ -232,7 +232,7 @@ function heroTapHit(x, y){
 // =====================================================================
 // §I2-3
 function lzJoinAsk(h){   // v21.01（開發者 12/8「經紀人出去談案子，卻被問要不要陪勇者」）：你在外面就不問
-  const z = S.lz; if (!z || offline || (typeof t1On === 'function' && t1On()) /* v22.58：新手第一個月不問要不要陪 */ || S.agOut || (S.bigQ && S.bigQ.length) /* v21.51：有大事等著談的那晚不問 */ || (typeof nightHunting === 'function' && nightHunting(h)) || S.q || (S.qEnd != null && S.t - S.qEnd < 8 && S.t >= S.qEnd) || z.k === 'boss' || z.k === 'sleep' || z.k === 'nap' || z.with || z.asked) return;
+  const z = S.lz; if (!z || offline || (typeof t1Safe === 'function' && t1Safe()) /* v22.58：新手第一個月不問要不要陪 */ || S.agOut || (S.bigQ && S.bigQ.length) /* v21.51：有大事等著談的那晚不問 */ || (typeof nightHunting === 'function' && nightHunting(h)) || S.q || (S.qEnd != null && S.t - S.qEnd < 8 && S.t >= S.qEnd) || z.k === 'boss' || z.k === 'sleep' || z.k === 'nap' || z.with || z.asked) return;
   z.asked = 1; if (S.dq && S.dq.day === dk() && S.dq.done) { if (!chance(.35)) return; } else if (!chance(.7)) return;
   const t = z.k === 'stars' ? '池塘看星星' : LZ[z.k] ? LZ[z.k].txt(z) : '出去走走';
   ask('lzJoin', `（${h.name}要${/^在/.test(t) ? t : '去' + t}）`,   // v17.107：原本「要去家看書」不通順
@@ -887,24 +887,85 @@ QH.hello = function(i){
 // ================= v18：一開始選勇者（11/29 定案：四種職業各一位，都是最基本數值、沒有天賦，不給換一批；草圖 design/ui/草圖_選勇者.png） =================　§J2 §B1
 // v22.53（試跑三職業、開發者 12/17）：選勇者頁多寫一行 Lv1 招式、要不要魔力（新手看到他買魔力藥水會以為亂花錢）
 // v22.55（開發者 12/17「介紹太多太雜 要習慣用問號」，草圖 專案資料夾 選勇者問號/）：上面只留一句＋問號；招式、轉職、戰力的說明收進問號，點了才看
+// v22.70（開發者 12/18「四個人要依據性格講一句話，讓經紀人簽下他」）：照主要個性挑一句自我推銷，開新遊戲時抽好，換頁籤不會變
+const PICK_SAY = {
+  brave:['打不過的怪我也敢上，簽我不會無聊。', '別人往後退的時候，我還站在前面。', '怕？那是什麼，能吃嗎？'],
+  careful:['我很少受傷，醫藥費可以幫你省下來。', '我會先看清楚再出手，不讓你擔心。', '藥水我會省著喝，但該喝的時候一定喝。'],
+  hot:['給我一個機會，我會越打越強！', '簽我！我現在就想出門打一場！', '只要你相信我，我什麼都拚給你看！'],
+  calm:['我不慌，也不亂來。交給我就好。', '不管碰到什麼，我都會照計畫走。', '吵吵鬧鬧的不適合我，穩穩賺錢比較好。'],
+  curious:['沒去過的地方，我都想第一個去看。', '想快點開新的地方？找我最快。', '每一層長什麼樣子，我都好想知道。'],
+  loyal:['你說去哪裡，我就去哪裡。', '簽了我，我就跟定你了。', '我不會丟下你，也不會丟下工作。'],
+  proud:['我要當最強的勇者，你幫我排好就行。', '精英怪？比賽？交給我，我不會輸。', '簽我，你的事務所很快就會出名。'],
+  rash:['快點簽，我等不及要出門了！', '想太多會變慢，我都是直接上。', '別讓我等太久，怪都要被別人打光了。'],
+};
 const PICK_INFO = { warrior:['血量、防禦', '攻速'], archer:['攻速、連擊', '防禦'], mage:['攻擊、爆擊', '血量'], thief:['閃避、打怪多拿錢', '攻擊略低'] };
 function startPick(){
-  const used = new Set(), cs = ['warrior', 'archer', 'mage', 'thief'].map(k => { let c, n = 0; do { c = newHero({ cls:k }); } while (used.has(c.name) && n++ < 20); used.add(c.name); c.perks = []; return c; });
-  S.pick = cs;
-  $('end').innerHTML = `<div class="eh">${IC('歷代', 2)}<b>選一位勇者</b></div>
-    <div class="ebd">
-      <div class="f14 mu epq">公會介紹了四位新人，選了就不能換。<span class="eqm"${TIPA('問號', '怎麼選', '大家都是 Lv1、木製武器、布衣。點有問號、有圖示的字可以看說明。不知道選誰的話，戰士血多、最不容易倒，適合第一次玩。')}>${IC('問號', 2)}</span></div>
-      ${cs.map((c, i) => { const f = PICK_INFO[c.cls], k = (SKILL[c.cls] || [])[0], br = BRANCHES_OF(c.cls).map(k => BRANCH[k].n[0]);
-        return `<div class="pb ecand"><span class="eav">${pimg(c)}</span><div class="ecm eq">
-          <div class="enm"><b class="f22">${esc(c.name)}</b><span class="pb ns etag p">${CLS[c.cls].n}</span></div>
-          <div class="etr"><span class="num s"${TIPA('戰力', '戰力', '現在多能打')}>${IC('戰力', 2)}<b>戰力 ${pwN(power2(c))}</b></span>${[c.trait, c.trait2].filter(Boolean).map(t => `<span class="num s"${TIPA('個性', TRAITS[t].n, TRAITS[t].d)}>${IC('個性', 2)}<b>${TRAITS[t].n}</b></span>`).join('')}</div>
-          <div class="f14" style="margin-top:4px"><b class="cg">強項</b> ${f[0]}　<b class="cr">弱項</b> ${f[1]}</div>
-          <div class="f14 epqr">${k ? `<span${TIPA('問號', '招式：' + k[0], k[1])}><b class="co">招式</b> ${k[0]}${IC('問號', 2)}</span>` : ''}<span${TIPA('問號', 'Lv15 轉職', '練到 15 級可以換成更強的職業：' + br.join('／'))}><b class="mu">轉職</b> ${br.length} 選 1${IC('問號', 2)}</span></div>
-        </div><button class="pb au epick" data-pk="${i}">就是他</button></div>`; }).join('')}
-    </div>`;
-  $('end').classList.add('on', 'full'); $('end').scrollTop = 0;   // v20.76（檢查清單 A3「選勇者畫面要滿版」）
-  $('end').querySelectorAll('[data-pk]').forEach(b => b.onclick = () => pickHero(+b.dataset.pk));
+  const used = new Set(), cs = ['warrior', 'archer', 'mage', 'thief'].map(k => { let c, n = 0; do { c = newHero({ cls:k }); } while (used.has(c.name) && n++ < 20); used.add(c.name); c.perks = []; c.pickSay = pick(PICK_SAY[c.trait] || PICK_SAY.calm); return c; });
+  S.pick = cs; S.pickI = 0; pickView();
 }
+// v22.70（開發者 12/18「改的跟經紀人頁差不多」）：跟「你是誰」頁同一種排法：上面固定一格看這位，下面四個頁籤一次看一位，最下面「就是他」
+function pickView(dir){ const cs = S.pick; if (!cs) return; const N = cs.length, i = S.pickI || 0, c = cs[i], f = PICK_INFO[c.cls], k = (SKILL[c.cls] || [])[0], br = BRANCHES_OF(c.cls).map(k => BRANCH[k].n[0]);
+  // v22.70（開發者 12/18「像選秀一樣左右滑挑人」→「像是站在路上，勇者走秀走進來」）：上面一條村子的路（公會在後面），換人時這位走出去、下一位從另一邊走進來，走到中間轉向你才冒那句話；‹ ›、左右滑、圓點換人
+  const an = dir ? (dir > 0 ? ' pkin-r' : ' pkin-l') : '';
+  const sy = $('end').classList.contains('on') ? $('end').scrollTop : 0;
+  $('end').innerHTML = `<div class="eh">${IC('歷代', 2)}<b>選一位勇者</b><small>公會介紹的新人</small></div>
+    <div class="ebd agmk">
+      <div class="pkst">
+        <div class="pkroad"><canvas id="pkStage" width="128" height="84"></canvas><div class="pksay" id="pkSay">${esc(c.pickSay || '')}</div>
+          <button class="pb pkar l" data-pa="-1">‹</button><button class="pb pkar r" data-pa="1">›</button></div>
+      </div>
+      <div class="pkwho${an}"><div class="enm"><b class="f22">${esc(c.name)}</b><span class="pb ns etag p">${CLS[c.cls].n}</span></div>
+        <!-- v22.70（開發者 12/18「不要顯示戰力」）：四位都是 Lv1，只差在職業，選勇者頁不寫戰力 -->
+        <div class="etr">${[c.trait, c.trait2].filter(Boolean).map(t => `<span class="num s"${TIPA('個性', TRAITS[t].n, TRAITS[t].d)}>${IC('個性', 2)}<b>${TRAITS[t].n}</b></span>`).join('')}</div></div>
+      <div class="pkdots">${cs.map((h, j) => `<button class="${j === i ? 'on' : ''}" data-pv="${j}" aria-label="${CLS[h.cls].n}"></button>`).join('')}</div>
+      <div class="pb agbx pkbx${an}">
+        <div class="f16"><b class="cg">強項</b> ${f[0]}</div><div class="f16"><b class="cr">弱項</b> ${f[1]}</div>
+        ${k ? `<div class="f16 pkq"${TIPA('問號', '招式：' + k[0], k[1])}><b class="co">招式</b> ${k[0]}${IC('問號', 2)}</div>` : ''}
+        <div class="f16 pkq"${TIPA('問號', 'Lv15 轉職', '練到 15 級可以換成更強的職業：' + br.join('／'))}><b class="mu">轉職</b> ${br.length} 選 1${IC('問號', 2)}</div></div>
+      <div class="f14 mu epq">左右滑看四位新人。都是 Lv1，選了就不能換。<span class="eqm"${TIPA('問號', '怎麼選', '大家都是 Lv1、木製武器、布衣，差在職業擅長的不一樣。點有問號、有圖示的字可以看說明。不知道選誰的話，戰士血多、最不容易倒，適合第一次玩。')}>${IC('問號', 2)}</span></div>
+      <button class="pb tgo" data-pk="${i}">就是他，簽下${esc(c.name)}</button>
+    </div>`;
+  $('end').classList.add('on', 'full'); $('end').scrollTop = sy;   // v20.76（檢查清單 A3「選勇者畫面要滿版」）
+  pkWalk(dir, cs, i);
+  { const eh = $('end').querySelector('.eh'), st = $('end').querySelector('.pkst'), z = parseFloat(getComputedStyle(st).zoom) || 1; if (eh && st) st.style.top = (eh.getBoundingClientRect().height / z) + 'px'; }
+  const go = d => { S.pickI = (i + d + N) % N; pickView(d); };
+  $('end').querySelectorAll('[data-pv]').forEach(b => b.onclick = () => { const j = +b.dataset.pv; if (j !== i) { S.pickI = j; pickView(j > i ? 1 : -1); } });
+  $('end').querySelectorAll('[data-pa]').forEach(b => b.onclick = () => go(+b.dataset.pa));
+  // 左右滑換人：橫的滑超過 40px、而且比直的多才算，不擋住上下捲
+  { const bd = $('end').querySelector('.ebd'); let x0 = null, y0 = 0;
+    bd.addEventListener('touchstart', e => { const p = e.touches[0]; x0 = p.clientX; y0 = p.clientY; }, { passive:true });
+    bd.addEventListener('touchend', e => { if (x0 == null) return; const p = e.changedTouches[0], dx = p.clientX - x0, dy = p.clientY - y0; x0 = null; if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1); }, { passive:true }); }
+  $('end').querySelectorAll('[data-pk]').forEach(b => b.onclick = () => pkSign(+b.dataset.pk));
+}
+// v22.70（開發者 12/18「簽訂之後就往右走，然後畫面一暗，載入遊戲畫面，出現在村莊的最左邊，開始新手教學」）：
+// 按「就是他」→ 泡泡收起來、他往右走出舞台（0.9 秒）→ 整個畫面淡成黑的（0.45 秒）→ 進遊戲，他站在村子大街最左邊 → 黑幕淡掉（0.6 秒），他自己往前走、開始新手教學
+function pkSign(i){ if (!PKW || PKW.sign) return; PKW.sign = performance.now();
+  $('end').querySelectorAll('button').forEach(b => b.disabled = true); const s = $('pkSay'); if (s) s.classList.remove('on');
+  const fd = document.createElement('div'); fd.id = 'pkFade'; document.body.appendChild(fd);
+  setTimeout(() => { fd.classList.add('on');
+    setTimeout(() => { PKW = null; pickHero(i);
+      try { V.x = 24; V.t = 0; V.st = null; V.y = V_WALK; V.left = false; V.inside = null; V.pk = null; V.p = 0; V.fa = 1; V.wander = null; V.exiting = 0; } catch (e) {}   // 出現在村子大街最左邊（裁縫店左邊），自己往前走
+      setTimeout(() => { fd.classList.remove('on'); setTimeout(() => fd.remove(), 650); }, 150); }, 470); }, 900); }
+// 選勇者頁的「走秀」：128×84 的小舞台，天空、草邊、一條土路；他走到中間站好，那句話冒在他頭上；他放大 2 倍走（走路 4 格動畫、臉朝走的方向），走到中間停下來正面站
+let PKW = null;
+function pkWalk(dir, cs, i){ const cv = $('pkStage'); if (!cv) return; const now = performance.now(), prev = PKW && PKW.cs === cs ? PKW.i : null;
+  PKW = { cs, i, dir:dir || 1, t0:now, prev:dir ? prev : null };
+  const say = $('pkSay'); if (say) { say.classList.remove('on'); }
+  const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+  const W = 128, MID = 64, FOOT = 77, IN = 1100, OUT = 700;
+  const hero = (h, x, kind, f, left) => { const k = kenCanvas(h, kind, f, 'happy'); g.save(); g.translate(Math.round(x), 0); if (left) g.scale(-1, 1); g.drawImage(k, -24 * 2, FOOT - KEN_FOOT * 2, KEN_W * 2, KEN_H * 2); g.restore(); };
+  const bg = () => { g.fillStyle = '#cfe6f2'; g.fillRect(0, 0, W, 84); g.fillStyle = '#e3f1f8'; g.fillRect(0, 44, W, 20);   // 天空（v22.70 開發者 12/18「不用房屋背景」）
+    g.fillStyle = '#7cb35a'; g.fillRect(0, 64, W, 4); g.fillStyle = '#5e9a48'; for (let x = 2; x < W; x += 7) g.fillRect(x, 63, 2, 1);   // 草邊
+    g.fillStyle = '#3f2631'; g.fillRect(0, 67, W, 1); g.fillStyle = '#c9a56a'; g.fillRect(0, 68, W, 16);   // 土路
+    g.fillStyle = '#b08850'; for (let x = 3; x < W; x += 11) g.fillRect(x, 73 + (x % 4), 3, 1); };
+  const tick = () => { if (!$('pkStage') || !PKW || PKW.cs !== cs || PKW.i !== i) return; const t = performance.now() - PKW.t0, d = PKW.dir;
+    bg();
+    if (PKW.prev != null && t < OUT) { const q = t / OUT; hero(cs[PKW.prev], MID - d * q * (MID + 30), 'walk', Math.floor(t / 120), d > 0); }   // 前一位往反方向走出去
+    const q = Math.min(1, t / IN), e = 1 - Math.pow(1 - q, 2), x = MID + d * (1 - e) * (MID + 30);
+    if (PKW.sign) { const u = performance.now() - PKW.sign; hero(cs[i], MID + Math.min(1, u / 900) * (MID + 30), 'walk', Math.floor(u / 120), false); requestAnimationFrame(tick); return; }   // 簽了：往右走出去
+    if (q < 1) hero(cs[i], x, 'walk', Math.floor(t / 120), d > 0); else { hero(cs[i], MID, 'idle', 0, false); const s = $('pkSay'); if (s && !s.classList.contains('on')) s.classList.add('on'); }
+    requestAnimationFrame(tick); };
+  tick(); }
 function pickHero(i){ if (S) S.needPick = 0;
   const c = S.pick && S.pick[i]; if (!c) return; S.hero = c; S.pick = null; $('end').classList.remove('on'); S.paused = false;
   refreshOffers();
@@ -912,7 +973,9 @@ function pickHero(i){ if (S) S.needPick = 0;
   sys('第 1 代');
   sys(`你成為了新人勇者「${h.name}」的經紀人`);
   say(`你好！我是${h.name}，${CLS[h.cls].n}。聽說你會幫我安排一切？請多指教！`);
-  ask('hello', '我們先從草原開始，可以嗎？', ['當然，慢慢來', '嗯', '別廢話，賺錢要緊'], {}, 2);
+  // v22.70（開發者 12/18「第一個問題，應該是要不要新手教學」→ 12/19 選「拿掉，他自己去草原」）：新手第一個月的局只問要不要教，答完他自己出門去草原（tut1.js QH.t1Ask）；不是新手局的照舊問草原
+  if (S.tut && S.tut.m1 && !S.tut.asked) { S.tut.asked = 1; ask('t1Ask', T1_ASK, T1_OPTS, {}, 2); }
+  else ask('hello', '我們先從草原開始，可以嗎？', ['當然，慢慢來', '嗯', '別廢話，賺錢要緊'], {}, 2);
   S.plan = 1; save(); renderFeed(); renderAll();
   if (typeof wipeNow !== 'undefined' && wipeNow) openPop(`<div class="f16" style="line-height:1.7">v19.11 改版第 10 批（最後一批）：武鬥大會報名改成整頁對戰表、可以押注；拍賣會有主持人喊價；賽馬看得到一條一條跑道；年度大賞在舞台上一個獎一個獎揭曉（多了最佳搭檔）；勇者心裡不滿時可能被金獅、銀月挖角，他會來找你談；新秀挑戰、怪物潮、魔王攻村改成當場打；這一代結束時看「他的一生」，再選下一代；退休的前代勇者會每年回來坐坐，老了想見你最後一面。存檔重新開始。</div>`, '新版本', IC('驚嘆', 2), true);
 }

@@ -55,12 +55,17 @@ const agOutZ = () => { const t = Math.max(1, Math.min(6, topZ())); if (!(BZSEL.o
 const agOutPick = () => { const cur = agOutZ(), n = Math.min(6, topZ() + 1); let h = ''; for (let z = 1; z <= n; z++) { const op = zoneOpen(z); h += `<button class="sml${z === cur ? ' on' : ''}" data-bz="oz_${z}" ${op ? '' : 'disabled'}><b>${OUTPOST_N[z]}</b><span>${op ? OUT_LVN[safeCap(z)] : '還沒開'}</span></button>`; }
   return `<div class="f14 mu bzsec">去哪個據點</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${h}</div>`; };
 const agNextBtn = k => `<button class="smb" data-bz="next">下一步：怎麼去 ›</button>`;
-{ const w0 = bzWho; bzWho = function(){ const k = BZSEL.k, a = BZSEL.a; if (S.agOut || bzLock(k) || bzHost(k, a) || BZSEL.st !== 1) return w0();
+{ const w0 = bzWho; bzWho = function(){ if (typeof bzNb === 'function' && bzNb() && !S.agOut && !bzLock(BZSEL.k)) { BZSEL.a = 'talk'; BZSEL.g = 0; BZSEL.m = 'walk'; return bzWhoNb(); }   /* v22.70：教學期間一頁：只有談案子，直接出發 */
+  const k = BZSEL.k, a = BZSEL.a; if (S.agOut || bzLock(k) || bzHost(k, a) || BZSEL.st !== 1) return w0();
     const tot = bzCost(k, a, BZSEL.g), r = agGoHr(k, agModeOf(k)) * 2;
     openPop(`${k === 'out' ? agOutPick() : ''}<div class="f14 mu bzsec">怎麼去</div>${agModeBtns(k)}
       <div class="f14 mu bznt">${BIZ_ACT[a]}${BZSEL.g ? '（多帶一份禮）' : ''}：${r < .75 ? '路上不到 1 小時' : `路上 ${Math.round(r * 2) / 2} 小時`}＋談 ${dayTxt(agTalkD(k, a))}</div>
       <button class="sml" data-bz="mback"><b>‹ 回上一步</b></button>
       <button class="smb" data-bz="go" ${S.gold < tot ? 'disabled' : ''}>${S.gold < tot ? `錢不夠，要 ${gIC(fmt(tot))}` : `${agWithH() ? `陪完${esc(H().name)}再出發` : '出發'}${tot ? ` ${gIC(fmt(tot))}` : ''}`}</button>`, `去找${BIZ[k].n}`, IC('任務', 2), true, 1); bzPopB(); }; }
+// v22.70（開發者 12/19 選「兩段都只留要按的」）：教學期間出門談案子收成一頁：談案子（花多久、多少錢）＋出發；應酬、免費幫忙、帶禮、怎麼去都不列
+function bzWhoNb(){ const k = BZSEL.k, tot = bzCost(k, 'talk', 0), r = agGoHr(k, agModeOf(k)) * 2;
+  openPop(`<div class="f14 mu bzsec">談什麼</div><div class="sml bzac on"><b>${BIZ_ACT.talk}<small>帶 ${bzBring(k)}回來</small></b><span>${r < .75 ? '路上不到 1 小時' : `路上 ${Math.round(r * 2) / 2} 小時`}＋談 ${dayTxt(agTalkD(k, 'talk'))}<br>${fmt(tot)} 金</span></div>
+    <button class="smb" data-bz="go" ${S.gold < tot ? 'disabled' : ''}>${S.gold < tot ? `錢不夠，要 ${gIC(fmt(tot))}` : `${agWithH() ? `陪完${esc(H().name)}再出發` : '出發'}${tot ? ` ${gIC(fmt(tot))}` : ''}`}</button>`, `去找${BIZ[k].n}`, IC('任務', 2), true, 1); bzPopB(); }
 // 出門：記下怎麼走、什麼時候出發
 { const g0 = bizGo; bizGo = function(k, a, g){ const m = agModeOf(k), was = S.agOut; g0(k, a, g); const o = S.agOut; if (!o || o === was || o.host || o.k === 'class') return;
     o.m = m; o.st = o.back - o.d; o.go = agGoHr(k, m) / 24; if (k === 'out') o.oz = agOutZ(); }; }

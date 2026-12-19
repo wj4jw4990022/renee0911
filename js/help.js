@@ -112,7 +112,7 @@ const helpOf = k => k.startsWith('set/') ? helpSet() : PG_HELP[k];
 function helpPop(){ const k = helpKey(), L = helpOf(k); if (!L) return; const nm = (() => { const m = typeof mbFind === 'function' && mbFind(...k.split('/')); const t = m && MB[m] && MB[m].tabs.find(x => x[0] + '/' + x[1] === k); return t ? t[2] : '這頁'; })();
   openPop(`<div class="hlpw">${L.map(([ic, t, d], i) => (d = typeof d === 'function' ? d() : d, '') + `<div class="hlp" style="animation-delay:${i * 70}ms"><span class="hlpi">${IC(ic, 3) || IC('說明書', 3)}</span><div><b>${esc(t)}</b><span>${esc(d)}</span></div></div>`).join('')}</div>`, `${nm}・這頁在做什麼`, '問號', true, 1); }
 // 右上那顆：有說明的頁才出現；看過的頁不再跳一下
-function helpBtn(){ const b = $('shHelp'); if (!b) return; const k = helpKey(), ok = sheetT !== 'menu' && !!helpOf(k); b.hidden = !ok; if (!ok) return;
+function helpBtn(){ const b = $('shHelp'); if (!b) return; const k = helpKey(), ok = sheetT !== 'menu' && !!helpOf(k) && !(sheetT === 'quest' && SS('biz') && typeof bzNb === 'function' && bzNb()); b.hidden = !ok; if (!ok) return;
   b.classList.add('hlpq'); b.innerHTML = '<b>？</b>'; b.setAttribute('aria-label', '這頁在做什麼'); S.hlpSeen = S.hlpSeen || {}; b.classList.toggle('hlpnew', !S.hlpSeen[k]); }
 { const r0 = renderSheet; renderSheet = function(){ const r = r0.apply(this, arguments); try { helpBtn(); } catch (e) { console.error(e); } return r; }; }
 $('shHelp').onclick = e => { e.stopPropagation(); const k = helpKey(); S.hlpSeen = S.hlpSeen || {}; S.hlpSeen[k] = 1; $('shHelp').classList.remove('hlpnew'); helpPop(); };

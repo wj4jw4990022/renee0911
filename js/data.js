@@ -57,7 +57,7 @@ const TEV = [
     fire:h => { const n = pick(S.npcs.filter(n => n.alive && !n.gone && n.role === 'villager')); h.sitKids = { wk:dk(), id:n.id }; } },   // v22.01 演出（開發者 12/15 選甲）：家長帶小孩來、陪玩一下午、傍晚來接，都在 js/tufa.js；訊息和好處等家長來接才給（tfSitDone）
 ];
 function planTimed(){
-  S.tev = null; if (offline || !chance(.4) || (typeof t1On === 'function' && t1On())) return;   // v22.58：新手第一個月不擲一天裡定時的小事（tut1.js）
+  S.tev = null; if (offline || !chance(.4) || (typeof t1Safe === 'function' && t1Safe())) return;   // v22.58：新手第一個月不擲一天裡定時的小事（tut1.js）
   const h = H(), ok = TEV.filter(e => { try { return e.cond(h); } catch (err) { return false; } });
   // 白天會變的狀態（例如晚上才在酒館），也讓它有機會被排到
   ['tavern', 'insomnia', 'nightRaid', 'paparazzi'].forEach(k => { if (!ok.some(e => e.k === k) && chance(.3)) ok.push(TEV.find(e => e.k === k)); });

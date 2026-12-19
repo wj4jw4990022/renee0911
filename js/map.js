@@ -2699,7 +2699,7 @@ const qMs = q => clamp(15000 + Math.max(0, String(q.text || '').length + (q.opts
 const NO_AUTO = new Set(['retLast', 'contract', 'crisis', 'hop', 'aPoach', 'aLeave', 'draft', 'draft2', 'hid', 'vCrime', 'vWanted', 'vAudit', 'vQuit', 'vWhistle', 'retire', 'propose', 'vPropose']);
 // v21.50：點泡泡打開的小問題也不倒數（js/bubq.js）
 // v21.28（清單 62、64）：大事、要先聊幾輪的長對話、「想放棄」也停下等你回答，不倒數、不替你選（離線補跑照舊，只有 NO_AUTO 那幾種會留著等你）
-const qWaits = q => (typeof t1On === 'function' && t1On()) /* v22.58：新手第一個月問題不倒數 */ || !!q.bub || NO_AUTO.has(q.key) || BIG_Q.has(q.key) || q.key === 'giveup' || (typeof TALK_OF !== 'undefined' && !!TALK_OF[q.key]);
+const qWaits = q => (typeof t1Safe === 'function' && t1Safe()) /* v22.58：新手第一個月問題不倒數 */ || !!q.bub || NO_AUTO.has(q.key) || BIG_Q.has(q.key) || q.key === 'giveup' || (typeof TALK_OF !== 'undefined' && !!TALK_OF[q.key]);
 let qLast = Date.now();
 function qTick(){
   const now = Date.now(), dt = Math.min(1000, now - qLast); qLast = now;

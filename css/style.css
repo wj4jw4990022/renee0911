@@ -1,8 +1,8 @@
 /* 字型：俐方體11號（Cubic 11，SIL OFL，見 fonts/Cubic_11-OFL.txt） */
 @font-face { font-family:'Cubic11'; src:url('../fonts/Cubic_11.woff2') format('woff2'); font-display:swap; }   /* 地圖上的小字（canvas）還用這個 */
 /* v22.32 介面字型：源泉圓體 TW（SIL OFL，見 fonts/GenSenRounded2-OFL.txt；子集由 tools/font_subset.py 產生）。v17.74～v22.31 是 jf open 粉圓 2.0 */
-@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=22.69') format('woff2'); font-display:swap; }
-@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=22.69') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
+@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=22.70') format('woff2'); font-display:swap; }
+@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=22.70') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
 /* 孤勇者 樣式 */
 :root { --bg:#f3e0b2; --panel:#fbf0d2; --panel2:#fbf0d2; --line:#b08a55; --text:#3b2616; --muted:#5e4128; --gold:#f2c14e; --green:#6fcf97; --red:#ff7b7b; --orange:#ffb347; --blue:#59a8ff; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }   /* v17.21：雙點擊不縮放 */
@@ -1427,13 +1427,20 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 :is(#mission, #mIn) .pch { grid-template-columns:1fr !important; } :is(#mission, #mIn) .pch button { min-height:44px; font-size:16px; }
 /* v19.14：開新遊戲先搭配經紀人 */
 #end .agmk { display:flex; flex-direction:column; gap:10px; }
-#end .agpv { display:flex; align-items:center; gap:12px; padding:10px; background-color:#fff; } #end .agpv canvas { width:112px; height:112px; image-rendering:pixelated; background:#e8def6; border:3px solid var(--ol); } #end .agpv > div { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; text-align:center; } #end .agpv small { font-size:14px; color:#6a4fb0; } #end .agpv small.mu { color:var(--muted); }
+#end .agpv { position:sticky; z-index:2; display:flex; align-items:center; gap:12px; padding:10px; background-color:#fff; } #end .agpv canvas { width:112px; height:112px; image-rendering:pixelated; background:#e8def6; border:3px solid var(--ol); } #end .agpv > div { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; text-align:center; } #end .agpv small { font-size:14px; color:#6a4fb0; } #end .agpv small.mu { color:var(--muted); }
 #end .agrw { display:flex; align-items:center; gap:8px; } #end .agrw.col { flex-direction:column; align-items:stretch; } #end .agrw > span { flex:none; width:44px; font-size:14px; color:var(--muted); } #end .agrw.col > span { width:auto; text-align:center; }
 #end .agrw input { flex:1; min-width:0; height:40px; padding:0 10px; font:inherit; font-size:18px; border:3px solid var(--ol); background:#fff; color:var(--text); }
 #end .agrw > button { padding:6px 10px; font-size:16px; } #end .agrw > button.on, #end .agg3 button.on, #end .agg2 button.on { background-color:#b9dcf7; } #end .agst { min-width:54px; text-align:center; }
 #end .agg3 { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; } #end .agg3 button { display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 2px; background-color:#fff; } #end .agg3 canvas { width:48px; height:48px; image-rendering:pixelated; }
 #end .agg2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; } #end .agg2 button { display:flex; flex-direction:column; align-items:center; padding:6px 2px; background-color:#fff; } #end .agg2 small { font-size:12px; color:var(--muted); }
 #end .agsw { flex:1; display:flex; flex-wrap:wrap; gap:6px; } #end .agsw button { width:32px; height:32px; padding:0; } #end .agsw button.on { box-shadow:0 0 0 3px #f7c94a; }
+#end .agnm { display:flex; gap:6px; margin:4px 0; } #end .agnm input { flex:1; min-width:0; height:44px; padding:0 8px; font:inherit; font-size:18px; border:3px solid var(--ol); background:#fff; color:var(--text); } #end .agnm button { flex:none; min-height:44px; padding:0 10px; font-size:16px; }
+#end .agpv > div small.agtg { color:#7a5ac8; }
+#end .agpv > div { min-width:0; align-items:stretch; } #end .agpv canvas { flex:none; width:104px; height:104px; } #end .agpv small { font-size:12px; }
+#end .agtb { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; } #end .agtb button { min-height:44px; padding:0; font-size:16px; } #end .agtb button.on { background-color:#7a5ac8; color:#fff; }
+#end .agbx { display:flex; flex-direction:column; gap:10px; padding:10px; background-color:#fff; } #end .aglb { font-size:14px; color:var(--muted); text-align:center; }
+#end .agg4 { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; } #end .agg4 button { display:flex; justify-content:center; padding:4px 2px; background-color:#fff; } #end .agg4 button.on { background-color:#b9dcf7; } #end .agg4 canvas { width:44px; height:44px; image-rendering:pixelated; }
+#end .agbx .agsw { justify-content:center; gap:8px; } #end .agbx .agsw button { width:36px; height:36px; }
 #end .tgo { width:100%; min-height:52px; font-size:20px; background-color:#7cc85a; color:#fff; text-shadow:0 2px 0 #3f6a2a; }
 
 /* v19.20 武鬥大會重播（草圖 K4-6a 補） */
@@ -2985,7 +2992,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app #sheet .sh { padding:10px 12px 4px; }
 #app #sheet #shS.subs { padding:0 12px 6px; }
 #app #sheet .shR { display:none !important; }
-#app .sb .ckrel { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:4px 0 2px; padding:6px 0 0; border-top:2px dashed #c9ad86; overflow-x:visible; scrollbar-width:none; }   /* v22.69（試跑 v22.69）：放不下就換行，不再往右藏（身上裝備頁的「商店」被切掉一半、看不出能滑） */
+#app .sb .ckrel { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:4px 0 2px; padding:6px 0 0; border-top:2px dashed #c9ad86; overflow-x:visible; scrollbar-width:none; }   /* v22.70（試跑 v22.70）：放不下就換行，不再往右藏（身上裝備頁的「商店」被切掉一半、看不出能滑） */
 #app .sb .ckrel::-webkit-scrollbar { display:none; }
 #app #shB .ckrel > span { flex:none; font-size:12px !important; color:#6b452d; white-space:nowrap; }
 #app .sb .ckrel button { display:flex; align-items:center; gap:3px; flex:none; min-height:44px; padding:2px 10px; font-size:14px; background:#fff; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 3px 0 #a8949a; clip-path:none; filter:none; color:#3f2631; white-space:nowrap; }
@@ -3178,9 +3185,23 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #end .epq { display:flex; align-items:center; gap:6px; } #end .eqm, #end .epqr > span { cursor:pointer; }
 #end .ecm.eq { padding-bottom:0; } #end .epqr { display:flex; flex-direction:column; align-items:flex-start; gap:4px; margin-top:6px; padding-right:96px; min-height:46px; } #end .epqr > span { display:inline-flex; align-items:center; gap:4px; }
 #end .epqr .ic, #end .eqm .ic { flex:none; }
+/* v22.70 選勇者頁：輪盤（Carousel），中間現在這位、兩邊露出上一位下一位 */
+#end .pkst { position:sticky; z-index:2; display:flex; flex-direction:column; align-items:center; gap:10px; padding:6px 0 8px; background:#fdf3dc; }
+#end .pkroad { position:relative; width:100%; } #end .pkroad canvas { display:block; width:100%; aspect-ratio:128 / 84; image-rendering:pixelated; border:3px solid #3f2631; box-sizing:border-box; }
+#end .pkar { position:absolute; top:62%; margin-top:-24px; width:28px; height:48px; min-height:0; padding:0; font-size:20px; background-color:#fff6e0; } #end .pkar.l { left:4px; } #end .pkar.r { right:4px; }
+#end .pksay { position:absolute; left:50%; bottom:calc(54% + 8px); width:max-content; max-width:80%; text-wrap:balance; padding:6px 10px; font-size:16px; line-height:1.4; text-align:center; color:var(--text); background:#fff; border:3px solid #3f2631; border-radius:10px; box-shadow:0 3px 0 rgba(63,38,49,.25); opacity:0; transform:translate(-50%, 4px); transition:opacity .2s, transform .2s; pointer-events:none; }
+#end .pksay.on { opacity:1; transform:translate(-50%, 0); }
+#end .pksay::before, #end .pksay::after { content:''; position:absolute; left:50%; width:0; height:0; border-style:solid; } #end .pksay::before { bottom:-14px; margin-left:-9px; border-width:14px 9px 0 9px; border-color:#3f2631 transparent transparent transparent; } #end .pksay::after { bottom:-9px; margin-left:-6px; border-width:10px 6px 0 6px; border-color:#fff transparent transparent transparent; }
+#end .pkwho { display:flex; flex-direction:column; align-items:center; gap:6px; } #end .pkwho .etr { flex-wrap:wrap; justify-content:center; }
+#pkFade { position:fixed; inset:0; z-index:9999; background:#1a1014; opacity:0; pointer-events:none; transition:opacity .45s; } #pkFade.on { opacity:1; pointer-events:auto; }
+#end .pkdots { display:flex; justify-content:center; gap:10px; } #end .pkdots button { width:14px; height:14px; padding:0; border:3px solid #3f2631; background:#fff6e0; } #end .pkdots button.on { width:28px; background:#7a5ac8; }
+#end .pkbx { gap:8px; padding:12px; } #end .pkq { display:flex; align-items:center; gap:4px; cursor:pointer; } #end .pkq .ic { flex:none; }
+#end .pkin-r { animation:pkInR .22s ease-out; } #end .pkin-l { animation:pkInL .22s ease-out; }
+@keyframes pkInR { from { transform:translateX(40%); opacity:0; } to { transform:none; opacity:1; } }
+@keyframes pkInL { from { transform:translateX(-40%); opacity:0; } to { transform:none; opacity:1; } }
 /* v22.66（12/18 討論決定 10，試跑字跑版）：一個字單獨掉到下一行的，盡量把前面的字一起帶下去（不支援的瀏覽器照舊）；按鈕上的字兩行時平均分 */
 #mission, #sheet, #tipbox { text-wrap:pretty; }
-#qbox .qbt, #evp, #thea .thL { text-wrap:pretty; }   /* v22.69（試跑 v22.69）：問題框、大事和隱藏事件的字框，最後一行不只剩一兩個字 */   /* 檢查員 12/18：只套在小卡、頁面，不整頁套（手機會頓） */
+#qbox .qbt, #evp, #thea .thL { text-wrap:pretty; }   /* v22.70（試跑 v22.70）：問題框、大事和隱藏事件的字框，最後一行不只剩一兩個字 */   /* 檢查員 12/18：只套在小卡、頁面，不整頁套（手機會頓） */
 button, .pb b, .pb small { text-wrap:balance; }
 /* 狀態列太長不換兩行，後面用「…」 */
 #app #actw > #act { min-width:0; flex:0 1 auto; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -3189,3 +3210,17 @@ button, .pb b, .pb small { text-wrap:balance; }
 /* v22.67（開發者 12/18「2要改」）：鐵匠鋪捐款小卡兩行字靠左對齊，不留左邊一大塊空白 */
 :is(#mission, #mIn) .mtb.smdn span { width:auto; min-width:3.5em; text-align:left; }
 :is(#mission, #mIn) .mtb.smdn > div { padding:6px 10px; }
+/* v22.70（開發者 12/19「第一眼只留他的問題」）：新手第一個月剛開始，訊息列、選單「新」、鈴鐺紅點教到那一步才出來（tut1.js t1Hide） */
+#app.t1nf #cline, #app.t1nf #feed { visibility:hidden; }
+#app.t1nn #bd_menu { visibility:hidden; }
+#app.t1nb #bellN { visibility:hidden; }
+#app.t1nq #qbox .qbtm { display:none; }
+/* v22.70 翻頁卡（小的新功能：時間停住、一頁一句、翻完按知道了；ui.js flipCard） */
+#mBox .flipc { text-align:center; }
+#mBox .flipc .flipi { margin:4px 0 6px; }
+#mBox .flipc .flipt { margin:10px 6px 4px; min-height:3em; display:flex; align-items:center; justify-content:center; text-wrap:balance; animation:flipIn .25s ease-out; }
+#mBox .flipc .flipd { display:flex; justify-content:center; gap:6px; margin:6px 0 10px; }
+#mBox .flipc .flipd i { width:8px; height:8px; background:#d9c9a8; box-shadow:0 0 0 2px #3f2631; }
+#mBox .flipc .flipd i.on { width:18px; background:#7a5ac8; }
+#mBox .flipc .fgbt .smb.fgg { flex:0 0 56px; }
+@keyframes flipIn { from { opacity:0; transform:translateX(14px); } to { opacity:1; transform:none; } }

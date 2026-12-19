@@ -61,7 +61,7 @@ let noSave = false;
 const BK_KEY = 'guyongzhe_backup';
 // v17.96：離線補跑用伺服器時間（網頁回應的 Date），改手機時間不能快轉；連不到伺服器最多補 OFF_MAX_NOCLK 個月，時間往回調也不會重算
 let SRV_OFF = null;
-const uiHold = () => !!document.getElementById('tmenu') || (typeof tutHold === 'function' && tutHold());   // v22.58：新手第一個月黃框出來時鐘停住（tut1.js）   // v21.42：互動選單開著
+const uiHold = () => !!document.getElementById('tmenu') || !!document.querySelector('#mission.on .flipc') /* v22.70：翻頁卡開著時間停住 */ || (typeof tutHold === 'function' && tutHold());   // v22.58：新手第一個月黃框出來時鐘停住（tut1.js）   // v21.42：互動選單開著
 const tNow = () => Date.now() + (SRV_OFF ?? 0);
 async function syncClock(){
   try { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 3000);
@@ -308,7 +308,7 @@ function frame(now){
 }
 function catchUp(base){
   const now = tNow(), ok = SRV_OFF != null; let from = base ?? S.lastSave ?? now;
-  if (S && S.tut && S.tut.hold && typeof t1On === 'function' && t1On()) { S.lastSave = now; S.maxSeen = Math.max(S.maxSeen || 0, now); return; }   // v22.63（開發者 12/17「改」）：新手第一個月教學框開著（時鐘停住）時離開，回來不補算時間
+  if (S && S.tut && S.tut.hold && (typeof tNew === 'function' && tNew())) { S.lastSave = now; S.maxSeen = Math.max(S.maxSeen || 0, now); return; }   // v22.63（開發者 12/17「改」）：新手第一個月教學框開著（時鐘停住）時離開，回來不補算時間
   if (!ok) from = Math.max(from, S.maxSeen || 0);
   const mins = (now - from) / 60000;
   const days = Math.min((ok ? OFF_MAX_DAYS : OFF_MAX_NOCLK) * WK, Math.floor(mins / (OFF_MIN_PER_DAY / WK)));   // v21.28：離線上限照月算（v21.49 起 3 個月），一個月補四輪

@@ -11,9 +11,9 @@
 //   檢查員 12/13 對過一遍後補：每題有編號（重開頁面後也認得出是同一題）、換代就丟掉上一代的泡泡、跟休閒有關的泡泡綁住那一段休閒（那段結束或換掉就收）、
 //   隔週才回來直接收、住院睡覺你出門時不能答、紀錄或小卡蓋住時暫停、點開只算一次「跳出選項」
 // =====================================================================
-const BQ_KEYS = ['daily', 'lzJoin', 'lzTalk', 'kid', 'purse', 'pguard', 'gateBub'], BQ_MIN = 20000, BQ_FADE = 1600;
+const BQ_KEYS = ['daily', 'lzJoin', 'lzTalk', 'kid', 'purse', 'pguard', 'gateBub', 'tutHi'], BQ_MIN = 20000, BQ_FADE = 1600;   // v22.70（開發者 12/19）：教學裡他問「你為什麼選了我」也改冒泡泡
 // v22.01 突發事件重排（開發者 12/15）：撿到錢包（purse）、據點隊長拜託守夜（pguard）也改冒泡泡；這兩件跟休閒無關，跟孩子來信一樣照時間收
-const BQ_END = { kid:21, purse:21, pguard:21, gateBub:21 }, bqSolo = k => k === 'daily' || BQ_END[k] != null;
+const BQ_END = { kid:21, purse:21, pguard:21, gateBub:21, tutHi:22 }, bqSolo = k => k === 'daily' || BQ_END[k] != null;
 let bqLast = Date.now();
 // 這個泡泡照遊戲時間該收了沒（早上的小事到中午；傍晚的小事和要不要一起到那段休閒結束；到地方問的那句到那段休閒結束）
 function bqGameDone(b){
@@ -103,7 +103,7 @@ function bqTick(){
     if (dk() !== b.wk || (!bqSolo(b.q.key) && (!lzSame || (z.done && (b.q.key === 'lzJoin' || z.k === 'arm') && b.seen < BQ_MIN)))) { S.bq = null; bqAuto(b.q, true); bqDraw(); save(); renderAll(); return; }   // 隔週才回來、或那段休閒換成別件了：直接收。到地方問的那句，休閒剛結束也照樣留滿 20 秒（v21.51）
     const live = !document.hidden && !S.paused && !bqHide();
     if (live) b.seen += dt;
-    if (typeof t1On === 'function' && t1On()) return;   // v22.66（12/18 討論決定 11）：新手第一個月只停倒數（不會時間到自己消失）；隔週、那段休閒結束照樣收（檢查員 12/18）
+    if (typeof t1Safe === 'function' && t1Safe()) return;   // v22.66（12/18 討論決定 11）：新手第一個月只停倒數（不會時間到自己消失）；隔週、那段休閒結束照樣收（檢查員 12/18）
     if (b.seen >= BQ_MIN && bqGameDone(b)) { if (live) b.fade += dt; if (b.fade >= BQ_FADE) { S.bq = null; bqAuto(b.q, true); bqDraw(); save(); renderAll(); } }
   } catch (e) { console.error(e); } }
 setInterval(bqTick, 250);

@@ -174,7 +174,7 @@ function gateLost(h, T, how){ const z = T.z; if (!gateOn(z)) return;   /* 這一
   if (how === 'run') ev('warn', '守門', `${h.name}打不過${ZONES[z].n}的守門${GATE_N[z]}，先撤了，養好可以再挑戰`);
   if (!offline && how === 'run') say(pickS([`${GATE_N[z]}好硬……先撤！`, '打不動，先退回去', '這次不行……下次再來'])); }
 // v22.66（12/18 討論決定 2）：守門出來滿 2 週、他打得過，就自己把守門排到排程最前面（原本只有沒事自己去打怪時才會想去，一直有委託就一直不去）
-function gateAuto(h){ try { if (offline || S.gateCh != null || gateQ() || h.bedDays > 0 || (typeof t1On === 'function' && t1On())) return; const z = [0, 1, 2, 3, 4, 5].find(gateOn); if (z == null) return;
+function gateAuto(h){ try { if (offline || S.gateCh != null || gateQ() || h.bedDays > 0 || (typeof tNew === 'function' && tNew())) return;   /* v22.70：新手 2 個月他不自己去挑守門 */ const z = [0, 1, 2, 3, 4, 5].find(gateOn); if (z == null) return;
   const K = (S.gateUpK = S.gateUpK || {}); if (K[z] == null) { K[z] = dk(); return; } if (dk() - K[z] < 2 || power(h) / gateD(z) < gateNeed(h) || S.queue.length >= Q_MAX) return;
   if (gateQAdd(z, 'hero', false)) { ev('good', '守門', `${h.name}覺得打得過${ZONES[z].n}的守門，自己排到排程最前面了`); if (!S.q) say(pickS([`老闆，${GATE_N[z]}我打得過了。下週先去打它！`, `我把${GATE_N[z]}排到最前面了，下週就去`])); } } catch (e) { console.error(e); } }
 // v21.08（開發者 12/9 甲）：他在第 4 層自己判斷——打得贏就自己上；打不贏碰到就繞開、說一聲（一天一次）

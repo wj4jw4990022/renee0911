@@ -148,7 +148,7 @@ const ASK_T = { r:'報酬多三成', s:'受傷的醫藥費客戶出', f:'做完�
 function bizCasePop(i, pg){ const e = (S.bizBack || [])[i], h = H(); if (!e) return; const c = e.c, B = BIZ[e.k], left = Math.max(0, e.until - S.day);
   if (pg && !c.po && !e.rv) { const warn = (bzS(e.k).push || 0) >= 2;
     return bzPop(`<div class="f16 bzw">挑一樣跟客戶要。沒談成也照樣接得到${warn ? `，但已經連兩次沒談成，再一次${B.n}會有點不高興` : ''}。</div>
-      <div class="bzmo">${Object.keys(ASK_T).filter(a => a !== 's' || c.D > 0 || c.ag === 'trial').map(a => `<button class="pb" data-bz="nego_${a}_${i}"><b>${a === 'f' ? `做完多 ${10 * (e.t + 1)} 名聲` : ASK_T[a]}</b><small>${askP(e.k, e.t, a)}% 談成</small></button>`).join('')}</div>
+      <div class="bzmo">${Object.keys(ASK_T).filter(a => (a !== 's' || c.D > 0 || c.ag === 'trial') && (!bzNb() || a === 'r')).map(a => `<button class="pb" data-bz="nego_${a}_${i}"><b>${a === 'f' ? `做完多 ${10 * (e.t + 1)} 名聲` : ASK_T[a]}</b><small>${askP(e.k, e.t, a)}% 談成</small></button>`).join('')}</div>
       <div class="bzbt one"><button class="pb" data-bz="case_${i}">‹ 不要了，回上一頁</button></div>`, '多要一點好處'); }
   const f = (n, v, cl = '') => `<div class="pb ns"><small>${n}</small><b class="${cl}">${v}</b></div>`, dg = c.D ? danger(ratio(h, c.D)).i : -1;
   const facts = c.po ? f('要交', `${matName(c.mat)} ×${c.cnt}`) + f('倉庫有', `${(S.mat || {})[c.mat] || 0}`, ((S.mat || {})[c.mat] || 0) >= c.cnt ? 'cg' : 'cr') + f('報酬', `${fmt(c.price)} 金`)
@@ -185,6 +185,8 @@ function poPop(){ const L = S.po || [];
   bzPop(L.length ? L.map((c, i) => `<div class="pb ns bzpo">${typeof matImgTag === 'function' ? matImgTag(c.mat, 32) : ''}<div><b>${esc(matName(c.mat))} ×${c.cnt}</b><small>${fmt(c.price)} 金・剩 ${Math.max(0, c.until - S.day)} 個月・倉庫有 ${(S.mat || {})[c.mat] || 0}</small></div><button class="pb au" data-bz="po_g_${i}" ${((S.mat || {})[c.mat] || 0) >= c.cnt ? '' : 'disabled'}>交貨</button></div>`).join('') : '<div class="f14 mu" style="text-align:center">現在沒有採購單。跟商會打好交情，商會會下單收購素材</div>', '商會採購單', '商隊'); }
 // ---------- 按鈕 ----------
 let BZSEL = { k:'guild', a:'talk', g:0 };
+// v22.70（開發者 12/19 選「兩段都只留要按的」）：教學期間業務只列公會、只能談案子、走路去，多要好處只留報酬多三成；其他的教學結束後跳翻頁卡「業務還能做更多」（ui.js FEAT id 22）才出現
+const bzNb = () => typeof featOn === 'function' && !featOn('bzx');
 function bizBtn(v){ const p = v.split('_');
   if (p[0] === 'voice') { S.agVoice = p[1]; renderSheet(); return; }   // v20.90：我的資料 › 經紀人 改說話風格
   if (p[0] === 'k') { if (BZSEL.k !== p[1]) BZSEL = { k:p[1], a:'talk', g:0 }; bzWho(); return; }
@@ -220,7 +222,7 @@ const ugKnown = () => !!(S.ugKnow || S.underworld);
 const bzShow = k => !bzLock(k) || (k === 'under' ? ugKnown() : k === 'noble' && rankOf() >= 8 || k === 'mer' && rankOf() >= 4 || bzS(k).v > 0);   /* v21.99（編-5-1 乙）：等級到了、只差森林沒開的商會也列出來，灰掉寫原因 */   // 認識了但暫時不理你的也要列，寫為什麼
 function bizView(h){ agS(); const o = S.agOut;
   const back = (S.bizBack || []).map((e, i) => `<button class="pb ns bzbk" data-bz="case_${i}">${facImg(e.k, 28)}<b>${esc(e.c.n.replace(/^[^：]*：/, ''))}</b><small>剩 ${Math.max(0, e.until - S.day)} 個月決定 ›</small></button>`).join(''), backH = back ? `<div class="bzbks">${back}</div>` : '';
-  const ks = BIZ_K.filter(bzShow), poN = (S.po || []).length, po = poN ? `<button class="pb ns bzpol bzpol2" data-bz="po_list">商會採購單 ${poN} 張 ›</button>` : '';
+  const ks = BIZ_K.filter(k => bzShow(k) && (!bzNb() || k === 'guild')), poN = bzNb() ? 0 : (S.po || []).length, po = poN ? `<button class="pb ns bzpol bzpol2" data-bz="po_list">商會採購單 ${poN} 張 ›</button>` : '';
   const row = k => { const l = bzLock(k), f = famLv(bzS(k).v), tap = !o || k === 'under', in_ = `${facImg(k, 40, !!l)}<span class="bzpn"><b>${BIZ[k].n}</b><small>${l || BZ_G[k]}</small></span><span class="pb ns etag bzt bzf${f}">${FAM_N[f]}</span>${tap ? '<i>›</i>' : ''}`;
     return tap ? `<button class="pb ns bzp${l ? ' off' : ''}" data-bz="k_${k}">${in_}</button>` : `<div class="pb ns bzp">${in_}</div>`; };
   const more = ['mer', 'out', 'noble'].some(k => !bzShow(k)), kOff = ks.filter(k => bzLock(k)), list = ks.filter(k => !bzLock(k)).map(row).join('') + (kOff.length ? `<div class="cklk">🔒 暫時談不了</div>${kOff.map(row).join('')}` : '');   // v22.27（介面整理 ②）：暫時談不了的（灰掉、寫原因）排到最下面「🔒」那條線下面

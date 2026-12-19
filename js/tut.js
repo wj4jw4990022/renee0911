@@ -9,7 +9,7 @@ const tutVis = e => { if (!e) return null; const r = e.getBoundingClientRect(); 
   return r; };
 let tutScr = null;   // 要按的在面板裡看不到：捲過去一次（之後你自己捲走就不再拉回來）
 const tutHas = (k, n) => S.tut && (S.tut[k] || []).includes(n);
-function tutDone(n){ if (!S || !S.tut) return; S.tut.d = S.tut.d || []; if (!S.tut.d.includes(n)) S.tut.d.push(n); if (tutCur && tutCur.n === n) { tutCur = null; tutX = false; } tutDraw(); if (typeof save === 'function') save(); }
+function tutDone(n){ if (!S || !S.tut) return; S.tut.d = S.tut.d || []; if (!S.tut.d.includes(n)) S.tut.d.push(n); if (tutCur && tutCur.n === n) { tutCur = null; tutX = false; } tutKey = '';   /* v22.70：下一步可能已經先畫出來了，重畫才會換成新的第幾步 */ tutDraw(); if (typeof save === 'function') save(); }
 // 每一步：when＝時機到了沒；at＝現在要按哪顆（回傳 [元素, 他說的話]）
 const TUT = [
   { n:1, when:() => !!S.q && !$('app').classList.contains('drama'),
@@ -65,11 +65,11 @@ function tutMig(){ const T = S && S.tut; if (!T || T.v === 2) return; const d = 
 // 前幾週他一路講現在是什麼狀況、怎樣能幫他；新功能（約出去、心裡話、離線種田…）第一次碰到才冒一句。每句一輩子只說一次，兩句之間隔一小段。
 const tutSaid = k => !!(S.tut && (S.tut.s || []).includes(k));
 const TUT_SAY = [
-  { k:'voice', c:() => tutHas('d', 1), t:'對了，老闆你按的按鈕是意思，說出口的那句會照你的說話風格，所以跟按鈕上寫的不太一樣。……想換口氣，到選單的「經紀人」改。' },   // v22.23（新手試玩「全修」⑧）：按了「當然，慢慢來」說出口卻不一樣，新手以為按錯
+  { k:'voice', c:() => { const m = (S.msgs || [])[(S.msgs || []).length - 1]; return tutHas('d', 1) && (!S.tut.m1 || S.day >= 1) && (typeof featOn !== 'function' || featOn('me')) && !!m && m.k === 'me'; }, t:'對了，老闆你按的按鈕是意思，說出口的那句會照你的說話風格，所以跟按鈕上寫的不太一樣。……想換口氣，到選單的「經紀人」改。' },   // v22.23（新手試玩「全修」⑧）：按了「當然，慢慢來」說出口卻不一樣，新手以為按錯   // v22.70（開發者 12/19 選「改到第 2 個月才講」）：新手局第一個月不講，第 2 個月起你第一次回他話時才講
   { k:'out',   c:h => ['hunt', 'mission'].includes(h.act) && heroMap(h) !== 'vil', t:'我出門了。沒排案子的日子，我就自己去打怪——打怪會升級，撿到的錢照合約跟你分。' },
   { k:'bar',   c:h => (h.kills || 0) >= 1 && h.act === 'hunt', t:'打倒一隻！……我腳下那兩條，上面是血（少了會變黃、變紅），下面藍的是體力。體力見底我會倒，記得讓我休息。' },
   { k:'mat',   c:h => Object.values(h.mats || {}).some(v => v > 0) || Object.values(S.mat || {}).some(v => v > 0), t:'撿到素材了。我先收著，晚上回家放進倉庫——選單會多一顆「倉庫」，到時候可以做藥水、打裝備。' },
-  { k:'hi',    any:1, c:h => S.day < 3 && tutHas('d', 2) && !(S.tut.hiD === dk()) && ['idle', 'home'].includes(h.act) && heroMap(h) === 'vil' && hourOf() >= 17.5 && hourOf() < 21.5 && !$('tmenu') && !$('hmenu') && !sheetT, ask:1 },   // 他自己開口的示範：照個性問你一句
+  { k:'hi',    any:1, c:h => S.day < 3 && tutHas('d', 2) && (!(typeof t1On === 'function' && t1On()) || ((tutHas('d', 6) || tutHas('k', 6)) && S.tut.bq1w !== dk())) /* v22.70（開發者 12/19 選「固定第 2 週他回村那晚」）：新手第一個月排在「點頭上泡泡」之後、不同一晚 */ && !(S.tut.hiD === dk()) && ['idle', 'home'].includes(h.act) && heroMap(h) === 'vil' && hourOf() >= 17.5 && hourOf() < 21.5 && !$('tmenu') && !$('hmenu') && !sheetT, ask:1 },   // 他自己開口的示範：照個性問你一句
   { k:'home',  c:h => (tutSaid('hi') || S.tut.hiN) && ['idle', 'home'].includes(h.act) && heroMap(h) === 'vil' && hourOf() >= 17.5 && hourOf() < 21, t:'收工。晚上我會自己找事做。……你傳訊息、約我吃飯，信任會慢慢變高。信任高了，我才敢跟你說真話。' },
   { k:'lv',    c:h => h.lv >= 2, t:'升級了！想讓我長快一點：接我打得贏的案子、別讓我太累、有錢幫我換裝備。' },
   { k:'tired', c:h => h.sta < 45 && !isAsleep(), t:'老闆……我有點累。點我可以叫我休息，排程裡也能排休假。' },
@@ -86,7 +86,7 @@ const TUT_SAY = [
   // 第一次碰到才說
   { k:'paid',  any:1, c:() => typeof yr === 'function' && yr().mis >= 1, t:() => `報酬我們照合約分：你排給我的案子你拿 ${cutOf('board')}%，我自己接的你拿 ${cutOf('self')}%，打怪撿的錢你拿 ${cutOf('hunt')}%。……剩下的放我自己的錢包，買藥水、做裝備從那裡出。` },
   { k:'pot',   any:1, c:h => h.act !== 'bed' && !((h.bedDays || 0) > 0) && !isAsleep() && heroMap(h) === 'vil' && (h.buys || []).some(b => b.k === '自己買藥' && b.d === S.day),   /* 12/17（開發者截圖）：躺在診所、睡著時不說；買過很久的不再拖到之後才說 */ t:'我去買了藥水。……狀態列紅框裡的數字，就是我身上還有幾瓶血量藥水，用我自己的錢買的。' },
-  { k:'last1', any:1, c:() => !featOn('biz') && !S.needPick && (S.offers || []).filter(o => !o.post).length === 1, t:'公會布告欄只剩一件了。……這件接完，選單會開「業務」，你就能自己出門談案子回來。' },
+  { k:'last1', any:1, c:() => !featOn('biz') && !(typeof t1On === 'function' && t1On()) && !S.needPick && (S.offers || []).filter(o => !o.post).length === 1, t:'公會布告欄只剩一件了。……這件接完，選單會開「業務」，你就能自己出門談案子回來。' },
   { k:'bizout', any:1, c:() => !!S.agOut && S.agOut.k !== 'class' && !S.agOut.host, t:'你出門的這段時間，有事我會自己決定。……有話想跟我說，可以傳訊息給我。' },
   { k:'bizwait', any:1, c:() => !S.agOut && (S.bizBack || []).some(e => e.until - S.day > 0 && e.until - S.day <= 2), t:() => `老闆，那件談回來的案子還沒決定喔，剩 ${Math.max(1, Math.min(...S.bizBack.map(e => e.until - S.day).filter(n => n > 0)))} 個月。不接的話客戶會找別人。` },
   { k:'meet',  any:1, c:() => !!$('tmenu') && typeof talkPg !== 'undefined' && talkPg === 1, t:'約我出去的話，是當天晚上收工才去喔。去了才算錢。' },
@@ -115,6 +115,7 @@ setInterval(() => { try { tutSayTick(); } catch (e) {} }, 400);
 function tutPick(){ if (typeof tutMig === 'function') tutMig();
   if (!S || !S.tut || !S.tut.on || offline || typeof DEV !== 'undefined' && DEV) return null;
   const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return null;
+  if ((typeof tNew === 'function' && tNew()) && S.bq && S.bq.q && (S.bq.q.data || {}).id !== 't1eat' && !S.q) return null;   // v22.70：新手第一個月他頭上有泡泡在等你時，先不出別的黃框（一次一樣）
   if (S.tut.line && typeof T1LS !== 'undefined') { if (!t1On()) S.tut.line = null; else if (!document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on') && !S.q && !sheetT && !$('tmenu') && !$('hmenu')) return T1LS; }   // 檢查員：有開選單、小卡時照原本的黃框走，那一句等關掉再講；不是第一個月就清掉   // v22.62 新手第一個月：他說給你聽的那一句，按「知道了」才走
   if (document.querySelector('#mission.on #mBox :is([data-bz^="more_"], [data-bz^="nego_"])') && !tutHas('d', 5) && !tutHas('k', 5)) return TUT[4];   // v21.45：談回來的案子那張小卡（第 5 步就是教這張）
   if (document.querySelector('#mission.on #mBox [data-bz="next"]') && document.querySelector('#mission.on #mBox [data-bz^="a_"]')) return !tutHas('d', 4) && !tutHas('k', 4) && TUT[3].when() ? TUT[3] : null;   // 試跑 12/17：業務小卡第一頁（談什麼）也要框，不然一點公會教學就不見
