@@ -38,7 +38,7 @@ const TUT = [
       if (sheetT === 'quest' && SS('biz')) {
         const pg = document.querySelector('#mission.on #mBox [data-bz="go"]');
         if (!pg) { const nx = document.querySelector('#mission.on #mBox [data-bz="next"]'); if (nx && document.querySelector('#mBox [data-bz="a_talk"]')) return BZSEL.a !== 'talk' ? [document.querySelector('#mBox [data-bz="a_talk"]'), '選「談案子」。'] : [nx, '選好按「下一步」。'];   // 試跑 12/17：業務小卡第一頁
-          return [document.querySelector('#shB [data-bz="k_guild"]'), '先點「公會」。就在村子裡，最近。']; }
+          return [document.querySelector('#shB [data-bz="k_guild"]'), typeof bzS === 'function' && famLv(bzS('guild').v) === 0 ? '點「公會」。「生疏」是還不熟，多來幾次就熟了。' /* v22.75（AI 試跑 v22.73「生疏」問了十幾次，開發者 12/19「修」）：第一次看到就講 */ : '先點「公會」。就在村子裡，最近。']; }
         if (BZSEL.k !== 'guild') return [null, ''];
         if (BZSEL.a !== 'talk') return [document.querySelector('#mBox [data-bz="a_talk"]'), '選「談案子」。'];
         return [pg, BZSEL.g ? '帶禮會多花一點。按「出發」，12 小時就回來。' : '按「出發」，12 小時就回來。'];

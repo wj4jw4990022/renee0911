@@ -127,9 +127,13 @@ const t1Make = () => { const h = H(); return CRAFT_SLOTS.some(s => (s !== 'sub' 
 // 第一個月只在事情剛發生時講這 9 句，一句一件事；講的時候時鐘停住、出現在下面的框，按「知道了」才繼續；講到哪個東西就框哪個。其他介紹按鈕的話第一個月不講
 const T1L = { out:['沒案子的日子，我自己去打怪。', 'he'], bar:['藍色那條是體力，累了要讓我休息。', 'he'], lv:['升級了！打得贏的案子讓我長最快。', 'he'],
   paid:[() => `報酬照合約分，你分 ${cutOf('board')}%。`, 'gold'],
-  pot:['紅框是我身上有幾瓶藥水。', 'pot'], bizout:['你出門時，我沒辦法當面跟你說話。', ''], bell:['鈴鐺亮了，就是有事要你決定。', 'bell'],
+  pot:['紅框是我身上的藥水，受傷會自己喝。', 'pot'], wait:[() => S.tut.wt ? '好，我這就出發。你看著就好。' : '排好了，輪到那天我自己去。你等著看就好。', 'he'], bizout:['你出門時，我沒辦法當面跟你說話。', ''], bell:['鈴鐺亮了，就是有事要你決定。', 'bell'],
   nd:['剛剛差點沒命。之後可不會這麼好運。', 'he'] };
-TUT_SAY.push({ k:'nd', any:1, c:h => t1On() && !!S.tut.nd1 });   // v22.70：新手期間第一次打到沒血（只算輕傷）之後講
+TUT_SAY.push({ k:'nd', any:1, c:h => t1On() && !!S.tut.nd1 });
+// v22.75（AI 試跑 v22.73，開發者 12/19「修」）：①排好第一件委託，黃框收掉後新手不知道下一步 → 他馬上講一句「你等著看就好」②紅框（藥水）原本等他第一次自己買藥才講，新手一直看不懂 → 第一次打倒怪講完體力條之後就講
+{ const e1 = enqueue; enqueue = function(o){ const first = t1On() && !tutSaid('wait'); e1(o); const h = H();
+  if (first && h && (S.queue.some(it => it.kind !== 'rest' && it.by !== 'hero') || h.act === 'mission')) { (S.tut.s = S.tut.s || []).push('wait'); if (typeof closeSheet === 'function' && sheetT) closeSheet();   /* 委託頁收起來，回地圖看他（試跑：委託頁一直開著，那句講不出來） */ S.tut.wt = h.act === 'mission' ? 1 : 0; S.tut.line = 'wait'; if (typeof tutDraw === 'function') tutDraw(); if (typeof save === 'function') save(); } }; }
+{ const p0 = TUT_SAY.find(x => x.k === 'pot'); if (p0) { const c0 = p0.c; p0.c = h => c0(h) || (t1On() && tutSaid('bar') && ['hunt', 'mission'].includes(h.act) && !isAsleep()); } }   // v22.70：新手期間第一次打到沒血（只算輕傷）之後講
 // v22.70（開發者 12/19 選「拿掉月初結帳那句」）：第一個月最後一晚不再講「月初會結一次帳」，月結卡跳出來時他本來就會說
 const t1El = w => w === 'he' ? tutHero() : w === 'gold' ? $('gold') : w === 'pot' ? $('potChip') : w === 'bell' ? $('bell') : null;
 const T1LS = { n:0, line:1, when:() => true, at:() => { const L = T1L[S.tut.line] || ['', '']; return [t1El(L[1]), typeof L[0] === 'function' ? L[0]() : L[0]]; } };
@@ -183,3 +187,5 @@ function t1FS(){ const F = S.tut.fk; if (!F || !MB[FEAT_GO[F.k] || F.k]) { S.tut
   if (S.q || $('tmenu') || $('hmenu')) return null;
   if (F.st !== 1 && sheetT && sheetT !== 'menu' && mbK === (FEAT_GO[F.k] || F.k)) { F.st = 1; if (typeof save === 'function') save(); }
   return F.st === 1 ? T1FL : T1FS; }
+// v22.75（AI 試跑 v22.73「第 4 週 08:10 三樣一起來」：其實是教學框、黃框，加上底下訊息列還留著前一句他說的話）：新手期間教學框出來時，底下訊息列調淡，一眼只看教學框
+{ const d0 = tutDraw; tutDraw = function(){ d0.apply(this, arguments); try { const b = $('tutB'); $('app').classList.toggle('t1dim', !!(tNew() && b && !b.hidden)); } catch (e) {} }; }
