@@ -254,7 +254,7 @@ function gainExp(n){
     if (h.lv % 5 === 0) { logLife(`升到 Lv${h.lv}`); addFame(5); }
     if (h.lv === 15 || h.lv === 30 || h.lv === 45) askJob();
   }
-  if (h.lv > lv0) { fxPop('Lv UP!', 'lv'); if (!offline && chance(.6)) say(voLine('lvUp')); }   // v17.29；v20.49 升級說一句
+  if (h.lv > lv0) { h.lvUpAt = dk(); fxPop('Lv UP!', 'lv'); if (!offline && chance(.6)) say(voLine('lvUp')); }   // v17.29；v20.49 升級說一句
 }
 function finAdd(k, v){ if (!S || !v) return; S.finM = S.finM || {}; S.finM[k] = (S.finM[k] || 0) + v; if (offline) { const o = S.offFin = S.offFin || {}; o[k] = (o[k] || 0) + v; } }   // 開發者 12/15 甲：離線卡「事務所」點開看明細
 function finClose(){

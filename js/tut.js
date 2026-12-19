@@ -67,11 +67,11 @@ const tutSaid = k => !!(S.tut && (S.tut.s || []).includes(k));
 const TUT_SAY = [
   { k:'voice', c:() => { const m = (S.msgs || [])[(S.msgs || []).length - 1]; return tutHas('d', 1) && (!S.tut.m1 || S.day >= 1) && (typeof featOn !== 'function' || featOn('me')) && !!m && m.k === 'me'; }, t:'對了，老闆你按的按鈕是意思，說出口的那句會照你的說話風格，所以跟按鈕上寫的不太一樣。……想換口氣，到選單的「經紀人」改。' },   // v22.23（新手試玩「全修」⑧）：按了「當然，慢慢來」說出口卻不一樣，新手以為按錯   // v22.70（開發者 12/19 選「改到第 2 個月才講」）：新手局第一個月不講，第 2 個月起你第一次回他話時才講
   { k:'out',   c:h => ['hunt', 'mission'].includes(h.act) && heroMap(h) !== 'vil', t:'我出門了。沒排案子的日子，我就自己去打怪——打怪會升級，撿到的錢照合約跟你分。' },
-  { k:'bar',   c:h => (h.kills || 0) >= 1 && h.act === 'hunt', t:'打倒一隻！……我腳下那兩條，上面是血（少了會變黃、變紅），下面藍的是體力。體力見底我會倒，記得讓我休息。' },
+  { k:'bar',   c:h => (h.kills || 0) >= 1 && h.act === 'hunt', t:'打倒一隻！……我腳下那兩條，上面是血（少了會變黃、變紅），下面藍的是魔力，放技能會用掉。' },   // v22.81（開發者 12/19 截圖「藍色是魔力不是體力」）
   { k:'mat',   c:h => Object.values(h.mats || {}).some(v => v > 0) || Object.values(S.mat || {}).some(v => v > 0), t:'撿到素材了。我先收著，晚上回家放進倉庫——選單會多一顆「倉庫」，到時候可以做藥水、打裝備。' },
   { k:'hi',    any:1, c:h => S.day < 3 && tutHas('d', 2) && (!(typeof t1On === 'function' && t1On()) || ((tutHas('d', 6) || tutHas('k', 6)) && S.tut.bq1w !== dk())) /* v22.70（開發者 12/19 選「固定第 2 週他回村那晚」）：新手第一個月排在「點頭上泡泡」之後、不同一晚 */ && !(S.tut.hiD === dk()) && ['idle', 'home'].includes(h.act) && heroMap(h) === 'vil' && hourOf() >= 17.5 && hourOf() < 21.5 && !$('tmenu') && !$('hmenu') && !sheetT, ask:1 },   // 他自己開口的示範：照個性問你一句
   { k:'home',  c:h => (tutSaid('hi') || S.tut.hiN) && ['idle', 'home'].includes(h.act) && heroMap(h) === 'vil' && hourOf() >= 17.5 && hourOf() < 21, t:'收工。晚上我會自己找事做。……你傳訊息、約我吃飯，信任會慢慢變高。信任高了，我才敢跟你說真話。' },
-  { k:'lv',    c:h => h.lv >= 2, t:'升級了！想讓我長快一點：接我打得贏的案子、別讓我太累、有錢幫我換裝備。' },
+  { k:'lv',    c:h => h.lv >= 2 && (h.lvUpAt == null || h.lvUpAt === dk()) && ['hunt', 'mission'].includes(h.act) && heroMap(h) !== 'vil' && !isAsleep(),   /* v22.81（開發者 12/19 截圖：站在診所門口才說「升級了！」）：在外面打怪時才講，回村子了就不講 */ t:'升級了！想讓我長快一點：接我打得贏的案子、別讓我太累、有錢幫我換裝備。' },
   { k:'tired', c:h => h.sta < 45 && !isAsleep(), t:'老闆……我有點累。點我可以叫我休息，排程裡也能排休假。' },
   { k:'faint', any:1, c:h => !isAsleep() && h.act !== 'mission' && (S.stat && S.stat['累倒'] > 0), t:'老闆……剛剛我累倒了。排程裡可以幫我排「休假」，太累的時候先讓我休一週，案子才做得完。' },   // 12/16 試跑第一階段（開發者選乙「第一次累倒時他教你」）：新手一直排委託，他累到委託做不完
   { k:'hurt',  c:h => h.health < 70 && !isAsleep(), t:'受了點傷……傷重的話我得躺好幾週。危險的案子，接之前先看打不打得贏。' },
