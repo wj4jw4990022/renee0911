@@ -133,9 +133,10 @@ const smPop = (html, t) => { openPop(html, t, IC('鐵匠', 2), true, 1); const B
   B.querySelectorAll('[data-sm]').forEach(b => b.onclick = () => { const [a, v] = b.dataset.sm.split(':');
     if (a === 'ao') { SM.ao = !SM.ao; SM.od = false; } else if (a === 'od') { SM.od = !SM.od; SM.ao = false; } else if (a === 'add') { SM.add = v || null; SM.ao = false; } else if (a === 'scr') SM.scr = +v; else if (a === 'um') SM.um = v;
     else if (a === 'go') { if (typeof fgAsk === 'function' && fgAsk(H())) return; smithMake(H()); return; } else if (a === 'fgyes') { smithMake(H()); return; }   /* v22.48：第一次打造、做出來跟身上那件差不多 → 老葛先提醒一次 */ else if (a === 'up') { const now = Date.now(); if (now - smT < 500) return; smT = now; smithForge(H(), smithUpPop); return; } else if (a === 'sc') { const now = Date.now(); if (now - smT < 500) return; smT = now; smithScr(H(), smithUpPop); return; }   /* v22.53：強化動畫演完按「好」才回小卡 */
+    if (a === 'fgno' && smNb()) { closeMission(); if (typeof closeSheet === 'function') closeSheet(); return; }   // v22.73（AI 試跑 v22.72，開發者 12/19「修」）：教學期間沒有加成素材那列，「先不要」直接關掉回地圖（原本停在打造頁，要再按兩次 ✕）
     if (a === 'fgno') SM.fgFl = Date.now();   // 先不要：回小卡，加成素材那列閃兩下
     if (a === 'scr' || a === 'um') smithUpPop(); else smithMakePop(); }); };
-const smMat = (k, n) => { const hv = isBody(k) ? haveOf(k) : matHave(k), ok = hv >= n, buy = !ok && isBody(k); return `<div class="${ok ? 'ye' : buy ? 'by' : 'no'}">${matImgTag(k, 32)}<span>${matName(k)}</span><b>${hv}／${n}</b>${buy ? '<small>可以買</small>' : ''}</div>`; };
+const smMat = (k, n) => { const hv = isBody(k) ? haveOf(k) : matHave(k), ok = hv >= n, buy = !ok && isBody(k); return `<div class="${ok ? 'ye' : buy ? 'by' : 'no'}">${matImgTag(k, 32)}<span>${matName(k)}</span><b>${hv}／${n}</b>${buy ? '<small>打造時順便買</small>' /* v22.73（AI 試跑 v22.72 第 4 條）：原本寫「可以買」，新手滿地圖找商店 */ : ''}</div>`; };
 const smHis = p => { const h = H(), sh = Math.round(p * GEAR_YOU); return h.goal === 'etf' || h.goal === 'filial' || (h.wallet || 0) < sh ? 0 : sh; };   // 他會出多少（跟 wallet.js heroPart 同一條規則）
 // v22.48（開發者 12/17 試跑第四題「第一次打造時提醒就好」，草圖 docs/草圖/草圖_第一次打造提醒.png 全照推薦甲）：
 //   整個遊戲第一次按「打造」，而且最可能做出來的那件跟他身上那件差不多（主要數值沒有高過 5%）→ 老葛探頭說一句，排出對照；「先不要」回小卡、加成素材那列閃兩下；不管選哪個都不再問（S.fgAsk；v22.53 起每次都問）
@@ -164,7 +165,7 @@ function smithMakePop(){ const h = H(), z = SM.z, R = rcpOf(SM.sl, z), adds = sm
     ${!smNb() && SM.od ? `<div class="smx">${L.map(([v, i]) => `<span><i style="background:${ICOL[i].c}"></i>${ICOL[i].n} ${pc(v)}</span>`).join('')}${smithLv() ? `<small>鐵匠鋪 Lv ${smithLv()}，已經算進去了</small>` : ''}</div>` : ''}
     ${h.lv < ZLV[z] ? `<div class="smno">要 ${ZLV[z]} 級才能穿，他現在 ${h.lv} 級</div>` : ''}
     <button class="smb" data-sm="go" ${lack || poor ? 'disabled' : ''}>${lack ? `零件還差 ${lack} 個` : poor ? `錢不夠，要 ${gIC(fmt(tot))}` : `打造 ${gIC(fmt(tot))}`}</button>
-    <div class="smno">${lack ? '零件要他打怪帶回來' : [BB.length ? `含買 ${BB.map(x => `${matName(x.k)} ${x.n} 個`).join('、')}` : '', !poor && setMakeZ(SM.sl, z, SM.add) == null && smHis(R.gold) ? `其中 ${fmt(smHis(R.gold))} 金他自己出` : ''].filter(Boolean).join('・') || '&nbsp;'}</div>`, `打造・${ZONES[z].n}的${smSlN(h, SM.sl)}`); }
+    <div class="smno">${lack ? '零件要他打怪帶回來' : [BB.length ? `含買 ${BB.map(x => `${matName(x.k)} ${x.n} 個${isBody(x.k) && matName(procSrc(x.k)) ? `（${matName(procSrc(x.k))}加工好的）` : ''}`).join('、')}` /* v22.73（AI 試跑 v22.72）：倉庫寫「野豬皮」、這裡寫「野豬皮革」，新手以為是同一樣 → 寫出是什麼加工的 */ : '', !poor && setMakeZ(SM.sl, z, SM.add) == null && smHis(R.gold) ? `其中 ${fmt(smHis(R.gold))} 金他自己出` : ''].filter(Boolean).join('・') || '&nbsp;'}</div>`, `打造・${ZONES[z].n}的${smSlN(h, SM.sl)}`); }
 // v22.53：強化小卡分兩頁——「強化」只花金幣（跳階多放素材）、「貼卷軸」隨機一行詞條加上去
 function smithUpPop(){ const h = H(), it = gearOf(h)[SM.fs]; if (!it) return; const f = it.f || 0, um = SM.um === 'scr' ? 'scr' : 'up', X = it.x || [];
   const tabs = `<div class="smtab"><button class="${um === 'up' ? 'on' : ''}" data-sm="um:up">強化</button><button class="${um === 'scr' ? 'on' : ''}" data-sm="um:scr">貼卷軸</button></div>`;

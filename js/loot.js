@@ -119,7 +119,7 @@ function gainKey(n, src){ S.keys = (S.keys || 0) + n; if (src && !offline) ev('g
 // v18.42（12/1 18:39 開發者「進家門就放」）：勇者一進家門就把身上的寶箱放進倉庫（任務中每天回家也算）；出遠門紮營（trip）帶不回來，回村那天才放
 function bagHome(quiet){ const h = H(); S.ware = S.ware || []; h.bag = h.bag || []; matHome(h, quiet); if (!h.bag.length) return 0;   // v18.47：素材也一起放
   const n = Math.min(WARE_MAX - S.ware.length, h.bag.length); if (n <= 0) return 0; S.ware.push(...h.bag.splice(0, n));
-  if (!quiet && !offline) ev('good', '寶箱', `${h.name}把 ${n} 個寶箱放進事務所倉庫${h.bag.length ? `（倉庫滿了，還背著 ${h.bag.length} 個）` : ''}`); return n; }
+  if (!quiet && !offline) ev('good', '寶箱', `${h.name}把 ${n} 個寶箱${typeof featOn === 'function' && !featOn('ware') ? '帶回事務所放著' /* v22.73：倉庫還沒開，先不提倉庫 */ : '放進事務所倉庫'}${h.bag.length ? `（倉庫滿了，還背著 ${h.bag.length} 個）` : ''}`); return n; }
 function lootDay(){ const h = H(); S.ware = S.ware || []; h.bag = h.bag || [];
   const camp = h.act === 'mission' && h.mission && typeof mKind === 'function' && (mKind(h.mission) === 'trip' || !!h.mission.stay);   // 離線、或沒走進家門的：早上照舊補放（紮營的不放）
   if (!camp && (h.bag.length || matAny(h))) bagHome(true); }
@@ -367,7 +367,7 @@ function matHome(h, quiet){ const B = h.mats; if (!B) return 0; S.mat = S.mat ||
     if (!(S.mat[k] > 0) && matUsed() >= matCap()) { left += c; return; }
     S.mat[k] = (S.mat[k] || 0) + c; n += c; kinds.push(k); delete B[k]; });
   if (!quiet && !offline) {
-    if (n) ev('good', '素材', `${h.name}把 ${n} 個素材放進倉庫${left ? `；倉庫格子滿了，還有 ${left} 個帶在身上` : ''}`);
+    if (n) ev('good', '素材', `${h.name}把 ${n} 個素材${typeof featOn === 'function' && !featOn('ware') ? '帶回事務所放著' : '放進倉庫'}${left ? `；倉庫格子滿了，還有 ${left} 個帶在身上` : ''}`);
     else if (left && h.matFull !== S.day) { h.matFull = S.day; ev('warn', '素材', `倉庫的素材格子滿了，${h.name}身上還帶著 ${left} 個素材（可以到花錢頁擴充）`); } }
   return n; }
 
