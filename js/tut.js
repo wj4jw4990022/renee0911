@@ -50,7 +50,7 @@ const TUT = [
     at:() => { const mo = document.querySelector('#mBox [data-bz^="more_"]');
       if (mo && mo.disabled) return [document.querySelector('#mBox .bzrv'), '別家也在搶，先選怎麼對付。'];
       if (!mo) return [document.querySelector('#mBox .bzmo'), '挑一樣跟客戶要，沒談成也照樣接。'];
-      return [mo, `你自己談來的案子，你分 ${cutOf('biz')}%，比布告欄多。想再多拿一點就按這裡。`]; } },   /* v22.77（新手試玩：布告欄分 50%、談回來的分 70%，沒說為什麼） */   // v21.71：照新的兩張卡改
+      return [mo, `你自己談來的案子，勇者薪酬只發 ${100 - cutOf('biz')}%，事務所留得比布告欄多。想再多拿一點就按這裡。`]; } },   /* v22.77（新手試玩：布告欄分 50%、談回來的分 70%，沒說為什麼） */   // v21.71：照新的兩張卡改
 ];
 // 畫面上的他（畫在畫布上，沒有按鈕可以框）：照他剛剛畫在哪，做一個假的框
 function tutHero(){ try { const h = H(); if (!h || (V.look && V.inside) || heroHidden(h) || (typeof view !== 'undefined' && heroMap(h) !== view)) return null;

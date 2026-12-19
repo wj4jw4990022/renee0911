@@ -156,7 +156,8 @@ function renderTop(){
   const h = H(); renderAlerts(); fxMoney();
   updBadges(h);
   $('gold').textContent = fmt(S.gold); $('fame').textContent = fmt(Math.round(S.fame));
-  { const tv = Math.round(clamp(h.trust || 0, 0, 100)), now = performance.now();   // v21.07（評語 5，草圖 A）：信任條；變了就在旁邊跳 +3／-2 一下
+  { const pl = $('payL'); if (pl && typeof payAll === 'function') { const n = payAll(), bad = n > 0 && S.gold < n; pl.textContent = `勇者薪酬 ${fmt(n)}（月底發）`; pl.className = bad ? 'cr' : ''; } }   // §G2-薪 v22.84（開發者 12/20「信任條拿掉」）：左上改寫月底要發的勇者薪酬，錢不夠發變紅
+  if ($('trB')) { const tv = Math.round(clamp(h.trust || 0, 0, 100)), now = performance.now();   // v21.07（評語 5，草圖 A）：信任條；變了就在旁邊跳 +3／-2 一下
     if (trLast == null || trLast.gen !== S.gen) trLast = { v:tv, gen:S.gen, t:0, d:0 }; else if (tv !== trLast.v) { trLast.d = tv - trLast.v; trLast.v = tv; trLast.t = now; }
     $('trB').style.width = tv + '%'; $('trN').textContent = tv; const sd = trLast.d && now - trLast.t < 2500 ? trLast.d : 0, e = $('trD');
     e.textContent = sd ? (sd > 0 ? '+' : '') + sd : ''; e.className = sd > 0 ? 'up' : sd < 0 ? 'dn' : ''; if (sd) setTimeout(() => { try { renderTop(); } catch (er) {} }, 2600); }

@@ -49,6 +49,9 @@ function monthCardHTML(h, m, a, b){ const fin = (S.finH || []).filter(x => x.d =
   return `${pSec('金幣', '事務所的錢')}
     ${pList([row('金幣', '賺進', inc >= .5 ? `+${fmt(Math.round(inc))}` : '0', inc >= .5 ? 'cg' : ''), row('金幣', '花掉', out >= .5 ? `−${fmt(Math.round(out))}` : '0', out >= .5 ? 'cr' : '', why),
       row('金幣', `${net > 0 ? `這個月多了 ${fmt(net)}` : net < 0 ? `這個月少了 ${fmt(-net)}` : '這個月不多不少'}，${Math.round(S.gold) === now ? '現在有' : '月底剩'}`, `${fmt(now)} 金`)])}
+    ${(() => { const L = S.pay && S.pay.last; if (!mine || !L || L.d !== m) return '';   // §G2-薪 v22.84（開發者 12/20 選己＋草圖③）：月結卡「發勇者薪酬」一段：薪酬袋從事務所飛到他手上，他講一句
+      return `${pSec('金幣', `發勇者薪酬給${esc(h.name)}`)}${pList([row('金幣', L.owe > 0 ? `要發 ${fmt(L.due)}，錢不夠，還欠 ${fmt(L.owe)}` : '這個月的勇者薪酬', `−${fmt(L.n)}`, 'cr')])}
+        <div class="mcPayW"><span class="mcPayB">${IC('金幣', 3)}</span>${pSay(h, L.owe > 0 ? '老闆，這個月的薪酬呢……？' : pick(['謝啦老闆！這個月辛苦了', '薪酬收到了，下個月也交給我', '拿到了！今晚加個菜']))}</div>`; })()}
     ${pSec('戰力', `${esc(b.nm || h.name)}這個月`)}
     ${pList([row('危險', '打倒的怪', `${fmt(kills)} 隻`), row('任務', '做完的委託', `${mis} 件`), row('戰力', '等級', b.lv > a.lv ? `Lv${a.lv} → Lv${b.lv}` : `Lv${b.lv}`, b.lv > a.lv ? 'cg' : '')])}
     ${mine ? pSay(h, monthLine(h, m, a, b)) : ''}

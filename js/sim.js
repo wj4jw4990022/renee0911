@@ -293,14 +293,34 @@ function earn(g, src){
   const h = H(); g *= (CLS[h.cls].gold || 1) * (1 + ch(h, 'gold'));
   const cut = cutOf(src);   // v19.8（G2、F3）：打怪的錢全歸勇者；他自己接的事務所三成五、你幫他接的五五、你跑業務找來的七成
   const mine = Math.round(g * cut / 100), his = Math.round(g) - mine;
-  S.gold += mine; finAdd('cut', mine); h.wallet += his; if (typeof wlAdd === 'function') wlAdd(h, src === 'hunt' ? 'hunt' : 'case', his); h.earnToday = (h.earnToday || 0) + g; h.cutToday = (h.cutToday || 0) + mine;   // v22.84：今天事務所分到多少（打怪結算寫）
+  if (src !== 'hunt') { const all = Math.round(g); S.gold += all; finAdd('cut', all); payAdd(his); h.earnToday = (h.earnToday || 0) + g; h.cutToday = (h.cutToday || 0) + all; return his; }   // §G2-薪 v22.84（開發者 12/19 選己）：委託報酬整筆先進事務所，勇者那份記成「勇者薪酬」，月結時發；回傳勇者薪酬
+  S.gold += mine; finAdd('cut', mine); h.wallet += his; if (typeof wlAdd === 'function') wlAdd(h, 'hunt', his); h.earnToday = (h.earnToday || 0) + g; h.cutToday = (h.cutToday || 0) + mine;   // 打怪的錢照舊：事務所抽一點，其他直接進他的錢包（生活費）   // v22.84：今天事務所分到多少（打怪結算寫）
   return mine;
 }
+// ---------- §G2-薪 勇者薪酬（v22.84，開發者 12/19 選己「事務所先收錢，再發薪水給勇者」、「他的薪水改勇者薪酬」）----------
+// 委託、事務所任務的報酬整筆先進事務所，勇者那份記在 S.pay.due，月結時（每月最後一週結束）一次發；發不出＝欠薪（S.pay.owe），下個月先補
+const payS = () => { S.pay = S.pay || { g:S.gen, due:0, owe:0, oweN:0, warn:-1 }; if (S.pay.g !== S.gen) payQuit(); return S.pay; };
+const payAll = () => { const P = payS(); return Math.round(P.due + P.owe); };
+function payAdd(n){ const P = payS(); P.due += Math.max(0, Math.round(n)); }
+// 換人（他離開、退休、倒下）：還沒發的勇者薪酬當下結清（事務所付掉，記一筆）
+function payQuit(){ const P = S.pay; if (!P) return; const n = Math.round(P.due + P.owe); S.pay = { g:S.gen, due:0, owe:0, oweN:0, warn:-1 }; if (n > 0) { S.gold -= n; finAdd('pay', -n); ev('', '勇者薪酬', `還沒發的勇者薪酬 ${fmt(n)} 金，跟前一位勇者結清了`); } }
+// 月結：發勇者薪酬；錢不夠先發多少算多少，欠的記著
+function payDay(h){ const P = payS(), due = Math.round(P.due + P.owe); if (due <= 0) { P.last = null; return; }
+  const n = Math.min(due, Math.max(0, Math.floor(S.gold))); S.gold -= n; finAdd('pay', -n); h.wallet += n; if (typeof wlAdd === 'function') wlAdd(h, 'case', n, '勇者薪酬');
+  P.last = { d:S.day, n, due, owe:due - n }; P.due = 0; P.owe = due - n;
+  if (P.owe > 0) { P.oweN = (P.oweN || 0) + 1; adj('trust', -10); adj('mood', -10);
+    ev('warn', '欠薪', `事務所的錢不夠，勇者薪酬 ${fmt(due)} 金只發了 ${fmt(n)}，還欠 ${fmt(P.owe)}，下個月先補`);
+    if (!offline) say(P.oweN >= 2 ? '老闆……已經兩個月了。我也要吃飯的' : '老闆，這個月的薪酬呢……？');
+    if (P.oweN >= 2) { h.strikeDays = Math.max(h.strikeDays || 0, 1); P.oweN = 0; ev('warn', '欠薪', `連著兩個月欠薪，${h.name}不肯出門了`); } }
+  else { P.oweN = 0; ev('good', '勇者薪酬', `發了勇者薪酬 ${fmt(n)} 金給${h.name}`); } }
+// 月底前（最後一週一早）：錢不夠發勇者薪酬，提醒一次
+function payWarn(){ const P = payS(); if (P.warn === S.day || wkOf() !== 3) return; const n = payAll(); if (n > 0 && S.gold < n) { P.warn = S.day; ev('warn', '勇者薪酬', `月底要發勇者薪酬 ${fmt(n)} 金，事務所的錢不夠，記得留一點`); } }
 
 // ================= 每天開始：勇者決定今天做什麼 =================　§A1 §A2-4 §F3
 function dayStart(){
   if (!offline && typeof closeHMenu === 'function') closeHMenu();   // v21.41（錯 AA）：換週時點他的小選單不留在畫面上
-  const h = H(), MS = wkOf() === 0;   // v21.28：MS＝這一輪是新的一個月的第 1 週；月結的事（帳本、抽成、信任 −2、故事線、每月事件）只在這時候做，其他每週都做
+  const h = H(), MS = wkOf() === 0;   try { payWarn(); } catch (e) { console.error(e); }   // §G2-薪 v22.84：月底前錢不夠發勇者薪酬，提醒一次
+     // v21.28：MS＝這一輪是新的一個月的第 1 週；月結的事（帳本、抽成、信任 −2、故事線、每月事件）只在這時候做，其他每週都做
   if (MS) qSeason();   // v21.87：要放在新的月份開始時（月底結算時月份還沒加，會慢一個月）
   if (MS && typeof wlClose === 'function') wlClose(h);   // v21.21：勇者帳本換月
   if (MS && S.cutNext != null) { const old = S.cut, v = S.cutNext; S.cutNext = null; if (v !== old) { S.cut = v; adj('trust', v > old ? -(v - old) * .4 : (old - v) * .3); if (!offline) sys(`抽成改了：${cutTxt()}`); } }   // v17.96：抽成下個月才生效
@@ -1296,7 +1316,7 @@ function resolveAg(){
   if (o.ug || !(o.z >= 0)) { h.x = GX; h.y = GY; } else if (offline) { h.x = ZONES[o.z].rect[0] + 10; h.y = ZONES[o.z].rect[1] + 10; } h.leg = null; h.tx = GX; h.ty = GY;   // v18.10：地下委託、村子裡的工作收工就在村子（原本地下委託被移到野外、半夜坐驛馬車回來）
   if (o.ug) { if (!h.ugTalk && typeof bigQueue === 'function' && (hx(h, 'H') >= .45 || chance(.5))) { h.ugTalk = 1; bigQueue(16, { force:1, v:{ 案子:o.n } }); }   // v19.15：他發現你接了地下委託
     resolveUg(h, o); if (o.last) { S.underworld = 0; S.ugSkip = 0; S.quitAfter = 0; S.agTasks = S.agTasks.filter(t => !t.ug); ev('good', '抽身', '最後一件事辦完了，地下商會放你走了'); } if (h.act !== 'dying' && h.bedDays <= 0 && !h.jailed) setAct('rest'); return; }
-  const pay = () => { const his = Math.round(o.gold * o.share); S.gold += o.gold - his; finAdd('ag', o.gold - his); h.wallet += his; if (typeof wlAdd === 'function') wlAdd(h, 'case', his); addFame(o.fame); S.agDone = (S.agDone || 0) + 1; yr().ag++; };
+  const pay = () => { const his = Math.round(o.gold * o.share); S.gold += o.gold; finAdd('ag', o.gold); payAdd(his);   /* §G2-薪 v22.84：整筆進事務所，他那份月結發 */ addFame(o.fame); S.agDone = (S.agDone || 0) + 1; yr().ag++; };
   if (o.ag === 'endorse' || o.ag === 'variety' || o.ag === 'meet') {
     pay(); yr().show++; if (S.contract) S.contract.done++; const like = o.ag === 'endorse' ? .6 - dw(h, 'independence') * .5 + dw(h, 'status') * .3 : hx(h, 'X') - .3 + dw(h, 'status') * .3 + dw(h, 'acceptance') * .2;
     adj('mood', like > .3 ? 8 : -10); adj('stress', like > .3 ? -2 : 8);
@@ -1492,7 +1512,7 @@ function resolveMission0(){
     else if (o.rv) { h.bossKill++; const n = S.rv ? S.rv.n : (S.rvN || 0) + 1; S.rv = null; S.rvEnd = S.day;   /* v22.01：魔王的事結束 6 個月內不出半夜闖村 */ S.rvN = n; S.rvNext = S.day + ri(96, 120); addFame(100 + n * 30); findTreasure(Math.min(6, 2 + n)); remember('boss');
       ev('good', '魔王再臨', `${h.name}打倒了第 ${n} 次復活的${BOSS.n}！村子又平安了`); logLife(`打倒第 ${n} 次復活的${BOSS.n}`); say('牠還會再回來吧……下次我也會在這裡等牠'); }
     else if (o.boss) { setTimeout(keepBig, 12000); if (!S.big6b && typeof bigQueue === 'function') { S.big6b = 1; bigQueue(6, { force:1, flags:['魔王'], v:{ 精英怪:BOSS.n } }); } h.bossKill++; if (!S.bossDone) { S.bossDone = 1; ev('good', '里程碑', '你的事務所培養出了屠王勇者！可以挑戰「王都經紀公司」了'); } remember('boss'); findTreasure(9); ev('good', '傳說', `${h.name}打倒了${BOSS.n}！整個村子都在歡呼`); logLife(`打倒${BOSS.n}`); say('老闆！！我做到了！！'); if (h.wish && h.wish.k === 'boss') h.wish.p = 1; }
-    else { if (typeof misThanks === 'function') setTimeout(() => misThanks(o), 0);   /* v22.83：委託人道謝（排在完成那行後面） */ ev('good', '委託完成', `「${o.n}」完成，報酬 ${fmt(earnG(o.reward))} 金${earnNote()}，你分到 ${fmt(mine)} 金${o.reward && mine > 0 ? `（${o.by === 'hero' ? `${h.name}自己接的` : '你排的'}，你分 ${cutOf(srcOf(o))}%）` : ''}`);   /* v22.23（新手試玩「全修」⑤）：寫出這件是誰接的、分幾成 */ say(d.i === 2 ? L('agWinHard') : L('missionWin')); }
+    else { if (typeof misThanks === 'function') setTimeout(() => misThanks(o), 0);   /* v22.83：委託人道謝（排在完成那行後面） */ ev('good', '委託完成', `「${o.n}」完成，報酬 ${fmt(earnG(o.reward))} 金進事務所${earnNote()}${o.reward && mine > 0 ? `，勇者薪酬 +${fmt(mine)}（月底發）` : ''}`);   /* §G2-薪 v22.84：整筆進事務所，勇者薪酬月底發 */ say(d.i === 2 ? L('agWinHard') : L('missionWin')); }
     if (d.i === 2 && !o.boss) logLife(`完成九死一生的委託「${o.n}」`);
     setAct(restAfter(h) ? 'rest' : 'idle');   // v17.20
   } else {
@@ -1602,6 +1622,7 @@ function dayEnd(){
     adj('mood', 25); adj('stress', -10); if (!offline) say('老闆！我當爸媽了！我以後……是不是該小心一點'); lifeShift(h, 'kid');
   }
   // 事務所開銷與周轉
+  if (ME) payDay(h);   // §G2-薪 v22.84：月結先發勇者薪酬，再扣開銷
   if (ME) { const u = offline ? Math.min(upkeep(), Math.max(0, S.gold)) : upkeep(); S.gold -= u; finAdd('upkeep', -u); }
   if (ME && typeof wagePay === 'function') wagePay();   // 採集工薪水
   if (ME && S.loan > 0 && (!offline || S.gold >= LOAN_PAY)) { const pb = Math.min(S.loan, LOAN_PAY); S.gold -= pb; S.loan -= pb; finAdd('loan', -pb); }

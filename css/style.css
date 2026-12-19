@@ -3279,3 +3279,8 @@ button, .pb b, .pb small { text-wrap:balance; }
 #mBox .ckmt .ckadd { font-style:normal; color:#2f8a3a; margin-left:2px; }   /* v22.84：加成多出來的錢，綠字 */
 #mBox .ckmt > div > span .ic { vertical-align:middle; margin-left:2px; }
 #mBox .ckmt .ckrtap { cursor:pointer; }
+#app #payL { font-size:13px; color:#7a5a3a; white-space:nowrap; } #app #payL.cr { color:#c0392b; }   /* v22.84：左上勇者薪酬（原本的信任條） */
+/* §G2-薪 v22.84：月結卡發勇者薪酬：金幣袋從左邊飛到他頭像上（一次） */
+.mcPayW { position:relative; }
+.mcPayB { position:absolute; left:-4px; top:4px; z-index:2; pointer-events:none; animation:mcPayFly 1.4s steps(14) .4s both; }
+@keyframes mcPayFly { 0% { transform:translate(220px, -40px); opacity:0; } 20% { opacity:1; } 80% { transform:translate(6px, 6px); opacity:1; } 100% { transform:translate(6px, 6px); opacity:0; } }
