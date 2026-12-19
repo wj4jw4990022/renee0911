@@ -47,10 +47,18 @@ const CLOCK = `(() => { let vt = 0; const q = []; const rp = performance.now.bin
   window.requestAnimationFrame = cb => { q.push(cb); return q.length; };
   window.cancelAnimationFrame = () => {};
   const T0 = window.setTimeout.bind(window);
+  // 遊戲裡的「等幾秒再…」也照這個時鐘算（不然 AI 想事情時真實時間在走，例如問題的開場一句演完了選項卻沒浮上來）
+  const tq = []; let tid = 1;
+  const add = (f, ms, a, iv) => { const id = tid++; tq.push({ id, at: vt + Math.max(0, +ms || 0), f, a, iv }); return id; };
+  const del = id => { const i = tq.findIndex(t => t.id === id); if (i >= 0) tq.splice(i, 1); };
+  window.setTimeout = (f, ms, ...a) => add(f, ms, a, 0); window.clearTimeout = del;
+  window.setInterval = (f, ms, ...a) => add(f, ms, a, Math.max(10, +ms || 0)); window.clearInterval = del;
+  const fire = () => { for (let k = 0; k < 500; k++) { let b = -1; tq.forEach((t, i) => { if (t.at <= vt && (b < 0 || t.at < tq[b].at)) b = i; }); if (b < 0) return; const t = tq[b];
+      if (t.iv) t.at += t.iv; else tq.splice(b, 1); try { typeof t.f === 'function' ? t.f(...t.a) : (0, eval)(t.f); } catch (e) { console.error(e); } } };
   // run(遊戲毫秒, 快幾倍)：照真實速度（或快幾倍）讓遊戲走一段
   window.__clk = { run: (ms, pace) => new Promise(res => { const end = vt + ms, step = 1000 / 30, r0 = rp(), v0 = vt;
     const tick = () => { const want = Math.min(end, v0 + (rp() - r0) * (pace || 1));
-      while (vt + step <= want) { vt += step; q.splice(0).forEach(cb => { try { cb(vt); } catch (e) { console.error(e); } }); }
+      while (vt + step <= want) { vt += step; fire(); q.splice(0).forEach(cb => { try { cb(vt); } catch (e) { console.error(e); } }); }
       if (vt + step <= end) T0(tick, 8); else res(); };
     tick(); }) };
 })()`;
@@ -70,10 +78,12 @@ const INPAGE = `(() => { if (window.__ai) return;
         let a = e.parentElement, dup = false; while (a) { if (c.has(a) && vis(a) && top(a, r)) { dup = true; break; } a = a.parentElement; } if (dup) continue;   // 同一塊只留最外層
         const t = (e.innerText || e.value || e.getAttribute('aria-label') || e.title || (e.querySelector('img') || {}).alt || '').replace(/\\s+/g, ' ').trim().slice(0, 40) || '（沒有字的圖示）';
         e.setAttribute('data-aiid', ++n); out.push({ n, t, x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), w: Math.round(r.width), h: Math.round(r.height) }); }
+      { const g = document.getElementById('tutG'); const r = g && !g.hidden && g.getBoundingClientRect();   // 教學的黃框（畫在地圖上的人、東西，清單抓不到）：照畫面上看得到的位置給
+        if (r && r.width > 6 && r.height > 6 && !out.some(o => Math.abs(o.x - (r.left + r.width / 2)) < 8 && Math.abs(o.y - (r.top + r.height / 2)) < 8)) out.push({ n: ++n, t: '（黃框圈起來的地方）', x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), w: Math.round(r.width), h: Math.round(r.height), g: 1 }); }
       return out; },
     stamp() { try { if (typeof S === 'undefined' || !S || !S.hero) return { txt: '開場', wk: 0 }; const wk = S.day * 4 + (S.wk || 0) + 1; return { txt: '第' + (Math.floor(S.day / 12) + 1) + '年' + (S.day % 12 + 1) + '月第' + ((S.wk || 0) + 1) + '週 ' + (typeof clock24 === 'function' ? clock24(hourOf()) : ''), wk }; } catch (e) { return { txt: '?', wk: 0 }; } },
     dbg() { try { if (typeof S === 'undefined' || !S || !S.hero) return '';   // 時間為什麼停住：給 Claude 查問題用，AI 看不到
-      const o = []; if (S.q) o.push('有問題等回答「' + String(S.q.t || S.q.q || '').slice(0, 20) + '」' + (S.q.bub ? '（頭上泡泡）' : ''));
+      const o = []; if (S.q) o.push('有問題等回答「' + String(S.q.text || '').slice(0, 20) + '」' + (S.q.bub ? '（頭上泡泡）' : ''));
       if (typeof tutHold === 'function' && tutHold()) o.push('教學黃框停鐘'); if (typeof sheetT !== 'undefined' && sheetT) o.push('選單開著（' + sheetT + '）');
       if (typeof G_MUL !== 'undefined') o.push('時間倍數 ' + (+G_MUL).toFixed(2)); if (typeof uiHold === 'function' && uiHold()) o.push('互動選單停鐘');
       ['mission', 'evp', 'end', 'dying'].forEach(id => { const e = document.getElementById(id); if (e && e.classList.contains('on')) o.push(id + ' 開著'); });
