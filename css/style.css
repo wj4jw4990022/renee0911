@@ -3290,4 +3290,4 @@ button, .pb b, .pb small { text-wrap:balance; }
 .mcG { display:inline-flex; align-items:center; gap:3px; } .mcG .gic { width:auto!important; }
 .mcTap { cursor:pointer; } .mcTap .mcArr { display:inline-block; color:#9a7b55; transition:transform .15s; } .mcTap.on .mcArr { transform:rotate(90deg); }
 .mcDet { margin:-6px 0 0 18px; } .mcDet .prw { font-size:15px; }   /* §A5 v22.84：月結卡收入／支出點開的明細 */
-#app #date .wxI { display:inline-block; vertical-align:-4px; line-height:0; margin-left:2px; } #app #date .wxI .ic { image-rendering:pixelated; }   /* §K2-7 v22.84：日期後面的天氣小圖 */
+#app .tci #date { display:flex; align-items:center; gap:4px; overflow:visible; } #app #date .wxI { display:block; flex:none; line-height:0; } #app #date .wxI .ic { display:block; image-rendering:pixelated; }   /* §K2-7 v22.84：日期後面的天氣小圖 */

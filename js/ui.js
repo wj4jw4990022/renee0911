@@ -165,8 +165,8 @@ function renderTop(){
     e.textContent = sd ? (sd > 0 ? '+' : '') + sd : ''; e.className = sd > 0 ? 'up' : sd < 0 ? 'dn' : ''; if (sd) setTimeout(() => { try { renderTop(); } catch (er) {} }, 2600); }
   setH($('bars'), [['體力', h.sta, '#43c878']].map(([n, v, c]) => `<span class="bi"${TIPA(n)}>${IC(n, 1)}<i><b style="width:${Math.round(clamp(v, 0, 100))}%;background:${c}"></b></i></span>`).join(''));
   { const hr = hourOf(), H24 = Math.floor(hr) % 24, mo = S.day % 12;   // v19.0：資訊牌（K2-4）：季節＋月、錢、天氣・時段
-    $('date').innerHTML = `${Math.floor(S.day / 12) + 1} 年 ${mo + 1} 月・${wkOf() + 1} 週 <span class="wxI">${IC({ rain:'雨', snow:'雪', storm:'颱風' }[S.weather] || '晴', .75)}</span>`;   // §K2-7 v22.84（開發者 12/20「不用加第」）   // v21.28：拿掉上中下旬，改寫第幾週   // v21.07（評語 4 甲）：一個白天黑夜＝一個月，用上中下旬讓人感覺月份在走   // v20.76（開發者 12/7 檢查清單 A6「要顯示ＸＸ年ＸＸ月」）：季節移到天氣前面
-    $('wx').textContent = `${['冬', '冬', '春', '春', '春', '夏', '夏', '夏', '秋', '秋', '秋', '冬'][mo]}・${clock24(hr)}`;   // §K2-7 v22.84：天氣改成第一行的小圖   // v21.97（開發者 12/15「統一顯示 24 小時制」）：原本寫早上／下午／晚上   // v20.99（12/8 試跑：半夜寫「中午」）：0～5 點原本掉到「中午」
+    $('date').innerHTML = `<span>${Math.floor(S.day / 12) + 1} 年 ${mo + 1} 月・${wkOf() + 1} 週</span><span class="wxI">${IC({ rain:'雨', snow:'雪', storm:'颱風' }[S.weather] || '晴', .75)}</span>`;   // §K2-7 v22.84（開發者 12/20「不用加第」）   // v21.28：拿掉上中下旬，改寫第幾週   // v21.07（評語 4 甲）：一個白天黑夜＝一個月，用上中下旬讓人感覺月份在走   // v20.76（開發者 12/7 檢查清單 A6「要顯示ＸＸ年ＸＸ月」）：季節移到天氣前面
+    $('wx').textContent = clock24(hr);   // §K2-7 v22.84（開發者 12/20「不用顯示季節」）：天氣改成第一行的小圖，季節不寫   // v21.97（開發者 12/15「統一顯示 24 小時制」）：原本寫早上／下午／晚上   // v20.99（12/8 試跑：半夜寫「中午」）：0～5 點原本掉到「中午」
     if (typeof drawMe === 'function') drawMe($('meFace')); }
   const mk0 = menuMul(), sp = !S.paused && mk0 < 1 ? (mk0 ? '慢' : '停') : S.speed > 1 ? '×' + S.speed : '';
   { const e = $('shSl'), on = !!sheetT && !S.paused && mk0 < 1; if (e) { e.hidden = !on; if (on) { { const tx = mk0 ? '時間變慢中' : '時間停住'; if (e._t !== tx) { e._t = tx; e.innerHTML = tx + ' ' + IC('問號', 2); } }   /* v22.83（AI 試跑 v22.80 問了 7 次）：後面加問號，看得出可以點 */ e.onclick = () => toast(mk0 ? '選單開著時，時間走得比較慢。關掉選單就恢復。' : '選單開著時，時間先停住。關掉選單就恢復。'); } } }   // v22.80（AI 試跑：排程頁開著時間變慢，新手以為壞了）：頁面上面寫出來，點了說一句
