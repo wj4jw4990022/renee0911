@@ -166,6 +166,7 @@ function renderTop(){
     $('wx').textContent = `${['冬', '冬', '春', '春', '春', '夏', '夏', '夏', '秋', '秋', '秋', '冬'][mo]}・${{ rain:'雨', snow:'雪', storm:'颱風' }[S.weather] || '晴'}・${clock24(hr)}`;   // v21.97（開發者 12/15「統一顯示 24 小時制」）：原本寫早上／下午／晚上   // v20.99（12/8 試跑：半夜寫「中午」）：0～5 點原本掉到「中午」
     if (typeof drawMe === 'function') drawMe($('meFace')); }
   const mk0 = menuMul(), sp = !S.paused && mk0 < 1 ? (mk0 ? '慢' : '停') : S.speed > 1 ? '×' + S.speed : '';
+  { const e = $('shSl'), on = !!sheetT && !S.paused && mk0 < 1; if (e) { e.hidden = !on; if (on) { e.textContent = mk0 ? '時間變慢中' : '時間停住'; e.onclick = () => toast(mk0 ? '選單開著時，時間走得比較慢。關掉選單就恢復。' : '選單開著時，時間先停住。關掉選單就恢復。'); } } }   // v22.80（AI 試跑：排程頁開著時間變慢，新手以為壞了）：頁面上面寫出來，點了說一句
   setH($('bSpeed'), IC('快轉', 2) + (sp ? `<small>${sp}</small>` : '')); setH($('bPause'), IC(S.paused ? '播放' : '暫停', 2)); $('bPause').classList.toggle('on', !!S.paused);
   $('hname').textContent = h.name;
   $('hsub').textContent = `Lv${h.lv}`;
@@ -1290,7 +1291,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 v22.79</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 v22.80</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕
