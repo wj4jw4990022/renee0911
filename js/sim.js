@@ -285,7 +285,8 @@ const HUNT_CUT = () => Math.round(((S && S.cut) || 30) / 2);
 // v21.28（試跑回報 72、113）：分成只有一個地方算。合約抽成（S.cut，基準 30）往上往下，各種案子跟著一起動：他自己接的 35、你幫他接的 50、你跑業務找來的 70、打怪是合約的一半
 const CUT_BASE = { self:35, board:50, biz:70 };
 function cutOf(src, c){ c = c != null ? c : (S && S.cut) || 30; return src === 'hunt' ? Math.round(c / 2) : CUT_BASE[src] != null ? clamp(CUT_BASE[src] + c - 30, 5, 90) : c; }
-const earnG = g => { const h = H(); return Math.round(g * (CLS[h.cls].gold || 1) * (1 + ch(h, 'gold'))); };   // v21.28（清單 78）：紀錄上寫的金額＝真的入帳的（職業、護符加成後），跟「事務所分到」同一個算法
+const earnG = g => { const h = H(); return Math.round(g * (CLS[h.cls].gold || 1) * (1 + ch(h, 'gold'))); };
+const earnNote = () => { const h = H(), b = earnG(100) - 100; if (!(b > 0)) return ''; const c = (CLS[h.cls].gold || 1) > 1, t = ch(h, 'gold') > 0; return `（${c && t ? CLS[h.cls].n + '和護符' : c ? CLS[h.cls].n : '護符'}加成，多拿 ${b}%）`; };   // §G2 v22.81（AI 試跑 v22.80 第 52 步「299 分到 194？」）：寫出來的報酬＝加成後真的拿到的，有加成就說一句   // v21.28（清單 78）：紀錄上寫的金額＝真的入帳的（職業、護符加成後），跟「事務所分到」同一個算法
 const srcOf = o => o.biz ? 'biz' : o.by === 'hero' ? 'self' : 'board';
 const cutTxt = c => `你接的 ${cutOf('board', c)}%・他自己接的 ${cutOf('self', c)}%・你跑來的 ${cutOf('biz', c)}%・打怪 ${cutOf('hunt', c)}%`;
 function earn(g, src){
@@ -1093,9 +1094,9 @@ function openMission(o, keep){
     ${mIn ? '' : `<div class="mh"><b class="mtag">出發前</b><span class="mtr">${esc(mSrc)}</span><span class="rsp"></span><button class="pb mx" id="mNo" aria-label="關閉">✕</button></div>`}
     <div class="mbd">
     <div class="pb ns mq4${o.ag ? ' ag' : ''}${o.boss || o.boss2 ? ' boss' : ''}">
-      <div class="q4h"><span class="qsi"${TIPA(o.ag ? '事務所' : '任務', mSrc, typeTag(o) + mLoc)}>${typeof qIcon === 'function' ? qIcon(o, !!o.ag) : IC('任務', 2)}</span><div><b>${esc((o.n || '').replace(/^[^：]*：/, ''))}</b></div><b class="mq4d ${di < 0 ? 'q4n' : ['cg', '', 'cr'][di]}">${di < 0 ? '不用打' : ['簡單', '普通', '困難'][di]}</b><span class="mq4g">${gIC(fmt(o.ag ? o.gold : o.reward))}</span></div>
+      <div class="q4h"><span class="qsi"${TIPA(o.ag ? '事務所' : '任務', mSrc, typeTag(o) + mLoc)}>${typeof qIcon === 'function' ? qIcon(o, !!o.ag) : IC('任務', 2)}</span><div><b>${esc((o.n || '').replace(/^[^：]*：/, ''))}</b></div><b class="mq4d ${di < 0 ? 'q4n' : ['cg', '', 'cr'][di]}">${di < 0 ? '不用打' : ['簡單', '普通', '困難'][di]}</b><span class="mq4g">${gIC(fmt(o.ag ? o.gold : earnG(o.reward || 0)))}</span></div>
       <div class="mq4t"><span>${IC('時間', 1)}<b class="${tk === 'timed' || wp ? 'cr' : ''}">${tt}</b></span><span>${esc(mLoc)}</span>${left != null ? `<span class="${left <= 1 ? 'cr' : ''}">剩 ${Math.max(0, left)} 月接</span>` : ''}${mIn ? `<button class="pb ns mback2" id="mNo">‹ 回列表</button>` : ''}</div>
-      <div class="mq4x">${o.D ? `<span${TIPA('戰力', '建議戰力', '這件任務建議的戰力；勇者現在 ' + pwN(power(h)) + '。任務會當場真的打，成敗看打的結果')}>${IC('戰力', 1)}建議戰力 <b class="${d.i === 0 ? 'cg' : d.i === 1 ? 'co' : 'cr'}">${pwN(o.D)}</b>${cn ? `<small>（加上${esc(cn.name)}）</small>` : ''}</span>` : `<span>${IC('心情', 1)}不用打</span>`}<span class="rsp"></span>${o.ag ? `<span${TIPA('名聲')}>${IC('名聲', 1)}+${o.fame}</span>` : ''}<span${TIPA('事務所', o.ag ? pron(h) + '拿多少' : '事務所拿多少', o.ag ? `${pron(h)}只拿 ${pct}%，其他歸事務所` : `這件事務所拿 ${pct}%，剩下是${pron(h)}的`)}>${IC('事務所', 1)}${o.ag ? `${pron(h)}拿 ${pct}%` : `你分 ${fmt(Math.round((o.reward || 0) * pct / 100))}（其他歸${pron(h)}）`}</span></div>
+      <div class="mq4x">${o.D ? `<span${TIPA('戰力', '建議戰力', '這件任務建議的戰力；勇者現在 ' + pwN(power(h)) + '。任務會當場真的打，成敗看打的結果')}>${IC('戰力', 1)}建議戰力 <b class="${d.i === 0 ? 'cg' : d.i === 1 ? 'co' : 'cr'}">${pwN(o.D)}</b>${cn ? `<small>（加上${esc(cn.name)}）</small>` : ''}</span>` : `<span>${IC('心情', 1)}不用打</span>`}<span class="rsp"></span>${o.ag ? `<span${TIPA('名聲')}>${IC('名聲', 1)}+${o.fame}</span>` : ''}<span${TIPA('事務所', o.ag ? pron(h) + '拿多少' : '事務所拿多少', o.ag ? `${pron(h)}只拿 ${pct}%，其他歸事務所` : `這件事務所拿 ${pct}%，剩下是${pron(h)}的`)}>${IC('事務所', 1)}${o.ag ? `${pron(h)}拿 ${pct}%` : `你分 ${fmt(Math.round(earnG(o.reward || 0) * pct / 100))}（其他歸${pron(h)}）`}</span></div>
     </div>
     ${o.until && dkMo(etaEnd) > o.until ? `<div class="mlate cr f14">${IC('時間', 2)}<b>大約 ${etaEnd - dk()} 週後才輪到，會趕不上期限</b></div>` : ''}
     <div class="pb ns ofc mteam">
@@ -1491,7 +1492,7 @@ function resolveMission0(){
     else if (o.rv) { h.bossKill++; const n = S.rv ? S.rv.n : (S.rvN || 0) + 1; S.rv = null; S.rvEnd = S.day;   /* v22.01：魔王的事結束 6 個月內不出半夜闖村 */ S.rvN = n; S.rvNext = S.day + ri(96, 120); addFame(100 + n * 30); findTreasure(Math.min(6, 2 + n)); remember('boss');
       ev('good', '魔王再臨', `${h.name}打倒了第 ${n} 次復活的${BOSS.n}！村子又平安了`); logLife(`打倒第 ${n} 次復活的${BOSS.n}`); say('牠還會再回來吧……下次我也會在這裡等牠'); }
     else if (o.boss) { setTimeout(keepBig, 12000); if (!S.big6b && typeof bigQueue === 'function') { S.big6b = 1; bigQueue(6, { force:1, flags:['魔王'], v:{ 精英怪:BOSS.n } }); } h.bossKill++; if (!S.bossDone) { S.bossDone = 1; ev('good', '里程碑', '你的事務所培養出了屠王勇者！可以挑戰「王都經紀公司」了'); } remember('boss'); findTreasure(9); ev('good', '傳說', `${h.name}打倒了${BOSS.n}！整個村子都在歡呼`); logLife(`打倒${BOSS.n}`); say('老闆！！我做到了！！'); if (h.wish && h.wish.k === 'boss') h.wish.p = 1; }
-    else { if (typeof misThanks === 'function') setTimeout(() => misThanks(o), 0);   /* v22.81：委託人道謝（排在完成那行後面） */ ev('good', '委託完成', `「${o.n}」完成，報酬 ${fmt(o.reward)} 金，你分到 ${fmt(mine)} 金${o.reward && mine > 0 ? `（${o.by === 'hero' ? `${h.name}自己接的` : '你排的'}，你分 ${cutOf(srcOf(o))}%）` : ''}`);   /* v22.23（新手試玩「全修」⑤）：寫出這件是誰接的、分幾成 */ say(d.i === 2 ? L('agWinHard') : L('missionWin')); }
+    else { if (typeof misThanks === 'function') setTimeout(() => misThanks(o), 0);   /* v22.81：委託人道謝（排在完成那行後面） */ ev('good', '委託完成', `「${o.n}」完成，報酬 ${fmt(earnG(o.reward))} 金${earnNote()}，你分到 ${fmt(mine)} 金${o.reward && mine > 0 ? `（${o.by === 'hero' ? `${h.name}自己接的` : '你排的'}，你分 ${cutOf(srcOf(o))}%）` : ''}`);   /* v22.23（新手試玩「全修」⑤）：寫出這件是誰接的、分幾成 */ say(d.i === 2 ? L('agWinHard') : L('missionWin')); }
     if (d.i === 2 && !o.boss) logLife(`完成九死一生的委託「${o.n}」`);
     setAct(restAfter(h) ? 'rest' : 'idle');   // v17.20
   } else {
@@ -1987,7 +1988,7 @@ function showSummary(a){
       if ($('popOk')) $('popOk').onclick = $('popX').onclick = show; });
   };
   const wantCard = () => { const L = S.wantQ || [];
-    openPop(`<div class="f14 mu" style="text-align:center">沒點頭的，放回公會的委託板</div><div class="awl">${L.map((x, i) => `<div class="pb awq"><div><b class="f16">${esc(x.o.n)}</b><div class="f14 mu">${x.o.days || 1} 週${x.o.reward ? `・報酬 ${fmt(x.o.reward)}` : ''}</div></div><button class="pb g" data-wy="${i}">接</button><button class="pb" data-wn="${i}">不接</button></div>`).join('')}</div>`, `${h.name}想接的委託`, '任務');
+    openPop(`<div class="f14 mu" style="text-align:center">沒點頭的，放回公會的委託板</div><div class="awl">${L.map((x, i) => `<div class="pb awq"><div><b class="f16">${esc(x.o.n)}</b><div class="f14 mu">${x.o.days || 1} 週${x.o.reward ? `・報酬 ${fmt(earnG(x.o.reward))}` : ''}</div></div><button class="pb g" data-wy="${i}">接</button><button class="pb" data-wn="${i}">不接</button></div>`).join('')}</div>`, `${h.name}想接的委託`, '任務');
     $('popOk').onclick = $('popX').onclick = show;
     $('mBox').querySelectorAll('[data-wy]').forEach(x => x.onclick = () => { const it = L.splice(+x.dataset.wy, 1)[0]; S.queue.push({ ...it.o, pin:0, qs:null, kind:it.ag ? 'ag' : 'offer', share:it.o.share || .1, by:'hero', agreed:1 }); S.qKey = S.queue.map(q => q.id).join(','); h.st.self += 2; adj('mood', 3); wantCard(); });
     $('mBox').querySelectorAll('[data-wn]').forEach(x => x.onclick = () => { const it = L.splice(+x.dataset.wn, 1)[0]; (it.ag ? S.agTasks : S.offers).push(it.o); adj('mood', -1); wantCard(); });

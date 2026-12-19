@@ -1034,6 +1034,7 @@ function drawMap(now){
   drawVilFront(now);
   ctx.setTransform(sc, 0, 0, sc, 0, 0);
   try { drawHuntFx(performance.now()); } catch (e) { console.error(e); }
+  try { drawPotNum(performance.now()); } catch (e) { console.error(e); }   // v22.81：喝藥水的 +數字
   try { drawMatFx(performance.now()); } catch (e) { console.error(e); }   // v18.47：掉素材   // v18：傷害數字、怪物血條
   if (talkFx && (typeof pref === 'undefined' || pref.fx) && hm === view && now - talkFx.t < 2400 && h.alpha > 0 && !heroHidden(h)) { const [hx1, hy1] = view === 'vil' ? villagePos(h) : [h.x, h.y], sx = 180 + (hx1 - cam.x) * cam.z, sy = SH / 2 + (hy1 - cam.y) * cam.z, a = (now - talkFx.t) / 2400; ENC_AT = performance.now();   // v21.53：頭上飄愛心、數字時「？」先收起來
     ctx.globalAlpha = Math.min(1, (1 - a) * 1.6); ctx.font = 'bold 18px sans-serif'; ctx.fillStyle = talkFx.em.c; ctx.fillText(talkFx.em.t, sx - 6, sy - 26 * cam.z - a * 10);

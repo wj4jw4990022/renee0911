@@ -3248,3 +3248,15 @@ button, .pb b, .pb small { text-wrap:balance; }
 /* v22.81：寶物、素材、裝備的介紹小字；裝備小卡強化的說明收在叉叉左邊的黃色「？」（跟頁面右上的說明鈕同樣子） */
 .gdsc { margin:8px 0 0; background:#fff8e8; font-size:14px; line-height:1.6; color:#6a4a3a; padding:6px 10px; }
 .gdq { flex:none; width:32px; height:32px; min-width:0; padding:0; background:#f8c844; border:3px solid #3f2631; border-image:none; border-radius:6px; box-shadow:0 3px 0 #a8949a; color:#3f2631; } .gdq b { font-size:18px; line-height:1; }
+/* v22.81（AI 試跑 v22.80）：談好處的結果、時間變慢中的問號 */
+#app .ckng { display:flex; flex-direction:column; align-items:center; gap:2px; margin:6px 0; padding:6px 8px; border:2px solid var(--ol); background:#f3ead8; text-align:center; }
+#app .ckng b { font-size:18px; color:#7a5a3a; }
+#app .ckng.ok { background:#e8f6e0; }
+#app .ckng.ok b { color:#2b6b38; }
+#app .ckng small { font-size:14px; color:#2b6b38; }
+#app .sh .shSl .ic { vertical-align:middle; margin-left:2px; }
+#app .sb .mcl.mcl2 { flex-direction:column; gap:0; padding:5px 2px 2px; justify-content:flex-start; }
+#app .sb .mgrid.mgrid4 { grid-template-columns:repeat(4, minmax(0, 1fr)); }
+#app .sb .mgrid4 .mcl { aspect-ratio:auto; height:58px; }
+#app .sb .mcl.mcl2 .mcnm { display:block; width:100%; margin-top:2px; font-size:12px !important; line-height:14px; color:#3f2631; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#app .sb .mcl.mcl2 .mcn { right:4px; top:3px; bottom:auto; min-width:0; padding:0; font-size:12px !important; line-height:12px; background:none; border:0; border-radius:0; box-shadow:none; color:#7a5a3a; }

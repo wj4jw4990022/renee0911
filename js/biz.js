@@ -155,7 +155,7 @@ function bizCasePop(i, pg){ const e = (S.bizBack || [])[i], h = H(); if (!e) ret
       <div class="bzbt one"><button class="pb" data-bz="case_${i}">‹ 不要了，回上一頁</button></div>`, '多要一點好處'); }
   const f = (n, v, cl = '') => `<div class="pb ns"><small>${n}</small><b class="${cl}">${v}</b></div>`, dg = c.D ? danger(ratio(h, c.D)).i : -1;
   const facts = c.po ? f('要交', `${matName(c.mat)} ×${c.cnt}`) + f('倉庫有', `${(S.mat || {})[c.mat] || 0}`, ((S.mat || {})[c.mat] || 0) >= c.cnt ? 'cg' : 'cr') + f('報酬', `${fmt(c.price)} 金`)
-    : (c.D ? f('難不難', ['簡單', '普通', '困難'][Math.min(2, dg)], ['cg', '', 'cr'][Math.min(2, dg)]) : '') + f('要多久', `${(c.days || 1) + (typeof scnX === 'function' && c.D ? scnX(c) : 0)} 週`) + f('報酬', `${fmt(c.reward || c.gold)} 金${c.ag ? '' : `<i>你分 ${fmt(Math.round((c.reward || 0) * cutOf('biz') / 100))}（${cutOf('biz')}%）</i>`}`);   // v21.72：外面清單寫的是你拿到的，這裡兩個都寫
+    : (c.D ? f('難不難', ['簡單', '普通', '困難'][Math.min(2, dg)], ['cg', '', 'cr'][Math.min(2, dg)]) : '') + f('要多久', `${(c.days || 1) + (typeof scnX === 'function' && c.D ? scnX(c) : 0)} 週`) + f('報酬', `${fmt(c.ag ? c.reward || c.gold : earnG(c.reward || c.gold || 0))} 金${c.ag ? '' : `<i>你分 ${fmt(Math.round(earnG(c.reward || 0) * cutOf('biz') / 100))}（${cutOf('biz')}%）</i>`}`);   // v21.72：外面清單寫的是你拿到的，這裡兩個都寫
   const eye = eyeTxt(e);
   const rvRow = e.rv ? `<div class="pb ns bzrv"><b>${esc(e.rv)}也在談這件，先選怎麼辦<span${TIPA('問號', '怎麼選', '拚交情：交情夠高就是你的。讓一點：報酬少一成，一定拿到。讓給他們：交情不掉。')}>${IC('問號', 2)}</span></b><div class="smt"><button class="pb" data-bz="rv_a_${i}">拚交情</button><button class="pb" data-bz="rv_b_${i}">讓一點</button><button class="pb" data-bz="rv_c_${i}">讓給他們</button></div></div>` : '';
   const body = c.po ? `<div class="f14 mu bzw">收下後 4 個月內交就好。</div><div class="bzbt"><button class="pb" data-bz="po_take_${i}">先收下</button><button class="pb au" data-bz="po_give_${i}" ${((S.mat || {})[c.mat] || 0) >= c.cnt ? '' : 'disabled'}>現在交貨</button></div>`
@@ -169,11 +169,11 @@ function bizRival(i, w){ const e = S.bizBack[i], b = bzS(e.k); if (!e) return;
   if (w === 'c') { ev('warn', '搶客人', `你把「${e.c.n.replace(/^[^：]*：/, '')}」讓給${e.rv}了`); rvLog(`「${e.c.n.replace(/^[^：]*：/, '')}」讓給${e.rv}`); S.bizBack.splice(i, 1); closeMission(); renderAll(); return; }
   bizCasePop(i); }
 function bizTake(i, nego){ const e = S.bizBack[i]; if (!e) return; const c = e.c, b = bzS(e.k), h = H();
-  if (nego) { const a = BZA, p = askP(e.k, e.t, a) / 100; agS(); S.agAsk[a] = (S.agAsk[a] || 0) + 1;
+  if (nego) { const a = BZA, p = askP(e.k, e.t, a) / 100, r0 = c.ag ? c.gold : c.reward; agS(); S.agAsk[a] = (S.agAsk[a] || 0) + 1;
     if (chance(p)) { agXp('kou', 25); b.push = 0;
       if (a === 'r') { if (c.reward) c.reward = Math.round(c.reward * 1.3); if (c.gold) c.gold = Math.round(c.gold * 1.3); } if (a === 's') c.safe = 1; if (a === 'f') c.fameX = 1; if (a === 'd') e.until += 2;
-      ev('good', '談條件', `談成了：${ASK_T[a]}`); toast(`談成了：${ASK_T[a]}`); }
-    else { toast(`沒談成，照原本的條件接${(b.push || 0) >= 2 ? `。${BIZ[e.k].n}有點不高興` : ''}`); agXp('kou', 10); b.push = (b.push || 0) + 1; if (b.push >= 3) { b.a = Math.max(0, b.a - 3); b.push = 0; ev('warn', '談條件', `連著硬爭取，${BIZ[e.k].n}有點不高興`); } else ev('warn', '談條件', '沒談成，照原本的條件接'); } }
+      ev('good', '談條件', `談成了：${ASK_T[a]}`); toast(`談成了：${ASK_T[a]}`); c.nego = { ok:1, t:ASK_T[a], r0, r1:c.ag ? c.gold : c.reward }; }   /* v22.81（AI 試跑 v22.80 第 86 步：只看到數字變，看不出談成了）：出發前那張卡最上面寫大字 */
+    else { c.nego = { ok:0 }; toast(`沒談成，照原本的條件接${(b.push || 0) >= 2 ? `。${BIZ[e.k].n}有點不高興` : ''}`); agXp('kou', 10); b.push = (b.push || 0) + 1; if (b.push >= 3) { b.a = Math.max(0, b.a - 3); b.push = 0; ev('warn', '談條件', `連著硬爭取，${BIZ[e.k].n}有點不高興`); } else ev('warn', '談條件', '沒談成，照原本的條件接'); } }
   S.bizBack.splice(i, 1); c.until = Math.max(S.day + 1, e.until);
   if (c.intro) { const o = pick(BIZ_K.filter(k => k !== e.k && !bzLock(k))); if (o) { bzS(o).a = clamp(bzS(o).a + 8, 0, 100); ev('good', '人脈', `透過介紹，跟${BIZ[o].n}的交情變好了`); } }
   if (e.t === 2 && (e.k === 'mer' || e.k === 'noble') && !S.ugKnow && chance(.3)) { S.ugKnow = 1; ev('warn', '門路', `${BIZ[e.k].n}的客人私下跟你說：「有些事，可以找酒館後面的人。」`); }

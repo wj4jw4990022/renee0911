@@ -13,7 +13,7 @@ function tutDone(n){ if (!S || !S.tut) return; S.tut.d = S.tut.d || []; if (!S.t
 // 每一步：when＝時機到了沒；at＝現在要按哪顆（回傳 [元素, 他說的話]）
 const TUT = [
   { n:1, when:() => !!S.q && !$('app').classList.contains('drama'),
-    at:() => { tutQ = S.q; return [document.querySelector('#qbox [data-a="0"]'), '我問你話時，點黃色按鈕回我。']; } },
+    at:() => { tutQ = S.q; return [document.querySelector('#qbox [data-a="0"]'), '我問你話時，點框起來的按鈕回我。']; } },   // v22.81（AI 試跑 v22.80 第 7 步：兩顆都是黃的，「點黃色按鈕」分不出是哪顆）
   // v21.44（開發者 12/11 晚「第一天先帶我點勇者、打開互動，只教最核心的一兩個動作；之後的新功能等第一次碰到再冒一句短提示；勇者前幾週可以一直講話，不一定要黃框」）：
   //   有黃框的只剩 3 步：①回話 ②點他（在外面：加油；在村子：互動傳一則）③接委託。其他都改成他自己開口說（下面的 TUT_SAY），不框按鈕。
   { n:2, when:() => !S.q && !sheetT && !isAsleep() && cmdOptions(H()).some(o => o[0] === 'talk' || o[0] === 'cheer') && (!!tutHero() || !!$('hmenu') || !!$('tmenu')),   // v21.45（錯 AC）：原本只認 5 種狀態，他在走路、在店裡時整天不出現
@@ -33,7 +33,7 @@ const TUT = [
       return [$('bMenu'), '接個案子吧，房租在看我。']; } },
   // v21.45（開發者 12/12「教學加一段經紀人出門談案子」）：「交際」開了之後才出現。挑他在外面的時候教（你出門不會錯過跟他說話）
   { n:4, when:() => (tutHas('d', 3) || tutHas('k', 3) || !S.offers.some(o => !o.post)) && typeof featOn === 'function' && featOn('biz') && typeof BIZ !== 'undefined' && !S.q && !S.agOut && !S.agPend && !(typeof agWithH === 'function' && agWithH()) /* 試跑 12/18：你陪他吃飯時不教、排好「陪完再去」就不再指公會（原本一直指公會、跳「已經排好了」，繞圈） */ && !(S.bizBack || []).length && S.gold >= 20 && !bzLock('guild')
-      && (sheetT === 'quest' && SS('biz') || (['hunt', 'mission'].includes(H().act) && heroMap(H()) !== 'vil') || (typeof t1On === 'function' && t1On() && !S.q && H().act !== 'mission' && !isAsleep())),   // v22.58：新手第一個月他在村裡也教
+      && (sheetT === 'quest' && SS('biz') || (['hunt', 'mission'].includes(H().act) && heroMap(H()) !== 'vil') || (typeof t1On === 'function' && t1On() && !S.q && !isAsleep())),   // v22.58：新手第一個月他在村裡也教   // v22.81（AI 試跑 v22.80 第 69～70 步：翻頁卡說「照黃框按」，他正要出門做委託，黃框沒出來）：他出門做委託時也教
     at:() => {
       if (sheetT === 'quest' && SS('biz')) {
         const pg = document.querySelector('#mission.on #mBox [data-bz="go"]');
@@ -41,7 +41,7 @@ const TUT = [
           return [document.querySelector('#shB [data-bz="k_guild"]'), typeof bzS === 'function' && famLv(bzS('guild').v) === 0 ? '點「公會」。「生疏」是還不熟，多來幾次就熟了。' /* v22.75（AI 試跑 v22.73「生疏」問了十幾次，開發者 12/19「修」）：第一次看到就講 */ : '先點「公會」。就在村子裡，最近。']; }
         if (BZSEL.k !== 'guild') return [null, ''];
         if (BZSEL.a !== 'talk') return [document.querySelector('#mBox [data-bz="a_talk"]'), '選「談案子」。'];
-        return [pg, BZSEL.g ? '帶禮會多花一點。按「出發」，晚上就回來。' : '按「出發」，晚上就回來。'];   /* v22.77（新手試玩：寫 12 小時、左上寫還要 13 小時、實際 12 個半小時，對不起來） */
+        return [pg, BZSEL.g ? '帶禮會多花一點。按「出發」，下午就回來。' : '按「出發」，下午就回來。'];   /* v22.77（新手試玩：寫 12 小時、左上寫還要 13 小時、實際 12 個半小時，對不起來） */
       }
       if (sheetT === 'menu') return [document.querySelector('[data-mb="biz"]'), '按「業務」。'];
       if (sheetT) return [null, ''];
@@ -127,7 +127,7 @@ function tutPick(){ if (typeof tutMig === 'function') tutMig();
   if (S.tut.fk && typeof t1FS === 'function' && !document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) { const f = t1FS(); if (f) return f; }   // v22.65：開了新功能，帶你自己按進去（tut1.js）
   if (document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) return null;   // 有小卡、劇場、整頁畫面（你是誰、選勇者、換代）在開，先等；v20.76（開發者 12/7「經紀人還沒選完，教學擋住選經紀人的資訊」）
   if (tutCur && typeof tutCur.n === 'number' && tutCur.n > 0 && !tutHas('d', tutCur.n) && !tutHas('k', tutCur.n) && tutCur.when()) return tutCur;
-  if (typeof t1Free === 'function' && !t1Free()) { const s9 = wkOf() >= 3 && TUT.find(t => t.n === 9); return s9 && !tutHas('d', 9) && !tutHas('k', 9) && s9.when() ? s9 : null; }   // v22.67（試跑 12/18）：第 4 週約吃飯是最後機會，不等隔 2 小時（談案子回來接著談好處，常常過了 22 點就錯過）   // v22.65 新手第一個月：上一樣剛結束，隔一段才開下一步
+  if (typeof t1Free === 'function' && !t1Free()) { const s9 = wkOf() >= 3 && TUT.find(t => t.n === 9); return s9 && !tutHas('d', 9) && !tutHas('k', 9) && hourOf() >= 19.5 && !(S.bizBack || []).length && s9.when() ? s9 : null; }   /* v22.81（AI 試跑 v22.80）：只有快來不及（19:30 以後）才不等，而且談回來的案子先處理完 */   // v22.67（試跑 12/18）：第 4 週約吃飯是最後機會，不等隔 2 小時（談案子回來接著談好處，常常過了 22 點就錯過）   // v22.65 新手第一個月：上一樣剛結束，隔一段才開下一步
   return TUT.find(t => !tutHas('d', t.n) && !tutHas('k', t.n) && t.when()) || null;
 }
 // 手機最上面那排（時間、電量）有多高：放一個只有那麼高的看不見的東西來量（#app 的內距被蓋成 0，量不到）

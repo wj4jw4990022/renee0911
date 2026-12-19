@@ -35,7 +35,7 @@ function agRoute(k, m, fx){ const sp = agSpdMul(), rd = m === 'horse' ? UPH.hors
   if (m === 'coach') { const cx = AGW_FAR[k] === 'cap' ? CAPCOACH() : dx; L.push({ w:'coach', x0:GX, x1:cx, hr:.25 }); if (cx !== dx) walk('wild', cx, dx); return L; }   // 等車 15 分鐘，坐上去一下就到（跟勇者的驛馬車一樣）
   walk('wild', GX + 20, dx); return L; }
 const agGoHr = (k, m, fx) => agRoute(k, m, fx).reduce((a, s) => a + s.hr, 0);
-const agTalkD = (k, a) => BIZ[k].t[a === 'talk' ? 0 : a === 'wine' ? 1 : 2];
+const agTalkD = (k, a) => { const d = BIZ[k].t[a === 'talk' ? 0 : a === 'wine' ? 1 : 2]; return typeof t1On === 'function' && t1On() ? Math.min(d, 6 / 24) : d; };   // §F2 v22.81（AI 試跑 v22.80 第 84～90 步：19:40 回來，談回的案子、議價、約吃飯擠在同一刻）：新手第一個月談案子最多 6 小時，下午就回來
 // 時間：談的時間照舊＋來回路上
 { const d0 = bzDays; bzDays = function(k, a){ if (bzHost(k, a)) return 0; return agTalkD(k, a) + agGoHr(k, agModeOf(k)) * 2 / 24; }; }
 // 錢：車費只有搭馬車才付
