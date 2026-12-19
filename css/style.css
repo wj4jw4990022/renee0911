@@ -3288,3 +3288,5 @@ button, .pb b, .pb small { text-wrap:balance; }
 /* §A5 v22.84（開發者 12/20）：月結卡事務所那段：你的大頭、數字前放金幣 */
 .ppop .psec .mcMe { width:32px; height:32px; flex:none; background:#cfe6f5; border:2px solid var(--ol); overflow:hidden; } .ppop .psec .mcMe .pimg { border-radius:0; }
 .mcG { display:inline-flex; align-items:center; gap:3px; } .mcG .gic { width:auto!important; }
+.mcTap { cursor:pointer; } .mcTap .mcArr { display:inline-block; color:#9a7b55; transition:transform .15s; } .mcTap.on .mcArr { transform:rotate(90deg); }
+.mcDet { margin:-6px 0 0 18px; } .mcDet .prw { font-size:15px; }   /* §A5 v22.84：月結卡收入／支出點開的明細 */
