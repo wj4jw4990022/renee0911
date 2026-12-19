@@ -46,9 +46,12 @@ function monthCardHTML(h, m, a, b){ const fin = (S.finH || []).filter(x => x.d =
   // v21.69（開發者 12/13「月結單看不太懂」→ 草圖甲）：一行寫一件事，分「事務所的錢」「他這個月」；花掉的寫花在哪（最多三樣，其餘併成「等」）
   const net = Math.round(inc - out), now = Math.round(fin && fin.g != null ? fin.g : b.gold), mine = b.gen == null || b.gen === S.gen, outs = Object.keys(c).filter(k => Math.round(c[k]) < 0).sort((x, y) => c[x] - c[y]), why = outs.slice(0, 2).map(k => `${typeof FIN_N === 'object' && FIN_N[k] || '其他'} ${fmt(-Math.round(c[k]))}`).join('・') + (outs.length > 2 ? `・其他 ${fmt(-Math.round(outs.slice(2).reduce((a, k) => a + c[k], 0)))}` : '');   /* §A5 v22.84（Duet 五局：「花掉」加起來對不上，剩下的藏在「等」裡）：第三樣以後合成「其他 N」 */   /* v22.66（12/18 討論決定 10）：只寫最多的兩樣（原本三樣塞不下，「等」前面被切掉） */
   const row = (ic, t, v, cl = '', sub = '') => `<div class="prw">${IC(ic, 2)}<div>${t}${sub ? `<small class="f14 mu mcS">${sub}</small>` : ''}</div><b class="${cl}">${v}</b></div>`;
-  return `${pSec('金幣', '事務所的錢')}
-    ${pList([row('金幣', '賺進', inc >= .5 ? `+${fmt(Math.round(inc))}` : '0', inc >= .5 ? 'cg' : ''), row('金幣', '花掉', out >= .5 ? `−${fmt(Math.round(out))}` : '0', out >= .5 ? 'cr' : '', why),
-      row('金幣', `${net > 0 ? `這個月多了 ${fmt(net)}` : net < 0 ? `這個月少了 ${fmt(-net)}` : '這個月不多不少'}，${Math.round(S.gold) === now ? '現在有' : '月底剩'}`, `${fmt(now)} 金`)])}
+  const meURL = (() => { try { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(kenCanvas(ME_LOOK, 'idle', 0, 'happy'), KEN_OX, KEN_OY + 1, 16, 16, 0, 0, 32, 32); return c.toDataURL(); } catch (e) { return ''; } })();
+  const gv = (n, cl) => `<span class="mcG ${cl}">${IC('金幣', 1)}${n}</span>`;   // §A5 v22.84（開發者 12/20「金字不用，換成金錢圖示在數字前」）
+  // §A5 v22.84（開發者 12/20）：事務所那段的圖示換成你（玩家）的大頭；賺進→收入（綠）、花掉→支出（紅）、現在有→餘額
+  return `${meURL ? `<div class="psec f16 mu"><span class="mfc s mcMe"><img class="pimg" src="${meURL}" alt=""></span><b>事務所的錢</b></div>` : pSec('金幣', '事務所的錢')}
+    ${pList([row('金幣', '<span class="cg">收入</span>', gv(inc >= .5 ? `+${fmt(Math.round(inc))}` : '0', 'cg'), ''), row('金幣', '<span class="cr">支出</span>', gv(out >= .5 ? `−${fmt(Math.round(out))}` : '0', 'cr'), '', why),
+      row('金幣', '餘額', gv(fmt(now), ''))])}
     ${(() => { const L = S.pay && S.pay.last; if (!mine || !L || L.d !== m) return '';   // §G2-薪 v22.84（開發者 12/20 選己＋草圖③）：月結卡「發勇者薪酬」一段：薪酬袋從事務所飛到他手上，他講一句
       return `${pSec('金幣', `發勇者薪酬給${esc(h.name)}`)}${pList([row('金幣', L.owe > 0 ? `要發 ${fmt(L.due)}，錢不夠，還欠 ${fmt(L.owe)}` : '這個月的勇者薪酬', `−${fmt(L.n)}`, 'cr')])}
         <div class="mcPayW"><span class="mcPayB">${IC('金幣', 3)}</span>${pSay(h, L.owe > 0 ? '老闆，這個月的薪酬呢……？' : pick(['謝啦老闆！這個月辛苦了', '薪酬收到了，下個月也交給我', '拿到了！今晚加個菜']))}</div>`; })()}
