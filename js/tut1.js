@@ -35,7 +35,7 @@ function t1AskTick(){ if (!S || !S.tut || !S.tut.m1 || S.tut.asked || !H() || !t
   S.tut.asked = 1; ask('t1Ask', T1_ASK, T1_OPTS, {}, 2); }
 
 // ---------- 布告欄固定 1 件：草原第 1 層、最好打的（v22.70，開發者 12/18 選「布告欄一件」、12/19 選「第 3 週再補一件」） ----------
-{ const r0 = refreshOffers; refreshOffers = function(){ r0(); try { const m2 = !t1On() && !!(S && S.tut && S.tut.on && S.tut.m1 && S.day === 1 && (S.gen || 1) === 1); if (!t1On() && !m2) return;   /* v22.70（開發者 12/19 選「布告欄 2 件好打的，掉寶照一般」）：新手第 2 個月布告欄固定 2 件最好打的；寶箱、零件照一般 */ const U = new Set([...(S.queue || []), ...(S.qDone || [])].map(q => q && q.n));
+{ const r0 = refreshOffers; refreshOffers = function(){ r0(); try { const m2 = !t1On() && !!(S && S.tut && S.tut.on && S.tut.m1 && S.day === 1 && (S.gen || 1) === 1); if (!t1On() && !m2) return;   /* v22.70（開發者 12/19 選「布告欄 2 件好打的，掉寶照一般」）：新手第 2 個月布告欄固定 2 件最好打的；寶箱、零件照一般 */ const U = new Set([...(S.queue || []), ...(S.qDone || []), H() && H().mission].map(q => q && q.n));   /* v22.77（新手試玩 v22.75）：他正在做的那件也算接過，第 3 週補的不再補到同名的（試玩看到兩件一模一樣的懷錶，接了兩次） */
   const f = (S.offers || []).filter(o => !o.biz && !o.vg && !o.post && o.z === 0 && isFight(o)).sort((a, b) => (U.has(a.n) - U.has(b.n)) || (a.D || 0) - (b.D || 0)).slice(0, m2 ? 2 : 1);   // 第 3 週補的那件，先挑名字沒接過的
   if (f.length) S.offers = (S.offers || []).filter(o => o.biz || o.vg).concat(f); } catch (e) { console.error(e); } }; }
 
@@ -125,10 +125,10 @@ const t1Make = () => { const h = H(); return CRAFT_SLOTS.some(s => (s !== 'sub' 
 // ---------- 第一個月他另外講的話（每句一句話；tut.js tutSayTick 照順序挑、兩句隔一小段） ----------
 // ---------- 他說給你聽的話（開發者 12/17「勇者一直講話又跳很快，其實不太清楚要表達什麼」「字又很多」→ 選「照提案改」，提案 新手第一個月/新手教學_少講話_提案.md） ----------
 // 第一個月只在事情剛發生時講這 9 句，一句一件事；講的時候時鐘停住、出現在下面的框，按「知道了」才繼續；講到哪個東西就框哪個。其他介紹按鈕的話第一個月不講
-const T1L = { out:['沒案子的日子，我自己去打怪。', 'he'], bar:['藍色那條是體力，累了要讓我休息。', 'he'], lv:['升級了！打得贏的案子讓我長最快。', 'he'],
+const T1L = { out:[() => (S.queue || []).some(q => q.kind !== 'rest') ? '排好的案子還沒輪到，我先去打怪。' : '沒案子的日子，我自己去打怪。', 'he'] /* v22.77（新手試玩：剛排了案子他卻說「沒案子的日子」） */, bar:['藍色那條是體力，晚上我會回家睡。', 'he'], lv:['升級了！打得贏的案子讓我長最快。', 'he'],
   paid:[() => `報酬照合約分，你分 ${cutOf('board')}%。`, 'gold'],
   pot:['紅框是我身上的藥水，受傷會自己喝。', 'pot'], wait:[() => S.tut.wt ? '好，我這就出發。你看著就好。' : '排好了，輪到那天我自己去。你等著看就好。', 'he'], bizout:['你出門時，我沒辦法當面跟你說話。', ''], bell:['鈴鐺亮了，就是有事要你決定。', 'bell'],
-  nd:['剛剛差點沒命。之後可不會這麼好運。', 'he'] };
+  nd:['剛剛差點沒命。之後可不會這麼好運。', 'he'], hurt:[() => S.tut.hurtT || '我受傷了，要躺幾天。', 'he'] };
 TUT_SAY.push({ k:'nd', any:1, c:h => t1On() && !!S.tut.nd1 });
 // v22.75（AI 試跑 v22.73，開發者 12/19「修」）：①排好第一件委託，黃框收掉後新手不知道下一步 → 他馬上講一句「你等著看就好」②紅框（藥水）原本等他第一次自己買藥才講，新手一直看不懂 → 第一次打倒怪講完體力條之後就講
 { const e1 = enqueue; enqueue = function(o){ const first = t1On() && !tutSaid('wait'); e1(o); const h = H();
@@ -150,7 +150,7 @@ function t1LineOk(){ const F = S.tut.fk; if (!S.tut.line && F && F.st === 1) { c
     (S.tut.s = S.tut.s || []).push(it.k);
     if (it.ask) ask('tutHi', TUT_HI.q[toneOf(h)], TUT_HI.o.slice(), {}, 1); else if (T1L[it.k]) { S.tut.line = it.k; tutDraw(); }
     if (typeof save === 'function') save(); }; }
-{ const b0 = TUT_SAY.find(x => x.k === 'bell'); if (b0) { const c0 = b0.c; b0.c = h => t1On() ? (tutHas('d', 3) || tutHas('k', 3)) && !!($('bellN') && $('bellN').textContent.trim()) : c0(h); } }   // 第一個月：鈴鐺真的亮著才講
+{ const b0 = TUT_SAY.find(x => x.k === 'bell'); if (b0) { const c0 = b0.c; b0.c = h => t1On() ? (tutHas('d', 3) || tutHas('k', 3)) && +(($('bellN') && $('bellN').textContent.trim()) || 0) > 0 /* v22.77（新手試玩：鈴鐺 0 件也講「亮了」——原本 "0" 也算有字） */ : c0(h); } }   // 第一個月：鈴鐺真的亮著才講
 
 // ---------- 第 3 個月初（v22.70 從第 2 個月初移過來）：「接下來會碰到的事」卡（開發者 12/17 選「照草圖做」，草圖 新手第一個月/草圖_接下來會碰到的事.png） ----------
 // 月結卡關掉、他講完「第一個月過了」那句之後跳一次；只跳一次（S.tut.wh），選「很熟了」跳過教學的不跳
@@ -189,3 +189,8 @@ function t1FS(){ const F = S.tut.fk; if (!F || !MB[FEAT_GO[F.k] || F.k]) { S.tut
   return F.st === 1 ? T1FL : T1FS; }
 // v22.75（AI 試跑 v22.73「第 4 週 08:10 三樣一起來」：其實是教學框、黃框，加上底下訊息列還留著前一句他說的話）：新手期間教學框出來時，底下訊息列調淡，一眼只看教學框
 { const d0 = tutDraw; tutDraw = function(){ d0.apply(this, arguments); try { const b = $('tutB'); $('app').classList.toggle('t1dim', !!(tNew() && b && !b.hidden)); } catch (e) {} }; }
+
+// v22.77（新手試玩 v22.75「受傷的消息被倉庫卡擋住、案子延後也沒說」）：新手期間第一次受傷，他在教學框講一句要躺到哪一週、排好的案子等他好了再去（新功能卡等這句講完才跳）
+{ const j1 = injure; injure = function(kind, why){ j1(kind, why); try { if (offline || !S.tut || !S.tut.on || !tNew() || tutSaid('hurt')) return; const h = H(); if (!h || !(h.bedDays > 0)) return;
+  S.tut.hurtT = `我受傷了，要躺到${typeof bedEnd === 'function' ? bedEnd(h.bedDays) : '下週'}結束。` + ((S.queue || []).some(q => q.kind !== 'rest') ? '排好的案子等我好了再去。' : '');
+  if (!S.tut.line) { (S.tut.s = S.tut.s || []).push('hurt'); S.tut.line = 'hurt'; if (typeof tutDraw === 'function') tutDraw(); } } catch (e) { console.error(e); } }; }

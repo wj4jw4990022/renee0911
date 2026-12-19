@@ -41,7 +41,7 @@ const TUT = [
           return [document.querySelector('#shB [data-bz="k_guild"]'), typeof bzS === 'function' && famLv(bzS('guild').v) === 0 ? '點「公會」。「生疏」是還不熟，多來幾次就熟了。' /* v22.75（AI 試跑 v22.73「生疏」問了十幾次，開發者 12/19「修」）：第一次看到就講 */ : '先點「公會」。就在村子裡，最近。']; }
         if (BZSEL.k !== 'guild') return [null, ''];
         if (BZSEL.a !== 'talk') return [document.querySelector('#mBox [data-bz="a_talk"]'), '選「談案子」。'];
-        return [pg, BZSEL.g ? '帶禮會多花一點。按「出發」，12 小時就回來。' : '按「出發」，12 小時就回來。'];
+        return [pg, BZSEL.g ? '帶禮會多花一點。按「出發」，晚上就回來。' : '按「出發」，晚上就回來。'];   /* v22.77（新手試玩：寫 12 小時、左上寫還要 13 小時、實際 12 個半小時，對不起來） */
       }
       if (sheetT === 'menu') return [document.querySelector('[data-mb="biz"]'), '按「業務」。'];
       if (sheetT) return [null, ''];
@@ -50,7 +50,7 @@ const TUT = [
     at:() => { const mo = document.querySelector('#mBox [data-bz^="more_"]');
       if (mo && mo.disabled) return [document.querySelector('#mBox .bzrv'), '別家也在搶，先選怎麼對付。'];
       if (!mo) return [document.querySelector('#mBox .bzmo'), '挑一樣跟客戶要，沒談成也照樣接。'];
-      return [mo, '案子談回來了！想多拿一點就按這裡。']; } },   // v21.71：照新的兩張卡改
+      return [mo, `你自己談來的案子，你分 ${cutOf('biz')}%，比布告欄多。想再多拿一點就按這裡。`]; } },   /* v22.77（新手試玩：布告欄分 50%、談回來的分 70%，沒說為什麼） */   // v21.71：照新的兩張卡改
 ];
 // 畫面上的他（畫在畫布上，沒有按鈕可以框）：照他剛剛畫在哪，做一個假的框
 function tutHero(){ try { const h = H(); if (!h || (V.look && V.inside) || heroHidden(h) || (typeof view !== 'undefined' && heroMap(h) !== view)) return null;

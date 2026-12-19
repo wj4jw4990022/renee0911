@@ -71,7 +71,7 @@ function bizReturn(){ const o = S.agOut, h = H(); S.agOut = null; S.agSwap = 0;
     for (let j = 0; j < nC; j++) { const c = bizMake(o.k, t); if (got.some(x => x.n === c.n)) { if (tryN++ < 12) j--; continue; } got.push(c);   // v21.70（檢查員）：抽到同名的重抽，帶回的件數跟寫的一樣
      
       S.bizBack.push({ c, k:o.k, t, until:S.day + 3, rv:o.k !== 'under' && t < 2 && B.rv && !(S.tut && S.tut.on && !(S.tut.d || []).includes(5) && !S.bizRv1) && chance(.2) ? B.rv : null }); S.bizRv1 = 1; }   /* v21.45：教學開著時，第一次談回來的案子不出對手（不然兩顆按鈕是灰的，新手卡住） */
-    agXp('yan', 8); ev('good', '跑業務', `從${B.n}帶回 ${got.length} 件案子：${got.map(c => `「${c.ag ? c.n : c.n.replace(/^[^：]*：/, '')}」`).join('、')}（${TIER_N[t]}，3 個月內決定）`); }
+    agXp('yan', 8); ev('good', '跑業務', `從${B.n}帶回 ${got.length} 件案子：${got.map(c => `「${c.ag ? c.n : c.n.replace(/^[^：]*：/, '')}」`).join('、')}（3 個月內決定要不要接）`); }   /* v22.77（新手試玩：這裡寫「一般」、卡上寫「簡單」，以為是難度） */
   if (!offline && h && ['idle', 'rest', 'home'].includes(h.act) && chance(.4)) say(pickS(['你回來啦！', `${agName()}回來了！`, '外面好玩嗎？']));
   renderAll(); if (!offline && o.a === 'talk' && S.bizBack && S.bizBack.length) bizCasePop(S.bizBack.length - 1); }
 // ---------- 做案子（業-3 各對象案子種類表） ----------
@@ -155,13 +155,13 @@ function bizCasePop(i, pg){ const e = (S.bizBack || [])[i], h = H(); if (!e) ret
       <div class="bzbt one"><button class="pb" data-bz="case_${i}">‹ 不要了，回上一頁</button></div>`, '多要一點好處'); }
   const f = (n, v, cl = '') => `<div class="pb ns"><small>${n}</small><b class="${cl}">${v}</b></div>`, dg = c.D ? danger(ratio(h, c.D)).i : -1;
   const facts = c.po ? f('要交', `${matName(c.mat)} ×${c.cnt}`) + f('倉庫有', `${(S.mat || {})[c.mat] || 0}`, ((S.mat || {})[c.mat] || 0) >= c.cnt ? 'cg' : 'cr') + f('報酬', `${fmt(c.price)} 金`)
-    : (c.D ? f('難不難', ['簡單', '普通', '困難'][Math.min(2, dg)], ['cg', '', 'cr'][Math.min(2, dg)]) : '') + f('要多久', `${(c.days || 1) + (typeof scnX === 'function' && c.D ? scnX(c) : 0)} 週`) + f('報酬', `${fmt(c.reward || c.gold)} 金${c.ag ? '' : `<i>你拿 ${fmt(Math.round((c.reward || 0) * cutOf('biz') / 100))}</i>`}`);   // v21.72：外面清單寫的是你拿到的，這裡兩個都寫
+    : (c.D ? f('難不難', ['簡單', '普通', '困難'][Math.min(2, dg)], ['cg', '', 'cr'][Math.min(2, dg)]) : '') + f('要多久', `${(c.days || 1) + (typeof scnX === 'function' && c.D ? scnX(c) : 0)} 週`) + f('報酬', `${fmt(c.reward || c.gold)} 金${c.ag ? '' : `<i>你分 ${fmt(Math.round((c.reward || 0) * cutOf('biz') / 100))}（${cutOf('biz')}%）</i>`}`);   // v21.72：外面清單寫的是你拿到的，這裡兩個都寫
   const eye = eyeTxt(e);
   const rvRow = e.rv ? `<div class="pb ns bzrv"><b>${esc(e.rv)}也在談這件，先選怎麼辦<span${TIPA('問號', '怎麼選', '拚交情：交情夠高就是你的。讓一點：報酬少一成，一定拿到。讓給他們：交情不掉。')}>${IC('問號', 2)}</span></b><div class="smt"><button class="pb" data-bz="rv_a_${i}">拚交情</button><button class="pb" data-bz="rv_b_${i}">讓一點</button><button class="pb" data-bz="rv_c_${i}">讓給他們</button></div></div>` : '';
   const body = c.po ? `<div class="f14 mu bzw">收下後 4 個月內交就好。</div><div class="bzbt"><button class="pb" data-bz="po_take_${i}">先收下</button><button class="pb au" data-bz="po_give_${i}" ${((S.mat || {})[c.mat] || 0) >= c.cnt ? '' : 'disabled'}>現在交貨</button></div>`
     : `${pSay(h, fitSay(c))}${rvRow}<div class="bzbt one"><button class="pb au" data-bz="take_${i}" ${e.rv ? 'disabled' : ''}>接下這件</button><button class="pb" data-bz="more_${i}" ${e.rv ? 'disabled' : ''}>先多要一點好處 ›</button></div>`;
   bzPop(`<div class="bzhd bzhd2">${facImg(e.k, 44)}<div><b class="f18">${esc(c.n.replace(/^[^：]*：/, ''))}</b><small>${esc(B.n)}給的${e.t ? TIER_N[e.t] : ''}案子${c.z >= 0 && c.cell != null ? `・${CELL_N[c.z][c.cell]}` : ''}</small></div></div>
-    <div class="bzf3">${facts}</div>${eye ? `<div class="pb ns bzeye">${esc(eye)}</div>` : ''}${body}`, `帶回來的案子・${left ? `${left} 個月內決定` : '這個月內決定'}`); }
+    <div class="bzf3">${facts}</div>${eye ? `<div class="pb ns bzeye">${esc(eye)}</div>` : ''}${body}`, `帶回來的案子・${left ? `${left} 個月內決定接不接` : '這個月內決定接不接'}`); }
 function bzPop(html, t, ic = '任務'){ openPop(html, t, ic); const ok = $('popOk'); if (ok) ok.remove(); $('mBox').querySelectorAll('[data-bz]').forEach(b => b.onclick = e => { e.stopPropagation(); bizBtn(b.dataset.bz); }); }
 function bizRival(i, w){ const e = S.bizBack[i], b = bzS(e.k); if (!e) return;
   if (w === 'a') { if (b.a >= 70 || chance(b.a / 100 + .25)) { ev('good', '搶客人', `你跟${BIZ[e.k].n}的交情夠，案子還是給你`); rvLog(`硬搶贏${e.rv}：「${e.c.n.replace(/^[^：]*：/, '')}」`); e.rv = null; } else { ev('warn', '搶客人', `「${e.c.n.replace(/^[^：]*：/, '')}」被${e.rv}拿走了`); rvLog(`「${e.c.n.replace(/^[^：]*：/, '')}」被${e.rv}搶走`); S.bizBack.splice(i, 1); closeMission(); renderAll(); return; } }
@@ -318,7 +318,7 @@ function agWinUpd(){ let w = $('agwin'); const o = S && S.agOut;
   const he = `<div class="aghe"><b>${esc(h.name)}</b><small>${esc(($('act') && $('act').textContent) || '')}</small><small>體力 ${Math.round(h.sta)}・血量藥水 ${(h.pots || 0) + (h.potM || 0) + (h.potL || 0)}</small></div>`;
   w.hidden = false; const big = $('agbig'); big.hidden = !S.agSwap;
   const key = [o.k, o.a, left, agPhaseTxt(o), S.agSwap, S.agSwap ? h.sta | 0 : 0, S.agSwap ? $('act') && $('act').textContent : ''].join('|'); if (w._k === key) return; w._k = key;
-  w.innerHTML = S.agSwap ? `<span class="agwt">${esc(h.name)}</span>${he}<span class="agwf">點這裡換回來</span>` : `<span class="agwt">${esc(agName())}：${esc(what)}</span>${me}<span class="agwf">${esc(agPhaseTxt(o))}・還要 ${left}</span>`;
+  w.innerHTML = S.agSwap ? `<span class="agwt">${esc(h.name)}</span>${he}<span class="agwf">點這裡換回來</span>` : `<span class="agwt">${esc(agName())}：${esc(what)}</span>${me}<span class="agwf">${esc(agPhaseTxt(o))}・${bzAt(o.back)} 回來</span>`;
   big.innerHTML = S.agSwap ? `<div class="agbt pb ns">${esc(agName())}在${o.k === 'class' ? '上課' : esc(BIZ[o.k].at)}・${esc(what)}，還要 ${left}回村</div>${me}` : '';
   agAnim(); }
 // v20.34（開發者「畫建築內部加上客戶」）：小窗是那個地方的室內（用勇者小窗格同一套房間圖），客戶站在右邊；

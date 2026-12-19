@@ -2302,6 +2302,7 @@ function moodLine(h){
   const hr = hourOf(); const pools = [h.mood > 70 ? MORE_TALK.high : h.mood < 30 ? MORE_TALK.low : MORE_TALK.mid];
   if (hr < 9) pools.push(MORE_TALK.morning); else if (hr > 19) pools.push(MORE_TALK.night);
   if (careerK(h) >= .6) pools.push(MORE_TALK.old);
+  if (youth(h) && MORE_TALK.young) pools.push(MORE_TALK.young);   // v22.77：少年自己的閒聊（talk_daily.js）
   if (h.wallet > 1500) pools.push(MORE_TALK.rich); else if (h.wallet < 15) pools.push(MORE_TALK.broke);
   if (h.trust > 80) pools.push(MORE_TALK.trustHi); else if (h.trust < 35) pools.push(MORE_TALK.trustLo);
   if (h.stress > 70 || h.burn > 60) pools.push(MORE_TALK.tired, MORE_TALK.tired);

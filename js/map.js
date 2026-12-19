@@ -1562,7 +1562,7 @@ function emoFrame(nm, now){ const s = emoStrip(nm); if (!s) return null; let t =
 function idleEmo(h, now){
   const ph = sprHash(sprSeed(h)) % 8000, slot = Math.floor((now + ph) / 8000), r = sprHash(sprSeed(h) + '@' + slot) % 100;
   if (r >= 20 || (now + ph) % 8000 > 2600) return null;
-  const pool = ['idea', 'puzzled', 'surprise', 'speechless'];
+  const pool = ['idea', 'surprise', 'speechless'];   // v22.77（新手試玩：發呆時冒的「?」跟能點的問號泡泡很像，點了沒反應）——拿掉「?」那種
   if ((h.mood ?? 60) > 60) pool.push('happy', 'idea'); if (h.goal === 'rich' || h.goal === 'money' || (h.wallet != null && h.wallet < 50)) pool.push('money', 'money');
   return pool[sprHash(sprSeed(h) + '~' + slot) % pool.length];
 }
