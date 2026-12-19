@@ -3278,3 +3278,4 @@ button, .pb b, .pb small { text-wrap:balance; }
 #mBox .ckmt b .gic { width:auto !important; flex:none; text-align:left; }
 #mBox .ckmt .ckadd { font-style:normal; color:#2f8a3a; margin-left:2px; }   /* v22.84：加成多出來的錢，綠字 */
 #mBox .ckmt > div > span .ic { vertical-align:middle; margin-left:2px; }
+#mBox .ckmt .ckrtap { cursor:pointer; }
