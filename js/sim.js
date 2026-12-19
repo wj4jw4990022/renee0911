@@ -286,7 +286,7 @@ const HUNT_CUT = () => Math.round(((S && S.cut) || 30) / 2);
 const CUT_BASE = { self:35, board:50, biz:70 };
 function cutOf(src, c){ c = c != null ? c : (S && S.cut) || 30; return src === 'hunt' ? Math.round(c / 2) : CUT_BASE[src] != null ? clamp(CUT_BASE[src] + c - 30, 5, 90) : c; }
 const earnG = g => { const h = H(); return Math.round(g * (CLS[h.cls].gold || 1) * (1 + ch(h, 'gold'))); };
-const earnNote = () => { const h = H(), b = earnG(100) - 100; if (!(b > 0)) return ''; const c = (CLS[h.cls].gold || 1) > 1, t = ch(h, 'gold') > 0; return `（${c && t ? CLS[h.cls].n + '和護符' : c ? CLS[h.cls].n : '護符'}加成，多拿 ${b}%）`; };   // §G2 v22.81（AI 試跑 v22.80 第 52 步「299 分到 194？」）：寫出來的報酬＝加成後真的拿到的，有加成就說一句   // v21.28（清單 78）：紀錄上寫的金額＝真的入帳的（職業、護符加成後），跟「事務所分到」同一個算法
+const earnNote = () => { const h = H(), b = earnG(100) - 100; if (!(b > 0)) return ''; const c = (CLS[h.cls].gold || 1) > 1, t = ch(h, 'gold') > 0; return `（${c && t ? CLS[h.cls].n + '和護符' : c ? CLS[h.cls].n : '護符'}加成，多拿 ${b}%）`; };   // §G2 v22.83（AI 試跑 v22.80 第 52 步「299 分到 194？」）：寫出來的報酬＝加成後真的拿到的，有加成就說一句   // v21.28（清單 78）：紀錄上寫的金額＝真的入帳的（職業、護符加成後），跟「事務所分到」同一個算法
 const srcOf = o => o.biz ? 'biz' : o.by === 'hero' ? 'self' : 'board';
 const cutTxt = c => `你接的 ${cutOf('board', c)}%・他自己接的 ${cutOf('self', c)}%・你跑來的 ${cutOf('biz', c)}%・打怪 ${cutOf('hunt', c)}%`;
 function earn(g, src){
@@ -1492,7 +1492,7 @@ function resolveMission0(){
     else if (o.rv) { h.bossKill++; const n = S.rv ? S.rv.n : (S.rvN || 0) + 1; S.rv = null; S.rvEnd = S.day;   /* v22.01：魔王的事結束 6 個月內不出半夜闖村 */ S.rvN = n; S.rvNext = S.day + ri(96, 120); addFame(100 + n * 30); findTreasure(Math.min(6, 2 + n)); remember('boss');
       ev('good', '魔王再臨', `${h.name}打倒了第 ${n} 次復活的${BOSS.n}！村子又平安了`); logLife(`打倒第 ${n} 次復活的${BOSS.n}`); say('牠還會再回來吧……下次我也會在這裡等牠'); }
     else if (o.boss) { setTimeout(keepBig, 12000); if (!S.big6b && typeof bigQueue === 'function') { S.big6b = 1; bigQueue(6, { force:1, flags:['魔王'], v:{ 精英怪:BOSS.n } }); } h.bossKill++; if (!S.bossDone) { S.bossDone = 1; ev('good', '里程碑', '你的事務所培養出了屠王勇者！可以挑戰「王都經紀公司」了'); } remember('boss'); findTreasure(9); ev('good', '傳說', `${h.name}打倒了${BOSS.n}！整個村子都在歡呼`); logLife(`打倒${BOSS.n}`); say('老闆！！我做到了！！'); if (h.wish && h.wish.k === 'boss') h.wish.p = 1; }
-    else { if (typeof misThanks === 'function') setTimeout(() => misThanks(o), 0);   /* v22.81：委託人道謝（排在完成那行後面） */ ev('good', '委託完成', `「${o.n}」完成，報酬 ${fmt(earnG(o.reward))} 金${earnNote()}，你分到 ${fmt(mine)} 金${o.reward && mine > 0 ? `（${o.by === 'hero' ? `${h.name}自己接的` : '你排的'}，你分 ${cutOf(srcOf(o))}%）` : ''}`);   /* v22.23（新手試玩「全修」⑤）：寫出這件是誰接的、分幾成 */ say(d.i === 2 ? L('agWinHard') : L('missionWin')); }
+    else { if (typeof misThanks === 'function') setTimeout(() => misThanks(o), 0);   /* v22.83：委託人道謝（排在完成那行後面） */ ev('good', '委託完成', `「${o.n}」完成，報酬 ${fmt(earnG(o.reward))} 金${earnNote()}，你分到 ${fmt(mine)} 金${o.reward && mine > 0 ? `（${o.by === 'hero' ? `${h.name}自己接的` : '你排的'}，你分 ${cutOf(srcOf(o))}%）` : ''}`);   /* v22.23（新手試玩「全修」⑤）：寫出這件是誰接的、分幾成 */ say(d.i === 2 ? L('agWinHard') : L('missionWin')); }
     if (d.i === 2 && !o.boss) logLife(`完成九死一生的委託「${o.n}」`);
     setAct(restAfter(h) ? 'rest' : 'idle');   // v17.20
   } else {

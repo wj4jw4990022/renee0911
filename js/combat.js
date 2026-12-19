@@ -387,7 +387,7 @@ function fxTm(fx){ if (!fx.hits) return []; if (fx.tm && fx.tm.length === fx.hit
 const fxEnd = fx => (fxTm(fx), fx.tEnd || 120), fxDly = fx => fx && fx.hits ? (fxTm(fx), fx.dly || 0) : 0, fxTook = fx => fx && fx.hits ? fxEnd(fx) + 430 : TOOK_AT;
 const fxHitAge = (fx, now) => { if (!fx || !fx.hits) return now - (fx ? fx.t : now); let a = -1; fxTm(fx).forEach(t => { const d = now - fx.t - t; if (d >= 0 && (a < 0 || d < a)) a = d; }); return a; };   // 離最近一下過了多久（毫秒；還沒打是 -1）   // v18.4（22:06 開發者）：數字從頭上往上飄、慢慢淡出（勇者、怪物都一樣）
 const fade = k => k < .35 ? 1 : 1 - (k - .35) / .65;
-// §D4 v22.81（開發者 12/19「喝藥水的時候，勇者血量旁邊要出現 + 多少血量的數字浮現再消失的動畫」「魔力一樣，只是血量是紅色的字，魔力是藍色的字」）：喝下去那一刻，血條右邊浮出 +數字，往上飄、淡掉（不跟著每一下的 HFX 換掉）
+// §D4 v22.83（開發者 12/19「喝藥水的時候，勇者血量旁邊要出現 + 多少血量的數字浮現再消失的動畫」「魔力一樣，只是血量是紅色的字，魔力是藍色的字」）：喝下去那一刻，血條右邊浮出 +數字，往上飄、淡掉（不跟著每一下的 HFX 換掉）
 let POTN = [];
 function potNum(k, v){ if (offline || !(v > 0)) return; const now = performance.now(); POTN = POTN.filter(p => now - p.t < 1200); POTN.push({ k, v, t:now + (k === 'hp' ? 250 : 0) }); }
 function drawPotNum(now){ if (!POTN.length) return; const h = H(); if (!h || heroHidden(h) || heroMap(h) === 'vil' || !(h.act === 'hunt' || h.act === 'mission') || (typeof pref !== 'undefined' && !pref.fx)) { POTN = []; return; }

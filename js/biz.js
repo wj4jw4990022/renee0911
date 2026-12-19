@@ -172,7 +172,7 @@ function bizTake(i, nego){ const e = S.bizBack[i]; if (!e) return; const c = e.c
   if (nego) { const a = BZA, p = askP(e.k, e.t, a) / 100, r0 = c.ag ? c.gold : c.reward; agS(); S.agAsk[a] = (S.agAsk[a] || 0) + 1;
     if (chance(p)) { agXp('kou', 25); b.push = 0;
       if (a === 'r') { if (c.reward) c.reward = Math.round(c.reward * 1.3); if (c.gold) c.gold = Math.round(c.gold * 1.3); } if (a === 's') c.safe = 1; if (a === 'f') c.fameX = 1; if (a === 'd') e.until += 2;
-      ev('good', '談條件', `談成了：${ASK_T[a]}`); toast(`談成了：${ASK_T[a]}`); c.nego = { ok:1, t:ASK_T[a], r0, r1:c.ag ? c.gold : c.reward }; }   /* v22.81（AI 試跑 v22.80 第 86 步：只看到數字變，看不出談成了）：出發前那張卡最上面寫大字 */
+      ev('good', '談條件', `談成了：${ASK_T[a]}`); toast(`談成了：${ASK_T[a]}`); c.nego = { ok:1, t:ASK_T[a], r0, r1:c.ag ? c.gold : c.reward }; }   /* v22.83（AI 試跑 v22.80 第 86 步：只看到數字變，看不出談成了）：出發前那張卡最上面寫大字 */
     else { c.nego = { ok:0 }; toast(`沒談成，照原本的條件接${(b.push || 0) >= 2 ? `。${BIZ[e.k].n}有點不高興` : ''}`); agXp('kou', 10); b.push = (b.push || 0) + 1; if (b.push >= 3) { b.a = Math.max(0, b.a - 3); b.push = 0; ev('warn', '談條件', `連著硬爭取，${BIZ[e.k].n}有點不高興`); } else ev('warn', '談條件', '沒談成，照原本的條件接'); } }
   S.bizBack.splice(i, 1); c.until = Math.max(S.day + 1, e.until);
   if (c.intro) { const o = pick(BIZ_K.filter(k => k !== e.k && !bzLock(k))); if (o) { bzS(o).a = clamp(bzS(o).a + 8, 0, 100); ev('good', '人脈', `透過介紹，跟${BIZ[o].n}的交情變好了`); } }

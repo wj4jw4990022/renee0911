@@ -13,7 +13,7 @@ function tutDone(n){ if (!S || !S.tut) return; S.tut.d = S.tut.d || []; if (!S.t
 // 每一步：when＝時機到了沒；at＝現在要按哪顆（回傳 [元素, 他說的話]）
 const TUT = [
   { n:1, when:() => !!S.q && !$('app').classList.contains('drama'),
-    at:() => { tutQ = S.q; return [document.querySelector('#qbox [data-a="0"]'), '我問你話時，點框起來的按鈕回我。']; } },   // v22.81（AI 試跑 v22.80 第 7 步：兩顆都是黃的，「點黃色按鈕」分不出是哪顆）
+    at:() => { tutQ = S.q; return [document.querySelector('#qbox [data-a="0"]'), '我問你話時，點框起來的按鈕回我。']; } },   // v22.83（AI 試跑 v22.80 第 7 步：兩顆都是黃的，「點黃色按鈕」分不出是哪顆）
   // v21.44（開發者 12/11 晚「第一天先帶我點勇者、打開互動，只教最核心的一兩個動作；之後的新功能等第一次碰到再冒一句短提示；勇者前幾週可以一直講話，不一定要黃框」）：
   //   有黃框的只剩 3 步：①回話 ②點他（在外面：加油；在村子：互動傳一則）③接委託。其他都改成他自己開口說（下面的 TUT_SAY），不框按鈕。
   { n:2, when:() => !S.q && !sheetT && !isAsleep() && cmdOptions(H()).some(o => o[0] === 'talk' || o[0] === 'cheer') && (!!tutHero() || !!$('hmenu') || !!$('tmenu')),   // v21.45（錯 AC）：原本只認 5 種狀態，他在走路、在店裡時整天不出現
@@ -33,7 +33,7 @@ const TUT = [
       return [$('bMenu'), '接個案子吧，房租在看我。']; } },
   // v21.45（開發者 12/12「教學加一段經紀人出門談案子」）：「交際」開了之後才出現。挑他在外面的時候教（你出門不會錯過跟他說話）
   { n:4, when:() => (tutHas('d', 3) || tutHas('k', 3) || !S.offers.some(o => !o.post)) && typeof featOn === 'function' && featOn('biz') && typeof BIZ !== 'undefined' && !S.q && !S.agOut && !S.agPend && !(typeof agWithH === 'function' && agWithH()) /* 試跑 12/18：你陪他吃飯時不教、排好「陪完再去」就不再指公會（原本一直指公會、跳「已經排好了」，繞圈） */ && !(S.bizBack || []).length && S.gold >= 20 && !bzLock('guild')
-      && (sheetT === 'quest' && SS('biz') || (['hunt', 'mission'].includes(H().act) && heroMap(H()) !== 'vil') || (typeof t1On === 'function' && t1On() && !S.q && !isAsleep())),   // v22.58：新手第一個月他在村裡也教   // v22.81（AI 試跑 v22.80 第 69～70 步：翻頁卡說「照黃框按」，他正要出門做委託，黃框沒出來）：他出門做委託時也教
+      && (sheetT === 'quest' && SS('biz') || (['hunt', 'mission'].includes(H().act) && heroMap(H()) !== 'vil') || (typeof t1On === 'function' && t1On() && !S.q && !isAsleep())),   // v22.58：新手第一個月他在村裡也教   // v22.83（AI 試跑 v22.80 第 69～70 步：翻頁卡說「照黃框按」，他正要出門做委託，黃框沒出來）：他出門做委託時也教
     at:() => {
       if (sheetT === 'quest' && SS('biz')) {
         const pg = document.querySelector('#mission.on #mBox [data-bz="go"]');
@@ -67,11 +67,11 @@ const tutSaid = k => !!(S.tut && (S.tut.s || []).includes(k));
 const TUT_SAY = [
   { k:'voice', c:() => { const m = (S.msgs || [])[(S.msgs || []).length - 1]; return tutHas('d', 1) && (!S.tut.m1 || S.day >= 1) && (typeof featOn !== 'function' || featOn('me')) && !!m && m.k === 'me'; }, t:'對了，老闆你按的按鈕是意思，說出口的那句會照你的說話風格，所以跟按鈕上寫的不太一樣。……想換口氣，到選單的「經紀人」改。' },   // v22.23（新手試玩「全修」⑧）：按了「當然，慢慢來」說出口卻不一樣，新手以為按錯   // v22.70（開發者 12/19 選「改到第 2 個月才講」）：新手局第一個月不講，第 2 個月起你第一次回他話時才講
   { k:'out',   c:h => ['hunt', 'mission'].includes(h.act) && heroMap(h) !== 'vil', t:'我出門了。沒排案子的日子，我就自己去打怪——打怪會升級，撿到的錢照合約跟你分。' },
-  { k:'bar',   c:h => (h.kills || 0) >= 1 && h.act === 'hunt', t:'打倒一隻！……我腳下那兩條，上面是血（少了會變黃、變紅），下面藍的是魔力，放技能會用掉。' },   // v22.81（開發者 12/19 截圖「藍色是魔力不是體力」）
+  { k:'bar',   c:h => (h.kills || 0) >= 1 && h.act === 'hunt', t:'打倒一隻！……我腳下那兩條，上面是血（少了會變黃、變紅），下面藍的是魔力，放技能會用掉。' },   // v22.83（開發者 12/19 截圖「藍色是魔力不是體力」）
   { k:'mat',   c:h => Object.values(h.mats || {}).some(v => v > 0) || Object.values(S.mat || {}).some(v => v > 0), t:'撿到素材了。我先收著，晚上回家放進倉庫——選單會多一顆「倉庫」，到時候可以做藥水、打裝備。' },
   { k:'hi',    any:1, c:h => S.day < 3 && tutHas('d', 2) && (!(typeof t1On === 'function' && t1On()) || ((tutHas('d', 6) || tutHas('k', 6)) && S.tut.bq1w !== dk())) /* v22.70（開發者 12/19 選「固定第 2 週他回村那晚」）：新手第一個月排在「點頭上泡泡」之後、不同一晚 */ && !(S.tut.hiD === dk()) && ['idle', 'home'].includes(h.act) && heroMap(h) === 'vil' && hourOf() >= 17.5 && hourOf() < 21.5 && !$('tmenu') && !$('hmenu') && !sheetT, ask:1 },   // 他自己開口的示範：照個性問你一句
   { k:'home',  c:h => (tutSaid('hi') || S.tut.hiN) && ['idle', 'home'].includes(h.act) && heroMap(h) === 'vil' && hourOf() >= 17.5 && hourOf() < 21, t:'收工。晚上我會自己找事做。……你傳訊息、約我吃飯，信任會慢慢變高。信任高了，我才敢跟你說真話。' },
-  { k:'lv',    c:h => h.lv >= 2 && (h.lvUpAt == null || h.lvUpAt === dk()) && ['hunt', 'mission'].includes(h.act) && heroMap(h) !== 'vil' && !isAsleep(),   /* v22.81（開發者 12/19 截圖：站在診所門口才說「升級了！」）：在外面打怪時才講，回村子了就不講 */ t:'升級了！想讓我長快一點：接我打得贏的案子、別讓我太累、有錢幫我換裝備。' },
+  { k:'lv',    c:h => h.lv >= 2 && (h.lvUpAt == null || h.lvUpAt === dk()) && ['hunt', 'mission'].includes(h.act) && heroMap(h) !== 'vil' && !isAsleep(),   /* v22.83（開發者 12/19 截圖：站在診所門口才說「升級了！」）：在外面打怪時才講，回村子了就不講 */ t:'升級了！想讓我長快一點：接我打得贏的案子、別讓我太累、有錢幫我換裝備。' },
   { k:'tired', c:h => h.sta < 45 && !isAsleep(), t:'老闆……我有點累。點我可以叫我休息，排程裡也能排休假。' },
   { k:'faint', any:1, c:h => !isAsleep() && h.act !== 'mission' && (S.stat && S.stat['累倒'] > 0), t:'老闆……剛剛我累倒了。排程裡可以幫我排「休假」，太累的時候先讓我休一週，案子才做得完。' },   // 12/16 試跑第一階段（開發者選乙「第一次累倒時他教你」）：新手一直排委託，他累到委託做不完
   { k:'hurt',  c:h => h.health < 70 && !isAsleep(), t:'受了點傷……傷重的話我得躺好幾週。危險的案子，接之前先看打不打得贏。' },
@@ -127,7 +127,7 @@ function tutPick(){ if (typeof tutMig === 'function') tutMig();
   if (S.tut.fk && typeof t1FS === 'function' && !document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) { const f = t1FS(); if (f) return f; }   // v22.65：開了新功能，帶你自己按進去（tut1.js）
   if (document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) return null;   // 有小卡、劇場、整頁畫面（你是誰、選勇者、換代）在開，先等；v20.76（開發者 12/7「經紀人還沒選完，教學擋住選經紀人的資訊」）
   if (tutCur && typeof tutCur.n === 'number' && tutCur.n > 0 && !tutHas('d', tutCur.n) && !tutHas('k', tutCur.n) && tutCur.when()) return tutCur;
-  if (typeof t1Free === 'function' && !t1Free()) { const s9 = wkOf() >= 3 && TUT.find(t => t.n === 9); return s9 && !tutHas('d', 9) && !tutHas('k', 9) && hourOf() >= 19.5 && !(S.bizBack || []).length && s9.when() ? s9 : null; }   /* v22.81（AI 試跑 v22.80）：只有快來不及（19:30 以後）才不等，而且談回來的案子先處理完 */   // v22.67（試跑 12/18）：第 4 週約吃飯是最後機會，不等隔 2 小時（談案子回來接著談好處，常常過了 22 點就錯過）   // v22.65 新手第一個月：上一樣剛結束，隔一段才開下一步
+  if (typeof t1Free === 'function' && !t1Free()) { const s9 = wkOf() >= 3 && TUT.find(t => t.n === 9); return s9 && !tutHas('d', 9) && !tutHas('k', 9) && hourOf() >= 19.5 && !(S.bizBack || []).length && s9.when() ? s9 : null; }   /* v22.83（AI 試跑 v22.80）：只有快來不及（19:30 以後）才不等，而且談回來的案子先處理完 */   // v22.67（試跑 12/18）：第 4 週約吃飯是最後機會，不等隔 2 小時（談案子回來接著談好處，常常過了 22 點就錯過）   // v22.65 新手第一個月：上一樣剛結束，隔一段才開下一步
   return TUT.find(t => !tutHas('d', t.n) && !tutHas('k', t.n) && t.when()) || null;
 }
 // 手機最上面那排（時間、電量）有多高：放一個只有那麼高的看不見的東西來量（#app 的內距被蓋成 0，量不到）
