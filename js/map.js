@@ -1142,7 +1142,7 @@ const eUntil = e => e.untilW ?? ((e.until ?? S.day) * WK + WK - 1);   // 舊存�
 // §C2 §C2-1
 function eliteTick(){ const mt = S.mt = S.mt || { chests:[], elite:null, lost:null, caravan:null }, tz = topZ(), bz = bestSafeZone(), rp = z => { const R = ZONES[z].rect; return { x:rand(R[0] + 18, R[2] - 18), y:rand(R[1] + 18, R[3] - 18) }; };
   if (mt.elite) { mt.elite.untilW = eUntil(mt.elite); if (offline) mt.elite.untilW = Math.max(mt.elite.untilW, dk() + 1);   /* v21.32（清單 121）：你不在的時候精英不走 */ if (dk() > mt.elite.untilW) mt.elite = null; }
-  if (!mt.elite && chance(.2) && !(typeof gateOn === 'function' && gateOn(Math.min(tz, bz + 1)) && gateOn(Math.min(tz, bz)))) { let z = Math.min(tz, bz + (chance(.5) ? 1 : 0)); if (typeof gateOn === 'function' && gateOn(z)) z = [bz, Math.min(tz, bz + 1)].find(x => !gateOn(x));   /* v21.26：守門還在的那一區不出遊蕩精英，兩種不混在一起 */ mt.elite = { z, untilW:dk() + ri(4, 8), ...rp(z) }; if (!offline) ev('warn', '精英怪', `${ZONES[z].n}出現了${ELITE_N[z]}，打贏有大獎，但很危險`); }
+  if (!mt.elite && chance(.2) && !(typeof t1Safe === 'function' && t1Safe()) /* v22.71（AI 試跑 v22.70 第 4 條）：新手期不冒遊蕩精英（突發的事，會跟新功能卡擠在同一個早上） */ && !(typeof gateOn === 'function' && gateOn(Math.min(tz, bz + 1)) && gateOn(Math.min(tz, bz)))) { let z = Math.min(tz, bz + (chance(.5) ? 1 : 0)); if (typeof gateOn === 'function' && gateOn(z)) z = [bz, Math.min(tz, bz + 1)].find(x => !gateOn(x));   /* v21.26：守門還在的那一區不出遊蕩精英，兩種不混在一起 */ mt.elite = { z, untilW:dk() + ri(4, 8), ...rp(z) }; if (!offline) ev('warn', '精英怪', `${ZONES[z].n}出現了${ELITE_N[z]}，打贏有大獎，但很危險`); }
 }
 // 打怪時碰到地圖上的東西
 function huntThings(h){

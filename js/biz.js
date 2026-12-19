@@ -19,6 +19,9 @@ const bzS = k => { S.bz = S.bz || {}; return S.bz[k] = S.bz[k] || { a:BIZ[k].a0,
 const bzNow = () => dk() + (hourOf() - 6) / 24;   // v21.45：照「週」算（一天一夜＝一週）。原本用月份加鐘點，過了一夜鐘點歸零、要等換月才算回來：傍晚 6 點後出門「半天」會變成下個月才回來
 const bzAway = () => !!(S && S.agOut);
 const famLv = v => v >= 15 ? 3 : v >= 7 ? 2 : v >= 3 ? 1 : 0;
+// v22.71（AI 試跑 v22.70 第 2 條，開發者 12/19「修」）：「生疏」沒地方解釋 → 交情那個小標點了跳說明（標上多一個小問號）
+const famTip = (k, f) => TIPA('人際', `跟${k === 'out' ? '據點' : BIZ[k].n}：${FAM_N[f]}`, `這是交情：你跟${k === 'out' ? '據點' : BIZ[k].n}有多熟。多去談案子會越來越熟（生疏 → 熟面孔 → 熟悉 → 老交情），越熟帶回的案子越多、條件越好談。很久沒去會慢慢退回去。`);
+const famQ = () => `<i class="famq">${IC('問號', 1)}</i>`;
 const facImg = (k, z = 40, dark) => `<img src="${FACIMG[k]}" width="${z}" height="${z}" alt="" style="image-rendering:pixelated${dark ? ';filter:brightness(.55) grayscale(.4)' : ''}">`;
 // ---------- 經紀人能力：口才、人脈、眼光（經-1～經-3）；經驗條滿了升一級；上課只算到 6 級 ----------
 const AGN = { kou:'口才', ren:'人脈', yan:'眼光' }, AG_CLASS = { kou:'公會的講習', ren:'酒館老闆教應酬', yan:'神殿長老教看人' };
@@ -223,7 +226,7 @@ const bzShow = k => !bzLock(k) || (k === 'under' ? ugKnown() : k === 'noble' && 
 function bizView(h){ agS(); const o = S.agOut;
   const back = (S.bizBack || []).map((e, i) => `<button class="pb ns bzbk" data-bz="case_${i}">${facImg(e.k, 28)}<b>${esc(e.c.n.replace(/^[^：]*：/, ''))}</b><small>剩 ${Math.max(0, e.until - S.day)} 個月決定 ›</small></button>`).join(''), backH = back ? `<div class="bzbks">${back}</div>` : '';
   const ks = BIZ_K.filter(k => bzShow(k) && (!bzNb() || k === 'guild')), poN = bzNb() ? 0 : (S.po || []).length, po = poN ? `<button class="pb ns bzpol bzpol2" data-bz="po_list">商會採購單 ${poN} 張 ›</button>` : '';
-  const row = k => { const l = bzLock(k), f = famLv(bzS(k).v), tap = !o || k === 'under', in_ = `${facImg(k, 40, !!l)}<span class="bzpn"><b>${BIZ[k].n}</b><small>${l || BZ_G[k]}</small></span><span class="pb ns etag bzt bzf${f}">${FAM_N[f]}</span>${tap ? '<i>›</i>' : ''}`;
+  const row = k => { const l = bzLock(k), f = famLv(bzS(k).v), tap = !o || k === 'under', in_ = `${facImg(k, 40, !!l)}<span class="bzpn"><b>${BIZ[k].n}</b><small>${l || BZ_G[k]}</small></span><span class="pb ns etag bzt bzf${f}"${famTip(k, f)}>${FAM_N[f]}${famQ()}</span>${tap ? '<i>›</i>' : ''}`;
     return tap ? `<button class="pb ns bzp${l ? ' off' : ''}" data-bz="k_${k}">${in_}</button>` : `<div class="pb ns bzp">${in_}</div>`; };
   const more = ['mer', 'out', 'noble'].some(k => !bzShow(k)), kOff = ks.filter(k => bzLock(k)), list = ks.filter(k => !bzLock(k)).map(row).join('') + (kOff.length ? `<div class="cklk">🔒 暫時談不了</div>${kOff.map(row).join('')}` : '');   // v22.27（介面整理 ②）：暫時談不了的（灰掉、寫原因）排到最下面「🔒」那條線下面
   if (o) { const cl = o.k === 'class', left = dayTxt(Math.max(0, o.back - bzNow()));
@@ -251,7 +254,7 @@ const bzPopB = () => $('mBox').querySelectorAll('[data-bz]').forEach(b => b.oncl
 function agentView(){ agS(); const yrs = Math.floor(S.day / 12) + 1;
   const row = k => { const [lv, xp] = S.ag[k], n = agXpNeed(lv), on = lv >= 10 ? 10 : Math.floor(xp / n * 10);
     return `<div class="agr"><span class="pb ns agl">${AGN[k]} ${lv}</span><span class="agb">${Array.from({ length:10 }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</span>${lv >= 7 ? '<small>只能實際做</small>' : `<button class="pb ns" data-bz="cls_${k}">上課 ›</button>`}</div>`; };
-  const fam = ['guild', 'vil', 'mer', 'out'].map(k => { const f = famLv(bzS(k).v); return `<button class="pb ns agf" data-bz="famgo_${k}">${facImg(k, 36, !!bzLock(k))}<small>${k === 'out' ? '據點' : BIZ[k].n}</small><span class="pb ns etag ${FAM_C[f]}">${FAM_N[f]}</span></button>`; }).join('');   // v21.01（開發者 12/8「點擊那些打交道的資訊，應該要轉換到交際的那一頁」）：點了跳到 交際（跑業務），選好那個對象
+  const fam = ['guild', 'vil', 'mer', 'out'].map(k => { const f = famLv(bzS(k).v); return `<button class="pb ns agf" data-bz="famgo_${k}">${facImg(k, 36, !!bzLock(k))}<small>${k === 'out' ? '據點' : BIZ[k].n}</small><span class="pb ns etag ${FAM_C[f]}"${famTip(k, f)}>${FAM_N[f]}${famQ()}</span></button>`; }).join('');   // v21.01（開發者 12/8「點擊那些打交道的資訊，應該要轉換到交際的那一頁」）：點了跳到 交際（跑業務），選好那個對象
   const ba = bestAsk();
   return `<div class="pb ns ofc aghd agc ag2"><canvas id="agcv" width="64" height="64"></canvas><div><span><b class="f22">${esc(agName())}</b> <small>${esc(S.agRace)}・以前當過${esc(S.agWas)}</small></span><small>帶過 ${S.gen} 位勇者・現在第 ${yrs} 年</small></div></div>
     <div class="pb ns ofc agc ag2 agst2"><span class="f14 mu" title="只影響你說話的口氣">說話風格</span><div class="agvo">${Object.keys(AG_VOICE).map(k => `<button class="pb ns${agVoice() === k ? ' on' : ''}" data-bz="voice_${k}">${AG_VOICE[k]}</button>`).join('')}</div></div>
