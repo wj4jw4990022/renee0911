@@ -933,6 +933,8 @@ function featTick(){ if (!S || !S.featNew || offline || S.q || performance.now()
   if (!T.on) T.fk = null;   // 教學關掉了：不再帶你按，也不等教學（檢查員 2、D）
   if (T.on && (T.fk || T.line || (typeof tutCur !== 'undefined' && tutCur && !(typeof tutCur.n === 'number' && tutCur.n >= 4 && tutCur.n <= 5 && !m1)) || (T.m1 && !T.wh && S.day >= 2 && S.day <= 3))) return;   /* v22.70：「接下來會碰到的事」移到第 3 個月初 */   /* 第 2 個月起，出門談案子那步一直掛著也不擋（檢查員 C） */
   const bzF = featRow('biz'), bizDue = m1 && wkOf() >= 3 && bzF && !S.featOpen.includes(fid(bzF)) && bzF.c && bzF.c() && !((T.gapAt || 0) >= dk() * DAY_SEC);   /* v22.71（AI 試跑 v22.70 第 4 條）：今天早上已經出過一樣（他講藥水那句等），業務卡照樣隔 2 小時，不搶在後面一起跳 */   // 第 4 週業務還沒開：不等前一樣隔 2 小時，一早就開
+  const hh = H(), hurt = !m1 && !m2 && !!hh && ((hh.hp || 0) < .6 || hh.bedDays > 0 || hh.act === 'bed' || potTot(hh) <= 2), urg = hurt && ['shop', 'care'].map(featRow).find(f => f && !S.featOpen.includes(fid(f)) && (!f.c || f.c()));   /* §K0 v22.84（Duet 五局第 4 局：教學關掉，他受傷兩次，商店、照顧整個月排不到）：教學關掉時他受傷或藥水剩 2 瓶以下，商店、照顧插隊先開，不等一天一樣 */
+  if (urg && S.featUrg !== dk()) { S.featUrg = dk(); S.featWk = dk(); featCard(urg); return; }
   if (m1 || m2 ? typeof t1Free === 'function' && !t1Free() && !bizDue : S.featWk === dk()) return;
   if (m1 && S.featDay === dk()) return;   // v22.73（AI 試跑 v22.72 第 2 條，開發者 12/19「修」）：新手第一個月一天最多開一樣（第 4 週業務先開）
   if (m2) { const L = ['ware', 'craft', 'biz'].map(featRow).find(f => f && !S.featOpen.includes(fid(f)) && (!f.c || f.c()));   // 第一個月沒輪到的（倉庫、打造、業務），第 2 個月先開

@@ -2977,6 +2977,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app #actw > #potChip.pchip { display:inline-flex; align-items:center; gap:2px; flex:none; height:20px; padding:0 4px 0 2px; border:2px solid #3a8a4a !important; background:#e8f6e0 !important; color:#2b6b38; border-radius:4px; }
 #potChip b { font-size:14px; font-weight:700 !important; line-height:1; }
 #app #actw > #potChip.pchip.low { border-color:#c0392b !important; background:#ffe1dc !important; color:#c0392b; }
+#potChip b.mp { color:#2a6fc1; } #potChip b.mlow { color:#c0392b; }   /* v22.84：法師的魔力藥水數字（藍；沒了變紅） */
 #potChip.low img { animation:prBlink 1s steps(2) infinite; }
 #potChip .prrun { display:inline-block; width:6px; height:6px; margin-left:2px; background:#f8c844; border:1px solid #3f2631; animation:prBlink .8s steps(2) infinite; }
 @keyframes prBlink { 50% { opacity:.25; } }
