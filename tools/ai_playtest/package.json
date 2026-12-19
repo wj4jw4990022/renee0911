@@ -1,0 +1,9 @@
+{
+  "name": "ai-playtest",
+  "private": true,
+  "description": "勇者經紀人：讓 AI 扮新手玩家自動試跑",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
+    "playwright": "^1.66.1"
+  }
+}
