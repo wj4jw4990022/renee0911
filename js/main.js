@@ -170,6 +170,7 @@ function simulate(dt){
   if (S.paused || uiHold() || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;   // v21.42（建議 144，開發者 12/11 選甲）：互動選單開著時時間先停，不然白天想約、選完已經晚上
   S.t += dt; stepAcc += dt;
   if (typeof hidTick === 'function' && !offline) hidTick();   // v20.56：隱藏事件
+  if (typeof gateBubNoon === 'function' && !offline) gateBubNoon(h);   // v22.69（試跑 v22.68）：出任務中，中午再問一次守門
   if (typeof mealTick === 'function') mealTick(h);   // v18.24：吃飯、洗澡的效果（離線也算）
   // 移動
   if (!offline) {

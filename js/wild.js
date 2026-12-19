@@ -189,12 +189,14 @@ function gateAsk(h){ try { if (offline || S.q || S.gateCh != null || gateQ() || 
   if (h.gateAskD != null && S.day - h.gateAskD < 3) return; const need = hasT(h, 'careful') ? 1.3 : hasT(h, 'proud') || hasT(h, 'hot') ? .9 : 1; if (power(h) / gateD(z) < need) return;
   h.gateAskD = S.day; ask('gateAsk', pickS([`老闆，${ZONES[z].n}出口那隻${GATE_N[z]}……我覺得我現在打得過。讓我去？`, `我想去挑戰${ZONES[z].n}的守門。打倒它，就能往${ZONES[z + 1].n}走了`, `${GATE_N[z]}擋在那裡很久了。老闆，我準備好了`]), ['去吧，小心點', '再等等，先準備'], { z }, 1); } catch (e) {} }
 // 12/16 試跑第一階段（開發者選乙「出現滿一個月他冒泡泡」）：守門出現滿一個月還沒人去打，他頭上冒泡泡跟你談守門——打得過（建議的 1 倍以上）問你要不要去，打不過說還差多少；每一區只冒一次
-function gateBub(h){ try { if (offline || S.q || S.bq || S.gateCh != null || gateQ() || h.bedDays > 0 || !['idle', 'rest', 'home', 'hunt'].includes(h.act)) return; const z = [0, 1, 2, 3, 4, 5].find(gateOn); if (z == null) return;
+function gateBub(h){ try { if (offline || S.q || S.bq || S.gateCh != null || gateQ() || h.bedDays > 0 || !['idle', 'rest', 'home', 'hunt', 'mission', 'camp'].includes(h.act) || heroHidden(h)) return;   /* v22.69：出任務、紮營中也問；看不到他（在帳篷、據點睡覺）時先不問，不然泡泡直接被當成沒回答（檢查員 12/19） */ const z = [0, 1, 2, 3, 4, 5].find(gateOn); if (z == null) return;
   const D = (S.gateUpD = S.gateUpD || {}); if (D[z] == null) { D[z] = S.day; return; } if (S.day - D[z] < 1 || (S.gateBubDone || {})[z]) return;
   const P = Math.round(power(h)), G = Math.round(gateD(z)), ok = P >= G, nm = GATE_N[z];
   ask('gateBub', ok ? `老闆，${ZONES[z].n}出口那隻${nm}擋了一個月了。它建議戰力 ${pwN(gateD(z))}，我現在 ${pwN(power(h))}……有機會，但我沒把握。要我去試試嗎？` : `老闆，${ZONES[z].n}出口那隻${nm}擋了一個月了。它建議戰力 ${pwN(gateD(z))}，我現在才 ${pwN(power(h))}，還差 ${pwN(Math.max(0, gateD(z) - power(h)))}。……我再練一陣子。`,
     ok ? ['去吧，我相信你', '再等等，先準備'] : ['好，慢慢來', '換好裝備再去'], { z, ok }, 1);
   if (S.bq && S.bq.q.key === 'gateBub') (S.gateBubDone = S.gateBubDone || {})[z] = 1; } catch (e) { console.error(e); } }
+// v22.69：出任務中，換週那刻常常在帳篷、據點睡覺（看不到他），中午上工時再試一次（一天一次）
+function gateBubNoon(h){ if (offline || !h || h.act !== 'mission' || S.gateBubTry === dk() || hourOf() < 12 || hourOf() >= 13) return; S.gateBubTry = dk(); gateBub(h); }
 QH.gateBub = function(i, d){ const h = H(), z = d.z; if (!gateOn(z)) return;
   if (d.ok && i === 0) { QH.gateAsk(0, { z }); return; }
   if (!d.ok && i === 1) { say(pickS(['好，我先去看看能換什麼裝備', '嗯，裝備好一點應該就打得過'])); return; }

@@ -2099,7 +2099,8 @@ Object.assign(BLD_ART, {
 // 以工作時數計算，接任務那一刻就決定好；可能第二天中午就收工。只看得出實力的演法才縮短：
 const DUR_W = { slay:1, boss:1, rescue:.5, search:.15, probe:.15, escort:0, guard:0 };
 // v22.66（12/18 討論決定 9）：找東西、調查的委託，路上要一處一處翻（找 4 處、查 3 個線索），試跑寫「1 週」實際做 2～4 週、他一直想放棄 → 預計多算 1 週（接案時照現在的戰力和要找的東西重算，記在 o.dx）
-const scnX = o => o.dx != null ? o.dx : (o.boss || o.boss2 || o.ag) ? 0 : ['search', 'probe'].includes(scnType(o)) ? 1 : 0;
+// v22.69（試跑 v22.68，開發者 12/19「錢以外的都修」）：要打怪的委託（討伐、守衛、救援、護送）一週實際只打得到 3～4 隻（怪要一批一批走過來、還要走路紮營），原本照一週 4 隻算，寫「1 週」常常第 2 週才打完、他就想放棄 → 也多算 1 週（夜裡的委託照晚上算，不加）
+const scnX = o => o.dx != null ? o.dx : (o.boss || o.boss2 || o.ag) ? 0 : ['search', 'probe'].includes(scnType(o)) ? 1 : ['slay', 'guard', 'rescue', 'escort'].includes(scnType(o)) && !o.nite && !o.nk && typeof tmKind === 'function' && tmKind(o) === 'open' ? 1 : 0;   /* 限時的照期限寫，不加（檢查員 12/19） */
 const dayLen = o => { const w = mWin(o); return w[1] - w[0]; };
 function durInfo(h, o){
   const k = mKind(o); if (!k || k === 'slot' || k === 'night' || !o.D || o.ag === 'exam') return null;   // 事務所時段任務、升格考核不縮短

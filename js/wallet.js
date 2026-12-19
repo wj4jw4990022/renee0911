@@ -166,10 +166,10 @@ function heroGear(h, spare){ if (h.gw && h.gw > S.day) return; if (typeof t1On =
   const m = { cert:1.5, slash:1.5, health:2, filial:2.5, seiko:3, etf:4, shop:3 }[h.goal] || 2;
   const w = gearWantOf(h, spare, m); if (!w) return; const his = Math.round(w.p * GEAR_HIS), you = w.p - his;
   if (offline) { if (spare() >= w.p * m) gearDo(h, w, w.p, 0); return; }   // 你不在：照舊自己全出
-  if (spare() >= his * m) { h.gw = S.day + 2; ask('gearw', `老闆，我想${w.n}，要 ${fmt(w.p)} 金。我出七成，剩下 ${fmt(you)} 事務所可以幫忙嗎？`, ['好，三成事務所出', '你自己全出', '先不要換'], { w, his, you }); }
+  if (spare() >= his * m) { h.gw = S.day + 2; ask('gearw', `老闆，我想${w.n}，要 ${fmt(w.p)}\u00a0金。我出七成，剩下 ${fmt(you)} 事務所可以幫忙嗎？`, ['好，三成事務所出', '你自己全出', '先不要換'], { w, his, you }); }
   else if ((h.wallet || 0) >= w.p * .2 && chance(.15)) { h.gw = S.day + 2;   // 12/15 開發者選「改說實話」：錢包付得起他那七成就不說錢不夠
-    const tg = saveTarget(h), has = (h.wallet || 0) >= his, why = !has ? `……可是我自己錢包裡只有 ${fmt(Math.round(h.wallet || 0))} 金，不夠` : tg ? `。錢是有，可是我在存${/金$/.test(tg.n) ? tg.n : tg.n + '的錢'}，不太想動……` : '。錢是有，可是付了就沒剩多少了……';
-    ask('gearw2', `我想${w.n}，要 ${fmt(w.p)} 金${why}`, [`事務所幫你出（${fmt(w.p)} 金）`, '先借你，之後從報酬扣', '再存一陣子'], { w }); }
+    const tg = saveTarget(h), has = (h.wallet || 0) >= his, why = !has ? `……可是我自己錢包裡只有 ${fmt(Math.round(h.wallet || 0))}\u00a0金，不夠` : tg ? `。錢是有，可是我在存${/金$/.test(tg.n) ? tg.n : tg.n + '的錢'}，不太想動……` : '。錢是有，可是付了就沒剩多少了……';
+    ask('gearw2', `我想${w.n}，要 ${fmt(w.p)}\u00a0金${why}`, [`事務所幫你出（${fmt(w.p)} 金）`, '先借你，之後從報酬扣', '再存一陣子'], { w }); }
 }
 QH.gearw = function(i, d){ const h = H(); h.gw = 0;
   if (i === 0) { if (S.gold < d.you) { if ((h.wallet || 0) >= d.w.p && gearDo(h, d.w, d.w.p, 0)) { adj('trust', -1); adj('mood', -3); say('……事務所也沒錢了啊。算了，我自己全出'); } else say('……事務所也沒錢了啊，那我再等等'); return; }   /* v21.26（錢-5 甲）：事務所沒錢、他錢夠 → 唸一句自己全出 */ if (gearDo(h, d.w, Math.min(d.his, h.wallet || 0), d.you)) { adj('trust', 1); say(pickS(['謝謝老闆！', '有你出一點，我輕鬆多了'])); } }
