@@ -71,7 +71,13 @@ const INPAGE = `(() => { if (window.__ai) return;
         const t = (e.innerText || e.value || e.getAttribute('aria-label') || e.title || (e.querySelector('img') || {}).alt || '').replace(/\\s+/g, ' ').trim().slice(0, 40) || '（沒有字的圖示）';
         e.setAttribute('data-aiid', ++n); out.push({ n, t, x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), w: Math.round(r.width), h: Math.round(r.height) }); }
       return out; },
-    stamp() { try { if (!window.S || !S.hero) return { txt: '開場', wk: 0 }; const wk = S.day * 4 + (S.wk || 0) + 1; return { txt: '第' + (Math.floor(S.day / 12) + 1) + '年' + (S.day % 12 + 1) + '月第' + ((S.wk || 0) + 1) + '週 ' + (typeof clock24 === 'function' ? clock24(hourOf()) : ''), wk }; } catch (e) { return { txt: '?', wk: 0 }; } },
+    stamp() { try { if (typeof S === 'undefined' || !S || !S.hero) return { txt: '開場', wk: 0 }; const wk = S.day * 4 + (S.wk || 0) + 1; return { txt: '第' + (Math.floor(S.day / 12) + 1) + '年' + (S.day % 12 + 1) + '月第' + ((S.wk || 0) + 1) + '週 ' + (typeof clock24 === 'function' ? clock24(hourOf()) : ''), wk }; } catch (e) { return { txt: '?', wk: 0 }; } },
+    dbg() { try { if (typeof S === 'undefined' || !S || !S.hero) return '';   // 時間為什麼停住：給 Claude 查問題用，AI 看不到
+      const o = []; if (S.q) o.push('有問題等回答「' + String(S.q.t || S.q.q || '').slice(0, 20) + '」' + (S.q.bub ? '（頭上泡泡）' : ''));
+      if (typeof tutHold === 'function' && tutHold()) o.push('教學黃框停鐘'); if (typeof sheetT !== 'undefined' && sheetT) o.push('選單開著（' + sheetT + '）');
+      if (typeof G_MUL !== 'undefined') o.push('時間倍數 ' + (+G_MUL).toFixed(2)); if (typeof uiHold === 'function' && uiHold()) o.push('互動選單停鐘');
+      ['mission', 'evp', 'end', 'dying'].forEach(id => { const e = document.getElementById(id); if (e && e.classList.contains('on')) o.push(id + ' 開著'); });
+      o.push('他在：' + (S.hero.act || '')); return o.join('、'); } catch (e) { return '查不到：' + e.message; } },
   }; })()`;
 
 // ── AI 回答的格式 ──
@@ -125,14 +131,14 @@ const flags = f => [f.stuck && '卡住', f.overload && '太多', f.confused && '
   const hist = []; let memo = '（剛打開遊戲，什麼都還不知道）', stuckRun = 0, giveUp = 0, why = '走完設定的步數', est = 0;
   for (let i = 1; i <= MAX_STEPS; i++) {
     await page.evaluate(INPAGE);
-    const st = await page.evaluate(() => __ai.stamp()), items = await page.evaluate(() => __ai.list());
+    const st = await page.evaluate(() => __ai.stamp()), dbg = await page.evaluate(() => __ai.dbg()), items = await page.evaluate(() => __ai.list());
     if (st.wk >= UNTIL_WK) { why = `玩到第 ${UNTIL_WK} 週了`; break; }
     const fn = `${String(i).padStart(3, '0')}.jpg`, img = await page.screenshot({ type: 'jpeg', quality: 80 });
     fs.writeFileSync(path.join(RUN, '畫面', fn), img);
     const list = items.map(o => `${o.n}.「${o.t}」位置(${o.x * SCALE},${o.y * SCALE}) 大小${o.w * SCALE}×${o.h * SCALE}`).join('\n') || '（畫面上沒有找到可以按的按鈕）';
     const recent = hist.slice(-8).map(h => `第${h.i}步：${h.act}${h.note ? `（感受：${h.note}）` : ''}`).join('\n') || '（這是第一步）';
     const text = `第 ${i} 步。\n\n你的筆記：${memo}\n\n最近幾步：\n${recent}\n\n畫面上可以按的東西（位置是截圖上的像素）：\n${list}\n\n看截圖，決定下一步。`;
-    if (DRY) { say(`第 ${i} 步｜${st.txt}｜能按 ${items.length} 個：${items.slice(0, 6).map(o => o.t).join('、')}`); log(`## 第 ${i} 步｜${st.txt}\n![](畫面/${fn})\n\n${list}\n`);
+    if (DRY) { say(`第 ${i} 步｜${st.txt}｜能按 ${items.length} 個：${items.slice(0, 6).map(o => o.t).join('、')}`); log(`## 第 ${i} 步｜${st.txt}\n![](畫面/${fn})\n\n${list}\n\n遊戲狀態：${dbg}\n`);
       if (i === 1) { const sys = PERSONA.length, chars = sys + text.length; est = (chars * 0.9 + Math.ceil(786 / 28) * Math.ceil(1704 / 28)) * M.in / 1e6 + 500 * M.out / 1e6; }
       if (i >= 3) { why = '檢查模式拍完 3 張'; break; }
       await page.evaluate(() => __clk.run(1500)); continue; }
@@ -151,7 +157,7 @@ const flags = f => [f.stuck && '卡住', f.overload && '太多', f.confused && '
     stuckRun = a.feel && a.feel.stuck ? stuckRun + 1 : 0;
     hist.push({ i, act: did, note: (a.feel && a.feel.note) || '' });
     say(`第 ${i} 步｜${st.txt}｜${did}${fl.length ? '｜' + fl.join('、') + '：' + a.feel.note : ''}｜已花 $${spent.toFixed(2)}`);
-    log(`## 第 ${i} 步｜${st.txt}${fl.length ? '｜**' + fl.join('、') + '**' : ''}\n![](畫面/${fn})\n\n- 看到：${a.seen}\n- 想：${a.why}\n- 做：${did}\n${a.feel && a.feel.note ? `- 感受：${a.feel.note}\n` : ''}`);
+    log(`## 第 ${i} 步｜${st.txt}${fl.length ? '｜**' + fl.join('、') + '**' : ''}\n![](畫面/${fn})\n\n- 看到：${a.seen}\n- 想：${a.why}\n- 做：${did}\n${a.feel && a.feel.note ? `- 感受：${a.feel.note}\n` : ''}${dbg ? `- 遊戲狀態（查問題用，AI 看不到）：${dbg}\n` : ''}`);
     if (giveUp >= 3) { why = '連續 3 步不知道怎麼辦'; break; }
     if (stuckRun >= 10) { why = '連續 10 步都覺得卡住'; break; }
     // 讓遊戲走一段：按完東西走 1.5 秒（照真實速度，動畫才演得完）；「等」用 4 倍速走
