@@ -215,7 +215,9 @@ setInterval(() => { try {
 const BGM_LEN = { bgm_vil:64 * 60 / 76, bgm_rain:64 * 60 / 66, bgm_storm:64 * 60 / 80, bgm_snow:64, bgm_night:64 * 60 / 54,
   bgm_z0:64 * 60 / 96, bgm_z1:64 * 60 / 84, bgm_z2:64 * 60 / 92, bgm_z3:64 * 60 / 72, bgm_z4:64 * 60 / 88, bgm_z5:64 * 60 / 66, bgm_z6:64 * 60 / 70 }, BGM_VOL = .3;
 // 放完一輪先停一下（研究報告：星露谷物語，比較不會聽膩）：村子晴天那首放完停 20 秒，這段只剩鳥叫（amb_birds）
-const BGM_REST = { bgm_vil:20 }; let BGM_R = null;   // { n, until }
+const BGM_REST = { bgm_vil:20 }; let BGM_R = null, BGM_LN = null, BGM_TH = false;   // BGM_R：{ n, until }；BGM_LN：上一次想放的那首
+// 換曲後把舊的那首從記憶體放掉（一首解開約 20MB，12 首都留著手機會吃緊；檢查員 12/20）。正在淡出的那首自己還拿著，不會斷；常用的兩首留著
+function bgmFree(n){ if (n === 'bgm_vil' || n === 'bgm_z0') return; setTimeout(() => { if (BGM_LN !== n && (!BGM || BGM.n !== n)) delete SFX_BUF[n]; }, 2000); }
 let BGM = null;   // { n, s, g }
 function bgmWant(){ try { const p = sfxPref(); if (p.mus === 0 || !SFX_ON || !SFX_AC || (typeof offline !== 'undefined' && offline) || document.hidden || !S) return null;   // 音效關掉、音樂開著也照放
   const h = H(); if (!h || ['dead', 'retired', 'left'].includes(h.act)) return null;   // 12/20（開發者「沒有背景音樂」）：這行原本被寫進上一行的註解裡，h 沒有定義，音樂一直沒放
@@ -230,11 +232,12 @@ function bgmLevel(){ return BGM_VOL * (typeof DR !== 'undefined' && DR ? .35 : t
 function bgmStop(t = .8){ const B = BGM; BGM = null; if (!B) return; try { const c = SFX_AC.currentTime; B.g.gain.cancelScheduledValues(c); B.g.gain.setValueAtTime(B.g.gain.value, c); B.g.gain.linearRampToValueAtTime(0, c + t); B.s.stop(c + t + .05); } catch (e) {} }
 function bgmTick(){ try { const n = bgmWant();
   if (!n) { if (BGM) bgmStop(); return; }
+  const ln = BGM_LN; BGM_LN = n; if (ln && ln !== n) { bgmFree(ln); BGM_TH = n === 'bgm_storm'; }   // 換成颱風那首：記著，真的開始放時先打一聲遠雷
   if (BGM_R && (BGM_R.n !== n || SFX_AC.currentTime > BGM_R.until)) BGM_R = null; if (BGM_R) return;   // 停一下的那段：不放
-  if (BGM && BGM.n === n && BGM_REST[n] && SFX_AC.currentTime > BGM.t0 + BGM_LEN[n] - 1) { bgmStop(1); BGM_R = { n, until:SFX_AC.currentTime + BGM_REST[n] }; return; }   // 放完一輪
+  if (BGM && BGM.n === n && BGM_REST[n] && sfxPref().snd !== 0 && SFX_AC.currentTime > BGM.t0 + BGM_LEN[n] - 1) { bgmStop(1); BGM_R = { n, until:SFX_AC.currentTime + BGM_REST[n] }; return; }   // 放完一輪
   if (BGM && BGM.n === n) { const c = SFX_AC.currentTime, L = bgmLevel(); if (Math.abs(BGM.lv - L) > .01) { BGM.lv = L; BGM.g.gain.cancelScheduledValues(c); BGM.g.gain.setValueAtTime(BGM.g.gain.value, c); BGM.g.gain.linearRampToValueAtTime(L, c + .5); } return; }
   const b = SFX_BUF[n]; if (!b) { sfxLoad(n); return; }
-  if (n === 'bgm_storm' && BGM && BGM.n !== n) SFX('thunder', { v:.7 });   // 換成颱風那首時先一聲遠雷（研究報告：Against the Storm），用耳朵就知道天氣變了
+  if (BGM_TH && n === 'bgm_storm') SFX('thunder', { v:.7, gap:8000 }); BGM_TH = false;   // 從別首（或停一下的空檔）換過來都打；跟閃電的雷 8 秒內只響一次   // 換成颱風那首時先一聲遠雷（研究報告：Against the Storm），用耳朵就知道天氣變了
   bgmStop(1.5);
   if (b._ls == null) { const d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < .01) i++; b._ls = i / b.sampleRate; }
   const s = SFX_AC.createBufferSource(), g = SFX_AC.createGain(), L = bgmLevel(); s.buffer = b; s.loop = true; s.loopStart = b._ls; s.loopEnd = Math.min(b.duration, b._ls + (BGM_LEN[n] || b.duration));

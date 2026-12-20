@@ -2804,12 +2804,12 @@ function drawEpisode(now){
 // 勇者頭上的泡泡：排隊，每則至少停 3.5 秒
 function bubbleTick(now){ const h = H(); if (!h) return;
   if (BUB.h !== h) { BUB.h = h; BUB.q = []; BUB.cur = null; }   // 換了一代勇者，上一代的話不要接著冒出來
-  if (BUB.cur && (BUB.cur.until < now || BUB.cur.until - now > 3600)) BUB.cur = null;   // 時間到，或時間對不上（例如分頁被暫停過）就收掉
+  if (BUB.cur && (BUB.cur.until < now || BUB.cur.until - now > (BUB.cur.dur || 3500) + 100)) BUB.cur = null;   // 時間到，或時間對不上（例如分頁被暫停過）就收掉
   { const q = S.q, qt = q && !offline && !q.text.startsWith('（') ? (typeof qIntro === 'function' && qIntro(q) ? (now - QI.t < 450 ? '！' : QI.line) : q.text) : null;   // v20.83：先「！」、再開場一句，選項出來時換成問題   // v20.80（開發者 12/7「頭上的對話泡泡要一直留著，等玩家選完才消失」）：他問你話時，那句話一直掛在頭上
     if (qt && qt === q.text) { BUB.q = BUB.q.filter(t => t !== q.text); BUB.cur = null; return; }   // v20.86（開發者 12/8「要」）：說話框出來後，頭上不再重複同一句
     if (qt) { BUB.q = BUB.q.filter(t => t !== q.text); BUB.cur = { t:qt, until:now + 3500, pin:1 }; return; }
     if (BUB.cur && BUB.cur.pin) BUB.cur = null; }
-  if (!BUB.cur && BUB.q.length) { const t = BUB.q.shift(); BUB.cur = { t, until:now + 3500 + [...t].length * 1000 / BUB_CPS }; } }   // 字一個一個跑出來，跑字的時間補回去
+  if (!BUB.cur && BUB.q.length) { const t = BUB.q.shift(); const dur = 3500 + bubTypeMs([...t].length); BUB.cur = { t, until:now + dur, dur }; } }   // 字一個一個跑出來，跑字的時間補回去（dur：上面「時間對不上」的保險照這個比，檢查員 12/20）
 
 // ================= v17.94：體力照時數加減（每遊戲小時）；開發者 11/27「依建議」 =================　§B5-2
 // 睡著 +3、白天在家休息／臥床 +2.5、打怪／出任務工作 -3.5、時段工作 -3、特訓 -3、外快 -2、酒館 +0.5、其他 0
@@ -3783,7 +3783,7 @@ function bubLines(t){ const MW = 150; if (ctx.measureText(t).width <= MW) return
   return b ? [a, b] : [a]; }
 const vOff = (x, y) => x < -6 || x > 366 || y < 0 || y > SH + 20;
 function drawBubble(t, x, y, who){ if (V.look && vOff(x, y)) return;   // v19.39（定案草圖 01-01 小事）：白底、3 點深色粗框、方角、下面尖角也描邊；字用粉圓 13（約手機 14 點）
-  const tw = bubType(t, who);   // 字一個一個跑出來（方絢 12/20「講話時噠噠噠」）：框先照整句的大小畫好，字照時間露出來
+  ctx.font = '13px GenSen, Cubic11, sans-serif'; const tw = bubType(t, who, bubLines(t).join(''));   // 字一個一個跑出來（方絢 12/20「講話時噠噠噠」）：框先照整句的大小畫好，字照時間露出來（太長被截成「…」的照畫出來的字算）
   ctx.font = '13px GenSen, Cubic11, sans-serif';
   const L = bubLines(t), O = 2.6, w = Math.max(...L.map(s => ctx.measureText(s).width)) + 22, hh = 12 + L.length * 17, bx = Math.round(clamp(x - w / 2, 3, 357 - w)), by = Math.round(y - 7 - hh), tx = clamp(x, bx + 12, bx + w - 12);
   if (BUB_R.length > 8) BUB_R.length = 0; BUB_R.push({ y:by, h:hh, x:bx, w });   // v20.84：記下這一格泡泡在哪，「今天收工」字卡避開
@@ -3794,10 +3794,12 @@ function drawBubble(t, x, y, who){ if (V.look && vOff(x, y)) return;   // v19.39
 }
 // 打字：每句記下開始的時間，一秒 16 個字；每露出一個字（標點、空白不算）響一聲講話聲（sfx.js sfxTalk）；兩秒沒畫到的句子忘掉，下次出來重打
 const BUB_TW = new Map(), BUB_CPS = 16;
-function bubType(t, who){ const now = performance.now(), n = [...t].length; let r = BUB_TW.get(t);
-  if (!r || now - r.seen > 2000) { r = { at:now, k:0 }; BUB_TW.set(t, r); } r.seen = now;
-  const k = Math.min(n, 1 + Math.floor((now - r.at) / 1000 * BUB_CPS));
-  if (k > r.k) { const c = [...t][k - 1]; r.k = k; if (typeof sfxTalk === 'function' && !/[\s，。！？、…「」『』（）～—,.!?~()]/.test(c)) sfxTalk(who); }
+// 跑字最多 1.2 秒：長句跑快一點，村民、路人說話留的時間不用跟著改（檢查員 12/20）
+const bubTypeMs = n => Math.min(1200, n * 1000 / BUB_CPS);
+function bubType(t, who, shown){ const now = performance.now(), ch = [...shown], n = ch.length, key = (who && who.name || who || '') + '|' + t; let r = BUB_TW.get(key);   // 誰說的也算進去：兩個人講同一句各跑各的
+  if (!r || now - r.seen > 2000) { r = { at:now, k:0 }; BUB_TW.set(key, r); } r.seen = now;
+  const k = Math.min(n, 1 + Math.floor((now - r.at) / Math.max(1, bubTypeMs(n)) * n));
+  if (k > r.k) { const c = ch[k - 1]; r.k = k; if (typeof sfxTalk === 'function' && !/[\s，。！？、…「」『』（）～—,.!?~()]/.test(c)) sfxTalk(who); }
   if (BUB_TW.size > 12) for (const [kk, v] of BUB_TW) if (now - v.seen > 2000) BUB_TW.delete(kk);
   return k; }
 // v19.0：資訊牌左上角的經紀人頭像（H1 經紀人人物做進來前先用固定的樣子）
