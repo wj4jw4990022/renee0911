@@ -14,7 +14,7 @@ const SFX_VOL = {
   hit_slash:.4, hit_arrow:.4, hit_magic:.4, hit_crit:.55, hurt:.45, miss:.3, poof:.4, elite:.6, ambush:.55, potion:.5, heal:.3, down:.55, lvup:.6,
   pick_mat:.35, chest_drop:.45, chest_open:.55, campfire:.35, camp_raid:.5, torch:.4, arrive:.45,
   anvil:.55, anvil_soft:.45, quench:.5, forge_up:.55, forge_star:.6, snip:.5, brew:.45,
-  morning:.3, cheers:.5, knock:.5, train:.35, thunder:.5, rain:.1, talk:.22, gate_hit:.7, gate_win:.6, gate_open:.5, amb_birds:.12, amb_crickets:.06,   // 雨聲調小（方絢 12/20「下雨天的音效有點吵」）
+  morning:.3, cheers:.5, knock:.5, train:.35, thunder:.5, rain:.1, talk:.22, boss_start:.6, confess:.5, wedding:.5, scandal:.5, door_slam:.5, jail:.5, farewell:.45, retire:.45, newgen:.5, race:.5, tourney:.5, auction:.5, award:.5, coach:.4, horse:.4, amb_fire:.05, amb_wind:.08, gate_hit:.7, gate_win:.6, gate_open:.5, amb_birds:.12, amb_crickets:.06,   // 雨聲調小（方絢 12/20「下雨天的音效有點吵」）
   stamp:.5, depart:.3, go_out:.4, deal:.55, lose:.45, build:.45, built:.55, office_up:.6, poach:.5,
   drama:.4, trust_up:.4, trust_down:.4, letter:.5, alarm:.5,
 };
@@ -156,7 +156,7 @@ sfxWrap('cfxRun', () => {}, (steps) => { try { const st = document.querySelector
 sfxWrap('procSend', (r, [k]) => { if (r === false) return; SFX(String(k)[0] === 'p' ? 'anvil_soft' : 'snip'); });
 
 // ---------- 事務所、業務 §K總-10-6 ----------
-sfxWrap('bizGo', (r, a, o0) => { if (S && S.agOut && S.agOut !== o0) SFX('go_out'); }, () => S && S.agOut);
+sfxWrap('bizGo', (r, [k], o0) => { if (S && S.agOut && S.agOut !== o0) { SFX('go_out'); if (typeof AGW_FAR !== 'undefined' && AGW_FAR[k]) SFX('coach', { d:900 }); } }, () => S && S.agOut);   // 村子-4：去王都、外地搭驛馬車
 sfxWrap('bizReturn', (r, a, o) => { if (o && o.k !== 'class') SFX('deal', { d:300 }); else if (o) SFX('arrive'); }, () => S && S.agOut);
 sfxWrap('bizRival', (r, [i], e0) => { if (e0 && (S.bizBack || [])[i] !== e0) SFX('lose'); }, i => (S.bizBack || [])[i]);
 sfxWrap('facBuild', (r, a, b0) => { if (S && S.build && !b0) SFX('build'); }, () => S && S.build);
@@ -172,7 +172,16 @@ sfxWrap('gwStart', () => { const G = typeof GWIN !== 'undefined' && GWIN; if (!G
 // 錢-8 年終：月結那聲的加長版，最後多一聲漂亮的收尾
 sfxWrap('yearEnd', (r, [h]) => { if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return; SFX('pay_month', { d:150 }); SFX('coins', { d:1100 }); SFX('forge_star', { v:.7, d:1900 }); });
 // 戰鬥-16 轉職：升級的加長版；事件-7 闖村打贏：小號角
-sfxWrap('addMsg', (r, [kind, text, tag]) => { if (tag === '轉職') SFX('forge_star', { v:.8, d:500 });   /* 升級那聲每 0.25 秒看狀態時會響 */ else if (tag === '守住了') SFX('gate_win', { v:.8 }); });
+// 事件那行的標籤 → 聲音（人生大事、魔王、武鬥大會、馬、捐款；離線補算時 SFX 自己會擋掉）
+const SFX_TAG = { 守住了:'gate_win', 求婚:'confess', 戀愛:'confess', 婚禮:'wedding', 狗仔:'scandal', 輿論:'scandal', 記者:'scandal', 證據曝光:'scandal', 罷工:'door_slam', 出走:'door_slam', 不告而別:'door_slam',
+  入獄:'jail', 告別:'farewell', 噩耗:'farewell', 退休:'retire', 魔王攻村:'boss_start', 魔王復活:'boss_start', 魔王再臨:'boss_start', 武鬥大會:'tourney', 捐款:'anvil', 買馬:'horse', 送馬:'horse', 賣馬:'horse', 你的馬:'horse' };
+sfxWrap('addMsg', (r, [kind, text, tag]) => { if (tag === '轉職') SFX('forge_star', { v:.8, d:500 });   /* 升級那聲每 0.25 秒看狀態時會響 */ else if (SFX_TAG[tag]) SFX(SFX_TAG[tag], { gap:1500 }); });
+sfxWrap('nextGen', () => SFX('newgen'));   // 事件-15 換下一代：鑿石頭兩下，再一聲新開始
+sfxWrap('raceRun', () => SFX('race'));   // 活動-1 賽馬
+sfxWrap('aucShow', () => SFX('auction', { gap:5000 })); sfxWrap('aucWin', () => SFX('auction'));   // 活動-3 拍賣會：開場、落槌
+sfxWrap('yearAwards', () => SFX('award'));   // 活動-4 年度大賞
+// 村子-8 早起練功：照畫面上每揮一下劍響一聲（daily.js 早起練功那段：1.2～5.8 秒、每 0.65 秒揮一次）
+try { const D = DLYD.dawnRun, p0 = D.pose; D.pose = function(T, p, now){ const r = p0.apply(this, arguments); try { if (p >= 1200 && p < 5800) { const k = Math.floor((p - 1200) / 650); if (k !== T._sfx) { T._sfx = k; SFX('train', { r:sfxR() }); } } } catch (e) {} return r; }; } catch (e) {}
 // 信任變了（他頭上飄愛心、碎心那種）：一次變 2 以上才響，3 秒內只響一次
 sfxWrap('adj', (r, [k, v]) => { if (k !== 'trust' || !(Math.abs(v) >= 2)) return; SFX(v > 0 ? 'trust_up' : 'trust_down', { gap:3000, d:200 }); });
 // 半夜魔物闖村：警鐘
@@ -199,7 +208,7 @@ setInterval(() => { try {
   if (!S || !H()) return; if (typeof offline !== 'undefined' && offline) { SFX_W = null; return; }
   const n = sfxSnap(), o = SFX_W; SFX_W = n; sfxGold(); if (!o) return;
   if (n.lv > o.lv) SFX('lvup');
-  if (n.bq && n.bq !== o.bq && !SFX_TUT.has('bq' + n.bq)) { SFX_TUT.add('bq' + n.bq); SFX('ui_ask', { v:.6, r:1.12 }); }   // 他頭上冒「？」泡泡（看得到時才響、同一個只響一次）
+  if (n.bq && n.bq !== o.bq && !SFX_TUT.has('bq' + n.bq)) { SFX_TUT.add('bq' + n.bq); SFX('ui_ask', { v:.6, r:1.12 }); try { const h = H(); if (heroMap(h) === 'vil' && !V.inside && (V.t || 0) === (VT.office || 0) && Math.abs(V.x - VD.office) < 24) SFX('knock', { d:200 }); } catch (e) {} }   // 村子-7：他走到事務所門口冒泡泡，先敲兩下門   // 他頭上冒「？」泡泡（看得到時才響、同一個只響一次）
   if (n.bell > o.bell) SFX('ui_bell', { gap:4000 });
   if (n.rank > o.rank) SFX('office_up', { d:300 });
   if (n.tut !== o.tut && n.tut !== '|' && !SFX_TUT.has(n.tut)) { SFX_TUT.add(n.tut); SFX('ui_tut', { gap:600 }); }   // 同一步被小卡蓋住再出來不重響
@@ -212,7 +221,9 @@ setInterval(() => { try {
   { const h = H(), w = S.weather, on = (typeof dlyRainOn === 'function' && dlyRainOn()) || w === 'rain' || w === 'storm'; sfxLoop('rain', on && performance.now() - SFX_WX < 600 && !!h);
     // 村子的環境聲（研究報告）：白天晴天鳥叫、晚上沒下雨蟲鳴；他在村子、地圖有在畫才放
     const vil = !!h && performance.now() - SFX_WX < 600 && heroMap(h) === 'vil', night = bgmNight();
-    sfxLoop('amb_birds', vil && !on && w !== 'snow' && !night && hourOf() < 18); sfxLoop('amb_crickets', vil && !on && w !== 'snow' && night); }   // 雨：地圖有在畫才放（整頁蓋住就不畫地圖）
+    sfxLoop('amb_birds', vil && !on && w !== 'snow' && !night && hourOf() < 18); sfxLoop('amb_crickets', vil && !on && w !== 'snow' && night);
+    sfxLoop('amb_fire', vil && !night && hourOf() >= 7 && hourOf() < 19);   // 鐵匠-5 爐火：白天在村子很小聲
+    sfxLoop('amb_wind', !!h && performance.now() - SFX_WX < 600 && heroMap(h) !== 'vil'); }   // 環境-1 野外的風   // 雨：地圖有在畫才放（整頁蓋住就不畫地圖）
 } catch (e) {} }, 250);
 
 // ---------- 背景音樂 §K總-10-8（v22.91，開發者 12/20「有背景音樂嗎」→「可以」）----------
