@@ -172,13 +172,15 @@ function simulate(dt){
   if (typeof hidTick === 'function' && !offline) hidTick();   // v20.56：隱藏事件
   if (typeof gateBubNoon === 'function' && !offline) gateBubNoon(h);   // v22.69（試跑 v22.68）：出任務中，中午再問一次守門
   if (typeof mealTick === 'function') mealTick(h);   // v18.24：吃飯、洗澡的效果（離線也算）
+  // §D4-2 12/20：受傷走回來（h.hw）：進了診所、不躺了就收；離線補跑時直接回村（照舊）
+  if (h.hw && (h.act !== 'bed' || offline || (heroMap(h) === 'vil' && V.inside === 'clinic'))) { if (offline && h.act === 'bed' && !inVil(h)) { h.x = GX; h.y = GY; } delete h.hw; }
   // 移動
   if (!offline) {
     if (typeof otTick === 'function') otTick(h, hourOf());   // v22.42（檢查員）：17:30 先決定要不要加班，再看住小屋、算收工，不然同一刻先說「明天繼續」又說「加班」
     stayTick(h, hourOf()); if (typeof mcTick === 'function') mcTick(h, hourOf());   // v22.48：委託紮營（mcamp.js）   // v21.91：要放在決定往哪走之前，不然會先踏出回村的第一步
     const hm = heroMap(h);
     if (hm !== h.lastMap) h.lastMap = hm;   // v17.11：同一條路，不再瞬移
-    const sp = (hm !== 'vil' || h.act === 'hunt' || h.act === 'home' || h.act === 'mission' ? 34 : 18) * (hm === 'wild' ? WILD_K : 1) * (hasP(h, 'lame') ? [.7, .85, .95][h.aid || 0] : 1) * (dt);   // 12/16（開發者「勇者打完任務後，為什麼移動速度會變慢？」→「改」）：在野外不管在做什麼都用正常速度   // 12/15（開發者「在野外的移動速度再快 1.2 倍」）：野外走路 ×1.2（村子裡不變；同行的人跟著他的腳印走，一起變快）
+    const sp = (hm !== 'vil' || h.act === 'hunt' || h.act === 'home' || h.act === 'mission' ? 34 : 18) * (hm === 'wild' ? WILD_K : 1) * (hasP(h, 'lame') ? [.7, .85, .95][h.aid || 0] : 1) * (h.hw ? HW_SPD[h.hw.k] || .6 : 1) * (dt);   /* §D4-2 12/20：受傷一跛一跛走回來，比較慢 */   // 12/16（開發者「勇者打完任務後，為什麼移動速度會變慢？」→「改」）：在野外不管在做什麼都用正常速度   // 12/15（開發者「在野外的移動速度再快 1.2 倍」）：野外走路 ×1.2（村子裡不變；同行的人跟著他的腳印走，一起變快）
     const dx = h.tx - h.x, dy = h.ty - h.y, d = Math.hypot(dx, dy);
     if (sleeping()) { h.tx = GX; h.ty = GY; }
     else if (h.act === 'hunt' && hourOf() < Math.max(h.lateWake === dk() ? 9 : 7, h.dlyHang === dk() ? 11 : 7) && !h.campOut) { h.x = GX; h.y = GY; }   /* v21.17：熬夜打怪的隔天睡到 9 點 */   /* v21.05：在營地醒來的不回村子 */
@@ -186,6 +188,7 @@ function simulate(dt){
     if (h.act === 'hunt' && hourOf() < Math.max(h.lateWake === dk() ? 9 : 7, h.dlyHang === dk() ? 11 : 7)) h.leg = null; else legTick(h, d);   // v17.12：遠路照交通工具的速度走；v17.107：7 點出門前不算路程（狀態寫「準備出門」，預計到達時間才準）
     if (V.exiting && performance.now() < V.exiting) { /* 畫面上還在村子裡走向村口，先不出發 */ }
     else if (h.leg && h.leg.stop > performance.now()) { /* v17.45：路上被偷襲，停下打一回合 */ }
+    else if (h.hw && hwPause(performance.now())) { /* §D4-2：一跛一跛走幾步，停下來喘一口氣 */ }
     else if (d > 1) { const L = h.leg, s2 = L ? Math.max(sp, L.spd * dt) : sp, w = typeof wildWay === 'function' ? wildWay(h) : null;   // v19.4：換格子先走到藤蔓再爬
       h._wayX = w ? w[0] : null;   // v21.95（開發者 12/15 錄影「勇者是倒退走路的」）：中途先走去藤蔓、出口時，記下現在真正走向哪裡，畫他時臉朝這邊
       if (w) { const ex = w[0] - h.x, ey = w[1] - h.y, ed = Math.hypot(ex, ey) || 1; h.x += ex / ed * Math.min(ed, s2); h.y += ey / ed * Math.min(ed, s2); } else if (!L && hm !== 'vil' && Math.abs(dy) > 1 && Math.abs(dx) > 1) { if (dy > 0) h.y += Math.sign(dy) * Math.min(Math.abs(dy), s2); else h.x += Math.sign(dx) * Math.min(Math.abs(dx), s2); }   // v20.37（開發者「從據點走出來，斜斜的走到目的地」）：野外先走下路面再橫著走；回據點先橫著走到門口再上去
@@ -271,7 +274,7 @@ function slowMul(){
     if (typeof meetHold === 'function' && meetHold()) return 0;   // v20.85：記者、新人來找他說話時，他停下來
     const vs = heroMap(h) === 'vil' && !heroHidden(h) && !V.inside && V.x != null && V.mv ? V.slow || 1 : 1;   // v21.64：村子裡走路要放慢多少（特訓、養傷、大會也要算，不然走過去就是大半天）
     if (h.act === 'train') return TRAIN_FAST * vs;
-    if (h.act === 'bed' || heroHidden(h)) return FIXED_FAST * vs;   // v18.26 開發者：住院、回老家、失蹤、私事、臥底……畫面固定時快轉   // v18.8 開發者：特訓一個月約 40 秒（1 倍速）
+    if ((h.act === 'bed' && !h.hw) || heroHidden(h)) return FIXED_FAST * vs;   /* §D4-2 12/20：受傷正在走回來，不快轉（走完進了診所才快轉） */   // v18.26 開發者：住院、回老家、失蹤、私事、臥底……畫面固定時快轉   // v18.8 開發者：特訓一個月約 40 秒（1 倍速）
     if (typeof ELX !== 'undefined' && ELX) return SLOW_MUL;   // 精英怪對戰
     if (hfxOn(h, now, .9 / TEMPO) || scnFxOn(h, now, .9 / TEMPO) || ambFx(h, now)) return SLOW_MUL;   // v18.40：交手變兩倍，慢動作減半（一天的長度不變；動畫本身照原速）   // 打怪交手、任務演出、路上遭遇（v18.12：一次交手只揮 1 下，慢動作 0.9 秒就夠，一天的長度和原本差不多）
     if (typeof otMealPh === 'function' && otMealPh(h)) return SLOW_MUL;   // v22.42：加班在野外生火吃晚餐，放慢讓動畫演完

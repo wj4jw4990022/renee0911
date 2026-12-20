@@ -77,7 +77,7 @@ BLD_N = {'p_lamp': '路燈', 'p_crate': '木箱', 'p_barrel': '木桶', 'p_bench
 CODE_N = {'BY_PINE': '墓園的松樹', 'BY_FL': '墓前的花', 'BY_ST': '墓碑', 'ghost': '幽靈', 'stone': '石頭', 'bigstone': '大石頭', 'cross': '十字架', 'chest': '寶箱', 'fish': '魚',
   'house': '房子', 'city': '城鎮', 'board': '告示板', 'dog': '狗', 'bell': '鈴', 'bluestone': '藍色石頭', 'snowman': '雪人', 'snowsmall': '小雪人', 'golem': '石像', 'cart': '推車',
   'table': '桌子', 'fountain': '噴泉', 'axe': '斧頭', 'bag': '袋子', 'ladder': '梯子', 'lamp': '燈', 'mug': '杯子', 'fire0': '營火 1', 'fire1': '營火 2', 'fire2': '營火 3', 'heart': '愛心',
-  'S5': '打造星星', 'G': '墓碑（結局小圖）', 'HAND_PX': '「點牠」白手指', 'TF_BAG': '錢袋', 'R': '小地圖格', 'he': '書籤・勇者', 'case': '書籤・案子', 'office': '書籤・事務所',
+  'S5': '打造星星', 'G': '墓碑（結局小圖）', 'HW_CRUTCH': '受傷走回來撐的樹枝', 'HAND_PX': '「點牠」白手指', 'TF_BAG': '錢袋', 'R': '小地圖格', 'he': '書籤・勇者', 'case': '書籤・案子', 'office': '書籤・事務所',
   'gear': '書籤・裝備', 'hour': '書籤・沙漏', 'menu': '書籤・選單', 'CR': '礦坑水晶', 'IR': '冰柱', 'Y_JUICE': '果汁杯'}
 
 EQ_N = {}

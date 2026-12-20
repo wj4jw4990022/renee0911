@@ -52,7 +52,7 @@ const dlySaid = (T, p, ms) => T.said && T.said.length && p >= T.saidAt && p < T.
 const dlyMine = () => !!((typeof LFE !== 'undefined' && LFE && LFE.k === 'dly') || (typeof TS !== 'undefined' && TS && String(TS.k).startsWith('dly_')));
 const dlyVilOk = (h, inOk) => !offline && !!h && heroMapRaw(h) === 'vil' && !heroHidden(h) && !LFE && !lfeBusy() && lfeRun() && !['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act)
   && VD.gate != null && V.x != null && !V.st && (!V.pk || (inOk && V.inside === 'home')) && !h.fighting && !h.leg && !h.dlv && (!V.inside || (inOk && V.inside === 'home')) && !(typeof tourRound === 'function' && S.tourShow && tourRound() >= 0);
-const dlyWildOk = (h, legOk, road) => !offline && !!h && !TS && heroMap(h) !== 'vil' && !heroHidden(h) && !h.fighting && !h.dlv && !(typeof sleeping === 'function' && sleeping()) && (!road || tfRoad(h)) && (legOk || !h.leg) && !tfBusy() && !tfOther() && !(typeof sitOn === 'function' && sitOn(h)) && !(typeof guardOn === 'function' && guardOn(h)) && tfSeen(...tfHeroXY(h));
+const dlyWildOk = (h, legOk, road) => !offline && !!h && !h.hw /* §D4-2：受傷走回來的路上不演 */ && !TS && heroMap(h) !== 'vil' && !heroHidden(h) && !h.fighting && !h.dlv && !(typeof sleeping === 'function' && sleeping()) && (!road || tfRoad(h)) && (legOk || !h.leg) && !tfBusy() && !tfOther() && !(typeof sitOn === 'function' && sitOn(h)) && !(typeof guardOn === 'function' && guardOn(h)) && tfSeen(...tfHeroXY(h));
 
 // 村子裡：借人生大事的演出（鏡頭、停時鐘、把用到的村民從街上收起來、演完站回去）
 LFED.dly = { x:it => it.T.x, get t(){ return DLY_T ? DLY_T.t : 0; }, get crowd(){ return DLY_T ? DLY_T.crowd || 0 : 0; },
