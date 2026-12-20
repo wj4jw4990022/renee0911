@@ -47,7 +47,7 @@ def notes(seq, duty=.5, kind='sq', vol=12, rel=2, hold=None):
         fs += [f] * n; vs += vv
     return chan(kind, fs, vs, duty)
 # 開發者 12/20「用外掛的」：這些改用外掛 SoundWeaver 的錄音（MIT 授權，見 sfx/外掛音效授權_SoundWeaver_MIT.txt），這裡不再蓋掉；對照表在 tools/sfx/外掛對照.txt
-PLUG = set('ui_tap ui_back ui_no ui_help ui_menu ui_card ui_new ui_ask ui_pick ui_bell ui_tut sign coin coins coin_out coin_low pay_month lvup office_up trust_up trust_down deal lose letter stamp built go_out depart pick_mat'.split())
+PLUG = set('thunder ui_tap ui_back ui_no ui_help ui_menu ui_card ui_new ui_ask ui_pick ui_bell ui_tut sign coin coins coin_out coin_low pay_month lvup office_up trust_up trust_down deal lose letter stamp built go_out depart pick_mat'.split())
 def save(name, x, peak=.85):
     if name in PLUG: return
     m = np.max(np.abs(x)) or 1; x = x / m * peak

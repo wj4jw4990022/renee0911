@@ -14,12 +14,12 @@ const SFX_VOL = {
   hit_slash:.4, hit_arrow:.4, hit_magic:.4, hit_crit:.55, hurt:.45, miss:.3, poof:.4, elite:.6, ambush:.55, potion:.5, heal:.3, down:.55, lvup:.6,
   pick_mat:.35, chest_drop:.45, chest_open:.55, campfire:.35, camp_raid:.5, torch:.4, arrive:.45,
   anvil:.55, anvil_soft:.45, quench:.5, forge_up:.55, forge_star:.6, snip:.5, brew:.45,
-  morning:.3, cheers:.5, knock:.5, train:.35, thunder:.5, rain:.18,
+  morning:.3, cheers:.5, knock:.5, train:.35, thunder:.5, rain:.1, talk:.22, amb_birds:.12, amb_crickets:.06,   // 雨聲調小（方絢 12/20「下雨天的音效有點吵」）
   stamp:.5, depart:.3, go_out:.4, deal:.55, lose:.45, build:.45, built:.55, office_up:.6, poach:.5,
   drama:.4, trust_up:.4, trust_down:.4, letter:.5, alarm:.5,
 };
 const SFX_LV = [.35, .65, 1];
-const SFX_MAP = new Set(['hit_slash', 'hit_arrow', 'hit_magic', 'hit_crit', 'hurt', 'miss', 'poof', 'heal', 'potion', 'pick_mat', 'chest_drop', 'elite', 'ambush', 'campfire', 'camp_raid', 'torch', 'anvil', 'anvil_soft', 'quench', 'depart', 'cheers']);   // 設定：小、中、大
+const SFX_MAP = new Set(['hit_slash', 'hit_arrow', 'hit_magic', 'hit_crit', 'hurt', 'miss', 'poof', 'heal', 'potion', 'pick_mat', 'chest_drop', 'elite', 'ambush', 'campfire', 'camp_raid', 'torch', 'anvil', 'anvil_soft', 'quench', 'depart', 'cheers', 'talk']);   // 設定：小、中、大
 let SFX_AC = null, SFX_GAIN = null, SFX_ON = false;
 const SFX_BUF = {}, SFX_LOADING = {}, SFX_LAST = {};
 const sfxPref = () => typeof pref !== 'undefined' ? pref : { snd:1, sv:1 };
@@ -28,11 +28,11 @@ function sfxLoad(n){ if (SFX_BUF[n] || SFX_LOADING[n] || !SFX_AC) return; SFX_LO
   fetch(`sfx/${n}.mp3?v=${SFX_V}`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => new Promise((ok, no) => SFX_AC.decodeAudioData(b, ok, no)))
     .then(buf => { SFX_BUF[n] = buf; }).catch(() => {}).finally(() => { delete SFX_LOADING[n]; }); }
 function sfxUnlock(){ try {
-  if (!SFX_AC) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; SFX_AC = new AC({ latencyHint:'interactive' }); SFX_GAIN = SFX_AC.createGain(); SFX_GAIN.connect(SFX_AC.destination); sfxVol(); Object.keys(SFX_VOL).forEach(sfxLoad); try { const h = H(); if (sfxPref().mus !== 0) sfxLoad(h && heroMap(h) === 'vil' ? 'bgm_vil' : 'bgm_wild'); } catch (e) {} }
+  if (!SFX_AC) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; SFX_AC = new AC({ latencyHint:'interactive' }); SFX_GAIN = SFX_AC.createGain(); SFX_GAIN.connect(SFX_AC.destination); sfxVol(); Object.keys(SFX_VOL).forEach(sfxLoad); try { const h = H(); if (sfxPref().mus !== 0) sfxLoad(h && heroMap(h) === 'vil' ? bgmVil() : h ? bgmZone(h) : 'bgm_vil'); } catch (e) {} }
   if (SFX_AC.state === 'suspended') SFX_AC.resume(); SFX_ON = true; } catch (e) {} }
 ['pointerdown', 'touchend', 'keydown'].forEach(t => document.addEventListener(t, sfxUnlock, { capture:true, passive:true }));
 // 12/20（開發者「按下去有點延遲」）：一打開遊戲就先把聲音載好、解碼好（聲音還不會出來，等你第一次點畫面才開），第一下就有聲音
-setTimeout(() => { try { if (SFX_AC) return; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; SFX_AC = new AC({ latencyHint:'interactive' }); SFX_GAIN = SFX_AC.createGain(); SFX_GAIN.connect(SFX_AC.destination); sfxVol(); Object.keys(SFX_VOL).forEach(sfxLoad); if (sfxPref().mus !== 0) ['bgm_vil', 'bgm_wild'].forEach(sfxLoad); } catch (e) {} }, 800);   // 音樂關掉的不先載背景音樂（檔案大、手機吃記憶體）
+setTimeout(() => { try { if (SFX_AC) return; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; SFX_AC = new AC({ latencyHint:'interactive' }); SFX_GAIN = SFX_AC.createGain(); SFX_GAIN.connect(SFX_AC.destination); sfxVol(); Object.keys(SFX_VOL).forEach(sfxLoad); if (sfxPref().mus !== 0) { const h = typeof H === 'function' && S ? H() : null; ['bgm_vil', 'bgm_z0', h ? bgmVil() : null, h ? bgmZone(h) : null].filter(Boolean).forEach(sfxLoad); } } catch (e) {} }, 800);   // 音樂關掉的不先載背景音樂（檔案大、手機吃記憶體）
 function sfxVol(){ if (SFX_GAIN) SFX_GAIN.gain.value = SFX_LV[sfxPref().sv ?? 1] ?? .65; }
 // 現在能不能響：沒關音效、不是離線補算、分頁在前面
 const sfxOk = () => SFX_ON && SFX_AC && sfxEnabled() && !(typeof offline !== 'undefined' && offline) && !document.hidden;
@@ -44,6 +44,12 @@ function SFX(n, o = {}){ try {
   const s = SFX_AC.createBufferSource(), g = SFX_AC.createGain(); s.buffer = b; s.playbackRate.value = o.r || 1; g.gain.value = (SFX_VOL[n] ?? .5) * (o.v ?? 1) * dim;
   s.connect(g); g.connect(SFX_GAIN); s.start(SFX_AC.currentTime + Math.max(0, (o.d || 0) / 1000));
   return s; } catch (e) {} }
+// 講話聲（方絢 12/20 選「講話 A」）：泡泡裡每露出一個字響一聲（map.js bubType），標點不響。每個人固定一個音高（研究報告：動物森友會、Undertale 一聽就知道誰在講）：
+// 女生高、男生低、路人中間，勇者再照名字上下差一點；每聲只在這個音高附近小跳一下
+const TALK_ST = [0, 1, -1, 2, 0];
+function sfxTalk(who){ const sex = who && typeof who === 'object' ? who.sex : who; let base = sex === 'f' ? 1.12 : sex === 'm' ? .74 : .92;
+  if (who && who.name) { let k = 0; for (const c of who.name) k = (k * 31 + c.codePointAt(0)) % 997; base *= 2 ** ((k % 5 - 2) / 12); }
+  SFX('talk', { r:base * 2 ** (TALK_ST[Math.floor(Math.random() * 5)] / 12), gap:40 }); }
 const sfxR = (a = .94, b = 1.06) => a + Math.random() * (b - a);   // 一樣的聲音每次音高差一點，比較不機械
 // 一直放的聲音（雨）：on＝要不要放
 const SFX_LOOP = {};
@@ -195,26 +201,43 @@ setInterval(() => { try {
   if (n.act !== o.act && (n.act === 'hunt' || n.act === 'mission') && !['hunt', 'mission', 'camp'].includes(o.act)) SFX('depart');
   if (n.ot && !o.ot) SFX('torch');
   if (n.hr === 6 && o.hr !== 6) SFX('morning');   // 早上 6 點、新的一週（遊戲時鐘是 6～30，跨日 29 點跳回 6 點）
-  { const h = H(), w = S.weather, on = (typeof dlyRainOn === 'function' && dlyRainOn()) || w === 'rain' || w === 'storm'; sfxLoop('rain', on && performance.now() - SFX_WX < 600 && !!h); }   // 雨：地圖有在畫才放（整頁蓋住就不畫地圖）
+  { const h = H(), w = S.weather, on = (typeof dlyRainOn === 'function' && dlyRainOn()) || w === 'rain' || w === 'storm'; sfxLoop('rain', on && performance.now() - SFX_WX < 600 && !!h);
+    // 村子的環境聲（研究報告）：白天晴天鳥叫、晚上沒下雨蟲鳴；他在村子、地圖有在畫才放
+    const vil = !!h && performance.now() - SFX_WX < 600 && heroMap(h) === 'vil', night = bgmNight();
+    sfxLoop('amb_birds', vil && !on && w !== 'snow' && !night && hourOf() < 18); sfxLoop('amb_crickets', vil && !on && w !== 'snow' && night); }   // 雨：地圖有在畫才放（整頁蓋住就不畫地圖）
 } catch (e) {} }, 250);
 
 // ---------- 背景音樂 §K總-10-8（v22.91，開發者 12/20「有背景音樂嗎」→「可以」）----------
-// 兩首 8-bit（tools/sfx/bgm.py）：他在村子放村子那首，在野外放野外那首，換地方時 1.5 秒淡進淡出。
+// 真樂器音色（方絢 12/20「不要 8bit 了」；村子和雪山 tools/sfx/music.py，野外其他六區用外掛 animation-studio 的樂器 tools/sfx/zones_plugin.js）。
+// 村子照天氣和白天晚上換、野外照地區換（bgmVil、bgmZone），換的時候 1.5 秒淡進淡出。
 // 選單開著小一點、大事對話時更小；設定「音樂」可以關。mp3 開頭會多一小段空白，載入後找第一個有聲音的點當循環起點，才接得順
-const BGM_LEN = { bgm_vil:160 / 3, bgm_wild:64 * 60 / 92 }, BGM_VOL = .3;
+// 每首一輪幾秒（16 小節 × 4 拍 × 60 ÷ 每分鐘拍數；tools/sfx/music.py）
+const BGM_LEN = { bgm_vil:64 * 60 / 76, bgm_rain:64 * 60 / 66, bgm_storm:64 * 60 / 80, bgm_snow:64, bgm_night:64 * 60 / 54,
+  bgm_z0:64 * 60 / 96, bgm_z1:64 * 60 / 84, bgm_z2:64 * 60 / 92, bgm_z3:64 * 60 / 72, bgm_z4:64 * 60 / 88, bgm_z5:64 * 60 / 66, bgm_z6:64 * 60 / 70 }, BGM_VOL = .3;
+// 放完一輪先停一下（研究報告：星露谷物語，比較不會聽膩）：村子晴天那首放完停 20 秒，這段只剩鳥叫（amb_birds）
+const BGM_REST = { bgm_vil:20 }; let BGM_R = null;   // { n, until }
 let BGM = null;   // { n, s, g }
 function bgmWant(){ try { const p = sfxPref(); if (p.mus === 0 || !SFX_ON || !SFX_AC || (typeof offline !== 'undefined' && offline) || document.hidden || !S) return null;   // 音效關掉、音樂開著也照放
   const h = H(); if (!h || ['dead', 'retired', 'left'].includes(h.act)) return null;   // 12/20（開發者「沒有背景音樂」）：這行原本被寫進上一行的註解裡，h 沒有定義，音樂一直沒放
-  return heroMap(h) === 'vil' ? 'bgm_vil' : 'bgm_wild'; } catch (e) { return null; } }
+  return heroMap(h) === 'vil' ? bgmVil() : bgmZone(h); } catch (e) { return null; } }
+// 野外照地區換曲（方絢 12/20「不要戰鬥，換成草原、森林…依地區製作」）：打怪看他在哪一區、紮營看營地、委託看委託的區，都不是就放草原那首
+function bgmZone(h){ const z = h.act === 'hunt' ? h.zone : h.act === 'camp' ? h.campZ : h.act === 'mission' && h.mission ? h.mission.z : -1; return 'bgm_z' + (z >= 0 && z < 7 ? z : 0); }
+// 村子照天氣換曲（方絢 12/20「背景音樂依照天氣狀況變換」）：下雨（午後雷陣雨也算）、颱風、下雪各一首，其他放晴天那首；換天氣跟換地方一樣淡出淡入
+function bgmVil(){ const w = S && S.weather; return (typeof dlyRainOn === 'function' && dlyRainOn()) || w === 'rain' ? 'bgm_rain' : w === 'storm' ? 'bgm_storm' : w === 'snow' ? 'bgm_snow' : bgmNight() ? 'bgm_night' : 'bgm_vil'; }
+// 晚上（20 點到隔天 6 點）放慢版、只剩豎琴，背景蟲鳴（研究報告：晚上安靜一點）
+const bgmNight = () => typeof hourOf === 'function' && hourOf() >= 20;
 function bgmLevel(){ return BGM_VOL * (typeof DR !== 'undefined' && DR ? .35 : typeof sheetT !== 'undefined' && sheetT ? .6 : 1); }
 function bgmStop(t = .8){ const B = BGM; BGM = null; if (!B) return; try { const c = SFX_AC.currentTime; B.g.gain.cancelScheduledValues(c); B.g.gain.setValueAtTime(B.g.gain.value, c); B.g.gain.linearRampToValueAtTime(0, c + t); B.s.stop(c + t + .05); } catch (e) {} }
 function bgmTick(){ try { const n = bgmWant();
   if (!n) { if (BGM) bgmStop(); return; }
+  if (BGM_R && (BGM_R.n !== n || SFX_AC.currentTime > BGM_R.until)) BGM_R = null; if (BGM_R) return;   // 停一下的那段：不放
+  if (BGM && BGM.n === n && BGM_REST[n] && SFX_AC.currentTime > BGM.t0 + BGM_LEN[n] - 1) { bgmStop(1); BGM_R = { n, until:SFX_AC.currentTime + BGM_REST[n] }; return; }   // 放完一輪
   if (BGM && BGM.n === n) { const c = SFX_AC.currentTime, L = bgmLevel(); if (Math.abs(BGM.lv - L) > .01) { BGM.lv = L; BGM.g.gain.cancelScheduledValues(c); BGM.g.gain.setValueAtTime(BGM.g.gain.value, c); BGM.g.gain.linearRampToValueAtTime(L, c + .5); } return; }
   const b = SFX_BUF[n]; if (!b) { sfxLoad(n); return; }
+  if (n === 'bgm_storm' && BGM && BGM.n !== n) SFX('thunder', { v:.7 });   // 換成颱風那首時先一聲遠雷（研究報告：Against the Storm），用耳朵就知道天氣變了
   bgmStop(1.5);
   if (b._ls == null) { const d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < .01) i++; b._ls = i / b.sampleRate; }
   const s = SFX_AC.createBufferSource(), g = SFX_AC.createGain(), L = bgmLevel(); s.buffer = b; s.loop = true; s.loopStart = b._ls; s.loopEnd = Math.min(b.duration, b._ls + (BGM_LEN[n] || b.duration));
-  g.gain.value = 0; g.gain.linearRampToValueAtTime(L, SFX_AC.currentTime + 1.5); s.connect(g); g.connect(SFX_GAIN); s.start(0, b._ls); BGM = { n, s, g, lv:L }; } catch (e) {} }
+  g.gain.value = 0; g.gain.linearRampToValueAtTime(L, SFX_AC.currentTime + 1.5); s.connect(g); g.connect(SFX_GAIN); s.start(0, b._ls); BGM = { n, s, g, lv:L, t0:SFX_AC.currentTime }; } catch (e) {} }
 setInterval(bgmTick, 500);
 document.addEventListener('visibilitychange', () => { if (document.hidden) bgmStop(.2); });
