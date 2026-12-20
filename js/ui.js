@@ -64,7 +64,7 @@ function showTip(el){
   const [n, nm, d] = el.dataset.tip.split('|'), bx = $('tipbox'), app = $('app').getBoundingClientRect(), r = el.getBoundingClientRect();
   bx.innerHTML = `<div class="tbr">${IC(n, 2)}<b>${esc(nm)}</b></div>${d ? `<div class="tbd">${esc(d)}</div>` : ''}<i class="tar"></i>`;
   bx.classList.add('on'); const w = bx.offsetWidth * UIZ, h = bx.offsetHeight * UIZ, cx = r.left + r.width / 2 - app.left;
-  const x = clamp(cx - w / 2, 8, app.width - w - 8), below = r.bottom - app.top + h + 14 < app.height;
+  const x = clamp(cx - w / 2, 8, app.width - w - 8), below = r.bottom - app.top + h + 14 < app.height && !(el.dataset.tipup && r.top - app.top - h - 14 > 0);   // v22.88（Duet 薪酬試玩：信任的說明框蓋住下面的傷病、藥水按鈕）：標了 tipup 的，上面放得下就放上面
   bx.style.left = x / UIZ + 'px'; bx.style.top = (below ? r.bottom - app.top + 10 : r.top - app.top - h - 10) / UIZ + 'px';   // 說明框自己也縮放，位置要除回去
   bx.classList.toggle('up', !below); bx.querySelector('.tar').style.left = clamp(cx - x, 12, w - 12) / UIZ + 'px';
 }
@@ -483,7 +483,7 @@ function caravanView(h){ const c = S.mt && S.mt.caravan;
     + L.map(e => cvRow(h, c, e, 'data-cv')).join('') + `<div class="f14 mu">用事務所的錢買；藥劑、寶物直接給${esc(h.name)}，其他放進倉庫</div>`;
 }
 // ================= v13：事務所頁的元件 =================　§K4-3 §G1 §H6
-const FINN = { pay:['勇者薪酬', '#e07a5f'], biz:['跑業務', '#7fc8a9'], wage:['採集工薪水', '#d4a373'], cut:['委託報酬與打怪抽成', '#6fcf97'], ag:['事務所任務', '#59a8ff'], upkeep:['每月開銷', '#ff7b7b'], loan:['還高利貸', '#ff5a5a'], shop:['買裝備與照顧', '#ffb347'], care:['幫他付房租、零用錢', '#ff9ec4'], office:['蓋設施', '#c9b6ff'], other:['其他（賽事、商隊、人情…）', '#a3abbd'], trav:['交通（傳送陣）', '#9a7ac8'], smith:['鐵匠（強化、修鑰匙）', '#e0a050'], recycle:['回收裝備', '#8fd0a8'], mat:['素材（賣、交委託）', '#b8d870'] };   // v18.19：原本都算進「其他」
+const FINN = { pay:['勇者薪酬', '#e07a5f'], biz:['跑業務', '#7fc8a9'], wage:['採集工薪水', '#d4a373'], cut:['委託報酬', '#6fcf97'], hunt:['打怪抽成', '#9bd88f'], treat:['請他吃喝、送禮', '#f2a65a'], merc:['同行傭金', '#c08457'], ag:['事務所任務', '#59a8ff'], upkeep:['每月開銷', '#ff7b7b'], loan:['還高利貸', '#ff5a5a'], shop:['買裝備與照顧', '#ffb347'], care:['幫他付房租、零用錢', '#ff9ec4'], office:['蓋設施', '#c9b6ff'], other:['其他（賽事、商隊、人情…）', '#a3abbd'], trav:['交通（傳送陣）', '#9a7ac8'], smith:['鐵匠（強化、修鑰匙）', '#e0a050'], recycle:['回收裝備', '#8fd0a8'], mat:['素材（賣、交委託）', '#b8d870'] };   // v18.19：原本都算進「其他」
 function finView(){
   const hs = (S.finH || []).slice(-12);
   if (hs.length < 2) return `<div class="sec">收支</div><div class="card k" style="font-size:12px">再過幾個月，這裡會畫出金庫的變化和錢的去向</div>`;
@@ -930,7 +930,7 @@ function featOn(k){ if (!S || !S.featNew) return true; featMig(); if (k === 'gen
 function popWhenFree(fn){ const t = setInterval(() => { if (!S || S.q || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on')) return; clearInterval(t); try { fn(); } catch (e) { console.error(e); } }, 800); }
 // §K0
 function featTick(){ if (!S || !S.featNew || offline || S.q || performance.now() < 6000 || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea')) return;   /* v21.67：有小卡開著就等，一張看完再跳下一張（原本會蓋掉月結卡）；剛打開先等離線補算 */
-  { const hr = hourOf(); if (hr < 7 || hr >= 21) return; }   // v22.66（12/18 決定 11）：新功能卡等天亮才跳（不在半夜帶你出門談案子）
+  { const hr = hourOf(); if (hr < 7 || hr >= 21) return; if (wkOf() === 0 && hr < 10) return; }   /* v22.88（Duet 薪酬試玩：月結卡一關就跳新功能卡）：月初早上留給月結卡，10 點後才跳 */   // v22.66（12/18 決定 11）：新功能卡等天亮才跳（不在半夜帶你出門談案子）
   featMig(); S.featOpen = S.featOpen || []; const r = rankOf(); if (S.featOpen.includes(3) && !S.featOpen.includes(7)) S.featOpen.push(7);   /* 舊存檔：交際已經跟人際一起開過，不再跳一次 */
   // v22.65（開發者 12/17「一次只開一個東西」）：前一樣還在帶你按、教學框或他那一句還在、「接下來會碰到的事」還沒跳，都先等；新手第一個月跟其他教學排同一條隊（隔一段才來下一樣），之後一週最多開一樣
   const m1 = typeof t1On === 'function' && t1On(), m2 = typeof t2On === 'function' && t2On(), T = S.tut || {};
@@ -941,6 +941,7 @@ function featTick(){ if (!S || !S.featNew || offline || S.q || performance.now()
   const hh = H(), hurt = !m1 && !m2 && !!hh && ((hh.hp || 0) < .6 || hh.bedDays > 0 || hh.act === 'bed' || potTot(hh) <= 2), urg = hurt && ['shop', 'care'].map(featRow).find(f => f && !S.featOpen.includes(fid(f)) && (!f.c || f.c()));   /* §K0 v22.84（Duet 五局第 4 局：教學關掉，他受傷兩次，商店、照顧整個月排不到）：教學關掉時他受傷或藥水剩 2 瓶以下，商店、照顧插隊先開，不等一天一樣 */
   if (urg && S.featUrg !== dk()) { S.featUrg = dk(); S.featWk = dk(); featCard(urg); return; }
   if (m1 || m2 ? typeof t1Free === 'function' && !t1Free() && !bizDue : S.featWk === dk()) return;
+  if (m2 && S.featWk === dk() && !bizDue) return;   // v22.88（Duet 薪酬試玩：新手第 2 個月大事、小卡同一週連跳，有時同一分鐘兩張）：第 2 個月也一週最多一張
   if (m1 && S.featDay === dk()) return;   // v22.73（AI 試跑 v22.72 第 2 條，開發者 12/19「修」）：新手第一個月一天最多開一樣（第 4 週業務先開）
   if (m2) { const L = ['ware', 'craft', 'biz'].map(featRow).find(f => f && !S.featOpen.includes(fid(f)) && (!f.c || f.c()));   // 第一個月沒輪到的（倉庫、打造、業務），第 2 個月先開
     if (L && S.featDay !== dk()) { S.featWk = dk(); featCard(L); return; } const f = t2Feat(); if (f) { S.featWk = dk(); featCard(f); } return; }

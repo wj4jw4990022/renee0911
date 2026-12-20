@@ -50,14 +50,14 @@ function monthCardHTML(h, m, a, b){ const fin = (S.finH || []).filter(x => x.d =
   const gv = (n, cl) => `<span class="mcG ${cl}">${IC('金幣', 1)}${n}</span>`;   // §A5 v22.84（開發者 12/20「金字不用，換成金錢圖示在數字前」）
   // §A5 v22.84（開發者 12/20）：事務所那段的圖示換成你（玩家）的大頭；賺進→收入（綠）、花掉→支出（紅）、現在有→餘額
   return `${meURL ? `<div class="psec f16 mu"><span class="mfc s mcMe"><img class="pimg" src="${meURL}" alt=""></span><b>事務所的錢</b></div>` : pSec('金幣', '事務所的錢')}
-    ${(() => { const FI = { cut:'任務', biz:'商隊', ag:'事務所', mat:'素材', shop:'醫務室', care:'照顧', smith:'鐵匠', upkeep:'事務所', pay:'金幣', wage:'人際', office:'事務所', loan:'金幣', recycle:'素材', trav:'商隊', other:'金幣' };
+    ${(() => { const FI = { cut:'任務', hunt:'戰力', treat:'互動', merc:'一起出任務', biz:'商隊', ag:'事務所', mat:'素材', shop:'醫務室', care:'照顧', smith:'鐵匠', upkeep:'事務所', pay:'金幣', wage:'人際', office:'事務所', loan:'金幣', recycle:'素材', trav:'商隊', other:'金幣' };
       const det = (ks, cl) => ks.length ? `<div class="mcDet" hidden>${pList(ks.map(k => row(FI[k] || '金幣', (typeof FIN_N === 'object' && FIN_N[k]) || '其他', gv(`${c[k] > 0 ? '+' : '−'}${fmt(Math.abs(Math.round(c[k])))}`, cl))))}</div>` : '';
       const ins = Object.keys(c).filter(k => Math.round(c[k]) > 0).sort((x, y) => c[y] - c[x]);
       const tap = (lab, v, cl, ks) => ks.length ? `<div class="mcTap" onclick="const d=this.nextElementSibling;d.hidden=!d.hidden;this.classList.toggle('on',!d.hidden)">${pList([row('金幣', `<span class="${cl}">${lab}</span> <span class="mcArr">›</span>`, v)])}</div>${det(ks, cl)}` : pList([row('金幣', `<span class="${cl}">${lab}</span>`, v)]);
       // §A5 v22.84（開發者 12/20「收入跟支出不用顯示小字明細，點下去後展開詳細明細，排法跟月結卡一樣」）
       return tap('收入', gv(inc >= .5 ? `+${fmt(Math.round(inc))}` : '0', 'cg'), 'cg', ins) + tap('支出', gv(out >= .5 ? `−${fmt(Math.round(out))}` : '0', 'cr'), 'cr', outs) + pList([row('金幣', '餘額', gv(fmt(now), ''))]); })()}
     ${(() => { const L = S.pay && S.pay.last; if (!mine || !L || L.d !== m) return '';   // §G2-薪 v22.84（開發者 12/20「勇者薪資不用另外打出來」）：薪酬算在「支出」裡，不另列一段；只留金幣飛過去、他講一句
-      return `<div class="mcPayW"><span class="mcPayB">${IC('金幣', 3)}</span>${pSay(h, L.owe > 0 ? `老闆，這個月的薪酬還欠我 ${fmt(L.owe)}……` : !L.n ? '這個月的薪酬都拿去還你了。下個月再加油' : pick(['謝啦老闆！這個月辛苦了', '薪酬收到了，下個月也交給我', '拿到了！今晚加個菜']))}</div>`; })()}
+      return `<div class="mcPayW${L.n > 0 ? ' fly' : ''}">${L.n > 0 ? [0, 1, 2].map(i => `<span class="mcPayB b${i}">${IC('金幣', 3)}</span>`).join('') + `<b class="mcPayN">+${fmt(L.n)}</b>` : ''}${pSay(h, L.owe > 0 ? (L.o0 > 0 && L.owe > (L.new0 || 0) ? (L.new0 > 0 ? `老闆，上個月欠的加上這個月的，還欠我 ${fmt(L.owe)}……` : `老闆，上個月的薪酬還欠我 ${fmt(L.owe)}……`) : `老闆，這個月的薪酬還欠我 ${fmt(L.owe)}……`) :   /* v22.88（Duet 薪酬試玩：第二個月沒新薪酬還說「這個月」） */ !L.n ? '這個月的薪酬都拿去還你了。下個月再加油' : pick(['謝啦老闆！這個月辛苦了', '薪酬收到了，下個月也交給我', '拿到了！今晚加個菜']))}</div>`; })()}
     ${pSec('戰力', `${esc(b.nm || h.name)}這個月`)}
     ${pList([row('危險', '打倒的怪', `${fmt(kills)} 隻`), row('任務', '做完的委託', `${mis} 件`), row('戰力', '等級', b.lv > a.lv ? `Lv${a.lv} → Lv${b.lv}` : `Lv${b.lv}`, b.lv > a.lv ? 'cg' : '')])}
     ${mine ? pSay(h, monthLine(h, m, a, b)) : ''}

@@ -207,7 +207,7 @@ function ckMis(o, st){ const h = H(); if (!h || !o) return; if (!mOffer || mOffe
   const mSrc = o.ag ? '事務所的案子' : o.boss || o.boss2 ? '村長的懸賞' : o.biz ? '跑業務帶回來的' : '公會板';
   const tk = typeof tmKind === 'function' ? tmKind(o) : null, wp = typeof withPerson === 'function' && withPerson(o), tt = wp ? '做到完' : tk === 'timed' ? `限時 ${Math.max(1, o.days || 1)} 週` : tk === 'open' ? '不限時' : (t => /^約/.test(t) ? t : '約 ' + t)(durTxt(h, o));   // 檢查員 12/18：單位是週，跟排程頁同一套算法（含找東西多的那週）
   const pct = o.ag ? Math.round((o.share || .1) * 100) : cutOf(srcOf(o)), di = o.D ? Math.min(2, d.i) : -1, pw = Math.round(power(h));
-  const etaEnd = (() => { const e = etaList(); return e.length ? e[e.length - 1] + (S.queue[S.queue.length - 1].days || 1) : dk() + 1 + (h.act === 'mission' ? h.actDays : 0); })();
+  const etaEnd = qEndWk(h);   // v22.88（檢查員）：指定週的休假不把新委託推到後面
   const late = o.until && typeof dkMo === 'function' && dkMo(etaEnd) > o.until;
   const stt = [h.sta < 25 ? '很累' : h.sta < 50 ? '有點累' : '精神好', h.bedDays > 0 ? '養傷中' : hasP(h, 'lame') ? '跛腳' : hasP(h, 'scar') ? '有舊傷' : '', `藥水 ×${potTot(h)}`].filter(Boolean).join('・');
   const full = S.queue.length >= Q_MAX, goB = `<button class="smb" id="mGo" ${full ? 'disabled' : ''}>${full ? '排程滿了' : '排進排程'}</button>`;
@@ -222,7 +222,7 @@ function ckMis(o, st){ const h = H(); if (!h || !o) return; if (!mOffer || mOffe
       ${o.D && !nb ? `<div><span>建議戰力</span><b class="${d.i === 0 ? 'cg' : d.i === 1 ? 'co' : 'cr'}">${pwN(o.D)}<small class="mu">（${esc(h.name)}現在 ${pwN(power(h))}${cn ? `，加上${esc(cn.name)}` : ''}）</small></b></div>` : ''}
       ${(() => { const raw = o.ag ? o.gold : (o.reward || 0), tot = o.ag ? raw : earnG(raw), add = tot - raw, mine = Math.round(tot * pct / 100);
         const tip = o.ag ? `事務所的案子，報酬 ${fmt(raw)} 金整筆先進事務所，月結時發勇者薪酬 ${pct}% 給${h.name}${o.fame ? `，名聲 +${o.fame}` : ''}。` : `這件報酬 ${fmt(tot)} 金${add > 0 ? `（原本 ${fmt(raw)}，${earnNote().replace(/^（|）$/g, '').replace(/，多拿.*$/, '')}多 ${fmt(add)}）` : ''}，做完整筆先進事務所。月結時發勇者薪酬 ${fmt(tot - mine)} 金（${100 - pct}%）給${h.name}，事務所留 ${fmt(mine)} 金。`;
-        return `<div class="ckrtap"${TIPA('金幣', '報酬', tip)}><span>報酬</span><b class="ckrw"><i class="ckr1">${gIC(fmt(raw))}${add > 0 ? `<em class="ckadd">（+${fmt(add)}）</em>` : ''}${o.ag ? `<em>${esc(h.name)}拿 ${pct}%</em>` : ''}</i></b></div>`; })()}</div>${'' /* v22.84（開發者「不用寫你分到」「報酬後面加個小提示將說明放進去，加成多出來的錢用綠色的（+xx）」）：報酬一行＝原本的錢＋綠字（+加成），你分多少、加成哪來的：點這一列看（開發者 12/20 選 2「整列報酬都可以點」，不放問號） */ /* v22.73：跟領報酬那句「你分 50%」對得上 */}
+        return `<div class="ckrtap" data-tipup="1"${TIPA('金幣', '報酬', tip)}><span>報酬</span><b class="ckrw"><i class="ckr1">${gIC(fmt(raw))}${add > 0 ? `<em class="ckadd">（+${fmt(add)}）</em>` : ''}${o.ag ? `<em>${esc(h.name)}拿 ${pct}%</em>` : ''}</i></b></div>`; })()}</div>${'' /* v22.84（開發者「不用寫你分到」「報酬後面加個小提示將說明放進去，加成多出來的錢用綠色的（+xx）」）：報酬一行＝原本的錢＋綠字（+加成），你分多少、加成哪來的：點這一列看（開發者 12/20 選 2「整列報酬都可以點」，不放問號） */ /* v22.73：跟領報酬那句「你分 50%」對得上 */}
     <div class="smh ckwho"><span>${pimg(h)}</span><div><b>${esc(h.name)}：「${esc(ckMisSay(h, o, d, fd, cn))}」</b>${nb ? '' : `<small>${stt}</small>`}</div></div>
     ${late ? `<div class="smno cr">大約 ${etaEnd - dk()} 週後才輪到，會趕不上期限</div>` : ''}
     ${showComp ? `<button class="smb" data-ckm="next">下一步：帶誰一起去 ›</button>` : `${nb ? '' : `<div class="f14 mu bznt">這件${esc(h.name)}一個人去</div>`}${goB}`}`;

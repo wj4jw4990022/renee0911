@@ -85,7 +85,7 @@ function bigFx(fx, ctx, you){ if (!fx) return; const h = H(), cnt = (k, s) => { 
   if (tr) adj('trust', tr * 3); if (md) adj('mood', md * 4); if (st) adj('stress', st * 4);
   (fx.match(/→[^，、；]+/g) || []).forEach(m => bigEndFl(ctx, m.slice(1).trim()));   // v22.60：〔→X〕＝記下這個結果，收尾照它挑
   if (/放假|排休/.test(fx)) bigEndFl(ctx, '放假');
-  if (/放假|排休/.test(fx) && !S.queue.some(it => it.kind === 'rest')) { S.queue.unshift({ id:Date.now(), kind:'rest', n:'休息', days:1, by:'you', urg:1 }); S.qKey = S.queue.map(x => x.id).join(','); }
+  if (/放假|排休/.test(fx) && !S.queue.some(it => it.kind === 'rest' && !qRestLater(it))) { S.queue.unshift({ id:Date.now(), kind:'rest', n:'休息', days:1, by:'you', urg:1 }); S.qKey = S.queue.map(x => x.id).join(','); }
   if (/延一次/.test(fx) && ctx && ctx.pid != null) { const p = (S.prom || []).find(x => x.d === ctx.pid && !x.st); if (p) { p.until += 2; p.ext = 1; } return; }   // v19.15：約定延一次
   if (/陪他去/.test(fx)) { (h.talked = h.talked || {}).with = S.day;   // v21.26
     if (!(h.date && h.date.day === dk()) && hourOf() < 22) { h.date = { day:dk(), k:'walk', src:'b', had:'walk' in h.talked, prev:h.talked.walk, free:1 }; toast('約好了，今晚一起去走走'); }
