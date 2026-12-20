@@ -1215,7 +1215,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
   }
   if (lifeIs('own')) {   // v21.16（草圖 O，開發者 12/9「自己買看起來很亂」）：上面錢包、這一年花了多少；每筆一行：種類＋東西＋價錢＋月份
     const bs = (h.buys || []).filter(b => b.k !== '自己安排' && !/自己接了/.test(b.t)).slice().reverse(), price = t => { const m = String(t).match(/（([\d,]+) 金）$/); return m ? +m[1].replace(/,/g, '') : 0; };
-    const kind = b => { const k = b.k || (/強化/.test(b.t) ? '自己強化' : /藥水/.test(b.t) ? '自己買藥' : /看了醫生|看病/.test(b.t) ? '自己看病' : /進修/.test(b.t) ? '自費進修' : ''); return { 自己強化:['上升', '強化'], 自己買藥:['醫務室', '藥水'], 自己看病:['生病', '看病'], 自費進修:['經驗', '進修'] }[k] || ['金幣', '買']; };
+    const kind = b => { const k = b.k || (/強化/.test(b.t) ? '自己強化' : /藥水/.test(b.t) ? '自己買藥' : /看了醫生|看病/.test(b.t) ? '自己看病' : /進修/.test(b.t) ? '自費進修' : ''); return { 自己強化:['上升', '強化'], 自己買藥:['醫務室', '藥水'], 自己看病:['生病', '看病'], 自費進修:['經驗', '進修'], 櫃子拿藥:['醫務室', '櫃子拿'] }[k] || ['金幣', '買']; };
     const short = t => { let x = String(t).replace(h.name, '').replace(/（[\d,]+ 金）$/, '').replace(/^用自己的錢/, '').replace(/^你不在的時候，/, ''); const m = x.match(/^把(.+?) \+\d+ ?強化到 (\+\d+)$/) || x.match(/^把(.+?) ?強化到 (\+\d+)$/); if (m) return `${m[1]} → ${m[2]}`; return x.replace(/^自己掏錢去/, '').replace(/^自己花錢/, '').replace(/^買了 ?/, ''); };
     const yr = bs.filter(b => b.d > S.day - 12).reduce((a, b) => a + price(b.t), 0), [pg, bar] = pager('own', bs, 6);
     html += `<div class="ow1"><div><small>${pron(h)}的錢包</small><b>${gIC(fmt(h.wallet))}</b></div><div><small>這一年自己花了</small><b>${gIC(fmt(yr))}</b></div></div><div class="owh">${h.name}會自己出錢強化裝備、買藥水、看病、進修。花多少看${pron(h)}的人生目標（${GOALS[h.goal].n}）</div>`;
@@ -1304,7 +1304,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 v22.90</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 v22.91</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕

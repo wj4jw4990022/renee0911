@@ -108,23 +108,24 @@ const errAtK = (h, k) => errOn(h) && heroMap(h) === 'vil' && V.x != null && !V.m
 // 87-17：櫃子有藥水就先走去事務所門口拿（E.box），拿完（E.bx）才去商店
 const errGoal = h => { const E = errDay(h); return E && E.box && !E.bx ? 'office' : 'shop'; };
 const errAt = h => errAtK(h, errGoal(h));
-let BOX_FX = null;   // 櫃子拿藥水的動畫（map.js boxShow）：t0＝拿的那一刻、L＝拿了哪些
+let BOX_FX = null; const BOX_G = 200, BOX_D = 420;   // 櫃子拿藥水的動畫（map.js boxShow）：t0＝拿的那一刻、L＝拿了哪些
 const errCall = h => !!(lzBoss(h) || (h.lzWant && h.lzWant.day === dk() && h.lzWant.k !== 'shop'));   // 你約他、叫他去做別的：這趟不去了，先聽你的
 let ERR_H = null;   // 幾點走到店門口的（只在這次開著的頁面裡）
 // 回傳 true＝他還在買東西，晚上要做的事先等一下
 function errTick(h, hr){ if (offline) return false; let E = errDay(h);
   if (!E) { if (hr < 17.5 || hr >= 20 || (S.lz && S.lz.day === dk()) || !lzFree(h) || errCall(h) || (h.mission && nightJob(h.mission))) return false;
-    const P = potWant(h), tg = saveTarget(h), hb = hobPick(h, () => (h.wallet || 0) - P.g - (tg ? Math.min(h.wallet || 0, tg.t) : 0)); ERR_H = null;
+    const P = potWant(h), tg = saveTarget(h), hb = hobPick(h, () => (h.wallet || 0) - rentDue(h) - P.g - (tg ? Math.min(h.wallet || 0, tg.t) : 0));   /* 89-10：嗜好也先留房租 */ ERR_H = null;
     if (!errNeed(h, P) && !hb) { h.err = { day:dk(), done:1, no:1 }; return false; }
     h.err = { day:dk(), hb, box:P.bn > 0 ? 1 : 0 }; return true; }
   if (E.done) return false;
   if (!lzFree(h) || errCall(h) || hr >= 21.5) { E.done = 1; E.end = hr; return false; }   // 臨時有別的事：這趟不去了
   if (E.got) { if (errAt(h) && hr - E.got < .25) return true; E.done = 1; E.end = hr; return false; }   // 買完提著紙袋站一下再走；中途被叫走就不再走回來
   if (E.box && !E.bx) {   // §錢-2 ② 87-17：先到事務所門口，打開藥水櫃拿（boxShow 畫）
-    if (!errAtK(h, 'office')) { ERR_H = null; return true; }
-    if (ERR_H == null) { ERR_H = hr; BOX_FX = { a:performance.now(), t0:0, L:[] }; }
-    if (!E.bt) { if (hr - ERR_H < .2 || S.q) return true; const P = potWant(h); E.bt = hr; boxTake(h, P); const L = P.B.filter(x => x.n); BOX_FX = { a:(BOX_FX && BOX_FX.a) || performance.now(), t0:performance.now(), L }; if (L.length) buyFx(L.map(x => ({ ic:ERR_IC[x.k] || '照顧', t:`+${x.n}` }))); renderAll(); return true; }
-    if (hr - E.bt < .3) return true;   // 抱著藥水站一下、關櫃子
+    if (!errAtK(h, 'office')) { ERR_H = null; if (!E.bt) BOX_FX = null; return true; }
+    const now = performance.now(); if (ERR_H == null) ERR_H = hr; if (!BOX_FX) BOX_FX = { a:now, t0:0, L:[] };   // 檢查員 12/20：開門、飛藥水照畫面的毫秒算，快轉也演得完
+    if (!E.bt) { if (now - BOX_FX.a < 900 || S.q) return true; const P = potWant(h); E.bt = hr; boxTake(h, P); const L = P.B.filter(x => x.n), fN = Math.min(6, L.reduce((a, x) => a + Math.min(x.n, 3), 0)), cl = now + fN * BOX_G + BOX_D + 450;
+      BOX_FX = { a:BOX_FX.a, t0:now, L, cl, end:cl + 350 + 500 }; if (L.length) buyFx(L.map(x => ({ ic:ERR_IC[x.k] || '照顧', t:`+${x.n}` }))); renderAll(); return true; }
+    if (BOX_FX.end ? now < BOX_FX.end : hr - E.bt < .3) return true;   // 抱著藥水站一下、關櫃子（重新整理過、沒有動畫時照鐘點）
     E.bx = hr; ERR_H = null; BOX_FX = null;
     const P = potWant(h); if (!(P.n && errNeed(h, P)) && !(E.hb && (h.wallet || 0) >= E.hb.p)) { E.done = 1; E.no = 1; E.end = hr; return false; }   // 櫃子拿完就夠了：不去商店
     return true; }

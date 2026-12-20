@@ -475,22 +475,24 @@ function boxCab(cx, y, open, now){ const y0 = y - 24, W = '#9a6a3e', WL = '#c98a
   if (open < 1) { const w = Math.round(7 * (1 - open));   // 兩片門往外開：還沒開完時門板蓋住一部分
     if (w > 0) { pR2(cx - 7, y0 + 2, w, 20, W); pR2(cx + 7 - w, y0 + 2, w, 20, W); pR2(cx - 7, y0 + 2, w, 1, WL); pR2(cx + 7 - w, y0 + 2, w, 1, WL);
       if (open < .15) { pR2(cx - 1, y0 + 2, 2, 20, BOX_OL); pR2(cx - 3, y0 + 11, 1, 2, '#f2c14e'); pR2(cx + 2, y0 + 11, 1, 2, '#f2c14e'); } } }
-  if (open > .15) { const k = Math.round(4 * open); pR2(cx - 9 - k, y0 + 1, k + 2, 22, BOX_OL); pR2(cx + 7, y0 + 1, k + 2, 22, BOX_OL); if (k > 1) { pR2(cx - 7 - k, y0 + 3, k - 1, 18, W); pR2(cx + 9, y0 + 3, k - 1, 18, W); } }   // 打開的門板在兩邊
+  if (open > .15) { const k = Math.round(4 * open); pR2(cx - 9 - k, y0 + 1, k + 2, 22, BOX_OL); pR2(cx + 7, y0 + 1, k + 2, 22, BOX_OL); if (k > 2) { pR2(cx - 7 - k, y0 + 3, k - 2, 18, W); pR2(cx + 9, y0 + 3, k - 2, 18, W); } }   // 打開的門板在兩邊
   pR2(cx - 8, y, 4, 2, WD); pR2(cx + 4, y, 4, 2, WD); }   // 櫃腳
-function boxShow(now){ const h = H(), E = h && typeof errDay === 'function' ? errDay(h) : null; if (!E || !E.box || E.bx || !BOX_FX || !errAtK(h, 'office')) return;
-  const x = villagePos(h)[0], y = V_WALK + VOFF[V.t || 0], cx = x - 24, F = BOX_FX, OPEN = 450;
-  const fl = []; (F.L || []).forEach(o => { for (let i = 0; i < Math.min(o.n, 3); i++) fl.push(o.t); }); const fN = Math.min(6, fl.length), D = 420, G = 200;
-  const tEnd = F.t0 ? F.t0 + fN * G + D + 350 : 0, op = !F.t0 ? clamp((now - F.a - 250) / OPEN, 0, 1) : now < tEnd ? 1 : clamp(1 - (now - tEnd) / 350, 0, 1);
-  boxCab(cx, y, op, now);
-  const hand = [x - 8, y - 12];   // 櫃子在他左邊，藥水飛進左手
+// 檢查員 12/20：櫃子平常就立在事務所門左邊（跟房子一起畫、一起被夜色調暗），拿藥水時才開門；開門、飛藥水都照畫面的毫秒算（wallet.js errTick 等動畫演完）
+let BOX_POS = null;   // 這一格櫃子畫在哪（世界座標），藥水從這裡飛出去
+const boxOn = () => { const h = H(), E = h && typeof errDay === 'function' ? errDay(h) : null; return !!(E && E.box && !E.bx && BOX_FX && errAtK(h, 'office')); };
+function boxOpenAt(now){ if (!boxOn()) return 0; const F = BOX_FX; if (!F.t0) return clamp((now - F.a - 250) / 450, 0, 1); return now < F.cl ? 1 : clamp(1 - (now - F.cl) / 350, 0, 1); }
+function boxCabFixed(cx, gy, now){ BOX_POS = [cx, gy]; boxCab(cx, gy, boxOpenAt(now), now); }
+function boxShow(now){ if (!boxOn() || !BOX_POS) return; const h = H(), F = BOX_FX;
+  const x = villagePos(h)[0], y = V_WALK + VOFF[V.t || 0], [cx, gy] = BOX_POS, hand = [x - 8, y - 12];
+  const fl = []; (F.L || []).forEach(o => { for (let i = 0; i < Math.min(o.n, 3); i++) fl.push(o.t); }); const fN = Math.min(6, fl.length);
   if (F.t0) { let got = 0;
-    for (let i = 0; i < fN; i++) { const s = F.t0 + i * G, q = (now - s) / D; const t = fl[i], ry = { h:3, s:10, m:17 }[t] || 3;
+    for (let i = 0; i < fN; i++) { const s = F.t0 + i * BOX_G, q = (now - s) / BOX_D; const t = fl[i], ry = { h:3, s:10, m:17 }[t] || 3;
       if (q < 0) continue; if (q >= 1) { got++; continue; }
-      const sx = cx - 4, sy = y - 24 + ry - 2, e = q * q * (3 - 2 * q); boxBottle(sx + (hand[0] - sx) * e - 3, sy + (hand[1] - sy) * e - Math.sin(q * Math.PI) * 12 - 5, t);   // 從架上跳出來，畫一道弧飛到他手上
-      if (Math.floor(now / 90) % 2) pR2(Math.round(sx + (hand[0] - sx) * e + 3), Math.round(sy + (hand[1] - sy) * e - Math.sin(q * Math.PI) * 12 - 7), 1, 1, '#fff3c4'); }
+      const sx = cx - 4, sy = gy - 24 + ry - 2, e = q * q * (3 - 2 * q), bx = sx + (hand[0] - sx) * e, by = sy + (hand[1] - sy) * e - Math.sin(q * Math.PI) * 12;   // 從架上跳出來，畫一道弧飛到他手上
+      boxBottle(bx - 3, by - 5, t); if (Math.floor(now / 90) % 2) pR2(Math.round(bx + 3), Math.round(by - 7), 1, 1, '#fff3c4'); }
     for (let i = Math.min(3, got) - 1; i >= 0; i--) boxBottle(hand[0] - 3 + i * 4, hand[1] - 4 + (i % 2), fl[i]);   // 抱在胸前的（最多畫 3 瓶）
-    emoAt(got >= fN ? '開心' : '認真', x, y - 26, now); }
-  else emoAt(op < 1 ? '想到了' : '認真', x, y - 24, now); }
+    emoAt(!fN ? '疑惑' : got >= fN ? '開心' : '認真', x, y - 26, now); }   // 櫃子剛好被拿空：歪頭
+  else emoAt(boxOpenAt(now) < 1 ? '想到了' : '認真', x, y - 24, now); }
 // 12/1 草圖修改：祈禱的金光、看星星的星星畫在夜色之後（才亮得起來）
 function lzTopFx(now){ const h = H(), pray = lzAt(h, 'pray'), stars = lzAt(h, 'stars') && hourOf() >= 18.5; if (!pray && !stars) return; const z = cam.z, sx = 180 + (V.x - cam.x) * z, sy = SH / 2 + ((V_WALK + VOFF[V.t || 0]) - cam.y) * z;
   ctx.save();
@@ -742,7 +744,8 @@ function drawVillage(now){
       const nm = fName(b.k, b.i, st, hmS), F = BFRONT[nm], im = BFIMG[nm]; if (!F) return;
       const ix = Math.round(b.x + (b.w - F[0]) / 2), iy = gy - F[1]; b.r = [ix, iy, F[0], F[1]];
       if (im && im.complete) ctx.drawImage(im, ix, iy);
-      if (b.k === 'office' && typeof officeProps === 'function') officeProps(ix, iy, F[0], F[1], now);   // v19.10（設-5）：蓋了哪些設施，外面就多小東西
+      if (b.k === 'office' && typeof officeProps === 'function') officeProps(ix, iy, F[0], F[1], now);
+      if (b.k === 'office' && typeof boxCabFixed === 'function') boxCabFixed(Math.round(b.x + b.w / 2) - 26, gy, now);   // §錢-2 87-17：事務所門左邊的藥水櫃（平常關著）   // v19.10（設-5）：蓋了哪些設施，外面就多小東西
       if (b.k === 'clinic' && typeof clinicProps === 'function') clinicProps(ix, iy, F[0], F[1], now);   // v22.16：事務所捐錢，診所外面跟著變（js/office5.js）
       if (b.k === 'smith') { for (let i = 0; i < 3; i++) { const q = (now / 900 + i / 3) % 1; ctx.fillStyle = `rgba(210,210,210,${.55 - q * .55})`; ctx.fillRect(ix + 13 + Math.sin(q * 6) * 2, iy - 1 - q * 20, 3 + q * 3, 3 + q * 3); } smithFire(ix, iy, now); if (typeof smithProps === 'function') smithProps(ix, iy, F[0], F[1], now); }   // v22.35：鐵匠鋪換成跟村子同畫風的圖（開發者 12/16 選甲），煙從新煙囪冒、爐火一閃一閃
       if (b.k === 'stable' && h.horse && heroMap(h) === 'vil' && !(h.leg && h.leg.mode === 'horse') && !lzAt(h, 'horse')) drawRideSpr(ctx, 'horse_stand', ix + F[0] - 10, gy - 1, false);
