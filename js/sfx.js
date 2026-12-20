@@ -14,7 +14,7 @@ const SFX_VOL = {
   hit_slash:.4, hit_arrow:.4, hit_magic:.4, hit_crit:.55, hurt:.45, miss:.3, poof:.4, elite:.6, ambush:.55, potion:.5, heal:.3, down:.55, lvup:.6,
   pick_mat:.35, chest_drop:.45, chest_open:.55, campfire:.35, camp_raid:.5, torch:.4, arrive:.45,
   anvil:.55, anvil_soft:.45, quench:.5, forge_up:.55, forge_star:.6, snip:.5, brew:.45,
-  morning:.3, cheers:.5, knock:.5, train:.35, thunder:.5, rain:.1, talk:.22, amb_birds:.12, amb_crickets:.06,   // 雨聲調小（方絢 12/20「下雨天的音效有點吵」）
+  morning:.3, cheers:.5, knock:.5, train:.35, thunder:.5, rain:.1, talk:.22, gate_hit:.7, gate_win:.6, gate_open:.5, amb_birds:.12, amb_crickets:.06,   // 雨聲調小（方絢 12/20「下雨天的音效有點吵」）
   stamp:.5, depart:.3, go_out:.4, deal:.55, lose:.45, build:.45, built:.55, office_up:.6, poach:.5,
   drama:.4, trust_up:.4, trust_down:.4, letter:.5, alarm:.5,
 };
@@ -164,7 +164,15 @@ sfxWrap('poachPop', () => SFX('poach'));
 
 // ---------- 人生、事件 §K總-10-7 ----------
 sfxWrap('bigOpen', (r, a, d0) => { if (typeof DR !== 'undefined' && DR && DR !== d0) SFX('drama'); }, () => typeof DR !== 'undefined' && DR);
-sfxWrap('mailOpen', (r, [i]) => { const m = S && S.msgs && S.msgs[i]; if (m && m.home) SFX('letter'); });
+sfxWrap('mailOpen', (r, [i]) => { const m = S && S.msgs && S.msgs[i]; if (m && (m.home || m.to)) SFX('letter'); });   // m.to：孩子寄回家的信（音效清單 事件-5，跟他的信同一聲）
+// ---------- 補齊（方絢 12/20「檢查每一個音效是否都做進遊戲」）----------
+// 戰鬥-13、14 打倒守門：最後一下重擊 → 白閃安靜半拍 → 小號角；出口柵門拉開時「開門了」（gwin.js 的時間軸：p＝最後一下之後幾秒；點一下跳過就不響）
+sfxWrap('gwStart', () => { const G = typeof GWIN !== 'undefined' && GWIN; if (!G) return; const at = (p, n, o) => setTimeout(() => { if (GWIN === G) SFX(n, o); }, Math.max(0, G.tk + p * 1000 - performance.now()));
+  at(0, 'gate_hit'); at(.5, 'gate_win'); if (G.sx != null) at(3.3, 'gate_open'); });
+// 錢-8 年終：月結那聲的加長版，最後多一聲漂亮的收尾
+sfxWrap('yearEnd', (r, [h]) => { if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return; SFX('pay_month', { d:150 }); SFX('coins', { d:1100 }); SFX('forge_star', { v:.7, d:1900 }); });
+// 戰鬥-16 轉職：升級的加長版；事件-7 闖村打贏：小號角
+sfxWrap('addMsg', (r, [kind, text, tag]) => { if (tag === '轉職') SFX('forge_star', { v:.8, d:500 });   /* 升級那聲每 0.25 秒看狀態時會響 */ else if (tag === '守住了') SFX('gate_win', { v:.8 }); });
 // 信任變了（他頭上飄愛心、碎心那種）：一次變 2 以上才響，3 秒內只響一次
 sfxWrap('adj', (r, [k, v]) => { if (k !== 'trust' || !(Math.abs(v) >= 2)) return; SFX(v > 0 ? 'trust_up' : 'trust_down', { gap:3000, d:200 }); });
 // 半夜魔物闖村：警鐘
