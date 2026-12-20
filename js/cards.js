@@ -211,7 +211,7 @@ function ckMis(o, st){ const h = H(); if (!h || !o) return; if (!mOffer || mOffe
   const late = o.until && typeof dkMo === 'function' && dkMo(etaEnd) > o.until;
   const stt = [h.sta < 25 ? '很累' : h.sta < 50 ? '有點累' : '精神好', h.bedDays > 0 ? '養傷中' : hasP(h, 'lame') ? '跛腳' : hasP(h, 'scar') ? '有舊傷' : '', `藥水 ×${potTot(h)}`].filter(Boolean).join('・');
   const full = S.queue.length >= Q_MAX, goB = `<button class="smb" id="mGo" ${full ? 'disabled' : ''}>${full ? '排程滿了' : '排進排程'}</button>`;
-  const comps = showComp ? S.npcs.filter(canComp) : [], cools = showComp ? S.npcs.filter(n => compCdLeft(n) > 0 && canComp(Object.assign({}, n, { compCd:0 }))) : [];
+  const qBusy = new Set((S.queue || []).filter(x => x.comp && x.id !== o.id).map(x => x.comp)), comps = showComp ? S.npcs.filter(n => canComp(n) && !qBusy.has(n.id)) : [], busyC = showComp ? S.npcs.filter(n => canComp(n) && qBusy.has(n.id)) : [],   /* v22.90（Duet v22.89 第 2 局：三件都選鐵牙，只有第一件去）：已經排了別件的同伴不能再選 */ cools = showComp ? S.npcs.filter(n => compCdLeft(n) > 0 && canComp(Object.assign({}, n, { compCd:0 }))) : [];
   let html;
   if (st === 0) html = `<div class="smh"><span>${typeof qIcon === 'function' ? qIcon(o, !!o.ag) : IC('任務', 2)}</span><div><b>${esc((o.n || '').replace(/^[^：]*：/, ''))}</b><small>${esc(mSrc)}・${esc(String(typeTag(o) || "").replace(/[・·\s]+$/, ""))}</small></div></div>
     ${o.nego ? `<div class="pb ns ckng${o.nego.ok ? ' ok' : ''}"><b>${o.nego.ok ? `談成了！${esc(o.nego.t)}` : '沒談成，照原本的條件接'}</b>${o.nego.ok && o.nego.r1 !== o.nego.r0 ? `<small>報酬 ${fmt(o.ag ? o.nego.r0 : earnG(o.nego.r0))} → ${fmt(o.ag ? o.nego.r1 : earnG(o.nego.r1))}</small>` : ''}</div>` : '' /* §F2 v22.83（AI 試跑 v22.80 第 86 步）：談好處的結果寫大字 */}
@@ -231,7 +231,8 @@ function ckMis(o, st){ const h = H(); if (!h || !o) return; if (!mOffer || mOffe
     <button class="sml bzac${!mComp ? ' on' : ''}" data-cmp=""><b>不帶，${esc(h.name)}一個人去${sel(!mComp)}</b><span></span></button>
     ${comps.map(n => `<button class="sml bzac ckcp${mComp === n.id ? ' on' : ''}" data-cmp="${n.id}"><i class="ckcf">${pimg(n)}</i><b>${esc(n.name)}<small>${compFights(n) ? `幫打 +${Math.round(n.pw * 100)}%` : esc(compBuffTxt(n))}</small>${sel(mComp === n.id)}</b><span>${compCost(n) ? `傭金<br>${fmt(compCost(n))} 金` : '不用錢'}</span></button>`).join('')}
     ${cools.map(n => `<button class="sml bzac ckcp" disabled><i class="ckcf">${pimg(n)}</i><b>${esc(n.name)}<small>剛陪過，在休息</small></b><span>再 ${compCdLeft(n)} 月</span></button>`).join('')}
-    ${!comps.length && !cools.length ? `<div class="smno">交情到「朋友」以上的人，才願意陪著出任務</div>` : ''}
+    ${busyC.map(n => `<button class="sml bzac ckcp" disabled><i class="ckcf">${pimg(n)}</i><b>${esc(n.name)}<small>已經排了別件委託</small></b></button>`).join('')}
+    ${!comps.length && !cools.length && !busyC.length ? `<div class="smno">交情到「朋友」以上的人，才願意陪著出任務</div>` : ''}
     ${goB}`; }
   openPop(html, '出發前', IC('任務', 2), true, 1); const ok = $('popOk'); if (ok) ok.remove(); $('mBox').dataset.pt = o.ag ? 'purple' : o.boss || o.boss2 ? 'red' : 'blue';
   const M = $('mBox');

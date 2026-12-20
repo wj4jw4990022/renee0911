@@ -70,8 +70,8 @@ const CARE_ASK = [
   { id:'broke', gap:4, c:h => (h.wallet || 0) < (careAdv(h) ? 100 : 30) && !careHas('callow'),   /* v22.88（Duet 薪酬試玩，開發者選推薦「放寬預支」）：這個月有累積薪酬時，錢包少於 100 就問預支（原本 30，幾乎碰不到） */ t:h => careAdv(h) ? '老闆……我錢包快見底了。可以先預支一點薪酬嗎？月底發的時候再扣' : '那個……這個月可以先給我一點嗎', o:h => careAdv(h) ? [`先預支 ${fmt(careAdv(h))} 金給你`, '給你零用錢（100 金）', '這個月先撐一下'] : ['給你零用錢（100 金）', '這個月先撐一下'] },
   { id:'train', gap:12, c:h => h.cLvWk != null && dk() - h.cLvWk >= 16 && h.sta > 50 && ['hunt', 'idle', 'rest', 'home'].includes(h.act) && !h.trainDays && !careHas('ctrain'), t:() => '最近打不太動……想去特訓', o:h => [`陪你去（${fmt(careCoachC(h))} 金）`, `給你錢自己去（${fmt(careCoachC(h))} 金）`, '再等等'] },
 ];
-function careAsk(h){ if (typeof t1Safe === 'function' && t1Safe()) return false;   /* 試跑 12/17：新手第一個月他不開口要錢、要看醫生（會佔掉固定的泡泡那一晚） */ if (S.q || offline || !h || busyAway(h) || h.act === 'bed' || h.bedDays > 0 || (typeof lfeMe === 'function' && !lfeMe())) return false; S.careLast = S.careLast || {};   // 你出門、他躺著時先不問   // v22.18（試跑抓到）：原本這句被寫進註解裡，新存檔第一次要問就出錯、整個時鐘停住
-  const q = CARE_ASK.find(x => dk() - (S.careLast[x.id] ?? -99) >= x.gap && (() => { try { return x.c(h); } catch (e) { return false; } })()); if (!q) return false;
+function careAsk(h){ const safe = typeof t1Safe === 'function' && t1Safe(); if (safe && ((typeof t1On === 'function' && t1On()) || !careAdv(h))) return false;   /* v22.90（Duet v22.89 第 3 局，開發者選推薦）：新手保護那兩個月只問預支（預支本來就是他的薪酬）；有開教學的第一個月照舊不問 */   /* 試跑 12/17：新手第一個月他不開口要錢、要看醫生（會佔掉固定的泡泡那一晚） */ if (S.q || offline || !h || busyAway(h) || h.act === 'bed' || h.bedDays > 0 || (typeof lfeMe === 'function' && !lfeMe())) return false; S.careLast = S.careLast || {};   // 你出門、他躺著時先不問   // v22.18（試跑抓到）：原本這句被寫進註解裡，新存檔第一次要問就出錯、整個時鐘停住
+  const q = CARE_ASK.find(x => (!safe || x.id === 'broke') && dk() - (S.careLast[x.id] ?? -99) >= x.gap && (() => { try { return x.c(h); } catch (e) { return false; } })()); if (!q) return false;
   S.careLast[q.id] = dk(); ask('care', q.t(h), q.o(h), { id:q.id, adv:q.id === 'broke' ? careAdv(h) : 0 }, 1); return true; }   // 預支多少記在題目上（檢查員 E：回答時用問的那一刻的）
 { const d0 = dqAsk; dqAsk = function(h, slot){ if (!(S.q || offline || h.bedDays > 0 || h.act === 'bed') && careAsk(h)) return true; return d0.apply(this, arguments); }; }
 // 原本小事裡的「被打到的地方還在痛」「錢有點不夠用」改由這裡問
@@ -86,7 +86,7 @@ QH.care = function(i, d){ const h = H(), id = d && d.id; if (!h) return;
   if (id === 'quit') { if (i === 0) { if (carePay(600)) careQ('cquit', { ask:1, paid:600 }); } else adj('mood', -2); return; }
   if (id === 'broke') { const adv = d.adv || 0, j = adv ? i - 1 : i;   // 有預支時第一個選項是預支，其他往後一格
     if (adv && i === 0) { if (S.gold < adv) { toast('錢不夠'); say('沒關係，我再撐一下'); return; } const P = payS(); S.gold -= adv; finAdd('pay', -adv); P.due -= adv; P.advM = S.day; h.wallet += adv; if (typeof wlAdd === 'function') wlAdd(h, 'case', adv, '預支勇者薪酬'); adj('trust', 2); ev('', '勇者薪酬', `預支了 ${fmt(adv)} 金薪酬給${h.name}，月底發的時候扣掉`); if (!offline) say(pickS(['謝啦老闆，救了我一命', '太好了，這樣藥水買得起了', '月底記得扣喔，謝啦'])); return; }
-    if (j === 0) { if (carePay(100, 'care')) careQ('callow', { ask:1, paid:100, fin:'care' }); } else adj('mood', -2); return; }
+    if (j === 0) { if (carePay(100, 'care')) { careQ('callow', { ask:1, paid:100, fin:'care' }); toast('零用錢等他回事務所時，你拿給他'); } } else adj('mood', -2); return; }   // v22.90（Duet v22.89 第 3 局：扣了錢，他的錢包沒多）：說清楚是見到他時才交
   if (id === 'train') { const c = careCoachC(h); if (i === 0 || i === 1) { if (carePay(c)) careQ('ctrain', { ask:1, me:i === 0 ? 1 : 0, paid:c }); } else adj('mood', -2); return; }
 };
 

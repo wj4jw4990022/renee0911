@@ -310,7 +310,7 @@ function payQuit(g){ const P = S.pay; if (!P) return; const n = Math.min(Math.ro
 function payDay(h){ const P = payS(); let due = Math.round(P.due + P.owe); if (due <= 0) { P.last = null; return; }
   const pb = h.payback > 0 ? Math.min(h.payback, Math.round(due * .7)) : 0; if (pb > 0) { h.payback -= pb; due -= pb; ev('', '勇者薪酬', `${h.name}之前跟你借的錢，這個月從薪酬扣 ${fmt(pb)} 金${h.payback > 0 ? `（還欠 ${fmt(h.payback)}）` : '，還清了'}`); }   // §G4 錢-3 v22.84（開發者 12/20「全做」）：借他的錢從勇者薪酬扣，最多扣七成
   const n = Math.min(due, Math.max(0, Math.floor(S.gold))); S.gold -= n; finAdd('pay', -n); h.wallet += n; if (typeof wlAdd === 'function') wlAdd(h, 'case', n, '月結時事務所發的');   /* v22.88（Duet：小字跟大字一樣） */
-  P.last = { d:S.day, n, due, owe:due - n, pb, o0:Math.round(P.owe || 0), new0:Math.round(P.due || 0) }; /* v22.88：o0＝上個月欠的、new0＝這個月新的（月結卡分開講） */ P.due = 0; P.owe = due - n;
+  P.last = { d:S.day, n, due, owe:due - n, pb, pbL:Math.round(h.payback || 0), o0:Math.round(P.owe || 0), new0:Math.round(P.due || 0) }; /* v22.88：o0＝上個月欠的、new0＝這個月新的（月結卡分開講） */ P.due = 0; P.owe = due - n;
   if (P.owe > 0 && offline) { ev('warn', '欠薪', `事務所的錢不夠，勇者薪酬 ${fmt(due)} 金只發了 ${fmt(n)}，還欠 ${fmt(P.owe)}，下個月先補`); return; }   // §G2-薪 v22.84（檢查員 B）：你不在時欠薪只記著，不扣信任心情、不算連欠
   if (P.owe > 0) { P.oweN = (P.oweN || 0) + 1; adj('trust', -10); adj('mood', -10);
     ev('warn', '欠薪', `事務所的錢不夠，勇者薪酬 ${fmt(due)} 金只發了 ${fmt(n)}，還欠 ${fmt(P.owe)}，下個月先補`);
@@ -1098,7 +1098,7 @@ function openMission(o, keep){
   const cn = mComp && npc(mComp);
   const fear = cn && d.i >= 1 ? pickS([`有${cn.name}在，我比較放心。`, `${cn.name}也一起去的話，應該沒問題`]) : fd.i === 2 ? (h.trait === 'brave' ? '九死一生？聽起來很刺激！' : h.trust > 60 ? '這趟……老實說我有點怕。但你說去，我就去。' : '你是想害死我嗎？') : fd.i === 1 ? pick(['有點難，但應該還行', '我會小心的']) : pick(['小事一樁！', '輕鬆啦']);
   const Z = o.z >= 0 ? ZONES[o.z] : null, st = [h.sta < 25 ? ['r', '很累'] : h.sta < 50 ? ['o', '有點累'] : ['g', '精神好'], h.bedDays > 0 ? ['r', '養傷中'] : hasP(h, 'lame') ? ['o', '跛腳'] : hasP(h, 'scar') ? ['o', '有舊傷'] : null, [potTot(h) ? '' : 'o', `藥水 ×${potTot(h)}`], fd.i !== d.i ? ['o', fd.i < d.i ? '他太有自信了' : '他太擔心了'] : null].filter(Boolean);
-  const comps = showComp ? S.npcs.filter(canComp) : [], cools = showComp ? S.npcs.filter(n => compCdLeft(n) > 0 && canComp(Object.assign({}, n, { compCd:0 }))) : [];   // v18.55：剛陪過的人要休息
+  const qBusy = new Set((S.queue || []).filter(x => x.comp && x.id !== o.id).map(x => x.comp)), comps = showComp ? S.npcs.filter(n => canComp(n) && !qBusy.has(n.id)) : [], busyC = showComp ? S.npcs.filter(n => canComp(n) && qBusy.has(n.id)) : [], cools = showComp ? S.npcs.filter(n => compCdLeft(n) > 0 && canComp(Object.assign({}, n, { compCd:0 }))) : [];   // v18.55：剛陪過的人要休息
   const cTag = n => compFights(n) ? `幫打 +${Math.round(n.pw * 100)}%` : compBuffTxt(n), cTip = n => compFights(n) ? `${n.name}會跟著一起打怪，每次交手多打一下（${pron(h)}攻擊的 ${Math.round(n.pw * 100)}%）` : `${n.name}不會打架，但跟著去${pron(h)}的${compBuffTxt(n)}`;
   // v21.01（開發者 12/8 委託頁 ①②③ 都選甲）：三塊＝委託卡（回列表在右上）、出發隊伍（勇者大格含狀況和說的話、同伴空位、能帶的人一排小卡）、排進排程
   // v17.75 出發卡新版（design-wip design/ui/草圖_出發卡.png）：木條標題＋任務卡（同任務頁）＋出發的人＋狀況圖示＋他說的話＋金色「排進排程」
@@ -1128,7 +1128,7 @@ function openMission(o, keep){
       <div class="pb mslot me">${who(h)}<div><div class="mnm"><b class="f22">${esc(h.name)}</b><span class="num"${TIPA('戰力')}>${IC('戰力', 2)}<b>${pwN(power(h))}</b></span><div class="mbub2">${esc(fear)}</div></div><div class="mst">${st.map(([c, t]) => `<span class="pb ns mchip"${TIPA(stIc(t), stTx(t), '他現在的狀況')}>${IC(stIc(t), 2)}<b class="${c === 'r' ? 'cr' : c === 'o' ? 'co' : c === 'g' ? 'cg' : ''}">${esc(stTx(t))}</b></span>`).join('')}</div></div></div>
       ${!showComp ? `<div class="msolo f14 mu">這件一個人去</div>` : ''}
     </div>
-    ${showComp ? (comps.length || cools.length ? `<div class="msec2">帶誰一起去</div><div class="mcrow"><div class="mpicks">${comps.map(n => `<button class="pb mpick${mComp === n.id ? ' g' : ''}" data-cmp="${n.id}">${who(n, 's')}<span><b class="f16">${esc(n.name)}</b><b class="f16 cg">${cTag(n)}</b>${compCost(n) ? `<span class="num s">${IC('金幣', 1)}<b class="f14">傭金 ${fmt(compCost(n))}</b></span>` : ''}</span></button>`).join('')}${cools.map(n => `<button class="pb mpick" disabled>${who(n, 's')}<span><b class="f16">${esc(n.name)}</b><b class="f14 mu">休息中，再 ${compCdLeft(n)} 月</b></span></button>`).join('')}<button class="pb mpick none${!mComp ? ' g' : ''}" data-cmp="">不帶</button></div></div>`
+    ${showComp ? (comps.length || cools.length || busyC.length ? `<div class="msec2">帶誰一起去</div><div class="mcrow"><div class="mpicks">${comps.map(n => `<button class="pb mpick${mComp === n.id ? ' g' : ''}" data-cmp="${n.id}">${who(n, 's')}<span><b class="f16">${esc(n.name)}</b><b class="f16 cg">${cTag(n)}</b>${compCost(n) ? `<span class="num s">${IC('金幣', 1)}<b class="f14">傭金 ${fmt(compCost(n))}</b></span>` : ''}</span></button>`).join('')}${cools.map(n => `<button class="pb mpick" disabled>${who(n, 's')}<span><b class="f16">${esc(n.name)}</b><b class="f14 mu">休息中，再 ${compCdLeft(n)} 月</b></span></button>`).join('')}${busyC.map(n => `<button class="pb mpick" disabled>${who(n, 's')}<span><b class="f16">${esc(n.name)}</b><b class="f14 mu">已經排了別件委託</b></span></button>`).join('')}<button class="pb mpick none${!mComp ? ' g' : ''}" data-cmp="">不帶</button></div></div>`
       : `<div class="f14 mu">交情到「朋友」以上的人，才願意陪著出任務</div>`) : ''}</div>
     <button class="pb au mgo" id="mGo" ${S.queue.length >= Q_MAX ? 'disabled' : ''}>${IC('排程', 2)}<b>${S.queue.length >= Q_MAX ? '排程滿了' : '排進排程'}</b></button>
     </div>`;
@@ -1142,7 +1142,7 @@ function goNow(){ const h = H(); return !offline && (h.act === 'idle' || h.act =
 function enqueue(o){
   if (mIn) mIn = null; else closeMission();
   if (S.queue.length >= Q_MAX) { toast('排程滿了'); return; }
-  S.queue.push({ ...o, kind:o.ag ? 'ag' : 'offer', share:o.share || .1, comp:canFightComp(o) ? mComp : null, pin:0, qs:null, dx:typeof scnX === 'function' ? scnX(Object.assign({}, o, { dx:null })) : 0 });   // v22.66（12/18 討論決定 9）：接案時重算要多久   // v22.35：退回清單再接回來，插隊記號和接案先後重算
+  S.queue.push({ ...o, kind:o.ag ? 'ag' : 'offer', share:o.share || .1, comp:canFightComp(o) ? mComp : null, compFee:canFightComp(o) && mComp && npc(mComp) ? compCost(npc(mComp)) : 0 /* v22.90：傭金照選的時候卡上寫的收 */, pin:0, qs:null, dx:typeof scnX === 'function' ? scnX(Object.assign({}, o, { dx:null })) : 0 });   // v22.66（12/18 討論決定 9）：接案時重算要多久   // v22.35：退回清單再接回來，插隊記號和接案先後重算
   if (o.ag) S.agTasks = S.agTasks.filter(x => x.id !== o.id); else S.offers = S.offers.filter(x => x.id !== o.id);
   queueComment();
   // v21.26（試玩報告，開發者 12/11 依推薦）：中午前排的、排程原本是空的、他又閒著，當月就出發（原本要等下個月初）
@@ -1183,12 +1183,12 @@ function reactTo(it){
 function prepComp(h, it){
   if (!canFightComp(it)) return it;
   let n = it.comp && npc(it.comp);
-  if (n && !canComp(n)) { sys(`${n.name}沒辦法同行，${h.name}只好一個人去`); n = null; }
+  if (n && !canComp(n)) { ev('warn', '同行', `${n.name}${compCdLeft(n) > 0 ? '剛陪完上一趟還在休息' : '這次沒辦法'}，沒跟去${n.role === 'merc' ? '，不用付傭金' : ''}，${h.name}一個人去`); n = null; }   // v22.90：寫出原因
   if (!n && !it.comp && feelDanger(h, it.D).i >= 1 && chance(.2 + hx(h, 'X') * .3 + dw(h, 'social') * .3)) {   // 他自己找朋友一起去
     const f = S.npcs.filter(x => canComp(x) && x.role !== 'merc').sort((a, b) => b.aff - a.aff)[0];
     if (f) { n = f; if (!offline) say(pickS([`我找了${f.name}一起去，比較安心`, `${f.name}說要陪我去！`])); }
   }
-  if (n && n.role === 'merc') { const c = compCost(n); if (S.gold < c) { sys(`金庫不夠付${n.name}的傭金，${h.name}一個人出發`); n = null; } else { S.gold -= c; finAdd('merc', -c); affAdd(n.id, 3); } }
+  if (n && n.role === 'merc') { const c = it.compFee || compCost(n); if (S.gold < c) { sys(`金庫不夠付${n.name}的傭金，${h.name}一個人出發`); n = null; } else { S.gold -= c; finAdd('merc', -c); affAdd(n.id, 3); } }
   if (n && n.role !== 'merc' && danger(ratio(h, it.D)).i === 2 && n.aff < 70 && chance(.5)) { ev('warn', '婉拒', `${n.name}說這趟太危險，沒辦法陪${h.name}去`); n = null; }
   if (n) n.compCd = S.day + Math.max(1, it.days || 1) + COMP_CD;   // v18.55：回來後休息 COMP_CD 個月才能再帶
   return { ...it, comp:n ? n.id : null };

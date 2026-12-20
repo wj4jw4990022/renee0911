@@ -159,10 +159,10 @@ function gjNo(h, J, r){ const n = SLOT_N[J.sl] || '裝備', what = J.t === 'craf
 // 東西真的到手：換上新做的、或那件 +1，寫一行動態；回傳那件裝備
 function gjApply(h, J){ const g = gearOf(h);
   if (J.t === 'craft') { const it = J.it, sl = J.sl === 'acc' ? slotFor(h, it) : J.sl; if (typeof fgMove === 'function') fgMove(h, it, sl); equipItem(h, it, sl);   // v22.53：舊的 +幾 搬過去
-    ev('good', '打造', `${h.name}在鐵匠鋪做了一件（${ICOL[it.c].n}）的${itemName(h, it)}${J.you ? `（事務所出 ${fmt(J.you)}）` : ''}`); return it; }
+    ev('good', '打造', `${h.name}在鐵匠鋪做了一件（${ICOL[it.c].n}）的${itemName(h, it)}${J.loan ? `（先借${h.name} ${fmt(J.loan)}，月底從薪酬扣）` : J.you ? `（事務所出 ${fmt(J.you)}）` : ''}`); return it; }   // v22.90（Duet v22.89 第 3 局：借的寫成「事務所出」）
   const it = g[J.sl]; if (!it || (it.f || 0) >= FORGE_MAX) return null;   // 等他走過去的時候那件被換掉、已經滿了：素材和錢已經付了，就不再加
   const nm0 = itemName(h, it); it.f = (it.f || 0) + 1; if (J.sl === 'w') h.wf = it.f; if (J.sl === 'body') h.af = it.f; affAdd('chen', 1);
-  ev('good', '強化', `${h.name}把${nm0} 強化到 +${it.f}${J.you ? `（事務所出 ${fmt(J.you)}）` : '（自己出的錢）'}`); return it; }
+  ev('good', '強化', `${h.name}把${nm0} 強化到 +${it.f}${J.loan ? `（先借${h.name} ${fmt(J.loan)}，月底從薪酬扣）` : J.you ? `（事務所出 ${fmt(J.you)}）` : '（自己出的錢）'}`); return it; }
 // 走去鐵匠鋪：有空、在村子裡、白天到晚上九點半；先去商店買完再去
 const gjOn = h => { const hr = hourOf(); return !!(h && h.gjob) && !offline && heroMapRaw(h) === 'vil' && !h.jailed && !((h.bedDays || 0) > 0) && !sleeping() && hr >= 8 && hr < (h.gjob.at != null && h.gjob.atD === dk() ? 23 : 21.5) && !errCall(h) && !errOn(h) && (lzFree(h) || (['idle', 'home', 'rest'].includes(h.act) && !h.dayOut)); };
 const gjAt = h => gjOn(h) && heroMap(h) === 'vil' && V.x != null && !V.mv && !V.inside && !V.st && !V.pk && !V.exiting && (V.t || 0) === (VT.smith || 0) && Math.abs(V.x - VD.smith) < 4;

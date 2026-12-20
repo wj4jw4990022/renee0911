@@ -71,6 +71,7 @@ function t1Tick(){ try { if (!S || !S.tut || offline) return; if (!document.hidd
 } catch (e) { console.error(e); } }
 // v22.70（開發者 12/18 選「排休假移到第 2 個月」）：第 2 個月第 2 週傍晚固定「有點累」一次（體力降到 40），排程開、教排休假
 function t2Tick(h){ if (['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
+  if (!S.tut.ppl && tutHas('d', 9) && h.lastMeal === dk() && t1Hr() >= 19) S.tut.ppl = 1;   // v22.90：第 2 個月才約吃飯，一樣在酒館碰到小莎 → 人際開
   if (!S.tut.tired && wkOf() >= 1 && t1Hr() >= 17.5 && heroMap(h) === 'vil' && h.act !== 'mission' && !isAsleep()) { S.tut.tired = 1; if (h.sta > 40) h.sta = 40; }
   if (S.queue.some(it => it.kind === 'rest' && it.by !== 'hero') && S.tut.tired && !tutHas('d', 7)) tutDone(7); }
 setInterval(t1Tick, 400);
@@ -100,21 +101,21 @@ const t1MealI = () => TALK.findIndex(t => t.k === 'meal');
 TUT.push(
   { n:6, when:() => t1On() && !S.q && !S.agOut /* 12/18 討論決定 1：你出門談案子時先不教，回事務所再教 */ && !!$('bqb') && !!(S.bq && S.bq.q && (S.bq.q.data || {}).id === 't1eat') && !sheetT,
     at:() => [$('bqb'), '頭上冒東西，點一下。'] },
-  { n:7, when:() => t2On() && !!S.tut.tired && (typeof featOn !== 'function' || featOn('sch')) /* v22.70：選單的「排程」先開（新功能卡）才教 */ && !S.queue.some(it => it.kind === 'rest') && S.queue.length < Q_MAX && !S.q && H().act !== 'mission',
+  { n:7, when:() => t2On() && !!S.tut.tired && (typeof featOn !== 'function' || featOn('sch')) /* v22.70：選單的「排程」先開（新功能卡）才教 */ && !S.queue.some(it => it.kind === 'rest') && S.queue.length < Q_MAX && !S.q /* v22.90（五局試玩：新功能卡說「照黃框按」，他在做委託就沒黃框）：做委託時也教 */,
     at:() => { const r = document.querySelector('#mBox [data-sq="rest"]'); if (r) return [r, '按「排休息」。'];
       if (sheetT === 'quest' && SS('sch')) { const c = [...document.querySelectorAll('#shB [data-sc]')].find(b => !/：/.test(b.getAttribute('aria-label') || '') && !b.classList.contains('now')) || document.querySelector('#shB [data-sc]'); if (c && c.offsetParent) return [c, '點一格空的週。'];
         const ck = [...document.querySelectorAll('#shB [data-ck]')].find(r => /接下來/.test(r.textContent)); return [ck || null, '點「接下來 12 週」。']; }   // 試跑 12/17：排程頁改成小卡後，週曆收在「接下來 12 週」裡面，要先點開
       if (sheetT === 'menu') return [document.querySelector('[data-mb="sch"]'), '按「排程」。'];
       if (sheetT) return [null, ''];
       return [$('bMenu'), '我有點累，幫我排一週休假？']; } },
-  { n:8, when:() => t1On() && typeof featOn === 'function' && featOn('craft') && !S.q && !(H().gjob) && t1Make(),
+  { n:8, when:() => (t1On() || t2On() && !tutHas('d', 9) && heroMap(H()) === 'vil' && t1Hr() >= 15 && t1Hr() < 22 && H().act !== 'mission' && !isAsleep() /* 檢查員：第 2 個月只在傍晚他在村裡時教，白天讓新功能卡出來 */) /* v22.90：同上，第一個月沒教到打造，第 2 個月先教打造再教吃飯 */ && typeof featOn === 'function' && featOn('craft') && !S.q && !(H().gjob) && t1Make(),
     at:() => { const g = document.querySelector('#mBox [data-sm="go"]'); if (g) return [g, '按「打造」。'];
       if (document.querySelector('#mBox [data-sm]')) return [null, ''];
       if (sheetT === 'gear' && SS('smith')) { const sl = t1CraftSl(H()); return [document.querySelector(`#shB [data-b="sm_s_${sl}"]`), '點這件。缺的零件可以順便買。']; }
       if (sheetT === 'menu') return [document.querySelector('[data-mb="craft"]'), '按「打造」。'];
       if (sheetT) return [null, ''];
       return [$('bMenu'), '素材夠了，幫我做件裝備。']; } },
-  { n:9, when:() => t1On() && (tutHas('d', 8) || tutHas('k', 8) || wkOf() >= 3) && ((tutHas('d', 6) || tutHas('k', 6)) && S.tut.bq1w !== dk() || wkOf() >= 3) &&   /* 試跑 12/17：先教頭上泡泡、隔天才約吃飯，不擠在同一晚 */ !S.q && !sheetT && wkOf() >= 2 && t1Hr() >= 15 && t1Hr() < 22 && heroMap(H()) === 'vil' && H().act !== 'mission' && !isAsleep() && cmdOptions(H()).some(o => o[0] === 'talk') && !S.agOut && !(H().date && H().date.day === dk()) && t1MealI() >= 0 && !talkState(H(), TALK[t1MealI()]).off,
+  { n:9, when:() => (t1On() && (tutHas('d', 8) || tutHas('k', 8) || wkOf() >= 3) && ((tutHas('d', 6) || tutHas('k', 6)) && S.tut.bq1w !== dk() || wkOf() >= 3) && wkOf() >= 2 || t2On() /* §新-1 v22.90（五局試玩 v22.89 第 1 局：第 4 週受傷躺著、時間快轉到 2 月，約吃飯沒教到）：第一個月沒教到，第 2 個月接著教 */) &&   /* 試跑 12/17：先教頭上泡泡、隔天才約吃飯，不擠在同一晚 */ !S.q && !sheetT && t1Hr() >= 15 && t1Hr() < 22 && heroMap(H()) === 'vil' && H().act !== 'mission' && !isAsleep() && cmdOptions(H()).some(o => o[0] === 'talk') && !S.agOut && !(H().date && H().date.day === dk()) && t1MealI() >= 0 && !talkState(H(), TALK[t1MealI()]).off,
     at:() => { const tm = $('tmenu');
       if (tm) { if (talkPg !== 1) return [tm.querySelector('[data-pg="1"]'), '「交情」是約我出去。點這裡。']; return [tm.querySelector(`[data-ti="${t1MealI()}"]`), '約我吃飯，收工就去。']; }
       if ($('hmenu')) return [document.querySelector('#hmenu [data-cmd="talk"]'), '按「互動」。'];

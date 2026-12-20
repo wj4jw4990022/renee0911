@@ -60,7 +60,7 @@ Object.assign(QH, {
 // 回來：商會的人請喝茶多帶一件小案子；驛馬車那件你不在、沒演到的，回來時補一句
 { const r0 = bizReturn; bizReturn = function(){ const o = S.agOut; if (o && o.tf === 'coach' && !o.tfA) tfCoach(o);   // 你不在、沒演到的，回來補一句
     const r = r0(); if (!o || o.tf !== 'tea') return r;
-    try { const c = bizMake('mer', 0), nm = c.ag ? c.n : c.n.replace(/^[^：]*：/, ''); S.bizBack = S.bizBack || []; S.bizBack.push({ c, k:'mer', t:0, until:S.day + 3, rv:null });
+    try { const c = bizMake('mer', 0), nm = c.ag ? c.n : c.n.replace(/^[^：]*：/, ''); try { if (typeof cellTag === 'function') cellTag(c); if (typeof tmMark === 'function') tmMark(c); } catch (er) { console.error(er); } S.bizBack = S.bizBack || []; S.bizBack.push({ c, k:'mer', t:0, until:S.day + 3, rv:null });
       ev('good', '跑業務', `在王都，商會的人請你喝茶，聊著聊著多帶回一件小案子：「${nm}」（3 個月內決定）`); renderAll(); } catch (e) { console.error(e); }
     return r; }; }
 
