@@ -62,7 +62,8 @@ function homeAdvise(k){ const h = H(), t = HOMES[homeI(k)]; if (!t || t.k === 'o
   if (t.p * 2 > (h.wallet || 0)) { say(`${t.n}一個月 ${t.p}……我現在住不起啦`); closeMission(); return; }
   const ok = chance(clamp((h.trust || 0) / 100 + (homeI(k) > homeI(homeK(h)) ? .2 : -.1), .1, .95));
   if (ok) { homeMove(h, k, '聽你的建議'); adj('trust', 1); say(pickS(['好，聽老闆的', '那就搬吧'])); }
-  else say(pickS(['我住這裡就好啦', '……我再想想', '搬家很麻煩欸']));
+  else { const up = homeI(k) > homeI(homeK(h)), H0 = typeof ML === 'object' ? ML.homeNo : null;   /* 87-44 v22.96：你叫他搬好一點的他不肯，也說清楚 */
+    say(pickS(['我住這裡就好啦', '……我再想想', '搬家很麻煩欸', ...(up && H0 ? [...H0.any, ...(homeK(h) === 'single' ? H0.inn : []), ...(t.k === 'cottage' ? H0.cottage : [])] : [])])); }
   closeMission(); renderAll(); save(); }
 
 // ---------- 嗜好 ----------
@@ -79,12 +80,17 @@ function hobPay(h, b){ const o = hobOf(h), [n, u] = HOBBY[b.k];
   const hb = h.buys = h.buys || []; hb.push({ d:S.day, t:`買了${b.k === 'sword' ? '刀劍' : n}，現在有 ${o[b.k]} ${u}（${fmt(b.p)} 金）`, k:'嗜好' }); if (hb.length > 30) hb.shift(); }
 function hobBuy(h, spare){ const b = hobPick(h, spare); if (!b) return false; hobPay(h, b); return true; }   // 離線用
 
+// §錢-2 ② v22.96（開發者 12/20）：本來想買，為了留這個月的房租不買，說一句（一個月最多一次；藥水優先，嗜好照種類）
+function mlRent(h, P, tg){ if (typeof mlSay !== 'function' || !rentDue(h) || h.mlRentM === S.day) return;
+  if (errNeed(h, potWant(h, 1))) { h.mlRentM = S.day; mlSay('rentPot', h); return; }
+  const hb = hobPick(h, () => (h.wallet || 0) - P.g - (tg ? Math.min(h.wallet || 0, tg.t) : 0)), L = hb && ML.rentHob[hb.k];
+  if (L && L.length) { h.mlRentM = S.day; mlSay(L, h); } }
 // ---------- v21.73 下班走去商店買東西（開發者 12/13） ----------
 // 藥水：想帶幾瓶看人生目標，錢要留一點才買（規則跟原本一樣，從 sim.js heroShop 搬來）
 // §錢-2 ② 89-10（開發者 12/20）：買藥水前先留這個月的房租，剩下的才拿來買；剛簽約的第一個月、事務所幫付房租的那幾個月不用留
 const rentDue = h => !h || h.house || (h.born != null && S.day - h.born < 1) || (h.homeGift != null && S.day < h.homeGift) ? 0 : (homeOf(h).p || 0);
 // §錢-2 ② 87-17（開發者 12/20）：他要藥水時先拿事務所櫃子裡的（小瓶先拿），不夠才自己買；B＝從櫃子拿、L＝要買的
-function potWant(h){ const W = ({ cert:[10, 8, 8], health:[10, 8, 6], seiko:[4, 3, 3] }[h.goal] || [8, 6, 5]).slice(), e = h.goal === 'etf', L = [], B = []; let w = Math.max(0, (h.wallet || 0) - rentDue(h));
+function potWant(h, noRent){ const W = ({ cert:[10, 8, 8], health:[10, 8, 6], seiko:[4, 3, 3] }[h.goal] || [8, 6, 5]).slice(), e = h.goal === 'etf', L = [], B = []; let w = Math.max(0, (h.wallet || 0) - (noRent ? 0 : rentDue(h)));   /* noRent：v22.96 看「不留房租的話會不會買」 */
   if (S.otWk && S.otWk.some(k => k >= dk() && k <= dk() + 2)) W[1] += 3;   // v22.42：這兩三週有勾加班，體力藥水多帶 3 瓶
   const bx = typeof potBox === 'function' ? potBox() : {}, PF = { pots:['h', 'pots', 'potM', 'potL'], staPots:['s', 'staPots', 'staM', 'staL'], mpPots:['m', 'mpPots', 'mpM', 'mpL'] };
   const f = (k, nm, want, pr, mul) => { let n = 0; want = Math.min(POT_MAX, want); const [t, ...F] = PF[k]; let have = F.reduce((a, x) => a + (h[x] || 0), 0);
@@ -115,7 +121,7 @@ let ERR_H = null;   // 幾點走到店門口的（只在這次開著的頁面裡
 function errTick(h, hr){ if (offline) return false; let E = errDay(h);
   if (!E) { if (hr < 17.5 || hr >= 20 || (S.lz && S.lz.day === dk()) || !lzFree(h) || errCall(h) || (h.mission && nightJob(h.mission))) return false;
     const P = potWant(h), tg = saveTarget(h), hb = hobPick(h, () => (h.wallet || 0) - rentDue(h) - P.g - (tg ? Math.min(h.wallet || 0, tg.t) : 0));   /* 89-10：嗜好也先留房租 */ ERR_H = null;
-    if (!errNeed(h, P) && !hb) { h.err = { day:dk(), done:1, no:1 }; return false; }
+    if (!errNeed(h, P) && !hb) { h.err = { day:dk(), done:1, no:1 }; mlRent(h, P, tg); return false; }
     h.err = { day:dk(), hb, box:P.bn > 0 ? 1 : 0 }; return true; }
   if (E.done) return false;
   if (!lzFree(h) || errCall(h) || hr >= 21.5) { E.done = 1; E.end = hr; return false; }   // 臨時有別的事：這趟不去了
@@ -127,7 +133,9 @@ function errTick(h, hr){ if (offline) return false; let E = errDay(h);
       BOX_FX = { a:BOX_FX.a, t0:now, L, cl, end:cl + 350 + 500 }; if (L.length) buyFx(L.map(x => ({ ic:ERR_IC[x.k] || '照顧', t:`+${x.n}` }))); renderAll(); return true; }
     if (BOX_FX.end ? now < BOX_FX.end : hr - E.bt < .3) return true;   // 抱著藥水站一下、關櫃子（重新整理過、沒有動畫時照鐘點）
     E.bx = hr; ERR_H = null; BOX_FX = null;
-    const P = potWant(h); if (!(P.n && errNeed(h, P)) && !(E.hb && (h.wallet || 0) >= E.hb.p)) { E.done = 1; E.no = 1; E.end = hr; return false; }   // 櫃子拿完就夠了：不去商店
+    const P = potWant(h), goShop = (P.n && errNeed(h, P)) || (E.hb && (h.wallet || 0) >= E.hb.p);
+    if (typeof mlSay === 'function') { const bx = potBox(); mlSay(!Object.values(bx).some(v => v > 0) ? 'boxEmpty' : goShop ? 'boxShort' : 'boxOk', h, .6); }   /* v22.96（開發者 12/20）：拿完說一句：櫃子空了／還要去買／夠了 */
+    if (!goShop) { E.done = 1; E.no = 1; E.end = hr; return false; }   // 櫃子拿完就夠了：不去商店
     return true; }
   if (!errAt(h)) { ERR_H = null; return true; }
   if (ERR_H == null) ERR_H = hr;

@@ -309,10 +309,10 @@ function payAdd(n){ const P = payS(); P.due += Math.max(0, Math.round(n)); }
 // 換人（他離開、退休、倒下）：還沒發的勇者薪酬當下結清（事務所付掉，記一筆）
 function payQuit(g){ const P = S.pay; if (!P) return; const n = Math.min(Math.round(P.due + P.owe), Math.max(0, Math.floor(S.gold))); S.pay = { g:g ?? S.gen, due:0, owe:0, oweN:0, warn:-1 }; if (n > 0) { S.gold -= n; finAdd('pay', -n); ev('', '勇者薪酬', `還沒發的勇者薪酬 ${fmt(n)} 金，跟前一位勇者結清了`); } }
 // 月結：發勇者薪酬；錢不夠先發多少算多少，欠的記著
-function payDay(h){ const P = payS(); let due = Math.round(P.due + P.owe); if (due <= 0) { P.last = null; return; }
+function payDay(h){ const P = payS(); let due = Math.round(P.due + P.owe); if (due <= 0) { P.last = { d:S.day, n:0, due:0, owe:0, pb:0, none:1 }; return; }   /* 87-8 v22.96：這個月沒薪酬也記一筆，月結卡他說「沒做委託」那句 */
   const pb = h.payback > 0 ? Math.min(h.payback, Math.round(due * .7)) : 0; if (pb > 0) { h.payback -= pb; due -= pb; ev('', '勇者薪酬', `${h.name}之前跟你借的錢，這個月從薪酬扣 ${fmt(pb)} 金${h.payback > 0 ? `（還欠 ${fmt(h.payback)}）` : '，還清了'}`); }   // §G4 錢-3 v22.84（開發者 12/20「全做」）：借他的錢從勇者薪酬扣，最多扣七成
   const n = Math.min(due, Math.max(0, Math.floor(S.gold))); S.gold -= n; finAdd('pay', -n); h.wallet += n; if (typeof wlAdd === 'function') wlAdd(h, 'case', n, '月結時事務所發的');   /* v22.88（Duet：小字跟大字一樣） */
-  P.last = { d:S.day, n, due, owe:due - n, pb, pbL:Math.round(h.payback || 0), o0:Math.round(P.owe || 0), new0:Math.round(P.due || 0) }; /* v22.88：o0＝上個月欠的、new0＝這個月新的（月結卡分開講） */ P.due = 0; P.owe = due - n;
+  P.last = { d:S.day, n, due, owe:due - n, pb, pbL:Math.round(h.payback || 0), o0:Math.round(P.owe || 0), new0:Math.round(P.due || 0), avg:Math.round(P.avg || 0) }; P.avg = P.avg ? P.avg * .7 + n * .3 : n; /* v22.96：avg＝之前幾個月平均拿多少，月結卡挑「特別多／很少」那句 */ /* v22.88：o0＝上個月欠的、new0＝這個月新的（月結卡分開講） */ P.due = 0; P.owe = due - n;
   if (P.owe > 0 && offline) { ev('warn', '欠薪', `事務所的錢不夠，勇者薪酬 ${fmt(due)} 金只發了 ${fmt(n)}，還欠 ${fmt(P.owe)}，下個月先補`); return; }   // §G2-薪 v22.84（檢查員 B）：你不在時欠薪只記著，不扣信任心情、不算連欠
   if (P.owe > 0) { P.oweN = (P.oweN || 0) + 1; adj('trust', -10); adj('mood', -10);
     ev('warn', '欠薪', `事務所的錢不夠，勇者薪酬 ${fmt(due)} 金只發了 ${fmt(n)}，還欠 ${fmt(P.owe)}，下個月先補`);
@@ -831,12 +831,12 @@ const QH = {
     S.queue = S.queue.filter(x => x !== it); if (it.kind === 'ag' && S.day < it.until) S.agTasks.push(it); else if (it.kind === 'offer') S.offers.push(it);
     h.st.forced += 2; adj('mood', -5 - (S.autonomy === 'mine' ? 3 : 0)); if (dw(h, 'independence')) adj('trust', -4); say('……好吧'); keep('self', 0); },
   nego(i, d){ const h = H(), it = d && d.id != null ? S.queue.find(x => x.id === d.id) : S.queue[0]; if (!it || it.kind === 'rest' || it.kind === 'gate') return;   /* 問的那件已經拿掉就不算數 */   // v22.35：照問的那件（排程會換順序）
-    if (i === 0) { S.cut = Math.max(10, S.cut - 5); S.cutNext = null;   /* §G2 12/20：事務所任務也同一個比例，多分他一點＝抽成降 5% */ it.agreed = 1; adj('trust', 3); say(pickS(['好，那就這樣', '成交！', '這還差不多', '好吧，看在錢的份上', '你都這樣說了，我就去吧', '多一點？好，我認真做', '有誠意，我收下了', '早說嘛', '好啦好啦，我去'])); }
+    if (i === 0) { S.cut = Math.max(10, S.cut - 5); S.cutNext = null;   /* §G2 12/20：事務所任務也同一個比例，多分他一點＝抽成降 5% */ it.agreed = 1; adj('trust', 3); say(pickS(['好，那就這樣', '成交！', '這還差不多', '好吧，看在錢的份上', '你都這樣說了，我就去吧', '多一點？好，我認真做', '有誠意，我收下了', '早說嘛', '好啦好啦，我去', ...(typeof ML === 'object' ? ML.cutYes.filter(t => !(mlYoung(h) && ML.drink.includes(t))) : [])]));   /* v22.96：多 12 句 */ }
     else if (i === 1) { it.agreed = 1; it.pin = it.pin || (S.qPin = (S.qPin || 0) + 1); S.queue.splice(S.queue.indexOf(it) + 1, 0, ...[1, 2, 3].map(j => ({ id:Date.now() + j, kind:'rest', n:'休息', days:1, after:it.id }))); adj('trust', 4); repAdd(1, '談判時答應讓勇者休假'); S.qKey = S.queue.map(x => x.id).join(','); say('說好了喔，做完要放假'); keep('nego', 1); }
     else if (i === 2) { adj('trust', -10); adj('stress', 8); h.st.forced += 3;
       if (h.trust < 25 || chance(h.burn > 80 ? .3 : .05)) { S.queue = S.queue.filter(x => x !== it); if (it.kind === 'ag') S.agTasks.push(it); say('那我不做了。你自己去');
         if (h.burn > 80 && h.trust < 35) { h.goneDays = ri(2, 5); setAct('gone'); h.alpha = 0; repAdd(-6, '勇者受不了而出走'); ev('bad', '出走', `${h.name}受不了被一直壓榨，離開了村子`); } }
-      else { it.agreed = 1; remember('used', { n:it.n }); pushMark(h, `不想做「${it.n}」，還是被你要求去`);   /* 硬撐 3 */ say(pickS(['……知道了', '你眼裡只有事務所吧'])); keep('nego', 0); } }
+      else { it.agreed = 1; remember('used', { n:it.n }); pushMark(h, `不想做「${it.n}」，還是被你要求去`);   /* 硬撐 3 */ say(pickS(['……知道了', '你眼裡只有事務所吧', ...(typeof ML === 'object' ? ML.cutNo : [])]));   /* v22.96：照排沒得商量，多 8 句 */ keep('nego', 0); } }
     else adj('mood', -3); },
   scandal(i, d){ const h = H(), att = d.att || 'sorry';   // v17.77：他的態度（慚愧／喊冤／不在乎）影響後果；被誣陷的話之後會真相大白
     if (i === 0 && (hasT(h, 'proud') || hx(h, 'X') >= .75) && att !== 'sorry' && !heeds()) { addFame(Math.round(d.hit * .15)); adj('trust', -4); adj('stress', 6); say(pickS(['要我低頭？……我不要', '我去了，可是我一句對不起都說不出口', '道歉可以，但我不會說是我的錯'])); }   // v19.21：好勝、自尊心強的不太肯
@@ -1286,7 +1286,7 @@ function runQueue0(hr){
     }
     if (r === 'nego') {
       setAct('rest');
-      ask('nego', `「${it.n}」……${h.sta < 25 || h.bedDays > 0 ? pickS(['我現在真的沒力氣', '我站著都快睡著了', '身體還沒恢復']) : (h.staLow ?? 100) < 25 || h.burn > 60 ? pickS(['我最近體力一直很低', '我這陣子都沒有好好休息', '再這樣下去我會爆掉']) : pickS(['這個我不太想做', '這個我有點抗拒', '說真的，我不喜歡這種工作', '我可以不要嗎'])}，${pickS(['能不能談一下？', '有沒有商量的餘地？', '條件能不能好一點？'])}`, [`多分你一點（以後委託你拿 ${100 - cutOf('board', Math.max(10, S.cut - 5))}%）`, '做完放你三週假', '照排，沒得商量'], { id:it.id }, 2);   /* v22.35：記住問的是哪件（排程會換順序） */
+      ask('nego', `「${it.n}」……${h.sta < 25 || h.bedDays > 0 ? pickS(['我現在真的沒力氣', '我站著都快睡著了', '身體還沒恢復']) : (h.staLow ?? 100) < 25 || h.burn > 60 ? pickS(['我最近體力一直很低', '我這陣子都沒有好好休息', '再這樣下去我會爆掉']) : typeof ML === 'object' && chance(.5) ? heroSay(mlPick('cutAsk', h), h) /* v22.96（開發者 12/20）：嫌分太少的新說法（API 產生，不講委託內容） */ : pickS(['這個我不太想做', '這個我有點抗拒', '說真的，我不喜歡這種工作', '我可以不要嗎']) + '，' + pickS(['能不能談一下？', '有沒有商量的餘地？', '條件能不能好一點？'])}`, [`多分你一點（以後委託你拿 ${100 - cutOf('board', Math.max(10, S.cut - 5))}%）`, '做完放你三週假', '照排，沒得商量'], { id:it.id }, 2);   /* v22.35：記住問的是哪件（排程會換順序） */
       return true;
     }
     // 拒絕
