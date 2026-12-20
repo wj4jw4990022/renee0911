@@ -411,30 +411,55 @@ function lzShow(now){ const h = H(), er = errOn(h), z = er ? { k:'shop' } : lzOn
   // 看星星的星星改到夜色之後畫（lzTopFx），才亮得起來
   if (z.with && ME_F && ME_F.at && !t) emoAt('開心', ME_F.x, y - 18, now);   // v20.84：你畫在 meFollow（一路跟著他走過來）
 }
-// v22.24（開發者 12/16「繼續，不用草圖」）：他自己做裝備、強化——走到鐵匠鋪門口，鐵匠在鐵砧上敲三下（第三下火花是那件的稀有度顏色），做好他舉起來看、開心；頭上彈出那件的圖示（wallet.js gjTick）
+// v22.24（開發者 12/16「繼續，不用草圖」）：他自己做裝備、強化——走到鐵匠鋪門口，鐵匠在鐵砧上敲三下（第三下火花是那件的稀有度顏色），做好他舉起來看、開心；頭上彈出那件的圖示（wallet.js gjTick）　§E3
+// 12/20（開發者「鐵匠敲鐵的畫面還是舊的，要跟現在的風格一致」）：鐵砧、木墩、鎚子、燒紅的料重畫成像素圖（haSpr，外框兩格粗）；鎚子分四格姿勢（舉高 → 揮下 → 砸到），鐵匠砸下去身體往下沉一格；
+//   料從他手上拋到鐵砧、放上去慢慢燒紅；每一下砸到料閃白、火花四散往下掉、四邊冒震動線；第三下火花是那件的稀有度顏色（菁英以上多一圈光）；做好那件從鐵砧飛到他手上，他舉起來看
 const GJ_IM = {}; function gjImg(u){ let im = GJ_IM[u]; if (!im) { im = GJ_IM[u] = new Image(); im.src = u; } return im.complete && im.naturalWidth ? im : null; }
+const GJ_ANV = () => haSpr('gj_anv', ['..LLLLLLLLLLLLL.', 'LMMMMMMMMMMMMMMD', '.MMMMMMMMMMMMMDD', '...MMMMMMMMMDD..', '......MMMMD.....', '......MMMMD.....', '....MMMMMMMMD...', '...MMMMMMMMMMD..', '..WWWWWWWWWWWww.', '..WwWWWWWWwWWww.', '..WWWWwWWWWWWww.'],
+  { L:'#a0a8bc', M:'#5a6078', D:'#3a3e52', W:'#a0683a', w:'#7a4a28' });   // 鐵砧（左邊尖角、上面亮邊、中間細腰）坐在木墩上
+const GJ_HA = [-75, -118, -152, 166, 100];   // 鎚子五格：舉高（往後上方）→ 揮到一半 → 快砸到 → 砸在料上；還沒開始敲、敲完了垂在身邊
+function gjHam(i){ const k = 'gj_ham' + i; if (typeof HA_SPC !== 'undefined' && HA_SPC[k]) return HA_SPC[k];
+  const R = 15, L = 13, a = GJ_HA[i] * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a), rows = [];
+  for (let y = -R; y <= R; y++) { let s = ''; for (let x = -R; x <= R; x++) { const u = x * ux + y * uy, v = -x * uy + y * ux;   // u：沿著柄；v：橫過柄
+      s += u >= L - 4.4 && u <= L + .4 && Math.abs(v) <= 3.1 ? (v < -1.8 ? 'h' : v > 1.8 ? 'd' : 'm') : u >= 1 && u < L - 4.4 && Math.abs(v) <= .55 ? 'b' : '.'; } rows.push(s); }
+  return haSpr(k, rows, { h:'#ebf3f6', m:'#c0cbdc', d:'#8c9cb5', b:'#bd6c4a' }); }
 function gjShow(now){ const h = H(), J = h && h.gjob; if (!J || !gjAt(h)) return;
   const x = villagePos(h)[0], y = V_WALK + VOFF[V.t || 0], p = J.at || 0, ax = x + 15, ay = y - 7, sm = npc('chen');
   const it = J.t === 'craft' ? J.it : gearOf(h)[J.sl], col = it && ICOL[it.c] ? ICOL[it.c].c : '#f2c14e';
-  // 鐵砧：上面一條亮邊、左邊尖角、下面窄腳
-  pR2(ax - 6, ay, 13, 3, '#3a3a46'); pR2(ax - 6, ay, 13, 1, '#7a7a8a'); pR2(ax - 9, ay + 1, 3, 1, '#3a3a46'); pR2(ax - 3, ay + 3, 7, 2, '#2a2a32'); pR2(ax - 5, ay + 5, 11, 2, '#3a3a46');
-  const sx = x + 33, hand = [sx - 6, y - 13];
-  if (sm && sm.alive) drawSprite(ctx, sm, sx, y, false, now, { moving:false, left:true, noEmo:true });
+  const A = GJ_ANV(); ctx.drawImage(A, ax - 9, y - 12);   // 鐵砧面在 ay（y-7）
+  // 第幾下、這一下走到哪（交給鐵匠那段 s<0）
+  const s = J.ok ? 3 : p < GJ_HIT ? -1 : Math.min(2.999, (p - GJ_HIT) / (GJ_DONE - GJ_HIT) * 3), n = Math.floor(s), k = s - n, hit = s >= 0 && !J.ok && k >= .66;
+  const hf = s < 0 || J.ok ? 4 : k < .12 ? 3 : k < .22 ? 2 : k < .32 ? 1 : k < .56 ? 0 : k < .61 ? 1 : k < .66 ? 2 : 3;   // 鎚子第幾格
+  const sx = x + 31, sy = y + (hit && k < .8 ? 1 : 0);   // 砸下去身體沉一格
+  if (sm && sm.alive) drawSprite(ctx, sm, sx, sy, false, now, { moving:false, left:true, noEmo:true });
+  const ham = () => { const HM = gjHam(hf); ctx.drawImage(HM, sx - 6 - (HM.width >> 1), sy - 12 - (HM.height >> 1)); };   // 鎚子拿在他右手（面向左），畫在料上面
   if (!J.ok) {
-    pR2(ax - 3, ay - 2, 7, 2, p < GJ_HIT ? '#c9c2b4' : '#f08a3a'); if (p >= GJ_HIT) pR2(ax - 2, ay - 2, 5, 1, '#ffd27a');   // 交給鐵匠的料：放上去先燒紅
-    if (p < GJ_HIT) emoAt('想到了', x, y - 24, now);
-    else { const s = Math.min(2.999, (p - GJ_HIT) / (GJ_DONE - GJ_HIT) * 3), n = Math.floor(s), k = s - n;   // 第幾下、這一下走到哪
-      const a = k < .55 ? -100 + k / .55 * 40 : k < .68 ? -60 + (k - .55) / .13 * 70 : 10;   // 舉高 → 往下砸 → 停在鐵砧上
-      ctx.save(); ctx.translate(hand[0], hand[1]); ctx.scale(-1, 1); ctx.rotate(a * Math.PI / 180);   /* 鐵匠面向左，鎚子往左邊的鐵砧砸 */ pR2(0, -1, 9, 2, '#8a5a3a'); pR2(8, -3, 4, 6, '#3f2631'); pR2(9, -2, 2, 4, '#8a8a96'); ctx.restore();
-      if (k >= .66 && k < .92) { const q = (k - .66) / .26, c = n === 2 ? col : '#f2c14e';   // 火花：第三下才看得出是什麼顏色
-        for (let i = 0; i < 7; i++) { const an = -Math.PI * (.15 + i / 7 * .7), r = 3 + q * (8 + (i % 3) * 3); pR2(Math.round(ax + Math.cos(an) * r), Math.round(ay - 2 + Math.sin(an) * r + q * q * 6), 1, 1, i % 2 ? c : '#fff3c4'); }
-        if (k < .74) { pR2(ax - 4, ay - 4, 9, 1, '#fff'); if (n === 2 && it && it.c >= 3) pR2(ax - 8, ay - 5, 17, 1, col); } }
-      emoAt(n === 2 ? '驚訝' : '認真', x, y - 24, now); } }
-  else {   // 做好了：他舉起來看，旁邊一圈小亮點；鐵匠笑
-    const u = it ? gearURL(icKey(h, J.sl), topAb(it), clamp(it.z, 0, 6)) : '', im = u && gjImg(u), bob = Math.floor(now / 300) % 2;
-    pR2(x + 2, y - 31 - bob, 14, 14, col); pR2(x + 3, y - 30 - bob, 12, 12, '#2a2030'); if (im) ctx.drawImage(im, x + 3, y - 30 - bob, 12, 12);
-    for (let i = 0; i < 4; i++) { const an = now / 400 + i * Math.PI / 2; if (Math.floor(now / 150 + i) % 3) pR2(Math.round(x + 9 + Math.cos(an) * 11), Math.round(y - 24 - bob + Math.sin(an) * 11), 1, 1, i % 2 ? col : '#fff3c4'); }
-    emoAt('開心', x - 6, y - 26, now); if (sm && sm.alive && Math.floor(now / 1600) % 2) emoAt('開心', sx, y - 22, now); }
+    // 料：先從他手上拋到鐵砧，放上去慢慢燒紅；砸到那一下閃白
+    const fl = Math.min(1, p / 500), heat = clamp((p - 500) / 900, 0, 1), flash = hit && k < .74;
+    const mx = Math.round(x + 4 + (ax - 3 - x - 4) * fl), my = Math.round(y - 12 + (ay - 2 - y + 12) * fl - Math.sin(fl * Math.PI) * 9);
+    if (heat > .2 || s >= 0) { ctx.save(); ctx.globalAlpha = (s >= 0 ? .35 + .15 * Math.sin(now / 160) : heat * .35) + (flash ? .3 : 0); const g = ctx.createRadialGradient(ax, ay - 1, 1, ax, ay - 1, 10); g.addColorStop(0, '#ffb347'); g.addColorStop(1, 'rgba(255,140,40,0)'); ctx.fillStyle = g; ctx.fillRect(ax - 10, ay - 11, 20, 20); ctx.restore(); }
+    const C0 = flash ? '#fff3c4' : heat < .5 && s < 0 ? '#c9c2b4' : heat < 1 && s < 0 ? '#e0703a' : '#f08a3a', C1 = flash ? '#ffffff' : heat < .5 && s < 0 ? '#e8e2d4' : '#ffd27a';
+    lfeArt(mx, my, [[0, 0, 7, 2, C0], [1, 0, 4, 1, C1]]);
+    ham();
+    if (s < 0) { J.sn = -1; emoAt(fl < 1 ? '開心' : '想到了', x, y - 24, now); }
+    else {
+      if (hit && J.sn !== n) { J.sn = n; if (typeof SFX === 'function') SFX(n === 2 ? 'anvil' : 'anvil_soft'); }   // 音效（sfx.js，另一串做）：每一下砸到只響一次，第三下比較響
+      if (hit && k < .95) { const q = (k - .66) / .29, c = n === 2 ? col : '#f2c14e';   // 火花：往上噴、再往下掉；第三下才看得出是什麼顏色
+        for (let i = 0; i < 10; i++) { const an = -Math.PI * (.08 + i / 9 * .84), r = 2 + q * (7 + (i % 3) * 4), big = i % 4 === 0 && q < .5;
+          ctx.save(); ctx.globalAlpha = q < .7 ? 1 : (1 - q) / .3; pR2(Math.round(ax + Math.cos(an) * r), Math.round(ay - 2 + Math.sin(an) * r + q * q * 10), big ? 2 : 1, big ? 2 : 1, i % 2 ? c : '#fff3c4'); ctx.restore(); }
+        if (k < .74) { pR2(ax - 5, ay - 4, 11, 1, '#fff'); pR2(ax - 1, ay - 6, 3, 1, '#fff'); }   // 砸到那一瞬間的白光
+        if (n === 2 && it && it.c >= 3) { const rr = 3 + q * 12; ctx.save(); ctx.globalAlpha = 1 - q; ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(ax, ay - 2, rr, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }   // 菁英以上：一圈光擴出去
+        if (k < .8) [[-1, -1], [1, -1], [-1.4, 0], [1.4, 0]].forEach(([dx, dy]) => { for (let j = 0; j < 3; j++) pR2(Math.round(ax + dx * (6 + j)), Math.round(ay - 3 + dy * (5 + j)), 1, 1, n === 2 ? col : '#fff'); }); }   // 砸到的震動線
+      emoAt(n === 2 && hit ? '驚訝' : '認真', x, y - 24, now);
+      if (sm && sm.alive && n === 2 && k < .5) emoAt('認真', sx, y - 22, now); } }
+  else {   // 做好了：那件從鐵砧飛到他手上，他舉起來看，旁邊一圈小亮點；鐵匠笑
+    ham();
+    const u = it ? gearURL(icKey(h, J.sl), topAb(it), clamp(it.z, 0, 6)) : '', im = u && gjImg(u), bob = Math.floor(now / 300) % 2, e = Math.min(1, (p - GJ_DONE) / 450);
+    const X = Math.round(ax - 7 + (x + 2 - ax + 7) * e), Y = Math.round(ay - 16 + (y - 31 - bob - ay + 16) * e - Math.sin(e * Math.PI) * 8);
+    pR2(X - 2, Y - 2, 18, 18, '#3f2631'); pR2(X, Y, 14, 14, col); pR2(X + 1, Y + 1, 12, 12, '#2a2030'); if (im) ctx.drawImage(im, X + 1, Y + 1, 12, 12);   // 外框兩格、稀有度顏色一圈
+    if (e >= 1) for (let i = 0; i < 4; i++) { const an = now / 400 + i * Math.PI / 2; if (Math.floor(now / 150 + i) % 3) pR2(Math.round(x + 9 + Math.cos(an) * 12), Math.round(y - 24 - bob + Math.sin(an) * 12), 1, 1, i % 2 ? col : '#fff3c4'); }
+    if (e >= 1 && !J.sq) { J.sq = 1; if (typeof SFX === 'function') SFX('quench'); }   // 飛到他手上那一刻響一次
+    if (e >= 1) emoAt('開心', x - 6, y - 26, now); if (sm && sm.alive && Math.floor(now / 1600) % 2) emoAt('開心', sx, y - 22, now); }
 }
 // 12/1 草圖修改：祈禱的金光、看星星的星星畫在夜色之後（才亮得起來）
 function lzTopFx(now){ const h = H(), pray = lzAt(h, 'pray'), stars = lzAt(h, 'stars') && hourOf() >= 18.5; if (!pray && !stars) return; const z = cam.z, sx = 180 + (V.x - cam.x) * z, sy = SH / 2 + ((V_WALK + VOFF[V.t || 0]) - cam.y) * z;
