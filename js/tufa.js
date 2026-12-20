@@ -121,7 +121,7 @@ const SIT_IN = 1500, SIT_TALK = 4500, SIT_OUT = 6500;   // 家長走過來、說
 const SIT_LINE = ['小孩子的體力怎麼這麼好……', '陪他們玩了一下午，比打怪還累', '他們說長大也要當勇者耶'];
 const sitOn = h => { const k = h && h.sitKids; return !!k && !k.end && k.wk === dk() && hourOf() < 19 && !offline && heroMapRaw(h) === 'vil' && ['idle', 'rest', 'home'].includes(h.act) && !(h.bedDays > 0); };
 const sitDoor = h => heroMap(h) === 'vil' && V.x != null && !V.inside && !V.mv && !V.pk && !V.st && Math.abs(V.x - VD.home) < 4;   // 他站在家門口的路上
-{ const g0 = vilGoal; vilGoal = function(h){ const g = g0(h); if (!sitOn(h) || sleeping()) return g; if (g && ['office', 'clinic', 'arena'].includes(g[0])) return g; return ['home', 0]; }; }   // 這個下午待在家門口（有大事要談、受傷照舊）
+{ const g0 = vilGoal; vilGoal = function(h){ const g = g0(h); if (!sitOn(h) || sleeping()) return g; if (g && (['office', 'clinic', 'arena'].includes(g[0]) || (h.act === 'bed' && g[0] === 'home'))) return g;   /* §D4-2b 在家躺床照樣進屋 */ return ['home', 0]; }; }   // 這個下午待在家門口（有大事要談、受傷照舊）
 { const s0 = startHunt; startHunt = function(z){ if (sitOn(H())) return; return s0(z); }; }   // 叫他出門的地方先問過 sitOn 再說話（wild.js、life.js），這裡只是保險
 { const l0 = lzTick; lzTick = function(h, hr){ if (sitOn(h)) return; return l0(h, hr); }; }   // 顧小孩的時候不排下班休閒、不問要不要陪
 function tfSitDone(h, k){ const n = npc(k.id); if (!n) return; affAdd(n.id, 8); addFame(2); adj('mood', 4); adj('sta', -5);   // 結果和好處等家長來接（或被叫走）才給（檢查員 12/15：結果不能比演出早）

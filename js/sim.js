@@ -15,7 +15,8 @@ function newHero(o = {}){
     name: o.name || freeName(), sex, cls, trait:t1, trait2:t2, perks,
     lv:1, exp:0, job:0, br:null, born:S ? S.day : 0, age:START_AGE, ageNew:1,   // v21.28：ageNew＝出道年齡待抽（20～28）
     hp:1, sta:80, mood:65, stress:15, trust:o.trust || 55, health:100, wallet:30,
-    wpn:o.wpn || 0, arm:0, pots:2, staPots:0, mpPots:0, act:'idle', actDays:0, zone:-1, mission:null,
+    wpn:o.wpn || 0, arm:0, pots:5, staPots:0, mpPots:3,   /* §D3 12/20（方絢「開局勇者身上有 5 罐紅藥水、3 罐藍水」）：原本血量 2、魔力 0 */
+    act:'idle', actDays:0, zone:-1, mission:null,
     bedDays:0, goneDays:0, strikeDays:0, slackDays:0, restStreak:0, friends:0, kills:0, bossKill:0,
     goal:o.goal || pickGoal(t1), sentHome:0, readyKid:0, kidWish:o.kidWish || pickKid(), house:0,
     honest:clamp(ri(20, 95) + (t1 === 'loyal' ? 15 : 0), 5, 100), clues:0, revealed:false,
@@ -346,6 +347,7 @@ function dayStart(){
     resolveMission(); if (h.act !== 'idle' || H() !== h) return; }   // v17.20：做完不累的話，這個月接著做別的
   if (h.campOut && (h.bedDays > 0 || h.goneDays > 0 || h.act !== 'camp')) { campEnd(h); if ((h.bedDays > 0 && !h.hw) || h.goneDays > 0) { h.x = GX; h.y = GY; } }   /* 12/20：受傷正在一跛一跛走回來的不搬（h.hw） */   // v21.05：營地被打傷、出事 → 收營
   if (h.goneDays > 0) { if (--h.goneDays <= 0) (h.jailed ? jailRelease() : goneReturn()); else setAct('gone'); return; }
+  if (!(h.bedDays > 0) && h.bedHome) delete h.bedHome;   // §D4-2b 傷好了：下次受傷再看月份
   if (h.bedDays > 0) { h.bedDays--; setAct('bed'); return; }
   if (h.privDays > 0) { if (--h.privDays <= 0) privReturn(); else setAct('private'); return; }
   if (h.visit > 0) { if (--h.visit <= 0) visitReturn(); else { if (h.act !== 'visit') sys(h.kidGo ? `${h.name}出門去看${h.kidGo}了` : `${h.name}回老家了`); setAct('visit'); h.alpha = 0; } return; }   // v18.26：「做完工作再回去」時人也要離開村子
@@ -411,7 +413,7 @@ function ownChoice(){
   if (h.trait === 'careful' && z > 0 && ratio(h, zD(z)) < 1.5) z--;
   return z + 1;
 }
-function setAct(a){ const h = H(); h.act = a; if (a === 'slack' || a === 'strike') h.misDay = S.day;   /* v17.101：擺爛、罷工的日子（責備看時機） */ if (a !== 'hunt') h.zone = -1; if (a === 'rest') h.restStreak++; else if (a !== 'bed') h.restStreak = 0; }
+function setAct(a){ const h = H(); h.act = a; if (a === 'bed' && !clinicOn()) h.bedHome = 1;   /* §D4-2b 檢查員：第一個月不管為什麼躺床，都記住在家躺（跨月也不搬） */ if (a === 'slack' || a === 'strike') h.misDay = S.day;   /* v17.101：擺爛、罷工的日子（責備看時機） */ if (a !== 'hunt') h.zone = -1; if (a === 'rest') h.restStreak++; else if (a !== 'bed') h.restStreak = 0; }
 // v19.0（A1 離線-2）：你不在時放假過生活、不打架
 const isFight = o => !!o && o.D > 0 && !MSPOT[o.ag];
 function offMisHold(h){ if (!h.mission) return; if (h.campOut && typeof campEnd === 'function') campEnd(h); delete h.mission.stay;   /* v21.91：人回村子了，住在獵人小屋的記號拿掉 */ h.offMis = { o:h.mission, days:h.actDays || 1, at:dk() }; h.mission = null; h.actDays = 0; h.act = 'idle'; h.zone = -1; h.target = null; h.fighting = false; h.x = h.tx = GX; h.y = h.ty = GY; }
@@ -461,7 +463,15 @@ const FARM_WAGE = 30, FARM_CROP = 1, farmKey = () => 'g' + topZ() + '_1';
 const moodWhy = h => (h.staLow ?? 100) < 25 ? `（${pron(h)}這陣子體力一直很低，沒有好好休息）` : h.burn > 80 ? `（${pron(h)}累過頭了，需要好好休息）` : h.mood < 25 ? `（心情只剩 ${Math.round(h.mood)}，最近不開心的事太多）` : '';
 // v22.71（AI 試跑 v22.70 第 5 條，開發者 12/19「修」）：「休息到下週結束」隔一週再看會以為是看的那週的下一週 → 寫幾月第幾週
 const bedEnd = n => { const k = dk() + n; return ` ${dkMo(k) % 12 + 1} 月第 ${k % WK + 1} 週`; };
-function injure(kind, why){ if (kind === 'heavy') setTimeout(() => keepEcho('hurt'), 4000); let bq1 = null; if (kind === 'heavy') { lifeShift(H(), 'health'); if (typeof bigQueue === 'function' && !(S.bigQ || []).some(x => x.no === 2 && x.d === S.day)) { bq1 = { flags:[H().tac === -1 || (H().mission && H().mission.kind === 'ag') ? '你排的是危險的' : '是他自己衝的'], v:{} }; bigQueue(1, bq1); } }   // v22.60：剛排了「差點死掉」就不再排「受重傷回來」；在哪、被什麼打傷、躺幾週在下面記
+// §D4-2b 12/20（方絢「第一個月不要進診所，第二個才進診所，並且教學」）：第一個月（S.day 0）診所還沒開，受傷回家躺；第 2 個月起送診所，第一次進去翻頁卡教（map.js clinTutTry）
+const clinicOn = () => !S || S.day >= 1, bedPlace = h => h && h.act === 'bed' && (h.bedHome || !clinicOn()) ? 'home' : 'clinic', bedAtN = h => bedPlace(h) === 'home' ? '家裡' : '診所';
+// §D4-2c 12/20（方絢「第一個月能不受傷嗎？就是能讓勇者藥水充足」）：第一個月不受傷——要受傷的那一下改成他喝藥水撐住（血回到六成）；在外面打獵就收手走回村子，委託照做；一天最多講一次
+function m1NoHurt(h, why){ h.hp = Math.max(h.hp || 0, .6); h.dyingAg = 0;
+  if (h.act === 'mission' && !h.mission) { if (typeof inVil === 'function' && !inVil(h)) goHome(); else setAct('rest'); }   // 檢查員：委託失敗時原本靠受傷改狀態，這裡自己收尾（不然一直卡在「出任務」）
+  else if (h.act !== 'mission' && h.act !== 'bed' && !(typeof inVil === 'function' && inVil(h))) goHome();
+  if (why) ev('warn', '撤退', `${String(why).replace(/打成重傷|打傷|咬傷|抓傷|被機關彈到/g, '逼退').replace(/圍攻$/, '圍攻，先退了下來')}，還好藥水帶得夠，沒受傷`);   // 檢查員：失敗、撤退要寫一行原因
+  if (!offline && h.m1Say !== dk()) { h.m1Say = dk(); TALKN++; try { say('呼……差點受傷，還好藥水帶得夠'); } finally { TALKN--; } } }
+function injure(kind, why){ if (!clinicOn() && H() && (S.gen || 1) === 1) { m1NoHurt(H(), why); return; } if (kind === 'heavy') setTimeout(() => keepEcho('hurt'), 4000); let bq1 = null; if (kind === 'heavy') { lifeShift(H(), 'health'); if (typeof bigQueue === 'function' && !(S.bigQ || []).some(x => x.no === 2 && x.d === S.day)) { bq1 = { flags:[H().tac === -1 || (H().mission && H().mission.kind === 'ag') ? '你排的是危險的' : '是他自己衝的'], v:{} }; bigQueue(1, bq1); } }   // v22.60：剛排了「差點死掉」就不再排「受重傷回來」；在哪、被什麼打傷、躺幾週在下面記
   const h = H(); const z0 = h.zone; h.dyingAg = 0;
   // v17.96：離線補跑也照算重傷（原本全變輕傷）
   h.lastHurt = S.day; h.hurtWk = dk(); adj('mood', kind === 'light' ? -6 : -15); adj('stress', kind === 'light' ? 4 : 12);
@@ -491,6 +501,7 @@ function injure(kind, why){ if (kind === 'heavy') setTimeout(() => keepEcho('hur
   }
   // §D4-2 12/20（開發者「新手教學的時候受傷了，會直接瞬移到村莊門口，很不自然」）：人在野外受傷，不再一下子放到村口——他從受傷的地方一跛一跛走回村子（重傷撐著樹枝），到村口重傷的有人擡擔架接去診所、輕傷的自己走進診所（h.hw，畫法在 map.js drawSprite、hwCrutch）；離線補跑照舊直接回村
   const hw0 = !offline && h === H() && typeof inVil === 'function' && !inVil(h);
+  h.bedHome = clinicOn() ? 0 : 1;   // §D4-2b 12/20（方絢「第一個月不要進診所，第二個才進診所」）：第一個月受的傷回家躺著養，躺到好都在家（跨到第 2 個月也不搬去診所）
   setAct('bed'); h.zone = -1; h.target = null; h.fighting = false; h.tx = GX; h.ty = GY; h.hp = Math.max(h.hp, .2);
   if (hw0) { h.hw = { k:kind === 'heavy' || (h.hw && h.hw.k === 'heavy') ? 'heavy' : 'light', d:dk() }; h.leg = null; }
   else { delete h.hw; h.x = GX; h.y = GY; }
@@ -529,7 +540,7 @@ const HEX_DRIFT_TXT = { A:h => `常被你罵，${h.name}好像開始有點記仇
 function hexDrift(h, k, d){ if (!h || !h.hex) return; h.hexDr = h.hexDr || {}; const used = Math.abs(h.hexDr[k] || 0); if (used >= 20) return;
   const v = Math.max(-(20 - used), Math.min(20 - used, d)); h.hexDr[k] = (h.hexDr[k] || 0) + v; h.hex[k] = Math.round(clamp(h.hex[k] + v, 5, 95)); if (k === 'H') h.honest = h.hex.H;
   if (HEX_DRIFT_TXT[k]) ev('warn', '改變', HEX_DRIFT_TXT[k](h)); }
-function nearDeath(why, z){ lifeShift(H(), 'careful');
+function nearDeath(why, z){ if (!clinicOn() && H() && (S.gen || 1) === 1) { m1NoHurt(H(), why); return; }   /* §D4-2c 第一個月不受傷、不瀕死 */ lifeShift(H(), 'careful');
   const h = H(); if (z != null && z >= 0) remember('nearDeath', { z });
   if (offline) { injure('heavy', why); const h2 = H(); h2.health = clamp(h2.health - 30, 1, 100); return; }   // v17.96：離線不會死，但是重傷＋健康 -30
   if (chance((typeof stT === 'function' && stT('out', 0) ? .15 : 0) + .35 + friendsN() * .05 + (hasP(h, 'social') ? .15 : 0) + ch(h, 'luck') + (isFr('priest') ? .1 : 0))) {

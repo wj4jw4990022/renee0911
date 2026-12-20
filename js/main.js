@@ -173,7 +173,7 @@ function simulate(dt){
   if (typeof gateBubNoon === 'function' && !offline) gateBubNoon(h);   // v22.69（試跑 v22.68）：出任務中，中午再問一次守門
   if (typeof mealTick === 'function') mealTick(h);   // v18.24：吃飯、洗澡的效果（離線也算）
   // §D4-2 12/20：受傷走回來（h.hw）：進了診所、不躺了就收；離線補跑時直接回村（照舊）
-  if (h.hw && (h.act !== 'bed' || offline || (heroMap(h) === 'vil' && V.inside === 'clinic'))) { if (offline && h.act === 'bed' && !inVil(h)) { h.x = GX; h.y = GY; } delete h.hw; }
+  if (h.hw && (h.act !== 'bed' || offline || (heroMap(h) === 'vil' && V.inside === bedPlace(h)))) { if (offline && h.act === 'bed' && !inVil(h)) { h.x = GX; h.y = GY; } delete h.hw; }
   // 移動
   if (!offline) {
     if (typeof otTick === 'function') otTick(h, hourOf());   // v22.42（檢查員）：17:30 先決定要不要加班，再看住小屋、算收工，不然同一刻先說「明天繼續」又說「加班」

@@ -121,10 +121,10 @@ const bigWait = h => { try { const hr = hourOf(); return typeof DR !== 'undefine
 function vilGoal(h){
   const hr = hourOf();
   if (bigWait(h)) return ['office', 0];   // v19.3（A3-2）：有事才進事務所：要談大事時他先走到事務所門口
-  if (vCarry()) return ['clinic', 1];   // v17.9：失敗受傷，被擡去診所
+  if (vCarry()) return [bedPlace(h), 1];   // v17.9：失敗受傷，被擡去診所（§D4-2b 第一個月擡回家）
   if (tourRound() >= 0) return ['arena', 0];   // 武鬥大會
   if (sleeping()) return h.act === 'drink' ? ['tavern', 1] : ['home', 1];
-  if (h.act === 'bed') return ['clinic', 1];
+  if (h.act === 'bed') return [bedPlace(h), 1];   // §D4-2b 12/20：第一個月回家躺
   if (errOn(h)) return [errGoal(h), 0];   // v21.73：下班先去商店買東西；87-17：櫃子有藥水先去事務所拿
   if (gjOn(h)) return ['smith', 0];   // v22.24：他自己做裝備、強化，走去鐵匠鋪拿
   { const r = routineNow(h); if (r === 'bf' || r === 'dn' || r === 'bath') return ['home', 1]; if (r === 'dnT') return ['tavern', 1]; }   // v18.22：吃飯、洗澡
@@ -176,7 +176,7 @@ let G_MUL = 1;
 const VIL_K = 1.2, V_SPD = 34 * VIL_K, vLame = h => (hasP(h, 'lame') ? [.7, .85, .95][h.aid || 0] : 1) * (hwOn(h) && !vCarry() ? HW_SPD[h.hw.k] || .6 : 1);   // §D4-2：受傷走回來比較慢（被擡著的照擡的人走）
 function vilTick(dt0, now){ homeSync(H());
   const dt = dt0 * Math.max(0, Math.min(G_MUL, 30)), h = H(), raw = heroMapRaw(h), alive = !['dead', 'retired', 'left'].includes(h.act) && !heroHidden(h);
-  if (V.lastRaw === 'vil' && raw !== 'vil' && alive && V.x != null && !offline) { V.exiting = now + 3000; V.exT = 0; }   // 要出門：先走到村口（v21.64：走多久都等他，走到才出發）
+  if (V.lastRaw === 'vil' && raw !== 'vil' && alive && V.x != null && !offline) { V.exiting = now + 3000; V.exT = 0; if (S.day < 1 && (S.gen || 1) === 1) { h.pots = Math.max(h.pots || 0, 5); h.mpPots = Math.max(h.mpPots || 0, 3); } }   // §D4-2c 12/20（方絢「第一個月……讓勇者藥水充足」）：第一個月每次出門前，身上藥水補到紅 5、藍 3   // 要出門：先走到村口（v21.64：走多久都等他，走到才出發）
   else if (V.exiting && raw === 'vil') V.exiting = 0;   // v21.64：還沒走到村口就改變主意：從現在的地方接著走，不跳回村口
   else if (V.lastRaw && V.lastRaw !== 'vil' && raw === 'vil') { V.x = VD.gate; V.y = V_WALK; V.t = 0; V.st = null; V.exiting = 0; V.pk = null; V.p = 0; V.fa = 1; if (hwOn(h) && h.hw.k === 'heavy' && !offline) S.carry = { day:dk() }; }   // 回村：從村口走進來（§D4-2：重傷撐著樹枝走到村口，村裡的人擡擔架接去診所）
   V.slow = 1; if (V.exiting) { V.exT = (V.exT || 0) + dt; V.exiting = V.exT > 120 ? 0 : now + 3000; }   // 120 秒還走不到（卡住）就直接出發
@@ -195,7 +195,7 @@ function vilTick(dt0, now){ homeSync(H());
   if (V.pk && V.pk === inGoal) {
     if (V.p < 1) { V.p = Math.min(1, V.p + dt * 26 * VIL_K / vPathLen(V.pk)); vOnPath(); V.mv = true; const d = vDoor(V.pk); V.left = d ? d.dx < d.sx : true; V.inside = null; return; }
     V.mv = false; V.fa = Math.max(0, V.fa - dt / .4); vOnPath(); V.inside = V.fa <= 0 ? V.pk : null;
-    if (V.inside === 'clinic' && vCarry()) S.carry.done = 1; return; }
+    if (V.inside && V.inside === bedPlace(h) && vCarry()) S.carry.done = 1; if (V.inside === 'clinic' && typeof clinTutTry === 'function') clinTutTry(h); return; }
   // v19.3：走階梯：一階一階往上／往下，走完換到那一層
   if (V.st) { const q = V.st; q.p += dt * V_SPD / Math.max(20, Math.hypot(q.x1 - q.x0, VOFF[q.to] - VOFF[q.from])); V.mv = true; V.left = q.x1 < q.x0; V.inside = null;
     if (q.p >= 1) { V.t = q.to; V.x = q.x1; V.y = V_WALK; V.st = null; } return; }
@@ -2240,6 +2240,13 @@ function drawResBanner(now){
     ctx.fillStyle = '#a3abbd'; ctx.fillText(t3, 180 - ctx.measureText(t3).width / 2, y + 48); ctx.globalAlpha = 1;
   } catch (e) { if (!scnErr++) console.error(e); } finally { BUB_R.length = 0; }
 }
+// §D4-2b 12/20（方絢「第二個月開始，如果受傷了，就正常進診所養傷，並跳出教學」）：第一次走進（或被擡進）診所躺下，時間停住、跳一張翻頁卡（一頁一句），整局一次；只有第一代
+let CLIN_TUT = 0;   // 這次打開期間不重複叫（不存檔）
+function clinTutTry(h){ if (!S || S.clinTut || CLIN_TUT || offline || !clinicOn() || h.act !== 'bed' || !S.featNew || (S.gen || 1) > 1) return; CLIN_TUT = 1;
+  const wk = Math.max(1, (h.bedDays || 0) + 1), hurt = h.hurtWk != null && dk() - h.hurtWk <= 1;
+  const show = () => flipCard(IC('照顧', 5), '村裡的診所', [`${h.name}${hurt ? '受了傷' : '身體不舒服'}，住進村裡的診所。`, `要在病床上躺 ${wk} 週，這段時間不能出門。`, '好了，他會自己出院回去工作。', '身上藥水帶夠，就比較不會受傷。'], () => { S.clinTut = 1; CLIN_TUT = 0; ev('warn', '診所', `${h.name}第一次住進村裡的診所`); if (typeof save === 'function') save(); });   // 檢查員：卡真的關掉才記
+  const busy = () => S.q || S.bq || (typeof DR !== 'undefined' && DR) || (typeof tutHold === 'function' && tutHold()) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on');
+  if (!busy()) { show(); return; } const t = setInterval(() => { if (!S || busy()) return; clearInterval(t); try { show(); } catch (e) { console.error(e); CLIN_TUT = 0; } }, 800); }
 // 擡擔架：失敗受傷的那天，從村口擡到診所
 const vCarry = () => !!(S.carry && S.carry.day === dk() && !S.carry.done && heroMap(H()) === 'vil');
 function drawCarry(now, x, y){ ctx.fillStyle = '#8a5a3a'; ctx.fillRect(x - 16, y - 3, 32, 2); pxPerson(x - 15, y + 4, '#5a8a5a', 1, now); pxPerson(x + 15, y + 4, '#3f6ea0', 2, now); }
@@ -2684,7 +2691,7 @@ function legTick(h, d){
 }
 const ENC_STOP = 2600, ENC_REPLY = 1300;
 // v21.92（開發者 12/14「修」）：接任務的路上被怪抓傷 → 手上的委託先放著（進度留著、放著的那幾週不算），傷好了再接著做；原本委託一直掛在身上不會動
-function roadHurt(h){ const o = h.act === 'mission' && h.mission; if (o) offMisHold(h); S.carry = { day:dk() }; injure('light', '趕路時被怪物抓傷'); say(o ? '嘶……被抓傷了，這件等我好了再接著做' : '嘶……被抓了一下');
+function roadHurt(h){ if (!clinicOn() && (S.gen || 1) === 1) { m1NoHurt(h, '趕路時被怪物抓傷'); return; }   /* §D4-2c 檢查員：第一個月不放下委託、不擡擔架 */ const o = h.act === 'mission' && h.mission; if (o) offMisHold(h); S.carry = { day:dk() }; injure('light', '趕路時被怪物抓傷'); say(o ? '嘶……被抓傷了，這件等我好了再接著做' : '嘶……被抓了一下');
   if (o) ev('', '委託', `「${o.n}」先放著，${h.name}養好傷再接著做`); }
 function encResult(h, L){ const z = Math.max(0, ZONES.findIndex(Z => h.x >= Z.rect[0] && h.x <= Z.rect[2] + 14)), Z = ZONES[z];
   if (L.enc === 'mon') { const M = monOf(z, { i:0 }) || {}, g = Math.max(1, Math.round((M.gold || Z.gold) * rand(.8, 1.2))), e = Math.max(1, Math.round((M.exp || Z.exp) * EXP_X * .7));
@@ -2930,8 +2937,8 @@ function pipCtx(h){
   if (h.act === 'gone') return { k:'gone' };
   if (heroMap(h) !== 'vil' || !V.inside) return null;
   const sig = [h.house ? 1 : 0, h.married ? 1 : 0, h.child ? 1 : 0, pipHurt(h) ? 1 : pipTired(h) ? 2 : 0, h.mood >= 70 ? 2 : h.mood < 35 ? 0 : 1].join('');
-  { const r = routineNow(h); if (V.inside === 'home' && (r === 'bf' || r === 'dn')) return { k:h.house && r === 'dn' && hourOf() < MEAL_T.dn[0] + .25 ? 'cook' : 'meal', sig:sig + r }; if (V.inside === 'home' && r === 'bath') return { k:'bath', sig }; if (V.inside === 'tavern' && r === 'dnT') return { k:'tmeal', sig }; }   // v18.22
-  if (V.inside === 'home') return { k:isAsleep() ? 'sleep' : lzAt2(h, 'read') ? (h.child && h.kidPlay === dk() ? 'kplay' : 'read') : h.child && h.kidSick === dk() && hourOf() < 12.5 ? 'ksick' : 'home', sig };   // v20.87：陪小孩玩、小孩發燒
+  { const r = routineNow(h); if (V.inside === 'home' && (r === 'bf' || r === 'dn')) return { k:h.house && r === 'dn' && hourOf() < MEAL_T.dn[0] + .25 ? 'cook' : 'meal', sig:sig + r }; if (V.inside === 'home' && r === 'bath' && h.act !== 'bed') return { k:'bath', sig }; if (V.inside === 'tavern' && r === 'dnT') return { k:'tmeal', sig }; }   // v18.22
+  if (V.inside === 'home') return { k:isAsleep() ? 'sleep' : h.act === 'bed' ? 'hurt' /* §D4-2b 第一個月受傷在家躺 */ : lzAt2(h, 'read') ? (h.child && h.kidPlay === dk() ? 'kplay' : 'read') : h.child && h.kidSick === dk() && hourOf() < 12.5 ? 'ksick' : 'home', sig };   // v20.87：陪小孩玩、小孩發燒
   if (V.inside === 'tavern' && lzAt2(h, 'arm')) return { k:'arm', sig:S.lz.with ? 1 : 0 };   // v18.33
   if (V.inside === 'clinic') return { k:m && m.ag === 'trial' ? 'trial' : 'clinic', sig };
   return { k:V.inside, sig };
@@ -3054,6 +3061,11 @@ const PIP_DRAW = {
     const up = Math.floor(now / 1750) % 2; drawSprite(ctx, h, 74, 43, false, now, { moving:false, expr:h.mood < 35 ? 'sad' : 'happy' }); const cup = youth(h) ? 'juice' : 'mug'; RM(cup, 78, 34 - up * 3); RM('patron', 84, 44); if (S.lz && ((S.lz.with && lzAt2(h, S.lz.k)) || (S.lz.k === 'boss' && S.lz.day === dk()))) { drawSprite(ctx, bossP(), 58, 44, false, now, { moving:false, noEmo:true }); RM(cup, 62, 34 - (1 - up) * 3); }   /* v18.33：陪他喝；v21.53：少年時他和你都拿果汁，別的客人照舊 */
     if (up) { ctx.fillStyle = '#f3c86a'; ctx.font = '9px Cubic11, sans-serif'; ctx.fillText('♪', 62, 28); } },
   clinic(h, now){ rClinic(h, now); },
+  // §D4-2b 12/20（方絢「第一個月不要進診所」）：第一個月受傷躺在自己床上：頭上綁繃帶、床邊放著紅藍藥水；隔一陣子撐起來拿紅瓶喝一口再躺回去，頭上冒「…」
+  hurt(h, now){ rHome(h, now); const blk = h.house ? 'blk_house' : 'blk_rent', bx = h.house ? 40 : 36, cyc = now % 9000, sip = cyc > 6200 && cyc < 8000;
+    FD(potBtl('r'), bx, 49); FD(potBtl('b'), bx + 6, 49);
+    if (sip) { const k = Math.min(1, (cyc - 6200) / 400), up = Math.round(3 * k); drawSprite(ctx, h, 22, 40 - up, false, now, { moving:false, noEmo:true, expr:'sick' }); pR(29, 29 - up - (cyc > 6800 && cyc < 7600 ? 3 : 0), 3, 4, '#e84537'); pR(30, 28 - up - (cyc > 6800 && cyc < 7600 ? 3 : 0), 1, 1, '#f4eee0'); RM(blk, 19, 42); }
+    else { rLie(h, 17, now, blk); pBubble(30, 6, now, '…'); } },
   meal(h, now){ if (h.house) { HROOM.kitchen(h, now, 'eat'); return; } const k = rentK(h);   // v20.87：買的房子在廚房吃   // §動-村-7 v22.98（開發者 12/20 草圖「可以」）：換新畫風，坐在凳子上、桌子在前面，一口一口吃（rMeal）
     if (rentBg(h, now)) {} else { RM('bg_rent', 0, 54); rWin(74, 8, 1); RM('bed_rent', 6, 48); }
     if (kidBaby(h)) RM('crib', 80, 48);   // v21.49：孩子長大就不擺嬰兒床；跟平常在家同一個位置（畫在桌子後面）
@@ -3109,6 +3121,7 @@ function pipCap(h, c){ const n = h.name, p = h.married && h.partner && npc(h.par
       if (youth(h)) return mood === 0 ? `${n}一個人在酒館喝果汁發呆` : `${n}在酒館喝果汁`;   // v21.50 少年
       return mood === 0 ? `${n}一個人在酒館喝悶酒` : `${n}在酒館喝一杯`;
     case 'clinic': return `${n}躺在診所的病床上`;
+    case 'hurt': return `${n}受了傷，躺在家裡養傷`;   // §D4-2b
     case 'house': return `${n}${S.lz && S.lz.nm ? `在${S.lz.nm}家吃飯` : '在朋友家'}`;
     case 'read': return `${n}在家看書`;
     case 'meal': return hourOf() < 12 ? `${n}在吃早餐` : `${n}在吃晚餐`;
@@ -3136,7 +3149,7 @@ const PIPF = { c:null, t0:0, out:null, last:null, col:{} }, PIPF_MS = 260;
 // 用村子房子同一套畫法（bldPainter）；村子的房子描一格邊，這裡再往內多描一圈＝兩格
 const SHELL_H = 99, SHELL_RY = 40, ROOM_X = i => 9 + i * 106, SHELL_WN = n => 12 + 106 * n;   // 房間（100×54）在外殼裡的位置；一間一間往右排，中間隔 6 格（牆＋兩邊墨框）
 // v20.87（開發者 12/8：房子不只一間，依推薦丙＋一層四間）：租的＝臥室｜浴室；買的＝廚房｜臥室｜書房（有小孩變育嬰室）｜浴室
-const HOUSE_K = new Set(['sleep', 'home', 'meal', 'cook', 'bath', 'read', 'kplay', 'ksick']);
+const HOUSE_K = new Set(['sleep', 'hurt', 'home', 'meal', 'cook', 'bath', 'read', 'kplay', 'ksick']);
 const homeRooms = h => h.house ? ['kitchen', 'bed', kidHere(h) ? 'nursery' : 'study', 'bath'] : rentK(h) === 'stable' ? ['bed'] : ['bed', 'bath'];
 function homeRoomOf(h, c){ const k = c.k === 'ep' ? 'home' : c.k;
   if (!h.house && rentK(h) === 'stable') return 'bed';
@@ -3172,6 +3185,7 @@ function furn(n, w, h, fn){ if (FURN[n]) return FURN[n]; const W = w + 4, H = h 
   fn(set, rect);
   for (let pass = 0; pass < 2; pass++) { const add = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!G[y][x] && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => G[y + b] && G[y + b][x + a])) add.push([x, y]); add.forEach(([x, y]) => G[y][x] = FINK); }
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); G.forEach((r, y) => r.forEach((c, x) => { if (c) { g.fillStyle = c; g.fillRect(x, y, 1, 1); } })); return FURN[n] = cv; }
+const potBtl = k => furn('potBtl_' + k, 4, 7, (set, rect) => { rect(1, 0, 2, 1, '#c8a878'); rect(1, 1, 2, 1, '#e8eef2'); rect(0, 2, 4, 5, k === 'r' ? '#e84537' : '#4a7ae8'); set(1, 3, '#f4eee0'); set(1, 4, '#f4eee0'); });   // §D4-2b 床邊的小藥水瓶（紅＝血量、藍＝魔力），外框兩格
 const FD = (cv, x, yb) => ctx.drawImage(cv, Math.round(x) - 2, Math.round(yb) - cv.height + 2);   // 左下角對齊（外框不算）
 const FS = {
   tubW:() => furn('tubW', 30, 13, (s, r) => { r(0, 0, 30, 13, '#bd6c4a'); r(0, 0, 30, 2, '#eaa56c'); r(2, 0, 26, 1, '#8cc8ec'); for (let x = 5; x < 30; x += 6) r(x, 2, 1, 11, '#763b36'); r(0, 4, 30, 1, '#8b9bb4'); r(0, 9, 30, 1, '#8b9bb4'); }),
