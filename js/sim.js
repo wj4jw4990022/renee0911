@@ -285,6 +285,8 @@ const HUNT_CUT = () => Math.round(((S && S.cut) || 30) / 2);
 // §G2 12/20（開發者「改成股份，固定比例，事務所多拿一點」）：委託不分來源，一律事務所 60%、勇者薪酬 40%。合約抽成（S.cut，基準 30）往上往下，這個數字跟著動；打怪是合約的一半
 const MIS_CUT = 60, CUT_BASE = { self:MIS_CUT, board:MIS_CUT, biz:MIS_CUT };
 function cutOf(src, c){ c = c != null ? c : (S && S.cut) || 30; return src === 'hunt' ? Math.round(c / 2) : CUT_BASE[src] != null ? clamp(CUT_BASE[src] + c - 30, 5, 90) : c; }
+// §G2 12/20（開發者「一樣改」）：事務所任務（代言、夜班、地下委託…）也跟委託同一個比例，他拿的＝100%－委託抽成；徵召、新秀挑戰、決鬥本來就沒報酬（share 0）照舊
+const agShare = o => o && o.share === 0 ? 0 : (100 - cutOf('board')) / 100;
 const earnG = g => { const h = H(); return Math.round(g * (CLS[h.cls].gold || 1) * (1 + ch(h, 'gold'))); };
 const earnNote = () => { const h = H(), b = earnG(100) - 100; if (!(b > 0)) return ''; const c = (CLS[h.cls].gold || 1) > 1, t = ch(h, 'gold') > 0; return `（${c && t ? CLS[h.cls].n + '和護符' : c ? CLS[h.cls].n : '護符'}加成，多拿 ${b}%）`; };   // §G2 v22.83（AI 試跑 v22.80 第 52 步「299 分到 194？」）：寫出來的報酬＝加成後真的拿到的，有加成就說一句   // v21.28（清單 78）：紀錄上寫的金額＝真的入帳的（職業、護符加成後），跟「事務所分到」同一個算法
 const srcOf = o => o.biz ? 'biz' : o.by === 'hero' ? 'self' : 'board';
@@ -827,7 +829,7 @@ const QH = {
     S.queue = S.queue.filter(x => x !== it); if (it.kind === 'ag' && S.day < it.until) S.agTasks.push(it); else if (it.kind === 'offer') S.offers.push(it);
     h.st.forced += 2; adj('mood', -5 - (S.autonomy === 'mine' ? 3 : 0)); if (dw(h, 'independence')) adj('trust', -4); say('……好吧'); keep('self', 0); },
   nego(i, d){ const h = H(), it = d && d.id != null ? S.queue.find(x => x.id === d.id) : S.queue[0]; if (!it || it.kind === 'rest' || it.kind === 'gate') return;   /* 問的那件已經拿掉就不算數 */   // v22.35：照問的那件（排程會換順序）
-    if (i === 0) { if (it.kind === 'ag') it.share = Math.max(it.share || .1, .3); else S.cut = Math.max(10, S.cut - 5); S.cutNext = null; it.agreed = 1; adj('trust', 3); say(pickS(['好，那就這樣', '成交！', '這還差不多', '好吧，看在錢的份上', '你都這樣說了，我就去吧', '三成？好，我認真做', '有誠意，我收下了', '早說嘛', '好啦好啦，我去'])); }
+    if (i === 0) { S.cut = Math.max(10, S.cut - 5); S.cutNext = null;   /* §G2 12/20：事務所任務也同一個比例，多分他一點＝抽成降 5% */ it.agreed = 1; adj('trust', 3); say(pickS(['好，那就這樣', '成交！', '這還差不多', '好吧，看在錢的份上', '你都這樣說了，我就去吧', '多一點？好，我認真做', '有誠意，我收下了', '早說嘛', '好啦好啦，我去'])); }
     else if (i === 1) { it.agreed = 1; it.pin = it.pin || (S.qPin = (S.qPin || 0) + 1); S.queue.splice(S.queue.indexOf(it) + 1, 0, ...[1, 2, 3].map(j => ({ id:Date.now() + j, kind:'rest', n:'休息', days:1, after:it.id }))); adj('trust', 4); repAdd(1, '談判時答應讓勇者休假'); S.qKey = S.queue.map(x => x.id).join(','); say('說好了喔，做完要放假'); keep('nego', 1); }
     else if (i === 2) { adj('trust', -10); adj('stress', 8); h.st.forced += 3;
       if (h.trust < 25 || chance(h.burn > 80 ? .3 : .05)) { S.queue = S.queue.filter(x => x !== it); if (it.kind === 'ag') S.agTasks.push(it); say('那我不做了。你自己去');
@@ -1103,7 +1105,7 @@ function openMission(o, keep){
   const ST_IC = { '很累':'體力', '有點累':'體力', '精神好':'體力', '養傷中':'生病', '跛腳':'生病', '有舊傷':'生病' };
   const stIc = t => ST_IC[t] || (t.startsWith('藥水') ? '照顧' : '驚嘆'), stTx = t => t.startsWith('藥水') ? t.replace('藥水 ', '') : t;
   const left = o.until ? o.until - S.day : null, dur = durTxt(h, o).replace(/ ?週/, ' 週');
-  const pct = o.ag ? Math.round((o.share || .1) * 100) : cutOf(srcOf(o));   // v21.26（試玩報告）：照實際分法（12/20 起委託一律事務所六成），原本寫合約抽成 30% 跟列表對不上
+  const pct = o.ag ? Math.round(agShare(o) * 100) : cutOf(srcOf(o));   // v21.26（試玩報告）：照實際分法（12/20 起委託一律事務所六成），原本寫合約抽成 30% 跟列表對不上
   const who = (n, cls) => `<span class="mfc${cls ? ' ' + cls : ''}">${pimg(n)}</span>`;
   // v22.16（開發者 12/15「這頁的排版重新設計，參考其他頁面」）：標題照其他小窗（顏色小標籤＋方形關閉）；委託卡照委託小卡（圖示＋名字＋灰字一行，下面三格 難不難／要多久／報酬，再一行建議戰力和事務所拿多少）；字跟選單裡其他頁一樣大小
   const tk = typeof tmKind === 'function' ? tmKind(o) : null, wp = typeof withPerson === 'function' && withPerson(o);
@@ -1282,7 +1284,7 @@ function runQueue0(hr){
     }
     if (r === 'nego') {
       setAct('rest');
-      ask('nego', `「${it.n}」……${h.sta < 25 || h.bedDays > 0 ? pickS(['我現在真的沒力氣', '我站著都快睡著了', '身體還沒恢復']) : (h.staLow ?? 100) < 25 || h.burn > 60 ? pickS(['我最近體力一直很低', '我這陣子都沒有好好休息', '再這樣下去我會爆掉']) : pickS(['這個我不太想做', '這個我有點抗拒', '說真的，我不喜歡這種工作', '我可以不要嗎'])}，${pickS(['能不能談一下？', '有沒有商量的餘地？', '條件能不能好一點？'])}`, ['多分你一點（三成）', '做完放你三週假', '照排，沒得商量'], { id:it.id }, 2);   /* v22.35：記住問的是哪件（排程會換順序） */
+      ask('nego', `「${it.n}」……${h.sta < 25 || h.bedDays > 0 ? pickS(['我現在真的沒力氣', '我站著都快睡著了', '身體還沒恢復']) : (h.staLow ?? 100) < 25 || h.burn > 60 ? pickS(['我最近體力一直很低', '我這陣子都沒有好好休息', '再這樣下去我會爆掉']) : pickS(['這個我不太想做', '這個我有點抗拒', '說真的，我不喜歡這種工作', '我可以不要嗎'])}，${pickS(['能不能談一下？', '有沒有商量的餘地？', '條件能不能好一點？'])}`, [`多分你一點（以後委託你拿 ${100 - cutOf('board', Math.max(10, S.cut - 5))}%）`, '做完放你三週假', '照排，沒得商量'], { id:it.id }, 2);   /* v22.35：記住問的是哪件（排程會換順序） */
       return true;
     }
     // 拒絕
@@ -1317,7 +1319,7 @@ function resolveAg(){
   if (o.ug || !(o.z >= 0)) { h.x = GX; h.y = GY; } else if (offline) { h.x = ZONES[o.z].rect[0] + 10; h.y = ZONES[o.z].rect[1] + 10; } h.leg = null; h.tx = GX; h.ty = GY;   // v18.10：地下委託、村子裡的工作收工就在村子（原本地下委託被移到野外、半夜坐驛馬車回來）
   if (o.ug) { if (!h.ugTalk && typeof bigQueue === 'function' && (hx(h, 'H') >= .45 || chance(.5))) { h.ugTalk = 1; bigQueue(16, { force:1, v:{ 案子:o.n } }); }   // v19.15：他發現你接了地下委託
     resolveUg(h, o); if (o.last) { S.underworld = 0; S.ugSkip = 0; S.quitAfter = 0; S.agTasks = S.agTasks.filter(t => !t.ug); ev('good', '抽身', '最後一件事辦完了，地下商會放你走了'); } if (h.act !== 'dying' && h.bedDays <= 0 && !h.jailed) setAct('rest'); return; }
-  const pay = () => { const his = Math.round(o.gold * o.share); S.gold += o.gold; finAdd('ag', o.gold); payAdd(his);   /* §G2-薪 v22.84：整筆進事務所，他那份月結發 */ addFame(o.fame); S.agDone = (S.agDone || 0) + 1; yr().ag++; };
+  const pay = () => { const his = Math.round(o.gold * agShare(o)); S.gold += o.gold; finAdd('ag', o.gold); payAdd(his);   /* §G2-薪 v22.84：整筆進事務所，他那份月結發 */ addFame(o.fame); S.agDone = (S.agDone || 0) + 1; yr().ag++; };
   if (o.ag === 'endorse' || o.ag === 'variety' || o.ag === 'meet') {
     pay(); yr().show++; if (S.contract) S.contract.done++; const like = o.ag === 'endorse' ? .6 - dw(h, 'independence') * .5 + dw(h, 'status') * .3 : hx(h, 'X') - .3 + dw(h, 'status') * .3 + dw(h, 'acceptance') * .2;
     adj('mood', like > .3 ? 8 : -10); adj('stress', like > .3 ? -2 : 8);
@@ -1344,7 +1346,7 @@ function resolveAg(){
 }
 // v6.5：勇者自己安排——挑想接的任務、累了自己排休
 function scoreTask(h, o, ag){
-  const fd = o.D ? feelDanger(h, o.D) : { i:0 }, money = ag ? o.gold * (o.share || .1) : o.reward * (1 - cutOf(srcOf(o)) / 100);
+  const fd = o.D ? feelDanger(h, o.D) : { i:0 }, money = ag ? o.gold * agShare(o) : o.reward * (1 - cutOf(srcOf(o)) / 100);
   let sc = Math.min(1, money / (60 + h.lv * 30)) * (['seiko', 'etf', 'slash', 'filial'].includes(h.goal) ? .6 : .4);
   sc += [.2, 0, -.35][fd.i];
   if (fd.i >= 1) sc += (hx(h, 'O') - .5) * .6 + dw(h, 'physical') * .25 + dw(h, 'status') * .15 + (h.trait === 'brave' ? .25 : 0) - dw(h, 'tranquility') * .4 - (lossAverse(h) ? .25 : 0) - (h.goal === 'health' ? .4 : 0);

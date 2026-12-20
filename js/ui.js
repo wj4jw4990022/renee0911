@@ -674,7 +674,7 @@ function pushUg(){
 }
 function resolveUg(h, o){
   S.ugSkip = 0;   // v17.99：有接就重新算
-  const pay = () => { const his = Math.round(o.gold * o.share); S.gold += o.gold; finAdd('ag', o.gold); payAdd(his); };   // §G2-薪 v22.84（檢查員）：地下委託也一樣，整筆進事務所，他那份月結發
+  const pay = () => { const his = Math.round(o.gold * agShare(o)); S.gold += o.gold; finAdd('ag', o.gold); payAdd(his); };   // §G2-薪 v22.84（檢查員）：地下委託也一樣，整筆進事務所，他那份月結發
   let ok = true;
   if (o.D) { const r = ratio(h, o.D) * compMul(o.comp); ok = winOf(o, winP(r)); }
   // v17.95：沒打鬥的也會出包（25～35%，細心、等級高的比較不會）
