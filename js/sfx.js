@@ -1,0 +1,193 @@
+// §K總-10 音效　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
+// v22.91（開發者 12/20「音效先做第一階段」＝開局到第 3 個月會碰到的）：清單 專案資料夾 `音效/勇者經紀人_音效清單.md`
+// 聲音都是事先算好的檔案（sfx/*.mp3，產生程式 tools/sfx/gen.py），遊戲裡只播檔案、不現場合成。
+// 接法：這個檔最後載入，把要出聲的地方「包一層」（原本的函式照常跑，跑完才決定要不要響），
+//       再加一個每 0.25 秒看一次的小檢查（他升級、問題框出來、鈴鐺數字變多…），變了才響。
+// 規則：離線補算、分頁在背景、設定關掉音效時一律不響；要你先點過畫面一下才開始（瀏覽器的規定）。
+
+// ---------- 底：載入、播放 ----------
+const SFX_V = (() => { try { const s = document.querySelector('script[src*="js/sfx.js"]'); return (s && (s.src.match(/[?&]v=([^&]+)/) || [])[1]) || '1'; } catch (e) { return '1'; } })();
+// 每個聲音的基本音量（0～1），再乘設定裡的大小聲
+const SFX_VOL = {
+  ui_tap:.35, ui_back:.3, ui_card:.28, ui_menu:.35, ui_no:.45, ui_tut:.5, ui_help:.35, ui_new:.55, ui_bell:.4, ui_ask:.45, ui_pick:.45,
+  coin:.45, coins:.5, pay_month:.65, coin_out:.4, coin_low:.5, sign:.45,
+  hit_slash:.4, hit_arrow:.4, hit_magic:.4, hit_crit:.55, hurt:.45, miss:.3, poof:.4, elite:.6, ambush:.55, potion:.5, heal:.3, down:.55, lvup:.6,
+  pick_mat:.35, chest_drop:.45, chest_open:.55, campfire:.35, camp_raid:.5, torch:.4, arrive:.45,
+  anvil:.55, anvil_soft:.45, quench:.5, forge_up:.55, forge_star:.6, snip:.5, brew:.45,
+  morning:.3, cheers:.5, knock:.5, train:.35, thunder:.5, rain:.18,
+  stamp:.5, depart:.3, go_out:.4, deal:.55, lose:.45, build:.45, built:.55, office_up:.6, poach:.5,
+  drama:.4, trust_up:.4, trust_down:.4, letter:.5, alarm:.5,
+};
+const SFX_LV = [.35, .65, 1];   // 設定：小、中、大
+let SFX_AC = null, SFX_GAIN = null, SFX_ON = false;
+const SFX_BUF = {}, SFX_LOADING = {}, SFX_LAST = {};
+const sfxPref = () => typeof pref !== 'undefined' ? pref : { snd:1, sv:1 };
+const sfxEnabled = () => { const p = sfxPref(); return p.snd !== 0; };
+function sfxLoad(n){ if (SFX_BUF[n] || SFX_LOADING[n] || !SFX_AC) return; SFX_LOADING[n] = 1;
+  fetch(`sfx/${n}.mp3?v=${SFX_V}`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => new Promise((ok, no) => SFX_AC.decodeAudioData(b, ok, no)))
+    .then(buf => { SFX_BUF[n] = buf; }).catch(() => {}).finally(() => { delete SFX_LOADING[n]; }); }
+function sfxUnlock(){ try {
+  if (!SFX_AC) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; SFX_AC = new AC(); SFX_GAIN = SFX_AC.createGain(); SFX_GAIN.connect(SFX_AC.destination); sfxVol(); Object.keys(SFX_VOL).forEach(sfxLoad); }
+  if (SFX_AC.state === 'suspended') SFX_AC.resume(); SFX_ON = true; } catch (e) {} }
+['pointerdown', 'touchend', 'keydown'].forEach(t => document.addEventListener(t, sfxUnlock, { capture:true, passive:true }));
+function sfxVol(){ if (SFX_GAIN) SFX_GAIN.gain.value = SFX_LV[sfxPref().sv ?? 1] ?? .65; }
+// 現在能不能響：沒關音效、不是離線補算、分頁在前面
+const sfxOk = () => SFX_ON && SFX_AC && sfxEnabled() && !(typeof offline !== 'undefined' && offline) && !document.hidden;
+// SFX(名字, { v:音量倍數, r:速度（音高）, d:延遲毫秒, gap:同一個聲音最少隔幾毫秒 })
+function SFX(n, o = {}){ try {
+  if (!sfxOk()) return; const b = SFX_BUF[n]; if (!b) { sfxLoad(n); return; }
+  const now = performance.now(), gap = o.gap ?? 45; if (now - (SFX_LAST[n] || 0) < gap) return; SFX_LAST[n] = now + (o.d || 0);
+  const s = SFX_AC.createBufferSource(), g = SFX_AC.createGain(); s.buffer = b; s.playbackRate.value = o.r || 1; g.gain.value = (SFX_VOL[n] ?? .5) * (o.v ?? 1);
+  s.connect(g); g.connect(SFX_GAIN); s.start(SFX_AC.currentTime + Math.max(0, (o.d || 0) / 1000));
+  return s; } catch (e) {} }
+const sfxR = (a = .94, b = 1.06) => a + Math.random() * (b - a);   // 一樣的聲音每次音高差一點，比較不機械
+// 一直放的聲音（雨）：on＝要不要放
+const SFX_LOOP = {};
+function sfxLoop(n, on){ try {
+  const L = SFX_LOOP[n]; if (on && sfxOk()) { if (L) return; const b = SFX_BUF[n]; if (!b) { sfxLoad(n); return; }
+    const s = SFX_AC.createBufferSource(), g = SFX_AC.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; g.gain.linearRampToValueAtTime(SFX_VOL[n] ?? .3, SFX_AC.currentTime + 1.2);
+    s.connect(g); g.connect(SFX_GAIN); s.start(); SFX_LOOP[n] = { s, g }; return; }
+  if (!L) return; delete SFX_LOOP[n]; const t = SFX_AC.currentTime; L.g.gain.cancelScheduledValues(t); L.g.gain.setValueAtTime(L.g.gain.value, t); L.g.gain.linearRampToValueAtTime(0, t + .8); L.s.stop(t + .9); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (document.hidden) Object.keys(SFX_LOOP).forEach(k => sfxLoop(k, false)); });
+// 包一層：原本的函式照常跑；after(回傳值, 參數, 跑之前記的東西) 決定要不要響
+function sfxWrap(name, after, before){ const f0 = window[name]; if (typeof f0 !== 'function') return;
+  window[name] = function(...a){ let pre; try { pre = before ? before(...a) : null; } catch (e) {} const r = f0.apply(this, a); try { after(r, a, pre); } catch (e) {} return r; }; }
+
+// ---------- 介面 §K總-10-1 ----------
+// 點按鈕：輕輕「叩」；回上一步、關掉：低一點；按不下去：悶的一聲。等同一下有別的聲音（例如付錢）就不另外響
+let SFX_UI = 0, SFX_CLICK = 0;
+const sfxUi = (n, o) => { SFX_UI = performance.now(); SFX(n, o); };
+document.addEventListener('click', e => { try { const t = e.target; if (!t || !t.closest) return; SFX_CLICK = performance.now();
+  const el = t.closest('button, a, [data-b], [onclick], .ckr, .ck, .sli, .sseg, .tab, .mbi, [role="button"]'); if (!el) return;
+  if (el.id === 'fgHit') return;   // 打造的「敲！」自己有聲音
+  const txt = (el.textContent || '').trim(), lock = el.disabled || el.classList.contains('dis') || el.classList.contains('lock') || el.closest('.lockd, .cklock'),
+    back = /^[‹◀✕×]/.test(txt) || el.id === 'popX' || el.id === 'chX' || /(^|\s)(back|close|x)(\s|$)/.test(el.className || ''),
+    help = el.closest('[data-tip], .tipa');
+  const n = lock ? 'ui_no' : help ? 'ui_help' : back ? 'ui_back' : /借|預支/.test(txt) ? 'sign' : 'ui_tap', at = SFX_CLICK;
+  setTimeout(() => { if (SFX_UI > at) return; SFX(n, { r:n === 'ui_tap' ? sfxR(.97, 1.03) : 1 }); }, 0); } catch (er) {} }, true);
+sfxWrap('openSheet', () => sfxUi('ui_menu'));
+// 小卡浮上來、往下一張
+sfxWrap('ckFloat', (r, [B, k], fresh) => { if (fresh) sfxUi('ui_card', { gap:200 }); }, (B, k) => typeof CK !== 'undefined' && CK.seen !== k);
+sfxWrap('ckApply', (r, a, s0) => { const s1 = sfxCkSig(); if (s0 && s1 && s0 !== s1) sfxUi('ui_card', { gap:200 }); }, () => sfxCkSig());
+function sfxCkSig(){ try { const k = ckKey(); return k + '|' + JSON.stringify(CK.step[k] || null); } catch (e) { return ''; } }
+// 新功能開放
+sfxWrap('featCard', () => sfxUi('ui_new'));
+// 他開口問你（問題框出來）
+sfxWrap('ask', (r, a, q0) => { if (S && S.q && S.q !== q0) SFX('ui_ask'); }, () => S && S.q);
+// 回答他的問題、大事選項
+sfxWrap('answer', (r, [i, silent]) => { if (!silent) sfxUi('ui_pick'); });
+
+// ---------- 錢 §K總-10-2 ----------
+// 你按了什麼、錢少了：錢滑出去；錢多了：叮
+let SFX_G = null;
+function sfxGold(){ if (!S) return; const g = S.gold; if (SFX_G == null) { SFX_G = g; return; } const d = g - SFX_G; SFX_G = g;
+  if (!d || performance.now() - SFX_CLICK > 900 || performance.now() - SFX_UI < 250) return;
+  if (d < 0) sfxUi('coin_out'); else sfxUi(d >= 300 ? 'coins' : 'coin'); }
+// 月結卡、錢不夠的說明
+sfxWrap('openPop', (r, [html, t]) => { t = String(t || '');
+  if (/^月結/.test(t)) { sfxUi('pay_month', { d:150 }); try { if (payS().owe > 0) SFX('coin_low', { d:1300 }); } catch (e) {} }
+  else if (/錢不夠/.test(t)) sfxUi('coin_low');
+  else if (/^接下來會碰到的事/.test(t)) sfxUi('ui_tut'); });
+// 委託做完：報酬進事務所，錢越多叮噹越多聲
+sfxWrap('resolveMission', (r, a, g0) => { if (!S || offline) return; const d = S.gold - g0; SFX_G = S.gold; if (d <= 0) return;
+  const n = d >= 800 ? 4 : d >= 300 ? 3 : 2; SFX('coins', { d:200 }); for (let i = 1; i < n; i++) SFX('coin', { d:200 + i * 160, r:sfxR(), gap:0 }); }, () => S && S.gold);
+// 他自己買東西（頭上浮出金幣 -幾）
+sfxWrap('buyFx', () => { const h = H(); if (h && !heroHidden(h)) SFX('coin', { v:.5, d:300, r:.9 }); });
+
+// ---------- 戰鬥 §K總-10-3：照畫面上數字跳出來的那一刻響 ----------
+const sfxHitN = h => h.cls === 'archer' ? 'hit_arrow' : h.cls === 'mage' ? 'hit_magic' : 'hit_slash';
+sfxWrap('drawHuntFx', (r, [now]) => { const h = H(), fx = typeof HFX !== 'undefined' && HFX;
+  if (!fx || !fx.hits || !(h.act === 'hunt' || (h.act === 'mission' && fx.mis)) || heroHidden(h) || heroMap(h) === 'vil') return;
+  const age = now - fx.t, tm = fxTm(fx), tEnd = fx.tEnd || 120, fast = (S.speed || 1) >= 3;
+  if (!fx._sx) { fx._sx = { h:0, t:0, k:{}, x:0, hl:0 }; if (age > 500) { fx._sx.h = tm.filter(t => t < age).length; fx._sx.t = 99; fx._sx.x = 1; fx._sx.hl = 1; fx.seg && fx.seg.forEach((g, i) => fx._sx.k[i] = 1); } }
+  const X = fx._sx;
+  while (X.h < fx.hits.length && age >= tm[X.h]) { const x = fx.hits[X.h++]; if (fast) continue;
+    if (x.miss) SFX('miss', { r:sfxR(), gap:30 }); else if (x.crit) SFX('hit_crit', { r:sfxR(), gap:30 }); else SFX(sfxHitN(h), { r:sfxR(), v:x.cp ? .6 : x.aoe ? .7 : 1, gap:30 }); }
+  (fx.seg || []).forEach((g, si) => { if (!g.dead || X.k[si]) return; const nx = fx.seg[si + 1], li = (nx ? nx.from : fx.hits.length) - 1; if (age >= (tm[li] ?? 120) + 70) { X.k[si] = 1; SFX('poof', { r:sfxR(.9, 1.1), gap:40 }); } });
+  if (!X.x && fx.kill > (fx.seg || []).filter(g => g.dead).length && age >= tEnd + 90) { X.x = 1; SFX('poof', { r:sfxR(.9, 1.1), v:.8, gap:40 }); }
+  const took = fx.took || [], tk = typeof fxTook === 'function' ? fxTook(fx) : tEnd + 430;
+  while (X.t < took.length && age >= tk + X.t * HIT_GAP) { const x = took[X.t++]; if (fast) continue;
+    if (x.eva) SFX('miss', { r:1.1, gap:30 }); else if (x.blk) SFX('ui_pick', { r:.8, gap:30 }); else if (!x.imm) SFX('hurt', { r:sfxR(), v:x.crit ? 1.3 : 1, gap:30 }); }
+  if (!X.hl && fx.heal > 0 && age >= tEnd + 200) { X.hl = 1; if (!fast) SFX('heal', { v:.7 }); } });
+// 喝藥水（血量、魔力：跟著 +數字；體力：喝下去那一刻）
+sfxWrap('potNum', (r, [k, v]) => { if (!(v > 0)) return; const h = H(); if (!h || heroHidden(h) || heroMap(h) === 'vil') return; SFX('potion', { d:k === 'hp' ? 250 : 0, gap:300 }); });
+sfxWrap('staDrink', r => { const h = H(); if (r && h && !heroHidden(h) && heroMap(h) !== 'vil') SFX('potion', { gap:300 }); });
+// 遊蕩精英碰到、偷襲衝出來、差點沒命
+sfxWrap('eliteMeet', () => SFX('elite'));
+sfxWrap('ambStep', (r, a, n0) => { const n1 = typeof mons !== 'undefined' ? mons.filter(m => m.amb && m.amb.ph === 'run').length : 0; if (n1 > n0) SFX('ambush'); }, () => typeof mons !== 'undefined' ? mons.filter(m => m.amb && m.amb.ph === 'run').length : 0);
+sfxWrap('nearDeath', () => SFX('down'));
+
+// ---------- 野外 §K總-10-4 ----------
+// 素材、藥水掉出來被撿起來（跟著浮出來的圖示）
+sfxWrap('matFx', (r, [k, pos]) => { if (!pos) return; const h = H(); if (!h || heroHidden(h) || heroMap(h) === 'vil') return; const n = typeof MATFX !== 'undefined' && MATFX.length ? MATFX[MATFX.length - 1] : null, d = n ? Math.max(0, n.t0 - performance.now()) : 450;
+  SFX(k === 'pot' ? 'potion' : 'pick_mat', { d, v:k === 'pot' ? .5 : 1, r:sfxR(), gap:60 }); });
+sfxWrap('chestOpen', () => { const h = H(); if (h && !heroHidden(h) && heroMap(h) !== 'vil') SFX('chest_drop'); });   // 他走過去撿起寶箱
+sfxWrap('chestPlay', () => { const st = document.querySelector('#mBox .cxs'); if (!st) return; if (st.classList.contains('cxf')) SFX('ui_no', { d:900 }); else SFX('chest_open', { d:40 }); });
+sfxWrap('campStart', () => SFX('campfire', { d:300 }));
+sfxWrap('mcPitch', () => SFX('campfire', { d:300 }));
+sfxWrap('campRaid', () => SFX('camp_raid'));
+sfxWrap('dlvDone', () => SFX('arrive'));
+
+// ---------- 鐵匠、打造、做藥水 §K總-10-5 ----------
+// 打造：你按「敲！」，鎚子落下那一刻照結果響（沒變：悶一點；成功：鏘；大成功：鏘＋亮光），全部敲完淬火一聲
+document.addEventListener('click', e => { try { const b = e.target && e.target.closest && e.target.closest('#fgHit'); if (!b || b.disabled) return;
+  setTimeout(() => { const ms = [...document.querySelectorAll('#mBox .fgm span')], done = ms.filter(s => /\bf[012]\b/.test(s.className)), last = done[done.length - 1]; if (!last) return;
+    const v = +(last.className.match(/\bf([012])\b/) || [])[1]; SFX(v === 2 ? 'forge_up' : 'anvil', { r:v === 0 ? .85 : sfxR(.97, 1.03), v:v === 0 ? .7 : 1, gap:0 });
+    if (done.length === ms.length) SFX('quench', { d:450 }); }, 200); } catch (er) {} }, true);
+// 強化、跳階、貼卷軸、做藥水的動畫：在原本的步驟裡加聲音（點一下跳到結果時不響）
+sfxWrap('cfxRun', () => {}, (steps) => { try { const st = document.querySelector('#mBox .cfx'); if (!st || !Array.isArray(steps)) return;
+  const add = (ms, n, o) => steps.push([ms, skip => { if (!skip) SFX(n, Object.assign({ gap:0 }, o)); }]);
+  if (st.classList.contains('cfp')) { add(380, 'brew'); add(1850, 'potion'); add(2900, 'pick_mat'); return; }
+  if (st.classList.contains('cfu')) { const jp = st.classList.contains('cfjp'), T = jp ? 1.5 : 1, ok = st.classList.contains('cfok'), coins = st.querySelectorAll('.cfc').length;
+    for (let i = 0; i < coins; i++) add(Math.round(250 + i * 180), 'coin', { r:sfxR() });
+    if (jp) add(Math.round(450 * T), 'pick_mat');
+    add(Math.round(1000 * T), 'anvil_soft', { v:.7 }); add(Math.round(2100 * T), ok ? (jp ? 'forge_star' : 'forge_up') : 'ui_no'); } } catch (e) {} });
+// 送去加工：老葛敲一下、裁縫店剪一下
+sfxWrap('procSend', (r, [k]) => { if (r === false) return; SFX(String(k)[0] === 'p' ? 'anvil_soft' : 'snip'); });
+
+// ---------- 事務所、業務 §K總-10-6 ----------
+sfxWrap('bizGo', (r, a, o0) => { if (S && S.agOut && S.agOut !== o0) SFX('go_out'); }, () => S && S.agOut);
+sfxWrap('bizReturn', (r, a, o) => { if (o && o.k !== 'class') SFX('deal', { d:300 }); else if (o) SFX('arrive'); }, () => S && S.agOut);
+sfxWrap('bizRival', (r, [i], e0) => { if (e0 && (S.bizBack || [])[i] !== e0) SFX('lose'); }, i => (S.bizBack || [])[i]);
+sfxWrap('facBuild', (r, a, b0) => { if (S && S.build && !b0) SFX('build'); }, () => S && S.build);
+sfxWrap('poachPop', () => SFX('poach'));
+
+// ---------- 人生、事件 §K總-10-7 ----------
+sfxWrap('bigOpen', (r, a, d0) => { if (typeof DR !== 'undefined' && DR && DR !== d0) SFX('drama'); }, () => typeof DR !== 'undefined' && DR);
+sfxWrap('mailOpen', (r, [i]) => { const m = S && S.msgs && S.msgs[i]; if (m && m.home) SFX('letter'); });
+// 信任變了（他頭上飄愛心、碎心那種）：一次變 2 以上才響，3 秒內只響一次
+sfxWrap('adj', (r, [k, v]) => { if (k !== 'trust' || !(Math.abs(v) >= 2)) return; SFX(v > 0 ? 'trust_up' : 'trust_down', { gap:3000, d:200 }); });
+// 半夜魔物闖村：警鐘
+{ const e = typeof TEV !== 'undefined' && TEV.find(x => x.k === 'nightRaid'); if (e && typeof e.fire === 'function') { const f0 = e.fire; e.fire = function(){ const r = f0.apply(this, arguments); try { SFX('alarm'); } catch (er) {} return r; }; } }
+// 雨：下雨、雷陣雨時一直放；雷陣雨閃電那一下打雷
+let SFX_FL = 0;
+sfxWrap('drawWeather', (r, [now]) => { const dr = typeof dlyRainOn === 'function' && dlyRainOn(), w = S && S.weather, on = !!S && (dr || w === 'rain' || w === 'storm');
+  sfxLoop('rain', on && !(typeof mapCovered === 'function' && mapCovered()));
+  if (dr || w === 'storm') { const t = performance.now(), auto = (Math.floor(t / 7000) % 2 === 0) && (t % 7000) < 120, fl = auto || (typeof DLY_FL !== 'undefined' && t - DLY_FL < 140);
+    if (fl && t - SFX_FL > 3000) { SFX_FL = t; SFX('thunder', { r:sfxR(.9, 1.05) }); } } });
+
+// ---------- 每 0.25 秒看一次：狀態變了才響 ----------
+// 剛打開、離線補算完：先記住現在的樣子，不響（不然一打開遊戲會一次響一堆）
+let SFX_W = null;
+function sfxSnap(){ const h = H(), T = S.tut || {};
+  return { lv:h ? h.lv : 0, bq:S.bq ? (S.bq.wk || 1) + '' + (S.bq.slot || '') : 0,
+    bell:+(($('bellN') && $('bellN').textContent.trim()) || 0) || 0, rank:typeof rankOf === 'function' ? rankOf() : 0,
+    tut:(typeof tutCur !== 'undefined' && tutCur && $('tutB') && !$('tutB').hidden ? tutCur.n : '') + '|' + (T.line && T.line !== 'wait' ? T.line : ''),
+    act:h ? h.act : '', dly:S.dlyP ? S.dlyP.k : '', wait:h && typeof bigWait === 'function' ? !!bigWait(h) : false,
+    q0:(S.queue || []).length, build:S.build ? 1 : 0, ot:h && h.ot ? 1 : 0, hr:typeof hourOf === 'function' ? Math.floor(hourOf()) : 0 }; }
+setInterval(() => { try {
+  if (!S || !H()) return; if (typeof offline !== 'undefined' && offline) { SFX_W = null; return; }
+  const n = sfxSnap(), o = SFX_W; SFX_W = n; sfxGold(); if (!o) return;
+  if (n.lv > o.lv) SFX('lvup');
+  if (n.bq && n.bq !== o.bq) SFX('ui_ask', { v:.6, r:1.12 });   // 他頭上冒「？」泡泡
+  if (n.bell > o.bell) SFX('ui_bell', { gap:4000 });
+  if (n.rank > o.rank) SFX('office_up', { d:300 });
+  if (n.tut !== o.tut && n.tut !== '|') SFX('ui_tut', { gap:600 });
+  if (n.q0 > o.q0 && performance.now() - SFX_CLICK < 900) SFX('stamp');   // 你接下委託、排進排程
+  if (o.build && !n.build) SFX('built');
+  if (n.wait && !o.wait) SFX('knock');   // 他走到事務所門口找你
+  if (n.dly !== o.dly && n.dly) { if (n.dly === 'dawnRun') SFX('train', { d:600 }); else if (n.dly === 'tavern' || n.dly === 'date') SFX('cheers', { d:600 }); }
+  if (n.act !== o.act) { if (n.act === 'drink') SFX('cheers', { v:.8 }); else if ((n.act === 'hunt' || n.act === 'mission') && !['hunt', 'mission', 'camp'].includes(o.act)) SFX('depart'); }
+  if (n.ot && !o.ot) SFX('torch');
+  if (n.hr === 6 && o.hr === 5) SFX('morning');   // 早上 6 點、新的一週
+} catch (e) {} }, 250);
