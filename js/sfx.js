@@ -28,9 +28,11 @@ function sfxLoad(n){ if (SFX_BUF[n] || SFX_LOADING[n] || !SFX_AC) return; SFX_LO
   fetch(`sfx/${n}.mp3?v=${SFX_V}`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => new Promise((ok, no) => SFX_AC.decodeAudioData(b, ok, no)))
     .then(buf => { SFX_BUF[n] = buf; }).catch(() => {}).finally(() => { delete SFX_LOADING[n]; }); }
 function sfxUnlock(){ try {
-  if (!SFX_AC) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; SFX_AC = new AC(); SFX_GAIN = SFX_AC.createGain(); SFX_GAIN.connect(SFX_AC.destination); sfxVol(); Object.keys(SFX_VOL).forEach(sfxLoad); try { const h = H(); if (sfxPref().mus !== 0) sfxLoad(h && heroMap(h) === 'vil' ? 'bgm_vil' : 'bgm_wild'); } catch (e) {} }
+  if (!SFX_AC) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; SFX_AC = new AC({ latencyHint:'interactive' }); SFX_GAIN = SFX_AC.createGain(); SFX_GAIN.connect(SFX_AC.destination); sfxVol(); Object.keys(SFX_VOL).forEach(sfxLoad); try { const h = H(); if (sfxPref().mus !== 0) sfxLoad(h && heroMap(h) === 'vil' ? 'bgm_vil' : 'bgm_wild'); } catch (e) {} }
   if (SFX_AC.state === 'suspended') SFX_AC.resume(); SFX_ON = true; } catch (e) {} }
 ['pointerdown', 'touchend', 'keydown'].forEach(t => document.addEventListener(t, sfxUnlock, { capture:true, passive:true }));
+// 12/20（開發者「按下去有點延遲」）：一打開遊戲就先把聲音載好、解碼好（聲音還不會出來，等你第一次點畫面才開），第一下就有聲音
+setTimeout(() => { try { if (SFX_AC) return; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; SFX_AC = new AC({ latencyHint:'interactive' }); SFX_GAIN = SFX_AC.createGain(); SFX_GAIN.connect(SFX_AC.destination); sfxVol(); Object.keys(SFX_VOL).forEach(sfxLoad); ['bgm_vil', 'bgm_wild'].forEach(sfxLoad); } catch (e) {} }, 800);
 function sfxVol(){ if (SFX_GAIN) SFX_GAIN.gain.value = SFX_LV[sfxPref().sv ?? 1] ?? .65; }
 // 現在能不能響：沒關音效、不是離線補算、分頁在前面
 const sfxOk = () => SFX_ON && SFX_AC && sfxEnabled() && !(typeof offline !== 'undefined' && offline) && !document.hidden;
@@ -59,14 +61,17 @@ function sfxWrap(name, after, before){ const f0 = window[name]; if (typeof f0 !=
 // 點按鈕：輕輕「叩」；回上一步、關掉：低一點；按不下去：悶的一聲。等同一下有別的聲音（例如付錢）就不另外響
 let SFX_UI = 0, SFX_CLICK = 0;
 const sfxUi = (n, o) => { SFX_UI = performance.now(); SFX(n, o); };
-document.addEventListener('click', e => { try { const t = e.target; if (!t || !t.closest) return; SFX_CLICK = performance.now();
+// 12/20（開發者「按下按鈕之後才出聲，有點延遲」）：手指一按下去（pointerdown）就響，不等放開；鍵盤按的照舊等 click
+const sfxTapAt = (e, now) => { try { const t = e.target; if (!t || !t.closest) return; SFX_CLICK = performance.now();
   const el = t.closest('button, a, [data-b], [onclick], .ckr, .ck, .sli, .sseg, .tab, .mbi, [role="button"]'); if (!el) return;
   if (el.id === 'fgHit') return;   // 打造的「敲！」自己有聲音
   const txt = (el.textContent || '').trim(), lock = el.disabled || el.classList.contains('dis') || el.classList.contains('lock') || el.closest('.lockd, .cklock'),
     back = /^[‹◀✕×]/.test(txt) || el.id === 'popX' || el.id === 'chX' || /(^|\s)(back|close|x)(\s|$)/.test(el.className || ''),
     help = el.closest('[data-tip], .tipa');
   const n = lock ? 'ui_no' : help ? 'ui_help' : back ? 'ui_back' : /借|預支/.test(txt) ? 'sign' : 'ui_tap', at = SFX_CLICK;
-  setTimeout(() => { if (SFX_UI > at) return; SFX(n, { r:n === 'ui_tap' ? sfxR(.97, 1.03) : 1 }); }, 0); } catch (er) {} }, true);
+  if (now) { SFX(n, { r:n === 'ui_tap' ? sfxR(.97, 1.03) : 1 }); return; } setTimeout(() => { if (SFX_UI > at) return; SFX(n, { r:n === 'ui_tap' ? sfxR(.97, 1.03) : 1 }); }, 0); } catch (er) {} };
+document.addEventListener('pointerdown', e => { if (e.button > 0) return; sfxUnlock(); sfxTapAt(e, 1); }, true);
+document.addEventListener('click', e => { if (e.detail === 0) sfxTapAt(e, 0); }, true);   // detail 0＝鍵盤、程式按的
 sfxWrap('openSheet', () => sfxUi('ui_menu'));
 // 小卡浮上來、往下一張
 sfxWrap('ckFloat', (r, [B, k], fresh) => { if (fresh && performance.now() - SFX_UI > 400) sfxUi('ui_card', { gap:200 }); }, (B, k) => typeof CK !== 'undefined' && CK.seen !== k);   // 剛打開選單那一下已經有翻本子的聲音
@@ -199,7 +204,8 @@ setInterval(() => { try {
 // 選單開著小一點、大事對話時更小；設定「音樂」可以關。mp3 開頭會多一小段空白，載入後找第一個有聲音的點當循環起點，才接得順
 const BGM_LEN = { bgm_vil:160 / 3, bgm_wild:64 * 60 / 92 }, BGM_VOL = .3;
 let BGM = null;   // { n, s, g }
-function bgmWant(){ try { const p = sfxPref(); if (p.mus === 0 || !SFX_ON || !SFX_AC || (typeof offline !== 'undefined' && offline) || document.hidden || !S) return null;   // 音效關掉、音樂開著也照放 const h = H(); if (!h || ['dead', 'retired', 'left'].includes(h.act)) return null;
+function bgmWant(){ try { const p = sfxPref(); if (p.mus === 0 || !SFX_ON || !SFX_AC || (typeof offline !== 'undefined' && offline) || document.hidden || !S) return null;   // 音效關掉、音樂開著也照放
+  const h = H(); if (!h || ['dead', 'retired', 'left'].includes(h.act)) return null;   // 12/20（開發者「沒有背景音樂」）：這行原本被寫進上一行的註解裡，h 沒有定義，音樂一直沒放
   return heroMap(h) === 'vil' ? 'bgm_vil' : 'bgm_wild'; } catch (e) { return null; } }
 function bgmLevel(){ return BGM_VOL * (typeof DR !== 'undefined' && DR ? .35 : typeof sheetT !== 'undefined' && sheetT ? .6 : 1); }
 function bgmStop(t = .8){ const B = BGM; BGM = null; if (!B) return; try { const c = SFX_AC.currentTime; B.g.gain.cancelScheduledValues(c); B.g.gain.setValueAtTime(B.g.gain.value, c); B.g.gain.linearRampToValueAtTime(0, c + t); B.s.stop(c + t + .05); } catch (e) {} }
