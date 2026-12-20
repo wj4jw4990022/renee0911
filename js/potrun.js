@@ -63,7 +63,7 @@ function prSendPop(pre){ const h = H(), st = prState(h); if (st.off) { toast(st.
   $('prSend').onclick = () => prGo(); }
 function prGo(){ const h = H(), st = prState(h); if (st.off || st.mode === 'vil') { toast(st.t); return; } const C = prCost(h, PRSEL); if (!C.n || S.gold < C.tot) return;
   const p = {}; for (const [k, , ...F] of PT) { let want = PRSEL[k] || 0; for (const i of [2, 1, 0]) { const bk = potKey(k, i), u = Math.min(want, potBox()[bk] || 0); if (u) { potBox()[bk] -= u; p[F[i]] = (p[F[i]] || 0) + u; want -= u; } } if (want) p[F[0]] = (p[F[0]] || 0) + want; }
-  S.gold -= C.tot; finAdd('shop', -C.tot); const far = st.mode === 'far', now = bzNow(), z = prZ(h);
+  S.gold -= C.tot; finAdd('shop', -(C.tot - C.fee)); finAdd('svc', -C.fee, '送藥跑腿'); const far = st.mode === 'far', now = bzNow(), z = prZ(h);
   const at = far ? dk() + (hourOf() >= 15 ? 1 : 0) + 12 / 24 : now + prHr(h) / 24;   // 遠地：晚上 6 點送到據點（跟送補給一樣）
   S.potRun = { st:now, at, far:far ? 1 : 0, z, p, fee:C.fee }; S.potRunDay = dk(); PRSEL = null;
   addMsg('me', far ? '我請驛站把藥水送去據點了，晚上記得拿' : potTot(h) <= PR_LOW ? '藥水快沒了吧？我叫跑腿的送過去了，等一下就到' : '我叫跑腿的送藥水過去，等一下就到');   /* v22.84（Duet 五局第 2 局：身上還有 6 瓶也說「快沒了吧」） */
@@ -71,7 +71,7 @@ function prGo(){ const h = H(), st = prState(h); if (st.off || st.mode === 'vil'
 const prDesc = p => PT.map(([k, n, ...F]) => { const t = F.reduce((a, f) => a + (p[f] || 0), 0); return t ? `${t} 瓶${n}藥水` : ''; }).filter(Boolean).join('、') || '藥水';
 // ---------- 送到 ----------
 function prTick(){ const r = S && S.potRun; if (!r) return; const h = H(); if (!h || bzNow() < r.at) return; S.potRun = null;
-  if (prBad(h)) { for (const [k, , ...F] of PT) F.forEach((f, i) => { if (r.p[f]) potBox()[potKey(k, i)] = (potBox()[potKey(k, i)] || 0) + r.p[f]; }); S.gold += r.fee; finAdd('shop', r.fee);   // 去不成：藥水放回櫃子、跑腿費退回來
+  if (prBad(h)) { for (const [k, , ...F] of PT) F.forEach((f, i) => { if (r.p[f]) potBox()[potKey(k, i)] = (potBox()[potKey(k, i)] || 0) + r.p[f]; }); S.gold += r.fee; finAdd('svc', r.fee);   // 去不成：藥水放回櫃子、跑腿費退回來
     ev('', '緊急送藥', `藥送到時${h.name}不在，藥水放回事務所的櫃子，${r.far ? '驛站' : '跑腿'}費退回來了`); return; }
   let n = 0; for (const [k, , ...F] of PT) F.forEach((f, i) => { const u = r.p[f] || 0; if (!u) return; const room = Math.max(0, POT_MAX - potAll(h, k)), g = Math.min(u, room); h[f] = (h[f] || 0) + g; n += g; if (u > g) potBox()[potKey(k, i)] = (potBox()[potKey(k, i)] || 0) + u - g; });
   adj('trust', 1); ev('good', '緊急送藥', `${r.far ? '驛站' : '跑腿的'}把${prDesc(r.p)}交給${h.name}了`);

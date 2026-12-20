@@ -49,9 +49,9 @@ function safeWeek(){ Object.keys(S.safe || {}).forEach(z => { const s = S.safe[z
 function safeDay(){ Object.keys(S.safe || {}).forEach(z => { const s = S.safe[z]; s.bag = s.bag || {};   // 每個月驛站送回倉庫一次
   { const cap = safeCap(z); if (s.w > cap) { const n = s.w - cap; s.w = cap; ev('warn', '採集工', `${CELL_N[z][0]}有 ${n} 位採集工辭職了：跟${OUTPOST_N[z]}的人交情變淡，當地人不想再替你做`); } }   // 採集工分地區（開發者 12/15 選乙）：交情掉了，多出來的月底自己辭職
   { const M = S.mat = S.mat || {}; let n = 0; Object.keys(s.bag).forEach(k => { if (!(M[k] > 0) && matUsed() >= matCap()) return; M[k] = (M[k] || 0) + s.bag[k]; n += s.bag[k]; delete s.bag[k]; });
-    if (n) { const fee = 5 + +z * 5; S.gold -= fee; finAdd('shop', -fee); } } }); }
+    if (n) { const fee = 5 + +z * 5; S.gold -= fee; finAdd('svc', -fee, '驛站送素材'); } } }); }
 // 年度總結、月報（⑤記帳月報）
-const FIN_N = { cut:'委託報酬', hunt:'打怪抽成', treat:'請他吃喝、送禮', merc:'同行傭金', biz:'跑業務', ag:'事務所任務', mat:'賣素材', shop:'商店', care:'幫他付房租、零用錢', smith:'鐵匠、加工', upkeep:'設施維護、開銷', pay:'勇者薪酬', wage:'採集工薪水', office:'蓋設施', loan:'借錢', recycle:'回收', trav:'車費', other:'其他' };
+const FIN_N = { cut:'委託報酬', hunt:'打怪抽成', treat:'請他吃喝、送禮', merc:'同行傭金', biz:'跑業務', ag:'事務所任務', mat:'賣素材', shop:'商店', svc:'工錢、跑腿', care:'幫他付房租、零用錢', smith:'鐵匠、加工', upkeep:'設施維護、開銷', pay:'勇者薪酬', wage:'採集工薪水', office:'蓋設施', loan:'借錢', recycle:'回收', trav:'車費', other:'其他' };
 function yearSum(){ const L = (S.finH || []).slice(-12), inc = L.reduce((a, x) => a + Object.values(x.c || {}).filter(v => v > 0).reduce((s, v) => s + v, 0), 0), out = L.reduce((a, x) => a + Object.values(x.c || {}).filter(v => v < 0).reduce((s, v) => s - v, 0), 0);
   S.yearRep = S.yearRep || []; S.yearRep.push({ y:Math.floor(S.day / 12), inc, out, g:S.gold, lv:H().lv, who:'' });
   return S.yearRep[S.yearRep.length - 1]; }   // 年結只留一筆（開發者 12/15「依建議」）：動態不再另寫「你整理了今年的帳」，數字交給年終那一筆（monthcard.js yearEnd）用

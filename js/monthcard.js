@@ -50,7 +50,7 @@ function monthCardHTML(h, m, a, b){ const fin = (S.finH || []).filter(x => x.d =
   const gv = (n, cl) => `<span class="mcG ${cl}">${IC('金幣', 1)}${n}</span>`;   // §A5 v22.84（開發者 12/20「金字不用，換成金錢圖示在數字前」）
   // §A5 v22.84（開發者 12/20）：事務所那段的圖示換成你（玩家）的大頭；賺進→收入（綠）、花掉→支出（紅）、現在有→餘額
   return `${meURL ? `<div class="psec f16 mu"><span class="mfc s mcMe"><img class="pimg" src="${meURL}" alt=""></span><b>事務所的錢</b></div>` : pSec('金幣', '事務所的錢')}
-    ${(() => { const FI = { cut:'任務', hunt:'戰力', treat:'互動', merc:'一起出任務', biz:'商隊', ag:'事務所', mat:'素材', shop:'醫務室', care:'照顧', smith:'鐵匠', upkeep:'事務所', pay:'金幣', wage:'人際', office:'事務所', loan:'金幣', recycle:'素材', trav:'商隊', other:'金幣' };
+    ${(() => { const FI = { cut:'任務', hunt:'戰力', treat:'互動', merc:'一起出任務', biz:'商隊', ag:'事務所', mat:'素材', shop:'金幣', svc:'時間', care:'照顧', smith:'鐵匠', upkeep:'事務所', pay:'金幣', wage:'人際', office:'事務所', loan:'金幣', recycle:'素材', trav:'商隊', other:'金幣' };
       const det = (ks, cl) => ks.length ? `<div class="mcDet" hidden>${pList(ks.map(k => row(FI[k] || '金幣', (typeof FIN_N === 'object' && FIN_N[k]) || '其他', gv(`${c[k] > 0 ? '+' : '−'}${fmt(Math.abs(Math.round(c[k])))}`, cl))))}</div>` : '';
       const ins = Object.keys(c).filter(k => Math.round(c[k]) > 0).sort((x, y) => c[y] - c[x]);
       const tap = (lab, v, cl, ks) => ks.length ? `<div class="mcTap" onclick="const d=this.nextElementSibling;d.hidden=!d.hidden;this.classList.toggle('on',!d.hidden)">${pList([row('金幣', `<span class="${cl}">${lab}</span> <span class="mcArr">›</span>`, v)])}</div>${det(ks, cl)}` : pList([row('金幣', `<span class="${cl}">${lab}</span>`, v)]);

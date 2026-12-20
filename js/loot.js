@@ -518,5 +518,5 @@ function potCraftView(h){ const M = S.mat || {};
 function potCraftPop(){ openPop(potCraftView(H()), '藥水・診所做藥水', '醫務室', true);
   $('mBox').querySelectorAll('[data-b]').forEach(b => b.onclick = e => { e.stopPropagation(); buy(b.dataset.b); renderAll(); if (!CFX) potCraftPop(); }); }   // v22.53：做好了在演動畫，演完按「好」才回這張
 function potCraft(i, all){ const h = H(), r = POT_RCP[i]; if (!r) return; const n = all ? potCan(h, r) : Math.min(1, potCan(h, r)), g = rcpG(r) * n; if (n < 1) return;
-  r.m.forEach(([k, q]) => matTake(k, q * n)); S.gold -= g; finAdd('shop', -g); h[r.f] = (h[r.f] || 0) + n; if (!i) S.potHL = 0;
+  r.m.forEach(([k, q]) => matTake(k, q * n)); S.gold -= g; finAdd('svc', -g, '診所做藥水'); h[r.f] = (h[r.f] || 0) + n; if (!i) S.potHL = 0;
   if (!offline && typeof potAnim === 'function') potAnim(h, i, 'pop', n); else toast(`做好 ${n} 瓶${r.n}`); }   // v22.53：做藥水動畫（craftfx.js）；只有診所做藥水小窗會叫到這裡   // v22.51：做好一瓶，黃框收掉
