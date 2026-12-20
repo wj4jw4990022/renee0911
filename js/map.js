@@ -3043,14 +3043,10 @@ const PIP_DRAW = {
     const up = Math.floor(now / 1750) % 2; drawSprite(ctx, h, 74, 43, false, now, { moving:false, expr:h.mood < 35 ? 'sad' : 'happy' }); const cup = youth(h) ? 'juice' : 'mug'; RM(cup, 78, 34 - up * 3); RM('patron', 84, 44); if (S.lz && ((S.lz.with && lzAt2(h, S.lz.k)) || (S.lz.k === 'boss' && S.lz.day === dk()))) { drawSprite(ctx, bossP(), 58, 44, false, now, { moving:false, noEmo:true }); RM(cup, 62, 34 - (1 - up) * 3); }   /* v18.33：陪他喝；v21.53：少年時他和你都拿果汁，別的客人照舊 */
     if (up) { ctx.fillStyle = '#f3c86a'; ctx.font = '9px Cubic11, sans-serif'; ctx.fillText('♪', 62, 28); } },
   clinic(h, now){ rClinic(h, now); },
-  meal(h, now){ if (h.house) { HROOM.kitchen(h, now, 'eat'); return; } const own = !!h.house, x = own ? 52 : rentK(h) === 'dorm' ? 26 : 36, up = Math.floor(now / 700) % 2;   // v20.87：買的房子在廚房吃   // v18.22：在家吃飯（小桌子、一碗飯冒煙，一口一口吃）
-    if (own) { RM('bg_house', 0, 54); rWin(74, 8); RM('pic', 34, 22); RM('bed_house', 4, 48); RM('rug', 44, 51); } else if (rentBg(h, now)) {} else { RM('bg_rent', 0, 54); rWin(74, 8, 1); RM('bed_rent', 6, 48); RM('bucket', 84, 49); }
-    if (kidBaby(h)) RM('crib', 86, 48);   // v21.49：孩子長大就不擺嬰兒床
-    drawSprite(ctx, h, x, 47, false, now, { moving:false, expr:'happy', noEmo:true });
-    pR(x + 7, 39, 22, 3, '#7a4a2a'); pR(x + 7, 39, 22, 1, '#9a6a3a'); pR(x + 9, 42, 2, 6, '#5a3620'); pR(x + 25, 42, 2, 6, '#5a3620');   // 小桌子
-    pR(x + 11, 36, 8, 3, '#e6ecf5'); pR(x + 12, 35, 6, 1, '#f4eee0'); pR(x + 21, 37, 5, 2, '#c0703a'); pR(x + 22, 36, 3, 1, '#8ee08a');   // 飯、一盤菜
-    const k = Math.floor(now / 300) % 4; ctx.globalAlpha = .7; pR(x + 14, 31 - k, 1, 2, '#ffffff'); pR(x + 16, 29 - (k + 2) % 4, 1, 2, '#ffffff'); ctx.globalAlpha = 1;
-    if (up) { pR(x + 5, 33, 1, 5, '#c0a070'); pR(x + 6, 33, 1, 5, '#c0a070'); } },   // 筷子一上一下
+  meal(h, now){ if (h.house) { HROOM.kitchen(h, now, 'eat'); return; } const k = rentK(h);   // v20.87：買的房子在廚房吃   // §動-村-7 v22.98（開發者 12/20 草圖「可以」）：換新畫風，坐在凳子上、桌子在前面，一口一口吃（rMeal）
+    if (rentBg(h, now)) {} else { RM('bg_rent', 0, 54); rWin(74, 8, 1); RM('bed_rent', 6, 48); }
+    if (kidBaby(h)) RM('crib', 80, 48);   // v21.49：孩子長大就不擺嬰兒床；跟平常在家同一個位置（畫在桌子後面）
+    rMeal(h, now, k === 'dorm' ? 43 : k === 'stable' ? 54 : 87, 48, hourOf() < 12, k === 'dorm' ? 46 : k === 'stable' ? null : 80); },   // 單人房在窗戶底下吃；大通鋪在兩張床中間；馬廄在稻草堆旁邊
   tmeal(h, now){ PIP_DRAW.tavern(h, now); pR(66, 36, 8, 2, '#f4eee0'); pR(67, 35, 6, 1, '#e6ecf5'); pR(69, 34, 1, 1, '#c0703a'); },   // 酒館：桌上多一盤菜
   bath(h, now){ HROOM.bath(h, now, 1); },   // v20.87：浴室自己一間（租的木澡盆、買的白浴缸）
   cook(h, now){ HROOM.kitchen(h, now, 'cook'); },   // v20.87：買房後晚餐前先煮
@@ -3184,6 +3180,47 @@ const FS = {
   kid:() => furn('kid', 7, 9, (s, r) => { r(1, 0, 5, 1, '#763b36'); r(0, 1, 7, 4, '#f7c282'); r(0, 1, 1, 2, '#763b36'); r(6, 1, 1, 1, '#763b36'); s(2, 3, FINK); s(4, 3, FINK); r(1, 5, 5, 3, '#6eaadc'); s(1, 8, '#f7c282'); s(5, 8, '#f7c282'); }),
   candle:() => furn('candle', 3, 6, (s, r) => { r(0, 0, 3, 6, '#f4eee0'); }),
 };
+// ---- 吃飯（§動-村-7；12/20 開發者「吃早餐的畫面還是舊的」→ 換新畫風）：桌子、凳子、食物都是外框兩格的像素圖；他坐在桌子後面一口一口吃 ----
+// 早餐：麵包＋煎蛋＋一杯牛奶（窗戶斜斜照進晨光）；晚餐：一碗燉肉＋麵包。照吃飯時間吃掉，最後拍拍肚子
+const MEAL_FS = {
+  mtab:() => furn('mtab', 22, 9, (s, r) => { r(0, 0, 22, 2, '#bd6c4a'); r(0, 0, 22, 1, '#eaa56c'); r(1, 2, 20, 1, '#763b36'); r(2, 3, 2, 6, '#763b36'); r(18, 3, 2, 6, '#763b36'); r(4, 6, 14, 1, '#763b36'); }),
+  mstool:() => furn('mstool', 12, 7, (s, r) => { r(0, 0, 12, 2, '#eaa56c'); r(1, 2, 2, 5, '#bd6c4a'); r(9, 2, 2, 5, '#bd6c4a'); }),
+  plate:() => furn('plate', 7, 1, (s, r) => { r(0, 0, 7, 1, '#f4eee0'); }),
+  egg:() => furn('egg', 5, 1, (s, r) => { r(0, 0, 5, 1, '#f4eee0'); r(1, 0, 2, 1, '#f7c94a'); }),
+  bread3:() => furn('bread3', 7, 3, (s, r) => { r(1, 0, 5, 1, '#eaa56c'); r(0, 1, 7, 2, '#bd6c4a'); s(2, 1, '#f7c282'); s(4, 1, '#f7c282'); }),
+  bread2:() => furn('bread2', 5, 3, (s, r) => { r(1, 0, 4, 1, '#eaa56c'); r(0, 1, 5, 2, '#bd6c4a'); r(0, 1, 1, 2, '#f7c282'); }),
+  bread1:() => furn('bread1', 2, 2, (s, r) => { r(0, 0, 2, 2, '#bd6c4a'); s(0, 0, '#f7c282'); }),
+  bite:() => furn('bite', 4, 3, (s, r) => { r(0, 0, 4, 3, '#bd6c4a'); r(0, 0, 4, 1, '#eaa56c'); r(3, 1, 1, 2, '#f7c282'); }),   // 手上那一口
+  mug:() => furn('mmug', 3, 4, (s, r) => { r(0, 0, 3, 4, '#f4eee0'); r(0, 0, 3, 1, '#c0cbdc'); s(3, 1, '#f4eee0'); s(3, 2, '#f4eee0'); }),
+  bowl:() => furn('mbowl', 7, 3, (s, r) => { r(0, 0, 7, 3, '#6eaadc'); r(0, 0, 7, 1, '#8cc8ec'); r(1, 2, 5, 1, '#52607c'); }),
+  spoon:() => furn('mspoon', 2, 4, (s, r) => { r(0, 0, 2, 1, '#c0cbdc'); s(1, 1, '#8b9bb4'); s(1, 2, '#8b9bb4'); s(1, 3, '#8b9bb4'); }),
+};
+// 吃到哪：0＝剛坐下，1＝吃完（照遊戲時鐘，吃飯時間內慢慢吃完）
+// 從他坐下那一刻算（跑腿晚回家、晚上 9 點才吃也從頭吃起）；只記在記憶體、不存檔
+let MEAL_AT = null;
+function mealProg(h, bf){ const T = MEAL_T[bf ? 'bf' : 'dn'], hr = hourOf(), key = dk() + (bf ? 'b' : 'd'), t0 = T[0] + (!bf && h.house ? .25 : 0);   // 買了房子的晚餐先煮到 18:15 才坐下
+  if (!MEAL_AT || MEAL_AT.key !== key || hr < MEAL_AT.hr) MEAL_AT = { key, hr:hr > T[1] ? hr : Math.min(hr, t0) };   // 照時間吃的從開飯算；過了飯點才開始（跑腿晚回家）從現在算
+  return clamp((hr - MEAL_AT.hr) / (T[1] - T[0]), 0, 1); }
+// x＝他站的位置（桌子在他前面）；yb＝地板
+function rMeal(h, now, x, yb, bf, wx){
+  const p = mealProg(h, bf), done = p > .84, cyc = now % 3600, ph = done ? 'full' : cyc < 900 ? 'take' : cyc < 1800 ? 'chew' : cyc < 2700 ? (bf ? 'sip' : 'spoon') : 'rest';
+  if (bf && wx != null) { ctx.save(); ctx.globalAlpha = .14; ctx.fillStyle = '#fff3c4'; for (let i = 0; i < 26; i++) ctx.fillRect(wx - i * .6, 18 + i, 10, 1); ctx.restore(); }   // 晨光從窗戶斜斜照進來
+  const sink = ph === 'chew' && Math.floor(cyc / 220) % 2 ? 1 : 0, lean = done ? -1 : 0, hy = yb - 8 + sink;   // 坐在凳子上（矮兩格）；嚼的時候頭一點一點；吃完往後靠
+  FD(MEAL_FS.mstool(), x - 6, yb);
+  drawSprite(ctx, h, x + lean, hy, false, now, { moving:false, expr:done || ph === 'chew' ? 'happy' : undefined, noEmo:true });
+  const tx = x - 11, ty = yb - 9; FD(MEAL_FS.mtab(), tx, yb);   // 桌子在他前面，蓋住肚子以下
+  const left = 3 - Math.min(3, Math.floor(p * 3.6)), egg = p < .28, mugX = x + 5;   // 麵包剩幾塊、蛋吃掉了沒
+  if (bf) { FD(MEAL_FS.plate(), tx, ty); if (left) FD(MEAL_FS['bread' + left](), tx + 1, ty - 1); if (egg) FD(MEAL_FS.egg(), tx + 2, ty - 4);   // 煎蛋疊在麵包上
+    if (ph !== 'sip') { FD(MEAL_FS.mug(), mugX, ty); if (p < .8) pR(mugX, ty - 4, 3, 1, '#f4eee0'); } }
+  else { FD(MEAL_FS.bowl(), x + 4, ty); if (p < .8) pR(x + 5, ty - 3, 5, 1, '#c0703a'); if (left) FD(MEAL_FS['bread' + left](), tx + 1, ty); }
+  if (p < .7 && ph !== 'sip') { const k = Math.floor(now / 300) % 4, sx = bf ? mugX + 1 : x + 7; ctx.globalAlpha = .7; pR(sx, ty - 7 - k, 1, 2, '#ffffff'); pR(sx + 2, ty - 9 - (k + 2) % 4, 1, 2, '#ffffff'); ctx.globalAlpha = 1; }   // 冒熱氣
+  const mx = x + 4 + lean, my = hy - 5;   // 嘴角（拿的東西靠在嘴邊，不擋住整張臉）   // 嘴巴
+  if (ph === 'take' && left) { const t = Math.min(1, cyc / 600), ax = Math.round(tx + 3 + (mx - 1 - tx - 3) * t), ay = Math.round(ty - 1 + (my - ty + 1) * t - Math.sin(t * Math.PI) * 3); FD(MEAL_FS.bite(), ax, ay + 2); }   // 拿起一塊送到嘴邊
+  if (ph === 'chew') { if (left) FD(MEAL_FS.bite(), mx - 1, my + 2); const c = Math.floor(cyc / 180) % 4; pR(mx - 2 + (c % 2) * 4, my + 3 + c, 1, 1, '#eaa56c'); }   // 嚼，掉麵包屑
+  if (ph === 'sip') FD(MEAL_FS.mug(), mx - 1, my + 3);   // 舉杯喝牛奶
+  if (ph === 'spoon') { const t = (cyc - 1800) / 900, up = t < .5 ? t * 2 : 2 - t * 2; FD(MEAL_FS.spoon(), Math.round(x + 8 + (mx - x - 8) * up), Math.round(ty - 3 + (my - ty + 3) * up)); }   // 舀一口燉肉
+  if (done) { if (Math.floor(now / 1400) % 2) emoAt('開心', x, hy - 16, now % 1400); else pNote(x - 12, hy - 12, now); }   // 吃飽了
+}
 const pNote = (x, y, now) => { if (Math.floor(now / 900) % 2) { ctx.fillStyle = '#f3c86a'; ctx.font = '9px Cubic11, sans-serif'; ctx.fillText('♪', x, y); } };
 const pMobile = (cx, now) => { const sw = Math.round(Math.sin(now / 500)); pR(cx, 0, 1, 12, FINK); pR(cx - 7, 12, 16, 1, FINK); pR(cx - 7 + sw, 13, 3, 3, '#f7c94a'); pR(cx + sw, 13, 3, 3, '#6eaadc'); pR(cx + 6 + sw, 13, 3, 3, '#e84537'); };   // 嬰兒床上的床鈴
 // 每間房間：he＝他在這間做什麼（null＝空房間，鏡頭滑過去時、或從隔壁看到的一角）
@@ -3200,12 +3237,9 @@ const HROOM = {
     FD(FS.stove(), 4, 50); FD(FS.shelf(), 38, 17); RM('dish', 40, 14); RM('dish', 51, 14); RM('mug', 60, 14); FD(FS.pan(), 32, 22);
     if (he === 'cook') { const f = Math.floor(now / 200) % 3; pR(12, 37, 12, 4, f ? '#e84537' : '#f7c94a'); pR(14 + f, 34, 3, 3, '#f7c94a'); pR(19 - f, 35, 3, 2, '#f7c94a'); }   // 爐火
     FD(FS.pot(), 6, 26); if (he === 'cook') { const k = Math.floor(now / 300) % 4; ctx.globalAlpha = .7; pR(10, 14 - k, 2, 2, '#ffffff'); pR(14, 12 - (k + 2) % 4, 2, 2, '#ffffff'); ctx.globalAlpha = 1; }
+    if (he === 'eat') { FD(FS.chair(), 90, 48); rMeal(h, now, 68, 48, hourOf() < 12, 76); return; }   // §動-村-7 v22.98：在廚房吃，跟租屋同一套（rMeal）
     const x = 58; FD(FS.chair(), 90, 48); RM('table', x + 4, 48);
-    if (he === 'cook') { drawSprite(ctx, h, 40, 47, false, now, { moving:false, left:true, noEmo:true }); const up = Math.floor(now / 400) % 2; pR(16, 20 + up * 2, 14, 1, '#bd6c4a'); pR(15, 20 + up * 2, 1, 4, '#bd6c4a'); return; }   // 拿湯勺攪
-    if (!he) return;
-    pR(x + 9, 36, 8, 3, '#e6ecf5'); pR(x + 10, 35, 6, 1, '#f4eee0'); pR(x + 19, 37, 5, 2, '#c0703a'); pR(x + 20, 36, 3, 1, '#8ee08a');   // 飯、一盤菜
-    const k = Math.floor(now / 300) % 4; ctx.globalAlpha = .7; pR(x + 12, 31 - k, 1, 2, '#ffffff'); pR(x + 14, 29 - (k + 2) % 4, 1, 2, '#ffffff'); ctx.globalAlpha = 1;
-    drawSprite(ctx, h, x, 47, false, now, { moving:false, expr:'happy', noEmo:true }); if (Math.floor(now / 700) % 2) { pR(x + 5, 33, 1, 5, '#c0a070'); pR(x + 6, 33, 1, 5, '#c0a070'); } },   // 筷子一上一下
+    if (he === 'cook') { drawSprite(ctx, h, 40, 47, false, now, { moving:false, left:true, noEmo:true }); const up = Math.floor(now / 400) % 2; pR(16, 20 + up * 2, 14, 1, '#bd6c4a'); pR(15, 20 + up * 2, 1, 4, '#bd6c4a'); } },   // 拿湯勺攪
   study(h, now, he){ RM('bg_house', 0, 54); rWin(40, 6); FD(FS.books(), 6, 50); FD(FS.books(), 74, 50);
     RM('rug', 36, 51); RM('table', 46, 48); FD(FS.candle(), 62, 34); const fl = Math.floor(now / 250) % 2; pR(62, 25 - fl, 2, 3, '#f7c94a'); pR(63, 26, 1, 2, '#e84537');
     if (he) { const x = 42; drawSprite(ctx, h, x, 47, false, now, { moving:false, expr:'happy', noEmo:true }); const t = Math.floor(now / 2500) % 4 === 3; pR(x + 2, 34, 9, 7, FINK); pR(x + 3, 35, 7, 5, t ? '#f4eee0' : '#e84537'); pR(x + 4, 35, 5, 5, '#f4eee0'); pR(x + 6, 35, 1, 5, '#8b9bb4');
