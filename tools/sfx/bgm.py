@@ -7,7 +7,7 @@ SR = 44100; FPS = 60
 OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True)
 NM = {'C':0,'C#':1,'D':2,'D#':3,'E':4,'F':5,'F#':6,'G':7,'G#':8,'A':9,'A#':10,'B':11}
 def F(s): k, o = s[:-1], int(s[-1]); return 440 * 2 ** ((12 * (o + 1) + NM[k] - 69) / 12)
-CH = {'C':['C','E','G'], 'Am':['A','C','E'], 'F':['F','A','C'], 'G':['G','B','D'], 'Em':['E','G','B'], 'E':['E','G#','B']}
+CH = {'D':['D','F#','A'], 'A':['A','C#','E'], 'Bm':['B','D','F#'], 'F#m':['F#','A','C#'], 'C':['C','E','G'], 'Am':['A','C','E'], 'F':['F','A','C'], 'G':['G','B','D'], 'Em':['E','G','B'], 'E':['E','G#','B']}
 
 def stepenv(n, a, d, sus, rel_at=None):
     """音量一秒 60 格一格一格變：a 起音格數、d 衰減到 sus 的格數"""
@@ -31,7 +31,7 @@ def nz(n, rate, short=False):
         b = (l ^ (l >> (6 if short else 1))) & 1; l = (l >> 1) | (b << 14); vals[i] = 1.0 if l & 1 else -1.0
     _l[0] = l; return np.repeat(vals, step)[:n]
 
-def song(bpm, bars, mel, chords, lead_duty, arp_duty, bass_style, drum_style, vols):
+def song(bpm, bars, mel, chords, lead_duty, arp_duty, bass_style, drum_style, vols, echo=0):
     e8 = 60 / bpm / 2; total = int(round(bars * 8 * e8 * SR)); out = {k: np.zeros(total + SR) for k in 'LHBD'}
     at = lambda i8: int(round(i8 * e8 * SR))
     # 主旋律
@@ -55,6 +55,11 @@ def song(bpm, bars, mel, chords, lead_duty, arp_duty, bass_style, drum_style, vo
                 nm = (root + '2') if q % 2 == 0 else (tones[2] + ('3' if NM[tones[2]] < NM[root] else '2'))
                 s, e = at(b * 8 + q * 2), at(b * 8 + q * 2 + 2); n = e - s
                 out['B'][s:e] += tri(F(nm), n) * stepenv(n, 1, 2, .9, rel_at=int(2 * e8 * FPS) - 2)
+        elif bass_style == 'long':  # 二分音符：根音、五度，拉長比較開闊
+            for q in range(2):
+                nm = (root + '2') if q == 0 else (tones[2] + ('3' if NM[tones[2]] < NM[root] else '2'))
+                s, e = at(b * 8 + q * 4), at(b * 8 + q * 4 + 4); n = e - s
+                out['B'][s:e] += tri(F(nm), n) * stepenv(n, 1, 8, .7, rel_at=int(4 * e8 * FPS) - 3)
         else:                      # 八分音符一直推，偶數拍跳八度
             for q in range(8):
                 nm = root + ('2' if q % 2 == 0 else '3')
@@ -73,6 +78,10 @@ def song(bpm, bars, mel, chords, lead_duty, arp_duty, bass_style, drum_style, vo
             pat = drum_style[q]
             for ch in pat:
                 if ch != '.': hit(ch)
+    if echo:   # 回音：主旋律、和弦晚一點再小聲響一次（兩次），聽起來比較空、比較遠
+        for k in 'LH':
+            for j, g in ((1, .38), (2, .16)):
+                d = int(echo * j * SR); x = out[k].copy(); out[k][d:] += x[:-d] * g
     mix = sum(out[k] * vols[k] for k in 'LHBD')
     # 頭尾接起來：超出最後一小節的尾音折回開頭
     m = mix[:total].copy(); m[:SR] += mix[total:total + SR]; return m
@@ -90,12 +99,12 @@ vil_mel = ['E5:2 G5:2 C6:2 G5:2', 'A5:3 G5:1 E5:4', 'F5:2 A5:2 C6:2 A5:2', 'G5:3
            'C6:2 A5:2 F5:2 A5:2', 'B5:2 G5:2 D5:2 G5:2', 'E5:2 G5:2 B5:2 E6:2', 'C6:4 A5:4',
            'A5:2 C6:2 F6:2 C6:2', 'D6:2 B5:2 G5:2 B5:2', 'C6:4 G5:2 E5:2', 'C5:6 -:2']
 vil = song(110, 16, vil_mel, vil_ch, .25, .5, 'walk', ['k', 'h', '.', 'h', 's', 'h', '.', 'h'], {'L':.55, 'H':.12, 'B':.5, 'D':.35})
-# ---------- 野外打怪：A 小調，150 拍，16 小節 ----------
-wild_ch = ['Am','F','G','Am', 'Am','F','G','E', 'F','G','Am','Am', 'F','G','E','E']
-wild_mel = ['A4:1 C5:1 E5:1 A5:1 G5:2 E5:2', 'F5:2 E5:1 D5:1 C5:2 A4:2', 'B4:1 D5:1 G5:1 B5:1 A5:2 G5:2', 'A5:6 -:2',
-            'E5:1 E5:1 A5:2 G5:1 F5:1 E5:2', 'F5:1 F5:1 C6:2 B5:1 A5:1 G5:2', 'G5:2 B5:2 D6:2 B5:2', 'G#5:4 B5:2 E6:2',
-            'C6:2 A5:2 F5:2 A5:2', 'D6:2 B5:2 G5:2 B5:2', 'E6:2 C6:2 A5:2 C6:2', 'A5:2 E5:2 A5:4',
-            'A5:1 A5:1 C6:2 A5:2 F5:2', 'B5:1 B5:1 D6:2 B5:2 G5:2', 'G#5:2 B5:2 E6:2 D6:2', 'B5:2 G#5:2 E5:4']
-wild = song(150, 16, wild_mel, wild_ch, .5, .125, 'drive', ['kh', 'h', 'sh', 'h', 'kh', 'kh', 'sh', 'h'], {'L':.5, 'H':.12, 'B':.55, 'D':.45})
+# ---------- 野外（草原）：D 大調，96 拍，16 小節（開發者 12/20「要帶點遼闊感、草原感」，換掉原本快節奏的打怪曲）----------
+wild_ch = ['D','A','Bm','G', 'D','G','A','A', 'G','A','F#m','Bm', 'G','A','D','D']
+wild_mel = ['A5:4 F#5:2 A5:2', 'E6:6 C#6:2', 'D6:4 B5:2 F#5:2', 'G5:6 -:2',
+            'F#5:2 A5:2 D6:4', 'B5:2 D6:2 G6:4', 'E6:4 C#6:2 A5:2', 'A5:6 -:2',
+            'B5:4 D6:2 G6:2', 'E6:4 C#6:2 E6:2', 'F#6:4 C#6:2 A5:2', 'B5:6 -:2',
+            'D6:2 B5:2 G5:2 D6:2', 'C#6:2 E6:2 A6:4', 'F#6:4 E6:2 C#6:2', 'D6:6 -:2']
+wild = song(96, 16, wild_mel, wild_ch, .25, .125, 'long', ['k', '.', 'h', '.', '.', '.', 'h', 'h'], {'L':.45, 'H':.1, 'B':.5, 'D':.22}, echo=60 / 96 * .75)
 save('bgm_vil', vil); save('bgm_wild', wild)
 print('ok', len(vil) / SR, len(wild) / SR)
