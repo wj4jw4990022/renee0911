@@ -122,7 +122,7 @@ function vilGoal(h){
   if (tourRound() >= 0) return ['arena', 0];   // 武鬥大會
   if (sleeping()) return h.act === 'drink' ? ['tavern', 1] : ['home', 1];
   if (h.act === 'bed') return ['clinic', 1];
-  if (errOn(h)) return ['shop', 0];   // v21.73：下班先去商店買東西
+  if (errOn(h)) return [errGoal(h), 0];   // v21.73：下班先去商店買東西；87-17：櫃子有藥水先去事務所拿
   if (gjOn(h)) return ['smith', 0];   // v22.24：他自己做裝備、強化，走去鐵匠鋪拿
   { const r = routineNow(h); if (r === 'bf' || r === 'dn' || r === 'bath') return ['home', 1]; if (r === 'dnT') return ['tavern', 1]; }   // v18.22：吃飯、洗澡
   { const z = lzNow(h); if (z) return z; }   // v17.87：收工後的休閒
@@ -461,6 +461,36 @@ function gjShow(now){ const h = H(), J = h && h.gjob; if (!J || !gjAt(h)) return
     if (e >= 1 && !J.sq) { J.sq = 1; if (typeof SFX === 'function') SFX('quench'); }   // 飛到他手上那一刻響一次
     if (e >= 1) emoAt('開心', x - 6, y - 26, now); if (sm && sm.alive && Math.floor(now / 1600) % 2) emoAt('開心', sx, y - 22, now); }
 }
+// §錢-2 ② 87-17（開發者 12/20「他要藥水先用事務所櫃子裡的」「要有動畫」）：他走到事務所門口，藥水櫃在門邊；櫃門打開 → 架上的藥水一瓶一瓶飛進他手裡 → 抱著藥水、櫃門關上（wallet.js errTick 算時間、BOX_FX）
+// 新畫的圖外框一律 2 格粗（#3f2631）
+const BOX_COL = { h:['#e0503c', '#ff9a7a'], s:['#3fae5a', '#9be6a8'], m:['#3f7fe0', '#9ac4ff'] }, BOX_OL = '#3f2631';
+function boxBottle(x, y, t){ const c = BOX_COL[t] || BOX_COL.h; x = Math.round(x); y = Math.round(y);
+  pR2(x + 1, y, 5, 4, BOX_OL); pR2(x, y + 3, 7, 8, BOX_OL); pR2(x + 3, y + 2, 1, 2, '#c9a27a'); pR2(x + 2, y + 5, 3, 4, c[0]); pR2(x + 2, y + 5, 1, 2, c[1]); }
+function boxCab(cx, y, open, now){ const y0 = y - 24, W = '#9a6a3e', WL = '#c98a4a', WD = '#6b452d';
+  pR2(cx - 4, y0 - 6, 8, 6, BOX_OL); pR2(cx - 2, y0 - 4, 4, 2, '#f2e6c8'); pR2(cx - 1, y0 - 4, 2, 2, '#e0503c');   // 門楣上的小牌子（紅點＝藥）
+  pR2(cx - 9, y0, 18, 24, BOX_OL); pR2(cx - 7, y0 + 2, 14, 20, '#4a2e22');
+  // 架上照櫃子裡真的剩多少畫（血量、體力、魔力各一層，一層最多 4 瓶）
+  const bx = typeof potBox === 'function' ? potBox() : {}, rows = [['h', y0 + 3], ['s', y0 + 10], ['m', y0 + 17]];
+  rows.forEach(([t, ry]) => { const n = Math.min(4, [0, 1, 2].reduce((a, i) => a + (bx[potKey(t, i)] || 0), 0)), c = BOX_COL[t]; for (let i = 0; i < n; i++) { pR2(cx - 6 + i * 3, ry + 1, 2, 4, c[0]); pR2(cx - 6 + i * 3, ry, 2, 1, '#c9a27a'); } pR2(cx - 7, ry + 5, 14, 2, WL); });
+  if (open < 1) { const w = Math.round(7 * (1 - open));   // 兩片門往外開：還沒開完時門板蓋住一部分
+    if (w > 0) { pR2(cx - 7, y0 + 2, w, 20, W); pR2(cx + 7 - w, y0 + 2, w, 20, W); pR2(cx - 7, y0 + 2, w, 1, WL); pR2(cx + 7 - w, y0 + 2, w, 1, WL);
+      if (open < .15) { pR2(cx - 1, y0 + 2, 2, 20, BOX_OL); pR2(cx - 3, y0 + 11, 1, 2, '#f2c14e'); pR2(cx + 2, y0 + 11, 1, 2, '#f2c14e'); } } }
+  if (open > .15) { const k = Math.round(4 * open); pR2(cx - 9 - k, y0 + 1, k + 2, 22, BOX_OL); pR2(cx + 7, y0 + 1, k + 2, 22, BOX_OL); if (k > 1) { pR2(cx - 7 - k, y0 + 3, k - 1, 18, W); pR2(cx + 9, y0 + 3, k - 1, 18, W); } }   // 打開的門板在兩邊
+  pR2(cx - 8, y, 4, 2, WD); pR2(cx + 4, y, 4, 2, WD); }   // 櫃腳
+function boxShow(now){ const h = H(), E = h && typeof errDay === 'function' ? errDay(h) : null; if (!E || !E.box || E.bx || !BOX_FX || !errAtK(h, 'office')) return;
+  const x = villagePos(h)[0], y = V_WALK + VOFF[V.t || 0], cx = x - 24, F = BOX_FX, OPEN = 450;
+  const fl = []; (F.L || []).forEach(o => { for (let i = 0; i < Math.min(o.n, 3); i++) fl.push(o.t); }); const fN = Math.min(6, fl.length), D = 420, G = 200;
+  const tEnd = F.t0 ? F.t0 + fN * G + D + 350 : 0, op = !F.t0 ? clamp((now - F.a - 250) / OPEN, 0, 1) : now < tEnd ? 1 : clamp(1 - (now - tEnd) / 350, 0, 1);
+  boxCab(cx, y, op, now);
+  const hand = [x - 8, y - 12];   // 櫃子在他左邊，藥水飛進左手
+  if (F.t0) { let got = 0;
+    for (let i = 0; i < fN; i++) { const s = F.t0 + i * G, q = (now - s) / D; const t = fl[i], ry = { h:3, s:10, m:17 }[t] || 3;
+      if (q < 0) continue; if (q >= 1) { got++; continue; }
+      const sx = cx - 4, sy = y - 24 + ry - 2, e = q * q * (3 - 2 * q); boxBottle(sx + (hand[0] - sx) * e - 3, sy + (hand[1] - sy) * e - Math.sin(q * Math.PI) * 12 - 5, t);   // 從架上跳出來，畫一道弧飛到他手上
+      if (Math.floor(now / 90) % 2) pR2(Math.round(sx + (hand[0] - sx) * e + 3), Math.round(sy + (hand[1] - sy) * e - Math.sin(q * Math.PI) * 12 - 7), 1, 1, '#fff3c4'); }
+    for (let i = Math.min(3, got) - 1; i >= 0; i--) boxBottle(hand[0] - 3 + i * 4, hand[1] - 4 + (i % 2), fl[i]);   // 抱在胸前的（最多畫 3 瓶）
+    emoAt(got >= fN ? '開心' : '認真', x, y - 26, now); }
+  else emoAt(op < 1 ? '想到了' : '認真', x, y - 24, now); }
 // 12/1 草圖修改：祈禱的金光、看星星的星星畫在夜色之後（才亮得起來）
 function lzTopFx(now){ const h = H(), pray = lzAt(h, 'pray'), stars = lzAt(h, 'stars') && hourOf() >= 18.5; if (!pray && !stars) return; const z = cam.z, sx = 180 + (V.x - cam.x) * z, sy = SH / 2 + ((V_WALK + VOFF[V.t || 0]) - cam.y) * z;
   ctx.save();
@@ -2372,7 +2402,7 @@ function drawVilGuests(now){
     if (w && w.alive) { const x = VD.gate + 20; drawSprite(ctx, w, x, 146, false, now, { moving:false, left:true }); if (heroMap(h) === 'vil' && V.x != null && Math.abs(V.x - x) < 50) pxSay(x, 112, '歡迎回來！'); }
     const t = S.thank && S.thank.day === dk() && hr >= 18.5 && hr < 22 ? npc(S.thank.id) : null;
     if (t && t.alive) { const x = VD.home + 18; drawSprite(ctx, t, x, 140, false, now, { moving:false, left:true }); pxSay(x, 106, '謝謝你！'); }
-    lzGuest(now); lzShow(now); try { gjShow(now); } catch (e) { if (!scnErr++) console.error(e); } try { meetDraw(now); } catch (e) {} meFollow(now); patrolDraw(now); chaseDraw(now);
+    lzGuest(now); lzShow(now); try { gjShow(now); } catch (e) { if (!scnErr++) console.error(e); } try { boxShow(now); } catch (e) { if (!scnErr++) console.error(e); } try { meetDraw(now); } catch (e) {} meFollow(now); patrolDraw(now); chaseDraw(now);
   } catch (e) { if (!scnErr++) console.error(e); }
 }
 const guestIds = () => { const hr = hourOf(), a = EPC ? [EPC.npc] : []; { const k = H().sitKids, F = typeof TF_SIT !== 'undefined' && TF_SIT; if (k && k.id) a.push(k.id); if (F && F.id) a.push(F.id); if (typeof tfGuest === 'function') a.push(...tfGuest()); }   /* v22.01：顧小孩那段，家長出門去了（交接、來接由 tufa.js 另外畫） */ if (S.welcome && S.welcome.day === dk() && hr < 20) a.push(S.welcome.id); if (S.thank && S.thank.day === dk() && hr >= 18.5 && hr < 22) a.push(S.thank.id); { const z = lzOn(H()); if (z && (z.k === 'chat' || z.k === 'date' || z.k === 'lchat') && z.id) a.push(z.id); if (z && z.k === 'lchat' && z.id2) a.push(z.id2); if (z && z.k === 'ytrain' && typeof oydIds === 'function') a.push(...oydIds()); }   /* v22.29：約來事務所打牌的朋友、後院對練的人也從路上收走（剖面圖畫的是他們本人，不能同時出現兩處） */ { const m = H().mission; if (m && m.ag === 'smith' && H().act === 'mission' && mPhase(H()) === 'slot') a.push('chen'); } if (gjAt(H())) a.push('chen');   /* v22.24：鐵匠在鐵匠鋪門口替他敲（gjShow 畫），平常站的那個不畫 */ if (CH && CH.vic) a.push(CH.vic); return a; };

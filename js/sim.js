@@ -256,11 +256,13 @@ function gainExp(n){
   }
   if (h.lv > lv0) { h.lvUpAt = dk(); fxPop('Lv UP!', 'lv'); if (!offline && chance(.6)) say(voLine('lvUp')); }   // v17.29；v20.49 升級說一句
 }
-function finAdd(k, v){ if (!S || !v) return; S.finM = S.finM || {}; S.finM[k] = (S.finM[k] || 0) + v; if (offline) { const o = S.offFin = S.offFin || {}; o[k] = (o[k] || 0) + v; } }   // 開發者 12/15 甲：離線卡「事務所」點開看明細
+function finAdd(k, v, t){ if (!S || !v) return; S.finM = S.finM || {}; S.finM[k] = (S.finM[k] || 0) + v; if (t) finDet(k, v, t); if (offline) { const o = S.offFin = S.offFin || {}; o[k] = (o[k] || 0) + v; } }   // 開發者 12/15 甲：離線卡「事務所」點開看明細
+// §A5-月 87-15（開發者 12/20「月結卡只讓玩家看收入和支出，細節放明細」）：月結卡鐵匠維持一行；每筆強化、打造各多少記在帳本明細（錢頁、月報的帳目表，鐵匠那行底下）
+function finDet(k, v, t){ const D = S.finD = S.finD || []; const o = D.find(x => x.k === k && x.t === t); if (o) { o.v += v; o.n = (o.n || 1) + 1; } else D.push({ k, t, v, n:1 }); if (D.length > 60) D.shift(); }
 function finClose(){
   const m = S.finM || {}, g0 = S.finG0 ?? S.gold, tracked = Object.values(m).reduce((a, b) => a + b, 0), other = Math.round(S.gold - g0 - tracked);
   if (other) m.other = (m.other || 0) + other;
-  S.finH = S.finH || []; S.finH.push({ d:S.day, g:Math.round(S.gold), c:m }); if (S.finH.length > 24) S.finH.shift();
+  S.finH = S.finH || []; S.finH.push({ d:S.day, g:Math.round(S.gold), c:m, dt:S.finD || [] }); S.finD = []; if (S.finH.length > 24) S.finH.shift();
   S.finM = {}; S.finG0 = S.gold;
 }
 function repAdd(v, why, quiet){
@@ -1319,7 +1321,7 @@ function resolveAg(){
   if (o.ug || !(o.z >= 0)) { h.x = GX; h.y = GY; } else if (offline) { h.x = ZONES[o.z].rect[0] + 10; h.y = ZONES[o.z].rect[1] + 10; } h.leg = null; h.tx = GX; h.ty = GY;   // v18.10：地下委託、村子裡的工作收工就在村子（原本地下委託被移到野外、半夜坐驛馬車回來）
   if (o.ug) { if (!h.ugTalk && typeof bigQueue === 'function' && (hx(h, 'H') >= .45 || chance(.5))) { h.ugTalk = 1; bigQueue(16, { force:1, v:{ 案子:o.n } }); }   // v19.15：他發現你接了地下委託
     resolveUg(h, o); if (o.last) { S.underworld = 0; S.ugSkip = 0; S.quitAfter = 0; S.agTasks = S.agTasks.filter(t => !t.ug); ev('good', '抽身', '最後一件事辦完了，地下商會放你走了'); } if (h.act !== 'dying' && h.bedDays <= 0 && !h.jailed) setAct('rest'); return; }
-  const pay = () => { const his = Math.round(o.gold * agShare(o)); S.gold += o.gold; finAdd('ag', o.gold); payAdd(his);   /* §G2-薪 v22.84：整筆進事務所，他那份月結發 */ addFame(o.fame); S.agDone = (S.agDone || 0) + 1; yr().ag++; };
+  const pay = () => { const his = Math.round(o.gold * agShare(o)); S.gold += o.gold; finAdd(o.biz ? 'cut' : 'ag', o.gold); payAdd(his);   /* §G2-薪 v22.84：整筆進事務所，他那份月結發 */   /* §G2 89-11（開發者 12/20 選「照委託六四分，併進委託報酬」）：你跑業務談來的（代言等）月結卡算「委託報酬」 */ addFame(o.fame); S.agDone = (S.agDone || 0) + 1; yr().ag++; };
   if (o.ag === 'endorse' || o.ag === 'variety' || o.ag === 'meet') {
     pay(); yr().show++; if (S.contract) S.contract.done++; const like = o.ag === 'endorse' ? .6 - dw(h, 'independence') * .5 + dw(h, 'status') * .3 : hx(h, 'X') - .3 + dw(h, 'status') * .3 + dw(h, 'acceptance') * .2;
     adj('mood', like > .3 ? 8 : -10); adj('stress', like > .3 ? -2 : 8);
@@ -2422,7 +2424,7 @@ function heroShop(){
   // v21.73（開發者 12/13「他下班時真的走去商店，買完說一句買了什麼」）：你在的時候改成下班走去買（wallet.js errTick）；離線照舊自動補。那週沒買成、人又在村子裡才在這裡補，也寫一行；人在外面就不補（東西不會憑空出現）
   { const P = potWant(h), E = h.err && h.err.day === dk() ? h.err : null;
     const bedNow = h.act === 'bed' || (h.bedDays || 0) > 0;   // 12/17（開發者截圖「躺在診所的病床上，卻說去買了藥水」）：躺在診所走不到商店，這週不補
-    if (bedNow) {} else if (offline) potTake(h, P); else if (!(E && (E.got || E.no)) && errNeed(h, P) && heroMapRaw(h) === 'vil') { const t = potTxt(P); if (typeof buyFx === 'function') buyFx(P.L.map(x => ({ ic:ERR_IC[x.k] || '照顧', t:`+${x.n}` })).concat([{ ic:'金幣', t:`-${fmt(P.g)}`, bad:1 }]));   /* v22.21（開發者 12/16「沒看到圖示，身上藥水增多了」）：沒走去商店、隔天才補的這條也彈圖示 */ potTake(h, P); sysSee(`${h.name}昨晚回家前補了${t}（${fmt(P.g)} 金）`); } }
+    if (bedNow) {} else if (offline) { boxTake(h, P); potTake(h, P); }   /* 87-17：先拿事務所櫃子的 */ else if (!(E && (E.got || E.no)) && errNeed(h, P) && heroMapRaw(h) === 'vil') { const t = potTxt(P); boxTake(h, P); if (typeof buyFx === 'function') buyFx(P.B.filter(x => x.n).concat(P.L).map(x => ({ ic:ERR_IC[x.k] || '照顧', t:`+${x.n}` })).concat(P.g ? [{ ic:'金幣', t:`-${fmt(P.g)}`, bad:1 }] : []));   /* v22.21（開發者 12/16「沒看到圖示，身上藥水增多了」）：沒走去商店、隔天才補的這條也彈圖示 */ potTake(h, P); if (P.n) sysSee(`${h.name}昨晚回家前補了${t}（${fmt(P.g)} 金）`); } }
   const docC = 80 + h.lv * 20;
   if (h.health < (h.goal === 'health' ? 75 : 45) && h.wallet >= docC * (h.goal === 'etf' ? 2 : 1)) { h.wallet -= docC; h.health = clamp(h.health + 35, 0, 100); if (h.bedDays > 0) h.bedDays--; ev('warn', '自己看病', `${h.name}自己掏錢去看了醫生（${fmt(docC)} 金）`); if (h.goal === 'health') clue('身體一點小狀況就去看醫生'); }
   // v18.6：裝備只從寶箱開，勇者不會自己買裝備

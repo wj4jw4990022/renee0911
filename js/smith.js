@@ -9,7 +9,7 @@ const shelf = () => (S.shelf = S.shelf || {});
 const nowH = () => dk() * 24 + hourOf() - 6;   // v22.33（檢查員）：原本用月份加鐘點，傍晚以後送去的要等到換月才好、進度條每週倒退；改成照週算的絕對小時
 function procSend(k, n){ const src = procSrc(k), need = n * 3, fee = procFee(k) * n; S.mat = S.mat || {};
   if ((S.mat[src] || 0) < need || S.gold < fee || n < 1) return false;
-  S.mat[src] -= need; if (!(S.mat[src] > 0)) delete S.mat[src]; S.gold -= fee; finAdd('smith', -fee);
+  S.mat[src] -= need; if (!(S.mat[src] > 0)) delete S.mat[src]; S.gold -= fee; finAdd('smith', -fee, `加工${matName(k)}`);
   (S.procQ = S.procQ || []).push({ k, n, at:nowH() + 12 }); toast(`送去做 ${n} 份${matName(k)}，做好會跟你說`); return true; }
 function procTick(){ if (!S.procQ || !S.procQ.length) return; const t = nowH();
   S.procQ = S.procQ.filter(q => { if (t < q.at) return true; shelf()[q.k] = (shelf()[q.k] || 0) + q.n; ev('good', '加工', `${matName(q.k)} ×${q.n} 加工好了，放在工坊材料架`); { const m = S.msgs[S.msgs.length - 1]; if (m) { m.see = 1; m.loc = locName(H()); } } if (!offline) renderFeed(true); return false;   /* v21.95（開發者 12/15「不用寫半天好，但要在訊息框跳出什麼做好了」）：下面訊息列、對話、事件都看得到；不在遊戲裡的時候做好的也寫 */ }); }
@@ -36,10 +36,10 @@ function mkItem(h, slot, z, c){ const it = rollItem(h, z, c); it.slot = slot; it
 let SM = { tab:'make', sl:'w', z:null, add:null, fs:'w', scr:0 };
 function smithMake(h){ const z = SM.z, R = rcpOf(SM.sl, z), add = SM.add && haveOf(SM.add) > 0 ? SM.add : null, B = bodyBuy(R), bg = B.reduce((a, x) => a + x.g, 0);
   if (R.list.some(x => !isBody(x.k) && haveOf(x.k) < x.n) || S.gold < R.gold + bg) return;
-  if (bg) { B.forEach(x => { shelf()[x.k] = (shelf()[x.k] || 0) + x.n; }); S.gold -= bg; finAdd('smith', -bg); }
+  if (bg) { B.forEach(x => { shelf()[x.k] = (shelf()[x.k] || 0) + x.n; }); S.gold -= bg; finAdd('smith', -bg, `打造${SLOT_N[SM.sl] || '裝備'}（買本體）`); }
   R.list.forEach(x => { if (x.k[0] === 'p' || x.k[0] === 'l') shelf()[x.k] -= x.n; else matTake(x.k, x.n); }); if (add) matTake(add, 1);
   const setZ = typeof setMakeZ === 'function' ? setMakeZ(SM.sl, z, add) : null;   // v22.04（套-2、套-5）：防具放同一區的精英素材＝套裝件，事務所全付
-  S.gold -= R.gold; finAdd('smith', -R.gold);   /* §錢-2 12/20：你叫他做＝事務所全出（原本他出三成） */ const c = wpick(rarOf(SM.sl, z, add)), it = mkItem(h, SM.sl, z, c); if (setZ != null) { it.set = setZ; setBoxAdd(it); } SM.add = null;   /* 檢查員：做好就先放進套裝櫃，關掉小窗也不會不見 */
+  S.gold -= R.gold; finAdd('smith', -R.gold, `打造${SLOT_N[SM.sl] || '裝備'}`);   /* §錢-2 12/20：你叫他做＝事務所全出（原本他出三成） */ const c = wpick(rarOf(SM.sl, z, add)), it = mkItem(h, SM.sl, z, c); if (setZ != null) { it.set = setZ; setBoxAdd(it); } SM.add = null;   /* 檢查員：做好就先放進套裝櫃，關掉小窗也不會不見 */
   forgeAnim(h, it, c, z); renderAll(); }
 // ---------- v21.11 打造敲三下（製-3b，開發者 12/9，草圖 L「可以」）：先骰好等級 c，再排三下：成功 +1、沒成功 0、大成功 +2；普通起跳，傳說要 1 下大成功、神話 2 下；點一下跳過 ----------
 function forgeHits(c){ const big = Math.max(0, c - 3), one = c - big * 2, L = [...Array(big).fill(2), ...Array(one).fill(1), ...Array(3 - big - one).fill(0)];
@@ -94,13 +94,13 @@ const smMv = (h, it) => { if (it.slot !== 'w') { const f = it.f || 0, v = (x => 
 const smPw = (h, sl, it) => { const g = gearOf(h), o = g[sl]; g[sl] = it; const p = power(h); g[sl] = o; return p; };   // v22.66：換成這件（強化後）戰力會是多少
 function smithForge(h, back){ const it = gearOf(h)[SM.fs]; S.mat = S.mat || {}; if (!it || (it.f || 0) >= FORGE_MAX) return back && back();
   const need = forgeNeed(it), p = forgeP(it); if (forgeLack(need) || S.gold < p) { toast('材料或錢不夠'); return back && back(); }
-  const jump = fgJump(it.f || 0); need.forEach(x => matTake(x.k, x.n)); S.gold -= p; finAdd('smith', -p);   /* §錢-2 12/20：你叫他強化＝事務所全出 */
+  const jump = fgJump(it.f || 0); need.forEach(x => matTake(x.k, x.n)); S.gold -= p; finAdd('smith', -p, `強化${SLOT_N[SM.fs] || '裝備'}`);   /* §錢-2 12/20：你叫他強化＝事務所全出 */
   S.smUp = (S.smUp || 0) + 1; const m0 = smMv(h, it); it.f = (it.f || 0) + 1; if (SM.fs === 'w') h.wf = it.f; if (SM.fs === 'body') h.af = it.f; adj('mood', jump ? 4 : 2);   // v21.20：強化次數（故事線開頭）
   renderAll(); save();
   if (!offline && typeof upAnim === 'function') upAnim(h, SM.fs, it, { mode:jump ? 'jump' : 'up', m0, m1:smMv(h, it), need }, back);   // 強化動畫（craftfx.js）
   else { toast(`${jump ? '跳階成功' : '成功'}！${itemName(h, it)}`); back && back(); } }
 function smithScr(h, back){ const it = gearOf(h)[SM.fs], t = SM.scr, k = 's' + t; S.mat = S.mat || {}; if (!it || !(it.x || []).length || (it.su || 0) >= scrSlots(it)) return back && back();
-  if (!(S.mat[k] > 0)) { if (t === 2 || S.gold < SCR_PRICE[t]) { toast('倉庫沒有這種卷軸'); return back && back(); } S.gold -= SCR_PRICE[t]; finAdd('smith', -SCR_PRICE[t]); S.mat[k] = 1; }
+  if (!(S.mat[k] > 0)) { if (t === 2 || S.gold < SCR_PRICE[t]) { toast('倉庫沒有這種卷軸'); return back && back(); } S.gold -= SCR_PRICE[t]; finAdd('shop', -SCR_PRICE[t], '卷軸');   /* 87-4（開發者 12/20）：卷軸算「商店」 */ S.mat[k] = 1; }
   matTake(k, 1); const r = scrAff(it, t); if (!r) return back && back(); if (r.ok) adj('mood', t === 2 ? 3 : 1);
   renderAll(); save();
   if (!offline && typeof upAnim === 'function') upAnim(h, SM.fs, it, { mode:'scr', t, r }, back);

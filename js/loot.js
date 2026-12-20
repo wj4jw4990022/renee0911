@@ -236,8 +236,8 @@ function gearPop(sl){ const h = H(), it = gearOf(h)[sl]; if (!it) return; const 
   { const b = $('gpB'); if (b) b.onclick = () => { const p0 = Math.round(power(h) * 100); setBoxAdd(it); gearOf(h)[sl] = null; closeMission(); renderAll(); save(); const d = Math.round(power(h) * 100) - p0; if (d) pwAnim(p0, d); }; }   // v22.04：套裝件不能回收，脫下來放回套裝櫃
   const r = $('gpR'); if (r) r.onclick = () => { const p0 = Math.round(power(h) * 100); S.gold += recycleP(it); finAdd('recycle', recycleP(it)); gearOf(h)[sl] = null; closeMission(); renderAll(); save(); const d = Math.round(power(h) * 100) - p0; if (d) pwAnim(p0, d); };
 }
-function fixKey(){ if (!(S.keyBroken > 0) || S.gold < KEY_FIX) return; S.gold -= KEY_FIX; finAdd('smith', -KEY_FIX); S.keyBroken--; S.keys = (S.keys || 0) + 1; renderAll(); }
-function forgeItem(slot){ const h = H(), it = gearOf(h)[slot]; if (!it || (it.f || 0) >= FORGE_MAX) return; const p = forgeP(it), need = forgeNeed(it); if (S.gold < p || forgeLack(need)) return; S.gold -= p; finAdd('smith', -p);   /* §錢-2 12/20：你叫他強化＝事務所全出 */ need.forEach(x => matTake(x.k, x.n)); it.f = (it.f || 0) + 1;
+function fixKey(){ if (!(S.keyBroken > 0) || S.gold < KEY_FIX) return; S.gold -= KEY_FIX; finAdd('smith', -KEY_FIX, '修鑰匙'); S.keyBroken--; S.keys = (S.keys || 0) + 1; renderAll(); }
+function forgeItem(slot){ const h = H(), it = gearOf(h)[slot]; if (!it || (it.f || 0) >= FORGE_MAX) return; const p = forgeP(it), need = forgeNeed(it); if (S.gold < p || forgeLack(need)) return; S.gold -= p; finAdd('smith', -p, `強化${SLOT_N[slot] || '裝備'}`);   /* §錢-2 12/20：你叫他強化＝事務所全出 */ need.forEach(x => matTake(x.k, x.n)); it.f = (it.f || 0) + 1;
   if (slot === 'w') h.wf = it.f; if (slot === 'body') h.af = it.f; affAdd('chen', 2); renderAll(); save(); }
 
 // v18.54：勇者自己強化（不用卷軸）。武器優先，再挑強化最少的；錢要夠多才捨得（看人生目標），素材從倉庫拿

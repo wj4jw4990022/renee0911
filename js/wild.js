@@ -483,7 +483,7 @@ function campWant(h){ const z = h.zone, c = h.cell || 0;
   if (offline || !h.tent || !(z >= 0) || !ZONES[z] || (!z && c < 2)) return false;   // 草原前兩層離村子近，不用紮營
   if (h.wallet < CAMP_FOOD || h.hp < .45 || h.sta < 30 || h.mood < 35 || h.health < 40) return false;
   if (h.callHome === dk() || qNowAny() || (S.defPrep && S.day >= S.defNext - 1)) return false;   // 你叫他回來、有排好的工作、怪物潮快來了
-  if ((h.pots || 0) <= 1 && potWant(h).n) return false;   // v21.74：藥水快沒了又買得起，就回村買
+  if ((h.pots || 0) <= 1 && (P0 => P0.n || P0.bn)(potWant(h))) return false;   /* 87-17：櫃子有也回村拿 */   // v21.74：藥水快沒了又買得起，就回村買
   const n = h.campN || 0; if (n >= 5) return false;
   let p = .35 + (['brave', 'hot'].includes(h.trait) ? .25 : 0) - (h.trait === 'careful' ? .15 : 0) + (hx(h, 'O') - .5) * .3 - (hx(h, 'E') - .5) * .2 + c * .06 + z * .04 - n * .15;
   if (h.child) p -= .2; if (h.partner) p -= .1; if (h.sta < 50) p -= .15;

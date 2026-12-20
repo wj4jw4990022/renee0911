@@ -81,20 +81,34 @@ function hobBuy(h, spare){ const b = hobPick(h, spare); if (!b) return false; ho
 
 // ---------- v21.73 下班走去商店買東西（開發者 12/13） ----------
 // 藥水：想帶幾瓶看人生目標，錢要留一點才買（規則跟原本一樣，從 sim.js heroShop 搬來）
-function potWant(h){ const W = ({ cert:[10, 8, 8], health:[10, 8, 6], seiko:[4, 3, 3] }[h.goal] || [8, 6, 5]).slice(), e = h.goal === 'etf', L = []; let w = h.wallet || 0;
+// §錢-2 ② 89-10（開發者 12/20）：買藥水前先留這個月的房租，剩下的才拿來買；剛簽約的第一個月、事務所幫付房租的那幾個月不用留
+const rentDue = h => !h || h.house || (h.born != null && S.day - h.born < 1) || (h.homeGift != null && S.day < h.homeGift) ? 0 : (homeOf(h).p || 0);
+// §錢-2 ② 87-17（開發者 12/20）：他要藥水時先拿事務所櫃子裡的（小瓶先拿），不夠才自己買；B＝從櫃子拿、L＝要買的
+function potWant(h){ const W = ({ cert:[10, 8, 8], health:[10, 8, 6], seiko:[4, 3, 3] }[h.goal] || [8, 6, 5]).slice(), e = h.goal === 'etf', L = [], B = []; let w = Math.max(0, (h.wallet || 0) - rentDue(h));
   if (S.otWk && S.otWk.some(k => k >= dk() && k <= dk() + 2)) W[1] += 3;   // v22.42：這兩三週有勾加班，體力藥水多帶 3 瓶
-  const f = (k, nm, want, pr, mul) => { let n = 0; want = Math.min(POT_MAX, want); while ((h[k] || 0) + n < want && w >= pr * mul) { w -= pr; n++; } if (n) L.push({ k, nm, n, g:n * pr }); };
+  const bx = typeof potBox === 'function' ? potBox() : {}, PF = { pots:['h', 'pots', 'potM', 'potL'], staPots:['s', 'staPots', 'staM', 'staL'], mpPots:['m', 'mpPots', 'mpM', 'mpL'] };
+  const f = (k, nm, want, pr, mul) => { let n = 0; want = Math.min(POT_MAX, want); const [t, ...F] = PF[k]; let have = F.reduce((a, x) => a + (h[x] || 0), 0);
+    for (let i = 0; i < 3 && have < want; i++) { const u = Math.min(want - have, bx[potKey(t, i)] || 0); if (u > 0) { B.push({ t, i, f:F[i], k, nm:`${nm}${i ? `（${PSZ[i]}）` : ''}`, n:u }); have += u; } }
+    while (have + n < want && w >= pr * mul) { w -= pr; n++; } if (n) L.push({ k, nm, n, g:n * pr }); };
   f('pots', '血量藥水', W[0], potP(), e ? 3 : 1.5); f('staPots', '體力藥水', W[1], staPotP(), e ? 3 : 2);
   if (typeof skMinCost !== 'function' || skMinCost(h)) f('mpPots', '魔力藥水', W[2], mpPotP(), e ? 4 : 3);   // 沒有要魔力的技能就不買
-  return { L, W, n:L.reduce((a, x) => a + x.n, 0), g:L.reduce((a, x) => a + x.g, 0) }; }
+  return { L, B, W, n:L.reduce((a, x) => a + x.n, 0), bn:B.reduce((a, x) => a + x.n, 0), g:L.reduce((a, x) => a + x.g, 0) }; }
 function potTake(h, P){ if (!P.n) return; P.L.forEach(x => { h[x.k] = (h[x.k] || 0) + x.n; }); h.wallet -= P.g; wlAdd(h, 'pot', -P.g, `${P.n} 瓶`);
   const hb = h.buys = h.buys || []; hb.push({ d:S.day, t:`買了 ${P.n} 瓶藥水（${fmt(P.g)} 金）`, k:'自己買藥' }); if (hb.length > 30) hb.shift(); }
+// 從事務所櫃子拿（87-17）：櫃子少了、他身上多了；記在「自己買」那頁和紀錄
+function boxTake(h, P){ if (!P.bn) return 0; const bx = potBox(); let n = 0; P.B.forEach(x => { const kk = potKey(x.t, x.i), u = Math.min(x.n, bx[kk] || 0); if (u > 0) { bx[kk] -= u; h[x.f] = (h[x.f] || 0) + u; n += u; } x.n = u; });
+  if (n) { const hb = h.buys = h.buys || []; hb.push({ d:S.day, t:`從事務所櫃子拿了 ${n} 瓶藥水`, k:'櫃子拿藥' }); if (hb.length > 30) hb.shift(); sysSee(`${h.name}從事務所櫃子拿了${P.B.filter(x => x.n).map(x => ` ${x.n} 瓶${x.nm}`).join('、')}`); }
+  return n; }
 const potTxt = P => P.L.map(x => ` ${x.n} 瓶${x.nm}`).join('、');
-const errNeed = (h, P) => P.n >= 3 || (P.n > 0 && ((h.pots || 0) <= Math.min(3, P.W[0] / 2) || (h.staPots || 0) <= Math.min(2, P.W[1] / 2)));   // 少一兩瓶不特地跑一趟，快見底才去
+const errNeed = (h, P) => P.n + (P.bn || 0) >= 3 || (P.n + (P.bn || 0) > 0 && ((h.pots || 0) <= Math.min(3, P.W[0] / 2) || (h.staPots || 0) <= Math.min(2, P.W[1] / 2)));   // 少一兩瓶不特地跑一趟，快見底才去
 const errDay = h => h && h.err && h.err.day === dk() ? h.err : null;
 const errOn = h => { const E = errDay(h); return !offline && !!E && !E.done && lzFree(h); };   // 正在去商店、在商店買
 const errGot = h => { const E = errDay(h); return !!(E && E.got); };
-const errAt = h => errOn(h) && heroMap(h) === 'vil' && V.x != null && !V.mv && !V.inside && !V.st && !V.pk && !V.exiting && (V.t || 0) === (VT.shop || 0) && Math.abs(V.x - VD.shop) < 4;
+const errAtK = (h, k) => errOn(h) && heroMap(h) === 'vil' && V.x != null && !V.mv && !V.inside && !V.st && !V.pk && !V.exiting && (V.t || 0) === (VT[k] || 0) && Math.abs(V.x - VD[k]) < 4;
+// 87-17：櫃子有藥水就先走去事務所門口拿（E.box），拿完（E.bx）才去商店
+const errGoal = h => { const E = errDay(h); return E && E.box && !E.bx ? 'office' : 'shop'; };
+const errAt = h => errAtK(h, errGoal(h));
+let BOX_FX = null;   // 櫃子拿藥水的動畫（map.js boxShow）：t0＝拿的那一刻、L＝拿了哪些
 const errCall = h => !!(lzBoss(h) || (h.lzWant && h.lzWant.day === dk() && h.lzWant.k !== 'shop'));   // 你約他、叫他去做別的：這趟不去了，先聽你的
 let ERR_H = null;   // 幾點走到店門口的（只在這次開著的頁面裡）
 // 回傳 true＝他還在買東西，晚上要做的事先等一下
@@ -102,10 +116,18 @@ function errTick(h, hr){ if (offline) return false; let E = errDay(h);
   if (!E) { if (hr < 17.5 || hr >= 20 || (S.lz && S.lz.day === dk()) || !lzFree(h) || errCall(h) || (h.mission && nightJob(h.mission))) return false;
     const P = potWant(h), tg = saveTarget(h), hb = hobPick(h, () => (h.wallet || 0) - P.g - (tg ? Math.min(h.wallet || 0, tg.t) : 0)); ERR_H = null;
     if (!errNeed(h, P) && !hb) { h.err = { day:dk(), done:1, no:1 }; return false; }
-    h.err = { day:dk(), hb }; return true; }
+    h.err = { day:dk(), hb, box:P.bn > 0 ? 1 : 0 }; return true; }
   if (E.done) return false;
   if (!lzFree(h) || errCall(h) || hr >= 21.5) { E.done = 1; E.end = hr; return false; }   // 臨時有別的事：這趟不去了
   if (E.got) { if (errAt(h) && hr - E.got < .25) return true; E.done = 1; E.end = hr; return false; }   // 買完提著紙袋站一下再走；中途被叫走就不再走回來
+  if (E.box && !E.bx) {   // §錢-2 ② 87-17：先到事務所門口，打開藥水櫃拿（boxShow 畫）
+    if (!errAtK(h, 'office')) { ERR_H = null; return true; }
+    if (ERR_H == null) { ERR_H = hr; BOX_FX = { a:performance.now(), t0:0, L:[] }; }
+    if (!E.bt) { if (hr - ERR_H < .2 || S.q) return true; const P = potWant(h); E.bt = hr; boxTake(h, P); const L = P.B.filter(x => x.n); BOX_FX = { a:(BOX_FX && BOX_FX.a) || performance.now(), t0:performance.now(), L }; if (L.length) buyFx(L.map(x => ({ ic:ERR_IC[x.k] || '照顧', t:`+${x.n}` }))); renderAll(); return true; }
+    if (hr - E.bt < .3) return true;   // 抱著藥水站一下、關櫃子
+    E.bx = hr; ERR_H = null; BOX_FX = null;
+    const P = potWant(h); if (!(P.n && errNeed(h, P)) && !(E.hb && (h.wallet || 0) >= E.hb.p)) { E.done = 1; E.no = 1; E.end = hr; return false; }   // 櫃子拿完就夠了：不去商店
+    return true; }
   if (!errAt(h)) { ERR_H = null; return true; }
   if (ERR_H == null) ERR_H = hr;
   if (hr - ERR_H < .45 || S.q) return true;   // 在店門口挑一下
@@ -149,7 +171,7 @@ function gjPay(h, J){ if (!J.pp) return true; const g = gearOf(h);
     bodyBuy(R).forEach(x => { shelf()[x.k] = (shelf()[x.k] || 0) + x.n; }); R.list.forEach(x => { if (x.k[0] === 'p' || x.k[0] === 'l') shelf()[x.k] -= x.n; else matTake(x.k, x.n); }); }
   else forgeNeed(g[J.sl]).forEach(x => matTake(x.k, x.n));
   if (J.his) { h.wallet -= J.his; wlAdd(h, 'gear', -J.his, J.t === 'craft' ? '做新裝備' : '強化'); }
-  if (J.you) { S.gold -= J.you; finAdd('smith', -J.you); }
+  if (J.you) { S.gold -= J.you; finAdd('smith', -J.you, `${J.t === 'craft' ? '打造' : '強化'}${SLOT_N[J.sl] || '裝備'}`); }
   if (J.loan) { J.loan = J.you || J.loan; h.payback = (h.payback || 0) + J.loan; }   // 你借他的：真的付了才記欠款
   J.pp = 0; return true; }
 // 做不成：寫一行紀錄（離線也寫），他說一句；照原因說（檢查員 12/20）
@@ -215,9 +237,9 @@ function wlClose(h){ if (!h || !h.wl) return; h.wlP = { ...h.wl, e:Math.round(h.
 function wlRows(w, e){ const r = { ...w.r }, sum = Object.values(r).reduce((a, v) => a + v, 0), o = Math.round(e - w.s - sum); if (o) r.other = (r.other || 0) + o;
   return WL_ORD.filter(k => k in r && (r[k] || k === 'rent')).map(k => [WL_N[k], k === 'other' ? (r[k] > 0 ? '撿到的、別人給的…' : '吃喝、坐車、送禮…') : (w.n[k] || ''), r[k]]); }
 // 帳目表（勇者帳本、事務所月報共用）
-function lgTable(t, s, rows, e, endN){ const I = rows.filter(r => r[2] > 0).reduce((a, r) => a + r[2], 0), O = rows.filter(r => r[2] < 0).reduce((a, r) => a + r[2], 0);
+function lgTable(t, s, rows, e, endN){ const I = rows.filter(r => !r[3] && r[2] > 0).reduce((a, r) => a + r[2], 0), O = rows.filter(r => !r[3] && r[2] < 0).reduce((a, r) => a + r[2], 0);   // r[3]＝明細（掛在上一行底下，不算進合計）
   return `<div class="lgt"><h4><span>${t}</span><span>月初有 ${gIC(fmt(Math.round(s)))}</span></h4><table><tr><th>項目</th><th>進來</th><th>出去</th></tr>
-    ${rows.map(([n, d, v]) => `<tr><td>${n}${d ? ` <small>${esc(d)}</small>` : ''}</td><td class="in">${v > 0 ? '+' + fmt(Math.round(v)) : ''}</td><td class="out">${v < 0 ? fmt(Math.round(v)) : v === 0 ? '<small>0</small>' : ''}</td></tr>`).join('') || '<tr><td colspan="3" class="mu">還沒有</td></tr>'}
+    ${rows.map(([n, d, v, sub]) => sub ? `<tr class="lgsub"><td>${n}</td><td class="in">${v > 0 ? '+' + fmt(Math.round(v)) : ''}</td><td class="out">${v < 0 ? fmt(Math.round(v)) : ''}</td></tr>` : `<tr><td>${n}${d ? ` <small>${esc(d)}</small>` : ''}</td><td class="in">${v > 0 ? '+' + fmt(Math.round(v)) : ''}</td><td class="out">${v < 0 ? fmt(Math.round(v)) : v === 0 ? '<small>0</small>' : ''}</td></tr>`).join('') || '<tr><td colspan="3" class="mu">還沒有</td></tr>'}
     <tr class="sum"><td>合計</td><td class="in">+${fmt(Math.round(I))}</td><td class="out">${fmt(Math.round(O))}</td></tr>
     <tr class="end"><td>${endN || '月底剩'}</td><td colspan="2">${gIC(fmt(Math.round(e)))}</td></tr></table></div>`; }
 const MONTH_T = m => `${['冬', '冬', '春', '春', '春', '夏', '夏', '夏', '秋', '秋', '秋', '冬'][m]} ${m + 1} 月`;

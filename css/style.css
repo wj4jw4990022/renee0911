@@ -3302,3 +3302,7 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app .mnPay .mnPf { width:36px; height:36px; flex:none; background:#cdbd9c; border:2px solid var(--ol); overflow:hidden; } #app .mnPay .mnPf .pimg { border-radius:0; }   /* §G2-薪 v22.86：勇者薪酬未結配他的頭像 */
 #app .mnPay .mnPb { display:block; font-size:12px !important; color:#9a5a2a; font-weight:normal; }   /* v22.90：月底先扣還借款 */
 #app .mnCut { display:block; } #app .mnCut .mnCh { display:flex; align-items:center; gap:8px; } #app .mnCut .mnCh small { display:block; } #app .mnCut input[type=range] { width:100%; margin:6px 0 2px; }   /* §G2 v22.90 抽成那格搬到錢頁 */
+/* §A5-月 87-15：帳目表的明細行（鐵匠那行底下每筆強化、打造） */
+.lgt tr.lgsub td { padding:2px 6px 2px 18px; font-size:12px; color:#6b452d; border-bottom:1px dashed #e2d2aa; }
+.lgt tr.lgsub td.in, .lgt tr.lgsub td.out { padding-left:6px; }
+.lgt tr.lgsub td.out { color:#b03a2e; } .lgt tr.lgsub td.in { color:#3e8948; }
