@@ -197,7 +197,7 @@ setInterval(() => { try {
 // ---------- 背景音樂 §K總-10-8（v22.91，開發者 12/20「有背景音樂嗎」→「可以」）----------
 // 兩首 8-bit（tools/sfx/bgm.py）：他在村子放村子那首，在野外放野外那首，換地方時 1.5 秒淡進淡出。
 // 選單開著小一點、大事對話時更小；設定「音樂」可以關。mp3 開頭會多一小段空白，載入後找第一個有聲音的點當循環起點，才接得順
-const BGM_LEN = { bgm_vil:34.90909, bgm_wild:40 }, BGM_VOL = .3;
+const BGM_LEN = { bgm_vil:40, bgm_wild:32 }, BGM_VOL = .3;
 let BGM = null;   // { n, s, g }
 function bgmWant(){ try { const p = sfxPref(); if (p.mus === 0 || !SFX_ON || !SFX_AC || (typeof offline !== 'undefined' && offline) || document.hidden || !S) return null;   // 音效關掉、音樂開著也照放 const h = H(); if (!h || ['dead', 'retired', 'left'].includes(h.act)) return null;
   return heroMap(h) === 'vil' ? 'bgm_vil' : 'bgm_wild'; } catch (e) { return null; } }
