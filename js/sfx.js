@@ -97,7 +97,8 @@ function sfxGold(){ if (!S) return; const g = S.gold; if (SFX_G == null) { SFX_G
 sfxWrap('openPop', (r, [html, t]) => { t = String(t || '');
   if (/^月結/.test(t)) { sfxUi('pay_month', { d:150 }); try { if (payS().owe > 0) SFX('coin_low', { d:1300 }); } catch (e) {} }
   else if (/錢不夠/.test(t)) sfxUi('coin_low');
-  else if (/^接下來會碰到的事/.test(t)) sfxUi('ui_tut'); });
+  else if (/^接下來會碰到的事/.test(t)) sfxUi('ui_tut');
+  else if (/^年終・/.test(t)) { SFX('pay_month', { d:150 }); SFX('coins', { d:1100 }); SFX('forge_star', { v:.7, d:1900 }); } });   // 錢-8 年終：年終卡真的跳出來那一刻（月結那聲的加長版，最後多一聲漂亮的收尾）
 // 委託做完：報酬進事務所，錢越多叮噹越多聲
 sfxWrap('resolveMission', (r, a, g0) => { if (!S || offline) return; const d = S.gold - g0; SFX_G = S.gold; if (d <= 0) return;
   const n = d >= 800 ? 4 : d >= 300 ? 3 : 2; SFX('coins', { d:200 }); for (let i = 1; i < n; i++) SFX('coin', { d:200 + i * 160, r:sfxR(), gap:0 }); }, () => S && S.gold);
@@ -156,7 +157,7 @@ sfxWrap('cfxRun', () => {}, (steps) => { try { const st = document.querySelector
 sfxWrap('procSend', (r, [k]) => { if (r === false) return; SFX(String(k)[0] === 'p' ? 'anvil_soft' : 'snip'); });
 
 // ---------- 事務所、業務 §K總-10-6 ----------
-sfxWrap('bizGo', (r, [k], o0) => { if (S && S.agOut && S.agOut !== o0) { SFX('go_out'); if (typeof AGW_FAR !== 'undefined' && AGW_FAR[k]) SFX('coach', { d:900 }); } }, () => S && S.agOut);   // 村子-4：去王都、外地搭驛馬車
+sfxWrap('bizGo', (r, [k], o0) => { if (S && S.agOut && S.agOut !== o0) { SFX('go_out'); } }, () => S && S.agOut);   // 村子-4 驛馬車：在下面每 0.25 秒看他真的坐上馬車那一刻響
 sfxWrap('bizReturn', (r, a, o) => { if (o && o.k !== 'class') SFX('deal', { d:300 }); else if (o) SFX('arrive'); }, () => S && S.agOut);
 sfxWrap('bizRival', (r, [i], e0) => { if (e0 && (S.bizBack || [])[i] !== e0) SFX('lose'); }, i => (S.bizBack || [])[i]);
 sfxWrap('facBuild', (r, a, b0) => { if (S && S.build && !b0) SFX('build'); }, () => S && S.build);
@@ -169,19 +170,23 @@ sfxWrap('mailOpen', (r, [i]) => { const m = S && S.msgs && S.msgs[i]; if (m && (
 // 戰鬥-13、14 打倒守門：最後一下重擊 → 白閃安靜半拍 → 小號角；出口柵門拉開時「開門了」（gwin.js 的時間軸：p＝最後一下之後幾秒；點一下跳過就不響）
 sfxWrap('gwStart', () => { const G = typeof GWIN !== 'undefined' && GWIN; if (!G) return; const at = (p, n, o) => setTimeout(() => { if (GWIN === G) SFX(n, o); }, Math.max(0, G.tk + p * 1000 - performance.now()));
   at(0, 'gate_hit'); at(.5, 'gate_win'); if (G.sx != null) at(3.3, 'gate_open'); });
-// 錢-8 年終：月結那聲的加長版，最後多一聲漂亮的收尾
-sfxWrap('yearEnd', (r, [h]) => { if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return; SFX('pay_month', { d:150 }); SFX('coins', { d:1100 }); SFX('forge_star', { v:.7, d:1900 }); });
 // 戰鬥-16 轉職：升級的加長版；事件-7 闖村打贏：小號角
 // 事件那行的標籤 → 聲音（人生大事、魔王、武鬥大會、馬、捐款；離線補算時 SFX 自己會擋掉）
-const SFX_TAG = { 守住了:'gate_win', 求婚:'confess', 戀愛:'confess', 婚禮:'wedding', 狗仔:'scandal', 輿論:'scandal', 記者:'scandal', 證據曝光:'scandal', 罷工:'door_slam', 出走:'door_slam', 不告而別:'door_slam',
-  入獄:'jail', 告別:'farewell', 噩耗:'farewell', 退休:'retire', 魔王攻村:'boss_start', 魔王復活:'boss_start', 魔王再臨:'boss_start', 武鬥大會:'tourney', 捐款:'anvil', 買馬:'horse', 送馬:'horse', 賣馬:'horse', 你的馬:'horse' };
-sfxWrap('addMsg', (r, [kind, text, tag]) => { if (tag === '轉職') SFX('forge_star', { v:.8, d:500 });   /* 升級那聲每 0.25 秒看狀態時會響 */ else if (SFX_TAG[tag]) SFX(SFX_TAG[tag], { gap:1500 }); });
+// 標籤只放「每一個用法都是同一件事」的（檢查員 12/20：求婚、記者、退休、捐款、噩耗這幾個標籤好事壞事提醒共用，改接在畫面真的演出那一刻）
+const SFX_TAG = { 守住了:'gate_win', 狗仔:'scandal', 輿論:'scandal', 證據曝光:'scandal', 罷工:'door_slam', 出走:'door_slam', 不告而別:'door_slam',
+  入獄:'jail', 魔王攻村:'boss_start', 魔王復活:'boss_start', 魔王再臨:'boss_start', 買馬:'horse', 送馬:'horse', 賣馬:'horse', 你的馬:'horse' };
+sfxWrap('addMsg', (r, [kind, text, tag]) => { if (tag === '轉職') SFX('forge_star', { v:.8, d:500 });   /* 升級那聲每 0.25 秒看狀態時會響 */
+  else if (tag === '武鬥大會') { if (kind === 'good') SFX('tourney', { gap:1500 }); }   // 活動-2：拿下冠軍、亞軍、四強才響（提醒、棄權、淘汰不響）
+  else if (tag === '鐵匠鋪') { if (/^你捐了/.test(String(text || ''))) SFX('anvil', { gap:1500 }); }   // 鐵匠-8 捐錢給鐵匠鋪：新鐵砧鏘一聲
+  else if (SFX_TAG[tag]) SFX(SFX_TAG[tag], { gap:1500 }); });
+// 人生大事：照村子裡真的演那一段的開頭響（lifev.js；告白、求婚答應了、教堂婚禮、墓園道別、事務所前退休道別）
+sfxWrap('lfeStart', (r, [it]) => { if (!it || typeof LFE === 'undefined' || !LFE) return; const n = { confess:it.yes ? 'confess' : '', propose:it.yes ? 'confess' : '', wed:'wedding', grave:'farewell', retire:'retire' }[it.k]; if (n) SFX(n, { d:300 }); });
 sfxWrap('nextGen', () => SFX('newgen'));   // 事件-15 換下一代：鑿石頭兩下，再一聲新開始
 sfxWrap('raceRun', () => SFX('race'));   // 活動-1 賽馬
-sfxWrap('aucShow', () => SFX('auction', { gap:5000 })); sfxWrap('aucWin', () => SFX('auction'));   // 活動-3 拍賣會：開場、落槌
-sfxWrap('yearAwards', () => SFX('award'));   // 活動-4 年度大賞
+sfxWrap('aucShow', () => SFX('auction', { gap:60000 })); sfxWrap('aucWin', (r, a, g0) => { if (S && S.gold < g0) SFX('auction'); }, () => S && S.gold);   // 活動-3 拍賣會：開場響一次、你真的標到才落槌（錢不夠得標無效不響）
+sfxWrap('awardShow', () => SFX('award'));   // 活動-4 年度大賞：頒獎畫面真的出來才響
 // 村子-8 早起練功：照畫面上每揮一下劍響一聲（daily.js 早起練功那段：1.2～5.8 秒、每 0.65 秒揮一次）
-try { const D = DLYD.dawnRun, p0 = D.pose; D.pose = function(T, p, now){ const r = p0.apply(this, arguments); try { if (p >= 1200 && p < 5800) { const k = Math.floor((p - 1200) / 650); if (k !== T._sfx) { T._sfx = k; SFX('train', { r:sfxR() }); } } } catch (e) {} return r; }; } catch (e) {}
+try { const D = DLYD.dawnRun, p0 = D.pose; D.pose = function(T, p, now){ const r = p0.apply(this, arguments); try { if (p >= 1200 && p < 5750) { const k = Math.floor((p - 1200) / 650); if (k !== T._sfx) { T._sfx = k; SFX('train', { r:sfxR() }); } } } catch (e) {} return r; }; } catch (e) {}
 // 信任變了（他頭上飄愛心、碎心那種）：一次變 2 以上才響，3 秒內只響一次
 sfxWrap('adj', (r, [k, v]) => { if (k !== 'trust' || !(Math.abs(v) >= 2)) return; SFX(v > 0 ? 'trust_up' : 'trust_down', { gap:3000, d:200 }); });
 // 半夜魔物闖村：警鐘
@@ -189,7 +194,8 @@ sfxWrap('adj', (r, [k, v]) => { if (k !== 'trust' || !(Math.abs(v) >= 2)) return
 // 雨：下雨、雷陣雨時一直放；雷陣雨閃電那一下打雷
 let SFX_FL = 0, SFX_WX = 0;
 sfxWrap('drawWeather', (r, [now]) => { SFX_WX = performance.now(); const dr = typeof dlyRainOn === 'function' && dlyRainOn();
-  if (dr) {   // 只有午後雷陣雨畫面會閃電 const t = performance.now(), auto = (Math.floor(t / 7000) % 2 === 0) && (t % 7000) < 120, fl = auto || (typeof DLY_FL !== 'undefined' && t - DLY_FL < 140);
+  if (dr) {   // 只有午後雷陣雨畫面會閃電
+    const t = performance.now(), auto = (Math.floor(t / 7000) % 2 === 0) && (t % 7000) < 120, fl = auto || (typeof DLY_FL !== 'undefined' && t - DLY_FL < 140);
     if (fl && t - SFX_FL > 3000) { SFX_FL = t; SFX('thunder', { r:sfxR(.9, 1.05) }); } } });
 
 // ---------- 每 0.25 秒看一次：狀態變了才響 ----------
@@ -203,9 +209,10 @@ function sfxSnap(){ const h = H(), T = S.tut || {};
     bell:+(($('bellN') && $('bellN').textContent.trim()) || 0) || 0, rank:typeof rankOf === 'function' ? rankOf() : 0,
     tut:(typeof tutCur !== 'undefined' && tutCur && $('tutB') && !$('tutB').hidden ? tutCur.n : '') + '|' + (T.line && T.line !== 'wait' ? T.line : ''),
     act:h ? h.act : '', bar:!!h && h.act === 'drink' && heroHidden(h),
-    q0:(S.queue || []).length, build:S.build ? 1 : 0, ot:typeof otDays === 'function' && otDays(h) ? 1 : 0, hr:typeof hourOf === 'function' ? Math.floor(hourOf()) % 24 : 0 }; }
+    q0:(S.queue || []).length, build:S.build ? 1 : 0, ot:typeof otDays === 'function' && otDays(h) ? 1 : 0, hr:typeof hourOf === 'function' ? Math.floor(hourOf()) % 24 : 0,
+    cch:typeof agPos === 'function' && S.agOut && (agPos() || {}).w === 'coach' ? 1 : 0 }; }
 setInterval(() => { try {
-  if (!S || !H()) return; if (typeof offline !== 'undefined' && offline) { SFX_W = null; return; }
+  if (!S || !H()) { ['amb_birds', 'amb_crickets', 'amb_fire', 'amb_wind', 'rain'].forEach(n => sfxLoop(n, false)); return; } if (typeof offline !== 'undefined' && offline) { SFX_W = null; return; }
   const n = sfxSnap(), o = SFX_W; SFX_W = n; sfxGold(); if (!o) return;
   if (n.lv > o.lv) SFX('lvup');
   if (n.bq && n.bq !== o.bq && !SFX_TUT.has('bq' + n.bq)) { SFX_TUT.add('bq' + n.bq); SFX('ui_ask', { v:.6, r:1.12 }); try { const h = H(); if (heroMap(h) === 'vil' && !V.inside && (V.t || 0) === (VT.office || 0) && Math.abs(V.x - VD.office) < 24) SFX('knock', { d:200 }); } catch (e) {} }   // 村子-7：他走到事務所門口冒泡泡，先敲兩下門   // 他頭上冒「？」泡泡（看得到時才響、同一個只響一次）
@@ -217,6 +224,7 @@ setInterval(() => { try {
   if (n.bar && !o.bar) SFX('cheers', { v:.8 });   // 他走進酒館
   if (n.act !== o.act && (n.act === 'hunt' || n.act === 'mission') && !['hunt', 'mission', 'camp'].includes(o.act)) SFX('depart');
   if (n.ot && !o.ot) SFX('torch');
+  if (n.cch && !o.cch) SFX('coach');   // 村子-4 驛馬車：經紀人走到村口真的坐上馬車那一刻
   if (n.hr === 6 && o.hr !== 6) SFX('morning');   // 早上 6 點、新的一週（遊戲時鐘是 6～30，跨日 29 點跳回 6 點）
   { const h = H(), w = S.weather, on = (typeof dlyRainOn === 'function' && dlyRainOn()) || w === 'rain' || w === 'storm'; sfxLoop('rain', on && performance.now() - SFX_WX < 600 && !!h);
     // 村子的環境聲（研究報告）：白天晴天鳥叫、晚上沒下雨蟲鳴；他在村子、地圖有在畫才放
