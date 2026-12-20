@@ -146,19 +146,34 @@ function renderAlerts(){
   { const nb = $('alerts').querySelector('[data-news]'); if (nb) nb.onclick = () => { $('alerts').classList.remove('open'); $('bell').classList.remove('open'); newsPop(); }; }
   $('alerts').querySelectorAll('[data-al]').forEach(b => b.onclick = () => { const x = a[+b.dataset.al]; $('alerts').classList.remove('open'); $('bell').classList.remove('open'); if (x[2] === 'caravan') openCaravan(); else if (x[2] === 'pay') openPop(`<div class="f16">月底要發 ${gIC(fmt(payAll()))}，現在有 ${gIC(fmt(S.gold))}<span${TIPA('問號', '錢不夠會怎樣', '先發多少算多少，欠的下個月補。欠薪他會不開心，連欠兩個月會不肯出門，別家也會來挖角。')}>${IC('問號', 2)}</span></div>`, '勇者薪酬', '金幣'); else if (x[2] === 'gate') gatePop(x[3]); else if (x[2] === 'map') { if (typeof gateOn === 'function' && gateOn(x[3])) gatePop(x[3]); else if (typeof elitePop === 'function') elitePop(x[3]); } else openSheet(x[2], x[3]); });
 }
-const FXM = { s:null, g:0, f:0, ga:0, fa:0, t:0 };   // v17.29：金庫、名聲變多時在勇者頭上跳字（攢一下再跳，避免太吵）
+const FXM = { s:null, g:0, f:0, ga:0, fa:0, t:0, rg:0, roll:null };   // v17.29：金庫、名聲變多時在勇者頭上跳字（攢一下再跳，避免太吵）
 function fxMoney(){
-  if (FXM.s !== S) { FXM.s = S; FXM.g = S.gold; FXM.f = S.fame; FXM.ga = FXM.fa = 0; return; }
+  if (FXM.s !== S) { FXM.s = S; FXM.g = S.gold; FXM.f = S.fame; FXM.ga = FXM.fa = FXM.rg = 0; FXM.roll = null; return; }
   const dg = S.gold - FXM.g, df = Math.round(S.fame) - Math.round(FXM.f); FXM.g = S.gold; FXM.f = S.fame;
-  if (dg > 0) FXM.ga += dg; if (df > 0) FXM.fa += df;
-  const now = performance.now(); if ((typeof RES !== 'undefined' && RES && !RES.mini) /* v22.66（12/18 決定 12）：委託完成橫幅還在就先攢著，收掉才飄 */ || now - FXM.t < 1200 || (typeof HFX !== 'undefined' && HFX && HFX.kill && now - HFX.t < 480)) return; FXM.t = now;   // v17.35：打怪的錢等怪物倒下才跳
+  const resOn = typeof RES !== 'undefined' && RES && !RES.mini;   // v22.66（12/18 決定 12）：委託完成橫幅還在就先攢著，收掉才飄
+  if (dg > 0) { if (resOn) FXM.rg += dg; else FXM.ga += dg; } if (df > 0) FXM.fa += df;
+  if (!resOn && FXM.rg > 0) { goldFloat(FXM.rg); FXM.rg = 0; }   // §G2-薪 v22.92（方絢 12/20「錢應該飄在事務所的金錢旁邊」，指委託完成之後）：委託報酬飄在左上事務所的錢旁邊，不在他頭上
+  const now = performance.now(); if (resOn || now - FXM.t < 1200 || (typeof HFX !== 'undefined' && HFX && HFX.kill && now - HFX.t < 480)) return; FXM.t = now;   // v17.35：打怪的錢等怪物倒下才跳
   if (FXM.ga >= 1) fxPop(`+${fmt(FXM.ga)} 金`, 'gold'); if (FXM.fa >= 1) fxPop(`+${fmt(FXM.fa)} ★`, 'fame'); FXM.ga = FXM.fa = 0;
+}
+// §G2-薪 v22.92：左上事務所的錢：委託橫幅還在時數字先停在舊的；橫幅收掉，旁邊彈出「金幣 +N」往上飄、數字 0.7 秒滾到新的、最後彈一下
+function goldShown(){ const r = FXM.roll; if (r) { const k = (performance.now() - r.t0) / 700; if (k < 1) return Math.round(r.a + (r.b - r.a) * (1 - Math.pow(1 - Math.max(0, k), 2))); FXM.roll = null; } return S.gold - FXM.rg; }
+function goldFloat(n){
+  const g = $('gold'); if (!g) return; const b = S.gold - (FXM.rg - n);
+  if (typeof pref !== 'undefined' && !pref.fx) return;   // 跟設定裡的「互動飄字」一起開關：關掉就直接換成新數字
+  FXM.roll = { a:b - n, b, t0:performance.now() };
+  const tick = () => { if (!FXM.roll) { g.textContent = fmt(goldShown()); return; } g.textContent = fmt(goldShown()); requestAnimationFrame(tick); }; requestAnimationFrame(tick);   // 數字一格一格滾（上面那行每半秒才更新一次）
+  const box = g.parentNode; box.querySelectorAll('.gfl').forEach(x => x.remove());
+  const f = document.createElement('span'); f.className = 'gfl'; f.innerHTML = `${IC('金幣', 1)}<b>+${fmt(n)}</b>`; f.style.left = (g.offsetLeft + g.offsetWidth + 3) + 'px'; box.appendChild(f);
+  setTimeout(() => f.remove(), 1800);
+  setTimeout(() => { g.classList.remove('pwbump'); void g.offsetWidth; g.classList.add('pwbump'); }, 700);
+  if (typeof SFX === 'function') SFX('coin', { v:.6 });
 }
 let devShow = 0, devTap = 0, trLast = null;
 function renderTop(){
   const h = H(); renderAlerts(); fxMoney();
   updBadges(h);
-  $('gold').textContent = fmt(S.gold); $('fame').textContent = fmt(Math.round(S.fame));
+  $('gold').textContent = fmt(goldShown()); $('fame').textContent = fmt(Math.round(S.fame));
   // §G2-薪 v22.84（開發者 12/20 選「左上不放，只在月結看」）：左上不寫勇者薪酬（原本那行信任條也拿掉了），錢不夠發時最後一週提醒一次、月結卡列在支出裡
   if ($('trB')) { const tv = Math.round(clamp(h.trust || 0, 0, 100)), now = performance.now();   // v21.07（評語 5，草圖 A）：信任條；變了就在旁邊跳 +3／-2 一下
     if (trLast == null || trLast.gen !== S.gen) trLast = { v:tv, gen:S.gen, t:0, d:0 }; else if (tv !== trLast.v) { trLast.d = tv - trLast.v; trLast.v = tv; trLast.t = now; }

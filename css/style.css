@@ -3307,3 +3307,9 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app #shB .lgt tr.lgsub td, #app .lgt tr.lgsub td { font-size:12px !important; background:transparent !important; }   /* 檢查員：選單頁一律 14 字級、隔行底色，明細行要蓋過 */
 .lgt tr.lgsub td.in, .lgt tr.lgsub td.out { padding-left:6px; }
 .lgt tr.lgsub td.out { color:#b03a2e; } .lgt tr.lgsub td.in { color:#3e8948; }
+/* §G2-薪 v22.92（方絢 12/20）：委託報酬飄在左上事務所的錢旁邊：金幣＋「+N」彈一下再往上飄、淡掉 */
+#app .tcl { position:relative; }
+#app .tcl .gfl { position:absolute; top:-2px; display:flex; align-items:center; gap:2px; pointer-events:none; z-index:5; white-space:nowrap; animation:gflUp 1.7s ease-out forwards; }
+#app .tcl .gfl b { color:#ffe14d; font-size:14px; font-weight:400; text-shadow:-1px 0 #3f2631, 1px 0 #3f2631, 0 -1px #3f2631, 0 1px #3f2631, 1px 1px #3f2631; }
+#app .tcl .gfl .ic { image-rendering:pixelated; }
+@keyframes gflUp { 0% { transform:translate(0,4px) scale(.4); opacity:0 } 12% { transform:translate(0,-2px) scale(1.3); opacity:1 } 24% { transform:translate(0,-4px) scale(1) } 70% { transform:translate(0,-12px); opacity:1 } 100% { transform:translate(0,-22px); opacity:0 } }
