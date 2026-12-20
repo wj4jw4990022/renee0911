@@ -32,7 +32,7 @@ function sfxUnlock(){ try {
   if (SFX_AC.state === 'suspended') SFX_AC.resume(); SFX_ON = true; } catch (e) {} }
 ['pointerdown', 'touchend', 'keydown'].forEach(t => document.addEventListener(t, sfxUnlock, { capture:true, passive:true }));
 // 12/20（開發者「按下去有點延遲」）：一打開遊戲就先把聲音載好、解碼好（聲音還不會出來，等你第一次點畫面才開），第一下就有聲音
-setTimeout(() => { try { if (SFX_AC) return; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; SFX_AC = new AC({ latencyHint:'interactive' }); SFX_GAIN = SFX_AC.createGain(); SFX_GAIN.connect(SFX_AC.destination); sfxVol(); Object.keys(SFX_VOL).forEach(sfxLoad); ['bgm_vil', 'bgm_wild'].forEach(sfxLoad); } catch (e) {} }, 800);
+setTimeout(() => { try { if (SFX_AC) return; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; SFX_AC = new AC({ latencyHint:'interactive' }); SFX_GAIN = SFX_AC.createGain(); SFX_GAIN.connect(SFX_AC.destination); sfxVol(); Object.keys(SFX_VOL).forEach(sfxLoad); if (sfxPref().mus !== 0) ['bgm_vil', 'bgm_wild'].forEach(sfxLoad); } catch (e) {} }, 800);   // 音樂關掉的不先載背景音樂（檔案大、手機吃記憶體）
 function sfxVol(){ if (SFX_GAIN) SFX_GAIN.gain.value = SFX_LV[sfxPref().sv ?? 1] ?? .65; }
 // 現在能不能響：沒關音效、不是離線補算、分頁在前面
 const sfxOk = () => SFX_ON && SFX_AC && sfxEnabled() && !(typeof offline !== 'undefined' && offline) && !document.hidden;
@@ -70,8 +70,7 @@ const sfxTapAt = (e, now) => { try { const t = e.target; if (!t || !t.closest) r
     help = el.closest('[data-tip], .tipa');
   const n = lock ? 'ui_no' : help ? 'ui_help' : back ? 'ui_back' : /借|預支/.test(txt) ? 'sign' : 'ui_tap', at = SFX_CLICK;
   if (now) { SFX(n, { r:n === 'ui_tap' ? sfxR(.97, 1.03) : 1 }); return; } setTimeout(() => { if (SFX_UI > at) return; SFX(n, { r:n === 'ui_tap' ? sfxR(.97, 1.03) : 1 }); }, 0); } catch (er) {} };
-document.addEventListener('pointerdown', e => { if (e.button > 0) return; sfxUnlock(); sfxTapAt(e, 1); }, true);
-document.addEventListener('click', e => { if (e.detail === 0) sfxTapAt(e, 0); }, true);   // detail 0＝鍵盤、程式按的
+document.addEventListener('click', e => sfxTapAt(e, 0), true);   // 12/20 檢查員：按下去就響會跟開選單、選答案的聲音疊成兩聲、捲清單也會響，改回放開才響（延遲主要是聲音還沒載好，已改成開遊戲就先載）
 sfxWrap('openSheet', () => sfxUi('ui_menu'));
 // 小卡浮上來、往下一張
 sfxWrap('ckFloat', (r, [B, k], fresh) => { if (fresh && performance.now() - SFX_UI > 400) sfxUi('ui_card', { gap:200 }); }, (B, k) => typeof CK !== 'undefined' && CK.seen !== k);   // 剛打開選單那一下已經有翻本子的聲音
