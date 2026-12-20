@@ -63,8 +63,17 @@
     c.globalAlpha = clamp(1 - day * 1.6, 0, 1); c.fillStyle = '#fff6c8';
     for (let k = 0; k < 40; k++) { if (Math.floor(now / 500 + k * 7) % 9 === 0) continue; const x = (k * 97) % 393, y = (k * 53) % 420, s = k % 5 ? 2 : 4; c.fillRect(x, y, s, s); }
     c.globalAlpha = 1;
-    // 太陽：從山後面升上來
-    if (day > .35) { const sy = 560 - (day - .35) / .65 * 420; c.fillStyle = OL; c.fillRect(330, sy - 2, 48, 48); c.fillStyle = mix('#ffb060', '#fff2a0', clamp((day - .35) / .65, 0, 1)); c.fillRect(332, sy, 44, 44); }   // 放在標題右邊，不壓到字
+    // 太陽：圓的、外框兩格粗，周圍一圈暖光、八道光芒一長一短輪流閃；從右邊山後面慢慢升起（先橘紅、越高越黃）
+    if (day > .3) { const k = clamp((day - .3) / .7, 0, 1), e = 1 - Math.pow(1 - k, 2), cx = 366 - e * 4, cy = 575 - e * 455, P = 3;
+      const halo = c.createRadialGradient(cx, cy, 10, cx, cy, 70); halo.addColorStop(0, `rgba(255,236,150,${.35 + .25 * e})`); halo.addColorStop(1, 'rgba(255,236,150,0)'); c.fillStyle = halo; c.fillRect(cx - 70, cy - 70, 140, 140);
+      const ray = mix('#ffc070', '#fff6c8', e), on = Math.floor(now / 380) % 2;
+      for (let a = 0; a < 8; a++) { const ang = a * Math.PI / 4, long = (a + on) % 2, r0 = 33, r1 = long ? 48 : 41;
+        for (let r = r0; r < r1; r += P) { c.fillStyle = OL; c.fillRect(Math.round(cx + Math.cos(ang) * r) - 3, Math.round(cy + Math.sin(ang) * r) - 3, 6 + 2, 6 + 2); } }
+      for (let a = 0; a < 8; a++) { const ang = a * Math.PI / 4, long = (a + on) % 2, r0 = 33, r1 = long ? 48 : 41;
+        for (let r = r0; r < r1; r += P) { c.fillStyle = ray; c.fillRect(Math.round(cx + Math.cos(ang) * r) - 2, Math.round(cy + Math.sin(ang) * r) - 2, 4 + 2, 4 + 2); } }
+      const body = mix('#ff9a50', '#ffd84a', e), lite = mix('#ffc890', '#fff6b0', e);
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 7.5); if (d > 8) continue;
+        c.fillStyle = d > 6 ? OL : (x + y < 11 && d < 5 ? lite : body); c.fillRect(Math.round(cx - 24 + x * P), Math.round(cy - 24 + y * P), P, P); } }
     // 遠山、地面、路
     c.fillStyle = tri('#1f2b30', '#2a3a3a', '#7a9a6a', day);
     for (let x = Math.floor(L / 6) * 6; x < R; x += 6) { const y = 520 + Math.round(Math.sin(x / 40) * 14 + Math.sin(x / 13) * 4); c.fillRect(x, y, 6, 600 - y); }
