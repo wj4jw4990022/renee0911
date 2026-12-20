@@ -282,16 +282,16 @@ function repBandTick(h){ const b = repBand(); if (S.repBd == null) { S.repBd = b
 function repFlush(){ const a = S.repAcc || {}; Object.keys(a).forEach(k => { if (Math.abs(a[k]) >= 1) { S.repLog = S.repLog || []; S.repLog.push({ d:S.day, v:Math.round(a[k] * 10) / 10, why:k + '（這一年）' }); if (S.repLog.length > 20) S.repLog.shift(); } }); S.repAcc = {}; }
 // v21.24（錢-5 甲、甲，開發者 12/10）：打怪的錢（含守門獎金）事務所抽合約抽成的一半（改掉 12/3「打怪全歸勇者」：素材只值金幣的 5%，事務所前期撐不住）
 const HUNT_CUT = () => Math.round(((S && S.cut) || 30) / 2);
-// v21.28（試跑回報 72、113）：分成只有一個地方算。合約抽成（S.cut，基準 30）往上往下，各種案子跟著一起動：他自己接的 35、你幫他接的 50、你跑業務找來的 70、打怪是合約的一半
-const CUT_BASE = { self:35, board:50, biz:70 };
+// §G2 12/20（開發者「改成股份，固定比例，事務所多拿一點」）：委託不分來源，一律事務所 60%、勇者薪酬 40%。合約抽成（S.cut，基準 30）往上往下，這個數字跟著動；打怪是合約的一半
+const MIS_CUT = 60, CUT_BASE = { self:MIS_CUT, board:MIS_CUT, biz:MIS_CUT };
 function cutOf(src, c){ c = c != null ? c : (S && S.cut) || 30; return src === 'hunt' ? Math.round(c / 2) : CUT_BASE[src] != null ? clamp(CUT_BASE[src] + c - 30, 5, 90) : c; }
 const earnG = g => { const h = H(); return Math.round(g * (CLS[h.cls].gold || 1) * (1 + ch(h, 'gold'))); };
 const earnNote = () => { const h = H(), b = earnG(100) - 100; if (!(b > 0)) return ''; const c = (CLS[h.cls].gold || 1) > 1, t = ch(h, 'gold') > 0; return `（${c && t ? CLS[h.cls].n + '和護符' : c ? CLS[h.cls].n : '護符'}加成，多拿 ${b}%）`; };   // §G2 v22.83（AI 試跑 v22.80 第 52 步「299 分到 194？」）：寫出來的報酬＝加成後真的拿到的，有加成就說一句   // v21.28（清單 78）：紀錄上寫的金額＝真的入帳的（職業、護符加成後），跟「事務所分到」同一個算法
 const srcOf = o => o.biz ? 'biz' : o.by === 'hero' ? 'self' : 'board';
-const cutTxt = c => `事務所留：你接的 ${cutOf('board', c)}%・他自己接的 ${cutOf('self', c)}%・你跑來的 ${cutOf('biz', c)}%・打怪 ${cutOf('hunt', c)}%（其他是勇者薪酬）`;   // §G2-薪 v22.84
+const cutTxt = c => `委託事務所留 ${cutOf('board', c)}%・打怪 ${cutOf('hunt', c)}%（其他是勇者薪酬）`;   // §G2-薪 v22.84
 function earn(g, src){
   const h = H(); g *= (CLS[h.cls].gold || 1) * (1 + ch(h, 'gold'));
-  const cut = cutOf(src);   // v19.8（G2、F3）：打怪的錢全歸勇者；他自己接的事務所三成五、你幫他接的五五、你跑業務找來的七成
+  const cut = cutOf(src);   // §G2 12/20：委託不分來源，一律事務所六成、勇者四成
   const mine = Math.round(g * cut / 100), his = Math.round(g) - mine;
   if (src !== 'hunt') { const all = Math.round(g); S.gold += all; finAdd('cut', all); payAdd(his); h.earnToday = (h.earnToday || 0) + g; h.cutToday = (h.cutToday || 0) + all; return his; }   // §G2-薪 v22.84（開發者 12/19 選己）：委託報酬整筆先進事務所，勇者那份記成「勇者薪酬」，月結時發；回傳勇者薪酬
   S.gold += mine; finAdd('hunt', mine); h.wallet += his;   /* §G2-薪 v22.88（Duet 薪酬試玩：月結「委託報酬」混進打怪抽成，沒做委託的月也有）：打怪抽成另記一行 */ if (typeof wlAdd === 'function') wlAdd(h, 'hunt', his); h.earnToday = (h.earnToday || 0) + g; h.cutToday = (h.cutToday || 0) + mine;   // 打怪的錢照舊：事務所抽一點，其他直接進他的錢包（生活費）   // v22.84：今天事務所分到多少（打怪結算寫）
@@ -599,7 +599,7 @@ function humanEvent(){
   // 證照進修族：被挖角
   if (h.goal === 'cert' && S.cut >= 30 && h.trust < 55 && chance(.3)) {
     setAct('strike'); ev('warn', '挖角', `銀月經紀社來找${h.name}談條件`);
-    ask('hop', '銀月經紀社來挖角，說合約只抽兩成，還幫我出進修費。你能比照嗎？', ['好，降到 20%', '給你 500 金進修費', '不行'], {});
+    ask('hop', `銀月經紀社來挖角，說委託只抽 ${cutOf('board', 20)}%，還幫我出進修費。你能比照嗎？`, [`好，降到 ${cutOf('board', 20)}%`, '給你 500 金進修費', '不行'], {});
     return go();
   }
   if ((h.trust < 40 && S.cut >= 30 || h.goal === 'seiko' && S.cut >= 25 && h.trust < 55) && chance(.35)) {
@@ -821,7 +821,7 @@ const QH = {
     if (chance(.5)) { ev('bad', '遺憾', `${h.name}的家人過世了，${pron(h)}沒能回去`); logLife('家人過世時，被經紀人留下來工作'); say('……我永遠不會原諒你'); adj('trust', -15); } else say('……好。我留下來'); },   // v20.99（12/8 試跑）：原本「……知道了」被換成被罵時的話
   selfTask(i, d){ const h = H(), it = S.queue.find(x => x.id === d.id); if (!it) return;
     if (i < 0 && (S.autonomy || 'ask') === 'ask') { S.queue = S.queue.filter(x => x !== it); if (it.kind === 'ag' && S.day < it.until) S.agTasks.push(it); else if (it.kind === 'offer') S.offers.push(it); say(`你在忙的話，「${it.n}」我先不接了`); return; }   // v22.53（第 6 件甲）：「先問我」沒回＝不接
-    if (i !== 1) { it.agreed = 1; h.st.self += 2; if (i >= 0) adj('trust', i === 2 ? 3 : 2); if (i >= 0) say(i === 2 ? L('trusted') : L('thanks')); else say(`我自己先接了「${it.n}」。……我自己接的，薪酬多拿一點喔。`);   /* §G2-薪 v22.84 */   /* v22.47（試跑 v22.46）：這題常常沒跳出來就自己決定了（你出門、他睡著、已經有別的題），不說「你沒回」 */ if (i === 2) keep('self', 1); return; }   // v22.23（新手試玩「全修」②⑤）：沒回到也講清楚他接了什麼、分成會少
+    if (i !== 1) { it.agreed = 1; h.st.self += 2; if (i >= 0) adj('trust', i === 2 ? 3 : 2); if (i >= 0) say(i === 2 ? L('trusted') : L('thanks')); else say(`我自己先接了「${it.n}」。`);   /* §G2-薪 v22.84 */   /* v22.47（試跑 v22.46）：這題常常沒跳出來就自己決定了（你出門、他睡著、已經有別的題），不說「你沒回」 */ if (i === 2) keep('self', 1); return; }   // v22.23（新手試玩「全修」②⑤）：沒回到也講清楚他接了什麼、分成會少
     const insist = !heeds() || (dw(h, 'independence') > .6 && chance(.5));
     if (insist) { it.agreed = 1; h.st.self += 3; adj('trust', -6); say('對不起，這次我想自己決定'); return; }
     S.queue = S.queue.filter(x => x !== it); if (it.kind === 'ag' && S.day < it.until) S.agTasks.push(it); else if (it.kind === 'offer') S.offers.push(it);
@@ -860,7 +860,7 @@ const QH = {
     if (i === 1) { S.gold += 1500; S.loan = (S.loan || 0) + 2200; ev('warn', '借貸', `你借了高利貸 1,500 金，之後每個月要還 ${LOAN_PAY} 金，共 2,200 金`); }
     if (i === 2) { ev('bad', '收購', '你的事務所被銀月經紀社收購了。招牌拆下，一切從頭開始'); S.rivals[1].fame += S.fame * .5; S.fame = 0; S.agDone = 0; Object.keys(S.office).forEach(k => { S.office[k] = 0; }); S.gold = 800; S.loan = 0; S.rep = 50; S.cut = 35; S.queue = []; adj('trust', -15); logLife('經紀人的事務所被收購'); say('……被收購了？那我以後怎麼辦'); } },
   hop(i){ const h = H();
-    if (i === 0) { const c0 = S.cut; S.cut = Math.min(S.cut, 20); adj('trust', 10); S.cutNext = null; sys(`${S.cut < c0 ? '合約的基本抽成降到兩成' : `合約的基本抽成本來就只有 ${S.cut}%，維持不變`}，各種收入實際是：${cutTxt()}`); say('好，那我留下來'); keep('hop', 1); }
+    if (i === 0) { const c0 = S.cut; S.cut = Math.min(S.cut, 20); adj('trust', 10); S.cutNext = null; sys(`${S.cut < c0 ? '抽成降了' : '抽成本來就沒那麼高，維持不變'}：${cutTxt()}`); say('好，那我留下來'); keep('hop', 1); }
     else if (i === 1 && S.gold >= 500) { S.gold -= 500; adj('trust', 8); gainExp(expNeed(h.lv) * .3); say('謝謝老闆，我會好好進修'); keep('hop', 1); }
     else if (chance(.45)) { S.rivals[1].fame += 50; die('被銀月經紀社挖角，跳槽了', 'left'); }
     else { adj('trust', -10); say('……好吧，我再想想'); } },
@@ -1103,7 +1103,7 @@ function openMission(o, keep){
   const ST_IC = { '很累':'體力', '有點累':'體力', '精神好':'體力', '養傷中':'生病', '跛腳':'生病', '有舊傷':'生病' };
   const stIc = t => ST_IC[t] || (t.startsWith('藥水') ? '照顧' : '驚嘆'), stTx = t => t.startsWith('藥水') ? t.replace('藥水 ', '') : t;
   const left = o.until ? o.until - S.day : null, dur = durTxt(h, o).replace(/ ?週/, ' 週');
-  const pct = o.ag ? Math.round((o.share || .1) * 100) : cutOf(srcOf(o));   // v21.26（試玩報告）：照實際分法（你幫他接的五五、跑業務的七成、他自己接的三成五），原本寫合約抽成 30% 跟列表對不上
+  const pct = o.ag ? Math.round((o.share || .1) * 100) : cutOf(srcOf(o));   // v21.26（試玩報告）：照實際分法（12/20 起委託一律事務所六成），原本寫合約抽成 30% 跟列表對不上
   const who = (n, cls) => `<span class="mfc${cls ? ' ' + cls : ''}">${pimg(n)}</span>`;
   // v22.16（開發者 12/15「這頁的排版重新設計，參考其他頁面」）：標題照其他小窗（顏色小標籤＋方形關閉）；委託卡照委託小卡（圖示＋名字＋灰字一行，下面三格 難不難／要多久／報酬，再一行建議戰力和事務所拿多少）；字跟選單裡其他頁一樣大小
   const tk = typeof tmKind === 'function' ? tmKind(o) : null, wp = typeof withPerson === 'function' && withPerson(o);

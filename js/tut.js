@@ -50,7 +50,7 @@ const TUT = [
     at:() => { const mo = document.querySelector('#mBox [data-bz^="more_"]');
       if (mo && mo.disabled) return [document.querySelector('#mBox .bzrv'), '別家也在搶，先選怎麼對付。'];
       if (!mo) return [document.querySelector('#mBox .bzmo'), '挑一樣跟客戶要，沒談成也照樣接。'];
-      return [mo, `你自己談來的案子，勇者薪酬只發 ${100 - cutOf('biz')}%，事務所留得比布告欄多。想再多拿一點就按這裡。`]; } },   /* v22.77（新手試玩：布告欄分 50%、談回來的分 70%，沒說為什麼） */   // v21.71：照新的兩張卡改
+      return [mo, '想讓客戶多付一點報酬，就按這裡。']; } },   /* v22.77（新手試玩：布告欄分 50%、談回來的分 70%，沒說為什麼） */   // v21.71：照新的兩張卡改
 ];
 // 畫面上的他（畫在畫布上，沒有按鈕可以框）：照他剛剛畫在哪，做一個假的框
 function tutHero(){ try { const h = H(); if (!h || (V.look && V.inside) || heroHidden(h) || (typeof view !== 'undefined' && heroMap(h) !== view)) return null;
@@ -84,7 +84,7 @@ const TUT_SAY = [
   { k:'cmds',  c:() => tutHas('d', 2) && tutSaid('bell'), t:'點我跳出來的按鈕，會照我在做什麼而不一樣：打怪時能叫我回村、今晚加班；做委託時能改方針；閒著時能互動、叫我回家睡。' },   // v22.88（Duet 薪酬試玩第 1、4 局：講的按鈕跟實際跳出來的不一樣）
   { k:'card',  c:() => tutSaid('cmds'), t:'左上角那張卡是你：金幣是事務所的錢，底下那行寫你現在在做什麼。……我自己另外有一個錢包。' },
   // 第一次碰到才說
-  { k:'paid',  any:1, c:() => typeof yr === 'function' && yr().mis >= 1, t:() => `委託的報酬整筆先進事務所，月底發我勇者薪酬。打怪撿的錢你抽 ${cutOf('hunt')}%，剩下直接進我的錢包。` },   // §G2-薪 v22.86（開發者 12/20「新手教學更新了嗎」）：改講勇者薪酬，一句一件事
+  { k:'paid',  any:1, c:() => typeof yr === 'function' && yr().mis >= 1, t:() => `委託的報酬整筆先進事務所，事務所留 ${cutOf('board')}%，其他月底發我勇者薪酬。打怪撿的錢你抽 ${cutOf('hunt')}%，剩下直接進我的錢包。` },   // §G2-薪 v22.86（開發者 12/20「新手教學更新了嗎」）：改講勇者薪酬，一句一件事
   { k:'pot',   any:1, c:h => h.act !== 'bed' && !((h.bedDays || 0) > 0) && !isAsleep() && heroMap(h) === 'vil' && (h.buys || []).some(b => b.k === '自己買藥' && b.d === S.day),   /* 12/17（開發者截圖）：躺在診所、睡著時不說；買過很久的不再拖到之後才說 */ t:'我去買了藥水。……狀態列紅框裡的數字，就是我身上還有幾瓶血量藥水，用我自己的錢買的。' },
   { k:'last1', any:1, c:() => !featOn('biz') && !(typeof t1On === 'function' && t1On()) && !S.needPick && (S.offers || []).filter(o => !o.post).length === 1, t:'公會布告欄只剩一件了。……這件接完，選單會開「業務」，你就能自己出門談案子回來。' },
   { k:'bizout', any:1, c:() => !!S.agOut && S.agOut.k !== 'class' && !S.agOut.host, t:'你出門的這段時間，有事我會自己決定。……有話想跟我說，可以傳訊息給我。' },
