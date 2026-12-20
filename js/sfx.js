@@ -28,7 +28,7 @@ function sfxLoad(n){ if (SFX_BUF[n] || SFX_LOADING[n] || !SFX_AC) return; SFX_LO
   fetch(`sfx/${n}.mp3?v=${SFX_V}`).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => new Promise((ok, no) => SFX_AC.decodeAudioData(b, ok, no)))
     .then(buf => { SFX_BUF[n] = buf; }).catch(() => {}).finally(() => { delete SFX_LOADING[n]; }); }
 function sfxUnlock(){ try {
-  if (!SFX_AC) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; SFX_AC = new AC(); SFX_GAIN = SFX_AC.createGain(); SFX_GAIN.connect(SFX_AC.destination); sfxVol(); Object.keys(SFX_VOL).forEach(sfxLoad); }
+  if (!SFX_AC) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; SFX_AC = new AC(); SFX_GAIN = SFX_AC.createGain(); SFX_GAIN.connect(SFX_AC.destination); sfxVol(); Object.keys(SFX_VOL).forEach(sfxLoad); try { const h = H(); if (sfxPref().mus !== 0) sfxLoad(h && heroMap(h) === 'vil' ? 'bgm_vil' : 'bgm_wild'); } catch (e) {} }
   if (SFX_AC.state === 'suspended') SFX_AC.resume(); SFX_ON = true; } catch (e) {} }
 ['pointerdown', 'touchend', 'keydown'].forEach(t => document.addEventListener(t, sfxUnlock, { capture:true, passive:true }));
 function sfxVol(){ if (SFX_GAIN) SFX_GAIN.gain.value = SFX_LV[sfxPref().sv ?? 1] ?? .65; }
@@ -193,3 +193,23 @@ setInterval(() => { try {
   if (n.hr === 6 && o.hr !== 6) SFX('morning');   // 早上 6 點、新的一週（遊戲時鐘是 6～30，跨日 29 點跳回 6 點）
   { const h = H(), w = S.weather, on = (typeof dlyRainOn === 'function' && dlyRainOn()) || w === 'rain' || w === 'storm'; sfxLoop('rain', on && performance.now() - SFX_WX < 600 && !!h); }   // 雨：地圖有在畫才放（整頁蓋住就不畫地圖）
 } catch (e) {} }, 250);
+
+// ---------- 背景音樂 §K總-10-8（v22.91，開發者 12/20「有背景音樂嗎」→「可以」）----------
+// 兩首 8-bit（tools/sfx/bgm.py）：他在村子放村子那首，在野外放野外那首，換地方時 1.5 秒淡進淡出。
+// 選單開著小一點、大事對話時更小；設定「音樂」可以關。mp3 開頭會多一小段空白，載入後找第一個有聲音的點當循環起點，才接得順
+const BGM_LEN = { bgm_vil:34.90909, bgm_wild:25.6 }, BGM_VOL = .3;
+let BGM = null;   // { n, s, g }
+function bgmWant(){ try { const p = sfxPref(); if (p.mus === 0 || !SFX_ON || !SFX_AC || (typeof offline !== 'undefined' && offline) || document.hidden || !S) return null;   // 音效關掉、音樂開著也照放 const h = H(); if (!h || ['dead', 'retired', 'left'].includes(h.act)) return null;
+  return heroMap(h) === 'vil' ? 'bgm_vil' : 'bgm_wild'; } catch (e) { return null; } }
+function bgmLevel(){ return BGM_VOL * (typeof DR !== 'undefined' && DR ? .35 : typeof sheetT !== 'undefined' && sheetT ? .6 : 1); }
+function bgmStop(t = .8){ const B = BGM; BGM = null; if (!B) return; try { const c = SFX_AC.currentTime; B.g.gain.cancelScheduledValues(c); B.g.gain.setValueAtTime(B.g.gain.value, c); B.g.gain.linearRampToValueAtTime(0, c + t); B.s.stop(c + t + .05); } catch (e) {} }
+function bgmTick(){ try { const n = bgmWant();
+  if (!n) { if (BGM) bgmStop(); return; }
+  if (BGM && BGM.n === n) { const c = SFX_AC.currentTime, L = bgmLevel(); if (Math.abs(BGM.lv - L) > .01) { BGM.lv = L; BGM.g.gain.cancelScheduledValues(c); BGM.g.gain.setValueAtTime(BGM.g.gain.value, c); BGM.g.gain.linearRampToValueAtTime(L, c + .5); } return; }
+  const b = SFX_BUF[n]; if (!b) { sfxLoad(n); return; }
+  bgmStop(1.5);
+  if (b._ls == null) { const d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < .01) i++; b._ls = i / b.sampleRate; }
+  const s = SFX_AC.createBufferSource(), g = SFX_AC.createGain(), L = bgmLevel(); s.buffer = b; s.loop = true; s.loopStart = b._ls; s.loopEnd = Math.min(b.duration, b._ls + (BGM_LEN[n] || b.duration));
+  g.gain.value = 0; g.gain.linearRampToValueAtTime(L, SFX_AC.currentTime + 1.5); s.connect(g); g.connect(SFX_GAIN); s.start(0, b._ls); BGM = { n, s, g, lv:L }; } catch (e) {} }
+setInterval(bgmTick, 500);
+document.addEventListener('visibilitychange', () => { if (document.hidden) bgmStop(.2); });
