@@ -66,7 +66,7 @@ LINES.drinkCheersY = { all:['老闆請客！這塊蛋糕好好吃', '其實…�
 // ---- 醜聞：酒後鬧事 → 玩過頭（prank）、緋聞 → 少年緋聞（crush）；sim.js revealScandal 遇到少年會換 ----
 SCANDALS.push(
   { k:'prank', n:'玩過頭',   w:h => youth(h) ? hx(h, 'E') * (h.act === 'drink' ? 2 : .6) + (1 - hx(h, 'C')) * .3 : 0, t:h => `${h.name}半夜玩鬧，撞翻了市集的攤子`, fame:12 },
-  { k:'crush', n:'見習緋聞', w:h => youth(h) ? (hx(h, 'X') * .5 + dw(h, 'romance')) * .6 : 0, t:h => `${h.name}被拍到天天和同齡的孩子一起逛市集`, fame:8 });
+  { k:'crush', n:'純情緋聞', w:h => youth(h) ? (hx(h, 'X') * .5 + dw(h, 'romance')) * .6 : 0, t:h => `${h.name}被拍到天天和同齡的孩子一起逛市集`, fame:8 });
 Object.assign(SC_LEAN, { prank:[.9, 1.2, 1], crush:[1, 1.1, .9] });
 Object.assign(SC_UNFAIR, { prank:['只是玩鬼抓人而已，他們寫得像我拆了市集', '攤子本來就沒放穩好嗎'], crush:['就一起吃個糖葫蘆而已，哪來的初戀？', '跟朋友逛市集也要上報紙？'] });
 Object.assign(SCNEWS, {
