@@ -134,20 +134,28 @@ function gearDo(h, w, his, you){ const g = gearOf(h), live = !offline && h === H
   if (w.t === 'craft') { if (g[w.sl] && g[w.sl].set != null) return false; const R = rcpOf(w.sl, w.z);   /* v22.04：問完到真的做之間換上了套裝件，就不做 */ if (!R.list.every(x => isBody(x.k) || haveOf(x.k) >= x.n)) return false; }
   else { const it = g[w.sl]; if (!it || (it.f || 0) >= FORGE_MAX || forgeLack(forgeNeed(it))) return false; }
   const J = { day:S.day, wk:dk(), t:w.t, sl:w.sl, z:w.z, his, you, pp:1 };
-  if (w.t === 'craft') J.it = mkItem(h, w.sl, w.z, wpick(smLvRow(RAR.none)));
-  if (live) { h.gjob = J; return true; }
-  if (!gjPay(h, J)) return false; gjApply(h, J); return true; }
+  if (w.t === 'craft') J.it = mkItem(h, w.sl, w.z, wpick(smLvRow(RAR.none))); else J.f0 = g[w.sl].f || 0;
+  if (live) { h.gjob = J; return 'job'; }   // 'job'＝排好了，等他走到鐵匠鋪才付
+  const r = gjPay(h, J); if (r !== true) { gjNo(h, J, r); return false; } gjApply(h, J); return true; }
 // 真的付錢、拿素材（J.pp＝還沒付；舊存檔的 gjob 已經付過）。付不出來回傳 false，這件就不做了
+// 回傳 true＝付好了；不然回傳原因：'his' 他的錢不夠、'you' 事務所的錢不夠、'mat' 素材不夠、'done' 那件已經被換掉或強化過了
+// 檢查員 12/20：等待期間你可能先動了同一件 → 照當下重算價錢和條件
 function gjPay(h, J){ if (!J.pp) return true; const g = gearOf(h);
-  if ((J.his || 0) > (h.wallet || 0) || (J.you || 0) > S.gold) return false;
-  if (J.t === 'craft') { if (g[J.sl] && g[J.sl].set != null) return false; const R = rcpOf(J.sl, J.z); if (!R.list.every(x => isBody(x.k) || haveOf(x.k) >= x.n)) return false;
+  if (J.t === 'craft') { const cur = g[J.sl]; if (cur && (cur.set != null || cur.z >= J.z)) return 'done'; const R = rcpOf(J.sl, J.z); if (!R.list.every(x => isBody(x.k) || haveOf(x.k) >= x.n)) return 'mat';
+    const p = R.gold + bodyBuy(R).reduce((a, x) => a + x.g, 0); if (J.his) J.his = p; else J.you = p; }
+  else { const it = g[J.sl]; if (!it || it.set != null || (it.f || 0) >= FORGE_MAX || (J.f0 != null && (it.f || 0) !== J.f0) || fgJump(it.f || 0)) return 'done'; if (forgeLack(forgeNeed(it))) return 'mat'; const p = forgeP(it); if (J.his) J.his = p; else J.you = p; }
+  if ((J.his || 0) > (h.wallet || 0)) return 'his'; if ((J.you || 0) > S.gold) return 'you';
+  if (J.t === 'craft') { const R = rcpOf(J.sl, J.z);
     bodyBuy(R).forEach(x => { shelf()[x.k] = (shelf()[x.k] || 0) + x.n; }); R.list.forEach(x => { if (x.k[0] === 'p' || x.k[0] === 'l') shelf()[x.k] -= x.n; else matTake(x.k, x.n); }); }
-  else { const it = g[J.sl]; if (!it || (it.f || 0) >= FORGE_MAX || forgeLack(forgeNeed(it))) return false; forgeNeed(it).forEach(x => matTake(x.k, x.n)); }
+  else forgeNeed(g[J.sl]).forEach(x => matTake(x.k, x.n));
   if (J.his) { h.wallet -= J.his; wlAdd(h, 'gear', -J.his, J.t === 'craft' ? '做新裝備' : '強化'); }
   if (J.you) { S.gold -= J.you; finAdd('smith', -J.you); }
-  if (J.loan) h.payback = (h.payback || 0) + J.loan;   // 你借他的：真的付了才記欠款
+  if (J.loan) { J.loan = J.you || J.loan; h.payback = (h.payback || 0) + J.loan; }   // 你借他的：真的付了才記欠款
   J.pp = 0; return true; }
-const gjNo = (h, J) => { if (!offline) say(J.t === 'craft' ? pickS(['……錢或素材不夠了，新裝備先不做了', '算了，這件先不做']) : pickS(['……錢不夠了，強化先不弄了', '算了，強化下次再說'])); };
+// 做不成：寫一行紀錄（離線也寫），他說一句；照原因說（檢查員 12/20）
+const GJ_NO = { his:'他自己的錢不夠了', you:'事務所的錢不夠了', mat:'倉庫的素材不夠了', done:'那件裝備已經換過或強化過了' };
+function gjNo(h, J, r){ const n = SLOT_N[J.sl] || '裝備', what = J.t === 'craft' ? `做新的${n}` : `強化${n}`; ev('warn', '鐵匠鋪', `${h.name}本來要去${what}，${GJ_NO[r] || '沒辦法做'}，這次沒做`);
+  if (!offline) say(r === 'you' ? `老闆，事務所的錢好像不夠了……${what}先不弄了` : r === 'his' ? `我的錢不太夠了，${what}下次再說` : r === 'mat' ? `素材不夠了，${what}先不弄了` : r === 'done' ? `${n}已經弄好了啊，那就不用了` : `${what}先不弄了`); }
 // 東西真的到手：換上新做的、或那件 +1，寫一行動態；回傳那件裝備
 function gjApply(h, J){ const g = gearOf(h);
   if (J.t === 'craft') { const it = J.it, sl = J.sl === 'acc' ? slotFor(h, it) : J.sl; if (typeof fgMove === 'function') fgMove(h, it, sl); equipItem(h, it, sl);   // v22.53：舊的 +幾 搬過去
@@ -160,11 +168,13 @@ const gjOn = h => { const hr = hourOf(); return !!(h && h.gjob) && !offline && h
 const gjAt = h => gjOn(h) && heroMap(h) === 'vil' && V.x != null && !V.mv && !V.inside && !V.st && !V.pk && !V.exiting && (V.t || 0) === (VT.smith || 0) && Math.abs(V.x - VD.smith) < 4;
 const GJ_HIT = 1500, GJ_DONE = 6600, GJ_END = 9600;   // 走到門口後（畫面上的毫秒，時間停住時不算）：交給鐵匠 → 敲三下 → 拿到、舉起來高興一下 → 走。用毫秒不用遊戲時數，因為放慢後半小時也只有一兩秒，看不清楚
 function gjTick(h, hr){ const J = h && h.gjob; if (!J) return;
-  if (offline || ((J.wk != null ? dk() - J.wk >= 2 : S.day - J.day >= 1) && heroMapRaw(h) === 'vil' && !gjOn(h))) { h.gjob = null; if (gjPay(h, J)) gjApply(h, J); else gjNo(h, J); return; }   // 離線、拖了一週都沒空去：直接做好（不讓東西不見）   // v22.47（試跑 v22.46）：原本拿「月」比 7，等於拖 7 個月；改成記下週數、隔週就算（舊存檔沒有週數的，隔月就算）
+  if (J.ok && (offline || !gjAt(h))) { h.gjob = null; return; }   // 已經做好了（舉起來高興那段被打斷、或存檔後離線）：只收掉，不再做一次（檢查員 12/20）
+  if (offline || ((J.wk != null ? dk() - J.wk >= 2 : S.day - J.day >= 1) && heroMapRaw(h) === 'vil' && !gjOn(h))) { h.gjob = null; const r = gjPay(h, J); if (r === true) gjApply(h, J); else gjNo(h, J, r); return; }   // 離線、拖了一週都沒空去：直接做好（不讓東西不見）   // v22.47（試跑 v22.46）：原本拿「月」比 7，等於拖 7 個月；改成記下週數、隔週就算（舊存檔沒有週數的，隔月就算）
   if (!gjAt(h)) { if (J.ok) h.gjob = null; else J.at = null; return; }   // 拿到了就走；還沒做好就被叫走，下次再從頭交給老陳
-  const now = performance.now(); if (J.at == null || J.atD !== dk()) { J.at = 0; J.atD = dk(); J.lh = hr; J.ln = now; }
+  const now = performance.now(); if (J.at == null || J.atD !== dk()) { if (!J.ok) { const r = gjPay(h, J); if (r !== true) { h.gjob = null; gjNo(h, J, r); renderAll(); return; } }   // 檢查員 12/20：交給鐵匠之前先付，付不出來就不開始敲
+    J.at = 0; J.atD = dk(); J.lh = hr; J.ln = now; }
   if (hr !== J.lh) J.at += Math.min(120, now - (J.ln || now)); J.lh = hr; J.ln = now; const p = J.at;   // 時鐘有在走才算（問問題、看選單時停住）
-  if (!J.ok && p >= GJ_DONE) { if (!gjPay(h, J)) { h.gjob = null; gjNo(h, J); renderAll(); return; } J.ok = 1; const it = gjApply(h, J); J.c = it ? it.c : 0; J.f = it ? it.f || 0 : 0;
+  if (!J.ok && p >= GJ_DONE) { J.ok = 1; const it = gjApply(h, J); J.c = it ? it.c : 0; J.f = it ? it.f || 0 : 0;
     if (it) { const k = 'gj|' + icKey(h, J.sl) + '|' + topAb(it) + '|' + clamp(it.z, 0, 6); if (ART.ui && !ART.ui[k]) ART.ui[k] = [16, 16, gearURL(icKey(h, J.sl), topAb(it), clamp(it.z, 0, 6))];
       const FX = [{ ic:k, t:J.t === 'craft' ? ICOL[it.c].n : `+${it.f}` }]; if (J.his) FX.push({ ic:'金幣', t:`-${fmt(J.his)}`, bad:1 }); buyFx(FX); }
     renderAll(); }
@@ -181,11 +191,13 @@ function heroGear(h, spare){ if (h.gw && h.gw > S.day) return; if (typeof tNew =
 }
 // 他要去鐵匠鋪、但人不在村子裡（或在忙）：講一聲回來再去，免得你以為錢付了東西沒來
 const gjLater = h => !h.gjob ? '' : heroMapRaw(h) !== 'vil' ? '等我回村子就去鐵匠鋪' : !gjOn(h) ? '等我有空就去鐵匠鋪' : '';
-QH.gearw = function(i, d){ const h = H(); h.gw = 0;   // 舊存檔還開著的那題（12/20 起不再問）：沒說不要就他自己全出
-  if (i === 2) { say('好吧，先不換'); return; } if ((h.wallet || 0) >= d.w.p) gearDo(h, d.w, d.w.p, 0); };
+QH.gearw = function(i, d){ const h = H(); h.gw = 0;   // 舊存檔還開著的那題（12/20 起不再問）：選第一個＝事務所全出，其他沒說不要就他自己全出
+  if (i === 2) { say('好吧，先不換'); return; }
+  if (i === 0 && S.gold >= d.w.p) { if (gearDo(h, d.w, 0, d.w.p)) say('謝謝老闆！' + gjLater(h)); return; }
+  if ((h.wallet || 0) >= d.w.p) { if (gearDo(h, d.w, d.w.p, 0)) say('那我自己出吧'); } else say('那我先不換了'); };
 QH.gearw2 = function(i, d){ const h = H(); h.gw = 0; const p = d.w.p;
   if (i === 0) { if (S.gold < p) { say('事務所也沒錢……那我再存存看'); return; } if (gearDo(h, d.w, 0, p)) { adj('trust', 3); adj('mood', 4); say(pickS(['老闆你最好了！', '我會好好用的！']) + gjLater(h)); keep('gear', 1); } }
-  else if (i === 1) { if (S.gold < p) { say('事務所也沒錢……那我再存存看'); return; } if (gearDo(h, d.w, 0, p)) { const debt = p;   /* v22.86（開發者 12/20「玩家會混亂」）：借多少就還多少，不再只還七成 */ if (h.gjob && h.gjob.pp) h.gjob.loan = debt; else h.payback = (h.payback || 0) + debt; adj('trust', 1); say(`好，月底從我的薪酬扣 ${fmt(debt)} 金還你${gjLater(h) ? '。' + gjLater(h) : ''}`); } }
+  else if (i === 1) { if (S.gold < p) { say('事務所也沒錢……那我再存存看'); return; } { const r = gearDo(h, d.w, 0, p); if (!r) return; const debt = p;   /* v22.86（開發者 12/20「玩家會混亂」）：借多少就還多少，不再只還七成 */ if (r === 'job') h.gjob.loan = debt; else h.payback = (h.payback || 0) + debt; adj('trust', 1); say(`好，月底從我的薪酬扣 ${fmt(debt)} 金還你${gjLater(h) ? '。' + gjLater(h) : ''}`); } }
   else if (i === 2) { adj('mood', -3); say('嗯……我再存一陣子'); }
 };
 QH.rentHelp = function(i, d){ const h = H();

@@ -605,8 +605,8 @@ function humanEvent(){
   if ((h.trust < 40 && S.cut >= 30 || h.goal === 'seiko' && S.cut >= 25 && h.trust < 55) && chance(.35)) {
     setAct('strike');
     const want = Math.max(10, S.cut - 10), mid = Math.max(10, S.cut - 5), b = cutOf('board');
-    ev('warn', '罷工', `${h.name}今天不出門，說要跟你談抽成（你幫${pron(h)}接的案子抽 ${b}%，${pron(h)}對你的信任只有 ${Math.round(h.trust)}）`);
-    ask('cut', `老闆，你幫我接的案子抽 ${b}% 太多了。降到 ${cutOf('board', want)}%，不然我不幹了。`, [`好，降到 ${cutOf('board', want)}%`, `各退一步，${cutOf('board', mid)}%`, '不行，照合約來'], { want, mid });   // v21.28：台詞講實際抽的 %（原本講合約的 30%，畫面上看到的卻是 50／35）
+    ev('warn', '罷工', `${h.name}今天不出門，說要跟你談抽成（委託抽 ${b}%，${pron(h)}對你的信任只有 ${Math.round(h.trust)}）`);
+    ask('cut', `老闆，委託抽 ${b}% 太多了。降到 ${cutOf('board', want)}%，不然我不幹了。`, [`好，降到 ${cutOf('board', want)}%`, `各退一步，${cutOf('board', mid)}%`, '不行，照合約來'], { want, mid });   // v21.28：台詞講實際抽的 %（原本講合約的 30%，畫面上看到的卻是 50／35）
     return go();
   }
   // 擺爛
