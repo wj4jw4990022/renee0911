@@ -73,6 +73,9 @@ const START_AGE = 18;
 const LOAN_PAY = 250;   // v21.49（開發者 12/12 選丙）：高利貸每個月還 250 金（2,200 金約 9 個月還完）
 const LIFE_K = 5, DEBUT_AGE = 12;   // v21.49（開發者 12/13）：少年（12 歲）起就能接班，徒弟和他的孩子都一樣（原本 16）
 const lifeStage = a => a < 12 ? '小時候' : a < 20 ? '少年' : a < 35 ? '青年' : a < 50 ? '壯年' : '老年';
+// v22.94（開發者 12/20 選「精簡版第一組」）：畫面和台詞上的階段名改成看不出幾歲的說法；程式裡判斷照舊用 lifeStage
+const STAGE_SHOW = { 少年:'見習', 青年:'出道', 壯年:'老手', 老年:'資深' };
+const stageTxt = a => { const s = lifeStage(a); return STAGE_SHOW[s] || s; };   // 小時候 → 見習 → 出道 → 老手 → 資深
 const youth = h => !!h && (h.age ?? 20) < 20;   // v21.50 少年（開發者 12/13 選乙）：少年勇者碰到大人的事情（喝酒、賭博、緋聞……）都換成少年版，內容在 js/youth.js
 const kidHere = h => !!(h && h.child) && h.child.out == null;   // v21.57：孩子還住在家裡（滿 20 歲出去闖蕩，js/kid.js）
 const kidBaby = h => !!(h && h.child) && kidAge(h.child) < 12;   // 孩子還小（嬰兒床、發燒、陪玩、會叫人了只在這時候）

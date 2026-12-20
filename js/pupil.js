@@ -24,7 +24,7 @@ function pupilCard(){ const h = H(), P = S.pupil;
   if (!P) return `<div class="pb ns asr2 e"><small>還沒有徒弟<br>${esc(h.name)}跟你合作久了，可能會開口想收一個</small></div>`;
   const yrs = Math.max(0, Math.floor((S.day - P.since) / 12)), L = pupilRoom();
   return `<div class="pb ofc mtb"><div><span>名字</span><b>${esc(P.name)}</b></div><div><span>來歷</span><b>${esc(pupilSrc[P.src] || '')}</b></div><div><span>跟著學</span><b>${yrs ? `${yrs} 年` : '不到一年'}</b></div>
-    <div><span>現在</span><b>${esc(pupilDoing(h))}</b></div><div><span>年紀</span><b>${lifeStage(pupilAge())}</b></div><div><span>接班的話</span><b>${pupilAge() < DEBUT_AGE ? '還小，長到少年才能接班。這之前換人的話，他會先回家' : `${pupilLv()} 級起跳${pupilPerkTxt(h)}`}</b></div><div><span>房間</span><b>${L ? `${L} 級` : '還沒蓋，在事務所的設施蓋'}</b></div></div>`; }
+    <div><span>現在</span><b>${esc(pupilDoing(h))}</b></div><div><span>年紀</span><b>${stageTxt(pupilAge())}</b></div><div><span>接班的話</span><b>${pupilAge() < DEBUT_AGE ? '還小，到了見習才能接班。這之前換人的話，他會先回家' : `${pupilLv()} 級起跳${pupilPerkTxt(h)}`}</b></div><div><span>房間</span><b>${L ? `${L} 級` : '還沒蓋，在事務所的設施蓋'}</b></div></div>`; }
 function pupilIn(h){ const P = S.pupil; if (P.id) return;
   const n = mkNpc({ id:'pupil' + dk(), title:`${h.name}的徒弟`, name:P.name, sex:P.sex, role:'pupil', age:P.age || DEBUT_AGE, pw:0, nodate:1 }, 60);
   S.npcs.push(n); P.id = n.id; ev('good', '徒弟', `${P.name}搬進了事務所旁邊的徒弟房間`); }

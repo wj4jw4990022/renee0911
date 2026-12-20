@@ -136,7 +136,7 @@ function endView(h, tag, rg, happy, cands){
     $('end').innerHTML = `<div class="eh">${IC('歷代', 2)}<b>${esc(h.name)}的一生</b></div><div class="ebd">
       <div class="pb lfh"><span class="lfp">${pimg(h)}</span><div><b class="f22">${esc(h.name)}的一生</b><small>第 ${h.gen} 代・跟你合作 ${yrs} 年</small><span>${h.title ? `<span class="pb ns etag p">${esc(h.title)}</span>` : `<span class="pb ns etag p">${esc(tag)}</span>`}<small>當了 ${yrs} 年勇者</small></span></div></div>
       <div class="pb ns lfw ${hw[0]}">${hw[1]}</div>
-      <div class="lfl">${L.map(e => `<div><small>${lifeStage(e.age)}</small><i></i><span class="pb ns">${IC(LIFE_IC(e.t), 2)}</span><b>${esc(e.t)}</b></div>`).join('') || '<div><b class="mu">（沒有特別的事）</b></div>'}</div>
+      <div class="lfl">${L.map(e => `<div><small>${stageTxt(e.age)}</small><i></i><span class="pb ns">${IC(LIFE_IC(e.t), 2)}</span><b>${esc(e.t)}</b></div>`).join('') || '<div><b class="mu">（沒有特別的事）</b></div>'}</div>
       ${broke || regret ? `<div class="pb ns lfr"><small>遺憾</small><b>${esc(broke ? `答應${broke.t}，沒做到` : regret.n + '：' + regret.why)}</b></div>` : ''}
       <div class="pb ns lfs"><small>他最後對你說</small><b>${lastWord(h)}</b></div>
       ${h.act !== 'dead' ? '<div class="f14 mu bzc">他的人生還在繼續，老了以後這裡會補上後半段</div>' : ''}<div id="lfAlb"></div>
