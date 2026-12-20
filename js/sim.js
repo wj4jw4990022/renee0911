@@ -2425,7 +2425,7 @@ function heroShop(){
   if (h.health < (h.goal === 'health' ? 75 : 45) && h.wallet >= docC * (h.goal === 'etf' ? 2 : 1)) { h.wallet -= docC; h.health = clamp(h.health + 35, 0, 100); if (h.bedDays > 0) h.bedDays--; ev('warn', '自己看病', `${h.name}自己掏錢去看了醫生（${fmt(docC)} 金）`); if (h.goal === 'health') clue('身體一點小狀況就去看醫生'); }
   // v18.6：裝備只從寶箱開，勇者不會自己買裝備
   // v18.54（12/2 開發者「勇者也會自己強化裝備，但不使用強化卷」）：每個月最多強化一級，用自己的錢＋倉庫的素材，只到鐵匠強化（不用卷軸）
-  // v21.21（錢-2 ①、錢-3-1）：他想換裝備、強化時先開口，他出七成、事務所出三成；錢不夠問你要不要幫忙
+  // §錢-2 12/20：他想換裝備、強化，錢夠就自己全出；錢不夠才問你要不要幫忙（事務所出就全出）
   if (typeof heroGear === 'function') try { heroGear(h, spare); } catch (e) { console.error(e); }
   if (offline && typeof hobBuy === 'function' && hobBuy(h, spare)) return;   // v21.73：你在的時候，嗜好也是下班去商店買   // v21.21（錢-2 ⑥）：嗜好   // v19.6：勇者月底自己做裝備
   // 證照進修：自費進修

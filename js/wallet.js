@@ -1,7 +1,7 @@
 // §G4 §錢-1 §錢-2 §錢-3 §錢-4　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // v21.21 勇者自己的錢（規格樹 G4 錢-1～錢-4，開發者 12/10）
-// 錢-1 甲：工作要用的事務所出、他自己的他出；錢-2：換裝備強化兩邊分、自己的藥水、房租住處、嗜好、存大錢
-// 錢-3 全甲：錢不夠來問你、你叫他換看個性、付不出房租搬便宜的；錢-4 甲：錢包點進去「他的帳本」（帳目表）
+// 錢-1 甲：工作要用的事務所出、他自己的他出；錢-2：換裝備強化誰要的誰出（12/20）、自己的藥水、房租住處、嗜好、存大錢
+// 錢-3 全甲：錢不夠來問你、付不出房租搬便宜的（你叫他換＝事務所全出，12/20）；錢-4 甲：錢包點進去「他的帳本」（帳目表）
 
 // ---------- 住處 ----------
 const HOMES = [
@@ -117,7 +117,7 @@ function errTick(h, hr){ if (offline) return false; let E = errDay(h);
 const ERR_IC = { pots:'照顧', staPots:'體力藥水', mpPots:'魔力藥水' };
 
 // ---------- 換裝備、強化：他想換時開口（錢-2 ①、錢-3-1） ----------
-const GEAR_HIS = .7, GEAR_YOU = .3;
+// §錢-2 12/20（開發者 12/20「玩家會覺得混亂」）：不再七三分。他自己想換、想強化＝他全出；你叫他做、或你答應幫他出＝事務所全出
 function gearWantOf(h, spare, m){ const g = gearOf(h), sm = typeof npc === 'function' ? npc('chen') : null; if (sm && !sm.alive) return null;
   // 先看能不能做一件新的（原本 heroCraft）
   for (let z = Math.min(6, topZ()); z >= 0; z--) { if (h.lv < ZLV[z]) continue;
@@ -129,17 +129,25 @@ function gearWantOf(h, spare, m){ const g = gearOf(h), sm = typeof npc === 'func
   for (const sl of L) { const it = g[sl]; if (fgJump(it.f || 0) || forgeLack(forgeNeed(it))) continue;   /* v22.53：跳階留給你 */ return { t:'forge', sl, p:forgeP(it), n:`把${itemName(h, it)}再強化一級` }; }
   return null; }
 // v22.24（開發者 12/16「繼續，不用草圖」）：你在的時候，他自己做裝備、強化改成真的走去鐵匠鋪：錢和素材當下付掉，東西等他走到鐵匠鋪、鐵匠敲三下才拿到（map.js gjShow 畫）；離線照舊一下就好
+// 12/20（v22.83 試玩「付了 100 金強化，隔一週才真的強化」）：錢和素材改成鐵匠真的做好那一刻才付（他人在外面就等回村子），不再先付掉
 function gearDo(h, w, his, you){ const g = gearOf(h), live = !offline && h === H() && !h.gjob;
-  if (w.t === 'craft') { if (g[w.sl] && g[w.sl].set != null) return false; const R = rcpOf(w.sl, w.z);   /* v22.04：問完到真的做之間換上了套裝件，就不做 */ if (!R.list.every(x => isBody(x.k) || haveOf(x.k) >= x.n)) return false; bodyBuy(R).forEach(x => { shelf()[x.k] = (shelf()[x.k] || 0) + x.n; });
-    R.list.forEach(x => { if (x.k[0] === 'p' || x.k[0] === 'l') shelf()[x.k] -= x.n; else matTake(x.k, x.n); });
-    const c = wpick(smLvRow(RAR.none)), it = mkItem(h, w.sl, w.z, c), J = { day:S.day, wk:dk(), t:'craft', sl:w.sl, it, his, you };
-    if (live) h.gjob = J; else gjApply(h, J); }
-  else { const it = g[w.sl]; if (!it || (it.f || 0) >= FORGE_MAX || forgeLack(forgeNeed(it))) return false;
-    forgeNeed(it).forEach(x => matTake(x.k, x.n)); const J = { day:S.day, wk:dk(), t:'forge', sl:w.sl, his, you };
-    if (live) h.gjob = J; else gjApply(h, J); }
-  if (his) { h.wallet -= his; wlAdd(h, 'gear', -his, w.t === 'craft' ? '做新裝備' : '強化'); }
-  if (you) { S.gold -= you; finAdd('smith', -you); }
-  return true; }
+  if (w.t === 'craft') { if (g[w.sl] && g[w.sl].set != null) return false; const R = rcpOf(w.sl, w.z);   /* v22.04：問完到真的做之間換上了套裝件，就不做 */ if (!R.list.every(x => isBody(x.k) || haveOf(x.k) >= x.n)) return false; }
+  else { const it = g[w.sl]; if (!it || (it.f || 0) >= FORGE_MAX || forgeLack(forgeNeed(it))) return false; }
+  const J = { day:S.day, wk:dk(), t:w.t, sl:w.sl, z:w.z, his, you, pp:1 };
+  if (w.t === 'craft') J.it = mkItem(h, w.sl, w.z, wpick(smLvRow(RAR.none)));
+  if (live) { h.gjob = J; return true; }
+  if (!gjPay(h, J)) return false; gjApply(h, J); return true; }
+// 真的付錢、拿素材（J.pp＝還沒付；舊存檔的 gjob 已經付過）。付不出來回傳 false，這件就不做了
+function gjPay(h, J){ if (!J.pp) return true; const g = gearOf(h);
+  if ((J.his || 0) > (h.wallet || 0) || (J.you || 0) > S.gold) return false;
+  if (J.t === 'craft') { if (g[J.sl] && g[J.sl].set != null) return false; const R = rcpOf(J.sl, J.z); if (!R.list.every(x => isBody(x.k) || haveOf(x.k) >= x.n)) return false;
+    bodyBuy(R).forEach(x => { shelf()[x.k] = (shelf()[x.k] || 0) + x.n; }); R.list.forEach(x => { if (x.k[0] === 'p' || x.k[0] === 'l') shelf()[x.k] -= x.n; else matTake(x.k, x.n); }); }
+  else { const it = g[J.sl]; if (!it || (it.f || 0) >= FORGE_MAX || forgeLack(forgeNeed(it))) return false; forgeNeed(it).forEach(x => matTake(x.k, x.n)); }
+  if (J.his) { h.wallet -= J.his; wlAdd(h, 'gear', -J.his, J.t === 'craft' ? '做新裝備' : '強化'); }
+  if (J.you) { S.gold -= J.you; finAdd('smith', -J.you); }
+  if (J.loan) h.payback = (h.payback || 0) + J.loan;   // 你借他的：真的付了才記欠款
+  J.pp = 0; return true; }
+const gjNo = (h, J) => { if (!offline) say(J.t === 'craft' ? pickS(['……錢或素材不夠了，新裝備先不做了', '算了，這件先不做']) : pickS(['……錢不夠了，強化先不弄了', '算了，強化下次再說'])); };
 // 東西真的到手：換上新做的、或那件 +1，寫一行動態；回傳那件裝備
 function gjApply(h, J){ const g = gearOf(h);
   if (J.t === 'craft') { const it = J.it, sl = J.sl === 'acc' ? slotFor(h, it) : J.sl; if (typeof fgMove === 'function') fgMove(h, it, sl); equipItem(h, it, sl);   // v22.53：舊的 +幾 搬過去
@@ -152,11 +160,11 @@ const gjOn = h => { const hr = hourOf(); return !!(h && h.gjob) && !offline && h
 const gjAt = h => gjOn(h) && heroMap(h) === 'vil' && V.x != null && !V.mv && !V.inside && !V.st && !V.pk && !V.exiting && (V.t || 0) === (VT.smith || 0) && Math.abs(V.x - VD.smith) < 4;
 const GJ_HIT = 1500, GJ_DONE = 6600, GJ_END = 9600;   // 走到門口後（畫面上的毫秒，時間停住時不算）：交給鐵匠 → 敲三下 → 拿到、舉起來高興一下 → 走。用毫秒不用遊戲時數，因為放慢後半小時也只有一兩秒，看不清楚
 function gjTick(h, hr){ const J = h && h.gjob; if (!J) return;
-  if (offline || ((J.wk != null ? dk() - J.wk >= 2 : S.day - J.day >= 1) && heroMapRaw(h) === 'vil' && !gjOn(h))) { h.gjob = null; gjApply(h, J); return; }   // 離線、拖了一週都沒空去：直接做好（不讓東西不見）   // v22.47（試跑 v22.46）：原本拿「月」比 7，等於拖 7 個月；改成記下週數、隔週就算（舊存檔沒有週數的，隔月就算）
+  if (offline || ((J.wk != null ? dk() - J.wk >= 2 : S.day - J.day >= 1) && heroMapRaw(h) === 'vil' && !gjOn(h))) { h.gjob = null; if (gjPay(h, J)) gjApply(h, J); else gjNo(h, J); return; }   // 離線、拖了一週都沒空去：直接做好（不讓東西不見）   // v22.47（試跑 v22.46）：原本拿「月」比 7，等於拖 7 個月；改成記下週數、隔週就算（舊存檔沒有週數的，隔月就算）
   if (!gjAt(h)) { if (J.ok) h.gjob = null; else J.at = null; return; }   // 拿到了就走；還沒做好就被叫走，下次再從頭交給老陳
   const now = performance.now(); if (J.at == null || J.atD !== dk()) { J.at = 0; J.atD = dk(); J.lh = hr; J.ln = now; }
   if (hr !== J.lh) J.at += Math.min(120, now - (J.ln || now)); J.lh = hr; J.ln = now; const p = J.at;   // 時鐘有在走才算（問問題、看選單時停住）
-  if (!J.ok && p >= GJ_DONE) { J.ok = 1; const it = gjApply(h, J); J.c = it ? it.c : 0; J.f = it ? it.f || 0 : 0;
+  if (!J.ok && p >= GJ_DONE) { if (!gjPay(h, J)) { h.gjob = null; gjNo(h, J); renderAll(); return; } J.ok = 1; const it = gjApply(h, J); J.c = it ? it.c : 0; J.f = it ? it.f || 0 : 0;
     if (it) { const k = 'gj|' + icKey(h, J.sl) + '|' + topAb(it) + '|' + clamp(it.z, 0, 6); if (ART.ui && !ART.ui[k]) ART.ui[k] = [16, 16, gearURL(icKey(h, J.sl), topAb(it), clamp(it.z, 0, 6))];
       const FX = [{ ic:k, t:J.t === 'craft' ? ICOL[it.c].n : `+${it.f}` }]; if (J.his) FX.push({ ic:'金幣', t:`-${fmt(J.his)}`, bad:1 }); buyFx(FX); }
     renderAll(); }
@@ -164,34 +172,26 @@ function gjTick(h, hr){ const J = h && h.gjob; if (!J) return;
 const gjTxt = h => { const J = h.gjob, n = SLOT_N[J.sl] || '裝備', s0 = typeof npc === 'function' && npc('chen'), sm = s0 && s0.alive ? s0.name : '鐵匠'; return !gjAt(h) ? (J.t === 'craft' ? `走去鐵匠鋪做新的${n}` : `走去鐵匠鋪強化${n}`) : J.ok ? (J.t === 'craft' ? `拿到新的${n}了` : `${n}強化好了`) : (J.t === 'craft' ? `在鐵匠鋪看${sm}打${n}` : `在鐵匠鋪看${sm}強化${n}`); };
 function heroGear(h, spare){ if (h.gw && h.gw > S.day) return; if (typeof tNew === 'function' && tNew()) return;   /* v22.70：新手 2 個月都不來問；v22.58：新手第一個月不來問做裝備（第 3 週教你打造） */ if (h.gjob) return;   /* v22.24：上一件還沒去鐵匠鋪拿，先不想下一件 */   // 問過了，等這一題結束
   const m = { cert:1.5, slash:1.5, health:2, filial:2.5, seiko:3, etf:4, shop:3 }[h.goal] || 2;
-  const w = gearWantOf(h, spare, m); if (!w) return; const his = Math.round(w.p * GEAR_HIS), you = w.p - his;
-  if (offline) { if (spare() >= w.p * m) gearDo(h, w, w.p, 0); return; }   // 你不在：照舊自己全出
-  if (spare() >= his * m) { h.gw = S.day + 2; ask('gearw', `老闆，我想${w.n}，要 ${fmt(w.p)}\u00a0金。我出七成，剩下 ${fmt(you)} 事務所可以幫忙嗎？`, ['好，三成事務所出', '你自己全出', '先不要換'], { w, his, you }); }
-  else if ((h.wallet || 0) >= w.p * .2 && chance(.15)) { h.gw = S.day + 2;   // 12/15 開發者選「改說實話」：錢包付得起他那七成就不說錢不夠
-    const tg = saveTarget(h), has = (h.wallet || 0) >= his, why = !has ? `……可是我自己錢包裡只有 ${fmt(Math.round(h.wallet || 0))}\u00a0金，不夠` : tg ? `。錢是有，可是我在存${/金$/.test(tg.n) ? tg.n : tg.n + '的錢'}，不太想動……` : '。錢是有，可是付了就沒剩多少了……';
+  const w = gearWantOf(h, spare, m); if (!w) return;
+  if (spare() >= w.p * m) { gearDo(h, w, w.p, 0); return; }   // 12/20：他自己想換、錢夠＝自己全出，不來問你（你不在時也一樣）
+  if (offline) return;
+  if ((h.wallet || 0) >= w.p * .2 && chance(.15)) { h.gw = S.day + 2;   // 錢不夠（或要動到存的錢）才來問你
+    const tg = saveTarget(h), has = (h.wallet || 0) >= w.p, why = !has ? `……可是我自己錢包裡只有 ${fmt(Math.round(h.wallet || 0))}\u00a0金，不夠` : tg ? `。錢是有，可是我在存${/金$/.test(tg.n) ? tg.n : tg.n + '的錢'}，不太想動……` : '。錢是有，可是付了就沒剩多少了……';
     ask('gearw2', `我想${w.n}，要 ${fmt(w.p)}\u00a0金${why}`, [`事務所幫你出（${fmt(w.p)} 金）`, '先借你，從薪酬扣', '再存一陣子'], { w }); }
 }
-QH.gearw = function(i, d){ const h = H(); h.gw = 0;
-  if (i === 0) { if (S.gold < d.you) { if ((h.wallet || 0) >= d.w.p && gearDo(h, d.w, d.w.p, 0)) { adj('trust', -1); adj('mood', -3); say('……事務所也沒錢了啊。算了，我自己全出'); } else say('……事務所也沒錢了啊，那我再等等'); return; }   /* v21.26（錢-5 甲）：事務所沒錢、他錢夠 → 唸一句自己全出 */ if (gearDo(h, d.w, Math.min(d.his, h.wallet || 0), d.you)) { adj('trust', 1); say(pickS(['謝謝老闆！', '有你出一點，我輕鬆多了'])); } }
-  else if (i === 1) { if ((h.wallet || 0) >= d.w.p && gearDo(h, d.w, d.w.p, 0)) { adj('mood', -3); say('……好吧，我自己出'); keep('gear', 0); } else { adj('mood', -5); say('那我先不換了'); } }
-  else if (i === 2) { adj('mood', -3); say('好吧，先不換'); }
-  else if ((h.wallet || 0) >= d.w.p) gearDo(h, d.w, d.w.p, 0);   // 你沒回：錢夠就自己全出
-};
+// 他要去鐵匠鋪、但人不在村子裡（或在忙）：講一聲回來再去，免得你以為錢付了東西沒來
+const gjLater = h => !h.gjob ? '' : heroMapRaw(h) !== 'vil' ? '等我回村子就去鐵匠鋪' : !gjOn(h) ? '等我有空就去鐵匠鋪' : '';
+QH.gearw = function(i, d){ const h = H(); h.gw = 0;   // 舊存檔還開著的那題（12/20 起不再問）：沒說不要就他自己全出
+  if (i === 2) { say('好吧，先不換'); return; } if ((h.wallet || 0) >= d.w.p) gearDo(h, d.w, d.w.p, 0); };
 QH.gearw2 = function(i, d){ const h = H(); h.gw = 0; const p = d.w.p;
-  if (i === 0) { if (S.gold < p) { say('事務所也沒錢……那我再存存看'); return; } if (gearDo(h, d.w, 0, p)) { adj('trust', 3); adj('mood', 4); say(pickS(['老闆你最好了！', '我會好好用的！'])); keep('gear', 1); } }
-  else if (i === 1) { if (S.gold < p) { say('事務所也沒錢……那我再存存看'); return; } if (gearDo(h, d.w, 0, p)) { const debt = p;   /* v22.86（開發者 12/20「玩家會混亂」）：借多少就還多少，不再只還七成 */ h.payback = (h.payback || 0) + debt; adj('trust', 1); say(`好，月底從我的薪酬扣 ${fmt(debt)} 金還你`); } }
+  if (i === 0) { if (S.gold < p) { say('事務所也沒錢……那我再存存看'); return; } if (gearDo(h, d.w, 0, p)) { adj('trust', 3); adj('mood', 4); say(pickS(['老闆你最好了！', '我會好好用的！']) + gjLater(h)); keep('gear', 1); } }
+  else if (i === 1) { if (S.gold < p) { say('事務所也沒錢……那我再存存看'); return; } if (gearDo(h, d.w, 0, p)) { const debt = p;   /* v22.86（開發者 12/20「玩家會混亂」）：借多少就還多少，不再只還七成 */ if (h.gjob && h.gjob.pp) h.gjob.loan = debt; else h.payback = (h.payback || 0) + debt; adj('trust', 1); say(`好，月底從我的薪酬扣 ${fmt(debt)} 金還你${gjLater(h) ? '。' + gjLater(h) : ''}`); } }
   else if (i === 2) { adj('mood', -3); say('嗯……我再存一陣子'); }
 };
 QH.rentHelp = function(i, d){ const h = H();
   if (i === 0) { if (S.gold < d.p) { say('事務所也沒錢了啊……沒關係'); return; } S.gold -= d.p; finAdd('other', -d.p); h.home = d.from; adj('trust', 3); adj('mood', 5); say('謝謝老闆……下個月我會付得出來的'); }
   else if (i === 2) { adj('mood', -2); }
 };
-// 你叫他換（鐵匠頁你按的）：他出三成；小氣、愛存錢或沒錢的不出（錢-3-2 甲）
-function heroPart(total){ const h = H(); if (!h || !total) return 0; const sh = Math.round(total * GEAR_YOU);
-  const stingy = h.goal === 'etf' || h.goal === 'filial';
-  if (stingy || (h.wallet || 0) < sh) { if (!offline && chance(.5)) say(stingy ? '是你叫我換的，錢你出吧' : '我現在沒錢……這次先算你的'); return 0; }
-  h.wallet -= sh; wlAdd(h, 'gear', -sh, '你叫他換的・他出三成'); if (chance(.5)) adj('mood', -1); return sh; }
-
 // ---------- 帳本（錢-4 甲） ----------
 const WL_N = { hunt:'打怪撿的錢', case:'勇者薪酬', farm:'種田工錢', side:'外快', allow:'零用錢', rent:'房租', gear:'裝備、強化', pot:'藥水', hobby:'嗜好', big:'人生大事', kid:'孩子', other:'其他' };
 const WL_ORD = ['hunt', 'case', 'farm', 'side', 'allow', 'other', 'rent', 'gear', 'pot', 'hobby', 'big'];
