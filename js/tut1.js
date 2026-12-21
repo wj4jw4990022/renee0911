@@ -159,7 +159,8 @@ function t1LineOk(){ const F = S.tut.fk; if (!S.tut.line && F && F.st === 1) { c
   if (k === 'pot') (S.tut.lq = S.tut.lq || []).unshift('pot2'); const nx = (S.tut.lq || []).shift(); if (nx && T1L[nx]) S.tut.line = nx; else t1Gap();
   tutCur = null; tutDraw(); if (typeof save === 'function') save(); }
 { const s0 = tutSayTick; tutSayTick = function(){ if (S && S.tut && t2On()) {   // v22.70（開發者 12/19 選 7-1「照第一個月」）：第 2 個月他講的話也排隊，前一樣結束隔 2 小時才講
-      if (S.q || S.tut.line || S.tut.fk || tutCur || !t1Free()) return; const n = (S.tut.s || []).length; s0(); const L = S.tut.s || []; if (L.length !== n) { if (L[L.length - 1] !== 'tired') t1Gap(); else { const h = H(); if (h && h.sta > 40) h.sta = 40; } } return; }   /* v23.06：「有點累」講完排程卡緊接著跳（同一件事），不隔 2 小時 */
+      if (S.q || S.tut.line || S.tut.fk || tutCur || !t1Free() || (typeof sheetT !== 'undefined' && sheetT) || $('tmenu') || $('hmenu')) return;   /* 第三輪檢查員 2：選單、頁面開著先不講（跟第一個月一樣） */
+      const n = (S.tut.s || []).length; s0(); const L = S.tut.s || []; if (L.length !== n) { if (L[L.length - 1] !== 'tired') t1Gap(); else { const h = H(); if (h && h.sta > 40) h.sta = 40; if (typeof popMark === 'function') popMark(); } } return; }   /* 「有點累」講完：體力這時才降；排程卡等 6 秒，讓這句先看完（第三輪檢查員 3） */   /* v23.06：「有點累」講完排程卡緊接著跳（同一件事），不隔 2 小時 */
     if (!(S && S.tut && t1On())) return s0();
     if (!S.tut.on || offline || S.paused || S.q || S.tut.line || S.tut.fk || tutCur || !t1Free() || isAsleep() || sheetT || $('tmenu') || $('hmenu') /* v23.06：選單開著先不講，等關掉 */ || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) return;
     const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
@@ -188,7 +189,8 @@ function t1NextTick(){ try {
   const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act) || isAsleep()) return;
   const mc = S.mcData && S.mcData.m === S.day - 1 && !S.mcData.off && !S.mcQuiet && S.day % 12 !== 0;   // 這個月會跳月結卡
   if (mc && S.tut.mcSeen !== S.day && S.day === 2 && wkOf() === 0) return;   // 等月結卡先跳（第 1 週過了還沒跳就不等了）
-  if (S.q || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on')) return;
+  if (S.q || S.bq || tutCur || S.tut.line || (typeof popBusy === 'function' && popBusy()) || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on')) return;   // v23.06 第三輪檢查員 6：頭上有泡泡、教學框、剛跳過東西時也等
+  if (typeof sheetT !== 'undefined' && sheetT && typeof closeSheet === 'function') closeSheet();   // 跳之前先把開著的頁面收起來（跟新功能卡一樣）
   openPop(t1NextHTML(h), '接下來會碰到的事', '問號', true, true);
   const done = () => { if (!S.tut.wh) { S.tut.wh = 1; TALKN++; try { say('基本的就這些，之後碰到新的我再跟你說。'); } finally { TALKN--; } if (typeof save === 'function') save(); } closeMission(); };   // 真的關掉才記「看過了」（檢查員 2）
   $('popX').onclick = done; const b = $('t1nxOk'); if (b) b.onclick = done; $('mission').onclick = e => { if (e.target.id === 'mission') done(); };
