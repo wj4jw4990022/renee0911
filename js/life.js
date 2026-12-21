@@ -34,8 +34,9 @@ const DQ = [
     r:[h => { goHome(); setAct('rest'); adj('trust', 2); adj('mood', 3); }, h => { adj('stress', 4); adj('trust', -2); if (hx(h, 'C') < .3) adj('mood', -4); }, h => { h.halfDay = dk(); adj('trust', 1); }] },
   { id:'sharpen', am:1, c:h => h.wpn >= 1 && (h.sharp || 0) <= S.day && chance(.5), t:() => '武器有點鈍了，可以拿去磨嗎？（80 金）', o:['去磨吧', '再撐一下'], def:1,
     r:[h => { if (S.gold < 80) { say('……事務所好像沒錢了'); return; } S.gold -= 80; finAdd('svc', -80, '磨刀'); h.sharp = S.day + 3; adj('trust', 1); say('磨好了，砍起來順多了'); }, h => { adj('trust', -1); }] },
-  { id:'meal', am:1, c:() => true, t:() => '今天早餐想吃好一點，可以嗎？（20 金）', o:['吃吧，我請', '你自己付', '吃簡單點'], def:1,
-    r:[h => { if (S.gold >= 20) { S.gold -= 20; finAdd('treat', -20); adj('mood', 5); adj('trust', 1); adj('sta', 3); } }, h => { if ((h.wallet || 0) < 20) { adj('mood', -1); say(pickS(['……我翻了翻錢包。還是吃饅頭好了', '錢包說不行。……饅頭也不錯啦'])); return; } h.wallet -= 20; adj('mood', 3); adj('sta', 3); }, h => { adj('mood', dw(h, 'eating') ? -4 : -1); }] },
+  // v23.05（方絢 12/21「勇者吃完早餐了，才問能不能吃好一點的早餐」）：早上 7 點問時早餐（6:00～6:36）已經吃完了，改成前一晚收工後問「明天早餐」，隔天早上坐下吃那刻才算好處（`bfGoodTick`）
+  { id:'meal', pm:1, c:h => hourOf() >= 15 && !(h.mission && (h.mission.stay || (typeof nightJob === 'function' && nightJob(h.mission)))), t:() => '明天早餐想吃好一點，可以嗎？（20 金）', o:['吃吧，我請', '你自己付', '吃簡單點'], def:1,
+    r:[h => { if (S.gold >= 20) { S.gold -= 20; finAdd('treat', -20); adj('trust', 1); h.bfGood = { d:dk() + 1, m:5 }; } }, h => { if ((h.wallet || 0) < 20) { adj('mood', -1); say(pickS(['……我翻了翻錢包。還是吃饅頭好了', '錢包說不行。……饅頭也不錯啦'])); return; } h.wallet -= 20; h.bfGood = { d:dk() + 1, m:3 }; }, h => { adj('mood', dw(h, 'eating') ? -4 : -1); }] },
   { id:'trick', am:1, c:h => h.act === 'hunt' && h.lv >= 5, t:() => '我想試一招新的打法，可是怕會受傷……', o:['試試看', '小心為上', '你很強，放手打'], def:0,
     r:[h => { gainExp(expNeed(h.lv) * .05); if (chance(.2)) injure('light', '試新招式時扭到'); }, h => { h.carefulNext = 1; adj('mood', -1); }, h => { adj('mood', 3); adj('stress', -2); if (chance(.1)) injure('light', '打得太猛受了傷'); }] },
   { id:'help', am:1, c:h => !!dqFriend(h) && ['hunt', 'rest', 'idle'].includes(h.act), t:h => `${dqFriend(h).name}說家裡缺人手，我可以去幫忙一個早上嗎？`, o:['去吧', '工作要緊'], def:h => hx(h, 'A') > .55 ? 0 : 1,
@@ -752,8 +753,13 @@ function lifeTick(h){   // sim.js dayStart（月初）呼叫
   try { auctionTick(h); } catch (e) { console.error(e); }
   try { interviewTick(h); } catch (e) { console.error(e); }
 }
+// 前一晚說好的「明天早餐吃好一點」：隔天坐下吃早餐那刻才吃到（心情、體力這時才加）；那天沒在家吃（出遠門、躺著），錢照付、好處照給，不講那句　§I2-3
+function bfGoodTick(h, hr){ const g = h.bfGood; if (!g) return;
+  if (dk() > g.d || (dk() === g.d && hr >= MEAL_T.bf[1])) { h.bfGood = null; adj('mood', g.m); adj('sta', 3); return; }
+  if (dk() === g.d && typeof routineNow === 'function' && routineNow(h) === 'bf') { h.bfGood = null; h.bfGoodDay = dk(); adj('mood', g.m); adj('sta', 3); if (!S.q) say(pickS(['今天的早餐多一顆蛋！', '牛奶是熱的、麵包是剛烤的！', '好吃的早餐，一整天都有力氣'])); } }
 function lifeHour(h, hr){   // main.js simulate 每一刻呼叫（只在線上）
   if (!lifeOk(h)) return;
+  bfGoodTick(h, hr);
   const D = S.dq;
   if (D && D.day === dk() && !D.done && D.when === 'am' && hr >= 7 && hr < 9 && !S.q) { D.done = 1; if (!(h.mission && h.mission.stay)) dqAsk(h, 'am'); }   // v21.91：住在獵人小屋的早上，不問早餐、小孩發燒這些在村子才有的事
   if (h.halfDay === dk() && h.act === 'hunt' && hr >= 12.5) { h.halfDay = null; goHome(); say(pickS(['半天到了，回去囉', '今天就到這裡'])); }

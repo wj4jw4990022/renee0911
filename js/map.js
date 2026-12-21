@@ -3243,6 +3243,7 @@ function rMeal(h, now, x, yb, bf, wx, drink){   // drink：酒館多一杯（'be
   const tx = x - 11, ty = yb - 9; FD(MEAL_FS.mtab(), tx, yb);   // 桌子在他前面，蓋住肚子以下
   const left = 3 - Math.min(3, Math.floor(p * 3.6)), egg = p < .28, mugX = x + 5;   // 麵包剩幾塊、蛋吃掉了沒
   if (bf) { FD(MEAL_FS.plate(), tx, ty); if (left) FD(MEAL_FS['bread' + left](), tx + 1, ty - 1); if (egg) FD(MEAL_FS.egg(), tx + 2, ty - 4);   // 煎蛋疊在麵包上
+    if (h.bfGoodDay === dk()) { FD(MEAL_FS.plate(), tx + 8, ty); if (p < .5) FD(MEAL_FS.egg(), tx + 9, ty - 1); }   // v23.05：前一晚說好吃好一點，旁邊多一盤煎蛋（吃到一半蛋吃掉，空盤留著）
     if (ph !== 'sip') { FD(MEAL_FS.mug(), mugX, ty); if (p < .8) pR(mugX, ty - 4, 3, 1, '#f4eee0'); } }
   else { const bx = drink ? x - 3 : x + 4; FD(MEAL_FS.bowl(), bx, ty); if (p < .8) pR(bx + 1, ty - 3, 5, 1, '#c0703a'); if (left) FD(MEAL_FS['bread' + left](), tx + 1, ty); }
   if (p < .7 && ph !== 'sip') { const k = Math.floor(now / 300) % 4, sx = bf ? mugX + 1 : drink ? x : x + 7; ctx.globalAlpha = .7; pR(sx, ty - 7 - k, 1, 2, '#ffffff'); pR(sx + 2, ty - 9 - (k + 2) % 4, 1, 2, '#ffffff'); ctx.globalAlpha = 1; }   // 冒熱氣
