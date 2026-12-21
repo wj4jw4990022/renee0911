@@ -38,7 +38,7 @@ function prState(h){ const r = S.potRun;
   if (!prAway(h)) return typeof sheetOk === 'function' && !sheetOk('gear', 'pot') ? { off:1, t:'他在村子裡，缺藥水會自己去買' } : { mode:'vil', t:'他在村子裡，去倉庫直接給他' };   // §K0 v22.84（Duet 五局第 4 局：「去倉庫給他」按了是還沒開放）
   if (S.potRunDay === dk()) return { off:1, t:'今天送過了，明天才能再送' };
   const m = prMode(h); return { mode:m, t:m === 'far' ? `驛站送到據點，${hourOf() >= 15 ? '明天' : '今天'}晚上拿到` : `約 ${prHrTxt(prHr(h))} 送到` }; }
-const prHr = h => Math.abs((h.x || GX) - GX) / (UPH.walk * 1.6) + .15;   // 跑腿的用跑的，比走路快六成
+const prHr = h => Math.abs((h.x || GX) - GX) / (UPH.walk * WILD_K * 1.6) + .15;   // 跑腿的用跑的，比勇者走路快六成（12/21 勇者走路 50，跟著乘 WILD_K）
 const prHrTxt = hr => hr < .75 ? '半小時' : `${Math.max(1, Math.round(hr * 2) / 2)} 小時`;
 function prCard(){ const h = H(); if (!h) return; const hp = Math.round(clamp(h.hp || 0, 0, 1) * 100), st = prState(h);
   const rows = PT.map(([k, n, ...F]) => { const a = F.map(f => h[f] || 0), t = a[0] + a[1] + a[2]; if (k === 'm' && !h.mpMax && !t) return '';

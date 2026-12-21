@@ -12,7 +12,7 @@ cv.addEventListener('click', e => { $('alerts').classList.remove('open'); $('bel
   if (vilMiniHit(sx, sy)) return; mapClick(cam.x + (sx - 180) / cam.z, cam.y + (sy - SH / 2) / cam.z); });
 let mons = [];
 // v17.36：每區 4 隻，區域橫切成 4 格、一隻一格，不會擠在一起（打倒的那隻重生前看不到，所以畫面上通常 3～4 隻）
-const WILD_K = 1.2;   // 12/15（開發者「在野外的移動速度再快 1.2 倍」）：他在野外走路比原本（34）快 1.2 倍；走路的路程時間（legHours）也跟著短 1.2 倍，預計到達才對得上
+const HERO_WALK = 50, WILD_K = HERO_WALK / 34;   // 12/21（方絢「基礎移動速度增加到50」、選「直接 50」）：勇者走路村裡、野外都是 50（原本 34，各乘 1.2 約 41），WILD_K、VIL_K 都＝50÷34；路程時間（legHours）跟著短；騎馬＝50 的 2.5 倍（125）；你自己走路 40 在 agwalk.js AG_WALK_K
 const MON_N = 6;   // 12/15（開發者「增加怪物數量」）：他在打的那層、任務那層 4 → 6 隻（路分 6 格、一格一隻）
 // v19.64（開發者 15:51「門口到安全點末端的位置不要有怪物」「怪物是站在平面道路上的，會飛的可以稍微騰空」）
 const monLo = z => { const R = ZONES[z].rect; return cellOf(z) === 0 && typeof safeEnd === 'function' ? Math.max(R[0] + 14, safeEnd(z) + 34) : R[0] + 14; };   // v19.84（開發者 12/6「會站在農田上，這是不對的，應該在平地上，農田是給工人進去耕作的」）：怪物離農田（安全點）再遠 34 格，勇者站在怪的左邊打也不會踩進農田
@@ -172,8 +172,8 @@ const vPathLen = k => { const d = vDoor(k); return d ? Math.max(4, Math.hypot(d.
 // v17.93：遊戲時間倍率（×1／×3／×10、睡著再 ×3）；村子裡走路、進門、閒晃停頓都乘上它，才不會時鐘跑很快人卻慢慢走
 let G_MUL = 1;
 // v21.64（開發者 12/13「勇者在村莊走路的速度太快了，移動速度跟野外一樣」）：村子裡走路＝野外的 34（跛腳一樣打折）；走得慢的份用時鐘放慢補回來（V.slow，main.js slowMul），幾點到照舊
-// 12/16（開發者「勇者在村莊走路的速度增加1.2倍 時間流速不變」）：村子裡走路、走階梯、走門前小路都快 1.2 倍（VIL_K）；時鐘放慢的份照原本 34 算（V.slow 除回 VIL_K），所以時間流速跟原本一樣，只是比較早走到
-const VIL_K = 1.2, V_SPD = 34 * VIL_K, vLame = h => (hasP(h, 'lame') ? [.7, .85, .95][h.aid || 0] : 1) * (hwOn(h) && !vCarry() ? HW_SPD[h.hw.k] || .6 : 1);   // §D4-2：受傷走回來比較慢（被擡著的照擡的人走）
+// 12/21：村子裡走路、走階梯、走門前小路都是 50（VIL_K＝WILD_K＝50÷34）；時鐘放慢的份照原本 34 算（V.slow 除回 VIL_K），所以時間流速跟原本一樣，只是比較早走到
+const VIL_K = WILD_K, V_SPD = 34 * VIL_K, vLame = h => (hasP(h, 'lame') ? [.7, .85, .95][h.aid || 0] : 1) * (hwOn(h) && !vCarry() ? HW_SPD[h.hw.k] || .6 : 1);   // §D4-2：受傷走回來比較慢（被擡著的照擡的人走）
 function vilTick(dt0, now){ homeSync(H());
   const dt = dt0 * Math.max(0, Math.min(G_MUL, 30)), h = H(), raw = heroMapRaw(h), alive = !['dead', 'retired', 'left'].includes(h.act) && !heroHidden(h);
   if (V.lastRaw === 'vil' && raw !== 'vil' && alive && V.x != null && !offline) { V.exiting = now + 3000; V.exT = 0; if (S.day < 1 && (S.gen || 1) === 1) { h.pots = Math.max(h.pots || 0, 5); h.mpPots = Math.max(h.mpPots || 0, 3); } }   // §D4-2c 12/20（方絢「第一個月……讓勇者藥水充足」）：第一個月每次出門前，身上藥水補到紅 5、藍 3   // 要出門：先走到村口（v21.64：走多久都等他，走到才出發）
@@ -807,10 +807,10 @@ function drawVillage(now){
   const hv = heroMap(h) === 'vil' && !V.inside ? villagePos(h)[0] : null, hvy = hv != null ? villagePos(h)[1] : 0;
   // v17.107：村民也讓勇者（原本只互相讓開，常和勇者站在同一格）：靠太近就往旁邊退，要往那邊走的就換一條線
   // v18.1：要從勇者旁邊走過去的人，改走離勇者最遠的那條線繞過去（原本一直被往回推，卡在勇者旁邊走不過去）
-  // v21.68（開發者 12/13「勇者會推著村民」）：他在走路時不推人（他 34、推人 30，會一路推著走），快走到的人先換到另一條走道讓他過；他站著時才往旁邊退
+  // v21.68（開發者 12/13「勇者會推著村民」）：他在走路時不推人（他走路 50〔12/21〕、推人 30，會一路推著走；讓路的距離照他的速度放大），快走到的人先換到另一條走道讓他過；他站著時才往旁邊退
   const farLane = () => LANES.reduce((a, b) => Math.abs(b - V.y) > Math.abs(a - V.y) ? b : a);
   if (hv != null && V.fa > .5) list.forEach(([n, p]) => { if (p.cl) return; const dx = p.x - hv;
-    if (V.mv || (LZ_W && LZ_W.mv)) { if (Math.abs(p.y + VOFF[p.t || 0] - hvy) < 9 && Math.abs(dx) < 34 && (Math.abs(dx) < 15 || (dx < 0) === !!(V.mv ? V.left : LZ_W.left))) p.ty = farLane(); return; }
+    if (V.mv || (LZ_W && LZ_W.mv)) { if (Math.abs(p.y + VOFF[p.t || 0] - hvy) < 9 && Math.abs(dx) < 34 * VIL_K && (Math.abs(dx) < 15 || (dx < 0) === !!(V.mv ? V.left : LZ_W.left))) p.ty = farLane(); return; }
     if (Math.abs(dx) < 15 && Math.abs(p.y + VOFF[p.t || 0] - hvy) < 7) {
     const passing = Math.abs(p.tx - p.x) > 2 && Math.abs(p.tx - hv) >= 15 && Math.sign(p.tx - p.x) === Math.sign(hv - p.x);
     if (passing) { p.ty = farLane(); return; }
@@ -2675,8 +2675,8 @@ function legHours(h, mode, fromX, toX){
   const dist = Math.abs(toX - fromX);
   if (mode === 'tele') return .3;
   if (mode === 'coach') { const lo = Math.min(fromX, toX), hi = Math.max(fromX, toX), seg = Math.max(0, Math.min(hi, COACH_B()) - Math.max(lo, COACH_A()));
-    return .25 + (dist - seg) / (h.horse ? UPH.horse * horseSpd(h) : UPH.walk * WILD_K); }   /* v19.72：坐馬車那段瞬間到 */   // 平均等車 15 分鐘
-  return dist / (UPH[mode] * (mode === 'horse' ? horseSpd(h) : mode === 'walk' ? WILD_K * (h.hw ? HW_SPD[h.hw.k] || .6 : 1) / (h.hw ? 1.25 : 1) : 1));   /* §D4-2：一跛一跛走，連停下來喘氣的時間一起算 */   // 12/15：他走路照野外新速度（你跑業務的 agwalk 不用這個，照舊）   // v17.102：馬的感情越好跑越快
+    return .25 + (dist - seg) / (h.horse ? UPH.horse * WILD_K * horseSpd(h) : UPH.walk * WILD_K); }   /* v19.72：坐馬車那段瞬間到 */   // 平均等車 15 分鐘
+  return dist / (UPH[mode] * (mode === 'horse' ? WILD_K * horseSpd(h) : mode === 'walk' ? WILD_K * (h.hw ? HW_SPD[h.hw.k] || .6 : 1) / (h.hw ? 1.25 : 1) : 1));   /* §D4-2：一跛一跛走，連停下來喘氣的時間一起算 */   // 12/15：他走路照野外新速度（你跑業務的 agwalk 不用這個，照舊）   // v17.102：馬的感情越好跑越快
 }
 // 任務的單程時間（接任務時算好，存在任務上）
 function missionTGo(h, o){ if (!o || o.z == null || o.z < 0 || !ZONES[o.z]) return 0; const R = ZONES[o.z].rect, cx = (R[0] + R[2]) / 2, m = pickMode(h, GX, cx); return legHours(h, m, GX, cx); }
