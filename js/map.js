@@ -119,7 +119,7 @@ const villagePos = h => { if (V.st) { const q = V.st, k = clamp(q.p, 0, 1); retu
 // 這件事要去哪棟、要不要進屋
 // v21.10（開發者 12/9 截圖「顯示在酒館可是卻在事務所前面」）：有大事要談、他在事務所門口等你——走路和上面的字都看這一個
 const lzTwo = () => { const z = S.lz; return !!z && z.day === dk() && !z.done && (!!z.with || z.k === 'boss' || !!(S.bq && S.bq.q.key === 'lzJoin' && S.bq.q.bid === z.bid)); };   // v21.51（開發者 12/13 說「修」）：你正陪著他（陪他去、約好一起出去）——想談大事也等這段結束，不會喝到一半跑去事務所、上面還寫在酒館
-const bigLate = () => !!S && S.bigLate === dk() && hourOf() < 22.5;   // §I7-15 v23.08：陪你吃喝那晚陪完才說有事，一起走回事務所（wrap.js wpBigTick），這晚 22:30 前都可以談
+const bigLate = () => !!S && S.bigLate === dk() && hourOf() < 22.5;   // §I7-15 v23.07：陪你吃喝那晚陪完才說有事，一起走回事務所（wrap.js wpBigTick），這晚 22:30 前都可以談
 const bigWait = h => { try { const hr = hourOf(); return typeof DR !== 'undefined' && !DR && !!S.bigQ && S.bigQ.length > 0 && hr >= 8 && (hr <= 21.5 || bigLate()) && !lzTwo() && !busyAway(h) && !sleeping() && heroMap(h) === 'vil'; } catch (e) { return false; } };
 function vilGoal(h){
   const hr = hourOf();
@@ -355,7 +355,7 @@ function lzDnWait(h, z){ z = z || lzOn(h); if (!z || z.dm || z.done || z.k === '
   const g = LZ[z.k].g; if (!g || g[0] === 'tavern' || g[0] === 'home') return false;
   if (z.t0 == null || z.t0 < 17) return false;   /* 舊存檔沒記幾點挑的：照舊 */   // 中午就收工、下午已經在外面的，照舊（檢查員第 1 條）
   return hourOf() < MEAL_T.dn[1] || routineNow(h) === 'dn'; }   // 跑腿晚回來、晚餐延後的，也等吃完（檢查員第 4 條）
-function lzNow(h){ const z = lzOn(h); if (!z) return null; if (lzDnWait(h, z)) return ['home', 1]; if (z.k === 'boss' && z.done && z.bigAsk && bigLate() && S.bigQ && S.bigQ.length) return ['office', 0];   /* §I7-15 v23.08：陪完一起走回事務所談 */ return z.k === 'boss' ? (z.dk === 'walk' ? ['stage', 0] : ['tavern', 1]) : LZ[z.k].g; }
+function lzNow(h){ const z = lzOn(h); if (!z) return null; if (lzDnWait(h, z)) return ['home', 1]; if (z.k === 'boss' && z.done && z.bigAsk && bigLate() && S.bigQ && S.bigQ.length) return ['office', 0];   /* §I7-15 v23.07：陪完一起走回事務所談 */ return z.k === 'boss' ? (z.dk === 'walk' ? ['stage', 0] : ['tavern', 1]) : LZ[z.k].g; }
 function lzTxt(h){ const z = lzOn(h); return z ? (lzDnWait(h, z) ? '等著吃晚餐，吃完再出門' : LZ[z.k].txt(z)) : ''; }
 // v21.45（開發者 12/12「在廣場散步沒有動畫」，錯 AK）：散步到了廣場，沿著噴水池左右慢慢走、走到邊上停一下；跟你約的那晚你跟在旁邊
 const lzWalkK = z => !!z && (z.k === 'walk' || (z.k === 'stars' && !starUp()) || (z.k === 'boss' && z.dk === 'walk'));
@@ -519,7 +519,7 @@ function lzTopFx(now){ const h = H(), pray = lzAt(h, 'pray'), stars = lzAt(h, 's
   ctx.restore(); }
 function lzGuest(now){ const h = H(); for (const k of ['chat', 'date']) { if (!lzAt(h, k)) continue; const n = npc(S.lz.id); if (!n || !n.alive) return;
   const x = V.x + 16; V.left = false; drawSprite(ctx, n, x, (V_WALK + VOFF[V.t || 0]), false, now, { moving:false, left:true });
-  const b = Math.floor(now / 1600) % 4, t = b % 2 === 0;   // §I7-15 v23.08：朋友開心 → 他想到了 → 朋友想到了 → 他開心（他開心時跳兩下，wrap.js）
+  const b = Math.floor(now / 1600) % 4, t = b % 2 === 0;   // §I7-15 v23.07：朋友開心 → 他想到了 → 朋友想到了 → 他開心（他開心時跳兩下，wrap.js）
   emoAt(k === 'date' ? '戀愛' : (b === 0 || b === 3) ? '開心' : '想到了', t ? x : V.x, (V_WALK + VOFF[V.t || 0]) - 22 - (t ? 0 : 2), now); } }
 
 // ================= v18.7：接了夜間任務，白天勇者自己決定做什麼（開發者 11/29 22:28「也可以出去打怪」） =================　§夜-2
@@ -2466,7 +2466,7 @@ function drawVilGuests(now){
     lzGuest(now); lzShow(now); try { gjShow(now); } catch (e) { if (!scnErr++) console.error(e); } try { boxShow(now); } catch (e) { if (!scnErr++) console.error(e); } try { meetDraw(now); } catch (e) {} meFollow(now); patrolDraw(now); chaseDraw(now);
   } catch (e) { if (!scnErr++) console.error(e); }
 }
-const guestIds = () => { const hr = hourOf(), a = EPC ? [EPC.npc] : []; { const k = H().sitKids, F = typeof TF_SIT !== 'undefined' && TF_SIT; if (k && k.id) a.push(k.id); if (F && F.id) a.push(F.id); if (typeof tfGuest === 'function') a.push(...tfGuest()); }   /* v22.01：顧小孩那段，家長出門去了（交接、來接由 tufa.js 另外畫） */ if (S.welcome && S.welcome.day === dk() && hr < 20) a.push(S.welcome.id); if (S.thank && S.thank.day === dk() && hr >= 18.5 && hr < 22) a.push(S.thank.id); { const z0 = lzOn(H()), z = z0 && !lzDnWait(H(), z0) ? z0 : null; /* v23.07：他還在家吃晚餐，朋友照常在路上 */ if (z && (z.k === 'chat' || z.k === 'date' || z.k === 'lchat') && z.id) a.push(z.id); if (z && z.k === 'lchat' && z.id2) a.push(z.id2); if (z0 && z0.k === 'ytrain' && typeof oydIds === 'function') /* v23.07：後院陪練的人照舊先去後院等 */ a.push(...oydIds()); }   /* v22.29：約來事務所打牌的朋友、後院對練的人也從路上收走（剖面圖畫的是他們本人，不能同時出現兩處） */ { const m = H().mission; if (m && m.ag === 'smith' && H().act === 'mission' && mPhase(H()) === 'slot') a.push('chen'); } if (gjAt(H())) a.push('chen');   /* v22.24：鐵匠在鐵匠鋪門口替他敲（gjShow 畫），平常站的那個不畫 */ if (CH && CH.vic) a.push(CH.vic); if (typeof wpGuest === 'function') a.push(...wpGuest()); /* §I7-15 v23.08：道別演出、道別後走開的朋友 */ return a; };
+const guestIds = () => { const hr = hourOf(), a = EPC ? [EPC.npc] : []; { const k = H().sitKids, F = typeof TF_SIT !== 'undefined' && TF_SIT; if (k && k.id) a.push(k.id); if (F && F.id) a.push(F.id); if (typeof tfGuest === 'function') a.push(...tfGuest()); }   /* v22.01：顧小孩那段，家長出門去了（交接、來接由 tufa.js 另外畫） */ if (S.welcome && S.welcome.day === dk() && hr < 20) a.push(S.welcome.id); if (S.thank && S.thank.day === dk() && hr >= 18.5 && hr < 22) a.push(S.thank.id); { const z0 = lzOn(H()), z = z0 && !lzDnWait(H(), z0) ? z0 : null; /* v23.07：他還在家吃晚餐，朋友照常在路上 */ if (z && (z.k === 'chat' || z.k === 'date' || z.k === 'lchat') && z.id) a.push(z.id); if (z && z.k === 'lchat' && z.id2) a.push(z.id2); if (z0 && z0.k === 'ytrain' && typeof oydIds === 'function') /* v23.07：後院陪練的人照舊先去後院等 */ a.push(...oydIds()); }   /* v22.29：約來事務所打牌的朋友、後院對練的人也從路上收走（剖面圖畫的是他們本人，不能同時出現兩處） */ { const m = H().mission; if (m && m.ag === 'smith' && H().act === 'mission' && mPhase(H()) === 'slot') a.push('chen'); } if (gjAt(H())) a.push('chen');   /* v22.24：鐵匠在鐵匠鋪門口替他敲（gjShow 畫），平常站的那個不畫 */ if (CH && CH.vic) a.push(CH.vic); if (typeof wpGuest === 'function') a.push(...wpGuest()); /* §I7-15 v23.07：道別演出、道別後走開的朋友 */ return a; };
 
 // 武鬥大會打完才公布（內容和原本的 runTour 後半段一樣）
 function tourApply(pl){

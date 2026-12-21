@@ -120,7 +120,7 @@ const TF_SHOW = {
   // 跟村民聊天：村民從畫面外走過來，兩人面對面說幾句（他頭上開心），再各走各的
   friend(h, vil, can){ if (!vil || !can) return tfLater(h, 'friend'); const n = tfVil(h); if (!n) return tfLater(h, 'friend');   // 村民都在畫面上：等一下再演
     const L1 = tfRole(TF_HI, n, h), L2 = n.role === 'tavern' && youth(h) ? '好啊，我去喝果汁' : (TF_RE[n.role] || TF_RE['']);   // 少年不喝酒
-    // §I7-15 v23.08（方絢 12/21 草圖第 2 版「可以」）：聊完先道別再走——他說「那我先走囉」、對方回一句，兩人冒開心，他開心時跳兩下（wrap.js hopGo）
+    // §I7-15 v23.07（方絢 12/21 草圖第 2 版「可以」）：聊完先道別再走——他說「那我先走囉」、對方回一句，兩人冒開心，他開心時跳兩下（wrap.js hopGo）
     const L3 = pickS(['那我先走囉！', '改天再聊！']), L4 = typeof wpRe === 'function' ? wpRe(n, 'chat', h) : '好，改天見。';
     tfScene({ k:'friend', ids:[n.id], mk:T => { const W = T.W; T.E = W + 7600; T.dur = T.E + W; T.cues = [[W + 2200, () => say(L2)], [W + 2600, () => { TF_NPC = n; tfRunEv('friend'); }], [W + 2800, () => { if (typeof hopGo === 'function') hopGo(); }], [W + 5300, () => say(L3)]]; },
       draw:(p, now) => { const w = tfWalk(p, TS.W, TS.E, 18, 1); tfDraw(n, w.x, TS.y, now, { moving:w.mv, left:w.left });
