@@ -35,7 +35,7 @@ QH.t1Ask = function(i){ const h = H(); if (!S.tut) return; const go = h && h.act
   if (go) { h.noBf = dk(); startHunt(0); } if (typeof tutDraw === 'function') tutDraw(); if (typeof save === 'function') save(); };
 // §新-1 v23.06（第一階段檢查 12/21 第 4 條）：關掉教學的入口（開場選「不用，我很熟了」、教學框 ✕「整個教學都關掉」、設定頁開關）都走這裡：教學關掉、選單全開、布告欄換一般的；新手保護照留到第 2 個月底（t1Safe 看 S.tut.safe）
 function t1Off(){ if (!S.tut) return; const nb = (S.gen || 1) === 1 && S.day < 2; S.tut.on = 0; S.tut.m1 = 0; if (nb) S.tut.safe = 1; S.tut.line = null; S.tut.lq = []; S.tut.fk = null;
-  { const o = S.featOpen = S.featOpen || []; (typeof FEAT_V3 !== 'undefined' ? FEAT_V3 : []).forEach(x => { if (!o.includes(x)) o.push(x); }); }   /* 選單一開始全開 */
+  if (nb) { const o = S.featOpen = S.featOpen || []; (typeof FEAT_V3 !== 'undefined' ? FEAT_V3 : []).forEach(x => { if (!o.includes(x)) o.push(x); }); }   /* 選單一開始全開：只在前兩個月（第二輪第 4 條：第 3 個月起按 ✕ 只關教學，小功能照原本的卡一張一張開） */
   tutCur = null; if (nb && !(S.queue || []).length) refreshOffers();   /* 布告欄換回一般的（檢查員 10） */ }
 function t1AskTick(){ if (!S || !S.tut || !S.tut.m1 || S.tut.asked || !H() || !tutHas('d', 1) || S.q || offline || S.day > 0) return;   // 舊存檔（答完草原那題、還沒問過）補問；新局在 pickHero 就問了
   S.tut.asked = 1; ask('t1Ask', T1_ASK, T1_OPTS, {}, 2); }

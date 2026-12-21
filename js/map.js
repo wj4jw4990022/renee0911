@@ -2267,7 +2267,7 @@ function carryMeetTick(dt, dt0){ const c = S.carry, pl = bedPlace(H()); dt0 = G_
 function drawCarryEmpty(now, y){ const c = S.carry; if (!c || c.cx == null) return; const x = Math.round(c.cx), mv = c.w == null && c.fa >= 1, ga = ctx.globalAlpha;
   ctx.globalAlpha = ga * (c.fa ?? 1); ctx.fillStyle = '#8a5a3a'; ctx.fillRect(x - 16, y - 3, 32, 2); ctx.fillStyle = '#d8c9a0'; ctx.fillRect(x - 12, y - 4, 24, 1);   // 空擔架：木桿加一塊布
   pxPerson(x - 15, y + 4, '#5a8a5a', 1, now, { mv, left:c.w == null ? !!c.left : false }); pxPerson(x + 15, y + 4, '#3f6ea0', 2, now, { mv, left:c.w == null ? !!c.left : true }); ctx.globalAlpha = ga; }
-function drawCarry(now, x, y){ ctx.fillStyle = '#8a5a3a'; ctx.fillRect(x - 16, y - 3, 32, 2); pxPerson(x - 15, y + 4, '#5a8a5a', 1, now); pxPerson(x + 15, y + 4, '#3f6ea0', 2, now); }
+function drawCarry(now, x, y){ const o = { mv:!!V.mv, left:!!V.left }; ctx.fillStyle = '#8a5a3a'; ctx.fillRect(x - 16, y - 3, 32, 2); pxPerson(x - 15, y + 4, '#5a8a5a', 1, now, o); pxPerson(x + 15, y + 4, '#3f6ea0', 2, now, o); }   // v23.06（第二輪第 8 條）：擡著走時兩個人一起邁步、一起朝前
 // 狀態列的進度
 function scnCnt(){ const s = SCN; if (!s) return ''; const pct = v => Math.round(clamp(v, 0, 1) * 100) + '%';
   { const L0 = H() && H().mission && H().mission.lv;   // v21.05

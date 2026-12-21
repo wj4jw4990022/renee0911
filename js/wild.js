@@ -508,7 +508,7 @@ function campRaid(h){ const z = h.campZ, c = h.campC || 0; if (!(z >= 0) || !cha
   const r = ratio(h, cellD(z, c)) * (h.sta < 30 ? .85 : 1), win = chance(clamp(winP(r) + .1, .05, .97));
   if (!offline) RAID = { t:performance.now(), win, k:'z' + z + (typeof ambKey === 'function' ? ambKey(z, c) : 'a') };
   if (win) { adj('sta', -8); ev('good', '夜襲', `半夜有${mn}摸到營地，${h.name}醒來把牠打跑了`); if (!offline) say(pickS(['……睡到一半被吵醒', '想偷襲？門都沒有'])); }
-  else { injure('light', `半夜${mn}摸到營地，${h.name}被打傷，天亮後自己一跛一跛走回村子`); } }   // v23.06（第一階段檢查第 18 條）：v23.00 起受傷是自己走回來，字跟畫面對上
+  else { injure('light', `半夜${mn}摸到營地，${h.name}被打傷`); } }   // v23.06（第二輪第 7 條）：受傷當下就一跛一跛走回村子，「受了輕傷、要休息到…」由 injure 接在後面
 // 畫面：帳篷＋營火（睡著時他在帳篷裡）
 let CAMP_TENT = null;
 function campTent(){ if (CAMP_TENT) return CAMP_TENT; const c = document.createElement('canvas'); c.width = 44; c.height = 28; const g = c.getContext('2d');
