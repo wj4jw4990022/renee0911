@@ -974,7 +974,7 @@ const T2_BIG = ['fin', 'sch', 'ppl', 'office'], T2_SMALL = ['hero', 'equip', 'sh
 function t2Feat(){ const w = wkOf(), T = S.tut, op = f => S.featOpen.includes(fid(f));
   for (let i = 0; i <= Math.min(3, w); i++) { const k = T2_BIG[i], f = featRow(k); if (!f || op(f)) continue;
     if (k === 'fin' && w === 0 && T.mcSeen !== S.day && S.mcData && S.mcData.m === S.day - 1) continue;   // 錢：月結卡先跳
-    if (k === 'sch' && !T.tired) continue;   // 排程：他第一次有點累那晚開，接著教排休假
+    if (k === 'sch' && !(T.tired && tutSaid('tired'))) continue;   // 排程：他第一次有點累那晚開，接著教排休假
     return f; }
   if (T.sw === dk()) return null;
   { const b = featRow(T2_BIG[Math.min(3, w)]); if (b && !op(b)) return null; }   // 這週的大事先開，小卡排在後面（開發者 12/19「先修」：第 2 週的「裝備」比排程早跳）

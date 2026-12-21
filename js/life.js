@@ -121,10 +121,14 @@ function dqAsk(h, slot){
   S.dqLast = S.dqLast || {};   // v20.99（12/8 試跑：剪頭髮連兩個月問）：同一件小事至少隔半年才再問
   const pool = DQ.filter(q => q[slot] && dk() - (S.dqLast[q.id] ?? -99) >= 6 && (() => { try { return q.c(h); } catch (e) { return false; } })());
   if (!pool.length) return false;
-  const q = pool[Math.floor(Math.random() * pool.length)]; S.dqLast[q.id] = dk();
-  ask('daily', typeof dqText === 'function' ? dqText(q, h) : q.t(h), typeof dqOpts === 'function' ? dqOpts(q) : q.o, { id:q.id }, 1); return true;   // v20.52：選項也照經紀人的口氣   // v20.51：照個性換問法
+  const q = pool[Math.floor(Math.random() * pool.length)], prev = S.dqLast[q.id]; S.dqLast[q.id] = dk();
+  ask('daily', typeof dqText === 'function' ? dqText(q, h) : q.t(h), typeof dqOpts === 'function' ? dqOpts(q) : q.o, { id:q.id, prev }, 1); return true;   // v20.52：選項也照經紀人的口氣   // v20.51：照個性換問法
 }
+// §I2-3 v23.06 第二輪第 3 條：早餐那題沒回＝當作沒這回事；沒問成（太晚、有別的泡泡、這週額度用完）不算問過，隔天傍晚可以再問
+const mealQ = q => !!(q && q.key === 'daily' && (q.data || {}).id === 'meal');
+function mealUnask(q){ const p = (q.data || {}).prev; S.dqLast = S.dqLast || {}; if (p == null) delete S.dqLast.meal; else S.dqLast.meal = p; }
 QH.daily = function(i, d){
+  if (i < 0 && d && d.id === 'meal') { mealUnask({ data:d }); return; }   // 額度用完直接交給他（qSkip）也走這裡：不替你選、不講反應
   if (d && d.id === 'stage') return stgAns(i, d);   // v21.54
   const h = H(), q = DQ.find(x => x.id === d.id); if (!q) return;
   const yes = i >= 0, def = typeof q.def === 'function' ? q.def(h) : q.def, k = yes ? i : def;

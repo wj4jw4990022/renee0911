@@ -79,8 +79,9 @@ function t1Tick(){ try { if (!S || !S.tut || offline) return; if (!document.hidd
 function t2Tick(h){ if (['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   if (!S.tut.ppl && tutHas('d', 9) && h.lastMeal === dk() && t1Hr() >= 19) S.tut.ppl = 1;   // v22.90：第 2 個月才約吃飯，一樣在酒館碰到小莎 → 人際開
   // §新-1 v23.06（第一階段檢查 12/21 第 2、11 條）：只在傍晚（17:30～21:00）他在村子、沒在做委託、沒躺病床、你也沒出門時才「有點累」；那晚沒教到排休假（排程卡被別的擋住、他晚回），過了 21 點就收回，等下一個傍晚再來，不在早上他精神好時說累
+  if (S.tut.tired && tutHas('k', 7)) S.tut.tired = 0;   /* v23.06 第二輪第 1 條：排休假那步按「這步先不用」＝這件事結束，不再每天傍晚累 */
   if (S.tut.tired && !tutHas('d', 7) && !(tutCur && tutCur.n === 7) && (S.tut.tiredD !== dk() || t1Hr() >= 21)) { S.tut.tired = 0; S.tut.s = (S.tut.s || []).filter(k => k !== 'tired'); }   /* 隔天傍晚重來時，「有點累」那句也重講 */
-  if (!S.tut.tired && !tutHas('d', 7) && wkOf() >= 1 && t1Hr() >= 17.5 && t1Hr() < 21 && heroMap(h) === 'vil' && !['mission', 'bed'].includes(h.act) && h.bedDays <= 0 && !S.agOut && !isAsleep()) { S.tut.tired = 1; S.tut.tiredD = dk(); if (h.sta > 40) h.sta = 40; }
+  if (!S.tut.tired && !tutHas('d', 7) && !tutHas('k', 7) && wkOf() >= 1 && t1Hr() >= 17.5 && t1Hr() < 21 && heroMap(h) === 'vil' && !['mission', 'bed'].includes(h.act) && h.bedDays <= 0 && !S.agOut && !isAsleep()) { S.tut.tired = 1; S.tut.tiredD = dk(); }   /* v23.06 第二輪第 7 條：先只記「今晚要累」，體力等「有點累」那句真的講出來才降（下面 tutSayTick） */
   if (S.queue.some(it => it.kind === 'rest' && it.by !== 'hero') && S.tut.tired && !tutHas('d', 7)) tutDone(7); }
 setInterval(t1Tick, 400);
 // v22.70（開發者 12/19 選「第一眼只留他的問題」）：新手第一個月剛進村子，只看得到地圖、左上那張、他的問題和教學框；
@@ -109,7 +110,7 @@ const t1MealI = () => TALK.findIndex(t => t.k === 'meal');
 TUT.push(
   { n:6, when:() => t1On() && !S.q && !S.agOut /* 12/18 討論決定 1：你出門談案子時先不教，回事務所再教 */ && !!$('bqb') && !!(S.bq && S.bq.q && (S.bq.q.data || {}).id === 't1eat') && !sheetT,
     at:() => [$('bqb'), '頭上冒東西，點一下。'] },
-  { n:7, when:() => t2On() && !!S.tut.tired && H().act !== 'bed' && !S.agOut /* v23.06：躺病床、你出門時不教 */ && (typeof featOn !== 'function' || featOn('sch')) /* v22.70：選單的「排程」先開（新功能卡）才教 */ && !S.queue.some(it => it.kind === 'rest') && S.queue.length < Q_MAX && !S.q /* v22.90（五局試玩：新功能卡說「照黃框按」，他在做委託就沒黃框）：做委託時也教 */,
+  { n:7, when:() => t2On() && !!S.tut.tired && tutSaid('tired') /* v23.06 第二輪第 7 條：「有點累」講了才教 */ && H().act !== 'bed' && !S.agOut /* v23.06：躺病床、你出門時不教 */ && (typeof featOn !== 'function' || featOn('sch')) /* v22.70：選單的「排程」先開（新功能卡）才教 */ && !S.queue.some(it => it.kind === 'rest') && S.queue.length < Q_MAX && !S.q /* v22.90（五局試玩：新功能卡說「照黃框按」，他在做委託就沒黃框）：做委託時也教 */,
     at:() => { const r = document.querySelector('#mBox [data-sq="rest"]'); if (r) return [r, '按「排休息」。'];
       if (sheetT === 'quest' && SS('sch')) { const c = [...document.querySelectorAll('#shB [data-sc]')].find(b => !/：/.test(b.getAttribute('aria-label') || '') && !b.classList.contains('now')) || document.querySelector('#shB [data-sc]'); if (c && c.offsetParent) return [c, '點一格空的週。'];
         const ck = [...document.querySelectorAll('#shB [data-ck]')].find(r => /接下來/.test(r.textContent)); return [ck || null, '點「接下來 12 週」。']; }   // 試跑 12/17：排程頁改成小卡後，週曆收在「接下來 12 週」裡面，要先點開
@@ -158,7 +159,7 @@ function t1LineOk(){ const F = S.tut.fk; if (!S.tut.line && F && F.st === 1) { c
   if (k === 'pot') (S.tut.lq = S.tut.lq || []).unshift('pot2'); const nx = (S.tut.lq || []).shift(); if (nx && T1L[nx]) S.tut.line = nx; else t1Gap();
   tutCur = null; tutDraw(); if (typeof save === 'function') save(); }
 { const s0 = tutSayTick; tutSayTick = function(){ if (S && S.tut && t2On()) {   // v22.70（開發者 12/19 選 7-1「照第一個月」）：第 2 個月他講的話也排隊，前一樣結束隔 2 小時才講
-      if (S.q || S.tut.line || S.tut.fk || tutCur || !t1Free()) return; const n = (S.tut.s || []).length; s0(); const L = S.tut.s || []; if (L.length !== n && L[L.length - 1] !== 'tired') t1Gap(); return; }   /* v23.06：「有點累」講完排程卡緊接著跳（同一件事），不隔 2 小時 */
+      if (S.q || S.tut.line || S.tut.fk || tutCur || !t1Free()) return; const n = (S.tut.s || []).length; s0(); const L = S.tut.s || []; if (L.length !== n) { if (L[L.length - 1] !== 'tired') t1Gap(); else { const h = H(); if (h && h.sta > 40) h.sta = 40; } } return; }   /* v23.06：「有點累」講完排程卡緊接著跳（同一件事），不隔 2 小時 */
     if (!(S && S.tut && t1On())) return s0();
     if (!S.tut.on || offline || S.paused || S.q || S.tut.line || S.tut.fk || tutCur || !t1Free() || isAsleep() || sheetT || $('tmenu') || $('hmenu') /* v23.06：選單開著先不講，等關掉 */ || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) return;
     const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
@@ -182,9 +183,10 @@ function t1NextHTML(h){
 function t1NextTick(){ try {
   if (!S || !S.tut || !S.tut.m1 || S.tut.wh || S.day < 2 || offline || performance.now() < 6000) return;   // v22.70（開發者 12/18 選新手 2 個月）：移到第 3 個月初   // 剛打開先等，不然會擋掉離線補算（檢查員 1）
   if (S.day > 3) { S.tut.wh = 1; return; }   // 舊存檔已經玩很久了就不補跳（檢查員 3）
-  if (!S.tut.on || !tutSaid('month')) return;
+  if (S.tut.on && !tutSaid('month')) (S.tut.s = S.tut.s || []).push('month');   // v23.06 第二輪第 5 條：到第 3 個月「第一個月過了」還沒講（離線、關掉月結卡、第 2 個月沒上線），不管原因都記成講過、不講出來，這張卡照跳
+  if (!S.tut.on) return;
   const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act) || isAsleep()) return;
-  const mc = S.mcData && S.mcData.m === S.day - 1 && !S.mcQuiet && S.day % 12 !== 0;   // 這個月會跳月結卡
+  const mc = S.mcData && S.mcData.m === S.day - 1 && !S.mcData.off && !S.mcQuiet && S.day % 12 !== 0;   // 這個月會跳月結卡
   if (mc && S.tut.mcSeen !== S.day && S.day === 2 && wkOf() === 0) return;   // 等月結卡先跳（第 1 週過了還沒跳就不等了）
   if (S.q || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on')) return;
   openPop(t1NextHTML(h), '接下來會碰到的事', '問號', true, true);
@@ -210,10 +212,12 @@ function t1FS(){ const F = S.tut.fk; if (!F || !MB[FEAT_GO[F.k] || F.k]) { S.tut
 
 // v22.77（新手試玩 v22.75「受傷的消息被倉庫卡擋住、案子延後也沒說」）：新手期間第一次受傷，他在教學框講一句要躺到哪一週、排好的案子等他好了再去（新功能卡等這句講完才跳）
 // §新-1 v23.06（第一階段檢查 12/21 第 1 條：第一個月不會受傷〔v23.03〕，這句只會在第 2 個月講，但教學框第 2 個月不畫，被清掉又記成講過）：第 2 個月照方絢 12/21 選 B「第 2 個月講話不停鐘」→ 冒在他頭上、一定記進訊息列，隔 2 小時才來下一樣；記號 hurt1 跟一般受傷那句分開（講了這句，一般那句內容重複就不再講）
-{ const j1 = injure; injure = function(kind, why){ j1(kind, why); try { if (offline || !S.tut || !S.tut.on || !tNew() || tutSaid('hurt1')) return; const h = H(); if (!h || !(h.bedDays > 0)) return;
+{ const j1 = injure; injure = function(kind, why){ const nb = !offline && S.tut && S.tut.on && tNew() && !tutSaid('hurt1'), q0 = nb ? SAYQ : null; if (q0) SAYQ = null;   // v23.06 第二輪第 6 條：委託結算時受傷（話原本先收起來留到晚上 7 點），新手第一次受傷的喊痛和「要躺到…」當下就講，順序：喊痛 → 要躺到哪週；這次委託其他的話照舊晚上講
+  try { j1(kind, why); hurtSay(); } finally { if (q0) SAYQ = q0; } };
+  function hurtSay(){ try { if (offline || !S.tut || !S.tut.on || !tNew() || tutSaid('hurt1')) return; const h = H(); if (!h || !(h.bedDays > 0)) return;
   S.tut.hurtT = `我受傷了，要躺到${typeof bedEnd === 'function' ? bedEnd(h.bedDays) : '下週'}結束。` + ((S.queue || []).some(q => q.kind !== 'rest') ? '排好的案子等我好了再去。' : '');
   if (t1On()) { if (!S.tut.line) { (S.tut.s = S.tut.s || []).push('hurt1', 'hurt'); S.tut.line = 'hurt'; if (typeof tutDraw === 'function') tutDraw(); } return; }
-  (S.tut.s = S.tut.s || []).push('hurt1', 'hurt'); const n = (S.msgs || []).length; say(S.tut.hurtT); if ((S.msgs || []).length === n && typeof addMsg === 'function') addMsg('hero', S.tut.hurtT); t1Gap(); if (typeof save === 'function') save(); } catch (e) { console.error(e); } }; }
+  (S.tut.s = S.tut.s || []).push('hurt1', 'hurt'); const n = (S.msgs || []).length; say(S.tut.hurtT); if ((S.msgs || []).length === n && typeof addMsg === 'function') addMsg('hero', S.tut.hurtT); t1Gap(); if (typeof save === 'function') save(); } catch (e) { console.error(e); } } }
 // §新-1 v22.84（Duet 五局第 5 局：他講一句、時間就停住等你按「知道了」，只看不按的玩家一直卡著；開發者 12/19「依建議」）：他講的這種一句話，8 秒沒按就自己收掉，時間繼續走（話留在訊息列）
 // §新-1z v23.06（第一階段檢查 12/21 第 3 條）：8 秒只算那句真的畫在畫面上的時間（選單、點他的小框、互動選單、問題框、小卡開著，或分頁在背景都不算）；原本藏著也照算，話沒看到就收掉、還順便擋掉正在框的黃框
 const t1LineVis = () => !document.hidden && !document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on') && !S.q && !sheetT && !$('tmenu') && !$('hmenu');

@@ -73,7 +73,7 @@ function monthTurn(){ const h = H(); if (!h || ['dead', 'retired', 'left', 'dyin
   const a = S.mSnap, b = monthSnap(h), m = S.day - 1; if (S.misL && S.misL.d === m) b.misL = S.misL.n; S.mSnap = b;   // v21.69：年底件數會歸零，歸零前先記著
  
   if (!a || a.d !== m || (a.gen != null && a.gen !== S.gen)) return;   // 舊存檔的第一個月、剛換代：沒有上個月的底，不跳
-  S.mcData = { m, a, b };   // 事務所「收支」頁也看得到最近這一張
+  S.mcData = { m, a, b, off:offline ? 1 : 0 };   // 事務所「收支」頁也看得到最近這一張；off＝離線補算時產生的（不會跳，新手第 3 個月那張卡不等它）
   if (S.day === 1 && S.tut && S.tut.m1 && !S.mcQuiet) S.mcPend = m;   // v23.06（第一階段檢查第 12 條）：新手的第一張月結卡，離線、重新整理錯過了，回來補跳（tut1.js）
   if (offline || S.mcQuiet) return;
   if (S.day % 12 === 0) return;   // 年終那一張比較大，這個月不另外跳月結
