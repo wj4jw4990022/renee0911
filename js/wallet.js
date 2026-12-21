@@ -91,7 +91,7 @@ function mlRent(h, P, tg){ if (typeof mlSay !== 'function' || !rentDue(h) || h.m
 const rentDue = h => !h || h.house || (h.born != null && S.day - h.born < 1) || (h.homeGift != null && S.day < h.homeGift) ? 0 : (homeOf(h).p || 0);
 // §錢-2 ② 87-17（開發者 12/20）：他要藥水時先拿事務所櫃子裡的（小瓶先拿），不夠才自己買；B＝從櫃子拿、L＝要買的
 function potWant(h, noRent){ const W = ({ cert:[10, 8, 8], health:[10, 8, 6], seiko:[4, 3, 3] }[h.goal] || [8, 6, 5]).slice(), e = h.goal === 'etf', L = [], B = []; let w = Math.max(0, (h.wallet || 0) - (noRent ? 0 : rentDue(h)));   /* noRent：v22.96 看「不留房租的話會不會買」 */
-  if (S.otWk && S.otWk.some(k => k >= dk() && k <= dk() + 2)) W[1] += 3;   // v22.42：這兩三週有勾加班，體力藥水多帶 3 瓶
+  if (typeof otAllOn === 'function' && otAllOn()) W[1] += 3;   // §夜-3 v23.07：加班開著，體力藥水多帶 3 瓶
   const bx = typeof potBox === 'function' ? potBox() : {}, PF = { pots:['h', 'pots', 'potM', 'potL'], staPots:['s', 'staPots', 'staM', 'staL'], mpPots:['m', 'mpPots', 'mpM', 'mpL'] };
   const f = (k, nm, want, pr, mul) => { let n = 0; want = Math.min(POT_MAX, want); const [t, ...F] = PF[k]; let have = F.reduce((a, x) => a + (h[x] || 0), 0);
     for (let i = 0; i < 3 && have < want; i++) { const u = Math.min(want - have, bx[potKey(t, i)] || 0); if (u > 0) { B.push({ t, i, f:F[i], k, nm:`${nm}${i ? `（${PSZ[i]}）` : ''}`, n:u }); have += u; } }

@@ -2498,8 +2498,6 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sch2 .pbs button { height:40px; font-size:14px; font-weight:700; display:flex; align-items:center; justify-content:center; gap:3px; padding:0 2px; white-space:nowrap; overflow:hidden; }
 #app .sch2 .pbs button.g { background:#b9d3f5; }
 #app .scpb { display:flex; gap:8px; justify-content:center; margin-top:12px; } #app .scpb .qbtn { flex:1; }
-#app .sch2 .sot2 { position:absolute; right:4px; bottom:3px; font-style:normal; line-height:0; }   /* v22.42：這週加班（月亮） */
-#mBox .otwk { display:flex; width:100%; justify-content:center; margin-top:10px; }   /* v22.42：排程小窗「這週加班」 */
 #app .sch2 .pbs.one { grid-template-columns:1fr; }
 /* v21.10（12/9 依建議）：對手頁變短、寶物庫縮空隙 */
 #app .sb .rk2 .rkr { padding:4px 0; } #app .sb .rk2 .rkr + .rkr { border-top:2px solid #ead7b0; }

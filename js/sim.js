@@ -2642,22 +2642,12 @@ const TALK = [
       say(h.fighting ? '剛打完一隻！' : { mission:'在路上，晚點跟你說', hunt:'在找怪打', home:'在家躺著', rest:'在休息', idle:'沒幹嘛，在發呆', train:'在練功' }[h.act] || '沒幹嘛'); } },
   { k:'night', n:'今晚加班', f(){ const h = H(), hr = hourOf();   // v21.17 夜-1：叫他今晚去打怪（聽不聽看信任、體力）
       if (nightHunting(h)) { say('已經在打了啦！'); return; }
-      if (h.act === 'mission' && typeof otAble === 'function') {   // v22.42（開發者 12/16 選丙）：在做委託＝今晚留在野外加班趕委託（ot.js）
-        if (otOn(h) || (h.ot && h.ot.d === dk() && !h.ot.stop)) { say('已經在加班了啦！'); return; }
-        if (hr >= 22 || hr < 6 || !otAble(h)) { say(pickS(['這件沒辦法加班啦', '現在？……下次吧'])); return; }
-        if (h.trait === 'careful' && (h.health ?? 100) < 60) { adj('mood', -3); say(pickS(['身體最近不太對……今晚讓我休息吧', '藥水喝太多了，今晚真的不想再撐'])); return; }
-        if (h.sta < 40 && !((h.staPots || 0) + (h.staM || 0) + (h.staL || 0))) { adj('mood', -3); say(pickS(['我已經很累了，藥水也沒了……', '今晚真的不行，體力不夠'])); return; }
-        if (heeds() || otRash(h)) { h.otOrd = { day:dk(), v:1 }; h.otAsk = 0; say(pickS(otRash(h) ? ['好！今晚打到做完為止', '加班就加班！'] : ['好，今晚晚點收工', '知道了，今晚加班'])); }
-        else { adj('mood', -2); say(pickS(['今晚想回家吃飯……', '白天已經打很多了啦'])); } return; }
       if (hr >= 22 || hr < 6 || h.act === 'mission' || h.campOut || h.bedDays > 0) { say(pickS(['今晚沒辦法啦', '現在？……下次吧'])); return; }
       if (h.sta < 60) { adj('mood', -3); say(pickS(['我已經很累了……', '今晚真的不行，體力不夠'])); return; }
       if (heeds()) { h.nightOrd = { day:dk(), v:1 }; if (hr >= 20) { h.nightTry = -1; nightTry(h); } else say(pickS(['好，晚上去打', '知道了，晚上加班'])); }
       else { adj('mood', -2); say(pickS(['今晚想休息……', '白天已經打很多了啦'])); } } },
   { k:'rest', n:'叫他早點休息', f(){ const h = H();
       if (nightHunting(h)) { if (heeds() || h.sta < 30) { nightEnd(h, true); adj('trust', 1); } else say(pickS(['再打幾隻就回去', '晚上的怪很值錢耶……'])); return; }   // v21.17：在加班＝叫他今晚別打了
-      if (h.act === 'mission' && typeof otAble === 'function' && (otAble(h) || (h.ot && h.ot.d === dk() && !h.ot.stop)) && (otWant(h) || (h.ot && h.ot.d === dk() && !h.ot.stop))) {   // v22.42：在做委託＝今晚不加班／加班中叫他收工（檢查員：只在有加班的時候攔，其他照原本）
-        if (h.ot && h.ot.d === dk() && !h.ot.stop) { if (heeds() || h.sta < 30 || (h.health ?? 100) < 50 || !otRash(h)) { otStop(h, 'done'); adj('trust', 1); } else say(pickS(['再打一隻就收', '快做完了，讓我打完嘛'])); return; }
-        if (hourOf() < 22) { h.otOrd = { day:dk(), v:-1 }; say(pickS(['好，今天照常收工', '嗯，今晚回家睡'])); adj('trust', 1); return; } }
       if (hourOf() >= 17 && hourOf() < 20 && ['idle', 'home', 'hunt'].includes(h.act)) h.nightOrd = { day:dk(), v:-1 };   // 傍晚說＝今晚別去加班
       if (h.campOut || (h.tent && h.act === 'hunt')) { const nx = hourOf() >= 17.5;   // v21.05（野-2）：在外面紮營時＝叫他回家睡，照不照做看信任
         if (h.sta < 40 || h.hp < .6 || heeds()) { h.callHome = dk() + (nx ? 1 : 0); adj('trust', 1); say(pickS(nx ? ['好，明天收營回去', '知道了，明天就回去'] : ['好啦，今天收工就回去', '嗯，今晚回家睡'])); }
@@ -2710,6 +2700,7 @@ function talkState(h, t){
   if (['gone', 'private', 'dying', 'visit'].includes(h.act) || noReach(h)) return { off:1, t:pron(h) + '不在' };
   const msg = MSG_TALK.includes(t.k);
   if (h.act === 'mission' && !mHome(h) && !msg) return { off:1, t:'出門在外' };
+  if (t.k === 'night' && h.act === 'mission') return { off:1, t:'看排程的加班' };   // §夜-3 v23.07：做委託要不要加班，只看排程頁的開關
   if (!msg && S.agOut) return { off:1, t:'你出門了' };   // v21.02（I2-互 ③）：你出門跑業務也能傳訊息，約出去不行
   if (t.k === 'sorry' && !(h.sorry && S.day - h.sorry.d <= 1)) return { off:1, t:'現在不用' };
   { const ds = dateState(h, t.k); if (ds) return ds; }

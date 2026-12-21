@@ -1,7 +1,7 @@
 // §夜-3 §F4-1 §D3　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // ================= v22.42 加班趕委託（開發者 12/16「我想讓他有更多的時間做委託，才加班」「一週一個太少了，我希望用加班讓他一週多打幾個，用體力藥水來硬撐」「喝體力藥水會傷身體，這樣才符合過勞的狀態」）=================
 // 草圖 /mnt/project-files/加班趕委託/草圖_加班趕委託_野外吃晚餐.png（開發者「做」）：
-// ① 叫他加班有兩種（開發者選丙）：排程點一週勾「這週加班」（S.otWk 放那幾週），或點他傳「今晚加班」（h.otOrd，當晚有效）；「叫他早點休息」臨時取消
+// ① v23.07（方絢 12/21「想要用一個按鈕，設定是否開啟加班」、選「拿掉，只剩開關」）：排程頁「方針」一個開關「不加班／要加班」（S.otAll），開著就每天都照下面走；點他的「今晚加班」「今晚收工」做委託時不再有；加班中把開關關掉＝當晚收工
 // ② 17:30 收工時間到還沒打完：不回村，留在那一層接著打，最晚做到 02:00（OT_END）；18:00 先在野外生火、烤肉、吃晚餐（動畫 18:00～18:42，放慢播）
 // ③ 做完一件，同一晚接著出下一件（sim.js qFits 放寬），不回村
 // ④ 體力低於 20 自己喝體力藥水（拚命型 30 就喝）；藥水喝完、體力又見底就收工
@@ -9,8 +9,9 @@
 // 只對要打的、當天來回或在外面過夜的委託（不含有人同行的：那種本來就做到完；不含夜裡的委託、村子裡的工作）。離線不加班。
 const OT_END = 26, OT_MEAL = [18, 18.7];
 const otRash = h => ['hot', 'brave', 'rash'].includes(h.trait);
-const otWeek = () => !!(S.otWk && S.otWk.includes(dk()));
-const otWant = h => { const od = h.otOrd && h.otOrd.day === dk() ? h.otOrd.v : 0; return od < 0 ? false : od > 0 || otWeek(); };
+// §夜-3 開關；舊存檔勾過還沒到的「這週加班」→ 直接當成開著
+const otAllOn = () => { if (!S) return false; if (S.otWk) { if (S.otWk.some(k => k >= dk())) S.otAll = 1; delete S.otWk; } return !!S.otAll; };
+const otWant = h => otAllOn();
 function otAble0(h, o){ if (!o || h.act !== 'mission' || o.nite || o.ug || MSPOT[o.ag] || !(o.z >= 0) || !isFight(o)) return false;
   if (typeof withPerson === 'function' && withPerson(o)) return false; const k = mKind(o); return k === 'commute' || k === 'trip'; }
 const otAble = h => { const o = h.mission; return otAble0(h, o) && !(o.lv && (o.lv.done || o.lv.endWait)); };
@@ -19,7 +20,6 @@ const otOn = h => { if (offline || !h || !h.ot || h.ot.d !== dk() || h.ot.stop |
 const otDays = h => !!(h && h.ot && h.ot.d === dk() && !h.ot.stop);   // 今晚決定加班了（包括做完一件、還沒接到下一件的空檔）
 function otTick(h, hr){
   if (offline || !h || H() !== h) return;
-  if (S.otWk && S.otWk.length && S.otWk[0] < dk()) S.otWk = S.otWk.filter(k => k >= dk());
   if (!h.ot || h.ot.d !== dk()) {   // 17:30 收工時間：要不要留下來加班
     if (hr < 17.5 || hr >= 22 || h.otAsk === dk() || !otWant(h) || !otAble(h) || heroMap(h) === 'vil' || inVil(h)) return; h.otAsk = dk();   // 檢查員：人已經回到村子就不拉回野外
     if (h.date && h.date.day === dk()) { say('今晚跟人約好了，不加班喔'); return; }   // 檢查員：約好今晚出去的不加班
@@ -28,7 +28,7 @@ function otTick(h, hr){
       ev('warn', '加班', `${h.name}說身體不太對，今晚不加班（健康 ${Math.round(h.health ?? 100)}）`); return; }
     if (h.sta < 25 && !((h.staPots || 0) + (h.staM || 0) + (h.staL || 0))) { adj('mood', -2); say(pickS(['體力見底了，藥水也沒了……今晚真的不行', '撐不住了，今天先回去']));
       ev('warn', '加班', `${h.name}體力見底、身上沒有體力藥水，今晚沒辦法加班`); return; }
-    h.ot = { d:dk(), to:OT_END, n:0, p:0, m0:0 }; if (h.otOrd && h.otOrd.day === dk()) h.otOrd = null;
+    h.ot = { d:dk(), to:OT_END, n:0, p:0, m0:0 };
     say(pickS(otRash(h) ? ['還早得很！吃個飯接著打', '加班就加班，藥水拿來！', '今天不打完不回去'] : ['收工時間到了……今天在外面吃，吃完繼續', '今晚加班，先生火吃飯', '還沒打完，吃完飯再拚一下']));
     ev('warn', '加班', `${h.name}今晚留在${ZONES[h.mission.z].n}加班趕委託`); return; }
   const o = h.mission;
@@ -52,15 +52,16 @@ function otStop(h, why){ if (!h.ot || h.ot.stop) return; h.ot.stop = 1; const o 
   const L = [n ? `做完 ${n} 件委託` : '', p ? `喝了 ${p} 瓶體力藥水` : ''].filter(Boolean).join('、');
   ev(why === 'sick' ? 'bad' : 'good', '加班', `${h.name}${why === 'tired' ? '撐不住了，' : ''}加班到 ${clock24(hr)} 收工${L ? '，' + L : ''}`);
   if (why === 'sick') return;
-  say(pickS(why === 'tired' ? ['……真的撐不住了，收工', '眼睛快睜不開了……今天到這裡'] : why === 'done' ? ['今晚的份做完了，回去睡覺', '收工！好睏……'] : ['兩點了……今天到這裡', '天快亮了，先回去睡']));
+  say(pickS(why === 'tired' ? ['……真的撐不住了，收工', '眼睛快睜不開了……今天到這裡'] : why === 'done' ? ['今晚的份做完了，回去睡覺', '收工！好睏……'] : why === 'off' ? ['好，今晚就到這裡', '不加班了？那我收工囉'] : ['兩點了……今天到這裡', '天快亮了，先回去睡']));
   if (h.act === 'mission' && o && mKind(o) === 'commute' && !o.stay && ((o.z >= 1 && OUTPOST[o.z]) || (typeof mcFar === 'function' && mcFar(h, o))) && typeof stayTick === 'function' && o.lv && !o.lv.done) { h.otPitch = 1; stayTick(h, 18); h.otPitch = 0; }   // 有獵人小屋的地方住小屋，不半夜走回村
 }
 // 做完一件：同一晚接著出下一件（sim.js qFits）
 const otChain = (h, it, hr) => !!h && otDays(h) && hr >= 12 && hr < OT_END - 1.5 && !!it && it.kind !== 'rest' && otAble0({ act:'mission' }, it) && !(typeof tmKind === 'function' && tmKind(it) === 'timed') /* 檢查員：限時的晚上才出發，02:00 一收工就算到期，不接 */ && heroMap(h) !== 'vil';
-// 排程：那一週勾加班
-function otToggle(c){ const k = dk() + c; S.otWk = (S.otWk || []).filter(x => x >= dk()); const i = S.otWk.indexOf(k); if (i >= 0) S.otWk.splice(i, 1); else { S.otWk.push(k); S.otWk.sort((a, b) => a - b); }
-  const h = H(); if (!offline && h && !['dead', 'retired', 'left'].includes(h.act)) say(i >= 0 ? pickS(['那週不用加班？好', '知道了，那週照常收工']) : otRash(h) ? pickS(['加班？好啊，多打幾件！', '藥水多帶幾瓶就好']) : pickS(['那週要加班啊……知道了', '好，那週晚點收工'])); }
-const otWkOn = c => !!(S.otWk && S.otWk.includes(dk() + c));
+// §夜-3 v23.07 排程頁「加班」開關：按了他說一句、記一行；加班中關掉＝今晚收工
+function otSet(v){ v = v ? 1 : 0; if (otAllOn() === !!v) return; S.otAll = v; const h = H(), here = !offline && h && !['dead', 'retired', 'left'].includes(h.act);
+  ev('', '加班', v ? `之後委託打不完，${h ? h.name : '他'}會留在野外加班` : `之後${h ? h.name : '他'}照常收工，不加班`);
+  if (!v && here && h.ot && h.ot.d === dk() && !h.ot.stop) { otStop(h, 'off'); return; }
+  if (here) say(v ? (otRash(h) ? pickS(['加班？好啊，多打幾件！', '藥水多帶幾瓶就好']) : pickS(['好，委託打不完我就留下來做', '知道了，打不完就晚點收工'])) : pickS(['好，照常收工', '知道了，不加班'])); }
 // ---------- 畫面 ----------
 let OTM_SCR = null;
 // v22.43 重畫成跟勇者同一套（開發者 12/16「檢查畫風」第 2 項）：柴堆、串肉、便當盒、踩熄的炭都用 haSpr 畫（外框兩格、角修圓、有亮暗面）

@@ -149,7 +149,7 @@ function cmdTol(h){ const e = h.entrust ? 1 : 0;   // v17.103：託付之後比�
   if (dw(h, 'independence') || hx(h, 'A') < .35 || ['hot', 'proud'].includes(h.trait)) return 1; if (hx(h, 'A') > .65) return 5 - e; return 3 - e; }
 // v19.0（K4-1a 草圖 design-wip design/ui/k4/草圖_K4-1_點勇者的選單_第二版.png）：點他，左右各 3 顆胖膠囊鈕，字寫在鈕裡；要再選的下面升起小卡；點旁邊空的地方收起來
 function cmdOptions(h){
-  if (h.act === 'mission') return [['cheer', '加油', '說話'], ['tac', '方針', '危險'], ...(typeof otAble === 'function' && otAble(h) ? (h.ot && h.ot.d === dk() && !h.ot.stop ? [['otoff', '今晚收工', '休息']] : hourOf() < 22 && hourOf() >= 6 ? [['night', '今晚加班', '月亮']] : []) : []) /* v22.42：做委託時也能叫他加班、叫他收工 */, ...(typeof withPerson === 'function' && withPerson(h.mission) ? [] : [['quit', '撤退', '村子']]), ['file', '檔案', '個性']];   // v22.05（開發者 12/15 選「硬撐到倒下」）：有人跟著的任務不能叫他撤
+  if (h.act === 'mission') return [['cheer', '加油', '說話'], ['tac', '方針', '危險'], /* §夜-3 v23.07（方絢 12/21 選「拿掉，只剩開關」）：做委託時不再有今晚加班、今晚收工，看排程頁的加班開關 */ ...(typeof withPerson === 'function' && withPerson(h.mission) ? [] : [['quit', '撤退', '村子']]), ['file', '檔案', '個性']];   // v22.05（開發者 12/15 選「硬撐到倒下」）：有人跟著的任務不能叫他撤
   if (h.act === 'hunt') return [['cheer', '加油', '說話'], ['breath', '休息', '休息'], ...(heroMap(h) === 'vil' ? [] : [['retreat', '回村', '往上']]) /* v22.66（12/18 決定 12）：人還在村子裡不列「回村」 */, ...(typeof nightHunting === 'function' && !nightHunting(h) && hourOf() < 22 && !(typeof t1On === 'function' && t1On() && dk() === 0) /* 第一天不列「今晚加班」 */ ? [['night', '今晚加班', '月亮']] : []), ['zone', '換地方', '快轉'], ['tac', '方針', '危險'], ['file', '檔案', '個性']];   // v22.15（開發者 12/15 選「打怪時點他多一顆今晚加班」）：白天在野外也能叫他晚上加班，不用等回村
   const lz = lzFree(h);
   if (lz || ['idle', 'rest', 'home', 'train'].includes(h.act)) return [['talk', '互動', '互動'], [lz ? 'l:sleep' : 'd:rest', '回家睡', '休息'], lz ? ['l:friend', '找朋友', '人際'] : ['gday', '採集日', '森林'], [lz ? 'l:train' : 'd:train', '去練功', '訓練室'], ['file', '檔案', '個性']];
@@ -191,13 +191,12 @@ function tacPick(){ const h = H(), cur = h.tac || 0;
     else say('好，照平常那樣');
     renderAll(); }); }
 function doCmd(k){
-  if (S.agOut && k !== 'file' && k !== 'tac' && k !== 'talk' && k !== 'night' && k !== 'otoff') { toast(typeof bigWait === 'function' && bigWait(H()) ? '他有事想當面問你，等你回來再說' : '你出門了，等你回來才能當面叫他'); return; }   // v19.9（業-1）；v22.18（開發者 12/16「下面的提示詞很奇怪」選「改文字」）：村裡的選單沒有方針、也沒人傳話，拿掉「方針可以請人傳話」；他頭上有問號時改說他在等你
-  if (['tac', 'file', 'talk', 'heart', 'quit', 'zone', 'night', 'otoff'].includes(k)) { const h = H();
+  if (S.agOut && k !== 'file' && k !== 'tac' && k !== 'talk' && k !== 'night') { toast(typeof bigWait === 'function' && bigWait(H()) ? '他有事想當面問你，等你回來再說' : '你出門了，等你回來才能當面叫他'); return; }   // v19.9（業-1）；v22.18（開發者 12/16「下面的提示詞很奇怪」選「改文字」）：村裡的選單沒有方針、也沒人傳話，拿掉「方針可以請人傳話」；他頭上有問號時改說他在等你
+  if (['tac', 'file', 'talk', 'heart', 'quit', 'zone', 'night'].includes(k)) { const h = H();
   if (k === 'tac') { tacPick(); return; }
   if (k === 'zone') { cellCard('go'); return; }
   if (k === 'file') { openSheet('hero', 'state'); return; }
   if (k === 'talk') { openTalkMenu(); return; }
-  if (k === 'otoff') { const i = TALK.findIndex(t => t.k === 'rest'); if (i >= 0) talk(i); return; }   // v22.42：加班中叫他收工（跟「叫他早點休息」同一則）
   if (k === 'night') { const i = TALK.findIndex(t => t.k === 'night'); if (i >= 0) { const st = talkState(h, TALK[i]); if (st.off) toast(st.t); else talk(i); } return; }   // v22.15：跟互動選單裡的「今晚加班」同一則訊息（打怪中照樣打完這一場才回）
   if (k === 'heart') { const i = TALK.findIndex(t => t.k === 'heart'); if (i >= 0) { const st = talkState(h, TALK[i]); if (st.off) toast(st.cd ? `聊心事還要等 ${talkLeft(h, 'heart')} 個月` : st.t); else talk(i); } return; }
   if (k === 'quit' && typeof withPerson === 'function' && withPerson(h.mission)) { say(pickS(['還有人在等我，不能丟下', '我不走，要做到完'])); return; }   // v22.05
