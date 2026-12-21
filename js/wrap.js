@@ -8,7 +8,7 @@
 // 陪你吃喝那晚有大事等著：陪完走出酒館，他說「老闆，等一下，我有件事想跟你說。」，兩人一起走回事務所，到門口才開始大事（map.js bigLate）。
 // 看不到（鏡頭不在、他在屋裡、你不在＝離線補算）就不演，照舊直接走。演出時間只放在這個頁面裡（不存檔），暫停、選單、問題框開著時不往前走。
 'use strict';
-let WR = null, WR_L = null, WR_N = null, WR_GONE = null, WR_T = 0, WR_HOP = null;
+let WR = null, WR_L = null, WR_N = null, WR_T = 0, WR_HOP = null;
 // 他說要走的理由（照他的說話風格：just 正直天然呆、vain 愛面子、big 大嗓門愛吃、lazy 懶散厭世）
 const WP_WHY = {
   bath:{ just:['啊，該回家洗澡了。', '時間到了，我先回去洗澡。'], vain:['我得回去洗澡了，勇者要保持乾淨。'], big:['哇，洗澡時間到了！我先走啦！'], lazy:['……該洗澡了。先走了。'] },
@@ -34,7 +34,8 @@ const hopNow = () => WR_HOP ? hopDy(performance.now() - WR_HOP.t0) : 0;   // 頭
 // 他頭上那句還在講（還沒收、或還排著）：下一個人等他講完再開口（檢查員 12/21：原本時間寫死，泡泡會疊在一起、先後倒過來）
 const heroTalking = () => { try { const h = H(); return BUB.h === h && (!!(BUB.cur && !BUB.cur.pin) || BUB.q.length > 0); } catch (e) { return false; } };
 // 這時候演出不往前走：問題框、大事、暫停、選單、小卡（#mission，頭上泡泡也停住）
-const wpByed = n => { const z = S.lz; if (z && z.day === dk() && ['chat', 'date'].includes(z.k) && z.id === n.id) z.bye2 = z.k + '|' + z.id; };
+const wpByed = n => { const z = S.lz; if (!(z && z.day === dk() && ['chat', 'date'].includes(z.k) && z.id === n.id)) return; z.bye2 = z.k + '|' + z.id;
+  if (S.bq && S.bq.q.key === 'lzJoin' && !S.bq.open) { S.bq = null; if (typeof bqDraw === 'function') bqDraw(); } };   // 「陪他去」的泡泡安靜收掉，不寫「他自己去了」
 const wpBusy = () => tfBusy() || !!document.querySelector('#mission.on');
 { const d0 = drawSprite; drawSprite = function(c, p, x, y, lying, now, opt){ if (WR_HOP && c === ctx && S && p === H() && !lying) { const ms = performance.now() - WR_HOP.t0; if (ms >= 1600) WR_HOP = null; else y += hopDy(ms); } return d0(c, p, x, y, lying, now, opt); }; }
 // 急事：不等話講完
@@ -52,15 +53,15 @@ function wpWhy(h, T){ if (wpUrgent(h)) return 'rush'; if (bigWait(h)) return 'bi
 function wpGoal(h, g){
   if (h !== H() || offline) { if (offline) WR = null; return g; }
   if (WR) { if (wpUrgent(h)) { say(wpLine('rush', h)); const W = WR; WR = null; WR_N = { n:W.n, x:W.x + 16, y:W.y, p:0, dir:W.dir, surp:1 }; wpByed(W.n); return g; } return WR.g; }   // 道別到一半來了急事：不等
-  const T = wpTog(h); if (!T || (WR_GONE && WR_GONE.day === dk() && WR_GONE.id === T.n.id)) return g;   // 已經道別過的，不再重演
+  const T = wpTog(h); if (!T) return g;   // 道別過的那段聊天 lzAt 就不算（map.js lzByed），不會重演
   if (g && g[0] === T.g[0] && !g[1]) return g;   // 還在原地聊
   const y = V_WALK + VOFF[V.t || 0]; if (!tfSeen(V.x, y)) return g;   // 看不到：照舊直接走
-  if ((typeof TS !== 'undefined' && TS) || (typeof tfOther === 'function' && tfOther())) { WR_L = null; WR_N = { n:T.n, x:V.x + 16, y, p:0, dir:1 }; WR_GONE = { id:T.n.id, day:dk() }; wpByed(T.n); return g; }   // 別的演出正在演：不演道別，朋友自己走開（不原地消失）
+  if ((typeof TS !== 'undefined' && TS) || (typeof tfOther === 'function' && tfOther())) { WR_L = null; WR_N = { n:T.n, x:V.x + 16, y, p:0, dir:1 }; wpByed(T.n); return g; }   // 別的演出正在演：不演道別，朋友自己走開（不原地消失）
   const why = wpWhy(h, T), x = V.x, n = T.n, gx = g && VD[g[0]] != null ? VD[g[0]] : x - 1, dir = gx < x ? 1 : -1;   // 對方往他要走的反方向離開
   WR_L = null;
-  if (why === 'rush') { say(wpLine('rush', h)); WR_N = { n, x:x + 16, y, p:0, dir, surp:1 }; WR_GONE = { id:n.id, day:dk() }; wpByed(n); return g; }
+  if (why === 'rush') { say(wpLine('rush', h)); WR_N = { n, x:x + 16, y, p:0, dir, surp:1 }; wpByed(n); return g; }
   if (BUB.h === h) BUB.q = [];   // 他前面還沒講的閒聊先丟掉，道別那句不用排隊（檢查員 12/21）
-  WR = { k:T.k, n, g:T.g, x, y, p:0, real:0, why, L1:wpLine(why, h), L2:wpRe(n, T.k, h), dir, said:0 }; WR_GONE = { id:n.id, day:dk() };
+  WR = { k:T.k, n, g:T.g, x, y, p:0, real:0, why, L1:wpLine(why, h), L2:wpRe(n, T.k, h), dir, said:0 };
   return WR.g; }
 { const g0 = vilGoal; vilGoal = function(h){ const g = g0(h); try { return wpGoal(h, g); } catch (e) { console.error(e); WR = null; return g; } }; }
 // 時間往前走（暫停、選單、問題框開著時不走）
@@ -93,10 +94,10 @@ function wpDraw(now){ const h = H(); if (!h || heroMap(h) !== 'vil') return;
 { const v0 = drawVilGuests; drawVilGuests = function(now){ v0(now); try { wpDraw(now); } catch (e) { if (!scnErr++) console.error(e); } }; }
 // 演的時候、走開的時候，原本站在他旁邊的朋友不另外畫；朋友那晚不再回到路上（map.js guestIds）
 { const l0 = lzGuest; lzGuest = function(now){ const h = H(); for (const k of ['chat', 'date']) if (lzAt(h, k)) { const n = npc(S.lz.id); if (n) WR_L = { k, n, g:LZ[k].g, lzk:S.lz.k, x:V.x, at:performance.now() }; }
-    if (WR || (S.lz && WR_GONE && WR_GONE.day === dk() && WR_GONE.id === S.lz.id)) return; return l0(now); }; }   // 道別過的那晚，回到原地也不再冒出來
-const wpGuest = () => { const a = []; if (WR) a.push(WR.n.id); if (WR_N) a.push(WR_N.n.id); if (WR_GONE && WR_GONE.day === dk()) a.push(WR_GONE.id); return a; };   // 道別過的朋友這晚不再回到路上（換週才回來；晚上村民本來就在家）
+    if (WR) return; return l0(now); }; }   // 道別過的那晚，回到原地也不再冒出來
+const wpGuest = () => { const a = []; if (WR) a.push(WR.n.id); if (WR_N) a.push(WR_N.n.id); const z = S.lz; if (z && z.day === dk() && z.id && lzByed(z)) a.push(z.id); return a; };   // 道別過的朋友這晚不再回到路上（跟 lzByed 同一個依據；你又叫他去找同一位就照常出現）
 // 聊天時輪到他開心，也跳兩下（lzGuest 的泡泡：朋友開心 → 他想到了 → 他開心）
-{ let last = -1; setInterval(() => { try { const h = S && H(); if (!h || offline || WR || wpBusy() || !lzAt(h, 'chat') || (WR_GONE && WR_GONE.day === dk() && S.lz && WR_GONE.id === S.lz.id)) { last = -1; return; } const b = Math.floor(performance.now() / 1600) % 4; if (b !== last) { last = b; if (b === 3) hopGo(); } } catch (e) {} }, 200); }
+{ let last = -1; setInterval(() => { try { const h = S && H(); if (!h || offline || WR || wpBusy() || !lzAt(h, 'chat')) { last = -1; return; } const b = Math.floor(performance.now() / 1600) % 4; if (b !== last) { last = b; if (b === 3) hopGo(); } } catch (e) {} }, 200); }
 // 上面的狀態字：道別那幾秒寫在跟誰道別（ui.js，排在「在事務所門口」前面）
 const wrTxt = h => WR && h === H() ? `和${WR.n.name}道別` : '';
 // 時鐘：演的時候停住（看得到才停）

@@ -124,7 +124,7 @@ const TF_SHOW = {
     //   順序：村民打招呼 → 他回一句（講完才往下）→ 兩人開心、他跳兩下 → 他說要走（講完才往下）→ 村民回一句 → 各走各的（TS.hold：等他頭上那句講完）
     const L3 = typeof wpLine === 'function' ? wpLine('bye', h) : '那我先走囉！', L4 = typeof wpRe === 'function' ? wpRe(n, 'chat', h) : '好，改天見。';
     tfScene({ k:'friend', ids:[n.id], mk:T => { const W = T.W; T.E = W + 6300; T.dur = T.E + W; T.cues = [[W + 2200, () => say(L2)], [W + 2600, () => { TF_NPC = n; tfRunEv('friend'); }], [W + 2800, () => { if (typeof hopGo === 'function') hopGo(); }], [W + 4500, () => say(L3)]];
-        T.hold = p => { if (!(typeof heroTalking === 'function' && heroTalking() && ((p >= W + 2700 && p < W + 2800) || (p >= W + 4600 && p < W + 4700)))) return false; T.hw = (T.hw || 0) + 1; return T.hw < 600; }; },   // 最多等約 10 秒
+        T.hold = p => { if (!(typeof heroTalking === 'function' && heroTalking() && ((p >= W + 2700 && p < W + 2800) || (p >= W + 4600 && p < W + 4700)))) return false; const t = performance.now(); if (!T.h0 || t - T.hl > 300) T.h0 = t; T.hl = t; return t - T.h0 < 10000; }; },   // 每個等待點最多等 10 秒
       draw:(p, now) => { const w = tfWalk(p, TS.W, TS.E, 18, 1); tfDraw(n, w.x, TS.y, now, { moving:w.mv, left:w.left });
         if (p > TS.W && p < TS.W + 2100) tfSay(w.x, TS.y - 34, L1); if (p > TS.W + 2800 && p < TS.W + 4400) emoAt('開心', w.x, TS.y - 24, now); if (p > TS.W + 4700 && p < TS.E) tfSay(w.x, TS.y - 34, L4); },
       pose:(p, now) => ({ opt:{ left:false }, prop:p > TS.W + 2800 && p < TS.W + 4400 ? (x, y) => emoAt('開心', x, y - 24 + (typeof hopNow === 'function' ? hopNow() : 0), now) : null }) }); return true; },
