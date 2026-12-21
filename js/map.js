@@ -118,7 +118,8 @@ function heroMap(h){ const m = heroMapRaw(h); return m !== 'vil' && h === H() &&
 const villagePos = h => { if (V.st) { const q = V.st, k = clamp(q.p, 0, 1); return [q.x0 + (q.x1 - q.x0) * k, V_WALK + VOFF[q.from] + (VOFF[q.to] - VOFF[q.from]) * k]; } return [(V.x ?? VD.office) + (typeof strollDx === 'function' ? strollDx() : 0), V.y + VOFF[V.t || 0]]; };
 // 這件事要去哪棟、要不要進屋
 // v21.10（開發者 12/9 截圖「顯示在酒館可是卻在事務所前面」）：有大事要談、他在事務所門口等你——走路和上面的字都看這一個
-const lzTwo = () => { const z = S.lz; return !!z && z.day === dk() && !z.done && (!!z.with || z.k === 'boss' || !!(S.bq && S.bq.q.key === 'lzJoin' && S.bq.q.bid === z.bid)); };   // v21.51（開發者 12/13 說「修」）：你正陪著他（陪他去、約好一起出去）——想談大事也等這段結束，不會喝到一半跑去事務所、上面還寫在酒館
+const lzByed = z => !!z && !!z.bye2 && z.bye2 === z.k + '|' + (z.id || '');   // §I7-15 v23.07：跟這位朋友的這段聊天已經道別過（換成跟你吃飯、你改了今晚行程就不算，檢查員 12/21）
+const lzTwo = () => { const z = S.lz; return !!z && z.day === dk() && !z.done && !lzByed(z) && (!!z.with || z.k === 'boss' || !!(S.bq && S.bq.q.key === 'lzJoin' && S.bq.q.bid === z.bid)); };   // v21.51（開發者 12/13 說「修」）：你正陪著他（陪他去、約好一起出去）——想談大事也等這段結束，不會喝到一半跑去事務所、上面還寫在酒館
 const bigLate = () => !!S && S.bigLate === dk() && hourOf() < 22.5;   // §I7-15 v23.07：陪你吃喝那晚陪完才說有事，一起走回事務所（wrap.js wpBigTick），這晚 22:30 前都可以談
 const bigWait = h => { try { const hr = hourOf(); return typeof DR !== 'undefined' && !DR && !!S.bigQ && S.bigQ.length > 0 && hr >= 8 && (hr <= 21.5 || bigLate()) && !lzTwo() && !busyAway(h) && !sleeping() && heroMap(h) === 'vil'; } catch (e) { return false; } };
 function vilGoal(h){
@@ -355,8 +356,8 @@ function lzDnWait(h, z){ z = z || lzOn(h); if (!z || z.dm || z.done || z.k === '
   const g = LZ[z.k].g; if (!g || g[0] === 'tavern' || g[0] === 'home') return false;
   if (z.t0 == null || z.t0 < 17) return false;   /* 舊存檔沒記幾點挑的：照舊 */   // 中午就收工、下午已經在外面的，照舊（檢查員第 1 條）
   return hourOf() < MEAL_T.dn[1] || routineNow(h) === 'dn'; }   // 跑腿晚回來、晚餐延後的，也等吃完（檢查員第 4 條）
-function lzNow(h){ const z = lzOn(h); if (!z) return null; if (lzDnWait(h, z)) return ['home', 1]; if (z.k === 'boss' && z.done && z.bigAsk && bigLate() && S.bigQ && S.bigQ.length) return ['office', 0];   /* §I7-15 v23.07：陪完一起走回事務所談 */ return z.k === 'boss' ? (z.dk === 'walk' ? ['stage', 0] : ['tavern', 1]) : LZ[z.k].g; }
-function lzTxt(h){ const z = lzOn(h); return z ? (lzDnWait(h, z) ? '等著吃晚餐，吃完再出門' : LZ[z.k].txt(z)) : ''; }
+function lzNow(h){ const z = lzOn(h); if (!z || lzByed(z)) return null;   /* §I7-15：道別過，不再走回聊天的地方 */ if (lzDnWait(h, z)) return ['home', 1]; if (z.k === 'boss' && z.done && z.bigAsk && bigLate() && S.bigQ && S.bigQ.length) return ['office', 0];   /* §I7-15 v23.07：陪完一起走回事務所談 */ return z.k === 'boss' ? (z.dk === 'walk' ? ['stage', 0] : ['tavern', 1]) : LZ[z.k].g; }
+function lzTxt(h){ const z = lzOn(h); if (z && lzByed(z)) return ''; return z ? (lzDnWait(h, z) ? '等著吃晚餐，吃完再出門' : LZ[z.k].txt(z)) : ''; }
 // v21.45（開發者 12/12「在廣場散步沒有動畫」，錯 AK）：散步到了廣場，沿著噴水池左右慢慢走、走到邊上停一下；跟你約的那晚你跟在旁邊
 const lzWalkK = z => !!z && (z.k === 'walk' || (z.k === 'stars' && !starUp()) || (z.k === 'boss' && z.dk === 'walk'));
 let LZ_W = null;   // { t0, dx, mv, left, rest }：只在這次開著的頁面裡
@@ -367,7 +368,7 @@ function strollDx(){ const h = H(), now = performance.now(), z = h && lzOn(h);
   const P = 17000, p = ((now - LZ_W.t0) % P) / 1000, W = 28; let dx, mv = true, left = false;
   if (p < 3.5) dx = W * p / 3.5; else if (p < 6) { dx = W; mv = false; left = true; } else if (p < 13) { dx = W - 2 * W * (p - 6) / 7; left = true; } else if (p < 14.5) { dx = -W; mv = false; } else dx = -W + W * (p - 14.5) / 2.5;
   LZ_W.dx = dx; LZ_W.mv = mv; LZ_W.left = left; LZ_W.rest = !mv; return dx; }
-const lzAt = (h, k) => { const z = lzOn(h); return z && z.k === k && (k !== 'stars' || starUp()) && heroMap(h) === 'vil' && V.x != null && !V.mv && !V.inside && Math.abs(V.x - VD[LZ[k].g[0]]) < 4; };
+const lzAt = (h, k) => { const z = lzOn(h); return z && z.k === k && !lzByed(z) && (k !== 'stars' || starUp()) && heroMap(h) === 'vil' && V.x != null && !V.mv && !V.inside && Math.abs(V.x - VD[LZ[k].g[0]]) < 4; };
 // 聊天、約會：朋友站在勇者右邊，兩人頭上輪流冒泡泡
 // v18.33：你（老闆）的小人：陪他去的時候站在旁邊
 const BOSS_P0 = { seed:'boss-you', name:'老闆', sex:'m', age:34, _cloth:'#2d3a5c' };

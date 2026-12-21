@@ -31,7 +31,7 @@ function bqSlow(){ const b = S && S.bq; if (!b || offline || b.open || S.q || b.
   return Math.max(.01, left / ((BQ_MIN + BQ_FADE + 500 - b.seen) / 1000 * (S.speed || 1))); }
 // 現在才問，離該收的時候還有幾小時（太晚就不冒泡泡，他自己決定）
 const bqLeft = key => { const hr = hourOf(); return key === 'daily' ? (hr < 12 ? 12 : 21.9) - hr : BQ_END[key] != null ? BQ_END[key] + .9 - hr : key === 'lzJoin' && S.lz ? lzEndH(S.lz) - hr : 9; };
-const bqLzGone = b => { const z = S.lz; return !z || z.day !== dk() || z.bid !== b.q.bid || !!z.done; };
+const bqLzGone = b => { const z = S.lz; return !z || z.day !== dk() || z.bid !== b.q.bid || !!z.done || (typeof lzByed === 'function' && lzByed(z)); };   // §I7-15：他已經跟朋友道別走了，「陪他去」的泡泡跟著收
 // 他自己決定（沒點、或已經有泡泡又來一件）
 function bqAuto(q, log){
   const h = H(); if (!h) return;
