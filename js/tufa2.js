@@ -90,7 +90,7 @@ function tfQTick(){ const h = H(); if (!h || offline) return;
 { const d0 = evDefer; evDefer = function(h, e){ const old = h && h.evLater, r = d0(h, e); if (r && old && old.e !== e) { h.tfQ = h.tfQ || []; if (!h.tfQ.some(x => x.e === old.e) && h.tfQ.length < 4) h.tfQ.push(old); } return r; }; }   // sim.js 記下新的一件時，原本排著的不丟
 function tf2Frame(){ const h = H(), now = performance.now(), dt = Math.min(100, now - TF_T); TF_T = now; if (!TS) return;
   if (offline || !h || (!TS.free && (heroHidden(h) || (heroMap(h) === 'vil') !== TS.vil))) { tfSceneEnd(true); return; }   // 演到一半他不見了：剩下的結果照算，不留尾巴
-  if (!tfBusy()) TS.p += dt; const p = TS.p;
+  if (!tfBusy() && !(TS.hold && TS.hold(TS.p))) TS.p += dt; const p = TS.p;   // §I7-15 v23.07：TS.hold＝等他頭上那句講完（跟村民聊天）
   while (TS && TS.ci < TS.cues.length && TS.cues[TS.ci][0] <= p) { const c = TS.cues[TS.ci++]; try { c[1](); } catch (e) { console.error(e); } }
   if (TS && p > TS.dur) tfSceneEnd(true); }   // 自然結束：沒跑到的結果也補跑（演出長度會跟著鏡頭放大倍數變）
 const tfSceneHold = () => !!TS && tfSeen(TS.x, TS.y);
@@ -121,11 +121,13 @@ const TF_SHOW = {
   friend(h, vil, can){ if (!vil || !can) return tfLater(h, 'friend'); const n = tfVil(h); if (!n) return tfLater(h, 'friend');   // 村民都在畫面上：等一下再演
     const L1 = tfRole(TF_HI, n, h), L2 = n.role === 'tavern' && youth(h) ? '好啊，我去喝果汁' : (TF_RE[n.role] || TF_RE['']);   // 少年不喝酒
     // §I7-15 v23.07（方絢 12/21 草圖第 2 版「可以」）：聊完先道別再走——他說「那我先走囉」、對方回一句，兩人冒開心，他開心時跳兩下（wrap.js hopGo）
-    const L3 = pickS(['那我先走囉！', '改天再聊！']), L4 = typeof wpRe === 'function' ? wpRe(n, 'chat', h) : '好，改天見。';
-    tfScene({ k:'friend', ids:[n.id], mk:T => { const W = T.W; T.E = W + 7600; T.dur = T.E + W; T.cues = [[W + 2200, () => say(L2)], [W + 2600, () => { TF_NPC = n; tfRunEv('friend'); }], [W + 2800, () => { if (typeof hopGo === 'function') hopGo(); }], [W + 5300, () => say(L3)]]; },
+    //   順序：村民打招呼 → 他回一句（講完才往下）→ 兩人開心、他跳兩下 → 他說要走（講完才往下）→ 村民回一句 → 各走各的（TS.hold：等他頭上那句講完）
+    const L3 = typeof wpLine === 'function' ? wpLine('bye', h) : '那我先走囉！', L4 = typeof wpRe === 'function' ? wpRe(n, 'chat', h) : '好，改天見。';
+    tfScene({ k:'friend', ids:[n.id], mk:T => { const W = T.W; T.E = W + 6300; T.dur = T.E + W; T.cues = [[W + 2200, () => say(L2)], [W + 2600, () => { TF_NPC = n; tfRunEv('friend'); }], [W + 2800, () => { if (typeof hopGo === 'function') hopGo(); }], [W + 4500, () => say(L3)]];
+        T.hold = p => typeof heroTalking === 'function' && heroTalking() && ((p >= W + 2700 && p < W + 2800) || (p >= W + 4600 && p < W + 4700)); },
       draw:(p, now) => { const w = tfWalk(p, TS.W, TS.E, 18, 1); tfDraw(n, w.x, TS.y, now, { moving:w.mv, left:w.left });
-        if (p > TS.W && p < TS.W + 2100) tfSay(w.x, TS.y - 34, L1); if (p > TS.W + 2800 && p < TS.W + 5200) emoAt('開心', w.x, TS.y - 24, now); if (p > TS.W + 6000 && p < TS.E) tfSay(w.x, TS.y - 34, L4); },
-      pose:(p, now) => ({ opt:{ left:false }, prop:p > TS.W + 2800 && p < TS.W + 5200 ? (x, y) => emoAt('開心', x, y - 24, now) : null }) }); return true; },
+        if (p > TS.W && p < TS.W + 2100) tfSay(w.x, TS.y - 34, L1); if (p > TS.W + 2800 && p < TS.W + 4400) emoAt('開心', w.x, TS.y - 24, now); if (p > TS.W + 4700 && p < TS.E) tfSay(w.x, TS.y - 34, L4); },
+      pose:(p, now) => ({ opt:{ left:false }, prop:p > TS.W + 2800 && p < TS.W + 4400 ? (x, y) => emoAt('開心', x, y - 24 + (typeof hopNow === 'function' ? hopNow() : 0), now) : null }) }); return true; },
   // 前代（或路過的老勇者）來指點：拿木劍從畫面外走過來，對練四回合（輪流揮），最後說一句，他頭上「想到了」
   master(h, vil, can){ if (!can) return tfLater(h, 'master'); const el = vil ? (S.npcs || []).find(n => n.role === 'elder' && n.alive && !n.ill && !n.far && !(n.sick > dk())) : null, P = el || TFP.oldh; if (el && tfOnScr(el)) return tfLater(h, 'master');
     tfScene({ k:'master', ids:el ? [el.id] : [], mk:T => { const W = T.W; T.sw = [W + 400, W + 1400, W + 2400, W + 3400]; T.E = W + 6400; T.dur = T.E + W; T.cues = [[W + 4600, () => { TF_NPC = el; tfRunEv('master'); }]]; },

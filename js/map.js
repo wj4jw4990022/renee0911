@@ -520,7 +520,7 @@ function lzTopFx(now){ const h = H(), pray = lzAt(h, 'pray'), stars = lzAt(h, 's
 function lzGuest(now){ const h = H(); for (const k of ['chat', 'date']) { if (!lzAt(h, k)) continue; const n = npc(S.lz.id); if (!n || !n.alive) return;
   const x = V.x + 16; V.left = false; drawSprite(ctx, n, x, (V_WALK + VOFF[V.t || 0]), false, now, { moving:false, left:true });
   const b = Math.floor(now / 1600) % 4, t = b % 2 === 0;   // §I7-15 v23.07：朋友開心 → 他想到了 → 朋友想到了 → 他開心（他開心時跳兩下，wrap.js）
-  emoAt(k === 'date' ? '戀愛' : (b === 0 || b === 3) ? '開心' : '想到了', t ? x : V.x, (V_WALK + VOFF[V.t || 0]) - 22 - (t ? 0 : 2), now); } }
+  emoAt(k === 'date' ? '戀愛' : (b === 0 || b === 3) ? '開心' : '想到了', t ? x : V.x, (V_WALK + VOFF[V.t || 0]) - 22 - (t ? 0 : 2) + (!t && typeof hopNow === 'function' ? hopNow() : 0), now); } }
 
 // ================= v18.7：接了夜間任務，白天勇者自己決定做什麼（開發者 11/29 22:28「也可以出去打怪」） =================　§夜-2
 // 夜間任務＝地下委託、王都晚宴、夜間巡邏（19 點以後才開工）。早上 6:30～9:00 決定一次：
