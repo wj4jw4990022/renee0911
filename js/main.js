@@ -313,7 +313,7 @@ function frame(now){
 }
 function catchUp(base){
   const now = tNow(), ok = SRV_OFF != null; let from = base ?? S.lastSave ?? now;
-  if (S && S.tut && S.tut.hold && (typeof tNew === 'function' && tNew())) { S.lastSave = now; S.maxSeen = Math.max(S.maxSeen || 0, now); return; }   // v22.63（開發者 12/17「改」）：新手第一個月教學框開著（時鐘停住）時離開，回來不補算時間
+  if (S && S.tut && typeof t1Safe === 'function' && t1Safe()) { S.lastSave = now; S.maxSeen = Math.max(S.maxSeen || 0, now); return; }   // §A1-4 v23.05（開發者 12/21「前兩個月離線的話，並不會快轉」）：新手期（第 1～2 個月，有教學和選「不用教」的都算）離開遊戲，回來不補算時間、從離開那一刻接著走
   if (!ok) from = Math.max(from, S.maxSeen || 0);
   const mins = (now - from) / 60000;
   const days = Math.min((ok ? OFF_MAX_DAYS : OFF_MAX_NOCLK) * WK, Math.floor(mins / (OFF_MIN_PER_DAY / WK)));   // v21.28：離線上限照月算（v21.49 起 3 個月），一個月補四輪
