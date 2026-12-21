@@ -962,6 +962,7 @@ function featTick(){ if (!S || !S.featNew || offline || S.q || popBusy() || perf
   const bzF = featRow('biz'), bizDue = m1 && wkOf() >= 3 && bzF && !S.featOpen.includes(fid(bzF)) && bzF.c && bzF.c() && !((T.gapAt || 0) >= dk() * DAY_SEC);   /* v22.71（AI 試跑 v22.70 第 4 條）：今天早上已經出過一樣（他講藥水那句等），業務卡照樣隔 2 小時，不搶在後面一起跳 */   // 第 4 週業務還沒開：不等前一樣隔 2 小時，一早就開
   const hh = H(), hurt = !m1 && !m2 && !!hh && ((hh.hp || 0) < .6 || hh.bedDays > 0 || hh.act === 'bed' || potTot(hh) <= 2), urg = hurt && ['shop', 'care'].map(featRow).find(f => f && !S.featOpen.includes(fid(f)) && (!f.c || f.c()));   /* §K0 v22.84（Duet 五局第 4 局：教學關掉，他受傷兩次，商店、照顧整個月排不到）：教學關掉時他受傷或藥水剩 2 瓶以下，商店、照顧插隊先開，不等一天一樣 */
   if (urg && S.featUrg !== dk()) { S.featUrg = dk(); S.featWk = dk(); featCard(urg); return; }
+  if (!m1 && !m2 && T.m1 && S.day >= 2 && (S.gen || 1) === 1) { const sf = featRow('sch'); if (sf && !S.featOpen.includes(fid(sf))) { S.featWk = dk(); featCard(sf); return; } }   // §K0-1-1 v23.07（檢查員 4）：第 2 個月沒開到排程（離線跨月等），第 3 個月第一個空檔先補開，不跟一般功能排隊
   if (m1 || m2 ? typeof t1Free === 'function' && !t1Free() && !bizDue : S.featWk === dk()) return;
   // §K0-1-1 v23.06（第一階段檢查 12/21 A，方絢選「每週大事加一張小卡」）：拿掉 v22.88 的「第 2 個月一週最多一張」（它把小卡全擋掉了）；改靠隔 2 小時（t1Free）錯開，小卡一週一張（t2Feat 的 T.sw）
   if (m1 && S.featDay === dk()) return;   // v22.73（AI 試跑 v22.72 第 2 條，開發者 12/19「修」）：新手第一個月一天最多開一樣（第 4 週業務先開）
@@ -978,7 +979,7 @@ const T2_SMALL = ['hero', 'equip', 'shop', 'care', 'tlk', 'comp', 'smx', 'bzx', 
 const T2_BIGW = [['fin', 'sch'], [], ['ppl'], ['office']];
 function t2Feat(){ const w = wkOf(), T = S.tut, op = f => S.featOpen.includes(fid(f));
   for (let i = 0; i <= Math.min(3, w); i++) for (const k of T2_BIGW[i]) { const f = featRow(k); if (!f || op(f)) continue;
-    if (k === 'fin' && w === 0 && T.mcSeen !== S.day && S.mcData && S.mcData.m === S.day - 1) return null;   // 錢：月結卡先跳（排程排在錢後面，也一起等）
+    if (k === 'fin' && (w === 0 && T.mcSeen !== S.day && S.mcData && S.mcData.m === S.day - 1 || S.mcPend != null)) return null;   /* 檢查員 10：月結卡還等著補跳，錢卡不搶先 */   // 錢：月結卡先跳（排程排在錢後面，也一起等）
     return f; }
   if (T.sw === dk() || w === 0) return null;   // 第 1 週的小卡位子給排程
   if (T2_BIGW[Math.min(3, w)].some(k => { const b = featRow(k); return b && !op(b); })) return null;   // 這週的大事先開，小卡排在後面（開發者 12/19「先修」：第 2 週的「裝備」比排程早跳）
@@ -1162,7 +1163,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
   if (sheetT === 'menu') html += menuView();
   if (sheetT === 'agent') html += SS('cls') ? classView() : agentView();   // v19.9（經-4）
   if (sheetT === 'quest' && SS('sch')) {   // v17.66：排程和挑任務合成一頁（design/ui/草圖_任務.png）
-    const eta = etaList(), busyD = h.act === 'mission' ? Math.max(0, h.actDays) : (h.bedDays || 0) + (h.visit || 0) + (h.goneDays || 0), mo0 = S.day % 12;
+    const eta = etaList(), busyD = h.act === 'mission' ? Math.max(0, actWk(h)) : (h.bedDays || 0) + (h.visit || 0) + (h.goneDays || 0), mo0 = S.day % 12;
     const qIc = it => it.kind === 'rest' ? '休息' : it.kind === 'gate' ? '危險' : it.kind === 'ag' ? '事務所' : '任務';
     const zIc = i => i === 0 ? '休息' : ['草原', '森林', '荒地'][i - 1] || '危險';
     const pol = S.autonomy || 'ask', PIC = { mine:'鎖', ask:'問號', free:'放手' }, PN = { mine:'由我安排', ask:'先問我', free:'放手' };

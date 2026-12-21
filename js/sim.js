@@ -1242,7 +1242,7 @@ function startTask(it){
   const h = H(), z = it.z >= 0 ? it.z : -1;
   if (it.by !== 'hero' && (h.sta < 45 || h.stress > 70)) pushMark(h, `${h.sta < 45 ? '很累了' : '壓力很大'}，還是被排去「${it.n}」`);   // 硬撐 2（他自己想接的不算）
   it = prepComp(h, it);
-  h.act = 'mission'; h.mission = { ...it }; tmMark(h.mission); h.mission.d0 = dk(); h.actDays = typeof misLvEst === 'function' && misLvEst(it) ? estDays(h, it) : it.days; preRoll(h);   /* §F1-10 v23.07：照隻數估的委託，排程上佔的週數照估的 */ h.zone = -1; h.target = null; h.fighting = false;
+  h.act = 'mission'; h.mission = { ...it }; tmMark(h.mission); h.mission.d0 = dk(); h.actDays = it.days; if (typeof misLvEst === 'function' && misLvEst(it)) h.mission.estW = estDays(h, it); preRoll(h);   /* §F1-10 v23.07：照隻數估的週數記在委託上（estW），排程、預計、想放棄都看它；actDays 照舊（第一天、送行靠它判斷） */ h.zone = -1; h.target = null; h.fighting = false;
   endorseAsk(h, h.mission);   // v17.102：代言喊價
   if (z >= 0) { h.tx = ZONES[z].rect[0] + 10; h.ty = ZONES[z].rect[1] + 10; } else { h.tx = GX; h.ty = GY; }
   sys(`${h.name}${it.comp && npc(it.comp) ? '和' + npc(it.comp).name : ''}出發去「${it.n}」了（約 ${durNum(h, h.mission)} 週）`);
@@ -1514,7 +1514,7 @@ function startMission(o){
   if (fd.i === 2 && (h.trust < 30 || (h.trait === 'careful' && h.stress > 50)) && h.trait !== 'brave') {
     say('不要。我還不想死。'); adj('trust', -3); renderAll(); return;
   }
-  h.act = 'mission'; h.mission = { ...o }; tmMark(h.mission); h.mission.d0 = dk(); h.actDays = typeof misLvEst === 'function' && misLvEst(o) ? estDays(h, o) : o.days; preRoll(h);   /* §F1-10 v23.07 */ h.zone = -1; h.target = null; h.fighting = false;
+  h.act = 'mission'; h.mission = { ...o }; tmMark(h.mission); h.mission.d0 = dk(); h.actDays = o.days; if (typeof misLvEst === 'function' && misLvEst(o)) h.mission.estW = estDays(h, o); preRoll(h);   /* §F1-10 v23.07 */ h.zone = -1; h.target = null; h.fighting = false;
   h.tx = ZONES[o.z].rect[0] + 10; h.ty = ZONES[o.z].rect[1] + 10;
   S.offers = S.offers.filter(x => x.id !== o.id);
   sys(`${h.name}出發去「${o.n}」了（約 ${durNum(h, h.mission)} 週）`);
@@ -3024,7 +3024,7 @@ function tmKind(o){ if (!o) return null; if (o.tmk) return o.tmk === 'none' ? nu
 function tmMark(o){ if (!o || o.tmk || o.kind === 'rest') return; const k = tmCalc(o); o.tmk = k || 'none';
   if (k === 'timed') { if (o.reward) o.reward = Math.round(o.reward * TIMED_X); if (o.gold) o.gold = Math.round(o.gold * TIMED_X); } }
 function tmSweep(){ (S.offers || []).forEach(tmMark); (S.agTasks || []).forEach(tmMark); (S.queue || []).forEach(tmMark); }
-const tmEst = o => Math.max(1, (o.days || o.baseDays || 1) + (o.baseDays ? 0 : o.dx || 0));   // 出發時已經算進 days 的不再加   // v22.66：找東西、調查多算的那週（map.js scnX）
+const tmEst = o => o.estW ? Math.max(1, o.estW) : Math.max(1, (o.days || o.baseDays || 1) + (o.baseDays ? 0 : o.dx || 0));   /* §F1-10 v23.07：照隻數估的用 estW */   // 出發時已經算進 days 的不再加   // v22.66：找東西、調查多算的那週（map.js scnX）
 const tmEl = o => o.d0 != null ? Math.max(1, dk() - o.d0 + 1) : 1;   // v21.28：任務做了幾週（d0 存的是第幾週）
 // v18.53（12/2 開發者「出任務的文字顯示改為『限時或不限時』『任務名稱』『達標程度』」）：例「不限時｜討伐野豬群｜打倒 6/9」
 function mLine(h){ const o = h.mission; if (!o) return '出任務'; const k = tmKind(o);
@@ -3045,8 +3045,8 @@ function tmQuitDone(h, o){ h.mission = null; h.alpha = 1; h.leg = null; h.tx = G
   setAct('rest'); }
 // 每個月月初：不限時、超過預計月數還沒做完 → 勇者問要不要放棄
 function tmGiveUpAsk(){ const h = H(), o = h.mission; if (h.act !== 'mission' || !o || !o.lv || o.lv.done || tmKind(o) !== 'open' || o.d0 == null || (typeof withPerson === 'function' && withPerson(o))) return;   // v22.05：有人跟著的任務不問要不要放棄
-  if (tmEl(o) <= tmEst(o) || o.guAsk === S.day) return;
-  { const L0 = o.lv; if (L0.total && L0.total - (L0.kills || 0) <= 1 && !(L0.sp && L0.sp.some(p => !p.d)) && tmEl(o) <= tmEst(o) + 1) return; }   // v22.69（試跑 v22.68）：只差最後 1 隻、晚 1 週內，先不問要不要放棄（3／4 就叫回來很可惜）
+  if (tmEl(o) <= tmEst(o) + (o.estW ? 1 : 0) || o.guAsk === S.day) return;   /* §F1-10 v23.07（檢查員 5）：照隻數估的比較準也比較緊，超過一週才問要不要放棄 */
+  { const L0 = o.lv; if (L0.total && L0.total - (L0.kills || 0) <= 1 && !(L0.sp && L0.sp.some(p => !p.d)) && tmEl(o) <= tmEst(o) + 1 + (o.estW ? 1 : 0)) return; }   // v22.69（試跑 v22.68）：只差最後 1 隻、晚 1 週內，先不問要不要放棄（3／4 就叫回來很可惜）
   o.guAsk = S.day;
   const L = o.lv, sp = L.sp, prog = [L.total ? `打倒 ${L.kills || 0}／${L.total}` : '', sp && sp.length ? `找了 ${sp.filter(p => p.d).length}／${sp.length} 處` : ''].filter(Boolean).join('、');
   const txt = `「老闆，『${o.n}』比想的難……已經第 ${tmEl(o)} 週了，原本預計 ${tmEst(o)} 週。${prog ? `現在${prog}。` : ''}我想放棄。」`;   // v22.52（法師試跑：新手照第一個「好，回來吧」按，三件簡單委託全部白做）：寫出做到哪、原本預計幾週（放棄沒報酬寫在選項上）

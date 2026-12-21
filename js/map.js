@@ -2179,7 +2179,9 @@ const dayLen = o => { const w = mWin(o); return w[1] - w[0]; };
 //   試跑量（v23.06，草原）：每打倒一隻（連走過去、找東西）約 1.1 小時，每往下一層多 0.6 小時；比建議戰力強越多越快（1.6 倍是基準，最快八折、最慢一倍半）
 //   工作時段（8:00～17:30）做不完才算到下一週；夜裡的、限時的、魔王、升格考核、護送、守衛照舊
 const MIS_PACE = 1.1, MIS_PACE_C = .6;
-const misLvEst = o => typeof lvOk === 'function' && lvOk(o) && ['slay', 'search', 'probe', 'rescue'].includes(scnType(o)) && !o.nite && !o.nk && !o.boss && !o.boss2 && o.ag !== 'exam' && !o.defW && typeof tmKind === 'function' && tmKind(o) === 'open';
+// 排程上這件還要佔幾週：照隻數估的看 estW（做超過了至少 1 週），其他的照 actDays
+const actWk = h => { const o = h.mission; return h.act === 'mission' && o && o.estW && o.d0 != null ? Math.max(1, o.estW - Math.max(0, dk() - o.d0)) : h.actDays; };
+const misLvEst = o => typeof lvOk === 'function' && lvOk(o) && ['slay', 'search', 'probe', 'rescue'].includes(scnType(o)) && !o.nite && !o.nk && !o.boss && !o.boss2 && o.ag !== 'exam' && !o.defW && mKind(o) === 'commute' /* 檢查員 9：住營地的遠地委託照舊 */ && typeof tmKind === 'function' && tmKind(o) === 'open';
 function durInfo(h, o){
   const k = mKind(o); if (!k || k === 'slot' || k === 'night' || !o.D || o.ag === 'exam') return null;   // 事務所時段任務、升格考核不縮短
   if (misLvEst(o)) { const n = (o.lv && o.lv.total) || clamp(o.days || 1, 1, 6) * 4, hrs = n * (MIS_PACE + MIS_PACE_C * clamp(o.cell || 0, 0, 3)) * clamp(1.6 / Math.max(.1, ratio(h, o.D)), .8, 1.5), dl = dayLen(o), days = Math.max(1, Math.ceil((hrs + walkLoss(h, o)) / dl - 1e-6));
@@ -2744,7 +2746,8 @@ function wPathLen(x, y, tx, ty){ const inV = X => X <= GX + 1.5;
   return a + Math.abs(x1 - xe) + b + Math.abs(x2 - tx); }
 const walkSpd = h => HERO_WALK * (hasP(h, 'lame') ? [.7, .85, .95][h.aid || 0] : 1) * (h.hw ? (HW_SPD[h.hw.k] || .6) / 1.2 : 1);   // 每一秒（遊戲裡的秒）走幾格；一跛一跛走時，大約六分之一的時間停下來喘氣（試跑量）
 const ENC_H = .4;   // 試跑量：路上停下來跟旅人、商人講兩句或打一回合，大約多花 25 分鐘
-function walkLeft(h){ const L = h.leg, now = performance.now(); let t = wPathLen(h.x, h.y, h.tx, h.ty) / Math.max(walkSpd(h), L.spd || 0) / (DAY_SEC / 24);
+const wNear = X => X <= GX + 1.5 || [0, 1].includes(routeOf(X));   // 檢查員 8：村子、草原、森林才照路算；王都以後中間有一下子換過去的出入口，照舊的算法
+function walkLeft(h){ const L = h.leg, now = performance.now(); if (!wNear(h.x) || !wNear(h.tx)) return null; let t = wPathLen(h.x, h.y, h.tx, h.ty) / Math.max(walkSpd(h), L.spd || 0) / (DAY_SEC / 24);
   if (L.enc && !L.met) t += ENC_H; else if (L.stop > now) t += ENC_H * clamp((L.stop - now) / ENC_STOP, 0, 1);   // 前面路上站著人或怪、或正停下來講話
   return t; }
 // 狀態列：「走路去森林，預計 9:40 到」
@@ -2752,7 +2755,7 @@ function legTxt(h){ const L = h.leg; if (!L || !L.big || offline) return '';
   const toV = L.toX <= GX + 2, z = ZONES.findIndex(Z => L.toX >= Z.rect[0] - 2 && L.toX <= Z.rect[2] + 14), cap = L.toX >= CAP.x0 && L.toX <= CAP.x1;
   if (!toV && !cap && z >= 0) { const R = ZONES[z].rect; if (h.x >= R[0] - 2 && h.x <= R[2] + 14) return ''; }   // v21.41（第八輪試跑錯 AB）：人已經在那一區（不管站在哪一排）就不寫「預計到」
   if (h.fighting) return '';   // v18.10：已經在那一區裡（任務中換位置）就不寫「走路去」
-  const rem = Math.hypot(h.tx - h.x, h.ty - h.y), e0 = hourOf() + (L.mode === 'walk' ? walkLeft(h) : rem / Math.max(1, L.dist / L.hours));   // v18.10：預計時間照剩下的路重算（原本出發時算一次，晚了還寫早的時間）   // §D1-3 v23.07：走路的照實際會走的路和實際速度算
+  const rem = Math.hypot(h.tx - h.x, h.ty - h.y), wl = L.mode === 'walk' ? walkLeft(h) : null, e0 = hourOf() + (wl != null ? wl : rem / Math.max(1, L.dist / L.hours));   // v18.10：預計時間照剩下的路重算（原本出發時算一次，晚了還寫早的時間）   // §D1-3 v23.07：走路的照實際會走的路和實際速度算
   const dest = toV ? '村子' : cap ? '王都' : z >= 0 ? ZONES[z].n : '野外', eta = e0 >= 30 ? '明天' : fmtH(Math.ceil(e0 * 6) / 6);   // v22.84（Duet 五局：「預計 19:39 到」一下變 19:32、19:31）：算到 10 分鐘，不一直跳
   if (h === H() && V.exiting && performance.now() < V.exiting) return `${MODE_N[L.mode]}${toV ? '回' : '去'}${dest}`;   // 還在村子裡走向村口：先不寫預計時間（不然時間一直往後跳）
   return `${MODE_N[L.mode]}${toV ? '回' : '去'}${dest}，${eta === '明天' ? '預計明天到' : `預計 ${eta} 到`}`; }   // v20.99：「預計 明天 到」多空格
@@ -3413,7 +3416,7 @@ function calStrip(h, eta){
   try {
     const N = 12, d0 = S.day, mo0 = d0 % 12, bars = [], warn = [];
     const add = (st, len, n, k, bad) => { if (st >= N || len <= 0) return; const s0 = Math.max(0, st); bars.push({ st:s0, len:Math.min(len - (s0 - st), N - s0), n, k, bad }); };
-    if (h.act === 'mission' && h.mission) add(0, Math.max(1, h.actDays), h.mission.n, mKind(h.mission) || 'trip');
+    if (h.act === 'mission' && h.mission) add(0, Math.max(1, actWk(h)), h.mission.n, mKind(h.mission) || 'trip');
     else { const b = (h.bedDays || 0) + (h.visit || 0) + (h.goneDays || 0); if (b > 0) add(0, b, ACT_TXT(h), 'busy'); }
     const tCol = 9 - mo0 + (mo0 > 9 ? 12 : 0), reg = !!(S.tour && S.tour.y === curY() && mo0 <= 9), yCol = 11 - mo0;
     let offersBefore = 0;

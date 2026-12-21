@@ -10,7 +10,7 @@ const t8Sec = t => `<div class="sec2 f16 mu">${t}</div>`;
 const t8Done = x => t8Row(x.ok ? '打勾' : '打叉', esc(x.n), `${ym(x.d)}・${esc(x.who || '')}${x.ok ? '' : '・沒成功'}`, `<span class="t8v">${x.g ? `<b class="${x.g > 0 ? 'cg' : 'cr'}">${x.g > 0 ? '+' : ''}${gIC(fmt(x.g))}</b>` : ''}${x.f ? `<small class="${x.f > 0 ? 'cg' : 'cr'}">名聲 ${x.f > 0 ? '+' : ''}${fmt(x.f)}</small>` : ''}</span>`);
 // ---------- 委託 › 進行中 ----------
 function qRunView(h){ let o = '';
-  if (h.act === 'mission' && h.mission) o += t8Sec('正在做') + t8Row(h.mission.ag ? '事務所' : '任務', esc(h.mission.n.replace(/^[^：]*：/, '')), `${esc(h.name)}・還要 ${Math.max(1, Math.ceil(h.actDays || 1))} 月`);
+  if (h.act === 'mission' && h.mission) o += t8Sec('正在做') + t8Row(h.mission.ag ? '事務所' : '任務', esc(h.mission.n.replace(/^[^：]*：/, '')), `${esc(h.name)}・還要 ${Math.max(1, Math.ceil((typeof actWk === 'function' ? actWk(h) : h.actDays) || 1))} 週`);   /* v23.07（檢查員 15）：單位是週 */
   const eta = typeof etaList === 'function' ? etaList() : [];
   if (S.queue.length) o += t8Sec('排好的') + S.queue.map((it, i) => t8Row(it.kind === 'rest' ? '休息' : it.kind === 'gate' ? '危險' : it.kind === 'ag' ? '事務所' : '任務', esc(it.kind === 'rest' ? '休假' : (it.n || '').replace(/^[^：]*：/, '')), `${eta[i] != null ? (eta[i] - dk() <= 1 ? '下週開始' : `${eta[i] - dk()} 週後開始`) : ''}${it.until ? `・期限 ${Math.max(0, it.until - S.day)} 月` : ''}`)).join('');
   const bb = S.bizBack || [];
