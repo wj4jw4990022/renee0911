@@ -2700,7 +2700,8 @@ function talkState(h, t){
   if (['gone', 'private', 'dying', 'visit'].includes(h.act) || noReach(h)) return { off:1, t:pron(h) + '不在' };
   const msg = MSG_TALK.includes(t.k);
   if (h.act === 'mission' && !mHome(h) && !msg) return { off:1, t:'出門在外' };
-  if (t.k === 'night' && h.act === 'mission') return { off:1, t:'看排程的加班' };   // §夜-3 v23.07：做委託要不要加班，只看排程頁的開關
+  if (t.k === 'night' && h.act === 'mission') return { off:1, t:typeof otAble === 'function' && otAble(h) && featOn('otx') ? '看排程的加班' : '做委託中' };   // §夜-3 v23.07：做委託要不要加班，只看排程頁的開關（檢查員 2：開關還沒開、這件不能加班，就不指去排程）
+  if (t.k === 'rest' && h.act === 'mission' && h.ot && h.ot.d === dk() && !h.ot.stop) return { off:1, t:'看排程的加班' };   // 檢查員 1：加班中叫他早點休息，嘴上答應人卻還在打 → 改成指去排程頁關加班
   if (!msg && S.agOut) return { off:1, t:'你出門了' };   // v21.02（I2-互 ③）：你出門跑業務也能傳訊息，約出去不行
   if (t.k === 'sorry' && !(h.sorry && S.day - h.sorry.d <= 1)) return { off:1, t:'現在不用' };
   { const ds = dateState(h, t.k); if (ds) return ds; }

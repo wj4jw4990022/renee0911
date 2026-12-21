@@ -2497,6 +2497,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sch2 .pbs { flex:1; min-width:0; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; }
 #app .sch2 .pbs button { height:40px; font-size:14px; font-weight:700; display:flex; align-items:center; justify-content:center; gap:3px; padding:0 2px; white-space:nowrap; overflow:hidden; }
 #app .sch2 .pbs button.g { background:#b9d3f5; }
+#app .sch2 .pbs.two { grid-template-columns:repeat(2, minmax(0, 1fr)); }   /* §夜-3 v23.07：加班開關只有兩顆，不留空格 */
 #app .scpb { display:flex; gap:8px; justify-content:center; margin-top:12px; } #app .scpb .qbtn { flex:1; }
 #app .sch2 .pbs.one { grid-template-columns:1fr; }
 /* v21.10（12/9 依建議）：對手頁變短、寶物庫縮空隙 */

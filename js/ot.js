@@ -10,7 +10,7 @@
 const OT_END = 26, OT_MEAL = [18, 18.7];
 const otRash = h => ['hot', 'brave', 'rash'].includes(h.trait);
 // §夜-3 開關；舊存檔勾過還沒到的「這週加班」→ 直接當成開著
-const otAllOn = () => { if (!S) return false; if (S.otWk) { if (S.otWk.some(k => k >= dk())) S.otAll = 1; delete S.otWk; } return !!S.otAll; };
+const otAllOn = () => { if (!S) return false; if (S.otWk) { if (S.otWk.some(k => k >= dk()) && !(typeof tNew === 'function' && tNew())) { S.otAll = 1; ev('', '加班', '加班改成排程頁的一個開關，你之前有勾加班，已經幫你打開（開著就每天都會加班）'); } delete S.otWk; } return !!S.otAll; };   // 檢查員 4、5：新手前兩個月看不到開關，不幫他打開；打開了記一行讓你知道
 const otWant = h => otAllOn();
 function otAble0(h, o){ if (!o || h.act !== 'mission' || o.nite || o.ug || MSPOT[o.ag] || !(o.z >= 0) || !isFight(o)) return false;
   if (typeof withPerson === 'function' && withPerson(o)) return false; const k = mKind(o); return k === 'commute' || k === 'trip'; }
@@ -58,9 +58,9 @@ function otStop(h, why){ if (!h.ot || h.ot.stop) return; h.ot.stop = 1; const o 
 // 做完一件：同一晚接著出下一件（sim.js qFits）
 const otChain = (h, it, hr) => !!h && otDays(h) && hr >= 12 && hr < OT_END - 1.5 && !!it && it.kind !== 'rest' && otAble0({ act:'mission' }, it) && !(typeof tmKind === 'function' && tmKind(it) === 'timed') /* 檢查員：限時的晚上才出發，02:00 一收工就算到期，不接 */ && heroMap(h) !== 'vil';
 // §夜-3 v23.07 排程頁「加班」開關：按了他說一句、記一行；加班中關掉＝今晚收工
-function otSet(v){ v = v ? 1 : 0; if (otAllOn() === !!v) return; S.otAll = v; const h = H(), here = !offline && h && !['dead', 'retired', 'left'].includes(h.act);
-  ev('', '加班', v ? `之後委託打不完，${h ? h.name : '他'}會留在野外加班` : `之後${h ? h.name : '他'}照常收工，不加班`);
-  if (!v && here && h.ot && h.ot.d === dk() && !h.ot.stop) { otStop(h, 'off'); return; }
+function otSet(v){ v = v ? 1 : 0; if (otAllOn() === !!v) return; S.otAll = v; const h = H(), here = !offline && !S.agOut && h && !['dead', 'retired', 'left', 'gone', 'private', 'dying', 'visit'].includes(h.act) && !(typeof noReach === 'function' && noReach(h));   // 檢查員 8：他不在身邊、你出門了，不回話
+  addMsg('me', v ? '委託打不完的話，就留下來加班吧' : '之後不用加班了，照常收工');   // 檢查員 9：跟旁邊的方針一樣，記成你說的話
+  if (!v && h && h.ot && h.ot.d === dk() && !h.ot.stop) { otStop(h, 'off'); return; }
   if (here) say(v ? (otRash(h) ? pickS(['加班？好啊，多打幾件！', '藥水多帶幾瓶就好']) : pickS(['好，委託打不完我就留下來做', '知道了，打不完就晚點收工'])) : pickS(['好，照常收工', '知道了，不加班'])); }
 // ---------- 畫面 ----------
 let OTM_SCR = null;
