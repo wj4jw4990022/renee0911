@@ -212,7 +212,8 @@ function qSkip(q){ if (!Q_MINOR.includes(q.key) || qUsed() < 1 || ((typeof t1On 
 // v21.00（開發者 12/8「勇者明明回老家，卻跳出問題要選擇」）：他人不在（回老家、失聯、私事……）時，他當面問你的題先排著，回來再問；別人來找你的照問
 function qAway(q){ try { const h = H(); return !!(h && typeof heroHidden === 'function' && heroHidden(h) && typeof qWho === 'function' && (qWho(q) || {}).hero); } catch (e) { return false; } }
 function qNext(){ if (S.q || !S.qq || !S.qq.length) return false; const bed = H() && H().act === 'bed';
-  for (;;) { const ix = S.qq.findIndex(q => !(bed && Q_OUT.includes(q.key)) && !qAway(q)); if (ix < 0) return false;
+  const bigOnly = !offline && uiBusy();   // 檢查員 5：你在看東西時只放大事出來，小問題照樣等
+  for (;;) { const ix = S.qq.findIndex(q => !(bed && Q_OUT.includes(q.key)) && !qAway(q) && !(bigOnly && !(typeof BIG_Q !== 'undefined' && BIG_Q.has(q.key)))); if (ix < 0) return false;
     const n = S.qq.splice(ix, 1)[0]; if (qSkip(n)) { if (S.q) return true; continue; }
     n.until = S.day + 2; S.q = n; qCount(); return true; } }   // v20.85（開發者 12/8 選「答完再補」）：問的那句回答完才寫進訊息列
 setInterval(() => { try { if (S && !offline && !S.q && S.qq && S.qq.length && !(typeof DR !== 'undefined' && DR) && !(uiBusy() && !S.qq.some(q => typeof BIG_Q !== 'undefined' && BIG_Q.has(q.key))) && !(typeof popBusy === 'function' && popBusy()) /* v23.04（Duet v23.03 第 3 局：早上連問兩題）：上一題答完、剛跳過別的東西，隔 6 秒再問下一題 */ && qNext()) { if (typeof popMark === 'function') popMark(); renderReplies(); renderAll(); } } catch (e) {} }, 2000);
@@ -221,11 +222,11 @@ setInterval(() => { try { if (S && !offline && !S.q && S.qq && S.qq.length && !(
 const uiOpen = () => { try { return !!((typeof sheetT !== 'undefined' && sheetT) || document.getElementById('tmenu') || document.getElementById('hmenu') || ($('alerts') && $('alerts').classList.contains('open')) || ($('app') && $('app').classList.contains('chatx'))); } catch (e) { return false; } };
 let UI_SHUT = 0; setInterval(() => { try { if (uiOpen()) UI_SHUT = performance.now(); } catch (e) {} }, 300);
 const uiBusy = () => uiOpen() || performance.now() - UI_SHUT < 6000;
-let USER_AT = -1e9; ['pointerdown', 'keydown'].forEach(t => document.addEventListener(t, () => { USER_AT = performance.now(); }, true));   // 你剛按了東西才跳出來的問題（你自己點出來的）照舊馬上問，只有他自己找上門的才等
+let USER_AT = -1e9; ['click', 'keydown'].forEach(t => document.addEventListener(t, () => { USER_AT = performance.now(); }, true));   // 檢查員 4：只算真的按下按鈕那一刻（捲動、翻頁不算）   // 你剛按了東西才跳出來的問題（你自己點出來的）照舊馬上問，只有他自己找上門的才等
 function ask(key, text, opts, data, days = 2){
   const q = { key, text:key === 'story' || key === 'hid' ? text : byeNm(text), opts, data:data || {}, until:S.day + days };
   if (Q_AUTO.includes(key)) { meetAsk(q); return; }   // v20.85（開發者 12/8「直接問勇者的，由勇者自己決定回答」）：記者採訪、新人下戰帖，他照個性自己答
-  if (S.q || qAway(q) || (!offline && key !== 't1Ask' && !(typeof BIG_Q !== 'undefined' && BIG_Q.has(key)) && uiBusy() && performance.now() - USER_AT > 1500)) { S.qq.push(q); return; }   /* v23.07：你在看東西時先排著（大事照舊馬上問） */
+  if (S.q || qAway(q) || (!offline && key !== 't1Ask' && !(typeof BIG_Q !== 'undefined' && BIG_Q.has(key)) && uiBusy() && performance.now() - USER_AT > 400)) { S.qq.push(q); return; }   /* v23.07：你在看東西時先排著（大事照舊馬上問） */
   if (qSkip(q)) return;
   S.q = q; qCount(); renderReplies();   // v20.85：問的那句回答完才寫進訊息列（qLog）
 }

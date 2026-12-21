@@ -103,7 +103,7 @@ const TUT_HI = { q:{ cheer:'老闆老闆！我可以問一個問題嗎！那麼�
      { cheer:'便宜？！……好，那我要變得很貴！', blunt:'……你會後悔說這句話。我會貴到你請不起。', shy:'……喔。……我會、會變得值錢一點的。', warm:'真老實。那以後我漲價，你可別嫌貴。' }],
   no:{ cheer:'……好吧，當我沒問！', blunt:'……算了，當我沒問。', shy:'……對不起，當我沒問。', warm:'不方便說也沒關係。' },
   later:{ cheer:'……沒聽到嗎？那我明天再問！', blunt:'……在忙？那我晚點再問。', shy:'……你在忙嗎。那、那我晚點再問。', warm:'你在忙吧。我晚點再問。' } };
-QH.tutHi = function(i){ const h = H(); if (!h) return; const tn = toneOf(h); if (i < 0) { const T = S.tut; addMsg('hero', TUT_HI.q[tn]);   /* v23.07（Duet v23.06 第 1 局：紀錄只寫「晚點再問」，看不到他問了什麼）：先寫他想問的那句 */ if (T && (T.hiN || 0) < 2) { T.hiN = (T.hiN || 0) + 1; T.hiD = dk(); T.s = (T.s || []).filter(k => k !== 'hi'); say(TUT_HI.later[tn]); } else say(TUT_HI.no[tn]); return; }   /* v21.45 AD: he really asks again later, up to 2 more times */ adj('trust', i === 2 ? 1 : 2); adj('mood', i === 2 ? 0 : 3); say(TUT_HI.r[i][tn]); };
+QH.tutHi = function(i){ const h = H(); if (!h) return; const tn = toneOf(h); if (i < 0) { const T = S.tut; if (T && (T.hiN || 0) < 2) { T.hiN = (T.hiN || 0) + 1; T.hiD = dk(); T.s = (T.s || []).filter(k => k !== 'hi'); say(TUT_HI.later[tn]); } else say(TUT_HI.no[tn]); return; }   /* v21.45 AD: he really asks again later, up to 2 more times */ adj('trust', i === 2 ? 1 : 2); adj('mood', i === 2 ? 0 : 3); say(TUT_HI.r[i][tn]); };
 let tutSayT = 0;
 function tutSayTick(){
   if (!S || !S.tut || !S.tut.on || offline || S.paused || S.q || (typeof DR !== 'undefined' && DR) || (typeof DEV !== 'undefined' && DEV)) return; tutMig();
@@ -119,7 +119,7 @@ function tutPick(){ if (typeof tutMig === 'function') tutMig();
   if (!S || !S.tut || !S.tut.on || offline || typeof DEV !== 'undefined' && DEV) return null;
   const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return null;
   if ((typeof tNew === 'function' && tNew()) && S.bq && S.bq.q && (S.bq.q.data || {}).id !== 't1eat' && !S.q) return null;   // v22.70：新手第一個月他頭上有泡泡在等你時，先不出別的黃框（一次一樣）
-  if (S.tut.line && typeof T1LS !== 'undefined') { if (!t1On() && !(typeof t2On === 'function' && t2On() && S.tut.line === 'bell2')) { S.tut.line = null; S.tut.lq = []; } else if (!document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on') && !S.q && !sheetT && !$('tmenu') && !$('hmenu')) return T1LS; }   // 檢查員：有開選單、小卡時照原本的黃框走，那一句等關掉再講；不是第一個月就清掉   // v22.62 新手第一個月：他說給你聽的那一句，按「知道了」才走
+  if (S.tut.line && typeof T1LS !== 'undefined') { if (!t1On() && !(typeof t2On === 'function' && t2On() && S.tut.line === 'bell2')) { S.tut.line = null; S.tut.lq = []; } else if (S.tut.line === 'negoEnd' && document.querySelector('#mission.on #mBox') && !S.q) return T1LS; /* v23.07 檢查員 3：談完緊接著開出發前卡，收尾句在卡上講 */ else if (!document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on') && !S.q && !sheetT && !$('tmenu') && !$('hmenu')) return T1LS; }   // 檢查員：有開選單、小卡時照原本的黃框走，那一句等關掉再講；不是第一個月就清掉   // v22.62 新手第一個月：他說給你聽的那一句，按「知道了」才走
   if (document.querySelector('#mission.on #mBox :is([data-bz^="more_"], [data-bz^="nego_"])') && !tutHas('d', 5) && !tutHas('k', 5)) return TUT[4];   // v21.45：談回來的案子那張小卡（第 5 步就是教這張）
   if (document.querySelector('#mission.on #mBox [data-bz="next"]') && document.querySelector('#mission.on #mBox [data-bz^="a_"]')) return !tutHas('d', 4) && !tutHas('k', 4) && TUT[3].when() ? TUT[3] : null;   // 試跑 12/17：業務小卡第一頁（談什麼）也要框，不然一點公會教學就不見
   if (document.querySelector('#mission.on #mBox [data-bz="go"]')) return !tutHas('d', 4) && !tutHas('k', 4) && TUT[3].when() ? TUT[3] : null;   // v21.85：出發按鈕搬進小卡了

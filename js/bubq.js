@@ -112,7 +112,7 @@ function bqTick(){
       const left = b.inT && !meal;
       if (dk() !== b.wk) { const T = S.tut; S.bq = null; if (T) { T.hiD = b.wk; T.s = (T.s || []).filter(k => k !== 'hi'); } bqDraw(); save(); return; }   // 第二輪第 2 條：離線好幾天、跨週才回來：安靜收掉，不說「明天再問」，下次傍晚再問
       const nb2 = S.day < 2 && (S.gen || 1) === 1;   /* §新-1 v23.07（Duet v23.06 第 1 局）：前兩個月留到你點、或他去睡覺 */
-      if ((!nb2 && (b.hv >= 2 || left)) || bqSleep(H())) { const wk = b.wk; S.bq = null; bqAuto(b.q, true); if (S.tut && S.tut.hiD != null) S.tut.hiD = wk; bqDraw(); save(); renderAll(); return; } if (nb2) return; }
+      if ((!nb2 && (b.hv >= 2 || left)) || bqSleep(H())) { const wk = b.wk; S.bq = null; addMsg('hero', b.q.text);   /* v23.07（Duet v23.06 第 1 局）：泡泡收掉時先寫他想問的那句 */ bqAuto(b.q, true); if (S.tut && S.tut.hiD != null) S.tut.hiD = wk; bqDraw(); save(); renderAll(); return; } if (nb2) return; }
     if (dk() !== b.wk) { S.bq = null; bqAuto(b.q, true); bqDraw(); save(); renderAll(); return; }   // 隔週才回來：照舊直接收（檢查員 v23.04：放在等你關掉的前面）
     if (bqSolo(b.q.key) && !offline && ((typeof sheetT !== 'undefined' && !!sheetT) || !!S.q || bqCover() || (typeof DR !== 'undefined' && !!DR))) { b.hold = 1; return; }
     if (b.hold) { b.hold = 0; if (!(typeof t1Safe === 'function' && t1Safe())) { b.grace = 1; b.seen = 0; b.fade = 0; } }   // 新手保護期本來就不會自己收，不另外倒數（檢查員 v23.04）

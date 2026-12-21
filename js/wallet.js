@@ -168,7 +168,7 @@ function gearDo(h, w, his, you){ const g = gearOf(h), live = !offline && h === H
   if (w.t === 'craft') { if (g[w.sl] && g[w.sl].set != null) return false; const R = rcpOf(w.sl, w.z);   /* v22.04：問完到真的做之間換上了套裝件，就不做 */ if (!R.list.every(x => isBody(x.k) || haveOf(x.k) >= x.n)) return false; }
   else { const it = g[w.sl]; if (!it || (it.f || 0) >= FORGE_MAX || forgeLack(forgeNeed(it))) return false; }
   const J = { day:S.day, wk:dk(), t:w.t, sl:w.sl, z:w.z, his, you, pp:1 };
-  if (w.t === 'craft') J.it = mkItem(h, w.sl, w.z, wpick(smLvRow(RAR.none))); else J.f0 = g[w.sl].f || 0;
+  if (w.t === 'craft') { J.it = mkItem(h, w.sl, w.z, wpick(smLvRow(RAR.none))); (h.made = h.made || {})[w.sl + '_' + w.z] = 1; } else J.f0 = g[w.sl].f || 0;
   if (live) { h.gjob = J; return 'job'; }   // 'job'＝排好了，等他走到鐵匠鋪才付
   const r = gjPay(h, J); if (r !== true) { gjNo(h, J, r); return false; } gjApply(h, J); return true; }
 // 真的付錢、拿素材（J.pp＝還沒付；舊存檔的 gjob 已經付過）。付不出來回傳 false，這件就不做了

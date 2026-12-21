@@ -82,7 +82,7 @@ const ACT_TXT = h => ({
 function huntTxt(h){ if (h.zone < 0) return '打怪'; const Z = ZONES[h.zone], hr = hourOf();
   const nh = typeof nightHunting === 'function' && nightHunting(h);   // v21.17：夜裡加班
   if (hr >= 17.5 && !nh) return '收工回家';
-  if (heroMap(h) === 'vil') return hr < 7 ? '準備出門' : `走去${Z.n}${nh ? '加班' : ''}`;
+  if (heroMap(h) === 'vil') return hr < (typeof huntWake === 'function' ? huntWake(h) : 7) ? '準備出門' : `走去${Z.n}${nh ? '加班' : ''}`;
   if (nh) { const [x0, y0, x1, y1] = Z.rect; if (h.x < x0 - 2 || h.x > x1 + 14) return `走去${Z.n}加班`; return `晚上在${Z.n}加班打夜行怪`; }
   const [x0, y0, x1, y1] = Z.rect; if (h.x < x0 - 2 || h.x > x1 + 14 || h.y < y0 - 2 || h.y > y1 + 2) return `走去${Z.n}`;
   const tg = h.target, at = `${Z.n} ${'①②③④'[h.cell || 0] || ''}・`; if (tg && tg.elite) return `${at}和${tg.mimic ? '寶箱怪' : '強敵'}對戰`;   // v19.36（定案草圖 01-01）：寫成「森林 ①・打蘑菇怪」
@@ -964,8 +964,8 @@ function featTick(){ if (!S || !S.featNew || offline || S.q || popBusy() || (typ
   const hh = H(), hurt = !m1 && !m2 && !!hh && ((hh.hp || 0) < .6 || hh.bedDays > 0 || hh.act === 'bed' || potTot(hh) <= 2), urg = hurt && ['shop', 'care'].map(featRow).find(f => f && !S.featOpen.includes(fid(f)) && (!f.c || f.c()));   /* §K0 v22.84（Duet 五局第 4 局：教學關掉，他受傷兩次，商店、照顧整個月排不到）：教學關掉時他受傷或藥水剩 2 瓶以下，商店、照顧插隊先開，不等一天一樣 */
   if (urg && S.featUrg !== dk()) { S.featUrg = dk(); S.featWk = dk(); featCard(urg); return; }
   // §夜-3 v23.07（方絢 12/21 決定 3 選甲）：選「不用」的人加班開關一開始就開著、沒看過卡 → 第 3 個月起第一次碰到一週做不完的委託，跳一次加班翻頁卡（只介紹，不算新開）
-  if (!m1 && !m2 && !T.m1 && S.day >= 2 && (S.gen || 1) === 1 && !S.otxCard && featOn('otx') && !OTX_ON) { const hh2 = H(), o = hh2 && hh2.act === 'mission' && hh2.mission, f = featRow('otx');
-    if (o && f && ((o.estW || 0) > 1 || (o.d0 != null && dk() > o.d0))) { OTX_ON = 1; popMark(); flipCard(IC(MB.sch.ic, 5), f.t, f.pg, () => { S.otxCard = 1; OTX_ON = 0; if (typeof save === 'function') save(); }); return; } }
+  if (!m1 && !m2 && !T.m1 && S.day >= 2 && (S.gen || 1) === 1 && !S.otxCard && featOn('otx') && !(OTX_ON && document.querySelector('#mission.on'))) { const hh2 = H(), o = hh2 && hh2.act === 'mission' && hh2.mission, f = featRow('otx');
+    if (o && f && ((o.estW || 0) > 1 || (o.d0 != null && dk() > o.d0))) { OTX_ON = 1; S.featWk = dk(); popMark(); flipCard(IC(MB.sch.ic, 5), f.t, f.pg, () => { S.otxCard = 1; OTX_ON = 0; if (typeof save === 'function') save(); }); return; } }
   if (!m1 && !m2 && T.m1 && S.day >= 2 && (S.gen || 1) === 1) { const sf = featRow('sch'); if (sf && !S.featOpen.includes(fid(sf))) { S.featWk = dk(); featCard(sf); return; } }   // §K0-1-1 v23.07（檢查員 4）：第 2 個月沒開到排程（離線跨月等），第 3 個月第一個空檔先補開，不跟一般功能排隊
   if (m1 || m2 ? typeof t1Free === 'function' && !t1Free() && !bizDue : S.featWk === dk()) return;
   // §K0-1-1 v23.06（第一階段檢查 12/21 A，方絢選「每週大事加一張小卡」）：拿掉 v22.88 的「第 2 個月一週最多一張」（它把小卡全擋掉了）；改靠隔 2 小時（t1Free）錯開，小卡一週一張（t2Feat 的 T.sw）
