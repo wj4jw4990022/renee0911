@@ -42,7 +42,7 @@ function bqAuto(q, log){
   if (q.key === 'daily') bqLzSwap(q);
   if (!log || (q.data && q.data.id === 'stage')) return;   // v21.54：換階段那題沒點，他自己嘀咕一句就好，不寫「沒等到你」
   if (q.key === 'daily') sysSee(pk ? `（${h.name}沒等到你，就當你說了「${pk}」）` : `（${h.name}沒等到你，自己決定了）`);   // v21.51：寫出他決定了什麼（選項是你的口氣，所以寫成「就當你說了」）
-  else if (q.key === 'lzJoin') { const m = String(q.text).match(/^（.+?要(.+)）$/); sysSee(m ? `（${h.name}自己${m[1]}了）` : `（${h.name}自己去了）`); }
+  else if (q.key === 'lzJoin') { const m = String(q.text).match(/^（.+?要(.+)）$/); const dw = typeof lzDnWait === 'function' && lzDnWait(h); sysSee(m ? `（${h.name}${dw ? '吃完晚餐會' : ''}自己${m[1].replace(/^吃完晚餐要/, '')}${dw ? '' : '了'}）` : `（${h.name}自己去了）`); }   /* v23.07：還在家吃晚餐的寫「吃完晚餐會自己去…」 */
 }
 // 傍晚的小事晚一點才回（或他自己決定）：休閒已經開始了，就把今晚要做的換成剛說好的那件
 function bqLzSwap(q){ try { const h = H(), z = S.lz, w = h && h.lzWant;

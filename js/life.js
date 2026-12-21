@@ -239,7 +239,7 @@ function lzJoinAsk(h){   // v21.01（開發者 12/8「經紀人出去談案子�
   const z = S.lz; if (!z || offline || (typeof t1Safe === 'function' && t1Safe()) /* v22.58：新手第一個月不問要不要陪 */ || S.agOut || (S.bigQ && S.bigQ.length) /* v21.51：有大事等著談的那晚不問 */ || (typeof nightHunting === 'function' && nightHunting(h)) || S.q || (S.qEnd != null && S.t - S.qEnd < 8 && S.t >= S.qEnd) || z.k === 'boss' || z.k === 'sleep' || z.k === 'nap' || z.with || z.asked) return;
   z.asked = 1; if (S.dq && S.dq.day === dk() && S.dq.done) { if (!chance(.35)) return; } else if (!chance(.7)) return;
   const t = z.k === 'stars' ? '池塘看星星' : LZ[z.k] ? LZ[z.k].txt(z) : '出去走走';
-  ask('lzJoin', `（${h.name}要${/^在/.test(t) ? t : '去' + t}）`,   // v17.107：原本「要去家看書」不通順
+  ask('lzJoin', `（${h.name}${typeof lzDnWait === 'function' && lzDnWait(h, z) ? '吃完晚餐' : ''}要${/^在/.test(t) ? t : '去' + t}）`,   // v23.07：先回家吃晚餐的，問句先講   // v17.107：原本「要去家看書」不通順
     /^在家/.test(t) ? [`去找${pron(h)}`, `讓${pron(h)}自己待著`] : [`陪${pron(h)}去`, `讓${pron(h)}自己去`], {}, 1);   // v18.19：照男女；v20.99（12/8 試跑）：在家的事不說「陪他去」
 }
 QH.lzJoin = function(i){
@@ -248,7 +248,7 @@ QH.lzJoin = function(i){
   if (i === 1) { ask('lzOT', '（你回事務所加班，今晚要做什麼？）', ['多找一個委託', '整理帳目', `幫${pron(h)}保養裝備`], {}, 1); return; }   // v18.33（12/1 開發者「陪他去」D）：不陪就加班，三選一
   if (i !== 0) return;
   z.with = 1; V.pan = null; V.look = null; h.withN = (h.withN || 0) + 1; (h.talked = h.talked || {}).with = S.day;   // v21.26：陪他去也算陪過，不再跳「很久沒陪」
-  say(pickS(['你也要來？好啊！', '嘿嘿，有你陪真好', '那走吧'])); if (typeof keepEcho === 'function') setTimeout(() => keepEcho('talk'), 6000);
+  say(typeof lzDnWait === 'function' && lzDnWait(h, z) ? pickS(['好啊！我先回家吃飯，吃完去找你', '嘿嘿，那我吃完晚餐就出門']) : pickS(['你也要來？好啊！', '嘿嘿，有你陪真好', '那走吧']));   /* v23.07：先回家吃晚餐的，說吃完再去 */ if (typeof keepEcho === 'function') setTimeout(() => keepEcho('talk'), 6000);
 };
 // v18.33（12/1 開發者「陪他去」D）：你在事務所加班：多一個委託／多 20～50 金／保養裝備（隔天攻擊 +5%）
 QH.lzOT = function(i){
