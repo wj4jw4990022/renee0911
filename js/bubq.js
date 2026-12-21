@@ -58,7 +58,7 @@ function bqLzSwap(q){ try { const h = H(), z = S.lz, w = h && h.lzWant;
   if (typeof qSkip === 'function' && qSkip(q)) return;   // 一週一題的額度用完：他自己決定（v20.82、v21.49 照舊）
   if (bqLeft(key) < .8) { bqAuto(q, false); return; }   // v21.51：太晚了，泡泡剛冒出來就要收，不問
   if (S.bq || (typeof qAway === 'function' && qAway(q))) { bqAuto(q, false); return; }
-  S.bq = { q, hn:H().name, wk:dk(), slot:hourOf() < 12 ? 'am' : 'pm', seen:0, fade:0 };
+  S.bq = { q, hn:H().name, wk:dk(), h0:hourOf(), slot:hourOf() < 12 ? 'am' : 'pm', seen:0, fade:0 };
   if ((key === 'lzJoin' || key === 'lzTalk') && S.lz) S.lz.bid = q.bid;   // 綁住這一段休閒
   if (!Q_FOLLOW.includes(key)) S.qN = { d:dk(), n:qUsed() + 1 };   // 照舊算進一週一題
   if (!S.bqTip) { S.bqTip = 1; TALKN++; try { say('頭上冒泡泡就是想問你，點一下回我，不理也行'); } finally { TALKN--; } }   // 第一次冒泡泡：他自己說一句怎麼用（跟 v21.44 教學同一套）
@@ -100,6 +100,12 @@ function bqTick(){
     if (b.open) { if (S.q && S.q.bid === b.q.bid) return; b.open = 0; }
     // 框開著：時間停住、不倒數；重新整理後框不見了，泡泡回到頭上
     // §I2-7 v23.04（方絢 12/21 選「等你關掉再問」，Duet v23.03 第 1、2、4、5 局：開著選單時他的問題自己收掉、替你選）：你開著選單、頁面時先不收；關掉後再留 20 秒給你點
+    // §新-1 v23.06（第一階段檢查 12/21 第 19 條，方絢選「住進診所時泡泡先收起來」）：新手期他躺上病床，頭上的「為什麼選我」、喝一杯那題先收起來、不替你選，出院後再問
+    if (H().act === 'bed' && typeof tNew === 'function' && tNew() && (b.q.key === 'tutHi' || (b.q.data || {}).id === 't1eat')) { S.bq = null; if (b.q.key === 'tutHi') S.tut.s = (S.tut.s || []).filter(k => k !== 'hi'); else S.tut.bq1 = 0; bqDraw(); save(); return; }
+    // §新-1 v23.06（第 8、13 條，方絢選「改成隔天傍晚真的再問」「沒點滿 2 小時就先收起來」）：「為什麼選我」掛了遊戲時間 2 小時沒點、或他要睡了，就當你沒回：他說「明天再問」、收起來，隔天傍晚真的再問（原本留到隔天早上 6 點才收，還記成隔天問過，變成隔兩天）
+    // §I2-3 v23.06（第一階段檢查 12/21 第 10 條，方絢選「沒回就當作沒這回事」）：「明天早餐」那題他上床前你還沒回，就收掉：不替你選、不扣錢、不寫紀錄，隔天吃普通早餐（原本留到隔天 6 點才替你付，好處還晚一週）
+    if (b.q.key === 'daily' && (b.q.data || {}).id === 'meal' && (bqSleep(H()) || dk() !== b.wk)) { S.bq = null; bqDraw(); save(); return; }
+    if (b.q.key === 'tutHi') { if (b.h0 == null) b.h0 = hourOf(); if ((dk() - b.wk) * 24 + hourOf() - b.h0 >= 2 || bqSleep(H()) || dk() !== b.wk) { const wk = b.wk; S.bq = null; bqAuto(b.q, true); if (S.tut && S.tut.hiD != null) S.tut.hiD = wk; bqDraw(); save(); renderAll(); return; } }
     if (dk() !== b.wk) { S.bq = null; bqAuto(b.q, true); bqDraw(); save(); renderAll(); return; }   // 隔週才回來：照舊直接收（檢查員 v23.04：放在等你關掉的前面）
     if (bqSolo(b.q.key) && !offline && ((typeof sheetT !== 'undefined' && !!sheetT) || !!S.q || bqCover() || (typeof DR !== 'undefined' && !!DR))) { b.hold = 1; return; }
     if (b.hold) { b.hold = 0; if (!(typeof t1Safe === 'function' && t1Safe())) { b.grace = 1; b.seen = 0; b.fade = 0; } }   // 新手保護期本來就不會自己收，不另外倒數（檢查員 v23.04）

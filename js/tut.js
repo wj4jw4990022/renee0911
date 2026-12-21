@@ -64,21 +64,24 @@ function tutMig(){ const T = S && S.tut; if (!T || T.v === 2) return; const d = 
 // ---------- 他自己開口說（不框按鈕）----------
 // 前幾週他一路講現在是什麼狀況、怎樣能幫他；新功能（約出去、心裡話、離線種田…）第一次碰到才冒一句。每句一輩子只說一次，兩句之間隔一小段。
 const tutSaid = k => !!(S.tut && (S.tut.s || []).includes(k));
+// §新-1 v23.06（第一階段檢查 12/21 第 15 條，方絢選「剛好同一晚才在吃飯時問」）：「為什麼選我」平常照傍晚問；剛好是你約他吃飯那晚，不在路上、進門前問，等你們在酒館坐下、吃了一陣子（遊戲時間 24 分鐘）才問，像吃飯時閒聊
+const t1HiOk = h => { const z = S.lz; if (!(z && z.day === dk() && z.k === 'boss' && !z.done)) return ['idle', 'home'].includes(h.act);
+  if (typeof V === 'undefined' || V.inside !== 'tavern' || ['mission', 'bed'].includes(h.act)) return false; const T = S.tut; if (!T.hiIn || T.hiIn.d !== dk()) T.hiIn = { d:dk(), h:hourOf() }; return hourOf() - T.hiIn.h >= .4; };
 const TUT_SAY = [
-  { k:'voice', c:() => { const m = (S.msgs || [])[(S.msgs || []).length - 1]; return tutHas('d', 1) && (!S.tut.m1 || S.day >= 1) && (typeof featOn !== 'function' || featOn('me')) && !!m && m.k === 'me'; }, t:'對了，老闆你按的按鈕是意思，說出口的那句會照你的說話風格，所以跟按鈕上寫的不太一樣。……想換口氣，到選單的「經紀人」改。' },   // v22.23（新手試玩「全修」⑧）：按了「當然，慢慢來」說出口卻不一樣，新手以為按錯   // v22.70（開發者 12/19 選「改到第 2 個月才講」）：新手局第一個月不講，第 2 個月起你第一次回他話時才講
+  { k:'voice', c:() => { const m = (S.msgs || [])[(S.msgs || []).length - 1]; return tutHas('d', 1) && (!S.tut.m1 || S.day >= 1) && !!m && m.k === 'me'; }, t:() => '對了，老闆你按的按鈕是意思，說出口的那句會照你的說話風格，所以跟按鈕上寫的不太一樣。' + (typeof featOn !== 'function' || featOn('me') ? '……想換口氣，到選單的「經紀人」改。' : '……之後選單會多一顆「經紀人」，在那裡可以換口氣。') }   /* v23.06（第一階段檢查 A）：不等「經紀人」開（它是第 2 個月最後一張小卡，原本這句永遠講不到） */,   // v22.23（新手試玩「全修」⑧）：按了「當然，慢慢來」說出口卻不一樣，新手以為按錯   // v22.70（開發者 12/19 選「改到第 2 個月才講」）：新手局第一個月不講，第 2 個月起你第一次回他話時才講
   { k:'out',   c:h => ['hunt', 'mission'].includes(h.act) && heroMap(h) !== 'vil', t:'我出門了。沒排案子的日子，我就自己去打怪——打怪會升級，撿到的錢照合約跟你分。' },
   { k:'bar',   c:h => (h.kills || 0) >= 1 && h.act === 'hunt', t:'打倒一隻！……我腳下那兩條，上面是血（少了會變黃、變紅），下面藍的是魔力，放技能會用掉。' },   // v22.83（開發者 12/19 截圖「藍色是魔力不是體力」）
   { k:'mat',   c:h => Object.values(h.mats || {}).some(v => v > 0) || Object.values(S.mat || {}).some(v => v > 0), t:'撿到素材了。我先收著，晚上回家放進倉庫——選單會多一顆「倉庫」，到時候可以做藥水、打裝備。' },
-  { k:'hi',    any:1, c:h => S.day < 3 && tutHas('d', 2) && (!(typeof t1On === 'function' && t1On()) || ((tutHas('d', 6) || tutHas('k', 6)) && S.tut.bq1w !== dk())) /* v22.70（開發者 12/19 選「固定第 2 週他回村那晚」）：新手第一個月排在「點頭上泡泡」之後、不同一晚 */ && !(S.tut.hiD === dk()) && ['idle', 'home'].includes(h.act) && heroMap(h) === 'vil' && hourOf() >= 17.5 && hourOf() < 21.5 && !$('tmenu') && !$('hmenu') && !sheetT, ask:1 },   // 他自己開口的示範：照個性問你一句
+  { k:'hi',    any:1, c:h => S.day < 3 && tutHas('d', 2) && (!(typeof t1On === 'function' && t1On()) || ((tutHas('d', 6) || tutHas('k', 6)) && S.tut.bq1w !== dk())) /* v22.70（開發者 12/19 選「固定第 2 週他回村那晚」）：新手第一個月排在「點頭上泡泡」之後、不同一晚 */ && !(S.tut.hiD === dk()) && t1HiOk(h) && heroMap(h) === 'vil' && hourOf() >= 17.5 && hourOf() < 21.5 && !$('tmenu') && !$('hmenu') && !sheetT, ask:1 },   // 他自己開口的示範：照個性問你一句
   { k:'home',  c:h => (tutSaid('hi') || S.tut.hiN) && ['idle', 'home'].includes(h.act) && heroMap(h) === 'vil' && hourOf() >= 17.5 && hourOf() < 21, t:'收工。晚上我會自己找事做。……你傳訊息、約我吃飯，信任會慢慢變高。信任高了，我才敢跟你說真話。' },
   { k:'lv',    c:h => h.lv >= 2 && (h.lvUpAt == null || h.lvUpAt === dk()) && ['hunt', 'mission'].includes(h.act) && heroMap(h) !== 'vil' && !isAsleep(),   /* v22.83（開發者 12/19 截圖：站在診所門口才說「升級了！」）：在外面打怪時才講，回村子了就不講 */ t:'升級了！想讓我長快一點：接我打得贏的案子、別讓我太累、有錢幫我換裝備。' },
-  { k:'tired', c:h => h.sta < 45 && !isAsleep(), t:() => typeof featOn !== 'function' || featOn('sch') ? '老闆……我有點累。點我可以叫我休息，排程裡也能排休假。' : '老闆……我有點累。點我可以叫我休息。' },   // v22.90（五局試玩：排程還沒開就叫你去排程）
+  { k:'tired', c:h => h.sta < 45 && !isAsleep() && h.act !== 'bed', t:() => typeof featOn !== 'function' || featOn('sch') ? '老闆……我有點累。點我可以叫我休息，排程裡也能排休假。' : '老闆……我有點累。點我可以叫我休息。' },   // v22.90（五局試玩：排程還沒開就叫你去排程）
   { k:'faint', any:1, c:h => !isAsleep() && h.act !== 'mission' && (S.stat && S.stat['累倒'] > 0), t:'老闆……剛剛我累倒了。排程裡可以幫我排「休假」，太累的時候先讓我休一週，案子才做得完。' },   // 12/16 試跑第一階段（開發者選乙「第一次累倒時他教你」）：新手一直排委託，他累到委託做不完
   { k:'hurt',  c:h => h.health < 70 && !isAsleep(), t:'受了點傷……傷重的話我得躺好幾週。危險的案子，接之前先看打不打得贏。' },
   { k:'sch',   c:() => tutHas('d', 3), t:'排好了。選單的「排程」看得到我哪一週做什麼，沒案子的日子去哪也在那裡選。……布告欄的案子要好幾個月才換一批；全部接完，選單會開「業務」，你就能出門去談新案子。' },
   { k:'bell',  c:() => tutSaid('sch'), t:'還有，右上角的鈴鐺。有事要你決定的時候它會亮，點它就看得到。……基本的就這些，剩下的我邊做邊跟你說。' },
   { k:'wk',    c:h => S.day === 0 && !isAsleep() && (dk() >= 1 ? hourOf() >= 7 && hourOf() < 12 : hourOf() >= 20 && hourOf() < 24 && heroMap(h) === 'vil'), t:() => dk() >= 1 ? '新的一週。……這裡一天一夜就是一週，四週一個月，月初結一次帳。' : '天黑了。……這裡一天一夜就是一週，四週一個月，月初結一次帳。' },
-  { k:'month', c:() => S.day >= 1, t:'第一個月過了。月結卡看得到事務所收多少、花多少，我的勇者薪酬也是這時候發。' },   // §G2-薪 v22.86：改講勇者薪酬
+  { k:'month', c:() => S.day >= 1 && (S.day >= 2 || !(S.tut && S.tut.m1) || S.tut.mcSeen === S.day) /* v23.06：新手等第一張月結卡真的跳了才講 */, t:'第一個月過了。月結卡看得到事務所收多少、花多少，我的勇者薪酬也是這時候發。' },   // §G2-薪 v22.86：改講勇者薪酬
   { k:'feat',  c:() => (S.featOpen || []).length > 0, t:'選單多了新東西，標「新」的就是。……事務所越做越大，東西會慢慢多起來。' },
   // v22.23（新手試玩 12/16「全修」⑦）：新手看不懂的按鈕、數字，第一次碰到他講一句
   { k:'cmds',  c:() => tutHas('d', 2) && tutSaid('bell'), t:'點我跳出來的按鈕，會照我在做什麼而不一樣：打怪時能叫我回村、今晚加班；做委託時能改方針；閒著時能互動、叫我回家睡。' },   // v22.88（Duet 薪酬試玩第 1、4 局：講的按鈕跟實際跳出來的不一樣）
@@ -182,12 +185,12 @@ function tutDraw(){
   if (t.line) { B.innerHTML = `<span class="tutp">${pimg(H())}</span><b class="tutn">${esc(H().name)}</b><div class="tutt">${esc(line)}</div><div class="tutf"><span></span><button class="smb tutok" data-t1ok="1">知道了 ›</button></div>`; B.querySelector('[data-t1ok]').onclick = () => t1LineOk(); return; }   // v22.62：一次一句，按了才繼續
   B.innerHTML = `<span class="tutp">${pimg(H())}</span>${tutX ? '' : '<button class="tutx" data-tut-x="1" aria-label="關掉教學">✕</button>'}<b class="tutn">${esc(H().name)}</b>
     <div class="tutt">${tutX ? '……好吧，你很懂。那我閉嘴。' : esc(line)}</div>
-    ${tutX ? `<div class="tutc"><button class="pb" data-tut-k="step">這步先不用</button><button class="pb tutoff" data-tut-k="all">整個教學都關掉</button><button class="pb" data-tut-k="back">還是教我</button></div><div class="tutf">關掉之後，設定裡可以再打開</div>`
+    ${tutX ? `<div class="tutc"><button class="pb" data-tut-k="step">這步先不用</button>${S.q && S.q.key === 't1Ask' ? '' : '<button class="pb tutoff" data-tut-k="all">整個教學都關掉</button>'}<button class="pb" data-tut-k="back">還是教我</button></div><div class="tutf">關掉之後，設定裡可以再打開</div>`
       : pz ? '' : `<div class="tutf"><span class="tutd">${dots}</span><span>${tn}／${TUT_N}</span></div>`}`;   /* v22.65：帶你按新功能那幾步不算在 9 步裡，不顯示進度（檢查員 3） */
   B.querySelectorAll('[data-tut-x]').forEach(b => b.onclick = () => { tutX = true; tutDraw(); });
   B.querySelectorAll('[data-tut-k]').forEach(b => b.onclick = () => { const k = b.dataset.tutK;
     if (k === 'step') { S.tut.k = S.tut.k || []; S.tut.k.push(t.n); }
-    else if (k === 'all') { S.tut.on = 0; toast('教學關掉了，設定裡可以再打開'); }
+    else if (k === 'all') { if (typeof t1Off === 'function') t1Off(); else S.tut.on = 0; toast('教學關掉了，設定裡可以再打開'); }   /* v23.06（第一階段檢查第 4 條）：跟開場選「不用，我很熟了」一樣，保護照留 */
     tutX = false; tutCur = null; tutDraw(); if (k !== 'back' && typeof save === 'function') save(); });
 }
 // 第 1 步：按了回話（或時間到題目沒了）就算學會；第 2 步：排進排程就算學會
@@ -200,7 +203,7 @@ function tutDraw(){
 // 第 4 步：你出發了就算學會；第 5 步：按了「試著談」或「就這樣接」就算學會
 { const g0 = bizGo; bizGo = function(k, a, g){ g0(k, a, g); if (S.agOut && S.agOut.k !== 'class') tutDone(4); }; }
 { const b0 = bizBtn; bizBtn = function(v){ const p = String(v).split('_')[0]; const was = (p === 'nego' || p === 'take') && tutCur && tutCur.n === 5; b0(v); if (was) tutDone(5); }; }
-function tutToggle(){ if (!S.tut) S.tut = { on:0, d:[], k:[] }; S.tut.on = S.tut.on ? 0 : 1; if (S.tut.on) { S.tut.k = []; S.tut.v = 2; } tutCur = null; tutDraw(); }
+function tutToggle(){ if (!S.tut) S.tut = { on:0, d:[], k:[] }; if (S.tut.on && typeof t1Off === 'function') { t1Off(); tutDraw(); return; }   /* v23.06：設定頁關教學也走同一個（保護照留） */ S.tut.on = S.tut.on ? 0 : 1; if (S.tut.on) { S.tut.k = []; S.tut.v = 2; } tutCur = null; tutDraw(); }
 setInterval(() => { try { tutDraw(); } catch (e) {} }, 150);
 // v21.87（試跑 12/14）：框的是地圖上的他時，每一格畫面都跟著他（原本一秒只跟 6 次，他走快一點就框到空地）
 let TUT_N = -1; (function tutFollow(){ try { if (tutCur && tutCur.n === 2 && !tutX && !$('hmenu') && !$('tmenu') && !document.hidden && FRAME_N !== TUT_N) { TUT_N = FRAME_N; tutDraw(); } } catch (e) {} requestAnimationFrame(tutFollow); })();   // v22.35：跟著地圖同一拍更新

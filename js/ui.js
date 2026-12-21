@@ -910,7 +910,7 @@ const FEAT = [
   // v22.23（新手試玩 12/16「全修」④）：倉庫也改「碰到才開」：他第一次把素材或寶箱放進倉庫就開，第 3 個月照舊當保底
   // v22.65（開發者 12/17「一次只開一個東西」「玩家是新手，不可以一次塞太多資訊」→ 選「照提案改」，提案 新手第一個月/一次只開一個東西_提案.md）：一個功能一列、一張卡；錢、名聲、上課、對手從原本那列拆出來（id 是存檔裡記的號碼，r 還是事務所要升到幾級）
   // d＝卡片上那一句；p＝帶你按進去之後他講的那一句
-  { r:1, m:2,  c:() => (S.ware || []).length > 0 || Object.values(S.mat || {}).some(v => v > 0) || (typeof t1On === 'function' && t1On() && !!H() && ((H().bag || []).length > 0 || Object.values(H().mats || {}).some(v => v > 0))) /* v22.73（AI 試跑 v22.72 第 2、3 條）：新手第一個月他第一次撿到素材或寶箱就開（原本等他回家放進倉庫，那局他受傷躺診所，拖到第 4 週跟業務、打造擠同一天） */, k:['ware'], t:'倉庫', d:'撿回來的素材、寶箱放這裡', p:'我撿回來的東西都放這裡。', pg:['撿到的素材和寶箱，會自動放進倉庫。', '打造裝備要用的素材，也從這裡拿。', '選單裡多了「倉庫」，想看再點。'] },
+  { r:1, m:2,  c:() => (S.ware || []).length > 0 || Object.values(S.mat || {}).some(v => v > 0) /* v23.06（第一階段檢查第 23 條，方絢選「改成他回村子後才開倉庫」）：等他第一次帶東西回村子、倉庫裡真的有東西才開（原本 v22.73 撿到就開，白天打開倉庫是空的；第一個月已經不會受傷躺診所，不會拖太久） */, k:['ware'], t:'倉庫', d:'撿回來的素材、寶箱放這裡', p:'我撿回來的東西都放這裡。', pg:['撿到的素材和寶箱，會自動放進倉庫。', '打造裝備要用的素材，也從這裡拿。', '選單裡多了「倉庫」，想看再點。'] },
   { id:8, r:1, m:1, k:['fin'],  t:'錢',   d:'每個月賺多少、花多少', p:'每個月的進出都記在這裡。', pg:['每個月賺多少、花多少，都記在這裡。', '月初會結一次帳，看這個月賺了沒。', '選單裡多了「錢」，想看再點。'] },   // 第 2 個月初（看過第一張月結卡）才開
   { id:9, r:1, m:2, k:['fame'], t:'名聲', d:'名聲，和別家排第幾', p:'名聲越高，找上門的案子越好。', pg:['事務所做得好，名聲就會變高。', '名聲越高，找上門的案子越好。', '選單裡多了「名聲」，想看再點。'] },
   // v22.22（開發者 12/16 選甲「碰到才開＋保底」）：打造＝倉庫的素材夠做一件就開（鐵匠鋪買得到的鐵錠皮革不算），最晚第 2 個月
@@ -961,7 +961,7 @@ function featTick(){ if (!S || !S.featNew || offline || S.q || popBusy() || perf
   const hh = H(), hurt = !m1 && !m2 && !!hh && ((hh.hp || 0) < .6 || hh.bedDays > 0 || hh.act === 'bed' || potTot(hh) <= 2), urg = hurt && ['shop', 'care'].map(featRow).find(f => f && !S.featOpen.includes(fid(f)) && (!f.c || f.c()));   /* §K0 v22.84（Duet 五局第 4 局：教學關掉，他受傷兩次，商店、照顧整個月排不到）：教學關掉時他受傷或藥水剩 2 瓶以下，商店、照顧插隊先開，不等一天一樣 */
   if (urg && S.featUrg !== dk()) { S.featUrg = dk(); S.featWk = dk(); featCard(urg); return; }
   if (m1 || m2 ? typeof t1Free === 'function' && !t1Free() && !bizDue : S.featWk === dk()) return;
-  if (m2 && S.featWk === dk() && !bizDue) return;   // v22.88（Duet 薪酬試玩：新手第 2 個月大事、小卡同一週連跳，有時同一分鐘兩張）：第 2 個月也一週最多一張
+  // §K0-1-1 v23.06（第一階段檢查 12/21 A，方絢選「每週大事加一張小卡」）：拿掉 v22.88 的「第 2 個月一週最多一張」（它把小卡全擋掉了）；改靠隔 2 小時（t1Free）錯開，小卡一週一張（t2Feat 的 T.sw）
   if (m1 && S.featDay === dk()) return;   // v22.73（AI 試跑 v22.72 第 2 條，開發者 12/19「修」）：新手第一個月一天最多開一樣（第 4 週業務先開）
   if (m2) { const L = ['ware', 'craft', 'biz'].map(featRow).find(f => f && !S.featOpen.includes(fid(f)) && (!f.c || f.c()));   // 第一個月沒輪到的（倉庫、打造、業務），第 2 個月先開
     if (L && S.featDay !== dk()) { S.featWk = dk(); featCard(L); return; } const f = t2Feat(); if (f) { S.featWk = dk(); featCard(f); } return; }
@@ -978,7 +978,7 @@ function t2Feat(){ const w = wkOf(), T = S.tut, op = f => S.featOpen.includes(fi
     return f; }
   if (T.sw === dk()) return null;
   { const b = featRow(T2_BIG[Math.min(3, w)]); if (b && !op(b)) return null; }   // 這週的大事先開，小卡排在後面（開發者 12/19「先修」：第 2 週的「裝備」比排程早跳）
-  const f = T2_SMALL.map(featRow).find(f => f && !op(f) && (!f.c || f.c())); if (f) T.sw = dk(); return f || null; }
+  const f = T2_SMALL.map(featRow).find(f => f && !op(f) && (!f.c || f.c())); return f || null; }   // v23.06（第一階段檢查第 21 條）：「這週的小卡跳過了」改成卡關掉時才記（featCard），沒看完就重新整理會再跳
 // 新功能卡：一張一樣，大圖示＋名字＋一句話（草圖 新手第一個月/草圖_開新東西_引導自己去按.png）；有開教學的按「去看看」，箭頭帶你從選單按進去（tut1.js t1FS）
 // 新手第一個月的打造、業務，後面接著就是教你按的那一步，這裡只按「好」
 const STEP_PG = { biz:['你也可以自己出門，去公會談案子。', '談回來的案子，要不要接由你決定。', '我帶你去，照黃框按就好。'], craft:['素材夠了，可以請鐵匠打一件裝備。', '缺的木材、皮革，打造時會順便買。', '我帶你去，照黃框按就好。'], sch:['他接下來每週要做什麼，都排在「排程」。', '累了，可以幫他排一週休假。', '我帶你去，照黃框按就好。'] };
@@ -988,10 +988,10 @@ function featCard(f){ popMark(); S.featDay = dk(); const k = f.k[0], go = FEAT_G
   // v22.70（開發者 12/19「比較小的事件，就畫面暫停，然後跳出一張卡，讓玩家可以翻篇……不用一定要玩家自己手動按來教學」）：小的新功能（有 pg 的）改成翻頁卡：時間停住，一頁一句，按「下一頁」翻、最後一頁「知道了」，不帶你去按；大的（打造、業務、排程、事務所）照舊教你親手按
   // v22.75（AI 試跑 v22.73「業務卡只有 ✕，沒寫要怎麼做」，開發者 12/19「修」）：新手教你親手按的（業務、打造、排程）也改成翻頁卡，最後一頁說「我帶你去」，按「知道了」接著黃框帶你按
   if (step && STEP_PG[k]) { flipCard(IC(MB[k] ? MB[k].ic : MB[go].ic, 5), f.t, STEP_PG[k], () => { const id = fid(f); if (!S.featOpen.includes(id)) S.featOpen.push(id); ev('good', '新功能', `選單開了新功能：${f.t}`); if (typeof tutDraw === 'function') tutDraw(); if (typeof save === 'function') save(); }); return; }
-  if (f.pg && !step) { flipCard(IC(MB[k] ? MB[k].ic : MB[go].ic, 5), f.t, f.pg, () => { const id = fid(f); if (!S.featOpen.includes(id)) S.featOpen.push(id); ev('good', '新功能', `${MB[k] ? '選單開了新功能' : '新功能'}：${f.t}`); if (m1 && typeof t1Gap === 'function') t1Gap(); if (typeof tutDraw === 'function') tutDraw(); if (typeof save === 'function') save(); }); return; }
+  if (f.pg && !step) { flipCard(IC(MB[k] ? MB[k].ic : MB[go].ic, 5), f.t, f.pg, () => { const id = fid(f); if (!S.featOpen.includes(id)) S.featOpen.push(id); if (T && T2_SMALL.includes(k) && typeof t2On === 'function' && t2On()) T.sw = dk(); ev('good', '新功能', `${MB[k] ? '選單開了新功能' : '新功能'}：${f.t}`); if (typeof t1Gap === 'function') t1Gap(); /* v23.06（第一階段檢查第 7 條）：第 2 個月翻頁卡關掉也隔 2 小時（t1Gap 只在新手期有作用） */ if (typeof tutDraw === 'function') tutDraw(); if (typeof save === 'function') save(); }); return; }
   openPop(`<div style="text-align:center"><div style="margin:4px 0 6px">${IC(MB[k] ? MB[k].ic : MB[go].ic, 5)}</div><b class="f22">${esc(f.t)}</b><div class="f16" style="margin:8px 4px 2px">${esc(f.d)}</div></div>${lead ? '<div class="fgbt"><button class="smb" id="featOk">去看看</button></div>' : ''}`, '新功能', '說明書', true, true);
   let done = 0; const end = go1 => { if (done) return; done = 1; closeMission(); const id = fid(f); if (!S.featOpen.includes(id)) S.featOpen.push(id); ev('good', '新功能', `選單開了新功能：${f.t}`);
-    if (go1) { T.fk = { k, st:0 }; if (sheetT) closeSheet(); } else if (m1 && !step && typeof t1Gap === 'function') t1Gap(); if (typeof tutDraw === 'function') tutDraw(); if (typeof save === 'function') save(); };
+    if (go1) { T.fk = { k, st:0 }; if (sheetT) closeSheet(); } else if (!step && typeof t1Gap === 'function') t1Gap(); if (typeof tutDraw === 'function') tutDraw(); if (typeof save === 'function') save(); };
   $('popX').onclick = () => end(0); const b = $('featOk'); if (b) b.onclick = () => end(1); $('mission').onclick = e => { if (e.target.id === 'mission') end(0); }; }
 setInterval(() => { try { featTick(); } catch (e) {} }, 2000);
 // v22.70 翻頁卡：上面大圖示＋名字，中間一頁一句，下面圓點看第幾頁；「‹」回上一頁、「下一頁 ›」、最後一頁「知道了」。開著的時候時間停住（main.js uiHold 看 .flipc）。按 ✕、點外面也算看完

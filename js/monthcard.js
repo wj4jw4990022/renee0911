@@ -68,15 +68,17 @@ function monthCardHTML(h, m, a, b){ const fin = (S.finH || []).filter(x => x.d =
 // 月份換了（main.js 在新的一個月第 1 週開始時呼叫）
 // v21.45（錯 AF）：新開的遊戲第一個月也要有底，月初才跳得出第一張月結卡
 setInterval(() => { try { if (S && S.day === 0 && !S.mSnap && !offline && H() && !['dead', 'retired', 'left', 'dying'].includes(H().act)) S.mSnap = monthSnap(H()); } catch (e) {} }, 300);
+let MC_Q = 0;   // v23.06：這次開著的頁面已經排了月結卡（補跳那段不重複排）
 function monthTurn(){ const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   const a = S.mSnap, b = monthSnap(h), m = S.day - 1; if (S.misL && S.misL.d === m) b.misL = S.misL.n; S.mSnap = b;   // v21.69：年底件數會歸零，歸零前先記著
  
   if (!a || a.d !== m || (a.gen != null && a.gen !== S.gen)) return;   // 舊存檔的第一個月、剛換代：沒有上個月的底，不跳
   S.mcData = { m, a, b };   // 事務所「收支」頁也看得到最近這一張
+  if (S.day === 1 && S.tut && S.tut.m1) S.mcPend = m;   // v23.06（第一階段檢查第 12 條）：新手的第一張月結卡，離線、重新整理錯過了，回來補跳（tut1.js）
   if (offline || S.mcQuiet) return;
   if (S.day % 12 === 0) return;   // 年終那一張比較大，這個月不另外跳月結
   const show = () => { try { if (H() !== h) return; openPop(monthCardHTML(h, m, a, b), '月結・第 ' + ym(m), '金幣', 0, 1); } catch (e) { console.error(e); } };
-  if (typeof popWhenFree === 'function') popWhenFree(show); else show(); }
+  MC_Q = 1; if (typeof popWhenFree === 'function') popWhenFree(show); else show(); }
 function monthCardAgain(){ const d = S.mcData, h = H(); if (!d) return toast('還沒有上個月的月結'); openPop(monthCardHTML(h, d.m, d.a, d.b), '月結・第 ' + ym(d.m), '金幣', 0, 1); }
 
 // ---------- 年終（每年第 12 個月第 4 週結束）----------

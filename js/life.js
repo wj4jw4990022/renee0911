@@ -116,7 +116,7 @@ const DQ = [
 ];
 function dqFriend(h){ const fs = S.npcs.filter(n => n.alive && !n.dark && !['rival', 'rival2'].includes(n.role) && n.aff >= 50 && n.id !== h.partner && !((n.sick || 0) > dk())); return fs.length ? fs[S.day % fs.length] : null; }
 function dqAsk(h, slot){
-  if (S.q || offline || h.bedDays > 0 || h.act === 'bed') return false; if (typeof t1On === 'function' && t1On()) return t1Dq(h, slot); if (typeof t2On === 'function' && t2On()) return false;   /* v22.70：新手第 2 個月也不出隨機的頭上泡泡 */   /* v22.58：新手第一個月只出第 2 週那一個固定的泡泡 */   // v21.26（試玩報告）：躺在診所時不問早餐這種小事
+  if (S.q || offline || h.bedDays > 0 || h.act === 'bed') return false; if (typeof t1On === 'function' && t1On()) return t1Dq(h, slot); if (typeof t1Safe === 'function' && t1Safe()) return false;   /* v22.70：新手第 2 個月也不出隨機的頭上泡泡；v23.06（第一階段檢查 C）：選「不用教」的前兩個月也不出 */   /* v22.58：新手第一個月只出第 2 週那一個固定的泡泡 */   // v21.26（試玩報告）：躺在診所時不問早餐這種小事
   if (stgAsk(h)) return true;   // v21.54：剛換了人生階段，先問這一題
   S.dqLast = S.dqLast || {};   // v20.99（12/8 試跑：剪頭髮連兩個月問）：同一件小事至少隔半年才再問
   const pool = DQ.filter(q => q[slot] && dk() - (S.dqLast[q.id] ?? -99) >= 6 && (() => { try { return q.c(h); } catch (e) { return false; } })());
@@ -978,7 +978,7 @@ function pickHero(i){ if (S) S.needPick = 0;
   const h = H();
   sys('第 1 代');
   sys(`你成為了新人勇者「${h.name}」的經紀人`);
-  say(`你好！我是${h.name}，${CLS[h.cls].n}。聽說你會幫我安排一切？請多指教！`);
+  // v23.06（第一階段檢查 12/21 第 5 條，方絢選「拿掉自我介紹」）：原本跟第一題同一刻排，等你答完才播，先後倒過來
   // v22.70（開發者 12/18「第一個問題，應該是要不要新手教學」→ 12/19 選「拿掉，他自己去草原」）：新手第一個月的局只問要不要教，答完他自己出門去草原（tut1.js QH.t1Ask）；不是新手局的照舊問草原
   if (S.tut && S.tut.m1 && !S.tut.asked) { S.tut.asked = 1; ask('t1Ask', T1_ASK, T1_OPTS, {}, 2); }
   else ask('hello', '我們先從草原開始，可以嗎？', ['當然，慢慢來', '嗯', '別廢話，賺錢要緊'], {}, 2);
