@@ -215,12 +215,17 @@ function qNext(){ if (S.q || !S.qq || !S.qq.length) return false; const bed = H(
   for (;;) { const ix = S.qq.findIndex(q => !(bed && Q_OUT.includes(q.key)) && !qAway(q)); if (ix < 0) return false;
     const n = S.qq.splice(ix, 1)[0]; if (qSkip(n)) { if (S.q) return true; continue; }
     n.until = S.day + 2; S.q = n; qCount(); return true; } }   // v20.85（開發者 12/8 選「答完再補」）：問的那句回答完才寫進訊息列
-setInterval(() => { try { if (S && !offline && !S.q && S.qq && S.qq.length && !(typeof DR !== 'undefined' && DR) && !(typeof popBusy === 'function' && popBusy()) /* v23.04（Duet v23.03 第 3 局：早上連問兩題）：上一題答完、剛跳過別的東西，隔 6 秒再問下一題 */ && qNext()) { if (typeof popMark === 'function') popMark(); renderReplies(); renderAll(); } } catch (e) {} }, 2000);
+setInterval(() => { try { if (S && !offline && !S.q && S.qq && S.qq.length && !(typeof DR !== 'undefined' && DR) && !(uiBusy() && !S.qq.some(q => typeof BIG_Q !== 'undefined' && BIG_Q.has(q.key))) && !(typeof popBusy === 'function' && popBusy()) /* v23.04（Duet v23.03 第 3 局：早上連問兩題）：上一題答完、剛跳過別的東西，隔 6 秒再問下一題 */ && qNext()) { if (typeof popMark === 'function') popMark(); renderReplies(); renderAll(); } } catch (e) {} }, 2000);
 // 問答：一次只有一題，其它排隊；過期不回也算一種回答（傳 -1）
+// §K0-1-1 v23.07（Duet v23.06 第 1、2 局：新功能卡、他的問題蓋在開著的選單、待辦、紀錄上）：你開著選單／任何一頁、待辦、紀錄、點他跳出的按鈕時算「在看東西」，新功能卡和他的問題先排著，關掉隔 6 秒才出來
+const uiOpen = () => { try { return !!((typeof sheetT !== 'undefined' && sheetT) || document.getElementById('tmenu') || document.getElementById('hmenu') || ($('alerts') && $('alerts').classList.contains('open')) || ($('app') && $('app').classList.contains('chatx'))); } catch (e) { return false; } };
+let UI_SHUT = 0; setInterval(() => { try { if (uiOpen()) UI_SHUT = performance.now(); } catch (e) {} }, 300);
+const uiBusy = () => uiOpen() || performance.now() - UI_SHUT < 6000;
+let USER_AT = -1e9; ['pointerdown', 'keydown'].forEach(t => document.addEventListener(t, () => { USER_AT = performance.now(); }, true));   // 你剛按了東西才跳出來的問題（你自己點出來的）照舊馬上問，只有他自己找上門的才等
 function ask(key, text, opts, data, days = 2){
   const q = { key, text:key === 'story' || key === 'hid' ? text : byeNm(text), opts, data:data || {}, until:S.day + days };
   if (Q_AUTO.includes(key)) { meetAsk(q); return; }   // v20.85（開發者 12/8「直接問勇者的，由勇者自己決定回答」）：記者採訪、新人下戰帖，他照個性自己答
-  if (S.q || qAway(q)) { S.qq.push(q); return; }
+  if (S.q || qAway(q) || (!offline && key !== 't1Ask' && !(typeof BIG_Q !== 'undefined' && BIG_Q.has(key)) && uiBusy() && performance.now() - USER_AT > 1500)) { S.qq.push(q); return; }   /* v23.07：你在看東西時先排著（大事照舊馬上問） */
   if (qSkip(q)) return;
   S.q = q; qCount(); renderReplies();   // v20.85：問的那句回答完才寫進訊息列（qLog）
 }
@@ -850,8 +855,9 @@ const QH = {
   selfTask(i, d){ const h = H(), it = S.queue.find(x => x.id === d.id); if (!it) return;
     if (i < 0 && (S.autonomy || 'ask') === 'ask') { S.queue = S.queue.filter(x => x !== it); if (it.kind === 'ag' && S.day < it.until) S.agTasks.push(it); else if (it.kind === 'offer') S.offers.push(it); say(`你在忙的話，「${it.n}」我先不接了`); return; }   // v22.53（第 6 件甲）：「先問我」沒回＝不接
     if (i !== 1) { it.agreed = 1; h.st.self += 2; if (i >= 0) adj('trust', i === 2 ? 3 : 2); if (i >= 0) say(i === 2 ? L('trusted') : L('thanks')); else say(`我自己先接了「${it.n}」。`);   /* §G2-薪 v22.84 */   /* v22.47（試跑 v22.46）：這題常常沒跳出來就自己決定了（你出門、他睡著、已經有別的題），不說「你沒回」 */ if (i === 2) keep('self', 1); return; }   // v22.23（新手試玩「全修」②⑤）：沒回到也講清楚他接了什麼、分成會少
-    const insist = !heeds() || (dw(h, 'independence') > .6 && chance(.5));
-    if (insist) { it.agreed = 1; h.st.self += 3; adj('trust', -6); say('對不起，這次我想自己決定'); return; }
+    // §G1 v23.07（Duet v23.06 第 2 局；方絢 12/21 決定 4 選甲）：前兩個月（第一代）他一定聽你的；第 3 個月起只有信任低於 35（「不太信你」）才可能不聽，紀錄寫原因
+    const insist = !(S.day < 2 && (S.gen || 1) === 1) && h.trust < 35 && (!heeds() || (dw(h, 'independence') > .6 && chance(.5)));
+    if (insist) { const tv = Math.round(h.trust); it.agreed = 1; h.st.self += 3; adj('trust', -6); say('對不起，這次我想自己決定'); ev('warn', '不聽', `${h.name}不聽你的，自己接了「${String(it.n || '').replace(/^[^：]*：/, '')}」（信任 ${tv}）`); return; }
     S.queue = S.queue.filter(x => x !== it); if (it.kind === 'ag' && S.day < it.until) S.agTasks.push(it); else if (it.kind === 'offer') S.offers.push(it);
     h.st.forced += 2; adj('mood', -5 - (S.autonomy === 'mine' ? 3 : 0)); if (dw(h, 'independence')) adj('trust', -4); say('……好吧'); keep('self', 0); },
   nego(i, d){ const h = H(), it = d && d.id != null ? S.queue.find(x => x.id === d.id) : S.queue[0]; if (!it || it.kind === 'rest' || it.kind === 'gate') return;   /* 問的那件已經拿掉就不算數 */   // v22.35：照問的那件（排程會換順序）

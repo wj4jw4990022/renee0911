@@ -2887,6 +2887,9 @@ function bubbleTick(now){ const h = H(); if (!h) return;
     if (qt && qt === q.text) { BUB.q = BUB.q.filter(t => t !== q.text && !(t.length >= 4 && q.text.includes(t))); BUB.cur = null; return; }   // v20.86（開發者 12/8「要」）：說話框出來後，頭上不再重複同一句
     if (qt) { BUB.q = BUB.q.filter(t => t !== q.text && !(t.length >= 4 && q.text.includes(t))); BUB.cur = { t:qt, until:now + 3500, pin:1 }; return; }
     if (BUB.cur && BUB.cur.pin) BUB.cur = null; }
+  // §K0-1-1 v23.07（Duet v23.06 第 1 局：錢卡開著，他頭上還一句一句講）：小卡開著時他頭上的話先收起來、後面的停住；卡關掉隔 1.5 秒，從被收起來那句重講
+  if (document.querySelector('#mission.on')) { if (BUB.cur && !BUB.cur.pin) { BUB.q.unshift(BUB.cur.t); BUB.cur = null; } BUB.hold = now; return; }
+  if (BUB.hold && now - BUB.hold < 1500 && now >= BUB.hold) return;
   if (!BUB.cur && BUB.q.length) { const t = BUB.q.shift(); const dur = Math.max(3500, 2200 + [...t].length * 160) + bubTypeMs([...t].length);   /* v23.04（同上）：字越多留越久，看得完 */ BUB.cur = { t, until:now + dur, dur }; } }   // 字一個一個跑出來，跑字的時間補回去（dur：上面「時間對不上」的保險照這個比，檢查員 12/20）
 
 // ================= v17.94：體力照時數加減（每遊戲小時）；開發者 11/27「依建議」 =================　§B5-2

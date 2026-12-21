@@ -150,6 +150,8 @@ const t1Make = () => { const h = H(); return CRAFT_SLOTS.some(s => (s !== 'sub' 
 // 第一個月只在事情剛發生時講這 9 句，一句一件事；講的時候時鐘停住、出現在下面的框，按「知道了」才繼續；講到哪個東西就框哪個。其他介紹按鈕的話第一個月不講
 const T1L = { out:[() => H() && (H().act === 'mission' || mPhase(H()) === 'prep') ? '今天有案子，我先去做案子。' /* §A1 v22.84（Duet 五局第 5 局：他有案子卻說「沒案子的日子」） */ : (S.queue || []).some(q => q.kind !== 'rest') ? '排好的案子還沒輪到，我先去打怪。' : '沒案子的日子，我自己去打怪。', 'he'] /* v22.77（新手試玩：剛排了案子他卻說「沒案子的日子」） */, bar:['藍色那條是魔力，放技能會用掉。', 'mp'] /* v22.83（開發者 12/19：藍色是魔力不是體力） */, lv:['升級了！打得贏的案子讓我長最快。', 'he'],
   paid:[() => `報酬整筆先進事務所，月底再發我的勇者薪酬（${100 - cutOf('board')}%）。`, 'gold'], /* §G2-薪 v22.84 */
+  bell2:['還有，右上角的鈴鐺。有事要你決定的時候它會亮，點它就看得到。', 'bell'] /* v23.07 第 2 個月講的鈴鐺 */,
+  negoEnd:['談完了。這件接不接，由你決定。', 'he'] /* §新-1 v23.07（Duet v23.06 第 1 局：談完好處教學框直接不見）：收尾一句 */,
   pot:['這格是我身上的藥水。', 'pot'], pot2:['紅的補血，藍的補魔力，我會自己喝。', 'pot'] /* §D3 v23.06（第一階段檢查 12/21 E，方絢選「縮短成兩句」）：一句 18 字內，按了馬上接第二句 */ /* §D3 v22.84（Duet 五局第 2 局：魔力藥水沒人教；開發者 12/19「每個職業都要」） */ /* v22.83（AI 試跑 v22.80：框平常是綠的，寫「紅框」對不上；綠色 10 看不懂） */, wait:[() => S.tut.wt ? '好，我這就出發。你看著就好。' : '排好了，輪到那天我自己去。你等著看就好。', 'he'], bizout:[() => `${typeof agName === 'function' ? agName() : '老闆'}，你出門跑業務的時候，我們沒辦法當面說話。要找我一樣點我，你說的話會變成訊息傳過來。`, ''] /* v22.83（AI 試跑 v22.80 第 75、81 步：新手沒發現「你」就是自己） */, bell:['鈴鐺亮了，就是有事要你決定。', 'bell'],
   nd:['剛剛差點沒命。之後可不會這麼好運。', 'he'], hurt:[() => S.tut.hurtT || '我受傷了，要躺幾天。', 'he'] };
 TUT_SAY.push({ k:'nd', any:1, c:h => t1On() && !!S.tut.nd1 });
@@ -170,10 +172,12 @@ function t1LineOk(){ const F = S.tut.fk; if (!S.tut.line && F && F.st === 1) { c
   if (k === 'pot') (S.tut.lq = S.tut.lq || []).unshift('pot2'); const nx = (S.tut.lq || []).shift(); if (nx && T1L[nx]) S.tut.line = nx; else t1Gap();
   tutCur = null; tutDraw(); if (typeof save === 'function') save(); }
 { const s0 = tutSayTick; tutSayTick = function(){ if (S && S.tut && t2On()) {   // v22.70（開發者 12/19 選 7-1「照第一個月」）：第 2 個月他講的話也排隊，前一樣結束隔 2 小時才講
-      if (S.q || S.tut.line || S.tut.fk || tutCur || !t1Free() || (typeof sheetT !== 'undefined' && sheetT) || $('tmenu') || $('hmenu')) return;   /* 第三輪檢查員 2：選單、頁面開著先不講（跟第一個月一樣） */
+      if (S.q || S.tut.line || S.tut.fk || tutCur || !t1Free() || (typeof popBusy === 'function' && popBusy()) || (typeof RES !== 'undefined' && RES && performance.now() - RES.t < 10000) /* v23.07：委託完成橫幅、錢跳完隔 6 秒才講 */ || (typeof sheetT !== 'undefined' && sheetT) || $('tmenu') || $('hmenu')) return;   /* 第三輪檢查員 2：選單、頁面開著先不講（跟第一個月一樣） */
+      { const h = H(), bl = h && TUT_SAY.find(x => x.k === 'bell' && !tutSaid('bell') && (() => { try { return x.c(h); } catch (e) { return false; } })());   // §新-1 v23.07（Duet v23.06 第 1 局：第 2 個月鈴鐺那句只寫進紀錄）：用教學框講，指著鈴鐺，按「知道了」才收
+        if (bl && T1L.bell2) { (S.tut.s = S.tut.s || []).push('bell'); S.tut.line = 'bell2'; tutDraw(); if (typeof save === 'function') save(); return; } }
       const n = (S.tut.s || []).length; s0(); const L = S.tut.s || []; if (L.length !== n) { if (L[L.length - 1] !== 'tired') t1Gap(); else { const h = H(); if (h && h.sta > 40) h.sta = 40; if (typeof popMark === 'function') popMark(); } } return; }   /* 「有點累」講完：體力這時才降；排程卡等 6 秒，讓這句先看完（第三輪檢查員 3） */   /* v23.06：「有點累」講完排程卡緊接著跳（同一件事），不隔 2 小時 */
     if (!(S && S.tut && t1On())) return s0();
-    if (!S.tut.on || offline || S.paused || S.q || S.tut.line || S.tut.fk || tutCur || !t1Free() || isAsleep() || sheetT || $('tmenu') || $('hmenu') /* v23.06：選單開著先不講，等關掉 */ || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) return;
+    if (!S.tut.on || offline || S.paused || S.q || S.tut.line || S.tut.fk || tutCur || !t1Free() || isAsleep() || (typeof popBusy === 'function' && popBusy()) || (typeof RES !== 'undefined' && RES && performance.now() - RES.t < 10000) /* §新-1 v23.07（Duet v23.06 第 1 局：「委託完成」和「報酬整筆先進事務所」一起出來，錢還沒跳）：橫幅、錢跳完隔 6 秒才講 */ || sheetT || $('tmenu') || $('hmenu') /* v23.06：選單開著先不講，等關掉 */ || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) return;
     const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
     const it = TUT_SAY.find(x => !tutSaid(x.k) && (!S.agOut || x.k === 'bizout') && (() => { try { return x.c(h); } catch (e) { return false; } })()); if (!it) return;
     (S.tut.s = S.tut.s || []).push(it.k);
@@ -203,7 +207,7 @@ function t1NextTick(){ try {
   if (S.q || S.bq || tutCur || S.tut.line || (typeof popBusy === 'function' && popBusy()) || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on')) return;   // v23.06 第三輪檢查員 6：頭上有泡泡、教學框、剛跳過東西時也等
   if (typeof sheetT !== 'undefined' && sheetT && typeof closeSheet === 'function') closeSheet();   // 跳之前先把開著的頁面收起來（跟新功能卡一樣）
   openPop(t1NextHTML(h), '接下來會碰到的事', '問號', true, true);
-  const done = () => { if (!S.tut.wh) { S.tut.wh = 1; TALKN++; try { say('基本的就這些，之後碰到新的我再跟你說。'); } finally { TALKN--; } if (typeof save === 'function') save(); } closeMission(); };   // 真的關掉才記「看過了」（檢查員 2）
+  const done = () => { if (!S.tut.wh) { S.tut.wh = 1; TALKN++; try { say('有新的東西，我再跟你說。');   /* v23.07：卡上已經寫「基本的就這些」，不重講 */ } finally { TALKN--; } if (typeof save === 'function') save(); } closeMission(); };   // 真的關掉才記「看過了」（檢查員 2）
   $('popX').onclick = done; const b = $('t1nxOk'); if (b) b.onclick = done; $('mission').onclick = e => { if (e.target.id === 'mission') done(); };
 } catch (e) { console.error(e); } }
 setInterval(t1NextTick, 1000);
@@ -236,3 +240,7 @@ function t1FS(){ const F = S.tut.fk; if (!F || !MB[FEAT_GO[F.k] || F.k]) { S.tut
 const t1LineVis = () => !document.hidden && !document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on') && !S.q && !sheetT && !$('tmenu') && !$('hmenu');
 { let k0 = null, acc = 0, t0 = 0; setInterval(() => { try { const k = S && S.tut && S.tut.line, now = performance.now(); if (!k) { k0 = null; return; } if (k !== k0) { k0 = k; acc = 0; t0 = now; return; }
   if (t1LineVis()) acc += now - t0; t0 = now; if (acc > 8000) { k0 = null; t1LineOk(); } } catch (e) {} }, 500); }
+// §新-1 v23.07（Duet v23.06 第 3 局：選「不用」的人看到「你分 88」、完成時事務所 +146，以為算錯；方絢 12/21 看過事件順序表）：選「不用」的人第一件委託做完，橫幅、錢跳完隔 6 秒，他頭上講一句（不跳框、不停時間），只講一次
+setInterval(() => { try { const T = S && S.tut; if (!T || T.on || !T.safe || (S.gen || 1) > 1 || offline || T.paidSay || tutSaid('paid') || !(typeof yr === 'function' && yr().mis >= 1)) return;
+  const h = H(); if (!h || S.q || isAsleep() || ['dead', 'retired', 'left', 'dying', 'bed'].includes(h.act) || (typeof popBusy === 'function' && popBusy()) || (typeof RES !== 'undefined' && RES && performance.now() - RES.t < 10000) || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea')) return;
+  T.paidSay = 1; (T.s = T.s || []).push('paid'); say(`報酬整筆先進事務所，月底再發我的勇者薪酬（${100 - cutOf('board')}%）。`); if (typeof save === 'function') save(); } catch (e) {} }, 1500);
