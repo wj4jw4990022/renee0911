@@ -18,7 +18,7 @@ const prZ = h => h.act === 'hunt' && h.zone >= 0 ? h.zone : h.act === 'camp' && 
 const prMpOn = h => !!h;   // §D3 v22.84（開發者 12/19「每個職業都要」）：每個職業的藥水格都顯示魔力藥水
 // ---------- ① 狀態列的藥水格 ----------
 function prChip(){ const h = H(), w = $('actw'); if (!h || !w || typeof matImgTag !== 'function') return; let c = $('potChip');
-  if (!c) { c = document.createElement('span'); c.id = 'potChip'; w.insertBefore(c, w.firstChild); w.style.cursor = 'pointer'; w.onclick = e => { e.stopPropagation(); if (S.needPick) return; if (typeof t1On === 'function' && t1On()) return;   /* v23.06（第一階段檢查 D，方絢選「收起來，第 2 個月再開」）：新手第一個月點藥水格不打開緊急送藥 */ prCard(); }; }
+  if (!c) { c = document.createElement('span'); c.id = 'potChip'; w.insertBefore(c, w.firstChild); w.style.cursor = 'pointer'; w.onclick = e => { e.stopPropagation(); if (S.needPick) return; if (typeof t1On === 'function' && t1On()) { toast('第 2 個月起可以緊急送藥給他'); return; }   /* v23.06（第一階段檢查 D，方絢選「收起來，第 2 個月再開」）：新手第一個月點藥水格不打開緊急送藥 */ prCard(); }; }
   c.style.display = S.needPick ? 'none' : '';   // v23.04（方絢 12/21，Duet v23.03 第 2、3 局：還沒簽勇者就寫「小霓身上的藥水」）：簽下他之前不放藥水格
   if (S.needPick) return;
   const n = potTot(h), mo = prMpOn(h), mn = mo ? potAll(h, 'm') : 0, low = n <= PR_LOW, k = `${n}|${low}|${!!S.potRun}|${h.name}|${mo ? mn : '-'}`;   /* §D3 v22.84（Duet 五局第 2 局：法師的魔力藥水看不到）：格子裡多一個藍瓶和數字（每個職業） */   /* v22.52（法師試跑：選完勇者還寫「阿席身上的血量藥水」）：換人也要重寫 */
@@ -106,4 +106,4 @@ function prDraw(now, view){ if (offline || view === 'vil') return; const h = H()
   ctx.restore(); }
 { const t0 = drawThings; drawThings = function(now, view){ t0(now, view); try { prDraw(now, view); } catch (e) { if (!scnErr++) console.error(e); } }; }
 // ---------- ⑤ 他人在外面：倉庫的「給他」改成送過去 ----------
-{ const g0 = potGive; potGive = function(k, i){ const h = H(); if (h && prAway(h) && !prBad(h)) { prSendPop(k); return; } return g0(k, i); }; }
+{ const g0 = potGive; potGive = function(k, i){ const h = H(); if (h && prAway(h) && !prBad(h)) { if (typeof t1On === 'function' && t1On()) { toast(`${h.name}在外面，回來再給`); return; } /* v23.06：新手第一個月沒有緊急送藥 */ prSendPop(k); return; } return g0(k, i); }; }

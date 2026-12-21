@@ -74,7 +74,7 @@ function monthTurn(){ const h = H(); if (!h || ['dead', 'retired', 'left', 'dyin
  
   if (!a || a.d !== m || (a.gen != null && a.gen !== S.gen)) return;   // 舊存檔的第一個月、剛換代：沒有上個月的底，不跳
   S.mcData = { m, a, b };   // 事務所「收支」頁也看得到最近這一張
-  if (S.day === 1 && S.tut && S.tut.m1) S.mcPend = m;   // v23.06（第一階段檢查第 12 條）：新手的第一張月結卡，離線、重新整理錯過了，回來補跳（tut1.js）
+  if (S.day === 1 && S.tut && S.tut.m1 && !S.mcQuiet) S.mcPend = m;   // v23.06（第一階段檢查第 12 條）：新手的第一張月結卡，離線、重新整理錯過了，回來補跳（tut1.js）
   if (offline || S.mcQuiet) return;
   if (S.day % 12 === 0) return;   // 年終那一張比較大，這個月不另外跳月結
   const show = () => { try { if (H() !== h) return; openPop(monthCardHTML(h, m, a, b), '月結・第 ' + ym(m), '金幣', 0, 1); } catch (e) { console.error(e); } };

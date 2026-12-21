@@ -105,7 +105,9 @@ function bqTick(){
     // §新-1 v23.06（第 8、13 條，方絢選「改成隔天傍晚真的再問」「沒點滿 2 小時就先收起來」）：「為什麼選我」掛了遊戲時間 2 小時沒點、或他要睡了，就當你沒回：他說「明天再問」、收起來，隔天傍晚真的再問（原本留到隔天早上 6 點才收，還記成隔天問過，變成隔兩天）
     // §I2-3 v23.06（第一階段檢查 12/21 第 10 條，方絢選「沒回就當作沒這回事」）：「明天早餐」那題他上床前你還沒回，就收掉：不替你選、不扣錢、不寫紀錄，隔天吃普通早餐（原本留到隔天 6 點才替你付，好處還晚一週）
     if (b.q.key === 'daily' && (b.q.data || {}).id === 'meal' && (bqSleep(H()) || dk() !== b.wk)) { S.bq = null; bqDraw(); save(); return; }
-    if (b.q.key === 'tutHi') { if (b.h0 == null) b.h0 = hourOf(); if ((dk() - b.wk) * 24 + hourOf() - b.h0 >= 2 || bqSleep(H()) || dk() !== b.wk) { const wk = b.wk; S.bq = null; bqAuto(b.q, true); if (S.tut && S.tut.hiD != null) S.tut.hiD = wk; bqDraw(); save(); renderAll(); return; } }
+    if (b.q.key === 'tutHi') { const hn = dk() * 24 + hourOf(); if (b.hl == null) { b.hl = hn; b.hv = 0; } if (!bqHide()) b.hv += Math.max(0, hn - b.hl); b.hl = hn;   /* 2 小時只算泡泡看得到的時候（開著選單不算） */
+      const T = S.tut, left = T && T.hiIn && T.hiIn.d === b.wk && typeof V !== 'undefined' && V.inside !== 'tavern';   /* 約吃飯那晚在酒館問的：吃完離開酒館還沒回，也收 */
+      if (b.hv >= 2 || left || bqSleep(H()) || dk() !== b.wk) { const wk = b.wk; S.bq = null; bqAuto(b.q, true); if (S.tut && S.tut.hiD != null) S.tut.hiD = wk; bqDraw(); save(); renderAll(); return; } }
     if (dk() !== b.wk) { S.bq = null; bqAuto(b.q, true); bqDraw(); save(); renderAll(); return; }   // 隔週才回來：照舊直接收（檢查員 v23.04：放在等你關掉的前面）
     if (bqSolo(b.q.key) && !offline && ((typeof sheetT !== 'undefined' && !!sheetT) || !!S.q || bqCover() || (typeof DR !== 'undefined' && !!DR))) { b.hold = 1; return; }
     if (b.hold) { b.hold = 0; if (!(typeof t1Safe === 'function' && t1Safe())) { b.grace = 1; b.seen = 0; b.fade = 0; } }   // 新手保護期本來就不會自己收，不另外倒數（檢查員 v23.04）

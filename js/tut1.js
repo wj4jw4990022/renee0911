@@ -79,7 +79,7 @@ function t1Tick(){ try { if (!S || !S.tut || offline) return; if (!document.hidd
 function t2Tick(h){ if (['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   if (!S.tut.ppl && tutHas('d', 9) && h.lastMeal === dk() && t1Hr() >= 19) S.tut.ppl = 1;   // v22.90：第 2 個月才約吃飯，一樣在酒館碰到小莎 → 人際開
   // §新-1 v23.06（第一階段檢查 12/21 第 2、11 條）：只在傍晚（17:30～21:00）他在村子、沒在做委託、沒躺病床、你也沒出門時才「有點累」；那晚沒教到排休假（排程卡被別的擋住、他晚回），過了 21 點就收回，等下一個傍晚再來，不在早上他精神好時說累
-  if (S.tut.tired && !tutHas('d', 7) && !(tutCur && tutCur.n === 7) && (S.tut.tiredD !== dk() || t1Hr() >= 21)) S.tut.tired = 0;
+  if (S.tut.tired && !tutHas('d', 7) && !(tutCur && tutCur.n === 7) && (S.tut.tiredD !== dk() || t1Hr() >= 21)) { S.tut.tired = 0; S.tut.s = (S.tut.s || []).filter(k => k !== 'tired'); }   /* 隔天傍晚重來時，「有點累」那句也重講 */
   if (!S.tut.tired && !tutHas('d', 7) && wkOf() >= 1 && t1Hr() >= 17.5 && t1Hr() < 21 && heroMap(h) === 'vil' && !['mission', 'bed'].includes(h.act) && h.bedDays <= 0 && !S.agOut && !isAsleep()) { S.tut.tired = 1; S.tut.tiredD = dk(); if (h.sta > 40) h.sta = 40; }
   if (S.queue.some(it => it.kind === 'rest' && it.by !== 'hero') && S.tut.tired && !tutHas('d', 7)) tutDone(7); }
 setInterval(t1Tick, 400);
@@ -158,7 +158,7 @@ function t1LineOk(){ const F = S.tut.fk; if (!S.tut.line && F && F.st === 1) { c
   if (k === 'pot') (S.tut.lq = S.tut.lq || []).unshift('pot2'); const nx = (S.tut.lq || []).shift(); if (nx && T1L[nx]) S.tut.line = nx; else t1Gap();
   tutCur = null; tutDraw(); if (typeof save === 'function') save(); }
 { const s0 = tutSayTick; tutSayTick = function(){ if (S && S.tut && t2On()) {   // v22.70（開發者 12/19 選 7-1「照第一個月」）：第 2 個月他講的話也排隊，前一樣結束隔 2 小時才講
-      if (S.q || S.tut.line || S.tut.fk || tutCur || !t1Free()) return; const n = (S.tut.s || []).length; s0(); if ((S.tut.s || []).length !== n) t1Gap(); return; }
+      if (S.q || S.tut.line || S.tut.fk || tutCur || !t1Free()) return; const n = (S.tut.s || []).length; s0(); const L = S.tut.s || []; if (L.length !== n && L[L.length - 1] !== 'tired') t1Gap(); return; }   /* v23.06：「有點累」講完排程卡緊接著跳（同一件事），不隔 2 小時 */
     if (!(S && S.tut && t1On())) return s0();
     if (!S.tut.on || offline || S.paused || S.q || S.tut.line || S.tut.fk || tutCur || !t1Free() || isAsleep() || sheetT || $('tmenu') || $('hmenu') /* v23.06：選單開著先不講，等關掉 */ || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) return;
     const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
@@ -178,7 +178,7 @@ function t1NextHTML(h){
 // 月結卡真的打開過才算看過（月結卡要先跳，這張接在後面；檢查員 4）
 { const _op = openPop; openPop = function(html, t){ try { if (S && /^月結/.test(String(t || ''))) { S.mcPend = null; if (S.tut && S.tut.m1) S.tut.mcSeen = S.day; } } catch (e) {} return _op.apply(this, arguments); }; }
 // §新-1 v23.06（第一階段檢查 12/21 第 12 條，方絢選「回來時補跳這張月結卡」）：第 2 個月初的第一張月結卡，換月時剛好離線或重新整理（排隊等空檔時不見了）就沒跳過 → 回到遊戲、畫面空下來時補跳；「第一個月過了」那句等卡跳了才講（tut.js TUT_SAY month）
-{ let mcAsk = 0; setInterval(() => { try { if (!S || offline || mcAsk || MC_Q || S.mcPend == null || S.day !== 1 || S.mcPend !== 0 || typeof monthCardAgain !== 'function') return; mcAsk = 1; const f = () => { mcAsk = 0; if (S.mcPend === 0 && S.day === 1) monthCardAgain(); }; if (typeof popWhenFree === 'function') popWhenFree(f); else f(); } catch (e) {} }, 1500); }
+{ let mcAsk = 0; setInterval(() => { try { if (!S || offline || mcAsk || MC_Q || performance.now() < 8000 /* 剛打開先等離線補算（檢查表 v22.58 ④） */ || S.mcQuiet || S.mcPend == null || S.day !== 1 || S.mcPend !== 0 || typeof monthCardAgain !== 'function') return; mcAsk = 1; const f = () => { mcAsk = 0; if (S.mcPend === 0 && S.day === 1) monthCardAgain(); }; if (typeof popWhenFree === 'function') popWhenFree(f); else f(); } catch (e) {} }, 1500); }
 function t1NextTick(){ try {
   if (!S || !S.tut || !S.tut.m1 || S.tut.wh || S.day < 2 || offline || performance.now() < 6000) return;   // v22.70（開發者 12/18 選新手 2 個月）：移到第 3 個月初   // 剛打開先等，不然會擋掉離線補算（檢查員 1）
   if (S.day > 3) { S.tut.wh = 1; return; }   // 舊存檔已經玩很久了就不補跳（檢查員 3）
