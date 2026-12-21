@@ -1242,7 +1242,7 @@ function startTask(it){
   const h = H(), z = it.z >= 0 ? it.z : -1;
   if (it.by !== 'hero' && (h.sta < 45 || h.stress > 70)) pushMark(h, `${h.sta < 45 ? '很累了' : '壓力很大'}，還是被排去「${it.n}」`);   // 硬撐 2（他自己想接的不算）
   it = prepComp(h, it);
-  h.act = 'mission'; h.mission = { ...it }; tmMark(h.mission); h.mission.d0 = dk(); h.actDays = it.days; preRoll(h); h.zone = -1; h.target = null; h.fighting = false;
+  h.act = 'mission'; h.mission = { ...it }; tmMark(h.mission); h.mission.d0 = dk(); h.actDays = typeof misLvEst === 'function' && misLvEst(it) ? estDays(h, it) : it.days; preRoll(h);   /* §F1-10 v23.07：照隻數估的委託，排程上佔的週數照估的 */ h.zone = -1; h.target = null; h.fighting = false;
   endorseAsk(h, h.mission);   // v17.102：代言喊價
   if (z >= 0) { h.tx = ZONES[z].rect[0] + 10; h.ty = ZONES[z].rect[1] + 10; } else { h.tx = GX; h.ty = GY; }
   sys(`${h.name}${it.comp && npc(it.comp) ? '和' + npc(it.comp).name : ''}出發去「${it.n}」了（約 ${durNum(h, h.mission)} 週）`);
@@ -1514,7 +1514,7 @@ function startMission(o){
   if (fd.i === 2 && (h.trust < 30 || (h.trait === 'careful' && h.stress > 50)) && h.trait !== 'brave') {
     say('不要。我還不想死。'); adj('trust', -3); renderAll(); return;
   }
-  h.act = 'mission'; h.mission = { ...o }; tmMark(h.mission); h.mission.d0 = dk(); h.actDays = o.days; preRoll(h); h.zone = -1; h.target = null; h.fighting = false;
+  h.act = 'mission'; h.mission = { ...o }; tmMark(h.mission); h.mission.d0 = dk(); h.actDays = typeof misLvEst === 'function' && misLvEst(o) ? estDays(h, o) : o.days; preRoll(h);   /* §F1-10 v23.07 */ h.zone = -1; h.target = null; h.fighting = false;
   h.tx = ZONES[o.z].rect[0] + 10; h.ty = ZONES[o.z].rect[1] + 10;
   S.offers = S.offers.filter(x => x.id !== o.id);
   sys(`${h.name}出發去「${o.n}」了（約 ${durNum(h, h.mission)} 週）`);

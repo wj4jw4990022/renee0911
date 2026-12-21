@@ -2175,8 +2175,15 @@ const DUR_W = { slay:1, boss:1, rescue:.5, search:.15, probe:.15, escort:0, guar
 // v22.69（試跑 v22.68，開發者 12/19「錢以外的都修」）：要打怪的委託（討伐、守衛、救援、護送）一週實際只打得到 3～4 隻（怪要一批一批走過來、還要走路紮營），原本照一週 4 隻算，寫「1 週」常常第 2 週才打完、他就想放棄 → 也多算 1 週（夜裡的委託照晚上算，不加）
 const scnX = o => o.dx != null ? o.dx : (o.boss || o.boss2 || o.ag) ? 0 : ['search', 'probe'].includes(scnType(o)) ? 1 : ['slay', 'guard', 'rescue', 'escort'].includes(scnType(o)) && !o.nite && !o.nk && typeof tmKind === 'function' && tmKind(o) === 'open' ? 1 : 0;   /* 限時的照期限寫，不加（檢查員 12/19） */
 const dayLen = o => { const w = mWin(o); return w[1] - w[0]; };
+// §F1-10 v23.07（方絢 12/21「委託時間重新計算」；Duet v23.06 第 2、3 局：寫 3 週一天就做完）：要打、要找的委託，照真的要打幾隻來估
+//   試跑量（v23.06，草原）：每打倒一隻（連走過去、找東西）約 1.1 小時，每往下一層多 0.6 小時；比建議戰力強越多越快（1.6 倍是基準，最快八折、最慢一倍半）
+//   工作時段（8:00～17:30）做不完才算到下一週；夜裡的、限時的、魔王、升格考核、護送、守衛照舊
+const MIS_PACE = 1.1, MIS_PACE_C = .6;
+const misLvEst = o => typeof lvOk === 'function' && lvOk(o) && ['slay', 'search', 'probe', 'rescue'].includes(scnType(o)) && !o.nite && !o.nk && !o.boss && !o.boss2 && o.ag !== 'exam' && !o.defW && typeof tmKind === 'function' && tmKind(o) === 'open';
 function durInfo(h, o){
   const k = mKind(o); if (!k || k === 'slot' || k === 'night' || !o.D || o.ag === 'exam') return null;   // 事務所時段任務、升格考核不縮短
+  if (misLvEst(o)) { const n = (o.lv && o.lv.total) || clamp(o.days || 1, 1, 6) * 4, hrs = n * (MIS_PACE + MIS_PACE_C * clamp(o.cell || 0, 0, 3)) * clamp(1.6 / Math.max(.1, ratio(h, o.D)), .8, 1.5), dl = dayLen(o), days = Math.max(1, Math.ceil((hrs + walkLoss(h, o)) / dl - 1e-6));
+    return { base:days, hours:hrs, days, extra:0, endH:mWin(o)[0] + (hrs - (days - 1) * dl), lv:1 }; }   // lv：照隻數估的，週數直接寫整數
   const base = (o.baseDays || o.days || 1) + (o.baseDays ? 0 : scnX(o)), dl = dayLen(o), w = DUR_W[scnType(o)] ?? 1;
   const r = ratio(h, o.D) * compMul(o.comp), sp = clamp(r / 1.3, 1 / 1.3, 6);
   const cap = o.z <= 1 ? 3 * dl : Infinity;   // v17.88 開發者：草原、森林的任務最多 3 個月
@@ -2189,8 +2196,8 @@ const mEnd = o => o.endH ?? mWin(o)[1];
 // v21.94（開發者 12/15「修」）：委託卡、出發訊息寫的週數要算進第一天走過去的路（只算不限時的；限時的時間到就收，照原本寫）（森林要走三、四個小時，原本寫「1 週」實際第二週才打完）；任務本身怎麼算不變
 const walkLoss = (h, o) => mKind(o) === 'commute' && tmKind(o) === 'open' && !o.nite ? Math.max(0, (o.tGo ?? missionTGo(h, o)) - (mWin(o)[0] - 7)) : 0;   // v21.99：夜裡的委託算好路程提早出門，不吃開工時間
 const estDays = (h, it) => { const d = it.kind === 'rest' ? null : durInfo(h, it); return d ? d.days : it.days || 1; };
-const durNum = (h, o) => { const d = o.hours != null ? { hours:o.hours } : durInfo(h, o); return d ? Math.round((d.hours + walkLoss(h, o)) / dayLen(o) * 10) / 10 : (o.days || 1) + scnX(o); };
-function durTxt(h, it){ if (it.kind === 'rest') return '1 週'; const d = durInfo(h, it); if (!d) return `${(it.days || 1) + scnX(it)} 週`; const x = Math.round((d.hours + walkLoss(h, it)) / dayLen(it) * 10) / 10; return Math.abs(x - d.base) < .05 ? `${d.base} 週` : `約 ${x} 週`; }
+const durNum = (h, o) => { const d = o.hours != null ? { hours:o.hours } : durInfo(h, o); if (d && d.lv) return d.days; return d ? Math.round((d.hours + walkLoss(h, o)) / dayLen(o) * 10) / 10 : (o.days || 1) + scnX(o); };
+function durTxt(h, it){ if (it.kind === 'rest') return '1 週'; const d = durInfo(h, it); if (!d) return `${(it.days || 1) + scnX(it)} 週`; if (d.lv) return `${d.days} 週`; const x = Math.round((d.hours + walkLoss(h, it)) / dayLen(it) * 10) / 10; return Math.abs(x - d.base) < .05 ? `${d.base} 週` : `約 ${x} 週`; }
 // 狀態列文字（任務期間不在工作時）
 function mTxt(h){ const o = h.mission, ph = mPhase(h), hr = hourOf(), w = mWin(o);
   if (ph === 'free' && nightJob(o) && hr < 9) return '在家睡懶覺（晚上要上工）';   // v18.7
@@ -2719,12 +2726,33 @@ function encResult(h, L){ const z = Math.max(0, ZONES.findIndex(Z => h.x >= Z.re
   if (chance(.5)) { const g = ri(10, 30) + z * 15; h.wallet += g; adj('mood', 4); L.gain = `+${g} 金`; say(pickS([`幫迷路的旅人指了路，他塞了 ${g} 金給我`, `迷路的旅人說謝謝，硬塞了 ${g} 金`]));   /* v20.47：原本沒頭沒尾的「他」 */ }
   else { adj('mood', 5); addFame(1); L.gain = '心情 +5'; say(pickS(['幫他指了路，他一直跟我道謝', '順路帶他走了一段，聊得很開心'])); }
 }
+// §D1-3 v23.07（方絢 12/21「回村時間預計正負 20 分鐘以內都可以」；Duet v23.06 第 1、3 局：回村比預計早 40 分鐘到 1 小時 20 分）：
+//   原本照出發時排的平均速度算（每爬一層多算半小時、草原大門到村口那段也照走路算），他實際用 50 走、那段一下子就換過去，所以早到
+//   → 照他接下來真的會走的路算：先走到繩子、一層一層爬（每層 DH）、再橫著走；草原大門↔村口不算；速度用他實際走的（受傷一跛一跛的連喘氣算進去）；路上會停下來講話的多算 25 分鐘
+function wClimb(z, La, Lb, x){ let d = 0; if (z < 0 || La === Lb) return [0, x];
+  if (La > Lb) for (let c = La - 1; c >= Lb; c--) { const vx = VINEX(z, c); d += Math.abs(x - vx) + DH; x = vx; }
+  else for (let c = La; c < Lb; c++) { const vx = VINEX(z, c); d += Math.abs(x - vx) + DH; x = vx; }
+  return [d, x]; }
+function wPathLen(x, y, tx, ty){ const inV = X => X <= GX + 1.5;
+  if (inV(x) && inV(tx)) return Math.hypot(tx - x, ty - y);
+  if (inV(x)) { x = ENTX(); y = WY0 + 4; }
+  if (inV(tx)) { tx = ENTX(); ty = WY0 + 4; }
+  const zh = routeOf(x), zt = routeOf(tx), Lh = zh >= 0 ? layY(y) : 0, Lt = zt >= 0 ? layY(ty) : 0;
+  if (zh === zt && zh >= 0) { const [a, x1] = wClimb(zh, Lh, Lt, x); return a + Math.abs(x1 - tx); }
+  const [a, x1] = wClimb(zh, Lh, 0, x); if (zt < 0 || !Lt) return a + Math.abs(x1 - tx);   // 要去別的路線：先爬回地面那層，橫著走過去
+  const xe = x1 < tx ? ZONES[zt].rect0[0] + 4 : ZONES[zt].rect0[2] - 14, [b, x2] = wClimb(zt, 0, Lt, xe);   // 到那條路線的入口，再往下爬
+  return a + Math.abs(x1 - xe) + b + Math.abs(x2 - tx); }
+const walkSpd = h => HERO_WALK * (hasP(h, 'lame') ? [.7, .85, .95][h.aid || 0] : 1) * (h.hw ? (HW_SPD[h.hw.k] || .6) / 1.2 : 1);   // 每一秒（遊戲裡的秒）走幾格；一跛一跛走時，大約六分之一的時間停下來喘氣（試跑量）
+const ENC_H = .4;   // 試跑量：路上停下來跟旅人、商人講兩句或打一回合，大約多花 25 分鐘
+function walkLeft(h){ const L = h.leg, now = performance.now(); let t = wPathLen(h.x, h.y, h.tx, h.ty) / Math.max(walkSpd(h), L.spd || 0) / (DAY_SEC / 24);
+  if (L.enc && !L.met) t += ENC_H; else if (L.stop > now) t += ENC_H * clamp((L.stop - now) / ENC_STOP, 0, 1);   // 前面路上站著人或怪、或正停下來講話
+  return t; }
 // 狀態列：「走路去森林，預計 9:40 到」
 function legTxt(h){ const L = h.leg; if (!L || !L.big || offline) return '';
   const toV = L.toX <= GX + 2, z = ZONES.findIndex(Z => L.toX >= Z.rect[0] - 2 && L.toX <= Z.rect[2] + 14), cap = L.toX >= CAP.x0 && L.toX <= CAP.x1;
   if (!toV && !cap && z >= 0) { const R = ZONES[z].rect; if (h.x >= R[0] - 2 && h.x <= R[2] + 14) return ''; }   // v21.41（第八輪試跑錯 AB）：人已經在那一區（不管站在哪一排）就不寫「預計到」
   if (h.fighting) return '';   // v18.10：已經在那一區裡（任務中換位置）就不寫「走路去」
-  const rem = Math.hypot(h.tx - h.x, h.ty - h.y), e0 = hourOf() + rem / Math.max(1, L.dist / L.hours);   // v18.10：預計時間照剩下的路重算（原本出發時算一次，晚了還寫早的時間）
+  const rem = Math.hypot(h.tx - h.x, h.ty - h.y), e0 = hourOf() + (L.mode === 'walk' ? walkLeft(h) : rem / Math.max(1, L.dist / L.hours));   // v18.10：預計時間照剩下的路重算（原本出發時算一次，晚了還寫早的時間）   // §D1-3 v23.07：走路的照實際會走的路和實際速度算
   const dest = toV ? '村子' : cap ? '王都' : z >= 0 ? ZONES[z].n : '野外', eta = e0 >= 30 ? '明天' : fmtH(Math.ceil(e0 * 6) / 6);   // v22.84（Duet 五局：「預計 19:39 到」一下變 19:32、19:31）：算到 10 分鐘，不一直跳
   if (h === H() && V.exiting && performance.now() < V.exiting) return `${MODE_N[L.mode]}${toV ? '回' : '去'}${dest}`;   // 還在村子裡走向村口：先不寫預計時間（不然時間一直往後跳）
   return `${MODE_N[L.mode]}${toV ? '回' : '去'}${dest}，${eta === '明天' ? '預計明天到' : `預計 ${eta} 到`}`; }   // v20.99：「預計 明天 到」多空格
