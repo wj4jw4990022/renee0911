@@ -18,7 +18,9 @@ const prZ = h => h.act === 'hunt' && h.zone >= 0 ? h.zone : h.act === 'camp' && 
 const prMpOn = h => !!h;   // §D3 v22.84（開發者 12/19「每個職業都要」）：每個職業的藥水格都顯示魔力藥水
 // ---------- ① 狀態列的藥水格 ----------
 function prChip(){ const h = H(), w = $('actw'); if (!h || !w || typeof matImgTag !== 'function') return; let c = $('potChip');
-  if (!c) { c = document.createElement('span'); c.id = 'potChip'; w.insertBefore(c, w.firstChild); w.style.cursor = 'pointer'; w.onclick = e => { e.stopPropagation(); prCard(); }; }
+  if (!c) { c = document.createElement('span'); c.id = 'potChip'; w.insertBefore(c, w.firstChild); w.style.cursor = 'pointer'; w.onclick = e => { e.stopPropagation(); if (S.needPick) return; prCard(); }; }
+  c.style.display = S.needPick ? 'none' : '';   // v23.04（方絢 12/21，Duet v23.03 第 2、3 局：還沒簽勇者就寫「小霓身上的藥水」）：簽下他之前不放藥水格
+  if (S.needPick) return;
   const n = potTot(h), mo = prMpOn(h), mn = mo ? potAll(h, 'm') : 0, low = n <= PR_LOW, k = `${n}|${low}|${!!S.potRun}|${h.name}|${mo ? mn : '-'}`;   /* §D3 v22.84（Duet 五局第 2 局：法師的魔力藥水看不到）：格子裡多一個藍瓶和數字（每個職業） */   /* v22.52（法師試跑：選完勇者還寫「阿席身上的血量藥水」）：換人也要重寫 */
   if (c.dataset.k !== k) { c.dataset.k = k; c.className = 'pchip' + (low ? ' low' : ''); c.innerHTML = `${matImgTag('pot_h0', 14)}<b>${n}</b>${mo ? `${matImgTag('pot_m0', 14)}<b class="${mn <= 0 ? 'mlow' : 'mp'}">${mn}</b>` : ''}${S.potRun ? '<i class="prrun"></i>' : ''}`; c.title = `${h.name}身上的藥水`; }
   const d = w.querySelector('.hdot'); if (d) d.style.display = 'none'; }

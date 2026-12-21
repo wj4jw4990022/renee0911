@@ -277,13 +277,15 @@ function slowMul(){
     if ((h.act === 'bed' && !h.hw) || heroHidden(h)) return FIXED_FAST * vs;   /* §D4-2 12/20：受傷正在走回來，不快轉（走完進了診所才快轉） */   // v18.26 開發者：住院、回老家、失蹤、私事、臥底……畫面固定時快轉   // v18.8 開發者：特訓一個月約 40 秒（1 倍速）
     if (typeof ELX !== 'undefined' && ELX) return SLOW_MUL;   // 精英怪對戰
     if (hfxOn(h, now, .9 / TEMPO) || scnFxOn(h, now, .9 / TEMPO) || ambFx(h, now)) return SLOW_MUL;   // v18.40：交手變兩倍，慢動作減半（一天的長度不變；動畫本身照原速）   // 打怪交手、任務演出、路上遭遇（v18.12：一次交手只揮 1 下，慢動作 0.9 秒就夠，一天的長度和原本差不多）
-    if (typeof otMealPh === 'function' && otMealPh(h)) return SLOW_MUL;   // v22.42：加班在野外生火吃晚餐，放慢讓動畫演完
+    if (typeof otMealPh === 'function' && otMealPh(h)) return SLOW_MUL;
+    if (typeof routineNow === 'function' && routineNow(h) === 'lunch') return SLOW_MUL;   // v23.04（同上）：野外吃便當放慢，飯糰送到嘴邊看得到   // v22.42：加班在野外生火吃晚餐，放慢讓動畫演完
     if (CH) return SLOW_MUL;   // 抓小偷
     if (tourRound() >= 0) return SLOW_MUL * vs;   // 武鬥大會
     if (arenaMode(h) || plazaMode(h)) return SLOW_MUL;   // 鬥技場、廣場舞台
     if (heroMap(h) === 'vil' && !V.inside && V.x != null && V.mv && !V.exiting && hourOf() >= 16) return SLOW_MUL * vs;   // v21.05（開發者 12/9「等待勇者在村子裡走路很趕，經常還沒走到家門口，就已經深夜了」→ 依建議甲）：傍晚以後他在村子裡走路時時鐘放慢，走到門口才恢復
     if (vs < 1) return vs;   // v21.64：村子裡走路跟野外一樣慢，時鐘跟著放慢，到的鐘點不變
     if (errAt(h) || gjAt(h)) return SLOW_MUL;   /* v22.24：在鐵匠鋪看鐵匠敲也放慢 */   // v21.74：在商店門口挑東西，時鐘也放慢，看得到他挑、提著紙袋
+    if (lzNow(h) && S.lz.k === 'boss' && !S.lz.done && heroMap(h) === 'vil') return SLOW_MUL;   // §I2-7 v23.04（方絢 12/21 選「只有你約的那頓放慢」，Duet v23.03 第 1、4 局：約吃飯一下就過了）：跟你約的那晚，進了酒館也放慢，看得到一起吃
     if (lzNow(h) && !S.lz.dm && heroMap(h) === 'vil' && !V.inside) return SLOW_MUL;   // v18.8：夜間任務白天的休閒不放慢（原本整個白天 1/3 速）   // 收工後的休閒（人在外面時）
     { const L = h.leg; if (L && L.big && L.spd > 0 && !(L.stop > now) && (L.mode === 'walk' || (L.mode === 'coach' && !(h.x >= COACH_A() - 2 && h.x <= COACH_B() + 2)))) { const cap = 34 * WILD_K * 1.2; if (L.spd > cap) return Math.max(.15, cap / L.spd); } }   // v20.74（開發者 12/7「去王都、回村子不要像跑步一樣快步走，走路速度跟野外一樣，頂多快一點」）：走路的那段最快是野外的 1.2 倍，時間跟著放慢（到的鐘點不變）（12/15 野外走路變快 1.2 倍，這裡跟著用新的野外速度）
   } catch (e) {}

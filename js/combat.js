@@ -224,6 +224,7 @@ function step2(){
   if (h.target && h.target.elite) { h.target = null; h.fighting = false; }
   if (h.target && h.target.gate && (offline || h.target.z !== h.zone)) { h.target = null; h.fighting = false; h.gateGo = null; }   // v22.46：離線不打守門（沒打下來，下次血回滿）
   if (typeof lostStep === 'function' && lostStep(h)) return;   // v22.05（開發者 12/15 選「帶到大門再回去打怪」）：看到迷路的旅人先走過去，帶他走到大門
+  if (!h.target && !h.leg && !(typeof wildWay === 'function' && wildWay(h)) && typeof routineNow === 'function' && routineNow(h) === 'lunch') { h.fighting = false; h.tx = h.x; h.ty = h.y; lunchSay(h); return; }   /* 檢查員 v23.04：在爬藤、坐車、騎馬的路上不坐下 */   // §動-村-7 v23.04（Duet v23.03 第 2、4 局：寫在吃午餐，畫面卻還在走、拿劍站著）：午餐時間就地坐下吃便當，不再走過去
   if (Math.hypot(h.tx - h.x, h.ty - h.y) > 8 && !h.fighting) return;   // 還在路上
   const Z = ZONES[h.zone], r = ratio(h, Z.D);
   if (!h.target && typeof routineNow === 'function' && routineNow(h) === 'lunch') { h.fighting = false; lunchSay(h); return; }   // v18.22：午餐時間，打完這隻就坐下吃便當

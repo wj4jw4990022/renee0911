@@ -851,7 +851,7 @@ function bondState(h, b){
   if (typeof dateState === 'function') { const ds = dateState(h, b.k); if (ds) return ds; }
   const l = talkLeft(h, b.k); if (l) return { off:1, t:`再 ${l} 個月`, cd:1 };
   if (b.cost && S.gold < b.cost) return { off:1, t:'錢不夠', red:1 };
-  if (typeof meetNo === 'function' && meetNo(h)) return { t:'他想改天', later:1 };
+  if (typeof meetNo === 'function' && meetNo(h)) return { t:h.sta < 20 ? '他太累了' : '他心情不好', later:1 };
   return { t:b.cost ? `${b.cost}` : '免費', weak:talkMul(h, b.k) < .75 };
 }
 function bondCells(h){

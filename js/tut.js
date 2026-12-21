@@ -45,7 +45,7 @@ const TUT = [
       }
       if (sheetT === 'menu') return [document.querySelector('[data-mb="biz"]'), '按「業務」。'];
       if (sheetT) return [null, ''];
-      return [$('bMenu'), heroMap(H()) === 'vil' ? ((S.offers || []).some(o => !o.post) ? '你也可以自己去公會談案子。' : '布告欄空了，換你去公會談案子。') : '去公會談個案子吧。']; } },
+      return [$('bMenu'), heroMap(H()) === 'vil' ? '你也可以自己去公會談案子。' /* v23.04（Duet v23.03 第 1 局：剛排了一件，說「布告欄空了」對不上） */ : '去公會談個案子吧。']; } },
   { n:5, when:() => !!document.querySelector('#mission.on #mBox :is([data-bz^="more_"], [data-bz^="nego_"])'),
     at:() => { const mo = document.querySelector('#mBox [data-bz^="more_"]');
       if (mo && mo.disabled) return [document.querySelector('#mBox .bzrv'), '別家也在搶，先選怎麼對付。'];
@@ -154,6 +154,7 @@ function tutDraw(){
     // v22.23（新手試玩 12/16「全修」⑧）：箭頭不蓋住旁邊的按鈕（原本蓋住「休息」「排程」的字）：照原本的方向先試，蓋到別的按鈕就換一邊；四邊都會蓋到就只留黃框
     let hideA = false; if (el instanceof Element && !(d === 'r' && x > r.left)) { const C = { u:[cx - 18, r.bottom + 8], d:[cx - 18, r.top - 48], l:[r.right + 8, cy - 18], r:[r.left - 48, cy - 18] }, hit = (ax, ay) => ax < ap.left || ax + 36 > ap.right || ay < ap.top || ay + 36 > ap.bottom || [...document.querySelectorAll('button, [data-cmd], [data-mb], .mng')].some(b => { if (b === el || b.contains(el) || el.contains(b) || !b.offsetParent) return false; const q = b.getBoundingClientRect(); return q.width && ax < q.right && ax + 36 > q.left && ay < q.bottom && ay + 36 > q.top; });
       const k = [d, ...['u', 'd', 'l', 'r'].filter(z => z !== d)].find(z => !hit(...C[z])); if (k) { d = k; [x, y] = C[k]; } else hideA = true; }
+    if (el && el.dataset && el.dataset.sc != null) hideA = true;   // v23.04（Duet v23.03 第 2 局：排程格子上面的箭頭像在指標題）：排程的格子只留黃框
     if (t.line) { G.hidden = true; hideA = false; }   // v22.64（開發者 12/17「只是玩家知道在哪的話，不要用黃框，用箭頭指那個位置就好」）：他說給你聽的那一句只用箭頭指
     A.className = 'tuta ' + d; Object.assign(A.style, { left:x + 'px', top:y + 'px' }); A.hidden = hideA || !!(el && el.classList && el.classList.contains('bzmo'));   // 一整排四顆（爭取項目）：光框就夠，箭頭會蓋住上面那行字
   } else G.hidden = A.hidden = true;

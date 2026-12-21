@@ -142,11 +142,11 @@ requestAnimationFrame(of5Loop);
 function of5Click(e){ const cv = e.currentTarget, r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * OF5_W, y = (e.clientY - r.top) / r.height * OF5_H, RT = OF5_RECT();
   for (const k in RT) { const [a, b, w, h] = RT[k]; if (x >= a && x < a + w && y >= b && y < b + h) { facPop(k); return; } } }
 // 設施頁（取代 office9.js 原本貼圖那版）
-function facView(){ const up = Object.values(S.office).reduce((a, b) => a + b, 0) * 5 + (S.build ? S.build.was * 5 : 0), cl = clinicLv();
+function facView(){ const up = upkeep(), cl = clinicLv();   // v23.04（方絢 12/21 選「事務所頁寫 10」，Duet v23.03 第 3 局：這裡寫 0、月結卡扣 10）：跟月結卡扣的同一個數字
   setTimeout(() => { const cv = document.getElementById('of5cv'); if (cv) cv.onclick = of5Click; }, 0);
   return `<div class="of5hs"><canvas id="of5cv" width="${OF5_W * 3}" height="${OF5_H * 3}" aria-label="事務所剖面圖，點一間看效果"></canvas></div>
     <button class="pb ns of5cl" data-of="clinic"><span class="of5ci">${IC('照顧', 3)}</span><span><b class="f16">村裡的診所・捐了 ${cl} 級</b><small>${cl ? esc(CLINIC.d[cl - 1].split('：')[1] || '') : '捐錢讓診所變好：他受傷躺得少、看病便宜'}</small></span><i>›</i></button>${smithyBtn().replace('data-b="sm_dn"', 'data-of="smithy"')}
-    <div class="pb ns ofc f14 bzc offt">每月維護 ${up} 金・點一間看效果、升級</div>`; }
+    <div class="pb ns ofc f14 bzc offt">每月維護、開銷 ${up} 金・點一間看效果、升級</div>`; }
 // ================= 村裡的診所：捐錢 =================
 function clinicPop(){ const l = clinicLv(), mx = officeMax('gym'), c = clinicCost(l), nx = l < Math.min(5, mx);
   ofPop(`<div class="bzhd"><span class="pb ns bzic">${IC('照顧', 4)}</span><div><b class="f16">捐了 ${l} 級（最高 ${mx} 級）</b>${sqN(Math.max(3, mx), l)}</div></div>

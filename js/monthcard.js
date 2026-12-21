@@ -29,7 +29,8 @@ const MC_LINE = [
   [/^被偷$/, '', ['家裡遭小偷那件事，我到現在還在氣', '藥水被偷光了……下次我會把門鎖好']],
   [/^守住了$|防衛戰/, 'good', ['這個月守住村子那一晚，我到現在手還會抖', '村民來道謝的時候，我不知道要把手放哪裡']],   // 試跑抓到：守住村子的那個月不能講成村子被打壞（「魔物闖村」那一行通知本身是壞消息，不能拿來判斷結果）
   [/防衛戰/, 'bad', ['村子這個月被打成那樣……我一直在想那天的事', '這個月村子不好過。我想幫上更多忙']],
-  [/硬撐|疲勞/, '', ['這個月有幾天，我是硬撐著出門的', '這個月我說累的時候，你有聽到嗎']],
+  [/硬撐/, '', ['這個月有幾天，我是硬撐著出門的', '累的時候還是被排出門……我有撐住啦']],   // v23.04（方絢 12/21，Duet v23.03 三局都看到「我說累的時候」，那個月他沒說過累）：被排去硬撐和他自己喊累分開
+  [/疲勞/, '', ['這個月我說累的時候，你有聽到嗎', '這個月一直睡不飽……']],
   [/過勞|倦怠|擺爛/, 'bad', ['這個月我真的很累。不是身體，是心裡', '這個月有幾天，我連武器都不想拿']],
   [/退休/, '', ['這個月跟你提的那件事，我是認真的', '退休的事不急，但我會一直想']] ];
 function monthLine(h, m, a, b){ const E = (S.msgs || []).filter(x => x.d === m && x.k && x.k.indexOf('ev') === 0 && x.g !== '村子' && x.g !== '日記' && x.g !== '新功能');
@@ -57,7 +58,8 @@ function monthCardHTML(h, m, a, b){ const fin = (S.finH || []).filter(x => x.d =
       // §A5 v22.84（開發者 12/20「收入跟支出不用顯示小字明細，點下去後展開詳細明細，排法跟月結卡一樣」）
       return tap('收入', gv(inc >= .5 ? `+${fmt(Math.round(inc))}` : '0', 'cg'), 'cg', ins) + tap('支出', gv(out >= .5 ? `−${fmt(Math.round(out))}` : '0', 'cr'), 'cr', outs) + pList([row('金幣', '餘額', gv(fmt(now), ''))]); })()}
     ${(() => { const L = S.pay && S.pay.last; if (!mine || !L || L.d !== m) return '';   // §G2-薪 v22.84（開發者 12/20「勇者薪資不用另外打出來」）：薪酬算在「支出」裡，不另列一段；只留金幣飛過去、他講一句
-      return `<div class="mcPayW${L.n > 0 ? ' fly' : ''}">${L.n > 0 ? [0, 1, 2].map(i => `<span class="mcPayB b${i}">${IC('金幣', 3)}</span>`).join('') + `<b class="mcPayN">+${fmt(L.n)}</b>` : ''}${pSay(h, L.none ? mcPayLine(h, 'payNone') : L.owe > 0 ? (L.o0 > 0 && L.owe > (L.new0 || 0) ? (L.new0 > 0 ? `老闆，上個月欠的加上這個月的，還欠我 ${fmt(L.owe)}……` : `老闆，上個月的薪酬還欠我 ${fmt(L.owe)}……`) : mcPayLine(h, 'payOwe', `老闆，這個月的薪酬還欠我 ${fmt(L.owe)}……`, fmt(L.owe))) :   /* v22.88（Duet 薪酬試玩：第二個月沒新薪酬還說「這個月」） */ L.pb > 0 ? (L.n > 0 ? `薪酬先扣 ${fmt(L.pb)} 還你，我拿到 ${fmt(L.n)}。${L.pbL > 0 ? `還欠你 ${fmt(L.pbL)}` : L.pbL === 0 ? '借的錢還清了！' : ''}` : `這個月的薪酬都拿去還你了（${fmt(L.pb)}）。${L.pbL > 0 ? `還欠你 ${fmt(L.pbL)}` : '還清了！'}`) /* v22.90（Duet v22.89 第 3 局：扣了多少、還欠多少都看不到） */ : !L.n ? '這個月的薪酬都拿去還你了。下個月再加油' : L.o0 > 0 ? mcPayLine(h, 'payBack') : L.avg > 0 && L.n >= L.avg * 1.6 ? mcPayLine(h, 'payBig') : L.avg > 0 && L.n <= L.avg * .5 ? mcPayLine(h, 'payLow') : mcPayLine(h, 'payOk', pick(['謝啦老闆！這個月辛苦了', '薪酬收到了，下個月也交給我', '拿到了！今晚加個菜'])))}</div>`; })()}
+      const fl = L.n > 0 && !L.flown; if (fl) setTimeout(() => { L.flown = 1; }, 3000);   // v23.04（Duet v23.03 第 3 局：重開月結卡，「+242」疊在他頭像上）：金幣飛過去、+N 只在第一次打開時演
+      return `<div class="mcPayW${fl ? ' fly' : ''}">${fl ? [0, 1, 2].map(i => `<span class="mcPayB b${i}">${IC('金幣', 3)}</span>`).join('') + `<b class="mcPayN">+${fmt(L.n)}</b>` : ''}${pSay(h, L.none ? mcPayLine(h, 'payNone') : L.owe > 0 ? (L.o0 > 0 && L.owe > (L.new0 || 0) ? (L.new0 > 0 ? `老闆，上個月欠的加上這個月的，還欠我 ${fmt(L.owe)}……` : `老闆，上個月的薪酬還欠我 ${fmt(L.owe)}……`) : mcPayLine(h, 'payOwe', `老闆，這個月的薪酬還欠我 ${fmt(L.owe)}……`, fmt(L.owe))) :   /* v22.88（Duet 薪酬試玩：第二個月沒新薪酬還說「這個月」） */ L.pb > 0 ? (L.n > 0 ? `薪酬先扣 ${fmt(L.pb)} 還你，我拿到 ${fmt(L.n)}。${L.pbL > 0 ? `還欠你 ${fmt(L.pbL)}` : L.pbL === 0 ? '借的錢還清了！' : ''}` : `這個月的薪酬都拿去還你了（${fmt(L.pb)}）。${L.pbL > 0 ? `還欠你 ${fmt(L.pbL)}` : '還清了！'}`) /* v22.90（Duet v22.89 第 3 局：扣了多少、還欠多少都看不到） */ : !L.n ? '這個月的薪酬都拿去還你了。下個月再加油' : L.o0 > 0 ? mcPayLine(h, 'payBack') : L.avg > 0 && L.n >= L.avg * 1.6 ? mcPayLine(h, 'payBig') : L.avg > 0 && L.n <= L.avg * .5 ? mcPayLine(h, 'payLow') : mcPayLine(h, 'payOk', pick(['謝啦老闆！這個月辛苦了', '薪酬收到了，下個月也交給我', '拿到了！今晚加個菜'])))}</div>`; })()}
     ${pSec('戰力', `${esc(b.nm || h.name)}這個月`)}
     ${pList([row('危險', '打倒的怪', `${fmt(kills)} 隻`), row('任務', '做完的委託', `${mis} 件`), row('戰力', '等級', b.lv > a.lv ? `Lv${a.lv} → Lv${b.lv}` : `Lv${b.lv}`, b.lv > a.lv ? 'cg' : '')])}
     ${mine ? pSay(h, monthLine(h, m, a, b)) : ''}

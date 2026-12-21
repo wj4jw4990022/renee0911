@@ -181,7 +181,10 @@ function addMsg(kind, text, tag){
 let SAYQ = null;   // v17.9：結算時先收起來，晚上才說
 let TALKN = 0;   // v20.85（開發者 12/8「自言自語依建議拿掉」）：在對話裡（回答問題、你找他、大事）說的話才寫進訊息列；其他自言自語只冒泡泡
 const talkNow = () => { if (TALKN > 0) return true; try { return !!(DR && DR.id); } catch (e) { return false; } };
-const say = text => { text = byeNm(typeof heroSay === 'function' ? heroSay(text) : text); keepSay(text);   // v20.91：照他的說話風格換說法（js/voice_hero2.js）
+// v23.04（方絢 12/21，Duet v23.03 第 3 局：「為了正義」一個月出現好幾次）：口頭禪兩週最多講一次，其他時候把那幾個字拿掉（「為了正義和老闆」這種接著別的話的不動）
+function justLess(t){ try { if (!S || !/為了正義[！!，,…。]/.test(t)) return t; const w = dk(); if (S.justW == null || w - S.justW >= 2) { S.justW = w; return t; }
+  const r = t.replace(/為了正義[！!，,…。]+/g, '').replace(/^[，,…。！]+/, '').trim(); return r.length >= 4 ? r : t; } catch (e) { return t; } }
+const say = text => { text = justLess(byeNm(typeof heroSay === 'function' ? heroSay(text) : text)); keepSay(text);   // v20.91：照他的說話風格換說法（js/voice_hero2.js）
   if (SAYQ) { SAYQ.push(text); return; } if (S) { S.recentL = S.recentL || []; S.recentL.push(text); if (S.recentL.length > 90) S.recentL.shift(); } if (talkNow()) addMsg('hero', text); bubble(text); };   // v17.110：長句在泡泡裡換兩行（map.js drawBubble）
 const sys = text => addMsg('sys', text);
 // v21.51（開發者 12/13 說「修」）：旁白裡玩家要看得到的那幾句（問的那件事、他自己決定了什麼），下面訊息列和「對話」都寫；其他旁白照舊不顯示
@@ -190,7 +193,13 @@ const ev = (kind, tag, text) => { addMsg('ev ' + kind, text, tag); if (typeof st
 function logLife(text){ H().log.push({ d:S.day, age:H().age, t:text }); }
 // v17.27：泡泡不放進存檔。舊版把「顯示到什麼時候」存進存檔，那個時間是用這次開頁面後的計時，重新打開頁面計時歸零，舊的那句就會一直卡在頭上
 const BUB = { q:[], cur:null, h:null };
-function bubble(t){ if (typeof offline !== 'undefined' && offline) return; const h = H(); if (BUB.h !== h) { BUB.h = h; BUB.q = []; BUB.cur = null; } BUB.q.push(t); if (BUB.q.length > 6) BUB.q.shift(); }   // v17.15：排隊顯示
+function bubble(t){ if (typeof offline !== 'undefined' && offline) return; const h = H(); if (BUB.h !== h) { BUB.h = h; BUB.q = []; BUB.cur = null; } bubSplit(t).forEach(x => BUB.q.push(x)); while (BUB.q.length > 6) BUB.q.shift(); }
+// v23.04（方絢 12/21，Duet v23.03 第 1、4、5 局：第一句太長被截成「我什…」、4 秒就換下一句）：一個泡泡最多兩行（約 20 個字），太長的在標點切成兩三句接著講
+function bubSplit(t){ const c = [...String(t)], MX = 20; if (c.length <= MX + 2) return [t]; const out = []; let a = [];
+  for (let i = 0; i < c.length; i++) { a.push(c[i]); const rest = c.length - i - 1;
+    if (a.length >= 8 && '，。！？…：；'.includes(c[i]) && !'，。！？…）」、：；'.includes(c[i + 1] || '') && (a.length >= MX - 6 || rest <= 4 ? rest > 2 : false)) { out.push(a.join('')); a = []; continue; }
+    if (a.length >= MX && rest > 2) { let k = a.length - 1; while (k > 6 && !'，。！？…：；、'.includes(a[k])) k--; if (k > 6) { out.push(a.slice(0, k + 1).join('')); a = a.slice(k + 1); } else { out.push(a.join('')); a = []; } } }
+  if (a.length) out.push(a.join('')); return out.filter(x => x.trim()); }   // v17.15：排隊顯示
 
 const Q_OUT = ['duel', 'purse', 'shady', 'raid', 'kidnap'];
 // v20.75（開發者 12/7「明明躺在診所裡，跳出對手要挑戰」）：排隊的問題輪到時，躺在診所就先跳過要他人在外面的事（決鬥、撿錢包、守村…），出院再問
@@ -206,7 +215,7 @@ function qNext(){ if (S.q || !S.qq || !S.qq.length) return false; const bed = H(
   for (;;) { const ix = S.qq.findIndex(q => !(bed && Q_OUT.includes(q.key)) && !qAway(q)); if (ix < 0) return false;
     const n = S.qq.splice(ix, 1)[0]; if (qSkip(n)) { if (S.q) return true; continue; }
     n.until = S.day + 2; S.q = n; qCount(); return true; } }   // v20.85（開發者 12/8 選「答完再補」）：問的那句回答完才寫進訊息列
-setInterval(() => { try { if (S && !offline && !S.q && S.qq && S.qq.length && !(typeof DR !== 'undefined' && DR) && qNext()) { renderReplies(); renderAll(); } } catch (e) {} }, 2000);
+setInterval(() => { try { if (S && !offline && !S.q && S.qq && S.qq.length && !(typeof DR !== 'undefined' && DR) && !(typeof popBusy === 'function' && popBusy()) /* v23.04（Duet v23.03 第 3 局：早上連問兩題）：上一題答完、剛跳過別的東西，隔 6 秒再問下一題 */ && qNext()) { if (typeof popMark === 'function') popMark(); renderReplies(); renderAll(); } } catch (e) {} }, 2000);
 // 問答：一次只有一題，其它排隊；過期不回也算一種回答（傳 -1）
 function ask(key, text, opts, data, days = 2){
   const q = { key, text:key === 'story' || key === 'hid' ? text : byeNm(text), opts, data:data || {}, until:S.day + days };
@@ -217,7 +226,7 @@ function ask(key, text, opts, data, days = 2){
 }
 function answer(i, silent){
   const q = S.q; if (!q) return; if (i >= 0 && typeof optPoor === 'function' && optPoor(q.opts[i], q, i)) { toast('錢不夠'); return; }
-  S.q = null; S.qEnd = S.t;   // v18.19：記下剛回答完的時間（休閒的「陪不陪」不會緊接著問）
+  S.q = null; S.qEnd = S.t; if (typeof popMark === 'function') popMark();   // v18.19：記下剛回答完的時間（休閒的「陪不陪」不會緊接著問）
   const st = H().st; if (st) { if (i >= 0) st.heard++; else st.ignored++; }
   qLog(q);   // v20.85（開發者 12/8 選「答完再補」）：問的那句和你的回答一起補進訊息列
   if (i >= 0) { addMsg('me', typeof meSay === 'function' ? meSay(q.opts[i]) : q.opts[i]); const mm = S.msgs[S.msgs.length - 1]; if (mm && mm.k === 'me') mm.o = q.opts[i]; }   // v20.89（開發者 12/8）：寫進訊息列的是說出口的樣子（加語助詞），原本的選項存在 o
@@ -230,7 +239,7 @@ function answer(i, silent){
   if (b0 && H() === h0 && !offline) { const it = [], dt = Math.round(h0.trust) - Math.round(b0.trust) /* v22.84（Duet 五局第 1 局：飄「信任 +1」左上沒變）：信任 50 以上只漲一半，照左上顯示的數字差算 */, dm = Math.round(h0.mood - b0.mood), ds = Math.round(h0.stress - b0.stress);   // v21.07（評語 7）：回答完跳出結果（跟聊天一樣的飄字），設定裡「飄字」可以關
     if (dt) it.push({ t:`信任 ${dt > 0 ? '+' : ''}${dt}`, c:dt > 0 ? '#8fd0ff' : '#ff9a9a' }); if (dm) it.push({ t:`心情 ${dm > 0 ? '+' : ''}${dm}`, c:dm > 0 ? '#8fe0b0' : '#ff9a9a' }); if (ds) it.push({ t:`壓力 ${ds > 0 ? '+' : ''}${ds}`, c:ds < 0 ? '#8fe0b0' : '#ff9a9a' });
     if (it.length) { talkFx = { t:performance.now(), items:it, em:dt + dm - ds > 0 ? { t:'♥', c:'#ff8ab4' } : { t:'!', c:'#ff7b7b' } }; if (pref.fx) toast(it.map(x => x.t).join('　')); } }
-  qNext();
+  if (!(typeof popBusy === 'function' && popBusy())) qNext();   // v23.04（檢查員）：剛答完先隔一下，下一題交給每 2 秒那個去叫
   renderReplies(); renderAll();
 }
 
@@ -293,7 +302,7 @@ const agShare = o => o && o.share === 0 ? 0 : (100 - cutOf('board')) / 100;
 const earnG = g => { const h = H(); return Math.round(g * (CLS[h.cls].gold || 1) * (1 + ch(h, 'gold'))); };
 const earnNote = () => { const h = H(), b = earnG(100) - 100; if (!(b > 0)) return ''; const c = (CLS[h.cls].gold || 1) > 1, t = ch(h, 'gold') > 0; return `（${c && t ? CLS[h.cls].n + '和護符' : c ? CLS[h.cls].n : '護符'}加成，多拿 ${b}%）`; };   // §G2 v22.83（AI 試跑 v22.80 第 52 步「299 分到 194？」）：寫出來的報酬＝加成後真的拿到的，有加成就說一句   // v21.28（清單 78）：紀錄上寫的金額＝真的入帳的（職業、護符加成後），跟「事務所分到」同一個算法
 const srcOf = o => o.biz ? 'biz' : o.by === 'hero' ? 'self' : 'board';
-const cutTxt = c => `委託事務所留 ${cutOf('board', c)}%・打怪 ${cutOf('hunt', c)}%（其他是勇者薪酬）`;   // §G2-薪 v22.84
+const cutTxt = c => `往左少抽、往右多抽・打怪撿的錢事務所抽 ${cutOf('hunt', c)}%`;   // §G2-薪 v22.84   // v23.04（Duet v23.03 第 3 局：上面寫六成四成，滑桿是 30 看不懂）：不寫拉桿自己的數字，只寫左右是什麼、打怪抽多少（委託的分法寫在上面那行）
 function earn(g, src){
   const h = H(); g *= (CLS[h.cls].gold || 1) * (1 + ch(h, 'gold'));
   const cut = cutOf(src);   // §G2 12/20：委託不分來源，一律事務所六成、勇者四成
@@ -795,8 +804,8 @@ const QH = {
     if (i === 1 && (hx(h, 'A') > .7 || dw(h, 'idealism')) && !heeds()) { yes = true; say(`${n.name}都開口了，我不能不幫`); }
     if (!yes) { affAdd(n.id, -6); if (i !== 1) say('……這次就先不幫了'); ev('warn', '婉拒', `${h.name}沒有答應${n.name}的請託`); return; }
     if (S.queue.length >= Q_MAX) { sys('排程滿了，只好跟對方說之後再說'); affAdd(n.id, -2); return; }
-    S.queue.push({ id:Date.now(), kind:'offer', n:`幫${n.name}${d.w}`, z:d.z, cell:0, D:Math.round(cellD0(d.z, 0)), days:1, reward:0, favor:n.id, until:S.day + 6, agreed:1 }); S.qKey = S.queue.map(x => x.id).join(',');
-    say(i === 0 ? L('favorYes') : `我答應${n.name}了`); },
+    S.queue.push({ id:Date.now(), kind:'offer', n:`幫${n.name}${d.w}`, z:d.z, cell:0, D:Math.round(cellD0(d.z, 0)), days:1, reward:0, favor:n.id, until:S.day + 6, agreed:1, ...(i === 0 ? {} : { by:'hero' }) }); S.qKey = S.queue.map(x => x.id).join(',');   // §I2-7 v23.04（Duet v23.03 第 4 局：沒排委託，紀錄卻寫「很累了，還是被排去『幫老霍護送』」）：你沒點、他自己答應的，算他自己接的
+    say(i === 0 ? L('favorYes') : `我答應${n.name}了`); if (i !== 0) sysSee(`（${h.name}自己答應了${n.name}，排進排程）`); },
   npcLoan(i, d){ const h = H(), n = npc(d.id); if (!n || !n.alive) return;
     let yes = i === 0 ? true : i === 1 ? (hx(h, 'A') > .75 && !heeds()) : chance(.3 + hx(h, 'A') * .4 + (n.aff >= 60 ? .2 : 0) - dw(h, 'saving') * .4);
     if (i === 1 && yes) say(`可是${n.name}真的很需要……我還是借了`);
@@ -1181,6 +1190,7 @@ function agSweep(){ S.agDay = S.day; S.agTasks = (S.agTasks || []).filter(it => 
 function reactTo(it){
   const h = H();
   if (h.sta < 25 || h.bedDays > 0) return 'nego';
+  if (typeof t1Safe === 'function' && t1Safe() && !it.ug) return 'go';   // §F3-序 v23.04（Duet v23.03 第 1 局：照教學排的第一件委託，他不想做退回「可接的」）：新手保護那兩個月，你排的委託他一定去（累、躺床照舊先談）
   const fd = it.D ? feelDanger(h, it.D / compMul(it.comp)) : { i:0 };
   let no = 0;
   if (fd.i === 2) no += h.trait === 'brave' ? .2 : .6;   // v17.21：更怕死
@@ -2707,7 +2717,7 @@ function talkState(h, t){
   if (t.k === 'supply' && !supFar(h)) return { off:1, t:'他在附近' };
   const l = talkLeft(h, t.k); if (l) return { off:1, t:`再 ${l} ${talkU(t.k)}`, cd:1 };
   if (t.cost && S.gold < t.cost) return { off:1, t:'錢不夠', red:1 };
-  if (!msg && meetNo(h)) return { t:'他想改天', later:1 };   // v21.02：約出去，他太累或心情很差會說改天（不算用掉）
+  if (!msg && meetNo(h)) return { t:h.sta < 20 ? '他太累了' : '他心情不好', later:1 };   // v21.02：約出去，他太累或心情很差會說改天（不算用掉）
   if (msg && h.msgQ) return { off:1, t:'等他回' };
   if (msg && h.fighting) return { t:'打完才回' };
   return { t:t.cost ? `${t.cost} 金` : '免費', weak:talkMul(h, t.k) < .75 };
@@ -2740,7 +2750,7 @@ const TALK_ME = { night:'今晚去打一下怪，多賺一點吧', get rest(){ c
 // v21.02（I2-互）：日常＝傳訊息（不用見面）、交情＝約出去（要見面）
 const MEET_TALK = ['drink', 'meal', 'gift'];   // 交情頁前三格（定義在 TALK，其餘五格在 life.js 的 BOND）；v21.40：聊心事不再單獨一格，第九格改放「心裡話」
 const meetNo = h => (h.sta < 20 || h.mood < 25) && !(typeof tNew === 'function' && tNew());   // v22.67（試跑 12/18）：新手第一個月約他一定答應（教學教約吃飯，他說「好累改天」會一直重來卡住）
-function meetLater(h, n){ addMsg('me', `要不要一起${n.replace(/^(請|一起|陪他|陪她)/, '')}？`); TALKN++; try { say(pickS(['今天不想出門……改天吧', '好累，改天好嗎', '……下次吧，今天真的沒力氣'])); } finally { TALKN--; } toast(`${pron(h)}想改天，這次不算`); renderAll(); }
+function meetLater(h, n){ addMsg('me', `要不要一起${n.replace(/^(請|一起|陪他|陪她)/, '')}？`); TALKN++; try { say(h.sta < 20 ? pickS(['好累，改天好嗎', '……下次吧，今天真的沒力氣', '腿都抬不起來了，改天吧']) : pickS(['今天心情不太好……改天吧', '……我想一個人待著，下次好嗎', '今天提不起勁，改天再約'])); } finally { TALKN--; } toast(h.sta < 20 ? `${pron(h)}太累了，改天再約` : `${pron(h)}心情不好，改天再約`);   /* v23.04（方絢 12/21，Duet v23.03 第 4 局）：說出為什麼不去 */ renderAll(); }
 // v21.39（改動要求 R，開發者 12/11）：一起吃飯、請喝一杯、一起散步、慶功宴＝約好當晚去。按下去他只先答應；晚上真的出去之後（22:00）才算錢、算心情；
 // 去不成（受傷躺著、在外面露營、談判中、你出門沒回來……）就取消，不收錢、不算用掉。記的是第幾週（dk），不存 performance.now。
 const DATE_K = ['drink', 'meal', 'walk', 'party'], DATE_LAST = 21;
@@ -3057,7 +3067,10 @@ QH.giveup = (i, d) => { const h = H(), o = h.mission; if (!o || !o.lv || o.lv.do
   else { adj('mood', -5); if (i < 0) say(pickS(['……好吧，那我再撐撐看', '沒人回我，那就繼續吧'])); else say(pickS(['好……我再拚拚看', '知道了，再撐一下'])); } };   // 12/2 05:47 開發者：不回答也扣心情
 // 任務頁「正在做」（排程下面，草圖_叫回來.png）
 let RC_ARM = 0;
-function tmCard(h){ const o = h.mission, k = h.act === 'mission' && tmKind(o); if (!k) return '';
+function tmCard(h){ const o = h.mission, k = h.act === 'mission' && tmKind(o);
+  if (!k && o && !o.rescue && !o.favor && (h.act === 'mission' || h.dayOut)) { const w = typeof mWin === 'function' ? mWin(o) : null, nt = typeof nightJob === 'function' && nightJob(o);   // §F3-序 v23.04（Duet v23.03 第 3 局：接了「夜間巡邏」，排程寫 0 件、看不到）：不用打的委託、晚上才上工的，也列「正在做」
+    return `<div class="duty"><div class="row"><b>正在做：${esc(o.n)}</b><span class="dg g" style="font-size:12px">${nt && w ? `晚上 ${fmtH(w[0])} 上工` : '做到完'}</span></div>${h.dayOut ? `<div class="row" style="font-size:12px;margin-top:4px"><span>白天先去打怪，傍晚回來</span></div>` : ''}</div>`; }
+  if (!k) return '';
   const L = o.lv || {}, prog = L.total ? `打倒 ${L.kills || 0}／${L.total}` : '';
   if (typeof withPerson === 'function' && withPerson(o)) return `<div class="duty"><div class="row"><b>正在做：${esc(o.n)}</b><span class="dg g" style="font-size:12px">做到完</span></div><div class="row" style="font-size:12px;margin-top:4px"><span>${prog ? prog + '・' : ''}有人跟著他，天黑也不回家、不撤退</span></div></div>`;   // v22.05（開發者 12/15）：救援、護送、守衛伐木工人：沒有叫回來
   if (k === 'timed') return `<div class="duty risk"><div class="row"><b>正在做：${esc(o.n)}</b><span class="dg r" style="font-size:12px">限時・剩 ${h.actDays} 週</span></div><div class="row" style="font-size:12px;margin-top:4px"><span>${prog ? prog + '・' : ''}時間到沒做完就失敗</span></div></div>`;

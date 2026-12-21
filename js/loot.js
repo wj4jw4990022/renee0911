@@ -207,7 +207,7 @@ function showLoot(h, it, ch){
     else { adj('mood', -2); say(pickS(['……老闆，這個其實比較弱耶', '換這個？好吧，聽你的', '原本那個比較順手說'])); }
     closeMission(); renderAll(); save();
     const d = Math.round(power(h) * 100) - p0; if (d) pwAnim(p0, d); if (typeof setAfterEquip === 'function') setAfterEquip(h, it); };
-  if (!anim && $('lootEq')) { const r = document.createElement('div'); r.className = 'ofr'; r.style.marginTop = '6px'; r.innerHTML = '<button class="pb" id="lootEqGo" style="flex:1;min-height:48px;font-size:16px;padding:4px 6px">換上，去看他的裝備 ›</button>';   /* v22.66（12/18 決定 12）：跟「換上」「不換」同一種按鈕 */ $('lootEq').parentNode.after(r);   // v22.11（快速跳轉 ④）：打造好了
+  if (!anim && $('lootEq') && !(typeof mbFind === 'function' && typeof featOn === 'function' && (k => k && !featOn(k))(mbFind('hero', 'gear')))) {   /* v23.04（Duet v23.03 第 1 局 教學 5/9）：裝備頁還沒開時不放這顆，只留「換上」 */ const r = document.createElement('div'); r.className = 'ofr'; r.style.marginTop = '6px'; r.innerHTML = '<button class="pb" id="lootEqGo" style="flex:1;min-height:48px;font-size:16px;padding:4px 6px">換上，去看他的裝備 ›</button>';   /* v22.66（12/18 決定 12）：跟「換上」「不換」同一種按鈕 */ $('lootEq').parentNode.after(r);   // v22.11（快速跳轉 ④）：打造好了
     $('lootEqGo').onclick = () => { $('lootEq').onclick(); openSheet('hero', 'gear'); }; }
   $('lootRc').onclick = () => { if (isSet) { if (!ch.box && typeof setBoxAdd === 'function') setBoxAdd(it); } else { S.gold += recycleP(it); finAdd('recycle', recycleP(it)); } closeMission(); renderAll(); save(); };
 }
@@ -500,7 +500,7 @@ function matReqView(h){ const L = (S.mreq || []).filter(q => q.until > S.day); i
       <div class="f14"><b class="${ok ? 'cg' : 'cr'}">倉庫 ${hv}／${q.n}</b><span class="mu">・報酬 ${fmt(q.reward)} 金、名聲 +2・${dueTxt(q.until)}</span></div></div>
       <button class="pb au" data-b="mt_q_${q.id}" ${ok ? '' : 'disabled'} style="min-width:64px;min-height:44px;font-size:16px">交出</button></div>`; }).join('')}</div>`; }
 function matReqGive(id){ const q = (S.mreq || []).find(x => x.id === id); if (!q || ((S.mat || {})[q.k] || 0) < q.n) return;
-  matTake(q.k, q.n); S.mreq = S.mreq.filter(x => x !== q); S.gold += q.reward; finAdd('mat', q.reward); addFame(2); if (typeof affAdd === 'function') affAdd('guild', 1);
+  matTake(q.k, q.n); S.mreq = S.mreq.filter(x => x !== q); S.gold += q.reward; finAdd('cut', q.reward); /* §A5-月 v23.04（方絢 12/21 選「併進委託報酬」，Duet v23.03 第 3 局：委託頁叫交出、月結卡叫賣素材）：素材委託算委託報酬 */ addFame(2); if (typeof affAdd === 'function') affAdd('guild', 1);
   ev('good', '素材委託', `把${matName(q.k)} ×${q.n}交給${q.who}，拿到 ${fmt(q.reward)} 金`); toast(`交出了！+${fmt(q.reward)} 金`); }
 
 // ---------- v18.48 診所做藥水：素材＋一點金幣，比直接買便宜（花錢頁「照顧」，三種藥水下面） ----------　§D3 §E1

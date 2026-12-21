@@ -111,10 +111,10 @@ TUT.push(
   { n:8, when:() => (t1On() || t2On() && !tutHas('d', 9) && heroMap(H()) === 'vil' && t1Hr() >= 15 && t1Hr() < 22 && H().act !== 'mission' && !isAsleep() /* 檢查員：第 2 個月只在傍晚他在村裡時教，白天讓新功能卡出來 */) /* v22.90：同上，第一個月沒教到打造，第 2 個月先教打造再教吃飯 */ && typeof featOn === 'function' && featOn('craft') && !S.q && !(H().gjob) && t1Make(),
     at:() => { const g = document.querySelector('#mBox [data-sm="go"]'); if (g) return [g, '按「打造」。'];
       if (document.querySelector('#mBox [data-sm]')) return [null, ''];
-      if (sheetT === 'gear' && SS('smith')) { const sl = t1CraftSl(H()); return [document.querySelector(`#shB [data-b="sm_s_${sl}"]`), '點這件。缺的零件可以順便買。']; }
+      if (sheetT === 'gear' && SS('smith')) { const sl = t1CraftSl(H()); return [document.querySelector(`#shB [data-b="sm_s_${sl}"]`), '點這件。']; }
       if (sheetT === 'menu') return [document.querySelector('[data-mb="craft"]'), '按「打造」。'];
       if (sheetT) return [null, ''];
-      return [$('bMenu'), '素材夠了，幫我做件裝備。']; } },
+      return [$('bMenu'), '幫我做件裝備，差的零件順便買就好。']; } },   // v23.04（Duet v23.03：說「素材夠了」，打造頁卻要先買兩樣）
   { n:9, when:() => (t1On() && (tutHas('d', 8) || tutHas('k', 8) || wkOf() >= 3) && ((tutHas('d', 6) || tutHas('k', 6)) && S.tut.bq1w !== dk() || wkOf() >= 3) && wkOf() >= 2 || t2On() /* §新-1 v22.90（五局試玩 v22.89 第 1 局：第 4 週受傷躺著、時間快轉到 2 月，約吃飯沒教到）：第一個月沒教到，第 2 個月接著教 */) &&   /* 試跑 12/17：先教頭上泡泡、隔天才約吃飯，不擠在同一晚 */ !S.q && !sheetT && t1Hr() >= 15 && t1Hr() < 22 && heroMap(H()) === 'vil' && H().act !== 'mission' && !isAsleep() && cmdOptions(H()).some(o => o[0] === 'talk') && !S.agOut && !(H().date && H().date.day === dk()) && t1MealI() >= 0 && !talkState(H(), TALK[t1MealI()]).off,
     at:() => { const tm = $('tmenu');
       if (tm) { if (talkPg !== 1) return [tm.querySelector('[data-pg="1"]'), '「交情」是約我出去。點這裡。']; return [tm.querySelector(`[data-ti="${t1MealI()}"]`), '約我吃飯，收工就去。']; }

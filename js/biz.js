@@ -184,7 +184,7 @@ function bizTake(i, nego){ const e = S.bizBack[i]; if (!e) return; const c = e.c
 function poTake(i, give){ const e = S.bizBack[i]; if (!e) return; const c = e.c; S.bizBack.splice(i, 1); c.until = S.day + 4; S.po = S.po || []; S.po.push(c);
   if (give) poGive(S.po.length - 1); else { ev('good', '採購單', `收下商會的採購單：${matName(c.mat)} ×${c.cnt}`); closeMission(); renderAll(); } }
 function poGive(i){ const c = (S.po || [])[i]; if (!c) return; if (((S.mat || {})[c.mat] || 0) < c.cnt) { toast('倉庫的不夠'); return; }
-  matTake(c.mat, c.cnt); S.gold += c.price; finAdd('mat', c.price); S.po.splice(i, 1); bzS('mer').a = clamp(bzS('mer').a + 4, 0, 100);
+  matTake(c.mat, c.cnt); S.gold += c.price; finAdd('cut', c.price);   /* v23.04：採購單也是委託，算委託報酬 */ S.po.splice(i, 1); bzS('mer').a = clamp(bzS('mer').a + 4, 0, 100);
   ev('good', '採購單', `交了 ${matName(c.mat)} ×${c.cnt}，商會付了 ${fmt(c.price)} 金`); closeMission(); renderAll(); }
 function poPop(){ const L = S.po || [];
   bzPop(L.length ? L.map((c, i) => `<div class="pb ns bzpo">${typeof matImgTag === 'function' ? matImgTag(c.mat, 32) : ''}<div><b>${esc(matName(c.mat))} ×${c.cnt}</b><small>${fmt(c.price)} 金・剩 ${Math.max(0, c.until - S.day)} 個月・倉庫有 ${(S.mat || {})[c.mat] || 0}</small></div><button class="pb au" data-bz="po_g_${i}" ${((S.mat || {})[c.mat] || 0) >= c.cnt ? '' : 'disabled'}>交貨</button></div>`).join('') : '<div class="f14 mu" style="text-align:center">現在沒有採購單。跟商會打好交情，商會會下單收購素材</div>', '商會採購單', '商隊'); }

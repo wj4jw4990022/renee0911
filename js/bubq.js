@@ -99,6 +99,12 @@ function bqTick(){
     if (!H() || (b.hn && H().name !== b.hn)) { S.bq = null; bqDraw(); return; }   // 換代了：上一代的泡泡丟掉，不掛到新勇者頭上
     if (b.open) { if (S.q && S.q.bid === b.q.bid) return; b.open = 0; }
     // 框開著：時間停住、不倒數；重新整理後框不見了，泡泡回到頭上
+    // §I2-7 v23.04（方絢 12/21 選「等你關掉再問」，Duet v23.03 第 1、2、4、5 局：開著選單時他的問題自己收掉、替你選）：你開著選單、頁面時先不收；關掉後再留 20 秒給你點
+    if (dk() !== b.wk) { S.bq = null; bqAuto(b.q, true); bqDraw(); save(); renderAll(); return; }   // 隔週才回來：照舊直接收（檢查員 v23.04：放在等你關掉的前面）
+    if (bqSolo(b.q.key) && !offline && ((typeof sheetT !== 'undefined' && !!sheetT) || !!S.q || bqCover() || (typeof DR !== 'undefined' && !!DR))) { b.hold = 1; return; }
+    if (b.hold) { b.hold = 0; if (!(typeof t1Safe === 'function' && t1Safe())) { b.grace = 1; b.seen = 0; b.fade = 0; } }   // 新手保護期本來就不會自己收，不另外倒數（檢查員 v23.04）
+    if (b.grace && typeof t1Safe === 'function' && t1Safe()) b.grace = 0;
+    if (b.grace) { const live = !document.hidden && !S.paused && !bqHide(); if (live) b.seen += dt; if (b.seen >= BQ_MIN) { if (live) b.fade += dt; if (b.fade >= BQ_FADE) { S.bq = null; bqAuto(b.q, true); bqDraw(); save(); renderAll(); } } return; }
     const z = S.lz, lzSame = z && z.day === dk() && z.bid === b.q.bid;
     if (b.q.key === 'lzJoin' && z && z.day === dk() && (z.with || z.k === 'boss')) { S.bq = null; bqDraw(); return; }   // 這段時間你約他出去了：「要不要一起」安靜收掉，不寫「他自己去了」
     if (dk() !== b.wk || (!bqSolo(b.q.key) && (!lzSame || (z.done && (b.q.key === 'lzJoin' || z.k === 'arm') && b.seen < BQ_MIN)))) { S.bq = null; bqAuto(b.q, true); bqDraw(); save(); renderAll(); return; }   // 隔週才回來、或那段休閒換成別件了：直接收。到地方問的那句，休閒剛結束也照樣留滿 20 秒（v21.51）

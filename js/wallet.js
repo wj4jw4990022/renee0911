@@ -97,7 +97,7 @@ function potWant(h, noRent){ const W = ({ cert:[10, 8, 8], health:[10, 8, 6], se
     for (let i = 0; i < 3 && have < want; i++) { const u = Math.min(want - have, bx[potKey(t, i)] || 0); if (u > 0) { B.push({ t, i, f:F[i], k, nm:`${nm}${i ? `（${PSZ[i]}）` : ''}`, n:u }); have += u; } }
     while (have + n < want && w >= pr * mul) { w -= pr; n++; } if (n) L.push({ k, nm, n, g:n * pr }); };
   f('pots', '血量藥水', W[0], potP(), e ? 3 : 1.5); f('staPots', '體力藥水', W[1], staPotP(), e ? 3 : 2);
-  if (typeof skMinCost !== 'function' || skMinCost(h)) f('mpPots', '魔力藥水', W[2], mpPotP(), e ? 4 : 3);   // 沒有要魔力的技能就不買
+  if (typeof skMinCost !== 'function' || skMinCost(h)) f('mpPots', '魔力藥水', W[2], mpPotP(), e ? 3 : 1.5);   // 沒有要魔力的技能就不買   // §錢-2 ② v23.04（方絢 12/21「跟紅藥水一樣條件就好」，Duet v23.03：第 2 個月起出門常常藍 0）：買魔力藥水的條件跟血量藥水一樣（原本要剩 3 倍的錢才買）
   return { L, B, W, n:L.reduce((a, x) => a + x.n, 0), bn:B.reduce((a, x) => a + x.n, 0), g:L.reduce((a, x) => a + x.g, 0) }; }
 function potTake(h, P){ if (!P.n) return; P.L.forEach(x => { h[x.k] = (h[x.k] || 0) + x.n; }); h.wallet -= P.g; wlAdd(h, 'pot', -P.g, `${P.n} 瓶`);
   const hb = h.buys = h.buys || []; hb.push({ d:S.day, t:`買了 ${P.n} 瓶藥水（${fmt(P.g)} 金）`, k:'自己買藥' }); if (hb.length > 30) hb.shift(); }
@@ -106,7 +106,7 @@ function boxTake(h, P){ if (!P.bn) return 0; const bx = potBox(); let n = 0; P.B
   if (n) { const hb = h.buys = h.buys || []; hb.push({ d:S.day, t:`從事務所櫃子拿了 ${n} 瓶藥水`, k:'櫃子拿藥' }); if (hb.length > 30) hb.shift(); sysSee(`${h.name}從事務所櫃子拿了${P.B.filter(x => x.n).map(x => ` ${x.n} 瓶${x.nm}`).join('、')}`); }
   return n; }
 const potTxt = P => P.L.map(x => ` ${x.n} 瓶${x.nm}`).join('、');
-const errNeed = (h, P) => P.n + (P.bn || 0) >= 3 || (P.n + (P.bn || 0) > 0 && ((h.pots || 0) <= Math.min(3, P.W[0] / 2) || (h.staPots || 0) <= Math.min(2, P.W[1] / 2)));   // 少一兩瓶不特地跑一趟，快見底才去
+const errNeed = (h, P) => P.n + (P.bn || 0) >= 3 || (P.n + (P.bn || 0) > 0 && ((h.pots || 0) <= Math.min(3, P.W[0] / 2) || (h.staPots || 0) <= Math.min(2, P.W[1] / 2) || ((typeof skMinCost !== 'function' || skMinCost(h)) && (typeof potAll === 'function' ? potAll(h, 'm') : h.mpPots || 0) <= Math.min(2, P.W[2] / 2))));   /* v23.04：魔力藥水快見底也去買 */   // 少一兩瓶不特地跑一趟，快見底才去
 const errDay = h => h && h.err && h.err.day === dk() ? h.err : null;
 const errOn = h => { const E = errDay(h); return !offline && !!E && !E.done && lzFree(h); };   // 正在去商店、在商店買
 const errGot = h => { const E = errDay(h); return !!(E && E.got); };
@@ -239,7 +239,9 @@ QH.rentHelp = function(i, d){ const h = H();
 const WL_N = { hunt:'打怪撿的錢', case:'勇者薪酬', farm:'種田工錢', side:'外快', allow:'零用錢', rent:'房租', gear:'裝備、強化', pot:'藥水', hobby:'嗜好', big:'人生大事', kid:'孩子', other:'其他' };
 const WL_ORD = ['hunt', 'case', 'farm', 'side', 'allow', 'other', 'rent', 'gear', 'pot', 'hobby', 'big'];
 function wlS(h){ if (!h.wl || h.wl.d !== S.day) { h.wl = { d:S.day, s:Math.round(h.wallet || 0), r:{}, n:{} }; } return h.wl; }
-function wlAdd(h, k, v, note){ if (!h || !v) return; if (offline && v < 0) { const o = S.offSp = S.offSp || {}; o[k] = (o[k] || 0) - Math.round(v); } if (offline && v > 0) { const o = S.offIn = S.offIn || {}; o[k] = (o[k] || 0) + Math.round(v); }   /* 開發者 12/15 甲：進來的也記，離線卡照實寫 */   /* v21.42：離線時他花在哪，離線卡要寫 */ const w = wlS(h); w.r[k] = (w.r[k] || 0) + Math.round(v); if (note) w.n[k] = note; }
+function wlAdd(h, k, v, note){ if (!h || !v) return; if (offline && v < 0) { const o = S.offSp = S.offSp || {}; o[k] = (o[k] || 0) - Math.round(v); } if (offline && v > 0) { const o = S.offIn = S.offIn || {}; o[k] = (o[k] || 0) + Math.round(v); }   /* 開發者 12/15 甲：進來的也記，離線卡照實寫 */   /* v21.42：離線時他花在哪，離線卡要寫 */ const w = wlS(h); w.r[k] = (w.r[k] || 0) + Math.round(v); if (note) w.n[k] = note;
+  if (!offline && v <= -50 && WL_SAY[k] && typeof sysSee === 'function') sysSee(`${h.name}${WL_SAY[k]} ${fmt(-Math.round(v))} 金`); }   // §錢-2 v23.04（方絢 12/21「改，但用字要簡約」，Duet v23.03 第 3 局：他錢包兩三天少一大筆，不知道花去哪）：錢包一次少 50 以上，紀錄寫一行
+const WL_SAY = { rent:'付房租', gear:'買裝備', hobby:'花在嗜好', other:'花了', big:'辦大事花了', kid:'給孩子' };
 function wlNote(h, k, note){ const w = wlS(h); w.n[k] = note; if (!(k in w.r)) w.r[k] = 0; }
 function wlClose(h){ if (!h || !h.wl) return; h.wlP = { ...h.wl, e:Math.round(h.wallet || 0) }; h.wl = null; wlS(h); }
 // 一個月的列：記到的照分類，對不上的差額算「其他」（吃喝、坐車、送禮、撿到的…）

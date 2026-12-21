@@ -305,6 +305,7 @@ function lzTick(h, hr){
     return; }
   const z = S.lz;
   if (z.dm && !z.half && hr >= 13 && hr < 17.5) { if (!z.done && z.k !== 'boss') { z.done = 1; lzSettle(h, z); } h.lzAm = { day:dk(), k:z.k }; S.lz = null; return; }   // v18.10：上午那件 13:00 結算，下午另外挑
+  if (z.done && z.k !== 'boss' && !z.dm && hr < 21.5) { const b = lzBoss(h); if (b) { S.lz = { day:dk(), k:'boss', meal:b.meal, dk:b.dk }; return; } }   // §I2-7 v23.04（Duet v23.03 第 5 局：約吃飯他說「好，走」，最後卻「今晚沒辦法」）：那晚原本的休閒已經結束（早點睡、逛完了），你約了還是改跟你去
   if (z.done) return;
   if (z.k !== 'boss') { const b = lzBoss(h); if (b) { z.k = 'boss'; z.meal = b.meal; z.dk = b.dk; return; } }   // 玩家晚上才約：那晚改跟你去
   lzPoor(h, z);   // v21.88：中途才改成要花錢的（你叫他去、路上買了東西）也要看錢包
@@ -2824,10 +2825,10 @@ function bubbleTick(now){ const h = H(); if (!h) return;
   if (BUB.h !== h) { BUB.h = h; BUB.q = []; BUB.cur = null; }   // 換了一代勇者，上一代的話不要接著冒出來
   if (BUB.cur && (BUB.cur.until < now || BUB.cur.until - now > (BUB.cur.dur || 3500) + 100)) BUB.cur = null;   // 時間到，或時間對不上（例如分頁被暫停過）就收掉
   { const q = S.q, qt = q && !offline && !q.text.startsWith('（') ? (typeof qIntro === 'function' && qIntro(q) ? (now - QI.t < 450 ? '！' : QI.line) : q.text) : null;   // v20.83：先「！」、再開場一句，選項出來時換成問題   // v20.80（開發者 12/7「頭上的對話泡泡要一直留著，等玩家選完才消失」）：他問你話時，那句話一直掛在頭上
-    if (qt && qt === q.text) { BUB.q = BUB.q.filter(t => t !== q.text); BUB.cur = null; return; }   // v20.86（開發者 12/8「要」）：說話框出來後，頭上不再重複同一句
-    if (qt) { BUB.q = BUB.q.filter(t => t !== q.text); BUB.cur = { t:qt, until:now + 3500, pin:1 }; return; }
+    if (qt && qt === q.text) { BUB.q = BUB.q.filter(t => t !== q.text && !(t.length >= 4 && q.text.includes(t))); BUB.cur = null; return; }   // v20.86（開發者 12/8「要」）：說話框出來後，頭上不再重複同一句
+    if (qt) { BUB.q = BUB.q.filter(t => t !== q.text && !(t.length >= 4 && q.text.includes(t))); BUB.cur = { t:qt, until:now + 3500, pin:1 }; return; }
     if (BUB.cur && BUB.cur.pin) BUB.cur = null; }
-  if (!BUB.cur && BUB.q.length) { const t = BUB.q.shift(); const dur = 3500 + bubTypeMs([...t].length); BUB.cur = { t, until:now + dur, dur }; } }   // 字一個一個跑出來，跑字的時間補回去（dur：上面「時間對不上」的保險照這個比，檢查員 12/20）
+  if (!BUB.cur && BUB.q.length) { const t = BUB.q.shift(); const dur = Math.max(3500, 2200 + [...t].length * 160) + bubTypeMs([...t].length);   /* v23.04（同上）：字越多留越久，看得完 */ BUB.cur = { t, until:now + dur, dur }; } }   // 字一個一個跑出來，跑字的時間補回去（dur：上面「時間對不上」的保險照這個比，檢查員 12/20）
 
 // ================= v17.94：體力照時數加減（每遊戲小時）；開發者 11/27「依建議」 =================　§B5-2
 // 睡著 +3、白天在家休息／臥床 +2.5、打怪／出任務工作 -3.5、時段工作 -3、特訓 -3、外快 -2、酒館 +0.5、其他 0
