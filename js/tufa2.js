@@ -120,10 +120,12 @@ const TF_SHOW = {
   // 跟村民聊天：村民從畫面外走過來，兩人面對面說幾句（他頭上開心），再各走各的
   friend(h, vil, can){ if (!vil || !can) return tfLater(h, 'friend'); const n = tfVil(h); if (!n) return tfLater(h, 'friend');   // 村民都在畫面上：等一下再演
     const L1 = tfRole(TF_HI, n, h), L2 = n.role === 'tavern' && youth(h) ? '好啊，我去喝果汁' : (TF_RE[n.role] || TF_RE['']);   // 少年不喝酒
-    tfScene({ k:'friend', ids:[n.id], mk:T => { const W = T.W; T.E = W + 5200; T.dur = T.E + W; T.cues = [[W + 2200, () => say(L2)], [W + 2600, () => { TF_NPC = n; tfRunEv('friend'); }]]; },
+    // §I7-15 v23.08（方絢 12/21 草圖第 2 版「可以」）：聊完先道別再走——他說「那我先走囉」、對方回一句，兩人冒開心，他開心時跳兩下（wrap.js hopGo）
+    const L3 = pickS(['那我先走囉！', '改天再聊！']), L4 = typeof wpRe === 'function' ? wpRe(n, 'chat', h) : '好，改天見。';
+    tfScene({ k:'friend', ids:[n.id], mk:T => { const W = T.W; T.E = W + 7600; T.dur = T.E + W; T.cues = [[W + 2200, () => say(L2)], [W + 2600, () => { TF_NPC = n; tfRunEv('friend'); }], [W + 2800, () => { if (typeof hopGo === 'function') hopGo(); }], [W + 5300, () => say(L3)]]; },
       draw:(p, now) => { const w = tfWalk(p, TS.W, TS.E, 18, 1); tfDraw(n, w.x, TS.y, now, { moving:w.mv, left:w.left });
-        if (p > TS.W && p < TS.W + 2100) tfSay(w.x, TS.y - 34, L1); if (p > TS.W + 2800 && p < TS.E) emoAt('開心', w.x, TS.y - 24, now); },
-      pose:(p, now) => ({ opt:{ left:false }, prop:p > TS.W + 2800 && p < TS.E ? (x, y) => emoAt('開心', x, y - 24, now) : null }) }); return true; },
+        if (p > TS.W && p < TS.W + 2100) tfSay(w.x, TS.y - 34, L1); if (p > TS.W + 2800 && p < TS.W + 5200) emoAt('開心', w.x, TS.y - 24, now); if (p > TS.W + 6000 && p < TS.E) tfSay(w.x, TS.y - 34, L4); },
+      pose:(p, now) => ({ opt:{ left:false }, prop:p > TS.W + 2800 && p < TS.W + 5200 ? (x, y) => emoAt('開心', x, y - 24, now) : null }) }); return true; },
   // 前代（或路過的老勇者）來指點：拿木劍從畫面外走過來，對練四回合（輪流揮），最後說一句，他頭上「想到了」
   master(h, vil, can){ if (!can) return tfLater(h, 'master'); const el = vil ? (S.npcs || []).find(n => n.role === 'elder' && n.alive && !n.ill && !n.far && !(n.sick > dk())) : null, P = el || TFP.oldh; if (el && tfOnScr(el)) return tfLater(h, 'master');
     tfScene({ k:'master', ids:el ? [el.id] : [], mk:T => { const W = T.W; T.sw = [W + 400, W + 1400, W + 2400, W + 3400]; T.E = W + 6400; T.dur = T.E + W; T.cues = [[W + 4600, () => { TF_NPC = el; tfRunEv('master'); }]]; },
