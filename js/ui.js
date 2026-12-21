@@ -924,7 +924,7 @@ const FEAT = [
   { id:11, r:5, m:10, k:['rv'], t:'對手動向', d:'別家事務所在做什麼', p:'「對手」分頁看得到別家在做什麼。', pg:['別家事務所也在帶勇者。', '他們最近在做什麼，看「名聲」頁的「對手」分頁。'] },
   { r:6, m:12, k:['mem'], t:'回憶', d:'他的相簿和回憶', p:'我們一起的回憶都收在這裡。', pg:['你們一起的回憶，會收成相簿。', '選單裡多了「回憶」，想看再點。'] },
   // v22.70（開發者 12/19 選「新手期間教到才出現」）：新手教學期間選單一開始只有「委託」，下面這幾顆教到、用到才開：排程＝教排休假那天（他第一次有點累）；其他的教學結束後一週開一樣（c：不在新手教學就算條件到了）。選「不用教」、舊存檔一開始全開（featMig）
-  { id:12, m:99, k:['sch'],   c:() => !(typeof t1On === 'function' && t1On()) || !!(S.tut && S.tut.tired), t:'排程', d:'排他接下來每週做什麼', p:'接下來每一週要做什麼，都排在這裡。' },
+  { id:12, m:99, k:['sch'],   c:() => !(typeof t1On === 'function' && t1On()) || !!(S.tut && S.tut.tired), t:'排程', d:'排他接下來每週做什麼', p:'接下來每一週要做什麼，都排在這裡。', pg:['他接下來每週要做什麼，都排在「排程」。', '一格是一週，排好的委託在這裡看得到。', '他累了，也可以在這裡幫他排一週休假。'] },   /* §K0-1-1 v23.07：翻頁卡三頁 */
   { id:13, m:99, k:['hero'],  c:() => !(typeof t1On === 'function' && t1On()), t:'狀態', d:'他現在的血、體力、心情', p:'我現在好不好，看這裡就知道。', pg:['他現在的血、體力、心情，都在「狀態」。', '累了、不開心了，這裡先看得出來。', '選單裡多了「狀態」，想看再點。'] },
   { id:14, m:99, k:['equip'], c:() => !(typeof t1On === 'function' && t1On()), t:'裝備', d:'他身上穿戴的東西', p:'我身上穿的、拿的都在這裡。', pg:['他身上穿的、拿的，都在「裝備」。', '每一格點進去，看得到這件有多強。', '選單裡多了「裝備」，想看再點。'] },
   { id:15, m:99, k:['shop'],  c:() => !(typeof t1On === 'function' && t1On()), t:'商店', d:'幫他買藥水和東西', p:'藥水不夠，可以在這裡幫我買。', pg:['藥水、素材不夠時，可以在「商店」買。', '選單裡多了「商店」，想看再點。'] },
@@ -972,19 +972,21 @@ function featTick(){ if (!S || !S.featNew || offline || S.q || popBusy() || perf
     featCard(f); break; } }
 // v22.70（開發者 12/18「第 2 個月：第 1 週錢 → 第 2 週排休假 → 第 3 週人際 → 第 4 週事務所」、12/19 選 5-1「第 2 個月就開始，穿插著開」、7-1「照第一個月」）：
 // 新手第 2 個月每週開那週的大事（錢等第一張月結卡看過；排程等他第一次有點累），再穿插一張教學收起來的小東西（翻頁卡，一週一張）；照第一個月排隊、隔 2 小時。第 3 個月起剩下的照一週一樣
-const T2_BIG = ['fin', 'sch', 'ppl', 'office'], T2_SMALL = ['hero', 'equip', 'shop', 'care', 'tlk', 'comp', 'smx', 'bzx', 'mreq', 'me'];
+const T2_SMALL = ['hero', 'equip', 'shop', 'care', 'tlk', 'comp', 'smx', 'bzx', 'mreq', 'me'];
+// §K0-1-1 v23.07（方絢 12/21「排程固定改 2 月 1 週開，累的部分才是有說的時候才跳出教學」；Duet v23.06 第 1 局：整個 2 月沒說累，排程到 3 月還鎖著）：
+//   第 1 週：錢 → 隔 2 小時 → 排程（翻頁卡，取代這週的小卡）；第 2 週起每週一張小卡（狀態 → 裝備 → 商店），第 3、4 週照舊加人際、事務所；排休假等他真的說「有點累」才教（tut1.js 第 7 步）
+const T2_BIGW = [['fin', 'sch'], [], ['ppl'], ['office']];
 function t2Feat(){ const w = wkOf(), T = S.tut, op = f => S.featOpen.includes(fid(f));
-  for (let i = 0; i <= Math.min(3, w); i++) { const k = T2_BIG[i], f = featRow(k); if (!f || op(f)) continue;
-    if (k === 'fin' && w === 0 && T.mcSeen !== S.day && S.mcData && S.mcData.m === S.day - 1) continue;   // 錢：月結卡先跳
-    if (k === 'sch' && !(T.tired && tutSaid('tired'))) continue;   // 排程：他第一次有點累那晚開，接著教排休假
+  for (let i = 0; i <= Math.min(3, w); i++) for (const k of T2_BIGW[i]) { const f = featRow(k); if (!f || op(f)) continue;
+    if (k === 'fin' && w === 0 && T.mcSeen !== S.day && S.mcData && S.mcData.m === S.day - 1) return null;   // 錢：月結卡先跳（排程排在錢後面，也一起等）
     return f; }
-  if (T.sw === dk()) return null;
-  { const b = featRow(T2_BIG[Math.min(3, w)]); if (b && !op(b)) return null; }   // 這週的大事先開，小卡排在後面（開發者 12/19「先修」：第 2 週的「裝備」比排程早跳）
+  if (T.sw === dk() || w === 0) return null;   // 第 1 週的小卡位子給排程
+  if (T2_BIGW[Math.min(3, w)].some(k => { const b = featRow(k); return b && !op(b); })) return null;   // 這週的大事先開，小卡排在後面（開發者 12/19「先修」：第 2 週的「裝備」比排程早跳）
   const f = T2_SMALL.map(featRow).find(f => f && !op(f) && (!f.c || f.c())); return f || null; }   // v23.06（第一階段檢查第 21 條）：「這週的小卡跳過了」改成卡關掉時才記（featCard），沒看完就重新整理會再跳
 // 新功能卡：一張一樣，大圖示＋名字＋一句話（草圖 新手第一個月/草圖_開新東西_引導自己去按.png）；有開教學的按「去看看」，箭頭帶你從選單按進去（tut1.js t1FS）
 // 新手第一個月的打造、業務，後面接著就是教你按的那一步，這裡只按「好」
-const STEP_PG = { biz:['你也可以自己出門，去公會談案子。', '談回來的案子，要不要接由你決定。', '我帶你去，照黃框按就好。'], craft:['素材夠了，可以請鐵匠打一件裝備。', '缺的木材、皮革，打造時會順便買。', '我帶你去，照黃框按就好。'], sch:['他接下來每週要做什麼，都排在「排程」。', '累了，可以幫他排一週休假。', '我帶你去，照黃框按就好。'] };
-function featCard(f){ popMark(); S.featDay = dk(); const k = f.k[0], go = FEAT_GO[k] || k, m1 = typeof t1On === 'function' && t1On(), T = S.tut, step = m1 && (k === 'craft' || k === 'biz') || (m1 || typeof t2On === 'function' && t2On()) && k === 'sch', lead = !!(T && T.on && !step && MB[go]);
+const STEP_PG = { biz:['你也可以自己出門，去公會談案子。', '談回來的案子，要不要接由你決定。', '我帶你去，照黃框按就好。'], craft:['素材夠了，可以請鐵匠打一件裝備。', '缺的木材、皮革，打造時會順便買。', '我帶你去，照黃框按就好。'] };
+function featCard(f){ popMark(); S.featDay = dk(); const k = f.k[0], go = FEAT_GO[k] || k, m1 = typeof t1On === 'function' && t1On(), T = S.tut, step = m1 && (k === 'craft' || k === 'biz'),   /* §K0-1-1 v23.07：排程改成一般翻頁卡，不接著帶你按（排休假等他說累才教） */ lead = !!(T && T.on && !step && MB[go]);
   if (sheetT) closeSheet();   // v22.66（12/18 決定 12）：先把開著的頁面收起來，不讓兩層疊在一起
   // 檢查員 12/17：卡真的關掉才記「開了」（還沒看就重新整理，下次會再跳）；只有「去看看」一顆按鈕，其他的只留右上 ✕（檢查表：按鈕不跟 ✕ 做一樣的事）；按 ✕ 就不帶你去按
   // v22.70（開發者 12/19「比較小的事件，就畫面暫停，然後跳出一張卡，讓玩家可以翻篇……不用一定要玩家自己手動按來教學」）：小的新功能（有 pg 的）改成翻頁卡：時間停住，一頁一句，按「下一頁」翻、最後一頁「知道了」，不帶你去按；大的（打造、業務、排程、事務所）照舊教你親手按

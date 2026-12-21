@@ -83,6 +83,8 @@ function t2Tick(h){ if (['dead', 'retired', 'left', 'dying'].includes(h.act)) re
   if (S.tut.tired && !tutHas('d', 7) && !(tutCur && tutCur.n === 7) && (S.tut.tiredD !== dk() || t1Hr() >= 21)) { S.tut.tired = 0; S.tut.s = (S.tut.s || []).filter(k => k !== 'tired'); }   /* 隔天傍晚重來時，「有點累」那句也重講 */
   if (!S.tut.tired && !tutHas('d', 7) && !tutHas('k', 7) && wkOf() >= 1 && t1Hr() >= 17.5 && t1Hr() < 21 && heroMap(h) === 'vil' && !['mission', 'bed'].includes(h.act) && h.bedDays <= 0 && !S.agOut && !isAsleep()) { S.tut.tired = 1; S.tut.tiredD = dk(); }   /* v23.06 第二輪第 7 條：先只記「今晚要累」，體力等「有點累」那句真的講出來才降（下面 tutSayTick） */
   if (S.queue.some(it => it.kind === 'rest' && it.by !== 'hero') && S.tut.tired && !tutHas('d', 7)) tutDone(7); }
+// §新-1 v23.07（方絢 12/21 OK 事件順序表）：第 2 個月整個月他都沒說累（例如受傷住院），第 3 個月他第一次自己說「有點累」（體力不到 45，tut.js TUT_SAY tired）時補教一次排休假；他睡了、精神回來了就不教
+const t3Tired = () => !!(S && S.tut && S.tut.on && S.tut.m1 && S.day === 2 && (S.gen || 1) === 1 && H() && H().sta < 60 && !isAsleep());
 setInterval(t1Tick, 400);
 // v22.70（開發者 12/19 選「第一眼只留他的問題」）：新手第一個月剛進村子，只看得到地圖、左上那張、他的問題和教學框；
 //   訊息列：第 1 步（回他話）做完才出來（你的回答會寫進去）；選單「新」：第 2 步做完、要教你按選單接委託時才出來；鈴鐺紅點：第 3 步（接委託）做完、他講鈴鐺那句之前才出來
@@ -110,7 +112,7 @@ const t1MealI = () => TALK.findIndex(t => t.k === 'meal');
 TUT.push(
   { n:6, when:() => t1On() && !S.q && !S.agOut /* 12/18 討論決定 1：你出門談案子時先不教，回事務所再教 */ && !!$('bqb') && !!(S.bq && S.bq.q && (S.bq.q.data || {}).id === 't1eat') && !sheetT,
     at:() => [$('bqb'), '頭上冒東西，點一下。'] },
-  { n:7, when:() => t2On() && !!S.tut.tired && tutSaid('tired') /* v23.06 第二輪第 7 條：「有點累」講了才教 */ && H().act !== 'bed' && !S.agOut /* v23.06：躺病床、你出門時不教 */ && (typeof featOn !== 'function' || featOn('sch')) /* v22.70：選單的「排程」先開（新功能卡）才教 */ && !S.queue.some(it => it.kind === 'rest') && S.queue.length < Q_MAX && !S.q /* v22.90（五局試玩：新功能卡說「照黃框按」，他在做委託就沒黃框）：做委託時也教 */,
+  { n:7, when:() => (t2On() && !!S.tut.tired || t3Tired()) && tutSaid('tired') /* v23.06 第二輪第 7 條：「有點累」講了才教 */ && H().act !== 'bed' && !S.agOut /* v23.06：躺病床、你出門時不教 */ && (typeof featOn !== 'function' || featOn('sch')) /* v22.70：選單的「排程」先開（新功能卡）才教 */ && !S.queue.some(it => it.kind === 'rest') && S.queue.length < Q_MAX && !S.q /* v22.90（五局試玩：新功能卡說「照黃框按」，他在做委託就沒黃框）：做委託時也教 */,
     at:() => { const r = document.querySelector('#mBox [data-sq="rest"]'); if (r) return [r, '按「排休息」。'];
       if (sheetT === 'quest' && SS('sch')) { const c = [...document.querySelectorAll('#shB [data-sc]')].find(b => !/：/.test(b.getAttribute('aria-label') || '') && !b.classList.contains('now')) || document.querySelector('#shB [data-sc]'); if (c && c.offsetParent) return [c, '點一格空的週。'];
         const ck = [...document.querySelectorAll('#shB [data-ck]')].find(r => /接下來/.test(r.textContent)); return [ck || null, '點「接下來 12 週」。']; }   // 試跑 12/17：排程頁改成小卡後，週曆收在「接下來 12 週」裡面，要先點開
