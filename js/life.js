@@ -128,7 +128,7 @@ function dqAsk(h, slot){
 const mealQ = q => !!(q && q.key === 'daily' && (q.data || {}).id === 'meal');
 function mealUnask(q){ const p = (q.data || {}).prev; S.dqLast = S.dqLast || {}; if (p == null) delete S.dqLast.meal; else S.dqLast.meal = p; }
 QH.daily = function(i, d){
-  if (i < 0 && d && d.id === 'meal') { mealUnask({ data:d }); return; }   // 額度用完直接交給他（qSkip）也走這裡：不替你選、不講反應
+  if (i < 0 && d && d.id === 'meal') return;   // 你按「（不說話）」：跟沒回一樣，不替你選、不扣錢、不講反應，算問過（方絢 12/21 選）；額度用完沒問成的在 qSkip 退回成沒問過
   if (d && d.id === 'stage') return stgAns(i, d);   // v21.54
   const h = H(), q = DQ.find(x => x.id === d.id); if (!q) return;
   const yes = i >= 0, def = typeof q.def === 'function' ? q.def(h) : q.def, k = yes ? i : def;
