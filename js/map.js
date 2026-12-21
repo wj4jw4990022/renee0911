@@ -3426,7 +3426,7 @@ function calStrip(h, eta){
       if (tour) warn.push(`「${it.n}」會撞到武鬥大會，可能被延後`);
       if (it.kind === 'offer' && en <= yCol) offersBefore++;
       add(st, len, it.n, k, late || tour); });
-    const done = yr().mis, need = quotaNeed(), cur = h.act === 'mission' && h.mission && !h.mission.ag && h.actDays - 1 <= yCol ? 1 : 0;
+    const done = yr().mis, need = quotaNeed(), cur = h.act === 'mission' && h.mission && !h.mission.ag && actWk(h) - 1 <= yCol ? 1 : 0;
     if (false && done + offersBefore + cur < need) warn.push(`年度配額可能不夠：今年完成 ${done}/${need} 件，年底前排到的委託 ${offersBefore + cur} 件`);
     let head = '', marks = '';
     for (let c = 0; c < N; c++) { const mo = (mo0 + c) % 12, y = Math.floor((d0 + c) / 12) + 1;

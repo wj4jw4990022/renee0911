@@ -2663,7 +2663,7 @@ const TALK = [
 let TALK_TM = null;
 function talkTiming(h, k){
   const d = S.day, win = d - (h.goodDay ?? -99) <= 1, hurt = d - (h.lastHurt ?? -99) <= 2, mis = d - (h.misDay ?? -99) <= 2,
-    low = h.mood < 35 || h.stress > 65, q0 = S.queue && S.queue[0], big = !!(q0 && ((q0.z ?? -1) >= 2 || q0.exam || q0.boss)) || (h.act === 'mission' && h.actDays > 1);
+    low = h.mood < 35 || h.stress > 65, q0 = S.queue && S.queue[0], big = !!(q0 && ((q0.z ?? -1) >= 2 || q0.exam || q0.boss)) || (h.act === 'mission' && actWk(h) > 1);
   const T = {
     praise:[win, mis],
     warn:[big || hurt, win && !big],

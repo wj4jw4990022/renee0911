@@ -85,13 +85,15 @@ function t2Tick(h){ if (['dead', 'retired', 'left', 'dying'].includes(h.act)) re
   if (S.queue.some(it => it.kind === 'rest' && it.by !== 'hero') && S.tut.tired && !tutHas('d', 7)) tutDone(7); }
 // §新-1 v23.07（方絢 12/21 OK 事件順序表）：第 2 個月整個月他都沒說累（例如受傷住院），第 3 個月他第一次自己說「有點累」（體力不到 45，tut.js TUT_SAY tired）時補教一次排休假；他睡了、精神回來了就不教
 //   檢查員 1、2：第 3 個月一開始把第 2 個月留下的「說過有點累」清掉；補教只在他這個月、今天真的說了累的那天，教過或排了休假就記完成（只教這一次）
-const t3Tired = () => !!(S && S.tut && S.tut.on && S.tut.m1 && S.day === 2 && (S.gen || 1) === 1 && S.tut.tiredSayD === dk() && !isAsleep());
+//   第二輪檢查員 1：說累那天黃框出不來（他睡了、你出門、有問題沒回），等下一個傍晚他在村子時再出；黃框真的出來過、那天沒排就算教過了
+const t3Tired = () => !!(S && S.tut && S.tut.on && S.tut.m1 && S.day === 2 && (S.gen || 1) === 1 && S.tut.tiredSayM === 2 && !S.tut.t3done && (S.tut.tiredSayD === dk() || t1Hr() >= 17.5 && t1Hr() < 21 && heroMap(H()) === 'vil') && !isAsleep());
 // 檢查員 3：說完「有點累」6 秒，黃框才出來（原本靠排程卡等的 6 秒）
 let T1_TIREDMS = 0; const t1TiredWait = () => !T1_TIREDMS || performance.now() - T1_TIREDMS >= 6000 || performance.now() < T1_TIREDMS;
-{ const s1 = tutSayTick; tutSayTick = function(){ const had = !!(S && S.tut && tutSaid('tired')); s1(); if (S && S.tut && !had && tutSaid('tired')) { T1_TIREDMS = performance.now(); S.tut.tiredSayD = dk(); } }; }
+{ const s1 = tutSayTick; tutSayTick = function(){ const had = !!(S && S.tut && tutSaid('tired')); s1(); if (S && S.tut && !had && tutSaid('tired')) { T1_TIREDMS = performance.now(); S.tut.tiredSayD = dk(); S.tut.tiredSayM = S.day; } }; }
 function t3Tick(h){ const T = S.tut; if (!T || !T.on || !T.m1 || (S.gen || 1) !== 1 || S.day < 2) return;
   if (!T.t3i) { T.t3i = 1; T.tired = 0; if (!tutHas('d', 7) && !tutHas('k', 7)) T.s = (T.s || []).filter(k => k !== 'tired'); }
-  if (S.day === 2 && T.tiredSayD === dk() && !tutHas('d', 7) && !tutHas('k', 7) && S.queue.some(it => it.kind === 'rest' && it.by !== 'hero')) tutDone(7); }
+  if (S.day === 2 && tutCur && tutCur.n === 7) T.t3sh = dk(); if (T.t3sh != null && T.t3sh !== dk() && !tutHas('d', 7)) T.t3done = 1;
+  if (S.day === 2 && T.tiredSayM === 2 && !tutHas('d', 7) && !tutHas('k', 7) && S.queue.some(it => it.kind === 'rest' && it.by !== 'hero')) tutDone(7); }
 setInterval(t1Tick, 400);
 // v22.70（開發者 12/19 選「第一眼只留他的問題」）：新手第一個月剛進村子，只看得到地圖、左上那張、他的問題和教學框；
 //   訊息列：第 1 步（回他話）做完才出來（你的回答會寫進去）；選單「新」：第 2 步做完、要教你按選單接委託時才出來；鈴鐺紅點：第 3 步（接委託）做完、他講鈴鐺那句之前才出來
