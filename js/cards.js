@@ -205,7 +205,7 @@ function ckMis(o, st){ const h = H(); if (!h || !o) return; if (!mOffer || mOffe
     showComp = canFightComp(o) && !nb, cm = showComp ? compMul(mComp) : 1, De = o.D / cm, d = danger(ratio(h, De)), fd = nb ? d : feelDanger(h, De) /* v22.70（開發者 12/19「先修」）：教學期間他說的話跟「難不難」一致（他自己覺得的難度看個性，會跟寫的不一樣，新手看了會亂） */, cn = mComp && npc(mComp);
   const Z = o.z >= 0 ? ZONES[o.z] : null, mLoc = Z ? (o.cell != null && CELL_N[o.z] ? CELL_N[o.z][o.cell] : Z.n) : '村子', left = o.until ? o.until - S.day : null;
   const mSrc = o.ag ? '事務所的案子' : o.boss || o.boss2 ? '村長的懸賞' : o.biz ? '跑業務帶回來的' : '公會板';
-  const tk = typeof tmKind === 'function' ? tmKind(o) : null, wp = typeof withPerson === 'function' && withPerson(o), tt = wp ? '做到完' : tk === 'timed' ? `限時 ${Math.max(1, o.days || 1)} 週` : tk === 'open' ? '不限時' : (t => /^約/.test(t) ? t : '約 ' + t)(durTxt(h, o));   // 檢查員 12/18：單位是週，跟排程頁同一套算法（含找東西多的那週）
+  const tk = typeof tmKind === 'function' ? tmKind(o) : null, wp = typeof withPerson === 'function' && withPerson(o), tt = misLen(h, o);   /* §F1-10 v23.07 */   // 檢查員 12/18：單位是週，跟排程頁同一套算法（含找東西多的那週）
   const pct = o.ag ? Math.round(agShare(o) * 100) : cutOf(srcOf(o)), di = o.D ? Math.min(2, d.i) : -1, pw = Math.round(power(h));
   const etaEnd = qEndWk(h);   // v22.88（檢查員）：指定週的休假不把新委託推到後面
   const late = o.until && typeof dkMo === 'function' && dkMo(etaEnd) > o.until;
@@ -226,7 +226,7 @@ function ckMis(o, st){ const h = H(); if (!h || !o) return; if (!mOffer || mOffe
     <div class="smh ckwho"><span>${pimg(h)}</span><div><b>${esc(h.name)}：「${esc(ckMisSay(h, o, d, fd, cn))}」</b>${nb ? '' : `<small>${stt}</small>`}</div></div>
     ${late ? `<div class="smno cr">大約 ${etaEnd - dk()} 週後才輪到，會趕不上期限</div>` : ''}
     ${showComp ? `<button class="smb" data-ckm="next">下一步：帶誰一起去 ›</button>` : `${nb ? '' : `<div class="f14 mu bznt">這件${esc(h.name)}一個人去</div>`}${goB}`}`;
-  else { const ok = o.D ? `建議 ${pwN(o.D)}，${d.i === 0 ? '應該沒問題' : d.i === 1 ? '有點難' : '很危險'}` : '', sel = on => on && ok ? `<em class="ckok ${d.i === 0 ? 'cg' : d.i === 1 ? 'co' : 'cr'}">${ok}</em>` : '';   // v22.27 介面整理④（開發者 12/16 同意）：建議戰力那句併進選中的那張
+  else { const ok = o.D ? `建議 ${pwN(o.D)}，${d.i === 0 ? '應該沒問題' : d.i === 1 ? (power(h) >= o.D ? '打得過，但不輕鬆' /* v23.07（Duet v23.06 第 2 局：建議 900、他 993 還寫「有點難」） */ : '有點難') : '很危險'}` : '', sel = on => on && ok ? `<em class="ckok ${d.i === 0 ? 'cg' : d.i === 1 ? 'co' : 'cr'}">${ok}</em>` : '';   // v22.27 介面整理④（開發者 12/16 同意）：建議戰力那句併進選中的那張
     html = `<div class="ckhd ckhdm"><button class="pb ns ckbk" data-ckm="back"><b>‹ 回上一步</b></button><span class="pb ns ckt"><b>帶誰一起去</b></span></div>
     <button class="sml bzac${!mComp ? ' on' : ''}" data-cmp=""><b>不帶，${esc(h.name)}一個人去${sel(!mComp)}</b><span></span></button>
     ${comps.map(n => `<button class="sml bzac ckcp${mComp === n.id ? ' on' : ''}" data-cmp="${n.id}"><i class="ckcf">${pimg(n)}</i><b>${esc(n.name)}<small>${compFights(n) ? `幫打 +${Math.round(n.pw * 100)}%` : esc(compBuffTxt(n))}</small>${sel(mComp === n.id)}</b><span>${compCost(n) ? `傭金<br>${fmt(compCost(n))} 金` : '不用錢'}</span></button>`).join('')}

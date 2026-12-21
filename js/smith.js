@@ -40,6 +40,7 @@ function smithMake(h){ const z = SM.z, R = rcpOf(SM.sl, z), add = SM.add && have
   R.list.forEach(x => { if (x.k[0] === 'p' || x.k[0] === 'l') shelf()[x.k] -= x.n; else matTake(x.k, x.n); }); if (add) matTake(add, 1);
   const setZ = typeof setMakeZ === 'function' ? setMakeZ(SM.sl, z, add) : null;   // v22.04（套-2、套-5）：防具放同一區的精英素材＝套裝件，事務所全付
   S.gold -= R.gold; finAdd('smith', -R.gold, `打造${SLOT_N[SM.sl] || '裝備'}`);   /* §錢-2 12/20：你叫他做＝事務所全出（原本他出三成） */ const c = wpick(rarOf(SM.sl, z, add)), it = mkItem(h, SM.sl, z, c); if (setZ != null) { it.set = setZ; setBoxAdd(it); } SM.add = null;   /* 檢查員：做好就先放進套裝櫃，關掉小窗也不會不見 */
+  (S.made = S.made || {})[SM.sl + '_' + z] = 1;   /* v23.07（Duet v23.06 第 1 局：剛做好換上，清單還寫「還差 3 個零件」）：記下這區這格做過 */
   forgeAnim(h, it, c, z); renderAll(); }
 // ---------- v21.11 打造敲三下（製-3b，開發者 12/9，草圖 L「可以」）：先骰好等級 c，再排三下：成功 +1、沒成功 0、大成功 +2；普通起跳，傳說要 1 下大成功、神話 2 下；點一下跳過 ----------
 function forgeHits(c){ const big = Math.max(0, c - 3), one = c - big * 2, L = [...Array(big).fill(2), ...Array(one).fill(1), ...Array(3 - big - one).fill(0)];
@@ -123,7 +124,7 @@ function smithView(h){ const top = Math.min(6, topZ()); if (SM.z == null || SM.z
     if (top > 0 && !nb) o += `<div class="smz">${[...Array(top + 1).keys()].map(z => `<button class="pb ns${SM.z === z ? ' g' : ''}" data-b="sm_z_${z}">${ZONES[z].n}</button>`).join('')}</div>`;
     // v22.23（新手試玩 12/16「全修」③）：缺的本體要花錢買時，不寫「可以打造」，寫「要先花錢買幾樣」
     // v22.33：「零件要打怪撿、本體可以跟鐵匠買」搬進右上「？」
-    o += `<div class="smkg">${CRAFT_SLOTS.filter(s => (s !== 'sub' || subOf(h)) && (!nb || typeof t1Slot !== 'function' || s === t1CraftSl(h))).map(s => { const l = smLack(s, SM.z), nb = rcpOf(s, SM.z).list.filter(x => isBody(x.k) && haveOf(x.k) < x.n).length; return tile('sm_s_' + s, `<img src="${gearURL(gk(h, s), null, SM.z)}" width="40" height="40" alt="">`, smSlN(h, s), l ? `還差 ${l} 個零件` : nb ? `要先花錢買 ${nb} 樣` : '可以打造', !l && !nb); }).join('')}</div>`;
+    o += `<div class="smkg">${CRAFT_SLOTS.filter(s => (s !== 'sub' || subOf(h)) && (!nb || typeof t1Slot !== 'function' || s === t1CraftSl(h))).map(s => { const l = smLack(s, SM.z), nb = rcpOf(s, SM.z).list.filter(x => isBody(x.k) && haveOf(x.k) < x.n).length; return tile('sm_s_' + s, `<img src="${gearURL(gk(h, s), null, SM.z)}" width="40" height="40" alt="">`, smSlN(h, s), l ? ((S.made || {})[s + '_' + SM.z] ? '已做好' : `還差 ${l} 個零件`) : nb ? `要先花錢買 ${nb} 樣` : '可以打造', !l && !nb); }).join('')}</div>`;
   } else {
     const g = gearOf(h), sls = SLOTS7.filter(s => g[s]);
     o += sls.length ? `<div class="smkg">${sls.map(s => { const it = g[s], f = it.f || 0; return tile('sm_f_' + s, gearImg(h, s, it, 40), `${smSlN(h, s)} +${f}`, f >= FORGE_MAX ? '強化到頂了' : fgJump(f) ? `下一級跳階 +${f + 1}` : `可以強化到 +${f + 1}`, f < FORGE_MAX); }).join('')}</div>` : '<div class="pb ofc f14 mu" style="text-align:center">身上還沒有裝備</div>'; }

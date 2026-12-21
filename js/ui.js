@@ -898,8 +898,8 @@ function menuView(){ const grp = gi => `<span class="mng">${MB_G[gi]}</span><div
   return `<div class="mnu">${[0, 1, 2, 3].filter(g => Object.keys(MB).some(k => MB[k].g === g && featOn(k))).map(grp).join('')}${menuLockView()}</div>`; }   // 買賣、經紀人各兩顆，並排一列
 // v22.27（介面整理 ②）：還沒開的功能不再只寫「還有幾樣」，變淡排在最下面「🔒」那條線下面，一樣一行寫怎樣才會開（條件照 FEAT 和 featTick 實際在算的：先到先開）
 const FEAT_C = { 1:'他第一次把素材或寶箱放進倉庫', 2:'倉庫的素材夠做一件裝備', 7:'公會布告欄的案子都接完', 4:'事務所的錢夠蓋第一個設施', 5:'在村子裡聽到第一則傳聞' };
-function featHow(f){ if (rankOf() >= (f.rk || f.r) || S.day >= f.m || f.c && f.c()) return '條件到了，等一下就開';   // 檢查員：條件到了、featTick 還在等（有問題沒答、小卡開著）
-  const lw = Math.max(1, f.m * WK - dk()), left = lw >= WK ? `${Math.ceil(lw / WK)} 個月後` : `${lw} 週後`, a = [FEAT_C[fid(f)], `第 ${(f.rk || f.r) + 1} 級`, left].filter(Boolean);   // 同上：「1 個月後」不會往下數 → 剩不到一個月寫幾週
+function featHow(f){ if (rankOf() >= (f.rk || f.r) || S.day >= f.m || f.c && f.c()) return '快開了，一週開一樣';   /* v23.07（Duet v23.06：寫「等一下就開」卻等了好幾週）：照實寫一週開一樣 */   // 檢查員：條件到了、featTick 還在等（有問題沒答、小卡開著）
+  const lw = Math.max(1, f.m * WK - dk()), left = lw >= WK ? `${Math.ceil(lw / WK)} 個月後` : `${lw} 週後`, a = [FEAT_C[fid(f)], `事務所第 ${(f.rk || f.r) + 1} 級` /* §K0 v23.07（Duet v23.06 第 2 局 89-22：勇者 Lv3 還寫「第 2 級」，看成勇者等級）：寫明是事務所的等級 */, left].filter(Boolean);   // 同上：「1 個月後」不會往下數 → 剩不到一個月寫幾週
   return a.join('或') + '開'; }   // v22.66（12/18 討論決定 10）：「先到先開」看不懂、會斷行 → 「第 2 級或 1 個月後開」
 function menuLockView(){ if (!S || !S.featNew || (typeof tNew === 'function' && tNew())) return '';   /* v22.65：新手第一個月不列「還沒開」，一次只看到開了的 */ const R = FEAT.map(f => [f, MB_ORD.filter(k => MB[k] && f.k.includes(k) && !featOn(k))]).filter(x => x[1].length);
   if (!R.length || typeof ckRow !== 'function') return '';

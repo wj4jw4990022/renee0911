@@ -101,8 +101,10 @@ const V = { t:0, st:null, x:null, y:V_WALK, mv:false, left:false, inside:null, p
 const vilPos = new Map();
 let vilHits = [];
 // 原本的判斷（照模擬座標）；外面包一層：勇者要出村子時，畫面上先讓他走到村口
+// §新-1 v23.07（Duet v23.06 三局：開場說「我先去草原」，狀態卻寫「回家中」，選「不用」的真的先走回家）：開場那天（h.noBf）6 點答完就直接出村，不等 7 點
+const huntWake = h => h && h.noBf === dk() ? 0 : 7;
 function heroMapRaw(h){
-  if (h.act === 'hunt' && h.zone >= 0) return hourOf() < 7 && !h.campOut ? 'vil' : ZONES[h.zone].map;
+  if (h.act === 'hunt' && h.zone >= 0) return hourOf() < huntWake(h) && !h.campOut ? 'vil' : ZONES[h.zone].map;
   if (h.act === 'camp' && h.campZ >= 0 && ZONES[h.campZ]) return ZONES[h.campZ].map;   // v21.05：營地   // v17.10：7:00 前在家準備
   if (h.act === 'mission' && h.mission) { if (MSPOT[h.mission.ag] || h.mission.ug) return 'vil'; const z = h.mission.z;
     const ph = mPhase(h); if (ph === 'prep') return 'vil'; if (ph === 'home') return inVil(h) ? 'vil' : 'wild';   // v17.13：還在回村的路上就照實際位置
@@ -2182,6 +2184,8 @@ const MIS_PACE = 1.1, MIS_PACE_C = .6;
 // 排程上這件還要佔幾週：照隻數估的看 estW（做超過了至少 1 週），其他的照 actDays
 const actWk = h => { const o = h.mission; return h.act === 'mission' && o && o.estW && o.d0 != null ? Math.max(1, o.estW - Math.max(0, dk() - o.d0)) : h.actDays; };
 const misLvEst = o => typeof lvOk === 'function' && lvOk(o) && ['slay', 'search', 'probe', 'rescue'].includes(scnType(o)) && !o.nite && !o.nk && !o.boss && !o.boss2 && o.ag !== 'exam' && !o.defW && mKind(o) === 'commute' /* 檢查員 9：住營地的遠地委託照舊 */ && typeof tmKind === 'function' && tmKind(o) === 'open';
+// §F1-10 v23.07（Duet v23.06 第 2 局 89-31：同一件委託，帶回卡「2 週」、出發前「不限時」、委託頁「約 N 月」）：帶回卡、委託頁、出發前、他說要出發，「要多久」都用這一個
+const misLen = (h, o) => { const tk = typeof tmKind === 'function' ? tmKind(o) : null; if (typeof withPerson === 'function' && withPerson(o)) return '做到完'; if (tk === 'timed') return `限時 ${Math.max(1, o.days || 1)} 週`; if (tk === 'open' && !(o.D && misLvEst(o))) return '不限時'; const t = h ? durTxt(h, o) : `${Math.max(1, o.days || 1)} 週`; return /^約/.test(t) ? t : '約 ' + t; };
 function durInfo(h, o){
   const k = mKind(o); if (!k || k === 'slot' || k === 'night' || !o.D || o.ag === 'exam') return null;   // 事務所時段任務、升格考核不縮短
   if (misLvEst(o)) { const n = (o.lv && o.lv.total) || clamp(o.days || 1, 1, 6) * 4, hrs = n * (MIS_PACE + MIS_PACE_C * clamp(o.cell || 0, 0, 3)) * clamp(1.6 / Math.max(.1, ratio(h, o.D)), .8, 1.5), dl = dayLen(o), days = Math.max(1, Math.ceil((hrs + walkLoss(h, o)) / dl - 1e-6));
@@ -2255,7 +2259,7 @@ function drawResBanner(now){
 let CLIN_TUT = 0;   // 這次打開期間不重複叫（不存檔）
 function clinTutTry(h){ if (!S || S.clinTut || CLIN_TUT || offline || !clinicOn() || h.act !== 'bed' || !S.featNew || (S.gen || 1) > 1) return; CLIN_TUT = 1;
   const wk = Math.max(1, (h.bedDays || 0) + 1), hurt = h.hurtWk != null && dk() - h.hurtWk <= 1;
-  const show = () => flipCard(IC('照顧', 5), '村裡的診所', [`${h.name}${hurt ? '受了傷' : '身體不舒服'}，住進村裡的診所。`, `要在病床上躺 ${wk} 週，這段時間不能出門。`, '好了，他會自己出院回去工作。', '身上藥水帶夠，就比較不會受傷。'], () => { S.clinTut = 1; CLIN_TUT = 0; if (typeof t1Gap === 'function') t1Gap(); /* v23.06：診所卡關掉後隔 2 小時才來下一樣 */ ev('warn', '診所', `${h.name}第一次住進村裡的診所`); if (typeof save === 'function') save(); });   // 檢查員：卡真的關掉才記
+  const show = () => flipCard(IC('照顧', 5), '村裡的診所', [`${h.name}${hurt ? '受了傷' : '身體不舒服'}，住進村裡的診所。`, `要在病床上躺到${bedEnd(h.bedDays || 0)}結束，這段時間不能出門。` /* v23.07（Duet v23.06 第 1 局：紀錄寫休息到 2 月第 4 週結束，卡寫躺 2 週）：跟紀錄同一種寫法 */, '好了，他會自己出院回去工作。', '身上藥水帶夠，就比較不會受傷。'], () => { S.clinTut = 1; CLIN_TUT = 0; if (typeof t1Gap === 'function') t1Gap(); /* v23.06：診所卡關掉後隔 2 小時才來下一樣 */ ev('warn', '診所', `${h.name}第一次住進村裡的診所`); if (typeof save === 'function') save(); });   // 檢查員：卡真的關掉才記
   const busy = () => S.q || S.bq || (typeof DR !== 'undefined' && DR) || (typeof tutHold === 'function' && tutHold()) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on');
   if (!busy()) { show(); return; } const t = setInterval(() => { if (!S || busy()) return; clearInterval(t); try { show(); } catch (e) { console.error(e); CLIN_TUT = 0; } }, 800); }
 // 擡擔架：失敗受傷的那天，從村口擡到診所

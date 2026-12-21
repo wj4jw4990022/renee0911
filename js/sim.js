@@ -1123,7 +1123,7 @@ function openMission(o, keep){
   const etaEnd = qEndWk(h);   // v21.28：第幾週輪到
   const cn = mComp && npc(mComp);
   const fear = cn && d.i >= 1 ? pickS([`有${cn.name}在，我比較放心。`, `${cn.name}也一起去的話，應該沒問題`]) : fd.i === 2 ? (h.trait === 'brave' ? '九死一生？聽起來很刺激！' : h.trust > 60 ? '這趟……老實說我有點怕。但你說去，我就去。' : '你是想害死我嗎？') : fd.i === 1 ? pick(['有點難，但應該還行', '我會小心的']) : pick(['小事一樁！', '輕鬆啦']);
-  const Z = o.z >= 0 ? ZONES[o.z] : null, st = [h.sta < 25 ? ['r', '很累'] : h.sta < 50 ? ['o', '有點累'] : ['g', '精神好'], h.bedDays > 0 ? ['r', '養傷中'] : hasP(h, 'lame') ? ['o', '跛腳'] : hasP(h, 'scar') ? ['o', '有舊傷'] : null, [potTot(h) ? '' : 'o', `藥水 ×${potTot(h)}`], fd.i !== d.i ? ['o', fd.i < d.i ? '他太有自信了' : '他太擔心了'] : null].filter(Boolean);
+  const Z = o.z >= 0 ? ZONES[o.z] : null, st = [h.sta < 25 ? ['r', '很累'] : h.sta < 50 ? ['o', '有點累'] : ['g', '精神好'], h.bedDays > 0 ? ['r', '養傷中'] : hasP(h, 'lame') ? ['o', '跛腳'] : hasP(h, 'scar') ? ['o', '有舊傷'] : null, [potTot(h) ? '' : 'o', `藥水 ×${potTot(h)}`], fd.i !== d.i ? ['o', fd.i < d.i ? '他覺得比實際簡單' : '他覺得比實際難'] /* v23.07（Duet v23.06 第 2 局：「他太擔心了」看不出擔心什麼） */ : null].filter(Boolean);
   const qBusy = new Set((S.queue || []).filter(x => x.comp && x.id !== o.id).map(x => x.comp)), comps = showComp ? S.npcs.filter(n => canComp(n) && !qBusy.has(n.id)) : [], busyC = showComp ? S.npcs.filter(n => canComp(n) && qBusy.has(n.id)) : [], cools = showComp ? S.npcs.filter(n => compCdLeft(n) > 0 && canComp(Object.assign({}, n, { compCd:0 }))) : [];   // v18.55：剛陪過的人要休息
   const cTag = n => compFights(n) ? `幫打 +${Math.round(n.pw * 100)}%` : compBuffTxt(n), cTip = n => compFights(n) ? `${n.name}會跟著一起打怪，每次交手多打一下（${pron(h)}攻擊的 ${Math.round(n.pw * 100)}%）` : `${n.name}不會打架，但跟著去${pron(h)}的${compBuffTxt(n)}`;
   // v21.01（開發者 12/8 委託頁 ①②③ 都選甲）：三塊＝委託卡（回列表在右上）、出發隊伍（勇者大格含狀況和說的話、同伴空位、能帶的人一排小卡）、排進排程
@@ -1135,7 +1135,7 @@ function openMission(o, keep){
   const who = (n, cls) => `<span class="mfc${cls ? ' ' + cls : ''}">${pimg(n)}</span>`;
   // v22.16（開發者 12/15「這頁的排版重新設計，參考其他頁面」）：標題照其他小窗（顏色小標籤＋方形關閉）；委託卡照委託小卡（圖示＋名字＋灰字一行，下面三格 難不難／要多久／報酬，再一行建議戰力和事務所拿多少）；字跟選單裡其他頁一樣大小
   const tk = typeof tmKind === 'function' ? tmKind(o) : null, wp = typeof withPerson === 'function' && withPerson(o);
-  const tt = wp ? '做到完' : tk === 'timed' ? `限時 ${Math.max(1, o.days || 1)} 週` : tk === 'open' ? '不限時' : (t => /^約/.test(t) ? t : '約 ' + t)(durTxt(H(), o));   // 檢查員 12/18：單位是週
+  const tt = misLen(H(), o);   /* §F1-10 v23.07：跟帶回卡、委託頁同一個 */   // 檢查員 12/18：單位是週
   const mSrc = o.ag ? '事務所的案子' : o.boss || o.boss2 ? '村長的懸賞' : o.biz ? '跑業務帶回來的' : '公會板', mLoc = Z ? (o.cell != null && CELL_N[o.z] ? CELL_N[o.z][o.cell] : Z.n) : '村子';
   const di = o.D ? Math.min(2, d.i) : -1, mCell = (k, v, c = '') => `<div class="q4f" aria-label="${k}"><b class="${c}">${v}</b></div>`;
   if (!mIn) $('mBox').dataset.pt = o.ag ? 'purple' : o.boss || o.boss2 ? 'red' : 'blue';
@@ -3040,7 +3040,7 @@ function tmTxt(h){ const o = h.mission, k = tmKind(o);
 // 放棄（老闆叫回來 by:'boss'、勇者自己要求 by:'hero'）：沒報酬、不算配額，心情不扣（不是他的錯）
 function tmQuit(h, o, by){ if (!o || !o.lv || o.lv.done) return; lvEnd(o, false, { why:'quit', by }); }
 function tmQuitDone(h, o){ h.mission = null; h.alpha = 1; h.leg = null; h.tx = GX; h.ty = GY; if (offline && o.z >= 0 && ZONES[o.z]) { h.x = ZONES[o.z].rect[0] + 10; h.y = ZONES[o.z].rect[1] + 10; }
-  const r = o.res || {}; ev('warn', '任務', `「${o.n}」${r.by === 'hero' ? `太難了，${h.name}放棄回來` : `老闆把${h.name}叫回來了`}（打倒 ${r.kills || 0}／${r.total || 0}${(() => { const sp = o.lv && o.lv.sp; return sp && sp.length ? `，找了 ${sp.filter(p => p.d).length}／${sp.length} 處` : ''; })()}），沒有報酬`);   // 12/16 試跑：找東西的委託怪打完了卻寫「打倒 4／4」放棄，看不出是沒找到
+  const r = o.res || {}; ev('warn', '任務', `「${o.n}」${r.by === 'hero' ? `太難了，${h.name}放棄回來` : `老闆把${h.name}叫回來了`}（打倒 ${r.kills || 0}／${r.total || 0}${(() => { const sp = o.lv && o.lv.sp; return sp && sp.length ? `，${/採/.test(o.n || '') ? '採了' : '找了'} ${sp.filter(p => p.d).length}／${sp.length} 處` : ''; })()}），沒有報酬`);   // 12/16 試跑：找東西的委託怪打完了卻寫「打倒 4／4」放棄，看不出是沒找到
   if (o.favor && typeof favorDone === 'function') favorDone(o, false);
   setAct('rest'); }
 // 每個月月初：不限時、超過預計月數還沒做完 → 勇者問要不要放棄
@@ -3048,7 +3048,7 @@ function tmGiveUpAsk(){ const h = H(), o = h.mission; if (h.act !== 'mission' ||
   if (tmEl(o) <= tmEst(o) + (o.estW ? 1 : 0) || o.guAsk === S.day) return;   /* §F1-10 v23.07（檢查員 5）：照隻數估的比較準也比較緊，超過一週才問要不要放棄 */
   { const L0 = o.lv; if (L0.total && L0.total - (L0.kills || 0) <= 1 && !(L0.sp && L0.sp.some(p => !p.d)) && tmEl(o) <= tmEst(o) + 1 + (o.estW ? 1 : 0)) return; }   // v22.69（試跑 v22.68）：只差最後 1 隻、晚 1 週內，先不問要不要放棄（3／4 就叫回來很可惜）
   o.guAsk = S.day;
-  const L = o.lv, sp = L.sp, prog = [L.total ? `打倒 ${L.kills || 0}／${L.total}` : '', sp && sp.length ? `找了 ${sp.filter(p => p.d).length}／${sp.length} 處` : ''].filter(Boolean).join('、');
+  const L = o.lv, sp = L.sp, prog = [L.total ? `打倒 ${L.kills || 0}／${L.total}` : '', sp && sp.length ? `${/採/.test(o.n || '') ? '採了' : '找了'} ${sp.filter(p => p.d).length}／${sp.length} 處` /* v23.07（Duet v23.06 第 2 局：採蜂蜜寫「找了」） */ : ''].filter(Boolean).join('、');
   const txt = `「老闆，『${o.n}』比想的難……已經第 ${tmEl(o)} 週了，原本預計 ${tmEst(o)} 週。${prog ? `現在${prog}。` : ''}我想放棄。」`;   // v22.52（法師試跑：新手照第一個「好，回來吧」按，三件簡單委託全部白做）：寫出做到哪、原本預計幾週（放棄沒報酬寫在選項上）
   // v20.70（開發者 12/7「離線回來被連問三次想放棄」）：同一件委託只問一次；還在排隊沒回的，只把月數改成最新的
   const wait = (S.qq || []).find(q => q.key === 'giveup' && q.data && q.data.id === o.id); if (wait) { wait.text = txt; wait.until = S.day + 2; return; }

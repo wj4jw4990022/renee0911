@@ -68,7 +68,7 @@ function bizReturn(){ const o = S.agOut, h = H(); S.agOut = null; S.agSwap = 0;
   if (o.a === 'wine' && chance(.4)) ev('good', '消息', pick([`應酬時聽說：${ZONES[Math.min(topZ(), bestSafeZone() + 1)].n}深處最近有強敵出沒`, `應酬時聽說：${pick(['金獅事務所', '銀月經紀社'])}最近在找新的勇者`, `應酬時聽說：${B.n}下個月可能有大案子`]));
   if (o.a !== 'talk') ev('good', '跑業務', `${B.n}・${BIZ_ACT[o.a]}回來了，交情變好了${o.g ? '（送了禮）' : ''}`);
   else { const t = bzTier(o.k), fl = famLv(b.v), nC = [1, ri(1, 2), 2, 3][fl] + (o.k === 'under' && typeof stT === 'function' && stT('under', 2) ? 1 : 0), got = []; let tryN = 0; S.bizBack = S.bizBack || [];   // v21.17（源-1）：照交情帶回 1～3 件
-    for (let j = 0; j < nC; j++) { const c = bizMake(o.k, t); if (got.some(x => x.n === c.n)) { if (tryN++ < 12) j--; continue; } got.push(c);   // v21.70（檢查員）：抽到同名的重抽，帶回的件數跟寫的一樣
+    for (let j = 0; j < nC; j++) { const c = bizMake(o.k, t); const nm0 = x => String(x.n || '').replace(/^[^：]*：/, ''), dup = x => nm0(x) === nm0(c); if (got.some(dup) || (tryN < 12 && [...(S.offers || []), ...(S.queue || []), ...(S.bizBack || []).map(e => e.c), ...(H() && H().mission ? [H().mission] : [])].some(dup))) { if (tryN++ < 12) j--; continue; } got.push(c);   /* v23.07（Duet v23.06 第 3 局 87-43：帶回來的跟布告欄、已接的同名，紀錄分不出是哪件）：跟板上、排好的、正在做的同名也重抽 */   // v21.70（檢查員）：抽到同名的重抽，帶回的件數跟寫的一樣
      
       try { if (typeof cellTag === 'function') cellTag(c); if (typeof tmMark === 'function') tmMark(c); } catch (er) { console.error(er); }   /* §G2 v22.90（檢查員）：帶回來就先算好加成，列表、小窗、出發卡同一個數字 */
       S.bizBack.push({ c, k:o.k, t, until:S.day + 3, rv:o.k !== 'under' && t < 2 && B.rv && !(S.tut && S.tut.on && !(S.tut.d || []).includes(5) && !S.bizRv1) && chance(.2) ? B.rv : null }); S.bizRv1 = 1; }   /* v21.45：教學開著時，第一次談回來的案子不出對手（不然兩顆按鈕是灰的，新手卡住） */
@@ -139,7 +139,7 @@ function fitSay(c){ const h = H(), y = agLv('yan'), bad = [], ok = [], d = c.D ?
   if (c.ag === 'variety' && hx(h, 'X') < .35) bad.push('上節目耍寶……我會很想逃走。');
   if (c.ag === 'meet' && hx(h, 'X') < .35) bad.push('跟很多人見面，我會很累。');
   if (/護送/.test(c.n) && (hasT(h, 'loyal') || hasT(h, 'careful'))) ok.push('護送我拿手，我很細心。');
-  if (y < 4) return bad.length ? '好像有點難吧……' : '大概可以吧？';
+  if (y < 4) return bad.length ? '好像有點難吧……' : d === 0 ? '這件應該沒問題。' /* v23.07（Duet v23.06 第 1 局：帶回卡「大概可以吧？」、出發前「輕鬆啦」） */ : '大概可以吧？';
   return [...bad, ...(bad.length ? [] : ok)].slice(0, y >= 7 ? 2 : 1).join('') || '這件可以啊。'; }
 function eyeTxt(e){ const y = agLv('yan'), c = e.c; if (y < 5) return '';
   if (c.inf) return '這案子扯到地下，做了惡名會漲';
@@ -156,7 +156,7 @@ function bizCasePop(i, pg){ const e = (S.bizBack || [])[i], h = H(); if (!e) ret
       <div class="bzbt one"><button class="pb" data-bz="case_${i}">‹ 不要了，回上一頁</button></div>`, '多要一點好處'); }
   const f = (n, v, cl = '') => `<div class="pb ns"><small>${n}</small><b class="${cl}">${v}</b></div>`, dg = c.D ? danger(ratio(h, c.D)).i : -1;
   const facts = c.po ? f('要交', `${matName(c.mat)} ×${c.cnt}`) + f('倉庫有', `${(S.mat || {})[c.mat] || 0}`, ((S.mat || {})[c.mat] || 0) >= c.cnt ? 'cg' : 'cr') + f('報酬', `${fmt(c.price)} 金`)
-    : (c.D ? f('困難度', ['簡單', '普通', '困難'][Math.min(2, dg)], ['cg', '', 'cr'][Math.min(2, dg)]) : '') + f('要多久', c.D && typeof misLvEst === 'function' && misLvEst(c) ? durTxt(H(), c) : `${(c.days || 1) + (typeof scnX === 'function' && c.D ? scnX(c) : 0)} 週`)   /* §F1-10 v23.07：照隻數估 */  + f('報酬', `${fmt(c.ag ? c.reward || c.gold : earnG(c.reward || c.gold || 0))} 金`);   /* §G2-薪 v22.84：報酬整筆進事務所，不再寫你分多少（開發者「不用寫你分到」） */   // v21.72：外面清單寫的是你拿到的，這裡兩個都寫
+    : (c.D ? f('困難度', ['簡單', '普通', '困難'][Math.min(2, dg)], ['cg', '', 'cr'][Math.min(2, dg)]) : '') + f('要多久', typeof misLen === 'function' ? misLen(H(), c) : `${c.days || 1} 週`)   /* §F1-10 v23.07：照隻數估 */  + f('報酬', `${fmt(c.ag ? c.reward || c.gold : earnG(c.reward || c.gold || 0))} 金`);   /* §G2-薪 v22.84：報酬整筆進事務所，不再寫你分多少（開發者「不用寫你分到」） */   // v21.72：外面清單寫的是你拿到的，這裡兩個都寫
   const eye = eyeTxt(e);
   const rvRow = e.rv ? `<div class="pb ns bzrv"><b>${esc(e.rv)}也在談這件，先選怎麼辦<span${TIPA('問號', '怎麼選', '拚交情：交情夠高就是你的。讓一點：報酬少一成，一定拿到。讓給他們：交情不掉。')}>${IC('問號', 2)}</span></b><div class="smt"><button class="pb" data-bz="rv_a_${i}">拚交情</button><button class="pb" data-bz="rv_b_${i}">讓一點</button><button class="pb" data-bz="rv_c_${i}">讓給他們</button></div></div>` : '';
   const body = c.po ? `<div class="f14 mu bzw">收下後 4 個月內交就好。</div><div class="bzbt"><button class="pb" data-bz="po_take_${i}">先收下</button><button class="pb au" data-bz="po_give_${i}" ${((S.mat || {})[c.mat] || 0) >= c.cnt ? '' : 'disabled'}>現在交貨</button></div>`

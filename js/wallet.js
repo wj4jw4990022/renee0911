@@ -95,9 +95,12 @@ function potWant(h, noRent){ const W = ({ cert:[10, 8, 8], health:[10, 8, 6], se
   const bx = typeof potBox === 'function' ? potBox() : {}, PF = { pots:['h', 'pots', 'potM', 'potL'], staPots:['s', 'staPots', 'staM', 'staL'], mpPots:['m', 'mpPots', 'mpM', 'mpL'] };
   const f = (k, nm, want, pr, mul) => { let n = 0; want = Math.min(POT_MAX, want); const [t, ...F] = PF[k]; let have = F.reduce((a, x) => a + (h[x] || 0), 0);
     for (let i = 0; i < 3 && have < want; i++) { const u = Math.min(want - have, bx[potKey(t, i)] || 0); if (u > 0) { B.push({ t, i, f:F[i], k, nm:`${nm}${i ? `（${PSZ[i]}）` : ''}`, n:u }); have += u; } }
-    while (have + n < want && w >= pr * mul) { w -= pr; n++; } if (n) L.push({ k, nm, n, g:n * pr }); };
+    Q.push({ k, nm, want, have, pr, mul, n:0 }); }, Q = [];
   f('pots', '血量藥水', W[0], potP(), e ? 3 : 1.5); f('staPots', '體力藥水', W[1], staPotP(), e ? 3 : 2);
-  if (typeof skMinCost !== 'function' || skMinCost(h)) f('mpPots', '魔力藥水', W[2], mpPotP(), e ? 3 : 1.5);   // 沒有要魔力的技能就不買   // §錢-2 ② v23.04（方絢 12/21「跟紅藥水一樣條件就好」，Duet v23.03：第 2 個月起出門常常藍 0）：買魔力藥水的條件跟血量藥水一樣（原本要剩 3 倍的錢才買）
+  if (typeof skMinCost !== 'function' || skMinCost(h)) f('mpPots', '魔力藥水', W[2], mpPotP(), e ? 3 : 1.5);
+  // v23.07（Duet v23.06 第 1 局：藍的大多是 0）：原本先把紅的、體力的買滿才輪到藍的，錢常常在前面就用完 → 改成三種輪流一瓶一瓶買
+  for (let go = 1; go;) { go = 0; for (const q of Q) if (q.have + q.n < q.want && w >= q.pr * q.mul) { w -= q.pr; q.n++; go = 1; } }
+  Q.forEach(q => { if (q.n) L.push({ k:q.k, nm:q.nm, n:q.n, g:q.n * q.pr }); });   // 沒有要魔力的技能就不買   // §錢-2 ② v23.04（方絢 12/21「跟紅藥水一樣條件就好」，Duet v23.03：第 2 個月起出門常常藍 0）：買魔力藥水的條件跟血量藥水一樣（原本要剩 3 倍的錢才買）
   return { L, B, W, n:L.reduce((a, x) => a + x.n, 0), bn:B.reduce((a, x) => a + x.n, 0), g:L.reduce((a, x) => a + x.g, 0) }; }
 function potTake(h, P){ if (!P.n) return; P.L.forEach(x => { h[x.k] = (h[x.k] || 0) + x.n; }); h.wallet -= P.g; wlAdd(h, 'pot', -P.g, `${P.n} 瓶`);
   const hb = h.buys = h.buys || []; hb.push({ d:S.day, t:`買了 ${P.n} 瓶藥水（${fmt(P.g)} 金）`, k:'自己買藥' }); if (hb.length > 30) hb.shift(); }
