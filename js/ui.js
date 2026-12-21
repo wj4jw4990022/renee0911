@@ -74,7 +74,7 @@ document.addEventListener('click', e => {   // 點有 data-tip 的東西＝看�
 }, true);
 const ACT_TXT = h => ({
   idle:'在村子裡閒晃', rest:'在家休息', post:`在${(typeof OUTPOST_N !== 'undefined' && OUTPOST_N[h.postZ]) || '據點'}過夜`, camp:h.campZ >= 0 && CELL_N[h.campZ] ? `在${CELL_N[h.campZ][h.campC || 0]}紮營${typeof campSleep === 'function' && campSleep(h) ? '，睡在帳篷裡' : ''}` : '在野外紮營',   /* v21.05 */ home:hourOf() < 7 ? (typeof t1On === 'function' && t1On() && dk() === 0 ? '在事務所' : '準備出門') /* v22.66（12/18 決定 11）：早上不寫回家中 */ : heroMap(h) === 'vil' ? '回家中' : '正在回村子的路上',   // v17.107：已經在村子裡就不要寫「回村子的路上」
-  bed:typeof hwOn === 'function' && hwOn(h) ? (heroMap(h) === 'vil' && vCarry() ? (bedPlace(h) === 'home' ? '被擡回家' : '被擡去診所') : h.hw.k === 'heavy' ? '受了重傷，撐著樹枝走回村子' : '受了傷，一跛一跛走回村子') : `臥床養傷（還要 ${h.bedDays + 1} 週）`,   /* §D4-2 12/20 */ slack:'整天躺著擺爛', strike:'罷工中，不肯出門',
+  bed:typeof hwOn === 'function' && hwOn(h) ? (heroMap(h) === 'vil' && vMeet() ? '受了重傷，等人擡擔架來接' : heroMap(h) === 'vil' && vCarry() ? (bedPlace(h) === 'home' ? '被擡回家' : '被擡去診所') : h.hw.k === 'heavy' ? '受了重傷，撐著樹枝走回村子' : '受了傷，一跛一跛走回村子') : `臥床養傷（還要 ${h.bedDays + 1} 週）`,   /* §D4-2 12/20 */ slack:'整天躺著擺爛', strike:'罷工中，不肯出門',
   drink:'在酒館', mission:typeof mLine === 'function' ? mLine(h) : `出任務：${h.mission ? h.mission.n : ''}`, gone:'不知道去了哪裡', private:'失聯中', side:'在接外快（沒經過你）', visit:h.kidGo ? `去看${h.kidGo}` : '回老家探望爸媽', train:'跟教練特訓', dying:'倒下了',
   hunt:huntTxt(h), dead:'已離世', retired:'已退休', left:'已離開',
 }[h.act] || '');
@@ -188,7 +188,7 @@ function renderTop(){
   setH($('bSpeed'), IC('快轉', 2) + (sp ? `<small>${sp}</small>` : '')); setH($('bPause'), IC(S.paused ? '播放' : '暫停', 2)); $('bPause').classList.toggle('on', !!S.paused);
   $('hname').textContent = h.name;
   $('hsub').textContent = `Lv${h.lv}`;
-  let at0 = (tourRound() >= 0 ? tourTxt() : vCarry() ? '受傷了，被擡回村子' : typeof bigWait === 'function' && bigWait(h) ? (S.agOut ? '在事務所門口等你回來，有事想說' : '在事務所門口，有事想跟你說') : legTxt(h) ? legTxt(h) : vWalkTxt(h) ? vWalkTxt(h) : errOn(h) ? (errGoal(h) === 'office' ? '在事務所拿藥水' : '在商店買東西') : gjOn(h) ? gjTxt(h) : routineTxt(h) ? routineTxt(h) : lzTxt(h) ? lzTxt(h) : mPhase(h) && mPhase(h) !== 'work' && mPhase(h) !== 'slot' ? mTxt(h) : sleeping() ? (h.act === 'drink' ? (youth(h) ? '吃太飽，在酒館的椅子上睡著了' : '喝醉了，在酒館趴著睡') : '在家睡覺') : hourOf() >= 18.5 && ['idle', 'home'].includes(h.act) ? '晚上在村子裡放鬆' : ACT_TXT(h));
+  let at0 = (tourRound() >= 0 ? tourTxt() : vMeet() ? '受了重傷，等人擡擔架來接' : vCarry() ? '受傷了，被擡回村子' : typeof bigWait === 'function' && bigWait(h) ? (S.agOut ? '在事務所門口等你回來，有事想說' : '在事務所門口，有事想跟你說') : legTxt(h) ? legTxt(h) : vWalkTxt(h) ? vWalkTxt(h) : errOn(h) ? (errGoal(h) === 'office' ? '在事務所拿藥水' : '在商店買東西') : gjOn(h) ? gjTxt(h) : routineTxt(h) ? routineTxt(h) : lzTxt(h) ? lzTxt(h) : mPhase(h) && mPhase(h) !== 'work' && mPhase(h) !== 'slot' ? mTxt(h) : sleeping() ? (h.act === 'drink' ? (youth(h) ? '吃太飽，在酒館的椅子上睡著了' : '喝醉了，在酒館趴著睡') : '在家睡覺') : hourOf() >= 18.5 && ['idle', 'home'].includes(h.act) ? '晚上在村子裡放鬆' : ACT_TXT(h));
   if (typeof otOn === 'function' && otOn(h) && !otMealPh(h)) at0 += '（加班中）';   // v22.42
   if (['idle', 'rest', 'home', 'slack', 'drink', 'train', 'strike', 'side'].includes(h.act) && heroMap(h) !== 'vil' && !legTxt(h) && tourRound() < 0) at0 = '回村子的路上';   // v18.10：收工後人還在野外，不寫「在村子裡閒晃」「在家休息」
   if (mPhase(h) === 'work' && SCN && !SCN.off) { const c = scnCnt(); if (c && !at0.includes(c)) at0 += ' · ' + c; }   // v18.53：任務那行已經有進度就不再加   // v17.9：進度數字

@@ -178,11 +178,12 @@ function vilTick(dt0, now){ homeSync(H());
   const dt = dt0 * Math.max(0, Math.min(G_MUL, 30)), h = H(), raw = heroMapRaw(h), alive = !['dead', 'retired', 'left'].includes(h.act) && !heroHidden(h);
   if (V.lastRaw === 'vil' && raw !== 'vil' && alive && V.x != null && !offline) { V.exiting = now + 3000; V.exT = 0; if (S.day < 1 && (S.gen || 1) === 1) { h.pots = Math.max(h.pots || 0, 5); h.mpPots = Math.max(h.mpPots || 0, 3); } }   // §D4-2c 12/20（方絢「第一個月……讓勇者藥水充足」）：第一個月每次出門前，身上藥水補到紅 5、藍 3   // 要出門：先走到村口（v21.64：走多久都等他，走到才出發）
   else if (V.exiting && raw === 'vil') V.exiting = 0;   // v21.64：還沒走到村口就改變主意：從現在的地方接著走，不跳回村口
-  else if (V.lastRaw && V.lastRaw !== 'vil' && raw === 'vil') { V.x = VD.gate; V.y = V_WALK; V.t = 0; V.st = null; V.exiting = 0; V.pk = null; V.p = 0; V.fa = 1; if (hwOn(h) && h.hw.k === 'heavy' && !offline) S.carry = { day:dk() }; }   // 回村：從村口走進來（§D4-2：重傷撐著樹枝走到村口，村裡的人擡擔架接去診所）
+  else if (V.lastRaw && V.lastRaw !== 'vil' && raw === 'vil') { V.x = VD.gate; V.y = V_WALK; V.t = 0; V.st = null; V.exiting = 0; V.pk = null; V.p = 0; V.fa = 1; if (hwOn(h) && h.hw.k === 'heavy' && !offline && !carryOn()) S.carry = { day:dk(), ph:'meet' }; }   // 回村：從村口走進來（§D4-2：重傷撐著樹枝走到村口，診所的人擡著空擔架走出來接）
   V.slow = 1; if (V.exiting) { V.exT = (V.exT || 0) + dt; V.exiting = V.exT > 120 ? 0 : now + 3000; }   // 120 秒還走不到（卡住）就直接出發
   V.lastRaw = raw; if (CH) CH.e += dt * 1000;
   if (raw !== 'vil' && !V.exiting) { V.inside = null; V.pk = null; V.p = 0; V.fa = 1; return; }
   if (CH && !V.inside) { const c = chasePos(now); V.t = 0; V.st = null; V.x = c.hx; V.y += clamp(V_WALK - V.y, -40 * dt, 40 * dt); V.mv = c.run; V.left = false; V.pk = null; V.p = 0; V.fa = 1; return; }   // v17.90：抓小偷
+  if (vMeet()) { if (V.x == null || V.inside || V.pk || V.st || (V.t || 0) !== 0 || V.exiting) S.carry.ph = 'carry'; else { carryMeetTick(dt, dt0); return; } }   // §D4-2 v23.06：擔架還沒走到他身邊，他在原地等（不在大街上就直接擡）
   let goal = V.exiting ? ['gate', 0] : vilGoal(h), tx;
   const inGoal = goal && goal[1] ? goal[0] : null;
   if (V.x == null && inGoal && vDoor(inGoal)) { V.t = VT[inGoal] || 0; V.pk = inGoal; V.p = 0; V.fa = 1; vOnPath(); V.inside = null; return; }   // 剛載入：v20.82（開發者 12/7「勇者還沒走到家，卻跳出在家睡覺的動畫」）不再直接放進屋裡，從門前小路走進去、進了門小窗才出來
@@ -1060,9 +1061,9 @@ function drawMap(now){
     const [hx0, hy0] = view === 'vil' ? villagePos(h) : [h.x, h.y];
     if (h.alpha > 0 && !heroHidden(h) && !(view === 'vil' && V.inside) && !(view !== 'vil' && typeof mcIn === 'function' && mcIn(h))) {   // v22.48：睡在帳篷裡
       const vfa = view === 'vil' ? V.fa : 1; ctx.globalAlpha = h.alpha * vfa;
-      const lying = view === 'vil' ? h.act === 'dying' || vCarry() : (h.act === 'bed' && !hwOn(h)) || h.act === 'slack' || h.act === 'dying' || sleeping() || !!(SCN && !SCN.off && SCN.down) || !!(ELX && ELX.down) || (mPhase(h) === 'camp' && !postZ(h) && !(typeof mcTent === 'function' && mcTent(h)) && (hourOf() >= 22.5 || hourOf() < 6.5));
+      const lying = view === 'vil' ? h.act === 'dying' || (vCarry() && (!vMeet() || S.carry.w != null)) : (h.act === 'bed' && !hwOn(h)) || h.act === 'slack' || h.act === 'dying' || sleeping() || !!(SCN && !SCN.off && SCN.down) || !!(ELX && ELX.down) || (mPhase(h) === 'camp' && !postZ(h) && !(typeof mcTent === 'function' && mcTent(h)) && (hourOf() >= 22.5 || hourOf() < 6.5));
       if (!lying) { ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(hx0, hy0 + 1, 8, 2.6, 0, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(242,193,78,' + (.55 + .25 * Math.sin(now / 400)) + ')'; ctx.lineWidth = .8; ctx.beginPath(); ctx.ellipse(hx0, hy0 + 1, 9.5, 3.2, 0, 0, 7); ctx.stroke(); }   // v17.1：主力腳下光圈
-      if (view === 'vil' && vCarry()) drawCarry(now, Math.round(hx0), Math.round(hy0));
+      if (view === 'vil' && vMeet()) drawCarryEmpty(now, Math.round(hy0)); else if (view === 'vil' && vCarry()) drawCarry(now, Math.round(hx0), Math.round(hy0));
       RIDE_FRONT = null; RIDE_HA = 1; const ride = view === 'vil' ? 0 : drawRide(now, h, Math.round(hx0), Math.round(hy0));   // v17.12：馬、驛馬車、傳送陣
       ctx.globalAlpha = h.alpha * vfa * RIDE_HA;
       { const t = ctx.getTransform(), Y = Math.round(hy0) - 8; HERO_SCR = { x:t.a * Math.round(hx0) + t.e, y:t.d * Y + t.f, r:18 * t.a, at:now }; if (ride === 'hide') HERO_TOP = { up:22 * t.d, at:performance.now() }; }   // v21.53：坐驛馬車時不畫他，「？」貼著車頂
@@ -1689,7 +1690,7 @@ function drawSprite(c, h, x, y, lying, now, opt){
   else if (opt ? opt.crouch : heroCrouch(h, now) || (h === H() && routineNow(h) === 'lunch') || (h === H() && typeof otMealPh === 'function' && ['light', 'roast', 'eat'].includes(otMealPh(h))) /* v22.42：加班吃晚餐蹲坐 */ || (h === H() && h.act === 'hunt' && h.gSpot && h.gSpot.t)) kind = 'crouch';   /* v20.67：採集蹲下 */   // v18.22：午餐坐下
   else if (moving) { kind = 'walk'; f = Math.floor(now / 140) % 4; }
   // §D4-2 12/20：受傷走回來——腳步慢一半、踩到痛的那隻腳身體往下沉一格；走幾步停下來喘氣（站著不動）；重傷手上撐一根樹枝
-  const limp = c === ctx && !lying && hwOn(h) && h === H() && !(heroMap(h) === 'vil' && vCarry()) && (kind === 'walk' || kind === 'idle'); let dip = 0;
+  const limp = c === ctx && !lying && hwOn(h) && h === H() && !(heroMap(h) === 'vil' && vCarry() && !vMeet()) && (kind === 'walk' || kind === 'idle'); let dip = 0;
   if (limp && kind === 'walk') { if (hwPause(now) && !(heroMap(h) === 'vil' && V.pk)) { kind = 'idle'; f = 0; dip = Math.floor(now / 350) % 2; } else { f = Math.floor(now / 230) % 4; dip = f % 2 ? 1 : 0; } }
   const expr = opt && opt.expr || exprOf(h), cv = kenCanvas(h, kind, f, expr, !opt && ['idle', 'walk'].includes(kind)), sc = opt && opt.scale || KEN_SCALE;
   // 像素對齊：在螢幕座標用整數倍放大，每個像素一樣大
@@ -2203,7 +2204,7 @@ function mTxt(h){ const o = h.mission, ph = mPhase(h), hr = hourOf(), w = mWin(o
 let RES = null;   // 地圖中間的結果橫幅
 // 小人（觀眾、擡擔架的村民、考官）
 const PXP = {};
-function pxPerson(x, y, c, k, now){ const key = c + '|' + k, p = PXP[key] || (PXP[key] = { seed:'px' + key, name:'', sex:k % 2 ? 'f' : 'm', age:[28, 40, 22, 55][k % 4], _cloth:c }); drawSprite(ctx, p, x, y, false, now + k * 300, { moving:false, left:k % 2 === 1, scale:1, noEmo:true }); }
+function pxPerson(x, y, c, k, now, o){ const key = c + '|' + k, p = PXP[key] || (PXP[key] = { seed:'px' + key, name:'', sex:k % 2 ? 'f' : 'm', age:[28, 40, 22, 55][k % 4], _cloth:c }); drawSprite(ctx, p, x, y, false, now + k * 300, { moving:!!(o && o.mv), left:o && o.left != null ? o.left : k % 2 === 1, scale:1, noEmo:true }); }
 function pxSay(x, y, t){ ctx.font = fz(8) + 'px Cubic11, sans-serif'; const w = ctx.measureText(t).width + 6; ctx.fillStyle = '#f1ece0'; ctx.fillRect(x - w / 2, y - 9, w, 10); ctx.fillStyle = '#161b27'; ctx.fillText(t, x - w / 2 + 3, y - 1); }
 // 結算外面包一層：記下前後的差別做成橫幅；勇者的感想留到晚上才說；決定要不要村口迎接、擡擔架
 // §F4 §F3
@@ -2224,7 +2225,7 @@ function resolveMission(){
   h.retT = S.day;
   const away = k === 'commute' || k === 'trip';
   if (ok && away) { const fan = S.npcs.find(n => n.role === 'fan' && n.alive) || S.npcs.filter(n => n.alive && !n.dark && n.aff >= 50).sort((a, b) => b.aff - a.aff)[0]; if (fan) S.welcome = { id:fan.id, day:dk() }; }
-  else if (!ok && hurt && away && h.lastHurtK === 'heavy' && h.hurtWk === dk()) S.carry = { day:dk() };   // v23.06（第一階段檢查第 17 條）：只有重傷才擡擔架，輕傷自己走進診所（§D4-2）
+  else if (!ok && hurt && away && h.lastHurtK === 'heavy' && h.hurtWk === dk() && !carryOn()) S.carry = { day:dk(), ph:'meet' };   // v23.06（第一階段檢查第 17 條）：只有重傷才擡擔架，輕傷自己走進診所（§D4-2）
 }
 function drawResBanner(now){
   try {
@@ -2250,6 +2251,22 @@ function clinTutTry(h){ if (!S || S.clinTut || CLIN_TUT || offline || !clinicOn(
   if (!busy()) { show(); return; } const t = setInterval(() => { if (!S || busy()) return; clearInterval(t); try { show(); } catch (e) { console.error(e); CLIN_TUT = 0; } }, 800); }
 // 擡擔架：失敗受傷的那天，從村口擡到診所
 const vCarry = () => !!(S.carry && S.carry.day === dk() && !S.carry.done && heroMap(H()) === 'vil');
+// §D4-2 v23.06（第一階段檢查第 17 條，方絢 12/21 看過草圖「可以」）：擔架從診所走出來接。他走到村口先停下（S.carry.ph＝'meet'），
+//   兩個村民擡著空擔架從診所門口淡入、沿大街走過來；走到他身邊停 1 秒讓他躺上去（S.carry.w 開始算），再換成原本的擡回診所（ph＝'carry'）。舊存檔沒有 ph 就當已經在擡
+const carryOn = () => !!(S.carry && S.carry.day === dk() && !S.carry.done);
+const vMeet = () => vCarry() && S.carry.ph === 'meet';
+function carryMeetTick(dt, dt0){ const c = S.carry, pl = bedPlace(H()); dt0 = G_MUL > 0 ? dt0 : 0;   // 暫停時擡的人也停
+  if (c.cx == null) { c.cx = (VT[pl] || 0) === 0 && VD[pl] != null ? VD[pl] : stairOf(0, true, V.x, VD[pl]).lo; c.fa = 0; }   // 起點：診所門口（擡回家而家不在大街上：從下樓的階梯口）
+  c.fa = Math.min(1, (c.fa || 0) + dt0 / .4);   // 從門口淡入，跟人進出門一樣，不憑空出現
+  V.mv = false; V.inside = null; V.y += clamp(V_WALK - V.y, -40 * VIL_K * dt, 40 * VIL_K * dt);
+  const d = V.x - c.cx;
+  if (c.w == null) { if (c.fa < 1) return; const st = V_SPD * .9 * dt; c.left = d < 0; V.left = d > 0;
+    if (Math.abs(d) > 1) { c.cx += Math.sign(d) * Math.min(Math.abs(d), st); return; }
+    c.cx = V.x; c.w = 0; }
+  c.w += dt0; if (c.w >= 1) { c.ph = 'carry'; delete c.cx; delete c.w; delete c.fa; delete c.left; } }   // 停 1 秒（真實時間），他躺上去，才擡起來走
+function drawCarryEmpty(now, y){ const c = S.carry; if (!c || c.cx == null) return; const x = Math.round(c.cx), mv = c.w == null && c.fa >= 1, ga = ctx.globalAlpha;
+  ctx.globalAlpha = ga * (c.fa ?? 1); ctx.fillStyle = '#8a5a3a'; ctx.fillRect(x - 16, y - 3, 32, 2); ctx.fillStyle = '#d8c9a0'; ctx.fillRect(x - 12, y - 4, 24, 1);   // 空擔架：木桿加一塊布
+  pxPerson(x - 15, y + 4, '#5a8a5a', 1, now, { mv, left:c.w == null ? !!c.left : false }); pxPerson(x + 15, y + 4, '#3f6ea0', 2, now, { mv, left:c.w == null ? !!c.left : true }); ctx.globalAlpha = ga; }
 function drawCarry(now, x, y){ ctx.fillStyle = '#8a5a3a'; ctx.fillRect(x - 16, y - 3, 32, 2); pxPerson(x - 15, y + 4, '#5a8a5a', 1, now); pxPerson(x + 15, y + 4, '#3f6ea0', 2, now); }
 // 狀態列的進度
 function scnCnt(){ const s = SCN; if (!s) return ''; const pct = v => Math.round(clamp(v, 0, 1) * 100) + '%';
