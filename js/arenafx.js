@@ -45,9 +45,9 @@ const arFight = h => { const am = arenaMode(h); return am && am.fight && am.kind
 const arVs = h => S.lz && S.lz.vs && lzAt(h, 'train') ? vcP(S.lz.vs) : null;   // 跟旅館的客人過招
 const arYVs = h => lzAt(h, 'ytrain') && typeof oydWho === 'function' ? oydWho().sp || null : null;   // 後院跟人對練
 // 自己的時間軸：時鐘有走才往前（暫停、問你問題時停在那一下）；新的一場（中間斷了半秒以上、換了打法）從「各退開」開始
-function arClock(now, key){ const d = now - (AR.lt ?? -1e9); if (d > 500 || AR.key !== key) { AR.c = 0; AR.at.vil = null; } else if (d <= 0) return AR.c; /* 同一格裡再問一次 */ else if (G_MUL > 0 && !S.paused) AR.c += Math.min(100, d); AR.lt = now; AR.key = key; return AR.c; }
+function arClock(now, key){ const d = now - (AR.lt ?? -1e9); if (d > 500 || AR.key !== key) { AR.c = 0; AR.go = 0; AR.at.vil = null; } else if (d <= 0) return AR.c; /* 同一格裡再問一次 */ else if (!AR.go && !lzMeHere(H())) AR.c = 0;   /* 你陪他來練：等你走到他旁邊才開打，不從兩個人中間穿過去（§I2-3c） */ else if (G_MUL > 0 && !S.paused) AR.c += Math.min(100, d); if (AR.c > 0) AR.go = 1; AR.lt = now; AR.key = key; return AR.c; }
 // 這一刻：c＝時間軸、off＝他往前多少、foe＝對手站哪（都從 V.x 算）
-function arVil(h, now, am){ const yard = lzAt(h, 'ytrain'), solo = ['train', 'coach'].includes(am.kind) && !arVs(h) && !arYVs(h), P = solo ? 1000 : AR_P, c = arClock(now, am.kind + solo + yard), far = RANGED(h), g = solo || far ? 0 : arGap(c, P);
+function arVil(h, now, am){ const yard = lzAt(h, 'ytrain'), solo = ['train', 'coach'].includes(am.kind) && !arVs(h) && !arYVs(h), P = solo ? 1000 : AR_P, c = arClock(now, am.kind + solo + yard + !!(S.lz && S.lz.with) /* 打到一半你才答應陪他：從各退開重來，等你到 */), far = RANGED(h), g = solo || far ? 0 : arGap(c, P);
   return { P, c, solo, yard, g, L:arList(c, P, solo), off:far || yard && solo ? 0 : yard ? -8 * g : solo ? 2 : 12 - 16 * g, foe:yard ? (solo ? 14 : far ? 32 : 24 + 5 * g) : solo ? 26 : far ? 44 : 36 + 8 * g, reach:far && !solo ? (yard ? 10 : 22) : 0 }; }   // 後院只有籬笆那麼寬，衝的距離短一點
 const arPos = h => { const p = villagePos(h), am = arFight(h); return am ? [p[0] + arVil(h, performance.now(), am).off, p[1]] : p; };   // 他畫在哪（光圈、名字一起往前；真正的位置不動）
 function arDrawHero(h, x, y, now, am){ const A = arVil(h, now, am); if (!A.solo && !RANGED(h) && arDash(A.c, A.P)) ffLines({ x:x - FGT.off, y }, 1);
@@ -89,7 +89,7 @@ function crX(h, R){ const far = RANGED(h), a = R.a, x = h.campX, tent = x + 64, 
   const k = far ? ffK(a - CR_OUT, 700) : .35 * ffK(a - CR_OUT, 450) + .65 * ffOut2(ffK(c - 180, 120)), q = c - 1800; if (R.win && a > CR_BACK) return to + (tent - to) * ffK(a - CR_BACK, CR_IN - CR_BACK); return tent + (to - tent) * k - (!R.win && q > 0 ? 18 * ffOut2(ffK(q, 380)) : 0); }
 function crTick(){ const R = RAID; if (!R) return false; const h = S && H(), now = performance.now(), d = now - R.lt; R.lt = now;
   if (offline || !h || h.act !== 'camp' || !h.campOut || !tfSeen(h.campX, h.campY)) { RAID = null; return false; }
-  if (!S.paused && !document.hidden && !S.q && !sheetT && !uiHold() && !['mission', 'evp', 'end', 'dying'].some(k => $(k).classList.contains('on'))) R.a += Math.min(100, Math.max(0, d)); if (R.a >= crEnd(R)) { if (!R.win) h.x = crX(h, R); RAID = null; return false; }   // 打輸：從他坐著的地方站起來走回去
+  if (!S.paused && !$('thea') && !document.hidden && !S.q && !sheetT && !uiHold() && !['mission', 'evp', 'end', 'dying'].some(k => $(k).classList.contains('on'))) R.a += Math.min(100, Math.max(0, d)); if (R.a >= crEnd(R)) { if (!R.win) h.x = crX(h, R); RAID = null; return false; }   // 打輸：從他坐著的地方站起來走回去
   if (R.win && R.a > 5400 && !R.w) { R.w = 1; if (h.raidN) h.raidN.s = 1; say(pickS(CR_WIN)); }
   if (R.a >= CR_OUT) { h.alpha = 1; if (!R.s) { R.s = 1; say(pickS(['……睡到一半被吵醒', '外面有聲音……誰？'])); } } return true; }   // 鑽出帳篷才開口（睡著時他是透明的，時鐘停著不會自己變回來）
 // 演的時候時鐘停住（睡著時跑三倍、×10 時更快，不停的話還沒打完天就亮了）

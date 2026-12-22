@@ -60,7 +60,7 @@ FRONT_N = {'arena': '鬥技場', 'bluehouse': '藍屋（王都皇室房屋）', 
 EMO_N = {}
 UI_SKIP = set()
 FAC_N = {'guild': '公會', 'vil': '村民', 'mer': '商會', 'out': '外地', 'noble': '貴族', 'under': '地下'}
-K6B_N = {'pot_h0': '體力藥水 小', 'pot_h1': '體力藥水 中', 'pot_h2': '體力藥水 大', 'pot_s0': '精神藥水 小', 'pot_s1': '精神藥水 中', 'pot_s2': '精神藥水 大',
+K6B_N = {'pot_h0': '血量藥水 小', 'pot_h1': '血量藥水 中', 'pot_h2': '血量藥水 大', 'pot_s0': '體力藥水 小', 'pot_s1': '體力藥水 中', 'pot_s2': '體力藥水 大',
   'pot_m0': '魔力藥水 小', 'pot_m1': '魔力藥水 中', 'pot_m2': '魔力藥水 大', 'gift_cake': '甜點禮盒', 'gift_flower': '花束', 'gift_bento': '便當', 'key': '鑰匙'}
 GEAR_N = {'onehand': '單手劍', 'twohand': '雙手劍', 'lance': '長槍', 'dagger': '匕首', 'bow': '弓', 'staff': '法杖', 'rod': '短杖', 'xbow': '弩', 'darts': '飛鏢', 'shield': '盾',
   'quiver': '箭袋', 'book': '魔法書', 'head': '頭', 'body': '身體', 'hand': '手', 'foot': '腳', 'acc': '飾品'}

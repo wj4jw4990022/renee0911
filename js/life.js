@@ -709,7 +709,8 @@ function snapNow(){
 function shotTry(txt, score, again){
   if (offline || !S || !H()) return; const m = S.mShot;
   if (m && m.day === S.day && m.score >= score) return;
-  if (V.look && !offline) { if ((score || 0) < 3 || again) return; vlkBack(); cam.snap = 1; scnFade(); setTimeout(() => shotTry(txt, score, 1), 700); return; }   // v21.60：鏡頭在看別的地方——小事不拍；大事先回到他身上再拍，照片裡才有他
+  if (V.look && !offline) { if ((score || 0) < 3 || again) return; vlkBack(); cam.snap = 1; scnFade(); const d1 = S.day, h1 = S.hero; setTimeout(() => { if (S && S.day === d1 && S.hero === h1) shotTry(txt, score, 1); }, 700); return; }   // v21.60：鏡頭在看別的地方——小事不拍；大事先回到他身上再拍，照片裡才有他
+  if (typeof FL !== 'undefined' && performance.now() - (FL.shutAt || -1e4) < 60) { const d0 = S.day, h0 = S.hero; setTimeout(() => { if (S && S.day === d0 && S.hero === h0) shotTry(txt, score, again); }, 160); return; }   // 剛好閉著眼：等他張開再拍
   const img = snapNow(); if (!img) return; const h = H(), z = h.zone >= 0 && ZONES[h.zone] ? ZONES[h.zone].n : '村子'; S.mShot = { day:S.day, score, txt:String(txt).slice(0, 40), img, z };   // v19.94：多記在哪（相簿放大小卡用）
 }
 function albMonth(h){   // 月初：把上個月的照片收進相簿
@@ -1013,10 +1014,10 @@ function pickHero(i){ if (S) S.needPick = 0;
   S.plan = 1; save(); renderFeed(); renderAll();
   if (typeof wipeNow !== 'undefined' && wipeNow) openPop(`<div class="f16" style="line-height:1.7">v19.11 改版第 10 批（最後一批）：武鬥大會報名改成整頁對戰表、可以押注；拍賣會有主持人喊價；賽馬看得到一條一條跑道；年度大賞在舞台上一個獎一個獎揭曉（多了最佳搭檔）；勇者心裡不滿時可能被金獅、銀月挖角，他會來找你談；新秀挑戰、怪物潮、魔王攻村改成當場打；這一代結束時看「他的一生」，再選下一代；退休的前代勇者會每年回來坐坐，老了想見你最後一面。存檔重新開始。</div>`, '新版本', IC('驚嘆', 2), true);
 }
-// v18.44：體力、魔力藥水圖示（kenney-tiny-dungeon 09_06 綠、09_08 藍；血量藥水沿用「照顧」的紅藥水）
+// v18.44：體力、魔力藥水圖示（Q 版小瓶，由 tools/item_icons.py 換進來，§K6-5；血量藥水沿用「照顧」的紅藥水）
 if (typeof ART !== 'undefined' && ART.ui) Object.assign(ART.ui, {
-  '體力藥水':[10, 13, 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAANCAYAAACQN/8FAAAAkUlEQVR42mNkgAJ7NcP/DFjAwVvnGRkYGBiY8ClClmNBFqxzk2TQtVRiYGBgYLh8/B5D067ncDkmBiIBiolNu54z+OhnMTAwMDBs2VWLWyEDAwODqYEGRCGaOCOyR1h2N6FI/nGtw3Tjs3xLDHchi6FY/WjLdpyeIdrXcIVSE49jSCKLMRKKGVg0MiHHJ764BgDmcSk2JmP6FAAAAABJRU5ErkJggg=='],
-  '魔力藥水':[10, 13, 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAANCAYAAACQN/8FAAAAkUlEQVR42mNkgAJ7NcP/DFjAwVvnGRkYGBiY8ClClmNBFqxzk2TQtVRiYGBgYLh8/B5D067ncDkmBiIBiolNu54z+OhnMTAwMDBs2VWLWyEDAwODqYEGRCGaOCOyR8z2nkORPOVshOnGg8WrMIMGSQzF6u5td3B6hmhfwxXa94ZhBjaSGCOhmIFFIxNyfOKLawAXFCkGQneDrgAAAABJRU5ErkJggg=='],
+  '體力藥水':[10, 13, 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAANCAYAAACQN/8FAAAApklEQVR4nGNkQAL2aob/kfkHb51nhLGZcClCF2NCl1zZ48mwsscTXRiiEN20i0cvYJjKgqxg9blTDAwMDAyGTgwMVRFPGdrCA+FyjMimOWyzhEscP/ua4WftHVSrYYoalKcyNChPZWBgYGCwNBZlYG9WwVQIAw13szE8gqEQWdHxs69xK8QHUDyD7CYGBgYUzzAyMGCPFWRw8NZ5RiYYA58iBgYGBgDwZzVHrwOGVQAAAABJRU5ErkJggg=='],
+  '魔力藥水':[10, 13, 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAANCAYAAACQN/8FAAAArUlEQVR4nGNkQAL2aob/kfkHb51nhLGZcClCF2NCl1zZ48mwsscTXRiiEN20i0cvYJjKgqxg9blTDAwMDAyGTgwMVRFPGdrCA+FyLMim5R34C5e4fvobgwCSqXA3SvYdZ1juzc6w3JudgYGBgUHTVInhQ+RSVDcig8itPzE8gqEQWdH10/dwK8QHGJE9g+wmBgYGBoHl0QiFDAzYYwUZHLx1npEJxsCniIGBgQEA6OI3MeQkqIMAAAAASUVORK5CYII='],
 });
 // v18.47：花錢頁「素材」分頁的圖示（史萊姆黏液，design-wip design/ui/material/icons）
 if (typeof ART !== 'undefined' && ART.ui && typeof MAT_IMG !== 'undefined') ART.ui['素材'] = [16, 16, MAT_IMG['0_0']];
