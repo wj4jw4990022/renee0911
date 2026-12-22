@@ -30,7 +30,7 @@ const lfeNpcByText = (t, f, st) => S.npcs.find(n => n.alive && (st ? t.startsWit
 }   if (LFE_TAGS.includes(tag) && typeof EPQ !== 'undefined') for (let i = EPQ.length - 1; i >= 0; i--) if (EPQ[i].tag === tag) EPQ.splice(i, 1);   // 這幾件改成演一段：不要再讓對方先在街上走過來打招呼
 } catch (e) { console.error(e); } return l0.apply(this, arguments); }; }
 // 熟識的村民（交情 50 以上，會出大事頁的那種）過世：先在墓園演一段，大事頁等演完才出（他在屋裡、睡覺就等他出來，這週內；他離開村子就不等，大事頁照出）
-{ const n0 = npcDies; npcDies = function(n, why){ const h = H(), go = !!n && n.alive && n.aff >= 50 && !offline && lfeInVil(h);
+{ const n0 = npcDies; npcDies = function(n, why){ const h = H(), go = !!n && n.alive && (n.aff >= 50 || famParent(h, n.id)) /* §B7 爸媽照要好的人演 */ && !offline && lfeInVil(h);
   const r = n0.apply(this, arguments); if (go && !n.alive) { S.lfeQ = (S.lfeQ || []).filter(x => x.k !== 'grave'); S.lfeQ.unshift({ k:'grave', at:dk(), id:n.id, n:n.name }); } return r; }; }
 { const b0 = bigTick; bigTick = function(){ if (LFE || (S && S.lfeQ && S.lfeQ.some(x => x.k === 'grave' && x.at === dk()) && lfeInVil(H()))) return; return b0.apply(this, arguments); }; }
 // 離開、退休：結局畫面出來之前先演他走（他當時在村子裡才演）

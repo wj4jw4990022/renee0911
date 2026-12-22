@@ -376,7 +376,7 @@ function boot(){
   const s = load();
   initMons();
   let reDie = false;
-  if (s) { S = s; S.paused = false; famOf(S.hero);   /* §B7 舊存檔沒有家人紀錄的，先從他的一生推出來 */ if (typeof gateMig === 'function') gateMig(); try { qSeason(); } catch (e) {} try { Object.keys(S.mat || {}).forEach(k => { let ok = false; try { ok = !!matName(k) && isFinite(matPrice(k)); } catch (e) {} if (!ok) delete S.mat[k]; }); } catch (e) {}   /* v21.08：舊版留下、現在認不得的素材（例如 o0、h0）會讓「賣東西」壞掉 → 讀檔時清掉 */ if (S.pick || S.needPick) { S.paused = true; setTimeout(() => startPick(), 50); }   /* v18：選勇者選到一半關掉 */
+  if (s) { S = s; S.paused = false; famOf(S.hero); famTidy(S);   /* §B7 舊存檔沒有家人紀錄的，先從他的一生推出來 */ if (typeof gateMig === 'function') gateMig(); try { qSeason(); } catch (e) {} try { Object.keys(S.mat || {}).forEach(k => { let ok = false; try { ok = !!matName(k) && isFinite(matPrice(k)); } catch (e) {} if (!ok) delete S.mat[k]; }); } catch (e) {}   /* v21.08：舊版留下、現在認不得的素材（例如 o0、h0）會讓「賣東西」壞掉 → 讀檔時清掉 */ if (S.pick || S.needPick) { S.paused = true; setTimeout(() => startPick(), 50); }   /* v18：選勇者選到一半關掉 */
     if (H().act === 'dying') { reDie = true; S.paused = true; dyingLeft = Math.max(3, H().dyingLeft ?? 15); }   // v17.96：瀕死時關掉重開，還是回到瀕死畫面、倒數接著算（原本直接改成重傷＝必定活下來）
     else { offWait(S.lastSave, 1); } }
   else {

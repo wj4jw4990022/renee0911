@@ -17,8 +17,8 @@ function bigFill(t, ctx){ t = varPick(t, ctx); const h = H(), V2 = Object.assign
 // 條件（▸ 後面那段）：一個詞一個詞看，對上越多越優先；「其他」「平常」是預設
 function condScore(c, ctx){ if (!c) return .5; if (c === '其他' || c === '平常') return .3; const h = H(), fl = (ctx && ctx.flags) || [];
   let n = 0; for (const w0 of c.split(/[、，]/)) { const w = w0.trim(); if (!w) continue; let ok = false;
+    if (/成家/.test(w) && famNoLove(h)) return 0;   /* §B7 另一半過世後不說想找對象、想有個家（「最在乎成家」也算，所以排在最前面） */
     if (fl.includes(w)) ok = true;
-    else if (w === '成家' && famNoLove(h)) return 0;   /* §B7 另一半過世後不說想找對象、想有個家 */
     else if (w === '信任高') ok = h.trust >= 60; else if (w === '信任低') ok = h.trust < 40; else if (w === '信任很高') ok = h.trust >= 85;
     else if (/^心情(還行|還好)$/.test(w)) ok = h.mood >= 40; else if (/^心情(很差|差)$/.test(w)) ok = h.mood < 35;
     else if (/^(敏感|隨和|自律|誠實|外向)(高|低)$/.test(w)) { const k = { 敏感:'E', 隨和:'A', 自律:'C', 誠實:'H', 外向:'X' }[w.slice(0, 2)]; ok = w.endsWith('高') ? hx(h, k) >= .6 : hx(h, k) <= .4; }
@@ -74,7 +74,7 @@ function poachCtx(h, ctx){ const v = ctx.v = Object.assign({}, ctx.v || {}), fl 
   if (W) { v.條件 = { money:'多一點錢', danger:'安全一點的案子', tired:'多一點假', lonely:'多一點陪伴', promise:'寫在紙上的保證' }[P.k] || W[2]; v.在意 = W[0]; if (WHY_FL[P.k]) fl.push(WHY_FL[P.k]); } }
 function eliteCtx(h, ctx){ const v = ctx.v = Object.assign({}, ctx.v || {}); v.幾隻 = String(h.kills || 0); }
 function zoneCtx(h, ctx){ const v = ctx.v = Object.assign({}, ctx.v || {}), tz = topZ(); if (ZONES[tz - 1]) v.地方 = ZONES[tz - 1].n; v.等級 = String(h.lv); }
-function wishCtx(h, ctx){ const v = ctx.v = Object.assign({}, ctx.v || {}), fl = ctx.flags = (ctx.flags || []).slice(); if (h.wish && h.wish.n) v.心願 = String(h.wish.n).replace(/^想/, ''); const d0 = h.des && DESIRES[h.des[0]]; if (d0) fl.push('最在乎' + d0.n); delete ctx.by; }
+function wishCtx(h, ctx){ const v = ctx.v = Object.assign({}, ctx.v || {}), fl = ctx.flags = (ctx.flags || []).slice(); if (h.wish && h.wish.n) v.心願 = String(h.wish.n).replace(/^想/, ''); const d0 = h.des && DESIRES[h.des[0]]; if (d0 && !(d0.n === '成家' && famNoLove(h))) fl.push('最在乎' + d0.n); delete ctx.by; }
 const BIG_CTX = { 12:lone12, 3:tiredCtx, 13:riskCtx, 4:strikeCtx, 14:poachCtx, 6:eliteCtx, 8:zoneCtx, 18:wishCtx };
 const bigEndFl = (ctx, f) => { if (!ctx) return; if (DR && DR.ctx === ctx) DR.res = 1; ctx.flags = ctx.flags || []; if (!ctx.flags.includes(f)) ctx.flags.push(f); };   // 收尾照結果記一個情況（陪他、下個月、排休、照去……）；收尾寫「沒X」＝沒有記到 X
 const BIG_SET = { '13:0:1':'換掉' };   // v22.60：這個選項選了就記下結果（說法不合他胃口也一樣，你的決定照算）

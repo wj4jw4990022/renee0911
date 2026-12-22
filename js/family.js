@@ -43,7 +43,10 @@ function famFromLog(h){ const m = String(h.rel || '').match(/^(前代)?(.+)的�
   const LV = []; L.forEach(e => { const t = e.t || ''; let k; if ((k = t.match(/^和(.+)在一起$/))) LV.push({ n:k[1], wed:0 }); else if ((k = t.match(/^和(.+)結婚$/))) { const x = LV.find(y => y.n === k[1]); if (x) x.wed = 1; else LV.push({ n:k[1], wed:1 }); } else if ((k = t.match(/^和(.+)分開$/))) { const x = LV.findIndex(y => y.n === k[1]); if (x >= 0) LV.splice(x, 1); } });
   for (const v of LV.reverse()) { const x = (S.npcs || []).find(p => p.name === v.n && !p.alive && p.diedAt != null && p.id !== h.partner); if (x) { F.mate = { id:x.id, n:v.n, st:'dead', d:x.diedAt, wed:v.wed }; break; } }
   if (!h.partner && h.married) { F.mate = Object.assign(F.mate || { id:null, n:LV.length ? LV[0].n : '', st:'dead', d:null }, { wed:1 }); h.married = 0; }
+  if (!h.partner && F.mate && h.wish && ['partner', 'married'].includes(h.wish.hook)) h.wish = null;   // 做不到的舊心願收掉，不扣心情
   return F; }
+// 舊存檔停在「該告白嗎」那一題的：另一半過世過，這題收掉
+function famTidy(o){ if (!famNoLove(o.hero)) return; const no = q => q && ['love', 'meetcute', 'propose'].includes(q.key); if (no(o.q)) o.q = null; ['qq', 'bigQ'].forEach(k => { if (Array.isArray(o[k])) o[k] = o[k].filter(q => !no(q)); }); if (o.bq && no(o.bq.q)) o.bq = null; }
 function famOf(h){ h = h || H(); if (!h) return { home:'far', mom:{ st:'ok' }, dad:{ st:'ok' } }; let F = h.fam;
   if (!F || !F.home) { const f0 = F || {}; F = famFromLog(h); ['mom', 'dad', 'mate'].forEach(k => { if (f0[k]) F[k] = Object.assign({}, F[k], f0[k]); }); h.fam = F; }
   if (!F.mom) F.mom = { st:'ok' }; if (!F.dad) F.dad = { st:'ok' };
@@ -88,4 +91,4 @@ const FAM_SAY = {
   pickles:'我爸寄醃菜來了。他說是照我媽的做法。',
   house:'我爸搬進新房子了。他留了一個靠窗的位子，說是我媽的。' };
 // 另一半過世那個月的月結卡
-function famMonth(h, m){ const w = famWid(h); if (!w || w.d !== m) return null; return ['這個月……家裡好安靜。', '謝謝你這個月沒有催我。'].concat(kidHere(h) && !kidBaby(h) ? [`${h.child.name}昨天幫我煮了粥。……我們兩個會好好的。`] : []); }
+function famMonth(h, m){ const w = famWid(h); if (!w || w.d !== m) return null; if ((S.lfeQ || []).some(x => x.k === 'grave')) return ['這個月……家裡好安靜。'];   /* 墓園那段還沒演，先只說這句 */ return ['這個月……家裡好安靜。', '謝謝你這個月沒有催我。'].concat(kidHere(h) && !kidBaby(h) ? [`${h.child.name}昨天幫我煮了粥。……我們兩個會好好的。`] : []); }
