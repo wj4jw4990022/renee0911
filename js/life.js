@@ -660,8 +660,8 @@ function aucEnd(){ aucStop(); const A = S.auc; S.auc = null; openPop(pList(A.log
 // =====================================================================
 // 8 村子防衛戰（先做文字版）
 // =====================================================================
-// §D6 §I4-7
 const DEF_OPTS = ['全力準備（柵欄＋2 個傭兵，1,400 金）', '只蓋柵欄（800 金）', '不準備'];
+// §D6 §I4-7
 function defenseTick(h){
   if (!lifeOk(h)) return;
   if (S.defNext == null) S.defNext = Math.max(S.day + ri(24, 36), 30);
