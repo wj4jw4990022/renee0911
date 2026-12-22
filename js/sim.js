@@ -1358,6 +1358,7 @@ function runQueue0(hr){
     if (k > 0) { const sk = S.queue[0]; S.queue.unshift(S.queue.splice(k, 1)[0]); if (sk.kind !== 'gate' || sk.wk0 !== dk()) S.queue[0].qSkip = sk.n; }
     const it = S.queue[0];
     if (it.kind === 'rest') { S.queue.shift(); setAct('rest'); h.st.self++; if (!offline && chance(.3)) say(L('restDay')); return true; }
+    if (it.kind === 'dun' && cbOpen() && cbFar(h)) { goHome(); h.qGo = dk(); return true; }   // §A2-5-1：人在王都，坑洞也先回村再去
     if (it.kind === 'dun') { S.queue.shift(); h.st.self++; dunGo(h); return true; }   // §F3-洞：走到草原的坑洞（dungeon.js）
     if (it.kind === 'gate') { S.queue.shift(); S.gateCh = it.z; const g5s = typeof g5GoSay === 'function' && !offline && g5GoSay(it.z); startHunt(it.z); h.st.self++; if (!offline && !g5s) say(pickS([`今天去打${GATE_N[it.z]}！`, `${ZONES[it.z].n}的守門……輪到它了`, '排好的守門，今天去'])); qWhy(h, it); return true; }   // v22.44：排程輪到打守門——一早出門去那區，startHunt 看 gateCh 直接走到第 4 層守門前（wild.js gateStep 開打）
     if (!offline && (qInVil(it) || (it.z >= 0 && it.z < 2 && cbOpen() && cbFar(h)) /* §A2-5-1：人在王都，草原、森林的委託也先回村 */) && !inVil(h)) { goHome(); h.qGo = dk(); return true; }   // v21.92：村子裡的工作，人還在外面就先走回去，到了才開始（main.js qGoTick）

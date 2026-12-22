@@ -33,8 +33,12 @@ function dunHold(){ if (!S || offline || dunOpened() || !gateWon(0)) return fals
 function dunTalk(h){ const Z = S.zg, B = Z && Z.big; if (offline || !gateWon(0) || !B || B.z !== 1 || B.d >= dk() || B.t != null || !dunHold()) return false; if (!(h.bedDays > 0)) say('今天先不出門，我有事想跟你說。'); return true; }
 const DUN_AWAY = ['mission', 'visit', 'bed', 'gone', 'private', 'camp', 'post', 'dying', 'dead', 'retired', 'left'];
 const dunDay = h => !DUN_AWAY.includes(h.act) && !(h.bedDays > 0) && !(h.goneDays > 0) && !h.jailed && !h.campOut && !h.offMis && h.gateGo == null && !(h.target && (h.target.gate || h.target.elite)) && !(typeof ELX !== 'undefined' && ELX) && !(typeof GWIN !== 'undefined' && GWIN) && !S.agOut && !(h.date && h.date.day === dk());
+// §A2-5-1：荒地開了的存檔，先等商會的人問完分部、搬完、開張那週過了才地震（一次只開一個新東西）；人在王都那天也不震（畫面演的是草原）
+const dunCb = h => { if (typeof cbFar !== 'function' || !zoneOpen(2)) return false; const c = S.cb; return !c || c.a === dk() || c.st === 'yes' || c.on === dk() || cbOpen() && cbFar(h); };
+// 有分部的話，等地震那週他人在村子就改去草原打怪，不然天天在王都、永遠震不到（branch.js startHunt）
+const dunNearWk = h => { const D = S.dun; return !offline && !!D && D.o == null && D.tk != null && D.tk !== dk() && dk() >= (D.nx ?? 0) && S.featWk !== dk() && S.gateCh == null && cbOpen() && !cbFar(h) && !dunCb(h); };
 // 等地震那天的白天、坑洞的卡還沒跳、他在洞口等你：照 ×1 跑（×10 時早上到傍晚只有四秒，會錯過）
-function dunLive(){ if (offline || !S || !gateWon(0)) return false; const D = S.dun, h = H(), hr = hourOf(); if (!D || !h) return false; if (D.o == null) return D.tk != null && dk() >= (D.nx ?? 0) && hr >= (D.tk === dk() ? 6 : 10) && hr < 17 && dunDay(h) && !(zg().big && zg().big.d === dk()) && !(S.featWk === dk() && D.tk !== dk()); return D.st === 0 && hr < 21 || D.go === dk() && dunNear(h); }
+function dunLive(){ if (offline || !S || !gateWon(0)) return false; const D = S.dun, h = H(), hr = hourOf(); if (!D || !h) return false; if (D.o == null) return D.tk != null && dk() >= (D.nx ?? 0) && hr >= (D.tk === dk() ? 6 : 10) && hr < 17 && !dunCb(h) && dunDay(h) && !(zg().big && zg().big.d === dk()) && !(S.featWk === dk() && D.tk !== dk()); return D.st === 0 && hr < 21 || D.go === dk() && dunNear(h); }
 function dunQuake(){ if (!DGN.open('quake', () => { const D = dun(); D.o = dk(); D.om = S.day; D.st = 0; S.featWk = dk(); ev('warn', '草原', '草原一陣劇烈震動，塌出一個坑洞'); try { logLife('草原塌出一個坑洞，下面有風吹上來'); } catch (e) {} save(); setTimeout(() => { try { if (zgClear()) dunCard(); } catch (e) { console.error(e); } }, 500); })) return; }
 const zgClear = () => !document.querySelector('#mission.on, #thea, #evp.on, #end.on, #dying.on') && !S.q && !(typeof DR !== 'undefined' && DR);
 // 一次一件：其他新功能卡看這個（zoneguide.js zgHold、zgWait、zgMonth）
@@ -130,7 +134,7 @@ function dunTick(){ if (!S || offline || OFFP || performance.now() < 6000 || S.n
   if (k) { if (k === 'quake' && D.qw !== dk() || k === 'run' && D.go !== dk() && D.run) DGN.close(); return; }   // 開著的時候離開很久、換週了：先收起來，下次再演
   if (['dead', 'retired', 'left', 'dying'].includes(h.act)) { D.go = null; return; }
   if (D.gen !== (S.gen || 1)) { if (D.gen != null) { D.run = null; D.go = null; D.bk = 0; } D.gen = S.gen || 1; }
-  if (D.o == null) { if (D.tk == null) { if (!dunTaught()) return; D.tk = dk(); } const hr = hourOf(); if (dk() < (D.nx ?? 0) || hr >= 17 || D.tk !== dk() && hr < 10 || zg().big && zg().big.d === dk() || S.featWk === dk() && D.tk !== dk() || !dunDay(h) || !zgFree(17)) return; D.qw = dk(); dunQuake(); return; }
+  if (D.o == null) { if (D.tk == null) { if (!dunTaught()) return; D.tk = dk(); } const hr = hourOf(); if (dunCb(h) || dk() < (D.nx ?? 0) || hr >= 17 || D.tk !== dk() && hr < 10 || zg().big && zg().big.d === dk() || S.featWk === dk() && D.tk !== dk() || !dunDay(h) || !zgFree(17)) return; D.qw = dk(); dunQuake(); return; }
   if (D.bk) { const w = D.bk === 2; D.bk = 0; if (h.act === 'hunt') dunHome(w); return; }   // 還沒按「回去」就重新整理：直接送他回村
   if (D.go != null && (D.go !== dk() || h.act !== 'hunt')) { dunBack(); return; }
   if (D.st === 0) { if (zgFree()) dunCard(); return; }

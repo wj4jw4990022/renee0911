@@ -71,7 +71,7 @@ function cbHelpCard(){ S.cb.hp = 1; popMark(); S.featDay = S.featWk = dk(); flip
 setInterval(() => { try { if (CBS && CBS.k === 'sick' && performance.now() - CBS.t0 > 14000 && !S.paused) cbNext();   // 萬一沒畫到，也不要把時間卡住
   if (!S || offline || OFFP || S.needPick || !S.cb || S.cb.st !== 'on' || performance.now() < 6000) return; const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return; const L = cbMail(), hr = hourOf();
   if (S.cb.hp === 1 && !document.querySelector('.flipc') && !CB_HC) S.cb.hp = 0;   // 沒看完就關掉：再跳一次
-  if (cbOpen() && !S.cb.hp && dk() - S.cb.on >= CB_CARD_WK && zgFree(20) && hr >= 10) { CB_HC = 1; cbHelpCard(); return; }
+  if (cbOpen() && !S.cb.hp && dk() - S.cb.on >= CB_CARD_WK && !(typeof dunWk === 'function' && dunWk()) && zgFree(20) && hr >= 10) { CB_HC = 1; cbHelpCard(); return; }
   const free = !S.q && !S.bq && !V.look && !ROADV && !CBS && !uiHold() && !popBusy() && !uiBusy() && !S.agOut && !document.hidden && !(typeof DR !== 'undefined' && DR);
   if (!cbMe()) { const M = L.find(x => x.big) || (hr >= 8 && hr < 21 ? L[0] : null); if (M && !S.agOut && !S.q && heroMapRaw(h) === 'vil' && !(h.leg) && free) cbMailAsk(M, 0); return; }   // 回到村子了：那個人自己走來問
   if (!free) return; const big = L.find(x => x.big && !x.run); if (big) { cbPostman(big); return; }

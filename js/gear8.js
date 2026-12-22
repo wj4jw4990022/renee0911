@@ -59,7 +59,7 @@ function pinTick(h){ const p = S.pinCell; if (!p || !p.mat) return; if (p.k) p.c
 function smHunt(k){ const h = H(), F = smFoe(k), X = rcpOf(SM.sl, SM.z).list.find(x => x.k === k); if (!zoneOpen(F.z)) return; if (typeof taCut === 'function') taCut();
   S.pinCell = { z:F.z, c:F.c, day:dk(), mat:1, k, n:X ? X.n : 1 }; closeMission(); if (typeof closeSheet === 'function') closeSheet();
   const what = F.lock ? CELL_N[F.z][F.c] : `打${F.n}`;
-  if (h.act === 'hunt' && h.gateGo == null && !(S.gateCh != null && gateOn(S.gateCh)) && !(h.target && h.target.gate)) { startHunt(F.z); if (h.zone === F.z && (h.cell || 0) === F.c) say(F.lock ? `好，我去${what}多打幾隻，把路打開` : `缺${matName(k)}？好，我去${what}`); }   // 他不想去那一層時 pickCell 自己會說
+  if (h.act === 'hunt' && h.gateGo == null && !(S.gateCh != null && gateOn(S.gateCh)) && !(h.target && h.target.gate)) { startHunt(F.z); if (h.zone === F.z && (h.cell || 0) === F.c) say(F.lock ? `好，我去${what}多打幾隻，把路打開` : `缺${matName(k)}？好，我去${what}`); else if (h.capGo) say(`好，我先回村子，再去${what}`);   /* §A2-5-1：人在王都 */ }   // 他不想去那一層時 pickCell 自己會說
   else if (smAway(h)) toast(`${h.name}忙完，下次出門就去${what}`);
   else say(`好，我下次出門就去${what}`);
   renderAll(); save(); }

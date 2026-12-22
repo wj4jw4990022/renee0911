@@ -16,7 +16,7 @@ const CB_MAN = { seed:'q-guild', name:'商會的人', sex:'m', age:45, _cloth:'#
 const CB_OWN = ['mail', 'sick', 'new'];   // 自己收尾的段落：信差、養傷、去新房子（capnew.js）
 let CBS = null;   // 正在演的一段：{ k:'ask' 商會的人走進事務所／'go' 走出村口／'sign' 掛招牌, c:演了幾毫秒 }（不存檔）
 const cbLook = (x, wild) => { if (typeof MAPZ !== 'undefined') MAPZ = null; V.pan = null; V.drag = null; cam.snap = 1; scnFade(); V.look = { b:{ x:x - 1, w:2, t:0, y:wild ? 128 : null }, hn:H().name, gen:S.gen, me:1, cb:1 }; };
-const cbFree = () => zgFree(20) && hourOf() >= 10 && !S.agOut && !V.look && !ROADV && !CBS && !(typeof ME_F !== 'undefined' && ME_F) && !document.hidden;
+const cbFree = () => !(typeof dunWk === 'function' && dunWk()) /* 地震、第一次下洞那週不問 */ && zgFree(20) && hourOf() >= 10 && !S.agOut && !V.look && !ROADV && !CBS && !(typeof ME_F !== 'undefined' && ME_F) && !document.hidden;
 const cbDue = () => { const Z = zg(), c = S.cb; if (!zoneOpen(2)) return false; if (c) return false; return Z.w && Z.w.m == null ? zgTalked() : true; };   // 剛打開荒地：講完隔 2 小時；舊存檔荒地早就開了：找個早上來問
 function cbAsk(){ cbLook(VD.office); CBS = { k:'ask', c:0, lt:performance.now(), dur:4200, end(){ V.look = null; cam.snap = 1; scnFade(); S.cb = { st:'no', a:dk() }; const Z = zg(); if (Z.w) Z.w.m = S.day; S.featWk = S.featDay = dk(); const lack = CB_OPEN - Math.floor(S.gold);
   ask('cbrent', `（王都大街有間空店面，離荒地很近。要不要租來當分部？開張費 ${fmt(CB_OPEN)} 金，之後每個月房租 ${fmt(CB_RENT)} 金。${lack > 0 ? `你還差 ${fmt(lack)} 金。` : ''}）`, [`租下來（${fmt(CB_OPEN)} 金）`, '再等等'], {}, 2); renderAll(); save(); } }; }
@@ -121,7 +121,7 @@ function cbTick(h, hr){ if (!S.cb || S.cb.st !== 'on') return;
 // 在分部休息的那一週照休假算（不算上班）
 { const d0 = dayEnd; dayEnd = function(){ const h = H(); let far = 0; if (h && !offline && h.capR === dk() && !h.mission && ['post', 'home'].includes(h.act)) { far = cbFar(h) && h.act === 'post'; h.act = 'rest'; if (far) h.postWake = dk() + 1; } return d0.apply(this, arguments); }; }
 // 早上從村子出發去荒地：說一句
-{ const s0 = startHunt; startHunt = function(z){ { const h = H(); if (h) h.capR = 0; if (!offline && cbOpen() && cbFar(h) && !h.capB && z < 2) { const near = S.gateCh != null && S.gateCh < 2 && typeof gateOn === 'function' && gateOn(S.gateCh); const asked = h.obeyed && S.plan - 1 === z;   /* 你的方針排草原、森林：先回村再去 */ if (!near && !asked && !cbMust(h) && danger(ratio(h, zD(2))).i < 2) z = 2; else { h.capGo = { d:dk(), z }; h.act = 'idle'; h.zone = -1; h.capB = 0; h.capN = 2; goHome(); return; } } }   // 人在王都：沒事就在荒地打怪；太危險或有村子那邊的事就回村
+{ const s0 = startHunt; startHunt = function(z){ { const h = H(); if (h) h.capR = 0; if (h && z >= 2 && typeof dunNearWk === 'function' && dunNearWk(h)) { z = 0; say('草原最近怪怪的，我去看看。'); } if (!offline && cbOpen() && cbFar(h) && !h.capB && z < 2) { const near = S.gateCh != null && S.gateCh < 2 && typeof gateOn === 'function' && gateOn(S.gateCh); const asked = h.obeyed && S.plan - 1 === z || S.pinCell && S.pinCell.mat && S.pinCell.z === z;   /* 你的方針排草原、森林，或打造叫他去打零件：先回村再去 */ if (!near && !asked && !cbMust(h) && danger(ratio(h, zD(2))).i < 2) z = 2; else { h.capGo = { d:dk(), z }; h.act = 'idle'; h.zone = -1; h.capB = 0; h.capN = 2; goHome(); return; } } }   // 人在王都：沒事就在荒地打怪；太危險或有村子那邊的事就回村
   const r = s0.call(this, z), h = H(); if (!offline && cbOpen() && h.act === 'hunt' && h.zone >= 2 && !cbFar(h) && h.capSay !== dk()) { h.capSay = dk(); say(pickS(['這次要住王都，行李帶好了', '走吧，去王都那邊住兩晚'])); } return r; }; }
 
 // 樓上的小房間：乾淨的牆、床、地毯、牆上掛著事務所的盾牌、床邊一盞燈、行李放在牆角（map.js 屋內 post 叫這裡）

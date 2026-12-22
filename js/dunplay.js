@@ -146,7 +146,8 @@ async function sIdent(mk){ kind = mk ? 'make' : 'ident'; reset(); scene = 'vil';
   await wait(1350); const h = H(), I = dunInfo(h, it); card(h, it, I); await wait(700 + (it.x || []).length * 260); const L = 3 - I.n;
   const t = I.own ? (I.tut ? `${SLOT_N[it.slot]}已經有一件了。用不到的拆成碎片，存滿 ${DUN_SH} 個可以換缺的。` : `${SLOT_N[it.slot]}已經有一件了。`) : L > 0 ? `是${SLOT_N[it.slot]}！還缺 ${L} 件就湊齊了。` : `${SET_D[0].n}四件都湊齊了！`;
   const o = I.own ? [{ t:'拆成碎片', s:'得到 1 個', c:I.dp > 0 ? '' : 'au' }, { t:'換成這件', s:`舊的（${ICOL[I.own.c].n}）拆掉`, c:I.dp > 0 ? 'au' : '' }] : [{ t:'給他穿上', s:I.back ? `身上那件回收 +${fmt(I.back)} 金` : '', c:I.dp >= 0 ? 'au' : '' }, { t:'放套裝櫃', s:'以後再穿', c:I.dp >= 0 ? '' : 'au' }];
-  const i = await choose(t, o, 2); D.card.className = 'dbox dcard'; dunTake(h, it, Object.assign(I, { mk:!!mk }), i);
+  let i = await choose(t, o, 2); const w = gearOf(h)[it.slot]; if (!I.own && i === 0 && w && w.set == null && w.c >= 6) i = await choose(`身上那件是${ICOL[w.c].n}，很難再做出來。真的要回收？`, [{ t:'回收，穿這件' }, { t:'放套裝櫃', s:'以後再穿', c:'au' }], 2);   // §E3-9：最上面兩級再問一次
+  D.card.className = 'dbox dcard'; dunTake(h, it, Object.assign(I, { mk:!!mk }), i);
   if (I.own) { if (i === 0) ident.brk = 1; const d = { x:94, y:-36, k:'shard', a:1 }; drops.push(d); spark(94, -36, 16); SFX('snip'); await tween(420, q => { d.x = lerp(94, 104, q); d.y = lerp(-36, -4, q) - Math.sin(q * Math.PI) * 14; }); await wait(250); d.a = 0; if (i === 0) ident = null; say(`拿到 1 個碎片，現在有 ${dun().sh} 個。`); }
   else { SFX('trust_up'); hero.emo = ['開心', T + 2400]; if (!I.own && i === 0) bub(hero, '穿起來剛剛好！', 1800); }
   await wait(900); ident = null; look(88, -22); if (mk) { close(); renderAll(); return; }
