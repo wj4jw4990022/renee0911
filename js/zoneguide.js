@@ -63,6 +63,7 @@ function zgHut(h){ const Z = zg(); if (Z.all || Z.hut != null || !Z.f || Z.f.st 
 function zgWaste(){ zgCard('事務所', '事務所變大了', ['荒地開了，那邊的委託報酬更高。', `事務所也變大了，\n每個月固定多付 ${UPK_Z[2]} 金，下個月開始。`], () => { zg().w.m = S.day; }); }
 
 // 一直看著（一秒一次）
+{ const s0 = showSummary; showSummary = function(){ const B = S && S.zg && S.zg.big; if (B && B.q && B.t == null) B.q = dk(); return s0.apply(this, arguments); }; }   // 離線剛回來：他還沒講「想去下一區」，從現在重新算兩週
 function zgTick(){ if (!S || offline || OFFP || performance.now() < 6000 || S.needPick) return; const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return; const Z = zg(), B = Z.big, dr = typeof DR !== 'undefined' && DR;
   if (h.wish && h.wish.k === 'zone' && !zoneOpen(h.wish.z)) h.wish = zgWish();   // 舊存檔：許了還沒開的地方，換成開到最遠的那一區，期限重新算
   if (B && !B.q) { if (dk() > B.d) { B.q = dk(); zoneBig(h, B.z); } }

@@ -73,5 +73,5 @@ function upAnim(h, sl, it, o, back){ const I = fgImg(), f = it.f || 0, md = o.mo
     [Math.round(2100 * T), () => { st.classList.remove('cfspin'); st.classList.add('cfres');
       msg.innerHTML = !ok ? '<span class="mu">沒成功……卷軸用掉了（裝備沒事）</span>' : `<span class="cg">${jump ? '跳階成功！' : '成功！'}</span>${scr ? '詞條變強了' : esc(itemName(h, it))}`;
       if (ok && line) B.querySelector('.cfst').innerHTML = line;   // 結果出來才寫變多少
-      if (ok) say(pickS(jump ? ['整個不一樣了！', '這把……在發光！', '謝啦老闆！跳上去了！'] : ['亮起來了！', '這下更順手了', '謝啦老闆！'])); }],
+      if (ok) gladSay(pickS(jump ? ['整個不一樣了！', '這把……在發光！', '謝啦老闆！跳上去了！'] : ['亮起來了！', '這下更順手了', '謝啦老闆！'])); }],
   ], () => { B.querySelector('.cfend').innerHTML = `<div class="fgbt"><button class="pb au smb" id="cfOk">好</button></div>`; $('cfOk').onclick = () => { renderAll(); back && back(); }; }); }

@@ -15,6 +15,9 @@ function bigFill(t, ctx){ t = varPick(t, ctx); const h = H(), V2 = Object.assign
     真正的目標:(GOALS[h.goal] && GOALS[h.goal].d ? GOALS[h.goal].d.split(/[，、。]/)[0].replace(/^想/, '') : '過自己想過的日子'), 新職業:'新的職業', 原因:'我想換個活法', 東西:'燉菜', 折衷:'一半', 年數:String(Math.max(1, Math.round((S.day - (h.joined != null ? h.joined : h.born)) / 12))), 醜聞內容:'做了見不得人的事', 精英素材:'牠身上的東西', 第一隻怪:'草原上最弱的那隻', 店的種類:'一間小店', 藥水數:'兩', 武器:'武器', 條件:'你的條件', 朋友:'朋友們', 寶物:'其中一件', 精英怪:(typeof ELITE_N !== 'undefined' && typeof topZ === 'function' && ELITE_N[topZ()]) || '那隻大傢伙', 勁敵:'那個傢伙', 徒弟:'那孩子', 下一區:'下一區', 週:'幾', 幾週:'好幾', 幾次:'好幾', 多久:'好一陣子', 你說的話:'那句話', 上次:'出去', 等級:'更高', 幾隻:'好多', 你去的地方:'外面', 抽成:'這麼多', 想要:'少一點', 在意:'別的事', 心願:'那件事', 案子:'那個案子' }, (ctx && ctx.v) || {});
   return String(t).replace(/\{(.+?)\}/g, (m, k) => V2[k] != null ? V2[k] : k).replace(/([\u4e00-\u9fff])[ ]+(?=[\u4e00-\u9fff])/g, '$1').replace(/那隻那隻/g, '那隻'); }   // 12/17 試跑：{怪} 沒帶名字時是「那隻怪」，原句又寫「那隻{怪}」會變「那隻那隻怪」   // v20.99（12/8 試跑「剩 一 天」）：中文字中間的空格拿掉（數字旁邊的照留）
 // 條件（▸ 後面那段）：一個詞一個詞看，對上越多越優先；「其他」「平常」是預設
+// 收尾句子裡沒拆開的「▸ 過世：」：拆成條件，不要照字念出來（受傷、生病各算一種）
+Object.values(BIGT).forEach(E => { if (E.end) E.end = E.end.flatMap(e => { const m = /^▸\s*([^：]+)：/.exec(e.t || ''); return m ? m[1].split('、').map(c => Object.assign({}, e, { c, t:e.t.slice(m[0].length) })) : [e]; }); });
+const MATE_NO = /家幫忙|家門口|賣麵包|院子沒人整理|我的朋友/;   // 過世的是另一半時不說的（住在一起，不是朋友家）
 function condScore(c, ctx){ if (!c) return .5; if (c === '其他' || c === '平常') return .3; const h = H(), fl = (ctx && ctx.flags) || [];
   let n = 0; for (const w0 of c.split(/[、，]/)) { const w = w0.trim(); if (!w) continue; let ok = false;
     if (/成家/.test(w) && famNoLove(h)) return 0;   /* §B7 另一半過世後不說想找對象、想有個家（「最在乎成家」也算，所以排在最前面） */
@@ -79,7 +82,7 @@ const BIG_CTX = { 12:lone12, 3:tiredCtx, 13:riskCtx, 4:strikeCtx, 14:poachCtx, 6
 const bigEndFl = (ctx, f) => { if (!ctx) return; if (DR && DR.ctx === ctx) DR.res = 1; ctx.flags = ctx.flags || []; if (!ctx.flags.includes(f)) ctx.flags.push(f); };   // 收尾照結果記一個情況（陪他、下個月、排休、照去……）；收尾寫「沒X」＝沒有記到 X
 const BIG_SET = { '13:0:1':'換掉' };   // v22.60：這個選項選了就記下結果（說法不合他胃口也一樣，你的決定照算）
 const BIG_NO = { '12:0:2':'month', '18:0:3':1 };
-function pickBr(list, ctx){ if (!list || !list.length) return null; list = famPick(list, x => x.t);   /* §B7 */ if (((ctx && ctx.flags) || []).includes('另一半')) { const w = list.filter(x => /另一半/.test(x.c || '')); if (w.length) list = w; }   /* 過世的是另一半，一定說另一半那幾句，不說「昨天經過還揮手」 */ let best = [], bs = -1; list.forEach(x => { const v = condScore(x.c, ctx); if (v > bs) { bs = v; best = [x]; } else if (v === bs) best.push(x); }); return bs > 0 ? bigFresh(best) : list[list.length - 1]; }
+function pickBr(list, ctx){ if (!list || !list.length) return null; list = famPick(list, x => x.t);   /* §B7 */ if (((ctx && ctx.flags) || []).includes('另一半')) { const w = list.filter(x => /另一半/.test(x.c || '')), k = list.filter(x => !MATE_NO.test(x.t)); if (w.length) list = w; else if (k.length) list = k; }   /* 過世的是另一半：有專用的就說專用的，沒有的也不說「去他家幫忙」這種朋友的話 */ let best = [], bs = -1; list.forEach(x => { const v = condScore(x.c, ctx); if (v > bs) { bs = v; best = [x]; } else if (v === bs) best.push(x); }); return bs > 0 ? bigFresh(best) : list[list.length - 1]; }
 // 〔效果〕：只做看得出來的（信任、心情、壓力、放假、承諾），其他是劇情提示
 function bigFx(fx, ctx, you){ if (!fx) return; const h = H(), cnt = (k, s) => { const m = fx.match(new RegExp(k + '\\s*([+＋−－-](?:\\s*[+＋−－-])*)')); if (!m) return 0; const t = m[1].replace(/\s/g, ''); return (/[+＋]/.test(t[0]) ? 1 : -1) * t.length; };
   const tr = cnt('信任'), md = cnt('心情'), st = cnt('壓力');
@@ -95,6 +98,7 @@ function bigFx(fx, ctx, you){ if (!fx) return; const h = H(), cnt = (k, s) => { 
 // ---------- 大事排隊：他有空、你在、沒有別的事才開始 ----------
 function bigQueue(no, ctx = {}){ if (offline || !BIGT[no]) return; S.bigQ = S.bigQ || []; S.bigSeen = S.bigSeen || {};
   if (typeof elderCheer === 'function') { const fl = ctx.flags || [], w = no === 6 ? (fl.includes('魔王') ? '打倒了魔王' : '第一次打倒強敵') : no === 8 ? `可以去${(ctx.v || {}).下一區 || '下一區'}了` : no === 10 && fl.includes('得獎') ? '在年度大賞得獎' : null; if (w) elderCheer(w); }   // v19.16：前代來祝賀
+  if (no === 23 && (ctx.flags || []).includes('另一半')) S.bigQ = S.bigQ.filter(x => x.no !== 23);   // 另一半過世：排在朋友那段前面，不會被擠掉
   if (S.bigQ.some(x => x.no === no)) return; if (!ctx.force && S.day - (S.bigSeen[no] ?? -99) < (ctx.cd || 12)) return;
   S.bigQ.push({ no, ctx, d:S.day }); }
 // §I2-5b v23.09：現在開得出來的是第幾件（−1＝沒有）。家裡出事時只談 famBigOk 那幾件；他要不要去門口等、今晚能不能陪他，也都看這個，才不會站在門口等一件不會開的事
@@ -115,7 +119,7 @@ const BIG_WARM = [22, 23, 27];   // v20.99：只用溫暖的大事（家裡出�
 const STYLE_LIKE = { brave:[['務實', '嚴格'], '關心'], careful:[['務實', '關心'], '開玩笑'], hot:[['一起感受', '開玩笑'], '務實'], calm:[['務實', '追問'], '一起感受'], curious:[['追問', '開玩笑'], '嚴格'], loyal:[['關心', '嚴格'], '追問'], proud:[['一起感受', '嚴格'], '開玩笑'], rash:[['務實', '開玩笑'], '追問'], timid:[['關心', '一起感受'], '嚴格'], cheery:[['開玩笑', '一起感受'], '嚴格'] };
 function styleHit(h, a){ if (!h || !a) return 0; const f = (k, w) => { const L = STYLE_LIKE[k]; return !L ? 0 : L[0].includes(a) ? w : L[1] === a ? -w : 0; };
   return f(h.trait, 1) + (h.trait2 && h.trait2 !== h.trait ? f(h.trait2, .5) : 0); }
-function bigOpen(no, ctx = {}){ const E = BIGT[no], h = H(); if (!E || DR) return; const ctx0 = { flags:(ctx.flags || []).slice(), v:Object.assign({}, ctx.v || {}) }; if (BIG_CTX[no]) BIG_CTX[no](h, ctx); S.bigSeen = S.bigSeen || {}; if (typeof statPop === 'function') statPop('big'); if (ctx.fin && ctx.fin.q && typeof statUnq === 'function') statUnq(ctx.fin.q);   /* v21.49：同一題不算兩次 */
+function bigOpen(no, ctx = {}){ const h = H(), E = no === 23 && (ctx.flags || []).includes('另一半') && BIGT[23] ? Object.assign({}, BIGT[23], { n:'家裡變安靜了' }) : BIGT[no]; if (!E || DR) return; const ctx0 = { flags:(ctx.flags || []).slice(), v:Object.assign({}, ctx.v || {}) }; if (BIG_CTX[no]) BIG_CTX[no](h, ctx); S.bigSeen = S.bigSeen || {}; if (typeof statPop === 'function') statPop('big'); if (ctx.fin && ctx.fin.q && typeof statUnq === 'function') statUnq(ctx.fin.q);   /* v21.49：同一題不算兩次 */
   if (ctx.fin) ctx.pre = Math.min(ctx.pre || 0, E.rounds.length);   // v20.98：先演的輪數不能比寫好的多，不然演完就直接關掉、沒做決定
   S.bigSeen[no] = S.day; DR = { no, E, ctx, r:0, step:'open', paused:S.paused }; S.paused = true;
   DR.id = S.bigN = (S.bigN || 0) + 1; S.msgs.push({ k:'big', t:E.n.replace(/（.*?）/g, ''), id:DR.id, d:S.day, hr:Math.round(hourOf() * 6) / 6, loc:'事務所' });   // v19.36（定案草圖 07-03）：大事在紀錄裡收成一張卡
@@ -167,7 +171,7 @@ function thRound(){ if (DR.ctx.fin && DR.r >= (DR.ctx.pre || 0)) return thFin();
     if (no) { adj('trust', -2); if (no === 'month' && !(S.prom || []).some(p => !p.st && p.k === 'company')) { promiseAdd('下個月陪你', DR.ctx); const p = S.prom[S.prom.length - 1]; p.until = S.day + 2; } if (no === 'month') { bigEndFl(DR.ctx, '下個月'); bigEndFl(DR.ctx, '約成'); } }   // v21.28（開發者 12/11 第 74 項）：拒絕、往後推只扣一點信任，愛心照原本的算；說了「下個月」就記進約定本
     DR.emo = sh > 0 ? 'love' : sh < 0 ? (warm ? 'sad' : 'angry') : null;   // v20.98：說法對不對他的胃口（v21.28：這行在 v21.26 被註解蓋掉，救回來）
     if (sh > 0) { adj('trust', 2 * sh); adj('mood', sh); } else if (sh < 0) { adj('trust', sh); adj('mood', 2 * sh); }
-    const bad = sh < 0 && R.bad && R.bad[i] && bigAlt(R.bad[i]);   // v20.99（12/8 開發者選乙）：說錯時他改說另外寫好的那句（不再是好話前面加「臉一沉」）；溫暖的大事是受傷、退縮，頭上換難過
+    const bad = sh < 0 && R.bad && R.bad[i] && bigAlt((DR.ctx.flags || []).includes('另一半') ? R.bad[i].split('｜').filter(t => !MATE_NO.test(t)).join('｜') : R.bad[i]);   // v20.99（12/8 開發者選乙）：說錯時他改說另外寫好的那句（不再是好話前面加「臉一沉」）；溫暖的大事是受傷、退縮，頭上換難過
     thDraw(); if (bad) return thSay(bigFill(bad, DR.ctx), thRound);
     if (!br || !br.t) return thRound();
     bigFx(br.fx, DR.ctx, yo[0]); let t = bigFill(br.t, DR.ctx); if (sh < 0 && !warm) t = '（臉一沉）' + t.replace(/^（.*?）/, '');

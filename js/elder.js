@@ -128,9 +128,9 @@ function elvMonth(h){ if (S.elvG && S.elvG.d !== S.day) S.elvG = null;
 { const t0 = elderTick; elderTick = function(h){ const r = t0.apply(this, arguments); try { elvMonth(h); } catch (e) { console.error(e); } return r; }; }
 
 // ---------- 開演 ----------
-const elvBusy = () => LFE || (typeof TA !== 'undefined' && TA) || (typeof hmOn === 'function' && hmOn()) || (typeof GWIN !== 'undefined' && GWIN) || famHold(H()) || famQuiet(H()) /* 家裡來信出事、媽媽剛過世那段時間先不來 */ || H().hw /* 合成一版 12/22：性格動作、受重傷後的回憶、守門倒下的畫面、受傷走回村子的路上，都等演完 */ || lfeBusy() || !lfeRun() || isAsleep() || !lfeMe() || S.lfeA || (S.lfeQ && S.lfeQ.length) || (typeof WR !== 'undefined' && WR) || (typeof V !== 'undefined' && V.look);
+const elvBusy = () => LFE || (typeof TA !== 'undefined' && TA) || (typeof hmOn === 'function' && hmOn()) || (typeof GWIN !== 'undefined' && GWIN) || famGrief(H()) /* 家裡來信出事、媽媽剛過世那段時間先不來 */ || H().hw /* 合成一版 12/22：性格動作、受重傷後的回憶、守門倒下的畫面、受傷走回村子的路上，都等演完 */ || lfeBusy() || !lfeRun() || isAsleep() || !lfeMe() || S.lfeA || (S.lfeQ && S.lfeQ.length) || (typeof WR !== 'undefined' && WR) || (typeof V !== 'undefined' && V.look);
 const elvOff = (e, h) => (h.mission && (h.mission.comp === e.id || (h.mission.comp && h.mission.comp.id === e.id))) || (e.sick || 0) > dk();   // 他正陪勇者出任務、或在養傷：先等
-function elvPend(){ const Q = S && S.elv, h = S && H(); if (!Q || offline || elvBad(h)) return; if (famHold(h) || famQuiet(h)) Q.off = 1;   /* 被家裡的事擋到換月：下個月補來一次，不算你漏掉 */ if (elvBusy()) return; const e = npc(Q.id); if (!e) { S.elv = null; return; }
+function elvPend(){ const Q = S && S.elv, h = S && H(); if (!Q || offline || elvBad(h)) return; if (famGrief(h)) Q.off = 1;   /* 被家裡的事擋到換月：下個月補來一次，不算你漏掉 */ if (elvBusy()) return; const e = npc(Q.id); if (!e) { S.elv = null; return; }
   if (Q.k !== 'cup' && (!e.alive || e.ill)) { S.elv = null; return; } if (Q.k === 'vis' && elvOff(e, h)) return;
   const hr = hourOf(); if (hr < 7 || hr >= 19) return;
   const here = lfeCanShow(h); if (here) return elvGo(Q, e, h, 1);

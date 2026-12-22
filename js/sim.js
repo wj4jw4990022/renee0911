@@ -62,7 +62,7 @@ const examDue = () => { const nx = rankOf() + 1; return nx < RANKS.length && exa
 function examByOpen(where){ const nx = examDue(); if (!nx) return; const r0 = rankOf(); S.exam = nx; S.examCd = 0; const r1 = rankOf(); addFame(30 + nx * 15);
   if (r1 > r0) { ev('good', '晉升', `${where ? where + '，' : ''}公會認可了實力：通過升格考核！你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`); if (r1 >= UNLOCK.legend) S.legend = 1; try { $('dOffice').classList.add('on'); } catch (e) {} }
   else ev('good', '考核通過', `${where ? where + '，' : ''}公會認可了實力：通過升格考核`);
-  logLife('通過升格考核'); if (!offline && r1 > r0) setTimeout(() => say('考核過了！事務所要升格了！'), 2500); }   // 檢查員 12/16：晚一點講，不跟開路那句疊在一起
+  logLife('通過升格考核'); if (!offline && r1 > r0) setTimeout(() => gladSay('考核過了！事務所要升格了！'), 2500); }   // 檢查員 12/16：晚一點講，不跟開路那句疊在一起
 const rankOf = () => { let r = 0; for (let i = 1; i < RANKS.length; i++) { if (rankOk(i) && (S.exam || 0) >= examNeed(i)) r = i; else break; } return r; };   // 王都經紀公司以上：旗下勇者要打倒過魔王
 const unlockMsg = r => r >= RANKS.length - 1 ? '。這是一個經紀人能走到的最高處' : `，委託報酬變高了${rkOpen(r) ? `，還開了：${rkOpen(r)}` : ''}`;   // v21.86：跟等級小卡用同一份（office9.js 的 RK_OPEN）
 function addFame(v){ if (v > 0 && S.vault && S.vault.medal) v *= 1 + .05 * S.vault.medal.lv; if (v > 0 && typeof stT === 'function' && stT('noble', 0)) v *= 1.1;   /* v19.9：王國勳章 */ if (typeof pfAdd === 'function') pfAdd(PF_WHO || H(), v); const r0 = rankOf(); S.fame = Math.max(0, S.fame + v); const r1 = rankOf(); if (r1 > r0) { ev('good', '晉升', `你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`); if (r1 >= UNLOCK.legend) S.legend = 1; $('dOffice').classList.add('on'); } }
@@ -2041,7 +2041,7 @@ function awSay(h, tx){ document.querySelectorAll('#mission .awsay').forEach(e =>
 function showSummary(a){
   const h = H(), b = snapOf(); if (b.gen !== a.gen || ['dead', 'retired', 'left'].includes(h.act)) return;
   const weeks = b.k - (a.k != null ? a.k : a.day * WK), months = weeks >= WK ? Math.round(weeks / WK) + ' 個月' : weeks + ' 週'; if (weeks < 1) return;   // v21.28：不到一個月寫幾週
-  const evs = S.msgs.filter(m => m.d >= a.day && m.k.startsWith('ev') && m.g !== '村子' && m.g !== '日記').slice(-8);
+  const evs = S.msgs.filter(m => (m.w != null && a.k != null ? m.w >= a.k : m.d >= a.day) && m.k.startsWith('ev') && m.g !== '村子' && m.g !== '日記').slice(-8);
   const nws = (S.news || []).slice(a.nw).slice(-3);
   // 種田台詞對上收成（開發者 12/15 三項都選甲）：有種田才提田，講他真的收到的東西（不寫數字，數字在下面卡片上）；每週收的量固定，不說「收成不錯」
   const fw0 = (S.farmN || 0) - (a.farmN || 0), cr0 = (S.cropN || 0) - (a.cropN || 0), crN0 = matName(S.cropK || farmKey());
