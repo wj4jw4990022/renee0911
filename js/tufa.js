@@ -71,7 +71,7 @@ function tfPost(){ const h = H(); if (!h || ['dead', 'retired', 'left', 'dying']
   if (offline) return;
   // 守夜的泡泡：他一走進據點就看不到泡泡了，進門那一刻還沒回就他自己決定（不留到隔天）
   if (S.bq && S.bq.q.key === 'pguard' && !S.bq.open && typeof postIn === 'function' && postIn(h) && !tfCapHold()) { const q = S.bq.q; S.bq = null; bqAuto(q, true); bqDraw(); renderAll(); }
-  const z = postZ(h), hr = hourOf(); if (!z || !tfPostStay(h)) { h.moonAt = null; return; }
+  const z = postZ(h), hr = hourOf(); if (!z || !tfPostStay(h) || (z === 2 && cbOpen()) /* 住在自己的分部，不守夜 */) { h.moonAt = null; return; }
   if (h.moonAt && postIn(h) && hr >= 19.5) { h.moonAt = null; tfMoon(h, z); return; }   // 喝一杯：等他真的進了據點、晚一點才寫
   if (hr < 16 || hr >= 22) return;
   const inn = postIn(h), dd = postDoor(z); if (!inn && (!dd || Math.abs(h.x - dd[0]) > 70 || Math.abs(h.y - dd[1]) > 30)) return;   // 演出：他走到據點門口時隊長才出來問（還沒走到就先不擲）

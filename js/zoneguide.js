@@ -1,7 +1,7 @@
 // §K0-3　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // 勇者經紀人 · zoneguide.js：森林打開、荒地打開時的帶路（方絢 12/22「兩個都照做」；事件順序表在專案資料夾 森林和荒地打開時的帶路/）
 //   森林：打贏隔天他來找你講 → 隔 2 小時跳「森林入口可以去了」→ 夠強就帶你接第一件森林委託，不夠強先去強化；之後獵人小屋、小屋的案子、紮營、採集點、對手動向、商會，一個月開一樣
-//   荒地：打贏隔天他來找你講 → 隔 2 小時跳「事務所變大了」→ 看過卡的下個月才開始每月多付 300 金
+//   荒地：打贏隔天他來找你講 → 隔 2 小時商會的人來問要不要租王都分部（branch.js）
 'use strict';
 // S.zg＝{ all:這局不用一樣一樣開（舊存檔森林早就開了、前代開過的）、big:{ z:開了哪一區, d:打贏的週, q:排了大事, t:講完的時間 }、
 //   f:{ d:打贏的週, st:0 還沒跳卡／1 還不夠強／2 可以去了, cm:跳卡的月, ok:夠強的週 }、go:公會板可以給森林的案子、g:第一件森林委託掛著、lead:黃框在帶哪一條（q 委託、up 強化）、f0:強化前的強化次數、
@@ -59,8 +59,7 @@ function zgMonth(){ if (wkOf() < 1 || hourOf() < 10 || S.featWk === dk()) return
 function zgHut(h){ const Z = zg(); if (Z.all || Z.hut != null || !Z.f || Z.f.st === 0 || postZ(h) !== 1 || !postIn(h) || hourOf() < 17 || h.act === 'mission' && mKind(h.mission) === 'night') return false; const n = OUTPOST_N[1];
   zgCard('小屋', n, h.act === 'mission' ? [`天黑了還沒打完，他今晚住${n}。`, '明天早上從這裡接著打。小攤有賣藥水，比村子貴兩成。'] : [`他太累走不回村子，今晚住${n}。`, '明天早上從這裡出發。小攤有賣藥水，比村子貴兩成。'], () => { zg().hut = S.day; }); return true; }
 
-// ================= 荒地：每月多付 300 金 =================
-function zgWaste(){ zgCard('事務所', '事務所變大了', ['荒地開了，那邊的委託報酬更高。', `事務所也變大了，\n每個月固定多付 ${UPK_Z[2]} 金，下個月開始。`], () => { zg().w.m = S.day; }); }
+// 荒地：商會的人來問要不要租王都分部（branch.js cbAsk，方絢 12/22；原本是「事務所變大了」那張卡）
 
 // 一直看著（一秒一次）
 { const s0 = showSummary; showSummary = function(){ const B = S && S.zg && S.zg.big; if (B && B.q && B.t == null) B.q = dk(); return s0.apply(this, arguments); }; }   // 離線剛回來：他還沒講「想去下一區」，從現在重新算兩週
@@ -75,7 +74,7 @@ function zgTick(){ if (!S || offline || OFFP || performance.now() < 6000 || S.ne
   if (zgFree(24) && zgHut(h)) return;   // 他常常 21 點後才走到小屋
   if (!zgFree()) return;
   if (Z.f && Z.f.st === 0) { if (zgTalked()) zgForest(h); return; }
-  if (Z.w && Z.w.m == null) { if (zgTalked() && hourOf() >= 10) zgWaste(); return; }
+  if (Z.w && Z.w.m == null) return;   // 商會的人還沒來：別的先等
   if (Z.f && Z.f.st === 1 && zgWait(h)) return;
   zgMonth(); }
 setInterval(() => { try { zgTick(); } catch (e) { console.error(e); } }, 1000);

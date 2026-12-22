@@ -16,7 +16,8 @@ const CAPB_L = [
   { id:'branch', n:'空店面', t:0, x:570, art:'branch', door:614, nx:602, ny:-98 } ];
 const capBld = id => CAPB_L.find(b => b.id === id), capDoor = id => CAP.x0 + capBld(id).door;
 const CAP_ST = [[400, 432], [56, 90]];   // 石階：[下面那層的 x, 上面那層的 x]（map.js CAPST 用）
-const capOn = () => !!(S && S.cb && S.cb.on != null);   // 分部租下來、招牌掛上去了
+const capNmOn = () => capOn() || (typeof CBS !== 'undefined' && !!CBS && !!CBS.hit);   // 招牌釘好的那一下，名字跟著換
+const capOn = () => !!(S && S.cb && S.cb.on != null && !S.cb.shut);   // 分部租下來、招牌掛上去了
 
 // ---------- 房子和小東西（草圖的畫法；正式圖好了換掉 CA 裡同名的就行，大小不變） ----------
 const CA = {};
@@ -154,7 +155,7 @@ function drawCapital(now, h){ const a = CAP.x0, b = CAP.x1 + 14, G = CAPG, ST = 
     if (dark && (B.id !== 'branch' || capOn())) { const s = B.img ? c : capArt(B, 1); capLit(capLitOf(B.id, s, w, q, B.id === 'arena' ? CAP_FIRE : null), a + B.x, y, w, q); } });
   if (see(15, 114)) { const F = BFRONT.capgate, im = BFIMG.capgate; if (im && im.complete) ctx.drawImage(im, a + 15, G[0] - 2 - F[1]); }   // 入口的石拱門
   { const co = rideCanvas('coach_0', 'ride'); if (see(230, 70)) ctx.drawImage(co, Math.round(CAPCOACH() - co.width / 2), G[0] + 2 - co.height); }   // 一台馬車
-  if (typeof gwCapGate === 'function') gwCapGate();   // §K0-3：往荒地的城門（gwin.js）
+  cbTieDraw(); if (typeof gwCapGate === 'function') gwCapGate();   // §K0-3：往荒地的城門（gwin.js）
   CAP_LAMP.forEach(([x, t]) => { if (!see(x - 20, 40)) return; akPut(ctx, akLamp(night), a + x, G[t] - 4);
     if (night) { ctx.fillStyle = 'rgba(255,226,122,.18)'; ctx.beginPath(); ctx.arc(a + x, G[t] - 33, 15, 0, 7); ctx.fill(); const c = akLamp(true); capLit(capLitOf('lamp', c, c.width, c.height), a + x - c.width / 2, G[t] - 4 - c.height, c.width, c.height); } });
   CAP_STR.forEach(([x0, x1, t, dy]) => { if (!see(x0, x1 - x0)) return; const n = Math.round((x1 - x0) / 15), Y = G[t] + dy; let px = a + x0, py = Y; ctx.strokeStyle = AK_OL; ctx.lineWidth = 1; const c = akLantern();
@@ -164,14 +165,13 @@ function drawCapital(now, h){ const a = CAP.x0, b = CAP.x1 + 14, G = CAPG, ST = 
   const gd = rideCanvas('guard', 'wild'); [[100, 130, 0, .4], [130, 290, 1, 1.3], [560, 700, 1, .7], [240, 300, 2, 0], [410, 470, 2, 2]].forEach(([x0, x1, t, ph]) => {   // 衛兵巡邏
     const q = (Math.sin(now / 4000 + ph) + 1) / 2, x = a + x0 + (x1 - x0) * q, left = Math.cos(now / 4000 + ph) < 0; if (!see(x - a - 15, 30)) return; ctx.save(); ctx.translate(Math.round(x), G[t] - gd.height); if (left) ctx.scale(-1, 1); ctx.drawImage(gd, -gd.width / 2, 0); ctx.restore(); });
   if (typeof drawExit === 'function') drawExit(signX('c'), G[0] - 1, ['荒地', '海岸']);   /* v19.86：王都大街最右端一根路標、兩塊牌子 */
-  nameTag(ctx, '王都', a + 72, G[0] - 76, 'hero'); CAPB_L.forEach(B => { if (see(B.nx - 40, 80)) nameTag(ctx, B.id === 'branch' && capOn() ? `${h ? h.name : ''}・王都分部` : B.n, a + B.nx, G[B.t] + B.ny, B.id === 'branch' && capOn() ? 'hero' : 'npc'); });
+  nameTag(ctx, '王都', a + 72, G[0] - 76, 'hero'); CAPB_L.forEach(B => { if (see(B.nx - 40, 80)) nameTag(ctx, B.id === 'branch' && capNmOn() ? `${h ? h.name : ''}・王都分部` : B.n, a + B.nx, G[B.t] + B.ny, B.id === 'branch' && capNmOn() ? 'hero' : 'npc'); });
   if (CAPB && performance.now() - CAPB.t < 1600 && h && !heroHidden(h)) ENC_BUB = [CAPB.text, h.x, h.y, 24]; }
 // 走在大街前面的人和攤子：畫在他前面
 { const f0 = drawVilFront; drawVilFront = function(now){ if (cam.x > CAP.x0 - 60 && cam.x < CAP.x1 + 60) try { capPeople(now, true); } catch (e) { if (!scnErr++) console.error(e); } return f0.apply(this, arguments); }; }
 // 分部的門面：沒租時釘著木板、貼一張招租；租了掛上招牌（盾牌和星星）
 function capBranch(x, y, now){ const R = (a, b, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x + a, y + b, w, h); };
   if (!capOn()) { R(40, 60, 21, 12, AK_OL); R(42, 62, 17, 8, '#fff6e8'); R(44, 64, 13, 1, '#c83a3a'); R(44, 67, 9, 1, '#8b9bb4'); return; }
-  const B = S.cb.sg; if (B && B.p != null) return;   // 正在掛招牌（branch.js 畫）
   capSign(x + 11, y + 52); }
 function capSign(x, y){ const R = (a, b, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + a), Math.round(y + b), w, h); }; R(17, 0, 10, 8, AK_OL); R(19, 1, 6, 5, '#de4646'); R(20, 6, 4, 1, '#de4646'); R(21, 2, 2, 3, '#ffec96'); R(20, 3, 4, 1, '#ffec96'); [4, 34].forEach(a => { R(a, 3, 7, 2, '#8a5a34'); }); }
 

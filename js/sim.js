@@ -1668,7 +1668,7 @@ function dayEnd(){
   if (h.health <= 0 && !offline) { die('積勞成疾，病倒後再也沒有起來', 'dead'); return; }
   // 回村
   if (was === 'hunt' || was === 'home') { goHome(); h.x = GX; h.y = GY; h.act = 'idle'; }
-  if (was === 'post') { h.act = 'idle'; h.zone = -1; h.tx = h.x; h.ty = h.y; }   // v19.18：住據點的早上從據點出發
+  if (was === 'post') { h.act = 'idle'; h.zone = -1; h.tx = h.x; h.ty = h.y; h.postWake = dk() + 1; }   // v19.18：住據點的早上從據點出發
   // 勇者自己花錢
   heroShop(); if (typeof campBuy === 'function') campBuy(h);   // v21.05（野-5）：存夠了自己買帳篷
   if (h.act !== 'mission') h.tac = 0;   // v19.0：方針只管這一趟
@@ -1706,7 +1706,7 @@ function dayEnd(){
     adj('mood', 25); adj('stress', -10); whyAdd('love', 35, 'kid'); if (!offline) say('老闆！我當爸媽了！我以後……是不是該小心一點'); lifeShift(h, 'kid');
   }
   // 事務所開銷與周轉
-  if (ME) { const u = offline ? Math.min(upkeep(), Math.max(0, S.gold)) : upkeep(); S.gold -= u; finAdd('upkeep', -u); S.upkL = { d:S.day, z:topZ(), n:zgUpk(topZ()) };   /* §G3：月結卡那行寫（荒地 +300） */ }
+  if (ME) { const u = offline ? Math.min(upkeep(), Math.max(0, S.gold)) : upkeep(); S.gold -= u; finAdd('upkeep', -u); S.upkL = { d:S.day, z:topZ(), n:zgUpk(topZ()) };   /* §G3：月結卡那行寫（礦坑 +200） */ if (typeof cbRent === 'function') cbRent();   /* §B1-3：王都分部房租 */ }
   if (ME && typeof wagePay === 'function') wagePay();   // 採集工薪水
   if (ME && S.loan > 0 && (!offline || S.gold >= LOAN_PAY)) { const pb = Math.min(S.loan, LOAN_PAY); S.gold -= pb; S.loan -= pb; finAdd('loan', -pb); }
   if (ME) healTick();   // §D4-4：最後才還神官

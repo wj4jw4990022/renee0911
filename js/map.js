@@ -104,7 +104,7 @@ let vilHits = [];
 // §新-1 v23.07（Duet v23.06 三局：開場說「我先去草原」，狀態卻寫「回家中」，選「不用」的真的先走回家）：開場那天（h.noBf）6 點答完就直接出村，不等 7 點
 const huntWake = h => h && h.noBf === dk() ? 0 : 7;
 function heroMapRaw(h){
-  if (h.act === 'hunt' && h.zone >= 0) return hourOf() < huntWake(h) && !h.campOut ? 'vil' : ZONES[h.zone].map;
+  if (h.act === 'hunt' && h.zone >= 0) return hourOf() < huntWake(h) && !h.campOut && h.postWake !== dk() /* 住據點、分部的早上人在那邊 */ ? 'vil' : ZONES[h.zone].map;
   if (h.act === 'camp' && h.campZ >= 0 && ZONES[h.campZ]) return ZONES[h.campZ].map;   // v21.05：營地   // v17.10：7:00 前在家準備
   if (h.act === 'mission' && h.mission) { if (MSPOT[h.mission.ag] || h.mission.ug) return 'vil'; const z = h.mission.z;
     const ph = mPhase(h); if (ph === 'prep') return 'vil'; if (ph === 'home') return inVil(h) ? 'vil' : 'wild';   // v17.13：還在回村的路上就照實際位置
@@ -3176,7 +3176,7 @@ const PIP_DRAW = {
   trial(h, now){ rClinic(h, now); RM('stool', 82, 48); RM('flask', 83, 38); const b = Math.floor(now / 250) % 3; pR(87 + b % 2, 22 - b, 1, 1, '#c8f0a0'); pR(86 - b % 2, 20 - b * 2, 1, 1, '#c8f0a0'); },
   // v17.55：第二批改 Kenney Q 版（design/rooms/rooms2.py）；不會動的在背景圖裡，會動的在這裡畫
   office(h, now){ RM('my_office', 0, 54); rWin(40, 6); drawSprite(ctx, h, 38, 47, false, now, { moving:false }); },
-  post(h, now, c){ const sl = c && c.sig && c.sig[0] === 's', mood = h.mood >= 70 ? 2 : h.mood < 35 ? 0 : 1;   // v20.37：據點的木屋裡：木牆、床、桌上一杯熱飲、窗外是野外
+  post(h, now, c){ const sl = c && c.sig && c.sig[0] === 's', mood = h.mood >= 70 ? 2 : h.mood < 35 ? 0 : 1; if (typeof cbAt === 'function' && cbAt(h)) { cbRoom(h, now, sl, mood); return; }   // v20.37：據點的木屋裡：木牆、床、桌上一杯熱飲、窗外是野外
     RM('bg_rent', 0, 54); rWin(74, 8, 1); RM('bed_rent', 6, 48); RM('table', 60, 48); RM('mug', 64, 38); RM('lamp', 48, 41);
     if (sl) { rLie(h, 17, now, 'blk_rent'); rZ(24, 12, now); ctx.fillStyle = 'rgba(10,12,40,.3)'; ctx.fillRect(0, 0, 100, 54); return; }
     drawSprite(ctx, h, 52, 47, false, now, { moving:false, noEmo:true }); if (mood === 2) pBubble(58, 6, now, 'heart'); else if (mood === 0) pBubble(58, 6, now, '…'); },
@@ -3251,6 +3251,7 @@ function shellOf(h, c){ const k = c.k === 'ep' ? (c.room || 'home') : c.k;
   if (['clinic', 'trial'].includes(k)) return { roof:'#5a9a5a', wall:'#f4f0e6', t:'plaster', n:1 };
   if (k === 'house') return { roof:'#7a7a8a', wall:'#e0c8a0', t:'plaster', ch:1, n:1 };
   if (k === 'office') return { roof:'#c99a2e', wall:'#e8d2a0', t:'plaster', n:1 };
+  if (k === 'post' && typeof cbAt === 'function' && cbAt(h)) return { roof:'#c8402e', wall:'#f0dcb0', t:'plaster', ch:1, n:1, city:1 };   // §B1-3：王都分部樓上的小房間
   if (k === 'post') return { roof:'#7a4a32', wall:'#a8784a', t:'wood', ch:1, n:1 };
   return null; }   // 露天（營地、暗巷）、地下、王都晚宴、回老家、私人行程：照舊
 // v20.86（開發者 12/8 選 A「剖面小屋」，「新圖要維持目前同畫風，邊框兩格粗」）：屋內大畫面外面包一間切開的房子：屋頂、煙囪、閣樓窗、天空、草地
@@ -3392,9 +3393,11 @@ function pipShellScene(h, now, c, o, t0, bot){
   const w = cv.width * k, hh = cv.height * k, X = Math.round(180 - camX * k), Y = Math.round(t0 + (bot - t0 - hh) * .6), gy = Y + hh - Math.round(2 * k), q = Math.max(1, Math.round(k));
   ctx.save(); ctx.imageSmoothingEnabled = false;
   const g = ctx.createLinearGradient(0, 0, 0, gy); g.addColorStop(0, VC.sky0); g.addColorStop(1, VC.sky1); ctx.fillStyle = g; ctx.fillRect(0, 0, 360, gy);   // 天空（村子的顏色）
-  ctx.fillStyle = VC.mt; for (let x = 0; x < 360; x += q) { const m = Math.round((10 + 6 * Math.sin(x / 37) + 4 * Math.sin(x / 13 + 1)) * k / q) * q; ctx.fillRect(x, gy - m, q, m); }   // 遠山
-  ctx.fillStyle = VC.g; ctx.fillRect(0, gy, 360, SH - gy); ctx.fillStyle = VC.gd; ctx.fillRect(0, gy, 360, q);   // 草地
-  for (let i = 0; i < 46; i++) { ctx.fillStyle = i % 3 ? VC.g2 : VC.gd; ctx.fillRect(Math.round(((i * 89) % 360) / q) * q, gy + 2 * q + Math.round(((i * 47) % Math.max(1, SH - gy)) / q) * q, q, q); }
+  if (o.city) { const H0 = [30, 44, 36, 58, 40, 33, 50, 38], bw = Math.round(17 * k); for (let i = -1; i * bw < 360; i++) { const hh2 = Math.round(H0[(i + 8) % 8] * k), x = i * bw, r2 = Math.round(9 * k); ctx.fillStyle = i % 2 ? '#a89a8c' : '#b8aa98'; ctx.fillRect(x, gy - hh2, bw, hh2); ctx.fillStyle = i % 2 ? '#8a5a58' : '#5a6a88'; for (let j = 0; j < r2; j += q) ctx.fillRect(x + j - q, gy - hh2 - j, bw - j * 2 + q * 2, q); ctx.fillStyle = '#ffd86a'; for (let j = 0; j < 3; j++) if ((i * 5 + j * 3 + 40) % 4) ctx.fillRect(x + Math.round((4 + (j % 2) * 7) * k), gy - hh2 + Math.round((6 + j * 9) * k), Math.round(3 * k), Math.round(4 * k)); } }   // §B1-3 王都分部：窗外是王都的房子
+  else ctx.fillStyle = VC.mt; if (!o.city) for (let x = 0; x < 360; x += q) { const m = Math.round((10 + 6 * Math.sin(x / 37) + 4 * Math.sin(x / 13 + 1)) * k / q) * q; ctx.fillRect(x, gy - m, q, m); }   // 遠山
+  if (o.city) { ctx.fillStyle = '#8f8a86'; ctx.fillRect(0, gy, 360, SH - gy); ctx.fillStyle = '#6f6a6a'; ctx.fillRect(0, gy, 360, q); for (let j = 0, y = gy + 3 * q; y < SH; y += 6 * q, j++) { ctx.fillRect(0, y, 360, q); for (let x = j % 2 * 8 * q - 8 * q; x < 360; x += 16 * q) ctx.fillRect(x, y, q, 6 * q); } }   // 石板路
+  else { ctx.fillStyle = VC.g; ctx.fillRect(0, gy, 360, SH - gy); ctx.fillStyle = VC.gd; ctx.fillRect(0, gy, 360, q); }   // 草地
+  if (!o.city) for (let i = 0; i < 46; i++) { ctx.fillStyle = i % 3 ? VC.g2 : VC.gd; ctx.fillRect(Math.round(((i * 89) % 360) / q) * q, gy + 2 * q + Math.round(((i * 47) % Math.max(1, SH - gy)) / q) * q, q, q); }
   try { drawWeather(now); } catch (e) {}   // v21.76：屋外下雨下雪，跟村子同一套（畫在房子後面）
   ctx.drawImage(cv, X, Y, w, hh);
   const na = pipNightA(); if (na > 0) { ctx.fillStyle = `rgba(10,16,40,${na})`; ctx.fillRect(0, 0, 360, SH);

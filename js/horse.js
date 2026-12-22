@@ -179,7 +179,7 @@ function hsBld(b, ix, F, gy, now){ const h = H(), hs = h.horse;
 // S.road＝他正在路上（left：還要幾秒遊戲時間；done：到了，下一步換過去）；ROADV＝正在演的畫面（不存檔）
 let ROADV = null;
 const RIDE_H = h => 1 / (h ? horseSpd(h) : 1), hsEnt = () => entryX('c');   // 騎馬約 1 小時，感情越好越快
-const hsHold = () => !!ROADV;
+const hsHold = () => !!ROADV || (typeof CBS !== 'undefined' && !!CBS);   // 趕路、分部開張（branch.js）演的時候時間停住
 const hsCross = (a, b) => { const lo = Math.min(a, b), hi = Math.max(a, b); return lo <= COACH_A() + 4 && hi >= hsEnt() - 10 ? hsEnt() - Math.max(lo, COACH_A()) : 0; };   // 這段路有沒有經過村口到王都城門；有就回那段多長
 const roadDur = () => S.speed >= 10 ? 1700 : S.speed > 1 ? 2800 : 3700;
 const roadSee = () => !offline && !document.hidden && !S.paused && !S.q && !LFE && !(typeof DR !== 'undefined' && DR) && !(typeof TRIP !== 'undefined' && TRIP) && !(typeof HP !== 'undefined' && HP) && !['mission', 'end', 'evp', 'dying'].some(k => $(k).classList.contains('on')) && !(typeof sheetT !== 'undefined' && sheetT) && !document.getElementById('tmenu') && !(typeof tutHold === 'function' && tutHold());
@@ -199,7 +199,7 @@ function roadTry(now){ if (ROADV || !S || !H() || !roadSee()) return; const R = 
   const o = S.agOut; if (V.look && V.look.me && o && o.m && o.tf !== 'coach') { const P = agPos(); if (P && P.w === 'coach' && P.p < .5 && o.rv !== (P.back ? 2 : 1) && AGW_FAR[o.k] === 'cap') { o.rv = P.back ? 2 : 1; ROADV = { who:'me', d:P.back ? 'vil' : 'cap', m:o.m, c:0, dur:roadDur(), lt:now }; } } }
 const roadRun = on => { for (let i = 0; i < 400 && on() && !S.q && !S.paused; i++) simulate(1 / 30); };
 // 演完（或點一下跳過）：把路上的時間一次算掉
-function roadEnd(){ const A = ROADV; ROADV = null; if (!A) return; const on = () => A.who === 'h' ? !!S.road : (agPos() || {}).w === 'coach' && !!S.agOut;
+function roadEnd(){ const A = ROADV; ROADV = null; if (!A) return; if (A.end) { cam.snap = 1; A.end(); return; } const on = () => A.who === 'h' ? !!S.road : (agPos() || {}).w === 'coach' && !!S.agOut;
   roadRun(on); cam.snap = 1; scnFade(); renderTop(); }
 cv.addEventListener('click', e => { if (ROADV) { e.stopImmediatePropagation(); if (ROADV.c > 250) ROADV.c = 1e9; } }, true);
 { const d0 = drawMap; drawMap = function(now){ try { roadTry(now); } catch (e) { console.error(e); } const A = ROADV; if (!A) return d0(now);
@@ -230,10 +230,11 @@ function roadDraw(A, now){ fitCanvas(); const g = ctx, sc = cv.width / 180, W = 
   for (let i = 0; i < 40; i++) { const x = ((rdRand(i * 3 + 2) * 230 - sx * 1.9) % 230 + 230) % 230 - 20, y = GY + 24 + rdRand(i * 17) * (HT - GY - 24); R(x, y, 1, 3, dk1); R(x + 2, y - 1, 1, 4, dk1); }
   for (let i = 0; i < 4; i++) { const x = ((i * 53 - now / 4 * (left ? -1 : 1)) % 230 + 230) % 230 - 25; R(x, [GY - 10, GY + 11, GY + 4, GY - 16][i], 12 + i * 2, 1, 'rgba(255,255,255,.5)'); }   // 速度線
   // 人：跑進來、停在中間、最後往前跑出去
-  const dir = left ? -1 : 1, e = A.c < 500 ? -(1 - A.c / 500) * 130 : A.dur - A.c < 400 ? (1 - (A.dur - A.c) / 400) * 130 : Math.sin(now / 420) * 3, x = W / 2 + dir * e, y = GY + 9, P = A.who === 'me' ? bossP() : H(), hs = A.who === 'me' ? agHs() : hsFix(H().horse);
+  const dir = left ? -1 : 1, e = A.c < 500 ? -(1 - A.c / 500) * 130 : A.dur - A.c < 400 ? (1 - (A.dur - A.c) / 400) * 130 : Math.sin(now / 420) * 3, x = W / 2 + dir * e, y = GY + 9, L = A.who === 'both' ? (A.M[0] === 'coach' && A.M[1] === 'coach' ? [[H(), null, 'coach']] : [[bossP(), agHs(), A.M[1]], [H(), hsFix(H().horse), A.M[0]]]) : [A.who === 'me' ? [bossP(), agHs(), A.m] : [H(), hsFix(H().horse), A.m]];
   const dust = (x, y) => [[0, -3, 5, 3], [-8, -6, 4, 3], [-15, -2, 3, 2], [-21, -5, 2, 2]].forEach(([a, b, w, k], i) => { if ((Math.floor(now / 90) + i) % 4) R(x + (left ? -a - w : a), y + b, w, k, 'rgba(226,200,150,.95)'); });
-  if (A.m === 'horse' && hs) hsWith(hs, () => { const f = Math.floor(now / 90) % 4; R(x - 11, y, 24, 2, 'rgba(63,38,49,.25)'); dust(x - dir * 24, y); drawRideSpr(g, 'horse_run_' + f, x, y + 1, left, RIDE_AX); drawSprite(g, P, Math.round(x), y - (10 - RIDE_LIFT[f]), false, now, { moving:false, left, noEmo:true, expr:'happy' }); drawRideSpr(g, 'horse_runF_' + f, x, y + 1, left, RIDE_AX); });
-  else { R(x - 24, y, 50, 2, 'rgba(63,38,49,.25)'); dust(x - dir * 36, y); drawRideSpr(g, 'coach_' + Math.floor(now / 130) % 4, x, y + 1 - Math.floor(now / 260) % 2, left); }
+  L.forEach(([P, hs, m], i) => { const x0 = x, k = L.length > 1 ? dir * (i ? 30 : -30) : 0; { const x = x0 + k;
+  if (m === 'horse' && hs) hsWith(hs, () => { const f = Math.floor(now / 90) % 4; R(x - 11, y, 24, 2, 'rgba(63,38,49,.25)'); dust(x - dir * 24, y); drawRideSpr(g, 'horse_run_' + f, x, y + 1, left, RIDE_AX); drawSprite(g, P, Math.round(x), y - (10 - RIDE_LIFT[f]), false, now, { moving:false, left, noEmo:true, expr:'happy' }); drawRideSpr(g, 'horse_runF_' + f, x, y + 1, left, RIDE_AX); });
+  else { R(x - 24, y, 50, 2, 'rgba(63,38,49,.25)'); dust(x - dir * 36, y); drawRideSpr(g, 'coach_' + Math.floor(now / 130) % 4, x, y + 1 - Math.floor(now / 260) % 2, left); } } });   // 兩個人一起去：他在前面、你跟在後面；都搭車就坐同一台
   for (let i = 0; i < 3; i++) { const u = ((i * 97 - sx * 2.6) % 290 + 290) % 290 - 50, c = vTree('bush', 0); g.drawImage(c, Math.round(u), HT + 2 - c.height); }   // 最前面的草叢跑得最快
   const hr = hourOf() % 24; if (hr >= 18.5 || hr < 6) R(0, 0, W, HT, `rgba(20,24,60,${hr >= 23 || hr < 6 ? .42 : hr >= 20 ? .32 : .16})`);
   const fa = Math.max(0, 1 - A.c / 260, 1 - (A.dur - A.c) / 260); if (fa > 0) R(0, 0, W, HT, `rgba(18,22,31,${Math.min(1, fa)})`);

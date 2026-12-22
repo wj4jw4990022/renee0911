@@ -47,7 +47,7 @@ function forkWay(h){ if (layY(h.y) !== 0 || (h.leg && h.leg.mode === 'tele')) re
   const job = h.act === 'mission' && h.mission && !['go', 'back', 'home', 'free', 'nout', 'prep', 'camp'].includes(mPhase(h));   // v21.92（開發者 12/14「修」）：工作時段還在去的路上，也走到出口再換區（到了那一區，下面 gh === gt 就放手，護送、救援照劇情走）
   const gh = wGroup(h.x), gt = wGroup(h.tx); if (gh === gt) return null; const y = clamp(h.y, WY0, WY1);
   // 王都的馬車：付錢、瞬間到任何已開放的地區（隔一區以上、錢夠、不是很省的人才坐）
-  if (h.act !== 'mission' && gh === 'c' && gt !== 'g' && gt !== 'f' && ancOf(gt).length >= 3 && zoneOpen(KZ[gt]) && h.wallet >= CAPFARE(gt) && !(h.goal === 'etf' || hx(h, 'H') < .3) || (h.act !== 'mission' && gh === 'c' && CAPB && CAPB.k === gt)) {   /* 出任務照舊走路，不另外付馬車錢 */
+  if (h.act !== 'mission' && !(gt === 'w' && typeof cbOpen === 'function' && cbOpen()) /* §B1-3：有王都分部，荒地就在隔壁，走過去（有馬就騎馬） */ && gh === 'c' && gt !== 'g' && gt !== 'f' && ancOf(gt).length >= 3 && zoneOpen(KZ[gt]) && h.wallet >= CAPFARE(gt) && !(h.goal === 'etf' || hx(h, 'H') < .3) || (h.act !== 'mission' && gh === 'c' && CAPB && CAPB.k === gt)) {   /* 出任務照舊走路，不另外付馬車錢 */
     const cx = CAPCOACH(), now = performance.now(), zn = KNM[gt];
     if (Math.abs(h.x - cx) > 1.5) return [cx, y];
     if (typeof offline === 'undefined' || !offline) { if (!CAPB || CAPB.k !== gt) { CAPB = { k:gt, t:now, text:pickS([`去${zn}！`, `麻煩載我去${zn}`, `${zn}，出發！`]) }; return [h.x, h.y]; } if (now - CAPB.t < 1400) return [h.x, h.y]; }
@@ -670,6 +670,6 @@ const zgGrass = () => { const Z = zg(); return !Z.all && !!Z.f && !Z.go && topZ(
 const zgAmb = () => { const Z = zg(); return !!Z.all || Z.m1 != null && S.day > Z.m1; };
 function zgMis(o){ if (!o || o.z !== 1) return; const Z = zg(); if (!Z.all && Z.m1 == null) Z.m1 = S.day; }
 // 荒地起每月多付的錢（data.js upkeep）：卡看過的下個月才算
-const zgUpk = z => { const Z = zg(); return Z.w && (Z.w.m == null || S.day <= Z.w.m) ? 0 : UPK_Z[z] || 0; };
+const zgUpk = z => UPK_Z[z] || 0;
 // 許願：去過所有開了的區以後，許開到最遠的那一區（sim.js newWish）
 function zgWish(){ const z = topZ(); return { k:'zone', z, t:30, p:0, n:`想在${ZONES[z].n}打 30 隻怪`, until:S.day + 18 }; }
