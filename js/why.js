@@ -9,14 +9,14 @@ const WHY_WK = 4;   // 記四週，越久以前越淡，滿四週就不寫
 function whyLog(h){ if (!Array.isArray(h.whyL)) { h.whyL = []; h.whyD = dk(); } return h.whyL; }
 // k＝WHYK 的哪一種、v＝大概讓心情和壓力變了多少（兩個加起來）、n＝補充（人名、哪一種喜事）、w＝哪一週的事（隔天才補算的才寫）
 function whyAdd(k, v, n, w){ const h = typeof S !== 'undefined' && S && H(); if (!h || !(v > 0)) return;
-  h.whyL = whyLog(h).filter(x => dk() - x.w < WHY_WK); const o = { k, v:Math.round(v), w:w ?? dk() }; if (n) o.n = n; h.whyL.push(o); if (h.whyL.length > 24) h.whyL.shift(); }
+  h.whyL = whyLog(h).filter(x => dk() - x.w < WHY_WK); const o = { k, v:Math.round(v), w:w ?? dk() }; if (n) o.n = n; if (['scold', 'forced', 'prom'].includes(k)) sorryHit(h); h.whyL.push(o); if (h.whyL.length > 24) h.whyL.shift(); }
 function whyDrop(...ks){ const h = H(); if (h && h.whyL) h.whyL = h.whyL.filter(x => !ks.includes(x.k)); }
 // 委託：只留最近那一次（後來做成了，就不再寫「上次委託沒做成」）
 function whyMis(ok, v){ H().whyMw = dk(); whyDrop('win', 'fail'); whyAdd(ok ? 'win' : 'fail', v); }
 // 你傳訊息、約他（sim.js talkFire 算完效果之後）
 function whyTalk(h, k, b){ const up = Math.max(0, h.mood - b.mood) + Math.max(0, b.stress - h.stress), dn = Math.max(0, b.mood - h.mood) + Math.max(0, h.stress - b.stress);
   if (k === 'scold') { whyAdd('scold', Math.max(8, dn)); return; }
-  if (k === 'sorry') { whyDrop('scold', 'forced', 'prom'); return; }   // 道過歉了
+  if (k === 'sorry') { if (!sorryNo(h)) whyDrop('scold', 'forced', 'prom'); return; }   // 道過歉了
   if (['meal', 'drink', 'praise', 'cheer', 'gift'].includes(k)) whyAdd(k, Math.max(6, up)); }   // 心情已經滿了也算
 
 // ---------- 每一種寫什麼、哪個圖示、點了去哪 ----------
