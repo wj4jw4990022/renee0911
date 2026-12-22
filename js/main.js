@@ -175,7 +175,7 @@ function qGoTick(h, hr){ if (!h.qGo) return; if (h.qGo !== dk() || !['idle', 'ho
 // ================= 迴圈 =================
 let offline = false, stepAcc = 0, last = performance.now();
 function simulate(dt){
-  const h = H(); if (typeof TA !== 'undefined' && TA && !offline) return;   // §D4-4：性格動作演到一半，同一格剩下的時間不往前算
+  const h = H(); if (((typeof TA !== 'undefined' && TA) || (typeof hmOn === 'function' && hmOn())) && !offline) return;   // §D4-4、§D4-5：性格動作、受重傷後的回憶演到一半，同一格剩下的時間不往前算
   if (S.paused || uiHold() || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;   // v21.42（建議 144，開發者 12/11 選甲）：互動選單開著時時間先停，不然白天想約、選完已經晚上
   S.t += dt; stepAcc += dt;
   if (typeof hidTick === 'function' && !offline) hidTick();   // v20.56：隱藏事件
@@ -281,6 +281,7 @@ function slowMul(){
     if (S.q) return 0;
     { const g = typeof taSlow === 'function' ? taSlow() : null; if (g != null) return g; }   // §D4-4：性格動作演的時候時鐘停住
     { const g = typeof gwSlow === 'function' ? gwSlow() : null; if (g != null) return g; }   // v22.48：打倒守門那一下頓格 0.3 秒，演完前放慢
+    { const g = typeof hmSlow === 'function' ? hmSlow() : null; if (g != null) return g; }   // §D4-5：受重傷後的回憶演的時候時鐘停住
     if (typeof meetHold === 'function' && meetHold()) return 0;   // v20.85：記者、新人來找他說話時，他停下來
     const vs = heroMap(h) === 'vil' && !heroHidden(h) && !V.inside && V.x != null && V.mv ? V.slow || 1 : 1;   // v21.64：村子裡走路要放慢多少（特訓、養傷、大會也要算，不然走過去就是大半天）
     if (h.act === 'train') return TRAIN_FAST * vs;
