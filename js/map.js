@@ -3216,7 +3216,7 @@ function pipCap(h, c){ const n = h.name, p = h.married && h.partner && npc(h.par
     case 'sleep': return pipHurt(h) ? `${n}帶著傷睡著了` : pipTired(h) ? `${n}累壞了，額頭敷著冰毛巾` : mood === 0 ? `${n}翻來覆去睡不著` : mood === 2 ? `${n}睡得很甜，好像在做好夢` : `${n}睡得很熟`;   // v17.55：畫面不再畫另一半，說明也不提
     case 'home': return h.act === 'slack' ? `${n}在家耍廢` : `${n}在家休息`;
     case 'tavern': if (S.lz && S.lz.day === dk() && S.lz.k === 'boss') return n + LZ.boss.txt(S.lz);   // v21.41：跟你約的那晚，不寫「一個人喝悶酒」「喝一杯」
-      if (S.lz && S.lz.day === dk() && S.lz.party) return n + '在酒館慶功';   // §D4-3：打倒守門那晚
+      if (S.lz && S.lz.day === dk() && S.lz.party && S.lz.k === 'drink') return n + '在酒館慶功';   // §D4-3：打倒守門那晚
       if (youth(h)) return mood === 0 ? `${n}一個人在酒館喝果汁發呆` : `${n}在酒館喝果汁`;   // v21.50 少年
       return mood === 0 ? `${n}一個人在酒館喝悶酒` : `${n}在酒館喝一杯`;
     case 'clinic': return `${n}躺在診所的病床上`;

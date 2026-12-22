@@ -70,11 +70,11 @@ function dlyStartW(T, h){ const D = T.D;
       return { opt:Object.assign({ noEmo:true }, P.opt || {}), dx:P.dx || 0, dy:P.dy || 0, lie:P.lie ? true : null, prop:pr ? (x, y, l, n) => pr(x, y, l, n) : null }; } }); }
 
 // 先排著：到了能演的時候才演；過了時間（或換了一天）就照原本的只寫訊息
-function dlyTry(P, h){ const D = DLYD[P.k]; if (!D || dlyMine()) return false; if (P.from != null && hourOf() < P.from) return false;
+function dlyTry(P, h){ if (P.slip && gateHm(h)) P.slip = 0;   /* §D4-3：先抽到滑倒、後來打贏守門：不滑倒 */ const D = DLYD[P.k]; if (!D || dlyMine()) return false; if (P.from != null && hourOf() < P.from) return false;
   const w = D.where(h, P); if (!w) return false; const T = { k:P.k, D, pre:P, p:0, fired:0 };
   if (w === 'vil') { if (!dlyVilOk(h, D.inOk)) return false; D.mkV(T, h); dlyStartV(T, h); return true; }
   if (!dlyWildOk(h, D.legOk, D.road)) return false; dlyStartW(T, h); return true; }
-function dlyFlush(){ const P = S && S.dlyP; if (!P) return; S.dlyP = null; const h = H(), D = DLYD[P.k]; if (!h || !D) return;
+function dlyFlush(){ const P = S && S.dlyP; if (!P) return; S.dlyP = null; const h = H(), D = DLYD[P.k]; if (!h || !D) return; if (P.slip && gateHm(h)) P.slip = 0;
   try { D.apply({ k:P.k, D, pre:P }, h); } catch (e) { console.error(e); } if (!offline) try { renderAll(); } catch (e) {} }
 function dlyPoll(){ if (!S || offline) return; const h = H(); if (!h) return; const P = S.dlyP; if (!P || dlyMine()) return;
   if (['dead', 'retired', 'left', 'dying'].includes(h.act)) { S.dlyP = null; return; }
