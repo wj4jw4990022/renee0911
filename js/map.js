@@ -2190,15 +2190,16 @@ const dayLen = o => { const w = mWin(o); return w[1] - w[0]; };
 // §F1-10 v23.07（方絢 12/21「委託時間重新計算」；Duet v23.06 第 2、3 局：寫 3 週一天就做完）：要打、要找的委託，照真的要打幾隻來估
 //   試跑量（v23.06，草原）：每打倒一隻（連走過去、找東西）約 1.1 小時，每往下一層多 0.6 小時；比建議戰力強越多越快（1.6 倍是基準，最快八折、最慢一倍半）
 //   工作時段（8:00～17:30）做不完才算到下一週；夜裡的、限時的、魔王、升格考核、護送、守衛照舊
-const MIS_PACE = 1.1, MIS_PACE_C = .6;
+//   第二階段試跑，方絢 12/22「可以」：四局 52 件對照，討伐和救援在深的層沒那麼慢（抓野豬寫 3 週當天做完），每層多 0.3 小時；找東西、調查照舊 0.6
+const MIS_PACE = 1.1, MIS_PACE_C = .6, MIS_PACE_K = .3;
 // 排程上這件還要佔幾週：照隻數估的看 estW（做超過了至少 1 週），其他的照 actDays
 const actWk = h => { const o = h.mission; return h.act === 'mission' && o && o.estW && o.d0 != null ? Math.max(1, o.estW - Math.max(0, dk() - o.d0)) : h.actDays; };
 const misLvEst = o => typeof lvOk === 'function' && lvOk(o) && ['slay', 'search', 'probe', 'rescue'].includes(scnType(o)) && !o.nite && !o.nk && !o.boss && !o.boss2 && o.ag !== 'exam' && !o.defW && mKind(o) === 'commute' /* 檢查員 9：住營地的遠地委託照舊 */ && typeof tmKind === 'function' && tmKind(o) === 'open';
 // §F1-10 v23.07（Duet v23.06 第 2 局 89-31：同一件委託，帶回卡「2 週」、出發前「不限時」、委託頁「約 N 月」）：帶回卡、委託頁、出發前、他說要出發，「要多久」都用這一個
-const misLen = (h, o) => { const tk = typeof tmKind === 'function' ? tmKind(o) : null; if (typeof withPerson === 'function' && withPerson(o)) return '做到完'; if (tk === 'timed') return `限時 ${Math.max(1, o.days || 1)} 週`; if (tk === 'open' && !(o.D && misLvEst(o))) return '不限時'; const t = h ? durTxt(h, o) : `${Math.max(1, o.days || 1)} 週`; return /^約/.test(t) ? t : '約 ' + t; };
+const misLen = (h, o) => { const tk = typeof tmKind === 'function' ? tmKind(o) : null; if (typeof withPerson === 'function' && withPerson(o)) return '做到完'; if (o.nite === 2 && !o.ag) return '一個晚上'; if (tk === 'timed') return `限時 ${Math.max(1, o.days || 1)} 週`; if (tk === 'open' && !(o.D && misLvEst(o))) return '不限時'; const t = h ? durTxt(h, o) : `${Math.max(1, o.days || 1)} 週`; return /^約/.test(t) ? t : '約 ' + t; };
 function durInfo(h, o){
   const k = mKind(o); if (!k || k === 'slot' || k === 'night' || !o.D || o.ag === 'exam') return null;   // 事務所時段任務、升格考核不縮短
-  if (misLvEst(o)) { const n = (o.lv && o.lv.total) || clamp(o.days || 1, 1, 6) * 4, hrs = n * (MIS_PACE + MIS_PACE_C * clamp(o.cell || 0, 0, 3)) * clamp(1.6 / Math.max(.1, ratio(h, o.D)), .8, 1.5), dl = dayLen(o), days = Math.max(1, Math.ceil((hrs + walkLoss(h, o)) / dl - 1e-6));
+  if (misLvEst(o)) { const n = (o.lv && o.lv.total) || clamp(o.days || 1, 1, 6) * 4, hrs = n * (MIS_PACE + (['slay', 'rescue'].includes(scnType(o)) ? MIS_PACE_K : MIS_PACE_C) * clamp(o.cell || 0, 0, 3)) * clamp(1.6 / Math.max(.1, ratio(h, o.D)), .8, 1.5), dl = dayLen(o), days = Math.max(1, Math.ceil((hrs + walkLoss(h, o)) / dl - 1e-6));
     return { base:days, hours:hrs, days, extra:0, endH:mWin(o)[0] + (hrs - (days - 1) * dl), lv:1 }; }   // lv：照隻數估的，週數直接寫整數
   const base = (o.baseDays || o.days || 1) + (o.baseDays ? 0 : scnX(o)), dl = dayLen(o), w = DUR_W[scnType(o)] ?? 1;
   const r = ratio(h, o.D) * compMul(o.comp), sp = clamp(r / 1.3, 1 / 1.3, 6);
@@ -2211,9 +2212,8 @@ function mDur(h){ const o = h.mission; if (o && o.tGo == null) o.tGo = missionTG
 const mEnd = o => o.endH ?? mWin(o)[1];
 // v21.94（開發者 12/15「修」）：委託卡、出發訊息寫的週數要算進第一天走過去的路（只算不限時的；限時的時間到就收，照原本寫）（森林要走三、四個小時，原本寫「1 週」實際第二週才打完）；任務本身怎麼算不變
 const walkLoss = (h, o) => mKind(o) === 'commute' && tmKind(o) === 'open' && !o.nite ? Math.max(0, (o.tGo ?? missionTGo(h, o)) - (mWin(o)[0] - 7)) : 0;   // v21.99：夜裡的委託算好路程提早出門，不吃開工時間
-const estDays = (h, it) => { const d = it.kind === 'rest' ? null : durInfo(h, it); return d ? d.days : it.days || 1; };
-const durNum = (h, o) => { const d = o.hours != null ? { hours:o.hours } : durInfo(h, o); if (d && d.lv) return d.days; return d ? Math.round((d.hours + walkLoss(h, o)) / dayLen(o) * 10) / 10 : (o.days || 1) + scnX(o); };
-function durTxt(h, it){ if (it.kind === 'rest') return '1 週'; const d = durInfo(h, it); if (!d) return `${(it.days || 1) + scnX(it)} 週`; if (d.lv) return `${d.days} 週`; const x = Math.round((d.hours + walkLoss(h, it)) / dayLen(it) * 10) / 10; return Math.abs(x - d.base) < .05 ? `${d.base} 週` : `約 ${x} 週`; }
+const estDays = (h, it) => { const d = it.kind === 'rest' ? null : durInfo(h, it); return d ? (it.z === 0 && !d.lv && ['escort', 'guard'].includes(scnType(it)) ? Math.max(1, d.days - scnX(it)) : d.days) : it.days || 1; };   // 第二階段試跑，方絢 12/22「可以」：草原的護送、守衛 7 次都是出門那週做完，排程上不再多算 1 週（任務本身怎麼算不變）
+function durTxt(h, it){ if (it.kind === 'rest') return '1 週'; const d = durInfo(h, it); if (!d) return `${(it.days || 1) + scnX(it)} 週`; if (d.lv) return `${d.days} 週`; const x = Math.round((d.hours + walkLoss(h, it)) / dayLen(it) * 10) / 10; return Math.abs(x - d.base) < .05 ? `${d.base} 週` : `約 ${Math.max(1, Math.round(x))} 週`; }   // 第二階段試跑，方絢 12/22「可以」：不寫小數
 // 狀態列文字（任務期間不在工作時）
 function mTxt(h){ const o = h.mission, ph = mPhase(h), hr = hourOf(), w = mWin(o);
   if (ph === 'free' && nightJob(o) && hr < 9) return '在家睡懶覺（晚上要上工）';   // v18.7

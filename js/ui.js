@@ -92,7 +92,7 @@ function huntTxt(h){ if (h.zone < 0) return '打怪'; const Z = ZONES[h.zone], h
 function chipsOf(h){
   const c = [];
   if (h.burn > 70) c.push(['r', '倦怠']); else if (h.burn > 45) c.push(['o', '有點倦']);
-  if (h.sta < 20) c.push(['r', '很累']); else if (h.sta < 40) c.push(['o', '有點累']); else if (h.sta > 80) c.push(['g', '精神好']);
+  if (h.sta < 20) c.push(['r', '很累']); else if (h.sta < 40) c.push(['o', '有點累']); else if (h.sta > 80 && !(h.bedDays > 0) && h.act !== 'bed') c.push(['g', '精神好']);
   if (h.mood < 15) c.push(['r', '低潮']); else if (h.mood < 35) c.push(['o', '有點煩']); else if (h.mood > 75) c.push(['g', '開心']);
   if (h.stress > 85) c.push(['r', '快崩潰']); else if (h.stress > 60) c.push(['o', '緊繃']);
   if (h.trust < 15) c.push(['r', '想解約']); else if (h.trust < 35) c.push(['o', '不太信你']); else if (h.trust > 70) c.push(['g', '信任你']);
@@ -184,7 +184,7 @@ function renderTop(){
     $('wx').textContent = '';   // §K2-7 v22.84（開發者 12/20「不用顯示季節」）：天氣改成第一行的小圖，季節不寫   // v21.97（開發者 12/15「統一顯示 24 小時制」）：原本寫早上／下午／晚上   // v20.99（12/8 試跑：半夜寫「中午」）：0～5 點原本掉到「中午」
     if (typeof drawMe === 'function') drawMe($('meFace')); }
   const mk0 = menuMul(), sp = !S.paused && mk0 < 1 ? (mk0 ? '慢' : '停') : S.speed > 1 ? '×' + S.speed : '';
-  { const e = $('shSl'), on = !!sheetT && !S.paused && mk0 < 1; if (e) { e.hidden = !on; if (on) { { const tx = mk0 ? '時間變慢中' : '時間停住'; if (e._t !== tx) { e._t = tx; e.innerHTML = tx + ' ' + IC('問號', 2); } }   /* v22.83（AI 試跑 v22.80 問了 7 次）：後面加問號，看得出可以點 */ e.onclick = () => toast(mk0 ? '選單開著時，時間走得比較慢。關掉選單就恢復。' : '選單開著時，時間先停住。關掉選單就恢復。'); } } }   // v22.80（AI 試跑：排程頁開著時間變慢，新手以為壞了）：頁面上面寫出來，點了說一句
+  { const e = $('shSl'), on = !!sheetT && !S.paused && mk0 < 1; if (e) { e.hidden = !on; if (on) { { const tx = mk0 ? '變慢' : '停住'; if (e._t !== tx) { e._t = tx; e.innerHTML = IC('時間', 2) + tx + IC('問號', 2); e.setAttribute('aria-label', mk0 ? '時間變慢中' : '時間停住'); }   /* 第二階段試跑，方絢 12/22「可以」：原本五個字，蓋住三個字的頁名 */ }   /* v22.83（AI 試跑 v22.80 問了 7 次）：後面加問號，看得出可以點 */ e.onclick = () => toast(mk0 ? '選單開著時，時間走得比較慢。關掉選單就恢復。' : '選單開著時，時間先停住。關掉選單就恢復。'); } } }   // v22.80（AI 試跑：排程頁開著時間變慢，新手以為壞了）：頁面上面寫出來，點了說一句
   setH($('bSpeed'), IC('快轉', 2) + (sp ? `<small>${sp}</small>` : '')); setH($('bPause'), IC(S.paused ? '播放' : '暫停', 2)); $('bPause').classList.toggle('on', !!S.paused);
   $('hname').textContent = h.name;
   $('hsub').textContent = `Lv${h.lv}`;

@@ -1000,4 +1000,5 @@ if (typeof ART !== 'undefined' && ART.ui && typeof MAT_IMG !== 'undefined') ART.
 { const c0 = cmdOptions; cmdOptions = function(h){ const a = c0(h); return typeof sheetOk === 'function' ? a.filter(o => o[0] !== 'file' || sheetOk('hero', 'state')) : a; }; }
 // §K4-1 v22.84（Duet 五局第 5 局：點他跳出的小框一直黏在畫面上，字是舊的、位置跟他錯開）：他換事做、或走開了，小框自己收起來（下面的小卡開著時不收）
 setInterval(() => { try { const m = $('hmenu'); if (!m || !m.dataset.act || m.querySelector('.hcard')) return; const h = H(), pt = typeof heroScr === 'function' ? heroScr() : null;
+  { const t = m.querySelector('.htag'), x = h && $('act') ? `${h.name}・${($('act').textContent || '').replace(/^[^：]*：/, '')}` : ''; if (t && x && t.textContent !== x) t.textContent = x; }   // 第二階段試跑，方絢 12/22「可以」：開著的時候，那行字跟右下狀態一起換
   if (!h || h.act !== m.dataset.act || !pt || Math.hypot(pt.x - +m.dataset.px, pt.y - +m.dataset.py) > 90 * (typeof UIZ !== 'undefined' ? UIZ : 1)) closeHMenu(); } catch (e) {} }, 500);

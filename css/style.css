@@ -3241,7 +3241,7 @@ button, .pb b, .pb small { text-wrap:balance; }
 /* v22.75：新手期間教學框出來時，訊息列調淡 */
 #app.t1dim #chat { opacity:.3; transition:opacity .2s; }
 /* v22.80：選單開著時，頁面上面寫「時間變慢中」（粗邊 2 格） */
-#app .sh .shSl { flex:none; min-width:0; width:auto; height:auto; padding:3px 8px; border:2px solid var(--ol); border-radius:0; background:var(--paper); color:#5a3a1e; font-size:13px; line-height:1.2; box-shadow:none; white-space:nowrap; cursor:pointer; }
+#app .sh .shSl { flex:none; min-width:0; width:auto; height:auto; padding:3px 5px; border:2px solid var(--ol); border-radius:0; background:var(--paper); color:#5a3a1e; font-size:13px; line-height:1.2; box-shadow:none; white-space:nowrap; cursor:pointer; }
 #app .sh .shSl[hidden] { display:none; }
 
 
