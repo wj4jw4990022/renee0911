@@ -77,7 +77,7 @@ function chestView(h){ S.ware = S.ware || []; const bag = (h.bag || []).length, 
     return L.length && !no ? r : r.replace('class="pb ns bzp ckr"', 'class="pb ns bzp ckr off"'); };
   return `<div class="pb ns ofc ckt ck3t">${pxImg(MAT_IMG.key, 32, 32)}<b>鑰匙 ${key} 把</b><span>寶箱 ${S.ware.length}／${WARE_MAX}</span></div>
     ${[0, 1, 2].map(card).join('')}
-    ${bag ? `<div class="f14 mu bzmr">${esc(h.name)}身上還背 ${bag} 個，${S.ware.length + bag > WARE_MAX ? '倉庫放不下，先開幾個' : '回到家就會放進來'}</div>` : ''}`; }   // v22.33：「打怪會撿寶箱」「鑰匙偶爾會斷」搬進右上「？」
+    ${bag ? `<div class="f14 mu bzmr">${esc(h.name)}身上還背 ${bag} 個，${S.ware.length + bag > WARE_MAX ? '倉庫放不下，先開幾個' : '回到村子就會放進來'}</div>` : ''}`; }   // v22.33：「打怪會撿寶箱」「鑰匙偶爾會斷」搬進右上「？」
 function chestTap(t){ const zs = ckZs(t), f = z => S.ware.find(c => c.t === t && c.z === z); if (!zs.length) return; if (zs.length === 1) { openChest2(f(zs[0]).id); return; }
   openPop(`<div class="ckhd ckhdm"><button class="pb ns ckbk" id="ckBack"><b>‹ 寶箱</b></button><span class="pb ns ckt"><b>開哪一區的${CHEST[t].n}</b></span></div>${zs.map(z => `<button class="sml bzac ckzr" id="ck4_${z}"><i class="ckcf">${chestSvg(t, 3, false, z)}</i><b>${ZONES[z].n}的${CHEST[t].n}<small>開到${ZONES[z].n}的東西</small></b><span>×${S.ware.filter(c => c.t === t && c.z === z).length}</span></button>`).join('')}${t ? `<div class="f14 mu bznt">鑰匙 ${S.keys || 0} 把・${CHEST[t].n}開的時候${t === 2 ? '兩成半' : '一成'}會斷</div>` : ''}`, '開箱', IC('寶物', 2), true, 1);
   $('ckBack').onclick = () => { closeMission(); renderAll(); };

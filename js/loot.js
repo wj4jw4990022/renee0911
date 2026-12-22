@@ -117,13 +117,24 @@ function giveChest(h, t, z, src){ h.bag = h.bag || [];
   h.bag.push({ id:Date.now() % 1e9 + Math.floor(Math.random() * 1e4), t, z:clamp(z, 0, 6) }); if (!offline || t >= 1) ev('good', '寶箱', `${h.name}${src}撿到${chestName(t, z)}`); return true; }
 const chestName = (t, z) => ZONES[clamp(z, 0, 6)].n + CHEST[t].n;   // v20.41（開發者「撿到寶箱的名稱，譬如森林木箱、草原銀箱、荒地金箱，地區＋等級」）
 function gainKey(n, src){ S.keys = (S.keys || 0) + n; if (src && !offline) ev('good', '鑰匙', `${src}拿到 ${n} 把鑰匙`); }
-// 每天早上：背回來的寶箱放進倉庫（v18.44：魔力不再補滿，改照時間回 hpMpTick）
-// v18.42（12/1 18:39 開發者「進家門就放」）：勇者一進家門就把身上的寶箱放進倉庫（任務中每天回家也算）；出遠門紮營（trip）帶不回來，回村那天才放
-function bagHome(quiet){ const h = H(); S.ware = S.ware || []; h.bag = h.bag || []; matHome(h, quiet); if (!h.bag.length) return 0;   // v18.47：素材也一起放
-  const n = Math.min(WARE_MAX - S.ware.length, h.bag.length); if (n <= 0) return 0; S.ware.push(...h.bag.splice(0, n));
+// §E1-2-1（方絢 12/22「勇者打到的東西，與寶箱改成一回到村莊就進倉庫」）：走進村口當下就放（bagVil，main.js 每一刻看）；出遠門的路上不放，走進村口那天才放
+// out：放進去的東西記在這裡（[圖示網址, 幾個, 先跳哪個]），給頭上跳的牌子用
+function bagHome(quiet, out){ const h = H(); S.ware = S.ware || []; h.bag = h.bag || []; matHome(h, quiet, out); if (!h.bag.length) return 0;   // v18.47：素材也一起放
+  const n = Math.min(WARE_MAX - S.ware.length, h.bag.length);
+  if (n <= 0) { if (!quiet && !offline && h.bagStay !== dk()) { h.bagStay = dk(); ev('warn', '寶箱', `倉庫的寶箱滿了，${h.name}身上還背著 ${h.bag.length} 個`); } return 0; }
+  const got = h.bag.splice(0, n); S.ware.push(...got); if (h.bag.length && !quiet) h.bagStay = dk();   /* 下面那句已經寫還背著幾個，不再多寫一句 */
+  if (out) got.forEach(c => { const s = chestURL(c.t, c.z), o = out.find(x => x[0] === s); if (o) o[1]++; else out.push([s, 1, 10 + c.t]); });
   if (!quiet && !offline) ev('good', '寶箱', `${h.name}把 ${n} 個寶箱${typeof featOn === 'function' && !featOn('ware') ? '帶回事務所放著' /* v22.73：倉庫還沒開，先不提倉庫 */ : '放進倉庫' /* v22.77（新手試玩：「倉庫」「事務所倉庫」以為是兩個地方） */}${h.bag.length ? `（倉庫滿了，還背著 ${h.bag.length} 個）` : ''}`); return n; }
+// 他人真的走進村子了（vilTick 已經把他放在村口）：放進倉庫。剛走進來的那一下，頭上跳出東西和數字；受傷走回來、被擡回來的只記一句，不打斷那段畫面
+function bagVil(h){ if (offline || !((h.bag && h.bag.length) || matAny(h)) || typeof V === 'undefined' || V.lastRaw !== 'vil' || V.exiting || heroMapRaw(h) !== 'vil' || !inVil(h) || heroHidden(h) || typeof VRAID !== 'undefined' && VRAID /* 守村打完再放 */) return;
+  const L = [], fx = V.inAt && performance.now() - V.inAt < 3000 && !h.hw && h.act !== 'bed' && !carryOn(); bagHome(false, L); if (!L.length) return;
+  if (fx) bagFx(L); if (typeof popMark === 'function') popMark();   // 倉庫、打造的教學卡等東西跳完再出來（至少隔 6 秒）
+  save(); renderAll(); }
+// 頭上最多 4 樣：寶箱、少見的先，其他合成一個數字
+function bagFx(L){ L.sort((a, b) => b[2] - a[2] || b[1] - a[1]); const top = L.length > 4 ? L.slice(0, 3) : L, n = L.slice(top.length).reduce((s, x) => s + x[1], 0);
+  buyFx(top.map(([src, c]) => ({ src, t:`+${fmt(c)}` })).concat(n ? [{ nm:'其他', t:`+${fmt(n)}` }] : [])); }
 function lootDay(){ const h = H(); S.ware = S.ware || []; h.bag = h.bag || [];
-  const camp = h.act === 'mission' && h.mission && typeof mKind === 'function' && (mKind(h.mission) === 'trip' || !!h.mission.stay) || !offline && cbOpen() && h.postWake === dk() && !inVil(h) && Math.abs(h.x - cbDoorX()) >= 60;   // 離線、或沒走進家門的：早上照舊補放（紮營的不放；有王都分部時，住遠方據點的也不放，睡滿兩晚回村那天才放。沒有分部的人會一直住據點，照舊每天早上放，不然背包會滿）
+  const camp = h.act === 'mission' && h.mission && typeof mKind === 'function' && (mKind(h.mission) === 'trip' || !!h.mission.stay) || !offline && cbOpen() && h.postWake === dk() && !inVil(h) && Math.abs(h.x - cbDoorX()) >= 60;   // 離線、或還沒走進村口的：早上照舊補放（紮營的不放；有王都分部時，住遠方據點的也不放，睡滿兩晚回村那天才放。沒有分部的人會一直住據點，照舊每天早上放，不然背包會滿）
   if (!camp && (h.bag.length || matAny(h))) bagHome(true); }
 
 // ---------- v21.10 開寶箱動畫（開發者 12/9「物品從寶箱裡飛掉出來」，草圖 J 甲）：抖 → 打開發光 → 東西轉圈飛出、掉在旁邊彈一下 → 下面才出現卡片；點一下跳過　§E2-3
@@ -275,7 +286,7 @@ function lootView(h){
   const box = `<div class="pb ofc"><div class="ofr" style="gap:8px"><b class="f16">寶箱</b><span class="f14 mu">${S.ware.length}／${WARE_MAX}</span><span class="rsp"></span>${keySvg(false)}<b class="f16">×${S.keys || 0}</b></div>
       ${S.keyBroken ? `<div class="ofr zr" style="gap:8px">${keySvg(true)}<span class="f14" style="flex:1">斷掉的鑰匙 ×${S.keyBroken}</span>${priceBtn('data-b="kfix"', KEY_FIX, S.gold < KEY_FIX, '鎖匠修')}</div>` : ''}
       ${ware.length ? ware.map(chestRow).join('') : '<div class="f14 mu">還沒有寶箱。打怪、做委託會撿到寶箱和鑰匙。</div>'}
-      ${h.bag.length ? `<div class="f14 mu" style="margin-top:4px">${esc(h.name)}身上還背著 ${h.bag.length}／${BAG_MAX} 個（${h.mission && h.mission.stay ? '打完回村' : cbOpen() && postZ(h) ? '回村那天' : '晚上回村'}會放進倉庫）</div>` : ''}
+      ${h.bag.length ? `<div class="f14 mu" style="margin-top:4px">${esc(h.name)}身上還背著 ${h.bag.length}／${BAG_MAX} 個（${h.mission && h.mission.stay ? '打完回村' : cbOpen() && postZ(h) ? '回村那天' : '回村'}會放進倉庫）</div>` : ''}
       <div class="f14 mu" style="margin-top:4px">銀箱、金箱不一定開得起來，失敗鑰匙會斷，箱子還在。</div></div>`;
   return doll + (typeof setPanel === 'function' ? setPanel(h) : '') + stats + box;   // v22.04：套裝條、事務所的套裝櫃
 }
@@ -366,7 +377,7 @@ function matKill(h, z, m, pos, bossK, rv){
   for (let j = 2; j >= 0; j--) if (chance(SCR_DROP[j])) { gainMat(h, 's' + j, 1, pos, MON2[z][i][0]); break; }   // 卷軸
   if (chance(POT_DROP) && (h.pots || 0) < POT_MAX) { h.pots = (h.pots || 0) + 1; matFx('pot', pos, '血量藥水'); }
 }
-// 撿到：放進勇者身上（回家自動放進倉庫）；稀有的寫一句動態
+// 撿到：放進勇者身上（走進村口自動放進倉庫）；稀有的寫一句動態
 function gainMat(h, k, n, pos, from){ h.mats = h.mats || {}; h.mats[k] = (h.mats[k] || 0) + n;
   matFx(k, pos, matName(k) + (n > 1 ? ` ×${n}` : ''));
   if (matRare(k) && k[0] !== 'r') ev('good', '素材', `${h.name}${from ? `打倒${from}，` : ''}撿到${matName(k)}！`); }
@@ -374,12 +385,12 @@ function gainMat(h, k, n, pos, from){ h.mats = h.mats || {}; h.mats[k] = (h.mats
 function matElite(h, z, nm){ matKill(h, z, { el:1, from:nm }, null); }   // v22.47：nm＝打倒的是誰（守門傳自己的名字，不要寫成遊蕩精英的名字）
 // 任務離線一次算完時，打倒的那幾隻也照樣掉
 function lvDrops(h, o, list){ (list || []).forEach(m => { matKill(h, o.z, m, null, o.boss2 ? 1 : 0, o.rv); misGold(h, o, m); }); }   // §F4-錢：錢也照給
-// 回家：身上的素材放進倉庫（同種疊一格；新的種類要有空格）
-function matHome(h, quiet){ const B = h.mats; if (!B) return 0; S.mat = S.mat || {}; let n = 0, left = 0; const kinds = [];
+// 回到村子：身上的素材放進倉庫（同種疊一格；新的種類要有空格）
+function matHome(h, quiet, out){ const B = h.mats; if (!B) return 0; S.mat = S.mat || {}; let n = 0, left = 0; const kinds = [];
   Object.keys(B).forEach(k => { const c = B[k]; if (!(c > 0)) { delete B[k]; return; }
     if (!(S.mat[k] > 0) && matUsed() >= matCap()) { left += c; return; }
-    S.mat[k] = (S.mat[k] || 0) + c; n += c; kinds.push(k); delete B[k]; });
-  if (!quiet && !offline) {
+    S.mat[k] = (S.mat[k] || 0) + c; n += c; kinds.push(k); if (out) out.push([matSrcURL(k), c, matRare(k) ? 5 : 0]); delete B[k]; });
+  if (!quiet && !offline) { if (n && left) h.matFull = S.day;   /* 同上：這句已經寫了還剩幾個 */
     if (n) ev('good', '素材', `${h.name}把 ${n} 個素材${typeof featOn === 'function' && !featOn('ware') ? '帶回事務所放著' : '放進倉庫'}${left ? `；倉庫格子滿了，還有 ${left} 個帶在身上` : ''}`);
     else if (left && h.matFull !== S.day) { h.matFull = S.day; ev('warn', '素材', `倉庫的素材格子滿了，${h.name}身上還帶著 ${left} 個素材（可以到花錢頁擴充）`); } }
   return n; }
@@ -439,8 +450,8 @@ function matView(h){ S.mat = S.mat || {}; const all = matOrder().filter(k => S.m
   const onBody = h.mats ? Object.values(h.mats).reduce((a, b) => a + (b > 0 ? b : 0), 0) : 0;
   return `<div class="pb ns ofc mrow2 wk"><span class="f14">倉庫格子</span><span class="pbar mbar"><i style="width:${Math.min(100, all.length / cap * 100)}%;background:var(--ok)"></i><b>${all.length}／${cap}</b></span>${up ? `<button class="pb ns mexp" data-b="mt_up" ${S.gold < up ? 'disabled' : ''}>擴充 ›<small>${gIC(fmt(up))}</small></button>` : ''}</div>
     <div class="mcats">${MCATS.map(([k, n]) => `<button class="pb ns${MAT_CAT === k ? ' g' : ''}" data-b="mt_c_${k}">${n}</button>`).join('')}</div>
-    <div class="pb ns ofc wk mgw"><div class="mgrid mgrid4">${(ks.length > 24 ? pager('mat', ks, 24)[0] : ks).map(cell).join('')}${ks.length > 24 ? '' : '<span class="pb ns mcl e"></span>'.repeat(nEmpty)}</div>${ks.length > 24 ? pager('mat', ks, 24)[1] : ''}${!ks.length ? `<div class="f14 mu" style="text-align:center;margin-top:6px">${all.length ? '這一類還沒有' : '還沒有素材。打怪會掉、路邊會採，勇者回家會放進來'}</div>` : ''}</div>
-    <div class="pb ns ofc mnote wk">點一格看賣價、能做什麼，也能直接賣${onBody ? `<br>${esc(h.name)}身上還帶著 ${onBody} 個，回家會放進來` : ''}</div>`; }
+    <div class="pb ns ofc wk mgw"><div class="mgrid mgrid4">${(ks.length > 24 ? pager('mat', ks, 24)[0] : ks).map(cell).join('')}${ks.length > 24 ? '' : '<span class="pb ns mcl e"></span>'.repeat(nEmpty)}</div>${ks.length > 24 ? pager('mat', ks, 24)[1] : ''}${!ks.length ? `<div class="f14 mu" style="text-align:center;margin-top:6px">${all.length ? '這一類還沒有' : '還沒有素材。打怪會掉、路邊會採，勇者回到村子就會放進來'}</div>` : ''}</div>
+    <div class="pb ns ofc mnote wk">點一格看賣價、能做什麼，也能直接賣${onBody ? `<br>${esc(h.name)}身上還帶著 ${onBody} 個，回到村子就會放進來` : ''}</div>`; }
 // v22.11（開發者 12/15 快速跳轉草圖 ②「可以」）：素材小卡「拿去打造 ›」：跳到用得到它的地方，打造會先選好用得到這個素材的那件
 function matGo(k){ if (k === 'cube') return ['去他的裝備', () => openSheet('hero', 'gear')]; if (typeof MISC_N !== 'undefined' && MISC_N[k]) return null;
   const sm = (tab, fn) => () => { if (typeof SM !== 'undefined') SM.tab = tab; openSheet('gear', 'smith'); if (fn) fn(); };

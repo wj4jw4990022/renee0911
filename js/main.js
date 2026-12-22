@@ -263,7 +263,7 @@ function simulate(dt){
   if (typeof nightHunting === 'function' && nightHunting(h) && hr >= (h.nightTo || 26)) nightMore(h);
   if (h.raidN && (offline || !RAID)) campRaidEnd(h);
   if (h.act === 'camp' && hr >= 23 && h.raidDay !== dk() && (offline || campAt(h)) /* 還沒走到帳篷就先等 */) { h.raidDay = dk(); campRaid(h); }   // v21.05（野-3）：半夜偶爾有怪摸到營地
-  if (!offline && ((h.bag && h.bag.length) || (typeof matAny === 'function' && matAny(h))) && typeof V !== 'undefined' && V.inside === 'home' && typeof bagHome === 'function') bagHome();   // v18.42：進家門就把寶箱放進倉庫
+  if (typeof bagVil === 'function') bagVil(h);   // §E1-2-1：走進村口，身上的素材和寶箱就放進倉庫（loot.js）
   gateHomeTick(h, hr);
   if (h.act === 'hunt' && hr >= 17.5 && !GWIN /* 勝利畫面演完再收工 */ && !(h.nightHunt === dk() && hr >= 19.5)) { huntBanner(h); if (h.dlv) goHome(); /* v22.05：帶著迷路的旅人：不住據點、不紮營，直接往回走（會經過大門） */ else if (typeof postStayOk === 'function' && postStayOk(h)) postStay(h); else if (typeof campWant === 'function' && campWant(h)) campStart(h); else { goHome(); if (!offline && chance(.25)) say(voLine('off')); } }   // v19.18：太累、受傷、太遠就住據點   // v17.10：照通勤作息，17:30 收工
   const STp = STEP / (H().aspdC || 1);   // v18.14：攻速快，出手間隔短
@@ -351,6 +351,7 @@ function catchUp(base){
   catch (e) { err = e; console.error(e); }
   finally { offline = false; S.paused = wasPaused; if (S.featOff) S.featHd = dk();   /* §K0-1-3：回來那週不再跳介紹卡 */ try { const hh = H(), m = hh && hh.offMis; S.offHeld = null; if (m && hh.act !== 'bed' && offMisBack(hh)) S.offHeld = m.o.id; } catch (e) { console.error(e); } }   // v21.32（清單 118）：放下的委託接回來
   if (err) sys(`（離線補算到一半出了錯，先算到這裡。請截圖給開發：${String((err && (err.message + ' @' + String(err.stack || '').split('\n')[1])) || err).slice(0, 120)}）`);
+  try { const hh = H(); if (hh && !['dead', 'retired', 'left', 'dying'].includes(hh.act) && inVil(hh) && heroMapRaw(hh) === 'vil' && !heroHidden(hh)) bagHome(true); } catch (e) { console.error(e); }   // §E1-2-1：離線回來時他人已經在村子，東西先放好，頭上不補跳
   const fw = (S.farmN || 0) - (snap.farmN || 0), cr = (S.cropN || 0) - (snap.cropN || 0);   // v21.37：離線種田；農作物是藥水素材，已經放進倉庫
   sys(`你離線的這段時間（約 ${days >= WK ? Math.round(days / WK) + ' 個月' : days + ' 週'}）`);
   ev('good', '日記', `「老闆，你不在的時候我${fw > 0 ? `在田裡種了 ${fw} 週，${cr > 0 ? `收了 ${cr} 份${matName(S.cropK || farmKey())}，` : ''}` : ''}${h.lv > lv0 ? `升到了 Lv${h.lv}，` : ''}${(h.kills || 0) - (snap.kills || 0) > 0 ? `打倒了 ${fmt((h.kills || 0) - (snap.kills || 0))} 隻，` : ''}${S.gold - g0 >= 0 ? `幫你賺了 ${fmt(S.gold - g0)} 金。` : `事務所少了 ${fmt(g0 - S.gold)} 金，開銷比賺的多。`}${S.msgs.some(m => (m.w != null && snap.k != null ? m.w >= snap.k : m.d >= snap.day) && /^(累倒|過勞|重傷|意外|生病|病情惡化)$/.test(m.g)) ? '中間受了點傷，現在沒事了。' : typeof famMood === 'function' && (famMood(h) || h.famLater || famGrief(h) || (famWid(h) || {}).d >= snap.day) ? '' : h.mood < 40 ? '最近有點悶。' : S.gold - g0 >= 0 ? '一切都好！' : '其他都還好。'}」`);   // v21.36（第六輪試跑錯 G）：這段時間倒下或受傷過，不說「一切都好」   // v21.28：賠錢時不再說「賺了 -120 金，一切都好」
