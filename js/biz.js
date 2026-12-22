@@ -53,7 +53,7 @@ function bizGo(k, a, g){ const h = H(); if (S.dun && S.dun.go === dk()) { toast(
   BZSEL.g = 0; const d = bzDays(k, a); S.agOut = { k, a, g:g ? 1 : 0, gk, back:bzNow() + d, d, host:bzHost(k, a) ? 1 : 0 };
   if (S.agOut.host) { S.gStay = { until:dk(), k, rich:['noble', 'mer'].includes(k) ? 1 : 0 }; sys(`你請${BIZ[k].n}的人來招待所住一晚（花 ${c} 金）`); closeMission(); bizReturn(); return; }
   addMsg('me', `我去${BIZ[k].at}${BIZ_ACT[a]}，${bzAt(S.agOut.back)} 回來`); sys(`你出門跑業務：${BIZ[k].n}・${BIZ_ACT[a]}（${dayTxt(d)}，花 ${c} 金）`);
-  if (!offline && h && ['idle', 'rest', 'home'].includes(h.act) && chance(.5)) say(pickS([`${agName()}要出門啊？路上小心`, '你不在，我也會乖乖的啦', '帶點好吃的回來！']));
+  if (!offline && h && ['idle', 'rest', 'home'].includes(h.act) && !(typeof OW_ON !== 'undefined' && OW_ON) /* §H9-1a：他正要來找你，等一下會說「老闆出門了」 */ && chance(.5)) say(pickS([`${agName()}要出門啊？路上小心`, '你不在，我也會乖乖的啦', '帶點好吃的回來！']));
   closeMission(); renderAll(); }
 function classGo(k){ if (bzAway()) { toast('你已經在外面了'); return; } const c = classCost(k); if (agLv(k) >= 7) return; if (S.gold < c) { toast('錢不夠'); return; }
   S.gold -= c; finAdd('biz', -c); S.agOut = { k:'class', sk:k, back:bzNow() + 1, d:1 }; sys(`你去上課：${AG_CLASS[k]}（24 小時，花 ${c} 金）`); closeMission(); renderAll(); }
