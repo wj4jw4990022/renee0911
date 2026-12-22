@@ -83,7 +83,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden || !S
 function hmSnap(){ const A = HM; if (!A || A.k !== 'win' || A.img || A.t < HM_T2.snap) return; const R = hmBox(), k = cv.width / 360, W = 360, Hh = 204, c = document.createElement('canvas'); c.width = W; c.height = Hh;
   const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(cv, R.x * k, R.y * k, R.w * k, R.h * k, 0, 0, W, Hh); A.img = c; }
 // 相框框住的地方（畫面座標）：他在中間，寬 80 格、高 45 格
-function hmBox(){ const h = HM.h, w = 80 * cam.z, hh = w * 204 / 360, x = 180 + (h.x - cam.x) * cam.z, y = SH / 2 + (h.y - cam.y) * cam.z; return { x:clamp(x - w / 2, 0, Math.max(0, 360 - w)), y:clamp(y - hh * .82, 0, Math.max(0, SH - hh)), w, h:hh }; }
+function hmBox(){ const h = HM.h, w = 80 * cam.z, hh = w * 204 / 360, x = 180 + (h.x + (FGT.h ? 0 : FGT.off) - cam.x) * cam.z, y = SH / 2 + (h.y - cam.y) * cam.z; return { x:clamp(x - w / 2, 0, Math.max(0, 360 - w)), y:clamp(y - hh * .82, 0, Math.max(0, SH - hh)), w, h:hh }; }
 const hmCap = A => `這次換他贏${A.nm}了！`;
 function hmAlbum(A){ const h = A.h; if (A.saved || !A.img || !h.hm) return; A.saved = 1; h.hm.w = 1;
   try { albLoad().push({ g:h.gen || S.gen, d:S.day, age:Math.floor(h.age), t:hmCap(A), img:A.img.toDataURL('image/jpeg', .82), nm:h.name, z:A.zn, sc:3, hm:1 }); albSave(); } catch (e) { console.error(e); } }   // 另外多收一張，不跟每個月那張搶（hm:1：月結卡先挑別張，monthcard.js）
