@@ -151,7 +151,7 @@ const g5G1 = () => !!S && !offline && (S.gen || 1) === 1 && !!H() && !['dead', '
 const g5Smith = () => { const n = npc('chen'); return n && n.alive ? n : null; };
 const g5W = h => { const it = gearOf(h).w; return it && (it.f || 0) < FORGE_MAX ? it : null; };
 const g5Eve2 = hr => hr >= 17 && hr < 20.5;
-function g5UpDue(h){ const G = g5(); return G.up == null && !zgHold() && !g5RumorDue() && S.day >= 6 && wkOf() >= 1 && G.m !== S.day && S.featWk !== dk() && !!g5Smith() && !!g5W(h); }
+function g5UpDue(h){ const G = g5(); return G.up == null && !zgHold() && !g5RumorDue() && S.day >= 6 && wkOf() >= 1 && G.m !== S.day && S.featWk !== dk() && S.featHd !== dk() /* §K0-1-3：剛離線回來那週不跳 */ && !!g5Smith() && !!g5W(h); }
 function g5Up(h, now){ const G = g5();
   if (G5U) { if (now - G5U.t < 2600) return; if (!g5VilOk(h, true) || popBusy()) { if (now - G5U.t > 30000) G5U = null; return; } const wk = G5U.wk; G5U = null; if (wk === dk()) g5UpCard(h); return; }
   if (!g5UpDue(h) || !g5Eve2(hourOf()) || S.agOut || popBusy() || g5LzBusy() || !g5Home(h, 17.5)) return;

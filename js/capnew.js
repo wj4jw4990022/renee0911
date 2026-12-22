@@ -217,7 +217,7 @@ function cnTourEnd(T){ cnTourQ(); const h = H(), far = cbOpen() && cbFar(h); S.t
 // ================= 一直看著 =================
 setInterval(() => { try { if (!S || offline || OFFP || S.needPick || performance.now() < 6000) return; const h = H(); if (!h) return; cnTour(); if (S.tourShow) return; if (!cnSt()) return; cnRunJob(); cnBoxTick(h); if (cnShut() && (S.queue || []).some(o => o.cap)) { S.queue = S.queue.filter(o => !o.cap); sys('分部關著，大劇院的案子先取消了，不扣名聲'); renderAll(); save(); }
   if (['dead', 'retired', 'left', 'dying'].includes(h.act)) return; if (CNCARD && !document.querySelector('.flipc')) CNCARD = 0; if (CNCARD || !S.cb.card || !cbOpen()) return;
-  if (wkOf() >= 1 && hourOf() >= 10 && S.featWk !== dk() && !(S.tut && S.tut.fk) && cnFree() && zgFree(20)) { const x = cnDue(); if (x) cnCard(x); } } catch (e) { console.error(e); } }, 400);
+  if (wkOf() >= 1 && hourOf() >= 10 && S.featWk !== dk() && S.featHd !== dk() /* §K0-1-3：剛離線回來那週不跳 */ && !(S.tut && S.tut.fk) && cnFree() && zgFree(20)) { const x = cnDue(); if (x) cnCard(x); } } catch (e) { console.error(e); } }, 400);
 // 離線前約好的：收錢的退回、裝備送來、案子排回去；換代的新勇者不接手上一位約好的
 { const c0 = catchUp; catchUp = function(base){ const d = dk(), will = tfWillCatch(base), A = CBS && CBS.k === 'new' ? CBS : null, lk = V.look;
     if (will) { try { if (A) { CBS = null; cnPanelOff(); V.look = null; if (!S.tourShow) A.end(); } if (S.tourShow) cnTourQ(); } catch (e) { console.error(e); } }   // 正在演的直接算做完；武鬥大會沒比完的場次由補算比完

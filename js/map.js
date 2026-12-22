@@ -2284,10 +2284,11 @@ function pxSay(x, y, t){ akSay(x, y, t); }   // §美-1 v23.09（第 11 條）�
 // 結算外面包一層：記下前後的差別做成橫幅；勇者的感想留到晚上才說；決定要不要村口迎接、擡擔架
 // §F4 §F3
 function resolveMission(){
-  const h = H(), o = h.mission || {}, g0 = S.gold, f0 = S.fame, lv0 = h.lv, live = !offline, k = mKind(o);
+  const h = H(), o = h.mission || {}, f0 = S.fame, lv0 = h.lv, live = !offline, k = mKind(o);
   if (live) SAYQ = [];
   const w0 = h.wallet;
   if (o.lv && !o.lv.done && typeof lvFinish === 'function') lvFinish(h, o);   // v18.11：還沒打完就結算（離線）：從目前進度模擬算完
+  const g0 = S.gold;   // §F4-錢：補算時打倒小怪掉的錢不算報酬（下面用錢有沒有變多看成不成功、寫橫幅和結案紀錄）
   try { resolveMission0(); } finally { const q = SAYQ; SAYQ = null; if (live && q && q.length) S.evening = { day:dk(), lines:q.slice(0, 3), at:19 }; }
   if (o.biz && typeof bizAfter === 'function') bizAfter(h, o, S.gold > g0);
   if (o.story && typeof stAfter === 'function') stAfter(h, o, !!o.won);   // v21.20：故事線這章做完
@@ -4038,7 +4039,8 @@ function drawFx(now, h, hm, view){
   BUY_DRAW.length = 0; BUY_BT = null;
   if (!FXQ.length) return;
   let sx = 180, sy = SH * .5, vis = 0;
-  try { if (hm === view && h.alpha > 0 && !heroHidden(h)) { vis = 1; const [hx1, hy1] = view === 'vil' ? villagePos(h) : [h.x, h.y]; sx = 180 + (hx1 - cam.x) * cam.z; sy = SH / 2 + (hy1 - cam.y) * cam.z; } } catch (e) {}
+  try { if (hm === view && h.alpha > 0 && !heroHidden(h)) { vis = 1; const [hx1, hy1] = view === 'vil' ? villagePos(h) : [h.x, h.y]; sx = 180 + (hx1 - cam.x) * cam.z; sy = SH / 2 + (hy1 - cam.y) * cam.z; }
+    else if (view === 'vil' && typeof VRAID !== 'undefined' && VRAID && ['fight', 'win', 'down'].includes(VRAID.ph)) { vis = 1; sx = 180 + (rdX(VRAID) - cam.x) * cam.z; sy = SH / 2 + (V_WALK - cam.y) * cam.z; } } catch (e) {}   // §I4-7-1：守村時他是另外畫的，字冒在畫出來的他頭上
   if (V.look && vOff(sx, sy)) { for (let i = FXQ.length - 1; i >= 0; i--) { const f = FXQ[i]; if (f.kind === 'buy') { f.t0 = f.t0 || f.t; if (now - f.t0 < 90000) { f.t = now; continue; } } if (now - f.t >= f.dur) FXQ.splice(i, 1); } return; }   // v21.60：他不在畫面裡，升級、加錢的字不要冒在別棟房子上
   sx = clamp(sx, 50, 310); sy = clamp(sy, 70, SH - 20);
   ctx.save();

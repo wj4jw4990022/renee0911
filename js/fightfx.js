@@ -31,7 +31,7 @@ const FF_TIER = [[25, ['coin']], [75, ['coin', 'coin']], [100, ['coin', 'coin', 
 // 各種的動法：彈多高、落地再彈多高、在空中轉不轉、落地揚幾粒塵、飛進他身上噴幾粒金光、併排時隔多寬
 const FF_MOVE = { coin:{ h:16, b:3, spin:1, dust:0, gl:2, w:11 }, pile:{ h:15, b:2.5, dust:3, gl:5, w:17 }, bill:{ h:20, b:1.5, sway:1, dust:2, gl:6, w:17 }, bag:{ h:13, b:2, dust:8, gl:9, w:17, spill:3 } };
 function ffMoney(x, y, g, t, d){   // 往他的另一邊散開，不會被他擋住
-  if (!(g > 0) || !ffBits() || offline) return; const fast = (S.speed || 1) >= 3 && !gateLive() && !DGN.on /* 打守門、坑洞本來就照 1 倍跑 */, L = FF_TIER.find(q => g <= q[0])[1]; let n = 0;
+  if (!(g > 0) || !ffBits() || offline) return; const fast = (S.speed || 1) >= 3 && !gateLive() && !DGN.on && !(typeof VRAID !== 'undefined' && VRAID) /* 打守門、坑洞、攻村本來就照 1 倍跑 */, L = FF_TIER.find(q => g <= q[0])[1]; let n = 0;
   const put = (k, x1, t0, wait) => { if (FGT.C.length < 24) FGT.C.push({ k, x, y, x1, h:FF_MOVE[k].h + ffR(-2, 3), t0, hold:(fast ? 90 : k === 'coin' ? 260 : 480) + wait }); };
   L.forEach((k, i) => { const M = FF_MOVE[k]; put(k, x + d * (i * M.w + (k === 'coin' ? -5 : 4)) + ffR(-1, 1), t + i * (k === 'coin' ? 35 : 90), i * 60); if (M.spill && !i) n = M.spill; });
   for (let i = 0; i < n; i++) put('coin', x + d * ((L.length - .4) * FF_MOVE.bag.w + i * 9) + ffR(-1, 1), t + 130 + i * 45, i * 50 - 60);   // 袋口滾出幾枚
@@ -58,6 +58,7 @@ const ffBossG = h => SCN && SCN.t === 'boss' && h.mission ? earnG(h.mission.rewa
 function ffTick(now){   // 每畫一格叫一次（map.js drawMap 開頭）
   if (FGT.h) ffRest(); const h = S && H(); if (!h || offline) { FGT.L.length = FGT.P.length = FGT.C.length = 0; return; }
   if (HFX && HFX !== FGT.last) { FGT.last = HFX; if (now - HFX.t < 400) ffReg(HFX, now); }
+  if (typeof VRAID !== 'undefined' && VRAID) { FGT.L.length = 0; FGT.off = 0; FGT.eng = null; FGT.at = now; FGT.P = FGT.P.filter(p => now - p.t0 < p.l); return; }   // §I4-7 攻村：姿勢、火花、掉錢由 raid.js 照它的時間表叫，這裡只收掉演完的
   if (heroHidden(h) || heroMap(h) === 'vil') { FGT.L.length = FGT.P.length = FGT.C.length = 0; FGT.off = 0; FGT.eng = null; FGT.at = now; return; }
   const late = now - FGT.at > 400; FGT.at = now; if (late) FGT.P.length = FGT.C.length = 0;   // 切走再回來：過去的不補放
   FGT.L = FGT.L.filter(E => now - E.fx.t < 5200);
@@ -67,17 +68,18 @@ function ffTick(now){   // 每畫一格叫一次（map.js drawMap 開頭）
     while (E.k < E.took.length && now >= E.took[E.k].t) { const q = E.took[E.k++].x; if (late || q.eva) continue; const X = h.x + FGT.off, bl = q.blk || q.imm;
       ffSpark(X + d * 6, h.y - 9, q.crit ? 8 : 4, bl ? FF_BLUE : FF_RED, now); if (!bl) ffShake(q.crit ? 3 : 1.2, now); }
     if (E.gh.length) E.gh.forEach(g => { if (g.done || now < g.t + 80) return; g.done = 1; if (late) return; ffDust(g.x + d * 6, g.y + 4, 7, now); ffMoney(g.x + d * 4, g.y + 4, g.g, now, d); });
-    if (E.dt && (!E.gh.length || fx.tg.gate || fx.tg.elite) && !E.dd && now >= E.die + (fx.hits ? 80 : 380)) { E.dd = 1; if (late || fx.tg.x == null) return; const big = fx.tg.gate || fx.tg.elite;   // 守門、精英、委託裡的怪（委託的怪本來就沒有一隻一隻給錢，不噴；魔王掉的是那件委託的報酬）
-      ffDust(fx.tg.x + d * 6, fx.tg.y + 4, big ? 16 : 7, now, big ? 1.5 : 1); if (big) ffShake(4, now); ffMoney(fx.tg.x, fx.tg.y + 4, fx.mis ? ffBossG(h) : fx.tg.g, now + (fx.tg.gate || fx.mis ? 700 : 0), d); } });
+    if (E.dt && (!E.gh.length || fx.tg.gate || fx.tg.elite) && !E.dd && now >= E.die + (fx.hits ? 80 : 380)) { E.dd = 1; if (late || fx.tg.x == null) return; const big = fx.tg.gate || fx.tg.elite;   // 守門、精英、委託裡的怪（小怪掉 fx.mg 那份錢；魔王掉的是那件委託的報酬）
+      ffDust(fx.tg.x + d * 6, fx.tg.y + 4, big ? 16 : 7, now, big ? 1.5 : 1); if (big) ffShake(4, now); ffMoney(fx.tg.x, fx.tg.y + 4, fx.mis ? fx.mg || ffBossG(h) : fx.tg.g, now + (fx.tg.gate || fx.mis && !fx.mg ? 700 : 0), d); } });
   FGT.P = FGT.P.filter(p => now - p.t0 < p.l);
 }
 
 // ---------- 怪的姿勢 ----------
+const ffPounce = (a, d) => a < -140 || a > 170 ? 0 : -d * (a < -60 ? -2 * ffK(a + 140, 80) : a < 0 ? -2 + 10 * ffK(a + 60, 60) : 8 * (1 - ffK(a, 170)));   // 怪還手：縮一下 → 撲過來 → 退回去（a：離撞到那一刻幾毫秒）
 // 這隻怪現在該怎麼畫：{ kind, f, dx, lift }；沒在挨打、還手就回 null
 function ffMon(m, now, left){ const d = left ? 1 : -1;
   for (let i = FGT.L.length - 1; i >= 0; i--) { const E = FGT.L[i]; if (E.dt && E.fx.tg === m && !m.elite && !m.gate) return null;   // 同一個記號已經換成新重生的那隻
     for (let j = E.took.length - 1; j >= 0; j--) { const q = E.took[j]; if (q.m !== m) continue; const a = now - q.t; if (a < -140 || a > 170) continue;
-      return { kind:'idle', f:0, dx:-d * (a < -60 ? -2 * ffK(a + 140, 80) : a < 0 ? -2 + 10 * ffK(a + 60, 60) : 8 * (1 - ffK(a, 170))) }; }   // 縮一下 → 撲過來 → 退回去
+      return { kind:'idle', f:0, dx:ffPounce(a, d) }; }
     const r = ffHitPose(E.hit.filter(q => q.m === m), now, d); if (r) return r; }
   return null; }
 function ffHitPose(hs, now, d){ for (let j = hs.length - 1; j >= 0; j--) { const q = hs[j], a = now - q.t; if (a < 0 || a > 180 || q.miss) continue;
@@ -94,15 +96,15 @@ function ffGhosts(now, view){ FGT.L.forEach(E => E.gh.forEach(g => { if (!ZONES[
 
 // ---------- 他的動作 ----------
 // 出手：往後縮一點 → 踏上去 → 收回來；被打：往後退、閃紅白；閃開：往後小跳
-function ffHero(h, now, d){ const r = { ox:0, oy:0, tint:0 }, far = RANGED(h);
-  for (let i = FGT.L.length - 1; i >= 0; i--) { const E = FGT.L[i]; if (now - E.fx.t > 2600) continue;
-    for (const q of E.took) { const a = now - q.t, x = q.x; if (a < 0 || a > 190) continue;
+function ffHero(h, now, d){ const far = RANGED(h); for (let i = FGT.L.length - 1; i >= 0; i--) { const E = FGT.L[i]; if (now - E.fx.t > 2600) continue; const r = ffHeroPose(E.hit, E.took, now, d, far); if (r) return r; } return { ox:0, oy:0, tint:0 }; }
+function ffHeroPose(hit, took, now, d, far){ const r = { ox:0, oy:0, tint:0 };   // hit、took：這幾下的時間；都沒碰上就回 null（攻村也用這個）
+    for (const q of took) { const a = now - q.t, x = q.x; if (a < 0 || a > 190) continue;
       if (x.eva) { const k = ffK(a, 190); r.ox = -d * 5 * Math.sin(Math.PI * k); r.oy = -4 * Math.sin(Math.PI * k); }
       else { r.ox = -d * (x.blk || x.imm ? 1.5 : x.crit ? 6 : 4) * (1 - ffK(a, 190)); if (!x.blk && !x.imm) r.tint = a < 60 ? 1 : a < 150 ? 2 : 0; }
       return r; }
-    for (const q of E.hit) { const a = now - q.t; if (a < -130 || a > 180) continue;
-      r.ox = far ? (a > -40 && a < 120 ? -d * 2 * (1 - ffK(Math.abs(a), 120)) : 0) : d * (a < -50 ? -2 * ffK(a + 130, 80) : a < 0 ? -2 + 7 * ffK(a + 50, 50) : 5 * (1 - ffK(a, 180))); return r; } }
-  return r; }
+    for (const q of hit) { const a = now - q.t; if (a < -130 || a > 180) continue;
+      r.ox = far ? (a > -40 && a < 120 ? -d * 2 * (1 - ffK(Math.abs(a), 120)) : 0) : d * (a < -50 ? -2 * ffK(a + 130, 80) : a < 0 ? -2 + 7 * ffK(a + 50, 50) : 5 * (1 - ffK(a, 180))); return r; }
+  return null; }
 const FF_TINT = new WeakMap();
 function ffTint(c, h, cv){ if (!FGT.tint || c !== ctx || !S || h !== S.hero) return cv; let o = FF_TINT.get(cv); if (!o) FF_TINT.set(cv, o = {}); const k = FGT.tint; if (o[k]) return o[k];
   const n = o[k] = document.createElement('canvas'); n.width = cv.width; n.height = cv.height; const g = n.getContext('2d'); g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .7; g.fillStyle = k === 1 ? '#ffffff' : '#ff4a4a'; g.fillRect(0, 0, n.width, n.height); return n; }
