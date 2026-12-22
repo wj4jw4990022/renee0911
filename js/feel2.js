@@ -235,7 +235,7 @@ LFED.house = { x:() => VD.home, dur:() => 13500, t:1, leg:'買下自己的房子
     if (lfeIn(el, 2700, 4900)) { const u = flBack(flK(el, 2700, 3000)), in2 = flK(el, 4100, 4500); flPut(flKey(), x + 8 + in2 * 2, Y - 3 - u * 14 + in2 * 11 + (el >= 4600 && Math.floor(el / 110) % 2 ? 1 : 0)); if (lfeIn(el, 2900, 4100)) { flBurst(x + 8, Y - 20, el, 2950, 10, ['#fff6a8', '#ffffff', '#f7c94a'], 5, 18, 620); flTwk(x + 12, Y - 22, ((el - 2900) % 700) / 700); } }
     if (nail) { const u = hit ? 0 : 3; ctx.save(); ctx.translate(Math.round(x - 8), Math.round(Y - 13 - st - u)); ctx.rotate(hit ? -.5 : .35); ctx.drawImage(haSpr('fl_ham', ['ggggg', 'gGGGg', '..b..', '..b..', '..b..'], { g:'#9aa4b0', G:'#c8d0dc', b:'#9a6a44' }), -4, -4); ctx.restore(); const n = Math.floor((el - 8700) / 530); flBurst(px, py + 3, el, 8700 + n * 530, 7, ['#fff6a8', '#ffffff', '#e9c890'], n, 15, 300); }
     if (lfeIn(el, 5800, 8300)) lfeSay(x, Y - 42 - hop[0], '老闆！我有自己的房子了！'); if (lfeIn(el, 11000, 13300) && L.it.wed) lfeSay(x, Y - 42 - hop[0], '接下來……可以考慮結婚了');
-    if (el >= 5700) flConf(X, Y, el, 5800, 26, 66); if (el >= 11000) { emoAt('開心', x, Y - 25 - hop[0], now); flHearts(X, gy - 26, el, 11100, 4); } } };
+    if (el >= 5700) flConf(X, Y, el, 5800, 26, 66); if (el >= 11000) { emoAt('開心', x, Y - 25 - hop[0], now); flHearts(X + (L.it.wed ? 40 : 0), gy - 26, el, 11100, 4); } } };
 
 // ---------- 十二、四段新動畫什麼時候演 ----------
 //   轉職、買房：照寫進訊息的那一行（ev）排隊，他在村子、沒事的時候演；新勇者第一天：sim.js nextGen 叫 flFirst；慶功宴：當晚他（和你）走到酒館門口時演，演完再進酒館，22:00 照原本的算
