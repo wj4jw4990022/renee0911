@@ -17,7 +17,7 @@
 const zgD = () => Math.round(cellD0(1, 0)), zgStrong = h => Math.round(power(h)) >= zgD();
 function zgOffer(){ const Z = zg(); if (Z.g || (S.offers || []).some(o => o.zg)) return; const o = layerOffer(1, 0, S.day * 10 + 6.6, 'safe', 1 + rkx() * .25); o.reward = Math.round(o.reward / o.days); o.days = 1; o.n = Q_LAYER[1][0][1]; o.zg = 1; (S.offers = S.offers || []).unshift(o); Z.g = 1; $('dQuest').classList.add('on'); }
 { const r0 = refreshOffers; refreshOffers = function(){ const k = (S.offers || []).filter(o => o.zg), r = r0.apply(this, arguments); if (k.length) S.offers = [...k, ...S.offers.filter(o => !k.some(x => x.n === o.n))]; return r; }; }
-function zgGo(){ const Z = zg(); Z.f.st = 2; Z.go = 1; S.offerDay = Math.min(S.offerDay || 0, S.day - 5);   /* 公會板下個月初就換新的，開始有森林的案子 */ zgOffer(); if (zgLead()) { Z.lead = 'q'; Z.ld = dk(); } }
+function zgGo(){ const Z = zg(); Z.f.st = 2; Z.go = 1; S.offerDay = Math.min(S.offerDay || 0, S.day - 5);   /* 公會板下個月初就換新的，開始有森林的案子 */ zgOffer(); if (zgLead()) { Z.lead = 'q'; Z.ld = dk(); Z.lt = zgNow(); Z.l2 = 0; } }
 
 // ================= 什麼時候可以跳卡 =================
 function zgFree(late = 21){ const h0 = H(); if (h0.act === 'visit' || h0.visit > 0 || famGrief(h0)) return false;   // 他回老家、家裡出事那段時間不跳森林和荒地的卡
@@ -26,10 +26,10 @@ function zgFree(late = 21){ const h0 = H(); if (h0.act === 'visit' || h0.visit >
   const hr = hourOf(); return hr >= 7 && hr < late && !(wkOf() === 0 && hr < 10); }   // 月初早上留給月結卡
 const zgTalked = () => { const B = zg().big; return !B || B.t != null && zgNow() - B.t >= 2; };   // 他講完隔 2 小時
 // 一般新功能卡先等（ui.js featTick、grass5.js 強化卡）：打贏那天、森林和荒地的卡還沒跳；每月那一樣被擠到第 3 週也換它先
-function zgHold(){ const Z = zg(), B = Z.big; return !!(B && B.d === dk() || Z.f && Z.f.st === 0 || Z.w && Z.w.m == null || wkOf() >= 2 && zgNext()); }
+function zgHold(){ const Z = zg(), B = Z.big; return !!(dunWant() || dunWk() && dun().best < 0 /* §F3-洞：草原坑洞的地震、第一次下洞那週 */ || B && B.d === dk() || Z.f && Z.f.st === 0 || Z.w && Z.w.m == null || wkOf() >= 2 && zgNext()); }
 // 帳篷的圖：直接拿野外紮營畫的那頂
 function zgTent(){ const c = document.createElement('canvas'); c.width = 28; c.height = 24; drawBld(c.getContext('2d'), 'tent', 2, 2, 24, 20, 'day'); return `<img src="${c.toDataURL()}" width="84" height="72" alt="帳篷" draggable="false" style="image-rendering:pixelated">`; }
-function zgCard(ic, title, pages, onEnd){ popMark(); S.featDay = dk(); flipCard(ic === '帳篷' ? zgTent() : ic === '小屋' ? facImg('out', 72) : IC(ic, 5), title, pages, () => { S.featWk = dk(); onEnd(); ev('good', '新功能', title); if (typeof tutDraw === 'function') tutDraw(); renderAll(); save(); }); }
+function zgCard(ic, title, pages, onEnd){ popMark(); S.featDay = dk(); flipCard(ic === '坑洞' ? dunImg(3) : ic === '碎片' ? dunShImg(64) : ic === '帳篷' ? zgTent() : ic === '小屋' ? facImg('out', 72) : IC(ic, 5), title, pages, () => { S.featWk = dk(); onEnd(); ev('good', '新功能', title); if (typeof tutDraw === 'function') tutDraw(); renderAll(); save(); }); }
 
 // ================= 森林：第一張卡、可以去了 =================
 const ZG_TAKE = () => S.queue.length >= Q_MAX ? '公會有一件森林的委託。排程滿了，有空位再到「委託」頁接。' : zgLead() ? '公會有一件森林的委託。我帶你去接。' : '公會有一件森林的委託，在「委託」頁。';
@@ -38,7 +38,7 @@ function zgForest(h){ const Z = zg(), f = Z.f, P1 = '從草原最右邊的小路
   if (zgStrong(h)) { zgCard('森林', '森林入口可以去了', [P1, ZG_TAKE()], zgGo); return; }
   const up = zgUpOk(h); zgCard('森林', '森林入口可以去了', [P1, `森林入口建議戰力 ${pwN(zgD())}，\n他現在 ${pwN(power(h))}。${up ? `先強化到 ${pwN(zgD())} 再去。` : '先在草原再練一下。'}`],
     () => { f.st = 1; f.cm = S.day; if (up && zgLead()) { Z.lead = 'up'; Z.ld = dk(); Z.f0 = g5W(H()).f || 0; } }); }
-function zgWait(h){ const f = zg().f; if (f.ok == null && zgStrong(h)) f.ok = dk();
+function zgWait(h){ if (dunWant() || dunWk() || S.featWk === dk()) return false;   /* §F3-洞：跟地震、下洞同一週就往後一週 */ const f = zg().f; if (f.ok == null && zgStrong(h)) f.ok = dk();
   if (f.ok != null ? dk() > f.ok : S.day - f.cm >= 2) { if (!zgFree()) return true; zgCard('森林', '可以去森林了', [(f.ok != null ? '他夠強了，可以去森林了。' : '還有點危險，先去入口就好。') + ZG_TAKE()], zgGo); return true; } return false; }
 
 // ================= 之後一個月開一樣 =================
@@ -53,7 +53,7 @@ function zgNext(){ const Z = zg(), h = H(); if (Z.all || !Z.f || Z.f.st !== 2 ||
   if (last == null || S.day <= last) return null; if (!O.case) return 'case';
   Object.keys(ZG_L).forEach(k => { const L = ZG_L[k]; if (!O[k] && L.skip && L.skip(h)) O[k] = 1; });   // 早就有的不跳卡
   return Object.keys(ZG_L).find(k => !O[k] && (!ZG_L[k].ok || ZG_L[k].ok())) || null; }
-function zgMonth(){ if (wkOf() < 1 || hourOf() < 10 || S.featWk === dk() || g5ArmWk()) return false; const k = zgNext(); if (!k) return false; const L = ZG_L[k];
+function zgMonth(){ if (!dunMonOk() || dunWk() || wkOf() < 1 || hourOf() < 10 || S.featWk === dk() || g5ArmWk()) return false; const k = zgNext(); if (!k) return false; const L = ZG_L[k];
   zgCard(L.ic, L.t, L.pg(), () => { const Z = zg(); Z.o[k] = 1; Z.last = S.day; if (L.go) L.go(); }); return true; }
 // 獵人小屋：他第一次走到小屋門口那一刻
 function zgHut(h){ const Z = zg(); if (Z.all || Z.hut != null || !Z.f || Z.f.st === 0 || postZ(h) !== 1 || !postIn(h) || hourOf() < 17 || h.act === 'mission' && mKind(h.mission) === 'night') return false; const n = OUTPOST_N[1];
@@ -71,6 +71,8 @@ function zgTick(){ if (!S || offline || OFFP || performance.now() < 6000 || S.ne
   else if (B && dr && DR.no === 8) B.s = 1;   // 正在講
   else if (B && B.t == null && !dr) { const q = (S.bigQ || []).some(x => x.no === 8); if (!q || B.s) B.t = zgNow();   /* 講完，或你按了「晚點再談」（他下次走進來會再問，卡先照走） */ else if (famGrief(h)) B.q = dk();   /* 家裡出事時先不講，過了再算兩天 */ else if (B.z <= 2 && dk() - B.q >= 2) { S.bigQ = S.bigQ.filter(x => x.no !== 8); B.t = -99; } }   // 兩天內都沒走進事務所：不講了，直接跳卡
   if (Z.g && !(S.offers || []).some(o => o.zg)) { Z.g = 0; if (Z.lead === 'q') Z.lead = ''; if ((S.queue || []).some(o => o.zg) || h.mission && h.mission.zg) { TALKN++; try { say('第一次去森林！'); } finally { TALKN--; } } }
+  if (Z.lead === 'q' && Z.l2 === 0 && zgNow() - (Z.lt ?? 0) >= 2 && !uiOpen() && !document.querySelector('#mission.on')) { Z.lead = ''; Z.l2 = dk(); }   // §F3-洞（事件順序表 4丙）：兩小時沒照黃框按，先收掉往下走，下一週再帶一次
+  if (Z.l2 > 0 && dk() > Z.l2 && !Z.lead && zgLead() && !dunWant() && !dunWk() && (S.offers || []).some(o => o.zg)) { Z.l2 = -1; Z.lead = 'q'; Z.ld = dk(); }
   if (B && B.d === dk()) return;   // 打贏那天不跳任何卡
   if (Z.f && Z.f.st === 1 && Z.f.ok == null && zgStrong(h)) Z.f.ok = dk();
   if (zgFree(24) && zgHut(h)) return;   // 他常常 21 點後才走到小屋
@@ -86,10 +88,10 @@ const ZG_TQ = { n:'zgq', when:() => true, at:() => { const q = s => document.que
   if (sheetT === 'quest' && SS('q')) return typeof mIn !== 'undefined' && mIn && $('mGo') ? [$('mGo'), '排進排程，我就去森林。'] : QPZ ? [q('#shB [data-pz="0"]'), '點「公會」。'] : [q(`#shB .qk[data-o="${o.id}"]`), '這件是森林的，點它。'];
   if (sheetT === 'menu') return [q('[data-mb="q"]'), '點「委託」。']; if (sheetT) return [null, '']; return [$('bMenu'), '點「選單」。']; } };
 const ZG_TU = Object.assign({}, typeof G5_TU !== 'undefined' ? G5_TU : { when:() => false }, { n:'zgup' });
-{ const p0 = tutPick; tutPick = function(){ const Z = S && S.zg; if (Z && Z.lead && !offline) { const h = H(), it = h && Z.lead === 'up' && g5W(h);
+{ const p0 = tutPick; tutPick = function(){ const Z = S && S.zg; if (Z && Z.lead && !offline) { const h = H(), it = h && Z.lead === 'up' && g5W(h), dw = Z.lead === 'up' && zgLead() && dunUpWait(); if (dw) Z.ld = dk();   /* §F3-洞：先帶坑洞，強化下一週再帶 */
     if (!zgLead() || !h || dk() > Z.ld /* 一週沒理就收掉，不擋別的新功能卡 */ || Z.lead === 'q' && (tutHas('k', 'zgq') || !(S.offers || []).some(o => o.zg)) || Z.lead === 'up' && (tutHas('k', 'zgup') || !it || (it.f || 0) > Z.f0 || !zgUpOk(h))) Z.lead = '';   // 做完了、按了「這步先不用」、錢花掉了：不再帶
     else if (!S.q && !(typeof LFE !== 'undefined' && LFE) && !$('tmenu') && !$('hmenu') && !(typeof DR !== 'undefined' && DR) && !document.querySelector('#thea, #end.on, #dying.on, #evp.on') && !isAsleep()) {
       const m = document.querySelector('#mission.on');
       if (Z.lead === 'q' && (S.queue.length < Q_MAX) && (!m || mOffer && mOffer.zg && m.querySelector('#mBox :is(#mGo, [data-ckm="next"])'))) return ZG_TQ;
-      if (Z.lead === 'up' && (!m || document.querySelector('#mission.on #mBox [data-sm="up"]'))) return ZG_TU; } }
+      if (Z.lead === 'up' && !dw && (!m || document.querySelector('#mission.on #mBox [data-sm="up"]'))) return ZG_TU; } }
   return p0.apply(this, arguments); }; }

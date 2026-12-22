@@ -278,6 +278,7 @@ function lootBuy(k){
   if (k.startsWith('ck_')) { openChest(+k.slice(3)); return true; }
   if (k === 'kfix') { fixKey(); return true; }
   if (k.startsWith('gs_')) { gearPop(k.slice(3)); return true; }
+  if (k === 'gsh') { dunMakePop(); return true; }   // §F3-洞：碎片拼一件
   if (k.startsWith('gsb_') && typeof setBoxWear === 'function') { setBoxWear(+k.slice(4)); return true; }   // v22.04：事務所的套裝櫃
   if (k.startsWith('fg_')) { forgeItem(k.slice(3)); return true; }
   if (k.startsWith('mt_')) { matBuy(k.slice(3)); return true; }

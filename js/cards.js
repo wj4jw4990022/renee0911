@@ -35,6 +35,7 @@ const CKP = {
     return { cards:[
       { n:'身上裝備', ic:ckIc('戰力'), s:`${ckTx(d.querySelector('.gmid'))}・穿了 ${sl || 0} 件`, nodes:[d] },
       t && { n:'帶著的寶物', ic:ckIc('寶物'), s:tr ? `帶了 ${tr} 樣` : '還沒帶，最多 3 樣', tag:`${tr}／3`, tc:tr ? 1 : 0, nodes:[t] },
+      (w => w && { n:'套裝', ic:ckIc('防具'), s:[setCount(h, 0) && `守田人套 ${setCount(h, 0)}／4`, setBox().length && `套裝櫃 ${setBox().length} 件`, S.dun && S.dun.sh && `碎片 ${S.dun.sh}／${DUN_SH}`].filter(Boolean).join('・') || '湊齊同一套，會變得更強', nodes:[w] })(ckCh(B, '.hsets')),   /* §F3-洞：套裝條、套裝櫃、碎片（原本只在舊的裝備頁，現在的裝備頁點不到） */
       a && { n:'九種能力', ic:ckIc('個性'), s:'力量、敏捷、耐力…', tap:a.querySelector('button') || a }].filter(Boolean), hide:[a].filter(Boolean) }; },
   'gear/mat': B => { const cats = ckCh(B, '.mcats'), g = ckCh(B, '.mgw'), nt = ckCh(B, '.mnote'); if (!cats || !g) return;
     const D = { all:'倉庫裡全部的素材', common:'打怪最常掉的', rare:'比較少掉、價錢好', gath:'路邊、採集工採的', elite:'精英怪和魔王掉的' };
