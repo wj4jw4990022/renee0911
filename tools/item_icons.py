@@ -86,7 +86,7 @@ Q = {   # 代號: (名字, 字格, 顏色)
     {'p': '#fffaf0', 'P': '#dccba8', 'n': '#8fa0c0', 'y': '#ffd04a', 'Y': '#f0a030', 'W': '#ffffff'}),
   'coin':('古金幣袋', ['...bbbb.....', '....rR......', '...bbbbb....', '..bbbbbbb...', '.bWWbbbbbB..', 'bbWbbbyyyy..', 'bbbbbyyyyyy.', 'bbbbyyWyyyyY', 'bbbbyWyooyyY', 'bbbbyyyooyyY', '.BBByyyyyyYY', '..BBByYYYYY.'],
     {'b': '#b87a56', 'B': '#855040', 'r': '#e8606a', 'R': '#b8404e', 'y': '#ffd84a', 'Y': '#f0a030', 'o': '#f0a030', 'W': '#ffffff'}),
-  # 森林、荒地、礦坑（只換看不出是什麼的；蝙蝠翅膀、蝠翼膜、蝠皮另外重畫中）
+  # 森林、荒地、礦坑（只換看不出是什麼的）
   '1_2':('哥布林耳環', ['.....ss.....', '....oooo....', '..ooWWoooO..', '.oooo..oOOO.', '.oo......OO.', '.oo......OO.', '.ooo....OOO.', '..ooorrOOO..', '....rWrR....', '....rrrR....', '.....RR.....'],
     {'s': '#dfe8f2', 'o': '#f0a058', 'O': '#b86a38', 'r': '#ff5f62', 'R': '#d13a4e', 'W': '#ffffff'}),
   'r1_1':('古木心', ['...kkkkkk...', '.kkwwwwwwkk.', '.kwwwwwwwwK.', 'kwwccwwccwwK', 'kwccccccccwK', 'kwccccccccwK', 'kwwccccccwwK', 'kwwwccccwwwK', '.kwwwccwwwK.', '.KKwwwwwwKK.', '...KKKKKK...'],
@@ -109,6 +109,12 @@ Q = {   # 代號: (名字, 字格, 顏色)
     {'c': '#a8e4ff', 'C': '#5fa8e0', 'W': '#ffffff'}),
   'e3':('符文核心', ['...ssssss...', '.ssWWsssssm.', '.sWscccsssm.', 'ssssscccssmm', 'ssssssccssmm', 'sscccccccsmm', 'sssccsssssmm', 'sssscccsssmm', '.sssscccsmm.', '.ssssssmmmm.', '...mmmmmm...'],
     {'s': '#a3b0c4', 'm': '#6f7d96', 'c': '#ffc04a', 'W': '#ffffff'}),
+  '3_1':('蝙蝠翅膀', ['...h........', '...BB.......', '..BBBBBB....', '..BWpBpBBB..', '.BBWpBppBBB.', '.BWppBpppBB.', '.BpppBppppBB', '.BppppBppPPB', 'BBppppBpp..B', 'BppPppBp...B', 'BpP..PBB....', 'BB....BB....'],
+    {'p': '#8d8fd0', 'P': '#6a6cac', 'B': '#494b86', 'h': '#fff0d0', 'W': '#b4b6ee'}),
+  'r3_1':('蝠翼膜', ['pppppppppp..', 'pWWppppppPB.', 'pWpppppppPBB', 'pkppkkppkppP', 'pkkpkkpkkppP', 'pkkkkkkkkppP', 'pkpkkkkpkppP', 'ppppkkppppP.', 'pppppppppPP.', '.pP.ppP.pP..', '..P..P..P...'],
+    {'p': '#e2d2fb', 'P': '#c0a4e4', 'B': '#9d82cc', 'W': '#ffffff', 'k': '#9d82cc'}),
+  'l3':('蝠皮', ['.ffffffffff.', '.fWbbbbbbbB.', 'fbbbbbbbbbbB', 'fbkbbkkbbkbB', 'fbkkbkkbkkbB', 'fbkkkkkkkkbB', 'fbkbkkkkbkbB', 'fbbbbkkbbbbB', 'fbbbbbbbbbbB', '.BBBBBBBBBB.', '.ffffffffff.'],
+    {'b': '#84649c', 'B': '#5b4376', 'f': '#b796c8', 'k': '#3f2631', 'W': '#ffffff'}),
 }
 # 小圖版藥水 10×13（選單「照顧」、他喝藥水、頭上買東西的小牌子）：跟上面的小瓶同一個樣子
 MINI = ['..kk..', '..kK..', '.gggG.', '.rrrR.', 'rWWrrR', 'rWrrrR', 'rrrrRR', 'rrrrRR', '.RRRR.']
