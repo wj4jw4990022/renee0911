@@ -41,7 +41,7 @@ function potBtn(c){ const [a, k, i] = c.split('_'); if (a === 'c') { potCard(k, 
 // ---------- 寶箱（E2）：木箱不用鑰匙；銀箱鑰匙斷一成、金箱兩成半，斷了就沒了（不能修）；開出金幣、素材包、卷軸、精英素材、方塊、寶物 ----------
 const KEY_BREAK = [0, .1, .25];
 const ckNext = ch => ch.t > 0 && (S.keys || 0) < 1 ? null : S.ware.find(c => c.t === ch.t && c.z === ch.z) || S.ware.find(c => c.t === ch.t) || null;   // v21.80：「再開一個」開同一種、先同一區的
-function openChest2(id){ const h = H(); S.ware = S.ware || []; const i = S.ware.findIndex(c => c.id === id); if (i < 0) return; const ch = S.ware[i];
+function openChest2(id, cont){ const h = H(); S.ware = S.ware || []; const i = S.ware.findIndex(c => c.id === id); if (i < 0) return; const ch = S.ware[i];
   if (ch.t > 0 && (S.keys || 0) < 1) { toast('沒有鑰匙'); return; }
   let broke = false; if (ch.t > 0) { S.keys--; broke = chance(KEY_BREAK[ch.t]); if (!broke) S.keys++; }   // 用了沒斷，鑰匙還在
   S.ware.splice(i, 1); const z = clamp(ch.z, 0, 6), got = [], M = new Map(), flies = []; let fly = '', trNew = null, trBefore = 0, goldGot = 0; const tkHad = () => new Set(Object.keys(vault()));   // v21.38（開發者 12/11 晚，清單 138、139）：開到幾樣就飛出幾樣（同一種合成一個、寫數量）；視窗高度固定   // v21.11（開發者 12/9「寶箱動畫沒看到」）：真正的開箱在這裡，飛出來的是開到的第一樣東西
@@ -50,7 +50,7 @@ function openChest2(id){ const h = H(); S.ware = S.ware || []; const i = S.ware.
     else if (x < .8) { for (let t = 0, n = ri(3, 5); t < n; t++) addM(matKey(z, ri(0, 3)), 1); addM('g' + z + '_' + ri(0, 1), ri(1, 2)); if (chance(.2)) addM('r' + matKey(z, ri(0, 3)), 1); got.unshift('素材包：'); }
     else addM('s0', 1); }
   else if (ch.t === 1) { const x = Math.random(); if (x < .35) addM('s1', 1); else if (x < .65) addM('e' + z, 1); else addM('cube', 1); }
-  else { const before = h.charms.length; trBefore = before; const had = tkHad(), lv0 = k => vault()[k] ? vault()[k].lv : 0, L0 = {}; Object.keys(vault()).forEach(k => { L0[k] = lv0(k); }); const tk = findTreasure(z); trNew = tk ? { k:tk, isNew:!had.has(tk), carry:h.charms.length > before, max:L0[tk] >= 5, up:had.has(tk) && lv0(tk) > (L0[tk] || 0) } : null; fly = tk && TREASURES[tk] ? treIc(tk, 3) : IC('金幣', 3); if (tk && TREASURES[tk]) got.push(`寶物「${TREASURES[tk].n}」`); else got.push(h.charms.length > before ? '一個寶物（帶在身上）' : '一個寶物（放進寶物庫）'); if (chance(.6)) addM('cube', 1); else addM('s2', 1); }
+  else { const before = h.charms.length; trBefore = before; const had = tkHad(), lv0 = k => vault()[k] ? vault()[k].lv : 0, L0 = {}; Object.keys(vault()).forEach(k => { L0[k] = lv0(k); }); if (typeof CX_SAY !== 'undefined') CX_SAY = []; const tk = findTreasure(z); trNew = tk ? { k:tk, isNew:!had.has(tk), carry:h.charms.length > before, max:L0[tk] >= 5, up:had.has(tk) && lv0(tk) > (L0[tk] || 0) } : null; fly = tk && TREASURES[tk] ? treIc(tk, 3) : IC('金幣', 3); if (tk && TREASURES[tk]) got.push(`寶物「${TREASURES[tk].n}」`); else got.push(h.charms.length > before ? '一個寶物（帶在身上）' : '一個寶物（放進寶物庫）'); if (chance(.6)) addM('cube', 1); else addM('s2', 1); }
   if (fly) flies.push(fly); M.forEach((n, k) => { flies.push(matImgTag(k, 32) + (n > 1 ? `<b class="cxn">×${n}</b>` : '')); });
   // v22.31（開發者 12/16「開寶箱的介面可以換嗎」→ 草圖_開寶箱改成小卡「可以」）：結果改成業務頁那種一行小卡；動畫照舊，落地後小卡一張一張滑進來
   const row = (ic, n, sm, r, on) => `<div class="sml bzac ckrw${on ? ' on' : ''}"><i class="ckcf">${ic}</i><b>${esc(n)}<small>${esc(sm)}</small></b><span>${r}</span></div>`;
@@ -64,9 +64,10 @@ function openChest2(id){ const h = H(); S.ware = S.ware || []; const i = S.ware.
   const left = S.keys || 0, nx = ckNext(ch), more = nx ? S.ware.filter(c => c.t === ch.t).length : 0;
   body += `<div class="ckkey${ch.t && broke ? '' : ' ok'}">${pxImg(MAT_IMG.key, 24, 24)}<span>${ch.t ? (broke ? '鑰匙斷了（不能修）' : '鑰匙沒斷') : '木箱不用鑰匙'}</span><b>${ch.t && broke ? '還有' : '鑰匙'} ${left} 把</b></div>`;
   body += `<div class="ckbt"><button class="sml" id="ckMore" ${nx ? '' : 'disabled'}><b>再開一個<small>${nx ? `${CHEST[ch.t].n}還有 ${more} 個` : S.ware.some(c => c.t === ch.t) ? '沒有鑰匙了' : `${CHEST[ch.t].n}開完了`}</small></b><span>›</span></button><button class="smb" id="ckOk">好</button></div>`;
+  if (typeof CX_NEXT !== 'undefined') CX_NEXT = { lv:ch.t === 2 ? (trNew && trNew.isNew ? 3 : 2) : [...M.keys()].some(k => /^(s\d|e\d|r|cube)/.test(k)) ? 1 : 0, key:ch.t > 0, broke, cont, isNew:!!(trNew && trNew.isNew), coin:goldGot > 0 || !!(trNew && trNew.max) };   // §E2-3-1：光的顏色照開到的東西
   openPop(`<div class="ckhd ckhdm"><button class="pb ns ckbk" id="ckBack"><b>‹ 寶箱</b></button><span class="pb ns ckt"><b>${ZONES[z].n}的${CHEST[ch.t].n}</b></span></div>${chestStage(ch.t, z, flies.length ? flies.slice(0, 8) : IC('寶物', 3), ch.t === 2 ? 'gold' : '')}<div class="cxr ckres3">${body}</div>`, '開箱', IC('寶物', 2), true, 1);
   $('mBox').querySelectorAll('.ckres3 > *, .ckres3 .ckmat > *').forEach((e, i) => { e.style.animationDelay = (i * 70) + 'ms'; });
-  chestPlay(); $('ckOk').onclick = () => { closeMission(); renderAll(); }; $('ckBack').onclick = () => { closeMission(); renderAll(); }; $('ckMore').onclick = () => { const n2 = ckNext(ch); if (n2) openChest2(n2.id); }; renderAll(); save(); }
+  chestPlay(); $('ckOk').onclick = () => { closeMission(); renderAll(); }; $('ckBack').onclick = () => { closeMission(); renderAll(); }; $('ckMore').onclick = () => { const n2 = ckNext(ch); if (n2) openChest2(n2.id, 1); }; renderAll(); save(); }
 // v21.79（開發者 12/13「寶箱的畫面太複雜了」→ 草圖_寶箱頁簡化 選甲）：木、銀、金三格圖，按「打開」就開；同一種箱子有好幾區的，先問開哪一區
 const ckZs = t => [...new Set((S.ware || []).filter(c => c.t === t).map(c => c.z))].sort((a, b) => b - a);   // 這種箱子有哪幾區（遠的在前）
 function chestView(h){ S.ware = S.ware || []; const bag = (h.bag || []).length, key = S.keys || 0;   // v22.31：三格改成業務頁那種一行小卡（草圖_開寶箱改成小卡，開發者 12/16「可以」）
