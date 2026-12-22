@@ -108,7 +108,7 @@ let tutSayT = 0;
 function tutSayTick(){
   if (!S || !S.tut || !S.tut.on || offline || S.paused || S.q || (typeof DR !== 'undefined' && DR) || (typeof DEV !== 'undefined' && DEV)) return; tutMig();
   const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act) || (S.gen || 1) > 1) return;
-  if (document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) return;
+  if (document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on') || S.bq || (typeof popBusy === 'function' && popBusy())) return;   // 一次一件：剛答完、剛關掉卡片，隔 6 秒再講
   const now = dk() * DAY_SEC + (S.t || 0); if (now < tutSayT) tutSayT = 0; const wait = tutSayT && now - tutSayT < 9;   // 兩句之間隔 9 秒遊戲時間（約一個半小時）；只記在這次開著的頁面裡
   const it = TUT_SAY.find(x => !tutSaid(x.k) && (x.any ? !x.ask || !wait : S.day < 3 && !wait) && (() => { try { return x.c(h); } catch (e) { return false; } })()); if (!it) return;   // v21.45（錯 AE）：第一次碰到才說的不用等間隔
   (S.tut.s = S.tut.s || []).push(it.k); tutSayT = now;

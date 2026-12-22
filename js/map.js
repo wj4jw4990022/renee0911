@@ -185,10 +185,10 @@ function vilTick(dt0, now){ homeSync(H());
   else if (V.lastRaw && V.lastRaw !== 'vil' && raw === 'vil') { V.x = VD.gate; V.y = V_WALK; V.t = 0; V.st = null; V.exiting = 0; V.pk = null; V.p = 0; V.fa = 1; if (hwOn(h) && h.hw.k === 'heavy' && !offline && !carryOn()) S.carry = { day:dk(), ph:'meet' }; }   // 回村：從村口走進來（§D4-2：重傷撐著樹枝走到村口，診所的人擡著空擔架走出來接）
   V.slow = 1; if (V.exiting) { V.exT = (V.exT || 0) + dt; V.exiting = V.exT > 120 ? 0 : now + 3000; }   // 120 秒還走不到（卡住）就直接出發
   V.lastRaw = raw; if (CH) CH.e += dt * 1000;
-  if (raw !== 'vil' && !V.exiting) { V.inside = null; V.pk = null; V.p = 0; V.fa = 1; return; }
+  if (raw !== 'vil' && !V.exiting) { GPM = null; V.inside = null; V.pk = null; V.p = 0; V.fa = 1; return; }
   if (CH && !V.inside) { const c = chasePos(now); V.t = 0; V.st = null; V.x = c.hx; V.y += clamp(V_WALK - V.y, -40 * dt, 40 * dt); V.mv = c.run; V.left = false; V.pk = null; V.p = 0; V.fa = 1; return; }   // v17.90：抓小偷
   if (vMeet()) { if (V.x == null || V.inside || V.pk || V.st || (V.t || 0) !== 0 || V.exiting) S.carry.ph = 'carry'; else { carryMeetTick(dt, dt0); return; } }   // §D4-2 v23.06：擔架還沒走到他身邊，他在原地等（不在大街上就直接擡）
-  let goal = V.exiting ? ['gate', 0] : vilGoal(h), tx;
+  if (!V.exiting) GPM = null; let goal = V.exiting ? (V.x != null && gpMorn(h, now) ? ['office', 0] : ['gate', 0]) /* §D3-3a：櫃子還有小弟送的藥水，先拿再出門 */ : vilGoal(h), tx;
   const inGoal = goal && goal[1] ? goal[0] : null;
   if (V.x == null && inGoal && vDoor(inGoal)) { V.t = VT[inGoal] || 0; V.pk = inGoal; V.p = 0; V.fa = 1; vOnPath(); V.inside = null; return; }   // 剛載入：v20.82（開發者 12/7「勇者還沒走到家，卻跳出在家睡覺的動畫」）不再直接放進屋裡，從門前小路走進去、進了門小窗才出來
   // 在門前小路上（或屋裡），但現在要去別的地方：先在門口淡入，再沿小路走出來
@@ -497,7 +497,7 @@ function boxCab(cx, y, open, now){ const y0 = y - 24, W = '#9a6a3e', WL = '#c98a
   pR2(cx - 8, y, 4, 2, WD); pR2(cx + 4, y, 4, 2, WD); }   // 櫃腳
 // 檢查員 12/20：櫃子平常就立在事務所門左邊（跟房子一起畫、一起被夜色調暗），拿藥水時才開門；開門、飛藥水都照畫面的毫秒算（wallet.js errTick 等動畫演完）
 let BOX_POS = null;   // 這一格櫃子畫在哪（世界座標），藥水從這裡飛出去
-const boxOn = () => { const h = H(), E = h && typeof errDay === 'function' ? errDay(h) : null; return !!(E && E.box && !E.bx && BOX_FX && errAtK(h, 'office')); };
+const boxOn = () => { if (gpMornAt()) return !!BOX_FX; const h = H(), E = h && typeof errDay === 'function' ? errDay(h) : null; return !!(E && E.box && !E.bx && BOX_FX && errAtK(h, 'office')); };
 function boxOpenAt(now){ if (!boxOn()) return 0; const F = BOX_FX; if (!F.t0) return clamp((now - F.a - 250) / 450, 0, 1); return now < F.cl ? 1 : clamp(1 - (now - F.cl) / 350, 0, 1); }
 function boxCabFixed(cx, gy, now){ BOX_POS = [cx, gy]; boxCab(cx, gy, boxOpenAt(now), now); }
 function boxShow(now){ if (!boxOn() || !BOX_POS) return; const h = H(), F = BOX_FX;

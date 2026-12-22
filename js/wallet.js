@@ -83,7 +83,7 @@ function hobBuy(h, spare){ const b = hobPick(h, spare); if (!b) return false; ho
 
 // §錢-2 ② v22.96（開發者 12/20）：本來想買，為了留這個月的房租不買，說一句（一個月最多一次；藥水優先，嗜好照種類）
 function mlRent(h, P, tg){ if (typeof mlSay !== 'function' || !rentDue(h) || h.mlRentM === S.day) return;
-  if (errNeed(h, potWant(h, 1))) { if (typeof gpOn === 'function' && gpOn()) return;   /* §D3-3a v23.09：前兩個月藥水公會送，不說為了房租不買藥水 */ h.mlRentM = S.day; mlSay('rentPot', h); return; }
+  if (errNeed(h, potWant(h, 1))) { if (typeof gpRun === 'function' && gpRun()) return;   /* 第 3 個月起事務所出藥水錢的也一樣 */   /* §D3-3a v23.09：前兩個月藥水公會送，不說為了房租不買藥水 */ h.mlRentM = S.day; mlSay('rentPot', h); return; }
   const hb = hobPick(h, () => (h.wallet || 0) - P.g - (tg ? Math.min(h.wallet || 0, tg.t) : 0)), L = hb && ML.rentHob[hb.k];
   if (L && L.length) { h.mlRentM = S.day; mlSay(L, h); } }
 // ---------- v21.73 下班走去商店買東西（開發者 12/13） ----------

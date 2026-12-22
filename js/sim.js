@@ -1557,7 +1557,7 @@ function revealScandal(k, leak, fake, ai = 0){
   const d0 = { k, si, ai, ugT, fake:fake ? 1 : 0, att, leak:leak ? 1 : 0 };
   ask('scandal', st ? scOpen(d0, h) : leak ? '……老闆，對不起，又上新聞了' : scLine(h, k, att, fake), [`讓${pron(h)}公開道歉`, `花 ${fmt(cost)} 金壓新聞`, '公開和他切割', '力挺到底'].concat(fake ? [`告${S.rivals[ai].n}誹謗`] : []), { hit, cost, k, head:st ? st.head : sc.t(h), leak:leak ? 1 : 0, att, fake:fake ? 1 : 0, ai, si, ugT }, 2);   // v19.21：被抹黑時多一個「告誹謗」
 }
-function closeMission(){ clearInterval(mTimer); if (S && S.potHL) S.potHL = 0;   /* v22.51：做藥水小窗關掉，「做一瓶」的黃框跟著收 */ $('mission').classList.remove('on', 'btbg'); $('mBox').classList.remove('awbox', 'btbox'); $('mBox').style.maxHeight = ''; document.querySelectorAll('#mission .awsay').forEach(e => e.remove()); S.paused = false; mHold = 0; }
+function closeMission(){ clearInterval(mTimer); if (typeof popMark === 'function' && $('mission').classList.contains('on')) popMark();   /* v23.09（第一階段重跑：同一刻跳三樣）：小卡收掉也隔 6 秒才來下一樣 */ if (S && S.potHL) S.potHL = 0;   /* v22.51：做藥水小窗關掉，「做一瓶」的黃框跟著收 */ $('mission').classList.remove('on', 'btbg'); $('mBox').classList.remove('awbox', 'btbox'); $('mBox').style.maxHeight = ''; document.querySelectorAll('#mission .awsay').forEach(e => e.remove()); S.paused = false; mHold = 0; }
 // §F4
 function startMission(o){
   const h = H(); const d = danger(ratio(h, o.D));

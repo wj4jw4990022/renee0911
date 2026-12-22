@@ -773,7 +773,7 @@ function lifeHour(h, hr){   // main.js simulate 每一刻呼叫（只在線上�
 }
 function lifeLzHook(h){   // map.js lzTick：要開始休閒前。回 true＝先問一個問題
   const D = S.dq;
-  if (D && D.day === dk() && !D.done && D.when === 'pm' && !S.q) { D.done = 1; if (dqAsk(h, 'pm')) return true; }
+  if (D && D.day === dk() && !D.done && D.when === 'pm' && !S.q) { if (hourOf() < 21 && ((typeof popBusy === 'function' && popBusy()) || document.querySelector('#mission.on'))) return true;   /* 一次一件：剛跳過卡片、剛答完別的，隔 6 秒再問 */ D.done = 1; if (dqAsk(h, 'pm')) return true; }
   return false;
 }
 function lzForce(h){ const w = h.lzWant; if (!w || w.day !== dk()) return null; h.lzWant = null; const o = { k:w.k, id:w.id || null, nm:w.nm || '' }; if (w.with) o.with = 1; if (w.hs != null) o.hs = w.hs; if (w.vs) o.vs = w.vs; if (w.asked) o.asked = 1; if (w.bye) o.bye = 1; if (w.talk) o.talk = 1; if (w.paid) o.paid = 1; return o; }

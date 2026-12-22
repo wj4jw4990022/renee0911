@@ -7,10 +7,10 @@ function potTipN(){ return typeof herbN === 'function' ? Math.floor(herbN(0) / 3
 function potTipMark(h, P){ try { if (S.potTip || offline || (typeof t1On === 'function' && t1On()) /* v22.58：第一個月不提，第 2 個月再買才提 */ || !P || !P.L.some(x => x.k === 'pots') || potTipN() < 1) return; S.potTip = 1;
   say(`藥水好貴……又花了 ${fmt(P.g)} 金`); } catch (e) { console.error(e); } }
 // ② 回家以後（晚上沒有別的小卡開著），診所的茵祭司探頭說話；整局一次（map.js lzTick 呼叫）
-function potTipTick(h, hr){ try { if (S.potTip !== 1 || offline || hr < 18 || hr >= 23.5 || S.q || S.bq || (typeof tNew === 'function' && tNew() && (!t1Free() || (S.tut && (S.tut.line || S.tut.fk)) || (typeof tutCur !== 'undefined' && tutCur))) /* v23.06（第一階段檢查第 20 條）：新手期跟教學排同一條隊，前一樣結束隔 2 小時才跳 */ || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on')) return;   // 跟 popWhenFree 一樣：別的整頁畫面開著就先不跳
+function potTipTick(h, hr){ try { if (S.potTip !== 1 || offline || hr < 18 || hr >= 23.5 || S.q || S.bq || (typeof popBusy === 'function' && popBusy()) /* 一次一件：前一樣收掉隔 6 秒 */ || BUB.cur || (typeof tNew === 'function' && tNew() && (!t1Free() || (S.tut && (S.tut.line || S.tut.fk)) || (typeof tutCur !== 'undefined' && tutCur))) /* v23.06（第一階段檢查第 20 條）：新手期跟教學排同一條隊，前一樣結束隔 2 小時才跳 */ || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on')) return;   // 跟 popWhenFree 一樣：別的整頁畫面開著就先不跳
   if (h.act === 'mission' || h.act === 'hunt' || h.bedDays > 0 || (typeof errOn === 'function' && errOn(h)) || (typeof errGot === 'function' && errGot(h) && !(errDay(h) || {}).done)) return;
   if (potTipN() < 1) { S.potTip = 2; return; }   // 素材已經拿去用掉了，就不提
-  S.potTip = 2; potTipPop(h); if (typeof t1Gap === 'function') t1Gap(); } catch (e) { console.error(e); } }
+  S.potTip = 2; if (typeof popMark === 'function') popMark(); potTipPop(h); if (typeof t1Gap === 'function') t1Gap(); } catch (e) { console.error(e); } }
 function potTipPop(h){ const dr = typeof npc === 'function' ? npc('priest') : null, ok = dr && dr.alive, who = ok ? dr.name : '診所的醫生', fee = Math.round(PFEE[0] * potDisc());
   openPop(`<div class="fgak"><span class="prf">${ok ? pimg(dr) : IC('醫務室', 3)}</span><div class="fgbub"><b>神殿・${esc(who)}</b>藥水不用一直買啦！倉庫有 ${fmt(herbN(0))} 個草藥，3 個草藥加 ${fmt(fee)} 金工錢就能做一瓶，做好直接給${esc(pron(h))}帶著。</div></div>
     <div class="fgbt"><button class="smb" id="ptGo">去做藥水</button><button class="smb fgg" id="ptNo">知道了</button></div>`, '藥水・可以自己做', '醫務室', true, true);
