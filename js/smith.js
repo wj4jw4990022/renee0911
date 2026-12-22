@@ -38,7 +38,7 @@ function smithMake(h){ const z = SM.z, R = rcpOf(SM.sl, z), add = smPick(h), B =
   if (R.list.some(x => !isBody(x.k) && haveOf(x.k) < x.n) || S.gold < R.gold + bg) return;
   if (bg) { B.forEach(x => { shelf()[x.k] = (shelf()[x.k] || 0) + x.n; }); S.gold -= bg; finAdd('smith', -bg, `打造${SLOT_N[SM.sl] || '裝備'}（買本體）`); }
   R.list.forEach(x => { if (x.k[0] === 'p' || x.k[0] === 'l') shelf()[x.k] -= x.n; else matTake(x.k, x.n); }); if (add) matTake(add, 1);
-  S.gold -= R.gold; finAdd('smith', -R.gold, `打造${SLOT_N[SM.sl] || '裝備'}`);   /* §錢-2 12/20：你叫他做＝事務所全出（原本他出三成） */ const c = wpick(craftRow(SM.sl, z, add)), it = mkItem(h, SM.sl, z, c); ancCount(z, add, c); smReset(); S.fgPend = it;   /* §E3-8：還沒選換上或不換之前先記在存檔 */
+  S.gold -= R.gold; finAdd('smith', -R.gold, `打造${SLOT_N[SM.sl] || '裝備'}`);   /* §錢-2 12/20：你叫他做＝事務所全出（原本他出三成） */ const c = wpick(craftRow(SM.sl, z, add)), it = mkItem(h, SM.sl, z, c); ancCount(z, add, c); smReset(); fgKeep(it);   /* §E3-8：還沒選換上或不換之前先記在存檔 */
   (h.made = h.made || {})[SM.sl + '_' + z] = 1;   /* 檢查員 7：記在這位勇者身上，換代不算 */   /* v23.07（Duet v23.06 第 1 局：剛做好換上，清單還寫「還差 3 個零件」）：記下這區這格做過 */
   forgeAnim(h, it, c, z); renderAll(); save(); }
 // ---------- v21.11 打造敲三下（製-3b，開發者 12/9，草圖 L「可以」）：先骰好等級 c，再排三下：成功 +1、沒成功 0、大成功 +2；普通起跳，傳說要 1 下大成功、神話 2 下、遠古 3 下；深淵也是 3 下大成功，再多第四下（§E3-8 方絢 12/22） ----------
@@ -83,9 +83,11 @@ function forgeAnim(h, it, c, z){ FG_LIVE = 1; const sl = it.slot, hits = forgeHi
     bt.innerHTML = '……'; at(() => { st.classList.remove('fgon', 'fgbig'); st.classList.add('g8dk'); rs.textContent = ''; }, 1100); at(() => g8Say(st, G8_SAY.w), 1700);
     at(() => { $('mBox').querySelector('.fgm').insertAdjacentHTML('beforeend', '<span class="g8n4"></span>'); busy = false; bt.disabled = false; bt.classList.add('g8pu'); bt.innerHTML = '敲！<small>第 4 下</small>'; }, 2700); };
   const skip = () => { T.forEach(clearTimeout); busy = true; bt.disabled = true; st.classList.remove('fgup'); if (c === 7) boom(); else { setTier(6); g8Burst(st, G8_RB, 42, 70); at(rise, 500); } };   // 按 ✕ 也要先看到最後那一下
-  const toEnd = e => { if (!e.target.closest('#popX')) return; e.stopPropagation(); e.preventDefault(); if (!shown) { if (!st.dataset.sk) { st.dataset.sk = 1; skip(); } return; } finish(); };   // 按 x＝直接看結果（東西要選換上或不換，不能半路關掉）
+  const endNow = () => { if (over) return; if (!shown) { if (!st.dataset.sk) { st.dataset.sk = 1; skip(); } return; } finish(); };
+  const toEnd = e => { if (!e.target.closest('#popX')) return; e.stopPropagation(); e.preventDefault(); endNow(); };
+  $('mission').onclick = e => { if (e.target.id === 'mission') endNow(); };   // 點到小窗外面跟按 ✕ 一樣，不能就這樣關掉   // 按 x＝直接看結果（東西要選換上或不換，不能半路關掉）
   $('mBox').addEventListener('click', toEnd, true);
-  const wt = setInterval(() => { if (!over && !st.isConnected) finish(); }, 500);   // 等你按的時候被別的小窗蓋掉
+  const wt = setInterval(() => { if (!over && (!st.isConnected || !$('mission').classList.contains('on'))) finish(); }, 500);   // 等你按的時候被別的小窗蓋掉
   setTier(0);
   bt.onclick = () => { if (busy || over) return; if (shown && c >= 6) { finish(); return; } if (n >= hits.length + (c === 7 ? 1 : 0)) return; busy = true; bt.disabled = true; const i = n++, v = i < 3 ? hits[i] : 2; if (i === 2 && c === 7) st.classList.add('g8more');   // 聲音那邊看這個記號：還有第四下
     if (i === 3) st.classList.remove('g8more');
@@ -162,7 +164,7 @@ function fgAsk(h){ const F = fgCmp(h); if (!F) return false; const { cur, L, mk,
   smPop(`<div class="fgak"><span class="prf">${sm && sm.alive ? pimg(sm) : IC('鐵匠', 3)}</span><div class="fgbub"><b>${esc(who)}</b>等一下！這件做出來，${F.weak ? `比${esc(h.name)}身上那件還弱` : `跟${esc(h.name)}身上那件差不多`}喔。還要打嗎？</div></div>
     <div class="fgcmp"><div><b>身上的</b><span>${esc(itemName(h, cur))}</span><span>${ICOL[cur.c].n}・${fgTxt(m0)}</span></div>
       <div class="ye"><b>這次大概</b>${L.slice(0, 2).map(([v, i]) => `<span>${ICOL[i].n} ${Math.round(v * 100)}%：${fgTxt(fgMain(h, mk(i)))}</span>`).join('')}</div></div>
-    <div class="smno">${SM.on ? '等下一區的素材，會好很多。' : '打開「加好料」、或等下一區的素材，會好很多。'}</div>
+    <div class="smno">${SM.on || !smBest(SM.sl, SM.z) ? '等下一區的素材，會好很多。' : '打開「加好料」、或等下一區的素材，會好很多。'}</div>
     <div class="fgbt"><button class="smb" data-sm="fgno">先不要</button><button class="smb fgg" data-sm="fgyes">還是要打</button></div>`, '打造之前');
   return true; }
 // §E3-9（方絢 12/22「打造簡化成三步」，草圖3_打造三步）：①選好的部位 ②材料自動從倉庫拿，不夠就叫他去打 ③「加好料」一個開關，自動放手上最好的；完整機率收進問號

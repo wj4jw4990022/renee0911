@@ -75,13 +75,19 @@ function g8Rise(st, h, sl, it){ st.classList.remove('fgon', 'fgbig', 'fgup'); st
 // ---------- 打造好、還沒選換上或不換：先記在存檔 ----------　§E3-8
 // 敲到一半關掉遊戲、被別的小窗蓋掉，回來都會再跳「打造好了」，東西不會不見
 let FG_LIVE = 0;   // 正在演敲打（不存檔）
+const fgKeep = it => { (S.fgPend = S.fgPend || []).push({ it, g:S.gen }); }, fgDone = it => { S.fgPend = (S.fgPend || []).filter(p => p.it !== it); if (!S.fgPend.length) delete S.fgPend; };
+const fgNext = h => (S.fgPend || []).find(p => p.g === S.gen || h.lv >= ZLV[p.it.z]);   // 換代時還沒選的那件：新來的等級夠了才拿出來
 const fgTitle = (h, it) => `${ICOL[it.c].n}・${itemName(h, it)}${h.lv < ZLV[it.z] ? `（要 ${ZLV[it.z]} 級才能穿）` : ''}`;
 function fgShow(h, it){ FG_LIVE = 0; showLoot(h, it, { title:fgTitle(h, it), head:'打造好了', mvF:1, made:1 }); }
-if (typeof setInterval === 'function') { let wait = 0; setInterval(() => { try { if (typeof S === 'undefined' || !S || offline || wait || performance.now() < 8000 /* 剛打開先等離線補算 */) return; const h = H(); if (!h || ['dead', 'dying', 'retired', 'left'].includes(h.act)) return;
-  if (S.fgPend && !FG_LIVE && !$('mission').classList.contains('on')) { wait = 1; popWhenFree(() => { wait = 0; const it = S.fgPend, h2 = H(); if (it && !FG_LIVE && h2 && !['dead', 'dying', 'retired', 'left'].includes(h2.act)) fgShow(h2, it); }); return; }
+// 遠古、深淵要回收之前再問一次：同一顆按鈕換字，半秒後才能按第二下（免得連點就沒了）
+function g8Sure(id, it, t){ const b = $(id); if (!b || b.dataset.sure === '2') return true; if (b.dataset.sure) return false; b.dataset.sure = '1'; b.classList.add('g8sure'); b.innerHTML = `${t}<div class="f14">${ICOL[it.c].n}很難再做出來</div>`; setTimeout(() => { b.dataset.sure = '2'; }, 600); return false; }
+const h8Ok = h => h && !['dead', 'dying', 'retired', 'left'].includes(h.act);
+if (typeof setInterval === 'function') { let wait = 0; setInterval(() => { try { if (typeof S === 'undefined' || !S || offline || wait || performance.now() < 8000 /* 剛打開先等離線補算 */) return; const h = H(); if (!h8Ok(h)) return;
+  if (!FG_LIVE && fgNext(h) && !$('mission').classList.contains('on')) { wait = 1; popWhenFree(() => { wait = 0; const h2 = H(), p = !FG_LIVE && h8Ok(h2) && fgNext(h2); if (p) fgShow(h2, p.it); }); return; }
   if (!S.b1Tip && haveOf('b1') > 0 && zoneOpen(ABY.z)) { wait = 1; popWhenFree(() => { wait = 0; if (!S.b1Tip && haveOf('b1') > 0) b1Card(H()); }); } } catch (e) { wait = 0; } }, 2000); }
-// 第一次把深淵結晶帶回來：只講一件事
-function b1Card(h){ S.b1Tip = 1; const ok = h.lv >= ABY.lv;
+// 第一次把深淵結晶帶回來：只講一件事；真的關掉才記看過，被別的小窗蓋掉的下次再出
+function b1Card(h){ const ok = h.lv >= ABY.lv, seen = () => { S.b1Tip = 1; closeMission(); save(); };
   openPop(`<div class="g8tip"><span class="pb ns g8tic" data-g8="7">${matImgTag('b1', 48)}</span><b>深淵結晶</b><div>${ok ? '拿去鐵匠鋪做魔王城的裝備，一定會做出最高級的「深淵」。' : `等${esc(h.name)} ${ABY.lv} 級，拿去鐵匠鋪做魔王城的裝備，一定會做出最高級的「深淵」。`}</div></div>
-    ${ok ? '<button class="smb g8pu" id="b1Go">去鐵匠鋪</button>' : ''}`, '拿到稀有素材', IC('鐵匠', 2), true, 1); save();
-  const b = $('b1Go'); if (b) b.onclick = () => { closeMission(); const g = matGo('b1'); if (g) g[1](); }; }
+    ${ok ? '<button class="smb g8pu" id="b1Go">去鐵匠鋪</button>' : ''}`, '稀有素材', IC('鐵匠', 2), true, 1);
+  $('popX').onclick = seen; $('mission').onclick = e => { if (e.target.id === 'mission') seen(); };
+  const b = $('b1Go'); if (b) b.onclick = () => { seen(); const g = matGo('b1'); if (g) g[1](); }; }
