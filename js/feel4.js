@@ -69,7 +69,7 @@ const f4King = (x, y, z, now, o = {}) => { ctx.save(); ctx.translate(Math.round(
 const f4Cas = on => akArt('f4_cas' + on, 64, 46, r => { const a = '#33213f', b = '#4a3058', w = on ? '#ff5a4a' : '#22142e'; r(4, 22, 56, 24, a); [0, 14, 42, 56].forEach((x, i) => { const t = [16, 6, 6, 16][i]; r(x, t, 8, 46 - t, a); r(x, t, 2, 46 - t, b); r(x + 1, t - 3, 6, 3, a); r(x + 3, t - 6, 2, 3, a); r(x + 3, t + 6, 2, 4, w); }); r(25, 6, 14, 40, a); r(25, 6, 3, 40, b); r(27, 2, 10, 4, a); r(30, -2 + 2, 4, 3, a); [10, 20, 30].forEach(y => { r(29, y, 2, 4, w); r(34, y, 2, 4, w); }); for (let x = 5; x < 60; x += 6) r(x, 20, 3, 2, a); });
 LFED.rvup = { x:() => VD.gate - 26, dur:() => 13500, leg:'抬頭看著遠方', crowd:4, start:L => { L.endX = L.X - 6; },
   cam:el => { const a = flTri(el, 3000, 4600, 11200, 13000); return [6 * a, -24 * a, 1 - .06 * a]; },
-  draw(L, el, now, h){ const X = L.X, Y = L.Y, me = lfeMe(), w = lfeW(el, 0, 2200, X - 80, X - 6), dk2 = flIO(flK(el, 1800, 4000)) * (1 - flIO(flK(el, 12000, 13400))), rise = flIO(flK(el, 4200, 6200)), lit = flIO(flK(el, 6300, 7000)), CX = X + 34, CY = Y - 72, laugh = lfeIn(el, 7600, 10600);
+  draw(L, el, now, h){ const X = L.X, Y = L.Y, me = lfeMe(), w = lfeW(el, 0, 2200, X - 80, X - 6), dk2 = flIO(flK(el, 1800, 4000)) * (1 - flIO(flK(el, 12000, 13400))), rise = flIO(flK(el, 4200, 6200)), lit = flIO(flK(el, 6300, 7000)), CX = X + 27, CY = Y - 72, laugh = lfeIn(el, 7600, 10600);
     f4Sky(Y - 10, 170, '#2a1440', .8 * dk2);
     const B = [5200, 6300, 7500, 9600], bi = B.findIndex(t => el >= t && el < t + 420), ba = bi >= 0 ? 1 - (el - B[bi]) / 420 : 0; if (bi >= 0 && bi !== L.b) { L.b = bi; ffShake(bi === 1 ? 4 : 2, now); }
     if (rise > 0) flA(rise * Math.min(1, dk2 * 1.4), () => { const c = f4Cas(0), c1 = f4Cas(1), cy = Math.round(CY + 14 - c.height + (1 - rise) * 16); // 遠方的城堡從黑霧裡浮出來，窗戶一扇一扇亮起紅光
@@ -80,7 +80,7 @@ LFED.rvup = { x:() => VD.gate - 26, dur:() => 13500, leg:'抬頭看著遠方', c
     [[-56, 0], [-38, 1], [16, 2], [34, 3]].forEach(([d, i]) => { const o = lfeWho(L, i), sh = el >= 6300, x = X + d + (sh ? Math.round(Math.sin(now / 34 + i * 2)) * .6 : 0); flMan(o, x, Y + (i % 2 ? 2 : -2), now, { left:d > 34, crouch:el >= 7600 + i * 200 && el < 12000, expr:el >= 2200 ? 'nervous' : 'normal' }); if (lfeIn(el, 4400, 6200) && i % 2) emoAt('驚訝', x, Y - 25, now); });
     if (me) { const m = lfeW(el, 300, 2800, X - 104, X - 21); flMan(me, m.x, Y, now, { moving:m.mv, expr:el >= 2200 ? 'nervous' : 'normal' }); }
     flMan(h, w.x, Y, now, { moving:w.mv, armed:el >= 10600, sq:lfeIn(el, 10600, 10850) ? 2 : 0, armF:0, lean:el >= 10600 ? 1 : 0, expr:el >= 4400 ? 'serious' : 'normal' });
-    if (lfeIn(el, 2300, 4200)) lfeSay(w.x, Y - 42, '天怎麼突然黑了？'); if (laugh) lfeSay(CX - 24, CY - 40, '哈哈哈……本王又回來了！'); if (lfeIn(el, 10800, 13200)) lfeSay(w.x, Y - 42, '來幾次，我就打倒你幾次！'); } };
+    if (lfeIn(el, 2300, 4200)) lfeSay(w.x, Y - 42, '天怎麼突然黑了？'); if (laugh) lfeSay(CX - 22, CY - 51, '哈哈哈……本王又回來了！'); if (lfeIn(el, 10800, 13200)) lfeSay(w.x, Y - 42, '來幾次，我就打倒你幾次！'); } };
 
 // ---------- 四、魔王攻進村子（沒擋住） → 隔天大家修房子 ----------
 const f4Hole = () => akArt('f4_hole', 22, 13, r => { r(2, 2, 18, 9, '#2c1a24'); r(0, 4, 22, 5, '#2c1a24'); r(5, 0, 6, 3, '#2c1a24'); r(4, 5, 14, 2, '#7a4a28'); r(9, 1, 2, 10, '#7a4a28'); r(14, 4, 2, 7, '#a86a3c'); });   // 破掉的屋頂，露出裡面的梁
