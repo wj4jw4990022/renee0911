@@ -141,7 +141,7 @@ function gensView(h){ const W = [...(S.wall || [])].reverse(), yrs = Math.floor(
 function lifePop(g){ const w = (S.wall || []).find(x => x.gen === +g); if (!w) return; const yrs = Math.max(1, Math.round(((w.to ?? 0) - (w.from ?? 0)) / 12));
   ofPop(`<div class="bzhd"><span class="pb ns bzic">${w.face ? `<img class="pimg" src="${w.face}" alt="">` : IC('歷代', 3)}</span><div><b class="f16">第 ${w.gen} 代・跟你合作 ${yrs} 年</b><small class="${w.happy >= 70 ? 'cg' : w.happy >= 40 ? '' : 'cr'}">${w.happy >= 70 ? '這一生過得很幸福' : w.happy >= 40 ? '這一生過得還可以' : '這一生過得不太好'}</small></div></div>
     <div class="pb ofc gnlog">${(w.log || []).map(x => `<div><i></i><span>${x.d != null ? ym(x.d) : ''}</span><b>${esc(x.t)}</b></div>`).join('') || `<div><i></i><b>${esc(w.why || '')}</b></div>`}</div>
-    <div class="pb ns bzeye">最後：${esc(w.why || w.end)}</div><div class="bzbt"><button class="pb au" data-of="visit_${w.gen}" ${/退休/.test(w.end) && (w.visit || -99) < S.day - 12 ? '' : 'disabled'}>請他回來坐坐</button><button class="pb" data-of="no">關掉</button></div>`, `${esc(w.name)}的一生`, '歷代'); }
+    <div class="pb ns bzeye">最後：${esc(w.why || w.end)}</div><div class="bzbt"><button class="pb" data-of="no">關掉</button></div>`, `${esc(w.name)}的一生`, '歷代'); }
 // ================= 按鈕、每天 =================
 function ofBtn(v){ const p = v.split('_'), h = H();
   if (p[0] === 'no') { closeMission(); return; }
@@ -155,8 +155,7 @@ function ofBtn(v){ const p = v.split('_'), h = H();
   if (p[0] === 'ladder') { ladderPop(p[1] === 'all'); return; } if (p[0] === 'ach') { achPop(); return; }
   if (p[0] === 'mrep') { mrepPop(+p[1]); return; } if (p[0] === 'mbook') { bookPop(); return; } if (p[0] === 'healall') { healAll(); return; } if (p[0] === 'ysum') { ysumPop(); return; }
   if (p[0] === 'gw') { lifePop(p[1]); return; } if (p[0] === 'gcur') { openSheet('hero', 'state'); return; }
-  if (p[0] === 'mon') { closeSheet(); toast('紀念碑在村子上層的山丘'); return; }
-  if (p[0] === 'visit') { const w = (S.wall || []).find(x => x.gen === +p[1]); if (w) { w.visit = S.day; adj('mood', 8); gainExp(expNeed(h.lv) * .1); ev('good', '前代回來', `${w.name}回村子住了一晚，跟${h.name}聊了很多以前的事`); closeMission(); renderAll(); } return; } }
+  if (p[0] === 'mon') { closeSheet(); toast('紀念碑在村子上層的山丘'); return; } }
 function officeView(h){ if (SS('fac9')) return facView(); if (SS('asst')) return crewView(); if (SS('vault')) return vaultView(h); if (SS('fame')) return fameView(); if (SS('money')) return moneyView(); if (SS('gens')) return gensView(h); return ''; }
 function ofBind(B){ B.querySelectorAll('[data-of]').forEach(b => b.onclick = () => ofBtn(b.dataset.of)); }
 function officeTick(){ if (!S || !H()) return; if (typeof supTick === 'function') supTick(H());   // v21.49：送補給晚上送到
