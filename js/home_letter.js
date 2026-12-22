@@ -46,6 +46,8 @@ function famGreet(h){ const L = h.famLater; if (L) { delete h.famLater; addMsg('
   if (h.famT && h.act === 'visit') return { t:FAM_L.letter[voiceOf(h)] }; return famMood(h) ? { t:'你回來了' } : null; }
 const famQuiet = h => !!h && (!!h.famDue || (!!h.famQ && dk() - h.famQ.wk <= 1));   // 剛知道的那一週（回來那週＋下一週）
 const famRest = h => !!h && (!!h.famDue || (!!h.famQ && h.famQ.w !== 2 && dk() === h.famQ.wk));   // 剛回來那週：不去鐵匠鋪
+// 合成一版 12/22：家裡出事、另一半剛過世那段時間。心願、武鬥大會這些大事先等一等（受重傷、差點死掉照談），月結領薪水也不說開心的話
+const famGrief = (h, m = S.day) => !!h && (famHold(h) || famQuiet(h) || ((w => !!w && (w.d === m || w.d === S.day))(famWid(h)))), FAM_BIG = [1, 2, 22, 27];
 const famBusy = () => !!S.q || (typeof DR !== 'undefined' && !!DR) || (typeof LFE !== 'undefined' && !!LFE) || !!document.querySelector('#mission.on');
 const famIn = h => !busyAway(h) && !h.mission && h.act !== 'visit' && !isAsleep() && hourOf() >= 7 && hourOf() < 22;
 function famTick(){ const h = S && H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;

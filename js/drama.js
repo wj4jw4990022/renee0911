@@ -104,7 +104,7 @@ function bigTick(){ if (!S || !S.bigQ || !S.bigQ.length || DR || S.agOut) return
   // v20.41（開發者「勇者明明不在事務所，卻跳出在事務所的大事件對話」）：一定要他人在村子裡才開；等他走到事務所門口，等超過一天就是他自己回事務所找你（人移到門口再開），不在村子（野外、據點、出遠門）就繼續等
   if (heroMap(h) !== 'vil' || V.inside || V.x == null || h.act === 'mission' || h.act === 'hunt') return;
   const atDoor = V.t === 0 && !V.st && Math.abs(V.x - VD.office) < 8; if (!atDoor) return;   // v20.69（開發者 12/7「勇者一進村子就跳出來，應該走進事務所才跳」）：拿掉「等超過一天就把他移到門口」，一定等他自己走到事務所
-  const x = S.bigQ.shift(); bigOpen(x.no, x.ctx); }
+  const i = famGrief(h) ? S.bigQ.findIndex(x => FAM_BIG.includes(x.no)) : 0; if (i < 0) return; const x = S.bigQ.splice(i, 1)[0]; bigOpen(x.no, x.ctx); }
 // ---------- 劇場畫面 ----------
 let DR = null;
 // v20.98（12/8 說法標籤第三層，開發者「依推薦」）：哪個個性吃哪一套說法——每種喜歡兩套、討厭一套；副個性算一半
