@@ -78,9 +78,12 @@ const momKid = /當[^，。！？]{0,6}爸媽|是爸媽/;   // 說的是他自�
 const momFix = (t, h = S && H()) => !h || !momDead(h) || momKid.test(t) ? t : String(t).replace('家裡來信了，都好。', '').replace(/爸爸媽媽|爸媽/g, '爸爸').replace(/爸、媽/g, '爸');
 const MOM_F = { home:'far', mom:{ st:'dead' }, dad:{ st:'ok' } }, momAlive = t => !famOk(t, MOM_F);   // 哪些句子媽媽過世後還能說（回憶、打比方），跟家人紀錄用同一份（family.js famOk）
 function famMut(h){ const Q = h.famQ; if (!Q || h.famDue || famSl() === Q.sl || S.q) return null; Q.sl = famSl(); const L = FAM_L.quiet.filter(t => !/天氣很好/.test(t) || S.weather === 'clear'); if (Q.w === 0) L.push(FAM_L.quiet0); return Q.last = pick(L.filter(t => t !== Q.last)); }   // 剛知道的那一週，他自己冒出來的話只有這幾句
+// 那段時間不笑：把「哈哈哈」「嘿嘿」拿掉；拿掉就沒話了回空的
+const famCalm = t => { if (t === '哈哈哈！你很煩耶') return '……謝謝你，好一點了';   /* 只拿掉笑聲意思會變成嫌你煩 */ const r = t.replace(/(?:哈{2,}|嘿{2,}|嘻{2,})[！!～~，,。…]*/g, ''); return r === t ? t : r.replace(/^[！!～~，,。…\s]+$/, '').replace(/[，,、～~\s]+$/, ''); };
 // 他要說的話先過這裡；null＝這句不說。回答你的話一定有聲音
 function momSay(t){ const h = S && H(); if (FAM_IN || !h) return t; const me = talkNow();
   if (!me && !momKid.test(t)) { if (h.famT && h.act === 'visit') return null; if (famQuiet(h)) return famMut(h); }
+  if (famGrief(h)) { t = famCalm(t); if (!t) return me ? '……好。' : null; }
   if (!momDead(h)) return t; const r = momFix(t, h); return !momAlive(r) ? r : me ? '……沒事，我只是想到家裡的事。' : null; }
 { const c0 = chatter; chatter = function(){ const h = H(); if (h && famWidQ(h)) return;   /* §B7 另一半剛過世：平常的閒聊先不說 */
     if (h && ((h.famT && h.act === 'visit') || famQuiet(h))) { const t = famQuiet(h) && famMut(h); if (t) { FAM_IN++; try { say(t); } finally { FAM_IN--; } } return; } return c0.apply(this, arguments); }; }

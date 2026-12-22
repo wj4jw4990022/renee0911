@@ -166,7 +166,7 @@ function hidClue(n){ if (!S.hidR) return null; const E = HID.find(x => x.id === 
   return hidNm(pick(E.clue)); }
 // ---------- 條件對上就開演（一個月最多一件） ----------
 let hidLastHr = -1;
-function hidTick(){ if (offline || !S || S.q || (typeof DR !== 'undefined' && DR) || S.paused) return; const hr = Math.floor(hourOf() * 2); if (hr === hidLastHr) return; hidLastHr = hr;
+function hidTick(){ if (offline || !S || S.q || (typeof DR !== 'undefined' && DR) || S.paused || V.exiting /* 還在村子裡往外走：等走到了再演，不然人在村子卻說在野外 */) return; const hr = Math.floor(hourOf() * 2); if (hr === hidLastHr) return; hidLastHr = hr;
   hidMonth(); if (S.hidM === S.day) return; if (typeof t1Safe === 'function' && t1Safe()) return;   /* v23.06（第一階段檢查 C，方絢選「擋隱藏事件和隨機泡泡」）：新手前兩個月（兩條路線）不出隱藏事件 */ const h = H(), D = hidS(); if (['dead', 'retired', 'left', 'dying', 'bed'].includes(h.act)) return;
   for (const E of HID) { const d = D[E.id] || {}; if (d.done) continue; let c = false; try { c = E.can(h) && E.cond(h); } catch (e) {} if (!c) continue;
     if (!chance(d.k ? .5 : .05)) continue;

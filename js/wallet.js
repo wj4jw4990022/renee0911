@@ -222,7 +222,8 @@ function heroGear(h, spare){ if (h.gw && h.gw > S.day) return; if (typeof t1Safe
   const w = gearWantOf(h, spare, m); if (!w) return;
   if (spare() >= w.p * m) { gearDo(h, w, w.p, 0); return; }   // 12/20：他自己想換、錢夠＝自己全出，不來問你（你不在時也一樣）
   if (offline) return;
-  if ((h.wallet || 0) >= w.p * .2 && chance(.15)) { h.gw = S.day + 2;   // 錢不夠（或要動到存的錢）才來問你
+  if (h.gwW != null && dk() - h.gwW < WK) return;   // 一個月最多問一次（12/22 第二階段重跑：兩個半月問了 7 次）
+  if ((h.wallet || 0) >= w.p * .2 && chance(.15)) { h.gw = S.day + 2; h.gwW = dk();   // 錢不夠（或要動到存的錢）才來問你
     const tg = saveTarget(h), has = (h.wallet || 0) >= w.p, why = !has ? `……可是我自己錢包裡只有 ${fmt(Math.round(h.wallet || 0))}\u00a0金，不夠` : tg ? `。錢是有，可是我在存${/金$/.test(tg.n) ? tg.n : tg.n + '的錢'}，不太想動……` : '。錢是有，可是付了就沒剩多少了……';
     ask('gearw2', `我想${w.n}，要 ${fmt(w.p)}\u00a0金${why}`, [`事務所幫你出（${fmt(w.p)} 金）`, '先借你，從薪酬扣', '再存一陣子'], { w }); }
 }

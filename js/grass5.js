@@ -68,12 +68,12 @@ const g5With = () => { const T = g5Mine() ? LFE.it.T : null; return T && T.me ? 
 function g5Thought(x, y, im, k){ if (!im) return; const w = im.width + 8, hh = im.height + 6, X = Math.round(x - w / 2), Y = Math.round(y - hh - 4), o = '#3f2631';
   dlyFade(k, () => { ctx.fillStyle = o; ctx.fillRect(X - 1, Y - 2, w + 2, hh + 4); ctx.fillRect(X - 2, Y - 1, w + 4, hh + 2); ctx.fillRect(Math.round(x) - 3, Y + hh + 2, 6, 3); ctx.fillStyle = '#fff'; ctx.fillRect(X, Y, w, hh); ctx.fillRect(Math.round(x) - 1, Y + hh, 2, 3); ctx.imageSmoothingEnabled = false; ctx.drawImage(im, X + 4, Y + 3); }); }
 
-// ---------- 守門的傳聞：再打 26 隻守門就出來時；最晚第 8 個月第 2 週 ----------　§中-4
-const G5_LEFT = 26;
+// ---------- 守門的傳聞：再打 60 隻守門就出來時；最晚第 8 個月第 2 週 ----------　§中-4
+const G5_LEFT = 60;   // 26 → 60（第二階段重跑 12/22：接討伐一次就加十幾隻，三局不是沒演就是只早一週）：他一個月大約打 45 隻，60 隻大約早一個月
 let G5U = null;   // 他剛說完「老葛說，可以幫我把武器打亮！」，過一下才跳卡（只在這個頁面）
 function g5RumorDue(){ const G = g5(); if (G.ru != null || G5U || !g5On() || !g5Kid() || S.day < 2) return false; if ((S.gateUp || {})[0]) { G.ru = -1; G.sh = 1; return false; }   // 守門已經出來了：整段取消
   const L = cellLeft(0, 3), hurry = L <= G5_LEFT / 2; if (!(L <= G5_LEFT || S.day >= 7) || wkOf() === 0) return false;
-  if (!hurry && (G.m === S.day || S.featWk === dk())) return false; return true; }   // 這個月演過一樣、這週跳過新功能卡：往後挪；快來不及了就照演
+  if (!hurry && G.m === S.day) return false; return true; }   // 這個月演過一樣：往後挪；快來不及了就照演。這週跳過新功能卡的，當天傍晚照演（12/22 第二階段重跑：每週都有卡，會一直被擋掉）
 const g5First1 = () => !!G5U || g5RumorDue();   // 守門的傳聞優先；「老葛說可以打亮」講完、卡還沒跳時也先不演別的
 function g5Rumor(h){ const me = lfeMe();
   g5Play({ leg:'在廣場聽村民說話', x:VD.stage + 6, t:VT.stage || 0, dur:9200, crowd:3, endX:VD.stage + 34, meT:() => `陪${H().name}在廣場聽村民說話`,
@@ -114,6 +114,8 @@ function g5EveDue(h){ const G = g5(); if (!g5On() || G.eve != null || !g5First()
   if (S.queue.find(x => !(x.kind === 'rest' && x.wk != null)) !== it) return false;
   if (h.act === 'mission' && !(h.mission && h.mission.lv && h.mission.lv.done)) return false; if (h.bedDays > 0 || h.goneDays > 0 || h.privDays > 0 || h.visit > 0 || h.trainDays > 0 || h.strikeDays > 0 || h.slackDays > 0 || h.jailed || h.campOut) return false;
   return h.hp >= .6 && (h.sta == null || h.sta >= 30); }
+// 前夜那天，心願這類大事先等一天（drama.js bigNext；12/22 第二階段重跑：同一晚 20:50 談心願、22:00 又演前夜）
+const g5EveDay = h => { try { return !offline && !!h && (g5().eve === dk() || (hourOf() >= 15 && g5EveDue(h))); } catch (e) { return false; } };
 function g5Eve(h){ const ox = VD.office, H1 = ox + 14, B1 = ox + 38;
   g5Play({ leg:'睡不著，在事務所門口坐著', mute:/下週/, x:ox + 26, t:VT.office || 0, dur:13800, endX:H1, night:1, meT:() => `陪${H().name}在門口坐一下`,
     start(){ const G = g5(); G.eve = dk(); G.ans = -1; },
@@ -203,7 +205,7 @@ const g5LzBusy = () => !!S.lz && S.lz.day === dk() && (!!S.lz.with || S.lz.k ===
 const g5Tav = f => { if (V.inside !== 'tavern') return f(); V.inside = 'home'; try { return f(); } finally { V.inside = 'tavern'; } };
 const g5Home = (h, from) => g5VilOk(h, true) && (!V.inside || V.inside === 'home' && hourOf() >= from);
 const g5Nite = h => h.act === 'mission' && !!h.mission && (nightJob(h.mission) || !!h.mission.nite);   // 今晚要上夜班
-const g5ArmWk = () => S.day === 4 && wkOf() === 2 && (S.gen || 1) === 1 && g5().arm == null;   // 這週留給比腕力：新功能卡（ui.js featTick）、森林每月那一樣（zoneguide.js zgMonth）都往後挪一週
+const g5ArmWk = () => S.day >= 4 && S.day <= 8 && wkOf() === 2 /* 那週沒演到，之後每個月第 3 週也留，最多留到第 9 個月 */ && (S.gen || 1) === 1 && (g5().arm === dk() || g5().arm == null && g5().m !== S.day /* 這個月演過別的就不會比了，不用留 */);   // 這週留給比腕力：新功能卡（ui.js featTick）、森林每月那一樣（zoneguide.js zgMonth）都往後挪一週
 function g5ArmDue(h){ const G = g5(); return G.arm == null && !g5First1() && S.day >= 4 && wkOf() >= (S.day > 4 ? 1 : 2) && G.m !== S.day && S.featWk !== dk() && !!g5Smith() && !!g5Tao() && !(h.date && h.date.day === dk()) && !S.agOut && hourOf() < 20.5 && !g5Nite(h) && !g5EveDue(h); }   // 做委託 18:30 才收工、你跑業務回來也趕得上；第 5 個月沒演到，之後第 2 週起就補
 function g5ArmAsk(h){ const G = g5(), hr = hourOf(); if (!g5ArmDue(h) || hr < 17.5 || S.bq || g5LzBusy() || popBusy() || !g5Tav(() => g5Home(h, 17.5)) || V.inside === 'tavern' && S.lz && S.lz.k === 'arm') return;   // 他自己已經在比了就不問
   G.arm = dk(); G.m = S.day; S.bq = { q:{ key:'g5arm', text:g5H('老葛今晚要跟我比腕力。來幫我加油？'), opts:['走，我去', '你去就好'], data:{}, bid:Date.now() + '' + ri(0, 9999) }, hn:h.name, wk:dk(), h0:hr, slot:'pm', seen:0, fade:0 }; bqDraw(); save(); }
@@ -308,6 +310,6 @@ function g5Tick(){ if (offline) G5_LV = null; if (!S || offline || LFE || !H()) 
   g5GoTick(h); g5After(h); g5Shadow(h); if (g5G1() && g5Kid()) { if (g5().up == null && S.day >= 9 && featOn('up')) g5().up = 1; g5Up(h, performance.now()); g5DishTick(h); g5Month(h, hr); }
   if (!g5On()) return;
   if (hr >= 22 && hr < 25.5 && g5EveDue(h) && !S.agOut && g5VilOk(h, true)) { g5Eve(h); return; }
-  if (hr >= 16.5 && hr < 21 && g5RumorDue() && g5Home(h, 19) && !g5LzBusy() && (hr >= 19 || Math.abs(V.x - VD.stage) < 90)) g5Rumor(h); }
+  if (hr >= 16.5 && hr < 21 && g5RumorDue() && g5Home(h, 19) && !g5LzBusy() && !popBusy() && !tutCur && (cellLeft(0, 3) <= G5_LEFT / 2 || !(S.tut && (S.tut.line || S.tut.fk))) /* 快來不及了就不等黃框； 卡片剛收、教學帶路時先等 */ && (hr >= 19 || Math.abs(V.x - VD.stage) < 90)) g5Rumor(h); }
 { const hook = () => { if (typeof slowMul !== 'function' || !slowMul.lv || slowMul.g5) return !!(typeof slowMul === 'function' && slowMul.g5); const s0 = slowMul; slowMul = function(){ try { g5Tick(); } catch (e) { if (!scnErr++) console.error(e); } return s0(); }; Object.assign(slowMul, s0); slowMul.g5 = 1; return true; };
   if (!hook()) { const iv = setInterval(() => { if (hook()) clearInterval(iv); }, 200); } }
