@@ -1663,8 +1663,8 @@ function kenCanvas(h, kind, f, expr, armed){
       if (P.fx === 'cast') { const cx = hx - 3 + 12, cy = hy - 14 + 3; fx(cx + 5, cy - 2); fx(cx + 6, cy - 3, '#bfe8ff'); fx(cx + 7, cy - 1, '#bfe8ff'); fx(cx + 8, cy - 2); } }
   } else if (kind === 'crouch') { const G = kenWalk(B, 0); bex(KEN_OX, KEN_OY + 4); blit(G.slice(0, 11), KEN_OX, KEN_OY + 3); blit(G.slice(12).map((r, i) => r), KEN_OX, KEN_OY + 12); }   // v17.90：蹲下（上半身往下壓 3 格）
   else { const fr = kind === 'walk' ? f % 4 : 0; bex(KEN_OX, KEN_OY + (fr % 2 ? 0 : 1)); blit(kenWalk(B, fr), KEN_OX, KEN_OY);
-    if (armed && (W || armed === 2 && EQ_WP[h.cls])) { const G = W ? myWGrid(W, 0) : eqGrid(EQ_WP[h.cls] + clamp(h.wpn || 0, 0, 3), 0);   /* 2＝對練的人也把武器拿在手上（§D1-5-2） */ let br = 0, lx = 16, wb = 0; B.forEach(r => r.forEach((c, x) => { if (c) br = Math.max(br, x); })); G.forEach((r, y) => r.forEach((c, x) => { if (c) { lx = Math.min(lx, x); wb = Math.max(wb, y); } }));
-      blit(G, KEN_OX + br - lx - (['bow', 'xbow'].includes(W ? W.t : EQ_WP[h.cls]) ? 2 : 4), KEN_OY + 15 - wb + (fr % 2 ? 0 : 1)); } }   // 跟裝備頁一樣的握法，跟著身體上下晃
+    if (armed && (W || armed === 2 && EQ_WP[h.cls])) { const G = W ? myWGrid(W, 0) : eqGrid(EQ_WP[h.cls] + clamp(h.wpn || 0, 0, 3), 0);   /* 2＝對練的人也把武器拿在手上（§D1-5-2） */ const P = gripOf(G, W ? W.t : EQ_WP[h.cls]); let br = 0; B.forEach(r => r.forEach((c, x) => { if (c) br = Math.max(br, x); }));
+      blit(G, KEN_OX + br - P.l - (['bow', 'xbow'].includes(W ? W.t : EQ_WP[h.cls]) ? 2 : 4), KEN_OY + 15 - P.b - P.up + (fr % 2 ? 0 : 1)); } }   // 跟裝備頁一樣的握法，跟著身體上下晃
   if (h.race && typeof raceFx === 'function') raceFx(O, h.race, (h.look && h.look.skin) || KEN_COL.S);   // v19.14：經紀人的種族特徵
   cv = document.createElement('canvas'); cv.width = KEN_W; cv.height = KEN_H;
   const g = cv.getContext('2d'); O.forEach((row, y) => row.forEach((c, x) => { if (c) { g.fillStyle = c; g.fillRect(x, y, 1, 1); } }));

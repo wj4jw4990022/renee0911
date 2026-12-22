@@ -90,7 +90,7 @@ Q = {   # 代號: (名字, 字格, 顏色)
 # 小圖版藥水 10×13（選單「照顧」、他喝藥水、頭上買東西的小牌子）：跟上面的小瓶同一個樣子
 MINI = ['..kk..', '..kK..', '.gggG.', '.rrrR.', 'rWWrrR', 'rWrrrR', 'rrrrRR', 'rrrrRR', '.RRRR.']
 UI = {'照顧':('js/art.js', 'pot_h0'), '體力藥水':('js/life.js', 'pot_s0'), '魔力藥水':('js/life.js', 'pot_m0')}
-# 裝備（§K6-5，方絢 12/22 只要這六張換，其他裝備和寶箱不變）：1 2 3＝照地區換的亮中暗色；弓和杖的木頭色（#bd6c4a #763b36）也會照地區換（loot.js gearGrid）
+# 裝備（§K6-5，方絢 12/22 只要這六張換，其他裝備和寶箱不變）：1 2 3＝照地區換的亮中暗色；法杖的木頭也照地區換（loot.js GWOOD），只用亮、中兩色：草原的暗色就是外框色，用了會黏在一起
 GPAL = {'o': '#9fe0ff', 'O': '#4fa8ee', 'S': '#e6edf5', 's': '#a9b8cc', 'W': '#ffffff', 'k': '#bd6c4a', 'K': '#763b36', 'h': '#c98a62', 'H': '#95583f', 'y': '#ffd84a', 'Y': '#f0a030', 'w': '#fff6e4', 'v': '#dcc4a4'}
 GEAR = {
   'xbow':['..SSSSSSss..', '.SSSsssssss.', 'SS...hH...ss', 'S....hH....s', '.....hH.....', '....1112....', '....2223....', '.....hH.....', '.....hH.....', '....hhHH....'],   # 弩
@@ -124,7 +124,7 @@ def main():
     for k, (f, c) in UI.items():
         F[f], n = re.subn(r"""(["']%s["']\s*:\s*\[10, ?13, ?["'])data:image/png;base64,[^"']+""" % k, lambda m: m.group(1) + uri(mini[k]), F[f]); assert n == 1, (k, n)
     a, b = F['js/loot.js'].index('/*GEARIC*/') + 10, F['js/loot.js'].index('/*END*/'); J = json.loads(F['js/loot.js'][a:b])
-    for k, r in GEAR.items(): J[k] = {'r':gear_rows(r), 'p':{'a':'#3f2631', **{c:GPAL[c] for c in sorted(set(''.join(r)) - set('.123'))}}, 'd':J[k]['d']}
+    for k, r in GEAR.items(): P = {**GPAL, 'k':'#eaa56c', 'K':'#bd6c4a'} if k == 'staff' else GPAL; J[k] = {'r':gear_rows(r), 'p':{'a':'#3f2631', **{c:P[c] for c in sorted(set(''.join(r)) - set('.123'))}}, 'd':J[k]['d']}
     F['js/loot.js'] = F['js/loot.js'][:a] + json.dumps(J, separators=(',', ':')) + F['js/loot.js'][b:]
     for f, t in F.items(): open(f, 'w', encoding='utf-8').write(t)
     print('換好', len(out), '張道具圖、', len(mini), '張小圖、', len(GEAR), '張裝備')
