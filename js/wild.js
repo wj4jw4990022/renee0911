@@ -78,7 +78,7 @@ function cellSpecies(z, ph){ const c = cellOf(z), mix = CELL_MIX[c], x = Math.ra
 function pickCell(h, z){ const top = cellOpen(z); let c = 0;
   for (let i = 0; i <= top; i++) if (ratio(h, cellD(z, i)) >= 1.3) c = i;
   if (S.cellNew && S.cellNew[z] != null && hasT(h, 'curious')) { c = S.cellNew[z]; S.cellNew[z] = null; }
-  const pin = S.pinCell; if (pin && pin.z === z && (pin.day >= dk() - 1 || pin.mat /* §E3-9：叫他去打零件，忙完那次還算數 */) && pin.c <= top) { const risky = danger(ratio(h, cellD(z, pin.c))).i;
+  const pin = S.pinCell; if (pin && pin.z === z && (pin.day >= dk() - 1 || pin.mat /* §E3-10：叫他去打零件，忙完那次還算數 */) && pin.c <= top) { const risky = danger(ratio(h, cellD(z, pin.c))).i;
     if (!risky || hasT(h, 'loyal') || hasT(h, 'brave') || (h.trust >= 60 && heeds())) c = pin.c; else if (!offline) say(pickS([`${CELL_N[z][pin.c]}太危險了，我先在${CELL_N[z][c]}打`, '那一格我還打不贏啦'])); }
   return c; }
 // v21.22（節-2 甲，開發者 12/10）：委託裡打倒的怪也算進那一層的進度（只算已經打開的層、不算魔王）
@@ -498,7 +498,7 @@ function campStart(h){ const z = h.zone, c = h.cell || 0, [x, y] = campXY(z, c);
 function campMorning(h){
   if (offline) { campEnd(h); h.act = 'idle'; h.zone = -1; h.x = GX; h.y = GY; h.tx = GX; h.ty = GY; return false; }   // 你不在的時候他收營回家過日子
   const z = h.campZ; if (!(z >= 0) || !zoneOpen(z)) { campEnd(h); goHome(); return true; }
-  if (h.hp < .5 || h.sta < 35 || qNowAny() || (S.plan && S.plan !== z + 1) || (S.pinCell && S.pinCell.mat && S.pinCell.z !== z) /* §E3-9：叫他去別區打零件 → 收營 */) {   // v22.88：遠週排的休假不算   // 傷、累、有排好的工作、你改了方針 → 收營
+  if (h.hp < .5 || h.sta < 35 || qNowAny() || (S.plan && S.plan !== z + 1) || (S.pinCell && S.pinCell.mat && S.pinCell.z !== z) /* §E3-10：叫他去別區打零件 → 收營 */) {   // v22.88：遠週排的休假不算   // 傷、累、有排好的工作、你改了方針 → 收營
     campEnd(h); if (S.queue.length && runQueue()) return true;
     goHome(); say(pickS(h.hp < .5 ? ['傷還沒好，先回村子', '撐不住了，收營回去'] : h.sta < 35 ? ['睡不太好……今天回去', '帳篷睡久了腰好痠，回去了'] : ['收營，回村子囉', '好，我回去'])); return true; }
   if (S.q && S.q.key === 'campFetch') return true;   // 還在問要不要派人去接，先待在營地

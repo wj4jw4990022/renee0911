@@ -1,7 +1,7 @@
-// §E3-8 §E3-9　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
+// §E3-9 §E3-10　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // 勇者經紀人 · gear8.js：最上面兩級裝備（方絢 12/22）——遠古（彩虹外框繞著跑）、深淵（黑底紫光）；規則數字、外框、敲打的最後一段、打造到一半關掉遊戲的補救、第一次拿到深淵結晶的小卡
 'use strict';
-// ---------- 容易改的數字 ----------　§E3-8
+// ---------- 容易改的數字 ----------　§E3-9
 // 強度、詞條、卷軸次數在 loot.js 最上面（COL_BASE、COL_EXTRA、COL_RANGE、SCR_SLOTS），第 7、8 個就是遠古、深淵
 const ANC = { z:4, e:.01, b:.05, up:.005 };   // 遠古：從海岸（4）開始；放精英素材 1%、魔王素材 5%；每次沒做出來，下次多 0.5%，做出來從頭算
 const ABY = { z:6, lv:60 };   // 深淵：只有魔王城裝備，放深淵結晶一定做得出來；勇者 60 級以後才能放
@@ -15,7 +15,7 @@ function craftRow(sl, z, add){ if (add === 'b1') return z === ABY.z ? [0, 0, 0, 
 function ancP(z, add){ if (!add || z < ANC.z || !'eb'.includes(add[0])) return 0; const p = Math.min(1, ANC[add[0]] + ANC.up * (S.ancN || 0)); return add[0] === 'e' && +add.slice(1) < z ? p / 2 : p; }   // 前面的區的精英素材效果一半，跟原本的規則一樣
 function ancCount(z, add, c){ if (c === 6) S.ancN = 0; else if (c !== 7 && ancP(z, add) > 0) S.ancN = (S.ancN || 0) + 1; }
 
-// ---------- 外框 ----------　§E3-8
+// ---------- 外框 ----------　§E3-9
 // 外框、底先畫成一長條，手機只要換格子，不用每一刻重算；外框兩格粗
 const G8_RB = ['#f05050', '#f09a30', '#f0d840', '#58c858', '#48a0f0', '#a868e8'];
 function g8Strip(c){ const n = c === 6 ? 42 : 24, o = document.createElement('canvas'); o.width = 22 * n; o.height = 22; const g = o.getContext('2d');
@@ -38,7 +38,7 @@ function g8Shine(key, z){ const k = key + z; if (G8_SH[k] != null) return G8_SH[
 // 深淵：整件換成三階暗紫（照原本顏色的亮暗）
 const g8Dark = c => { if (!c) return c; if (c === '#3f2631') return '#3d1c6b'; const v = parseInt(c.slice(1), 16), l = (v >> 16) * .3 + (v >> 8 & 255) * .59 + (v & 255) * .11; return l > 165 ? '#f0dcff' : l > 90 ? '#a870ee' : '#6a34b0'; };
 
-// ---------- 打造小卡的「加好料」：自動挑最好的 ----------　§E3-9
+// ---------- 打造小卡的「加好料」：自動挑最好的 ----------　§E3-10
 const rowHi = r => r.slice(3).reduce((a, v) => a + v, 0);   // 英雄以上的機會
 function smBest(sl, z){ let best = null, bv = -1; smAdds(sl).forEach(k => { const r = craftRow(sl, z, k), v = rowHi(r) * 100 + r[6] * 10 + r[5] - matPrice(k) / 1e6; if (v > bv) { bv = v; best = k; } });   // 一樣好就用便宜的
   return best && rowHi(craftRow(sl, z, best)) > rowHi(craftRow(sl, z, null)) + 1e-9 ? best : null; }
@@ -56,7 +56,7 @@ function smHunt(k){ const h = H(), F = smFoe(k); if (!zoneOpen(F.z)) return; if 
   else say(`好，我下次出門就去${what}`);
   renderAll(); save(); }
 
-// ---------- 敲到最後：遠古彩色火花、深淵第四下 ----------　§E3-8
+// ---------- 敲到最後：遠古彩色火花、深淵第四下 ----------　§E3-9
 const G8_SAY = { a:'這是什麼光……我打了一輩子鐵，沒看過。', w:'等等，還沒完……火的顏色不對。', b:'……這把，你收好。別讓太多人看到。', q:'這種結晶我只看過一次。真的要用掉嗎？' };
 function g8Smith(){ const n = typeof npc === 'function' ? npc('chen') : null; return n && n.alive ? n : null; }
 function g8Say(st, tx){ const o = st.querySelector('.g8say'); if (o) o.remove(); if (!tx) return; const n = g8Smith(); st.insertAdjacentHTML('beforeend', `<div class="g8say"><span class="prf">${n ? pimg(n) : IC('鐵匠', 2)}</span><div>${esc(tx)}</div></div>`); }
@@ -72,7 +72,7 @@ const g8Star = () => fgImg().g8st || (fgImg().g8st = pxArt(22, 22, (x, y) => inS
 // 裝備慢慢浮起來、換成有外框的樣子，老葛說一句
 function g8Rise(st, h, sl, it){ st.classList.remove('fgon', 'fgbig', 'fgup'); st.classList.add('g8done'); const i = st.querySelector('.fgi'); if (i) i.innerHTML = `<span class="g8res pb ns" ${gBox(it)}>${gearImg(h, sl, it, 48)}</span>`; g8Say(st, it.c === 7 ? G8_SAY.b : G8_SAY.a); }
 
-// ---------- 打造好、還沒選換上或不換：先記在存檔 ----------　§E3-8
+// ---------- 打造好、還沒選換上或不換：先記在存檔 ----------　§E3-9
 // 敲到一半關掉遊戲、被別的小窗蓋掉，回來都會再跳「打造好了」，東西不會不見
 let FG_LIVE = 0;   // 正在演敲打（不存檔）
 const fgKeep = it => { (S.fgPend = S.fgPend || []).push({ it, g:S.gen }); }, fgDone = it => { S.fgPend = (S.fgPend || []).filter(p => p.it !== it); if (!S.fgPend.length) delete S.fgPend; };

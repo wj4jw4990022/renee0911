@@ -3358,7 +3358,7 @@ button, .pb b, .pb small { text-wrap:balance; }
 /* §E1-5 v23.09：卷軸名字旁邊的「？」，點了看加多少（loot.js scrTip）；四周留白讓手指好按 */
 #app .scq { display:inline-block; padding:8px; margin:-8px -4px; cursor:pointer; vertical-align:middle; } .scq .ic { vertical-align:middle; }
 
-/* §E3-8 遠古、深淵的外框（js/gear8.js）：一長條圖換格子；減少動態時停住 */
+/* §E3-9 遠古、深淵的外框（js/gear8.js）：一長條圖換格子；減少動態時停住 */
 [data-g8] { position:relative; box-shadow:none !important; } [data-g8] > * { z-index:1; }
 [data-g8]::before { content:""; position:absolute; inset:0; z-index:0; pointer-events:none; image-rendering:pixelated; background:var(--g8a) 0 0 / 4200% 100% no-repeat; animation:g8a 5s steps(42) infinite; }
 [data-g8="7"]::before { background-image:var(--g8b); background-size:2400% 100%; animation:g8b 3.1s steps(24) infinite; }
@@ -3382,7 +3382,7 @@ button, .pb b, .pb small { text-wrap:balance; }
 #mBox .g8pu, #app .fgbtn.g8pu { background:#3b1a66 !important; color:#f0e0ff !important; border-color:#a35cf0; } #mBox .smb.g8pu:disabled { opacity:.6; }
 #mBox .g8sure { background:#fbdcd8; }
 #mBox .g8tip { display:flex; flex-direction:column; align-items:center; gap:8px; margin:0 0 12px; text-align:center; font-size:16px; line-height:1.5; color:#3f2631; } #mBox .g8tip b { font-size:20px; } #mBox .g8tic { width:72px; height:72px; display:flex; align-items:center; justify-content:center; padding:0; }
-/* §E3-9 打造三步 */
+/* §E3-10 打造三步 */
 #mBox .s3h { display:flex; align-items:center; gap:8px; margin:0 0 7px; color:#3f2631; } #mBox .s3h i { flex:none; display:flex; align-items:center; justify-content:center; box-sizing:border-box; width:26px; height:26px; border:3px solid #3f2631; border-radius:50%; background:#fff; font-style:normal; font-size:15px; line-height:1; } #mBox .s3h b { font-size:17px; font-weight:normal; white-space:nowrap; }
 #mBox .s3h small { margin-left:auto; font-size:14px; color:#6b452d; text-align:right; } #mBox .s3h small.ok { color:#2f7a3a; } #mBox .s3h small.no { color:#c0392b; }
 #mBox .s3b { margin:0 0 10px; padding:8px 10px; background:#fff; border:3px solid #3f2631; border-radius:10px; } #mBox .s3b > small { display:block; font-size:14px; line-height:1.4; color:#6b452d; } #mBox .s3b.fgfl { animation:fgfl 1.2s 1; }

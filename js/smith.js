@@ -38,10 +38,10 @@ function smithMake(h){ const z = SM.z, R = rcpOf(SM.sl, z), add = smPick(h), B =
   if (R.list.some(x => !isBody(x.k) && haveOf(x.k) < x.n) || S.gold < R.gold + bg) return;
   if (bg) { B.forEach(x => { shelf()[x.k] = (shelf()[x.k] || 0) + x.n; }); S.gold -= bg; finAdd('smith', -bg, `打造${SLOT_N[SM.sl] || '裝備'}（買本體）`); }
   R.list.forEach(x => { if (x.k[0] === 'p' || x.k[0] === 'l') shelf()[x.k] -= x.n; else matTake(x.k, x.n); }); if (add) matTake(add, 1);
-  S.gold -= R.gold; finAdd('smith', -R.gold, `打造${SLOT_N[SM.sl] || '裝備'}`);   /* §錢-2 12/20：你叫他做＝事務所全出（原本他出三成） */ const c = wpick(craftRow(SM.sl, z, add)), it = mkItem(h, SM.sl, z, c); ancCount(z, add, c); smReset(); fgKeep(it);   /* §E3-8：還沒選換上或不換之前先記在存檔 */
+  S.gold -= R.gold; finAdd('smith', -R.gold, `打造${SLOT_N[SM.sl] || '裝備'}`);   /* §錢-2 12/20：你叫他做＝事務所全出（原本他出三成） */ const c = wpick(craftRow(SM.sl, z, add)), it = mkItem(h, SM.sl, z, c); ancCount(z, add, c); smReset(); fgKeep(it);   /* §E3-9：還沒選換上或不換之前先記在存檔 */
   (h.made = h.made || {})[SM.sl + '_' + z] = 1;   /* 檢查員 7：記在這位勇者身上，換代不算 */   /* v23.07（Duet v23.06 第 1 局：剛做好換上，清單還寫「還差 3 個零件」）：記下這區這格做過 */
   forgeAnim(h, it, c, z); renderAll(); save(); }
-// ---------- v21.11 打造敲三下（製-3b，開發者 12/9，草圖 L「可以」）：先骰好等級 c，再排三下：成功 +1、沒成功 0、大成功 +2；普通起跳，傳說要 1 下大成功、神話 2 下、遠古 3 下；深淵也是 3 下大成功，再多第四下（§E3-8 方絢 12/22） ----------
+// ---------- v21.11 打造敲三下（製-3b，開發者 12/9，草圖 L「可以」）：先骰好等級 c，再排三下：成功 +1、沒成功 0、大成功 +2；普通起跳，傳說要 1 下大成功、神話 2 下、遠古 3 下；深淵也是 3 下大成功，再多第四下（§E3-9 方絢 12/22） ----------
 function forgeHits(c){ if (c >= 6) return [2, 2, 2]; const big = Math.max(0, c - 3), one = c - big * 2, L = [...Array(big).fill(2), ...Array(one).fill(1), ...Array(3 - big - one).fill(0)];
   for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; }
 // 像素圖（Claude 畫的新圖：外框兩格粗）：先畫填色，再把外面兩格描深色邊
@@ -75,7 +75,7 @@ function forgeAnim(h, it, c, z){ FG_LIVE = 1; const sl = it.slot, hits = forgeHi
     if (!f && !st.isConnected) { setTimeout(later, 800); return; }
     if (c >= 3) say(['', '', '', '紫色！這把很不錯', '金色的！老葛手都在抖', '紅色的……老葛說他這輩子第一次敲出來', '七種顏色一直在跑……這真的是要給我的嗎', '黑色的，會發紫光……拿著它，手都在抖'][c]);
     fgShow(h, it); };
-  // §E3-8 遠古：彩色火花 → 裝備浮起來、外框繞著變色、老葛說一句 → 打造好了；深淵：爐火變紫黑、畫面暗 → 老葛「等等，還沒完」 → 第四下紫光炸開 → 慢慢浮起來
+  // §E3-9 遠古：彩色火花 → 裝備浮起來、外框繞著變色、老葛說一句 → 打造好了；深淵：爐火變紫黑、畫面暗 → 老葛「等等，還沒完」 → 第四下紫光炸開 → 慢慢浮起來
   const at = (f, ms) => T.push(setTimeout(() => { if (!over && st.isConnected) f(); }, ms));
   const rise = () => { g8Rise(st, h, sl, it); shown = true; bt.disabled = false; bt.className = 'pb au fgbtn'; bt.innerHTML = '看看這件'; busy = false; };
   const boom = () => { st.classList.remove('g8more', 'g8shake'); st.classList.add('g8dk'); void st.offsetWidth; st.classList.add('g8shake'); g8Say(st, ''); g8Burst(st, ['#c890ff', '#7a3cc8', '#f0dcff', '#a35cf0'], 64, 88); setTier(7); at(rise, 900); };
@@ -123,7 +123,7 @@ const gk = (h, sl) => icKey(h, sl);
 // v21.84（開發者 12/13「可以」，草圖_鐵匠頁簡化）：第一頁只選部位，點了才跳出小卡；加成、機率各收成一行，點了才展開；第二區開了才有地區可以選
 const smSlN = (h, sl) => sl === 'sub' ? (SUB2[subOf(h)] || {}).n || '副手' : SLOT_N[sl];
 const smLack = (sl, z) => rcpOf(sl, z).list.filter(x => !isBody(x.k) && haveOf(x.k) < x.n).reduce((a, x) => a + x.n - haveOf(x.k), 0);
-const smAdds = sl => Object.keys(S.mat || {}).filter(k => S.mat[k] > 0 && (k[0] === 'r' ? addOk(sl, k) : k[0] === 'e' || k === 'b0'));   // 好料：少見部位、精英素材、骸骨魔王的素材；深淵結晶不在這裡，要自己點（§E3-9）
+const smAdds = sl => Object.keys(S.mat || {}).filter(k => S.mat[k] > 0 && (k[0] === 'r' ? addOk(sl, k) : k[0] === 'e' || k === 'b0'));   // 好料：少見部位、精英素材、骸骨魔王的素材；深淵結晶不在這裡，要自己點（§E3-10）
 // v22.70（開發者 12/19 選「教學期間只留要做的那件」）：新手教學期間（鐵匠進階還沒開）打造頁只列要做的那一件，沒有打造／強化頁籤、捐錢、地區；小卡裡沒有「加好料」和機會。教學結束後跳翻頁卡（FEAT id 20）才出現
 const smUpOn = () => typeof featOn !== 'function' || featOn('up');   // §E3-2（方絢 12/22）：強化第 7 個月才開，還沒開沒有這個頁籤
 const smNb = () => typeof featOn === 'function' && !featOn('smx');
@@ -167,7 +167,7 @@ function fgAsk(h){ const F = fgCmp(h); if (!F) return false; const { cur, L, mk,
     <div class="smno">${SM.on || !smBest(SM.sl, SM.z) ? '等下一區的素材，會好很多。' : '打開「加好料」、或等下一區的素材，會好很多。'}</div>
     <div class="fgbt"><button class="smb" data-sm="fgno">先不要</button><button class="smb fgg" data-sm="fgyes">還是要打</button></div>`, '打造之前');
   return true; }
-// §E3-9（方絢 12/22「打造簡化成三步」，草圖3_打造三步）：①選好的部位 ②材料自動從倉庫拿，不夠就叫他去打 ③「加好料」一個開關，自動放手上最好的；完整機率收進問號
+// §E3-10（方絢 12/22「打造簡化成三步」，草圖3_打造三步）：①選好的部位 ②材料自動從倉庫拿，不夠就叫他去打 ③「加好料」一個開關，自動放手上最好的；完整機率收進問號
 //   教學期間只有 ①②；材料不夠時不出現 ③，一次只處理一件事；「加好料」每次打開小卡都是關著的
 const smPc = v => v > 0 && v < .1 ? `${Math.round(v * 1000) / 10}%` : `${Math.round(v * 100)}%`;
 const smStep = (n, t, r = '', cls = '') => `<div class="s3h"><i>${n}</i><b>${t}</b><small class="${cls}">${r}</small></div>`;

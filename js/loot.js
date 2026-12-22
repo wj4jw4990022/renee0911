@@ -4,7 +4,7 @@
 // 裝備：{ slot, z:寶箱的區域 0～6, c:顏色 0 白 1 綠 2 藍 3 紫 4 金, x:[[能力, 數值]] 附帶, f:強化 0～10 }；勇者身上 h.gear = { w, body, head, hand, foot, acc, sub }
 
 const ICOL = [{ n:'普通', c:'#e8e2d4', tx:'#8a8070' }, { n:'優良', c:'#6ccf6a', tx:'#3f9a3d' }, { n:'菁英', c:'#59a8ff', tx:'#2f7fd6' }, { n:'英雄', c:'#b77cff', tx:'#8a4fd6' }, { n:'傳說', c:'#f2c14e', tx:'#b8860b' }, { n:'神話', c:'#e8483c', tx:'#c0392b' },
-  { n:'遠古', c:'#fff3a0', tx:'#b0307a', bg:'linear-gradient(90deg,#f05050 0 16.6%,#f09a30 0 33.3%,#f0d840 0 50%,#58c858 0 66.6%,#48a0f0 0 83.3%,#a868e8 0)' }, { n:'深淵', c:'#7a3cc8', tx:'#6a34b0', bg:'repeating-linear-gradient(90deg,#160d20 0 14px,#3b1a66 14px 28px)' }];   // v21.11（製-3b）：第 6 級神話，只能打造；§E3-8（方絢 12/22）：第 7 級遠古、第 8 級深淵，也只能打造（規則和外框在 gear8.js）
+  { n:'遠古', c:'#fff3a0', tx:'#b0307a', bg:'linear-gradient(90deg,#f05050 0 16.6%,#f09a30 0 33.3%,#f0d840 0 50%,#58c858 0 66.6%,#48a0f0 0 83.3%,#a868e8 0)' }, { n:'深淵', c:'#7a3cc8', tx:'#6a34b0', bg:'repeating-linear-gradient(90deg,#160d20 0 14px,#3b1a66 14px 28px)' }];   // v21.11（製-3b）：第 6 級神話，只能打造；§E3-9（方絢 12/22）：第 7 級遠古、第 8 級深淵，也只能打造（規則和外框在 gear8.js）
 const icBg = i => ICOL[i].bg || ICOL[i].c;
 const COL_BASE = [1, 1.1, 1.2, 1.35, 1.5, 1.7, 1.9, 2.15], COL_EXTRA = [0, 1, 2, 2, 3, 4, 5, 6], COL_RANGE = [null, [2, 4], [4, 7], [4, 7], [6, 10], [8, 12], [10, 14], [12, 16]];   // v22.53（開發者 12/17「普通不詞條，其他照建議」）：詞條行數 普通 0、優良 1、菁英 2、英雄 2、傳說 3、神話 4
 const ZMAT = [0, 0, 1, 1, 2, 2, 3];
@@ -63,7 +63,7 @@ function fgBody(h){ const g = gearOf(h), lv = sl => (g[sl] && (sl !== 'sub' || s
 function itemMain(h, it){ if (!it) return []; const f = it.f || 0, sc = 1 + (it.sc || 0), m = COL_BASE[it.c] * sc;   // v18.48：卷軸加的（it.sc）；v22.66：強化不再加在防具那件身上
   if (it.slot === 'w') return [['atkx', WATK_Z[it.z] * COL_BASE[it.c] * (1 + FG_STEP.w * f) * fgTier(f) * sc]];
   const B = it.slot === 'sub' ? SUB_BASE[subOf(h)] : SLOT_BASE[it.slot]; if (!B) return [];
-  return [[B.k, B.v[it.z] * m], ...(B.k2 ? [[B.k2, B.v2[it.z] * m]] : []), ...(it.slot === 'body' && COL_HP[it.c] ? [['hpp', COL_HP[it.c]]] : [])]; }   // §E3-8：遠古、深淵的衣服多一行全部血量
+  return [[B.k, B.v[it.z] * m], ...(B.k2 ? [[B.k2, B.v2[it.z] * m]] : []), ...(it.slot === 'body' && COL_HP[it.c] ? [['hpp', COL_HP[it.c]]] : [])]; }   // §E3-9：遠古、深淵的衣服多一行全部血量
 const ZMAT7 = ['木製', '銅製', '鐵製', '鋼製', '銀製', '秘銀', '暗鋼'], ZLV = [1, 10, 20, 30, 40, 50, 60], ZBASE = [150, 450, 850, 1400, 2000, 2600, 3400];   // v19.6（E3、K6-1）：一區一種材質、需要等級照區、區域基本價
 function itemName(h, it){ if (!it) return '（沒有）'; const mt = ZMAT[it.z];
   const base = it.slot === 'w' ? ZMAT7[clamp(it.z, 0, 6)] + WTYPE[wTypeOf(h)].n : it.slot === 'sub' ? (SUB2[subOf(h)] ? SUB2[subOf(h)].ln[mt] : '副手') : GEAR2[it.slot].ln[mt];
@@ -203,7 +203,7 @@ function showLoot(h, it, ch){
     <div class="ofr" style="gap:8px"><button class="pb au" id="lootEq" style="flex:1;min-height:52px;font-size:16px;padding:4px 6px">換上${cur ? (oldSet ? '<div class="f14">舊的收回事務所</div>' : `<div class="f14">舊的回收 +${gIC(fmt(recycleP(mvF ? Object.assign({}, cur, { f:0 }) : cur)))}</div>`) : ''}</button><button class="pb" id="lootRc" style="flex:1;min-height:52px;font-size:16px;padding:4px 6px">不換<div class="f14">${isSet ? (ch.box ? '留在事務所' : '收進事務所') : `新的回收 +${gIC(fmt(recycleP(it)))}`}</div></button></div>${anim ? '</div>' : ''}`;
   openPop(html, ch.t != null ? '開箱' : (ch.head || '打造好了'), IC('寶物', 2), true);
   $('popOk').style.display = 'none'; if (anim) chestPlay();
-  if (ch.made) { $('popX').style.display = 'none'; $('mission').onclick = null; }   // §E3-8：打造好的東西一定要選換上或不換，不能按到旁邊就不見
+  if (ch.made) { $('popX').style.display = 'none'; $('mission').onclick = null; }   // §E3-9：打造好的東西一定要選換上或不換，不能按到旁邊就不見
   $('lootEq').onclick = () => { if (cur && cur.c >= 6 && !oldSet && !g8Sure('lootEq', cur, '舊的會回收')) return; if (ch.made) fgDone(it); const p0 = Math.round(power(h) * 100), pr = power(h); if (mvF) fgMove(h, it, sl); const old = equipItem(h, it, sl); if (ch.box && S.setBox) S.setBox = S.setBox.filter(x => x !== it); if (old) { if (old.set != null && typeof setBoxAdd === 'function') setBoxAdd(old); else { S.gold += recycleP(old); finAdd('recycle', recycleP(old)); } } const pa = power(h), dd = !old || pa > pr + .05 ? 1 : pa < pr - .05 ? -1 : 0, nm = itemName(h, it);   // 原本空著＝一定是變強   // v18.19：台詞看換上之後是變強、差不多、還是變弱
     if (dd > 0) { adj('mood', 4); say(pickS([`${nm}！謝謝老闆`, `${nm}好順手！`, '穿起來剛剛好，感覺變強了', '有這個，下次可以打更遠的地方了'])); }
     else if (dd === 0) say(pickS(['跟原本的差不多嘛', '嗯……好像沒什麼差', '換個新的，心情也好']));
@@ -211,8 +211,8 @@ function showLoot(h, it, ch){
     closeMission(); renderAll(); save();
     const d = Math.round(power(h) * 100) - p0; if (d) pwAnim(p0, d); if (typeof setAfterEquip === 'function') setAfterEquip(h, it); };
   if (!anim && $('lootEq') && !(typeof mbFind === 'function' && typeof featOn === 'function' && (k => k && !featOn(k))(mbFind('hero', 'gear')))) {   /* v23.04（Duet v23.03 第 1 局 教學 5/9）：裝備頁還沒開時不放這顆，只留「換上」 */ const r = document.createElement('div'); r.className = 'ofr'; r.style.marginTop = '6px'; r.innerHTML = '<button class="pb" id="lootEqGo" style="flex:1;min-height:48px;font-size:16px;padding:4px 6px">換上，去看他的裝備 ›</button>';   /* v22.66（12/18 決定 12）：跟「換上」「不換」同一種按鈕 */ $('lootEq').parentNode.after(r);   // v22.11（快速跳轉 ④）：打造好了
-    $('lootEqGo').onclick = () => { $('lootEq').onclick(); if ($('mission').classList.contains('on')) return;   /* §E3-8：還在問要不要回收舊的 */ openSheet('hero', 'gear'); }; }
-  $('lootRc').onclick = () => { if (!isSet && it.c >= 6 && !g8Sure('lootRc', it, '真的要回收？')) return;   /* §E3-8：最上面兩級再問一次 */ if (ch.made) fgDone(it); if (isSet) { if (!ch.box && typeof setBoxAdd === 'function') setBoxAdd(it); } else { S.gold += recycleP(it); finAdd('recycle', recycleP(it)); } closeMission(); renderAll(); save(); };
+    $('lootEqGo').onclick = () => { $('lootEq').onclick(); if ($('mission').classList.contains('on')) return;   /* §E3-9：還在問要不要回收舊的 */ openSheet('hero', 'gear'); }; }
+  $('lootRc').onclick = () => { if (!isSet && it.c >= 6 && !g8Sure('lootRc', it, '真的要回收？')) return;   /* §E3-9：最上面兩級再問一次 */ if (ch.made) fgDone(it); if (isSet) { if (!ch.box && typeof setBoxAdd === 'function') setBoxAdd(it); } else { S.gold += recycleP(it); finAdd('recycle', recycleP(it)); } closeMission(); renderAll(); save(); };
 }
 // 按「換上」後：戰力旁邊跳「戰力 ▲N」往上飄、數字跳一下並滾到新值（減少＝紅色 ▼）
 function pwAnim(p0, d){ const pw = document.getElementById('gpw'); if (!pw) return; const r = pw.getBoundingClientRect(), up = d > 0;
@@ -343,7 +343,7 @@ const matImgTag = (k, z = 48) => `<img src="${matSrcURL(k)}" width="${z}" height
 const matCap = () => MAT_CAP0 + 10 * (S.matUp || 0);
 const matUsed = () => Object.keys(S.mat || {}).filter(k => S.mat[k] > 0).length;
 const matAny = h => !!h.mats && Object.keys(h.mats).some(k => h.mats[k] > 0);
-const matHave = k => { const M = S.mat || {}; return (M[k] || 0) + (k === 'e6' ? (M.b0 || 0) : 0); };   // 骸骨魔王的素材可以代替魔王城的精英素材；§E3-8（方絢 12/22）：深淵結晶不拿去抵，留給深淵裝備
+const matHave = k => { const M = S.mat || {}; return (M[k] || 0) + (k === 'e6' ? (M.b0 || 0) : 0); };   // 骸骨魔王的素材可以代替魔王城的精英素材；§E3-9（方絢 12/22）：深淵結晶不拿去抵，留給深淵裝備
 function matTake(k, n){ const M = S.mat = S.mat || {}; const L = k === 'e6' ? ['e6', 'b0'] : [k];
   L.forEach(x => { const t = Math.min(n, M[x] || 0); M[x] = (M[x] || 0) - t; n -= t; if (!(M[x] > 0)) delete M[x]; }); }
 
@@ -351,7 +351,7 @@ function matTake(k, n){ const M = S.mat = S.mat || {}; const L = k === 'e6' ? ['
 // 打倒一隻怪：m＝{ i:第幾種, head:任務頭目, el:精英怪（升格考核）, boss:魔王 }；pos＝倒下的地方（畫面上的世界座標）
 function matKill(h, z, m, pos, bossK, rv){
   if (!h || z == null || z < 0 || !m) return; z = clamp(z, 0, 6);
-  if (m.boss) { gainMat(h, 'b' + (bossK || 0), 1, pos, '魔王'); if (rv && S.boss2Done) gainMat(h, 'b1', 1, pos, '復活的魔王');   /* §E3-8（方絢 12/22「可以」）：打倒過深淵魔王以後，每次打倒復活的魔王也掉 1 個深淵結晶 */ gainMat(h, 's2', 1, pos, '魔王'); return; }
+  if (m.boss) { gainMat(h, 'b' + (bossK || 0), 1, pos, '魔王'); if (rv && S.boss2Done) gainMat(h, 'b1', 1, pos, '復活的魔王');   /* §E3-9（方絢 12/22「可以」）：打倒過深淵魔王以後，每次打倒復活的魔王也掉 1 個深淵結晶 */ gainMat(h, 's2', 1, pos, '魔王'); return; }
   if (m.el) { gainMat(h, 'e' + z, 1, pos, m.from || ELITE_N[z]); gainMat(h, matKey(z, 3), 2, pos); if (chance(.3)) gainMat(h, 's1', 1, pos); return; }
   const i = clamp(m.i || 0, 0, 3), t = matTier(z, i), k = z + '_' + i;
   if (m.head) gainMat(h, k, 2, pos);
@@ -441,7 +441,7 @@ function matView(h){ S.mat = S.mat || {}; const all = matOrder().filter(k => S.m
 function matGo(k){ if (k === 'cube') return ['去他的裝備', () => openSheet('hero', 'gear')]; if (typeof MISC_N !== 'undefined' && MISC_N[k]) return null;
   const sm = (tab, fn) => () => { if (typeof SM !== 'undefined') SM.tab = tab; openSheet('gear', 'smith'); if (fn) fn(); };
   if (k[0] === 'g') return mZI(k)[1] ? (typeof potCraftPop === 'function' ? ['拿去做藥水', () => { openSheet('gear', 'pot'); potCraftPop(); }] : null) : ['拿去加工', () => openSheet('gear', 'proc')];
-  if (k === 'b1') return zoneOpen(ABY.z) ? ['拿去打造', sm('make', () => { SM.z = ABY.z; renderAll(); })] : null;   // §E3-8
+  if (k === 'b1') return zoneOpen(ABY.z) ? ['拿去打造', sm('make', () => { SM.z = ABY.z; renderAll(); })] : null;   // §E3-9
   if (k[0] === 's' || k[0] === 'e' || k[0] === 'b') return typeof featOn !== 'function' || featOn('up') ? ['拿去強化', sm('up')] : k[0] === 's' ? null : ['拿去打造', sm('make')];   // §E3-2：強化還沒開
   if (k[0] === 'r') return ['拿去打造', sm('make')];
   const h = H(), top = Math.min(6, typeof topZ === 'function' ? topZ() : 0);
