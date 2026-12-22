@@ -1,0 +1,109 @@
+# 道具圖示 Q 版（§K6-5，方絢 12/22「要維持Q版 可愛」）：每張圖就是下面的字格，一個字一格、後面是顏色；外框 2 格粗邊自動描
+# 畫法：16×16、形狀圓胖、一種材質只用亮暗兩色＋一小塊白亮點，不畫紋路
+# 用法（repo 根目錄）：python3 tools/item_icons.py        → 直接換掉 js 裡同代號的圖（loot.js、icons6.js、art.js、life.js）
+#                      python3 tools/item_icons.py 圖.png  → 只把全部圖畫成一張給人看，不改程式
+import base64, io, re, sys
+from PIL import Image
+INK = (0x3f, 0x26, 0x31, 255)
+rgb = lambda c: tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) + (255,)
+def art(rows, pal, w=16, h=16):
+    cells = {}; x0 = (w - len(rows[0])) // 2; y0 = 2 + (h - 4 - len(rows) + 1) // 2
+    for j, r in enumerate(rows):
+        for i, ch in enumerate(r):
+            if ch != '.': cells[(x0 + i, y0 + j)] = rgb(pal[ch])
+    im = Image.new('RGBA', (w, h))
+    for x, y in cells:
+        for dx in range(-2, 3):
+            for dy in range(-2, 3):
+                if abs(dx) + abs(dy) <= 3:
+                    assert 0 <= x + dx < w and 0 <= y + dy < h, '外框超出圖'
+                    im.putpixel((x + dx, y + dy), INK)
+    for q, c in cells.items(): im.putpixel(q, c)
+    return im
+def uri(im): b = io.BytesIO(); im.save(b, 'PNG'); return 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
+Q = {   # 代號: (名字, 字格, 顏色)
+  'pot_h0':('血量藥水 小', ['............', '....kkkk....', '....kKKK....', '....gggG....', '...grrrrG...', '..rWWrrrrR..', '..rWrrrrrR..', '..rrrrrrrR..', '..rrrrrrRR..', '...RRRRRR...'],
+    {'k': '#e8b27a', 'K': '#b9774a', 'g': '#eaf4fb', 'G': '#b9cfe0', 'r': '#ff5f62', 'R': '#d13a4e', 'W': '#ffffff'}),
+  'pot_h2':('血量藥水 大', ['....kkkk....', '....kKKK....', '...ggggGG...', '..ggggggGG..', '.ggggggggGG.', '.rrrrrrrrrR.', 'rrWWrrrrrrRR', 'rrWrrrrrrrRR', 'rrrrrrrrrrRR', 'rrrrrrrrrRRR', '.rrrrrrrRRR.', '..RRRRRRRR..'],
+    {'k': '#e8b27a', 'K': '#b9774a', 'g': '#eaf4fb', 'G': '#b9cfe0', 'r': '#ff5f62', 'R': '#d13a4e', 'W': '#ffffff'}),
+  '0_0':('史萊姆黏液', ['......gg....', '.....gggg...', '....ggggG...', '..gggggggG..', '.ggWWgggggG.', 'ggWWWggggggG', 'ggWWggggggGG', 'ggggggggggGG', 'ggggggggggGG', '.ggggggggGG.', '..GGGGGGGG..'],
+    {'g': '#7fdc6a', 'G': '#46a955', 'W': '#ffffff'}),
+  '0_1':('蜂蜜', ['..hhhhhhhh..', '.hWWhhhhhhH.', '.hhhhhhhhHH.', '..chhcchcC..', '.cchhcchccC.', 'ccchhcccccCC', 'ccccccccccCC', 'ccccccccccCC', 'ccccccccccCC', '.ccccccccCC.', '..CCCCCCCC..'],
+    {'h': '#ffd04a', 'H': '#f5a52e', 'c': '#d98850', 'C': '#a85a3a', 'W': '#ffffff'}),
+  'p0':('草原木材', ['....kkkk....', '...kkwwkK...', '...kwccwK...', '...kwccwK...', '...kkwwkK...', '....KKKK....', '.kkkk..kkkk.', 'kkwwkKkkwwkK', 'kwccwKkwccwK', 'kwccwKkwccwK', 'kkwwkKkkwwkK', '.KKKK..KKKK.'],
+    {'k': '#c47a50', 'K': '#8f4f3a', 'w': '#ffd9a0', 'c': '#e8a868'}),
+  's1':('中階強化卷軸', ['ss........ss', 'sWbbbbbbbbsm', 'smbbbbbbbbsm', 'smbbbbbbbbsm', 'smbbbwwbbbsm', 'smbbwyywbbsm', 'smbbwyywbbsm', 'smbbbwwbbbsm', 'smbbbbbbbbsm', 'smbbbbbbbbsm', 'smBBBBBBBBsm', 'mm........mm'],
+    {'s': '#e6edf5', 'm': '#a3b3c8', 'W': '#ffffff', 'b': '#4fb0f5', 'B': '#2f7fd0', 'w': '#ffffff', 'y': '#ffd84a'}),
+  'gift_cake':('甜點禮盒', ['.yyy....yyy.', 'yyoyy..yyoyy', '.yyyyooyyyy.', 'pWpppyypppPP', 'pppppyypppPP', '.PPPPooPPPP.', '.ppppyyppPP.', '.ppppyyppPP.', '.ppppyyppPP.', '.ppppyyppPP.', '.PPPPooPPPP.'],
+    {'y': '#ffdc58', 'o': '#f0a030', 'p': '#ff9db0', 'P': '#e06a88', 'W': '#ffffff'}),
+  'pot_h1':('血量藥水 中', ['....kkkk....', '....kKKK....', '....gggG....', '....gggG....', '...ggggGG...', '..rrrrrrrR..', '.rWWrrrrrrR.', '.rWrrrrrrrR.', '.rrrrrrrrrR.', '.rrrrrrrrRR.', '.rrrrrrrRRR.', '..RRRRRRRR..'],
+    {'k': '#e8b27a', 'K': '#b9774a', 'g': '#eaf4fb', 'G': '#b9cfe0', 'r': '#ff5f62', 'R': '#d13a4e', 'W': '#ffffff'}),
+  'pot_s0':('體力藥水 小', ['............', '....kkkk....', '....kKKK....', '....gggG....', '...grrrrG...', '..rWWrrrrR..', '..rWrrrrrR..', '..rrrrrrrR..', '..rrrrrrRR..', '...RRRRRR...'],
+    {'k': '#e8b27a', 'K': '#b9774a', 'g': '#eaf4fb', 'G': '#b9cfe0', 'r': '#7fdc6a', 'R': '#46a955', 'W': '#ffffff'}),
+  'pot_s1':('體力藥水 中', ['....kkkk....', '....kKKK....', '....gggG....', '....gggG....', '...ggggGG...', '..rrrrrrrR..', '.rWWrrrrrrR.', '.rWrrrrrrrR.', '.rrrrrrrrrR.', '.rrrrrrrrRR.', '.rrrrrrrRRR.', '..RRRRRRRR..'],
+    {'k': '#e8b27a', 'K': '#b9774a', 'g': '#eaf4fb', 'G': '#b9cfe0', 'r': '#7fdc6a', 'R': '#46a955', 'W': '#ffffff'}),
+  'pot_s2':('體力藥水 大', ['....kkkk....', '....kKKK....', '...ggggGG...', '..ggggggGG..', '.ggggggggGG.', '.rrrrrrrrrR.', 'rrWWrrrrrrRR', 'rrWrrrrrrrRR', 'rrrrrrrrrrRR', 'rrrrrrrrrRRR', '.rrrrrrrRRR.', '..RRRRRRRR..'],
+    {'k': '#e8b27a', 'K': '#b9774a', 'g': '#eaf4fb', 'G': '#b9cfe0', 'r': '#7fdc6a', 'R': '#46a955', 'W': '#ffffff'}),
+  'pot_m0':('魔力藥水 小', ['............', '....kkkk....', '....kKKK....', '....gggG....', '...grrrrG...', '..rWWrrrrR..', '..rWrrrrrR..', '..rrrrrrrR..', '..rrrrrrRR..', '...RRRRRR...'],
+    {'k': '#e8b27a', 'K': '#b9774a', 'g': '#eaf4fb', 'G': '#b9cfe0', 'r': '#58b4f8', 'R': '#2f7fd6', 'W': '#ffffff'}),
+  'pot_m1':('魔力藥水 中', ['....kkkk....', '....kKKK....', '....gggG....', '....gggG....', '...ggggGG...', '..rrrrrrrR..', '.rWWrrrrrrR.', '.rWrrrrrrrR.', '.rrrrrrrrrR.', '.rrrrrrrrRR.', '.rrrrrrrRRR.', '..RRRRRRRR..'],
+    {'k': '#e8b27a', 'K': '#b9774a', 'g': '#eaf4fb', 'G': '#b9cfe0', 'r': '#58b4f8', 'R': '#2f7fd6', 'W': '#ffffff'}),
+  'pot_m2':('魔力藥水 大', ['....kkkk....', '....kKKK....', '...ggggGG...', '..ggggggGG..', '.ggggggggGG.', '.rrrrrrrrrR.', 'rrWWrrrrrrRR', 'rrWrrrrrrrRR', 'rrrrrrrrrrRR', 'rrrrrrrrrRRR', '.rrrrrrrRRR.', '..RRRRRRRR..'],
+    {'k': '#e8b27a', 'K': '#b9774a', 'g': '#eaf4fb', 'G': '#b9cfe0', 'r': '#58b4f8', 'R': '#2f7fd6', 'W': '#ffffff'}),
+  'r0_0':('史萊姆核', ['....gggg....', '..gWWggggG..', '.gWggggggGG.', '.gggyyyyggG.', 'gggyyyyyyggG', 'gggyyyyyyggG', 'gggyyyyyyggG', '.gggyyyygGG.', '.ggggggggGG.', '..gggggGGG..', '....GGGG....'],
+    {'g': '#5fd39a', 'G': '#2f9a78', 'y': '#fff08a', 'W': '#ffffff'}),
+  'r0_1':('蜂針', ['...yyyyyy...', '..yWWyyyyY..', '.yyWyyyyyYY.', '.kkkkkkkkkk.', '.yyyyyyyyYY.', '.kkkkkkkkkk.', '..yyyyyyYY..', '...kkkkkk...', '....sssm....', '.....sm.....', '.....sm.....'],
+    {'y': '#ffd04a', 'Y': '#f0a030', 'k': '#6b4038', 's': '#eef4fa', 'm': '#a3b3c8', 'W': '#ffffff'}),
+  '0_2':('野豬皮', ['.hh......hh.', 'hhhh.hh.hhhH', 'hhhhhhhhhhhH', '.hhhhhhhhhH.', '..hllllllH..', '..hllllllH..', '..hllllllH..', '..hllllllH..', '.hhhllllhhH.', 'hhhhhhhhhhHH', 'hhhH.hH.hHHH', '.HH......HH.'],
+    {'h': '#a8755c', 'H': '#7a4e42', 'l': '#cf9c7a'}),
+  'r0_2':('野豬牙', ['..........w.', '.........ww.', '.........wwv', '.bbb....wwwv', 'bbbbw..wwwwv', 'bbbBwWWwwwvv', 'bbbBwwwwwwv.', 'bbBBwwwwvvv.', '.BBBvvvvvv..'],
+    {'w': '#fff6e4', 'v': '#d9c0a0', 'b': '#c98a62', 'B': '#95583f', 'W': '#ffffff'}),
+  '0_3':('稻草', ['yyoyyyyyyoyY', '.yyoyyyyoyY.', '..yyoyyoyY..', '...yyyyyY...', '...rrrrrR...', '...rrrrrR...', '..yyyoyyYY..', '.yyoyyyoyYY.', 'yyoyyyyyoyYY', 'yyoyyyyyoyYY', 'YY.YYY.YYY.Y'],
+    {'y': '#ffd860', 'o': '#eda83a', 'Y': '#eda83a', 'r': '#e8606a', 'R': '#b8404e'}),
+  'r0_3':('粗麻布', ['.ccccrrccccc', 'ccWccrrccccC', 'CCCCCRRCCCCC', '.ccccrrccccc', 'cccccrrccccC', 'CCCCCRRCCCCC', '.ccccrrccccc', 'cccccrrccccC', 'CcCcCRRcCcCc'],
+    {'c': '#ecc898', 'C': '#c0905e', 'r': '#e8606a', 'R': '#b8404e', 'W': '#ffffff'}),
+  'e0':('金穗稻草', ['.....yy.....', '....yyyY....', 'yy..yWyY..yy', 'yyy.yyyY.yyY', '.yyyoyyoyyY.', '..yyyyyYyY..', '...yyyyyY...', '....rrrR....', '....rrrR....', '...yyoyyo...', '...yyoyyo...'],
+    {'y': '#ffe45a', 'o': '#f5b030', 'Y': '#f5b030', 'r': '#e8606a', 'R': '#b8404e', 'W': '#ffffff'}),
+  'g0_0':('硬木', ['.......gg...', '......gG....', '.kkkkkkkkkk.', 'kwwwkkkkkkkK', 'wwwwwkkkkkkK', 'wwccwkkKKkkK', 'wwccwkkkkkkK', 'wwwwwkkkkkKK', 'kwwwkKKKKKKK', '.KKKKKKKKKK.'],
+    {'k': '#a8663f', 'K': '#7a4434', 'w': '#ffd9a0', 'c': '#e8a868', 'g': '#7fdc6a', 'G': '#46a955'}),
+  'g0_1':('止血草', ['....gg......', '...gggG.....', '...gggG.....', 'gg.gggG.....', 'ggggggGrr...', '.gggggrWrrgg', '..gggGrrrRgG', '...ggGGrRggG', '....gGggggG.', '....gGGggG..', '....gG......', '....GG......'],
+    {'g': '#7fdc6a', 'G': '#46a955', 'r': '#ff5f62', 'R': '#d13a4e', 'W': '#ffffff'}),
+  'l0':('野豬皮革', ['..llllllrrl.', '.llllllLrrll', 'lldddllLrrll', 'ldllldlLrrlL', 'ldlddllLrrlL', 'ldlllllLRRLL', 'lldddllLRRLL', '.llllllLRRLL', '..LLLLLLRRL.'],
+    {'l': '#c98a62', 'L': '#95583f', 'd': '#7a4434', 'r': '#e8606a', 'R': '#b8404e'}),
+  's0':('初階強化卷軸', ['ss........ss', 'sWbbbbbbbbsm', 'smbbbbbbbbsm', 'smbbbbbbbbsm', 'smbbbyybbbsm', 'smbbybbybbsm', 'smbbybbybbsm', 'smbbbyybbbsm', 'smbbbbbbbbsm', 'smbbbbbbbbsm', 'smBBBBBBBBsm', 'mm........mm'],
+    {'s': '#d99a68', 'm': '#a8663f', 'W': '#ffe0bc', 'b': '#fdebc4', 'B': '#dcb888', 'y': '#b9774a'}),
+  's2':('高階強化卷軸', ['ss........ss', 'sWbbbbbbbbsm', 'smbbbbbbbbsm', 'smbbbyybbbsm', 'smbbbyybbbsm', 'smyyyyyyyysm', 'smbyyyyyybsm', 'smbyyyyyybsm', 'smbyybbyybsm', 'smbbbbbbbbsm', 'smBBBBBBBBsm', 'mm........mm'],
+    {'s': '#ffdc58', 'm': '#f0a030', 'W': '#ffffff', 'b': '#ff5f62', 'B': '#c83a4c', 'y': '#ffe86a'}),
+  'cube':('方塊', ['....tttt....', '..tWWttttt..', 'tttttttttttt', 'llttttttttrr', 'llllttttrrrr', 'llllllrrrrrr', 'llylllrrrrrr', 'lyyyllrrrrrr', 'llylllrrrrrr', '..llllrrrr..', '....llrr....'],
+    {'t': '#a8e6ff', 'l': '#5cc0f8', 'r': '#3490e0', 'y': '#fff08a', 'W': '#ffffff'}),
+  'gift_flower':('花束', ['....rrrr....', '.pp.rwwr.yy.', 'pppprwwryyyy', 'pwwprrrrywwy', 'pwwpgggGywwy', 'ppppgggGyyyy', '.ppccccccyy.', '..cccccccC..', '...ccccCC...', '...RRRRRR...', '...cccCCC...'],
+    {'r': '#ff6a6a', 'R': '#e8606a', 'p': '#ff9dc0', 'y': '#ffd04a', 'w': '#fff8dc', 'g': '#7fdc6a', 'G': '#46a955', 'c': '#fff2d8', 'C': '#dcc09a'}),
+  'gift_bento':('便當', ['.bbbbbbbbbb.', 'bwwwwwbyyyyb', 'bwwwwwbyyyyb', 'bwwrrwbYYYYb', 'bwwrrwbbbbbb', 'bwwwwwbggggb', 'bwwwwwbgGgGb', 'bwwwwwbGgGgb', 'BBBBBBBBBBBB', '.BBBBBBBBBB.'],
+    {'b': '#e05a5e', 'B': '#a83a48', 'w': '#ffffff', 'r': '#ff5f62', 'y': '#ffdc58', 'Y': '#f0a030', 'g': '#7fdc6a', 'G': '#46a955'}),
+  'pack':('素材包', ['...gg..ss...', '...gGggsm...', '...cccccC...', '....rrrR....', '..cccccccC..', '.cWWcccccCC.', 'ccWcccccccCC', 'ccccccccccCC', 'ccccccccccCC', 'cccccccccCCC', '.ccccccCCCC.'],
+    {'c': '#ecc090', 'C': '#c08a60', 'g': '#7fdc6a', 'G': '#46a955', 's': '#eef4fa', 'm': '#a3b3c8', 'r': '#e8606a', 'R': '#b8404e', 'W': '#ffffff'}),
+  'order':('採購單', ['.pppppppp...', 'pppppppppp..', 'ppnnnnnnpp..', 'pppppppppp..', 'ppnnnnnnpp..', 'pppppppppp..', 'ppnnppyyyyy.', 'pppppyyWyyyY', 'pppppyWyyyyY', 'pppppyyyyyyY', 'PPPPPyyyyyYY', '......YYYYY.'],
+    {'p': '#fffaf0', 'P': '#dccba8', 'n': '#8fa0c0', 'y': '#ffd04a', 'Y': '#f0a030', 'W': '#ffffff'}),
+  'coin':('古金幣袋', ['...bbbb.....', '....rR......', '...bbbbb....', '..bbbbbbb...', '.bWWbbbbbB..', 'bbWbbbyyyy..', 'bbbbbyyyyyy.', 'bbbbyyWyyyyY', 'bbbbyWyooyyY', 'bbbbyyyooyyY', '.BBByyyyyyYY', '..BBByYYYYY.'],
+    {'b': '#b87a56', 'B': '#855040', 'r': '#e8606a', 'R': '#b8404e', 'y': '#ffd84a', 'Y': '#f0a030', 'o': '#f0a030', 'W': '#ffffff'}),
+}
+# 小圖版藥水 10×13（選單「照顧」、他喝藥水、頭上買東西的小牌子）：跟上面的小瓶同一個樣子
+MINI = ['..kk..', '..kK..', '.gggG.', '.rrrR.', 'rWWrrR', 'rWrrrR', 'rrrrRR', 'rrrrRR', '.RRRR.']
+UI = {'照顧':('js/art.js', 'pot_h0'), '體力藥水':('js/life.js', 'pot_s0'), '魔力藥水':('js/life.js', 'pot_m0')}
+def main():
+    out = {k:art(r, p) for k, (n, r, p) in Q.items()}; mini = {k:art(MINI, Q[c][2], 10, 13) for k, (f, c) in UI.items()}
+    if len(sys.argv) > 1:
+        S = Image.new('RGB', (8 * 72, (len(out) + 10) // 8 * 72), (255, 241, 214))
+        for i, im in enumerate([*out.values(), *mini.values()]): b = im.resize((im.width * 4, im.height * 4), 0); S.paste(b, (i % 8 * 72 + 4, i // 8 * 72 + 4), b)
+        S.save(sys.argv[1]); return
+    F = {f:open(f, encoding='utf-8').read() for f in ('js/icons6.js', 'js/loot.js', 'js/art.js', 'js/life.js')}
+    for k, im in out.items():   # icons6.js 會蓋掉 loot.js 同名的，所以先找 icons6.js
+        for f in ('js/icons6.js', 'js/loot.js'):
+            F[f], n = re.subn(r'("%s": ?")data:image/png;base64,[^"]+' % k, lambda m: m.group(1) + uri(im), F[f])
+            if n: assert n == 1, (k, n); break
+        else: raise SystemExit('找不到 ' + k)
+    for k, (f, c) in UI.items():
+        F[f], n = re.subn(r"""(["']%s["']\s*:\s*\[10, ?13, ?["'])data:image/png;base64,[^"']+""" % k, lambda m: m.group(1) + uri(mini[k]), F[f]); assert n == 1, (k, n)
+    for f, t in F.items(): open(f, 'w', encoding='utf-8').write(t)
+    print('換好', len(out), '張道具圖、', len(mini), '張小圖')
+if __name__ == '__main__': main()

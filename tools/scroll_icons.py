@@ -1,4 +1,4 @@
-# 三階強化卷軸圖示（E1-5，方絢 12/22）：16×16、外框 2 格。用法：python3 tools/scroll_icons.py <輸出資料夾>，再把 png 轉成 base64 放進 js/loot.js MAT_IMG 的 s0、s1、s2
+# （已改用 tools/item_icons.py，這支留作舊圖紀錄）三階強化卷軸圖示（E1-5，方絢 12/22）：16×16、外框 2 格。用法：python3 tools/scroll_icons.py <輸出資料夾>，再把 png 轉成 base64 放進 js/loot.js MAT_IMG 的 s0、s1、s2
 import sys
 from PIL import Image
 O='3f2631'
