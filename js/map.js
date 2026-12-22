@@ -4042,7 +4042,7 @@ function drawFx(now, h, hm, view){
   for (let i = FXQ.length - 1; i >= 0; i--) {
     if (FXQ[i].kind === 'buy' && now < FXQ[i].t) FXQ[i].t = now;   // v22.21 試跑：畫面這一格的時間比 buyFx 記下的還早一點，不然算出負的就被當成過期丟掉
     if (FXQ[i].kind === 'buy' && !vis) { const f = FXQ[i]; f.t0 = f.t0 || f.t; if (now - f.t0 < 90000) { f.t = now; continue; } }   // 買東西的牌子：他在屋裡看不到就先留著，等他出來再彈（最多等一分半）
-    if (FXQ[i].kind === 'buy' && FXQ[i].items[0].src) { const f = FXQ[i];   // §E1-2-1：進倉庫的東西：「委託完成」大牌子還在、或他進屋了，先停在演到的地方，之後接著演（3 倍、10 倍他很快就進屋）
+    if (FXQ[i].wk != null) { const f = FXQ[i]; if (f.wk !== dk() || hm !== 'vil') { FXQ.splice(i, 1); continue; }   // §E1-2-1：進倉庫的東西：「委託完成」大牌子還在、或他進屋了，先停在演到的地方，之後接著演（3 倍、10 倍他很快就進屋）
       if (V.inside || RES && now - RES.t < 4200) { if (f.hz == null) f.hz = Math.max(0, now - f.t); f.t0 = f.t0 || now; if (now - f.t0 < 90000) { f.t = now - f.hz; continue; } } else f.hz = null; }
     const f = FXQ[i], a = (now - f.t) / f.dur;
     if (a >= 1 || a < 0) { FXQ.splice(i, 1); continue; }
