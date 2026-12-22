@@ -2081,7 +2081,7 @@ function showSummary(a){
     openPop(`<div class="awtab">你不在的這段時間・${months}</div><div class="awl">
       ${guOk() ? row('gu', '驚嘆', `${h.name}想放棄委託`, esc(guTx()), '你決定', 1) : ''}
       ${FG && FG.e ? row('fam', '人際', esc(FG.e.split('，')[0]), esc(FG.e.split('，')[1] || ''), '') : ''}
-      ${S.featOff ? row('new', '說明書', '選單有新東西', '標「新」的就是', '') : '' /* §K0-1-3 */}
+      ${S.featOff ? row('new', '說明書', fnwTx(), '標「新」的就是', '') : '' /* §K0-1-3 */}
       ${row('life', '心情', esc(LF.top), '', '', 0, LF.det)}
       ${(() => { const W = []; if (h.mission && isFight(h.mission) && S.offHeld === h.mission.id) W.push(`「${esc(h.mission.n)}」先放著，${hurtOff ? `${pron(h)}這陣子在養傷，` : fw0 > 0 ? `${pron(h)}這陣子在田裡種田，` : ''}現在接著打`); else if (h.offMis) W.push(`「${esc(h.offMis.o.n)}」先放著，等${pron(h)}空下來接著打`); const qf = (S.queue || []).filter(isFight); if (qf.length) W.push(`排程上 ${qf.length} 件要打的委託等你回來才出發`); if (typeof gateOn === 'function') { const gz = [0, 1, 2, 3, 4, 5].find(gateOn); if (gz != null) W.push(`${ZONES[gz].n}的守門在等${pron(h)}`); } if (S.mt && S.mt.elite) W.push(`${ZONES[S.mt.elite.z].n}最深處有精英怪在等`); return W.length ? row('wait', '時間', `等你回來 ${W.length} 件`, '', '', 0, W.map((w, i) => [String(i + 1), w])) : ''; })()}
       ${want() ? row('want', '任務', `${esc(h.name)}想接 ${want()} 件委託`, '', '你決定', 1) : ''}

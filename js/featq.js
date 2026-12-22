@@ -2,7 +2,7 @@
 // 勇者經紀人 · featq.js：新功能不再卡住（方絢 12/22「照表改，欠的馬上全部補開」；事件順序表在專案資料夾 介紹卡隊伍_1222/）
 //   開著遊戲照舊一週跳一張介紹卡（ui.js featTick）。那週結束還沒開到新東西（離線、被別的事擠掉），輪到的那一樣直接能用、標「新」，第一次打開那一頁才跳它的翻頁介紹，一次講一樣
 'use strict';
-// S.featNw：[直接開了、還沒介紹的]（數字＝FEAT 的號碼、'z:case' 這種＝森林那條）；S.featOff：這次離線直接開了幾樣（回來的小卡寫一行）；S.featQ：舊存檔補開過了
+// S.featNw：[直接開了、還沒介紹的]（數字＝FEAT 的號碼、'z:case' 這種＝森林那條）；S.featOff：這次離線直接開了幾樣（回來的小卡寫一行）；S.featHd：剛補開、剛離線回來的那週，不再跳一般的介紹卡；S.featQ：舊存檔補開過了
 // 在哪一頁介紹（MB 的按鈕）；tlk 在他的互動選單
 const FNW_AT = { cls:'me', rv:'fame', comp:'q', smx:'craft', bzx:'biz', otx:'sch', why:'hero', up:'craft' }, FNW_Z = { case:'q', camp:'hero', safe:'office', rv:'fame', mer:'biz' };
 // 原本要帶你去按、沒有翻頁介紹的三樣
@@ -10,6 +10,7 @@ const FNW_PG = { craft:['素材夠了，可以請鐵匠打一件裝備。', '缺
 const fnwL = () => (S && S.featNw) || [];
 const fnwK = x => typeof x === 'string' ? FNW_Z[x.slice(2)] : (k => FNW_AT[k] || k)((FEAT.find(f => fid(f) === x) || { k:[''] }).k[0]);
 const fnwAt = k => fnwL().some(x => fnwK(x) === k), fnwAny = () => fnwL().some(x => fnwK(x) !== 'tlk');   // 互動不在選單裡，不亮選單的「新」
+const fnwTx = () => fnwAny() ? '選單有新東西' : '「互動」有新東西';
 
 // 直接打開一樣
 const fnwAdd = x => { (S.featNw = S.featNw || []).push(x); if (offline) S.featOff = (S.featOff || 0) + 1; };
@@ -26,14 +27,14 @@ function featFix(){ if (S.featQ) return 0; S.featQ = 1; featMig(); if (S.day < 2
 // 換週那一刻（main.js）：p＝剛過完的那一週
 function featWeek(p){ if (!S || !S.featNew || !H()) return; const D = Math.floor(p / WK), w = p % WK; if (featFix() || D < 2) return;   // 前兩個月照教學走
   const got = S.featWk === p && S.clinWk !== p && !(S.featDay === p && S.featAsk && !(S.featOpen || []).includes(S.featAsk));   // 這週開過新東西了（卡還沒看完就重新整理的不算；診所那張不算）
-  const k = w === 3 && dunMonOk() ? zgNext(D) : null; if (k) { zgQuiet(k, D); return; }   // 森林那條：月底還沒開到，一定往前一樣
+  const k = w === 3 && dunMonOk(D) /* 照剛過完的那個月算 */ ? zgNext(D) : null; if (k) { zgQuiet(k, D); return; }   // 森林那條：月底還沒開到，一定往前一樣
   if (got || g5().arm === p) return;   // 這週比過腕力，不再加新東西
   const f = featNext(D); if (f) featQuiet(f); }
 
 // ================= 第一次打開那一頁：跳它的介紹 =================
 let FNW_IN = null;   // 這次打開的頁已經介紹過了（一次只講一樣；換頁或關掉再開才講下一樣）
 function fnwTick(){ if (!S || !S.featNew || offline || OFFP || !H() || S.needPick) return;
-  if (!S.featQ && performance.now() > 6000) { if (featFix()) { ev('good', '新功能', '選單有新東西，標「新」的就是'); menuBadge(); save(); } }
+  if (!S.featQ && performance.now() > 6000) { if (featFix()) { S.featHd = dk(); ev('good', '新功能', `${fnwTx()}，標「新」的就是`); menuBadge(); save(); } }
   const at = $('tmenu') ? 'tlk' : sheetT && sheetT !== 'menu' ? mbK : null; if (!at) { FNW_IN = null; return; } if (at === FNW_IN) return;
   if (S.otxCard && fnwL().includes(23)) S.featNw = fnwL().filter(x => x !== 23);   // 加班已經用別的卡介紹過
   const x = fnwL().find(y => fnwK(y) === at); if (x == null) { FNW_IN = at; return; }
