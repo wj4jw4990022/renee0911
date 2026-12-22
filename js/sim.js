@@ -257,7 +257,7 @@ function adj(k, v){
   if (k === 'mood' && h.trait === 'hot') v *= 1.4;
   if (k === 'trust' && v < 0 && h.trait === 'loyal') v *= .5;
   if (k === 'trust' && v > 0) v *= h.trust >= 80 ? 1 / 3 : h.trust >= 50 ? .5 : 1;   // v21.15（開發者 12/9 選丙「信任值累積的很簡單」）：越高越難漲，50～80 減半、80 以上剩三分之一
-  h[k] = clamp(h[k] + v, 0, 100);
+  h[k] = clamp(h[k] + v, 0, k === 'sta' && typeof staMax === 'function' ? staMax(h) : 100);   // 有孩子的體力上限多 5%（kin.js）
 }
 const loseMood = h => h.trait === 'cheery' ? .5 : 1;   // §B4-1 方絢 12/22：樂天的人輸了、受傷，心情只掉一半
 function gainExp(n){
@@ -974,7 +974,7 @@ const QH = {
     if (!go && (h.trait === 'brave' || h.trait === 'hot') && !heeds()) { go = true; say('被嗆成這樣我忍不下去！'); }
     if (!go) { adj('stress', 8); if (h.trait === 'brave' || h.trait === 'hot') adj('mood', -8); ev('warn', '嘲笑', `${rv.name}到處說${h.name}是膽小鬼`); return; }
     // v20.74（開發者 12/7「躺在診所裡，按了接受就直接顯示打贏打輸，很不自然」）：接下戰帖＝排進排程，等他能出門那天在鬥技場打（跟新秀挑戰一樣），打完才知道輸贏（ev10After）
-    const wait = Math.max(0, h.bedDays || 0); S.queue.unshift({ id:S.day * 100 + 79, urg:1, ag:'arena', kind:'ag', n:`決鬥：${rv.name}`, days:1, D:Math.round(power(h) * rand(.85, 1.15)), z:-1, fame:10, gold:0, share:0, duel:rv.id, until:S.day + wait + 3 }); S.qKey = S.queue.map(x => x.id).join(',');
+    const wait = Math.max(0, h.bedDays || 0); S.queue.unshift({ id:S.day * 100 + 79, urg:1, ag:'arena', kind:'ag', n:`決鬥：${rv.name}`, days:1, D:Math.round(powerS(h) * rand(.85, 1.15)), z:-1, fame:10, gold:0, share:0, duel:rv.id, until:S.day + wait + 3 }); S.qKey = S.queue.map(x => x.id).join(',');
     ev('good', '決鬥', `${h.name}接下了${rv.name}的戰帖，${wait ? '等傷好了' : '最近'}在鬥技場打（排進排程了）`); say(wait ? pickS(['等我傷好，一定讓他好看', '先記著，傷好了再算帳']) : pickS(['好，來吧', '讓他見識一下'])); },
   raid(i){ const h = H(); let go = i === 0;
     if (!go && dw(h, 'idealism') && !heeds()) { go = true; say('我不能看著大家被欺負！'); }
@@ -1114,9 +1114,9 @@ function layerGold(z, c){ const M = MON2[z]; return CELL_MIX[c].reduce((a, p, t)
 // 目前最高區＝開到的最高區；接手的新人還太弱（戰力不到那區第 1 層的一半）就往下找他撐得住的
 // 森林以後的第 1 層只有兩個名字，公會板 3～4 件會不夠掛：加上跑業務本來就有的「採集○○」兩種
 const layerNames = (z, c) => z >= 1 && c === 0 ? [...new Set([...Q_LAYER[z][0], ...GATH_N[z].map(n => `採集${n}`)])] : Q_LAYER[z][c];
-function caseTop(){ if (zgGrass()) return 0;   /* §K0-3：他還不夠強去森林，先只給草原的 */ const P = power(H()); let z = topZ(); while (z > 0 && P / cellD0(z, 0) < .5) z--; return z; }
+function caseTop(){ if (zgGrass()) return 0;   /* §K0-3：他還不夠強去森林，先只給草原的 */ const P = powerS(H()); let z = topZ(); while (z > 0 && P / cellD0(z, 0) < .5) z--; return z; }
 function caseZone(){ const t = caseTop(), x = Math.random(); if (!t) return 0; if (x < .6) return t; if (t === 1 || x < .9) return t - 1; return ri(0, t - 2); }
-const caseHard = z => power(H()) / cellD0(z, 0) < 1.3;   // 他在那區還不安全：只給第 1 層的（不看天氣、怪物潮、他當下站在哪一層）
+const caseHard = z => powerS(H()) / cellD0(z, 0) < 1.3;   // 他在那區還不安全：只給第 1 層的（不看天氣、怪物潮、他當下站在哪一層）
 // 公會板挑一件：先挑區、再挑層；那一層的名字都掛出來了就往下一區找，不掛兩件同名的
 function boardCell(P, lo, hi, used){ const full = (z, c) => layerNames(z, c).every(n => S.offers.some(o => o.n === qSeasonN(n))); let z = caseZone(), x = null;
   for (; z >= 0; z--) { x = caseHard(z) ? [z, 0] : qPickCell(P, lo, hi, used, z); if (!full(x[0], x[1])) return x; } return x; }
@@ -1139,7 +1139,7 @@ function refreshOffers(){
   // v18.55（12/2 開發者「公會給予的任務比例（不分是否限時），40% 一定打得過的任務，40% 事務所任務，20% 比勇者戰力高一階的任務，特殊任務不算在此內」）：
   // 一般任務共 5 件（情報室每級 +1、公會櫃台是朋友 +1）：40% 安全（戰力 ÷ 建議戰力 1.35～1.8 倍）、40% 事務所任務（refreshAg）、20% 有風險（0.9～1.25 倍，下一區）；
   // 困難委託、魔王、指名、王室、跨國、素材委託、升格考核、地下委託照舊另外出，不算在比例裡
-  const nAll = 3 + (isFr('guild') ? 1 : 0), nSafe = nAll - 1, nHi = 1, P = power(h);   // v21.17（源-1，開發者 12/9「多依賴經紀人談案子」）：公會板只剩 3 件打怪（2 件打得過、1 件有點危險）；代言、巡邏、護送、指名這些要跑業務談
+  const nAll = 3 + (isFr('guild') ? 1 : 0), nSafe = nAll - 1, nHi = 1, P = powerS(h);   // v21.17（源-1，開發者 12/9「多依賴經紀人談案子」）：公會板只剩 3 件打怪（2 件打得過、1 件有點危險）；代言、巡邏、護送、指名這些要跑業務談
   const rk = (1 + rkx() * .25) * (isFr('guild') ? 1.1 : 1);
   const mk = (z, D, i, tier) => { const Z = ZONES[z], k = D / Z.D;
     const used = S.offers.map(x => x.n), fr = NAMES[z].filter(x => !used.includes(x)), nm = pick(fr.length ? fr : NAMES[z]);
@@ -1161,7 +1161,7 @@ function refreshOffers(){
 }
 // v18.33（12/1 開發者「陪他去」D）：不陪他、你在事務所加班「多找一個委託」：照一般委託的算法多加一件
 function offerOne(){ const rk = (1 + rkx() * .25) * (isFr('guild') ? 1.1 : 1);
-  const [z1, c1] = boardCell(power(H()), 1.35, 9, []), o = layerOffer(z1, c1, S.day * 10 + 7 + (S.offers.length % 10) / 10, 'safe', rk);   // v20.40：綁層
+  const [z1, c1] = boardCell(powerS(H()), 1.35, 9, []), o = layerOffer(z1, c1, S.day * 10 + 7 + (S.offers.length % 10) / 10, 'safe', rk);   // v20.40：綁層
   S.offers.push(o); $('dQuest').classList.add('on'); return o; }
 let mHold = 0, mTimer = null, mOffer = null, mComp = null, mIn = null;   // v20.30：mIn＝在選單「委託 › 可接的」裡面打開的出發前（不另外跳視窗）
 const mRoot = () => (mIn && $('mIn')) || $('mBox');
@@ -3052,13 +3052,13 @@ const rvOffer = () => ({ id:900000 + S.rv.n, z:2, n:`討伐復活的${BOSS.n}（
 const ROOKIES = ['疾風的', '新星', '紅髮的', '少年劍士', '鐵拳', '銀弓的', '狂犬', '天才法師', '白狼', '流星的'];   // v22.02 命名：外號＋大名單裡現在沒人用的名字
 function lateTick(h){
   if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
-  h.peakP = Math.max(h.peakP || 0, power(h) / ageMul(h));
+  h.peakP = Math.max(h.peakP || 0, powerS(h) / ageMul(h));
   // 年紀：35 歲開始戰力每年 -2%（最多 -40%），第一次提醒
   if (careerK(h) >= .7 && !h.ageWarn) { h.ageWarn = 1; ev('warn', '歲月', `${h.name}當勇者好些年了，身手開始不如從前`); if (!offline) say(pickS(['最近早上起床，膝蓋會響……', '以前一下就打倒的怪，現在要兩下了'])); }
   // 魔王復活：打倒骸骨魔王後，每 8～10 年回來一次，一次比一次強
   if (S.bossDone) {
     if (S.rvNext == null) S.rvNext = S.day + ri(24, 48);
-    if (!S.rv && S.day >= S.rvNext) { const n = (S.rvN || 0) + 1, D = Math.round(Math.max(BOSS.D * Math.pow(1.5, n), (h.peakP || power(h)) * rand(1.05, 1.3)));
+    if (!S.rv && S.day >= S.rvNext) { const n = (S.rvN || 0) + 1, D = Math.round(Math.max(BOSS.D * Math.pow(1.5, n), (h.peakP || powerS(h)) * rand(1.05, 1.3)));
       S.rv = { n, D, until:S.day + 8, reward:Math.round(BOSS.reward * (1 + n * .5)) };
       if (!S.offers.some(o => o.rv)) S.offers.push(rvOffer());
       ev('bad', '魔王復活', `${BOSS.n}又復活了（第 ${n} 次），比上次更強。8 個月內沒人打倒牠，就會攻進村子`); }
@@ -3073,7 +3073,7 @@ function lateTick(h){
   }
   // 新秀挑戰：名聲夠高，大約一年一次有年輕勇者來下戰帖
   if (!offline && !S.q && h.lv >= 15 && S.fame >= 300 && S.day >= (S.rookNext || 0) && ['idle', 'rest', 'home', 'hunt'].includes(h.act) && chance(.12)) {
-    S.rookNext = S.day + ri(8, 14); const nm = (S.rvRookies || []).length && chance(.6) ? pick(S.rvRookies) : pick(ROOKIES) + freeName(), rp = Math.round((h.peakP || power(h)) * rand(.85, 1.12));
+    S.rookNext = S.day + ri(8, 14); const nm = (S.rvRookies || []).length && chance(.6) ? pick(S.rvRookies) : pick(ROOKIES) + freeName(), rp = Math.round((h.peakP || powerS(h)) * rand(.85, 1.12));
     ask('rookie', `（新人「${nm}」在廣場公開向${h.name}下戰帖：「聽說你是這裡最強的？——跟我打一場啊！」）`, ['接受挑戰', '不理他'], { nm, rp }); }
 }
 Object.assign(QH, {
