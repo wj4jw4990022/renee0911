@@ -1692,6 +1692,7 @@ function drawSprite(c, h, x, y, lying, now, opt){
   const far = moving && Math.abs(gx - h.x) > 20;   // v21.38（錯 S）：一次要走一段距離時臉朝走的方向；站著打、往後小退一步才朝敵人
   const left = opt ? opt.left : foe && !far ? foe.x < h.x : moving && gx < h.x - .6;
   if (lying) kind = 'down';
+  else if (opt && opt.pose) { kind = opt.pose[0]; f = opt.pose[1]; }   // §D4-3：性格動作指定姿勢（trait_act.js）
   else if (opt && opt.atk) { kind = 'attack'; f = Math.floor(now / 100) % 6; }
   else if (opt && opt.atkT != null && now >= opt.atkT && now - opt.atkT < 600) { kind = 'attack'; f = Math.min(5, Math.floor((now - opt.atkT) / 100)); }   // v17.49：指定這一下揮擊的時間（村子裡的鬥技場）
   else if (!opt && heroFx(h, now) && heroFx(h, now).hits) { const fx = heroFx(h, now), wp = EQ_WP[h.cls] || 'sword';   // v18.6：每打一下揮一次（跟跳出來的數字對上）
@@ -1704,7 +1705,7 @@ function drawSprite(c, h, x, y, lying, now, opt){
   // §D4-2 12/20：受傷走回來——腳步慢一半、踩到痛的那隻腳身體往下沉一格；走幾步停下來喘氣（站著不動）；重傷手上撐一根樹枝
   const limp = c === ctx && !lying && hwOn(h) && h === H() && !(heroMap(h) === 'vil' && vCarry() && !vMeet()) && (kind === 'walk' || kind === 'idle'); let dip = 0;
   if (limp && kind === 'walk') { if (hwPause(now) && !(heroMap(h) === 'vil' && V.pk)) { kind = 'idle'; f = 0; dip = Math.floor(now / 350) % 2; } else { f = Math.floor(now / 230) % 4; dip = f % 2 ? 1 : 0; } }
-  const expr = opt && opt.expr || exprOf(h), cv = kenCanvas(h, kind, f, expr, !opt && ['idle', 'walk'].includes(kind)), sc = opt && opt.scale || KEN_SCALE;
+  const expr = opt && opt.expr || exprOf(h), cv = kenCanvas(h, kind, f, expr, (!opt || !!opt.armed) && ['idle', 'walk'].includes(kind)), sc = opt && opt.scale || KEN_SCALE;
   // 像素對齊：在螢幕座標用整數倍放大，每個像素一樣大
   const t = c.getTransform(), p = Math.max(1, Math.round(sc * t.a)), sx = Math.round(t.a * x + t.e), sy = Math.round(t.d * y + t.f) + dip * p;
   if (c === ctx && S && h === S.hero && HERO_SCR) HERO_TOP = { up:HERO_SCR.y - sy + (KEN_FOOT - kenTop(['down', 'crouch'].includes(kind) ? cv : kenCanvas(h, 'idle', 0, expr, false))) * p, at:performance.now() };   // v21.53：騎馬、跳起來、躺下、包包頭、角都照實際畫的算

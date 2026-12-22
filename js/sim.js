@@ -451,7 +451,7 @@ function startHunt(z){ if (!offline) setTimeout(() => keepEcho('hunt'), 5000);
 // ================= 戰鬥（每 2 遊戲秒） =================　§D1
 // v17.35：HFX 記下這一回合的結果給畫面演（打倒了沒、勇者有沒有被打到），只影響畫面
 let HFX = null;
-function step(){ step2(); if (typeof mStep === 'function') mStep(); }   // v18.11：任務也當場真的打   // v18：新戰鬥規則在 js/combat.js（step2）
+function step(){ if (typeof TA !== 'undefined' && TA && !offline) return; /* §D4-3：性格動作演的時候怪停手 */ step2(); if (typeof TA !== 'undefined' && TA && !offline) return; if (typeof mStep === 'function') mStep(); }   // v18.11：任務也當場真的打   // v18：新戰鬥規則在 js/combat.js（step2）
 function findTreasure(z){ if (typeof vaultFind === 'function') return vaultFind(z);   // v19.9（寶-2）：撿到一律進寶物庫
   const h = H(); const k = Object.keys(TREASURES).find(k => TREASURES[k].z === z && !h.charms.includes(k) && (z < 3 || true));
   if (!k) return;
@@ -494,7 +494,7 @@ function injure(kind, why){ if (!clinicOn() && H() && (S.gen || 1) === 1) { m1No
   if (kind === 'light') {
     h.health = clamp(h.health - 5, 0, 100); h.bedDays = Math.max(h.bedDays, 1);
     ev('warn', '意外', `${why}，受了輕傷，要休息到${bedEnd(h.bedDays)}結束${hurtWhy(h)}`);
-    if (!offline) say(L('hurtLight'));
+    { const said = typeof TA_HS !== 'undefined' && TA_HS != null && dk() - TA_HS <= 1; if (said) TA_HS = null; if (!offline && !said) say(L('hurtLight')); }   // §D4-3：性格那句取代喊痛
   } else {
     h.lastHeavy = S.day; yr().hurt++;
     h.health = clamp(h.health - 20, 0, 100); h.bedDays = Math.max(h.bedDays, Math.max(1, ri(3, 5) - clinicLv()));
