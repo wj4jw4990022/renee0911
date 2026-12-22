@@ -2734,7 +2734,7 @@ function legTick(h, d){
   if (d <= 2) { h.leg = null; return; }
   const prog = 1 - d / Math.max(1, L.dist);
   if (L.enc && !L.met && (L.encX != null ? Math.abs(h.x - L.encX) < 32 || (h.x - L.encX) * (L.toX - L.fromX) > 0 : prog > .45)) { L.met = 1; L.encT = performance.now();
-    if (L.enc === 'mon') { adj('sta', -3);   // v17.45：停下打一回合再走（v18.22：台詞和金幣、經驗在 encResult）
+    if (L.enc === 'mon') { L.eg = encGold(h); adj('sta', -3);   // v17.45：停下打一回合再走（v18.22：台詞和金幣、經驗在 encResult）
       const z = ZONES.findIndex(Z => h.x >= Z.rect[0] && h.x <= Z.rect[2] + 14), dir = Math.sign(L.toX - L.fromX) || 1; L.ez = Math.max(0, z); L.ex = L.encX != null ? L.encX : h.x + dir * (monHalf(zoneMon(L.ez)) + 13); L.ey = h.y; L.stop = L.encT + 1800 / Math.max(1, Math.min(G_MUL, 3)); }   // v17.93：加速時停下來的時間跟著縮短
     else { const dir = Math.sign(L.toX - L.fromX) || 1; L.npx = L.encX != null ? L.encX : h.x + dir * 30; L.npy = h.y; L.stop = L.encT + ENC_STOP / Math.max(1, Math.min(G_MUL, 3));   // v18.22：旅人、商人站在路邊，勇者停下來講兩句
       L.npt = L.enc === 'merc' ? pickS(['勇者大人，來杯熱茶嗎？', '要不要看看貨？很便宜喔', '前面的路不太平靜喔']) : pickS(['請問……村子往哪走？', '勇者大人！我迷路了……', '這條路我走了三圈了']); } }
@@ -2745,9 +2745,12 @@ const ENC_STOP = 2600, ENC_REPLY = 1300;
 // v21.92（開發者 12/14「修」）：接任務的路上被怪抓傷 → 手上的委託先放著（進度留著、放著的那幾週不算），傷好了再接著做；原本委託一直掛在身上不會動
 function roadHurt(h){ if (!clinicOn() && (S.gen || 1) === 1) { m1NoHurt(h, '趕路時被怪物抓傷'); return; }   /* §D4-2c 檢查員：第一個月不放下委託、不擡擔架 */ const o = h.act === 'mission' && h.mission; const cb = typeof cbFar === 'function' && cbOpen() && cbFar(h), x0 = h.x, y0 = h.y; if (o) offMisHold(h); if (cb) { h.x = x0; h.y = y0; }   /* §A2-5-1：在王都這邊受傷，回分部躺 */ injure('light', '趕路時被怪物抓傷');   /* v23.06（第一階段檢查第 17 條）：輕傷不擡擔架，自己走進診所 */ if (o && !offline) say(`「${o.n}」先放著，傷好了再接著做。`);   /* v23.09（第二輪第 19 條：連喊兩句痛）：喊痛 injure 已經講了，這裡只講委託怎麼辦 */
   if (o) ev('', '委託', `「${o.n}」先放著，${h.name}養好傷再接著做`); }
+// 路上遇怪掉多少錢：碰上那一刻就抽好，倒下時照這個掉、發錢用同一個數字（§D1-5）
+function encGold(h){ const z = Math.max(0, ZONES.findIndex(Z => h.x >= Z.rect[0] && h.x <= Z.rect[2] + 14)), M = monOf(z, { i:0 }) || {}; return Math.max(1, Math.round((M.gold || ZONES[z].gold) * rand(.8, 1.2))); }
+function encCoin(L, now){ if (FGT.enc.has(L) || L.ex == null) return; FGT.enc.add(L); ffMoney(L.ex + (L.ex > H().x ? 4 : -4), L.ey, earnG(L.eg || 0), now, L.ex > H().x ? 1 : -1); }
 function encResult(h, L){ const z = Math.max(0, ZONES.findIndex(Z => h.x >= Z.rect[0] && h.x <= Z.rect[2] + 14)), Z = ZONES[z];
-  if (L.enc === 'mon') { const M = monOf(z, { i:0 }) || {}, g = Math.max(1, Math.round((M.gold || Z.gold) * rand(.8, 1.2))), e = Math.max(1, Math.round((M.exp || Z.exp) * EXP_X * .7));
-    earn(g, 'hunt'); gainExp(e); L.eg = earnG(g); L.gain = `+${g} 金`; if (chance(.04) && !gateHm(h) /* 打贏守門回村的路上不受傷 */) roadHurt(h); else say(voLine('enc')); return; }
+  if (L.enc === 'mon') { const M = monOf(z, { i:0 }) || {}, g = L.eg || encGold(h), e = Math.max(1, Math.round((M.exp || Z.exp) * EXP_X * .7));
+    earn(g, 'hunt'); gainExp(e); L.gain = `+${earnG(g)} 金`; if (chance(.04) && !gateHm(h) /* 打贏守門回村的路上不受傷 */) { encCoin(L, performance.now()); roadHurt(h); } else say(voLine('enc')); return; }
   if (L.enc === 'merc') { if (h.wallet >= 5 && chance(.6)) { h.wallet -= 5; adj('sta', 8); L.gain = '體力 +8'; say(pickS(['熱茶好暖，精神都來了', '喝杯熱茶再上路'])); }
     else { const t = S.mt && S.mt.elite ? `聽說${ZONES[S.mt.elite.z].n}出現了精英怪` : S.mt && S.mt.lost ? `聽說有人在${ZONES[S.mt.lost.z].n}迷路了` : '聽說最近王都的鐵很貴'; say(`商人說：${t}`); } return; }
   if (chance(.5)) { const g = ri(10, 30) + z * 15; h.wallet += g; adj('mood', 4); L.gain = `+${g} 金`; say(pickS([`幫迷路的旅人指了路，他塞了 ${g} 金給我`, `迷路的旅人說謝謝，硬塞了 ${g} 金`]));   /* v20.47：原本沒頭沒尾的「他」 */ }
@@ -2795,7 +2798,7 @@ function drawRide(now, h, x, y){
   if (L.encT && now - L.encT < 3100) { const ex = x + Math.sign(L.toX - L.fromX) * 18;
     if (L.enc === 'mon') { if (L.ex != null) { const p = (now - L.encT) / 1000, q = p - .4, left = L.ex > x, d = left ? 1 : -1; let kind = 'idle', f = Math.floor(now / 200) % 4, dx = 0, a = 1, sq = 1, lift = 0;
         if (p < .4 && L.encX == null) { a = p / .4; dx = d * Math.round((1 - p / .4) * 10); }   // 從前面跳出來（v20.73：本來就站在路上的不用跳）
-        else if (q > .3) { const r = ffDeath((q - .3) * 1000, d, ffFly(L.ez, L.encSeed)); if (!FGT.enc.has(L)) { FGT.enc.add(L); if (q < .6) { ffSpark(L.ex - d * 4, L.ey - 8, 5, FF_GOLD, now); ffDust(L.ex + d * 6, L.ey, 7, now); } } if (L.eg) { ffMoney(L.ex + d * 4, L.ey, L.eg, now, d); L.eg = 0; } if (!r) a = 0; else { kind = r.kind; f = r.f; dx = r.dx; sq = r.sq; lift = r.lift; a = r.a; } }   // §D1-5
+        else if (q > .3) { const r = ffDeath((q - .3) * 1000, d, ffFly(L.ez, L.encSeed)); if (!FGT.enc.has(L)) { if (q < .6) { ffSpark(L.ex - d * 4, L.ey - 8, 5, FF_GOLD, now); ffDust(L.ex + d * 6, L.ey, 7, now); encCoin(L, now + 80); } } if (!r) a = 0; else { kind = r.kind; f = r.f; dx = r.dx; sq = r.sq; lift = r.lift; a = r.a; } }   // §D1-5
         if (a > 0) { ctx.globalAlpha = a; drawMonster(ctx, zoneMon(L.ez), L.ex + dx, L.ey, kind, f, false, left, L.encSeed ??= Math.random(), sq, lift); ctx.globalAlpha = 1; } } }
     else if (L.npx != null) { const a = clamp(Math.min(L.encX != null ? 1 : (now - L.encT) / 250, (2500 + 600 - (now - L.encT)) / 600), 0, 1); ctx.globalAlpha = a;   // v18.22：站在路邊不動（原本跟著勇者一起滑），面向勇者
       if (L.enc === 'merc') drawRideSpr(ctx, 'wagon_0', L.npx + Math.sign(L.npx - x) * 30, L.npy + 1, false);

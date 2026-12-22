@@ -31,7 +31,7 @@ const FF_TIER = [[25, ['coin']], [75, ['coin', 'coin']], [100, ['coin', 'coin', 
 // 各種的動法：彈多高、落地再彈多高、在空中轉不轉、落地揚幾粒塵、飛進他身上噴幾粒金光、併排時隔多寬
 const FF_MOVE = { coin:{ h:16, b:3, spin:1, dust:0, gl:2, w:11 }, pile:{ h:15, b:2.5, dust:3, gl:5, w:17 }, bill:{ h:20, b:1.5, sway:1, dust:2, gl:6, w:17 }, bag:{ h:13, b:2, dust:8, gl:9, w:17, spill:3 } };
 function ffMoney(x, y, g, t, d){   // 往他的另一邊散開，不會被他擋住
-  if (!(g > 0) || !ffBits() || offline) return; const fast = (S.speed || 1) >= 3, L = FF_TIER.find(q => g <= q[0])[1]; let n = 0;
+  if (!(g > 0) || !ffBits() || offline) return; const fast = (S.speed || 1) >= 3 && !gateLive() && !DGN.on /* 打守門、坑洞本來就照 1 倍跑 */, L = FF_TIER.find(q => g <= q[0])[1]; let n = 0;
   const put = (k, x1, t0, wait) => { if (FGT.C.length < 24) FGT.C.push({ k, x, y, x1, h:FF_MOVE[k].h + ffR(-2, 3), t0, hold:(fast ? 90 : k === 'coin' ? 260 : 480) + wait }); };
   L.forEach((k, i) => { const M = FF_MOVE[k]; put(k, x + d * (i * M.w + (k === 'coin' ? -5 : 4)) + ffR(-1, 1), t + i * (k === 'coin' ? 35 : 90), i * 60); if (M.spill && !i) n = M.spill; });
   for (let i = 0; i < n; i++) put('coin', x + d * ((L.length - .4) * FF_MOVE.bag.w + i * 9) + ffR(-1, 1), t + 130 + i * 45, i * 50 - 60);   // 袋口滾出幾枚
