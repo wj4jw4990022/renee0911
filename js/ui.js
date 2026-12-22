@@ -152,7 +152,7 @@ function renderAlerts(){
 const FXM = { s:null, g:0, f:0, ga:0, fa:0, t:0, rg:0, roll:null };   // v17.29：金庫、名聲變多時在勇者頭上跳字（攢一下再跳，避免太吵）
 function fxMoney(){
   if (FXM.s !== S) { FXM.s = S; FXM.g = S.gold; FXM.f = S.fame; FXM.ga = FXM.fa = FXM.rg = 0; FXM.roll = null; return; }
-  if (typeof CX_ON !== 'undefined' && CX_ON) return;   // §E2-3-1：箱子還沒開，錢先不跳（開了再一起比）
+  if (typeof CX_ON !== 'undefined' && CX_ON && $('mission').classList.contains('on')) return;   // §E2-3-1：箱子還沒開，錢先不跳（開了再一起比）
   const dg = S.gold - FXM.g, df = Math.round(S.fame) - Math.round(FXM.f); FXM.g = S.gold; FXM.f = S.fame;
   const resOn = typeof RES !== 'undefined' && RES && !RES.mini && performance.now() - RES.t < 4200;   /* 看橫幅出來多久，不靠地圖去清（大事整頁蓋住時地圖不畫） */   // v22.66（12/18 決定 12）：委託完成橫幅還在就先攢著，收掉才飄
   if (dg > 0) { if (resOn) FXM.rg += dg; else FXM.ga += dg; } if (df > 0) FXM.fa += df;
@@ -161,7 +161,7 @@ function fxMoney(){
   if (FXM.ga >= 1) fxPop(`+${fmt(FXM.ga)} 金`, 'gold'); if (FXM.fa >= 1) fxPop(`+${fmt(FXM.fa)} ★`, 'fame'); FXM.ga = FXM.fa = 0;
 }
 // §G2-薪 v22.92：左上事務所的錢：委託橫幅還在時數字先停在舊的；橫幅收掉，旁邊彈出「金幣 +N」往上飄、數字 0.7 秒滾到新的、最後彈一下
-function goldShown(){ if (typeof CX_ON !== 'undefined' && CX_ON && FXM.s === S) return Math.max(0, FXM.g - FXM.rg); /* §E2-3-1：箱子還沒開，左上的錢停在舊的 */ const r = FXM.roll; if (r) { const k = (performance.now() - r.t0) / 700; if (k < 1) return Math.round(r.a + (r.b - r.a) * (1 - Math.pow(1 - Math.max(0, k), 2))); FXM.roll = null; } return S.gold - FXM.rg >= 0 ? S.gold - FXM.rg : S.gold; }
+function goldShown(){ if (typeof CX_ON !== 'undefined' && CX_ON && $('mission').classList.contains('on') && FXM.s === S) return Math.max(0, FXM.g - FXM.rg); /* §E2-3-1：箱子還沒開，左上的錢停在舊的 */ const r = FXM.roll; if (r) { const k = (performance.now() - r.t0) / 700; if (k < 1) return Math.round(r.a + (r.b - r.a) * (1 - Math.pow(1 - Math.max(0, k), 2))); FXM.roll = null; } return S.gold - FXM.rg >= 0 ? S.gold - FXM.rg : S.gold; }
 function goldFloat(n){
   const g = $('gold'); if (!g) return; if (typeof popMark === 'function') popMark(); const b = S.gold - (FXM.rg - n);
   if (typeof pref !== 'undefined' && !pref.fx) return;   // 跟設定裡的「互動飄字」一起開關：關掉就直接換成新數字

@@ -4015,7 +4015,7 @@ function drawBuyFx(f, now, sx, sy, a, bt){
   const fade = a > .78 ? (1 - a) / .22 : 1;
   f.items.forEach((it, j) => { const w = W[j], t0 = j * 220, e = ms - t0, cx = x + w / 2; x += w + gap; if (e < 0) return;
     const p = Math.min(1, e / 280), pop = p < .6 ? .3 + p / .6 * .95 : 1.25 - (p - .6) / .4 * .25;
-    const rise = Math.min(1, e / (f.dur - t0)) * 22, y = Math.round(Math.max(4, Math.min(sy - 28 * zz - 8, bt != null ? bt - 6 : 1e9) - H - (f.ln || 0) * 24 - rise)), x0 = Math.round(cx - w / 2);
+    const rise = Math.min(1, e / (f.dur - t0)) * 22, y = Math.round(Math.max(4, Math.min(sy - 28 * zz - 8, bt != null ? bt - 6 : 1e9) - H - (f.ln || 0) * 46 /* 牌子高 20、會往上飄 22 */ - rise)), x0 = Math.round(cx - w / 2);
     ctx.save(); ctx.globalAlpha = fade * Math.min(1, e / 120); ctx.translate(cx, y + H / 2); ctx.scale(pop, pop); ctx.translate(-cx, -(y + H / 2));
     // 沒有底：圖示描彩色邊（深色一圈在最外面），數字描粗邊
     let ix = x0 + 2; const I = it.src ? buySrc(it.src) : it.ic ? buyImg(it.ic) : null;

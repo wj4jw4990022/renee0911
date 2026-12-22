@@ -257,7 +257,7 @@ function flSayTick(h){ if (!S.flSay || !S.flSay.length || LFE) return; S.flSay =
   if (it.k === 'jobup') return it.j === h.job; it.hr = lfeMe() && !(['house', 'jobup'].includes(it.k) && famGrief(h)) ? 0 : 99;   // 你不在村子（或睡了）：這兩段是跟你說話，等你在場才演
   return it.k === 'house' ? !!h.house : heroMapRaw(h) === 'vil' || !!V.exiting; }; }   // 已經走出村子了才演「第一天到村子」會怪：不演
 // 不管他是不是在屋裡（在屋裡時，門前小路的記號 V.pk 也一直留著，要一起看），現在能不能演
-const flCan = h => { const o = [V.inside, V.pk]; V.inside = V.pk = null; try { return lfeCanShow(h) && lfeRun() && !isAsleep() && !bagFxOn(); } finally { [V.inside, V.pk] = o; } };
+const flCan = h => { const o = [V.inside, V.pk], bag = bagFxOn(); /* 清空之前先問：他已經在屋裡就不用等牌子 */ V.inside = V.pk = null; try { return lfeCanShow(h) && lfeRun() && !isAsleep() && !bag; } finally { [V.inside, V.pk] = o; } };
 // 新來的人早上可能一起床就要出門：還在往村口走也算在村子裡
 const flCan1 = h => flCan(h) || (!!V.exiting && V.x != null && !V.st && !offline && !heroHidden(h) && !lfeBusy() && !h.fighting && h.act !== 'bed' && !(h.bedDays > 0) && lfeRun() && !isAsleep() && !bagFxOn());
 const flFeteOn = h => { const d = h.date, z = S.lz; return !!d && d.k === 'party' && d.day === dk() && !!z && z.day === dk() && z.k === 'boss' && z.dk === 'party' && !z.done && S.feteWk !== dk(); };

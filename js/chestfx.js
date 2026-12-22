@@ -90,7 +90,7 @@ function cxPlan(st){ const D = st.dataset, lv = +D.lv, key = +D.key, cont = +D.c
   const skip = e => { if (done || e.target.closest('#popX')) return; e.stopPropagation(); e.preventDefault(); jump = 1; end(); if (!snd.op) { snd.op = 1; opened(); } };
   const opened = () => { CX_ON = 0; if (typeof SFX !== 'function') return; SFX('chest_open', { near:1 }); if (+st.dataset.coin) SFX('coin', { d:260 }); };
   box.addEventListener('click', skip, true); if (cxCalm) { jump = 1; end(); snd.op = 1; opened(); }
-  const go = () => { if (!st.isConnected || !$('mission').classList.contains('on')) { box.removeEventListener('click', skip, true); if (!done && log) ev('good', '寶箱', log); tell(); return; }
+  const go = () => { if (!st.isConnected || !$('mission').classList.contains('on')) { box.removeEventListener('click', skip, true); tell(); if (!done && log) ev('good', '寶箱', log); return; }
     const now = performance.now(); let t = (now - t0) / 1000 * (P.cont ? 1.35 : 1); /* 再開一個：快一點 */ if (jump) t = Math.max(t, P.end + 1);
     if (!jump) { S1('dr', P.land, t, 'chest_drop'); if (P.key) S1('ky', P.kres, t, P.key === 2 ? 'snip' : 'anvil_soft', { v:.6 }); if (t >= P.open && !snd.op) { snd.op = 1; if (t - P.open < .4) opened(); else CX_ON = 0; } if (P.lv >= 2) S1('st', P.open + .4, t, 'forge_star', { v:.8 }); }
     if (!done || now - last > 60) { last = now; draw(t, now); } /* 停下來以後畫慢一點，手機不會燙 */ badges(t); word(t); if (t >= P.end) end(); requestAnimationFrame(go); };
