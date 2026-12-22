@@ -55,8 +55,8 @@ function wmTripPos(){ const T = TRIP, h = H(); if (!T || !T.me || T.k !== 'visit
   if (T.ph === 'out' && T.st === 'drive' || T.ph === 'in' && T.st === 'coach') return { w:'vil', x:Math.min(T.cx, VW - 90 / AGC_K), y:V_WALK, a:1, mv:G_MUL > 0, coach:1 };   // 你們都在馬車上；鏡頭停在村口，不拍到村子外面的空白
   if (heroMapRaw(h) !== 'vil' || T.wild && T.tv == null) return null;   // 他還在野外走回來：你在事務所等
   if (T.ph === 'out' && ['walk', 'board'].includes(T.st) || T.ph === 'in' && ['off', 'walk', 'talk'].includes(T.st)) { const [x, y] = villagePos(h), L = T.ph === 'in' && T.st === 'off' ? false : V.left;
-    if (T.ph === 'in') return { w:'vil', x:x + (L ? 10 : -10), y, a:1, mv:V.mv, left:L };
-    const j = Math.min(1, (T.c - (T.tv ?? T.t0)) / 2500), tx = x - (L ? -10 : 10); return { w:'vil', x:VD.office + (tx - VD.office) * j, y, a:1, mv:V.mv || j < 1, left:j < 1 ? tx < VD.office : L }; }
+    if (T.ph === 'in') return { w:'vil', x:x + (L ? 18 : -18), y, a:1, mv:V.mv, left:L };
+    const j = Math.min(1, (T.c - (T.tv ?? T.t0)) / 2500), tx = x - (L ? -18 : 18); return { w:'vil', x:VD.office + (tx - VD.office) * j, y, a:1, mv:V.mv || j < 1, left:j < 1 ? tx < VD.office : L }; }
   return null; }
 { const w0 = agcWhere; agcWhere = function(){ if (S && !S.agOut && !offline) { if (WM.P && !wmCb()) return { w:'vil', x:WM.x, y:WM.y, a:1, mv:G_MUL > 0, left:WM.left }; const t = wmTripPos(); if (t) return t; } return w0(); }; }
 // 左上那格也看得到那輛馬車：開著的時候你坐在裡面，停在站上等的時候畫在你後面

@@ -1177,7 +1177,7 @@ function drawMap(now){
   const hr = hourOf();
   if (hr < 7.5) { ctx.fillStyle = `rgba(30,40,80,${(7.5 - hr) / 1.5 * .35})`; ctx.fillRect(0, 0, W, Hh); ctx.fillStyle = `rgba(255,170,100,${(7.5 - hr) / 1.5 * .15})`; ctx.fillRect(0, 0, W, Hh);
     if (BLD_LIT.length) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = Math.min(1, (7.5 - hr) / 1.5); BLD_LIT.forEach(([cv0, x, y, w, hh]) => ctx.drawImage(cv0, x, y, w, hh)); ctx.restore(); } }
-  else if (hr > 16.5 && hr < 19) { ctx.fillStyle = `rgba(255,140,60,${Math.min(1, (hr - 16.5) / 1.5) * .18})`; ctx.fillRect(0, 0, W, Hh); }
+  else if (hr > 16.5 && hr < 19) { ctx.fillStyle = `rgba(255,140,60,${Math.min(1, (hr - 16.5) / 1.5, (19 - hr) / .6) * .18})`; ctx.fillRect(0, 0, W, Hh); }   /* v23.12：夕陽色 18:24 起慢慢退掉，19 點不會一下子變色 */
   if (hr >= 18) {
     const k = Math.min(1, (hr - 18) / 2.5) * (hr > 28.5 ? Math.max(.4, (30 - hr) / 1.5) : 1);   // v17.16：天快亮了
     ctx.fillStyle = `rgba(10,16,40,${k * .5})`; ctx.fillRect(0, 0, W, Hh);
@@ -2433,7 +2433,7 @@ function arenaMode(h){ if (heroMap(h) !== 'vil' || V.inside || V.mv || V.x == nu
 function arenaRound(now, kind){ const P = kind === 'train' ? 1000 : 1200, t0 = now - now % P; return { t0, p:(now - t0) / 1000, r:Math.floor(now / P) }; }
 function arenaCrowd(now, cx, rows){ rows.forEach(([y, xs], r) => xs.forEach((dx, i) => { const k = Math.floor(now / 200 + i * 1.7 + r) % 6; rPerson('cw' + ((i + r * 3) % 5), cx + dx, y, dx > 0, null, k === 0 ? 2 : k === 1 ? 1 : 0); })); }
 function arenaShow(now, kind){
-  try { const h = H(), am = arenaMode(h), hx = V.x ?? VD.arena, cx = (am ? hx : VD.arena) + 18, y = V_WALK, B = V_ROAD - 2, F = V_ROAD_B + 14;
+  try { const h = H(), am = arenaMode(h), hx = V.x ?? VD.arena, cx = (am ? hx : VD.arena) + 18, y = V_WALK, B = V_ROAD - 2, F = VT.arena ? V_WALK + 16 : V_ROAD_B + 14;   /* 搬到上面幾層後，下面就是別人家的屋頂：觀眾往上站在草地上，不踩到屋頂 */
     if (kind === 'tour') {   // 彩旗串＋兩支大旗
       const cl = ['#e84537', '#f7c94a', '#43a0dc', '#43e1b3'];
       ctx.fillStyle = '#3f2631'; ctx.fillRect(cx - 126, 86, 252, 1);
@@ -2445,15 +2445,15 @@ function arenaShow(now, kind){
       else if (fight && !mm) arOthers(ctx, cx - 12, cx + 12, y, now);   // 別人的比賽
       arenaCrowd(now, cx, [[F, [-90, -76, -62, -48, -34, -20, 20, 34, 48, 62, 76, 90]]]); return; }
     if (!am) return;
-    if (kind === 'arena') { arenaCrowd(now, cx, [[B, [-44, -32, 32, 44]]]); arenaFoe(now, 'foe_viking', y); arenaCrowd(now, cx, [[F, [-60, -46, -32, -18, 18, 32, 46, 60]]]); return; }
+    if (kind === 'arena') { arenaCrowd(now, cx, [[B, [-44, -32, 32, 44]]]); arenaFoe(now, 'foe_viking', y); arenaCrowd(now, cx, [[F, VT.arena ? [-60, -46, -34, 6, 20, 34, 48, 62] /* 不擋到他的名字 */ : [-60, -46, -32, -18, 18, 32, 46, 60]]]); return; }
     if (kind === 'train' && S.lz && S.lz.vs && lzAt(h, 'train')) { arenaGuest(now, vcP(S.lz.vs), y); return; }   // v21.55：跟旅館的客人過招，不打稻草人
     if (kind === 'train' || kind === 'coach') { const A = arVil(h, now, am), good = arDummy(hx + A.foe, y, A.L, A.c);   // 稻草人（arenafx.js）
       if (kind === 'coach') { [44, 58, 72].forEach((dx, i) => { const x = hx + dx, sw = Math.floor(now / 500 + i) % 2;   // v17.90：新人在稻草人另一邊拿木劍跟著揮
           rPerson('cw' + (i + 1), x, y + 4, true, null, sw); pR2(x - 7, y - 13 - sw * 2, 2, 8, '#d6aa6e'); pR2(x - 7, y - 5 - sw * 2, 2, 2, '#763b36'); });
         if (Math.floor(now / 3000) % 2 === 0) emoAt('認真', hx, y - 22, now % 3000); arenaCrowd(now, cx, [[F, [-30, 40, 54]]]); return; }
       const kx = hx + 52; rPerson('coach', kx, y - 2, true, null, good ? 2 : 0);   // 教練站旁邊，偶爾說「好！」
-      if (Math.floor(now / 2000) % 2 === 0) pxSay(kx, y - 24, '好！');
-      arenaCrowd(now, cx, [[F, [-38, -24, 46]]]); }
+      if (A.c > 0 && Math.floor(now / 2000) % 2 === 0) pxSay(kx, y - 24, '好！');   /* 還在等你來、沒開打就不喊 */
+      arenaCrowd(now, cx, [[F, VT.arena ? [-52, -38, 46] : [-38, -24, 46]]]); }
   } catch (e) { if (!scnErr++) console.error(e); }
 }
 // v17.90：鐵匠鋪試刀：門口的稻草木樁被砍到會晃、掉稻草；老葛在旁邊看，路人圍觀

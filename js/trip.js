@@ -204,7 +204,7 @@ function trVilDraw(now){ const T = TRIP, h = S && H(); if (!T || !h || offline) 
       else if (T.k === 'private' && el < L) { left = false; mv = false; } else { left = false; mv = true; dx = k * 22; a = 1 - k; } }
     if (T.k === 'private' && T.st === 'walk' && mv && Math.floor(now / 1300) % 3 === 2) { left = !left; mv = false; }   // 東張西望
     if (T.k === 'jail' && T.st === 'stop') mv = false;
-    if (T.me && T.k === 'visit') { if (T.wild && T.tv == null) T.tv = T.c; const j = Math.min(1, (T.c - (T.tv ?? T.t0)) / 2500), tx = x - (left ? -10 : 10), bx = VD.office + (tx - VD.office) * j, ba = T.st === 'board' ? a : Math.min(1, .3 + j);   // 陪他回老家：你從事務所走過來，走在他旁邊
+    if (T.me && T.k === 'visit') { if (T.wild && T.tv == null) T.tv = T.c; const j = Math.min(1, (T.c - (T.tv ?? T.t0)) / 2500), tx = x - (left ? -18 : 18), bx = VD.office + (tx - VD.office) * j, ba = T.st === 'board' ? a : Math.min(1, .3 + j);   // 陪他回老家：你從事務所走過來，走在他旁邊
       ctx.save(); ctx.globalAlpha = ba; drawSprite(ctx, bossP(), Math.round(bx), y, false, now, { moving:mv || j < 1, left:j < 1 ? tx < VD.office : left, noEmo:true }); ctx.restore(); }
     trHero(h, x + dx, y, now, { mv, left, a, pack:T.k !== 'jail', big:T.k === 'gone' || T.k === 'fun', lamp:T.k === 'gone' && night });
     if (T.k === 'fun' && T.st === 'walk' && Math.floor(T.c / 2000) % 2) emoAt('開心', x, y - 24, now);
@@ -220,9 +220,9 @@ function trVilDraw(now){ const T = TRIP, h = S && H(); if (!T || !h || offline) 
 function trFrontDraw(now){ const T = TRIP, h = S && H(); if (!T || !h || offline || heroHidden(h) || !trVil(h) || V.inside || V.pk) return;
   const [x, y] = villagePos(h);
   if (T.ph === 'in' && T.k === 'visit' && T.gift && ['walk', 'talk'].includes(T.st)) { if (T.fam !== 'late') trBasket(x, y, V.left); if (T.me) { const fa = T.st === 'talk' ? clamp((3000 - (T.c - T.t)) / 500, 0, 1) : 1;   // 陪他回來：你走到事務所就進去
-      ctx.save(); ctx.globalAlpha = fa; drawSprite(ctx, bossP(), Math.round(x + (V.left ? 10 : -10)), y, false, now, { moving:V.mv, left:V.left, noEmo:true }); ctx.restore(); } }
+      ctx.save(); ctx.globalAlpha = fa; drawSprite(ctx, bossP(), Math.round(x + (V.left ? 18 : -18)), y, false, now, { moving:V.mv, left:V.left, noEmo:true }); ctx.restore(); } }
   if (T.ph === 'in' && T.k === 'fun' && T.st === 'walk' && Math.floor(T.c / 2000) % 2) emoAt('開心', x, y - 24, now);
-  if (T.ph === 'in' && T.k === 'visit' && T.st === 'off' && T.me) drawSprite(ctx, bossP(), Math.round(x - 10), y, false, now, { moving:false, left:false, noEmo:true });
+  if (T.ph === 'in' && T.k === 'visit' && T.st === 'off' && T.me) drawSprite(ctx, bossP(), Math.round(x - 18), y, false, now, { moving:false, left:false, noEmo:true });
   if (T.ph === 'in' && (T.k === 'gone' || T.k === 'jail') && T.st !== 'talk' && Math.floor(now / 2000) % 2) emoAt('難過', x, y - 24, now);
 }
 function trWildDraw(now){ const T = TRIP, h = S && H(); if (!T || !h || offline || T.ph !== 'out' || trVil(h) || !heroHidden(h)) return;
