@@ -391,7 +391,8 @@ function dayStart(){
 
   // 照經紀人的方針，或自己決定
   if (S.plan > topZ() + 1) S.plan = topZ() + 1;
-  const plan = S.plan;   // 0 休息、1 草原、2 森林、3 荒地……
+  const pinM = !offline && S.pinCell && S.pinCell.mat && zoneOpen(S.pinCell.z) ? S.pinCell : null;   // §E3-9：打造缺零件，你叫他去打的那一區（這一次先去，之後照原本的安排）
+  const plan = pinM ? pinM.z + 1 : S.plan;   // 0 休息、1 草原、2 森林、3 荒地……
   let obey = .55 + h.trust * .004 - h.stress * .002 + T(h).obey + (h.scolded > 0 ? (h.scoldGood ? .24 : .12) : 0) + (hx(h, 'A') - .5) * .3 - dw(h, 'independence') * .15;
   if (plan >= 1) { const d = danger(ratio(h, zD(plan - 1))); if (d.i === 2) obey -= h.trait === 'brave' ? 0 : .25; if (d.i === 1 && h.trait === 'careful') obey -= .15; }
   if (plan === 0 && hx(h, 'C') < .3) obey = 1;
@@ -459,6 +460,7 @@ function startHunt(z){ if (!offline) setTimeout(() => keepEcho('hunt'), 5000);
   if (z > 0 && hasP(h, 'lost') && !(h.charms || []).includes('compass') && chance(.08) && h.lostDay !== dk()) { const alt = [...Array(topZ() + 1).keys()].filter(i => i !== z && zoneOpen(i)); if (alt.length) { h.lostDay = dk(); const z2 = pick(alt); ev('warn', '迷路', `${h.name}在岔路口走錯，跑到${ZONES[z2].n}去了，浪費了半天`); z = z2; adj('sta', -10); } }   // v19.4：路痴（B4 特點）
   if (typeof gateOn === 'function' && S.gateCh != null && gateOn(S.gateCh)) z = S.gateCh; else S.gateCh = null;   // v21.04：按過「挑戰守門」→ 這次出門先去打
   h.act = 'hunt'; h.zone = z; h.zonesSeen[z] = 1; h.cell = typeof pickCell === 'function' ? pickCell(h, z) : 0; cellMark(h, z, h.cell);   // v19.4：每天挑一格
+  if (S.pinCell && S.pinCell.mat && S.gateCh == null) { S.pinCell.mat = 0; S.pinCell.day = dk(); }   // §E3-9：出門了，叫他去打的那一次就用掉（不管他聽不聽，不會每週再提）
   h.gathering = S.gatherDay === dk();   /* v21.46：採集日是「明天那一天」，原本照月份算，要等下個月、而且整個月都在採 */ h.gNext = 0;   // v19.5：採集日
   try { mons.filter(m => m.z === z).forEach(m => respawn(m)); } catch (e) {}
   h.tx = rand(Math.max(ZONES[z].rect[0] + 20, typeof monLo === 'function' ? monLo(z) : 0), ZONES[z].rect[2] - 20);   /* v19.84：隨便走走不停在農田上 */ h.ty = rand(ZONES[z].rect[1], ZONES[z].rect[3]);   /* v19.78：路面只有 10 格高，原本上下各留 20 會走到路外面 */

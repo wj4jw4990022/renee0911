@@ -144,6 +144,7 @@ sfxWrap('dlvDone', (r, [h, d]) => { if (d && !d.cut) SFX('arrive'); });   // 他
 document.addEventListener('click', e => { try { const b = e.target && e.target.closest && e.target.closest('#fgHit'); if (!b || b.disabled) return;
   setTimeout(() => { const ms = [...document.querySelectorAll('#mBox .fgm span')], done = ms.filter(s => /\bf[012]\b/.test(s.className)), last = done[done.length - 1]; if (!last) return;
     const v = +(last.className.match(/\bf([012])\b/) || [])[1]; SFX(v === 2 ? 'forge_up' : 'anvil', { r:v === 0 ? .85 : sfxR(.97, 1.03), v:v === 0 ? .7 : 1, gap:0 });
+    if (document.querySelector('#mBox .fgs.g8more')) return;   /* §E3-8：深淵還有第四下，先不淬火 */ if (done.length === 4) SFX('forge_star', { gap:0 });
     if (done.length === ms.length) SFX('quench', { d:450 }); }, 200); } catch (er) {} }, true);
 // 強化、跳階、貼卷軸、做藥水的動畫：在原本的步驟裡加聲音（點一下跳到結果時不響）
 sfxWrap('cfxRun', () => {}, (steps) => { try { const st = document.querySelector('#mBox .cfx'); if (!st || !Array.isArray(steps)) return;

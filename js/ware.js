@@ -54,7 +54,7 @@ function openChest2(id){ const h = H(); S.ware = S.ware || []; const i = S.ware.
   if (fly) flies.push(fly); M.forEach((n, k) => { flies.push(matImgTag(k, 32) + (n > 1 ? `<b class="cxn">×${n}</b>` : '')); });
   // v22.31（開發者 12/16「開寶箱的介面可以換嗎」→ 草圖_開寶箱改成小卡「可以」）：結果改成業務頁那種一行小卡；動畫照舊，落地後小卡一張一張滑進來
   const row = (ic, n, sm, r, on) => `<div class="sml bzac ckrw${on ? ' on' : ''}"><i class="ckcf">${ic}</i><b>${esc(n)}<small>${esc(sm)}</small></b><span>${r}</span></div>`;
-  const mDesc = k => /^s\d/.test(k) ? '鐵匠「貼卷軸」用，讓一行詞條變強' : k === 'cube' ? '裝備的附帶能力重擲一次' : /^e\d/.test(k) ? '精英素材・打造時放加成' : '放進倉庫了';
+  const mDesc = k => /^s\d/.test(k) ? '鐵匠「貼卷軸」用，讓一行詞條變強' : k === 'cube' ? '裝備的附帶能力重擲一次' : /^e\d/.test(k) ? '精英素材・打造時的好料' : '放進倉庫了';
   let body = '';
   if (ch.t === 2) { const tk = trNew && trNew.k; body += tk && TREASURES[tk] ? row(treIc(tk, 2), TREASURES[tk].n, trNew.max ? `已經滿級，換成 ${fmt(600 * (Math.max(0, TREASURES[tk].z) + 1))} 金` : `${TREASURES[tk].d}・${trNew.isNew ? '放進寶物庫' : trNew.up ? `升到 ${vault()[tk].lv} 級` : '重複了，存著升級'}`, trNew.isNew ? '<em class="cknew">新！</em>' : trNew.max ? '滿級' : `${vault()[tk] ? vault()[tk].lv : 1} 級`, 1) : ''; }
   if (ch.t === 0 && goldGot) body += row(IC('金幣', 2), `${fmt(goldGot)} 金`, '放進事務所的錢', '');

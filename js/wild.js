@@ -78,7 +78,7 @@ function cellSpecies(z, ph){ const c = cellOf(z), mix = CELL_MIX[c], x = Math.ra
 function pickCell(h, z){ const top = cellOpen(z); let c = 0;
   for (let i = 0; i <= top; i++) if (ratio(h, cellD(z, i)) >= 1.3) c = i;
   if (S.cellNew && S.cellNew[z] != null && hasT(h, 'curious')) { c = S.cellNew[z]; S.cellNew[z] = null; }
-  const pin = S.pinCell; if (pin && pin.z === z && pin.day >= dk() - 1 && pin.c <= top) { const risky = danger(ratio(h, cellD(z, pin.c))).i;
+  const pin = S.pinCell; if (pin && pin.z === z && (pin.day >= dk() - 1 || pin.mat /* §E3-9：叫他去打零件，忙完那次還算數 */) && pin.c <= top) { const risky = danger(ratio(h, cellD(z, pin.c))).i;
     if (!risky || hasT(h, 'loyal') || hasT(h, 'brave') || (h.trust >= 60 && heeds())) c = pin.c; else if (!offline) say(pickS([`${CELL_N[z][pin.c]}太危險了，我先在${CELL_N[z][c]}打`, '那一格我還打不贏啦'])); }
   return c; }
 // v21.22（節-2 甲，開發者 12/10）：委託裡打倒的怪也算進那一層的進度（只算已經打開的層、不算魔王）

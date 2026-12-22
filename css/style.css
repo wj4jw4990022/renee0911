@@ -2538,7 +2538,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 #app .sb .bzg { grid-template-columns:repeat(3, minmax(0, 1fr)); } #app .sb .bzg .bzk { min-width:0; }
 #app .sb .bzt.bzf0 { background:#efe4c8 !important; } #app .sb .bzt.bzf1 { background:#a8c8f0 !important; } #app .sb .bzt.bzf2 { background:#a8dca0 !important; } #app .sb .bzt.bzf3 { background:#f3d36b !important; }
 /* v21.11 打造敲三下（草圖 L） */
-#app .fgs { --fg:#e8e2d4; position:relative; height:150px; margin:4px auto 0; }
+#app .fgs { --fg:#e8e2d4; position:relative; height:176px; margin:4px auto 0; }
 #app .fgs .fgl { position:absolute; left:50%; bottom:34px; width:100px; height:100px; margin-left:-50px; border-radius:50%; background:radial-gradient(circle, var(--fg) 0%, color-mix(in srgb, var(--fg) 55%, transparent) 35%, transparent 70%); transition:background .2s; }
 #app .fgs.fgbig .fgl { animation:fgBig .6s ease-out; } @keyframes fgBig { 0%{transform:scale(.6)} 40%{transform:scale(1.45)} 100%{transform:scale(1.15)} }
 #app .fgs .fgi { position:absolute; left:50%; bottom:44px; margin-left:-24px; }
@@ -3357,3 +3357,39 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app .mnHeal .mnHi { display:flex; align-items:center; justify-content:center; background:#fff; } #app .mnHeal > b { flex:1; min-width:0; } #app .mnHeal > button { flex:none; padding:6px 10px; font-size:14px; }
 /* §E1-5 v23.09：卷軸名字旁邊的「？」，點了看加多少（loot.js scrTip）；四周留白讓手指好按 */
 #app .scq { display:inline-block; padding:8px; margin:-8px -4px; cursor:pointer; vertical-align:middle; } .scq .ic { vertical-align:middle; }
+
+/* §E3-8 遠古、深淵的外框（js/gear8.js）：一長條圖換格子；減少動態時停住 */
+[data-g8] { position:relative; box-shadow:none !important; } [data-g8] > * { z-index:1; }
+[data-g8]::before { content:""; position:absolute; inset:0; z-index:0; pointer-events:none; image-rendering:pixelated; background:var(--g8a) 0 0 / 4200% 100% no-repeat; animation:g8a 5s steps(42) infinite; }
+[data-g8="7"]::before { background-image:var(--g8b); background-size:2400% 100%; animation:g8b 3.1s steps(24) infinite; }
+@keyframes g8a { to { background-position-x:102.439%; } } @keyframes g8b { to { background-position-x:104.3478%; } }
+.g8s { position:absolute; inset:0; image-rendering:pixelated; background-size:4200% 100%; background-repeat:no-repeat; animation:g8a 5s steps(42) infinite; pointer-events:none; }
+[data-g8c="6"] { animation:g8c6 1.8s steps(1) infinite; } [data-g8c="7"] { animation:g8c7 1.8s steps(1) infinite; }
+@keyframes g8c6 { 0% { box-shadow:inset 0 0 0 4px #f05050; } 16% { box-shadow:inset 0 0 0 4px #f09a30; } 33% { box-shadow:inset 0 0 0 4px #f0d840; } 50% { box-shadow:inset 0 0 0 4px #58c858; } 66% { box-shadow:inset 0 0 0 4px #48a0f0; } 83%,100% { box-shadow:inset 0 0 0 4px #a868e8; } }
+@keyframes g8c7 { 0%,100% { box-shadow:inset 0 0 0 4px #160d20, inset 0 0 0 6px #4a2288; } 33% { box-shadow:inset 0 0 0 4px #160d20, inset 0 0 0 6px #8a48dc; } 66% { box-shadow:inset 0 0 0 4px #160d20, inset 0 0 0 6px #b478ff; } }
+/* 敲打的最後一段 */
+#app .fgs { width:100%; border-radius:8px; transition:background .5s steps(5); }
+#app .fgs canvas.g8fx { position:absolute; inset:0; width:100%; height:100%; image-rendering:pixelated; pointer-events:none; }
+#app .fgs.g8dk { background:#140b1c; } #app .fgs.g8dk .fgk { color:#e6d2ff; }
+#app .fgs.g8dk::before { content:""; position:absolute; left:0; right:0; bottom:0; height:60px; border-radius:0 0 8px 8px; background:radial-gradient(ellipse at 50% 100%, #7a3cc8 0%, #3b1a66 45%, transparent 72%); transform-origin:50% 100%; animation:g8fl .5s steps(2) infinite; }
+@keyframes g8fl { 50% { transform:scaleY(1.2); } }
+#app .fgs.g8shake { animation:g8sh .3s steps(2); } @keyframes g8sh { 25% { transform:translate(4px,-3px); } 75% { transform:translate(-4px,3px); } }
+#app .fgs.g8done .fgh { opacity:0; } #app .fgs.g8done .fgi { margin-left:-33px; bottom:48px; animation:g8up .8s steps(8); } @keyframes g8up { from { transform:translateY(16px); } to { transform:none; } }
+#app .fgs .g8res { display:flex; align-items:center; justify-content:center; width:66px; height:66px; padding:0; background:#fffdf7; }
+#app .fgs .g8say { position:absolute; left:4px; right:4px; top:4px; display:flex; align-items:center; gap:6px; z-index:2; animation:fgpop .3s ease-out both; }
+#app .fgs .g8say .prf { flex:none; } #app .fgs .g8say .prf img, #mBox .fgak .prf img { width:40px !important; height:40px !important; object-fit:contain; image-rendering:pixelated; } #app .fgs .g8say > div { flex:1; min-width:0; padding:5px 9px; background:#fff; border:3px solid #3f2631; border-radius:8px; color:#3f2631; font-size:15px; line-height:1.3; }
+#app .fgm .g8n4 { background:#140b1c; border-color:#7a3cc8; animation:fgBump .3s steps(3); }
+#mBox .g8pu, #app .fgbtn.g8pu { background:#3b1a66 !important; color:#f0e0ff !important; border-color:#a35cf0; } #mBox .smb.g8pu:disabled { opacity:.6; }
+#mBox .g8sure { background:#fbdcd8; }
+#mBox .g8tip { display:flex; flex-direction:column; align-items:center; gap:8px; margin:0 0 12px; text-align:center; font-size:16px; line-height:1.5; color:#3f2631; } #mBox .g8tip b { font-size:20px; } #mBox .g8tic { width:72px; height:72px; display:flex; align-items:center; justify-content:center; padding:0; }
+/* §E3-9 打造三步 */
+#mBox .s3h { display:flex; align-items:center; gap:8px; margin:0 0 7px; color:#3f2631; } #mBox .s3h i { flex:none; display:flex; align-items:center; justify-content:center; box-sizing:border-box; width:26px; height:26px; border:3px solid #3f2631; border-radius:50%; background:#fff; font-style:normal; font-size:15px; line-height:1; } #mBox .s3h b { font-size:17px; font-weight:normal; white-space:nowrap; }
+#mBox .s3h small { margin-left:auto; font-size:14px; color:#6b452d; text-align:right; } #mBox .s3h small.ok { color:#2f7a3a; } #mBox .s3h small.no { color:#c0392b; }
+#mBox .s3b { margin:0 0 10px; padding:8px 10px; background:#fff; border:3px solid #3f2631; border-radius:10px; } #mBox .s3b > small { display:block; font-size:14px; line-height:1.4; color:#6b452d; } #mBox .s3b.fgfl { animation:fgfl 1.2s 1; }
+#mBox .s3t { display:flex; align-items:center; width:100%; min-height:44px; margin:0; padding:0; background:none; border:0; border-image:none; box-shadow:none; color:#3f2631; text-align:left; } #mBox .s3t:disabled { opacity:.55; } #mBox .s3t b { font-size:18px; font-weight:normal; }
+#mBox .s3t em { flex:none; position:relative; box-sizing:border-box; margin-left:auto; width:62px; height:34px; border:3px solid #3f2631; border-radius:8px; background:#e8dcc4; } #mBox .s3t em::after { content:""; position:absolute; box-sizing:border-box; left:3px; top:3px; width:22px; height:22px; background:#fff; border:3px solid #3f2631; border-radius:4px; transition:left .15s steps(4); } #mBox .s3t.on em { background:#7ad878; } #mBox .s3t.on em::after { left:31px; }
+#mBox .s3u { display:flex; align-items:center; gap:8px; box-sizing:border-box; width:100%; min-height:0; margin:8px 0 0; padding:7px 9px; background:#fff3c8; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:none; color:#3f2631; font-size:15px; line-height:1.3; text-align:left; } #mBox .s3u small { display:block; font-size:13px; color:#6b452d; } #mBox .s3u.off { opacity:.5; }
+#mBox .s3u.aby { background:#160d20; color:#ecdcff; border-color:#7a3cc8; } #mBox .s3u.aby small { color:#c9a6f5; } #mBox .s3u u { margin-left:auto; text-decoration:none; font-size:14px; white-space:nowrap; } #mBox .s3u.aby.on { outline:3px solid #b478ff; animation:s3gl 1.6s steps(4) infinite; } @keyframes s3gl { 50% { outline-color:#5a2a98; } }
+#mBox .s3o { display:flex; align-items:baseline; gap:6px; font-size:16px; color:#3f2631; } #mBox .s3o b { font-size:22px; } #mBox .s3o s { text-decoration:none; color:#8a7460; } #mBox .s3o .s3q { margin-left:auto; align-self:center; }
+#mBox .s3bar { display:flex; height:26px; box-sizing:border-box; margin:4px 0 12px; border:3px solid #3f2631; border-radius:6px; overflow:hidden; } #mBox .s3bar i { transition:width .4s steps(8); } #mBox .s3bar + .smno { margin-top:-6px; }
+@media (prefers-reduced-motion:reduce) { [data-g8]::before, .g8s, [data-g8c], #app .fgs.g8dk::before, #app .fgs.g8shake, #mBox .s3u.aby.on { animation:none !important; } [data-g8c="6"] { box-shadow:inset 0 0 0 4px #a868e8 !important; } .g8s { display:none; } }
