@@ -38,8 +38,10 @@ const taM1 = () => !clinicOn() && (S.gen || 1) === 1;   // 第 1 個月不受傷
 const taInj = inj => inj === 'heavy' && typeof t1Safe === 'function' && t1Safe() ? 'light' : inj;   // 新手前兩個月重傷會改成輕傷（tut1.js），先換算好再決定演什麼
 const taKind = inj => !inj || taM1() ? 'ret' : taInj(inj) === 'light' ? 'hurt' : null;   // 重傷照原本的，不演
 const taTut = () => { const b = $('tutB'); return !!(S.tut && S.tut.on && typeof tNew === 'function' && tNew() && b && !b.hidden); };
-function taSay(h, m, line){ const T = TA_L[m][h.trait]; if (!T) return; if (m === 'hurt') TA_HS = dk();   // 真的說出口才記，injure 才不再喊痛
-  if (line) { BUB.q = []; if (BUB.cur && !BUB.cur.pin) BUB.cur = null; say(line); return; }   // 打守門：說守門那句
+const M1_SAY = '呼……差點受傷，還好藥水帶得夠';
+function taSay(h, m, line){ if (line === M1_SAY) h.m1Say = dk();   // 第 1 個月那句跟動作一起說，m1NoHurt 就不再說一次
+  const T = TA_L[m][h.trait]; if (!T) return; if (m === 'hurt') TA_HS = dk();   // 真的說出口才記，injure 才不再喊痛
+  if (line) { BUB.q = []; if (BUB.cur && !BUB.cur.pin) BUB.cur = null; TALKN++; try { say(line); } finally { TALKN--; } return; }   // 打守門：說守門那句；跟第 1 個月那句一樣要留在紀錄裡
   const N = h.taN = h.taN || {}; const t = N[m] ? pickS(T) : T[0]; N[m] = 1;
   BUB.q = []; if (BUB.cur && !BUB.cur.pin) BUB.cur = null;   // 前面還沒說完的閒話先收掉，這句要跟動作一起出來
   say(t);
@@ -53,11 +55,11 @@ const taCut = () => { if (!TA) return false; taEnd(); return true; };
 // 開演。回傳 true＝這裡接手了，done 會在演完（看不到就馬上）做；false＝不演，呼叫的地方照原本做
 function taGo(m, h, foe, fx, o, done){
   if (offline || TA || !m || h !== H() || !TA_L[m][h.trait]) return false;
-  const m1 = !!o.inj && taM1(), mute = !o.line && (m1 || taTut()); if (m1) h.hp = Math.max(h.hp || 0, .01);
-  let seen = false; try { seen = view === heroMap(h) && tfSeen(h.x, h.y) && !wpBusy() && !mapCovered(); } catch (e) {}
-  if (!seen) { if (m1) h.hp = Math.max(h.hp, .6); if (!mute) taSay(h, m, o.line); done(); return true; }
+  const m1 = !!o.inj && taM1(), tut = taTut(), m1s = m1 && !o.nd && !tut && h.m1Say !== dk(), line = o.line || (m1s ? M1_SAY : ''), mute = !line && (m1 || tut); if (m1) h.hp = Math.max(h.hp || 0, .01);
+  let seen = false; try { seen = curView() === heroMap(h) && tfSeen(h.x, h.y) && !wpBusy() && !mapCovered(); } catch (e) { console.error(e); }
+  if (!seen) { if (m1) h.hp = Math.max(h.hp, .6); if (!mute) taSay(h, m, line); done(); return true; }
   const d = foe && foe.x < h.x ? -1 : 1, R = ZONES[foe && foe.z >= 0 ? foe.z : h.mission && h.mission.z >= 0 ? h.mission.z : Math.max(0, h.zone)].rect;
-  TA = { m, k:h.trait, h, act:h.act, d, x0:h.x, lo:Math.min(h.x, R[0] + 8), hi:Math.max(h.x, R[2] - 8), t:-(fx ? Math.max(0, fx.t + taFxMs(fx) - performance.now()) : 0), at:performance.now(), mute, m1, line:o.line, swing:!o.rash, said:0, done };
+  TA = { m, k:h.trait, h, act:h.act, d, x0:h.x, lo:Math.min(h.x, R[0] + 8), hi:Math.max(h.x, R[2] - 8), t:-(fx ? Math.max(0, fx.t + taFxMs(fx) - performance.now()) : 0), at:performance.now(), mute, m1, line, swing:!o.rash, said:0, done };
   h.tx = h.x; h.ty = h.y; return true; }
 function taEnd(){ const A = TA; if (!A) return; TA = null; if (!S || A.h !== H()) { TA_HS = null; return; } taDrink(A); if (['dead', 'retired', 'left', 'dying'].includes(A.h.act)) { TA_HS = null; return; }
   if (A.m === 'ret' && A.h.act !== A.act) return;   // 演的時候你叫他去做別的：撤退已經不用做了；受傷照樣要算
