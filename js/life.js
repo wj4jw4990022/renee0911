@@ -407,7 +407,7 @@ function hlNote(h, D){ const f = typeof D.T.f === 'function' ? D.T.f(h) : D.T.f;
   if (D.L === 1) { const a = typeof D.T.a === 'function' ? D.T.a(h) : D.T.a; if (a) (h.heartF = h.heartF || {}).recent = { t:a, d:S.day }; return ''; }   // v21.42（開發者 12/11）：第一層「最近的事」也記一條（只留最新的）
   if (!f || D.L < 2) return '';
   const F = h.heartF = h.heartF || {}, k = ['', '', 'worry', 'care', 'goal', 'past'][D.L], fresh = !F[k] || F[k].t !== f;
-  F[k] = { t:f, d:S.day }; if (D.L === 5) { const P = F.pastL = F.pastL || []; if (!P.includes(f)) P.push(f); }
+  F[k] = { t:f, d:S.day, w:dk() }; if (D.L === 5) { const P = F.pastL = F.pastL || []; if (!P.includes(f)) P.push(f); }
   if (D.L === 3) desShow(h, 1, '聊心事的時候'); if (D.L === 4) revealGoal(h, '聊心事的時候');
   if (D.L === 2 && fresh) ev('good', '心裡話', `${h.name}跟你說，最近在煩：${f}`);
   if (D.L === 5 && fresh) { ev('good', '往事', `${h.name}跟你說了小時候的事`); logLife('跟你說了小時候的事：' + f); }
@@ -825,7 +825,7 @@ const BOND = [   // v21.02（I2-互 ②）：拍拍肩併進鼓勵、聊未來�
   { k:'match', n:'求婚撮合', need:70, cost:500, pix:'戀人', me:'戒指我幫你準備好了，去跟對方求婚吧', f(h){
       const n = npc(h.partner); if (!n || !n.alive) return;
       if (chance(Math.min(1, (n.aff >= 75 ? 1 : .6) + .3))) { adj('trust', 5); say(`謝謝老闆……我去了！`); wedding(n); }
-      else { adj('mood', -10); affAdd(n.id, -5); ev('warn', '求婚', `${n.name}說還沒準備好，拒絕了${h.name}的求婚`); say('……戒指先收著吧'); } } },
+      else { adj('mood', -10); whyAdd('reject', 14, '求婚'); affAdd(n.id, -5); ev('warn', '求婚', `${n.name}說還沒準備好，拒絕了${h.name}的求婚`); say('……戒指先收著吧'); } } },
 ];
 // §I8
 function bondDesire(h, why){ return false; }   // v19.34（B4-3）：在乎的事改成只在許心願、聊心事露出

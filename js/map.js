@@ -324,10 +324,10 @@ function lzSettle(h, z){
   if (offline || z.k === 'grave') return; if (z.bye) { const T = (S.byeT || []).find(x => x.id === z.id); if (T) byeDone(T); } const pay = v => { if (z.paid) return; if (z.with) { S.gold -= v; finAdd('treat', -v); return; } const c = Math.min(h.wallet || 0, v); h.wallet -= c; };   // v17.102：陪他去的話你出錢
   const b0 = z.with ? { mood:h.mood, stress:h.stress } : null;
   switch (z.k) {
-    case 'chat': adj('mood', 4); adj('stress', -4); affAdd(z.id, 3); break;
+    case 'chat': adj('mood', 4); adj('stress', -4); affAdd(z.id, 3); whyAdd('pal', 8); break;
     case 'date': adj('mood', 8); adj('stress', -6); affAdd(z.id, 4); pay(20); break;
     case 'drink': adj('mood', 6); adj('stress', -8); if (!h.ownTavern) pay(30); if (!youth(h) && hasP(h, 'drinker') && chance(.5)) { h.lzNext = { day:dk(), v:-10 }; if (chance(.5)) say('……好像喝太多了'); } break;
-    case 'tchat': adj('mood', 3); affAdd(z.id, 2); pay(15); break;
+    case 'tchat': adj('mood', 3); affAdd(z.id, 2); whyAdd('pal', 6); pay(15); break;
     case 'walk': adj('stress', -5); break;
     case 'fish': adj('stress', -6); if (chance(.2)) { const g = ri(10, 40); h.wallet += g; say(`釣到大魚！賣了 ${g} 金`); } break;
     case 'shop': adj('mood', 5); pay(z.with ? ri(20, 60) : Math.min(ri(20, 60), h.wallet || 0)); break;

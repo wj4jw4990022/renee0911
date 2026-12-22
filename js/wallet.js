@@ -19,7 +19,7 @@ function homeWant(h){ if (h.house) return 'own';
   if (h.goal === 'etf' || h.goal === 'filial') return 'dorm';
   if ((h.goal === 'seiko' || h.trait === 'proud') && (h.wallet || 0) >= 260 * 4) return 'cottage';
   return 'single'; }
-function homeMove(h, k, why){ const a = homeOf(h), b = HOMES[homeI(k)]; if (!b || a.k === b.k) return; h.home = k; h.homeD = S.day;
+function homeMove(h, k, why){ const a = homeOf(h), b = HOMES[homeI(k)]; if (!b || a.k === b.k) return; h.home = k; h.homeD = S.day; whyDrop('home'); if (homeI(k) > homeI(a.k)) whyAdd('home', 8);
   ev(homeI(k) < homeI(a.k) ? 'warn' : 'good', '搬家', `${h.name}從${a.n}搬到${b.n}${why ? '（' + why + '）' : ''}`); }
 // v21.26（試玩報告 76）：事務所出錢讓他住好一級，一次付三個月（h.homeGift＝付到哪個月；這段時間房租不扣他的錢包）
 function homeUp(h){ if (!h || h.house) return null; const i = homeI(homeK(h)); const t = HOMES[i + 1]; return t && t.k !== 'own' ? t : null; }

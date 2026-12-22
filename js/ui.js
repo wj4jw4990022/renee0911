@@ -936,12 +936,14 @@ FEAT.push({ id:20, m:99, k:['smx'], c:() => !(typeof t1On === 'function' && t1On
 FEAT.push({ id:21, m:99, k:['tlk'], c:() => !(typeof t1On === 'function' && t1On()), t:'互動還有很多', d:'傳訊息、約出去，還有更多種', p:'', pg:['點他按「互動」，日常那頁可以傳訊息給他。', '稱讚、鼓勵、提醒小心……每一種他聽了感覺不一樣。', '交情那頁可以約他喝一杯、送禮物、一起散步。', '跟他越熟，能約的事越多，也會聽到他的心裡話。'] });   // v22.70（12/19 選「教學期間只留要按的」）：互動選單的其他按鈕，教學結束後一週開一樣（翻頁卡）
 FEAT.push({ id:22, m:99, k:['bzx'], c:() => !(typeof t1On === 'function' && t1On()) && featOn('biz'), t:'業務還能做更多', d:'應酬、帶禮、村民', p:'', pg:['業務除了「談案子」，還能「應酬」：不帶案子回來，交情漲最多。', '「免費幫忙」不用錢，交情變好、惡名變少。', '多帶一份禮，交情多漲一點。也可以選怎麼去。', '村民那邊也能去談，越熟帶回來的案子越多。', '談回來的案子，可以跟客戶多要一點好處，有四種能挑。'] });   // v22.70（12/19 選「兩段都只留要按的」）：業務的應酬、免費幫忙、帶禮、怎麼去、村民，還有多要好處的其他三樣，教學結束後一週開一樣（翻頁卡）
 FEAT.push({ id:23, m:99, k:['otx'], c:() => !(typeof tNew === 'function' && tNew()) && featOn('sch'), t:'可以叫他加班', d:'委託打不完，留在野外做', p:'', pg:['排程頁多了「加班」開關。', '開著時，委託打不完他會留在野外，做到半夜。', '體力不夠他會喝體力藥水，喝多了會傷身。'] });   // §夜-3 v23.07（方絢 12/21「用一個按鈕設定是否開啟加班」）：新手前兩個月不出現，之後一週開一樣（翻頁卡）
-const FEAT_V3 = [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23];
+FEAT.push({ id:24, m:99, k:['why'], ic:'心情', c:() => !(typeof tNew === 'function' && tNew()) && featOn('tlk'), t:'他的心情為什麼這樣', d:'狀態裡多了一行原因', p:'', pg:['「狀態」裡，他的心情下面多了一行，寫是什麼原因。', '有「›」的，點下去就帶你去能幫他的地方。'] });   // §B5-3-1（方絢 12/22「可以」）：新手前兩個月不出現，排在「互動還有很多」後面，一週開一樣（翻頁卡）
+const FEAT_V3 = [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24];
 const fid = f => f.id || f.r;
-const FEAT_GO = { cls:'me', rv:'fame', mreq:'q', comp:'q', smx:'craft', tlk:'hero', bzx:'biz', otx:'sch' };   // 上課、對手是別頁裡的分頁：帶去按那一頁
+const FEAT_GO = { cls:'me', rv:'fame', mreq:'q', comp:'q', smx:'craft', tlk:'hero', bzx:'biz', otx:'sch', why:'hero' };   // 上課、對手是別頁裡的分頁：帶去按那一頁
 // 舊存檔：原本一列開三樣，已經開過的那幾樣照舊開著（v22.65 拆開）
 function featMig(){ if (!S) return; if (!S.featV3) { S.featV3 = 1; if (!(S.tut && S.tut.on && S.tut.m1 && S.day < 1)) { const o = S.featOpen = S.featOpen || []; FEAT_V3.forEach(x => { if (!o.includes(x)) o.push(x); }); } }   // v22.70：不是新手教學中的（舊存檔、選不用教的）這幾顆直接開
   if (!S.featV307) { S.featV307 = 1; if (!(S.tut && S.tut.on && S.tut.m1 && S.day < 2)) { const o = S.featOpen = S.featOpen || []; if (!o.includes(23)) o.push(23); } }   // §夜-3 v23.07：不在新手前兩個月的（舊存檔、選不用教的）加班開關直接開
+  if (!S.featV24) { S.featV24 = 1; if (!(S.tut && S.tut.on && S.tut.m1 && S.day < 2)) { const o = S.featOpen = S.featOpen || []; if (!o.includes(24)) o.push(24); } }   // §B5-3-1：舊存檔、選「不用，我很熟了」的，心情原因直接有，不跳卡
   if (!S.featV84) { S.featV84 = 1; const o = S.featOpen = S.featOpen || []; if (S.hidOpen && !o.includes(5)) o.push(5); }   // v22.84（檢查員 G）：舊存檔已經聽過傳聞的，案件簿直接算開了（不再跳一次新功能卡）
   if (S.featV === 2) return; const o = S.featOpen = S.featOpen || []; if (S.hidOpen && !o.includes(5)) o.push(5); [[1, [8, 9]], [4, [10]], [5, [11]]].forEach(([a, b]) => { if (o.includes(a)) b.forEach(x => { if (!o.includes(x)) o.push(x); }); }); S.featV = 2; }
 const featRow = k => FEAT.find(f => f.k.includes(k));
@@ -977,7 +979,7 @@ function featTick(){ if (!S || !S.featNew || offline || S.q || popBusy() || (typ
     featCard(f); break; } }
 // v22.70（開發者 12/18「第 2 個月：第 1 週錢 → 第 2 週排休假 → 第 3 週人際 → 第 4 週事務所」、12/19 選 5-1「第 2 個月就開始，穿插著開」、7-1「照第一個月」）：
 // 新手第 2 個月每週開那週的大事（錢等第一張月結卡看過；排程等他第一次有點累），再穿插一張教學收起來的小東西（翻頁卡，一週一張）；照第一個月排隊、隔 2 小時。第 3 個月起剩下的照一週一樣
-const T2_SMALL = ['hero', 'equip', 'shop', 'care', 'tlk', 'comp', 'smx', 'bzx', 'mreq', 'me'];
+const T2_SMALL = ['hero', 'equip', 'shop', 'care', 'tlk', 'why', 'comp', 'smx', 'bzx', 'mreq', 'me'];
 // §K0-1-1 v23.07（方絢 12/21「排程固定改 2 月 1 週開，累的部分才是有說的時候才跳出教學」；Duet v23.06 第 1 局：整個 2 月沒說累，排程到 3 月還鎖著）：
 //   第 1 週：錢 → 隔 2 小時 → 排程（翻頁卡，取代這週的小卡）；第 2 週起每週一張小卡（狀態 → 裝備 → 商店），第 3、4 週照舊加人際、事務所；排休假等他真的說「有點累」才教（tut1.js 第 7 步）
 const T2_BIGW = [['fin', 'sch'], [], ['ppl'], ['office']];
@@ -997,7 +999,7 @@ function featCard(f){ popMark(); S.featDay = dk(); const k = f.k[0], go = FEAT_G
   // v22.70（開發者 12/19「比較小的事件，就畫面暫停，然後跳出一張卡，讓玩家可以翻篇……不用一定要玩家自己手動按來教學」）：小的新功能（有 pg 的）改成翻頁卡：時間停住，一頁一句，按「下一頁」翻、最後一頁「知道了」，不帶你去按；大的（打造、業務、排程、事務所）照舊教你親手按
   // v22.75（AI 試跑 v22.73「業務卡只有 ✕，沒寫要怎麼做」，開發者 12/19「修」）：新手教你親手按的（業務、打造、排程）也改成翻頁卡，最後一頁說「我帶你去」，按「知道了」接著黃框帶你按
   if (step && STEP_PG[k]) { flipCard(IC(MB[k] ? MB[k].ic : MB[go].ic, 5), f.t, STEP_PG[k], () => { const id = fid(f); if (!S.featOpen.includes(id)) S.featOpen.push(id); ev('good', '新功能', `選單開了新功能：${f.t}`); if (typeof tutDraw === 'function') tutDraw(); if (typeof save === 'function') save(); }); return; }
-  if (f.pg && !step) { flipCard(IC(MB[k] ? MB[k].ic : MB[go].ic, 5), f.t, f.pg, () => { const id = fid(f); if (!S.featOpen.includes(id)) S.featOpen.push(id); if (k === 'otx') S.otxCard = 1; if (T && T2_SMALL.includes(k) && typeof t2On === 'function' && t2On()) T.sw = dk(); ev('good', '新功能', `${MB[k] ? '選單開了新功能' : '新功能'}：${f.t}`); if (typeof t1Gap === 'function') t1Gap(); /* v23.06（第一階段檢查第 7 條）：第 2 個月翻頁卡關掉也隔 2 小時（t1Gap 只在新手期有作用） */ if (typeof tutDraw === 'function') tutDraw(); if (typeof save === 'function') save(); }); return; }
+  if (f.pg && !step) { flipCard(IC(f.ic ? f.ic : MB[k] ? MB[k].ic : MB[go].ic, 5), f.t, f.pg, () => { const id = fid(f); if (!S.featOpen.includes(id)) S.featOpen.push(id); if (k === 'otx') S.otxCard = 1; if (T && T2_SMALL.includes(k) && typeof t2On === 'function' && t2On()) T.sw = dk(); ev('good', '新功能', `${MB[k] ? '選單開了新功能' : '新功能'}：${f.t}`); if (typeof t1Gap === 'function') t1Gap(); /* v23.06（第一階段檢查第 7 條）：第 2 個月翻頁卡關掉也隔 2 小時（t1Gap 只在新手期有作用） */ if (typeof tutDraw === 'function') tutDraw(); if (typeof save === 'function') save(); }); return; }
   openPop(`<div style="text-align:center"><div style="margin:4px 0 6px">${IC(MB[k] ? MB[k].ic : MB[go].ic, 5)}</div><b class="f22">${esc(f.t)}</b><div class="f16" style="margin:8px 4px 2px">${esc(f.d)}</div></div>${lead ? '<div class="fgbt"><button class="smb" id="featOk">去看看</button></div>' : ''}`, '新功能', '說明書', true, true);
   let done = 0; const end = go1 => { if (done) return; done = 1; closeMission(); const id = fid(f); if (!S.featOpen.includes(id)) S.featOpen.push(id); ev('good', '新功能', `選單開了新功能：${f.t}`);
     if (go1) { T.fk = { k, st:0 }; if (sheetT) closeSheet(); } else if (!step && typeof t1Gap === 'function') t1Gap(); if (typeof tutDraw === 'function') tutDraw(); if (typeof save === 'function') save(); };
@@ -1044,7 +1046,7 @@ function sheetFix(t, sb){ if (!sb) return sb;
   if (t === 'quest' && sb === 'ug') return 'biz';
   return sb; }
 const sheetOk = (t, sb) => { sb = sheetFix(t, sb); const mk = sb && mbFind(t, sb); return !mk || featOn(mk); };   // §K0 v22.84（Duet 五局：按鈕帶去還沒開的功能）：這一頁開了沒
-function openSheet(t, sb){ if (typeof SCHP !== 'undefined') SCHP = 0; $('alerts').classList.remove('open'); $('bell').classList.remove('open');   /* v23.04（Duet v23.03 第 3 局：待辦小窗開著時打開選單，它還浮在右上角）：打開選單、頁面就把待辦收起來 */   /* v22.35：排程翻頁每次打開回第一頁 */ sb = sheetFix(t, sb); { const mk = sb && mbFind(t, sb); if (mk && !featOn(mk)) { toast('這個還沒開放：事務所升級或玩久一點就會開'); return; } }   // v20.45：點建築也擋住還沒開的功能
+function openSheet(t, sb){ if (typeof SCHP !== 'undefined') SCHP = 0; WHY_ARW = null; $('alerts').classList.remove('open'); $('bell').classList.remove('open');   /* v23.04（Duet v23.03 第 3 局：待辦小窗開著時打開選單，它還浮在右上角）：打開選單、頁面就把待辦收起來 */   /* v22.35：排程翻頁每次打開回第一頁 */ sb = sheetFix(t, sb); { const mk = sb && mbFind(t, sb); if (mk && !featOn(mk)) { toast('這個還沒開放：事務所升級或玩久一點就會開'); return; } }   // v20.45：點建築也擋住還沒開的功能
   navPush(t, sb);   // v22.11（開發者 12/15 快速跳轉草圖「可以」）：從別頁跳過來，記住剛剛那頁，左上變「◀ 剛剛那頁」
   if (typeof closeHMenu === 'function') closeHMenu(); sheetT = t; if (sb) sub[t] = sb; if (t === 'quest') $('dQuest').classList.remove('on'); if (t === 'office') $('dOffice').classList.remove('on'); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); mbK = t === 'menu' ? null : mbFind(t, sub[t] || (SUBS[t] ? SUBS[t][0][0] : '')); if ($('bMenuT')) $('bMenuT').textContent = '關閉'; $('app').classList.add('shOn'); /* v21.01（開發者 12/8 一頁放完 ① 甲）：選單開著時訊息列縮成一行 */ document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', true)); renderSheet(); dockVars(); $('sheet').style.bottom = 'var(--navb)'; sheetMax(); $('sheet').classList.add('on'); }
 // v19.89（開發者 12/6「打開會不見底端功能列」）：功能列浮在地圖上（z 9），面板（z 20）原本固定離底 60 點，會把功能列蓋掉 → 面板底邊直接貼在功能列上緣（量畫面上的位置，放大幾倍都對）

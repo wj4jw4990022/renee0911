@@ -55,7 +55,7 @@ const CKP = {
     const f = k => { const r = [...b.children].find(x => ckTx(x.firstElementChild) === k); return r ? ckTx(r).replace(k, '').trim() : ''; };
     const q4 = ckCh(B, '.hf4');   // v22.27（介面整理 ③）：下面四小格（戰力、內在、心裡話、稱號）也排成一樣的一行小卡，點了照舊按原本那顆
     return { keep:[ckCh(B, '.hf1')].filter(Boolean), hide:[q4].filter(Boolean), cards:[
-      { n:'身體和心情', ic:ckIc('心情'), s:ckTx(a).replace(/^體力健康/, '').replace(/^信任(\d+)/, '信任 $1・').replace(/最近/, '・'), nodes:[a] },   // §I1 v22.84（開發者 12/20）：信任放這張卡
+      { n:'身體和心情', ic:ckIc('心情'), s:`${ckTx(a.firstElementChild).replace(/^體力健康/, '').replace(/^信任(\d+)/, '信任 $1・')}・${moodNow(h)}${whyLine(h)}`, nodes:[a] },   // §I1 v22.84（開發者 12/20）：信任放這張卡
       { n:`${esc(h.name)}心裡`, ic:ckIc('個性'), s:[f('心願') && `心願：${f('心願')}`, f('人生目標') && `人生目標：${f('人生目標').replace(/^.+?說：/, '')}`].filter(Boolean).join('・') || f(`${h.name}怎麼看你`), nodes:[b] },
       ...ckBtns(q4, { hf_pw:'戰力', hf_hex:'個性', hf_heart:'說話', hf_ttl:'代表作' })] }; },
   'hero/mind': B => { const K = ckKids(B); if (!K[0] || !K[0].matches('.hxw')) return; const hx = K[0], tal = K[1], cr = K[2];

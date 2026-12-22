@@ -150,7 +150,7 @@ function thDraw(){ const c = $('thCv'); if (!c || !DR) return; const h = H(), W 
       else if (DR.emo === 'angry') [[124, CY - 24], [88, CY - 28]].forEach(([x, y]) => { R(x - 2, y - 2, 10, 10, '#3f2631'); [[0, 0], [4, 0], [0, 4], [4, 4], [2, 2]].forEach(([a, b]) => R(x + a, y + b, 2, 2, '#e83a3a')); }); } } catch (e) {} }
 // 他說一句：下方字幕（名字＋他現在怎樣），點一下換下一句
 function thSay(t, next, quiet){ const h = H(); if (!quiet) addMsg('hero', t.replace(/（.*?）/g, '').trim() || t);   // v21.28：quiet＝這句已經在紀錄裡了（回答後他說的那句），不要再記一次
-  $('thOpts').innerHTML = ''; $('thSub').innerHTML = `<div class="thN"><b>${esc(h.name)}</b><small>${esc(trustTxt(h).replace(h.name, '').replace(/^覺得/, ''))}・${esc(moodTxt(h))}</small></div><div class="thL">${esc(t)}</div><div class="thTap">點一下繼續 ▾</div>`;
+  $('thOpts').innerHTML = ''; $('thSub').innerHTML = `<div class="thN"><b>${esc(h.name)}</b><small>${esc(trustTxt(h).replace(h.name, '').replace(/^覺得/, ''))}・${esc(moodNow(h))}</small></div><div class="thL">${esc(t)}</div><div class="thTap">點一下繼續 ▾</div>`;
   $('thSub').onclick = () => { $('thSub').onclick = null; if (DR) DR.emo = null; thDraw(); next(); }; }
 function thRound(){ if (DR.ctx.fin && DR.r >= (DR.ctx.pre || 0)) return thFin(); if (+DR.no === 13 && (DR.ctx.flags || []).includes('換掉')) return thEnd();   // v22.60：決定不去了，就不再講出發的事
   const R = DR.E.rounds[DR.r]; if (!R) return thEnd();
@@ -160,7 +160,7 @@ function thRound(){ if (DR.ctx.fin && DR.r >= (DR.ctx.pre || 0)) return thFin();
     if (i < 0) { addMsg('me', '（不說話）'); adj('mood', -1); DR.r++; return thSay(pick(['（等了一下）……好吧。', '（看著你）……你不說話喔。', '……嗯。']), thRound); }
     const you = bigFill(bigAlt(R.you[i].t, DR.r + ':' + i), DR.ctx), yo = optTx(you); addMsg('me', yo[0]); if (yo[1]) toast(yo[1]);
     const br = pickBr(R.him[i] || R.him[R.him.length - 1], DR.ctx); DR.r++;
-    let sh = styleHit(H(), R.you[i].a); const warm = BIG_WARM.includes(+DR.no), no = BIG_NO[DR.no + ':' + (DR.r - 1) + ':' + i], st = BIG_SET[DR.no + ':' + (DR.r - 1) + ':' + i]; if (st) bigEndFl(DR.ctx, st);
+    let sh = styleHit(H(), R.you[i].a); const warm = BIG_WARM.includes(+DR.no), no = BIG_NO[DR.no + ':' + (DR.r - 1) + ':' + i], st = BIG_SET[DR.no + ':' + (DR.r - 1) + ':' + i]; if (st) bigEndFl(DR.ctx, st); if (+DR.no === 11 && DR.r === 1 && i === 2) whyDrop('prom');   /* §B5-3-1：當面道過歉了 */
     if (no) { adj('trust', -2); if (no === 'month' && !(S.prom || []).some(p => !p.st && p.k === 'company')) { promiseAdd('下個月陪你', DR.ctx); const p = S.prom[S.prom.length - 1]; p.until = S.day + 2; } if (no === 'month') { bigEndFl(DR.ctx, '下個月'); bigEndFl(DR.ctx, '約成'); } }   // v21.28（開發者 12/11 第 74 項）：拒絕、往後推只扣一點信任，愛心照原本的算；說了「下個月」就記進約定本
     DR.emo = sh > 0 ? 'love' : sh < 0 ? (warm ? 'sad' : 'angry') : null;   // v20.98：說法對不對他的胃口（v21.28：這行在 v21.26 被註解蓋掉，救回來）
     if (sh > 0) { adj('trust', 2 * sh); adj('mood', sh); } else if (sh < 0) { adj('trust', sh); adj('mood', 2 * sh); }
@@ -213,7 +213,7 @@ function promiseTick(){ const h = H(); if (!S.prom) return;
     if (p.k === 'rest' && ['rest', 'bed', 'home'].includes(h.act)) p.st = 1;
     if (p.k === 'company' && Object.values(h.talked || {}).some(d => d >= p.d && d <= S.day) && ['drink', 'meal', 'train', 'heart', 'with'].some(k => (h.talked || {})[k] >= p.d)) p.st = 1;
     if (p.st === 1) { adj('trust', 4); remember('promiseKept', { t:p.t }); ev('good', '約定', `你做到了答應${h.name}的事：「${p.t.slice(0, 20)}」`); return; }
-    if (S.day > p.until || p.fail) { if (p.k === 'other') { p.st = 3; return; } p.st = 2; adj('trust', -6); adj('mood', -5); remember('promiseBroken', { t:p.t }); ev('bad', '約定', `答應${h.name}的事沒做到：「${p.t.slice(0, 20)}」`); bigQueue(11, { force:1, flags:['過期了', '食言'].concat((S.prom || []).filter(x => x.st === 2).length >= 2 ? ['常食言'] : []), v:{ 約定:'「' + p.t.slice(0, 20) + '」', 多久:zhLong(S.day - p.d), 你說的話:(p.say || p.t).replace(/[。！？]+$/, '') } }); }
+    if (S.day > p.until || p.fail) { if (p.k === 'other') { p.st = 3; return; } p.st = 2; const tr0 = H().trust; adj('trust', -6); adj('mood', -5); whyAdd('prom', 11); sorryMark(H(), (tr0 - H().trust) / 2);   /* §B5-3-1：可以道歉 */ remember('promiseBroken', { t:p.t }); ev('bad', '約定', `答應${h.name}的事沒做到：「${p.t.slice(0, 20)}」`); bigQueue(11, { force:1, flags:['過期了', '食言'].concat((S.prom || []).filter(x => x.st === 2).length >= 2 ? ['常食言'] : []), v:{ 約定:'「' + p.t.slice(0, 20) + '」', 多久:zhLong(S.day - p.d), 你說的話:(p.say || p.t).replace(/[。！？]+$/, '') } }); }
     else if (p.until - S.day === 1 && !offline) bigQueue(11, { force:1, pid:p.d, flags:['快到期', p.ext ? '已經延過一次' : '第一次延'].concat((S.prom || []).filter(x => x.st === 2).length >= 2 ? ['常食言'] : []), v:{ 約定:'「' + p.t.slice(0, 20) + '」', 天:'一', 多久:zhLong(S.day - p.d), 你說的話:(p.say || p.t).replace(/[。！？]+$/, '') } }); });   // v19.15：改成劇場
   S.prom = S.prom.filter(p => !p.st || S.day - p.until < 24); }
 // v19.97 約定本照定案草圖 03-05 甲：上面還在進行的（快到期的排前面），下面以前的（勾＝做到、叉＝沒做到）蓋章；點一條跳小卡
