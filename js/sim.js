@@ -435,7 +435,7 @@ function ownChoice(){
   if (h.trait === 'careful' && z > 0 && ratio(h, zD(z)) < 1.5) z--;
   return z + 1;
 }
-function setAct(a){ const h = H(); if (a === 'visit' && h.mission) misPark(h); h.act = a; if (a !== 'bed' && !(h.bedDays > 0) && h.hurtEnd != null) delete h.hurtEnd;   /* 傷好了：之後生病躺床不冒流血 */ if (a === 'bed' && !clinicOn()) h.bedHome = 1;   /* §D4-2b 檢查員：第一個月不管為什麼躺床，都記住在家躺（跨月也不搬） */ if (a === 'slack' || a === 'strike') h.misDay = S.day;   /* v17.101：擺爛、罷工的日子（責備看時機） */ if (a !== 'hunt') h.zone = -1; if (a === 'rest') h.restStreak++; else if (a !== 'bed') h.restStreak = 0; }
+function setAct(a){ const h = H(); if (a === 'visit' && h.mission) misPark(h); if (a === 'visit' && h.gateGo != null) gateKeep(h); h.act = a; if (a !== 'bed' && !(h.bedDays > 0) && h.hurtEnd != null) delete h.hurtEnd;   /* 傷好了：之後生病躺床不冒流血 */ if (a === 'bed' && !clinicOn()) h.bedHome = 1;   /* §D4-2b 檢查員：第一個月不管為什麼躺床，都記住在家躺（跨月也不搬） */ if (a === 'slack' || a === 'strike') h.misDay = S.day;   /* v17.101：擺爛、罷工的日子（責備看時機） */ if (a !== 'hunt') h.zone = -1; if (a === 'rest') h.restStreak++; else if (a !== 'bed') h.restStreak = 0; }
 // v19.0（A1 離線-2）：你不在時放假過生活、不打架
 const isFight = o => !!o && o.D > 0 && !MSPOT[o.ag];
 function offMisHold(h){ if (!h.mission) return; if (h.campOut && typeof campEnd === 'function') campEnd(h); delete h.mission.stay;   /* v21.91：人回村子了，住在獵人小屋的記號拿掉 */ const o = h.mission; if (h.offMis) parkPin(o); /* 合成一版 12/22：已經有一件放著，不能蓋掉它 */ else h.offMis = { o, days:h.actDays || 1, at:dk() }; h.mission = null; h.actDays = 0; h.act = 'idle'; h.zone = -1; h.target = null; h.fighting = false; h.x = h.tx = GX; h.y = h.ty = GY; }
@@ -443,7 +443,9 @@ function offMisHold(h){ if (!h.mission) return; if (h.campOut && typeof campEnd 
 // §I2-5a（第二階段試跑第 2 條，方絢 12/22 選「先放著，回來接著做」）：回老家、去看孩子時手上那件委託先放著（進度留著、不過期），他回來休息後的下一週 dayStart 的 offMisBack 接回來。原本沒人收，回來後被下一件蓋掉
 //   人不搬位置（跟 offMisHold 不同）：在野外的要自己走回村口搭車（trip.js trOut）
 let PARKN = null;
-function parkPin(o){ o.agreed = 1; o.pin = Date.now(); if (o.until) o.until = Math.max(o.until, S.day + 3); S.queue.unshift(o); }   // 已經有一件放著（很少見）：這件釘在排程最前面、期限往後延
+// 出門打守門那天家裡來信要他回去：守門排回排程，回來再去（合成一版 12/22）
+function gateKeep(h){ const z = h.gateGo; h.gateGo = null; S.gateCh = null; if (h.target && h.target.gate) { h.target = null; h.fighting = false; } if (!offline && gateOn(z) && S.queue.length < Q_MAX) gateQAdd(z, 'hero', false); }
+function parkPin(o){ o.agreed = 1; o.pin = S.qPin = (S.qPin || 0) + 1; if (o.until) o.until = Math.max(o.until, S.day + 3); S.queue.unshift(o); }   // 已經有一件放著（很少見）：這件釘在排程最前面、期限往後延
 function misPark(h){ const o = h.mission; if (!o) return; if (h.campOut && typeof campEnd === 'function') campEnd(h); delete o.stay;
   if (h.offMis) parkPin(o);
   else h.offMis = { o, days:h.actDays || 1, at:dk() };
@@ -501,7 +503,7 @@ function m1NoHurt(h, why){ h.hp = Math.max(h.hp || 0, .6); h.dyingAg = 0;
   if (h.act === 'mission' && !h.mission) { if (typeof inVil === 'function' && !inVil(h)) goHome(); else setAct('rest'); }   // 檢查員：委託失敗時原本靠受傷改狀態，這裡自己收尾（不然一直卡在「出任務」）
   else if (h.act !== 'mission' && h.act !== 'bed' && !(typeof inVil === 'function' && inVil(h))) goHome();
   if (why) ev('warn', '撤退', `${String(why).replace(/打成重傷|打傷|咬傷|抓傷|被機關彈到/g, '逼退').replace(/一跛一跛/g, '').replace(/圍攻$/, '圍攻，先退了下來')}${potTot(h) > 0 ? '，還好藥水帶得夠，沒受傷' : '，藥水用完了，趕緊退開，沒受傷'}`);   /* v23.09 檢查員 D：出門不再補滿，身上 0 瓶時不說藥水帶得夠 */   // 檢查員：失敗、撤退要寫一行原因
-  if (!offline && h.m1Say !== dk()) { h.m1Say = dk(); const q0 = SAYQ; SAYQ = null; /* 委託結算時也當場說，不留到晚上 */ TALKN++; try { say(potTot(h) > 0 ? '呼……差點受傷，還好藥水帶得夠' : '呼……藥水沒了，差點受傷'); } finally { TALKN--; SAYQ = q0; } } }
+  if (!offline && h.m1Say !== dk()) { h.m1Say = dk(); const q0 = SAYQ; SAYQ = null; /* 委託結算時也當場說，不留到晚上 */ TALKN++; try { say(m1Line(h)); } finally { TALKN--; SAYQ = q0; } } }
 function injure(kind, why){ if (!clinicOn() && H() && (S.gen || 1) === 1) { m1NoHurt(H(), why); return; } if (kind === 'heavy') setTimeout(() => keepEcho('hurt'), 4000); let bq1 = null; if (kind === 'heavy') { lifeShift(H(), 'health'); if (typeof bigQueue === 'function' && !(S.bigQ || []).some(x => x.no === 2 && x.d === S.day)) { bq1 = { flags:[H().tac === -1 || (H().mission && H().mission.kind === 'ag') ? '你排的是危險的' : '是他自己衝的'], v:{} }; bigQueue(1, bq1); } }   // v22.60：剛排了「差點死掉」就不再排「受重傷回來」；在哪、被什麼打傷、躺幾週在下面記
   const h = H(); const z0 = h.zone; h.dyingAg = 0;
   // v17.96：離線補跑也照算重傷（原本全變輕傷）

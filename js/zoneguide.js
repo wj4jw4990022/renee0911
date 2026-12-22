@@ -20,7 +20,8 @@ function zgOffer(){ const Z = zg(); if (Z.g || (S.offers || []).some(o => o.zg))
 function zgGo(){ const Z = zg(); Z.f.st = 2; Z.go = 1; S.offerDay = Math.min(S.offerDay || 0, S.day - 5);   /* 公會板下個月初就換新的，開始有森林的案子 */ zgOffer(); if (zgLead()) { Z.lead = 'q'; Z.ld = dk(); } }
 
 // ================= 什麼時候可以跳卡 =================
-function zgFree(late = 21){ if (S.q || S.bq && S.bq.open || popBusy() || uiBusy() || $('tmenu') || $('hmenu') || (typeof DR !== 'undefined' && DR) || (typeof LFE !== 'undefined' && LFE) || (typeof GWIN !== 'undefined' && GWIN) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea')) return false;
+function zgFree(late = 21){ const h0 = H(); if (h0.act === 'visit' || h0.visit > 0 || famHold(h0) || famQuiet(h0)) return false;   // 他回老家、家裡出事那段時間不跳森林和荒地的卡
+  if (S.q || S.bq && S.bq.open || popBusy() || uiBusy() || $('tmenu') || $('hmenu') || (typeof DR !== 'undefined' && DR) || (typeof LFE !== 'undefined' && LFE) || (typeof GWIN !== 'undefined' && GWIN) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea')) return false;
   const T = S.tut; if (T && T.on && (T.fk || T.line)) return false;
   const hr = hourOf(); return hr >= 7 && hr < late && !(wkOf() === 0 && hr < 10); }   // 月初早上留給月結卡
 const zgTalked = () => { const B = zg().big; return !B || B.t != null && zgNow() - B.t >= 2; };   // 他講完隔 2 小時

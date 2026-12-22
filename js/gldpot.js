@@ -73,7 +73,7 @@ function gpPayN(h, pay){ const need = Math.max(0, GP_PAY_H - gpHave(h, 'h') - gp
   if (pay && n < need && S.gpShort !== dk()) { S.gpShort = dk(); ev('warn', '藥水', `事務所的錢不夠，只補了 ${n} 瓶血量藥水`); if (!offline && gpFree()) say(n ? `事務所也緊，這次先帶 ${n} 瓶。` : '事務所也緊……這次沒有藥水，我小心一點。'); }
   return { h:n, m:0 }; }
 // 他開口問：第 3 個月第一次下班；不答應的話，之後身上紅藥水剩 1 瓶以下、自己又買不起時再問（一個月最多一次）
-function gpAskTick(h, hr, inV, alive){ if ((S.gen || 1) !== 1 || S.day < 2 || !S.gp || S.gpPay === 1 || !inV || !alive || h.act === 'bed' || (h.bedDays || 0) > 0 || hr < 17 || hr >= 21.5 || S.q || !gpFree()) return;
+function gpAskTick(h, hr, inV, alive){ if ((S.gen || 1) !== 1 || S.day < 2 || !S.gp || S.gpPay === 1 || !inV || !alive || h.act === 'bed' || (h.bedDays || 0) > 0 || hr < 17 || hr >= 21.5 || S.q || famHold(h) || famQuiet(h) /* 家裡出事那段時間不提錢 */ || !gpFree()) return;
   if (!S.gpS3) { S.gpS3 = 1; S.gpAskM = S.day; if ((h.wallet || 0) - (typeof rentDue === 'function' ? rentDue(h) : 0) >= GP_PAY_H * potP()) { S.gpPay = 0; gpSay('公會的藥水送到上個月為止，之後我自己買。'); return; }   /* 檢查員 3：錢包夠就不開口要 */ ask('gpPay', GP_Q1, GP_OPT.slice(), {}, 1); return; }
   if (S.gpPay === 0 && S.gpAskM !== S.day && potTot(h) <= 1 && (h.wallet || 0) - (typeof rentDue === 'function' ? rentDue(h) : 0) < potP()) { S.gpAskM = S.day; ask('gpPay', GP_Q2, GP_OPT.slice(), {}, 1); } }
 QH.gpPay = function(i){ if (typeof t1Gap === 'function') t1Gap();
@@ -84,4 +84,4 @@ function gpPayRow(){ if (S.gpPay == null) return ''; const on = S.gpPay === 1;
   return `<div class="ptr"><span class="pti">${IC('金幣', 2)}</span><span class="ptm">藥水錢事務所出 <span class="hq"${TIPA('問號', '藥水錢事務所出', '開著時，他每天回村後，驛站小弟把血量藥水送到事務所的櫃子，補到他身上加櫃子共 3 瓶，照商店價從事務所扣錢（月結卡「藥水」那行）。事務所的錢不夠就少補幾瓶。關掉就換他自己用錢包買，他會先留房租。')}>${IC('問號', 2)}</span><small>${on ? '開著：每天補血量藥水到 3 瓶' : '關著：他自己買'}</small></span><button class="ptg" data-b="po_gp">${on ? '關掉' : '打開'}</button></div>`; }
 function gpPaySet(){ S.gpPay = S.gpPay === 1 ? 0 : 1; toast(S.gpPay ? '藥水錢改由事務所出' : '藥水改回他自己買'); renderAll(); if (typeof save === 'function') save(); }
 // 離開遊戲時：開著就每天直接補（沒人看，不演小弟）
-{ const s0 = heroShop; heroShop = function(){ try { if (offline && S.gpPay === 1 && H()) { const h = H(), n = gpPayN(h, 1); if (n.h) { const g = n.h * potP(); S.gold -= g; finAdd('pot', -g, `藥水 ${n.h} 瓶`); h.pots = (h.pots || 0) + n.h; } } } catch (e) { console.error(e); } return s0.apply(this, arguments); }; }
+{ const s0 = heroShop; heroShop = function(){ try { if (offline && S.gpPay === 1 && H() && H().act !== 'bed' && !(H().bedDays > 0) /* 躺床的那幾週不補，跟他自己買的時候一樣 */) { const h = H(), n = gpPayN(h, 1); if (n.h) { const g = n.h * potP(); S.gold -= g; finAdd('pot', -g, `藥水 ${n.h} 瓶`); h.pots = (h.pots || 0) + n.h; } } } catch (e) { console.error(e); } return s0.apply(this, arguments); }; }

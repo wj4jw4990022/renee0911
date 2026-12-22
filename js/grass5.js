@@ -108,7 +108,7 @@ function g5Vil(h, now){ const G = g5(); if (G5V) { const p = vilPos.get(G5V.id),
 const G5_EVE = ['你練了這麼久，一定行。', '打不贏就跑，我等你回來。', '回來我請你吃飯。'];
 const G5_RES = [['你說得對，我真的行！', '還沒做到……下次一定。'], ['我沒有跑，我打贏了！', '我有聽你的，先跑回來了。'], ['老闆，你說要請我吃飯的！', '那頓飯……先欠著吧。']];
 // 明天真的會去：守門排在下週第一個、手上沒有做不完的委託、血和體力睡一晚夠
-function g5EveDue(h){ const G = g5(); if (!g5On() || G.eve != null || !g5First() || !g5Kid()) return false; const it = gateQ(0); if (!it) return false; qSort();
+function g5EveDue(h){ const G = g5(); if (!g5On() || G.eve != null || !g5First() || !g5Kid() || h.offMis /* 有一件先放著的，下週先接回那件，還不去打守門 */) return false; const it = gateQ(0); if (!it) return false; qSort();
   if (S.queue.some(x => x.kind === 'rest' && x.wk != null && x.wk <= dk() + 1)) return false;   // 你指定下週休息：下週先休，前夜等到真的要去的前一晚
   if (S.queue.find(x => !(x.kind === 'rest' && x.wk != null)) !== it) return false;
   if (h.act === 'mission' && !(h.mission && h.mission.lv && h.mission.lv.done)) return false; if (h.bedDays > 0 || h.goneDays > 0 || h.privDays > 0 || h.visit > 0 || h.trainDays > 0 || h.strikeDays > 0 || h.slackDays > 0 || h.jailed || h.campOut) return false;
