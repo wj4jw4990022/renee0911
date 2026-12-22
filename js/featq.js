@@ -25,19 +25,20 @@ function featFix(){ if (S.featQ) return 0; S.featQ = 1; featMig(); if (S.day < 2
   return fnwL().length - n0; }
 
 // 換週那一刻（main.js）：p＝剛過完的那一週
-function featWeek(p){ if (!S || !S.featNew || !H()) return; const D = Math.floor(p / WK), w = p % WK; if (featFix() || D < 2) return;   // 前兩個月照教學走
+function featWeek(p){ if (!S || !H()) return; const D = Math.floor(p / WK), w = p % WK; if (S.featNew ? featFix() : false) return; if (D < 2) return;   // 前兩個月照教學走
   const got = S.featWk === p && S.clinWk !== p && !(S.featDay === p && S.featAsk && !(S.featOpen || []).includes(S.featAsk));   // 這週開過新東西了（卡還沒看完就重新整理的不算；診所那張不算）
-  const k = w === 3 && dunMonOk(D) /* 照剛過完的那個月算 */ ? zgNext(D) : null; if (k) { zgQuiet(k, D); return; }   // 森林那條：月底還沒開到，一定往前一樣
+  const k = w === 3 && dunMonOk(D) /* 照剛過完的那個月算 */ ? zgNext(D) : null; if (k) { zgQuiet(k, D); return; } if (!S.featNew) return;   // 第二代起一般的功能本來就全開，只有森林那條要排   // 森林那條：月底還沒開到，一定往前一樣
   if (got || g5().arm === p) return;   // 這週比過腕力，不再加新東西
   const f = featNext(D); if (f) featQuiet(f); }
 
 // ================= 第一次打開那一頁：跳它的介紹 =================
 let FNW_IN = null;   // 這次打開的頁已經介紹過了（一次只講一樣；換頁或關掉再開才講下一樣）
-function fnwTick(){ if (!S || !S.featNew || offline || OFFP || !H() || S.needPick) return;
-  if (!S.featQ && performance.now() > 6000) { if (featFix()) { S.featHd = dk(); ev('good', '新功能', `${fnwTx()}，標「新」的就是`); menuBadge(); save(); } }
+function fnwTick(){ if (!S || !S.featNew && !fnwL().length || offline || OFFP || !H() || S.needPick) return;
+  if (S.featNew && !S.featQ && performance.now() > 6000) { if (featFix()) { S.featHd = dk(); ev('good', '新功能', `${fnwTx()}，標「新」的就是`); menuBadge(); save(); } }
   const at = $('tmenu') ? 'tlk' : sheetT && sheetT !== 'menu' ? mbK : null; if (!at) { FNW_IN = null; return; } if (at === FNW_IN) return;
   if (S.otxCard && fnwL().includes(23)) S.featNw = fnwL().filter(x => x !== 23);   // 加班已經用別的卡介紹過
   const x = fnwL().find(y => fnwK(y) === at); if (x == null) { FNW_IN = at; return; }
+  if (S.tut && S.tut.on && (S.tut.fk || S.tut.line)) return;   // 教學正在講話、黃框還在：講完再介紹
   if (S.q || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea')) return;   // 有小卡、問題先等
   FNW_IN = at; const z = typeof x === 'string' ? ZG_L[x.slice(2)] : null, f = z || FEAT.find(y => fid(y) === x), k = z ? '' : f.k[0], pg = z ? z.pg() : f.pg || FNW_PG[k]; if (at === 'tlk') closeTalkMenu();
   popMark(); flipCard(z ? (z.ic === '帳篷' ? zgTent() : IC(z.ic, 5)) : IC(f.ic || (MB[k] || MB[FEAT_GO[k]]).ic, 5), f.t, pg, () => { S.featNw = fnwL().filter(y => y !== x); if (k === 'otx') S.otxCard = 1; if (at === 'tlk') openTalkMenu(); menuBadge(); save(); }); }

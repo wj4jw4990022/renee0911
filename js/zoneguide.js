@@ -53,7 +53,7 @@ function zgNext(D = S.day){ const Z = zg(), h = H(); if (Z.all || !Z.f || Z.f.st
   if (last == null || D <= last) return null; if (!O.case) return 'case';
   Object.keys(ZG_L).forEach(k => { const L = ZG_L[k]; if (!O[k] && L.skip && L.skip(h)) O[k] = 1; });   // 早就有的不跳卡
   return Object.keys(ZG_L).find(k => !O[k] && (!ZG_L[k].ok || ZG_L[k].ok())) || null; }
-function zgMonth(){ if (!dunMonOk() || dunWk() || wkOf() < 1 || hourOf() < 10 || S.featWk === dk() || g5ArmWk()) return false; const k = zgNext(); if (!k) return false; const L = ZG_L[k];
+function zgMonth(){ if (!dunMonOk() || dunWk() || wkOf() < 1 || hourOf() < 10 || S.featWk === dk() || S.featHd === dk() /* §K0-1-3：剛補開、剛離線回來那週不跳，月底直接開 */ || g5ArmWk()) return false; const k = zgNext(); if (!k) return false; const L = ZG_L[k];
   zgCard(L.ic, L.t, L.pg(), () => { const Z = zg(); Z.o[k] = 1; Z.last = S.day; if (L.go) L.go(); }); return true; }
 // 獵人小屋：他第一次走到小屋門口那一刻
 function zgHut(h){ const Z = zg(); if (Z.all || Z.hut != null || !Z.f || Z.f.st === 0 || postZ(h) !== 1 || !postIn(h) || hourOf() < 17 || h.act === 'mission' && mKind(h.mission) === 'night') return false; const n = OUTPOST_N[1];
