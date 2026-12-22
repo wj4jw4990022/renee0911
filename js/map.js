@@ -2628,6 +2628,7 @@ function drawCapital(now, h){ const a = CAP.x0, b = CAP.x1 + 14, G = CAPG, ST = 
     if (night) { ctx.fillStyle = 'rgba(255,226,122,.18)'; ctx.beginPath(); ctx.arc(x + 1, g - 33, 15, 0, 7); ctx.fill(); } });   // 路燈（晚上亮）
   const gd = rideCanvas('guard', 'wild'); [[a + 300, a + 360, 0, 0], [a + 60, a + 130, 1, 1.3], [a + 340, a + 440, 1, .7], [a + 120, a + 160, 2, 0], [a + 330, a + 370, 2, 2]].forEach(([x0, x1, t, ph]) => {   // 衛兵巡邏
     const q = (Math.sin(now / 4000 + ph) + 1) / 2, x = x0 + (x1 - x0) * q, left = Math.cos(now / 4000 + ph) < 0; ctx.save(); ctx.translate(Math.round(x), G[t] - gd.height); if (left) { ctx.scale(-1, 1); ctx.drawImage(gd, -gd.width / 2, 0); } else ctx.drawImage(gd, -gd.width / 2, 0); ctx.restore(); });
+  if (typeof gwCapGate === 'function') gwCapGate();   // §K0-3：往荒地的城門（gwin.js）
   if (typeof drawExit === 'function') drawExit(signX('c'), G[0] - 1, ['荒地', '海岸']);   /* v19.86：王都大街最右端一根路標、兩塊牌子 */   // v19.72：王都大街右端兩條小路
   if (CAPB && performance.now() - CAPB.t < 1600 && h && !heroHidden(h)) ENC_BUB = [CAPB.text, h.x, h.y, 24]; }
 function drawWild(now){

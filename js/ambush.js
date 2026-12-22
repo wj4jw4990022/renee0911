@@ -19,7 +19,7 @@ const ambP = m => { const d = S.t - m.amb.st; return d < 0 ? 1 : clamp(d / AMB_R
 function ambStep(h){
   if (offline || !(h.zone >= 0)) return false;
   if (h.gateGo != null || h.gateDk === dk()) return false;   // §D4-3（方絢 12/22「打守門那天不會被偷襲」）：往守門走、打守門、打完（輸贏都算）的那一天都不出偷襲；這個月那一次留到下次出門打怪
-  if (h.ambD !== S.day) { h.ambD = S.day; h.ambAt = S.day >= 3 && (typeof gateWon !== 'function' || gateWon(0)) && chance(AMB_P) ? rand(8.5, 14) : 99; h.ambHold = 0; }
+  if (h.ambD !== S.day) { h.ambD = S.day; h.ambAt = S.day >= 3 && (typeof gateWon !== 'function' || gateWon(0)) && zgAmb() /* §K0-3：第一件森林委託做完的下個月才開始 */ && chance(AMB_P) ? rand(8.5, 14) : 99; h.ambHold = 0; }
   const run = mons.find(m => m.amb && m.amb.ph === 'run'); if (run) { if (ambP(run) >= 1) ambHit(h, run); return true; }
   const hr = hourOf(); if (hr < h.ambAt || hr >= 17) return false;
   if (!h.fighting || !h.target || !mons.includes(h.target) || h.target.amb || heroMap(h) !== 'wild' || h.gathering || h.nightHunt === dk()) return false;

@@ -1111,7 +1111,7 @@ function layerGold(z, c){ const M = MON2[z]; return CELL_MIX[c].reduce((a, p, t)
 // 目前最高區＝開到的最高區；接手的新人還太弱（戰力不到那區第 1 層的一半）就往下找他撐得住的
 // 森林以後的第 1 層只有兩個名字，公會板 3～4 件會不夠掛：加上跑業務本來就有的「採集○○」兩種
 const layerNames = (z, c) => z >= 1 && c === 0 ? [...new Set([...Q_LAYER[z][0], ...GATH_N[z].map(n => `採集${n}`)])] : Q_LAYER[z][c];
-function caseTop(){ const P = power(H()); let z = topZ(); while (z > 0 && P / cellD0(z, 0) < .5) z--; return z; }
+function caseTop(){ if (zgGrass()) return 0;   /* §K0-3：他還不夠強去森林，先只給草原的 */ const P = power(H()); let z = topZ(); while (z > 0 && P / cellD0(z, 0) < .5) z--; return z; }
 function caseZone(){ const t = caseTop(), x = Math.random(); if (!t) return 0; if (x < .6) return t; if (t === 1 || x < .9) return t - 1; return ri(0, t - 2); }
 const caseHard = z => power(H()) / cellD0(z, 0) < 1.3;   // 他在那區還不安全：只給第 1 層的（不看天氣、怪物潮、他當下站在哪一層）
 // 公會板挑一件：先挑區、再挑層；那一層的名字都掛出來了就往下一區找，不掛兩件同名的
@@ -1463,7 +1463,7 @@ function heroPlan(){
   const p = ({ etf:.35, cert:.35, shop:.35, seiko:.1, health:.1 }[h.goal] ?? .2) + (h.wallet < 60 ? .25 : 0) + (hx(h, 'C') - .5) * .2 + (pol === 'free' ? .2 : pol === 'mine' ? -.15 : 0);   // v19.8（F3）：積極度看想要的人生；錢包快見底誰都變積極
   if (!chance(clamp(p, .03, .8))) return;
   let best = null, bs = .35;
-  [...S.offers.map(o => [o, false]), ...S.agTasks.map(o => [o, true])].forEach(([o, ag]) => { if (o.biz || o.vg) return; if (o.post && !(h.postZ === o.post && S.day - (h.postD ?? -9) <= 1)) return;   // v19.18：據點板的委託，住在那個據點才看得到
+  [...S.offers.map(o => [o, false]), ...S.agTasks.map(o => [o, true])].forEach(([o, ag]) => { if (o.biz || o.vg || o.zg /* §K0-3：第一件森林委託留給你接 */) return; if (o.post && !(h.postZ === o.post && S.day - (h.postD ?? -9) <= 1)) return;   // v19.18：據點板的委託，住在那個據點才看得到
     if (o.D && ratio(h, o.D) * (h.overconf || 1) < .6) return;   // 明顯打不贏的不會挑
     if (offline && (o.exam || (o.D && danger(ratio(h, o.D)).i > 0))) return;   // 離線只挑安全的（跟每天去哪一樣），升格考核留給你
     const v = scoreTask(h, o, ag) + (o.post ? .12 : 0); if (v > bs) { bs = v; best = [o, ag]; } });
@@ -1579,7 +1579,7 @@ function resolveMission0(){
   const h = H(), o = h.mission; h.mission = null; h.alpha = 1; if (offline) { h.x = ZONES[o.z].rect[0] + 10; h.y = ZONES[o.z].rect[1] + 10; } h.leg = null; h.tx = GX; h.ty = GY;   // v18.10：畫面上勇者原地收工往回走（原本瞬間移到區域左上角）
   const r = ratio(h, o.D) * compMul(o.comp), d = danger(r);
   const p = Math.min(.99, winP(r) + (typeof entrustP === 'function' ? entrustP(h) : 0));   // v17.103：託付 +5%
-  if (winOf(o, p)) { o.won = 1; compAfter(o, true, d.i); yr().mis++; if (!o.ag && !o.favor) affAdd('guild', 1);
+  if (winOf(o, p)) { o.won = 1; compAfter(o, true, d.i); yr().mis++; zgMis(o); if (!o.ag && !o.favor) affAdd('guild', 1);
     if (o.boss || o.boss2 || o.rv) { if (typeof vaultAdd === 'function') vaultAdd('medal', true); giveChest(h, 2, 6, `打倒魔王後`); giveChest(h, 2, 6, `打倒魔王後`); gainKey(3, '打倒魔王'); }   // v18.6：寶箱、鑰匙
     else if (o.z >= 0 && !o.ag) { if (chance(.1)) gainMat(h, 's0', 1, null); const i0 = ri(0, 3); gainMat(h, o.z + '_' + i0, ri(1, 2), null); }   // v19.0：頭目拿掉，任務完成一成給普通卷軸、多給 1～2 個素材（E1）
     if (!(o.boss || o.boss2 || o.rv) && o.z >= 0 && chance(.6)) { giveChest(h, Math.min(2, rollChestT(o.z) + (d.i >= 1 ? 1 : 0)), o.z, `完成「${o.n}」`); gainKey(ri(1, 2)); }
@@ -1678,7 +1678,7 @@ function dayEnd(){
       if (S.day - last >= 8) bigQueue(12, { cd:12 }); }
     stgDue(h);   // v21.54：記住他現在是哪個人生階段（新來的、舊存檔第一次記）
     if (careerK(h) >= .8 && h.big28 !== 1 && !offline && S.day - (h.stgAt ?? -99) >= 3 && !(stgDue(h) && careerK(h) < .88)) { h.big28 = 1; bigQueue(28, stgEcho(h)); }   // v21.28：「覺得自己老了」改看年資走到八成
-    { const tz = topZ(); if (h.big8z == null) h.big8z = tz; else if (tz > h.big8z) { h.big8z = tz; if (typeof elderNewZone === 'function') try { elderNewZone(tz); } catch (e) { console.error(e); } const fear = hasT(h, 'careful') || hx(h, 'E') >= .65 || h.goal === 'health'; bigQueue(8, { force:1, flags:[fear ? '怕去' : '想去'], v:{ 下一區:ZONES[tz].n, 怪:(typeof ELITE_N !== 'undefined' && ELITE_N[tz]) || '那邊的怪' } }); } }   // v19.15：下一區開了
+    { const tz = topZ(); if (h.big8z == null) h.big8z = tz; else if (tz > h.big8z) { h.big8z = tz; zoneBig(h, tz); } }   // v19.15：下一區開了
     { const rv = typeof npc === 'function' && npc('rival'); if (rv && rv.alive && h.lv >= 8 && chance(.03)) bigQueue(24, { cd:36, v:{ 勁敵:rv.name } }); } }   // v19.15：勁敵
   if (ME && typeof promiseTick === 'function') try { promiseTick(); } catch (e) { console.error(e); }
   if (ME) keepTick();
@@ -1704,7 +1704,7 @@ function dayEnd(){
     adj('mood', 25); adj('stress', -10); whyAdd('love', 35, 'kid'); if (!offline) say('老闆！我當爸媽了！我以後……是不是該小心一點'); lifeShift(h, 'kid');
   }
   // 事務所開銷與周轉
-  if (ME) { const u = offline ? Math.min(upkeep(), Math.max(0, S.gold)) : upkeep(); S.gold -= u; finAdd('upkeep', -u); }
+  if (ME) { const u = offline ? Math.min(upkeep(), Math.max(0, S.gold)) : upkeep(); S.gold -= u; finAdd('upkeep', -u); S.upkL = { d:S.day, z:topZ(), n:zgUpk(topZ()) };   /* §G3：月結卡那行寫（荒地 +300） */ }
   if (ME && typeof wagePay === 'function') wagePay();   // 採集工薪水
   if (ME && S.loan > 0 && (!offline || S.gold >= LOAN_PAY)) { const pb = Math.min(S.loan, LOAN_PAY); S.gold -= pb; S.loan -= pb; finAdd('loan', -pb); }
   if (ME) healTick();   // §D4-4：最後才還神官
@@ -2597,6 +2597,9 @@ function wishTick(){
     (S.prom || []).forEach(p => { if (p.k === 'wish' && !p.st && p.wn === w.n) p.fail = 1; }); h.wish = null; h.nextWish = ri(8, 14);
   }
 }
+// 下一區開了，他來找你講（大事 8）：打贏守門的隔天就排（zoneguide.js），月底那次是舊存檔補的
+function zoneBig(h, tz){ if (typeof elderNewZone === 'function') try { elderNewZone(tz); } catch (e) { console.error(e); }
+  const fear = hasT(h, 'careful') || hx(h, 'E') >= .65 || h.goal === 'health'; bigQueue(8, { force:1, flags:[fear ? '怕去' : '想去'], v:{ 下一區:ZONES[tz].n, 怪:(typeof ELITE_N !== 'undefined' && ELITE_N[tz]) || '那邊的怪' } }); }
 function newWish(){
   const h = H(); const pool = [];
   if (h.wpn < 3) pool.push({ k:'gear', t:h.wpn + 1, n:`想要一把${WPN.n[h.wpn + 1]}${WNAME[h.cls]}` });
@@ -2604,7 +2607,7 @@ function newWish(){
   pool.push({ k:'drink', p:0, n:youth(h) ? '想跟老闆去吃點心' : '想跟老闆喝一杯' });   // v21.50 少年
   pool.push({ k:'money', t:Math.round((50 + h.lv * 25) / 10) * 10, n:`想存到 ${Math.round((50 + h.lv * 25) / 10) * 10} 金` });
   const nz = h.zonesSeen.findIndex((v, i) => !v && i <= topZ()); if (nz >= 0) pool.push({ k:'zone', z:nz, t:5, p:0, n:`想去${ZONES[nz].n}打 5 隻怪` });
-  else pool.push({ k:'zone', z:2, t:30, p:0, n:'想在荒地打 30 隻怪' });
+  else pool.push(zgWish());   // §K0-3：開到最遠的那一區（原本固定荒地）
   if (h.lv >= 12 && !h.bossKill) pool.push({ k:'boss', p:0, n:`想打倒${BOSS.n}` });
   const tk = Object.keys(TREASURES).filter(k => TREASURES[k].z >= 0 && TREASURES[k].z <= topZ() && TREASURES[k].z <= bestSafeZone() + 1 && !h.charms.includes(k));
   if (h.lv >= 4 && tk.length) { const k = pick(tk); pool.push({ k:'treasure', t:k, p:0, n:`想找到${ZONES[TREASURES[k].z].n}的${TREASURES[k].n}` }, { k:'treasure', t:k, p:0, n:`想找到${ZONES[TREASURES[k].z].n}的${TREASURES[k].n}` }); }

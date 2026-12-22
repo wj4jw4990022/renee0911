@@ -37,7 +37,7 @@ function bzTier(k){ const b = bzS(k), r = agLv('ren') - 2, inf = S.infamy || 0;
   if ((S.office.intel || 0) >= 2 && t < 2 && (t === 0 || rankOf() >= 4)) t++;
   if (t === 2 && inf >= 50 && ['guild', 'vil', 'noble', 'out'].includes(k)) t = 1;   // 惡-4：黑心起正派客戶不給機密案
   return t; }
-function bzLock(k){ if (k === 'out' && !zoneOpen(1)) return '森林開了才有據點'; if ((k === 'mer' || k === 'noble') && !zoneOpen(1)) return '森林開了才有生意';   /* v21.99（編-5 甲、編-5-1 乙，開發者 12/15）：王都兩家森林開之前整張灰掉 */   // v21.04：據點在森林以後，守門制下要先打倒草原的守門
+function bzLock(k){ if (k === 'out' && !zoneOpen(1)) return '森林開了才有據點'; if ((k === 'out' && !zgOn('case')) || (k === 'mer' && zoneOpen(1) && !zgOn('mer'))) return '還沒開始往來';   /* §K0-3：森林開了以後一個月開一樣 */ if ((k === 'mer' || k === 'noble') && !zoneOpen(1)) return '森林開了才有生意';   /* v21.99（編-5 甲、編-5-1 乙，開發者 12/15）：王都兩家森林開之前整張灰掉 */   // v21.04：據點在森林以後，守門制下要先打倒草原的守門
   if (k === 'mer' && rankOf() < 4) return '第 5 級開放'; if (k === 'noble' && (rankOf() < 8 || (S.infamy || 0) >= 70)) return (S.infamy || 0) >= 70 ? '你惡名太高，不跟你往來' : '第 9 級開放'; if (k === 'under' && youth(H())) return '他還小，對方不跟小孩談'; /* v21.50 少年 */ if (k === 'under' && !S.ugKnow && !S.underworld) return '還不知道門路'; return ''; }
 const bzHost = (k, a) => a === 'wine' && (S.office.guest || 0) >= 1 && k !== 'under';   // v19.10（招待所 1 級）：應酬請客戶來住，不用出門
 function bzDays(k, a){ const B = BIZ[k]; if (bzHost(k, a)) return 0; return B.go * 2 + B.t[a === 'talk' ? 0 : a === 'wine' ? 1 : 2]; }
@@ -224,7 +224,7 @@ function bzBring(k){ const t = bzTier(k), n = [1, '1～2', 2, 3][famLv(bzS(k).v 
 // v21.85（開發者 12/13「合在一起」，草圖「跑業務頁簡化」）：第一頁只選找誰，點了才跳小卡選做什麼、要不要帶禮、出發；「地下門路」那頁併進「地下勢力」的小卡
 const BZ_G = { guild:'討伐、護送、救援、調查、夜裡的怪', vil:'小委託、守衛、代言、夜班', mer:'採購單、護送篷車商隊', out:'清強敵、守據點、守一夜', noble:'指名、王室委託、魔王城調查',   /* v21.99 任務重排 */ under:'臥底、運貨，惡名會漲' };
 const ugKnown = () => !!(S.ugKnow || S.underworld);
-const bzShow = k => !bzLock(k) || (k === 'under' ? ugKnown() : k === 'noble' && rankOf() >= 8 || k === 'mer' && rankOf() >= 4 || bzS(k).v > 0);   /* v21.99（編-5-1 乙）：等級到了、只差森林沒開的商會也列出來，灰掉寫原因 */   // 認識了但暫時不理你的也要列，寫為什麼
+const bzShow = k => !bzLock(k) || !(k === 'out' && !zgOn('case') || k === 'mer' && !zgOn('mer')) /* §K0-3：還沒輪到的先不列 */ && (k === 'under' ? ugKnown() : k === 'noble' && rankOf() >= 8 || k === 'mer' && rankOf() >= 4 || bzS(k).v > 0);   /* v21.99（編-5-1 乙）：等級到了、只差森林沒開的商會也列出來，灰掉寫原因 */   // 認識了但暫時不理你的也要列，寫為什麼
 function bizView(h){ agS(); const o = S.agOut;
   const back = (S.bizBack || []).map((e, i) => `<button class="pb ns bzbk" data-bz="case_${i}">${facImg(e.k, 28)}<b>${esc(e.c.n.replace(/^[^：]*：/, ''))}</b><small>剩 ${Math.max(0, e.until - S.day)} 個月決定 ›</small></button>`).join(''), backH = back ? `<div class="bzbks">${back}</div>` : '';
   const ks = BIZ_K.filter(k => bzShow(k) && (!bzNb() || k === 'guild')), poN = bzNb() ? 0 : (S.po || []).length, po = poN ? `<button class="pb ns bzpol bzpol2" data-bz="po_list">商會採購單 ${poN} 張 ›</button>` : '';
@@ -256,7 +256,7 @@ const bzPopB = () => $('mBox').querySelectorAll('[data-bz]').forEach(b => b.oncl
 function agentView(){ agS(); const yrs = Math.floor(S.day / 12) + 1;
   const row = k => { const [lv, xp] = S.ag[k], n = agXpNeed(lv), on = lv >= 10 ? 10 : Math.floor(xp / n * 10);
     return `<div class="agr"><span class="pb ns agl">${AGN[k]} ${lv}</span><span class="agb">${Array.from({ length:10 }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</span>${lv >= 7 ? '<small>只能實際做</small>' : `<button class="pb ns" data-bz="cls_${k}">上課 ›</button>`}</div>`; };
-  const fam = ['guild', 'vil', 'mer', 'out'].map(k => { const f = famLv(bzS(k).v); return `<button class="pb ns agf" data-bz="famgo_${k}">${facImg(k, 36, !!bzLock(k))}<small>${k === 'out' ? '據點' : BIZ[k].n}</small><span class="pb ns etag ${FAM_C[f]}"${famTip(k, f)}>${FAM_N[f]}${famQ()}</span></button>`; }).join('');   // v21.01（開發者 12/8「點擊那些打交道的資訊，應該要轉換到交際的那一頁」）：點了跳到 交際（跑業務），選好那個對象
+  const fam = ['guild', 'vil', 'mer', 'out'].filter(k => !topZ() || zgOn(k === 'out' ? 'case' : k) || !['mer', 'out'].includes(k)) /* §K0-3 */.map(k => { const f = famLv(bzS(k).v); return `<button class="pb ns agf" data-bz="famgo_${k}">${facImg(k, 36, !!bzLock(k))}<small>${k === 'out' ? '據點' : BIZ[k].n}</small><span class="pb ns etag ${FAM_C[f]}"${famTip(k, f)}>${FAM_N[f]}${famQ()}</span></button>`; }).join('');   // v21.01（開發者 12/8「點擊那些打交道的資訊，應該要轉換到交際的那一頁」）：點了跳到 交際（跑業務），選好那個對象
   const ba = bestAsk();
   return `<div class="pb ns ofc aghd agc ag2"><canvas id="agcv" width="64" height="64"></canvas><div><span><b class="f22">${esc(agName())}</b> <small>${esc(S.agRace)}・以前當過${esc(S.agWas)}</small></span><small>帶過 ${S.gen} 位勇者・現在第 ${yrs} 年</small></div></div>
     <div class="pb ns ofc agc ag2 agst2"><span class="f14 mu" title="只影響你說話的口氣">說話風格</span><div class="agvo">${Object.keys(AG_VOICE).map(k => `<button class="pb ns${agVoice() === k ? ' on' : ''}" data-bz="voice_${k}">${AG_VOICE[k]}</button>`).join('')}</div></div>

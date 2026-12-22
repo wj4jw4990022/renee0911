@@ -1,0 +1,92 @@
+// §K0-3　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
+// 勇者經紀人 · zoneguide.js：森林打開、荒地打開時的帶路（方絢 12/22「兩個都照做」；事件順序表在專案資料夾 森林和荒地打開時的帶路/）
+//   森林：打贏隔天他來找你講 → 隔 2 小時跳「森林入口可以去了」→ 夠強就帶你接第一件森林委託，不夠強先去強化；之後獵人小屋、小屋的案子、紮營、採集點、對手動向、商會，一個月開一樣
+//   荒地：打贏隔天他來找你講 → 隔 2 小時跳「事務所變大了」→ 看過卡的下個月才開始每月多付 300 金
+'use strict';
+// S.zg＝{ all:這局不用一樣一樣開（舊存檔森林早就開了、前代開過的）、big:{ z:開了哪一區, d:打贏的週, q:排了大事, t:講完的時間 }、
+//   f:{ d:打贏的週, st:0 還沒跳卡／1 還不夠強／2 可以去了, cm:跳卡的月, ok:夠強的週 }、go:公會板可以給森林的案子、g:第一件森林委託掛著、lead:黃框在帶哪一條（q 委託、up 強化）、f0:強化前的強化次數、
+//   hut:獵人小屋卡看過的月、m1:第一件森林委託做完的月、o:{ 開了哪幾樣 }、last:上一樣是哪個月開的、w:{ d:打贏的週, m:荒地卡看過的月 } }　只記遊戲裡的週和月，不記畫面時間
+// 判斷用的小函式（zg、zgOn、zgGrass、zgAmb、zgMis、zgUpk、zgWish）放在 wild.js 最後面：剛開新遊戲 main.js 就會用到，不能等這個檔載入
+
+// ================= 打贏守門：記下來，隔天起他一走進事務所就來講 =================
+{ const w0 = gateWin; gateWin = function(h, T){ const z = T.z, Z = zg(), G = S.gen || 1, r = w0.apply(this, arguments);
+  Z.big = { gen:G, z:z + 1, d:dk() }; h.big8z = z + 1; if (S.bigQ) S.bigQ = S.bigQ.filter(x => x.no !== 8);
+  if (z === 0 && !Z.all) Z.f = { gen:G, d:dk(), st:0 }; if (z === 1) Z.w = { gen:G, d:dk() }; return r; }; }
+
+// 第一件森林委託：固定森林入口最好打的一件，沒接之前不會不見
+const zgD = () => Math.round(cellD0(1, 0)), zgStrong = h => Math.round(power(h)) >= zgD();
+function zgOffer(){ const Z = zg(); if (Z.g || (S.offers || []).some(o => o.zg)) return; const o = layerOffer(1, 0, S.day * 10 + 6.6, 'safe', 1 + rkx() * .25); o.reward = Math.round(o.reward / o.days); o.days = 1; o.n = Q_LAYER[1][0][1]; o.zg = 1; (S.offers = S.offers || []).unshift(o); Z.g = 1; $('dQuest').classList.add('on'); }
+{ const r0 = refreshOffers; refreshOffers = function(){ const k = (S.offers || []).filter(o => o.zg), r = r0.apply(this, arguments); if (k.length) S.offers = [...k, ...S.offers.filter(o => !k.some(x => x.n === o.n))]; return r; }; }
+function zgGo(){ const Z = zg(); Z.f.st = 2; Z.go = 1; S.offerDay = Math.min(S.offerDay || 0, S.day - 5);   /* 公會板下個月初就換新的，開始有森林的案子 */ zgOffer(); if (zgLead()) { Z.lead = 'q'; Z.ld = dk(); } }
+
+// ================= 什麼時候可以跳卡 =================
+function zgFree(late = 21){ if (S.q || S.bq && S.bq.open || popBusy() || uiBusy() || $('tmenu') || $('hmenu') || (typeof DR !== 'undefined' && DR) || (typeof LFE !== 'undefined' && LFE) || (typeof GWIN !== 'undefined' && GWIN) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea')) return false;
+  const T = S.tut; if (T && T.on && (T.fk || T.line)) return false;
+  const hr = hourOf(); return hr >= 7 && hr < late && !(wkOf() === 0 && hr < 10); }   // 月初早上留給月結卡
+const zgTalked = () => { const B = zg().big; return !B || B.t != null && zgNow() - B.t >= 2; };   // 他講完隔 2 小時
+// 一般新功能卡先等（ui.js featTick、grass5.js 強化卡）：打贏那天、森林和荒地的卡還沒跳；每月那一樣被擠到第 3 週也換它先
+function zgHold(){ const Z = zg(), B = Z.big; return !!(B && B.d === dk() || Z.f && Z.f.st === 0 || Z.w && Z.w.m == null || wkOf() >= 2 && zgNext()); }
+// 帳篷的圖：直接拿野外紮營畫的那頂
+function zgTent(){ const c = document.createElement('canvas'); c.width = 28; c.height = 24; drawBld(c.getContext('2d'), 'tent', 2, 2, 24, 20, 'day'); return `<img src="${c.toDataURL()}" width="84" height="72" alt="帳篷" draggable="false" style="image-rendering:pixelated">`; }
+function zgCard(ic, title, pages, onEnd){ popMark(); S.featDay = dk(); flipCard(ic === '帳篷' ? zgTent() : ic === '小屋' ? facImg('out', 72) : IC(ic, 5), title, pages, () => { S.featWk = dk(); onEnd(); ev('good', '新功能', title); if (typeof tutDraw === 'function') tutDraw(); renderAll(); save(); }); }
+
+// ================= 森林：第一張卡、可以去了 =================
+const ZG_TAKE = () => S.queue.length >= Q_MAX ? '公會有一件森林的委託。排程滿了，有空位再到「委託」頁接。' : zgLead() ? '公會有一件森林的委託。我帶你去接。' : '公會有一件森林的委託，在「委託」頁。';
+const zgUpOk = h => { const it = typeof g5W === 'function' && g5W(h); return !!it && featOn('craft') && featOn('up') && S.gold >= forgeP(it) && !forgeLack(forgeNeed(it)); };
+function zgForest(h){ const Z = zg(), f = Z.f, P1 = '從草原最右邊的小路，就能走到森林入口。';
+  if (zgStrong(h)) { zgCard('森林', '森林入口可以去了', [P1, ZG_TAKE()], zgGo); return; }
+  const up = zgUpOk(h); zgCard('森林', '森林入口可以去了', [P1, `森林入口建議戰力 ${pwN(zgD())}，\n他現在 ${pwN(power(h))}。${up ? `先強化到 ${pwN(zgD())} 再去。` : '先在草原再練一下。'}`],
+    () => { f.st = 1; f.cm = S.day; if (up && zgLead()) { Z.lead = 'up'; Z.ld = dk(); Z.f0 = g5W(H()).f || 0; } }); }
+function zgWait(h){ const f = zg().f; if (f.ok == null && zgStrong(h)) f.ok = dk();
+  if (f.ok != null ? dk() > f.ok : S.day - f.cm >= 2) { if (!zgFree()) return true; zgCard('森林', '可以去森林了', [(f.ok != null ? '他夠強了，可以去森林了。' : '還有點危險，先去入口就好。') + ZG_TAKE()], zgGo); return true; } return false; }
+
+// ================= 之後一個月開一樣 =================
+const ZG_L = {
+  case:{ ic:'任務', t:'獵人小屋的案子', pg:() => [...(zg().hut == null ? ['森林裡有一間獵人小屋。天黑了還沒打完，他可以住那裡。'] : []), '「委託」頁多了一格「獵人小屋」，\n有他們的小委託。', '「業務」頁也能去找他們談案子。'], go:() => { if (!(S.offers || []).some(o => o.post)) postOffers(); } },
+  camp:{ ic:'帳篷', t:'紮營', pg:() => ['他會自己存錢買一頂帳篷。', '有了帳篷，打得深的時候，他會在外面過夜。'], skip:h => !!h.tent },
+  safe:{ ic:'素材', t:'採集點', pg:() => ['跟獵人小屋混熟了，可以請獵人幫忙採東西。', '在「事務所」頁的「人手」，按「開設」。'], ok:() => featOn('office') && safeCap(1) >= 1, skip:() => !!(S.safe && S.safe[1]) },
+  rv:{ ic:'對手', t:'對手動向', pg:() => featRow('rv').pg, skip:() => featOn('rv'), go:() => { const o = S.featOpen = S.featOpen || []; if (!o.includes(11)) o.push(11); } },
+  mer:{ ic:'商隊', t:'商會', pg:() => ['王都的商會願意跟你做生意了。', '在「業務」頁點「商會」，就能去談。'], ok:() => featOn('biz') && rankOf() >= 4 } };
+// 這個月輪到哪一樣（還沒到就 null）：獵人小屋看過的下個月開始；他一直沒住過小屋，第一件森林委託做完兩個月後也開始
+function zgNext(){ const Z = zg(), h = H(); if (Z.all || !Z.f || Z.f.st !== 2 || !h) return null; const O = Z.o = Z.o || {}, last = Z.last ?? Z.hut ?? (Z.m1 != null ? Z.m1 + 1 : null);
+  if (last == null || S.day <= last) return null; if (!O.case) return 'case';
+  Object.keys(ZG_L).forEach(k => { const L = ZG_L[k]; if (!O[k] && L.skip && L.skip(h)) O[k] = 1; });   // 早就有的不跳卡
+  return Object.keys(ZG_L).find(k => !O[k] && (!ZG_L[k].ok || ZG_L[k].ok())) || null; }
+function zgMonth(){ if (wkOf() < 1 || hourOf() < 10 || S.featWk === dk()) return false; const k = zgNext(); if (!k) return false; const L = ZG_L[k];
+  zgCard(L.ic, L.t, L.pg(), () => { const Z = zg(); Z.o[k] = 1; Z.last = S.day; if (L.go) L.go(); }); return true; }
+// 獵人小屋：他第一次走到小屋門口那一刻
+function zgHut(h){ const Z = zg(); if (Z.all || Z.hut != null || !Z.f || Z.f.st === 0 || postZ(h) !== 1 || !postIn(h) || hourOf() < 17 || h.act === 'mission' && mKind(h.mission) === 'night') return false; const n = OUTPOST_N[1];
+  zgCard('小屋', n, h.act === 'mission' ? [`天黑了還沒打完，他今晚住${n}。`, '明天早上從這裡接著打。小攤有賣藥水，比村子貴兩成。'] : [`他太累走不回村子，今晚住${n}。`, '明天早上從這裡出發。小攤有賣藥水，比村子貴兩成。'], () => { zg().hut = S.day; }); return true; }
+
+// ================= 荒地：每月多付 300 金 =================
+function zgWaste(){ zgCard('事務所', '事務所變大了', ['荒地開了，那邊的委託報酬更高。', `事務所也變大了，\n每個月固定多付 ${UPK_Z[2]} 金，下個月開始。`], () => { zg().w.m = S.day; }); }
+
+// 一直看著（一秒一次）
+function zgTick(){ if (!S || offline || OFFP || performance.now() < 6000 || S.needPick) return; const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return; const Z = zg(), B = Z.big, dr = typeof DR !== 'undefined' && DR;
+  if (h.wish && h.wish.k === 'zone' && !zoneOpen(h.wish.z)) h.wish = zgWish();   // 舊存檔：許了還沒開的地方，換成開到最遠的那一區，期限重新算
+  if (B && !B.q) { if (dk() > B.d) { B.q = dk(); zoneBig(h, B.z); } }
+  else if (B && dr && DR.no === 8) B.s = 1;   // 正在講
+  else if (B && B.t == null && !dr) { const q = (S.bigQ || []).some(x => x.no === 8); if (!q || B.s) B.t = zgNow();   /* 講完，或你按了「晚點再談」（他下次走進來會再問，卡先照走） */ else if (B.z <= 2 && dk() - B.q >= 2) { S.bigQ = S.bigQ.filter(x => x.no !== 8); B.t = -99; } }   // 兩天內都沒走進事務所：不講了，直接跳卡
+  if (Z.g && !(S.offers || []).some(o => o.zg)) { Z.g = 0; if (Z.lead === 'q') Z.lead = ''; if ((S.queue || []).some(o => o.zg) || h.mission && h.mission.zg) { TALKN++; try { say('第一次去森林！'); } finally { TALKN--; } } }
+  if (B && B.d === dk()) return;   // 打贏那天不跳任何卡
+  if (Z.f && Z.f.st === 1 && Z.f.ok == null && zgStrong(h)) Z.f.ok = dk();
+  if (zgFree(24) && zgHut(h)) return;   // 他常常 21 點後才走到小屋
+  if (!zgFree()) return;
+  if (Z.f && Z.f.st === 0) { if (zgTalked()) zgForest(h); return; }
+  if (Z.w && Z.w.m == null) { if (zgTalked() && hourOf() >= 10) zgWaste(); return; }
+  if (Z.f && Z.f.st === 1 && zgWait(h)) return;
+  zgMonth(); }
+setInterval(() => { try { zgTick(); } catch (e) { console.error(e); } }, 1000);
+// ================= 黃框：選單 → 委託 → 那一件 → 排進排程；強化走 grass5.js 那套 =================
+const ZG_TQ = { n:'zgq', when:() => true, at:() => { const q = s => document.querySelector(s), o = S.offers.find(x => x.zg);
+  if (q('#mission.on')) { const nx = q('#mission.on #mBox [data-ckm="next"]'); return nx ? [nx, '按「下一步」。'] : $('mGo') ? [$('mGo'), '排進排程，我就去森林。'] : [null, '']; }
+  if (sheetT === 'quest' && SS('q')) return typeof mIn !== 'undefined' && mIn && $('mGo') ? [$('mGo'), '排進排程，我就去森林。'] : QPZ ? [q('#shB [data-pz="0"]'), '點「公會」。'] : [q(`#shB .qk[data-o="${o.id}"]`), '這件是森林的，點它。'];
+  if (sheetT === 'menu') return [q('[data-mb="q"]'), '點「委託」。']; if (sheetT) return [null, '']; return [$('bMenu'), '點「選單」。']; } };
+const ZG_TU = Object.assign({}, typeof G5_TU !== 'undefined' ? G5_TU : { when:() => false }, { n:'zgup' });
+{ const p0 = tutPick; tutPick = function(){ const Z = S && S.zg; if (Z && Z.lead && !offline) { const h = H(), it = h && Z.lead === 'up' && g5W(h);
+    if (!zgLead() || !h || dk() > Z.ld /* 一週沒理就收掉，不擋別的新功能卡 */ || Z.lead === 'q' && (tutHas('k', 'zgq') || !(S.offers || []).some(o => o.zg)) || Z.lead === 'up' && (tutHas('k', 'zgup') || !it || (it.f || 0) > Z.f0 || !zgUpOk(h))) Z.lead = '';   // 做完了、按了「這步先不用」、錢花掉了：不再帶
+    else if (!S.q && !(typeof LFE !== 'undefined' && LFE) && !$('tmenu') && !$('hmenu') && !(typeof DR !== 'undefined' && DR) && !document.querySelector('#thea, #end.on, #dying.on, #evp.on') && !isAsleep()) {
+      const m = document.querySelector('#mission.on');
+      if (Z.lead === 'q' && (S.queue.length < Q_MAX) && (!m || mOffer && mOffer.zg && m.querySelector('#mBox :is(#mGo, [data-ckm="next"])'))) return ZG_TQ;
+      if (Z.lead === 'up' && (!m || document.querySelector('#mission.on #mBox [data-sm="up"]'))) return ZG_TU; } }
+  return p0.apply(this, arguments); }; }

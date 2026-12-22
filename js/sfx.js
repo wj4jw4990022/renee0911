@@ -169,7 +169,7 @@ sfxWrap('mailOpen', (r, [i]) => { const m = S && S.msgs && S.msgs[i]; if (m && (
 // ---------- 補齊（方絢 12/20「檢查每一個音效是否都做進遊戲」）----------
 // 戰鬥-13、14 打倒守門：最後一下重擊 → 白閃安靜半拍 → 小號角；出口柵門拉開時「開門了」（gwin.js 的時間軸：p＝最後一下之後幾秒；點一下跳過就不響）
 sfxWrap('gwStart', () => { const G = typeof GWIN !== 'undefined' && GWIN; if (!G) return; const at = (p, n, o) => setTimeout(() => { if (GWIN === G) SFX(n, o); }, Math.max(0, G.tk + p * 1000 - performance.now()));
-  at(0, 'gate_hit'); at(.5, 'gate_win'); if (G.sx != null) at(3.3, 'gate_open'); });
+  at(0, 'gate_hit'); at(.5, 'gate_win'); if (G.sx != null) at(3.3, 'gate_open'); else if (gwCap()) at(GW_CAP + 1.1, 'gate_open');   /* §K0-3：王都的城門 */ });
 // 戰鬥-16 轉職：升級的加長版；事件-7 闖村打贏：小號角
 // 事件那行的標籤 → 聲音（人生大事、魔王、武鬥大會、馬、捐款；離線補算時 SFX 自己會擋掉）
 // 標籤只放「每一個用法都是同一件事」的（檢查員 12/20：求婚、記者、退休、捐款、噩耗這幾個標籤好事壞事提醒共用，改接在畫面真的演出那一刻）
