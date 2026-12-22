@@ -112,7 +112,7 @@ function renderAlerts(){
   if (typeof payAll === 'function' && monEnd()) { const n = payAll(); if (n > 0 && S.gold < n) a.push(['r', `月底要發勇者薪酬 ${fmt(n)}，錢不夠`, 'pay', '', '金幣']); }   // §G2-薪 v22.84（開發者 12/20「全做」）：最後一週錢不夠發，鈴鐺提醒
   const due = S.agTasks.filter(o => o.until - S.day <= 2).length + S.queue.filter(it => it.until && it.until - S.day <= 1).length;
   if (due) a.push(['r', `${due} 個任務快到期`, 'quest', 'due']);
-  if (h.offMis) a.push(['', `「${h.offMis.o.n}」先放著，${pron(h)}${h.visit > 0 ? '回來' : '好了'}就接著做`, 'quest', 'queue']);   // v21.92
+  if (h.offMis) a.push(['', `「${h.offMis.o.n}」先放著，${h.visit > 0 ? pron(h) + '回來就接著做' : h.bedDays > 0 ? pron(h) + '好了就接著做' : '下週接著做'}`, 'quest', 'queue']);   // v21.92
   if (!S.queue.length && !['dead', 'retired', 'left'].includes(h.act)) a.push(['', h.act === 'mission' && h.mission ? '這件做完之後還沒排' : '排程是空的', 'quest', 'queue']);   // v21.46（錯 AI）：剛排的那件正在做，不寫「空的」
   else if (S.queue.length) a.push(['g', `排了 ${S.queue.length} 件（最多 ${Q_MAX} 件）：下一個「${S.queue[0].n}」`, 'quest', 'queue']);
   if (false && 11 - S.day % 12 + 1 <= 3) a.push(['r', `年度配額 ${yr().mis}/${quotaNeed()}，剩 ${11 - S.day % 12 + 1} 個月`, 'quest', 'queue']);
@@ -952,7 +952,7 @@ function popWhenFree(fn){ const t = setInterval(() => { if (!S || S.q || (typeof
 // §K0-1-1 v23.04（方絢 12/21，Duet v23.03：委託完成那一刻被新功能卡蓋住、同一刻跳好幾樣）：剛跳過一樣東西（委託完成橫幅、錢飄字、新功能卡、他問你的話）的 6 秒內，下一樣先等
 let POP_AT = 0; const popMark = () => { POP_AT = performance.now(); }, popBusy = () => performance.now() - POP_AT < 6000 || (typeof RES !== 'undefined' && !!RES && performance.now() - RES.t < 4200) || (typeof FXM !== 'undefined' && (FXM.rg > 0 || !!FXM.roll));
 let OTX_ON = 0;   // 加班介紹卡開著（不存檔：重新整理後沒看完會再跳）
-function featTick(){ if (!S || !S.featNew || offline || S.q || popBusy() || (typeof uiBusy === 'function' && uiBusy()) /* v23.07：開著選單、待辦、紀錄時先等，關掉隔 6 秒（原本會把選單關掉） */ || performance.now() < 6000 || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea')) return;   /* v21.67：有小卡開著就等，一張看完再跳下一張（原本會蓋掉月結卡）；剛打開先等離線補算 */
+function featTick(){ if (!S || !S.featNew || offline || S.q || popBusy() || (typeof uiBusy === 'function' && uiBusy()) /* v23.07：開著選單、待辦、紀錄時先等，關掉隔 6 秒（原本會把選單關掉） */ || performance.now() < 6000 || OFFP /* 還沒補算完離線 */ || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea')) return;   /* v21.67：有小卡開著就等，一張看完再跳下一張（原本會蓋掉月結卡）；剛打開先等離線補算 */
   { const hr = hourOf(); if (hr < 7 || hr >= 21) return; if (wkOf() === 0 && hr < 10) return; }   /* v22.88（Duet 薪酬試玩：月結卡一關就跳新功能卡）：月初早上留給月結卡，10 點後才跳 */   // v22.66（12/18 決定 11）：新功能卡等天亮才跳（不在半夜帶你出門談案子）
   featMig(); S.featOpen = S.featOpen || []; const r = rankOf(); if (S.featOpen.includes(3) && !S.featOpen.includes(7)) S.featOpen.push(7);   /* 舊存檔：交際已經跟人際一起開過，不再跳一次 */
   // v22.65（開發者 12/17「一次只開一個東西」）：前一樣還在帶你按、教學框或他那一句還在、「接下來會碰到的事」還沒跳，都先等；新手第一個月跟其他教學排同一條隊（隔一段才來下一樣），之後一週最多開一樣

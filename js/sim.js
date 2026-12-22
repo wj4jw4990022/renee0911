@@ -171,11 +171,10 @@ function locName(h){ try { if (!h) return ''; try { if (DR) return '事務所'; 
   const k = typeof V !== 'undefined' && V ? V.inside : null; if (k === 'home') return `${h.name}的家`; if (k === 'office') return '事務所';
   if (k && typeof VLAY !== 'undefined') for (const L of VLAY) { const f = (L[1] || []).find(x => x[0] === k); if (f) return String(f[1]).replace(/^你的/, ''); }
   return '村子'; } catch (e) { return ''; } }
-let OFFN = 0;   // 離線補算時發生幾件事（訊息只留 80 則，用長度相減會變 0；第二階段試跑，方絢 12/22「可以」）
 function addMsg(kind, text, tag){
   if (tag) { S.stat = S.stat || {}; S.stat[tag] = (S.stat[tag] || 0) + 1; if (/^自己|^自費/.test(tag) && tag !== '自己安排' && S.hero) { const hb = S.hero.buys = S.hero.buys || []; hb.push({ d:S.day, t:text, k:tag }); if (hb.length > 30) hb.shift(); } }
   text = byeNm(text);   /* v21.56：換人接手後，台詞裡寫死的名字換成現在的人（js/bye.js） */ const M = { k:kind, t:text, g:tag || '', d:S.day, hr:Math.round(hourOf() * 6) / 6 }; try { M.w = dk(); } catch (e) {} if (kind.startsWith('ev') && typeof evShort === 'function') try { const sh = evShort(tag, M.t, kind); if (sh && sh !== M.t) M.s = sh; } catch (e) {}   /* 動態頁短句（12/15，js/evshort.js）：一行先顯示短句，點開看原句 */   /* 動態頁（12/15 草圖甲）：記第幾週，才分得出「今天」和「這個月」 */ if (kind === 'hero' || kind === 'me') M.loc = locName(H()); if (kind === 'hero' && S.hero) { M.who = S.hero.name; M.gen = S.gen || 1; }   /* v21.26：換代以後，前一代說過的話還是掛他的名字 */ try { if (DR && DR.id) M.bg = DR.id; } catch (e) {}   // v19.36（定案草圖 07-03）：對話記地點；大事裡的話收成一張卡
-  S.msgs.push(M); if (offline && kind.startsWith('ev')) OFFN++;
+  S.msgs.push(M);
   if (S.msgs.length > 80) S.msgs.splice(0, S.msgs.length - 80);
   if (!offline) renderFeed(true);
 }
@@ -366,7 +365,7 @@ function dayStart(){
   if (!(h.bedDays > 0) && h.bedHome) delete h.bedHome;   // §D4-2b 傷好了：下次受傷再看月份
   if (h.bedDays > 0) { h.bedDays--; setAct('bed'); return; }
   if (h.privDays > 0) { if (--h.privDays <= 0) privReturn(); else setAct('private'); return; }
-  if (h.visit > 0) { if (--h.visit <= 0) visitReturn(); else { if (h.act !== 'visit') sys(h.kidGo ? `${h.name}出門去看${h.kidGo}了` : `${h.name}回老家了`); setAct('visit'); h.alpha = 0; } return; }   // v18.26：「做完工作再回去」時人也要離開村子
+  if (h.visit > 0) { if (--h.visit <= 0) visitReturn(); else { if (h.act !== 'visit') sys(h.kidGo ? `${h.name}出門去看${h.kidGo}了` : `${h.name}回老家了`); setAct('visit'); parkSay(); h.alpha = 0; } return; }   // v18.26：「做完工作再回去」時人也要離開村子
   if (h.strikeDays > 0) { h.strikeDays--; setAct('strike'); return; }
   if (h.slackDays > 0) { h.slackDays--; setAct('slack'); return; }
   if (h.trainDays > 0) { h.trainDays--; setAct('train'); return; }
@@ -438,9 +437,9 @@ function offMisHold(h){ if (!h.mission) return; if (h.campOut && typeof campEnd 
 //   人不搬位置（跟 offMisHold 不同）：在野外的要自己走回村口搭車（trip.js trOut）
 let PARKN = null;
 function misPark(h){ const o = h.mission; if (!o) return; if (h.campOut && typeof campEnd === 'function') campEnd(h); delete o.stay;
-  if (h.offMis) { S.queue.unshift(o); }   // 已經有一件放著（很少見）：這件排回最前面
+  if (h.offMis) { o.agreed = 1; o.pin = Date.now(); if (o.until) o.until = Math.max(o.until, S.day + 3); S.queue.unshift(o); }   // 已經有一件放著（很少見）：這件釘在排程最前面、期限往後延
   else h.offMis = { o, days:h.actDays || 1, at:dk() };
-  h.mission = null; h.actDays = 0; h.target = null; h.fighting = false; PARKN = o.n; if (offline) parkSay(); else queueMicrotask(parkSay); }
+  h.mission = null; h.actDays = 0; h.target = null; h.fighting = false; PARKN = o.n; queueMicrotask(parkSay); }
 function parkSay(){ if (!PARKN) return; const n = PARKN; PARKN = null; sysSee(`「${qShort(n)}」先放著，${H().name}回來再接著做`); }   // 緊接在「連夜趕回老家」那句後面
 function offMisBack(h){ const m = h && h.offMis; if (!m || offline) return false; if (['dead', 'retired', 'left', 'dying'].includes(h.act)) { delete h.offMis; return false; }
   if (h.mission || h.bedDays > 0 || h.goneDays > 0 || h.privDays > 0 || h.visit > 0 || h.strikeDays > 0 || h.slackDays > 0 || h.trainDays > 0 || h.jailed) return false;
@@ -912,7 +911,7 @@ const QH = {
     if (c === 2 || c < 0) c = h.goal === 'filial' ? (chance(.6) ? 1 : 0) : (chance(.7) ? 0 : 1);
     if (d.t === 'job') {
       if (c === 0) { h.st.self += 10; adj('trust', 6); adj('mood', -4); if (h.goal === 'filial') adj('stress', 6); say(L('stayHero')); }
-      else { h.st.forced += 10; h.parentsYield = (h.parentsYield || 0) + 1; kidGoOff(h); h.visit = 3; setAct('visit'); h.alpha = 0; sys(`${h.name}回老家了`); }
+      else { h.st.forced += 10; h.parentsYield = (h.parentsYield || 0) + 1; kidGoOff(h); h.visit = 3; setAct('visit'); h.alpha = 0; sys(`${h.name}回老家了`); parkSay(); }
     } else {
       if (c === 0 || c === 2) { h.st.self += 5; adj('stress', -5); say('對嘛，結婚又不是比賽'); }
       else { h.st.forced += 5; const al = S.npcs.filter(n => n.alive && n.role === 'villager'); if (al.length) affAdd(pick(al).id, 15); adj('stress', 4); say('……好啦，我會多出去走走'); }
@@ -1180,7 +1179,7 @@ function openMission(o, keep){
   $('mission').onclick = e => { if (e.target.id === 'mission') closeMission(); };
 }
 // v21.28：現在排進去是不是馬上出發（中午前、他在村裡閒著或休息、沒躺著沒出遠門）
-function goNow(){ const h = H(); return !offline && (h.act === 'idle' || h.act === 'rest') && hourOf() < 12 && !(h.bedDays > 0) && !(h.visit > 0) && !(h.goneDays > 0) && !(S.q && BIG_Q.has(S.q.key)); }
+function goNow(){ const h = H(); return !offline && !h.offMis /* 有一件先放著的，下週先接著做 */ && (h.act === 'idle' || h.act === 'rest') && hourOf() < 12 && !(h.bedDays > 0) && !(h.visit > 0) && !(h.goneDays > 0) && !(S.q && BIG_Q.has(S.q.key)); }
 function enqueue(o){
   if (mIn) mIn = null; else closeMission();
   if (S.queue.length >= Q_MAX) { toast('排程滿了'); return; }
@@ -3041,6 +3040,7 @@ function tmMark(o){ if (!o || o.tmk || o.kind === 'rest') return; const k = tmCa
   if (k === 'timed') { if (o.reward) o.reward = Math.round(o.reward * TIMED_X); if (o.gold) o.gold = Math.round(o.gold * TIMED_X); } }
 function tmSweep(){ (S.offers || []).forEach(tmMark); (S.agTasks || []).forEach(tmMark); (S.queue || []).forEach(tmMark); }
 const tmEst = o => o.estW ? Math.max(1, o.estW) : Math.max(1, (o.days || o.baseDays || 1) + (o.baseDays ? 0 : o.dx || 0));   /* §F1-10 v23.07：照隻數估的用 estW */   // 出發時已經算進 days 的不再加   // v22.66：找東西、調查多算的那週（map.js scnX）
+const tmShow = o => o.z === 0 && !o.estW && ['escort', 'guard'].includes(scnType(o)) ? 1 : tmEst(o);   // 畫面上寫的「預計」：草原的護送、守衛寫 1 週（跟排程 estDays 同一個），想不想放棄照舊看 tmEst
 const tmEl = o => o.d0 != null ? Math.max(1, dk() - o.d0 + 1) : 1;   // v21.28：任務做了幾週（d0 存的是第幾週）
 // v18.53（12/2 開發者「出任務的文字顯示改為『限時或不限時』『任務名稱』『達標程度』」）：例「不限時｜討伐野豬群｜打倒 6/9」
 function mLine(h){ const o = h.mission; if (!o) return '出任務'; const k = tmKind(o);
@@ -3050,7 +3050,7 @@ function mLine(h){ const o = h.mission; if (!o) return '出任務'; const k = tm
   if (o.lv && o.lv.done && h.dlv && h.dlv.k === 'rescue') pg = h.dlv.dest === 'vil' ? '帶人走回村子大門' : '帶人走回王都';   // v22.05
   return [typeof withPerson === 'function' && withPerson(o) ? '做到完' : k === 'timed' ? '限時' : k === 'open' ? '不限時' : '', o.n, pg].filter(Boolean).join('｜'); }   // v22.05：有人跟著的任務沒有時間限制、也不中途回家
 function tmTxt(h){ const o = h.mission, k = tmKind(o);
-  if (k === 'open') return `（不限時・第 ${tmEl(o)} 週，預計 ${tmEst(o)}）`;
+  if (k === 'open') return `（不限時・第 ${tmEl(o)} 週，預計 ${tmShow(o)}）`;
   if (typeof withPerson === 'function' && withPerson(o)) return '（做到完）';   // v22.05
   return `（${k === 'timed' ? '限時・' : ''}剩 ${h.actDays} 週）`; }
 // 放棄（老闆叫回來 by:'boss'、勇者自己要求 by:'hero'）：沒報酬、不算配額，心情不扣（不是他的錯）
@@ -3083,7 +3083,7 @@ function tmCard(h){ const o = h.mission, k = h.act === 'mission' && tmKind(o);
   if (typeof withPerson === 'function' && withPerson(o)) return `<div class="duty"><div class="row"><b>正在做：${esc(o.n)}</b><span class="dg g" style="font-size:12px">做到完</span></div><div class="row" style="font-size:12px;margin-top:4px"><span>${prog ? prog + '・' : ''}有人跟著他，天黑也不回家、不撤退</span></div></div>`;   // v22.05（開發者 12/15）：救援、護送、守衛伐木工人：沒有叫回來
   if (k === 'timed') return `<div class="duty risk"><div class="row"><b>正在做：${esc(o.n)}</b><span class="dg r" style="font-size:12px">限時・剩 ${h.actDays} 週</span></div><div class="row" style="font-size:12px;margin-top:4px"><span>${prog ? prog + '・' : ''}時間到沒做完就失敗</span></div></div>`;
   return `<div class="duty"><div class="row"><b>正在做：${esc(o.n)}</b><span class="dg g" style="font-size:12px">不限時</span></div>
-    <div class="row" style="font-size:12px;margin-top:4px"><span>第 ${tmEl(o)} 週（預計 ${tmEst(o)} 週）${prog ? '・' + prog : ''}</span>${L.done ? '' : `<button class="pb${RC_ARM ? ' r' : ''}" data-b="recall" style="min-height:40px;font-size:16px;padding:0 12px">${RC_ARM ? '確定叫回來？' : '叫回來'}</button>`}</div>
+    <div class="row" style="font-size:12px;margin-top:4px"><span>第 ${tmEl(o)} 週（預計 ${tmShow(o)} 週）${prog ? '・' + prog : ''}</span>${L.done ? '' : `<button class="pb${RC_ARM ? ' r' : ''}" data-b="recall" style="min-height:40px;font-size:16px;padding:0 12px">${RC_ARM ? '確定叫回來？' : '叫回來'}</button>`}</div>
     <div style="font-size:12px;color:#8a7560;margin-top:4px">叫回來＝放棄這個任務，沒有報酬</div></div>`; }
 function tmRecall(){ const h = H(), o = h.mission; if (h.act !== 'mission' || tmKind(o) !== 'open' || (typeof withPerson === 'function' && withPerson(o))) { RC_ARM = 0; return; }
   if (!RC_ARM) { RC_ARM = 1; setTimeout(() => { RC_ARM = 0; }, 4000); return; }

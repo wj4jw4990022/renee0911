@@ -73,7 +73,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 function exportNag(){ try { const k = 'guyongzhe_expnag', t = +localStorage.getItem(k) || 0; if (!t) { localStorage.setItem(k, Date.now()); return; } if (Date.now() - t < 14 * 864e5 || !S || S.day < 6) return; localStorage.setItem(k, Date.now()); ev('', '存檔', '好一陣子沒備份了：到「設定 › 搬家 › 匯出」把存檔那串文字存起來，換手機、清瀏覽器都不怕'); } catch (e) {} }
 setTimeout(exportNag, 60000);
 function save(){
-  if (noSave) return; S.lastSave = tNow(); S.vw = [VW, GX]; S.maxSeen = Math.max(S.maxSeen || 0, S.lastSave); S.sv = GAME_VER;   // v21.28（清單 8）：存檔記是哪一版存的
+  if (noSave) return; S.vw = [VW, GX]; if (OFFP) S.lastSave = OFFP.base;   /* 還有一段沒補算：離開的時間先不動，這時重開也補得回來 */ else { S.lastSave = tNow(); S.maxSeen = Math.max(S.maxSeen || 0, S.lastSave); } S.sv = GAME_VER;   // v21.28（清單 8）：存檔記是哪一版存的
   const js = JSON.stringify(S);
   try { localStorage.setItem(SAVE_KEY, js); } catch (e) {}
   try { const bk = JSON.parse(localStorage.getItem(BK_KEY) || 'null'); if (!bk || S.day - (bk.day || 0) >= 12 || bk.gen !== S.gen) localStorage.setItem(BK_KEY, JSON.stringify({ day:S.day, gen:S.gen, at:Date.now(), js })); } catch (e) {}
@@ -112,9 +112,15 @@ async function pushDisable(){ const sub = await pushSub(); prefSet('push', 0);
   if (sub) { try { await fetch(PUSH_URL + '/sub', { method:'POST', body:JSON.stringify({ sub:sub.toJSON(), off:1 }), headers:{ 'Content-Type':'text/plain' } }); } catch (e) {} try { await sub.unsubscribe(); } catch (e) {} } }
 // §A1-4（第二階段試跑第 1 條，方絢 12/22「修」）：補算前先等每個檔案都載入完。main.js 後面還有 event_more.js 等檔案，網路慢時原本會先補算，碰到還沒載入的函式就停在一半。
 //   多等 250 毫秒：lifev、care、trip 等檔案每 200 毫秒看一次、把自己接到 catchUp 上，等它們都接好
+let OFFP = null;   // 等著補算的那一段（只在記憶裡）：base＝離開的時間、nb＝離開時是不是新手期（等的時候剛好跨進第 3 個月也不補）、boot＝剛打開遊戲
+// 等的時候跳出小卡：等小卡關掉再補，不會整段跳過；自動跳的卡（featTick、t1NextTick）看到 OFFP 也先等
+function offWait(base, boot){ if (OFFP || base == null) return; OFFP = { base, nb:offNewbie(), boot }; Promise.all([syncClock(), allIn()]).then(offGo); }
+function offGo(){ const P = OFFP; if (!P) return; if (!S || $('end').classList.contains('on') || $('dying').classList.contains('on')) { OFFP = null; return; }
+  if ($('mission').classList.contains('on')) { setTimeout(offGo, 500); return; }
+  try { catchUp(P.base); } finally { OFFP = null; } save(); renderFeed(); renderAll(); }
 const allIn = () => document.readyState === 'complete' ? Promise.resolve() : new Promise(r => { const go = () => setTimeout(r, 250); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once:true }); else go(); });
 document.addEventListener('visibilitychange', () => { pushSync(document.hidden); if (document.hidden) { save(); cloudSave(JSON.stringify(S), true); }
-  else if (S) { const base = S.lastSave; Promise.all([syncClock(), allIn()]).then(() => { if (!S.paused && !$('end').classList.contains('on') && !$('dying').classList.contains('on') && !$('mission').classList.contains('on')) { catchUp(base); renderFeed(); renderAll(); } }); } });
+  else if (S && !OFFP && !S.paused && !$('end').classList.contains('on') && !$('dying').classList.contains('on') && !$('mission').classList.contains('on')) offWait(S.lastSave); });
 // 雲端存檔：存在你帳號底下（data/users/你的 id/save），只有你自己讀得到
 const cloud = { ref:null, state:'connecting', at:0, busy:false, pending:null, lastJs:'', remote:null, timer:null };
 function cloudSave(js, now){
@@ -321,7 +327,7 @@ function catchUp(base){
   const mins = (now - from) / 60000;
   const days = Math.min((ok ? OFF_MAX_DAYS : OFF_MAX_NOCLK) * WK, Math.floor(mins / (OFF_MIN_PER_DAY / WK)));   // v21.28：離線上限照月算（v21.49 起 3 個月），一個月補四輪
   const h = H(); if (days < 1 || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
-  const g0 = S.gold, lv0 = h.lv, snap = snapOf(); OFFN = 0; offline = true; S.offSp = {}; S.offIn = {}; S.offFin = {};
+  const g0 = S.gold, lv0 = h.lv, snap = snapOf(); offline = true; S.offSp = {}; S.offIn = {}; S.offFin = {};
   try { if (h.act === 'mission' && h.mission && isFight(h.mission)) offMisHold(h); else if (h.act === 'hunt') goHome(); } catch (e) { console.error(e); }   // v21.41（第七、八輪試跑錯 Y）：關掉時正在打怪／打委託的那一週，也不接著打（原本離線卡會寫「打倒 13 隻」）
   const wasPaused = S.paused; S.paused = false; let err = null;
   // v18.51（12/1 21:15 開發者錄影「一樣沒有打」）：離線補算中途出錯時，原本 offline 一直卡在 true，回來後任務不會當場打（mStep 只在線上跑）、換日不存檔……改成一定還原，並把錯誤寫在動態裡
@@ -330,8 +336,7 @@ function catchUp(base){
   finally { offline = false; S.paused = wasPaused; try { const hh = H(), m = hh && hh.offMis; S.offHeld = null; if (m && hh.act !== 'bed' && offMisBack(hh)) S.offHeld = m.o.id; } catch (e) { console.error(e); } }   // v21.32（清單 118）：放下的委託接回來
   if (err) sys(`（離線補算到一半出了錯，先算到這裡。請截圖給開發：${String((err && (err.message + ' @' + String(err.stack || '').split('\n')[1])) || err).slice(0, 120)}）`);
   const fw = (S.farmN || 0) - (snap.farmN || 0), cr = (S.cropN || 0) - (snap.cropN || 0);   // v21.37：離線種田；農作物是藥水素材，已經放進倉庫
-  const evs = OFFN;
-  sys(`你離線的這段時間（約 ${days >= WK ? Math.round(days / WK) + ' 個月' : days + ' 週'}，${evs} 件事）`);
+  sys(`你離線的這段時間（約 ${days >= WK ? Math.round(days / WK) + ' 個月' : days + ' 週'}）`);
   ev('good', '日記', `「老闆，你不在的時候我${fw > 0 ? `在田裡種了 ${fw} 週，${cr > 0 ? `收了 ${cr} 份${matName(S.cropK || farmKey())}，` : ''}` : ''}${h.lv > lv0 ? `升到了 Lv${h.lv}，` : ''}${(h.kills || 0) - (snap.kills || 0) > 0 ? `打倒了 ${fmt((h.kills || 0) - (snap.kills || 0))} 隻，` : ''}${S.gold - g0 >= 0 ? `幫你賺了 ${fmt(S.gold - g0)} 金。` : `事務所少了 ${fmt(g0 - S.gold)} 金，開銷比賺的多。`}${S.msgs.some(m => m.d >= snap.day && /^(累倒|過勞|重傷|意外|生病|病情惡化)$/.test(m.g)) ? '中間受了點傷，現在沒事了。' : h.mood < 40 ? '最近有點悶。' : S.gold - g0 >= 0 ? '一切都好！' : '其他都還好。'}」`);   // v21.36（第六輪試跑錯 G）：這段時間倒下或受傷過，不說「一切都好」   // v21.28：賠錢時不再說「賺了 -120 金，一切都好」
   try { showSummary(snap); } catch (e) { console.error(e); }
 }
@@ -370,7 +375,7 @@ function boot(){
   let reDie = false;
   if (s) { S = s; S.paused = false; if (typeof gateMig === 'function') gateMig(); try { qSeason(); } catch (e) {} try { Object.keys(S.mat || {}).forEach(k => { let ok = false; try { ok = !!matName(k) && isFinite(matPrice(k)); } catch (e) {} if (!ok) delete S.mat[k]; }); } catch (e) {}   /* v21.08：舊版留下、現在認不得的素材（例如 o0、h0）會讓「賣東西」壞掉 → 讀檔時清掉 */ if (S.pick || S.needPick) { S.paused = true; setTimeout(() => startPick(), 50); }   /* v18：選勇者選到一半關掉 */
     if (H().act === 'dying') { reDie = true; S.paused = true; dyingLeft = Math.max(3, H().dyingLeft ?? 15); }   // v17.96：瀕死時關掉重開，還是回到瀕死畫面、倒數接著算（原本直接改成重傷＝必定活下來）
-    else { const base = S.lastSave; Promise.all([syncClock(), allIn()]).then(() => { if (!$('mission').classList.contains('on')) { catchUp(base); renderFeed(); renderAll(); } }); } }
+    else { offWait(S.lastSave, 1); } }
   else {
     newGame(); S.hero = newHero(); S.needPick = 1; if (typeof gateMig === 'function') gateMig(); refreshOffers();
     S.paused = true; setTimeout(() => startPick(), 50);   // v18：一開始自己選勇者（四種職業各一位、最基本數值）
