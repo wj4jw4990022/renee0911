@@ -1,4 +1,4 @@
-// §E2-4　開寶箱的演出（方絢 12/22「開寶箱的畫面優化」）：倉庫角落的小舞台，箱子掉下來 → 鑰匙插進去轉開（斷了會斷成兩截）→ 跳幾下、縫裡漏光 → 蓋子彈開 → 東西一樣一樣跳出來落地
+// §E2-3-1　開寶箱的演出（方絢 12/22「開寶箱的畫面優化」）：倉庫角落的小舞台，箱子掉下來 → 鑰匙插進去轉開（斷了會斷成兩截）→ 跳幾下、縫裡漏光 → 蓋子彈開 → 東西一樣一樣跳出來落地
 //   好不好看光的顏色：0 普通（暖黃）、1 不錯（藍）、2 寶物（金）、3 第一次拿到的寶物（彩色）。只改畫面，開到什麼、機率、鑰匙斷不斷都照 ware.js openChest2
 //   一格＝4 點，跟寶箱圖的格子一樣大；光、灰塵都照格子畫，不用平滑漸層。寶箱、道具圖照舊
 let CX_NEXT = null;   // ware.js 開箱前填：{ lv, key:用不用鑰匙, broke, cont:是不是「再開一個」, isNew }
@@ -34,7 +34,7 @@ function cxPlan(st){ const D = st.dataset, lv = +D.lv, key = +D.key, cont = +D.c
   const rest = document.querySelector('#mBox .cxr'), box = $('mBox'), cv = st.querySelector('canvas'), W = Math.max(240, st.clientWidth || 320), g = cv.getContext('2d'), P = cxPlan(st), T = +st.dataset.t, Z = +st.dataset.z, C = CX_LT[P.lv], mid = Math.round(W / 2 / CX) * CX, bg = cxBack(W);
   cv.width = W; cv.height = CX_H; g.imageSmoothingEnabled = false;
   const I = [...st.querySelectorAll('.cx2i')].map((e, i) => { const im = e.querySelector('img'), half = Math.ceil(P.n / 2), sd = i % 2 ? -1 : 1, j = Math.floor(i / 2), step = half > 1 ? Math.min(44, (W / 2 - 84) / (half - 1)) : 0, big = P.n <= 2; return { e, im, big, x:cxQ(mid + sd * (big ? 84 : 62 + step * j)), y:CX_FL + (j % 2 ? 10 : 2) }; });
-  const t0 = performance.now(), snd = {}, S1 = (k, at, t, id, o) => { if (t >= at && !snd[k]) { snd[k] = 1; if (typeof SFX === 'function') SFX(id, o || {}); } }, lab = st.querySelector('.cx2k'); let done = false, jump = 0;
+  const t0 = performance.now(), snd = {}, S1 = (k, at, t, id, o) => { if (t >= at && !snd[k]) { snd[k] = 1; if (typeof SFX === 'function') SFX(id, o || {}); } }, lab = st.querySelector('.cx2k'); let done = false, jump = 0, last = 0;
   const cell = (x, y, w, h, c, a = 1) => { g.globalAlpha = a; g.fillStyle = c; g.fillRect(Math.round(x / CX) * CX, Math.round(y / CX) * CX, w * CX, h * CX); g.globalAlpha = 1; };
   const star = (x, y, c, s) => { cell(x, y, 1, 1, '#ffffff'); if (s > .35) { cell(x - CX, y, 1, 1, c); cell(x + CX, y, 1, 1, c); cell(x, y - CX, 1, 1, c); cell(x, y + CX, 1, 1, c); } if (s > .75) { cell(x - 2 * CX, y, 1, 1, c); cell(x + 2 * CX, y, 1, 1, c); cell(x, y - 2 * CX, 1, 1, c); cell(x, y + 2 * CX, 1, 1, c); } };
   // 一格一格的光：中間亮、外面暗，寶物多一圈慢慢轉的光條
@@ -87,5 +87,5 @@ function cxPlan(st){ const D = st.dataset, lv = +D.lv, key = +D.key, cont = +D.c
   const go = () => { if (!st.isConnected || !$('mission').classList.contains('on')) { box.removeEventListener('click', skip, true); return; }
     const now = performance.now(); let t = (now - t0) / 1000 * (P.cont ? 1.35 : 1); /* 再開一個：快一點 */ if (jump) t = Math.max(t, P.end + 1);
     if (!jump) { S1('dr', P.land, t, 'chest_drop'); if (P.key) S1('ky', P.kres, t, P.key === 2 ? 'snip' : 'anvil_soft', { v:.6 }); S1('op', P.open, t, 'chest_open'); if (P.lv >= 2) S1('st', P.open + .4, t, 'forge_star', { v:.8 }); }
-    draw(t, now); badges(t); word(t); if (t >= P.end) end(); requestAnimationFrame(go); };
+    if (!done || now - last > 60) { last = now; draw(t, now); } /* 停下來以後畫慢一點，手機不會燙 */ badges(t); word(t); if (t >= P.end) end(); requestAnimationFrame(go); };
   go(); }; }

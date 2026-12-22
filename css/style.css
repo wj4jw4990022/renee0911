@@ -3490,7 +3490,7 @@ button, .pb b, .pb small { text-wrap:balance; }
 #thea.stp .ldg p { margin:0;padding:7px 0;border-bottom:2px dashed #b89a68;font-size:17px;text-align:left; } #thea.stp .ldg p:last-child { border:0; } #thea.stp .end p { text-align:center; }
 #thea.stp .end .stmp{position:absolute;left:50%;top:calc(50% - 250px);margin-left:88px;width:64px;height:64px;box-sizing:border-box;border:5px solid #d8433a;color:#d8433a;font:34px/54px Cubic11,GenSen,sans-serif;text-align:center;opacity:0;transform:rotate(-14deg)}
 #thea.stp .cap, #thea.stp .pap, #thea.stp .got, #thea.stp .end, #thea.stp .skip { zoom:var(--z, 1); }   /* 畫面變矮、變窄時一起縮；泡泡、下面的字框、特寫的字（.ct）程式會量大小擺位置，用 calc 縮 */
-/* §E2-4 開寶箱的小舞台（chestfx.js）：外框跟小卡一樣，畫布一格 4 點 */
+/* §E2-3-1 開寶箱的小舞台（chestfx.js）：外框跟小卡一樣，畫布一格 4 點 */
 #mBox .cxs.cx2 { height:176px; box-sizing:content-box; border:3px solid #3f2631; border-radius:8px; margin:0 0 8px; overflow:hidden; background:#6b4a3a; }
 #mBox .cx2 .cx2c { display:block; width:100%; height:176px; image-rendering:pixelated; }
 #mBox .cx2 .cx2i { position:absolute; width:0; height:0; visibility:hidden; } #mBox .cx2 .cx2i img { display:none; } #mBox .cx2 .cx2i.on { visibility:visible; }
