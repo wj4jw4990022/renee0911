@@ -7,7 +7,7 @@ const WROAD = () => RY1 - 20;   // v20.78（開發者 12/7「野外第一層改�
 const layY = y => clamp(Math.floor((y - RY0 + 30) / DH), 0, 3);
 const routeOf = x => ZONES.findIndex(Z => Z.rect0 && x >= Z.rect0[0] - 8 && x <= Z.rect0[2] + 14);
 // 勇者往下一層、往上一層：先走到藤蔓那裡，再沿藤蔓爬
-function wildWay(h){ return upWay(h) || gateWay(h) || layWay(h) || forkWay(h) || farWay(h); }
+function wildWay(h){ if (S.road && !S.road.done && h === S.hero && h.leg) return [h.x, h.y];   /* §I5-2：正在去王都的路上（horse.js） */ return upWay(h) || gateWay(h) || layWay(h) || forkWay(h) || farWay(h); }
 // v21.90（開發者 12/14「再試跑一次走路時間的問題」）：接任務去下一區的下面幾層時，他在上面的路上朝著地底的目標斜斜走，越靠近目標那個左右位置就越走越慢（白白多花兩、三個小時）→ 還沒到那一區就先沿著路往前走，到了再找繩子下去
 function farWay(h){ if ((h.leg && h.leg.mode === 'tele') || layY(h.y) !== 0 || layY(h.ty) === 0) return null; const zt = routeOf(h.tx);
   if (zt < 0 || zt === routeOf(h.x) || Math.abs(h.x - h.tx) <= 1.5) return null; return [h.tx, clamp(h.y, WY0, WY1)]; }
@@ -19,9 +19,9 @@ function upWay(h){ if ((h.leg && h.leg.mode === 'tele') || routeOf(h.x) < 0) ret
 const ENTX = () => ZONES[0].rect0[0] + 46;
 function safeEnd(z){ const R = ZONES[z].rect0; if (!z) return ENTX() + 70 + 84; const F = OUTPOST[z] && BFRONT[OUTPOST[z]]; return R[0] + 2 + (F ? F[0] + 8 : 0) + 84; }   // v19.64～65：門口到安全點末端不出怪（每條路線都是）   // 草原那頭大門的門口
 function gateWay(h){ if (h.leg && h.leg.mode === 'tele') return null; const z0 = ZONES[0].rect0[0], y = clamp(h.y, WY0, WY1);
-  if (h.x > GX + 1.5 && h.x < z0) { if (h.tx >= CAP.x0 && h.leg && h.leg.mode === 'coach') { forkJump(h, CAPCOACH(), true); h.y = WY0 + 4; return [h.x, h.y]; }   // v19.72：村子的驛馬車＝付錢、瞬間到王都
+  if (h.x > GX + 1.5 && h.x < z0) { if (h.tx >= CAP.x0 && h.leg && ['coach', 'horse'].includes(h.leg.mode)) { if (!roadGo(h, 'cap')) return [h.x, h.y]; forkJump(h, h.leg.mode === 'horse' ? hsEnt() : CAPCOACH(), true); h.y = WY0 + 4; roadLand(h); return [h.x, h.y]; }   // v19.72：村子的驛馬車＝付錢、瞬間到王都
     forkJump(h, h.tx >= z0 ? ENTX() : GX, true); if (h.tx >= z0) h.y = WY0 + 4; return [h.x, h.tx >= z0 ? h.y : GY]; }   // v19.86（開發者 12/6「切到野外後，就直接到平地上，再走向目的地」）：原本只換了左右、高度還是村子的，會斜斜走下來
-  if (h.tx <= GX + 1.5 && h.leg && h.leg.mode === 'coach' && wGroup(h.x) === 'c') { const cx = CAPCOACH(); if (Math.abs(h.x - cx) > 1.5) return [cx, y]; forkJump(h, GX, true); h.y = GY; return [h.x, h.y]; }   // 從王都坐馬車回村子
+  if (h.tx <= GX + 1.5 && h.leg && ['coach', 'horse'].includes(h.leg.mode) && wGroup(h.x) === 'c') { const cx = h.leg.mode === 'horse' ? hsEnt() : CAPCOACH(); if (Math.abs(h.x - cx) > 1.5) return [cx, y]; if (!roadGo(h, 'vil')) return [h.x, h.y]; forkJump(h, GX, true); h.y = GY; roadLand(h); return [h.x, h.y]; }   // 從王都坐馬車回村子
   if (h.tx <= GX + 1.5 && h.x >= z0 && h.x < ZONES[0].rect0[2] + 14 && layY(h.y) === 0) { if (Math.abs(h.x - ENTX()) > 1.5) return [ENTX(), y]; forkJump(h, GX, true); h.y = GY; return [h.x, h.y]; }
   return null; }
 // v19.16 岔路口（A2-4、K2-3 12/4 14:17 草圖「跟著改的三個地方」）：草原地面三個木牌＋往上的小土路（往森林、往荒地、往王都）；
@@ -47,7 +47,7 @@ function forkWay(h){ if (layY(h.y) !== 0 || (h.leg && h.leg.mode === 'tele')) re
   const job = h.act === 'mission' && h.mission && !['go', 'back', 'home', 'free', 'nout', 'prep', 'camp'].includes(mPhase(h));   // v21.92（開發者 12/14「修」）：工作時段還在去的路上，也走到出口再換區（到了那一區，下面 gh === gt 就放手，護送、救援照劇情走）
   const gh = wGroup(h.x), gt = wGroup(h.tx); if (gh === gt) return null; const y = clamp(h.y, WY0, WY1);
   // 王都的馬車：付錢、瞬間到任何已開放的地區（隔一區以上、錢夠、不是很省的人才坐）
-  if (h.act !== 'mission' && gh === 'c' && gt !== 'g' && gt !== 'f' && ancOf(gt).length >= 3 && zoneOpen(KZ[gt]) && h.wallet >= CAPFARE(gt) && !(h.goal === 'etf' || hx(h, 'H') < .3) || (h.act !== 'mission' && gh === 'c' && CAPB && CAPB.k === gt)) {   /* 出任務照舊走路，不另外付馬車錢 */
+  if (h.act !== 'mission' && !(gt === 'w' && typeof cbOpen === 'function' && cbOpen()) /* §A2-5-1：有王都分部，荒地就在隔壁，走過去（有馬就騎馬） */ && gh === 'c' && gt !== 'g' && gt !== 'f' && ancOf(gt).length >= 3 && zoneOpen(KZ[gt]) && h.wallet >= CAPFARE(gt) && !(h.goal === 'etf' || hx(h, 'H') < .3) || (h.act !== 'mission' && gh === 'c' && CAPB && CAPB.k === gt)) {   /* 出任務照舊走路，不另外付馬車錢 */
     const cx = CAPCOACH(), now = performance.now(), zn = KNM[gt];
     if (Math.abs(h.x - cx) > 1.5) return [cx, y];
     if (typeof offline === 'undefined' || !offline) { if (!CAPB || CAPB.k !== gt) { CAPB = { k:gt, t:now, text:pickS([`去${zn}！`, `麻煩載我去${zn}`, `${zn}，出發！`]) }; return [h.x, h.y]; } if (now - CAPB.t < 1400) return [h.x, h.y]; }
@@ -687,6 +687,6 @@ const zgGrass = () => { const Z = zg(); return !Z.all && !!Z.f && !Z.go && topZ(
 const zgAmb = () => { const Z = zg(); return !!Z.all || Z.m1 != null && S.day > Z.m1; };
 function zgMis(o){ if (!o || o.z !== 1) return; const Z = zg(); if (!Z.all && Z.m1 == null) Z.m1 = S.day; }
 // 荒地起每月多付的錢（data.js upkeep）：卡看過的下個月才算
-const zgUpk = z => { const Z = zg(); return Z.w && (Z.w.m == null || S.day <= Z.w.m) ? 0 : UPK_Z[z] || 0; };
+const zgUpk = z => UPK_Z[z] || 0;
 // 許願：去過所有開了的區以後，許開到最遠的那一區（sim.js newWish）
 function zgWish(){ const z = topZ(); return { k:'zone', z, t:30, p:0, n:`想在${ZONES[z].n}打 30 隻怪`, until:S.day + 18 }; }

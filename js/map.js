@@ -85,7 +85,7 @@ const HW_SPD = { light:.6, heavy:.45 }, hwOn = h => !!(h && h.hw && h.act === 'b
 const RY0 = 136, RY1 = 148, WY0 = RY1 - 14, WY1 = RY1 - 4;   // v20.49（開發者 12/7 截圖圈起來「淺綠色那一條才是道路，現在站的是剖面圖的土地」）：走動範圍移到淺綠色草地上 134～144（下面的土塊是剖面）   // v19.78（開發者 12/6「勇者與怪物應該貼著地面，現在卻懸浮了」）：走動的範圍 WY0～WY1 從路面上方 136～148 移到路面上 148～158（路面 146～162），RY1 還是地面線
    // v19.59（12/6 14:24 開發者選甲：照草圖 02-03 改成樹腳下一條細路）：勇者和怪物走在細路上；野外勇者和怪物活動的範圍（v17.34：路面縮成和村子一樣 124～150，怪物站在路上）
 // 依序：草原、森林、王都、荒地、礦坑、海岸、雪山、魔王城；越遠越長
-const WSEG = [['z', 0, 630], ['z', 1, 440], ['cap', -1, 480], ['z', 2, 470], ['z', 3, 500], ['z', 4, 530], ['z', 5, 570], ['z', 6, 640]];   // v19.61 草原加寬（02-05）、v19.64 再加寬放草藥田、v19.65 每條路線加寬 180、v19.67（開發者 16:01 選甲）草原再加寬 200，農田和岔路口中間一片打怪區   // v19.70：王都加寬（城堡、兩棟皇室房屋、驛站、一台馬車）
+const WSEG = [['z', 0, 630], ['z', 1, 440], ['cap', -1, 800], ['z', 2, 470], ['z', 3, 500], ['z', 4, 530], ['z', 5, 570], ['z', 6, 640]];   // v19.61 草原加寬（02-05）、v19.64 再加寬放草藥田、v19.65 每條路線加寬 180、v19.67（開發者 16:01 選甲）草原再加寬 200，農田和岔路口中間一片打怪區   // v19.70：王都加寬（城堡、兩棟皇室房屋、驛站、一台馬車）
 const WSEG_OLD64 = [430, 260, 140, 290, 320, 350, 390, 460];   // 舊存檔換算位置用
 const CAP = { x0:0, x1:0 };
 let WW = VW + 24;
@@ -104,7 +104,7 @@ let vilHits = [];
 // §新-1 v23.07（Duet v23.06 三局：開場說「我先去草原」，狀態卻寫「回家中」，選「不用」的真的先走回家）：開場那天（h.noBf）6 點答完就直接出村，不等 7 點
 const huntWake = h => h && h.noBf === dk() ? 0 : 7;
 function heroMapRaw(h){
-  if (h.act === 'hunt' && h.zone >= 0) return hourOf() < huntWake(h) && !h.campOut ? 'vil' : ZONES[h.zone].map;
+  if (h.act === 'hunt' && h.zone >= 0) return hourOf() < huntWake(h) && !h.campOut && h.postWake !== dk() /* 住據點、分部的早上人在那邊 */ ? 'vil' : ZONES[h.zone].map;
   if (h.act === 'camp' && h.campZ >= 0 && ZONES[h.campZ]) return ZONES[h.campZ].map;   // v21.05：營地   // v17.10：7:00 前在家準備
   if (h.act === 'mission' && h.mission) { if (MSPOT[h.mission.ag] || h.mission.ug) return 'vil'; const z = h.mission.z;
     const ph = mPhase(h); if (ph === 'prep') return 'vil'; if (ph === 'home') return inVil(h) ? 'vil' : 'wild';   // v17.13：還在回村的路上就照實際位置
@@ -178,7 +178,7 @@ let G_MUL = 1;
 // v21.64（開發者 12/13「勇者在村莊走路的速度太快了，移動速度跟野外一樣」）：村子裡走路＝野外的 34（跛腳一樣打折）；走得慢的份用時鐘放慢補回來（V.slow，main.js slowMul），幾點到照舊
 // 12/21：村子裡走路、走階梯、走門前小路都是 50（VIL_K＝WILD_K＝50÷34）；時鐘放慢的份照原本 34 算（V.slow 除回 VIL_K），所以時間流速跟原本一樣，只是比較早走到
 const VIL_K = WILD_K, V_SPD = 34 * VIL_K, vLame = h => (hasP(h, 'lame') ? [.7, .85, .95][h.aid || 0] : 1) * (hwOn(h) && !vCarry() ? HW_SPD[h.hw.k] || .6 : 1);   // §D4-2：受傷走回來比較慢（被擡著的照擡的人走）
-function vilTick(dt0, now){ homeSync(H());
+function vilTick(dt0, now){ homeSync(H()); if (S.hero && S.hero.horse) hsVilTick(S.hero, heroMapRaw(S.hero));   /* §I5：馬拴著、跟著他（horse.js） */
   const dt = dt0 * Math.max(0, Math.min(G_MUL, 30)), h = H(), raw = heroMapRaw(h), alive = !['dead', 'retired', 'left'].includes(h.act) && !heroHidden(h);
   if (V.lastRaw === 'vil' && raw !== 'vil' && alive && V.x != null && !offline) { V.exiting = now + 3000; V.exT = 0; }   // §D3-3a v23.09（方絢 12/22）：出門前不再憑空補藥水，改成公會每天送到事務所櫃子（gldpot.js）   // 要出門：先走到村口（v21.64：走多久都等他，走到才出發）
   else if (V.exiting && raw === 'vil') V.exiting = 0;   // v21.64：還沒走到村口就改變主意：從現在的地方接著走，不跳回村口
@@ -188,7 +188,7 @@ function vilTick(dt0, now){ homeSync(H());
   if (raw !== 'vil' && !V.exiting) { GPM = null; V.inside = null; V.pk = null; V.p = 0; V.fa = 1; return; }
   if (CH && !V.inside) { const c = chasePos(now); V.t = 0; V.st = null; V.x = c.hx; V.y += clamp(V_WALK - V.y, -40 * dt, 40 * dt); V.mv = c.run; V.left = false; V.pk = null; V.p = 0; V.fa = 1; return; }   // v17.90：抓小偷
   if (vMeet()) { if (V.x == null || V.inside || V.pk || V.st || (V.t || 0) !== 0 || V.exiting) S.carry.ph = 'carry'; else { carryMeetTick(dt, dt0); return; } }   // §D4-2 v23.06：擔架還沒走到他身邊，他在原地等（不在大街上就直接擡）
-  if (!V.exiting) GPM = null; let goal = V.exiting ? (V.x != null && gpMorn(h, now) ? [gpMornGo(), 0] : ['gate', 0]) /* §D3-3a：櫃子還有小弟送的藥水，先拿再出門 */ : vilGoal(h), tx;
+  if (!V.exiting) GPM = null; let goal = V.exiting ? (V.x != null && gpMorn(h, now) ? [gpMornGo(), 0] : hsExitGoal(h)) /* §D3-3a：櫃子還有小弟送的藥水，先拿再出門；§I5：有馬的先到住的地方門口上馬，再騎去村口 */ : vilGoal(h), tx;
   const inGoal = goal && goal[1] ? goal[0] : null;
   if (V.x == null && inGoal && vDoor(inGoal)) { V.t = VT[inGoal] || 0; V.pk = inGoal; V.p = 0; V.fa = 1; vOnPath(); V.inside = null; return; }   // 剛載入：v20.82（開發者 12/7「勇者還沒走到家，卻跳出在家睡覺的動畫」）不再直接放進屋裡，從門前小路走進去、進了門小窗才出來
   // 在門前小路上（或屋裡），但現在要去別的地方：先在門口淡入，再沿小路走出來
@@ -211,7 +211,7 @@ function vilTick(dt0, now){ homeSync(H());
   { const tt = goal ? (VT[goal[0]] ?? 0) : (V.t || 0);
     if (tt !== (V.t || 0)) { onT = false; const nx = V.t + Math.sign(tt - V.t), a = Math.min(V.t, nx), up = V.t === a, SA = stairOf(a, up, V.x ?? tx, tx), here = up ? SA.lo : SA.hi, there = up ? SA.hi : SA.lo;
       tx = here; if (Math.abs(V.x - here) < 2 && Math.abs(V.y - V_WALK) < 1) { V.st = { from:V.t, to:nx, p:0, x0:here, x1:there }; return; } } }
-  const d = tx - V.x, far = Math.abs(d), sp0 = V_SPD * vLame(h), sp = sp0 * dt * (hwOn(h) && !vCarry() && hwPause(now) && !V.pk ? 0 : 1);   // §D4-2：一跛一跛，走幾步停一下
+  const d = tx - V.x, far = Math.abs(d), sp0 = V_SPD * vLame(h), sp = sp0 * hsVilSp(h) * dt * (hwOn(h) && !vCarry() && hwPause(now) && !V.pk ? 0 : 1);   // §D4-2：一跛一跛，走幾步停一下
   V.mv = far > 1.5; if (V.mv && (goal || V.exiting)) V.slow = sp0 / VIL_K / (V.exiting ? 150 : far > 150 ? 130 : 70);   // 原本的速度，拿來算時鐘要放慢多少
   if (V.mv) { V.left = d < 0; V.x += Math.sign(d) * Math.min(far, sp); }
   const atDoor = goal && onT && far < 3, ty = atDoor && goal[1] ? V_DOOR : atDoor && goal[2] ? goal[2] : V_WALK;
@@ -244,7 +244,7 @@ const LZ = {
   sleep: { n:'早點睡',       g:['home', 1],  txt:() => '累了，早點睡' },
   nap:   { n:'補眠',         g:['home', 1],  txt:() => '在家補眠，晚上要上工' },   // v18.7：夜間任務的白天
   pray:  { n:'去神殿祈禱',   g:['temple', 0], txt:() => '在神殿祈禱' },   // v18.33 開發者 12/1：新增 6 種
-  horse: { n:'照顧馬',       g:['stable', 0], txt:() => `在馬廄照顧${(H().horse || {}).name || '馬'}` },
+  horse: { n:'照顧馬',       g:['home', 0], txt:() => `在門口幫${(H().horse || {}).name || '馬'}刷毛` },
   kids:  { n:'陪小孩玩',     g:['stage', 0], txt:() => '在廣場陪小孩玩' },
   guild: { n:'去公會交流',   g:['guild', 0], txt:() => '在公會和冒險者聊天' },
   stars: { n:'看星星',       get g(){ return starUp() ? ['pond', 0] : ['stage', 0]; },  txt:() => starUp() ? '躺在草地上看星星' : '在廣場等天黑' },
@@ -777,7 +777,7 @@ function drawVillage(now){
       if (b.k === 'office' && typeof boxCabFixed === 'function') boxCabFixed(Math.round(b.x + b.w / 2) - 26, gy, now);   // §錢-2 87-17：事務所門左邊的藥水櫃（平常關著）   // v19.10（設-5）：蓋了哪些設施，外面就多小東西
       if (b.k === 'clinic' && typeof clinicProps === 'function') clinicProps(ix, iy, F[0], F[1], now);   // v22.16：事務所捐錢，診所外面跟著變（js/office5.js）
       if (b.k === 'smith') { for (let i = 0; i < 3; i++) { const q = (now / 900 + i / 3) % 1; ctx.fillStyle = `rgba(210,210,210,${.55 - q * .55})`; ctx.fillRect(ix + 13 + Math.sin(q * 6) * 2, iy - 1 - q * 20, 3 + q * 3, 3 + q * 3); } smithFire(ix, iy, now); if (typeof smithProps === 'function') smithProps(ix, iy, F[0], F[1], now); }   // v22.35：鐵匠鋪換成跟村子同畫風的圖（開發者 12/16 選甲），煙從新煙囪冒、爐火一閃一閃
-      if (b.k === 'stable' && h.horse && heroMap(h) === 'vil' && !(h.leg && h.leg.mode === 'horse') && !lzAt(h, 'horse')) drawRideSpr(ctx, 'horse_stand', ix + F[0] - 10, gy - 1, false);
+      hsBld(b, ix, F, gy, now);   // §I5：住處門口拴他的馬、事務所旁邊拴你的馬、馬廄養退休的馬（horse.js）
       const label = b.k === 'home' ? (HOME_B !== 'home' ? '出租小屋' : `${h.name}${famRing(h) ? '家' : '的家'}`) : b.k === 'office' ? `${agName()}事務所` : sh ? sh.shop.slice(0, 4) : b.k === 'house' ? '' : b.n;
       const hNear = heroMap(h) === 'vil' && V.x != null && !V.inside && (V.t || 0) === t && Math.abs(V.x - (ix + F[0] / 2)) < 30;   /* v21.26：走過去的時候也收（試玩報告「小小楓家」） */   // v20.84（12/8 試跑「鐵 鐵牛 家」）：他站在門牌前面，門牌先收起來，不跟他的名字疊在一起
       if (label && !hNear && !(b.k === 'office' && typeof elvNoTag === 'function' && elvNoTag())) nameTag(ctx, label, ix + F[0] / 2, gy + 9, b.k === 'office' || b.k === 'home' ? 'hero' : 'npc');
@@ -1084,7 +1084,7 @@ function drawMap(now){
       const lying = view === 'vil' ? h.act === 'dying' || (vCarry() && (!vMeet() || S.carry.w != null)) : (h.act === 'bed' && !hwOn(h)) || h.act === 'slack' || h.act === 'dying' || sleeping() || !!(SCN && !SCN.off && SCN.down) || !!(ELX && ELX.down) || (mPhase(h) === 'camp' && !postZ(h) && !(typeof mcTent === 'function' && mcTent(h)) && (hourOf() >= 22.5 || hourOf() < 6.5));
       if (!lying) { ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(hx0, hy0 + 1, 8, 2.6, 0, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(242,193,78,' + (.55 + .25 * Math.sin(now / 400)) + ')'; ctx.lineWidth = .8; ctx.beginPath(); ctx.ellipse(hx0, hy0 + 1, 9.5, 3.2, 0, 0, 7); ctx.stroke(); }   // v17.1：主力腳下光圈
       if (view === 'vil' && vMeet()) drawCarryEmpty(now, Math.round(hy0)); else if (view === 'vil' && vCarry()) drawCarry(now, Math.round(hx0), Math.round(hy0));
-      RIDE_FRONT = null; RIDE_HA = 1; const ride = view === 'vil' ? 0 : drawRide(now, h, Math.round(hx0), Math.round(hy0));   // v17.12：馬、驛馬車、傳送陣
+      RIDE_FRONT = null; RIDE_HA = 1; const ride = view === 'vil' ? (lying ? 0 : hsVilRide(now, h, Math.round(hx0), Math.round(hy0))) : drawRide(now, h, Math.round(hx0), Math.round(hy0));   // v17.12：馬、驛馬車、傳送陣
       ctx.globalAlpha = h.alpha * vfa * RIDE_HA;
       { const t = ctx.getTransform(), Y = Math.round(hy0) - 8; HERO_SCR = { x:t.a * Math.round(hx0) + t.e, y:t.d * Y + t.f, r:18 * t.a, at:now }; if (ride === 'hide') HERO_TOP = { up:22 * t.d, at:performance.now() }; }   // v21.53：坐驛馬車時不畫他，「？」貼著車頂
         // v19.29：記住他畫在畫面哪裡（村子、野外都記），點他用這個判斷
@@ -1093,6 +1093,7 @@ function drawMap(now){
       else if (am && am.fight) { const R = arenaRound(now, am.kind); let ox = 0; if (R.p > .1 && R.p < .38) ox = 3;   // v17.49：鬥技場：踏步揮擊；對手回擊時後退＋閃
         if (!['train', 'coach', 'smith'].includes(am.kind) && R.r % 2 && R.p > .75 && R.p < 1) { ox = -2; if (Math.floor(now / 60) % 2) ctx.globalAlpha = h.alpha * vfa * .35; }
         drawSprite(ctx, h, Math.round(hx0 + ox), Math.round(hy0), false, now, { moving:false, left:false, atkT:R.t0 }); ctx.globalAlpha = h.alpha * vfa; }
+      else if (view === 'vil' && ride) { drawSprite(ctx, h, Math.round(hx0), Math.round(hy0) - ride, false, now, { moving:false, left:V.left, noEmo:true }); if (RIDE_FRONT) drawRideSpr(ctx, RIDE_FRONT[0], RIDE_FRONT[1], RIDE_FRONT[2], RIDE_FRONT[3], RIDE_AX); }   // §I5：在村子裡騎著馬走
       else if (view === 'vil') drawSprite(ctx, h, Math.round(hx0), Math.round(hy0), lying || (!V.mv && lzAt(h, 'stars')), now, { moving:V.mv || !!(LZ_W && LZ_W.mv) || (lzAt(h, 'kids') && Math.floor(now / 1600) % 2 === 1), left:lzAt(h, 'pray') ? false : LZ_W && !V.mv ? LZ_W.left : V.left, crouch:!V.mv && (lzAt(h, 'fish') || lzAt(h, 'pray')), noEmo:!V.mv && lzAt(h, 'stars') }); else if (ride !== 'hide') { const fx = heroFx(h, now), foe = h.target || (fx && (fx.ghost || fx.tg)) || scnFoe(h, now), d = foe && foe.x < hx0 ? -1 : 1; let ox = 0, oy = 0;
         if (fx && fx.charge) { const p = Math.max(0, now - fx.t) / 1000; if (p > 1.42 && p < 2.2) { ox = -d * Math.round(6 * Math.min(1, (p - 1.42) * 4) * (p < 1.9 ? 1 : (2.2 - p) / .3)); if (p < 1.75 && Math.floor(now / 60) % 2) ctx.globalAlpha = h.alpha * .35; } }   // v17.45：魔王反擊，被擊退
         else if (view === 'wild' && (!fx || fx === HFX || fx.hx)) { const q = ffHero(h, now, FGT.L.length ? (FGT.L[FGT.L.length - 1].left ? 1 : -1) : d); ox = q.ox; oy = q.oy; FGT.tint = q.tint; }   // §D1-5
@@ -1180,7 +1181,7 @@ function mapClick(x, y){
        mayor:() => npc('mayor') && npc('mayor').alive ? openNpcPop('mayor') : toast('村長家'), tavern:() => npc('tao') && npc('tao').alive ? openNpcPop('tao') : toast('酒館'),
        arena:() => openSheet('office', 'comp'), stage:() => vcOpen('stage'), inn:() => vcOpen('inn'), house:() => vcOpen('house', o.i),   /* v21.55：看現在有誰（js/vcard.js） */
        gate:() => { if (V.look) return toast('村口'); V.pan = VW + 80; V.panT = performance.now(); },
-       stable:() => toast(h.horse ? `${h.name}的馬，每月飼料 ${HORSE_FEED} 金` : `馬一匹 ${HORSE_PRICE} 金，${h.name}存夠錢會自己來買`),
+       stable:() => toast(S.oldH ? `「${S.oldH.name}」在這裡養老` : `馬一匹 ${HORSE_PRICE} 金。${h.horse ? `${h.name}的「${h.horse.name}」拴在住的地方門口` : `${h.name}存夠錢會自己來買`}`),
        station:() => toast(`驛馬車：村口 ↔ 王都，一趟 ${COACH_FARE} 金（由${h.name}自己付）`),
        tailor:() => openSheet('gear', 'proc'),   /* v21.13：裁縫店做皮布已經有了（打造 › 加工），點了直接去 */ shop:() => openSheet('gear', 'shop'), grave:() => toast('墓園'), monument:() => toast(S.wall && S.wall.length ? `歷代勇者紀念碑：${S.wall.map(w => w.name).join('、')}` : '歷代勇者紀念碑：還沒有刻上名字'), rent:() => toast('空房：出租給外地人'), well:() => toast('水井'), garden:() => toast('菜園'), laundry:() => toast('晒衣繩'), pond:() => toast('池塘：可以釣魚'),
        telepad:() => toast(teleOpen() ? `傳送陣：一次 ${TELE_FEE} 金（事務所付），去王都以後很遠的地方時會用` : '傳送陣預定地：事務所升到「王國」階段才會蓋好'), home:() => toast(HOME_B !== 'home' ? `出租的小屋：一個月 260 金，${h.name}現在住${homeOf(h).n}` : `${h.name}${h.house ? '自己買的房子' : '租的小房子'}${kidHere(h) ? (famNoLove(h) ? '，和孩子一起住' : '，一家人住在這裡') : h.married ? '，和另一半一起住' : ''}${V.inside === 'home' ? '（現在在家）' : ''}`) })[o.k]();
@@ -1193,7 +1194,7 @@ function mapClick(x, y){
   if (mt.elite && ZONES[mt.elite.z].map === view && Math.hypot(x - mt.elite.x, y - mt.elite.y) < 16) return toast(`${ELITE_N[mt.elite.z]}：在${ZONES[mt.elite.z].n}打怪時可能遇上，打贏有大獎，打輸可能重傷`);
   if (mt.lost && ZONES[mt.lost.z].map === view && Math.hypot(x - mt.lost.x, y - mt.lost.y) < 14) return toast(`迷路的旅人：讓${h.name}去${ZONES[mt.lost.z].n}打怪就有機會找到他`);
   if ((mt.chests || []).some(c => ZONES[c.z].map === view && Math.hypot(x - c.x, y - c.y) < 12)) return toast(`寶箱：去那一區打怪時有機會打開`);
-  if (x >= CAP.x0 && x <= CAP.x1) return toast('王都：事務所任務的大客戶和武鬥大會都在這裡');
+  if (x >= CAP.x0 && x <= CAP.x1) return capTap(x, y) || toast('王都：事務所任務的大客戶和武鬥大會都在這裡');
   const z = ZONES.findIndex(Z => x >= Z.rect[0] && x <= Z.rect[2] + 14);
   if (z < 0) return;
   if (!zoneOpen(z)) return toast(`${ZONES[z].n}還沒開放：要先打倒${ZONES[z - 1].n}的守門`);
@@ -2184,7 +2185,7 @@ function drawCamp(now, view){
 }
 // 營地的晚上：勇者傳來一句話（只是聊天，不影響數值）
 function campLine(h){
-  const o = h.mission, cn = o && o.comp && npc(o.comp), hut = o.z >= 1 && OUTPOST[o.z], L0 = [hut ? `今天就到這裡，在${OUTPOST_N[o.z]}歇著` : '今天就到這裡，生火紮營了', '野外的星星好多', '明天再拚一下', hut ? '這裡的床好硬……' : '睡袋好硬……', `${ZONES[o.z].n}的晚上好冷`];
+  const o = h.mission, cn = o && o.comp && npc(o.comp), hut = o.z >= 1 && OUTPOST[o.z], L0 = [hut ? `今天就到這裡，在${cbPostN(o.z)}歇著` : '今天就到這裡，生火紮營了', '野外的星星好多', '明天再拚一下', hut ? '這裡的床好硬……' : '睡袋好硬……', `${ZONES[o.z].n}的晚上好冷`];
   if (h.married || (famNoLove(h) && kidHere(h))) L0.push(kidHere(h) ? `${h.child.name}睡了嗎？好想回家` : '不知道家裡還好嗎……');
   if (cn) L0.push(`${cn.name}在烤肉，聞起來好香`, `跟${cn.name}聊到半夜，${cn.name}其實人很好`);
   if (o.win === 0) L0.push('……這次好像有點難', '今天被打得好慘');
@@ -2240,7 +2241,7 @@ function mTxt(h){ const o = h.mission, ph = mPhase(h), hr = hourOf(), w = mWin(o
   if (o.nite && ph === 'home') return hr >= 22.5 ? '收工回家，倒頭就睡' : '收工回到村子了';
   if (o.nite && ph === 'camp' && hr < 20) return `白天在營地補眠（20:00 開始「${o.n}」）`;
   return { prep:'準備出門（07:00 出發）', go:`出發去「${o.n}」`, back:heroMapRaw(h) === 'vil' ? '收工回到村子了' : '收工回家中', home:hr >= 22.5 ? '在家睡覺' : '收工了，晚上在村子裡放鬆',
-    camp:o.z >= 1 && OUTPOST[o.z] ? (typeof postIn === 'function' && !postIn(h) ? `收工了，走去${OUTPOST_N[o.z]}` : hr >= 22.5 || hr < 6.5 ? `在${OUTPOST_N[o.z]}睡覺` : `在${OUTPOST_N[o.z]}休息`) /* v22.42（檢查員）：還在走就寫走去，到了才寫睡覺 */ : o.tent ? (hr >= 22 || hr < 6 ? '在帳篷裡睡覺' : hr < 7 ? '收帳篷，等一下接著打' : hr < 19 ? '紮營' : '在營火邊吃乾糧') /* v22.48 */ : hr >= 22.5 || hr < 6.5 ? '在帳篷裡睡覺' : '在營地休息', free:hr >= 22.5 ? '在家睡覺' : hr < w[0] ? `${fmtH(w[0])} 要去「${o.n}」` : '今天的工作結束了' }[ph] || ''; }
+    camp:o.z >= 1 && OUTPOST[o.z] ? (typeof postIn === 'function' && !postIn(h) ? `收工了，走去${cbPostN(o.z)}` : hr >= 22.5 || hr < 6.5 ? `在${cbPostN(o.z)}睡覺` : `在${cbPostN(o.z)}休息`) /* v22.42（檢查員）：還在走就寫走去，到了才寫睡覺 */ : o.tent ? (hr >= 22 || hr < 6 ? '在帳篷裡睡覺' : hr < 7 ? '收帳篷，等一下接著打' : hr < 19 ? '紮營' : '在營火邊吃乾糧') /* v22.48 */ : hr >= 22.5 || hr < 6.5 ? '在帳篷裡睡覺' : '在營地休息', free:hr >= 22.5 ? '在家睡覺' : hr < w[0] ? `${fmtH(w[0])} 要去「${o.n}」` : '今天的工作結束了' }[ph] || ''; }
 // ================= v17.9：結果揭曉、武鬥大會、地下夜班、升格考核、村民請託 =================　§F4 §名-2 §C2-3
 let RES = null;   // 地圖中間的結果橫幅
 // 小人（觀眾、擡擔架的村民、考官）
@@ -2325,12 +2326,12 @@ function scnCnt(){ const s = SCN; if (!s) return ''; { const o = H() && H().miss
 const TRN = ['八強', '四強', '決賽'];
 // v19.19（H6、12/3 定「每場開打前可叮嚀三種打法」）：三場改成一場一場算；第二、三場開打前停下來問怎麼打，聽不聽看個性和信任
 function tourPlan(st){
-  const h = H(), P = power(h);
+  const h = H(), P = power(h), P0 = powerS(h);   // 對手照沒有家人好處時的戰力排（kin.js）
   const ppl = [{ n:h.name, me:1, P }];
-  [['rival', 0], ['rival2', 1]].forEach(([id, i]) => { const n = npc(id); if (n && n.alive) ppl.push({ n:n.name, ag:S.rivals[i].n, ai:i, P:P * rand(.85, 1.2) * clamp(1 + (S.rivals[i].fame - S.fame) / 2500, .85, 1.2) }); });
+  [['rival', 0], ['rival2', 1]].forEach(([id, i]) => { const n = npc(id); if (n && n.alive) ppl.push({ n:n.name, ag:S.rivals[i].n, ai:i, P:P0 * rand(.85, 1.2) * clamp(1 + (S.rivals[i].fame - S.fame) / 2500, .85, 1.2) }); });
   const pool = [...TOUR_NAMES].sort(() => Math.random() - .5);
-  while (ppl.length < 8) ppl.push({ n:pool.pop(), P:P * rand(.55, 1.15) });
-  const pl = { st, my:[], log:[], place:0, hurt:null, champ:null, done:0, P, rnd:S.tour && S.tour.ppl ? S.tour.ppl.map(x => ({ ...x, P:x.me ? P : P * x.k })) : ppl.sort(() => Math.random() - .5) };
+  while (ppl.length < 8) ppl.push({ n:pool.pop(), P:P0 * rand(.55, 1.15) });
+  const pl = { st, my:[], log:[], place:0, hurt:null, champ:null, done:0, P, rnd:S.tour && S.tour.ppl ? S.tour.ppl.map(x => ({ ...x, P:x.me ? P : P0 * x.k })) : ppl.sort(() => Math.random() - .5) };
   tourCalc(pl); return pl; }
 const tourPref = h => hasT(h, 'brave') || hasT(h, 'hot') || dw(h, 'status') ? 2 : hasT(h, 'careful') || dw(h, 'tranquility') ? 0 : 1;
 function tourRoll(pl, mm){ const st = mm.st, m = [.9, 1, 1.15][st]; mm.win = chance(clamp(.5 + (pl.P * m - mm.P) / (pl.P * m + mm.P) * 1.8, .05, .95));
@@ -2349,11 +2350,11 @@ function tourStart(st){ const h = H(), hr = hourOf();
   if (offline || hr >= 15 || busyAway(h) || h.act === 'mission') { runTour(st); return; }   // 來不及演就照舊直接算
   S.tourShow = { day:dk(), pl:tourPlan(st), said:0, start:Math.max(10, Math.ceil(hr + .5)) };
   if (h.act === 'hunt') goHome();
-  sys(`武鬥大會 ${fmtH(S.tourShow.start)} 開打，地點在村子的鬥技場`); }
+  sys(`武鬥大會 ${fmtH(S.tourShow.start)} 開打，地點在王都的大競技場`); }
 const tR = k => S.tourShow.start + k * 2.5;   // 第 k 場開始的時間，每場 2 小時
-function tourRound(){ const T = S.tourShow; if (!T || T.day !== dk()) return -1; const hr = hourOf(); if (hr < T.start - .5 || hr >= T.start + 7) return -1; return clamp(Math.floor((hr - T.start) / 2.5), 0, 2); }
+function tourRound(){ const T = S.tourShow; if (!T || T.day !== dk() || T.cap) return -1;   /* §A2-5-2：在王都大競技場比，不在村子裡演（capnew.js） */ const hr = hourOf(); if (hr < T.start - .5 || hr >= T.start + 7) return -1; return clamp(Math.floor((hr - T.start) / 2.5), 0, 2); }
 function tourTick(hr){ const T = S.tourShow; if (!T) return;
-  if (T.day !== dk() || offline) { tourApply(T.pl); return; }
+  if (T.day !== dk() || offline) { tourApply(T.pl); return; } if (T.cap === 1) return;   // 一場一場演：capnew.js
   while (T.said < T.pl.my.length && hr >= tR(T.said) + 2) { const mm = T.pl.my[T.said]; T.said++;
     if (mm.win && mm.r < 2) say(mm.ag ? pickS([`贏了${mm.n}！${mm.ag}的人臉都綠了`, `終於贏了${mm.n}一次`]) : L('tWin')); else if (!mm.win) say(L('tLose')); }
   if (T.pl.rnd && T.pl.done < 3 && hr >= tR(T.pl.done) - .5) { const k = T.pl.done; tourCalc(T.pl); const mm = T.pl.my.find(x => x.r === k);   // v19.19：下一場要開打了，先問怎麼打
@@ -2603,10 +2604,10 @@ function drawZoneBack(z, x0, x1, bm){
   else if (z === 5) [.1, .35, .62, .85].forEach((k, i) => drawBld(ctx, 'mountain', at(k) - 24, 56 + (i % 2) * 8, 48, 62 - (i % 2) * 8, 'day'));
   else if (z === 6) { ctx.fillStyle = 'rgba(40,20,60,.35)'; ctx.fillRect(x0, 0, w, 118); drawBld(ctx, 'darkcastle', x1 - 96, 28, 76, 90, 'day'); }
 }
-const CAPG = [RY1, RY1 - 110, RY1 - 214], CAPST = () => [{ lo:CAP.x0 + 334, hi:CAP.x0 + 302 }, { lo:CAP.x0 + 56, hi:CAP.x0 + 90 }];   // 王都三層的路面、石階（lo＝下面那層的 x、hi＝上面那層的 x）
+const CAPG = [RY1, RY1 - 110, RY1 - 214], CAPST = () => CAP_ST.map(([lo, hi]) => ({ lo:CAP.x0 + lo, hi:CAP.x0 + hi }));   // 王都三層的路面、石階（lo＝下面那層的 x、hi＝上面那層的 x）
 function capBase(a, b, G, ST){   // v22.35：王都不會動的部分（城牆、塔樓、三層擋土牆、石板路、草地、石階），先畫好存起來（bgCache）
   VG.fillStyle = '#b0aaa0'; VG.fillRect(a, G[2] - 70, b - a, 64); for (let x = a; x < b; x += 12) VG.fillRect(x, G[2] - 76, 6, 6);   // 最後面的城牆
-  VG.fillStyle = '#a6a096'; [a + 30, a + 236, b - 56].forEach(tx => { VG.fillRect(tx, G[2] - 100, 26, 94); [0, 10, 20].forEach(k => VG.fillRect(tx + k, G[2] - 106, 5, 6)); });   // 塔樓
+  VG.fillStyle = '#a6a096'; [a + 30, a + 206, a + 478, a + 610, b - 56].forEach(tx => { VG.fillRect(tx, G[2] - 100, 26, 94); [0, 10, 20].forEach(k => VG.fillRect(tx + k, G[2] - 106, 5, 6)); });   // 塔樓
   const tier = i => { const g = G[i], bot = i ? G[i - 1] - 8 : g + 3 * DH + 60;   /* §美-1 v23.09（第 2 條）：牆往下補滿到下面那層的路，中間不再露出一條天空 */
     VG.fillStyle = '#968c80'; VG.fillRect(a, g + 8, b - a, bot - g - 8); VG.strokeStyle = '#807769'; VG.lineWidth = 1; for (let y = g + 12; y < bot; y += 8) for (let x = a + ((y / 8 | 0) % 2) * 10; x < b; x += 20) VG.strokeRect(x + .5, y + .5, 18, 6);   // 擋土石牆
     VG.fillStyle = '#6e665e'; VG.fillRect(a, g + 8, b - a, 2);
@@ -2618,21 +2619,7 @@ function capBase(a, b, G, ST){   // v22.35：王都不會動的部分（城牆�
     if (!o) { VG.fillStyle = WC.ol; VG.fillRect(Math.round(x - 11), Math.round(yt) - (i < n - 1 ? 2 : 0), 22, Math.ceil(yb - yt) + 2); continue; }   // §美-1 v23.09（第 3 條）：先鋪一圈粗邊，再畫石階
     VG.fillStyle = '#d2ccc4'; VG.fillRect(Math.round(x - 9), Math.round(yt), 18, Math.ceil(yb - yt)); VG.fillStyle = '#bab4ac'; VG.fillRect(Math.round(x - 9), Math.round(yt) + 3, 18, Math.max(0, Math.ceil(yb - yt) - 3)); VG.fillStyle = '#787068'; VG.fillRect(Math.round(x - 9), Math.round(yt), 18, 1); VG.fillRect(Math.round(x - 9), Math.round(yt), 1, Math.ceil(yb - yt)); } });   // 石階
 }
-function drawCapital(now, h){ const a = CAP.x0, b = CAP.x1 + 14, G = CAPG, ST = CAPST(), night = (() => { const hr = hourOf(); return hr >= 19 || hr < 6; })();
-  const put = (nm, x, g, sc) => { const F = BFRONT[nm], im = BFIMG[nm]; if (!F || !im || !im.complete) return; const w = Math.round(F[0] * (sc || 1)), hh = Math.round(F[1] * (sc || 1)); ctx.drawImage(im, Math.round(x), Math.round(g - 6 - hh), w, hh); };
-  ctx.fillStyle = VC.sky1; ctx.fillRect(a, -2000, b - a, 2000 + G[2]);
-  { const y0 = Math.floor(G[2] - 110), y1 = Math.ceil(G[0] + 8 + 3 * DH + 64), x0 = Math.floor(a), x1 = Math.ceil(b), o = bgCache('cap', [x0, x1, y0, y1].join(), x0, y0, x1 - x0, y1 - y0, 1, () => capBase(a, b, G, ST)); if (!bgBlit(o)) capBase(a, b, G, ST); }   // v22.35：先畫好存起來
-  put('castle', a + 162, G[2], 1.5); put('redhouse', a + 150, G[1]); put('bluehouse', a + 250, G[1]);
-  put('coachstop', a + 152, G[0]); nameTag(ctx, '驛站', a + 194, G[0] - 76, 'npc');
-  put('capgate', a + 15, G[0] + 4); nameTag(ctx, '王都', a + 72, G[0] - 76, 'hero');   // 入口的石拱門（開發者 12/17 選 Google AI 重畫的：亮藍塔頂、拱門下空的；拱門中間對齊原本的 a + 72）
-  const co = rideCanvas('coach_0', 'ride'); ctx.drawImage(co, Math.round(CAPCOACH() - co.width / 2), G[0] + 2 - co.height);   // 一台馬車
-  [[a + 141, 0], [a + 362, 0], [a + 236, 1], [a + 470, 1]].forEach(([x, t]) => { const g = G[t]; akPut(ctx, akLamp(night), x + 1, g - 4);   // §美-1 v23.09（第 3 條）：石座、鐵桿、金頂玻璃燈罩，外框 2 格
-    if (night) { ctx.fillStyle = 'rgba(255,226,122,.18)'; ctx.beginPath(); ctx.arc(x + 1, g - 33, 15, 0, 7); ctx.fill(); } });   // 路燈（晚上亮）
-  const gd = rideCanvas('guard', 'wild'); [[a + 300, a + 360, 0, 0], [a + 60, a + 130, 1, 1.3], [a + 340, a + 440, 1, .7], [a + 120, a + 160, 2, 0], [a + 330, a + 370, 2, 2]].forEach(([x0, x1, t, ph]) => {   // 衛兵巡邏
-    const q = (Math.sin(now / 4000 + ph) + 1) / 2, x = x0 + (x1 - x0) * q, left = Math.cos(now / 4000 + ph) < 0; ctx.save(); ctx.translate(Math.round(x), G[t] - gd.height); if (left) { ctx.scale(-1, 1); ctx.drawImage(gd, -gd.width / 2, 0); } else ctx.drawImage(gd, -gd.width / 2, 0); ctx.restore(); });
-  if (typeof gwCapGate === 'function') gwCapGate();   // §K0-3：往荒地的城門（gwin.js）
-  if (typeof drawExit === 'function') drawExit(signX('c'), G[0] - 1, ['荒地', '海岸']);   /* v19.86：王都大街最右端一根路標、兩塊牌子 */   // v19.72：王都大街右端兩條小路
-  if (CAPB && performance.now() - CAPB.t < 1600 && h && !heroHidden(h)) ENC_BUB = [CAPB.text, h.x, h.y, 24]; }
+// 王都的房子、路人、路燈：capital.js drawCapital（§A2-5 方絢 12/22 加寬）
 function drawWild(now){
   const hw = 180 / cam.z, L = cam.x - hw - 40, R = cam.x + hw + 40; if (R < VW) return;
   const hr = hourOf(), bm = hr >= 20 || hr < 6 ? (hr >= 23 || hr < 6 ? 'late' : 'night') : 'day', h = H();
@@ -2640,7 +2627,7 @@ function drawWild(now){
   ctx.drawImage(wildGround(), VW, 0, WW - VW, VH);
   // v19.71（開發者 16:26「王都比擬村莊製作，之後會在王都裡加很多東西」→ 16:27 依建議 → 16:28 草圖_王都三層「可以」）：
   //   上中下三層、石砌擋土牆、石階連起來（大街→中層在右、中層→上層在左）、石板地、最後面有塔樓的城牆、路燈晚上亮、衛兵巡邏；
-  //   大街：「王都」路牌（入口）、驛站、馬車；中層：兩棟皇室房屋；上層：城堡；其他是空地（以後蓋建築）
+  //   §A2-5 方絢 12/22：大街＝驛站、大武具店、大劇院、分部、往荒地的城門；中層＝商會、拍賣場、貴族、大競技場；上層＝王城
   if (CAP.x1 + 14 > L && CAP.x0 < R) drawCapital(now, h);
   ZONES.forEach((Z, z) => { const [x0, , x1] = Z.rect; if (x1 < L || x0 > R) return;
     drawZoneBack(z, x0, x1, bm); if (typeof drawUnder === 'function') drawUnder(z, now, L, R);
@@ -2681,7 +2668,7 @@ function drawWorldMini(now){
 var CAMLOCK = false;   // v19.54：鏡頭鎖在勇者身上（他的腳固定在螢幕正中間的高度）
 function worldCam(h, hm, now){
   { const g = typeof gwCam === 'function' ? gwCam(h, now) : null; if (g) { CAMLOCK = true; V.cx = null; return g; } }   // v22.48：打倒守門的勝利畫面，鏡頭先拉近、再看出口
-  { const b = typeof vlkOn === 'function' ? vlkOn(h) : null; if (b) { CAMLOCK = true; V.cx = null; if (V.look.me && b.x > GX + 1.5) return [b.x + b.w / 2, 137, Math.max(360 / 160, SH / (VH + 3 * DH + 40))];   /* v21.96：鏡頭跟著跑業務的你，你在野外 */ return [b.x + b.w / 2, V_WALK + VOFF[b.t], Math.max(360 / 160, SH / (VH - VTOP))]; } }   // v21.60：看村子別的地方（js/vlook.js）
+  { const b = typeof vlkOn === 'function' ? vlkOn(h) : null; if (b) { CAMLOCK = true; V.cx = null; if (V.look.me && b.x > GX + 1.5) return [b.x + b.w / 2, b.y ?? 137, Math.max(360 / 160, SH / (VH + 3 * DH + 40))];   /* v21.96：鏡頭跟著跑業務的你，你在野外 */ return [b.x + b.w / 2, V_WALK + VOFF[b.t], Math.max(360 / 160, SH / (VH - VTOP))]; } }   // v21.60：看村子別的地方（js/vlook.js）
   const z = SH / VH, panning = V.pan != null && ((V.drag && V.drag.moved) || now - V.panT < 3500); if (!panning) V.pan = null;
   const gone = ['dead', 'retired', 'left'].includes(h.act) || (heroHidden(h) && !(typeof postIn === 'function' && postIn(h)));   // v21.91：進據點過夜時鏡頭留在小屋門口（原本跳回村子的事務所，暗下來前閃一下村子）
   const vp = hm === 'vil' ? villagePos(h) : null; let x = panning ? V.pan : hm === 'vil' ? vp[0] : gone ? VD.office : h.x;
@@ -2716,8 +2703,9 @@ function pickMode(h, fromX, toX){
 }
 // 這段路要幾小時
 function legHours(h, mode, fromX, toX){
-  const dist = Math.abs(toX - fromX);
+  const dist = Math.abs(toX - fromX) - capCut(fromX, toX);   // §A2-5：王都加寬後，走一趟的時間照原本
   if (mode === 'tele') return .3;
+  if (mode === 'horse' && hsCross(fromX, toX)) { const seg = hsCross(fromX, toX); return RIDE_H(h) + Math.max(0, dist - seg) / (UPH.horse * WILD_K * horseSpd(h)); }   // §I5-2 12/22：騎馬去王都約 1 小時（路上演趕路畫面，horse.js）
   if (mode === 'coach') { const lo = Math.min(fromX, toX), hi = Math.max(fromX, toX), seg = Math.max(0, Math.min(hi, COACH_B()) - Math.max(lo, COACH_A()));
     return .25 + (dist - seg) / (h.horse ? UPH.horse * WILD_K * horseSpd(h) : UPH.walk * WILD_K); }   /* v19.72：坐馬車那段瞬間到 */   // 平均等車 15 分鐘
   return dist / (UPH[mode] * (mode === 'horse' ? WILD_K * horseSpd(h) : mode === 'walk' ? WILD_K * (h.hw ? HW_SPD[h.hw.k] || .6 : 1) / (h.hw ? 1.25 : 1) : 1));   /* §D4-2：一跛一跛走，連停下來喘氣的時間一起算 */   // 12/15：他走路照野外新速度（你跑業務的 agwalk 不用這個，照舊）   // v17.102：馬的感情越好跑越快
@@ -2731,6 +2719,7 @@ function startLeg(h){
   if (mode === 'coach') { const F = h.fareAt, dr = Math.sign(toX - fromX); if (!(F && F.d === dk() && F.dr === dr && Math.abs(F.x - fromX) < 20)) { if (h.act === 'mission') { S.gold -= COACH_FARE; finAdd('trav', -COACH_FARE); } else { h.wallet -= COACH_FARE; trPay(h, COACH_FARE); } } h.fareAt = { d:dk(), dr, x:fromX }; }   // v21.92：還站在上車的地方、只是目的地改了，不再付一次
   if (mode === 'tele') { S.gold -= TELE_FEE; finAdd('trav', -TELE_FEE); leg.tp = performance.now(); leg.tpFrom = [h.x, h.y]; h.x = h.tx - Math.sign(toX - fromX) * 12; h.y = h.ty; }
   if (leg.big && !offline && !h.hw && chance(.3 * (typeof stT === 'function' && stT('vil', 0) || typeof stT === 'function' && stT('under', 0) ? .5 : 1))) { leg.enc = pick(mode === 'walk' ? ['trav', 'merc', 'mon'] : ['trav', 'merc']); leg.encX = fromX + (toX - fromX) * rand(.4, .6); }   // v20.73（開發者 12/7「路上的人不要突然跑出來」）：一出發就站在半路上（還在畫面外），他走到面前才碰上   // v17.45：騎馬、坐車不會被偷襲
+  if (mode === 'horse' && !h.hw) { const c = hsCross(fromX, toX); if (c && leg.hours > RIDE_H(h) + .02 && dist > c + 1) leg.spd = (dist - c) / ((leg.hours - RIDE_H(h)) * DAY_SEC / 24); }   // §I5-2 12/22：路上那 1 小時由趕路畫面走掉，畫面上騎的這段照剩下的時間算（原本回村前半段快得像飛）
   h.leg = leg;
 }
 const trPay = (h, v) => { h.trSpent = (h.trSpent || 0) + v; h.trM = (h.trM || 0) + v; };
@@ -2753,7 +2742,7 @@ function legTick(h, d){
 }
 const ENC_STOP = 2600, ENC_REPLY = 1300;
 // v21.92（開發者 12/14「修」）：接任務的路上被怪抓傷 → 手上的委託先放著（進度留著、放著的那幾週不算），傷好了再接著做；原本委託一直掛在身上不會動
-function roadHurt(h){ if (!clinicOn() && (S.gen || 1) === 1) { m1NoHurt(h, '趕路時被怪物抓傷'); return; }   /* §D4-2c 檢查員：第一個月不放下委託、不擡擔架 */ const o = h.act === 'mission' && h.mission; if (o) offMisHold(h); injure('light', '趕路時被怪物抓傷');   /* v23.06（第一階段檢查第 17 條）：輕傷不擡擔架，自己走進診所 */ if (o && !offline) say(`「${o.n}」先放著，傷好了再接著做。`);   /* v23.09（第二輪第 19 條：連喊兩句痛）：喊痛 injure 已經講了，這裡只講委託怎麼辦 */
+function roadHurt(h){ if (!clinicOn() && (S.gen || 1) === 1) { m1NoHurt(h, '趕路時被怪物抓傷'); return; }   /* §D4-2c 檢查員：第一個月不放下委託、不擡擔架 */ const o = h.act === 'mission' && h.mission; const cb = typeof cbFar === 'function' && cbOpen() && cbFar(h), x0 = h.x, y0 = h.y; if (o) offMisHold(h); if (cb) { h.x = x0; h.y = y0; }   /* §A2-5-1：在王都這邊受傷，回分部躺 */ injure('light', '趕路時被怪物抓傷');   /* v23.06（第一階段檢查第 17 條）：輕傷不擡擔架，自己走進診所 */ if (o && !offline) say(`「${o.n}」先放著，傷好了再接著做。`);   /* v23.09（第二輪第 19 條：連喊兩句痛）：喊痛 injure 已經講了，這裡只講委託怎麼辦 */
   if (o) ev('', '委託', `「${o.n}」先放著，${h.name}養好傷再接著做`); }
 function encResult(h, L){ const z = Math.max(0, ZONES.findIndex(Z => h.x >= Z.rect[0] && h.x <= Z.rect[2] + 14)), Z = ZONES[z];
   if (L.enc === 'mon') { const M = monOf(z, { i:0 }) || {}, g = Math.max(1, Math.round((M.gold || Z.gold) * rand(.8, 1.2))), e = Math.max(1, Math.round((M.exp || Z.exp) * EXP_X * .7));
@@ -2843,8 +2832,9 @@ function travelMonthly(h){
   h.trM = 0;
   if (h.horse && h.horse.by === 'you') return;   // v17.102：你送的馬，飼料由事務所付（life.js horseMonthly）
   if (h.horse) { if (h.wallet >= HORSE_FEED) { h.wallet -= HORSE_FEED; trPay(h, HORSE_FEED); } else { h.horse = null; ev('warn', '賣馬', `${h.name}養不起馬，只好把馬賣了`); if (!offline) say('……馬賣掉了，以後又要走路了'); } return; }
+  if (S.careP && S.careP.some(x => x.k === 'chorse' || x.k === 'chbuy')) return;   // 你正要送他、或他已經付錢了
   const want = h.wallet >= HORSE_PRICE + (h.goal === 'etf' ? 2000 : h.goal === 'health' ? 1200 : 300 + (hx(h, 'H') < .3 ? 600 : 0));   // v21.96：馬變 5000 金，改成「買完還剩多少」才買（原本 900～2600 是照 600 金的馬定的）
-  if (want && chance(.25)) { h.wallet -= HORSE_PRICE; trPay(h, HORSE_PRICE); h.horse = typeof newHorse === 'function' ? newHorse('self') : { since:S.day, name:'栗子' }; /* v18.19：自己買的馬也有名字（原本賽馬顯示 undefined） */ ev('good', '買馬', `${h.name}用自己的錢買了一匹馬（${HORSE_PRICE} 金），以後出門快多了`); if (!offline) say(pickS(['我買馬了！以後通勤快好多', '存了好久，終於有自己的馬了'])); }
+  if (want && chance(.25)) { h.wallet -= HORSE_PRICE; const hs = hsSelf(h); if (offline) CARE_FX.chbuy(h, { hs, wallet:HORSE_PRICE }); else { careQ('chbuy', { hs, hr:15, wallet:HORSE_PRICE }); sys(`${h.name}從錢包拿出 ${fmt(HORSE_PRICE)} 金，說這幾天下午要去馬廄挑一匹馬`); } }   // §I5 12/22：照個性挑一匹（演一段），再問你叫什麼名字好（horse.js）
 }
 function trLine(){ const h = H(); if (!h || !(h.trSpent > 0)) return ''; return `<div class="k" style="font-size:12px;margin-top:6px">${h.name}自己付的交通費（車資、養馬）：這個月 ${fmt(h.trM || 0)} 金，累計 ${fmt(h.trSpent)} 金${h.horse ? ' · 有一匹馬' : ''}</div>`; }
 // 造型：站牌、傳送陣（馬、驛馬車 v17.39 改用 ART.ride）
@@ -3014,7 +3004,8 @@ function pipCtx(h){
   const hr = hourOf(), m = h.mission;
   if (h.act === 'camp' || (typeof mcTent === 'function' && mcTent(h))) return null;   // v22.48：委託紮營也在那一層看帳篷   // v21.05：野外紮營照草圖在那一層看（不換成整頁小場景）
   if (typeof tfOutside === 'function' && tfOutside(h)) return null;   // v22.01：守夜、跟銀月的勇者坐長椅時他在據點門口（tufa.js、tufa2.js 畫），不開屋內小窗
-  if (typeof postIn === 'function' && postIn(h)) return { k:'post', sig:(isAsleep() || postSleep(h) ? 's' : 'a') + (h.mood >= 70 ? 2 : h.mood < 35 ? 0 : 1) };   // v20.37：據點屋裡（醒著／睡覺）   // v19.18
+  if (typeof capBedIn === 'function' && capBedIn(h)) return { k:'capbed' };   // §A2-5-1 庚：在分部樓上養傷
+  if (typeof postIn === 'function' && postIn(h)) return { k:'post', z:postZ(h), cb:typeof cbAt === 'function' && cbAt(h) /* 早上他出門、小窗淡出時還是同一間 */, sig:(isAsleep() || postSleep(h) ? 's' : 'a') + (h.mood >= 70 ? 2 : h.mood < 35 ? 0 : 1) };   // v20.37：據點屋裡（醒著／睡覺）   // v19.18
   if (h.act === 'mission' && m) {
     if (m.ug && hr >= 20 && hr < 24) return { k:'ug' };
     if (m.ag === 'banquet' && hr >= 20 && hr < 24) return { k:'banquet' };   // v17.90
@@ -3042,7 +3033,7 @@ function pipTick(now){
   return c && PIP.hid !== k ? { ...c, t0:PIP.t0 } : null;
 }
 // 點一下：這次的動作先收起來（動作換了會再出現）
-const pipIn = () => { try { return !!(PIP.shown || (V.look && H() && pipCtx(H()))); } catch (e) { return !!PIP.shown; } };   // v21.60：他現在是不是在屋裡（鏡頭在看別的地方時屋內畫面不開，不能只看 PIP.shown）
+const pipIn = () => { try { if (typeof CBS !== 'undefined' && CBS && CBS.k === 'new') return false; return !!(PIP.shown || (V.look && H() && pipCtx(H()))); } catch (e) { return !!PIP.shown; } };   // v21.60：他現在是不是在屋裡（鏡頭在看別的地方時屋內畫面不開，不能只看 PIP.shown）
 function pipHit(){ return !!PIP.shown; }   // v20.85：屋內改成整個畫面，點一下不再收起來（也不會點到後面看不到的村子）
 // 小窗格的位置：避開左上角的勇者名牌和下方的狀態列，放在中間剩下的空間
 function pipBox(now){
@@ -3188,7 +3179,8 @@ const PIP_DRAW = {
   trial(h, now){ rClinic(h, now); RM('stool', 82, 48); RM('flask', 83, 38); const b = Math.floor(now / 250) % 3; pR(87 + b % 2, 22 - b, 1, 1, '#c8f0a0'); pR(86 - b % 2, 20 - b * 2, 1, 1, '#c8f0a0'); },
   // v17.55：第二批改 Kenney Q 版（design/rooms/rooms2.py）；不會動的在背景圖裡，會動的在這裡畫
   office(h, now){ RM('my_office', 0, 54); rWin(40, 6); drawSprite(ctx, h, 38, 47, false, now, { moving:false }); },
-  post(h, now, c){ const sl = c && c.sig && c.sig[0] === 's', mood = h.mood >= 70 ? 2 : h.mood < 35 ? 0 : 1;   // v20.37：據點的木屋裡：木牆、床、桌上一杯熱飲、窗外是野外
+  capbed(h, now){ cbSick(h, now); },
+  post(h, now, c){ const sl = c && c.sig && c.sig[0] === 's', mood = h.mood >= 70 ? 2 : h.mood < 35 ? 0 : 1; if (c && c.cb) { cbRoom(h, now, sl, mood); return; }   // v20.37：據點的木屋裡：木牆、床、桌上一杯熱飲、窗外是野外
     RM('bg_rent', 0, 54); rWin(74, 8, 1); RM('bed_rent', 6, 48); RM('table', 60, 48); RM('mug', 64, 38); RM('lamp', 48, 41);
     if (sl) { rLie(h, 17, now, 'blk_rent'); rZ(24, 12, now); ctx.fillStyle = 'rgba(10,12,40,.3)'; ctx.fillRect(0, 0, 100, 54); return; }
     drawSprite(ctx, h, 52, 47, false, now, { moving:false, noEmo:true }); if (mood === 2) pBubble(58, 6, now, 'heart'); else if (mood === 0) pBubble(58, 6, now, '…'); },
@@ -3232,8 +3224,9 @@ function pipCap(h, c){ const n = h.name, p = h.married && h.partner && npc(h.par
     case 'banquet': return `${n}在王都的貴族晚宴`;
     case 'trial': return `新藥試驗中……${n}有點緊張`;
     case 'office': return `${n}在事務所`;
-    case 'post': return c.sig && c.sig[0] === 's' ? `${n}在${OUTPOST_N[postZ(h)] || '據點'}裡睡覺` : `${n}在${OUTPOST_N[postZ(h)] || '據點'}裡休息`;
-    case 'camp': return typeof postZ === 'function' && postZ(h) ? `${n}在${OUTPOST_N[postZ(h)]}過夜` : `${n}在野外紮營過夜`;
+    case 'capbed': return `${n}在王都分部養傷`;
+    case 'post': return c.sig && c.sig[0] === 's' ? `${n}在${cbPostN(postZ(h) || c.z) || '據點'}裡睡覺` : `${n}在${cbPostN(postZ(h) || c.z) || '據點'}裡休息`;
+    case 'camp': return typeof postZ === 'function' && postZ(h) ? `${n}在${cbPostN(postZ(h))}過夜` : `${n}在野外紮營過夜`;
     case 'gone': return `${n}不知道去了哪裡`;
     case 'ug': return '地下夜班';
     case 'private': return '私事，不便打擾';
@@ -3264,6 +3257,7 @@ function shellOf(h, c){ const k = c.k === 'ep' ? (c.room || 'home') : c.k;
   if (['clinic', 'trial'].includes(k)) return { roof:'#5a9a5a', wall:'#f4f0e6', t:'plaster', n:1 };
   if (k === 'house') return { roof:'#7a7a8a', wall:'#e0c8a0', t:'plaster', ch:1, n:1 };
   if (k === 'office') return { roof:'#c99a2e', wall:'#e8d2a0', t:'plaster', n:1 };
+  if (k === 'capbed' || k === 'post' && c.cb) return { roof:'#c8402e', wall:'#f0dcb0', t:'plaster', ch:1, n:1, city:1 };   // §A2-5-1：王都分部樓上的小房間
   if (k === 'post') return { roof:'#7a4a32', wall:'#a8784a', t:'wood', ch:1, n:1 };
   return null; }   // 露天（營地、暗巷）、地下、王都晚宴、回老家、私人行程：照舊
 // v20.86（開發者 12/8 選 A「剖面小屋」，「新圖要維持目前同畫風，邊框兩格粗」）：屋內大畫面外面包一間切開的房子：屋頂、煙囪、閣樓窗、天空、草地
@@ -3405,9 +3399,11 @@ function pipShellScene(h, now, c, o, t0, bot){
   const w = cv.width * k, hh = cv.height * k, X = Math.round(180 - camX * k), Y = Math.round(t0 + (bot - t0 - hh) * .6), gy = Y + hh - Math.round(2 * k), q = Math.max(1, Math.round(k));
   ctx.save(); ctx.imageSmoothingEnabled = false;
   const g = ctx.createLinearGradient(0, 0, 0, gy); g.addColorStop(0, VC.sky0); g.addColorStop(1, VC.sky1); ctx.fillStyle = g; ctx.fillRect(0, 0, 360, gy);   // 天空（村子的顏色）
-  ctx.fillStyle = VC.mt; for (let x = 0; x < 360; x += q) { const m = Math.round((10 + 6 * Math.sin(x / 37) + 4 * Math.sin(x / 13 + 1)) * k / q) * q; ctx.fillRect(x, gy - m, q, m); }   // 遠山
-  ctx.fillStyle = VC.g; ctx.fillRect(0, gy, 360, SH - gy); ctx.fillStyle = VC.gd; ctx.fillRect(0, gy, 360, q);   // 草地
-  for (let i = 0; i < 46; i++) { ctx.fillStyle = i % 3 ? VC.g2 : VC.gd; ctx.fillRect(Math.round(((i * 89) % 360) / q) * q, gy + 2 * q + Math.round(((i * 47) % Math.max(1, SH - gy)) / q) * q, q, q); }
+  if (o.city) { const H0 = [30, 44, 36, 58, 40, 33, 50, 38], bw = Math.round(17 * k); for (let i = -1; i * bw < 360; i++) { const hh2 = Math.round(H0[(i + 8) % 8] * k), x = i * bw, r2 = Math.round(9 * k); ctx.fillStyle = i % 2 ? '#a89a8c' : '#b8aa98'; ctx.fillRect(x, gy - hh2, bw, hh2); ctx.fillStyle = i % 2 ? '#8a5a58' : '#5a6a88'; for (let j = 0; j < r2; j += q) ctx.fillRect(x + j - q, gy - hh2 - j, bw - j * 2 + q * 2, q); ctx.fillStyle = '#ffd86a'; for (let j = 0; j < 3; j++) if ((i * 5 + j * 3 + 40) % 4) ctx.fillRect(x + Math.round((4 + (j % 2) * 7) * k), gy - hh2 + Math.round((6 + j * 9) * k), Math.round(3 * k), Math.round(4 * k)); } }   // §A2-5-1 王都分部：窗外是王都的房子
+  else ctx.fillStyle = VC.mt; if (!o.city) for (let x = 0; x < 360; x += q) { const m = Math.round((10 + 6 * Math.sin(x / 37) + 4 * Math.sin(x / 13 + 1)) * k / q) * q; ctx.fillRect(x, gy - m, q, m); }   // 遠山
+  if (o.city) { ctx.fillStyle = '#8f8a86'; ctx.fillRect(0, gy, 360, SH - gy); ctx.fillStyle = '#6f6a6a'; ctx.fillRect(0, gy, 360, q); for (let j = 0, y = gy + 3 * q; y < SH; y += 6 * q, j++) { ctx.fillRect(0, y, 360, q); for (let x = j % 2 * 8 * q - 8 * q; x < 360; x += 16 * q) ctx.fillRect(x, y, q, 6 * q); } }   // 石板路
+  else { ctx.fillStyle = VC.g; ctx.fillRect(0, gy, 360, SH - gy); ctx.fillStyle = VC.gd; ctx.fillRect(0, gy, 360, q); }   // 草地
+  if (!o.city) for (let i = 0; i < 46; i++) { ctx.fillStyle = i % 3 ? VC.g2 : VC.gd; ctx.fillRect(Math.round(((i * 89) % 360) / q) * q, gy + 2 * q + Math.round(((i * 47) % Math.max(1, SH - gy)) / q) * q, q, q); }
   try { drawWeather(now); } catch (e) {}   // v21.76：屋外下雨下雪，跟村子同一套（畫在房子後面）
   ctx.drawImage(cv, X, Y, w, hh);
   const na = pipNightA(); if (na > 0) { ctx.fillStyle = `rgba(10,16,40,${na})`; ctx.fillRect(0, 0, 360, SH);

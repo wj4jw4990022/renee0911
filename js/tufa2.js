@@ -252,7 +252,7 @@ function tfTaxDraw(now){ const hr = hourOf(), Hr = S.taxHer;
     if (up && Math.floor(now / 1500) % 2) tfSay(x - 8, y - 34, '！'); }
   const C = S.taxCol; if (C && C.wk === dk() && hr >= 9 && hr < 10.8) { const y = V_WALK + VOFF[VT.office || 0], dx = VD.office, far = tfFar(dx + 14), x = hr < 9.5 ? dx + tfLerp(far, 14, (hr - 9) / .5) : hr < 10.2 ? dx + 14 : dx + tfLerp(14, far, (hr - 10.2) / .6);
     tfDraw(TFP.tax, x, y, now, { moving:hr < 9.5 || hr >= 10.2, left:hr < 10.2 });
-    const meIn = !S.agOut && !(typeof meWith === 'function' && meWith()) && !(typeof meAway === 'function' && meAway());
+    const meIn = !S.agOut && !(typeof meWith === 'function' && meWith()) && !(typeof meAway === 'function' && meAway()) && !(typeof cbMe === 'function' && cbMe());
     if (meIn && hr >= 9.45 && hr < 10.05) tfFade(Math.min(tfK(hr, 9.45, 9.55), 1 - tfK(hr, 9.95, 10.05)), () => tfDraw(bossP(), dx - 2, y, now, { left:false }));   // 你從門口出來交錢
     if (hr >= 9.6 && hr < 9.8 && meIn) tfBag(tfLerp(dx + 4, x - 6, (hr - 9.6) / .2), y - 10, '#f2c14e'); else if (hr >= 9.8 && meIn) tfBag(x - 6, y - 10, '#f2c14e'); if (hr >= 9.5 && hr < 9.8) tfSay(x, y - 34, '王國收稅'); } }
 
@@ -268,7 +268,7 @@ function tfAgentDraw(now){ const o = S.agOut, y = 141; if (!o || offline) { TF_S
     else { const run = tfK(p, 1100, 4000), cxx = Math.round(X - run * run * 160); if (V.look && V.look.me) V.look.b.x = cxx - 1;   // 修好了：你和車夫走回車上（上車淡出），馬車開走（你在車上）
       tfFade(1 - tfK(p, 3200, 4000), () => drawRideSpr(ctx, 'coach_' + (p > 1100 ? Math.floor(now / 170) % 4 : 0), cxx, y + 1, true));
       if (p < 1000) tfFade(1 - tfK(p, 700, 1000), () => { tfDraw(bossP(), tfLerp(X - 24, X - 8, p / 700), y, now, { moving:p < 700, left:false }); tfDraw(TFP.drv, tfLerp(X + 20, X + 8, p / 700), y, now, { moving:p < 700, left:true }); }); } }
-  if (o.tf === 'tea') { const P = agPos(o), dx = agDestX(o.ck || o.k) + 22; if (!P) return;
+  if (o.tf === 'tea') { const P = agPos(o), dx = agDestX(o.ck || o.k) + 22, y = capY(1); if (!P) return;
     pR2(dx - 9, y - 11, 20, 6, TFO); pR2(dx - 7, y - 9, 16, 2, '#8a5a3a'); pR2(dx - 1, y - 6, 3, 7, TFO);   // 商會門口的露天茶桌（這一趟都擺著）
     if (P.w === 'in' && P.q > .45 && P.q < .97) { const q = P.q, door = dx - 22, out = tfK(q, .45, .5), back = tfK(q, .92, .97), sit = out >= 1 && back <= 0;
       const a = Math.min(tfK(q, .45, .46), 1 - tfK(q, .96, .97)), bx = sit ? dx - 16 : back > 0 ? tfLerp(dx - 16, door, back) : tfLerp(door, dx - 16, out), mx = sit ? dx + 18 : back > 0 ? tfLerp(dx + 18, door + 4, back) : tfLerp(door + 4, dx + 18, out);

@@ -31,8 +31,8 @@ function tfDuel(h){ const L = h.duelLater; if (!L) return; if (S.day - L.d > 1) 
 // 出門那一刻決定這一趟會不會碰到事（搭馬車：驛馬車壞在半路；去王都：商會的人請喝茶；走路或騎馬：路上受傷的冒險者）
 { const g0 = bizGo; bizGo = function(k, a, g){ const was = S.agOut; g0(k, a, g); const o = S.agOut;
     if (!o || o === was || o.host || o.k === 'class' || !AGW_FAR[o.k] || !chance(TF_P)) return;
-    const L = []; if (o.m === 'coach') L.push('coach'); else L.push('hurt'); if (AGW_FAR[o.k] === 'cap') L.push('tea');
-    o.tf = pick(L); }; }
+    const L = []; if (o.m === 'coach') L.push('coach'); else if (!(o.m === 'horse' && AGW_FAR[o.k] === 'cap')) L.push('hurt'); /* §I5-2 12/22：騎馬去王都，野外那段是趕路畫面，路邊沒有人可以碰 */ if (AGW_FAR[o.k] === 'cap') L.push('tea');
+    if (L.length) o.tf = pick(L); }; }
 // 回程的驛馬車壞在半路：回來晚半天、車費退一半（只寫訊息列）
 //   出門那一刻就把多出來的半天加進這一趟；回程一開始先卡在馬車那段（地圖上本來就不畫你），走路的段落照原速（檢查員 12/15：不能把整段路平均拉長，會變慢動作）
 const TF_LATE = .25;   // 半天（白天的一半，6 小時）
@@ -71,7 +71,7 @@ function tfPost(){ const h = H(); if (!h || ['dead', 'retired', 'left', 'dying']
   if (offline) return;
   // 守夜的泡泡：他一走進據點就看不到泡泡了，進門那一刻還沒回就他自己決定（不留到隔天）
   if (S.bq && S.bq.q.key === 'pguard' && !S.bq.open && typeof postIn === 'function' && postIn(h) && !tfCapHold()) { const q = S.bq.q; S.bq = null; bqAuto(q, true); bqDraw(); renderAll(); }
-  const z = postZ(h), hr = hourOf(); if (!z || !tfPostStay(h)) { h.moonAt = null; return; }
+  const z = postZ(h), hr = hourOf(); if (!z || !tfPostStay(h) || (z === 2 && cbOpen()) /* 住在自己的分部，不守夜 */) { h.moonAt = null; return; }
   if (h.moonAt && postIn(h) && hr >= 19.5) { h.moonAt = null; tfMoon(h, z); return; }   // 喝一杯：等他真的進了據點、晚一點才寫
   if (hr < 16 || hr >= 22) return;
   const inn = postIn(h), dd = postDoor(z); if (!inn && (!dd || Math.abs(h.x - dd[0]) > 70 || Math.abs(h.y - dd[1]) > 30)) return;   // 演出：他走到據點門口時隊長才出來問（還沒走到就先不擲）

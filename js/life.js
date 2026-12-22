@@ -115,11 +115,12 @@ const DQ = [
     r:[h => { const vs = S.npcs.filter(n => n.alive && n.role === 'villager'); if (vs.length) affAdd(pick(vs).id, 3); adj('mood', 2); }, h => { adj('mood', 3 + dw(h, 'eating') * 2); }] },
 ];
 function dqFriend(h){ const fs = S.npcs.filter(n => n.alive && !n.dark && !['rival', 'rival2'].includes(n.role) && n.aff >= 50 && n.id !== h.partner && !((n.sick || 0) > dk())); return fs.length ? fs[S.day % fs.length] : null; }
+const DQ_POST = ['zone', 'tired', 'trick', 'lucky', 'rival', 'rain'];   // §A3-4：在據點、營地醒來的早上，只問跟打怪有關的（剪頭髮、小孩發燒那些要在村子裡才問）
 function dqAsk(h, slot){
   if (S.q || offline || h.bedDays > 0 || h.act === 'bed') return false; if (typeof t1On === 'function' && t1On()) return t1Dq(h, slot); if (typeof t1Safe === 'function' && t1Safe()) return false;   /* v22.70：新手第 2 個月也不出隨機的頭上泡泡；v23.06（第一階段檢查 C）：選「不用教」的前兩個月也不出 */   /* v22.58：新手第一個月只出第 2 週那一個固定的泡泡 */   // v21.26（試玩報告）：躺在診所時不問早餐這種小事
   if (stgAsk(h)) return true;   // v21.54：剛換了人生階段，先問這一題
   S.dqLast = S.dqLast || {};   // v20.99（12/8 試跑：剪頭髮連兩個月問）：同一件小事至少隔半年才再問
-  const pool = DQ.filter(q => q[slot] && dk() - (S.dqLast[q.id] ?? -99) >= 6 && (() => { try { return q.c(h); } catch (e) { return false; } })());
+  const pool = DQ.filter(q => q[slot] && (slot !== 'am' || !atPost(h) || DQ_POST.includes(q.id)) && dk() - (S.dqLast[q.id] ?? -99) >= 6 && (() => { try { return q.c(h); } catch (e) { return false; } })());
   if (!pool.length) return false;
   const q = pool[Math.floor(Math.random() * pool.length)], prev = S.dqLast[q.id]; S.dqLast[q.id] = dk();
   ask('daily', typeof dqText === 'function' ? dqText(q, h) : q.t(h), typeof dqOpts === 'function' ? dqOpts(q) : q.o, { id:q.id, prev }, 1); return true;   // v20.52：選項也照經紀人的口氣   // v20.51：照個性換問法
@@ -505,18 +506,12 @@ const HORSE_COLS = ['棕', '黑', '白', '花'];
 function newHorse(by, bond = 0){ return { since:S.day, name:pick(HORSE_NAMES), col:pick(HORSE_COLS), bond, by, born:S.day }; }
 function horseSpd(h){ const b = h && h.horse ? h.horse.bond || 0 : 0; return b >= 100 ? 1.3 : b >= 50 ? 1.15 : 1; }
 const horseOk = h => h && h.horse && !((h.horse.hurt || 0) > S.day);
-function buyHorse(){
-  const h = H(); if (h.horse) return toast('已經有馬了'); if (S.gold < HORSE_PRICE) return toast('錢不夠');
-  S.gold -= HORSE_PRICE; finAdd('shop', -HORSE_PRICE); h.horse = newHorse('you');
-  adj('trust', 8 + (dw(h, 'independence') || dw(h, 'curiosity') ? 5 : 0)); adj('mood', 10);
-  ev('good', '送馬', `你送了${h.name}一匹${h.horse.col}色的馬，${pron(h)}幫牠取名叫「${h.horse.name}」`); logLife(`收到經紀人送的馬「${h.horse.name}」`);
-  say(pickS(['真的嗎！？謝謝老闆！', `「${h.horse.name}」，以後請多指教！`])); renderAll();
-}
+function buyHorse(){}   // §I5 12/22：改成先挑顏色、取名字（horse.js hsGift）
 function horseMonthly(h){
   const hs = h.horse; if (!hs) return;
   if (['hunt', 'mission'].includes(h.act) || h.leg) hs.bond = Math.min(100, (hs.bond || 0) + 3);
   if (hs.by === 'you') { S.gold -= HORSE_FEED; finAdd('other', -HORSE_FEED); }
-  if (S.day - (hs.born ?? hs.since) >= 180) { ev('', '馬退休', `「${hs.name}」老了，回馬廄養老`); logLife(`陪了自己很多年的馬「${hs.name}」退休了`); S.oldHorses = (S.oldHorses || 0) + 1; h.horse = null; }
+  if (S.day - (hs.born ?? hs.since) >= 180) { ev('', '馬退休', `「${hs.name}」老了，回馬廄養老`); logLife(`陪了自己很多年的馬「${hs.name}」退休了`); S.oldHorses = (S.oldHorses || 0) + 1; S.oldH = { name:hs.name, coat:hs.coat, mane:hs.mane }; h.horse = null; }
 }
 function raceTick(h){
   if (offline || moNow() !== 4 || S.raceY === curY() || !lifeOk(h)) return;
@@ -655,7 +650,7 @@ function aucWin(L, p){
   S.gold -= p; finAdd('shop', -p); A.log.push(`你以 ${fmt(p)} 標下了${L.n}`);
   if (L.k === 'tr') { h.charms.push(L.v); logLife(`在拍賣會標到${L.n}`); }
   if (L.k === 'forge') h.wf = Math.min(FORGE_MAX, (h.wf || 0) + 1);
-  if (L.k === 'horse') { h.horse = newHorse('you', 30); logLife(`在拍賣會得到名馬「${h.horse.name}」`); }
+  if (L.k === 'horse') { h.horse = newHorse('you', 30); h.horse.nn = 1; logLife('在拍賣會得到一匹名馬'); }
   if (L.k === 'relic') h.wpn = Math.min(3, h.wpn + 1);
   if (L.k === 'gold') { const g = Math.round(p * rand(1.1, 1.5)); S.gold += g; finAdd('other', g); A.log.push(`轉賣拿回 ${fmt(g)}`); }
   adj('mood', 6);
@@ -677,8 +672,8 @@ function defenseTick(h){
   if (S.day >= S.defNext && !S.defPend) { if (!defAway(h) && typeof defStart === 'function' && defStart('wave')) return; defenseRun(h); }   // v19.11：防衛戰在村口當場打；v21.04：他不能出戰就村子自己守
 }
 // v21.04（開發者 12/9 bug #70「勇者明明躺在診所，卻會出現勇者打贏了怪物群的通知」→ 依推薦甲）：住院、被關、出任務、不在村子＝不能出戰，怪物潮照樣來，靠柵欄、傭兵、村民和退休的前代勇者守
-const defAway = h => busyAway(h) || !!h.jailed || h.act === 'mission' || !!h.campOut;
-const defWhy = h => h.campOut ? '在野外紮營趕不回來' : h.jailed ? '被關著' : h.act === 'bed' ? '躺在' + bedAtN(h) : h.act === 'mission' ? '出任務不在村子' : h.mission ? '手上的委託還沒做完' : h.act === 'dying' ? '傷得很重' : '不在村子';
+const defAway = h => busyAway(h) || !!h.jailed || h.act === 'mission' || !!h.campOut || (typeof cbFar === 'function' && cbOpen() && cbFar(h));   // §A2-5-1：人在王都
+const defWhy = h => h.campOut ? '在野外紮營趕不回來' : h.jailed ? '被關著' : h.act === 'bed' ? '躺在' + bedAtN(h) : h.act === 'mission' ? '出任務不在村子' : h.mission ? '手上的委託還沒做完' : h.act === 'dying' ? '傷得很重' : typeof cbFar === 'function' && cbOpen() && cbFar(h) ? '人在王都' : '不在村子';
 QH.defPrep = function(i){ const P = S.defPrep || (S.defPrep = {});
   if (i === 0 && S.gold >= 1400) { S.gold -= 1400; finAdd('other', -1400); P.fence = 1; P.merc = 2; }
   else if (i === 1 && S.gold >= 800) { S.gold -= 800; finAdd('other', -800); P.fence = 1; } };
@@ -768,7 +763,7 @@ function lifeHour(h, hr){   // main.js simulate 每一刻呼叫（只在線上�
   const D = S.dq;
   if (D && D.day === dk() && !D.done && D.when === 'am' && hr >= 7 && hr < 9 && !S.q) { D.done = 1; if (!(h.mission && h.mission.stay)) dqAsk(h, 'am'); }   // v21.91：住在獵人小屋的早上，不問早餐、小孩發燒這些在村子才有的事
   if (h.halfDay === dk() && h.act === 'hunt' && hr >= 12.5) { h.halfDay = null; goHome(); say(pickS(['半天到了，回去囉', '今天就到這裡'])); }
-  if (h.lateStart === dk() && h.act === 'hunt' && hr < 12 && heroMap(h) !== 'vil') { h.lateStart = null; h.tx = GX; h.ty = GY; }
+  if (h.lateStart === dk() && h.act === 'hunt' && hr < 12 && heroMap(h) !== 'vil' && !atPost(h)) { h.lateStart = null; h.tx = GX; h.ty = GY; }
   if (hr >= 18 && hr < 18.2 && (!S.mShot || S.mShot.day !== S.day)) shotTry(pick(DAILY_SHOT), 0);
 }
 function lifeLzHook(h){   // map.js lzTick：要開始休閒前。回 true＝先問一個問題
@@ -789,7 +784,7 @@ function lifeBind(B){   // ui.js renderSheet 結尾：相簿、成就的按鈕
 }
 function horseLine(h){
   const hs = h.horse; if (!hs) return '';
-  return `<div class="pb ofc"><div class="ofr"${TIPA('馬', '馬', '感情 50 以上跑比較快，100 最快；每個月騎就會增加')}>${IC('馬', 2)}<b class="f16">「${esc(hs.name)}」</b><span class="f14 mu">${hs.col}色${hs.by === 'you' ? '・你送的' : ''}</span><span class="rsp"></span>${IC('心情', 1)}<b class="f16">${Math.round(hs.bond || 0)}</b></div></div>`;
+  return `<div class="pb ofc"><div class="ofr"${TIPA('馬', '馬', '感情 50 以上跑比較快，100 最快；每個月騎就會增加')}>${typeof hsImg === 'function' ? hsImg(hsFix(hs), 1.5) : IC('馬', 2)}<b class="f16">「${esc(hs.name)}」</b><span class="f14 mu">${hs.col}色${hs.by === 'you' ? '・你送的' : ''}</span><span class="rsp"></span>${IC('心情', 1)}<b class="f16">${Math.round(hs.bond || 0)}</b></div></div>`;
 }
 
 // =====================================================================
@@ -869,6 +864,7 @@ function bondTiming(h, k){
   if (!T) return null; return T[0] ? 'good' : T[1] ? 'bad' : null;
 }
 function bondState(h, b){
+  if (b.st) { const s = b.st(h, b); if (s) return s; }   // 看戲：到王都才能去（capnew.js）
   if (!bondOpen(h, b)) return { off:1, lock:1 };
   if (['gone', 'private', 'dying', 'visit'].includes(h.act) || noReach(h)) return { off:1, t:pron(h) + '不在' };
   if (h.act === 'mission' && !mHome(h)) return { off:1, t:'出門在外' };
@@ -889,22 +885,23 @@ function bondState(h, b){
 }
 function bondCells(h){
   const seen = h.bondSeen || [];
-  return BOND.map((b, i) => { const st = bondState(h, b);
+  return BOND.map((b, i) => { if (b.hide && b.hide()) return ''; const st = bondState(h, b);
     if (st.lock) return `<button class="pb tc2 gy tlk" data-bi="${i}" aria-label="還沒解鎖" aria-disabled="true">${IC('鎖', 2, 1)}</button>`;
-    const nw = b.need && !seen.includes(b.k) ? '<span class="tg">新</span>' : st.weak ? '<span class="tg">減弱</span>' : '';
+    const nw = (b.need || b.k === 'play') && !seen.includes(b.k) ? '<span class="tg">新</span>' : st.weak ? '<span class="tg">減弱</span>' : '';
     return `<button class="pb tc2${st.off ? ' gy' : ''}${st.red || st.cd || st.later ? ' red' : ''}" data-bi="${i}" ${st.off ? 'aria-disabled="true"' : ''}>${nw}${IC(b.pix, 2, st.off)}<b>${b.n}</b><i>${st.cd ? IC('時間', 1) : b.cost && !st.off ? IC('金幣', 1) : ''}${st.t}</i></button>`; }).join('');
 }
-const bondNew = h => BOND.some(b => b.need && bondOpen(h, b) && !(h.bondSeen || []).includes(b.k));
-function bondSeen(h){ h.bondSeen = h.bondSeen || []; BOND.forEach(b => { if (bondOpen(h, b) && !h.bondSeen.includes(b.k)) h.bondSeen.push(b.k); }); }
+const bondNew = h => BOND.some(b => (b.need || b.k === 'play') && !(b.hide && b.hide()) && bondOpen(h, b) && !(h.bondSeen || []).includes(b.k));
+function bondSeen(h){ h.bondSeen = h.bondSeen || []; BOND.forEach(b => { if (!(b.hide && b.hide()) && bondOpen(h, b) && !h.bondSeen.includes(b.k)) h.bondSeen.push(b.k); }); }
 function bondDo(i){
   const h = H(), B0 = BOND[i], st = bondState(h, B0); if (st.off) { toast(st.lock ? '還沒解鎖' : st.t); return; }
   if (st.later) { meetLater(h, B0.n); return; }
+  if (B0.go) { B0.go(h, B0); return; }
   if (typeof DATE_K !== 'undefined' && DATE_K.includes(B0.k)) { dateMake(h, B0.k, 'b', B0.me); return; }   // v21.39：約好當晚去
   if (B0.cd !== 0) h.talked[B0.k] = S.day;
   addMsg('me', B0.me); bondFire(h, B0);
 }
 function bondFire(h, B0, late){ if (h.st) h.st.cared++;
-  if (B0.cost) { S.gold -= B0.cost; finAdd(B0.k === 'party' ? 'treat' : 'other', -B0.cost); }   // v22.88（Duet 薪酬試玩：月結「其他」看不出是什麼）
+  if (B0.cost) { S.gold -= B0.cost; finAdd(B0.k === 'party' || B0.k === 'play' ? 'treat' : 'other', -B0.cost); }   // v22.88（Duet 薪酬試玩：月結「其他」看不出是什麼）
   const tm = bondTiming(h, B0.k), tmul = tm === 'good' ? 2 : tm === 'bad' ? .5 : 1, bm = talkMul(h, B0.k), b = { mood:h.mood, trust:h.trust, stress:h.stress, lv:h.lv, exp:h.exp };
   B0.f(h, tm);
   talkResult(h, B0.k, b, bm, tmul, tm);

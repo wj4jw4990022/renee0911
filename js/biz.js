@@ -92,7 +92,7 @@ function bzPO(k, t){ const z = ri(Math.min(1, topZ()), topZ()), m = pick([matKey
 const bzMovedOffer = (k, t, re, rk, z0) => { const L = qMoved(k, re).filter(x => z0 == null || (x[0] === z0 && (!caseHard(z0) || x[1] === 0)));   /* §F-區：公會、村民照挑好的區 */ if (!L.length) return null; const zs = k === 'noble' ? topZ() : bestSafeZone(), near = L.filter(x => x[0] <= zs + 1 && x[0] >= zs - 1), [z, c, n] = pick(near.length ? near : L);   /* 挑跟他現在差不多的區 */ return bzOffer(k, t, z, c, 1, rk || 1, qSeasonN(n)); };   // 檢查員：麥田照季節叫
 const layerMon = (z, c) => { const r = MON2[z].find(x => x[1] === ['弱', '普通', '偏強', '強敵'][c]); return r ? r[0] : ZONES[z].mon; };
 const scoutZ = () => { const L = []; for (let z = 0; z < 6; z++) if (zoneOpen(z) && cellOpen(z) >= 3 && !gateWon(z)) L.push(z); return L; };
-function bizMake(k, t){ const top = topZ(), byTop = k === 'guild' || k === 'vil', zs = byTop ? caseZone() : clamp(bestSafeZone() + (t ? ri(0, 1) : 0), 0, top), hard = byTop && caseHard(zs), deep = hard ? 0 : cellOpen(zs), cs = hard ? 0 : Math.min(cellOpen(zs), ri(0, 1) + t);   // §F-區（方絢 12/22）
+function bizMake(k, t){ if (typeof cnGigMake === 'function') { const g = cnGigMake(k, t); if (g) return g; }   /* §A2-5-2：大劇院的大型代言、綜藝通告 */ const top = topZ(), byTop = k === 'guild' || k === 'vil', zs = byTop ? caseZone() : clamp(safeZoneS() + (t ? ri(0, 1) : 0), 0, top), hard = byTop && caseHard(zs), deep = hard ? 0 : cellOpen(zs), cs = hard ? 0 : Math.min(cellOpen(zs), ri(0, 1) + t);   // §F-區（方絢 12/22）
   if (k === 'guild') { const ty = pick(['討伐', '採集', '護送', '救援', '調查', '強敵', '夜怪', ...(!hard && scoutZ().includes(zs) ? ['探路'] : [])]);
     if (ty === '強敵') return bzOffer(k, t, zs, deep, 1.4, 1.3, `清掉${CELL_N[zs][deep]}的強敵`);
     if (ty === '護送' || ty === '救援' || ty === '調查') { const o = bzMovedOffer(k, t, { '護送':/護送/, '救援':/救/, '調查':/調查/ }[ty], 1, zs); if (o) return o; }
@@ -226,7 +226,7 @@ const BZ_G = { guild:'討伐、護送、救援、調查、夜裡的怪', vil:'�
 const ugKnown = () => !!(S.ugKnow || S.underworld);
 const bzShow = k => !bzLock(k) || !(k === 'out' && !zgOn('case') || k === 'mer' && !zgOn('mer')) /* §K0-3：還沒輪到的先不列 */ && (k === 'under' ? ugKnown() : k === 'noble' && rankOf() >= 8 || k === 'mer' && rankOf() >= 4 || bzS(k).v > 0);   /* v21.99（編-5-1 乙）：等級到了、只差森林沒開的商會也列出來，灰掉寫原因 */   // 認識了但暫時不理你的也要列，寫為什麼
 function bizView(h){ agS(); const o = S.agOut;
-  const back = (S.bizBack || []).map((e, i) => `<button class="pb ns bzbk" data-bz="case_${i}">${facImg(e.k, 28)}<b>${esc(e.c.n.replace(/^[^：]*：/, ''))}</b><small>剩 ${Math.max(0, e.until - S.day)} 個月決定 ›</small></button>`).join(''), backH = back ? `<div class="bzbks">${back}</div>` : '';
+  const back = (S.bizBack || []).map((e, i) => `<button class="pb ns bzbk" data-bz="case_${i}">${facImg(e.k, 28)}<b>${esc(e.c.n.replace(/^[^：]*：/, ''))}</b><small>剩 ${Math.max(0, e.until - S.day)} 個月決定 ›</small></button>`).join(''), backH = (typeof cbRow === 'function' ? cbRow() : '') /* §A2-5-1：租王都分部、補清房租，放最上面 */ + (back ? `<div class="bzbks">${back}</div>` : '');
   const ks = BIZ_K.filter(k => bzShow(k) && (!bzNb() || k === 'guild')), poN = bzNb() ? 0 : (S.po || []).length, po = poN ? `<button class="pb ns bzpol bzpol2" data-bz="po_list">商會採購單 ${poN} 張 ›</button>` : '';
   const row = k => { const l = bzLock(k), f = famLv(bzS(k).v), tap = !o || k === 'under', in_ = `${facImg(k, 40, !!l)}<span class="bzpn"><b>${BIZ[k].n}</b><small>${l || BZ_G[k]}</small></span><span class="pb ns etag bzt bzf${f}"${famTip(k, f)}>${FAM_N[f]}${famQ()}</span>${tap ? '<i>›</i>' : ''}`;
     return tap ? `<button class="pb ns bzp${l ? ' off' : ''}" data-bz="k_${k}">${in_}</button>` : `<div class="pb ns bzp">${in_}</div>`; };
@@ -364,6 +364,7 @@ function agAnim(one){ const o = S && S.agOut; if (!o || !(o.d > 0)) return false
       const x = back ? 76 - q * 90 : -10 + q * 86; g.globalAlpha = back ? clamp(q * 6, 0, 1) : clamp((1 - q) * 6, 0, 1); agMe(g, x, 'walk', t, 'normal', back); g.globalAlpha = 1; return; }
     if (k === 'coach') {   // 馬車在路上走：地面往後跑、馬車上下晃
       agSky(g, t, false); g.fillStyle = '#5f7f3a'; const sp = (t / 12) % 100; for (let i = 0; i < 6; i++) { const xx = back ? (i * 20 + sp) % 120 - 10 : 110 - (i * 20 + sp) % 120; g.fillRect(Math.round(xx), 38 + (i % 2) * 2, 3, 2); g.fillStyle = '#a88a50'; g.fillRect(Math.round(xx) + 6, 46 + (i % 3), 4, 1); g.fillStyle = '#5f7f3a'; }
+      if (o.m === 'horse' && typeof agHs === 'function' && agHs()) { const f = Math.floor(t / 90) % 4; hsWith(agHs(), () => { drawRideSpr(g, 'horse_run_' + f, 50, 49, back, RIDE_AX); drawSprite(g, bossP(), 50, 48 - (10 - RIDE_LIFT[f]), false, t, { moving:false, left:back, noEmo:true }); drawRideSpr(g, 'horse_runF_' + f, 50, 49, back, RIDE_AX); }); return; }   // §業-路 12/22：騎馬去王都
       drawRideSpr(g, 'coach_' + (Math.floor(t / 170) % 4), 50, 49 - (Math.floor(t / 340) % 2), back); return; }
     // 建築裡面：走進來 → 坐在椅子上，跟客戶輪流冒泡泡 → 談完開心 → 起身往左走出去
     const p = t % 6000, who = agScene(g, o, t), cx = 72; if (who) agRM(g, who, cx, who === 'hooded' ? 46 : 47);

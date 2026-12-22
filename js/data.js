@@ -22,7 +22,7 @@ function clockTxt(hr){
 // v21.97（開發者 12/15「統一顯示 24 小時制」）：畫面上的時間一律寫成 14:30 這種（10 分鐘一跳，24 以後是隔天凌晨）
 const clock24 = hr => { const H24 = Math.floor(hr) % 24, m = Math.floor((hr % 1) * 6) * 10; return `${String(H24).padStart(2, '0')}:${String(m).padStart(2, '0')}`; };
 const MSPOT = { endorse:[250, 266], variety:[250, 266], meet:[250, 266], arena:[205, 266], trial:[338, 266], smith:[250, 266], coach:[205, 266], charity:[250, 266], banquet:[250, 266], patrol:[250, 266], guardWh:[250, 266], bouncer:[250, 266], graveWatch:[250, 266] };
-const heroHidden = h => ['gone', 'private', 'visit'].includes(h.act) || (typeof campSleep === 'function' && campSleep(h)) || (typeof postIn === 'function' && (postIn(h) || postSleep(h))) || (h.act === 'mission' && h.mission && (h.mission.ug && hourOf() >= 20 && hourOf() < 24));
+const heroHidden = h => ['gone', 'private', 'visit'].includes(h.act) || (typeof cnAway === 'function' && cnAway(h)) /* §A2-5-2：在大競技場、大劇院裡面 */ || (typeof capBedIn === 'function' && capBedIn(h)) /* §A2-5-1：在分部樓上養傷 */ || (typeof campSleep === 'function' && campSleep(h)) || (typeof postIn === 'function' && (postIn(h) || postSleep(h))) || (h.act === 'mission' && h.mission && (h.mission.ug && hourOf() >= 20 && hourOf() < 24));
 const NIGHT_ACTS = ['idle', 'rest', 'home', 'strike', 'drink', 'train', 'side'];
 // v6.4：特定時段才會發生的事件。每天早上排定（約四成機率），時間到了才觸發
 const busyAway = h => !!h.mission || ['bed', 'gone', 'private', 'visit', 'dying', 'camp'].includes(h.act);
@@ -50,17 +50,20 @@ const TEV = [
     fire:h => { adj('sta', -10); ev('warn', '失眠', `${h.name}翻來覆去睡不著`); say(pickS(['睡不著……一閉上眼就想到那些怪物', '老闆，你睡了嗎？'])); } },
   { k:'paparazzi', at:[23, 23.8], cond:h => S.fame > 120 && !famNoLove(h) && (h.partner || hx(h, 'X') > .6 || (hx(h, 'X') < .35 && S.fame > 800)) && !h.pendingSc && !busyAway(h),
     fire:h => { if (chance(.4) && !S.q) revealScandal('affair'); else ev('warn', '狗仔', youth(h) ? '有記者一直跟在他後面，想拍到什麼' : '有記者整晚守在旅館外面，想拍到什麼'); } },   // v21.50 少年：緋聞換成少年緋聞
-  { k:'nightRaid', at:[23.2, 23.9], cond:h => h.lv >= 5 && !busyAway(h) && !S.q && S.day >= (S.raidCd || 0) && !S.rv && S.day - (S.rvEnd ?? -99) >= 6 && !(S.bossDone && S.rvNext != null && S.rvNext > S.day && S.rvNext - S.day < 6),   // v22.01：魔王攻村前後 6 個月內不出
+  { k:'nightRaid', at:[23.2, 23.9], cond:h => h.lv >= 5 && !busyAway(h) && !(typeof cbFar === 'function' && cbOpen() && cbFar(h)) /* §A2-5-1：人在王都 */ && !S.q && S.day >= (S.raidCd || 0) && !S.rv && S.day - (S.rvEnd ?? -99) >= 6 && !(S.bossDone && S.rvNext != null && S.rvNext > S.day && S.rvNext - S.day < 6),   // v22.01：魔王攻村前後 6 個月內不出
     fire:h => { ev('bad', '魔物闖村', '半夜，一群魔物闖進了村子'); ask('raid', pick(['半夜魔物闖進村子了！我要去幫忙守村！', '外面有好多魔物！我去幫忙！', '魔物在撞村子的柵欄……我要出去嗎？', '村子被襲擊了，我不能坐著不管！']), ['去吧，小心點', '躲起來，別逞強'], {}, 1); S.raidCd = S.day + 40; } },
   // v22.01 突發事件重排（開發者 12/15）：少年勇者碰不到酒館之夜，改成村裡大人拜託他顧小孩一下午（名聲 +、那位村民交情 +）
   { k:'babysit', at:[13, 15.5], cond:h => youth(h) && !busyAway(h) && ['idle', 'rest', 'home'].includes(h.act) && heroMapRaw(h) === 'vil' && !(S.lz && S.lz.day === dk()) && !(h.date && h.date.day === dk()) && S.npcs.some(n => n.alive && !n.gone && n.role === 'villager'),
     fire:h => { const n = pick(S.npcs.filter(n => n.alive && !n.gone && n.role === 'villager')); h.sitKids = { wk:dk(), id:n.id }; } },   // v22.01 演出（開發者 12/15 選甲）：家長帶小孩來、陪玩一下午、傍晚來接，都在 js/tufa.js；訊息和好處等家長來接才給（tfSitDone）
 ];
+// §A3-4：他今晚住據點（或王都分部）、或今天早上在那裡醒來：村子裡才有的小事不發生（酒館之夜、宿醉、早起練功、河邊約會、旅館外的狗仔、半夜闖村）
+const atPost = h => !!h && (h.act === 'post' || !!h.campOut || (h.postWake === dk() && !inVil(h)));   // 紮營的早上也一樣；當天回到村子了就照常
+['dawnRun', 'hangover', 'date', 'tavern', 'paparazzi', 'nightRaid'].forEach(k => { const e = TEV.find(x => x.k === k), c0 = e.cond; e.cond = h => !atPost(h) && c0(h); });
 function planTimed(){
   S.tev = null; if (offline || !chance(.4) || (typeof t1Safe === 'function' && t1Safe())) return;   // v22.58：新手第一個月不擲一天裡定時的小事（tut1.js）
   const h = H(), ok = TEV.filter(e => { try { return e.cond(h); } catch (err) { return false; } });
   // 白天會變的狀態（例如晚上才在酒館），也讓它有機會被排到
-  ['tavern', 'insomnia', 'nightRaid', 'paparazzi'].forEach(k => { if (!ok.some(e => e.k === k) && chance(.3)) ok.push(TEV.find(e => e.k === k)); });
+  ['tavern', 'insomnia', 'nightRaid', 'paparazzi'].concat(atPost(h) && h.partner ? ['date'] : []).forEach(k => { if (!ok.some(e => e.k === k) && chance(.3)) ok.push(TEV.find(e => e.k === k)); });
   if (!ok.length) return;
   const wt = e => e.k === 'dawnRun' ? .4 : e.k === 'nightRaid' ? .5 : 1;
   let r = Math.random() * ok.reduce((a2, e) => a2 + wt(e), 0), e = ok[0];
@@ -374,9 +377,9 @@ const AG_GATE = [0, 0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 17, 20, 24];   // 升格
 // v21.24（錢-5 後期，開發者 12/10 依推薦「後期也要有賺錢壓力」）：他走得越遠，事務所的開銷越大（公會會費、補給、情報、人手）；照最深打開的地區
 const DEF_LOSS = [300, 600, 1000, 1500, 2000, 2500, 3000];   // v21.26（錢-5 甲）：怪物潮沒守住的重建費照走到哪一區（原本一律 1500，前期等於一百個月開銷）
 const defLoss = () => DEF_LOSS[typeof topZ === 'function' ? topZ() : 0] || 1500;
-const UPK_Z = [0, 0, 300, 500, 750, 1000, 1250];   // 草原、森林不加（前期照舊）；荒地起每月多付
+const UPK_Z = [0, 0, 0, 200, 450, 700, 950];   // 草原到荒地不加；礦坑起每月多付（方絢 12/22：原本荒地的 300 改成王都分部房租，租了才付，之後的付差額）
 // §G3
-const upkeep = () => Math.round(10 + rkx() * 18 + Object.values(S.office).reduce((a, b) => a + b, 0) * 5 + (typeof zgUpk === 'function' ? zgUpk(topZ()) : 0));   // §G3：荒地的 300 金等卡看過的下個月才算（zoneguide.js）
+const upkeep = () => Math.round(10 + rkx() * 18 + Object.values(S.office).reduce((a, b) => a + b, 0) * 5 + (typeof zgUpk === 'function' ? zgUpk(topZ()) : 0));
 // v6：勇者的私人醜聞（看個性決定比較會出哪一種）
 const SCANDALS = [
   { k:'ug', n:'地下的事曝光', w:() => 0, t:h => h.ugExpT || `${h.name}幫地下勢力辦事的消息傳了出去`, fame:50 },   // v19.21（惡-6）：地下的案子出包、會加惡名

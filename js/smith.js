@@ -119,7 +119,8 @@ const smNb = () => typeof featOn === 'function' && !featOn('smx');
 const t1CraftSl = h => [t1Slot(), ...CRAFT_SLOTS].find(x => (x !== 'sub' || subOf(h)) && smLack(x, SM.z || 0) === 0) || t1Slot();
 function smithView(h){ const top = Math.min(6, topZ()); if (SM.z == null || SM.z > top) SM.z = Math.max(0, Math.min(top, bestSafeZone()));
   const nb = smNb(), up = smUpOn(); if (!up) SM.tab = 'make';
-  let o = !up ? '' : `<div class="smt smv"><button class="pb ns${SM.tab === 'make' ? ' g' : ''}" data-b="sm_t_make">打造</button><button class="pb ns${SM.tab === 'up' ? ' g' : ''}" data-b="sm_t_up">強化</button></div>`;
+  let o = !up ? '' : `<div class="smt smv"><button class="pb ns${SM.tab === 'make' ? ' g' : ''}" data-b="sm_t_make">打造</button><button class="pb ns${SM.tab === 'up' ? ' g' : ''}" data-b="sm_t_up">強化</button>${typeof cnTab === 'function' ? cnTab() : ''}</div>`;
+  if (SM.tab === 'shop') { if (typeof cnOn === 'function' && cnOn('smith')) return o + cnShopView(h); SM.tab = 'make'; }
   const tile = (code, img, nm, tx, ok) => `<button class="smk" data-b="${code}"><span>${img}</span><span class="smkt">${nm}<small class="${ok ? 'ok' : ''}">${tx}</small></span></button>`;
   if (SM.tab === 'make') {
     if (typeof smithyBtn === 'function' && !nb) o += smithyBtn();

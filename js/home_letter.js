@@ -21,7 +21,7 @@ const famTalk = L => { TALKN++; FAM_IN++; try { L.forEach(t => say(String(t).rep
 const famLines = (h, D) => { const v = voiceOf(h); return D.w === 2 ? (D.r === 'ok' ? FAM_L.noOk[v] : FAM_L.noGone) : FAM_L[D.r][v]; };
 
 // 還在問你、在路上、在老家、等第二封信、還沒說完：這段時間不寫開心的家書、不說「一切都好」、不再約回老家
-const famAsk = () => !!S && [S.q, ...(S.qq || []), ...(S.bigQ || [])].some(q => q && q.key === 'family');
+const famAsk = () => !!S && [S.q, ...(S.qq || []), ...(S.bigQ || [])].some(q => q && q.key === 'family') || !!(S && S.cb && (S.cb.mail || []).some(x => x.big));   // 急信還在路上也算
 const famHold = h => !!h && !!(h.famT || h.famNo || h.famDue || famAsk());
 // 他之前寫好、還沒拿給你的開心家書：不寄了（門口的信封也收起來）
 function famLtr(h){ h.ltrDue = null; if (S.bq && S.bq.q && S.bq.q.key === 'letter') { S.bq = null; try { bqDraw(); } catch (e) {} } }

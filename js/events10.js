@@ -11,7 +11,7 @@ function tourMkPpl(){ const h = H(), L = [{ n:h.name, me:1, k:1, tag:'你家' }]
   if (S.exHero) L.push({ n:S.exHero.n, ag:S.exHero.r, k:rand(.9, 1.15), tag:'前任' });
   const pool = [...TOUR_NAMES].sort(() => Math.random() - .5); while (L.length < 8) L.push({ n:pool.pop(), k:rand(.55, 1.15), tag:'外地' });
   return L.sort(() => Math.random() - .5); }
-function tourPpl(P){ return S.tour.ppl.map(x => ({ ...x, P:x.me ? P : P * x.k })); }
+function tourPpl(P){ const P0 = powerS(H()); return S.tour.ppl.map(x => ({ ...x, P:x.me ? P : P0 * x.k })); }
 let TBET = 100;
 function tourRegPop(fee){ const h = H(), L = S.tourPre = S.tourPre || tourMkPpl(), want = tWants(h), no = tHates(h);
   const line = want ? (npc('rival') && npc('rival').alive ? `老闆，我想參加！<br>這次一定要贏${esc(npc('rival').name)}那傢伙。` : '老闆，我想參加！') : no ? '……我可以不要去嗎？' : '武鬥大會啊……你覺得呢？';
@@ -26,15 +26,18 @@ function tourRegPop(fee){ const h = H(), L = S.tourPre = S.tourPre || tourMkPpl(
     closeMission(); if (v === 'no') { QH.tReg(2, { fee, bet:0 }); S.tourPre = null; return; }
     QH.tReg(TBET ? 1 : 0, { fee, bet:TBET }); if (S.tour) { S.tour.ppl = L; if (v === 'wait') S.tour.waitMe = 1; } S.tourPre = null; renderAll(); }); }
 // ================= 拍賣會（K4-6b 甲＋主持人爆炸框三種顏色） =================
-function auctionTick(h){
-  if (offline || moNow() !== 10 || S.aucY === curY() || stageOf() < 3 || !lifeOk(h)) return; S.aucY = curY();
+function aucLots(h){   // 這次賣什麼（拍賣預告頁先看得到，capnew.js）
   const tk = Object.keys(TREASURES).filter(k => TREASURES[k].z < 9), lots = [];
   { const k = pick(tk); lots.push({ k:'tr', v:k, n:TREASURES[k].n, d:TREASURES[k].d, base:ri(30, 80) * 100 }); }
   lots.push(chance(.5) ? { k:'cube', n:'方塊', d:'裝備的附帶能力重新擲一次', base:1500 } : { k:'s2', n:SCR_N[2], d:'三成成功，成功時隨機一行詞條變強', base:2000 });
   if (typeof setLot === 'function' && chance(.25)) lots[1] = setLot(h);   // v22.04（套-2）：拍賣會偶爾有一件套裝件
-  lots.push(!h.horse && chance(.5) ? { k:'horse', n:'名馬', d:'起始感情 30 的好馬', base:2500 } : { k:'gold', n:'古金幣袋', d:'轉賣大約值 1.3 倍', base:ri(10, 30) * 100 });
+  lots.push(!h.horse && !careHas('chbuy') && !careHas('chorse') && chance(.5) ? { k:'horse', n:'名馬', d:'起始感情 30 的好馬', base:2500 } : { k:'gold', n:'古金幣袋', d:'轉賣大約值 1.3 倍', base:ri(10, 30) * 100 });
+  return lots; }
+function auctionTick(h){
+  if (offline || moNow() !== 10 || S.aucY === curY() || stageOf() < 3 || !lifeOk(h)) return; const pre = typeof cnAucLots === 'function' ? cnAucLots(h) : null; S.aucY = curY();
+  const lots = pre || aucLots(h);
   const bidders = S.rivals.slice(0, 2).map(r => ({ n:r.n, r, mul:rand(1.05, 1.5) + r.fame / Math.max(200, S.fame + r.fame) * .6 })).concat({ n:'神秘買家', mul:rand(1.1, 2) });
-  S.auc = { lots, i:0, cur:lots[0].base, by:null, bidders, log:[], last:{} }; aucShow(); }
+  S.auc = { lots, i:0, cur:lots[0].base, by:null, bidders, log:[], last:{} }; if (!(typeof cnCut === 'function' && cnCut('auction', () => S.auc && aucShow()))) aucShow(); }
 const lotIc = L => L.k === 'set' && L.it ? gearImg(H(), L.it.slot, L.it, 56) : L.k === 'tr' ? treIc(L.v, 3.5) : L.k === 'horse' ? IC('馬', 4) : L.k === 'gold' ? IC('金幣', 4) : typeof matImgTag === 'function' ? matImgTag(L.k === 'cube' ? 'cube' : 's2', 56) : IC('寶物', 4);
 function aucShow(sold){
   aucStop(); $('tipbox').classList.remove('on');   // §E1-5：自己換下一件時，開著的說明框一起收掉
@@ -76,7 +79,7 @@ function aucWin(L, p){
   if (L.k === 'tr') { vaultAdd(L.v); logLife(`在拍賣會標到${L.n}`); }
   if (L.k === 'cube' || L.k === 's2') { S.mat = S.mat || {}; S.mat[L.k === 'cube' ? 'cube' : 's2'] = (S.mat[L.k === 'cube' ? 'cube' : 's2'] || 0) + 1; }
   if (L.k === 'set' && L.it && typeof setBoxAdd === 'function') { setBoxAdd(L.it); logLife(`在拍賣會標到${L.n}`); A.log.push('放進事務所的套裝櫃，到裝備頁給他穿'); }   // v22.04
-  if (L.k === 'horse') { h.horse = newHorse('you', 30); logLife(`在拍賣會得到名馬「${h.horse.name}」`); }
+  if (L.k === 'horse') { h.horse = newHorse('you', 30); h.horse.nn = 1; h.horse.auc = 1; logLife('在拍賣會得到一匹名馬'); }
   if (L.k === 'gold') { const g = Math.round(p * rand(1.1, 1.5)); S.gold += g; finAdd('other', g); A.log.push(`轉賣拿回 ${fmt(g)}`); }
   adj('mood', 6); }
 // ================= 賽馬（K4-6c 甲：一條一條跑道看他們跑，跑完再跳名次） =================
@@ -103,7 +106,7 @@ function raceRun(mode, bet = 2, amt = 300){
     <div class="rct">${ents.map((e, i) => `<div class="rcl"><small>${i + 1}</small><span class="rcr" id="rcr${i}"><canvas width="32" height="30"></canvas>${e.me ? pimg(h) : faceOf(e.npc, e.n)}</span></div>`).join('')}<i class="rcf"></i></div>
     <div class="pb ns rcn" id="rcNow"></div><div class="tbh"><span class="pb ns">${pimg(h)}</span><div class="pb ns" id="rcSay">${mode ? `${esc(h.horse.name)}，我們上！` : '我在看台幫大家加油'}</div></div><div class="pb ns rcb">${esc(betTxt)}</div>
     <button class="pb tgo" id="rcGo" disabled>看名次</button>`, `賽馬大會・5 月・村口外草原`, '馬');
-  document.querySelectorAll('.rcr canvas').forEach(c => { try { drawRideSpr(c.getContext('2d'), 'horse_stand', 16, 29, false); } catch (e) {} });
+  document.querySelectorAll('.rcr canvas').forEach((c, i) => { try { const e = ents[i]; hsWith(e && e.me ? hsFix(h.horse) : { coat:pick(HS_COAT), mane:pick(HS_MN) }, () => drawRideSpr(c.getContext('2d'), 'horse_stand', 16, 29, false)); } catch (e) {} });   // §I5：跑的就是他那匹
   const t0 = performance.now(); clearInterval(RACE_T);
   RACE_T = setInterval(() => { const t = (performance.now() - t0) / 1000, el = $('rcNow'); if (!el || !$('mission').classList.contains('on')) { clearInterval(RACE_T); tell(); return; }
     const pos = ents.map(e => clamp(t / e.T + Math.sin(t * 2 + e.w) * .03 * (t < e.T ? 1 : 0), 0, 1));
@@ -122,7 +125,7 @@ function awardShow(aw){ const h = H(); let i = 0;
     e10Pop(`<div class="aws"><div class="pb ns awt">${esc(a[0].replace(/^年度/, ''))}</div>${boom('主持人：得獎的是……', esc(wn) + '！', '', a[3] && a[1] ? 'r' : 'y')}
       <div class="awp">${nom.map((x, k) => `<div class="${k === winI ? 'lit' : ''}">${x.f}<span class="pb ns ${x.me ? 'me' : ''}">${esc(x.n.slice(0, 6))}・${x.t}</span></div>`).join('')}</div></div>
       <div class="f14 mu bzc">入圍：等級、做完的案子、武鬥大會名次</div><div class="tbh"><span class="pb ns">${pimg(h)}</span><div class="pb ns">${say0}</div></div>
-      <div class="awd">${aw.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div><div class="f14 mu bzc">第 ${i + 1}／${aw.length} 個獎</div><button class="pb tgo" id="awN">${i < aw.length - 1 ? '下一個獎 ›' : '知道了'}</button>`, `年度大賞・王都（第 ${curY()} 年）`, '代表作');
+      <div class="awd">${aw.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div><div class="f14 mu bzc">第 ${i + 1}／${aw.length} 個獎</div><button class="pb tgo" id="awN">${i < aw.length - 1 ? '下一個獎 ›' : '知道了'}</button>`, `年度大賞・王都大劇院（第 ${curY()} 年）`, '代表作');
     $('awN').onclick = () => { closeMission(); if (++i < aw.length) setTimeout(show, 40); }; };
   show(); }
 // ================= 結局：阿雷的一生（K4-6f 甲）→ 接班・選下一代（K4-6e 甲） =================
