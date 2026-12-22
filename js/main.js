@@ -336,7 +336,7 @@ function catchUp(base){
   if (offNewbie()) { S.lastSave = now; S.maxSeen = Math.max(S.maxSeen || 0, now); return; }   // §A1-4 離線-1 v23.08（開發者 12/21「前兩個月離線的話，並不會快轉」）：新手期（第 1～2 個月，有教學和選「不用教」的都算）離開遊戲，回來不補算時間、從離開那一刻接著走
   if (!ok) from = Math.max(from, S.maxSeen || 0);
   const mins = (now - from) / 60000;
-  const days = Math.min((ok ? OFF_MAX_DAYS : OFF_MAX_NOCLK) * WK, Math.floor(mins / (OFF_MIN_PER_DAY / WK)));   // v21.28：離線上限照月算（v21.49 起 3 個月），一個月補四輪
+  const days = Math.min((ok ? OFF_MAX_DAYS : OFF_MAX_NOCLK) * WK, Math.floor(mins / (OFF_MIN_PER_DAY / WK)));   // v21.28：離線上限照月算（OFF_MAX_DAYS，現在 1 個月），一個月補四輪
   const h = H(); if (days < 1 || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   try { if (typeof dunOff === 'function') dunOff(); } catch (e) { console.error(e); }   // §F3-洞：坑洞下到一半離開很久，先收好、送他回村
   const g0 = S.gold, lv0 = h.lv, snap = snapOf(); offline = true; S.offSp = {}; S.offIn = {}; S.offFin = {};

@@ -88,15 +88,15 @@ const kidAge = c => c ? LIFE_K * Math.max(0, S.day - (c.born != null ? c.born : 
 const OFF_MIN_PER_DAY = 15;    // v17.101：離線時現實 15 分鐘＝1 天（1 個月）；原本 4
 // §A1-4 離線-1 v23.08（開發者 12/21「前兩個月離線的話，並不會快轉」）：新手期（第一代、第 1～2 個月，有教學和選「不用教」的都算，跟 tut1.js t1Safe 同一段）離開不補算時間。寫在這裡（最早載入），catchUp 和「補算前先收掉」的段落都用它
 const offNewbie = () => typeof OFFP !== 'undefined' && OFFP && OFFP.nb != null ? OFFP.nb : !!(S && S.tut && (S.gen || 1) === 1 && (S.day || 0) < 2 && (S.tut.on && S.tut.m1 || S.tut.safe));
-const OFF_MAX_DAYS = 3;        // v21.49（開發者 12/12「離線最多補三個月」）：45 分鐘補滿；v17.101 是 6 個月
+const OFF_MAX_DAYS = 1;        // §A1-4（方絢 12/22「離線現在上限是3個月 改成一個月」）：15 分鐘補滿，離開 1 天、1 週都一樣補 1 個月
 // v17.98：推播伺服器（push/worker.js，Cloudflare Workers）。部署好之後填上網址（sw.js 也要填同一個）
 const PUSH_URL = '';
-const OFF_MAX_NOCLK = 3;
+const OFF_MAX_NOCLK = OFF_MAX_DAYS;   // 連不到伺服器時間時，上限一樣
 // v17.97：後期——裝備強化（最高級之後再鍛造 +1～+10）、勇者年紀變大戰力下降
 const FORGE_MAX = 25;   // v22.53（開發者 12/17 語音）：強化最高 +25，每 5 級跳一階多一顆星，最多 5 顆
 const forgeCost = n => Math.round(1200 * Math.pow(1.45, n));
 const FORGE_P = [.95, .9, .85, .75, .65, .55, .45, .35, .28, .2];
-const ageMul = h => { if (!h) return 1; const k = typeof careerK === 'function' ? careerK(h) : 0; return k > .7 ? Math.max(.8, 1 - (k - .7) * .5) : 1; };   // v21.28：身手變差改看年資走到七成以後（退休時約 85%），不看歲數（暫定）　   // v17.96：連不到伺服器時間時，離線最多補 3 個月
+const ageMul = h => { if (!h) return 1; const k = typeof careerK === 'function' ? careerK(h) : 0; return k > .7 ? Math.max(.8, 1 - (k - .7) * .5) : 1; };   // v21.28：身手變差改看年資走到七成以後（退休時約 85%），不看歲數（暫定）　   // v17.96：連不到伺服器時間時，離線也只補到同一個上限
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const ri = (a, b) => Math.floor(rand(a, b + 1));
