@@ -3316,3 +3316,5 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app:has(#alerts.open) > #actRow.br { visibility:hidden; }
 #app .stage #alerts.open { overflow-y:auto; overscroll-behavior:contain; } #alerts.open > * { flex-shrink:0; }
 #alerts.open .alh { position:sticky; top:-8px; margin-top:-8px; padding-top:10px; background:#fff6e0; z-index:1; }   /* 往下滑時標題和 ✕ 留在上面 */
+/* §D4-4 「錢」頁：欠神官的錢 */
+#app .mnHeal .mnHi { display:flex; align-items:center; justify-content:center; background:#fff; } #app .mnHeal > b { flex:1; min-width:0; } #app .mnHeal > button { flex:none; padding:6px 10px; font-size:14px; }

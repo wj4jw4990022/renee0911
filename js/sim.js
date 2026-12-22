@@ -320,28 +320,34 @@ function earn(g, src){
 // ---------- §G2-薪 勇者薪酬（v22.84，開發者 12/19 選己「事務所先收錢，再發薪水給勇者」、「他的薪水改勇者薪酬」）----------
 // 委託、事務所任務的報酬整筆先進事務所，勇者那份記在 S.pay.due，月結時（每月最後一週結束）一次發；發不出＝欠薪（S.pay.owe），下個月先補
 const payS = () => { S.pay = S.pay || { g:S.gen, due:0, owe:0, oweN:0, warn:-1 }; if (S.pay.g !== S.gen) payQuit(); return S.pay; };
-const payAll = () => { const P = payS(); return Math.round(P.due + P.owe); };
+const payAll = () => { const P = payS(); return Math.round(P.due + P.owe + (P.held || 0)); };
+// §D4-4（方絢 12/22）：這個月整週躺床兩週以上＝躺床的月份：薪酬先記著（P.held），好了那個月一起發；不算欠薪、不收房租
+const bedM = h => !!h && (h.bedFw || 0) >= 2, payNeed = () => { const P = payS(); return bedM(H()) ? 0 : Math.round(P.due + P.owe); };   // payNeed＝這次月結不發就算欠薪的那些
 function payAdd(n){ const P = payS(); P.due += Math.max(0, Math.round(n)); }
 // 換人（他離開、退休、倒下）：還沒發的勇者薪酬當下結清（事務所付掉，記一筆）
-function payQuit(g){ const P = S.pay; if (!P) return; const n = Math.min(Math.round(P.due + P.owe), Math.max(0, Math.floor(S.gold))); S.pay = { g:g ?? S.gen, due:0, owe:0, oweN:0, warn:-1 }; if (n > 0) { S.gold -= n; finAdd('pay', -n); ev('', '勇者薪酬', `還沒發的勇者薪酬 ${fmt(n)} 金，跟前一位勇者結清了`); } }
+function payQuit(g){ const P = S.pay; if (!P) return; const n = Math.min(Math.round(P.due + P.owe + (P.held || 0)), Math.max(0, Math.floor(S.gold))); S.pay = { g:g ?? S.gen, due:0, owe:0, oweN:0, warn:-1 }; if (n > 0) { S.gold -= n; finAdd('pay', -n); ev('', '勇者薪酬', `還沒發的勇者薪酬 ${fmt(n)} 金，跟前一位勇者結清了`); } }
 // 月結：發勇者薪酬；錢不夠先發多少算多少，欠的記著
-function payDay(h){ const P = payS(); let due = Math.round(P.due + P.owe); if (due <= 0) { P.last = { d:S.day, n:0, due:0, owe:0, pb:0, none:1 }; return; }   /* 87-8 v22.96：這個月沒薪酬也記一筆，月結卡他說「沒做委託」那句 */
+function payDay(h){ const P = payS(), held = Math.round(P.held || 0);
+  if (bedM(h)) { const add = Math.round(P.due); P.held = held + add; P.due = 0; P.last = { d:S.day, n:0, due:0, owe:0, pb:0, none:1, bed:1 }; if (add > 0) ev('', '勇者薪酬', `${h.name}這個月在養傷，薪酬 ${fmt(add)} 金先記著，好了再一起發`); return; }
+  let due = Math.round(P.due + P.owe) + held; if (due <= 0) { P.last = { d:S.day, n:0, due:0, owe:0, pb:0, none:1 }; return; }   /* 87-8 v22.96：這個月沒薪酬也記一筆，月結卡他說「沒做委託」那句 */
   const pb = h.payback > 0 ? Math.min(h.payback, Math.round(due * .7)) : 0; if (pb > 0) { h.payback -= pb; due -= pb; ev('', '勇者薪酬', `${h.name}之前跟你借的錢，這個月從薪酬扣 ${fmt(pb)} 金${h.payback > 0 ? `（還欠 ${fmt(h.payback)}）` : '，還清了'}`); }   // §G4 錢-3 v22.84（開發者 12/20「全做」）：借他的錢從勇者薪酬扣，最多扣七成
   const n = Math.min(due, Math.max(0, Math.floor(S.gold))); S.gold -= n; finAdd('pay', -n); h.wallet += n; if (typeof wlAdd === 'function') wlAdd(h, 'case', n, '月結時事務所發的');   /* v22.88（Duet：小字跟大字一樣） */
-  P.last = { d:S.day, n, due, owe:due - n, pb, pbL:Math.round(h.payback || 0), o0:Math.round(P.owe || 0), new0:Math.round(P.due || 0), avg:Math.round(P.avg || 0) }; P.avg = P.avg ? P.avg * .7 + n * .3 : n; /* v22.96：avg＝之前幾個月平均拿多少，月結卡挑「特別多／很少」那句 */ /* v22.88：o0＝上個月欠的、new0＝這個月新的（月結卡分開講） */ P.due = 0; P.owe = due - n;
+  const lack = due - n, keep1 = Math.min(held, lack); P.held = keep1;   // 錢不夠時，記著的那筆最後才發，不算欠薪
+  P.last = { d:S.day, n, due, held:keep1, owe:lack - keep1, pb, pbL:Math.round(h.payback || 0), o0:Math.round(P.owe || 0), new0:Math.round(P.due || 0), avg:Math.round(P.avg || 0) }; P.avg = P.avg ? P.avg * .7 + n * .3 : n; /* v22.96：avg＝之前幾個月平均拿多少，月結卡挑「特別多／很少」那句 */ /* v22.88：o0＝上個月欠的、new0＝這個月新的（月結卡分開講） */ P.due = 0; P.owe = lack - keep1;
   if (P.owe > 0 && offline) { ev('warn', '欠薪', `事務所的錢不夠，勇者薪酬 ${fmt(due)} 金只發了 ${fmt(n)}，還欠 ${fmt(P.owe)}，下個月先補`); return; }   // §G2-薪 v22.84（檢查員 B）：你不在時欠薪只記著，不扣信任心情、不算連欠
   if (P.owe > 0) { P.oweN = (P.oweN || 0) + 1; adj('trust', -10); adj('mood', -10);
     ev('warn', '欠薪', `事務所的錢不夠，勇者薪酬 ${fmt(due)} 金只發了 ${fmt(n)}，還欠 ${fmt(P.owe)}，下個月先補`);
     // 他講的那句放在月結卡上（檢查員 C：月底那一輪他多半在睡，不在地圖上冒話）
     if (P.oweN >= 2) { h.strikeDays = Math.max(h.strikeDays || 0, 1); P.oweN = 0; ev('warn', '欠薪', `連著兩個月欠薪，${h.name}不肯出門了`);
       if (!S.poach && h.trust < 85 && !hasT(h, 'loyal')) { S.poach = { k:'owe', W:['owe'], r:'金獅事務所', st:0, wk:1, at:dk() + 1 }; S.poachY = curY(); } /* §G2-薪 v22.84（開發者 12/20「全做」）：連欠兩個月，別家也來挖角（走挖角那套：開條件、打感情牌、尊重他） */ } }
-  else { P.oweN = 0; ev('good', '勇者薪酬', n > 0 ? `發了勇者薪酬 ${fmt(n)} 金給${h.name}` : `${h.name}這個月的勇者薪酬都拿去還你了`); } }
+  else { P.oweN = 0; ev('good', '勇者薪酬', keep1 > 0 ? `發了勇者薪酬 ${fmt(n)} 金給${h.name}，養傷時記著的還有 ${fmt(keep1)} 金，之後再發` : n > 0 ? `發了勇者薪酬 ${fmt(n)} 金給${h.name}` : `${h.name}這個月的勇者薪酬都拿去還你了`); } }
 
 // ================= 每天開始：勇者決定今天做什麼 =================　§A1 §A2-4 §F3
 function dayStart(){
   if (!offline && typeof closeHMenu === 'function') closeHMenu();   // v21.41（錯 AA）：換週時點他的小選單不留在畫面上
   const h = H(), MS = wkOf() === 0;
      // v21.28：MS＝這一輪是新的一個月的第 1 週；月結的事（帳本、抽成、信任 −2、故事線、每月事件）只在這時候做，其他每週都做
+  if (MS) h.bedFw = 0;   // §D4-4：這個月整週躺床幾週
   if (MS) qSeason();   // v21.87：要放在新的月份開始時（月底結算時月份還沒加，會慢一個月）
   if (MS && typeof wlClose === 'function') wlClose(h);   // v21.21：勇者帳本換月
   if (MS && S.cutNext != null) { const old = S.cut, v = S.cutNext; S.cutNext = null; if (v !== old) { S.cut = v; adj('trust', v > old ? -(v - old) * .4 : (old - v) * .3); if (!offline) sys(`抽成改了：${cutTxt()}`); } }   // v17.96：抽成下個月才生效
@@ -363,7 +369,7 @@ function dayStart(){
   if (h.campOut && (h.bedDays > 0 || h.goneDays > 0 || h.act !== 'camp')) { campEnd(h); if ((h.bedDays > 0 && !h.hw) || h.goneDays > 0) { h.x = GX; h.y = GY; } }   /* 12/20：受傷正在一跛一跛走回來的不搬（h.hw） */   // v21.05：營地被打傷、出事 → 收營
   if (h.goneDays > 0) { if (--h.goneDays <= 0) (h.jailed ? jailRelease() : goneReturn()); else setAct('gone'); return; }
   if (!(h.bedDays > 0) && h.bedHome) delete h.bedHome;   // §D4-2b 傷好了：下次受傷再看月份
-  if (h.bedDays > 0) { h.bedDays--; setAct('bed'); return; }
+  if (h.bedDays > 0) { h.bedDays--; h.bedFw = (h.bedFw || 0) + 1; setAct('bed'); return; }
   if (h.privDays > 0) { if (--h.privDays <= 0) privReturn(); else setAct('private'); return; }
   if (h.visit > 0) { if (--h.visit <= 0) visitReturn(); else { if (h.act !== 'visit') sys(h.kidGo ? `${h.name}出門去看${h.kidGo}了` : `${h.name}回老家了`); setAct('visit'); h.alpha = 0; } return; }   // v18.26：「做完工作再回去」時人也要離開村子
   if (h.strikeDays > 0) { h.strikeDays--; setAct('strike'); return; }
@@ -567,7 +573,7 @@ function nearDeath(why, z){ if (!clinicOn() && H() && (S.gen || 1) === 1) { m1No
   openDying();
 }
 function openDying(){   // v17.80 新版（design-wip design/ui/草圖_瀕死.png）：倒下的地方（調暗＋紅色暗角）、躺著的 Q 版勇者、紙卡標題；心跳＋倒數；金框選項
-  const h = H(), cost0 = healCost(), safe = dyingSafe() && S.gold < cost0, cost = safe ? Math.max(0, S.gold) : cost0, canPay = S.gold >= cost0 || safe, fN = friendsN();
+  const h = H(), cost0 = healCost(), HP = healPlan(), cost = HP.pay, fN = friendsN();
   const line = h.trust > 60 ? '老闆……對不起，我好像回不去了' : h.trust > 30 ? '……好冷……這就是結局了嗎' : '……早知道……就不聽你的了';
   $('dying').innerHTML = `
     <div class="dsc"><canvas id="dcv" width="120" height="102"></canvas><div class="dvig"></div>
@@ -575,7 +581,7 @@ function openDying(){   // v17.80 新版（design-wip design/ui/草圖_瀕死.pn
     <div class="dbd">
       <div class="dbeat"><svg viewBox="0 0 260 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24 H100 l8 -5 l8 5 h14 l10 -20 l11 38 l11 -26 l8 8 H260" fill="none" stroke="#e84537" stroke-width="3" stroke-linejoin="round"/></svg><span class="num"${TIPA('時間', '還能撐多久', '倒數完他會撐著等你回來選')}>${IC('時間', 2)}<b class="cr beat" id="dLeft">0:15</b></span></div>
       <div class="pb ns dsay"><span class="dnm">${esc(h.name)}</span><div>${esc(line)}</div></div>
-      <button class="pb au dopt" id="dO1" ${canPay ? '' : 'disabled'}>${IC('生病', 3, !canPay)}<span class="dtx"><b>請神官緊急救治</b><small>${safe ? '錢不夠，神官願意先救：身上的錢全部拿走，重傷臥床' : canPay ? '一定活下來，但會重傷臥床' : '錢不夠'}</small></span><span class="pb ns dpr">${IC('金幣', 2, !canPay)}<b>${fmt(cost)}</b></span></button>
+      <button class="pb au dopt" id="dO1">${IC('生病', 3)}<span class="dtx"><b>請神官緊急救治</b><small>${HP.safe ? '事務所的錢不夠也先救：事務所的錢全部拿走，重傷臥床' : HP.short ? `事務所的錢不夠也先救：${HP.pay ? `先付 ${fmt(HP.pay)} 金，` : ''}${HP.owe > 0 ? `欠的 ${fmt(HP.owe)} 金慢慢還` : '其他的神官不收了'}` : '一定活下來，但會重傷臥床'}</small></span><span class="pb ns dpr">${IC('金幣', 2)}<b>${fmt(cost)}</b></span></button>
       <button class="pb au dopt" id="dO2">${IC('說話', 3)}<span class="dtx"><b>大喊求救</b><small>看運氣：朋友越多，越可能有人來</small></span><span class="num"${TIPA('人際', '朋友', `交情到「朋友」以上的人有 ${fN} 個`)}>${IC('人際', 2)}<b>×${fN}</b></span></button>
       <button class="dopt dlast" id="dO3">${IC('空心', 2)}<b>陪${pron(h)}走完最後一段</b></button>
     </div>`;
@@ -591,18 +597,33 @@ function dyingScene(c, h){ if (!c) return; const g = c.getContext('2d'); g.image
   try { if (z >= 0 && z <= 2) { const st = zoneStrip(z); g.drawImage(st, Math.max(0, Math.round(st.width / 2 - 60)), Y0, 120, 102, 0, 0, 120, 102); } else { g.fillStyle = '#3a3530'; g.fillRect(0, 124 - Y0, 120, 102); } } catch (e) {}
   g.fillStyle = 'rgba(16,12,18,.6)'; g.fillRect(0, 0, 120, 102);
   try { drawSprite(g, h, 60, 142 - Y0, true, 0, { moving:false, noEmo:true, expr:'sick' }); } catch (e) {} }
-const dyingSafe = () => !!S.featNew && S.day < 12;   // v21.07（評語 2）：第一代第一年，錢不夠也能請神官（身上的錢全拿去）
+const dyingSafe = () => !!S.featNew && S.day < 12;   // v21.07（評語 2）：第一代第一年，錢不夠也能請神官（事務所的錢全拿去，不留欠款）
 const healCost = () => Math.round((200 + H().lv * 120) * [1, .85, .7, .55, .5, .45][clinicLv()] * (isFr('priest') ? .85 : 1));   // v17.96：每級 -15%，最多 -75%
+// §D4-4 重傷先救、慢慢還（方絢 12/22，順序表 專案資料夾 重傷先救_慢慢還/）：救治費一律事務所出。錢不夠：先付事務所手上的一半，其餘記在 S.healOwe，月結最後還；第 1 年照舊全拿、不留欠款
+function healPlan(){ const c = healCost(), g = Math.max(0, Math.floor(S.gold)); if (S.gold >= c) return { c, pay:c, owe:0 }; if (dyingSafe()) return { c, pay:g, owe:0, safe:1 };
+  const pay = Math.floor(g / 2); return { c, pay, owe:Math.max(0, Math.min(c - pay, HEAL_MAX - Math.round(S.healOwe || 0))), short:1 }; }
+const HEAL_IT = () => `${Math.round(HEAL_INT * 1000) / 10}%`;
+function healTick(){ let o = Math.round(S.healOwe || 0); if (o <= 0) return; const it = Math.max(0, Math.min(Math.round(o * HEAL_INT), HEAL_MAX - o)); o += it;
+  const n = S.gold >= HEAL_KEEP ? Math.min(HEAL_PAY, o) : 0; o -= n; S.healOwe = o; if (n) { S.gold -= n; finAdd('heal', -n); } S.healL = { d:S.day, n, it, left:o }; if (!o && !offline && S.healG === S.gen) S.healThx = S.gen;
+  ev(o ? '' : 'good', '還神官', !n ? `事務所的錢不多，這個月先不還神官，加上利息 ${fmt(it)} 金，還欠 ${fmt(o)} 金` : o ? `事務所還了神官 ${fmt(n)} 金（利息 ${fmt(it)}），還欠 ${fmt(o)} 金` : '欠神官的錢還清了'); }
+function healAll(){ const o = Math.round(S.healOwe || 0); if (o <= 0 || S.gold < o) return; S.gold -= o; finAdd('heal', -o); S.healOwe = 0; ev('good', '還神官', `事務所一次還了 ${fmt(o)} 金，欠神官的錢還清了`); if (S.healG === S.gen) S.healThx = S.gen; renderAll(); }
+// 還清後他說一聲謝謝：只有被救的那位才說；月結卡上說過就不再冒泡泡，沒說到（十二月沒有月結卡、在「錢」頁按還清）就等畫面空出來、白天他醒著再說
+setInterval(() => { try { if (!S || !S.healThx || offline || S.paused || S.q) return; const h = H(), hr = hourOf(); if (S.healThx !== S.gen) { S.healThx = 0; return; }
+  if (hr < 8 || hr >= 20 || sheetT || $('mission').classList.contains('on') || ['dead', 'retired', 'left', 'dying', 'gone'].includes(h.act)) return; S.healThx = 0; say(mlPick('healDone', h)); } catch (e) {} }, 800);
+// 救回來那一刻的卡：只講欠多少、每月還多少、利息；關掉以後他才開口
+function healCard(add, then){ const o = Math.round(S.healOwe), p = npc('priest'); openPop(pSay(p && p.alive ? p : null, `人救回來了，要躺一陣子。${o > add ? `加上之前的，一共欠 ${fmt(o)} 金` : `剩下的 ${fmt(o)} 金`}不急，事務所每個月還我 ${HEAL_PAY} 就好。還沒還的，每個月加 ${HEAL_IT()} 利息。`), '神官', '生病');
+  if ($('popOk')) $('popOk').style.display = ''; const t = setInterval(() => { if (!$('mission').classList.contains('on')) { clearInterval(t); then(); } }, 150); }
 function dyingChoose(k){
   clearInterval(dyingTimer); $('dying').classList.remove('on');
   const h = H(); S.paused = false;
-  if (k === 1) { S.gold -= S.gold < healCost() && dyingSafe() ? Math.max(0, S.gold) : healCost(); adj('trust', 15); logLife('經紀人花大錢請神官救回一命'); remember('saved'); h.act = 'idle'; injure('heavy', h.dyingWhy); say('……你把我救回來了？謝謝你，老闆'); }
+  if (k === 1) { const HP = healPlan(), sy = () => { if (H() === h && h.act !== 'dead') say('……你把我救回來了？謝謝你，老闆'); }; S.gold -= HP.pay; if (HP.pay) finAdd('cure', -HP.pay); if (HP.owe) { S.healOwe = Math.round(S.healOwe || 0) + HP.owe; S.healG = S.gen; } adj('trust', 15); logLife('經紀人花大錢請神官救回一命'); remember('saved'); h.act = 'idle'; injure('heavy', h.dyingWhy); if (HP.short && S.healOwe > 0) healCard(HP.owe, sy); else sy(); }
   else if (k === 2 && chance(.3 + friendsN() * .08 + (hasP(h, 'social') ? .15 : 0) + ch(h, 'luck') + (clinicLv() >= 4 ? .15 : 0))) { keep('dying', 0); logLife('被路過的冒險者救回一命'); h.act = 'idle'; injure('heavy', h.dyingWhy); ev('good', '奇蹟', '一隊路過的冒險者聽到呼救，把' + h.name + '救了回來'); }
   else { const p = h.partner && npc(h.partner); die(k === 3 ? `${h.dyingWhy}，在經紀人的陪伴下離世` : `${h.dyingWhy}，沒有等到救援`, 'dead'); }
   renderAll();
 }
 function die(why, kind){
   const h = H(); h.act = kind; h.endWhy = why; logLife(why);
+  if (kind === 'dead' && S.healOwe > 0) { ev('', '還神官', `神官說，欠的 ${fmt(S.healOwe)} 金不用還了`); S.healOwe = 0; }   // §D4-4：他過世，剩下的免了；退休、離開照樣繼續還
   if (kind === 'dead') { const hit = h.dyingAg ? 30 : 8; repAdd(-hit, '勇者倒下'); if (h.dyingAg) ev('bad', '輿論', `大家都說是你的事務所把${h.name}逼上死路（口碑 -${hit}）`); }
   if (kind === 'left' && (h.burn > 60 || h.trust < 25)) { repAdd(-12, '勇者離開後到處說壞話'); ev('bad', '輿論', `${h.name}離開後，到處說事務所的壞話（口碑 -12）`); }
   S.paused = true; save(); openEnd();
@@ -893,7 +914,7 @@ const QH = {
     if (i === 0) { const ks = Object.keys(S.office).filter(k => S.office[k] > 0).sort((a, b) => S.office[b] - S.office[a]);
       if (ks.length) { const k = ks[0]; S.office[k]--; const g = Math.round(officeCost(k, S.office[k]) * .5); S.gold += g; ev('warn', '變賣', `你賣掉了${OFFICE[k].n}的設備，拿回 ${fmt(g)} 金`); } else i = 1; }
     if (i === 1) { S.gold += 1500; S.loan = (S.loan || 0) + 2200; ev('warn', '借貸', `你借了高利貸 1,500 金，之後每個月要還 ${LOAN_PAY} 金，共 2,200 金`); }
-    if (i === 2) { ev('bad', '收購', '你的事務所被銀月經紀社收購了。招牌拆下，一切從頭開始'); S.rivals[1].fame += S.fame * .5; S.fame = 0; S.agDone = 0; Object.keys(S.office).forEach(k => { S.office[k] = 0; }); S.gold = 800; S.loan = 0; S.rep = 50; S.cut = 35; S.queue = []; adj('trust', -15); logLife('經紀人的事務所被收購'); say('……被收購了？那我以後怎麼辦'); } },
+    if (i === 2) { ev('bad', '收購', '你的事務所被銀月經紀社收購了。招牌拆下，一切從頭開始'); S.rivals[1].fame += S.fame * .5; S.fame = 0; S.agDone = 0; Object.keys(S.office).forEach(k => { S.office[k] = 0; }); S.gold = 800; S.loan = 0; S.healOwe = 0; S.rep = 50; S.cut = 35; S.queue = []; adj('trust', -15); logLife('經紀人的事務所被收購'); say('……被收購了？那我以後怎麼辦'); } },
   hop(i){ const h = H();
     if (i === 0) { const c0 = S.cut; S.cut = Math.min(S.cut, 20); adj('trust', 10); S.cutNext = null; sys(`${S.cut < c0 ? '抽成降了' : '抽成本來就沒那麼高，維持不變'}：${cutTxt()}`); say('好，那我留下來'); keep('hop', 1); }
     else if (i === 1 && S.gold >= 500) { S.gold -= 500; adj('trust', 8); gainExp(expNeed(h.lv) * .3); say('謝謝老闆，我會好好進修'); keep('hop', 1); }
@@ -1673,6 +1694,7 @@ function dayEnd(){
   if (ME) { const u = offline ? Math.min(upkeep(), Math.max(0, S.gold)) : upkeep(); S.gold -= u; finAdd('upkeep', -u); }
   if (ME && typeof wagePay === 'function') wagePay();   // 採集工薪水
   if (ME && S.loan > 0 && (!offline || S.gold >= LOAN_PAY)) { const pb = Math.min(S.loan, LOAN_PAY); S.gold -= pb; S.loan -= pb; finAdd('loan', -pb); }
+  if (ME) healTick();   // §D4-4：最後才還神官
   if (ME) S.debtDays = S.gold < 0 ? (S.debtDays || 0) + 1 : 0;
   if (ME && S.debtDays >= 8 && !S.q && !offline) { S.debtDays = 0; ask('crisis', '（事務所周轉不靈，已經赤字好一陣子了。有個商會的人說可以幫忙，只要之後幫他們一點小忙。怎麼辦？）', ['賣掉一項設施', '借高利貸 1,500 金', '接受銀月經紀社的收購', '接受地下商會的幫忙'], {}, 3); }
   // 口碑：勇者累不累，大家都看在眼裡

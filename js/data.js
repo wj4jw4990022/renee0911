@@ -70,6 +70,8 @@ function planTimed(){
 const sleeping = () => hourOf() >= 22.5 && NIGHT_ACTS.includes(H().act) && !(typeof inVil === 'function' && !inVil(H()));   // v21.99 檢查員：人還在野外（深夜收工走回來）不畫成躺著
 const START_AGE = 18;
 // v21.49 人生時鐘（開發者 12/12）：年紀照人生階段看——少年、青年、壯年、老年；全村同一個時鐘。遊戲的一年＝人生的 LIFE_K 年（青年 20 歲出道，約 8 年走到 60 歲退休）。畫面不寫幾歲，只寫階段。數字暫定。
+// §D4-4 欠神官的錢（方絢 12/22「可以 但要有利息」）：每月還多少、每月利息、最多欠多少、付完其他帳剩不到多少就先不還
+const HEAL_PAY = 100, HEAL_INT = .02, HEAL_MAX = 2000, HEAL_KEEP = 200;
 const LOAN_PAY = 250;   // v21.49（開發者 12/12 選丙）：高利貸每個月還 250 金（2,200 金約 9 個月還完）
 const LIFE_K = 5, DEBUT_AGE = 12;   // v21.49（開發者 12/13）：少年（12 歲）起就能接班，徒弟和他的孩子都一樣（原本 16）
 const lifeStage = a => a < 12 ? '小時候' : a < 20 ? '少年' : a < 35 ? '青年' : a < 50 ? '壯年' : '老年';
