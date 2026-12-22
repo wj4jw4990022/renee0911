@@ -1,6 +1,6 @@
 // §E2 §E3 §D2　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // ================= v18.6：寶箱、鑰匙、裝備等級（外框顏色）、鐵匠強化／回收、魔力（11/29 21:50～22:11 定案，docs/勇者經紀人_寶箱與魔力.md） =================
-// 裝備只從寶箱開。勇者撿到寶箱背在身上（最多 5 個），回村睡覺時放進事務所倉庫（20 個）；鑰匙一種，開銀箱八成、金箱五成會成功，失敗鑰匙斷掉（鎖匠 30 金修好）。
+// 裝備只從寶箱開。勇者撿到寶箱背在身上（最多 5 個），走進村口就放進倉庫（20 個）；鑰匙一種，開銀箱八成、金箱五成會成功，失敗鑰匙斷掉（鎖匠 30 金修好）。
 // 裝備：{ slot, z:寶箱的區域 0～6, c:顏色 0 白 1 綠 2 藍 3 紫 4 金, x:[[能力, 數值]] 附帶, f:強化 0～10 }；勇者身上 h.gear = { w, body, head, hand, foot, acc, sub }
 
 const ICOL = [{ n:'普通', c:'#e8e2d4', tx:'#8a8070' }, { n:'優良', c:'#6ccf6a', tx:'#3f9a3d' }, { n:'菁英', c:'#59a8ff', tx:'#2f7fd6' }, { n:'英雄', c:'#b77cff', tx:'#8a4fd6' }, { n:'傳說', c:'#f2c14e', tx:'#b8860b' }, { n:'神話', c:'#e8483c', tx:'#c0392b' },
@@ -121,8 +121,8 @@ function gainKey(n, src){ S.keys = (S.keys || 0) + n; if (src && !offline) ev('g
 // out：放進去的東西記在這裡（[圖示網址, 幾個, 先跳哪個]），給頭上跳的牌子用
 function bagHome(quiet, out){ const h = H(); S.ware = S.ware || []; h.bag = h.bag || []; matHome(h, quiet, out); if (!h.bag.length) return 0;   // v18.47：素材也一起放
   const n = Math.min(WARE_MAX - S.ware.length, h.bag.length);
-  if (n <= 0) { if (!quiet && !offline && h.bagStay !== dk()) { h.bagStay = dk(); ev('warn', '寶箱', `倉庫的寶箱滿了，${h.name}身上還背著 ${h.bag.length} 個`); } return 0; }
-  const got = h.bag.splice(0, n); S.ware.push(...got); if (h.bag.length && !quiet) h.bagStay = dk();   /* 下面那句已經寫還背著幾個，不再多寫一句 */
+  if (n <= 0) { if (!quiet && !offline && h.bagStay !== S.day) { h.bagStay = S.day; ev('warn', '寶箱', `倉庫的寶箱滿了，${h.name}身上還背著 ${h.bag.length} 個`); } return 0; }
+  const got = h.bag.splice(0, n); S.ware.push(...got); if (h.bag.length && !quiet) h.bagStay = S.day;   /* 下面那句已經寫還背著幾個，不再多寫一句 */
   if (out) got.forEach(c => { const s = chestURL(c.t, c.z), o = out.find(x => x[0] === s); if (o) o[1]++; else out.push([s, 1, 10 + c.t]); });
   if (!quiet && !offline) ev('good', '寶箱', `${h.name}把 ${n} 個寶箱${typeof featOn === 'function' && !featOn('ware') ? '帶回事務所放著' /* v22.73：倉庫還沒開，先不提倉庫 */ : '放進倉庫' /* v22.77（新手試玩：「倉庫」「事務所倉庫」以為是兩個地方） */}${h.bag.length ? `（倉庫滿了，還背著 ${h.bag.length} 個）` : ''}`); return n; }
 // 他人真的走進村子了（vilTick 已經把他放在村口）：放進倉庫。剛走進來的那一下，頭上跳出東西和數字；受傷走回來、被擡回來的只記一句，不打斷那段畫面
