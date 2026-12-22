@@ -12,7 +12,7 @@ const FAM_L = {   // 四種說話風格：熱血正直、愛面子、大嗓門�
   late:{ just:['……我沒趕上。村長說，她一直在等我。'], vain:['……晚了一天。就一天。你先不要跟我說話。'], big:['我用跑的……還是沒趕上。她的湯還在鍋子裡。'], lazy:['……沒趕上。那天要是直接回去就好了。'] },
   noOk:{ just:['家裡來信了。媽媽好多了。……下次，請讓我回去。'], vain:['她好了。……我不是在跟你說謝謝。'], big:['我媽好了……還好她好了。不然我真的不知道怎麼辦。'], lazy:['信上說她好了。……這兩週，我都沒睡著。'] },
   noGone:['……我媽走了。我永遠不會原諒你。'],
-  quiet:['……我沒事。坐一下就好。', '她寄來的襪子，我一雙都還沒穿。', '今天天氣很好。她會說，快去曬棉被。'], quiet0:'……謝謝你那天叫我馬上回去。',
+  quiet:['……我沒事。坐一下就好。', '她寄來的襪子，我一雙都還沒穿。', '今天天氣很好。她會說，快去曬棉被。'], quiet0:'……謝謝你那天叫我馬上回去。', worry:['……不知道家裡現在怎麼樣了。', '信怎麼還沒來……', '媽媽會好起來的吧。'],
   month:['我把她的信都收在一起了。這個月就這樣。', '這個月我還是會想她。工作我會好好做的。', '這個月……謝謝你讓我慢慢來。'] };
 const famMom = (h, st) => { h.fam = h.fam || {}; h.fam.mom = { st, d:S.day, w:dk() }; };
 const momDead = h => !!(h && h.fam && h.fam.mom && h.fam.mom.st === 'dead');
@@ -50,7 +50,7 @@ const famRest = h => !!h && (!!h.famDue || (!!h.famQ && h.famQ.w !== 2 && dk() =
 const famGrief = (h, m) => !!h && (famHold(h) || famQuiet(h) || (m == null ? famWidQ(h) : ((w => !!w && (w.d === m || w.d === S.day))(famWid(h))))),   // 平常看那週＋下一週；月結卡（給 m）才看月份
   FAM_BIG = [1, 2, 3, 11, 13, 22, 27], famBigOk = x => FAM_BIG.includes(x.no) || (x.no === 23 && ((x.ctx && x.ctx.flags) || []).includes('另一半'));   // 照談的：受傷、差點死掉、太累、答應的事快到期、危險的案子、家裡來信、告別、另一半過世他來跟你說
 // 那段時間開心的話不說，安靜做完就好（§I2-5b）：做完委託和事務所任務、升級、休假、午餐、寶箱（voLine、L 回空的，say 收到空的就不說）；直接寫死的開心話用 gladSay
-const GLAD = ['missionWin', 'agWin', 'agWinHard', 'showLike', 'lvUp', 'restDay', 'lunch', 'chest', 'mimicWin'], famHush = k => GLAD.includes(k) && !!S && famGrief(H()), gladSay = t => { if (!(S && famGrief(H()))) say(t); };
+const GLAD = ['go' /* 出門打怪那句 */, 'missionWin', 'agWin', 'agWinHard', 'showLike', 'lvUp', 'restDay', 'lunch', 'chest', 'mimicWin'], famHush = k => GLAD.includes(k) && !!S && famGrief(H()), gladSay = t => { if (!(S && famGrief(H()))) say(t); };
 const famBusy = () => !!S.q || (typeof DR !== 'undefined' && !!DR) || (typeof LFE !== 'undefined' && !!LFE) || !!document.querySelector('#mission.on');
 const famIn = h => !busyAway(h) && !h.mission && h.act !== 'visit' && !isAsleep() && hourOf() >= 7 && hourOf() < 22;
 function famTick(){ const h = S && H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
@@ -77,6 +77,7 @@ const famMood = h => famHold(h) ? '很擔心家裡' : momDead(h) && dk() - h.fam
 const momKid = /當[^，。！？]{0,6}爸媽|是爸媽/;   // 說的是他自己當了爸媽
 const momFix = (t, h = S && H()) => !h || !momDead(h) || momKid.test(t) ? t : String(t).replace('家裡來信了，都好。', '').replace(/爸爸媽媽|爸媽/g, '爸爸').replace(/爸、媽/g, '爸');
 const MOM_F = { home:'far', mom:{ st:'dead' }, dad:{ st:'ok' } }, momAlive = t => !famOk(t, MOM_F);   // 哪些句子媽媽過世後還能說（回憶、打比方），跟家人紀錄用同一份（family.js famOk）
+function famWor(h){ if (h.famWs === famSl() || S.q) return null; h.famWs = famSl(); return h.famWl = pick(FAM_L.worry.filter(t => t !== h.famWl && (h.famNo || !/信/.test(t)))); }   // 還在等家裡消息：不說開心的閒聊，上午下午各最多擔心一句
 function famMut(h){ const Q = h.famQ; if (!Q || h.famDue || famSl() === Q.sl || S.q) return null; Q.sl = famSl(); const L = FAM_L.quiet.filter(t => !/天氣很好/.test(t) || S.weather === 'clear'); if (Q.w === 0) L.push(FAM_L.quiet0); return Q.last = pick(L.filter(t => t !== Q.last)); }   // 剛知道的那一週，他自己冒出來的話只有這幾句
 // 那段時間不笑：把「哈哈哈」「嘿嘿」拿掉；拿掉就沒話了回空的
 const famCalm = t => { if (t === '哈哈哈！你很煩耶') return '……謝謝你，好一點了';   /* 只拿掉笑聲意思會變成嫌你煩 */ const r = t.replace(/(?:哈{2,}|嘿{2,}|嘻{2,})[！!～~，,。…]*/g, ''); return r === t ? t : r.replace(/^[！!～~，,。…\s]+$/, '').replace(/[，,、～~\s]+$/, ''); };
@@ -86,7 +87,7 @@ function momSay(t){ const h = S && H(); if (FAM_IN || !h) return t; const me = t
   if (famGrief(h)) { t = famCalm(t); if (!t) return me ? '……好。' : null; }
   if (!momDead(h)) return t; const r = momFix(t, h); return !momAlive(r) ? r : me ? '……沒事，我只是想到家裡的事。' : null; }
 { const c0 = chatter; chatter = function(){ const h = H(); if (h && famWidQ(h)) return;   /* §B7 另一半剛過世：平常的閒聊先不說 */
-    if (h && ((h.famT && h.act === 'visit') || famQuiet(h))) { const t = famQuiet(h) && famMut(h); if (t) { FAM_IN++; try { say(t); } finally { FAM_IN--; } } return; } return c0.apply(this, arguments); }; }
+    if (h && (famHold(h) || famQuiet(h))) { const t = famQuiet(h) ? famMut(h) : h.famT && h.act === 'visit' ? null : famWor(h); if (t) { FAM_IN++; try { say(t); } finally { FAM_IN--; } } return; } return c0.apply(this, arguments); }; }
 { const q0 = dqAsk; dqAsk = function(h, slot){ if (h && (famHold(h) || famQuiet(h))) return false; return q0(h, slot); }; }   // 早餐、回粉絲信這種小問題也先不問
 // 舊存檔：媽媽已經在舊版過世的，補上；停在「放你三週假」的那一題，字改成現在的
 function famOld(o){ const h = o && o.hero; if (!h) return; [o.q, ...(o.qq || []), ...(o.bigQ || [])].forEach(q => { if (q && q.key === 'nego' && Array.isArray(q.opts)) q.opts = q.opts.map(t => typeof t === 'string' ? t.replace('三週', '一週') : t); });

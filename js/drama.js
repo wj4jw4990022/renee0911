@@ -105,7 +105,7 @@ function bigQueue(no, ctx = {}){ if (offline || !BIGT[no]) return; S.bigQ = S.bi
 const bigNext = h => { const Q = S && S.bigQ; return !Q || !Q.length ? -1 : famGrief(h) || g5EveDay(h) /* §中：打守門前夜那晚只留急的大事，其他隔天再談 */ ? Q.findIndex(famBigOk) : 0; }, bigAny = () => bigNext(H()) >= 0;
 function bigTick(){ if (!S || !S.bigQ || !S.bigQ.length || DR || S.agOut) return; const h = H();   // v19.9：你出門時大事等你回來
   S.bigQ = S.bigQ.filter(x => S.day - x.d <= 6 && !(x.no === 1 && !((h.bedDays || 0) > 0) && (['mission', 'hunt'].includes(h.act) || (h.hurtWk != null && dk() - h.hurtWk > 6))));   // v22.47（試跑 v22.46）：「受重傷回來」在他躺著時開不了；傷好直接回去上工了，就不再演（原本隔好幾週還「一跛一跛」、問要躺幾天）
-  if (!S.bigQ.length || S.q || sheetT || $('mission').classList.contains('on') || $('evp').classList.contains('on') || busyAway(h) || heroHidden(h) || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
+  if (!S.bigQ.length || S.q || uiOpen() /* 開著紀錄、選單、任何一頁：關掉再開始 */ || sheetT || $('mission').classList.contains('on') || $('evp').classList.contains('on') || busyAway(h) || heroHidden(h) || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   const hr = hourOf(); if (hr < 8 || (hr > 21.5 && !(typeof bigLate === 'function' && bigLate())) || (typeof lzTwo === 'function' && lzTwo())) return;   // §I7-15 v23.07：陪完一起走回來的那晚 22:30 前也可以談   // v21.51：正陪著他就等陪完
   // v20.41（開發者「勇者明明不在事務所，卻跳出在事務所的大事件對話」）：一定要他人在村子裡才開；等他走到事務所門口，等超過一天就是他自己回事務所找你（人移到門口再開），不在村子（野外、據點、出遠門）就繼續等
   if (heroMap(h) !== 'vil' || V.inside || V.x == null || h.act === 'mission' || h.act === 'hunt') return;

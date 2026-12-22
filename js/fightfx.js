@@ -92,10 +92,11 @@ function ffTint(c, h, cv){ if (!FGT.tint || c !== ctx || !S || h !== S.hero) ret
   const n = o[k] = document.createElement('canvas'); n.width = cv.width; n.height = cv.height; const g = n.getContext('2d'); g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .7; g.fillStyle = k === 1 ? '#ffffff' : '#ff4a4a'; g.fillRect(0, 0, n.width, n.height); return n; }
 // 畫他之前：把他畫在「衝到怪面前」的位置；畫完（ffRest）放回真正的位置
 function ffPlace(h, now){ const dt = Math.min(.1, (now - (FGT.pt || now)) / 1000), e = FGT.eng, o0 = FGT.off, rv = 110 * clamp(S.speed || 1, 1, 3) * dt; FGT.pt = now; FGT.cd = 0;
-  const v = h.x - (FGT.hx ?? h.x); FGT.hx = h.x; if (S.paused || !G_MUL || (TA && TA.t < 0)) { FGT.h = h; FGT.x0 = h.x; h.x += FGT.off; return; }   // 暫停、跳問題、數字還在飄：站在原地不動
-  const ok = h.act === 'hunt' && !ELX && !TA && !RANGED(h) && Math.abs(h.ty - h.y) < 3 && Math.abs(h.tx - h.x) < 170, D = h.tx - h.x;
+  const v = h.x - (FGT.hx ?? h.x); FGT.hx = h.x;
+  const ok = h.act === 'hunt' && !ELX && !(TA && TA.t >= 0) && !RANGED(h) && Math.abs(h.ty - h.y) < 3 && Math.abs(h.tx - h.x) < 170, D = h.tx - h.x;
   const run = ok && h.fighting && h.target && !h.target.gate && !(h.target.amb && h.target.amb.ph === 'run') && !(e && e.m === h.target);   // 選好下一隻、還沒打到：跑過去
   const on = ok && e && (e.m ? h.target === e.m && h.fighting : !h.target && Math.abs(h.tx - e.x) < 1);   // 打到了：貼著怪站
+  if (S.paused || ((!G_MUL || (TA && TA.t < 0)) && !(on && now - e.t < 400))) { FGT.h = h; FGT.x0 = h.x; h.x += FGT.off; return; }   // 暫停、跳問題、數字還在飄：站在原地不動（一下就打倒、接著演別的：先把衝過去那一步走完，不隔空打倒）
   if (on) { if (e.miss == null) { e.miss = D - FGT.off; if (Math.abs(e.miss) > 12) ffDust(h.x + FGT.off, h.y + 1, 6, now); }
     const k = ffOut2(ffK(now - e.t, 120)); FGT.off = D - e.miss * (1 - k); if (k < 1 && Math.abs(e.miss) > 12) ffLines(h, Math.sign(e.miss)); }
   else { FGT.eng = null; if (run) FGT.off += clamp(D - FGT.off, -rv, rv);

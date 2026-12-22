@@ -197,7 +197,11 @@ function stRefuse(h, i){ if (i === 2 && hx(h, 'H') > .75) return '要瞞著別�
   if (i === 1 && (h.trait === 'hot' || h.trait === 'rash')) return '我不追我會睡不著'; return ''; }
 function stAuto(h, idx, no){ const want = ['brave', 'curious', 'hot', 'rash'].includes(h.trait) ? 0 : ['careful', 'calm', 'loyal', 'timid'].includes(h.trait) ? 1 : hx(h, 'H') < .4 ? 2 : 1;
   const ok = idx.filter(i => !no[i]); return ok.includes(want) ? want : ok.includes(1) ? 1 : ok[0]; }
-QH.story = function(a, d){ const h = H(), k = d.k, s = stS(k), D = STORY[k], c = D.ch[d.ch]; if (!c || s.ch !== d.ch) return;
+// 排隊的故事題：同一題只留一題，這章已經做完或回答過的拿掉（12/22 第二階段複查：開著紀錄頁時每 1.5 秒又排一題）
+function stQq(){ if (!S.qq || !S.qq.some(q => q.key === 'story')) return; const seen = {}; S.qq = S.qq.filter(q => { if (q.key !== 'story') return true; const d = q.data || {}, s = stS(d.k), id = d.k + d.ch + (d.si || 0);
+  const m = H() && H().mission, away = STORY[d.k].ch[d.ch] && STORY[d.k].ch[d.ch].z >= 0 && !(m && m.story && m.story.k === d.k && m.story.ch === d.ch);   // 失敗、撤退、被叫回、離線放下：人不在現場就不問
+  if (away || s.ch !== d.ch || (s.cur || []).length > (d.si ? 1 : 0) || seen[id]) return false; return seen[id] = true; }); }
+QH.story = function(a, d){ const h = H(), k = d.k, s = stS(k), D = STORY[k], c = D.ch[d.ch]; if (!c || s.ch !== d.ch || (s.cur || []).length > (d.si ? 1 : 0)) return;
   let i = a >= 0 ? d.idx[a] : stAuto(h, d.idx, d.no || {}); if (d.no && d.no[i]) i = stAuto(h, d.idx, d.no);
   if (a >= 0 && d.no && d.no[d.idx[a]]) say(d.no[d.idx[a]]);
   const Q = d.si ? c.q2 : c.q; s.cur = s.cur || []; s.cur.push(i);
@@ -210,7 +214,7 @@ QH.story = function(a, d){ const h = H(), k = d.k, s = stS(k), D = STORY[k], c =
   h.mission && (h.mission['stQ' + (d.si ? 2 : 1)] = 1); };
 // 委託做完（resolveMission 之後）
 function stAfter(h, o, win){ const st = o.story; if (!st) return; const k = st.k, s = stS(k), c = STORY[k].ch[st.ch]; if (s.ch !== st.ch) return;
-  if (!win) { s.on = 0; s.cur = []; s.next = S.day + 1; ev('warn', '故事', `「${STORY[k].n}」這章沒有完成，下個月${STORY[k].who}會再找你`); return; }
+  if (!win) { s.on = 0; s.cur = []; s.next = S.day + 1; stQq(); ev('warn', '故事', `「${STORY[k].n}」這章沒有完成，下個月${STORY[k].who}會再找你`); return; }
   // 離線或沒來得及問：他照個性自己決定
   const need = c.last ? 2 : 1; s.cur = s.cur || [];
   while (s.cur.length < need) { const j = s.cur.length, all = s.ans.concat(s.cur), n = x => all.filter(v => v === x).length;
@@ -219,7 +223,7 @@ function stAfter(h, o, win){ const st = o.story; if (!st) return; const k = st.k
 function stDone(k, win){ const h = H(), s = stS(k), D = STORY[k], c = D.ch[s.ch], cur = s.cur || [];
   [c.q, c.q2].forEach((Q, j) => { if (!Q || cur[j] == null) return; const i = cur[j];
     (Q.ev[i] || []).forEach(e => { if (!s.ev.includes(e)) s.ev.push(e); }); const cl = stTxt(Q.cl)[i]; if (cl) s.cl.push({ ch:s.ch, t:cl, p:i }); if (Q.inf && Q.inf[i]) S.infamy = (S.infamy || 0) + Q.inf[i]; if (Q.fam && Q.fam[i]) bzS(k).a = clamp(bzS(k).a + Q.fam[i], 0, 100); });
-  s.ans.push(...cur); s.cur = []; s.on = 0;
+  s.ans.push(...cur); s.cur = []; s.on = 0; if (S.qq) S.qq = S.qq.filter(q => q.key !== 'story' || !q.data || q.data.k !== k);   // 這章做完了，還沒問到的不再問
   if (c.back) ev('good', '故事', stTxt(c.back)); if (c.after) setTimeout(() => { if (!offline) ev('warn', '故事', c.after); }, 3000);
   if (c.warn && stRec().s <= -1) ev('bad', '警告', `${D.who}說：「他一直在看你怎麼對待勇者。再這樣下去，他會來帶走${h.name}。」`);
   if (c.last) { stEnd(k); return; }
@@ -236,7 +240,7 @@ function stEnd(k){ const h = H(), s = stS(k), D = STORY[k], c = D.ch[s.ch]; let 
   if (c.final && e === 1) setTimeout(() => { try { die(`被第一位勇者帶走了`, 'left'); } catch (x) {} }, 2500);
   renderAll(); }
 // 打到一半停下來（每 1.5 秒看一次）：一般章打到一半問 1 次；最後一章三分之一、三分之二各問 1 次
-setInterval(() => { try { if (!S || offline || S.q) return; const h = H(), o = h && h.mission; if (!o || !o.story || h.act !== 'mission' || !o.lv || o.lv.done) return;
+setInterval(() => { try { if (!S || offline) return; stQq(); if (S.q || (S.qq || []).some(q => q.key === 'story')) return; const h = H(), o = h && h.mission; if (!o || !o.story || h.act !== 'mission' || !o.lv || o.lv.done) return;
   const k = o.story.k, s = stS(k), c = STORY[k].ch[o.story.ch]; if (!c || s.ch !== o.story.ch) return; const f = o.lv.kills / Math.max(1, o.lv.total), n = (s.cur || []).length;
   if (n === 0 && f >= (c.last ? .34 : .5)) stAsk(k, 0); else if (c.last && n === 1 && f >= .67) stAsk(k, 1); } catch (e) { console.error(e); } }, 1500);
 const stPause = h => !!(S.q && S.q.key === 'story' && h && h.mission && h.mission.story);   // 問的時候他停在原地等你回
