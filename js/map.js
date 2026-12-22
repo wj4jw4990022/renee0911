@@ -1190,6 +1190,7 @@ function mapClick(x, y){
   const mt = S.mt || {};
   if (mt.caravan && Math.hypot(x - CARX, y - 144) < 18) return openCaravan();
   if (typeof GT_HAND !== 'undefined' && GT_HAND && gateOn(GT_HAND.z) && ZONES[GT_HAND.z].map === view && x >= GT_HAND.x0 && x <= GT_HAND.x1 && y >= GT_HAND.y0 && y <= GT_HAND.y1) return gatePop(GT_HAND.z);   // v22.51：點守門頭上的手指、「點牠」也打開守門小卡
+  if (typeof dunHit === 'function' && dunHit(x, y, view)) return dunPop();   // §F3-洞
   for (let gz = 0; gz < 6; gz++) if (gateOn(gz) && ZONES[gz].map === view && Math.abs(x - gateX(gz)) < 16 * GATE_K && y < gateY(gz) + 8 && y > gateY(gz) - 22 * GATE_K) return gatePop(gz);   /* 守門畫大了，點得到的範圍跟著大 */   // v21.04：點守門
   if (mt.elite && ZONES[mt.elite.z].map === view && Math.hypot(x - mt.elite.x, y - mt.elite.y) < 16) return toast(`${ELITE_N[mt.elite.z]}：在${ZONES[mt.elite.z].n}打怪時可能遇上，打贏有大獎，打輸可能重傷`);
   if (mt.lost && ZONES[mt.lost.z].map === view && Math.hypot(x - mt.lost.x, y - mt.lost.y) < 14) return toast(`迷路的旅人：讓${h.name}去${ZONES[mt.lost.z].n}打怪就有機會找到他`);
@@ -2630,7 +2631,7 @@ function drawWild(now){
   //   §A2-5 方絢 12/22：大街＝驛站、大武具店、大劇院、分部、往荒地的城門；中層＝商會、拍賣場、貴族、大競技場；上層＝王城
   if (CAP.x1 + 14 > L && CAP.x0 < R) drawCapital(now, h);
   ZONES.forEach((Z, z) => { const [x0, , x1] = Z.rect; if (x1 < L || x0 > R) return;
-    drawZoneBack(z, x0, x1, bm); if (typeof drawUnder === 'function') drawUnder(z, now, L, R);
+    drawZoneBack(z, x0, x1, bm); if (typeof drawUnder === 'function') drawUnder(z, now, L, R); if (z === 0 && typeof dunMap === 'function') dunMap();
     // 路標（還沒開放的區域：名字寫在柵欄上方，不立路標）
     const open = zoneOpen(z);
     if (open && z) { ctx.fillStyle = '#6a4428'; ctx.fillRect(x0 + 6, 104, 2, 16); nameTag(ctx, Z.n, x0 + 7, 102, 'npc'); }   /* 草原的入口是村口大門，不另外立路牌 */

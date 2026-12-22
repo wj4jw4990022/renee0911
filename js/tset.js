@@ -16,6 +16,8 @@ const SET_D = [
   { n:'暗法套', e:'精英暗黑法師王', c:['#e09ae8', '#9b4ca3', '#4e2258'], b2:[['mpp', 10]], b4:[['atkp', 10], ['cri', 5]], fx:'dark' } ];
 const SET_SAY = ['穿起來剛剛好。……是你幫我湊的吧。', '全身都是同一套，走起路來好像比較有架勢', '{set}！我第一次穿得這麼整齊', '這套很合身。謝謝你一直幫我留素材'];
 const isSetSl = sl => SET_SLOTS.includes(sl);
+const SET_DUN = [0];   // 哪幾區的套裝改由副本掉（§F3-洞；0＝草原）。那一區的副本做好就把區號加進來，打造、精英怪、拍賣會三個舊來源一起關
+const setDun = z => SET_DUN.includes(z);
 const setOf = it => it && it.set != null && SET_D[it.set] ? it.set : null;
 function setCount(h, z, g){ g = g || gearOf(h); return SET_SLOTS.filter(s => g[s] && g[s].set === z).length; }
 // 身上湊到的套裝加成：[[能力, 數值]]
@@ -33,7 +35,7 @@ function setMark(z, w){ const c = (SET_D[z] || SET_D[0]).c, s = Math.max(10, Mat
 function setBarHtml(z, n, opt = {}){ const d = SET_D[z], g = opt.g;
   const cells = SET_SLOTS.map((s, i) => { const on = g ? !!(g[s] && g[s].set === z) : i < n; return `<span class="${on ? 'on' : ''}" style="--d:${i * .18}s">${SLOT_N[s]}</span>`; }).join('');
   const miss = g ? SET_SLOTS.filter(s => !(g[s] && g[s].set === z)).map(s => SLOT_N[s]) : [];
-  return `<div class="tsbar${opt.anim ? ' tsan' : ''}" style="--s0:${d.c[0]};--s1:${d.c[1]};--s2:${d.c[2]}"><div class="tsh">${setMark(z, 28).replace(/<b class="tsown".*<\/b>/, '')}<b>${d.n}</b><small>${ZONES[z].n}${n < 4 && !opt.noTip ? ` <span${TIPA('問號', '怎麼湊', `${ZONES[z].n}的精英素材放進防具打造，就會做成套裝件。`)}>${IC('問號', 2)}</span>` : ''}</small><span class="rsp"></span><b class="tsn">${n} / 4</b></div>
+  return `<div class="tsbar${opt.anim ? ' tsan' : ''}" style="--s0:${d.c[0]};--s1:${d.c[1]};--s2:${d.c[2]}"><div class="tsh">${setMark(z, 28).replace(/<b class="tsown".*<\/b>/, '')}<b>${d.n}</b><small>${ZONES[z].n}${n < 4 && !opt.noTip ? ` <span${TIPA('問號', '怎麼湊', !setDun(z) ? `${ZONES[z].n}的精英素材放進防具打造，就會做成套裝件。` : gateWon(0) ? '草原坑洞的頭目會掉。' : '之後會知道在哪裡拿。')}>${IC('問號', 2)}</span>` : ''}</small><span class="rsp"></span><b class="tsn">${n} / 4</b></div>
     <div class="tsc">${cells}</div>
     <div class="tsl${n >= 2 ? ' on' : ''}"><span>2 件：${setTxt(d.b2)}</span><small>${n >= 2 ? '亮著' : ''}</small></div>
     <div class="tsl${n >= 4 ? ' on' : ''}"><span>4 件：再加 ${setTxt(d.b4)}</span><small>${n >= 4 ? '亮著' : miss.length ? '還差' + miss.join('、') : ''}</small></div></div>`; }
@@ -43,6 +45,7 @@ function setBoxAdd(it){ if (setOf(it) == null) return; setBox().push(it); }
 // 裝備頁：身上有的套裝條＋事務所的套裝櫃
 function setPanel(h){ const g = gearOf(h), zs = SET_D.map((d, z) => z).filter(z => setCount(h, z, g) > 0), B = setBox();
   let o = zs.length ? `<div class="tsbars">${zs.map(z => `<div class="pb ofc">${setBarHtml(z, setCount(h, z, g), { g })}</div>`).join('')}</div>` : '';
+  if (typeof dunPanel === 'function') o += dunPanel();   // §F3-洞
   if (B.length) o += `<div class="pb ofc tsboxp"><div class="ofr"><b class="f16">事務所的套裝</b><span${TIPA('問號', '事務所的套裝', '事務所做的、打到的套裝件都放這裡，前一代留下來的也是。點一件給他穿。')}>${IC('問號', 2)}</span><span class="rsp"></span><span class="f14 mu">${B.length} 件・借他穿</span></div>
     <div class="tsbx">${B.map((it, i) => { const sl = it.slot, lv = h.lv < ZLV[it.z]; return `<button class="pb ns" data-b="gsb_${i}" style="box-shadow:inset 0 0 0 3px ${ICOL[it.c].c}">${gearImg(h, sl, it, 40)}<span><b class="f14">${esc(SET_D[it.set].n)}・${SLOT_N[sl]}</b><small class="${lv ? 'cr' : 'mu'}">${ICOL[it.c].n}${lv ? `・要 ${ZLV[it.z]} 級` : ''}</small></span></button>`; }).join('')}</div></div>`;
   return o; }
@@ -132,5 +135,6 @@ function setFullShow(h, z){ if (!h || h !== H()) return;
   raf = requestAnimationFrame(frame); }
 
 // ---------- 拍賣會偶爾一件套裝件（套-2） ----------
-function setLot(h){ const z = Math.max(0, Math.min(6, typeof topZ === 'function' ? topZ() : 0)), sl = pick(SET_SLOTS), it = mkItem(h, sl, z, chance(.3) ? 4 : 3); it.set = z;
+const setLotZ = () => [...Array(7).keys()].filter(z => z <= topZ() && !setDun(z)).pop();   // 拍賣會賣哪一區的：開到最遠、還沒有副本的那區；沒有就不賣
+function setLot(h){ const z = setLotZ(), sl = pick(SET_SLOTS), it = mkItem(h, sl, z, chance(.3) ? 4 : 3); it.set = z;
   return { k:'set', it, n:`${SET_D[z].n}・${SLOT_N[sl]}`, d:`${ICOL[it.c].n}的套裝件（${ZONES[z].n}），標到放進事務所的套裝櫃`, base:ri(25, 45) * 100 }; }

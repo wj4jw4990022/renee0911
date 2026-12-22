@@ -30,7 +30,7 @@ function aucLots(h){   // 這次賣什麼（拍賣預告頁先看得到，capnew
   const tk = Object.keys(TREASURES).filter(k => TREASURES[k].z < 9), lots = [];
   { const k = pick(tk); lots.push({ k:'tr', v:k, n:TREASURES[k].n, d:TREASURES[k].d, base:ri(30, 80) * 100 }); }
   lots.push(chance(.5) ? { k:'cube', n:'方塊', d:'裝備的附帶能力重新擲一次', base:1500 } : { k:'s2', n:SCR_N[2], d:'三成成功，成功時隨機一行詞條變強', base:2000 });
-  if (typeof setLot === 'function' && chance(.25)) lots[1] = setLot(h);   // v22.04（套-2）：拍賣會偶爾有一件套裝件
+  if (typeof setLot === 'function' && setLotZ() != null /* §F3-洞：有副本的區不賣 */ && chance(.25)) lots[1] = setLot(h);   // v22.04（套-2）：拍賣會偶爾有一件套裝件
   lots.push(!h.horse && !careHas('chbuy') && !careHas('chorse') && chance(.5) ? { k:'horse', n:'名馬', d:'起始感情 30 的好馬', base:2500 } : { k:'gold', n:'古金幣袋', d:'轉賣大約值 1.3 倍', base:ri(10, 30) * 100 });
   return lots; }
 function auctionTick(h){
