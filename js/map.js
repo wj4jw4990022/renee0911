@@ -396,7 +396,7 @@ function meetPath(x, t){ const P = []; let cx = VD.office;
   P.push({ x, y:V_WALK + VOFF[t] }); return P; }
 const lzSide = k => k === 'chat' || k === 'date' /* §I2-3c：朋友站他右邊 */ || k === 'fish' /* 釣竿往右甩 */ || k === 'horse' || k === 'kids' || k === 'guild' || k === 'train' || k === 'ytrain' ? -1 : 1;   // 後院：你站他左邊，右邊是木樁和對練的人
 function meFollow(now){
-  const h = H(), z = lzOn(h), g = z && lzNow(h), vg = z && heroMap(h) === 'vil' ? vilGoal(h) : null;
+  const h = H(), z = lzOn(h), vg = z && heroMap(h) === 'vil' ? vilGoal(h) : null, g = z && (vg && ['dn', 'dnT'].includes(routineNow(h)) && meWith() ? vg : lzNow(h));   // §I2-3d：正陪著他、他先去吃晚餐：你跟著一起走去吃
   if (!z || S.agOut || !(z.with || z.k === 'boss') || lzDnWait(h, z) /* v23.07：他先回家吃晚餐，你還在事務所，吃完才一起出門 */ || !g || heroMap(h) !== 'vil' || V.x == null || V.inside || V.exiting || !vg || vg[0] !== g[0]) {   // 只有往你們要去的地方走、在那裡的時候才跟著；其他時候（他進屋、散了要回家）你慢慢淡掉
     ME_TR.length = 0; if (!ME_F || heroMap(h) !== 'vil') { ME_F = null; return; }
     if (!ME_F.out) ME_F.out = now; const a = 1 - (now - ME_F.out) / 400; if (a <= 0) { ME_F = null; return; }
@@ -409,7 +409,8 @@ function meFollow(now){
   else { const p = ME_TR.find(q => now - q.t <= 170) || ME_TR[ME_TR.length - 1]; const mv = hx - ME_TR[0].x; if (Math.abs(mv) > .5) ME_D = Math.sign(mv);
     tx = p.x; ty = p.y; if (Math.hypot(tx - hx, ty - hy) < 14) { tx = hx - ME_D * 14; ty = hy; } }   // 他停下來（或剛起步）時，你站在他後面一步，不疊在他身上
   // v21.96（開發者 12/15「玩家跟勇者互動約出門，也是玩家要走路到勇者旁邊」→ 選丙「約在目的地見」）：答應的那一刻你從事務所門口走出來，自己走到那個地方等他，他到了才一起
-  if (ME_MEET.z !== z) { ME_MEET.z = z; ME_MEET.go = meetPath(VD[g[0]] + lzSide(z.k) * 16, VT[g[0]] || 0); if (ME_F) ME_F.out = 1; }
+  if (ME_MEET.z !== z) { ME_MEET.z = z; ME_MEET.g = g[0]; ME_MEET.go = meetPath(VD[g[0]] + lzSide(z.k) * 16, VT[g[0]] || 0); if (ME_F) ME_F.out = 1; }
+  else if (ME_MEET.g !== g[0]) { ME_MEET.g = g[0]; if (ME_MEET.go) ME_MEET.go = ME_F && !ME_F.out && Math.abs(ME_F.y - V_WALK) < 1 ? meetPath(VD[g[0]] + lzSide(z.k) * 16, VT[g[0]] || 0) : null; }   // §I2-3d：你還在路上、他改去吃晚餐：從你站的地方改走去那裡
   if (ME_MEET.go && at && (!ME_F || ME_F.out || !ME_MEET.go.length)) ME_MEET.go = null;   // 他先到了、你也到了：照舊站他旁邊
   if (ME_MEET.go) { if (!ME_F || ME_F.out) ME_F = { x:VD.office, y:V_WALK, born:now, last:now, left:VD[g[0]] < VD.office, hx, hy };
     const W = ME_MEET.go[0] || { x:VD[g[0]] + lzSide(z.k) * 16, y:V_WALK + VOFF[VT[g[0]] || 0] }; tx = W.x; ty = W.y;
@@ -3379,7 +3380,7 @@ const HROOM = {
     FD(FS.stove(), 4, 50); FD(FS.shelf(), 38, 17); RM('dish', 40, 14); RM('dish', 51, 14); RM('mug', 60, 14); FD(FS.pan(), 32, 22);
     if (he === 'cook') { const f = Math.floor(now / 200) % 3; pR(12, 37, 12, 4, f ? '#e84537' : '#f7c94a'); pR(14 + f, 34, 3, 3, '#f7c94a'); pR(19 - f, 35, 3, 2, '#f7c94a'); }   // 爐火
     FD(FS.pot(), 6, 26); if (he === 'cook') { const k = Math.floor(now / 300) % 4; ctx.globalAlpha = .7; pR(10, 14 - k, 2, 2, '#ffffff'); pR(14, 12 - (k + 2) % 4, 2, 2, '#ffffff'); ctx.globalAlpha = 1; }
-    if (he === 'eat') { FD(FS.chair(), 90, 48); rMeal(h, now, 68, 48, hourOf() < 12, 76); if (hourOf() >= 12) wmMeal(90, 48, now, true); return; }   // §動-村-7 v22.98：在廚房吃，跟租屋同一套（rMeal）
+    if (he === 'eat') { FD(FS.chair(), 90, 48); rMeal(h, now, 68, 48, hourOf() < 12, 76); if (hourOf() >= 12) wmMeal(90, 48, now, true, 1); return; }   // §動-村-7 v22.98：在廚房吃，跟租屋同一套（rMeal）
     const x = 58; FD(FS.chair(), 90, 48); RM('table', x + 4, 48);
     if (he === 'cook') { wmMe(58, 47, now, { left:true }); drawSprite(ctx, h, 40, 47, false, now, { moving:false, left:true, noEmo:true }); const up = Math.floor(now / 400) % 2; pR(16, 20 + up * 2, 14, 1, '#bd6c4a'); pR(15, 20 + up * 2, 1, 4, '#bd6c4a'); } },   // 拿湯勺攪
   study(h, now, he){ RM('bg_house', 0, 54); rWin(40, 6); FD(FS.books(), 6, 50); FD(FS.books(), 74, 50);

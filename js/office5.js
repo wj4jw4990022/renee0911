@@ -34,7 +34,7 @@ function of5Who(){ const h = H(), W = {}, z = h && typeof lzOn === 'function' ? 
   const atBar = inO && z && z.k === 'boss' && !z.done && (z.dk || 'drink') === 'drink' && lv('lounge') >= 1;   // 跟你約了喝一杯：在交誼廳吧台
   W.hero = atBar ? 'bar' : !inO ? (yd ? 'yard' : '') : z && z.k === 'sofa' ? 'sofa' : yd ? 'yard' : z && z.k === 'lchat' ? 'cards' : '';
   const wz = typeof meWith === 'function' ? meWith() : null, bed = typeof ME !== 'undefined' && ME.bed;   // 跟左上你那格同一套：陪他出去、睡了就不在桌前
-  W.me = atBar && wz ? 'bar' : S.agOut || wz || bed || (typeof meAway === 'function' && meAway()) || (typeof cbMe === 'function' && cbMe()) ? '' : 'desk';   // 12/16：陪完走回來的路上還不在桌前
+  W.me = atBar && wz ? 'bar' : S.agOut || wz || wmTrip(h) || bed || (typeof meAway === 'function' && meAway()) || (typeof cbMe === 'function' && cbMe()) ? '' : 'desk';   // 12/16：陪完走回來的路上還不在桌前
   W.friends = W.hero === 'cards' ? [oLive(z.id) || oVP(z.nm || '朋友', '#d0607a', 'f'), z.id2 ? oLive(z.id2) || oVP(z.nm2 || '朋友', '#4f8a4a') : null].filter(Boolean) : [];
   W.spar = W.hero === 'yard' && z.vs2 ? oLive(z.vsId) || oVP(z.vs2, '#6a3a3a', 'm', 30) : null;
   const pp = S.pupil && S.pupil.id && lv('dorm') ? (typeof pupilN === 'function' && pupilN()) : null, pOut = pp && typeof VC_OUT !== 'undefined' && VC_OUT.has(pp.id);   // 徒弟在村子路上（鬥技場、酒館）就不在房間
@@ -76,6 +76,7 @@ function of5Lounge(lv, W) { const n = OF5_NOW, me = bossP(), h = H(); if (!lv) r
     oRM('ctable', 40, 51); if (!cards) { oRM('stool', 36, 52); oRM('stool', 62, 52); }
     const cd = Math.floor(n / 700) % 4; oR(46 + cd * 2, 40, 4, 3, OF5_O); oR(47 + cd * 2, 40, 2, 2, '#fff6e5'); oR(56, 40, 4, 3, OF5_O); oR(57, 40, 2, 2, '#e84537'); }   // 牌在桌上翻
   if (W.hero === 'sofa' && h) { oHo(74, 44, 24, 6, '#b04040'); oHo(94, 38, 4, 12, '#8a3030'); oSp(h, 84, 47, {}, true); oR(74, 49, 24, 3, '#b04040'); oZz(90, 34); }   // 壓力大睡沙發（爐子前，畫在牌桌後面不壓到）
+  if (OFX !== ctx && wmOn() && !W.me) { if (W.hero === 'cards') oSp(me, 88, 49, { left:true, expr:'happy' }); if (W.hero === 'sofa') oSp(me, 62, 49); }   // §I2-3d 設施頁也看得到你陪他（大畫面在 withme.js 畫，有淡淡走進來）
   if (lv >= 5) oFlags(0, 2, 100);
 }
 function of5Guest(lv, W) { const n = OF5_NOW, hr = hourOf(); if (!lv) return;
