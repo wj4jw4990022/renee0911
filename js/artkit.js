@@ -125,8 +125,8 @@ const akBox = () => akArt('mvbox', 10, 5, r => { r(0, 0, 10, 5, '#b8864a'); r(0,
 ].forEach(([n, w, h, fn]) => { try { const c = akArt('ic_' + n, w, h, fn); ART.ui[n] = [c.width, c.height, c.toDataURL()]; } catch (e) { console.error(e); } });
 
 // 第 4 條（方絢「然後草坪上的陰影更多一點」）：草坪上多一層起伏的陰影——一塊一塊橢圓的淺坑，上緣比較暗、邊緣是格子點，跟山坡的色帶同一種畫法
-//   edge(y)＝這一排草坪的右邊到哪裡；seed 每層不同，位置固定不會跳。GRASS_SH：0 不加、1 照草圖
-let GRASS_SH = 1;
+//   edge(y)＝這一排草坪的右邊到哪裡；seed 每層不同，位置固定不會跳。GRASS_SH：0 不加（方絢 12/22 看完草圖選「先不要」）、1 照草圖
+let GRASS_SH = 0;
 function akGrassShade(g, x0, edge, yA, yB, G, seed){ if (!GRASS_SH || yB - yA < 14) return; const D = k => G ? monMix(G, '#1e3a14', k) : `rgba(30,58,20,${k})`, rnd = i => (((i * 9301 + seed * 4973 + 233) % 9973) + 9973) % 9973 / 9973, step = 46, rows = Math.max(1, Math.floor((yB - yA) / 24));
   for (let r = 0; r < rows; r++) for (let x = x0 + (r % 2) * 23, i = r * 97; x < edge(yA + r * 24) + 40; x += step + Math.round(rnd(i * 7 + 5) * 26), i++) {
     const w = 26 + Math.round(rnd(i * 13 + 1) * 34), h = 7 + Math.round(rnd(i * 17 + 3) * 5), cx = Math.round(x + rnd(i * 5 + 9) * 16), cy = Math.round(yA + r * 24 + 8 + rnd(i * 11 + 2) * 10); if (cy + h > yB) continue;
