@@ -45,7 +45,7 @@ const arFight = h => { const am = arenaMode(h); return am && am.fight && am.kind
 const arVs = h => S.lz && S.lz.vs && lzAt(h, 'train') ? vcP(S.lz.vs) : null;   // 跟旅館的客人過招
 const arYVs = h => lzAt(h, 'ytrain') && typeof oydWho === 'function' ? oydWho().sp || null : null;   // 後院跟人對練
 // 自己的時間軸：時鐘有走才往前（暫停、問你問題時停在那一下）；新的一場（中間斷了半秒以上、換了打法）從「各退開」開始
-function arClock(now, key){ const d = now - (AR.lt ?? -1e9); if (d > 500 || AR.key !== key) { AR.c = 0; AR.at.vil = null; } else if (d <= 0) return AR.c; /* 同一格裡再問一次 */ else if (G_MUL > 0 && !S.paused) AR.c += Math.min(100, d); AR.lt = now; AR.key = key; return AR.c; }
+function arClock(now, key){ const d = now - (AR.lt ?? -1e9); if (d > 500 || AR.key !== key) { AR.c = 0; AR.go = 0; AR.at.vil = null; } else if (d <= 0) return AR.c; /* 同一格裡再問一次 */ else if (!AR.go && !lzMeHere(H())) AR.c = 0;   /* 你陪他來練：等你走到他旁邊才開打，不從兩個人中間穿過去（§I2-3c） */ else if (G_MUL > 0 && !S.paused) AR.c += Math.min(100, d); if (AR.c > 0) AR.go = 1; AR.lt = now; AR.key = key; return AR.c; }
 // 這一刻：c＝時間軸、off＝他往前多少、foe＝對手站哪（都從 V.x 算）
 function arVil(h, now, am){ const yard = lzAt(h, 'ytrain'), solo = ['train', 'coach'].includes(am.kind) && !arVs(h) && !arYVs(h), P = solo ? 1000 : AR_P, c = arClock(now, am.kind + solo + yard), far = RANGED(h), g = solo || far ? 0 : arGap(c, P);
   return { P, c, solo, yard, g, L:arList(c, P, solo), off:far || yard && solo ? 0 : yard ? -8 * g : solo ? 2 : 12 - 16 * g, foe:yard ? (solo ? 14 : far ? 32 : 24 + 5 * g) : solo ? 26 : far ? 44 : 36 + 8 * g, reach:far && !solo ? (yard ? 10 : 22) : 0 }; }   // 後院只有籬笆那麼寬，衝的距離短一點

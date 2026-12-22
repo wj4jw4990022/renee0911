@@ -211,9 +211,9 @@ function meHomeOut(){ const o = S.agOut; ME_LK = null; if (!ME_HM) return; const
     if (S.agOut) { meHomeOut(); return f0(now); }
     if (w) { const g = lzNow(h); if (g) ME_LK = V.inside && WM.key && VD[V.inside] != null ? V.inside : g[0];   /* §I2-3d：從你們真的待的那棟門口走出來 */ if (ME_HM && !ME_HM.out) ME_HM.out = now; }   // 又約了：走到一半的那個你淡掉，照舊跟著他
     if (ME_HM && !w && ME_F && !ME_F.out) ME_F = null;   // 已經在走回去了：不在他旁邊再生一個你
-    f0(now);
+    if (w || ME_F || !lzHomeward(h)) f0(now);   // 他要回家洗澡了：你已經轉身回去，不再生一個你
     if (!w && ME_LK && !ME_HM) { if (S.agPend) ME_LK = null;   // 陪完接著跑業務：照舊直接從那裡出發
-      else if (ME_F && !ME_F.out) { /* 約好的時間過了，他還在那裡（散步、看星星到 22:30）：你照舊陪著，他走了你才走 */ }
+      else if (ME_F && !ME_F.out && !lzHomeward(h) /* 還在路上他就要回家洗澡了：你從走到的地方轉身，左上那格也跟著（原本左上先跳回事務所、22 點又出現在半路） */) { /* 約好的時間過了，他還在那裡（散步、看星星到 22:30）：你照舊陪著，他走了你才走 */ }
       else { const k = ME_LK; ME_LK = null;
         if (ME_F) { meHomeGo(ME_F.x, ME_F.y, now, false); ME_F = null; }   // 他走了：你從站的地方轉身走回去
         else if (VD[k] != null) meHomeGo(VD[k], V_WALK + VOFF[VT[k] || 0], now, true); } }   // 你們在屋裡：從門口淡淡走出來
