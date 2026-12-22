@@ -33,23 +33,21 @@ function setMark(z, w){ const c = (SET_D[z] || SET_D[0]).c, s = Math.max(10, Mat
 function setBarHtml(z, n, opt = {}){ const d = SET_D[z], g = opt.g;
   const cells = SET_SLOTS.map((s, i) => { const on = g ? !!(g[s] && g[s].set === z) : i < n; return `<span class="${on ? 'on' : ''}" style="--d:${i * .18}s">${SLOT_N[s]}</span>`; }).join('');
   const miss = g ? SET_SLOTS.filter(s => !(g[s] && g[s].set === z)).map(s => SLOT_N[s]) : [];
-  return `<div class="tsbar${opt.anim ? ' tsan' : ''}" style="--s0:${d.c[0]};--s1:${d.c[1]};--s2:${d.c[2]}"><div class="tsh">${setMark(z, 28).replace(/<b class="tsown".*<\/b>/, '')}<b>${d.n}</b><small>（${ZONES[z].n}）</small><span class="rsp"></span><b class="tsn">${n} / 4</b></div>
+  return `<div class="tsbar${opt.anim ? ' tsan' : ''}" style="--s0:${d.c[0]};--s1:${d.c[1]};--s2:${d.c[2]}"><div class="tsh">${setMark(z, 28).replace(/<b class="tsown".*<\/b>/, '')}<b>${d.n}</b><small>${ZONES[z].n}${n < 4 && !opt.noTip ? ` <span${TIPA('問號', '怎麼湊', `${ZONES[z].n}的精英素材放進防具打造，就會做成套裝件。`)}>${IC('問號', 2)}</span>` : ''}</small><span class="rsp"></span><b class="tsn">${n} / 4</b></div>
     <div class="tsc">${cells}</div>
     <div class="tsl${n >= 2 ? ' on' : ''}"><span>2 件：${setTxt(d.b2)}</span><small>${n >= 2 ? '亮著' : ''}</small></div>
-    <div class="tsl${n >= 4 ? ' on' : ''}"><span>4 件：再加 ${setTxt(d.b4)}</span><small>${n >= 4 ? '亮著' : miss.length ? '還差' + miss.join('、') : ''}</small></div>
-    ${n < 4 && !opt.noTip ? `<div class="tst">${ZONES[z].n}的精英素材放進防具打造，就會做成套裝件</div>` : ''}</div>`; }
+    <div class="tsl${n >= 4 ? ' on' : ''}"><span>4 件：再加 ${setTxt(d.b4)}</span><small>${n >= 4 ? '亮著' : miss.length ? '還差' + miss.join('、') : ''}</small></div></div>`; }
 // 事務所的套裝櫃
 const setBox = () => (S.setBox = S.setBox || []);
 function setBoxAdd(it){ if (setOf(it) == null) return; setBox().push(it); }
 // 裝備頁：身上有的套裝條＋事務所的套裝櫃
 function setPanel(h){ const g = gearOf(h), zs = SET_D.map((d, z) => z).filter(z => setCount(h, z, g) > 0), B = setBox();
-  let o = zs.map(z => `<div class="pb ofc">${setBarHtml(z, setCount(h, z, g), { g })}</div>`).join('');
-  if (B.length) o += `<div class="pb ofc"><div class="ofr"><b class="f16">事務所的套裝</b><span class="rsp"></span><span class="f14 mu">${B.length} 件・借他穿</span></div>
-    <div class="tsbx">${B.map((it, i) => { const sl = it.slot, lv = h.lv < ZLV[it.z]; return `<button class="pb ns" data-b="gsb_${i}" style="box-shadow:inset 0 0 0 3px ${ICOL[it.c].c}">${gearImg(h, sl, it, 40)}<span><b class="f14">${esc(SET_D[it.set].n)}・${SLOT_N[sl]}</b><small class="${lv ? 'cr' : 'mu'}">${ICOL[it.c].n}${lv ? `・要 ${ZLV[it.z]} 級` : ''}</small></span></button>`; }).join('')}</div>
-    <div class="f14 mu" style="margin-top:4px">事務所做的、打到的套裝件都放這裡，前一代留下來的也是。點一件給他穿。</div></div>`;
+  let o = zs.length ? `<div class="tsbars">${zs.map(z => `<div class="pb ofc">${setBarHtml(z, setCount(h, z, g), { g })}</div>`).join('')}</div>` : '';
+  if (B.length) o += `<div class="pb ofc tsboxp"><div class="ofr"><b class="f16">事務所的套裝</b><span${TIPA('問號', '事務所的套裝', '事務所做的、打到的套裝件都放這裡，前一代留下來的也是。點一件給他穿。')}>${IC('問號', 2)}</span><span class="rsp"></span><span class="f14 mu">${B.length} 件・借他穿</span></div>
+    <div class="tsbx">${B.map((it, i) => { const sl = it.slot, lv = h.lv < ZLV[it.z]; return `<button class="pb ns" data-b="gsb_${i}" style="box-shadow:inset 0 0 0 3px ${ICOL[it.c].c}">${gearImg(h, sl, it, 40)}<span><b class="f14">${esc(SET_D[it.set].n)}・${SLOT_N[sl]}</b><small class="${lv ? 'cr' : 'mu'}">${ICOL[it.c].n}${lv ? `・要 ${ZLV[it.z]} 級` : ''}</small></span></button>`; }).join('')}</div></div>`;
   return o; }
 function setBoxWear(i){ const h = H(), it = setBox()[i]; if (!it) return; if (h.lv < ZLV[it.z]) { toast(`要 ${ZLV[it.z]} 級才能穿`); return; }
-  showLoot(h, it, { title:`${SET_D[it.set].n}・${itemName(h, it)}`, head:'事務所的套裝', box:1 }); }
+  showLoot(h, it, { title:`${SET_D[it.set].n}・${itemName(h, it)}`, head:'事務所的套裝', box:1, mvF:1 /* v23.09：晚點才穿也跟剛做好時一樣，身上那件的強化搬過去 */ }); }
 // 換上之後：4 件第一次湊齊就演一次
 // 檢查員：要等他人在村子、沒在忙、沒有別的小窗和大事，演出來了才記「演過了」（中途重新整理也不會漏）
 function setAfterEquip(h, it){ const z = setOf(it); if (z == null || setCount(h, z) < 4) return; if ((h.setShow || {})[z]) return; h.setQ = z; }

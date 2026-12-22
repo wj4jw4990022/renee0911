@@ -201,7 +201,7 @@ function showLoot(h, it, ch){
     <div class="ofr" style="gap:8px"><button class="pb au" id="lootEq" style="flex:1;min-height:52px;font-size:16px;padding:4px 6px">換上${cur ? (oldSet ? '<div class="f14">舊的收回事務所</div>' : `<div class="f14">舊的回收 +${gIC(fmt(recycleP(mvF ? Object.assign({}, cur, { f:0 }) : cur)))}</div>`) : ''}</button><button class="pb" id="lootRc" style="flex:1;min-height:52px;font-size:16px;padding:4px 6px">不換<div class="f14">${isSet ? (ch.box ? '留在事務所' : '收進事務所') : `新的回收 +${gIC(fmt(recycleP(it)))}`}</div></button></div>${anim ? '</div>' : ''}`;
   openPop(html, ch.t != null ? '開箱' : (ch.head || '打造好了'), IC('寶物', 2), true);
   $('popOk').style.display = 'none'; if (anim) chestPlay();
-  $('lootEq').onclick = () => { const p0 = Math.round(power(h) * 100), pr = power(h); if (mvF) fgMove(h, it, sl); const old = equipItem(h, it, sl); if (ch.box && S.setBox) S.setBox = S.setBox.filter(x => x !== it); if (old) { if (old.set != null && typeof setBoxAdd === 'function') setBoxAdd(old); else { S.gold += recycleP(old); finAdd('recycle', recycleP(old)); } } const pa = power(h), dd = !old || pa > pr + .05 ? 1 : pa < pr - .05 ? -1 : 0, nm = itemName(h, it);   // 原本空著＝一定是變強   // v18.19：台詞看換上之後是變強、差不多、還是變弱
+  $('lootEq').onclick = () => { const p0 = Math.round(power(h) * 100), pr = power(h); if (mvF) fgMove(h, it, sl); const old = equipItem(h, it, sl); if (ch.box && S.setBox) S.setBox = S.setBox.filter(x => x !== it); if (ch.gbx) S.gearBox = (S.gearBox || []).filter(x => x !== it); if (old) { if (old.set != null && typeof setBoxAdd === 'function') setBoxAdd(old); else { S.gold += recycleP(old); finAdd('recycle', recycleP(old)); } } const pa = power(h), dd = !old || pa > pr + .05 ? 1 : pa < pr - .05 ? -1 : 0, nm = itemName(h, it);   // 原本空著＝一定是變強   // v18.19：台詞看換上之後是變強、差不多、還是變弱
     if (dd > 0) { adj('mood', 4); say(pickS([`${nm}！謝謝老闆`, `${nm}好順手！`, '穿起來剛剛好，感覺變強了', '有這個，下次可以打更遠的地方了'])); }
     else if (dd === 0) say(pickS(['跟原本的差不多嘛', '嗯……好像沒什麼差', '換個新的，心情也好']));
     else { adj('mood', -2); say(pickS(['……老闆，這個其實比較弱耶', '換這個？好吧，聽你的', '原本那個比較順手說'])); }
@@ -209,7 +209,7 @@ function showLoot(h, it, ch){
     const d = Math.round(power(h) * 100) - p0; if (d) pwAnim(p0, d); if (typeof setAfterEquip === 'function') setAfterEquip(h, it); };
   if (!anim && $('lootEq') && !(typeof mbFind === 'function' && typeof featOn === 'function' && (k => k && !featOn(k))(mbFind('hero', 'gear')))) {   /* v23.04（Duet v23.03 第 1 局 教學 5/9）：裝備頁還沒開時不放這顆，只留「換上」 */ const r = document.createElement('div'); r.className = 'ofr'; r.style.marginTop = '6px'; r.innerHTML = '<button class="pb" id="lootEqGo" style="flex:1;min-height:48px;font-size:16px;padding:4px 6px">換上，去看他的裝備 ›</button>';   /* v22.66（12/18 決定 12）：跟「換上」「不換」同一種按鈕 */ $('lootEq').parentNode.after(r);   // v22.11（快速跳轉 ④）：打造好了
     $('lootEqGo').onclick = () => { $('lootEq').onclick(); openSheet('hero', 'gear'); }; }
-  $('lootRc').onclick = () => { if (isSet) { if (!ch.box && typeof setBoxAdd === 'function') setBoxAdd(it); } else { S.gold += recycleP(it); finAdd('recycle', recycleP(it)); } closeMission(); renderAll(); save(); };
+  $('lootRc').onclick = () => { if (ch.gbx) S.gearBox = (S.gearBox || []).filter(x => x !== it); if (isSet) { if (!ch.box && typeof setBoxAdd === 'function') setBoxAdd(it); } else { S.gold += recycleP(it); finAdd('recycle', recycleP(it)); } closeMission(); renderAll(); save(); };
 }
 // 按「換上」後：戰力旁邊跳「戰力 ▲N」往上飄、數字跳一下並滾到新值（減少＝紅色 ▼）
 function pwAnim(p0, d){ const pw = document.getElementById('gpw'); if (!pw) return; const r = pw.getBoundingClientRect(), up = d > 0;
@@ -278,6 +278,7 @@ function lootBuy(k){
   if (k.startsWith('ck_')) { openChest(+k.slice(3)); return true; }
   if (k === 'kfix') { fixKey(); return true; }
   if (k.startsWith('gs_')) { gearPop(k.slice(3)); return true; }
+  if (k.startsWith('gbx_') && typeof gearBoxOpen === 'function') { gearBoxOpen(+k.slice(4)); return true; }   // v23.09：離線時掉的裝備
   if (k.startsWith('gsb_') && typeof setBoxWear === 'function') { setBoxWear(+k.slice(4)); return true; }   // v22.04：事務所的套裝櫃
   if (k.startsWith('fg_')) { forgeItem(k.slice(3)); return true; }
   if (k.startsWith('mt_')) { matBuy(k.slice(3)); return true; }
