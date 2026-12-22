@@ -97,7 +97,7 @@ const flSkin = o => { try { return sprLooks(o).skin; } catch (e) { return '#f7c2
 function flArm(o, x, y, d, up){ const X = Math.round(x), Y = Math.round(y - 9 - up), c = flCloth(o), s = flSkin(o), a = d > 0 ? 5 : -8; lfeArt(X + a, Y - 1, [[0, 0, 3, 3, s], [d > 0 ? 0 : 1, 3, 2, 1 + up, c]]); }
 function flMan(o, x, y, now, opt = {}){ const [u, q] = opt.hop || [0, 0]; flSh(x, y, 8 - u * .4, .22 - u * .012); const Y = y - u + (opt.dy || 0), sq = Math.max(q, opt.sq || 0); if (opt.armB) flArm(o, x, Y, opt.left ? 1 : -1, opt.armB); lfeSp(o, x, Y, now, Object.assign({}, opt, { sq:sq || undefined })); if (opt.armF) flArm(o, x, Y, opt.left ? -1 : 1, opt.armF); return Y; }
 // 拍手：兩隻手合起來、分開，合的時候冒一下
-function flClap(o, x, y, now, s){ const on = Math.floor(now / 130 + s) % 2, sk = flSkin(o), g = on ? 0 : 3; [x - 2 - g, x + 1 + g].forEach(a => lfeArt(Math.round(a), Math.round(y - 6), [[0, 0, 2, 2, sk]])); if (on) { flPx(x - 4, y - 11, 1, 2, '#fff6a8'); flPx(x + 4, y - 11, 1, 2, '#fff6a8'); } }
+function flClap(o, x, y, now, s){ const on = Math.floor(now / 130 + s) % 2, sk = flSkin(o), g = on ? 0 : 3; [x - 2 - g, x + 1 + g].forEach(a => lfeArt(Math.round(a), Math.round(y - 6), [[0, 0, 2, 2, sk]])); if (on) { flPx(x - 8, y - 10, 1, 2, '#fff6a8'); flPx(x + 8, y - 10, 1, 2, '#fff6a8'); } }
 // 一圈暖光（夜色上面用）
 function flGlow(x, y, r, a, c = '255,190,96'){ [[1, .3], [.72, .4], [.45, .5]].forEach(([k, q]) => { ctx.fillStyle = `rgba(${c},${a * q})`; ctx.beginPath(); ctx.arc(x, y, r * k, 0, 7); ctx.fill(); }); }
 
