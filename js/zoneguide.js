@@ -49,8 +49,8 @@ const ZG_L = {
   rv:{ ic:'對手', t:'對手動向', pg:() => featRow('rv').pg, skip:() => featOn('rv'), go:() => { const o = S.featOpen = S.featOpen || []; if (!o.includes(11)) o.push(11); } },
   mer:{ ic:'商隊', t:'商會', pg:() => ['王都的商會願意跟你做生意了。', '在「業務」頁點「商會」，就能去談。'], ok:() => featOn('biz') && rankOf() >= 4 } };
 // 這個月輪到哪一樣（還沒到就 null）：獵人小屋看過的下個月開始；他一直沒住過小屋，第一件森林委託做完兩個月後也開始
-function zgNext(){ const Z = zg(), h = H(); if (Z.all || !Z.f || Z.f.st !== 2 || !h) return null; const O = Z.o = Z.o || {}, last = Z.last ?? Z.hut ?? (Z.m1 != null ? Z.m1 + 1 : null);
-  if (last == null || S.day <= last) return null; if (!O.case) return 'case';
+function zgNext(D = S.day){ const Z = zg(), h = H(); if (Z.all || !Z.f || Z.f.st !== 2 || !h) return null; const O = Z.o = Z.o || {}, last = Z.last ?? Z.hut ?? (Z.m1 != null ? Z.m1 + 1 : null);
+  if (last == null || D <= last) return null; if (!O.case) return 'case';
   Object.keys(ZG_L).forEach(k => { const L = ZG_L[k]; if (!O[k] && L.skip && L.skip(h)) O[k] = 1; });   // 早就有的不跳卡
   return Object.keys(ZG_L).find(k => !O[k] && (!ZG_L[k].ok || ZG_L[k].ok())) || null; }
 function zgMonth(){ if (!dunMonOk() || dunWk() || wkOf() < 1 || hourOf() < 10 || S.featWk === dk() || g5ArmWk()) return false; const k = zgNext(); if (!k) return false; const L = ZG_L[k];

@@ -3467,3 +3467,7 @@ button, .pb b, .pb small { text-wrap:balance; }
 #mBox .s3o { display:flex; align-items:baseline; gap:6px; font-size:16px; color:#3f2631; } #mBox .s3o b { font-size:22px; } #mBox .s3o s { text-decoration:none; color:#8a7460; } #mBox .s3o .s3q { margin-left:auto; align-self:center; }
 #mBox .s3bar { display:flex; height:26px; box-sizing:border-box; margin:4px 0 12px; border:3px solid #3f2631; border-radius:6px; overflow:hidden; } #mBox .s3bar i { transition:width .4s steps(8); } #mBox .s3bar + .smno { margin-top:-6px; }
 @media (prefers-reduced-motion:reduce) { [data-g8]::before, .g8s, [data-g8c], #app .fgs.g8dk::before, #app .fgs.g8shake, #mBox .s3u.aby.on { animation:none !important; } [data-g8c="6"] { box-shadow:inset 0 0 0 4px #a868e8 !important; } .g8s { display:none; } }
+/* §K0-1-3：「新」：互動按鈕、選單鈕和選單裡的按鈕（放左上，不跟數字擠） */
+#app nav #bMenu .nwt { right:auto; left:-8px; top:-9px; } #app nav #bMenu .nwt[hidden] { display:none; }
+#app .mnu .mnb .bdg.nwl { right:auto; left:-7px; }
+#hmenu .hmb .nwt, #bMenu .nwt { position:absolute; right:-7px; top:-8px; min-width:18px; height:18px; padding:0 3px; font-size:12px; font-style:normal; line-height:14px; text-align:center; background:#f8c844; color:#3f2631; border:2px solid var(--ol); }

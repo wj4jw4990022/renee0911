@@ -45,7 +45,7 @@ const zgClear = () => !document.querySelector('#mission.on, #thea, #evp.on, #end
 const dunWant = () => { if (!S || !gateWon(0) || zg().all) return false; const D = S.dun || {}; return D.o == null ? D.tk != null && dk() - D.tk < 3 : D.st < 2 && dk() - D.o < 2; };
 const dunWk = () => { const D = S.dun; return !!D && (D.o === dk() || D.w1 === dk() || D.m1 == null && (D.go === dk() || D.last === dk())); };   // 只算地震那週、第一次下洞那週；以後每週下洞不擋別的
 // 小屋的案子那些：第一次下洞回來的下個月再繼續；一直不排，最多等兩個月
-const dunMonOk = () => { const D = S.dun || {}; return D.o == null ? D.tk != null && dk() - D.tk >= 3 : D.m1 != null ? S.day > D.m1 : S.day - D.om >= 2; };
+const dunMonOk = (mo = S.day) => { const D = S.dun || {}; return D.o == null ? D.tk != null && dk() - D.tk >= 3 : D.m1 != null ? mo > D.m1 : mo - D.om >= 2; };
 // 不夠強時帶去強化的黃框：等副本排好（或黃框收掉）的下一週才出
 const dunUpWait = () => { const D = S.dun || {}; return D.o == null ? !(D.tk != null && dk() - D.tk >= 3) : !(D.st === 2 && dk() > (D.led ?? D.o)); };
 
