@@ -2267,10 +2267,11 @@ function pxSay(x, y, t){ akSay(x, y, t); }   // §美-1 v23.09（第 11 條）�
 // 結算外面包一層：記下前後的差別做成橫幅；勇者的感想留到晚上才說；決定要不要村口迎接、擡擔架
 // §F4 §F3
 function resolveMission(){
-  const h = H(), o = h.mission || {}, g0 = S.gold, f0 = S.fame, lv0 = h.lv, live = !offline, k = mKind(o);
+  const h = H(), o = h.mission || {}, f0 = S.fame, lv0 = h.lv, live = !offline, k = mKind(o);
   if (live) SAYQ = [];
   const w0 = h.wallet;
   if (o.lv && !o.lv.done && typeof lvFinish === 'function') lvFinish(h, o);   // v18.11：還沒打完就結算（離線）：從目前進度模擬算完
+  const g0 = S.gold;   // §F4-錢：補算時打倒小怪掉的錢不算報酬（下面用錢有沒有變多看成不成功、寫橫幅和結案紀錄）
   try { resolveMission0(); } finally { const q = SAYQ; SAYQ = null; if (live && q && q.length) S.evening = { day:dk(), lines:q.slice(0, 3), at:19 }; }
   if (o.biz && typeof bizAfter === 'function') bizAfter(h, o, S.gold > g0);
   if (o.story && typeof stAfter === 'function') stAfter(h, o, !!o.won);   // v21.20：故事線這章做完
