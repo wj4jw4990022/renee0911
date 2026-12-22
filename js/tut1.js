@@ -36,7 +36,7 @@ QH.t1Ask = function(i){ const h = H(); if (!S.tut) return; const go = h && h.act
 // §新-1 v23.06（第一階段檢查 12/21 第 4 條）：關掉教學的入口（開場選「不用，我很熟了」、教學框 ✕「整個教學都關掉」、設定頁開關）都走這裡：教學關掉、選單全開、布告欄換一般的；新手保護照留到第 2 個月底（t1Safe 看 S.tut.safe）
 function t1Off(){ if (!S.tut) return; const nb = (S.gen || 1) === 1 && S.day < 2; S.tut.on = 0; S.tut.m1 = 0; if (nb) S.tut.safe = 1; S.tut.line = null; S.tut.lq = []; S.tut.fk = null;
   if (nb) { const o = S.featOpen = S.featOpen || []; (typeof FEAT_V3 !== 'undefined' ? FEAT_V3 : []).forEach(x => { if (!o.includes(x)) o.push(x); }); }   /* 選單一開始全開：只在前兩個月（第二輪第 4 條：第 3 個月起按 ✕ 只關教學，小功能照原本的卡一張一張開） */
-  tutCur = null; if (nb && !(S.queue || []).length) refreshOffers();   /* 布告欄換回一般的（檢查員 10） */ }
+  tutCur = null; if (nb && S.day < 1 /* v23.09（第二輪第 14 條）：第 2 個月關教學不重抽，那 2 件好打的留著 */ && !(S.queue || []).length) refreshOffers();   /* 布告欄換回一般的（檢查員 10） */ }
 function t1AskTick(){ if (!S || !S.tut || !S.tut.m1 || S.tut.asked || !H() || !tutHas('d', 1) || S.q || offline || S.day > 0) return;   // 舊存檔（答完草原那題、還沒問過）補問；新局在 pickHero 就問了
   S.tut.asked = 1; ask('t1Ask', T1_ASK, T1_OPTS, {}, 2); }
 
@@ -121,7 +121,7 @@ const t1MealI = () => TALK.findIndex(t => t.k === 'meal');
 TUT.push(
   { n:6, when:() => t1On() && !S.q && !S.agOut /* 12/18 討論決定 1：你出門談案子時先不教，回事務所再教 */ && !!$('bqb') && !!(S.bq && S.bq.q && (S.bq.q.data || {}).id === 't1eat') && !sheetT,
     at:() => [$('bqb'), '頭上冒東西，點一下。'] },
-  { n:7, when:() => (t2On() && !!S.tut.tired || t3Tired()) && tutSaid('tired') && t1TiredWait() /* v23.06 第二輪第 7 條：「有點累」講了才教 */ && H().act !== 'bed' && !S.agOut /* v23.06：躺病床、你出門時不教 */ && (typeof featOn !== 'function' || featOn('sch')) /* v22.70：選單的「排程」先開（新功能卡）才教 */ && !S.queue.some(it => it.kind === 'rest') && S.queue.length < Q_MAX && !S.q /* v22.90（五局試玩：新功能卡說「照黃框按」，他在做委託就沒黃框）：做委託時也教 */,
+  { n:7, when:() => (t2On() && !!S.tut.tired || t3Tired()) && tutSaid('tired') && t1TiredWait() /* v23.06 第二輪第 7 條：「有點累」講了才教 */ && H().act !== 'bed' && !S.agOut /* v23.06：躺病床、你出門時不教 */ && !isAsleep() /* v23.09（第二輪第 12 條）：睡著時不出黃框 */ && (typeof featOn !== 'function' || featOn('sch')) /* v22.70：選單的「排程」先開（新功能卡）才教 */ && !S.queue.some(it => it.kind === 'rest') && S.queue.length < Q_MAX && !S.q /* v22.90（五局試玩：新功能卡說「照黃框按」，他在做委託就沒黃框）：做委託時也教 */,
     at:() => { const r = document.querySelector('#mBox [data-sq="rest"]'); if (r) return [r, '按「排休息」。'];
       if (sheetT === 'quest' && SS('sch')) { const c = [...document.querySelectorAll('#shB [data-sc]')].find(b => !/：/.test(b.getAttribute('aria-label') || '') && !b.classList.contains('now')) || document.querySelector('#shB [data-sc]'); if (c && c.offsetParent) return [c, '點一格空的週。'];
         const ck = [...document.querySelectorAll('#shB [data-ck]')].find(r => /接下來/.test(r.textContent)); return [ck || null, '點「接下來 12 週」。']; }   // 試跑 12/17：排程頁改成小卡後，週曆收在「接下來 12 週」裡面，要先點開
@@ -172,8 +172,8 @@ function t1LineOk(){ const F = S.tut.fk; if (!S.tut.line && F && F.st === 1) { c
   if (k === 'pot') (S.tut.lq = S.tut.lq || []).unshift('pot2'); const nx = (S.tut.lq || []).shift(); if (nx && T1L[nx]) S.tut.line = nx; else t1Gap();
   tutCur = null; tutDraw(); if (typeof save === 'function') save(); }
 { const s0 = tutSayTick; tutSayTick = function(){ if (S && S.tut && t2On()) {   // v22.70（開發者 12/19 選 7-1「照第一個月」）：第 2 個月他講的話也排隊，前一樣結束隔 2 小時才講
-      if (S.q || S.tut.line || S.tut.fk || tutCur || !t1Free() || (typeof popBusy === 'function' && popBusy()) || (typeof RES !== 'undefined' && RES && performance.now() - RES.t < 10000) /* v23.07：委託完成橫幅、錢跳完隔 6 秒才講 */ || (typeof sheetT !== 'undefined' && sheetT) || $('tmenu') || $('hmenu')) return;   /* 第三輪檢查員 2：選單、頁面開著先不講（跟第一個月一樣） */
-      if (!offline && !S.paused && !isAsleep() && !(typeof DR !== 'undefined' && DR) && !document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) { const h = H(), bl = h && TUT_SAY.find(x => x.k === 'bell' && !tutSaid('bell') && (() => { try { return x.c(h); } catch (e) { return false; } })());   // §新-1 v23.07（Duet v23.06 第 1 局：第 2 個月鈴鐺那句只寫進紀錄）：用教學框講，指著鈴鐺，按「知道了」才收
+      if (S.q || S.bq /* §新-1 v23.09（第二輪第 10 條）：頭上掛著泡泡（為什麼選我）時，第 2 個月的話先不講 */ || S.tut.line || S.tut.fk || tutCur || !t1Free() || (typeof popBusy === 'function' && popBusy()) || (typeof RES !== 'undefined' && RES && performance.now() - RES.t < 10000) /* v23.07：委託完成橫幅、錢跳完隔 6 秒才講 */ || (typeof sheetT !== 'undefined' && sheetT) || $('tmenu') || $('hmenu')) return;   /* 第三輪檢查員 2：選單、頁面開著先不講（跟第一個月一樣） */
+      if (!offline && !S.paused && !isAsleep() && !(typeof DR !== 'undefined' && DR) && !document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on')) { const h = H(), bl = h && S.mcPend == null && !document.querySelector('#pop.on') /* §新-1 v23.09（試跑 12/22：第 2 個月第一天 06:00 鈴鐺那句和月結卡同時出來，框蓋住卡）：月結卡還沒跳、還開著，先不講 */ && TUT_SAY.find(x => x.k === 'bell' && !tutSaid('bell') && (() => { try { return x.c(h); } catch (e) { return false; } })());   // §新-1 v23.07（Duet v23.06 第 1 局：第 2 個月鈴鐺那句只寫進紀錄）：用教學框講，指著鈴鐺，按「知道了」才收
         if (bl && T1L.bell2) { (S.tut.s = S.tut.s || []).push('bell'); S.tut.line = 'bell2'; tutDraw(); if (typeof save === 'function') save(); return; } }
       const n = (S.tut.s || []).length; s0(); const L = S.tut.s || []; if (L.length !== n) { if (L[L.length - 1] !== 'tired') t1Gap(); else { const h = H(); if (h && h.sta > 40) h.sta = 40; if (typeof popMark === 'function') popMark(); } } return; }   /* 「有點累」講完：體力這時才降；排程卡等 6 秒，讓這句先看完（第三輪檢查員 3） */   /* v23.06：「有點累」講完排程卡緊接著跳（同一件事），不隔 2 小時 */
     if (!(S && S.tut && t1On())) return s0();
@@ -237,10 +237,17 @@ function t1FS(){ const F = S.tut.fk; if (!F || !MB[FEAT_GO[F.k] || F.k]) { S.tut
   (S.tut.s = S.tut.s || []).push('hurt1', 'hurt'); const n = (S.msgs || []).length; say(S.tut.hurtT); if ((S.msgs || []).length === n && typeof addMsg === 'function') addMsg('hero', S.tut.hurtT); t1Gap(); if (typeof save === 'function') save(); } catch (e) { console.error(e); } } }
 // §新-1 v22.84（Duet 五局第 5 局：他講一句、時間就停住等你按「知道了」，只看不按的玩家一直卡著；開發者 12/19「依建議」）：他講的這種一句話，8 秒沒按就自己收掉，時間繼續走（話留在訊息列）
 // §新-1z v23.06（第一階段檢查 12/21 第 3 條）：8 秒只算那句真的畫在畫面上的時間（選單、點他的小框、互動選單、問題框、小卡開著，或分頁在背景都不算）；原本藏著也照算，話沒看到就收掉、還順便擋掉正在框的黃框
-const t1LineVis = () => !document.hidden && !document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on') && !S.q && !sheetT && !$('tmenu') && !$('hmenu');
+const t1LineVis = () => !document.hidden && !document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on') && !S.q && !S.bq /* §新-1 v23.09（第二輪第 22 條）：頭上有泡泡時教學框不畫，8 秒也不數 */ && !sheetT && !$('tmenu') && !$('hmenu');
 { let k0 = null, acc = 0, t0 = 0; setInterval(() => { try { const k = S && S.tut && S.tut.line, now = performance.now(); if (!k) { k0 = null; return; } if (k !== k0) { k0 = k; acc = 0; t0 = now; return; }
   if (t1LineVis()) acc += now - t0; t0 = now; if (acc > 8000) { k0 = null; t1LineOk(); } } catch (e) {} }, 500); }
 // §新-1 v23.07（Duet v23.06 第 3 局：選「不用」的人看到「你分 88」、完成時事務所 +146，以為算錯；方絢 12/21 看過事件順序表）：選「不用」的人第一件委託做完，橫幅、錢跳完隔 6 秒，他頭上講一句（不跳框、不停時間），只講一次
 setInterval(() => { try { const T = S && S.tut; if (!T || T.on || !T.safe || (S.gen || 1) > 1 || offline || T.paidSay || tutSaid('paid') || !(typeof yr === 'function' && yr().mis >= 1)) return;
   const h = H(); if (!h || S.q || isAsleep() || ['dead', 'retired', 'left', 'dying', 'bed'].includes(h.act) || (typeof popBusy === 'function' && popBusy()) || (typeof RES !== 'undefined' && RES && performance.now() - RES.t < 10000) || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea')) return;
   T.paidSay = 1; (T.s = T.s || []).push('paid'); TALKN++; try { say(`報酬整筆先進事務所，月底再發我的勇者薪酬（${100 - cutOf('board')}%）。`); } finally { TALKN--; }   /* 檢查員：也寫進紀錄 */ if (typeof save === 'function') save(); } catch (e) {} }, 1500);
+// §新-1 v23.09（試跑 12/22：談條件沒談成那一刻，上面的字、「談完了」黃框、出發前卡三樣同時出來，框蓋在卡中間；方絢「可以」）：
+// 新手第一個月談完條件，先講「談完了」那句，按「知道了」（或 8 秒自己收掉）才跳出發前的卡
+let T1_NEGO = null;   // 談完要開的那張卡（只在這次開著的頁面；重新整理就照一般從委託頁點開）
+{ const b0 = bizTake; bizTake = function(i, nego){ if (nego && t1On() && tutCur && tutCur.n === 5) T1_NEGO = { t:performance.now() }; return b0.apply(this, arguments); }; }   /* 檢查員 1：「談完了」那句是談完之後才排進去，扣卡不能等它排好；教到第 5 步時談條件就先扣住 */
+addEventListener('DOMContentLoaded', () => { const o0 = openMission; openMission = function(o){ if (T1_NEGO && !T1_NEGO.c && performance.now() - T1_NEGO.t < 1500 && o && typeof o === 'object') { T1_NEGO.c = o; T1_NEGO.t = performance.now(); tutDraw(); return; } return o0.apply(this, arguments); }; });   /* 等全部程式載完再包：cards.js 教學期間會直接開一頁的出發前，包在它外面才扣得住（試跑 m3） */
+{ const l0 = t1LineOk; t1LineOk = function(){ const k = S && S.tut && S.tut.line, r = l0.apply(this, arguments); if (k === 'negoEnd' && T1_NEGO && T1_NEGO.c) { const c = T1_NEGO.c; T1_NEGO = null; setTimeout(() => { try { if (S.offers.includes(c) || S.agTasks.includes(c)) openMission(c); } catch (e) { console.error(e); } }, 400); } return r; }; }
+setInterval(() => { try { if (T1_NEGO && T1_NEGO.c && performance.now() - T1_NEGO.t > 3000 && !(S.tut && (S.tut.line === 'negoEnd' || (S.tut.lq || []).includes('negoEnd')))) { const c = T1_NEGO.c; T1_NEGO = null; openMission(c); } } catch (e) {} }, 1000);   // 保險：扣住了卻沒排進「談完了」，3 秒後照常開卡

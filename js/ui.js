@@ -508,7 +508,7 @@ function caravanView(h){ const c = S.mt && S.mt.caravan;
     + L.map(e => cvRow(h, c, e, 'data-cv')).join('') + `<div class="f14 mu">用事務所的錢買；藥劑、寶物直接給${esc(h.name)}，其他放進倉庫</div>`;
 }
 // ================= v13：事務所頁的元件 =================　§K4-3 §G1 §H6
-const FINN = { pay:['勇者薪酬', '#e07a5f'], biz:['跑業務', '#7fc8a9'], wage:['採集工薪水', '#d4a373'], cut:['委託報酬', '#6fcf97'], hunt:['打怪抽成', '#9bd88f'], treat:['請他吃喝、送禮', '#f2a65a'], merc:['同行傭金', '#c08457'], ag:['事務所任務', '#59a8ff'], upkeep:['每月開銷', '#ff7b7b'], loan:['還高利貸', '#ff5a5a'], shop:['商店', '#ffb347'], svc:['工錢、跑腿', '#e0b48a'], care:['幫他付房租、零用錢', '#ff9ec4'], office:['蓋設施', '#c9b6ff'], other:['其他（賽事、商隊、人情…）', '#a3abbd'], trav:['交通（傳送陣）', '#9a7ac8'], smith:['鐵匠（強化、修鑰匙）', '#e0a050'], recycle:['回收裝備', '#8fd0a8'], mat:['素材（賣、交委託）', '#b8d870'] };   // v18.19：原本都算進「其他」
+const FINN = { pot:['藥水', '#e0503c'] /* §D3-3b v23.09 */, pay:['勇者薪酬', '#e07a5f'], biz:['跑業務', '#7fc8a9'], wage:['採集工薪水', '#d4a373'], cut:['委託報酬', '#6fcf97'], hunt:['打怪抽成', '#9bd88f'], treat:['請他吃喝、送禮', '#f2a65a'], merc:['同行傭金', '#c08457'], ag:['事務所任務', '#59a8ff'], upkeep:['每月開銷', '#ff7b7b'], loan:['還高利貸', '#ff5a5a'], shop:['商店', '#ffb347'], svc:['工錢、跑腿', '#e0b48a'], care:['幫他付房租、零用錢', '#ff9ec4'], office:['蓋設施', '#c9b6ff'], other:['其他（賽事、商隊、人情…）', '#a3abbd'], trav:['交通（傳送陣）', '#9a7ac8'], smith:['鐵匠（強化、修鑰匙）', '#e0a050'], recycle:['回收裝備', '#8fd0a8'], mat:['素材（賣、交委託）', '#b8d870'] };   // v18.19：原本都算進「其他」
 function finView(){
   const hs = (S.finH || []).slice(-12);
   if (hs.length < 2) return `<div class="sec">收支</div><div class="card k" style="font-size:12px">再過幾個月，這裡會畫出金庫的變化和錢的去向</div>`;
@@ -921,7 +921,7 @@ const FEAT = [
   { id:8, r:1, m:1, k:['fin'],  t:'錢',   d:'每個月賺多少、花多少', p:'每個月的進出都記在這裡。', pg:['每個月賺多少、花多少，都記在這裡。', '月初會結一次帳，看這個月賺了沒。', '選單裡多了「錢」，想看再點。'] },   // 第 2 個月初（看過第一張月結卡）才開
   { id:9, r:1, m:2, k:['fame'], t:'名聲', d:'名聲，和別家排第幾', p:'名聲越高，找上門的案子越好。', pg:['事務所做得好，名聲就會變高。', '名聲越高，找上門的案子越好。', '選單裡多了「名聲」，想看再點。'] },
   // v22.22（開發者 12/16 選甲「碰到才開＋保底」）：打造＝倉庫的素材夠做一件就開（鐵匠鋪買得到的鐵錠皮革不算），最晚第 2 個月
-  { r:2, m:2,  k:['craft'], c:() => !((typeof t1On === 'function' && t1On()) && wkOf() < 2) /* v22.58：新手第一個月第 3 週才開 */ && !((typeof t1On === 'function' && t1On()) && typeof t1CraftPay === 'function' && !t1CraftPay()) /* v23.06：錢不夠做那件時，卡也先不跳（卡說要帶你去） */ && typeof smLack === 'function' && !!H() && CRAFT_SLOTS.some(sl => (sl !== 'sub' || subOf(H())) && smLack(sl, 0) === 0), t:'打造', d:'用素材請鐵匠做裝備', p:'素材夠的那件點它就能做，缺的零件可以順便買。' },
+  { r:2, m:2,  k:['craft'], c:() => !((typeof t1On === 'function' && t1On()) && wkOf() < 2) /* v22.58：新手第一個月第 3 週才開 */ && !((typeof tNew === 'function' && tNew()) /* v23.09（第二輪第 13 條）：第 2 個月也等錢夠 */ && typeof t1CraftPay === 'function' && !t1CraftPay()) /* v23.06：錢不夠做那件時，卡也先不跳（卡說要帶你去） */ && typeof smLack === 'function' && !!H() && CRAFT_SLOTS.some(sl => (sl !== 'sub' || subOf(H())) && smLack(sl, 0) === 0), t:'打造', d:'用素材請鐵匠做裝備', p:'素材夠的那件點它就能做，缺的零件可以順便買。' },
   // v21.67（開發者 12/13 選甲「布告欄的案子第一次接完就開」）：升級（rk）、第 6 個月照舊當保底
   { r:7, rk:3, m:6, k:['biz'], c:() => !S.needPick && !(typeof t1On === 'function' && t1On()) && !(S.offers || []).some(o => !o.post) ||   /* v22.70：新手第一個月布告欄只有 1 件，接完空了也不提早開業務，照第 4 週開 */ (typeof t1On === 'function' && t1On() && wkOf() >= 3 && (tutHas('d', 3) || tutHas('k', 3))),   /* 開發者 12/17「一定發生」：新手第一個月第 4 週布告欄沒接完也開業務 */ t:'業務', d:'自己出門談案子', p:'選一個地方，出門去談。' },
   { r:3, m:6,  k:['ppl'], c:() => !!(S.tut && S.tut.ppl) /* v22.58：新手第一個月約吃飯碰到小莎就開 */, t:'人際', d:'他認識的人', p:'我在村裡認識的人都在這裡。', pg:['他在村子裡認識的人，都記在這裡。', '跟誰比較熟、關係好不好，看得到。', '選單裡多了「人際」，想看再點。'] },
@@ -1491,3 +1491,6 @@ $('bSpeed').onclick = () => { S.speed = S.speed === 1 ? 3 : S.speed === 3 ? 10 :
 let toastT = null;
 function toast(t){ const el = $('toast'); el.textContent = t; el.classList.toggle('up', !!document.querySelector('#mission.on, #pop.on, #sheet.on, #app .sheet.on'));   /* v22.53：小卡或面板開著時飄到上面，不疊在卡片上 */ el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => { el.classList.remove('on'); toastT = setTimeout(() => { if (!el.classList.contains('on')) el.textContent = ''; }, 500); }, 1600); }   // v22.84（Duet 五局：「還沒開放」的字一直留著）：收起來後把字清掉
 
+// §K0 v23.09（試跑 12/22：照鈴鐺那句點開待辦沒關，新功能卡、他的問題一直等；方絢「可以」）：待辦打開 10 秒沒碰就自己收起來
+{ let AT = 0; const mark = () => { AT = performance.now(); }; $('bell').addEventListener('click', mark); $('alerts').addEventListener('pointerdown', mark); $('alerts').addEventListener('scroll', mark, true);
+  setInterval(() => { try { const A = $('alerts'); if (A && A.classList.contains('open') && performance.now() - AT > 10000) { A.classList.remove('open'); $('bell').classList.remove('open'); } } catch (e) {} }, 1000); }
