@@ -17,7 +17,9 @@ const TA_L = {
     curious:['牠會怕什麼呢？', '牠剛剛那招怎麼用的？', '下次換個打法試試。'],
     loyal:['老闆，我先撤了。', '老闆，我這就回去。', '先跟老闆說一聲。'],
     proud:['這次不算！', '是我讓你的！', '哼，下次認真打！'],
-    rash:['哎喲！快走快走！', '痛！不打了不打了！', '早知道就先走了！'] },
+    rash:['哎喲！快走快走！', '痛！不打了不打了！', '早知道就先走了！'],
+    timid:['你、你有在看我吧？', '我、我先走了！', '好可怕……我要回去！'],
+    cheery:['沒事沒事，明天再來！', '今天玩夠了，回家囉！', '下次就會贏了啦！'] },
   hurt:{
     brave:['這點傷，不算什麼！', '我還站得住！', '小傷而已！'],
     careful:['先看看傷口……', '還好傷得不深……', '得快點回去包起來……'],
@@ -26,7 +28,9 @@ const TA_L = {
     curious:['原來是這樣受傷的！', '原來會痛在這裡……', '下次要躲這一邊！'],
     loyal:['老闆，別擔心我。', '老闆，我走得回去。', '老闆，是小傷。'],
     proud:['才、才不痛！', '剛剛是我沒站好！', '不准看！'],
-    rash:['痛痛痛！快回去！', '好痛！快快快！', '哇！怎麼這麼痛！'] },
+    rash:['痛痛痛！快回去！', '好痛！快快快！', '哇！怎麼這麼痛！'],
+    timid:['我、我就知道會痛……', '好痛……我想回家……', '嗚……早點走就好了……'],
+    cheery:['哈哈，被打中了！', '哎呀，小傷小傷！', '好痛！哈哈哈！'] },
 };
 // 演多久（毫秒）
 const TA_MS = { ret:{ careful:950, rash:1500 }, hurt:{} }, taMs = (m, k) => TA_MS[m][k] || 1500;
@@ -35,7 +39,8 @@ const taKind = inj => !inj || taM1() ? 'ret' : inj === 'light' ? 'hurt' : null; 
 const taTut = () => { const b = $('tutB'); return !!(S.tut && S.tut.on && typeof tNew === 'function' && tNew() && b && !b.hidden); };
 function taSay(h, m){ const T = TA_L[m][h.trait]; if (!T) return; const N = h.taN = h.taN || {}; const t = N[m] ? pickS(T) : T[0]; N[m] = 1;
   BUB.q = []; if (BUB.cur && !BUB.cur.pin) BUB.cur = null;   // 前面還沒說完的閒話先收掉，這句要跟動作一起出來
-  say(t); }
+  say(t);
+  if (m === 'ret' && h.trait === 'timid' && !S.timidTip && !(typeof tNew === 'function' && tNew()) && (typeof featOn !== 'function' || featOn('tlk'))) { S.timidTip = 1; say('老闆，你傳句「鼓勵」給我，我就敢多打一會兒。'); } }   // 整局一次：他自己講，引導玩家去按（新手前兩個月過了、互動開了才說）
 // 開演。回傳 true＝這裡接手了，done 會在演完（看不到就馬上）做；false＝不演，呼叫的地方照原本做
 function taGo(m, h, foe, fx, o, done){
   if (offline || TA || !m || h !== H() || !TA_L[m][h.trait]) return false;
@@ -73,6 +78,8 @@ function taPose(A, a){ const s = { kind:'idle', f:0, dx:0, dy:0, face:1, armed:t
     else if (k === 'curious') { if (a < 450) walk(0, 0, 42, 140); else s.dx = -19; }
     else if (k === 'loyal') { s.face = -1; s.armed = false; if (a > 250) s.mail = a - 250; }
     else if (k === 'proud') { s.expr = 'angry'; const h = a % 450; if (a < 900) { s.dy = h < 220 ? -2 : 0; if (h >= 220) s.puff.push([-9, h - 220], [9, h - 220]); } else if (a > 1200) walk(0, 1200, 50, 140); }
+    else if (k === 'timid') { if (a < 220) s.dy = -3; else { walk(0, 220, 9, 240, 1); s.dx += Math.floor(a / 70) % 2 ? 1 : -1; } }
+    else if (k === 'cheery') { walk(0, 0, 38, 170); s.dy = -Math.round(Math.sin(Math.PI * (a % 420) / 420) * 4); }
     else if (k === 'rash') { const t0 = A.swing ? 420 : 0; if (A.swing) swing(0); if (a >= t0) { if (a < t0 + 200) { s.dx = -4; s.dy = -2; } else dash(-4, t0 + 200, 90); } }
   } else {
     if (k === 'brave') { if (a > 150) { s.kind = 'attack'; s.f = 0; } }
@@ -82,6 +89,8 @@ function taPose(A, a){ const s = { kind:'idle', f:0, dx:0, dy:0, face:1, armed:t
     else if (k === 'curious') { if (a < 400) walk(0, 0, -20, 140, 1); else s.dx = 8; }
     else if (k === 'loyal') { s.face = -1; s.armed = false; if (a > 250) s.mail = a - 250; }
     else if (k === 'proud') { s.expr = 'angry'; s.face = a > 200 ? -1 : 1; }
+    else if (k === 'timid') { if (a > 150) { s.kind = 'crouch'; s.dx = Math.floor(a / 70) % 2 ? 1 : -1; } }
+    else if (k === 'cheery') { if (a < 650) s.kind = 'crouch'; else if (a < 1000) s.dy = -Math.round(Math.sin(Math.PI * (a - 650) / 350) * 5); }
     else if (k === 'rash') { if (a < 1200) s.face = Math.floor(a / 150) % 2 ? 1 : -1; }
   }
   return s; }

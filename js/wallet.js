@@ -69,7 +69,7 @@ function homeAdvise(k){ const h = H(), t = HOMES[homeI(k)]; if (!t || t.k === 'o
 // ---------- 嗜好 ----------
 const HOBBY = { sword:['收集刀劍', '把', 120], novel:['冒險小說', '本', 30], fish:['釣具', '組', 60], cloth:['漂亮衣服', '件', 80],
   wine:['好酒', '瓶', 50], plant:['盆栽', '盆', 25], lute:['樂器', '把', 150], charm:['護身符', '個', 40] };
-const HOB_T = { brave:['sword', 'wine'], careful:['charm', 'plant'], proud:['cloth', 'sword'], rash:['wine', 'fish'], hot:['wine', 'sword'], calm:['fish', 'novel'], curious:['novel', 'lute'], loyal:['plant', 'charm'] };
+const HOB_T = { brave:['sword', 'wine'], careful:['charm', 'plant'], proud:['cloth', 'sword'], rash:['wine', 'fish'], hot:['wine', 'sword'], calm:['fish', 'novel'], curious:['novel', 'lute'], loyal:['plant', 'charm'], timid:['charm', 'novel'], cheery:['lute', 'fish'] };
 function hobOf(h){ if (!h.hob) { const L = HOB_T[h.trait] || ['novel', 'fish']; h.hob = { [L[0]]:0 }; if (chance(.6)) h.hob[L[1]] = 0; } return h.hob; }
 const hobKs = h => Object.keys(hobOf(h)).filter(k => k !== 'wine' || !youth(h));   // v21.74：少年不買酒
 function hobPick(h, spare){ let ks = hobKs(h); if (!ks.length) ks = (HOB_T[h.trait] || ['novel']).filter(k => k !== 'wine'); if (!ks.length) return null;

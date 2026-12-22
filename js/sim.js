@@ -9,7 +9,7 @@ const H = () => S.hero;
 function newHero(o = {}){
   const sex = o.sex || (chance(.5) ? 'm' : 'f');
   const cls = o.cls || pick(Object.keys(CLS));
-  const t1 = o.trait || pick(TK); let t2 = o.trait2 || pick(TK); const OPP = { hot:['calm'], calm:['hot', 'rash'], brave:['careful'], careful:['brave', 'rash'], rash:['calm', 'careful'] }; while (t2 === t1 || !o.trait2 && (OPP[t1] || []).includes(t2)) t2 = pick(TK);   // §B4 v22.84（Duet 五局第 4 局：熱血和冷靜同時出現）：主、副個性不抽相反的
+  const t1 = o.trait || pick(TK); let t2 = o.trait2 || pick(TK); const OPP = { hot:['calm'], calm:['hot', 'rash'], brave:['careful', 'timid'], careful:['brave', 'rash', 'timid', 'cheery'], rash:['calm', 'careful'], timid:['brave', 'cheery', 'careful'] /* 跟謹慎不是相反，是太像 */, cheery:['careful', 'timid'] }; while (t2 === t1 || !o.trait2 && (OPP[t1] || []).includes(t2)) t2 = pick(TK);   // §B4 v22.84（Duet 五局第 4 局：熱血和冷靜同時出現）：主、副個性不抽相反的
   const perks = o.perks || (chance(.6) ? [pick(START_PERKS)] : []);
   const hh = {
     name: o.name || freeName(), sex, cls, trait:t1, trait2:t2, perks,
@@ -259,6 +259,7 @@ function adj(k, v){
   if (k === 'trust' && v > 0) v *= h.trust >= 80 ? 1 / 3 : h.trust >= 50 ? .5 : 1;   // v21.15（開發者 12/9 選丙「信任值累積的很簡單」）：越高越難漲，50～80 減半、80 以上剩三分之一
   h[k] = clamp(h[k] + v, 0, 100);
 }
+const loseMood = h => h.trait === 'cheery' ? .5 : 1;   // §B4-1 方絢 12/22：樂天的人輸了、受傷，心情只掉一半
 function gainExp(n){
   const h = H(); n *= BAL_EXP;   // v20.39：升級放慢（數值平衡）
   n *= (hasP(h, 'genius') ? 1.3 : 1) * (.85 + .3 * hx(h, 'C')); if (S.coach) n *= 1.2; if (S.dojo) n *= 1.1;   /* v17.97：前代勇者開的武館 */ n *= 1 + (S.office.gym || 0) * .12; if (h.fastLv) n *= 1 + h.fastLv;   /* v21.49：慕名而來的新人升級快（不能叫 quick，打怪已經有同名的記號） */
@@ -489,7 +490,7 @@ function m1NoHurt(h, why){ h.hp = Math.max(h.hp || 0, .6); h.dyingAg = 0;
 function injure(kind, why){ if (!clinicOn() && H() && (S.gen || 1) === 1) { m1NoHurt(H(), why); return; } if (kind === 'heavy') setTimeout(() => keepEcho('hurt'), 4000); let bq1 = null; if (kind === 'heavy') { lifeShift(H(), 'health'); if (typeof bigQueue === 'function' && !(S.bigQ || []).some(x => x.no === 2 && x.d === S.day)) { bq1 = { flags:[H().tac === -1 || (H().mission && H().mission.kind === 'ag') ? '你排的是危險的' : '是他自己衝的'], v:{} }; bigQueue(1, bq1); } }   // v22.60：剛排了「差點死掉」就不再排「受重傷回來」；在哪、被什麼打傷、躺幾週在下面記
   const h = H(); const z0 = h.zone; h.dyingAg = 0;
   // v17.96：離線補跑也照算重傷（原本全變輕傷）
-  h.lastHurt = S.day; h.hurtWk = dk(); h.lastHurtK = kind; /* v23.06：記最近一次是輕傷還是重傷（擡不擡擔架看這個） */ adj('mood', kind === 'light' ? -6 : -15); adj('stress', kind === 'light' ? 4 : 12);
+  h.lastHurt = S.day; h.hurtWk = dk(); h.lastHurtK = kind; /* v23.06：記最近一次是輕傷還是重傷（擡不擡擔架看這個） */ adj('mood', (kind === 'light' ? -6 : -15) * loseMood(h)); adj('stress', kind === 'light' ? 4 : 12);
   if (S.plan > 0 && !h.ownToday) adj('trust', kind === 'light' ? -1 : -5);
   if (kind === 'light') {
     h.health = clamp(h.health - 5, 0, 100); h.bedDays = Math.max(h.bedDays, 1);
@@ -1031,7 +1032,7 @@ function askJob(){ const h = H(); const bs = BRANCHES_OF(h.cls);
 // 他自己選：看個性（謹慎、冷靜、忠誠走穩的；勇敢、熱血、貪財走攻擊的）
 function autoBranch(h){ const bs = BRANCHES_OF(h.cls), tr = [h.trait, h.trait2];
   const safe = { warrior:'knight', archer:'xbow', mage:'priest', thief:'rogue' }[h.cls], bold = { warrior:'sword', archer:'hunter', mage:'fire', thief:'assassin' }[h.cls];
-  if (tr.some(t => ['careful', 'calm', 'loyal'].includes(t))) return safe;
+  if (tr.some(t => ['careful', 'calm', 'loyal', 'timid'].includes(t))) return safe;
   if (tr.some(t => ['brave', 'hot', 'proud', 'rash'].includes(t))) return bold;
   return pick(bs); }
 
@@ -1569,7 +1570,7 @@ function resolveMission0(){
     }
     if (o.favor) favorDone(o, false);
     if (nd) nearDeath(`執行「${o.n}」時失手`, o.z);
-    else if (R0 && !R0.light && !R0.heavy) { ev('warn', '委託失敗', `「${o.n}」沒打完：${typeof failWhy === 'function' ? failWhy(h, o) : ''}，${h.name}先撤回來了`); adj('trust', -2); adj('mood', -8); setAct('rest'); }
+    else if (R0 && !R0.light && !R0.heavy) { ev('warn', '委託失敗', `「${o.n}」沒打完：${typeof failWhy === 'function' ? failWhy(h, o) : ''}，${h.name}先撤回來了`); adj('trust', -2); adj('mood', -8 * loseMood(h)); setAct('rest'); }
     else { injure(!pr && (R0 ? R0.heavy : chance(.4 + d.i * .2)) ? 'heavy' : 'light', `「${o.n}」失敗`); adj('trust', -4); }
   }
 }
@@ -2227,7 +2228,7 @@ const LINES = {
 };
 // v20.49（開發者 12/7「參考對話台詞庫的用詞、語氣」：Claude Doc 奇幻經營遊戲 對話台詞庫）：短句、自我吐槽、「……」後面反轉補一刀。
 // 照主個性分四種說話風格：just＝正直天然呆（勇敢、忠誠、探路）、vain＝愛面子（好勝）、big＝大嗓門愛吃（熱血、急躁）、lazy＝懶散厭世（冷靜、謹慎）
-const VOICE_OF = { brave:'just', loyal:'just', curious:'just', proud:'vain', hot:'big', rash:'big', calm:'lazy', careful:'lazy' };
+const VOICE_OF = { brave:'just', loyal:'just', curious:'just', proud:'vain', hot:'big', rash:'big', calm:'lazy', careful:'lazy', timid:'just', cheery:'big' };
 const voiceOf = h => VOICE_OF[(h && h.trait) || ''] || 'just';
 Object.assign(LINES, {
   go:{ all:['好！那我出發囉', '那我去{z}看看！', '出門囉，晚餐等我'],
@@ -2619,7 +2620,7 @@ function randomEvent(fe){
 const TALK = [
   { k:'praise', n:'稱讚', f(){ const h = H(); const did = h.lastGood >= S.day - 1 || (h.earnToday || 0) > 0; adj('mood', 8 * (1 + dw(h, 'acceptance')) * (dk() - (h.lastPraiseW ?? -99) < 3 ? .4 : 1));   /* v21.49：傳訊息冷卻照週（一週一次）；連著三週內再稱讚效果打折，跟原本「每月一次、三個月內打折」同比例 */ h.lastPraiseW = dk();   /* v21.49（開發者 12/12 選丙）：稱讚照週，同一週再稱讚效果打折（原本 3 個月內） */ adj('trust', did ? 3 : -1); wishHook('praise'); say(did ? L('praised') : L('praisedOdd')); } },
   { k:'warn', n:'提醒小心', f(){ const h = H(); h.carefulNext = 1; adj('trust', S.day - h.lastHurt < 5 ? 3 : 0); say(h.trait === 'brave' ? '知道啦知道啦，囉嗦' : '嗯，我會小心'); } },
-  { k:'cheer', n:'鼓勵', f(){ adj('stress', -8); adj('mood', 4); say(L('cheered')); } },
+  { k:'cheer', n:'鼓勵', f(){ const h = H(); adj('stress', -8); adj('mood', 4); if (hasT(h, 'timid')) h.cheerT = cheerNow(); say(h.trait === 'timid' ? pickS(['有、有你這句話，我敢多打一會兒！', '你在看著我……那我再試試看！', '好、好！我不會那麼快跑掉了！']) : L('cheered')); } },   /* §B4-1：膽小的一週內比較晚撤退 */
   { k:'scold', n:'責備', f(){ const h = H(), tm = TALK_TM; h.scolded = 2; h.scoldGood = tm === 'good' ? 1 : 0; if (tm !== 'good') h.angryDay = dk(); h.scoldN = (h.scoldN || 0) + 1; if (h.scoldN % 5 === 0) hexDrift(h, 'A', -2);   // v17.101：看時機
       const mm = tm === 'bad' ? 1.5 : 1; adj('mood', -12 * mm); adj('stress', 8);
       if (dw(h, 'acceptance')) adj('mood', -8 * mm);

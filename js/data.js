@@ -157,7 +157,7 @@ const CLS = {
   mage:   { n:'法師', hp:0.8,  pw:1.25, A:['大法師','賢者'], B:['冰法師','寒冰君主'], col:'#a08bff' },
   thief:  { n:'盜賊', hp:0.9,  pw:1.0,  A:['刺客','暗影刺客'], B:['毒師','瘟疫使者'], col:'#8f97b8', gold:1.3 },
 };
-// v19.0（B4、D4 12/2～12/3 定）：個性 8 種，只管打怪和壓力；retreat＝撤退線、喝藥水＝撤退線再多一成；副個性往它的方向拉一半
+// v19.0（B4、D4 12/2～12/3 定）：個性 10 種（12/22 加膽小、樂天），只管打怪和壓力；retreat＝撤退線、喝藥水＝撤退線再多一成；副個性往它的方向拉一半
 const TRAITS = {
   brave:   { n:'勇敢', retreat:.15, stress:.8,  obey:.05,  d:'撤退很晚、壓力累積慢；壓力大時不逃，改成硬拚' },
   careful: { n:'謹慎', retreat:.35, stress:1.15, obey:0,   d:'撤退很早、藥水喝得早，很少受傷；壓力累積稍快' },
@@ -167,11 +167,16 @@ const TRAITS = {
   loyal:   { n:'忠誠', retreat:.3,  stress:1,   obey:.15,  d:'很聽你的話，你指定的地方都願意去，危急時會為你硬撐' },
   proud:   { n:'好勝', retreat:.2,  stress:1,   obey:0,    d:'撤退晚；碰上精英怪、比賽、被搶主角時特別拚，輸了壓力大' },
   rash:    { n:'急躁', retreat:.3,  stress:1.1, obey:-.05, d:'出手稍快，到撤退線還會再打一下才走，比較容易帶輕傷' },
+  timid:   { n:'膽小', retreat:.4,  stress:1.2, obey:.05,  d:'最早撤退、壓力累積快；你傳訊息鼓勵他，一週內敢多打一會兒' },   // §B4-1 方絢 12/22「可以」
+  cheery:  { n:'樂天', retreat:.25, stress:.7,  obey:0,    d:'壓力累積慢，輸了、受傷心情只掉一半；撤退偏晚，常帶輕傷' },   // §B4-1 方絢 12/22「可以」
 };
 const hasT = (h, k) => !!h && (h.trait === k || h.trait2 === k);
 // 撤退線：主個性＋副個性拉一半；壓力高提早一成；戰術方針 ±一成；魔王戰少 5%；忠誠在你指定的地方、好勝在大場面撐更久
-function rtLine(h, c = {}){ const t1 = TRAITS[h.trait] || TRAITS.calm, t2 = TRAITS[h.trait2];
-  let r = t1.retreat + (t2 ? (t2.retreat - t1.retreat) * .5 : 0);
+// §B4-1 方絢 12/22：膽小的人收到「鼓勵」後，一週內撤退線從四成降到三成（再低就會變成帶傷才退，鼓勵反而害他受傷）
+const cheerNow = () => dk() * DAY_SEC + S.t, cheerOn = h => h.cheerT != null && cheerNow() - h.cheerT >= 0 && cheerNow() - h.cheerT < DAY_SEC;
+const rtOf = (h, k) => k === 'timid' && cheerOn(h) ? .3 : TRAITS[k].retreat;
+function rtLine(h, c = {}){ const k1 = TRAITS[h.trait] ? h.trait : 'calm', r1 = rtOf(h, k1);
+  let r = r1 + (TRAITS[h.trait2] ? (rtOf(h, h.trait2) - r1) * .5 : 0);
   if (h.stress > 70) r += .1; r += (h.tac || 0) * .1; if (c.boss) r -= .05;
   if (c.mine && hasT(h, 'loyal')) r = Math.min(r, .2); if (c.big && hasT(h, 'proud')) r = Math.min(r, .1); if (hasT(h, 'hot') && (h.streak || 0) >= 3) r = Math.min(r, .15);
   return clamp(r, .05, .6); }
@@ -256,7 +261,7 @@ const HEX_TXT = {
 const DES_FX = { family:'容易談戀愛，有家之後撤退早、少出遠門', honor:'升級轉職上報很開心，常寫信回家，爸媽一句話影響很大', status:'喜歡有名的任務和代言', eating:'吃飯效果加倍，請他吃飯最有用', idealism:'特別願意接救援，表現也比較好', social:'喜歡交朋友、帶夥伴出任務', physical:'練功很勤，打倒精英怪、贏比賽很開心', vengeance:'朋友出事或被欺負時會主動去報仇' };
 function hexWord(k, v){ const T0 = HEX_TXT[k]; const s = v >= 75 || v <= 25 ? '非常' : '比較'; return v >= 60 ? `${s}${T0.hi}` : v <= 40 ? `${s}${T0.lo}` : `介於${T0.lo}和${T0.hi}之間`; }
 const HEX_REVEAL = { X:3, A:6, C:10, E:15, O:20, H:30 };   // 相處幾個月後看得出來
-const TRAIT_HEX = { brave:{ E:-15, O:15 }, careful:{ C:15, E:10, O:-10 }, proud:{ E:10, A:-10 }, rash:{ C:-15, A:-5 }, hot:{ E:15, A:-10, X:10 }, calm:{ E:-20, A:5 }, curious:{ O:25 }, loyal:{ H:15, A:15 } };
+const TRAIT_HEX = { brave:{ E:-15, O:15 }, careful:{ C:15, E:10, O:-10 }, proud:{ E:10, A:-10 }, rash:{ C:-15, A:-5 }, hot:{ E:15, A:-10, X:10 }, calm:{ E:-20, A:5 }, curious:{ O:25 }, loyal:{ H:15, A:15 }, timid:{ E:15, O:-10 }, cheery:{ E:-10, X:15 } };
 function rollHex(t1, t2){ const o = {}; for (const k of 'HEXACO') { let v = 50 + rand(-18, 18) + ((TRAIT_HEX[t1] || {})[k] || 0) + ((TRAIT_HEX[t2] || {})[k] || 0) * .5; o[k] = Math.round(clamp(v, 5, 95)); } return o; }
 const hx = (x, k) => (((x && x.hex) || {})[k] ?? 50) / 100;
 // v19.0（B4 12/2 23:26）：在乎的事 8 種，每人 2 種；找到真愛併入成家、有影響力併入出名
@@ -274,7 +279,7 @@ const dw = (h, k) => { k = DES_ALIAS[k] || k; const i = (h.des || []).indexOf(k)
 const compat = (h, n) => (1.3 - (Math.abs(hx(h, 'O') - hx(n, 'O')) + Math.abs(hx(h, 'C') - hx(n, 'C')) + Math.abs(hx(h, 'E') - hx(n, 'E'))) / 3 * 1.4) * (.7 + .6 * hx(n, 'A'));
 const KIDW = { want:'想要小孩', maybe:'看情況', no:'不想生（頂客）' };
 const GOAL_BY_TRAIT = { brave:['cert', 'seiko', 'slash'], careful:['etf', 'health', 'etf'], proud:['cert', 'shop', 'slash'], rash:['seiko', 'slash', 'shop'],
-  hot:['seiko', 'cert', 'slash'], calm:['etf', 'health', 'cert'], curious:['slash', 'seiko', 'cert'], loyal:['filial', 'filial', 'etf'] };
+  hot:['seiko', 'cert', 'slash'], calm:['etf', 'health', 'cert'], curious:['slash', 'seiko', 'cert'], loyal:['filial', 'filial', 'etf'], timid:['etf', 'health', 'filial'], cheery:['seiko', 'slash', 'shop'] };
 const pickGoal = t => chance(.75) ? pick(GOAL_BY_TRAIT[t] || ['etf']) : pick(Object.keys(GOALS));
 const pickKid = () => { const x = Math.random(); return x < .35 ? 'want' : x < .75 ? 'maybe' : 'no'; };
 const V3MAP = { family:'etf', dink:'seiko', strong:'cert', rich:'etf', free:'seiko', filial:'filial' };
