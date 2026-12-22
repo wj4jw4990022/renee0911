@@ -3015,6 +3015,7 @@ function makeCands(){
 }
 // §J2
 function nextGen(i){
+  if (H() && ((H().bag || []).length || matAny(H()))) try { bagHome(true); } catch (e) { console.error(e); }   // 前一位身上背著的寶箱、素材先收進倉庫，不會跟著不見
   const n = S.cands[i], old = H(); n.rel = (n.tag || '').replace(/（.*）/g, ''); delete n.tag;
   if (old.child && kidAge(old.child) < DEBUT_AGE) (S.wards = S.wards || []).push({ name:old.child.name, sex:old.child.sex, born:old.child.born != null ? old.child.born : S.day, parent:old.name, pa:famKid(old) });   // v21.49：還太小的孩子留在村子裡長大
   famSign(n, old);   // §B7 簽約就開一份家人紀錄（跟教學沒有關係）

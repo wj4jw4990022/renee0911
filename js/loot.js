@@ -121,7 +121,7 @@ function bagHome(quiet){ const h = H(); S.ware = S.ware || []; h.bag = h.bag || 
   const n = Math.min(WARE_MAX - S.ware.length, h.bag.length); if (n <= 0) return 0; S.ware.push(...h.bag.splice(0, n));
   if (!quiet && !offline) ev('good', '寶箱', `${h.name}把 ${n} 個寶箱${typeof featOn === 'function' && !featOn('ware') ? '帶回事務所放著' /* v22.73：倉庫還沒開，先不提倉庫 */ : '放進倉庫' /* v22.77（新手試玩：「倉庫」「事務所倉庫」以為是兩個地方） */}${h.bag.length ? `（倉庫滿了，還背著 ${h.bag.length} 個）` : ''}`); return n; }
 function lootDay(){ const h = H(); S.ware = S.ware || []; h.bag = h.bag || [];
-  const camp = h.act === 'mission' && h.mission && typeof mKind === 'function' && (mKind(h.mission) === 'trip' || !!h.mission.stay) || !offline && h.postWake === dk() && !(cbOpen() && cbFar(h) && Math.abs(h.x - cbDoorX()) < 60);   // 離線、或沒走進家門的：早上照舊補放（紮營、住據點的不放，回村那天才放；王都分部跟村裡同一個倉庫，照放）
+  const camp = h.act === 'mission' && h.mission && typeof mKind === 'function' && (mKind(h.mission) === 'trip' || !!h.mission.stay) || !offline && cbOpen() && h.postWake === dk() && !inVil(h) && Math.abs(h.x - cbDoorX()) >= 60;   // 離線、或沒走進家門的：早上照舊補放（紮營的不放；有王都分部時，住遠方據點的也不放，睡滿兩晚回村那天才放。沒有分部的人會一直住據點，照舊每天早上放，不然背包會滿）
   if (!camp && (h.bag.length || matAny(h))) bagHome(true); }
 
 // ---------- v21.10 開寶箱動畫（開發者 12/9「物品從寶箱裡飛掉出來」，草圖 J 甲）：抖 → 打開發光 → 東西轉圈飛出、掉在旁邊彈一下 → 下面才出現卡片；點一下跳過　§E2-3
@@ -270,7 +270,7 @@ function lootView(h){
   const box = `<div class="pb ofc"><div class="ofr" style="gap:8px"><b class="f16">寶箱</b><span class="f14 mu">${S.ware.length}／${WARE_MAX}</span><span class="rsp"></span>${keySvg(false)}<b class="f16">×${S.keys || 0}</b></div>
       ${S.keyBroken ? `<div class="ofr zr" style="gap:8px">${keySvg(true)}<span class="f14" style="flex:1">斷掉的鑰匙 ×${S.keyBroken}</span>${priceBtn('data-b="kfix"', KEY_FIX, S.gold < KEY_FIX, '鎖匠修')}</div>` : ''}
       ${ware.length ? ware.map(chestRow).join('') : '<div class="f14 mu">還沒有寶箱。打怪、做委託會撿到寶箱和鑰匙。</div>'}
-      ${h.bag.length ? `<div class="f14 mu" style="margin-top:4px">${esc(h.name)}身上還背著 ${h.bag.length}／${BAG_MAX} 個（${h.mission && h.mission.stay ? '打完回村' : '晚上回村'}會放進倉庫）</div>` : ''}
+      ${h.bag.length ? `<div class="f14 mu" style="margin-top:4px">${esc(h.name)}身上還背著 ${h.bag.length}／${BAG_MAX} 個（${h.mission && h.mission.stay ? '打完回村' : cbOpen() && postZ(h) ? '回村那天' : '晚上回村'}會放進倉庫）</div>` : ''}
       <div class="f14 mu" style="margin-top:4px">銀箱、金箱不一定開得起來，失敗鑰匙會斷，箱子還在。</div></div>`;
   return doll + (typeof setPanel === 'function' ? setPanel(h) : '') + stats + box;   // v22.04：套裝條、事務所的套裝櫃
 }

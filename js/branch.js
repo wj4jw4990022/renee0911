@@ -103,7 +103,7 @@ const cbMust = h => h.capUrg === dk() || h.capHeal === dk() || h.dlv || famGrief
   const g0 = goHome; goHome = function(){ const h = H(); if (!offline && cbOpen() && cbFar(h) && !cbHomeNow(h) && !h.capB && !h.hw && !h.mission) { if (h.campOut) campEnd(h); cbStay(h); return; } if (cbOpen() && cbFar(h) && !h.capB && !offline) { h.capB = 1; if (!h.dlv) say(pickS(['我們回村吧', '收拾一下，回村子囉'])); } return g0.apply(this, arguments); };
   const st0 = postStall; postStall = function(h){ if (cbOpen() && postZ(h) === 2) { if (!offline) bagHome(); return; } return st0.apply(this, arguments); }; }   // 分部的倉庫跟村裡同一個，不用跟小攤買貴的藥水
 // 住在分部的早上接到荒地（或更遠）的委託：直接從這裡出發，不先回村子準備
-{ const m0 = mPhase; mPhase = function(h){ const p = m0.apply(this, arguments); return p === 'prep' && h.mission.z >= 2 && !offline && cbOpen() && cbFar(h) ? 'camp' : p; }; }
+{ const m0 = mPhase; mPhase = function(h){ const p = m0.apply(this, arguments); return p === 'prep' && !offline && (h.mission.z >= 2 && cbOpen() && cbFar(h) || h.mission.z >= 1 && h.postWake === dk() && !inVil(h)) /* 住遠方據點的早上也一樣 */ ? 'camp' : p; }; }
 // 每一步看一次：沒事做、人還在王都那邊 → 回分部；數睡了幾晚；回到村子歸零
 function cbTick(h, hr){ if (!S.cb || S.cb.st !== 'on') return;
   if (offline) { if (h.capBed && h.act === 'bed') { h.x = h.tx = cbDoorX(); h.y = h.ty = CB_Y(); return; } if (h.capBed || (cbFar(h) && ['rest', 'idle'].includes(h.act))) { h.capBed = 0; h.x = h.tx = GX; h.y = h.ty = GY; } if (h.capN || h.capB || h.act === 'post') { h.capN = h.capB = 0; if (h.act === 'post' && h.postZ === 2) { h.act = 'idle'; h.x = h.tx = GX; h.y = h.ty = GY; } } return; }
