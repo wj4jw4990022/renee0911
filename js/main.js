@@ -12,7 +12,7 @@ function fixHero(h){
   if (h.wv === 64) { const mapX = x => { let o0 = VW_OLD + 24, n0 = VW_OLD + 24; for (let i = 0; i < WSEG.length; i++) { const ow = WSEG_OLD64[i], nw = WSEG[i][2]; if (x < o0 + ow + 14) return x < o0 ? x : n0 + Math.min(x - o0, nw); o0 += ow + 14; n0 += nw + 14; } return x - o0 + n0; }; h.x = mapX(h.x); h.tx = mapX(h.tx); h.wv = 65; }   // v19.65：路線加寬，舊存檔位置跟著挪
   if (h.wv === 65) { if (h.x > 1941) h.x += 200; if (h.tx > 1941) h.tx += 200; h.wv = 67; }   // v19.67：草原再加寬 200
   if (h.wv === 67) { if (h.x > 2595) h.x += 340; if (h.tx > 2595) h.tx += 340; h.wv = 70; }
-  if (h.wv === 70) { const e = CAP.x0 + 494, mv = x => x > e ? x + 320 : x; h.x = mv(h.x); h.tx = mv(h.tx); if (h.campX != null) h.campX = mv(h.campX); if (h.dlv) { h.dlv.x = mv(h.dlv.x); (h.dlv.tr || []).forEach(p => { p[0] = mv(p[0]); }); } h.leg = null; h.wv = 71; }   // §A2-5 12/22：王都 480 → 800，荒地以後往右挪 320
+  if (h.wv === 70) { const e = CAP.x0 + 494, mv = x => x > e ? x + 320 : x; h.x = mv(h.x); h.tx = mv(h.tx); if (h.campX != null) h.campX = mv(h.campX); [h.dlv, h.dlv2].forEach(d => { if (!d) return; if (d.x != null) d.x = mv(d.x); (d.tr || []).forEach(p => { p[0] = mv(p[0]); }); }); h.target = null; h.fighting = false; h.gSpot = null; h.leg = null; h.wv = 71; }   // §A2-5 12/22：王都 480 → 800，荒地以後往右挪 320
   // v19.70：王都加寬 340
   h.mem = h.mem || []; h.charms = h.charms || [];
   if (!h.kidWish) h.kidWish = h.goal === 'family' ? 'want' : h.goal === 'dink' ? 'no' : pickKid();
@@ -318,6 +318,7 @@ function slowMul(){
 const FPS_MS = 1000 / 30; let drawAt = -1e9, FRAME_N = 0;   // FRAME_N：畫了幾格（「？」泡泡、新手教學的框跟著同一拍更新，bubq.js、tut.js）
 const mapCovered = () => typeof dunOn === 'function' && dunOn() || ['evp', 'dying', 'end'].some(id => { const e = $(id); return e && e.classList.contains('on'); });
 function frame(now){
+  if (document.readyState === 'loading') { last = now; requestAnimationFrame(frame); return; }   // 後面的檔案還沒載完（網路慢）：先不走時間、不畫，不然用到還沒有的函式會整個停住（v23.10 檢查員）
   if (now - drawAt < FPS_MS - 4) { requestAnimationFrame(frame); return; }   // 60 次的螢幕隔一格畫一次、120 次的隔三格（留 4 毫秒誤差）
   drawAt = now; FRAME_N++;
   const dt = Math.min(.1, (now - last) / 1000); last = now;

@@ -136,7 +136,7 @@ function dunTick(){ if (!S || offline || OFFP || performance.now() < 6000 || S.n
   if (k) { if (k === 'quake' && D.qw !== dk() || k === 'run' && D.go !== dk() && D.run) DGN.close(); return; }   // 開著的時候離開很久、換週了：先收起來，下次再演
   if (['dead', 'retired', 'left', 'dying'].includes(h.act)) { D.go = null; return; }
   if (D.gen !== (S.gen || 1)) { if (D.gen != null) { D.run = null; D.go = null; D.bk = 0; } D.gen = S.gen || 1; }
-  if (D.o == null) { if (D.tk == null) { if (!dunTaught()) return; D.tk = dk(); } const hr = hourOf(); if (dunCb(h) || dk() < (D.nx ?? 0) || hr >= 17 || D.tk !== dk() && hr < 10 || zg().big && zg().big.d === dk() || S.featWk === dk() && D.tk !== dk() || !dunDay(h) || !zgFree(17)) return; D.qw = dk(); dunQuake(); return; }
+  if (D.o == null) { if (D.tk == null) { if (!dunTaught()) return; D.tk = dk(); if (S.featWk === dk() && S.featZ !== dk()) D.nx = dk() + 1; /* 這週已經開過別的（v23.09 的存檔剛更新時）：地震下一週再來；剛教完森林入口的照舊同一週 */ } const hr = hourOf(); if (dunCb(h) || dk() < (D.nx ?? 0) || hr >= 17 || D.tk !== dk() && hr < 10 || zg().big && zg().big.d === dk() || S.featWk === dk() && D.tk !== dk() || !dunDay(h) || !zgFree(17)) return; D.qw = dk(); dunQuake(); return; }
   if (D.bk) { const w = D.bk === 2; D.bk = 0; if (h.act === 'hunt') dunHome(w); return; }   // 還沒按「回去」就重新整理：直接送他回村
   if (D.go != null && (D.go !== dk() || h.act !== 'hunt')) { dunBack(); return; }
   if (D.st === 0) { if (zgFree()) dunCard(); return; }

@@ -29,7 +29,7 @@ const zgTalked = () => { const B = zg().big; return !B || B.t != null && zgNow()
 function zgHold(){ const Z = zg(), B = Z.big; return !!(dunWant() || dunWk() /* §F3-洞：草原坑洞的地震、第一次下洞那週 */ || B && B.d === dk() || Z.f && Z.f.st === 0 || Z.w && Z.w.m == null || wkOf() >= 2 && dunMonOk() && zgNext()); }
 // 帳篷的圖：直接拿野外紮營畫的那頂
 function zgTent(){ const c = document.createElement('canvas'); c.width = 28; c.height = 24; drawBld(c.getContext('2d'), 'tent', 2, 2, 24, 20, 'day'); return `<img src="${c.toDataURL()}" width="84" height="72" alt="帳篷" draggable="false" style="image-rendering:pixelated">`; }
-function zgCard(ic, title, pages, onEnd){ popMark(); S.featDay = dk(); flipCard(ic === '坑洞' ? dunImg(3) : ic === '碎片' ? dunShImg(64) : ic === '帳篷' ? zgTent() : ic === '小屋' ? facImg('out', 72) : IC(ic, 5), title, pages, () => { S.featWk = dk(); onEnd(); ev('good', '新功能', title); if (typeof tutDraw === 'function') tutDraw(); renderAll(); save(); }); }
+function zgCard(ic, title, pages, onEnd){ popMark(); S.featDay = dk(); flipCard(ic === '坑洞' ? dunImg(3) : ic === '碎片' ? dunShImg(64) : ic === '帳篷' ? zgTent() : ic === '小屋' ? facImg('out', 72) : IC(ic, 5), title, pages, () => { S.featWk = S.featZ = dk(); /* featZ：這週的新東西是帶路卡 */ onEnd(); ev('good', '新功能', title); if (typeof tutDraw === 'function') tutDraw(); renderAll(); save(); }); }
 
 // ================= 森林：第一張卡、可以去了 =================
 const ZG_TAKE = () => S.queue.length >= Q_MAX ? '公會有一件森林的委託。排程滿了，有空位再到「委託」頁接。' : zgLead() ? '公會有一件森林的委託。我帶你去接。' : '公會有一件森林的委託，在「委託」頁。';
