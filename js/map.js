@@ -1633,7 +1633,7 @@ const KEN_ATK = {
 };
 // v18.17：自己的勇者用新武器圖示（裝備頁同一張）；armed＝走出村子時手上握著武器（11/30 16:27「村莊走路不拿、出村拿新武器」）
 const myWpn = h => h === (typeof H === 'function' && H()) && typeof gearGrid === 'function' && gearOf(h).w ? { t:wTypeOf(h), ab:topAb(gearOf(h).w), z:gearOf(h).w.z } : null;
-function myWGrid(W, rot){ const G = gearGrid(W.t, W.ab, W.z); return rot ? G.map((row, y) => row.map((_, x) => G[15 - x][y])) : G; }
+function myWGrid(W, rot){ const G = gearGrid(W.t, W.ab, W.z); return rot ? turnG(G) : G; }
 function kenCanvas(h, kind, f, expr, armed){
   const W = myWpn(h);
   const key = 'K|' + sprSig(h) + '|' + (h.sex || '') + '|' + (h._cloth || '') + '|' + (h.wpn || 0) + '|' + kind + '|' + f + '|' + (expr === 'sick' || expr === 'angry' ? expr : '') + '|' + (W ? W.t + W.ab + W.z : '') + (armed ? '|A' + (armed === 2 ? 2 : '') : '');
@@ -1653,19 +1653,23 @@ function kenCanvas(h, kind, f, expr, armed){
     const wp = EQ_WP[h.cls], P = KEN_ATK[wp][f % 6], dx = P.dx || 0, hx = KEN_OX + 13 + dx, hy = KEN_OY + 12 + (P.dy || 0), n = wp + clamp(h.wpn || 0, 0, 3);
     const body = kenWalk(B, 0);
     const WG = rot => W ? myWGrid(W, rot) : eqGrid(n, rot);
+    const ty = W ? W.t : wp, low = GRIP_LOW.includes(ty), hd = low ? holdOf(WG(0), ty) : null;   // §K6-5 頭比柄寬的武器：攻擊時跟走路握同一個地方
     bex(KEN_OX + dx - (wp === 'bow' && P.pull ? 1 : 0), KEN_OY + 1);
-    if (wp === 'bow') { blit(body, KEN_OX + dx - (P.pull ? 1 : 0), KEN_OY); blit(WG(0), hx - 6 - (P.pull || 0), hy - 9);
+    if (ty === 'xbow') { const X = KEN_OX + hd.x - (P.pull || 0), Y = KEN_OY + 1 + hd.y; blit(body, KEN_OX + dx - (P.pull ? 1 : 0), KEN_OY); blit(hd.G, X, Y); armUp(B, hd.arm, (x, y, c) => fx(KEN_OX - (P.pull || 0) + x, KEN_OY + 1 + y, c));
+      if (P.fx === 'shot') for (let i = 0; i < 5; i++) fx(X + 15 + i, Y + 7, i < 3 ? '#c8a070' : '#e8eef6'); }
+    else if (wp === 'bow') { blit(body, KEN_OX + dx - (P.pull ? 1 : 0), KEN_OY); blit(WG(0), hx - 6 - (P.pull || 0), hy - 9);
       if (P.fx === 'shot') for (let i = 0; i < 7; i++) fx(hx + 6 + i, hy - 1, i < 5 ? '#c8a070' : '#e8eef6'); }
-    else { blit(body, KEN_OX + dx, KEN_OY);
-      if (P.rot) blit(WG(1), hx - 1, hy - 3); else blit(WG(0), hx - 3, hy - 14);
+    else { blit(body, KEN_OX + dx, KEN_OY); const gx = hd ? KEN_OX + dx + hd.x : hx - 3, gy = hd ? KEN_OY + 1 + hd.y + (P.dy || 0) : hy - 14, gc = ty === 'staff' ? [8, 4, 7] : ty === 'rod' ? [8, 5, 7] : [12, 3, 5];   // gc＝發光圈圍著杖頭：圓心、半徑
+      if (P.rot) blit(WG(1), hx - 1, hy - 3); else { blit(WG(0), gx, gy);
+        if (hd && P.dy) armUp(B, 12 + P.dy, (x, y, c) => fx(KEN_OX + dx + x, KEN_OY + 1 + y, c)); }   // 舉起來的手
       if (P.fx === 'arc') for (let a = -80; a <= 40; a += 12) { const t = a * Math.PI / 180; fx(Math.round(hx + Math.cos(t) * 13), Math.round(hy - 2 + Math.sin(t) * 13)); }
       if (P.fx === 'stab') for (let i = 0; i < 4; i++) fx(hx + 15 + i, hy + 9 + (i % 2));
-      if (P.fx === 'glow' || P.fx === 'glow2') { const cx = hx - 3 + 12, cy = hy - 14 + 3, n2 = P.fx === 'glow' ? 4 : 8; for (let i = 0; i < n2; i++) { const t = i / n2 * 6.283; fx(Math.round(cx + Math.cos(t) * 5), Math.round(cy + Math.sin(t) * 5), '#bfe8ff'); } }
-      if (P.fx === 'cast') { const cx = hx - 3 + 12, cy = hy - 14 + 3; fx(cx + 5, cy - 2); fx(cx + 6, cy - 3, '#bfe8ff'); fx(cx + 7, cy - 1, '#bfe8ff'); fx(cx + 8, cy - 2); } }
+      if (P.fx === 'glow' || P.fx === 'glow2') { const cx = gx + gc[0], cy = gy + gc[1], n2 = P.fx === 'glow' ? 4 : 8; for (let i = 0; i < n2; i++) { const t = i / n2 * 6.283; fx(Math.round(cx + Math.cos(t) * gc[2]), Math.round(cy + Math.sin(t) * gc[2]), '#bfe8ff'); } }
+      if (P.fx === 'cast') { const cx = gx + gc[0] + gc[2] - 5, cy = gy + gc[1]; fx(cx + 5, cy - 2); fx(cx + 6, cy - 3, '#bfe8ff'); fx(cx + 7, cy - 1, '#bfe8ff'); fx(cx + 8, cy - 2); } }
   } else if (kind === 'crouch') { const G = kenWalk(B, 0); bex(KEN_OX, KEN_OY + 4); blit(G.slice(0, 11), KEN_OX, KEN_OY + 3); blit(G.slice(12).map((r, i) => r), KEN_OX, KEN_OY + 12); }   // v17.90：蹲下（上半身往下壓 3 格）
   else { const fr = kind === 'walk' ? f % 4 : 0; bex(KEN_OX, KEN_OY + (fr % 2 ? 0 : 1)); blit(kenWalk(B, fr), KEN_OX, KEN_OY);
-    if (armed && (W || armed === 2 && EQ_WP[h.cls])) { const G = W ? myWGrid(W, 0) : eqGrid(EQ_WP[h.cls] + clamp(h.wpn || 0, 0, 3), 0);   /* 2＝對練的人也把武器拿在手上（§D1-5-2） */ const P = gripOf(G, W ? W.t : EQ_WP[h.cls]); let br = 0; B.forEach(r => r.forEach((c, x) => { if (c) br = Math.max(br, x); }));
-      blit(G, KEN_OX + br - P.l - (['bow', 'xbow'].includes(W ? W.t : EQ_WP[h.cls]) ? 2 : 4), KEN_OY + 15 - P.b - P.up + (fr % 2 ? 0 : 1)); } }   // 跟裝備頁一樣的握法，跟著身體上下晃
+    if (armed && (W || armed === 2 && EQ_WP[h.cls])) { const G = W ? myWGrid(W, 0) : eqGrid(EQ_WP[h.cls] + clamp(h.wpn || 0, 0, 3), 0);   /* 2＝對練的人也把武器拿在手上（§D1-5-2） */ let br = 0; B.forEach(r => r.forEach((c, x) => { if (c) br = Math.max(br, x); }));
+      const P = holdOf(G, W ? W.t : EQ_WP[h.cls], br); blit(P.G, KEN_OX + P.x, KEN_OY + P.y + (fr % 2 ? 0 : 1)); if (P.arm) armUp(B, P.arm, (x, y, c) => { O[KEN_OY + (fr % 2 ? 0 : 1) + y][KEN_OX + x] = c; }); } }   // 跟裝備頁一樣的握法，跟著身體上下晃
   if (h.race && typeof raceFx === 'function') raceFx(O, h.race, (h.look && h.look.skin) || KEN_COL.S);   // v19.14：經紀人的種族特徵
   cv = document.createElement('canvas'); cv.width = KEN_W; cv.height = KEN_H;
   const g = cv.getContext('2d'); O.forEach((row, y) => row.forEach((c, x) => { if (c) { g.fillStyle = c; g.fillRect(x, y, 1, 1); } }));

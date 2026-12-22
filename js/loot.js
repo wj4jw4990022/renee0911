@@ -182,8 +182,17 @@ const gemSvg = (z, w) => { const c = ZRAMP[clamp(z, 0, 6)]; return `<svg width="
 // v22.53：星星（新畫，外框兩格粗）
 let FG_STAR = null; const fgStarImg = () => FG_STAR || (FG_STAR = (() => { const S5 = ['....#....', '...###...', '#########', '.#######.', '..#####..', '.###.###.', '.##...##.']; return pxArt(13, 11, (x, y) => { const r = S5[y - 2], c = r && r[x - 2]; return c === '#' ? (y <= 4 ? '#fff3a0' : '#ffd23a') : null; }, 1); })());
 const gearImg = (h, sl, it, z = 48) => `<span style="position:relative;display:block;width:${z}px;height:${z}px"><img src="${gearURL(icKey(h, sl), topAb(it), it ? clamp(it.z, 0, 6) : undefined, it ? it.c : 0)}" width="${z}" height="${z}" alt="" style="image-rendering:pixelated;display:block">${it && it.c === 6 ? g8Shine(icKey(h, sl), clamp(it.z, 0, 6)) : ''}${it ? gemSvg(it.z, Math.round(z * .38)) : ''}${it && it.set != null && typeof setMark === 'function' ? setMark(it.set, z) : ''}${it && fgStar(it.f) ? `<i class="gstar">${`<img src="${fgStarImg()}" alt="">`.repeat(fgStar(it.f))}</i>` : ''}</span>`;   /* v22.53：跳階過幾次，左下排幾顆星（最多 5 顆） */   // v22.04：套裝件左上盾牌、右下「所」
-// §K6-5 手握在哪：一般量整張圖的左緣；法杖、短杖頭比柄寬，改量最下面 4 排（柄），再往上提一點，頭才不會蓋到臉
-function gripOf(G, t){ let b = 0, l = 16; const wide = t === 'staff' || t === 'rod'; G.forEach((r, y) => { if (r.some(Boolean)) b = y; }); G.forEach((r, y) => { if (!wide || y > b - 4) r.forEach((c, x) => { if (c) l = Math.min(l, x); }); }); return { l, b, up:wide ? 4 : 0 }; }
+const turnG = G => G.map((row, y) => row.map((_, x) => G[15 - x][y]));
+// 舉起來的手：從第 top 排畫到原本的手，膚色拿身體現在的（生氣、生病會變色）；put(x, y, 顏色)，座標是身體 16×16 的格子
+function armUp(B, top, put){ const m = {}; for (let y = 6; y < 10; y++) for (let x = 5; x < 11; x++) { const c = B[y][x]; if (c && c !== '#3f2631') m[c] = (m[c] || 0) + 1; }
+  const sk = Object.keys(m).sort((a, b) => m[b] - m[a])[0]; for (let y = top - 1; y < 13; y++) for (let x = 11; x < 15; x++) put(x, y, y < top || x < 12 || x > 13 ? '#3f2631' : sk); }
+// 手握在哪：l、b＝握的那一邊的左緣和最下面一排：法杖、短杖、長槍、弩的頭比柄寬，只量最下面 4 排（柄），其他量整張圖
+const GRIP_LOW = ['staff', 'rod', 'lance', 'xbow'], GRIP_UP = { staff:3, rod:3, lance:2 };   // GRIP_UP：往上提幾格，頭才不會蓋到臉
+// §K6-5 量柄在哪（受傷回憶舉高武器也用）
+function gripOf(G, t){ let b = 0, l = 16; const low = GRIP_LOW.includes(t); G.forEach((r, y) => { if (r.some(Boolean)) b = y; }); G.forEach((r, y) => { if (!low || y > b - 4) r.forEach((c, x) => { if (c) l = Math.min(l, x); }); }); return { l, b }; }
+// §K6-5 拿在身體右邊時要畫的圖和位置（跟身體 16×16 的左上角差幾格，br＝身體最右邊）：走在外面、攻擊、裝備頁中間的小人都用這裡。弩轉成朝前，手抬起來握尾端（arm＝手抬到第幾排）
+function holdOf(G, t, br = 15){ if (t === 'xbow') return { G:turnG(G), x:br - 3, y:1, arm:9 };
+  const P = gripOf(G, t); return { G, x:br - P.l - (t === 'bow' ? 2 : GRIP_LOW.includes(t) ? 3 : 4), y:15 - P.b - (GRIP_UP[t] || 0) }; }
 // 戒指兩格：有空格放空格；都戴著就換掉比較弱的那個
 function slotFor(h, it){ if (it.slot !== 'acc') return it.slot; const g = gearOf(h); if (!g.acc) return 'acc'; if (!g.acc2) return 'acc2';
   const p = sl => { const o = g[sl]; g[sl] = it; const v = power2(h); g[sl] = o; return v; }; return p('acc2') >= p('acc') ? 'acc2' : 'acc'; }
@@ -193,7 +202,7 @@ function dollImg(h){   // 衣服照職業、頭部統一（不戴帽子）；武
   const put = (G, ox, oy) => G.forEach((r, y) => r.forEach((col, x) => { if (col) { c.fillStyle = col; c.fillRect(ox + x, oy + y, 1, 1); } }));
   (B.ex || []).forEach(([x, y, col]) => { c.fillStyle = col; c.fillRect(4 + x, 5 + y, 1, 1); }); put(B, 4, 5); let br = 0; B.forEach(r => r.forEach((col, x) => { if (col) br = Math.max(br, x); }));
   const g = gearOf(h).w && gearGrid(wTypeOf(h), topAb(gearOf(h).w));
-  if (g) { const P = gripOf(g, wTypeOf(h)), bow = ['bow', 'xbow'].includes(wTypeOf(h)); put(g, 4 + br - P.l - (bow ? 2 : 4), 5 + 15 - P.b - P.up); }   // 往左壓 4 格（弓 2 格），像握在手上（16:16）
+  if (g) { const P = holdOf(g, wTypeOf(h), br); put(P.G, 4 + P.x, 5 + P.y); if (P.arm) armUp(B, P.arm, (x, y, col) => { c.fillStyle = col; c.fillRect(4 + x, 5 + y, 1, 1); }); }   // 往左壓 4 格（弓 2 格），像握在手上（16:16）
   const d = c.getImageData(0, 0, W, HH).data; let x0 = W, y0 = HH, x1 = 0, y1 = 0;
   for (let y = 0; y < HH; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 10) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   const w = x1 - x0 + 1, hh = y1 - y0 + 1, t = document.createElement('canvas'); t.width = w; t.height = hh; t.getContext('2d').drawImage(o, x0, y0, w, hh, 0, 0, w, hh); return { u:t.toDataURL(), w, h:hh }; }
