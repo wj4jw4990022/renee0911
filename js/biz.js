@@ -92,7 +92,7 @@ function bzPO(k, t){ const z = ri(Math.min(1, topZ()), topZ()), m = pick([matKey
 const bzMovedOffer = (k, t, re, rk, z0) => { const L = qMoved(k, re).filter(x => z0 == null || (x[0] === z0 && (!caseHard(z0) || x[1] === 0)));   /* §F-區：公會、村民照挑好的區 */ if (!L.length) return null; const zs = k === 'noble' ? topZ() : bestSafeZone(), near = L.filter(x => x[0] <= zs + 1 && x[0] >= zs - 1), [z, c, n] = pick(near.length ? near : L);   /* 挑跟他現在差不多的區 */ return bzOffer(k, t, z, c, 1, rk || 1, qSeasonN(n)); };   // 檢查員：麥田照季節叫
 const layerMon = (z, c) => { const r = MON2[z].find(x => x[1] === ['弱', '普通', '偏強', '強敵'][c]); return r ? r[0] : ZONES[z].mon; };
 const scoutZ = () => { const L = []; for (let z = 0; z < 6; z++) if (zoneOpen(z) && cellOpen(z) >= 3 && !gateWon(z)) L.push(z); return L; };
-function bizMake(k, t){ const top = topZ(), byTop = k === 'guild' || k === 'vil', zs = byTop ? caseZone() : clamp(bestSafeZone() + (t ? ri(0, 1) : 0), 0, top), hard = byTop && caseHard(zs), deep = hard ? 0 : cellOpen(zs), cs = hard ? 0 : Math.min(cellOpen(zs), ri(0, 1) + t);   // §F-區（方絢 12/22）
+function bizMake(k, t){ const top = topZ(), byTop = k === 'guild' || k === 'vil', zs = byTop ? caseZone() : clamp(safeZoneS() + (t ? ri(0, 1) : 0), 0, top), hard = byTop && caseHard(zs), deep = hard ? 0 : cellOpen(zs), cs = hard ? 0 : Math.min(cellOpen(zs), ri(0, 1) + t);   // §F-區（方絢 12/22）
   if (k === 'guild') { const ty = pick(['討伐', '採集', '護送', '救援', '調查', '強敵', '夜怪', ...(!hard && scoutZ().includes(zs) ? ['探路'] : [])]);
     if (ty === '強敵') return bzOffer(k, t, zs, deep, 1.4, 1.3, `清掉${CELL_N[zs][deep]}的強敵`);
     if (ty === '護送' || ty === '救援' || ty === '調查') { const o = bzMovedOffer(k, t, { '護送':/護送/, '救援':/救/, '調查':/調查/ }[ty], 1, zs); if (o) return o; }

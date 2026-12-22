@@ -103,7 +103,7 @@ function cbSick(h, now){ RM('bg_house', 0, 54); rWin(74, 8, 1); RM('bed_house', 
 const isNightNow = () => { const h = hourOf() % 24; return h >= 21 || h < 6; };
 
 // ================= 想家：在外面超過兩晚（委託沒做完）=================
-{ const d0 = dayEnd; dayEnd = function(){ const h = H(); try { if (h && offline && capBedOn(h) && !h.capFam && cbKin(h)) { h.capFam = dk(); adj('mood', 10); ev('good', '探望', `${cbKin(h).map(p => p.name).join('和')}搭馬車到王都分部看${h.name}`); } if (h && !offline && cbOpen()) { if (cbFar(h) && (h.capN || 0) > 2 && !capBedOn(h)) { h.capMiss = 1; adj('mood', -5); whyAdd('homesick', 10); if (chance(.5)) say(pickS(['有點想家了……', '這件做完，我們就回村好不好'])); } else h.capMiss = 0; } } catch (e) { console.error(e); } return d0.apply(this, arguments); }; }
+{ const d0 = dayEnd; dayEnd = function(){ const h = H(); try { if (h && h.capMiss && (offline || !cbOpen())) h.capMiss = 0; if (h && offline && capBedOn(h) && !h.capFam && cbKin(h)) { h.capFam = dk(); adj('mood', 10); ev('good', '探望', `${cbKin(h).map(p => p.name).join('和')}搭馬車到王都分部看${h.name}`); } if (h && !offline && cbOpen()) { if (cbFar(h) && (h.capN || 0) > 2 && !capBedOn(h)) { h.capMiss = 1; adj('mood', -5); whyAdd('homesick', 10); if (chance(.5)) say(pickS(['有點想家了……', '這件做完，我們就回村好不好'])); } else h.capMiss = 0; } } catch (e) { console.error(e); } return d0.apply(this, arguments); }; }
 WHYK.homesick = { ic:'村子', do:'cheer', t:'想家' };
 { const c0 = chipsOf; chipsOf = function(h){ const c = c0.apply(this, arguments); if (h && h.capMiss && cbFar(h)) c.unshift(['o', '想家']); return c; }; }
 

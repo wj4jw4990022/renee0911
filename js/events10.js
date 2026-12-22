@@ -11,7 +11,7 @@ function tourMkPpl(){ const h = H(), L = [{ n:h.name, me:1, k:1, tag:'你家' }]
   if (S.exHero) L.push({ n:S.exHero.n, ag:S.exHero.r, k:rand(.9, 1.15), tag:'前任' });
   const pool = [...TOUR_NAMES].sort(() => Math.random() - .5); while (L.length < 8) L.push({ n:pool.pop(), k:rand(.55, 1.15), tag:'外地' });
   return L.sort(() => Math.random() - .5); }
-function tourPpl(P){ return S.tour.ppl.map(x => ({ ...x, P:x.me ? P : P * x.k })); }
+function tourPpl(P){ const P0 = powerS(H()); return S.tour.ppl.map(x => ({ ...x, P:x.me ? P : P0 * x.k })); }
 let TBET = 100;
 function tourRegPop(fee){ const h = H(), L = S.tourPre = S.tourPre || tourMkPpl(), want = tWants(h), no = tHates(h);
   const line = want ? (npc('rival') && npc('rival').alive ? `老闆，我想參加！<br>這次一定要贏${esc(npc('rival').name)}那傢伙。` : '老闆，我想參加！') : no ? '……我可以不要去嗎？' : '武鬥大會啊……你覺得呢？';

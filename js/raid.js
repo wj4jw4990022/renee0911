@@ -18,7 +18,7 @@ let VRAID = null, VRAID_LT = 0, RD_ODDS = null;
 const RD_TIER = ['弱', '普通', '偏強', '強敵'];
 const RD_V = [0, 1, 2, 3, 4, 5].map(i => ({ seed:'raid-v' + i, name:'', sex:i % 2 ? 'f' : 'm', age:[52, 34, 24, 61, 40, 29][i], _cloth:['#7a5a3a', '#b05a5a', '#4a7a5a', '#6a5a8a', '#8a6a3a', '#3a6a8a'][i] }));
 const RD_MAYOR = { seed:'raid-mayor', name:'', sex:'m', age:66, _cloth:'#5a4a7a' };
-const rdZ = () => Math.min(topZ(), bestSafeZone() + 1), rdZs = () => bestSafeZone();
+const rdZ = () => Math.min(topZ(), safeZoneS() + 1), rdZs = () => safeZoneS();
 const rdRow = (z, t) => { const i = MON2[z].findIndex(r => r[1] === RD_TIER[t]); return i >= 0 ? i : t; };
 const rdHid = h => h ? (h.id != null ? h.id : h.name) : null;
 function rdFoe(z, t, el){ const i = rdRow(z, t), m = zMon(z, i), r = MON2[z][i];

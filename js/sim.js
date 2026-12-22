@@ -1912,12 +1912,12 @@ function tourPop(y, log, place, champ, fame){
     `第 ${y} 年武鬥大會`, '戰力');
 }
 function runTour(st){
-  const h = H(), P = power(h), y = curY(), T0 = S.tour; S.tour = null;
+  const h = H(), P = power(h), P0 = powerS(h), y = curY(), T0 = S.tour; S.tour = null;
   const ppl = [{ n:h.name, me:1, P }];
-  [['rival', 0], ['rival2', 1]].forEach(([id, i]) => { const n = npc(id); if (n && n.alive) ppl.push({ n:n.name, ag:S.rivals[i].n, ai:i, P:P * rand(.85, 1.2) * clamp(1 + (S.rivals[i].fame - S.fame) / 2500, .85, 1.2) }); });
+  [['rival', 0], ['rival2', 1]].forEach(([id, i]) => { const n = npc(id); if (n && n.alive) ppl.push({ n:n.name, ag:S.rivals[i].n, ai:i, P:P0 * rand(.85, 1.2) * clamp(1 + (S.rivals[i].fame - S.fame) / 2500, .85, 1.2) }); });
   const pool = [...TOUR_NAMES].sort(() => Math.random() - .5);
-  while (ppl.length < 8) ppl.push({ n:pool.pop(), P:P * rand(.55, 1.15) });
-  let round = T0 && T0.ppl && typeof tourPpl === 'function' ? T0.ppl.map(x => ({ ...x, P:x.me ? P : P * x.k })) : ppl.sort(() => Math.random() - .5), place = 0, out = false, hurt = null; const log = [], my = [];
+  while (ppl.length < 8) ppl.push({ n:pool.pop(), P:P0 * rand(.55, 1.15) });
+  let round = T0 && T0.ppl && typeof tourPpl === 'function' ? T0.ppl.map(x => ({ ...x, P:x.me ? P : P0 * x.k })) : ppl.sort(() => Math.random() - .5), place = 0, out = false, hurt = null; const log = [], my = [];
   const RN = ['八強', '四強', '決賽'], m = [.9, 1, 1.15][st];
   for (let r = 0; r < 3; r++) {
     const next = [];
