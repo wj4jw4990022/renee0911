@@ -116,7 +116,7 @@ const CN_ROOM = {
   // 大競技場：看台坐滿人、旗子、沙地；特訓＝教練喊、武鬥大會＝跟對手打
   arena(g, t, now, A){ const M = A.mm, ev1 = A.k === 'new' && A.sun ? cbK(t, 0, A.ti) : 0; cR(g, 0, 0, CNW, CNH, ev1 > .6 ? '#e8a868' : '#8cc4e8'); cR(g, 0, 12, CNW, 50, '#b8904e'); for (let r = 0; r < 3; r++) { cR(g, 0, 26 + r * 14, CNW, 2, '#8a6432'); for (let i = 0; i < 13; i++) cP(g, 'cw' + ((i + r * 2) % 5), 7 + i * 13 + r % 2 * 5, 27 + r * 14, i > 6, cHop(now, i + r * 2)); } cR(g, 0, 56, CNW, 9, AK_OL); cR(g, 0, 58, CNW, 5, '#e4c484'); [14, 56, 114, 156].forEach((x, i) => { cR(g, x, 0, 2, 20, AK_OL); const w = 10 + Math.round(Math.sin(now / 200 + i)); cR(g, x + 2, 1, w, 8, AK_OL); cR(g, x + 2, 2, w - 1, 6, i % 2 ? '#f2c14e' : '#de4646'); });
     cR(g, 0, 65, CNW, 39, '#e2c48a'); for (let i = 0; i < 14; i++) cR(g, (i * 41) % CNW, 70 + (i * 17) % 30, 3, 1, '#b8904e'); if (ev1) { g.fillStyle = `rgba(240,120,40,${ev1 * .22})`; g.fillRect(0, 0, CNW, CNH); }
-    const over = M && t > A.ti - 2300, win = M && M.win, out = M && M.no; arPanel(g, t, now, A);   // §D1-5-1 兩個人對打（arenafx.js）
+    const over = M && t > A.ti - 2300, win = M && M.win, out = M && M.no; arPanel(g, t, now, A);   // §D1-5-2 兩個人對打（arenafx.js）
     if (!M) cP(g, 'coach', 140, 96, true, now % 900 < 260 ? 1 : 0); if (A.me) cS(g, bossP(), 16 - (out ? 10 : 0) + (out ? 0 : -4), 102, now, { left:false }); if (over && win) cConf(g, now, 26); } };
 const cBoss = (g, now) => { cR(g, 0, 50, 26, 54, AK_OL); cR(g, 0, 50, 24, 54, '#c83a3a'); cR(g, 6, 50, 2, 54, '#8e2430'); cR(g, 16, 50, 2, 54, '#8e2430'); cS(g, bossP(), 13, 96, now, { left:false }); };
 // 只看屋裡那格（年度大賞、拍賣會）

@@ -59,7 +59,7 @@ function ffTick(now){   // 每畫一格叫一次（map.js drawMap 開頭）
   if (FGT.h) ffRest(); const h = S && H(); if (!h || offline) { FGT.L.length = FGT.P.length = FGT.C.length = 0; return; }
   if (HFX && HFX !== FGT.last) { FGT.last = HFX; if (now - HFX.t < 400) ffReg(HFX, now); }
   if (typeof VRAID !== 'undefined' && VRAID) { FGT.L.length = 0; FGT.off = 0; FGT.eng = null; FGT.at = now; FGT.P = FGT.P.filter(p => now - p.t0 < p.l); return; }   // §I4-7 攻村：姿勢、火花、掉錢由 raid.js 照它的時間表叫，這裡只收掉演完的
-  if (heroMap(h) === 'vil' && !heroHidden(h) && arFight(h)) { FGT.L.length = FGT.C.length = 0; FGT.off = 0; FGT.eng = null; FGT.at = now; FGT.P = FGT.P.filter(p => now - p.t0 < p.l); return; }   // §D1-5-1 鬥技場、特訓：火花由 arenafx.js 放
+  if (heroMap(h) === 'vil' && !heroHidden(h) && arFight(h)) { FGT.L.length = FGT.C.length = 0; FGT.off = 0; FGT.eng = null; FGT.at = now; FGT.P = FGT.P.filter(p => now - p.t0 < p.l); return; }   // §D1-5-2 鬥技場、特訓：火花由 arenafx.js 放
   if (heroHidden(h) || heroMap(h) === 'vil') { FGT.L.length = FGT.P.length = FGT.C.length = 0; FGT.off = 0; FGT.eng = null; FGT.at = now; return; }
   const late = now - FGT.at > 400; FGT.at = now; if (late) FGT.P.length = FGT.C.length = 0;   // 切走再回來：過去的不補放
   FGT.L = FGT.L.filter(E => now - E.fx.t < 5200);
