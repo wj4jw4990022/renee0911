@@ -478,7 +478,7 @@ function shopView(h){
     return `<div class="eqb"><span class="num"${TIPA('上升', '鍛造強化', `每強化一級${k === 'w' ? '攻擊 +6%' : '防禦 +1.5%'}。成功率 ${pr}%${n >= 3 ? '，失敗會退一級' : '，失敗不會退'}`)}>${IC('上升', 2)}<span class="f22">成功 ${pr}%</span>${n >= 3 ? '<small class="dg">失敗退一級</small>' : ''}</span>${priceBtn(`data-b="f${k}"`, c, S.gold < c)}</div>`; };
   return out + lootView(h);   // v18.6：鐵匠不賣裝備，改成倉庫（開箱）＋強化
 }
-// v21.19（開發者 12/10「可以」）：商隊每次隨機帶貨，都是村裡買不到的：力量藥劑、遠方的材料、卷軸 +12%、寶箱鑰匙（＋有的話寶物）；每樣每次限買 1 份
+// v21.19（開發者 12/10「可以」）：商隊每次隨機帶貨，都是村裡買不到的：力量藥劑、遠方的材料、高階強化卷軸、寶箱鑰匙（＋有的話寶物）；每樣每次限買 1 份
 const CV_ALL = ['boost', 'mat', 's2', 'key'];
 function cvStock(c){ if (!c.stock) { const L = CV_ALL.slice().sort(() => Math.random() - .5); c.stock = L.slice(0, ri(3, 4)); c.mz = Math.min(6, Math.max(0, topZ()) + 1); c.sold = {}; } return c.stock; }
 function caravanItems(h){ const c = S.mt && S.mt.caravan; if (!c) return []; const it = [];
@@ -500,7 +500,7 @@ function cvBuy(k, p){ const h = H(), c = S.mt && S.mt.caravan; if (!c || S.gold 
   if (k === 'charm') { h.charms.push(c.t); c.t = null; }
   ev('good', '商隊', `你在商隊買了${e[1]}${k === 'boost' || k === 'charm' ? '給' + h.name : '，放進倉庫'}（${fmt(p)} 金）`); renderAll(); }
 const cvRow = (h, c, [k, n, d, p, ic], at) => { const no = cvNo(h, c, k);
-  return `<div class="pb pit cvr"><span class="cvi">${ic}</span><span class="cvm"><b class="f16">${esc(n)}</b><small>${esc(d)}</small></span>${priceBtn(`${at}="${k}" data-cp="${p}"`, p, S.gold < p || !!no, no)}</div>`; };
+  return `<div class="pb pit cvr"><span class="cvi">${ic}</span><span class="cvm"><b class="f16">${esc(n)}${k === 's2' ? scrTip(2) : ''}</b><small>${esc(d)}</small></span>${priceBtn(`${at}="${k}" data-cp="${p}"`, p, S.gold < p || !!no, no)}</div>`; };
 function caravanView(h){ const c = S.mt && S.mt.caravan;
   if (!c) return `<div class="pb care"><span class="cbi">${IC('商隊', 3, 1)}</span><div class="cbm"><b class="f16">商隊現在不在村子</b><div class="f14 mu">來的時候，鈴鐺會提醒你</div></div></div>`;
   const L = caravanItems(h);

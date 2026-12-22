@@ -54,7 +54,7 @@ function openChest2(id){ const h = H(); S.ware = S.ware || []; const i = S.ware.
   if (fly) flies.push(fly); M.forEach((n, k) => { flies.push(matImgTag(k, 32) + (n > 1 ? `<b class="cxn">×${n}</b>` : '')); });
   // v22.31（開發者 12/16「開寶箱的介面可以換嗎」→ 草圖_開寶箱改成小卡「可以」）：結果改成業務頁那種一行小卡；動畫照舊，落地後小卡一張一張滑進來
   const row = (ic, n, sm, r, on) => `<div class="sml bzac ckrw${on ? ' on' : ''}"><i class="ckcf">${ic}</i><b>${esc(n)}<small>${esc(sm)}</small></b><span>${r}</span></div>`;
-  const mDesc = k => /^s\d/.test(k) ? '強化時成功機會多一點' : k === 'cube' ? '裝備的附帶能力重擲一次' : /^e\d/.test(k) ? '精英素材・打造時放加成' : '放進倉庫了';
+  const mDesc = k => /^s\d/.test(k) ? '鐵匠「貼卷軸」用，讓一行詞條變強' : k === 'cube' ? '裝備的附帶能力重擲一次' : /^e\d/.test(k) ? '精英素材・打造時放加成' : '放進倉庫了';
   let body = '';
   if (ch.t === 2) { const tk = trNew && trNew.k; body += tk && TREASURES[tk] ? row(treIc(tk, 2), TREASURES[tk].n, trNew.max ? `已經滿級，換成 ${fmt(600 * (Math.max(0, TREASURES[tk].z) + 1))} 金` : `${TREASURES[tk].d}・${trNew.isNew ? '放進寶物庫' : trNew.up ? `升到 ${vault()[tk].lv} 級` : '重複了，存著升級'}`, trNew.isNew ? '<em class="cknew">新！</em>' : trNew.max ? '滿級' : `${vault()[tk] ? vault()[tk].lv : 1} 級`, 1) : ''; }
   if (ch.t === 0 && goldGot) body += row(IC('金幣', 2), `${fmt(goldGot)} 金`, '放進事務所的錢', '');
@@ -85,7 +85,7 @@ function chestTap(t){ const zs = ckZs(t), f = z => S.ware.find(c => c.t === t &&
 // ---------- 方塊：一件裝備的附帶能力重新擲一次（條數、範圍照稀有度） ----------
 function useCube(sl){ const h = H(), it = gearOf(h)[sl]; S.mat = S.mat || {}; if (!it || !(S.mat.cube > 0)) return; S.mat.cube--; if (!(S.mat.cube > 0)) delete S.mat.cube;
   const nw = mkItem(h, it.slot, it.z, it.c); it.x = nw.x; toast('附帶能力重新擲了一次'); renderAll(); save(); }
-// ---------- 商店（K4-4f 甲）：小級藥水、卷軸 +2%／+6%、禮物、便當；事務所付錢，買的東西放倉庫 ----------
+// ---------- 商店（K4-4f 甲）：小級藥水、初階和中階強化卷軸；事務所付錢，買的東西放倉庫 ----------
 const SHOP = [['藥水', [['pot_h0', 20], ['pot_s0', 20], ['pot_m0', 25]]], ['強化卷軸', [['s0', 40], ['s1', 120]]]];   // v21.18（開發者 12/10「全部拿掉」）：商店不賣禮物、便當
 const GIFT_N = { gift_cake:'甜點禮盒', gift_wine:'好酒', gift_flower:'花束', gift_bento:'便當' };
 const shopImg = k => k === 'gift_wine' ? (typeof ART !== 'undefined' && ART.room && ART.room.mug ? `<canvas class="shw" data-room="mug" width="32" height="32"></canvas>` : '') : matImgTag(k, 32);

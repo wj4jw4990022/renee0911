@@ -144,7 +144,7 @@ CK.buy = { k:null, n:1 };
 shopBuy = function(k){ const L = SHOP.flatMap(x => x[1]), e0 = L.find(x => x[0] === k); if (!e0) return; if (CK.buy.k !== k) CK.buy = { k, n:1 }; ckBuyPop(); };
 function ckBuyPop(){ const k = CK.buy.k, L = SHOP.flatMap(x => x[1]), e0 = L.find(x => x[0] === k); if (!e0) return; const p = shP(k, e0[1]), nm = shopNm(k), pot = k.startsWith('pot_');
   const have = pot ? (potBox()[k] || 0) : ((S.mat || {})[k] || 0), N = CK.buy.n, t = p * N;
-  openPop(`<div class="smh"><span>${shopImg(k)}</span><div><b>${esc(nm)}</b><small>一個 ${fmt(p)} 金・倉庫裡有 ${have} 個</small></div></div>
+  openPop(`<div class="smh"><span>${shopImg(k)}</span><div><b>${esc(nm)}${/^s\d$/.test(k) ? scrTip(+k[1]) : ''}</b><small>一個 ${fmt(p)} 金・倉庫裡有 ${have} 個</small></div></div>
     <div class="f14 mu bzsec">買幾個</div><div class="agmd">${[1, 3, 5].map(n => `<button class="sml agmb${n === N ? ' on' : ''}" data-ckn="${n}" ${S.gold < p * n ? 'disabled' : ''}><b>${n} 個</b><span>${fmt(p * n)} 金</span></button>`).join('')}</div>
     <div class="f14 mu bznt">買了放進倉庫（${have} → ${have + N} 個），事務所付錢，買完剩 ${fmt(S.gold - t)} 金</div>
     <button class="sml" id="ckBk"><b>‹ 回上一步</b></button>
