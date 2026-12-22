@@ -39,7 +39,7 @@ const CARE_FX = {
     if (h.allowM !== S.day) { h.allowM = S.day; adj('trust', 4); adj('mood', 5); if (low && typeof keep === 'function') keep('allow', 1); } },
   caid(h){ const a = h.aid || 0; if (a >= 2) return; h.aid = a + 1; adj('trust', 5); adj('mood', 6); ev('good', '輔具', `你幫${h.name}買了${['', '拐杖', '魔導義足'][h.aid]}`); },
   chorse(h, it){ if (h.horse) return careRefund(h, it, `${h.name}已經有馬了，準備的馬退回馬販`);
-    h.horse = Object.assign(newHorse('you'), it.hs || {}); h.horse.since = S.day; h.horse.born = S.day; adj('trust', 8 + (dw(h, 'independence') || dw(h, 'curiosity') ? 5 : 0)); adj('mood', 10);
+    h.horse = hsFix(Object.assign(newHorse('you'), it.hs || {})); h.horse.since = S.day; h.horse.born = S.day; adj('trust', 8 + (dw(h, 'independence') || dw(h, 'curiosity') ? 5 : 0)); adj('mood', 10);
     ev('good', '送馬', `你送了${h.name}一匹${h.horse.col}色的馬，取名叫「${h.horse.name}」`); if (it.played) h.horse.out = 1; logLife(`收到經紀人送的馬「${h.horse.name}」`); },
   cmove(){}, cback(){},
 };

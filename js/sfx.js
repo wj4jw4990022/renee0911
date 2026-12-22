@@ -210,7 +210,7 @@ function sfxSnap(){ const h = H(), T = S.tut || {};
     tut:(typeof tutCur !== 'undefined' && tutCur && $('tutB') && !$('tutB').hidden ? tutCur.n : '') + '|' + (T.line && T.line !== 'wait' ? T.line : ''),
     act:h ? h.act : '', bar:!!h && h.act === 'drink' && heroHidden(h),
     q0:(S.queue || []).length, build:S.build ? 1 : 0, ot:typeof otDays === 'function' && otDays(h) ? 1 : 0, hr:typeof hourOf === 'function' ? Math.floor(hourOf()) % 24 : 0,
-    cch:typeof agPos === 'function' && S.agOut && (agPos() || {}).w === 'coach' ? 1 : 0 }; }
+    cch:typeof agPos === 'function' && S.agOut && S.agOut.m !== 'horse' && (agPos() || {}).w === 'coach' ? 1 : 0 }; }
 setInterval(() => { try {
   if (!S || !H()) { ['amb_birds', 'amb_crickets', 'amb_fire', 'amb_wind', 'rain'].forEach(n => sfxLoop(n, false)); return; } if (typeof offline !== 'undefined' && offline) { SFX_W = null; return; }
   const n = sfxSnap(), o = SFX_W; SFX_W = n; sfxGold(); if (!o) return;

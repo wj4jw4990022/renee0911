@@ -117,10 +117,10 @@ let OFFP = null;   // 等著補算的那一段（只在記憶裡）：base＝離
 function offWait(base, boot){ if (OFFP || base == null) return; OFFP = { base, nb:offNewbie(), boot }; Promise.all([syncClock(), allIn()]).then(offGo); }
 function offGo(){ const P = OFFP; if (!P) return; if (!S || $('end').classList.contains('on') || $('dying').classList.contains('on')) { OFFP = null; return; }
   if ($('mission').classList.contains('on')) { setTimeout(offGo, 500); return; }
-  try { if (typeof taEnd === 'function') taEnd(); if (typeof hmEnd === 'function' && hmOn()) hmEnd(); } catch (e) { console.error(e); }   // 合成一版 12/22：等的那幾秒剛好開演的性格動作、回憶先收掉，不然補完好幾週又把他拉回野外
+  try { ROADV = null; /* §I5-2 12/22：趕路畫面演到一半離開很久，先收掉，不然時間停住、整段離線都沒算 */ if (typeof taEnd === 'function') taEnd(); if (typeof hmEnd === 'function' && hmOn()) hmEnd(); } catch (e) { console.error(e); }   // 合成一版 12/22：等的那幾秒剛好開演的性格動作、回憶先收掉，不然補完好幾週又把他拉回野外
   try { catchUp(P.base); } finally { OFFP = null; } save(); renderFeed(); renderAll(); }
 const allIn = () => document.readyState === 'complete' ? Promise.resolve() : new Promise(r => { const go = () => setTimeout(r, 250); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once:true }); else go(); });
-document.addEventListener('visibilitychange', () => { pushSync(document.hidden); if (document.hidden) { save(); cloudSave(JSON.stringify(S), true); }
+document.addEventListener('visibilitychange', () => { pushSync(document.hidden); if (document.hidden) { roadEnd(); /* §I5-2：切走時趕路直接算到了 */ save(); cloudSave(JSON.stringify(S), true); }
   else if (S && !OFFP && !S.paused && !$('end').classList.contains('on') && !$('dying').classList.contains('on') && !$('mission').classList.contains('on')) offWait(S.lastSave); });
 // 雲端存檔：存在你帳號底下（data/users/你的 id/save），只有你自己讀得到
 const cloud = { ref:null, state:'connecting', at:0, busy:false, pending:null, lastJs:'', remote:null, timer:null };

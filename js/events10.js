@@ -32,7 +32,7 @@ function auctionTick(h){
   { const k = pick(tk); lots.push({ k:'tr', v:k, n:TREASURES[k].n, d:TREASURES[k].d, base:ri(30, 80) * 100 }); }
   lots.push(chance(.5) ? { k:'cube', n:'方塊', d:'裝備的附帶能力重新擲一次', base:1500 } : { k:'s2', n:'卷軸 +12%', d:'三成成功，成功時隨機一行詞條 +12%', base:2000 });
   if (typeof setLot === 'function' && chance(.25)) lots[1] = setLot(h);   // v22.04（套-2）：拍賣會偶爾有一件套裝件
-  lots.push(!h.horse && chance(.5) ? { k:'horse', n:'名馬', d:'起始感情 30 的好馬', base:2500 } : { k:'gold', n:'古金幣袋', d:'轉賣大約值 1.3 倍', base:ri(10, 30) * 100 });
+  lots.push(!h.horse && !careHas('chbuy') && !careHas('chorse') && chance(.5) ? { k:'horse', n:'名馬', d:'起始感情 30 的好馬', base:2500 } : { k:'gold', n:'古金幣袋', d:'轉賣大約值 1.3 倍', base:ri(10, 30) * 100 });
   const bidders = S.rivals.slice(0, 2).map(r => ({ n:r.n, r, mul:rand(1.05, 1.5) + r.fame / Math.max(200, S.fame + r.fame) * .6 })).concat({ n:'神秘買家', mul:rand(1.1, 2) });
   S.auc = { lots, i:0, cur:lots[0].base, by:null, bidders, log:[], last:{} }; aucShow(); }
 const lotIc = L => L.k === 'set' && L.it ? gearImg(H(), L.it.slot, L.it, 56) : L.k === 'tr' ? treIc(L.v, 3.5) : L.k === 'horse' ? IC('馬', 4) : L.k === 'gold' ? IC('金幣', 4) : typeof matImgTag === 'function' ? matImgTag(L.k === 'cube' ? 'cube' : 's2', 56) : IC('寶物', 4);
@@ -75,7 +75,7 @@ function aucWin(L, p){
   if (L.k === 'tr') { vaultAdd(L.v); logLife(`在拍賣會標到${L.n}`); }
   if (L.k === 'cube' || L.k === 's2') { S.mat = S.mat || {}; S.mat[L.k === 'cube' ? 'cube' : 's2'] = (S.mat[L.k === 'cube' ? 'cube' : 's2'] || 0) + 1; }
   if (L.k === 'set' && L.it && typeof setBoxAdd === 'function') { setBoxAdd(L.it); logLife(`在拍賣會標到${L.n}`); A.log.push('放進事務所的套裝櫃，到裝備頁給他穿'); }   // v22.04
-  if (L.k === 'horse') { h.horse = newHorse('you', 30); h.horse.nn = 1; logLife('在拍賣會得到一匹名馬'); }
+  if (L.k === 'horse') { h.horse = newHorse('you', 30); h.horse.nn = 1; h.horse.auc = 1; logLife('在拍賣會得到一匹名馬'); }
   if (L.k === 'gold') { const g = Math.round(p * rand(1.1, 1.5)); S.gold += g; finAdd('other', g); A.log.push(`轉賣拿回 ${fmt(g)}`); }
   adj('mood', 6); }
 // ================= 賽馬（K4-6c 甲：一條一條跑道看他們跑，跑完再跳名次） =================

@@ -131,28 +131,36 @@ Object.assign(LFED, { chbuy:{ x:() => VD.stable, t:0, dur:() => 15500, leg:'在�
     if (el >= 8300 && el < 12000) hsWith(hs, () => drawRideSpr(ctx, 'horse_stand', X + 8, Y + 1, true));
     if (lfeIn(el, 8600, 12000)) { emoAt('戀愛', X - 26, Y - 24, now); lfeSay(X - 14, Y - 44, el < 9800 ? '就是牠了！' : t[2]); }
     if (el >= 12000) { const g = lfeW(el, 12000, 15500, X - 26, X + 60), f = Math.floor(now / 90) % 4, x = Math.round(g.x); hsWith(hs, () => { drawRideSpr(ctx, 'horse_run_' + f, x, Y + 1, false, RIDE_AX); lfeSp(h, x, Y - (10 - RIDE_LIFT[f]), now, { expr:'happy' }); drawRideSpr(ctx, 'horse_runF_' + f, x, Y + 1, false, RIDE_AX); }); } } } });
+const hsNamed = hs => logLife(hs.auc ? `拍賣會得到的名馬，取名叫「${hs.name}」` : `買了自己的馬「${hs.name}」`);
+{ const e0 = lfeEnd; lfeEnd = function(){ const L = LFE, r = e0.apply(this, arguments); if (L && L.it && L.it.cid != null && (L.k === 'chorse' || L.k === 'chbuy')) try { careTick(); } catch (e) { console.error(e); } return r; }; }   // 演完馬上算，馬不會先不見半秒
 QH.hsName = function(i){ const h = H(), hs = h && h.horse; if (!hs) return;
-  if (i === 0) { hs.nn = 3; setTimeout(() => { if (H() !== h || h.horse !== hs || HP) return; hsPick({ title:`${h.name}的馬`, btn:'就叫這個名字', hs, ok:lk => { hs.name = lk.name; hs.nn = 0; sys(`你幫${h.name}的馬取名叫「${hs.name}」`); logLife(`買了自己的馬「${hs.name}」`); say(`「${hs.name}」……好聽！以後請多指教！`); save(); } }); }, 60); return; }
-  hs.nn = 0; logLife(`買了自己的馬「${hs.name}」`); say(`那就叫「${hs.name}」好了！`); };
+  if (i === 0) { hs.nn = 3; setTimeout(() => { if (H() !== h || h.horse !== hs || HP) return; hsPick({ title:`${h.name}的馬`, btn:'就叫這個名字', hs, ok:lk => { hs.name = lk.name; hs.nn = 0; sys(`你幫${h.name}的馬取名叫「${hs.name}」`); hsNamed(hs); say(`「${hs.name}」……好聽！以後請多指教！`); save(); } }); }, 60); return; }
+  hs.nn = 0; hsNamed(hs); say(`那就叫「${hs.name}」好了！`); };
 setInterval(() => { try { const h = S && H(), hs = h && h.horse; if (!hs || !hs.nn || offline) return; if (hs.nn === 3 && !HP) hs.nn = 1; const hr = hourOf();
   if (hs.nn !== 1 || hr < 8 || hr > 21.5 || S.q || S.paused || document.hidden || uiHold() || LFE || heroMap(h) !== 'vil' || V.inside || V.exiting || V.x == null || heroHidden(h) || sleeping() || h.act === 'bed' || (typeof popBusy === 'function' && popBusy()) || ['mission', 'end', 'evp', 'dying'].some(k => $(k).classList.contains('on'))) return;
   hs.nn = 2; ask('hsName', `這匹${hs.coat}的馬，叫什麼名字好？`, ['我來取', '你取就好'], {}, 1); } catch (e) { console.error(e); } }, 700);
 
 // ---------- 馬在哪裡：騎著、在旁邊等、拴在住處門口 ----------
 // hs.out：1＝跟著他出門了；0＝拴在住處門口
-const hsWant = h => { if (!h || !h.horse || !horseOk(h) || h.hw || h.dlv || h.dlv2 || vCarry()) return false; const z = h.act === 'mission' && h.mission ? h.mission.z : h.zone; return !(h.goal === 'health' && z === 0); };   // 想養生的人去草原用走的（map.js pickMode）
+const hsCan = h => !!(h && h.horse && horseOk(h) && !h.hw && !h.dlv && !h.dlv2 && !vCarry());   // 現在騎得了：沒受傷、沒帶著人
+const hsWant = h => { if (!hsCan(h)) return false; const z = h.act === 'mission' && h.mission ? h.mission.z : h.zone; return !(h.goal === 'health' && z === 0); };   // 想養生的人去草原用走的（map.js pickMode）
 function hsVilTick(h, raw){ const hs = h && h.horse; if (!hs || offline) return; hsFix(hs);
-  if (raw !== 'vil' && !V.exiting) { hs.out = hsWant(h) || hs.out ? 1 : 0; return; }
-  if (V.x == null) { hs.out = 0; return; }
+  // 受傷走回來、帶著人回來、走路去草原養生：馬不在身邊。馬認得路，自己先回住處門口
+  if (raw !== 'vil' && !V.exiting) { const w = hsWant(h) || (hs.out && hsCan(h) && h.leg && h.leg.mode === 'horse') ? 1 : 0; if (hs.out && !w && h.hw) sys(`「${hs.name}」認得路，自己先跑回${h.name}住的地方了`); hs.out = w; return; }
+  if (hs.out && !hsCan(h)) hs.out = 0;
+  if (V.x == null) return;   // 剛進村、剛打開遊戲，還沒站好位置：下一格再看（原本這裡會讓馬先不見）
   const at = (V.t || 0) === (VT.home || 0) && !V.st && Math.abs(V.x - VD.home) < 4;
   if (V.exiting) { if (!hs.out && at && !V.pk && hsWant(h)) hs.out = 1; return; }   // 走出門就上馬
   if (hs.out && (V.inside === 'home' || V.pk === 'home' || h.act === 'bed' || sleeping() || heroHidden(h) || (at && (vilGoal(h) || [])[0] === 'home'))) hs.out = 0; }   // 到家拴好
 const hsExitGoal = h => hsWant(h) && !h.horse.out ? ['home', 0] : ['gate', 0];   // 出村子前先回住的地方牽馬
-const hsMount = h => !!(h && h.horse && h.horse.out && !CH && !V.pk && !V.inside && (V.mv || V.st) && h.act !== 'dying' && !vCarry() && !LFE && hsWant(h));
+const hsMount = h => !!(h && h.horse && h.horse.out && !CH && !V.pk && !V.inside && (V.mv || V.st) && h.act !== 'dying' && !LFE && hsCan(h));
 const hsVilSp = h => hsMount(h) ? 2 : 1;   // 大街上騎馬快一倍；階梯照走路的速度，一階一階下
+let HS_AT = null;   // 馬最後站的地方（只在記憶裡）
 function hsVilRide(now, h, x, y){ const hs = h.horse; if (!hs || !hs.out || LFE) return 0;
   if (hsMount(h)) { const f = Math.floor(now / (V.st ? 220 : 90)) % 4; drawRideSpr(ctx, 'horse_run_' + f, x, y + 1, V.left, RIDE_AX); RIDE_FRONT = ['horse_runF_' + f, x, y + 1, V.left]; return 10 - (V.st ? 0 : RIDE_LIFT[f]); }
-  if (!V.pk) drawRideSpr(ctx, 'horse_stand', x + 19, y - 1, true); return 0; }   // 他停下來時馬站在旁邊
+  // 停下來時馬站在旁邊；抓小偷是用跑的，馬留在他下馬的地方
+  if (CH) { if (HS_AT && HS_AT.t === V.t) drawRideSpr(ctx, 'horse_stand', HS_AT.x, V_WALK + VOFF[V.t || 0] - 1, true); return 0; }
+  if (!V.pk) { HS_AT = { x:Math.round(x + 19), t:V.t }; drawRideSpr(ctx, 'horse_stand', x + 19, y - 1, true); } return 0; }   // 他停下來時馬站在旁邊
 { const d0 = drawVilShow; drawVilShow = function(now){ try { const h = H(), hs = h && h.horse;
     if (hs && hs.out && heroMap(h) === 'vil' && !LFE && V.pk && V.pk !== 'home' && VD[V.pk] != null) drawRideSpr(ctx, 'horse_stand', VD[V.pk] + 20, V_WALK + VOFF[VT[V.pk] || 0] - 4, true);   // 他進屋，馬在門口等
   } catch (e) { console.error(e); } return d0.apply(this, arguments); }; }
@@ -172,8 +180,9 @@ function hsBld(b, ix, F, gy, now){ const h = H(), hs = h.horse;
 let ROADV = null;
 const RIDE_H = h => 1 / (h ? horseSpd(h) : 1), hsEnt = () => entryX('c');   // 騎馬約 1 小時，感情越好越快
 const hsHold = () => !!ROADV;
+const hsCross = (a, b) => { const lo = Math.min(a, b), hi = Math.max(a, b); return lo <= COACH_A() + 4 && hi >= hsEnt() - 10 ? hsEnt() - Math.max(lo, COACH_A()) : 0; };   // 這段路有沒有經過村口到王都城門；有就回那段多長
 const roadDur = () => S.speed >= 10 ? 1700 : S.speed > 1 ? 2800 : 3700;
-const roadSee = () => !offline && !document.hidden && !S.paused && !S.q && !LFE && !(typeof DR !== 'undefined' && DR) && !(typeof TRIP !== 'undefined' && TRIP) && !(typeof HP !== 'undefined' && HP) && !['mission', 'end', 'evp', 'dying'].some(k => $(k).classList.contains('on')) && !(typeof sheetT !== 'undefined' && sheetT) && !document.getElementById('tmenu');
+const roadSee = () => !offline && !document.hidden && !S.paused && !S.q && !LFE && !(typeof DR !== 'undefined' && DR) && !(typeof TRIP !== 'undefined' && TRIP) && !(typeof HP !== 'undefined' && HP) && !['mission', 'end', 'evp', 'dying'].some(k => $(k).classList.contains('on')) && !(typeof sheetT !== 'undefined' && sheetT) && !document.getElementById('tmenu') && !(typeof tutHold === 'function' && tutHold());
 // 他走到要換過去的地方：第一次叫＝開始趕路；趕完再叫＝回 true，換過去（wild.js gateWay）
 function roadGo(h, d){ if (offline) { S.road = null; return true; } const L = h.leg, R = S.road; if (R && R.d === d) { if (!R.done) return false; S.road = null; return true; }
   if (d === 'cap' && (V.lastRaw === 'vil' || (V.exiting && performance.now() < V.exiting))) return false;   // 畫面上還沒走到村口：先等他
@@ -185,12 +194,13 @@ function roadTick(dt){ const R = S.road; if (!R) return; const h = H(); if (offl
   if ((R.left -= dt) <= 0) R.done = 1; }
 // 每一格畫面：該演就開演（他：鏡頭跟著他；你：鏡頭跟著你）
 function roadTry(now){ if (ROADV || !S || !H() || !roadSee()) return; const R = S.road;
-  if (R && !R.done && !V.look) { ROADV = { who:'h', d:R.d, m:R.m, c:0, dur:Math.max(1200, roadDur() * R.left / R.all), lt:now }; return; }
+  if (R && !R.done && R.v) { roadRun(() => !!S.road); return; }   // 演過（被打斷、關掉重開）：不重演，剩下的路直接算掉
+  if (R && !R.done && !V.look) { R.v = 1; ROADV = { who:'h', d:R.d, m:R.m, c:0, dur:Math.max(1200, roadDur() * R.left / R.all), lt:now }; return; }
   const o = S.agOut; if (V.look && V.look.me && o && o.m && o.tf !== 'coach') { const P = agPos(); if (P && P.w === 'coach' && P.p < .5 && o.rv !== (P.back ? 2 : 1) && AGW_FAR[o.k] === 'cap') { o.rv = P.back ? 2 : 1; ROADV = { who:'me', d:P.back ? 'vil' : 'cap', m:o.m, c:0, dur:roadDur(), lt:now }; } } }
+const roadRun = on => { for (let i = 0; i < 400 && on() && !S.q && !S.paused; i++) simulate(1 / 30); };
 // 演完（或點一下跳過）：把路上的時間一次算掉
 function roadEnd(){ const A = ROADV; ROADV = null; if (!A) return; const on = () => A.who === 'h' ? !!S.road : (agPos() || {}).w === 'coach' && !!S.agOut;
-  for (let i = 0; i < 400 && on() && !S.q && !S.paused; i++) simulate(1 / 30);
-  cam.snap = 1; scnFade(); renderTop(); }
+  roadRun(on); cam.snap = 1; scnFade(); renderTop(); }
 cv.addEventListener('click', e => { if (ROADV) { e.stopImmediatePropagation(); if (ROADV.c > 250) ROADV.c = 1e9; } }, true);
 { const d0 = drawMap; drawMap = function(now){ try { roadTry(now); } catch (e) { console.error(e); } const A = ROADV; if (!A) return d0(now);
     const dt = Math.min(100, now - A.lt); A.lt = now; if (!S.paused) A.c += dt; if (A.c >= A.dur && !S.paused) { roadEnd(); return d0(now); }
