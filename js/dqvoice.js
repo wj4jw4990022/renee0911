@@ -134,7 +134,7 @@ const DQV = {
   bday:h => { const n = npc(h.partner).name; return {
     just:[`${n}生日快到了！要送什麼才符合正義？`], vain:[`${n}生日快到了。禮物要有品味，不能丟我的臉。`],
     big:[`${n}生日快到了！送一整隻烤雞好嗎！`], lazy:[`${n}生日快到了。送什麼……送一個不用出門的週末？`] }; },
-  pickles:() => ({ just:['爸媽寄了一大包醃菜來！要分給大家嗎？'], vain:['爸媽寄醃菜來了。……不要跟別人說我家寄醃菜。'],
+  pickles:h => famMomGone(h) ? { just:[FAM_SAY.pickles], vain:[FAM_SAY.pickles], big:[FAM_SAY.pickles], lazy:[FAM_SAY.pickles] } : ({ just:['爸媽寄了一大包醃菜來！要分給大家嗎？'], vain:['爸媽寄醃菜來了。……不要跟別人說我家寄醃菜。'],
     big:['家裡寄醃菜來了！配飯可以吃十碗！'], lazy:['爸媽寄了一大包醃菜。吃完要好久，很好，不用買菜了。'] }),
 };
 // 回答後的反應：def＝他自己想要的那個選項

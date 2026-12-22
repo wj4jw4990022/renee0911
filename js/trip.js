@@ -108,7 +108,7 @@ function trTick(){ const T = TRIP, h = S && H(), now = performance.now(), rdt = 
       if (!T.gift) T.lines.forEach(t => bubble(t)); } return; }
     if (T.ct && T.c - T.ct > 1800) { T.cl = (T.cl || 0) + 40 * dt; }   // 他下車後，馬車開走
     if (T.st === 'off') { if (T.cl > 80 || el > 6000) TRIP = null; return; }
-    if (T.st === 'walk') { if (!V.mv && trAt('office')) { step('talk'); bubble(T.k === 'fun' ? pick(['老闆！我回來了，有好多故事要跟你說', '我回來了！外面的世界好大']) : pick(['我回來了！我媽叫我帶這個給你', '我回來了。這是我家自己種的，給你'])); T.lines.forEach(t => bubble(t)); } else if (el > 40000) { T.lines.forEach(t => bubble(t)); TRIP = null; } return; }
+    if (T.st === 'walk') { if (!V.mv && trAt('office')) { step('talk'); bubble(T.k === 'fun' ? pick(['老闆！我回來了，有好多故事要跟你說', '我回來了！外面的世界好大']) : pick([famMomGone(h) ? '我回來了！我爸叫我帶這個給你' : '我回來了！我媽叫我帶這個給你', '我回來了。這是我家自己種的，給你'])); T.lines.forEach(t => bubble(t)); } else if (el > 40000) { T.lines.forEach(t => bubble(t)); TRIP = null; } return; }
     if (T.st === 'talk') { if (el > 3000) TRIP = null; return; }
     return; }
   if (T.k === 'private') {

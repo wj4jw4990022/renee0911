@@ -176,7 +176,7 @@ heroPplView = function(h){ const mate = h.partner ? npc(h.partner) : null, hs = 
   const pi = n => `<span class="ckic ckpi">${pimg(n)}</span>`;
   return `<div class="ckl ckin">
     <div class="f14 mu bzsec">家人・${esc(h.name)}的馬</div>
-    ${mate ? ckRow(pi(mate), esc(mate.name), esc(mate.title || ''), h.married ? '結婚了' : '交往中', 3, `data-b="hp_n_${mate.id}"`) : ckRow(ckIc('人際', 1), '家人・戀人', '還沒有')}
+    ${mate ? ckRow(pi(mate), esc(mate.name), esc(mate.title || ''), h.married ? '結婚了' : '交往中', 3, `data-b="hp_n_${mate.id}"`) : famNoLove(h) && famWid(h).n ? ckRow(npc(famWid(h).id) ? pi(npc(famWid(h).id)) : ckIc('人際', 1), esc(famWid(h).n), '', '已經過世') : ckRow(ckIc('人際', 1), '家人・戀人', '還沒有')}
     ${hs ? ckRow(ckIc('馬'), esc(hs.name || '馬'), hs.by === 'you' ? '你送的' : '自己買的', (hs.bond || 0) >= 100 ? '心意相通' : (hs.bond || 0) >= 50 ? '默契' : '還在熟悉', 1) : ckRow(ckIc('馬', 1), `${esc(h.name)}的馬`, '還沒有馬')}
     <div class="f14 mu bzsec">認識的人（照交情排）</div>
     ${top.map(n => { const [c, t] = affWord(n), sick = (n.sick || 0) > dk(); return ckRow(pi(n), esc(n.name), `${esc(n.title || '')}${sick ? '・生病了' : ''}`, t, CK_TC[c] || 0, `data-b="hp_n_${n.id}"`); }).join('')}

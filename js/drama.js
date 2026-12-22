@@ -18,6 +18,7 @@ function bigFill(t, ctx){ t = varPick(t, ctx); const h = H(), V2 = Object.assign
 function condScore(c, ctx){ if (!c) return .5; if (c === '其他' || c === '平常') return .3; const h = H(), fl = (ctx && ctx.flags) || [];
   let n = 0; for (const w0 of c.split(/[、，]/)) { const w = w0.trim(); if (!w) continue; let ok = false;
     if (fl.includes(w)) ok = true;
+    else if (w === '成家' && famNoLove(h)) return 0;   /* §B7 另一半過世後不說想找對象、想有個家 */
     else if (w === '信任高') ok = h.trust >= 60; else if (w === '信任低') ok = h.trust < 40; else if (w === '信任很高') ok = h.trust >= 85;
     else if (/^心情(還行|還好)$/.test(w)) ok = h.mood >= 40; else if (/^心情(很差|差)$/.test(w)) ok = h.mood < 35;
     else if (/^(敏感|隨和|自律|誠實|外向)(高|低)$/.test(w)) { const k = { 敏感:'E', 隨和:'A', 自律:'C', 誠實:'H', 外向:'X' }[w.slice(0, 2)]; ok = w.endsWith('高') ? hx(h, k) >= .6 : hx(h, k) <= .4; }
@@ -30,7 +31,7 @@ function condScore(c, ctx){ if (!c) return .5; if (c === '其他' || c === '平�
   return 1 + n; }
 // v21.28（試跑回報 110）：哪個選項算「拒絕、往後推」直接標在這裡（大事號:第幾輪:第幾個），不再用文字比對（「從下個月開始存一點」是答應，被當成拒絕）
 // v22.59（開發者 12/17「詞彙很少」「每次都一樣」）：同樣對得上的幾句裡，最近說過的先不說（記在存檔 S.saidB，最多 80 句）
-function bigFresh(list){ if (!list || !list.length) return null; const R = (S.saidB = S.saidB || []), tx = x => typeof x === 'string' ? x : x.t;
+function bigFresh(list){ if (!list || !list.length) return null; list = famPick(list, x => typeof x === 'string' ? x : x.t);   /* §B7 */ const R = (S.saidB = S.saidB || []), tx = x => typeof x === 'string' ? x : x.t;
   const f = list.filter(x => !R.includes(tx(x))), v = pick(f.length ? f : list); R.push(tx(v)); if (R.length > 80) R.shift(); return v; }
 // 「A｜B｜C」＝同一句的幾種說法：你的選項同一輪固定一種（key），他說錯的那句每次挑一句
 function bigAlt(t, key){ t = String(t || ''); if (!t.includes('｜')) return t; const ps = t.split('｜');
@@ -78,7 +79,7 @@ const BIG_CTX = { 12:lone12, 3:tiredCtx, 13:riskCtx, 4:strikeCtx, 14:poachCtx, 6
 const bigEndFl = (ctx, f) => { if (!ctx) return; if (DR && DR.ctx === ctx) DR.res = 1; ctx.flags = ctx.flags || []; if (!ctx.flags.includes(f)) ctx.flags.push(f); };   // 收尾照結果記一個情況（陪他、下個月、排休、照去……）；收尾寫「沒X」＝沒有記到 X
 const BIG_SET = { '13:0:1':'換掉' };   // v22.60：這個選項選了就記下結果（說法不合他胃口也一樣，你的決定照算）
 const BIG_NO = { '12:0:2':'month', '18:0:3':1 };
-function pickBr(list, ctx){ if (!list || !list.length) return null; let best = [], bs = -1; list.forEach(x => { const v = condScore(x.c, ctx); if (v > bs) { bs = v; best = [x]; } else if (v === bs) best.push(x); }); return bs > 0 ? bigFresh(best) : list[list.length - 1]; }
+function pickBr(list, ctx){ if (!list || !list.length) return null; list = famPick(list, x => x.t);   /* §B7 */ let best = [], bs = -1; list.forEach(x => { const v = condScore(x.c, ctx); if (v > bs) { bs = v; best = [x]; } else if (v === bs) best.push(x); }); return bs > 0 ? bigFresh(best) : list[list.length - 1]; }
 // 〔效果〕：只做看得出來的（信任、心情、壓力、放假、承諾），其他是劇情提示
 function bigFx(fx, ctx, you){ if (!fx) return; const h = H(), cnt = (k, s) => { const m = fx.match(new RegExp(k + '\\s*([+＋−－-](?:\\s*[+＋−－-])*)')); if (!m) return 0; const t = m[1].replace(/\s/g, ''); return (/[+＋]/.test(t[0]) ? 1 : -1) * t.length; };
   const tr = cnt('信任'), md = cnt('心情'), st = cnt('壓力');
@@ -194,7 +195,7 @@ function bigAsk(q){ const m = TALK_OF[q.key]; if (!m || DR || offline || S.agOut
   const nn = id => ((S.npcs || []).find(n => n.id === id) || {}).name, d = q.data || {}, v = {};
   if (d.id && nn(d.id)) v.人 = nn(d.id);
   if (q.key === 'cut' && typeof cutOf === 'function') { v.抽成 = cutOf('board') + '%'; if (d.want != null) v.想要 = cutOf('board', d.want) + '%'; }   // v22.60：談判講真的抽成
-  if (q.key === 'reveal') { const h = H(), GW = { seiko:'到處玩，錢花在想花的地方', etf:'存錢買一間自己的房子', slash:'自由自在，不被誰綁住', cert:'拿到王國騎士團的認證', health:'平安存夠錢，回鄉下種田', filial:'讓老家的爸媽過好日子', shop:'開一間自己的店' }; v.真正的目標 = GW[h.goal] || '過自己的日子'; v.說出口的目標 = GW[h.said] || '當最強的勇者'; }   // v20.98：說謊被拆穿多演兩輪，台詞要填他真正想要的
+  if (q.key === 'reveal') { const h = H(), GW = { seiko:'到處玩，錢花在想花的地方', etf:'存錢買一間自己的房子', slash:'自由自在，不被誰綁住', cert:'拿到王國騎士團的認證', health:'平安存夠錢，回鄉下種田', filial:famTxt(famFar(h) ? '讓老家的爸媽過好日子' : '讓爸媽過好日子'), shop:'開一間自己的店' }; v.真正的目標 = GW[h.goal] || '過自己的日子'; v.說出口的目標 = GW[h.said] || '當最強的勇者'; }   // v20.98：說謊被拆穿多演兩輪，台詞要填他真正想要的
   const fl = q.key === 'reveal' ? ['你找他'] : [];
   if (q.key === 'retire') { const h = H(), m1 = (q.text || '').match(/^老闆……(.+?)。我想退休/); if (/退休金/.test(q.text || '')) fl.push('存夠錢'); else if (m1) { v.原因 = m1[1]; fl.push('有原因'); } }   // v22.60：退休照他真的原因講
   if (q.key === 'job') { const h = H(), m1 = (q.text || '').match(/再轉職成「(.+?)」/); if (m1) { v.新職業 = m1[1]; fl.push('再轉職'); } else { v.等級 = String(h.lv); fl.push('第一次轉職'); } }   // v22.60：轉職照第幾次講

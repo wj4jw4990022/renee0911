@@ -1181,7 +1181,7 @@ function mapClick(x, y){
        stable:() => toast(h.horse ? `${h.name}的馬，每月飼料 ${HORSE_FEED} 金` : `馬一匹 ${HORSE_PRICE} 金，${h.name}存夠錢會自己來買`),
        station:() => toast(`驛馬車：村口 ↔ 王都，一趟 ${COACH_FARE} 金（由${h.name}自己付）`),
        tailor:() => openSheet('gear', 'proc'),   /* v21.13：裁縫店做皮布已經有了（打造 › 加工），點了直接去 */ shop:() => openSheet('gear', 'shop'), grave:() => toast('墓園'), monument:() => toast(S.wall && S.wall.length ? `歷代勇者紀念碑：${S.wall.map(w => w.name).join('、')}` : '歷代勇者紀念碑：還沒有刻上名字'), rent:() => toast('空房：出租給外地人'), well:() => toast('水井'), garden:() => toast('菜園'), laundry:() => toast('晒衣繩'), pond:() => toast('池塘：可以釣魚'),
-       telepad:() => toast(teleOpen() ? `傳送陣：一次 ${TELE_FEE} 金（事務所付），去王都以後很遠的地方時會用` : '傳送陣預定地：事務所升到「王國」階段才會蓋好'), home:() => toast(HOME_B !== 'home' ? `出租的小屋：一個月 260 金，${h.name}現在住${homeOf(h).n}` : `${h.name}${h.house ? '自己買的房子' : '租的小房子'}${kidHere(h) ? '，一家人住在這裡' : h.married ? '，和另一半一起住' : ''}${V.inside === 'home' ? '（現在在家）' : ''}`) })[o.k]();
+       telepad:() => toast(teleOpen() ? `傳送陣：一次 ${TELE_FEE} 金（事務所付），去王都以後很遠的地方時會用` : '傳送陣預定地：事務所升到「王國」階段才會蓋好'), home:() => toast(HOME_B !== 'home' ? `出租的小屋：一個月 260 金，${h.name}現在住${homeOf(h).n}` : `${h.name}${h.house ? '自己買的房子' : '租的小房子'}${kidHere(h) ? (famNoLove(h) ? '，和孩子一起住' : '，一家人住在這裡') : h.married ? '，和另一半一起住' : ''}${V.inside === 'home' ? '（現在在家）' : ''}`) })[o.k]();
     return;
   }
   const mt = S.mt || {};
@@ -1400,7 +1400,7 @@ function sprGrid(h, kind = 'idle', f = 0, expr = 'normal'){
     if (wp === 'dagger') line(hand[0] + c, hand[1] + s, hand[0] + c * 5, hand[1] + s * 5, '#dde3ec');
     if (wp === 'staff') { line(hand[0] - c * 6, hand[1] - s * 6, hand[0] + c * 9, hand[1] + s * 9, '#8a6440'); const tx = hand[0] + c * 10, ty = hand[1] + s * 10; rect(tx - 1, ty - 1, tx + 1, ty + 1, adv ? '#ffe08a' : '#7ad0ff'); }
   }
-  if (h.married) { set(10 + ux, 14 + by, '#d8b25a'); set(13 + ux, 14 + by, '#d8b25a'); set(11 + ux, 15 + by, '#f2c14e'); set(12 + ux, 15 + by, '#f2c14e'); }
+  if (famRing(h)) { set(10 + ux, 14 + by, '#d8b25a'); set(13 + ux, 14 + by, '#d8b25a'); set(11 + ux, 15 + by, '#f2c14e'); set(12 + ux, 15 + by, '#f2c14e'); }
   // 頭
   const X0 = 5 + ux, Y0 = 1 + by;
   rect(X0 + 1, Y0 + 3, X0 + 12, Y0 + 11, sk); rect(X0 + 2, Y0 + 12, X0 + 11, Y0 + 12, sk); set(X0 + 1, Y0 + 11, null); set(X0 + 12, Y0 + 11, null);
@@ -1562,7 +1562,7 @@ function kenGrid(h, expr){   // v18.17（11/30 16:13、16:24）：勇者頭部�
   if (h.sex !== 'f' && age >= 35 && head !== '07_02' && h.cls !== 'thief' && r() < .3) { for (let x = 5; x <= 10; x++) if (G[9][x] && G[9][x] !== KEN_COL['#']) G[9][x] = hk; G[8][4] = G[8][11] = hk; }
   if (r() < .12 && h.cls !== 'thief') { for (let x = 5; x <= 10; x++) G[7][x] = KEN_COL['#']; G[8][5] = G[8][10] = '#78c8e6'; }
   if ((h.perks && h.perks.includes('scar')) || h.scar) { G[5][10] = G[6][10] = G[7][11] = '#aa4646'; }
-  if (h.married && G[12][12]) G[12][12] = '#f2c14e';
+  if (famRing(h) && G[12][12]) G[12][12] = '#f2c14e';
   return G;
 }
 // walk3：踏地的腳釘住、身體和抬起的腳往上 1 格；回傳 16×17
@@ -1676,7 +1676,7 @@ function drawEmo(c, nm, x, yBottom, now, pe){
 }
 // 快取：同一個人同一格只畫一次
 const SPR_CACHE = new Map();
-function sprSig(h){ return [h.look ? JSON.stringify(h.look) + (h.race || '') + (h._cloth || '') : '', sprSeed(h), h.cls || h.role || '', (h.job || 0) > 0 ? 1 : 0, hairSt(h), h.age >= 62 ? 1 : 0, h.age >= 42 ? 1 : 0, h.married ? 1 : 0, (h.perks && h.perks.includes('scar')) ? 1 : 0, h.record ? 1 : 0, h.addict ? 1 : 0, h.hex ? [h.hex.X > 65, h.hex.E > 70, h.hex.A < 30].join('') : ''].join('|'); }
+function sprSig(h){ return [h.look ? JSON.stringify(h.look) + (h.race || '') + (h._cloth || '') : '', sprSeed(h), h.cls || h.role || '', (h.job || 0) > 0 ? 1 : 0, hairSt(h), h.age >= 62 ? 1 : 0, h.age >= 42 ? 1 : 0, famRing(h) ? 1 : 0, (h.perks && h.perks.includes('scar')) ? 1 : 0, h.record ? 1 : 0, h.addict ? 1 : 0, h.hex ? [h.hex.X > 65, h.hex.E > 70, h.hex.A < 30].join('') : ''].join('|'); }
 function sprCanvas(h, kind, f, expr){
   const key = sprSig(h) + '|' + kind + '|' + f + '|' + expr;
   let cv = SPR_CACHE.get(key); if (cv) return cv;
@@ -2183,7 +2183,7 @@ function drawCamp(now, view){
 // 營地的晚上：勇者傳來一句話（只是聊天，不影響數值）
 function campLine(h){
   const o = h.mission, cn = o && o.comp && npc(o.comp), hut = o.z >= 1 && OUTPOST[o.z], L0 = [hut ? `今天就到這裡，在${OUTPOST_N[o.z]}歇著` : '今天就到這裡，生火紮營了', '野外的星星好多', '明天再拚一下', hut ? '這裡的床好硬……' : '睡袋好硬……', `${ZONES[o.z].n}的晚上好冷`];
-  if (h.married) L0.push(kidHere(h) ? `${h.child.name}睡了嗎？好想回家` : '不知道家裡還好嗎……');
+  if (h.married || (famNoLove(h) && kidHere(h))) L0.push(kidHere(h) ? `${h.child.name}睡了嗎？好想回家` : '不知道家裡還好嗎……');
   if (cn) L0.push(`${cn.name}在烤肉，聞起來好香`, `跟${cn.name}聊到半夜，${cn.name}其實人很好`);
   if (o.win === 0) L0.push('……這次好像有點難', '今天被打得好慘');
   return pickS(L0);
@@ -3196,10 +3196,10 @@ const PIP_DRAW = {
   visit(h, now, c){ const v = (c && c.sig) || 'eat'; if (h.kidGo && kidAt(h)) { const k = kidP(h.child); if (v === 'sleep') { RM('bg_house', 0, 54); rWin(74, 8); RM('bed_house', 4, 48); RM('rug', 44, 51); rLie(h, 17, now, 'blk_house'); rZ(24, 12, now); ctx.fillStyle = 'rgba(10,12,40,.35)'; ctx.fillRect(0, 0, 100, 54); return; } akVisitBg(now); RM('picnic', 48, 53); drawSprite(ctx, h, 38, 45, false, now, { moving:false, expr:'happy' }); drawSprite(ctx, k, 66, 45, false, now, { moving:false, left:true, noEmo:true, expr:'happy' }); if (v === 'chat') { ctx.fillStyle = 'rgba(20,16,60,.3)'; ctx.fillRect(0, 0, 100, 54); } return; }   /* v21.57：去看出外闖蕩的孩子 */ akVisitBg(now);   // §美-1 v23.09（第 8 條）：老家照村子房子重畫（瓦片、磚腳、木柱、蘋果樹；煙囪照樣冒煙）
     if (v === 'sleep') { RM('bg_house', 0, 54); rWin(74, 8); RM('pic', 34, 22); RM('bed_house', 4, 48); RM('rug', 44, 51); rLie(h, 17, now, 'blk_house'); rZ(24, 12, now); ctx.fillStyle = 'rgba(10,12,40,.35)'; ctx.fillRect(0, 0, 100, 54); return; }   // 睡在小時候的房間
     if (v === 'yard') { const up = Math.floor(now / 500) % 2; drawSprite(ctx, h, 48, 45 - up, false, now, { moving:false, expr:'happy' }); RM('dad', 64, 46); RM('bucket', 76, 49); return; }   // 早上幫爸爸做事
-    if (v === 'tea') { drawSprite(ctx, h, 54, 45, false, now, { moving:false, expr:'happy' }); RM('mom', 70, 46); RM('picnic', 52, 53); RM('mug', 62, 46); return; }   // 下午陪媽媽喝茶
-    drawSprite(ctx, h, 58, 45, false, now, { moving:false, expr:'happy' }); RM('dad', 66, 46); RM('mom', 82, 46); RM('picnic', 52, 53);
+    if (v === 'tea') { drawSprite(ctx, h, 54, 45, false, now, { moving:false, expr:'happy' }); RM(famMomGone(h) ? 'dad' : 'mom', 70, 46); RM('picnic', 52, 53); RM('mug', 62, 46); return; }   // 下午陪媽媽喝茶
+    drawSprite(ctx, h, 58, 45, false, now, { moving:false, expr:'happy' }); RM('dad', 66, 46); if (!famMomGone(h)) RM('mom', 82, 46); RM('picnic', 52, 53);
     if (v === 'chat') { ctx.fillStyle = 'rgba(20,16,60,.3)'; ctx.fillRect(0, 0, 100, 54); return; }   // 晚上聊天
-    const k = Math.floor(now / 250) % 2; [55, 69, 84].forEach(x => { RM('dish', x, 46); pR(x + 3, 39 - k, 1, 1, '#ffffff'); pR(x + 4, 37 - k, 1, 1, '#ffffff'); }); },
+    const k = Math.floor(now / 250) % 2; (famMomGone(h) ? [55, 69] : [55, 69, 84]).forEach(x => { RM('dish', x, 46); pR(x + 3, 39 - k, 1, 1, '#ffffff'); pR(x + 4, 37 - k, 1, 1, '#ffffff'); }); },
   house(h, now){ const n = S.lz && S.lz.id ? npc(S.lz.id) : null, u = Math.floor(now / 1200) % 2; vcHouseBg(); drawSprite(ctx, h, 30, 48 - u, false, now, { moving:false, expr:'happy' }); if (n) drawSprite(ctx, n, 74, 47 + u, false, now, { moving:false, left:true, noEmo:true, expr:'happy' }); },   // v21.55：在朋友家吃飯
   ep(h, now, c){ const room = c.room || 'home'; (room === 'home' ? (H2 => rHome(H2, now)) : PIP_DRAW[room] ? (H2 => PIP_DRAW[room](H2, now)) : (H2 => pRoom(H2, now)))(h);
     if (room === 'home') drawSprite(ctx, h, 50, 47, false, now, { moving:false });
@@ -3231,7 +3231,7 @@ function pipCap(h, c){ const n = h.name, p = h.married && h.partner && npc(h.par
     case 'ug': return '地下夜班';
     case 'private': return '私事，不便打擾';
     case 'arm': return `${n}在酒館跟人比腕力` + (S.lz && S.lz.with ? '，你在旁邊加油' : '');
-    case 'visit': if (h.kidGo) return ({ sleep:`${n}在${h.kidGo}那邊睡著了`, yard:`${n}在幫${h.kidGo}整理東西`, tea:`${n}和${h.kidGo}坐著聊天`, chat:`${n}和${h.kidGo}聊到很晚`, eat:`${n}和${h.kidGo}一起吃飯` })[c.sig || 'eat']; return ({ sleep:`${n}睡在小時候的房間`, yard:`${n}在老家幫爸爸做事`, tea:`${n}陪媽媽喝茶聊天`, chat:`${n}和爸媽聊到很晚`, eat:`${n}和家人一起吃飯` })[c.sig || 'eat'];
+    case 'visit': if (h.kidGo) return ({ sleep:`${n}在${h.kidGo}那邊睡著了`, yard:`${n}在幫${h.kidGo}整理東西`, tea:`${n}和${h.kidGo}坐著聊天`, chat:`${n}和${h.kidGo}聊到很晚`, eat:`${n}和${h.kidGo}一起吃飯` })[c.sig || 'eat']; return ({ sleep:`${n}睡在小時候的房間`, yard:`${n}在老家幫爸爸做事`, tea:famMomGone(h) ? `${n}陪爸爸喝茶聊天` : `${n}陪媽媽喝茶聊天`, chat:famTxt(`${n}和爸媽聊到很晚`), eat:famMomGone(h) ? `${n}和爸爸一起吃飯` : `${n}和家人一起吃飯` })[c.sig || 'eat'];
     case 'ep': { const v = npc(c.npc); return v ? `${v.name}來找${n}` : `有人來找${n}`; }
   } return ''; }
 // v20.85（開發者 12/8「勇者的動畫不用小窗，完全都採用大螢幕執行，就跟現在勇者走來走去是一樣的」）：他在屋裡／據點／回老家……整個畫面換成那個場景
