@@ -18,25 +18,29 @@ const abSay = h => byeNm(AB_TOUR[lmV(h)] || AB_TOUR[0]);
 const abTourOk = () => !!(S.ab && S.ab.tour === curY() && [8, 9].includes(S.day % 12) && !(S.tour && S.tour.y === curY()));   // 9 月、10 月還來得及
 const abQ = () => (S.bigQ || []).some(x => x.no === 9 && x.ctx && x.ctx.ab), abDrop = () => { S.bigQ = (S.bigQ || []).filter(x => !(x.no === 9 && x.ctx && x.ctx.ab)); };
 // 畫面上有別的東西、別的演出、他受傷正走回來或被擡著：都先等。排著但現在問不了的題（他不在、他躺著）不算
-const abScene = h => lfeBusy() || !!LFE || !!TA || hmOn() || !!GWIN || !!WR || !!h.hw || vMeet() || vCarry() || !!ROADV || !!CBS || !!V.look || !!tutCur || !!(S.tut && S.tut.on && S.tut.line);
-const abBusy = h => S.paused || document.hidden || !!S.q || !!S.bq || (S.qq || []).some(q => !qAway(q) && !(h.act === 'bed' && Q_OUT.includes(q.key))) || !!DR || S.agOut || uiHold() || uiBusy() || popBusy() || abScene(h) || !!document.getElementById('opCv') || !!document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on, #pop.on');
+const abScene = h => lfeBusy() || !!LFE || !!TA || hmOn() || !!GWIN || !!WR || !!h.hw || vMeet() || vCarry() || !!ROADV || !!CBS || (tNew() && !!tutCur) /* 過了新手期，一直沒做的教學框不擋；你自己把鏡頭停在別棟也不擋 */ || !!(S.tut && S.tut.on && S.tut.line);
+const abLast = () => S.day % 12 === 9 && monEnd();   // 10 月最後一週：再不問就要等四年
+const abBusy = h => S.paused || document.hidden || !!S.q || (!!S.bq && !abLast()) || (S.qq || []).some(q => !qAway(q) && !(h.act === 'bed' && Q_OUT.includes(q.key))) || !!DR || S.agOut || uiHold() || uiBusy() || popBusy() || abScene(h) || !!document.getElementById('opCv') || !!document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on, #pop.on');
 function abTick(){
   if (!S || offline || OFFP) return; const h = H(), A = S.ab || {}, now = performance.now(); if (!lifeOk(h)) return;
   if (AB_ON) { if (DR || document.querySelector('#mission.on')) return; AB_ON = 0; AB_LINE = AB_SAY = ''; A.tour = null; popMark(); save(); return; }   // 報名頁關掉才算問過：聊到一半重新整理，回來還會問
   if (A.tour && !abTourOk()) A.tour = null; if (abQ() && (!A.tour || h.lv < 3)) abDrop();   // 過期、換了不到 3 級的新勇者：排著等談的那件一起拿掉，不讓他去門口白等
   if (A.def == null && !A.tour) return;
   if (A.def != null && !(S.day === A.def && S.day === S.defNext - 1 && S.defPrep)) A.def = null;
-  if (abBusy(h)) { AB_BUSY = now; return; } if (now - AB_BUSY < 6000) return;
+  if (abBusy(h)) { AB_BUSY = now; return; } if (now - AB_BUSY < 6000 && !(abLast() && A.def == null)) return;   // 最後一週一有空檔就問（剛關掉小卡、剛答完題的 6 秒 popBusy 照樣等）
   if (A.def != null) { A.def = null; popMark(); ask('defPrep', '（你不在的時候，村民說森林裡的魔物越來越多。怪物潮下個月就要來了，要怎麼準備？）', DEF_OPTS, { back:1 }, 1); renderAll(); save(); return; }   // back：不倒數（map.js qWaits）
-  if (!A.tour || h.lv < 3) return; const hr = hourOf(); if (hr < 8 || hr >= 21.5) return;
-  const bed = h.act === 'bed' || h.bedDays > 0, far = ['gone', 'private', 'visit'].includes(h.act) || !!h.jailed, vil = heroMapRaw(h) === 'vil', oct = S.day % 12 === 9, last = oct && monEnd(), sad = famGrief(h), me = cbMe();
+  if (!A.tour || h.lv < 3) return; const hr = hourOf(), last = abLast(); if ((hr < 8 || hr >= 21.5) && !last) return;
+  const bed = h.act === 'bed' || h.bedDays > 0, far = ['gone', 'private', 'visit'].includes(h.act) || !!h.jailed, vil = heroMapRaw(h) === 'vil', oct = S.day % 12 === 9, sad = famGrief(h), me = cbMe();
   // 走不過來的不等了，直接開報名頁：養傷；10 月出遠門、晚上還沒回村、手上的委託一直沒做完。家裡剛出事、你們一起住王都時再等等，10 月最後一週才開
-  const go = bed || (oct && (far || (hr >= 20 && (!vil || busyAway(h))))) || (last && hr >= 20);
+  const go = bed || (oct && (far || (hr >= 20 && (!vil || busyAway(h))))) || (last && (!vil || busyAway(h) || sad || me || hr >= 20));   // 最後一週不限晚上：開 3 倍、10 倍時晚上那一段一下就過了
   if (go) { if ((sad || (me && !vil)) && !last) return; abDrop(); AB_ON = 1; AB_LINE = sad ? '武鬥大會還在報名，你可以先決定' : bed || vil || me ? '' : `${h.name}現在不在村裡，你可以先替${pron(h)}決定`; AB_SAY = AB_LINE ? '' : abSay(h); tourRegPop(tourFee()); return; }
-  if (!abQ() && hr < 21 && vil && !far && !isAsleep()) bigQueue(9, { ab:1, force:1 });   // 跟別的大事一樣：他自己走到事務所門口才談（drama.js bigTick）
+  if (!abQ() && hr >= 8 && hr < 21 && vil && !far && !isAsleep()) bigQueue(9, { ab:1, force:1 });   // 跟別的大事一樣：他自己走到事務所門口才談（drama.js bigTick）
 }
 { const b0 = bigTick; bigTick = function(){ if (S && S.ab && S.ab.def != null && abQ()) return; return b0.apply(this, arguments); }; }   // 怪物潮還沒問：先不談大會
 // 他走到門口了：換上補問的第一句，聊兩輪，打開報名頁。排隊時只存 ab:1，報名頁的函式存不進存檔，開的時候才接上
 { const b0 = bigOpen; bigOpen = function(no, ctx){ if (!ctx || !ctx.ab) return b0.apply(this, arguments); if (!abTourOk() || H().lv < 3) return; AB_ON = 1; AB_LINE = AB_SAY = ''; const fee = tourFee();
   return b0.call(this, no, Object.assign({}, ctx, tourCtx(), { op1:abSay(H()), pre:2, fin:{ page:() => { if (abTourOk()) tourRegPop(fee); } } })); }; }
+// 報名頁上是旁白的那幾次（他不在、家裡剛出事）：你替他決定，他不接話、不歡呼、不當場拒絕，心情也不動；只寫一行紀錄
+{ const r0 = QH.tReg; QH.tReg = function(i, d){ if (!AB_LINE) return r0.apply(this, arguments); if (i !== 0 && i !== 1) return;
+  const c = d.fee + (i === 1 ? d.bet : 0); if (S.gold < c) { sys('金庫不夠'); return; } S.gold -= c; S.tourBet = i === 1 ? d.bet : 0; S.tour = { y:curY() }; ev('good', '武鬥大會', `你幫${H().name}報名了武鬥大會，這個月底開打`); }; }
 setInterval(() => { try { abTick(); } catch (e) { console.error(e); } }, 1000);
