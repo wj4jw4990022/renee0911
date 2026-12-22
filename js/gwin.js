@@ -92,3 +92,9 @@ function gwCapGate(){ const on = gwCap(), p = on ? gwP(performance.now()) - GW_C
   if (k > 0 && p < 3.3) { const a = clamp((p - 1.2) / 1.6, 0, 1); ctx.globalAlpha = .85 * (1 - a * .6) * clamp((3.3 - p) / .4, 0, 1);   // 風沙吹出來
     for (let i = 0; i < 26; i++) R(i % 3 ? '#f0d49a' : '#fff0c8', x + ((i * 53) % 40 - 20) * (1 + a * 1.7), g - 2 - ((i * 29) % 30) * (.4 + a * .6), i % 4 ? 3 : 6, i % 2 ? 1 : 2); ctx.globalAlpha = 1; }
   if (p > 1.9) { ctx.font = fz(8) + 'px Cubic11, sans-serif'; const t = `往${ZONES[2].n}的路開了！`, tw = ctx.measureText(t).width, ty = g - H0 - 34; R(o, x - tw / 2 - 6, ty - 10, Math.ceil(tw) + 12, 15); R('#fff8e4', x - tw / 2 - 4, ty - 8, Math.ceil(tw) + 8, 11); ctx.fillStyle = o; ctx.fillText(t, Math.round(x - tw / 2), ty); } }
+// v23.09（第三階段重跑）：「打倒了守門」「升格」「撿到寶箱」這幾則訊息，等畫面上橫幅刷出來才顯示；錢和結果照舊當下算好。只是先不畫，存檔裡一直都有
+let GW_HOLD = null;   // { L:這次打贏寫的訊息, to:最晚幾點放出來 }
+const gwHeld = m => !!GW_HOLD && GW_HOLD.L.has(m) && !!GWIN && gwP(performance.now()) < .9 && performance.now() < GW_HOLD.to;
+{ const w0 = gateWin; gateWin = function(){ const last = S.msgs[S.msgs.length - 1], r = w0.apply(this, arguments);
+  if (!offline && GWIN) { const i = S.msgs.lastIndexOf(last); GW_HOLD = { L:new Set(S.msgs.slice(i + 1).filter(m => m.k.startsWith('ev'))), to:performance.now() + 8000 }; renderFeed(true);
+    const t = setInterval(() => { if (GW_HOLD && S && [...GW_HOLD.L].some(gwHeld)) return; clearInterval(t); GW_HOLD = null; if (S) renderFeed(true); }, 200); } return r; }; }

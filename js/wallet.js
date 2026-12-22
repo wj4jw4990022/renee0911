@@ -83,7 +83,7 @@ function hobBuy(h, spare){ const b = hobPick(h, spare); if (!b) return false; ho
 
 // §錢-2 ② v22.96（開發者 12/20）：本來想買，為了留這個月的房租不買，說一句（一個月最多一次；藥水優先，嗜好照種類）
 function mlRent(h, P, tg){ if (typeof mlSay !== 'function' || !rentDue(h) || h.mlRentM === S.day) return;
-  if (errNeed(h, potWant(h, 1))) { if (typeof gpOn === 'function' && gpOn()) return;   /* §D3-3a v23.09：前兩個月藥水公會送，不說為了房租不買藥水 */ h.mlRentM = S.day; mlSay('rentPot', h); return; }
+  if (errNeed(h, potWant(h, 1))) { if (typeof gpRun === 'function' && gpRun()) return;   /* 第 3 個月起事務所出藥水錢的也一樣 */   /* §D3-3a v23.09：前兩個月藥水公會送，不說為了房租不買藥水 */ h.mlRentM = S.day; mlSay('rentPot', h); return; }
   const hb = hobPick(h, () => (h.wallet || 0) - P.g - (tg ? Math.min(h.wallet || 0, tg.t) : 0)), L = hb && ML.rentHob[hb.k];
   if (L && L.length) { h.mlRentM = S.day; mlSay(L, h); } }
 // ---------- v21.73 下班走去商店買東西（開發者 12/13） ----------
@@ -139,7 +139,7 @@ function errTick(h, hr){ if (offline) return false; let E = errDay(h);
     if (BOX_FX.end ? now < BOX_FX.end : hr - E.bt < .3) return true;   // 抱著藥水站一下、關櫃子（重新整理過、沒有動畫時照鐘點）
     E.bx = hr; ERR_H = null; BOX_FX = null;
     const P = potWant(h), goShop = (P.n && errNeed(h, P)) || (E.hb && (h.wallet || 0) >= E.hb.p);
-    if (typeof mlSay === 'function' && !(typeof gpSayBox === 'function' && gpSayBox(h))) { const bx = potBox();   /* §D3-3a v23.09：第一次拿公會送的，講公會那句（就不講原本拿完那句） */ mlSay(!Object.values(bx).some(v => v > 0) ? 'boxEmpty' : goShop ? 'boxShort' : 'boxOk', h, .6); }   /* v22.96（開發者 12/20）：拿完說一句：櫃子空了／還要去買／夠了 */
+    if (typeof mlSay === 'function' && !(typeof gpSayBox === 'function' && gpSayBox(h))) { const bx = potBox();   /* §D3-3a v23.09：第一次拿公會送的，講公會那句（就不講原本拿完那句） */ const k = !Object.values(bx).some(v => v > 0) ? 'boxEmpty' : goShop ? 'boxShort' : 'boxOk'; if (S.gpPay !== 0) mlSay(k, h, .6); else if (k !== 'boxEmpty') mlSay(ML[k].filter(t => !/補|謝啦老闆/.test(t)), h, .6); }   /* §D3-3b：講好他自己買以後，不再叫你補貨、也不謝你補貨 */   /* v22.96（開發者 12/20）：拿完說一句：櫃子空了／還要去買／夠了 */
     if (!goShop) { E.done = 1; E.no = 1; E.end = hr; return false; }   // 櫃子拿完就夠了：不去商店
     return true; }
   if (!errAt(h)) { ERR_H = null; return true; }
@@ -222,7 +222,8 @@ function heroGear(h, spare){ if (h.gw && h.gw > S.day) return; if (typeof t1Safe
   const w = gearWantOf(h, spare, m); if (!w) return;
   if (spare() >= w.p * m) { gearDo(h, w, w.p, 0); return; }   // 12/20：他自己想換、錢夠＝自己全出，不來問你（你不在時也一樣）
   if (offline) return;
-  if ((h.wallet || 0) >= w.p * .2 && chance(.15)) { h.gw = S.day + 2;   // 錢不夠（或要動到存的錢）才來問你
+  if (h.gwW != null && dk() - h.gwW < WK) return;   // 一個月最多問一次（12/22 第二階段重跑：兩個半月問了 7 次）
+  if ((h.wallet || 0) >= w.p * .2 && chance(.15)) { h.gw = S.day + 2; h.gwW = dk();   // 錢不夠（或要動到存的錢）才來問你
     const tg = saveTarget(h), has = (h.wallet || 0) >= w.p, why = !has ? `……可是我自己錢包裡只有 ${fmt(Math.round(h.wallet || 0))}\u00a0金，不夠` : tg ? `。錢是有，可是我在存${/金$/.test(tg.n) ? tg.n : tg.n + '的錢'}，不太想動……` : '。錢是有，可是付了就沒剩多少了……';
     ask('gearw2', `我想${w.n}，要 ${fmt(w.p)}\u00a0金${why}`, [`事務所幫你出（${fmt(w.p)} 金）`, '先借你，從薪酬扣', '再存一陣子'], { w }); }
 }

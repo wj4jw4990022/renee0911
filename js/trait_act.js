@@ -114,7 +114,7 @@ function taBlit(c, cv, x, y, al){ const t = c.getTransform(), p = Math.max(1, Ma
 { const d0 = drawSprite; drawSprite = function(c, h, x, y, lying, now, opt){
   const A = TA; if (!A || A.t < 0 || c !== ctx || !S || h !== A.h || lying) return d0(c, h, x, y, lying, now, opt);
   const s = taPose(A, A.t), left = s.face * A.d < 0;
-  s.puff.forEach(([dx, q]) => { if (q < 300) taBlit(c, taPuff(), A.x0 + dx * A.d, y - Math.round(q / 130), 1 - q / 330); });
+  s.puff.forEach(([dx, q]) => { if (q < 300) taBlit(c, taPuff(), A.x0 + FGT.off + dx * A.d, y - Math.round(q / 130), 1 - q / 330); });
   d0(c, h, x, y + s.dy, false, now, { moving:s.kind === 'walk', left, armed:s.armed, pose:[s.kind, s.f], expr:s.expr, noEmo:true });
   if (s.mail != null && s.mail < 1000) { const u = s.mail / 1000; taBlit(c, taMail(), x - A.d * (12 + u * u * 36), y - 8 - Math.round(Math.sin(u * 2.2) * 6), u > .8 ? (1 - u) / .2 : 1); }
 }; }

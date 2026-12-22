@@ -55,6 +55,7 @@ function migrate(o){
       [h.dlv, h.dlv2, o.mt && o.mt.lost, o.raidMark].forEach(d => { if (!d) return; if (d.x != null) d.x = mv(d.x); if (Array.isArray(d.tr)) d.tr.forEach(p => { p[0] = mv(p[0]); }); });   // 12/16（村子重排變寬）：正帶著走的人、魔物闖村留下的壞攤子也跟著挪
       h.target = null; h.fighting = false; h.gSpot = null; }   // 正要打的怪、正要採的點：位置是舊的，重找
     o.vw = [VW, GX]; }
+  scrOld(o);   // §E1-5
   (o.cands || []).forEach(fixHero); if (typeof famOld === 'function') famOld(o);   // §I2-5b
   return o;
 }
@@ -297,6 +298,8 @@ function slowMul(){
     if (tourRound() >= 0) return SLOW_MUL * vs;   // 武鬥大會
     if (arenaMode(h) || plazaMode(h)) return SLOW_MUL;   // 鬥技場、廣場舞台
     if (heroMap(h) === 'vil' && !V.inside && V.x != null && V.mv && !V.exiting && hourOf() >= 16) return SLOW_MUL * vs;   // v21.05（開發者 12/9「等待勇者在村子裡走路很趕，經常還沒走到家門口，就已經深夜了」→ 依建議甲）：傍晚以後他在村子裡走路時時鐘放慢，走到門口才恢復
+    if (typeof gpMornAt === 'function' && (gpMornAt() || gpMornShop())) return .05;   // §D3-3a：早上在櫃子前拿藥水，時鐘幾乎停住（動畫照真實秒數，快轉也不會吃掉半天）
+    if (typeof gpMornStay === 'function' && gpMornStay()) return .05;   // §D3-3b：早上在事務所門口問藥水錢、等小弟送來
     if (vs < 1) return vs;   // v21.64：村子裡走路跟野外一樣慢，時鐘跟著放慢，到的鐘點不變
     if (errAt(h) || gjAt(h)) return SLOW_MUL;   /* v22.24：在鐵匠鋪看鐵匠敲也放慢 */   // v21.74：在商店門口挑東西，時鐘也放慢，看得到他挑、提著紙袋
     if (lzNow(h) && S.lz.k === 'boss' && !S.lz.done && heroMap(h) === 'vil') return SLOW_MUL;   // §I2-7 v23.04（方絢 12/21 選「只有你約的那頓放慢」，Duet v23.03 第 1、4 局：約吃飯一下就過了）：跟你約的那晚，進了酒館也放慢，看得到一起吃

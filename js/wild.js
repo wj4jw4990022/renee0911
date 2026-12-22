@@ -90,12 +90,18 @@ function cellKill(z, c){ if (z == null || z < 0) return; S.cellK = S.cellK || {}
 const zoneKills = z => [0, 1, 2, 3].reduce((a, c) => a + cellKills(z, c), 0);
 const cellCum = (z, c) => { let n = 0; for (let i = 0; i <= c; i++) n += cellNeed(z, i); return n; };   // 開第 c+1 層（c=3 是出守門）要的總數
 const cellLeft = (z, c) => Math.max(0, cellCum(z, c) - zoneKills(z));
-function cellCheck(z){ const top = cellOpen(z);
-  if (top < 3) { if (!(S.vineGrow && S.vineGrow.z === z && !offline && Math.abs(performance.now() - S.vineGrow.t) < 4000) && cellLeft(z, top) <= 0) cellOpenUp(z, top + 1); return; }
+const vineOn = z => !!(S.vineGrow && S.vineGrow.z === z && !offline && Math.abs(performance.now() - S.vineGrow.t) < 4000);   // 藤蔓還在長
+function cellCheck(z){ const top = cellOpen(z); if (vineOn(z)) return;   // 出守門也等第 4 層的藤蔓長完
+  if (top < 3) { if (cellLeft(z, top) <= 0) cellOpenUp(z, top + 1); return; }
   if (z < 6 && !(S.gateUp || {})[z] && !gateWon(z) && cellLeft(z, 3) <= 0) gateRise(z); }
-// v21.04（開發者 12/9 任-4 甲）：開一層要打幾隻照區——草原 2～3 個月、森林 4～5 個月、荒地礦坑 8～10 個月、海岸以後 12 個月以上（一個月約打 7.5 隻）；前代走過的層七成、好奇的人八成
-const CELL_NEED_Z = [13, 11.25, 67, 67, 90, 97, 105];   // v22.49（開發者 12/17「草原通關調整成 8 月左右，重要的還是要依玩家自己的操作」）：草原 19 → 13（開守門 304 → 208 隻）；快跑認真排第 7～9 個月出守門、放著不管第 9 個月以後，打不打得過看他當時的戰力
-// §任-4（方絢 12/22「改」）：森林每層 136 → 45 隻（34 → 11.25），四層加起來 544 → 180 隻出守門；試跑一個月大多打 5～15 隻，原本要四年左右
+// §任-4 隻數調少後，舊存檔已經打夠的：不等下一隻，畫面空下來就開，一次一層、隔 8 秒（不然會寫「再打倒 0 隻」）
+let CELL_CK = 0; setInterval(() => { try { if (!S || offline || !H() || S.q || S.bq || S.paused || uiBusy() || popBusy() || document.querySelector('#mission.on') || performance.now() - CELL_CK < 8000 || performance.now() < 8000) return;
+  if (['dead', 'retired', 'left', 'dying'].includes(H().act) || (typeof DR !== 'undefined' && DR) || (typeof LFE !== 'undefined' && LFE) || (typeof GWIN !== 'undefined' && GWIN)) return;
+  const z = ZONES.findIndex((_, i) => zoneOpen(i) && cellLeft(i, cellOpen(i)) <= 0 && (cellOpen(i) < 3 || i < 6 && !(S.gateUp || {})[i] && !gateWon(i))); if (z < 0) return;
+  CELL_CK = performance.now(); cellCheck(z); renderAll(); } catch (e) { console.error(e); } }, 2000);
+// v21.04（開發者 12/9 任-4 甲）：開一層要打幾隻照區——草原 2～3 個月、森林 3～4 個月、荒地礦坑 8～10 個月、海岸以後 12 個月以上（一個月約打 7.5 隻）；前代走過的層七成、好奇的人八成
+const CELL_NEED_Z = [13, 7.5, 67, 67, 90, 97, 105];   // v22.49（開發者 12/17「草原通關調整成 8 月左右，重要的還是要依玩家自己的操作」）：草原 19 → 13（開守門 304 → 208 隻）；快跑認真排第 7～9 個月出守門、放著不管第 9 個月以後，打不打得過看他當時的戰力
+// §任-4（方絢 12/22「可以」）：森林每層 30 隻，四層加起來 120 隻出守門（原本 544，中間試過 180；一個月大約打 8～10 隻，大約一年出頭）。舊存檔打過的照算：已經夠的，畫面空下來就開，一次開一層
 const cellNeed = (z, c) => Math.round(CELL_NEED_Z[z] * WK *   /* v21.28：一個月打四輪，每層要打的隻數跟著乘 4（幾個月開下一層不變；暫定） */ (((S.cellPrev || {})[z] || 0) > c ? .7 : 1) * (hasT(H(), 'curious') ? .8 : 1));
 // ---------- v21.04 守門（開發者 12/9 任-1a 乙、任-1a-1 甲）：第 4 層打夠數量，那區的精英怪站到入口那層最右邊的出口前；你按「挑戰守門」他才去打，打贏開下一區 ----------　§C2 §任-1a-2 §F3-守
 const gateWon = z => !!(S.gateWon && S.gateWon[z]);
@@ -160,6 +166,7 @@ function gateStep(h){ const z = h.zone, T = h.target && h.target.gate ? h.target
   if (h.target) return false; const sd = h.x < gateX(z) ? -1 : 1, gx = gateX(z) + sd * (monHalf(zoneMon(z)) * GATE_K + 13);
   if ((h.cell || 0) !== 3 || Math.abs(h.x - gx) > 8 || Math.abs(h.y - (gateY(z) + 4)) > 6) { h.cell = 3; h.tx = gx; h.ty = gateY(z) + 4; h.fighting = false; return true; }
   const M = gateM(z); h.target = { z, x:gateX(z), y:gateY(z), gate:1, s:3, mhp:M.hp, mmax:M.hp, fresh:RANGED(h) ? 0 : 1, mMet:0, d:dk() }; h.gateDk = dk(); /* §D4-3（方絢 12/22「打守門那天不會被偷襲」） */ h.fighting = true; h.tx = h.x; h.ty = h.y;   // 開打：守門變成他手上這隻
+  if (!offline) { BUB.q = []; BUB.cur = null; }   // v23.09：前面還沒講完的先收掉，不然這句排到守門倒了才冒出來
   if (!offline) say(pickS([`${GATE_N[z]}，來吧！`, '上了！', `看我把${GATE_N[z]}打倒`])); return false; }
 // v22.52（法師試跑）：正在跟守門打、或勝利畫面還在演 → main.js 照 ×1 跑，第一階段最重要的一戰看得到
 function gateLive(){ if (offline || !S) return false; const h = H(); return !!(h && h.act === 'hunt' && h.target && h.target.gate) || (typeof GWIN !== 'undefined' && !!GWIN); }
@@ -168,7 +175,7 @@ let GDIE = null;   // 倒下的演出（只在記憶裡）
 // v22.53（試跑三職業、開發者 12/17）：打倒守門當下就跳「開放了」（原本等月初，晚 2～3 週）；畫面上在柵門打開、他說話時跳（gwin.js gwSay），離線、沒有勝利畫面時打倒就跳
 function zoneNews(z){ const tz = Math.min(ZONES.length - 1, z + 1); if (!S || tz <= (S.zOpen ?? 0) || !zoneOpen(tz)) return; S.zOpen = tz; ev('good', '新區域', `「${ZONES[tz].n}」開放了！遠方地圖可以去冒險了`); }
 function gateWin(h, T, fx){ const z = T.z, Z = ZONES[z]; h.gateGo = null; S.gateCh = null; h.target = null; h.fighting = false; if (fx) { fx.kill = (fx.kill || 0) + 1; fx.seg && fx.seg[0] && (fx.seg[0].dead = 1); }
-  GDIE = { z, x:T.x, y:T.y, t:fx ? fx.t : performance.now(), dly:fx ? fxDly(fx) : 0, left:h.x < T.x };
+  GDIE = { z, x:T.x, y:T.y, t:fx ? fx.t : performance.now(), dly:fx ? fxDly(fx) : 0, hit:fx && fx.hits ? Math.max(.12, fxEnd(fx) / 1000 - fxDly(fx)) : .12, left:h.x < T.x };
   S.gateWon = S.gateWon || {}; S.gateWon[z] = 1; S.queue = (S.queue || []).filter(x => !(x.kind === 'gate' && x.z === z));   /* v22.44：排程上那件打守門拿掉 */ const g = gateGold(z), mine = earn(g, 'hunt'); h.kills = (h.kills || 0) + 1; if (typeof huntMark === 'function') huntMark(h); gainExp(Z.exp * 20 * EXP_X); addFame(15); adj('mood', 10);
   remember('elite', { n:GATE_N[z] }); if (typeof dexAdd === 'function') dexAdd(z, 'e'); logLife(`打倒${Z.n}的守門${GATE_N[z]}`); giveChest(h, Math.min(2, rollChestT(z) + 1), z, `從${GATE_N[z]}身上`); gainKey(1); matElite(h, z, GATE_N[z]);
   ev('good', '守門', `${h.name}打倒了${Z.n}的守門${GATE_N[z]}！${gwGo(z) ? `往${ZONES[z + 1].n}的路打開了` : `${ZONES[z + 1].n}開放了`}，大獎 ${fmt(earnG(g))} 金（事務所分到 ${fmt(mine)}）`); if (offline || typeof gwStart !== 'function') zoneNews(z); if (!offline) { if (typeof gwStart === 'function') gwStart(h, T, fx); else setTimeout(() => say(pickS([`過去了！老闆，${ZONES[z + 1].n}我來了`, '守門被我打倒了！路開了！'])), 1200); }   /* v22.48：勝利畫面（gwin.js），他那句話在柵門打開時說 */ if (typeof examByOpen === 'function') examByOpen(`開通了${ZONES[z + 1].n}`); }   // v22.46：升格考核＝開通新的一區

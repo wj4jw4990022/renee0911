@@ -210,10 +210,10 @@ function monKilled(h, m, M, r, fx, side){
   if (typeof gatherOne === 'function' && chance(.18 * WK_Y)) { if (offline) gatherOne(h); else h.gWant = 1; }   // v19.5（E1-1b）：打怪途中順便採（每天約 3～5 個）；v20.67（開發者 12/7「莫名撿到止血草」）：有畫面時先記著，打完這隻走去路邊蹲下採（gatherWalk）
   if (chance(WK_Y)) matKill(h, h.zone, M, { x:m.x, y:m.y });   // v18.47：掉素材、偶爾掉藥水
   if (nightHunting(h) && chance(.5 * WK_Y)) matKill(h, h.zone, M, { x:m.x, y:m.y });
-  if (m && m.amb && typeof ambWin === 'function') ambWin(h, m, M);   // v21.23：打倒偷襲的怪   // v21.17：夜行怪材料 1.5 倍（一半機會多掉一次）
+  const amb0 = m && m.amb ? 1 : 0; if (m && m.amb && typeof ambWin === 'function') ambWin(h, m, M);   // v21.23：打倒偷襲的怪   // v21.17：夜行怪材料 1.5 倍（一半機會多掉一次）
   earn(g, 'hunt'); gainExp(e * EXP_X);
   const s = hStats(h), heal = s.reg / 100; if (heal > 0 && h.hp < 1) { fx.heal = Math.round(Math.min(1 - h.hp, heal) * s.hp); h.hp = Math.min(1, h.hp + heal); }
-  const gh = { x:m.x, y:m.y, z:m.z, ph:m.ph }; if (!fx.kill) fx.ghost = gh; else (fx.ghosts = fx.ghosts || []).push(gh); fx.kill = (fx.kill || 0) + 1; respawn(m, !offline); if (!side) h.target = null;
+  const gh = { x:m.x, y:m.y, z:m.z, ph:m.ph, amb:amb0, mo:side ? m.mo || 0 : 0 }; if (!fx.kill) fx.ghost = gh; else (fx.ghosts = fx.ghosts || []).push(gh); fx.kill = (fx.kill || 0) + 1; respawn(m, !offline); if (!side) h.target = null;
   if (h.wish && h.wish.k === 'zone' && h.zone === h.wish.z) h.wish.p++;
 }
 function step2(){
@@ -287,7 +287,7 @@ function step2(){
   // v18.2（21:34 開發者：普通攻擊一次一隻，技能才會打到旁邊的怪）：範圍技能打到目標旁邊（40 以內）最多 2 隻
   const nearby = () => mons.filter(o => o !== m && o.z === h.zone && !(o.born && performance.now() - o.born < 1500) && Math.hypot(o.x - m.x, o.y - m.y) < 40).slice(0, 2);
   const splash = (dmg, list) => (list || nearby()).forEach(o => { const MO = monOf(h.zone, o); if (o.mhp == null || o.mmax !== MO.hp) { o.mhp = MO.hp; o.mmax = MO.hp; }
-    const d = dmg * rand(.85, 1.15) * (1 - MO.df); o.mhp -= d; fx.hits.push({ d:Math.max(1, Math.round(d)), p:[o.x, o.y], aoe:1, q:1 });
+    const d = dmg * rand(.85, 1.15) * (1 - MO.df); o.mhp -= d; fx.hits.push({ d:Math.max(1, Math.round(d)), p:[o.x, o.y], aoe:1, q:1, m:o });
     if (o.mhp <= 0) monKilled(h, o, MO, r, fx, true); });
   if (h.cls === 'mage' && tryUse(4, '火球')) { hit(1.5, false); }
   const quick = h.quick; h.quick = 0;   // 上一隻剛倒、提早開始的交手：小爆炎還沒好
@@ -419,19 +419,19 @@ function drawHuntFx(now){
     ctx.fillStyle = '#3b2616'; ctx.fillRect(bx - 1.5, by - 1.5, w + 3, 7); ctx.fillStyle = '#5a2a22'; ctx.fillRect(bx, by, w, 4);
     ctx.fillStyle = '#fff'; ctx.fillRect(bx, by, w * clamp(frac + lost * Math.max(0, 1 - (age - endG) / 500), 0, 1), 4);
     ctx.fillStyle = '#ff6b5a'; ctx.fillRect(bx, by, w * frac, 4); });
-  // 打出去的數字（3 倍速不顯示）
-  if (!fast) fx.hits.forEach((x, i) => { const a0 = age - tm[i]; if (a0 < 0 || a0 > HIT_LIFE) return;
+  // 打出去的數字（3 倍速不顯示）；§D1-5：上一次交手的也飄完（ffOld）
+  if (!fast) [...ffOld(now), fx].forEach(fx => fx.hits.forEach((x, i) => { const a0 = now - fx.t - fxTm(fx)[i]; if (a0 < 0 || a0 > HIT_LIFE) return;
     const [mx, my] = S2((x.p || [fx.tg.x])[0], (x.p || [0, fx.tg.y])[1]);
-    const k = a0 / HIT_LIFE, a = fade(k), X = mx + (i % 2 ? 8 : -6), Y = my - 18 * z - k * RISE;
-    if (x.miss) dmgText('沒中', X, Y, '#d8d0c0', 14, a); else if (x.cp) dmgText(String(x.d), X + 10, Y + 6, '#ffe08a', x.crit ? 24 : 20, a); else if (x.crit) critText(String(x.d), X, Y - 2, 32, a); else dmgText(String(x.d), X, Y, '#ffffff', 24, a); });   // v18.57：夥伴的傷害淡黃字、偏右下
+    const k = a0 / HIT_LIFE, a = fade(k), X = mx + (i % 2 ? 8 : -6), Y = my - 18 * z - ffOut2(k) * RISE, pz = ffPop(a0);
+    if (x.miss) dmgText('沒中', X, Y, '#d8d0c0', 14, a); else if (x.cp) dmgText(String(x.d), X + 10, Y + 6, '#ffe08a', x.crit ? 24 : 20, a); else if (x.crit) critText(String(x.d), X, Y - 2, Math.round(32 * pz), a); else dmgText(String(x.d), X, Y, '#ffffff', Math.round(24 * pz), a); }));   // v18.57：夥伴的傷害淡黃字、偏右下
   // 被打的數字、閃避、格擋
-  fx.took.forEach((x, j) => { const a0 = age - fxTook(fx) - j * HIT_GAP; if (a0 < 0 || a0 > HIT_LIFE) return;
-    const k = a0 / HIT_LIFE, a = fade(k), X = hx + [0, 26, -26, 13, -13][j % 5], Y = hy - 21 * z - (fx.skill && age < 1100 ? 22 : 0) - (j % 2) * 8 - k * RISE;   // v18.4：被打的扣血顯示在勇者頭上
+  [...ffOld(now), fx].forEach(fx => fx.took.forEach((x, j) => { const age = now - fx.t, a0 = age - fxTook(fx) - j * HIT_GAP; if (a0 < 0 || a0 > HIT_LIFE) return;
+    const k = a0 / HIT_LIFE, a = fade(k), X = hx + [0, 26, -26, 13, -13][j % 5], Y = hy - 21 * z - (fx.skill && age < 1100 ? 22 : 0) - (j % 2) * 8 - ffOut2(k) * RISE, pz = ffPop(a0);   // v18.4：被打的扣血顯示在勇者頭上
     if (x.imm) dmgText('免傷！', X, Y, '#ffe08a', 20, a);
     else if (x.eva) dmgText('閃！', X, Y, '#f4f0e6', 20, a);
     else if (x.blk) { dmgText('擋！', X - 6, Y, '#a8d8ff', 20, a); dmgText('-' + x.d, X + 22, Y + 2, '#a8d8ff', 14, a); }
-    else if (x.crit) critText('-' + x.d, X, Y - 2, 30, a);   // v18.37：怪物爆擊（和勇者爆擊同樣黃字紅框）
-    else hurtText('-' + x.d, X, Y, 24, a); });   // v22.84：白字紅邊
+    else if (x.crit) critText('-' + x.d, X, Y - 2, Math.round(30 * pz), a);   // v18.37：怪物爆擊（和勇者爆擊同樣黃字紅框）
+    else hurtText('-' + x.d, X, Y, Math.round(24 * pz), a); }));   // v22.84：白字紅邊
   // 回復（打倒後）
   if (fx.heal && !fast) { const a0 = age - endT - 80; if (a0 >= 0 && a0 < HIT_LIFE) { const k = a0 / HIT_LIFE, a = fade(k);
     dmgText('+' + fx.heal, hx, hy - 21 * z - k * RISE, '#ff5a4a', 24, a);   /* v22.84：補血一律紅字 */
@@ -691,7 +691,7 @@ function mStep(){
     if (br === 'fire') { d *= 1.15; L.poi = 1; } if (br === 'priest' && cur.ud) d *= 2;
     d *= 1 - cur.df * (br === 'xbow' && L30 ? 0 : br === 'lancer' && j >= 2 ? .5 : 1); if (cur.fx === 'shell' && chance(.2)) d *= .3;
     L.mhp -= d; fx.hits.push({ d:Math.max(1, Math.round(d)), crit:cr, p:P, q:qN }); if (cur.fx === 'thorn') { if (h.grdN > 0) h.grdN--; else h.hp -= d * .03 * (s.tk || 1) / s.hp; } };
-  const spl = d => { const nx = L.q[L.fi + 1]; if (!nx) return; const v = d * (1 - nx.df); nx.pre = (nx.pre || 0) + v; const nm = sc.mobs.find(m => m.fi === L.fi + 1 && !m.kt); if (nm) fx.hits.push({ d:Math.max(1, Math.round(v)), p:[nm.x, nm.y], aoe:1, q:1 }); };   // 範圍技能：打到排在後面那隻
+  const spl = d => { const nx = L.q[L.fi + 1]; if (!nx) return; const v = d * (1 - nx.df); nx.pre = (nx.pre || 0) + v; const nm = sc.mobs.find(m => m.fi === L.fi + 1 && !m.kt); if (nm) fx.hits.push({ d:Math.max(1, Math.round(v)), p:[nm.x, nm.y], aoe:1, q:1, m:nm }); };   // 範圍技能：打到排在後面那隻
   if (h.cls === 'mage' && tryUse(4, '火球')) hit(1.5, false);
   if (br === 'fire' && L30 && n % 2 === 1 && use(L45 ? '隕石' : '爆炎')) { hit(L45 ? 1.6 : .8); spl(s.atk * (L45 ? 1.6 : .8) * 1.15 * .5); }
   if (br === 'hunter' && (FIRED['箭雨'] || FIRED['暴風箭雨'])) spl(s.atk * .8 * (L45 ? 4 : 2) * .5);

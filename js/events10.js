@@ -29,7 +29,7 @@ function tourRegPop(fee){ const h = H(), L = S.tourPre = S.tourPre || tourMkPpl(
 function aucLots(h){   // 這次賣什麼（拍賣預告頁先看得到，capnew.js）
   const tk = Object.keys(TREASURES).filter(k => TREASURES[k].z < 9), lots = [];
   { const k = pick(tk); lots.push({ k:'tr', v:k, n:TREASURES[k].n, d:TREASURES[k].d, base:ri(30, 80) * 100 }); }
-  lots.push(chance(.5) ? { k:'cube', n:'方塊', d:'裝備的附帶能力重新擲一次', base:1500 } : { k:'s2', n:'卷軸 +12%', d:'三成成功，成功時隨機一行詞條 +12%', base:2000 });
+  lots.push(chance(.5) ? { k:'cube', n:'方塊', d:'裝備的附帶能力重新擲一次', base:1500 } : { k:'s2', n:SCR_N[2], d:'三成成功，成功時隨機一行詞條變強', base:2000 });
   if (typeof setLot === 'function' && chance(.25)) lots[1] = setLot(h);   // v22.04（套-2）：拍賣會偶爾有一件套裝件
   lots.push(!h.horse && !careHas('chbuy') && !careHas('chorse') && chance(.5) ? { k:'horse', n:'名馬', d:'起始感情 30 的好馬', base:2500 } : { k:'gold', n:'古金幣袋', d:'轉賣大約值 1.3 倍', base:ri(10, 30) * 100 });
   return lots; }
@@ -40,13 +40,13 @@ function auctionTick(h){
   S.auc = { lots, i:0, cur:lots[0].base, by:null, bidders, log:[], last:{} }; if (!(typeof cnCut === 'function' && cnCut('auction', () => S.auc && aucShow()))) aucShow(); }
 const lotIc = L => L.k === 'set' && L.it ? gearImg(H(), L.it.slot, L.it, 56) : L.k === 'tr' ? treIc(L.v, 3.5) : L.k === 'horse' ? IC('馬', 4) : L.k === 'gold' ? IC('金幣', 4) : typeof matImgTag === 'function' ? matImgTag(L.k === 'cube' ? 'cube' : 's2', 56) : IC('寶物', 4);
 function aucShow(sold){
-  aucStop();
+  aucStop(); $('tipbox').classList.remove('on');   // §E1-5：自己換下一件時，開著的說明框一起收掉
   const A = S.auc, L = A && A.lots[A.i]; if (!L) { if (A) aucEnd(); return; }
   const me = A.by === 'me', p10 = Math.round(A.cur * 1.1), p30 = Math.round(A.cur * 1.3), h = H(), byN = A.by === 'me' ? '你' : A.by;
   const bub = sold ? boom('主持人', '成交！', sold) : boom('主持人', `${fmt(A.cur)}！`, A.by ? '還有人要加嗎？' : '起標價');
   const who = [[S.rivals[0].n, '金獅', faceOf(npc('rival'))], [S.rivals[1].n, '銀月', faceOf(npc('rival2'))], ['神秘買家', '神秘買家', faceOf(null, 'mystery')], ['me', '你', `<img class="pimg" src="${faceURL(ME_LOOK)}" alt="">`]];
   openPop(`<div class="auh"><span>${A.lots.map((x, i) => `<span class="pb ns${i === A.i ? ' on' : ''}">${lotIc(x)}</span>`).join('')}</span><span class="pb ns aub">${lotIc(L)}</span><span id="aucBoom">${bub}</span></div>
-    <div class="aun"><b class="f18">${esc(L.n)}</b><small>效果：${esc(L.d)}</small></div>
+    <div class="aun"><b class="f18">${esc(L.n)}${L.k === 's2' ? scrTip(2, 1) : ''}</b><small>效果：${esc(L.d)}</small></div>
     <div class="pb ns aup">${IC('金幣', 3)}<b class="f22">${gIC(fmt(A.cur))}</b><small>${A.by ? `${esc(byN)}出價最高` : '起標價'}</small></div>
     <div class="aug">${who.map(([k, t, f]) => `<div class="pb ns${k === 'me' ? ' me' : ''}">${f}<b>${A.last[k === 'me' ? 'me' : k] ? fmt(A.last[k === 'me' ? 'me' : k]) : '—'}</b><span class="pb ns">${t}</span></div>`).join('')}</div>
     <div class="tbh"><span class="pb ns">${pimg(h)}</span><div class="pb ns">${esc(pickS([`老闆，那個${L.n}好漂亮……`, '好貴喔……', '我們真的要買嗎？']))}</div></div>
@@ -57,8 +57,9 @@ function aucShow(sold){
   const go = m => { aucStop(); closeMission(); setTimeout(() => aucBid(m), 30); };
   $('mBox').querySelectorAll('[data-ab]').forEach(b => b.onclick = () => go(+b.dataset.ab));
   $('popX').onclick = () => go(0);
-  const t0 = performance.now(); let warn = 0;
+  let t0 = performance.now(), tl = t0, warn = 0;
   aucT = setInterval(() => { const bar = $('aucBar'); if (!bar || !$('mission').classList.contains('on')) { aucStop(); return; }
+    { const n = performance.now(); if ($('tipbox').classList.contains('on')) t0 += n - tl; tl = n; }   // §E1-5：看「？」說明的時候倒數先停
     const left = Math.max(0, AUC_SEC - (performance.now() - t0) / 1000); bar.style.width = (left / AUC_SEC * 100) + '%'; bar.style.background = left < 3 ? '#e84537' : '';
     if (left < 3 && !warn) { warn = 1; const b = $('aucBoom'); if (b) b.innerHTML = boom('主持人', '一次、兩次……', '最後機會！', 'o'); }
     $('aucSec').textContent = Math.ceil(left) + ' 秒'; if (left <= 0) go(0); }, 100); }
