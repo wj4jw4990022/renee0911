@@ -58,7 +58,7 @@ function arDummy(x, y, L, c, g = ctx){ const q = L.hit.filter(q => c >= q.t && c
 // 對手（map.js arenaShow 叫；y＝那一層的路）
 function arenaFoe(now, n, y, g = ctx){ const h = H(), am = arFight(h); if (!am) return; const A = arVil(h, now, am); arPerson(g, n, V.x + A.foe, y, A.L, A.c, V.x + A.off, 1, A.reach); }
 function arenaGuest(now, p, y, g = ctx){ const h = H(), am = arFight(h); if (!am) return; const A = arVil(h, now, am), q = arFoeX(A.L, A.c, RANGED(p), A.reach), b = A.L.took.filter(b => A.c - b.t > -140 && A.c - b.t < 470).pop();
-  FGT.tint = q.white ? 1 : 0; FGT.tg = g; FGT.who = p; try { drawSprite(g, p, Math.round(V.x + A.foe + q.dx), y, false, now, { moving:false, left:true, noEmo:true, atkT:b ? now - (A.c - b.t + 130) : null }); } finally { FGT.tint = 0; FGT.tg = FGT.who = null; } }
+  FGT.tint = q.white ? 1 : 0; FGT.tg = g; FGT.who = p; try { drawSprite(g, p, Math.round(V.x + A.foe + q.dx), y, false, now, { moving:false, left:true, noEmo:true, armed:2, atkT:b ? now - (A.c - b.t + 130) : null }); } finally { FGT.tint = 0; FGT.tg = FGT.who = null; } }
 // 左上小格子（agwalk.js agcVil）：跟大畫面同一個對手、稻草人
 function arFoeMini(g, h, now, am, y){ const A = arVil(h, now, am), p = arVs(h) || arYVs(h); if (A.solo) arDummy(V.x + A.foe, y, A.L, A.c, g); else if (p) arenaGuest(now, p.cls ? p : Object.assign({}, p, { cls:'warrior' }), y, g); else arenaFoe(now, am.kind === 'tour' ? ['foe_viking', 'foe_knight', 'foe_archer'][Math.max(0, tourRound()) % 3] : 'foe_viking', y, g); }
 // 別人的比賽：兩個路人互打
