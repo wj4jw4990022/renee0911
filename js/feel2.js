@@ -252,9 +252,9 @@ const flVoice = t => { try { return justLess(byeNm(heroSay(t))); } catch (e) { r
 // 留到演出裡（或演完）才講的話先記著：不管是演完、跳過、過期、離線補算、中途住院，都會講出來，不會不見
 function flSayLater(k, t){ S.flSay = (S.flSay || []).filter(x => x.k !== k); S.flSay.push({ k, t, hid:H().gen, at:dk() }); }
 function flSayTick(h){ if (!S.flSay || !S.flSay.length || LFE) return; S.flSay = S.flSay.filter(x => x.hid === h.gen && dk() - x.at <= 8);
-  const i = S.flSay.findIndex(x => !(S.lfeQ || []).some(y => y.k === x.k)); if (i < 0 || S.q || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return; const x = S.flSay.splice(i, 1)[0]; say(x.t); }
+  const i = S.flSay.findIndex(x => !(S.lfeQ || []).some(y => y.k === x.k)); if (i < 0 || S.q || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return; const x = S.flSay.splice(i, 1)[0], j = x.k === 'jobup' ? 1 : 0; TALKN += j; try { say(x.t); } finally { TALKN -= j; } }   // 轉職那句是在回答你，照原本寫進訊息列
 { const k0 = lfeOk; lfeOk = function(it, h){ if (!k0(it, h)) return false; if (!['jobup', 'house', 'first'].includes(it.k)) return true; if (it.hid !== h.gen) return false;
-  if (it.k === 'jobup') return it.j === h.job; it.hr = lfeMe() ? 0 : 99;   // 你不在村子（或睡了）：這兩段是跟你說話，等你在場才演
+  if (it.k === 'jobup') return it.j === h.job; it.hr = lfeMe() && !(it.k === 'house' && famGrief(h)) ? 0 : 99;   // 你不在村子（或睡了）：這兩段是跟你說話，等你在場才演
   return it.k === 'house' ? !!h.house : heroMapRaw(h) === 'vil' || !!V.exiting; }; }   // 已經走出村子了才演「第一天到村子」會怪：不演
 // 不管他是不是在屋裡（在屋裡時，門前小路的記號 V.pk 也一直留著，要一起看），現在能不能演
 const flCan = h => { const o = [V.inside, V.pk]; V.inside = V.pk = null; try { return lfeCanShow(h) && lfeRun() && !isAsleep(); } finally { [V.inside, V.pk] = o; } };
@@ -266,22 +266,24 @@ function flPend(){ if (!S || LFE || offline) return; const h = H(); if (!h) retu
   const f = S.lfeQ && S.lfeQ[0], hr = hourOf(); if (f && f.k === 'first' && hr >= 6 && hr < 22.5 && lfeOk(f, h) && !f.hr && flCan1(h)) { flOut(); lfeStart(f, 0); } }
 function flOut(){ V.inside = null; V.pk = null; V.p = 0; V.fa = 1; }
 { const t0 = lfeTick; lfeTick = function(){ try { flPend(); } catch (e) { console.error(e); } return t0.apply(this, arguments); }; }   // 每一格都看：開 10 倍時走過酒館門口只有一下下
-{ const e0 = lfeEnd; lfeEnd = function(){ const L = LFE, k = L && L.k, ex = V.exiting; if (k === 'fete') S.feteWk = dk(); if (k === 'house' && L.c >= 8400 && S.flSay) S.flSay = S.flSay.filter(x => x.k !== 'house');
+{ const e0 = lfeEnd; lfeEnd = function(){ const L = LFE, k = L && L.k, ex = V.exiting; if (L && L.it.cid != null) { const P = (S.careP || []).find(x => x.cid === L.it.cid); if (P) P.played = 1; }   /* 照顧那幾段一開始就跳過，照樣算你陪他去 */
+  if (k === 'fete') S.feteWk = dk(); if (k === 'house' && L.c >= 6600 && S.flSay) S.flSay = S.flSay.filter(x => x.k !== 'house');
   const r = e0.apply(this, arguments); if (k === 'fete') ME_MEET.go = null; if (k === 'first' && ex) V.lastRaw = 'vil'; return r; }; }   // 本來要出門的：演完再從事務所走出去
 // 買了房子、還沒去看新家之前，先住原本的地方（不會先從新家走出來，才演拿鑰匙開門）
-{ const y0 = homeSync; homeSync = function(h){ if (h && h.house && !FL.mv && !(LFE && LFE.k === 'house') && S && S.lfeQ && S.lfeQ.some(x => x.k === 'house')) { h.house = 0; try { return y0.apply(this, arguments); } finally { h.house = 1; } } return y0.apply(this, arguments); }; }
+const flOldHome = f => function(){ const h = S && H(); if (h && h.house && !FL.mv && !(LFE && LFE.k === 'house') && S.lfeQ && S.lfeQ.some(x => x.k === 'house')) { h.house = 0; try { return f.apply(this, arguments); } finally { h.house = 1; } } return f.apply(this, arguments); };
+homeSync = flOldHome(homeSync); pipCtx = flOldHome(pipCtx); pipScene = flOldHome(pipScene);   // 門口的位置、屋裡的房間
 // 還沒去神殿之前，村民先不聊「轉職了，新衣服好帥」
 { const n0 = ntTopics; ntTopics = function(){ const r = n0.apply(this, arguments); return S && S.lfeQ && S.lfeQ.some(x => x.k === 'jobup') ? r.filter(t => t.k !== 'job') : r; }; }
 // 第一天前半段在村口：讓路的位置跟著換到村口
 { const r0 = flRoom; flRoom = function(L){ return r0.call(this, L.k === 'first' && L.g != null && L.c < 5900 ? { k:L.k, it:L.it, X:L.X + L.g, Y:L.Y, c:L.c } : L); }; }
-// 右上「跳過」：跟前代喝茶那段同一個按鈕；那一下不會點到地圖上的東西。跳過只是不看，該算的、該講的照樣有
+// 右上「跳過」：跟前代喝茶那段同一個按鈕；那一下不會點到地圖上的東西。跳過只是不看，該算的、該講的照樣有。草原那幾段（g5：比腕力中途才算勝負、守門前夜中途會問你）不給跳過
 let FL_SK = null, FL_EAT = 0;
-const flSkOn = () => LFE && !offline && !['elder', 'dly'].includes(LFE.k) && lfeRun(LFE.end);
+const flSkOn = () => LFE && !offline && !['elder', 'dly', 'g5'].includes(LFE.k) && lfeRun(LFE.end);
 { const p0 = drawPip; drawPip = function(now){ p0(now); FL_SK = null; if (!flSkOn()) return; const d = cv.width / 360, x = 300, y = fullBox().top + 6, w = 52, hh = 24; FL_SK = { x, y, w, h:hh };
   ctx.save(); ctx.setTransform(d, 0, 0, d, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = LFE_OUT; ctx.fillRect(x, y, w, hh); ctx.fillStyle = '#fff'; ctx.fillRect(x + 2.6, y + 2.6, w - 5.2, hh - 5.2); ctx.fillStyle = LFE_OUT; ctx.font = '13px GenSen, Cubic11, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillText('跳過', x + 13, y + 17); ctx.restore(); }; }
 cv.addEventListener('pointerdown', e => { FL_EAT = 0; const K = FL_SK; if (!K || !flSkOn()) return; const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * 360, py = (e.clientY - r.top) / r.height * SH;
-  if (px < K.x - 6 || px > K.x + K.w + 6 || py < K.y - 6 || py > K.y + K.h + 6) return; lfeEnd(1); FL_SK = null; FL_EAT = performance.now(); e.stopImmediatePropagation(); e.preventDefault(); }, true);
-cv.addEventListener('click', e => { if (FL_EAT) { FL_EAT = 0; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  if (px < K.x - 6 || px > K.x + K.w + 6 || py < K.y - 6 || py > K.y + K.h + 6) return; FL_EAT = 1; e.stopImmediatePropagation(); e.preventDefault(); }, true);
+cv.addEventListener('click', e => { if (FL_EAT) { FL_EAT = 0; e.stopImmediatePropagation(); e.preventDefault(); if (flSkOn()) { FL_SK = null; lfeEnd(1); } } }, true);
 // 你在現場的那一段，原本跟在他後面走的你先收起來，不會同時有兩個你
 { const m0 = meFollow; meFollow = function(now){ if (LFE && LFE_ME[LFE.k] && lfeMe()) { ME_TR.length = 0; ME_F = null; return; } return m0.apply(this, arguments); }; }
 // 第一次轉職：金邊等神殿那段演過才換上（還沒演、在外面的時候照舊衣服）
