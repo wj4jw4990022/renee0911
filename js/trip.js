@@ -129,7 +129,7 @@ function trTick(){ const T = TRIP, h = S && H(), now = performance.now(), rdt = 
     slowMul = function(){ const r = s0(); try { trTick(); if (r === 0) return 0; const T = TRIP, h = S && H(); if (!T || !h || offline || !S || S.q) return r;
       if (!heroHidden(h)) return r; return V.mv && trVil(h) ? Math.min(1, V.slow || 1) : 1; } catch (e) { console.error(e); return r; } };
     slowMul.tf = s0.tf; slowMul.tf2 = s0.tf2; slowMul.trip = 1; return true; };
-  const cu = () => { if (typeof catchUp !== 'function' || catchUp.trip) return false; const c0 = catchUp; catchUp = function(base){ try { const now = tNow(), mins = (now - (base ?? S.lastSave ?? now)) / 60000; if (mins >= OFF_MIN_PER_DAY / WK) trFlush(); } catch (e) { console.error(e); } return c0.apply(this, arguments); }; catchUp.trip = 1; return true; };
+  const cu = () => { if (typeof catchUp !== 'function' || catchUp.trip) return false; const c0 = catchUp; catchUp = function(base){ try { const now = tNow(), mins = (now - (base ?? S.lastSave ?? now)) / 60000; if (mins >= OFF_MIN_PER_DAY / WK && !offNewbie()) trFlush();   /* §A1-4 離線-1：新手期不補算，也不收 */ } catch (e) { console.error(e); } return c0.apply(this, arguments); }; catchUp.trip = 1; return true; };
   let a = hook(), b = cu(); if (!a || !b) { const iv = setInterval(() => { a = a || hook(); b = b || cu(); if (a && b) clearInterval(iv); }, 200); } }
 setInterval(() => { try { trPend(); } catch (e) { console.error(e); } }, 1000);
 

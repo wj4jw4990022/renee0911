@@ -237,7 +237,7 @@ function tfFlushOff(){ const h = H(); if (!S || !h) return; if (TS) tfSceneEnd(t
   const Hr = S.taxHer; if (Hr && !Hr.said) { Hr.said = 1; ev('warn', '稅務公告', '王國的傳令兵在廣場插了公告板：下個月要向事務所多收一次稅，收錢的一成（最多 1,000 金）'); } S.taxHer = null;
   if (S.taxCol) taxPay(); if (h.thief) { h.thief = null; if (['pots', 'potM', 'potL'].some(f => Math.floor((h[f] || 0) / 2) > 0)) tfRunEv('stolen'); }
   const M = h.moonSit; if (M && M.pend) { M.pend = 0; MOON0(h, M.z); } if (h.lostGo) { const L = h.lostGo; h.lostGo = null; if (!L.said) tfRunEvLost(L); h.cell = L.c; } }
-const tfWillCatch = base => { try { const now = tNow(), ok = SRV_OFF != null; let from = base ?? S.lastSave ?? now; if (!ok) from = Math.max(from, S.maxSeen || 0);   // 跟 main.js catchUp 一樣算：不到一輪就不補算，也不收
+const tfWillCatch = base => { try { if (offNewbie()) return false;   /* §A1-4 離線-1：新手期不補算，也不收 */ const now = tNow(), ok = SRV_OFF != null; let from = base ?? S.lastSave ?? now; if (!ok) from = Math.max(from, S.maxSeen || 0);   // 跟 main.js catchUp 一樣算：不到一輪就不補算，也不收
     return Math.floor((now - from) / 60000 / (OFF_MIN_PER_DAY / WK)) >= 1; } catch (e) { return false; } };
 let TF_CU = false; const tfCuHook = () => { if (TF_CU || typeof catchUp !== 'function') return; const c0 = catchUp, tr = c0.trip; catchUp = function(base){ try { if (tfWillCatch(base)) tfFlushOff(); } catch (e) { console.error(e); } return c0.apply(this, arguments); }; if (tr) catchUp.trip = tr; TF_CU = true; };
 const tfTaxHer = 1, tfTaxCol = 1;   // sim.js 看到有這兩個，就改成演出來再寫

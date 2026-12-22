@@ -221,7 +221,7 @@ function rdEnd(h, won){ VRAID = null; h.alpha = 1; S.raidA = 0;
     const s0 = slowMul; slowMul = function(){ const r = s0(); try { rdTick(); if (VRAID) return 0; } catch (e) { console.error(e); } return r; };
     slowMul.tf = s0.tf; slowMul.tf2 = s0.tf2; slowMul.trip = s0.trip; slowMul.raid = 1; return true; };
   const cu = () => { if (typeof catchUp !== 'function' || catchUp.raid) return false; const c0 = catchUp; catchUp = function(base){ try { const now = tNow(), mins = (now - (base ?? S.lastSave ?? now)) / 60000;
-      if (mins >= OFF_MIN_PER_DAY / WK) { const R = VRAID; VRAID = null; if (R && R.f0) R.f0(R.h); rdPend(); } } catch (e) { console.error(e); } return c0.apply(this, arguments); };
+      if (mins >= OFF_MIN_PER_DAY / WK && !offNewbie()) { /* §A1-4 離線-1：新手期不補算，也不收 */ const R = VRAID; VRAID = null; if (R && R.f0) R.f0(R.h); rdPend(); } } catch (e) { console.error(e); } return c0.apply(this, arguments); };
     catchUp.raid = 1; catchUp.trip = c0.trip; return true; };
   let a = hook(), b = cu(); if (!a || !b) { const iv = setInterval(() => { a = a || hook(); b = b || cu(); if (a && b) clearInterval(iv); }, 200); } }
 // 大事頁的提示：改成用同一套試打幾次估（原本是擲機率的公式）

@@ -81,6 +81,8 @@ const kidHere = h => !!(h && h.child) && h.child.out == null;   // v21.57：孩�
 const kidBaby = h => !!(h && h.child) && kidAge(h.child) < 12;   // 孩子還小（嬰兒床、發燒、陪玩、會叫人了只在這時候）
 const kidAge = c => c ? LIFE_K * Math.max(0, S.day - (c.born != null ? c.born : S.day)) / 12 : 0;
 const OFF_MIN_PER_DAY = 15;    // v17.101：離線時現實 15 分鐘＝1 天（1 個月）；原本 4
+// §A1-4 離線-1 v23.08（開發者 12/21「前兩個月離線的話，並不會快轉」）：新手期（第一代、第 1～2 個月，有教學和選「不用教」的都算，跟 tut1.js t1Safe 同一段）離開不補算時間。寫在這裡（最早載入），catchUp 和「補算前先收掉」的段落都用它
+const offNewbie = () => !!(S && S.tut && (S.gen || 1) === 1 && (S.day || 0) < 2 && (S.tut.on && S.tut.m1 || S.tut.safe));
 const OFF_MAX_DAYS = 3;        // v21.49（開發者 12/12「離線最多補三個月」）：45 分鐘補滿；v17.101 是 6 個月
 // v17.98：推播伺服器（push/worker.js，Cloudflare Workers）。部署好之後填上網址（sw.js 也要填同一個）
 const PUSH_URL = '';
