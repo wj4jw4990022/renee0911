@@ -53,7 +53,7 @@ function migrate(o){
       [h.dlv, h.dlv2, o.mt && o.mt.lost, o.raidMark].forEach(d => { if (!d) return; if (d.x != null) d.x = mv(d.x); if (Array.isArray(d.tr)) d.tr.forEach(p => { p[0] = mv(p[0]); }); });   // 12/16（村子重排變寬）：正帶著走的人、魔物闖村留下的壞攤子也跟著挪
       h.target = null; h.fighting = false; h.gSpot = null; }   // 正要打的怪、正要採的點：位置是舊的，重找
     o.vw = [VW, GX]; }
-  (o.cands || []).forEach(fixHero);
+  (o.cands || []).forEach(fixHero); if (typeof famOld === 'function') famOld(o);   // §I2-5b
   return o;
 }
 let noSave = false;

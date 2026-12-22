@@ -767,7 +767,7 @@ function socialTick(){
   const pa = h.partner && npc(h.partner);
   if (pa && pa.alive && !h.married && pa.aff >= 85 && S.day - h.together > 10) opts.push('propose', 'propose');
   if (pa && pa.alive && h.married && h.kidWish === 'no' && !h.child && S.day - h.married > 15) opts.push('kid');
-  if (h.goal === 'filial') opts.push('parents', 'parents'); else if (h.age < 30) opts.push('parents');
+  if (!famHold(h) && !famQuiet(h)) { if (h.goal === 'filial') opts.push('parents', 'parents'); else if (h.age < 30) opts.push('parents'); }   // 家裡來信出事那段時間，爸媽不會又叫他回去（§I2-5b）
   if (!h.partner && h.age >= 22 && (dw(h, 'romance') || dw(h, 'family') || h.kidWish === 'want' || h.age >= 27)) opts.push('meetcute', 'meetcute');
   if (!chance(.25)) return;
   h.socialCd = ri(4, 8);
@@ -2457,7 +2457,7 @@ function saveTarget(h){
 // v17.97：人生大事——錢包存夠了，勇者自己去完成的夢想（一個做完換下一個）
 const DREAMS = [
   { k:'parents', n:'幫爸媽蓋新房子', t:h => 4000, ok:h => h.goal === 'filial' || hx(h, 'A') > .6 || dw(h, 'family'),
-    done(h){ adj('mood', 20); adj('stress', -20); say('爸媽住進新房子那天，媽媽哭了。我也是。'); } },
+    done(h){ adj('mood', 20); adj('stress', -20); say(momDead(H()) ? '爸爸住進新房子那天，在門口站了好久。我也是。' : '爸媽住進新房子那天，媽媽哭了。我也是。'); } },
   { k:'travel', n:'環遊大陸一趟', t:h => 3500, ok:h => h.trait === 'curious' || hx(h, 'O') > .6,
     done(h){ adj('mood', 25); adj('stress', -25); gainExp(expNeed(h.lv) * .3); h.goneDays = 2; setAct('gone'); say('老闆，我出去走走兩個禮拜！回來說故事給你聽'); } },
   { k:'tavern', n:'和朋友合開一間酒館', t:h => 7000, ok:h => !youth(h) && (hx(h, 'X') > .6 || hasP(h, 'drinker') || h.goal === 'seiko'),   // v21.51：少年不開酒館

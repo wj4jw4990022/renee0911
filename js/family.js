@@ -20,17 +20,23 @@ let FAM_AT = 0, FAM_IN = 0;   // 他說完話是什麼時候（不存檔）；�
 const famTalk = L => { TALKN++; FAM_IN++; try { L.forEach(t => say(String(t).replace(/\{叫你\}/g, callYou(H())))); } finally { TALKN--; FAM_IN--; } };
 const famLines = (h, D) => { const v = voiceOf(h); return D.w === 2 ? (D.r === 'ok' ? FAM_L.noOk[v] : FAM_L.noGone) : FAM_L[D.r][v]; };
 
+// 還在問你、在路上、在老家、等第二封信、還沒說完：這段時間不寫開心的家書、不說「一切都好」、不再約回老家
+const famAsk = () => !!S && [S.q, ...(S.qq || []), ...(S.bigQ || [])].some(q => q && q.key === 'family');
+const famHold = h => !!h && !!(h.famT || h.famNo || h.famDue || famAsk());
+// 他之前寫好、還沒拿給你的開心家書：不寄了（門口的信封也收起來）
+function famLtr(h){ h.ltrDue = null; if (S.bq && S.bq.q && S.bq.q.key === 'letter') { S.bq = null; try { bqDraw(); } catch (e) {} } }
 // ---------- 你選了之後（sim.js QH.family） ----------
-function famGo(h, w){ h.famT = { r:w ? (chance(.5) ? 'late' : 'ok') : (chance(.3) ? 'gone' : 'ok'), w, at:w ? null : dk() }; h.visit = w ? 3 : 2; famMom(h, 'sick'); }   // 「做完再回去」下一週才出門（3 → 出門那週剩 2），兩種都離開 2 週
-function famWait(h){ h.famNo = { r:chance(.5) ? 'gone' : 'ok', wk:dk() + 2 }; famMom(h, 'sick'); }
+function famGo(h, w){ h.famT = { r:w ? (chance(.5) ? 'late' : 'ok') : (chance(.3) ? 'gone' : 'ok'), w, at:w ? null : dk() }; h.visit = w || offline ? 3 : 2; famMom(h, 'sick'); famLtr(h); }   // 「做完再回去」下一週才出門（3 → 出門那週剩 2），兩種都離開 2 週
+function famWait(h){ h.famNo = { r:chance(.5) ? 'gone' : 'ok', wk:dk() + 2 }; famMom(h, 'sick'); famLtr(h); }
 // ---------- 他回來那一刻（sim.js visitReturn） ----------
 function famHome(h){ const F = h.famT; delete h.famT; h.famDue = { r:F.r, w:F.w }; if (offline) famOff(h); }
-function famOff(h){ const D = h.famDue; if (!D) return; const t = famLines(h, D)[0].replace(/\{叫你\}/g, callYou(h)); h.famLater = { t, wk:dk(), e:famApply(h) }; }   // 離線：結果只寫一行，等你回來他說第一句
+function famOff(h){ const D = h.famDue; if (!D) return; if (D.said) { famApply(h); return; }   /* 話已經說過了，只差算結果 */ const t = famLines(h, D)[0].replace(/\{叫你\}/g, callYou(h)); h.famLater = { t, wk:dk(), e:famApply(h) }; }   // 離線：結果只寫一行，等你回來他說第一句
 function famSay(h){ const D = h.famDue; if (!D || D.said) return; D.said = 1; FAM_AT = performance.now(); if (D.w === 2) ev('warn', '家書', `${h.name}家裡又來信了`); famTalk(famLines(h, D)); }
+const famSl = () => dk() * 2 + (hourOf() >= 13 ? 1 : 0);   // 上午、下午各最多自言自語一句
 // 說完了，結果才算
 function famApply(h){ const D = h.famDue; if (!D) return ''; delete h.famDue; const n = h.name, P = pron(h); let t;   // 回傳紀錄寫的那一行（離線回來的卡片也用）
   if (D.r === 'ok') { famMom(h, 'ok'); ev('good', '家書', t = D.w === 2 ? `家裡來信：${n}的媽媽好多了` : `${n}的媽媽好多了`); return t; }
-  famMom(h, 'dead'); h.famQ = { wk:dk(), d:S.day, w:D.w };
+  famMom(h, 'dead'); h.famQ = { wk:dk(), d:S.day, w:D.w, sl:famSl() };
   if (D.w === 0) { ev('bad', '告別', t = `${n}的媽媽走了，${P}趕上了最後一面`); adj('mood', -15); logLife('媽媽過世，趕上了最後一面'); }
   else if (D.w === 1) { ev('bad', '遺憾', t = `${n}趕到之前，媽媽就走了`); adj('mood', -30); adj('trust', -10); h.st.forced += 10; remember('familyLate'); logLife('沒能見到媽媽最後一面'); }
   else { ev('bad', '遺憾', t = `家裡來信：${n}的媽媽過世了，${P}沒能回去`); adj('trust', -15); logLife('媽媽過世時，被經紀人留下來工作'); }
@@ -43,7 +49,7 @@ const famRest = h => !!h && (!!h.famDue || (!!h.famQ && h.famQ.w !== 2 && dk() =
 const famBusy = () => !!S.q || (typeof DR !== 'undefined' && !!DR) || (typeof LFE !== 'undefined' && !!LFE) || !!document.querySelector('#mission.on');
 const famIn = h => !busyAway(h) && !h.mission && h.act !== 'visit' && !isAsleep() && hourOf() >= 7 && hourOf() < 22;
 function famTick(){ const h = S && H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
-  if (offline) { if (h.famNo && dk() >= h.famNo.wk) { h.famDue = { r:h.famNo.r, w:2 }; delete h.famNo; famOff(h); } return; }
+  if (offline) { if (h.famDue) famOff(h); if (h.famNo && dk() >= h.famNo.wk) { h.famDue = { r:h.famNo.r, w:2 }; delete h.famNo; famOff(h); } return; }
   const trip = h.tripPend === 'visit' || (typeof TRIP !== 'undefined' && TRIP && TRIP.k === 'visit');
   if (h.famT && !(h.visit > 0) && h.act !== 'visit' && !trip) famHome(h);   // 回程被別的事打斷（被關……）：結果照樣說
   if (h.famNo && dk() >= h.famNo.wk && (dk() > h.famNo.wk + 2 || famIn(h)) && !famBusy()) { h.famDue = { r:h.famNo.r, w:2 }; delete h.famNo; }
@@ -61,13 +67,21 @@ function famCard(h, m){ if (h.famT && h.act === 'visit') return h.famT.at === dk
   const Q = h.famQ; if (!Q || !(m === Q.d || (m === Q.d - 1 && dk() - Q.wk <= 1))) return null;
   const L = FAM_L.month.slice(0, Q.w === 2 ? 1 : Q.w === 1 ? 2 : 3); return { t:L[m % L.length] }; }   // 沒讓他回去、沒趕上的，不說「謝謝你讓我慢慢來」
 // ---------- 心情那幾個字 ----------
-const famMood = h => h.famT || h.famDue || h.famNo ? '很擔心家裡' : momDead(h) && dk() - h.fam.mom.w < 4 ? '還在想媽媽' : '';
+const famMood = h => famHold(h) ? '很擔心家裡' : momDead(h) && dk() - h.fam.mom.w < 4 ? '還在想媽媽' : '';
 // ---------- 媽媽過世以後，不說媽媽還在的話 ----------
-const momFix = (t, h = S && H()) => !h || !momDead(h) || /當.{0,6}爸媽/.test(t) ? t : String(t).replace(/爸爸媽媽|爸媽/g, '爸爸').replace(/爸、媽/g, '爸');
-const momAlive = t => (/媽/.test(t) && !/小時候.{0,10}媽|我媽就抱著|鳥媽媽|當我媽|像我媽|當.{0,6}爸媽/.test(t)) || /家裡來信了，都好|我家的人到現在/.test(t);
-function momSay(t){ const h = S && H(); if (FAM_IN || !h || !momDead(h)) return t; if (famQuiet(h) && !talkNow() && /哈哈|！！|吼|好餓|超飽|為了正義/.test(t)) return null;   /* 剛知道的那一週：自己冒出來的話不大聲笑鬧，回答你的不擋 */ const r = momFix(t, h); return momAlive(r) ? null : r; }   // null＝這句不說
-{ const c0 = chatter; chatter = function(){ const h = H(), Q = h && h.famQ; if (h && h.famT && h.act === 'visit') return; if (!Q || dk() - Q.wk > 1) return c0.apply(this, arguments);   // 剛知道的那一週，自言自語只說這幾句
-  if (h.famDue) return; const L = FAM_L.quiet.filter(t => !/天氣很好/.test(t) || S.weather === 'clear'); if (Q.w === 0) L.push(FAM_L.quiet0); const f = L.filter(t => t !== Q.last); FAM_IN++; try { say(Q.last = pick(f)); } finally { FAM_IN--; } }; }
+const momKid = /當.{0,6}爸媽|是爸媽/;   // 說的是他自己當了爸媽
+const momFix = (t, h = S && H()) => !h || !momDead(h) || momKid.test(t) ? t : String(t).replace('家裡來信了，都好。', '').replace(/爸爸媽媽|爸媽/g, '爸爸').replace(/爸、媽/g, '爸');
+const momAlive = t => (/媽/.test(t) && !/小時候.{0,10}媽|我媽就抱著|鳥媽媽|當我媽|像我媽/.test(t) && !momKid.test(t));
+function famMut(h){ const Q = h.famQ; if (!Q || h.famDue || famSl() === Q.sl || S.q) return null; Q.sl = famSl(); const L = FAM_L.quiet.filter(t => !/天氣很好/.test(t) || S.weather === 'clear'); if (Q.w === 0) L.push(FAM_L.quiet0); return Q.last = pick(L.filter(t => t !== Q.last)); }   // 剛知道的那一週，他自己冒出來的話只有這幾句
+// 他要說的話先過這裡；null＝這句不說。回答你的話一定有聲音
+function momSay(t){ const h = S && H(); if (FAM_IN || !h) return t; const me = talkNow();
+  if (!me && !momKid.test(t)) { if (h.famT && h.act === 'visit') return null; if (famQuiet(h)) return famMut(h); }
+  if (!momDead(h)) return t; const r = momFix(t, h); return !momAlive(r) ? r : me ? '……沒事，我只是想到家裡的事。' : null; }
+{ const c0 = chatter; chatter = function(){ const h = H(); if (h && ((h.famT && h.act === 'visit') || famQuiet(h))) { const t = famQuiet(h) && famMut(h); if (t) { FAM_IN++; try { say(t); } finally { FAM_IN--; } } return; } return c0.apply(this, arguments); }; }
+{ const q0 = dqAsk; dqAsk = function(h, slot){ if (h && (famHold(h) || famQuiet(h))) return false; return q0(h, slot); }; }   // 早餐、回粉絲信這種小問題也先不問
+// 舊存檔：媽媽已經在舊版過世的，補上；停在「放你三週假」的那一題，字改成現在的
+function famOld(o){ const h = o && o.hero; if (!h) return; [o.q, ...(o.qq || []), ...(o.bigQ || [])].forEach(q => { if (q && q.key === 'nego' && Array.isArray(q.opts)) q.opts = q.opts.map(t => typeof t === 'string' ? t.replace('三週', '一週') : t); });
+  if (h.fam && h.fam.mom) return; const L = (h.log || []).find(x => /^(家人過世，趕上了最後一面|沒能見到家人最後一面|家人過世時，被經紀人留下來工作)$/.test(x.t)); if (L) { h.fam = h.fam || {}; h.fam.mom = { st:'dead', d:L.d, w:L.d * 4 }; } }
 { const a0 = ask; ask = function(key, text, opts, data, days){ { const h = S && H(); if (h && Q_AUTO.includes(key) && (h.act === 'visit' || famQuiet(h))) return; }   /* 人在老家、剛知道的那一週：記者、下戰帖的不找他 */ if (S && momDead(H()) && key !== 'family') { text = momFix(text); if (Array.isArray(opts)) opts = opts.map(o => typeof o === 'string' ? momFix(o) : o); } return a0(key, text, opts, data, days); }; }
 { const d = DREAMS.find(x => x.k === 'parents'); if (d) { const n = d.n; Object.defineProperty(d, 'n', { get:() => momFix(n), enumerable:true, configurable:true }); } }
 

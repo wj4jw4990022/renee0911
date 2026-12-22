@@ -34,7 +34,7 @@ function ltrBody(h){ const v = voiceOf(h), st = lifeStage(h.age ?? 20), p = ltrP
   if (offline || !lifeOk(h) || S.day < 1 || (typeof t1Safe === 'function' && t1Safe())) return;
   if (!h.ltrSnap) { h.ltrSnap = ltrSnap(h); if (h.goal !== 'filial') return; }   // 第一封：從現在開始算這陣子的事
   if (h.goal !== 'filial' && (S.day - h.ltrSnap.d) < 2) return;
-  if (['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
+  if (['dead', 'retired', 'left', 'dying'].includes(h.act) || famHold(h) || famMood(h)) return;   // 家裡來信出事那段時間不寫（§I2-5b）
   if (h.ltrDue) ltrSend(h, h.ltrDue.t);   // 上一封還沒拿來：他自己寄了
   h.ltrDue = { t:ltrBody(h), d:S.day }; h.ltrSnap = ltrSnap(h);
 } catch (e) { console.error(e); } }; }
@@ -42,7 +42,7 @@ function ltrBody(h){ const v = voiceOf(h), st = lifeStage(h.age ?? 20), p = ltrP
 function ltrSend(h, t, opened){ const sa = String(t).match(/^(爸、媽|爸|家裡的大家)好?[，！、]?/); let to = momFix('爸、媽', h); if (sa && sa[0].length < t.length) { to = sa[1]; t = t.slice(sa[0].length); }   // 開頭那句自己有稱呼，就搬去信紙抬頭，不重複
   addMsg('ev', `${h.name}寫給家裡「${t}」`, '信'); const m = S.msgs[S.msgs.length - 1]; m.to = to; m.home = 1; m.rd = opened ? 1 : 0; if (!opened) sys(`（${h.name}自己把寫給家裡的信寄了）`); return S.msgs.length - 1; }
 // 他拿著信往事務所走：跟大事一樣的條件（白天、在村子、沒陪著你、沒睡）
-const ltrWait = h => { try { const d = h && h.ltrDue, hr = hourOf(); return !!d && !offline && !S.bq && !S.q && hr >= 8 && hr <= 20.5 && !lzTwo() && !busyAway(h) && !sleeping() && heroMap(h) === 'vil' && !vCarry() && !(tourRound() >= 0) && !['hunt', 'dead', 'retired', 'left', 'dying'].includes(h.act); } catch (e) { return false; } };
+const ltrWait = h => { try { const d = h && h.ltrDue, hr = hourOf(); return !!d && !offline && !famHold(h) && !famQuiet(h) && !S.bq && !S.q && hr >= 8 && hr <= 20.5 && !lzTwo() && !busyAway(h) && !sleeping() && heroMap(h) === 'vil' && !vCarry() && !(tourRound() >= 0) && !['hunt', 'dead', 'retired', 'left', 'dying'].includes(h.act); } catch (e) { return false; } };
 { const g0 = vilGoal; vilGoal = function(h){ if (!bigWait(h) && ltrWait(h)) return ['office', 0]; return g0(h); }; }
 // 走到事務所門口：頭上冒信封泡泡
 function ltrTick(){ try { const h = S && H(); if (!h || offline) return; if (h.zone >= 0) h.ltrZ = h.zone;
