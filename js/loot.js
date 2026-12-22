@@ -121,7 +121,7 @@ function bagHome(quiet){ const h = H(); S.ware = S.ware || []; h.bag = h.bag || 
   const n = Math.min(WARE_MAX - S.ware.length, h.bag.length); if (n <= 0) return 0; S.ware.push(...h.bag.splice(0, n));
   if (!quiet && !offline) ev('good', '寶箱', `${h.name}把 ${n} 個寶箱${typeof featOn === 'function' && !featOn('ware') ? '帶回事務所放著' /* v22.73：倉庫還沒開，先不提倉庫 */ : '放進倉庫' /* v22.77（新手試玩：「倉庫」「事務所倉庫」以為是兩個地方） */}${h.bag.length ? `（倉庫滿了，還背著 ${h.bag.length} 個）` : ''}`); return n; }
 function lootDay(){ const h = H(); S.ware = S.ware || []; h.bag = h.bag || [];
-  const camp = h.act === 'mission' && h.mission && typeof mKind === 'function' && (mKind(h.mission) === 'trip' || !!h.mission.stay);   // 離線、或沒走進家門的：早上照舊補放（紮營的不放）
+  const camp = h.act === 'mission' && h.mission && typeof mKind === 'function' && (mKind(h.mission) === 'trip' || !!h.mission.stay) || !offline && h.postWake === dk() && !(cbOpen() && cbFar(h) && Math.abs(h.x - cbDoorX()) < 60);   // 離線、或沒走進家門的：早上照舊補放（紮營、住據點的不放，回村那天才放；王都分部跟村裡同一個倉庫，照放）
   if (!camp && (h.bag.length || matAny(h))) bagHome(true); }
 
 // ---------- v21.10 開寶箱動畫（開發者 12/9「物品從寶箱裡飛掉出來」，草圖 J 甲）：抖 → 打開發光 → 東西轉圈飛出、掉在旁邊彈一下 → 下面才出現卡片；點一下跳過　§E2-3

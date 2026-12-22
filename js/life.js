@@ -760,9 +760,9 @@ function lifeHour(h, hr){   // main.js simulate 每一刻呼叫（只在線上�
   if (!lifeOk(h)) return;
   bfGoodTick(h, hr);
   const D = S.dq;
-  if (D && D.day === dk() && !D.done && D.when === 'am' && hr >= 7 && hr < 9 && !S.q) { D.done = 1; if (!(h.mission && h.mission.stay)) dqAsk(h, 'am'); }   // v21.91：住在獵人小屋的早上，不問早餐、小孩發燒這些在村子才有的事
+  if (D && D.day === dk() && !D.done && D.when === 'am' && hr >= 7 && hr < 9 && !S.q) { D.done = 1; if (!(h.mission && h.mission.stay) && !atPost(h)) dqAsk(h, 'am'); }   // v21.91：住在獵人小屋的早上，不問早餐、小孩發燒這些在村子才有的事
   if (h.halfDay === dk() && h.act === 'hunt' && hr >= 12.5) { h.halfDay = null; goHome(); say(pickS(['半天到了，回去囉', '今天就到這裡'])); }
-  if (h.lateStart === dk() && h.act === 'hunt' && hr < 12 && heroMap(h) !== 'vil') { h.lateStart = null; h.tx = GX; h.ty = GY; }
+  if (h.lateStart === dk() && h.act === 'hunt' && hr < 12 && heroMap(h) !== 'vil' && !atPost(h)) { h.lateStart = null; h.tx = GX; h.ty = GY; }
   if (hr >= 18 && hr < 18.2 && (!S.mShot || S.mShot.day !== S.day)) shotTry(pick(DAILY_SHOT), 0);
 }
 function lifeLzHook(h){   // map.js lzTick：要開始休閒前。回 true＝先問一個問題
