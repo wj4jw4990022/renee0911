@@ -83,7 +83,7 @@ const STORY = {
           ev:[[], [], ['小屋的位置']], cl:['斗篷人說出了你這幾代的紀錄', '斗篷人讓他走了', '你知道組織的小屋在哪'] },
         q2:{ t:'他拿走鐵匠修好的舊劍，摸著劍柄說：「這把劍本來是要給我的。」老闆，我該怎麼做？', o:['當面問他：你是不是當年的那個勇者？', '劍交給他，我回家', '讓他走，我偷偷跟到小屋'],
           r:['他掀開帽子，臉很年輕，眼睛卻很老。他說：「你好好照顧他，我就不會再來。你要是像當年那樣……我會帶他走。」', '他拿了劍就走了。鐵匠鬆了一口氣：「有些事不知道比較好。」', '小屋牆上掛滿刻記號的劍，其中一把刻著我的名字。我抄了一張名單回來'],
-          ev:[[], [], ['名單']], cl:['第一位勇者還活著（鐵匠說：一百二十年前，你站在我爐子前面，跟現在一模一樣）', '劍物歸原主', '名單上有好幾個你帶過的勇者'], inf:[0, 0, 3] } } ] },
+          ev:[[], [], ['名單']], cl:() => ['第一位勇者還活著（鐵匠說：一百二十年前，你站在我爐子前面，跟現在一模一樣）', '劍物歸原主', (S.wall || []).length ? '名單上有好幾個你帶過的勇者' : '名單上寫滿了名字'], inf:[0, 0, 3] } } ] },
   mer:{ n:'消失的商隊', who:'商會的金老闆', tr:'商會的舊金秤', start:'金老闆壓低聲音：「一支商隊在荒地失蹤了，貨主不追究、也不報官……這不對勁。」',
     ch:[
       { n:'篷車殘骸', z:2, c:1, need:[['fam', 'mer'], ['cell', 2, 1]], wait:0,
@@ -166,7 +166,9 @@ const ST_END = { vil:['當面揭穿', '平安收場', '留一手'], mer:['攔下
 
 // ---------- 狀態 ----------
 function stS(k){ S.story = S.story || {}; const h = H(); let s = S.story[k];
-  if (!s || s.gen !== h.gen) { const ends = s ? s.ends || [] : []; s = S.story[k] = { gen:h.gen, ch:0, ans:[], ev:[], cl:[], next:0, on:0, ends }; } return s; }
+  if (!s || s.gen !== h.gen) { const ends = s ? s.ends || [] : [], b = s && s.bk; s = S.story[k] = { gen:h.gen, ch:0, ans:[], ev:[], cl:[], next:0, on:0, ends }; if (b) stFlush(b, '上一位勇者留下的：'); } return s; }
+// §故-2-3-演：結局的紀錄和改送的錢等演完才給；還沒看就換了勇者，換人時補上，不會不見
+function stFlush(b, pre = ''){ if (b.g) S.gold += b.g; (b.ms || []).forEach(([a, n, t]) => ev(a, n, pre + t)); b.g = 0; b.ms = []; }
 const stT = (k, v) => !!(S.stTr && S.stTr[k] === v);   // 拿到的寶物版本（每條一個，最新那次結局決定）
 const stTxt = x => typeof x === 'function' ? x() : x;
 function stNeedTxt(k, c){ const h = H(), L = [];
@@ -208,7 +210,7 @@ QH.story = function(a, d){ const h = H(), k = d.k, s = stS(k), D = STORY[k], c =
   let i = a >= 0 ? d.idx[a] : stAuto(h, d.idx, d.no || {}); if (d.no && d.no[i]) i = stAuto(h, d.idx, d.no);
   if (a >= 0 && d.no && d.no[d.idx[a]]) say(d.no[d.idx[a]]);
   const Q = d.si ? c.q2 : c.q; s.cur = s.cur || []; s.cur.push(i);
-  const r = stTxt(Q.r)[i]; if (r && !(c.final && d.si)) say(r);
+  let r = stTxt(Q.r)[i]; if (r && k === 'vil' && d.si && i === 1 && stvHas(k, d.ch)) r = r.split('。')[0]; if (r && !(c.final && d.si)) say(r);   // §故-2-3-演：鐵匠那半句等回到鐵匠鋪才說
   if (i === 0 && h.mission && (h.mission.story || c.z < 0)) { h.hp = Math.max(.2, (h.hp ?? 1) - .15); adj('stress', 5); }
   if (i === 1) adj('stress', -2);
   if (i === 2) S.infamy = (S.infamy || 0) + 1;
@@ -238,9 +240,9 @@ function stEnd(k){ const h = H(), s = stS(k), D = STORY[k], c = D.ch[s.ch]; let 
   const t = c.final ? ['他放下了劍，說他想留下來，當你們的幫手。', `他帶走了${h.name}。牆上只留下一句：「你還是沒變。」`, '他走了，說會一直看著你。'][e] : stTxt(c.q2.r)[e];
   const b = s.bk, out = (...m) => { if (b) (b.ms = b.ms || []).push(m); else ev(...m); };   // §故-2-3-演：有動畫的，結局和寶物等演完才寫
   out(e === 1 && c.final ? 'bad' : 'good', '結局', `「${D.n}」結局：${ST_END[k][e]}。${t}`); if (!offline && !b) say(e === 1 && c.final ? '……老闆，對不起' : pickS(['結束了……吧', '這件事我會一直記得', '原來是這樣']));
-  logLife(`走完故事「${D.n}」（${ST_END[k][e]}）`);
+  logLife(`走完故事「${D.n}」${b ? '' : `（${ST_END[k][e]}）`}`);
   const eff = ST_TR[k][e]; S.stTr = S.stTr || {}; S.stTrSeen = S.stTrSeen || {}; const seen = S.stTrSeen[k] = S.stTrSeen[k] || [];
-  if (eff) { if (seen.includes(e)) { const g = 400 * (Math.max(0, c.z) + 1); S.gold += g; if (b) b.g = g; out('good', '故事', `這個結局以前走過了，${D.who}改送 ${fmt(g)} 金`); }
+  if (eff) { if (seen.includes(e)) { const g = 400 * (Math.max(0, c.z) + 1); if (b) b.g = g; else S.gold += g; out('good', '故事', `這個結局以前走過了，${D.who}改送 ${fmt(g)} 金`); }
     else { const had = S.stTr[k] != null; seen.push(e); S.stTr[k] = e; if (b) b.x = eff; out('good', '寶物', `拿到「${D.tr}」${had ? '（換成新的效果）' : ''}：${eff}`); if (k === 'guild' && e === 0) h.trust = Math.min(100, h.trust + 10); } }
   if (c.final && e === 1) setTimeout(() => { try { die(`被第一位勇者帶走了`, 'left'); } catch (x) {} }, 2500);
   renderAll(); }
@@ -251,15 +253,17 @@ setInterval(() => { try { if (!S || offline) return; stQq(); if (S.q || (S.qq ||
 const stPause = h => !!(S.q && S.q.key === 'story' && h && h.mission && h.mission.story) || typeof stvPause === 'function' && stvPause(h);   // 問的時候他停在原地等你回
 
 // ---------- 案件簿（故-3-3 甲：上面證物格、下面各章一行） ----------
-function stView(k){ const D = STORY[k], s = stS(k), h = H(), ends = s.ends || [];
+function stView(k){ const D = STORY[k], s = stS(k), h = H(); let ends = s.ends || [];
   const evs = s.ev.slice(0, 8), slots = Math.max(5, evs.length);
   const evRow = `<div class="pb ns stev">${Array.from({ length:slots }, (_, i) => evs[i] ? `<span class="stec" title="${esc(evs[i])}">${stImg(evs[i], 36)}<small>${esc(evs[i])}</small></span>` : `<span class="stec off">${IC('問號', 2, 1)}<small>？</small></span>`).join('')}</div>`;
-  const rows = D.ch.map((c, i) => { const done = i < s.ch, cur = i === s.ch && s.ch < D.ch.length, cl = s.cl.filter(x => x.ch === i).map(x => x.t).join('；');
+  const pe = s.bk ? s.bk.c || 0 : -1, pl = pe >= 0 && D.ch[pe].last;   // §故-2-3-演：結尾還沒演，那一章先不打勾、不寫線索和結局
+  const rows = D.ch.map((c, i) => { const done = i < s.ch && i !== pe, cur = pe >= 0 ? i === pe : i === s.ch && s.ch < D.ch.length, cl = s.cl.filter(x => x.ch === i).map(x => x.t).join('；');
     if (done) return `<div class="pb ns strw ok"><b>✓ 第 ${i + 1} 章　${esc(c.n)}</b><small>${esc(cl || '—')}</small></div>`;
     if (cur) { const miss = stNeedTxt(k, c), wt = Math.max(0, (s.next || 0) - S.day), tx = s.dq ? `${h.name}有事要跟你說` : s.op || s.bk ? `${stvWho()}在等你，點一下${stvAt() === 'office' ? '事務所' : '鐵匠鋪'}` : s.on ? '委託已經送來，在委託板上' : [...miss, wt ? `再等 ${wt} 個月` : ''].filter(Boolean).join('、') || '快了';
       return `<div class="pb ns strw now"><b>第 ${i + 1} 章　${s.ch || s.on ? esc(c.n) : '？？？'}</b><small>${esc(tx)}</small></div>`; }
     return `<div class="pb ns strw lock"><b>第 ${i + 1} 章　？？？</b><small>${esc(i === D.ch.length - 1 ? '最後會怎麼樣，看你一路怎麼選' : '還沒解開')}</small></div>`; }).join('');
-  const tr = S.stTr && S.stTr[k] != null ? `<div class="pb ns strw tr">${stImg(D.tr, 36)}<div><b>${esc(D.tr)}</b><small>${esc(ST_TR[k][S.stTr[k]])}</small></div></div>` : '';
+  const tr = S.stTr && S.stTr[k] != null && !(pl && s.bk.x) ? `<div class="pb ns strw tr">${stImg(D.tr, 36)}<div><b>${esc(D.tr)}</b><small>${esc(ST_TR[k][S.stTr[k]])}</small></div></div>` : '';
+  if (pl) ends = ends.slice(0, -1);
   const old = ends.length ? `<div class="f14 mu bzc">看過的結局：${ends.map(e => `第 ${e.gen} 代・${esc(e.name)}：${ST_END[k][e.e]}`).join('、')}</div>` : '';
   return evRow + rows + tr + old; }
 function stPop(k){ const D = STORY[k], s = stS(k); bzPop(stView(k), s.ch || s.on || (s.ends || []).length ? `${D.n}・${BIZ[k].n}` : `？？？・${BIZ[k].n}`, '問號'); }
