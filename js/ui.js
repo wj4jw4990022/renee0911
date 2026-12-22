@@ -1479,3 +1479,6 @@ $('bSpeed').onclick = () => { S.speed = S.speed === 1 ? 3 : S.speed === 3 ? 10 :
 let toastT = null;
 function toast(t){ const el = $('toast'); el.textContent = t; el.classList.toggle('up', !!document.querySelector('#mission.on, #pop.on, #sheet.on, #app .sheet.on'));   /* v22.53：小卡或面板開著時飄到上面，不疊在卡片上 */ el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => { el.classList.remove('on'); toastT = setTimeout(() => { if (!el.classList.contains('on')) el.textContent = ''; }, 500); }, 1600); }   // v22.84（Duet 五局：「還沒開放」的字一直留著）：收起來後把字清掉
 
+// §K0 v23.09（試跑 12/22：照鈴鐺那句點開待辦沒關，新功能卡、他的問題一直等；方絢「可以」）：待辦打開 10 秒沒碰就自己收起來
+{ let AT = 0; const mark = () => { AT = performance.now(); }; $('bell').addEventListener('click', mark); $('alerts').addEventListener('pointerdown', mark); $('alerts').addEventListener('scroll', mark, true);
+  setInterval(() => { try { const A = $('alerts'); if (A && A.classList.contains('open') && performance.now() - AT > 10000) { A.classList.remove('open'); $('bell').classList.remove('open'); } } catch (e) {} }, 1000); }
