@@ -58,12 +58,13 @@ function famOf(h){ h = h || H(); if (!h) return { home:'far', mom:{ st:'ok' }, d
 const famFar = h => famOf(h).home !== 'village';           // 爸媽住老家：才會寫信、寄醃菜、回老家
 const famMomGone = h => famGone(famOf(h).mom);
 const famWid = h => { const m = famOf(h).mate; return m && m.st === 'dead' ? m : null; };   // 另一半過世了
+const famWidQ = h => { const w = famWid(h); return !!w && (w.w != null ? dk() - w.w <= 1 : w.d === S.day); };   // 另一半剛過世那週＋下一週：記者、下戰帖的不找他
 const famNoLove = h => !(h || H()).partner && !!famWid(h);   // 方絢 12/22「另一半過世後，一輩子都不會喜歡別人」
 const famParent = (h, id) => { const F = h && h.fam; return !!F && !!id && ['mom', 'dad'].some(k => F[k] && F[k].id === id); };
 const famRing = h => !!(h && (h.married || (h.fam && h.fam.mate && h.fam.mate.wed)));   // 戒指一直戴著
 // 有人過世（sim.js npcDies）：另一半、住在村子裡的爸媽
 function famDies(h, n){ if (!h) return; const F = famOf(h);
-  if (n.id === h.partner) { F.mate = { id:n.id, n:n.name, st:'dead', d:S.day, wed:h.married ? 1 : 0 }; h.partner = null; h.married = 0; if (h.wish && ['partner', 'married'].includes(h.wish.hook)) h.wish = null; }
+  if (n.id === h.partner) { F.mate = { id:n.id, n:n.name, st:'dead', d:S.day, w:dk(), wed:h.married ? 1 : 0 }; h.partner = null; h.married = 0; if (h.wish && ['partner', 'married'].includes(h.wish.hook)) h.wish = null; }
   ['mom', 'dad'].forEach(k => { if (F[k].id === n.id) { F[k].st = 'dead'; F[k].d = S.day; } }); }
 
 // ---------- 這句話現在能不能說 ----------

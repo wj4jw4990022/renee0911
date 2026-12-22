@@ -79,12 +79,13 @@ function famMut(h){ const Q = h.famQ; if (!Q || h.famDue || famSl() === Q.sl || 
 function momSay(t){ const h = S && H(); if (FAM_IN || !h) return t; const me = talkNow();
   if (!me && !momKid.test(t)) { if (h.famT && h.act === 'visit') return null; if (famQuiet(h)) return famMut(h); }
   if (!momDead(h)) return t; const r = momFix(t, h); return !momAlive(r) ? r : me ? '……沒事，我只是想到家裡的事。' : null; }
-{ const c0 = chatter; chatter = function(){ const h = H(); if (h && ((h.famT && h.act === 'visit') || famQuiet(h))) { const t = famQuiet(h) && famMut(h); if (t) { FAM_IN++; try { say(t); } finally { FAM_IN--; } } return; } return c0.apply(this, arguments); }; }
+{ const c0 = chatter; chatter = function(){ const h = H(); if (h && famWidQ(h)) return;   /* §B7 另一半剛過世：平常的閒聊先不說 */
+    if (h && ((h.famT && h.act === 'visit') || famQuiet(h))) { const t = famQuiet(h) && famMut(h); if (t) { FAM_IN++; try { say(t); } finally { FAM_IN--; } } return; } return c0.apply(this, arguments); }; }
 { const q0 = dqAsk; dqAsk = function(h, slot){ if (h && (famHold(h) || famQuiet(h))) return false; return q0(h, slot); }; }   // 早餐、回粉絲信這種小問題也先不問
 // 舊存檔：媽媽已經在舊版過世的，補上；停在「放你三週假」的那一題，字改成現在的
 function famOld(o){ const h = o && o.hero; if (!h) return; [o.q, ...(o.qq || []), ...(o.bigQ || [])].forEach(q => { if (q && q.key === 'nego' && Array.isArray(q.opts)) q.opts = q.opts.map(t => typeof t === 'string' ? t.replace('三週', '一週') : t); });
   if (h.fam && h.fam.mom) return; const L = (h.log || []).find(x => /^(家人過世，趕上了最後一面|沒能見到家人最後一面|家人過世時，被經紀人留下來工作)$/.test(x.t)); if (L) { h.fam = h.fam || {}; h.fam.mom = { st:'dead', d:L.d, w:L.d * 4 }; } }
-{ const a0 = ask; ask = function(key, text, opts, data, days){ { const h = S && H(); if (h && Q_AUTO.includes(key) && (h.act === 'visit' || famQuiet(h))) return; }   /* 人在老家、剛知道的那一週：記者、下戰帖的不找他 */ if (S && momDead(H()) && key !== 'family') { text = momFix(text); if (Array.isArray(opts)) opts = opts.map(o => typeof o === 'string' ? momFix(o) : o); } return a0(key, text, opts, data, days); }; }
+{ const a0 = ask; ask = function(key, text, opts, data, days){ { const h = S && H(); if (h && Q_AUTO.includes(key) && (h.act === 'visit' || famQuiet(h) || famWidQ(h))) return; }   /* 人在老家、剛知道的那一週、另一半剛過世：記者、下戰帖的不找他 */ if (S && momDead(H()) && key !== 'family') { text = momFix(text); if (Array.isArray(opts)) opts = opts.map(o => typeof o === 'string' ? momFix(o) : o); } return a0(key, text, opts, data, days); }; }
 { const d = DREAMS.find(x => x.k === 'parents'); if (d) { const n = d.n; Object.defineProperty(d, 'n', { get:() => momFix(n), enumerable:true, configurable:true }); } }
 
 // ---------- 左上小畫面：他坐在床邊照顧媽媽 ----------
