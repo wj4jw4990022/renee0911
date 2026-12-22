@@ -1,3 +1,4 @@
+# 重跑後要再跑 tools/item_icons.py（§K6-5 Q 版的圖是那支換進來的）
 import base64, io, json
 from PIL import Image
 def src(p, stop): t = open(p, encoding='utf-8').read(); return t[:t.index(stop)] if stop else t

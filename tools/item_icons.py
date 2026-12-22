@@ -88,7 +88,7 @@ Q = {   # 代號: (名字, 字格, 顏色)
     {'b': '#b87a56', 'B': '#855040', 'r': '#e8606a', 'R': '#b8404e', 'y': '#ffd84a', 'Y': '#f0a030', 'o': '#f0a030', 'W': '#ffffff'}),
 }
 # 小圖版藥水 10×13（選單「照顧」、他喝藥水、頭上買東西的小牌子）：跟上面的小瓶同一個樣子
-MINI = ['.kkkk.', '.kKKK.', '.gggG.', 'rrrrrR', 'rWWrrR', 'rWrrrR', 'rrrrrR', 'rrrrRR', '.RRRR.']
+MINI = ['..kk..', '..kK..', '.gggG.', '.rrrR.', 'rWWrrR', 'rWrrrR', 'rrrrRR', 'rrrrRR', '.RRRR.']
 UI = {'照顧':('js/art.js', 'pot_h0'), '體力藥水':('js/life.js', 'pot_s0'), '魔力藥水':('js/life.js', 'pot_m0')}
 def main():
     out = {k:art(r, p) for k, (n, r, p) in Q.items()}; mini = {k:art(MINI, Q[c][2], 10, 13) for k, (f, c) in UI.items()}

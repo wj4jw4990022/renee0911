@@ -1015,8 +1015,8 @@ function pickHero(i){ if (S) S.needPick = 0;
 }
 // v18.44：體力、魔力藥水圖示（Q 版小瓶，由 tools/item_icons.py 換進來，§K6-5；血量藥水沿用「照顧」的紅藥水）
 if (typeof ART !== 'undefined' && ART.ui) Object.assign(ART.ui, {
-  '體力藥水':[10, 13, 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAANCAYAAACQN/8FAAAAmElEQVR4nGNkgAJ7NcP/DFjAwVvnGRkYGBiY8ClClmNBFlzZ44miKLxkO5yNopCBgYHh4tELWE1mRLZ29blTcInzt58ytIUHYip02GaJYcrxs68ZftbeYYB7BgYalKcyNChPxWo1E7pAw91swgpxKcJqIrL7kAGKr9mbVVAkYR5hYGBgYGRgwB8zDAyQaGSCMfApYmBgYAAAA+0xvkfDn6oAAAAASUVORK5CYII='],
-  '魔力藥水':[10, 13, 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAANCAYAAACQN/8FAAAAmElEQVR4nGNkgAJ7NcP/DFjAwVvnGRkYGBiY8ClClmNBFlzZ44miKLxkO5yNopCBgYHh4tELWE1mRLZ29blTcInzt58ytIUHYiqU7DuOYcr10/cYBJZHM8A9AwPLvdkZlnuzY7WaCV0gcutPwgpxKcJqIrL7kAGKrz9ELkWRhHmEgYGBgZGBAX/MMDBAopEJxsCniIGBgQEA2R0wvwMx8yQAAAAASUVORK5CYII='],
+  '體力藥水':[10, 13, 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAANCAYAAACQN/8FAAAApklEQVR4nGNkQAL2aob/kfkHb51nhLGZcClCF2NCl1zZ48mwsscTXRiiEN20i0cvYJjKgqxg9blTDAwMDAyGTgwMVRFPGdrCA+FyjMimOWyzhEscP/ua4WftHVSrYYoalKcyNChPZWBgYGCwNBZlYG9WwVQIAw13szE8gqEQWdHxs69xK8QHUDyD7CYGBgYUzzAyMGCPFWRw8NZ5RiYYA58iBgYGBgDwZzVHrwOGVQAAAABJRU5ErkJggg=='],
+  '魔力藥水':[10, 13, 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAANCAYAAACQN/8FAAAArUlEQVR4nGNkQAL2aob/kfkHb51nhLGZcClCF2NCl1zZ48mwsscTXRiiEN20i0cvYJjKgqxg9blTDAwMDAyGTgwMVRFPGdrCA+FyLMim5R34C5e4fvobgwCSqXA3SvYdZ1juzc6w3JudgYGBgUHTVInhQ+RSVDcig8itPzE8gqEQWdH10/dwK8QHGJE9g+wmBgYGBoHl0QiFDAzYYwUZHLx1npEJxsCniIGBgQEA6OI3MeQkqIMAAAAASUVORK5CYII='],
 });
 // v18.47：花錢頁「素材」分頁的圖示（史萊姆黏液，design-wip design/ui/material/icons）
 if (typeof ART !== 'undefined' && ART.ui && typeof MAT_IMG !== 'undefined') ART.ui['素材'] = [16, 16, MAT_IMG['0_0']];
