@@ -198,14 +198,17 @@ const g5ArmP = h => clamp(.45 + (h.trait === 'hot' ? .1 : 0) + Math.min(.15, h.l
 const g5ArmPay = (h, w) => { if (w) h.wallet += ri(10, 30); else h.wallet = Math.max(0, (h.wallet || 0) - 10); };
 const g5LzBusy = () => !!S.lz && S.lz.day === dk() && (!!S.lz.with || S.lz.k === 'boss');
 // 他在外面走、或傍晚已經回到家裡（出門走過去）
+// 他已經坐在酒館裡：比腕力就在這裡，照樣可以開口、可以演
+const g5Tav = f => { if (V.inside !== 'tavern') return f(); V.inside = 'home'; try { return f(); } finally { V.inside = 'tavern'; } };
 const g5Home = (h, from) => g5VilOk(h, true) && (!V.inside || V.inside === 'home' && hourOf() >= from);
-function g5ArmDue(h){ const G = g5(); return G.arm == null && !g5First1() && S.day >= 4 && wkOf() >= 2 && G.m !== S.day && S.featWk !== dk() && !!g5Smith() && !!g5Tao() && !(h.date && h.date.day === dk()) && !S.agOut && hourOf() < 19.5; }
-function g5ArmAsk(h){ const G = g5(), hr = hourOf(); if (!g5ArmDue(h) || hr < 17.5 || S.bq || g5LzBusy() || popBusy() || !g5Home(h, 17.5)) return;
+const g5Nite = h => h.act === 'mission' && !!h.mission && (nightJob(h.mission) || !!h.mission.nite);   // 今晚要上夜班
+function g5ArmDue(h){ const G = g5(); return G.arm == null && !g5First1() && S.day >= 4 && wkOf() >= (S.day > 4 ? 1 : 2) && G.m !== S.day && S.featWk !== dk() && !!g5Smith() && !!g5Tao() && !(h.date && h.date.day === dk()) && !S.agOut && hourOf() < 20.5 && !g5Nite(h) && !g5EveDue(h); }   // 做委託 18:30 才收工、你跑業務回來也趕得上；第 5 個月沒演到，之後第 2 週起就補
+function g5ArmAsk(h){ const G = g5(), hr = hourOf(); if (!g5ArmDue(h) || hr < 17.5 || S.bq || g5LzBusy() || popBusy() || !g5Tav(() => g5Home(h, 17.5)) || V.inside === 'tavern' && S.lz && S.lz.k === 'arm') return;   // 他自己已經在比了就不問
   G.arm = dk(); G.m = S.day; S.bq = { q:{ key:'g5arm', text:'老葛今晚要跟我比腕力。來幫我加油？', opts:['走，我去', '你去就好'], data:{}, bid:Date.now() + '' + ri(0, 9999) }, hn:h.name, wk:dk(), h0:hr, slot:'pm', seen:0, fade:0 }; bqDraw(); save(); }
 function g5ArmSelf(h){ const G = g5(), w = chance(g5ArmP(h)) ? 1 : 0; g5ArmPay(h, w); adj('mood', w ? 5 : -2); G.armR = { w, wk:G.arm }; G.armD = 1; G5GO = 0;   // 他自己去：今晚休閒改成比腕力
   const z = S.lz; if (dk() === G.arm && hourOf() < 21.5 && !(z && z.day === dk() && (z.with || z.bye || z.k === 'boss'))) {   // 原本挑的休閒就不去了（不另外結算，免得同一晚講兩種結果）
     S.lz = { day:dk(), k:'arm', t0:hourOf(), asked:1, talk:1, g5:1 }; } }
-QH.g5arm = function(i){ const h = H(); if (i === 0 && dk() === g5().arm) { G5GO = dk(); say('走！看我的！'); return; } g5ArmSelf(h); if (i === 1) say('好，那我自己去。等我的好消息！'); };
+QH.g5arm = function(i){ const h = H(); if (i === 0 && dk() === g5().arm && hourOf() < 21.9) { G5GO = dk(); say('走！看我的！'); return; } if (i === 0) { g5().armD = 1; say('老葛剛回去了，今晚不比了。'); return; } g5ArmSelf(h); if (i === 1) say('好，那我自己去。等我的好消息！'); };
 { const s0 = lzSettle; lzSettle = function(h, z){ if (z && z.g5) return; return s0.apply(this, arguments); }; }   // 結果已經算過了
 // 力量條現在推到哪（map.js PIP_DRAW.arm 畫）
 const G5_ST = [.18, .38, .62, .86], G5_LO = [.18, .3, .5];
@@ -249,7 +252,7 @@ const g5DishI = (k, s = 2) => { const c = g5DishC(k, 0); if (!c) return ''; cons
 const g5Want = () => { const D = S && S.g5 && S.g5.dish; return D && !D.end && D.left > 0 && (S.gen || 1) === 1 ? D : null; };
 function g5Todo(){ const D = g5Want(), h = H(); return D && !(h.date && h.date.day === dk() && h.date.k === 'meal') ? ['', `他想吃${G5_DS[D.k][0]}，約他吃飯就吃得到（剩 ${D.left} 週）`, 'dish', '', g5DishI(D.k, 1.5), 'w'] : null; }
 const g5DishTag = () => { const D = g5Want(); return D ? `<span class="g5dt">${g5DishI(D.k, 2)}</span>` : ''; };
-function g5DishDue(h){ const G = g5(); if (G.dish || g5First1() || S.day < 5 || (G.arm == null && S.day < 8) || wkOf() < 1 || G.m === S.day || S.featWk === dk() || !g5Tao() || h.date && h.date.day === dk() || S.agOut || S.bq || !featOn('tlk')) return false;
+function g5DishDue(h){ const G = g5(); if (G.dish || g5Nite(h) || g5First1() || S.day < 5 || (G.arm == null && S.day < 6 && wkOf() < 3) || wkOf() < 1 || G.m === S.day || S.featWk === dk() || !g5Tao() || h.date && h.date.day === dk() || S.agOut || S.bq || !featOn('tlk')) return false;
   const M = TALK.find(t => t.k === 'meal'); return !talkLeft(h, 'meal') && S.gold >= M.cost && !meetNo(h); }   // 約得到的時候才開口
 function g5DishAsk(h){ const G = g5(), k = pick(Object.keys(G5_DS));
   g5Play({ leg:'走過酒館門口', x:VD.tavern, t:VT.tavern || 0, dur:6400, endX:VD.tavern - 8,
@@ -290,8 +293,11 @@ function g5Hold(){ try { const h = H(), hr = hourOf(); if (!g5G1() || !g5Kid() |
 { const j0 = lzJoinAsk; lzJoinAsk = function(){ if (g5Hold()) return; return j0.apply(this, arguments); };
   const a0 = ask; ask = function(key, text, opts, data, days){ if (key === 'daily' && !offline && g5Hold()) { bqAuto({ key, text, opts, data:data || {} }, false); return; } return a0.apply(this, arguments); }; }
 
+// 輪到演的那晚，他打完怪就回村，不在外面紮營
+{ const c0 = campWant; campWant = function(h){ if (h === H() && g5Hold()) return false; return c0.apply(this, arguments); }; }
+
 // ================= 每一格畫面看一次（開 3 倍、10 倍也不會漏掉） =================
-function g5Month(h, hr){ const G = g5(); if (G5GO) { if (G5GO !== dk() || hr >= 21.5) { G5GO = 0; g5ArmSelf(h); } else if (g5VilOk(h, true)) { G5GO = 0; g5ArmPlay(h); } return; }
+function g5Month(h, hr){ const G = g5(); if (G5GO) { if (G5GO !== dk() || hr >= 22) { G5GO = 0; g5ArmSelf(h); } else if (g5Tav(() => g5VilOk(h, true))) { G5GO = 0; g5ArmPlay(h); } return; }
   if (G.arm != null && !G.armD && !G5A && !S.bq && !S.q) { if (dk() <= G.arm + 2) g5ArmSelf(h); else G.armD = 1; return; }   // 說好要去、或比到一半卻離開了：他自己比完，隔天早上說結果
   if (G.armR && dk() > G.armR.wk) { const R = G.armR; if (dk() > R.wk + 2) G.armR = null; else if (hr >= 7.5 && hr < 12 && !S.q && !S.bq && h.act !== 'bed' && !heroHidden(h)) { G.armR = null; say(R.w ? '昨晚比腕力，我贏了老葛！' : '昨晚比腕力輸給老葛了……下次一定贏回來！'); save(); } return; }
   g5ArmAsk(h); if (hr >= 17 && hr < 20 && g5DishDue(h) && !popBusy() && g5Home(h, 18.5) && !g5LzBusy() && (hr >= 18.5 || Math.abs(V.x - VD.tavern) < 90)) g5DishAsk(h); }
