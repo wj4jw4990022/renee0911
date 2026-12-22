@@ -64,7 +64,7 @@ const trActOk = (h, k) => h.act === ({ visit:'visit', priv:'private', fun:'gone'
 function trPend(){ const h = S && H(); if (!h || !h.tripPend || TRIP) return; const k = h.tripPend; h.tripPend = null; if (!trActOk(h, k)) return; if (k === 'visit') visitReturn.call(null); if (k === 'priv') privReturn.call(null); if (k === 'fun') goneReturn.call(null); }
 function trCall(f, k){ const h = H(); const p = h.tripPend; h.tripPend = null; if (!p || !trActOk(h, k)) return false; f(); return !TRIP_END.includes(h.act); }
 // 離線補算之前：沒演完的「回來」先照原本的樣子做完，畫面上的演出收掉（不然補算時他已經在做別的事）
-function trFlush(){ const h = S && H(); if (!h) { TRIP = null; return; } const k = h.tripPend; TRIP = null; h.tripPend = null; h.tripMe = 0;
+function trFlush(){ const h = S && H(); if (!h) { TRIP = null; return; } const k = h.tripPend; TRIP = null; h.tripPend = null; if (k || h.act !== 'visit') h.tripMe = 0;   // §I2-3d：人還在老家就記著你也在，回來才不會變成他一個人
   if (k && trActOk(h, k)) { if (k === 'fun') trFunBack(h); else (k === 'visit' ? TR_R0 : TR_P0)(); } }
 
 
@@ -204,7 +204,7 @@ function trVilDraw(now){ const T = TRIP, h = S && H(); if (!T || !h || offline) 
       else if (T.k === 'private' && el < L) { left = false; mv = false; } else { left = false; mv = true; dx = k * 22; a = 1 - k; } }
     if (T.k === 'private' && T.st === 'walk' && mv && Math.floor(now / 1300) % 3 === 2) { left = !left; mv = false; }   // 東張西望
     if (T.k === 'jail' && T.st === 'stop') mv = false;
-    if (T.me && T.k === 'visit') { const j = Math.min(1, (T.c - T.t0) / 2500), tx = x - (left ? -10 : 10), bx = VD.office + (tx - VD.office) * j, ba = T.st === 'board' ? a : Math.min(1, .3 + j);   // 陪他回老家：你從事務所走過來，走在他旁邊
+    if (T.me && T.k === 'visit') { if (T.wild && T.tv == null) T.tv = T.c; const j = Math.min(1, (T.c - (T.tv ?? T.t0)) / 2500), tx = x - (left ? -10 : 10), bx = VD.office + (tx - VD.office) * j, ba = T.st === 'board' ? a : Math.min(1, .3 + j);   // 陪他回老家：你從事務所走過來，走在他旁邊
       ctx.save(); ctx.globalAlpha = ba; drawSprite(ctx, bossP(), Math.round(bx), y, false, now, { moving:mv || j < 1, left:j < 1 ? tx < VD.office : left, noEmo:true }); ctx.restore(); }
     trHero(h, x + dx, y, now, { mv, left, a, pack:T.k !== 'jail', big:T.k === 'gone' || T.k === 'fun', lamp:T.k === 'gone' && night });
     if (T.k === 'fun' && T.st === 'walk' && Math.floor(T.c / 2000) % 2) emoAt('開心', x, y - 24, now);

@@ -129,7 +129,7 @@ function agHorseBuy(){ if (agHorse()) return; if (S.gold < AG_HORSE_P) { toast('
 function agHorseCard(){ const m = agHorse();
   return `<div class="pb ns ofc agc ag2 aghs"><div class="f14 mu">你的馬</div><div class="agr"><span class="f14">${m ? `有一匹，跑業務可以騎（走路的 2.5 倍快）・每月飼料 ${AG_HORSE_F} 金` : `還沒有。騎馬是走路的 2.5 倍快，每月飼料 ${AG_HORSE_F} 金`}</span>${m ? '' : `<button class="pb ns" data-bz="horse_buy" ${S.gold < AG_HORSE_P ? 'disabled' : ''}>買一匹 ${fmt(AG_HORSE_P)} 金</button>`}</div></div>`; }
 // v21.98（開發者 12/15「陪勇者的時候，如果有排要去談業務的話，要等陪完勇者」）：陪他的那段時間按出發／上課＝先排著，陪完你才從事務所出門；地圖上不會同時有兩個你
-const agWithH = () => { const h = H(), z = h && lzOn(h); return z && (z.with || z.k === 'boss') && hourOf() < lzEndH(z) && !(typeof lzByed === 'function' && lzByed(z)) ? h : null; };   // §I7-15：他已經跟朋友道別走了，你不用再等
+const agWithH = () => { const h = H(), z = h && lzOn(h); return z && (z.with || z.k === 'boss') && hourOf() < lzEndH(z) && !lzHomeward(h) && !(typeof lzByed === 'function' && lzByed(z)) ? h : null; };   // §I7-15：他已經跟朋友道別走了，你不用再等
 { const g1 = bizGo; bizGo = function(k, a, g){ const h = agWithH(); if (!h || S.agOut || bzHost(k, a)) return g1(k, a, g);
     if (bzLock(k)) { toast(bzLock(k)); return; } if (S.gold < bzCost(k, a, g)) { toast('錢不夠'); return; }
     const lg = lzNow(h); S.agPend = { t:'biz', k, a, g:g ? 1 : 0, m:agModeOf(k), fg:lg && lg[0] }; sys(`（陪完${h.name}，你再去找${BIZ[k].n}${BIZ_ACT[a]}）`); closeMission(); renderAll(); }; }
@@ -162,19 +162,20 @@ function agcVil(g, x, y, now){ const hw = 180 / AGC_K / 2 + 10, h = H(), st = st
     if (o) { const a = Math.max(o.x, Math.floor(x - hw)), b = Math.min(o.x + o.w, Math.ceil(x + hw)); if (b > a) g.drawImage(o.c, (a - o.x) * o.k, 0, (b - a) * o.k, o.c.height, a, o.y, b - a, o.c.height / o.k); }
     VSLOTS.forEach(b => { if (b.t !== t || b.x + b.w < x - hw || b.x > x + hw) return; if (b.k === 'pond') { pondBack(g, b.x + b.w / 2, gy, now); return; }   /* 12/16：池塘在廣場右後方，小窗也畫 */ const nm = fName(b.k, b.i, st, hm), F = BFRONT[nm], im = BFIMG[nm]; if (!F || !im || !im.complete) return;
       g.drawImage(im, Math.round(b.x + (b.w - F[0]) / 2), gy - F[1]); }); });
-  if (h && heroMap(h) === 'vil' && V.x != null && !V.inside && !heroHidden(h)) { const [hx, hy] = villagePos(h); if (Math.abs(hx - x) < hw && Math.abs(hy - y) < 60) drawSprite(g, h, Math.round(hx), Math.round(hy), false, now, { moving:!!V.mv, left:V.left, noEmo:true }); } }   // 他也在旁邊（陪他、或剛好路過）
+  if (h && heroMap(h) === 'vil' && V.x != null && !V.inside && (!heroHidden(h) || wmTripPos())) { const [hx, hy] = villagePos(h); if (Math.abs(hx - x) < hw && Math.abs(hy - y) < 60) { const ps = lzHeroPose(h, now), am = arenaMode(h);   // §I2-3c：走、躺、蹲、揮擊都跟大畫面同一個判斷
+      drawSprite(g, h, Math.round(hx), Math.round(hy), ps.lie, now, am && am.fight ? { moving:false, left:false, atkT:arenaRound(now, am.kind).t0, noEmo:true } : { moving:ps.moving, left:ps.left, crouch:ps.crouch, noEmo:true }); } } }   // 他也在旁邊（陪他、或剛好路過）
 function agcWild(g, x, y){ const hw = 180 / AGC_K / 2 + 10, W = wildGround(), sx = clamp(Math.round(x - hw - VW), 0, W.width - 1), sw = Math.min(Math.round(hw * 2), W.width - sx);
   g.fillStyle = VC.sky0; g.fillRect(x - hw, y - 80, hw * 2, 100); g.fillStyle = '#76a076'; g.fillRect(x - hw, 64, hw * 2, 40);
   g.drawImage(W, sx, 0, sw, W.height, VW + sx, 0, sw, W.height); }
 function agcMe(g, P, now){ const x = Math.round(P.x), y = Math.round(P.y); g.save(); g.globalAlpha = P.a;
-  if (!P.ride) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(x, y + 1, 7, 2.4, 0, 0, 7); g.fill(); }
+  if (!P.ride && !P.lie) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(x, y + 1, 7, 2.4, 0, 0, 7); g.fill(); }
   if (P.ride && ART.ride) { const f = Math.floor(now / 90) % 4; drawRideSpr(g, 'horse_run_' + f, x, y + 1, P.left, RIDE_AX); drawSprite(g, bossP(), x, y - (10 - RIDE_LIFT[f]), false, now, { moving:false, left:P.left, noEmo:true }); drawRideSpr(g, 'horse_runF_' + f, x, y + 1, P.left); }
-  else drawSprite(g, bossP(), x, y, false, now, { moving:P.mv, left:P.left, noEmo:true });
+  else drawSprite(g, bossP(), x, y, !!P.lie, now, { moving:P.mv, left:P.left, crouch:!!P.crouch, noEmo:true });
   g.restore(); }
 // 你現在在地圖上哪裡走（沒有在走就回 null）
 function agcWhere(){ const o = S && S.agOut;
   if (o) { const P = agPos(); if (!P || (P.w !== 'vil' && P.w !== 'wild')) return null; return { w:P.w, x:P.x, y:P.w === 'vil' ? V_WALK : 141, a:P.a, mv:G_MUL > 0, left:P.left, ride:P.ride }; }
-  if (ME_F && !ME_F.out && typeof meWith === 'function' && meWith() && heroMap(H()) === 'vil') return { w:'vil', x:ME_F.x, y:ME_F.y, a:1, mv:G_MUL > 0 && !ME_F.at, left:ME_F.left };   // 陪他走過去：你跟在他旁邊
+  if (ME_F && !ME_F.out && typeof meWith === 'function' && meWith() && heroMap(H()) === 'vil') return { w:'vil', x:ME_F.x, y:ME_F.y, a:1, mv:!!ME_F.mv, left:ME_F.left, lie:!!ME_F.lie, crouch:!!ME_F.crouch };   // 陪他走過去：你跟在他旁邊
   return null; }
 const AGC = { x:null };
 { const m0 = meCard; meCard = function(now){ const c = $('meSc'), q = S && S.q, v = q ? qWho(q) : null;
@@ -207,7 +208,7 @@ function meHomeOut(){ const o = S.agOut; ME_LK = null; if (!ME_HM) return; const
 { const f0 = meFollow; meFollow = function(now){ const h = H(), w = typeof meWith === 'function' ? meWith() : null;
     if (!h || offline) { ME_HM = null; ME_LK = null; return f0(now); }
     if (S.agOut) { meHomeOut(); return f0(now); }
-    if (w) { const g = lzNow(h); if (g) ME_LK = g[0]; if (ME_HM && !ME_HM.out) ME_HM.out = now; }   // 又約了：走到一半的那個你淡掉，照舊跟著他
+    if (w) { const g = lzNow(h); if (g) ME_LK = V.inside && WM.key && VD[V.inside] != null ? V.inside : g[0];   /* §I2-3d：從你們真的待的那棟門口走出來 */ if (ME_HM && !ME_HM.out) ME_HM.out = now; }   // 又約了：走到一半的那個你淡掉，照舊跟著他
     if (ME_HM && !w && ME_F && !ME_F.out) ME_F = null;   // 已經在走回去了：不在他旁邊再生一個你
     f0(now);
     if (!w && ME_LK && !ME_HM) { if (S.agPend) ME_LK = null;   // 陪完接著跑業務：照舊直接從那裡出發
