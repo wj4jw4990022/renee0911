@@ -60,7 +60,7 @@ function lfeStart(it, end){ if (LFE) lfeEnd(1); const h = H(), D = LFED[it.k]; i
 function lfeEnd(skip){ const L = LFE, h = H(); if (!L) return; LFE = null; S.lfeA = 0;
   L.hide.forEach((x, id) => { const p = vilPos.get(id); if (p) p.x = x; });
   if (S.lfeQ) S.lfeQ = S.lfeQ.filter(x => x !== L.it);
-  if (h) { h.alpha = L.end ? 0 : (heroHidden(h) ? L.a0 : 1); if (!L.end) { if (typeof trReset === 'function') trReset(Math.round(L.endX != null ? L.endX : L.X)); V.t = L.endT != null ? L.endT : L.t; V.lfeHome = L.home ? dk() : null; if (L.lnWk === dk()) (L.lines || []).forEach(t => bubble(t)); } }   /* v22.47（試跑 v22.46）：晚上收起來的話，演完已經隔天就不再冒（原本隔天早上整串重冒一次） */   // 站回演的那一層
+  if (h) { h.alpha = L.end ? 0 : (heroHidden(h) ? L.a0 : 1); if (!L.end) { if (typeof trReset === 'function') trReset(Math.round(L.endX != null ? L.endX : L.X)); V.t = L.endT != null ? L.endT : L.t; V.lfeHome = L.home ? dk() : null; } }   /* §K0-1-1 v23.09（試跑 12/22：小皮的事演完，演之前排著的 5 句一口氣冒出來；方絢「可以」）：演完不補講，那些話訊息列裡已經有了 */   /* v22.47（試跑 v22.46）：晚上收起來的話，演完已經隔天就不再冒（原本隔天早上整串重冒一次） */   // 站回演的那一層
   if (L.end) openEnd(); }
 function lfeTick(){ const now = performance.now(), dt = Math.min(.1, (now - (LFE_LT || now)) / 1000); LFE_LT = now; const L = LFE; if (!L || !S) return;
   const h = H(); if (!h || offline) { lfeEnd(1); return; }

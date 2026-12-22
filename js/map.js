@@ -180,7 +180,7 @@ let G_MUL = 1;
 const VIL_K = WILD_K, V_SPD = 34 * VIL_K, vLame = h => (hasP(h, 'lame') ? [.7, .85, .95][h.aid || 0] : 1) * (hwOn(h) && !vCarry() ? HW_SPD[h.hw.k] || .6 : 1);   // §D4-2：受傷走回來比較慢（被擡著的照擡的人走）
 function vilTick(dt0, now){ homeSync(H());
   const dt = dt0 * Math.max(0, Math.min(G_MUL, 30)), h = H(), raw = heroMapRaw(h), alive = !['dead', 'retired', 'left'].includes(h.act) && !heroHidden(h);
-  if (V.lastRaw === 'vil' && raw !== 'vil' && alive && V.x != null && !offline) { V.exiting = now + 3000; V.exT = 0; if (S.day < 1 && (S.gen || 1) === 1) { h.pots = Math.max(h.pots || 0, 5); h.mpPots = Math.max(h.mpPots || 0, 3); } }   // §D4-2c 12/20（方絢「第一個月……讓勇者藥水充足」）：第一個月每次出門前，身上藥水補到紅 5、藍 3   // 要出門：先走到村口（v21.64：走多久都等他，走到才出發）
+  if (V.lastRaw === 'vil' && raw !== 'vil' && alive && V.x != null && !offline) { V.exiting = now + 3000; V.exT = 0; }   // §D3-3a v23.09（方絢 12/22）：出門前不再憑空補藥水，改成公會每天送到事務所櫃子（gldpot.js）   // 要出門：先走到村口（v21.64：走多久都等他，走到才出發）
   else if (V.exiting && raw === 'vil') V.exiting = 0;   // v21.64：還沒走到村口就改變主意：從現在的地方接著走，不跳回村口
   else if (V.lastRaw && V.lastRaw !== 'vil' && raw === 'vil') { V.x = VD.gate; V.y = V_WALK; V.t = 0; V.st = null; V.exiting = 0; V.pk = null; V.p = 0; V.fa = 1; if (hwOn(h) && h.hw.k === 'heavy' && !offline && !carryOn()) S.carry = { day:dk(), ph:'meet' }; }   // 回村：從村口走進來（§D4-2：重傷撐著樹枝走到村口，診所的人擡著空擔架走出來接）
   V.slow = 1; if (V.exiting) { V.exT = (V.exT || 0) + dt; V.exiting = V.exT > 120 ? 0 : now + 3000; }   // 120 秒還走不到（卡住）就直接出發
@@ -2289,10 +2289,11 @@ function clinTutTry(h){ if (!S || S.clinTut || CLIN_TUT || offline || !clinicOn(
   const busy = () => S.q || S.bq || (typeof DR !== 'undefined' && DR) || (typeof tutHold === 'function' && tutHold()) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on');
   if (!busy()) { show(); return; } const t = setInterval(() => { if (!S || busy()) return; clearInterval(t); try { show(); } catch (e) { console.error(e); CLIN_TUT = 0; } }, 800); }
 // 擡擔架：失敗受傷的那天，從村口擡到診所
-const vCarry = () => !!(S.carry && S.carry.day === dk() && !S.carry.done && heroMap(H()) === 'vil');
+const carryDay = c => c.day === dk() || (c.day === dk() - 1 && hourOf() < 12);   // §D4-2 v23.09（第二輪第 17 條）：擡到一半剛好換週（早上 6 點），擔架不會突然不見，擡完再收
+const vCarry = () => !!(S.carry && carryDay(S.carry) && !S.carry.done && heroMap(H()) === 'vil');
 // §D4-2 v23.06（第一階段檢查第 17 條，方絢 12/21 看過草圖「可以」）：擔架從診所走出來接。他走到村口先停下（S.carry.ph＝'meet'），
 //   兩個村民擡著空擔架從診所門口淡入、沿大街走過來；走到他身邊停 1 秒讓他躺上去（S.carry.w 開始算），再換成原本的擡回診所（ph＝'carry'）。舊存檔沒有 ph 就當已經在擡
-const carryOn = () => !!(S.carry && S.carry.day === dk() && !S.carry.done);
+const carryOn = () => !!(S.carry && carryDay(S.carry) && !S.carry.done);
 const vMeet = () => vCarry() && S.carry.ph === 'meet';
 function carryMeetTick(dt, dt0){ const c = S.carry, pl = bedPlace(H()); dt0 = G_MUL > 0 ? dt0 : 0;   // 暫停時擡的人也停
   if (c.cx == null) { c.cx = (VT[pl] || 0) === 0 && VD[pl] != null ? VD[pl] : stairOf(0, true, V.x, VD[pl]).lo; c.fa = 0; }   // 起點：診所門口（擡回家而家不在大街上：從下樓的階梯口）
@@ -2749,7 +2750,7 @@ function legTick(h, d){
 }
 const ENC_STOP = 2600, ENC_REPLY = 1300;
 // v21.92（開發者 12/14「修」）：接任務的路上被怪抓傷 → 手上的委託先放著（進度留著、放著的那幾週不算），傷好了再接著做；原本委託一直掛在身上不會動
-function roadHurt(h){ if (!clinicOn() && (S.gen || 1) === 1) { m1NoHurt(h, '趕路時被怪物抓傷'); return; }   /* §D4-2c 檢查員：第一個月不放下委託、不擡擔架 */ const o = h.act === 'mission' && h.mission; if (o) offMisHold(h); injure('light', '趕路時被怪物抓傷');   /* v23.06（第一階段檢查第 17 條）：輕傷不擡擔架，自己走進診所 */ say(o ? '嘶……被抓傷了，這件等我好了再接著做' : '嘶……被抓了一下');
+function roadHurt(h){ if (!clinicOn() && (S.gen || 1) === 1) { m1NoHurt(h, '趕路時被怪物抓傷'); return; }   /* §D4-2c 檢查員：第一個月不放下委託、不擡擔架 */ const o = h.act === 'mission' && h.mission; if (o) offMisHold(h); injure('light', '趕路時被怪物抓傷');   /* v23.06（第一階段檢查第 17 條）：輕傷不擡擔架，自己走進診所 */ if (o && !offline) say(`「${o.n}」先放著，傷好了再接著做。`);   /* v23.09（第二輪第 19 條：連喊兩句痛）：喊痛 injure 已經講了，這裡只講委託怎麼辦 */
   if (o) ev('', '委託', `「${o.n}」先放著，${h.name}養好傷再接著做`); }
 function encResult(h, L){ const z = Math.max(0, ZONES.findIndex(Z => h.x >= Z.rect[0] && h.x <= Z.rect[2] + 14)), Z = ZONES[z];
   if (L.enc === 'mon') { const M = monOf(z, { i:0 }) || {}, g = Math.max(1, Math.round((M.gold || Z.gold) * rand(.8, 1.2))), e = Math.max(1, Math.round((M.exp || Z.exp) * EXP_X * .7));
@@ -2787,7 +2788,7 @@ function legTxt(h){ const L = h.leg; if (!L || !L.big || offline) return '';
   if (!toV && !cap && z >= 0) { const R = ZONES[z].rect; if (h.x >= R[0] - 2 && h.x <= R[2] + 14) return ''; }   // v21.41（第八輪試跑錯 AB）：人已經在那一區（不管站在哪一排）就不寫「預計到」
   if (h.fighting) return '';   // v18.10：已經在那一區裡（任務中換位置）就不寫「走路去」
   const rem = Math.hypot(h.tx - h.x, h.ty - h.y), wl = L.mode === 'walk' ? walkLeft(h) : null, e0 = hourOf() + (wl != null ? wl : rem / Math.max(1, L.dist / L.hours));   // v18.10：預計時間照剩下的路重算（原本出發時算一次，晚了還寫早的時間）   // §D1-3 v23.07：走路的照實際會走的路和實際速度算
-  const dest = toV ? '村子' : cap ? '王都' : z >= 0 ? ZONES[z].n : '野外', eta = e0 >= 30 ? '明天' : fmtH(Math.ceil(e0 * 6) / 6);   // v22.84（Duet 五局：「預計 19:39 到」一下變 19:32、19:31）：算到 10 分鐘，不一直跳
+  const dest = toV ? '村子' : cap ? '王都' : z >= 0 ? ZONES[z].n : '野外', e1 = (L.etaH != null && Math.abs(L.etaH - e0) < .5) ? L.etaH : (L.etaH = Math.ceil(e0 * 6) / 6), eta = e1 >= 30 ? '明天' : fmtH(e1);   /* §D1-3 v23.09（試跑 12/22：受傷一跛一跛走回村，預計 19:00→19:10→19:00→19:20 一直跳；方絢「可以」）：差半小時以上才改 */   // v22.84（Duet 五局：「預計 19:39 到」一下變 19:32、19:31）：算到 10 分鐘，不一直跳
   if (h === H() && V.exiting && performance.now() < V.exiting) return `${MODE_N[L.mode]}${toV ? '回' : '去'}${dest}`;   // 還在村子裡走向村口：先不寫預計時間（不然時間一直往後跳）
   return `${MODE_N[L.mode]}${toV ? '回' : '去'}${dest}，${eta === '明天' ? '預計明天到' : `預計 ${eta} 到`}`; }   // v20.99：「預計 明天 到」多空格
 // 畫交通工具：回傳 'hide' 表示勇者在車裡，不畫人；回傳數字表示勇者要往上抬幾格（騎在馬上）

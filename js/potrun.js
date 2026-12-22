@@ -18,7 +18,7 @@ const prZ = h => h.act === 'hunt' && h.zone >= 0 ? h.zone : h.act === 'camp' && 
 const prMpOn = h => !!h;   // §D3 v22.84（開發者 12/19「每個職業都要」）：每個職業的藥水格都顯示魔力藥水
 // ---------- ① 狀態列的藥水格 ----------
 function prChip(){ const h = H(), w = $('actw'); if (!h || !w || typeof matImgTag !== 'function') return; let c = $('potChip');
-  if (!c) { c = document.createElement('span'); c.id = 'potChip'; w.insertBefore(c, w.firstChild); w.style.cursor = 'pointer'; w.onclick = e => { e.stopPropagation(); if (S.needPick) return; if (typeof t1On === 'function' && t1On()) { toast('第 2 個月起可以緊急送藥給他'); return; }   /* v23.06（第一階段檢查 D，方絢選「收起來，第 2 個月再開」）：新手第一個月點藥水格不打開緊急送藥 */ prCard(); }; }
+  if (!c) { c = document.createElement('span'); c.id = 'potChip'; w.insertBefore(c, w.firstChild); w.style.cursor = 'pointer'; w.onclick = e => { e.stopPropagation(); if (S.needPick) return; if (typeof t1On === 'function' && t1On()) { { const h = H(); toast(`身上的藥水：紅 ${potTot(h)} 瓶、藍 ${typeof potAll === 'function' ? potAll(h, 'm') : (h.mpPots || 0)} 瓶`); }   /* §K0 v23.09（試跑 12/22：他說「這格是我身上的藥水」，點了卻跳送藥的字；方絢「可以」）：第一個月點這格看身上還有幾瓶 */ return; }   /* v23.06（第一階段檢查 D，方絢選「收起來，第 2 個月再開」）：新手第一個月點藥水格不打開緊急送藥 */ prCard(); }; }
   c.style.display = S.needPick ? 'none' : '';   // v23.04（方絢 12/21，Duet v23.03 第 2、3 局：還沒簽勇者就寫「小霓身上的藥水」）：簽下他之前不放藥水格
   if (S.needPick) return;
   const n = potTot(h), mo = prMpOn(h), mn = mo ? potAll(h, 'm') : 0, low = n <= PR_LOW, k = `${n}|${low}|${!!S.potRun}|${h.name}|${mo ? mn : '-'}`;   /* §D3 v22.84（Duet 五局第 2 局：法師的魔力藥水看不到）：格子裡多一個藍瓶和數字（每個職業） */   /* v22.52（法師試跑：選完勇者還寫「阿席身上的血量藥水」）：換人也要重寫 */
