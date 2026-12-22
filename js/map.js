@@ -188,7 +188,7 @@ function vilTick(dt0, now){ homeSync(H());
   if (raw !== 'vil' && !V.exiting) { GPM = null; V.inside = null; V.pk = null; V.p = 0; V.fa = 1; return; }
   if (CH && !V.inside) { const c = chasePos(now); V.t = 0; V.st = null; V.x = c.hx; V.y += clamp(V_WALK - V.y, -40 * dt, 40 * dt); V.mv = c.run; V.left = false; V.pk = null; V.p = 0; V.fa = 1; return; }   // v17.90：抓小偷
   if (vMeet()) { if (V.x == null || V.inside || V.pk || V.st || (V.t || 0) !== 0 || V.exiting) S.carry.ph = 'carry'; else { carryMeetTick(dt, dt0); return; } }   // §D4-2 v23.06：擔架還沒走到他身邊，他在原地等（不在大街上就直接擡）
-  if (!V.exiting) GPM = null; let goal = V.exiting ? (V.x != null && gpMorn(h, now) ? ['office', 0] : ['gate', 0]) /* §D3-3a：櫃子還有小弟送的藥水，先拿再出門 */ : vilGoal(h), tx;
+  if (!V.exiting) GPM = null; let goal = V.exiting ? (V.x != null && gpMorn(h, now) ? [gpMornGo(), 0] : ['gate', 0]) /* §D3-3a：櫃子還有小弟送的藥水，先拿再出門 */ : vilGoal(h), tx;
   const inGoal = goal && goal[1] ? goal[0] : null;
   if (V.x == null && inGoal && vDoor(inGoal)) { V.t = VT[inGoal] || 0; V.pk = inGoal; V.p = 0; V.fa = 1; vOnPath(); V.inside = null; return; }   // 剛載入：v20.82（開發者 12/7「勇者還沒走到家，卻跳出在家睡覺的動畫」）不再直接放進屋裡，從門前小路走進去、進了門小窗才出來
   // 在門前小路上（或屋裡），但現在要去別的地方：先在門口淡入，再沿小路走出來
@@ -414,14 +414,14 @@ function meFollow(now){
   drawSprite(ctx, bossP(), Math.round(ME_F.x), Math.round(ME_F.y), ME_F.at && z.k === 'stars', now, { moving:step > .05, left:ME_F.left, noEmo:true });
   ctx.restore();
 }
-function lzShow(now){ const h = H(), er = errOn(h), z = er ? { k:'shop' } : lzOn(h); if (!z || heroMap(h) !== 'vil' || V.x == null || V.mv || V.inside) return; const k = z.k, g = er ? ['shop', 0] : lzNow(h); if (!g || g[1] || Math.abs(V.x - VD[g[0]]) >= 4) return;
+function lzShow(now){ const h = H(), mr = gpMornShop(), er = mr || errOn(h), z = er ? { k:'shop' } : lzOn(h); if (!z || heroMap(h) !== 'vil' || V.x == null || V.mv || V.inside) return; const k = z.k, g = er ? ['shop', 0] : lzNow(h); if (!g || g[1] || Math.abs(V.x - VD[g[0]]) >= 4) return;
   const x = villagePos(h)[0], y = (V_WALK + VOFF[V.t || 0]), t = Math.floor(now / 1600) % 2;
   if (lzWalkK(z) && LZ_W && LZ_W.rest) { const me = k === 'boss' && ME_F && ME_F.at; if (me && t) emoAt('開心', ME_F.x, y - 18, now); else emoAt(me ? '想到了' : hourOf() >= 18.5 ? '開心' : '想到了', x, y - 24, now); return; }   // 走到噴水池邊停一下：跟你去的那晚兩人輪流冒泡泡
   if (lzWalkK(z)) return;
   if (k === 'pray') emoAt(t ? '認真' : '想到了', x, y - 24, now);   // 金光改到夜色之後畫（lzTopFx）
   if (k === 'horse') { const up = Math.floor(now / 400) % 2; drawRideSpr(ctx, 'horse_stand', x + 18, y + 1, true); pR2(x + 7, y - 9 - up * 2, 3, 2, '#8a5a3a'); if (t) emoAt('戀愛', x + 18, y - 20, now); }   // 牽出來刷毛
   if (k === 'kids') { const j = Math.floor(now / 260) % 2; sprSmall(KID_P[0], x + 15, y - j * 2, now, { moving:true, left:true, noEmo:true }, .58); sprSmall(KID_P[1], x + 27, y - (1 - j) * 2, now, { moving:true, left:true, noEmo:true }, .58); if (t) emoAt('開心', x + 21, y - 13, now); }   // 12/1 草圖修改：小孩縮小
-  if (k === 'shop') { const ph = er ? (errGot(h) ? 2 + Math.floor(now / 1600) % 2 : Math.floor(now / 1600) % 2) : Math.floor(now / 1600) % 4;   /* v21.74：買完才提紙袋 */ if (ph >= 2) { pR2(x + 6, y - 10, 6, 6, '#c98a4a'); pR2(x + 6, y - 10, 6, 1, '#8a5a3c'); pR2(x + 7, y - 12, 1, 2, '#3f2631'); pR2(x + 10, y - 12, 1, 2, '#3f2631'); }   // v20.41（開發者「勇者去逛街沒有動畫」）：在店門口挑東西（想一想）→ 提著紙袋開心
+  if (k === 'shop') { const ph = er ? ((mr ? GPM.sb : errGot(h)) ? 2 + Math.floor(now / 1600) % 2 : Math.floor(now / 1600) % 2) : Math.floor(now / 1600) % 4;   /* v21.74：買完才提紙袋 */ if (ph >= 2) { pR2(x + 6, y - 10, 6, 6, '#c98a4a'); pR2(x + 6, y - 10, 6, 1, '#8a5a3c'); pR2(x + 7, y - 12, 1, 2, '#3f2631'); pR2(x + 10, y - 12, 1, 2, '#3f2631'); }   // v20.41（開發者「勇者去逛街沒有動畫」）：在店門口挑東西（想一想）→ 提著紙袋開心
     emoAt(ph < 2 ? (ph ? '疑惑' : '想到了') : '開心', x, y - 24, now); if (ph === 3 && Math.floor(now / 200) % 2) pR2(x - 8, y - 18, 2, 2, '#f2c14e'); }
   if (k === 'guild') { drawSprite(ctx, GUILD_P, x + 16, y, false, now, { moving:false, left:true, noEmo:true }); emoAt(t ? '想到了' : '開心', t ? x + 16 : x, y - 18, now); }
   // 看星星的星星改到夜色之後畫（lzTopFx），才亮得起來
@@ -2286,7 +2286,7 @@ function drawResBanner(now){
 let CLIN_TUT = 0;   // 這次打開期間不重複叫（不存檔）
 function clinTutTry(h){ if (!S || S.clinTut || CLIN_TUT || offline || !clinicOn() || h.act !== 'bed' || !S.featNew || (S.gen || 1) > 1) return; CLIN_TUT = 1;
   const wk = Math.max(1, (h.bedDays || 0) + 1), hurt = h.hurtWk != null && dk() - h.hurtWk <= 1;
-  const show = () => flipCard(IC('照顧', 5), '村裡的診所', [`${h.name}${hurt ? '受了傷' : '身體不舒服'}，住進村裡的診所。`, `要在病床上躺到${bedEnd(h.bedDays || 0)}結束，這段時間不能出門。` /* v23.07（Duet v23.06 第 1 局：紀錄寫休息到 2 月第 4 週結束，卡寫躺 2 週）：跟紀錄同一種寫法 */, '好了，他會自己出院回去工作。', '身上藥水帶夠，就比較不會受傷。'], () => { S.clinTut = 1; CLIN_TUT = 0; if (typeof t1Gap === 'function') t1Gap(); /* v23.06：診所卡關掉後隔 2 小時才來下一樣 */ ev('warn', '診所', `${h.name}第一次住進村裡的診所`); if (typeof save === 'function') save(); });   // 檢查員：卡真的關掉才記
+  const show = () => (S.featDay = S.featWk = dk() /* §K0-1-1 v23.09：那天原本要開的新功能挪到隔天 */, flipCard)(IC('照顧', 5), '村裡的診所', [`${h.name}${hurt ? '受了傷' : '身體不舒服'}，住進村裡的診所。`, `要在病床上躺到${bedEnd(h.bedDays || 0)}結束，這段時間不能出門。` /* v23.07（Duet v23.06 第 1 局：紀錄寫休息到 2 月第 4 週結束，卡寫躺 2 週）：跟紀錄同一種寫法 */, '好了，他會自己出院回去工作。', '身上藥水帶夠，就比較不會受傷。'], () => { S.clinTut = 1; CLIN_TUT = 0; if (typeof t1Gap === 'function') t1Gap(); /* v23.06：診所卡關掉後隔 2 小時才來下一樣 */ ev('warn', '診所', `${h.name}第一次住進村裡的診所`); if (typeof save === 'function') save(); });   // 檢查員：卡真的關掉才記
   const busy = () => S.q || S.bq || (typeof DR !== 'undefined' && DR) || (typeof tutHold === 'function' && tutHold()) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on');
   if (!busy()) { show(); return; } const t = setInterval(() => { if (!S || busy()) return; clearInterval(t); try { show(); } catch (e) { console.error(e); CLIN_TUT = 0; } }, 800); }
 // 擡擔架：失敗受傷的那天，從村口擡到診所
@@ -2925,6 +2925,7 @@ function staSleep(h, hr){
 // v21.35（開發者 12/11 晚選甲「讓疲勞會累積」、依推薦，數字暫定）：累積疲勞 h.fat 0～12；有工作的一週 +1、休假或養傷的一週 −4（sim.js dayEnd）；每 1 點晚上少補 4% 體力，最多少補一半
 const FAT_MAX = 12, FAT_STEP = .04, FAT_REST = 4;
 const fatK = h => 1 - Math.min(.5, (h.fat || 0) * FAT_STEP);
+const NITE_REST = 2.5;   // 等天黑的白天每小時回多少體力（暫定）；改成 0＝白天都不回
 function staRate(h, hr){ const a = h.act;
   if (a === 'dying' || h.leg) return 0;
   if (a === 'camp') return hr >= 21 || hr < 6.5 ? 1.8 * fatK(h) : 0;
@@ -2939,7 +2940,7 @@ function staRate(h, hr){ const a = h.act;
   if (offline && a === 'mission' && h.mission && typeof isFight === 'function' && isFight(h.mission)) return 2.5;   // v21.32（清單 122，保險）：離線時萬一還停在要打的委託上，體力照休息算
   if (a === 'mission' && h.mission) { const o = h.mission, k = mKind(o), ph = mPhase(h);
     if (ph === 'work' || ph === 'nwork') return -3.5;
-    if (ph === 'free' && nightJob(o) && hr < 9 && (offline || V.inside === 'home')) return 2.5;   // v18.7：早上睡懶覺
+    if (NITE_REST && nightJob(o) && hr < 20 && (ph === 'camp' || ph === 'free' && (offline || V.inside === 'home'))) return NITE_REST;   // §B5-2 v23.09（第三階段重跑；暫定，方絢還沒確認）：接了夜裡的委託，等天黑的白天在家、小屋、營地休息都回體力，跟放假一樣（原本只有早上 9 點前在家才回）。走路、坐車在最上面 h.leg 就回 0 了
     if (ph === 'slot') return hr >= (SLOT[o.ag] || [0])[0] ? -3 : 0;
     if (!k) return hr >= 9 && hr < 17 ? -3 : 0;   // 臥底等不分時段的
     return 0; }

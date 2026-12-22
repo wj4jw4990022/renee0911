@@ -90,16 +90,28 @@ function gpPaySet(){ S.gpPay = S.gpPay === 1 ? 0 : 1; toast(S.gpPay ? '藥水錢
 { const s0 = heroShop; heroShop = function(){ try { if (offline && S.gpPay === 1 && H() && H().act !== 'bed' && !(H().bedDays > 0) /* 躺床的那幾週不補，跟他自己買的時候一樣 */) { const h = H(), n = gpPayN(h, 1); if (n.h) { const g = n.h * potP(); S.gold -= g; finAdd('pot', -g, `藥水 ${n.h} 瓶`); h.pots = (h.pots || 0) + n.h; } } } catch (e) { console.error(e); } return s0.apply(this, arguments); }; }
 // 早上出門前：小弟送來的還在櫃子裡（受傷躺床那幾天送的、昨晚沒空拿），先走去櫃子拿再出門；用原本拿藥水的動畫（wallet.js errTick、map.js boxShow）。回傳 true＝先去櫃子（map.js vilTick）
 let GPM = null;   // 這次出門的進度（不存檔）：a 走到櫃子前、t 拿了、done 不用去或拿完了
-const gpMornAt = () => !!GPM && !!GPM.a && !GPM.done;   // 正站在櫃子前拿（map.js boxOn）
+const gpMornAt = () => !!GPM && !!GPM.a && !GPM.done && !GPM.s;   // 正站在櫃子前拿（map.js boxOn）
+// §D3-3b 早上一瓶紅的都沒有（養傷那幾天沒去商店）、錢又夠：先走去商店買了再出門（第一階段重跑，12/22）。GPM.s＝去商店、GPM.sa 站到店門口、GPM.sb 買好了
+const gpMornNeed = h => !gpRun() && !((S.gen || 1) === 1 && S.gp && !S.gpS3) /* 第 3 個月還沒講「之後我自己買」：先不去 */ && (h.act === 'hunt' || h.act === 'mission' && !!h.mission && isFight(h.mission)) && !hwOn(h) && hourOf() < 12 && gpHave(h, 'h') === 0 && potWant(h).L.some(x => x.k === 'pots');
+const gpMornGo = () => GPM && GPM.s ? 'shop' : 'office';   // 早上先去哪（map.js vilTick）
+const gpMornShop = () => !!GPM && !!GPM.sa && !GPM.done;   // 正站在店門口挑、提著紙袋（map.js lzShow）
+function gpMornBuy(h, now){
+  if (V.pk || V.st || (V.t || 0) !== (VT.shop || 0) || Math.abs(V.x - VD.shop) >= 4) return true;
+  if (!GPM.sa) GPM.sa = now;
+  if (!GPM.sb) { if (now - GPM.sa < 1500) return true; GPM.sb = now; const P = potWant(h); if (!P.n) { GPM.done = 1; return false; }
+    potTake(h, P); if (typeof potTipMark === 'function') potTipMark(h, P); buyFx(P.L.map(x => ({ ic:ERR_IC[x.k] || '照顧', t:`+${x.n}` })).concat({ ic:'金幣', t:`-${fmt(P.g)}`, bad:1 })); sysSee(`${h.name}出門前買了${potTxt(P).replace(/、 /g, "、")}（${fmt(P.g)} 金）`); renderAll(); return true; }
+  if (now - GPM.sb < 1600) return true;
+  GPM.done = 1; return false; }
 function gpMorn(h, now){ const rt = GPM && GPM.n ? now - GPM.n : 0; if (GPM) GPM.n = now;
+  if (gpMornShop() && (S.paused || S.q)) { GPM.sa += rt; if (GPM.sb) GPM.sb += rt; return true; }
   if (gpMornAt() && (S.paused || S.q)) { GPM.a += rt; if (BOX_FX) ['a', 't0', 'cl', 'end'].forEach(k => { if (BOX_FX[k]) BOX_FX[k] += rt; }); return true; }   // 暫停、有小卡、他在問你：等一下再演，不在卡片後面演完
-  if (!GPM) { const B = (S.gen || 1) === 1 && !gpPend() && !hwOn(h) && hourOf() < 12 ? potWant(h).B : [], go = B.length && (gpRun() || (gpHave(h, 'h') < GP_PAY_H && B.some(x => x.k === 'pots')));   // 公會不送了、你關掉以後，櫃子剩的也拿
-    GPM = go ? {} : { done:1 }; }
-  if (GPM.done) return false;
+  if (!GPM) { const B = !gpPend() && !hwOn(h) && hourOf() < 12 ? potWant(h).B : [], go = B.length && ((S.gen || 1) > 1 ? gpHave(h, 'h') === 0 && B.some(x => x.k === 'pots') /* 第二代起：身上一瓶紅的都沒有才先去櫃子 */ : gpRun() || (gpHave(h, 'h') < GP_PAY_H && B.some(x => x.k === 'pots')));   // 公會不送了、你關掉以後，櫃子剩的也拿
+    GPM = go ? {} : gpMornNeed(h) ? { s:1 } : { done:1 }; }
+  if (GPM.done) return false; if (GPM.s) return gpMornBuy(h, now);
   if (V.pk || V.st || (V.t || 0) !== (VT.office || 0) || Math.abs(V.x - VD.office) >= 4) return true;
   if (!GPM.a) { GPM.a = now; BOX_FX = { a:now, t0:0, L:[] }; }
   if (!GPM.t) { if (now - GPM.a < 900) return true; GPM.t = 1; const P = potWant(h); boxTake(h, P); const L = P.B.filter(x => x.n), fN = Math.min(6, L.reduce((a, x) => a + Math.min(x.n, 3), 0)), cl = now + fN * BOX_G + BOX_D + 450;
     BOX_FX = { a:GPM.a, t0:now, L, cl, end:cl + 850 }; if (L.length) buyFx(L.map(x => ({ ic:ERR_IC[x.k] || '照顧', t:`+${x.n}` }))); renderAll(); return true; }
   if (BOX_FX && now < BOX_FX.end) return true;
-  GPM.done = 1; BOX_FX = null; gpSayBox(h); return false; }
-const gpMornTxt = () => V.exiting && GPM && !GPM.done ? (GPM.a ? '在事務所拿藥水' : '先去事務所拿藥水') : '';   // 狀態列
+  BOX_FX = null; gpSayBox(h); if (gpMornNeed(h)) { GPM.s = 1; return true; } GPM.done = 1; return false; }
+const gpMornTxt = () => V.exiting && GPM && !GPM.done ? (GPM.s ? (GPM.sa ? '在商店買藥水' : '先去商店買藥水') : GPM.a ? '在事務所拿藥水' : '先去事務所拿藥水') : '';   // 狀態列

@@ -139,7 +139,7 @@ function errTick(h, hr){ if (offline) return false; let E = errDay(h);
     if (BOX_FX.end ? now < BOX_FX.end : hr - E.bt < .3) return true;   // 抱著藥水站一下、關櫃子（重新整理過、沒有動畫時照鐘點）
     E.bx = hr; ERR_H = null; BOX_FX = null;
     const P = potWant(h), goShop = (P.n && errNeed(h, P)) || (E.hb && (h.wallet || 0) >= E.hb.p);
-    if (typeof mlSay === 'function' && !(typeof gpSayBox === 'function' && gpSayBox(h))) { const bx = potBox();   /* §D3-3a v23.09：第一次拿公會送的，講公會那句（就不講原本拿完那句） */ mlSay(!Object.values(bx).some(v => v > 0) ? 'boxEmpty' : goShop ? 'boxShort' : 'boxOk', h, .6); }   /* v22.96（開發者 12/20）：拿完說一句：櫃子空了／還要去買／夠了 */
+    if (typeof mlSay === 'function' && !(typeof gpSayBox === 'function' && gpSayBox(h))) { const bx = potBox();   /* §D3-3a v23.09：第一次拿公會送的，講公會那句（就不講原本拿完那句） */ const k = !Object.values(bx).some(v => v > 0) ? 'boxEmpty' : goShop ? 'boxShort' : 'boxOk'; if (S.gpPay !== 0) mlSay(k, h, .6); else if (k !== 'boxEmpty') mlSay(ML[k].filter(t => !/補|謝啦老闆/.test(t)), h, .6); }   /* §D3-3b：講好他自己買以後，不再叫你補貨、也不謝你補貨 */   /* v22.96（開發者 12/20）：拿完說一句：櫃子空了／還要去買／夠了 */
     if (!goShop) { E.done = 1; E.no = 1; E.end = hr; return false; }   // 櫃子拿完就夠了：不去商店
     return true; }
   if (!errAt(h)) { ERR_H = null; return true; }

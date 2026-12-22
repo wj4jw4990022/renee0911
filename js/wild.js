@@ -160,6 +160,7 @@ function gateStep(h){ const z = h.zone, T = h.target && h.target.gate ? h.target
   if (h.target) return false; const sd = h.x < gateX(z) ? -1 : 1, gx = gateX(z) + sd * (monHalf(zoneMon(z)) * GATE_K + 13);
   if ((h.cell || 0) !== 3 || Math.abs(h.x - gx) > 8 || Math.abs(h.y - (gateY(z) + 4)) > 6) { h.cell = 3; h.tx = gx; h.ty = gateY(z) + 4; h.fighting = false; return true; }
   const M = gateM(z); h.target = { z, x:gateX(z), y:gateY(z), gate:1, s:3, mhp:M.hp, mmax:M.hp, fresh:RANGED(h) ? 0 : 1, mMet:0, d:dk() }; h.gateDk = dk(); /* §D4-3（方絢 12/22「打守門那天不會被偷襲」） */ h.fighting = true; h.tx = h.x; h.ty = h.y;   // 開打：守門變成他手上這隻
+  if (!offline) { BUB.q = []; BUB.cur = null; }   // v23.09：前面還沒講完的先收掉，不然這句排到守門倒了才冒出來
   if (!offline) say(pickS([`${GATE_N[z]}，來吧！`, '上了！', `看我把${GATE_N[z]}打倒`])); return false; }
 // v22.52（法師試跑）：正在跟守門打、或勝利畫面還在演 → main.js 照 ×1 跑，第一階段最重要的一戰看得到
 function gateLive(){ if (offline || !S) return false; const h = H(); return !!(h && h.act === 'hunt' && h.target && h.target.gate) || (typeof GWIN !== 'undefined' && !!GWIN); }

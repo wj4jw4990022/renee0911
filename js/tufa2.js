@@ -71,7 +71,7 @@ const tfRole = (T, n, h) => (T[n && n.role] || T['']).replace('{h}', h.name);
 function tfScene(def){ const h = H(), [x, y] = tfHeroXY(h); TS = Object.assign({ x, y, vil:heroMap(h) === 'vil', ids:[], cues:[], ci:0, far:tfFar(x) }, def, { p:0 }); TS.W = Math.round((TS.far - 18) / TF_V); if (typeof def.mk === 'function') def.mk(TS); TS.cues.sort((a, b) => a[0] - b[0]); TF_T = performance.now(); }
 function tfSceneEnd(all){ const S0 = TS; if (!S0) return; TS = null; if (all) for (let i = S0.ci; i < S0.cues.length; i++) { try { S0.cues[i][1](); } catch (e) { console.error(e); } } }
 const tfRunEv = e => { const h0 = H(); if (h0 && h0.tfD) delete h0.tfD[e]; TF_RUN = 1; try { randomEvent(e); } finally { TF_RUN = 0; TF_NPC = null; } if (!offline) renderAll(); };
-const tfBusy = () => !!(S.q || (MEET.q && !MEET.done) || (typeof DR !== 'undefined' && DR) || S.paused || uiHold() || document.hidden || (typeof sheetT !== 'undefined' && sheetT) || (typeof bqHide === 'function' && bqHide()));   // 這時候演出不往前走（問題框、大事、暫停、選單、大選單、小卡、任務卡蓋住時）
+const tfBusy = () => !!(S.q || (MEET.q && !MEET.done) || (typeof DR !== 'undefined' && DR) || S.paused || uiHold() || document.hidden || (typeof sheetT !== 'undefined' && sheetT) || (typeof bqHide === 'function' && bqHide() && !(TS && TS.free) /* 小偷（free）本來就在他睡著時演 */));   // 這時候演出不往前走（問題框、大事、暫停、選單、大選單、小卡、任務卡蓋住時）
 const tfOther = () => !!((typeof EPC !== 'undefined' && EPC) || (typeof TF_CAMP !== 'undefined' && TF_CAMP) || (typeof TF_CART !== 'undefined' && TF_CART) || (typeof TF_CAP !== 'undefined' && TF_CAP)
   || (typeof TF_SIT !== 'undefined' && TF_SIT) || (typeof TRIP !== 'undefined' && TRIP) || (typeof VRAID !== 'undefined' && VRAID) || (typeof LFE !== 'undefined' && LFE) || MEET.q);   // v22.06：闖村在演也不演   // 別的演出正在演
 const tfCanShow = (h, loose) => !offline && !!h && !TS && !heroHidden(h) && !h.fighting && !h.leg && !h.dlv && !(typeof sleeping === 'function' && sleeping()) && !tfBusy() && (loose || !tfOther())
@@ -90,6 +90,7 @@ function tfQTick(){ const h = H(); if (!h || offline) return;
 { const d0 = evDefer; evDefer = function(h, e){ const old = h && h.evLater, r = d0(h, e); if (r && old && old.e !== e) { h.tfQ = h.tfQ || []; if (!h.tfQ.some(x => x.e === old.e) && h.tfQ.length < 4) h.tfQ.push(old); } return r; }; }   // sim.js 記下新的一件時，原本排著的不丟
 function tf2Frame(){ const h = H(), now = performance.now(), dt = Math.min(100, now - TF_T); TF_T = now; if (!TS) return;
   if (offline || !h || (!TS.free && (heroHidden(h) || (heroMap(h) === 'vil') !== TS.vil))) { tfSceneEnd(true); return; }   // 演到一半他不見了：剩下的結果照算，不留尾巴
+  if (!TS.free && bqSleep(h)) { tfSceneEnd(true); return; }   // v23.09（雷陣雨滑倒後整個停住）：演到一半他躺床或睡著，tfBusy 會一直等，時鐘也跟著停 → 直接收掉，剩下的結果照算
   if (!tfBusy() && !(TS.hold && TS.hold(TS.p))) TS.p += dt; const p = TS.p;   // §I7-15 v23.07：TS.hold＝等他頭上那句講完（跟村民聊天）
   while (TS && TS.ci < TS.cues.length && TS.cues[TS.ci][0] <= p) { const c = TS.cues[TS.ci++]; try { c[1](); } catch (e) { console.error(e); } }
   if (TS && p > TS.dur) tfSceneEnd(true); }   // 自然結束：沒跑到的結果也補跑（演出長度會跟著鏡頭放大倍數變）
@@ -169,7 +170,7 @@ const TF_SHOW = {
     return true; },
   // 淋雨著涼：打一個大噴嚏（身體抖一下、噴出水花），頭上冒「生病」，接著自己回家躺著
   sick(h, vil, can){ if (!can) return tfLater(h, 'sick');
-    tfScene({ k:'sick', dur:3200, cues:[[0, () => say('哈……哈啾！')], [2400, () => tfRunEv('sick')]],
+    tfScene({ k:'sick', dur:3200, cues:[[0, () => say('哈……哈啾！')], [3300, () => tfRunEv('sick')] /* v23.09：演完才算生病（比 3200 晚）；原本 2400 就躺床，演出停住、時鐘也停 */],
       pose:(p, now) => ({ dx:p > 500 && p < 900 ? (Math.floor(p / 60) % 2 ? 1 : -1) : 0, dy:p > 500 && p < 700 ? 1 : 0, prop:p > 900 ? (x, y) => emoAt('生病', x, y - 24, now) : null }),
       draw:(p) => { if (p > 520 && p < 1000) { const k = tfK(p, 520, 1000); for (let i = 0; i < 4; i++) pR2(Math.round(TS.x + 8 + k * 10 + i * 2), Math.round(TS.y - 14 + (i - 1.5) * 3 * k), 1, 1, '#d8ecff'); } } });
     return true; },

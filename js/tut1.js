@@ -81,7 +81,7 @@ function t2Tick(h){ if (['dead', 'retired', 'left', 'dying'].includes(h.act)) re
   // §新-1 v23.06（第一階段檢查 12/21 第 2、11 條）：只在傍晚（17:30～21:00）他在村子、沒在做委託、沒躺病床、你也沒出門時才「有點累」；那晚沒教到排休假（排程卡被別的擋住、他晚回），過了 21 點就收回，等下一個傍晚再來，不在早上他精神好時說累
   if (S.tut.tired && tutHas('k', 7)) S.tut.tired = 0;   /* v23.06 第二輪第 1 條：排休假那步按「這步先不用」＝這件事結束，不再每天傍晚累 */
   if (S.tut.tired && !tutHas('d', 7) && !(tutCur && tutCur.n === 7) && (S.tut.tiredD !== dk() || t1Hr() >= 21)) { S.tut.tired = 0; S.tut.s = (S.tut.s || []).filter(k => k !== 'tired'); }   /* 隔天傍晚重來時，「有點累」那句也重講 */
-  if (!S.tut.tired && !tutHas('d', 7) && !tutHas('k', 7) && wkOf() >= 1 && t1Hr() >= 17.5 && t1Hr() < 21 && heroMap(h) === 'vil' && !['mission', 'bed'].includes(h.act) && h.bedDays <= 0 && !S.agOut && !isAsleep()) { S.tut.tired = 1; S.tut.tiredD = dk(); }   /* v23.06 第二輪第 7 條：先只記「今晚要累」，體力等「有點累」那句真的講出來才降（下面 tutSayTick） */
+  if (!S.tut.tired && featOn('sch') /* v23.09：排程開了才會累，不然教不了、每天傍晚白累 */ && !tutHas('d', 7) && !tutHas('k', 7) && wkOf() >= 1 && t1Hr() >= 17.5 && t1Hr() < 21 && heroMap(h) === 'vil' && !['mission', 'bed'].includes(h.act) && h.bedDays <= 0 && !S.agOut && !isAsleep()) { S.tut.tired = 1; S.tut.tiredD = dk(); }   /* v23.06 第二輪第 7 條：先只記「今晚要累」，體力等「有點累」那句真的講出來才降（下面 tutSayTick） */
   if (S.queue.some(it => it.kind === 'rest' && it.by !== 'hero') && S.tut.tired && !tutHas('d', 7)) tutDone(7); }
 // §新-1 v23.07（方絢 12/21 OK 事件順序表）：第 2 個月整個月他都沒說累（例如受傷住院），第 3 個月他第一次自己說「有點累」（體力不到 45，tut.js TUT_SAY tired）時補教一次排休假；他睡了、精神回來了就不教
 //   檢查員 1、2：第 3 個月一開始把第 2 個月留下的「說過有點累」清掉；補教只在他這個月、今天真的說了累的那天，教過或排了休假就記完成（只教這一次）
