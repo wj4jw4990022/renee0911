@@ -89,7 +89,7 @@ function crX(h, R){ const far = RANGED(h), a = R.a, x = h.campX, tent = x + 64, 
   const k = far ? ffK(a - CR_OUT, 700) : .35 * ffK(a - CR_OUT, 450) + .65 * ffOut2(ffK(c - 180, 120)), q = c - 1800; if (R.win && a > CR_BACK) return to + (tent - to) * ffK(a - CR_BACK, CR_IN - CR_BACK); return tent + (to - tent) * k - (!R.win && q > 0 ? 18 * ffOut2(ffK(q, 380)) : 0); }
 function crTick(){ const R = RAID; if (!R) return false; const h = S && H(), now = performance.now(), d = now - R.lt; R.lt = now;
   if (offline || !h || h.act !== 'camp' || !h.campOut || !tfSeen(h.campX, h.campY)) { RAID = null; return false; }
-  if (!S.paused && !document.hidden && !S.q && !sheetT && !uiHold() && !['mission', 'evp', 'end', 'dying'].some(k => $(k).classList.contains('on'))) R.a += Math.min(100, Math.max(0, d)); if (R.a >= crEnd(R)) { if (!R.win) h.x = crX(h, R); RAID = null; return false; }   // 打輸：從他坐著的地方站起來走回去
+  if (!S.paused && !$('thea') && !document.hidden && !S.q && !sheetT && !uiHold() && !['mission', 'evp', 'end', 'dying'].some(k => $(k).classList.contains('on'))) R.a += Math.min(100, Math.max(0, d)); if (R.a >= crEnd(R)) { if (!R.win) h.x = crX(h, R); RAID = null; return false; }   // 打輸：從他坐著的地方站起來走回去
   if (R.win && R.a > 5400 && !R.w) { R.w = 1; if (h.raidN) h.raidN.s = 1; say(pickS(CR_WIN)); }
   if (R.a >= CR_OUT) { h.alpha = 1; if (!R.s) { R.s = 1; say(pickS(['……睡到一半被吵醒', '外面有聲音……誰？'])); } } return true; }   // 鑽出帳篷才開口（睡著時他是透明的，時鐘停著不會自己變回來）
 // 演的時候時鐘停住（睡著時跑三倍、×10 時更快，不停的話還沒打完天就亮了）

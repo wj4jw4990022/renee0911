@@ -181,7 +181,7 @@ setInterval(() => { try { rdPend(); rdFixAsk(); } catch (e) { console.error(e); 
 const RD_HX = () => VD.gate - 16;   // 他守的位置
 const RD_WALK = 2.2, RD_MV = 45;   // 每一波提早 2.2 秒從村口外走進來
 const rdSlot = (i, F) => RD_HX() + (i === 0 ? 22 : i === 1 ? 35 : 52 + (i - 2) * 14) + (F.el ? 3 : 0);
-const rdRun = () => !S.paused && !S.q && !uiHold() && !$('evp').classList.contains('on') && !$('mission').classList.contains('on');   // 問你問題、開選單、大事頁時演出也停
+const rdRun = () => !S.paused && !$('thea') /* 整頁劇情開著 */ && !S.q && !uiHold() && !$('evp').classList.contains('on') && !$('mission').classList.contains('on');   // 問你問題、開選單、大事頁時演出也停
 const rdWv = ft => Math.max(0, Math.min(2, Math.floor((ft + RD_WALK) / RD_GAP)));   // 正在演第幾波（0 起）
 function rdTick(){ const R = VRAID, now = performance.now(), dt = Math.min(.1, (now - (VRAID_LT || now)) / 1000); VRAID_LT = now; if (!R || !S) return;
   const h = H(); if (!h || offline || ['dead', 'retired', 'left', 'dying'].includes(h.act)) { VRAID = null; if (h) h.alpha = 1; S.raidA = 0; S.raidLive = null; return; }

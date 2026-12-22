@@ -51,7 +51,7 @@ const famGrief = (h, m) => !!h && (famHold(h) || famQuiet(h) || (m == null ? fam
   FAM_BIG = [1, 2, 3, 11, 13, 22, 27], famBigOk = x => FAM_BIG.includes(x.no) || (x.no === 23 && ((x.ctx && x.ctx.flags) || []).includes('另一半'));   // 照談的：受傷、差點死掉、太累、答應的事快到期、危險的案子、家裡來信、告別、另一半過世他來跟你說
 // 那段時間開心的話不說，安靜做完就好（§I2-5b）：做完委託和事務所任務、升級、休假、午餐、寶箱（voLine、L 回空的，say 收到空的就不說）；直接寫死的開心話用 gladSay
 const GLAD = ['go' /* 出門打怪那句 */, 'enc' /* 路上順手打怪 */, 'missionWin', 'agWin', 'agWinHard', 'showLike', 'lvUp', 'restDay', 'lunch', 'chest', 'mimicWin'], famHush = k => GLAD.includes(k) && !!S && famGrief(H()), gladSay = t => { if (!(S && famGrief(H()))) say(t); };
-const famBusy = () => !!S.q || (typeof DR !== 'undefined' && !!DR) || (typeof LFE !== 'undefined' && !!LFE) || !!document.querySelector('#mission.on');
+const famBusy = () => !!S.q || (typeof DR !== 'undefined' && !!DR) || (typeof LFE !== 'undefined' && !!LFE) || !!document.querySelector('#mission.on, #thea');
 const famIn = h => !busyAway(h) && !h.mission && h.act !== 'visit' && !isAsleep() && hourOf() >= 7 && hourOf() < 22;
 function famTick(){ const h = S && H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   if (offline) { if (h.famDue) famOff(h); if (h.famNo && dk() >= h.famNo.wk) { h.famDue = { r:h.famNo.r, w:2 }; delete h.famNo; famOff(h); } return; }
@@ -59,7 +59,7 @@ function famTick(){ const h = S && H(); if (!h || ['dead', 'retired', 'left', 'd
   if (h.famT && !(h.visit > 0) && h.act !== 'visit' && !trip) famHome(h);   // 回程被別的事打斷（被關……）：結果照樣說
   if (h.famNo && dk() >= h.famNo.wk && (dk() > h.famNo.wk + 2 || famIn(h)) && !famBusy()) { h.famDue = { r:h.famNo.r, w:2 }; delete h.famNo; }
   if (h.famLater && !famBusy() && famIn(h)) { const L = h.famLater; delete h.famLater; famTalk([L.t]); }
-  const D = h.famDue; if (!D) return;
+  const D = h.famDue; if (!D) return; if ($('thea')) { FAM_AT = performance.now(); return; }   // 整頁劇情開著：等看完再算他講完了沒
   if (!D.said) { if (!trip && !famBusy()) famSay(h); return; }
   if ((!BUB.cur && !BUB.q.length && performance.now() - FAM_AT > 1500) || performance.now() - FAM_AT > 15000) { famApply(h); renderAll(); } }
 setInterval(() => { try { famTick(); } catch (e) { console.error(e); } }, 400);

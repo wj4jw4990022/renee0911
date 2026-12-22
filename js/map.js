@@ -503,7 +503,7 @@ function gjDraw(h, J, x, y, now){
 }
 // §錢-2 ② 87-17（開發者 12/20「他要藥水先用事務所櫃子裡的」「要有動畫」）：他走到事務所門口，藥水櫃在門邊；櫃門打開 → 架上的藥水一瓶一瓶飛進他手裡 → 抱著藥水、櫃門關上（wallet.js errTick 算時間、BOX_FX）
 // 新畫的圖外框一律 2 格粗（#3f2631）
-const BOX_COL = { h:['#ff5f62', '#ffb0aa'], s:['#5cc85a', '#b0f09a'], m:['#58b4f8', '#b8e2ff'] }, BOX_OL = '#3f2631';
+const BOX_COL = { h:['#ff5f62', '#ffb0aa'], s:['#7fdc6a', '#c8f8b0'], m:['#58b4f8', '#b8e2ff'] }, BOX_OL = '#3f2631';
 function boxBottle(x, y, t){ const c = BOX_COL[t] || BOX_COL.h; x = Math.round(x); y = Math.round(y);
   pR2(x + 1, y, 5, 4, BOX_OL); pR2(x, y + 3, 7, 8, BOX_OL); pR2(x + 3, y + 2, 1, 2, '#c9a27a'); pR2(x + 2, y + 5, 3, 4, c[0]); pR2(x + 2, y + 5, 1, 2, c[1]); }
 function boxCab(cx, y, open, now){ const y0 = y - 24, W = '#9a6a3e', WL = '#c98a4a', WD = '#6b452d';
