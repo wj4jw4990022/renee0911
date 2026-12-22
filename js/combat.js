@@ -219,6 +219,7 @@ function monKilled(h, m, M, r, fx, side){
 function step2(){
   const h = H();
   if (h.act !== 'hunt') return;
+  if (gateHm(h)) { h.target = null; h.fighting = false; h.tx = h.x; h.ty = h.y; return; }   // §D4-3 剛打贏守門：站著等勝利畫面演完就回村（wild.js gateHomeTick）
   if (h.gathering && typeof gatherDayStep === 'function') { gatherDayStep(h); return; }   // v19.5：採集日不打怪
   if (typeof ELX !== 'undefined' && ELX) return;   // 正在和精英怪對戰（演出中）
   if (h.target && h.target.elite) { h.target = null; h.fighting = false; }
@@ -317,6 +318,7 @@ function step2(){
     if (chance(cmb / 100) && (br === 'hunter' ? combo < 4 : combo < 1)) { combo++; sw++; fx.hits[fx.hits.length - 1].cmb = 1; }
     killChain();
   }
+  if (gateHm(h)) return;   // 這一下打倒守門：跟下面另一條路一樣，這次交手到此為止（不再被旁邊的怪打、不撤退）
   if (br === 'sword' && L30 && FIRED['旋風斬']) splash(s.atk * sw * .25);   // 旋風斬：轉一圈掃到旁邊
   if (fx.kill && huntThings(h)) return;
   // ---- 怪物回擊：正在打的那隻＋附近圍上來的（v18.3：附近的都一起打） ----　§D1-2

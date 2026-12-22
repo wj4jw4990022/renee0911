@@ -138,7 +138,7 @@ const DLYD = {
       prop:(x, y, l, n) => { if (dlyIn(p, T.Wk + 2600, T.Wk + 5200)) dlySay(x, y - 34, dlyHS('好好吃！謝謝你特地送來')); } }; } },
   // ⑤ 午後雷陣雨：天暗下來、打雷，雨一直下到傍晚；他照個性：先回去／硬撐著打／在雨裡滑倒
   storm:{ leg:'午後突然下大雷雨', where:h => heroMapRaw(h) === 'vil' ? 'vil' : 'wild', legOk:1,
-    pre:h => ({ home:h.goal === 'health' || hx(h, 'O') < .5, slip:chance(.15) }),
+    pre:h => ({ home:h.goal === 'health' || hx(h, 'O') < .5, slip:!gateHm(h) && chance(.15) }),
     mkV:(T, h) => { T.wasIn = false; T.x = V.x; T.t = V.t || 0; T.dur = 6400; T.cue = dlySlip(T) ? 6500 : 2400; T.endX = T.x; },
     mk:(T, h) => { T.dur = 6400; T.cue = dlySlip(T) ? 6500 : 2400; },   // v23.09：滑倒受傷等演完才算（比 dur 晚，演出結束時補跑）；原本 5600 就算，他一變躺床，演出和時鐘都停住
     apply:(T, h) => { const P = T.pre || {}; adj('mood', -3); ev('warn', '雷陣雨', '午後突然下起大雷雨');

@@ -776,7 +776,7 @@ function lifeLzHook(h){   // map.js lzTick：要開始休閒前。回 true＝先
   if (D && D.day === dk() && !D.done && D.when === 'pm' && !S.q) { if (hourOf() < 19 && !lzBoss(h) /* 你約了他就不等 */ && ((typeof popBusy === 'function' && popBusy()) || document.querySelector('#mission.on'))) return true;   /* 一次一件：剛跳過卡片、剛答完別的，隔 6 秒再問 */ D.done = 1; if (dqAsk(h, 'pm')) return true; }
   return false;
 }
-function lzForce(h){ const w = h.lzWant; if (!w || w.day !== dk()) return null; h.lzWant = null; const o = { k:w.k, id:w.id || null, nm:w.nm || '' }; if (w.with) o.with = 1; if (w.hs != null) o.hs = w.hs; if (w.vs) o.vs = w.vs; if (w.asked) o.asked = 1; if (w.bye) o.bye = 1; if (w.talk) o.talk = 1; if (w.paid) o.paid = 1; if (w.own) o.own = 1; return o; }
+function lzForce(h){ const w = h.lzWant; if (!w || w.day !== dk()) return null; h.lzWant = null; const o = { k:w.k, id:w.id || null, nm:w.nm || '' }; if (w.with) o.with = 1; if (w.hs != null) o.hs = w.hs; if (w.vs) o.vs = w.vs; if (w.asked) o.asked = 1; if (w.bye) o.bye = 1; if (w.talk) o.talk = 1; if (w.paid) o.paid = 1; if (w.own) o.own = 1; if (w.party) o.party = 1; return o; }
 function lifeEv(kind, tag, text){   // sim.js ev 呼叫：相簿、記者
   if (!S || !H()) return;
   if (['晉升', '魔王', '武鬥大會', '精英怪', '新秀挑戰', '防衛戰', '賽馬大會'].includes(tag) || /冠軍|打倒/.test(text)) S.ivBig = S.bigDay = S.day;   // bigDay：慶功宴（v17.103）
