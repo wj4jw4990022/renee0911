@@ -702,7 +702,7 @@ const ALB_KEY = 'gy_album';
 let ALB = null;
 // §I2-9
 function albLoad(){ if (ALB) return ALB; try { ALB = JSON.parse(localStorage.getItem(ALB_KEY) || '[]'); } catch (e) { ALB = []; } return ALB; }
-function albSave(){ try { localStorage.setItem(ALB_KEY, JSON.stringify(ALB)); } catch (e) { if (ALB.length > 60) { ALB.splice(0, Math.floor(ALB.length / 4)); try { localStorage.setItem(ALB_KEY, JSON.stringify(ALB)); } catch (e2) {} } } }
+function albSave(){ try { localStorage.setItem(ALB_KEY, JSON.stringify(ALB)); } catch (e) { if (ALB.length > 60) { let n = Math.floor(ALB.length / 4); ALB = ALB.filter(p => p.kp || n-- <= 0);   /* §J4-6：前代的合照不先丟 */ try { localStorage.setItem(ALB_KEY, JSON.stringify(ALB)); } catch (e2) {} } } }
 function snapNow(){
   // v19.95（開發者 12/6「相簿裡的照片很模糊」）：原本 120×68、JPEG 0.62，放到卡片和放大小卡上被拉大變糊 → 改 360×204、0.82，縮小時平滑取樣（不會鋸齒）
   try { const W = 360, Hh = 204, c = document.createElement('canvas'); c.width = W; c.height = Hh; const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
@@ -730,7 +730,7 @@ function albumStrip(h){
 }
 // v17.104：「歷代」看前代的相簿（每張前代卡片下面一顆按鈕，點開／收起）
 let WALL_ALB = null;
-const wallPics = w => albLoad().filter(p => p.g === w.gen && (!p.nm || p.nm === w.name));
+const wallPics = w => albLoad().filter(p => (p.g === w.gen && (!p.nm || p.nm === w.name)) || p.g2 === w.gen);   // g2：前代回來坐坐的合照，兩代都看得到（§J4-6）
 function wallAlbum(w){
   const xs = wallPics(w), key = w.gen + '|' + w.name; if (!xs.length) return '';
   const on = WALL_ALB === key;
