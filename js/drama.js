@@ -200,7 +200,7 @@ function bigAsk(q){ const m = TALK_OF[q.key]; if (!m || DR || offline || S.agOut
   if (q.key === 'retire') { const h = H(), m1 = (q.text || '').match(/^老闆……(.+?)。我想退休/); if (/退休金/.test(q.text || '')) fl.push('存夠錢'); else if (m1) { v.原因 = m1[1]; fl.push('有原因'); } }   // v22.60：退休照他真的原因講
   if (q.key === 'job') { const h = H(), m1 = (q.text || '').match(/再轉職成「(.+?)」/); if (m1) { v.新職業 = m1[1]; fl.push('再轉職'); } else { v.等級 = String(h.lv); fl.push('第一次轉職'); } }   // v22.60：轉職照第幾次講
   const ASK1 = { retire:'我想退休了，可以嗎？', job:fl.includes('再轉職') ? '我可以去神殿轉職嗎？' : '你覺得我該走哪條路？', love:'你覺得我該告白嗎？', propose:'可以借我錢買戒指嗎？（500 金）', family:'我想回家幾天。你覺得呢？' };
-  bigOpen(m[0], { fin:{ q }, pre:m[1], v, flags:fl, ask1:ASK1[q.key] }); return !!DR; }
+  bigOpen(m[0], { fin:{ q }, pre:m[1], v, flags:fl, ask1:ASK1[q.key] }); if (DR && q.key === 'family') q.told = 1;   /* 信上寫什麼他已經當面說了，答完不再補一次「我媽病得很重」 */ return !!DR; }
 // 活動前先演一段（武鬥大會報名、挖角、告別），演完打開那一頁
 function bigPre(no, ctx, page, pre = 2){ if (DR || offline || S.agOut || !BIGT[no]) { page(); return; } bigOpen(no, Object.assign({}, ctx, { fin:{ page }, pre })); if (!DR) page(); }
 function bigClose(){ const d = $('thea'); if (d) d.remove(); $('app').classList.remove('drama'); const af = DR && DR.after, rk = DR && +DR.no === 13 && DR.ctx && DR.ctx.riskId != null ? DR.ctx : null; if (DR) S.paused = DR.paused; DR = null; renderAll(); if (af) af(); if (rk && typeof riskDone === 'function') riskDone(rk); }
