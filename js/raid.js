@@ -118,8 +118,9 @@ function rdOdds(h){ const key = Math.round(power(h)) + '|' + rdZ() + '|' + rdZs(
   let w = 0; const N = 24; FS_DRY = {}; try { for (let n = 0; n < N; n++) if (rdPlan(h).win) w++; } finally { FS_DRY = 0; } RD_ODDS = { key, p:w / N }; return w / N; }
 function rdPotUse(h, n){ if (typeof statPot === 'function') statPot('puH', Math.min(n, potTot(h))); for (let k = 0; k < n; k++) { if (h.pots > 0) h.pots--; else if (h.potM > 0) h.potM--; else if (h.potL > 0) h.potL--; } }
 // 打倒一隻的錢：照野外同一種怪一隻的錢（方絢 12/22 選「給，跟野外一樣」）；L.gold 記事務所分到多少，寫在打贏的訊息和結尾
-const rdGold = F => earnG((F.gold || 0) * WK_Y);
-function rdKillOne(h, F, pos, L){ if (F.gold) L.gold = (L.gold || 0) + earn(F.gold * WK_Y, 'hunt'); gainExp(F.exp * WK_Y * EXP_X); h.kills = (h.kills || 0) + 1; const a = JSON.stringify(h.mats || {});
+//   F.pay＝排好三波時就抽好的（killGold：高低一成五、圖鑑熟練、盜賊偷竊跟野外一樣），掉的錢和入帳用同一個數字
+const rdPay = F => F.pay != null ? F.pay : (F.gold || 0) * WK_Y, rdGold = F => earnG(rdPay(F));
+function rdKillOne(h, F, pos, L){ if (F.gold) L.gold = (L.gold || 0) + earn(rdPay(F), 'hunt'); gainExp(F.exp * WK_Y * EXP_X); h.kills = (h.kills || 0) + 1; const a = JSON.stringify(h.mats || {});
   if (F.el) matKill(h, F.z, { i:F.i, head:1 }, pos); else if (chance(WK_Y)) matKill(h, F.z, { i:F.i }, pos);
   const b = h.mats || {}, o = JSON.parse(a); let n = 0; for (const k in b) n += Math.max(0, b[k] - (o[k] || 0)); return n; }
 const rdFoes = P => P.W.flat();
@@ -131,7 +132,7 @@ function rdApply(h){ const L = S.raidLive; if (!L) return; S.raidLive = null; S.
 
 // ---------- 結果（跟原本一樣，打贏另外加經驗和素材） ----------
 function rdWin(h, kills, mats, gold){ addFame(15); adj('mood', 12); remember('raid'); wishHook('hero'); if (dw(h, 'idealism')) adj('mood', 10); S.npcs.forEach(n => { if (n.role !== 'rival') affAdd(n.id, 8); });
-  ev('good', '守住了', `${h.name}在村口擋下三波魔物，村民們都來道謝（打倒 ${kills} 隻、事務所分到 ${fmt(gold)} 金${mats ? `、撿到素材 ${mats} 個` : ''}）`); logLife('擊退闖進村子的魔物'); }
+  ev('good', '守住了', `${h.name}在村口擋下三波魔物，村民們都來道謝（打倒 ${kills} 隻${gold > 0 ? `、事務所分到 ${fmt(gold)} 金` : ''}${mats ? `、撿到素材 ${mats} 個` : ''}）`); logLife('擊退闖進村子的魔物'); }
 function rdLose(h, inj){ S.raidMark = { k:'fence', at:dk(), until:dk() + RD_FIX.fence.w[2] }; S.raidFix = offline ? null : { k:'fence', at:dk() }; h.act = 'idle';
   if (inj) injure(inj, '守村時被魔物打傷'); else { ev('warn', '守村', `${h.name}在村口撐不住退了下來，魔物在村子裡亂撞一陣才走`); adj('mood', -6); } }
 function rdNoGo(h, x){ const al = S.npcs.filter(n => n.alive && n.role !== 'rival' && n.role !== 'elder');
@@ -146,7 +147,7 @@ QH.raid = function(i){ const h = H(); let go = i === 0;
   const show = rdCanShow(h) && hourOf() >= 21; VRAID = null;
   if (!go) { const f = show ? rdFrom() : null, x = (f ? f.x : (VD.home != null ? VD.home : VD.gate)) + 30; rdNoGo(h, x);
     if (show) { VRAID = rdNew({ ph:'hide', x }); h.alpha = 0; S.raidA = 1; } return; }   // 躲在屋裡：街上看不到他
-  const P = rdPlan(h); S.raidLive = { P, done:0, mats:0, hid:rdHid(h) };
+  const P = rdPlan(h); P.W.flat().forEach(F => { F.pay = killGold(h, F.z, F, 1); }); S.raidLive = { P, done:0, mats:0, hid:rdHid(h) };
   if (!show) { rdApply(h); return; }
   const f = rdFrom(); h.alpha = 0; S.raidA = 1; VRAID = rdNew({ ph:'run', x:f.x, door:f.door, hp:h.hp || 1, w:0, kills:0, mats:0 }); };
 function rdNew(o){ return Object.assign({ c:0, t:0, fx:[], sw:[], tk:[], todo:[], off:0, zs:rdZs() }, o); }

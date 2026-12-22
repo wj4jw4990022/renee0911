@@ -4039,7 +4039,8 @@ function drawFx(now, h, hm, view){
   BUY_DRAW.length = 0; BUY_BT = null;
   if (!FXQ.length) return;
   let sx = 180, sy = SH * .5, vis = 0;
-  try { if (hm === view && h.alpha > 0 && !heroHidden(h)) { vis = 1; const [hx1, hy1] = view === 'vil' ? villagePos(h) : [h.x, h.y]; sx = 180 + (hx1 - cam.x) * cam.z; sy = SH / 2 + (hy1 - cam.y) * cam.z; } } catch (e) {}
+  try { if (hm === view && h.alpha > 0 && !heroHidden(h)) { vis = 1; const [hx1, hy1] = view === 'vil' ? villagePos(h) : [h.x, h.y]; sx = 180 + (hx1 - cam.x) * cam.z; sy = SH / 2 + (hy1 - cam.y) * cam.z; }
+    else if (view === 'vil' && typeof VRAID !== 'undefined' && VRAID && ['fight', 'win', 'down'].includes(VRAID.ph)) { vis = 1; sx = 180 + (rdX(VRAID) - cam.x) * cam.z; sy = SH / 2 + (V_WALK - cam.y) * cam.z; } } catch (e) {}   // §I4-7-1：守村時他是另外畫的，字冒在畫出來的他頭上
   if (V.look && vOff(sx, sy)) { for (let i = FXQ.length - 1; i >= 0; i--) { const f = FXQ[i]; if (f.kind === 'buy') { f.t0 = f.t0 || f.t; if (now - f.t0 < 90000) { f.t = now; continue; } } if (now - f.t >= f.dur) FXQ.splice(i, 1); } return; }   // v21.60：他不在畫面裡，升級、加錢的字不要冒在別棟房子上
   sx = clamp(sx, 50, 310); sy = clamp(sy, 70, SH - 20);
   ctx.save();
