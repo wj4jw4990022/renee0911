@@ -74,7 +74,9 @@ function forgeAnim(h, it, c, z){ FG_LIVE = 1; const sl = it.slot, hits = forgeHi
   const finish = f => { if (over && !f) return; over = true; T.forEach(clearTimeout); clearInterval(wt); $('mBox').removeEventListener('click', toEnd, true);
     if (!f && !st.isConnected) { setTimeout(later, 800); return; }
     if (c >= 3) say(['', '', '', '紫色！這把很不錯', '金色的！老葛手都在抖', '紅色的……老葛說他這輩子第一次敲出來', '七種顏色一直在跑……這真的是要給我的嗎', '黑色的，會發紫光……拿著它，手都在抖'][c]);
-    const show = () => fgShow(h, it); if (it.set != null) setStamp(h, it, st, show); else show(); };   // v22.04：套裝件多蓋一個章、套裝條滑出來
+    const show = () => fgShow(h, it); if (it.set == null) { show(); return; }
+    setTier(c); rs.textContent = ''; $('mBox').querySelectorAll('.fgm span').forEach((mi, i) => { mi.className = ['f0', 'f1', 'f2'][hits[i]]; mi.innerHTML = `<img src="${M[hits[i]]}" alt="">`; }); bt.disabled = true; bt.innerHTML = '完成！';   // 半路按 ✕ 的，先補成最後的樣子再蓋章
+    setStamp(h, it, st, show); };   // v22.04：套裝件多蓋一個章、套裝條滑出來
   // §E3-9 遠古：彩色火花 → 裝備浮起來、外框繞著變色、老葛說一句 → 打造好了；深淵：爐火變紫黑、畫面暗 → 老葛「等等，還沒完」 → 第四下紫光炸開 → 慢慢浮起來
   const at = (f, ms) => T.push(setTimeout(() => { if (!over && st.isConnected) f(); }, ms));
   const rise = () => { g8Rise(st, h, sl, it); shown = true; bt.disabled = false; bt.className = 'pb au fgbtn'; bt.innerHTML = '看看這件'; busy = false; };

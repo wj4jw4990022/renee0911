@@ -84,7 +84,7 @@ function setGoneShow(who, it){ const h = H(), d = SET_D[it.set], B = setBox();
 #app .tsgone .tsgx b{position:absolute;font-size:24px;color:#8a7a68;opacity:0;animation:tsQ .4s 2.4s forwards}
 @keyframes tsGone{0%,20%{opacity:1}30%{opacity:.2}40%{opacity:1}55%{opacity:.15}65%{opacity:.8}100%{opacity:0}}
 @keyframes tsGoneBox{to{background:transparent;border-style:dashed;border-color:#e8d8b8}} @keyframes tsQ{to{opacity:1}}`; document.head.appendChild(st); })();
-if (typeof nextGen === 'function') { const _ng = nextGen; nextGen = function(i){ try { setReturn(H()); } catch (e) { console.error(e); } return _ng.apply(this, arguments); }; }
+if (typeof nextGen === 'function') { const _ng = nextGen; nextGen = function(i){ try { setReturn(H()); const P = S.fgPend || [], k = P.filter(p => setOf(p.it) == null); if (k.length < P.length) { P.forEach(p => setBoxAdd(p.it)); if (k.length) S.fgPend = k; else delete S.fgPend; }   /* 打造好還沒選就換代的套裝件：收進套裝櫃，給下一代 */ } catch (e) { console.error(e); } return _ng.apply(this, arguments); }; }
 
 // ---------- 鐵匠敲完：套裝件蓋章（草圖②）：火星變那套的顏色 → 東西浮起來、盾牌從上面蓋下去「叮」→ 套裝條滑出來一格一格亮 ----------
 function setStamp(h, it, st, cb){ const z = setOf(it); let done = false; const end = () => { if (done) return; done = true; clearTimeout(t1); B && B.removeEventListener('click', sk, true); if (st.isConnected) { cb(); return; } const w = () => { if ($('mission').classList.contains('on')) setTimeout(w, 800); else cb(); }; w(); };   // 被別的小窗蓋掉：等那個關了再出結果
@@ -93,7 +93,7 @@ function setStamp(h, it, st, cb){ const z = setOf(it); let done = false; const e
   st.style.setProperty('--fg', d.c[1]); st.style.setProperty('--ts0', d.c[0]); st.style.setProperty('--ts2', d.c[2]); st.classList.remove('fgon', 'fgbig'); void st.offsetWidth; st.classList.add('tsfg');
   const fi = st.querySelector('.fgi'); if (fi) fi.insertAdjacentHTML('beforeend', `<span class="tsstamp">${setMark(z, 48).replace(/<b class="tsown".*<\/b>/, '')}</span><b class="tsding">叮</b>`);
   const m = B.querySelector('.fgm'); if (m) m.insertAdjacentHTML('afterend', `<div class="tsfgb">${setBarHtml(z, n, { anim:1, noTip:1, g:Object.assign({}, g, { [it.slot]:it }) })}<div class="f14 mu" style="text-align:center">套裝件是事務所的，借他穿（穿上就 ${n} / 4）</div></div>`);
-  const sk = e => { if (e.target.closest('#popX')) return; e.stopPropagation(); e.preventDefault(); end(); }; B.addEventListener('click', sk, true);
+  const sk = e => { e.stopPropagation(); e.preventDefault(); end(); }; B.addEventListener('click', sk, true);
   const t1 = setTimeout(end, 2300); }
 
 // ---------- 4 件湊齊的演出（草圖③）：他走到事務所門口 → 護額、衣服、手套、鞋子一件一件亮起換色 → 原地轉一圈、腳下光圈 → 名字卡落下＋泡泡；之後走路圖回到平常 ----------
