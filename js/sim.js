@@ -1700,11 +1700,8 @@ function dayEnd(){
   // 村民每天的心情：情緒性高的人比較常擺臭臉
   S.npcs.forEach(n => { n.grumpy = n.alive && chance(.06 + hx(n, 'E') * .12); });
   // 喜事：孩子出生
-  if (ME && h.married && !h.child && h.kidWish !== 'no' && S.day - h.married > 10 && chance(h.readyKid ? .2 : h.kidWish === 'want' ? 0 : h.wallet > 500 ? .04 : .02)) {
-    const sex = chance(.5) ? 'm' : 'f', p = npc(h.partner);
-    h.child = { name:freeName(), sex, born:S.day };   // v21.49：孩子有年紀（kidAge）
-    ev('good', '喜事', `${h.name}和${p ? p.name : '伴侶'}的孩子「${h.child.name}」出生了`); logLife(`孩子${h.child.name}出生`);
-    adj('mood', 25); adj('stress', -10); whyAdd('love', 35, 'kid'); if (!offline) say('老闆！我當爸媽了！我以後……是不是該小心一點'); lifeShift(h, 'kid');
+  if (ME && h.married && !h.child && h.kidWish !== 'no' && !h.capBaby && S.day - h.married > 10 && chance(h.readyKid ? .2 : h.kidWish === 'want' ? 0 : h.wallet > 500 ? .04 : .02)) {
+    if (!offline && typeof cbFar === 'function' && cbOpen() && cbFar(h)) h.capBaby = 1; else kidBorn(h);   // §A2-5-1 丙：人在王都就先由信差跑來報，到家才演
   }
   // 事務所開銷與周轉
   if (ME) { const u = offline ? Math.min(upkeep(), Math.max(0, S.gold)) : upkeep(); S.gold -= u; finAdd('upkeep', -u); S.upkL = { d:S.day, z:topZ(), n:zgUpk(topZ()) };   /* §G3：月結卡那行寫（礦坑 +200） */ if (typeof cbRent === 'function') cbRent();   /* §A2-5-1：王都分部房租 */ }
@@ -2185,9 +2182,15 @@ function favorDone(o, ok){
     if (!offline) say(pickS([`${n.name}一直跟我道謝，有點不好意思`, `幫${n.name}一個忙，心情真好`])); }
   else { affAdd(n.id, -4); if (/護送/.test(o.n) && chance(.3)) n.sick = dk() + ri(2, 5); ev('warn', '人情', `${h.name}沒能幫上${n.name}的忙`); }
 }
+function kidBorn(h){ const sex = chance(.5) ? 'm' : 'f', p = npc(h.partner);
+  h.child = { name:freeName(), sex, born:S.day };   // v21.49：孩子有年紀（kidAge）
+  ev('good', '喜事', `${h.name}和${p ? p.name : '伴侶'}的孩子「${h.child.name}」出生了`); logLife(`孩子${h.child.name}出生`);
+  adj('mood', 25); adj('stress', -10); whyAdd('love', 35, 'kid'); if (!offline) say('老闆！我當爸媽了！我以後……是不是該小心一點'); lifeShift(h, 'kid');
+}
 function friendVisit(){
   const h = H(), pa = h.partner && npc(h.partner);
   const fr = S.npcs.filter(n => n.alive && !n.dark && n.role !== 'rival' && n.id !== h.partner && n.aff >= 45 && !((n.sick || 0) > dk())).sort((a, b) => b.aff - a.aff).slice(0, 4).filter(() => chance(.65)).slice(0, 3);
+  if (h.capBed) return;   // §A2-5-1 庚：在王都養傷，只有家人來看一次（both.js）
   if (pa && pa.alive) { adj('mood', 6); adj('stress', -4); }
   if (!fr.length) { if (!pa || !pa.alive) { adj('mood', -4); say(pickS(['躺了好幾天……都沒有人來看我', '原來我在這個村子裡，沒什麼朋友啊'])); } else say(`${pa.name}一直守在床邊……`); return; }
   adj('mood', 4 * fr.length); adj('stress', -3 * fr.length); fr.forEach(n => { n.aff = clamp(n.aff + 2, 0, 100); });

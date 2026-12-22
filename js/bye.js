@@ -63,7 +63,7 @@ function byeLetter(id){ S.byeL = S.byeL || []; if (!S.byeL.some(x => x.id === id
 const byeFree = pz => !!S && !offline && !S.agOut && (pz || !S.paused) && !DR && !S.q && !S.bq && !(S.qq || []).some(q => !qAway(q)) && !sheetT && !document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on, #tmenu') && !$('app').classList.contains('chatx') && H() && !['dead', 'retired', 'left', 'dying'].includes(H().act);
 // 來道別的那位：8:30～20:30 走到事務所門口等你
 const byeOK = n => !!n && n.alive && n.id !== H().partner && n.age >= BYE_RET[n.id];
-function byeWait(){ const v = S && S.byeV; if (!v || offline || !H()) return null; const n = npc(v.id), hr = hourOf(); return byeOK(n) && hr >= 8.5 && hr < 20.5 && !((n.sick || 0) > dk()) && !S.agOut && !guestIds().includes(n.id) ? n : null; }   // v21.58：在村口迎接、陪勇者聊天、演委託的時候不算在門口
+function byeWait(){ const v = S && S.byeV; if (!v || offline || !H()) return null; const n = npc(v.id), hr = hourOf(); return byeOK(n) && hr >= 8.5 && hr < 20.5 && !((n.sick || 0) > dk()) && !S.agOut && !(typeof cbMe === 'function' && cbMe()) && !guestIds().includes(n.id) ? n : null; }   // v21.58：在村口迎接、陪勇者聊天、演委託的時候不算在門口
 const byeAtDoor = n => { const p = n && vilPos.get(n.id); if (n && hourOf() > 9.5 && performance.now() - ((p && p.sT) || 0) > 1500) return true;   /* 現在沒在看村子：他早就走到了 */ return !!p && (p.t || 0) === (VT.office || 0) && Math.abs(p.x - (VD.office + 18)) < 6; };
 // 地圖 drawVillage：這位村民現在該走去哪（別層先走階梯）；n＝村民、p＝他的位置、home＝平常站的地方、myT＝那是第幾層
 let BYE_HOME = null;   // 剛道別完的那位：當天晚一點才回家，從事務所門口走回去（不放進存檔）

@@ -2741,7 +2741,7 @@ function legTick(h, d){
 }
 const ENC_STOP = 2600, ENC_REPLY = 1300;
 // v21.92（開發者 12/14「修」）：接任務的路上被怪抓傷 → 手上的委託先放著（進度留著、放著的那幾週不算），傷好了再接著做；原本委託一直掛在身上不會動
-function roadHurt(h){ if (!clinicOn() && (S.gen || 1) === 1) { m1NoHurt(h, '趕路時被怪物抓傷'); return; }   /* §D4-2c 檢查員：第一個月不放下委託、不擡擔架 */ const o = h.act === 'mission' && h.mission; if (o) offMisHold(h); injure('light', '趕路時被怪物抓傷');   /* v23.06（第一階段檢查第 17 條）：輕傷不擡擔架，自己走進診所 */ if (o && !offline) say(`「${o.n}」先放著，傷好了再接著做。`);   /* v23.09（第二輪第 19 條：連喊兩句痛）：喊痛 injure 已經講了，這裡只講委託怎麼辦 */
+function roadHurt(h){ if (!clinicOn() && (S.gen || 1) === 1) { m1NoHurt(h, '趕路時被怪物抓傷'); return; }   /* §D4-2c 檢查員：第一個月不放下委託、不擡擔架 */ const o = h.act === 'mission' && h.mission; const cb = typeof cbFar === 'function' && cbOpen() && cbFar(h), x0 = h.x, y0 = h.y; if (o) offMisHold(h); if (cb) { h.x = x0; h.y = y0; }   /* §A2-5-1：在王都這邊受傷，回分部躺 */ injure('light', '趕路時被怪物抓傷');   /* v23.06（第一階段檢查第 17 條）：輕傷不擡擔架，自己走進診所 */ if (o && !offline) say(`「${o.n}」先放著，傷好了再接著做。`);   /* v23.09（第二輪第 19 條：連喊兩句痛）：喊痛 injure 已經講了，這裡只講委託怎麼辦 */
   if (o) ev('', '委託', `「${o.n}」先放著，${h.name}養好傷再接著做`); }
 function encResult(h, L){ const z = Math.max(0, ZONES.findIndex(Z => h.x >= Z.rect[0] && h.x <= Z.rect[2] + 14)), Z = ZONES[z];
   if (L.enc === 'mon') { const M = monOf(z, { i:0 }) || {}, g = Math.max(1, Math.round((M.gold || Z.gold) * rand(.8, 1.2))), e = Math.max(1, Math.round((M.exp || Z.exp) * EXP_X * .7));

@@ -50,7 +50,7 @@ const TEV = [
     fire:h => { adj('sta', -10); ev('warn', '失眠', `${h.name}翻來覆去睡不著`); say(pickS(['睡不著……一閉上眼就想到那些怪物', '老闆，你睡了嗎？'])); } },
   { k:'paparazzi', at:[23, 23.8], cond:h => S.fame > 120 && !famNoLove(h) && (h.partner || hx(h, 'X') > .6 || (hx(h, 'X') < .35 && S.fame > 800)) && !h.pendingSc && !busyAway(h),
     fire:h => { if (chance(.4) && !S.q) revealScandal('affair'); else ev('warn', '狗仔', youth(h) ? '有記者一直跟在他後面，想拍到什麼' : '有記者整晚守在旅館外面，想拍到什麼'); } },   // v21.50 少年：緋聞換成少年緋聞
-  { k:'nightRaid', at:[23.2, 23.9], cond:h => h.lv >= 5 && !busyAway(h) && !S.q && S.day >= (S.raidCd || 0) && !S.rv && S.day - (S.rvEnd ?? -99) >= 6 && !(S.bossDone && S.rvNext != null && S.rvNext > S.day && S.rvNext - S.day < 6),   // v22.01：魔王攻村前後 6 個月內不出
+  { k:'nightRaid', at:[23.2, 23.9], cond:h => h.lv >= 5 && !busyAway(h) && !(typeof cbFar === 'function' && cbOpen() && cbFar(h)) /* §A2-5-1：人在王都 */ && !S.q && S.day >= (S.raidCd || 0) && !S.rv && S.day - (S.rvEnd ?? -99) >= 6 && !(S.bossDone && S.rvNext != null && S.rvNext > S.day && S.rvNext - S.day < 6),   // v22.01：魔王攻村前後 6 個月內不出
     fire:h => { ev('bad', '魔物闖村', '半夜，一群魔物闖進了村子'); ask('raid', pick(['半夜魔物闖進村子了！我要去幫忙守村！', '外面有好多魔物！我去幫忙！', '魔物在撞村子的柵欄……我要出去嗎？', '村子被襲擊了，我不能坐著不管！']), ['去吧，小心點', '躲起來，別逞強'], {}, 1); S.raidCd = S.day + 40; } },
   // v22.01 突發事件重排（開發者 12/15）：少年勇者碰不到酒館之夜，改成村裡大人拜託他顧小孩一下午（名聲 +、那位村民交情 +）
   { k:'babysit', at:[13, 15.5], cond:h => youth(h) && !busyAway(h) && ['idle', 'rest', 'home'].includes(h.act) && heroMapRaw(h) === 'vil' && !(S.lz && S.lz.day === dk()) && !(h.date && h.date.day === dk()) && S.npcs.some(n => n.alive && !n.gone && n.role === 'villager'),

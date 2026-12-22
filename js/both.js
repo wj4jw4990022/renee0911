@@ -10,7 +10,7 @@ const capBedOn = h => !!(h && h.capBed && h.act === 'bed'), capBedIn = h => capB
 
 // ================= 你在哪：他出村去王都，你跟著去；他回到村子，你也回來 =================
 const cbPayMe = () => { if (agHs()) return; const f = Math.min(COACH_FARE, Math.max(0, S.gold)); S.gold -= f; finAdd('biz', -f); };
-{ const s0 = staTick; staTick = function(h, hr){ try { if (S.cb && !offline && h === H()) { if (!cbOpen()) S.cb.me = 0; else if (!S.agOut) { if (cbFar(h)) { if (!S.cb.me) { S.cb.me = 1; if (S.cb.on !== dk()) cbPayMe(); } } else if (S.cb.me && h.x <= GX + 2) S.cb.me = 0; } cbHurtTick(h, hr); } } catch (e) { console.error(e); } return s0.apply(this, arguments); }; }
+{ const s0 = staTick; staTick = function(h, hr){ try { if (S.cb && !offline && h === H()) { if (!cbOpen()) S.cb.me = 0; else if (!S.agOut) { if (cbFar(h)) { if (!S.cb.me) { S.cb.me = 1; if (S.cb.on !== dk()) cbPayMe(); } } else if (S.cb.me && h.x <= GX + 2) { S.cb.me = 0; cbPayMe(); } } cbHurtTick(h, hr); } if (h && h.capBaby && h === H() && !cbFar(h) && h.x <= GX + 2) { h.capBaby = 0; if (h.married && !h.child) kidBorn(h); }   /* 小孩出生：到家了才演、才寫 */ } catch (e) { console.error(e); } return s0.apply(this, arguments); }; }
 { const c0 = catchUp; catchUp = function(){ const r = c0.apply(this, arguments); try { if (S.cb) S.cb.me = cbOpen() && cbFar(H()) && !(S.agOut && !S.agOut.cap) ? 1 : 0; } catch (e) {} return r; }; }
 // 一起趕路：你也要去的時候，畫面上兩個人；一個騎馬、一個搭車就一起到，約 1 小時
 const cbGoes = d => cbOpen() && !S.agOut && (d === 'cap' ? !S.cb.me : !!S.cb.me) && !offline;
@@ -32,7 +32,7 @@ function cbMeCard(g, now, vis, v, bed, wk){ const me = bossP(), sh = (x, y) => {
   const x = wk >= 0 ? (bed ? 46 - 32 * wk : 14 + 32 * wk) : 46; drawSprite(g, me, x, 50, false, now, { moving:wk >= 0 && wk < 1, left:!!bed, noEmo:true }); return ''; }
 
 // ================= 從分部出門跑業務 =================
-const agCap = () => S && S.agOut ? !!S.agOut.cap : cbMe();
+const agCap = () => S && S.agOut && S.agOut.cap != null ? !!S.agOut.cap : cbMe();   // 剛出門那一刻 cap 還沒記，看你人在哪
 { const m0 = agModes; agModes = function(k){ if (!agCap()) return m0.apply(this, arguments); if (AGW_FAR[k] === 'cap') return ['walk']; return agHorse() ? ['coach', 'horse'] : ['coach']; };
   const o0 = agModeOf; agModeOf = function(k){ if (!agCap()) return o0.apply(this, arguments); const L = agModes(k); return BZSEL && BZSEL.k === k && L.includes(BZSEL.m) ? BZSEL.m : L[L.length - 1]; };
   const f0 = agFare; agFare = function(k){ if (!agCap()) return f0.apply(this, arguments); if (AGW_FAR[k] === 'cap') return 0; return k === 'out' && agOutDz() >= 2 ? Math.max(40, f0(k) - COACH_FARE) : COACH_FARE; };
@@ -41,7 +41,7 @@ const agCap = () => S && S.agOut ? !!S.agOut.cap : cbMe();
     const wild = (a, b) => L.push({ w:'wild', x0:a, x1:b, hr:Math.max(0, Math.abs(b - a) - capCut(a, b)) / v }), dx = agDestX(k), st = m === 'horse' ? hsEnt() : CAPCOACH();
     if (AGW_FAR[k] === 'out' && dx > CAP.x1) { if (m === 'horse') wild(x0, dx); else { wild(x0, st); L.push({ w:'coach', x0:st, x1:dx - 24, hr:.25 }); wild(dx - 24, dx); } return L; }
     wild(x0, st); L.push({ w:'coach', x0:st, x1:AGW_FAR[k] ? ZONES[1].rect0[0] + 4 : GX, hr:m === 'horse' ? RIDE_H(null) : .25 }); if (AGW_FAR[k]) wild(ZONES[1].rect0[0] + 4, dx); else L.push({ w:'vil', x0:GX, x1:dx, hr:Math.abs(dx - GX) / (AGW_VIL * sp * rd) }); return L; };
-  const g0 = bizGo; bizGo = function(k){ const cap = cbMe() ? 1 : 0, was = S.agOut; const r = g0.apply(this, arguments), o = S.agOut; if (o && o !== was) o.cap = cap; return r; };
+  const g0 = bizGo; bizGo = function(k){ const cap = cbMe() ? 1 : 0, was = S.agOut; const r = g0.apply(this, arguments), o = S.agOut; if (o && o !== was) { o.cap = cap; if (cap && o.go) o.go = agGoHr(o.k, o.m) / 24; } return r; };
   const c0 = classGo; classGo = function(){ if (cbMe()) { toast('上課的地方在村裡，回村再去'); return; } return c0.apply(this, arguments); };
   const p0 = agPhaseTxt; agPhaseTxt = function(o){ const P = o && o.cap ? agPos(o) : null; if (!P || P.w === 'in') return p0.apply(this, arguments); const B = BIZ[o.k], by = o.m === 'horse' ? '騎馬' : '走', far = AGW_FAR[o.k] === 'cap';
     if (P.w === 'coach') return `${o.m === 'horse' ? '騎馬' : '搭馬車'}${P.back ? '回王都' : o.k === 'out' ? '去據點' : '回村子'}`; if (P.back) return P.w === 'vil' ? `${by}去村口` : P.i > 0 && !far ? `${by}回馬車那裡` : `${by}回分部`; return P.w === 'wild' && !far && P.i === 0 ? (o.m === 'horse' ? '騎馬出王都' : '走去驛站搭馬車') : `${by}去${o.k === 'out' ? '據點' : B.n}`; }; }
@@ -50,40 +50,42 @@ const agCap = () => S && S.agOut ? !!S.agOut.cap : cbMe();
 
 // ================= 丙、村裡有人找你：助手記下來，隔天早上信差送來 =================
 const CB_CARD_WK = 4, cbVilQ = q => { try { const w = q && qWho(q); return !!(w && !w.hero && w.id && w.id !== 'rival' && w.id !== 'rival2'); } catch (e) { return false; } };   // 村裡的人來找你（商會、稽查官、討債的自己找得到分部）
-const cbMail = () => (S.cb.mail = S.cb.mail || []);
-{ const a0 = ask; ask = function(key, text, opts, data, days){ if (!offline && cbMe() && !CB_NOW) { if (key === 'family') { cbMail().push({ a:[key, text, opts, data || {}, days], d:dk(), big:1 }); return; } if (cbVilQ({ key, text, opts, data:data || {} }) && !Q_AUTO.includes(key)) { cbMail().push({ a:[key, text, opts, data || {}, days], d:dk() }); return; } } return a0.apply(this, arguments); }; }
+const cbMail = () => (S.cb.mail = (S.cb.mail || []).filter(x => (x.g || 1) === (S.gen || 1)));   // 換代了：寄給前一位的信不送
+const CB_HMAIL = ['visitNpc', 'npcLoan', 'favor', 'wedding'];   // 村民託他的事（生病、借錢、幫忙、喜酒）：也是信來了他才知道
+{ const a0 = ask; ask = function(key, text, opts, data, days){ if (!offline && cbMe() && !CB_NOW) { if (key === 'family') { cbMail().push({ a:[key, text, opts, data || {}, days], d:dk(), g:S.gen, big:1 }); return; } if ((CB_HMAIL.includes(key) || cbVilQ({ key, text, opts, data:data || {} })) && !Q_AUTO.includes(key)) { cbMail().push({ a:[key, text, opts, data || {}, days], d:dk(), g:S.gen }); return; } } return a0.apply(this, arguments); }; }
 let CB_NOW = 0;   // 正在把信拿出來問：不要又收回去
-function cbMailAsk(M, letter){ S.cb.mail = cbMail().filter(x => x !== M); CB_NOW = 1; try { ask(...M.a); } finally { CB_NOW = 0; } const q = S.q && S.q.key === M.a[0] ? S.q : (S.qq || []).find(x => x.key === M.a[0]); if (letter && q) { q.mail = 1; const m = /^（[^「]*「([\s\S]*)」）$/.exec(q.text || ''); if (m) q.text = `信上寫：「${m[1]}」`;   /* 他沒有真的走進來，只留他講的話 */ renderReplies(); } }
-{ const w0 = qWho; qWho = function(q){ const w = w0.apply(this, arguments); return q && q.mail && w && !w.hero ? Object.assign({}, w, { n:`${w.n}寄來的信` }) : w; }; }
+function cbMailAsk(M, letter){ S.cb.mail = cbMail().filter(x => x !== M); CB_NOW = 1; try { ask(...M.a); } finally { CB_NOW = 0; } const q = S.q && S.q.key === M.a[0] ? S.q : (S.qq || []).find(x => x.key === M.a[0]); if (letter && q) { q.mail = 1; q.from = qWho(q); if (CB_HMAIL.includes(q.key)) q.text = `信上說，${q.text}`; const m = /^（[^「]*「([\s\S]*)」）$/.exec(q.text || ''); if (m) q.text = `信上寫：「${m[1]}」`;   /* 他沒有真的走進來，只留他講的話 */ renderReplies(); } }
+{ const w0 = qWho; qWho = function(q){ if (q && q.mail && q.from && q.from.id && !q.from.hero) { const n = npc(q.from.id); if (n) return { p:n, n:`${n.name}寄來的信`, t:q.from.t, id:q.from.id }; } const w = w0.apply(this, arguments); return q && q.mail && w && !w.hero ? Object.assign({}, w, { n:`${w.n}寄來的信` }) : w; }; }
 const CB_POST = { seed:'q-post', name:'信差', sex:'m', age:24, _cloth:'#4a78b0' };
 function cbEnv(x, y){ const R = (a, b, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + a), Math.round(y + b), w, h); }; R(-9, -7, 18, 14, AK_OL); R(-7, -5, 14, 10, '#fff6e8'); R(-7, -5, 2, 1, '#c8a878'); R(-5, -4, 2, 1, '#c8a878'); R(-3, -3, 2, 1, '#c8a878'); R(-1, -2, 2, 1, '#c8a878'); R(1, -3, 2, 1, '#c8a878'); R(3, -4, 2, 1, '#c8a878'); R(5, -5, 2, 1, '#c8a878'); R(-2, 0, 4, 3, '#de4646'); }
 // 信差走到分部門口敲門，頭上有信封；你點一下才拆（等太久就自己塞進門縫）
-function cbPostman(M){ cbLook(cbDoorX() - 6, 1); CBS = { k:'mail', big:M.big, c:0, lt:performance.now(), dur:M.big ? 4200 : 12000, end(){ V.look = null; cam.snap = 1; scnFade(); if (M.big) { cbBigHome(M); return; } M.got = 1; cbMailAsk(M, 1); } }; }
+function cbPostman(M){ cbLook(cbDoorX() - 6, 1); CBS = { k:'mail', big:M.big, c:0, lt:performance.now(), dur:M.big ? 4200 : 12000, end(){ V.look = null; cam.snap = 1; scnFade(); if (M.big) { cbBigHome(M); return; } if (this.tap) cbMailAsk(M, 1); else { M.d = dk(); renderAll(); }   /* 沒點：信差明天早上再送一次，不自己拆 */ } }; }
 // 急事：信差用跑的來，他說要回去，兩個人馬上回村；到了才問、才演
-function cbBigHome(M){ const h = H(); M.run = 1; h.capUrg = dk(); if (h.act === 'mission' && h.mission) { misPark(h); h.act = 'idle'; } h.capB = 0; h.capN = Math.max(2, h.capN || 0); say('我得回去！'); goHome(); renderAll(); save(); }
+function cbBigHome(M){ const h = H(); M.run = 1; h.capUrg = dk(); if (h.act === 'mission' && h.mission) { misPark(h); h.act = 'idle'; } h.capB = 0; h.capN = Math.max(2, h.capN || 0); if (['rest', 'idle', 'post'].includes(h.act)) h.capR = dk(); say('我得回去！'); goHome(); renderAll(); save(); }
 function cbMailDraw(now){ const A = CBS; if (!A || A.k !== 'mail') return; const t = A.c, y = CAPG[0] - 5, X = cbDoorX() + 13, k = clamp(t / (A.big ? 1100 : 2200), 0, 1), x = X + 96 * (1 - k); ctx.save(); ctx.globalAlpha = Math.min(1, t / 250); drawSprite(ctx, CB_POST, Math.round(x), y - (k < 1 ? cbHop(now, 0) * (A.big ? 2 : 1) : 0), false, now, { moving:k < 1, left:true, noEmo:true, expr:A.big ? 'shock' : undefined }); ctx.restore();
   if (k >= 1) { if (!A.kn) { A.kn = 1; SFX('knock', {}); } cbEnv(x, y - 40 + Math.sin(now / 250) * 1.5); if (t < (A.big ? 4200 : 5000)) tfSay(x, y - 50, A.big ? '急信！村裡要你們快回去！' : '有你的信！'); } }
 { const d0 = cbDraw; cbDraw = function(now){ if (CBS && CBS.k === 'mail') cbMailDraw(now); return d0.apply(this, arguments); }; }
-cv.addEventListener('click', e => { if (CBS && CBS.k === 'sick') { e.stopImmediatePropagation(); if (CBS.c > 300) cbNext(); return; } if (CBS && CBS.k === 'mail') { e.stopImmediatePropagation(); if (CBS.c > (CBS.big ? 400 : 1200)) cbNext(); } }, true);
+cv.addEventListener('click', e => { if (CBS && CBS.k === 'sick') { e.stopImmediatePropagation(); if (CBS.c > 300) cbNext(); return; } if (CBS && CBS.k === 'mail') { e.stopImmediatePropagation(); if (CBS.c > (CBS.big ? 400 : 1200)) { CBS.tap = 1; cbNext(); } } }, true);
 // 助手那頁卡
 function cbHelpCard(){ S.cb.hp = 1; popMark(); S.featDay = S.featWk = dk(); flipCard(`<img src="${cbPic(0)}" width="99" height="135" alt="分部" draggable="false" style="image-rendering:pixelated">`, '村裡的助手', ['村裡請了助手看店。\n有事他會寫信來。'], () => { S.cb.hp = 2; renderAll(); save(); }); }
-const cbBorn = h => (S.lfeQ || []).some(x => x.k === 'born');   // 小孩出生：也是急事
 setInterval(() => { try { if (CBS && CBS.k === 'sick' && performance.now() - CBS.t0 > 14000 && !S.paused) cbNext();   // 萬一沒畫到，也不要把時間卡住
   if (!S || offline || OFFP || S.needPick || !S.cb || S.cb.st !== 'on' || performance.now() < 6000) return; const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return; const L = cbMail(), hr = hourOf();
   if (S.cb.hp === 1 && !document.querySelector('.flipc') && !CB_HC) S.cb.hp = 0;   // 沒看完就關掉：再跳一次
   if (cbOpen() && !S.cb.hp && dk() - S.cb.on >= CB_CARD_WK && zgFree(20) && hr >= 10) { CB_HC = 1; cbHelpCard(); return; }
   const free = !S.q && !S.bq && !V.look && !ROADV && !CBS && !uiHold() && !popBusy() && !uiBusy() && !S.agOut && !document.hidden && !(typeof DR !== 'undefined' && DR);
-  if (!cbMe()) { if (L.length && !S.agOut && !S.q && heroMapRaw(h) === 'vil' && !(h.leg) && free) cbMailAsk(L[0], 0); return; }   // 回到村子了：那個人自己走來問
+  if (!cbMe()) { const M = L.find(x => x.big) || (hr >= 8 && hr < 21 ? L[0] : null); if (M && !S.agOut && !S.q && heroMapRaw(h) === 'vil' && !(h.leg) && free) cbMailAsk(M, 0); return; }   // 回到村子了：那個人自己走來問
   if (!free) return; const big = L.find(x => x.big && !x.run); if (big) { cbPostman(big); return; }
-  if (cbBorn(h) && h.capUrg !== dk() && !h.capB && !capBedOn(h) && cbFar(h)) { cbPostman({ big:1 }); return; }
+  if (h.capBaby && h.capUrg !== dk() && !h.capB && !capBedOn(h) && cbFar(h)) { cbPostman({ big:1 }); return; }
   if (S.cb.hp === 2) { const M = L.find(x => !x.big && x.d < dk()); if (M && hr >= 7.5 && hr < 20 && !(h.capB)) cbPostman(M); } } catch (e) { console.error(e); } }, 450);
 let CB_HC = 0;
 
 // ================= 庚、在分部養傷 =================
 { const i0 = injure; injure = function(){ const h = H(), far = h && !offline && cbOpen() && cbFar(h); const r = i0.apply(this, arguments); if (far && H() === h && h.act === 'bed') { h.capBed = 1; h.capDoc = 0; h.tx = cbDoorX(); h.ty = CB_Y(); } return r; }; }
 function cbHurtTick(h, hr){ if (!h.capBed) return;
-  if (h.act !== 'bed') { if (!['dying', 'dead', 'retired', 'left'].includes(h.act) && !(h.bedDays > 0)) { h.capBed = 0; h.capHeal = dk(); h.capN = Math.max(2, h.capN || 0); if (!['mission'].includes(h.act)) { ev('good', '養傷', `${h.name}在分部養好傷了，你們一起回村住一晚`); if (cbFar(h)) { h.capB = 0; goHome(); } } } return; }
-  if (!cbOpen() || !cbFar(h)) { h.capBed = 0; return; }
+  if (h.act !== 'bed') { if (!['dying', 'dead', 'retired', 'left'].includes(h.act) && !(h.bedDays > 0)) { h.capBed = 0; h.capHeal = dk(); h.capN = Math.max(2, h.capN || 0); if (['hunt', 'idle', 'rest', 'home', 'post', 'side', 'train'].includes(h.act)) { h.capR = dk(); ev('good', '養傷', `${h.name}在分部養好傷了，你們一起回村住一晚`); if (cbFar(h)) { h.capB = 0; goHome(); } } } return; }
+  if (!cbOpen()) return;   // 欠租關門：branch.js cbTick 送他回村裡診所
+  if (!cbFar(h)) { h.capBed = 0; return; }
+  if (!h.hw && !cbFarIn(h)) { h.x = h.tx = cbDoorX(); h.y = h.ty = CB_Y(); cam.snap = 1; scnFade(); }   // 輕傷、累倒：搭車回分部躺下，不會躺著滑過去
   if (h.hw && cbFarIn(h)) { delete h.hw; cam.snap = 1; scnFade(); }
   if (!h.hw && cbFarIn(h) && !CBS && !S.q && !S.bq && !ROADV && !popBusy() && !uiBusy() && !S.agOut) { if (!h.capDoc) { h.capDoc = dk() + 1; cbSickScn('doc'); ev('', '養傷', `王都的醫生走進分部，幫${h.name}看了傷`); }
     else if (dk() + 1 > h.capDoc && !h.capFam && hr >= 10 && hr < 16 && cbKin(h)) { h.capFam = dk(); cbSickScn('fam'); const K = cbKin(h); adj('mood', 10); adj('stress', -4); ev('good', '探望', `助手通知了家裡，${K.map(p => p.name).join('和')}搭馬車來看${h.name}`); } } }
