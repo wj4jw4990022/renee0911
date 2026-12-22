@@ -17,7 +17,7 @@ const TA_L = {
     curious:['牠會怕什麼呢？', '牠剛剛那招怎麼用的？', '下次換個打法試試。'],
     loyal:['老闆，我先撤了。', '老闆，我這就回去。', '先跟老闆說一聲。'],
     proud:['這次不算！', '是我讓你的！', '哼，下次認真打！'],
-    rash:['哎喲！快走快走！', '痛！不打了不打了！', '早知道就先走了！'],
+    rash:['哎唷！快走快走！', '痛！不打了不打了！', '早知道就先走了！'],
     timid:['你、你有在看我吧？', '我、我先走了！', '好可怕……我要回去！'],
     cheery:['沒事沒事，明天再來！', '今天玩夠了，回家囉！', '下次就會贏了啦！'] },
   hurt:{
@@ -35,34 +35,42 @@ const TA_L = {
 // 演多久（毫秒）
 const TA_MS = { ret:{ careful:950, rash:1500 }, hurt:{} }, taMs = (m, k) => TA_MS[m][k] || 1500;
 const taM1 = () => !clinicOn() && (S.gen || 1) === 1;   // 第 1 個月不受傷（§D4-2c）
-const taKind = inj => !inj || taM1() ? 'ret' : inj === 'light' ? 'hurt' : null;   // 重傷照原本的，不演
+const taInj = inj => inj === 'heavy' && typeof t1Safe === 'function' && t1Safe() ? 'light' : inj;   // 新手前兩個月重傷會改成輕傷（tut1.js），先換算好再決定演什麼
+const taKind = inj => !inj || taM1() ? 'ret' : taInj(inj) === 'light' ? 'hurt' : null;   // 重傷照原本的，不演
 const taTut = () => { const b = $('tutB'); return !!(S.tut && S.tut.on && typeof tNew === 'function' && tNew() && b && !b.hidden); };
-function taSay(h, m){ const T = TA_L[m][h.trait]; if (!T) return; const N = h.taN = h.taN || {}; const t = N[m] ? pickS(T) : T[0]; N[m] = 1;
+function taSay(h, m, line){ const T = TA_L[m][h.trait]; if (!T) return; if (m === 'hurt') TA_HS = dk();   // 真的說出口才記，injure 才不再喊痛
+  if (line) { BUB.q = []; if (BUB.cur && !BUB.cur.pin) BUB.cur = null; say(line); return; }   // 打守門：說守門那句
+  const N = h.taN = h.taN || {}; const t = N[m] ? pickS(T) : T[0]; N[m] = 1;
   BUB.q = []; if (BUB.cur && !BUB.cur.pin) BUB.cur = null;   // 前面還沒說完的閒話先收掉，這句要跟動作一起出來
   say(t);
-  if (m === 'ret' && h.trait === 'timid' && !S.timidTip && !(typeof tNew === 'function' && tNew()) && (typeof featOn !== 'function' || featOn('tlk'))) { S.timidTip = 1; say('老闆，你傳句「鼓勵」給我，我就敢多打一會兒。'); } }   // 整局一次：他自己講，引導玩家去按（新手前兩個月過了、互動開了才說）
+  if (m === 'ret' && h.trait === 'timid' && !S.timidTip && !(typeof tNew === 'function' && tNew()) && (typeof featOn !== 'function' || featOn('tlk'))) { S.timidTip = 1; say('老闆，按「互動」傳「鼓勵」給我，我就敢多打一會兒。'); } }   // 整局一次：他自己講，引導玩家去按（新手前兩個月過了、互動開了才說）
+// 最後一個數字（打出去的、被打的）飄完要多久
+const taFxMs = fx => Math.max(fxEnd(fx) + HIT_LIFE, fx.took && fx.took.length ? fxTook(fx) + (fx.took.length - 1) * HIT_GAP + HIT_LIFE : 0);
+// 第 1 個月：開演那一刻喝藥水撐住，血回到六成、血條旁邊浮出 +數字
+function taDrink(A){ if (!A.m1) return; A.m1 = 0; const h = A.h, v = .6 - h.hp; if (v <= 0) return; h.hp = .6; if (typeof potNum === 'function' && !document.hidden) potNum('hp', Math.round(v * maxHp(h))); }
+// 演到一半你叫他撤退、回村：先照算這次的結果，不能躲掉已經演出來的傷（life.js doCmd）
+const taCut = () => { if (!TA) return false; taEnd(); return true; };
 // 開演。回傳 true＝這裡接手了，done 會在演完（看不到就馬上）做；false＝不演，呼叫的地方照原本做
 function taGo(m, h, foe, fx, o, done){
   if (offline || TA || !m || h !== H() || !TA_L[m][h.trait]) return false;
-  const m1 = !!o.inj && taM1(), mute = m1 || !!o.mute || taTut(); if (m1) h.hp = Math.max(h.hp || 0, .6);
-  if (m === 'hurt') TA_HS = dk();
+  const m1 = !!o.inj && taM1(), mute = !o.line && (m1 || taTut()); if (m1) h.hp = Math.max(h.hp || 0, .01);
   let seen = false; try { seen = view === heroMap(h) && tfSeen(h.x, h.y) && !wpBusy() && !mapCovered(); } catch (e) {}
-  if (!seen) { if (!mute) taSay(h, m); done(); return true; }
+  if (!seen) { if (m1) h.hp = Math.max(h.hp, .6); if (!mute) taSay(h, m, o.line); done(); return true; }
   const d = foe && foe.x < h.x ? -1 : 1, R = ZONES[foe && foe.z >= 0 ? foe.z : h.mission && h.mission.z >= 0 ? h.mission.z : Math.max(0, h.zone)].rect;
-  TA = { m, k:h.trait, h, act:h.act, d, x0:h.x, lo:Math.min(h.x, R[0] + 8), hi:Math.max(h.x, R[2] - 8), t:-(fx ? Math.max(0, fx.t + fxTook(fx) + 700 - performance.now()) : 0), at:performance.now(), mute, swing:!o.rash, said:0, done };
+  TA = { m, k:h.trait, h, act:h.act, d, x0:h.x, lo:Math.min(h.x, R[0] + 8), hi:Math.max(h.x, R[2] - 8), t:-(fx ? Math.max(0, fx.t + taFxMs(fx) - performance.now()) : 0), at:performance.now(), mute, m1, line:o.line, swing:!o.rash, said:0, done };
   h.tx = h.x; h.ty = h.y; return true; }
-function taEnd(){ const A = TA; if (!A) return; TA = null; if (!S || A.h !== H() || ['dead', 'retired', 'left', 'dying'].includes(A.h.act)) return;
+function taEnd(){ const A = TA; if (!A) return; TA = null; if (!S || A.h !== H()) { TA_HS = null; return; } taDrink(A); if (['dead', 'retired', 'left', 'dying'].includes(A.h.act)) { TA_HS = null; return; }
   if (A.m === 'ret' && A.h.act !== A.act) return;   // 演的時候你叫他去做別的：撤退已經不用做了；受傷照樣要算
-  if (!A.said && !A.mute) taSay(A.h, A.m);
+  if (!A.said && !A.mute) taSay(A.h, A.m, A.line);
   try { A.done(); } catch (e) { console.error(e); } }
 // 每一格問一次（main.js slowMul）：演出時時鐘停住；選單、問題、暫停時演出也停住
 function taSlow(){ const A = TA; if (!A) return null; const now = performance.now(), dt = Math.min(100, Math.max(0, now - A.at)); A.at = now;
-  if (A.h !== H()) { TA = null; return null; }
+  if (A.h !== H()) { TA = TA_HS = null; return null; }
   if (wpBusy()) return 0;
   A.t += dt; if (A.t < 0) return 0;
-  if (!A.said) { A.said = 1; if (!A.mute) taSay(A.h, A.m); }
+  if (!A.said) { A.said = 1; taDrink(A); if (!A.mute) taSay(A.h, A.m, A.line); }
   const P = taPose(A, A.t), x = A.x0 + P.dx * A.d; A.h.x = clamp(x, A.lo, A.hi); A.h.tx = A.h.x; A.h.ty = A.h.y;
-  if (A.t >= taMs(A.m, A.k) || (P.run && x !== A.h.x)) { taEnd(); return TA ? 0 : null; }   // 跑到這一區的邊上就提早收
+  if (A.t >= taMs(A.m, A.k) || (P.run && x !== A.h.x && A.t > 700)) { taEnd(); return TA ? 0 : null; }   // 跑到這一區的邊上就提早收
   return 0; }
 document.addEventListener('visibilitychange', () => { if (document.hidden && TA && S) taEnd(); });   // 切走之前收尾（在 main.js 存檔之前）
 // 姿勢：dx 往怪的方向是正、dy 往下是正（一格＝一個像素）；face 1＝臉朝怪、-1＝背對怪；puff 腳下的塵土 [dx, 過了多久]；mail 信封飛了多久

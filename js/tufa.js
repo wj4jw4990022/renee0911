@@ -200,7 +200,7 @@ function tfHurtDraw(now){ const o = S.agOut, y = 141, hw = 180 / cam.z;
   if (o && o.tf === 'hurt' && o.tfX != null && !offline) { const P = agPos(o), x = o.tfX, cp = TF_CART ? now - TF_CART.t : -1;
     if (P && !P.back && (!o.tfGone || (cp >= 0 && cp < TF_CART_T[1])) && x > cam.x - hw - 30 && x < cam.x + hw + 30) {
       drawSprite(ctx, TF_HURT, x, y, false, now, { moving:false, left:P.w === 'wild' ? x > P.x : true, crouch:true, noEmo:true }); pR2(x - 3, y - 4, 6, 2, '#f1ece0'); pR2(x - 3, y - 3, 1, 1, '#d0453a');   // 腿上綁著繃帶，還在流血
-      if (S.q && S.q.key === 'hurtAdv') emoAt('好痛', x, y - 20, now); } }
+      if (S.q && S.q.key === 'hurtAdv') emoAt('流血', x, y - 20, now); } }
   if (!TF_CART) return; const p = now - TF_CART.t; if (p > TF_CART_T[2]) { TF_CART = null; return; }
   const x1 = TF_CART.x, x0 = x1 - 150, k = p < TF_CART_T[0] ? p / TF_CART_T[0] : p < TF_CART_T[1] ? 1 : 1 - (p - TF_CART_T[1]) / (TF_CART_T[2] - TF_CART_T[1]), mv = p < TF_CART_T[0] || p > TF_CART_T[1];
   ctx.save(); ctx.globalAlpha = Math.min(1, k * 4 + .05); drawRideSpr(ctx, 'wagon_' + (mv ? Math.floor(now / 170) % 4 : 0), Math.round(x0 + (x1 - x0) * k), y + 8, p > TF_CART_T[1]); ctx.restore(); }   // 走路的人前面那條道（往下 7 格），不會開到你身上

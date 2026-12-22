@@ -214,7 +214,7 @@ function trVilDraw(now){ const T = TRIP, h = S && H(); if (!T || !h || offline) 
     if (T.k === 'jail' && !['walk', 'stop'].includes(T.st)) emoAt('難過', x + dx, y - 24, now);
     if (T.k === 'visit' && T.st === 'walk' && el < 2600) trSay(x, y - 24, T.me ? '走吧，車快來了' : '我很快就回來');
     return; }
-  if (T.k === 'private' && T.st === 'walk') { trHero(h, x, y, now, { mv, left, a, pack:true }); if (Math.floor(now / 1800) % 2) emoAt('好痛', x, y - 24, now); }
+  if (T.k === 'private' && T.st === 'walk') { trHero(h, x, y, now, { mv, left, a, pack:true }); if (Math.floor(now / 1800) % 2) emoAt('流血', x, y - 24, now); }
 }
 // 回老家帶土產（他回來之後已經不是「不在」了，土產籃子畫在他前面）
 function trFrontDraw(now){ const T = TRIP, h = S && H(); if (!T || !h || offline || heroHidden(h) || !trVil(h) || V.inside || V.pk) return;

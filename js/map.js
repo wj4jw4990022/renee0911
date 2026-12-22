@@ -155,7 +155,7 @@ function vilGoal(h){
 function insideEmo(h){ const k = V.inside;
   if (k === 'home') return sleeping() ? '想睡' : h.act === 'slack' ? '累' : h.mood < 35 ? '難過' : '開心';
   if (k === 'tavern') return h.mood < 35 ? '難過' : youth(h) ? '開心' : '喝醉';   // v21.51 少年
-  if (k === 'clinic') return h.act === 'mission' && h.mission && h.mission.ag === 'trial' ? '緊張' : '好痛';
+  if (k === 'clinic') return h.act === 'mission' && h.mission && h.mission.ag === 'trial' ? '緊張' : '流血';
   if (k === 'office') return '認真';
   return '開心'; }
 function doorEmo(now){ const h = H(), wx = VD[V.inside]; if (wx == null) return; const wy = V_BASE - 22 + VOFF[VT[V.inside] || 0] + Math.sin(now / 500) * 1.5, sx = 180 + (wx - cam.x) * cam.z, sy = SH / 2 + (wy - cam.y) * cam.z;
@@ -1625,7 +1625,12 @@ function kenCanvas(h, kind, f, expr, armed){
   SPR_CACHE.set(key, cv); return cv;
 }
 // 表情泡泡：狀態 → 泡泡名稱
-const EMO_OF = { happy:'開心', blush:'害羞', love:'戀愛', angry:'生氣', sad:'難過', nervous:'緊張', tired:'累', sleepy:'想睡', sick:'生病', hurt:'好痛', ouch:'好痛', serious:'認真', down:'沮喪', surprise:'驚訝', puzzled:'疑惑', idea:'想到了', money:'想要錢', speechless:'無言', drunk:'喝醉' };
+// 受傷的圖示：泡泡裡兩滴血（方絢 12/22 選「丁」，取代 OK 繃；宿醉、滑倒還是用「好痛」）。外框沿用「好痛」那張的泡泡，只換裡面的圖
+{ const e = ART.emo['好痛'], w = e.w, G = [...e.px], c = i => ART.ch[i], P = { k:c(0), D:c(ART.pal.indexOf('#de4646')), d:c(ART.pal.indexOf('#a02830')), p:c(ART.pal.indexOf('#f49696')) };
+  for (let y = 2; y <= 12; y++) for (let x = 1; x <= 17; x++) G[y * w + x] = c(1);
+  ['....k........', '...kDk.......', '...kDk.......', '..kDDDk......', '.kDDDDDk..k..', '.kDpDDDk.kDk.', 'kDppDDDDkkDk.', 'kDpDDDDDkDDDk', 'kDDDDDDdkDpdk', '.kDDDDdk.kdk.', '..kkkkk...k..'].forEach((r, y) => [...r].forEach((q, x) => { if (q !== '.') G[(y + 2) * w + x + 3] = P[q]; }));
+  ART.emo['流血'] = { ...e, px:G.join('') }; }
+const EMO_OF = { happy:'開心', blush:'害羞', love:'戀愛', angry:'生氣', sad:'難過', nervous:'緊張', tired:'累', sleepy:'想睡', sick:'生病', hurt:'流血', ouch:'好痛', serious:'認真', down:'沮喪', surprise:'驚訝', puzzled:'疑惑', idea:'想到了', money:'想要錢', speechless:'無言', drunk:'喝醉' };
 const EMO_CV = {};
 function emoStrip(nm){ if (EMO_CV[nm]) return EMO_CV[nm]; const e0 = ART.emo[nm]; if (!e0) return null;
   // 12/17 畫風檢查：情緒泡泡原本外框只有 1 格，每格四周各留 1 格空，外面再描一圈 #3f2631，外框變 2 格粗（跟勇者一樣）
