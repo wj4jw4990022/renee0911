@@ -117,21 +117,21 @@ function rdPlan(h){ const z = rdZ(), W = rdWaves(z), s = hStats(h), p0 = potTot(
 function rdOdds(h){ const key = Math.round(power(h)) + '|' + rdZ() + '|' + rdZs() + '|' + Math.round((h.hp || 1) * 10); if (RD_ODDS && RD_ODDS.key === key) return RD_ODDS.p;
   let w = 0; const N = 24; FS_DRY = {}; try { for (let n = 0; n < N; n++) if (rdPlan(h).win) w++; } finally { FS_DRY = 0; } RD_ODDS = { key, p:w / N }; return w / N; }
 function rdPotUse(h, n){ if (typeof statPot === 'function') statPot('puH', Math.min(n, potTot(h))); for (let k = 0; k < n; k++) { if (h.pots > 0) h.pots--; else if (h.potM > 0) h.potM--; else if (h.potL > 0) h.potL--; } }
-// 打倒一隻的錢：照野外同一種怪一隻的錢（方絢還沒定，先照建議做；RD_PAY 改 0 就不給錢也不掉錢）
-const RD_PAY = 1, rdGold = F => earnG((F.gold || 0) * WK_Y * RD_PAY);
-function rdKillOne(h, F, pos){ if (RD_PAY && F.gold) earn(F.gold * WK_Y, 'hunt'); gainExp(F.exp * WK_Y * EXP_X); h.kills = (h.kills || 0) + 1; const a = JSON.stringify(h.mats || {});
+// 打倒一隻的錢：照野外同一種怪一隻的錢（方絢 12/22 選「給，跟野外一樣」）；L.gold 記事務所分到多少，寫在打贏的訊息和結尾
+const rdGold = F => earnG((F.gold || 0) * WK_Y);
+function rdKillOne(h, F, pos, L){ if (F.gold) L.gold = (L.gold || 0) + earn(F.gold * WK_Y, 'hunt'); gainExp(F.exp * WK_Y * EXP_X); h.kills = (h.kills || 0) + 1; const a = JSON.stringify(h.mats || {});
   if (F.el) matKill(h, F.z, { i:F.i, head:1 }, pos); else if (chance(WK_Y)) matKill(h, F.z, { i:F.i }, pos);
   const b = h.mats || {}, o = JSON.parse(a); let n = 0; for (const k in b) n += Math.max(0, b[k] - (o[k] || 0)); return n; }
 const rdFoes = P => P.W.flat();
 // 還沒給的一次給完：剩下的怪的經驗素材、血、藥水、輸贏
 function rdApply(h){ const L = S.raidLive; if (!L) return; S.raidLive = null; S.raidA = 0; if (!h || rdHid(h) !== L.hid || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
-  const P = L.P, F = rdFoes(P); for (let k = L.done || 0; k < P.kills; k++) L.mats = (L.mats || 0) + rdKillOne(h, F[k], null);
+  const P = L.P, F = rdFoes(P); for (let k = L.done || 0; k < P.kills; k++) L.mats = (L.mats || 0) + rdKillOne(h, F[k], null, L);
   if (!VRAID) h.alpha = 1; else S.raidA = 1; h.hp = P.hp; rdPotUse(h, P.used); if (P.mp != null) h.mpv = P.mp;
-  if (P.win) rdWin(h, P.kills, L.mats || 0); else rdLose(h, P.inj); }
+  if (P.win) rdWin(h, P.kills, L.mats || 0, L.gold || 0); else rdLose(h, P.inj); }
 
 // ---------- 結果（跟原本一樣，打贏另外加經驗和素材） ----------
-function rdWin(h, kills, mats){ addFame(15); adj('mood', 12); remember('raid'); wishHook('hero'); if (dw(h, 'idealism')) adj('mood', 10); S.npcs.forEach(n => { if (n.role !== 'rival') affAdd(n.id, 8); });
-  ev('good', '守住了', `${h.name}在村口擋下三波魔物，村民們都來道謝（打倒 ${kills} 隻${mats ? `、撿到素材 ${mats} 個` : ''}）`); logLife('擊退闖進村子的魔物'); }
+function rdWin(h, kills, mats, gold){ addFame(15); adj('mood', 12); remember('raid'); wishHook('hero'); if (dw(h, 'idealism')) adj('mood', 10); S.npcs.forEach(n => { if (n.role !== 'rival') affAdd(n.id, 8); });
+  ev('good', '守住了', `${h.name}在村口擋下三波魔物，村民們都來道謝（打倒 ${kills} 隻、事務所分到 ${fmt(gold)} 金${mats ? `、撿到素材 ${mats} 個` : ''}）`); logLife('擊退闖進村子的魔物'); }
 function rdLose(h, inj){ S.raidMark = { k:'fence', at:dk(), until:dk() + RD_FIX.fence.w[2] }; S.raidFix = offline ? null : { k:'fence', at:dk() }; h.act = 'idle';
   if (inj) injure(inj, '守村時被魔物打傷'); else { ev('warn', '守村', `${h.name}在村口撐不住退了下來，魔物在村子裡亂撞一陣才走`); adj('mood', -6); } }
 function rdNoGo(h, x){ const al = S.npcs.filter(n => n.alive && n.role !== 'rival' && n.role !== 'elder');
@@ -220,7 +220,7 @@ function rdPlay(h, R, L, P, ev, i){ const e = ev[i], hx = RD_HX(), at = (ms, f) 
       R.fx.push({ k:x.miss ? 'miss' : x.cr ? 'crit' : 'hit', d:x.d, x:m.x, y, dx:k % 2 ? 8 : -6, t0:R.c }); if (x.miss) { SFX('miss', { r:sfxR(), gap:30 }); return; }
       m.F.hp = e.kill && k === hs.length - 1 ? 0 : Math.max(1, m.F.hp - x.d); m.hs.push({ t:R.c, crit:!!x.cr }); ffSpark(m.x - 4, y - 8 - rdFly(m.F), x.cr ? 9 : 4, FF_GOLD, real()); if (x.cr) ffShake(2, real()); SFX(x.cr ? 'hit_crit' : sfxHitN(h), { r:sfxR(), gap:30 }); }); });
     if (e.spl && R.mon[e.sf]) at(end, () => { const o = R.mon[e.sf]; if (o.die != null) return; o.F.hp = Math.max(1, o.F.hp - e.spl); o.hs.push({ t:R.c }); R.fx.push({ k:'hit', d:e.spl, x:o.x, y:V_WALK, dx:8, t0:R.c }); ffSpark(o.x - 4, V_WALK - 8 - rdFly(o.F), 4, FF_GOLD, real()); });
-    if (e.kill) { at(end, () => { m.F.hp = 0; m.die = R.c; if (L.done < P.kills) { const F = rdFoes(P)[L.done]; L.done++; const n = rdKillOne(h, F, { x:m.x, y:V_WALK - 8 }); L.mats += n; R.mats += n; R.kills++; } });
+    if (e.kill) { at(end, () => { m.F.hp = 0; m.die = R.c; if (L.done < P.kills) { const F = rdFoes(P)[L.done]; L.done++; const n = rdKillOne(h, F, { x:m.x, y:V_WALK - 8 }, L); L.mats += n; R.gold = L.gold; R.mats += n; R.kills++; } });
       at(end + 80, () => { const big = m.F.el; ffDust(m.x + 6, V_WALK, big ? 16 : 7, real(), big ? 1.5 : 1); if (big) ffShake(4, real()); SFX('poof', { r:sfxR(.9, 1.1), gap:40 }); ffMoney(m.x + 4, V_WALK, rdGold(m.F), real(), 1); if (e.hl > .5) R.fx.push({ k:'heal', d:e.hl, me:1, y:V_WALK, dx:0, t0:R.c }); }); }
     at(RD_WIND, () => hpTo()); }
   else if (e.k === 'm') { const m = R.mon[e.f]; if (e.miss) return;   // 被冰住、嚇住：那一下沒撲過來
@@ -328,7 +328,7 @@ function rdDraw(now){ const R = VRAID, h = S && H(), M = S && S.raidMark;
     if (d > -1.5) pxSay(g + 12, V_WALK - 66, k === 2 ? '最後一波！2 隻＋帶頭的大隻' : `第 ${k + 1} 波 ${n} 隻（共 3 波）`);
     if (k < 2 && R.ft > -1) pxSay(g + 12, V_WALK - 51, `下一波：${Math.max(1, Math.ceil(RD_GAP * (k + 1) - R.ft))} 秒後`); }
   if (R.ph === 'win') { const k = Math.min(1, el / 1600); [[-30, 0], [-46, 1], [16, 2], [30, 3]].forEach(([d, i]) => { const x = hx + d + (d < 0 ? -1 : 1) * (1 - k) * 50; ctx.save(); ctx.globalAlpha = k; rdVil(i, x, now, { moving:k < 1, left:d > 0 }); rdTorch(x + (d > 0 ? -5 : 5), V_WALK, now); ctx.restore(); });
-    emoAt('開心', hx, V_WALK - 34, now); if (k >= 1) { pxSay(hx - 30, V_WALK - 32, '守住了！'); fxText(`名聲 +15${R.mats ? `　素材 ×${R.mats}` : ''}`, hx, V_WALK - 44 - Math.min(6, (el - 1600) / 200), '#ffd860', fz(8)); } }
+    emoAt('開心', hx, V_WALK - 34, now); if (k >= 1) { pxSay(hx - 30, V_WALK - 32, '守住了！'); fxText(`名聲 +15　事務所 +${fmt(R.gold || 0)} 金${R.mats ? `　素材 ×${R.mats}` : ''}`, hx, V_WALK - 44 - Math.min(6, (el - 1600) / 200), '#ffd860', fz(8)); } }
 }
 { const v0 = drawVilGuests; drawVilGuests = function(now){ v0(now); try { rdDraw(now); } catch (e) { if (!scnErr++) console.error(e); } }; }
 // 難度四個字上色（開發者 12/15「簡單 普通 困難 地獄」）：跟委託的難度同一套顏色——簡單綠、普通金、困難紅，地獄深紫
