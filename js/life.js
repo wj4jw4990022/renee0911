@@ -818,7 +818,7 @@ const BOND = [   // v21.02（I2-互 ②）：拍拍肩併進鼓勵、聊未來�
       revealOne(h, '在老家的飯桌上聊了一整晚');
       if ((h.parentsYield || 0) > 0 && chance(.5)) { h.parentsYield--; ev('good', '心結', famTxt(`${h.name}和爸媽把話說開了，以前的心結好像解開了一些`)); logLife(famTxt('和爸媽把心結說開了')); }
       h.visit = 2; setAct('visit'); h.alpha = 0;
-      say(famMomGone(h) ? famV(FAM_SAY.with).replace('{叫你}', callYou(h)) : pickS(['我媽一直叫你多吃一點', '好久沒睡在自己小時候的房間了', '謝謝你陪我回來'])); } },
+      h.visitMe = S.day; if (!famMomGone(h)) say(pickS(['我媽一直叫你多吃一點', '好久沒睡在自己小時候的房間了', '謝謝你陪我回來'])); } },
   { k:'entrust', n:'託付', need:85, pix:'信任', me:'事務所的未來，就交給你了', once:1, f(h){
       h.entrust = 1; adj('trust', 5); adj('mood', 6);
       ev('good', '託付', `你把事務所的未來託付給${h.name}`); logLife('被你託付了事務所的未來');
@@ -852,7 +852,7 @@ function bondState(h, b){
   if (['gone', 'private', 'dying', 'visit'].includes(h.act) || noReach(h)) return { off:1, t:pron(h) + '不在' };
   if (h.act === 'mission' && !mHome(h)) return { off:1, t:'出門在外' };
   if (S.agOut) return { off:1, t:'你出門了' };
-  if (b.k === 'home' && !famFar(h)) return { off:1, t:'爸媽就在村裡' };   // §B7
+  if (b.k === 'home' && !famFar(h)) return { off:1, t:famGone(famOf(h).mom) && famGone(famOf(h).dad) ? '他家就在村裡' : famTxt('爸媽就在村裡', famOf(h)) };   // §B7
   if (b.k === 'home' && h.visit > 0) return { off:1, t:'他要出門了' };   // v21.57：說好要去看孩子
   if (b.once && h[b.k]) return { off:1, t:'已經託付' };
   if (b.k === 'sorry' && !(h.sorry && S.day - h.sorry.d <= 1)) return { off:1, t:'現在不用' };

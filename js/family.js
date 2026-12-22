@@ -15,9 +15,17 @@ function famKid(old){ const F = { home:'village' }, k = famSlot(old), o = famOth
   F[k] = old.act === 'dead' ? { st:'dead', d:S.day, n:old.name } : old.act === 'left' ? { st:'unk', n:old.name } : { st:'ok', id:'elder' + old.gen, n:old.name };
   F[o] = m ? { st:m.alive ? 'ok' : 'dead', d:m.alive ? null : m.diedAt, id:m.id, n:m.name } : W ? { st:'dead', d:W.d, id:W.id, n:W.n } : { st:'unk' };
   return F; }
+// 照代號重查一次：還在、過世、搬走。隔一代才接班的孩子、換人接手的位子都靠這裡跟上
+function famSync(F){ ['mom', 'dad'].forEach(k => { const p = F[k], n = p && p.id && npc(p.id); if (!n) return;
+    if (n.alive || n.gone === 'retired') p.st = 'ok'; else if (n.gone === 'moved') p.st = 'unk'; else if (p.st !== 'dead') { p.st = 'dead'; p.d = n.diedAt ?? S.day; } }); return F; }
+// 櫃台、記者、傭兵退休或過世後，位子換新人（sim.js succeed）：代號改成本人的新代號，名字和臉才不會變成接手的人
+const famAll = () => [H() && H().fam, ...(S.wards || []).map(w => w.pa), ...(S.npcs || []).map(n => n.fam)].filter(Boolean);
+function famMove(a, b){ famAll().forEach(F => ['mom', 'dad', 'mate'].forEach(k => { if (F[k] && F[k].id === a) F[k].id = b; })); }
+// 不會搬去王都的人：勇者（和還在長大的孩子）的爸媽、退休前代的另一半
+const famStay = n => { const m = n.mate && npc(n.mate); return !!(m && m.role === 'elder') || famAll().some(F => ['mom', 'dad'].some(k => F[k] && F[k].id === n.id)); };
 // 村民家的孩子（徒弟）：爸媽是那一戶
-function famNpc(id){ const a = npc(id); if (!a) return null; const b = a.mate && npc(a.mate), F = { home:'village' }, k = famSlot(a), P = x => x ? { st:x.alive ? 'ok' : 'dead', d:x.alive ? null : x.diedAt, id:x.id, n:x.name } : { st:'unk' };
-  F[k] = P(a); F[famOther(k)] = P(b); return F; }
+function famNpc(id){ const a = npc(id); if (!a) return null; const b = a.mate && npc(a.mate), F = { home:'village' }, k = famSlot(a), P = x => x ? { st:'ok', id:x.id, n:x.name } : { st:'unk' };
+  F[k] = P(a); F[famOther(k)] = P(b); return famSync(F); }
 // 舊存檔、查不到爸媽資料的前代孩子：照名字找前代那一位
 function famByName(name){ const e = (S.npcs || []).find(n => n.role === 'elder' && n.name === name); if (e) { const F = famNpc(e.id); return F; }
   const w = (S.wall || []).filter(x => x.name === name).pop(), F = { home:'village' }, k = famSlot(w); F[k] = { st:w && (w.died || /離世|死/.test(w.end || '')) ? 'dead' : 'unk', n:name }; F[famOther(k)] = { st:'unk' }; return F; }
@@ -31,13 +39,15 @@ function famSign(n, old){ const w = n.ward && (S.wards || []).find(x => x.name =
 const FAM_LOG = /^(家人過世，趕上了最後一面|沒能見到家人最後一面|家人過世時，被經紀人留下來工作)/;
 function famOld(h){ const m = String(h.rel || '').match(/^(前代)?(.+)的孩子$/), F = m ? famByName(m[2]) : { home:'far', dad:{ st:'ok' }, mom:{ st:'ok' } }, L = h.log || [];
   if (!m) { const x = L.find(e => FAM_LOG.test(e.t || '')); if (x) F.mom = { st:'dead', d:x.d }; }
-  if (!h.partner) { let id = null, n = '', wed = 0, at = -1; L.forEach((e, i) => { const t = e.t || ''; let k; if ((k = t.match(/^和(.+)在一起$/))) { n = k[1]; wed = 0; at = i; } else if ((k = t.match(/^和(.+)結婚$/))) { n = k[1]; wed = 1; at = i; } else if (/^和.+分開$/.test(t)) { n = ''; wed = 0; } });
-    const x = n && (S.npcs || []).find(p => p.name === n && !p.alive && p.diedAt != null); if (x) id = x.id;
-    if (x || h.married) { const e = n && L.slice(at + 1).find(y => String(y.t || '').startsWith(n)); F.mate = { id, n, st:'dead', d:x ? x.diedAt : e ? e.d : null, wed:wed || h.married ? 1 : 0 }; h.married = 0; } }
+  // 另一半：在一起過、沒有分開、後來過世的最後一位。已經有新對象的不拆散，只是記著
+  const LV = []; L.forEach(e => { const t = e.t || ''; let k; if ((k = t.match(/^和(.+)在一起$/))) LV.push({ n:k[1], wed:0 }); else if ((k = t.match(/^和(.+)結婚$/))) { const x = LV.find(y => y.n === k[1]); if (x) x.wed = 1; else LV.push({ n:k[1], wed:1 }); } else if ((k = t.match(/^和(.+)分開$/))) { const x = LV.findIndex(y => y.n === k[1]); if (x >= 0) LV.splice(x, 1); } });
+  for (const v of LV.reverse()) { const x = (S.npcs || []).find(p => p.name === v.n && !p.alive && p.diedAt != null && p.id !== h.partner); if (x) { F.mate = { id:x.id, n:v.n, st:'dead', d:x.diedAt, wed:v.wed }; break; } }
+  if (!h.partner && h.married) { F.mate = Object.assign(F.mate || { id:null, n:LV.length ? LV[0].n : '', st:'dead', d:null }, { wed:1 }); h.married = 0; }
   return F; }
 function famOf(h){ h = h || H(); if (!h) return { home:'far', mom:{ st:'ok' }, dad:{ st:'ok' } }; let F = h.fam;
   if (!F || !F.home) { const f0 = F || {}; F = famOld(h); ['mom', 'dad', 'mate'].forEach(k => { if (f0[k]) F[k] = Object.assign({}, F[k], f0[k]); }); h.fam = F; }
   if (!F.mom) F.mom = { st:'ok' }; if (!F.dad) F.dad = { st:'ok' };
+  if (F.home === 'village') famSync(F);
   if (F.mom.st === 'dead' && !F.momFix) { F.momFix = 1; if (h.wish && h.wish.n) h.wish.n = famTxt(h.wish.n, F); }   // 已經許下的心願跟著改說法
   return F; }
 
@@ -56,7 +66,7 @@ function famDies(h, n){ if (!h) return; const F = famOf(h);
 // ---------- 這句話現在能不能說 ----------
 // 回憶（小時候、以前、夢到……）和拿爸媽打比方的，過世了也能說
 const FAM_MEM = /小時候|以前|夢到|抱著我數|我媽媽縫的|像我媽|像.{0,4}爸爸|不是我爸|當我媽|答應我媽|照我媽的|是我媽的|爺爺/, FAM_SELF = /\{爸媽\}|鳥媽媽|媽媽說不可以|媽媽還不知道|(當|是)爸媽|正義的爸媽/g;
-const FAM_HOME = /老家|寄回家|寫信回|寫信給媽|寄給媽|家裡寄|寄(一大包)?醃菜|家裡來信|寄信來|寫給家裡|家裡的(信|田)|回鄉下|(爸|媽)[^，。！？]{0,4}(信|寄)|帶爸媽來|回家找媽|回家陪爸媽/;
+const FAM_HOME = /老家|寄回家|寫信回|寫信給媽|寄給媽|家裡寄|寄(一大包)?醃菜|家裡來信|家裡[^，。]{0,3}寄信來|寫給家裡|家裡的(信|田)|回鄉下|(爸|媽)[^，。！？]{0,4}(信|寄)|帶爸媽來|回家找媽|回家陪爸媽/;
 function famOk(t, F){ if (typeof t !== 'string' || !/爸|媽|家|信|鄉下/.test(t)) return true; F = F || famOf(); const x = t.replace(FAM_SELF, '');
   if (F.home === 'village' && FAM_HOME.test(x)) return false;
   if (FAM_MEM.test(x)) return true;
@@ -64,7 +74,7 @@ function famOk(t, F){ if (typeof t !== 'string' || !/爸|媽|家|信|鄉下/.tes
   return !(/家裡來信了，都好/.test(x) && famGone(F.mom)); }
 const famPick = (arr, f) => { try { const A = arr.filter(x => famOk(f ? f(x) : x)); return A.length ? A : arr; } catch (e) { return arr; } };
 // 短的名稱、說明：「爸媽」改成還在的那一位
-function famTxt(t, F){ F = F || famOf(); if (H() && H().fam === F && famNoLove(H())) t = String(t).replace(/(想|容易)談戀愛[、，]/, ''); const m = famGone(F.mom), d = famGone(F.dad); if (F.home === 'village') t = String(t).replace('常寫信回家，', '').replace('寄三成回老家', '拿三成回家').replace(/(把錢|已經)寄回老家/, '$1拿回家'); return m === d ? t : String(t).replace(/爸媽/g, m ? '爸爸' : '媽媽'); }
+function famTxt(t, F){ F = F || famOf(); if (H() && H().fam === F && famNoLove(H())) t = String(t).replace(/(想|容易)談戀愛[、，]/, ''); const m = famGone(F.mom), d = famGone(F.dad); if (F.home === 'village') t = String(t).replace('常寫信回家，', '').replace('寄三成回老家', '拿三成回家').replace(/(把錢|已經)寄回老家/, '$1拿回家'); if (m && d) t = String(t).replace('，常被爸媽的意見拉著走', '').replace('，爸媽一句話影響很大', ''); return m === d ? t : String(t).replace(/爸媽/g, m ? '爸爸' : '媽媽'); }
 const famV = L => L[{ just:0, vain:1, big:2, lazy:3 }[voiceOf(H())] || 0];   // 四種說話風格挑一句
 
 // ---------- 媽媽過世以後用的句子（方絢 12/22 看過） ----------
