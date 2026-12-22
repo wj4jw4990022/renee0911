@@ -22,7 +22,7 @@ function zgGo(){ const Z = zg(); Z.f.st = 2; Z.go = 1; S.offerDay = Math.min(S.o
 // ================= 什麼時候可以跳卡 =================
 function zgFree(late = 21){ const h0 = H(); if (h0.act === 'visit' || h0.visit > 0 || famGrief(h0)) return false;   // 他回老家、家裡出事那段時間不跳森林和荒地的卡
   if (S.q || S.bq && S.bq.open || popBusy() || uiBusy() || $('tmenu') || $('hmenu') || (typeof DR !== 'undefined' && DR) || (typeof LFE !== 'undefined' && LFE) || (typeof GWIN !== 'undefined' && GWIN) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea')) return false;
-  if (h0.hw || carryOn()) return false;   // §E1-2-1：受傷走回來、被擡回來的路上先等（跟 featTick 一樣）
+  if (h0.hw || carryOn() || bagFxOn()) return false;   // §E1-2-1：受傷走回來、被擡回來的路上，或進倉庫的東西還在頭上跳，先等（跟 featTick 一樣）
   const T = S.tut; if (T && T.on && (T.fk || T.line)) return false;
   const hr = hourOf(); return hr >= 7 && hr < late && !(wkOf() === 0 && hr < 10); }   // 月初早上留給月結卡
 const zgTalked = () => { const B = zg().big; return !B || B.t != null && zgNow() - B.t >= 2; };   // 他講完隔 2 小時
