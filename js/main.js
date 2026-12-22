@@ -261,7 +261,8 @@ function simulate(dt){
   huntMark(h);
   if (hr >= 19.8 && hr < 20.6 && typeof nightTry === 'function') nightTry(h);   // v21.17 夜-1
   if (typeof nightHunting === 'function' && nightHunting(h) && hr >= (h.nightTo || 26)) nightMore(h);
-  if (h.act === 'camp' && hr >= 23 && h.raidDay !== dk()) { h.raidDay = dk(); campRaid(h); }   // v21.05（野-3）：半夜偶爾有怪摸到營地
+  if (h.raidN && (offline || !RAID)) campRaidEnd(h);
+  if (h.act === 'camp' && hr >= 23 && h.raidDay !== dk() && (offline || campAt(h)) /* 還沒走到帳篷就先等 */) { h.raidDay = dk(); campRaid(h); }   // v21.05（野-3）：半夜偶爾有怪摸到營地
   if (!offline && ((h.bag && h.bag.length) || (typeof matAny === 'function' && matAny(h))) && typeof V !== 'undefined' && V.inside === 'home' && typeof bagHome === 'function') bagHome();   // v18.42：進家門就把寶箱放進倉庫
   gateHomeTick(h, hr);
   if (h.act === 'hunt' && hr >= 17.5 && !GWIN /* 勝利畫面演完再收工 */ && !(h.nightHunt === dk() && hr >= 19.5)) { huntBanner(h); if (h.dlv) goHome(); /* v22.05：帶著迷路的旅人：不住據點、不紮營，直接往回走（會經過大門） */ else if (typeof postStayOk === 'function' && postStayOk(h)) postStay(h); else if (typeof campWant === 'function' && campWant(h)) campStart(h); else { goHome(); if (!offline && chance(.25)) say(voLine('off')); } }   // v19.18：太累、受傷、太遠就住據點   // v17.10：照通勤作息，17:30 收工

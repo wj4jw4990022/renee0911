@@ -959,7 +959,8 @@ function ambMons(now){ if (!S || offline) return; const hw = 180 / cam.z, L = ca
   for (let z = 0; z < ZONES.length; z++) { const r = ZONES[z].rect0; if (!r || r[2] < L || r[0] > R) continue; const sr = scnRow(z), live = sr != null ? sr : zoneOpen(z) ? cellOf(z) : -1;
     AMB_ROW.forEach((K, c) => { if (c === live) return; const y = WY1 + c * DH - 1, fin = AMB_IN && AMB_IN.z === z && AMB_IN.c === c ? clamp((now - AMB_IN.t - 300) / 600, 0, 1) : 1; if (fin <= 0) return;
       ctx.globalAlpha = fin; K.forEach((k, i) => { const x = ambRowX(z, c, i, K.length, now), f = Math.floor(now / 240 + i + c) % 4;
-        drawMonster(ctx, 'z' + z + ambKey(z, k), x, y, 'idle', f, false, Math.cos(now / 2400 + i * 1.7 + c + z) < 0, i + c * 3); }); ctx.globalAlpha = 1; }); }
+        const ga = ctx.globalAlpha; if (RAID) ctx.globalAlpha = ga * crFade({ x, y });   // 紮營夜襲：旁邊的怪先淡掉
+        drawMonster(ctx, 'z' + z + ambKey(z, k), x, y, 'idle', f, false, Math.cos(now / 2400 + i * 1.7 + c + z) < 0, i + c * 3); ctx.globalAlpha = ga; }); ctx.globalAlpha = 1; }); }
   if (AMB_IN && now - AMB_IN.t > 1000) AMB_IN = null;
   if (MFADE.length) { MFADE = MFADE.filter(m => now - m.t < 600); MFADE.forEach(m => { ctx.globalAlpha = 1 - (now - m.t) / 600; drawMonster(ctx, m.type, m.x, Math.round(m.y + 4), 'idle', Math.floor(now / 240 + m.ph) % 4, false, m.left, m.sd); }); ctx.globalAlpha = 1; } }
 // §任-1a-2 打森林以後的守門：旁邊的怪各退到哪（離他和守門 66 以上、彼此隔 14、不出這一區；那一邊站不下的走去另一邊）
@@ -975,6 +976,7 @@ function drawMons(now, view){ const frz = S.paused || (typeof hmOn === 'function
   const away = tg && h.fighting && gateSolo(h) ? gateAway(h) : null;
   mons.forEach(m => { if (m.amb && m.amb.ph === 'run') return; if (ZONES[m.z].map !== view || !zoneOpen(m.z) || (SCN && !SCN.off && SCN.z === m.z)) return; const type = zoneMon(m.z), R = ZONES[m.z].rect; if (m.y < R[1] - 20 || m.y > R[3] + 20) { respawn(m); return; } m.y = monGY(m.z); if (!(m === tg && h.fighting)) { if (m.x < monLo(m.z)) m.x = m.wx = monLo(m.z) + 4; const hi = monHi(m.z); if (hi != null && m.x > hi) m.x = m.wx = hi - 4; }   // v19.4：換格子了，怪換到這一格
     let a = 1; if (m.born) { const q = (now - m.born) / 1000; if (q < .9) return; a = Math.min(1, (q - .9) / .6); if (a >= 1) m.born = 0; }
+    if (RAID) { a *= crFade(m); if (a <= 0) return; }   // 紮營夜襲：旁邊的怪先淡掉
     let kind = 'idle', f = Math.floor(now / 240 + m.ph) % 4, left = m.ph > 3, dx = 0;
     if (m === tg && h.fighting) {
       left = h.x < m.x; const gap = monHalf(type) * (m.amb ? 2 : 1) + 13;
@@ -1109,7 +1111,7 @@ function drawMap(now){
   if (view === 'wild' || hm !== 'vil') { ffPlace(h, now); ffDrawCoins(h, now); }   // §D1-5
   // 勇者
   if (hm === view) {
-    const [hx0, hy0] = view === 'vil' ? villagePos(h) : [h.x, h.y];
+    const [hx0, hy0] = view === 'vil' ? arPos(h) : [h.x, h.y];   // arPos：鬥技場打鬥時往前衝（arenafx.js）
     if (h.alpha > 0 && !heroHidden(h) && !(view === 'vil' && V.inside) && !(view !== 'vil' && typeof mcIn === 'function' && mcIn(h))) {   // v22.48：睡在帳篷裡
       const vfa = view === 'vil' ? V.fa : 1; ctx.globalAlpha = h.alpha * vfa;
       const lying = view === 'vil' ? h.act === 'dying' || (vCarry() && (!vMeet() || S.carry.w != null)) : (h.act === 'bed' && !hwOn(h)) || h.act === 'slack' || h.act === 'dying' || sleeping() || !!(SCN && !SCN.off && SCN.down) || !!(ELX && ELX.down) || (mPhase(h) === 'camp' && !postZ(h) && !(typeof mcTent === 'function' && mcTent(h)) && (hourOf() >= 22.5 || hourOf() < 6.5));
@@ -1121,9 +1123,10 @@ function drawMap(now){
         // v19.29：記住他畫在畫面哪裡（村子、野外都記），點他用這個判斷
       const am = view === 'vil' && !lying ? arenaMode(h) : null, pm = view === 'vil' && !lying && !am ? plazaPose(h, now) : null;
       if (pm) { drawSprite(ctx, h, Math.round(hx0), Math.round(hy0) - pm.hop, false, now, { moving:false, left:pm.left, expr:pm.expr || 'happy', noEmo:!!pm.expr }); if (pm.hand) pm.hand(Math.round(hx0), Math.round(hy0)); }   // v17.51：代言、綜藝、見粉絲
-      else if (am && am.fight) { const R = arenaRound(now, am.kind); let ox = 0; if (R.p > .1 && R.p < .38) ox = 3;   // v17.49：鬥技場：踏步揮擊；對手回擊時後退＋閃
-        if (!['train', 'coach', 'smith'].includes(am.kind) && R.r % 2 && R.p > .75 && R.p < 1) { ox = -2; if (Math.floor(now / 60) % 2) ctx.globalAlpha = h.alpha * vfa * .35; }
-        drawSprite(ctx, h, Math.round(hx0 + ox), Math.round(hy0), false, now, { moving:false, left:false, atkT:R.t0 }); ctx.globalAlpha = h.alpha * vfa; }
+      else if (view !== 'vil' && RAID && h.act === 'camp') crHero(h, Math.round(hx0), Math.round(hy0), now);   // 紮營夜襲（arenafx.js）
+      else if (am && am.fight && am.kind !== 'smith') arDrawHero(h, Math.round(hx0), Math.round(hy0), now, am);   // §D1-5-2 鬥技場、特訓（arenafx.js）
+      else if (am && am.fight) { const R = arenaRound(now, am.kind); let ox = 0; if (R.p > .1 && R.p < .38) ox = 3;   // 鐵匠鋪試刀：踏步揮擊
+        drawSprite(ctx, h, Math.round(hx0 + ox), Math.round(hy0), false, now, { moving:false, left:false, atkT:R.t0 }); }
       else if (view === 'vil' && ride) { drawSprite(ctx, h, Math.round(hx0), Math.round(hy0) - ride, false, now, { moving:false, left:V.left, noEmo:true }); if (RIDE_FRONT) drawRideSpr(ctx, RIDE_FRONT[0], RIDE_FRONT[1], RIDE_FRONT[2], RIDE_FRONT[3], RIDE_AX); }   // §I5：在村子裡騎著馬走
       else if (view === 'vil') { const ps = lzHeroPose(h, now); drawSprite(ctx, h, Math.round(hx0), Math.round(hy0), lying || ps.lie, now, { moving:ps.moving, left:ps.left, crouch:ps.crouch, noEmo:lzAt(h, 'stars') }); } else if (ride !== 'hide') { const fx = heroFx(h, now), foe = h.target || (fx && (fx.ghost || fx.tg)) || scnFoe(h, now), d = foe && foe.x < hx0 ? -1 : 1; let ox = 0, oy = 0;
         if (fx && fx.charge) { const p = Math.max(0, now - fx.t) / 1000; if (p > 1.42 && p < 2.2) { ox = -d * Math.round(6 * Math.min(1, (p - 1.42) * 4) * (p < 1.9 ? 1 : (2.2 - p) / .3)); if (p < 1.75 && Math.floor(now / 60) % 2) ctx.globalAlpha = h.alpha * .35; } }   // v17.45：魔王反擊，被擊退
@@ -2286,10 +2289,11 @@ function pxSay(x, y, t){ akSay(x, y, t); }   // §美-1 v23.09（第 11 條）�
 // 結算外面包一層：記下前後的差別做成橫幅；勇者的感想留到晚上才說；決定要不要村口迎接、擡擔架
 // §F4 §F3
 function resolveMission(){
-  const h = H(), o = h.mission || {}, g0 = S.gold, f0 = S.fame, lv0 = h.lv, live = !offline, k = mKind(o);
+  const h = H(), o = h.mission || {}, f0 = S.fame, lv0 = h.lv, live = !offline, k = mKind(o);
   if (live) SAYQ = [];
   const w0 = h.wallet;
   if (o.lv && !o.lv.done && typeof lvFinish === 'function') lvFinish(h, o);   // v18.11：還沒打完就結算（離線）：從目前進度模擬算完
+  const g0 = S.gold;   // §F4-錢：補算時打倒小怪掉的錢不算報酬（下面用錢有沒有變多看成不成功、寫橫幅和結案紀錄）
   try { resolveMission0(); } finally { const q = SAYQ; SAYQ = null; if (live && q && q.length) S.evening = { day:dk(), lines:q.slice(0, 3), at:19 }; }
   if (o.biz && typeof bizAfter === 'function') bizAfter(h, o, S.gold > g0);
   if (o.story && typeof stAfter === 'function') stAfter(h, o, !!o.won);   // v21.20：故事線這章做完
@@ -2431,12 +2435,6 @@ function arenaMode(h){ if (heroMap(h) !== 'vil' || V.inside || V.mv || V.x == nu
   return null; }
 // 一回合：對打 1.2 秒、特訓 1 秒；r＝第幾回合（單數回合對手回擊）
 function arenaRound(now, kind){ const P = kind === 'train' ? 1000 : 1200, t0 = now - now % P; return { t0, p:(now - t0) / 1000, r:Math.floor(now / P) }; }
-function arenaStar(x, y){ ctx.fillStyle = '#fff6a0'; ctx.fillRect(x - 3, y, 7, 1); ctx.fillRect(x, y - 3, 1, 7); }
-// 被打的一方：命中閃白、往後退；回擊時往前衝
-function arenaFoe(now, n, x, y, R, counter){ let tint = null, dx = 0; const p = R.p;
-  if (p > .3 && p < .52) { tint = p < .42 ? 'white' : null; dx = 2; }
-  if (counter && p > .65 && p < .95) dx = p < .8 ? -4 : -2;
-  rPerson(n, x + dx, y, true, tint); if (p > .3 && p < .42) arenaStar(x - 7, y - 10); }
 function arenaCrowd(now, cx, rows){ rows.forEach(([y, xs], r) => xs.forEach((dx, i) => { const k = Math.floor(now / 200 + i * 1.7 + r) % 6; rPerson('cw' + ((i + r * 3) % 5), cx + dx, y, dx > 0, null, k === 0 ? 2 : k === 1 ? 1 : 0); })); }
 function arenaShow(now, kind){
   try { const h = H(), am = arenaMode(h), hx = V.x ?? VD.arena, cx = (am ? hx : VD.arena) + 18, y = V_WALK, B = V_ROAD - 2, F = V_ROAD_B + 14;
@@ -2447,20 +2445,17 @@ function arenaShow(now, kind){
       for (const fx of [cx - 70, cx + 70]) { ctx.fillStyle = '#3f2631'; ctx.fillRect(fx, 70, 2, 46); ctx.beginPath(); ctx.moveTo(fx + 2, 69); ctx.lineTo(fx + 17, 74); ctx.lineTo(fx + 2, 81); ctx.fill(); ctx.fillStyle = '#e84537'; ctx.beginPath(); ctx.moveTo(fx + 3, 71); ctx.lineTo(fx + 14, 74); ctx.lineTo(fx + 3, 79); ctx.fill(); }
       arenaCrowd(now, cx, [[B, [-68, -56, -44, -32, 32, 44, 56, 68]]]);
       const k = tourRound(), hr = hourOf(), fight = hr >= tR(k) && hr < tR(k) + 2, mm = S.tourShow.pl.my[k];
-      if (fight && mm && am) arenaFoe(now, ['foe_viking', 'foe_knight', 'foe_archer'][k % 3], hx + 36, y, arenaRound(now, 'tour'), arenaRound(now, 'tour').r % 2);
-      else if (fight && !mm) { const R = arenaRound(now, 'tour'); rPerson('foe_knight', cx - 18 + (R.p > .1 && R.p < .38 ? 3 : 0), y, false); arenaFoe(now, 'foe_archer', cx + 18, y, R, R.r % 2); }   // 別人的比賽
+      if (fight && mm && am) arenaFoe(now, ['foe_viking', 'foe_knight', 'foe_archer'][k % 3], y);
+      else if (fight && !mm) arOthers(ctx, cx - 12, cx + 12, y, now);   // 別人的比賽
       arenaCrowd(now, cx, [[F, [-90, -76, -62, -48, -34, -20, 20, 34, 48, 62, 76, 90]]]); return; }
     if (!am) return;
-    if (kind === 'arena') { arenaCrowd(now, cx, [[B, [-44, -32, 32, 44]]]); arenaFoe(now, 'foe_viking', hx + 36, y, arenaRound(now, 'arena'), arenaRound(now, 'arena').r % 2); arenaCrowd(now, cx, [[F, [-60, -46, -32, -18, 18, 32, 46, 60]]]); return; }
-    if (kind === 'train' && S.lz && S.lz.vs && lzAt(h, 'train')) { const p = arenaRound(now, 'train').p; drawSprite(ctx, vcP(S.lz.vs), hx + 24 + (p > .3 && p < .5 ? 2 : 0), y, false, now, { moving:false, left:true, noEmo:true }); return; }   // v21.55：跟旅館的客人過招，不打稻草人
-    if (kind === 'train' || kind === 'coach') { const R = arenaRound(now, 'train'), p = R.p, dx = hx + 24, tilt = p > .3 && p < .55 ? (p < .42 ? 8 : 4) : 0, cv = rideCanvas('dummy', 'room');   // 稻草人被打到會晃、掉稻草
-      ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(dx, y + 1, 7, 2, 0, 0, 7); ctx.fill();
-      ctx.save(); ctx.translate(dx, y + 1); ctx.rotate(tilt * Math.PI / 180); ctx.drawImage(cv, -Math.floor(cv.width / 2), -cv.height); ctx.restore();
-      if (p > .3 && p < .45) { const k = (p - .3) / .15; ctx.fillStyle = '#eac46e'; for (let i = 0; i < 4; i++) ctx.fillRect(Math.round(dx + 2 + i * 2 + k * 4), Math.round(y - 16 - i + k * (i - 1) * 3), 1, 1); }
+    if (kind === 'arena') { arenaCrowd(now, cx, [[B, [-44, -32, 32, 44]]]); arenaFoe(now, 'foe_viking', y); arenaCrowd(now, cx, [[F, [-60, -46, -32, -18, 18, 32, 46, 60]]]); return; }
+    if (kind === 'train' && S.lz && S.lz.vs && lzAt(h, 'train')) { arenaGuest(now, vcP(S.lz.vs), y); return; }   // v21.55：跟旅館的客人過招，不打稻草人
+    if (kind === 'train' || kind === 'coach') { const A = arVil(h, now, am), good = arDummy(hx + A.foe, y, A.L, A.c);   // 稻草人（arenafx.js）
       if (kind === 'coach') { [44, 58, 72].forEach((dx, i) => { const x = hx + dx, sw = Math.floor(now / 500 + i) % 2;   // v17.90：新人在稻草人另一邊拿木劍跟著揮
           rPerson('cw' + (i + 1), x, y + 4, true, null, sw); pR2(x - 7, y - 13 - sw * 2, 2, 8, '#d6aa6e'); pR2(x - 7, y - 5 - sw * 2, 2, 2, '#763b36'); });
         if (Math.floor(now / 3000) % 2 === 0) emoAt('認真', hx, y - 22, now % 3000); arenaCrowd(now, cx, [[F, [-30, 40, 54]]]); return; }
-      const kx = hx + 52; rPerson('coach', kx, y - 2, true);   // 教練站旁邊，偶爾說「好！」
+      const kx = hx + 52; rPerson('coach', kx, y - 2, true, null, good ? 2 : 0);   // 教練站旁邊，偶爾說「好！」
       if (Math.floor(now / 2000) % 2 === 0) pxSay(kx, y - 24, '好！');
       arenaCrowd(now, cx, [[F, [-38, -24, 46]]]); }
   } catch (e) { if (!scnErr++) console.error(e); }
@@ -2707,7 +2702,7 @@ function worldCam(h, hm, now){
   { const g = typeof gwCam === 'function' ? gwCam(h, now) : null; if (g) { CAMLOCK = true; V.cx = null; return g; } }   // v22.48：打倒守門的勝利畫面，鏡頭先拉近、再看出口
   { const b = typeof vlkOn === 'function' ? vlkOn(h) : null; if (b) { CAMLOCK = true; V.cx = null; if (V.look.me && b.x > GX + 1.5) return [b.x + b.w / 2, b.y ?? 137, Math.max(360 / 160, SH / (VH + 3 * DH + 40))];   /* v21.96：鏡頭跟著跑業務的你，你在野外 */ return [b.x + b.w / 2, V_WALK + VOFF[b.t], Math.max(360 / 160, SH / (VH - VTOP))]; } }   // v21.60：看村子別的地方（js/vlook.js）
   const z = SH / VH, panning = V.pan != null && ((V.drag && V.drag.moved) || now - V.panT < 3500); if (!panning) V.pan = null;
-  const gone = ['dead', 'retired', 'left'].includes(h.act) || (heroHidden(h) && !(typeof postIn === 'function' && postIn(h)));   // v21.91：進據點過夜時鏡頭留在小屋門口（原本跳回村子的事務所，暗下來前閃一下村子）
+  const gone = ['dead', 'retired', 'left'].includes(h.act) || (heroHidden(h) && !(typeof postIn === 'function' && postIn(h)) && !campSleep(h) /* 在帳篷裡睡：鏡頭留在營地（原本跳回村子的事務所，看不到帳篷，夜襲來了才從村子移過去） */);   // v21.91：進據點過夜時鏡頭留在小屋門口（原本跳回村子的事務所，暗下來前閃一下村子）
   const vp = hm === 'vil' ? villagePos(h) : null; let x = panning ? V.pan : hm === 'vil' ? vp[0] : gone ? VD.office : h.x;
   // v17.38：村子裡鏡頭先不動，勇者快走出畫面（離中心超過半個畫面的 55%）才跟過去
   // v19.54（開發者 12/6 10:51 依推薦）：鏡頭一直把勇者放在左右正中間（拿掉原本快出畫面才跟的做法），慢半拍跟上
@@ -3930,8 +3925,7 @@ function drawVilShow(now){
     const person = (x, y, c, k) => { const b = Math.round(Math.sin(now / 260 + k) * 1); ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(x - 3, y, 7, 1); ctx.fillStyle = c; ctx.fillRect(x - 3, y - 7 + b, 6, 7); ctx.fillStyle = ['#e8b98a', '#c8966a', '#f0c8a0'][k % 3]; ctx.fillRect(x - 2, y - 11 + b, 5, 4); ctx.fillStyle = ['#4a2a1a', '#2a2a30', '#8a5a2a', '#c8a040'][k % 4]; ctx.fillRect(x - 2, y - 12 + b, 5, 2); };
     const cols = ['#c0563f', '#3f6ea0', '#5a9a5a', '#c87aa0', '#d8a02e', '#7a6ac0'];
     if (ag === 'endorse' || ag === 'variety' || ag === 'meet') plazaShow(now, ag);   // v17.51
-    if (ag === 'arena') arenaShow(now, 'arena');   // v17.49
-    if (ag === 'coach') arenaShow(now, 'coach');   // v17.90
+    if (ag === 'arena' || ag === 'coach') { ctx.save(); ctx.translate(0, VOFF[VT.arena] || 0); arenaShow(now, ag); ctx.restore(); }   // 鬥技場在上層：對手、觀眾畫在那一層（原本畫到最下面大街，他對著空氣打）
     if (ag === 'charity') plazaShow(now, 'charity');
     if (ag === 'smith') smithShow(now);
   } catch (e) { if (!scnErr++) console.error(e); }
@@ -4038,7 +4032,8 @@ function drawFx(now, h, hm, view){
   BUY_DRAW.length = 0; BUY_BT = null;
   if (!FXQ.length) return;
   let sx = 180, sy = SH * .5, vis = 0;
-  try { if (hm === view && h.alpha > 0 && !heroHidden(h)) { vis = 1; const [hx1, hy1] = view === 'vil' ? villagePos(h) : [h.x, h.y]; sx = 180 + (hx1 - cam.x) * cam.z; sy = SH / 2 + (hy1 - cam.y) * cam.z; } } catch (e) {}
+  try { if (hm === view && h.alpha > 0 && !heroHidden(h)) { vis = 1; const [hx1, hy1] = view === 'vil' ? arPos(h) : [h.x, h.y]; sx = 180 + (hx1 - cam.x) * cam.z; sy = SH / 2 + (hy1 - cam.y) * cam.z; }
+    else if (view === 'vil' && typeof VRAID !== 'undefined' && VRAID && ['fight', 'win', 'down'].includes(VRAID.ph)) { vis = 1; sx = 180 + (rdX(VRAID) - cam.x) * cam.z; sy = SH / 2 + (V_WALK - cam.y) * cam.z; } } catch (e) {}   // §I4-7-1：守村時他是另外畫的，字冒在畫出來的他頭上
   if (V.look && vOff(sx, sy)) { for (let i = FXQ.length - 1; i >= 0; i--) { const f = FXQ[i]; if (f.kind === 'buy') { f.t0 = f.t0 || f.t; if (now - f.t0 < 90000) { f.t = now; continue; } } if (now - f.t >= f.dur) FXQ.splice(i, 1); } return; }   // v21.60：他不在畫面裡，升級、加錢的字不要冒在別棟房子上
   sx = clamp(sx, 50, 310); sy = clamp(sy, 70, SH - 20);
   ctx.save();

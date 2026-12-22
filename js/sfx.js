@@ -100,7 +100,7 @@ sfxWrap('openPop', (r, [html, t]) => { t = String(t || '');
   else if (/^接下來會碰到的事/.test(t)) sfxUi('ui_tut');
   else if (/^年終・/.test(t)) { SFX('pay_month', { d:150 }); SFX('coins', { d:1100 }); SFX('forge_star', { v:.7, d:1900 }); } });   // 錢-8 年終：年終卡真的跳出來那一刻（月結那聲的加長版，最後多一聲漂亮的收尾）
 // 委託做完：報酬進事務所，錢越多叮噹越多聲
-sfxWrap('resolveMission', (r, a, g0) => { if (!S || offline) return; const d = S.gold - g0; SFX_G = S.gold; if (d <= 0) return;
+sfxWrap('resolveMission', (r, a, g0) => { if (!S || offline) return; const d = typeof RES !== 'undefined' && RES && !RES.mini && performance.now() - RES.t < 500 ? RES.gold : S.gold - g0; /* 只算報酬，不算補算小怪掉的錢（§F4-錢） */ SFX_G = S.gold; if (d <= 0) return;
   const n = d >= 800 ? 4 : d >= 300 ? 3 : 2; SFX('coins', { d:200 }); for (let i = 1; i < n; i++) SFX('coin', { d:200 + i * 160, r:sfxR(), gap:0 }); }, () => S && S.gold);
 // 他自己買東西（頭上浮出金幣 -幾）
 sfxWrap('buyFx', (r, [items]) => { const h = H(); if (h && !heroHidden(h) && (items || []).some(x => x && x.ic === '金幣' && x.bad)) SFX('coin', { v:.5, d:300, r:.9 }); });   // 他自己掏錢才響（事務所出的不響）

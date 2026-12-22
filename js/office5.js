@@ -276,11 +276,12 @@ function oydDraw(now){ const lv = facLv('gym'), x0 = oydX0(); if (!lv || x0 == n
   if (lv >= 5) { R(O, -1, -38, OYD_W + 2, 2); for (let x = 0; x < OYD_W; x += 7) { const c = ['#e84537', '#f7c94a', '#6eaadc', '#8cc8ec'][(x / 7 | 0) % 4], sw = Math.floor(now / 400 + x) % 2;   // 彩旗（比武那年的級數）會飄
     ctx.fillStyle = O; ctx.beginPath(); ctx.moveTo(x0 + x - 1, gy - 37); ctx.lineTo(x0 + x + 6, gy - 37); ctx.lineTo(x0 + x + 2.5 + sw * .5, gy - 30); ctx.fill(); ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x0 + x + 1, gy - 36); ctx.lineTo(x0 + x + 4, gy - 36); ctx.lineTo(x0 + x + 2.5 + sw * .5, gy - 32.5); ctx.fill(); } }
   // 木樁固定在籬笆裡（他或徒弟打到會晃）
-  const hitH = tr && !W.sp && AR.p > .2 && AR.p < .42, hitP = W.pp && tr && ((AR.p + .25) % 1) > .2 && ((AR.p + .25) % 1) < .42;
-  { const v = rideCanvas('dummy', 'room'); ctx.drawImage(v, Math.round(x0 + 20 - v.width / 2 + (hitH ? 1 : hitP ? -1 : 0)), Math.round(gy - 1) - v.height); }
+  const af = tr && arFight(h), A5 = af ? arVil(h, now, af) : null, hitP = W.pp && !W.sp && tr && ((AR.p + .25) % 1) > .2 && ((AR.p + .25) % 1) < .42;
+  if (A5 && A5.solo) arDummy(Math.round(x0 + 20 + (hitP ? -1 : 0)), Math.round(gy - 2), A5.L, A5.c);   // §D1-5-2：閃白、往後倒再晃回來（arenafx.js）
+  else { const v = rideCanvas('dummy', 'room'); ctx.drawImage(v, Math.round(x0 + 20 - v.width / 2), Math.round(gy - 1) - v.height); }
   // 對練的人站在他對面（他到了才出手，還沒到就站著等）；徒弟在木樁另一邊
-  if (W.sp) drawSprite(ctx, oArmV(W.sp), x0 + 20, yW, false, now, Object.assign({ moving:false, left:true, noEmo:true }, tr ? { atkT:AR.t0 + 450 } : {}));
-  if (W.pp) drawSprite(ctx, oArmV(W.pp), x0 + 34, yW, false, now, Object.assign({ moving:false, left:true, noEmo:true }, tr ? { atkT:AR.t0 + 250 } : {}));
+  if (W.sp) { if (A5) arenaGuest(now, oArmV(W.sp), yW); else drawSprite(ctx, oArmV(W.sp), x0 + (RANGED(h) ? 38 : 35), yW, false, now, { moving:false, left:true, noEmo:true }); }
+  if (W.pp) drawSprite(ctx, oArmV(W.pp), x0 + (W.sp ? 56 : 34), yW, false, now, Object.assign({ moving:false, left:true, noEmo:true }, tr && !W.sp ? { atkT:AR.t0 + 250 } : {}));   // 有人對練時徒弟站旁邊看，不跟他們疊在一起
 }
 { const e0 = vilExtras; vilExtras = function(now){ e0(now); try { if ((VT.office || 0) === 0) oydDraw(now); } catch (e) { console.error(e); } }; }   // 跟大街同一層、畫在房子前面一起
 { const p0 = officeProps; officeProps = function(ix, iy, w, hgt, now){ p0(ix, iy, w, hgt, now); try { if ((VT.office || 0) !== 0) oydDraw(now); } catch (e) { console.error(e); } }; }
