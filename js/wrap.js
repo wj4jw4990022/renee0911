@@ -69,6 +69,7 @@ function wpEnd(){ const W = WR; if (!W) return; WR = null; WR_N = { n:W.n, x:W.x
   if (W.why !== 'order') wpByed(W.n); }   // 道別完那晚跟這位朋友的聊天就結束（22:00 照樣結算，map.js lzTick 看 S.lz 本身）
 function wpFrame(){ const now = performance.now(), dt = Math.min(100, now - (WR_T || now)); WR_T = now; const h = S && H();
   if (h && !offline) wpBigTick(h);
+  owTick(h, dt);
   if (WR_N) { if (offline || !h || heroMap(h) !== 'vil') WR_N = null; else if (!wpBusy()) { WR_N.p += dt; if (!(WR_N.surp && WR_N.p < 1000)) WR_N.x += WR_N.dir * TF_V * dt; if (Math.abs(WR_N.x - cam.x) > 180 / cam.z + 40) WR_N = null; } }
   if (!WR) return;
   if (offline || !h || heroMap(h) !== 'vil' || V.inside || V.x == null || Math.abs(V.x - WR.x) > 3) { wpEnd(); return; }   // 演到一半他不見了：不留尾巴
@@ -82,8 +83,24 @@ function wpFrame(){ const now = performance.now(), dt = Math.min(100, now - (WR_
 function wpBigTick(h){ const z = S.lz; if (S.bigLate != null && (S.bigLate !== dk() || (typeof DR !== 'undefined' && DR) || !bigAny())) { if (S.bigLate !== dk() || !bigAny()) S.bigLate = null; }
   if (!z || z.day !== dk() || z.k !== 'boss' || !z.done) return;
   if (!z.bigAsk && bigAny() && !S.agOut && heroMap(h) === 'vil' && hourOf() < 22.3) { z.bigAsk = 1; S.bigLate = dk(); }
-  if (z.bigAsk && !z.bigSaid && S.bigLate === dk() && !V.inside && V.x != null && !S.q) { z.bigSaid = 1; say(wpLine('bigMe', h)); }
-  if (z.bigSaid && !z.bigBye && hourOf() >= 22.45 && bigAny() && !(typeof DR !== 'undefined' && DR)) { z.bigBye = 1; say(wpLine('bigLate', h)); S.bigLate = null; } }   // 說了明天再說，這晚就不再開   // 22:30 前沒走到事務所：講一句，明天再談（大事照舊排著）
+  if (z.bigAsk && !z.bigSaid && S.bigLate === dk() && !S.agOut && !V.inside && V.x != null && !S.q) { z.bigSaid = 1; say(wpLine('bigMe', h)); }
+  if (z.bigSaid && !z.bigBye && hourOf() >= 22.45 && !S.agOut && bigAny() && !(typeof DR !== 'undefined' && DR)) { z.bigBye = 1; say(wpLine('bigLate', h)); S.bigLate = null; } }   // 說了明天再說，這晚就不再開   // 22:30 前沒走到事務所：講一句，明天再談（大事照舊排著）
+// ---------- §H9-1a 他來事務所找你（談大事、寄信），你剛好出門（方絢 12/22 看過事件順序表）----------
+// 正走過來或已經站在門口：停一下，頭上說一句，說完去做當時該做的事；你回來、他有空，再走來找你。你早就出門了：他根本不會走過去，不說這句
+// OW 不存檔；暫停、選單、問題框開著時不往前走
+let OW = null, OW_ON = false;
+const owGoing = h => { try { if (offline || TRIP || V.x == null || V.inside || V.pk || V.st || V.exiting || !(bigWait(h) || ltrWait(h))) return false; const g = vilGoal(h); return !!g && g[0] === 'office'; } catch (e) { return false; } };
+function owTick(h, dt){
+  if (!h || offline) { OW = null; OW_ON = false; return; }
+  if (!S.agOut) { OW = null; OW_ON = owGoing(h); return; }
+  if (OW_ON) { OW_ON = false; OW = { h, x:V.x, p:0 }; VD.__ow = V.x; VT.__ow = V.t || 0; }
+  if (!OW) return;
+  if (OW.h !== h || heroMap(h) !== 'vil' || heroHidden(h) || sleeping() || V.inside || V.st || V.exiting || TRIP || WR || wpUrgent(h) || Math.abs(V.x - OW.x) > 3) { OW = null; return; }   // 有急事、被別的事帶走：不說了
+  if (wpBusy()) return;
+  if (!OW.p) { if (BUB.h === h) BUB.q = []; bubble('啊，老闆出門了。等他回來再說。'); }
+  OW.p += dt; if (OW.p >= 7000 || (OW.p >= 2600 && !heroTalking())) OW = null; }
+{ const g0 = vilGoal; vilGoal = function(h){ const g = g0(h); return OW && h === OW.h && S.agOut && !offline ? ['__ow', 0] : g; }; }
+const owTxt = h => OW && h === OW.h && S.agOut ? '來事務所找你，你剛好出門了' : '';
 // 畫：演的時候朋友站在他右邊（跟 lzGuest 一樣的位置），講完往另一邊走出畫面
 function wpDraw(now){ const h = H(); if (!h || heroMap(h) !== 'vil') return;
   if (WR) { const x = WR.x + 16, y = WR.y, p = WR.p; V.left = false; drawSprite(ctx, WR.n, x, y, false, now, { moving:false, left:true, noEmo:true });

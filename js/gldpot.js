@@ -123,6 +123,7 @@ function gpMorn(h, now){ const rt = GPM && GPM.n ? now - GPM.n : 0; if (GPM) GPM
   if (gpMornAt() && (S.paused || S.q)) { GPM.a += rt; if (BOX_FX) ['a', 't0', 'cl', 'end'].forEach(k => { if (BOX_FX[k]) BOX_FX[k] += rt; }); return true; }   // 暫停、有小卡、他在問你：等一下再演，不在卡片後面演完
   if (!GPM) { const B = !gpPend() && !hwOn(h) && hourOf() < 12 ? potWant(h).B : [], go = B.length && ((S.gen || 1) > 1 ? gpHave(h, 'h') === 0 && B.some(x => x.k === 'pots') /* 第二代起：身上一瓶紅的都沒有才先去櫃子 */ : gpRun() || (gpHave(h, 'h') < GP_PAY_H && B.some(x => x.k === 'pots')));   // 公會不送了、你關掉以後，櫃子剩的也拿
     GPM = go ? {} : gpMornNeed(h) ? { s:1 } : !gpPend() && gpMornAsk(h) ? { q:1 } : { done:1 }; GPM.n = now; }
+  if (GPM.q && !GPM.asked && S.agOut) GPM = potWant(h).L.some(x => x.k === 'pots') ? { s:1, n:now } : { done:1 };   // §H9-1a：要去問你藥水錢，你剛好出門：不去門口等，買得起就去商店，買不起就直接出發
   if (GPM.done) return false; if (GPM.s) return gpMornBuy(h, now);
   if (V.pk || V.st || (V.t || 0) !== (VT.office || 0) || Math.abs(V.x - VD.office) >= 4) return true;
   if (GPM.q) return gpMornQ(h, rt);
