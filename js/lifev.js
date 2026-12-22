@@ -64,7 +64,7 @@ function lfeEnd(skip){ const L = LFE, h = H(); if (!L) return; LFE = null; S.lfe
   if (L.end) openEnd(); }
 function lfeTick(){ const now = performance.now(), dt = Math.min(.1, (now - (LFE_LT || now)) / 1000); LFE_LT = now; const L = LFE; if (!L || !S) return;
   const h = H(); if (!h || offline) { lfeEnd(1); return; }
-  if (!L.end && ['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act)) { lfeEnd(1); return; }
+  if (!L.end && !(L.k === 'elder' && !L.it.here && h.act === 'bed') /* §J4-6：他住院時，你和前代兩個人照樣喝茶 */ && ['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act)) { lfeEnd(1); return; }
   if (!lfeRun(L.end)) return; L.c += dt * 1000; if (L.c >= LFED[L.k].dur(L)) lfeEnd(); }
 setInterval(() => { try { lfePend(); } catch (e) { console.error(e); } }, 500);
 { const hook = () => { if (typeof slowMul !== 'function' || slowMul.lv) return false; if (typeof rdTick === 'function' && !slowMul.raid) return false;
