@@ -91,7 +91,8 @@ document.addEventListener('pointerdown', e => { try { if (!S || !S.q || !S.q.bub
 const bqSleep = h => !!h && (h.act === 'bed' || (typeof isAsleep === 'function' && isAsleep()));
 const bqCover = () => $('app').classList.contains('chatx') || $('alerts').classList.contains('open')   /* v21.60（開發者 12/13 手機截圖）：待辦打開時泡泡蓋在上面 */ || !!document.getElementById('thea') || ['evp', 'mission', 'end', 'dying'].some(id => { const e = $(id); return e && e.classList.contains('on'); })
   || ['pop', 'mBox'].some(id => { const e = document.getElementById(id); return !!e && !e.hidden && e.getClientRects().length > 0 && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden'; });
-function bqHide(){ const h = H(); if (performance.now() - ENC_AT < 250) return true;   // 路上的旅人、商人正在跟他說話，不蓋住那句
+function bqHide(){ const h = H(); if (typeof hmShown === 'function' && hmShown()) return true;   // §D4-5：受重傷後的回憶演的時候先收起來
+  if (performance.now() - ENC_AT < 250) return true;   // 路上的旅人、商人正在跟他說話，不蓋住那句
   return !h || offline || !!S.q || bqSleep(h) || bqCover() || (typeof DR !== 'undefined' && !!DR) || $('app').classList.contains('drama') || (typeof meetHold === 'function' && meetHold())
     || (typeof heroHidden === 'function' && heroHidden(h)) || (typeof sheetT !== 'undefined' && !!sheetT) || (typeof gjAt === 'function' && gjAt(h)) /* v22.24：在鐵匠鋪看敲打那十秒先收起來 */ || ['dead', 'retired', 'left', 'dying'].includes(h.act); }
 function bqTick(){
