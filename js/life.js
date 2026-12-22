@@ -829,7 +829,27 @@ const BOND = [   // v21.02（I2-互 ②）：拍拍肩併進鼓勵、聊未來�
 ];
 // §I8
 function bondDesire(h, why){ return false; }   // v19.34（B4-3）：在乎的事改成只在許心願、聊心事露出
-function sorryMark(h, t){ if (!h || !(t > 0)) return; const o = h.sorry && S.day - h.sorry.d <= 1 ? h.sorry.t : 0; h.sorry = { d:S.day, t:Math.round((o + t) * 10) / 10 }; }
+// §I2-7-1 一直道歉會失效（方絢 12/22「可以，但一直道歉也會失效」，事件順序表 專案資料夾 狀態頁心情原因/道歉會失效_事件順序表.md）
+// h.sorN＝道歉幾次了、h.sorW＝上次惹他是第幾週：第 1 次照舊、第 2 次補一半、第 3 次起他不原諒；連續 8 週沒再惹他就重新算
+const SORRY_NO = 3, SORRY_WK = 8;
+const SORRY_SAY = {
+  half:['好，這次我聽。可是下次，我可能就不想聽了', '……你上次也這樣說。好吧，再信你一次', '我不想一直聽對不起，我想看你真的改'],
+  no:['不用說了。你每次都這樣', '對不起聽多了，就沒有感覺了', '這次我不原諒你。你先做給我看'],
+  ok:['你最近真的有改。之前的事，我不氣了', '好久沒聽你說對不起了。這樣很好'],
+};
+const sorryNo = h => (h.sorN || 0) >= SORRY_NO, sorryMul = h => [1, .5, 0][Math.min(h.sorN || 0, 2)];
+function sorryCount(h){ if (h.sorW == null) h.sorW = dk(); return h.sorN = (h.sorN || 0) + 1; }
+// 大事 11 當面說對不起：也算一次，但最多算到第 2 次（第 3 次留給傳訊息，一定聽得到他說不原諒）；只收掉約定那一份（h.sorry.p），別件事還能道歉
+function sorryFace(h){ if (sorryNo(h)) return; if ((h.sorN || 0) < SORRY_NO - 1) sorryCount(h); whyDrop('prom');
+  if (h.sorry && h.sorry.p) { h.sorry.t -= h.sorry.p; h.sorry.p = 0; if (h.sorry.t < .05) h.sorry = null; } }
+function sorryHit(h){ h.sorW = dk(); h.sorOk = null; }   // 又惹他了：8 週重新數
+function sorryTick(h){ if (!h.sorN || dk() - (h.sorW ?? dk()) < SORRY_WK) return;   // 每週看一次（dayEnd）
+  if (sorryNo(h) && !offline) h.sorOk = dk(); h.sorN = 0; }   // 離線時滿 8 週：直接恢復，不補說
+// 氣消了那一句：等他在村子裡、你看得到他的時候才說；兩週都沒機會就不說了
+setInterval(() => { try { const h = S && H(); if (!h || h.sorOk == null) return; if (dk() - h.sorOk > 2) { h.sorOk = null; return; }
+  if (S.paused || S.q || S.bq || DR || (typeof uiBusy === 'function' && uiBusy()) || popBusy() || hourOf() < 8 || hourOf() >= 21 || isAsleep() || !meetCan() || bqCover() || Math.abs(V.x - cam.x) > 180 / cam.z) return;
+  h.sorOk = null; TALKN++; try { say(pickS(SORRY_SAY.ok)); } finally { TALKN--; } } catch (e) {} }, 1500);
+function sorryMark(h, t, prom){ if (h) sorryHit(h); if (!h || !(t > 0)) return; const o = h.sorry && S.day - h.sorry.d <= 1 ? h.sorry : { t:0 }; h.sorry = { d:S.day, t:Math.round((o.t + t) * 10) / 10, p:(o.p || 0) + (prom ? t : 0) }; }
 const entrustP = h => h && h.entrust ? .05 : 0;
 const bondOpen = (h, b) => h.trust >= b.need;
 function bondTiming(h, k){

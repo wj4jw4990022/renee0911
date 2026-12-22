@@ -864,7 +864,7 @@ const QH = {
   nego(i, d){ const h = H(), it = d && d.id != null ? S.queue.find(x => x.id === d.id) : S.queue[0]; if (!it || it.kind === 'rest' || it.kind === 'gate') return;   /* 問的那件已經拿掉就不算數 */   // v22.35：照問的那件（排程會換順序）
     if (i === 0) { S.cut = Math.max(10, S.cut - 5); S.cutNext = null;   /* §G2 12/20：事務所任務也同一個比例，多分他一點＝抽成降 5% */ it.agreed = 1; adj('trust', 3); say(pickS(['好，那就這樣', '成交！', '這還差不多', '好吧，看在錢的份上', '你都這樣說了，我就去吧', '多一點？好，我認真做', '有誠意，我收下了', '早說嘛', '好啦好啦，我去', ...(typeof ML === 'object' ? ML.cutYes.filter(t => !(mlYoung(h) && ML.drink.includes(t))) : [])]));   /* v22.96：多 12 句 */ }
     else if (i === 1) { it.agreed = 1; it.pin = it.pin || (S.qPin = (S.qPin || 0) + 1); S.queue.splice(S.queue.indexOf(it) + 1, 0, ...[1, 2, 3].map(j => ({ id:Date.now() + j, kind:'rest', n:'休息', days:1, after:it.id }))); adj('trust', 4); repAdd(1, '談判時答應讓勇者休假'); S.qKey = S.queue.map(x => x.id).join(','); say('說好了喔，做完要放假'); keep('nego', 1); }
-    else if (i === 2) { const tr0 = h.trust; adj('trust', -10); adj('stress', 8); h.st.forced += 3;
+    else if (i === 2) { sorryHit(h);   /* §I2-7-1：他做不做都算惹他 */ const tr0 = h.trust; adj('trust', -10); adj('stress', 8); h.st.forced += 3;
       if (h.trust < 25 || chance(h.burn > 80 ? .3 : .05)) { S.queue = S.queue.filter(x => x !== it); if (it.kind === 'ag') S.agTasks.push(it); say('那我不做了。你自己去');
         if (h.burn > 80 && h.trust < 35) { h.goneDays = ri(2, 5); setAct('gone'); h.alpha = 0; repAdd(-6, '勇者受不了而出走'); ev('bad', '出走', `${h.name}受不了被一直壓榨，離開了村子`); } }
       else { it.agreed = 1; whyAdd('forced', 12); sorryMark(h, (tr0 - h.trust) / 2);   /* 只記一半：道歉補不滿，照排還是有代價 *//* §B5-3-1：狀態頁寫「你叫他做不想做的事」，點了可以道歉 */ remember('used', { n:it.n }); pushMark(h, `不想做「${it.n}」，還是被你要求去`);   /* 硬撐 3 */ say(pickS(['……知道了', '你眼裡只有事務所吧', ...(typeof ML === 'object' ? ML.cutNo : [])]));   /* v22.96：照排沒得商量，多 8 句 */ keep('nego', 0); } }
@@ -1578,7 +1578,7 @@ function resolveMission0(){
 // ================= 每天結束 =================　§A1
 // §A1
 function dayEnd(){
-  const h = H(); whyLog(h);   /* §B5-3-1：從這週開始記是什麼事影響他的心情 */
+  const h = H(); sorryTick(h); whyLog(h);   /* §B5-3-1：從這週開始記是什麼事影響他的心情 */
   if (h.act === 'dying') return;
   const was = h.act, ME = monEnd();   // v21.28：ME＝這一輪是這個月的最後一週。體力、壓力、心情、倦怠每週算；房租、開銷、薪水、每月事件、年紀只在月底算
   // 體力、壓力、心情
@@ -2641,8 +2641,8 @@ const TALK = [
       if (h.stress > 60) { say(pickS(['其實我最近壓力很大……謝謝你願意聽', '有時候半夜會突然醒來，想到任務就睡不著', '說出來好像輕鬆一點了'])); adj('stress', -8); return; }
       const ml = memLine(); say(ml || pickS(['你為什麼會想當經紀人啊？', '小時候我以為勇者都很帥，現在才知道很累', '能遇到你，算是我運氣好吧'])); } },
   // v21.02（I2-互 ②）：陪他練功拿掉（交給指示選單「陪他去… → 去練劍」）；道歉從交情搬來；新增問他在幹嘛、叫他早點休息（日常＝傳訊息）
-  { k:'sorry', n:'道歉', f(){ const h = H(), t = (h.sorry && h.sorry.t) || 0; h.sorry = null; h.scolded = 0; h.scoldGood = 0;
-      adj('trust', Math.max(1, Math.round(t / 2))); adj('mood', 5); say(pickS(['……沒關係啦，我也有不對', '你願意說出來，我就不氣了', '嗯，我知道你是為我好'])); } },
+  { k:'sorry', n:'道歉', f(){ const h = H(), t = (h.sorry && h.sorry.t) || 0, n = sorryCount(h); h.sorry = null; if (n >= SORRY_NO) { say(pickS(SORRY_SAY.no)); return; }   /* §I2-7-1：一直道歉會失效 */ h.scolded = 0; h.scoldGood = 0;
+      adj('trust', Math.max(1, Math.round(t / 2))); adj('mood', 5); say(pickS(n === 2 ? SORRY_SAY.half : ['……沒關係啦，我也有不對', '你願意說出來，我就不氣了', '嗯，我知道你是為我好'])); } },
   { k:'ask', n:'問他在幹嘛', f(){ const h = H(), hurt = S.day - (h.lastHurt ?? -99) <= 2; adj('trust', 1); adj('mood', 1);
       if (h.stress > 60 && chance(.5)) { say(pickS(['……老實說，最近壓力有點大', '沒事啦……只是最近睡不太好'])); return; }
       if ((h.wallet || 0) < 20 && chance(.5)) { say('在算錢……這個月好像又不夠用了'); return; }
@@ -2690,7 +2690,7 @@ const TM_SAY = { good:['他眼睛都亮了', '他看起來特別開心', '這句
 const TALK_CD = { supply:1, praise:1, cheer:1, warn:2, scold:2, drink:3, meal:2, heart:2, train:3, gift:6, sorry:1, ask:1, rest:1 };
 const talkLeft = (h, k) => { if (MSG_TALK.includes(k)) { const w = (h.talkW || {})[k]; return w == null ? 0 : Math.max(0, TALK_CD[k] - (dk() - w)); } const l = h.talked[k]; return l == null ? 0 : Math.max(0, TALK_CD[k] - (S.day - l)); };   // v21.49（開發者 12/12 選丙）：傳訊息的間隔照週，約出去照月
 const talkU = k => MSG_TALK.includes(k) ? '週' : '個月';
-const talkMul = (h, k) => { const W = MSG_TALK.includes(k), now = W ? dk() : S.day; return 1 / (1 + (((W ? h.talkLogW : h.talkLog) || {})[k] || []).filter(d => now - d < 12).length * .35); };   // v21.49：傳訊息照週（12 週內用幾次），約出去照月
+const talkMul = (h, k) => { if (k === 'sorry') return sorryMul(h);   /* §I2-7-1：道歉有自己的打折 */ const W = MSG_TALK.includes(k), now = W ? dk() : S.day; return 1 / (1 + (((W ? h.talkLogW : h.talkLog) || {})[k] || []).filter(d => now - d < 12).length * .35); };   // v21.49：傳訊息照週（12 週內用幾次），約出去照月
 // v17.22：開羅式互動選單（3×3 方格，寫清楚花費、冷卻、效果減弱）
 const TALK_PIX = { supply:'照顧', night:'月亮', sorry:'人情帳', ask:'問號', rest:'休息', praise:'口碑', warn:'驚嘆', cheer:'心情', scold:'打叉', drink:'酒窖', meal:'幫忙', heart:'說話', train:'訓練室', gift:'寶物' };   // v17.67：互動選單的像素圖示
 const TALK_IC = {
@@ -2711,6 +2711,7 @@ function talkState(h, t){
   if (t.k === 'night' && h.act === 'mission') return { off:1, t:typeof otAble === 'function' && otAble(h) && featOn('otx') ? '看排程的加班' : '做委託中' };   // §夜-3 v23.07：做委託要不要加班，只看排程頁的開關（檢查員 2：開關還沒開、這件不能加班，就不指去排程）
   if (t.k === 'rest' && h.act === 'mission' && h.ot && h.ot.d === dk() && !h.ot.stop) return { off:1, t:'看排程的加班' };   // 檢查員 1：加班中叫他早點休息，嘴上答應人卻還在打 → 改成指去排程頁關加班
   if (!msg && S.agOut) return { off:1, t:'你出門了' };   // v21.02（I2-互 ③）：你出門跑業務也能傳訊息，約出去不行
+  if (t.k === 'sorry' && sorryNo(h)) return { off:1, t:'他不想聽' };
   if (t.k === 'sorry' && !(h.sorry && S.day - h.sorry.d <= 1)) return { off:1, t:'現在不用' };
   { const ds = dateState(h, t.k); if (ds) return ds; }
   if (t.k === 'supply' && h.supply) return { off:1, t:'在路上' };
@@ -2797,6 +2798,7 @@ function talk(i){
   if (['gone', 'private', 'dying', 'visit'].includes(h.act) || noReach(h)) { toast(`${pron(h)}現在不在`); return; }
   if (h.act === 'mission' && !mHome(h) && !MSG_TALK.includes(T0.k)) { toast(`${pron(h)}出門在外，只能傳訊息`); return; }   // v17.7
   if (!MSG_TALK.includes(T0.k) && S.agOut) { toast('你出門了，回來才能約'); return; }
+  if (T0.k === 'sorry' && sorryNo(h)) { toast('他不想聽'); return; }
   if (T0.k === 'sorry' && !(h.sorry && S.day - h.sorry.d <= 1)) { toast('現在不用道歉'); return; }
   if (MSG_TALK.includes(T0.k) && h.msgQ) { toast(`${pron(h)}還沒回上一則訊息`); return; }
   if (!MSG_TALK.includes(T0.k) && meetNo(h)) { meetLater(h, T0.n); return; }
@@ -2810,11 +2812,11 @@ function talkFire(h, T0, late){ if (h.st && ['praise', 'cheer', 'drink'].include
   const bm = talkMul(h, T0.k), mul = bm * tmul, b = { mood:h.mood, trust:h.trust, stress:h.stress, lv:h.lv, exp:h.exp };
   let fr; TALKN++; try { fr = T0.f(); } finally { TALKN--; } TALK_TM = null;
   if (fr === 'dlg') return;   // v21.02：聊心事開對話框，聊完才算結果（hlEnd）
-  if (late === 1 && (h.act === 'mission' || h.act === 'hunt') && chance(.3)) { TALKN++; try { say('嗯'); } finally { TALKN--; } }   // 太忙，只回一個「嗯」（效果照算）
+  if (late === 1 && T0.k !== 'sorry' && (h.act === 'mission' || h.act === 'hunt') && chance(.3)) { TALKN++; try { say('嗯'); } finally { TALKN--; } }   // 太忙，只回一個「嗯」（效果照算）
   if (T0.k === 'scold' && h.trust < b.trust && typeof sorryMark === 'function') sorryMark(h, b.trust - h.trust);   // v17.103：之後可以道歉
   TALKN++; try { talkResult(h, T0.k, b, bm, tmul, tm); } finally { TALKN--; }
   whyTalk(h, T0.k, b);   // §B5-3-1
-  if (typeof heartMsg === 'function') heartMsg(h, T0.k);   // v21.40：傳訊息時，他心裡正好有事就多說一句
+  if (typeof heartMsg === 'function' && !(T0.k === 'sorry' && sorryNo(h))) heartMsg(h, T0.k);   // v21.40：傳訊息時，他心裡正好有事就多說一句
 }
 // v17.103：互動結果（九格和交情共用）：同一種用太多次、時機對錯只放大／打折好處，再跳飄字
 function talkResult(h, k, b, bm, tmul, tm){
@@ -2823,6 +2825,7 @@ function talkResult(h, k, b, bm, tmul, tm){
   [['mood', 1], ['trust', 1], ['stress', -1]].forEach(([k, good]) => { const d = h[k] - b[k]; if (d * good > 0 && mul !== 1) h[k] = clamp(b[k] + d * mul, 0, 100); });
   if (MSG_TALK.includes(T0.k)) { h.talkLogW = h.talkLogW || {}; (h.talkLogW[T0.k] = (h.talkLogW[T0.k] || []).filter(d => dk() - d < 12)).push(dk()); }
   else { h.talkLog = h.talkLog || {}; (h.talkLog[T0.k] = (h.talkLog[T0.k] || []).filter(d => S.day - d < 12)).push(S.day); }
+  const no = k === 'sorry' && sorryNo(h); if (k === 'sorry' && h.sorN >= 2) tm = null;   // 他在提醒你、或不原諒：不寫「他笑得很真心」
   const it = [], dm = Math.round(h.mood - b.mood), dt = Math.round(h.trust - b.trust), ds = Math.round(h.stress - b.stress);
   if (dm) it.push({ t:`心情 ${dm > 0 ? '+' : ''}${dm}`, c:dm > 0 ? '#8fe0b0' : '#ff9a9a' });
   if (dt) it.push({ t:`信任 ${dt > 0 ? '+' : ''}${dt}`, c:dt > 0 ? '#8fd0ff' : '#ff9a9a' });
@@ -2832,7 +2835,7 @@ function talkResult(h, k, b, bm, tmul, tm){
   talkFx = { t:performance.now(), items:it, em:pos ? { t:'♥', c:'#ff8ab4' } : it.length ? { t:'!', c:'#ff7b7b' } : { t:'…', c:'#c9cfdb' } };
   const tmL = tm ? TM_SAY[T0.k === 'scold' ? (tm === 'good' ? 'scoldGood' : 'scoldBad') : tm] : null, tmS = tmL && typeof MSG_TALK !== 'undefined' && !MSG_TALK.includes(T0.k) ? tmL.filter(x => !/話|聽|回得/.test(x)) : tmL;   // v21.41：送禮物、約出去不是說話，不用「這句話他聽進去了」
   const tmTxt = tmS && tmS.length ? pickS(tmS) + '　' : '';
-  toast(tmTxt + (it.length ? it.map(x => x.t).join('　') + (bm < .75 ? '（最近太常用，效果變差）' : '') : `${h.name}沒什麼反應`));
+  toast(tmTxt + (it.length ? it.map(x => x.t).join('　') + (bm < .75 ? k === 'sorry' ? '（一直道歉，效果變差）' : '（最近太常用，效果變差）' : '') : no ? `${h.name}不原諒你` : `${h.name}沒什麼反應`));
   renderAll();
 }
 
