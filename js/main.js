@@ -110,8 +110,11 @@ async function pushEnable(){
     prefSet('push', 1); await pushSync(false); return ''; } catch (e) { return '開通知失敗：' + (e.message || e); } }
 async function pushDisable(){ const sub = await pushSub(); prefSet('push', 0);
   if (sub) { try { await fetch(PUSH_URL + '/sub', { method:'POST', body:JSON.stringify({ sub:sub.toJSON(), off:1 }), headers:{ 'Content-Type':'text/plain' } }); } catch (e) {} try { await sub.unsubscribe(); } catch (e) {} } }
+// §A1-4（第二階段試跑第 1 條，方絢 12/22「修」）：補算前先等每個檔案都載入完。main.js 後面還有 event_more.js 等檔案，網路慢時原本會先補算，碰到還沒載入的函式就停在一半。
+//   多等 250 毫秒：lifev、care、trip 等檔案每 200 毫秒看一次、把自己接到 catchUp 上，等它們都接好
+const allIn = () => document.readyState === 'complete' ? Promise.resolve() : new Promise(r => { const go = () => setTimeout(r, 250); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once:true }); else go(); });
 document.addEventListener('visibilitychange', () => { pushSync(document.hidden); if (document.hidden) { save(); cloudSave(JSON.stringify(S), true); }
-  else if (S) { const base = S.lastSave; syncClock().then(() => { if (!S.paused && !$('end').classList.contains('on') && !$('dying').classList.contains('on') && !$('mission').classList.contains('on')) { catchUp(base); renderFeed(); renderAll(); } }); } });
+  else if (S) { const base = S.lastSave; Promise.all([syncClock(), allIn()]).then(() => { if (!S.paused && !$('end').classList.contains('on') && !$('dying').classList.contains('on') && !$('mission').classList.contains('on')) { catchUp(base); renderFeed(); renderAll(); } }); } });
 // 雲端存檔：存在你帳號底下（data/users/你的 id/save），只有你自己讀得到
 const cloud = { ref:null, state:'connecting', at:0, busy:false, pending:null, lastJs:'', remote:null, timer:null };
 function cloudSave(js, now){
@@ -367,7 +370,7 @@ function boot(){
   let reDie = false;
   if (s) { S = s; S.paused = false; if (typeof gateMig === 'function') gateMig(); try { qSeason(); } catch (e) {} try { Object.keys(S.mat || {}).forEach(k => { let ok = false; try { ok = !!matName(k) && isFinite(matPrice(k)); } catch (e) {} if (!ok) delete S.mat[k]; }); } catch (e) {}   /* v21.08：舊版留下、現在認不得的素材（例如 o0、h0）會讓「賣東西」壞掉 → 讀檔時清掉 */ if (S.pick || S.needPick) { S.paused = true; setTimeout(() => startPick(), 50); }   /* v18：選勇者選到一半關掉 */
     if (H().act === 'dying') { reDie = true; S.paused = true; dyingLeft = Math.max(3, H().dyingLeft ?? 15); }   // v17.96：瀕死時關掉重開，還是回到瀕死畫面、倒數接著算（原本直接改成重傷＝必定活下來）
-    else { const base = S.lastSave; syncClock().then(() => { if (!$('mission').classList.contains('on')) { catchUp(base); renderFeed(); renderAll(); } }); } }
+    else { const base = S.lastSave; Promise.all([syncClock(), allIn()]).then(() => { if (!$('mission').classList.contains('on')) { catchUp(base); renderFeed(); renderAll(); } }); } }
   else {
     newGame(); S.hero = newHero(); S.needPick = 1; if (typeof gateMig === 'function') gateMig(); refreshOffers();
     S.paused = true; setTimeout(() => startPick(), 50);   // v18：一開始自己選勇者（四種職業各一位、最基本數值）
