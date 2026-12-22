@@ -1,7 +1,7 @@
 // §F3-守 §C2 §任-1a-2　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // v22.48（開發者 12/17 試跑第三題選甲「打贏有過場」；×10 是測試用，不做自動變慢；草圖 docs/草圖/草圖_打倒守門勝利畫面.png 全照推薦甲）：
 //   ① 最後一下：時鐘停 0.3 秒（頓格）、整個畫面白閃、守門頭上冒大大的「!」、鏡頭往他們兩個拉近
-//   ② 守門倒下（照原本 GDIE 的倒法）、稻草散一地、寶箱和鑰匙從牠身上跳出來；畫面中間刷出紅色橫幅「打倒了！」停 2 秒收掉
+//   ② 守門倒下（照原本 GDIE 的倒法）、碎片散一地（v23.09 起每區照守門換，GW_BITS）、寶箱和鑰匙從牠身上跳出來；畫面中間刷出紅色橫幅「打倒了！」停 2 秒收掉
 //   ③ 鏡頭移到這一區最右端的出口：擋路的柵門往兩邊拉開、塵土揚起；他說一句（照個性），鏡頭回到他身上。全部約 6 秒，點一下畫面可以跳過
 //   柵門平常就畫在還沒開的出口（下一區還沒開＝路還沒通）
 let GWIN = null;   // 只在記憶裡：{ z, x, y, tk:最後一下打中的時間, pk:這一區的代號, sx, sy:出口的位置 }
@@ -32,11 +32,21 @@ function gwFence(z, x, G0){ const p = GWIN && GWIN.z === z ? gwP(performance.now
     for (let i = 0; i < 8; i++) { ctx.fillStyle = '#e9dcc0'; ctx.fillRect(Math.round(x - 18 + i * 5 + a * (i - 3.5) * 4), Math.round(G0 - 3 - a * 6 - (i % 3) * 2), 4, 3); } ctx.globalAlpha = 1; }
   if (opening && p > 3.9 && p < 5.6) { ctx.font = fz(8) + 'px Cubic11, sans-serif'; const t = `往${ZONES[Math.min(6, z + 1)].n}的路開了！`, tw = ctx.measureText(t).width, ty = Math.round(G0 - h - 18 - Math.min(1, (p - 3.9) * 3) * 4);
     ctx.fillStyle = o; ctx.fillRect(Math.round(x - tw / 2 - 5), ty - 9, Math.ceil(tw) + 10, 13); ctx.fillStyle = '#fff8e4'; ctx.fillRect(Math.round(x - tw / 2 - 3), ty - 7, Math.ceil(tw) + 6, 9); ctx.fillStyle = o; ctx.fillText(t, Math.round(x - tw / 2), ty); } }
+// 守門倒下散出來的碎片：[顏色, 寬, 高, 會飄]，照 GATE_N 的順序
+const GW_BITS = [
+  [['#c9a64a', 2, 1], ['#e8cf6a', 2, 1]],                                                   // 稻草人大王：稻草
+  [['#f4f0e4', 5, 1, 1], ['#5e8a3a', 2, 2, 1], ['#f4f0e4', 1, 4, 1], ['#b5703a', 2, 2, 1]],   // 毒蛛女皇：蛛絲、落葉
+  [['#e6d8b0', 4, 2, 1], ['#d8b060', 1, 1], ['#cbb98a', 3, 2, 1], ['#e8c880', 1, 1]],         // 法老木乃伊：布條、沙
+  [['#8a8078', 3, 3], ['#b0a698', 2, 2], ['#6a625c', 2, 3]],                                 // 巨石魔像：碎石
+  [['#e0683c', 3, 2], ['#8fd0f0', 1, 2], ['#f4a070', 2, 2], ['#d8f0ff', 1, 1]],               // 巨鉗蟹王：殼、水花
+  [['#bfe8ff', 2, 3], ['#ffffff', 1, 1, 1], ['#8cc8ee', 2, 2], ['#ffffff', 2, 2, 1]],         // 冰晶巨人：冰塊、雪花
+];
 // 野外畫面（世界座標，map.js 畫守門倒下之後）：「!」、稻草、寶箱和鑰匙
 function gwDraw(now, view){ if (!GWIN || ZONES[GWIN.z].map !== view) return; const p = gwP(now), G = GWIN, d = G.left ? 1 : -1; if (p < 0) return;
   if (p < .7) { const x = Math.round(G.x), y = Math.round(G.y - 46 - Math.min(1, p * 8) * 4); ctx.fillStyle = '#3f2631'; ctx.fillRect(x - 4, y - 16, 8, 14); ctx.fillRect(x - 4, y, 8, 7); ctx.fillStyle = '#ffd24a'; ctx.fillRect(x - 2, y - 14, 4, 10); ctx.fillRect(x - 2, y + 2, 4, 3); }
-  if (p > .5 && p < 2.2) for (let i = 0; i < 14; i++) { const t = p - .5, vx = ((i * 37) % 11 - 5) * 9 + d * 10, vy = -30 - (i * 13) % 25, x = G.x + vx * t, y = G.y - 18 + vy * t + 60 * t * t;   // 稻草散開落地
-    if (y > G.y + 3) continue; ctx.globalAlpha = Math.max(0, 1 - t / 1.7); ctx.fillStyle = i % 2 ? '#e8cf6a' : '#c9a64a'; ctx.fillRect(Math.round(x), Math.round(y), 2, 1); } ctx.globalAlpha = 1;
+  if (p > .5 && p < 2.2) for (let i = 0; i < 14; i++) { const t = p - .5, B = GW_BITS[G.z] || GW_BITS[0], K = B[i % B.length], soft = K[3], vx = ((i * 37) % 11 - 5) * 9 + d * 10, vy = -30 - (i * 13) % 25,   // 碎片散開落地：每一區照守門換（第三階段清單第 8 條）
+    x = G.x + (soft ? vx * .7 * t + Math.sin(t * 7 + i) * 3 : vx * t), y = G.y - 18 + vy * t + (soft ? 34 : 60) * t * t;   // 輕的（葉子、蛛絲、布條、雪花、黑煙）飄著掉
+    if (y > G.y + 3) continue; ctx.globalAlpha = Math.max(0, 1 - t / 1.7); ctx.fillStyle = K[0]; ctx.fillRect(Math.round(x), Math.round(y), K[1], K[2]); } ctx.globalAlpha = 1;
   if (p > .8 && p < 3) { const t = clamp((p - .8) / .6, 0, 1), arc = Math.sin(t * Math.PI) * 22;   // 寶箱、鑰匙跳出來落地，閃一下
     gwChest(G.x + d * (6 + 12 * t), G.y + 4 - arc); gwKey(G.x + d * (2 + 22 * t), G.y - 2 - arc * 1.3);
     if (t >= 1 && Math.floor(now / 160) % 2) { ctx.fillStyle = '#fff8b0'; ctx.fillRect(Math.round(G.x + d * 18 - 9), Math.round(G.y - 10), 2, 2); ctx.fillRect(Math.round(G.x + d * 24 + 6), Math.round(G.y - 14), 2, 2); } }

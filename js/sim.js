@@ -1082,14 +1082,24 @@ const Q_KPM = BAL_KPM;   // v20.47：委託報酬照實測一個月打倒的隻�
 const EXAM_AT = [[0, 0], [0, 3], [2, 3], [3, 3], [4, 1], [4, 2], [4, 3], [5, 1], [5, 2], [5, 3], [5, 3], [6, 1], [6, 2], [6, 3]];
 function layerGold(z, c){ const M = MON2[z]; return CELL_MIX[c].reduce((a, p, t) => { const i = M.findIndex(r => r[1] === ['弱', '普通', '偏強', '強敵'][t]); return a + p * (i >= 0 ? M[i][7] : 0); }, 0) * MON_HPX * BAL_GOLD * Q_KPM * QPAY; }   // v21.99（開發者 12/15「草原委託最低 150 一件，錢一直偏緊」）：委託報酬乘 QPAY（草原第 1 層一天 150）
 // 挑一層：照戰力比（lo～hi）挑最深的；沒有就挑最接近的
-function qPickCell(P, lo, hi, used){ const L = openCells().map(([z, c]) => [z, c, P / cellD(z, c)]); let ok = L.filter(x => x[2] >= lo && x[2] <= hi);
+// §F-區（方絢 12/22「可以」）：公會板、談公會、談村民的案子出在哪一區，照目前最高區分——只開草原全草原；開到森林 6 成森林、4 成草原；荒地以後最高區 6 成、次高區 3 成、其他區 1 成
+// 目前最高區＝開到的最高區；接手的新人還太弱（戰力不到那區第 1 層的一半）就往下找他撐得住的
+// 森林以後的第 1 層只有兩個名字，公會板 3～4 件會不夠掛：加上跑業務本來就有的「採集○○」兩種
+const layerNames = (z, c) => z >= 1 && c === 0 ? [...new Set([...Q_LAYER[z][0], ...GATH_N[z].map(n => `採集${n}`)])] : Q_LAYER[z][c];
+function caseTop(){ const P = power(H()); let z = topZ(); while (z > 0 && P / cellD0(z, 0) < .5) z--; return z; }
+function caseZone(){ const t = caseTop(), x = Math.random(); if (!t) return 0; if (x < .6) return t; if (t === 1 || x < .9) return t - 1; return ri(0, t - 2); }
+const caseHard = z => power(H()) / cellD0(z, 0) < 1.3;   // 他在那區還不安全：只給第 1 層的（不看天氣、怪物潮、他當下站在哪一層）
+// 公會板挑一件：先挑區、再挑層；那一層的名字都掛出來了就往下一區找，不掛兩件同名的
+function boardCell(P, lo, hi, used){ const full = (z, c) => layerNames(z, c).every(n => S.offers.some(o => o.n === qSeasonN(n))); let z = caseZone(), x = null;
+  for (; z >= 0; z--) { x = caseHard(z) ? [z, 0] : qPickCell(P, lo, hi, used, z); if (!full(x[0], x[1])) return x; } return x; }
+function qPickCell(P, lo, hi, used, z0){ const L = openCells().filter(x => z0 == null || x[0] === z0).map(([z, c]) => [z, c, P / cellD(z, c)]); let ok = L.filter(x => x[2] >= lo && x[2] <= hi);
   if (!ok.length) ok = L.filter(x => x[2] >= lo).slice(-1); if (!ok.length) ok = [L.sort((a, b) => b[2] - a[2])[0]];
   const fr = ok.filter(x => !used.includes(x[0] + '_' + x[1])); const x = (fr.length ? fr : ok)[Math.floor(Math.random() * Math.min(2, (fr.length ? fr : ok).length)) + Math.max(0, (fr.length ? fr : ok).length - 2)] || ok[ok.length - 1]; return [x[0], x[1]]; }
 // v21.87（試跑 12/14「春天就出現秋收」）：秋天（9～11 月）才叫「秋收的麥田」，其他季節叫「草原的麥田」；每個月、讀檔時，還沒做的案子跟著換名字（正在做的不動）
 const isFall = () => [8, 9, 10].includes(S.day % 12);
 const qSeasonN = n => isFall() ? String(n).replace('守衛草原的麥田', '守衛秋收的麥田') : String(n).replace('守衛秋收的麥田', '守衛草原的麥田');
 function qSeason(){ const f = o => { if (o && o.n && o.n.includes('的麥田')) o.n = qSeasonN(o.n); }; (S.offers || []).forEach(f); (S.queue || []).forEach(f); (S.bizBack || []).forEach(e => f(e.c)); (S.wantQ || []).forEach(x => f(x.o)); }
-function layerOffer(z, c, id, tier, rk){ const nmUsed = S.offers.map(x => x.n), L = Q_LAYER[z][c].map(qSeasonN), fr = L.filter(x => !nmUsed.includes(x)), nm = pick(fr.length ? fr : L), days = z === 0 ? ri(1, 2) : z === 1 ? ri(1, 3) : ri(2, 4), D = cellD0(z, c);   /* v22.46：建議戰力照那一層算 */
+function layerOffer(z, c, id, tier, rk){ const nmUsed = S.offers.map(x => x.n), L = layerNames(z, c).map(qSeasonN), fr = L.filter(x => !nmUsed.includes(x)), nm = pick(fr.length ? fr : L), days = z === 0 ? ri(1, 2) : z === 1 ? ri(1, 3) : ri(2, 4), D = cellD0(z, c);   /* v22.46：建議戰力照那一層算 */
   return { id, z, cell:c, n:nm, D:Math.max(1, Math.round(D)), days, reward:Math.round(layerGold(z, c) * days * 2 * rk), tier }; }
 function refreshOffers(){
   const h = H(); S.offers = (S.offers || []).filter(o => (o.biz || o.vg) && o.until > S.day); S.offerDay = S.day;   // v19.9：跑業務帶回、還沒排的留著
@@ -1107,10 +1117,10 @@ function refreshOffers(){
     const used = S.offers.map(x => x.n), fr = NAMES[z].filter(x => !used.includes(x)), nm = pick(fr.length ? fr : NAMES[z]);
     S.offers.push({ id:S.day * 10 + i, z, n:nm, D:Math.max(1, Math.round(D)), days:z === 0 ? ri(1, 2) : z === 1 ? ri(1, 3) : ri(2, 4), reward:Math.round(qRew(z) * Z.gold * 12 * clamp(k, .5, 4) * ri(2, 4) / 2 * rk), tier }); };   // v18.20：草原 1～2 個月、森林 1～3（原本 2～3）
   const usedC = [];   // v20.40：綁層、難度照那層的怪（4 成一定打得過＝戰力是那層 1.35 倍以上；2 成有風險＝0.9～1.25 倍）
-  for (let i = 0; i < nSafe; i++) { const [z, c] = qPickCell(P, 1.35, 9, usedC); usedC.push(z + '_' + c); S.offers.push(layerOffer(z, c, S.day * 10 + i, 'safe', rk)); }
-  for (let i = 0; i < nHi; i++) { const [z, c] = qPickCell(P, .9, 1.25, usedC); usedC.push(z + '_' + c); S.offers.push(layerOffer(z, c, S.day * 10 + nSafe + i, 'hi', rk)); }
+  for (let i = 0; i < nSafe; i++) { const [z, c] = boardCell(P, 1.35, 9, usedC); usedC.push(z + '_' + c); S.offers.push(layerOffer(z, c, S.day * 10 + i, 'safe', rk)); }
+  for (let i = 0; i < nHi; i++) { const [z, c] = boardCell(P, .9, 1.25, usedC); usedC.push(z + '_' + c); S.offers.push(layerOffer(z, c, S.day * 10 + nSafe + i, 'hi', rk)); }
   zs.length = 0; S.offers.forEach(o => zs.push(o.z));
-  { const hc = openCells().filter(([z, c]) => c >= 2 && zs.includes(z)); if (hc.length && chance(.35)) { const [z, c] = pick(hc), k = 1, days = ri(4, 6);   /* v22.46：怪跟那層一樣強，困難改成要打的多（週數加倍、每週報酬減半，總數照舊） */   // v18.20：很困難的委託；v20.40：只出在第三層（第一個名字）和深處（第二個）
+  { const hc = openCells().filter(([z, c]) => c >= 2 && zs.includes(z) && (!caseHard(z) || P / cellD(z, c) >= .9)); if (hc.length && chance(.35)) { const [z, c] = pick(hc), k = 1, days = ri(4, 6);   /* v22.46：怪跟那層一樣強，困難改成要打的多（週數加倍、每週報酬減半，總數照舊） */   // v18.20：很困難的委託；v20.40：只出在第三層（第一個名字）和深處（第二個）
     S.offers.push({ id:S.day * 10 + 3.5, z, cell:c, n:'困難委託：' + HARD[z][c === 2 ? 0 : 1], D:Math.round(cellD0(z, c) * k), days, reward:Math.round(layerGold(z, c) * days * 1.3 * rk), hard:1 }); } }   // v22.53（弓手試跑 C，開發者 12/17 選乙）：報酬調低一半（原本 ×2，一件比前 5 個月加起來還多）
   if (!h.bossKill && bossOpen(h) && cellOpen(2) >= 3) S.offers.push({ id:S.day * 10 + 9, z:2, cell:3, n:'討伐' + BOSS.n, D:BOSS.D, days:3, reward:BOSS.reward, boss:true });   // v21.24（節-3 甲，開發者 12/10）：期限 5→3 個月（打得過的都在 3 個月內打完）   // v20.40：荒地深處開了才掛、地點在荒地深處；v20.58（試跑：戰力 1.3 倍兩個月也打不完）：期限 2 → 5 個月（模擬：戰力 0.76 倍贏一成、0.94 倍贏六成、1.14 倍以上穩贏）
   if (S.rv) S.offers.push(rvOffer());   // v17.97：魔王復活
@@ -1122,8 +1132,8 @@ function refreshOffers(){
   $('dQuest').classList.add('on');
 }
 // v18.33（12/1 開發者「陪他去」D）：不陪他、你在事務所加班「多找一個委託」：照一般委託的算法多加一件
-function offerOne(){ const z = Math.min(topZ(), bestSafeZone() + ri(0, 1)), Z = ZONES[z], k = rand(.9, 1.5), rk = (1 + rkx() * .25) * (isFr('guild') ? 1.1 : 1);
-  const [z1, c1] = qPickCell(power(H()), 1.35, 9, []), o = layerOffer(z1, c1, S.day * 10 + 7 + (S.offers.length % 10) / 10, 'safe', rk);   // v20.40：綁層
+function offerOne(){ const rk = (1 + rkx() * .25) * (isFr('guild') ? 1.1 : 1);
+  const [z1, c1] = boardCell(power(H()), 1.35, 9, []), o = layerOffer(z1, c1, S.day * 10 + 7 + (S.offers.length % 10) / 10, 'safe', rk);   // v20.40：綁層
   S.offers.push(o); $('dQuest').classList.add('on'); return o; }
 let mHold = 0, mTimer = null, mOffer = null, mComp = null, mIn = null;   // v20.30：mIn＝在選單「委託 › 可接的」裡面打開的出發前（不另外跳視窗）
 const mRoot = () => (mIn && $('mIn')) || $('mBox');

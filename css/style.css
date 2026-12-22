@@ -3325,3 +3325,7 @@ button, .pb b, .pb small { text-wrap:balance; }
 #dying button.pb.dopt { --paper:#ffffff; box-shadow:0 4px 0 #a8949a, inset 0 0 0 2px #f2c14e; } #dying button.pb.dopt:disabled { box-shadow:0 2px 0 #cfc3b2; }
 #app #shB .t8s .t8all { min-width:132px !important; min-height:48px !important; height:auto !important; padding:8px 14px !important; font-size:18px !important; line-height:1.3 !important; flex:none; }   /* 第 15 條：「全部賣掉」跟「好」一樣的黃色大按鈕 */
 :is(.cklk, .mnglk) .ic { image-rendering:pixelated; flex:none; vertical-align:-1px; }   /* 第 16 條：手機內建的鎖頭換成遊戲自己的鎖 */
+/* 第三階段清單第 7 條（方絢 12/22「可以」）：待辦打開時，右下角他的狀態牌先收起來，不蓋住清單 */
+#app:has(#alerts.open) > #actRow.br { visibility:hidden; }
+#app .stage #alerts.open { overflow-y:auto; overscroll-behavior:contain; } #alerts.open > * { flex-shrink:0; }
+#alerts.open .alh { position:sticky; top:-8px; margin-top:-8px; padding-top:10px; background:#fff6e0; z-index:1; }   /* 往下滑時標題和 ✕ 留在上面 */

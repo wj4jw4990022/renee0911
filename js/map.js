@@ -1190,7 +1190,7 @@ function mapClick(x, y){
   if (x >= CAP.x0 && x <= CAP.x1) return toast('王都：事務所任務的大客戶和武鬥大會都在這裡');
   const z = ZONES.findIndex(Z => x >= Z.rect[0] && x <= Z.rect[2] + 14);
   if (z < 0) return;
-  if (!zoneOpen(z)) return toast(`${ZONES[z].n}還沒開放：要先打倒${ZONES[z - 1].n}出口的守門`);
+  if (!zoneOpen(z)) return toast(`${ZONES[z].n}還沒開放：要先打倒${ZONES[z - 1].n}的守門`);
   const d = danger(ratio(h, zD(z))); toast(`${ZONES[z].n}：${ZONES[z].mon}，對${h.name}來說「${d.n}」`);
 }
 function openNpcPop(id){
@@ -2297,7 +2297,7 @@ function drawCarryEmpty(now, y){ const c = S.carry; if (!c || c.cx == null) retu
   pxPerson(x - 15, y + 4, '#5a8a5a', 1, now, { mv, left:c.w == null ? !!c.left : false }); pxPerson(x + 15, y + 4, '#3f6ea0', 2, now, { mv, left:c.w == null ? !!c.left : true }); ctx.globalAlpha = ga; }
 function drawCarry(now, x, y){ const o = { mv:!!V.mv, left:!!V.left }; ctx.fillStyle = '#8a5a3a'; ctx.fillRect(x - 16, y - 3, 32, 2); pxPerson(x - 15, y + 4, '#5a8a5a', 1, now, o); pxPerson(x + 15, y + 4, '#3f6ea0', 2, now, o); }   // v23.06（第二輪第 8 條）：擡著走時兩個人一起邁步、一起朝前
 // 狀態列的進度
-function scnCnt(){ const s = SCN; if (!s) return ''; const pct = v => Math.round(clamp(v, 0, 1) * 100) + '%';
+function scnCnt(){ const s = SCN; if (!s) return ''; { const o = H() && H().mission; if (o && s.key != null && s.key !== (o.id || 0) + '|' + o.n) return ''; }   /* 第三階段清單第 15 條：剛換下一件，畫面還留著上一件，不寫上一件的進度 */ const pct = v => Math.round(clamp(v, 0, 1) * 100) + '%';
   { const L0 = H() && H().mission && H().mission.lv;   // v21.05
     if (L0 && s.t === 'probe') return `線索 ${Math.min(3, L0.clue || 0)}/3`;
     if (L0 && s.t === 'search') return `${s.work ? '採到' : '找了'} ${s.found}/${s.pts.length} 處`;   // v22.23（新手試玩「全修」⑦）：翻找 0/4 看不懂，改「找了 0/4 處」
