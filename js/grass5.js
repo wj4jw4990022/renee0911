@@ -68,12 +68,12 @@ const g5With = () => { const T = g5Mine() ? LFE.it.T : null; return T && T.me ? 
 function g5Thought(x, y, im, k){ if (!im) return; const w = im.width + 8, hh = im.height + 6, X = Math.round(x - w / 2), Y = Math.round(y - hh - 4), o = '#3f2631';
   dlyFade(k, () => { ctx.fillStyle = o; ctx.fillRect(X - 1, Y - 2, w + 2, hh + 4); ctx.fillRect(X - 2, Y - 1, w + 4, hh + 2); ctx.fillRect(Math.round(x) - 3, Y + hh + 2, 6, 3); ctx.fillStyle = '#fff'; ctx.fillRect(X, Y, w, hh); ctx.fillRect(Math.round(x) - 1, Y + hh, 2, 3); ctx.imageSmoothingEnabled = false; ctx.drawImage(im, X + 4, Y + 3); }); }
 
-// ---------- 守門的傳聞：再打 26 隻守門就出來時；最晚第 8 個月第 2 週 ----------　§中-4
-const G5_LEFT = 26;
+// ---------- 守門的傳聞：再打 60 隻守門就出來時；最晚第 8 個月第 2 週 ----------　§中-4
+const G5_LEFT = 60;   // 26 → 60（第二階段重跑 12/22：接討伐一次就加十幾隻，三局不是沒演就是只早一週）：他一個月大約打 45 隻，60 隻大約早一個月
 let G5U = null;   // 他剛說完「老葛說，可以幫我把武器打亮！」，過一下才跳卡（只在這個頁面）
 function g5RumorDue(){ const G = g5(); if (G.ru != null || G5U || !g5On() || !g5Kid() || S.day < 2) return false; if ((S.gateUp || {})[0]) { G.ru = -1; G.sh = 1; return false; }   // 守門已經出來了：整段取消
   const L = cellLeft(0, 3), hurry = L <= G5_LEFT / 2; if (!(L <= G5_LEFT || S.day >= 7) || wkOf() === 0) return false;
-  if (!hurry && (G.m === S.day || S.featWk === dk())) return false; return true; }   // 這個月演過一樣、這週跳過新功能卡：往後挪；快來不及了就照演
+  if (!hurry && G.m === S.day) return false; return true; }   // 這個月演過一樣：往後挪；快來不及了就照演。這週跳過新功能卡的，當天傍晚照演（12/22 第二階段重跑：每週都有卡，會一直被擋掉）
 const g5First1 = () => !!G5U || g5RumorDue();   // 守門的傳聞優先；「老葛說可以打亮」講完、卡還沒跳時也先不演別的
 function g5Rumor(h){ const me = lfeMe();
   g5Play({ leg:'在廣場聽村民說話', x:VD.stage + 6, t:VT.stage || 0, dur:9200, crowd:3, endX:VD.stage + 34, meT:() => `陪${H().name}在廣場聽村民說話`,
@@ -114,6 +114,8 @@ function g5EveDue(h){ const G = g5(); if (!g5On() || G.eve != null || !g5First()
   if (S.queue.find(x => !(x.kind === 'rest' && x.wk != null)) !== it) return false;
   if (h.act === 'mission' && !(h.mission && h.mission.lv && h.mission.lv.done)) return false; if (h.bedDays > 0 || h.goneDays > 0 || h.privDays > 0 || h.visit > 0 || h.trainDays > 0 || h.strikeDays > 0 || h.slackDays > 0 || h.jailed || h.campOut) return false;
   return h.hp >= .6 && (h.sta == null || h.sta >= 30); }
+// 前夜那天，心願這類大事先等一天（drama.js bigNext；12/22 第二階段重跑：同一晚 20:50 談心願、22:00 又演前夜）
+const g5EveDay = h => { try { return !offline && !!h && (g5().eve === dk() || (hourOf() >= 15 && g5EveDue(h))); } catch (e) { return false; } };
 function g5Eve(h){ const ox = VD.office, H1 = ox + 14, B1 = ox + 38;
   g5Play({ leg:'睡不著，在事務所門口坐著', mute:/下週/, x:ox + 26, t:VT.office || 0, dur:13800, endX:H1, night:1, meT:() => `陪${H().name}在門口坐一下`,
     start(){ const G = g5(); G.eve = dk(); G.ans = -1; },

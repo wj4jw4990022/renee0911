@@ -102,7 +102,7 @@ function bigQueue(no, ctx = {}){ if (offline || !BIGT[no]) return; S.bigQ = S.bi
   if (S.bigQ.some(x => x.no === no)) return; if (!ctx.force && S.day - (S.bigSeen[no] ?? -99) < (ctx.cd || 12)) return;
   S.bigQ.push({ no, ctx, d:S.day }); }
 // §I2-5b v23.09：現在開得出來的是第幾件（−1＝沒有）。家裡出事時只談 famBigOk 那幾件；他要不要去門口等、今晚能不能陪他，也都看這個，才不會站在門口等一件不會開的事
-const bigNext = h => { const Q = S && S.bigQ; return !Q || !Q.length ? -1 : famGrief(h) ? Q.findIndex(famBigOk) : 0; }, bigAny = () => bigNext(H()) >= 0;
+const bigNext = h => { const Q = S && S.bigQ; return !Q || !Q.length ? -1 : famGrief(h) || g5EveDay(h) /* §中：打守門前夜那晚只留急的大事，其他隔天再談 */ ? Q.findIndex(famBigOk) : 0; }, bigAny = () => bigNext(H()) >= 0;
 function bigTick(){ if (!S || !S.bigQ || !S.bigQ.length || DR || S.agOut) return; const h = H();   // v19.9：你出門時大事等你回來
   S.bigQ = S.bigQ.filter(x => S.day - x.d <= 6 && !(x.no === 1 && !((h.bedDays || 0) > 0) && (['mission', 'hunt'].includes(h.act) || (h.hurtWk != null && dk() - h.hurtWk > 6))));   // v22.47（試跑 v22.46）：「受重傷回來」在他躺著時開不了；傷好直接回去上工了，就不再演（原本隔好幾週還「一跛一跛」、問要躺幾天）
   if (!S.bigQ.length || S.q || sheetT || $('mission').classList.contains('on') || $('evp').classList.contains('on') || busyAway(h) || heroHidden(h) || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;

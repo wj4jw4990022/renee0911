@@ -251,7 +251,7 @@ const LZ = {
   arm:   { n:'比腕力',       g:['tavern', 1], txt:() => '在酒館比腕力' },
   boss:  { n:'和老闆出去',   g:['tavern', 1], txt:z => ({ meal:'和老闆一起吃飯', walk:'和老闆一起散步', party:'在酒館開慶功宴' })[z.dk || (z.meal ? 'meal' : '')] || '和老闆喝一杯' },
 };
-const LZ_OFF = {};
+const LZ_OFF = {}, LZ_CALM = ['walk', 'fish', 'read', 'sleep'];   // §I2-5b 家裡出事那段時間，晚上只去散步、池塘邊、在家看書、早點睡（12/22 第二階段重跑：媽媽剛過世還說要去酒館比腕力）
 const LZ_SAY = { chat:['今天跟朋友聊了好多', '工作完聊個天真放鬆'], date:['今晚約會！', '嘿嘿，今天約好了'], drink:['今天想自己喝一杯', '來一杯就回家'], tchat:['酒館今天好熱鬧'],
   walk:['去廣場走走', '晚上的噴水池很漂亮'], fish:['去池塘釣魚', '今天會釣到大魚嗎'], shop:['去逛逛有什麼新東西', '想買點東西犒賞自己'], train:['再練一下！', '今天的動作還不夠好'], read:['今天在家看書', '這本書好好看'], sleep:['好累……先睡了', '今天早點睡'], nap:['晚上要上工，先睡一下', '補個眠，晚上才有精神'],
   pray:['去神殿走走', '想去神殿祈禱一下'], horse:['去看看我的馬', '該幫牠刷毛了'], kids:['廣場的小孩找我玩', '答應小孩要陪他們玩'], guild:['去公會看看有什麼消息', '找公會的人聊聊'], stars:['今晚天氣好，想看星星', '晚上去池塘邊躺一下'], arm:['今天去酒館比腕力！', '上次輸了，今天要贏回來'] };   // v18.33
@@ -277,7 +277,7 @@ function lzPick(h){
     pray:.15 + (h.mood < 40 ? .8 : 0) + (h.stress > 60 ? .4 : 0), horse:typeof horseOk === 'function' && horseOk(h) ? .35 + (h.trait === 'calm' ? .3 : 0) : 0, kids:.2 + X * .6,
     guild:.25 + C * .3 + O * .3, stars:hourOf() >= 17 && clearSky() ? .2 + (1 - X) * .4 : 0,   /* v18.33：看星星只排在傍晚以後 */ arm:w >= 10 ? .05 + (h.trait === 'hot' ? .8 : 0) + X * .2 : 0,
     train:h.sta >= 40 ? .2 + C * .8 + (h.trait === 'hot' ? .4 : 0) + dw(h, 'status') * .5 : 0, read:.3 + (1 - X) * .5 + O * .5, sleep:h.sta < 45 ? .8 : .15 };
-  Object.keys(LZ_OFF).forEach(k => W[k] = 0);
+  Object.keys(LZ_OFF).forEach(k => W[k] = 0); if (famGrief(h)) Object.keys(W).forEach(k => { if (!LZ_CALM.includes(k)) W[k] = 0; });
   let r = Math.random() * Object.values(W).reduce((a, b) => a + b, 0), k = 'walk';
   for (const [kk, v] of Object.entries(W)) { r -= v; if (v > 0 && r <= 0) { k = kk; break; } }
   const who = k === 'chat' ? pick(fr) : k === 'date' ? pt : k === 'tchat' ? pick(any) : null;
@@ -309,6 +309,7 @@ function lzTick(h, hr){
     if (LZ_SAY[S.lz.k] && chance(.35)) { if (lzDnWait(h, S.lz)) S.lz.sayAft = 1; else if (!S.q) say(pick(LZ_SAY[S.lz.k])); }   // v18.19：還有問題沒回答時不插話；v23.07：要先回家吃晚餐的，吃完出門才講
     return; }
   const z = S.lz;
+  if (!z.done && !z.with && z.k !== 'boss' && !LZ_CALM.concat('nap', 'grave').includes(z.k) && famGrief(h)) { z.k = 'walk'; z.id = null; z.nm = ''; z.sayAft = 0; if (S.bq && S.bq.q.key === 'lzJoin' && !S.bq.open) { S.bq = null; bqDraw(); } }   // 早就挑好才收到壞消息：改去散步
   if (z.sayAft && !lzDnWait(h, z)) { z.sayAft = 0; if (!S.q && !z.done && LZ_SAY[z.k]) say(pick(LZ_SAY[z.k])); }   // v23.07：吃完晚餐出門時講要去做什麼
   if (z.dm && !z.half && hr >= 13 && hr < 17.5) { if (!z.done && z.k !== 'boss') { z.done = 1; lzSettle(h, z); } h.lzAm = { day:dk(), k:z.k }; S.lz = null; return; }   // v18.10：上午那件 13:00 結算，下午另外挑
   if (z.done && z.k !== 'boss' && !z.dm && hr < 21.5) { const b = lzBoss(h); if (b) { S.lz = { day:dk(), k:'boss', meal:b.meal, dk:b.dk }; return; } }   // §I2-7 v23.04（Duet v23.03 第 5 局：約吃飯他說「好，走」，最後卻「今晚沒辦法」）：那晚原本的休閒已經結束（早點睡、逛完了），你約了還是改跟你去
@@ -329,7 +330,7 @@ function lzSettle(h, z){
     case 'drink': adj('mood', 6); adj('stress', -8); if (!h.ownTavern) pay(30); if (!youth(h) && hasP(h, 'drinker') && chance(.5)) { h.lzNext = { day:dk(), v:-10 }; if (chance(.5)) say('……好像喝太多了'); } break;
     case 'tchat': adj('mood', 3); affAdd(z.id, 2); whyAdd('pal', 6); pay(15); break;
     case 'walk': adj('stress', -5); break;
-    case 'fish': adj('stress', -6); if (chance(.2)) { const g = ri(10, 40); h.wallet += g; say(`釣到大魚！賣了 ${g} 金`); } break;
+    case 'fish': adj('stress', -6); if (chance(.2)) { const g = ri(10, 40); h.wallet += g; gladSay(`釣到大魚！賣了 ${g} 金`); } break;
     case 'shop': adj('mood', 5); pay(z.with ? ri(20, 60) : Math.min(ri(20, 60), h.wallet || 0)); break;
     case 'eat': vcSettle(h, z); break;
     case 'train': if (z.vs) { vcSettle(h, z); break; } gainExp(2); adj('sta', -5); adj('stress', 2); break;
