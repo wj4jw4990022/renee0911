@@ -13,7 +13,7 @@ const LFE_PRIEST = { seed:'lv-priest', name:'', sex:'f', age:48, _cloth:'#e8e0d0
 const lfeBusy = () => (typeof TRIP !== 'undefined' && TRIP) || (typeof VRAID !== 'undefined' && VRAID) || (typeof TS !== 'undefined' && TS) || (typeof SCN !== 'undefined' && SCN) || (typeof CH !== 'undefined' && CH) || (typeof EPC !== 'undefined' && EPC) || (typeof MEET !== 'undefined' && MEET.q && !MEET.done) || !!(typeof vlkOn === 'function' && S && vlkOn(H()));   // 村子裡別的演出、你在看別處時先不演
 const lfeCanShow = (h, end) => !offline && !!h && heroMapRaw(h) === 'vil' && !heroHidden(h) && !lfeBusy() && !['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act) && VD.gate != null && V.x != null
   && (end || (!V.inside && !V.st && !V.pk && !h.fighting && !h.leg && !h.dlv && !(typeof sleeping === 'function' && sleeping()) && !(typeof tourRound === 'function' && S.tourShow && tourRound() >= 0)));   // 他在屋裡（洗澡、吃飯）、打鬥、比武大會、睡覺時先排著；離開、退休是最後一幕，在屋裡也演
-const lfeRun = end => !uiHold() && !S.q && !(S.bq && S.bq.open) && !$('evp').classList.contains('on') && !$('mission').classList.contains('on') && !(typeof DR !== 'undefined' && DR) && (end || !S.paused);
+const lfeRun = end => !uiHold() && !$('thea') /* §故-2-3-演：整頁劇情、坑洞開著時先等，不在底下演掉 */ && !S.q && !(S.bq && S.bq.open) && !$('evp').classList.contains('on') && !$('mission').classList.contains('on') && !(typeof DR !== 'undefined' && DR) && (end || !S.paused);
 const LFE_TAGS = ['戀愛', '失戀', '邂逅', '求婚', '婚禮', '喜事'];
 const lfeInVil = h => !offline && !!h && heroMapRaw(h) === 'vil' && !heroHidden(h) && !['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act);
 const lfeAdd = (k, o = {}) => { if (offline || !S) return; S.lfeQ = S.lfeQ || []; S.lfeQ.push(Object.assign({ k, at:dk() }, o)); };

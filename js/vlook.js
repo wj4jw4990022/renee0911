@@ -11,7 +11,7 @@ const vlkNear = (t, x) => vlkSlots(t).sort((a, b) => Math.abs(vlkMid(a) - x) - M
 function vlkHere(h){ if (heroMap(h) !== 'vil' || V.x == null || heroHidden(h)) return null; return vlkNear(V.st ? V.st.to : V.t || 0, villagePos(h)[0]); }
 // 哪幾棟有事：跟地圖上的黃點、左上事務所那格同一套判斷
 function vlkDots(){ const D = new Set(), add = (k, i) => { const b = VSLOTS.find(b => b.k === k && (k !== 'house' || b.i === i)); if (b) D.add(b); };
-  const e = vcOn(); if (e) add(e.at, e.i);
+  const e = vcOn(); if (e) add(e.at, e.i); if (typeof stvWait === 'function' && stvWait()) add(stvAt());   // §故-2-3-演：鐵匠在等你
   (S.byeT || []).forEach(T => { if (!byeCan(T)) return; if (BYE_B[T.id]) return add(BYE_B[T.id]);
     const p = T.id === 'reporter' && VC_OUT.has('reporter') && vilPos.get('reporter'), b = p && vlkNear(p.t || 0, p.x); if (b) D.add(b); });   // 記者沒有自己的房子：算他現在站的那一棟
   const w = byeWait(); if (w && vilPos.get(w.id) && byeAtDoor(w)) add('office'); return D; }   // 有人在事務所門口頂著「？」等你

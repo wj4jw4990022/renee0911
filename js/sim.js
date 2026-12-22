@@ -359,6 +359,7 @@ function dayStart(){
   if (MS) try { if (typeof lifeTick === 'function') lifeTick(h); } catch (e) { console.error(e); }
   else try { if (typeof lifeOk === 'function' && lifeOk(h) && typeof dqPlan === 'function') dqPlan(h); } catch (e) { console.error(e); }   // v21.28：每天問一句的小問題照舊一輪排一次（現實裡的頻率不變，等整體節奏討論再調）   // v17.102：新玩法（life.js）
   if (h.act === 'dead' || h.act === 'retired' || h.act === 'left') return;
+  if (offline && h.mission && h.mission.lv && h.mission.lv.done && skPet(h.mission)) h.mission.lv.dlvDone = 1;   // §F4-找：剛找到牛、還沒開始走就離線，也直接算送到
   if (offline && (h.dlv || h.dlv2) && typeof dlvOff === 'function') dlvOff(h);   // v22.05：離線補算前，帶路那段直接算完
   if (h.act === 'mission' && offline && isFight(h.mission)) offMisHold(h);   // v21.32（開發者 12/11「離線＝勇者自己種田」，清單 118）：要打的委託先放下（進度留著），他回家照平常過日子，你回來再接著打
   if (!offline && offMisBack(h)) return;   // v21.92：接回來的這一週從頭算，不先扣一週（原本剩 1 週的救援、採集會當場結案，人還沒出門）
@@ -3036,7 +3037,7 @@ function nextGen(i){
   if (((n.master && !n.ward) || n.kid) && old.horse && !n.horse) { n.horse = old.horse; n.horse.out = 0; }   // v17.102：馬傳給徒弟、孩子
   if (S.pay && S.pay.g !== n.gen) payQuit(n.gen);   // §G2-薪 v22.84（檢查員 A）：換人那一刻就結清前一位的勇者薪酬
   S.hero = n; if (S.vault && S.vault.belt) n.trust = clamp((n.trust || 50) + 5 * S.vault.belt.lv, 0, 100);   /* v19.9：老舊的冠軍腰帶 */ S.gen = n.gen; { const P = S.cellPrev || {}; Object.entries(S.cellOpen || {}).forEach(([z, c]) => { P[z] = Math.max(P[z] || 0, c); }); S.cellPrev = P; S.cellK = {}; S.cellNew = {}; }   /* v21.49（開發者 12/12「路歸事務所」）：前代走過的地區誰接班都不用重新開路（原本 v20.39 每一層要新勇者重新打） */
-  if (n.exRival != null && S.rivals && S.rivals[n.exRival]) S.rivals[n.exRival].hostile = (S.rivals[n.exRival].hostile || 0) + 1; if (n.excon && typeof repAdd === 'function') repAdd(-3, '簽了有前科的人'); delete n.pro; delete n.con; S.cands = null; S.q = null; S.qq = []; S.queue = []; S.pinCell = null;   /* §E3-10：叫前一位去打的地方不留給新來的 */   /* v17.82：換新勇者時，排程上的任務全部取消 */ S.plan = 0; S.cut = 30; S.paused = false;
+  if (n.exRival != null && S.rivals && S.rivals[n.exRival]) S.rivals[n.exRival].hostile = (S.rivals[n.exRival].hostile || 0) + 1; if (n.excon && typeof repAdd === 'function') repAdd(-3, '簽了有前科的人'); delete n.pro; delete n.con; S.cands = null; S.q = null; S.qq = []; S.queue = []; S.pinCell = null; S.offers = (S.offers || []).filter(o => !o.story);   /* §故-2-3-演：故事線換人從頭來，上一代留在板上的那張收掉 */ /* §E3-10：叫前一位去打的地方不留給新來的 */   /* v17.82：換新勇者時，排程上的任務全部取消 */ S.plan = 0; S.cut = 30; S.paused = false;
   S.mSnap = null; S.yKills0 = n.kills || 0; S.yLv0 = n.lv || 1;   // v21.69（檢查員）：換代要重記月結、年終的底，不然會拿新勇者的 0 去減前代的
   n.born = S.day; n.age0 = n.kidAge ? clamp(n.kidAge, DEBUT_AGE, AGE_MAX) : ri(AGE_MIN, AGE_MAX); n.age = n.age0; delete n.ageNew; delete n.ten;   // v21.49：青年出道 20～22；他的孩子、徒弟照實際年紀（少年 12 歲起）
   if (n.age0 < 20) n.tenX = Math.round((20 - n.age0) / LIFE_K * 12);   // 少年出道的多走一段少年（另外記，放在上下限之後才加）
@@ -3118,7 +3119,7 @@ function mLine(h){ const o = h.mission; if (!o) return '出任務'; const k = tm
   let pg = '';
   if (typeof SCN !== 'undefined' && SCN && !SCN.off && typeof mPhase === 'function' && mPhase(h) === 'work' && typeof scnCnt === 'function') pg = scnCnt();
   else if (o.lv && o.lv.total) pg = `打倒 ${o.lv.kills || 0}/${o.lv.total}`;
-  if (o.lv && o.lv.done && h.dlv && h.dlv.k === 'rescue') pg = h.dlv.dest === 'vil' ? '帶人走回村子大門' : '帶人走回王都';   // v22.05
+  if (o.lv && o.lv.done && h.dlv && h.dlv.k === 'rescue') pg = h.dlv.pet ? `牽${h.dlv.pet === 'cow' ? '牛' : '羊'}走回村子大門` : h.dlv.dest === 'vil' ? '帶人走回村子大門' : '帶人走回王都';   // v22.05
   return [typeof withPerson === 'function' && withPerson(o) ? '做到完' : k === 'timed' ? '限時' : k === 'open' ? '不限時' : '', o.n, pg].filter(Boolean).join('｜'); }   // v22.05：有人跟著的任務沒有時間限制、也不中途回家
 function tmTxt(h){ const o = h.mission, k = tmKind(o);
   if (k === 'open') return `（不限時・第 ${tmEl(o)} 週，預計 ${tmShow(o)}）`;
@@ -3127,7 +3128,7 @@ function tmTxt(h){ const o = h.mission, k = tmKind(o);
 // 放棄（老闆叫回來 by:'boss'、勇者自己要求 by:'hero'）：沒報酬、不算配額，心情不扣（不是他的錯）
 function tmQuit(h, o, by){ if (!o || !o.lv || o.lv.done) return; lvEnd(o, false, { why:'quit', by }); }
 function tmQuitDone(h, o){ h.whyMw = dk(); whyDrop('win', 'fail'); h.mission = null; h.alpha = 1; h.leg = null; h.tx = GX; h.ty = GY; if (offline && o.z >= 0 && ZONES[o.z]) { h.x = ZONES[o.z].rect[0] + 10; h.y = ZONES[o.z].rect[1] + 10; }
-  const r = o.res || {}; ev('warn', '任務', `「${o.n}」${r.by === 'hero' ? `太難了，${h.name}放棄回來` : `老闆把${h.name}叫回來了`}（打倒 ${r.kills || 0}／${r.total || 0}${(() => { const sp = o.lv && o.lv.sp; return sp && sp.length ? `，${/採/.test(o.n || '') ? '採了' : '找了'} ${sp.filter(p => p.d).length}／${sp.length} 處` : ''; })()}），沒有報酬`);   // 12/16 試跑：找東西的委託怪打完了卻寫「打倒 4／4」放棄，看不出是沒找到
+  const r = o.res || {}; ev('warn', '任務', `「${o.n}」${r.by === 'hero' ? `太難了，${h.name}放棄回來` : `老闆把${h.name}叫回來了`}（打倒 ${r.kills || 0}／${r.total || 0}${(() => { const sp = o.lv && o.lv.sp; return sp && sp.length ? `，${skGath(o) ? '採了' : '找了'} ${sp.filter(p => p.d).length}／${sp.length} 處` : ''; })()}），沒有報酬`);   // 12/16 試跑：找東西的委託怪打完了卻寫「打倒 4／4」放棄，看不出是沒找到
   if (o.favor && typeof favorDone === 'function') favorDone(o, false);
   setAct('rest'); }
 // 每個月月初：不限時、超過預計月數還沒做完 → 勇者問要不要放棄
@@ -3135,7 +3136,7 @@ function tmGiveUpAsk(){ const h = H(), o = h.mission; if (h.act !== 'mission' ||
   if (tmEl(o) <= tmEst(o) + (o.estW ? 1 : 0) || o.guAsk === S.day) return;   /* §F1-10 v23.07（檢查員 5）：照隻數估的比較準也比較緊，超過一週才問要不要放棄 */
   { const L0 = o.lv; if (L0.total && L0.total - (L0.kills || 0) <= 1 && !(L0.sp && L0.sp.some(p => !p.d)) && tmEl(o) <= tmEst(o) + 1 + (o.estW ? 1 : 0)) return; }   // v22.69（試跑 v22.68）：只差最後 1 隻、晚 1 週內，先不問要不要放棄（3／4 就叫回來很可惜）
   o.guAsk = S.day;
-  const L = o.lv, sp = L.sp, prog = [L.total ? `打倒 ${L.kills || 0}／${L.total}` : '', sp && sp.length ? `${/採/.test(o.n || '') ? '採了' : '找了'} ${sp.filter(p => p.d).length}／${sp.length} 處` /* v23.07（Duet v23.06 第 2 局：採蜂蜜寫「找了」） */ : ''].filter(Boolean).join('、');
+  const L = o.lv, sp = L.sp, prog = [L.total ? `打倒 ${L.kills || 0}／${L.total}` : '', sp && sp.length ? `${skGath(o) ? '採了' : '找了'} ${sp.filter(p => p.d).length}／${sp.length} 處` /* v23.07（Duet v23.06 第 2 局：採蜂蜜寫「找了」） */ : ''].filter(Boolean).join('、');
   const txt = `「老闆，『${o.n}』比想的難……已經第 ${tmEl(o)} 週了，原本預計 ${tmEst(o)} 週。${prog ? `現在${prog}。` : ''}我想放棄。」`;   // v22.52（法師試跑：新手照第一個「好，回來吧」按，三件簡單委託全部白做）：寫出做到哪、原本預計幾週（放棄沒報酬寫在選項上）
   // v20.70（開發者 12/7「離線回來被連問三次想放棄」）：同一件委託只問一次；還在排隊沒回的，只把月數改成最新的
   const wait = (S.qq || []).find(q => q.key === 'giveup' && q.data && q.data.id === o.id); if (wait) { wait.text = txt; wait.until = S.day + 2; return; }

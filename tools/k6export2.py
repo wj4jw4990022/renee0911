@@ -1,4 +1,5 @@
 # 藥水（小＝Kenney 09_07/06/08；中、大＝potion.py 的畫法）、禮物（shop.py）、鑰匙（Kenney Tiny Town 09_09）
+# 重跑後要再跑 tools/item_icons.py（§K6-5 Q 版的圖是那支換進來的）
 import base64, io, json
 from PIL import Image
 hx = lambda c: tuple(int(c[i:i+2], 16) for i in (1, 3, 5)) + (255,)

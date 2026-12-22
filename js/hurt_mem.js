@@ -104,7 +104,7 @@ function hmDraw(){ const A = HM; if (!A || A.t < 0 || A.k !== 'pass') return; co
 function hmCheer(t){ const c = t - HM_T2.up; return c < 0 ? null : { c, dy:c < 1040 ? -Math.round(Math.sin(Math.PI * (c % 520) / 520) * 6) : 0, up:hmEase(c / 220) * (1 - hmEase((t - HM_T2.got - 100) / 250)) }; }
 const hmPose = () => !!HM && HM.k === 'win' && HM.t >= HM_T2.up;   // 舉武器時腳下的血條、名字先收起來（照片比較乾淨）
 const hmUp = () => { const P = hmPose() && hmCheer(HM.t); return P ? Math.round(14 * P.up) : 0; };   // 說話泡泡讓開頭上的武器
-function hmWpn(A){ if (A.wp) return A.wp; const G = myWGrid(myWpn(A.h), 0); let l = 16, r = 0, b = 0; G.forEach((row, y) => row.forEach((c, x) => { if (c) { l = Math.min(l, x); r = Math.max(r, x); b = Math.max(b, y); } }));
+function hmWpn(A){ if (A.wp) return A.wp; const w = myWpn(A.h), G = myWGrid(w, 0), { l, b } = gripOf(G, w.t);
   const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'); G.forEach((row, y) => row.forEach((k, x) => { if (k) { g.fillStyle = k; g.fillRect(x, y, 1, 1); } })); return A.wp = { c, l, b }; }
 { const d0 = drawSprite; drawSprite = function(c, h, x, y, lying, now, opt){
   const A = HM; if (!A || A.t < 0 || c !== ctx || !S || h !== A.h || lying) return d0(c, h, x, y, lying, now, opt);

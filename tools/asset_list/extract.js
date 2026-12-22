@@ -46,6 +46,11 @@ for (const f of fs.readdirSync(path.join(R, 'js')).filter(f => f.endsWith('.js')
     const w = o.w + 4, h = o.h + 4, G = Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => { const r = rows[y - 2], c = r && r[x - 2]; return c && c !== '.' ? (pal[c] || pal[c.toLowerCase()] || '#3f2631') : null; }));
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!G[y][x]) for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const r = rows[y + dy - 2], c = r && r[x + dx - 2]; if (Math.abs(dx) + Math.abs(dy) <= 2 && c && c !== '.' && G[y][x] == null) G[y][x] = 'INK'; }
     o.rows = G.map(r => r.map(c => c === 'INK' ? '#3f2631' : c)); o.w = w; o.h = h; o.real = 1; }); }
+// 找東西的委託（seekfx.js）：同一套上色加框
+{ const sk = J('seekfx.js'), SP = lit(sk, /const SK_PAL = (\{.*?\});/s) || {}, SC = lit(sk, /const SK_COW = (\{.*?\});/s) || {}, RAW = {};
+  for (const m of sk.matchAll(/([\w]+)\s*[:=]\s*(\[(?:'[^'\n]*',?\s*)+\])/g)) RAW[m[1]] = vm.runInNewContext(m[2]);
+  out.filter(o => o.g === 'code' && o.src.startsWith('seekfx.js') && RAW[o.k]).forEach(o => { const pal = /^SK_/.test(o.k) ? SC : SP, rows = RAW[o.k], w = o.w + 4, h = o.h + 4, at = (x, y) => { const c = rows[y - 2] && rows[y - 2][x - 2]; return c && c !== '.' ? pal[c] || '#3f2631' : null; };
+    o.rows = Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => { let c = at(x, y); if (!c) for (let dy = -2; dy <= 2 && !c; dy++) for (let dx = -2; dx <= 2; dx++) if (Math.abs(dx) + Math.abs(dy) <= 2 && at(x + dx, y + dy)) { c = '#3f2631'; break; } return c; })); o.w = w; o.h = h; o.real = 1; }); }
 // 名字：素材照 loot.js matName、寶物照 data.js TREASURES、怪物照 map.js MON_NAMES
 { const L = loot.split('\n'), c = { ZONES: [], MON2: [], ELITE_N: [] }; vm.createContext(c);
   try { vm.runInContext(L.slice(L.findIndex(l => l.startsWith('// 每種怪一種素材')), L.findIndex(l => l.startsWith('const matName = ')) + 1).join('\n').replace(/^const /gm, 'var '), c); } catch (e) {}

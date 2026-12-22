@@ -13,7 +13,7 @@ function cfxRun(steps, end){ cfxStop(); const B = $('mBox'); if (B && CF_H0) B.s
   const last = Math.max(...steps.map(s => s[0])); C.T.push(setTimeout(fin, last + 350)); }
 
 // ---------- 藥瓶：玻璃、軟木塞，液體高度 0～5 ----------
-const CF_PC = [['#d8402f', '#ff8a70'], ['#3a9e48', '#8ee07a'], ['#3470cc', '#8ec0ff']];   // 血量紅、體力綠、魔力藍（照藥水圖示的顏色）
+const CF_PC = [['#ff5f62', '#ffa09a'], ['#7fdc6a', '#c8f8b0'], ['#58b4f8', '#a8dcff']];   // 血量紅、體力綠、魔力藍（照藥水圖示的顏色）
 const CF_ART = {};
 function cfFlask(i, lv){ const k = i + '_' + lv; if (CF_ART[k]) return CF_ART[k]; const [dk, lt] = CF_PC[i], top = 24 - lv * 3;
   return CF_ART[k] = pxArt(22, 26, (x, y) => {
