@@ -709,8 +709,8 @@ function snapNow(){
 function shotTry(txt, score, again){
   if (offline || !S || !H()) return; const m = S.mShot;
   if (m && m.day === S.day && m.score >= score) return;
-  if (V.look && !offline) { if ((score || 0) < 3 || again) return; vlkBack(); cam.snap = 1; scnFade(); setTimeout(() => shotTry(txt, score, 1), 700); return; }   // v21.60：鏡頭在看別的地方——小事不拍；大事先回到他身上再拍，照片裡才有他
-  if (typeof FL !== 'undefined' && performance.now() - (FL.shutAt || -1e4) < 60) { setTimeout(() => shotTry(txt, score, again), 160); return; }   // 剛好閉著眼：等他張開再拍
+  if (V.look && !offline) { if ((score || 0) < 3 || again) return; vlkBack(); cam.snap = 1; scnFade(); const d1 = S.day, h1 = S.hero; setTimeout(() => { if (S && S.day === d1 && S.hero === h1) shotTry(txt, score, 1); }, 700); return; }   // v21.60：鏡頭在看別的地方——小事不拍；大事先回到他身上再拍，照片裡才有他
+  if (typeof FL !== 'undefined' && performance.now() - (FL.shutAt || -1e4) < 60) { const d0 = S.day, h0 = S.hero; setTimeout(() => { if (S && S.day === d0 && S.hero === h0) shotTry(txt, score, again); }, 160); return; }   // 剛好閉著眼：等他張開再拍
   const img = snapNow(); if (!img) return; const h = H(), z = h.zone >= 0 && ZONES[h.zone] ? ZONES[h.zone].n : '村子'; S.mShot = { day:S.day, score, txt:String(txt).slice(0, 40), img, z };   // v19.94：多記在哪（相簿放大小卡用）
 }
 function albMonth(h){   // 月初：把上個月的照片收進相簿
