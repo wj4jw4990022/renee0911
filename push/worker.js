@@ -59,7 +59,7 @@ export default {
       const loc = new Date(now + s.tz * 60000), day = loc.toISOString().slice(0, 10), hm = loc.toISOString().slice(11, 16);
       const seenDay = new Date(s.seen + s.tz * 60000).toISOString().slice(0, 10);
       let m = null;
-      if (s.capAt && !s.capSent && now >= s.capAt) { s.capSent = true; m = { title:'勇者經紀人', body:`${s.name}已經自己過了 15 個月，再不回來就不會往下算了` }; }
+      if (s.capAt && !s.capSent && now >= s.capAt) { s.capSent = true; m = { title:'勇者經紀人', body:`${s.name}已經自己過了 1 個月，再不回來就不會往下算了` }; }
       else if (s.daily && hm >= s.daily && s.lastDaily !== day && seenDay !== day) { s.lastDaily = day; const L = DAILY(s.name); m = { title:'勇者經紀人', body:L[Math.floor(Math.random() * L.length)] }; }
       else if (s.daily && s.lastDaily !== day && seenDay === day && hm >= s.daily) { s.lastDaily = day; dirty = true; }   // 今天已經玩過就不提醒
       if (!m) continue;
