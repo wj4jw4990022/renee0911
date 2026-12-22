@@ -42,7 +42,7 @@ function trOut(h, k){ const wild = !trVil(h);
 // 回老家：馬車先從村口開進站，停好他才下車（下車那一刻才算回來）
 { const r0 = visitReturn; TR_R0 = r0; visitReturn = function(){ const h = H();
   if (offline || TRIP || !h || h.tripPend) { if (h) { h.tripPend = null; h.tripMe = 0; } return r0(); }
-  h.tripPend = 'visit'; TRIP = trNew({ k:'visit', ph:'in', st:'coach', cx:VD.gate + 34, gift:!h.kidGo, fam:h.famT ? h.famT.r : '', me:!!h.tripMe, r0 }); }; }   // fam：家裡來信那趟（js/family.js）
+  h.tripPend = 'visit'; TRIP = trNew({ k:'visit', ph:'in', st:'coach', cx:VD.gate + 34, gift:!h.kidGo, fam:h.famT ? h.famT.r : '', me:!!h.tripMe, r0 }); }; }   // fam：家裡來信那趟（js/home_letter.js）
 // 私活：從村口走回事務所門口才算回來（回來的錢、受傷、問你的那句都在門口才發生）
 { const p0 = privReturn; TR_P0 = p0; privReturn = function(){ const h = H();
   if (offline || TRIP || !h || h.tripPend) { h && (h.tripPend = null); return p0(); }

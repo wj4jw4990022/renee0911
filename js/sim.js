@@ -880,7 +880,7 @@ const QH = {
     if (i === 0) { S.gold -= d.c; ev('warn', '和解', `你賠了 ${fmt(d.c)} 金和解`); return; }
     if (chance(.5)) { addFame(20); ev('good', '勝訴', '官司打贏了，反而讓事務所名聲更響亮'); }
     else { S.gold -= d.c * 2; addFame(-30); ev('bad', '敗訴', `官司打輸了，賠了 ${fmt(d.c * 2)} 金，還丟了面子`); } },
-  family(i){ const h = H();   // §I2-5b 方絢 12/22：結果先決定、先不說，等他回來（或第二封信到）才知道（js/family.js）
+  family(i){ const h = H();   // §I2-5b 方絢 12/22：結果先決定、先不說，等他回來（或第二封信到）才知道（js/home_letter.js）
     if (i === 0 || i < 0) { kidGoOff(h); famGo(h, 0); setAct('visit'); h.alpha = 0; adj('trust', 8); remember('familyOk'); sys(`${h.name}連夜趕回老家`); parkSay(); return; }
     if (i === 1) { kidGoOff(h); famGo(h, 1); ev('warn', '家書', `${h.name}說做完手上的工作就回老家探望`); return; }
     adj('trust', -20); adj('mood', -20); whyAdd('forced', 20); sorryMark(h, 5); h.st.forced += 15; remember('familyNo'); famWait(h); say('……好。我留下來'); },   // v20.99（12/8 試跑）：原本「……知道了」被換成被罵時的話
@@ -1030,7 +1030,7 @@ function drinkPotion(){
 function visitReturn(){
   const h = H(); h.alpha = 1; h.x = GX; h.y = GY; h.tx = GX; h.ty = GY;
   if (h.kidGo) { kidBack(h); return; }   // v21.57
-  if (h.famT) { setAct('rest'); sys(`${h.name}從老家回來了`); famHome(h); return; }   // §I2-5b 他說的話和結果在 js/family.js
+  if (h.famT) { setAct('rest'); sys(`${h.name}從老家回來了`); famHome(h); return; }   // §I2-5b 他說的話和結果在 js/home_letter.js
   if (h.goal === 'filial' && h.trust < 50 && (h.parentsYield || 0) >= 2 && chance(.35)) { die('聽從爸媽的期望，回老家幫忙種田，不再當勇者', 'left'); return; }
   setAct('rest'); sys(`${h.name}從老家回來了`); say(pickS(['回來了。爸媽還是老樣子', '在家被唸了三天……還是這裡自在']));
 }
