@@ -34,7 +34,7 @@ function of5Who(){ const h = H(), W = {}, z = h && typeof lzOn === 'function' ? 
   const atBar = inO && z && z.k === 'boss' && !z.done && (z.dk || 'drink') === 'drink' && lv('lounge') >= 1;   // 跟你約了喝一杯：在交誼廳吧台
   W.hero = atBar ? 'bar' : !inO ? (yd ? 'yard' : '') : z && z.k === 'sofa' ? 'sofa' : yd ? 'yard' : z && z.k === 'lchat' ? 'cards' : '';
   const wz = typeof meWith === 'function' ? meWith() : null, bed = typeof ME !== 'undefined' && ME.bed;   // 跟左上你那格同一套：陪他出去、睡了就不在桌前
-  W.me = atBar && wz ? 'bar' : S.agOut || wz || wmTrip(h) || bed || (typeof meAway === 'function' && meAway()) || (typeof cbMe === 'function' && cbMe()) ? '' : 'desk';   // 12/16：陪完走回來的路上還不在桌前
+  W.me = atBar && wz ? 'bar' : S.agOut || wz || wmTrip(h) || wmTripPos() || bed || (typeof meAway === 'function' && meAway()) || (typeof cbMe === 'function' && cbMe()) ? '' : 'desk';   // 12/16：陪完走回來的路上還不在桌前
   W.friends = W.hero === 'cards' ? [oLive(z.id) || oVP(z.nm || '朋友', '#d0607a', 'f'), z.id2 ? oLive(z.id2) || oVP(z.nm2 || '朋友', '#4f8a4a') : null].filter(Boolean) : [];
   W.spar = W.hero === 'yard' && z.vs2 ? oLive(z.vsId) || oVP(z.vs2, '#6a3a3a', 'm', 30) : null;
   const pp = S.pupil && S.pupil.id && lv('dorm') ? (typeof pupilN === 'function' && pupilN()) : null, pOut = pp && typeof VC_OUT !== 'undefined' && VC_OUT.has(pp.id);   // 徒弟在村子路上（鬥技場、酒館）就不在房間

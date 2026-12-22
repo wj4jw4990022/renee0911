@@ -208,7 +208,7 @@ function meHomeOut(){ const o = S.agOut; ME_LK = null; if (!ME_HM) return; const
 { const f0 = meFollow; meFollow = function(now){ const h = H(), w = typeof meWith === 'function' ? meWith() : null;
     if (!h || offline) { ME_HM = null; ME_LK = null; return f0(now); }
     if (S.agOut) { meHomeOut(); return f0(now); }
-    if (w) { const g = lzNow(h); if (g) ME_LK = g[0]; if (ME_HM && !ME_HM.out) ME_HM.out = now; }   // 又約了：走到一半的那個你淡掉，照舊跟著他
+    if (w) { const g = lzNow(h); if (g) ME_LK = V.inside && WM.key && VD[V.inside] != null ? V.inside : g[0];   /* §I2-3d：從你們真的待的那棟門口走出來 */ if (ME_HM && !ME_HM.out) ME_HM.out = now; }   // 又約了：走到一半的那個你淡掉，照舊跟著他
     if (ME_HM && !w && ME_F && !ME_F.out) ME_F = null;   // 已經在走回去了：不在他旁邊再生一個你
     f0(now);
     if (!w && ME_LK && !ME_HM) { if (S.agPend) ME_LK = null;   // 陪完接著跑業務：照舊直接從那裡出發
