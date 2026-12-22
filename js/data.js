@@ -82,7 +82,7 @@ const kidBaby = h => !!(h && h.child) && kidAge(h.child) < 12;   // 孩子還小
 const kidAge = c => c ? LIFE_K * Math.max(0, S.day - (c.born != null ? c.born : S.day)) / 12 : 0;
 const OFF_MIN_PER_DAY = 15;    // v17.101：離線時現實 15 分鐘＝1 天（1 個月）；原本 4
 // §A1-4 離線-1 v23.08（開發者 12/21「前兩個月離線的話，並不會快轉」）：新手期（第一代、第 1～2 個月，有教學和選「不用教」的都算，跟 tut1.js t1Safe 同一段）離開不補算時間。寫在這裡（最早載入），catchUp 和「補算前先收掉」的段落都用它
-const offNewbie = () => !!(S && S.tut && (S.gen || 1) === 1 && (S.day || 0) < 2 && (S.tut.on && S.tut.m1 || S.tut.safe));
+const offNewbie = () => typeof OFFP !== 'undefined' && OFFP && OFFP.nb != null ? OFFP.nb : !!(S && S.tut && (S.gen || 1) === 1 && (S.day || 0) < 2 && (S.tut.on && S.tut.m1 || S.tut.safe));
 const OFF_MAX_DAYS = 3;        // v21.49（開發者 12/12「離線最多補三個月」）：45 分鐘補滿；v17.101 是 6 個月
 // v17.98：推播伺服器（push/worker.js，Cloudflare Workers）。部署好之後填上網址（sw.js 也要填同一個）
 const PUSH_URL = '';
@@ -349,7 +349,10 @@ const AGT = {
   graveWatch:{ n:'墓園守夜',  days:1, fame:6,  gold:500, z:-1, req:1, d:'22:00～04:00 守墓園，會有亡靈爬出來，比較危險' },
 };
 const Q_MAX = 10;   // v22.35（開發者 12/16「排程現在只能四個任務，太少了，增加到10個」）
-function etaList(){ if (typeof qSort === 'function') qSort(); const h = H(); let off = h.act === 'mission' ? Math.max(1, typeof actWk === 'function' ? actWk(h) : h.actDays) : 1 + (h.bedDays || 0) + (h.visit || 0) + (h.goneDays || 0);   /* §K5 v22.90（五局試玩 v22.89：點 3 月第 2 週排休息，排到第 3 週）：委託剩 N 週＝這週起 N 格（sim.js 週初扣 actDays、做完當週接著做下一件），原本多算一週、排程中間空一格 */
+// 先放著的那件（回老家、受傷）他回來後先做：排程的其他件往後排，這件自己也畫在格子上
+const parkLen = h => h.offMis && !h.mission ? Math.max(1, h.offMis.o.estW || (h.offMis.o.z === 0 && ['escort', 'guard'].includes(scnType(h.offMis.o)) ? 1 : h.offMis.days) || 1) : 0;
+const parkAt = h => 1 + (h.bedDays || 0) + (h.visit || 0) + (h.goneDays || 0);
+function etaList(){ if (typeof qSort === 'function') qSort(); const h = H(); let off = h.act === 'mission' ? Math.max(1, typeof actWk === 'function' ? actWk(h) : h.actDays) : parkAt(h) + parkLen(h);   /* §K5 v22.90（五局試玩 v22.89：點 3 月第 2 週排休息，排到第 3 週）：委託剩 N 週＝這週起 N 格（sim.js 週初扣 actDays、做完當週接著做下一件），原本多算一週、排程中間空一格 */
   const fx = S.queue.filter(it => it.kind === 'rest' && it.wk != null).sort((a, b) => a.wk - b.wk), ot = S.queue.filter(it => !fx.includes(it)), at = new Map(); let cur = dk() + off;   // v22.88：指定週的休假照那週排，其他的照順序填前面的空週（跟他實際怎麼做一樣）
   while (fx.length || ot.length) { if (fx.length && (fx[0].wk <= cur || !ot.length)) { const it = fx.shift(), st = Math.max(cur, it.wk); at.set(it, st); cur = st + 1; } else { const it = ot.shift(); at.set(it, cur); cur += estDays(h, it); } }
   return S.queue.map(it => at.get(it)); }

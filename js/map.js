@@ -2212,7 +2212,7 @@ function mDur(h){ const o = h.mission; if (o && o.tGo == null) o.tGo = missionTG
 const mEnd = o => o.endH ?? mWin(o)[1];
 // v21.94（開發者 12/15「修」）：委託卡、出發訊息寫的週數要算進第一天走過去的路（只算不限時的；限時的時間到就收，照原本寫）（森林要走三、四個小時，原本寫「1 週」實際第二週才打完）；任務本身怎麼算不變
 const walkLoss = (h, o) => mKind(o) === 'commute' && tmKind(o) === 'open' && !o.nite ? Math.max(0, (o.tGo ?? missionTGo(h, o)) - (mWin(o)[0] - 7)) : 0;   // v21.99：夜裡的委託算好路程提早出門，不吃開工時間
-const estDays = (h, it) => { const d = it.kind === 'rest' ? null : durInfo(h, it); return d ? (it.z === 0 && !d.lv && ['escort', 'guard'].includes(scnType(it)) ? Math.max(1, d.days - scnX(it)) : d.days) : it.days || 1; };   // 第二階段試跑，方絢 12/22「可以」：草原的護送、守衛 7 次都是出門那週做完，排程上不再多算 1 週（任務本身怎麼算不變）
+const estDays = (h, it) => { const d = it.kind === 'rest' ? null : durInfo(h, it); return d ? (it.z === 0 && !d.lv && ['escort', 'guard'].includes(scnType(it)) ? 1 : d.days) : it.days || 1; };   // 第二階段試跑，方絢 12/22「可以」：草原的護送、守衛每次都是出門那週做完，排程上寫 1 週（任務本身怎麼算不變）
 function durTxt(h, it){ if (it.kind === 'rest') return '1 週'; const d = durInfo(h, it); if (!d) return `${(it.days || 1) + scnX(it)} 週`; if (d.lv) return `${d.days} 週`; const x = Math.round((d.hours + walkLoss(h, it)) / dayLen(it) * 10) / 10; return Math.abs(x - d.base) < .05 ? `${d.base} 週` : `約 ${Math.max(1, Math.round(x))} 週`; }   // 第二階段試跑，方絢 12/22「可以」：不寫小數
 // 狀態列文字（任務期間不在工作時）
 function mTxt(h){ const o = h.mission, ph = mPhase(h), hr = hourOf(), w = mWin(o);

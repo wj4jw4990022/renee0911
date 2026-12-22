@@ -197,7 +197,7 @@ function t1NextHTML(h){
 // §新-1 v23.06（第一階段檢查 12/21 第 12 條，方絢選「回來時補跳這張月結卡」）：第 2 個月初的第一張月結卡，換月時剛好離線或重新整理（排隊等空檔時不見了）就沒跳過 → 回到遊戲、畫面空下來時補跳；「第一個月過了」那句等卡跳了才講（tut.js TUT_SAY month）
 { let mcAsk = 0; setInterval(() => { try { if (!S || offline || mcAsk || MC_Q || performance.now() < 8000 /* 剛打開先等離線補算（檢查表 v22.58 ④） */ || S.mcQuiet || S.mcPend == null || S.day !== 1 || S.mcPend !== 0 || typeof monthCardAgain !== 'function') return; mcAsk = 1; const f = () => { mcAsk = 0; if (S.mcPend === 0 && S.day === 1) monthCardAgain(); }; if (typeof popWhenFree === 'function') popWhenFree(f); else f(); } catch (e) {} }, 1500); }
 function t1NextTick(){ try {
-  if (!S || !S.tut || !S.tut.m1 || S.tut.wh || S.day < 2 || offline || performance.now() < 6000) return;   // v22.70（開發者 12/18 選新手 2 個月）：移到第 3 個月初   // 剛打開先等，不然會擋掉離線補算（檢查員 1）
+  if (!S || !S.tut || !S.tut.m1 || S.tut.wh || S.day < 2 || offline || OFFP || performance.now() < 6000) return;   // v22.70（開發者 12/18 選新手 2 個月）：移到第 3 個月初   // 剛打開先等，不然會擋掉離線補算（檢查員 1）
   if (S.day > 3) { S.tut.wh = 1; return; }   // 舊存檔已經玩很久了就不補跳（檢查員 3）
   if (S.tut.on && !tutSaid('month')) (S.tut.s = S.tut.s || []).push('month');   // v23.06 第二輪第 5 條：到第 3 個月「第一個月過了」還沒講（離線、關掉月結卡、第 2 個月沒上線），不管原因都記成講過、不講出來，這張卡照跳
   if (!S.tut.on) return;
