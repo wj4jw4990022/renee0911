@@ -178,15 +178,16 @@ function stNeedTxt(k, c){ const h = H(), L = [];
   return L; }
 // 每個月看一次：條件、等待都到了，委託人派人把下一章送來
 function stTick(){ if (!S) return; const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
-  for (const k in STORY) { const s = stS(k), D = STORY[k], c = D.ch[s.ch]; if (!c || s.on || S.day < (s.next || 0) || stNeedTxt(k, c).length) continue;
+  for (const k in STORY) { const s = stS(k), D = STORY[k], c = D.ch[s.ch]; if (!c || s.on || s.bk /* 上一章的結尾還沒演 */ || S.day < (s.next || 0) || stNeedTxt(k, c).length) continue;
     s.on = 1; s.cur = [];
-    if (s.ch === 0) { ev('good', '故事', D.start); }
+    if (!s.sn && typeof stvHas === 'function' && stvHas(k, s.ch)) { stvStart(s); continue; }   // §故-2-3-演：這章有動畫，等你點鐵匠鋪
+    if (s.ch === 0 && !s.sn) { ev('good', '故事', D.start); }
     if (c.z < 0) { stAsk(k, 0); continue; }
-    const o = bzOffer(k, 1, c.z, c.c, 1.1, 1.3, `${D.n}・第 ${s.ch + 1} 章：${c.n}`, { story:{ k, ch:s.ch }, until:S.day + 9999 });
-    S.offers.push(o); ev('good', '故事', `${D.who}派人送來「${D.n}・第 ${s.ch + 1} 章：${c.n}」，在委託板上`); }
+    stOffer(k, s.ch); ev('good', '故事', `${D.who}派人送來「${D.n}・第 ${s.ch + 1} 章：${c.n}」，在委託板上`); }
 }
+function stOffer(k, ch){ const D = STORY[k], c = D.ch[ch], o = bzOffer(k, 1, c.z, c.c, 1.1, 1.3, `${D.n}・第 ${ch + 1} 章：${c.n}`, { story:{ k, ch }, until:S.day + 9999 }); S.offers.push(o); return o; }
 // 現場停下來傳訊息問你（每章 1 次，最後一章 2 次）
-function stAsk(k, si){ const s = stS(k), D = STORY[k], c = D.ch[s.ch], Q = si ? c.q2 : c.q, h = H(); if (!Q) return;
+function stAsk(k, si){ const s = stS(k), D = STORY[k], c = D.ch[s.ch], Q = si ? c.q2 : c.q, h = H(); if (!Q) return; if (!si && typeof stvHas === 'function' && stvHas(k, s.ch)) { stvNest(); return; }   // §故-2-3-演
   let idx = [0, 1, 2];
   if (si && c.last && !c.final) { const n = i => (s.ans || []).filter(a => a === i).length + (s.cur || []).filter(a => a === i).length; idx = idx.filter(i => i === 1 || n(i) >= 2); }
   const no = {}; idx.forEach(i => { const r = stRefuse(h, i); if (r) no[i] = r; }); if (Object.keys(no).length >= idx.length) delete no[1];
@@ -206,7 +207,7 @@ QH.story = function(a, d){ const h = H(), k = d.k, s = stS(k), D = STORY[k], c =
   if (a >= 0 && d.no && d.no[d.idx[a]]) say(d.no[d.idx[a]]);
   const Q = d.si ? c.q2 : c.q; s.cur = s.cur || []; s.cur.push(i);
   const r = stTxt(Q.r)[i]; if (r && !(c.final && d.si)) say(r);
-  if (i === 0 && h.mission) { h.hp = Math.max(.2, (h.hp ?? 1) - .15); adj('stress', 5); }
+  if (i === 0 && h.mission && (h.mission.story || c.z < 0)) { h.hp = Math.max(.2, (h.hp ?? 1) - .15); adj('stress', 5); }
   if (i === 1) adj('stress', -2);
   if (i === 2) S.infamy = (S.infamy || 0) + 1;
   const lk = (ST_LIKE[k] || [])[i]; if (lk) bzS(k).a = clamp(bzS(k).a + lk, 0, 100);
@@ -216,7 +217,7 @@ QH.story = function(a, d){ const h = H(), k = d.k, s = stS(k), D = STORY[k], c =
 function stAfter(h, o, win){ const st = o.story; if (!st) return; const k = st.k, s = stS(k), c = STORY[k].ch[st.ch]; if (s.ch !== st.ch) return;
   if (!win) { s.on = 0; s.cur = []; s.next = S.day + 1; stQq(); ev('warn', '故事', `「${STORY[k].n}」這章沒有完成，下個月${STORY[k].who}會再找你`); return; }
   // 離線或沒來得及問：他照個性自己決定
-  const need = c.last ? 2 : 1; s.cur = s.cur || [];
+  const need = c.last ? 2 : 1; s.cur = s.cur || []; if (!s.cur.length && typeof stvHas === 'function' && stvHas(k, s.ch)) { s.dq = 1; s.off = offline ? 1 : 0; return; }   // §故-2-3-演：還沒問到（離線、打太快），等你在的時候演給你看、讓你選
   while (s.cur.length < need) { const j = s.cur.length, all = s.ans.concat(s.cur), n = x => all.filter(v => v === x).length;
     const av = j === 1 && c.last && !c.final ? [0, 1, 2].filter(x => x === 1 || n(x) >= 2) : [0, 1, 2]; s.cur.push(stAuto(h, av, {})); }
   stDone(k, true); }
@@ -224,7 +225,7 @@ function stDone(k, win){ const h = H(), s = stS(k), D = STORY[k], c = D.ch[s.ch]
   [c.q, c.q2].forEach((Q, j) => { if (!Q || cur[j] == null) return; const i = cur[j];
     (Q.ev[i] || []).forEach(e => { if (!s.ev.includes(e)) s.ev.push(e); }); const cl = stTxt(Q.cl)[i]; if (cl) s.cl.push({ ch:s.ch, t:cl, p:i }); if (Q.inf && Q.inf[i]) S.infamy = (S.infamy || 0) + Q.inf[i]; if (Q.fam && Q.fam[i]) bzS(k).a = clamp(bzS(k).a + Q.fam[i], 0, 100); });
   s.ans.push(...cur); s.cur = []; s.on = 0; if (S.qq) S.qq = S.qq.filter(q => q.key !== 'story' || !q.data || q.data.k !== k);   // 這章做完了，還沒問到的不再問
-  if (c.back) ev('good', '故事', stTxt(c.back)); if (c.after) setTimeout(() => { if (!offline) ev('warn', '故事', c.after); }, 3000);
+  if (typeof stvHas === 'function' && stvHas(k, s.ch)) s.bk = { i:cur[0], d:dk(), off:s.off || offline ? 1 : 0 }, s.off = 0; else if (c.back) ev('good', '故事', stTxt(c.back)); if (c.after) setTimeout(() => { if (!offline) ev('warn', '故事', c.after); }, 3000);
   if (c.warn && stRec().s <= -1) ev('bad', '警告', `${D.who}說：「他一直在看你怎麼對待勇者。再這樣下去，他會來帶走${h.name}。」`);
   if (c.last) { stEnd(k); return; }
   s.ch++; s.next = S.day + (D.ch[s.ch] ? Math.ceil(D.ch[s.ch].wait * ((S.office.intel || 0) >= 4 ? .5 : 1)) : 0); renderAll(); }   // v22.16：情報站 4 級線索櫃，下一章等一半
@@ -243,7 +244,7 @@ function stEnd(k){ const h = H(), s = stS(k), D = STORY[k], c = D.ch[s.ch]; let 
 setInterval(() => { try { if (!S || offline) return; stQq(); if (S.q || (S.qq || []).some(q => q.key === 'story')) return; const h = H(), o = h && h.mission; if (!o || !o.story || h.act !== 'mission' || !o.lv || o.lv.done) return;
   const k = o.story.k, s = stS(k), c = STORY[k].ch[o.story.ch]; if (!c || s.ch !== o.story.ch) return; const f = o.lv.kills / Math.max(1, o.lv.total), n = (s.cur || []).length;
   if (n === 0 && f >= (c.last ? .34 : .5)) stAsk(k, 0); else if (c.last && n === 1 && f >= .67) stAsk(k, 1); } catch (e) { console.error(e); } }, 1500);
-const stPause = h => !!(S.q && S.q.key === 'story' && h && h.mission && h.mission.story);   // 問的時候他停在原地等你回
+const stPause = h => !!(S.q && S.q.key === 'story' && h && h.mission && h.mission.story) || typeof stvPause === 'function' && stvPause(h);   // 問的時候他停在原地等你回
 
 // ---------- 案件簿（故-3-3 甲：上面證物格、下面各章一行） ----------
 function stView(k){ const D = STORY[k], s = stS(k), h = H(), ends = s.ends || [];
@@ -251,7 +252,7 @@ function stView(k){ const D = STORY[k], s = stS(k), h = H(), ends = s.ends || []
   const evRow = `<div class="pb ns stev">${Array.from({ length:slots }, (_, i) => evs[i] ? `<span class="stec" title="${esc(evs[i])}">${stImg(evs[i], 36)}<small>${esc(evs[i])}</small></span>` : `<span class="stec off">${IC('問號', 2, 1)}<small>？</small></span>`).join('')}</div>`;
   const rows = D.ch.map((c, i) => { const done = i < s.ch, cur = i === s.ch && s.ch < D.ch.length, cl = s.cl.filter(x => x.ch === i).map(x => x.t).join('；');
     if (done) return `<div class="pb ns strw ok"><b>✓ 第 ${i + 1} 章　${esc(c.n)}</b><small>${esc(cl || '—')}</small></div>`;
-    if (cur) { const miss = stNeedTxt(k, c), wt = Math.max(0, (s.next || 0) - S.day), tx = s.on ? '委託已經送來，在委託板上' : [...miss, wt ? `再等 ${wt} 個月` : ''].filter(Boolean).join('、') || '快了';
+    if (cur) { const miss = stNeedTxt(k, c), wt = Math.max(0, (s.next || 0) - S.day), tx = s.dq ? `${h.name}有事要跟你說` : s.op || s.bk ? '鐵匠在等你，點一下鐵匠鋪' : s.on ? '委託已經送來，在委託板上' : [...miss, wt ? `再等 ${wt} 個月` : ''].filter(Boolean).join('、') || '快了';
       return `<div class="pb ns strw now"><b>第 ${i + 1} 章　${s.ch || s.on ? esc(c.n) : '？？？'}</b><small>${esc(tx)}</small></div>`; }
     return `<div class="pb ns strw lock"><b>第 ${i + 1} 章　？？？</b><small>${esc(i === D.ch.length - 1 ? '最後會怎麼樣，看你一路怎麼選' : '還沒解開')}</small></div>`; }).join('');
   const tr = S.stTr && S.stTr[k] != null ? `<div class="pb ns strw tr">${stImg(D.tr, 36)}<div><b>${esc(D.tr)}</b><small>${esc(ST_TR[k][S.stTr[k]])}</small></div></div>` : '';
