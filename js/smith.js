@@ -129,7 +129,7 @@ const smAdds = sl => Object.keys(S.mat || {}).filter(k => S.mat[k] > 0 && (k[0] 
 // v22.70（開發者 12/19 選「教學期間只留要做的那件」）：翻頁卡「素材還能怎麼用」（FEAT id 20）還沒看之前，打造頁沒有捐錢、加工，小卡裡沒有「加好料」和機會（smNb）；前兩個月另外只列要做的那一件、不列地區（smOne）
 const smUpOn = () => typeof featOn !== 'function' || featOn('up');   // §E3-2（方絢 12/22）：強化第 7 個月才開，還沒開沒有這個頁籤
 const smNb = () => typeof featOn === 'function' && !featOn('smx');
-// §K0-1-2（方絢 12/22「第 3 個月起部位全列出來」）：只列一件只到第 2 個月；第 3 個月起部位和地區全列，不等介紹卡（卡只在線上跳、一週一張，常離線的人第 2 年還只看到一件）。加工、加好料、捐錢照舊等卡（smNb）
+// §K0-1-2（方絢 12/22「第 3 個月起部位全列出來」）：只列一件只到第 2 個月；第 3 個月起部位和地區全列，不等介紹卡（卡只在線上跳、一週一張，常離線的人第 2 年還只看到一件）。「叫他去打」跟著部位一起開（列了那麼多件，總要按得了）；加工、加好料、捐錢照舊等卡（smNb）
 const smOne = () => smNb() && S.day < 2;
 const t1CraftSl = h => [t1Slot(), ...CRAFT_SLOTS].find(x => (x !== 'sub' || subOf(h)) && smLack(x, SM.z || 0) === 0) || t1Slot();
 function smithView(h){ const top = Math.min(6, topZ()); if (SM.z == null || SM.z > top) SM.z = Math.max(0, Math.min(top, bestSafeZone()));
@@ -185,9 +185,9 @@ function smithMakePop(){ const h = H(), z = SM.z, sl = SM.sl, R = rcpOf(sl, z), 
   const lv = h.lv < ZLV[z] ? `<div class="smno">要 ${ZLV[z]} 級才能穿，他現在 ${h.lv} 級</div>` : '';
   const buy = BB.length ? `<div class="smno">含買 ${BB.map(x => `${matName(x.k)} ${x.n} 個${isBody(x.k) && matName(procSrc(x.k)) ? `（${matName(procSrc(x.k))}加工好的${(S.mat || {})[procSrc(x.k)] > 0 ? `；倉庫的${matName(procSrc(x.k))}要 3 個才加工得出 1 個` : ''}）` /* §E3 v22.84（Duet 五局第 1 局：倉庫有硬木還要買草原木材，看不懂） */ : ''}`).join('、')}</div>` : '';   /* v22.73（AI 試跑 v22.72）：倉庫寫「野豬皮」、這裡寫「野豬皮革」，新手以為是同一樣 → 寫出是什麼加工的 */
   let o = smStep(1, `${ZONES[z].n}的${smSlN(h, sl)}`, '選好的部位') + smStep(2, '材料', lack ? `還差 ${miss.n - haveOf(miss.k)} 個${matName(miss.k)}` : BB.length ? '夠了，少的會順便買' : '夠了，自動從倉庫拿', lack ? 'no' : 'ok') + mats;
-  if (lack) { const F = smFoe(miss.k), P = nb ? '' : smPinned(F), more = R.list.filter(x => !isBody(x.k) && haveOf(x.k) < x.n).length > 1;
-    o += nb ? `<button class="smb" disabled>零件還差 ${lack} 個</button><div class="smno">零件要他打怪帶回來</div>`
-      : `<button class="smb" data-sm="hunt:${miss.k}" ${P ? 'disabled' : ''}>${P === 'now' ? (F.lock ? `他正在${CELL_N[z][F.c]}` : `他正在打${F.n}`) : P ? '他下次出門就去' : F.lock ? `叫他去${CELL_N[z][F.c]}開路` : `叫他去打${F.n}`}</button><div class="smno">${F.lock ? `${F.n}在${CELL_N[z][F.deep]}，再打倒 ${cellLeft(z, F.c)} 隻才會開${F.deep - F.c > 1 ? '下一層' : ''}` : `${F.n}在${CELL_N[z][F.c]}${more ? '，其他零件之後再去打' : ''}`}</div>`; }
+  if (lack) { const F = smFoe(miss.k), one = smOne(), P = one ? '' : smPinned(F), more = R.list.filter(x => !isBody(x.k) && haveOf(x.k) < x.n).length > 1;
+    o += one ? `<button class="smb" disabled>零件還差 ${lack} 個</button><div class="smno">零件要他打怪帶回來</div>`
+      : `<button class="smb" data-sm="hunt:${miss.k}" ${P ? 'disabled' : ''}>${P === 'now' ? (F.lock ? `他正在${CELL_N[z][F.c]}` : `他正在打${F.n}`) : P ? '他下次出門就去' : F.lock ? `叫他去${CELL_N[z][F.c]}開路` : `叫他去打${F.n}`}</button><div class="smno">${F.lock ? `${F.n}在${CELL_N[z][F.deep]}，${cellLeft(z, F.c) > 0 ? `再打倒 ${cellLeft(z, F.c)} 隻才會開${F.deep - F.c > 1 ? '下一層' : ''}` : '快開了'}` : `${F.n}在${CELL_N[z][F.c]}${more ? '，其他零件之後再去打' : ''}`}</div>`; }
   else { if (!nb) { const use = best && SM.on ? `<div class="s3u${SM.ab ? ' off' : ''}">${matImgTag(best, 32)}<span>${matName(best)} 1 個<small>自動挑最好的，用完剩 ${haveOf(best) - 1} 個</small></span></div>` : '';
       const cry = SM.on && abyOk(sl, z, h) ? `<button class="s3u aby${ab ? ' on' : ''}" data-sm="ab:1">${matImgTag('b1', 32)}<span>深淵結晶 1 個<small>${ab ? '一定做出深淵裝備' : '很稀有，不會自動放'}</small></span><u>${ab ? '拿掉' : '改放這個'}</u></button>` : '';
       const own = SM.on && sk && best !== sk ? `<button class="s3u set${SM.ab === 2 ? ' on' : ''}" data-sm="ab:2">${matImgTag(sk, 32)}<span>${matName(sk)} 1 個<small>${SM.ab === 2 ? `用完剩 ${haveOf(sk) - 1} 個` : `會做成${SET_D[z].n}的套裝件`}</small></span><u>${SM.ab === 2 ? '拿掉' : '改放這個'}</u></button>` : '';   // 自動挑到的不是做套裝的料：讓你自己換

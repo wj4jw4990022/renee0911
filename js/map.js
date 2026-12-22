@@ -941,9 +941,17 @@ function ambMons(now){ if (!S || offline) return; const hw = 180 / cam.z, L = ca
         drawMonster(ctx, 'z' + z + ambKey(z, k), x, y, 'idle', f, false, Math.cos(now / 2400 + i * 1.7 + c + z) < 0, i + c * 3); }); ctx.globalAlpha = 1; }); }
   if (AMB_IN && now - AMB_IN.t > 1000) AMB_IN = null;
   if (MFADE.length) { MFADE = MFADE.filter(m => now - m.t < 600); MFADE.forEach(m => { ctx.globalAlpha = 1 - (now - m.t) / 600; drawMonster(ctx, m.type, m.x, Math.round(m.y + 4), 'idle', Math.floor(now / 240 + m.ph) % 4, false, m.left, m.sd); }); ctx.globalAlpha = 1; } }
+// §任-1a-2 打森林以後的守門：旁邊的怪各退到哪（離他和守門 66 以上、彼此隔 14、不出這一區；那一邊站不下的走去另一邊）
+function gateAway(h){ const z = h.zone, R = ZONES[z].rect0, g = h.target.x, a = Math.min(h.x, g) - 66, b = Math.max(h.x, g) + 66, mid = (h.x + g) / 2, lo = Math.max(monLo(z), R[0] + 14), hi = R[2] - 14 - (z === 2 || z === 6 ? 56 : 0);
+  const L = mons.filter(m => m.z === z && !m.born && !(m.amb && m.amb.ph === 'run')).sort((p, q) => p.x - q.x), nL = Math.max(0, Math.floor((a - lo) / 14) + 1), nR = Math.max(0, Math.floor((hi - b) / 14) + 1);
+  let k = L.filter(m => m.x < mid).length; if (L.length - k > nR) k = L.length - nR; if (k > nL) k = Math.max(nL, L.length - nR);
+  const M = new Map(); let x = a; for (let i = k - 1; i >= 0; i--) { x = Math.min(x, L[i].x); M.set(L[i], Math.max(lo, x)); x -= 14; }
+  x = b; for (let i = k; i < L.length; i++) { x = Math.max(x, L[i].x); M.set(L[i], Math.min(hi, x)); x += 14; }
+  return M; }
 function drawMons(now, view){ const frz = S.paused || (typeof hmOn === 'function' && hmOn());   // §D4-5：受重傷後的回憶演的時候，怪站在原地
   const h = H(), tg = h && h.act === 'hunt' ? h.target : null, dt = Math.min(.1, (now - (MON_T || now)) / 1000);
   if (view === 'wild') MON_T = now;
+  const away = tg && h.fighting && gateSolo(h) ? gateAway(h) : null;
   mons.forEach(m => { if (m.amb && m.amb.ph === 'run') return; if (ZONES[m.z].map !== view || !zoneOpen(m.z) || (SCN && !SCN.off && SCN.z === m.z)) return; const type = zoneMon(m.z), R = ZONES[m.z].rect; if (m.y < R[1] - 20 || m.y > R[3] + 20) { respawn(m); return; } m.y = monGY(m.z); if (!(m === tg && h.fighting)) { if (m.x < monLo(m.z)) m.x = m.wx = monLo(m.z) + 4; const hi = monHi(m.z); if (hi != null && m.x > hi) m.x = m.wx = hi - 4; }   // v19.4：換格子了，怪換到這一格
     let a = 1; if (m.born) { const q = (now - m.born) / 1000; if (q < .9) return; a = Math.min(1, (q - .9) / .6); if (a >= 1) m.born = 0; }
     let kind = 'idle', f = Math.floor(now / 240 + m.ph) % 4, left = m.ph > 3, dx = 0;
@@ -951,8 +959,8 @@ function drawMons(now, view){ const frz = S.paused || (typeof hmOn === 'function
       left = h.x < m.x; const gap = monHalf(type) * (m.amb ? 2 : 1) + 13;
       if (Math.abs(h.x - m.x) > gap + 4 && !frz && !(RANGED(h) && m.fresh)) { const rs = RANGED(h) && !m.fresh; m.x += Math.sign(h.x - m.x) * (rs ? 36 * Math.max(1, Math.min(G_MUL || 1, 10)) /* v22.39：衝過來約 MON_WALK 秒（36 格），跟著遊戲速度 */ : 8) * dt; kind = 'idle'; if (rs) f = Math.floor(now / 90) % 4; }   // 迎上來（遠程：被打了一下之後衝過來）
     }   // §D1-5：挨打、還手的樣子在下面 ffMon
-    else if (h && h.act === 'hunt' && h.fighting && h.zone === m.z && gateSolo(h) && Math.hypot(m.x - h.x, m.y + 4 - h.y) < 96) {   // §任-1a-2：打守門一對一，旁邊的怪往兩邊退開，轉過來看
-      m.mob = 0; left = h.x < m.x; if (!frz && Math.abs(m.x - h.x) < 86) { const sd = m.x >= h.x ? 1 : -1, x0 = m.x; m.x = Math.max(monLo(m.z), m.x + sd * 26 * dt); if (monHi(m.z) != null) m.x = Math.min(monHi(m.z), m.x); if (Math.abs(m.x - x0) > .01) f = Math.floor(now / 120 + m.ph) % 4; } m.wx = m.x; }
+    else if (away && away.has(m)) {   // §任-1a-2：打守門一對一，旁邊的怪往兩邊退開，站好了轉過來看
+      const to = away.get(m), d = to - m.x; m.mob = 0; left = h.x < m.x; if (!frz && Math.abs(d) > .5) { m.x += Math.sign(d) * Math.min(Math.abs(d), 34 * dt); left = d < 0; f = Math.floor(now / 120 + m.ph) % 4; } m.wx = m.x; }
     else if (h && h.act === 'hunt' && h.fighting && h.zone === m.z && MOB_ON(m.z) && Math.hypot(m.x - h.x, m.y + 4 - h.y) < AGGRO_R * 1.4) {   // v18.3：附近的怪主動圍上來打勇者（不再繞開）
       const sd = m.x >= h.x ? 1 : -1, gap = monHalf(type) + 13 + (tg && Math.sign(tg.x - h.x) === sd && !(RANGED(h) && Math.abs(tg.x - h.x) > monHalf(type) + 20) ? 12 : 0);   // v20.43：遠程對著遠處的目標射時，已經走到面前的其他怪不再被往後推
       left = h.x < m.x; m.mob = 1;
