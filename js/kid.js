@@ -105,7 +105,7 @@ function kidCand(h){ const c = kidAt(h); if (!c) return null; const ok = (c.ka ?
 function kidWed(n){ if (!n.kwn) return; const id = 'kw' + S.day, p = mkNpc({ id, title:'村民', name:n.kwn, sex:n.sex === 'm' ? 'f' : 'm', role:'villager', age:n.age0 }, 80); S.npcs.push(p); n.partner = id; n.married = S.day; if (n.kbb != null) { const s = chance(.5) ? 'm' : 'f'; n.child = { name:freeName(n.name, n.kwn), sex:s, born:n.kbb }; } delete n.kwn; delete n.kbb; }
 // 前代還小就留在村子的孩子：滿 20 歲也出去闖（照舊會回來報名接班）
 // 回來報名但沒選上：再出去闖，下次換人照樣會來（連另一半、小孩一起記著）
-function kidLeft(n, old){ const c = old && kidAt(old); if (!c || n.name === c.name && n.kid || (c.ka ?? 40) < (S.day - c.out < 12 ? 40 : KID_BACK)) return; (S.wards = S.wards || []).push({ name:c.name, sex:c.sex, born:c.born, parent:old.name, out:c.out + 1, lv0:kidLv(c), seed:c.seed, kwn:c.wed != null ? c.wn : null, kbb:c.baby }); news('', `${c.name}回來看了${old.name}，又出去闖蕩了`, true); }
+function kidLeft(n, old){ const c = old && kidAt(old); if (!c || n.name === c.name && n.kid || (c.ka ?? 40) < (S.day - c.out < 12 ? 40 : KID_BACK)) return; (S.wards = S.wards || []).push({ name:c.name, sex:c.sex, born:c.born, parent:old.name, pa:famKid(old), out:c.out + 1, lv0:kidLv(c), seed:c.seed, kwn:c.wed != null ? c.wn : null, kbb:c.baby }); news('', `${c.name}回來看了${old.name}，又出去闖蕩了`, true); }
 function kidWards(){ (S.wards || []).forEach(w => { if (!w.pupil && !w.out && kidAge(w) >= KID_OUT) { w.out = S.day + 1; w.lv0 = 4; news('', `前代${w.parent}的孩子${w.name}長大了，出去闖蕩了`, true); } else if (w.out && !w.pupil) w.lv0 = Math.min(14, 4 + Math.floor((S.day - w.out) / 3)); }); }
 
 setInterval(() => { try { if (!S || offline || !H()) return; const h = H(), c = h.child, hr = hourOf(); kidWards();

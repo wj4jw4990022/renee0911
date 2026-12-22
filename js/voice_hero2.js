@@ -13,7 +13,7 @@ const HERO_SAYP = [];
 function hsP(o){ Object.entries(o).forEach(([k, v]) => HERO_SAYP.push([new RegExp('^' + k.split('*').map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)') + '$'), v])); }
 function heroSay(t, h){ try { h = h || H(); const vi = HSV_I[voiceOf(h)]; let w = HERO_SAY[t], m = null;
   if (!w) for (const [re, v] of HERO_SAYP) { m = re.exec(t); if (m) { w = v; break; } }   // 帶名字、金額的句子（* 是會換的字，說法裡用 {1}{2} 放回去）
-  if (!w) return t; const x = w[vi]; if (!x) return t; const L = x.split('|'); return L[Math.floor(Math.random() * L.length)].replace(/\{(\d)\}/g, (_, i) => m ? m[+i] : ''); } catch (e) { return t; } }
+  if (!w) return t; const x = w[vi]; if (!x) return t; let L = x.split('|'); if (!h.fam || typeof famOk !== 'function') ; else if (!(L = L.filter(y => famOk(y, h.fam))).length) return t;   /* §B7 換說法也先看家人紀錄 */ return L[Math.floor(Math.random() * L.length)].replace(/\{(\d)\}/g, (_, i) => m ? m[+i] : ''); } catch (e) { return t; } }
 // ---------------- 你出門、回來、半夜 ----------------
 hsV({
   '你不在，我也會乖乖的啦':['你不在，我會守護事務所的！為了正義！……要守護什麼？', '哼，你不在我也一樣可靠。這種程度，不用交代。', '你不在我會乖乖的！！會乖乖吃三餐！！不對，五餐！！', '你不在……那我睡一下應該沒關係吧。隨便啦。'],

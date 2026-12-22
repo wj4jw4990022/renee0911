@@ -69,9 +69,9 @@ function famCard(h, m){ if (h.famT && h.act === 'visit') return h.famT.at === dk
 // ---------- 心情那幾個字 ----------
 const famMood = h => famHold(h) ? '很擔心家裡' : momDead(h) && dk() - h.fam.mom.w < 4 ? '還在想媽媽' : '';
 // ---------- 媽媽過世以後，不說媽媽還在的話 ----------
-const momKid = /當.{0,6}爸媽|是爸媽/;   // 說的是他自己當了爸媽
+const momKid = /當[^，。！？]{0,6}爸媽|是爸媽/;   // 說的是他自己當了爸媽
 const momFix = (t, h = S && H()) => !h || !momDead(h) || momKid.test(t) ? t : String(t).replace('家裡來信了，都好。', '').replace(/爸爸媽媽|爸媽/g, '爸爸').replace(/爸、媽/g, '爸');
-const momAlive = t => (/媽/.test(t) && !/小時候.{0,10}媽|我媽就抱著|鳥媽媽|當我媽|像我媽/.test(t) && !momKid.test(t));
+const MOM_F = { home:'far', mom:{ st:'dead' }, dad:{ st:'ok' } }, momAlive = t => !famOk(t, MOM_F);   // 哪些句子媽媽過世後還能說（回憶、打比方），跟家人紀錄用同一份（family.js famOk）
 function famMut(h){ const Q = h.famQ; if (!Q || h.famDue || famSl() === Q.sl || S.q) return null; Q.sl = famSl(); const L = FAM_L.quiet.filter(t => !/天氣很好/.test(t) || S.weather === 'clear'); if (Q.w === 0) L.push(FAM_L.quiet0); return Q.last = pick(L.filter(t => t !== Q.last)); }   // 剛知道的那一週，他自己冒出來的話只有這幾句
 // 他要說的話先過這裡；null＝這句不說。回答你的話一定有聲音
 function momSay(t){ const h = S && H(); if (FAM_IN || !h) return t; const me = talkNow();

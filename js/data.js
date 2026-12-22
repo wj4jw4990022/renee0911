@@ -48,7 +48,7 @@ const TEV = [
       ev('good', '酒館之夜', youth(h) ? `${h.name}在酒館聽大人講冒險故事，聽到很晚` : `${h.name}在酒館跟大家喝到很晚`);   /* v21.50 少年：鬧事換成玩過頭（revealScandal 會換） */ if (hx(h, 'E') > .6 && chance(.25) && !h.pendingSc) revealScandal('drunk'); } },
   { k:'insomnia', at:[23, 23.6], cond:h => h.stress > 70 && !busyAway(h),
     fire:h => { adj('sta', -10); ev('warn', '失眠', `${h.name}翻來覆去睡不著`); say(pickS(['睡不著……一閉上眼就想到那些怪物', '老闆，你睡了嗎？'])); } },
-  { k:'paparazzi', at:[23, 23.8], cond:h => S.fame > 120 && (h.partner || hx(h, 'X') > .6 || (hx(h, 'X') < .35 && S.fame > 800)) && !h.pendingSc && !busyAway(h),
+  { k:'paparazzi', at:[23, 23.8], cond:h => S.fame > 120 && !famNoLove(h) && (h.partner || hx(h, 'X') > .6 || (hx(h, 'X') < .35 && S.fame > 800)) && !h.pendingSc && !busyAway(h),
     fire:h => { if (chance(.4) && !S.q) revealScandal('affair'); else ev('warn', '狗仔', youth(h) ? '有記者一直跟在他後面，想拍到什麼' : '有記者整晚守在旅館外面，想拍到什麼'); } },   // v21.50 少年：緋聞換成少年緋聞
   { k:'nightRaid', at:[23.2, 23.9], cond:h => h.lv >= 5 && !busyAway(h) && !S.q && S.day >= (S.raidCd || 0) && !S.rv && S.day - (S.rvEnd ?? -99) >= 6 && !(S.bossDone && S.rvNext != null && S.rvNext > S.day && S.rvNext - S.day < 6),   // v22.01：魔王攻村前後 6 個月內不出
     fire:h => { ev('bad', '魔物闖村', '半夜，一群魔物闖進了村子'); ask('raid', pick(['半夜魔物闖進村子了！我要去幫忙守村！', '外面有好多魔物！我去幫忙！', '魔物在撞村子的柵欄……我要出去嗎？', '村子被襲擊了，我不能坐著不管！']), ['去吧，小心點', '躲起來，別逞強'], {}, 1); S.raidCd = S.day + 40; } },
@@ -380,7 +380,7 @@ const upkeep = () => Math.round(10 + rkx() * 18 + Object.values(S.office).reduce
 // v6：勇者的私人醜聞（看個性決定比較會出哪一種）
 const SCANDALS = [
   { k:'ug', n:'地下的事曝光', w:() => 0, t:h => h.ugExpT || `${h.name}幫地下勢力辦事的消息傳了出去`, fame:50 },   // v19.21（惡-6）：地下的案子出包、會加惡名
-  { k:'affair', n:'緋聞',     w:h => youth(h) ? 0 : (hx(h, 'X') * .5 + dw(h, 'romance')) * (h.partner ? 1.2 : .6), t:h => `${h.name}被拍到深夜和神秘人進出旅館`, fame:25 },
+  { k:'affair', n:'緋聞',     w:h => youth(h) || famNoLove(h) /* §B7 */ ? 0 : (hx(h, 'X') * .5 + dw(h, 'romance')) * (h.partner ? 1.2 : .6), t:h => `${h.name}被拍到深夜和神秘人進出旅館`, fame:25 },
   { k:'drunk',  n:'酒後鬧事', w:h => youth(h) ? 0 : hx(h, 'E') * (h.act === 'drink' ? 2 : .6) + (hasP(h, 'drinker') ? .5 : 0), t:h => `${h.name}在酒館喝醉，砸壞了桌椅`, fame:20 },
   { k:'fight',  n:'鬥毆',     w:h => (1 - hx(h, 'A')) * .9, t:h => `${h.name}在市集跟人起衝突，把對方打傷`, fame:30 },
   { k:'bribe',  n:'收賄',     w:h => (1 - hx(h, 'H')) * .9, t:h => `${h.name}被爆收了商會的錢，打表演賽故意放水`, fame:40 },
