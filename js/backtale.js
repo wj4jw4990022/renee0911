@@ -121,7 +121,7 @@ function btOffice(cv, el){ const g = cv.getContext('2d'), u = Math.min(1, el / B
 const btSea = d => ['冬', '冬', '春', '春', '春', '夏', '夏', '夏', '秋', '秋', '秋', '冬'][((d % 12) + 12) % 12];
 const BT_SAD = /^(過世|噩耗|告別|分開|遺憾|入獄|不告而別|出走|殘疾|後遺症|流行病|重傷|輕傷|受傷|累倒|過勞|意外|生病|病情惡化|復發|魔王攻村|魔物闖村|救援失敗|同伴受傷|被救回|失聯|失戀|急報|神藥|心願落空|賣馬)$/, BT_SADT = /過世|遇害|喪命|不在了|病危|病得|被破壞/;
 function btPick(h, weeks, farm, since){ if (weeks < WK || farm < 1 || S.day < 2 || typeof HA_BG === 'undefined' || typeof agRM !== 'function') return null;
-  if (h.act === 'bed' || (h.bedDays || 0) > 0 || heroHidden(h)) return null;
+  if (h.act === 'bed' || (h.bedDays || 0) > 0 || heroHidden(h) || famMood(h)) return null;   // 擔心家裡、想媽媽的時候不講趣事（§I2-5b）
   if (S.msgs.some(m => (m.w != null ? m.w >= since : m.d >= Math.floor(since / WK)) && (BT_SAD.test(m.g) || BT_SADT.test(m.t || '')))) return null;
   if ((S.news || []).some(n => n.d >= Math.floor(since / WK) && BT_SADT.test(n.t || ''))) return null;   // 不熟的村民過世，離線時只寫進村子近況
   const s1 = btSea(S.day), s0 = btSea(S.day - 1), L = BT.filter(x => (!x.sea || x.sea === s1 && x.sea === s0) && x.no !== s1 && x.no !== s0 && (!x.c || x.c())); if (!L.length) return null;

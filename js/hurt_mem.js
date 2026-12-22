@@ -38,7 +38,7 @@ const hmTutOn = () => { const b = $('tutB'); return taTut() || !!(b && !b.hidden
 const hmWhere = h => [h.act, h.zone, h.act === 'hunt' ? h.cell : '', h.gateGo].join('|');   // 他在做什麼、在哪一區哪一層：變了＝你叫他去做別的
 const hmZn = h => { const z = h.act === 'mission' && h.mission ? h.mission.z : h.zone; return ZONES[z] ? ZONES[z].n : '野外'; };
 // ② 打倒一隻（combat.js mStep 直接叫；野外、精英怪和寶箱怪在下面包）
-function hmKill(nm, h, fx){ const M = h && h.hm; if (h && h.gateDk === dk()) return;   // 合成一版 12/22：打守門那天有守門自己的勝利畫面和那句話，這段留到下次打倒再演
+function hmKill(nm, h, fx){ const M = h && h.hm; if (h && (h.gateDk === dk() || famQuiet(h))) return;   // 合成一版 12/22：打守門那天有守門自己的勝利畫面和那句話，這段留到下次打倒再演
   if (offline || HM || !M || M.w || !M.foe || h !== H() || hmKey(nm) !== M.foe) return;
   const s0 = fx && fx.seg && fx.seg[0]; HMP = { h, nm:hmNm(nm), at:hmWhere(h), zn:hmZn(h), left:!!s0 && s0.x < h.x, till:fx ? fx.t + Math.max(fxDly(fx) * 1000 + 1150, taFxMs(fx)) : 0 }; }   // till：倒下淡掉、傷害數字飄完
 { const k0 = monKilled; monKilled = function(h, m, M, r, fx, side){ k0(h, m, M, r, fx, side); if (!side) hmKill(M.nm, h, fx); }; }   // side＝旁邊被掃到的，他還在跟面前那隻打，不演
