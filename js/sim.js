@@ -452,7 +452,7 @@ function startHunt(z){ if (!offline) setTimeout(() => keepEcho('hunt'), 5000);
 // ================= 戰鬥（每 2 遊戲秒） =================　§D1
 // v17.35：HFX 記下這一回合的結果給畫面演（打倒了沒、勇者有沒有被打到），只影響畫面
 let HFX = null;
-function step(){ if (typeof TA !== 'undefined' && TA && !offline) return; /* §D4-3：性格動作演的時候怪停手 */ step2(); if (typeof TA !== 'undefined' && TA && !offline) return; if (typeof mStep === 'function') mStep(); }   // v18.11：任務也當場真的打   // v18：新戰鬥規則在 js/combat.js（step2）
+function step(){ if (typeof TA !== 'undefined' && TA && !offline) return; /* §D4-4：性格動作演的時候怪停手 */ step2(); if (typeof TA !== 'undefined' && TA && !offline) return; if (typeof mStep === 'function') mStep(); }   // v18.11：任務也當場真的打   // v18：新戰鬥規則在 js/combat.js（step2）
 function findTreasure(z){ if (typeof vaultFind === 'function') return vaultFind(z);   // v19.9（寶-2）：撿到一律進寶物庫
   const h = H(); const k = Object.keys(TREASURES).find(k => TREASURES[k].z === z && !h.charms.includes(k) && (z < 3 || true));
   if (!k) return;
@@ -495,7 +495,7 @@ function injure(kind, why){ if (!clinicOn() && H() && (S.gen || 1) === 1) { m1No
   if (kind === 'light') {
     h.health = clamp(h.health - 5, 0, 100); h.bedDays = Math.max(h.bedDays, 1);
     ev('warn', '意外', `${why}，受了輕傷，要休息到${bedEnd(h.bedDays)}結束${hurtWhy(h)}`);
-    { const said = typeof TA_HS !== 'undefined' && TA_HS != null && dk() - TA_HS <= 1; if (said) TA_HS = null; if (!offline && !said) say(L('hurtLight')); }   // §D4-3：性格那句取代喊痛
+    { const said = typeof TA_HS !== 'undefined' && TA_HS != null && dk() - TA_HS <= 1; if (said) TA_HS = null; if (!offline && !said) say(L('hurtLight')); }   // §D4-4：性格那句取代喊痛
   } else {
     h.lastHeavy = S.day; yr().hurt++;
     h.health = clamp(h.health - 20, 0, 100); h.bedDays = Math.max(h.bedDays, Math.max(1, ri(3, 5) - clinicLv()));
@@ -2588,7 +2588,7 @@ function newWish(){
 // v22.01 突發事件重排（開發者 12/15）：路邊撿錢併進撿錢包（改成頭上泡泡）；老勇者有前代就寫前代；救商人改成救被那區怪圍住的旅人；迷路改成走錯層；
 //   被偷改成大中小瓶各偷一半；著涼你不在時不發生；嘲笑改成金獅的勁敵在公會嗆他。舊的在 舊檔案/突發事件重排_v2201_拿掉的程式.js
 const EV_OUT = ['purse', 'master', 'merchant', 'scam', 'lost', 'rival'];
-const evOutNow = h => !(typeof TA !== 'undefined' && TA) /* §D4-3：性格動作演完再說 */ && !offline && h && !h.hw /* §D4-2：受傷走回來的路上不碰突發事件 */ && !heroHidden(h) && !pipIn() && !(typeof sleeping === 'function' && sleeping()) && hourOf() >= 8 && hourOf() < 19 && (h.act === 'hunt' || (h.leg && h.leg.big) || (typeof heroMap === 'function' && heroMap(h) === 'vil' && !['home', 'bed'].includes(h.act)));
+const evOutNow = h => !(typeof TA !== 'undefined' && TA) /* §D4-4：性格動作演完再說 */ && !offline && h && !h.hw /* §D4-2：受傷走回來的路上不碰突發事件 */ && !heroHidden(h) && !pipIn() && !(typeof sleeping === 'function' && sleeping()) && hourOf() >= 8 && hourOf() < 19 && (h.act === 'hunt' || (h.leg && h.leg.big) || (typeof heroMap === 'function' && heroMap(h) === 'vil' && !['home', 'bed'].includes(h.act)));
 function evDefer(h, e){ if (offline || !EV_OUT.includes(e) || evOutNow(h)) return false; h.evLater = { e, d:S.day }; return true; }
 setInterval(() => { try { const h = S && H(); if (!h || !h.evLater) return; if (S.day - h.evLater.d > 1) { h.evLater = null; return; } if (evOutNow(h)) { const e = h.evLater.e; h.evLater = null; randomEvent(e); } } catch (e) {} }, 1500);
 const evZone = h => h.act === 'hunt' && h.zone >= 0 && ZONES[h.zone] ? h.zone : Math.max(0, Math.min(6, bestSafeZone()));   // 他現在打的那一區（不在野外就看平常打的那區）
@@ -3064,7 +3064,7 @@ function tmGiveUpAsk(){ const h = H(), o = h.mission; if (h.act !== 'mission' ||
   if (o.guAsked || (S.q && S.q.key === 'giveup' && S.q.data && S.q.data.id === o.id)) return; o.guAsked = 1;
   ask('giveup', txt, ['好，回來吧（放棄，沒報酬）', '再撐一下（心情會掉）'], { id:o.id }); }
 QH.giveup = (i, d) => { const h = H(), o = h.mission; if (!o || !o.lv || o.lv.done || (d && d.id !== o.id)) return;   /* v22.39：最後一隻在倒下（等動畫）時不算撤退、不講話 */
-  if (i === 0) { if (typeof taCut === 'function' && taCut()) return; /* §D4-3：性格動作演到一半先照算 */ if (o.lv.endWait) return; tmQuit(h, o, 'hero'); say(pickS(['謝謝老闆……下次我會更強', '對不起，我先回來了'])); }
+  if (i === 0) { if (typeof taCut === 'function' && taCut()) return; /* §D4-4：性格動作演到一半先照算 */ if (o.lv.endWait) return; tmQuit(h, o, 'hero'); say(pickS(['謝謝老闆……下次我會更強', '對不起，我先回來了'])); }
   else { adj('mood', -5); if (i < 0) say(pickS(['……好吧，那我再撐撐看', '沒人回我，那就繼續吧'])); else say(pickS(['好……我再拚拚看', '知道了，再撐一下'])); } };   // 12/2 05:47 開發者：不回答也扣心情
 // 任務頁「正在做」（排程下面，草圖_叫回來.png）
 let RC_ARM = 0;
@@ -3080,7 +3080,7 @@ function tmCard(h){ const o = h.mission, k = h.act === 'mission' && tmKind(o);
     <div style="font-size:12px;color:#8a7560;margin-top:4px">叫回來＝放棄這個任務，沒有報酬</div></div>`; }
 function tmRecall(){ const h = H(), o = h.mission; if (h.act !== 'mission' || tmKind(o) !== 'open' || (typeof withPerson === 'function' && withPerson(o))) { RC_ARM = 0; return; }
   if (!RC_ARM) { RC_ARM = 1; setTimeout(() => { RC_ARM = 0; }, 4000); return; }
-  RC_ARM = 0; if (typeof taCut === 'function' && taCut()) { toast('他已經要回去了'); return; }   // §D4-3：性格動作演到一半，先照算
+  RC_ARM = 0; if (typeof taCut === 'function' && taCut()) { toast('他已經要回去了'); return; }   // §D4-4：性格動作演到一半，先照算
   if (o.lv && o.lv.endWait) return; tmQuit(h, o, 'boss'); say(pickS(['好，我回去了', '收到，馬上回去'])); }
 
 // ---------- v21.28 退休照「預計年資」（開發者 12/11 下午，清單 93～97）----------　§J5-1 §A1-3

@@ -1698,7 +1698,7 @@ function drawSprite(c, h, x, y, lying, now, opt){
   const far = moving && Math.abs(gx - h.x) > 20;   // v21.38（錯 S）：一次要走一段距離時臉朝走的方向；站著打、往後小退一步才朝敵人
   const left = opt ? opt.left : foe && !far ? foe.x < h.x : moving && gx < h.x - .6;
   if (lying) kind = 'down';
-  else if (opt && opt.pose) { kind = opt.pose[0]; f = opt.pose[1]; }   // §D4-3：性格動作指定姿勢（trait_act.js）
+  else if (opt && opt.pose) { kind = opt.pose[0]; f = opt.pose[1]; }   // §D4-4：性格動作指定姿勢（trait_act.js）
   else if (opt && opt.atk) { kind = 'attack'; f = Math.floor(now / 100) % 6; }
   else if (opt && opt.atkT != null && now >= opt.atkT && now - opt.atkT < 600) { kind = 'attack'; f = Math.min(5, Math.floor((now - opt.atkT) / 100)); }   // v17.49：指定這一下揮擊的時間（村子裡的鬥技場）
   else if (!opt && heroFx(h, now) && heroFx(h, now).hits) { const fx = heroFx(h, now), wp = EQ_WP[h.cls] || 'sword';   // v18.6：每打一下揮一次（跟跳出來的數字對上）

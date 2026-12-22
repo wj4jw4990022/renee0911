@@ -192,7 +192,7 @@ function tacPick(){ const h = H(), cur = h.tac || 0;
     renderAll(); }); }
 function doCmd(k){
   if (S.agOut && k !== 'file' && k !== 'tac' && k !== 'talk' && k !== 'night') { toast(typeof bigWait === 'function' && bigWait(H()) ? '他有事想當面問你，等你回來再說' : '你出門了，等你回來才能當面叫他'); return; }   // v19.9（業-1）；v22.18（開發者 12/16「下面的提示詞很奇怪」選「改文字」）：村裡的選單沒有方針、也沒人傳話，拿掉「方針可以請人傳話」；他頭上有問號時改說他在等你
-  if (!['tac', 'file', 'talk', 'heart', 'quit', 'night', 'cheer'].includes(k) && typeof taCut === 'function' && taCut()) { toast('他已經要回去了'); return; }   // §D4-3：性格動作演到一半叫他換地方、回村
+  if (!['tac', 'file', 'talk', 'heart', 'quit', 'night', 'cheer'].includes(k) && typeof taCut === 'function' && taCut()) { toast('他已經要回去了'); return; }   // §D4-4：性格動作演到一半叫他換地方、回村
   if (['tac', 'file', 'talk', 'heart', 'quit', 'zone', 'night'].includes(k)) { const h = H();
   if (k === 'tac') { tacPick(); return; }
   if (k === 'zone') { cellCard('go'); return; }
@@ -201,7 +201,7 @@ function doCmd(k){
   if (k === 'night') { const i = TALK.findIndex(t => t.k === 'night'); if (i >= 0) { const st = talkState(h, TALK[i]); if (st.off) toast(st.t); else talk(i); } return; }   // v22.15：跟互動選單裡的「今晚加班」同一則訊息（打怪中照樣打完這一場才回）
   if (k === 'heart') { const i = TALK.findIndex(t => t.k === 'heart'); if (i >= 0) { const st = talkState(h, TALK[i]); if (st.off) toast(st.cd ? `聊心事還要等 ${talkLeft(h, 'heart')} 個月` : st.t); else talk(i); } return; }
   if (k === 'quit' && typeof withPerson === 'function' && withPerson(h.mission)) { say(pickS(['還有人在等我，不能丟下', '我不走，要做到完'])); return; }   // v22.05
-  if (k === 'quit') { hCard(`撤退＝這次任務失敗，沒有報酬`, [['y', '叫他撤退', '', 0], ['n', '再撐一下', '', 1]], v => { if (v === 'y' && typeof taCut === 'function' && taCut()) { toast('他已經要回去了'); return; } /* §D4-3：演到一半先照算 */ if (v === 'y' && h.mission && h.mission.lv && !h.mission.lv.done && !h.mission.lv.endWait /* v22.39：最後一隻在倒下就不撤 */) { tmQuit(h, h.mission, 'boss'); say('……好，我先撤'); } else if (v === 'y' && !(h.mission && h.mission.lv && h.mission.lv.endWait)) toast('他已經要回去了'); }); return; }
+  if (k === 'quit') { hCard(`撤退＝這次任務失敗，沒有報酬`, [['y', '叫他撤退', '', 0], ['n', '再撐一下', '', 1]], v => { if (v === 'y' && typeof taCut === 'function' && taCut()) { toast('他已經要回去了'); return; } /* §D4-4：演到一半先照算 */ if (v === 'y' && h.mission && h.mission.lv && !h.mission.lv.done && !h.mission.lv.endWait /* v22.39：最後一隻在倒下就不撤 */) { tmQuit(h, h.mission, 'boss'); say('……好，我先撤'); } else if (v === 'y' && !(h.mission && h.mission.lv && h.mission.lv.endWait)) toast('他已經要回去了'); }); return; }
   }
   const h = H(); if (h.cmdDay !== dk()) { h.cmdDay = dk(); h.cmdN = 0; }
   h.cmdN++; const over = h.cmdN - cmdTol(h);
