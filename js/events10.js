@@ -13,10 +13,14 @@ function tourMkPpl(){ const h = H(), L = [{ n:h.name, me:1, k:1, tag:'你家' }]
   return L.sort(() => Math.random() - .5); }
 function tourPpl(P){ const P0 = powerS(H()); return S.tour.ppl.map(x => ({ ...x, P:x.me ? P : P0 * x.k })); }
 let TBET = 100;
+const tourFee = () => 100 + rkx() * 100;
+// 報名前先聊兩輪，再打開報名頁
+const tourCtx = () => { const n = npc('rival'), rv = n && n.alive ? n : null; return { flags:[rv ? '有勁敵' : '沒勁敵'], v:{ 勁敵:rv ? rv.name : '金獅的勇者' } }; };
+function tourAsk(){ const fee = tourFee(); bigPre(9, tourCtx(), () => tourRegPop(fee), 2); }
 function tourRegPop(fee){ const h = H(), L = S.tourPre = S.tourPre || tourMkPpl(), want = tWants(h), no = tHates(h);
   const line = want ? (npc('rival') && npc('rival').alive ? `老闆，我想參加！<br>這次一定要贏${esc(npc('rival').name)}那傢伙。` : '老闆，我想參加！') : no ? '……我可以不要去嗎？' : '武鬥大會啊……你覺得呢？';
   const card = x => `<div class="pb ns tbk${x.me ? ' me' : ''}">${x.me ? pimg(h) : x.npc ? pimg(npc(x.npc)) : faceOf(null, x.n)}<div><b>${esc(x.n)}</b><small>${x.tag}</small></div></div>`;
-  e10Pop(`<div class="tbh"><span class="pb ns">${pimg(h)}</span><div class="pb ns">${line}</div></div>
+  e10Pop(`<div class="tbh"><span class="pb ns">${pimg(h)}</span><div class="pb ns">${typeof AB_LINE !== 'undefined' && AB_LINE ? esc(AB_LINE) + (h.bedDays > 0 ? '<br>' + line : '') : line}</div></div>
     <div class="tbr"><div class="tbc">${L.slice(0, 4).map(card).join('')}</div><div class="tbm"><svg class="tbl" viewBox="0 0 64 100" preserveAspectRatio="none">${[1, -1].map(k => { const X = x => k > 0 ? x : 64 - x; return `<path d="M${X(0)} 12.5H${X(10)}V37.5H${X(0)}M${X(10)} 25H${X(20)}M${X(0)} 62.5H${X(10)}V87.5H${X(0)}M${X(10)} 75H${X(20)}M${X(20)} 25V75M${X(20)} 50H${X(28)}"/>`; }).join('')}</svg><span class="tbt">${IC('金牌', 3)}</span></div><div class="tbc">${L.slice(4).map(card).join('')}</div></div>
     <div class="pb ns tbet">${IC('金幣', 2)}<div><b>押${esc(h.name)}贏</b><small>贏了拿 4 倍</small></div><button class="pb" data-tb="-">－</button><b class="pb ns">${gIC(fmt(TBET))}</b><button class="pb" data-tb="+">＋</button></div>
     <button class="pb tgo" data-tb="go">報名（${fmt(fee)} 金${TBET ? `＋押 ${fmt(TBET)}` : ''}）</button><div class="bzbt"><button class="pb" data-tb="no">不報名</button><button class="pb" data-tb="wait">等我回來才開打</button></div>
