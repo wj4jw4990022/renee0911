@@ -428,11 +428,19 @@ function ownChoice(){
   if (h.trait === 'careful' && z > 0 && ratio(h, zD(z)) < 1.5) z--;
   return z + 1;
 }
-function setAct(a){ const h = H(); h.act = a; if (a === 'bed' && !clinicOn()) h.bedHome = 1;   /* §D4-2b 檢查員：第一個月不管為什麼躺床，都記住在家躺（跨月也不搬） */ if (a === 'slack' || a === 'strike') h.misDay = S.day;   /* v17.101：擺爛、罷工的日子（責備看時機） */ if (a !== 'hunt') h.zone = -1; if (a === 'rest') h.restStreak++; else if (a !== 'bed') h.restStreak = 0; }
+function setAct(a){ const h = H(); if (a === 'visit' && h.mission) misPark(h); h.act = a; if (a === 'bed' && !clinicOn()) h.bedHome = 1;   /* §D4-2b 檢查員：第一個月不管為什麼躺床，都記住在家躺（跨月也不搬） */ if (a === 'slack' || a === 'strike') h.misDay = S.day;   /* v17.101：擺爛、罷工的日子（責備看時機） */ if (a !== 'hunt') h.zone = -1; if (a === 'rest') h.restStreak++; else if (a !== 'bed') h.restStreak = 0; }
 // v19.0（A1 離線-2）：你不在時放假過生活、不打架
 const isFight = o => !!o && o.D > 0 && !MSPOT[o.ag];
 function offMisHold(h){ if (!h.mission) return; if (h.campOut && typeof campEnd === 'function') campEnd(h); delete h.mission.stay;   /* v21.91：人回村子了，住在獵人小屋的記號拿掉 */ h.offMis = { o:h.mission, days:h.actDays || 1, at:dk() }; h.mission = null; h.actDays = 0; h.act = 'idle'; h.zone = -1; h.target = null; h.fighting = false; h.x = h.tx = GX; h.y = h.ty = GY; }
 // 回到畫面：把放下的委託接回來（他正在養傷、不在村子、手上有別的事，就等他空下來那一週再接）
+// §I2-6（第二階段試跑第 2 條，方絢 12/22 選「先放著，回來接著做」）：回老家、去看孩子時手上那件委託先放著（進度留著、不過期），他回來休息後的下一週 dayStart 的 offMisBack 接回來。原本沒人收，回來後被下一件蓋掉
+//   人不搬位置（跟 offMisHold 不同）：在野外的要自己走回村口搭車（trip.js trOut）
+let PARKN = null;
+function misPark(h){ const o = h.mission; if (!o) return; if (h.campOut && typeof campEnd === 'function') campEnd(h); delete o.stay;
+  if (h.offMis) { S.queue.unshift(o); }   // 已經有一件放著（很少見）：這件排回最前面
+  else h.offMis = { o, days:h.actDays || 1, at:dk() };
+  h.mission = null; h.actDays = 0; h.target = null; h.fighting = false; PARKN = o.n; if (offline) parkSay(); else queueMicrotask(parkSay); }
+function parkSay(){ if (!PARKN) return; const n = PARKN; PARKN = null; sysSee(`「${qShort(n)}」先放著，${H().name}回來再接著做`); }   // 緊接在「連夜趕回老家」那句後面
 function offMisBack(h){ const m = h && h.offMis; if (!m || offline) return false; if (['dead', 'retired', 'left', 'dying'].includes(h.act)) { delete h.offMis; return false; }
   if (h.mission || h.bedDays > 0 || h.goneDays > 0 || h.privDays > 0 || h.visit > 0 || h.strikeDays > 0 || h.slackDays > 0 || h.trainDays > 0 || h.jailed) return false;
   delete h.offMis; if (h.campOut && typeof campEnd === 'function') campEnd(h); if (m.o.d0 != null && m.at != null) m.o.d0 += Math.max(0, dk() - m.at);   /* v21.36（第六輪試跑錯 J）：放著的那幾週不算進「已經第幾週」，不然一回來他就說想放棄 */ if (m.o.lv && m.o.lv.vhp != null && !m.o.lv.done) m.o.lv.vhp = 100;   /* v21.41（第七輪試跑錯 X、建議 142）：放著的救援、護送，接回來時要救的人血補滿 */ h.mission = m.o; h.mission.reGo = dk();   /* v21.92：這週是從村子重新出發，早上在家準備，不是在營地醒來 */ h.actDays = Math.max(1, m.days || 1); setAct('mission'); return true; }
@@ -849,7 +857,7 @@ const QH = {
     if (chance(.5)) { addFame(20); ev('good', '勝訴', '官司打贏了，反而讓事務所名聲更響亮'); }
     else { S.gold -= d.c * 2; addFame(-30); ev('bad', '敗訴', `官司打輸了，賠了 ${fmt(d.c * 2)} 金，還丟了面子`); } },
   family(i){ const h = H();
-    if (i === 0 || i < 0) { kidGoOff(h); h.visit = 4; setAct('visit'); h.alpha = 0; adj('trust', 8); remember('familyOk'); sys(`${h.name}連夜趕回老家`); if (chance(.3)) { ev('bad', '告別', `${h.name}的家人還是走了，但${pron(h)}趕上了最後一面`); adj('mood', -15); logLife('家人過世，趕上了最後一面'); } return; }
+    if (i === 0 || i < 0) { kidGoOff(h); h.visit = 4; setAct('visit'); h.alpha = 0; adj('trust', 8); remember('familyOk'); sys(`${h.name}連夜趕回老家`); parkSay(); if (chance(.3)) { ev('bad', '告別', `${h.name}的家人還是走了，但${pron(h)}趕上了最後一面`); adj('mood', -15); logLife('家人過世，趕上了最後一面'); } return; }
     if (i === 1) { if (chance(.5)) { ev('bad', '遺憾', `${h.name}的家人在${pron(h)}趕回去之前就走了`); adj('mood', -30); adj('trust', -10); h.st.forced += 10; remember('familyLate'); logLife('沒能見到家人最後一面'); say('……我沒趕上。如果那天我直接回去就好了'); } else { kidGoOff(h); h.visit = 3; ev('warn', '家書', `${h.name}說做完手上的工作就回老家探望`); } return; }
     adj('trust', -20); adj('mood', -20); h.st.forced += 15; remember('familyNo');
     if (chance(.5)) { ev('bad', '遺憾', `${h.name}的家人過世了，${pron(h)}沒能回去`); logLife('家人過世時，被經紀人留下來工作'); say('……我永遠不會原諒你'); adj('trust', -15); } else say('……好。我留下來'); },   // v20.99（12/8 試跑）：原本「……知道了」被換成被罵時的話
