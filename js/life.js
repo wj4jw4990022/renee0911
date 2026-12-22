@@ -505,18 +505,12 @@ const HORSE_COLS = ['棕', '黑', '白', '花'];
 function newHorse(by, bond = 0){ return { since:S.day, name:pick(HORSE_NAMES), col:pick(HORSE_COLS), bond, by, born:S.day }; }
 function horseSpd(h){ const b = h && h.horse ? h.horse.bond || 0 : 0; return b >= 100 ? 1.3 : b >= 50 ? 1.15 : 1; }
 const horseOk = h => h && h.horse && !((h.horse.hurt || 0) > S.day);
-function buyHorse(){
-  const h = H(); if (h.horse) return toast('已經有馬了'); if (S.gold < HORSE_PRICE) return toast('錢不夠');
-  S.gold -= HORSE_PRICE; finAdd('shop', -HORSE_PRICE); h.horse = newHorse('you');
-  adj('trust', 8 + (dw(h, 'independence') || dw(h, 'curiosity') ? 5 : 0)); adj('mood', 10);
-  ev('good', '送馬', `你送了${h.name}一匹${h.horse.col}色的馬，${pron(h)}幫牠取名叫「${h.horse.name}」`); logLife(`收到經紀人送的馬「${h.horse.name}」`);
-  say(pickS(['真的嗎！？謝謝老闆！', `「${h.horse.name}」，以後請多指教！`])); renderAll();
-}
+function buyHorse(){}   // §I5 12/22：改成先挑顏色、取名字（horse.js hsGift）
 function horseMonthly(h){
   const hs = h.horse; if (!hs) return;
   if (['hunt', 'mission'].includes(h.act) || h.leg) hs.bond = Math.min(100, (hs.bond || 0) + 3);
   if (hs.by === 'you') { S.gold -= HORSE_FEED; finAdd('other', -HORSE_FEED); }
-  if (S.day - (hs.born ?? hs.since) >= 180) { ev('', '馬退休', `「${hs.name}」老了，回馬廄養老`); logLife(`陪了自己很多年的馬「${hs.name}」退休了`); S.oldHorses = (S.oldHorses || 0) + 1; h.horse = null; }
+  if (S.day - (hs.born ?? hs.since) >= 180) { ev('', '馬退休', `「${hs.name}」老了，回馬廄養老`); logLife(`陪了自己很多年的馬「${hs.name}」退休了`); S.oldHorses = (S.oldHorses || 0) + 1; S.oldH = { name:hs.name, coat:hs.coat, mane:hs.mane }; h.horse = null; }
 }
 function raceTick(h){
   if (offline || moNow() !== 4 || S.raceY === curY() || !lifeOk(h)) return;
@@ -655,7 +649,7 @@ function aucWin(L, p){
   S.gold -= p; finAdd('shop', -p); A.log.push(`你以 ${fmt(p)} 標下了${L.n}`);
   if (L.k === 'tr') { h.charms.push(L.v); logLife(`在拍賣會標到${L.n}`); }
   if (L.k === 'forge') h.wf = Math.min(FORGE_MAX, (h.wf || 0) + 1);
-  if (L.k === 'horse') { h.horse = newHorse('you', 30); logLife(`在拍賣會得到名馬「${h.horse.name}」`); }
+  if (L.k === 'horse') { h.horse = newHorse('you', 30); h.horse.nn = 1; logLife('在拍賣會得到一匹名馬'); }
   if (L.k === 'relic') h.wpn = Math.min(3, h.wpn + 1);
   if (L.k === 'gold') { const g = Math.round(p * rand(1.1, 1.5)); S.gold += g; finAdd('other', g); A.log.push(`轉賣拿回 ${fmt(g)}`); }
   adj('mood', 6);
@@ -789,7 +783,7 @@ function lifeBind(B){   // ui.js renderSheet 結尾：相簿、成就的按鈕
 }
 function horseLine(h){
   const hs = h.horse; if (!hs) return '';
-  return `<div class="pb ofc"><div class="ofr"${TIPA('馬', '馬', '感情 50 以上跑比較快，100 最快；每個月騎就會增加')}>${IC('馬', 2)}<b class="f16">「${esc(hs.name)}」</b><span class="f14 mu">${hs.col}色${hs.by === 'you' ? '・你送的' : ''}</span><span class="rsp"></span>${IC('心情', 1)}<b class="f16">${Math.round(hs.bond || 0)}</b></div></div>`;
+  return `<div class="pb ofc"><div class="ofr"${TIPA('馬', '馬', '感情 50 以上跑比較快，100 最快；每個月騎就會增加')}>${typeof hsImg === 'function' ? hsImg(hsFix(hs), 1.5) : IC('馬', 2)}<b class="f16">「${esc(hs.name)}」</b><span class="f14 mu">${hs.col}色${hs.by === 'you' ? '・你送的' : ''}</span><span class="rsp"></span>${IC('心情', 1)}<b class="f16">${Math.round(hs.bond || 0)}</b></div></div>`;
 }
 
 // =====================================================================

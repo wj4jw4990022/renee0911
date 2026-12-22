@@ -178,7 +178,7 @@ let G_MUL = 1;
 // v21.64（開發者 12/13「勇者在村莊走路的速度太快了，移動速度跟野外一樣」）：村子裡走路＝野外的 34（跛腳一樣打折）；走得慢的份用時鐘放慢補回來（V.slow，main.js slowMul），幾點到照舊
 // 12/21：村子裡走路、走階梯、走門前小路都是 50（VIL_K＝WILD_K＝50÷34）；時鐘放慢的份照原本 34 算（V.slow 除回 VIL_K），所以時間流速跟原本一樣，只是比較早走到
 const VIL_K = WILD_K, V_SPD = 34 * VIL_K, vLame = h => (hasP(h, 'lame') ? [.7, .85, .95][h.aid || 0] : 1) * (hwOn(h) && !vCarry() ? HW_SPD[h.hw.k] || .6 : 1);   // §D4-2：受傷走回來比較慢（被擡著的照擡的人走）
-function vilTick(dt0, now){ homeSync(H());
+function vilTick(dt0, now){ homeSync(H()); if (S.hero && S.hero.horse && !hwOn(S.hero)) hsVilTick(S.hero, heroMapRaw(S.hero));   /* §I5：馬拴著、跟著他（horse.js） */
   const dt = dt0 * Math.max(0, Math.min(G_MUL, 30)), h = H(), raw = heroMapRaw(h), alive = !['dead', 'retired', 'left'].includes(h.act) && !heroHidden(h);
   if (V.lastRaw === 'vil' && raw !== 'vil' && alive && V.x != null && !offline) { V.exiting = now + 3000; V.exT = 0; }   // §D3-3a v23.09（方絢 12/22）：出門前不再憑空補藥水，改成公會每天送到事務所櫃子（gldpot.js）   // 要出門：先走到村口（v21.64：走多久都等他，走到才出發）
   else if (V.exiting && raw === 'vil') V.exiting = 0;   // v21.64：還沒走到村口就改變主意：從現在的地方接著走，不跳回村口
@@ -188,7 +188,7 @@ function vilTick(dt0, now){ homeSync(H());
   if (raw !== 'vil' && !V.exiting) { V.inside = null; V.pk = null; V.p = 0; V.fa = 1; return; }
   if (CH && !V.inside) { const c = chasePos(now); V.t = 0; V.st = null; V.x = c.hx; V.y += clamp(V_WALK - V.y, -40 * dt, 40 * dt); V.mv = c.run; V.left = false; V.pk = null; V.p = 0; V.fa = 1; return; }   // v17.90：抓小偷
   if (vMeet()) { if (V.x == null || V.inside || V.pk || V.st || (V.t || 0) !== 0 || V.exiting) S.carry.ph = 'carry'; else { carryMeetTick(dt, dt0); return; } }   // §D4-2 v23.06：擔架還沒走到他身邊，他在原地等（不在大街上就直接擡）
-  let goal = V.exiting ? ['gate', 0] : vilGoal(h), tx;
+  let goal = V.exiting ? hsExitGoal(h) : vilGoal(h), tx;   /* §I5：有馬的先到住的地方門口上馬，再騎去村口 */
   const inGoal = goal && goal[1] ? goal[0] : null;
   if (V.x == null && inGoal && vDoor(inGoal)) { V.t = VT[inGoal] || 0; V.pk = inGoal; V.p = 0; V.fa = 1; vOnPath(); V.inside = null; return; }   // 剛載入：v20.82（開發者 12/7「勇者還沒走到家，卻跳出在家睡覺的動畫」）不再直接放進屋裡，從門前小路走進去、進了門小窗才出來
   // 在門前小路上（或屋裡），但現在要去別的地方：先在門口淡入，再沿小路走出來
@@ -211,7 +211,7 @@ function vilTick(dt0, now){ homeSync(H());
   { const tt = goal ? (VT[goal[0]] ?? 0) : (V.t || 0);
     if (tt !== (V.t || 0)) { onT = false; const nx = V.t + Math.sign(tt - V.t), a = Math.min(V.t, nx), up = V.t === a, SA = stairOf(a, up, V.x ?? tx, tx), here = up ? SA.lo : SA.hi, there = up ? SA.hi : SA.lo;
       tx = here; if (Math.abs(V.x - here) < 2 && Math.abs(V.y - V_WALK) < 1) { V.st = { from:V.t, to:nx, p:0, x0:here, x1:there }; return; } } }
-  const d = tx - V.x, far = Math.abs(d), sp0 = V_SPD * vLame(h), sp = sp0 * dt * (hwOn(h) && !vCarry() && hwPause(now) && !V.pk ? 0 : 1);   // §D4-2：一跛一跛，走幾步停一下
+  const d = tx - V.x, far = Math.abs(d), sp0 = V_SPD * vLame(h), sp = sp0 * hsVilSp(h) * dt * (hwOn(h) && !vCarry() && hwPause(now) && !V.pk ? 0 : 1);   // §D4-2：一跛一跛，走幾步停一下
   V.mv = far > 1.5; if (V.mv && (goal || V.exiting)) V.slow = sp0 / VIL_K / (V.exiting ? 150 : far > 150 ? 130 : 70);   // 原本的速度，拿來算時鐘要放慢多少
   if (V.mv) { V.left = d < 0; V.x += Math.sign(d) * Math.min(far, sp); }
   const atDoor = goal && onT && far < 3, ty = atDoor && goal[1] ? V_DOOR : atDoor && goal[2] ? goal[2] : V_WALK;
@@ -244,7 +244,7 @@ const LZ = {
   sleep: { n:'早點睡',       g:['home', 1],  txt:() => '累了，早點睡' },
   nap:   { n:'補眠',         g:['home', 1],  txt:() => '在家補眠，晚上要上工' },   // v18.7：夜間任務的白天
   pray:  { n:'去神殿祈禱',   g:['temple', 0], txt:() => '在神殿祈禱' },   // v18.33 開發者 12/1：新增 6 種
-  horse: { n:'照顧馬',       g:['stable', 0], txt:() => `在馬廄照顧${(H().horse || {}).name || '馬'}` },
+  horse: { n:'照顧馬',       g:['home', 0], txt:() => `在門口幫${(H().horse || {}).name || '馬'}刷毛` },
   kids:  { n:'陪小孩玩',     g:['stage', 0], txt:() => '在廣場陪小孩玩' },
   guild: { n:'去公會交流',   g:['guild', 0], txt:() => '在公會和冒險者聊天' },
   stars: { n:'看星星',       get g(){ return starUp() ? ['pond', 0] : ['stage', 0]; },  txt:() => starUp() ? '躺在草地上看星星' : '在廣場等天黑' },
@@ -774,7 +774,7 @@ function drawVillage(now){
       if (b.k === 'office' && typeof boxCabFixed === 'function') boxCabFixed(Math.round(b.x + b.w / 2) - 26, gy, now);   // §錢-2 87-17：事務所門左邊的藥水櫃（平常關著）   // v19.10（設-5）：蓋了哪些設施，外面就多小東西
       if (b.k === 'clinic' && typeof clinicProps === 'function') clinicProps(ix, iy, F[0], F[1], now);   // v22.16：事務所捐錢，診所外面跟著變（js/office5.js）
       if (b.k === 'smith') { for (let i = 0; i < 3; i++) { const q = (now / 900 + i / 3) % 1; ctx.fillStyle = `rgba(210,210,210,${.55 - q * .55})`; ctx.fillRect(ix + 13 + Math.sin(q * 6) * 2, iy - 1 - q * 20, 3 + q * 3, 3 + q * 3); } smithFire(ix, iy, now); if (typeof smithProps === 'function') smithProps(ix, iy, F[0], F[1], now); }   // v22.35：鐵匠鋪換成跟村子同畫風的圖（開發者 12/16 選甲），煙從新煙囪冒、爐火一閃一閃
-      if (b.k === 'stable' && h.horse && heroMap(h) === 'vil' && !(h.leg && h.leg.mode === 'horse') && !lzAt(h, 'horse')) drawRideSpr(ctx, 'horse_stand', ix + F[0] - 10, gy - 1, false);
+      hsBld(b, ix, F, gy, now);   // §I5：住處門口拴他的馬、事務所旁邊拴你的馬、馬廄養退休的馬（horse.js）
       const label = b.k === 'home' ? (HOME_B !== 'home' ? '出租小屋' : `${h.name}${famRing(h) ? '家' : '的家'}`) : b.k === 'office' ? `${agName()}事務所` : sh ? sh.shop.slice(0, 4) : b.k === 'house' ? '' : b.n;
       const hNear = heroMap(h) === 'vil' && V.x != null && !V.inside && (V.t || 0) === t && Math.abs(V.x - (ix + F[0] / 2)) < 30;   /* v21.26：走過去的時候也收（試玩報告「小小楓家」） */   // v20.84（12/8 試跑「鐵 鐵牛 家」）：他站在門牌前面，門牌先收起來，不跟他的名字疊在一起
       if (label && !hNear && !(b.k === 'office' && typeof elvNoTag === 'function' && elvNoTag())) nameTag(ctx, label, ix + F[0] / 2, gy + 9, b.k === 'office' || b.k === 'home' ? 'hero' : 'npc');
@@ -1085,7 +1085,7 @@ function drawMap(now){
       const lying = view === 'vil' ? h.act === 'dying' || (vCarry() && (!vMeet() || S.carry.w != null)) : (h.act === 'bed' && !hwOn(h)) || h.act === 'slack' || h.act === 'dying' || sleeping() || !!(SCN && !SCN.off && SCN.down) || !!(ELX && ELX.down) || (mPhase(h) === 'camp' && !postZ(h) && !(typeof mcTent === 'function' && mcTent(h)) && (hourOf() >= 22.5 || hourOf() < 6.5));
       if (!lying) { ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(hx0, hy0 + 1, 8, 2.6, 0, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(242,193,78,' + (.55 + .25 * Math.sin(now / 400)) + ')'; ctx.lineWidth = .8; ctx.beginPath(); ctx.ellipse(hx0, hy0 + 1, 9.5, 3.2, 0, 0, 7); ctx.stroke(); }   // v17.1：主力腳下光圈
       if (view === 'vil' && vMeet()) drawCarryEmpty(now, Math.round(hy0)); else if (view === 'vil' && vCarry()) drawCarry(now, Math.round(hx0), Math.round(hy0));
-      RIDE_FRONT = null; RIDE_HA = 1; const ride = view === 'vil' ? 0 : drawRide(now, h, Math.round(hx0), Math.round(hy0));   // v17.12：馬、驛馬車、傳送陣
+      RIDE_FRONT = null; RIDE_HA = 1; const ride = view === 'vil' ? (lying ? 0 : hsVilRide(now, h, Math.round(hx0), Math.round(hy0))) : drawRide(now, h, Math.round(hx0), Math.round(hy0));   // v17.12：馬、驛馬車、傳送陣
       ctx.globalAlpha = h.alpha * vfa * RIDE_HA;
       { const t = ctx.getTransform(), Y = Math.round(hy0) - 8; HERO_SCR = { x:t.a * Math.round(hx0) + t.e, y:t.d * Y + t.f, r:18 * t.a, at:now }; if (ride === 'hide') HERO_TOP = { up:22 * t.d, at:performance.now() }; }   // v21.53：坐驛馬車時不畫他，「？」貼著車頂
         // v19.29：記住他畫在畫面哪裡（村子、野外都記），點他用這個判斷
@@ -1094,6 +1094,7 @@ function drawMap(now){
       else if (am && am.fight) { const R = arenaRound(now, am.kind); let ox = 0; if (R.p > .1 && R.p < .38) ox = 3;   // v17.49：鬥技場：踏步揮擊；對手回擊時後退＋閃
         if (!['train', 'coach', 'smith'].includes(am.kind) && R.r % 2 && R.p > .75 && R.p < 1) { ox = -2; if (Math.floor(now / 60) % 2) ctx.globalAlpha = h.alpha * vfa * .35; }
         drawSprite(ctx, h, Math.round(hx0 + ox), Math.round(hy0), false, now, { moving:false, left:false, atkT:R.t0 }); ctx.globalAlpha = h.alpha * vfa; }
+      else if (view === 'vil' && ride) { drawSprite(ctx, h, Math.round(hx0), Math.round(hy0) - ride, false, now, { moving:false, left:V.left, noEmo:true }); if (RIDE_FRONT) drawRideSpr(ctx, RIDE_FRONT[0], RIDE_FRONT[1], RIDE_FRONT[2], RIDE_FRONT[3], RIDE_AX); }   // §I5：在村子裡騎著馬走
       else if (view === 'vil') drawSprite(ctx, h, Math.round(hx0), Math.round(hy0), lying || (!V.mv && lzAt(h, 'stars')), now, { moving:V.mv || !!(LZ_W && LZ_W.mv) || (lzAt(h, 'kids') && Math.floor(now / 1600) % 2 === 1), left:lzAt(h, 'pray') ? false : LZ_W && !V.mv ? LZ_W.left : V.left, crouch:!V.mv && (lzAt(h, 'fish') || lzAt(h, 'pray')), noEmo:!V.mv && lzAt(h, 'stars') }); else if (ride !== 'hide') { const fx = heroFx(h, now), foe = h.target || (fx && (fx.ghost || fx.tg)) || scnFoe(h, now), d = foe && foe.x < hx0 ? -1 : 1; let ox = 0;
         if (fx && fx.charge) { const p = Math.max(0, now - fx.t) / 1000; if (p > 1.42 && p < 2.2) { ox = -d * Math.round(6 * Math.min(1, (p - 1.42) * 4) * (p < 1.9 ? 1 : (2.2 - p) / .3)); if (p < 1.75 && Math.floor(now / 60) % 2) ctx.globalAlpha = h.alpha * .35; } }   // v17.45：魔王反擊，被擊退
         else if (fx) { const p = Math.max(0, now - fx.t) / 1000, ha = fxHitAge(fx, now) / 1000, pd = p - fxDly(fx); if (ha > -.02 && ha < .28) ox = d * 2; if (fx.hurt && !fx.kill && pd > .72 && pd < .95) { ox = -d * 2; if (Math.floor(now / 60) % 2) ctx.globalAlpha = h.alpha * .35; } }   // 出手往前踏、被打到往後退＋閃
@@ -1179,7 +1180,7 @@ function mapClick(x, y){
        mayor:() => npc('mayor') && npc('mayor').alive ? openNpcPop('mayor') : toast('村長家'), tavern:() => npc('tao') && npc('tao').alive ? openNpcPop('tao') : toast('酒館'),
        arena:() => openSheet('office', 'comp'), stage:() => vcOpen('stage'), inn:() => vcOpen('inn'), house:() => vcOpen('house', o.i),   /* v21.55：看現在有誰（js/vcard.js） */
        gate:() => { if (V.look) return toast('村口'); V.pan = VW + 80; V.panT = performance.now(); },
-       stable:() => toast(h.horse ? `${h.name}的馬，每月飼料 ${HORSE_FEED} 金` : `馬一匹 ${HORSE_PRICE} 金，${h.name}存夠錢會自己來買`),
+       stable:() => toast(S.oldH ? `「${S.oldH.name}」在這裡養老` : `馬一匹 ${HORSE_PRICE} 金。${h.horse ? `${h.name}的「${h.horse.name}」拴在住的地方門口` : `${h.name}存夠錢會自己來買`}`),
        station:() => toast(`驛馬車：村口 ↔ 王都，一趟 ${COACH_FARE} 金（由${h.name}自己付）`),
        tailor:() => openSheet('gear', 'proc'),   /* v21.13：裁縫店做皮布已經有了（打造 › 加工），點了直接去 */ shop:() => openSheet('gear', 'shop'), grave:() => toast('墓園'), monument:() => toast(S.wall && S.wall.length ? `歷代勇者紀念碑：${S.wall.map(w => w.name).join('、')}` : '歷代勇者紀念碑：還沒有刻上名字'), rent:() => toast('空房：出租給外地人'), well:() => toast('水井'), garden:() => toast('菜園'), laundry:() => toast('晒衣繩'), pond:() => toast('池塘：可以釣魚'),
        telepad:() => toast(teleOpen() ? `傳送陣：一次 ${TELE_FEE} 金（事務所付），去王都以後很遠的地方時會用` : '傳送陣預定地：事務所升到「王國」階段才會蓋好'), home:() => toast(HOME_B !== 'home' ? `出租的小屋：一個月 260 金，${h.name}現在住${homeOf(h).n}` : `${h.name}${h.house ? '自己買的房子' : '租的小房子'}${kidHere(h) ? (famNoLove(h) ? '，和孩子一起住' : '，一家人住在這裡') : h.married ? '，和另一半一起住' : ''}${V.inside === 'home' ? '（現在在家）' : ''}`) })[o.k]();
@@ -2717,6 +2718,7 @@ function pickMode(h, fromX, toX){
 function legHours(h, mode, fromX, toX){
   const dist = Math.abs(toX - fromX);
   if (mode === 'tele') return .3;
+  if (mode === 'horse' && Math.min(fromX, toX) <= COACH_A() + 4 && Math.max(fromX, toX) >= hsEnt() - 10) { const seg = hsEnt() - Math.max(Math.min(fromX, toX), COACH_A()); return RIDE_H(h) + Math.max(0, dist - seg) / (UPH.horse * WILD_K * horseSpd(h)); }   // §I5-2 12/22：騎馬去王都約 1 小時（路上演趕路畫面，horse.js）
   if (mode === 'coach') { const lo = Math.min(fromX, toX), hi = Math.max(fromX, toX), seg = Math.max(0, Math.min(hi, COACH_B()) - Math.max(lo, COACH_A()));
     return .25 + (dist - seg) / (h.horse ? UPH.horse * WILD_K * horseSpd(h) : UPH.walk * WILD_K); }   /* v19.72：坐馬車那段瞬間到 */   // 平均等車 15 分鐘
   return dist / (UPH[mode] * (mode === 'horse' ? WILD_K * horseSpd(h) : mode === 'walk' ? WILD_K * (h.hw ? HW_SPD[h.hw.k] || .6 : 1) / (h.hw ? 1.25 : 1) : 1));   /* §D4-2：一跛一跛走，連停下來喘氣的時間一起算 */   // 12/15：他走路照野外新速度（你跑業務的 agwalk 不用這個，照舊）   // v17.102：馬的感情越好跑越快
@@ -2842,8 +2844,9 @@ function travelMonthly(h){
   h.trM = 0;
   if (h.horse && h.horse.by === 'you') return;   // v17.102：你送的馬，飼料由事務所付（life.js horseMonthly）
   if (h.horse) { if (h.wallet >= HORSE_FEED) { h.wallet -= HORSE_FEED; trPay(h, HORSE_FEED); } else { h.horse = null; ev('warn', '賣馬', `${h.name}養不起馬，只好把馬賣了`); if (!offline) say('……馬賣掉了，以後又要走路了'); } return; }
+  if (S.careP && S.careP.some(x => x.k === 'chorse' || x.k === 'chbuy')) return;   // 你正要送他、或他已經付錢了
   const want = h.wallet >= HORSE_PRICE + (h.goal === 'etf' ? 2000 : h.goal === 'health' ? 1200 : 300 + (hx(h, 'H') < .3 ? 600 : 0));   // v21.96：馬變 5000 金，改成「買完還剩多少」才買（原本 900～2600 是照 600 金的馬定的）
-  if (want && chance(.25)) { h.wallet -= HORSE_PRICE; trPay(h, HORSE_PRICE); h.horse = typeof newHorse === 'function' ? newHorse('self') : { since:S.day, name:'栗子' }; /* v18.19：自己買的馬也有名字（原本賽馬顯示 undefined） */ ev('good', '買馬', `${h.name}用自己的錢買了一匹馬（${HORSE_PRICE} 金），以後出門快多了`); if (!offline) say(pickS(['我買馬了！以後通勤快好多', '存了好久，終於有自己的馬了'])); }
+  if (want && chance(.25)) { h.wallet -= HORSE_PRICE; const hs = hsSelf(h); if (offline) CARE_FX.chbuy(h, { hs, wallet:HORSE_PRICE }); else careQ('chbuy', { hs, hr:15, wallet:HORSE_PRICE }); }   // §I5 12/22：照個性挑一匹（演一段），再問你叫什麼名字好（horse.js）
 }
 function trLine(){ const h = H(); if (!h || !(h.trSpent > 0)) return ''; return `<div class="k" style="font-size:12px;margin-top:6px">${h.name}自己付的交通費（車資、養馬）：這個月 ${fmt(h.trM || 0)} 金，累計 ${fmt(h.trSpent)} 金${h.horse ? ' · 有一匹馬' : ''}</div>`; }
 // 造型：站牌、傳送陣（馬、驛馬車 v17.39 改用 ART.ride）

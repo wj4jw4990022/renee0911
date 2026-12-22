@@ -61,7 +61,7 @@ let noSave = false;
 const BK_KEY = 'guyongzhe_backup';
 // v17.96：離線補跑用伺服器時間（網頁回應的 Date），改手機時間不能快轉；連不到伺服器最多補 OFF_MAX_NOCLK 個月，時間往回調也不會重算
 let SRV_OFF = null;
-const uiHold = () => !!document.getElementById('tmenu') || !!document.querySelector('#mission.on .flipc') /* v22.70：翻頁卡開著時間停住 */ || (typeof tutHold === 'function' && tutHold());   // v22.58：新手第一個月黃框出來時鐘停住（tut1.js）   // v21.42：互動選單開著
+const uiHold = () => hsHold() /* §I5-2：趕路畫面演的時候時間停住，演完一次算掉 */ || !!document.getElementById('tmenu') || !!document.querySelector('#mission.on .flipc') /* v22.70：翻頁卡開著時間停住 */ || (typeof tutHold === 'function' && tutHold());   // v22.58：新手第一個月黃框出來時鐘停住（tut1.js）   // v21.42：互動選單開著
 const tNow = () => Date.now() + (SRV_OFF ?? 0);
 async function syncClock(){
   try { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 3000);
@@ -178,7 +178,7 @@ let offline = false, stepAcc = 0, last = performance.now();
 function simulate(dt){
   const h = H(); if (((typeof TA !== 'undefined' && TA) || (typeof hmOn === 'function' && hmOn())) && !offline) return;   // §D4-4、§D4-5：性格動作、受重傷後的回憶演到一半，同一格剩下的時間不往前算
   if (S.paused || uiHold() || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;   // v21.42（建議 144，開發者 12/11 選甲）：互動選單開著時時間先停，不然白天想約、選完已經晚上
-  S.t += dt; stepAcc += dt;
+  S.t += dt; stepAcc += dt; roadTick(dt);
   if (typeof hidTick === 'function' && !offline) hidTick();   // v20.56：隱藏事件
   if (typeof gateBubNoon === 'function' && !offline) gateBubNoon(h);   // v22.69（試跑 v22.68）：出任務中，中午再問一次守門
   if (typeof mealTick === 'function') mealTick(h);   // v18.24：吃飯、洗澡的效果（離線也算）

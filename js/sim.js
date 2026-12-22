@@ -1878,7 +1878,7 @@ function npcLifeTick(){
 // ================= v9：武鬥大會 =================　§名-2
 const TOUR_NAMES = ['北境的狂戰士', '流浪劍客', '王都騎士見習生', '沙漠來的拳師', '神殿的武僧', '蒙面的怪人', '獵龍人', '前任冠軍'];
 const curY = () => Math.floor(S.day / 12) + 1;
-// v17.50：武鬥大會改成四年一次（第 4、8、12…… 年的 7 月報名、9 月比賽）
+// v17.50：武鬥大會改成四年一次（第 4、8、12…… 年的 8 月報名、10 月比賽）
 const TOUR_EVERY = 4, tourYear = y => y % TOUR_EVERY === 0;
 // 離下一屆的某個月份（7＝報名、9＝比賽）還有幾個月
 function monthsToTour(m){ const y = curY(), mo = S.day % 12; for (let k = 0; k <= TOUR_EVERY; k++) { const yy = y + k; if (tourYear(yy) && (k > 0 || mo <= m)) return k * 12 + m - mo; } return 0; }

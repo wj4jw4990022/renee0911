@@ -75,7 +75,7 @@ function aucWin(L, p){
   if (L.k === 'tr') { vaultAdd(L.v); logLife(`在拍賣會標到${L.n}`); }
   if (L.k === 'cube' || L.k === 's2') { S.mat = S.mat || {}; S.mat[L.k === 'cube' ? 'cube' : 's2'] = (S.mat[L.k === 'cube' ? 'cube' : 's2'] || 0) + 1; }
   if (L.k === 'set' && L.it && typeof setBoxAdd === 'function') { setBoxAdd(L.it); logLife(`在拍賣會標到${L.n}`); A.log.push('放進事務所的套裝櫃，到裝備頁給他穿'); }   // v22.04
-  if (L.k === 'horse') { h.horse = newHorse('you', 30); logLife(`在拍賣會得到名馬「${h.horse.name}」`); }
+  if (L.k === 'horse') { h.horse = newHorse('you', 30); h.horse.nn = 1; logLife('在拍賣會得到一匹名馬'); }
   if (L.k === 'gold') { const g = Math.round(p * rand(1.1, 1.5)); S.gold += g; finAdd('other', g); A.log.push(`轉賣拿回 ${fmt(g)}`); }
   adj('mood', 6); }
 // ================= 賽馬（K4-6c 甲：一條一條跑道看他們跑，跑完再跳名次） =================
@@ -102,7 +102,7 @@ function raceRun(mode, bet = 2, amt = 300){
     <div class="rct">${ents.map((e, i) => `<div class="rcl"><small>${i + 1}</small><span class="rcr" id="rcr${i}"><canvas width="32" height="30"></canvas>${e.me ? pimg(h) : faceOf(e.npc, e.n)}</span></div>`).join('')}<i class="rcf"></i></div>
     <div class="pb ns rcn" id="rcNow"></div><div class="tbh"><span class="pb ns">${pimg(h)}</span><div class="pb ns" id="rcSay">${mode ? `${esc(h.horse.name)}，我們上！` : '我在看台幫大家加油'}</div></div><div class="pb ns rcb">${esc(betTxt)}</div>
     <button class="pb tgo" id="rcGo" disabled>看名次</button>`, `賽馬大會・5 月・村口外草原`, '馬');
-  document.querySelectorAll('.rcr canvas').forEach(c => { try { drawRideSpr(c.getContext('2d'), 'horse_stand', 16, 29, false); } catch (e) {} });
+  document.querySelectorAll('.rcr canvas').forEach((c, i) => { try { const e = ents[i]; hsWith(e && e.me ? hsFix(h.horse) : { coat:pick(HS_COAT), mane:pick(HS_MN) }, () => drawRideSpr(c.getContext('2d'), 'horse_stand', 16, 29, false)); } catch (e) {} });   // §I5：跑的就是他那匹
   const t0 = performance.now(); clearInterval(RACE_T);
   RACE_T = setInterval(() => { const t = (performance.now() - t0) / 1000, el = $('rcNow'); if (!el || !$('mission').classList.contains('on')) { clearInterval(RACE_T); tell(); return; }
     const pos = ents.map(e => clamp(t / e.T + Math.sin(t * 2 + e.w) * .03 * (t < e.T ? 1 : 0), 0, 1));

@@ -40,7 +40,7 @@ const CARE_FX = {
   caid(h){ const a = h.aid || 0; if (a >= 2) return; h.aid = a + 1; adj('trust', 5); adj('mood', 6); ev('good', '輔具', `你幫${h.name}買了${['', '拐杖', '魔導義足'][h.aid]}`); },
   chorse(h, it){ if (h.horse) return careRefund(h, it, `${h.name}已經有馬了，準備的馬退回馬販`);
     h.horse = Object.assign(newHorse('you'), it.hs || {}); h.horse.since = S.day; h.horse.born = S.day; adj('trust', 8 + (dw(h, 'independence') || dw(h, 'curiosity') ? 5 : 0)); adj('mood', 10);
-    ev('good', '送馬', `你送了${h.name}一匹${h.horse.col}色的馬，${pron(h)}幫牠取名叫「${h.horse.name}」`); logLife(`收到經紀人送的馬「${h.horse.name}」`); },
+    ev('good', '送馬', `你送了${h.name}一匹${h.horse.col}色的馬，取名叫「${h.horse.name}」`); if (it.played) h.horse.out = 1; logLife(`收到經紀人送的馬「${h.horse.name}」`); },
   cmove(){}, cback(){},
 };
 // 每半秒看一次：排著的那件已經不在隊伍裡、也沒在演 → 算效果（演完、被打斷、過期、離線補算清掉，都走這裡）
@@ -113,8 +113,8 @@ function careItems(h){ const P = pron(h), L = [], away = busyAway(h) ? `${P}不�
   { const busy = !['idle', 'rest', 'home', 'hunt'].includes(h.act) || h.mission;
     add({ k:'train', sec:0, ic:'戰力', n:'特訓 1 週', s:'去鬥技場練・經驗變多', c:careCoachC(h), d:`你陪${P}去鬥技場，教練陪${P}練一週。經驗變多，但會很累。`, fx:['經驗 ＋', '體力 －'],
       opts:[['c', me ? '陪他去' : '讓他去', w('你在旁邊喊加油（有畫面）')], ['cself', '給他錢自己去', '信任不會漲']], done:careHas('ctrain') ? '已經排好了' : '', why:busy ? `${P}走不開` : '' }); }
-  add({ k:'horse', sec:1, ic:'馬', n:'送他一匹馬', s:'驚喜・跑得比較快', c:HORSE_PRICE, tag:'驚喜', d:`你牽著綁蝴蝶結的馬在事務所門口等${P}收工回來，${P}取好名字才算${P}的。每月飼料 ${HORSE_FEED} 金由事務所付。`, fx:['信任 ＋＋', '心情 ＋＋'],
-    opts:[['horse', '準備驚喜', '他收工回來才演']], done:h.horse ? '已經有馬了' : careHas('chorse') ? '在門口等他' : '' });
+  add({ k:'horse', sec:1, ic:'馬', n:'送他一匹馬', s:'驚喜・跑得比較快', c:HORSE_PRICE, tag:'驚喜', d:`你牽著綁蝴蝶結的馬在事務所門口等${P}收工回來，先挑顏色、取名字，再付錢。每月飼料 ${HORSE_FEED} 金由事務所付。`, fx:['信任 ＋＋', '心情 ＋＋'],
+    opts:[['horse', '去挑馬', '挑好、取好名字才付錢']], done:h.horse ? '已經有馬了' : careHas('chorse') ? '在門口等他' : careHas('chbuy') ? '他自己去買了' : '' });
   { const up = typeof homeUp === 'function' ? homeUp(h) : null;
     if (up) add({ k:'homeup', sec:1, ic:'休息', n:'住好一點', s:`幫${P}搬進${up.n.replace(/^租一間/, '')}（3 個月）`, c:up.p * 3, tag:'驚喜', d:`你幫${P}扛箱子搬家，事務所一次付三個月房租。到期${P}錢夠就自己續住，不夠就搬回去。`, fx:['信任 ＋', '心情 ＋'],
       opts:[['homeup', '幫他搬家', '那個週末一起扛箱子（有畫面）']], done:h.homeGift > S.day ? `還有 ${h.homeGift - S.day} 個月` : '' }); }
@@ -154,7 +154,7 @@ function careBuy(k){ const h = H(); if (!h) return false; const pay = c => { if 
   if (k === 'rehab') { const c = careRehabC(h); if (!(hasP(h, 'scar') || hasP(h, 'side')) || clinicLv() < 3 || careHas('crehab') || !careFree(h)) return true; if (pay(c)) careQ('crehab', { paid:c }); return true; }
   if (k === 'quit') { if (!h.addict || careHas('cquit') || !careFree(h)) return true; if (pay(600)) careQ('cquit', { paid:600 }); return true; }
   if (k === 'aid') { const a = h.aid || 0; if (a >= 2 || careHas('caid')) return true; if (pay([300, 2000][a])) careQ('caid', { a }); return true; }
-  if (k === 'horse') { if (h.horse || careHas('chorse')) return true; if (!pay(HORSE_PRICE)) return true; careQ('chorse', { hs:newHorse('you'), hr:15, paid:HORSE_PRICE });   /* 下午他收工回來才演（lifev 的 hr：幾點以後才演） */ toast('馬準備好了，等他回來'); return true; }
+  if (k === 'horse') { hsGift(); return true; }   /* §I5 12/22：你先挑毛色、鬃毛、取名字，最後才付錢（horse.js）；下午他收工回來才演 */
   if (k === 'm') { if (careHas('callow')) return true; if (!pay(100)) return true; careQ('callow', { paid:100, fin:'care' }); return true; }
   if (k === 'homeup') { const from = homeOf(h); if (typeof homeTreat === 'function') homeTreat(); if (homeOf(h).k !== from.k) careQ('cmove', { from:from.k }); return true; }
   return false; }
@@ -238,14 +238,15 @@ Object.assign(LFED, {
       if (lfeIn(el, 5600, 9000)) lfeSay(X + 14, Y - 44, a === 0 ? '有了拐杖，走路輕鬆多了' : '好厲害，幾乎跟以前一樣了');
       if (el >= 9000) emoAt('開心', hx, Y - 24, now); } },
   // ②③ 送馬：你牽著綁蝴蝶結的馬在事務所門口等 → 他回來嚇一跳 → 摸馬、取名字
-  chorse:{ x:() => VD.office, dur:() => 14500, leg:'你牽著馬在門口等他', start:L => { L.me = lfeMe(); L.endX = L.X + 20; },
-    draw(L, el, now, h){ const X = L.X, Y = L.Y, me = L.me, nm = (L.it.hs && L.it.hs.name) || '小栗', w = lfeW(el, 3000, 6000, X + 80, X + 22);
-      drawRideSpr(ctx, 'horse_stand', X + 4, Y + 1, el < 9500); if (el < 9500) careBow(X - 4, Y - 16); else careBow(X + 11, Y - 16);
+  chorse:{ x:() => VD.office, dur:() => 16500, leg:'你牽著馬在門口等他', start:L => { L.me = lfeMe(); L.endX = L.X + 20; },
+    draw(L, el, now, h){ const X = L.X, Y = L.Y, me = L.me, hs = hsFix(L.it.hs || newHorse('you')), w = lfeW(el, 3000, 6000, X + 80, X + 22);   // §I5 12/22：名字是你取的，你告訴他，他喊一聲
+      hsWith(hs, () => drawRideSpr(ctx, 'horse_stand', X + 4, Y + 1, el < 11600)); if (el < 11600) careBow(X - 4, Y - 16); else careBow(X + 11, Y - 16);
       if (me) lfeSp(me, X - 20, Y, now, { expr:el >= 6000 ? 'happy' : 'normal' });
       if (el < 3000 && me) lfeSay(X - 20, Y - 40, '（等他回來……）');
-      if (el >= 3000) lfeSp(h, w.x, Y, now, { moving:w.mv, left:true, expr:el >= 9500 ? 'happy' : 'normal' });
-      if (lfeIn(el, 6000, 9500)) { emoAt('驚訝', X + 22, Y - 24, now); lfeSay(X + 22, Y - 44, '這匹馬……是給我的？'); }
-      if (el >= 9500) { emoAt('戀愛', X + 4, Y - 22, now); if (el < 13500) lfeSay(X + 22, Y - 44, `就叫你「${nm}」吧！`); lfeHearts(X + 10, Y - 26, el, now, 2); } } },
+      if (el >= 3000) lfeSp(h, w.x, Y, now, { moving:w.mv, left:true, expr:el >= 8800 ? 'happy' : 'normal' });
+      if (lfeIn(el, 6000, 8800)) { emoAt('驚訝', X + 22, Y - 24, now); lfeSay(X + 22, Y - 44, '這匹馬……是給我的？'); }
+      if (lfeIn(el, 8800, 11600)) lfeSay(me ? X - 20 : X + 4, Y - 44, `牠叫「${hs.name}」，以後就是你的了`);
+      if (el >= 11600) { emoAt('戀愛', X + 4, Y - 22, now); if (el < 15500) lfeSay(X + 22, Y - 44, `「${hs.name}」！以後請多指教！`); lfeHearts(X + 10, Y - 26, el, now, 2); } } },
   // ⑧ 搬家：那個週末你扛箱子、他揹行李一起走到新住處
   cmove:{ x:() => { homeSync(H()); return VD.home; }, t:0, dur:() => 11000, leg:'你幫他搬家', start:L => { homeSync(H()); L.t = VT.home || 0; L.Y = V_WALK + VOFF[L.t]; L.me = lfeMe(); L.endX = L.X; L.endT = L.t; },
     draw(L, el, now, h){ const X = L.X, Y = L.Y, me = L.me, w = lfeW(el, 0, 4500, X - 80, X - 6), inA = lfeFade(el, 9000, 10500);

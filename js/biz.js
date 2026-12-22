@@ -364,6 +364,7 @@ function agAnim(one){ const o = S && S.agOut; if (!o || !(o.d > 0)) return false
       const x = back ? 76 - q * 90 : -10 + q * 86; g.globalAlpha = back ? clamp(q * 6, 0, 1) : clamp((1 - q) * 6, 0, 1); agMe(g, x, 'walk', t, 'normal', back); g.globalAlpha = 1; return; }
     if (k === 'coach') {   // 馬車在路上走：地面往後跑、馬車上下晃
       agSky(g, t, false); g.fillStyle = '#5f7f3a'; const sp = (t / 12) % 100; for (let i = 0; i < 6; i++) { const xx = back ? (i * 20 + sp) % 120 - 10 : 110 - (i * 20 + sp) % 120; g.fillRect(Math.round(xx), 38 + (i % 2) * 2, 3, 2); g.fillStyle = '#a88a50'; g.fillRect(Math.round(xx) + 6, 46 + (i % 3), 4, 1); g.fillStyle = '#5f7f3a'; }
+      if (o.m === 'horse' && typeof agHs === 'function' && agHs()) { const f = Math.floor(t / 90) % 4; hsWith(agHs(), () => { drawRideSpr(g, 'horse_run_' + f, 50, 49, back, RIDE_AX); drawSprite(g, bossP(), 50, 48 - (10 - RIDE_LIFT[f]), false, t, { moving:false, left:back, noEmo:true }); drawRideSpr(g, 'horse_runF_' + f, 50, 49, back, RIDE_AX); }); return; }   // §業-路 12/22：騎馬去王都
       drawRideSpr(g, 'coach_' + (Math.floor(t / 170) % 4), 50, 49 - (Math.floor(t / 340) % 2), back); return; }
     // 建築裡面：走進來 → 坐在椅子上，跟客戶輪流冒泡泡 → 談完開心 → 起身往左走出去
     const p = t % 6000, who = agScene(g, o, t), cx = 72; if (who) agRM(g, who, cx, who === 'hooded' ? 46 : 47);
