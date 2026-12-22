@@ -142,8 +142,8 @@ function elitePop(z){ const h = H(), e = S.mt && S.mt.elite; if (!e || e.z !== z
     <div class="gtbt"><button class="pb au" id="gtGo" ${away || pin ? 'disabled' : ''}>${pin ? '已經叫他去了' : '叫他去那裡打怪'}</button><button class="pb" id="gtNo">先不要</button></div>${away ? `<div class="f14 mu gtw">${esc(h.name)}現在不能去（${h.act === 'mission' ? '出任務中' : '在養傷'}）</div>` : `<div class="f14 mu gtw">他到了${CELL_N[z][3]}碰上了，會自己決定打不打</div>`}`, '精英怪', '警告');
   { const ok = $('popOk'); if (ok) ok.style.display = 'none'; }
   try { const g = $('gtCv').getContext('2d'); g.imageSmoothingEnabled = false; drawMonster(g, lvType(z, 3), 13, 24, 'idle', 0, true, true);   /* v22.66（12/18 討論決定 12）：畫布切小，怪填滿框 */ } catch (e) {}
-  $('gtNo').onclick = closeMission; $('gtGo').onclick = () => { closeMission(); S.pinCell = { z, c:3, day:dk() }; if (h.act === 'hunt') { if (h.zone !== z) startHunt(z); say(pickS(['好，我去看看那隻', `${ELITE_N[z]}是吧……我去會會牠`])); } else say(`好，下次出門打怪先去${CELL_N[z][3]}看看`); renderAll(); }; }
-function gateGo(z){ const h = H(); if (!gateOn(z)) return; S.gateCh = z;
+  $('gtNo').onclick = closeMission; $('gtGo').onclick = () => { closeMission(); if (typeof taCut === 'function') taCut(); /* §D4-3 */ S.pinCell = { z, c:3, day:dk() }; if (h.act === 'hunt') { if (h.zone !== z) startHunt(z); say(pickS(['好，我去看看那隻', `${ELITE_N[z]}是吧……我去會會牠`])); } else say(`好，下次出門打怪先去${CELL_N[z][3]}看看`); renderAll(); }; }
+function gateGo(z){ const h = H(); if (!gateOn(z)) return; if (typeof taCut === 'function') taCut(); /* §D4-3：性格動作演到一半先照算，他改說「下次」 */ S.gateCh = z;
   if (h.act === 'hunt') { S.pinCell = { z, c:3, day:dk() }; if (h.zone !== z || (h.cell || 0) !== 0) startHunt(z); gateAim(h, z); say(pickS(['好，我去會會它', `${GATE_N[z]}是吧……我去`])); }
   else say(`好，下次出門打怪先去打${ZONES[z].n}的守門`); renderAll(); }
 function gateAim(h, z){ if (h.zone !== z) return; h.cell = 3; h.gateGo = z; h.target = null; h.fighting = false; h.tx = gateX(z) - (monHalf(zoneMon(z)) * GATE_K + 13); h.ty = gateY(z) + 4; }
@@ -573,7 +573,7 @@ function cellCard(mode){ const h = H(); if (MAPZ === 'v' && mode === 'go') MAPZ 
     cellGo(z, c); });
   { const mb = $('mBox').querySelector('.mbd'), dx = document.createElement('button'); dx.className = 'pb mzdex'; dx.textContent = `看${ZONES[z].n}的怪物圖鑑`; dx.onclick = () => dexCard(z); if (mb && zoneOpen(z) && mode !== 'go') mb.insertBefore(dx, $('popOk')); }
   $('popX').onclick = () => { MAPZ = null; $('mBox').classList.remove('gosheet'); closeMission(); }; }
-function cellGo(z, c){ const h = H(); {
+function cellGo(z, c){ const h = H(); { if (typeof taCut === 'function') taCut();   // §D4-3：性格動作演到一半先照算，他改說「下次」
     S.pinCell = { z, c, day:dk() }; closeMission(); MAPZ = null;
     if (h.act === 'hunt') { startHunt(z); say(h.zone === z && h.cell === c ? `好，我去${CELL_N[z][c]}` : `……我還是先在${CELL_N[z][h.cell || 0]}`); }
     else say(`好，下次去${CELL_N[z][c]}`); renderAll(); } }

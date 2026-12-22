@@ -1,9 +1,9 @@
 // §D4-3　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // 勇者經紀人 · trait_act.js：性格動作（方絢 12/22：每種性格一個一眼看得懂的動作＋一句短話，「以簡單、易懂來規劃」；
 //   草圖 專案資料夾 性格看得出來/草圖_撤退_10種性格.gif、草圖_受輕傷_10種性格.gif「可以」；事件順序表 A～D「可以」）
-// 只看主性格。撤退（沒受傷）演撤退動作，受輕傷演受傷動作，兩個不會一起演；重傷、瀕死、臨陣逃跑、你叫他回村、有人跟著的委託、闖村、紮營被摸、離線都不演。
+// 只看主性格。撤退（沒受傷）演撤退動作，受輕傷演受傷動作，兩個不會一起演；重傷、瀕死、臨陣逃跑、你叫他回村、有人跟著的委託、闖村、紮營被摸、精英怪和寶箱怪、陷阱、滑倒、離線都不演。
 // 順序：最後一下的傷害數字飄完 → 時鐘停住、怪停手，他演動作、頭上冒一句話（約 1.5 秒）→ 才做原本的事（走回村子／一跛一跛走回去／委託失敗）。
-// 第 1 個月差點受傷：血先回到六成，演撤退動作，話照原本「呼……差點受傷」（sim.js m1NoHurt）；教學框開著：只演動作、不說性格那句。
+// 第 1 個月差點受傷：開演那一刻血回到六成，演撤退動作，話照原本「呼……差點受傷」（sim.js m1NoHurt）；教學框開著：只演動作、不說性格那句。
 // 演出只放在這個頁面裡（不存檔）：切到別的畫面時立刻收尾，結果照算，不會停在半路。
 'use strict';
 let TA = null, TA_HS = null;   // TA_HS：這次受傷已經說過性格那句（記在哪一週），injure 就不再喊痛
@@ -72,7 +72,9 @@ function taSlow(){ const A = TA; if (!A) return null; const now = performance.no
   const P = taPose(A, A.t), x = A.x0 + P.dx * A.d; A.h.x = clamp(x, A.lo, A.hi); A.h.tx = A.h.x; A.h.ty = A.h.y;
   if (A.t >= taMs(A.m, A.k) || (P.run && x !== A.h.x && A.t > 700)) { taEnd(); return TA ? 0 : null; }   // 跑到這一區的邊上就提早收
   return 0; }
-document.addEventListener('visibilitychange', () => { if (document.hidden && TA && S) taEnd(); });   // 切走之前收尾（在 main.js 存檔之前）
+// 切走之前收尾（在 main.js 存檔之前）
+document.addEventListener('visibilitychange', () => { if (!document.hidden || !TA || !S) return; taEnd();
+  try { const h = H(); if (h && h.act === 'mission' && h.mission && h.mission.lv && h.mission.lv.done && !escortHold(h)) resolveMission(); } catch (e) { console.error(e); } });   // 委託也當場結算，不然離線那幾週照常過，回來才受傷
 // 姿勢：dx 往怪的方向是正、dy 往下是正（一格＝一個像素）；face 1＝臉朝怪、-1＝背對怪；puff 腳下的塵土 [dx, 過了多久]；mail 信封飛了多久
 function taPose(A, a){ const s = { kind:'idle', f:0, dx:0, dy:0, face:1, armed:true, puff:[] }, k = A.k;
   const walk = (x0, t0, v, ms, face) => { s.kind = 'walk'; s.f = Math.floor((a - t0) / ms) % 4; s.dx = x0 - (a - t0) / 1000 * v; s.face = face == null ? -1 : face; };

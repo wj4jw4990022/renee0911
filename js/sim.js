@@ -518,6 +518,7 @@ function injure(kind, why){ if (!clinicOn() && H() && (S.gen || 1) === 1) { m1No
   // §D4-2 12/20（開發者「新手教學的時候受傷了，會直接瞬移到村莊門口，很不自然」）：人在野外受傷，不再一下子放到村口——他從受傷的地方一跛一跛走回村子（重傷撐著樹枝），到村口重傷的有人擡擔架接去診所、輕傷的自己走進診所（h.hw，畫法在 map.js drawSprite、hwCrutch）；離線補跑照舊直接回村
   const hw0 = !offline && h === H() && typeof inVil === 'function' && !inVil(h);
   h.bedHome = clinicOn() ? 0 : 1;   // §D4-2b 12/20（方絢「第一個月不要進診所，第二個才進診所」）：第一個月受的傷回家躺著養，躺到好都在家（跨到第 2 個月也不搬去診所）
+  h.hurtEnd = dk() + h.bedDays;   // 躺到哪一週是因為受傷（頭上冒兩滴血；生病、累倒、復健躺床不冒，map.js bleedOn）
   setAct('bed'); h.zone = -1; h.target = null; h.fighting = false; h.tx = GX; h.ty = GY; h.hp = Math.max(h.hp, .2);
   if (hw0) { h.hw = { k:kind === 'heavy' || (h.hw && h.hw.k === 'heavy') ? 'heavy' : 'light', d:dk() }; h.leg = null; }
   else { delete h.hw; h.x = GX; h.y = GY; }
@@ -3079,7 +3080,8 @@ function tmCard(h){ const o = h.mission, k = h.act === 'mission' && tmKind(o);
     <div style="font-size:12px;color:#8a7560;margin-top:4px">叫回來＝放棄這個任務，沒有報酬</div></div>`; }
 function tmRecall(){ const h = H(), o = h.mission; if (h.act !== 'mission' || tmKind(o) !== 'open' || (typeof withPerson === 'function' && withPerson(o))) { RC_ARM = 0; return; }
   if (!RC_ARM) { RC_ARM = 1; setTimeout(() => { RC_ARM = 0; }, 4000); return; }
-  RC_ARM = 0; if (o.lv && o.lv.endWait) return; tmQuit(h, o, 'boss'); say(pickS(['好，我回去了', '收到，馬上回去'])); }
+  RC_ARM = 0; if (typeof taCut === 'function' && taCut()) { toast('他已經要回去了'); return; }   // §D4-3：性格動作演到一半，先照算
+  if (o.lv && o.lv.endWait) return; tmQuit(h, o, 'boss'); say(pickS(['好，我回去了', '收到，馬上回去'])); }
 
 // ---------- v21.28 退休照「預計年資」（開發者 12/11 下午，清單 93～97）----------　§J5-1 §A1-3
 // 簽約時抽一個基本年資（約 8 年，看性格），之後照受傷和舊傷、心情和壓力、信任和陪伴、戀愛結婚加減，落在 6～10 年。數字都是暫定。
