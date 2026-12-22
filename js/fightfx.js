@@ -67,8 +67,8 @@ function ffTick(now){   // 每畫一格叫一次（map.js drawMap 開頭）
     while (E.k < E.took.length && now >= E.took[E.k].t) { const q = E.took[E.k++].x; if (late || q.eva) continue; const X = h.x + FGT.off, bl = q.blk || q.imm;
       ffSpark(X + d * 6, h.y - 9, q.crit ? 8 : 4, bl ? FF_BLUE : FF_RED, now); if (!bl) ffShake(q.crit ? 3 : 1.2, now); }
     if (E.gh.length) E.gh.forEach(g => { if (g.done || now < g.t + 80) return; g.done = 1; if (late) return; ffDust(g.x + d * 6, g.y + 4, 7, now); ffMoney(g.x + d * 4, g.y + 4, g.g, now, d); });
-    if (E.dt && (!E.gh.length || fx.tg.gate || fx.tg.elite) && !E.dd && now >= E.die + (fx.hits ? 80 : 380)) { E.dd = 1; if (late || fx.tg.x == null) return; const big = fx.tg.gate || fx.tg.elite;   // 守門、精英、委託裡的怪（委託的怪本來就沒有一隻一隻給錢，不噴；魔王掉的是那件委託的報酬）
-      ffDust(fx.tg.x + d * 6, fx.tg.y + 4, big ? 16 : 7, now, big ? 1.5 : 1); if (big) ffShake(4, now); ffMoney(fx.tg.x, fx.tg.y + 4, fx.mis ? ffBossG(h) : fx.tg.g, now + (fx.tg.gate || fx.mis ? 700 : 0), d); } });
+    if (E.dt && (!E.gh.length || fx.tg.gate || fx.tg.elite) && !E.dd && now >= E.die + (fx.hits ? 80 : 380)) { E.dd = 1; if (late || fx.tg.x == null) return; const big = fx.tg.gate || fx.tg.elite;   // 守門、精英、委託裡的怪（小怪掉 fx.mg 那份錢；魔王掉的是那件委託的報酬）
+      ffDust(fx.tg.x + d * 6, fx.tg.y + 4, big ? 16 : 7, now, big ? 1.5 : 1); if (big) ffShake(4, now); ffMoney(fx.tg.x, fx.tg.y + 4, fx.mis ? fx.mg || ffBossG(h) : fx.tg.g, now + (fx.tg.gate || fx.mis && !fx.mg ? 700 : 0), d); } });
   FGT.P = FGT.P.filter(p => now - p.t0 < p.l);
 }
 
