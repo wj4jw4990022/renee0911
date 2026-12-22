@@ -33,8 +33,8 @@ function migrate(o){
       Object.keys(o.cellK || {}).forEach(k => { o.cellK[k] = o.cellK[k] * 4; }); } catch (e) { console.error(e); } }
   if (!o.wk2) { o.wk2 = 1;   // v21.47：村民生病、施工、徵人從「第幾個月」換成「第幾週」
     try { (o.npcs || []).forEach(n => { if (n.sick) n.sick = n.sick * 4; }); if (o.build && o.build.until != null) o.build.until = o.build.until * 4; if (o.hireAt) o.hireAt = o.hireAt * 4; if (o.hireUntil) o.hireUntil = o.hireUntil * 4; } catch (e) { console.error(e); } }
-  if (!o.ck2) { o.ck2 = 1; Object.keys(o.cellK || {}).forEach(k => { o.cellK[k] = Math.ceil(o.cellK[k] / 2); });
-    const h0 = o.hero || {}; [h0.mission, h0.offMis && h0.offMis.o, ...(o.queue || []), ...(o.agTasks || [])].forEach(m => { if (m && m.lv && m.lv.ck == null) m.lv.ck = m.lv.kills || 0; }); }   // §任-4 v23.09：打倒 1 隻只算 1 隻，需要的隻數減半，舊進度也減半（進位，不倒退）
+  if (!o.ck2) { o.ck2 = 1; Object.keys(o.cellK || {}).forEach(k => { o.cellK[k] = Math.ceil(o.cellK[k] * (k[0] === '0' ? 32 / 52 : .5)); });
+    const h0 = o.hero || {}; [h0.mission, h0.offMis && h0.offMis.o, ...(o.queue || []), ...(o.agTasks || [])].forEach(m => { if (m && m.lv && m.lv.ck == null) m.lv.ck = m.lv.kills || 0; }); }   // §任-4 v23.09：打倒 1 隻只算 1 隻，需要的隻數草原 52 → 32、其他減半，舊進度照同樣比例（進位，不倒退）
   o.v = o.v === 3 ? 3 : 2; o.fame = o.fame || 0; if (o.rep == null) o.rep = 60; o.agDone = o.agDone || 0; o.queue = o.queue || []; o.agTasks = o.agTasks || []; if (o.agDay == null) o.agDay = -99; o.loan = o.loan || 0; o.debtDays = 0; o.office = Object.assign({ gym:0, lounge:0, intel:0 }, o.office || {});
   if (!o.of5) { o.of5 = 1; const f = o.office;   // v22.16（開發者 12/15 事務所建築討論）：醫務室拿掉改成捐錢給診所（同一級）；廚房、酒窖、休息室併進交誼廳（取高的）
     if (o.build && ['clinic', 'kitchen', 'cellar', 'rest'].includes(o.build.k)) { f[o.build.k] = o.build.to; o.build = null; }   // 施工到一半的直接算蓋好
