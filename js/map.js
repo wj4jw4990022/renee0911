@@ -2211,7 +2211,9 @@ const dayLen = o => { const w = mWin(o); return w[1] - w[0]; };
 //   試跑量（v23.06，草原）：每打倒一隻（連走過去、找東西）約 1.1 小時，每往下一層多 0.6 小時；比建議戰力強越多越快（1.6 倍是基準，最快八折、最慢一倍半）
 //   工作時段（8:00～17:30）做不完才算到下一週；夜裡的、限時的、魔王、升格考核、護送、守衛照舊
 //   第二階段試跑，方絢 12/22「可以」：四局 52 件對照，討伐和救援在深的層沒那麼慢（抓野豬寫 3 週當天做完），每層多 0.3 小時；找東西、調查照舊 0.6
-const MIS_PACE = 1.1, MIS_PACE_C = .6, MIS_PACE_K = .3;
+//   v23.10（第一二階段細跑：寫 2～3 週當天就做完；方絢 12/22 選「三個都照建議改」）：草原、森林重新量過（29 件，加細跑 45 件），每區一組 [每隻幾小時, 每深一層多幾小時]，不分種類；荒地以後還沒量，照舊
+const MIS_PACE = 1.1, MIS_PACE_C = .6, MIS_PACE_K = .3, MIS_PACE_Z = [[.6, .08], [.95, .12]];
+const misPace = o => { const c = clamp(o.cell || 0, 0, 3), Z = MIS_PACE_Z[o.z]; return Z ? Z[0] + Z[1] * c : MIS_PACE + (['slay', 'rescue'].includes(scnType(o)) ? MIS_PACE_K : MIS_PACE_C) * c; };
 // 排程上這件還要佔幾週：照隻數估的看 estW（做超過了至少 1 週），其他的照 actDays
 const actWk = h => { const o = h.mission; return h.act === 'mission' && o && o.estW && o.d0 != null ? Math.max(1, o.estW - Math.max(0, dk() - o.d0)) : h.actDays; };
 const misLvEst = o => typeof lvOk === 'function' && lvOk(o) && ['slay', 'search', 'probe', 'rescue'].includes(scnType(o)) && !o.nite && !o.nk && !o.boss && !o.boss2 && o.ag !== 'exam' && !o.defW && mKind(o) === 'commute' /* 檢查員 9：住營地的遠地委託照舊 */ && typeof tmKind === 'function' && tmKind(o) === 'open';
@@ -2219,7 +2221,7 @@ const misLvEst = o => typeof lvOk === 'function' && lvOk(o) && ['slay', 'search'
 const misLen = (h, o) => { const tk = typeof tmKind === 'function' ? tmKind(o) : null; if (typeof withPerson === 'function' && withPerson(o)) return '做到完'; if (o.nite === 2 && !o.ag) return '一個晚上'; if (tk === 'timed') return `限時 ${Math.max(1, o.days || 1)} 週`; if (tk === 'open' && !(o.D && misLvEst(o))) return '不限時'; const t = h ? durTxt(h, o) : `${Math.max(1, o.days || 1)} 週`; return /^約/.test(t) ? t : '約 ' + t; };
 function durInfo(h, o){
   const k = mKind(o); if (!k || k === 'slot' || k === 'night' || !o.D || o.ag === 'exam') return null;   // 事務所時段任務、升格考核不縮短
-  if (misLvEst(o)) { const n = (o.lv && o.lv.total) || clamp(o.days || 1, 1, 6) * 4, hrs = n * (MIS_PACE + (['slay', 'rescue'].includes(scnType(o)) ? MIS_PACE_K : MIS_PACE_C) * clamp(o.cell || 0, 0, 3)) * clamp(1.6 / Math.max(.1, ratio(h, o.D)), .8, 1.5), dl = dayLen(o), days = Math.max(1, Math.ceil((hrs + walkLoss(h, o)) / dl - 1e-6));
+  if (misLvEst(o)) { const n = (o.lv && o.lv.total) || clamp(o.days || 1, 1, 6) * 4, hrs = n * misPace(o) * clamp(1.6 / Math.max(.1, ratio(h, o.D)), .8, 1.5), dl = dayLen(o), days = Math.max(1, Math.ceil((hrs + walkLoss(h, o)) / dl - 1e-6));
     return { base:days, hours:hrs, days, extra:0, endH:mWin(o)[0] + (hrs - (days - 1) * dl), lv:1 }; }   // lv：照隻數估的，週數直接寫整數
   const base = (o.baseDays || o.days || 1) + (o.baseDays ? 0 : scnX(o)), dl = dayLen(o), w = DUR_W[scnType(o)] ?? 1;
   const r = ratio(h, o.D) * compMul(o.comp), sp = clamp(r / 1.3, 1 / 1.3, 6);

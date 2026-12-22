@@ -92,9 +92,10 @@ function bzPO(k, t){ const z = ri(Math.min(1, topZ()), topZ()), m = pick([matKey
 const bzMovedOffer = (k, t, re, rk, z0) => { const L = qMoved(k, re).filter(x => z0 == null || (x[0] === z0 && (!caseHard(z0) || x[1] === 0)));   /* §F-區：公會、村民照挑好的區 */ if (!L.length) return null; const zs = k === 'noble' ? topZ() : bestSafeZone(), near = L.filter(x => x[0] <= zs + 1 && x[0] >= zs - 1), [z, c, n] = pick(near.length ? near : L);   /* 挑跟他現在差不多的區 */ return bzOffer(k, t, z, c, 1, rk || 1, qSeasonN(n)); };   // 檢查員：麥田照季節叫
 const layerMon = (z, c) => { const r = MON2[z].find(x => x[1] === ['弱', '普通', '偏強', '強敵'][c]); return r ? r[0] : ZONES[z].mon; };
 const scoutZ = () => { const L = []; for (let z = 0; z < 6; z++) if (zoneOpen(z) && cellOpen(z) >= 3 && !gateWon(z)) L.push(z); return L; };
-// 守門打倒了，還沒去做的「偵察守門」收掉：排程、公會板、先放著的都收，不扣東西（第一二階段細跑 12/22；打贏那一刻叫，每月清過期時再叫一次給舊存檔）
+// 守門打倒了，還沒去做的「偵察守門」收掉：排程、公會板、談回來還沒決定的、離線想接的、先放著的都收，不扣東西（第一二階段細跑 12/22；打贏那一刻叫，每次看排程時再叫一次，舊存檔也收得到）
 function scoutDrop(){ const h = H(), dn = o => !!o && o.scout != null && gateWon(o.scout), had = (S.queue || []).filter(dn), pk = h && h.offMis && dn(h.offMis.o) ? h.offMis.o : null;
   S.queue = (S.queue || []).filter(o => !dn(o)); S.offers = (S.offers || []).filter(o => !dn(o)); if (pk) { h.offMis = null; had.push(pk); }
+  S.wantQ = (S.wantQ || []).filter(x => !dn(x.o)); if (!document.querySelector('#mission.on')) S.bizBack = (S.bizBack || []).filter(e => !dn(e.c) || !had.push(e.c));   // 小卡開著時先不動，不然按下去會接到別件
   had.forEach(o => ev('', '委託', `守門已經打倒了，公會把「${o.n}」收回去`)); }
 function bizMake(k, t){ if (typeof cnGigMake === 'function') { const g = cnGigMake(k, t); if (g) return g; }   /* §A2-5-2：大劇院的大型代言、綜藝通告 */ const top = topZ(), byTop = k === 'guild' || k === 'vil', zs = byTop ? caseZone() : clamp(safeZoneS() + (t ? ri(0, 1) : 0), 0, top), hard = byTop && caseHard(zs), deep = hard ? 0 : cellOpen(zs), cs = hard ? 0 : Math.min(cellOpen(zs), ri(0, 1) + t);   // §F-區（方絢 12/22）
   if (k === 'guild') { const ty = pick(['討伐', '採集', '護送', '救援', '調查', '強敵', '夜怪', ...(!hard && scoutZ().includes(zs) ? ['探路'] : [])]);
@@ -173,7 +174,7 @@ function bizRival(i, w){ const e = S.bizBack[i], b = bzS(e.k); if (!e) return;
   if (w === 'b') { rvLog(`降價一成，${e.rv}放手：「${e.c.n.replace(/^[^：]*：/, '')}」`); e.c.reward = Math.round((e.c.reward || 0) * .9); e.c.gold = Math.round((e.c.gold || 0) * .9); e.rv = null; }
   if (w === 'c') { ev('warn', '搶客人', `你把「${e.c.n.replace(/^[^：]*：/, '')}」讓給${e.rv}了`); rvLog(`「${e.c.n.replace(/^[^：]*：/, '')}」讓給${e.rv}`); S.bizBack.splice(i, 1); closeMission(); renderAll(); return; }
   bizCasePop(i); }
-function bizTake(i, nego){ const e = S.bizBack[i]; if (!e) return; const c = e.c, b = bzS(e.k), h = H();
+function bizTake(i, nego){ const e = S.bizBack[i]; if (!e) return; const c = e.c, b = bzS(e.k), h = H(); if (c.scout != null && gateWon(c.scout)) { closeMission(); scoutDrop(); renderAll(); return; }
   try { if (typeof cellTag === 'function') cellTag(c); if (typeof tmMark === 'function') tmMark(c); } catch (er) { console.error(er); }   // §G2 v22.90（Duet v22.89 第 1 局：談來的護送卡上寫 211，做完拿 274）：限時、哪一層的加成先算好，談條件、出發前卡都照算好的寫
   if (nego) { const a = BZA, p = askP(e.k, e.t, a) / 100, r0 = c.ag ? c.gold : c.reward; agS(); S.agAsk[a] = (S.agAsk[a] || 0) + 1;
     if (chance(p)) { agXp('kou', 25); b.push = 0;
@@ -308,7 +309,7 @@ function bizAfter(h, o, win){ const b = bzS(o.bizK || 'guild'), nm = (o.n || '')
   if (o.bizK === 'out' && typeof outAdd === 'function') outAdd(o.z, win ? 6 + (o.tier || 0) * 2 : -(o.tier === 2 ? 8 : 3));   // 採集工分地區（12/15）：據點的案子只加減那一區的交情
   if (win) { b.a = clamp(b.a + 6 + (o.tier || 0) * 2, 0, 100); if (o.inf) infamyAdd(o.inf, `地下的案子「${nm}」`, true); if (o.fameX) { const f = 10 * ((o.tier || 0) + 1); addFame(f); ev('good', '名聲', `「${nm}」照談好的，多拿 ${f} 名聲`); } }
   else { b.a = Math.max(0, b.a - (o.tier === 2 ? 8 : 3)); if (o.inf) { h.ugExpT = `${h.name}辦的地下案子「${nm}」出包，消息傳了出去`; revealScandal('ug', 0, 0); } }   // v19.21：出包變醜聞
-  if (win && o.scout != null && ZONES[o.scout] && typeof gateD === 'function') { const z = o.scout, D = Math.round(gateD(z)), r = power(h) / D, eq = r < 1 && pwN(power(h)) === pwN(gateD(z));   /* 第二階段試跑，方絢 12/22「可以」：畫面上兩個數字一樣就寫勢均力敵，跟守門卡同一句 */   // v21.99（編-4b）：幫守門探路，看完知道守門多強
+  if (win && o.scout != null && !gateWon(o.scout) && ZONES[o.scout] && typeof gateD === 'function') { const z = o.scout, D = Math.round(gateD(z)), r = power(h) / D, eq = r < 1 && pwN(power(h)) === pwN(gateD(z));   /* 第二階段試跑，方絢 12/22「可以」：畫面上兩個數字一樣就寫勢均力敵，跟守門卡同一句 */   // v21.99（編-4b）：幫守門探路，看完知道守門多強
     ev('good', '探路', `${h.name}看到${ZONES[z].n}的守門「${GATE_N[z]}」了：建議戰力約 ${pwN(gateD(z))}，${h.name}現在 ${pwN(power(h))}（${r >= 1.3 ? '打得贏機會大' : r >= 1 ? '有機會，可能受傷' : eq ? '勢均力敵，可能受傷' : '還打不過'}）`);
     if (!offline) say(r >= 1.3 ? '那隻守門，我應該打得過！' : r >= 1 || eq ? '那隻守門很大隻……拚一下應該有機會' : '那隻守門……現在去會被打扁'); }
   if (o.safe && (h.bedDays > 0 || !win)) { const m = 80 * ((o.tier || 0) + 1); S.gold += m; finAdd('biz', m); ev('good', '醫藥費', `照談好的，醫藥費客戶出（${m} 金）`); } }

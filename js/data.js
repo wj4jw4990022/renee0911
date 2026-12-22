@@ -371,7 +371,7 @@ function etaList(){ if (typeof qSort === 'function') qSort(); const h = H(); let
 const qRestLater = it => !!it && it.kind === 'rest' && it.wk != null && it.wk > dk();
 const qNowAny = () => (S.queue || []).some(it => !qRestLater(it));
 // 新排一件委託大約第幾週做完（指定週的休假不算在前面，除非它卡在中間）
-function qEndWk(h){ const e = etaList(); let end = dk() + (h.act === 'mission' ? Math.max(1, typeof actWk === 'function' ? actWk(h) : h.actDays) : 1); S.queue.forEach((it, i) => { if (!(it.kind === 'rest' && it.wk != null)) end = Math.max(end, e[i] + (it.days || 1)); }); S.queue.forEach((it, i) => { if (it.kind === 'rest' && it.wk != null && e[i] < end) end++; }); return end; }   // v21.28：排程照週排，回傳的是第幾週（dk）
+function qEndWk(h){ const e = etaList(); let end = dk() + (h.act === 'mission' ? Math.max(1, typeof actWk === 'function' ? actWk(h) : h.actDays) : 1); S.queue.forEach((it, i) => { if (!(it.kind === 'rest' && it.wk != null)) end = Math.max(end, e[i] + estDays(h, it)); /* v23.10：跟格子上畫的同一個週數（原本用委託本來的週數，會說成 13 週後才輪到） */ }); S.queue.forEach((it, i) => { if (it.kind === 'rest' && it.wk != null && e[i] < end) end++; }); return end; }   // v21.28：排程照週排，回傳的是第幾週（dk）
 const dueTxt = u => { const n = u - S.day; return n <= 0 ? '這個月截止' : n === 1 ? '下個月截止' : `期限剩 ${n} 個月`; };
 const AG_GATE = [0, 0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 17, 20, 24];   // 升格需要的代表作（完成的事務所任務）數
 // v21.24（錢-5 後期，開發者 12/10 依推薦「後期也要有賺錢壓力」）：他走得越遠，事務所的開銷越大（公會會費、補給、情報、人手）；照最深打開的地區

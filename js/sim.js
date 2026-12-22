@@ -62,7 +62,7 @@ const examDue = () => { const nx = rankOf() + 1; return nx < RANKS.length && exa
 function examByOpen(where){ const nx = examDue(); if (!nx) return; const r0 = rankOf(); S.exam = nx; S.examCd = 0; const r1 = rankOf(); addFame(30 + nx * 15);
   if (r1 > r0) { ev('good', '晉升', `${where ? where + '，' : ''}公會認可了實力：通過升格考核！你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`); if (r1 >= UNLOCK.legend) S.legend = 1; try { $('dOffice').classList.add('on'); } catch (e) {} }
   else ev('good', '考核通過', `${where ? where + '，' : ''}公會認可了實力：通過升格考核`);
-  logLife('通過升格考核'); if (!offline && r1 > r0) setTimeout(() => gladSay('考核過了！事務所要升格了！'), 2500); }   // 檢查員 12/16：晚一點講，不跟開路那句疊在一起
+  logLife('通過升格考核'); if (!offline && r1 > r0) { const tell = () => { if (typeof GWIN !== 'undefined' && GWIN) { setTimeout(tell, 500); return; } gladSay('考核過了！事務所要升格了！'); }; setTimeout(tell, 2500); } }   /* 勝利畫面演完才說，不然頭上那句會被收掉 */   // 檢查員 12/16：晚一點講，不跟開路那句疊在一起
 const rankOf = () => { let r = 0; for (let i = 1; i < RANKS.length; i++) { if (rankOk(i) && (S.exam || 0) >= examNeed(i)) r = i; else break; } return r; };   // 王都經紀公司以上：旗下勇者要打倒過魔王
 const unlockMsg = r => r >= RANKS.length - 1 ? '。這是一個經紀人能走到的最高處' : `，委託報酬變高了${rkOpen(r) ? `，還開了：${rkOpen(r)}` : ''}`;   // v21.86：跟等級小卡用同一份（office9.js 的 RK_OPEN）
 function addFame(v){ if (v > 0 && S.vault && S.vault.medal) v *= 1 + .05 * S.vault.medal.lv; if (v > 0 && typeof stT === 'function' && stT('noble', 0)) v *= 1.1;   /* v19.9：王國勳章 */ if (typeof pfAdd === 'function') pfAdd(PF_WHO || H(), v); const r0 = rankOf(); S.fame = Math.max(0, S.fame + v); const r1 = rankOf(); if (r1 > r0) { ev('good', '晉升', `你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`); if (r1 >= UNLOCK.legend) S.legend = 1; $('dOffice').classList.add('on'); } }
@@ -1235,15 +1235,16 @@ function enqueue(o){
 }
 function queueComment(){
   const h = H(); let run = 0, maxRun = 0;
-  S.queue.forEach(it => { if (it.kind === 'rest') run = 0; else { run += it.days; maxRun = Math.max(maxRun, run); } });
+  S.queue.forEach(it => { if (it.kind === 'rest') run = 0; else { run += estDays(h, it); maxRun = Math.max(maxRun, run); } });
   const key = S.queue.map(it => it.id).join(','); if (key === S.qKey) return; S.qKey = key;
-  if (maxRun >= 6) { say(pickS([`連排 ${maxRun} 個月的工作？你是要累死我嗎`, '老闆，排程表上完全沒有休假……'])); adj('trust', -2); }
+  // v23.10（細跑：每排一件就說一次、扣一次，一位被扣 11～16 次；方絢 12/22 選「三個都照建議改」）：單位是週，4 週內只抱怨一次
+  if (maxRun >= 6) { if (S.qNagW != null && dk() - S.qNagW < WK) return; S.qNagW = dk(); say(pickS([`連排 ${maxRun} 週的工作？你是要累死我嗎`, ...(S.queue.some(it => it.kind === 'rest') ? [] : ['老闆，排程表上完全沒有休假……'])])); adj('trust', -2); }
   else if (S.queue.some(it => it.ag === 'trial')) say(pickS(['試藥……真的安全嗎', '拿我的身體去試藥喔？']));
   else if (S.queue.some(it => it.kind === 'rest') && maxRun >= 2) { if (chance(.5)) say('謝謝你幫我排休'); adj('trust', 1); }
 }
 const AG_POOL0 = ['endorse', 'variety', 'meet', 'arena', 'trial', 'smith', 'coach', 'charity', 'herb', 'patrol', 'spy', 'border', 'hunt', 'harvest', 'banquet'];
 // v21.99（任務重排 編-4b 甲，開發者 12/15）：舊的「事務所任務」整套拿掉（原本的 refreshAg 移到 舊檔案/任務重排_v2199_拿掉的程式.js）；只留清過期：跑業務、地下、升格考核這些照舊留著
-function agSweep(){ if (typeof scoutDrop === 'function') scoutDrop(); S.agDay = S.day; S.agTasks = (S.agTasks || []).filter(it => S.day <= it.until && (it.ug || it.biz || !AG_POOL0.includes(it.ag))); S.queue = (S.queue || []).filter(it => it.ag !== 'spy');   /* v22.46：「臥底對手事務所」拿掉，舊存檔排著的一起清掉（AG_POOL0 留著 spy 是為了清掉舊的） */ $('dQuest').classList.add('on'); }
+function agSweep(){ S.agDay = S.day; S.agTasks = (S.agTasks || []).filter(it => S.day <= it.until && (it.ug || it.biz || !AG_POOL0.includes(it.ag))); S.queue = (S.queue || []).filter(it => it.ag !== 'spy');   /* v22.46：「臥底對手事務所」拿掉，舊存檔排著的一起清掉（AG_POOL0 留著 spy 是為了清掉舊的） */ $('dQuest').classList.add('on'); }
 // 他對排程第一項的反應：照做、談判、拒絕、睡過頭
 function reactTo(it){
   const h = H();
@@ -1351,7 +1352,7 @@ function riskDone(ctx){ const it = S.queue.find(x => x.id === ctx.riskId), h = H
   if ((ctx.flags || []).includes('怕去')) whyAdd('forced', 8);
   it.riskOk = 1; try { if (S.queue[0] === it && goNow()) runQueue(); } catch (e) { console.error(e); } renderAll(); }
 function runQueue0(hr){
-  const h = H(); S.queue = S.queue.filter(x => x.kind !== 'gate' || (typeof gateOn === 'function' && gateOn(x.z)));   /* v22.44：守門已經被打倒（他打怪時自己上了），排程上那件拿掉 */ qSort();
+  const h = H(); S.queue = S.queue.filter(x => x.kind !== 'gate' || (typeof gateOn === 'function' && gateOn(x.z)));   /* v22.44：守門已經被打倒（他打怪時自己上了），排程上那件拿掉 */ if (typeof scoutDrop === 'function') scoutDrop(); qSort();
   while (S.queue.length) {
     S.queue.forEach(x => { if (x.riskQ && !DR && !(S.bigQ || []).some(b => b.no === 13 && b.ctx && b.ctx.riskId === x.id)) { delete x.riskQ; x.riskOk = 1; } });   // v22.60：等談的大事不見了（過了半年、談到一半重新整理），就照排的去
     const k = S.queue.findIndex(x => qCan(x, hr) && !x.riskQ); if (k < 0) return false;   // v22.35：第一件做不了（過期、在等你點頭、今天趕不上）就看下一件，不再整排卡住
@@ -2687,7 +2688,7 @@ function randomEvent(fe){
 
 // ================= 經紀人的行動 =================　§I2 §I2-7
 const TALK = [
-  { k:'praise', n:'稱讚', f(){ const h = H(); const did = h.lastGood >= S.day - 1 || (h.earnToday || 0) > 0; adj('mood', 8 * (1 + dw(h, 'acceptance')) * (dk() - (h.lastPraiseW ?? -99) < 3 ? .4 : 1));   /* v21.49：傳訊息冷卻照週（一週一次）；連著三週內再稱讚效果打折，跟原本「每月一次、三個月內打折」同比例 */ h.lastPraiseW = dk();   /* v21.49（開發者 12/12 選丙）：稱讚照週，同一週再稱讚效果打折（原本 3 個月內） */ adj('trust', did ? 3 : -1); wishHook('praise'); say(did ? L('praised') : L('praisedOdd')); } },
+  { k:'praise', n:'稱讚', f(){ const h = H(); const did = S.day - (h.goodDay ?? -99) <= 1 || (h.earnToday || 0) > 0;   /* v23.10（方絢 12/22 選「三個都照建議改」）：跟 talkTiming 的「最近有好事」同一個判斷；原本看的 lastGood 沒有地方會記 */ adj('mood', 8 * (1 + dw(h, 'acceptance')) * (dk() - (h.lastPraiseW ?? -99) < 3 ? .4 : 1));   /* v21.49：傳訊息冷卻照週（一週一次）；連著三週內再稱讚效果打折，跟原本「每月一次、三個月內打折」同比例 */ h.lastPraiseW = dk();   /* v21.49（開發者 12/12 選丙）：稱讚照週，同一週再稱讚效果打折（原本 3 個月內） */ adj('trust', did ? 3 : -1); wishHook('praise'); say(did ? L('praised') : L('praisedOdd')); } },
   { k:'warn', n:'提醒小心', f(){ const h = H(); h.carefulNext = 1; adj('trust', S.day - h.lastHurt < 5 ? 3 : 0); say(h.trait === 'brave' ? '知道啦知道啦，囉嗦' : '嗯，我會小心'); } },
   { k:'cheer', n:'鼓勵', f(){ const h = H(); adj('stress', -8); adj('mood', 4); if (hasT(h, 'timid')) h.cheerT = cheerNow(); say(h.trait === 'timid' ? pickS(['有、有你這句話，我敢多打一會兒！', '你在看著我……那我再試試看！', '好、好！我不會那麼快跑掉了！']) : L('cheered')); } },   /* §B4-1：膽小的一週內比較晚撤退 */
   { k:'scold', n:'責備', f(){ const h = H(), tm = TALK_TM; h.scolded = 2; h.scoldGood = tm === 'good' ? 1 : 0; if (tm !== 'good') h.angryDay = dk(); h.scoldN = (h.scoldN || 0) + 1; if (h.scoldN % 5 === 0) hexDrift(h, 'A', -2);   // v17.101：看時機
