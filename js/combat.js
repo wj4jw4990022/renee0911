@@ -775,3 +775,7 @@ function lvFinish(h, o, nd){ const L = o.lv; if (L && L.endWait && !L.done) { L.
   if (nd != null) { drop(kd); h.hp = Math.max(.3, hp); potSync(h, pots); return; }   // v18.52：不限時，明天接著打
   drop(kd); lvEnd(o, false, { why:'time' });
 }
+// ---------- §B7-8 不算家人好處的強度（kin.js 的好處）：放在這裡，開新遊戲的第一張公會板就用得到 ----------
+let KIN_OFF = 0;   // 大於 0 時 kin.js 的血量、攻擊好處先不算
+function safeZoneS(){ KIN_OFF++; try { return bestSafeZone(); } finally { KIN_OFF--; } }
+function powerS(h){ KIN_OFF++; try { return power(h); } finally { KIN_OFF--; } }   // 沒有家人好處時的戰力：排對手、挑委託用

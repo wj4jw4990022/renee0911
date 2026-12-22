@@ -4,14 +4,12 @@
 //   每次有變動，都在他頭上跳數字；怪物、對手的強度照沒有這些好處時算（powerS）
 'use strict';
 // h.fhp：夫妻給的血量 %（null＝還沒開始）；h.fhpW：另一半過世後留著的 { v, n }；h.kidSta：孩子的體力上限已經加上；h.reun：團聚 { v, t:哪一週為止 }；h.kinQ：等著跳的數字 [[字, 小字, 掉]]
-let KIN_OFF = 0;
 const kinMate = h => h && h.married && h.partner != null ? npc(h.partner) : null;
 const kinWant = h => { const n = kinMate(h); return !n ? 0 : n.aff >= 100 ? 15 : n.aff >= 80 ? 10 : 5; };
 const kinHp = h => KIN_OFF || !h ? 0 : h.fhpW ? h.fhpW.v : h.fhp || 0;
 const kinAtk = h => !KIN_OFF && h && h.reun && h.reun.t >= dk() ? h.reun.v : 0;
 const staMax = h => 100 + (h && h.kidSta && h.child ? 5 : 0);
-function safeZoneS(){ KIN_OFF++; try { return bestSafeZone(); } finally { KIN_OFF--; } }
-function powerS(h){ KIN_OFF++; try { return power(h); } finally { KIN_OFF--; } }   // 沒有家人好處時的戰力：排對手、挑委託用
+// KIN_OFF、safeZoneS、powerS 放在 combat.js：開新遊戲時 main.js 就要用，那時這個檔還沒載入
 { const s0 = hStats; hStats = function(h){ const s = s0.apply(this, arguments), a = kinHp(h), b = kinAtk(h); if (a) s.hp *= 1 + a / 100; if (b) s.atk *= 1 + b / 100; return s; }; }
 const kinPop = (h, t, sub, dn) => { if (!offline) (h.kinQ = h.kinQ || []).push([t, sub || '', dn ? 1 : 0]); };
 const kinPct = v => (Math.round(v * 10) / 10) + '%';
