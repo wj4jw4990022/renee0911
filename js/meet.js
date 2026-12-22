@@ -125,7 +125,7 @@ function meCard(now){ const c = $('meSc'); if (!c || offline) return; const g = 
       const knock = vis && now - QV.t0 < QI_KNOCK; meDoor(g, 6, vis && !knock);
       if (vis && !knock) { drawSprite(g, v.p, 14, 50, false, now, { moving:false, noEmo:true }); drawSprite(g, me, 34, 50, false, now, { moving:false, left:true, noEmo:true }); }
       else { meLie(g, me, now); fx = knock ? 'knock' : 'zz'; } }
-    else { meRM(g, 'my_office', 0, 54);
+    else { meRM(g, 'my_office', 0, 54); if (typeof elvShelf === 'function') elvShelf(g);   // §J4-6：前代帶來的小東西放在書櫃上
       if ((wz && !vis) || (typeof LFE !== 'undefined' && LFE && typeof LFE_ME !== 'undefined' && LFE_ME[LFE.k] && lfeMe() && !S.q)) {}   // 陪他出去了、你在人生大事現場（v22.07）：桌子空著
       else if (vis) { const k = Math.min(1, (now - QV.t0) / 1000), x = 14 + 26 * k; drawSprite(g, v.p, x, 50, false, now, { moving:k < 1, left:false, noEmo:true }); drawSprite(g, me, 62, 50, false, now, { moving:false, left:true, noEmo:true }); }
       else if (byeDoor()) { drawSprite(g, byeDoor(), 14, 50, false, now, { moving:false, noEmo:true }); drawSprite(g, me, 52, 50, false, now, { moving:false, left:true, noEmo:true }); meR(g, 22, 22, 12, 13, MEINK); meR(g, 24, 24, 8, 9, '#ffd23f'); meR(g, 26, 25, 4, 1, MEINK); meR(g, 29, 26, 1, 2, MEINK); meR(g, 27, 28, 2, 1, MEINK); meR(g, 27, 31, 2, 1, MEINK); }
