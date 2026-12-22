@@ -439,8 +439,10 @@ function gjHam(i){ const k = 'gj_ham' + i; if (typeof HA_SPC !== 'undefined' && 
   for (let y = -R; y <= R; y++) { let s = ''; for (let x = -R; x <= R; x++) { const u = x * ux + y * uy, v = -x * uy + y * ux;   // u：沿著柄；v：橫過柄
       s += u >= L - 4.4 && u <= L + .4 && Math.abs(v) <= 3.1 ? (v < -1.8 ? 'h' : v > 1.8 ? 'd' : 'm') : u >= 1 && u < L - 4.4 && Math.abs(v) <= .55 ? 'b' : '.'; } rows.push(s); }
   return haSpr(k, rows, { h:'#ebf3f6', m:'#c0cbdc', d:'#8c9cb5', b:'#bd6c4a' }); }
-function gjShow(now){ const h = H(), J = h && h.gjob; if (!J || !gjAt(h)) return;
-  const x = villagePos(h)[0], y = V_WALK + VOFF[V.t || 0], p = J.at || 0, ax = x + 15, ay = y - 7, sm = npc('chen');
+function gjShow(now){ const h = H(), J = h && h.gjob; if (!J || !gjAt(h)) return; gjDraw(h, J, villagePos(h)[0], V_WALK + VOFF[V.t || 0], now); }
+// J.at＝演到第幾毫秒；第 7 個月「把武器打亮」也用同一段（grass5.js）
+function gjDraw(h, J, x, y, now){
+  const p = J.at || 0, ax = x + 15, ay = y - 7, sm = npc('chen');
   const it = J.t === 'craft' ? J.it : gearOf(h)[J.sl], col = it && ICOL[it.c] ? ICOL[it.c].c : '#f2c14e';
   const A = GJ_ANV(); ctx.drawImage(A, ax - 9, y - 12);   // 鐵砧面在 ay（y-7）
   // 第幾下、這一下走到哪（交給鐵匠那段 s<0）
@@ -466,7 +468,7 @@ function gjShow(now){ const h = H(), J = h && h.gjob; if (!J || !gjAt(h)) return
         if (k < .74) { pR2(ax - 5, ay - 4, 11, 1, '#fff'); pR2(ax - 1, ay - 6, 3, 1, '#fff'); }   // 砸到那一瞬間的白光
         if (n === 2 && it && it.c >= 3) { const rr = 3 + q * 12; ctx.save(); ctx.globalAlpha = 1 - q; ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(ax, ay - 2, rr, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }   // 菁英以上：一圈光擴出去
         if (k < .8) [[-1, -1], [1, -1], [-1.4, 0], [1.4, 0]].forEach(([dx, dy]) => { for (let j = 0; j < 3; j++) pR2(Math.round(ax + dx * (6 + j)), Math.round(ay - 3 + dy * (5 + j)), 1, 1, n === 2 ? col : '#fff'); }); }   // 砸到的震動線
-      emoAt(n === 2 && hit ? '驚訝' : '認真', x, y - 24, now);
+      if (!J.hush) emoAt(n === 2 && hit ? '驚訝' : '認真', x, y - 24, now);
       if (sm && sm.alive && n === 2 && k < .5) emoAt('認真', sx, y - 22, now); } }
   else {   // 做好了：那件從鐵砧飛到他手上，他舉起來看，旁邊一圈小亮點；鐵匠笑
     ham();
@@ -3123,19 +3125,30 @@ function rLie(h, x, now, blk){ drawSprite(ctx, h, x, 37, true, now, { moving:fal
 function rZ(x, y, now){ const k = Math.floor(now / 250) % 3; ctx.fillStyle = '#cfd8ff'; ctx.font = '8px Cubic11, sans-serif'; ctx.fillText('z', x, y + 8 - k); if (k) { ctx.font = '10px Cubic11, sans-serif'; ctx.fillText('Z', x + 6, y + 2 - k); } }
 function rClinic(h, now){ RM('bg_clinic', 0, 54); RM('cross', 66, 22); rWin(82, 8); RM('bed_clinic', 8, 48); rLie(h, 18, now, 'blk_clinic'); RM('iv', 46, 48); RM('doctor', 62, 48); }
 // ---- 各場景 ----
+// 比腕力的力量條：外框兩格粗、中間有刻度，亮線是兩邊頂住的地方；兩端頭像
+function armBar(v, shake, flash){ const x = 20 + shake, y = 4, w = 60, hh = 7, m = Math.round(clamp(v, 0, 1) * w), K = '#3f2631';
+  pR(x - 1, y - 2, w + 2, hh + 4, K); pR(x - 2, y - 1, w + 4, hh + 2, K); pR(x, y, w, hh, '#e8894a'); pR(x, y, w, 2, '#f7b27a'); pR(x, y + hh - 1, w, 1, '#b85f35');
+  pR(x, y, m, hh, flash ? '#a9d8f7' : '#5a9fdc'); pR(x, y, m, 2, flash ? '#ffffff' : '#9fd0f2'); pR(x, y + hh - 1, m, 1, '#3a6fae'); pR(x + w / 2, y - 2, 1, 2, '#fff3c4'); pR(x + w / 2, y + hh, 1, 2, '#fff3c4');
+  if (m > 1 && m < w - 1) { pR(x + m - 2, y - 1, 4, hh + 2, K); pR(x + m - 1, y - 1, 2, hh + 2, '#fff3c4'); } }
+function armFace(p, x, y, left, now, expr){ const K = '#3f2631'; ctx.save(); pR(x - 1, y - 2, 14, 16, K); pR(x - 2, y - 1, 16, 14, K); pR(x, y, 12, 12, '#fff3c8'); ctx.beginPath(); ctx.rect(x, y, 12, 12); ctx.clip(); drawSprite(ctx, p, x + 6, y + 14, false, now, { moving:false, left, expr, noEmo:true }); ctx.restore(); }
 const PIP_DRAW = {
   sleep(h, now, c){ const mood = h.mood >= 70 ? 2 : h.mood < 35 ? 0 : 1, blk = h.house ? 'blk_house' : 'blk_rent';
     rHome(h, now); rLie(h, 17, now, blk); rZ(24, 12, now);   // v17.48：不再畫另一半（兩個人疊在一起很怪）
     if (mood === 2) pBubble(50, 4, now, 'heart'); else if (mood === 0) pBubble(50, 4, now, '…'); },
   home(h, now){ rHome(h, now); const bob = Math.floor(now / 1000) % 2;
     drawSprite(ctx, h, h.house ? 58 : 38, 47 - bob, false, now, { moving:false, expr:h.mood < 35 ? 'sad' : undefined }); },
-  arm(h, now){ RM('bg_tavern', 0, 54); rWin(80, 8); RM('barkeep', 22, 34); RM('counter', 2, 48);   // v18.33：比腕力
-    const ph = Math.floor(now / 2400) % 3, sh = ph === 2 ? 2 : Math.round(Math.sin(now / 120));   // 僵持→僵持→一邊壓下去
-    pR(46, 40, 26, 3, '#8a5a3a'); pR(48, 43, 2, 8, '#6a4228'); pR(68, 43, 2, 8, '#6a4228');
-    drawSprite(ctx, h, 44, 45, false, now, { moving:false, expr:'serious' }); RM('patron', 76, 46);
-    pR(52, 33 + sh, 3, 7, '#f0c8a0'); pR(63, 33 - sh, 3, 7, '#c89878'); pR(55, 32, 8, 3, '#e8b890');
-    if (ph === 2) { ctx.fillStyle = '#f3c86a'; ctx.font = '9px Cubic11, sans-serif'; ctx.fillText('!!', 56, 22); }
-    if (S.lz && S.lz.with) { drawSprite(ctx, bossP(), 24, 46, false, now, { moving:Math.floor(now / 300) % 2 === 0, noEmo:true }); ctx.fillStyle = '#ffffff'; ctx.font = '8px Cubic11, sans-serif'; ctx.fillText('加油', 14, 24); } },
+  arm(h, now){ RM('bg_tavern', 0, 54); RM('counter', 2, 48);   // v18.33：比腕力
+    // §動-村（方絢 12/22「比腕力不用真的畫手 可以用條狀來表示」）：左右拉鋸的力量條，藍＝他、橘＝對手；你陪著玩的那次由 grass5.js 給 A
+    const A = typeof g5ArmA === 'function' ? g5ArmA(h, now) : null, op = (A && A.op) || (typeof npc === 'function' && npc('chen') && npc('chen').alive ? npc('chen') : null);
+    const v = A ? A.v : .5 + .16 * Math.sin(now / 900) + .07 * Math.sin(now / 310), end = A ? A.end : 0, wob = !end && Math.floor(now / 130) % 2, fl = !!(A && A.fl), push = v > .5 ? 1 : -1;
+    const sp = (p, x, y, o) => { if (p) drawSprite(ctx, p, x, y, false, now, Object.assign({ moving:false, left:false, noEmo:true }, o)); }, ex = end > 0 ? ['happy', 'sad'] : end < 0 ? ['sad', 'happy'] : ['serious', 'serious'];
+    if (A) A.crowd.forEach((n, i) => sp(n, 49 + i * 11, 36 - (fl ? 1 : 0), { left:i > 0, expr:end > 0 ? 'happy' : undefined }));   // 圍觀的村民
+    sp(h, 39 + (end ? 0 : push + wob), 50 - (end > 0 && Math.floor(now / 200) % 2 ? 2 : 0), { expr:ex[0] });
+    if (op) sp(op, 71 + (end ? 1 : push - wob), 50, { left:true, expr:ex[1] }); else RM('patron', 71, 50);
+    FD(MEAL_FS.mtab(), 44 + wob, 51);
+    if (A || S.lz && S.lz.with) { sp(bossP(), 17, 53 - (fl ? 2 : 0), { moving:!end && Math.floor(now / 300) % 2 === 0 }); if (!A && Math.floor(now / 1500) % 2) { ctx.fillStyle = '#ffffff'; ctx.font = '8px Cubic11, sans-serif'; ctx.fillText('加油', 10, 33); } }
+    armBar(end > 0 ? Math.max(v, .86) : v, fl && wob ? 1 : 0, fl); armFace(h, 4, 2, false, now, ex[0]); if (op) armFace(op, 84, 2, true, now, ex[1]);
+    if (A && A.sp > 0 && A.sp < 1) for (let i = 0; i < 10; i++) { const an = -Math.PI * (.08 + i / 9 * .84), r = 3 + A.sp * (9 + (i % 3) * 4); pR(Math.round((end > 0 ? 80 : 20) + Math.cos(an) * r), Math.round(9 + Math.sin(an) * r + A.sp * A.sp * 8), i % 4 ? 1 : 2, i % 4 ? 1 : 2, i % 2 ? (end > 0 ? '#9fd0f2' : '#f7b27a') : '#fff3c4'); } },
   tavern(h, now){ RM('bg_tavern', 0, 54); rWin(80, 8); RM('barkeep', 22, 34); RM('counter', 2, 48); RM('mug', 10, 32); RM('mug', 44, 32); RM('stool', 70, 48); RM('stool', 86, 48);
     const up = Math.floor(now / 1750) % 2; drawSprite(ctx, h, 74, 43, false, now, { moving:false, expr:h.mood < 35 ? 'sad' : 'happy' }); const cup = youth(h) ? 'juice' : 'mug'; RM(cup, 78, 34 - up * 3); RM('patron', 84, 44); if (S.lz && ((S.lz.with && lzAt2(h, S.lz.k)) || (S.lz.k === 'boss' && S.lz.day === dk()))) { drawSprite(ctx, bossP(), 58, 44, false, now, { moving:false, noEmo:true }); RM(cup, 62, 34 - (1 - up) * 3); }   /* v18.33：陪他喝；v21.53：少年時他和你都拿果汁，別的客人照舊 */
     if (up) { ctx.fillStyle = '#f3c86a'; ctx.font = '9px Cubic11, sans-serif'; ctx.fillText('♪', 62, 28); } },

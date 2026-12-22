@@ -172,7 +172,7 @@ const stTxt = x => typeof x === 'function' ? x() : x;
 function stNeedTxt(k, c){ const h = H(), L = [];
   (c.need || []).forEach(([t, a, b]) => { if (t === 'cell' && !(zoneOpen(a) && cellOpen(a) >= b)) L.push(`開到${ZONES[a].n}第 ${b + 1} 層`);
     if (t === 'zone' && !zoneOpen(a)) L.push(`${ZONES[a].n}開了`);
-    if (t === 'smith' && (S.smUp || 0) < a) L.push(`找鐵匠強化 ${a} 次（${S.smUp || 0}／${a}）`);
+    if (t === 'smith' && (S.smUp || 0) < a) L.push(typeof featOn === 'function' && !featOn('up') ? '等「強化」開了，找鐵匠強化' : `找鐵匠強化 ${a} 次（${S.smUp || 0}／${a}）`);
     if (t === 'trust' && h.trust < a) L.push(`他對你的信任 ${a} 以上`);
     if (t === 'fam' && famLv(bzS(a).v) < 2) L.push(`跟${BIZ[a].n}「熟悉」`); });
   return L; }
