@@ -6,12 +6,13 @@
 // key＝這次陪的是哪一晚、哪一棟；room＝他在哪棟；P＝你還在路上的路線（到了是 null）；t0＝你進門的時刻（只在這次開著的頁面裡，不存檔）
 const WM = { key:'', room:'', P:null, i:0, d0:0, L:0, x:0, y:0, left:false, t0:0, t1:-1e9, load:0, W:null, wt:0 };
 const wmTrip = h => !!h && h.act === 'visit' && !!h.tripMe && !S.agOut && !offline && !TRIP;   // 陪他回老家，人已經在老家（路上那兩段看 wmTripPos）
+const wmCb = () => { const z = meWith(); return !!z && z.k === 'cb'; };   // 正在演一起去王都（branch.js 的 meWith）
 // 他現在在屋裡、你正陪著他：回傳那一段；沒有就 null。看他人真的在哪棟，不看休閒的地點：他會先去酒館、回家吃晚餐，你也跟著
-function wmIn(){ const h = H(); if (!h || offline || S.agOut || heroMap(h) !== 'vil' || !V.inside) return null; const z = meWith(); if (!z) return null;
+function wmIn(){ const h = H(); if (!h || offline || S.agOut || heroMap(h) !== 'vil' || !V.inside) return null; const z = meWith(); if (!z || z.k === 'cb' /* 一起去王都的演出，不是陪他進屋 */) return null;
   const g = lzNow(h); return V.inside !== 'office' || g && g[1] && g[0] === 'office' || WM.key && WM.room === 'office' ? z : null; }   // 他在事務所等你出門的那一下不算
 // 你人到了、在他旁邊
 const wmOn = () => !!S && !offline && (wmTrip(H()) || !!WM.key && !WM.P);
-function wmTick(now){ const lh = H(), lg = lh && lzNow(lh);
+function wmTick(now){ if ((WM.P || WM.key) && wmCb()) { WM.P = null; WM.key = ''; } const lh = H(), lg = lh && lzNow(lh);
   if (lh && !offline && !WM.load) WM.load = !S.agOut && meWith() && lg && lg[1] && heroMap(lh) === 'vil' ? bzNow() || 1 : -1;   // 剛打開遊戲時你就在陪他：他是從屋裡接著演，你也是
   if (WM.load > 0 && (!meWith() || S.agOut || bzNow() - WM.load > .03)) WM.load = -1;
   const z = wmIn(); if (!z) { if (WM.key && !WM.P) { WM.key = ''; if (V.inside === WM.room) WM.t1 = now; } if (WM.P && !meWith()) return; if (WM.P && !V.inside) { wmWalk(); if (V.exiting) return;   // 你還沒走到、他先出來了：從你走到的地方接著去找他
@@ -57,7 +58,7 @@ function wmTripPos(){ const T = TRIP, h = H(); if (!T || !T.me || T.k !== 'visit
     if (T.ph === 'in') return { w:'vil', x:x + (L ? 10 : -10), y, a:1, mv:V.mv, left:L };
     const j = Math.min(1, (T.c - (T.tv ?? T.t0)) / 2500), tx = x - (L ? -10 : 10); return { w:'vil', x:VD.office + (tx - VD.office) * j, y, a:1, mv:V.mv || j < 1, left:j < 1 ? tx < VD.office : L }; }
   return null; }
-{ const w0 = agcWhere; agcWhere = function(){ if (S && !S.agOut && !offline) { if (WM.P) return { w:'vil', x:WM.x, y:WM.y, a:1, mv:G_MUL > 0, left:WM.left }; const t = wmTripPos(); if (t) return t; } return w0(); }; }
+{ const w0 = agcWhere; agcWhere = function(){ if (S && !S.agOut && !offline) { if (WM.P && !wmCb()) return { w:'vil', x:WM.x, y:WM.y, a:1, mv:G_MUL > 0, left:WM.left }; const t = wmTripPos(); if (t) return t; } return w0(); }; }
 // 左上那格也看得到那輛馬車：開著的時候你坐在裡面，停在站上等的時候畫在你後面
 { const c0 = agcMe; agcMe = function(g, P, now){ const T = TRIP, hs = T && T.me && T.k === 'visit' && ART.ride && !offline && (P.coach || T.ph === 'out' && ['walk', 'board'].includes(T.st) || T.ph === 'in' && T.st === 'off');
     if (hs) { g.save(); g.globalAlpha = clamp((VD.gate + (P.coach ? 40 : 34) - T.cx) / (P.coach ? 24 : 20), 0, 1); drawRideSpr(g, 'coach_' + (P.coach && P.mv ? Math.floor(now / 170) % 4 : 0), Math.round(T.cx), V_WALK + 1, false); g.restore(); }
