@@ -17,8 +17,6 @@ const dlyK = (p, a, b) => Math.max(0, Math.min(1, (p - a) / (b - a)));
 const dlyIn = (p, a, b) => p >= a && p < b;
 const dlySp = (o, x, y, now, opt) => drawSprite(ctx, o, Math.round(x), Math.round(y), !!(opt && opt.lying), now, Object.assign({ moving:false, left:false, noEmo:true }, opt || {}));
 const dlyFade = (a, f) => { ctx.save(); ctx.globalAlpha *= Math.max(0, Math.min(1, a)); try { f(); } finally { ctx.restore(); } };
-// 說的話：太長就斷成幾行（每行最多 11 個字，盡量斷在標點後面），跟 pxSay 同一種底色
-function dlyWrap(t){ const L = []; let s = String(t); while (s.length > 11) { let k = -1; for (let i = 10; i >= 2; i--) if ('，。！？…、）'.includes(s[i])) { k = i + 1; while (s[k] === '…') k++; break; } if (k < 0 || k > 12) k = 11; L.push(s.slice(0, k)); s = s.slice(k); } if (s) { if (s.length <= 2 && L.length) L[L.length - 1] += s; else L.push(s); } return L; }
 function dlySay(x, y, t){ if (t) akSay(Math.round(x), Math.round(y), t); }   // §美-1 v23.09（第 11 條）：跟平常說話同一種泡泡
 const dlyHS = t => { try { return typeof heroSay === 'function' ? heroSay(t) : t; } catch (e) { return t; } };
 

@@ -703,7 +703,7 @@ function vilTier(t, now){ const x0 = Math.min(TIERX[t][0], -220), x1 = TIERX[t][
       else { VG.fillStyle = monMix(G, '#ffffff', .25); VG.fillRect(x, yy, 1, 1); } } }
   for (let x = x0 + 4; x < x1; x += 17) { const yy = back + 14 + (x * 7 % (bot - back - 20 > 0 ? bot - back - 20 : 10)); VG.fillStyle = D(.25); VG.fillRect(x + (x * 13 % 11), yy, 2, 2); VG.fillRect(x + (x * 13 % 11) + 3, yy - 2, 1, 2); if (x * 11 % 5 === 0) { VG.fillStyle = VC.spot; VG.fillRect(x + 2, yy + 5, 8, 2); VG.fillRect(x + 4, yy + 4, 4, 1); } }
   if (t === 0) { VG.fillStyle = VC.st; VG.fillRect(x0, V_BASE + 2, VW - x0, VROAD_B - V_BASE - 2); VG.fillStyle = VC.st2; for (let y = V_BASE + 5; y < VROAD_B; y += 5) for (let x = x0 + (y / 5 % 2) * 5; x < VW; x += 10) VG.fillRect(x, y, 8, 1); VG.fillStyle = VC.dirt2; VG.fillRect(x0, VROAD_B, VW - x0, 1.5);
-    VG.fillStyle = G; VG.fillRect(-240, VROAD_B + 1.5, VW + 260, VH - VROAD_B + 30); pxBands(-240, VW + 20, VROAD_B + 1.5, GRASS_SH ? [[D(.42), 2], [D(.3), 2], [D(.3), 2, 1], [D(.18), 3], [D(.18), 3, 1]] : [[D(.3), 2], [D(.15), 2, 1]]); akGrassShade(VG, -240, () => VW + 18, VROAD_B + 18, VH + 28, G, 9); return; }   // 大街前面：草地（不放樹叢）
+    VG.fillStyle = G; VG.fillRect(-240, VROAD_B + 1.5, VW + 260, VH - VROAD_B + 30); pxBands(-240, VW + 20, VROAD_B + 1.5, GRASS_SH ? [[D(.42), 2], [D(.3), 2], [D(.3), 2, 1], [D(.18), 3], [D(.18), 3, 1]] : [[D(.3), 2], [D(.15), 2, 1]]); akGrassShade(VG, -240, () => VW + 18, VROAD_B + 14, VH - 4, G, 9); return; }   // 大街前面：草地（不放樹叢）
   const gy = V_BASE + VOFF[t] + 2, py = gy, ph = VROAD_B - V_BASE - 2, cx0 = (g0 => g0 && g0.t === t ? g0.x - 20 : x1)(VSLOTS.find(b => b.k === 'guild'));
   VG.fillStyle = VC.dirt; VG.fillRect(x0 + 4, py, cx0 - x0 - 4, ph);   // 建築腳下的路
   if (cx0 < x1) { VG.fillStyle = VC.st; VG.fillRect(cx0, py, x1 - cx0 - 4, ph); VG.fillStyle = VC.st2; for (let y = py + 4; y < py + ph; y += 5) for (let x = cx0 + ((y / 5 | 0) % 2) * 5; x < x1 - 8; x += 10) VG.fillRect(x, y, 8, 1); }
@@ -1069,7 +1069,7 @@ function drawMap(now){
   let bub = null;
   drawSky(now); drawVillage(now); drawWild(now);   // v17.11：村子和野外畫在同一條路上
   if (CAMLOCK && !(typeof DEV !== 'undefined' && DEV)) { const [a, b] = SCN_; ctx.fillStyle = '#12161f'; ctx.fillRect(a - 2000, -3000, 2000, 6000); ctx.fillRect(b, -3000, 2000, 6000); }   // v19.63：場景外面（比畫面窄的場景兩邊）塗暗，像楓之谷
-  { const sy = Math.floor(sc * (SH / 2 - cam.y * cam.z) + sc * cam.z * MH) - 2; if (sy > 0 && sy < cv.height && !(typeof DEV !== 'undefined' && DEV)) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(cv, 0, sy - 2, cv.width, 2, 0, sy, cv.width, cv.height - sy); ctx.restore(); } }   // v19.35：地圖最下面被書籤蓋住的那段，用最下面那排地面接下去
+  { const sy = Math.floor(sc * (SH / 2 - cam.y * cam.z) + sc * cam.z * MH) - 2; if (sy > 0 && sy < cv.height && !(typeof DEV !== 'undefined' && DEV)) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(cv, 0, sy - 2, cv.width, 2, 0, sy, cv.width, cv.height - sy); ctx.restore(); if (typeof akLawnLow === 'function') akLawnLow(); } }   // v19.35：地圖最下面被書籤蓋住的那段，用最下面那排地面接下去
   if (typeof drawCamp === 'function') drawCamp(now); if (typeof mcDraw === 'function') mcDraw(now); drawMons(now, 'wild'); if (typeof ambUI === 'function') ambUI(); if (!DEV) ambMons(now); if (typeof devMons === 'function') devMons(now);   // v19.82 開發者試用：每層站一排這區的怪
   drawThings(now, 'wild');
   drawScene(now, 'wild'); if (typeof drawDlv === 'function') drawDlv(now, 'wild'); drawCamp(now, 'wild');   // v22.05：跟在他後面的人（v22.06 檢查員：註解原本吃掉 drawCamp）
@@ -2260,8 +2260,8 @@ function drawResBanner(now){
     if (!RES) return; const k = (now - RES.t) / 4200; if (k > 1) { RES = null; return; }
     const a = k < .08 ? k / .08 : k > .8 ? (1 - k) / .2 : 1, w = 256, x = 180 - w / 2;
     // v20.84（12/8 試跑「今天收工」字卡蓋住他頭上的話）：跟這一格畫出來的對話泡泡疊到，就移到泡泡上面（上面不夠就放到他腳下）；移過就留在那裡，不跳來跳去
-    const on = (b, yy) => yy < b.y + b.h + 6 && yy + 52 > b.y - 6, hit = yy => BUB_R.some(b => on(b, yy));
-    if (RES.y == null || hit(RES.y)) { let y0 = SH * .3; const b = BUB_R.find(b => on(b, y0)); if (b) y0 = b.y - 62 >= 96 ? b.y - 62 : b.y + b.h + 44; RES.y = y0; }
+    const on = (b, yy) => yy < b.y + b.h + 10 && yy + 62 > b.y - 6, hit = yy => BUB_R.some(b => on(b, yy));
+    if (RES.y == null || hit(RES.y)) { let y0 = SH * .3; const b = BUB_R.find(b => on(b, y0)); if (b) y0 = b.y - 74 >= 96 ? b.y - 74 : b.y + b.h + 44; RES.y = y0; }
     const y = RES.y;
     ctx.globalAlpha = a; akSign(x, Math.round(y) - 4, w, 62);   // §美-1 v23.09（第 13 條）：黑色長條換成米色底、粗框的牌子；成功金色標題、失敗紅色標題
     ctx.font = '15px Cubic11, sans-serif'; const t1 = RES.mini ? '今天收工' : RES.ok ? '委託完成！' : '委託失敗……'; akTitle(t1, 180, Math.round(y) + 17, 16, RES.ok || RES.mini ? '#f7c94a' : '#e8695a');

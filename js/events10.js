@@ -110,7 +110,7 @@ function raceRun(mode, bet = 2, amt = 300){
     el.textContent = '現在：' + ents.map((e, i) => [e, pos[i]]).sort((a, b) => b[1] - a[1] || a[0].T - b[0].T).map(([e], k) => `${'①②③④⑤'[k]} ${e.n}`).join('　');
     if (mode && t > 3 && t < 3.3) $('rcSay').textContent = `${h.horse.name}，最後一段了，衝啊！`;
     if (t > Math.max(...ents.map(e => e.T)) + .3) { clearInterval(RACE_T); tell(); $('rcGo').disabled = false; } }, 120);
-  $('rcGo').onclick = () => { closeMission(); setTimeout(() => e10Pop(`${pList(res.map((e, k) => `<div class="prw">${k < 3 ? IC(['金牌', '銀牌', '銅牌'][k], 2) : `<b class="f16 mu">${k + 1}</b>`}<span class="f16${e.me ? ' cg' : ''}">${esc(e.n)}・${esc(e.hn)}</span><span class="rsp"></span><small class="mu">${e.odds.toFixed(1)} 倍</small></div>`))}${lines.length ? pList(lines.map(t => `<div class="prw"><span class="f14">${esc(t)}</span></div>`)) : ''}<button class="pb tgo" onclick="closeMission()">知道了</button>`, '賽馬大會', '商隊'), 40); }; }
+  $('rcGo').onclick = () => { closeMission(); setTimeout(() => e10Pop(`${pList(res.map((e, k) => `<div class="prw">${k < 3 ? IC(['金牌', '銀牌', '銅牌'][k], 2) : `<b class="f16 mu">${k + 1}</b>`}<span class="f16${e.me ? ' cg' : ''}">${esc(e.n)}・${esc(e.hn)}</span><span class="rsp"></span><small class="mu">${e.odds.toFixed(1)} 倍</small></div>`))}${lines.length ? pList(lines.map(t => `<div class="prw"><span class="f14">${esc(t)}</span></div>`)) : ''}<button class="pb tgo" onclick="closeMission()">知道了</button>`, '賽馬大會', '馬'), 40); }; }
 // ================= 年度大賞（K4-6d 甲：舞台一個獎一個獎揭曉） =================
 function awardShow(aw){ const h = H(); let i = 0;
   const show = () => { const a = aw[i], ag = /事務所/.test(a[0]), pal = /搭檔/.test(a[0]);

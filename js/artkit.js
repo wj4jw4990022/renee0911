@@ -70,7 +70,7 @@ const akFood = i => akArt('bfood' + i, 11, 5, r => { if (!i) { r(3, 0, 6, 3, '#c
 
 // 第 8 條：回老家的房子（照村子民宅的畫法：瓦片、磚腳、木柱；老家換成藍灰色的瓦，跟村子的分得出來）
 function akOldHome(){ let c = AK_CV.get('oldhome'); if (c) return c; const im = BFIMG.house, F = BFRONT.house; if (!im || !im.complete || !im.naturalWidth) return null; c = document.createElement('canvas'); c.width = F[0]; c.height = F[1]; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
-  const d = g.getImageData(0, 0, c.width, c.height), p = d.data; for (let i = 0; i < p.length; i += 4) if (p[i + 3] && p[i] > 120 && p[i] > p[i + 1] * 1.9 && p[i] > p[i + 2] * 1.6) { const v = p[i] / 255; p[i] = 92 * v + 8; p[i + 1] = 132 * v + 8; p[i + 2] = 158 * v + 12; }
+  const d = g.getImageData(0, 0, c.width, c.height), p = d.data; for (let i = 0; i < p.length; i += 4) if (p[i + 3] && p[i] > 120 && p[i] > p[i + 1] * 2.1 && p[i] > p[i + 2] * 1.6 && p[i] > 150) { const v = p[i] / 255; p[i] = 92 * v + 8; p[i + 1] = 132 * v + 8; p[i + 2] = 158 * v + 12; }
   g.putImageData(d, 0, 0); AK_CV.set('oldhome', c); return c; }
 const akTree = () => akArt('otree', 20, 28, r => { r(9, 18, 3, 10, '#8a5a36'); r(9, 18, 1, 10, '#a8703f'); [[4, 0, 12], [2, 2, 16], [0, 5, 20], [0, 9, 20], [1, 13, 18], [4, 17, 12]].forEach(([x, y, w], i) => { r(x, y, w, 4, '#62943f'); r(x, y, Math.round(w * .5), 3, '#76a94f'); }); [[4, 3, 4], [2, 7, 5], [6, 10, 4]].forEach(([x, y, w]) => r(x, y, w, 2, '#9ccb74')); [[13, 6], [5, 12], [14, 14]].forEach(([x, y]) => { r(x, y, 2, 2, '#e05a3a'); }); });   // 院子裡的蘋果樹
 function akVisitBg(now){ RM('bg_visit', 0, 54); ctx.fillStyle = '#8ec6f0'; ctx.fillRect(0, 0, 100, 34); ctx.drawImage(akArt('sun', 8, 8, r => { r(2, 0, 4, 8, '#f7c94a'); r(1, 1, 6, 6, '#f7c94a'); r(0, 2, 8, 4, '#f7c94a'); r(2, 1, 3, 2, '#ffe68a'); }), 60, 5); const g = (x, y, w, h, c) => pR(x, y, w, h, c);   // 蓋掉舊房子：天空、遠山、草地
@@ -94,8 +94,8 @@ const akStall = b => akArt('rstall' + (b ? 1 : 0), b ? 36 : 32, b ? 14 : 30, r =
 
 // 第 11、12、13 條：演出的台詞框、屋裡的小泡泡、橫幅牌子
 // 演出、路人短句：跟平常說話同一種白底粗框泡泡（尖角往下指）；直接照手機的大小畫，鏡頭拉近也一樣清楚
-function akSay(x, y, t){ const m = ctx.getTransform(); ctx.save(); const r0 = cv.width / 360, sx = (m.a * x + m.c * y + m.e) / r0, sy = (m.b * x + m.d * y + m.f) / r0;
-  ctx.setTransform(r0, 0, 0, r0, 0, 0); ctx.textAlign = 'left'; ctx.font = '13px GenSen, Cubic11, sans-serif'; const w0 = 360, L = akWrap(String(t), 230), O = 2.6, w = Math.max(...L.map(s => ctx.measureText(s).width)) + 20, hh = 9 + L.length * 17, bx = Math.round(clamp(sx - w / 2, 3, Math.max(3, w0 - 3 - w))), by = Math.round(sy - 5 - hh), tx = clamp(sx, bx + 12, bx + w - 12);
+function akSay(x, y, t){ if (t == null || t === '') return; const m = ctx.getTransform(); ctx.save(); const r0 = cv.width / 360, sx = (m.a * x + m.c * y + m.e) / r0, sy = (m.b * x + m.d * y + m.f) / r0;
+  ctx.setTransform(r0, 0, 0, r0, 0, 0); ctx.textAlign = 'left'; ctx.font = '13px GenSen, Cubic11, sans-serif'; const w0 = 360, L = akWrap(String(t), 230), O = 2.6, w = Math.max(...L.map(s => ctx.measureText(s).width)) + 20, hh = 9 + L.length * 17, bx = Math.round(clamp(sx - w / 2, 5, Math.max(5, w0 - 5 - w))), by = Math.round(sy - 5 - hh), tx = clamp(sx, bx + 12, bx + w - 12);
   if (sx < -40 || sx > w0 + 40) { ctx.restore(); return; }
   ctx.fillStyle = 'rgba(63,38,49,.35)'; ctx.fillRect(bx + 2, by + hh + 1, w - 2, 2.5);
   ctx.fillStyle = AK_OL; ctx.fillRect(bx, by, w, hh); ctx.beginPath(); ctx.moveTo(tx - 5 - O, by + hh - 1); ctx.lineTo(tx + 5 + O, by + hh - 1); ctx.lineTo(tx, sy + 2); ctx.closePath(); ctx.fill();
@@ -127,7 +127,7 @@ const akBox = () => akArt('mvbox', 10, 5, r => { r(0, 0, 10, 5, '#b8864a'); r(0,
 // 第 4 條（方絢「然後草坪上的陰影更多一點」）：草坪上多一層起伏的陰影——一塊一塊橢圓的淺坑，上緣比較暗、邊緣是格子點，跟山坡的色帶同一種畫法
 //   edge(y)＝這一排草坪的右邊到哪裡；seed 每層不同，位置固定不會跳。GRASS_SH：0 不加、1 照草圖
 let GRASS_SH = 1;
-function akGrassShade(g, x0, edge, yA, yB, G, seed){ if (!GRASS_SH || yB - yA < 14) return; const D = k => monMix(G, '#1e3a14', k), rnd = i => (((i * 9301 + seed * 4973 + 233) % 9973) + 9973) % 9973 / 9973, step = 46, rows = Math.max(1, Math.floor((yB - yA) / 24));
+function akGrassShade(g, x0, edge, yA, yB, G, seed){ if (!GRASS_SH || yB - yA < 14) return; const D = k => G ? monMix(G, '#1e3a14', k) : `rgba(30,58,20,${k})`, rnd = i => (((i * 9301 + seed * 4973 + 233) % 9973) + 9973) % 9973 / 9973, step = 46, rows = Math.max(1, Math.floor((yB - yA) / 24));
   for (let r = 0; r < rows; r++) for (let x = x0 + (r % 2) * 23, i = r * 97; x < edge(yA + r * 24) + 40; x += step + Math.round(rnd(i * 7 + 5) * 26), i++) {
     const w = 26 + Math.round(rnd(i * 13 + 1) * 34), h = 7 + Math.round(rnd(i * 17 + 3) * 5), cx = Math.round(x + rnd(i * 5 + 9) * 16), cy = Math.round(yA + r * 24 + 8 + rnd(i * 11 + 2) * 10); if (cy + h > yB) continue;
     for (let y = 0; y < h; y++) { const q = (y + .5) / h * 2 - 1, hw = Math.round(w / 2 * Math.sqrt(1 - q * q)), xe = Math.min(cx + hw, edge(cy + y) - 2), xs = Math.max(cx - hw, x0), deep = y < h * .4; if (xe <= xs) continue;
@@ -135,3 +135,5 @@ function akGrassShade(g, x0, edge, yA, yB, G, seed){ if (!GRASS_SH || yB - yA < 
       for (let k = 1; k <= 5; k += 2) { g.fillRect(xs - k - ((cy + y) % 2), cy + y, 1, 1); if (xe + k < edge(cy + y) - 2) g.fillRect(xe + k - 1 + ((cy + y) % 2), cy + y, 1, 1); } }
     g.fillStyle = D(.15); for (let q = cx - w / 2 + 4; q < cx + w / 2 - 4; q += 2) if (q < edge(cy + h) - 2) g.fillRect(Math.round(q) + (cy + h) % 2, cy + h, 1, 1);
     g.fillStyle = D(.36); for (let k = 0; k < 3; k++) { const tx = Math.round(cx - w / 3 + k * w / 3); if (tx < edge(cy) - 4) { g.fillRect(tx, cy - 2, 1, 3); g.fillRect(tx + 2, cy - 1, 1, 2); } } } }   // 坑邊幾撮深色的草
+// 大街前面最下面那片草（地圖底下用最後一排接下去的地方）：同一種陰影，先畫好存起來；用半透明的深綠，晚上也跟著暗
+function akLawnLow(){ if (!GRASS_SH || cam.x >= VW + 60) return; bgBlit(bgCache('vlow', 'v' + VW, -250, VH + 1, VW + 262, 260, 1, () => akGrassShade(VG, -250, () => VW + 10, VH + 4, VH + 256, null, 13))); }

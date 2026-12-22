@@ -250,7 +250,7 @@ Object.assign(LFED, {
   cmove:{ x:() => { homeSync(H()); return VD.home; }, t:0, dur:() => 11000, leg:'你幫他搬家', start:L => { homeSync(H()); L.t = VT.home || 0; L.Y = V_WALK + VOFF[L.t]; L.me = lfeMe(); L.endX = L.X; L.endT = L.t; },
     draw(L, el, now, h){ const X = L.X, Y = L.Y, me = L.me, w = lfeW(el, 0, 4500, X - 80, X - 6), inA = lfeFade(el, 9000, 10500);
       ctx.save(); ctx.globalAlpha = 1 - inA; lfeBag(w.x - 9, Y); lfeSp(h, w.x, Y, now, { moving:w.mv, expr:'happy' }); ctx.restore();
-      if (me) { lfeSp(me, w.x - 18, Y, now, { moving:w.mv, expr:'happy' }); if (el < 8000) akPut(ctx, akBox(), w.x - 17, Y + 3 - (w.mv && Math.floor(now / 160) % 2 ? 1 : 0)); else akPut(ctx, akBox(), X - 12, Y + 3); }   // §美-1 v23.09（第 23 條）：箱子抱在胸前（原本浮在頭上）
+      if (me) { lfeSp(me, w.x - 18, Y, now, { moving:w.mv, expr:'happy' }); if (el < 8000) akPut(ctx, akBox(), w.x - 17, Y + 1 - (w.mv && Math.floor(now / 160) % 2 ? 1 : 0)); else akPut(ctx, akBox(), X - 12, Y + 3); }   // §美-1 v23.09（第 23 條）：箱子抱在胸前（原本浮在頭上）
       if (lfeIn(el, 4500, 8000)) { lfeSay(X - 6, Y - 44, homeOf(h).k === 'cottage' ? '一整間小屋！真的可以住嗎' : '有自己的房間了！'); emoAt('開心', X - 6, Y - 24, now); }
       if (me && lfeIn(el, 8000, 10500)) lfeSay(X - 24, Y - 44, '箱子放這裡喔'); } },
   // 三個月到了錢不夠：他自己揹著行李走回去

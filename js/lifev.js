@@ -175,7 +175,7 @@ const LFED = {
   // ⑥ 孩子出生：抱著嬰兒從診所出來，你走過去
   born:{ x:() => VD.clinic, dur:() => 11000, leg:'孩子出生了', start:L => { L.endX = L.X - 4; },
     draw(L, el, now, h){ const X = L.X, Y = L.Y, P = L.P, me = lfeMe(), m = lfeW(el, 0, 3000, X - 84, X - 24);
-      ctx.save(); ctx.globalAlpha = lfeFade(el, 0, 800); if (P && P.alive) lfeSp(P, X + 10, Y, now, { left:true, expr:'happy' }); lfeSp(h, X - 4, Y, now, { expr:'happy', left:true }); akPut(ctx, akBaby(), X - 6, Y + 3);   /* §美-1 v23.09（第 20 條）：寶寶有臉了，抱在胸口，露出勇者的臉 */
+      ctx.save(); ctx.globalAlpha = lfeFade(el, 0, 800); if (P && P.alive) lfeSp(P, X + 10, Y, now, { left:true, expr:'happy' }); lfeSp(h, X - 4, Y, now, { expr:'happy', left:true }); akPut(ctx, akBaby(), X - 6, Y + 1);   /* §美-1 v23.09（第 20 條）：寶寶有臉了，抱在胸口，露出勇者的臉 */
       ctx.restore();
       if (me) lfeSp(me, m.x, Y, now, { moving:m.mv, expr:el >= 6000 ? 'happy' : 'normal' });
       if (lfeIn(el, 3000, 6000)) { lfeSay(X - 2, Y - 44, '老闆！你看，是我的孩子'); emoAt('開心', X - 4, Y - 24, now); }

@@ -553,7 +553,7 @@ function raceRun(mode, bet = 2, amt = 300){
     ents.filter(e => e.who && e.who !== w).forEach(() => adj('mood', -3)); }
   if (mode === 'full' && chance(.1)) { h.horse.hurt = S.day + 1; lines.push(`「${h.horse.name}」跑太猛受了傷，一個月不能騎`); }
   ev(win.me ? 'good' : '', '賽馬大會', `冠軍是${win.n}`);
-  openPop(`${pSec('代表作', '名次')}${pList(res.map((e, k) => `<div class="prw">${k < 3 ? IC(['金牌', '銀牌', '銅牌'][k], 2) : `<b class="f16 mu">${k + 1}</b>`}<span class="f16${e.me ? ' cg' : ''}">${esc(e.n)}</span><span class="rsp"></span><small class="mu">${e.odds.toFixed(1)} 倍</small></div>`))}${lines.length ? pList(lines.map(t => `<div class="prw"><span class="f14">${esc(t)}</span></div>`)) : ''}`, '賽馬大會', '商隊', 1);
+  openPop(`${pSec('代表作', '名次')}${pList(res.map((e, k) => `<div class="prw">${k < 3 ? IC(['金牌', '銀牌', '銅牌'][k], 2) : `<b class="f16 mu">${k + 1}</b>`}<span class="f16${e.me ? ' cg' : ''}">${esc(e.n)}</span><span class="rsp"></span><small class="mu">${e.odds.toFixed(1)} 倍</small></div>`))}${lines.length ? pList(lines.map(t => `<div class="prw"><span class="f14">${esc(t)}</span></div>`)) : ''}`, '賽馬大會', '馬', 1);
 }
 
 // =====================================================================
@@ -787,7 +787,7 @@ function lifeBind(B){   // ui.js renderSheet 結尾：相簿、成就的按鈕
 }
 function horseLine(h){
   const hs = h.horse; if (!hs) return '';
-  return `<div class="pb ofc"><div class="ofr"${TIPA('商隊', '馬', '感情 50 以上跑比較快，100 最快；每個月騎就會增加')}>${IC('馬', 2)}<b class="f16">「${esc(hs.name)}」</b><span class="f14 mu">${hs.col}色${hs.by === 'you' ? '・你送的' : ''}</span><span class="rsp"></span>${IC('心情', 1)}<b class="f16">${Math.round(hs.bond || 0)}</b></div></div>`;
+  return `<div class="pb ofc"><div class="ofr"${TIPA('馬', '馬', '感情 50 以上跑比較快，100 最快；每個月騎就會增加')}>${IC('馬', 2)}<b class="f16">「${esc(hs.name)}」</b><span class="f14 mu">${hs.col}色${hs.by === 'you' ? '・你送的' : ''}</span><span class="rsp"></span>${IC('心情', 1)}<b class="f16">${Math.round(hs.bond || 0)}</b></div></div>`;
 }
 
 // =====================================================================
