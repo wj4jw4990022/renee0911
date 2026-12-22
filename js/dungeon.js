@@ -99,10 +99,12 @@ function dunBegin(d){ const h = H(), D = dun(), c = Math.min(DUN_CMAX, wpick(DUN
   const L1 = ['z0a', 'z0c'], L2 = ['mini', pick(['z1a', 'mini'])]; if (d) { L1.push('z3c'); L2.push('z0b'); }
   D.run = { d, r:0, g:0, s:0, m:[L1, L2], sh:DUN_SHP[d].map(p => chance(p) ? 1 : 0), it, ...dunSnapOf(h) }; D.last = dk(); adj('sta', -25); save(); }
 function dunSnap(){ const D = dun(); if (D.run) Object.assign(D.run, dunSnapOf(H())); save(); }
-// 過了第 i 關：金幣照打怪的抽成分、經驗、碎片
-function dunPay(i, sh){ const h = H(), D = dun(), R = D.run, g = Math.round(DUN_G[R.d] * DUN_PART[i]), hp = h.hp; earn(g, 'hunt'); gainExp(DUN_XP[R.d] * DUN_PART[i]); h.hp = hp; const G = earnG(g), first = sh > 0 && !D.seen.sf; if (sh) dunShard(sh); R.g += G; R.s += sh; return { g:G, sh, first }; }
+// §F3-洞 第 1、2 關打倒第 j 隻（從 0 算）就給那一隻的錢；給過幾隻記在 run.pk（跟錢同一次存檔），這關重打時給過的不再給。回傳畫面要掉多少
+function dunKill(i, j){ const R = dun().run, n = R ? R.m[i].length : 0; if (!R || j < (R.pk || 0) || j >= n) return 0; const G = DUN_G[R.d] * DUN_PART[i], at = k => Math.round(G * k / n), g = at(j + 1) - at(j), v = earnG(g); earn(g, 'hunt'); R.g += v; R.pk = j + 1; save(); return v; }
+// 過了第 i 關：經驗、碎片（頭目那關的金幣也在這裡給，照打怪的抽成分）
+function dunPay(i, sh){ const h = H(), D = dun(), R = D.run, g = i < 2 ? 0 : Math.round(DUN_G[R.d] * DUN_PART[i]), hp = h.hp; if (g) earn(g, 'hunt'); gainExp(DUN_XP[R.d] * DUN_PART[i]); h.hp = hp; const G = earnG(g), first = sh > 0 && !D.seen.sf; if (sh) dunShard(sh); R.g += G; R.s += sh; return { g:G, sh, first }; }
 function dunShard(n){ const D = dun(); D.sh += n; D.seen.sf = 1; if (D.sh >= DUN_SH && D.s3 == null) D.s3 = dk(); }
-function dunRoom(i){ const D = dun(), r = dunPay(i, D.run.sh[i]); D.run.r = i + 1; dunSnap(); return r; }
+function dunRoom(i){ const D = dun(), r = dunPay(i, D.run.sh[i]); D.run.r = i + 1; D.run.pk = 0; dunSnap(); return r; }
 function dunWin(){ const h = H(), D = dun(), R = D.run, r = dunPay(2, 0); D.bag = R.it; D.best = Math.max(D.best, R.d); ev('good', '坑洞', `${h.name}打贏了坑洞的草帽地鼠王（${DUN_N[R.d]}）`); try { logLife(`打贏了草原坑洞的草帽地鼠王（${DUN_N[R.d]}）`); } catch (e) {} addFame([4, 7, 12][R.d]); D.bk = 2; dunEnd(); return r; }
 function dunFled(){ const h = H(), D = dun(); ev('warn', '坑洞', `${h.name}從坑洞撤退，下週先休息`); D.bk = 1; dunEnd(); D.rw = dk() + 1; if (!S.queue.some(x => x.kind === 'rest' && x.wk === dk() + 1)) S.queue.push({ id:Date.now(), kind:'rest', n:'休息', days:1, by:'hero', wk:dk() + 1 }); save(); }
 function dunEnd(){ const D = dun(); D.run = null; D.go = null; if (D.m1 == null) { D.m1 = S.day; D.w1 = dk(); } save(); }

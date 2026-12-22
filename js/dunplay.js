@@ -60,8 +60,7 @@ function hurt(f, big){ const d = Math.max(1, Math.round(hero.max * Math.min(.5, 
 const low = () => hero.hp / hero.max, sync = () => { H().hp = cl(hero.hp / hero.max, .02, 1); };
 async function drink(){ const h = H(); if (!potTot(h)) return false; sync(); drinkHp(h); const v = Math.max(1, Math.round(h.hp * hero.max) - hero.hp); loots(); hero.drink = T; SFX('potion'); await wait(900); hero.drink = null; hero.hp = Math.min(hero.max, hero.hp + v); num(hero.x, hero.y - 27, '+' + v, '#8ee08a', 13); spark(hero.x, hero.y - 10, 8, ['#8ee08a', '#dfffd8', '#ff9a8a']); await wait(350); return true; }
 // 掉錢：金幣噴出來、彈一下、飛進他身上（fightfx.js 同一套）；碎片自己畫
-const runG = n => earnG(Math.round(DUN_G[run.d] * DUN_PART[run.room])) / n;   // 這一關的錢平分給每隻，畫面照這個金額掉
-function gain(x, y, g, sh){ ffMoney(x, y, g, T, hero.x > x ? -1 : 1); SFX('coin', { d:420 });
+function gain(x, y, g, sh){ if (g > 0) { ffMoney(x, y, g, T, hero.x > x ? -1 : 1); SFX('coin', { d:420 }); }
   for (let i = 0; i < sh; i++) { const d = { x, y:y - 8, k:'shard', a:1 }; drops.push(d); const x1 = x + (hero.x > x ? 1 : -1) * (12 + i * 9); (async () => { const y0 = d.y; await tween(420, k => { d.x = lerp(x, x1, k); d.y = lerp(y0, y - 2, k) - Math.sin(k * Math.PI) * 18; }); await wait(700 + i * 120); const X = d.x, Y = d.y; SFX('pick_mat'); await tween(300, k => { d.x = lerp(X, hero.x, k); d.y = lerp(Y, hero.y - 9, k); }, 'in'); d.a = 0; })(); } }
 // [圖, 幾下打倒（戰力剛好時）, 打他一下掉幾成血, 高, 離地]
 const MOB = { z0a:[3, .05, 14], z0c:[3.2, .05, 14, 8], z3c:[3.5, .055, 13, 9], mini:[3.5, .06, 13], z1a:[4, .06, 15], z0b:[4.8, .085, 15] };
@@ -71,7 +70,7 @@ async function fight(L){
     if (far()) { await swing(m); if (m.hp > 0) { const x0 = m.x; await tween(320, k => m.x = lerp(x0, hero.x + side * 21, k)); } } else { const x0 = m.x; await tween(240, k => m.x = lerp(x0, hero.x + side * 21, k)); }
     let n = 0; while (m.hp > 0) { await swing(m); if (m.hp <= 0) break; await wait(100);
       if (++n % 2 === 1) { m.att = T; await wait(140); if (R() < cl(.08 + run.hs.eva / 100, 0, .5)) { num(hero.x, hero.y - 26, '閃', '#a8f4ff'); SFX('miss'); hop(hero, hero.x - side * 3, 4, 160); } else hurt(m.at); await wait(200); if (low() < .3) await drink(); if (low() <= .13) return false; } }
-    m.dead = T; SFX('poof', { d:80 }); dust(m.x + side * 6, m.y, 7); const lastM = m === L[L.length - 1]; gain(m.x + side * 4, m.y, runG(L.length), lastM ? run.sh[run.room] : 0); await wait(420); }
+    m.dead = T; SFX('poof', { d:80 }); dust(m.x + side * 6, m.y, 7); const lastM = m === L[L.length - 1], v = dunKill(run.room, L.indexOf(m)); gain(m.x + side * 4, m.y, v, lastM ? run.sh[run.room] : 0); if (v) { loot.gold += v; loots(); } await wait(420); }
   await wait(900); mobs = mobs.filter(m => !m.dead); return true; }
 function bossBar(){ if (boss) D.bhp.style.width = Math.max(0, boss.hp / boss.max * 100) + '%'; }
 const mood = (t, c) => { D.bst.textContent = t; D.bst.className = 'dbst ' + (c || ''); };
@@ -131,7 +130,7 @@ async function sBoss(){ const B = boss, gx = () => B.x - (far() ? 64 : 34), F = 
   // 倒下：勝負和掉什麼先記好，再演
   sync(); const g = dunWin(); loot.gold += g.g; loot.sh += g.sh; bag = dun().bag;
   D.tm.style.display = 'none'; btn([]); say(''); B.pose = 'tired'; B.emo = null; slow = .12; flash = .8; shake = 8; SFX('hit_crit'); look(238, F - 14, 1.3); await wait(60); slow = .5; B.dying = T; await wait(500); B.gone = T; SFX('gate_win', { d:200 }); dust(B.x, F + 2, 34, 1.6); const hat = { x:B.x, y:B.y - 30, k:'hat', a:1, r:0 }; drops.push(hat); { const x0 = B.x; tween(900, k => { hat.x = lerp(x0, x0 + 30, k); hat.y = lerp(F - 30, F, k * k) - Math.sin(k * Math.PI) * 22; hat.r = k * 6.28; }); } slow = 1; D.boss.style.display = 'none';
-  await banner('打倒了！', '草原坑洞・' + DUN_N[run.d], 1600); gain(B.x, F, runG(1), g.sh); loots(); bundleE = { x:B.x, y:F - 4, a:1, jy:0, ray:1 }; await hop(bundleE, B.x - 18, 26, 520); SFX('chest_drop'); dust(bundleE.x, F + 2, 6); spark(bundleE.x, F - 10, 14); look(230, F - 14, 1.25); say('牠身上掉下一件東西，用布包得緊緊的。'); await wait(900);
+  await banner('打倒了！', '草原坑洞・' + DUN_N[run.d], 1600); gain(B.x, F, g.g, g.sh); loots(); bundleE = { x:B.x, y:F - 4, a:1, jy:0, ray:1 }; await hop(bundleE, B.x - 18, 26, 520); SFX('chest_drop'); dust(bundleE.x, F + 2, 6); spark(bundleE.x, F - 10, 14); look(230, F - 14, 1.25); say('牠身上掉下一件東西，用布包得緊緊的。'); await wait(900);
   await walk(hero, bundleE.x - 14, 50); await wait(200); { const b = bundleE, x0 = b.x, y0 = b.y; await tween(380, k => { b.x = lerp(x0, hero.x, k); b.y = lerp(y0, F - 26, k); }, 'out'); } hero.emo = ['開心', T + 1800]; bub(hero, '包著布，看不出是什麼。帶回去給你看！', 1e9, 0, 54);
   await choose('是一件套裝！要回村子鑑定，才知道是哪件、什麼顏色。', [{ t:'帶回村子', c:'au' }]); clearBub(); D.fade.style.opacity = 1; await wait(500); dunHome(1); return sIdent(); }
 function rocks(){ for (let i = 0; i < 9; i++) parts.push({ x:rnd(150, 330), y:284 + rnd(0, 10), g:210, s:Math.ceil(rnd(2, 5)), c:any(['#c99a82', '#b0806e', '#dcb296']), t0:T, l:1100, fl:FL[2] + 2 }); }
