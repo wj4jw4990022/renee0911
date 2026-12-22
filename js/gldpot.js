@@ -66,17 +66,18 @@ function gpDraw(now){ if (!GPV || !BOX_POS || offline) return; const y = V_WALK 
 // §D3-3b 第 3 個月起的藥水錢（方絢 12/22「可以」：他自己開口問；答應後事務所只補紅藥水到 3 瓶，事務所也沒錢就少補；喝完、血又少就提早回村 combat.js）
 // 事件順序表：試玩紀錄/試跑_v2308_1222/事件順序表_第3個月藥水錢.md（藍藥水、他自己的錢那兩題照協調後的定案：只補紅的、開著就由事務所出）
 const GP_PAY_H = 3, GP_Q1 = '公會的藥水送到上個月為止，之後要自己買了……可是我剛開始工作，身上的錢還不夠。可以先幫我出藥水錢嗎？',
-  GP_Q2 = '藥水快沒了，錢還是不夠……這次可以幫我出藥水錢嗎？', GP_OPT = ['好，事務所幫你出', '你先自己想辦法'];
+  GP_Q2 = '明天的藥水帶不夠，錢也不夠……這次可以幫我出藥水錢嗎？', GP_OPT = ['好，事務所幫你出', '你先自己想辦法'];
 const gpRun = () => gpOn() || !!(S && S.gpPay === 1);   // 今天小弟要不要送：前兩個月公會送；之後你答應了由事務所出
 // 事務所出：補紅的到 3 瓶，照商店價扣事務所的錢；錢不夠就少補（pay＝真的扣錢）
 function gpPayN(h, pay){ const need = Math.max(0, GP_PAY_H - gpHave(h, 'h') - gpBox('h')), pp = potP(), n = Math.min(need, Math.max(0, Math.floor((S.gold || 0) / pp)));
   if (pay && n < need && S.gpShort !== dk()) { S.gpShort = dk(); ev('warn', '藥水', `事務所的錢不夠，只補了 ${n} 瓶血量藥水`); if (!offline && gpFree()) say(n ? `事務所也緊，這次先帶 ${n} 瓶。` : '事務所也緊……這次沒有藥水，我小心一點。'); }
   return { h:n, m:0 }; }
-// 今晚拿完櫃子、買完東西，明天早上帶得到幾瓶紅藥水出門
-const gpCan = h => { const P = potWant(h); return gpHave(h, 'h') + P.B.filter(x => x.k === 'pots').reduce((a, x) => a + x.n, 0) + P.L.filter(x => x.k === 'pots').reduce((a, x) => a + x.n, 0); };
+// 明天早上帶得到幾瓶紅藥水出門：身上＋櫃子＋買得起的（shop：今晚已經買過、決定不去買的，就不算再買；沒空去商店的，睡前 sim.js heroShop 會補）
+const gpShopOk = h => { const E = errDay(h) || {}; return !E.got && !E.no; };
+const gpCan = (h, shop) => { const P = potWant(h); return gpHave(h, 'h') + P.B.filter(x => x.k === 'pots').reduce((a, x) => a + x.n, 0) + (shop && !gpShopOk(h) ? 0 : P.L.filter(x => x.k === 'pots').reduce((a, x) => a + x.n, 0)); };
 // 他開口問：第 3 個月第一次下班；之後只要明天帶不到 3 瓶紅的就再問（一個月最多一次）
 function gpAskTick(h, hr, inV, alive){ if ((S.gen || 1) !== 1 || S.day < 2 || !S.gp || S.gpPay === 1 || !inV || !alive || h.act === 'bed' || (h.bedDays || 0) > 0 || hr < 17 || hr >= 21.5 || S.q || famHold(h) || famQuiet(h) /* 家裡出事那段時間不提錢 */ || !gpFree()) return;
-  if (!S.gpS3) { S.gpS3 = 1; if (gpCan(h) >= GP_PAY_H) { S.gpPay = 0; gpSay('公會的藥水送到上個月為止，之後我自己買。'); return; }   /* 檢查員 3：錢包夠就不開口要；第一階段重跑：照買完實際帶得到幾瓶看，不只看錢包 */ S.gpAskM = S.day; ask('gpPay', GP_Q1, GP_OPT.slice(), {}, 1); return; }
+  if (!S.gpS3) { S.gpS3 = 1; if (gpCan(h) >= GP_PAY_H) { if (gpCan(h, 1) < GP_PAY_H) { S.gpS3 = 0; return; }   /* 錢夠，可是今晚不會再去買了：明天傍晚再說 */ S.gpPay = 0; gpSay('公會的藥水送到上個月為止，之後我自己買。'); return; }   /* 檢查員 3：錢包夠就不開口要；第一階段重跑：照買完實際帶得到幾瓶看，不只看錢包 */ S.gpAskM = S.day; ask('gpPay', GP_Q1, GP_OPT.slice(), {}, 1); return; }
   if (S.gpPay === 0 && S.gpAskM !== S.day && gpCan(h) < GP_PAY_H) { S.gpAskM = S.day; ask('gpPay', GP_Q2, GP_OPT.slice(), {}, 1); } }
 QH.gpPay = function(i){ if (typeof t1Gap === 'function') t1Gap();
   if (i === 0) { S.gpPay = 1; say('謝啦！小弟會照樣把藥水送到事務所，錢記在事務所帳上。想讓我自己買，在「倉庫 › 藥水」關掉就好。'); }
@@ -90,7 +91,10 @@ function gpPaySet(){ S.gpPay = S.gpPay === 1 ? 0 : 1; toast(S.gpPay ? '藥水錢
 // 早上出門前：小弟送來的還在櫃子裡（受傷躺床那幾天送的、昨晚沒空拿），先走去櫃子拿再出門；用原本拿藥水的動畫（wallet.js errTick、map.js boxShow）。回傳 true＝先去櫃子（map.js vilTick）
 let GPM = null;   // 這次出門的進度（不存檔）：a 走到櫃子前、t 拿了、done 不用去或拿完了
 const gpMornAt = () => !!GPM && !!GPM.a && !GPM.done;   // 正站在櫃子前拿（map.js boxOn）
-function gpMorn(h, now){ if (!GPM) { const go = gpRun() && !gpPend() && !hwOn(h) && hourOf() < 12 && potWant(h).B.length; GPM = go ? {} : { done:1 }; }
+function gpMorn(h, now){ const rt = GPM && GPM.n ? now - GPM.n : 0; if (GPM) GPM.n = now;
+  if (gpMornAt() && (S.paused || S.q)) { GPM.a += rt; if (BOX_FX) ['a', 't0', 'cl', 'end'].forEach(k => { if (BOX_FX[k]) BOX_FX[k] += rt; }); return true; }   // 暫停、有小卡、他在問你：等一下再演，不在卡片後面演完
+  if (!GPM) { const B = (S.gen || 1) === 1 && !gpPend() && !hwOn(h) && hourOf() < 12 ? potWant(h).B : [], go = B.length && (gpRun() || (gpHave(h, 'h') < GP_PAY_H && B.some(x => x.k === 'pots')));   // 公會不送了、你關掉以後，櫃子剩的也拿
+    GPM = go ? {} : { done:1 }; }
   if (GPM.done) return false;
   if (V.pk || V.st || (V.t || 0) !== (VT.office || 0) || Math.abs(V.x - VD.office) >= 4) return true;
   if (!GPM.a) { GPM.a = now; BOX_FX = { a:now, t0:0, L:[] }; }
@@ -98,3 +102,4 @@ function gpMorn(h, now){ if (!GPM) { const go = gpRun() && !gpPend() && !hwOn(h)
     BOX_FX = { a:GPM.a, t0:now, L, cl, end:cl + 850 }; if (L.length) buyFx(L.map(x => ({ ic:ERR_IC[x.k] || '照顧', t:`+${x.n}` }))); renderAll(); return true; }
   if (BOX_FX && now < BOX_FX.end) return true;
   GPM.done = 1; BOX_FX = null; gpSayBox(h); return false; }
+const gpMornTxt = () => V.exiting && GPM && !GPM.done ? (GPM.a ? '在事務所拿藥水' : '先去事務所拿藥水') : '';   // 狀態列
