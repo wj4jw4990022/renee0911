@@ -209,7 +209,7 @@ function ckMis(o, st){ const h = H(); if (!h || !o) return; if (!mOffer || mOffe
   const pct = o.ag ? Math.round(agShare(o) * 100) : cutOf(srcOf(o)), di = o.D ? Math.min(2, d.i) : -1, pw = Math.round(power(h));
   const etaEnd = qEndWk(h);   // v22.88（檢查員）：指定週的休假不把新委託推到後面
   const late = o.until && typeof dkMo === 'function' && dkMo(etaEnd) > o.until;
-  const stt = [h.sta < 25 ? '很累' : h.sta < 50 ? '有點累' : '精神好', h.bedDays > 0 ? '養傷中' : hasP(h, 'lame') ? '跛腳' : hasP(h, 'scar') ? '有舊傷' : '', `藥水 ×${potTot(h)}`].filter(Boolean).join('・');
+  const stt = [h.sta < 25 ? '很累' : h.sta < 50 ? '有點累' : h.bedDays > 0 || h.act === 'bed' ? '' : '精神好', h.bedDays > 0 ? '養傷中' : hasP(h, 'lame') ? '跛腳' : hasP(h, 'scar') ? '有舊傷' : '', `藥水 ×${potTot(h)}`].filter(Boolean).join('・');
   const full = S.queue.length >= Q_MAX, goB = `<button class="smb" id="mGo" ${full ? 'disabled' : ''}>${full ? '排程滿了' : '排進排程'}</button>`;
   const qBusy = new Set((S.queue || []).filter(x => x.comp && x.id !== o.id).map(x => x.comp)), comps = showComp ? S.npcs.filter(n => canComp(n) && !qBusy.has(n.id)) : [], busyC = showComp ? S.npcs.filter(n => canComp(n) && qBusy.has(n.id)) : [],   /* v22.90（Duet v22.89 第 2 局：三件都選鐵牙，只有第一件去）：已經排了別件的同伴不能再選 */ cools = showComp ? S.npcs.filter(n => compCdLeft(n) > 0 && canComp(Object.assign({}, n, { compCd:0 }))) : [];
   let html;
