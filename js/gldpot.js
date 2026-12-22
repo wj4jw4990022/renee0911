@@ -95,7 +95,7 @@ let GPM = null;   // 這次出門的進度（不存檔）：a 走到櫃子前、
 const gpMornAt = () => !!GPM && !!GPM.a && !GPM.done && !GPM.s && !GPM.q;   // 正站在櫃子前拿（map.js boxOn）
 // §D3-3b 早上一瓶紅的都沒有（養傷那幾天沒去商店）、錢又夠：先走去商店買了再出門（第一階段重跑，12/22）。GPM.s＝去商店、GPM.sa 站到店門口、GPM.sb 買好了
 const gpMorn0 = h => !gpRun() && (h.act === 'hunt' || h.act === 'mission' && !!h.mission && isFight(h.mission)) && !hwOn(h) && hourOf() < 12 && gpHave(h, 'h') === 0;   // 要出門打怪，身上一瓶紅的都沒有
-const gpMornNeed = h => gpMorn0(h) && ((S.gen || 1) !== 1 || !S.gp || !!S.gpS3 || gpCan(h) >= GP_PAY_H || famHold(h) || famQuiet(h)) /* 第 3 個月那句還沒講、又買不夠 3 瓶：先開口問（gpMornAsk） */ && potWant(h).L.some(x => x.k === 'pots');
+const gpMornNeed = h => gpMorn0(h) && ((S.gen || 1) !== 1 || !S.gp || !!S.gpS3 || !!S.agOut /* §H9-1a：你不在，問不了，買得起幾瓶先買幾瓶 */ || gpCan(h) >= GP_PAY_H || famHold(h) || famQuiet(h)) /* 第 3 個月那句還沒講、又買不夠 3 瓶：先開口問（gpMornAsk） */ && potWant(h).L.some(x => x.k === 'pots');
 // §D3-3b 早上一瓶紅的都沒有、又買不起：不空手出門，先到事務所門口開口問藥水錢（第一階段重跑，12/22；跟傍晚同一題、一個月一次）。答應了小弟馬上送來，他等著拿了再出門
 const gpMornAsk = h => gpMorn0(h) && (S.gen || 1) === 1 && S.day >= 2 && !!S.gp && S.gpAskM !== S.day && !S.agOut && !famHold(h) && !famQuiet(h) && (S.gpS3 ? !potWant(h).L.some(x => x.k === 'pots') : gpCan(h) < GP_PAY_H);
 const gpMornStay = () => !!GPM && !GPM.done && !!(GPM.q || GPM.w) && Math.abs(V.x - VD.office) < 4;   // 在事務所門口問你、等小弟送來：時鐘放慢（main.js）
@@ -111,7 +111,7 @@ function gpMornQ(h, rt){   // 回傳 true＝還在門口等
 const gpMornGo = () => GPM && GPM.s ? 'shop' : 'office';   // 早上先去哪（map.js vilTick）
 const gpMornShop = () => !!GPM && !!GPM.sa && !GPM.done;   // 正站在店門口挑、提著紙袋（map.js lzShow）
 function gpMornBuy(h, now){
-  if (!S.gpS3 && (S.gen || 1) === 1 && S.day >= 2 && S.gp && gpFree() && !famHold(h) && !famQuiet(h)) { S.gpS3 = 1; S.gpPay = 0; gpSay('公會的藥水送到上個月為止，之後我自己買。'); }   // 第 3 個月那句還沒講過：去商店的路上講（講不成就傍晚再講）
+  if (!S.gpS3 && !S.agOut && gpCan(h) >= GP_PAY_H /* 你不在、買不到 3 瓶：傍晚再照常問 */ && (S.gen || 1) === 1 && S.day >= 2 && S.gp && gpFree() && !famHold(h) && !famQuiet(h)) { S.gpS3 = 1; S.gpPay = 0; gpSay('公會的藥水送到上個月為止，之後我自己買。'); }   // 第 3 個月那句還沒講過：去商店的路上講（講不成就傍晚再講）
   if (V.pk || V.st || (V.t || 0) !== (VT.shop || 0) || Math.abs(V.x - VD.shop) >= 4) return true;
   if (!GPM.sa) GPM.sa = now;
   if (!GPM.sb) { if (now - GPM.sa < 1500) return true; GPM.sb = now; const P = potWant(h); if (!P.n) { GPM.done = 1; return false; }

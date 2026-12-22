@@ -43,11 +43,14 @@ const ltrFit = t => !(famMomGone(H()) && /媽/.test(t));
 function ltrSend(h, t, opened){ t = momFix(t, h); const sa = String(t).match(/^(爸、媽|家裡的大家|爸(?=好?[，！]))好?[，！、]?/); let to = famMomGone(h) ? '爸' : '爸、媽'; if (sa && sa[0].length < t.length) { to = sa[1]; t = t.slice(sa[0].length); }   // 開頭那句自己有稱呼，就搬去信紙抬頭，不重複
   addMsg('ev', `${h.name}寫給家裡「${t}」`, '信'); const m = S.msgs[S.msgs.length - 1]; m.to = to; m.home = 1; m.rd = opened ? 1 : 0; if (!opened) sys(`（${h.name}自己把寫給家裡的信寄了）`); return S.msgs.length - 1; }
 // 他拿著信往事務所走：跟大事一樣的條件（白天、在村子、沒陪著你、沒睡）
-const ltrWait = h => { try { const d = h && h.ltrDue, hr = hourOf(); return !!d && !offline && !S.agOut /* §H9-1a：你出門時不去門口等，信留著，你回來他再拿來 */ && !famHold(h) && !famQuiet(h) && !S.bq && !S.q && hr >= 8 && hr <= 20.5 && !lzTwo() && !busyAway(h) && !sleeping() && heroMap(h) === 'vil' && !vCarry() && !(tourRound() >= 0) && !['hunt', 'dead', 'retired', 'left', 'dying'].includes(h.act); } catch (e) { return false; } };
+// 正在吃晚餐（買東西延後的也算）、跟朋友聊天約會過招、慶功、去墓園：不為了一封信把他叫走，等他有空（§H9-1a）
+const ltrFree = h => { const z = lzOn(h); return !inT(hourOf(), 'dn') && !dnLate(h) && !(z && !z.done && !lzByed(z) && (z.party || z.vs || ['chat', 'date', 'lchat', 'tchat', 'eat', 'grave'].includes(z.k))); };
+const ltrWait = h => { try { const d = h && h.ltrDue, hr = hourOf(); return !!d && !offline && !S.agOut /* §H9-1a：你出門時不去門口等，信留著，你回來他再拿來 */ && !famHold(h) && !famQuiet(h) && !S.bq && !S.q && hr >= 8 && hr <= 20.5 && !lzTwo() && !busyAway(h) && !sleeping() && heroMap(h) === 'vil' && ltrFree(h) && !vCarry() && !(tourRound() >= 0) && !['hunt', 'dead', 'retired', 'left', 'dying'].includes(h.act); } catch (e) { return false; } };
 { const g0 = vilGoal; vilGoal = function(h){ if (!bigWait(h) && ltrWait(h)) return ['office', 0]; return g0(h); }; }
-const ltrAt = h => !bigWait(h) && ltrWait(h) && V.x != null && !V.inside && !V.st && (V.t || 0) === (VT.office || 0) && Math.abs(V.x - VD.office) < 8;   // 已經站在門口（上面的字照這個寫，ui.js）
+const ltrAt = h => !bigWait(h) && ltrWait(h) && offDoor();   // 已經站在門口（上面的字照這個寫，ui.js）
 // 走到事務所門口：頭上冒信封泡泡
 function ltrTick(){ try { const h = S && H(); if (!h || offline) return; if (h.ltrDue && (!famFar(h) || !ltrFit(h.ltrDue.t))) h.ltrDue = null;   /* §B7 寫好還沒寄、內容跟現在對不上的：不寄了，之後那個月再寫新的 */ if (h.zone >= 0) h.ltrZ = h.zone;
+  if (S.agOut && S.bq && !S.bq.open && S.bq.q.key === 'letter' && !h.ltrDue && S.bq.wk === dk()) { h.ltrDue = { t:S.bq.q.data.t, d:S.day }; S.bq = null; bqDraw(); save(); return; }   // §H9-1a：信封冒出來了你才出門：信收回去，你回來他再拿來
   if (!ltrWait(h) || bigAny() || (typeof DR !== 'undefined' && DR) || S.agOut || (typeof bqCover === 'function' && bqCover()) /* 有卡片、選單蓋著先不冒（一次一件） */ || V.inside || V.x == null || !(V.t === 0 && !V.st && Math.abs(V.x - VD.office) < 8)) return;
   const q = { key:'letter', text:'', opts:[], data:{ t:h.ltrDue.t }, bid:Date.now() + '' + Math.floor(Math.random() * 1e4) }; h.ltrDue = null;
   S.bq = { q, hn:h.name, wk:dk(), slot:hourOf() < 12 ? 'am' : 'pm', seen:0, fade:0 };
