@@ -152,7 +152,7 @@ const smPop = (html, t) => { openPop(html, t, IC('鐵匠', 2), true, 1); const B
   B.querySelectorAll('[data-sm]').forEach(b => b.onclick = () => { const [a, v] = b.dataset.sm.split(':');
     if (a === 'on') { SM.on = SM.on ? 0 : 1; SM.ab = SM.abq = 0; } else if (a === 'ab') { SM.ab = SM.ab === +v ? 0 : +v; SM.abq = 0; } else if (a === 'abno') SM.abq = 0; else if (a === 'hunt') { smHunt(v); return; } else if (a === 'scr') SM.scr = +v; else if (a === 'um') SM.um = v;
     else if (a === 'go') { if (smPick() === 'b1') { SM.abq = 1; smithMakePop(); return; }   /* 深淵結晶：老葛再問一次（只問這一件，不再問夠不夠強） */ if (typeof fgAsk === 'function' && fgAsk(H())) return; smithMake(H()); return; } else if (a === 'fgyes') { smithMake(H()); return; }   /* v22.48：第一次打造、做出來跟身上那件差不多 → 老葛先提醒一次 */ else if (a === 'up') { const now = Date.now(); if (now - smT < 500) return; smT = now; smithForge(H(), smithUpPop); return; } else if (a === 'sc') { const now = Date.now(); if (now - smT < 500) return; smT = now; smithScr(H(), smithUpPop); return; }   /* v22.53：強化動畫演完按「好」才回小卡 */
-    if (a === 'fgno' && smNb()) { closeMission(); if (typeof closeSheet === 'function') closeSheet(); return; }   // v22.73（AI 試跑 v22.72，開發者 12/19「修」）：教學期間沒有「加好料」，「先不要」直接關掉回地圖（原本停在打造頁，要再按兩次 ✕）
+    if (a === 'fgno' && smNb()) { closeMission(); if (smOne() && typeof closeSheet === 'function') closeSheet(); /* §K0-1-2：部位全列以後留在打造頁，可以改選別件 */ return; }   // v22.73（AI 試跑 v22.72，開發者 12/19「修」）：教學期間沒有「加好料」，「先不要」直接關掉回地圖（原本停在打造頁，要再按兩次 ✕）
     if (a === 'fgno') SM.fgFl = Date.now();   // 先不要：回小卡，「加好料」閃兩下
     if (a === 'scr' || a === 'um') smithUpPop(); else smithMakePop(); }); };
 const smMat = (k, n) => { const hv = isBody(k) ? haveOf(k) : matHave(k), ok = hv >= n, buy = !ok && isBody(k); return `<div class="${ok ? 'ye' : buy ? 'by' : 'no'}">${matImgTag(k, 32)}<span>${matName(k)}</span><b>${hv}／${n}</b>${buy ? '<small>打造時順便買</small>' /* v22.73（AI 試跑 v22.72 第 4 條）：原本寫「可以買」，新手滿地圖找商店 */ : ''}</div>`; };
@@ -169,7 +169,7 @@ function fgAsk(h){ const F = fgCmp(h); if (!F) return false; const { cur, L, mk,
   smPop(`<div class="fgak"><span class="prf">${sm && sm.alive ? pimg(sm) : IC('鐵匠', 3)}</span><div class="fgbub"><b>${esc(who)}</b>等一下！這件做出來，${F.weak ? `比${esc(h.name)}身上那件還弱` : `跟${esc(h.name)}身上那件差不多`}喔。還要打嗎？</div></div>
     <div class="fgcmp"><div><b>身上的</b><span>${esc(itemName(h, cur))}</span><span>${ICOL[cur.c].n}・${fgTxt(m0)}</span></div>
       <div class="ye"><b>這次大概</b>${L.slice(0, 2).map(([v, i]) => `<span>${ICOL[i].n} ${Math.round(v * 100)}%：${fgTxt(fgMain(h, mk(i)))}</span>`).join('')}</div></div>
-    <div class="smno">${SM.on || !smBest(SM.sl, SM.z) ? '等下一區的素材，會好很多。' : '打開「加好料」、或等下一區的素材，會好很多。'}</div>
+    <div class="smno">${smNb() || SM.on || !smBest(SM.sl, SM.z) ? '等下一區的素材，會好很多。' : '打開「加好料」、或等下一區的素材，會好很多。'}</div>
     <div class="fgbt"><button class="smb" data-sm="fgno">先不要</button><button class="smb fgg" data-sm="fgyes">還是要打</button></div>`, '打造之前');
   return true; }
 // §E3-10（方絢 12/22「打造簡化成三步」，草圖3_打造三步）：①選好的部位 ②材料自動從倉庫拿，不夠就叫他去打 ③「加好料」一個開關，自動放手上最好的；完整機率收進問號
