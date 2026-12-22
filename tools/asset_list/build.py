@@ -22,7 +22,7 @@ G = {
           '原圖外框 1 格；12/17 起遊戲畫的時候外面再描一圈，畫面上是 2 格'),
  'mon':  ('怪物', '怪物、精英、魔王', '野外、打怪、怪物圖鑑、守門、闖村', '`js/art.js` 的 `ART.mon`', '`map.js` `drawMonster`、`monCanvas`；`wild.js` `monPic`', ''),
  'front':('房子', '村子、王都、據點的房子（正面）', '村子三層、王都、野外據點、看村子小地圖、跑業務小窗',
-          '`js/front.js` 的 `BFRONT`（王都城門在 `map.js` 94 行；王都六棟在 `js/capart.js` 的 `CAPART`，12/22 換上，還沒推上線）', '`map.js` 村子那段（`fName`、`VLAY`）、`wild.js`、`biz.js`、`vlook.js`、`vcard.js`',
+          '`js/front.js` 的 `BFRONT`（王都城門在 `map.js` 94 行；王都六棟在 `js/capart.js` 的 `CAPART`，12/22 換上，v23.10 已推）', '`map.js` 村子那段（`fName`、`VLAY`）、`wild.js`、`biz.js`、`vlook.js`、`vcard.js`',
           '換圖：把 png 放進 `docs/草圖/AI模式房屋/`，跑 `node tools/swap_front.js`；王都六棟放進裡面的「王都」資料夾，跑 `python3 tools/build_capart.py`'),
  'bld':  ('房子', '斜角小建築和路邊小東西（舊版）', '只剩路燈、長椅、木箱、木桶、花台還在畫（村子路邊、隱藏事件背景）', '`js/art.js` 的 `ART.bld`',
           '`map.js` `drawIso`（`p_lamp` 等）、`hidart.js`', '大部分是 v17 的斜角房子，v19 起房子改用正面圖，這裡只剩小東西在用'),
@@ -323,7 +323,7 @@ def patch():
     open(p, 'w', encoding='utf-8').write(t.rstrip() + '\n\n' + EX_ART)
 EX_EMO = '| `流血` | 流血（受傷，兩滴血） | 19×19 | 細邊 1 格 | ✅ 新 | `map.js`（EMO_OF 上面，借「好痛」的泡泡框） |'
 EX_IC = '| `雞腿` | 雞腿 | 14×14 | 粗邊 2 格 | ✅ 新 | why.js（程式裡直接畫） |\n| `破旗` | 破旗 | 17×16 | 粗邊 2 格 | ✅ 新 | why.js（程式裡直接畫） |\n| `好旗` | 好旗 | 15×15 | 粗邊 2 格 | ✅ 新 | why.js（程式裡直接畫） |\n| `空錢包` | 空錢包 | 16×14 | 粗邊 2 格 | ✅ 新 | why.js（程式裡直接畫） |\n| `往下箭` | 往下箭 | 12×11 | 粗邊 2 格 | ✅ 新 | why.js（程式裡直接畫） |'
-EX_JS = '| `js/fightfx.js` | 打倒怪掉的錢：小金幣 `ff_coin`、一小疊硬幣 `ff_pile`、一疊小鈔票 `ff_bill`、一袋錢 `ff_bag`（外框兩格；後三張已放進 v23.10，還沒推上線） |\n| `js/grass5.js` | 草原中段小期待：烤雞、南瓜濃湯、莓果派、提燈、稻草人大王黑影、武器亮光 |\n| `js/backtale.js` | 離線回來講趣事的 11 個小畫面：蘿蔔、母雞、帽子、稻草人、青蛙、靴子、貓籃子、南瓜、地鼠、羊等 |'
+EX_JS = '| `js/fightfx.js` | 打倒怪掉的錢：小金幣 `ff_coin`、一小疊硬幣 `ff_pile`、一疊小鈔票 `ff_bill`、一袋錢 `ff_bag`（外框兩格；後三張已放進 v23.10，已推） |\n| `js/grass5.js` | 草原中段小期待：烤雞、南瓜濃湯、莓果派、提燈、稻草人大王黑影、武器亮光 |\n| `js/backtale.js` | 離線回來講趣事的 11 個小畫面：蘿蔔、母雞、帽子、稻草人、青蛙、靴子、貓籃子、南瓜、地鼠、羊等 |'
 EX_ART = """## 程式直接畫的小東西（`js/artkit.js`，§美-1，12/22，v23.09）
 
 外框都是 2 格，由 `akArt` 自動描。
@@ -343,7 +343,7 @@ EX_ART = """## 程式直接畫的小東西（`js/artkit.js`，§美-1，12/22，
 | `akThink、akSay、akSign` | 小泡泡、台詞泡泡、橫幅牌子 | 演出、屋裡 |
 | `圖示：馬、喇叭、音符、音量` | 選單圖示 | 照顧、設定、賽馬 |
 
-## 草原坑洞的圖（`js/dunart.js`、`js/dungeon.js`，§F3-洞，12/22，還沒推）
+## 草原坑洞的圖（`js/dunart.js`、`js/dungeon.js`，§F3-洞，12/22，v23.10 已推）
 
 外框都是 2 格 #3f2631，程式直接畫，沒有存成圖檔。
 

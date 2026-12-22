@@ -17,7 +17,7 @@ const CB_OWN = ['mail', 'sick', 'new'];   // 自己收尾的段落：信差、�
 let CBS = null;   // 正在演的一段：{ k:'ask' 商會的人走進事務所／'go' 走出村口／'sign' 掛招牌, c:演了幾毫秒 }（不存檔）
 const cbLook = (x, wild) => { if (typeof MAPZ !== 'undefined') MAPZ = null; V.pan = null; V.drag = null; cam.snap = 1; scnFade(); V.look = { b:{ x:x - 1, w:2, t:0, y:wild ? 128 : null }, hn:H().name, gen:S.gen, me:1, cb:1 }; };
 const cbFree = () => !(typeof dunWk === 'function' && dunWk()) /* 地震、第一次下洞那週不問 */ && zgFree(20) && hourOf() >= 10 && !S.agOut && !V.look && !ROADV && !CBS && !(typeof ME_F !== 'undefined' && ME_F) && !document.hidden;
-const cbDue = () => { const Z = zg(), c = S.cb; if (!zoneOpen(2)) return false; if (c) return false; return Z.w && Z.w.m == null ? zgTalked() : true; };   // 剛打開荒地：講完隔 2 小時；舊存檔荒地早就開了：找個早上來問
+const cbDue = () => { const Z = zg(), c = S.cb; if (!zoneOpen(2)) return false; if (c) return false; return Z.w && Z.w.m == null ? zgTalked() : S.featWk !== dk(); };   // 剛打開荒地：講完隔 2 小時；舊存檔荒地早就開了：找個早上來問
 function cbAsk(){ cbLook(VD.office); CBS = { k:'ask', c:0, lt:performance.now(), dur:4200, end(){ V.look = null; cam.snap = 1; scnFade(); S.cb = { st:'no', a:dk() }; const Z = zg(); if (Z.w) Z.w.m = S.day; S.featWk = S.featDay = dk(); const lack = CB_OPEN - Math.floor(S.gold);
   ask('cbrent', `（王都大街有間空店面，離荒地很近。要不要租來當分部？開張費 ${fmt(CB_OPEN)} 金，之後每個月房租 ${fmt(CB_RENT)} 金。${lack > 0 ? `你還差 ${fmt(lack)} 金。` : ''}）`, [`租下來（${fmt(CB_OPEN)} 金）`, '再等等'], {}, 2); renderAll(); save(); } }; }
 NO_AUTO.add('cbrent');   // 停下來等選，不倒數

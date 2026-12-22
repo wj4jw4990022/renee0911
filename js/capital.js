@@ -89,7 +89,7 @@ function drawCapital(now, h){ const a = CAP.x0, b = CAP.x1 + 14, G = CAPG, ST = 
     if (dark && (B.id !== 'branch' || capOn())) { const s = B.img ? c : capArt(B, 1); capLit(capLitOf(B.id, s, w, q), a + B.x, y, w, q); } });
   if (see(15, 114)) { const F = BFRONT.capgate, im = BFIMG.capgate; if (im && im.complete) ctx.drawImage(im, a + 15, G[0] - 2 - F[1]); }   // 入口的石拱門
   { const co = rideCanvas('coach_0', 'ride'); if (see(230, 70)) ctx.drawImage(co, Math.round(CAPCOACH() - co.width / 2), G[0] + 2 - co.height); }   // 一台馬車
-  cbTieDraw(); if (typeof gwCapGate === 'function') gwCapGate();   // §K0-3：往荒地的城門（gwin.js）
+  if (typeof cbTieDraw === 'function') cbTieDraw(); if (typeof gwCapGate === 'function') gwCapGate();   // §K0-3：往荒地的城門（gwin.js）
   CAP_LAMP.forEach(([x, t]) => { if (!see(x - 20, 40)) return; akPut(ctx, akLamp(night), a + x, G[t] - 4);
     if (night) { ctx.fillStyle = 'rgba(255,226,122,.18)'; ctx.beginPath(); ctx.arc(a + x, G[t] - 33, 15, 0, 7); ctx.fill(); const c = akLamp(true); capLit(capLitOf('lamp', c, c.width, c.height), a + x - c.width / 2, G[t] - 4 - c.height, c.width, c.height); } });
   CAP_STR.forEach(([x0, x1, t, dy]) => { if (!see(x0, x1 - x0)) return; const n = Math.round((x1 - x0) / 15), Y = G[t] + dy; let px = a + x0, py = Y; ctx.strokeStyle = AK_OL; ctx.lineWidth = 1; const c = akLantern();
