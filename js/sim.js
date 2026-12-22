@@ -33,7 +33,7 @@ function newHero(o = {}){
 }
 function newGame(keepMeta){
   const meta = keepMeta || { gold:500, wall:[], gen:1 };
-  S = { v:3, wk2:1, exam:0, rep:60, agDone:0, queue:[], agTasks:[], agDay:-99, loan:0, debtDays:0, fame:0, office:{ gym:0, lounge:0, intel:0, guest:0, dorm:0 }, clinicLv:0, of5:1, rivals:RIVAL_AG.map(n => ({ n, fame:0 })), npcs:makeNpcs(), gold:meta.gold, day:0, t:0, speed:1, paused:false, cut:30, plan:0, msgs:[], q:null, qq:[], offers:[], offerDay:-99,
+  S = { v:3, wk:0, wk2:1, ck2:1, exam:0, rep:60, agDone:0, queue:[], agTasks:[], agDay:-99, loan:0, debtDays:0, fame:0, office:{ gym:0, lounge:0, intel:0, guest:0, dorm:0 }, clinicLv:0, of5:1, rivals:RIVAL_AG.map(n => ({ n, fame:0 })), npcs:makeNpcs(), gold:meta.gold, day:0, t:0, speed:1, paused:false, cut:30, plan:0, msgs:[], q:null, qq:[], offers:[], offerDay:-99,
         wall:meta.wall, gen:meta.gen, featNew:(meta.gen || 1) > 1 ? 0 : 1, featOpen:[], tut:(meta.gen || 1) > 1 ? null : { on:1, d:[], k:[], m1:1 },   /* v20.45：只有第一代慢慢開；換代後全開 */ hero:null, lastSave:Date.now(), unread:0 };
   S.finG0 = S.gold;   // v21.65：第一個月的帳要從開局的錢算起，不然月結卡會寫「這個月多了 0 金」
   return S;
@@ -456,7 +456,7 @@ function offMisBack(h){ const m = h && h.offMis; if (!m || offline) return false
   if (h.mission || h.bedDays > 0 || h.goneDays > 0 || h.privDays > 0 || h.visit > 0 || h.strikeDays > 0 || h.slackDays > 0 || h.trainDays > 0 || h.jailed) return false;
   delete h.offMis; if (h.campOut && typeof campEnd === 'function') campEnd(h); if (m.o.d0 != null && m.at != null) m.o.d0 += Math.max(0, dk() - m.at);   /* v21.36（第六輪試跑錯 J）：放著的那幾週不算進「已經第幾週」，不然一回來他就說想放棄 */ if (m.o.lv && m.o.lv.vhp != null && !m.o.lv.done) m.o.lv.vhp = 100;   /* v21.41（第七輪試跑錯 X、建議 142）：放著的救援、護送，接回來時要救的人血補滿 */ h.mission = m.o; h.mission.reGo = dk();   /* v21.92：這週是從村子重新出發，早上在家準備，不是在營地醒來 */ h.actDays = Math.max(1, m.days || 1); setAct('mission'); return true; }
 function startHunt(z){ if (!offline) setTimeout(() => keepEcho('hunt'), 5000);
-  const h = H(); h.restStreak = 0;   // v21.32（開發者 12/11「離線時勇者照常過日子，自己打怪」）：離線不再整段放假；離線只去安全的區（dayStart「只做安全的事」），守門、精英、魔王留給你
+  const h = H(); h.restStreak = 0; h.gateHome = null;   // v21.32（開發者 12/11「離線時勇者照常過日子，自己打怪」）：離線不再整段放假；離線只去安全的區（dayStart「只做安全的事」），守門、精英、魔王留給你
   if (z > 0 && hasP(h, 'lost') && !(h.charms || []).includes('compass') && chance(.08) && h.lostDay !== dk()) { const alt = [...Array(topZ() + 1).keys()].filter(i => i !== z && zoneOpen(i)); if (alt.length) { h.lostDay = dk(); const z2 = pick(alt); ev('warn', '迷路', `${h.name}在岔路口走錯，跑到${ZONES[z2].n}去了，浪費了半天`); z = z2; adj('sta', -10); } }   // v19.4：路痴（B4 特點）
   if (typeof gateOn === 'function' && S.gateCh != null && gateOn(S.gateCh)) z = S.gateCh; else S.gateCh = null;   // v21.04：按過「挑戰守門」→ 這次出門先去打
   h.act = 'hunt'; h.zone = z; h.zonesSeen[z] = 1; h.cell = typeof pickCell === 'function' ? pickCell(h, z) : 0; cellMark(h, z, h.cell);   // v19.4：每天挑一格
@@ -2712,6 +2712,7 @@ const TALK = [
       say(h.fighting ? '剛打完一隻！' : { mission:'在路上，晚點跟你說', hunt:'在找怪打', home:'在家躺著', rest:'在休息', idle:'沒幹嘛，在發呆', train:'在練功' }[h.act] || '沒幹嘛'); } },
   { k:'night', n:'今晚加班', f(){ const h = H(), hr = hourOf();   // v21.17 夜-1：叫他今晚去打怪（聽不聽看信任、體力）
       if (nightHunting(h)) { say('已經在打了啦！'); return; }
+      if (gateHm(h)) { say('今天打倒守門了耶！明天再打啦'); return; }   // §D4-3 當天不再打
       if (hr >= 22 || hr < 6 || h.act === 'mission' || h.campOut || h.bedDays > 0) { say(pickS(['今晚沒辦法啦', '現在？……下次吧'])); return; }
       if (h.sta < 60) { adj('mood', -3); say(pickS(['我已經很累了……', '今晚真的不行，體力不夠'])); return; }
       if (heeds()) { h.nightOrd = { day:dk(), v:1 }; if (hr >= 20) { h.nightTry = -1; nightTry(h); } else say(pickS(['好，晚上去打', '知道了，晚上加班'])); }

@@ -134,7 +134,7 @@ function vilGoal(h){
   { const r = routineNow(h); if (r === 'bf' || r === 'dn' || r === 'bath') return ['home', 1]; if (r === 'dnT') return ['tavern', 1]; }   // v18.22：吃飯、洗澡
   { const z = lzNow(h); if (z) return z; }   // v17.87：收工後的休閒
   if (h.act === 'slack') return ['home', 1];
-  if (h.act === 'home') return ['home', hr >= 20 ? 1 : 0];
+  if (h.act === 'home') return ['home', hr >= 20 || gateHm(h) && hr < 17.5 ? 1 : 0];   // 打贏守門提早回來：進屋休息，傍晚再去慶功
   if (h.act === 'drink') return ['tavern', hr >= 19 ? 1 : 0];
   if (h.act === 'strike') return ['office', 0];
   if (h.act === 'side') return ['stage', 0];
@@ -221,7 +221,7 @@ function vilTick(dt0, now){ homeSync(H()); if (S.hero && S.hero.horse) hsVilTick
   if (V.exiting && !V.t && Math.abs(V.x - VD.gate) < 3) V.exiting = 0;
 }
 // 狀態字：要進屋的事（睡覺、喝酒、看病）在勇者還沒進門前寫「回家中」「走去酒館」
-function vWalkTxt(h){ if (offline || heroMap(h) !== 'vil' || V.x == null || V.exiting) return ''; const g = vilGoal(h); if (!g || V.inside === g[0]) return '';
+function vWalkTxt(h){ if (offline || heroMap(h) !== 'vil' || V.x == null || V.exiting) return ''; const g = vilGoal(h); if (g && g[0] === 'home' && V.inside === 'home' && h.act === 'home' && gateHm(h) && hourOf() < 17.5) return '在家休息'; if (!g || V.inside === g[0]) return '';
   if (!g[1] && (VD[g[0]] == null || !V.st && Math.abs(V.x - VD[g[0]]) < 4)) return '';   // v20.84（12/8 試跑「還在走樓梯，上面就寫在鬥技場自主練習」）：要去的是屋外的地方（鬥技場、廣場……），還沒走到也寫「走去…」
   return { home:'回家中', tavern:'走去酒館', clinic:'走去診所' }[g[0]] || '走去' + ((VSLOTS.find(b => b.k === g[0]) || {}).n || ''); }
 
@@ -307,12 +307,12 @@ function lzTick(h, hr){
     lzPoor(h, S.lz);
     if (typeof lzJoinAsk === 'function') lzJoinAsk(h);   // v17.102：陪他
     if (S.lz.k === 'sleep' || S.lz.k === 'nap') S.lz.done = 1;   // v17.94：早點睡不再另外加，躺下就照時數回體力
-    if (LZ_SAY[S.lz.k] && chance(.35)) { if (lzDnWait(h, S.lz)) S.lz.sayAft = 1; else if (!S.q) say(pick(LZ_SAY[S.lz.k])); }   // v18.19：還有問題沒回答時不插話；v23.07：要先回家吃晚餐的，吃完出門才講
+    if (LZ_SAY[S.lz.k] && chance(.35)) { if (lzDnWait(h, S.lz)) S.lz.sayAft = 1; else if (!S.q) say(pick(lzSayL(S.lz))); }   // v18.19：還有問題沒回答時不插話；v23.07：要先回家吃晚餐的，吃完出門才講
     return; }
   const z = S.lz;
   if (z.own && !z.done && !z.with && z.k !== 'boss' && z.k !== 'nap' && !LZ_CALM.includes(z.k) && famGrief(h) && !(S.bq && S.bq.q.key === 'lzJoin' && S.bq.open)) {   // §I2-5b 早就挑好才收到壞消息：他自己挑的改去散步（你叫他去的、約好的、比腕力照舊；你正在回「要不要陪」就等你回完）
     Object.assign(z, { k:'walk', id:null, nm:'', sayAft:0, vs:null, vs2:null, vsId:null, id2:null, nm2:'', hs:null, bye:null, paid:0 }); if (S.bq && S.bq.q.key === 'lzJoin') { S.bq = null; bqDraw(); } }
-  if (z.sayAft && !lzDnWait(h, z)) { z.sayAft = 0; if (!S.q && !z.done && LZ_SAY[z.k]) say(pick(LZ_SAY[z.k])); }   // v23.07：吃完晚餐出門時講要去做什麼
+  if (z.sayAft && !lzDnWait(h, z)) { z.sayAft = 0; if (!S.q && !z.done && LZ_SAY[z.k]) say(pick(lzSayL(z))); }   // v23.07：吃完晚餐出門時講要去做什麼
   if (z.dm && !z.half && hr >= 13 && hr < 17.5) { if (!z.done && z.k !== 'boss') { z.done = 1; lzSettle(h, z); } h.lzAm = { day:dk(), k:z.k }; S.lz = null; return; }   // v18.10：上午那件 13:00 結算，下午另外挑
   if (z.done && z.k !== 'boss' && !z.dm && hr < 21.5) { const b = lzBoss(h); if (b) { S.lz = { day:dk(), k:'boss', meal:b.meal, dk:b.dk }; return; } }   // §I2-7 v23.04（Duet v23.03 第 5 局：約吃飯他說「好，走」，最後卻「今晚沒辦法」）：那晚原本的休閒已經結束（早點睡、逛完了），你約了還是改跟你去
   if (z.done) return;
@@ -360,7 +360,7 @@ function lzDnWait(h, z){ z = z || lzOn(h); if (!z || z.dm || z.done || z.k === '
   if (z.t0 == null || z.t0 < 17) return false;   /* 舊存檔沒記幾點挑的：照舊 */   // 中午就收工、下午已經在外面的，照舊（檢查員第 1 條）
   return hourOf() < MEAL_T.dn[1] || routineNow(h) === 'dn'; }   // 跑腿晚回來、晚餐延後的，也等吃完（檢查員第 4 條）
 function lzNow(h){ const z = lzOn(h); if (!z || lzByed(z)) return null;   /* §I7-15：道別過，不再走回聊天的地方 */ if (lzDnWait(h, z)) return ['home', 1]; if (z.k === 'boss' && z.done && z.bigAsk && bigLate() && bigAny()) return ['office', 0];   /* §I7-15 v23.07：陪完一起走回事務所談 */ return z.k === 'boss' ? (z.dk === 'walk' ? ['stage', 0] : ['tavern', 1]) : LZ[z.k].g; }
-function lzTxt(h){ const z = lzOn(h); if (z && lzByed(z)) return ''; return z ? (lzDnWait(h, z) ? '等著吃晚餐，吃完再出門' : LZ[z.k].txt(z)) : ''; }
+function lzTxt(h){ const z = lzOn(h); if (z && lzByed(z)) return ''; return z ? (lzDnWait(h, z) ? '等著吃晚餐，吃完再出門' : z.party && z.k === 'drink' ? '在酒館慶功' : LZ[z.k].txt(z)) : ''; }
 // v21.45（開發者 12/12「在廣場散步沒有動畫」，錯 AK）：散步到了廣場，沿著噴水池左右慢慢走、走到邊上停一下；跟你約的那晚你跟在旁邊
 const lzWalkK = z => !!z && (z.k === 'walk' || (z.k === 'stars' && !starUp()) || (z.k === 'boss' && z.dk === 'walk'));
 let LZ_W = null;   // { t0, dx, mv, left, rest }：只在這次開著的頁面裡
@@ -549,7 +549,7 @@ function dayOutTick(h, hr){
     if (D.day !== dk() || !h.mission || ['dead', 'retired', 'left'].includes(a)) { h.dayOut = null; if (a === 'hunt' && h.mission) dayOutBack(h, D); return; }
     if (a === 'dying') return;
     if (a === 'bed' || (h.bedDays || 0) > 0 || h.jailed || a === 'gone') { dayOutMiss(h); return; }
-    if (a === 'hunt' && !offline) { if (hr >= D.end) { huntBanner(h); goHome(); if (chance(.5)) say(pickS(['今天先打到這裡，回去準備上工', '該回去了，晚上還有工作'])); } return; }
+    if (a === 'hunt' && !offline) { if (hr >= D.end && !GWIN) { huntBanner(h); goHome(); if (chance(.5)) say(pickS(['今天先打到這裡，回去準備上工', '該回去了，晚上還有工作'])); } return; }
     if (offline || (inVil(h) && !h.leg) || hr >= DAY_OUT_BACK + .3) dayOutBack(h, D);   // 回到村子（或來不及了）→ 回到夜間任務的作息
     return;
   }
@@ -584,7 +584,7 @@ function routineNow(h){ try {
   if (!h || offline || h !== H() || ['bed', 'gone', 'private', 'visit', 'dead', 'retired', 'left', 'dying', 'train'].includes(h.act)) return null;
   if (tourRound() >= 0 || vCarry() || bigWait(h)) return null;   /* v21.10：在事務所門口等你，就不算在吃飯 */
   const hr = hourOf(), hm = heroMap(h);
-  if (hm !== 'vil') return h.act === 'hunt' && h.zone >= 0 && inT(hr, 'lunch') && !h.target ? 'lunch' : null;
+  if (hm !== 'vil') return h.act === 'hunt' && h.zone >= 0 && inT(hr, 'lunch') && !h.target && !GWIN && !gateHm(h) /* 剛打贏守門：先演勝利畫面，不坐下吃便當 */ ? 'lunch' : null;
   if (h.act === 'mission' && h.mission) { const ph = mPhase(h); if (ph === 'work' || ph === 'slot' || ph === 'nout') return null; if (h.mission.ug && hr >= 19) return null; }
   if (h.act === 'drink' && hr >= 19) return null;
   if (inT(hr, 'bf') && h.noBf !== dk()) return 'bf';   // v23.06：開場答完第一題直接去草原，那天不回家吃早餐（tut1.js QH.t1Ask）
@@ -1245,7 +1245,7 @@ function huntThings(h){
     if (!offline && chance(.5)) gladSay(pickS(['有寶箱！', '今天運氣不錯', '寶箱！我最喜歡開寶箱了'])); }
   if (offline && mt.lost && mt.lost.z === z && chance(.3)) { mt.lost = null;   /* v22.05：有畫面時改成看到就走過去、帶他走到大門（follow.js lostStep），離線照舊 */ const g = ri(100, 300) + z * 60; h.wallet += g; addFame(5); adj('mood', 6);
     ev('good', '救人', `${h.name}在${Z.n}找到迷路的旅人，對方塞了 ${g} 金當謝禮`); if (!offline) say(pickS(['找到迷路的人了，還好沒事', '他說他已經在裡面繞三天了'])); }
-  if (!offline && mt.elite && mt.elite.z === z && (h.cell || 0) === 3 && chance(.25)) return eliteMeet(h, z);   /* v21.32（清單 121）：離線不碰精英，留給你；v19.4：精英怪只在最深處 */
+  if (!offline && !gateHm(h) /* 剛打贏守門：當天不再打（§D4-3） */ && mt.elite && mt.elite.z === z && (h.cell || 0) === 3 && chance(.25)) return eliteMeet(h, z);   /* v21.32（清單 121）：離線不碰精英，留給你；v19.4：精英怪只在最深處 */
   return false;
 }
 // v22.46（開發者 12/16「委託中也可以碰到，怪物一直都在野外遊蕩」）：遇到遊蕩精英抽出來，打獵和任務共用；msn＝任務中（精英怪看到他、自己衝過來，打輸不受傷）
@@ -2746,7 +2746,7 @@ function roadHurt(h){ if (!clinicOn() && (S.gen || 1) === 1) { m1NoHurt(h, '趕�
   if (o) ev('', '委託', `「${o.n}」先放著，${h.name}養好傷再接著做`); }
 function encResult(h, L){ const z = Math.max(0, ZONES.findIndex(Z => h.x >= Z.rect[0] && h.x <= Z.rect[2] + 14)), Z = ZONES[z];
   if (L.enc === 'mon') { const M = monOf(z, { i:0 }) || {}, g = Math.max(1, Math.round((M.gold || Z.gold) * rand(.8, 1.2))), e = Math.max(1, Math.round((M.exp || Z.exp) * EXP_X * .7));
-    earn(g, 'hunt'); gainExp(e); L.gain = `+${g} 金`; if (chance(.04)) roadHurt(h); else say(voLine('enc')); return; }
+    earn(g, 'hunt'); gainExp(e); L.gain = `+${g} 金`; if (chance(.04) && !gateHm(h) /* 打贏守門回村的路上不受傷 */) roadHurt(h); else say(voLine('enc')); return; }
   if (L.enc === 'merc') { if (h.wallet >= 5 && chance(.6)) { h.wallet -= 5; adj('sta', 8); L.gain = '體力 +8'; say(pickS(['熱茶好暖，精神都來了', '喝杯熱茶再上路'])); }
     else { const t = S.mt && S.mt.elite ? `聽說${ZONES[S.mt.elite.z].n}出現了精英怪` : S.mt && S.mt.lost ? `聽說有人在${ZONES[S.mt.lost.z].n}迷路了` : '聽說最近王都的鐵很貴'; say(`商人說：${t}`); } return; }
   if (chance(.5)) { const g = ri(10, 30) + z * 15; h.wallet += g; adj('mood', 4); L.gain = `+${g} 金`; say(pickS([`幫迷路的旅人指了路，他塞了 ${g} 金給我`, `迷路的旅人說謝謝，硬塞了 ${g} 金`]));   /* v20.47：原本沒頭沒尾的「他」 */ }
@@ -2922,7 +2922,7 @@ function staRate(h, hr){ const a = h.act;
   if (a === 'camp') return hr >= 21 || hr < 6.5 ? 1.8 * fatK(h) : 0;
   if (typeof mcIn === 'function' && mcIn(h)) return 3 * MC_STA * fatK(h);   // v22.48：委託紮營，帳篷睡體力只回 7 成   // v21.05（野-1）：帳篷沒有家裡好睡，體力只回六成
   if (staSleep(h, hr)) return 3 * fatK(h);   // v21.35：很久沒休假，睡一覺補回的體力變少（fatK）
-  if (['rest', 'bed', 'slack', 'strike'].includes(a)) return 2.5;
+  if (['rest', 'bed', 'slack', 'strike'].includes(a) || a === 'home' && gateHm(h) && V.inside === 'home' /* 打贏守門提早回來休息 */) return 2.5;
   if (a === 'hunt') return hr >= 7 && hr < 17.5 || (h.nightHunt === dk() && hr >= 20 && hr < (h.nightTo || 26)) ? (hx(h, 'C') < .3 ? -2.85 : -3.5) : 0;   // v21.17：夜裡打怪也扣
   if (a === 'train') return hr >= 9 && hr < 17 ? -3 : 0;
   if (a === 'side') return hr >= 9 && hr < 17 ? -2 : 0;
@@ -3208,6 +3208,7 @@ function pipCap(h, c){ const n = h.name, p = h.married && h.partner && npc(h.par
     case 'sleep': return pipHurt(h) ? `${n}帶著傷睡著了` : pipTired(h) ? `${n}累壞了，額頭敷著冰毛巾` : mood === 0 ? `${n}翻來覆去睡不著` : mood === 2 ? `${n}睡得很甜，好像在做好夢` : `${n}睡得很熟`;   // v17.55：畫面不再畫另一半，說明也不提
     case 'home': return h.act === 'slack' ? `${n}在家耍廢` : `${n}在家休息`;
     case 'tavern': if (S.lz && S.lz.day === dk() && S.lz.k === 'boss') return n + LZ.boss.txt(S.lz);   // v21.41：跟你約的那晚，不寫「一個人喝悶酒」「喝一杯」
+      if (S.lz && S.lz.day === dk() && S.lz.party && S.lz.k === 'drink') return n + '在酒館慶功';   // §D4-3：打倒守門那晚
       if (youth(h)) return mood === 0 ? `${n}一個人在酒館喝果汁發呆` : `${n}在酒館喝果汁`;   // v21.50 少年
       return mood === 0 ? `${n}一個人在酒館喝悶酒` : `${n}在酒館喝一杯`;
     case 'clinic': return `${n}躺在診所的病床上`;

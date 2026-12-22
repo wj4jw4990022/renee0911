@@ -82,10 +82,11 @@ function pickCell(h, z){ const top = cellOpen(z); let c = 0;
     if (!risky || hasT(h, 'loyal') || hasT(h, 'brave') || (h.trust >= 60 && heeds())) c = pin.c; else if (!offline) say(pickS([`${CELL_N[z][pin.c]}太危險了，我先在${CELL_N[z][c]}打`, '那一格我還打不贏啦'])); }
   return c; }
 // v21.22（節-2 甲，開發者 12/10）：委託裡打倒的怪也算進那一層的進度（只算已經打開的層、不算魔王）
-function msnCell(o){ if (!o || o.boss || o.boss2 || !(o.z >= 0) || !zoneOpen(o.z)) return; const c = o.cell || 0; if (c <= cellOpen(o.z)) cellKill(o.z, c); }
+// v23.09 §任-4：打倒 1 隻只算 1 隻。回傳 1＝這隻算過了，combat.js 記在 L.ck，委託結束補算時就不再算一次
+function msnCell(o){ if (!o || o.boss || o.boss2 || !(o.z >= 0) || !zoneOpen(o.z)) return 0; const c = o.cell || 0; if (c > cellOpen(o.z)) return 0; cellKill(o.z, c); return 1; }
 function cellKill(z, c){ if (z == null || z < 0) return; S.cellK = S.cellK || {}; const k = z + '_' + c; S.cellK[k] = (S.cellK[k] || 0) + 1;
   cellCheck(z); }
-// v22.14（開發者 12/15「改成全部的」選甲）：開下一層看「這一區四層加起來打倒幾隻」，不再只看上一層；門檻每層加一份（草原 76→第 2 層、152→第 3 層、228→第 4 層、304→守門）。
+// v22.14（開發者 12/15「改成全部的」選甲）：開下一層看「這一區四層加起來打倒幾隻」，不再只看上一層；門檻每層加一份（草原 32→第 2 層、64→第 3 層、96→第 4 層、128→守門）。
 // 在淺層打的也算數；一次只開一層，藤蔓正在長的時候先等它長完，下一隻再開
 const zoneKills = z => [0, 1, 2, 3].reduce((a, c) => a + cellKills(z, c), 0);
 const cellCum = (z, c) => { let n = 0; for (let i = 0; i <= c; i++) n += cellNeed(z, i); return n; };   // 開第 c+1 層（c=3 是出守門）要的總數
@@ -100,8 +101,8 @@ let CELL_CK = 0; setInterval(() => { try { if (!S || offline || !H() || S.q || S
   const z = ZONES.findIndex((_, i) => zoneOpen(i) && cellLeft(i, cellOpen(i)) <= 0 && (cellOpen(i) < 3 || i < 6 && !(S.gateUp || {})[i] && !gateWon(i))); if (z < 0) return;
   CELL_CK = performance.now(); cellCheck(z); renderAll(); } catch (e) { console.error(e); } }, 2000);
 // v21.04（開發者 12/9 任-4 甲）：開一層要打幾隻照區——草原 2～3 個月、森林 3～4 個月、荒地礦坑 8～10 個月、海岸以後 12 個月以上（一個月約打 7.5 隻）；前代走過的層七成、好奇的人八成
-const CELL_NEED_Z = [13, 7.5, 67, 67, 90, 97, 105];   // v22.49（開發者 12/17「草原通關調整成 8 月左右，重要的還是要依玩家自己的操作」）：草原 19 → 13（開守門 304 → 208 隻）；快跑認真排第 7～9 個月出守門、放著不管第 9 個月以後，打不打得過看他當時的戰力
-// §任-4（方絢 12/22「可以」）：森林每層 30 隻，四層加起來 120 隻出守門（原本 544，中間試過 180；一個月大約打 8～10 隻，大約一年出頭）。舊存檔打過的照算：已經夠的，畫面空下來就開，一次開一層
+const CELL_NEED_Z = [8, 3.75, 33.5, 33.5, 45, 48.5, 52.5];   // v23.09：委託打倒的怪原本算兩次，改成只算一次，所有地區需要的隻數一起減半（做委託的速度不變；平常打怪、離線打的以前只算一次，會變快；舊存檔的進度也減半，main.js migrate 的 ck2）。草原自己打怪比較多，照試跑存檔的比例不減到一半，每層 32 隻，守住「大約 8 個月」。下面寫的是減半前的數字。v22.49（開發者 12/17「草原通關調整成 8 月左右，重要的還是要依玩家自己的操作」）：草原 19 → 13（開守門 304 → 208 隻）；快跑認真排第 7～9 個月出守門、放著不管第 9 個月以後，打不打得過看他當時的戰力
+// §任-4（方絢 12/22「可以」）：森林每層 15 隻，四層加起來 60 隻出守門（減半前 30／120，更早 544）。舊存檔打過的照算：已經夠的，畫面空下來就開，一次開一層
 const cellNeed = (z, c) => Math.round(CELL_NEED_Z[z] * WK *   /* v21.28：一個月打四輪，每層要打的隻數跟著乘 4（幾個月開下一層不變；暫定） */ (((S.cellPrev || {})[z] || 0) > c ? .7 : 1) * (hasT(H(), 'curious') ? .8 : 1));
 // ---------- v21.04 守門（開發者 12/9 任-1a 乙、任-1a-1 甲）：第 4 層打夠數量，那區的精英怪站到入口那層最右邊的出口前；你按「挑戰守門」他才去打，打贏開下一區 ----------　§C2 §任-1a-2 §F3-守
 const gateWon = z => !!(S.gateWon && S.gateWon[z]);
@@ -174,7 +175,15 @@ function gateLive(){ if (offline || !S) return false; const h = H(); return !!(h
 let GDIE = null;   // 倒下的演出（只在記憶裡）
 // v22.53（試跑三職業、開發者 12/17）：打倒守門當下就跳「開放了」（原本等月初，晚 2～3 週）；畫面上在柵門打開、他說話時跳（gwin.js gwSay），離線、沒有勝利畫面時打倒就跳
 function zoneNews(z){ const tz = Math.min(ZONES.length - 1, z + 1); if (!S || tz <= (S.zOpen ?? 0) || !zoneOpen(tz)) return; S.zOpen = tz; ev('good', '新區域', `「${ZONES[tz].n}」開放了！遠方地圖可以去冒險了`); }
-function gateWin(h, T, fx){ const z = T.z, Z = ZONES[z]; h.gateGo = null; S.gateCh = null; h.target = null; h.fighting = false; if (fx) { fx.kill = (fx.kill || 0) + 1; fx.seg && fx.seg[0] && (fx.seg[0].dead = 1); }
+// §D4-3 打贏守門那天：勝利畫面演完就收工，走回村子慶功，當天不再打（第三階段重跑 12/22：贏了一小時後被一般的怪打成重傷）
+const gateHm = h => !offline && !!h && h.gateHome === dk();
+function gateHomeTick(h, hr){ if (!gateHm(h) || h.act !== 'hunt' || GWIN || TA || (typeof hmOn === 'function' && hmOn()) || S.paused) return; if (nightHunting(h)) { nightEnd(h, true, 1); return; }   // 夜裡加班打贏的：直接收工回去睡
+  if (hr >= 17.5) return;   // 傍晚才打贏：照平常收工（住小屋、紮營或回村）
+  huntBanner(h); goHome(); if (h.mission) return;   // 晚上還要上工的：先回村，不約喝一杯
+  if (!famGrief(h) && !(h.lzWant && h.lzWant.day === dk()) && !(h.date && h.date.day === dk()) && lzCost(h, { k:'drink' }) <= (h.wallet || 0)) h.lzWant = { day:dk(), k:'drink', own:1, party:1 };   // 晚上去酒館慶功
+  gladSay(pickS(h.lzWant && h.lzWant.party ? ['今天就到這！回村子慶功！', '先回村子，晚上去酒館慶功！', '收工收工，晚上要好好吃一頓！'] : ['今天就到這！回村子休息！', '收工收工，回去躺一下！'])); }
+const PARTY_SAY = ['守門倒了，今晚去酒館慶功！', '今晚要好好吃一頓！'], lzSayL = z => z.party && z.k === 'drink' ? PARTY_SAY : LZ_SAY[z.k];
+function gateWin(h, T, fx){ const z = T.z, Z = ZONES[z]; h.gateHome = dk(); h.gateGo = null; S.gateCh = null; h.target = null; h.fighting = false; if (fx) { fx.kill = (fx.kill || 0) + 1; fx.seg && fx.seg[0] && (fx.seg[0].dead = 1); }
   GDIE = { z, x:T.x, y:T.y, t:fx ? fx.t : performance.now(), dly:fx ? fxDly(fx) : 0, hit:fx && fx.hits ? Math.max(.12, fxEnd(fx) / 1000 - fxDly(fx)) : .12, left:h.x < T.x };
   S.gateWon = S.gateWon || {}; S.gateWon[z] = 1; S.queue = (S.queue || []).filter(x => !(x.kind === 'gate' && x.z === z));   /* v22.44：排程上那件打守門拿掉 */ const g = gateGold(z), mine = earn(g, 'hunt'); h.kills = (h.kills || 0) + 1; if (typeof huntMark === 'function') huntMark(h); gainExp(Z.exp * 20 * EXP_X); addFame(15); adj('mood', 10);
   remember('elite', { n:GATE_N[z] }); if (typeof dexAdd === 'function') dexAdd(z, 'e'); logLife(`打倒${Z.n}的守門${GATE_N[z]}`); giveChest(h, Math.min(2, rollChestT(z) + 1), z, `從${GATE_N[z]}身上`); gainKey(1); matElite(h, z, GATE_N[z]);
@@ -637,7 +646,7 @@ const NIGHT_ZMAX = 2, NIGHT_GLOW = ['#b8f070', '#8fd8ff', '#ffb060'];
 const NIGHT_NM = [['夜光史萊姆', '螢火蜂', '影野豬', '夜遊稻草人'], ['鬼火菇', '影樹樁', '夜哥布林', '夜蛛'], ['月影仙人掌', '沙穴夜怪', '夜行木乃伊', '夜禿鷹']];   // 照 MON_NAMES 的順序
 const nightHunting = h => !!h && h.act === 'hunt' && h.nightHunt === dk();
 const nightMonOn = z => z >= 0 && z <= NIGHT_ZMAX && (() => { const hr = hourOf(); return hr >= 19.5 && hr < 29.5; })();
-function nightTry(h){ if (h.nightTry === S.day || offline || errOn(h)) return;   /* v21.74：在買東西，買完再決定 */ h.nightTry = S.day;
+function nightTry(h){ if (h.nightTry === S.day || offline || errOn(h) || gateHm(h) /* 剛打贏守門那天不再打 */) return;   /* v21.74：在買東西，買完再決定 */ h.nightTry = S.day;
   const camp = h.act === 'camp' && h.campOut && h.campZ != null && h.campZ <= NIGHT_ZMAX;   // v21.17（開發者 12/9「可以」）：在野外紮營的晚上也能去打
   if (!(['idle', 'home'].includes(h.act) && !h.campOut) && !camp || h.mission || h.bedDays > 0 || h.sta < 60 || (h.health ?? 100) < 50 || (h.hp ?? 1) < .7) return;
   if (S.lz && S.lz.day === dk() && !['sleep', 'nap'].includes(S.lz.k)) return;   // 今晚已經想好要做別的（聊天、喝一杯……）
@@ -655,9 +664,10 @@ function nightMore(h){ if (!h.nightMore) { h.nightMore = 1; const od = h.nightOr
     const p = .12 + ((h.wallet || 0) < 100 ? .25 : 0) + ({ seiko:.12, etf:.18 }[h.goal] || 0) + (od > 0 ? .15 : 0) + (h.trait === 'hot' || h.trait === 'brave' ? .1 : 0) - (h.goal === 'health' ? .3 : 0);
     if (h.sta >= 45 && chance(clamp(p, 0, .7))) { h.nightTo = 29.5; if (!offline) say(pickS(['……不睡了，打到天亮', '怪還很多，再撐一下', '反正也睡不著，繼續打'])); ev('warn', '熬夜', `${h.name}決定不睡了，打到天亮`); return; } }
   nightEnd(h); }
-function nightEnd(h, early){ const g = Math.max(0, (h.wallet || 0) - (h.nightG0 || 0)), k = Math.max(0, (h.huntKills || 0) - (h.nightK0 || 0));
+function nightEnd(h, early, gate){ const g = Math.max(0, (h.wallet || 0) - (h.nightG0 || 0)), k = Math.max(0, (h.huntKills || 0) - (h.nightK0 || 0));
   h.nightHunt = null; h.lateWake = dk() + 1;
   if (h.nightCamp && h.campOut) { h.nightCamp = 0; h.act = 'camp'; h.target = null; h.fighting = false; h.tx = h.campX; h.ty = h.campY; h.zone = h.campZ; } else goHome();   // 營地出來打的回帳篷睡
+  if (gate) { gladSay(pickS(['打倒守門了……好睏，回去睡！', '收工！今天可以睡得很香']) ); return; }
   ev('good', '加班', k ? `${h.name}${early ? '提早' : ''}收工，夜裡打了 ${k} 隻夜行怪${g > 0 ? `，賺了 ${fmt(Math.round(g))} 金` : ''}` : `${h.name}${early ? '提早' : ''}收工，今晚走了一圈沒碰上夜行怪`); if (!offline) say(pickS(['……好睏，明天晚點起來', '收工！回家睡覺', '天快亮了……'])); }
 // ---------- 森林、荒地打開以後，哪一樣輪到了（帶路和卡片在 zoneguide.js） ----------　§K0-3
 // S.zg 裡記什麼：見 zoneguide.js 最上面

@@ -210,7 +210,7 @@ function doCmd(k){
   if (k === 'cheer') { if (h.cheerDay === dk()) { say('知道啦，我會加油的'); return; } h.cheerDay = dk(); adj('mood', 2); say(pickS(['好！', '交給我吧', '嘿嘿，有你在真好'])); renderAll(); return; }
   const p = h.trust >= 70 ? 1 : h.trust >= 40 ? .7 : .35, pp = p - (dw(h, 'independence') ? .15 : 0);
   if (!chance(pp)) { adj('mood', -1); say(pickS(['我想自己決定', '……不要', '現在這樣比較好', '你不用管我啦'])); renderAll(); return; }
-  const lw = (kk, x = {}) => { h.lzWant = { day:dk(), k:kk, ...x }; if (S.lz && S.lz.day === dk() && !S.lz.done) { Object.assign(S.lz, { k:kk, id:x.id || null, nm:x.nm || '', vs:null, bye:null, paid:0, bye2:null, own:0 });   /* §I7-15：你重新叫他去（就算是同一位朋友），不算道別過 */ if (kk === 'sleep') S.lz.done = 1; } };
+  const lw = (kk, x = {}) => { h.lzWant = { day:dk(), k:kk, ...x }; if (S.lz && S.lz.day === dk() && !S.lz.done) { Object.assign(S.lz, { k:kk, id:x.id || null, nm:x.nm || '', vs:null, bye:null, paid:0, bye2:null, own:0, party:0 });   /* §I7-15：你重新叫他去（就算是同一位朋友），不算道別過 */ if (kk === 'sleep') S.lz.done = 1; } };
   switch (k) {
     case 'retreat': goHome(); setAct('rest'); say('好，我先回去'); break;
     case 'zone': { if (typeof sitOn === 'function' && sitOn(h)) { say('今天下午答應要顧小孩，改天再去'); break; } const z = bestSafeZone(), nz = z !== h.zone ? z : Math.max(0, h.zone - 1); startHunt(nz); say(`那我去${ZONES[nz].n}`); break; }
@@ -771,7 +771,7 @@ function lifeLzHook(h){   // map.js lzTick：要開始休閒前。回 true＝先
   if (D && D.day === dk() && !D.done && D.when === 'pm' && !S.q) { if (hourOf() < 19 && !lzBoss(h) /* 你約了他就不等 */ && ((typeof popBusy === 'function' && popBusy()) || document.querySelector('#mission.on'))) return true;   /* 一次一件：剛跳過卡片、剛答完別的，隔 6 秒再問 */ D.done = 1; if (dqAsk(h, 'pm')) return true; }
   return false;
 }
-function lzForce(h){ const w = h.lzWant; if (!w || w.day !== dk()) return null; h.lzWant = null; const o = { k:w.k, id:w.id || null, nm:w.nm || '' }; if (w.with) o.with = 1; if (w.hs != null) o.hs = w.hs; if (w.vs) o.vs = w.vs; if (w.asked) o.asked = 1; if (w.bye) o.bye = 1; if (w.talk) o.talk = 1; if (w.paid) o.paid = 1; if (w.own) o.own = 1; return o; }
+function lzForce(h){ const w = h.lzWant; if (!w || w.day !== dk()) return null; h.lzWant = null; const o = { k:w.k, id:w.id || null, nm:w.nm || '' }; if (w.with) o.with = 1; if (w.hs != null) o.hs = w.hs; if (w.vs) o.vs = w.vs; if (w.asked) o.asked = 1; if (w.bye) o.bye = 1; if (w.talk) o.talk = 1; if (w.paid) o.paid = 1; if (w.own) o.own = 1; if (w.party) o.party = 1; return o; }
 function lifeEv(kind, tag, text){   // sim.js ev 呼叫：相簿、記者
   if (!S || !H()) return;
   if (['晉升', '魔王', '武鬥大會', '精英怪', '新秀挑戰', '防衛戰', '賽馬大會'].includes(tag) || /冠軍|打倒/.test(text)) S.ivBig = S.bigDay = S.day;   // bigDay：慶功宴（v17.103）

@@ -70,11 +70,11 @@ function dlyStartW(T, h){ const D = T.D;
       return { opt:Object.assign({ noEmo:true }, P.opt || {}), dx:P.dx || 0, dy:P.dy || 0, lie:P.lie ? true : null, prop:pr ? (x, y, l, n) => pr(x, y, l, n) : null }; } }); }
 
 // 先排著：到了能演的時候才演；過了時間（或換了一天）就照原本的只寫訊息
-function dlyTry(P, h){ const D = DLYD[P.k]; if (!D || dlyMine()) return false; if (P.from != null && hourOf() < P.from) return false;
+function dlyTry(P, h){ if (P.slip && gateHm(h)) P.slip = 0;   /* §D4-3：先抽到滑倒、後來打贏守門：不滑倒 */ const D = DLYD[P.k]; if (!D || dlyMine()) return false; if (P.from != null && hourOf() < P.from) return false;
   const w = D.where(h, P); if (!w) return false; const T = { k:P.k, D, pre:P, p:0, fired:0 };
   if (w === 'vil') { if (!dlyVilOk(h, D.inOk)) return false; D.mkV(T, h); dlyStartV(T, h); return true; }
   if (!dlyWildOk(h, D.legOk, D.road)) return false; dlyStartW(T, h); return true; }
-function dlyFlush(){ const P = S && S.dlyP; if (!P) return; S.dlyP = null; const h = H(), D = DLYD[P.k]; if (!h || !D) return;
+function dlyFlush(){ const P = S && S.dlyP; if (!P) return; S.dlyP = null; const h = H(), D = DLYD[P.k]; if (!h || !D) return; if (P.slip && gateHm(h)) P.slip = 0;
   try { D.apply({ k:P.k, D, pre:P }, h); } catch (e) { console.error(e); } if (!offline) try { renderAll(); } catch (e) {} }
 function dlyPoll(){ if (!S || offline) return; const h = H(); if (!h) return; const P = S.dlyP; if (!P || dlyMine()) return;
   if (['dead', 'retired', 'left', 'dying'].includes(h.act)) { S.dlyP = null; return; }
@@ -138,7 +138,7 @@ const DLYD = {
       prop:(x, y, l, n) => { if (dlyIn(p, T.Wk + 2600, T.Wk + 5200)) dlySay(x, y - 34, dlyHS('好好吃！謝謝你特地送來')); } }; } },
   // ⑤ 午後雷陣雨：天暗下來、打雷，雨一直下到傍晚；他照個性：先回去／硬撐著打／在雨裡滑倒
   storm:{ leg:'午後突然下大雷雨', where:h => heroMapRaw(h) === 'vil' ? 'vil' : 'wild', legOk:1,
-    pre:h => ({ home:h.goal === 'health' || hx(h, 'O') < .5, slip:chance(.15) }),
+    pre:h => ({ home:h.goal === 'health' || hx(h, 'O') < .5, slip:!gateHm(h) && chance(.15) }),
     mkV:(T, h) => { T.wasIn = false; T.x = V.x; T.t = V.t || 0; T.dur = 6400; T.cue = dlySlip(T) ? 6500 : 2400; T.endX = T.x; },
     mk:(T, h) => { T.dur = 6400; T.cue = dlySlip(T) ? 6500 : 2400; },   // v23.09：滑倒受傷等演完才算（比 dur 晚，演出結束時補跑）；原本 5600 就算，他一變躺床，演出和時鐘都停住
     apply:(T, h) => { const P = T.pre || {}; adj('mood', -3); ev('warn', '雷陣雨', '午後突然下起大雷雨');

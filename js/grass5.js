@@ -68,8 +68,8 @@ const g5With = () => { const T = g5Mine() ? LFE.it.T : null; return T && T.me ? 
 function g5Thought(x, y, im, k){ if (!im) return; const w = im.width + 8, hh = im.height + 6, X = Math.round(x - w / 2), Y = Math.round(y - hh - 4), o = '#3f2631';
   dlyFade(k, () => { ctx.fillStyle = o; ctx.fillRect(X - 1, Y - 2, w + 2, hh + 4); ctx.fillRect(X - 2, Y - 1, w + 4, hh + 2); ctx.fillRect(Math.round(x) - 3, Y + hh + 2, 6, 3); ctx.fillStyle = '#fff'; ctx.fillRect(X, Y, w, hh); ctx.fillRect(Math.round(x) - 1, Y + hh, 2, 3); ctx.imageSmoothingEnabled = false; ctx.drawImage(im, X + 4, Y + 3); }); }
 
-// ---------- 守門的傳聞：再打 60 隻守門就出來時；最晚第 8 個月第 2 週 ----------　§中-4
-const G5_LEFT = 60;   // 26 → 60（第二階段重跑 12/22：接討伐一次就加十幾隻，三局不是沒演就是只早一週）：他一個月大約打 45 隻，60 隻大約早一個月
+// ---------- 守門的傳聞：再打 30 隻守門就出來時；最晚第 8 個月第 2 週 ----------　§中-4
+const G5_LEFT = 30;   // v23.09 打倒 1 隻只算 1 隻，60 → 30（一樣大約早一個月）。更早 26 → 60（第二階段重跑 12/22：接討伐一次就加十幾隻，三局不是沒演就是只早一週）：他一個月大約打 45 隻，60 隻大約早一個月
 let G5U = null;   // 他剛說完「老葛說，可以幫我把武器打亮！」，過一下才跳卡（只在這個頁面）
 function g5RumorDue(){ const G = g5(); if (G.ru != null || G5U || !g5On() || !g5Kid() || S.day < 2) return false; if ((S.gateUp || {})[0]) { G.ru = -1; G.sh = 1; return false; }   // 守門已經出來了：整段取消
   const L = cellLeft(0, 3), hurry = L <= G5_LEFT / 2; if (!(L <= G5_LEFT || S.day >= 7) || wkOf() === 0) return false;

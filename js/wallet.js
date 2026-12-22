@@ -120,7 +120,7 @@ const errAtK = (h, k) => errOn(h) && heroMap(h) === 'vil' && V.x != null && !V.m
 const errGoal = h => { const E = errDay(h); return E && E.box && !E.bx ? 'office' : 'shop'; };
 const errAt = h => errAtK(h, errGoal(h));
 let BOX_FX = null; const BOX_G = 200, BOX_D = 420;   // 櫃子拿藥水的動畫（map.js boxShow）：t0＝拿的那一刻、L＝拿了哪些
-const errCall = h => !!(lzBoss(h) || (h.lzWant && h.lzWant.day === dk() && h.lzWant.k !== 'shop'));   // 你約他、叫他去做別的：這趟不去了，先聽你的
+const errCall = h => !!(lzBoss(h) || (h.lzWant && h.lzWant.day === dk() && h.lzWant.k !== 'shop' && !h.lzWant.party /* 打贏守門他自己要去慶功：照樣先補藥水 */));   // 你約他、叫他去做別的：這趟不去了，先聽你的
 let ERR_H = null;   // 幾點走到店門口的（只在這次開著的頁面裡）
 // 回傳 true＝他還在買東西，晚上要做的事先等一下
 function errTick(h, hr){ if (offline) return false; let E = errDay(h);
