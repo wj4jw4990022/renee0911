@@ -56,7 +56,8 @@ function zgNext(){ const Z = zg(), h = H(); if (Z.all || !Z.f || Z.f.st !== 2 ||
 function zgMonth(){ if (wkOf() < 1 || hourOf() < 10 || S.featWk === dk() || g5ArmWk()) return false; const k = zgNext(); if (!k) return false; const L = ZG_L[k];
   zgCard(L.ic, L.t, L.pg(), () => { const Z = zg(); Z.o[k] = 1; Z.last = S.day; if (L.go) L.go(); }); return true; }
 // 獵人小屋：他第一次走到小屋門口那一刻
-function zgHut(h){ const Z = zg(); if (Z.all || Z.hut != null || !Z.f || Z.f.st === 0 || S.featDay === dk() /* 今天跳過別的卡（例如森林入口那張）：下次住小屋再跳 */ || postZ(h) !== 1 || !postIn(h) || hourOf() < 17 || h.act === 'mission' && mKind(h.mission) === 'night') return false; const n = OUTPOST_N[1];
+function zgHut(h){ const Z = zg(); if (Z.all || Z.hut != null || !Z.f || Z.f.st === 0 || postZ(h) !== 1 || !postIn(h) || hourOf() < 17 || h.act === 'mission' && mKind(h.mission) === 'night') return false; const n = OUTPOST_N[1];
+  if (S.featDay === dk()) { if (Z.hwD !== dk()) { Z.hwD = dk(); Z.hw = (Z.hw || 0) + 1; } if (Z.hw <= 2) return false; }   // 今天跳過別的卡（例如森林入口那張）：下次住小屋再跳；最多讓兩次
   zgCard('小屋', n, h.act === 'mission' ? [`天黑了還沒打完，他今晚住${n}。`, '明天早上從這裡接著打。小攤有賣藥水，比村子貴兩成。'] : [`他太累走不回村子，今晚住${n}。`, '明天早上從這裡出發。小攤有賣藥水，比村子貴兩成。'], () => { zg().hut = S.day; }); return true; }
 
 // ================= 荒地：每月多付 300 金 =================

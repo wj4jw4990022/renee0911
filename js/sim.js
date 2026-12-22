@@ -1242,6 +1242,7 @@ function agSweep(){ S.agDay = S.day; S.agTasks = (S.agTasks || []).filter(it => 
 function reactTo(it){
   const h = H();
   if (h.sta < 25 || h.bedDays > 0) return 'nego';
+  if (it.zg) return 'go';   // §F3-序 第一件森林委託：輪到時一定去（12/22 第三階段重跑）
   if (typeof t1Safe === 'function' && t1Safe() && !it.ug) return 'go';   // §F3-序 v23.04（Duet v23.03 第 1 局：照教學排的第一件委託，他不想做退回「可接的」）：新手保護那兩個月，你排的委託他一定去（累、躺床照舊先談）
   const fd = it.D ? feelDanger(h, it.D / compMul(it.comp)) : { i:0 };
   let no = 0;
@@ -1334,7 +1335,7 @@ function runQueue(hr){ if (!offline || !S.queue.some(qHold)) return runQueue0(hr
 // v22.60（開發者 12/17 選「出發前問，選了就真的取消」）：大事 13 你硬排危險的案子——輪到這件時先不出發，排一件大事 13（照一般大事：白天、他在村子、自己走到事務所門口才談）；
 // 等談的這段時間這件先擱著，他照做排程上的下一件或照方針打怪。談完：選「換掉」這件退回清單；其他選法、晚點再談＝照排的去（riskOk，不再問）。緊急的（魔王攻村、怪物潮、新秀、決鬥、徵召）不問。
 // §I2-6
-function riskAsk(h, it){ if (offline || it.riskOk || it.riskQ || !it.D || typeof bigQueue !== 'function' || qUrg(it) || !(it.kind === 'ag' || it.by !== 'hero')) return false;
+function riskAsk(h, it){ if (offline || it.zg /* 第一件森林委託一定去 */ || it.riskOk || it.riskQ || !it.D || typeof bigQueue !== 'function' || qUrg(it) || !(it.kind === 'ag' || it.by !== 'hero')) return false;
   if (danger(ratio(h, it.D)).i !== 2 || S.day - ((S.bigSeen || {})[13] ?? -99) < 6 || (S.bigQ || []).some(x => x.no === 13)) return false;   // 同伴可能臨時不去，危險照他一個人算
   if (it.id == null) it.id = Date.now() + Math.random();
   it.riskQ = 1; bigQueue(13, { force:1, once:1, riskId:it.id, z:it.z, flags:['你排的是危險的', hx(h, 'O') >= .5 ? '想去' : '怕去'], v:{ 格:it.z >= 0 ? ZONES[it.z].n : '那裡' } }); return true; }

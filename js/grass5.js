@@ -205,7 +205,7 @@ const g5LzBusy = () => !!S.lz && S.lz.day === dk() && (!!S.lz.with || S.lz.k ===
 const g5Tav = f => { if (V.inside !== 'tavern') return f(); V.inside = 'home'; try { return f(); } finally { V.inside = 'tavern'; } };
 const g5Home = (h, from) => g5VilOk(h, true) && (!V.inside || V.inside === 'home' && hourOf() >= from);
 const g5Nite = h => h.act === 'mission' && !!h.mission && (nightJob(h.mission) || !!h.mission.nite);   // 今晚要上夜班
-const g5ArmWk = () => S.day >= 4 && S.day <= 8 && wkOf() === 2 /* 那週沒演到，之後每個月第 3 週也留，最多留到第 9 個月 */ && (S.gen || 1) === 1 && (g5().arm == null || g5().arm === dk());   // 這週留給比腕力：新功能卡（ui.js featTick）、森林每月那一樣（zoneguide.js zgMonth）都往後挪一週
+const g5ArmWk = () => S.day >= 4 && S.day <= 8 && wkOf() === 2 /* 那週沒演到，之後每個月第 3 週也留，最多留到第 9 個月 */ && (S.gen || 1) === 1 && (g5().arm === dk() || g5().arm == null && g5().m !== S.day /* 這個月演過別的就不會比了，不用留 */);   // 這週留給比腕力：新功能卡（ui.js featTick）、森林每月那一樣（zoneguide.js zgMonth）都往後挪一週
 function g5ArmDue(h){ const G = g5(); return G.arm == null && !g5First1() && S.day >= 4 && wkOf() >= (S.day > 4 ? 1 : 2) && G.m !== S.day && S.featWk !== dk() && !!g5Smith() && !!g5Tao() && !(h.date && h.date.day === dk()) && !S.agOut && hourOf() < 20.5 && !g5Nite(h) && !g5EveDue(h); }   // 做委託 18:30 才收工、你跑業務回來也趕得上；第 5 個月沒演到，之後第 2 週起就補
 function g5ArmAsk(h){ const G = g5(), hr = hourOf(); if (!g5ArmDue(h) || hr < 17.5 || S.bq || g5LzBusy() || popBusy() || !g5Tav(() => g5Home(h, 17.5)) || V.inside === 'tavern' && S.lz && S.lz.k === 'arm') return;   // 他自己已經在比了就不問
   G.arm = dk(); G.m = S.day; S.bq = { q:{ key:'g5arm', text:g5H('老葛今晚要跟我比腕力。來幫我加油？'), opts:['走，我去', '你去就好'], data:{}, bid:Date.now() + '' + ri(0, 9999) }, hn:h.name, wk:dk(), h0:hr, slot:'pm', seen:0, fade:0 }; bqDraw(); save(); }
@@ -310,6 +310,6 @@ function g5Tick(){ if (offline) G5_LV = null; if (!S || offline || LFE || !H()) 
   g5GoTick(h); g5After(h); g5Shadow(h); if (g5G1() && g5Kid()) { if (g5().up == null && S.day >= 9 && featOn('up')) g5().up = 1; g5Up(h, performance.now()); g5DishTick(h); g5Month(h, hr); }
   if (!g5On()) return;
   if (hr >= 22 && hr < 25.5 && g5EveDue(h) && !S.agOut && g5VilOk(h, true)) { g5Eve(h); return; }
-  if (hr >= 16.5 && hr < 21 && g5RumorDue() && g5Home(h, 19) && !g5LzBusy() && (hr >= 19 || Math.abs(V.x - VD.stage) < 90)) g5Rumor(h); }
+  if (hr >= 16.5 && hr < 21 && g5RumorDue() && g5Home(h, 19) && !g5LzBusy() && !popBusy() && !tutCur && (cellLeft(0, 3) <= G5_LEFT / 2 || !(S.tut && (S.tut.line || S.tut.fk))) /* 快來不及了就不等黃框； 卡片剛收、教學帶路時先等 */ && (hr >= 19 || Math.abs(V.x - VD.stage) < 90)) g5Rumor(h); }
 { const hook = () => { if (typeof slowMul !== 'function' || !slowMul.lv || slowMul.g5) return !!(typeof slowMul === 'function' && slowMul.g5); const s0 = slowMul; slowMul = function(){ try { g5Tick(); } catch (e) { if (!scnErr++) console.error(e); } return s0(); }; Object.assign(slowMul, s0); slowMul.g5 = 1; return true; };
   if (!hook()) { const iv = setInterval(() => { if (hook()) clearInterval(iv); }, 200); } }
