@@ -49,11 +49,17 @@ const smReset = () => { SM.on = SM.ab = SM.abq = 0; };
 // 缺零件：叫他去打那種怪（一層一種主要的怪，任-2：第幾強就在第幾層）；那層還沒開就先去最深的那層把路打開
 function smFoe(k){ const [z, i] = matZI(k), t = matTier(z, i), top = cellOpen(z); return { z, c:Math.min(t, top), n:MON2[z][i][0], lock:t > top, deep:t }; }
 const smAway = h => !!(h.jailed || h.bedDays > 0 || h.visit > 0 || h.goneDays > 0 || h.privDays > 0 || h.trainDays > 0 || h.strikeDays > 0 || h.slackDays > 0 || !['hunt', 'idle', 'rest', 'home'].includes(h.act));
-const smPinned = F => { const p = S.pinCell, h = H(); return h.act === 'hunt' && h.zone === F.z && (h.cell || 0) === F.c ? 'now' : p && p.mat && p.z === F.z && p.c === F.c ? 'next' : ''; };
-function smHunt(k){ const h = H(), F = smFoe(k); if (!zoneOpen(F.z)) return; if (typeof taCut === 'function') taCut();
-  S.pinCell = { z:F.z, c:F.c, day:dk(), mat:1 }; closeMission(); if (typeof closeSheet === 'function') closeSheet();
+const smPinned = F => { const p = S.pinCell, h = H(); return !(p && p.mat && p.z === F.z && p.c === F.c) ? '' : h.act === 'hunt' && h.zone === F.z && (h.cell || 0) === F.c && !isAsleep() ? 'now' : 'next'; };
+// 叫他去打零件：打到夠為止（身上帶著的也算），真的去了那區的才算一週，最多 4 週；夠了說一聲，之後照原本的安排
+const PIN_WK = 4;
+function pinTick(h){ const p = S.pinCell; if (!p || !p.mat) return; if (p.k) p.c = smFoe(p.k).c;   /* 開路開好了，就換去真的有那種怪的那層 */ const n = p.k ? haveOf(p.k) + ((h.mats || {})[p.k] || 0) : 0, ok = p.k && n >= p.n;
+  if (!ok && !((p.wk || 0) >= PIN_WK && p.d0 !== dk())) return; p.mat = 0; p.day = -99;
+  if (ok) { ev('good', '素材', `${h.name}湊到 ${p.n} 個${matName(p.k)}了，帶回倉庫就能用`); if (!isAsleep()) say(`${matName(p.k)}夠了，我帶回去`); }
+  else ev('', '素材', `${h.name}找了 ${PIN_WK} 週，${p.k ? `${matName(p.k)}還是不夠` : '零件還是不夠'}，先照原本的安排`); }
+function smHunt(k){ const h = H(), F = smFoe(k), X = rcpOf(SM.sl, SM.z).list.find(x => x.k === k); if (!zoneOpen(F.z)) return; if (typeof taCut === 'function') taCut();
+  S.pinCell = { z:F.z, c:F.c, day:dk(), mat:1, k, n:X ? X.n : 1 }; closeMission(); if (typeof closeSheet === 'function') closeSheet();
   const what = F.lock ? CELL_N[F.z][F.c] : `打${F.n}`;
-  if (h.act === 'hunt' && h.gateGo == null && S.gateCh == null && !(h.target && h.target.gate)) { startHunt(F.z); if (h.zone === F.z && (h.cell || 0) === F.c) say(F.lock ? `好，我去${what}多打幾隻，把路打開` : `缺${matName(k)}？好，我去${what}`); }   // 他不想去那一層時 pickCell 自己會說
+  if (h.act === 'hunt' && h.gateGo == null && !(S.gateCh != null && gateOn(S.gateCh)) && !(h.target && h.target.gate)) { startHunt(F.z); if (h.zone === F.z && (h.cell || 0) === F.c) say(F.lock ? `好，我去${what}多打幾隻，把路打開` : `缺${matName(k)}？好，我去${what}`); }   // 他不想去那一層時 pickCell 自己會說
   else if (smAway(h)) toast(`${h.name}忙完，下次出門就去${what}`);
   else say(`好，我下次出門就去${what}`);
   renderAll(); save(); }
@@ -84,7 +90,7 @@ function fgShow(h, it){ FG_LIVE = 0; showLoot(h, it, { title:fgTitle(h, it), hea
 // 遠古、深淵要回收之前再問一次：同一顆按鈕換字，半秒後才能按第二下（免得連點就沒了）
 function g8Sure(id, it, t){ const b = $(id); if (!b || b.dataset.sure === '2') return true; if (b.dataset.sure) return false; b.dataset.sure = '1'; b.classList.add('g8sure'); b.innerHTML = `${t}<div class="f14">${ICOL[it.c].n}很難再做出來</div>`; setTimeout(() => { b.dataset.sure = '2'; }, 600); return false; }
 const h8Ok = h => h && !['dead', 'dying', 'retired', 'left'].includes(h.act);
-if (typeof setInterval === 'function') { let wait = 0; setInterval(() => { try { if (typeof S === 'undefined' || !S || offline || wait || performance.now() < 8000 /* 剛打開先等離線補算 */) return; const h = H(); if (!h8Ok(h)) return;
+if (typeof setInterval === 'function') { let wait = 0; setInterval(() => { try { if (typeof S === 'undefined' || !S || offline || wait || performance.now() < 8000 /* 剛打開先等離線補算 */) return; const h = H(); if (!h8Ok(h)) return; pinTick(h);
   if (!FG_LIVE && fgNext(h) && !$('mission').classList.contains('on')) { wait = 1; popWhenFree(() => { wait = 0; const h2 = H(), p = !FG_LIVE && h8Ok(h2) && fgNext(h2); if (p) fgShow(h2, p.it); }); return; }
   if (!S.b1Tip && haveOf('b1') > 0 && zoneOpen(ABY.z)) { wait = 1; popWhenFree(() => { wait = 0; if (!S.b1Tip && haveOf('b1') > 0) b1Card(H()); }); } } catch (e) { wait = 0; } }, 2000); }
 // 第一次把深淵結晶帶回來：只講一件事；真的關掉才記看過，被別的小窗蓋掉的下次再出

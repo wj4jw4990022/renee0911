@@ -868,7 +868,7 @@ const MB = {
   mini:{ g:5, n:'小地圖', ic:'地圖', tabs:[], fn:() => { closeSheet(); MAPZ = null; cellCard('view'); } },
   set:{ g:5, n:'設定', ic:'設定', tabs:[['set', 'set', '遊戲'], ['set', 'save', '存檔和其他']] },
 };
-function setPlan(v){ const h = H(); qSel = null; if (v !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; } S.plan = v; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); }   // 沒排程時去哪（排程頁、小窗共用）
+function setPlan(v){ const h = H(); qSel = null; if (v !== S.plan) { if (dw(h, 'order') && S.day - (S.planSet || -99) < 3) adj('mood', -3); S.planSet = S.day; if (S.pinCell && S.pinCell.mat) S.pinCell = null;   /* §E3-10：你後來改了安排，叫他去打零件那件就算了 */ } S.plan = v; addMsg('me', S.plan ? `之後主要去${ZONES[S.plan - 1].n}吧` : '這陣子好好休息'); renderAll(); }   // 沒排程時去哪（排程頁、小窗共用）
 let mbK = null, qDo = () => {};   // qDo：排程裡往前排／拿掉（排程頁和月份小窗共用）   // 現在是從選單哪一顆按鈕打開的（null＝舊的面板，例如設定）
 // v22.11（開發者 12/15 選丙＋草圖「可以」）：頁面之間快速跳轉。NAVB＝一路跳過來的頁（◀ 回剛剛那頁）；REL＝每顆按鈕上方那排「相關」
 let NAVB = [], NAVK = 0;

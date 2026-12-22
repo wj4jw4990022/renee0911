@@ -32,7 +32,7 @@ function rarOf(sl, z, add){ if (!add) return RAR.none; const kind = add[0] === '
   const az = add[0] === 'r' ? mZI(add)[0] : add[0] === 'e' ? +add.slice(1) : 6, row = RAR[kind];
   return az < z ? row.map((v, i) => (v + RAR.none[i]) / 2) : row; }   // 好料來自前面的區：效果只有一半
 function mkItem(h, slot, z, c){ const it = rollItem(h, z, c); it.slot = slot; it.x = []; const own = slot === 'w' ? 'atk' : slot === 'sub' ? SUB_BASE[subOf(h)].k : SLOT_BASE[slot].k;
-  for (let i = 0; i < COL_EXTRA[c]; i++) { const k = pick(XPOOL.filter(k => k !== own && !it.x.some(e => e[0] === k))), [a, b] = COL_RANGE[c]; it.x.push([k, ri(a, b) * (k === 'hpp' || k === 'mp' ? 2 : 1)]); } return it; }
+  for (let i = 0; i < COL_EXTRA[c]; i++) { const k = pick(XPOOL.filter(k => k !== own && !(k === 'hpp' && slot === 'body' && COL_HP[c]) && !it.x.some(e => e[0] === k))), [a, b] = COL_RANGE[c]; it.x.push([k, ri(a, b) * (k === 'hpp' || k === 'mp' ? 2 : 1)]); } return it; }
 let SM = { tab:'make', sl:'w', z:null, fs:'w', scr:0, on:0, ab:0, abq:0 };   // on＝加好料、ab＝改放別的（1 深淵結晶、2 做套裝件的精英素材）、abq＝老葛正在問要不要用掉（gear8.js smPick、smReset）
 function smithMake(h){ const z = SM.z, R = rcpOf(SM.sl, z), add = smPick(h), B = bodyBuy(R), bg = B.reduce((a, x) => a + x.g, 0);
   if (R.list.some(x => !isBody(x.k) && haveOf(x.k) < x.n) || S.gold < R.gold + bg) return;
