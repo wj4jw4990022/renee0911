@@ -56,12 +56,14 @@ function pinTick(h){ const p = S.pinCell; if (!p || !p.mat) return; if (p.k) p.c
   if (!ok && !((p.wk || 0) >= PIN_WK && p.d0 !== dk())) return; p.mat = 0; p.day = -99;
   if (ok) { ev('good', '素材', `${h.name}湊到 ${p.n} 個${matName(p.k)}了，帶回倉庫就能用`); if (!isAsleep()) say(`${matName(p.k)}夠了，我帶回去`); }
   else ev('', '素材', `${h.name}找了 ${PIN_WK} 週，${p.k ? `${matName(p.k)}還是不夠` : '零件還是不夠'}，先照原本的安排`); }
+// 你剛叫他去，他的回答先講：前面排著的閒話收掉，不然要等二十秒才輪到
+const smSay = t => { BUB.q = []; BUB.cur = null; say(t); };
 function smHunt(k){ const h = H(), F = smFoe(k), X = rcpOf(SM.sl, SM.z).list.find(x => x.k === k); if (!zoneOpen(F.z)) return; if (typeof taCut === 'function') taCut();
   S.pinCell = { z:F.z, c:F.c, day:dk(), mat:1, k, n:X ? X.n : 1 }; closeMission(); if (typeof closeSheet === 'function') closeSheet();
   const what = F.lock ? CELL_N[F.z][F.c] : `打${F.n}`;
-  if (h.act === 'hunt' && h.gateGo == null && !(S.gateCh != null && gateOn(S.gateCh)) && !(h.target && h.target.gate)) { startHunt(F.z); if (h.zone === F.z && (h.cell || 0) === F.c) say(F.lock ? `好，我去${what}多打幾隻，把路打開` : `缺${matName(k)}？好，我去${what}`); else if (h.capGo) say(`好，我先回村子，再去${what}`);   /* §A2-5-1：人在王都 */ }   // 他不想去那一層時 pickCell 自己會說
+  if (h.act === 'hunt' && h.gateGo == null && !(S.gateCh != null && gateOn(S.gateCh)) && !(h.target && h.target.gate)) { startHunt(F.z); if (h.zone === F.z && (h.cell || 0) === F.c) smSay(F.lock ? `好，我去${what}多打幾隻，把路打開` : `缺${matName(k)}？好，我去${what}`); else if (h.capGo) smSay(`好，我先回村子，再去${what}`);   /* §A2-5-1：人在王都 */ }   // 他不想去那一層時 pickCell 自己會說
   else if (smAway(h)) toast(`${h.name}忙完，下次出門就去${what}`);
-  else say(`好，我下次出門就去${what}`);
+  else smSay(`好，我下次出門就去${what}`);
   renderAll(); save(); }
 
 // ---------- 敲到最後：遠古彩色火花、深淵第四下 ----------　§E3-9
