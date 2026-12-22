@@ -1,4 +1,4 @@
-// §D1-5-1 鬥技場、特訓、武鬥大會、紮營夜襲的打法（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
+// §D1-5-2 鬥技場、特訓、武鬥大會、紮營夜襲的打法（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // 方絢 12/22 看過示範影片選「照示範做」：跟野外同一套戰鬥感覺（fightfx.js）：衝上去砍、刀光、閃白後退、火花；對手先縮再撲、他閃紅後退，有時閃開或擋住。
 // 只改畫面：輸贏、經驗照舊。這幾段沒有真的傷害數值，所以不跳數字、也不掉錢。
 const AR_P = 1200, AR_N = 6;   // 對打一回合幾毫秒；幾回合各退開一次再衝上去
@@ -36,7 +36,7 @@ function arPerson(g, n, x, y, L, c, hx, d = 1, reach = 0){ const far = n === 'fo
   L.took.forEach(b => far ? arShot(g, null, x - 8 * d, hx + 4 * d, y - 9, (c - b.t + 130) / 130) : arArc(g, X, y, (c - b.t + 60) / 200, -d)); }
 // 火花、塵土、晃、聲音：每一下打到的那一刻放一次（k＝哪一場；時間倒回去、隔太久都不補放）
 function arFx(k, L, c, hx, fx, y, now, o = {}){ const a = AR.at[k]; AR.at[k] = c; if (a == null || c < a || c - a > 400) return; const at = t => t > a && t <= c;
-  L.hit.forEach(q => { if (!at(q.t)) return; ffSpark(fx - 4, y - 9, q.crit ? 9 : 4, o.straw ? ['#eac46e', '#fff0a8', '#c99a4a'] : FF_GOLD, now); if (o.straw) ffDust(fx, y - 8, q.crit ? 6 : 3, now, .7); if (q.crit) ffShake(2, now); if (!o.mute) SFX(q.crit ? 'hit_crit' : sfxHitN(H()), { r:sfxR(), gap:30 }); });
+  L.hit.forEach(q => { if (!at(q.t)) return; ffSpark(fx - 4, y - 9, q.crit ? 9 : 4, o.straw ? ['#eac46e', '#fff0a8', '#c99a4a'] : FF_GOLD, now); if (o.straw) ffDust(fx, y - 8, q.crit ? 6 : 3, now, .7); if (q.crit) ffShake(2, now); if (!o.mute && (!o.soft || q.crit)) SFX(q.crit ? 'hit_crit' : sfxHitN(H()), { r:sfxR(), gap:30 }); });
   L.took.forEach(q => { if (!at(q.t)) return; if (q.x.eva) { if (!o.mute) SFX('miss', { r:1.1, gap:30 }); return; } ffSpark(hx + 6, y - 9, q.x.crit ? 8 : 4, q.x.blk ? FF_BLUE : FF_RED, now); if (!q.x.blk) ffShake(q.x.crit ? 3 : 1.2, now); if (!o.mute) { if (q.x.blk) SFX('ui_pick', { r:.8, gap:30 }); else SFX('hurt', { r:sfxR(), gap:30 }); } });
   if (o.dash) { const N = o.dash * AR_N; if (Math.floor((a - 180) / N) !== Math.floor((c - 180) / N)) ffDust(hx - 14, y + 1, 6, now); } }
 
@@ -48,7 +48,7 @@ function arVil(h, now, am){ const yard = lzAt(h, 'ytrain'), solo = ['train', 'co
   return { P, c, solo, yard, g, L:arList(c, P, solo), off:yard || far ? 0 : solo ? 2 : 12 - 16 * g, foe:yard ? 20 : solo ? 26 : far ? 44 : 36 + 8 * g, reach:far && !solo ? 22 : 0 }; }
 const arPos = h => { const p = villagePos(h), am = arFight(h); return am ? [p[0] + arVil(h, performance.now(), am).off, p[1]] : p; };   // 他畫在哪（光圈、名字一起往前；真正的位置不動）
 function arDrawHero(h, x, y, now, am){ const A = arVil(h, now, am); if (!A.solo && !RANGED(h) && arDash(A.c, A.P)) ffLines({ x:x - FGT.off, y }, 1);
-  arHero(ctx, h, x, y, A.L, A.c, V.x + A.foe, now); arFx('vil', A.L, A.c, x, V.x + A.foe, y, now, { straw:A.solo, dash:A.solo || RANGED(h) ? 0 : A.P }); }
+  arHero(ctx, h, x, y, A.L, A.c, V.x + A.foe, now); arFx('vil', A.L, A.c, x, V.x + A.foe, y, now, { straw:A.solo && !(S.lz && S.lz.vs2) /* 後院跟人對打不噴稻草 */, soft:A.solo /* 自己練：重的那下才有聲音 */, mute:S.paused || !!S.q || !!V.look || !!sheetT || uiHold(), dash:A.solo || RANGED(h) ? 0 : A.P }); }
 // 稻草人：打中閃白往後倒，晃回來兩下
 function arDummy(x, y, L, c){ const q = L.hit.filter(q => c >= q.t && c < q.t + 520).pop(), a = q ? c - q.t : 1e9, im = a < 60 ? tintRoom('dummy', 'white') : rideCanvas('dummy', 'room'), tilt = q ? (q.crit ? 20 : 13) * Math.cos(a / 520 * Math.PI * 2.5) * (1 - a / 520) : 0;
   ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(x, y + 1, 7, 2, 0, 0, 7); ctx.fill(); ctx.save(); ctx.translate(x, y + 1); ctx.rotate(tilt * Math.PI / 180); ctx.drawImage(im, -Math.floor(im.width / 2), -im.height); ctx.restore(); return !!q && !!q.crit && a < 160; }
@@ -76,28 +76,30 @@ function arPanel(g, t, now, A){ const M = A.mm, h = H(), y = 92, foe = A.foe || 
 
 // ================= 紮營夜襲（§A3-4 野-3；wild.js campRaid 擲到才來） =================
 // RAID＝{ a:演到第幾毫秒, lt:上一格的時間, win, k:哪種怪 }，不存檔。輸贏先擲好記在 h.raidN（有存檔），演完才寫訊息、受傷；看不到營地、離線、演到一半重新整理：直接結清
-const CR_END = 7600, CR_OUT = 1300, CR_GO = 2500;   // 演多久；他幾時鑽出帳篷；幾時開打（怪先走過來）
+const crEnd = R => R.win ? 8900 : 7600, CR_BACK = 6900, CR_IN = 8400, CR_OUT = 1300, CR_GO = 2500;   // 演多久；打贏後幾時走回帳篷、幾時鑽進去；他幾時鑽出帳篷；幾時開打（怪先走過來）
 const crHits = win => win ? { hit:[{ t:300, i:0 }, { t:1300, i:0 }, { t:1470, i:1 }, { t:2500, crit:1, i:0 }], took:[{ t:850, x:{} }, { t:2000, x:{ eva:1 } }], end:2500 } : { hit:[{ t:300, i:0 }], took:[{ t:850, x:{} }, { t:1800, x:{ crit:1 } }], end:1800 };
 const crMX = h => h.campX + 128, crY = h => h.campY + 2;
 // 他在哪；還在帳篷裡回 null
-function crX(h, R){ const far = RANGED(h), a = R.a, x = h.campX, tent = x + 64, to = far ? x + 92 : x + 106, c = a - CR_GO; if (a < CR_OUT) return null;
-  const k = far ? ffK(a - CR_OUT, 700) : .35 * ffK(a - CR_OUT, 450) + .65 * ffOut2(ffK(c - 180, 120)), q = c - 1800; return tent + (to - tent) * k - (!R.win && q > 0 ? 18 * ffOut2(ffK(q, 380)) : 0); }
+function crX(h, R){ const far = RANGED(h), a = R.a, x = h.campX, tent = x + 64, to = far ? x + 92 : x + 106, c = a - CR_GO; if (a < CR_OUT || (R.win && a > CR_IN + 200)) return null;
+  const k = far ? ffK(a - CR_OUT, 700) : .35 * ffK(a - CR_OUT, 450) + .65 * ffOut2(ffK(c - 180, 120)), q = c - 1800; if (R.win && a > CR_BACK) return to + (tent - to) * ffK(a - CR_BACK, CR_IN - CR_BACK); return tent + (to - tent) * k - (!R.win && q > 0 ? 18 * ffOut2(ffK(q, 380)) : 0); }
 function crTick(){ const R = RAID; if (!R) return false; const h = S && H(), now = performance.now(), d = now - R.lt; R.lt = now;
   if (offline || !h || h.act !== 'camp' || !h.campOut || !tfSeen(h.campX, h.campY)) { RAID = null; return false; }
-  if (!S.paused && !['mission', 'evp', 'end', 'dying'].some(k => $(k).classList.contains('on'))) R.a += Math.min(100, Math.max(0, d)); if (R.a >= CR_END) { RAID = null; return false; }
+  if (!S.paused && !document.hidden && !S.q && !sheetT && !uiHold() && !['mission', 'evp', 'end', 'dying'].some(k => $(k).classList.contains('on'))) R.a += Math.min(100, Math.max(0, d)); if (R.a >= crEnd(R)) { if (!R.win) h.x = crX(h, R); RAID = null; return false; }   // 打輸：從他坐著的地方站起來走回去
+  if (R.win && R.a > 5400 && !R.w) { R.w = 1; if (h.raidN) h.raidN.s = 1; say(pickS(CR_WIN)); }
   if (R.a >= CR_OUT) { h.alpha = 1; if (!R.s) { R.s = 1; say(pickS(['……睡到一半被吵醒', '外面有聲音……誰？'])); } } return true; }   // 鑽出帳篷才開口（睡著時他是透明的，時鐘停著不會自己變回來）
 // 演的時候時鐘停住（睡著時跑三倍、×10 時更快，不停的話還沒打完天就亮了）
 { const hook = () => { if (typeof slowMul !== 'function' || slowMul.cr || !slowMul.raid) return !!(typeof slowMul === 'function' && slowMul.cr); const s0 = slowMul; slowMul = function(){ const r = s0(); try { if (crTick()) return 0; } catch (e) { console.error(e); RAID = null; } return r; }; Object.assign(slowMul, s0); slowMul.cr = 1; return true; };
   const iv = setInterval(() => { if (hook()) clearInterval(iv); }, 200); }
-const crFade = m => { const h = RAID && H(); if (!h || m.x < h.campX - 20 || m.x > h.campX + 230 || Math.abs(m.y - h.campY) > 24) return 1; return Math.max(1 - ffK(RAID.a, 400), ffK(RAID.a - CR_END + 500, 500)); };   // 營地旁邊平常的怪先淡掉，不擋到打鬥
+const crFade = m => { const h = RAID && H(); if (!h || m.x < h.campX - 20 || m.x > h.campX + 230 || Math.abs(m.y - h.campY) > 24) return 1; return Math.max(1 - ffK(RAID.a, 400), ffK(RAID.a - crEnd(RAID) + 500, 500)); };   // 營地旁邊平常的怪先淡掉，不擋到打鬥
 // 怪：走過來 → 挨打、撲 → 倒下壓扁揚塵土；他輸了牠留在原地，最後淡掉
 function crFoe(now){ const h = H(), R = RAID, y = crY(h), c = R.a - CR_GO, L = crHits(R.win), q = c - L.end, x = R.a < 2200 ? crMX(h) + 82 * (1 - R.a / 2200) : crMX(h), dead = R.win && q >= 0, f = arFoeX(L, c, false, RANGED(h) ? 18 : 0), p = dead ? ffDeath(q, 1, MFLY.has(R.k) ? 7 : 0) : ffHitPose(L.hit, c, 1); if (dead && !p) return;
-  ctx.save(); ctx.globalAlpha = p && p.a != null ? p.a : 1 - ffK(R.a - CR_END + 500, 500); drawMonster(ctx, R.k, x + (dead ? p.dx : f.dx), y, p ? p.kind : R.a < 2200 ? 'walk' : 'idle', p ? p.f : Math.floor(now / 150) % 4, false, true, 0, p && p.sq, p && p.lift); ctx.restore();
+  ctx.save(); ctx.globalAlpha = p && p.a != null ? p.a : 1 - ffK(R.a - crEnd(R) + 500, 500); drawMonster(ctx, R.k, x + (dead ? p.dx : f.dx), y, p ? p.kind : R.a < 2200 ? 'walk' : 'idle', p ? p.f : Math.floor(now / 150) % 4, false, true, 0, p && p.sq, p && p.lift); ctx.restore();
   if (dead && q > 80 && !R.d) { R.d = 1; ffDust(x + 6, y, 7, now); SFX('poof', { r:1, gap:40 }); }
   if (R.a > 600 && R.a < CR_OUT) emoAt('驚訝', h.campX + 64, y - 26, R.a - 600); }   // 帳篷上先冒「！」
 // 他（map.js drawMap 畫他的地方叫；x、y 已經是 crX 算好的）
 function crHero(h, x, y, now){ const R = RAID, c = R.a - CR_GO, L = crHits(R.win), q = c - L.end; arFx('camp', L, c, x, crMX(h), y, now); if (!RANGED(h) && c > 180 && !R.g) { R.g = 1; ffDust(h.campX + 80, y + 1, 6, now); }
   if (!R.win && q >= 0) { const k = ffK(q, 380); if (k >= 1 && !R.d) { R.d = 1; ffDust(x, y + 1, 10, now); } FGT.tint = q < 60 ? 1 : q < 160 ? 2 : 0; try { drawSprite(ctx, h, x, Math.round(y - Math.sin(Math.PI * k) * 8), false, now, { moving:false, left:false, noEmo:true, crouch:k >= 1, expr:'sad' }); } finally { FGT.tint = 0; } return; }   // 被打退，撐著坐在地上
+  if (R.win && R.a > CR_BACK) { const a1 = ctx.globalAlpha; ctx.globalAlpha = a1 * (1 - ffK(R.a - CR_IN, 200)); drawSprite(ctx, h, x, y, false, now, { moving:R.a < CR_IN, left:true, noEmo:true }); ctx.globalAlpha = a1; return; }   // 走回帳篷繼續睡
   if (!RANGED(h) && c > 180 && c < 300) ffLines({ x:x - FGT.off, y }, 1); const mv = R.a < CR_OUT + (RANGED(h) ? 700 : 450), a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * ffK(R.a - CR_OUT, 200);
   arHero(ctx, h, x, y, L, c, crMX(h), now, { expr:R.win && q > 500 ? 'happy' : 'serious', moving:mv, pose:mv ? null : arPose(h, L.hit, c) }); ctx.globalAlpha = a0; }
 // 畫他之前把他放到打鬥的位置（光圈、名字、泡泡跟著走），畫完 ffRest 放回去

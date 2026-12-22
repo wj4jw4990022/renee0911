@@ -490,8 +490,9 @@ function postStall(h){ const z = postZ(h); if (!z) return; let n = 0, g = 0;
 // 野-1 甲：打怪收工可以在那層繩子旁紮營，隔天醒來直接打；野-2 甲：他看個性、體力、心情、傷自己決定，你傳「叫他早點休息」叫他回來（照不照做看信任）
 // 野-3 甲：帳篷＋營火，夜裡偶爾有怪摸過來；野-4 甲：大事派人叫他、趕不上可以花錢派人去接；野-5 丙：乾糧、帳篷他自己出錢
 const CAMP_FOOD = 20, TENT_P = 300;
+const CR_WIN = ['想偷襲？門都沒有', '呼……可以繼續睡了'];   // 打贏說的（演的時候在帳篷外說；沒演就結清時說）
 let RAID = null;   // 夜襲的畫面（不存檔；arenafx.js crTick）
-function campXY(z, c){ const vx = c ? VINEX(z, c - 1) : VINEX(z, 0) - 70; return [vx + 12, WY1 + c * DH - 3]; }
+function campXY(z, c){ const vx = c ? VINEX(z, c - 1) : VINEX(z, 0) - 70; return [vx + 12 - (z && c % 2 ? 44 : 0) /* 森林以後的第 2、4 層繩子太靠右：營地往左挪到往下那條繩子旁，夜襲的怪才不會切在畫面邊 */, WY1 + c * DH - 3]; }
 function campEnd(h){ h.campOut = 0; h.campN = 0; h.campZ = null; RAID = null; }
 const campSleep = h => h.act === 'camp' && (hourOf() >= 21 || hourOf() < 6.5) && !RAID;
 const campHere = (h, z) => h && h.campOut && h.campZ === z && (h.act === 'camp' || hourOf() < 7.5);
@@ -521,13 +522,14 @@ function campMorning(h){
   startHunt(z); return true; }
 // 夜襲：半夜偶爾有怪摸過來
 function campRaid(h){ const z = h.campZ, c = h.campC || 0; if (!(z >= 0) || !chance(.12 + c * .06 + z * .02)) return;
+  if (h.campX != null) { const x = campXY(z, c)[0]; if (Math.abs(h.x - h.campX) < 6) h.x = h.tx = x; h.campX = x; }   // 舊存檔的營地可能還在舊位置
   const t = MON2[z] && MON2[z].find(r => r[1] === ['弱', '普通', '偏強', '強敵'][c]), mn = t ? t[0] : '怪物';
   const r = ratio(h, cellD(z, c)) * (h.sta < 30 ? .85 : 1), win = chance(clamp(winP(r) + .1, .05, .97));
   h.raidN = { win:win ? 1 : 0, mn, d:dk() };   // 先記著（有存檔），演完才寫結果
   if (!offline && h.campX != null && tfSeen(h.campX, h.campY) && !document.hidden) { RAID = { a:0, lt:performance.now(), win, k:'z' + z + (typeof ambKey === 'function' ? ambKey(z, c) : 'a') }; } else campRaidEnd(h); }
 // 演完（或不用演）：寫結果、受傷。main.js 每一步看一次，重新整理、離線回來也會結清
 function campRaidEnd(h){ const N = h.raidN; if (!N) return; delete h.raidN; RAID = null; const mn = N.mn;
-  if (N.win) { adj('sta', -8); ev('good', '夜襲', `半夜有${mn}摸到營地，${h.name}醒來把牠打跑了`); if (!offline) say(pickS(['想偷襲？門都沒有', '呼……可以繼續睡了'])); }
+  if (N.win) { adj('sta', -8); ev('good', '夜襲', `半夜有${mn}摸到營地，${h.name}醒來把牠打跑了`); if (!offline && !N.s) say(pickS(CR_WIN)); }
   else { injure('light', `半夜${mn}摸到營地，${h.name}被打傷，連夜一跛一跛走回村子`); } }   // v23.06（第 18 條方絢選「改訊息，他自己走回來」；第二輪第 7 條：受傷當下就出發，不寫「天亮後」）：「受了輕傷、要休息到…」由 injure 接在後面
 // 畫面：帳篷＋營火（睡著時他在帳篷裡）
 let CAMP_TENT = null;

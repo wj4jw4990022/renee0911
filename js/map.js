@@ -958,7 +958,8 @@ function ambMons(now){ if (!S || offline) return; const hw = 180 / cam.z, L = ca
   for (let z = 0; z < ZONES.length; z++) { const r = ZONES[z].rect0; if (!r || r[2] < L || r[0] > R) continue; const sr = scnRow(z), live = sr != null ? sr : zoneOpen(z) ? cellOf(z) : -1;
     AMB_ROW.forEach((K, c) => { if (c === live) return; const y = WY1 + c * DH - 1, fin = AMB_IN && AMB_IN.z === z && AMB_IN.c === c ? clamp((now - AMB_IN.t - 300) / 600, 0, 1) : 1; if (fin <= 0) return;
       ctx.globalAlpha = fin; K.forEach((k, i) => { const x = ambRowX(z, c, i, K.length, now), f = Math.floor(now / 240 + i + c) % 4;
-        drawMonster(ctx, 'z' + z + ambKey(z, k), x, y, 'idle', f, false, Math.cos(now / 2400 + i * 1.7 + c + z) < 0, i + c * 3); }); ctx.globalAlpha = 1; }); }
+        const ga = ctx.globalAlpha; if (RAID) ctx.globalAlpha = ga * crFade({ x, y });   // 紮營夜襲：旁邊的怪先淡掉
+        drawMonster(ctx, 'z' + z + ambKey(z, k), x, y, 'idle', f, false, Math.cos(now / 2400 + i * 1.7 + c + z) < 0, i + c * 3); ctx.globalAlpha = ga; }); ctx.globalAlpha = 1; }); }
   if (AMB_IN && now - AMB_IN.t > 1000) AMB_IN = null;
   if (MFADE.length) { MFADE = MFADE.filter(m => now - m.t < 600); MFADE.forEach(m => { ctx.globalAlpha = 1 - (now - m.t) / 600; drawMonster(ctx, m.type, m.x, Math.round(m.y + 4), 'idle', Math.floor(now / 240 + m.ph) % 4, false, m.left, m.sd); }); ctx.globalAlpha = 1; } }
 // §任-1a-2 打森林以後的守門：旁邊的怪各退到哪（離他和守門 66 以上、彼此隔 14、不出這一區；那一邊站不下的走去另一邊）
