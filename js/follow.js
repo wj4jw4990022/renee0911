@@ -38,6 +38,8 @@ function folStep(h, d, gap){ const t = d.tr, last = t[t.length - 1], jd = Math.h
   if (need > 0) { cx = d.x; cy = d.y; }   // 還不夠：人先站著
   if (Math.hypot(cx - px, cy - py) > 30) d.fw = 0;   // 換區、換層的那一下：淡入
   d.mv = Math.hypot(cx - px, cy - py) > .15; if (Math.abs(cx - px) > .15) d.left = cx < px; d.x = cx; d.y = cy; }
+// 跟的距離變了（牛送走了、換他排前面）：慢慢補上來，不一格跳過去
+const folGap = (d, g, sd) => d.gp = d.gp == null || d.gp < g ? g : Math.max(g, d.gp - 24 * sd);
 const DEAD_ACT = ['dead', 'dying', 'retired', 'left', 'gone', 'bed'];
 // 每一格畫面：救到的人跟在後面 16 格；任務途中撿到的迷路旅人（h.dlv2）跟在更後面
 function dlvTick(h, dt){ dlv2Tick(h, dt); const d = h.dlv; if (!d) return;
@@ -53,7 +55,7 @@ function dlvTick(h, dt){ dlv2Tick(h, dt); const d = h.dlv; if (!d) return;
     if (!bad) { h.tx = h.x; h.ty = h.y; }   // 他停下來看人走進大門
     d.mv = run && d.bw > .9; if (d.mv) { d.x -= 18 * sd; d.left = true; }   // 道謝完往大門（村子、王都都在左邊）走
     if (d.bw >= (d.pet ? SK_BYE : DLV_BYE)) dlvDone(h, d); return; }
-  folStep(h, d, d.pet ? SK_GAP : DLV_GAP);
+  folStep(h, d, d.pet ? SK_GAP : folGap(d, DLV_GAP, sd));
   if (dlvAt(h, d)) dlvBye(h, d, 0); }
 function dlvBye(h, d, cut){ d.ph = 'bye'; d.bw = 0; d.cut = cut; if (h.act !== 'mission') d.go = [h.tx, h.ty]; d.left = h.x < d.x;   // v22.06：收工回家路上（idle、rest）道謝完也接著走回去
   if (offline || DEAD_ACT.includes(h.act) || h.bedDays > 0) return;   // 他倒下、躺著時不講話
@@ -136,4 +138,4 @@ function dlv2Tick(h, dt){ const d = h.dlv2; if (!d) return; const run = !S.pause
   if (DEAD_ACT.includes(h.act) || h.bedDays > 0) { d.cut = 1; dlvDone(h, d); return; }
   if (!h.dlv && (h.act !== 'mission' || dlvAt(h, d))) { h.dlv = d; h.dlv2 = null; return; }   // 收工了、或任務途中（例如每天收工回村）走到大門：開始送
   if (heroHidden(h)) { d.mv = false; return; }
-  folStep(h, d, h.dlv ? (h.dlv.pet ? 64 : 44) : 30); }   // 離他遠一點，打怪時不會跟著衝到前面
+  folStep(h, d, folGap(d, h.dlv ? (h.dlv.pet ? 64 : 44) : 30, sd)); }   // 離他遠一點，打怪時不會跟著衝到前面

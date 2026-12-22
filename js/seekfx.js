@@ -87,6 +87,8 @@ const skSay = a => { if (BUB.h === H()) { BUB.q = []; BUB.cur = null; } say(Arra
 const skImg = K => K.m ? gathImg(K.m) : skSpr(K.k);
 const skPet = o => !!o && !!o.lv && !!o.lv.sp && o.lv.sp.length > 0 && scnType(o) === 'search' && skOf(o).g === 'pet';   // 要送回大門的（follow.js）
 const skBusy = () => !!(SCN && !SCN.off && SCN.t === 'search' && SCN.rv);   // 正在演翻到的那一下：不打怪、不去撿寶箱、不去帶旅人
+// 剛演出「找到了」就到收工時間：當場算找到（main.js），不讓他說「明天繼續」又重找一次
+function skDusk(h, o){ if (!skBusy() || !SCN.rv.end || h.act !== 'mission' || !o || !o.lv || o.lv.done) return; const s = SCN, p = skPs(s, o)[s.rv.i]; s.rv = null; skGot(s, h, o, skOf(o), p); }
 const skGath = o => !!o && scnType(o) === 'search' && skOf(o).g === 'gather';
 
 // ---------- 走到、翻、翻到之後 ----------
@@ -99,6 +101,7 @@ const skY = s => SCN_Y1 + 2 + (s.dy || 0);
 function skFix(s, o){ const L = o.lv; if (!s.work && skOf(o).g === 'gather' && L.hit >= 0 && L.sp && L.sp.length > L.hit + 1) L.sp.length = L.hit + 1; }
 function skTick(s, h, o, now, sdt, run){ const L = o.lv, K = skOf(o); stageLay(s, h, o); skFix(s, o); const P = L.sp || [], dt = run && G_MUL > 0 ? Math.min(sdt, .17) : 0;   // 快轉最多照 5 倍演，不會一閃就過；開選單、他在問你話時跟著時鐘停住
   s.pts = P.map(p => [p.x, skY(s)]); s.found = P.filter(p => p.d).length; s.rum = 0; if (L.done) { s.rv = null; return; }
+  if (typeof otMealPh === 'function' && otMealPh(h)) return;   // 加班坐下吃晚餐：吃完再翻
   if (K.g === 'pet') { const a = K.k === 'cow' ? '牛' : '羊', i = P.findIndex(q => !q.d);   // 剛到：看腳印；快到對的那一叢：先聽到叫聲
     if (!L.hi && Math.abs(h.y - (s.sy + 4)) < 12) { L.hi = 1; if (!P[0].d) skSay([`${a}往哪邊走了……`, '有腳印！順著找找看']); }
     if (i === L.hit && !L.moo && Math.abs(h.x - P[i].x) < 72 && Math.abs(h.y - (s.sy + 4)) < 12) { L.moo = 1; s.pop2 = { txt:K.k === 'cow' ? '哞～' : '咩～', x:P[i].x, y:skY(s) - 26, t:now }; } }
@@ -136,7 +139,7 @@ function skCue(s, h, K, r, a, now){ const p = skPs(s, H().mission)[r.i], y = skY
   if (!r.hit) return;
   if (K.g === 'gather') { if (skEv(a, b, .45)) pop(`+1 ${K.nm}`, h.x, h.y - 24); }
   else if (K.g === 'lost') { if (skEv(a, b, .3) && BUB.h === h) { BUB.q = []; BUB.cur = null; }   // 舉起來的時候頭上不留泡泡，不然東西被擋住
-    if (skEv(a, b, 1.75)) skSay(['收好，拿回去交差', '好，帶回去']); if (skEv(a, b, .75)) { pop(`找到了！${K.nm}`, h.x, h.y - 50); if (typeof SFX === 'function') SFX('chest_open'); } }
+    if (skEv(a, b, 1.75)) skSay(K.k === 'none' ? '找到人了，我們回去' : ['收好，拿回去交差', '好，帶回去']); if (skEv(a, b, .75)) { pop(`找到了！${K.nm}`, h.x, h.y - 50); if (typeof SFX === 'function') SFX('chest_open'); } }
   else if (K.g === 'pet') { if (skEv(a, b, .4)) { pop('找到了！', p.x, y - 36); skSay(['找到你了！', '原來你在這裡']); if (typeof SFX === 'function') SFX('chest_open'); } if (skEv(a, b, 1.9)) pop(K.k === 'cow' ? '哞～' : '咩～', p.x - r.sd * 12, y - 32); }
   else if (skEv(a, b, 1)) { pop(`找到了！${K.nm}`, p.x, y - 40); skSay(['真的在這裡！', '是水！真的有綠洲！']); if (typeof SFX === 'function') SFX('chest_open'); } }
 // 他的樣子：翻的時候一蹲一起、臉朝要翻的地方
@@ -204,7 +207,7 @@ function skFront(now, view){ const h = H(), s = skOn(h) || (SCN && SCN.t === 'se
   if (r && p) { const t = r.t;
     if (r.hit && K.g === 'gather') { const k = ffK(t, .45); if (k < 1) skPut(skImg(K), p.x - 5 + (h.x + (s.bsk ?? r.sd) * 13 - p.x + 5) * k, y - Math.sin(Math.PI * k) * 24 - k * 8); }
     else if (r.hit && K.g === 'lost') { const im = skImg(K), k = ffOut2(ffK(t - .3, .45)), q = ffK(t - 1.8, .4); if (t > .3 && q < 1) { const x = p.x + (h.x - p.x) * k, yy = y - 4 - (17 * k) * (1 - q) - Math.sin(Math.PI * Math.min(1, k)) * 6 - q * 6;
-        if (k >= 1 && !q) for (let i = 0; i < 8; i++) { const a = i * .785 + now / 900, l = 15 + (Math.floor(now / 160 + i) % 2) * 3; pR2(Math.round(h.x + Math.cos(a) * l) - 1, Math.round(yy - 6 + Math.sin(a) * l) - 1, 2, 2, i % 2 ? '#fff3a0' : '#f2c14e'); }
+        if (k >= 1 && !q && im) for (let i = 0; i < 8; i++) { const a = i * .785 + now / 900, l = 15 + (Math.floor(now / 160 + i) % 2) * 3; pR2(Math.round(h.x + Math.cos(a) * l) - 1, Math.round(yy - 6 + Math.sin(a) * l) - 1, 2, 2, i % 2 ? '#fff3a0' : '#f2c14e'); }
         skPut(im, x, yy); } }
     else if (r.hit && K.g === 'pet') { const k = (t - 1.9) / 1.1; if (k > 0 && k < 1) { const al = ctx.globalAlpha; ctx.globalAlpha = al * (1 - ffK(k - .6, .4)); haHeart(ctx, p.x + r.sd * 12, y - 32 - k * 7); ctx.globalAlpha = al; } }
     else if (r.m === 'clue') { const im = skSpr(K.g === 'pet' ? (K.k === 'cow' ? 'bell' : 'wool') : 'boot'), k = ffOut2(ffK(t, .3)), q = ffK(t - .8, .3); if (q < 1) { if (K.g === 'pet') skPut(im, p.x + (h.x - p.x) * k, y - 4 - 20 * k + q * 12); else skPut(im, p.x + r.sd * q * -26, y - 4 - 16 * k * (1 - q) - Math.sin(Math.PI * q) * 12); } } }   // 鈴鐺收起來；舊靴子往旁邊丟

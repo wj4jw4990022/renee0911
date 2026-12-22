@@ -42,6 +42,7 @@ function otTick(h, hr){
 }
 // 手上沒在打：正在打的那隻不在旁邊
 function otFree(h){ const s = typeof SCN !== 'undefined' && SCN; if (!s || s.off || !s.mobs) return false; const L = h.mission.lv, g = typeof scnGap === 'function' ? scnGap(s) : 14;
+  if (typeof skBusy === 'function' && skBusy()) return false;   // §F4-找：正在演翻到東西，演完才坐下吃
   if (Math.abs(h.y - (s.sy + 4)) > 6 || Math.abs((h.tx ?? h.x) - h.x) > 1 || Math.abs((h.ty ?? h.y) - h.y) > 1) return false;   // 檢查員：要站在那一層的路面上、沒在走，才坐下（不會在繩子上、半路生火）
   return !s.mobs.some(m => !m.kt && !m.fl && m.fi === L.fi && Math.abs(m.x - h.x) < g + 26); }
 // 晚餐動畫在哪一段：light 生火 → roast 烤肉 → eat 吃 → stamp 踩熄（共 0.7 小時）

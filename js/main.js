@@ -234,6 +234,7 @@ function simulate(dt){
   } else { h.x = h.tx; h.y = h.ty; }
   const hr = hourOf();
   { const o = h.mission, L = o && o.lv; if (h.act === 'mission' && L && L.endWait && !L.done && !lvDying(L)) lvEnd(o, true);   /* v22.39：最後一隻的死亡動畫跑完才算完成（收工時間之後也照樣收尾） */   // v18.11：當場打的任務：打完（成功、受傷、撤退）就當場收工；最後一天收工還沒打完延長一天，再打不完就失敗
+    if (!offline && L && !L.done && hr >= mEnd(o)) skDusk(h, o);   // §F4-找
     if (!offline && h.act === 'mission' && L && !L.done && !L.endWait && (typeof withPerson === 'function' ? withPerson(o) : scnType(o) === 'escort') && mKind(o) && (hr >= mEnd(o) || L.ot)) {   // v18.38：護送類時間到不收工，打到打完或失敗；v22.05（開發者 12/15）：救援、守衛伐木工人也一樣，有別人在就做到完
       if (!L.ot) { L.ot = 1; say(typeof otSay === 'function' ? otSay(o) : pickS(['還沒送到，不能丟下不管', '天黑了也要送到！', '再撐一下，快到了'])); } if (h.actDays < 2) h.actDays = 2; }
     else if (!offline && h.act === 'mission' && L && !L.done && !L.endWait && h.actDays <= 1 && mKind(o) && hr >= mEnd(o) && !(typeof otOn === 'function' && otOn(h))) {   /* v22.42：加班中不算收工，收工了才照原本算明天繼續 */
