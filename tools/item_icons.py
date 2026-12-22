@@ -1,6 +1,6 @@
 # 道具圖示 Q 版（§K6-5，方絢 12/22「要維持Q版 可愛」）：每張圖就是下面的字格，一個字一格、後面是顏色；外框 2 格粗邊自動描
 # 畫法：16×16、形狀圓胖、一種材質只用亮暗兩色＋一小塊白亮點，不畫紋路
-# 用法（repo 根目錄）：python3 tools/item_icons.py        → 直接換掉 js 裡同代號的圖（loot.js、icons6.js、art.js、life.js）
+# 用法（repo 根目錄）：python3 tools/item_icons.py        → 直接換掉 js 裡同代號的圖（loot.js、icons6.js、art.js、life.js、js/data.js（寶物））
 #                      python3 tools/item_icons.py 圖.png  → 只把全部圖畫成一張給人看，不改程式
 import base64, io, json, re, sys
 from PIL import Image
@@ -143,13 +143,13 @@ Q = {   # 代號: (名字, 字格, 顏色)
   'b1':('深淵結晶', ['.....pp.....', '....pWpP....', '....pWpP..r.', '.r.ppWpPPrR.', '.rRpWppPPrR.', '.rRpWppPPrR.', 'rrRpWppPPRRR', 'rRRppppPPRRR', '.kkkppPPkkk.', '..KkkkkkkK..', '...KKKKKK...'],
     {'p': '#b060f0', 'P': '#6a30b0', 'r': '#ff5f7a', 'R': '#b02c50', 'k': '#6b5a80', 'K': '#4a3c60', 'W': '#f0d8ff'}),
 }
-# 小圖版藥水 10×13（選單「照顧」、他喝藥水、頭上買東西的小牌子）：跟上面的小瓶同一個樣子
 TRE = {   # 寶物（js/data.js TRE_IMG）：只換看不出是什麼的兩張
   'scale':('人魚的鱗片', ['...tttttt...', '.tWWtttttbb.', 'tWWtttttttbb', 'tWtppppppttb', 'ttppppppppbb', 'tppoooooopPb', '.ppoooooopP.', '.tpoooooopb.', '..pooooooP..', '..tpoooPPb..', '...tpoPPb...', '....tPb.....'],
     {'t': '#7fe8dc', 'b': '#4aa4dc', 'p': '#ffb0dc', 'P': '#d880d0', 'o': '#ffe4f2', 'W': '#ffffff'}),
   'seal':('魔王的封印', ['..h......h..', '..hh....hh..', '...pppppP...', '...pWpppP...', '...pyppyP...', '....pppP....', '.....pP.....', '...ppppPP...', '.yyyyyyyyyY.', '.pWppppppPP.', '.rrrrrrrrrR.', '.RRRRRRRRRR.'],
     {'p': '#a860d8', 'P': '#6a3a9c', 'y': '#ffd04a', 'Y': '#e8942a', 'h': '#fff0d0', 'r': '#ff5f62', 'R': '#c8323f', 'W': '#ffffff'}),
 }
+# 小圖版藥水 10×13（選單「照顧」、他喝藥水、頭上買東西的小牌子）：跟上面的小瓶同一個樣子
 MINI = ['..kk..', '..kK..', '.gggG.', '.rrrR.', 'rWWrrR', 'rWrrrR', 'rrrrRR', 'rrrrRR', '.RRRR.']
 UI = {'照顧':('js/art.js', 'pot_h0'), '體力藥水':('js/life.js', 'pot_s0'), '魔力藥水':('js/life.js', 'pot_m0')}
 # 裝備（§K6-5，方絢 12/22 只要這六張換，其他裝備和寶箱不變）：1 2 3＝照地區換的亮中暗色；法杖的木頭也照地區換（loot.js GWOOD），只用亮、中兩色：草原的暗色就是外框色，用了會黏在一起
@@ -174,8 +174,9 @@ def gear_rows(rows):   # 12 格寬的字格 → 16×16，外框 a 自動描
 def main():
     out = {k:art(r, p) for k, (n, r, p) in Q.items()}; mini = {k:art(MINI, Q[c][2], 10, 13) for k, (f, c) in UI.items()}
     if len(sys.argv) > 1:
-        S = Image.new('RGB', (8 * 72, (len(out) + 10) // 8 * 72), (255, 241, 214))
-        for i, im in enumerate([*out.values(), *mini.values()]): b = im.resize((im.width * 4, im.height * 4), 0); S.paste(b, (i % 8 * 72 + 4, i // 8 * 72 + 4), b)
+        L = [*out.values(), *mini.values(), *(art(r, p) for n, r, p in TRE.values())]
+        S = Image.new('RGB', (8 * 72, (len(L) + 7) // 8 * 72), (255, 241, 214))
+        for i, im in enumerate(L): b = im.resize((im.width * 4, im.height * 4), 0); S.paste(b, (i % 8 * 72 + 4, i // 8 * 72 + 4), b)
         S.save(sys.argv[1]); return
     F = {f:open(f, encoding='utf-8').read() for f in ('js/icons6.js', 'js/loot.js', 'js/art.js', 'js/life.js', 'js/data.js')}
     for k, im in out.items():   # icons6.js 會蓋掉 loot.js 同名的，所以先找 icons6.js
