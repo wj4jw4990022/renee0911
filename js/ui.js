@@ -112,7 +112,7 @@ function renderAlerts(){
   if (typeof payAll === 'function' && monEnd()) { const n = payAll(); if (n > 0 && S.gold < n) a.push(['r', `月底要發勇者薪酬 ${fmt(n)}，錢不夠`, 'pay', '', '金幣']); }   // §G2-薪 v22.84（開發者 12/20「全做」）：最後一週錢不夠發，鈴鐺提醒
   const due = S.agTasks.filter(o => o.until - S.day <= 2).length + S.queue.filter(it => it.until && it.until - S.day <= 1).length;
   if (due) a.push(['r', `${due} 個任務快到期`, 'quest', 'due']);
-  if (h.offMis) a.push(['', `「${h.offMis.o.n}」先放著，${pron(h)}好了就接著做`, 'quest', 'queue']);   // v21.92
+  if (h.offMis) a.push(['', `「${h.offMis.o.n}」先放著，${pron(h)}${h.visit > 0 ? '回來' : '好了'}就接著做`, 'quest', 'queue']);   // v21.92
   if (!S.queue.length && !['dead', 'retired', 'left'].includes(h.act)) a.push(['', h.act === 'mission' && h.mission ? '這件做完之後還沒排' : '排程是空的', 'quest', 'queue']);   // v21.46（錯 AI）：剛排的那件正在做，不寫「空的」
   else if (S.queue.length) a.push(['g', `排了 ${S.queue.length} 件（最多 ${Q_MAX} 件）：下一個「${S.queue[0].n}」`, 'quest', 'queue']);
   if (false && 11 - S.day % 12 + 1 <= 3) a.push(['r', `年度配額 ${yr().mis}/${quotaNeed()}，剩 ${11 - S.day % 12 + 1} 個月`, 'quest', 'queue']);
