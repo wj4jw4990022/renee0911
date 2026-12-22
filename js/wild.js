@@ -669,7 +669,7 @@ const zgLead = () => !!(S.tut && S.tut.on) && (S.gen || 1) === 1;   // 關掉教
 const zgGrass = () => { const Z = zg(); return !Z.all && !!Z.f && !Z.go && topZ() === 1; };
 // 發狂的怪偷襲：第一件森林委託做完的下個月才開始（ambush.js）
 const zgAmb = () => { const Z = zg(); return !!Z.all || Z.m1 != null && S.day > Z.m1; };
-function zgMis(o){ if (!o || o.z !== 1) return; const Z = zg(); if (!Z.all && Z.m1 == null) Z.m1 = S.day; }
+function zgMis(o){ if (!o || o.z !== 1) return; const Z = zg(); if (!Z.all && Z.m1 == null) { Z.m1 = S.day; Z.mw = dk(); } }
 // 荒地起每月多付的錢（data.js upkeep）：卡看過的下個月才算
 const zgUpk = z => { const Z = zg(); return Z.w && (Z.w.m == null || S.day <= Z.w.m) ? 0 : UPK_Z[z] || 0; };
 // 許願：去過所有開了的區以後，許開到最遠的那一區（sim.js newWish）
