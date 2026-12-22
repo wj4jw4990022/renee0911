@@ -177,7 +177,9 @@ const SKILL_X = { knight:[['逆守之刃', '主動：防禦的一半變成攻擊
 const skillsOf = h => [...SKILL[h.cls], ...(h.job && h.br ? SKILL[h.br].slice(0, h.job) : []), ...(h.job && h.br && SKILL_X[h.br] ? SKILL_X[h.br] : [])];
 
 // 附近圍上來的怪（不含正在打的那隻）：勇者打怪時，同一區、AGGRO_R 以內的怪都會主動上來打（離線時沒有畫面，順便把稍遠的拉近一點）
-function mobOf(h, tg){ const now = performance.now(); if (!MOB_ON(h.zone)) return [];
+// §任-1a-2（方絢 12/22「三個都改」）：打森林以後的守門一對一，旁邊的怪讓開、不出手（畫面 map.js drawMons）
+const gateSolo = h => !!(h && h.target && h.target.gate && h.target.z > 0);
+function mobOf(h, tg){ const now = performance.now(); if (!MOB_ON(h.zone) || gateSolo(h)) return [];
   const L = mons.filter(o => o !== tg && o.z === h.zone && !(o.born && now - o.born < 1500) && Math.hypot(o.x - h.x, o.y + 4 - h.y) < AGGRO_R);
   if (offline) mons.forEach(o => { if (o !== tg && o.z === h.zone && !L.includes(o)) { const d = Math.hypot(o.x - h.x, o.y + 4 - h.y); if (d < AGGRO_R * 2) o.x += Math.sign(h.x - o.x) * Math.min(Math.abs(h.x - o.x), 10); } });
   return L; }

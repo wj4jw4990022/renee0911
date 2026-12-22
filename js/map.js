@@ -951,6 +951,8 @@ function drawMons(now, view){ const frz = S.paused || (typeof hmOn === 'function
       left = h.x < m.x; const gap = monHalf(type) * (m.amb ? 2 : 1) + 13;
       if (Math.abs(h.x - m.x) > gap + 4 && !frz && !(RANGED(h) && m.fresh)) { const rs = RANGED(h) && !m.fresh; m.x += Math.sign(h.x - m.x) * (rs ? 36 * Math.max(1, Math.min(G_MUL || 1, 10)) /* v22.39：衝過來約 MON_WALK 秒（36 格），跟著遊戲速度 */ : 8) * dt; kind = 'idle'; if (rs) f = Math.floor(now / 90) % 4; }   // 迎上來（遠程：被打了一下之後衝過來）
     }   // §D1-5：挨打、還手的樣子在下面 ffMon
+    else if (h && h.act === 'hunt' && h.fighting && h.zone === m.z && gateSolo(h) && Math.hypot(m.x - h.x, m.y + 4 - h.y) < 96) {   // §任-1a-2：打守門一對一，旁邊的怪往兩邊退開，轉過來看
+      m.mob = 0; left = h.x < m.x; if (!frz && Math.abs(m.x - h.x) < 86) { const sd = m.x >= h.x ? 1 : -1, x0 = m.x; m.x = Math.max(monLo(m.z), m.x + sd * 26 * dt); if (monHi(m.z) != null) m.x = Math.min(monHi(m.z), m.x); if (Math.abs(m.x - x0) > .01) f = Math.floor(now / 120 + m.ph) % 4; } m.wx = m.x; }
     else if (h && h.act === 'hunt' && h.fighting && h.zone === m.z && MOB_ON(m.z) && Math.hypot(m.x - h.x, m.y + 4 - h.y) < AGGRO_R * 1.4) {   // v18.3：附近的怪主動圍上來打勇者（不再繞開）
       const sd = m.x >= h.x ? 1 : -1, gap = monHalf(type) + 13 + (tg && Math.sign(tg.x - h.x) === sd && !(RANGED(h) && Math.abs(tg.x - h.x) > monHalf(type) + 20) ? 12 : 0);   // v20.43：遠程對著遠處的目標射時，已經走到面前的其他怪不再被往後推
       left = h.x < m.x; m.mob = 1;

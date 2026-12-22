@@ -101,7 +101,8 @@ let CELL_CK = 0; setInterval(() => { try { if (!S || offline || !H() || S.q || S
   const z = ZONES.findIndex((_, i) => zoneOpen(i) && cellLeft(i, cellOpen(i)) <= 0 && (cellOpen(i) < 3 || i < 6 && !(S.gateUp || {})[i] && !gateWon(i))); if (z < 0) return;
   CELL_CK = performance.now(); cellCheck(z); renderAll(); } catch (e) { console.error(e); } }, 2000);
 // v21.04（開發者 12/9 任-4 甲）：開一層要打幾隻照區——草原 2～3 個月、森林 3～4 個月、荒地礦坑 8～10 個月、海岸以後 12 個月以上（一個月約打 7.5 隻）；前代走過的層七成、好奇的人八成
-const CELL_NEED_Z = [8, 3.75, 33.5, 33.5, 45, 48.5, 52.5];   // v23.09：委託打倒的怪原本算兩次，改成只算一次，所有地區需要的隻數一起減半（做委託的速度不變；平常打怪、離線打的以前只算一次，會變快；舊存檔的進度也減半，main.js migrate 的 ck2）。草原自己打怪比較多，照試跑存檔的比例不減到一半，每層 32 隻，守住「大約 8 個月」。下面寫的是減半前的數字。v22.49（開發者 12/17「草原通關調整成 8 月左右，重要的還是要依玩家自己的操作」）：草原 19 → 13（開守門 304 → 208 隻）；快跑認真排第 7～9 個月出守門、放著不管第 9 個月以後，打不打得過看他當時的戰力
+const CELL_NEED_Z = [8, 3.75, 13.75, 33.5, 45, 48.5, 52.5];   // v23.09：委託打倒的怪原本算兩次，改成只算一次，所有地區需要的隻數一起減半（做委託的速度不變；平常打怪、離線打的以前只算一次，會變快；舊存檔的進度也減半，main.js migrate 的 ck2）。草原自己打怪比較多，照試跑存檔的比例不減到一半，每層 32 隻，守住「大約 8 個月」。下面寫的是減半前的數字。v22.49（開發者 12/17「草原通關調整成 8 月左右，重要的還是要依玩家自己的操作」）：草原 19 → 13（開守門 304 → 208 隻）；快跑認真排第 7～9 個月出守門、放著不管第 9 個月以後，打不打得過看他當時的戰力
+// §任-4（方絢 12/22「三個都改」）：荒地每層 134 → 55 隻，四層 220 隻出守門，約 18 個月（55 是照 30、50 隻跑的結果估的）
 // §任-4（方絢 12/22「可以」）：森林每層 15 隻，四層加起來 60 隻出守門（減半前 30／120，更早 544）。舊存檔打過的照算：已經夠的，畫面空下來就開，一次開一層
 const cellNeed = (z, c) => Math.round(CELL_NEED_Z[z] * WK *   /* v21.28：一個月打四輪，每層要打的隻數跟著乘 4（幾個月開下一層不變；暫定） */ (((S.cellPrev || {})[z] || 0) > c ? .7 : 1) * (hasT(H(), 'curious') ? .8 : 1));
 // ---------- v21.04 守門（開發者 12/9 任-1a 乙、任-1a-1 甲）：第 4 層打夠數量，那區的精英怪站到入口那層最右邊的出口前；你按「挑戰守門」他才去打，打贏開下一區 ----------　§C2 §任-1a-2 §F3-守
@@ -117,7 +118,8 @@ function gateMove(z, dt, now){ const [g, lo, hi] = gatePos(z); if ((ELX && ELX.e
   const h = H(); if (h && h.gateGo === z && h.zone === z && (h.cell || 0) === 3 && Math.abs(h.x - g.x) < 60) return g;   // 他走過來要打：站住等他
   if (g.tx == null || Math.abs(g.tx - g.x) < 1) { if (!g.t) g.t = now + 1500 + Math.random() * 3500; if (now < g.t) return g; g.t = 0; g.tx = clamp(g.x + (Math.random() < .5 ? -1 : 1) * (40 + Math.random() * 120), lo, hi); }
   const d = g.tx - g.x, st = Math.min(Math.abs(d), 6 * Math.min(.1, dt)); g.x += Math.sign(d) * st; g.left = d < 0 ? true : d > 0 ? false : g.left; return g; }
-const gateD = z => ZONES[z].D * CELL_D[3] * (z ? 1.5 : 1.6);   // 第三階段清單第 11 條（方絢 12/22「可以」）：森林以後的守門實際是 1.5 倍（gateM），建議戰力跟著寫 1.5；草原照 1.6   // v22.51（開發者 12/17「守門可以調強一點」，快跑 1.7 太久，改選 1.6）：1.5 → 1.6 倍   // v21.06：守門＝那區最強的怪 1.5 倍
+const gateX2 = z => z === 0 ? 1.6 : z === 1 ? 1.35 : 1.5;   // §C2 守門的血和攻擊是那區最強怪的幾倍：草原 1.6；森林 1.35（方絢 12/22「三個都改」，原本 1.5）；荒地以後 1.5
+const gateD = z => ZONES[z].D * CELL_D[3] * gateX2(z);   // §C2（方絢 12/22「三個都改」）：建議戰力跟守門真正的倍率用同一個數字，森林 1.35   // 第三階段清單第 11 條（方絢 12/22「可以」）：森林以後的守門實際是 1.5 倍（gateM），建議戰力跟著寫 1.5；草原照 1.6   // v22.51（開發者 12/17「守門可以調強一點」，快跑 1.7 太久，改選 1.6）：1.5 → 1.6 倍   // v21.06：守門＝那區最強的怪 1.5 倍
 const gateGold = z => Math.round(ZONES[z].gold * 200);
 const gateMine = z => Math.round(earnG(gateGold(z)) * cutOf('hunt') / 100);   // 事務所真的拿到的那份（跟 sim.js earn(…, 'hunt') 同一個算法）
 // v22.44（開發者 12/16「打守衛也要排進行程裡面」）：挑戰守門排進排程，跟委託一樣佔一週、照排程順序輪；輪到那週他一早出門直接去那區第 4 層打守門（sim.js runQueue0）
@@ -159,7 +161,6 @@ function gateAim(h, z){ if (h.zone !== z) return; if (typeof ambOff === 'functio
 // 打怪時：要挑戰守門 → 打完手上這隻，走到守門前面開打（step2 呼叫）
 // v22.46（開發者 12/16「跟守門的戰鬥也要跟一般怪物一樣的照常打」）：走到守門前面以後，守門就是他手上這隻怪，照一般打怪那套一下一下打（combat.js step2：傷害數字、血條、爆擊、技能、魔力、喝藥水、被打、閃、擋、旁邊的怪圍上來、到撤退線就撤）；
 // 原本是先擲好輸贏、再演固定 4 回合（eliteDuel）。守門＝那區最強那種怪的 1.5 倍血、1.5 倍攻擊（gateM）；打倒才開路（gateWin），撤退、受傷、倒下＝這次沒打下來（gateLost），守門血回滿、養好再來
-const gateX2 = z => z === 0 ? 1.6 : 1.5;   // §C2 第二階段試跑，方絢 12/22「可以」：草原守門真正的血和攻擊跟畫面一樣 1.6 倍（原本 v22.51 只改到建議戰力）；森林以後先留 1.5
 const gateM = z => { const M = monOf(z, { s:3 }); return { ...M, nm:GATE_N[z], hp:M.hp * gateX2(z), atk:M.atk * gateX2(z), gold:0, exp:0 }; };
 function gateStep(h){ const z = h.zone, T = h.target && h.target.gate ? h.target : null;
   if (T) { if (offline || T.z !== z || T.d !== dk() || !gateOn(z)) { h.target = null; h.fighting = false; if (gateOn(T.z)) h.gateGo = null; return false; } return false; }   // 正在打守門：交給 step2 照常打；隔天、換區、離線就算了（沒打下來，下次血回滿）
