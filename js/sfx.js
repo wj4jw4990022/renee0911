@@ -133,7 +133,7 @@ sfxWrap('nearDeath', () => SFX('down'));
 sfxWrap('matFx', (r, [k, pos]) => { if (!pos) return; const h = H(); if (!h || heroHidden(h) || heroMap(h) === 'vil') return; const n = typeof MATFX !== 'undefined' && MATFX.length ? MATFX[MATFX.length - 1] : null, d = n ? Math.max(0, n.t0 - performance.now()) : 450;
   SFX(k === 'pot' ? 'potion' : 'pick_mat', { d, v:k === 'pot' ? .5 : 1, r:sfxR(), gap:60 }); });
 sfxWrap('chestOpen', (r, [h, c]) => { if (!h || heroHidden(h) || heroMap(h) === 'vil') return; SFX(c && c.mimic ? 'ambush' : 'chest_drop'); });   // 他走過去撿起寶箱；寶箱怪跳出來
-sfxWrap('chestPlay', () => { const st = document.querySelector('#mBox .cxs'); if (!st) return; if (st.classList.contains('cxf')) SFX('ui_no', { d:900 }); else SFX('chest_open', { d:40 }); });
+sfxWrap('chestPlay', () => { const st = document.querySelector('#mBox .cxs'); if (!st || st.classList.contains('cx2')) return;   /* 新的演出自己照時間放（chestfx.js） */ if (st.classList.contains('cxf')) SFX('ui_no', { d:900 }); else SFX('chest_open', { d:40 }); });
 sfxWrap('campStart', () => SFX('campfire', { d:300 }));
 sfxWrap('mcPitch', () => SFX('campfire', { d:300 }));
 sfxWrap('campRaid', (r, a, R0) => { if (typeof RAID !== 'undefined' && RAID && RAID !== R0) SFX('camp_raid'); }, () => typeof RAID !== 'undefined' && RAID);   // 擲到才算被摸
