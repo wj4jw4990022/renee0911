@@ -2273,10 +2273,11 @@ function clinTutTry(h){ if (!S || S.clinTut || CLIN_TUT || offline || !clinicOn(
   const busy = () => S.q || S.bq || (typeof DR !== 'undefined' && DR) || (typeof tutHold === 'function' && tutHold()) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on');
   if (!busy()) { show(); return; } const t = setInterval(() => { if (!S || busy()) return; clearInterval(t); try { show(); } catch (e) { console.error(e); CLIN_TUT = 0; } }, 800); }
 // 擡擔架：失敗受傷的那天，從村口擡到診所
-const vCarry = () => !!(S.carry && S.carry.day === dk() && !S.carry.done && heroMap(H()) === 'vil');
+const carryDay = c => c.day === dk() || (c.day === dk() - 1 && hourOf() < 12);   // §D4-2 v23.09（第二輪第 17 條）：擡到一半剛好換週（早上 6 點），擔架不會突然不見，擡完再收
+const vCarry = () => !!(S.carry && carryDay(S.carry) && !S.carry.done && heroMap(H()) === 'vil');
 // §D4-2 v23.06（第一階段檢查第 17 條，方絢 12/21 看過草圖「可以」）：擔架從診所走出來接。他走到村口先停下（S.carry.ph＝'meet'），
 //   兩個村民擡著空擔架從診所門口淡入、沿大街走過來；走到他身邊停 1 秒讓他躺上去（S.carry.w 開始算），再換成原本的擡回診所（ph＝'carry'）。舊存檔沒有 ph 就當已經在擡
-const carryOn = () => !!(S.carry && S.carry.day === dk() && !S.carry.done);
+const carryOn = () => !!(S.carry && carryDay(S.carry) && !S.carry.done);
 const vMeet = () => vCarry() && S.carry.ph === 'meet';
 function carryMeetTick(dt, dt0){ const c = S.carry, pl = bedPlace(H()); dt0 = G_MUL > 0 ? dt0 : 0;   // 暫停時擡的人也停
   if (c.cx == null) { c.cx = (VT[pl] || 0) === 0 && VD[pl] != null ? VD[pl] : stairOf(0, true, V.x, VD[pl]).lo; c.fa = 0; }   // 起點：診所門口（擡回家而家不在大街上：從下樓的階梯口）
@@ -2732,7 +2733,7 @@ function legTick(h, d){
 }
 const ENC_STOP = 2600, ENC_REPLY = 1300;
 // v21.92（開發者 12/14「修」）：接任務的路上被怪抓傷 → 手上的委託先放著（進度留著、放著的那幾週不算），傷好了再接著做；原本委託一直掛在身上不會動
-function roadHurt(h){ if (!clinicOn() && (S.gen || 1) === 1) { m1NoHurt(h, '趕路時被怪物抓傷'); return; }   /* §D4-2c 檢查員：第一個月不放下委託、不擡擔架 */ const o = h.act === 'mission' && h.mission; if (o) offMisHold(h); injure('light', '趕路時被怪物抓傷');   /* v23.06（第一階段檢查第 17 條）：輕傷不擡擔架，自己走進診所 */ say(o ? '嘶……被抓傷了，這件等我好了再接著做' : '嘶……被抓了一下');
+function roadHurt(h){ if (!clinicOn() && (S.gen || 1) === 1) { m1NoHurt(h, '趕路時被怪物抓傷'); return; }   /* §D4-2c 檢查員：第一個月不放下委託、不擡擔架 */ const o = h.act === 'mission' && h.mission; if (o) offMisHold(h); injure('light', '趕路時被怪物抓傷');   /* v23.06（第一階段檢查第 17 條）：輕傷不擡擔架，自己走進診所 */ if (o && !offline) say(`「${o.n}」先放著，傷好了再接著做。`);   /* v23.09（第二輪第 19 條：連喊兩句痛）：喊痛 injure 已經講了，這裡只講委託怎麼辦 */
   if (o) ev('', '委託', `「${o.n}」先放著，${h.name}養好傷再接著做`); }
 function encResult(h, L){ const z = Math.max(0, ZONES.findIndex(Z => h.x >= Z.rect[0] && h.x <= Z.rect[2] + 14)), Z = ZONES[z];
   if (L.enc === 'mon') { const M = monOf(z, { i:0 }) || {}, g = Math.max(1, Math.round((M.gold || Z.gold) * rand(.8, 1.2))), e = Math.max(1, Math.round((M.exp || Z.exp) * EXP_X * .7));
