@@ -193,7 +193,7 @@ const ev = (kind, tag, text) => { addMsg('ev ' + kind, text, tag); if (typeof st
 function logLife(text){ H().log.push({ d:S.day, age:H().age, t:text }); }
 // v17.27：泡泡不放進存檔。舊版把「顯示到什麼時候」存進存檔，那個時間是用這次開頁面後的計時，重新打開頁面計時歸零，舊的那句就會一直卡在頭上
 const BUB = { q:[], cur:null, h:null };
-function bubble(t){ if (typeof offline !== 'undefined' && offline) return; const h = H(); if (BUB.h !== h) { BUB.h = h; BUB.q = []; BUB.cur = null; } bubSplit(t).forEach(x => BUB.q.push(x)); while (BUB.q.length > 6) BUB.q.shift(); }
+function bubble(t){ if (typeof offline !== 'undefined' && offline) return; if (typeof GWIN !== 'undefined' && GWIN && !GWIN.said) return;   /* 打贏守門的畫面演到一半：頭上只留給柵門開那句（gwin.js gwSay） */ const h = H(); if (BUB.h !== h) { BUB.h = h; BUB.q = []; BUB.cur = null; } bubSplit(t).forEach(x => BUB.q.push(x)); while (BUB.q.length > 6) BUB.q.shift(); }
 // v23.04（方絢 12/21，Duet v23.03 第 1、4、5 局：第一句太長被截成「我什…」、4 秒就換下一句）：一個泡泡最多兩行（約 20 個字），太長的在標點切成兩三句接著講
 function bubSplit(t){ const c = [...String(t)], MX = 20; if (c.length <= MX + 2) return [t]; const out = []; let a = [];
   for (let i = 0; i < c.length; i++) { a.push(c[i]); const rest = c.length - i - 1;
@@ -1243,7 +1243,7 @@ function queueComment(){
 }
 const AG_POOL0 = ['endorse', 'variety', 'meet', 'arena', 'trial', 'smith', 'coach', 'charity', 'herb', 'patrol', 'spy', 'border', 'hunt', 'harvest', 'banquet'];
 // v21.99（任務重排 編-4b 甲，開發者 12/15）：舊的「事務所任務」整套拿掉（原本的 refreshAg 移到 舊檔案/任務重排_v2199_拿掉的程式.js）；只留清過期：跑業務、地下、升格考核這些照舊留著
-function agSweep(){ S.agDay = S.day; S.agTasks = (S.agTasks || []).filter(it => S.day <= it.until && (it.ug || it.biz || !AG_POOL0.includes(it.ag))); S.queue = (S.queue || []).filter(it => it.ag !== 'spy');   /* v22.46：「臥底對手事務所」拿掉，舊存檔排著的一起清掉（AG_POOL0 留著 spy 是為了清掉舊的） */ $('dQuest').classList.add('on'); }
+function agSweep(){ if (typeof scoutDrop === 'function') scoutDrop(); S.agDay = S.day; S.agTasks = (S.agTasks || []).filter(it => S.day <= it.until && (it.ug || it.biz || !AG_POOL0.includes(it.ag))); S.queue = (S.queue || []).filter(it => it.ag !== 'spy');   /* v22.46：「臥底對手事務所」拿掉，舊存檔排著的一起清掉（AG_POOL0 留著 spy 是為了清掉舊的） */ $('dQuest').classList.add('on'); }
 // 他對排程第一項的反應：照做、談判、拒絕、睡過頭
 function reactTo(it){
   const h = H();

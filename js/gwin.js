@@ -9,7 +9,7 @@ const GW_END = 6.2, GW_CAP = 3.2, GW_CAPE = 7.6;   // GW_CAP～GW_CAPE：打贏�
 const gwCap = () => !!GWIN && GWIN.z === 1, gwEnd = () => gwCap() ? 9.2 : GW_END;
 const gwPk = z => Object.keys(KZ).find(k => KZ[k] === z), gwGo = z => { const pk = gwPk(z); return !!pk && (EXITS[pk] || []).some(k => KZ[k] === z + 1); };   // 這一區的出口直接通到下一區（草原→森林），才畫柵門、鏡頭才移過去
 const gwP = now => GWIN ? (now - GWIN.tk) / 1000 : -9;
-function gwStart(h, T, fx){ if (offline) return; const z = T.z, pk = gwPk(z);
+function gwStart(h, T, fx){ if (offline) return; BUB.q = []; BUB.cur = null;   /* 勝利畫面出來前，頭上還沒講完的別件事先收掉（第一二階段細跑 12/22） */ const z = T.z, pk = gwPk(z);
   GWIN = { z, x:T.x, y:T.y, tk:(fx ? fx.t + fxDly(fx) * 1000 : performance.now()) + 220, left:h.x < T.x, pk, sx:gwGo(z) ? signX(pk) : null, sy:WROAD(), said:0 }; }
 // 時鐘：頓格的 0.3 秒停住，之後到演完都放慢（main.js slowMul）
 function gwSlow(){ const p = gwP(performance.now()); if (!GWIN || p < -1) return null; if (p > gwEnd()) { gwSay(); GWIN = null; return null; }   /* v22.53：沒在看草原也要跳「開放了」 */ return p >= 0 && p < .3 ? 0 : 1 / 3; }
