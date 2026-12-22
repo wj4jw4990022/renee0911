@@ -209,14 +209,14 @@ cv.addEventListener('click', e => { if (ROADV && !ROADV.end /* 分部開張：�
 const rdRand = i => ((i * 9301 + 49297) % 233280) / 233280;
 // 畫面：兩倍大的像素。景物照世界的位置排好（草原 → 森林 → 遠遠看到王都），鏡頭往前捲；回村倒著捲、人朝左
 let RD_CASTLE = null;
-function rdCastle(){ if (RD_CASTLE) return RD_CASTLE; const F = BFRONT.castle, im = BFIMG.castle; if (!im || !im.complete) return null; const w = Math.round(F[0] * .9), q = Math.round(F[1] * .9), t = document.createElement('canvas'); t.width = w; t.height = q; const u = t.getContext('2d');
+function rdCastle(){ if (RD_CASTLE) return RD_CASTLE; const im = CA.castle(0); if (!im.complete) return null; const w = im.width, q = im.height, t = document.createElement('canvas'); t.width = w; t.height = q; const u = t.getContext('2d');
   u.imageSmoothingEnabled = false; u.drawImage(im, 0, 0, w, q); u.globalCompositeOperation = 'source-atop'; u.fillStyle = 'rgba(180,203,224,.42)'; u.fillRect(0, 0, w, q); return RD_CASTLE = t; }
 function roadDraw(A, now){ fitCanvas(); const g = ctx, sc = cv.width / 180, W = 180, HT = Math.ceil(SH / 2) + 1, GY = Math.round(HT * .66), hz = GY - 26, q = clamp(A.c / A.dur, 0, 1), p = A.d === 'cap' ? q : 1 - q, left = A.d !== 'cap', D = 620, sx = p * D;
   g.setTransform(sc, 0, 0, sc, 0, 0); g.imageSmoothingEnabled = false; const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
   const sky = g.createLinearGradient(0, 0, 0, hz); sky.addColorStop(0, VC.sky0); sky.addColorStop(1, VC.sky1); g.fillStyle = sky; g.fillRect(0, 0, W, hz + 2);
   for (let i = 0; i < 5; i++) { const x = ((i * 67 - sx * .06) % 260 + 260) % 260 - 40, y = 14 + (i * 23) % Math.max(20, hz - 50); R(x, y, 26, 5, '#ffffff'); R(x + 5, y - 3, 14, 3, '#ffffff'); }
   g.fillStyle = VC.mt; for (let x = 0; x < W; x += 2) { const u = x + sx * .12, m = Math.round(18 + 10 * Math.sin(u * .035) + 5 * Math.sin(u * .08 + 1)); g.fillRect(x, hz + 2 - m, 2, m); }
-  { const c = rdCastle(), cx = 330 - sx * .4; if (c && cx < W + 40) { R(cx - 30, hz - 8, 160, 12, '#8f9cb4'); R(cx - 30, hz - 8, 160, 2, '#a9b6cc'); for (let x = 0; x < 160; x += 6) R(cx - 30 + x, hz - 11, 3, 3, '#a9b6cc'); g.drawImage(c, Math.round(cx), hz + 3 - c.height); } }   // 遠遠的王都
+  { const c = rdCastle(), cx = 284 - sx * .4; if (c && cx < W + 40) { R(cx - 30, hz - 8, 206, 12, '#8f9cb4'); R(cx - 30, hz - 8, 206, 2, '#a9b6cc'); for (let x = 0; x < 206; x += 6) R(cx - 30 + x, hz - 11, 3, 3, '#a9b6cc'); g.drawImage(c, Math.round(cx), hz + 3 - c.height); } }   // 遠遠的王都
   const fz = clamp(1 - Math.abs(p - .5) / .2, 0, 1), G = monMix('#82b45c', '#5f9048', fz); R(0, hz, W, HT - hz, G); R(0, hz, W, 1, monMix(G, '#ffffff', .18));
   const tree = (n, x, b, t) => { const c = vTree(n, t); g.drawImage(c, Math.round(x - c.width / 2), Math.round(b - c.height)); };
   const row = (k, gap, y, t, F, sparse) => { const N = Math.ceil((W + 80) / gap), o = Math.floor(sx * k / gap); for (let i = -2; i < N; i++) { const j = o + i, x = j * gap - sx * k, w = (j * gap - 40) / (D * k), f = w > .3 && w < .72; if (!f && (j % sparse + sparse) % sparse) continue; tree(F[(f ? 0 : 3) + (j % 3 + 3) % 3], x + rdRand(j + 50) * 5, y + (j % 3 + 3) % 3, t); } };   // 森林那段一棵接一棵，草原和王都前面稀稀疏疏

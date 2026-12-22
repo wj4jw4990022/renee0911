@@ -50,7 +50,7 @@ function cbArrive(quiet){ const h = H(), c = S.cb; if (c.st === 'on') return; co
   CBCARD = 1; if (quiet) popWhenFree(cbCard); else setTimeout(cbCard, 500); renderAll(); save(); }
 // 兩頁卡：沒看完就關掉的，下次開遊戲再跳一次
 let CBCARD = 0;
-function cbCard(){ const c = S.cb; CBCARD = 1; popMark(); S.featDay = S.featWk = dk(); flipCard(`<img src="${cbPic(0)}" width="99" height="135" alt="分部" draggable="false" style="image-rendering:pixelated">`, '王都分部', ['有遠的任務，就住這裡。', '沒有遠的任務，會一起回村。'], () => { c.card = 1; renderAll(); save(); }); }
+function cbCard(){ const c = S.cb; CBCARD = 1; popMark(); S.featDay = S.featWk = dk(); flipCard(`<img src="${cbPic(0)}" width="93" height="132" alt="分部" draggable="false" style="image-rendering:pixelated">`, '王都分部', ['有遠的任務，就住這裡。', '沒有遠的任務，會一起回村。'], () => { c.card = 1; renderAll(); save(); }); }
 
 // ================= 演出 =================
 const cbPack = (x, y, left) => { const s = left ? 1 : -1, R = (a, b, w, q, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + (s < 0 ? a : -a - w)), Math.round(y + b), w, q); }; R(-14, -15, 9, 13, AK_OL); R(-12, -13, 6, 9, '#b0703c'); R(-12, -13, 6, 2, '#e0a060'); R(-12, -8, 6, 1, '#74472a'); R(-14, -18, 9, 4, AK_OL); R(-13, -17, 6, 2, '#5a8ac0'); };   // 背上的行李：皮包＋捲起來的毯子
@@ -65,20 +65,20 @@ function cbDraw(now){ const A = CBS; if (!A) return; const dt = Math.min(100, no
     if (t > 2300 && t < 3300) { tfSay(x, y - 34, '有人在嗎？'); if (!A.kn) { A.kn = 1; SFX('knock', {}); } } }
   else if (A.k === 'go') { const y = V_WALK, g = VD.gate, [m1, m2] = A.M, k = cbK(t, 900, 4200), x1 = g - 96 + k * 116, x2 = x1 - 34, mv = t > 900;   // 兩個人揹著行李走出村口
     ctx.save(); ctx.globalAlpha = Math.min(cbK(t, 0, 250), 1 - cbK(t, 3800, 4200)); cbMan(bossP(), m2 === 'horse' ? agHs() : null, x2, y, now + 60, false, mv); cbMan(h, m1 === 'horse' ? hsFix(h.horse) : null, x1, y, now, false, mv); ctx.restore(); if (t > 300 && t < 2600) tfSay(x1, y - 40, '出發！'); }
-  else if (A.k === 'sign') { const y = CAPG[0] - 5, X = cbDoorX(), bx = CAP.x0 + capBld('branch').x, by = CAPG[0] - 4 - 90, w = cbK(t, 0, 1700), p = cbK(t, 2700, 4300), shake = t > 4300 && t < 4900 ? Math.floor(t / 80) % 2 : 0;
+  else if (A.k === 'sign') { const y = CAPG[0] - 5, X = cbDoorX(), bx = CAP.x0 + capBld('branch').x, by = CAPG[0] - 4 - CA.branch(0).height, w = cbK(t, 0, 1700), p = cbK(t, 2700, 4300), shake = t > 4300 && t < 4900 ? Math.floor(t / 80) % 2 : 0;
     // 路人圍過來看
     [[-62, 0, 900], [-48, 0, 1400], [38, 1, 1200], [52, 1, 1700], [-76, 0, 2100]].forEach(([d, lf, t0], i) => { const q = cbK(t, t0 + 1200, t0 + 3000); if (q <= 0) return; const xx = X + d + (lf ? 40 : -40) * (1 - q); ctx.save(); ctx.globalAlpha = Math.min(1, q * 3); drawSprite(ctx, capMan(40 + i), Math.round(xx), y + 14 + i % 2 * 2 - (t > 5200 ? cbHop(now, i) * 2 : 0), false, now, { moving:q < 1, left:!!lf, noEmo:true, expr:t > 4600 ? 'happy' : 'normal' }); ctx.restore(); });
     if (A.M.includes('horse')) { const list = [A.M[0] === 'horse' && hsFix(h.horse), A.M[1] === 'horse' && agHs()].filter(Boolean); if (w >= 1) list.forEach((hs, i) => hsWith(hs, () => drawRideSpr(ctx, 'horse_stand', CAP.x0 + 644 + i * 24, CAPG[0] - 5, false))); }
     cbMan(h, w < 1 && A.M[0] === 'horse' ? hsFix(h.horse) : null, X - 100 + 88 * w, y, now, false, w < 1, t < 2300); cbMan(bossP(), w < 1 && A.M[1] === 'horse' ? agHs() : null, X - 134 + 104 * w, y, now + 60, false, w < 1, t < 2300);
     // 招牌：從他們手上慢慢升上去、釘好，亮一下
-    if (p > 0) { const sx = bx + 11, sy = by + 52; if (p < 1) { ctx.fillStyle = AK_OL; [sx + 8, sx + 36].forEach(q => ctx.fillRect(Math.round(q), by + 50, 1, Math.round((y - 16 - by - 50) * (1 - p)))); } cbSign(sx, sy + (y - 24 - sy) * (1 - p) + shake); if (t > 4300 && !A.hit) { A.hit = 1; SFX('built', {}); } }
+    if (p > 0) { const sx = bx + CAPSG[0], sy = by + CAPSG[1]; if (p < 1) { ctx.fillStyle = AK_OL; [sx + 8, sx + 36].forEach(q => ctx.fillRect(Math.round(q), by + 50, 1, Math.round((y - 16 - by - 50) * (1 - p)))); } cbSign(sx, sy + (y - 24 - sy) * (1 - p) + shake); if (t > 4300 && !A.hit) { A.hit = 1; SFX('built', {}); } }
     if (t > 4300 && t < 5600) { const k = cbK(t, 4300, 5600); ctx.save(); ctx.globalAlpha = 1 - k; for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28, r = 12 + k * 26; ctx.fillStyle = i % 2 ? '#ffec96' : '#ffffff'; ctx.fillRect(Math.round(X - 14 + Math.cos(a) * r * 1.5), Math.round(by + 57 + Math.sin(a) * r), 2, 2); } ctx.restore(); }
     if (t > 5000 && t < 7900) tfSay(X - 12, y - 34, '這裡就是我們在王都的家！');
   }
   if (t >= A.dur && !S.paused) cbNext(); }
-const cbSign = (x, y) => { const R = (a, b, w, q, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + a), Math.round(y + b), w, q); }; R(-3, -2, 50, 12, AK_OL); R(-1, 0, 46, 8, '#c98a4a'); R(-1, 0, 46, 1, '#e8b878'); capSign(x, y); };
+const cbSign = (x, y) => { const R = (a, b, w, q, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + a), Math.round(y + b), w, q); }; R(-3, -2, 50, 12, AK_OL); R(-1, 0, 46, 8, '#855233'); R(-1, 0, 46, 1, '#ae7343'); capSign(x, y); };
 // 卡片上的分部：掛著招牌的樣子
-function cbPic(){ const b = CA.branch(0), c = document.createElement('canvas'); c.width = b.width; c.height = b.height; const g = c.getContext('2d'); g.drawImage(b, 0, 0); const R = (a, y, w, h, k) => { g.fillStyle = k; g.fillRect(11 + a, 52 + y, w, h); }; R(17, 0, 10, 8, AK_OL); R(19, 1, 6, 5, '#de4646'); R(20, 6, 4, 1, '#de4646'); R(21, 2, 2, 3, '#ffec96'); R(20, 3, 4, 1, '#ffec96'); return c.toDataURL(); }
+function cbPic(){ const b = CA.branch(0), c = document.createElement('canvas'); c.width = b.width; c.height = b.height; const g = c.getContext('2d'); g.drawImage(b, 0, 0); const R = (a, y, w, h, k) => { g.fillStyle = k; g.fillRect(CAPSG[0] + a, CAPSG[1] + y, w, h); }; R(17, 0, 10, 8, AK_OL); R(19, 1, 6, 5, '#de4646'); R(20, 6, 4, 1, '#de4646'); R(21, 2, 2, 3, '#ffec96'); R(20, 3, 4, 1, '#ffec96'); return c.toDataURL(); }
 function cbNext(){ const A = CBS; if (!A) return; CBS = null; A.end(); }
 { const f0 = drawVilFront; drawVilFront = function(now){ const r = f0.apply(this, arguments); try { cbDraw(now); } catch (e) { console.error(e); const A = CBS; CBS = null; if (A) A.end(); } return r; }; }
 // 點一下跳過：整段（走出村口、趕路、掛招牌）一起跳
@@ -140,7 +140,7 @@ function cbRent(){ const c = S.cb; if (!c || c.st !== 'on' || S.day <= c.om || c
 const cbBack = () => CB_RENT * Math.max(2, cbS().due || 0);
 function cbReopen(){ const n = cbBack(); if (S.gold < n) { toast(`還差 ${fmt(n - S.gold)} 金`); return; } S.gold -= n; finAdd('cbrent', -n); S.cb.shut = 0; S.cb.due = 0; ev('good', '王都分部', '房租補清了，王都分部重新開門'); renderAll(); save(); }
 // 「業務」頁多一行：還沒租、或關著的時候
-function cbRow(){ const c = S && S.cb; if (!c || S.q && S.q.key === 'cbrent' || !zoneOpen(2)) return ''; const b = (k, t, s, n) => `<div class="bzbks"><button class="pb ns bzbk" data-cb="${k}" ${S.gold < n ? 'disabled' : ''}>${`<img src="${CA.branch(2).toDataURL()}" width="33" height="45" alt="" style="image-rendering:pixelated">`}<b>${t}</b><small>${S.gold < n ? `還差 ${fmt(Math.ceil(n - S.gold))} 金` : s}</small></button></div>`;
+function cbRow(){ const c = S && S.cb; if (!c || S.q && S.q.key === 'cbrent' || !zoneOpen(2)) return ''; const b = (k, t, s, n) => `<div class="bzbks"><button class="pb ns bzbk" data-cb="${k}" ${S.gold < n ? 'disabled' : ''}>${`<img src="${CA.branch(2).toDataURL()}" width="31" height="44" alt="" style="image-rendering:pixelated">`}<b>${t}</b><small>${S.gold < n ? `還差 ${fmt(Math.ceil(n - S.gold))} 金` : s}</small></button></div>`;
   if (c.st === 'no') return b('rent', '租王都分部', `${fmt(CB_OPEN)} 金・每月 ${fmt(CB_RENT)} ›`, CB_OPEN); if (c.st === 'on' && c.shut) return b('back', '補清分部房租', `${fmt(cbBack())} 金，馬上再開門 ›`, cbBack()); return ''; }
 document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-cb]'); if (!t || t.disabled || !S) return; if (t.dataset.cb === 'rent') { closeSheet(); cbPay(); } if (t.dataset.cb === 'back') { cbReopen(); } });
 

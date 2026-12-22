@@ -22,8 +22,8 @@ G = {
           '原圖外框 1 格；12/17 起遊戲畫的時候外面再描一圈，畫面上是 2 格'),
  'mon':  ('怪物', '怪物、精英、魔王', '野外、打怪、怪物圖鑑、守門、闖村', '`js/art.js` 的 `ART.mon`', '`map.js` `drawMonster`、`monCanvas`；`wild.js` `monPic`', ''),
  'front':('房子', '村子、王都、據點的房子（正面）', '村子三層、王都、野外據點、看村子小地圖、跑業務小窗',
-          '`js/front.js` 的 `BFRONT`（王都城門在 `map.js` 94 行）', '`map.js` 村子那段（`fName`、`VLAY`）、`wild.js`、`biz.js`、`vlook.js`、`vcard.js`',
-          '換圖：把 png 放進 `docs/草圖/AI模式房屋/`，跑 `node tools/swap_front.js`'),
+          '`js/front.js` 的 `BFRONT`（王都城門在 `map.js` 94 行；王都六棟在 `js/capart.js` 的 `CAPART`，12/22 換上，還沒推上線）', '`map.js` 村子那段（`fName`、`VLAY`）、`wild.js`、`biz.js`、`vlook.js`、`vcard.js`',
+          '換圖：把 png 放進 `docs/草圖/AI模式房屋/`，跑 `node tools/swap_front.js`；王都六棟放進裡面的「王都」資料夾，跑 `python3 tools/build_capart.py`'),
  'bld':  ('房子', '斜角小建築和路邊小東西（舊版）', '只剩路燈、長椅、木箱、木桶、花台還在畫（村子路邊、隱藏事件背景）', '`js/art.js` 的 `ART.bld`',
           '`map.js` `drawIso`（`p_lamp` 等）、`hidart.js`', '大部分是 v17 的斜角房子，v19 起房子改用正面圖，這裡只剩小東西在用'),
  'wild': ('野外', '野外的樹、石頭、草、柵欄、田', '草原、森林、荒地', '`js/art.js` 的 `ART.wild`', '`map.js` 野外那段（`zoneStrip`、`drawRideSpr`）', ''),
@@ -52,7 +52,8 @@ ORDER = ['ken', 'emo', 'mon', 'front', 'bld', 'wild', 'ride', 'room', 'ui', 'ui+
 FRONT_N = {'arena': '鬥技場', 'bluehouse': '藍屋（王都皇室房屋）', 'chief': '村長家', 'clinic': '診所', 'fountain': '噴水池', 'gate': '村口大門', 'graveyard': '墓園', 'guild': '公會',
   'home_1': '勇者的家 1', 'home_2': '勇者的家 2', 'home_3': '勇者的家 3', 'home_4': '勇者的家 4', 'house': '民宅', 'inn': '旅館', 'longhouse': '長屋', 'monument': '歷代勇者紀念碑',
   'office_1': '事務所 1 級', 'office_2': '事務所 2 級', 'office_3': '事務所 3 級', 'office_4': '事務所 4 級', 'redhouse': '紅屋（王都皇室房屋）', 'rent': '租屋', 'site': '空地',
-  'shop': '商店', 'smith': '鐵匠鋪', 'stable': '馬廄', 'station': '驛站', 'tailor': '裁縫店', 'tavern': '酒館', 'temple': '神殿', 'castle': '王城', 'coachstop': '馬車站',
+  'shop': '商店', 'smith': '鐵匠鋪', 'stable': '馬廄', 'station': '驛站', 'tailor': '裁縫店', 'tavern': '酒館', 'temple': '神殿', 'CAPART.castle': '王城', 'CAPART.weapon': '大武具店', 'CAPART.theater': '大劇院', 'CAPART.auction': '拍賣場', 'CAPART.arena': '大競技場', 'CAPART.arena1': '大競技場（晚上）', 'CAPART.branch': '王都分部', 'CAPART.branch2': '空店面（分部還沒租）',
+  'coachstop': '馬車站',
   'outpost_forest': '獵人小屋（森林據點）', 'outpost_oasis': '綠洲營地（荒地據點）', 'outpost_mine': '礦工營地（礦坑據點）', 'outpost_coast': '小漁港（海岸據點）',
   'outpost_snow': '山屋（雪山據點）', 'outpost_front': '前線堡壘（魔王城據點）', 'safe_wild': '安全點・草原', 'safe_forest': '安全點・森林', 'safe_base': '安全點・荒地',
   'safe_mine': '安全點・礦坑', 'safe_coast': '安全點・海岸', 'safe_snow': '安全點・雪山', 'safe_front': '安全點・魔王城', 'capgate': '王都城門'}
@@ -136,13 +137,14 @@ def outline(im):
 JS = {}
 for f in sorted(glob.glob(os.path.join(ROOT, 'js', '*.js'))):
     b = os.path.basename(f)
-    if b in ('art.js', 'front.js', 'icons6.js'): continue
+    if b in ('art.js', 'front.js', 'icons6.js', 'capart.js'): continue
     t = open(f, encoding='utf-8').read()
     JS[b] = re.sub(r"data:image/[^'\"`]+", '', t)
 JS['index.html'] = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
 
 def users(o):
     g, k = o['g'], o['k']
+    if k.startswith('CAPART.'): return ['capital.js', 'branch.js', 'capnew.js'] + (['horse.js（路上遠景）'] if k == 'CAPART.castle' else [])
     if g == 'bld': return {'p_lamp': ['map.js（村子路燈）', 'hidart.js'], 'p_bench': ['hidart.js']}.get(k, [])
     if g in ('ken', 'emo', 'mon', 'k6', 'mat', 'tre', 'gear', 'chest', 'k6b', 'fac', 'eq', 'misc'): return None   # 程式組字叫用，看那一組的說明
     if g == 'code': return [o['src']]
@@ -168,6 +170,7 @@ def verdict(o, meas):
         if k == 'capgate': return '新', '12/17 重畫、2 格外框'
         if k == 'smith': return '新', 'v22.37 Claude 畫'
         if k in NEW_FRONT: return '新', 'v22.47～v22.50、12/18 重畫（`docs/草圖/AI模式房屋/`）'
+        if o['k'].startswith('CAPART.'): return '新', ''
         if meas == '粗邊 2 格': return '沒重畫', '外框是 2 格，但還是 v19 外部 AI 畫的圖，12/16 畫風修正那批沒有重畫'
         return '舊', '還是 v19 外部 AI 畫的圖，外框不是 2 格（' + meas + '）'
     if g == 'ken': return '新', '畫的時候才描 2 格外框'

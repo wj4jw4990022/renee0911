@@ -67,7 +67,7 @@ function cbMailDraw(now){ const A = CBS; if (!A || A.k !== 'mail') return; const
 { const d0 = cbDraw; cbDraw = function(now){ if (CBS && CBS.k === 'mail') cbMailDraw(now); return d0.apply(this, arguments); }; }
 cv.addEventListener('click', e => { if (CBS && CBS.k === 'sick') { e.stopImmediatePropagation(); if (CBS.c > 300) cbNext(); return; } if (CBS && CBS.k === 'mail') { e.stopImmediatePropagation(); if (CBS.c > (CBS.big ? 400 : 1200)) { CBS.tap = 1; cbNext(); } } }, true);
 // 助手那頁卡
-function cbHelpCard(){ S.cb.hp = 1; popMark(); S.featDay = S.featWk = dk(); flipCard(`<img src="${cbPic(0)}" width="99" height="135" alt="分部" draggable="false" style="image-rendering:pixelated">`, '村裡的助手', ['村裡請了助手看店。\n有事他會寫信來。'], () => { S.cb.hp = 2; renderAll(); save(); }); }
+function cbHelpCard(){ S.cb.hp = 1; popMark(); S.featDay = S.featWk = dk(); flipCard(`<img src="${cbPic(0)}" width="93" height="132" alt="分部" draggable="false" style="image-rendering:pixelated">`, '村裡的助手', ['村裡請了助手看店。\n有事他會寫信來。'], () => { S.cb.hp = 2; renderAll(); save(); }); }
 setInterval(() => { try { if (CBS && CBS.k === 'sick' && performance.now() - CBS.t0 > 14000 && !S.paused) cbNext();   // 萬一沒畫到，也不要把時間卡住
   if (!S || offline || OFFP || S.needPick || !S.cb || S.cb.st !== 'on' || performance.now() < 6000) return; const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return; const L = cbMail(), hr = hourOf();
   if (S.cb.hp === 1 && !document.querySelector('.flipc') && !CB_HC) S.cb.hp = 0;   // 沒看完就關掉：再跳一次
