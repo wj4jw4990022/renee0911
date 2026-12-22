@@ -126,9 +126,11 @@ const gk = (h, sl) => icKey(h, sl);
 const smSlN = (h, sl) => sl === 'sub' ? (SUB2[subOf(h)] || {}).n || '副手' : SLOT_N[sl];
 const smLack = (sl, z) => rcpOf(sl, z).list.filter(x => !isBody(x.k) && haveOf(x.k) < x.n).reduce((a, x) => a + x.n - haveOf(x.k), 0);
 const smAdds = sl => Object.keys(S.mat || {}).filter(k => S.mat[k] > 0 && (k[0] === 'r' ? addOk(sl, k) : k[0] === 'e' || k === 'b0'));   // 好料：少見部位、精英素材、骸骨魔王的素材；深淵結晶不在這裡，要自己點（§E3-10）
-// v22.70（開發者 12/19 選「教學期間只留要做的那件」）：新手教學期間（鐵匠進階還沒開）打造頁只列要做的那一件，沒有打造／強化頁籤、捐錢、地區；小卡裡沒有「加好料」和機會。教學結束後跳翻頁卡（FEAT id 20）才出現
+// v22.70（開發者 12/19 選「教學期間只留要做的那件」）：翻頁卡「素材還能怎麼用」（FEAT id 20）還沒看之前，打造頁沒有捐錢、加工，小卡裡沒有「加好料」和機會（smNb）；前兩個月另外只列要做的那一件、不列地區（smOne）
 const smUpOn = () => typeof featOn !== 'function' || featOn('up');   // §E3-2（方絢 12/22）：強化第 7 個月才開，還沒開沒有這個頁籤
 const smNb = () => typeof featOn === 'function' && !featOn('smx');
+// §K0-1-2（方絢 12/22「第 3 個月起部位全列出來」）：只列一件只到第 2 個月；第 3 個月起部位和地區全列，不等介紹卡（卡只在線上跳、一週一張，常離線的人第 2 年還只看到一件）。加工、加好料、捐錢照舊等卡（smNb）
+const smOne = () => smNb() && S.day < 2;
 const t1CraftSl = h => [t1Slot(), ...CRAFT_SLOTS].find(x => (x !== 'sub' || subOf(h)) && smLack(x, SM.z || 0) === 0) || t1Slot();
 function smithView(h){ const top = Math.min(6, topZ()); if (SM.z == null || SM.z > top) SM.z = Math.max(0, Math.min(top, bestSafeZone()));
   const nb = smNb(), up = smUpOn(); if (!up) SM.tab = 'make';
@@ -137,10 +139,10 @@ function smithView(h){ const top = Math.min(6, topZ()); if (SM.z == null || SM.z
   const tile = (code, img, nm, tx, ok) => `<button class="smk" data-b="${code}"><span>${img}</span><span class="smkt">${nm}<small class="${ok ? 'ok' : ''}">${tx}</small></span></button>`;
   if (SM.tab === 'make') {
     if (typeof smithyBtn === 'function' && !nb) o += smithyBtn();
-    if (top > 0 && !nb) o += `<div class="smz">${[...Array(top + 1).keys()].map(z => `<button class="pb ns${SM.z === z ? ' g' : ''}" data-b="sm_z_${z}">${ZONES[z].n}</button>`).join('')}</div>`;
+    if (top > 0 && !smOne()) o += `<div class="smz">${[...Array(top + 1).keys()].map(z => `<button class="pb ns${SM.z === z ? ' g' : ''}" data-b="sm_z_${z}">${ZONES[z].n}</button>`).join('')}</div>`;
     // v22.23（新手試玩 12/16「全修」③）：缺的本體要花錢買時，不寫「可以打造」，寫「要先花錢買幾樣」
     // v22.33：「零件要打怪撿、本體可以跟鐵匠買」搬進右上「？」
-    o += `<div class="smkg">${CRAFT_SLOTS.filter(s => (s !== 'sub' || subOf(h)) && (!nb || typeof t1Slot !== 'function' || s === t1CraftSl(h))).map(s => { const l = smLack(s, SM.z), nb = rcpOf(s, SM.z).list.filter(x => isBody(x.k) && haveOf(x.k) < x.n).length; return tile('sm_s_' + s, `<img src="${gearURL(gk(h, s), null, SM.z)}" width="40" height="40" alt="">`, smSlN(h, s), l ? ((h.made || {})[s + '_' + SM.z] ? '已做好' : `還差 ${l} 個零件`) : nb ? `要先花錢買 ${nb} 樣` : '可以打造', !l && !nb); }).join('')}</div>`;
+    o += `<div class="smkg">${CRAFT_SLOTS.filter(s => (s !== 'sub' || subOf(h)) && (!smOne() || typeof t1Slot !== 'function' || s === t1CraftSl(h))).map(s => { const l = smLack(s, SM.z), nb = rcpOf(s, SM.z).list.filter(x => isBody(x.k) && haveOf(x.k) < x.n).length; return tile('sm_s_' + s, `<img src="${gearURL(gk(h, s), null, SM.z)}" width="40" height="40" alt="">`, smSlN(h, s), l ? ((h.made || {})[s + '_' + SM.z] ? '已做好' : `還差 ${l} 個零件`) : nb ? `要先花錢買 ${nb} 樣` : '可以打造', !l && !nb); }).join('')}</div>`;
   } else {
     const g = gearOf(h), sls = SLOTS7.filter(s => g[s]);
     o += sls.length ? `<div class="smkg">${sls.map(s => { const it = g[s], f = it.f || 0; return tile('sm_f_' + s, gearImg(h, s, it, 40), `${smSlN(h, s)} +${f}`, f >= FORGE_MAX ? '強化到頂了' : fgJump(f) ? `下一級跳階 +${f + 1}` : `可以強化到 +${f + 1}`, f < FORGE_MAX); }).join('')}</div>` : '<div class="pb ofc f14 mu" style="text-align:center">身上還沒有裝備</div>'; }
