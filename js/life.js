@@ -41,7 +41,7 @@ const DQ = [
     r:[h => { gainExp(expNeed(h.lv) * .05); if (chance(.2)) injure('light', '試新招式時扭到'); }, h => { h.carefulNext = 1; adj('mood', -1); }, h => { adj('mood', 3); adj('stress', -2); if (chance(.1)) injure('light', '打得太猛受了傷'); }] },
   { id:'help', am:1, c:h => !!dqFriend(h) && ['hunt', 'rest', 'idle'].includes(h.act), t:h => `${dqFriend(h).name}說家裡缺人手，我可以去幫忙一個早上嗎？`, o:['去吧', '工作要緊'], def:h => hx(h, 'A') > .55 ? 0 : 1,
     r:[h => { const n = dqFriend(h); if (n) affAdd(n.id, 4); adj('mood', 3); h.halfDay = dk(); h.lateStart = dk(); }, h => { if (hx(h, 'A') > .6) { adj('mood', -3); adj('trust', -1); } }] },
-  { id:'home', am:1, c:h => h.age < 26 && chance(.4), t:() => '昨晚夢到老家了……', o:['寫封信回去吧（10 金）', '多賺點錢寄回去', '振作點'], def:1,
+  { id:'home', am:1, c:h => famFar(h) && h.age < 26 && chance(.4), t:() => '昨晚夢到老家了……', o:['寫封信回去吧（10 金）', '多賺點錢寄回去', '振作點'], def:1,
     r:[h => { if (S.gold >= 10) { S.gold -= 10; finAdd('treat', -10); } adj('mood', 6); adj('stress', -4); }, h => { adj('mood', 1); adj('stress', 2); }, h => { adj('mood', hx(h, 'A') > .6 ? -4 : -2); }] },
   { id:'early', am:1, c:h => hx(h, 'C') > .55 && h.act === 'hunt', t:() => '我想先早起練一下功再出門，可以嗎？', o:['好', '準時出門'], def:0,
     r:[h => { gainExp(expNeed(h.lv) * .05); adj('sta', -6); adj('mood', 2); }, h => { adj('mood', -2); }] },
@@ -77,7 +77,7 @@ const DQ = [
     r:[h => { h.lzWant = { day:dk(), k:'shop' }; adj('mood', 2); }, h => { adj('mood', h.goal === 'etf' ? 1 : -2); }, h => { if (S.gold >= 50) { S.gold -= 50; finAdd('treat', -50); adj('mood', 6); adj('trust', 2); } }] },
   { id:'fish', pm:1, c:h => hx(h, 'X') < .55 && !(S.lz && S.lz.day === dk()), t:() => '今天想去釣魚放鬆一下', o:['去吧', '練一下功夫比較好'], def:0,
     r:[h => { h.lzWant = { day:dk(), k:'fish' }; adj('mood', 2); }, h => { h.lzWant = { day:dk(), k:'train' }; adj('mood', -2); }] },
-  { id:'lonely', pm:1, c:h => !h.partner && h.age >= 22 && chance(.4), t:() => '大家好像都有對象了……我是不是很差勁？', o:['你很好，只是緣分還沒到', '多出去認識人吧', '工作比較重要'], def:1,
+  { id:'lonely', pm:1, c:h => !h.partner && !famNoLove(h) && h.age >= 22 && chance(.4), t:() => '大家好像都有對象了……我是不是很差勁？', o:['你很好，只是緣分還沒到', '多出去認識人吧', '工作比較重要'], def:1,
     r:[h => { adj('mood', 4); adj('trust', 2); }, h => { const n = dqFriend(h); h.lzWant = n ? { day:dk(), k:'chat', id:n.id, nm:n.name } : { day:dk(), k:'walk' }; }, h => { adj('mood', dw(h, 'family') || dw(h, 'romance') ? -6 : -3); }] },
   { id:'proud', pm:1, c:h => h.goodWk === dk(), t:() => '今天我表現得不錯吧？', o:['很棒！', '還可以更好', '嗯'], def:2,
     r:[h => { adj('mood', 6 * (1 + dw(h, 'acceptance'))); adj('trust', 2); }, h => { adj('stress', 3); gainExp(expNeed(h.lv) * .02); adj('mood', hx(h, 'C') > .6 ? 1 : -3); }, h => { adj('mood', -3); }] },
@@ -111,7 +111,7 @@ const DQ = [
     r:[h => { adj('stress', -6); adj('trust', 2); adj('mood', 3); }, h => { const p = S.gold >= 20 ? 1 : 0; if (p) { S.gold -= 20; adj('mood', 4); } h.lzWant = { day:dk(), k:'drink', paid:p }; }, h => { adj('mood', hx(h, 'C') > .5 ? 1 : -2); }] },   // v21.88：你出了酒錢，他就不用再付
   { id:'bday', pm:1, c:h => { const n = h.partner && npc(h.partner); return !!(n && n.alive) && chance(.25); }, t:h => `${npc(h.partner).name}生日快到了，送什麼好呢？`, o:['我幫你出（100 金）', '送你自己做的東西', '請對方吃頓飯'], def:1,
     r:[h => { if (S.gold >= 100) { S.gold -= 100; affAdd(h.partner, 8); adj('trust', 2); } }, h => { affAdd(h.partner, 5); adj('mood', 2); }, h => { if ((h.wallet || 0) < 40) { adj('mood', -1); say('……翻了翻錢包，請不起。改天再請'); return; } h.wallet -= 40; affAdd(h.partner, 6);   /* v21.88：請不起就不請；請了，當晚約會不再另外付 */ const n = npc(h.partner); h.lzWant = { day:dk(), k:'date', id:n.id, nm:n.name, paid:1 }; }] },
-  { id:'pickles', pm:1, c:() => chance(.3), t:() => '爸媽寄了一大包家鄉的醃菜來', o:['分給鄰居吧', '自己留著吃'], def:h => hx(h, 'A') > .5 ? 0 : 1,
+  { id:'pickles', pm:1, c:h => famFar(h) && !famGone(famOf(h).dad) && chance(.3), t:h => famMomGone(h) ? FAM_SAY.pickles : '爸媽寄了一大包家鄉的醃菜來', o:['分給鄰居吧', '自己留著吃'], def:h => hx(h, 'A') > .5 ? 0 : 1,
     r:[h => { const vs = S.npcs.filter(n => n.alive && n.role === 'villager'); if (vs.length) affAdd(pick(vs).id, 3); adj('mood', 2); }, h => { adj('mood', 3 + dw(h, 'eating') * 2); }] },
 ];
 function dqFriend(h){ const fs = S.npcs.filter(n => n.alive && !n.dark && !['rival', 'rival2'].includes(n.role) && n.aff >= 50 && n.id !== h.partner && !((n.sick || 0) > dk())); return fs.length ? fs[S.day % fs.length] : null; }
@@ -340,7 +340,7 @@ const HL_T = {
       { a:'有時候會想，我做這行到底對不對', b:'村子裡的人好像都過得比我輕鬆', f:'不知道這條路對不對' },
       { c:h => S.day - (h.lastHurt ?? -99) <= 6, a:'上次受傷以後，我出手會慢半拍', b:'腦袋知道要衝，身體就是不聽話', f:'受傷以後出手會猶豫' },
       { c:h => careerK(h) >= .6, a:'我最近爬起床，膝蓋會響', b:'以前一天打二十隻都不累，現在……唉', f:'覺得自己體力變差了' },
-      { c:h => !h.partner && h.age >= 24, a:'村裡跟我同年的，好像都成家了', b:'我也不是急啦……只是一個人吃晚飯，有時候很安靜', f:'看別人成家，有點寂寞' },
+      { c:h => !h.partner && !famNoLove(h) && h.age >= 24, a:'村裡跟我同年的，好像都成家了', b:'我也不是急啦……只是一個人吃晚飯，有時候很安靜', f:'看別人成家，有點寂寞' },
       { c:h => h.trust < 50, a:'……老實說，我有時候不知道你在想什麼', b:'你是真的為我好，還是只是在算我能賺多少？', f:'不太確定你是不是真的為他好' },
       { a:'我最近一直夢到同一個夢', b:'我站在一條很長的路上，怎麼走都走不到底', f:'一直夢到走不完的路' },
       { a:'家裡最近寄信來', b:'信裡沒說什麼，就是問我過得好不好。我不知道怎麼回', f:'不知道怎麼回家裡的信' } ],
@@ -380,10 +380,11 @@ function hlCap(h){ let c = HL_TR.reduce((m, t, i) => i && h.trust >= t ? i : m, 
 function hlPickL(h){ const cap = hlCap(h), d = h.heartD || 0; if (d < cap) return Math.min(cap, d + 1); return ri(1, cap); }
 // §I2-8
 function heartOpen(h, o){
-  const L = o && o.L || hlPickL(h), P = HL_T[L].filter(t => !t.c || t.c(h)), T = pick(P.length ? P : HL_T[L]), locs = HL_LOC.filter(x => x.c(h)), loc = o && o.loc || pick(locs.length ? locs : HL_LOC);
+  const L = o && o.L || hlPickL(h), P = HL_T[L].filter(t => hlOk(h, t)), T = pick(P.length ? P : HL_T[L]), locs = HL_LOC.filter(x => x.c(h)), loc = o && o.loc || pick(locs.length ? locs : HL_LOC);
   h.st.heard = (h.st.heard || 0) + 1;
   HLD = { L, T, loc:loc.n, ic:loc.ic, when:hlWhen(), r:1, line:hlTxt(h, T.a), re:o && o.re || '', bm:talkMul(h, 'heart'), low:hlCap(h) <= 2 && (h.mood < 35 || h.stress > 65), b0:{ mood:h.mood, trust:h.trust, stress:h.stress } };
   hlDraw(); return 'dlg'; }
+const hlOk = (h, t) => (!t.c || t.c(h)) && [t.a, t.b].every(x => { const s = typeof x === 'function' ? x(h) : x; return famOk(s) && !(famNoLove(h) && /以後要跟誰|想要一個家|想像以後住/.test(s)); });   // §B7
 const hlTxt = (h, x) => { const t = typeof x === 'function' ? x(h) : x; return typeof heroSay === 'function' ? heroSay(t) : t; };
 function hlDraw(){ const h = H(), D = HLD; if (!D) return; const m0 = $('hlbox'); if (m0) m0.remove();
   const fx = D.r === 3 && D.note ? `<div class="hlf pb ns">${IC('打勾', 1)}<span><b>記進檔案</b>${esc(D.note)}</span></div>` : '';
@@ -434,7 +435,7 @@ const hlHot = h => S.day - (h.lastHurt ?? -99) <= 1 || h.stress > 50 || h.mood <
 function heartMsg(h, k){
   if (offline || S.q || !HL_MSG_K.includes(k) || h.fighting || dk() - (h.hlMsgW ?? -99) < 2) return;
   if (!chance(hlHot(h) ? .5 : .15)) return;
-  const L = Math.min(hlCap(h), 2) >= 2 && (h.heartD || 0) >= 1 && chance(.6) ? 2 : 1, P = HL_T[L].map((t, i) => i).filter(i => !HL_T[L][i].c || HL_T[L][i].c(h)); if (!P.length) return;
+  const L = Math.min(hlCap(h), 2) >= 2 && (h.heartD || 0) >= 1 && chance(.6) ? 2 : 1, P = HL_T[L].map((t, i) => i).filter(i => hlOk(h, HL_T[L][i])); if (!P.length) return;
   const ti = pick(P); h.hlMsgW = dk();
   ask('hlmsg', hlTxt(h, HL_T[L][ti].a), HL_ATT.slice(), { L, ti }, 1); }
 QH.hlmsg = function(i, d){ const h = H(), T = (HL_T[d.L] || [])[d.ti]; if (!h || !T || i < 0) return;
@@ -577,7 +578,7 @@ const ACH = [
   { k:'lv30', n:'升到 Lv30', t:'老練的勇者', c:h => h.lv >= 30, g:500 },
   { k:'fame1k', n:'事務所名聲 1,000', t:'名人', c:() => S.fame >= 1000, g:500 },
   { k:'rank', n:'事務所升到最高級', t:'傳說的經紀', c:() => rankOf() >= RANKS.length - 1, f:50 },
-  { k:'wed', n:'結婚', t:'有家室的人', c:h => !!h.married, g:200 },
+  { k:'wed', n:'結婚', t:'有家室的人', c:h => famRing(h), g:200 },
   { k:'kid', n:'有了孩子', t:'爸媽', c:h => !!h.child, g:200 },
   { k:'fr5', n:'交到 5 個朋友', t:'萬人迷', c:() => friendsN() >= 5, f:10 },
   { k:'dex0', n:'草原的怪各打 100 隻', t:'草原通', c:() => dexMastery(0) >= 4, g:200 },
@@ -815,9 +816,9 @@ const BOND = [   // v21.02（I2-互 ②）：拍拍肩併進鼓勵、聊未來�
       adj('trust', 10); adj('mood', 12); adj('stress', -20);
       sys(`你陪${h.name}回老家，這個月都不在村子裡`);
       revealOne(h, '在老家的飯桌上聊了一整晚');
-      if ((h.parentsYield || 0) > 0 && chance(.5)) { h.parentsYield--; ev('good', '心結', `${h.name}和爸媽把話說開了，以前的心結好像解開了一些`); logLife('和爸媽把心結說開了'); }
+      if ((h.parentsYield || 0) > 0 && chance(.5)) { h.parentsYield--; ev('good', '心結', famTxt(`${h.name}和爸媽把話說開了，以前的心結好像解開了一些`)); logLife(famTxt('和爸媽把心結說開了')); }
       h.visit = 2; setAct('visit'); h.alpha = 0;
-      say(pickS(['我媽一直叫你多吃一點', '好久沒睡在自己小時候的房間了', '謝謝你陪我回來'])); } },
+      say(famMomGone(h) ? famV(FAM_SAY.with).replace('{叫你}', callYou(h)) : pickS(['我媽一直叫你多吃一點', '好久沒睡在自己小時候的房間了', '謝謝你陪我回來'])); } },
   { k:'entrust', n:'託付', need:85, pix:'信任', me:'事務所的未來，就交給你了', once:1, f(h){
       h.entrust = 1; adj('trust', 5); adj('mood', 6);
       ev('good', '託付', `你把事務所的未來託付給${h.name}`); logLife('被你託付了事務所的未來');
@@ -851,12 +852,13 @@ function bondState(h, b){
   if (['gone', 'private', 'dying', 'visit'].includes(h.act) || noReach(h)) return { off:1, t:pron(h) + '不在' };
   if (h.act === 'mission' && !mHome(h)) return { off:1, t:'出門在外' };
   if (S.agOut) return { off:1, t:'你出門了' };
+  if (b.k === 'home' && !famFar(h)) return { off:1, t:'爸媽就在村裡' };   // §B7
   if (b.k === 'home' && h.visit > 0) return { off:1, t:'他要出門了' };   // v21.57：說好要去看孩子
   if (b.once && h[b.k]) return { off:1, t:'已經託付' };
   if (b.k === 'sorry' && !(h.sorry && S.day - h.sorry.d <= 1)) return { off:1, t:'現在不用' };
   if (b.k === 'party' && !(S.bigDay != null && S.day - S.bigDay <= 1)) return { off:1, t:'沒有大事' };
   if (b.k === 'home' && (h.act === 'mission' || h.bedDays > 0 || h.jailed || !['idle', 'rest', 'home', 'train', 'hunt'].includes(h.act))) return { off:1, t:'走不開' };
-  if (b.k === 'match') { const n = h.partner && npc(h.partner); if (h.married) return { off:1, t:'已經結婚' }; if (!n || !n.alive) return { off:1, t:'沒有戀人' }; }
+  if (b.k === 'match') { const n = h.partner && npc(h.partner); if (h.married) return { off:1, t:'已經結婚' }; if (famNoLove(h)) return { off:1, t:`他還想著${famWid(h).n || '另一半'}` }; if (!n || !n.alive) return { off:1, t:'沒有戀人' }; }
   if (typeof dateState === 'function') { const ds = dateState(h, b.k); if (ds) return ds; }
   const l = talkLeft(h, b.k); if (l) return { off:1, t:`再 ${l} 個月`, cd:1 };
   if (b.cost && S.gold < b.cost) return { off:1, t:'錢不夠', red:1 };

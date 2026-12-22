@@ -22,7 +22,7 @@ function ltrPick(h){ const P = h.ltrSnap || ltrSnap(h), since = P.d, L = (h.log 
   return { f:F[0] || null, e:E[0], fr:fr.length ? fr[fr.length - 1].name : null }; }
 function ltrBody(h){ const v = voiceOf(h), st = lifeStage(h.age ?? 20), p = ltrPick(h), z = h.zone >= 0 ? h.zone : (h.ltrZ ?? 0), Z = ZONES[clamp(z, 0, ZONES.length - 1)];
   const friend = p.fr || (S.npcs.find(x => x.alive && x.role !== 'rival' && x.aff >= 50) || {}).name || null;
-  const one = (part, key) => { const A = ((LTR[part] || {})[key] || {})[v] || []; const ok = A.filter(t => friend || !/\{朋友\}/.test(t)); return ok.length ? pick(ok) : null; };
+  const one = (part, key) => { const A = (((LTR[part] || {})[key] || {})[v] || []).map(t => famMomGone(h) ? t.replace(/爸、媽/g, '爸') : t); const ok = A.filter(t => (friend || !/\{朋友\}/.test(t)) && !(famMomGone(h) && /媽|你們/.test(t)));   /* §B7 媽媽過世後只寫給爸爸 */ return ok.length ? pick(ok) : null; };
   const L = [one('open', st === '少年' ? '少年' : st === '老年' ? '老年' : '平常')];
   if (p.f) L.push(one('fight', p.f)); L.push(one('life', p.e) || one('life', '平靜'));
   if (chance(.6)) L.push(one('you', h.trust >= 70 ? '信任' : h.trust < 40 ? '不信任' : '普通'));
@@ -31,7 +31,7 @@ function ltrBody(h){ const v = voiceOf(h), st = lifeStage(h.age ?? 20), p = ltrP
   return L.filter(Boolean).join('').replace(/\{叫你\}/g, callYou(h)).replace(/\{地方\}/g, Z.n).replace(/\{怪\}/g, Z.mon).replace(/\{朋友\}/g, friend || '朋友'); }
 // 月初：該寫信的月份先寫好，等他拿來事務所
 { const l0 = lifeTick; lifeTick = function(h){ l0(h); try {
-  if (offline || !lifeOk(h) || S.day < 1 || (typeof t1Safe === 'function' && t1Safe())) return;
+  if (offline || !lifeOk(h) || !famFar(h) /* §B7 爸媽住村子裡，不用寫信 */ || S.day < 1 || (typeof t1Safe === 'function' && t1Safe())) return;
   if (!h.ltrSnap) { h.ltrSnap = ltrSnap(h); if (h.goal !== 'filial') return; }   // 第一封：從現在開始算這陣子的事
   if (h.goal !== 'filial' && (S.day - h.ltrSnap.d) < 2) return;
   if (['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
@@ -39,13 +39,14 @@ function ltrBody(h){ const v = voiceOf(h), st = lifeStage(h.age ?? 20), p = ltrP
   h.ltrDue = { t:ltrBody(h), d:S.day }; h.ltrSnap = ltrSnap(h);
 } catch (e) { console.error(e); } }; }
 // 他自己寄出去（沒等到你）：信照樣收進紀錄
-function ltrSend(h, t, opened){ const sa = String(t).match(/^(爸、媽|家裡的大家)好?[，！、]?/); let to = '爸、媽'; if (sa && sa[0].length < t.length) { to = sa[1]; t = t.slice(sa[0].length); }   // 開頭那句自己有稱呼，就搬去信紙抬頭，不重複
+const ltrFit = t => !(famMomGone(H()) && /媽/.test(t));
+function ltrSend(h, t, opened){ if (!ltrFit(t)) t = ltrBody(h); const sa = String(t).match(/^(爸、媽|家裡的大家|爸(?=好?[，！]))好?[，！、]?/); let to = famMomGone(h) ? '爸' : '爸、媽'; if (sa && sa[0].length < t.length) { to = sa[1]; t = t.slice(sa[0].length); }   // 開頭那句自己有稱呼，就搬去信紙抬頭，不重複
   addMsg('ev', `${h.name}寫給家裡「${t}」`, '信'); const m = S.msgs[S.msgs.length - 1]; m.to = to; m.home = 1; m.rd = opened ? 1 : 0; if (!opened) sys(`（${h.name}自己把寫給家裡的信寄了）`); return S.msgs.length - 1; }
 // 他拿著信往事務所走：跟大事一樣的條件（白天、在村子、沒陪著你、沒睡）
 const ltrWait = h => { try { const d = h && h.ltrDue, hr = hourOf(); return !!d && !offline && !S.bq && !S.q && hr >= 8 && hr <= 20.5 && !lzTwo() && !busyAway(h) && !sleeping() && heroMap(h) === 'vil' && !vCarry() && !(tourRound() >= 0) && !['hunt', 'dead', 'retired', 'left', 'dying'].includes(h.act); } catch (e) { return false; } };
 { const g0 = vilGoal; vilGoal = function(h){ if (!bigWait(h) && ltrWait(h)) return ['office', 0]; return g0(h); }; }
 // 走到事務所門口：頭上冒信封泡泡
-function ltrTick(){ try { const h = S && H(); if (!h || offline) return; if (h.zone >= 0) h.ltrZ = h.zone;
+function ltrTick(){ try { const h = S && H(); if (!h || offline) return; if (h.ltrDue && (!famFar(h) || !ltrFit(h.ltrDue.t))) h.ltrDue = famFar(h) ? { t:ltrBody(h), d:h.ltrDue.d } : null;   /* §B7 寫好還沒寄的時候家裡出事：重寫 */ if (h.zone >= 0) h.ltrZ = h.zone;
   if (!ltrWait(h) || (S.bigQ && S.bigQ.length) || (typeof DR !== 'undefined' && DR) || S.agOut || (typeof bqCover === 'function' && bqCover()) /* 有卡片、選單蓋著先不冒（一次一件） */ || V.inside || V.x == null || !(V.t === 0 && !V.st && Math.abs(V.x - VD.office) < 8)) return;
   const q = { key:'letter', text:'', opts:[], data:{ t:h.ltrDue.t }, bid:Date.now() + '' + Math.floor(Math.random() * 1e4) }; h.ltrDue = null;
   S.bq = { q, hn:h.name, wk:dk(), slot:hourOf() < 12 ? 'am' : 'pm', seen:0, fade:0 };

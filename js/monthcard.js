@@ -34,7 +34,7 @@ const MC_LINE = [
   [/過勞|倦怠|擺爛/, 'bad', ['這個月我真的很累。不是身體，是心裡', '這個月有幾天，我連武器都不想拿']],
   [/退休/, '', ['這個月跟你提的那件事，我是認真的', '退休的事不急，但我會一直想']] ];
 function monthLine(h, m, a, b){ const E = (S.msgs || []).filter(x => x.d === m && x.k && x.k.indexOf('ev') === 0 && x.g !== '村子' && x.g !== '日記' && x.g !== '新功能');
-  const cand = [];
+  const cand = [], wd = famMonth(h, m); if (wd) { const p = wd.filter(t => t !== S.mcLast); return S.mcLast = pick(p.length ? p : wd); }   // §B7 另一半過世那個月
   MC_LINE.forEach(([re, kd, L, ok]) => { const hit = E.find(x => re.test(x.g) && (!kd || x.k.indexOf(kd) > 0)); if (hit && (!ok || ok(a, b))) cand.push(...L); });
   const kills = b.kills + (b.mk || 0) - a.kills - (a.mk || 0);
   if (!cand.length) { if (kills >= 20) cand.push(`這個月打了 ${kills} 隻，手都酸了`, `${kills} 隻。我有在數`); if (b.lv > a.lv) cand.push(`升到 Lv${b.lv} 了。慢慢來，但有在往前`); if (h.mood < 35) cand.push('這個月有點悶。說不上來為什麼', '這個月……普通。下個月會好一點吧'); if (b.trust - a.trust >= 5) cand.push('這個月跟你講話，比較不用想那麼多了'); }
