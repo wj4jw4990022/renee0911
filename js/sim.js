@@ -184,7 +184,7 @@ const talkNow = () => { if (TALKN > 0) return true; try { return !!(DR && DR.id)
 // v23.04（方絢 12/21，Duet v23.03 第 3 局：「為了正義」一個月出現好幾次）：口頭禪兩週最多講一次，其他時候把那幾個字拿掉（「為了正義和老闆」這種接著別的話的不動）
 function justLess(t){ try { if (!S || !/為了正義[！!，,…。]/.test(t)) return t; const w = dk(); if (S.justW == null || w - S.justW >= 2) { S.justW = w; return t; }
   const r = t.replace(/為了正義[！!，,…。]+/g, '').replace(/^[，,…。！]+/, '').trim(); return r.length >= 4 ? r : t; } catch (e) { return t; } }
-const say = text => { text = justLess(byeNm(typeof heroSay === 'function' ? heroSay(text) : text)); if (typeof momSay === 'function' && (text = momSay(text)) == null) return;   /* §I2-5b 剛知道的那一週、媽媽過世後 */ if (S && H() && !famTell() && !famOk(text)) { if (!talkNow()) return; text = '……沒事，我只是想到家裡的事。'; }   /* §B7 跟家人紀錄對不上的話不說；回答你的話一定有聲音 */ keepSay(text);   // v20.91：照他的說話風格換說法（js/voice_hero2.js）
+const say = text => { if (!text) return; text = justLess(byeNm(typeof heroSay === 'function' ? heroSay(text) : text)); if (typeof momSay === 'function' && (text = momSay(text)) == null) return;   /* §I2-5b 剛知道的那一週、媽媽過世後 */ if (S && H() && !famTell() && !famOk(text)) { if (!talkNow()) return; text = '……沒事，我只是想到家裡的事。'; }   /* §B7 跟家人紀錄對不上的話不說；回答你的話一定有聲音 */ keepSay(text);   // v20.91：照他的說話風格換說法（js/voice_hero2.js）
   if (SAYQ) { SAYQ.push(text); return; } if (S) { S.recentL = S.recentL || []; S.recentL.push(text); if (S.recentL.length > 90) S.recentL.shift(); } if (talkNow()) addMsg('hero', text); bubble(text); };   // v17.110：長句在泡泡裡換兩行（map.js drawBubble）
 const sys = text => addMsg('sys', text);
 // v21.51（開發者 12/13 說「修」）：旁白裡玩家要看得到的那幾句（問的那件事、他自己決定了什麼），下面訊息列和「對話」都寫；其他旁白照舊不顯示
@@ -478,7 +478,7 @@ function findTreasure(z){ if (typeof vaultFind === 'function') return vaultFind(
   if (h.charms.length >= CHARM_MAX) { const g = 600 * (z + 1); S.gold += g; ev('good', '寶物', `${h.name}找到「${T0.n}」，但身上帶不下了，賣了 ${fmt(g)} 金給你`); return; }
   h.charms.push(k); addFame(5); remember('treasure', { n:T0.n });
   ev('good', '寶物', `${h.name}在${ZONES[z] ? ZONES[z].n : '魔王的巢穴'}找到「${T0.n}」（${T0.d}）`); logLife(`找到寶物「${T0.n}」`);
-  if (!offline) say(pickS([`老闆你看！${T0.n}！`, `我撿到${T0.n}了！冒險果然值得`]));
+  if (!offline) gladSay(pickS([`老闆你看！${T0.n}！`, `我撿到${T0.n}了！冒險果然值得`]));
 }
 function goHome(){ const h = H(); if (h.campOut && typeof campEnd === 'function') campEnd(h); h.act = 'home'; h.zone = -1; h.target = null; h.fighting = false; h.tx = GX; h.ty = GY; }
 
@@ -1385,14 +1385,14 @@ function newAgEnd(h, o){ const g = t => ev('good', o.req ? '委託完成' : '事
   if (o.ag === 'harvest') { S.npcs.forEach(n => { if (n.alive && !n.dark) n.aff = Math.min(100, n.aff + 1); }); adj('mood', 4); g(`「${o.n}」完成，全村的人都很感謝${h.name}`); }
   if (o.ag === 'patrol') { if (offline && chance(.35)) thiefCaught(h, true); g(`「${o.n}」結束，村子平安無事`); }
   // v21.17（夜-2）：三種夜班
-  if (o.ag === 'guardWh') { if (chance(.3)) { thiefCaught(h, true); g(`「${o.n}」：半夜有人摸進貨棧，${h.name}把小偷抓住了`); if (!offline) say(pickS(['抓到了！貨一箱都沒少', '大半夜的還來偷……'])); } else g(`「${o.n}」結束，貨一箱都沒少`); }
+  if (o.ag === 'guardWh') { if (chance(.3)) { thiefCaught(h, true); g(`「${o.n}」：半夜有人摸進貨棧，${h.name}把小偷抓住了`); if (!offline) gladSay(pickS(['抓到了！貨一箱都沒少', '大半夜的還來偷……'])); } else g(`「${o.n}」結束，貨一箱都沒少`); }
   if (o.ag === 'bouncer') { if (chance(.4)) { if (hx(h, 'A') > .5) { repAdd(1, '勸走醉漢', true); adj('mood', 2); g(`「${o.n}」：有醉漢鬧事，${h.name}好好勸他回家了`); } else { adj('stress', 4); addFame(2); g(`「${o.n}」：有醉漢鬧事，${h.name}直接把他丟出門外`); } } else g(`「${o.n}」結束，今晚酒館很平靜`); }
   if (o.ag === 'graveWatch') { const r = power(h) / Math.max(1, zD(Math.min(2, topZ())));
     if (chance(clamp(.35 + r * .4, .3, .95))) { addFame(4); g(`「${o.n}」：半夜亡靈爬出來，${h.name}全部打回去了`); if (!offline) say(pickS(['骨頭會動……我會做惡夢', '天亮了……終於'])); }
     else { injure('light', '守墓園時被亡靈抓傷'); adj('stress', 6); g(`「${o.n}」：亡靈太多，${h.name}撐到天亮但受了傷`); } }
 }
 // 抓到小偷（夜間巡邏或白天突發）
-function thiefCaught(h, quiet){ addFame(6); repAdd(1, '抓到小偷', true); adj('mood', 6); ev('good', '抓小偷', `${h.name}抓到了偷錢的小偷，村民都在稱讚`); if (!quiet && !offline) say(pickS(['抓到了！錢還給你', '別想從我眼前溜走！'])); }
+function thiefCaught(h, quiet){ addFame(6); repAdd(1, '抓到小偷', true); adj('mood', 6); ev('good', '抓小偷', `${h.name}抓到了偷錢的小偷，村民都在稱讚`); if (!quiet && !offline) gladSay(pickS(['抓到了！錢還給你', '別想從我眼前溜走！'])); }
 function resolveAg(){
   const h = H(), o = h.mission; h.mission = null; h.alpha = 1;
   if (o.ag === 'spy') { h.x = GX; h.y = GY; h.leg = null; h.tx = GX; h.ty = GY; setAct('idle'); return; }   // v22.46：「臥底對手事務所」拿掉；舊存檔正在臥底的，直接回來、沒事發生
@@ -1413,7 +1413,7 @@ function resolveAg(){
     const r = ratio(h, o.D) * compMul(o.comp), d = danger(r), p = Math.min(.99, winP(r) + (typeof entrustP === 'function' ? entrustP(h) : 0));
     if (o.ag === 'border') { h.burn = clamp((h.burn || 0) + 25, 0, 100); adj('stress', 15); }
     if (o.ag === 'exam' && (S.exam || 0) >= (o.exam || 0)) { if (winOf(o, p)) { compAfter(o, true, d.i); pay(); } setAct('rest'); return; }   // 檢查員 12/16：舊存檔的考核任務，開路時已經算過了 → 只拿報酬、不再通知
-    if (o.ag === 'exam' && winOf(o, p)) { compAfter(o, true, d.i); pay(); { const r0 = rankOf(); S.exam = o.exam; const r1 = rankOf(); if (r1 > r0) { ev('good', '晉升', `通過考核！你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`); $('dOffice').classList.add('on'); } else ev('good', '考核通過', `通過升格考核，名聲和代表作夠了就會升格`); } gainExp(ZONES[o.z].exp * 6); adj('mood', 15); logLife(`通過升格考核「${o.n.replace('升格考核：', '')}」`); say(pickS(['考核過了！事務所要升格了！', '通過了……手還在抖'])); setAct('rest'); return; }
+    if (o.ag === 'exam' && winOf(o, p)) { compAfter(o, true, d.i); pay(); { const r0 = rankOf(); S.exam = o.exam; const r1 = rankOf(); if (r1 > r0) { ev('good', '晉升', `通過考核！你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`); $('dOffice').classList.add('on'); } else ev('good', '考核通過', `通過升格考核，名聲和代表作夠了就會升格`); } gainExp(ZONES[o.z].exp * 6); adj('mood', 15); logLife(`通過升格考核「${o.n.replace('升格考核：', '')}」`); gladSay(pickS(['考核過了！事務所要升格了！', '通過了……手還在抖'])); setAct('rest'); return; }
     if (o.ag === 'exam') { S.examCd = S.day + 6; ev('bad', '考核失敗', `「${o.n}」沒有通過；之後開通新的一層或新的一區就算過`); }   // v22.46
     if (o.ag !== 'exam' && winOf(o, p)) { compAfter(o, true, d.i); pay(); gainExp(ZONES[2].exp * 4 * (o.baseDays || o.days)); adj('mood', 10 + dw(h, 'status') * 10); ev('good', '事務所任務', `「${o.n}」完成！事務所名聲 +${o.fame}`); if (d.i === 2) logLife(`完成九死一生的事務所任務「${o.n}」`); say(d.i === 2 ? L('agWinHard') : L('agWin')); }
     else { remember('used', { n:o.n }); compAfter(o, false, d.i);
@@ -1594,7 +1594,7 @@ function resolveMission0(){
     else if (o.favor) { favorDone(o, true); S.thank = { id:o.favor, day:dk() }; }
     else if (o.rv) { h.bossKill++; const n = S.rv ? S.rv.n : (S.rvN || 0) + 1; S.rv = null; S.rvEnd = S.day;   /* v22.01：魔王的事結束 6 個月內不出半夜闖村 */ S.rvN = n; S.rvNext = S.day + ri(96, 120); addFame(100 + n * 30); findTreasure(Math.min(6, 2 + n)); remember('boss');
       ev('good', '魔王再臨', `${h.name}打倒了第 ${n} 次復活的${BOSS.n}！村子又平安了`); logLife(`打倒第 ${n} 次復活的${BOSS.n}`); say('牠還會再回來吧……下次我也會在這裡等牠'); }
-    else if (o.boss) { setTimeout(keepBig, 12000); if (!S.big6b && typeof bigQueue === 'function') { S.big6b = 1; bigQueue(6, { force:1, flags:['魔王'], v:{ 精英怪:BOSS.n } }); } h.bossKill++; if (!S.bossDone) { S.bossDone = 1; ev('good', '里程碑', '你的事務所培養出了屠王勇者！可以挑戰「王都經紀公司」了'); } remember('boss'); findTreasure(9); ev('good', '傳說', `${h.name}打倒了${BOSS.n}！整個村子都在歡呼`); logLife(`打倒${BOSS.n}`); say('老闆！！我做到了！！'); if (h.wish && h.wish.k === 'boss') h.wish.p = 1; }
+    else if (o.boss) { setTimeout(keepBig, 12000); if (!S.big6b && typeof bigQueue === 'function') { S.big6b = 1; bigQueue(6, { force:1, flags:['魔王'], v:{ 精英怪:BOSS.n } }); } h.bossKill++; if (!S.bossDone) { S.bossDone = 1; ev('good', '里程碑', '你的事務所培養出了屠王勇者！可以挑戰「王都經紀公司」了'); } remember('boss'); findTreasure(9); ev('good', '傳說', `${h.name}打倒了${BOSS.n}！整個村子都在歡呼`); logLife(`打倒${BOSS.n}`); gladSay('老闆！！我做到了！！'); if (h.wish && h.wish.k === 'boss') h.wish.p = 1; }
     else { if (typeof misThanks === 'function') setTimeout(() => misThanks(o), 0);   /* v22.83：委託人道謝（排在完成那行後面） */ ev('good', '委託完成', `「${o.n}」完成，報酬 ${fmt(earnG(o.reward))} 金`);   /* §G2-薪 v22.84（開發者 12/20「說明太繁瑣」）：只寫完成和報酬；加成、薪酬在出發前卡點報酬看、月結卡看 */ say(d.i === 2 ? L('agWinHard') : L('missionWin')); }
     if (d.i === 2 && !o.boss) logLife(`完成九死一生的委託「${o.n}」`);
     setAct(restAfter(h) ? 'rest' : 'idle');   // v17.20
@@ -2342,14 +2342,14 @@ for (const k of ['thanks', 'missionWin', 'agWin', 'hurtLight', 'hurtHeavy', 'res
 })[k]);
 // v20.91（開發者 12/8「每個人的口氣更有獨特性」）：主個性的說法 ×3、性格小語氣 ×1、大家都會說的 ×1（主個性寫得少時，大家都會說的比例自然變高）
 let vPool = (e, vk, tn) => { const V = e[vk] || []; return [...V, ...V, ...V, ...V, ...V, ...(e[tn] || []), ...e.all]; };   // v20.94：主風格 ×5（開發者「四種人太相似」）
-function voLine(key, v){ const h = H(), e = LINES[key]; if (!e) return ''; const vk = voiceOf(h), tn = toneOf(h), pool = vPool(e, vk, tn); let t = pickS(pool); if (v) Object.keys(v).forEach(k => { t = t.split('{' + k + '}').join(v[k]); }); return t; }
+function voLine(key, v){ const h = H(), e = LINES[key]; if (!e || famHush(key)) return ''; const vk = voiceOf(h), tn = toneOf(h), pool = vPool(e, vk, tn); let t = pickS(pool); if (v) Object.keys(v).forEach(k => { t = t.split('{' + k + '}').join(v[k]); }); return t; }
 function pickS(arr){
   if (S && H()) arr = famPick(arr);   /* §B7 先看家人紀錄 */
   const rec = (S && S.recentL) || [], fresh = arr.filter(t => !rec.includes(t));
   return pick(fresh.length ? fresh : arr);
 }
 function L(key, v){
-  const e = LINES[key]; if (!e) return '';
+  const e = LINES[key]; if (!e || famHush(key)) return '';
   const tn = toneOf(H()), vk = voiceOf(H()), pool = vPool(e, vk, tn);   // v20.49：加上主個性的說法；v20.91 改成主個性的說法佔大多數（vPool）
   let t = pickS(pool);
   if (v) Object.keys(v).forEach(k => { t = t.split('{' + k + '}').join(v[k]); });

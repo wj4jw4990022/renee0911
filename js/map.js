@@ -1240,7 +1240,7 @@ function huntThings(h){
     const r = Math.random();
     if (r < .9) { giveChest(h, Math.min(2, rollChestT(z) + (chance(.3) ? 1 : 0)), z, `在${Z.n}的草叢裡`); if (chance(.5)) gainKey(1); }   // v18.6：地圖上的寶箱帶回去開
     else { ev('warn', '寶箱', `${Z.n}的寶箱是陷阱！`); injure('light', '打開寶箱時被機關彈到'); return true; }
-    if (!offline && chance(.5)) say(pickS(['有寶箱！', '今天運氣不錯', '寶箱！我最喜歡開寶箱了'])); }
+    if (!offline && chance(.5)) gladSay(pickS(['有寶箱！', '今天運氣不錯', '寶箱！我最喜歡開寶箱了'])); }
   if (offline && mt.lost && mt.lost.z === z && chance(.3)) { mt.lost = null;   /* v22.05：有畫面時改成看到就走過去、帶他走到大門（follow.js lostStep），離線照舊 */ const g = ri(100, 300) + z * 60; h.wallet += g; addFame(5); adj('mood', 6);
     ev('good', '救人', `${h.name}在${Z.n}找到迷路的旅人，對方塞了 ${g} 金當謝禮`); if (!offline) say(pickS(['找到迷路的人了，還好沒事', '他說他已經在裡面繞三天了'])); }
   if (!offline && mt.elite && mt.elite.z === z && (h.cell || 0) === 3 && chance(.25)) return eliteMeet(h, z);   /* v21.32（清單 121）：離線不碰精英，留給你；v19.4：精英怪只在最深處 */
@@ -1249,7 +1249,7 @@ function huntThings(h){
 // v22.46（開發者 12/16「委託中也可以碰到，怪物一直都在野外遊蕩」）：遇到遊蕩精英抽出來，打獵和任務共用；msn＝任務中（精英怪看到他、自己衝過來，打輸不受傷）
 function eliteMeet(h, z, msn){ const mt = S.mt, Z = ZONES[z], e0 = mt.elite; mt.elite = null;
     const EF = eliteFight(h, z), win = EF.cleared;   // v18：真的打（普通怪 4 倍血、1.5 倍攻擊）
-    const res = () => { if (win && !S.big6 && !offline && typeof bigQueue === 'function') { S.big6 = 1; bigQueue(6, { force:1, v:{ 精英怪:ELITE_N[z], 地方:Z.n } }); } if (win && typeof dropGear === 'function' && chance(.25)) dropGear(h, z, 0); if (win) { const g = Math.round(Z.gold * 30), mine = earn(g, 'hunt'); h.kills = (h.kills || 0) + 1; if (!msn && typeof huntMark === 'function') huntMark(h);   /* v21.28（清單 78）：流浪精英也算進當天卡片的隻數 */ gainExp(Z.exp * 12 * EXP_X); addFame(8); remember('elite', { n:ELITE_N[z] }); if (typeof dexAdd === 'function') dexAdd(ZONES.indexOf(Z), 'e'); ev('good', '精英怪', `${h.name}在${Z.n}打倒了${ELITE_N[z]}！拿到 ${fmt(earnG(g))} 金（事務所分到 ${fmt(mine)}）`); logLife(`打倒${Z.n}的${ELITE_N[z]}`); if (!offline) say(pickS(['精英怪被我打倒了！', '剛剛那隻好大……但我贏了'])); giveChest(h, Math.min(2, rollChestT(z) + 1), z, `從${ELITE_N[z]}身上`); gainKey(1); matElite(h, z); }
+    const res = () => { if (win && !S.big6 && !offline && typeof bigQueue === 'function') { S.big6 = 1; bigQueue(6, { force:1, v:{ 精英怪:ELITE_N[z], 地方:Z.n } }); } if (win && typeof dropGear === 'function' && chance(.25)) dropGear(h, z, 0); if (win) { const g = Math.round(Z.gold * 30), mine = earn(g, 'hunt'); h.kills = (h.kills || 0) + 1; if (!msn && typeof huntMark === 'function') huntMark(h);   /* v21.28（清單 78）：流浪精英也算進當天卡片的隻數 */ gainExp(Z.exp * 12 * EXP_X); addFame(8); remember('elite', { n:ELITE_N[z] }); if (typeof dexAdd === 'function') dexAdd(ZONES.indexOf(Z), 'e'); ev('good', '精英怪', `${h.name}在${Z.n}打倒了${ELITE_N[z]}！拿到 ${fmt(earnG(g))} 金（事務所分到 ${fmt(mine)}）`); logLife(`打倒${Z.n}的${ELITE_N[z]}`); if (!offline) gladSay(pickS(['精英怪被我打倒了！', '剛剛那隻好大……但我贏了'])); giveChest(h, Math.min(2, rollChestT(z) + 1), z, `從${ELITE_N[z]}身上`); gainKey(1); matElite(h, z); }
     else if ((EF.light || EF.heavy || EF.nd) && !msn) injure(EF.heavy || EF.nd ? 'heavy' : 'light', `在${Z.n}被${ELITE_N[z]}打傷`); else { h.hp = Math.max(.05, EF.hp); ev('warn', '精英怪', `${h.name}打不過${Z.n}的${ELITE_N[z]}，${msn ? '只好先閃開，回去做任務' : '先撤了'}`); }   /* v22.46：任務中打輸只掉血不受傷（跟寶箱怪一樣） */
     if (win) h.hp = Math.max(.05, EF.hp); };   /* v22.46（開發者 12/16「不」）：任務中跟精英打完不補血，剩多少就多少（太少會照常撤退） */
     if (!offline) { eliteDuel(h, e0, win, res); if (msn) ELX.e.rush = 1; return true; }   // v17.45：當場演完再出結果；v22.46：任務中是精英怪自己衝過來
