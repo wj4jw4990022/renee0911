@@ -1267,7 +1267,7 @@ const qUrg = it => !!(it.urg || it.defW || it.defB || it.rookie || it.duel || it
 const qRank = (h, it) => qUrg(it) ? [-1, it.until || 0] : it.pin ? [0, -it.pin] : it.kind === 'rest' && it.after ? ((t => t && t !== it ? qRank(h, t) : [1, 0])(S.queue.find(x => x.id === it.after))) /* 談好「做完放三週假」的，緊接在那件後面 */ : it.kind === 'rest' && it.wk != null ? (it.wk <= dk() ? [-.5, 0] : [9, it.wk]) /* v22.88：到了你指定的那週最先休 */ : it.kind === 'rest' ? [qTired(h) ? 1 : it.by === 'hero' ? 4 : 3, 0]   /* v22.53（弓手試跑、開發者 12/17 第 6 件甲）：你排的休息照你排的順序，不會被他自己接的委託擠到後面 */ : it.until && it.until - S.day <= Q_URG ? [2, it.until] : [3, 0];
 function qSort(){ if (!S.queue || !S.queue.length) return; const h = H(); S.queue.forEach(it => { if (it.qs == null) it.qs = S.qSeq = (S.qSeq || 0) + 1; });   // qs＝接案先後
   if (!h || S.queue.length < 2) return; S.queue.sort((a, b) => { const A = qRank(h, a), B = qRank(h, b); return A[0] - B[0] || A[1] - B[1] || a.qs - b.qs; }); }
-const qCan = (it, hr) => !(it.kind === 'rest' && it.wk != null && it.wk > dk()) /* v22.88：指定週的休假，還沒到那週先做別的 */ && !(it.kind === 'gate' && (H().hp < .7 || H().sta < 40 || H().bedDays > 0)) /* v22.44：打守門要血量七成、體力 40 以上（跟他自己上一樣），不夠先做下一件 */ && !(it.until && S.day > it.until) && !(it.by === 'hero' && !it.agreed && S.q && S.q.key === 'selfTask' && S.q.data.id === it.id) && (hr == null || qFits(it, hr));
+const qCan = (it, hr) => !(it.kind === 'rest' && it.wk != null && it.wk > dk()) /* v22.88：指定週的休假，還沒到那週先做別的 */ && !(it.kind === 'gate' && (H().hp < .7 || H().sta < 40 || H().bedDays > 0)) /* v22.44：打守門要血量七成、體力 40 以上（跟他自己上一樣），不夠先做下一件 */ && !(typeof g5Wait === 'function' && g5Wait(it)) /* §F3-守（方絢 12/22）：草原守門第一次挑戰，排進去的那週不去、下週才去（grass5.js） */ && !(it.until && S.day > it.until) && !(it.by === 'hero' && !it.agreed && S.q && S.q.key === 'selfTask' && S.q.data.id === it.id) && (hr == null || qFits(it, hr));
 const qShort = n => String(n || '').replace(/^[^：]*：/, '');
 function qWhy(h, it){ const sk = it.qSkip; delete it.qSkip; if (offline || it.pin || it.kind === 'rest' || H() !== h) return;
   const older = S.queue.filter(x => x.kind !== 'rest' && !x.pin && x.qs < it.qs).sort((a, b) => a.qs - b.qs)[0]; if (!older) return;
@@ -1300,10 +1300,10 @@ function runQueue0(hr){
   while (S.queue.length) {
     S.queue.forEach(x => { if (x.riskQ && !DR && !(S.bigQ || []).some(b => b.no === 13 && b.ctx && b.ctx.riskId === x.id)) { delete x.riskQ; x.riskOk = 1; } });   // v22.60：等談的大事不見了（過了半年、談到一半重新整理），就照排的去
     const k = S.queue.findIndex(x => qCan(x, hr) && !x.riskQ); if (k < 0) return false;   // v22.35：第一件做不了（過期、在等你點頭、今天趕不上）就看下一件，不再整排卡住
-    if (k > 0) { const sk = S.queue[0]; S.queue.unshift(S.queue.splice(k, 1)[0]); S.queue[0].qSkip = sk.n; }
+    if (k > 0) { const sk = S.queue[0]; S.queue.unshift(S.queue.splice(k, 1)[0]); if (sk.kind !== 'gate' || sk.wk0 !== dk()) S.queue[0].qSkip = sk.n; }
     const it = S.queue[0];
     if (it.kind === 'rest') { S.queue.shift(); setAct('rest'); h.st.self++; if (!offline && chance(.3)) say(L('restDay')); return true; }
-    if (it.kind === 'gate') { S.queue.shift(); S.gateCh = it.z; startHunt(it.z); h.st.self++; if (!offline) say(pickS([`今天去打${GATE_N[it.z]}！`, `${ZONES[it.z].n}的守門……輪到它了`, '排好的守門，今天去'])); qWhy(h, it); return true; }   // v22.44：排程輪到打守門——一早出門去那區，startHunt 看 gateCh 直接走到第 4 層守門前（wild.js gateStep 開打）
+    if (it.kind === 'gate') { S.queue.shift(); S.gateCh = it.z; const g5s = typeof g5GoSay === 'function' && !offline && g5GoSay(it.z); startHunt(it.z); h.st.self++; if (!offline && !g5s) say(pickS([`今天去打${GATE_N[it.z]}！`, `${ZONES[it.z].n}的守門……輪到它了`, '排好的守門，今天去'])); qWhy(h, it); return true; }   // v22.44：排程輪到打守門——一早出門去那區，startHunt 看 gateCh 直接走到第 4 層守門前（wild.js gateStep 開打）
     if (!offline && qInVil(it) && !inVil(h)) { goHome(); h.qGo = dk(); return true; }   // v21.92：村子裡的工作，人還在外面就先走回去，到了才開始（main.js qGoTick）
     const r = it.agreed ? 'go' : reactTo(it);
     if (r === 'go' && S.tour && S.tour.y === curY() && S.day % 12 <= 9 && it.days > 9 - S.day % 12) { setAct('rest'); if (!offline && chance(.5)) say(pickS(['武鬥大會快到了，我先不出遠門', '大會前我想留在村裡調整狀態'])); return true; }
@@ -2729,7 +2729,7 @@ function openTalkMenu(pg){
   const nb = talkNb(), nbPg1 = !nb || (typeof tutCur !== 'undefined' && tutCur && tutCur.n === 9) || (typeof tutHas === 'function' && tutHas('d', 9)); if (!nbPg1) talkPg = 0;
   const away = h.act === 'mission' && !mHome(h);
   const seen = h.msgSeen || [], tcell = k => { const i = TALK.findIndex(t => t.k === k), t = TALK[i]; if (!t) return ''; const st = talkState(h, t), msg = MSG_TALK.includes(k), nw = !nb && msg && ['ask', 'rest'].includes(k) && !seen.includes(k);
-    return `<button class="pb tc2${msg ? ' tmsg' : ''}${st.off ? ' gy' : ''}${st.red || st.cd || st.later ? ' red' : ''}" data-ti="${i}" ${st.off ? 'aria-disabled="true"' : ''}>${nw ? '<span class="tg">新</span>' : st.weak ? '<span class="tg">減弱</span>' : ''}${msg ? '<span class="tbub"></span>' : ''}${IC(TALK_PIX[t.k], 2, st.off)}<b>${t.n}</b><i>${st.cd ? IC('時間', 1) : t.cost && !st.off && !st.later ? IC('金幣', 1) : ''}${st.t.replace(' 金', '')}</i></button>`; };   // v17.67：像素圖示
+    return `<button class="pb tc2${msg ? ' tmsg' : ''}${st.off ? ' gy' : ''}${st.red || st.cd || st.later ? ' red' : ''}" data-ti="${i}" ${st.off ? 'aria-disabled="true"' : ''}>${nw ? '<span class="tg">新</span>' : st.weak ? '<span class="tg">減弱</span>' : ''}${msg ? '<span class="tbub"></span>' : ''}${IC(TALK_PIX[t.k], 2, st.off)}${k === 'meal' && typeof g5DishTag === 'function' ? g5DishTag() : ''}<b>${t.n}</b><i>${st.cd ? IC('時間', 1) : t.cost && !st.off && !st.later ? IC('金幣', 1) : ''}${st.t.replace(' 金', '')}</i></button>`; };   // v17.67：像素圖示
   const hk = typeof hlKnown === 'function' ? hlKnown(h) : 0;
   const cells = nb ? (talkPg === 1 ? tcell('meal') : tcell('praise')) : talkPg === 1 ? MEET_TALK.map(tcell).join('') + bondCells(h) + `<button class="pb tc2 thl" data-hlf="1">${IC('說話', 2)}<b>心裡話</b><i>${hk ? hk + ' 件 ›' : '還沒有 ›'}</i></button>` : MSG_TALK.map(tcell).join('');   // v21.02（I2-互 ②）：日常 7 格、交情 9 格
   if (talkPg === 0) h.msgSeen = [...new Set(seen.concat(['ask', 'rest']))];

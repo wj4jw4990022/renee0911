@@ -158,6 +158,7 @@ function gearWantOf(h, spare, m){ const g = gearOf(h), sm = typeof npc === 'func
     for (const sl of CRAFT_SLOTS.filter(s => s !== 'sub' || subOf(h))) { const cur = g[sl]; if (cur && (cur.z >= z || cur.set != null)) continue;   /* v22.04：套裝件他不會自己換 */ const R = rcpOf(sl, z);
       if (R.list.every(x => isBody(x.k) || haveOf(x.k) >= x.n)) return { t:'craft', sl, z, p:R.gold + bodyBuy(R).reduce((a, x) => a + x.g, 0), n:`做一件新的${SLOT_N[sl] || '裝備'}` }; } }   // v21.22：缺本體可以跟鐵匠鋪買
   // 再看強化（原本 heroForge）
+  if (typeof featOn === 'function' && !featOn('up')) return null;   // §E3-2（方絢 12/22）：強化還沒開，他自己也不去強化
   const L = ['w', 'body', 'head', 'hand', 'foot', 'acc', 'acc2', 'sub'].filter(sl => g[sl] && g[sl].set == null && (g[sl].f || 0) < 10)   /* v22.04：套裝件他不出錢強化 */
     .sort((a, b) => (g[a].f || 0) + (a === 'w' ? -.5 : 0) - ((g[b].f || 0) + (b === 'w' ? -.5 : 0)));
   for (const sl of L) { const it = g[sl]; if (fgJump(it.f || 0) || forgeLack(forgeNeed(it))) continue;   /* v22.53：跳階留給你 */ return { t:'forge', sl, p:forgeP(it), n:`把${itemName(h, it)}再強化一級` }; }
@@ -195,7 +196,7 @@ function gjApply(h, J){ const g = gearOf(h);
   if (J.t === 'craft') { const it = J.it, sl = J.sl === 'acc' ? slotFor(h, it) : J.sl; if (typeof fgMove === 'function') fgMove(h, it, sl); equipItem(h, it, sl);   // v22.53：舊的 +幾 搬過去
     ev('good', '打造', `${h.name}在鐵匠鋪做了一件（${ICOL[it.c].n}）的${itemName(h, it)}${J.loan ? `（先借${h.name} ${fmt(J.loan)}，月底從薪酬扣）` : J.you ? `（事務所出 ${fmt(J.you)}）` : ''}`); return it; }   // v22.90（Duet v22.89 第 3 局：借的寫成「事務所出」）
   const it = g[J.sl]; if (!it || (it.f || 0) >= FORGE_MAX) return null;   // 等他走過去的時候那件被換掉、已經滿了：素材和錢已經付了，就不再加
-  const nm0 = itemName(h, it); it.f = (it.f || 0) + 1; if (J.sl === 'w') h.wf = it.f; if (J.sl === 'body') h.af = it.f; affAdd('chen', 1);
+  const nm0 = itemName(h, it); it.f = (it.f || 0) + 1; if (J.sl === 'w') { h.wf = it.f; if (S.g5) S.g5.upg = 0; /* 他自己強化過武器了：不再帶你按（grass5.js） */ } if (J.sl === 'body') h.af = it.f; affAdd('chen', 1);
   ev('good', '強化', `${h.name}把${nm0} 強化到 +${it.f}${J.loan ? `（先借${h.name} ${fmt(J.loan)}，月底從薪酬扣）` : J.you ? `（事務所出 ${fmt(J.you)}）` : '（自己出的錢）'}`); return it; }
 // 走去鐵匠鋪：有空、在村子裡、白天到晚上九點半；先去商店買完再去
 const gjOn = h => { const hr = hourOf(); return !!(h && h.gjob) && !offline && heroMapRaw(h) === 'vil' && !h.jailed && !((h.bedDays || 0) > 0) && !sleeping() && hr >= 8 && hr < (h.gjob.at != null && h.gjob.atD === dk() ? 23 : 21.5) && !errCall(h) && !errOn(h) && (lzFree(h) || (['idle', 'home', 'rest'].includes(h.act) && !h.dayOut)); };

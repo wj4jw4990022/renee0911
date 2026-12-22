@@ -3312,3 +3312,12 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app .tcl .gfl b { color:#ffe14d; font-size:14px; font-weight:400; text-shadow:-1px 0 #3f2631, 1px 0 #3f2631, 0 -1px #3f2631, 0 1px #3f2631, 1px 1px #3f2631; }
 #app .tcl .gfl .ic { image-rendering:pixelated; }
 @keyframes gflUp { 0% { transform:translate(0,4px) scale(.4); opacity:0 } 12% { transform:translate(0,-2px) scale(1.3); opacity:1 } 24% { transform:translate(0,-4px) scale(1) } 70% { transform:translate(0,-12px); opacity:1 } 100% { transform:translate(0,-22px); opacity:0 } }
+
+/* §中-1 比腕力「幫他加油！」（grass5.js）；§中-2 一起吃飯旁邊的小圖 */
+#app .g5btn { position:absolute; z-index:9; left:50%; bottom:150px; width:220px; margin-left:-110px; min-height:60px; padding:4px 8px; font-family:inherit; font-size:22px; font-weight:700; color:#3f2631; background:#f9c846; border:4px solid #3f2631; border-radius:8px; box-shadow:inset 0 -5px 0 #dba02c, 3px 4px 0 rgba(63,38,49,.35); cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+#app .g5btn:active { transform:translateY(2px); background:#ffdf7a; }
+#app .g5btn[hidden] { display:none; }
+#app .g5btn i { display:flex; gap:6px; justify-content:center; margin-top:4px; }
+#app .g5btn u { width:14px; height:8px; box-sizing:border-box; border:2px solid #3f2631; background:#fff3c8; text-decoration:none; }
+#app .g5btn u.on { background:#5a9fdc; }
+.g5dt { position:absolute; right:4px; top:4px; line-height:0; }

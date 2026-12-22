@@ -229,7 +229,7 @@ function gearPop(sl){ const h = H(), it = gearOf(h)[sl]; if (!it) return; const 
     ${(S.mat || {}).cube > 0 && (it.x || []).length ? '<button class="pb au" id="gpC" style="width:100%;min-height:44px;margin-bottom:8px">用方塊（附帶能力重擲一次）</button>' : ''}
     <div class="ofr" style="gap:8px">${sl === 'w' ? '' : (it.set != null ? '<button class="pb" id="gpB" style="flex:1;min-height:48px;font-size:16px">脫下來，收回事務所</button>' : `<button class="pb" id="gpR" style="flex:1;min-height:48px;font-size:16px">回收（+${gIC(fmt(recycleP(it)))}）</button>`)}</div>`, SLOT_N[sl], IC('鐵匠', 2), true);
   $('popOk').style.display = 'none';
-  { const x = $('popX'); if (x) x.insertAdjacentHTML('beforebegin', `<button class="pb gdq" type="button"${TIPA('鐵匠', '強化', (top ? `強化到頂了（+${FORGE_MAX}）。` : `強化一級：${ft}（最多 +${FORGE_MAX}；每 5 級跳一階要素材，多一顆星）。`) + `強化到「打造 › 鐵匠 › 強化」${(S.mat || {}).cube > 0 ? `，倉庫有 ${S.mat.cube} 顆方塊` : ''}。` + (sl === 'w' ? '武器不能回收（換上新的時舊的才回收）。' : ''))} aria-label="強化說明"><b>？</b></button>`); }   // v22.81（開發者 12/19「強化一級那一段放進問號裡」「問號在叉叉的左邊，小一點」）：強化的說明收進叉叉左邊的「？」
+  { const x = typeof featOn === 'function' && !featOn('up') ? null /* §E3-2：強化還沒開先不講 */ : $('popX'); if (x) x.insertAdjacentHTML('beforebegin', `<button class="pb gdq" type="button"${TIPA('鐵匠', '強化', (top ? `強化到頂了（+${FORGE_MAX}）。` : `強化一級：${ft}（最多 +${FORGE_MAX}；每 5 級跳一階要素材，多一顆星）。`) + `強化到「打造 › 鐵匠 › 強化」${(S.mat || {}).cube > 0 ? `，倉庫有 ${S.mat.cube} 顆方塊` : ''}。` + (sl === 'w' ? '武器不能回收（換上新的時舊的才回收）。' : ''))} aria-label="強化說明"><b>？</b></button>`); }   // v22.81（開發者 12/19「強化一級那一段放進問號裡」「問號在叉叉的左邊，小一點」）：強化的說明收進叉叉左邊的「？」
   [0, 1, 2].forEach(t => { const b = $('gpS' + t); if (b) b.onclick = () => scrUse(sl, t); });   // v18.48：卷軸
   { const c = $('gpC'); if (c) c.onclick = () => { useCube(sl); gearPop(sl); }; }
   const f = null; if (f) f.onclick = () => { const p0 = Math.round(power(h) * 100); forgeItem(sl); gearPop(sl); const d = Math.round(power(h) * 100) - p0; if (d) pwAnim(p0, d); };
@@ -241,7 +241,8 @@ function forgeItem(slot){ const h = H(), it = gearOf(h)[slot]; if (!it || (it.f 
   if (slot === 'w') h.wf = it.f; if (slot === 'body') h.af = it.f; affAdd('chen', 2); renderAll(); save(); }
 
 // v18.54：勇者自己強化（不用卷軸）。武器優先，再挑強化最少的；錢要夠多才捨得（看人生目標），素材從倉庫拿
-function heroForge(h, spare, off){ const g = gearOf(h), sm = typeof npc === 'function' ? npc('chen') : null; if (sm && !sm.alive) return;
+function heroForge(h, spare, off){ if (typeof featOn === 'function' && !featOn('up')) return;   /* §E3-2：強化還沒開，他自己也不去強化 */
+  const g = gearOf(h), sm = typeof npc === 'function' ? npc('chen') : null; if (sm && !sm.alive) return;
   const m = { cert:1.5, slash:1.5, health:2, filial:2.5, seiko:3, etf:4, shop:3 }[h.goal] || 2;
   const L = ['w', 'body', 'head', 'hand', 'foot', 'acc', 'acc2', 'sub'].filter(sl => g[sl] && g[sl].set == null && (g[sl].f || 0) < FORGE_MAX)   /* v22.04：套裝件他不出錢強化 */
     .sort((a, b) => (g[a].f || 0) + (a === 'w' ? -.5 : 0) - ((g[b].f || 0) + (b === 'w' ? -.5 : 0)));
@@ -432,7 +433,7 @@ function matView(h){ S.mat = S.mat || {}; const all = matOrder().filter(k => S.m
 function matGo(k){ if (k === 'cube') return ['去他的裝備', () => openSheet('hero', 'gear')]; if (typeof MISC_N !== 'undefined' && MISC_N[k]) return null;
   const sm = (tab, fn) => () => { if (typeof SM !== 'undefined') SM.tab = tab; openSheet('gear', 'smith'); if (fn) fn(); };
   if (k[0] === 'g') return mZI(k)[1] ? (typeof potCraftPop === 'function' ? ['拿去做藥水', () => { openSheet('gear', 'pot'); potCraftPop(); }] : null) : ['拿去加工', () => openSheet('gear', 'proc')];
-  if (k[0] === 's' || k[0] === 'e' || k[0] === 'b') return ['拿去強化', sm('up')];
+  if (k[0] === 's' || k[0] === 'e' || k[0] === 'b') return typeof featOn !== 'function' || featOn('up') ? ['拿去強化', sm('up')] : k[0] === 's' ? null : ['拿去打造', sm('make')];   // §E3-2：強化還沒開
   if (k[0] === 'r') return ['拿去打造', sm('make')];
   const h = H(), top = Math.min(6, typeof topZ === 'function' ? topZ() : 0);
   for (let z = 0; z <= top; z++) for (const sl of CRAFT_SLOTS) { if (sl === 'sub' && !subOf(h)) continue; if (rcpOf(sl, z).list.some(x => x.k === k)) return ['拿去打造', sm('make', () => { SM.z = z; SM.sl = sl; SM.add = null; SM.ao = SM.od = false; smithMakePop(); })]; }

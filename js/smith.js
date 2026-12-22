@@ -96,8 +96,9 @@ const smPw = (h, sl, it) => { const g = gearOf(h), o = g[sl]; g[sl] = it; const 
 function smithForge(h, back){ const it = gearOf(h)[SM.fs]; S.mat = S.mat || {}; if (!it || (it.f || 0) >= FORGE_MAX) return back && back();
   const need = forgeNeed(it), p = forgeP(it); if (forgeLack(need) || S.gold < p) { toast('材料或錢不夠'); return back && back(); }
   const jump = fgJump(it.f || 0); need.forEach(x => matTake(x.k, x.n)); S.gold -= p; finAdd('smith', -p, `強化${SLOT_N[SM.fs] || '裝備'}`);   /* §錢-2 12/20：你叫他強化＝事務所全出 */
-  S.smUp = (S.smUp || 0) + 1; const m0 = smMv(h, it); it.f = (it.f || 0) + 1; if (SM.fs === 'w') h.wf = it.f; if (SM.fs === 'body') h.af = it.f; adj('mood', jump ? 4 : 2);   // v21.20：強化次數（故事線開頭）
+  S.smUp = (S.smUp || 0) + 1; const m0 = smMv(h, it), pw0 = power(h); it.f = (it.f || 0) + 1; if (SM.fs === 'w') h.wf = it.f; if (SM.fs === 'body') h.af = it.f; adj('mood', jump ? 4 : 2);   // v21.20：強化次數（故事線開頭）
   renderAll(); save();
+  if (!offline && typeof g5Shine === 'function' && g5Shine(h, SM.fs, it, pw0)) return;   // §中-3：第一次打亮武器，跟他去鐵匠鋪看老葛敲（grass5.js）
   if (!offline && typeof upAnim === 'function') upAnim(h, SM.fs, it, { mode:jump ? 'jump' : 'up', m0, m1:smMv(h, it), need }, back);   // 強化動畫（craftfx.js）
   else { toast(`${jump ? '跳階成功' : '成功'}！${itemName(h, it)}`); back && back(); } }
 function smithScr(h, back){ const it = gearOf(h)[SM.fs], t = SM.scr, k = 's' + t; S.mat = S.mat || {}; if (!it || !(it.x || []).length || (it.su || 0) >= scrSlots(it)) return back && back();
@@ -113,11 +114,12 @@ const smSlN = (h, sl) => sl === 'sub' ? (SUB2[subOf(h)] || {}).n || '副手' : S
 const smLack = (sl, z) => rcpOf(sl, z).list.filter(x => !isBody(x.k) && haveOf(x.k) < x.n).reduce((a, x) => a + x.n - haveOf(x.k), 0);
 const smAdds = sl => Object.keys(S.mat || {}).filter(k => S.mat[k] > 0 && (k[0] === 'r' ? addOk(sl, k) : k[0] === 'e' || k[0] === 'b'));
 // v22.70（開發者 12/19 選「教學期間只留要做的那件」）：新手教學期間（鐵匠進階還沒開）打造頁只列要做的那一件，沒有打造／強化頁籤、捐錢、地區；小卡裡沒有加成素材、套裝、會做出什麼。教學結束後跳翻頁卡（FEAT id 20）才出現
+const smUpOn = () => typeof featOn !== 'function' || featOn('up');   // §E3-2（方絢 12/22）：強化第 7 個月才開，還沒開沒有這個頁籤
 const smNb = () => typeof featOn === 'function' && !featOn('smx');
 const t1CraftSl = h => [t1Slot(), ...CRAFT_SLOTS].find(x => (x !== 'sub' || subOf(h)) && smLack(x, SM.z || 0) === 0) || t1Slot();
 function smithView(h){ const top = Math.min(6, topZ()); if (SM.z == null || SM.z > top) SM.z = Math.max(0, Math.min(top, bestSafeZone()));
-  const nb = smNb(); if (nb) SM.tab = 'make';
-  let o = nb ? '' : `<div class="smt smv"><button class="pb ns${SM.tab === 'make' ? ' g' : ''}" data-b="sm_t_make">打造</button><button class="pb ns${SM.tab === 'up' ? ' g' : ''}" data-b="sm_t_up">強化</button></div>`;
+  const nb = smNb(), up = smUpOn(); if (!up) SM.tab = 'make';
+  let o = !up ? '' : `<div class="smt smv"><button class="pb ns${SM.tab === 'make' ? ' g' : ''}" data-b="sm_t_make">打造</button><button class="pb ns${SM.tab === 'up' ? ' g' : ''}" data-b="sm_t_up">強化</button></div>`;
   const tile = (code, img, nm, tx, ok) => `<button class="smk" data-b="${code}"><span>${img}</span><span class="smkt">${nm}<small class="${ok ? 'ok' : ''}">${tx}</small></span></button>`;
   if (SM.tab === 'make') {
     if (typeof smithyBtn === 'function' && !nb) o += smithyBtn();
