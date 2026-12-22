@@ -200,7 +200,7 @@ function gjApply(h, J){ const g = gearOf(h);
   const nm0 = itemName(h, it); it.f = (it.f || 0) + 1; if (J.sl === 'w') { h.wf = it.f; if (S.g5) S.g5.upg = 0; /* 他自己強化過武器了：不再帶你按（grass5.js） */ } if (J.sl === 'body') h.af = it.f; affAdd('chen', 1);
   ev('good', '強化', `${h.name}把${nm0} 強化到 +${it.f}${J.loan ? `（先借${h.name} ${fmt(J.loan)}，月底從薪酬扣）` : J.you ? `（事務所出 ${fmt(J.you)}）` : '（自己出的錢）'}`); return it; }
 // 走去鐵匠鋪：有空、在村子裡、白天到晚上九點半；先去商店買完再去
-const gjOn = h => { const hr = hourOf(); return !!(h && h.gjob) && !offline && heroMapRaw(h) === 'vil' && !h.jailed && !((h.bedDays || 0) > 0) && !sleeping() && hr >= 8 && hr < (h.gjob.at != null && h.gjob.atD === dk() ? 23 : 21.5) && !errCall(h) && !errOn(h) && (lzFree(h) || (['idle', 'home', 'rest'].includes(h.act) && !h.dayOut)); };
+const gjOn = h => { if (typeof famRest === 'function' && famRest(h)) return false;   /* §I2-5b 剛從老家回來那週先休息 */ const hr = hourOf(); return !!(h && h.gjob) && !offline && heroMapRaw(h) === 'vil' && !h.jailed && !((h.bedDays || 0) > 0) && !sleeping() && hr >= 8 && hr < (h.gjob.at != null && h.gjob.atD === dk() ? 23 : 21.5) && !errCall(h) && !errOn(h) && (lzFree(h) || (['idle', 'home', 'rest'].includes(h.act) && !h.dayOut)); };
 const gjAt = h => gjOn(h) && heroMap(h) === 'vil' && V.x != null && !V.mv && !V.inside && !V.st && !V.pk && !V.exiting && (V.t || 0) === (VT.smith || 0) && Math.abs(V.x - VD.smith) < 4;
 const GJ_HIT = 1500, GJ_DONE = 6600, GJ_END = 9600;   // 走到門口後（畫面上的毫秒，時間停住時不算）：交給鐵匠 → 敲三下 → 拿到、舉起來高興一下 → 走。用毫秒不用遊戲時數，因為放慢後半小時也只有一兩秒，看不清楚
 function gjTick(h, hr){ const J = h && h.gjob; if (!J) return;

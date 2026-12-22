@@ -42,7 +42,7 @@ function trOut(h, k){ const wild = !trVil(h);
 // 回老家：馬車先從村口開進站，停好他才下車（下車那一刻才算回來）
 { const r0 = visitReturn; TR_R0 = r0; visitReturn = function(){ const h = H();
   if (offline || TRIP || !h || h.tripPend) { if (h) { h.tripPend = null; h.tripMe = 0; } return r0(); }
-  h.tripPend = 'visit'; TRIP = trNew({ k:'visit', ph:'in', st:'coach', cx:VD.gate + 34, gift:!h.kidGo, me:!!h.tripMe, r0 }); }; }
+  h.tripPend = 'visit'; TRIP = trNew({ k:'visit', ph:'in', st:'coach', cx:VD.gate + 34, gift:!h.kidGo, fam:h.famT ? h.famT.r : '', me:!!h.tripMe, r0 }); }; }   // fam：家裡來信那趟（js/family.js）
 // 私活：從村口走回事務所門口才算回來（回來的錢、受傷、問你的那句都在門口才發生）
 { const p0 = privReturn; TR_P0 = p0; privReturn = function(){ const h = H();
   if (offline || TRIP || !h || h.tripPend) { h && (h.tripPend = null); return p0(); }
@@ -108,8 +108,8 @@ function trTick(){ const T = TRIP, h = S && H(), now = performance.now(), rdt = 
       if (!T.gift) T.lines.forEach(t => bubble(t)); } return; }
     if (T.ct && T.c - T.ct > 1800) { T.cl = (T.cl || 0) + 40 * dt; }   // 他下車後，馬車開走
     if (T.st === 'off') { if (T.cl > 80 || el > 6000) TRIP = null; return; }
-    if (T.st === 'walk') { if (!V.mv && trAt('office')) { step('talk'); bubble(T.k === 'fun' ? pick(['老闆！我回來了，有好多故事要跟你說', '我回來了！外面的世界好大']) : pick(['我回來了！我媽叫我帶這個給你', '我回來了。這是我家自己種的，給你'])); T.lines.forEach(t => bubble(t)); } else if (el > 40000) { T.lines.forEach(t => bubble(t)); TRIP = null; } return; }
-    if (T.st === 'talk') { if (el > 3000) TRIP = null; return; }
+    if (T.st === 'walk') { if (!V.mv && trAt('office')) { step('talk'); if (T.fam) famSay(h); else bubble(T.k === 'fun' ? pick(['老闆！我回來了，有好多故事要跟你說', '我回來了！外面的世界好大']) : pick(momDead(h) ? ['我回來了。這是我家自己種的，給你'] : ['我回來了！我媽叫我帶這個給你', '我回來了。這是我家自己種的，給你'])); T.lines.forEach(t => bubble(t)); } else if (el > 40000) { T.lines.forEach(t => bubble(t)); TRIP = null; } return; }
+    if (T.st === 'talk') { if (el > (T.fam ? 7500 : 3000)) TRIP = null; return; }
     return; }
   if (T.k === 'private') {
     if (T.st === 'walk') { if ((!V.mv && trAt('office')) || el > 40000) { if (trCall(T.p0, 'priv')) h.alpha = 1; TRIP = null; } return; }
@@ -190,9 +190,9 @@ function trVilDraw(now){ const T = TRIP, h = S && H(); if (!T || !h || offline) 
   if (T.k === 'jail' && T.ph === 'in') { const el = T.c - T.t, cm = Math.max(0, 1 - el / 900), go = el > 2400 ? Math.min(1, (el - 2400) / 1600) : 0;   // 衛兵從村口外送他進來，站一下就走
     ctx.save(); ctx.globalAlpha = Math.min(1 - go, 1 - cm * .9); drawSprite(ctx, TRIP_GD[0], Math.round(VD.gate + 8 + go * 22 + cm * 20), V_WALK, false, now, { moving:go > 0 || cm > 0, left:!go, noEmo:true }); ctx.restore(); }
   if ((T.k === 'gone' || ((T.k === 'visit' || T.k === 'fun') && T.gift && !T.me)) && T.ph === 'in' && ['walk', 'talk'].includes(T.st) && !S.agOut && V.x != null) {   // 你從事務所走出來門口等他，說完話再進去
-    const d = Math.abs(V.x - VD.office), el = T.c - T.t, a = T.st === 'talk' ? Math.min(1, Math.max(0, (T.k === 'gone' ? 3500 : 3000) - el) / 500) : clamp((70 - d) / 30, 0, 1);
+    const d = Math.abs(V.x - VD.office), el = T.c - T.t, a = T.st === 'talk' ? Math.min(1, Math.max(0, (T.k === 'gone' ? 3500 : T.fam ? 7500 : 3000) - el) / 500) : clamp((70 - d) / 30, 0, 1);
     if (a > 0) { const ox = VD.office - 2 - 10 * a; ctx.save(); ctx.globalAlpha = a; drawSprite(ctx, bossP(), Math.round(ox), V_WALK, false, now, { moving:T.st === 'walk' && a < 1, left:false, noEmo:true }); ctx.restore();
-      if (T.st === 'talk' && a > .8) emoAt('開心', ox, V_WALK - 22, now); } }
+      if (T.st === 'talk' && a > .8 && T.fam !== 'gone' && T.fam !== 'late') emoAt('開心', ox, V_WALK - 22, now); } }
   if (!heroHidden(h) || !trVil(h) || V.x == null) return;
   // 他：從屋裡、門前小路走出來（淡入），沿著街走
   const [x, y] = villagePos(h), el = T.c - T.t; let a = V.pk ? V.fa : 1, left = V.left, mv = V.mv, dx = 0;
@@ -219,7 +219,7 @@ function trVilDraw(now){ const T = TRIP, h = S && H(); if (!T || !h || offline) 
 // 回老家帶土產（他回來之後已經不是「不在」了，土產籃子畫在他前面）
 function trFrontDraw(now){ const T = TRIP, h = S && H(); if (!T || !h || offline || heroHidden(h) || !trVil(h) || V.inside || V.pk) return;
   const [x, y] = villagePos(h);
-  if (T.ph === 'in' && T.k === 'visit' && T.gift && ['walk', 'talk'].includes(T.st)) { trBasket(x, y, V.left); if (T.me) { const fa = T.st === 'talk' ? clamp((3000 - (T.c - T.t)) / 500, 0, 1) : 1;   // 陪他回來：你走到事務所就進去
+  if (T.ph === 'in' && T.k === 'visit' && T.gift && ['walk', 'talk'].includes(T.st)) { if (T.fam !== 'late') trBasket(x, y, V.left); if (T.me) { const fa = T.st === 'talk' ? clamp((3000 - (T.c - T.t)) / 500, 0, 1) : 1;   // 陪他回來：你走到事務所就進去
       ctx.save(); ctx.globalAlpha = fa; drawSprite(ctx, bossP(), Math.round(x + (V.left ? 10 : -10)), y, false, now, { moving:V.mv, left:V.left, noEmo:true }); ctx.restore(); } }
   if (T.ph === 'in' && T.k === 'fun' && T.st === 'walk' && Math.floor(T.c / 2000) % 2) emoAt('開心', x, y - 24, now);
   if (T.ph === 'in' && T.k === 'visit' && T.st === 'off' && T.me) drawSprite(ctx, bossP(), Math.round(x - 10), y, false, now, { moving:false, left:false, noEmo:true });

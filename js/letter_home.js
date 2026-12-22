@@ -22,7 +22,7 @@ function ltrPick(h){ const P = h.ltrSnap || ltrSnap(h), since = P.d, L = (h.log 
   return { f:F[0] || null, e:E[0], fr:fr.length ? fr[fr.length - 1].name : null }; }
 function ltrBody(h){ const v = voiceOf(h), st = lifeStage(h.age ?? 20), p = ltrPick(h), z = h.zone >= 0 ? h.zone : (h.ltrZ ?? 0), Z = ZONES[clamp(z, 0, ZONES.length - 1)];
   const friend = p.fr || (S.npcs.find(x => x.alive && x.role !== 'rival' && x.aff >= 50) || {}).name || null;
-  const one = (part, key) => { const A = ((LTR[part] || {})[key] || {})[v] || []; const ok = A.filter(t => friend || !/\{朋友\}/.test(t)); return ok.length ? pick(ok) : null; };
+  const one = (part, key) => { const A = ((LTR[part] || {})[key] || {})[v] || []; const ok = A.map(t => momFix(t, h)).filter(t => !(momDead(h) && momAlive(t))).filter(t => friend || !/\{朋友\}/.test(t)); return ok.length ? pick(ok) : null; };
   const L = [one('open', st === '少年' ? '少年' : st === '老年' ? '老年' : '平常')];
   if (p.f) L.push(one('fight', p.f)); L.push(one('life', p.e) || one('life', '平靜'));
   if (chance(.6)) L.push(one('you', h.trust >= 70 ? '信任' : h.trust < 40 ? '不信任' : '普通'));
@@ -39,7 +39,7 @@ function ltrBody(h){ const v = voiceOf(h), st = lifeStage(h.age ?? 20), p = ltrP
   h.ltrDue = { t:ltrBody(h), d:S.day }; h.ltrSnap = ltrSnap(h);
 } catch (e) { console.error(e); } }; }
 // 他自己寄出去（沒等到你）：信照樣收進紀錄
-function ltrSend(h, t, opened){ const sa = String(t).match(/^(爸、媽|家裡的大家)好?[，！、]?/); let to = '爸、媽'; if (sa && sa[0].length < t.length) { to = sa[1]; t = t.slice(sa[0].length); }   // 開頭那句自己有稱呼，就搬去信紙抬頭，不重複
+function ltrSend(h, t, opened){ const sa = String(t).match(/^(爸、媽|爸|家裡的大家)好?[，！、]?/); let to = momFix('爸、媽', h); if (sa && sa[0].length < t.length) { to = sa[1]; t = t.slice(sa[0].length); }   // 開頭那句自己有稱呼，就搬去信紙抬頭，不重複
   addMsg('ev', `${h.name}寫給家裡「${t}」`, '信'); const m = S.msgs[S.msgs.length - 1]; m.to = to; m.home = 1; m.rd = opened ? 1 : 0; if (!opened) sys(`（${h.name}自己把寫給家裡的信寄了）`); return S.msgs.length - 1; }
 // 他拿著信往事務所走：跟大事一樣的條件（白天、在村子、沒陪著你、沒睡）
 const ltrWait = h => { try { const d = h && h.ltrDue, hr = hourOf(); return !!d && !offline && !S.bq && !S.q && hr >= 8 && hr <= 20.5 && !lzTwo() && !busyAway(h) && !sleeping() && heroMap(h) === 'vil' && !vCarry() && !(tourRound() >= 0) && !['hunt', 'dead', 'retired', 'left', 'dying'].includes(h.act); } catch (e) { return false; } };
