@@ -247,6 +247,7 @@ setInterval(() => { try { const T = S && S.tut; if (!T || T.on || !T.safe || (S.
 // §新-1 v23.09（試跑 12/22：談條件沒談成那一刻，上面的字、「談完了」黃框、出發前卡三樣同時出來，框蓋在卡中間；方絢「可以」）：
 // 新手第一個月談完條件，先講「談完了」那句，按「知道了」（或 8 秒自己收掉）才跳出發前的卡
 let T1_NEGO = null;   // 談完要開的那張卡（只在這次開著的頁面；重新整理就照一般從委託頁點開）
-{ const b0 = bizTake; bizTake = function(i, nego){ const on = nego && t1On() && S.tut && (S.tut.line === 'negoEnd' || (S.tut.lq || []).includes('negoEnd')); if (on) T1_NEGO = { t:performance.now() }; return b0.apply(this, arguments); }; }
-{ const o0 = openMission; openMission = function(o){ if (T1_NEGO && !T1_NEGO.c && performance.now() - T1_NEGO.t < 1500 && o && typeof o === 'object' && S.tut && (S.tut.line === 'negoEnd' || (S.tut.lq || []).includes('negoEnd'))) { T1_NEGO.c = o; tutDraw(); return; } return o0.apply(this, arguments); }; }
+{ const b0 = bizTake; bizTake = function(i, nego){ if (nego && t1On() && tutCur && tutCur.n === 5) T1_NEGO = { t:performance.now() }; return b0.apply(this, arguments); }; }   /* 檢查員 1：「談完了」那句是談完之後才排進去，扣卡不能等它排好；教到第 5 步時談條件就先扣住 */
+{ const o0 = openMission; openMission = function(o){ if (T1_NEGO && !T1_NEGO.c && performance.now() - T1_NEGO.t < 1500 && o && typeof o === 'object') { T1_NEGO.c = o; T1_NEGO.t = performance.now(); tutDraw(); return; } return o0.apply(this, arguments); }; }
 { const l0 = t1LineOk; t1LineOk = function(){ const k = S && S.tut && S.tut.line, r = l0.apply(this, arguments); if (k === 'negoEnd' && T1_NEGO && T1_NEGO.c) { const c = T1_NEGO.c; T1_NEGO = null; setTimeout(() => { try { if (S.offers.includes(c) || S.agTasks.includes(c)) openMission(c); } catch (e) { console.error(e); } }, 400); } return r; }; }
+setInterval(() => { try { if (T1_NEGO && T1_NEGO.c && performance.now() - T1_NEGO.t > 3000 && !(S.tut && (S.tut.line === 'negoEnd' || (S.tut.lq || []).includes('negoEnd')))) { const c = T1_NEGO.c; T1_NEGO = null; openMission(c); } } catch (e) {} }, 1000);   // 保險：扣住了卻沒排進「談完了」，3 秒後照常開卡

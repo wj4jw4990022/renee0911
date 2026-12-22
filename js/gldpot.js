@@ -13,12 +13,12 @@ const gpPend = () => !!(S && S.gp && S.gp.day === dk() && !S.gp.put);   // 還�
 // 現在能不能講那一句（跟新手其他的話同一套規矩）
 const gpFree = () => !offline && !S.paused && !S.q && !S.bq && !(typeof tutCur !== 'undefined' && tutCur) && !(S.tut && (S.tut.line || S.tut.fk))
   && (typeof t1Free !== 'function' || t1Free()) && !(typeof popBusy === 'function' && popBusy()) && !(typeof uiBusy === 'function' && uiBusy())
-  && (typeof t1LineVis !== 'function' || t1LineVis()) && !isAsleep() && !document.querySelector('#pop.on');
-function gpSay(t){ say(t); if (typeof t1Gap === 'function') t1Gap(); }
+  && (typeof t1LineVis !== 'function' || t1LineVis()) && !isAsleep() && !document.querySelector('#pop.on') && !S.agOut && !(typeof DR !== 'undefined' && DR) && !(typeof LFE !== 'undefined' && LFE);   // 檢查員 B：大事對話、小劇場、你出門時先不講
+function gpSay(t){ TALKN++; try { say(t); } finally { TALKN--; } if (typeof t1Gap === 'function') t1Gap(); }   // 檢查員 8：也寫進訊息列
 // 他從櫃子拿完：第一次講公會那句（講了就不講原本拿完那句）；回傳 true＝講了
-function gpSayBox(h){ if (!gpOn() || S.gpS1 || !S.gp || !gpFree()) return false; S.gpS1 = 1; gpSay(GP_L1); return true; }
+function gpSayBox(h){ if (!gpOn()) return false; if (!S.gpS1 && S.gp && gpFree()) { S.gpS1 = 1; gpSay(GP_L1); } return true; }   // 檢查員 2：前兩個月是公會補的，不講原本「櫃子空了／謝啦老闆」那組
 // 每一格（村子的 vilTick 後面）：該不該叫小弟出發、小弟跑到哪、第 3 個月那句
-function gpTick(dt, now){ const h = H(); if (!h || offline) return;
+function gpTick(dt, now, rt){ const h = H(); if (!h || offline) return;
   const hr = hourOf(), inV = heroMapRaw(h) === 'vil', alive = !['dead', 'retired', 'left', 'dying'].includes(h.act);
   gpAskTick(h, hr, inV, alive);
   if (!gpRun()) { if (GPV && GPV.ph !== 'back') { GPV.ph = 'back'; GPV.tb = 1; } if (!GPV) return; }
@@ -26,14 +26,16 @@ function gpTick(dt, now){ const h = H(); if (!h || offline) return;
     if (hr >= 15 || V.x === VD.gate) { const n = gpOn() ? { h:Math.max(0, GP_W.h - gpHave(h, 'h') - gpBox('h')), m:Math.max(0, GP_W.m - gpHave(h, 'm') - gpBox('m')) } : gpPayN(h, 1);
       S.gp = { day:dk(), n, put:n.h + n.m ? 0 : 1 }; GPV = null; } }
   if (!gpPend()) { if (GPV && GPV.ph !== 'back') { GPV.ph = 'back'; GPV.tb = 1; } }
-  else if (!GPV) GPV = { x:VD.gate, ph:'go', a:0, t:0, k:0 };   // 剛叫、或重新整理過：從村口出發
+  else if (!GPV) GPV = { x:VD.gate, ph:'go', a:0, t:0, k:S.gp.k || 0, k0:S.gp.k || 0 };   // 剛叫、或重新整理過：從村口出發
   if (!GPV || !BOX_POS) return;
   const sx = BOX_POS[0] - 14, d = dt * GP_SPD;
-  if (GPV.ph === 'go') { GPV.a = Math.min(1, GPV.a + dt / .4); GPV.x = Math.max(sx, GPV.x - d); if (GPV.x <= sx) { GPV.ph = 'put'; GPV.t = 0; } }
-  else if (GPV.ph === 'put') { GPV.t += dt; const L = gpList(), k = Math.min(L.length, Math.floor(Math.max(0, GPV.t - .6) / GP_PUT));
-    while (GPV.k < k) { const t = L[GPV.k++], kk = potKey(t, 0); potBox()[kk] = (potBox()[kk] || 0) + 1; }   // 落到架上那一刻才真的進櫃子
-    if (GPV.k >= L.length && GPV.t > .6 + L.length * GP_PUT + .5) { S.gp.put = 1; GPV.ph = 'back'; GPV.tb = 0; if (typeof renderAll === 'function') renderAll(); } }
-  else if (GPV.ph === 'back') { GPV.tb = (GPV.tb || 0) + dt; if (GPV.tb < .35) return; GPV.x += d; if (GPV.x >= VD.gate) GPV.a = Math.max(0, GPV.a - dt / .4); if (GPV.a <= 0) GPV = null; } }
+  if (GPV.ph === 'go') { GPV.a = Math.min(1, GPV.a + rt / .4); GPV.x = Math.max(sx, GPV.x - d); if (GPV.x <= sx) { GPV.ph = 'put'; GPV.t = 0; } }
+  else if (GPV.ph === 'put') { GPV.t += rt; const L = gpList(), k = Math.min(L.length, GPV.k0 + Math.floor(Math.max(0, GPV.t - .6) / GP_PUT));   // 檢查員 5：放上架照畫面的秒數，快轉也看得到一瓶一瓶
+    while (GPV.k < k) { const t = L[GPV.k], pp = potP();   // 落到架上那一刻才真的進櫃子；第 3 個月起這一刻才扣錢（檢查員 6：重新整理、中途關掉不會多放、白扣）
+      if (!gpOn() && S.gpPay === 1) { if ((S.gold || 0) < pp) { GPV.k = L.length; break; } S.gold -= pp; finAdd('pot', -pp, '藥水 1 瓶'); }
+      GPV.k++; S.gp.k = GPV.k; const kk = potKey(t, 0); potBox()[kk] = (potBox()[kk] || 0) + 1; }
+    if (GPV.k >= L.length && GPV.t > .6 + (L.length - GPV.k0) * GP_PUT + .5) { S.gp.put = 1; GPV.ph = 'back'; GPV.tb = 0; if (typeof renderAll === 'function') renderAll(); } }
+  else if (GPV.ph === 'back') { GPV.tb = (GPV.tb || 0) + rt; if (GPV.tb < .35) return; GPV.x += d; if (GPV.x >= VD.gate) GPV.a = Math.max(0, GPV.a - rt / .4); if (GPV.a <= 0) GPV = null; } }
 const gpList = () => { const n = S.gp ? S.gp.n : { h:0, m:0 }, L = []; for (let i = 0; i < n.h; i++) L.push('h'); for (let i = 0; i < n.m; i++) L.push('m'); return L; };
 // 畫小弟（世界座標；村子前景畫完之後）
 function gpDraw(now){ if (!GPV || !BOX_POS || offline) return; const y = V_WALK + VOFF[0], x = Math.round(GPV.x), [cx, gy] = BOX_POS;
@@ -43,14 +45,14 @@ function gpDraw(now){ if (!GPV || !BOX_POS || offline) return; const y = V_WALK 
   if (GPV.ph !== 'put') prBox(x, y - hop, !left);   // 背在背上
   drawSprite(ctx, PR_P, x, Math.round(y - hop), false, now, { moving:mv, left:GPV.ph === 'put' ? false : left, noEmo:true });
   if (GPV.ph === 'put') { prBox(x + 7, y - 2, false);   // 抱在前面，面向櫃子
-    const L = gpList(); for (let i = GPV.k; i < L.length; i++) { const q = (GPV.t - .6 - i * GP_PUT) / GP_PUT; if (q < 0 || q >= 1) continue;   // 從藥箱跳到架上
+    const L = gpList(); for (let i = GPV.k; i < L.length; i++) { const q = (GPV.t - .6 - (i - GPV.k0) * GP_PUT) / GP_PUT; if (q < 0 || q >= 1) continue;   // 從藥箱跳到架上
       const t = L[i], sx0 = x + 8, sy0 = y - 14, tx = cx - 6 + (gpBox(t) % 4) * 3, ty = gy - 24 + ({ h:3, s:10, m:17 }[t] || 3) - 2, e = q * q * (3 - 2 * q);
       boxBottle(sx0 + (tx - sx0) * e - 3, sy0 + (ty - sy0) * e - Math.sin(q * Math.PI) * 10 - 5, t); }
     emoAt('認真', x, y - 24, now); }
   ctx.restore(); }
 // 櫃子：小弟放藥水時門打開
 { const o0 = boxOpenAt; boxOpenAt = function(now){ const v = o0(now); if (GPV && GPV.ph === 'put') return Math.max(v, clamp(GPV.t / .45, 0, 1)); if (GPV && GPV.ph === 'back' && GPV.tb < .35) return Math.max(v, 1 - GPV.tb / .35); return v; }; }
-{ const v0 = vilTick; vilTick = function(dt0, now){ const r = v0.apply(this, arguments); try { gpTick(dt0 * Math.max(0, Math.min(G_MUL, 30)), now); } catch (e) { console.error(e); } return r; }; }
+{ const v0 = vilTick; vilTick = function(dt0, now){ const r = v0.apply(this, arguments); try { gpTick(dt0 * Math.max(0, Math.min(G_MUL, 30)), now, G_MUL > 0 ? dt0 : 0); } catch (e) { console.error(e); } return r; }; }
 { const f0 = drawVilFront; drawVilFront = function(now){ f0.apply(this, arguments); try { gpDraw(now); } catch (e) { console.error(e); } }; }
 // 他下班要不要去拿（試跑：他回村那一刻就決定了去商店，小弟才剛出發；19 點後才回村時原本 20 點後就不去了，隔天身上 0 瓶出門）
 // → 今天公會有送：先去櫃子（小弟還在放就站在櫃子前等），拿完才照原本去商店或回家；晚上 9 點半前、有空就去，不等原本下班買東西的時段
@@ -68,19 +70,18 @@ const GP_PAY_H = 3, GP_Q1 = '公會的藥水送到上個月為止，之後要自
 const gpRun = () => gpOn() || !!(S && S.gpPay === 1);   // 今天小弟要不要送：前兩個月公會送；之後你答應了由事務所出
 // 事務所出：補紅的到 3 瓶，照商店價扣事務所的錢；錢不夠就少補（pay＝真的扣錢）
 function gpPayN(h, pay){ const need = Math.max(0, GP_PAY_H - gpHave(h, 'h') - gpBox('h')), pp = potP(), n = Math.min(need, Math.max(0, Math.floor((S.gold || 0) / pp)));
-  if (pay && n) { S.gold -= n * pp; finAdd('pot', -n * pp, `藥水 ${n} 瓶`); }
   if (pay && n < need && S.gpShort !== dk()) { S.gpShort = dk(); ev('warn', '藥水', `事務所的錢不夠，只補了 ${n} 瓶血量藥水`); if (!offline && gpFree()) say(n ? `事務所也緊，這次先帶 ${n} 瓶。` : '事務所也緊……這次沒有藥水，我小心一點。'); }
   return { h:n, m:0 }; }
 // 他開口問：第 3 個月第一次下班；不答應的話，之後身上紅藥水剩 1 瓶以下、自己又買不起時再問（一個月最多一次）
 function gpAskTick(h, hr, inV, alive){ if ((S.gen || 1) !== 1 || S.day < 2 || !S.gp || S.gpPay === 1 || !inV || !alive || h.act === 'bed' || (h.bedDays || 0) > 0 || hr < 17 || hr >= 21.5 || S.q || !gpFree()) return;
-  if (!S.gpS3) { S.gpS3 = 1; S.gpAskM = S.day; ask('gpPay', GP_Q1, GP_OPT.slice(), {}, 1); return; }
+  if (!S.gpS3) { S.gpS3 = 1; S.gpAskM = S.day; if ((h.wallet || 0) - (typeof rentDue === 'function' ? rentDue(h) : 0) >= GP_PAY_H * potP()) { S.gpPay = 0; gpSay('公會的藥水送到上個月為止，之後我自己買。'); return; }   /* 檢查員 3：錢包夠就不開口要 */ ask('gpPay', GP_Q1, GP_OPT.slice(), {}, 1); return; }
   if (S.gpPay === 0 && S.gpAskM !== S.day && potTot(h) <= 1 && (h.wallet || 0) - (typeof rentDue === 'function' ? rentDue(h) : 0) < potP()) { S.gpAskM = S.day; ask('gpPay', GP_Q2, GP_OPT.slice(), {}, 1); } }
 QH.gpPay = function(i){ if (typeof t1Gap === 'function') t1Gap();
   if (i === 0) { S.gpPay = 1; say('謝啦！小弟會照樣把藥水送到事務所，錢記在事務所帳上。想讓我自己買，在「倉庫 › 藥水」關掉就好。'); }
   else { S.gpPay = 0; if (i === 1) say('好吧，我自己省著點用。'); } };   // 沒回（時間到）就當不答應，不講話
 // 倉庫 › 藥水 最下面的開關（問過才出現）
 function gpPayRow(){ if (S.gpPay == null) return ''; const on = S.gpPay === 1;
-  return `<div class="ptr"><span class="pti">${IC('金幣', 2)}</span><span class="ptm">藥水錢事務所出 <span class="hq"${TIPA('問號', '藥水錢事務所出', '開著時，驛站小弟每天傍晚把血量藥水送到事務所的櫃子，補到他身上加櫃子共 3 瓶，照商店價從事務所扣錢（月結卡「藥水」那行）。事務所的錢不夠就少補幾瓶。關掉就換他自己用錢包買，他會先留房租。')}>${IC('問號', 2)}</span><small>${on ? '開著：每天補血量藥水到 3 瓶' : '關著：他自己買'}</small></span><button class="ptg" data-b="po_gp">${on ? '關掉' : '打開'}</button></div>`; }
+  return `<div class="ptr"><span class="pti">${IC('金幣', 2)}</span><span class="ptm">藥水錢事務所出 <span class="hq"${TIPA('問號', '藥水錢事務所出', '開著時，他每天回村後，驛站小弟把血量藥水送到事務所的櫃子，補到他身上加櫃子共 3 瓶，照商店價從事務所扣錢（月結卡「藥水」那行）。事務所的錢不夠就少補幾瓶。關掉就換他自己用錢包買，他會先留房租。')}>${IC('問號', 2)}</span><small>${on ? '開著：每天補血量藥水到 3 瓶' : '關著：他自己買'}</small></span><button class="ptg" data-b="po_gp">${on ? '關掉' : '打開'}</button></div>`; }
 function gpPaySet(){ S.gpPay = S.gpPay === 1 ? 0 : 1; toast(S.gpPay ? '藥水錢改由事務所出' : '藥水改回他自己買'); renderAll(); if (typeof save === 'function') save(); }
 // 離開遊戲時：開著就每天直接補（沒人看，不演小弟）
-{ const s0 = heroShop; heroShop = function(){ try { if (offline && S.gpPay === 1 && H()) { const h = H(), n = gpPayN(h, 1); if (n.h) h.pots = (h.pots || 0) + n.h; } } catch (e) { console.error(e); } return s0.apply(this, arguments); }; }
+{ const s0 = heroShop; heroShop = function(){ try { if (offline && S.gpPay === 1 && H()) { const h = H(), n = gpPayN(h, 1); if (n.h) { const g = n.h * potP(); S.gold -= g; finAdd('pot', -g, `藥水 ${n.h} 瓶`); h.pots = (h.pots || 0) + n.h; } } } catch (e) { console.error(e); } return s0.apply(this, arguments); }; }

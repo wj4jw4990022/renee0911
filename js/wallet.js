@@ -92,7 +92,7 @@ const rentDue = h => !h || h.house || (h.born != null && S.day - h.born < 1) || 
 // §錢-2 ② 87-17（開發者 12/20）：他要藥水時先拿事務所櫃子裡的（小瓶先拿），不夠才自己買；B＝從櫃子拿、L＝要買的
 function potWant(h, noRent){ const W = ({ cert:[10, 8, 8], health:[10, 8, 6], seiko:[4, 3, 3] }[h.goal] || [8, 6, 5]).slice(), e = h.goal === 'etf', L = [], B = []; let w = Math.max(0, (h.wallet || 0) - (noRent ? 0 : rentDue(h)));   /* noRent：v22.96 看「不留房租的話會不會買」 */
   if (typeof otAllOn === 'function' && otAllOn() && !offline) W[1] += 3;   // §夜-3 v23.07：加班開著，體力藥水多帶 3 瓶
-  if (typeof gpOn === 'function' && gpOn()) { W[0] = Math.min(W[0], GP_W.h); W[2] = Math.min(W[2], GP_W.m); }   // §D3-3a v23.09：前兩個月公會送的夠用（紅 5、藍 3），不再另外去買紅的、藍的
+  if (typeof gpOn === 'function' && gpOn()) { W[0] = Math.min(W[0], GP_W.h); W[2] = Math.min(W[2], GP_W.m); } else if (S && S.gpPay === 1) W[0] = Math.min(W[0], GP_PAY_H);   /* §D3-3b 檢查員 A：事務所出的時候，紅的他不另外自己買 */   // §D3-3a v23.09：前兩個月公會送的夠用（紅 5、藍 3），不再另外去買紅的、藍的
   const bx = typeof potBox === 'function' ? potBox() : {}, PF = { pots:['h', 'pots', 'potM', 'potL'], staPots:['s', 'staPots', 'staM', 'staL'], mpPots:['m', 'mpPots', 'mpM', 'mpL'] };
   const f = (k, nm, want, pr, mul) => { let n = 0; want = Math.min(POT_MAX, want); const [t, ...F] = PF[k]; let have = F.reduce((a, x) => a + (h[x] || 0), 0);
     for (let i = 0; i < 3 && have < want; i++) { const u = Math.min(want - have, bx[potKey(t, i)] || 0); if (u > 0) { B.push({ t, i, f:F[i], k, nm:`${nm}${i ? `（${PSZ[i]}）` : ''}`, n:u }); have += u; } }
