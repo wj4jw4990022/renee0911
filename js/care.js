@@ -86,7 +86,7 @@ QH.care = function(i, d){ const h = H(), id = d && d.id; if (!h) return;
   if (id === 'quit') { if (i === 0) { if (carePay(600)) careQ('cquit', { ask:1, paid:600 }); } else adj('mood', -2); return; }
   if (id === 'broke') { const adv = d.adv || 0, j = adv ? i - 1 : i;   // 有預支時第一個選項是預支，其他往後一格
     if (adv && i === 0) { if (S.gold < adv) { toast('錢不夠'); say('沒關係，我再撐一下'); return; } const P = payS(); S.gold -= adv; finAdd('pay', -adv); P.due -= adv; P.advM = S.day; h.wallet += adv; if (typeof wlAdd === 'function') wlAdd(h, 'case', adv, '預支勇者薪酬'); adj('trust', 2); ev('', '勇者薪酬', `預支了 ${fmt(adv)} 金薪酬給${h.name}，月底發的時候扣掉`); if (!offline) say(pickS(['謝啦老闆，救了我一命', '太好了，這樣藥水買得起了', '月底記得扣喔，謝啦'])); return; }
-    if (j === 0) { if (carePay(100, 'care')) { careQ('callow', { ask:1, paid:100, fin:'care' }); toast('零用錢等他回事務所時，你拿給他'); } } else adj('mood', -2); return; }   // v22.90（Duet v22.89 第 3 局：扣了錢，他的錢包沒多）：說清楚是見到他時才交
+    if (j === 0) { if (carePay(100, 'care')) { CARE_FX.callow(h, {}); if (!offline) { buyFx([{ ic:'金幣', t:'+100' }]); say(pickS(['謝謝老闆，我會省著用', '太好了，今天可以吃飽了', '……謝謝。你都沒問我花去哪了'])); } } else say('沒關係，我再撐一下'); } else adj('mood', -2); return; }   // 方絢 12/22（第二階段試跑第 13 條）：他當面開口、你答應，當場就給（頭上彈出金幣牌子）。照顧頁按「多給 100」照舊由你走去拿給他
   if (id === 'train') { const c = careCoachC(h); if (i === 0 || i === 1) { if (carePay(c)) careQ('ctrain', { ask:1, me:i === 0 ? 1 : 0, paid:c }); } else adj('mood', -2); return; }
 };
 
