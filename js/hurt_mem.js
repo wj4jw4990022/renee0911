@@ -15,7 +15,7 @@ const hmOn = () => !offline && !!(HM || HMP);   // 演的時候：時鐘、怪�
 const hmShown = () => !!HM && !HM_CHK && HM.t >= 0;
 
 // ---------- 記下來：在哪裡、被哪種怪、怎麼活下來的 ----------
-const hmNm = nm => String(nm || '').replace(/^發狂的|^頭目/, '');
+const hmNm = nm => String(nm || '').replace(/^(?:發狂的|躲在暗處的|頭目)+/, '');
 // 同一種怪：夜行版、發狂的都算原本那種；守門有自己的勝利畫面、魔王有自己的結局，都不記
 function hmKey(nm){ nm = hmNm(nm); if (!nm || nm === '魔王' || nm === BOSS.n || nm === BOSS2.n || GATE_N.includes(nm)) return null;
   for (let z = 0; z < NIGHT_NM.length; z++) { const i = NIGHT_NM[z].indexOf(nm); if (i >= 0) return MON_NAMES[z][i]; } return nm; }
@@ -34,9 +34,12 @@ function hmSrc(h, why){ const o = HM_O, s = {};
 const hmBusy = () => { HM_CHK = 1; try { return wpBusy() || mapCovered(); } finally { HM_CHK = 0; } };   // 問題框、大事、選單、小卡、教學框、暫停
 const hmOther = h => !!(TA || GWIN || ELX || TS || WR || CH || V.look || tfOther() || (typeof FORKFX !== 'undefined' && FORKFX));   // 別的演出正在演、鏡頭在看別的地方
 const hmSee = h => !heroHidden(h) && heroMap(h) === 'wild' && tfSeen(h.x, h.y);
+const hmTutOn = () => { const b = $('tutB'); return taTut() || !!(b && !b.hidden); };   // 教學框掛著：這次不演、不算演過，下次再演（框可能掛很久，不能停著時鐘等）
+const hmWhere = h => [h.act, h.zone, h.act === 'hunt' ? h.cell : '', h.gateGo].join('|');   // 他在做什麼、在哪一區哪一層：變了＝你叫他去做別的
+const hmZn = h => { const z = h.act === 'mission' && h.mission ? h.mission.z : h.zone; return ZONES[z] ? ZONES[z].n : '野外'; };
 // ② 打倒一隻（combat.js mStep 直接叫；野外、精英怪和寶箱怪在下面包）
 function hmKill(nm, h, fx){ const M = h && h.hm; if (offline || HM || !M || M.w || !M.foe || h !== H() || hmKey(nm) !== M.foe) return;
-  const s0 = fx && fx.seg && fx.seg[0]; HMP = { h, nm:hmNm(nm), act:h.act, left:!!s0 && s0.x < h.x, till:fx ? fx.t + fxDly(fx) * 1000 + 1150 : 0 }; }   // till：倒下、淡掉的動畫跑完
+  const s0 = fx && fx.seg && fx.seg[0]; HMP = { h, nm:hmNm(nm), at:hmWhere(h), zn:hmZn(h), left:!!s0 && s0.x < h.x, till:fx ? fx.t + Math.max(fxDly(fx) * 1000 + 1150, taFxMs(fx)) : 0 }; }   // till：倒下淡掉、傷害數字飄完
 { const k0 = monKilled; monKilled = function(h, m, M, r, fx, side){ k0(h, m, M, r, fx, side); if (!side) hmKill(M.nm, h, fx); }; }   // side＝旁邊被掃到的，他還在跟面前那隻打，不演
 { const e0 = eliteDuel; eliteDuel = function(h, e, win, apply){ let X = null; e0(h, e, win, () => { apply(); if (win && X && X.e.z >= 0) hmKill(X.e.mimic ? '寶箱怪' : ELITE_N[X.e.z], h, null); }); X = ELX; }; }
 // ① 走到那個地方前面
@@ -46,19 +49,19 @@ function hmPassTry(h, now){ const M = h.hm; if (!M || M.p || M.x == null || now 
   const mv = (h._wayX != null ? h._wayX : h.tx) - h.x, dir = Math.sign(mv), ahead = (M.x - h.x) * dir; if (Math.abs(mv) < 12 || ahead < -10) return false;   // 要正在走、而且是往那邊走
   const L = h.leg, o = h.act === 'mission' ? h.mission : null; if ((L && ((L.mode && L.mode !== 'walk') || L.stop > now)) || h.dlv || h.dlv2 || h.gSpot || (o && withPerson(o))) return false;   // 騎馬坐車、有人跟著
   const r = ZONES[M.z].rect0, gx = ahead >= 14 ? M.x : clamp(h.x + dir * 22, r[0] + 10, r[2] - 10);
-  if (heroFx(h, now) || (h.target && Math.abs(h.target.x - h.x) < 40)) return false;   // 正在打怪
+  if (heroFx(h, now) || (h.target && Math.abs(h.target.x - h.x) < (RANGED(h) ? RANGE_FAR : 0) + 45) || (h.act === 'hunt' && mons.some(m => m.z === M.z && m.mob && Math.abs(m.x - h.x) < 70))) return false;   // 正在打怪、有怪追著
   const near = m => !m.kt && Math.abs(m.y + 4 - h.y) < 14 && (Math.abs(m.x - gx) < 20 || Math.abs(m.x - h.x) < 20), sc = SCN && !SCN.off && SCN.z === M.z; if ((sc ? SCN.mobs : mons.filter(m => m.z === M.z)).some(near)) return false;   // 有怪站在那裡
-  if (S.bq || hmOther(h) || hmBusy() || taTut() || meetHold() || heroTalking() || !hmSee(h)) return false;
-  HM = { k:'pass', h, act:h.act, t:0, at:now, left:dir < 0, gx:Math.round(gx) }; return true; }
+  if (S.bq || hmOther(h) || hmBusy() || hmTutOn() || meetHold() || heroTalking() || !hmSee(h)) return false;
+  HM = { k:'pass', h, wh:hmWhere(h), t:0, at:now, left:dir < 0, gx:Math.round(gx) }; return true; }
 // 每一格問一次（main.js slowMul）：回 0＝時鐘停住、null＝沒在演
 function hmSlow(){ try { return hmStep(); } catch (e) { console.error(e); HM = HMP = null; return null; } }   // 出錯就收掉，時鐘不能一直停著
 function hmStep(){ const h = H(), now = performance.now();
-  if (HMP) { const P = HMP; if (P.h !== h || P.act !== h.act || h.hw || hmOther(h) || !hmSee(h)) { HMP = null; return null; }   // 打完就撤退、接著遇到精英怪、看不到：不演，下次打倒再演
-    if (hmBusy()) return 0; HMP = null; HM = { k:'win', h, act:h.act, t:-Math.max(0, P.till - now), at:now, left:P.left, nm:P.nm }; }
+  if (HMP) { const P = HMP; if (P.h !== h || P.at !== hmWhere(h) || h.hw || hmOther(h) || hmTutOn() || !hmSee(h)) { HMP = null; return null; }   // 打完就撤退、接著遇到精英怪、看不到：不演，下次打倒再演
+    if (hmBusy()) return 0; HMP = null; HM = { k:'win', h, wh:P.at, zn:P.zn, t:-Math.max(0, P.till - now), at:now, left:P.left, nm:P.nm }; }
   if (!HM && !hmPassTry(h, now)) return null;
   const A = HM, dt = Math.min(100, Math.max(0, now - A.at)); A.at = now;
   if (A.h !== h) { HM = null; return null; }
-  if (A.act !== h.act || heroHidden(h)) { hmEnd(); return null; }   // 演到一半你叫他去做別的：馬上收
+  if (A.wh !== hmWhere(h) || heroHidden(h)) { hmEnd(); return null; }   // 演到一半你叫他去做別的：馬上收
   if (hmBusy()) return 0;
   A.t += dt; if (A.t < 0) return 0;
   if (A.k === 'pass') { if (A.t >= HM_T1.say && !A.said) { A.said = 1; hmSay(HM_LINE[h.hm && h.hm.how] || HM_LINE.walk); } if (A.t >= HM_T1.end) { hmEnd(); return null; } }
@@ -81,7 +84,7 @@ function hmSnap(){ const A = HM; if (!A || A.k !== 'win' || A.img || A.t < HM_T2
 function hmBox(){ const h = HM.h, w = 80 * cam.z, hh = w * 204 / 360, x = 180 + (h.x - cam.x) * cam.z, y = SH / 2 + (h.y - cam.y) * cam.z; return { x:clamp(x - w / 2, 0, Math.max(0, 360 - w)), y:clamp(y - hh * .82, 0, Math.max(0, SH - hh)), w, h:hh }; }
 const hmCap = A => `這次換他贏${A.nm}了！`;
 function hmAlbum(A){ const h = A.h; if (A.saved || !A.img || !h.hm) return; A.saved = 1; h.hm.w = 1;
-  try { albLoad().push({ g:h.gen || S.gen, d:S.day, age:Math.floor(h.age), t:hmCap(A), img:A.img.toDataURL('image/jpeg', .82), nm:h.name, z:h.act === 'mission' && h.mission && ZONES[h.mission.z] ? ZONES[h.mission.z].n : ZONES[h.zone] ? ZONES[h.zone].n : '野外', sc:3 }); albSave(); } catch (e) { console.error(e); } }   // 另外多收一張，不跟每個月那張搶
+  try { albLoad().push({ g:h.gen || S.gen, d:S.day, age:Math.floor(h.age), t:hmCap(A), img:A.img.toDataURL('image/jpeg', .82), nm:h.name, z:A.zn, sc:3, hm:1 }); albSave(); } catch (e) { console.error(e); } }   // 另外多收一張，不跟每個月那張搶（hm:1：月結卡先挑別張，monthcard.js）
 
 // ---------- 畫 ----------
 const hmStar = () => haSpr('hm_star', ['..Y..', '..Y..', 'YYWYY', '..Y..', '..Y..'], { Y:'#ffd75e', W:'#fff8dc' });
