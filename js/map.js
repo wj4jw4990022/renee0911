@@ -155,7 +155,7 @@ function vilGoal(h){
 function insideEmo(h){ const k = V.inside;
   if (k === 'home') return sleeping() ? '想睡' : h.act === 'slack' ? '累' : h.mood < 35 ? '難過' : '開心';
   if (k === 'tavern') return h.mood < 35 ? '難過' : youth(h) ? '開心' : '喝醉';   // v21.51 少年
-  if (k === 'clinic') return h.act === 'mission' && h.mission && h.mission.ag === 'trial' ? '緊張' : '好痛';
+  if (k === 'clinic') return h.act === 'mission' && h.mission && h.mission.ag === 'trial' ? '緊張' : EMO_OF.hurt;
   if (k === 'office') return '認真';
   return '開心'; }
 function doorEmo(now){ const h = H(), wx = VD[V.inside]; if (wx == null) return; const wy = V_BASE - 22 + VOFF[VT[V.inside] || 0] + Math.sin(now / 500) * 1.5, sx = 180 + (wx - cam.x) * cam.z, sy = SH / 2 + (wy - cam.y) * cam.z;
@@ -1630,7 +1630,13 @@ function kenCanvas(h, kind, f, expr, armed){
   SPR_CACHE.set(key, cv); return cv;
 }
 // 表情泡泡：狀態 → 泡泡名稱
-const EMO_OF = { happy:'開心', blush:'害羞', love:'戀愛', angry:'生氣', sad:'難過', nervous:'緊張', tired:'累', sleepy:'想睡', sick:'生病', hurt:'好痛', ouch:'好痛', serious:'認真', down:'沮喪', surprise:'驚訝', puzzled:'疑惑', idea:'想到了', money:'想要錢', speechless:'無言', drunk:'喝醉' };
+// 受傷的圖示：泡泡裡兩滴血（方絢 12/22 選「丁」，取代 OK 繃；宿醉、滑倒還是用「好痛」）。外框沿用「好痛」那張的泡泡，只換裡面的圖
+{ const e = ART.emo['好痛'], w = e.w, G = [...e.px], c = i => ART.ch[i], P = { k:c(0), D:c(ART.pal.indexOf('#de4646')), d:c(ART.pal.indexOf('#a02830')), p:c(ART.pal.indexOf('#f49696')) };
+  for (let y = 2; y <= 12; y++) for (let x = 1; x <= 17; x++) G[y * w + x] = c(1);
+  ['....k........', '...kDk.......', '...kDk.......', '..kDDDk......', '.kDDDDDk..k..', '.kDpDDDk.kDk.', 'kDppDDDDkkDk.', 'kDpDDDDDkDDDk', 'kDDDDDDdkDpdk', '.kDDDDdk.kdk.', '..kkkkk...k..'].forEach((r, y) => [...r].forEach((q, x) => { if (q !== '.') G[(y + 2) * w + x + 3] = P[q]; }));
+  ART.emo['流血'] = { ...e, px:G.join('') }; }
+const bleedOn = h => !!h && (!!h.hw || (h.hurtEnd != null && dk() <= h.hurtEnd));   // 躺床是因為受傷才冒兩滴血；生病、累倒、復健維持「好痛」
+const EMO_OF = { happy:'開心', blush:'害羞', love:'戀愛', angry:'生氣', sad:'難過', nervous:'緊張', tired:'累', sleepy:'想睡', sick:'生病', get hurt(){ return bleedOn(H()) ? '流血' : '好痛'; }, ouch:'好痛', serious:'認真', down:'沮喪', surprise:'驚訝', puzzled:'疑惑', idea:'想到了', money:'想要錢', speechless:'無言', drunk:'喝醉' };
 const EMO_CV = {};
 function emoStrip(nm){ if (EMO_CV[nm]) return EMO_CV[nm]; const e0 = ART.emo[nm]; if (!e0) return null;
   // 12/17 畫風檢查：情緒泡泡原本外框只有 1 格，每格四周各留 1 格空，外面再描一圈 #3f2631，外框變 2 格粗（跟勇者一樣）
@@ -1697,6 +1703,7 @@ function drawSprite(c, h, x, y, lying, now, opt){
   const far = moving && Math.abs(gx - h.x) > 20;   // v21.38（錯 S）：一次要走一段距離時臉朝走的方向；站著打、往後小退一步才朝敵人
   const left = opt ? opt.left : foe && !far ? foe.x < h.x : moving && gx < h.x - .6;
   if (lying) kind = 'down';
+  else if (opt && opt.pose) { kind = opt.pose[0]; f = opt.pose[1]; }   // §D4-4：性格動作指定姿勢（trait_act.js）
   else if (opt && opt.atk) { kind = 'attack'; f = Math.floor(now / 100) % 6; }
   else if (opt && opt.atkT != null && now >= opt.atkT && now - opt.atkT < 600) { kind = 'attack'; f = Math.min(5, Math.floor((now - opt.atkT) / 100)); }   // v17.49：指定這一下揮擊的時間（村子裡的鬥技場）
   else if (!opt && heroFx(h, now) && heroFx(h, now).hits) { const fx = heroFx(h, now), wp = EQ_WP[h.cls] || 'sword';   // v18.6：每打一下揮一次（跟跳出來的數字對上）
@@ -1709,7 +1716,7 @@ function drawSprite(c, h, x, y, lying, now, opt){
   // §D4-2 12/20：受傷走回來——腳步慢一半、踩到痛的那隻腳身體往下沉一格；走幾步停下來喘氣（站著不動）；重傷手上撐一根樹枝
   const limp = c === ctx && !lying && hwOn(h) && h === H() && !(heroMap(h) === 'vil' && vCarry() && !vMeet()) && (kind === 'walk' || kind === 'idle'); let dip = 0;
   if (limp && kind === 'walk') { if (hwPause(now) && !(heroMap(h) === 'vil' && V.pk)) { kind = 'idle'; f = 0; dip = Math.floor(now / 350) % 2; } else { f = Math.floor(now / 230) % 4; dip = f % 2 ? 1 : 0; } }
-  const expr = opt && opt.expr || exprOf(h), cv = kenCanvas(h, kind, f, expr, !opt && ['idle', 'walk'].includes(kind)), sc = opt && opt.scale || KEN_SCALE;
+  const expr = opt && opt.expr || exprOf(h), cv = kenCanvas(h, kind, f, expr, (!opt || !!opt.armed) && ['idle', 'walk'].includes(kind)), sc = opt && opt.scale || KEN_SCALE;
   // 像素對齊：在螢幕座標用整數倍放大，每個像素一樣大
   const t = c.getTransform(), p = Math.max(1, Math.round(sc * t.a)), sx = Math.round(t.a * x + t.e), sy = Math.round(t.d * y + t.f) + dip * p;
   if (c === ctx && S && h === S.hero && HERO_SCR) HERO_TOP = { up:HERO_SCR.y - sy + (KEN_FOOT - kenTop(['down', 'crouch'].includes(kind) ? cv : kenCanvas(h, 'idle', 0, expr, false))) * p, at:performance.now() };   // v21.53：騎馬、跳起來、躺下、包包頭、角都照實際畫的算

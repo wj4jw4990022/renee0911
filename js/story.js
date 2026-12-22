@@ -195,7 +195,7 @@ function stAsk(k, si){ const s = stS(k), D = STORY[k], c = D.ch[s.ch], Q = si ? 
 function stRefuse(h, i){ if (i === 2 && hx(h, 'H') > .75) return '要瞞著別人？我做不到';
   if (i === 0 && h.trait === 'careful') return '太危險了，我不要';
   if (i === 1 && (h.trait === 'hot' || h.trait === 'rash')) return '我不追我會睡不著'; return ''; }
-function stAuto(h, idx, no){ const want = ['brave', 'curious', 'hot', 'rash'].includes(h.trait) ? 0 : ['careful', 'calm', 'loyal'].includes(h.trait) ? 1 : hx(h, 'H') < .4 ? 2 : 1;
+function stAuto(h, idx, no){ const want = ['brave', 'curious', 'hot', 'rash'].includes(h.trait) ? 0 : ['careful', 'calm', 'loyal', 'timid'].includes(h.trait) ? 1 : hx(h, 'H') < .4 ? 2 : 1;
   const ok = idx.filter(i => !no[i]); return ok.includes(want) ? want : ok.includes(1) ? 1 : ok[0]; }
 QH.story = function(a, d){ const h = H(), k = d.k, s = stS(k), D = STORY[k], c = D.ch[d.ch]; if (!c || s.ch !== d.ch) return;
   let i = a >= 0 ? d.idx[a] : stAuto(h, d.idx, d.no || {}); if (d.no && d.no[i]) i = stAuto(h, d.idx, d.no);

@@ -109,7 +109,7 @@ let DR = null;
 // v20.98（12/8 說法標籤第三層，開發者「依推薦」）：哪個個性吃哪一套說法——每種喜歡兩套、討厭一套；副個性算一半
 // 說對：信任 +2、心情 +1，頭上換愛心；說錯：信任 −1、心情 −2，頭上換怒氣、他那句前面變「（臉一沉）」
 const BIG_WARM = [22, 23, 27];   // v20.99：只用溫暖的大事（家裡出事、朋友出事、告別）：說錯不生氣，是受傷
-const STYLE_LIKE = { brave:[['務實', '嚴格'], '關心'], careful:[['務實', '關心'], '開玩笑'], hot:[['一起感受', '開玩笑'], '務實'], calm:[['務實', '追問'], '一起感受'], curious:[['追問', '開玩笑'], '嚴格'], loyal:[['關心', '嚴格'], '追問'], proud:[['一起感受', '嚴格'], '開玩笑'], rash:[['務實', '開玩笑'], '追問'] };
+const STYLE_LIKE = { brave:[['務實', '嚴格'], '關心'], careful:[['務實', '關心'], '開玩笑'], hot:[['一起感受', '開玩笑'], '務實'], calm:[['務實', '追問'], '一起感受'], curious:[['追問', '開玩笑'], '嚴格'], loyal:[['關心', '嚴格'], '追問'], proud:[['一起感受', '嚴格'], '開玩笑'], rash:[['務實', '開玩笑'], '追問'], timid:[['關心', '一起感受'], '嚴格'], cheery:[['開玩笑', '一起感受'], '嚴格'] };
 function styleHit(h, a){ if (!h || !a) return 0; const f = (k, w) => { const L = STYLE_LIKE[k]; return !L ? 0 : L[0].includes(a) ? w : L[1] === a ? -w : 0; };
   return f(h.trait, 1) + (h.trait2 && h.trait2 !== h.trait ? f(h.trait2, .5) : 0); }
 function bigOpen(no, ctx = {}){ const E = BIGT[no], h = H(); if (!E || DR) return; const ctx0 = { flags:(ctx.flags || []).slice(), v:Object.assign({}, ctx.v || {}) }; if (BIG_CTX[no]) BIG_CTX[no](h, ctx); S.bigSeen = S.bigSeen || {}; if (typeof statPop === 'function') statPop('big'); if (ctx.fin && ctx.fin.q && typeof statUnq === 'function') statUnq(ctx.fin.q);   /* v21.49：同一題不算兩次 */

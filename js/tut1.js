@@ -52,7 +52,7 @@ const T1_CMD = ['cheer', 'talk'];
 // ---------- 不會受重傷、不會累倒 ----------
 { const n0 = nearDeath; nearDeath = function(why, z){ if (t1Safe()) { if (!clinicOn() && !(S.tut && S.tut.nd1)) H().m1Say = dk(); /* §D4-2c 第一個月：講了「差點沒命」那句就不再講「還好藥水夠」 */ injure('light', why);
     // v22.70（開發者 12/19 選「打到沒血時他講一句」）：第一次打到沒血，他講一次「差點沒命、之後不會這麼好運」，讓你知道第 3 個月起打輸會真的重傷；有教學的走教學框那一句（T1L.nd），選「不用教」的直接講
-    if (S.tut && !S.tut.nd1) { S.tut.nd1 = 1; if (!t1On()) { try { TALKN++; say(T1L.nd[0]); } finally { TALKN--; } } }
+    if (S.tut && !S.tut.nd1) { S.tut.nd1 = 1; if (!t1On()) { const q0 = SAYQ; SAYQ = null; try { TALKN++; say(T1L.nd[0]); } finally { TALKN--; SAYQ = q0; } } }
     return; } return n0(why, z); }; }   // 打到沒血也只是輕傷，不倒下、不瀕死（檢查員 4）
 { const j0 = injure; injure = function(kind, why){ if (kind === 'heavy' && t1Safe()) kind = 'light'; return j0(kind, why); }; }
 
