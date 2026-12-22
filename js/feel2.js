@@ -254,12 +254,12 @@ function flSayLater(k, t){ S.flSay = (S.flSay || []).filter(x => x.k !== k); S.f
 function flSayTick(h){ if (!S.flSay || !S.flSay.length || LFE) return; S.flSay = S.flSay.filter(x => x.hid === h.gen && dk() - x.at <= 8);
   const i = S.flSay.findIndex(x => !(S.lfeQ || []).some(y => y.k === x.k)); if (i < 0 || S.q || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return; const x = S.flSay.splice(i, 1)[0], j = x.k === 'jobup' ? 1 : 0; TALKN += j; try { say(x.t); } finally { TALKN -= j; } }   // 轉職那句是在回答你，照原本寫進訊息列
 { const k0 = lfeOk; lfeOk = function(it, h){ if (!k0(it, h)) return false; if (!['jobup', 'house', 'first'].includes(it.k)) return true; if (it.hid !== h.gen) return false;
-  if (it.k === 'jobup') return it.j === h.job; it.hr = lfeMe() && !(it.k === 'house' && famGrief(h)) ? 0 : 99;   // 你不在村子（或睡了）：這兩段是跟你說話，等你在場才演
+  if (it.k === 'jobup') return it.j === h.job; it.hr = lfeMe() && !(['house', 'jobup'].includes(it.k) && famGrief(h)) ? 0 : 99;   // 你不在村子（或睡了）：這兩段是跟你說話，等你在場才演
   return it.k === 'house' ? !!h.house : heroMapRaw(h) === 'vil' || !!V.exiting; }; }   // 已經走出村子了才演「第一天到村子」會怪：不演
 // 不管他是不是在屋裡（在屋裡時，門前小路的記號 V.pk 也一直留著，要一起看），現在能不能演
-const flCan = h => { const o = [V.inside, V.pk]; V.inside = V.pk = null; try { return lfeCanShow(h) && lfeRun() && !isAsleep(); } finally { [V.inside, V.pk] = o; } };
+const flCan = h => { const o = [V.inside, V.pk]; V.inside = V.pk = null; try { return lfeCanShow(h) && lfeRun() && !isAsleep() && !bagFxOn(); } finally { [V.inside, V.pk] = o; } };
 // 新來的人早上可能一起床就要出門：還在往村口走也算在村子裡
-const flCan1 = h => flCan(h) || (!!V.exiting && V.x != null && !V.st && !offline && !heroHidden(h) && !lfeBusy() && !h.fighting && h.act !== 'bed' && !(h.bedDays > 0) && lfeRun() && !isAsleep());
+const flCan1 = h => flCan(h) || (!!V.exiting && V.x != null && !V.st && !offline && !heroHidden(h) && !lfeBusy() && !h.fighting && h.act !== 'bed' && !(h.bedDays > 0) && lfeRun() && !isAsleep() && !bagFxOn());
 const flFeteOn = h => { const d = h.date, z = S.lz; return !!d && d.k === 'party' && d.day === dk() && !!z && z.day === dk() && z.k === 'boss' && z.dk === 'party' && !z.done && S.feteWk !== dk(); };
 function flPend(){ if (!S || LFE || offline) return; const h = H(); if (!h) return; flSayTick(h);
   if (flFeteOn(h) && (V.inside === 'tavern' || !V.inside && V.x != null && Math.abs(V.x - VD.tavern) < 34 && (V.t || 0) === (VT.tavern || 0)) && flCan(h)) { flOut(); lfeStart({ k:'fete', at:dk(), shy:hx(h, 'X') < .35 ? 1 : 0 }, 0); return; }
@@ -277,13 +277,15 @@ homeSync = flOldHome(homeSync); pipCtx = flOldHome(pipCtx); pipScene = flOldHome
 // 第一天前半段在村口：讓路的位置跟著換到村口
 { const r0 = flRoom; flRoom = function(L){ return r0.call(this, L.k === 'first' && L.g != null && L.c < 5900 ? { k:L.k, it:L.it, X:L.X + L.g, Y:L.Y, c:L.c } : L); }; }
 // 右上「跳過」：跟前代喝茶那段同一個按鈕；那一下不會點到地圖上的東西。跳過只是不看，該算的、該講的照樣有。草原那幾段（g5：比腕力中途才算勝負、守門前夜中途會問你）不給跳過
-let FL_SK = null, FL_EAT = 0;
+let FL_SK = null, FL_EAT = 0, FL_SKT = -1e4;
 const flSkOn = () => LFE && !offline && !['elder', 'dly', 'g5'].includes(LFE.k) && lfeRun(LFE.end);
 { const p0 = drawPip; drawPip = function(now){ p0(now); FL_SK = null; if (!flSkOn()) return; const d = cv.width / 360, x = 300, y = fullBox().top + 6, w = 52, hh = 24; FL_SK = { x, y, w, h:hh };
   ctx.save(); ctx.setTransform(d, 0, 0, d, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = LFE_OUT; ctx.fillRect(x, y, w, hh); ctx.fillStyle = '#fff'; ctx.fillRect(x + 2.6, y + 2.6, w - 5.2, hh - 5.2); ctx.fillStyle = LFE_OUT; ctx.font = '13px GenSen, Cubic11, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillText('跳過', x + 13, y + 17); ctx.restore(); }; }
 cv.addEventListener('pointerdown', e => { FL_EAT = 0; const K = FL_SK; if (!K || !flSkOn()) return; const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * 360, py = (e.clientY - r.top) / r.height * SH;
   if (px < K.x - 6 || px > K.x + K.w + 6 || py < K.y - 6 || py > K.y + K.h + 6) return; FL_EAT = 1; e.stopImmediatePropagation(); e.preventDefault(); }, true);
-cv.addEventListener('click', e => { if (FL_EAT) { FL_EAT = 0; e.stopImmediatePropagation(); e.preventDefault(); if (flSkOn()) { FL_SK = null; lfeEnd(1); } } }, true);
+cv.addEventListener('click', e => { if (FL_EAT) { FL_EAT = 0; e.stopImmediatePropagation(); e.preventDefault(); if (flSkOn()) { FL_SK = null; FL_SKT = performance.now(); lfeEnd(1); } } }, true);
+// 連點兩下：第二下不會點到後面的地圖、下一段演出的「跳過」、剛打開的整頁
+['pointerdown', 'pointerup', 'click'].forEach(n => window.addEventListener(n, e => { if (performance.now() - FL_SKT < 450) { e.stopImmediatePropagation(); e.preventDefault(); } }, true));
 // 你在現場的那一段，原本跟在他後面走的你先收起來，不會同時有兩個你
 { const m0 = meFollow; meFollow = function(now){ if (LFE && LFE_ME[LFE.k] && lfeMe()) { ME_TR.length = 0; ME_F = null; return; } return m0.apply(this, arguments); }; }
 // 第一次轉職：金邊等神殿那段演過才換上（還沒演、在外面的時候照舊衣服）

@@ -1,6 +1,7 @@
 // §E2-3-1　開寶箱的演出（方絢 12/22「開寶箱的畫面優化」）：倉庫角落的小舞台，箱子掉下來 → 鑰匙插進去轉開（斷了會斷成兩截）→ 跳幾下、縫裡漏光 → 蓋子彈開 → 東西一樣一樣跳出來落地
 //   好不好看光的顏色：0 普通（暖黃）、1 不錯（藍）、2 寶物（金）、3 第一次拿到的寶物（彩色）。只改畫面，開到什麼、機率、鑰匙斷不斷都照 ware.js openChest2
 //   一格＝4 點，跟寶箱圖的格子一樣大；光、灰塵都照格子畫，不用平滑漸層。寶箱、道具圖照舊
+let CX_LOG = null;   // 開到什麼（一行字）：還沒看完就把小卡關掉時寫進訊息列
 let CX_ON = 0, CX_SAY = null, CX_PREV = null, CX_RUN = null;   // CX_ON＝正在演、箱子還沒開；CX_SAY＝拿到寶物他說的話，落地才說；CX_PREV＝上一箱停在場上的樣子（再開一個時一起滑走）
 let CX_NEXT = null;   // ware.js 開箱前填：{ lv, key:用不用鑰匙, broke, cont:是不是「再開一個」, isNew }
 const CX = 4, CX_H = 176, CX_FL = 156, CX_LT = [['#fff6d0', '#ffe08a', '#f2b24e'], ['#eafaff', '#9fdcff', '#4fa8ee'], ['#fffbe0', '#ffe14a', '#f2a03a'], ['#ffffff', '#ffe14a', '#ff8ab0']];
@@ -35,7 +36,7 @@ function cxPlan(st){ const D = st.dataset, lv = +D.lv, key = +D.key, cont = +D.c
   const rest = document.querySelector('#mBox .cxr'), box = $('mBox'), cv = st.querySelector('canvas'), W = Math.max(240, st.clientWidth || 320), g = cv.getContext('2d'), P = cxPlan(st), T = +st.dataset.t, Z = +st.dataset.z, C = CX_LT[P.lv], mid = Math.round(W / 2 / CX) * CX, bg = cxBack(W);
   cv.width = W; cv.height = CX_H; g.imageSmoothingEnabled = false;
   const I = [...st.querySelectorAll('.cx2i')].map((e, i) => { const im = e.querySelector('img'), half = Math.ceil(P.n / 2), sd = i % 2 ? -1 : 1, j = Math.floor(i / 2), step = half > 1 ? Math.min(44, (W / 2 - 84) / (half - 1)) : 0, big = P.n <= 2; return { e, im, big, x:cxQ(mid + sd * (big ? 84 : 62 + step * j)), y:CX_FL + (j % 2 ? 10 : 2) }; });
-  const prev = P.cont ? CX_PREV : null, say = CX_SAY || []; CX_SAY = null; CX_ON = 1; CX_RUN = st; [0, 1].forEach(o => cxImg(chestURL(T, Z, !!o)));   // 打開的圖先載好，彈開那一下不會空掉
+  const prev = P.cont ? CX_PREV : null, say = CX_SAY || [], log = CX_LOG; CX_SAY = CX_LOG = null; CX_ON = 1; CX_RUN = st; [0, 1].forEach(o => cxImg(chestURL(T, Z, !!o)));   // 打開的圖先載好，彈開那一下不會空掉
   const t0 = performance.now(), snd = {}, S1 = (k, at, t, id, o) => { if (t >= at && !snd[k]) { snd[k] = 1; if (t - at < .4 && typeof SFX === 'function') SFX(id, { near:1, ...(o || {}) }); } }, lab = st.querySelector('.cx2k'); let done = false, jump = 0, last = 0;
   const cell = (x, y, w, h, c, a = 1) => { g.globalAlpha = a; g.fillStyle = c; g.fillRect(Math.round(x / CX) * CX, Math.round(y / CX) * CX, w * CX, h * CX); g.globalAlpha = 1; };
   const star = (x, y, c, s) => { cell(x, y, 1, 1, '#ffffff'); if (s > .35) { cell(x - CX, y, 1, 1, c); cell(x + CX, y, 1, 1, c); cell(x, y - CX, 1, 1, c); cell(x, y + CX, 1, 1, c); } if (s > .75) { cell(x - 2 * CX, y, 1, 1, c); cell(x + 2 * CX, y, 1, 1, c); cell(x, y - 2 * CX, 1, 1, c); cell(x, y + 2 * CX, 1, 1, c); } };
@@ -85,11 +86,11 @@ function cxPlan(st){ const D = st.dataset, lv = +D.lv, key = +D.key, cont = +D.c
   const badges = t => I.forEach((o, k) => { const F = P.it[k]; if (t >= F.a + F.up + F.stay + F.d) { o.e.style.left = o.x + 'px'; o.e.style.top = o.y + 'px'; o.e.classList.add('on'); o.e.classList.toggle('big', o.big); } });
   const word = t => { const w = P.key && t > P.kres && t < P.kres + (P.key === 2 ? .5 : .3) ? [P.key === 2 ? '啪！' : '喀', P.key === 2 ? 1 : 0] : ['', 0]; if (lab.textContent !== w[0]) { lab.textContent = w[0]; lab.classList.toggle('bad', !!w[1]); } };
   const tell = () => { if (CX_RUN === st) CX_ON = 0; while (say.length) gladSay(say.shift()); };
-  const end = () => { if (done) return; done = true; tell(); CX_PREV = { t:T, z:Z, it:I.map(o => ({ im:o.im, big:o.big, x:o.x, y:o.y })) }; box.removeEventListener('click', skip, true); st.classList.add('cxdn'); if (rest) rest.classList.add('on'); };
-  const skip = e => { if (done || e.target.closest('#popX')) return; e.stopPropagation(); e.preventDefault(); jump = 1; end(); if (rest) { rest.style.pointerEvents = 'none'; setTimeout(() => { rest.style.pointerEvents = ''; }, 400); }   /* 連點兩下不會多開一箱 */ if (!snd.op) { snd.op = 1; opened(); } };
+  const end = () => { if (done) return; done = true; tell(); CX_PREV = { t:T, z:Z, it:I.map(o => ({ im:o.im, big:o.big, x:o.x, y:o.y })) }; box.removeEventListener('click', skip, true); st.classList.add('cxdn'); if (rest) { rest.classList.add('on'); rest.style.pointerEvents = 'none'; setTimeout(() => { rest.style.pointerEvents = ''; }, 400); } };   // 剛出來的按鈕 0.4 秒先不能按：連點兩下、演完那一刻想點跳過，都不會多開一箱
+  const skip = e => { if (done || e.target.closest('#popX')) return; e.stopPropagation(); e.preventDefault(); jump = 1; end(); if (!snd.op) { snd.op = 1; opened(); } };
   const opened = () => { CX_ON = 0; if (typeof SFX !== 'function') return; SFX('chest_open', { near:1 }); if (+st.dataset.coin) SFX('coin', { d:260 }); };
   box.addEventListener('click', skip, true); if (cxCalm) { jump = 1; end(); snd.op = 1; opened(); }
-  const go = () => { if (!st.isConnected || !$('mission').classList.contains('on')) { box.removeEventListener('click', skip, true); tell(); return; }
+  const go = () => { if (!st.isConnected || !$('mission').classList.contains('on')) { box.removeEventListener('click', skip, true); if (!done && log) ev('good', '寶箱', log); tell(); return; }
     const now = performance.now(); let t = (now - t0) / 1000 * (P.cont ? 1.35 : 1); /* 再開一個：快一點 */ if (jump) t = Math.max(t, P.end + 1);
     if (!jump) { S1('dr', P.land, t, 'chest_drop'); if (P.key) S1('ky', P.kres, t, P.key === 2 ? 'snip' : 'anvil_soft', { v:.6 }); if (t >= P.open && !snd.op) { snd.op = 1; if (t - P.open < .4) opened(); else CX_ON = 0; } if (P.lv >= 2) S1('st', P.open + .4, t, 'forge_star', { v:.8 }); }
     if (!done || now - last > 60) { last = now; draw(t, now); } /* 停下來以後畫慢一點，手機不會燙 */ badges(t); word(t); if (t >= P.end) end(); requestAnimationFrame(go); };

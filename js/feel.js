@@ -31,8 +31,8 @@ function flVar(base, bare, n, lean, shut){ let m = FL_CV.get(base); if (!m) FL_C
 { const k0 = kenCanvas; kenCanvas = function(h, kind, f, expr, armed){ const cv0 = k0(h, kind, f, expr, armed), L = FL.live; if (!L || L.h !== h || L.used) return cv0; L.used = 1;
     if (!['idle', 'crouch', 'walk'].includes(kind)) return cv0; const o = L.o || {}, ph = sprHash(sprSeed(h)) % 5000, t = L.now + ph; let n = o.sq || 0;
     const pose = typeof hmPose === 'function' && hmPose();   // 舉武器拍照那一下不呼吸、不眨眼：手畫在固定的位置
-    if (kind !== 'walk' && !o.sq && !flCalm && !S.paused && !pose) n = (t % 2300) > 1350 ? 1 : 0;   // 呼吸：2.3 秒一輪
-    const shut = o.shut || (kind !== 'walk' && !flCalm && !S.paused && !FL.still && !GWIN && !pose && ((t % 3700) < 130 || (ph % 3 === 0 && (t % 3700) > 260 && (t % 3700) < 370)));   // 眨眼；有的人會連眨兩下
+    if (kind !== 'walk' && !o.sq && !flCalm && (!S.paused || BYS) && !pose) n = (t % 2300) > 1350 ? 1 : 0;   // 呼吸：2.3 秒一輪
+    const shut = o.shut || (kind !== 'walk' && !flCalm && (!S.paused || BYS) /* 整頁事務所開著時遊戲是停的，人還是會呼吸 */ && !FL.still && !GWIN && !pose && ((t % 3700) < 130 || (ph % 3 === 0 && (t % 3700) > 260 && (t % 3700) < 370)));   // 眨眼；有的人會連眨兩下
     if (shut && h === S.hero) FL.shutAt = performance.now();   // 每月照片避開閉眼的那一格（life.js shotTry）
     if (!n && !o.lean && !shut) return cv0; return flVar(cv0, armed ? k0(h, kind, f, expr, false) : null, n, o.lean || 0, shut); }; }
 { const d0 = drawSprite; drawSprite = function(c, h, x, y, lying, now, opt){ if (c !== ctx || lying) return d0.apply(this, arguments);
