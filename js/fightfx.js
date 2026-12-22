@@ -106,15 +106,15 @@ function ffLines(h, s){ if (!ffBits()) return; const x = h.x + FGT.off; ctx.fill
 function ffRest(){ if (FGT.h) FGT.h.x = FGT.x0; FGT.h = null; }
 
 // ---------- 畫（世界座標） ----------
-function ffPx(fn){ const t = ctx.getTransform(), p = Math.max(1, Math.round(t.a)); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; fn((x, y) => [Math.round(t.a * x + t.e), Math.round(t.d * y + t.f)], p); ctx.restore(); }
-function ffDrawCoins(h, now){ if (!FGT.C.length) return; const im = ffCoinImg(), hx = h.x, hy = h.y - 9;   // 在他後面畫，飛到身上像收進口袋
+function ffPx(fn, c = ctx){ const t = c.getTransform(), p = Math.max(1, Math.round(t.a)); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; fn((x, y) => [Math.round(t.a * x + t.e), Math.round(t.d * y + t.f)], p); c.restore(); }   // c：別的畫面（副本）要用就傳自己的畫布
+function ffDrawCoins(h, now, cx = ctx){ if (!FGT.C.length) return; const im = ffCoinImg(), hx = h.x, hy = h.y - 9;   // 在他後面畫，飛到身上像收進口袋
   ffPx((at, p) => { FGT.C = FGT.C.filter(c => { const a = now - c.t0; if (a < 0) return true; let x, y; const up = 420, dn = 130, fly = 260, w = im.width * p, hh = im.height * p;
       if (a < up) { const k = a / up; x = c.x + (c.x1 - c.x) * k; y = c.y - 8 * (1 - k) - Math.sin(Math.PI * k) * c.h; }
       else if (a < up + c.hold) { x = c.x1; y = c.y - Math.sin(Math.PI * ffK(a - up, dn)) * 3; }
       else { const k = (a - up - c.hold) / fly; if (k >= 1) { ffSpark(hx, hy, 2, FF_GOLD, now); return false; } x = c.x1 + (hx - c.x1) * k * k; y = c.y + (hy + 4 - c.y) * k * k - Math.sin(Math.PI * k) * 6; }
       const [X, Y] = at(x, y), thin = a < up && Math.floor(a / 70) % 3 === 1 ? .5 : 1;   // 在空中翻面
-      ctx.drawImage(im, Math.round(X - w * thin / 2), Y - hh + 2 * p, Math.round(w * thin), hh); return true; }); }); }
-function ffDrawBits(now){ if (!FGT.P.length) return; ffPx((at, p) => { FGT.P.forEach(q => { const t = (now - q.t0) / 1000, a = 1 - (now - q.t0) / q.l; if (t < 0 || a <= 0) return; let y = q.y + q.vy * t + q.g * t * t; if (q.fl != null && y > q.fl) y = q.fl;
-      const [X, Y] = at(q.x + q.vx * t, y); ctx.globalAlpha = Math.min(1, a * 1.6); ctx.fillStyle = q.c; ctx.fillRect(X, Y, q.s * p, q.s * p); }); }); }
+      cx.drawImage(im, Math.round(X - w * thin / 2), Y - hh + 2 * p, Math.round(w * thin), hh); return true; }); }, cx); }
+function ffDrawBits(now, cx = ctx){ if (!FGT.P.length) return; ffPx((at, p) => { FGT.P.forEach(q => { const t = (now - q.t0) / 1000, a = 1 - (now - q.t0) / q.l; if (t < 0 || a <= 0) return; let y = q.y + q.vy * t + q.g * t * t; if (q.fl != null && y > q.fl) y = q.fl;
+      const [X, Y] = at(q.x + q.vx * t, y); cx.globalAlpha = Math.min(1, a * 1.6); cx.fillStyle = q.c; cx.fillRect(X, Y, q.s * p, q.s * p); }); }, cx); }
 // 數字：一出來大一點再縮回去、往上飄先快後慢；下一次交手開始了，上一次的數字還是飄完
 const ffPop = a => a < 60 ? 1.35 : a < 120 ? 1.15 : 1, ffOld = now => FGT.L.filter(E => E.fx !== HFX && E.fx.hits && now - E.fx.t < 2600).map(E => E.fx);
