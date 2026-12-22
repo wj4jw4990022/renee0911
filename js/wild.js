@@ -490,7 +490,7 @@ function postStall(h){ const z = postZ(h); if (!z) return; let n = 0, g = 0;
 // 野-1 甲：打怪收工可以在那層繩子旁紮營，隔天醒來直接打；野-2 甲：他看個性、體力、心情、傷自己決定，你傳「叫他早點休息」叫他回來（照不照做看信任）
 // 野-3 甲：帳篷＋營火，夜裡偶爾有怪摸過來；野-4 甲：大事派人叫他、趕不上可以花錢派人去接；野-5 丙：乾糧、帳篷他自己出錢
 const CAMP_FOOD = 20, TENT_P = 300;
-let RAID = null;   // 夜襲的畫面（不存檔）
+let RAID = null;   // 夜襲的畫面（不存檔；arenafx.js crTick）
 function campXY(z, c){ const vx = c ? VINEX(z, c - 1) : VINEX(z, 0) - 70; return [vx + 12, WY1 + c * DH - 3]; }
 function campEnd(h){ h.campOut = 0; h.campN = 0; h.campZ = null; RAID = null; }
 const campSleep = h => h.act === 'camp' && (hourOf() >= 21 || hourOf() < 6.5) && !RAID;
@@ -523,8 +523,11 @@ function campMorning(h){
 function campRaid(h){ const z = h.campZ, c = h.campC || 0; if (!(z >= 0) || !chance(.12 + c * .06 + z * .02)) return;
   const t = MON2[z] && MON2[z].find(r => r[1] === ['弱', '普通', '偏強', '強敵'][c]), mn = t ? t[0] : '怪物';
   const r = ratio(h, cellD(z, c)) * (h.sta < 30 ? .85 : 1), win = chance(clamp(winP(r) + .1, .05, .97));
-  if (!offline) RAID = { t:performance.now(), win, k:'z' + z + (typeof ambKey === 'function' ? ambKey(z, c) : 'a') };
-  if (win) { adj('sta', -8); ev('good', '夜襲', `半夜有${mn}摸到營地，${h.name}醒來把牠打跑了`); if (!offline) say(pickS(['……睡到一半被吵醒', '想偷襲？門都沒有'])); }
+  h.raidN = { win:win ? 1 : 0, mn, d:dk() };   // 先記著（有存檔），演完才寫結果
+  if (!offline && h.campX != null && tfSeen(h.campX, h.campY) && !document.hidden) { RAID = { a:0, lt:performance.now(), win, k:'z' + z + (typeof ambKey === 'function' ? ambKey(z, c) : 'a') }; } else campRaidEnd(h); }
+// 演完（或不用演）：寫結果、受傷。main.js 每一步看一次，重新整理、離線回來也會結清
+function campRaidEnd(h){ const N = h.raidN; if (!N) return; delete h.raidN; RAID = null; const mn = N.mn;
+  if (N.win) { adj('sta', -8); ev('good', '夜襲', `半夜有${mn}摸到營地，${h.name}醒來把牠打跑了`); if (!offline) say(pickS(['想偷襲？門都沒有', '呼……可以繼續睡了'])); }
   else { injure('light', `半夜${mn}摸到營地，${h.name}被打傷，連夜一跛一跛走回村子`); } }   // v23.06（第 18 條方絢選「改訊息，他自己走回來」；第二輪第 7 條：受傷當下就出發，不寫「天亮後」）：「受了輕傷、要休息到…」由 injure 接在後面
 // 畫面：帳篷＋營火（睡著時他在帳篷裡）
 let CAMP_TENT = null;
@@ -538,10 +541,7 @@ function drawCamp(now){ const h = H(); if (!h || !h.campOut || !(h.campZ >= 0) |
   if (nt) { const g = ctx.createRadialGradient(x + 23, y - 8, 2, x + 23, y - 8, 60); g.addColorStop(0, 'rgba(255,200,100,.32)'); g.addColorStop(1, 'rgba(255,200,100,0)'); ctx.fillStyle = g; ctx.fillRect(x - 40, y - 70, 130, 100); }
   ctx.drawImage(t, Math.round(x + 42), Math.round(y - 26)); if (h.act === 'camp') ctx.drawImage(f, Math.round(x + 12), Math.round(y - 19));
   if (campSleep(h)) { ctx.font = '8px Cubic11'; ctx.fillStyle = '#ffffff'; const k = Math.floor(now / 600) % 3; for (let i = 0; i <= k; i++) ctx.fillText('z', x + 66 + i * 5, y - 30 - i * 6); }
-  if (RAID) { const a = (now - RAID.t) / 1000; if (a > 5) { RAID = null; return; }   // 怪從右邊走向營火，他起來打
-    const mx = x + 140 - Math.min(a, 2.2) / 2.2 * 100, al = RAID.win && a > 3.2 ? Math.max(0, 1 - (a - 3.2) / .8) : 1;
-    ctx.globalAlpha = al; try { drawMonster(ctx, RAID.k, Math.round(mx), Math.round(y + 2), a > 2.2 && a < 3.2 ? 'atk' : 'walk', Math.floor(now / 150) % 4, false, true, 0); } catch (e) {} ctx.globalAlpha = 1;
-    if (a > 2.2 && a < 3.2 && Math.floor(now / 90) % 2) { ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(mx - 14), Math.round(y - 14), 4, 4); } } }
+  if (RAID) crFoe(now); }   // 夜襲的怪（arenafx.js）
 // 他自己買帳篷（野-5 丙：從他的錢包扣）
 function campBuy(h){ if (h.tent || offline || !zgOn('camp') /* §K0-3：「紮營」那張卡看過才買 */ || h.wallet < TENT_P + 150 || !(topZ() >= 1 || cellOpen(0) >= 2)) return;
   h.wallet -= TENT_P; h.tent = 1; ev('good', '帳篷', `${h.name}自己花 ${TENT_P} 金買了帳篷和睡袋，之後打得遠可以在野外過夜`); }

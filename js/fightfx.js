@@ -59,6 +59,7 @@ function ffTick(now){   // 每畫一格叫一次（map.js drawMap 開頭）
   if (FGT.h) ffRest(); const h = S && H(); if (!h || offline) { FGT.L.length = FGT.P.length = FGT.C.length = 0; return; }
   if (HFX && HFX !== FGT.last) { FGT.last = HFX; if (now - HFX.t < 400) ffReg(HFX, now); }
   if (typeof VRAID !== 'undefined' && VRAID) { FGT.L.length = 0; FGT.off = 0; FGT.eng = null; FGT.at = now; FGT.P = FGT.P.filter(p => now - p.t0 < p.l); return; }   // §I4-7 攻村：姿勢、火花、掉錢由 raid.js 照它的時間表叫，這裡只收掉演完的
+  if (heroMap(h) === 'vil' && !heroHidden(h) && arFight(h)) { FGT.L.length = FGT.C.length = 0; FGT.off = 0; FGT.eng = null; FGT.at = now; FGT.P = FGT.P.filter(p => now - p.t0 < p.l); return; }   // §D1-5-1 鬥技場、特訓：火花由 arenafx.js 放
   if (heroHidden(h) || heroMap(h) === 'vil') { FGT.L.length = FGT.P.length = FGT.C.length = 0; FGT.off = 0; FGT.eng = null; FGT.at = now; return; }
   const late = now - FGT.at > 400; FGT.at = now; if (late) FGT.P.length = FGT.C.length = 0;   // 切走再回來：過去的不補放
   FGT.L = FGT.L.filter(E => now - E.fx.t < 5200);
@@ -106,7 +107,7 @@ function ffHeroPose(hit, took, now, d, far){ const r = { ox:0, oy:0, tint:0 };  
       r.ox = far ? (a > -40 && a < 120 ? -d * 2 * (1 - ffK(Math.abs(a), 120)) : 0) : d * (a < -50 ? -2 * ffK(a + 130, 80) : a < 0 ? -2 + 7 * ffK(a + 50, 50) : 5 * (1 - ffK(a, 180))); return r; }
   return null; }
 const FF_TINT = new WeakMap();
-function ffTint(c, h, cv){ if (!FGT.tint || c !== ctx || !S || h !== S.hero) return cv; let o = FF_TINT.get(cv); if (!o) FF_TINT.set(cv, o = {}); const k = FGT.tint; if (o[k]) return o[k];
+function ffTint(c, h, cv){ if (!FGT.tint || (c !== ctx && c !== FGT.tg) || !S || h !== S.hero) return cv; let o = FF_TINT.get(cv); if (!o) FF_TINT.set(cv, o = {}); const k = FGT.tint; if (o[k]) return o[k];
   const n = o[k] = document.createElement('canvas'); n.width = cv.width; n.height = cv.height; const g = n.getContext('2d'); g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .7; g.fillStyle = k === 1 ? '#ffffff' : '#ff4a4a'; g.fillRect(0, 0, n.width, n.height); return n; }
 // 畫他之前：把他畫在「衝到怪面前」的位置；畫完（ffRest）放回真正的位置
 function ffPlace(h, now){ const dt = Math.min(.1, (now - (FGT.pt || now)) / 1000), e = FGT.eng, o0 = FGT.off, rv = 110 * clamp(S.speed || 1, 1, 3) * dt; FGT.pt = now; FGT.cd = 0;

@@ -260,6 +260,7 @@ function simulate(dt){
   huntMark(h);
   if (hr >= 19.8 && hr < 20.6 && typeof nightTry === 'function') nightTry(h);   // v21.17 夜-1
   if (typeof nightHunting === 'function' && nightHunting(h) && hr >= (h.nightTo || 26)) nightMore(h);
+  if (h.raidN && (offline || !RAID)) campRaidEnd(h);
   if (h.act === 'camp' && hr >= 23 && h.raidDay !== dk()) { h.raidDay = dk(); campRaid(h); }   // v21.05（野-3）：半夜偶爾有怪摸到營地
   if (!offline && ((h.bag && h.bag.length) || (typeof matAny === 'function' && matAny(h))) && typeof V !== 'undefined' && V.inside === 'home' && typeof bagHome === 'function') bagHome();   // v18.42：進家門就把寶箱放進倉庫
   gateHomeTick(h, hr);
