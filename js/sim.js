@@ -184,7 +184,7 @@ const talkNow = () => { if (TALKN > 0) return true; try { return !!(DR && DR.id)
 // v23.04（方絢 12/21，Duet v23.03 第 3 局：「為了正義」一個月出現好幾次）：口頭禪兩週最多講一次，其他時候把那幾個字拿掉（「為了正義和老闆」這種接著別的話的不動）
 function justLess(t){ try { if (!S || !/為了正義[！!，,…。]/.test(t)) return t; const w = dk(); if (S.justW == null || w - S.justW >= 2) { S.justW = w; return t; }
   const r = t.replace(/為了正義[！!，,…。]+/g, '').replace(/^[，,…。！]+/, '').trim(); return r.length >= 4 ? r : t; } catch (e) { return t; } }
-const say = text => { text = justLess(byeNm(typeof heroSay === 'function' ? heroSay(text) : text)); keepSay(text);   // v20.91：照他的說話風格換說法（js/voice_hero2.js）
+const say = text => { text = justLess(byeNm(typeof heroSay === 'function' ? heroSay(text) : text)); if (typeof momSay === 'function' && (text = momSay(text)) == null) return;   /* §I2-5b 媽媽過世後，不說媽媽還在的話 */ keepSay(text);   // v20.91：照他的說話風格換說法（js/voice_hero2.js）
   if (SAYQ) { SAYQ.push(text); return; } if (S) { S.recentL = S.recentL || []; S.recentL.push(text); if (S.recentL.length > 90) S.recentL.shift(); } if (talkNow()) addMsg('hero', text); bubble(text); };   // v17.110：長句在泡泡裡換兩行（map.js drawBubble）
 const sys = text => addMsg('sys', text);
 // v21.51（開發者 12/13 說「修」）：旁白裡玩家要看得到的那幾句（問的那件事、他自己決定了什麼），下面訊息列和「對話」都寫；其他旁白照舊不顯示
@@ -372,7 +372,7 @@ function dayStart(){
   if (!(h.bedDays > 0) && h.bedHome) delete h.bedHome;   // §D4-2b 傷好了：下次受傷再看月份
   if (h.bedDays > 0) { h.bedDays--; h.bedFw = (h.bedFw || 0) + 1; setAct('bed'); return; }
   if (h.privDays > 0) { if (--h.privDays <= 0) privReturn(); else setAct('private'); return; }
-  if (h.visit > 0) { if (--h.visit <= 0) visitReturn(); else { if (h.act !== 'visit') sys(h.kidGo ? `${h.name}出門去看${h.kidGo}了` : `${h.name}回老家了`); setAct('visit'); parkSay(); h.alpha = 0; } return; }   // v18.26：「做完工作再回去」時人也要離開村子
+  if (h.visit > 0) { if (--h.visit <= 0) visitReturn(); else { if (h.act !== 'visit' && h.famT) h.famT.at = dk(); if (h.act !== 'visit') sys(h.kidGo ? `${h.name}出門去看${h.kidGo}了` : `${h.name}回老家了`); setAct('visit'); parkSay(); h.alpha = 0; } return; }   // v18.26：「做完工作再回去」時人也要離開村子
   if (h.strikeDays > 0) { h.strikeDays--; setAct('strike'); return; }
   if (h.slackDays > 0) { h.slackDays--; setAct('slack'); return; }
   if (h.trainDays > 0) { h.trainDays--; setAct('train'); return; }
@@ -767,7 +767,7 @@ function socialTick(){
   const pa = h.partner && npc(h.partner);
   if (pa && pa.alive && !h.married && pa.aff >= 85 && S.day - h.together > 10) opts.push('propose', 'propose');
   if (pa && pa.alive && h.married && h.kidWish === 'no' && !h.child && S.day - h.married > 15) opts.push('kid');
-  if (h.goal === 'filial') opts.push('parents', 'parents'); else if (h.age < 30) opts.push('parents');
+  if (!famHold(h) && !famQuiet(h)) { if (h.goal === 'filial') opts.push('parents', 'parents'); else if (h.age < 30) opts.push('parents'); }   // 家裡來信出事那段時間，爸媽不會又叫他回去（§I2-5b）
   if (!h.partner && h.age >= 22 && (dw(h, 'romance') || dw(h, 'family') || h.kidWish === 'want' || h.age >= 27)) opts.push('meetcute', 'meetcute');
   if (!chance(.25)) return;
   h.socialCd = ri(4, 8);
@@ -880,11 +880,10 @@ const QH = {
     if (i === 0) { S.gold -= d.c; ev('warn', '和解', `你賠了 ${fmt(d.c)} 金和解`); return; }
     if (chance(.5)) { addFame(20); ev('good', '勝訴', '官司打贏了，反而讓事務所名聲更響亮'); }
     else { S.gold -= d.c * 2; addFame(-30); ev('bad', '敗訴', `官司打輸了，賠了 ${fmt(d.c * 2)} 金，還丟了面子`); } },
-  family(i){ const h = H();
-    if (i === 0 || i < 0) { kidGoOff(h); h.visit = 4; setAct('visit'); h.alpha = 0; adj('trust', 8); remember('familyOk'); sys(`${h.name}連夜趕回老家`); parkSay(); if (chance(.3)) { ev('bad', '告別', `${h.name}的家人還是走了，但${pron(h)}趕上了最後一面`); adj('mood', -15); logLife('家人過世，趕上了最後一面'); } return; }
-    if (i === 1) { if (chance(.5)) { ev('bad', '遺憾', `${h.name}的家人在${pron(h)}趕回去之前就走了`); adj('mood', -30); adj('trust', -10); h.st.forced += 10; remember('familyLate'); logLife('沒能見到家人最後一面'); say('……我沒趕上。如果那天我直接回去就好了'); } else { kidGoOff(h); h.visit = 3; ev('warn', '家書', `${h.name}說做完手上的工作就回老家探望`); } return; }
-    adj('trust', -20); adj('mood', -20); whyAdd('forced', 20); sorryMark(h, 5); h.st.forced += 15; remember('familyNo');
-    if (chance(.5)) { ev('bad', '遺憾', `${h.name}的家人過世了，${pron(h)}沒能回去`); logLife('家人過世時，被經紀人留下來工作'); say('……我永遠不會原諒你'); adj('trust', -15); } else say('……好。我留下來'); },   // v20.99（12/8 試跑）：原本「……知道了」被換成被罵時的話
+  family(i){ const h = H();   // §I2-5b 方絢 12/22：結果先決定、先不說，等他回來（或第二封信到）才知道（js/home_letter.js）
+    if (i === 0 || i < 0) { kidGoOff(h); famGo(h, 0); setAct('visit'); h.alpha = 0; adj('trust', 8); remember('familyOk'); sys(`${h.name}連夜趕回老家`); parkSay(); return; }
+    if (i === 1) { kidGoOff(h); famGo(h, 1); ev('warn', '家書', `${h.name}說做完手上的工作就回老家探望`); return; }
+    adj('trust', -20); adj('mood', -20); whyAdd('forced', 20); sorryMark(h, 5); h.st.forced += 15; remember('familyNo'); famWait(h); say('……好。我留下來'); },   // v20.99（12/8 試跑）：原本「……知道了」被換成被罵時的話
   selfTask(i, d){ const h = H(), it = S.queue.find(x => x.id === d.id); if (!it) return;
     if (i < 0 && (S.autonomy || 'ask') === 'ask') { S.queue = S.queue.filter(x => x !== it); if (it.kind === 'ag' && S.day < it.until) S.agTasks.push(it); else if (it.kind === 'offer') S.offers.push(it); say(`你在忙的話，「${it.n}」我先不接了`); return; }   // v22.53（第 6 件甲）：「先問我」沒回＝不接
     if (i !== 1) { it.agreed = 1; h.st.self += 2; if (i >= 0) adj('trust', i === 2 ? 3 : 2); if (i >= 0) say(i === 2 ? L('trusted') : L('thanks')); else say(`我自己先接了「${it.n}」。`);   /* §G2-薪 v22.84 */   /* v22.47（試跑 v22.46）：這題常常沒跳出來就自己決定了（你出門、他睡著、已經有別的題），不說「你沒回」 */ if (i === 2) keep('self', 1); return; }   // v22.23（新手試玩「全修」②⑤）：沒回到也講清楚他接了什麼、分成會少
@@ -1031,6 +1030,7 @@ function drinkPotion(){
 function visitReturn(){
   const h = H(); h.alpha = 1; h.x = GX; h.y = GY; h.tx = GX; h.ty = GY;
   if (h.kidGo) { kidBack(h); return; }   // v21.57
+  if (h.famT) { setAct('rest'); sys(`${h.name}從老家回來了`); famHome(h); return; }   // §I2-5b 他說的話和結果在 js/home_letter.js
   if (h.goal === 'filial' && h.trust < 50 && (h.parentsYield || 0) >= 2 && chance(.35)) { die('聽從爸媽的期望，回老家幫忙種田，不再當勇者', 'left'); return; }
   setAct('rest'); sys(`${h.name}從老家回來了`); say(pickS(['回來了。爸媽還是老樣子', '在家被唸了三天……還是這裡自在']));
 }
@@ -1484,7 +1484,7 @@ const CRISES = [
       const al = S.npcs.filter(n => n.alive && n.role !== 'rival' && n.role !== 'elder'); if (al.length && funeralOk() && chance(.35)) npcDies(pick(al), '死於流行病');
       ask('plague', '咳咳……我也染上了。藥師說有特效藥，但很貴', [`買特效藥（${fmt(cost)}）`, '先躺著熬過去'], { cost }, 2); } },
   { k:'relapse', cond:h => hasP(h, 'scar') && !busyAway(h), fire:h => { h.act = 'idle'; injure('heavy', '舊傷突然復發'); } },
-  { k:'family', cond:h => !busyAway(h) && (h.goal !== 'seiko' || chance(.3)),
+  { k:'family', cond:h => !busyAway(h) && !momDead(h) && !h.famT && !h.famNo && !h.famDue && (h.goal !== 'seiko' || chance(.3)),
     fire:h => { ev('bad', '家書', `${h.name}收到家書：家人病危`); ask('family', '老闆，我媽病得很重……我想回家幾天。可是排程上還有工作', ['馬上回去，工作我來處理', '做完手上的工作再回去', '現在不行'], {}, 1); } },
   { k:'surge', cond:() => !(S.surge > S.day), fire:h => { S.surge = S.day + 3; ev('bad', '魔物大潮', '各地的魔物突然變得狂暴，接下來 3 個月到處都更危險'); say('外面的怪變得好兇……'); } },
   { k:'tax', cond:() => S.gold > 1500 && S.taxDue == null, fire:() => { S.taxDue = S.day + 1; if (!offline && typeof tfTaxHer !== 'undefined') S.taxHer = { wk:dk() + (hourOf() >= 8 ? 1 : 0) }; else ev('warn', '稅務公告', '王國公告：下個月要向事務所多收一次稅，收錢的一成（最多 1,000 金）'); } },   /* v22.01 演出：傳令兵走到廣場公告欄才寫（js/tufa2.js） */   // v22.01：先預告，下個月才收（taxCollect）
@@ -2045,7 +2045,8 @@ function showSummary(a){
   const fw0 = (S.farmN || 0) - (a.farmN || 0), cr0 = (S.cropN || 0) - (a.cropN || 0), crN0 = matName(S.cropK || farmKey());
   const hurtOff = S.msgs.filter(m => (m.w != null && a.k != null ? m.w >= a.k : m.d >= a.day) && /^(累倒|過勞|重傷|意外|生病|病情惡化)$/.test(m.g)).length;   // 檢查員：照週算，不把你離開前同一個月的傷算進來
   const farmSay = fw0 > 0 ? `${fw0 >= weeks * .6 ? '這陣子我都在田裡，' : `我去田裡種了${fw0 >= 2 ? '幾' : '一'}週，`}${cr0 > 0 ? `${crN0}都放倉庫了` : '工錢我自己收著'}` : '';
-  const greet = hurtN && h.trust >= 35 ? (h.trust > 70 ? '你回來啦！這陣子有點累，不過我撐住了' : '你回來了。這陣子有點累') : h.trust > 70 ? (h.mood > 60 ? `${pickS(['老闆你回來啦！', '你回來啦！'])}${pickS([farmSay, '有好多事想跟你說', '等你好久了'].filter(Boolean))}` : '你回來了……最近有點累') : h.trust < 35 ? pickS(['喔，你還記得我啊', '……回來了喔']) : h.mood > 60 ? pickS(['回來啦，一切都好', farmSay && `回來啦。${farmSay}`].filter(Boolean)) : '你回來了';
+  const FG = typeof famGreet === 'function' ? famGreet(h) : null;   // §I2-5b
+  const greet = FG ? FG.t : hurtN && h.trust >= 35 ? (h.trust > 70 ? '你回來啦！這陣子有點累，不過我撐住了' : '你回來了。這陣子有點累') : h.trust > 70 ? (h.mood > 60 ? `${pickS(['老闆你回來啦！', '你回來啦！'])}${pickS([farmSay, '有好多事想跟你說', '等你好久了'].filter(Boolean))}` : '你回來了……最近有點累') : h.trust < 35 ? pickS(['喔，你還記得我啊', '……回來了喔']) : h.mood > 60 ? pickS(['回來啦，一切都好', farmSay && `回來啦。${farmSay}`].filter(Boolean)) : '你回來了';
   const al = (typeof albLoad === 'function' ? albLoad() : []).filter(p => (p.d || 0) >= a.day && p.g === S.gen);
   const want = () => (S.wantQ || []).length;
   const row = (k, ic, t, sub, tag, pk, det) => `<button class="pb awr${pk ? ' pk' : ''}" data-aw="${k}"${det ? ' aria-expanded="false"' : ''}><span class="awi">${IC(ic, 2)}</span><div><b class="f16">${t}</b>${sub ? `<small>${sub}</small>` : ''}</div>${tag ? `<span class="awb">${tag}</span>` : ''}<span class="awar">${det || /^(alb|etc|want|gu)$/.test(k) ? '›' : ''}</span></button>${det ? `<div class="awdet" hidden>${det.map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>` : ''}`;   // 草圖甲（開發者 12/15「依建議」）：一張卡一行重點，細節點了在下面打開
@@ -2068,6 +2069,7 @@ function showSummary(a){
   const show = () => {
     openPop(`<div class="awtab">你不在的這段時間・${months}</div><div class="awl">
       ${guOk() ? row('gu', '驚嘆', `${h.name}想放棄委託`, esc(guTx()), '你決定', 1) : ''}
+      ${FG && FG.e ? row('fam', '人際', esc(FG.e.split('，')[0]), esc(FG.e.split('，')[1] || ''), '') : ''}
       ${row('life', '心情', esc(LF.top), '', '', 0, LF.det)}
       ${(() => { const W = []; if (h.mission && isFight(h.mission) && S.offHeld === h.mission.id) W.push(`「${esc(h.mission.n)}」先放著，${hurtOff ? `${pron(h)}這陣子在養傷，` : fw0 > 0 ? `${pron(h)}這陣子在田裡種田，` : ''}現在接著打`); else if (h.offMis) W.push(`「${esc(h.offMis.o.n)}」先放著，等${pron(h)}空下來接著打`); const qf = (S.queue || []).filter(isFight); if (qf.length) W.push(`排程上 ${qf.length} 件要打的委託等你回來才出發`); if (typeof gateOn === 'function') { const gz = [0, 1, 2, 3, 4, 5].find(gateOn); if (gz != null) W.push(`${ZONES[gz].n}的守門在等${pron(h)}`); } if (S.mt && S.mt.elite) W.push(`${ZONES[S.mt.elite.z].n}最深處有精英怪在等`); return W.length ? row('wait', '時間', `等你回來 ${W.length} 件`, '', '', 0, W.map((w, i) => [String(i + 1), w])) : ''; })()}
       ${want() ? row('want', '任務', `${esc(h.name)}想接 ${want()} 件委託`, '', '你決定', 1) : ''}
@@ -2455,7 +2457,7 @@ function saveTarget(h){
 // v17.97：人生大事——錢包存夠了，勇者自己去完成的夢想（一個做完換下一個）
 const DREAMS = [
   { k:'parents', n:'幫爸媽蓋新房子', t:h => 4000, ok:h => h.goal === 'filial' || hx(h, 'A') > .6 || dw(h, 'family'),
-    done(h){ adj('mood', 20); adj('stress', -20); say('爸媽住進新房子那天，媽媽哭了。我也是。'); } },
+    done(h){ adj('mood', 20); adj('stress', -20); say(momDead(H()) ? '爸爸住進新房子那天，在門口站了好久。我也是。' : '爸媽住進新房子那天，媽媽哭了。我也是。'); } },
   { k:'travel', n:'環遊大陸一趟', t:h => 3500, ok:h => h.trait === 'curious' || hx(h, 'O') > .6,
     done(h){ adj('mood', 25); adj('stress', -25); gainExp(expNeed(h.lv) * .3); h.goneDays = 2; setAct('gone'); say('老闆，我出去走走兩個禮拜！回來說故事給你聽'); } },
   { k:'tavern', n:'和朋友合開一間酒館', t:h => 7000, ok:h => !youth(h) && (hx(h, 'X') > .6 || hasP(h, 'drinker') || h.goal === 'seiko'),   // v21.51：少年不開酒館
