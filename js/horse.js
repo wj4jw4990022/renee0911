@@ -201,7 +201,7 @@ const roadRun = on => { for (let i = 0; i < 400 && on() && !S.q && !S.paused; i+
 // 演完（或點一下跳過）：把路上的時間一次算掉
 function roadEnd(){ const A = ROADV; ROADV = null; if (!A) return; if (A.end) { cam.snap = 1; A.end(); return; } const on = () => A.who === 'h' ? !!S.road : (agPos() || {}).w === 'coach' && !!S.agOut;
   roadRun(on); cam.snap = 1; scnFade(); renderTop(); }
-cv.addEventListener('click', e => { if (ROADV) { e.stopImmediatePropagation(); if (ROADV.c > 250) ROADV.c = 1e9; } }, true);
+cv.addEventListener('click', e => { if (ROADV && ROADV.who !== 'both' /* 分部開張：整段一起跳（branch.js） */) { e.stopImmediatePropagation(); if (ROADV.c > 250) ROADV.c = 1e9; } }, true);
 { const d0 = drawMap; drawMap = function(now){ try { roadTry(now); } catch (e) { console.error(e); } const A = ROADV; if (!A) return d0(now);
     const dt = Math.min(100, now - A.lt); A.lt = now; if (!S.paused) A.c += dt; if (A.c >= A.dur && !S.paused) { roadEnd(); return d0(now); }
     try { roadDraw(A, now); if (typeof meCard === 'function') meCard(now); /* 左上那格照樣動 */ } catch (e) { console.error(e); ROADV.c = 1e9; } }; }
