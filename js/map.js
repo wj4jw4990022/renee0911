@@ -1255,7 +1255,7 @@ function eliteMeet(h, z, msn){ const mt = S.mt, Z = ZONES[z], e0 = mt.elite; mt.
     const res = () => { if (win && !S.big6 && !offline && typeof bigQueue === 'function') { S.big6 = 1; bigQueue(6, { force:1, v:{ 精英怪:ELITE_N[z], 地方:Z.n } }); } if (win && typeof dropGear === 'function' && chance(.25)) dropGear(h, z, 0); if (win) { const g = Math.round(Z.gold * 30), mine = earn(g, 'hunt'); h.kills = (h.kills || 0) + 1; if (!msn && typeof huntMark === 'function') huntMark(h);   /* v21.28（清單 78）：流浪精英也算進當天卡片的隻數 */ gainExp(Z.exp * 12 * EXP_X); addFame(8); remember('elite', { n:ELITE_N[z] }); if (typeof dexAdd === 'function') dexAdd(ZONES.indexOf(Z), 'e'); ev('good', '精英怪', `${h.name}在${Z.n}打倒了${ELITE_N[z]}！拿到 ${fmt(earnG(g))} 金（事務所分到 ${fmt(mine)}）`); logLife(`打倒${Z.n}的${ELITE_N[z]}`); if (!offline) gladSay(pickS(['精英怪被我打倒了！', '剛剛那隻好大……但我贏了'])); giveChest(h, Math.min(2, rollChestT(z) + 1), z, `從${ELITE_N[z]}身上`); gainKey(1); matElite(h, z); }
     else if ((EF.light || EF.heavy || EF.nd) && !msn) injure(EF.heavy || EF.nd ? 'heavy' : 'light', `在${Z.n}被${ELITE_N[z]}打傷`); else { h.hp = Math.max(.05, EF.hp); ev('warn', '精英怪', `${h.name}打不過${Z.n}的${ELITE_N[z]}，${msn ? '只好先閃開，回去做任務' : '先撤了'}`); }   /* v22.46：任務中打輸只掉血不受傷（跟寶箱怪一樣） */
     if (win) h.hp = Math.max(.05, EF.hp); };   /* v22.46（開發者 12/16「不」）：任務中跟精英打完不補血，剩多少就多少（太少會照常撤退） */
-    if (!offline) { eliteDuel(h, e0, win, res); if (msn) ELX.e.rush = 1; return true; }   // v17.45：當場演完再出結果；v22.46：任務中是精英怪自己衝過來
+    if (!offline) { eliteDuel(h, e0, win, res); ELX.e.g = earnG(Math.round(Z.gold * 30)); if (msn) ELX.e.rush = 1; return true; }   // v17.45：當場演完再出結果；v22.46：任務中是精英怪自己衝過來
     res(); return !win; }
 // v20.41（開發者「野外有寶箱，經過不能撿就不要出現；勇者會跑過去開心地撿起來，也可能開到寶箱怪（當前區域怪物強度 ×2），打死寶箱怪開到那區的裝備；地圖上的寶箱要那區專屬顏色」）
 const CHEST_IM = {}; function chestImg(t, z){ const k = t + '_' + z; let im = CHEST_IM[k]; if (!im) { im = CHEST_IM[k] = new Image(); try { im.src = chestURL(t, z); } catch (e) {} } return im.complete && im.naturalWidth ? im : null; }
@@ -1268,7 +1268,7 @@ function chestOpen(h, c){ const mt = S.mt, z = c.z, Z = ZONES[z], t = c.t || 0; 
   const EF = fightSim(h, hStats(h), [e], 13, h.hp || 1, potTot(h), rtLine(h, { mine:1, big:1 })), win = EF.cleared;
   const res = () => { if (win) { if (typeof dropGear === 'function') dropGear(h, z, 0, '寶箱怪'); const g = Math.round(Z.gold * 10); earn(g, 'hunt'); gainExp(Z.exp * 6 * EXP_X); adj('mood', 6); if (!offline) say(voLine('mimicWin')); h.hp = Math.max(.05, EF.hp); }
     else if ((EF.light || EF.heavy || EF.nd) && h.act !== 'mission') injure(EF.heavy || EF.nd ? 'heavy' : 'light', `在${Z.n}被寶箱怪咬傷`);   /* v22.05：任務中打輸寶箱怪只掉血不受傷（受傷會寫休息到下週，他卻還在出任務；檢查員 12/15） */ else { h.hp = Math.max(.05, EF.hp); ev('warn', '寶箱怪', `${h.name}打不過寶箱怪，${h.act === 'mission' ? '只好先閃開，回去做任務' : '先撤了'}`); } };
-  if (!offline) { say(voLine('mimic')); eliteDuel(h, { x:c.x + (monHalf(zoneMon(z)) + 13) * (h.x <= c.x ? 1 : -1), y:monGY(z), z }, win, res);   /* v20.48：寶箱怪跳到勇者前面（原本跟勇者站同一點被蓋住） */ ELX.e.mimic = 1; ELX.e.t = t; } else res(); }
+  if (!offline) { say(voLine('mimic')); eliteDuel(h, { x:c.x + (monHalf(zoneMon(z)) + 13) * (h.x <= c.x ? 1 : -1), y:monGY(z), z }, win, res);   /* v20.48：寶箱怪跳到勇者前面（原本跟勇者站同一點被蓋住） */ ELX.e.mimic = 1; ELX.e.g = earnG(Math.round(Z.gold * 10)); ELX.e.t = t; } else res(); }
 function mimicDraw(e, dx, kind, now){ const im = chestImg(e.t || 0, e.z), hop = kind === 'down' ? 0 : Math.abs(Math.sin(now / 160)) * 3, x = e.x + dx, y = e.y + 4 - hop;
   if (im) ctx.drawImage(im, x - 10, y - 18, 20, 20); const open = Math.floor(now / 260) % 2 && kind !== 'down';
   if (open) { ctx.fillStyle = '#3f2631'; ctx.fillRect(x - 7, y - 11, 14, 3); ctx.fillStyle = '#fff'; for (let i = 0; i < 4; i++) ctx.fillRect(x - 6 + i * 4, y - 11, 2, 2); ctx.fillStyle = '#d8402e'; ctx.fillRect(x - 2, y - 9, 4, 2); } }
@@ -2747,7 +2747,7 @@ function roadHurt(h){ if (!clinicOn() && (S.gen || 1) === 1) { m1NoHurt(h, '趕�
   if (o) ev('', '委託', `「${o.n}」先放著，${h.name}養好傷再接著做`); }
 function encResult(h, L){ const z = Math.max(0, ZONES.findIndex(Z => h.x >= Z.rect[0] && h.x <= Z.rect[2] + 14)), Z = ZONES[z];
   if (L.enc === 'mon') { const M = monOf(z, { i:0 }) || {}, g = Math.max(1, Math.round((M.gold || Z.gold) * rand(.8, 1.2))), e = Math.max(1, Math.round((M.exp || Z.exp) * EXP_X * .7));
-    earn(g, 'hunt'); gainExp(e); L.gain = `+${g} 金`; if (chance(.04) && !gateHm(h) /* 打贏守門回村的路上不受傷 */) roadHurt(h); else say(voLine('enc')); return; }
+    earn(g, 'hunt'); gainExp(e); L.eg = earnG(g); L.gain = `+${g} 金`; if (chance(.04) && !gateHm(h) /* 打贏守門回村的路上不受傷 */) roadHurt(h); else say(voLine('enc')); return; }
   if (L.enc === 'merc') { if (h.wallet >= 5 && chance(.6)) { h.wallet -= 5; adj('sta', 8); L.gain = '體力 +8'; say(pickS(['熱茶好暖，精神都來了', '喝杯熱茶再上路'])); }
     else { const t = S.mt && S.mt.elite ? `聽說${ZONES[S.mt.elite.z].n}出現了精英怪` : S.mt && S.mt.lost ? `聽說有人在${ZONES[S.mt.lost.z].n}迷路了` : '聽說最近王都的鐵很貴'; say(`商人說：${t}`); } return; }
   if (chance(.5)) { const g = ri(10, 30) + z * 15; h.wallet += g; adj('mood', 4); L.gain = `+${g} 金`; say(pickS([`幫迷路的旅人指了路，他塞了 ${g} 金給我`, `迷路的旅人說謝謝，硬塞了 ${g} 金`]));   /* v20.47：原本沒頭沒尾的「他」 */ }
@@ -2795,7 +2795,7 @@ function drawRide(now, h, x, y){
   if (L.encT && now - L.encT < 3100) { const ex = x + Math.sign(L.toX - L.fromX) * 18;
     if (L.enc === 'mon') { if (L.ex != null) { const p = (now - L.encT) / 1000, q = p - .4, left = L.ex > x, d = left ? 1 : -1; let kind = 'idle', f = Math.floor(now / 200) % 4, dx = 0, a = 1, sq = 1, lift = 0;
         if (p < .4 && L.encX == null) { a = p / .4; dx = d * Math.round((1 - p / .4) * 10); }   // 從前面跳出來（v20.73：本來就站在路上的不用跳）
-        else if (q > .3) { const r = ffDeath((q - .3) * 1000, d, ffFly(L.ez, L.encSeed)); if (!FGT.enc.has(L)) { FGT.enc.add(L); if (q < .6) { ffSpark(L.ex - d * 4, L.ey - 8, 5, FF_GOLD, now); ffDust(L.ex + d * 6, L.ey, 7, now); ffCoins(L.ex + d * 4, L.ey, 3, now + 80, d); } } if (!r) a = 0; else { kind = r.kind; f = r.f; dx = r.dx; sq = r.sq; lift = r.lift; a = r.a; } }   // §D1-5
+        else if (q > .3) { const r = ffDeath((q - .3) * 1000, d, ffFly(L.ez, L.encSeed)); if (!FGT.enc.has(L)) { FGT.enc.add(L); if (q < .6) { ffSpark(L.ex - d * 4, L.ey - 8, 5, FF_GOLD, now); ffDust(L.ex + d * 6, L.ey, 7, now); } } if (L.eg) { ffMoney(L.ex + d * 4, L.ey, L.eg, now, d); L.eg = 0; } if (!r) a = 0; else { kind = r.kind; f = r.f; dx = r.dx; sq = r.sq; lift = r.lift; a = r.a; } }   // §D1-5
         if (a > 0) { ctx.globalAlpha = a; drawMonster(ctx, zoneMon(L.ez), L.ex + dx, L.ey, kind, f, false, left, L.encSeed ??= Math.random(), sq, lift); ctx.globalAlpha = 1; } } }
     else if (L.npx != null) { const a = clamp(Math.min(L.encX != null ? 1 : (now - L.encT) / 250, (2500 + 600 - (now - L.encT)) / 600), 0, 1); ctx.globalAlpha = a;   // v18.22：站在路邊不動（原本跟著勇者一起滑），面向勇者
       if (L.enc === 'merc') drawRideSpr(ctx, 'wagon_0', L.npx + Math.sign(L.npx - x) * 30, L.npy + 1, false);
