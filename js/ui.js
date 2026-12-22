@@ -143,6 +143,7 @@ function renderAlerts(){
       return `<button class="al al${k}" data-al="${i}"><span class="ali">${IC(x[4] || ic, 2)}</span><span class="alt">${esc(t)}</span>${m ? `<span class="alb">剩 ${m[1]} ${m[2]}</span>` : ''}</button>`; }).join(''); }).join('') + `<div class="als">村子近況</div><button class="al alg" data-news="1"><span class="ali">${IC('近況', 2)}</span><span class="alt">${esc(((S.news || []).slice(-1)[0] || { t:'最近很平靜' }).t)}</span><span class="alb">看全部 ›</span></button>`;   // v21.09：選單「事務所 › 動態」搬來這裡
   const bn = $('bellN'), urg = a.some(x => x[0] === 'r'); bn.textContent = nTodo; bn.className = nTodo ? 'on' + (urg ? ' r' : '') : '';
   { const xb = $('alerts').querySelector('[data-alx]'); if (xb) xb.onclick = e => { e.stopPropagation(); $('alerts').classList.remove('open'); $('bell').classList.remove('open'); }; }   // v22.73（AI 試跑 v22.72 第 1 條，開發者 12/19「修」）：待辦右上多一顆 ✕
+  if (typeof alFit === 'function') alFit();
   { const nb = $('alerts').querySelector('[data-news]'); if (nb) nb.onclick = () => { $('alerts').classList.remove('open'); $('bell').classList.remove('open'); newsPop(); }; }
   $('alerts').querySelectorAll('[data-al]').forEach(b => b.onclick = () => { const x = a[+b.dataset.al]; $('alerts').classList.remove('open'); $('bell').classList.remove('open'); if (x[2] === 'caravan') openCaravan(); else if (x[2] === 'pay') openPop(`<div class="f16">月底要發 ${gIC(fmt(payAll()))}，現在有 ${gIC(fmt(S.gold))}<span${TIPA('問號', '錢不夠會怎樣', '先發多少算多少，欠的下個月補。欠薪他會不開心，連欠兩個月會不肯出門，別家也會來挖角。')}>${IC('問號', 2)}</span></div>`, '勇者薪酬', '金幣'); else if (x[2] === 'gate') gatePop(x[3]); else if (x[2] === 'map') { if (typeof gateOn === 'function' && gateOn(x[3])) gatePop(x[3]); else if (typeof elitePop === 'function') elitePop(x[3]); } else openSheet(x[2], x[3]); });
 }
@@ -204,7 +205,8 @@ function renderTop(){
 }
 let feedN = 0;
 const FF = [['hero', '對話', '說話'], ['ev', '動態', '驚嘆'], ['mail', '信', '近況']];   // v19.2：紀錄三個小標籤（K4-5c 甲）   // v17.58：篩選只放圖示
-const ffOk = m => { const f = ['hero', 'ev', 'mail'].includes(S.feedF) ? S.feedF : 'hero'; return f === 'hero' ? m.k === 'hero' || m.k === 'me' || m.k === 'big' || m.k === 'npc' || !!m.see : f === 'mail' ? /信/.test(m.g || '') : m.k.startsWith('ev') && !/信/.test(m.g || ''); };
+const isMail = m => /信/.test(m.g || '') && m.g !== '信任';   // §K（第三階段清單第 3 條，方絢 12/22「可以」）：「信任」淡掉的通知不是信，放動態
+const ffOk = m => { const f = ['hero', 'ev', 'mail'].includes(S.feedF) ? S.feedF : 'hero'; return f === 'hero' ? m.k === 'hero' || m.k === 'me' || m.k === 'big' || m.k === 'npc' || !!m.see : f === 'mail' ? isMail(m) : m.k.startsWith('ev') && !isMail(m); };
 const bigOpenSet = new Set(); const evOpen = new Set(), evKey = m => m.d + '|' + (m.w != null ? m.w : '') + '|' + m.hr + '|' + (m.t || '');   // 動態頁（草圖甲）點開的那幾筆
 // v19.36（定案草圖 07-03 甲、07-04 甲）：動態一件一格，左邊圖示照是什麼事
 function evIcon(m){ const g = (m.g || '') + (m.t || ''), h = H();
@@ -223,7 +225,7 @@ function mailOpen(i){ const m = S.msgs[i]; if (!m) return; m.rd = 1; const who =
 const CLO = { k:0 }, clineOld = m => !!m && ((m.w != null ? m.w !== dk() : m.d !== S.day) || (m.hr != null && hourOf() - m.hr >= 3));
 function renderFeed(){
   const f = $('feed');
-  setH($('ff'), FF.map(([k, n, ic]) => `<button class="pb fbtn${(['hero', 'ev', 'mail'].includes(S.feedF) ? S.feedF : 'hero') === k ? ' g' : ''}${k === 'mail' && S.msgs.some(m => /信/.test(m.g || '') && !m.rd) ? ' nw' : ''}" data-ff="${k}" aria-label="${n}"><b>${n}</b></button>`).join(''));
+  setH($('ff'), FF.map(([k, n, ic]) => `<button class="pb fbtn${(['hero', 'ev', 'mail'].includes(S.feedF) ? S.feedF : 'hero') === k ? ' g' : ''}${k === 'mail' && S.msgs.some(m => isMail(m) && !m.rd) ? ' nw' : ''}" data-ff="${k}" aria-label="${n}"><b>${n}</b></button>`).join(''));
   $('ff').querySelectorAll('[data-ff]').forEach(b => b.onclick = () => { S.feedF = b.dataset.ff; renderFeed(); f.scrollTop = S.feedF === 'hero' ? f.scrollHeight : 0; });   // v19.79：對話從最下面（最新）看起
   const h = H(), FFk = ['hero', 'ev', 'mail'].includes(S.feedF) ? S.feedF : 'hero', all = S.msgs.map((m, i) => Object.assign({ i }, m)).filter(ffOk).slice(-60);
   { let lw = null, lh = null; all.forEach(m => { if (typeof m.w === 'number') { lw = m.w; lh = m.hr; } else { m._w = lw != null && Math.floor(lw / WK) === m.d ? lw : m.d * WK; if (m.hr == null) m.hr = lh; } }); }   // 檢查員 v23.04：別人說的話 m.w 存的是說話的人，不是第幾週 → 跟著前一則的週
@@ -315,7 +317,11 @@ function renderCaps(){ if (!$('bVil')) return; const away = V.pan != null && V.p
   if (b.title !== full) { b.title = full; b.setAttribute('aria-label', full); }
   const tag = away ? '找勇者' : left; if (t.textContent !== tag) t.textContent = tag; t.hidden = !tag; }   // v20.22（開發者「回村子跟小地圖改到右上角，變成小圖示」）：完整文字放在提示，圖示下只留小標（還要幾天／找勇者）   // v19.36（定案草圖 02-08 二）：你出門時寫還要幾天
 function renderAll(){ renderTop(); renderReplies(); if (sheetT) renderSheet(); }
-$('bell').onclick = e => { e.stopPropagation(); const on = $('alerts').classList.toggle('open'); $('bell').classList.toggle('open', on); };
+// 待辦太多時不超出畫面：高度只到下面的訊息列上緣，裡面可以上下滑（第三階段清單第 7 條）
+function alFit(){ const a = $('alerts'), c = $('chat'); if (!a.classList.contains('open')) return; const r = a.getBoundingClientRect(), k = a.offsetHeight ? r.height / a.offsetHeight : 1, tb = $('tutB'), top = e => { const y = e && e.offsetHeight ? e.getBoundingClientRect() : null; return y && y.top > r.top + 200 ? y.top : innerHeight; }, ct = Math.min(top(c), top(tb));   // 教學的對話框開著也讓開
+ 
+  a.style.maxHeight = Math.max(160, Math.floor((ct - r.top) / (k || 1)) - 8) + 'px'; }
+$('bell').onclick = e => { e.stopPropagation(); const on = $('alerts').classList.toggle('open'); $('bell').classList.toggle('open', on); alFit(); };
 $('chH').onclick = () => $('chX').onclick(); if (typeof S !== 'undefined' && S) S.clineSeen = S.clineSeen || 0;
 $('chX').onclick = () => { const on = $('app').classList.toggle('chatx'); $('chX').textContent = '✕'; if (on) S.clineSeen = S.msgs.length; $('chT').textContent = on ? H().name : '最新動態'; if (!on) { S.feedF = 'all'; } renderFeed(); $('feed').scrollTop = $('feed').scrollHeight; };
 // v17.62 響應式：介面照螢幕寬度等比例縮放（以 390 寬為 1 倍，0.8～1.25）；地圖畫布本來就會自己撐滿，不縮放

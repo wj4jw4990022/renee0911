@@ -110,7 +110,7 @@ function gateMove(z, dt, now){ const [g, lo, hi] = gatePos(z); if ((ELX && ELX.e
   const h = H(); if (h && h.gateGo === z && h.zone === z && (h.cell || 0) === 3 && Math.abs(h.x - g.x) < 60) return g;   // 他走過來要打：站住等他
   if (g.tx == null || Math.abs(g.tx - g.x) < 1) { if (!g.t) g.t = now + 1500 + Math.random() * 3500; if (now < g.t) return g; g.t = 0; g.tx = clamp(g.x + (Math.random() < .5 ? -1 : 1) * (40 + Math.random() * 120), lo, hi); }
   const d = g.tx - g.x, st = Math.min(Math.abs(d), 6 * Math.min(.1, dt)); g.x += Math.sign(d) * st; g.left = d < 0 ? true : d > 0 ? false : g.left; return g; }
-const gateD = z => ZONES[z].D * CELL_D[3] * 1.6;   // v22.51（開發者 12/17「守門可以調強一點」，快跑 1.7 太久，改選 1.6）：1.5 → 1.6 倍   // v21.06：守門＝那區最強的怪 1.5 倍
+const gateD = z => ZONES[z].D * CELL_D[3] * (z ? 1.5 : 1.6);   // 第三階段清單第 11 條（方絢 12/22「可以」）：森林以後的守門實際是 1.5 倍（gateM），建議戰力跟著寫 1.5；草原照 1.6   // v22.51（開發者 12/17「守門可以調強一點」，快跑 1.7 太久，改選 1.6）：1.5 → 1.6 倍   // v21.06：守門＝那區最強的怪 1.5 倍
 const gateGold = z => Math.round(ZONES[z].gold * 200);
 // v22.44（開發者 12/16「打守衛也要排進行程裡面」）：挑戰守門排進排程，跟委託一樣佔一週、照排程順序輪；輪到那週他一早出門直接去那區第 4 層打守門（sim.js runQueue0）
 const gateQ = z => (S.queue || []).find(x => x.kind === 'gate' && (z == null || x.z === z));
@@ -120,13 +120,13 @@ function gateQAdd(z, by, now = true){ if (!gateOn(z) || gateQ(z)) return false; 
   return true; }
 function gateRise(z){ S.gateUp = S.gateUp || {}; S.gateUp[z] = 1; (S.gateUpD = S.gateUpD || {})[z] = S.day; (S.gateUpK = S.gateUpK || {})[z] = dk();
   if (typeof gateTipRise === 'function' && gateTipRise(z)) return;   // v22.51：草原第一隻守門——多說一句「你點牠就能叫我去打」、頭上掛手指（tip51.js）
-  ev('warn', '守門', `${CELL_N[z][3]}打夠了，那裡出現了一隻好大的${GATE_N[z]}——打倒它，${ZONES[z].n}的出口才會打開，往${ZONES[z + 1].n}`);
-  if (!offline) say(pickS([`老闆，${CELL_N[z][3]}出現一隻好大的${MON2[z][3][0]}`, `${GATE_N[z]}在${CELL_N[z][3]}晃來晃去……要打倒它，出口才會開`])); }
+  ev('warn', '守門', `${CELL_N[z][3]}打夠了，那裡出現了一隻好大的${GATE_N[z]}——打倒它，${gwGo(z) ? `${ZONES[z].n}的出口才會打開，往${ZONES[z + 1].n}` : `${ZONES[z + 1].n}才會開放`}`);
+  if (!offline) say(pickS([`老闆，${CELL_N[z][3]}出現一隻好大的${MON2[z][3][0]}`, `${GATE_N[z]}在${CELL_N[z][3]}晃來晃去……要打倒它，${gwGo(z) ? '出口' : ZONES[z + 1].n}才會開`])); }
 function gatePop(z){ const h = H(), D = gateD(z), P = power(h), r = P / D, cl = r >= 1.3 ? ['cg', '打得贏機會大'] : r >= 1 ? ['gty', '有機會，可能受傷'] : Math.round(P) >= Math.round(D) ? ['gty', '勢均力敵，可能受傷'] : ['cr', '很危險，可能重傷'] /* v22.52（法師試跑：建議 27、他 27 還寫紅字「很危險」）：畫面上數字一樣就寫勢均力敵 */, q = gateQ(z), going = h.act === 'hunt' && h.gateGo === z, wait = !!q || going /* v22.44 修（開發者截圖）：舊的「下次出門先去」記號不再把按鈕鎖住，只有已經排了、正在走過去才灰 */, qi = q ? (qSort(), S.queue.indexOf(q)) : -1, full = !wait && S.queue.length >= Q_MAX;
   const away = h.act === 'mission' || h.act === 'bed' || h.act === 'dying' || h.jailed;   // v22.44：出任務、養傷中也能先排進排程，等他空下來輪到再去
   const tipN = typeof gateTipNote === 'function' && !wait && !full ? gateTipNote(z, h) : '';   // v22.51：第一次打開草原守門小卡，多一段說明（tip51.js）
-  openPop(`<div class="gtop"><span class="pb ns gtpic"><canvas id="gtCv" width="26" height="26"></canvas></span><b class="f16">${ZONES[z].n}的守門：${GATE_N[z]}</b><small class="mu">打倒它，才能沿著小路往${ZONES[z + 1].n}</small></div>
-    <div class="pb ofc mtb"><div><span>建議戰力</span><b>${pwN(D)}</b></div><div><span>${esc(h.name)}現在</span><b class="${cl[0]}">${pwN(P)}（${cl[1]}）</b></div><div><span>打贏</span><b>開${ZONES[z + 1].n}・${fmt(gateGold(z))} 金<span${TIPA('問號', '打贏、打輸', `打贏：往${ZONES[z + 1].n}的路打開，大獎 ${fmt(gateGold(z))} 金，紀錄「打倒${ZONES[z].n}守門」。打輸：可能受傷，養好可以再來。`)}>${IC('問號', 2)}</span></b></div><div><span>打輸</span><b>可能受傷</b></div></div>
+  openPop(`<div class="gtop"><span class="pb ns gtpic"><canvas id="gtCv" width="26" height="26"></canvas></span><b class="f16">${ZONES[z].n}的守門：${GATE_N[z]}</b><small class="mu">${gwGo(z) ? `打倒它，才能沿著小路往${ZONES[z + 1].n}` : `打倒它，${ZONES[z + 1].n}就開放`}</small></div>
+    <div class="pb ofc mtb"><div><span>建議戰力</span><b>${pwN(D)}</b></div><div><span>${esc(h.name)}現在</span><b class="${cl[0]}">${pwN(P)}（${cl[1]}）</b></div><div><span>打贏</span><b>開${ZONES[z + 1].n}・${fmt(gateGold(z))} 金<span${TIPA('問號', '打贏、打輸', `打贏：${gwGo(z) ? `往${ZONES[z + 1].n}的路打開` : `${ZONES[z + 1].n}開放`}，大獎 ${fmt(gateGold(z))} 金，紀錄「打倒${ZONES[z].n}守門」。打輸：可能受傷，養好可以再來。`)}>${IC('問號', 2)}</span></b></div><div><span>打輸</span><b>可能受傷</b></div></div>
     ${q ? `<div class="f14 mu gtw">已經排進排程（第 ${qi + 1} 個），${qi ? '輪到那週' : '下週'}${esc(h.name)}就去</div>` : going ? `<div class="f14 mu gtw">${esc(h.name)}正在過去</div>` : S.gateCh === z ? `<div class="f14 mu gtw">${esc(h.name)}下次出門打怪會先去${full ? '' : '，也可以排進排程'}</div>` : ''}
     ${tipN}<div class="gtbt"><button class="pb au${tipN ? ' gtfl' : ''}" id="gtGo" ${wait || full ? 'disabled' : ''}>${q ? '已經排了' : full ? '排程滿了' : '排進排程'}</button><button class="pb" id="gtNo">先不要</button></div>${away && !wait ? `<div class="f14 mu gtw">${esc(h.name)}現在${h.act === 'mission' ? '出任務中' : '在養傷'}，排進去等${pron(h)}空下來再去</div>` : ''}`, '守門', '警告');
   { const ok = $('popOk'); if (ok) ok.style.display = 'none'; }
@@ -169,7 +169,7 @@ function gateWin(h, T, fx){ const z = T.z, Z = ZONES[z]; h.gateGo = null; S.gate
   GDIE = { z, x:T.x, y:T.y, t:fx ? fx.t : performance.now(), dly:fx ? fxDly(fx) : 0, left:h.x < T.x };
   S.gateWon = S.gateWon || {}; S.gateWon[z] = 1; S.queue = (S.queue || []).filter(x => !(x.kind === 'gate' && x.z === z));   /* v22.44：排程上那件打守門拿掉 */ const g = gateGold(z), mine = earn(g, 'hunt'); h.kills = (h.kills || 0) + 1; if (typeof huntMark === 'function') huntMark(h); gainExp(Z.exp * 20 * EXP_X); addFame(15); adj('mood', 10);
   remember('elite', { n:GATE_N[z] }); if (typeof dexAdd === 'function') dexAdd(z, 'e'); logLife(`打倒${Z.n}的守門${GATE_N[z]}`); giveChest(h, Math.min(2, rollChestT(z) + 1), z, `從${GATE_N[z]}身上`); gainKey(1); matElite(h, z, GATE_N[z]);
-  ev('good', '守門', `${h.name}打倒了${Z.n}的守門${GATE_N[z]}！往${ZONES[z + 1].n}的路打開了，大獎 ${fmt(earnG(g))} 金（事務所分到 ${fmt(mine)}）`); if (offline || typeof gwStart !== 'function') zoneNews(z); if (!offline) { if (typeof gwStart === 'function') gwStart(h, T, fx); else setTimeout(() => say(pickS([`過去了！老闆，${ZONES[z + 1].n}我來了`, '守門被我打倒了！路開了！'])), 1200); }   /* v22.48：勝利畫面（gwin.js），他那句話在柵門打開時說 */ if (typeof examByOpen === 'function') examByOpen(`開通了${ZONES[z + 1].n}`); }   // v22.46：升格考核＝開通新的一區
+  ev('good', '守門', `${h.name}打倒了${Z.n}的守門${GATE_N[z]}！${gwGo(z) ? `往${ZONES[z + 1].n}的路打開了` : `${ZONES[z + 1].n}開放了`}，大獎 ${fmt(earnG(g))} 金（事務所分到 ${fmt(mine)}）`); if (offline || typeof gwStart !== 'function') zoneNews(z); if (!offline) { if (typeof gwStart === 'function') gwStart(h, T, fx); else setTimeout(() => say(pickS([`過去了！老闆，${ZONES[z + 1].n}我來了`, '守門被我打倒了！路開了！'])), 1200); }   /* v22.48：勝利畫面（gwin.js），他那句話在柵門打開時說 */ if (typeof examByOpen === 'function') examByOpen(`開通了${ZONES[z + 1].n}`); }   // v22.46：升格考核＝開通新的一區
 // 這次沒打下來（撤退、受傷、倒下；step2 在他離開前叫）
 function gateLost(h, T, how){ const z = T.z; if (!gateOn(z)) return;   /* 這一下已經打倒了 */ h.gateGo = null; S.gateCh = null; if (h.target === T) h.target = null;
   if (how === 'run') ev('warn', '守門', `${h.name}打不過${ZONES[z].n}的守門${GATE_N[z]}，先撤了，養好可以再挑戰`);
@@ -188,12 +188,12 @@ function gateThink(h){ const z = h.zone; if (offline || h.act !== 'hunt' || !(z 
   if ((h.cell || 0) === 3 && Math.abs(h.x - gx) < 50 && h.gateSay !== dk()) { h.gateSay = dk(); say(pickS(['那隻守門太強了……先繞開，打旁邊的', `${GATE_N[z]}……現在還打不過，先不要惹它`, '好大一隻……等我再變強一點'])); } }
 function gateAsk(h){ try { if (offline || S.q || S.gateCh != null || gateQ() || h.bedDays > 0 || !['idle', 'rest', 'home', 'hunt'].includes(h.act)) return; const z = [0, 1, 2, 3, 4, 5].find(gateOn); if (z == null || gateHold(z)) return;
   if (h.gateAskD != null && S.day - h.gateAskD < 3) return; const need = hasT(h, 'careful') ? 1.3 : hasT(h, 'proud') || hasT(h, 'hot') ? .9 : 1; if (power(h) / gateD(z) < need) return;
-  h.gateAskD = S.day; ask('gateAsk', pickS([`老闆，${ZONES[z].n}出口那隻${GATE_N[z]}……我覺得我現在打得過。讓我去？`, `我想去挑戰${ZONES[z].n}的守門。打倒它，就能往${ZONES[z + 1].n}走了`, `${GATE_N[z]}擋在那裡很久了。老闆，我準備好了`]), ['去吧，小心點', '再等等，先準備'], { z }, 1); } catch (e) {} }
+  h.gateAskD = S.day; ask('gateAsk', pickS([`老闆，${gwGo(z) ? ZONES[z].n + '出口' : CELL_N[z][3]}那隻${GATE_N[z]}……我覺得我現在打得過。讓我去？`, `我想去挑戰${ZONES[z].n}的守門。打倒它，就能往${ZONES[z + 1].n}走了`, `${GATE_N[z]}擋在那裡很久了。老闆，我準備好了`]), ['去吧，小心點', '再等等，先準備'], { z }, 1); } catch (e) {} }
 // 12/16 試跑第一階段（開發者選乙「出現滿一個月他冒泡泡」）：守門出現滿一個月還沒人去打，他頭上冒泡泡跟你談守門——打得過（建議的 1 倍以上）問你要不要去，打不過說還差多少；每一區只冒一次
 function gateBub(h){ try { if (offline || S.q || S.bq || S.gateCh != null || gateQ() || h.bedDays > 0 || !['idle', 'rest', 'home', 'hunt', 'mission', 'camp'].includes(h.act) || heroHidden(h)) return;   /* v22.69：出任務、紮營中也問；看不到他（在帳篷、據點睡覺）時先不問，不然泡泡直接被當成沒回答（檢查員 12/19） */ const z = [0, 1, 2, 3, 4, 5].find(gateOn); if (z == null) return;
   const D = (S.gateUpD = S.gateUpD || {}); if (D[z] == null) { D[z] = S.day; return; } if (S.day - D[z] < 1 || (S.gateBubDone || {})[z]) return;
   const P = Math.round(power(h)), G = Math.round(gateD(z)), ok = P >= G, nm = GATE_N[z];
-  ask('gateBub', ok ? `老闆，${ZONES[z].n}出口那隻${nm}擋了一個月了。它建議戰力 ${pwN(gateD(z))}，我現在 ${pwN(power(h))}……有機會，但我沒把握。要我去試試嗎？` : `老闆，${ZONES[z].n}出口那隻${nm}擋了一個月了。它建議戰力 ${pwN(gateD(z))}，我現在才 ${pwN(power(h))}，還差 ${pwN(Math.max(0, gateD(z) - power(h)))}。……我再練一陣子。`,
+  ask('gateBub', ok ? `老闆，${gwGo(z) ? ZONES[z].n + '出口' : CELL_N[z][3]}那隻${nm}擋了一個月了。它建議戰力 ${pwN(gateD(z))}，我現在 ${pwN(power(h))}……有機會，但我沒把握。要我去試試嗎？` : `老闆，${gwGo(z) ? ZONES[z].n + '出口' : CELL_N[z][3]}那隻${nm}擋了一個月了。它建議戰力 ${pwN(gateD(z))}，我現在才 ${pwN(power(h))}，還差 ${pwN(Math.max(0, gateD(z) - power(h)))}。……我再練一陣子。`,
     ok ? ['去吧，我相信你', '再等等，先準備'] : ['好，慢慢來', '換好裝備再去'], { z, ok }, 1);
   if (S.bq && S.bq.q.key === 'gateBub') (S.gateBubDone = S.gateBubDone || {})[z] = 1; } catch (e) { console.error(e); } }
 // v22.69：出任務中，換週那刻常常在帳篷、據點睡覺（看不到他），中午上工時再試一次（一天一次）

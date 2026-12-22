@@ -3312,3 +3312,7 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app .tcl .gfl b { color:#ffe14d; font-size:14px; font-weight:400; text-shadow:-1px 0 #3f2631, 1px 0 #3f2631, 0 -1px #3f2631, 0 1px #3f2631, 1px 1px #3f2631; }
 #app .tcl .gfl .ic { image-rendering:pixelated; }
 @keyframes gflUp { 0% { transform:translate(0,4px) scale(.4); opacity:0 } 12% { transform:translate(0,-2px) scale(1.3); opacity:1 } 24% { transform:translate(0,-4px) scale(1) } 70% { transform:translate(0,-12px); opacity:1 } 100% { transform:translate(0,-22px); opacity:0 } }
+/* 第三階段清單第 7 條（方絢 12/22「可以」）：待辦打開時，右下角他的狀態牌先收起來，不蓋住清單 */
+#app:has(#alerts.open) > #actRow.br { visibility:hidden; }
+#app .stage #alerts.open { overflow-y:auto; overscroll-behavior:contain; } #alerts.open > * { flex-shrink:0; }
+#alerts.open .alh { position:sticky; top:-8px; margin-top:-8px; padding-top:10px; background:#fff6e0; z-index:1; }   /* 往下滑時標題和 ✕ 留在上面 */
