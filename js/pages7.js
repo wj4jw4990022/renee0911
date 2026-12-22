@@ -116,6 +116,7 @@ function questListView(h){ if (typeof tmSweep === 'function') tmSweep(); cellTag
     ${okSec}${bzSec}<div class="qkg qkg3">${pg.map(card).join('') || `<div class="pb ofc f14 mu" style="text-align:center">${mine.length ? '公會板上的都接完了，有新的會再貼出來' : '目前沒有委託'}</div>`}</div>${bar}${typeof matReqView === 'function' && (typeof featOn !== 'function' || featOn('mreq')) /* v22.70：交出素材教學期間不列，開了才列（翻頁卡） */ ? matReqView(h, 1) : ''}`; }
 let QPZ = 0;   // v19.16：委託頁看哪塊板（0＝公會）
 const OUTPOST_N = ['', '獵人小屋', '綠洲營地', '礦工營地', '小漁港', '山屋', '前線堡壘'];
+const cbPostN = z => z === 2 && typeof cbOpen === 'function' && S && cbOpen() ? '王都分部' : OUTPOST_N[z];   // §A2-5-1：他住的地方叫什麼（跑業務、布告欄的荒地據點還是綠洲營地）
 // ---------- 案子 → 排程：上面三種模式；一格＝一個月，條＝那段在做什麼（藍＝工作、綠＝休假、紫＝約定） ----------
 // v21.10（開發者 12/9「本月排程跟方針有功能重複…要往下滑才看見」→ 甲 合成一頁；「只顯示那個任務的圖示就好，詳細內容展開才看的到」；草圖 G）
 const SCH_IC = { slay:'戰力', escort:'商隊', rescue:'心願', probe:'問號', search:'素材', guard:'防具', boss:'危險' };

@@ -369,6 +369,7 @@ function dayStart(){
     resolveMission(); if (h.act !== 'idle' || H() !== h) return; }   // v17.20：做完不累的話，這個月接著做別的
   if (h.campOut && (h.bedDays > 0 || h.goneDays > 0 || h.act !== 'camp')) { campEnd(h); if ((h.bedDays > 0 && !h.hw) || h.goneDays > 0) { h.x = GX; h.y = GY; } }   /* 12/20：受傷正在一跛一跛走回來的不搬（h.hw） */   // v21.05：營地被打傷、出事 → 收營
   if (h.goneDays > 0) { if (--h.goneDays <= 0) (h.jailed ? jailRelease() : goneReturn()); else setAct('gone'); return; }
+  if (!(h.bedDays > 0) && h.capBed && !offline) h.postWake = dk();   // §A2-5-1 庚：在分部養好的早上人在分部，兩個人一起搭車或騎馬回村，不直接閃回去
   if (!(h.bedDays > 0) && h.bedHome) delete h.bedHome;   // §D4-2b 傷好了：下次受傷再看月份
   if (h.bedDays > 0) { h.bedDays--; h.bedFw = (h.bedFw || 0) + 1; setAct('bed'); return; }
   if (h.privDays > 0) { if (--h.privDays <= 0) privReturn(); else setAct('private'); return; }
@@ -497,7 +498,7 @@ const moodWhy = h => (h.staLow ?? 100) < 25 ? `（${pron(h)}這陣子體力一�
 // v22.71（AI 試跑 v22.70 第 5 條，開發者 12/19「修」）：「休息到下週結束」隔一週再看會以為是看的那週的下一週 → 寫幾月第幾週
 const bedEnd = n => { const k = dk() + n; return ` ${dkMo(k) % 12 + 1} 月第 ${k % WK + 1} 週`; };
 // §D4-2b 12/20（方絢「第一個月不要進診所，第二個才進診所，並且教學」）：第一個月（S.day 0）診所還沒開，受傷回家躺；第 2 個月起送診所，第一次進去翻頁卡教（map.js clinTutTry）
-const clinicOn = () => !S || S.day >= 1, bedPlace = h => h && h.act === 'bed' && (h.bedHome || !clinicOn()) ? 'home' : 'clinic', bedAtN = h => bedPlace(h) === 'home' ? '家裡' : '診所';
+const clinicOn = () => !S || S.day >= 1, bedPlace = h => h && h.act === 'bed' && (h.bedHome || !clinicOn()) ? 'home' : 'clinic', bedAtN = h => h && h.capBed && h.act === 'bed' ? '分部樓上' : bedPlace(h) === 'home' ? '家裡' : '診所';
 // §D4-2c 12/20（方絢「第一個月能不受傷嗎？就是能讓勇者藥水充足」）：第一個月不受傷——要受傷的那一下改成他喝藥水撐住（血回到六成）；在外面打獵就收手走回村子，委託照做；一天最多講一次
 function m1NoHurt(h, why){ h.hp = Math.max(h.hp || 0, .6); h.dyingAg = 0;
   if (h.act === 'mission' && !h.mission) { if (typeof inVil === 'function' && !inVil(h)) goHome(); else setAct('rest'); }   // 檢查員：委託失敗時原本靠受傷改狀態，這裡自己收尾（不然一直卡在「出任務」）

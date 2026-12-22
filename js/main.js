@@ -185,7 +185,7 @@ function simulate(dt){
   if (typeof gateBubNoon === 'function' && !offline) gateBubNoon(h);   // v22.69（試跑 v22.68）：出任務中，中午再問一次守門
   if (typeof mealTick === 'function') mealTick(h);   // v18.24：吃飯、洗澡的效果（離線也算）
   // §D4-2 12/20：受傷走回來（h.hw）：進了診所、不躺了就收；離線補跑時直接回村（照舊）
-  if (h.hw && (h.act !== 'bed' || offline || (heroMap(h) === 'vil' && V.inside === bedPlace(h)))) { if (offline && h.act === 'bed' && !inVil(h)) { h.x = GX; h.y = GY; } delete h.hw; }
+  if (h.hw && (h.act !== 'bed' || (offline && !(typeof capBedOn === 'function' && capBedOn(h))) || (heroMap(h) === 'vil' && V.inside === bedPlace(h)))) { if (offline && h.act === 'bed' && !inVil(h)) { h.x = GX; h.y = GY; } delete h.hw; }
   // 移動
   if (!offline) {
     if (typeof otTick === 'function') otTick(h, hourOf());   // v22.42（檢查員）：17:30 先決定要不要加班，再看住小屋、算收工，不然同一刻先說「明天繼續」又說「加班」
@@ -194,7 +194,7 @@ function simulate(dt){
     if (hm !== h.lastMap) h.lastMap = hm;   // v17.11：同一條路，不再瞬移
     const sp = (hm !== 'vil' || h.act === 'hunt' || h.act === 'home' || h.act === 'mission' ? 34 : 18) * (hm === 'wild' ? WILD_K : 1) * (hasP(h, 'lame') ? [.7, .85, .95][h.aid || 0] : 1) * (h.hw ? HW_SPD[h.hw.k] || .6 : 1) * (dt);   /* §D4-2 12/20：受傷一跛一跛走回來，比較慢 */   // 12/16（開發者「勇者打完任務後，為什麼移動速度會變慢？」→「改」）：在野外不管在做什麼都用正常速度   // 12/15（開發者「在野外的移動速度再快 1.2 倍」）：野外走路 ×1.2（村子裡不變；同行的人跟著他的腳印走，一起變快）
     const dx = h.tx - h.x, dy = h.ty - h.y, d = Math.hypot(dx, dy);
-    if (sleeping()) { h.tx = GX; h.ty = GY; }
+    if (sleeping()) { if (typeof capBedOn === 'function' && capBedOn(h)) { h.tx = cbDoorX(); h.ty = CB_Y(); } else { h.tx = GX; h.ty = GY; } }
     else if (h.act === 'hunt' && hourOf() < Math.max(h.lateWake === dk() ? 9 : huntWake(h), h.dlyHang === dk() ? 11 : huntWake(h)) && !h.campOut && h.postWake !== dk() /* §A2-5-1：住據點、分部的早上從那裡出發，不閃回村口 */) { h.x = GX; h.y = GY; }   /* v21.17：熬夜打怪的隔天睡到 9 點 */   /* v21.05：在營地醒來的不回村子 */
     if (h.msgQ && !h.fighting && !offline && typeof talkDeliver === 'function') talkDeliver(h);   // v21.02（I2-互 ③）：打怪時傳的訊息，打完這場才回
     if (h.act === 'hunt' && h.postWake !== dk() && hourOf() < Math.max(h.lateWake === dk() ? 9 : huntWake(h), h.dlyHang === dk() ? 11 : huntWake(h))) h.leg = null; else legTick(h, d);   // v17.12：遠路照交通工具的速度走；v17.107：7 點出門前不算路程（狀態寫「準備出門」，預計到達時間才準）

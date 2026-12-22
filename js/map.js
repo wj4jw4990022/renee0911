@@ -2184,7 +2184,7 @@ function drawCamp(now, view){
 }
 // 營地的晚上：勇者傳來一句話（只是聊天，不影響數值）
 function campLine(h){
-  const o = h.mission, cn = o && o.comp && npc(o.comp), hut = o.z >= 1 && OUTPOST[o.z], L0 = [hut ? `今天就到這裡，在${OUTPOST_N[o.z]}歇著` : '今天就到這裡，生火紮營了', '野外的星星好多', '明天再拚一下', hut ? '這裡的床好硬……' : '睡袋好硬……', `${ZONES[o.z].n}的晚上好冷`];
+  const o = h.mission, cn = o && o.comp && npc(o.comp), hut = o.z >= 1 && OUTPOST[o.z], L0 = [hut ? `今天就到這裡，在${cbPostN(o.z)}歇著` : '今天就到這裡，生火紮營了', '野外的星星好多', '明天再拚一下', hut ? '這裡的床好硬……' : '睡袋好硬……', `${ZONES[o.z].n}的晚上好冷`];
   if (h.married || (famNoLove(h) && kidHere(h))) L0.push(kidHere(h) ? `${h.child.name}睡了嗎？好想回家` : '不知道家裡還好嗎……');
   if (cn) L0.push(`${cn.name}在烤肉，聞起來好香`, `跟${cn.name}聊到半夜，${cn.name}其實人很好`);
   if (o.win === 0) L0.push('……這次好像有點難', '今天被打得好慘');
@@ -2240,7 +2240,7 @@ function mTxt(h){ const o = h.mission, ph = mPhase(h), hr = hourOf(), w = mWin(o
   if (o.nite && ph === 'home') return hr >= 22.5 ? '收工回家，倒頭就睡' : '收工回到村子了';
   if (o.nite && ph === 'camp' && hr < 20) return `白天在營地補眠（20:00 開始「${o.n}」）`;
   return { prep:'準備出門（07:00 出發）', go:`出發去「${o.n}」`, back:heroMapRaw(h) === 'vil' ? '收工回到村子了' : '收工回家中', home:hr >= 22.5 ? '在家睡覺' : '收工了，晚上在村子裡放鬆',
-    camp:o.z >= 1 && OUTPOST[o.z] ? (typeof postIn === 'function' && !postIn(h) ? `收工了，走去${OUTPOST_N[o.z]}` : hr >= 22.5 || hr < 6.5 ? `在${OUTPOST_N[o.z]}睡覺` : `在${OUTPOST_N[o.z]}休息`) /* v22.42（檢查員）：還在走就寫走去，到了才寫睡覺 */ : o.tent ? (hr >= 22 || hr < 6 ? '在帳篷裡睡覺' : hr < 7 ? '收帳篷，等一下接著打' : hr < 19 ? '紮營' : '在營火邊吃乾糧') /* v22.48 */ : hr >= 22.5 || hr < 6.5 ? '在帳篷裡睡覺' : '在營地休息', free:hr >= 22.5 ? '在家睡覺' : hr < w[0] ? `${fmtH(w[0])} 要去「${o.n}」` : '今天的工作結束了' }[ph] || ''; }
+    camp:o.z >= 1 && OUTPOST[o.z] ? (typeof postIn === 'function' && !postIn(h) ? `收工了，走去${cbPostN(o.z)}` : hr >= 22.5 || hr < 6.5 ? `在${cbPostN(o.z)}睡覺` : `在${cbPostN(o.z)}休息`) /* v22.42（檢查員）：還在走就寫走去，到了才寫睡覺 */ : o.tent ? (hr >= 22 || hr < 6 ? '在帳篷裡睡覺' : hr < 7 ? '收帳篷，等一下接著打' : hr < 19 ? '紮營' : '在營火邊吃乾糧') /* v22.48 */ : hr >= 22.5 || hr < 6.5 ? '在帳篷裡睡覺' : '在營地休息', free:hr >= 22.5 ? '在家睡覺' : hr < w[0] ? `${fmtH(w[0])} 要去「${o.n}」` : '今天的工作結束了' }[ph] || ''; }
 // ================= v17.9：結果揭曉、武鬥大會、地下夜班、升格考核、村民請託 =================　§F4 §名-2 §C2-3
 let RES = null;   // 地圖中間的結果橫幅
 // 小人（觀眾、擡擔架的村民、考官）
@@ -3002,7 +3002,8 @@ function pipCtx(h){
   const hr = hourOf(), m = h.mission;
   if (h.act === 'camp' || (typeof mcTent === 'function' && mcTent(h))) return null;   // v22.48：委託紮營也在那一層看帳篷   // v21.05：野外紮營照草圖在那一層看（不換成整頁小場景）
   if (typeof tfOutside === 'function' && tfOutside(h)) return null;   // v22.01：守夜、跟銀月的勇者坐長椅時他在據點門口（tufa.js、tufa2.js 畫），不開屋內小窗
-  if (typeof postIn === 'function' && postIn(h)) return { k:'post', sig:(isAsleep() || postSleep(h) ? 's' : 'a') + (h.mood >= 70 ? 2 : h.mood < 35 ? 0 : 1) };   // v20.37：據點屋裡（醒著／睡覺）   // v19.18
+  if (typeof capBedIn === 'function' && capBedIn(h)) return { k:'capbed' };   // §A2-5-1 庚：在分部樓上養傷
+  if (typeof postIn === 'function' && postIn(h)) return { k:'post', z:postZ(h), cb:typeof cbAt === 'function' && cbAt(h) /* 早上他出門、小窗淡出時還是同一間 */, sig:(isAsleep() || postSleep(h) ? 's' : 'a') + (h.mood >= 70 ? 2 : h.mood < 35 ? 0 : 1) };   // v20.37：據點屋裡（醒著／睡覺）   // v19.18
   if (h.act === 'mission' && m) {
     if (m.ug && hr >= 20 && hr < 24) return { k:'ug' };
     if (m.ag === 'banquet' && hr >= 20 && hr < 24) return { k:'banquet' };   // v17.90
@@ -3176,7 +3177,8 @@ const PIP_DRAW = {
   trial(h, now){ rClinic(h, now); RM('stool', 82, 48); RM('flask', 83, 38); const b = Math.floor(now / 250) % 3; pR(87 + b % 2, 22 - b, 1, 1, '#c8f0a0'); pR(86 - b % 2, 20 - b * 2, 1, 1, '#c8f0a0'); },
   // v17.55：第二批改 Kenney Q 版（design/rooms/rooms2.py）；不會動的在背景圖裡，會動的在這裡畫
   office(h, now){ RM('my_office', 0, 54); rWin(40, 6); drawSprite(ctx, h, 38, 47, false, now, { moving:false }); },
-  post(h, now, c){ const sl = c && c.sig && c.sig[0] === 's', mood = h.mood >= 70 ? 2 : h.mood < 35 ? 0 : 1; if (typeof cbAt === 'function' && cbAt(h)) { cbRoom(h, now, sl, mood); return; }   // v20.37：據點的木屋裡：木牆、床、桌上一杯熱飲、窗外是野外
+  capbed(h, now){ cbSick(h, now); },
+  post(h, now, c){ const sl = c && c.sig && c.sig[0] === 's', mood = h.mood >= 70 ? 2 : h.mood < 35 ? 0 : 1; if (c && c.cb) { cbRoom(h, now, sl, mood); return; }   // v20.37：據點的木屋裡：木牆、床、桌上一杯熱飲、窗外是野外
     RM('bg_rent', 0, 54); rWin(74, 8, 1); RM('bed_rent', 6, 48); RM('table', 60, 48); RM('mug', 64, 38); RM('lamp', 48, 41);
     if (sl) { rLie(h, 17, now, 'blk_rent'); rZ(24, 12, now); ctx.fillStyle = 'rgba(10,12,40,.3)'; ctx.fillRect(0, 0, 100, 54); return; }
     drawSprite(ctx, h, 52, 47, false, now, { moving:false, noEmo:true }); if (mood === 2) pBubble(58, 6, now, 'heart'); else if (mood === 0) pBubble(58, 6, now, '…'); },
@@ -3219,8 +3221,9 @@ function pipCap(h, c){ const n = h.name, p = h.married && h.partner && npc(h.par
     case 'banquet': return `${n}在王都的貴族晚宴`;
     case 'trial': return `新藥試驗中……${n}有點緊張`;
     case 'office': return `${n}在事務所`;
-    case 'post': return c.sig && c.sig[0] === 's' ? `${n}在${OUTPOST_N[postZ(h)] || '據點'}裡睡覺` : `${n}在${OUTPOST_N[postZ(h)] || '據點'}裡休息`;
-    case 'camp': return typeof postZ === 'function' && postZ(h) ? `${n}在${OUTPOST_N[postZ(h)]}過夜` : `${n}在野外紮營過夜`;
+    case 'capbed': return `${n}在王都分部養傷`;
+    case 'post': return c.sig && c.sig[0] === 's' ? `${n}在${cbPostN(postZ(h) || c.z) || '據點'}裡睡覺` : `${n}在${cbPostN(postZ(h) || c.z) || '據點'}裡休息`;
+    case 'camp': return typeof postZ === 'function' && postZ(h) ? `${n}在${cbPostN(postZ(h))}過夜` : `${n}在野外紮營過夜`;
     case 'gone': return `${n}不知道去了哪裡`;
     case 'ug': return '地下夜班';
     case 'private': return '私事，不便打擾';
@@ -3251,7 +3254,7 @@ function shellOf(h, c){ const k = c.k === 'ep' ? (c.room || 'home') : c.k;
   if (['clinic', 'trial'].includes(k)) return { roof:'#5a9a5a', wall:'#f4f0e6', t:'plaster', n:1 };
   if (k === 'house') return { roof:'#7a7a8a', wall:'#e0c8a0', t:'plaster', ch:1, n:1 };
   if (k === 'office') return { roof:'#c99a2e', wall:'#e8d2a0', t:'plaster', n:1 };
-  if (k === 'post' && typeof cbAt === 'function' && cbAt(h)) return { roof:'#c8402e', wall:'#f0dcb0', t:'plaster', ch:1, n:1, city:1 };   // §A2-5-1：王都分部樓上的小房間
+  if (k === 'capbed' || k === 'post' && c.cb) return { roof:'#c8402e', wall:'#f0dcb0', t:'plaster', ch:1, n:1, city:1 };   // §A2-5-1：王都分部樓上的小房間
   if (k === 'post') return { roof:'#7a4a32', wall:'#a8784a', t:'wood', ch:1, n:1 };
   return null; }   // 露天（營地、暗巷）、地下、王都晚宴、回老家、私人行程：照舊
 // v20.86（開發者 12/8 選 A「剖面小屋」，「新圖要維持目前同畫風，邊框兩格粗」）：屋內大畫面外面包一間切開的房子：屋頂、煙囪、閣樓窗、天空、草地

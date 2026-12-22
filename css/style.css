@@ -3365,4 +3365,5 @@ button, .pb b, .pb small { text-wrap:balance; }
 
 /* §A2-5-1 分部開張：點一下跳過 */
 .cbskip{position:absolute;left:50%;bottom:34%;transform:translateX(-50%);z-index:6;pointer-events:none;background:rgba(16,20,30,.7);color:#fff6e8;padding:4px 12px;font-size:16px}
+.cbskip.lo{bottom:20%}
 .cbskip[hidden]{display:none}

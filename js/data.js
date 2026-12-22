@@ -22,7 +22,7 @@ function clockTxt(hr){
 // v21.97（開發者 12/15「統一顯示 24 小時制」）：畫面上的時間一律寫成 14:30 這種（10 分鐘一跳，24 以後是隔天凌晨）
 const clock24 = hr => { const H24 = Math.floor(hr) % 24, m = Math.floor((hr % 1) * 6) * 10; return `${String(H24).padStart(2, '0')}:${String(m).padStart(2, '0')}`; };
 const MSPOT = { endorse:[250, 266], variety:[250, 266], meet:[250, 266], arena:[205, 266], trial:[338, 266], smith:[250, 266], coach:[205, 266], charity:[250, 266], banquet:[250, 266], patrol:[250, 266], guardWh:[250, 266], bouncer:[250, 266], graveWatch:[250, 266] };
-const heroHidden = h => ['gone', 'private', 'visit'].includes(h.act) || (typeof campSleep === 'function' && campSleep(h)) || (typeof postIn === 'function' && (postIn(h) || postSleep(h))) || (h.act === 'mission' && h.mission && (h.mission.ug && hourOf() >= 20 && hourOf() < 24));
+const heroHidden = h => ['gone', 'private', 'visit'].includes(h.act) || (typeof capBedIn === 'function' && capBedIn(h)) /* §A2-5-1：在分部樓上養傷 */ || (typeof campSleep === 'function' && campSleep(h)) || (typeof postIn === 'function' && (postIn(h) || postSleep(h))) || (h.act === 'mission' && h.mission && (h.mission.ug && hourOf() >= 20 && hourOf() < 24));
 const NIGHT_ACTS = ['idle', 'rest', 'home', 'strike', 'drink', 'train', 'side'];
 // v6.4：特定時段才會發生的事件。每天早上排定（約四成機率），時間到了才觸發
 const busyAway = h => !!h.mission || ['bed', 'gone', 'private', 'visit', 'dying', 'camp'].includes(h.act);

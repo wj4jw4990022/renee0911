@@ -27,7 +27,7 @@ function agDestX(k){ if (typeof k === 'string' && k.startsWith('cls:')) { const 
   if (k === 'guild') return VD.guild; if (k === 'vil') return VD.stage; if (k === 'under') return VD.tavern;
   if (k === 'mer' || k === 'noble') return capDoor(k); return ZONES[agOutDz()].rect0[0] + 30; }   // 採集工分地區（開發者 12/15「要越走越遠」）：選哪一區的據點就走到那區入口
 const agOutDz = () => (S && S.agOut && S.agOut.k === 'out' && S.agOut.oz) || (typeof agOutZ === 'function' ? agOutZ() : 1);
-const agFare = k => k !== 'out' ? BIZ[k].fare : Math.round(BIZ.out.fare * (ZONES[agOutDz()].rect0[0] - GX) / (ZONES[1].rect0[0] - GX) / 10) * 10;   // 車費照遠近：森林 120，越遠越貴   // 商會在王都大街、貴族在城堡那頭；據點在森林入口
+let agFare = k => k !== 'out' ? BIZ[k].fare : Math.round(BIZ.out.fare * (ZONES[agOutDz()].rect0[0] - GX) / (ZONES[1].rect0[0] - GX) / 10) * 10;   // 車費照遠近：森林 120，越遠越貴   // 商會在王都大街、貴族在城堡那頭；據點在森林入口
 // 單程的每一段：{ w:'vil'|'wild'|'coach', x0, x1, hr }
 function agRoute(k, m, fx){ const sp = agSpdMul(), rd = m === 'horse' ? UPH.horse / UPH.walk : 1, L = [], dx = agDestX(k), off = fx == null ? VD.office : fx;   // fx：不是從事務所出門（陪完他直接從那裡走）
   const walk = (w, x0, x1) => L.push({ w, x0, x1, hr:(Math.abs(x1 - x0) - (w === 'wild' ? capCut(x0, x1) : 0)) / ((w === 'vil' ? AGW_VIL : UPH.walk) * sp * rd) });
