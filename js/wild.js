@@ -538,10 +538,10 @@ function campTent(){ if (CAMP_TENT) return CAMP_TENT; const c = document.createE
   for (let r = 0; r < 26; r++) { const w = Math.round(2 + r * .78) - 2; if (w <= 0) continue; g.fillStyle = '#86a854'; g.fillRect(22 - w, r + 2, w, 1); g.fillStyle = '#6a8a40'; g.fillRect(22, r + 2, w, 1);
     if (r > 10) { const d = Math.round((r - 10) * .45); g.fillStyle = '#2a2440'; g.fillRect(22 - d, r + 2, d * 2, 1); } }
   g.fillStyle = '#3f2631'; g.fillRect(0, 26, 44, 2); g.fillRect(21, 0, 2, 4); return CAMP_TENT = c; }   // 外框兩格粗
-function drawCamp(now){ const h = H(); if (!h || !h.campOut || !(h.campZ >= 0) || !(h.act === 'camp' || hourOf() < 7.5)) return; const x = h.campX, y = h.campY; if (x == null) return;
+function drawCamp(now){ const h = H(); if (!h || !h.campOut || !(h.campZ >= 0) || !(h.act === 'camp' || h.hw /* 夜襲打輸、正走回村子：帳篷和營火還留著 */ || hourOf() < 7.5)) return; const x = h.campX, y = h.campY; if (x == null) return;
   const f = rideCanvas('fire' + Math.floor(now / 250) % 3, 'room'), t = campTent(), nt = hourOf() >= 18.5 || hourOf() < 6.5;
   if (nt) { const g = ctx.createRadialGradient(x + 23, y - 8, 2, x + 23, y - 8, 60); g.addColorStop(0, 'rgba(255,200,100,.32)'); g.addColorStop(1, 'rgba(255,200,100,0)'); ctx.fillStyle = g; ctx.fillRect(x - 40, y - 70, 130, 100); }
-  ctx.drawImage(t, Math.round(x + 42), Math.round(y - 26)); if (h.act === 'camp') ctx.drawImage(f, Math.round(x + 12), Math.round(y - 19));
+  ctx.drawImage(t, Math.round(x + 42), Math.round(y - 26)); if (h.act === 'camp' || h.hw) ctx.drawImage(f, Math.round(x + 12), Math.round(y - 19));
   if (campSleep(h)) { ctx.font = '8px Cubic11'; ctx.fillStyle = '#ffffff'; const k = Math.floor(now / 600) % 3; for (let i = 0; i <= k; i++) ctx.fillText('z', x + 66 + i * 5, y - 30 - i * 6); }
   if (RAID) crFoe(now); }   // 夜襲的怪（arenafx.js）
 // 他自己買帳篷（野-5 丙：從他的錢包扣）

@@ -40,22 +40,27 @@ function arFx(k, L, c, hx, fx, y, now, o = {}){ const a = AR.at[k]; AR.at[k] = c
   L.took.forEach(q => { if (!at(q.t)) return; if (q.x.eva) { if (!o.mute) SFX('miss', { r:1.1, gap:30 }); return; } ffSpark(hx + 6, y - 9, q.x.crit ? 8 : 4, q.x.blk ? FF_BLUE : FF_RED, now); if (!q.x.blk) ffShake(q.x.crit ? 3 : 1.2, now); if (!o.mute) { if (q.x.blk) SFX('ui_pick', { r:.8, gap:30 }); else SFX('hurt', { r:sfxR(), gap:30 }); } });
   if (o.dash) { const N = o.dash * AR_N; if (Math.floor((a - 180) / N) !== Math.floor((c - 180) / N)) ffDust(hx - 14, y + 1, 6, now); } }
 
-// ================= 村子的鬥技場：決鬥、新秀挑戰、特訓、帶新人；後院自己練也用（office5.js 的木樁照同一個節拍晃） =================
+// ================= 村子的鬥技場：決鬥、新秀挑戰、特訓、帶新人；後院自己練、跟人對練也用（office5.js） =================
 const arFight = h => { const am = arenaMode(h); return am && am.fight && am.kind !== 'smith' ? am : null; };
 const arVs = h => S.lz && S.lz.vs && lzAt(h, 'train') ? vcP(S.lz.vs) : null;   // 跟旅館的客人過招
-// 這一刻：c＝時間軸（照真的時間，回合跟 arenaRound 對得上）、off＝他往前多少、foe＝對手站哪（都從 V.x 算）
-function arVil(h, now, am){ const yard = lzAt(h, 'ytrain'), solo = ['train', 'coach'].includes(am.kind) && !arVs(h), P = solo ? arenaRound(now, 'train') && 1000 : AR_P, c = now, far = RANGED(h), g = solo || far ? 0 : arGap(c, P);
-  return { P, c, solo, yard, g, L:arList(c, P, solo), off:yard || far ? 0 : solo ? 2 : 12 - 16 * g, foe:yard ? 20 : solo ? 26 : far ? 44 : 36 + 8 * g, reach:far && !solo ? 22 : 0 }; }
+const arYVs = h => lzAt(h, 'ytrain') && typeof oydWho === 'function' ? oydWho().sp || null : null;   // 後院跟人對練
+// 自己的時間軸：時鐘有走才往前（暫停、問你問題時停在那一下）；新的一場（中間斷了半秒以上、換了打法）從「各退開」開始
+function arClock(now, key){ const d = now - (AR.lt ?? -1e9); if (d > 500 || AR.key !== key) { AR.c = 0; AR.at.vil = null; } else if (d <= 0) return AR.c; /* 同一格裡再問一次 */ else if (G_MUL > 0 && !S.paused) AR.c += Math.min(100, d); AR.lt = now; AR.key = key; return AR.c; }
+// 這一刻：c＝時間軸、off＝他往前多少、foe＝對手站哪（都從 V.x 算）
+function arVil(h, now, am){ const yard = lzAt(h, 'ytrain'), solo = ['train', 'coach'].includes(am.kind) && !arVs(h) && !arYVs(h), P = solo ? 1000 : AR_P, c = arClock(now, am.kind + solo + yard), far = RANGED(h), g = solo || far ? 0 : arGap(c, P);
+  return { P, c, solo, yard, g, L:arList(c, P, solo), off:far || yard && solo ? 0 : yard ? -8 * g : solo ? 2 : 12 - 16 * g, foe:yard ? (solo ? 14 : far ? 32 : 24 + 5 * g) : solo ? 26 : far ? 44 : 36 + 8 * g, reach:far && !solo ? (yard ? 10 : 22) : 0 }; }   // 後院只有籬笆那麼寬，衝的距離短一點
 const arPos = h => { const p = villagePos(h), am = arFight(h); return am ? [p[0] + arVil(h, performance.now(), am).off, p[1]] : p; };   // 他畫在哪（光圈、名字一起往前；真正的位置不動）
 function arDrawHero(h, x, y, now, am){ const A = arVil(h, now, am); if (!A.solo && !RANGED(h) && arDash(A.c, A.P)) ffLines({ x:x - FGT.off, y }, 1);
-  arHero(ctx, h, x, y, A.L, A.c, V.x + A.foe, now); arFx('vil', A.L, A.c, x, V.x + A.foe, y, now, { straw:A.solo && !(S.lz && S.lz.vs2) /* 後院跟人對打不噴稻草 */, soft:A.solo /* 自己練：重的那下才有聲音 */, mute:S.paused || !!S.q || !!V.look || !!sheetT || uiHold(), dash:A.solo || RANGED(h) ? 0 : A.P }); }
+  arHero(ctx, h, x, y, A.L, A.c, V.x + A.foe, now); arFx('vil', A.L, A.c, x, V.x + A.foe, y, now, { straw:A.solo, soft:A.solo /* 自己練：重的那下才有聲音 */, mute:S.paused || !!S.q || !!V.look || !!sheetT || uiHold(), dash:A.solo || RANGED(h) ? 0 : A.P }); }
 // 稻草人：打中閃白往後倒，晃回來兩下
-function arDummy(x, y, L, c){ const q = L.hit.filter(q => c >= q.t && c < q.t + 520).pop(), a = q ? c - q.t : 1e9, im = a < 60 ? tintRoom('dummy', 'white') : rideCanvas('dummy', 'room'), tilt = q ? (q.crit ? 20 : 13) * Math.cos(a / 520 * Math.PI * 2.5) * (1 - a / 520) : 0;
-  ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(x, y + 1, 7, 2, 0, 0, 7); ctx.fill(); ctx.save(); ctx.translate(x, y + 1); ctx.rotate(tilt * Math.PI / 180); ctx.drawImage(im, -Math.floor(im.width / 2), -im.height); ctx.restore(); return !!q && !!q.crit && a < 160; }
+function arDummy(x, y, L, c, g = ctx){ const q = L.hit.filter(q => c >= q.t && c < q.t + 520).pop(), a = q ? c - q.t : 1e9, im = a < 60 ? tintRoom('dummy', 'white') : rideCanvas('dummy', 'room'), tilt = q ? (q.crit ? 20 : 13) * Math.cos(a / 520 * Math.PI * 2.5) * (1 - a / 520) : 0;
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(x, y + 1, 7, 2, 0, 0, 7); g.fill(); g.save(); g.translate(x, y + 1); g.rotate(tilt * Math.PI / 180); g.drawImage(im, -Math.floor(im.width / 2), -im.height); g.restore(); return !!q && !!q.crit && a < 160; }
 // 對手（map.js arenaShow 叫；y＝那一層的路）
-function arenaFoe(now, n, y){ const h = H(), am = arFight(h); if (!am) return; const A = arVil(h, now, am); arPerson(ctx, n, V.x + A.foe, y, A.L, A.c, V.x + A.off, 1, A.reach); }
-function arenaGuest(now, p, y){ const h = H(), am = arFight(h); if (!am) return; const A = arVil(h, now, am), q = arFoeX(A.L, A.c, RANGED(p), A.reach), b = A.L.took.filter(b => A.c - b.t > -140 && A.c - b.t < 470).pop();
-  drawSprite(ctx, p, Math.round(V.x + A.foe + q.dx), y, false, now, { moving:false, left:true, noEmo:true, atkT:b ? now - (A.c - b.t + 130) : null }); }
+function arenaFoe(now, n, y, g = ctx){ const h = H(), am = arFight(h); if (!am) return; const A = arVil(h, now, am); arPerson(g, n, V.x + A.foe, y, A.L, A.c, V.x + A.off, 1, A.reach); }
+function arenaGuest(now, p, y, g = ctx){ const h = H(), am = arFight(h); if (!am) return; const A = arVil(h, now, am), q = arFoeX(A.L, A.c, RANGED(p), A.reach), b = A.L.took.filter(b => A.c - b.t > -140 && A.c - b.t < 470).pop();
+  FGT.tint = q.white ? 1 : 0; FGT.tg = g; FGT.who = p; try { drawSprite(g, p, Math.round(V.x + A.foe + q.dx), y, false, now, { moving:false, left:true, noEmo:true, atkT:b ? now - (A.c - b.t + 130) : null }); } finally { FGT.tint = 0; FGT.tg = FGT.who = null; } }
+// 左上小格子（agwalk.js agcVil）：跟大畫面同一個對手、稻草人
+function arFoeMini(g, h, now, am, y){ const A = arVil(h, now, am), p = arVs(h) || arYVs(h); if (A.solo) arDummy(V.x + A.foe, y, A.L, A.c, g); else if (p) arenaGuest(now, p.cls ? p : Object.assign({}, p, { cls:'warrior' }), y, g); else arenaFoe(now, am.kind === 'tour' ? ['foe_viking', 'foe_knight', 'foe_archer'][Math.max(0, tourRound()) % 3] : 'foe_viking', y, g); }
 // 別人的比賽：兩個路人互打
 function arOthers(g, x0, x1, y, now, c = now){ const L = arList(c, AR_P, false), k = arGap(c, AR_P); arPerson(g, 'foe_knight', x0 - 6 * k, y, { hit:L.took.filter(q => !q.x.eva && !q.x.blk), took:L.hit }, c, x1, -1); arPerson(g, 'foe_archer', x1 + 6 * k, y, L, c, x0, 1); }
 

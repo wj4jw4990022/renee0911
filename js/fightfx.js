@@ -107,7 +107,7 @@ function ffHeroPose(hit, took, now, d, far){ const r = { ox:0, oy:0, tint:0 };  
       r.ox = far ? (a > -40 && a < 120 ? -d * 2 * (1 - ffK(Math.abs(a), 120)) : 0) : d * (a < -50 ? -2 * ffK(a + 130, 80) : a < 0 ? -2 + 7 * ffK(a + 50, 50) : 5 * (1 - ffK(a, 180))); return r; }
   return null; }
 const FF_TINT = new WeakMap();
-function ffTint(c, h, cv){ if (!FGT.tint || (c !== ctx && c !== FGT.tg) || !S || h !== S.hero) return cv; let o = FF_TINT.get(cv); if (!o) FF_TINT.set(cv, o = {}); const k = FGT.tint; if (o[k]) return o[k];
+function ffTint(c, h, cv){ if (!FGT.tint || (c !== ctx && c !== FGT.tg) || !S || h !== S.hero && h !== FGT.who /* 過招的對手也會閃白 */) return cv; let o = FF_TINT.get(cv); if (!o) FF_TINT.set(cv, o = {}); const k = FGT.tint; if (o[k]) return o[k];
   const n = o[k] = document.createElement('canvas'); n.width = cv.width; n.height = cv.height; const g = n.getContext('2d'); g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .7; g.fillStyle = k === 1 ? '#ffffff' : '#ff4a4a'; g.fillRect(0, 0, n.width, n.height); return n; }
 // 畫他之前：把他畫在「衝到怪面前」的位置；畫完（ffRest）放回真正的位置
 function ffPlace(h, now){ const dt = Math.min(.1, (now - (FGT.pt || now)) / 1000), e = FGT.eng, o0 = FGT.off, rv = 110 * clamp(S.speed || 1, 1, 3) * dt; FGT.pt = now; FGT.cd = 0;
