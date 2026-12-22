@@ -112,7 +112,7 @@ function renderAlerts(){
   if (typeof payAll === 'function' && monEnd()) { const n = payNeed(); if (n > 0 && S.gold < n) a.push(['r', `月底要發勇者薪酬 ${fmt(n)}，錢不夠`, 'pay', '', '金幣']); }   // §G2-薪 v22.84（開發者 12/20「全做」）：最後一週錢不夠發，鈴鐺提醒
   const due = S.agTasks.filter(o => o.until - S.day <= 2).length + S.queue.filter(it => it.until && it.until - S.day <= 1).length;
   if (due) a.push(['r', `${due} 個任務快到期`, 'quest', 'due']);
-  if (typeof stvWait === 'function' && stvWait()) a.push(['', '鐵匠有事找你', 'stv', '', '鐵匠']);   // §故-2-3-演
+  if (typeof stvWait === 'function' && stvWait()) a.push(['', '鐵匠有事找你', 'stv', '', '鐵匠']); if (typeof stvDq === 'function' && stvDq()) a.push(['', `${h.name}有事要跟你說`, 'stq', '', '說話']);   // §故-2-3-演
   if (h.offMis) a.push(['', `「${h.offMis.o.n}」先放著，${h.visit > 0 ? pron(h) + '回來就接著做' : h.bedDays > 0 ? pron(h) + '好了就接著做' : '下週接著做'}`, 'quest', 'queue']);   // v21.92
   if (!S.queue.length && !['dead', 'retired', 'left'].includes(h.act)) a.push(['', h.act === 'mission' && h.mission ? '這件做完之後還沒排' : '排程是空的', 'quest', 'queue']);   // v21.46（錯 AI）：剛排的那件正在做，不寫「空的」
   else if (S.queue.length) a.push(['g', `排了 ${S.queue.length} 件（最多 ${Q_MAX} 件）：下一個「${S.queue[0].n}」`, 'quest', 'queue']);
@@ -147,7 +147,7 @@ function renderAlerts(){
   { const xb = $('alerts').querySelector('[data-alx]'); if (xb) xb.onclick = e => { e.stopPropagation(); $('alerts').classList.remove('open'); $('bell').classList.remove('open'); }; }   // v22.73（AI 試跑 v22.72 第 1 條，開發者 12/19「修」）：待辦右上多一顆 ✕
   if (typeof alFit === 'function') alFit();
   { const nb = $('alerts').querySelector('[data-news]'); if (nb) nb.onclick = () => { $('alerts').classList.remove('open'); $('bell').classList.remove('open'); newsPop(); }; }
-  $('alerts').querySelectorAll('[data-al]').forEach(b => b.onclick = () => { const x = a[+b.dataset.al]; $('alerts').classList.remove('open'); $('bell').classList.remove('open'); if (x[2] === 'stv') stvSee(); else if (x[2] === 'dish') openTalkMenu(1); else if (x[2] === 'caravan') openCaravan(); else if (x[2] === 'pay') openPop(`<div class="f16">月底要發 ${gIC(fmt(payNeed()))}，現在有 ${gIC(fmt(S.gold))}<span${TIPA('問號', '錢不夠會怎樣', '先發多少算多少，欠的下個月補。欠薪他會不開心，連欠兩個月會不肯出門，別家也會來挖角。')}>${IC('問號', 2)}</span></div>`, '勇者薪酬', '金幣'); else if (x[2] === 'gate') gatePop(x[3]); else if (x[2] === 'map') { if (typeof gateOn === 'function' && gateOn(x[3])) gatePop(x[3]); else if (typeof elitePop === 'function') elitePop(x[3]); } else openSheet(x[2], x[3]); });
+  $('alerts').querySelectorAll('[data-al]').forEach(b => b.onclick = () => { const x = a[+b.dataset.al]; $('alerts').classList.remove('open'); $('bell').classList.remove('open'); if (x[2] === 'stv') stvSee(); else if (x[2] === 'stq') stvAskNow(); else if (x[2] === 'dish') openTalkMenu(1); else if (x[2] === 'caravan') openCaravan(); else if (x[2] === 'pay') openPop(`<div class="f16">月底要發 ${gIC(fmt(payNeed()))}，現在有 ${gIC(fmt(S.gold))}<span${TIPA('問號', '錢不夠會怎樣', '先發多少算多少，欠的下個月補。欠薪他會不開心，連欠兩個月會不肯出門，別家也會來挖角。')}>${IC('問號', 2)}</span></div>`, '勇者薪酬', '金幣'); else if (x[2] === 'gate') gatePop(x[3]); else if (x[2] === 'map') { if (typeof gateOn === 'function' && gateOn(x[3])) gatePop(x[3]); else if (typeof elitePop === 'function') elitePop(x[3]); } else openSheet(x[2], x[3]); });
 }
 const FXM = { s:null, g:0, f:0, ga:0, fa:0, t:0, rg:0, roll:null };   // v17.29：金庫、名聲變多時在勇者頭上跳字（攢一下再跳，避免太吵）
 function fxMoney(){

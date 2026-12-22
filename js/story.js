@@ -178,13 +178,14 @@ function stNeedTxt(k, c){ const h = H(), L = [];
   return L; }
 // 每個月看一次：條件、等待都到了，委託人派人把下一章送來
 function stTick(){ if (!S) return; const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
-  for (const k in STORY) { const s = stS(k), D = STORY[k], c = D.ch[s.ch]; if (!c || s.on || s.bk /* 上一章的結尾還沒演 */ || S.day < (s.next || 0) || stNeedTxt(k, c).length) continue;
+  for (const k in STORY) { const s = stS(k), D = STORY[k], c = D.ch[s.ch]; if (c && !s.op && !s.dq && !s.bk) { S.offers = S.offers.filter(o => !(o.story && o.story.k === k && (o.story.ch !== s.ch || !s.on)));   /* 上一代「先收著」留在板上的舊委託收掉，不會重複 */ if (c.z >= 0) s.on = stHas(k, s.ch) ? 1 : 0; }   /* 委託不見了（事務所被收購、公會冷凍、清空排程）：下次再送來 */ if (!c || s.on || s.bk /* 上一章的結尾還沒演 */ || S.day < (s.next || 0) || stNeedTxt(k, c).length) continue;
     s.on = 1; s.cur = [];
     if (!s.sn && typeof stvHas === 'function' && stvHas(k, s.ch)) { stvStart(s); continue; }   // §故-2-3-演：這章有動畫，等你點鐵匠鋪
     if (s.ch === 0 && !s.sn) { ev('good', '故事', D.start); }
     if (c.z < 0) { stAsk(k, 0); continue; }
     stOffer(k, s.ch); ev('good', '故事', `${D.who}派人送來「${D.n}・第 ${s.ch + 1} 章：${c.n}」，在委託板上`); }
 }
+const stHas = (k, ch) => { const h = H(), y = o => !!(o && o.story && o.story.k === k && o.story.ch === ch); return y(h.mission) || y(h.offMis && h.offMis.o) || (S.offers || []).some(y) || (S.queue || []).some(y) || (S.wantQ || []).some(x => y(x.o)); };   // 這章的委託還在不在
 function stOffer(k, ch){ const D = STORY[k], c = D.ch[ch], o = bzOffer(k, 1, c.z, c.c, 1.1, 1.3, `${D.n}・第 ${ch + 1} 章：${c.n}`, { story:{ k, ch }, until:S.day + 9999 }); S.offers.push(o); return o; }
 // 現場停下來傳訊息問你（每章 1 次，最後一章 2 次）
 function stAsk(k, si){ const s = stS(k), D = STORY[k], c = D.ch[s.ch], Q = si ? c.q2 : c.q, h = H(); if (!Q) return; if (!si && typeof stvHas === 'function' && stvHas(k, s.ch)) { stvNest(); return; }   // §故-2-3-演

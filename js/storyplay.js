@@ -226,26 +226,33 @@ const stvWait = () => { const s = stvMe(); return !!s && (!!s.op || !!s.bk) && !
 const stvBack = i => i === 2 ? '鐵匠問你路上有沒有看到什麼，你說沒有。你們走了以後，他在爐子前站了很久。' : STORY.vil.ch[0].back;
 let STV_Q = 0, STV_IDLE = 0;
 // 畫面空著嗎（你自己點的只看有沒有別的整頁、問題）
-const stvClear = () => !offline && !OFFP && !document.hidden && zgClear() && !document.getElementById('opCv') && !S.agOut && !V.look && !ROADV && !CBS && !LFE && !GWIN && !(S.tut && S.tut.on && (S.tut.fk || S.tut.line)) && lifeOk(H());
+const stvClear = () => !offline && !OFFP && !document.hidden && zgClear() && !document.getElementById('opCv') && !S.agOut && !ROADV && !CBS && !LFE && !GWIN && !(S.tut && S.tut.on && (S.tut.fk || S.tut.line)) && lifeOk(H());
+const stvBusy = () => !stvClear() || !!V.look;   // 自己跳出來的：鏡頭停在別棟時也先等
 const stvHr = () => { const hr = hourOf(); return hr >= 7 && hr < 21; };
 // 一、換月：鐵匠鋪掛「！」，點了才演；演到選完（或跳過）委託才進委託板
 function stvStart(s){ s.op = 1; ev('good', '故事', '鐵匠好像有事找你，點一下鐵匠鋪'); }
-function stvOffer(){ const s = stvMe(); if (!s || !s.op) return null; s.op = 0; s.sn = 1; return stOffer('vil', s.ch); }
-function stvTap(){ if (!stvWait() || !stvHr()) return false; if (S.agOut) { toast('鐵匠有事找你，等你回村子再說'); return false; } if (!stvClear()) return false; const s = stvMe();
-  if (s.op) { V.pan = null; return STP.open('open', { pick:(k, i) => { const o = stvOffer(); save(); if (o && i === 0) { mComp = null; S.stvGo = o.id; } }, done:() => { const o = (S.offers || []).find(x => x.id === S.stvGo); S.stvGo = null; if (s.op) { stvOffer(); ev('good', '故事', '鐵匠的委託在委託板上'); } else ev('good', '故事', `鐵匠把「${STORY.vil.n}・第 1 章：${STORY.vil.ch[0].n}」交給你，${o ? '排進行程了' : '在委託板上'}`); if (o) enqueue(o); renderAll(); save(); } }); }
+function stvOffer(){ const s = stvMe(); if (!s || !s.op) return null; s.op = 0; s.sn = 1; return stOffer('vil', 0); }
+function stvTap(){ if (!stvWait()) return false; if (!stvHr()) { toast('鐵匠鋪關門了，早上 7 點再來找鐵匠'); return false; } if (S.agOut) { toast('鐵匠有事找你，等你回村子再說'); return false; } if (!stvClear()) { toast('先把眼前的事處理完，再來找鐵匠'); return false; } const s = stvMe();
+  if (s.op) { V.pan = V.look = null; return STP.open('open', { pick:(k, i) => stvGive(stvOffer(), i), done:() => { if (s.op) stvGive(stvOffer(), 1); renderAll(); save(); } }); }   // 選了當場就排，最後幾秒關掉遊戲也算數
   const h = H(); if (['bed', 'gone', 'visit', 'mission', 'hunt'].includes(h.act) || heroHidden(h) || !inVil(h)) { toast(`鐵匠在等${h.name}，等他回來再一起去`); return false; }   /* 鐵匠頁照常打開 */ return stvEnd(); }
+function stvGive(o, i){ if (!o) return; const n = `「${STORY.vil.n}・第 1 章：${STORY.vil.ch[0].n}」`;
+  if (i === 0 && S.queue.length < Q_MAX) { ev('good', '故事', `鐵匠把${n}交給你，排進行程了`); mComp = null; enqueue(o); } else ev('good', '故事', i === 0 ? `排程滿了，鐵匠的${n}先放在委託板上` : `鐵匠的${n}在委託板上`); save(); }
 // 二、打到一半：野豬窩。選了馬上記下來（跟平常的問題框同一套結果），再演他怎麼做
-function stvNest(){ const s = stvMe(), h = H(); if (!s) return; if (!STV_Q) STV_Q = performance.now(); if (!stvClear() || !zgFree(31)) return; const no = {}; [0, 1, 2].forEach(i => { const r = stRefuse(h, i); if (r) no[i] = r; }); if (Object.keys(no).length >= 3) delete no[1];
-  STP.open('nest', { no, pick:(k, i) => stvPick(i, no), done:e => { STV_Q = 0; if (e && !(s.cur || []).length) stvPick(stAuto(h, [0, 1, 2], no), no); const q = stvMe(); if (q && q.dq) { q.dq = 0; stDone('vil', true); } renderAll(); save(); } }); }
-function stvPick(i, no){ const c = STORY.vil.ch[0], q = { key:'story', text:c.q.t, opts:c.q.o, data:{ k:'vil', ch:0, si:0, idx:[0, 1, 2], no }, until:S.day + 2 }; if (S.q) QH.story(i, q.data); else { S.q = q; qCount(); answer(i); } save(); }
+function stvNest(){ const s = stvMe(), h = H(); if (!s) return; if (!STV_Q && !s.dq && !S.agOut && !V.look && hourOf() >= 7 && !(wkOf() === 0 && hourOf() < 10)) STV_Q = performance.now();   /* 一下子等得到才站著等 */ if (s.dq ? !stvClear() : stvBusy() || !zgFree(31)) return; V.pan = V.look = null; const no = {}; [0, 1, 2].forEach(i => { const r = stRefuse(h, i); if (r) no[i] = r; }); if (Object.keys(no).length >= 3) delete no[1];
+  let picked = 0; STP.open('nest', { no, pick:(k, i) => { picked = 1; stvPick(i, no); }, done:e => { STV_Q = 0; if (e && !picked) stvPick(stAuto(h, [0, 1, 2], no), no); renderAll(); save(); } }); }
+function stvPick(i, no){ const c = STORY.vil.ch[0], q = { key:'story', text:c.q.t, opts:c.q.o, data:{ k:'vil', ch:0, si:0, idx:[0, 1, 2], no }, until:S.day + 2 }; if (S.q) QH.story(i, q.data); else { S.q = q; qCount(); answer(i); } stvFin(); save(); }
+function stvFin(){ const s = stvMe(); if (s && s.dq && (s.cur || []).length) { s.dq = 0; stDone('vil', true); } }   // 委託早就打完了：選了當場收尾，後半段沒看完就關掉也不會再問一次
 const stvPause = h => !!(STV_Q && performance.now() - STV_Q < 20000 && h && h.mission && h.mission.story && h.mission.story.k === 'vil');   // 輪到演、你正好開著別的：他最多站著等 20 秒
 // 三、拿給鐵匠看
-function stvEnd(){ const s = stvMe(), b = s && s.bk; if (!b) return false; V.pan = null; return STP.open('back', { i:b.i, day:b.d === dk() && !b.off, done:() => { s.bk = null; ev('good', '故事', stvBack(b.i)); renderAll(); save(); } }); }
+function stvEnd(){ const s = stvMe(), b = s && s.bk; if (!b) return false; V.pan = V.look = null; return STP.open('back', { i:b.i, day:b.d === dk() && !b.off && hourOf() >= 17, done:() => { s.bk = null; ev('good', '故事', stvBack(b.i)); renderAll(); save(); } }); }
 function stvTick(){ if (!S || performance.now() < 6000) return; const h = H(), s = stvMe(); if (!s || STP.on) return; const m = h.mission; if (STV_Q && !s.dq && !(m && m.story && m.story.k === 'vil')) STV_Q = 0;
-  if (!s.dq && !(s.bk && !s.bk.off)) return; if (!stvClear() || !zgFree(31) || (typeof abScene === 'function' && abScene(h))) { STV_IDLE = performance.now(); return; } if (performance.now() - STV_IDLE < 3000) return;
+  if (!s.dq && !(s.bk && !s.bk.off)) return; if (stvBusy() || !zgFree(31) || (typeof abScene === 'function' && abScene(h))) { STV_IDLE = performance.now(); return; } if (performance.now() - STV_IDLE < 3000) return;
   if (s.dq) return stvNest();   // 離線時碰到的：回來先演野豬窩、讓你選；鐵匠那段再等你點「！」
   if (hourOf() >= 17 && hourOf() < 21 && inVil(h) && !h.leg && !V.exiting && !['bed', 'gone', 'visit', 'mission', 'hunt'].includes(h.act) && !heroHidden(h)) stvEnd(); }   // 你在線上：那天傍晚自己接著演
 setInterval(() => { try { stvTick(); } catch (e) { console.error(e); } }, 1000);
+// 待辦「○○有事要跟你說」：不用等，點了就演野豬窩那題
+const stvDq = () => { const s = stvMe(); return !!s && !!s.dq; };
+function stvAskNow(){ if (!stvDq()) return; if (S.agOut) return toast('等你回村子再說'); if (!stvClear()) return toast('先把眼前的事處理完'); stvNest(); }
 // 鐵匠鋪屋頂上的「！」（map.js 畫鐵匠鋪那行叫）；待辦那條點了，鏡頭移到鐵匠鋪
 function stvMark(ix, iy, w, now){ if (!stvWait() || !stvHr() || STP.on) return; const E = STP.emo('驚訝'); if (!E) return; const k = 2, x = Math.round(ix + w / 2 - E.w * k / 2), y = Math.round(iy - E.h * k - 2 - Math.abs(Math.sin(now / 320)) * 4); ctx.drawImage(E.cv, 0, 0, E.w, E.h, x, y, E.w * k, E.h * k); vilHits.push({ r:[x - 4, y - 4, E.w * k + 8, E.h * k + 12], k:'smith' }); }
-function stvSee(){ const b = VSLOTS.find(x => x.k === 'smith'); if (b) { V.look = null; V.pan = b.x + b.w / 2; V.panT = performance.now() + 15000; V.drag = null; } }
+function stvSee(){ if (!stvHr()) toast('鐵匠鋪關門了，早上 7 點再來找鐵匠'); const b = VSLOTS.find(x => x.k === 'smith'); if (b) { V.look = null; V.pan = b.x + b.w / 2; V.panT = performance.now() + 15000; V.drag = null; } }
