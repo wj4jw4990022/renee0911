@@ -18,12 +18,13 @@ const ambP = m => { const d = S.t - m.amb.st; return d < 0 ? 1 : clamp(d / AMB_R
 // step2 每次交手呼叫：時間到了就有一隻從畫面外衝進來；衝的時候他停手轉頭看
 function ambStep(h){
   if (offline || !(h.zone >= 0)) return false;
+  if (h.gateGo != null || h.gateDk === dk()) return false;   // §D4-3（方絢 12/22「打守門那天不會被偷襲」）：往守門走、打守門、打完（輸贏都算）的那一天都不出偷襲；這個月那一次留到下次出門打怪
   if (h.ambD !== S.day) { h.ambD = S.day; h.ambAt = S.day >= 3 && (typeof gateWon !== 'function' || gateWon(0)) && chance(AMB_P) ? rand(8.5, 14) : 99; h.ambHold = 0; }
   const run = mons.find(m => m.amb && m.amb.ph === 'run'); if (run) { if (ambP(run) >= 1) ambHit(h, run); return true; }
   const hr = hourOf(); if (hr < h.ambAt || hr >= 17) return false;
   if (!h.fighting || !h.target || !mons.includes(h.target) || h.target.amb || heroMap(h) !== 'wild' || h.gathering || h.nightHunt === dk()) return false;
   const z = h.zone, R = ZONES[z].rect, best = mons.filter(m => m.z === z && !m.amb).sort((a, b) => monIdx(b) - monIdx(a))[0]; if (!best) return false;
-  h.ambAt = 99;
+  h.ambAt = 99; h.ambDk = dk();   // 今天被偷襲過：當天不自己臨時跑去打守門（wild.js gateThink）
   // 從比較遠的那一邊、畫面外面衝進來（那邊路不夠長就從路的盡頭）
   const lo = monLo(z), hi = R[2] - 14, far = 200 / (cam.z || 1), sd = hi - h.x >= h.x - lo ? 1 : -1, x0 = clamp(h.x + sd * far, lo, hi);
   const m = { z, s:best.s, ph:best.ph, x:x0, wx:x0, y:monGY(z), amb:{ ph:'run', st:S.t, x0, t:performance.now() } };

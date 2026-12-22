@@ -94,7 +94,8 @@ function cellCheck(z){ const top = cellOpen(z);
   if (top < 3) { if (!(S.vineGrow && S.vineGrow.z === z && !offline && Math.abs(performance.now() - S.vineGrow.t) < 4000) && cellLeft(z, top) <= 0) cellOpenUp(z, top + 1); return; }
   if (z < 6 && !(S.gateUp || {})[z] && !gateWon(z) && cellLeft(z, 3) <= 0) gateRise(z); }
 // v21.04（開發者 12/9 任-4 甲）：開一層要打幾隻照區——草原 2～3 個月、森林 4～5 個月、荒地礦坑 8～10 個月、海岸以後 12 個月以上（一個月約打 7.5 隻）；前代走過的層七成、好奇的人八成
-const CELL_NEED_Z = [13, 34, 67, 67, 90, 97, 105];   // v22.49（開發者 12/17「草原通關調整成 8 月左右，重要的還是要依玩家自己的操作」）：草原 19 → 13（開守門 304 → 208 隻）；快跑認真排第 7～9 個月出守門、放著不管第 9 個月以後，打不打得過看他當時的戰力
+const CELL_NEED_Z = [13, 11.25, 67, 67, 90, 97, 105];   // v22.49（開發者 12/17「草原通關調整成 8 月左右，重要的還是要依玩家自己的操作」）：草原 19 → 13（開守門 304 → 208 隻）；快跑認真排第 7～9 個月出守門、放著不管第 9 個月以後，打不打得過看他當時的戰力
+// §任-4（方絢 12/22「改」）：森林每層 136 → 45 隻（34 → 11.25），四層加起來 544 → 180 隻出守門；試跑一個月大多打 5～15 隻，原本要四年左右
 const cellNeed = (z, c) => Math.round(CELL_NEED_Z[z] * WK *   /* v21.28：一個月打四輪，每層要打的隻數跟著乘 4（幾個月開下一層不變；暫定） */ (((S.cellPrev || {})[z] || 0) > c ? .7 : 1) * (hasT(H(), 'curious') ? .8 : 1));
 // ---------- v21.04 守門（開發者 12/9 任-1a 乙、任-1a-1 甲）：第 4 層打夠數量，那區的精英怪站到入口那層最右邊的出口前；你按「挑戰守門」他才去打，打贏開下一區 ----------　§C2 §任-1a-2 §F3-守
 const gateWon = z => !!(S.gateWon && S.gateWon[z]);
@@ -146,7 +147,7 @@ function elitePop(z){ const h = H(), e = S.mt && S.mt.elite; if (!e || e.z !== z
 function gateGo(z){ const h = H(); if (!gateOn(z)) return; S.gateCh = z;
   if (h.act === 'hunt') { S.pinCell = { z, c:3, day:dk() }; if (h.zone !== z || (h.cell || 0) !== 0) startHunt(z); gateAim(h, z); say(pickS(['好，我去會會它', `${GATE_N[z]}是吧……我去`])); }
   else say(`好，下次出門打怪先去打${ZONES[z].n}的守門`); renderAll(); }
-function gateAim(h, z){ if (h.zone !== z) return; h.cell = 3; h.gateGo = z; h.target = null; h.fighting = false; h.tx = gateX(z) - (monHalf(zoneMon(z)) * GATE_K + 13); h.ty = gateY(z) + 4; }
+function gateAim(h, z){ if (h.zone !== z) return; if (typeof ambOff === 'function') mons.filter(m => m.amb).forEach(ambOff);   /* §D4-3：去打守門時，剛才偷襲的那隻離開，不跟著圍上來 */ h.ambHold = 0; h.cell = 3; h.gateGo = z; h.target = null; h.fighting = false; h.tx = gateX(z) - (monHalf(zoneMon(z)) * GATE_K + 13); h.ty = gateY(z) + 4; }
 // 打怪時：要挑戰守門 → 打完手上這隻，走到守門前面開打（step2 呼叫）
 // v22.46（開發者 12/16「跟守門的戰鬥也要跟一般怪物一樣的照常打」）：走到守門前面以後，守門就是他手上這隻怪，照一般打怪那套一下一下打（combat.js step2：傷害數字、血條、爆擊、技能、魔力、喝藥水、被打、閃、擋、旁邊的怪圍上來、到撤退線就撤）；
 // 原本是先擲好輸贏、再演固定 4 回合（eliteDuel）。守門＝那區最強那種怪的 1.5 倍血、1.5 倍攻擊（gateM）；打倒才開路（gateWin），撤退、受傷、倒下＝這次沒打下來（gateLost），守門血回滿、養好再來
@@ -156,7 +157,7 @@ function gateStep(h){ const z = h.zone, T = h.target && h.target.gate ? h.target
   if (h.gateGo !== z || !gateOn(z) || offline) { if (h.gateGo != null && (!gateOn(h.gateGo) || h.zone !== h.gateGo)) h.gateGo = null; return false; }
   if (h.target) return false; const sd = h.x < gateX(z) ? -1 : 1, gx = gateX(z) + sd * (monHalf(zoneMon(z)) * GATE_K + 13);
   if ((h.cell || 0) !== 3 || Math.abs(h.x - gx) > 8 || Math.abs(h.y - (gateY(z) + 4)) > 6) { h.cell = 3; h.tx = gx; h.ty = gateY(z) + 4; h.fighting = false; return true; }
-  const M = gateM(z); h.target = { z, x:gateX(z), y:gateY(z), gate:1, s:3, mhp:M.hp, mmax:M.hp, fresh:RANGED(h) ? 0 : 1, mMet:0, d:dk() }; h.fighting = true; h.tx = h.x; h.ty = h.y;   // 開打：守門變成他手上這隻
+  const M = gateM(z); h.target = { z, x:gateX(z), y:gateY(z), gate:1, s:3, mhp:M.hp, mmax:M.hp, fresh:RANGED(h) ? 0 : 1, mMet:0, d:dk() }; h.gateDk = dk(); /* §D4-3（方絢 12/22「打守門那天不會被偷襲」） */ h.fighting = true; h.tx = h.x; h.ty = h.y;   // 開打：守門變成他手上這隻
   if (!offline) say(pickS([`${GATE_N[z]}，來吧！`, '上了！', `看我把${GATE_N[z]}打倒`])); return false; }
 // v22.52（法師試跑）：正在跟守門打、或勝利畫面還在演 → main.js 照 ×1 跑，第一階段最重要的一戰看得到
 function gateLive(){ if (offline || !S) return false; const h = H(); return !!(h && h.act === 'hunt' && h.target && h.target.gate) || (typeof GWIN !== 'undefined' && !!GWIN); }
@@ -181,7 +182,7 @@ function gateAuto(h){ try { if (offline || S.gateCh != null || gateQ() || h.bedD
 const gateNeed = h => hasT(h, 'careful') ? 1.3 : hasT(h, 'proud') || hasT(h, 'hot') ? .9 : 1;   // v22.51：他自己覺得打得過的門檻（守門提示也要寫）
 // v22.53（戰士試跑、開發者 12/17 第 4 件）：草原守門剛出來、手指還掛著的頭 2 天，他先不開口問、也不自己衝去打，留給你點守門（點過、或過了 2 天就照舊）
 const gateHold = z => z === 0 && S.gateTip === 1 && S.gateUpK && S.gateUpK[0] != null && dk() - S.gateUpK[0] < 2;
-function gateThink(h){ const z = h.zone; if (offline || h.act !== 'hunt' || !(z >= 0) || !gateOn(z) || h.gateGo === z || h.target || gateHold(z)) return;
+function gateThink(h){ const z = h.zone; if (offline || h.act !== 'hunt' || !(z >= 0) || !gateOn(z) || h.gateGo === z || h.target || gateHold(z) || h.ambDk === dk() /* §D4-3（方絢 12/22「打守門那天不會被偷襲」）：今天才被偷襲過，守門改天再打 */) return;
   const r = power(h) / gateD(z), need = gateNeed(h), gx = gateX(z);
   if (r >= need && h.hp >= .7 && (h.sta == null || h.sta >= 40)) { h.gateGo = z; S.gateCh = z; h.gateSay = dk();   /* v21.26（開發者 12/11）：不必剛好站在第 4 層，在這一區打怪、體力血量夠就會去 */ say(pickS([`${GATE_N[z]}……我現在打得過，上！`, '守門，來吧！', `老闆，我去把${GATE_N[z]}打倒`])); return; }
   if ((h.cell || 0) === 3 && Math.abs(h.x - gx) < 50 && h.gateSay !== dk()) { h.gateSay = dk(); say(pickS(['那隻守門太強了……先繞開，打旁邊的', `${GATE_N[z]}……現在還打不過，先不要惹它`, '好大一隻……等我再變強一點'])); } }
