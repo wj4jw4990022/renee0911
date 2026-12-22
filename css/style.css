@@ -3223,7 +3223,7 @@ button, .pb b, .pb small { text-wrap:balance; }
 /* v22.70 翻頁卡（小的新功能：時間停住、一頁一句、翻完按知道了；ui.js flipCard） */
 #mBox .flipc { text-align:center; }
 #mBox .flipc .flipi { margin:4px 0 6px; }
-#mBox .flipc .flipt { margin:10px 6px 4px; min-height:3em; display:flex; align-items:center; justify-content:center; text-wrap:balance; animation:flipIn .25s ease-out; }
+#mBox .flipc .flipt { white-space:pre-line; margin:10px 6px 4px; min-height:3em; display:flex; align-items:center; justify-content:center; text-wrap:balance; animation:flipIn .25s ease-out; }
 #mBox .flipc .flipd { display:flex; justify-content:center; gap:6px; margin:6px 0 10px; }
 #mBox .flipc .flipd i { width:8px; height:8px; background:#d9c9a8; box-shadow:0 0 0 2px #3f2631; }
 #mBox .flipc .flipd i.on { width:18px; background:#7a5ac8; }

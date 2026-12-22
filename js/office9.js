@@ -37,8 +37,8 @@ function crewView(){ const safe = Object.keys(S.safe || {}).map(z => { const s =
 function wagePay(){ const w = asWage(); if (!w) return; S.gold -= w; finAdd('wage', -w); }
 // 採集工、安全點（H9 新工作）
 const SAFE_COST = [300, 900, 1600, 2500, 3600, 5000, 6800];
-function safeNewPop(){ const L = [...Array(Math.min(6, topZ()) + 1).keys()].filter(z => !(S.safe || {})[z]);
-  ofPop(L.map(z => { const ok = safeCap(z) >= 1; return `<div class="pb ns bzpo"><div><b>${esc(CELL_N[z][0])}</b><small>${fmt(SAFE_COST[z])} 金・每月一位採集工 ${SAFE_WAGE_Z[z]} 金${ok ? '' : `・要跟${OUTPOST_N[z]}的人交情普通以上`}</small></div><button class="pb au" data-of="safeok_${z}" ${ok && S.gold >= SAFE_COST[z] ? '' : 'disabled'}>開設</button></div>`; }).join('') || '<div class="f14 mu bzc">開放的路線都有安全點了</div>', '開設安全點', '森林'); }
+function safeNewPop(){ const L = [...Array(Math.min(6, topZ()) + 1).keys()].filter(z => !(S.safe || {})[z] && (!z || zgOn('safe')));   // §K0-3：森林的安全點等「採集點」那張卡
+  ofPop(L.map(z => { const ok = safeCap(z) >= 1; return `<div class="pb ns bzpo"><div><b>${esc(CELL_N[z][0])}</b><small>${fmt(SAFE_COST[z])} 金・每月一位採集工 ${SAFE_WAGE_Z[z]} 金${ok ? '' : `・要跟${OUTPOST_N[z]}的人交情普通以上`}</small></div><button class="pb au" data-of="safeok_${z}" ${ok && S.gold >= SAFE_COST[z] ? '' : 'disabled'}>開設</button></div>`; }).join('') || `<div class="f14 mu bzc">${topZ() && !zgOn('safe') ? '現在能開的都開了，森林的要再等等' : '開放的路線都有安全點了'}</div>`, '開設安全點', '森林'); }
 function safeOk(z){ if (S.gold < SAFE_COST[z]) return; S.gold -= SAFE_COST[z]; finAdd('office', -SAFE_COST[z]); S.safe = S.safe || {}; S.safe[z] = { lv:1, w:1, bag:{} }; ev('good', '安全點', `${CELL_N[z][0]}的安全點圍好了，請了一位採集工`); closeMission(); renderAll(); }
 function safePop(z){ const s = S.safe[z], uc = Math.round(SAFE_COST[z] * 1.5), cap = safeCap(z), mx = safeMax(z), upOk = s.lv < 3 && cap > s.lv;
   const fr = +z === 0 ? '' : `<div><span>交情</span><b>${OUTPOST_N[z]}・${OUT_LVN[cap]}（普通 1 位、好 2 位、很要好 3 位）</b></div>`;
@@ -88,7 +88,7 @@ function treSet(k, on){ const h = H(); h.charms = h.charms || []; if (on) { if (
 // ================= 名聲（K4-3d 甲：惡名不顯示） =================
 const RK_OPEN = { 1:'一年的代言合約', 3:'徒弟的房間、年度大賞可以入圍', 4:'商會、招待所、機密案', 6:'徒弟的房間 2 級', 8:'貴族王室、設施 4 級', 9:'傳送陣、拍賣會、遠方來的勇者、每年一次拒絕徵召不扣名聲', 10:'徒弟的房間 3 級', 11:'設施 5 級、之後退休的勇者一直當教練（原本 5 年）' };   // 升級訊息（sim.js 的 unlockMsg）也用這份；改看等級的東西時這裡要一起改
 // 升到這一級會開什麼：上面的固定項目＋選單裡還沒開的功能
-const rkOpen = i => [...(S.featNew ? FEAT.filter(x => (x.rk || x.r) === i && !(S.featOpen || []).includes(fid(x))).map(x => x.t.replace(/・/g, '、')) : []), RK_OPEN[i]].filter(Boolean).join('、');
+const rkOpen = i => [...(S.featNew ? FEAT.filter(x => (x.rk || x.r) === i && !(S.featOpen || []).includes(fid(x)) && (x.k[0] !== 'rv' || zgAll())).map(x => x.t.replace(/・/g, '、')) : []), i === 4 && !zgOn('mer') ? RK_OPEN[i].replace('商會、', '') : RK_OPEN[i]].filter(Boolean).join('、');
 // 升級還缺什麼（跟 sim.js 的 rankOk、examLv 同一套規則）：[做到了沒, 名稱, 進度, 小字]
 function rkNeed(i){ const n = S.agDone || 0, need = AG_GATE[i], L = [[S.fame >= RANKS[i][0], '名聲', `${fmt(Math.floor(S.fame))}／${fmt(RANKS[i][0])}`, '']];
   if (need) L.push([n >= need, '做完事務所任務', `${fmt(Math.min(n, need))}／${need} 件`, n < need && featOn('biz') ? '代言、夜班這類，去「業務」談' : '']);

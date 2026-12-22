@@ -526,7 +526,7 @@ function drawCamp(now){ const h = H(); if (!h || !h.campOut || !(h.campZ >= 0) |
     ctx.globalAlpha = al; try { drawMonster(ctx, RAID.k, Math.round(mx), Math.round(y + 2), a > 2.2 && a < 3.2 ? 'atk' : 'walk', Math.floor(now / 150) % 4, false, true, 0); } catch (e) {} ctx.globalAlpha = 1;
     if (a > 2.2 && a < 3.2 && Math.floor(now / 90) % 2) { ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(mx - 14), Math.round(y - 14), 4, 4); } } }
 // 他自己買帳篷（野-5 丙：從他的錢包扣）
-function campBuy(h){ if (h.tent || offline || h.wallet < TENT_P + 150 || !(topZ() >= 1 || cellOpen(0) >= 2)) return;
+function campBuy(h){ if (h.tent || offline || !zgOn('camp') /* §K0-3：「紮營」那張卡看過才買 */ || h.wallet < TENT_P + 150 || !(topZ() >= 1 || cellOpen(0) >= 2)) return;
   h.wallet -= TENT_P; h.tent = 1; ev('good', '帳篷', `${h.name}自己花 ${TENT_P} 金買了帳篷和睡袋，之後打得遠可以在野外過夜`); }
 // 野-4：村子出大事、他在外面紮營 → 派人叫他；走回來來不及就問你要不要花錢派人騎馬去接
 const campFee = h => 60 + (h.campZ || 0) * 60 + (h.campC || 0) * 30;
@@ -540,7 +540,7 @@ QH.campFetch = function(i, d){ const h = H(), fee = d.fee || campFee(h);
 // 委託板：每條開了的路線（有據點的）2 件小委託，跟公會委託一起換新；抽成照公會委託
 const POST_N = [[], ['清掉小屋旁的毒蘑菇', '幫獵人趕走哥布林', '護送獵人到林子裡'], ['綠洲水邊的蠍子', '護送商人穿過沙丘', '清掉營地外的沙蟲'], ['礦工營地的骷髏', '護送礦車回營地', '清掉坑道口的石魔像'],
   ['漁港碼頭的螃蟹', '護送漁夫到暗礁', '清掉岸邊的魚人'], ['山屋門口的冰狼', '護送登山客上山', '清掉步道上的雪怪'], ['堡壘外的黑騎士', '護送補給到前線', '清掉城牆下的暗黑法師']];
-function postOffers(){ const rk = 1 + rkx() * .25;
+function postOffers(){ if (!zgOn('case')) return;   /* §K0-3：「獵人小屋的案子」那張卡看過才有 */ const rk = 1 + rkx() * .25;
   for (let z = 1; z <= Math.min(6, topZ()); z++) { if (!zoneOpen(z) || !OUTPOST[z]) continue; const Z = ZONES[z], L = POST_N[z].slice().sort(() => Math.random() - .5);
     const ok = L;   // v21.99（任務重排 編-3，開發者 12/15 小事 1 選甲）：護送也走第一層大路，不用等下一層開
     for (let j = 0; j < Math.min(2, ok.length); j++) { const c = 0, days = ri(1, 2); S.offers.push({ id:S.day * 10 + 5 + z / 10 + j / 100, z, cell:c, n:ok[j], D:Math.max(1, Math.round(cellD0(z, c))), days, reward:Math.round(layerGold(z, c) * days * 2 * rk), post:z }); } } }
@@ -652,3 +652,24 @@ function nightEnd(h, early){ const g = Math.max(0, (h.wallet || 0) - (h.nightG0 
   h.nightHunt = null; h.lateWake = dk() + 1;
   if (h.nightCamp && h.campOut) { h.nightCamp = 0; h.act = 'camp'; h.target = null; h.fighting = false; h.tx = h.campX; h.ty = h.campY; h.zone = h.campZ; } else goHome();   // 營地出來打的回帳篷睡
   ev('good', '加班', k ? `${h.name}${early ? '提早' : ''}收工，夜裡打了 ${k} 隻夜行怪${g > 0 ? `，賺了 ${fmt(Math.round(g))} 金` : ''}` : `${h.name}${early ? '提早' : ''}收工，今晚走了一圈沒碰上夜行怪`); if (!offline) say(pickS(['……好睏，明天晚點起來', '收工！回家睡覺', '天快亮了……'])); }
+// ---------- 森林、荒地打開以後，哪一樣輪到了（帶路和卡片在 zoneguide.js） ----------　§K0-3
+// S.zg 裡記什麼：見 zoneguide.js 最上面
+function zg(){ if (!S || !S.gateV) return { all:1 }; const G = S.gen || 1; let Z = S.zg;
+  if (!Z) { Z = S.zg = {}; if (zoneOpen(1)) Z.all = 1; }   // 舊存檔：森林已經開的，全部照舊開著，不補跳卡
+  if (Z.f && Z.f.gen !== G) { delete Z.f; delete Z.lead; delete Z.g; Z.all = 1; S.offers = (S.offers || []).filter(o => !o.zg); }   // 換代：前代開過的不再跳
+  if (Z.w && Z.w.gen !== G) { if (Z.w.m == null) Z.w.gen = G; else delete Z.w; }   // 荒地那張卡還沒看過就換代：接手的那一代看過才開始付
+  if (Z.big && Z.big.gen !== G) delete Z.big;
+  return Z; }
+const zgOn = k => { const Z = zg(); return !!(Z.all || Z.o && Z.o[k]); };
+const zgAll = () => !!zg().all;
+const zgNow = () => (dk() * DAY_SEC + (S.t || 0)) / DAY_SEC * 24;   // 遊戲裡的第幾個小時
+const zgLead = () => !!(S.tut && S.tut.on) && (S.gen || 1) === 1;   // 關掉教學、第二代起：卡照跳，不帶路
+// 森林開了，但他還不夠強（還沒跳「可以去森林了」）：公會板先只給草原的案子（sim.js caseTop）
+const zgGrass = () => { const Z = zg(); return !Z.all && !!Z.f && !Z.go && topZ() === 1; };
+// 發狂的怪偷襲：第一件森林委託做完的下個月才開始（ambush.js）
+const zgAmb = () => { const Z = zg(); return !!Z.all || Z.m1 != null && S.day > Z.m1; };
+function zgMis(o){ if (!o || o.z !== 1) return; const Z = zg(); if (!Z.all && Z.m1 == null) Z.m1 = S.day; }
+// 荒地起每月多付的錢（data.js upkeep）：卡看過的下個月才算
+const zgUpk = z => { const Z = zg(); return Z.w && (Z.w.m == null || S.day <= Z.w.m) ? 0 : UPK_Z[z] || 0; };
+// 許願：去過所有開了的區以後，許開到最遠的那一區（sim.js newWish）
+function zgWish(){ const z = topZ(); return { k:'zone', z, t:30, p:0, n:`想在${ZONES[z].n}打 30 隻怪`, until:S.day + 18 }; }
