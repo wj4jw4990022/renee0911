@@ -210,10 +210,10 @@ function monKilled(h, m, M, r, fx, side){
   if (typeof gatherOne === 'function' && chance(.18 * WK_Y)) { if (offline) gatherOne(h); else h.gWant = 1; }   // v19.5（E1-1b）：打怪途中順便採（每天約 3～5 個）；v20.67（開發者 12/7「莫名撿到止血草」）：有畫面時先記著，打完這隻走去路邊蹲下採（gatherWalk）
   if (chance(WK_Y)) matKill(h, h.zone, M, { x:m.x, y:m.y });   // v18.47：掉素材、偶爾掉藥水
   if (nightHunting(h) && chance(.5 * WK_Y)) matKill(h, h.zone, M, { x:m.x, y:m.y });
-  const amb0 = m && m.amb ? 1 : 0; if (m && m.amb && typeof ambWin === 'function') ambWin(h, m, M);   // v21.23：打倒偷襲的怪   // v21.17：夜行怪材料 1.5 倍（一半機會多掉一次）
+  const g0 = earnG(g), amb0 = m && m.amb ? 1 : 0; if (m && m.amb && typeof ambWin === 'function') ambWin(h, m, M);   // v21.23：打倒偷襲的怪   // v21.17：夜行怪材料 1.5 倍（一半機會多掉一次）
   earn(g, 'hunt'); gainExp(e * EXP_X);
   const s = hStats(h), heal = s.reg / 100; if (heal > 0 && h.hp < 1) { fx.heal = Math.round(Math.min(1 - h.hp, heal) * s.hp); h.hp = Math.min(1, h.hp + heal); }
-  const gh = { x:m.x, y:m.y, z:m.z, ph:m.ph, amb:amb0, mo:side ? m.mo || 0 : 0 }; if (!fx.kill) fx.ghost = gh; else (fx.ghosts = fx.ghosts || []).push(gh); fx.kill = (fx.kill || 0) + 1; respawn(m, !offline); if (!side) h.target = null;
+  const gh = { x:m.x, y:m.y, z:m.z, ph:m.ph, amb:amb0, g:g0, mo:side ? m.mo || 0 : 0 }; if (!fx.kill) fx.ghost = gh; else (fx.ghosts = fx.ghosts || []).push(gh); fx.kill = (fx.kill || 0) + 1; respawn(m, !offline); if (!side) h.target = null;
   if (h.wish && h.wish.k === 'zone' && h.zone === h.wish.z) h.wish.p++;
 }
 function step2(){

@@ -3,7 +3,7 @@
 // 只管畫面：看 HFX 記下的結果來演，不改傷害、掉落、交手時間；亂數用自己的（ffR），不動到遊戲抽籤的順序。
 //   ① 打中：數字、怪閃白、往後退、火花同一刻出現；爆擊火花多、畫面左右晃一下
 //   ② 怪還手：先往後縮、撲過來，撞到那一刻他閃紅白、往後退、跳數字；閃開＝往後小跳一步，擋住＝藍色火花
-//   ③ 打倒：閃白 → 往後彈一小段 → 壓扁淡掉、揚起塵土 → 三枚金幣噴出來、落地彈一下、飛進他身上
+//   ③ 打倒：閃白 → 往後彈一小段 → 壓扁淡掉、揚起塵土 → 照金額掉錢（ffMoney）、落地彈一下、飛進他身上
 //   ④ 選好下一隻就跑過去，最後一段一步衝上去砍（只改畫在哪裡，他真正的位置照舊慢慢走到；原本離怪還很遠就隔空揮刀）
 const FGT = { L:[], last:null, P:[], C:[], sh:null, off:0, pt:0, eng:null, h:null, x0:0, tint:0, at:0, enc:new WeakSet(), sd:12345 };
 const ffR = (a = 0, b = 1) => { FGT.sd = (FGT.sd * 1103515245 + 12345) & 0x7fffffff; return a + (b - a) * (FGT.sd / 0x7fffffff); };
@@ -18,9 +18,24 @@ function ffAdd(o){ if (FGT.P.length < 90) FGT.P.push(o); }
 function ffSpark(x, y, n, cs, now){ if (!ffBits()) return; for (let i = 0; i < n; i++) { const a = ffR(0, 6.28), v = ffR(22, 72); ffAdd({ x, y, vx:Math.cos(a) * v, vy:Math.sin(a) * v, g:30, s:ffR() < .5 ? 1 : 2, c:cs[Math.floor(ffR(0, cs.length - .01))], t0:now, l:ffR(220, 480) }); } }
 function ffDust(x, y, n, now, v = 1){ if (!ffBits()) return; for (let i = 0; i < n; i++) ffAdd({ x:x + ffR(-6, 6), y, vx:ffR(-30, 30) * v, vy:ffR(-30, -6) * v, g:40, s:1 + Math.floor(ffR(0, 2.9)), c:['#fff4d8', '#e9dcc0', '#c9b090'][Math.floor(ffR(0, 2.99))], t0:now, l:ffR(320, 720), fl:y + 1 }); }
 const FF_GOLD = ['#fff8b0', '#ffd23a', '#ffffff'], FF_RED = ['#ff8a7a', '#e84537', '#ffffff'], FF_BLUE = ['#a8d8ff', '#ffffff', '#59a8ff'];
-const ffCoinImg = () => haSpr('ff_coin', ['.yyy.', 'yYyyo', 'yYyyo', 'yyyyo', '.ooo.'], { y:'#f2c14e', Y:'#fff3a0', o:'#c98f2c' });   // 新畫：小金幣（外框兩格，haSpr 自動加）
-function ffCoins(x, y, n, t, d, wide = 22){   // 往他的另一邊散開，不會被他擋住
-  if (!ffBits() || offline) return; const fast = (S.speed || 1) >= 3; for (let i = 0; i < n && FGT.C.length < 24; i++) FGT.C.push({ x, y, x1:x + d * (i / Math.max(1, n - 1) * wide - 5) + ffR(-2, 2), h:ffR(13, 19), t0:t + i * 35, hold:(fast ? 90 : 260) + i * 60 }); }
+const FF_CP = { y:'#f2c14e', Y:'#fff3a0', o:'#c98f2c', k:'#3f2631' };
+// 打倒怪掉的錢，圖都是新畫的（外框兩格，haSpr 自動加）：小金幣、一小疊硬幣、一疊小鈔票、一袋錢
+const FF_MONEY = {
+  coin:[['.yyy.', 'yYyyo', 'yYyyo', 'yyyyo', '.ooo.'], FF_CP],
+  pile:[['.YYYYY........', 'yYYYYYy.......', 'ooooooo.......', 'yYYYYyykYYYYY.', 'oooooookYYYYYy', 'yYYYYyykoooooo', 'oooooookyYYYyy', 'yYYYYyykoooooo', 'oooooookyYYYyy', '.oooooo.ooooo.'], FF_CP],
+  bill:[['.gGGGGccGGGGg.', 'gGGGGGccGGGGGg', 'gGgGGGccGGGgGg', 'gGGGGGccGGGGGg', 'ggggggccgggggg', 'wwwwwwCCwwwwww', 'ddddddCCdddddd', 'wwwwwwCCwwwwww', 'ddddddCCdddddd'], { g:'#5fa05a', G:'#93cf7c', d:'#3f7a4a', w:'#d8efc0', c:'#f6e3b0', C:'#d8b878' }],
+  bag:[['...b.bbb.b...', '...bBbBbBb...', '....BBBBb....', '....rrrRR....', '...bBBBBBb...', '..bLBBBBBBb..', '.bLBBBBBBBBd.', '.LBBByyyBBBd.', 'bLBByYyyoBBdd', 'bBBByYyyoBBdd', 'bBBByyyooBBdd', 'bBBBBoooBBBdd', '.bBBBBBBBBdd.', '..ddddddddd..'], { b:'#a8733f', B:'#c9935a', L:'#e8bd84', d:'#7f5230', r:'#e0574a', R:'#b23c38', y:'#f2c14e', Y:'#fff3a0', o:'#c98f2c' }] };
+const ffCoinImg = (k = 'coin') => haSpr('ff_' + k, ...FF_MONEY[k]);
+// 照金額掉什麼（方絢 12/22）：[不超過多少, 掉什麼]。要調門檻改這裡就好；金額＝這隻一共掉的錢（他和事務所分之前）
+const FF_TIER = [[25, ['coin']], [75, ['coin', 'coin']], [100, ['coin', 'coin', 'coin']], [500, ['pile']], [999, ['bill']], [2999, ['bag']], [9999, ['bag', 'bag']], [Infinity, ['bag', 'bag', 'bag']]];
+// 各種的動法：彈多高、落地再彈多高、在空中轉不轉、落地揚幾粒塵、飛進他身上噴幾粒金光、併排時隔多寬
+const FF_MOVE = { coin:{ h:16, b:3, spin:1, dust:0, gl:2, w:11 }, pile:{ h:15, b:2.5, dust:3, gl:5, w:17 }, bill:{ h:20, b:1.5, sway:1, dust:2, gl:6, w:17 }, bag:{ h:13, b:2, dust:8, gl:9, w:17, spill:3 } };
+function ffMoney(x, y, g, t, d){   // 往他的另一邊散開，不會被他擋住
+  if (!(g > 0) || !ffBits() || offline) return; const fast = (S.speed || 1) >= 3 && !gateLive() && !DGN.on /* 打守門、坑洞本來就照 1 倍跑 */, L = FF_TIER.find(q => g <= q[0])[1]; let n = 0;
+  const put = (k, x1, t0, wait) => { if (FGT.C.length < 24) FGT.C.push({ k, x, y, x1, h:FF_MOVE[k].h + ffR(-2, 3), t0, hold:(fast ? 90 : k === 'coin' ? 260 : 480) + wait }); };
+  L.forEach((k, i) => { const M = FF_MOVE[k]; put(k, x + d * (i * M.w + (k === 'coin' ? -5 : 4)) + ffR(-1, 1), t + i * (k === 'coin' ? 35 : 90), i * 60); if (M.spill && !i) n = M.spill; });
+  for (let i = 0; i < n; i++) put('coin', x + d * ((L.length - .4) * FF_MOVE.bag.w + i * 9) + ffR(-1, 1), t + 130 + i * 45, i * 50 - 60);   // 袋口滾出幾枚
+}
 function ffShake(a, now){ if (ffBits() && (!FGT.sh || a >= FGT.sh.a * .7)) FGT.sh = { a, t:now }; }
 function ffShakeX(now){ const s = FGT.sh; if (!s || V.look || V.pan != null || (typeof DEV !== 'undefined' && DEV)) return 0; const k = s.a - (now - s.t) / 95; if (k <= 0) { FGT.sh = null; return 0; } return Math.sin((now - s.t) / 17 + 1.2) * k * .7; }   // 只左右晃（上下晃，地圖最下面那條接縫會露出來）
 
@@ -39,6 +54,7 @@ function ffReg(fx, now){
   const h = H(); if (!fx.mis && fx.hits && h.act === 'hunt' && !RANGED(h) && !tg.elite) {   // 衝上去：這隻的第一下
     const e = FGT.eng; if (h.target === tg) { if (!e || e.m !== tg) FGT.eng = { m:tg, t:fx.t }; } else if (!h.target && fx.kill) FGT.eng = { m:null, t:e && e.m === tg ? e.t : fx.t, x:h.tx, miss:e && e.m === tg ? e.miss : null }; }
 }
+const ffBossG = h => SCN && SCN.t === 'boss' && h.mission ? earnG(h.mission.reward || 0) : 0;
 function ffTick(now){   // 每畫一格叫一次（map.js drawMap 開頭）
   if (FGT.h) ffRest(); const h = S && H(); if (!h || offline) { FGT.L.length = FGT.P.length = FGT.C.length = 0; return; }
   if (HFX && HFX !== FGT.last) { FGT.last = HFX; if (now - HFX.t < 400) ffReg(HFX, now); }
@@ -50,9 +66,9 @@ function ffTick(now){   // 每畫一格叫一次（map.js drawMap 開頭）
       ffSpark(x, y, q.crit ? 9 : 4, FF_GOLD, now); if (q.crit) ffShake(2, now); }
     while (E.k < E.took.length && now >= E.took[E.k].t) { const q = E.took[E.k++].x; if (late || q.eva) continue; const X = h.x + FGT.off, bl = q.blk || q.imm;
       ffSpark(X + d * 6, h.y - 9, q.crit ? 8 : 4, bl ? FF_BLUE : FF_RED, now); if (!bl) ffShake(q.crit ? 3 : 1.2, now); }
-    if (E.gh.length) E.gh.forEach(g => { if (g.done || now < g.t + 80) return; g.done = 1; if (late) return; ffDust(g.x + d * 6, g.y + 4, 7, now); ffCoins(g.x + d * 4, g.y + 4, 3, now, d); });
-    if (E.dt && (!E.gh.length || fx.tg.gate || fx.tg.elite) && !E.dd && now >= E.die + (fx.hits ? 80 : 380)) { E.dd = 1; if (late || fx.tg.x == null) return; const big = fx.tg.gate || fx.tg.elite;   // 守門、精英、委託裡的怪（委託的怪本來就沒有一隻一隻給錢，不噴金幣）
-      ffDust(fx.tg.x + d * 6, fx.tg.y + 4, big ? 16 : 7, now, big ? 1.5 : 1); if (big) ffShake(4, now); if (!fx.mis) ffCoins(fx.tg.x, fx.tg.y + 4, fx.tg.gate ? 9 : 6, now + (fx.tg.gate ? 700 : 0), d, fx.tg.gate ? 44 : 34); } });
+    if (E.gh.length) E.gh.forEach(g => { if (g.done || now < g.t + 80) return; g.done = 1; if (late) return; ffDust(g.x + d * 6, g.y + 4, 7, now); ffMoney(g.x + d * 4, g.y + 4, g.g, now, d); });
+    if (E.dt && (!E.gh.length || fx.tg.gate || fx.tg.elite) && !E.dd && now >= E.die + (fx.hits ? 80 : 380)) { E.dd = 1; if (late || fx.tg.x == null) return; const big = fx.tg.gate || fx.tg.elite;   // 守門、精英、委託裡的怪（委託的怪本來就沒有一隻一隻給錢，不噴；魔王掉的是那件委託的報酬）
+      ffDust(fx.tg.x + d * 6, fx.tg.y + 4, big ? 16 : 7, now, big ? 1.5 : 1); if (big) ffShake(4, now); ffMoney(fx.tg.x, fx.tg.y + 4, fx.mis ? ffBossG(h) : fx.tg.g, now + (fx.tg.gate || fx.mis ? 700 : 0), d); } });
   FGT.P = FGT.P.filter(p => now - p.t0 < p.l);
 }
 
@@ -108,13 +124,13 @@ function ffRest(){ if (FGT.h) FGT.h.x = FGT.x0; FGT.h = null; }
 
 // ---------- 畫（世界座標） ----------
 function ffPx(fn, c = ctx){ const t = c.getTransform(), p = Math.max(1, Math.round(t.a)); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; fn((x, y) => [Math.round(t.a * x + t.e), Math.round(t.d * y + t.f)], p); c.restore(); }   // c：別的畫面（副本）要用就傳自己的畫布
-function ffDrawCoins(h, now, cx = ctx){ if (!FGT.C.length) return; const im = ffCoinImg(), hx = h.x, hy = h.y - 9;   // 在他後面畫，飛到身上像收進口袋
-  ffPx((at, p) => { FGT.C = FGT.C.filter(c => { const a = now - c.t0; if (a < 0) return true; let x, y; const up = 420, dn = 130, fly = 260, w = im.width * p, hh = im.height * p;
-      if (a < up) { const k = a / up; x = c.x + (c.x1 - c.x) * k; y = c.y - 8 * (1 - k) - Math.sin(Math.PI * k) * c.h; }
-      else if (a < up + c.hold) { x = c.x1; y = c.y - Math.sin(Math.PI * ffK(a - up, dn)) * 3; }
-      else { const k = (a - up - c.hold) / fly; if (k >= 1) { ffSpark(hx, hy, 2, FF_GOLD, now); return false; } x = c.x1 + (hx - c.x1) * k * k; y = c.y + (hy + 4 - c.y) * k * k - Math.sin(Math.PI * k) * 6; }
-      const [X, Y] = at(x, y), thin = a < up && Math.floor(a / 70) % 3 === 1 ? .5 : 1;   // 在空中翻面
-      cx.drawImage(im, Math.round(X - w * thin / 2), Y - hh + 2 * p, Math.round(w * thin), hh); return true; }); }, cx); }
+function ffDrawCoins(h, now, cx = ctx){ if (!FGT.C.length) return; const hx = h.x, hy = h.y - 9;   // 在他後面畫，飛到身上像收進口袋
+  ffPx((at, p) => { FGT.C = FGT.C.filter(c => { const a = now - c.t0; if (a < 0) return true; const M = FF_MOVE[c.k], im = ffCoinImg(c.k), up = 420, dn = 130, fly = 260, w = im.width * p, hh = im.height * p; let x, y, sx = 1, sy = 1;
+      if (a < up) { const k = a / up; x = c.x + (c.x1 - c.x) * k + (M.sway ? Math.sin(k * 9) * 2 * (1 - k) : 0); y = c.y - 8 * (1 - k) - Math.sin(Math.PI * k) * c.h; if (M.spin && Math.floor(a / 70) % 3 === 1) sx = .5; }   // 金幣在空中翻面、鈔票左右飄
+      else if (a < up + c.hold) { if (!c.dn) { c.dn = 1; if (M.dust && a < up + 200) ffDust(c.x1, c.y, M.dust, now, .7); } const q = a - up; x = c.x1; y = c.y - Math.sin(Math.PI * ffK(q, dn)) * M.b; if (M.dust && q < 70) { sx = 1.12; sy = .86; } }   // 重的落地壓一下
+      else { const k = (a - up - c.hold) / fly; if (k >= 1) { ffSpark(hx, hy, M.gl, FF_GOLD, now); return false; } x = c.x1 + (hx - c.x1) * k * k; y = c.y + (hy + 4 - c.y) * k * k - Math.sin(Math.PI * k) * 6; if (M.dust) sx = sy = 1 - .45 * k * k; }
+      const [X, Y] = at(x, y), W = Math.round(w * sx), H1 = Math.round(hh * sy);
+      cx.drawImage(im, Math.round(X - W / 2), Y - H1 + 2 * p, W, H1); return true; }); }, cx); }
 function ffDrawBits(now, cx = ctx){ if (!FGT.P.length) return; ffPx((at, p) => { FGT.P.forEach(q => { const t = (now - q.t0) / 1000, a = 1 - (now - q.t0) / q.l; if (t < 0 || a <= 0) return; let y = q.y + q.vy * t + q.g * t * t; if (q.fl != null && y > q.fl) y = q.fl;
       const [X, Y] = at(q.x + q.vx * t, y); cx.globalAlpha = Math.min(1, a * 1.6); cx.fillStyle = q.c; cx.fillRect(X, Y, q.s * p, q.s * p); }); }, cx); }
 // 數字：一出來大一點再縮回去、往上飄先快後慢；下一次交手開始了，上一次的數字還是飄完
