@@ -50,7 +50,7 @@ const famRest = h => !!h && (!!h.famDue || (!!h.famQ && h.famQ.w !== 2 && dk() =
 const famGrief = (h, m) => !!h && (famHold(h) || famQuiet(h) || (m == null ? famWidQ(h) : ((w => !!w && (w.d === m || w.d === S.day))(famWid(h))))),   // 平常看那週＋下一週；月結卡（給 m）才看月份
   FAM_BIG = [1, 2, 3, 11, 13, 22, 27], famBigOk = x => FAM_BIG.includes(x.no) || (x.no === 23 && ((x.ctx && x.ctx.flags) || []).includes('另一半'));   // 照談的：受傷、差點死掉、太累、答應的事快到期、危險的案子、家裡來信、告別、另一半過世他來跟你說
 // 那段時間開心的話不說，安靜做完就好（§I2-5b）：做完委託和事務所任務、升級、休假、午餐、寶箱（voLine、L 回空的，say 收到空的就不說）；直接寫死的開心話用 gladSay
-const GLAD = ['go' /* 出門打怪那句 */, 'missionWin', 'agWin', 'agWinHard', 'showLike', 'lvUp', 'restDay', 'lunch', 'chest', 'mimicWin'], famHush = k => GLAD.includes(k) && !!S && famGrief(H()), gladSay = t => { if (!(S && famGrief(H()))) say(t); };
+const GLAD = ['go' /* 出門打怪那句 */, 'enc' /* 路上順手打怪 */, 'missionWin', 'agWin', 'agWinHard', 'showLike', 'lvUp', 'restDay', 'lunch', 'chest', 'mimicWin'], famHush = k => GLAD.includes(k) && !!S && famGrief(H()), gladSay = t => { if (!(S && famGrief(H()))) say(t); };
 const famBusy = () => !!S.q || (typeof DR !== 'undefined' && !!DR) || (typeof LFE !== 'undefined' && !!LFE) || !!document.querySelector('#mission.on');
 const famIn = h => !busyAway(h) && !h.mission && h.act !== 'visit' && !isAsleep() && hourOf() >= 7 && hourOf() < 22;
 function famTick(){ const h = S && H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;

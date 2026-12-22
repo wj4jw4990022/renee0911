@@ -1,7 +1,7 @@
 // §E3-7 §套-0　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // 勇者經紀人 · tset.js：v22.04 裝備套裝（開發者 12/15，docs/勇者經紀人_裝備套裝_討論.md、草圖/草圖_套裝畫面三張.png）
-// 套-0 每區一套（7 套）；套-1 衣服、護額、手套、鞋子 4 件，湊 2 件、4 件兩段；套-2 打造不再做出套裝件（方絢 12/22）；那區精英怪掉的防具三成是套裝件、拍賣會偶爾有；
-// 套-3 稀有度、強化、方塊照舊，套裝加成固定；套-4 兩段都加數字；套-6 只在 4 件湊齊演一次；套-7 套裝件是事務所的，借他穿，他離開時留下來給下一代；
+// 套-0 每區一套（7 套）；套-1 衣服、護額、手套、鞋子 4 件，湊 2 件、4 件兩段；套-2 打造防具時加好料放「同一區的精英素材」做成套裝件（副本做好的區除外，SET_DUN）、那區精英怪掉的防具三成是套裝件、拍賣會偶爾有；
+// 套-3 稀有度、強化、方塊照舊，套裝加成固定；套-4 兩段都加數字；套-5 只有你能做，事務所付錢，他不開口；套-6 只在 4 件湊齊演一次；套-7 套裝件是事務所的，借他穿，他離開時留下來給下一代；
 // 套-8 平常走路圖不變，只有湊齊那次演出時看得到整套。裝備上 it.set＝哪一區（0～6）；不穿的放事務所的套裝櫃 S.setBox
 'use strict';
 const SET_SLOTS = ['body', 'head', 'hand', 'foot'];
@@ -16,6 +16,8 @@ const SET_D = [
   { n:'暗法套', e:'精英暗黑法師王', c:['#e09ae8', '#9b4ca3', '#4e2258'], b2:[['mpp', 10]], b4:[['atkp', 10], ['cri', 5]], fx:'dark' } ];
 const SET_SAY = ['穿起來剛剛好。……是你幫我湊的吧。', '全身都是同一套，走起路來好像比較有架勢', '{set}！我第一次穿得這麼整齊', '這套很合身。謝謝你一直幫我留素材'];
 const isSetSl = sl => SET_SLOTS.includes(sl);
+const SET_DUN = [0];   // 哪幾區的套裝改由副本掉（§F3-洞；0＝草原）。那一區的副本做好就把區號加進來，打造、精英怪、拍賣會三個舊來源一起關
+const setDun = z => SET_DUN.includes(z);
 const setOf = it => it && it.set != null && SET_D[it.set] ? it.set : null;
 function setCount(h, z, g){ g = g || gearOf(h); return SET_SLOTS.filter(s => g[s] && g[s].set === z).length; }
 // 身上湊到的套裝加成：[[能力, 數值]]
@@ -23,6 +25,8 @@ function setBonus(h){ const g = h && (h.gear || null); if (!g) return []; const 
   SET_D.forEach((d, z) => { const n = setCount(h, z, g); if (n >= 2) out.push(...d.b2); if (n >= 4) out.push(...d.b4); }); return out; }
 const setStatTxt = ([k, v]) => k === 'atkp' ? `攻擊 +${v}%` : k === 'hpp' ? `血量 +${v}%` : k === 'mpp' ? `魔力 +${v}%` : `${STAT_N[k] || k} +${v}%`;
 const setTxt = L => L.map(setStatTxt).join('、');
+// 打造：防具＋加好料放同一區的精英素材 → 套裝件；那區的副本做好了就不再做得出來（方絢 12/22）
+const setMakeZ = (sl, z, add) => isSetSl(sl) && !setDun(z) && add === 'e' + z ? z : null;
 // 小記號：左上角盾牌（那套的顏色）、右下角「所」（事務所的）
 function setMark(z, w){ const c = (SET_D[z] || SET_D[0]).c, s = Math.max(10, Math.round(w * .34));
   return `<svg width="${s}" height="${s}" viewBox="0 0 10 10" style="position:absolute;left:-3px;top:-3px;image-rendering:pixelated" shape-rendering="crispEdges"><path d="M0 0h10v6h-1v1h-1v1h-1v1h-1v1h-2v-1h-1v-1h-1v-1h-1v-1h-1z" fill="#3f2631"/><path d="M2 2h6v4h-1v1h-1v1h-2v-1h-1v-1h-1z" fill="${c[1]}"/><path d="M2 2h6v1h-6z" fill="${c[0]}"/><path d="M4 3h2v4h-2z" fill="${c[2]}"/></svg>`
@@ -35,7 +39,7 @@ function setBarHtml(z, n, opt = {}){ const d = SET_D[z], g = opt.g;
     <div class="tsc">${cells}</div>
     <div class="tsl${n >= 2 ? ' on' : ''}"><span>2 件：${setTxt(d.b2)}</span><small>${n >= 2 ? '亮著' : ''}</small></div>
     <div class="tsl${n >= 4 ? ' on' : ''}"><span>4 件：再加 ${setTxt(d.b4)}</span><small>${n >= 4 ? '亮著' : miss.length ? '還差' + miss.join('、') : ''}</small></div>
-    ${n < 4 && !opt.noTip ? `<div class="tst">${ZONES[z].n}的精英怪偶爾會掉套裝件</div>` : ''}</div>`; }
+    ${n < 4 && !opt.noTip ? `<div class="tst">${ZONES[z].n}的精英素材放進防具打造，就會做成套裝件</div>` : ''}</div>`; }
 // 事務所的套裝櫃
 const setBox = () => (S.setBox = S.setBox || []);
 function setBoxAdd(it){ if (setOf(it) == null) return; setBox().push(it); }
@@ -44,7 +48,7 @@ function setPanel(h){ const g = gearOf(h), zs = SET_D.map((d, z) => z).filter(z 
   let o = zs.map(z => `<div class="pb ofc">${setBarHtml(z, setCount(h, z, g), { g })}</div>`).join('');
   if (B.length) o += `<div class="pb ofc"><div class="ofr"><b class="f16">事務所的套裝</b><span class="rsp"></span><span class="f14 mu">${B.length} 件・借他穿</span></div>
     <div class="tsbx">${B.map((it, i) => { const sl = it.slot, lv = h.lv < ZLV[it.z]; return `<button class="pb ns" data-b="gsb_${i}" style="box-shadow:inset 0 0 0 3px ${ICOL[it.c].c}">${gearImg(h, sl, it, 40)}<span><b class="f14">${esc(SET_D[it.set].n)}・${SLOT_N[sl]}</b><small class="${lv ? 'cr' : 'mu'}">${ICOL[it.c].n}${lv ? `・要 ${ZLV[it.z]} 級` : ''}</small></span></button>`; }).join('')}</div>
-    <div class="f14 mu" style="margin-top:4px">打到的套裝件都放這裡，前一代留下來的也是。點一件給他穿。</div></div>`;
+    <div class="f14 mu" style="margin-top:4px">事務所做的、打到的套裝件都放這裡，前一代留下來的也是。點一件給他穿。</div></div>`;
   return o; }
 function setBoxWear(i){ const h = H(), it = setBox()[i]; if (!it) return; if (h.lv < ZLV[it.z]) { toast(`要 ${ZLV[it.z]} 級才能穿`); return; }
   showLoot(h, it, { title:`${SET_D[it.set].n}・${itemName(h, it)}`, head:'事務所的套裝', box:1 }); }
@@ -88,7 +92,7 @@ function setStamp(h, it, st, cb){ const z = setOf(it); let done = false; const e
   const d = SET_D[z], g = gearOf(h), n = SET_SLOTS.filter(s => s === it.slot || (g[s] && g[s].set === z)).length;
   st.style.setProperty('--fg', d.c[1]); st.style.setProperty('--ts0', d.c[0]); st.style.setProperty('--ts2', d.c[2]); st.classList.remove('fgon', 'fgbig'); void st.offsetWidth; st.classList.add('tsfg');
   const fi = st.querySelector('.fgi'); if (fi) fi.insertAdjacentHTML('beforeend', `<span class="tsstamp">${setMark(z, 48).replace(/<b class="tsown".*<\/b>/, '')}</span><b class="tsding">叮</b>`);
-  const m = B.querySelector('.fgm'); if (m) m.insertAdjacentHTML('afterend', `<div class="tsfgb">${setBarHtml(z, n, { anim:1, noTip:1 })}<div class="f14 mu" style="text-align:center">套裝件是事務所的，借他穿（穿上就 ${n} / 4）</div></div>`);
+  const m = B.querySelector('.fgm'); if (m) m.insertAdjacentHTML('afterend', `<div class="tsfgb">${setBarHtml(z, n, { anim:1, noTip:1, g:Object.assign({}, g, { [it.slot]:it }) })}<div class="f14 mu" style="text-align:center">套裝件是事務所的，借他穿（穿上就 ${n} / 4）</div></div>`);
   const sk = e => { if (e.target.closest('#popX')) return; e.stopPropagation(); e.preventDefault(); end(); }; B.addEventListener('click', sk, true);
   const t1 = setTimeout(end, 2300); }
 

@@ -42,7 +42,9 @@ const g8Dark = c => { if (!c) return c; if (c === '#3f2631') return '#3d1c6b'; c
 const rowHi = r => r.slice(3).reduce((a, v) => a + v, 0);   // 英雄以上的機會
 function smBest(sl, z){ let best = null, bv = -1; smAdds(sl).forEach(k => { const r = craftRow(sl, z, k), v = rowHi(r) * 100 + r[6] * 10 + r[5] - matPrice(k) / 1e6; if (v > bv) { bv = v; best = k; } });   // 一樣好就用便宜的
   return best && rowHi(craftRow(sl, z, best)) > rowHi(craftRow(sl, z, null)) + 1e-9 ? best : null; }
-const smPick = (h = H()) => smNb() || !SM.on ? null : SM.ab && abyOk(SM.sl, SM.z, h) ? 'b1' : smBest(SM.sl, SM.z);
+// 手上有那一區的精英素材、又還做得出套裝件（tset.js setMakeZ）：回那個素材；自動挑到更好的料時，小卡多一格讓你改放它　§套-2
+const smSetK = (sl, z) => { const k = 'e' + z; return haveOf(k) > 0 && setMakeZ(sl, z, k) != null ? k : null; };
+const smPick = (h = H()) => smNb() || !SM.on ? null : SM.ab === 1 && abyOk(SM.sl, SM.z, h) ? 'b1' : SM.ab === 2 && smSetK(SM.sl, SM.z) || smBest(SM.sl, SM.z);
 const smReset = () => { SM.on = SM.ab = SM.abq = 0; };
 // 缺零件：叫他去打那種怪（一層一種主要的怪，任-2：第幾強就在第幾層）；那層還沒開就先去最深的那層把路打開
 function smFoe(k){ const [z, i] = matZI(k), t = matTier(z, i), top = cellOpen(z); return { z, c:Math.min(t, top), n:MON2[z][i][0], lock:t > top, deep:t }; }
@@ -77,7 +79,7 @@ function g8Rise(st, h, sl, it){ st.classList.remove('fgon', 'fgbig', 'fgup'); st
 let FG_LIVE = 0;   // 正在演敲打（不存檔）
 const fgKeep = it => { (S.fgPend = S.fgPend || []).push({ it, g:S.gen }); }, fgDone = it => { S.fgPend = (S.fgPend || []).filter(p => p.it !== it); if (!S.fgPend.length) delete S.fgPend; };
 const fgNext = h => (S.fgPend || []).find(p => p.g === S.gen || h.lv >= ZLV[p.it.z]);   // 換代時還沒選的那件：新來的等級夠了才拿出來
-const fgTitle = (h, it) => `${ICOL[it.c].n}・${itemName(h, it)}${h.lv < ZLV[it.z] ? `（要 ${ZLV[it.z]} 級才能穿）` : ''}`;
+const fgTitle = (h, it) => `${ICOL[it.c].n}・${it.set != null ? SET_D[it.set].n + '・' : ''}${itemName(h, it)}${h.lv < ZLV[it.z] ? `（要 ${ZLV[it.z]} 級才能穿）` : ''}`;
 function fgShow(h, it){ FG_LIVE = 0; showLoot(h, it, { title:fgTitle(h, it), head:'打造好了', mvF:1, made:1 }); }
 // 遠古、深淵要回收之前再問一次：同一顆按鈕換字，半秒後才能按第二下（免得連點就沒了）
 function g8Sure(id, it, t){ const b = $(id); if (!b || b.dataset.sure === '2') return true; if (b.dataset.sure) return false; b.dataset.sure = '1'; b.classList.add('g8sure'); b.innerHTML = `${t}<div class="f14">${ICOL[it.c].n}很難再做出來</div>`; setTimeout(() => { b.dataset.sure = '2'; }, 600); return false; }
