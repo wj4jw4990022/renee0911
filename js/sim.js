@@ -785,7 +785,7 @@ function socialTick(){
   }
   if (k === 'meetcute') { const v = S.npcs.filter(n => dateable(n) && n.id !== h.partner).sort((a, b) => compat(h, b) - compat(h, a))[0];
     if (v) { v.aff = clamp(v.aff + 20, 0, 100); ev('good', '邂逅', `${h.name}在祭典上和${v.title}${v.name}聊到很晚`); say(pickS([`${v.name}……好像跟我很合得來`, `今天的祭典，我一直跟${v.name}在一起`])); } }
-  if (k === 'kid') ask('kid', `${pa.name}說想要小孩……可是我還想過兩個人的生活`, ['支持你的決定', '有孩子也很好啊', '你們兩個好好談'], { id:pa.id });
+  if (k === 'kid') ask('mateKid' /* 原本叫 kid，跟孩子寄信那題（kid.js）撞名：變成頭上泡泡、一換週就收掉、選了沒有作用（方絢 12/22 修） */, `${pa.name}說想要小孩……可是我還想過兩個人的生活`, ['支持你的決定', '有孩子也很好啊', '你們兩個好好談'], { id:pa.id });
   if (k === 'propose') ask('propose', `我想跟${pa.name}求婚。可以借我錢買戒指嗎？（500 金）`, ['當然！（500）', '現在還太早', '用你自己的錢'], { id:pa.id });
 }
 function rescued(n, self){
@@ -945,7 +945,7 @@ const QH = {
     if (i === 0) { adj('trust', 10); adj('mood', 10); h.supported = 1; h.st.self += 15; say('謝謝你……終於可以不用裝了'); }
     else if (i === 1) { adj('trust', -8); say('……對不起'); }
     else if (i === 2) { h.st.forced += 20; adj('mood', -10); adj('stress', 8); say('……好，我盡量'); } },
-  kid(i, d){ const h = H(), n = npc(d.id); if (!n) return;
+  mateKid(i, d){ const h = H(), n = npc(d.id); if (!n || !n.alive || n.id !== h.partner) return;
     if (i === 0 || i < 0) { adj('trust', i === 0 ? 4 : 0); affAdd(n.id, -10); say(i === 0 ? '謝謝你懂我' : '……'); if (n.aff < 40 && chance(.3)) { ev('bad', '分開', `${h.name}和${n.name}因為想法不同分開了`); logLife(`和${n.name}分開`); h.partner = null; h.married = 0; adj('mood', -25); } }
     else if (i === 1) { if (heeds()) { h.kidWish = 'want'; adj('mood', 5); say('……好吧，也許是時候了'); logLife('決定要孩子'); } else { adj('trust', -6); say('這是我的人生，讓我自己決定'); } }
     else { if (chance(.5)) { h.kidWish = 'want'; ev('good', '共識', `${h.name}和${n.name}談了一整晚，決定要孩子`); } else { ev('warn', '共識', `${h.name}和${n.name}決定維持兩個人的生活`); affAdd(n.id, -3); } } },
@@ -1033,7 +1033,7 @@ function visitReturn(){
   const h = H(); h.alpha = 1; h.x = GX; h.y = GY; h.tx = GX; h.ty = GY;
   if (h.kidGo) { kidBack(h); return; }   // v21.57
   if (h.goal === 'filial' && h.trust < 50 && (h.parentsYield || 0) >= 2 && chance(.35)) { die(famTxt('聽從爸媽的期望，回老家幫忙種田，不再當勇者'), 'left'); return; }
-  setAct('rest'); sys(`${h.name}從老家回來了`); say(famMomGone(h) ? famV(FAM_SAY.back) : pickS(['回來了。爸媽還是老樣子', '在家被唸了三天……還是這裡自在']));   // §B7 媽媽過世後說爸爸
+  setAct('rest'); sys(`${h.name}從老家回來了`); const me = h.visitMe != null && S.day - h.visitMe <= 1; delete h.visitMe;   /* 你陪他回去的（life.js） */ say(famMomGone(h) ? (me ? famV(FAM_SAY.with).replace('{叫你}', callYou(h)) : famV(FAM_SAY.back)) : pickS(['回來了。爸媽還是老樣子', '在家被唸了三天……還是這裡自在']));   // §B7 媽媽過世後說爸爸
 }
 // 口是心非：他說的原型和行為對不上時，你會慢慢發現
 function clue(action){
@@ -1781,7 +1781,7 @@ const SUCC = {
 function succeed(n, why, aff0){   // v21.56：aff0＝跟舊的人的交情，40 以上帶三成過去
   const c = SUCC[n.id], used = [...liveNames()];   // v22.02：只避開還活著的人（過世、搬走的名字可以再用）
   const oid = n.id + '_' + S.day; S.npcs.push({ ...n, id:oid, seed:n.seed ?? n.id, mate:null, dieAt:n.alive && BYE_RET[n.id] ? S.day + ri(10, 20) : undefined, gone:n.alive ? 'retired' : n.gone, alive:false });   // 原本的人留在名單上
-  S.npcs.forEach(x => { if (x.mate === n.id) x.mate = null; });
+  S.npcs.forEach(x => { if (x.mate === n.id) x.mate = null; }); famMove(n.id, oid);   // §B7 家人紀錄跟著本人，不跟著位子
   const q = c.n.filter(x => !used.includes(x[0])), [nm, sx] = q.length ? pick(q) : pick(c.n);
   Object.keys(n).forEach(k => { if (k !== 'id') delete n[k]; });
   Object.assign(n, mkNpc({ title:c.t, name:nm, sex:sx, role:n.id === 'tao' ? 'tavern' : n.id === 'chen' ? 'smith' : n.id, age:ri(c.age[0], c.age[1]), pw:c.pw }, n.id === 'rival' ? 0 : aff0 >= 40 ? Math.round(aff0 * .3) + ri(3, 8) : ri(5, 15))); if (aff0 != null) n.byeOld = oid;
@@ -1852,7 +1852,7 @@ function npcLifeTick(){
   al.forEach(n => { if (n.alive && n.role === 'villager' && !n.shop && n.age >= 22 && n.age < 50 && chance(.003)) { const fr = SHOPS.filter(x => !al.some(o => o.alive && o.shop === x)); if (!fr.length) return; n.shop = pick(fr); /* v21.95（開發者 12/15）：村子裡已經有的店不再開第二間 */ n.title = `開${n.shop}的`; news('good', `${n.name}開了一間${n.shop}`, n.aff >= 30);
     if (n.aff >= 50 && !offline && !busyAway(h)) { say(`${n.name}的${n.shop}開幕了，我去捧場！`); adj('mood', 4); } } });
   // 搬走
-  al.forEach(n => { if (n.role !== 'villager' || n.id === h.partner || !n.alive || n.age >= 45) return;
+  al.forEach(n => { if (n.role !== 'villager' || n.id === h.partner || !n.alive || n.age >= 45 || famStay(n)) return;   /* §B7 勇者的爸媽、退休前代的另一半不搬走 */
     if (!chance(n.aff < 20 ? .003 : n.aff < 50 ? .0012 : .0005)) return;
     const b = n.mate && npc(n.mate);
     n.alive = false; n.gone = 'moved'; news(n.aff >= 50 ? 'warn' : '', `${n.name}${b && b.wed && b.alive ? '和' + b.name + '一起' : ''}搬去王都了`, n.aff >= 30);
@@ -2496,7 +2496,7 @@ function heroShop(){
   if (hasP(h, 'lame') && (h.aid || 0) < 2) { const c = [300, 2000][h.aid || 0];
     if (h.wallet >= c * ((h.aid || 0) ? (h.goal === 'cert' || h.goal === 'health' ? 1.2 : 2) : 1.3)) { h.wallet -= c; h.aid = (h.aid || 0) + 1; ev('good', '輔具', `${h.name}用自己的錢買了${['', '拐杖', '魔導義足'][h.aid]}`); if (!offline) say(h.aid === 1 ? '有了拐杖，走路輕鬆多了' : '這個義足好厲害，幾乎跟以前一樣了'); return; } }
   // 孝順拉扯：今天賺的錢先寄三成回家
-  if (h.goal === 'filial' && (h.earnToday || 0) > 0) { const g = Math.round(h.earnToday * (1 - S.cut / 100) * .3); if (g > 0 && h.wallet >= g) { h.wallet -= g; h.sentHome = (h.sentHome || 0) + g; adj('mood', 1); if (chance(.1)) clue(famTxt('每次都偷偷把錢寄回老家')); } }
+  if (h.goal === 'filial' && (h.earnToday || 0) > 0 && !(famGone(famOf(h).mom) && famGone(famOf(h).dad))) { const g = Math.round(h.earnToday * (1 - S.cut / 100) * .3); if (g > 0 && h.wallet >= g) { h.wallet -= g; h.sentHome = (h.sentHome || 0) + g; adj('mood', 1); if (chance(.1)) clue(famTxt('每次都偷偷把錢寄回老家')); } }
   const reserve = tgt ? Math.min(h.wallet, tgt.t) : 0;
   const spare = () => h.wallet - reserve;
   const fac = ({ seiko:1.6, etf:3, slash:1.4, cert:1.05, health:1.4, filial:1.4, shop:2.6 }[h.goal] || 1.4) * (1 + dw(h, 'saving') * .5) * (1.2 - hx(h, 'C') * .4);

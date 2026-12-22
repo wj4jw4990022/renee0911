@@ -61,7 +61,7 @@ const NT_TOP = [
   { k:'hurt', re:/重傷|倒下|暈倒|跛腳|後遺症/, any:['{h}受傷了……聽說傷得不輕。', '最近都沒看到{h}，聽說在躺著。', '勇者也是人啊……會痛的。'], to:['{h}！你可以下床了嗎？別勉強！', '{h}，我做了一點湯，給你補身體。'], role:{ priest:['{h}，我每天都替你祈禱。快點好起來。'], smith:['人修好了，盔甲我也幫你修好了。'], fan:['{h}會好起來的！我把木劍借給你！'] } },
   { k:'lv', re:/升到 Lv/, any:['{h}好像又變強了。走路的樣子都不一樣了。', '聽說{h}升級了！'], to:['{h}，你最近變強了吧？看得出來喔。'] },
   { k:'award', re:/冠軍|年度最佳|亞軍/, any:['{h}得獎了！我們村子出了名人！', '{h}在武鬥大會表現超好的。我在場邊喊到沒聲音。'], to:['{h}！恭喜！可以幫我簽名嗎？簽在麵包上。'] },
-  { k:'love', re:/結婚|在一起/, any:['聽說{h}談戀愛了！對象是誰？我要知道！', '{h}最近常常一個人偷笑。'], to:['{h}，恭喜啊！喜酒記得請我！'] },
+  { k:'love', ok:h => !!h.partner, re:/^和.+(結婚|在一起)/, any:['聽說{h}談戀愛了！對象是誰？我要知道！', '{h}最近常常一個人偷笑。'], to:['{h}，恭喜啊！喜酒記得請我！'] },
   { k:'break', re:/分開/, any:['聽說{h}分手了……我們不要提這件事。', '{h}最近看起來有點落寞。'], to:['{h}，要不要吃點甜的？甜的會好一點。'] },
   { k:'job', re:/轉職/, any:['{h}轉職了！新衣服好帥。', '{h}換了新樣子，我差點認不出來。'], to:['{h}，新造型很適合你！'] },
   { k:'loot', re:/找到寶物|拿到.*裝備|標到/, any:['聽說{h}挖到寶了！分一點給村子嘛。', '{h}最近身上的東西亮晶晶的。'], to:['{h}，那個寶物可以給我看一下嗎？摸一下就好。'] },
@@ -103,7 +103,7 @@ const NT_PAIR = [
 const NTS = { id:null, t:'', until:0, next:0, q:[], rec:[], hero:0, tapRec:{} };
 const ntFill = (t, n) => byeNm(typeof yNpc === 'function' ? yNpc(String(t)) : String(t)).replace(/\{h\}/g, H().name).replace(/\{n\}/g, n ? n.name : '').replace(/\{a\}/g, typeof agName === 'function' ? agName() : '老闆');
 function ntTopics(){ const h = H(), L = (h.log || []).filter(x => S.day - x.d <= 2), out = [];
-  NT_TOP.forEach(T => { if (L.some(x => T.re.test(x.t))) out.push(T); }); return out; }
+  NT_TOP.forEach(T => { if ((!T.ok || T.ok(H())) && L.some(x => T.re.test(x.t))) out.push(T); }); return out; }
 function ntFresh(arr){ const ok = arr.filter(t => !NTS.rec.includes(t)); const t = pick(ok.length ? ok : arr); NTS.rec.push(t); if (NTS.rec.length > 30) NTS.rec.shift(); return t; }
 // 他會說的話；toHero＝對勇者說（看交情、最近的事）
 function ntLine(n, toHero){ if (n.kidh) return ntFresh(KID_SAY);   /* v21.57：回家住的孩子 */ { const hc = typeof hidClue === 'function' ? hidClue(n) : null; if (hc) return ntFill(hc, n); }   // v20.56：傳聞

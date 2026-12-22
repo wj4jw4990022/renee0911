@@ -759,7 +759,7 @@ function drawVillage(now){
   const hw = 180 / cam.z;
   vilHits = [];
   if (cam.x - hw - 80 > VW && !(typeof MAPZ !== 'undefined' && MAPZ === 'v' && $('mission').classList.contains('on'))) return;   /* v21.60：小地圖開著「村子」頁時照樣更新誰在哪，黃點才會對 */   // v20.50（試跑量到：人在野外時畫村子每格還要 4 毫秒）：整個村子都在畫面外就不畫
-  const shops = S.npcs.filter(n => n.alive && n.shop).slice(0, 4), st = stageOf(), hmS = h.child ? 3 : h.married ? 2 : h.house ? 1 : 0;
+  const shops = S.npcs.filter(n => n.alive && n.shop).slice(0, 4), st = stageOf(), hmS = h.child ? 3 : famRing(h) ? 2 : h.house ? 1 : 0;
   const inV = (x, w) => x + w > cam.x - hw - 30 && x < cam.x + hw + 30;
   vilSky(now);
   [2, 1, 0].forEach(t => { vilTierDraw(t, now); if (t === 0) vilExtras(now);   // v19.46：階梯畫在下面那層的樹後面之後，不被樹擋住
@@ -774,7 +774,7 @@ function drawVillage(now){
       if (b.k === 'clinic' && typeof clinicProps === 'function') clinicProps(ix, iy, F[0], F[1], now);   // v22.16：事務所捐錢，診所外面跟著變（js/office5.js）
       if (b.k === 'smith') { for (let i = 0; i < 3; i++) { const q = (now / 900 + i / 3) % 1; ctx.fillStyle = `rgba(210,210,210,${.55 - q * .55})`; ctx.fillRect(ix + 13 + Math.sin(q * 6) * 2, iy - 1 - q * 20, 3 + q * 3, 3 + q * 3); } smithFire(ix, iy, now); if (typeof smithProps === 'function') smithProps(ix, iy, F[0], F[1], now); }   // v22.35：鐵匠鋪換成跟村子同畫風的圖（開發者 12/16 選甲），煙從新煙囪冒、爐火一閃一閃
       if (b.k === 'stable' && h.horse && heroMap(h) === 'vil' && !(h.leg && h.leg.mode === 'horse') && !lzAt(h, 'horse')) drawRideSpr(ctx, 'horse_stand', ix + F[0] - 10, gy - 1, false);
-      const label = b.k === 'home' ? (HOME_B !== 'home' ? '出租小屋' : `${h.name}${h.married ? '家' : '的家'}`) : b.k === 'office' ? `${agName()}事務所` : sh ? sh.shop.slice(0, 4) : b.k === 'house' ? '' : b.n;
+      const label = b.k === 'home' ? (HOME_B !== 'home' ? '出租小屋' : `${h.name}${famRing(h) ? '家' : '的家'}`) : b.k === 'office' ? `${agName()}事務所` : sh ? sh.shop.slice(0, 4) : b.k === 'house' ? '' : b.n;
       const hNear = heroMap(h) === 'vil' && V.x != null && !V.inside && (V.t || 0) === t && Math.abs(V.x - (ix + F[0] / 2)) < 30;   /* v21.26：走過去的時候也收（試玩報告「小小楓家」） */   // v20.84（12/8 試跑「鐵 鐵牛 家」）：他站在門牌前面，門牌先收起來，不跟他的名字疊在一起
       if (label && !hNear && !(b.k === 'office' && typeof elvNoTag === 'function' && elvNoTag())) nameTag(ctx, label, ix + F[0] / 2, gy + 9, b.k === 'office' || b.k === 'home' ? 'hero' : 'npc');
       if (sh) vilHits.push({ r:b.r, k:'npc', id:sh.id }); else vilHits.push({ r:b.r, k:b.k, i:b.i }); });   // v21.55：民宅也點得到

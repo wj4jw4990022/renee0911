@@ -56,7 +56,7 @@ function byeMonth(h){
   const R = S.npcs.filter(r => r.gone === 'retired' && BYE_RET[byeRid(r)] && !r.byeL);
   R.forEach(r => { if (r.dieAt == null) r.dieAt = S.day + ri(4, 12); });   // 舊存檔裡已經退休的
   if (offline || !funeralOk()) return; const r = R.filter(r => r.dieAt <= S.day).sort((a, b) => a.dieAt - b.dieAt)[0]; if (!r) return;
-  S.fnAt = S.day; if (r.aff >= 25) { r.byeL = 1; byeLetter(r.id); } else { r.gone = 'dead'; r.diedAt = S.day; VC_Q = 1; try { news('', `退休的${r.name}過世了`, true); } finally { VC_Q = 0; } } }
+  S.fnAt = S.day; if (r.aff >= 25 || famParent(h, r.id)) { r.byeL = 1; byeLetter(r.id); } else { r.gone = 'dead'; r.diedAt = S.day; VC_Q = 1; try { news('', `退休的${r.name}過世了`, true); } finally { VC_Q = 0; } } }
 function byeLetter(id){ S.byeL = S.byeL || []; if (!S.byeL.some(x => x.id === id)) S.byeL.push({ id, d:S.day }); }
 
 // ---------- 現在能不能打斷：沒有別的畫面、沒有問題在等 ----------
@@ -157,7 +157,7 @@ const byeSat = rid => { const T = (S.byeT || []).find(x => x.id === 'sit' && x.r
 const byeWith = () => { const h = H(); V.pan = null; V.look = null; h.withN = (h.withN || 0) + 1; (h.talked = h.talked || {}).with = S.day; };   // 陪他去也算陪過（life.js lzJoin 同一套）
 // ---------- 信 ----------
 function byeMail(){ const L = S.byeL && S.byeL[0]; if (!L) return; const r = S.npcs.find(x => x.id === L.id); if (!r) { S.byeL.shift(); return; } const h = H(), id = byeRid(r), B = r.byeL ? BYE[id] : null;
-  if (r.gone === 'retired') { r.gone = 'dead'; r.diedAt = S.day; const c = r.aff >= 50; adj('mood', c ? -12 : -6); adj('stress', c ? 6 : 3); whyAdd('gone', c ? 18 : 9, r.name); if (c) { lifeShift(h, 'loss', r.name); logLife(`${r.name}過世了`); } remember('npcDied', { n:r.name }); if (S.byeT) S.byeT = S.byeT.filter(T => !(T.id === 'sit' && T.rid === r.id)); }
+  if (r.gone === 'retired') { r.gone = 'dead'; r.diedAt = S.day; const c = r.aff >= 50 || famParent(h, r.id); /* §B7 爸媽照要好的人算 */ adj('mood', c ? -12 : -6); adj('stress', c ? 6 : 3); whyAdd('gone', c ? 18 : 9, r.name); if (c) { lifeShift(h, 'loss', r.name); logLife(`${r.name}過世了`); } remember('npcDied', { n:r.name }); if (S.byeT) S.byeT = S.byeT.filter(T => !(T.id === 'sit' && T.rid === r.id)); }
   const w = (B ? npc(id) : null) || [npc('priest'), npc('mayor'), npc('guild')].find(x => x && x.alive && x.id !== r.id) || null, wn = w && w.alive ? w.name : '神殿', F = { n:r.name, s:wn };
   const T = B ? [`${r.name}昨晚走了，走得很安靜。`, '他最後說的是：', `「${byeFill(B.last[r.aff >= 50 ? 0 : 1], F)}」`, '這幾天傍晚，我們都在墓園。', '您要是能來送他，他會很高興。'] : [`這幾天傍晚，我們都在墓園送${r.name}。`, `${h.name}跟他這麼好，`, '要是能來，他會很高興。'];
   if (!L.m) { L.m = 1; VC_Q = 1; try { addMsg('ev', `${wn}寄來「${T.join('')}」`, '信'); S.msgs[S.msgs.length - 1].rd = 1; } finally { VC_Q = 0; } }

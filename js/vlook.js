@@ -15,10 +15,10 @@ function vlkDots(){ const D = new Set(), add = (k, i) => { const b = VSLOTS.find
   (S.byeT || []).forEach(T => { if (!byeCan(T)) return; if (BYE_B[T.id]) return add(BYE_B[T.id]);
     const p = T.id === 'reporter' && VC_OUT.has('reporter') && vilPos.get('reporter'), b = p && vlkNear(p.t || 0, p.x); if (b) D.add(b); });   // 記者沒有自己的房子：算他現在站的那一棟
   const w = byeWait(); if (w && vilPos.get(w.id) && byeAtDoor(w)) add('office'); return D; }   // 有人在事務所門口頂著「？」等你
-function vlkName(b, h){ if (b.k === 'home') return HOME_B !== 'home' ? '出租小屋' : `${h.name}${h.married ? '家' : '的家'}`;
+function vlkName(b, h){ if (b.k === 'home') return HOME_B !== 'home' ? '出租小屋' : `${h.name}${famRing(h) ? '家' : '的家'}`;
   if (b.k === 'house') { const n = S.npcs.filter(n => n.alive && n.shop).slice(0, 4)[b.i]; return n ? n.shop.slice(0, 4) : '民宅'; }   // 跟地圖上的門牌同一套
   return VLK_N[b.k] || b.n; }
-function vlkPage(h){ const D = vlkDots(), me = vlkHere(h), hm = h.child ? 3 : h.married ? 2 : h.house ? 1 : 0;
+function vlkPage(h){ const D = vlkDots(), me = vlkHere(h), hm = h.child ? 3 : famRing(h) ? 2 : h.house ? 1 : 0;
   return `<div class="vlt">點一棟，鏡頭就過去・黃點＝那裡有事</div>` + VLK_T.map(([t, n]) => `<div class="vlg">${n}</div><div class="vlr">${vlkSlots(t).map(b => { const F = BFRONT[fName(b.k, b.i, stageOf(), hm)], on = D.has(b), is = b === me;
     return `<button class="vlb${is ? ' h' : ''}" data-vl="${VSLOTS.indexOf(b)}">${F ? `<img class="b" src="${F[2]}" alt="">` : ''}<span class="n">${esc(vlkName(b, h))}</span><i class="d" role="img" aria-label="有事"${on ? '' : ' hidden'}></i>${is ? `<span class="f">${pimg(h)}</span>` : ''}</button>`; }).join('')}</div>`).join(''); }
 // 他在野外時村子沒在更新，打開這頁後才補上「現在誰在哪」，黃點跟著重看
