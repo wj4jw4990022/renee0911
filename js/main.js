@@ -12,7 +12,7 @@ function fixHero(h){
   if (h.wv === 64) { const mapX = x => { let o0 = VW_OLD + 24, n0 = VW_OLD + 24; for (let i = 0; i < WSEG.length; i++) { const ow = WSEG_OLD64[i], nw = WSEG[i][2]; if (x < o0 + ow + 14) return x < o0 ? x : n0 + Math.min(x - o0, nw); o0 += ow + 14; n0 += nw + 14; } return x - o0 + n0; }; h.x = mapX(h.x); h.tx = mapX(h.tx); h.wv = 65; }   // v19.65：路線加寬，舊存檔位置跟著挪
   if (h.wv === 65) { if (h.x > 1941) h.x += 200; if (h.tx > 1941) h.tx += 200; h.wv = 67; }   // v19.67：草原再加寬 200
   if (h.wv === 67) { if (h.x > 2595) h.x += 340; if (h.tx > 2595) h.tx += 340; h.wv = 70; }
-  if (h.wv === 70) { const e = CAP.x0 + 494, mv = x => x > e ? x + 320 : x; h.x = mv(h.x); h.tx = mv(h.tx); if (h.campX != null) h.campX = mv(h.campX); if (h.dlv) { h.dlv.x = mv(h.dlv.x); (h.dlv.tr || []).forEach(p => { p[0] = mv(p[0]); }); } h.leg = null; h.wv = 71; }   // §B1-2 12/22：王都 480 → 800，荒地以後往右挪 320
+  if (h.wv === 70) { const e = CAP.x0 + 494, mv = x => x > e ? x + 320 : x; h.x = mv(h.x); h.tx = mv(h.tx); if (h.campX != null) h.campX = mv(h.campX); if (h.dlv) { h.dlv.x = mv(h.dlv.x); (h.dlv.tr || []).forEach(p => { p[0] = mv(p[0]); }); } h.leg = null; h.wv = 71; }   // §A2-5 12/22：王都 480 → 800，荒地以後往右挪 320
   // v19.70：王都加寬 340
   h.mem = h.mem || []; h.charms = h.charms || [];
   if (!h.kidWish) h.kidWish = h.goal === 'family' ? 'want' : h.goal === 'dink' ? 'no' : pickKid();
@@ -74,7 +74,7 @@ const GAME_VER = '21.28';
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
 function exportNag(){ try { const k = 'guyongzhe_expnag', t = +localStorage.getItem(k) || 0; if (!t) { localStorage.setItem(k, Date.now()); return; } if (Date.now() - t < 14 * 864e5 || !S || S.day < 6) return; localStorage.setItem(k, Date.now()); ev('', '存檔', '好一陣子沒備份了：到「設定 › 搬家 › 匯出」把存檔那串文字存起來，換手機、清瀏覽器都不怕'); } catch (e) {} }
 setTimeout(exportNag, 60000);
-function save(){ if (S && S.hero && !S.hero.wv) S.hero.wv = 71;   /* §B1-2：新勇者的位置本來就是新的，讀檔不用再挪 */
+function save(){ if (S && S.hero && !S.hero.wv) S.hero.wv = 71;   /* §A2-5：新勇者的位置本來就是新的，讀檔不用再挪 */
   if (noSave) return; S.vw = [VW, GX]; if (OFFP) S.lastSave = OFFP.base;   /* 還有一段沒補算：離開的時間先不動，這時重開也補得回來 */ else { S.lastSave = tNow(); S.maxSeen = Math.max(S.maxSeen || 0, S.lastSave); } S.sv = GAME_VER;   // v21.28（清單 8）：存檔記是哪一版存的
   const js = JSON.stringify(S);
   try { localStorage.setItem(SAVE_KEY, js); } catch (e) {}
@@ -195,7 +195,7 @@ function simulate(dt){
     const sp = (hm !== 'vil' || h.act === 'hunt' || h.act === 'home' || h.act === 'mission' ? 34 : 18) * (hm === 'wild' ? WILD_K : 1) * (hasP(h, 'lame') ? [.7, .85, .95][h.aid || 0] : 1) * (h.hw ? HW_SPD[h.hw.k] || .6 : 1) * (dt);   /* §D4-2 12/20：受傷一跛一跛走回來，比較慢 */   // 12/16（開發者「勇者打完任務後，為什麼移動速度會變慢？」→「改」）：在野外不管在做什麼都用正常速度   // 12/15（開發者「在野外的移動速度再快 1.2 倍」）：野外走路 ×1.2（村子裡不變；同行的人跟著他的腳印走，一起變快）
     const dx = h.tx - h.x, dy = h.ty - h.y, d = Math.hypot(dx, dy);
     if (sleeping()) { h.tx = GX; h.ty = GY; }
-    else if (h.act === 'hunt' && hourOf() < Math.max(h.lateWake === dk() ? 9 : huntWake(h), h.dlyHang === dk() ? 11 : huntWake(h)) && !h.campOut && h.postWake !== dk() /* §B1-3：住據點、分部的早上從那裡出發，不閃回村口 */) { h.x = GX; h.y = GY; }   /* v21.17：熬夜打怪的隔天睡到 9 點 */   /* v21.05：在營地醒來的不回村子 */
+    else if (h.act === 'hunt' && hourOf() < Math.max(h.lateWake === dk() ? 9 : huntWake(h), h.dlyHang === dk() ? 11 : huntWake(h)) && !h.campOut && h.postWake !== dk() /* §A2-5-1：住據點、分部的早上從那裡出發，不閃回村口 */) { h.x = GX; h.y = GY; }   /* v21.17：熬夜打怪的隔天睡到 9 點 */   /* v21.05：在營地醒來的不回村子 */
     if (h.msgQ && !h.fighting && !offline && typeof talkDeliver === 'function') talkDeliver(h);   // v21.02（I2-互 ③）：打怪時傳的訊息，打完這場才回
     if (h.act === 'hunt' && h.postWake !== dk() && hourOf() < Math.max(h.lateWake === dk() ? 9 : huntWake(h), h.dlyHang === dk() ? 11 : huntWake(h))) h.leg = null; else legTick(h, d);   // v17.12：遠路照交通工具的速度走；v17.107：7 點出門前不算路程（狀態寫「準備出門」，預計到達時間才準）
     if (V.exiting && performance.now() < V.exiting) { /* 畫面上還在村子裡走向村口，先不出發 */ }

@@ -2618,7 +2618,7 @@ function capBase(a, b, G, ST){   // v22.35：王都不會動的部分（城牆�
     if (!o) { VG.fillStyle = WC.ol; VG.fillRect(Math.round(x - 11), Math.round(yt) - (i < n - 1 ? 2 : 0), 22, Math.ceil(yb - yt) + 2); continue; }   // §美-1 v23.09（第 3 條）：先鋪一圈粗邊，再畫石階
     VG.fillStyle = '#d2ccc4'; VG.fillRect(Math.round(x - 9), Math.round(yt), 18, Math.ceil(yb - yt)); VG.fillStyle = '#bab4ac'; VG.fillRect(Math.round(x - 9), Math.round(yt) + 3, 18, Math.max(0, Math.ceil(yb - yt) - 3)); VG.fillStyle = '#787068'; VG.fillRect(Math.round(x - 9), Math.round(yt), 18, 1); VG.fillRect(Math.round(x - 9), Math.round(yt), 1, Math.ceil(yb - yt)); } });   // 石階
 }
-// 王都的房子、路人、路燈：capital.js drawCapital（§B1-2 方絢 12/22 加寬）
+// 王都的房子、路人、路燈：capital.js drawCapital（§A2-5 方絢 12/22 加寬）
 function drawWild(now){
   const hw = 180 / cam.z, L = cam.x - hw - 40, R = cam.x + hw + 40; if (R < VW) return;
   const hr = hourOf(), bm = hr >= 20 || hr < 6 ? (hr >= 23 || hr < 6 ? 'late' : 'night') : 'day', h = H();
@@ -2626,7 +2626,7 @@ function drawWild(now){
   ctx.drawImage(wildGround(), VW, 0, WW - VW, VH);
   // v19.71（開發者 16:26「王都比擬村莊製作，之後會在王都裡加很多東西」→ 16:27 依建議 → 16:28 草圖_王都三層「可以」）：
   //   上中下三層、石砌擋土牆、石階連起來（大街→中層在右、中層→上層在左）、石板地、最後面有塔樓的城牆、路燈晚上亮、衛兵巡邏；
-  //   §B1-2 方絢 12/22：大街＝驛站、大武具店、大劇院、分部、往荒地的城門；中層＝商會、拍賣場、貴族、大競技場；上層＝王城
+  //   §A2-5 方絢 12/22：大街＝驛站、大武具店、大劇院、分部、往荒地的城門；中層＝商會、拍賣場、貴族、大競技場；上層＝王城
   if (CAP.x1 + 14 > L && CAP.x0 < R) drawCapital(now, h);
   ZONES.forEach((Z, z) => { const [x0, , x1] = Z.rect; if (x1 < L || x0 > R) return;
     drawZoneBack(z, x0, x1, bm); if (typeof drawUnder === 'function') drawUnder(z, now, L, R);
@@ -2702,7 +2702,7 @@ function pickMode(h, fromX, toX){
 }
 // 這段路要幾小時
 function legHours(h, mode, fromX, toX){
-  const dist = Math.abs(toX - fromX) - capCut(fromX, toX);   // §B1-2：王都加寬後，走一趟的時間照原本
+  const dist = Math.abs(toX - fromX) - capCut(fromX, toX);   // §A2-5：王都加寬後，走一趟的時間照原本
   if (mode === 'tele') return .3;
   if (mode === 'horse' && hsCross(fromX, toX)) { const seg = hsCross(fromX, toX); return RIDE_H(h) + Math.max(0, dist - seg) / (UPH.horse * WILD_K * horseSpd(h)); }   // §I5-2 12/22：騎馬去王都約 1 小時（路上演趕路畫面，horse.js）
   if (mode === 'coach') { const lo = Math.min(fromX, toX), hi = Math.max(fromX, toX), seg = Math.max(0, Math.min(hi, COACH_B()) - Math.max(lo, COACH_A()));
@@ -3251,7 +3251,7 @@ function shellOf(h, c){ const k = c.k === 'ep' ? (c.room || 'home') : c.k;
   if (['clinic', 'trial'].includes(k)) return { roof:'#5a9a5a', wall:'#f4f0e6', t:'plaster', n:1 };
   if (k === 'house') return { roof:'#7a7a8a', wall:'#e0c8a0', t:'plaster', ch:1, n:1 };
   if (k === 'office') return { roof:'#c99a2e', wall:'#e8d2a0', t:'plaster', n:1 };
-  if (k === 'post' && typeof cbAt === 'function' && cbAt(h)) return { roof:'#c8402e', wall:'#f0dcb0', t:'plaster', ch:1, n:1, city:1 };   // §B1-3：王都分部樓上的小房間
+  if (k === 'post' && typeof cbAt === 'function' && cbAt(h)) return { roof:'#c8402e', wall:'#f0dcb0', t:'plaster', ch:1, n:1, city:1 };   // §A2-5-1：王都分部樓上的小房間
   if (k === 'post') return { roof:'#7a4a32', wall:'#a8784a', t:'wood', ch:1, n:1 };
   return null; }   // 露天（營地、暗巷）、地下、王都晚宴、回老家、私人行程：照舊
 // v20.86（開發者 12/8 選 A「剖面小屋」，「新圖要維持目前同畫風，邊框兩格粗」）：屋內大畫面外面包一間切開的房子：屋頂、煙囪、閣樓窗、天空、草地
@@ -3393,7 +3393,7 @@ function pipShellScene(h, now, c, o, t0, bot){
   const w = cv.width * k, hh = cv.height * k, X = Math.round(180 - camX * k), Y = Math.round(t0 + (bot - t0 - hh) * .6), gy = Y + hh - Math.round(2 * k), q = Math.max(1, Math.round(k));
   ctx.save(); ctx.imageSmoothingEnabled = false;
   const g = ctx.createLinearGradient(0, 0, 0, gy); g.addColorStop(0, VC.sky0); g.addColorStop(1, VC.sky1); ctx.fillStyle = g; ctx.fillRect(0, 0, 360, gy);   // 天空（村子的顏色）
-  if (o.city) { const H0 = [30, 44, 36, 58, 40, 33, 50, 38], bw = Math.round(17 * k); for (let i = -1; i * bw < 360; i++) { const hh2 = Math.round(H0[(i + 8) % 8] * k), x = i * bw, r2 = Math.round(9 * k); ctx.fillStyle = i % 2 ? '#a89a8c' : '#b8aa98'; ctx.fillRect(x, gy - hh2, bw, hh2); ctx.fillStyle = i % 2 ? '#8a5a58' : '#5a6a88'; for (let j = 0; j < r2; j += q) ctx.fillRect(x + j - q, gy - hh2 - j, bw - j * 2 + q * 2, q); ctx.fillStyle = '#ffd86a'; for (let j = 0; j < 3; j++) if ((i * 5 + j * 3 + 40) % 4) ctx.fillRect(x + Math.round((4 + (j % 2) * 7) * k), gy - hh2 + Math.round((6 + j * 9) * k), Math.round(3 * k), Math.round(4 * k)); } }   // §B1-3 王都分部：窗外是王都的房子
+  if (o.city) { const H0 = [30, 44, 36, 58, 40, 33, 50, 38], bw = Math.round(17 * k); for (let i = -1; i * bw < 360; i++) { const hh2 = Math.round(H0[(i + 8) % 8] * k), x = i * bw, r2 = Math.round(9 * k); ctx.fillStyle = i % 2 ? '#a89a8c' : '#b8aa98'; ctx.fillRect(x, gy - hh2, bw, hh2); ctx.fillStyle = i % 2 ? '#8a5a58' : '#5a6a88'; for (let j = 0; j < r2; j += q) ctx.fillRect(x + j - q, gy - hh2 - j, bw - j * 2 + q * 2, q); ctx.fillStyle = '#ffd86a'; for (let j = 0; j < 3; j++) if ((i * 5 + j * 3 + 40) % 4) ctx.fillRect(x + Math.round((4 + (j % 2) * 7) * k), gy - hh2 + Math.round((6 + j * 9) * k), Math.round(3 * k), Math.round(4 * k)); } }   // §A2-5-1 王都分部：窗外是王都的房子
   else ctx.fillStyle = VC.mt; if (!o.city) for (let x = 0; x < 360; x += q) { const m = Math.round((10 + 6 * Math.sin(x / 37) + 4 * Math.sin(x / 13 + 1)) * k / q) * q; ctx.fillRect(x, gy - m, q, m); }   // 遠山
   if (o.city) { ctx.fillStyle = '#8f8a86'; ctx.fillRect(0, gy, 360, SH - gy); ctx.fillStyle = '#6f6a6a'; ctx.fillRect(0, gy, 360, q); for (let j = 0, y = gy + 3 * q; y < SH; y += 6 * q, j++) { ctx.fillRect(0, y, 360, q); for (let x = j % 2 * 8 * q - 8 * q; x < 360; x += 16 * q) ctx.fillRect(x, y, q, 6 * q); } }   // 石板路
   else { ctx.fillStyle = VC.g; ctx.fillRect(0, gy, 360, SH - gy); ctx.fillStyle = VC.gd; ctx.fillRect(0, gy, 360, q); }   // 草地
