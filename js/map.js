@@ -121,7 +121,7 @@ const villagePos = h => { if (V.st) { const q = V.st, k = clamp(q.p, 0, 1); retu
 const lzByed = z => !!z && !!z.bye2 && z.bye2 === z.k + '|' + (z.id || '');   // §I7-15 v23.07：跟這位朋友的這段聊天已經道別過（換成跟你吃飯、你改了今晚行程就不算，檢查員 12/21）
 const lzTwo = () => { const z = S.lz; return !!z && z.day === dk() && !z.done && !lzByed(z) && (!!z.with || z.k === 'boss' || !!(S.bq && S.bq.q.key === 'lzJoin' && S.bq.q.bid === z.bid)); };   // v21.51（開發者 12/13 說「修」）：你正陪著他（陪他去、約好一起出去）——想談大事也等這段結束，不會喝到一半跑去事務所、上面還寫在酒館
 const bigLate = () => !!S && S.bigLate === dk() && hourOf() < 22.5;   // §I7-15 v23.07：陪你吃喝那晚陪完才說有事，一起走回事務所（wrap.js wpBigTick），這晚 22:30 前都可以談
-const bigWait = h => { try { const hr = hourOf(); return typeof DR !== 'undefined' && !DR && !!S.bigQ && S.bigQ.length > 0 && hr >= 8 && (hr <= 21.5 || bigLate()) && !lzTwo() && !busyAway(h) && !sleeping() && heroMap(h) === 'vil'; } catch (e) { return false; } };
+const bigWait = h => { try { const hr = hourOf(); return typeof DR !== 'undefined' && !DR && bigNext(h) >= 0 && hr >= 8 && (hr <= 21.5 || bigLate()) && !lzTwo() && !busyAway(h) && !sleeping() && heroMap(h) === 'vil'; } catch (e) { return false; } };
 function vilGoal(h){
   const hr = hourOf();
   if (bigWait(h)) return ['office', 0];   // v19.3（A3-2）：有事才進事務所：要談大事時他先走到事務所門口
@@ -341,7 +341,7 @@ function lzSettle(h, z){
     case 'guild': adj('stress', -2); adj('mood', 2); gainExp(1); if (!z.with && chance(.15)) { const o = offerOne(); sys(`（${h.name}在公會聽到一件委託「${o.n}」）`); } break;
     case 'stars': adj('stress', -7); adj('mood', 3); break;
     case 'arm': { const p = .45 + (h.trait === 'hot' ? .1 : 0) + Math.min(.15, h.lv * .005) + (z.cheer ? .2 : 0), win = chance(p);
-      if (win) { const g = ri(10, 30); h.wallet += g; adj('mood', 5); say(z.with ? `贏了！${z.cheer ? '都是你幫我加油' : '你有看到嗎'}！` : `比腕力贏了，賺了 ${g} 金！`); }
+      if (win) { const g = ri(10, 30); h.wallet += g; adj('mood', 5); (z.with ? say : gladSay)(z.with ? `贏了！${z.cheer ? '都是你幫我加油' : '你有看到嗎'}！` : `比腕力贏了，賺了 ${g} 金！`); }
       else { h.wallet = Math.max(0, (h.wallet || 0) - 10); adj('mood', -2); say(pickS(['……輸了，手好痠', '下次一定贏回來'])); }
       if (z.bet) { const v = win ? z.bet : -z.bet; S.gold += v; finAdd('other', v); sys(win ? `（你賭贏了：+${z.bet} 金）` : `（你賭輸了：-${z.bet} 金）`); }
       break; }
@@ -356,7 +356,7 @@ function lzDnWait(h, z){ z = z || lzOn(h); if (!z || z.dm || z.done || z.k === '
   const g = LZ[z.k].g; if (!g || g[0] === 'tavern' || g[0] === 'home') return false;
   if (z.t0 == null || z.t0 < 17) return false;   /* 舊存檔沒記幾點挑的：照舊 */   // 中午就收工、下午已經在外面的，照舊（檢查員第 1 條）
   return hourOf() < MEAL_T.dn[1] || routineNow(h) === 'dn'; }   // 跑腿晚回來、晚餐延後的，也等吃完（檢查員第 4 條）
-function lzNow(h){ const z = lzOn(h); if (!z || lzByed(z)) return null;   /* §I7-15：道別過，不再走回聊天的地方 */ if (lzDnWait(h, z)) return ['home', 1]; if (z.k === 'boss' && z.done && z.bigAsk && bigLate() && S.bigQ && S.bigQ.length) return ['office', 0];   /* §I7-15 v23.07：陪完一起走回事務所談 */ return z.k === 'boss' ? (z.dk === 'walk' ? ['stage', 0] : ['tavern', 1]) : LZ[z.k].g; }
+function lzNow(h){ const z = lzOn(h); if (!z || lzByed(z)) return null;   /* §I7-15：道別過，不再走回聊天的地方 */ if (lzDnWait(h, z)) return ['home', 1]; if (z.k === 'boss' && z.done && z.bigAsk && bigLate() && bigAny()) return ['office', 0];   /* §I7-15 v23.07：陪完一起走回事務所談 */ return z.k === 'boss' ? (z.dk === 'walk' ? ['stage', 0] : ['tavern', 1]) : LZ[z.k].g; }
 function lzTxt(h){ const z = lzOn(h); if (z && lzByed(z)) return ''; return z ? (lzDnWait(h, z) ? '等著吃晚餐，吃完再出門' : LZ[z.k].txt(z)) : ''; }
 // v21.45（開發者 12/12「在廣場散步沒有動畫」，錯 AK）：散步到了廣場，沿著噴水池左右慢慢走、走到邊上停一下；跟你約的那晚你跟在旁邊
 const lzWalkK = z => !!z && (z.k === 'walk' || (z.k === 'stars' && !starUp()) || (z.k === 'boss' && z.dk === 'walk'));

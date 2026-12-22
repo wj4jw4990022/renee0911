@@ -2048,7 +2048,7 @@ function showSummary(a){
   const hurtOff = S.msgs.filter(m => (m.w != null && a.k != null ? m.w >= a.k : m.d >= a.day) && /^(累倒|過勞|重傷|意外|生病|病情惡化)$/.test(m.g)).length;   // 檢查員：照週算，不把你離開前同一個月的傷算進來
   const farmSay = fw0 > 0 ? `${fw0 >= weeks * .6 ? '這陣子我都在田裡，' : `我去田裡種了${fw0 >= 2 ? '幾' : '一'}週，`}${cr0 > 0 ? `${crN0}都放倉庫了` : '工錢我自己收著'}` : '';
   const FG = typeof famGreet === 'function' ? famGreet(h) : null;   // §I2-5b
-  const greet = FG ? FG.t : lmHi(h, hurtOff, farmSay, S.msgs.some(m => (m.w != null && a.k != null ? m.w >= a.k : m.d >= a.day) && /^(累倒|過勞|重傷)$/.test(m.g))), hiQ = !FG && ['grief', 'hurt', 'low'].includes(lmHiK(h, hurtOff));   // §I7-8 照個性說（lines_more.js）；受過傷、心情不好時不接趣事
+  LM_SINCE = a.day; const greet = FG ? FG.t : lmHi(h, hurtOff, farmSay, S.msgs.some(m => (m.w != null && a.k != null ? m.w >= a.k : m.d >= a.day) && /^(累倒|過勞|重傷)$/.test(m.g))), hiQ = !FG && ['grief', 'hurt', 'low'].includes(lmHiK(h, hurtOff));   // §I7-8 照個性說（lines_more.js）；受過傷、心情不好時不接趣事
   const al = (typeof albLoad === 'function' ? albLoad() : []).filter(p => (p.d || 0) >= a.day && p.g === S.gen);
   const want = () => (S.wantQ || []).length;
   const row = (k, ic, t, sub, tag, pk, det) => `<button class="pb awr${pk ? ' pk' : ''}" data-aw="${k}"${det ? ' aria-expanded="false"' : ''}><span class="awi">${IC(ic, 2)}</span><div><b class="f16">${t}</b>${sub ? `<small>${sub}</small>` : ''}</div>${tag ? `<span class="awb">${tag}</span>` : ''}<span class="awar">${det || /^(alb|etc|want|gu)$/.test(k) ? '›' : ''}</span></button>${det ? `<div class="awdet" hidden>${det.map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>` : ''}`;   // 草圖甲（開發者 12/15「依建議」）：一張卡一行重點，細節點了在下面打開
@@ -2057,7 +2057,7 @@ function showSummary(a){
   const guOk = () => gu && h.mission && h.mission.id === (gu.data || {}).id && h.act === 'mission';
   const guTx = () => { const m = (gu.text.match(/第 (\d+) 週/) || [])[1], pg = (gu.text.match(/現在([^。」]+)。/) || [])[1]; return `「${h.mission.n}」${m ? `第 ${m} 週` : ''}${pg ? `・${pg}` : ''}，${pron(h)}想回來`; };   /* v22.52（檢查員）：問句早就改成「第 N 週」，這裡還找「個月」；也帶上做到哪 */
   // 草圖甲：他的生活這張只寫一行重點（種田 6 週・收 6 份止血草），工錢、花掉、收成、心情收進細節
-  const LF = (() => { const n = S.msgs.filter(m => m.d >= a.day && /^(累倒|過勞|重傷|意外|生病|病情惡化)$/.test(m.g)).length, kl = (h.kills || 0) - (a.kills != null ? a.kills : h.kills || 0), ch = ((S.stat || {})['寶箱'] || 0) - (a.chest != null ? a.chest : (S.stat || {})['寶箱'] || 0), fw = (S.farmN || 0) - (a.farmN || 0), cr = (S.cropN || 0) - (a.cropN || 0), crN = matName(S.cropK || farmKey());
+  const LF = (() => { const n = hurtOff, kl = (h.kills || 0) - (a.kills != null ? a.kills : h.kills || 0), ch = ((S.stat || {})['寶箱'] || 0) - (a.chest != null ? a.chest : (S.stat || {})['寶箱'] || 0), fw = (S.farmN || 0) - (a.farmN || 0), cr = (S.cropN || 0) - (a.cropN || 0), crN = matName(S.cropK || farmKey());
     /* 開發者 12/15 甲（照實記帳）：收入、花掉都用離線時真的記下來的；對不上的差額（吃喝、被搶、撿到的…）另寫一筆，加起來一定等於錢包的變化 */
     const oi = S.offIn || {}, os = S.offSp || {}, IN_N = { farm:'工錢', allow:'零用錢', hunt:'打怪撿的', case:'勇者薪酬', side:'外快', kid:'孩子寄的', other:'別人給的' }, IN_S = { farm:`種田 ${fw} 週・自己收著`, allow:'事務所給的', side:'自己接的案子', kid:'孩子寄回來的' };
     const inT = Object.values(oi).reduce((x, v) => x + v, 0), spT = Object.values(os).reduce((x, v) => x + v, 0), dW = Math.round((b.wallet || 0) - (a.wallet || 0)), gap = dW - (inT - spT);

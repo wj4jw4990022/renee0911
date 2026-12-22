@@ -52,7 +52,8 @@ const LM_HI = {
     ['你回來啦！我倒了一下，不過心情沒有倒！', '你回來得剛好，我正想找人聊天！']] };
 // 照「有沒有受傷、信任、心情」選一組（跟原本的分法一樣）。他可能還躺著，受傷那組沒有「站起來了」這種話
 // 家裡出事、另一半剛過世那段時間（famGrief）只說「你回來了」
-const lmHiK = (h, hurt) => famGrief(h) ? 'grief' : (hurt || h.bedDays > 0) && h.trust >= 35 ? 'hurt' : h.trust > 70 ? (h.mood > 60 ? 'happy' : 'low') : h.trust < 35 ? 'cold' : 'normal';
+let LM_SINCE = null;   // 你是哪個月離開的（sim.js 離線卡）：那之後另一半過世的，招呼也只說「你回來了」
+const lmHiK = (h, hurt) => famGrief(h) || (LM_SINCE != null && (famWid(h) || {}).d >= LM_SINCE) ? 'grief' : (hurt || h.bedDays > 0) && h.trust >= 35 ? 'hurt' : h.trust > 70 ? (h.mood > 60 ? 'happy' : 'low') : h.trust < 35 ? 'cold' : 'normal';
 // farm：有種田時講他真的收到的東西，三成講這個，其他時候講新的
 // down：這段時間真的倒下過（重傷、累倒、過勞）。只有輕傷、生病，不說「倒下」
 function lmHi(h, hurt, farm, down){ const k = lmHiK(h, hurt); if (k === 'grief' || (k === 'normal' && h.mood < 40)) return '你回來了'; if (farm && h.mood > 60 && (k === 'happy' || k === 'normal') && chance(.3)) return `${k === 'happy' ? '老闆你回來啦！' : '回來啦。'}${farm}`; const L = LM_HI[k][lmV(h)]; return byeNm(lmPick(k === 'hurt' && !down ? L.filter(t => !/倒/.test(t)) : L, 'hi')); }

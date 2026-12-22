@@ -237,7 +237,7 @@ function heroTapHit(x, y){
 // =====================================================================
 // §I2-3
 function lzJoinAsk(h){   // v21.01（開發者 12/8「經紀人出去談案子，卻被問要不要陪勇者」）：你在外面就不問
-  const z = S.lz; if (!z || offline || (typeof t1Safe === 'function' && t1Safe()) /* v22.58：新手第一個月不問要不要陪 */ || S.agOut || (S.bigQ && S.bigQ.length) /* v21.51：有大事等著談的那晚不問 */ || (typeof nightHunting === 'function' && nightHunting(h)) || S.q || (S.qEnd != null && S.t - S.qEnd < 8 && S.t >= S.qEnd) || z.k === 'boss' || z.k === 'sleep' || z.k === 'nap' || z.with || z.asked) return;
+  const z = S.lz; if (!z || offline || (typeof t1Safe === 'function' && t1Safe()) /* v22.58：新手第一個月不問要不要陪 */ || S.agOut || bigAny() /* v21.51：有大事等著談的那晚不問 */ || (typeof nightHunting === 'function' && nightHunting(h)) || S.q || (S.qEnd != null && S.t - S.qEnd < 8 && S.t >= S.qEnd) || z.k === 'boss' || z.k === 'sleep' || z.k === 'nap' || z.with || z.asked) return;
   z.asked = 1; if (S.dq && S.dq.day === dk() && S.dq.done) { if (!chance(.35)) return; } else if (!chance(.7)) return;
   const t = z.k === 'stars' ? '池塘看星星' : LZ[z.k] ? LZ[z.k].txt(z) : '出去走走';
   ask('lzJoin', `（${h.name}${typeof lzDnWait === 'function' && lzDnWait(h, z) ? '吃完晚餐' : ''}要${/^在/.test(t) ? t : '去' + t}）`,   // v23.07：先回家吃晚餐的，問句先講   // v17.107：原本「要去家看書」不通順

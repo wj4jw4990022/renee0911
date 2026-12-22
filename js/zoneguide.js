@@ -20,7 +20,7 @@ function zgOffer(){ const Z = zg(); if (Z.g || (S.offers || []).some(o => o.zg))
 function zgGo(){ const Z = zg(); Z.f.st = 2; Z.go = 1; S.offerDay = Math.min(S.offerDay || 0, S.day - 5);   /* 公會板下個月初就換新的，開始有森林的案子 */ zgOffer(); if (zgLead()) { Z.lead = 'q'; Z.ld = dk(); } }
 
 // ================= 什麼時候可以跳卡 =================
-function zgFree(late = 21){ const h0 = H(); if (h0.act === 'visit' || h0.visit > 0 || famHold(h0) || famQuiet(h0)) return false;   // 他回老家、家裡出事那段時間不跳森林和荒地的卡
+function zgFree(late = 21){ const h0 = H(); if (h0.act === 'visit' || h0.visit > 0 || famGrief(h0)) return false;   // 他回老家、家裡出事那段時間不跳森林和荒地的卡
   if (S.q || S.bq && S.bq.open || popBusy() || uiBusy() || $('tmenu') || $('hmenu') || (typeof DR !== 'undefined' && DR) || (typeof LFE !== 'undefined' && LFE) || (typeof GWIN !== 'undefined' && GWIN) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea')) return false;
   const T = S.tut; if (T && T.on && (T.fk || T.line)) return false;
   const hr = hourOf(); return hr >= 7 && hr < late && !(wkOf() === 0 && hr < 10); }   // 月初早上留給月結卡
@@ -67,7 +67,7 @@ function zgTick(){ if (!S || offline || OFFP || performance.now() < 6000 || S.ne
   if (h.wish && h.wish.k === 'zone' && !zoneOpen(h.wish.z)) h.wish = zgWish();   // 舊存檔：許了還沒開的地方，換成開到最遠的那一區，期限重新算
   if (B && !B.q) { if (dk() > B.d) { B.q = dk(); zoneBig(h, B.z); } }
   else if (B && dr && DR.no === 8) B.s = 1;   // 正在講
-  else if (B && B.t == null && !dr) { const q = (S.bigQ || []).some(x => x.no === 8); if (!q || B.s) B.t = zgNow();   /* 講完，或你按了「晚點再談」（他下次走進來會再問，卡先照走） */ else if (B.z <= 2 && dk() - B.q >= 2) { S.bigQ = S.bigQ.filter(x => x.no !== 8); B.t = -99; } }   // 兩天內都沒走進事務所：不講了，直接跳卡
+  else if (B && B.t == null && !dr) { const q = (S.bigQ || []).some(x => x.no === 8); if (!q || B.s) B.t = zgNow();   /* 講完，或你按了「晚點再談」（他下次走進來會再問，卡先照走） */ else if (famGrief(h)) B.q = dk();   /* 家裡出事時先不講，過了再算兩天 */ else if (B.z <= 2 && dk() - B.q >= 2) { S.bigQ = S.bigQ.filter(x => x.no !== 8); B.t = -99; } }   // 兩天內都沒走進事務所：不講了，直接跳卡
   if (Z.g && !(S.offers || []).some(o => o.zg)) { Z.g = 0; if (Z.lead === 'q') Z.lead = ''; if ((S.queue || []).some(o => o.zg) || h.mission && h.mission.zg) { TALKN++; try { say('第一次去森林！'); } finally { TALKN--; } } }
   if (B && B.d === dk()) return;   // 打贏那天不跳任何卡
   if (Z.f && Z.f.st === 1 && Z.f.ok == null && zgStrong(h)) Z.f.ok = dk();

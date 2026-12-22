@@ -49,7 +49,7 @@ function taSay(h, m, line){ if (M1_SAY.includes(line)) h.m1Say = dk();   // 第 
 // 最後一個數字（打出去的、被打的）飄完要多久
 const taFxMs = fx => Math.max(fxEnd(fx) + HIT_LIFE, fx.took && fx.took.length ? fxTook(fx) + (fx.took.length - 1) * HIT_GAP + HIT_LIFE : 0);
 // 第 1 個月：開演那一刻喝藥水撐住，血回到六成、血條旁邊浮出 +數字
-function taDrink(A){ if (!A.m1) return; A.m1 = 0; const h = A.h, v = .6 - h.hp; if (v <= 0) return; h.hp = .6; if (typeof potNum === 'function' && !document.hidden) potNum('hp', Math.round(v * maxHp(h))); }
+function taDrink(A){ if (!A.m1) return; A.m1 = 0; const h = A.h, v = .6 - h.hp; if (v <= 0) return; h.hp = .6; if (typeof potNum === 'function' && !document.hidden && potTot(h) > 0 /* 沒藥水就不飄加血 */) potNum('hp', Math.round(v * maxHp(h))); }
 // 演到一半你叫他撤退、回村：先照算這次的結果，不能躲掉已經演出來的傷（life.js doCmd）
 const taCut = () => { if (!TA) return false; taEnd(); return true; };
 // 開演。回傳 true＝這裡接手了，done 會在演完（看不到就馬上）做；false＝不演，呼叫的地方照原本做

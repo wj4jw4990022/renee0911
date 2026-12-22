@@ -79,11 +79,11 @@ function wpFrame(){ const now = performance.now(), dt = Math.min(100, now - (WR_
   if (!WR.hop && p >= 2700) { WR.hop = 1; hopGo(); }
   if (p >= 4300) wpEnd(); }
 // 陪你吃喝那晚，陪完時有大事在等：走出酒館說一句，一起走回事務所（map.js bigLate、lzNow）
-function wpBigTick(h){ const z = S.lz; if (S.bigLate != null && (S.bigLate !== dk() || (typeof DR !== 'undefined' && DR) || !S.bigQ || !S.bigQ.length)) { if (S.bigLate !== dk() || !S.bigQ || !S.bigQ.length) S.bigLate = null; }
+function wpBigTick(h){ const z = S.lz; if (S.bigLate != null && (S.bigLate !== dk() || (typeof DR !== 'undefined' && DR) || !bigAny())) { if (S.bigLate !== dk() || !bigAny()) S.bigLate = null; }
   if (!z || z.day !== dk() || z.k !== 'boss' || !z.done) return;
-  if (!z.bigAsk && S.bigQ && S.bigQ.length && !S.agOut && heroMap(h) === 'vil' && hourOf() < 22.3) { z.bigAsk = 1; S.bigLate = dk(); }
+  if (!z.bigAsk && bigAny() && !S.agOut && heroMap(h) === 'vil' && hourOf() < 22.3) { z.bigAsk = 1; S.bigLate = dk(); }
   if (z.bigAsk && !z.bigSaid && S.bigLate === dk() && !V.inside && V.x != null && !S.q) { z.bigSaid = 1; say(wpLine('bigMe', h)); }
-  if (z.bigSaid && !z.bigBye && hourOf() >= 22.45 && S.bigQ && S.bigQ.length && !(typeof DR !== 'undefined' && DR)) { z.bigBye = 1; say(wpLine('bigLate', h)); S.bigLate = null; } }   // 說了明天再說，這晚就不再開   // 22:30 前沒走到事務所：講一句，明天再談（大事照舊排著）
+  if (z.bigSaid && !z.bigBye && hourOf() >= 22.45 && bigAny() && !(typeof DR !== 'undefined' && DR)) { z.bigBye = 1; say(wpLine('bigLate', h)); S.bigLate = null; } }   // 說了明天再說，這晚就不再開   // 22:30 前沒走到事務所：講一句，明天再談（大事照舊排著）
 // 畫：演的時候朋友站在他右邊（跟 lzGuest 一樣的位置），講完往另一邊走出畫面
 function wpDraw(now){ const h = H(); if (!h || heroMap(h) !== 'vil') return;
   if (WR) { const x = WR.x + 16, y = WR.y, p = WR.p; V.left = false; drawSprite(ctx, WR.n, x, y, false, now, { moving:false, left:true, noEmo:true });

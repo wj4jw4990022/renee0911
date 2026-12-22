@@ -47,7 +47,7 @@ const ltrWait = h => { try { const d = h && h.ltrDue, hr = hourOf(); return !!d 
 { const g0 = vilGoal; vilGoal = function(h){ if (!bigWait(h) && ltrWait(h)) return ['office', 0]; return g0(h); }; }
 // 走到事務所門口：頭上冒信封泡泡
 function ltrTick(){ try { const h = S && H(); if (!h || offline) return; if (h.ltrDue && (!famFar(h) || !ltrFit(h.ltrDue.t))) h.ltrDue = null;   /* §B7 寫好還沒寄、內容跟現在對不上的：不寄了，之後那個月再寫新的 */ if (h.zone >= 0) h.ltrZ = h.zone;
-  if (!ltrWait(h) || (S.bigQ && S.bigQ.length) || (typeof DR !== 'undefined' && DR) || S.agOut || (typeof bqCover === 'function' && bqCover()) /* 有卡片、選單蓋著先不冒（一次一件） */ || V.inside || V.x == null || !(V.t === 0 && !V.st && Math.abs(V.x - VD.office) < 8)) return;
+  if (!ltrWait(h) || bigAny() || (typeof DR !== 'undefined' && DR) || S.agOut || (typeof bqCover === 'function' && bqCover()) /* 有卡片、選單蓋著先不冒（一次一件） */ || V.inside || V.x == null || !(V.t === 0 && !V.st && Math.abs(V.x - VD.office) < 8)) return;
   const q = { key:'letter', text:'', opts:[], data:{ t:h.ltrDue.t }, bid:Date.now() + '' + Math.floor(Math.random() * 1e4) }; h.ltrDue = null;
   S.bq = { q, hn:h.name, wk:dk(), slot:hourOf() < 12 ? 'am' : 'pm', seen:0, fade:0 };
   if (!S.ltrTip) { S.ltrTip = 1; TALKN++; try { say(`${callYou(h)}，我寫了一封信給家裡。點一下信封，幫我寄好嗎？`); } finally { TALKN--; } }
