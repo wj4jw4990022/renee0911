@@ -158,7 +158,7 @@ Object.assign(LFE_TTL, { jobup:4, fete:0, first:1, house:2 });
 
 // ---------- 八、轉職（C2-4）：神殿門口跪下 → 光照下來 → 換上新衣服 → 站起來揮一下 ----------
 const flOld = h => FL.old && FL.old.id === h && FL.old.j === h.job ? FL.old.o : (FL.old = { id:h, j:h.job, o:Object.assign({}, h, { job:Math.max(0, h.job - 1), adv:0 }) }).o;   // 前一階的樣子（第一次轉職才會多金邊）
-LFED.jobup = { x:() => VD.temple, dur:() => 13500, t:2, leg:'在神殿轉職', ids:() => ['priest'], start:L => { L.endX = L.X - 2; },
+LFED.jobup = { x:() => VD.temple, dur:() => 13500, t:2, leg:'在神殿轉職', ids:() => [lfePriestN() && lfePriestN().id], start:L => { L.endX = L.X - 2; },
   cam:el => { const a = flTri(el, 2400, 4200, 8600, 9600), b = flTri(el, 9900, 10300, 11400, 12600); return [0, 3 * a + 2 * b, 1 + .24 * a + .1 * b]; },
   draw(L, el, now, h){ const X = L.X, Y = L.Y, pr = lfePriestN() || LFE_PRIEST, me = lfeMe(), w = lfeW(el, 0, 2600, X - 84, X - 2), m = lfeW(el, 300, 3300, X - 104, X - 36), kn = lfeIn(el, 2900, 9000), lit = flIO(flK(el, 4400, 5600)) * (1 - flIO(flK(el, 8400, 9400))), neu = el >= 7000, atk = 10000, ch = L.it.name || (typeof jobName2 === 'function' ? jobName2(h) : '');
     if (lit > 0) flTop(() => { const hh = 116 * flIO(flK(el, 4400, 5400)); [[24, .12], [17, .14], [10, .18]].forEach(([r, a], i) => { for (let y = 0; y < hh; y += 2) flA(a * lit, () => flPx(X - 2 - r * (.55 + .45 * y / 116), Y - 116 + y, r * 2 * (.55 + .45 * y / 116), 2, ['#ffe9a0', '#fff2c0', '#ffffff'][i])); }); });   // 光柱從天上照下來
@@ -177,8 +177,9 @@ LFED.jobup = { x:() => VD.temple, dur:() => 13500, t:2, leg:'在神殿轉職', i
     if (el >= 11600) emoAt('開心', X - 2, Y - 25 - hp[0], now); } };
 
 // ---------- 九、慶功宴（F4-互 party）：長桌、熟的村民圍一圈 → 他站上椅子說話 → 大家舉杯 → 把他拋起來 ----------
+const flJuice = () => flSp('juice', ['.w..x.', 'xwxxx.', 'xoooox', 'xoYoox', 'xoooox', '.xxxx.'].map(r => r.replace(/x/g, 'k').replace(/o/g, 'y').replace(/w/g, 'r')));   // 少年喝果汁
 const flStool = () => akArt('fl_stool', 13, 9, r => { r(0, 0, 13, 3, '#b47c48'); r(0, 0, 13, 1, '#d8a468'); r(1, 3, 3, 6, '#8a5a36'); r(9, 3, 3, 6, '#8a5a36'); r(4, 5, 5, 1, '#8a5a36'); });
-LFED.fete = { x:() => VD.tavern + 10, dur:() => 14500, leg:'在酒館開慶功宴', crowd:6, ids:() => [lfeTao() && lfeTao().id], start:L => { L.endX = L.X; },
+LFED.fete = { x:() => VD.tavern + 10, dur:() => 14500, leg:'在酒館開慶功宴', crowd:6, ids:() => [lfeTao() && lfeTao().id], start:L => { L.endX = L.X; const lo = L.crowd.filter(n => n.aff < 40).map(n => n.id); L.crowd = L.crowd.filter(n => n.aff >= 40); L.ids = L.ids.filter(x => !lo.includes(x)); },   // 坐的人跟訊息寫的一樣：交情 40 以上才算熟，不夠六個的位子坐路過的客人
   cam:el => { const a = flTri(el, 2800, 3800, 6400, 7200), b = flTri(el, 8200, 9000, 11800, 12800); return [0, 1 * a - 7 * b, 1 + .2 * a + .06 * b]; },
   draw(L, el, now, h){ const shy = !!L.it.shy; flTop(() => { const X = L.X, Y = L.Y, t = lfeTao(), me = lfeMe(), w = lfeW(el, 0, 2300, X - 88, X - 14), toss = !shy && el >= 8200 && el < 12300; flLans(X, Y, now, 0); for (let i = 0; i < 7; i++) flGlow(X - 78 + i * 26, Y - 50, 26 + Math.sin(now / 240 + i * 2) * 1.2, .13); ctx.fillStyle = 'rgba(255,176,86,.13)'; ctx.beginPath(); ctx.ellipse(X, Y + 3, 92, 13, 0, 0, 7); ctx.fill();
       const cl = flTri(el, 6400, 6850, 7300, 7600), dr = lfeIn(el, 7600, 8200), mugs = [], hopIn = flK(el, 2350, 2800), onS = el >= 2800 && el < 8000, up = hopIn > 0 && hopIn < 1 ? Math.sin(hopIn * Math.PI) * 9 + 8 * hopIn : onS ? 8 : el >= 8000 && el < 8200 ? 8 * (1 - flK(el, 8000, 8200)) : 0;
@@ -190,10 +191,10 @@ LFED.fete = { x:() => VD.tavern + 10, dur:() => 14500, leg:'在酒館開慶功�
       if (me) { const mx = lfeW(el, 200, 2700, X - 100, X - 17); const y = flMan(me, mx.x, Y - 6, now, { moving:mx.mv, armF:cl > .4 ? 3 : 0, hop:el >= 8300 ? flHop(flLoop(el, 8400, 1200), 4) : null, expr:'happy' }); if (el >= 3200 && cl < .2 && el < 6400) flClap(me, mx.x, y, now, 0); }
       const hx = w.mv ? w.x : X - 14 + 14 * flIO(hopIn), hq = el >= 12300 ? flHop(flLoop(el, 12300, 700), 7) : shy && el > 8300 ? [0, Math.floor(el / 500) % 2] : [0, 0];
       if (toss && el >= 8350) { const yy = Y - 24 * hold - th, r = tq < .82 ? Math.sin(tq * 7.6) * .12 : 0; flSh(X, Y - 6, 8 - th * .1); const sx = X + Math.round(r * 24); if (th > 6) flArm(h, sx, yy, -1, 5); lfeSp(h, sx, yy, now, { expr:'happy', left:r < -.02 }); if (th > 6) flArm(h, sx, yy, 1, 5); if (th > 24) emoAt('開心', X, yy - 25, now); }
-      else { const y = flMan(h, hx, Y - 6, now, { moving:w.mv, dy:-Math.round(up), hop:hq, armF:cl > .4 ? 4 : lfeIn(el, 3000, 3600) ? 3 : 0, lean:shy && onS ? 1 : 0, shut:dr || shy && lfeIn(el, 3400, 4400), expr:shy ? 'blush' : 'happy' }); if (onS && el >= 3000 && !dr) mugs.push([hx + 10, y + 5 - cl * 21 - up * 0, 1]); if (shy && el > 8300) emoAt('害羞', hx, y - 25, now); }
+      else { const y = flMan(h, hx, Y - 6, now, { moving:w.mv, dy:-Math.round(up), hop:hq, armF:cl > .4 ? 4 : lfeIn(el, 3000, 3600) ? 3 : 0, lean:shy && onS ? 1 : 0, shut:dr || shy && lfeIn(el, 3400, 4400), expr:shy ? 'blush' : 'happy' }); if (onS && el >= 3000 && !dr) mugs.push([hx + 10, y + 5 - cl * 21 - up * 0, 1, youth(h)]); if (shy && el > 8300) emoAt('害羞', hx, y - 25, now); }
       ctx.drawImage(flTab(), Math.round(X - 76), Y - 4); [[-22, 0], [-47, 2], [52, 1], [70, 0]].forEach(([d, i]) => akPut(ctx, flFood(i), X + d, Y + 2));
       { const c = akArt('fl_cake', 19, 17, r => { r(1, 9, 17, 8, '#f7c8d4'); r(1, 9, 17, 3, '#ffffff'); [2, 7, 12].forEach(x => r(x, 12, 2, 2, '#ffffff')); r(4, 3, 11, 6, '#ffe2ea'); r(4, 3, 11, 2, '#ffffff'); r(8, 0, 3, 3, '#e84570'); r(1, 15, 17, 1, '#e07a9c'); }); akPut(ctx, c, X + 17, Y + 2); }   // 蛋糕
-      mugs.forEach(([x, y, d]) => haPut(ctx, flMugC(), x, y, null, d < 0));
+      mugs.forEach(([x, y, d, j]) => haPut(ctx, j ? flJuice() : flMugC(), x, y, null, d < 0));
       if (el >= 6850) { [-50, 0, 50].forEach((d, i) => { flBurst(X + d, Y - 24, el, 6850 + i * 40, 12, ['#ffffff', '#fff3c0', '#f7c94a'], i + 2, 24, 620); if (lfeIn(el, 6850, 7300)) flTwk(X + d, Y - 26, (el - 6850) / 450); }); flConf(X, Y, el, 6900); if (el >= 8500) flConf(X, Y, el, 9700); }
       if (tn >= 0 && tn < 3 && tq > .82) flBurst(X, Y - 22, tq * 1200, 984, 10, ['#fff6a8', '#ffffff'], tn, 18, 220);
       if (t) { const k = (el / 6000) % 1, gx = X + 74 - Math.abs(k * 2 - 1) * 148, lf = k >= .5, ty = flMan(t, gx, Y + 12, now, { moving:true, left:lf, armF:3, expr:'happy' }), tx = gx + (lf ? -8 : 8), tl = Math.floor(now / 140) % 2; lfeArt(tx - 7, ty - 15 - tl, [[0, 0, 14, 1, '#b47c48']]); [-4, 3].forEach(d => flPut(flMugC(), tx + d, ty - 13 - tl)); }
@@ -220,7 +221,7 @@ LFED.first = { x:() => VD.office - 6, dur:() => 15000, leg:'第一天到村子',
 
 // ---------- 十一、買下房子（F6）：拿鑰匙 → 開門 → 門口跳兩下 → 掛門牌 ----------
 const flKey = () => flSp('key', ['.yy......', 'y..y.....', 'y..yyyyyy', 'y..y..y.y', '.yy...y.y'].map(r => r.replace(/y/g, 'y')));
-LFED.house = { x:() => VD.home, dur:() => 13500, t:1, leg:'買下自己的房子', start:L => { L.endX = L.X - 14; L.t = VT.home || 0; L.Y = V_WALK + VOFF[L.t]; },
+LFED.house = { x:() => { FL.mv = 1; homeSync(H()); return VD.home; }, dur:() => 13500, t:1, leg:'買下自己的房子', start:L => { FL.mv = 0; L.endX = L.X - 14; L.t = VT.home || 0; L.Y = V_WALK + VOFF[L.t]; },
   cam:el => { const a = flTri(el, 2400, 3800, 11600, 13000); return [0, 0 * a, 1 + .22 * a]; },
   draw(L, el, now, h){ const X = L.X, Y = L.Y, gy = V_BASE + VOFF[L.t] + 1, me = lfeMe(), w = lfeW(el, 0, 2300, X - 84, X - 15), op = flIO(flK(el, 5000, 5700)), D = 10, HH = 17;
     if (el >= 4900) { flPx(X - D / 2 - 2, gy - HH - 2, D + 4, HH + 2, FL_C.k); flPx(X - D / 2, gy - HH, D, HH, '#ffd98a'); flPx(X - D / 2, gy - HH, D, 5, '#ffeebc'); flPx(X - 3, gy - 6, 6, 3, '#c98f4c'); const dw = Math.max(2, Math.round(D * (1 - op * .75))); flPx(X + D / 2 - dw, gy - HH, dw, HH, '#7a4a28'); flPx(X + D / 2 - dw, gy - HH, 1, HH, '#a87040'); if (dw > 5) flPx(X + D / 2 - dw + 2, gy - 8, 1, 2, '#f2c14e');
@@ -234,7 +235,7 @@ LFED.house = { x:() => VD.home, dur:() => 13500, t:1, leg:'買下自己的房子
     if (lfeIn(el, 7600, 8500)) akPut(ctx, pl(), x + 8, Y - 3 - st);
     if (lfeIn(el, 2700, 4900)) { const u = flBack(flK(el, 2700, 3000)), in2 = flK(el, 4100, 4500); flPut(flKey(), x + 8 + in2 * 2, Y - 3 - u * 14 + in2 * 11 + (el >= 4600 && Math.floor(el / 110) % 2 ? 1 : 0)); if (lfeIn(el, 2900, 4100)) { flBurst(x + 8, Y - 20, el, 2950, 10, ['#fff6a8', '#ffffff', '#f7c94a'], 5, 18, 620); flTwk(x + 12, Y - 22, ((el - 2900) % 700) / 700); } }
     if (nail) { const u = hit ? 0 : 3; ctx.save(); ctx.translate(Math.round(x - 8), Math.round(Y - 13 - st - u)); ctx.rotate(hit ? -.5 : .35); ctx.drawImage(haSpr('fl_ham', ['ggggg', 'gGGGg', '..b..', '..b..', '..b..'], { g:'#9aa4b0', G:'#c8d0dc', b:'#9a6a44' }), -4, -4); ctx.restore(); const n = Math.floor((el - 8700) / 530); flBurst(px, py + 3, el, 8700 + n * 530, 7, ['#fff6a8', '#ffffff', '#e9c890'], n, 15, 300); }
-    if (lfeIn(el, 5800, 8300)) lfeSay(x, Y - 42 - hop[0], '老闆！我有自己的房子了！'); if (lfeIn(el, 11000, 13300) && L.it.wed) lfeSay(x, Y - 42 - hop[0], '接下來……可以考慮結婚了');
+    if (lfeIn(el, 5800, 8500)) lfeSay(x, Y - 42 - hop[0], L.it.say || '老闆！我有自己的房子了！');
     if (el >= 5700) flConf(X, Y, el, 5800, 26, 66); if (el >= 11000) { emoAt('開心', x, Y - 25 - hop[0], now); flHearts(X + (L.it.wed ? 40 : 0), gy - 26, el, 11100, 4); } } };
 
 // ---------- 十二、四段新動畫什麼時候演 ----------
@@ -246,18 +247,41 @@ Object.assign(LFE_ME, { jobup:n => `陪${n}去神殿轉職`, fete:n => `在酒�
   else if (tag === '買房' && h.house) lfeAdd('house', { hid:h.gen, wed:famNoLove(h) ? 0 : 1 }); } } catch (e) { console.error(e); } return l0.apply(this, arguments); }; }
 const FL_OWN = ['confess', 'meet', 'propose', 'wed', 'feast', 'born', 'reun', 'jobup', 'house', 'first'];   // 只跟那一位勇者有關的：換代就不演了
 function flFirst(home, hi){ if (offline || !S) return; S.lfeQ = (S.lfeQ || []).filter(x => !FL_OWN.includes(x.k)); S.lfeQ.unshift({ k:'first', at:dk(), hid:S.gen, home:home ? 1 : 0, say:hi }); }
-{ const k0 = lfeOk; lfeOk = function(it, h){ if (!k0(it, h)) return false; if (['jobup', 'house', 'first'].includes(it.k) && it.hid !== h.gen) return false;
-  if (it.k === 'jobup') return it.j === h.job; if (it.k === 'house') return !!h.house;
-  if (it.k === 'first') return lfeInVil(h) && !h.leg && ['idle', 'rest'].includes(h.act); return true; }; }   // 已經出門了才演「第一天到村子」會怪：不演
-// 不管他是不是在屋裡，現在能不能演
-const flCan = h => { const i = V.inside; V.inside = null; try { return lfeCanShow(h) && lfeRun() && !isAsleep(); } finally { V.inside = i; } };
+// 他的話照他的個性換說法（跟 say 同一套），寫進對話和演出裡講的是同一句
+const flVoice = t => { try { return justLess(byeNm(heroSay(t))); } catch (e) { return t; } };
+// 留到演出裡（或演完）才講的話先記著：不管是演完、跳過、過期、離線補算、中途住院，都會講出來，不會不見
+function flSayLater(k, t){ S.flSay = (S.flSay || []).filter(x => x.k !== k); S.flSay.push({ k, t, hid:H().gen, at:dk() }); }
+function flSayTick(h){ if (!S.flSay || !S.flSay.length || LFE) return; S.flSay = S.flSay.filter(x => x.hid === h.gen && dk() - x.at <= 8);
+  const i = S.flSay.findIndex(x => !(S.lfeQ || []).some(y => y.k === x.k)); if (i < 0 || S.q || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return; const x = S.flSay.splice(i, 1)[0]; say(x.t); }
+{ const k0 = lfeOk; lfeOk = function(it, h){ if (!k0(it, h)) return false; if (!['jobup', 'house', 'first'].includes(it.k)) return true; if (it.hid !== h.gen) return false;
+  if (it.k === 'jobup') return it.j === h.job; it.hr = lfeMe() ? 0 : 99;   // 你不在村子（或睡了）：這兩段是跟你說話，等你在場才演
+  return it.k === 'house' ? !!h.house : heroMapRaw(h) === 'vil' || !!V.exiting; }; }   // 已經走出村子了才演「第一天到村子」會怪：不演
+// 不管他是不是在屋裡（在屋裡時，門前小路的記號 V.pk 也一直留著，要一起看），現在能不能演
+const flCan = h => { const o = [V.inside, V.pk]; V.inside = V.pk = null; try { return lfeCanShow(h) && lfeRun() && !isAsleep(); } finally { [V.inside, V.pk] = o; } };
+// 新來的人早上可能一起床就要出門：還在往村口走也算在村子裡
+const flCan1 = h => flCan(h) || (!!V.exiting && V.x != null && !V.st && !offline && !heroHidden(h) && !lfeBusy() && !h.fighting && h.act !== 'bed' && !(h.bedDays > 0) && lfeRun() && !isAsleep());
 const flFeteOn = h => { const d = h.date, z = S.lz; return !!d && d.k === 'party' && d.day === dk() && !!z && z.day === dk() && z.k === 'boss' && z.dk === 'party' && !z.done && S.feteWk !== dk(); };
-function flPend(){ if (!S || LFE || offline) return; const h = H(); if (!h) return; const hr = hourOf();
+function flPend(){ if (!S || LFE || offline) return; const h = H(); if (!h) return; flSayTick(h);
   if (flFeteOn(h) && (V.inside === 'tavern' || !V.inside && V.x != null && Math.abs(V.x - VD.tavern) < 34 && (V.t || 0) === (VT.tavern || 0)) && flCan(h)) { flOut(); lfeStart({ k:'fete', at:dk(), shy:hx(h, 'X') < .35 ? 1 : 0 }, 0); return; }
-  const f = S.lfeQ && S.lfeQ[0]; if (f && f.k === 'first' && V.inside && hr >= 7 && hr < 21.5 && lfeOk(f, h) && flCan(h)) { flOut(); lfeStart(f, 0); } }   // 新來的人不會先待在屋裡
-function flOut(){ V.inside = null; V.pk = null; V.p = 0; V.exiting = 0; }
-setInterval(() => { try { flPend(); } catch (e) { console.error(e); } }, 250);
-{ const e0 = lfeEnd; lfeEnd = function(skip){ const it = LFE && LFE.it, k = LFE && LFE.k; if (k === 'fete') S.feteWk = dk(); const r = e0.apply(this, arguments); if (k === 'jobup' && it.say && !offline && H() && it.hid === H().gen && !['bed', 'dead', 'retired', 'left', 'dying'].includes(H().act)) say(it.say); return r; }; }
+  const f = S.lfeQ && S.lfeQ[0], hr = hourOf(); if (f && f.k === 'first' && hr >= 6 && hr < 22.5 && lfeOk(f, h) && !f.hr && flCan1(h)) { flOut(); lfeStart(f, 0); } }
+function flOut(){ V.inside = null; V.pk = null; V.p = 0; V.fa = 1; }
+{ const t0 = lfeTick; lfeTick = function(){ try { flPend(); } catch (e) { console.error(e); } return t0.apply(this, arguments); }; }   // 每一格都看：開 10 倍時走過酒館門口只有一下下
+{ const e0 = lfeEnd; lfeEnd = function(){ const L = LFE, k = L && L.k, ex = V.exiting; if (k === 'fete') S.feteWk = dk(); if (k === 'house' && L.c >= 8400 && S.flSay) S.flSay = S.flSay.filter(x => x.k !== 'house');
+  const r = e0.apply(this, arguments); if (k === 'fete') ME_MEET.go = null; if (k === 'first' && ex) V.lastRaw = 'vil'; return r; }; }   // 本來要出門的：演完再從事務所走出去
+// 買了房子、還沒去看新家之前，先住原本的地方（不會先從新家走出來，才演拿鑰匙開門）
+{ const y0 = homeSync; homeSync = function(h){ if (h && h.house && !FL.mv && !(LFE && LFE.k === 'house') && S && S.lfeQ && S.lfeQ.some(x => x.k === 'house')) { h.house = 0; try { return y0.apply(this, arguments); } finally { h.house = 1; } } return y0.apply(this, arguments); }; }
+// 還沒去神殿之前，村民先不聊「轉職了，新衣服好帥」
+{ const n0 = ntTopics; ntTopics = function(){ const r = n0.apply(this, arguments); return S && S.lfeQ && S.lfeQ.some(x => x.k === 'jobup') ? r.filter(t => t.k !== 'job') : r; }; }
+// 第一天前半段在村口：讓路的位置跟著換到村口
+{ const r0 = flRoom; flRoom = function(L){ return r0.call(this, L.k === 'first' && L.g != null && L.c < 5900 ? { k:L.k, it:L.it, X:L.X + L.g, Y:L.Y, c:L.c } : L); }; }
+// 右上「跳過」：跟前代喝茶那段同一個按鈕；那一下不會點到地圖上的東西。跳過只是不看，該算的、該講的照樣有
+let FL_SK = null, FL_EAT = 0;
+const flSkOn = () => LFE && !offline && !['elder', 'dly'].includes(LFE.k) && lfeRun(LFE.end);
+{ const p0 = drawPip; drawPip = function(now){ p0(now); FL_SK = null; if (!flSkOn()) return; const d = cv.width / 360, x = 300, y = fullBox().top + 6, w = 52, hh = 24; FL_SK = { x, y, w, h:hh };
+  ctx.save(); ctx.setTransform(d, 0, 0, d, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = LFE_OUT; ctx.fillRect(x, y, w, hh); ctx.fillStyle = '#fff'; ctx.fillRect(x + 2.6, y + 2.6, w - 5.2, hh - 5.2); ctx.fillStyle = LFE_OUT; ctx.font = '13px GenSen, Cubic11, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillText('跳過', x + 13, y + 17); ctx.restore(); }; }
+cv.addEventListener('pointerdown', e => { FL_EAT = 0; const K = FL_SK; if (!K || !flSkOn()) return; const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * 360, py = (e.clientY - r.top) / r.height * SH;
+  if (px < K.x - 6 || px > K.x + K.w + 6 || py < K.y - 6 || py > K.y + K.h + 6) return; lfeEnd(1); FL_SK = null; FL_EAT = performance.now(); e.stopImmediatePropagation(); e.preventDefault(); }, true);
+cv.addEventListener('click', e => { if (FL_EAT) { FL_EAT = 0; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 // 你在現場的那一段，原本跟在他後面走的你先收起來，不會同時有兩個你
 { const m0 = meFollow; meFollow = function(now){ if (LFE && LFE_ME[LFE.k] && lfeMe()) { ME_TR.length = 0; ME_F = null; return; } return m0.apply(this, arguments); }; }
 // 第一次轉職：金邊等神殿那段演過才換上（還沒演、在外面的時候照舊衣服）

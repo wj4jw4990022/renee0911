@@ -1017,7 +1017,7 @@ const QH = {
   job(i){ setTimeout(keepBig, 8000); const h = H(); const bs = BRANCHES_OF(h.cls);   // v18：Lv15 選分支（2～3 條），Lv30／45 再往上轉
     if (!h.job) { const own = i >= 0 && i < bs.length; h.br = own ? bs[i] : autoBranch(h); if (own) adj('trust', 4); }
     h.job++; adj('mood', 20);
-    ev('good', '轉職', `${h.name}成為「${jobName(h)}」`); logLife(`轉職成為${jobName(h)}`); const l = (typeof rxLine === 'function' && chance(.5) && rxLine('好事_轉職')) || '從今天開始，我是' + jobName(h) + '了！', q = (S.lfeQ || []).find(x => x.k === 'jobup'); if (q) q.say = l; else say(l); },   // §C2-4-演：排了神殿那段，這句等演完、換好衣服才講
+    ev('good', '轉職', `${h.name}成為「${jobName(h)}」`); logLife(`轉職成為${jobName(h)}`); const l = (typeof rxLine === 'function' && chance(.5) && rxLine('好事_轉職')) || '從今天開始，我是' + jobName(h) + '了！', q = (S.lfeQ || []).find(x => x.k === 'jobup'); if (q) flSayLater('jobup', l); else say(l); },   // §C2-4-演：排了神殿那段，這句等演完、換好衣服才講
   retire(i){ const h = H();   // v21.28（清單 96、97）：答應 → 先一起做最後一件事；挽留只能一次，成不成看信任
     if (i === 1 && !h.retAsked) { h.retAsked = 1;
       if (chance(clamp(h.trust / 100 + .1, .15, .9))) { const ext = ri(6, 12); h.retStay = ext; h.stayD = S.day; h.stayMood = h.mood; h.retireAsk = S.day + ext; adj('trust', 2); ev('good', '退休', `你開口留${h.name}，${pron(h)}答應再做一陣子`); logLife('本來要退休，被經紀人留了下來'); say(pickS(['……好。再陪你一陣子。但說好了，就這一次', '你都開口了……好吧，再一陣子。真的是最後了喔'])); return; }
@@ -2565,7 +2565,8 @@ function reachTarget(t){
   if (t.k === 'house') {
     h.wallet -= t.t; h.house = 1; adj('mood', 20); adj('stress', -15); whyDrop('home'); whyAdd('home', 35); addFame(3);
     ev('good', '買房', `${h.name}終於買下了自己的房子`); logLife('買下自己的房子'); clue('一口氣付了房子頭期款');
-    if (!offline && !(S.lfeQ || []).some(x => x.k === 'house') /* §F6-演：排了買房那段，這句在演出裡講 */) say(famNoLove(h) ? '老闆！我有自己的房子了！' : '老闆！我有自己的房子了！接下來……可以考慮結婚了');
+{ const l = famNoLove(h) ? '老闆！我有自己的房子了！' : '老闆！我有自己的房子了！接下來……可以考慮結婚了', q = (S.lfeQ || []).find(x => x.k === 'house');   // §F6-演：排了買房那段，這句在演出裡講
+      if (!offline) { if (q) { q.say = flVoice(l); flSayLater('house', l); } else say(l); } }
   } else if (t.k === 'wedding') {
     const n = npc(h.partner); if (!n || !n.alive) return;
     h.wallet -= Math.round(t.t * .8);
@@ -3027,7 +3028,7 @@ function makeCands(){
 // §J2
 function nextGen(i){
   if (H() && ((H().bag || []).length || matAny(H()))) try { bagHome(true); } catch (e) { console.error(e); }   // 前一位身上背著的寶箱、素材先收進倉庫，不會跟著不見
-  const n = S.cands[i], old = H(), local = !!(n.master || n.kid || n.ward || n.kidOut || n.fanId || n.exRival != null); /* 本來就住村子裡的 */ n.rel = (n.tag || '').replace(/（.*）/g, ''); delete n.tag;
+  const n = S.cands[i], old = H(), local = !n.kidOut && !!(n.master || n.kid || n.ward || n.fanId || n.exRival != null); /* 本來就住村子裡的（出外闖蕩過才回來的孩子 kidOut 照樣從村口走進來） */ n.rel = (n.tag || '').replace(/（.*）/g, ''); delete n.tag;
   if (old.child && kidAge(old.child) < DEBUT_AGE) (S.wards = S.wards || []).push({ name:old.child.name, sex:old.child.sex, born:old.child.born != null ? old.child.born : S.day, parent:old.name, pa:famKid(old) });   // v21.49：還太小的孩子留在村子裡長大
   famSign(n, old);   // §B7 簽約就開一份家人紀錄（跟教學沒有關係）
   if (n.ward) S.wards = (S.wards || []).filter(w => w.name !== n.ward);
@@ -3056,10 +3057,10 @@ function nextGen(i){
   sys(`── 第 ${n.gen} 代 ──`);
   sys(`你和${n.name}簽下了經紀約`);
   // §A2-演 第一天演一段（feel2.js flFirst）：這幾句寫進對話就好，那句招呼在演出裡講，不會先冒一次泡泡又講一次
-  const say1 = t => { if (!offline && typeof flFirst === 'function') addMsg('hero', t); else say(t); };
+  const say1 = t => { if (!offline && typeof flFirst === 'function') { t = flVoice(t); addMsg('hero', t); } else say(t); return t; };
   if (S.rep < 35) say1(pickS(['聽說你很會壓榨人……希望只是謠言', '我先說好，我不接送死的工作']));
   let hi; if (n.kidOut) hi = '老闆，我小時候常在你桌子底下睡覺。現在換我站在前面了。'; else if (n.master) hi = '師父常常提起你。從今天起，請多指教。'; else hi = pickS(['你就是我的經紀人？請多指教！', '聽說你很會帶人，別讓我失望喔']);
-  delete n.kid; delete n.kidOut; say1(hi); if (typeof flFirst === 'function') flFirst(local, hi);
+  delete n.kid; delete n.kidOut; hi = say1(hi); if (typeof flFirst === 'function') flFirst(local, hi);
   if (old.act === 'retired') ev('good', '教練', `${old.name}留在村裡當教練，前 5 年經驗 +20%，也可以找${pron(old)}一起出任務`);
   refreshOffers(); save(); renderAll();
 }
