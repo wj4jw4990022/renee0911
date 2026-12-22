@@ -144,6 +144,12 @@ Q = {   # 代號: (名字, 字格, 顏色)
     {'p': '#b060f0', 'P': '#6a30b0', 'r': '#ff5f7a', 'R': '#b02c50', 'k': '#6b5a80', 'K': '#4a3c60', 'W': '#f0d8ff'}),
 }
 # 小圖版藥水 10×13（選單「照顧」、他喝藥水、頭上買東西的小牌子）：跟上面的小瓶同一個樣子
+TRE = {   # 寶物（js/data.js TRE_IMG）：只換看不出是什麼的兩張
+  'scale':('人魚的鱗片', ['...tttttt...', '.tWWtttttbb.', 'tWWtttttttbb', 'tWtppppppttb', 'ttppppppppbb', 'tppoooooopPb', '.ppoooooopP.', '.tpoooooopb.', '..pooooooP..', '..tpoooPPb..', '...tpoPPb...', '....tPb.....'],
+    {'t': '#7fe8dc', 'b': '#4aa4dc', 'p': '#ffb0dc', 'P': '#d880d0', 'o': '#ffe4f2', 'W': '#ffffff'}),
+  'seal':('魔王的封印', ['..h......h..', '..hh....hh..', '...pppppP...', '...pWpppP...', '...pyppyP...', '....pppP....', '.....pP.....', '...ppppPP...', '.yyyyyyyyyY.', '.pWppppppPP.', '.rrrrrrrrrR.', '.RRRRRRRRRR.'],
+    {'p': '#a860d8', 'P': '#6a3a9c', 'y': '#ffd04a', 'Y': '#e8942a', 'h': '#fff0d0', 'r': '#ff5f62', 'R': '#c8323f', 'W': '#ffffff'}),
+}
 MINI = ['..kk..', '..kK..', '.gggG.', '.rrrR.', 'rWWrrR', 'rWrrrR', 'rrrrRR', 'rrrrRR', '.RRRR.']
 UI = {'照顧':('js/art.js', 'pot_h0'), '體力藥水':('js/life.js', 'pot_s0'), '魔力藥水':('js/life.js', 'pot_m0')}
 # 裝備（§K6-5，方絢 12/22 只要這六張換，其他裝備和寶箱不變）：1 2 3＝照地區換的亮中暗色；法杖的木頭也照地區換（loot.js GWOOD），只用亮、中兩色：草原的暗色就是外框色，用了會黏在一起
@@ -171,17 +177,20 @@ def main():
         S = Image.new('RGB', (8 * 72, (len(out) + 10) // 8 * 72), (255, 241, 214))
         for i, im in enumerate([*out.values(), *mini.values()]): b = im.resize((im.width * 4, im.height * 4), 0); S.paste(b, (i % 8 * 72 + 4, i // 8 * 72 + 4), b)
         S.save(sys.argv[1]); return
-    F = {f:open(f, encoding='utf-8').read() for f in ('js/icons6.js', 'js/loot.js', 'js/art.js', 'js/life.js')}
+    F = {f:open(f, encoding='utf-8').read() for f in ('js/icons6.js', 'js/loot.js', 'js/art.js', 'js/life.js', 'js/data.js')}
     for k, im in out.items():   # icons6.js 會蓋掉 loot.js 同名的，所以先找 icons6.js
         for f in ('js/icons6.js', 'js/loot.js'):
             F[f], n = re.subn(r'("%s": ?")data:image/png;base64,[^"]+' % k, lambda m: m.group(1) + uri(im), F[f])
             if n: assert n == 1, (k, n); break
         else: raise SystemExit('找不到 ' + k)
+    h, tl = F['js/data.js'].split('const TRE_IMG = ', 1); ln, tl = tl.split('\n', 1)
+    for k, (n, r, p) in TRE.items(): ln, c = re.subn(r'("%s": ?")data:image/png;base64,[^"]+' % k, lambda m: m.group(1) + uri(art(r, p)), ln); assert c == 1, k
+    F['js/data.js'] = h + 'const TRE_IMG = ' + ln + '\n' + tl
     for k, (f, c) in UI.items():
         F[f], n = re.subn(r"""(["']%s["']\s*:\s*\[10, ?13, ?["'])data:image/png;base64,[^"']+""" % k, lambda m: m.group(1) + uri(mini[k]), F[f]); assert n == 1, (k, n)
     a, b = F['js/loot.js'].index('/*GEARIC*/') + 10, F['js/loot.js'].index('/*END*/'); J = json.loads(F['js/loot.js'][a:b])
     for k, r in GEAR.items(): P = {**GPAL, 'k':'#eaa56c', 'K':'#bd6c4a'} if k == 'staff' else GPAL; J[k] = {'r':gear_rows(r), 'p':{'a':'#3f2631', **{c:P[c] for c in sorted(set(''.join(r)) - set('.123'))}}, 'd':J[k]['d']}
     F['js/loot.js'] = F['js/loot.js'][:a] + json.dumps(J, separators=(',', ':')) + F['js/loot.js'][b:]
     for f, t in F.items(): open(f, 'w', encoding='utf-8').write(t)
-    print('換好', len(out), '張道具圖、', len(mini), '張小圖、', len(GEAR), '張裝備')
+    print('換好', len(out), '張道具圖、', len(mini), '張小圖、', len(GEAR), '張裝備、', len(TRE), '張寶物')
 if __name__ == '__main__': main()
