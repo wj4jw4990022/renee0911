@@ -1635,7 +1635,7 @@ const myWpn = h => h === (typeof H === 'function' && H()) && typeof gearGrid ===
 function myWGrid(W, rot){ const G = gearGrid(W.t, W.ab, W.z); return rot ? G.map((row, y) => row.map((_, x) => G[15 - x][y])) : G; }
 function kenCanvas(h, kind, f, expr, armed){
   const W = myWpn(h);
-  const key = 'K|' + sprSig(h) + '|' + (h.sex || '') + '|' + (h._cloth || '') + '|' + (h.wpn || 0) + '|' + kind + '|' + f + '|' + (expr === 'sick' || expr === 'angry' ? expr : '') + '|' + (W ? W.t + W.ab + W.z : '') + (armed ? '|A' : '');
+  const key = 'K|' + sprSig(h) + '|' + (h.sex || '') + '|' + (h._cloth || '') + '|' + (h.wpn || 0) + '|' + kind + '|' + f + '|' + (expr === 'sick' || expr === 'angry' ? expr : '') + '|' + (W ? W.t + W.ab + W.z : '') + (armed ? '|A' + (armed === 2 ? 2 : '') : '');
   let cv = SPR_CACHE.get(key); if (cv) return cv;
   if (SPR_CACHE.size > 900) SPR_CACHE.clear();
   const B = kenGrid(h, expr), O = Array.from({ length:KEN_H }, () => Array(KEN_W).fill(null));
@@ -1663,8 +1663,8 @@ function kenCanvas(h, kind, f, expr, armed){
       if (P.fx === 'cast') { const cx = hx - 3 + 12, cy = hy - 14 + 3; fx(cx + 5, cy - 2); fx(cx + 6, cy - 3, '#bfe8ff'); fx(cx + 7, cy - 1, '#bfe8ff'); fx(cx + 8, cy - 2); } }
   } else if (kind === 'crouch') { const G = kenWalk(B, 0); bex(KEN_OX, KEN_OY + 4); blit(G.slice(0, 11), KEN_OX, KEN_OY + 3); blit(G.slice(12).map((r, i) => r), KEN_OX, KEN_OY + 12); }   // v17.90：蹲下（上半身往下壓 3 格）
   else { const fr = kind === 'walk' ? f % 4 : 0; bex(KEN_OX, KEN_OY + (fr % 2 ? 0 : 1)); blit(kenWalk(B, fr), KEN_OX, KEN_OY);
-    if (armed && W) { const G = myWGrid(W, 0); let br = 0, lx = 16, wb = 0; B.forEach(r => r.forEach((c, x) => { if (c) br = Math.max(br, x); })); G.forEach((r, y) => r.forEach((c, x) => { if (c) { lx = Math.min(lx, x); wb = Math.max(wb, y); } }));
-      blit(G, KEN_OX + br - lx - (['bow', 'xbow'].includes(W.t) ? 2 : 4), KEN_OY + 15 - wb + (fr % 2 ? 0 : 1)); } }   // 跟裝備頁一樣的握法，跟著身體上下晃
+    if (armed && (W || armed === 2 && EQ_WP[h.cls])) { const G = W ? myWGrid(W, 0) : eqGrid(EQ_WP[h.cls] + clamp(h.wpn || 0, 0, 3), 0);   /* 2＝對練的人也把武器拿在手上（§D1-5-2） */ let br = 0, lx = 16, wb = 0; B.forEach(r => r.forEach((c, x) => { if (c) br = Math.max(br, x); })); G.forEach((r, y) => r.forEach((c, x) => { if (c) { lx = Math.min(lx, x); wb = Math.max(wb, y); } }));
+      blit(G, KEN_OX + br - lx - (['bow', 'xbow'].includes(W ? W.t : EQ_WP[h.cls]) ? 2 : 4), KEN_OY + 15 - wb + (fr % 2 ? 0 : 1)); } }   // 跟裝備頁一樣的握法，跟著身體上下晃
   if (h.race && typeof raceFx === 'function') raceFx(O, h.race, (h.look && h.look.skin) || KEN_COL.S);   // v19.14：經紀人的種族特徵
   cv = document.createElement('canvas'); cv.width = KEN_W; cv.height = KEN_H;
   const g = cv.getContext('2d'); O.forEach((row, y) => row.forEach((c, x) => { if (c) { g.fillStyle = c; g.fillRect(x, y, 1, 1); } }));
@@ -1757,7 +1757,7 @@ function drawSprite(c, h, x, y, lying, now, opt){
   // §D4-2 12/20：受傷走回來——腳步慢一半、踩到痛的那隻腳身體往下沉一格；走幾步停下來喘氣（站著不動）；重傷手上撐一根樹枝
   const limp = c === ctx && !lying && hwOn(h) && h === H() && !(heroMap(h) === 'vil' && vCarry() && !vMeet()) && (kind === 'walk' || kind === 'idle'); let dip = 0;
   if (limp && kind === 'walk') { if (hwPause(now) && !(heroMap(h) === 'vil' && V.pk)) { kind = 'idle'; f = 0; dip = Math.floor(now / 350) % 2; } else { f = Math.floor(now / 230) % 4; dip = f % 2 ? 1 : 0; } }
-  const expr = opt && opt.expr || exprOf(h), cv = ffTint(c, h, kenCanvas(h, kind, f, expr, (!opt || !!opt.armed) && ['idle', 'walk'].includes(kind))), sc = opt && opt.scale || KEN_SCALE;
+  const expr = opt && opt.expr || exprOf(h), cv = ffTint(c, h, kenCanvas(h, kind, f, expr, ['idle', 'walk'].includes(kind) && (opt ? opt.armed || false : true))), sc = opt && opt.scale || KEN_SCALE;
   // 像素對齊：在螢幕座標用整數倍放大，每個像素一樣大
   const t = c.getTransform(), p = Math.max(1, Math.round(sc * t.a)), sx = Math.round(t.a * x + t.e), sy = Math.round(t.d * y + t.f) + dip * p;
   if (c === ctx && S && h === S.hero && HERO_SCR) HERO_TOP = { up:HERO_SCR.y - sy + (KEN_FOOT - kenTop(['down', 'crouch'].includes(kind) ? cv : kenCanvas(h, 'idle', 0, expr, false))) * p, at:performance.now() };   // v21.53：騎馬、跳起來、躺下、包包頭、角都照實際畫的算
