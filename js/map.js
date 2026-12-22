@@ -1222,7 +1222,7 @@ function mapClick(x, y){
     return;
   }
   const mt = S.mt || {};
-  if (mt.caravan && Math.hypot(x - CARX, y - 144) < 18) return openCaravan();
+  if (mt.caravan && x > CARX - 40 && x < CARX + 44 && y > 120 && y < 156) return openCaravan();   // 馬車和攤子都點得到（feel3.js 重畫）
   if (typeof GT_HAND !== 'undefined' && GT_HAND && gateOn(GT_HAND.z) && ZONES[GT_HAND.z].map === view && x >= GT_HAND.x0 && x <= GT_HAND.x1 && y >= GT_HAND.y0 && y <= GT_HAND.y1) return gatePop(GT_HAND.z);   // v22.51：點守門頭上的手指、「點牠」也打開守門小卡
   if (typeof dunHit === 'function' && dunHit(x, y, view)) return dunPop();   // §F3-洞
   for (let gz = 0; gz < 6; gz++) if (gateOn(gz) && ZONES[gz].map === view && Math.abs(x - gateX(gz)) < 16 * GATE_K && y < gateY(gz) + 8 && y > gateY(gz) - 22 * GATE_K) return gatePop(gz);   /* 守門畫大了，點得到的範圍跟著大 */   // v21.04：點守門
