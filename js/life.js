@@ -171,7 +171,7 @@ function openCmd(){
   const half = Math.ceil(ops.length / 2), PIT = 49, BH = 35, y0 = clamp(pt.y - (34 + BH + (half - 1) * PIT) * z, 70 * z, st.clientHeight - 220 * z);   // v19.69（照定案草圖 02-09）：鈕大一點、行距 49、圍在他頭上兩側
   const cx = clamp(pt.x, 128 * z, W - 128 * z);   // v19.29：他站在畫面邊邊時，選單不要被切掉
   m.innerHTML = ops.map(([k, n, ic], i) => { const L = i < half, odd = !L && ops.length - half < half, r = L ? i : i - half + (odd ? .5 : 0), zz = odd ? 10 : r === 1 ? 15 : 0, top = (y0 + r * PIT * z) / z,   /* v21.41（第八輪試跑）：右邊少一顆時往下半格，兩邊對稱 */ x = ops.length === 1 ? `left:${clamp(pt.x, 64 * z, W - 64 * z) / z}px;transform:translateX(-50%)` /* v22.70：只有一顆（新手教學期間）時放在他頭上正中間，站在畫面邊邊也不會被切掉 */ : L ? `right:${(W - cx + (30 + zz) * z) / z}px` : `left:${(cx + (36 + zz) * z) / z}px`;   /* 中間那顆往外一點，像圍成弧形 */
-    return `<button class="pb hmb" data-cmd="${k}" style="top:${top}px;${x}">${IC(ic, 2)}<b>${n}</b></button>`; }).join('')
+    return `<button class="pb hmb" data-cmd="${k}" style="top:${top}px;${x}">${IC(ic, 2)}<b>${n}</b>${k === 'talk' && typeof fnwAt === 'function' && fnwAt('tlk') ? '<i class="nwt">新</i>' /* §K0-1-3 */ : ''}</button>`; }).join('')
     + `<span class="pb ns htag" style="left:${pt.x / z}px;top:${(pt.y + 16 * z) / z}px">${esc(h.name)}・${esc(($('act').textContent || '').replace(/^[^：]*：/, ''))}</span>`;
   st.appendChild(m); m.dataset.act = h.act; m.dataset.px = pt.x; m.dataset.py = pt.y;   // v22.84：記下開的時候他在做什麼、在哪
   m.onclick = e => { if (e.target === m) closeHMenu(); };
