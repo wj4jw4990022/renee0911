@@ -210,7 +210,7 @@ const Q_FOLLOW = ['lzTalk', 'lzOT', 'raceBet', 'raceAmt'];   // 接著上一題�
 function qCount(){ if (typeof statPop === 'function' && statPop('q') && S.q) S.q.stc = 1;   /* v21.49：記下這題算過，轉成大事時退掉（statUnq） */ if (S.q && Q_FOLLOW.includes(S.q.key)) return; S.qN = { d:dk(), n:qUsed() + 1 }; }
 function qSkip(q){ if (!Q_MINOR.includes(q.key) || qUsed() < 1 || ((typeof t1On === 'function' && t1On()) && (q.data || {}).id === 't1eat')) return false;   /* v22.58：新手第一個月那個固定泡泡不算額度 */ if (q.key === 'selfTask' && (S.autonomy || 'ask') === 'ask') return false;   /* v22.53（第 6 件甲）：方針「先問我」時，他想接委託一定問，不算小事額度 */ if (typeof mealQ === 'function' && mealQ(q)) { mealUnask(q); return true; }   /* v23.06：早餐那題額度用完＝沒問成，不算問過、不替你選 */ try { (QH[q.key] || (() => {}))(-1, q.data); } catch (e) { console.error(e); } return true; }
 // v21.00（開發者 12/8「勇者明明回老家，卻跳出問題要選擇」）：他人不在（回老家、失聯、私事……）時，他當面問你的題先排著，回來再問；別人來找你的照問
-function qAway(q){ try { const h = H(); return !!(h && typeof heroHidden === 'function' && heroHidden(h) && typeof qWho === 'function' && (qWho(q) || {}).hero); } catch (e) { return false; } }
+function qAway(q){ try { const h = H(); if (['tStrat', 'tAdv'].includes(q.key) && (S.tourShow || (S.tour && S.tour.wait))) return false;   /* §A2-5-2：武鬥大會要怎麼打，人在王都（分部、大競技場）也當場問 */ return !!(h && typeof heroHidden === 'function' && heroHidden(h) && typeof qWho === 'function' && (qWho(q) || {}).hero); } catch (e) { return false; } }
 function qNext(){ if (S.q || !S.qq || !S.qq.length) return false; const bed = H() && H().act === 'bed';
   const bigOnly = !offline && uiBusy();   // 檢查員 5：你在看東西時只放大事出來，小問題照樣等
   for (;;) { const ix = S.qq.findIndex(q => !(bed && Q_OUT.includes(q.key)) && !qAway(q) && !(bigOnly && !(typeof BIG_Q !== 'undefined' && BIG_Q.has(q.key)))); if (ix < 0) return false;
@@ -1894,7 +1894,7 @@ function seasonTick(){
     if (h.mission && h.mission.stay) { delete h.mission.stay; h.x = h.tx = GX; h.y = h.ty = GY; h.leg = null; }   // v21.91：住在獵人小屋的，大會前趕回村子，不算缺席
     if (h.act === 'camp' || (h.mission && typeof mHome === 'function' && mHome(h))) { if (h.act === 'camp') { h.zone = -1; setAct('idle'); } }   // v21.26（試玩報告）：人在村裡（任務的空檔、在野外過夜趕得回來）不算缺席
     const tAway = ['bed', 'gone', 'private', 'visit', 'dying'].includes(h.act) || (!!h.mission && !(typeof mHome === 'function' && mHome(h)));
-    if (tAway || h.bedDays > 0) { ev('warn', '武鬥大會', `${h.name}${h.bedDays > 0 ? '還在養傷' : '人不在村裡'}，只好棄權`); S.tour = null; if (!offline) say(L('tSad')); }
+    if (tAway || h.bedDays > 0) { ev('warn', '武鬥大會', `${h.name}${h.bedDays > 0 ? '還在養傷' : '在外地趕不上'}，只好棄權`); S.tour = null; if (!offline) say(L('tSad')); }
     else if (S.tour.waitMe && S.agOut) { S.tour.delayed = 1; ev('warn', '武鬥大會', `武鬥大會等你回來才開打`); }   // v19.11：等我回來才開打
     else if (offline) runTour(1);
     else { S.tour.wait = 1; ask('tStrat', '武鬥大會就要開始了……你覺得我該怎麼打？', ['穩穩打，別受傷', '全力以赴', '不惜代價，拿下冠軍'], {}, 1); }

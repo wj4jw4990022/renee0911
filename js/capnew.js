@@ -4,7 +4,8 @@
 //   武鬥大會在大競技場比、年度大賞在大劇院頒、拍賣會在拍賣場辦
 'use strict';
 // S.cb.nw：{ 項目:哪個月開 }；S.cb.nwM：最近一次開是哪個月；S.cb.wp：這個月大武具店的 3 件；S.aucPre：下次拍賣會賣什麼
-// S.cb.job：約好還沒去做的那一件（run＝正在演；演完才清掉，演到一半關掉遊戲，下次打開會重演） { k, d:哪一週約的, on:哪一週去, paid, it, o, g:第幾代 }；h.capTr：哪一週在大競技場特訓（h.capTl＝1 是跟村裡一樣的那種）
+// S.cb.box：拿到了、還沒選換上還是不換的裝備 [{ it, p, g }]（選了才清掉，中間關掉遊戲，下次打開會再問）
+// S.cb.job：約好還沒去做的那一件（run＝正在演；演完才清掉，演到一半關掉遊戲，下次打開會重演） { k, d:哪一週約的, on:哪一週去, paid, it, o, g:第幾代 }
 const CN_L = [
   { k:'smith', m:2, b:'weapon', t:'大武具店', pg:['王都有一間大武具店。\n每個月賣 3 件做好的裝備。', '在「打造」裡面，多了一頁「大武具店」。'], go:'craft', at:['#shB [data-b="sm_t_shop"]', '點「大武具店」。'] },
   { k:'arena', m:3, b:'arena', t:'大競技場', pg:['大競技場可以特訓了。\n比村裡的特訓學得多。', '在「照顧」裡面，多了「大競技場特訓」。'], go:'care', at:['#shB [data-crc="cnar"]', '點「大競技場特訓」。'] },
@@ -41,8 +42,9 @@ function cnWhy(h){ if (cnShut()) return '分部關著，補清房租就能用'; 
 const cnFree = () => !offline && !S.paused && !S.q && !S.bq && !V.look && !ROADV && !CBS && !LFE && !uiHold() && !uiOpen() && !document.hidden && !S.agOut && !(typeof DR !== 'undefined' && DR) && !document.querySelector("#mission.on, #end.on, #dying.on, #evp.on, #thea");
 const cnAdd = o => { S.cb.job = Object.assign({ d:dk(), g:S.gen || 1 }, o); save(); };
 const CNN = { arena:'大競技場特訓', smith:'去大武具店拿裝備', theater:'看戲' };
-function cnBack(why){ const j = cnJob(); if (!j) return; S.cb.job = null; if (j.k === 'gig') { if (j.g === (S.gen || 1)) { j.o.agreed = 1; S.queue.unshift(j.o); } return; }
-  if (j.k === 'smith') { S.gearBox = (S.gearBox || []).concat([j.it]); ev('', '大武具店', `大武具店託驛站把${itemName(H(), j.it)}送來了`); return; }
+const cnSame = o => o.g === (S.gen || 1) && !['dead', 'retired', 'left'].includes(H().act);   // 還是約好的那位勇者
+function cnBack(why){ const j = cnJob(); if (!j) return; S.cb.job = null; if (j.k === 'gig') { if (cnSame(j)) { j.o.agreed = 1; S.queue.unshift(j.o); } return; }
+  if (j.k === 'smith') { if (cnSame(j)) { ev('', '大武具店', `大武具店託驛站把${itemName(H(), j.it)}送來了`); cnGive(H(), j.it, j.p); } else cnRefund(j); return; }
   if (j.paid) { S.gold += j.paid; finAdd('shop', j.paid); } sys(`${why}，${CNN[j.k]}沒去成${j.paid ? `，退回 ${fmt(j.paid)} 金` : '，沒有收錢'}`); renderAll(); }
 
 // ================= 演出：從分部走到那棟、進去、走回來 =================
@@ -122,8 +124,8 @@ const CN_ROOM = {
 const cBoss = (g, now) => { cR(g, 0, 50, 26, 54, AK_OL); cR(g, 0, 50, 24, 54, '#c83a3a'); cR(g, 6, 50, 2, 54, '#8e2430'); cR(g, 16, 50, 2, 54, '#8e2430'); cS(g, bossP(), 13, 96, now, { left:false }); };
 // 只看屋裡那格（年度大賞、拍賣會）
 function cnCut(k, end){ if (offline || CBS || ROADV || V.look || LFE || S.agOut || document.hidden || document.querySelector('#mission.on, #thea, #end.on, #dying.on')) return false;
-  cnGo(k === 'award' ? { b:'theater', k2:'award', ti:4200, me:1, sfx:'award', st:'在大劇院領獎', nm:'年度大賞・大劇院', say:[[500, 4200, '得獎的是……']], end } : { b:'auction', k2:'auction', ti:4200, me:1, sfx:'auction', st:'在拍賣場', nm:'拍賣會・拍賣場', say:[[500, 4200, '主持人：各位，拍賣會開始了！']], end }); return true; }
-{ const a0 = awardShow; awardShow = function(aw){ if (!cnCut('award', () => popWhenFree(() => a0(aw)))) a0(aw); }; }
+  cnGo(k === 'award' ? { b:'theater', k2:'award', ti:4200, me:1, st:'在大劇院領獎', nm:'年度大賞・大劇院', say:[[500, 4200, '得獎的是……']], end } : { b:'auction', k2:'auction', ti:4200, me:1, sfx:'auction', st:'在拍賣場', nm:'拍賣會・拍賣場', say:[[500, 4200, '主持人：各位，拍賣會開始了！']], end }); return true; }
+{ const a0 = awardShow; awardShow = function(aw){ if (!cnCut('award', () => a0(aw))) a0(aw); }; }
 
 // ================= ① 大武具店 =================
 const cnTab = () => cnOn('smith') ? `<button class="pb ns${SM.tab === 'shop' ? ' g' : ''}" data-b="sm_t_shop">大武具店</button>` : '';
@@ -135,21 +137,18 @@ function cnShopView(h){ const L = cnStock(h), why = cnWhy(h); return `${why ? `<
 function cnShopPop(i){ const h = H(), x = cnStock(h)[i]; if (!x || x.s) return; const it = x.it, sl = slotFor(h, it), cur = gearOf(h)[sl], why = cnWhy(h), poor = S.gold < x.p;
   openPop(`<div class="ofr" style="gap:6px;align-items:stretch">${lootCard(h, '身上', cur, sl)}<b class="f22" style="align-self:center">→</b>${lootCard(h, '店裡這件', it, sl, cur || null)}</div><div style="height:8px"></div>
     <button class="smb" id="cnBuy" ${why || poor ? 'disabled' : ''}>${why ? esc(why) : poor ? `還差 ${fmt(Math.ceil(x.p - S.gold))} 金` : `買下來 ${gIC(fmt(x.p))}`}</button>${why || poor ? '' : `<div class="crno" style="color:#6b452d">${cbAt(h) ? '現在就去拿' : `${pron(h)}收工後去拿`}</div>`}`, '大武具店', IC('鐵匠', 2), true, 1);
-  const b = $('cnBuy'); if (b) b.onclick = () => { if (cnWhy(h) || S.gold < x.p || x.s) return; S.gold -= x.p; finAdd('smith', -x.p, '大武具店'); x.s = 1; if (S.tut && S.tut.fk && S.tut.fk.cn === 'smith') S.tut.fk = null; closeMission(); closeSheet(); cnAdd({ k:'smith', it }); ev('good', '大武具店', `買下${itemName(h, it)}（${fmt(x.p)} 金），${pron(h)}${cbAt(h) ? '現在去拿' : '收工後去拿'}`); renderAll(); }; }
+  const b = $('cnBuy'); if (b) b.onclick = () => { if (cnWhy(h) || S.gold < x.p || x.s) return; S.gold -= x.p; finAdd('smith', -x.p, '大武具店'); x.s = 1; if (S.tut && S.tut.fk && S.tut.fk.cn === 'smith') S.tut.fk = null; closeMission(); closeSheet(); cnAdd({ k:'smith', it, p:x.p }); ev('good', '大武具店', `買下${itemName(h, it)}（${fmt(x.p)} 金），${pron(h)}${cbAt(h) ? '現在去拿' : '收工後去拿'}`); renderAll(); }; }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-cni]'); if (b && !b.disabled) cnShopPop(+b.dataset.cni); });
 
 // ================= ② 大競技場特訓 =================
 const cnArC = h => careCoachC(h) * 2;
 const cnMorn = h => cbAt(h) && hourOf() < 10.5 && !(h.act === 'mission' && h.mission);   // 他早上在分部：今天就去
 { const c0 = careItems; careItems = function(h){ const L = c0.apply(this, arguments), j = cnJob(), dn = lo => j && j.k === 'arena' && !!j.lo === lo ? (j.on > dk() ? '明天早上去' : '準備出發') : '';
-    if (cbOpen() && cbFar(h)) { const x = L.find(q => q.k === 'train'), w = x && cnWhy(h); if (x) { x.done = dn(true); x.why = x.done ? '' : w; if (!w || x.done) Object.assign(x, { s:'去大競技場練・經驗變多', d:`${pron(h)}去王都的大競技場練一週，價錢跟村裡一樣。經驗變多，但會很累。`, opts:[['cntr', '去特訓', cnMorn(h) ? '現在就出發（有畫面）' : '明天早上出發（有畫面）']] }); } }   // 人在王都：村裡那種特訓也能做，價錢一樣
+    if (cbOpen() && cbFar(h)) { const x = L.find(q => q.k === 'train'), w = x && cnWhy(h); if (x && (!w || dn(true))) { x.done = dn(true); x.why = ''; Object.assign(x, { s:'去大競技場練・經驗變多', d:`${pron(h)}去王都的大競技場練一週，價錢跟村裡一樣。經驗變多，但會很累。`, opts:[['cntr', '去特訓', cnMorn(h) ? '現在就出發（有畫面）' : '明天早上出發（有畫面）']] }); } }   // 人在王都：村裡那種特訓也能做，價錢一樣
     if (!cnOn('arena')) return L; const c = cnArC(h), done = dn(false), poor = S.gold < c ? `還差 ${fmt(Math.ceil(c - S.gold))} 金` : '', P = pron(h), i = L.findIndex(x => x.k === 'train');
     const x = { k:'cnar', sec:0, ic:'戰力', n:'大競技場特訓', s:'跟高手練・經驗再多一半', c, d:`${P}去大競技場，在滿場觀眾前面練一週。比村裡的特訓多學一半，也一樣會累。`, fx:['經驗 ＋＋', '體力 －'], opts:[['cnar', '去特訓', cnMorn(h) ? '現在就出發（有畫面）' : '明天早上出發（有畫面）']], done };
     x.why = done ? '' : cnWhy(h) || poor; L.splice(i < 0 ? 0 : i + 1, 0, x); return L; };
   const b0 = careBuy; careBuy = function(k){ if (k !== 'cnar' && k !== 'cntr') return b0.apply(this, arguments); const h = H(), lo = k === 'cntr', c = lo ? careCoachC(h) : cnArC(h); if ((!lo && !cnOn('arena')) || cnWhy(h)) return true; if (S.gold < c) { toast('錢不夠'); return true; } S.gold -= c; const now = cnMorn(h); cnAdd({ k:'arena', lo:lo ? 1 : 0, paid:c, on:now ? dk() : dk() + 1 }); toast(now ? '約好了，現在出發' : '約好了，明天早上去'); return true; }; }
-// 那一週照特訓算，經驗多一半
-{ const d0 = dayEnd; dayEnd = function(){ const h = H(); if (h && !offline && h.capTr === dk() && !h.mission && ['post', 'home', 'rest', 'idle'].includes(h.act) && !(h.bedDays > 0)) { h.capR = 0; if (cbFar(h) && h.act === 'post') h.postWake = dk() + 1; h.act = 'train'; if (!h.capTl) gainExp(expNeed(h.lv) * .45 * WK_Y); } return d0.apply(this, arguments); }; }
-
 // ================= ③ 看戲 =================
 const CN_PLAY = 200, cnEve = () => { const h = hourOf(); return h < 21.5; };
 BOND.push({ k:'play', n:'看戲', need:0, cost:CN_PLAY, pix:'生平', me:'今晚去大劇院看戲吧', hide:() => !cnOn('theater'),
@@ -175,16 +174,21 @@ const cnHome = h => { if (cbOpen() && cbFar(h) && !(h.bedDays > 0)) { if (cbHome
 function cnTrip(h, then){ const M = cbMode(h); cbLook(VD.gate - 60); const arr = () => { cbFare(h, M); S.t = Math.min(DAY_SEC * .9, S.t + cbHours(h, M) * DAY_SEC / 24); V.look = null; cam.snap = 1; scnFade(); if (cbOpen()) { S.cb.me = 1; h.leg = null; h.x = cbDoorX(); h.y = CB_Y(); h.postWake = dk(); if (h.horse) h.horse.out = 1; V.exiting = 0; V.lastRaw = 'wild'; h.capN = 0; h.capB = 0; cbStay(h, 1); } then(); };
   CBS = { k:'go', M, c:0, lt:performance.now(), dur:4200, skip:arr, end(){ cbRoad('cap', M, arr); ROADV.skip = arr; } }; }
 const cnVilOk = h => heroMapRaw(h) === 'vil' && ['idle', 'rest', 'home'].includes(h.act) && !h.mission && !(h.bedDays > 0) && !h.hw && !h.dlv && !famGrief(h);
-function cnRunJob(){ const j = cnJob(), h = H(), hr = hourOf(); if (!j || (CBS && CBS.k === 'new')) return; if (j.g !== (S.gen || 1) || ['dead', 'retired', 'left', 'dying'].includes(h.act)) { cnBack('換了新勇者'); return; }
+function cnRunJob(){ const j = cnJob(), h = H(), hr = hourOf(); if (!j || (CBS && CBS.k === 'new')) return; if (j.g !== (S.gen || 1) || ['dead', 'retired', 'left', 'dying'].includes(h.act)) { cnBack(j.g !== (S.gen || 1) ? '換了新勇者' : `${h.name}出事了`); return; }
   if (cnShut()) { cnBack('分部關門了'); return; } const at = cbAt(h) && !h.capBed && !(h.bedDays > 0), free = cnFree();
-  if (j.k === 'smith') { if (at && free && hr < 22.5) { j.run = 1; cnFetch(h, j.it); } else if (!cbFar(h) && h.x <= GX + 2 && free && dk() > j.d) { S.cb.job = null; ev('', '大武具店', `大武具店託驛站把${itemName(h, j.it)}送來了`); cnGive(h, j.it); } return; }
+  if (j.k === 'smith') { if (at && free && hr < 22.5) { j.run = 1; cnFetch(h, j.it, j.p); } else if (!cbFar(h) && h.x <= GX + 2 && free && dk() > j.d) { S.cb.job = null; ev('', '大武具店', `大武具店託驛站把${itemName(h, j.it)}送來了`); cnGive(h, j.it, j.p); } return; }
   if (j.k === 'theater') { if (dk() > j.on || (hr > 22.5 && !j.run)) { cnBack('今晚走不開'); return; } if (at && free && hr >= 17.5) { j.run = 1; cnPlay(h); } return; }
-  if (j.k === 'arena') { if (dk() > j.on || (j.on === dk() && ((hr > 12.5 && !j.run) || h.bedDays > 0 || (!cbFar(h) && hr > 6.5) || cbMust(h)))) { cnBack(`${h.name}走不開`); return; } if (j.on === dk() && at && free && hr >= 6.5) { j.run = 1; cnTrain(h, j.lo); } return; }
+  if (j.k === 'arena') { if (dk() > j.on || (j.on === dk() && ((hr > 12.5 && !j.run) || h.bedDays > 0 || (!cbFar(h) && hr > 6.5) || cbMust(h)))) { cnBack(S.agOut ? '你還沒回來' : `${h.name}走不開`); return; } if (j.on === dk() && at && free && hr >= 6.5) { j.run = 1; cnTrain(h, j.lo); } return; }
   if (j.k === 'gig') { if (dk() > j.on || (hr > 13 && !j.run) || h.bedDays > 0 || cbMust(h)) { cnBack(''); return; } if (!free || hr < 6.7) return; if (at) { j.run = 1; cnGig(h, j.o); } else if (cnVilOk(h)) { cnTrip(h, () => { j.run = 1; cnGig(h, j.o); }); } } }
-const cnGive = (h, it) => popWhenFree(() => showLoot(h, it, { title:`${ICOL[it.c].n}・${itemName(h, it)}`, head:'大武具店', mvF:1 }));
-function cnFetch(h, it){ cnGo({ b:'weapon', k2:'weapon', ti:4200, walk:1, me:cbMe(), it, go1:'去大武具店！', bk:'這件好漂亮！', st:'去大武具店拿裝備', say:[[300, 1300, '老闆：歡迎光臨！'], [1300, 2800, '老闆：這件是店裡最好的。'], [2900, 4200, `${h.name}：哇……謝謝！`]], end(){ S.cb.job = null; cbStay(h, 1); cnGive(h, it); } }); }
+const cnGive = (h, it, p) => { (S.cb.box = S.cb.box || []).push({ it, p:p || 0, g:S.gen || 1 }); save(); };   // 放進盒子，cnBoxTick 看有空就打開來問
+const cnRefund = o => { if (!o.p) return; S.gold += o.p; finAdd('smith', o.p, '大武具店退錢'); ev('', '大武具店', `那件裝備退回大武具店，拿回 ${fmt(o.p)} 金`); };
+let CNBX = 0;
+function cnBoxTick(h){ const B = S.cb.box; if (!B || !B.length) return; const o = B[0]; if (!cnSame(o)) { B.shift(); cnRefund(o); save(); return; } if (h.act === 'dying' || !cnFree() || document.querySelector('#mission.on') || performance.now() - CNBX < 600) return; CNBX = performance.now();
+  showLoot(h, o.it, { title:`${ICOL[o.it.c].n}・${itemName(h, o.it)}`, head:'大武具店', mvF:1 }); if ($('popX')) $('popX').style.display = 'none'; $('mission').onclick = null;   // 花錢買的：一定要選，不能不小心關掉
+  ['lootEq', 'lootRc'].forEach(k => { const b = $(k), f = b && b.onclick; if (b) b.onclick = () => { B.splice(B.indexOf(o), 1); f(); }; }); }
+function cnFetch(h, it, p){ cnGo({ b:'weapon', k2:'weapon', ti:4200, walk:1, me:cbMe(), it, go1:'去大武具店！', bk:'這件好漂亮！', st:'去大武具店拿裝備', say:[[300, 1300, '老闆：歡迎光臨！'], [1300, 2800, '老闆：這件是店裡最好的。'], [2900, 4200, `${h.name}：哇……謝謝！`]], end(){ S.cb.job = null; cbStay(h, 1); cnGive(h, it, p); } }); }
 function cnPlay(h){ const B = BOND.find(b => b.k === 'play'); cnGo({ b:'theater', k2:'play', ti:8600, walk:1, me:cbMe(), hr:Math.min(23, hourOf() + 2.5), go1:'快開演了，走吧！', bk:pickS(['騎士好帥！', '好好看喔']), st:'去大劇院看戲', say:[[600, 2500, '「騎士來了！把公主還來！」'], [2600, 5100, '鏘！鏘！'], [5300, 8300, '「公主，我們回家吧。」']], end(){ S.cb.job = null; if (S.gold >= B.cost) { h.talked.play = S.day; bondFire(h, B); ev('good', '看戲', `你和${h.name}去大劇院看了一齣戲`); logLife('第一次去大劇院看戲'); } else sys('錢不夠買票，沒看成'); cbStay(h, 1); } }); }
-function cnTrain(h, lo){ cnGo({ b:'arena', k2:'arena', ti:7600, walk:1, me:cbMe(), hr:17.6, sun:1, foe:'foe_viking', sfx:'train', go1:'去大競技場！', bk:'呼……學到好多', st:'在大競技場特訓', say:[[600, 2600, '教練：站穩！再來！'], [2700, 4700, `${h.name}：喝！`], [4800, 7400, '觀眾：好耶！']], end(){ S.cb.job = null; h.capTr = dk(); h.capTl = lo ? 1 : 0; h.capR = 0; adj('mood', 4); adj('sta', -30); ev('good', '特訓', `${h.name}在大競技場練了一整週`); cbStay(h, 1); cnHome(h); } }); }
+function cnTrain(h, lo){ cnGo({ b:'arena', k2:'arena', ti:7600, walk:1, me:cbMe(), hr:17.6, sun:1, foe:'foe_viking', sfx:'train', go1:'去大競技場！', bk:'呼……學到好多', st:'在大競技場特訓', say:[[600, 2600, '教練：站穩！再來！'], [2700, 4700, `${h.name}：喝！`], [4800, 7400, '觀眾：好耶！']], end(){ S.cb.job = null; gainExp(expNeed(h.lv) * .45 * WK_Y * (lo ? 2 : 3)); adj('stress', 4); h.capR = 0; adj('mood', 4); adj('sta', -30); ev('good', '特訓', `${h.name}在大競技場練了一整週`); cbStay(h, 1); cnHome(h); } }); }
 function cnGig(h, o){ const v = o.ag === 'variety'; cnGo({ b:'theater', k2:v ? 'variety' : 'endorse', ti:7200, walk:1, me:cbMe(), hr:12, go1:pickS(['有點緊張……', '好，上台！']), bk:'辛苦了！', st:v ? '在大劇院上綜藝' : '在大劇院拍代言', say:v ? [[600, 2200, '主持人：歡迎今天的勇者！'], [2300, 4600, '主持人：來，轉一圈！'], [4700, 7000, '觀眾：哈哈哈！']] : [[600, 2600, '攝影師：看這邊！'], [2700, 4900, '攝影師：很好，換個姿勢！'], [5000, 7000, '觀眾：好帥！']],
     end(){ S.cb.job = null; const nt = h.capN; h.mission = Object.assign({}, o); h.act = 'mission'; try { resolveAg(); } finally { if (h.mission && h.mission.cap) h.mission = null; } if (cbOpen() && !(h.bedDays > 0) && !['dying', 'dead', 'left'].includes(h.act)) { h.leg = null; h.x = cbDoorX(); h.y = CB_Y(); h.capN = nt; cbStay(h, 1); cnHome(h); } } }); }
 
@@ -198,7 +202,7 @@ function cnAucView(h){ if (cnShut()) return '<div class="pb ns ofc cnwhy f16">�
 
 // ================= 武鬥大會：一起去王都的大競技場，一場一場比 =================
 // S.tourShow.cap：1＝你們一起去（一場一場演）、2＝你不在，他自己去（照時間算，村子裡看不到他）；at：到王都了；r：下一場；ask：等你回答
-const cnAway = h => { const T = S && S.tourShow; return !offline && h === H() && !!T && !!T.cap && T.day === dk() && (T.cap === 1 ? !!T.at : hourOf() >= T.start - 1 && hourOf() < T.start + 7) && !cbOpen(); };
+const cnAway = h => { const T = S && S.tourShow; return !offline && h === H() && !!T && !!T.cap && T.day === dk() && (T.cap === 1 ? !!T.at && !cbOpen() : hourOf() >= T.start - 1 && hourOf() < T.start + 7 && !(cbOpen() && cbFar(h))); };
 { const t0 = tourStart; tourStart = function(){ const r = t0.apply(this, arguments), T = S.tourShow; if (T && !offline) { T.cap = S.agOut ? 2 : 1; T.r = 0; const h = H(); if (T.cap === 1 && !cbFar(h) && ['hunt', 'idle', 'home'].includes(h.act)) setAct('rest'); } return r; }; }
 function cnTour(){ const T = S.tourShow, h = H(); if (!T || T.cap !== 1 || T.day !== dk() || offline) return; if (S.agOut) { T.cap = 2; return; } if (T.pz && !(S.q && S.q.key === 'tAdv') && !(S.qq || []).some(q => q.key === 'tAdv')) { T.pz = 0; S.paused = false; }
   if (!cnFree() || hourOf() < 6.7) return; if (!T.at) { if (cbAt(h)) { T.at = 1; return; } if (heroMapRaw(h) !== 'vil') { if (hourOf() > 14) { T.cap = 2; } return; } cnTrip(h, () => { T.at = 1; cnTourGo(T); }); return; } cnTourGo(T); }
@@ -207,11 +211,15 @@ function cnTourGo(T){ const h = H(), pl = T.pl, r = T.r || 0; if (r >= 3) { cnTo
     if (T.r < 3) { while (pl.done <= T.r) tourCalc(pl); const m2 = pl.my.find(x => x.r === T.r); if (m2) { T.pz = 1; S.paused = true; ask('tAdv', `${TRN[T.r]}要對上${m2.ag ? m2.ag + '的' : ''}${m2.n}了……這場我該怎麼打？`, ['穩穩打，別受傷', '全力以赴', '不惜代價，拿下這場'], { k:T.r }, 1); } } save(); };
   cnGo({ b:'arena', k2:'arena', ti:lost ? 4200 : 7200, walk:r === 0 && cbAt(h) ? 1 : 0, me:1, sfx:'tourney', nm:`武鬥大會・${TRN[r]}`, foe:['foe_viking', 'foe_knight', 'foe_archer'][r % 3], mm:mm || { no:1 }, hr:T.start + r * 2.5 + 2, st:`武鬥大會${TRN[r]}`, one:1,
     say:lost ? [[400, 4000, `${h.name}在場邊看別人比完`]] : [[400, 2600, `${h.name} 對上 ${mm.ag ? mm.ag + '的' : ''}${mm.n}！`], [2700, 4800, '觀眾：上啊！'], [4900, 7100, mm.win ? '勝！' : '敗……']], end:next }); }
-function cnTourEnd(T){ const h = H(), far = cbOpen() && cbFar(h); S.t = Math.max(S.t, (T.start + 7 - 6) / 24 * DAY_SEC); tourApply(T.pl); if (!far) { S.t = Math.min(DAY_SEC * .6, S.t + cbHours(h, cbMode(h)) * DAY_SEC / 24); sys('比賽結束，你們一起回到村子'); } else if (!(h.bedDays > 0)) cnHome(h); save(); renderAll(); }
+const cnTourQ = () => { const T = S.tourShow; if (T && T.pz) { T.pz = 0; S.paused = false; } if (S.q && S.q.key === 'tAdv') S.q = null; S.qq = (S.qq || []).filter(q => q.key !== 'tAdv'); };   // 沒問完的打法不留到比完
+function cnTourEnd(T){ cnTourQ(); const h = H(), far = cbOpen() && cbFar(h); S.t = Math.max(S.t, (T.start + 7 - 6) / 24 * DAY_SEC); tourApply(T.pl); if (!far) { const M = cbMode(h); cbFare(h, M); S.t = Math.max(S.t, Math.min(DAY_SEC * .6, S.t + cbHours(h, M) * DAY_SEC / 24)); sys('比賽結束，你們一起回到村子'); } else if (!(h.bedDays > 0)) cnHome(h); save(); renderAll(); }
 
 // ================= 一直看著 =================
-setInterval(() => { try { if (!S || offline || OFFP || S.needPick || performance.now() < 6000) return; const h = H(); if (!h) return; cnTour(); if (S.tourShow) return; if (!cnSt()) return; cnRunJob();
+setInterval(() => { try { if (!S || offline || OFFP || S.needPick || performance.now() < 6000) return; const h = H(); if (!h) return; cnTour(); if (S.tourShow) return; if (!cnSt()) return; cnRunJob(); cnBoxTick(h); if (cnShut() && (S.queue || []).some(o => o.cap)) { S.queue = S.queue.filter(o => !o.cap); sys('分部關著，大劇院的案子先取消了，不扣名聲'); renderAll(); save(); }
   if (['dead', 'retired', 'left', 'dying'].includes(h.act)) return; if (CNCARD && !document.querySelector('.flipc')) CNCARD = 0; if (CNCARD || !S.cb.card || !cbOpen()) return;
   if (wkOf() >= 1 && hourOf() >= 10 && S.featWk !== dk() && !(S.tut && S.tut.fk) && cnFree() && zgFree(20)) { const x = cnDue(); if (x) cnCard(x); } } catch (e) { console.error(e); } }, 400);
 // 離線前約好的：收錢的退回、裝備送來、案子排回去；換代的新勇者不接手上一位約好的
-{ const c0 = catchUp; catchUp = function(){ const d = dk(); try { if (CBS && CBS.k === 'new') { const A = CBS; CBS = null; cnPanelOff(); A.end(); } } catch (e) { console.error(e); } const r = c0.apply(this, arguments); try { if (cnJob() && dk() > d) cnBack('你不在的時候'); } catch (e) { console.error(e); } return r; }; catchUp.raid = c0.raid; catchUp.trip = c0.trip; }   // 正在演的直接算做完
+{ const c0 = catchUp; catchUp = function(base){ const d = dk(), will = tfWillCatch(base), A = CBS && CBS.k === 'new' ? CBS : null, lk = V.look;
+    if (will) { try { if (A) { CBS = null; cnPanelOff(); V.look = null; if (!S.tourShow) A.end(); } if (S.tourShow) cnTourQ(); } catch (e) { console.error(e); } }   // 正在演的直接算做完；武鬥大會沒比完的場次由補算比完
+    const r = c0.apply(this, arguments); if (!will && A) { CBS = A; A.lt = performance.now(); V.look = lk; }   // 只離開一下下：接著演
+    try { const j = cnJob(); if (j && dk() > d && j.k !== 'smith') cnBack('你不在的時候'); } catch (e) { console.error(e); } return r; }; catchUp.raid = c0.raid; catchUp.trip = c0.trip; }

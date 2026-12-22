@@ -37,7 +37,7 @@ function auctionTick(h){
   if (offline || moNow() !== 10 || S.aucY === curY() || stageOf() < 3 || !lifeOk(h)) return; const pre = typeof cnAucLots === 'function' ? cnAucLots(h) : null; S.aucY = curY();
   const lots = pre || aucLots(h);
   const bidders = S.rivals.slice(0, 2).map(r => ({ n:r.n, r, mul:rand(1.05, 1.5) + r.fame / Math.max(200, S.fame + r.fame) * .6 })).concat({ n:'神秘買家', mul:rand(1.1, 2) });
-  S.auc = { lots, i:0, cur:lots[0].base, by:null, bidders, log:[], last:{} }; if (!(typeof cnCut === 'function' && cnCut('auction', () => popWhenFree(() => S.auc && aucShow())))) aucShow(); }
+  S.auc = { lots, i:0, cur:lots[0].base, by:null, bidders, log:[], last:{} }; if (!(typeof cnCut === 'function' && cnCut('auction', () => S.auc && aucShow()))) aucShow(); }
 const lotIc = L => L.k === 'set' && L.it ? gearImg(H(), L.it.slot, L.it, 56) : L.k === 'tr' ? treIc(L.v, 3.5) : L.k === 'horse' ? IC('馬', 4) : L.k === 'gold' ? IC('金幣', 4) : typeof matImgTag === 'function' ? matImgTag(L.k === 'cube' ? 'cube' : 's2', 56) : IC('寶物', 4);
 function aucShow(sold){
   aucStop();
