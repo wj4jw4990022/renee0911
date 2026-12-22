@@ -3355,3 +3355,5 @@ button, .pb b, .pb small { text-wrap:balance; }
 .g5dt { position:absolute; right:4px; top:4px; line-height:0; }
 /* §D4-4 「錢」頁：欠神官的錢 */
 #app .mnHeal .mnHi { display:flex; align-items:center; justify-content:center; background:#fff; } #app .mnHeal > b { flex:1; min-width:0; } #app .mnHeal > button { flex:none; padding:6px 10px; font-size:14px; }
+/* §E1-5 v23.09：卷軸名字旁邊的「？」，點了看加多少（loot.js scrTip）；四周留白讓手指好按 */
+#app .scq { display:inline-block; padding:8px; margin:-8px -4px; cursor:pointer; vertical-align:middle; } .scq .ic { vertical-align:middle; }

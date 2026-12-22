@@ -30,7 +30,7 @@ function auctionTick(h){
   if (offline || moNow() !== 10 || S.aucY === curY() || stageOf() < 3 || !lifeOk(h)) return; S.aucY = curY();
   const tk = Object.keys(TREASURES).filter(k => TREASURES[k].z < 9), lots = [];
   { const k = pick(tk); lots.push({ k:'tr', v:k, n:TREASURES[k].n, d:TREASURES[k].d, base:ri(30, 80) * 100 }); }
-  lots.push(chance(.5) ? { k:'cube', n:'方塊', d:'裝備的附帶能力重新擲一次', base:1500 } : { k:'s2', n:'卷軸 +12%', d:'三成成功，成功時隨機一行詞條 +12%', base:2000 });
+  lots.push(chance(.5) ? { k:'cube', n:'方塊', d:'裝備的附帶能力重新擲一次', base:1500 } : { k:'s2', n:SCR_N[2], d:'三成成功，成功時隨機一行詞條變強', base:2000 });
   if (typeof setLot === 'function' && chance(.25)) lots[1] = setLot(h);   // v22.04（套-2）：拍賣會偶爾有一件套裝件
   lots.push(!h.horse && chance(.5) ? { k:'horse', n:'名馬', d:'起始感情 30 的好馬', base:2500 } : { k:'gold', n:'古金幣袋', d:'轉賣大約值 1.3 倍', base:ri(10, 30) * 100 });
   const bidders = S.rivals.slice(0, 2).map(r => ({ n:r.n, r, mul:rand(1.05, 1.5) + r.fame / Math.max(200, S.fame + r.fame) * .6 })).concat({ n:'神秘買家', mul:rand(1.1, 2) });
@@ -43,7 +43,7 @@ function aucShow(sold){
   const bub = sold ? boom('主持人', '成交！', sold) : boom('主持人', `${fmt(A.cur)}！`, A.by ? '還有人要加嗎？' : '起標價');
   const who = [[S.rivals[0].n, '金獅', faceOf(npc('rival'))], [S.rivals[1].n, '銀月', faceOf(npc('rival2'))], ['神秘買家', '神秘買家', faceOf(null, 'mystery')], ['me', '你', `<img class="pimg" src="${faceURL(ME_LOOK)}" alt="">`]];
   openPop(`<div class="auh"><span>${A.lots.map((x, i) => `<span class="pb ns${i === A.i ? ' on' : ''}">${lotIc(x)}</span>`).join('')}</span><span class="pb ns aub">${lotIc(L)}</span><span id="aucBoom">${bub}</span></div>
-    <div class="aun"><b class="f18">${esc(L.n)}</b><small>效果：${esc(L.d)}</small></div>
+    <div class="aun"><b class="f18">${esc(L.n)}${L.k === 's2' ? scrTip(2) : ''}</b><small>效果：${esc(L.d)}</small></div>
     <div class="pb ns aup">${IC('金幣', 3)}<b class="f22">${gIC(fmt(A.cur))}</b><small>${A.by ? `${esc(byN)}出價最高` : '起標價'}</small></div>
     <div class="aug">${who.map(([k, t, f]) => `<div class="pb ns${k === 'me' ? ' me' : ''}">${f}<b>${A.last[k === 'me' ? 'me' : k] ? fmt(A.last[k === 'me' ? 'me' : k]) : '—'}</b><span class="pb ns">${t}</span></div>`).join('')}</div>
     <div class="tbh"><span class="pb ns">${pimg(h)}</span><div class="pb ns">${esc(pickS([`老闆，那個${L.n}好漂亮……`, '好貴喔……', '我們真的要買嗎？']))}</div></div>
