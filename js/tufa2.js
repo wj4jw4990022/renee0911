@@ -8,7 +8,7 @@
 let TS = null, TF_RUN = 0, TF_NPC = null, TF_MSGBUF = null, TF_COACH = null, TF_STK = false, TF_T = 0;
 const tfLerp = (a, b, k) => a + (b - a) * clamp(k, 0, 1);
 const tfK = (p, a, b) => clamp((p - a) / (b - a), 0, 1);
-const tfHeroXY = h => heroMap(h) === 'vil' ? villagePos(h) : [h.x, h.y];
+const tfHeroXY = h => heroMap(h) === 'vil' ? villagePos(h) : [h.x + (FGT.h ? 0 : FGT.off) /* 剛打完：照畫出來的位置（fightfx.js） */, h.y];
 const tfFar = x => { const hw = 180 / cam.z + 24; return Math.round(Math.max(cam.x + hw - x, x - (cam.x - hw), 60)); };   // 畫面外：從鏡頭的左右邊再往外一點算（鏡頭停在場景兩端時，他不在畫面中間）；從這裡走進來、走到這裡才算離開
 const TF_V = .05;   // 走路速度（座標／毫秒）
 const TFP = {   // 這幾件用到的路人（照遊戲裡人物的畫法）

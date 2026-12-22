@@ -384,7 +384,7 @@ function matHome(h, quiet){ const B = h.mats; if (!B) return 0; S.mat = S.mat ||
 const MATFX = [];
 function matFx(k, pos, txt){ if (offline || !pos || (typeof pref !== 'undefined' && !pref.fx)) return; if (MATFX.length > 12) MATFX.shift();
   const now = performance.now(), near = MATFX.filter(f => f.t0 > now).length;
-  MATFX.push({ k, x:pos.x, y:pos.y, t0:now + 450 + near * 150, rare:matRare(k), txt, dir:MATFX.length % 2 ? 1 : -1 }); }
+  MATFX.push({ k, x:pos.x, y:pos.y, t0:now + Math.max(450, HFX && now - HFX.t < 50 ? fxEnd(HFX) + 200 : 0) + near * 150 /* §D1-5：連打好幾下時，等怪倒下才掉出來 */, rare:matRare(k), txt, dir:MATFX.length % 2 ? 1 : -1 }); }
 function matImgEl(k){ if (MAT_IMGEL[k]) return MAT_IMGEL[k]; const im = new Image(); im.src = matSrcURL(k); return MAT_IMGEL[k] = im; }
 function matStar(x, y, r, col, a){ ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = col; ctx.beginPath();
   for (let i = 0; i < 8; i++) { const an = i * Math.PI / 4, rr = i % 2 ? r * .45 : r; ctx.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); } ctx.fill(); ctx.restore(); }

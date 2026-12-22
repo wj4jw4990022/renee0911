@@ -38,7 +38,7 @@ const hmTutOn = () => { const b = $('tutB'); return taTut() || !!(b && !b.hidden
 const hmWhere = h => [h.act, h.zone, h.act === 'hunt' ? h.cell : '', h.gateGo].join('|');   // 他在做什麼、在哪一區哪一層：變了＝你叫他去做別的
 const hmZn = h => { const z = h.act === 'mission' && h.mission ? h.mission.z : h.zone; return ZONES[z] ? ZONES[z].n : '野外'; };
 // ② 打倒一隻（combat.js mStep 直接叫；野外、精英怪和寶箱怪在下面包）
-function hmKill(nm, h, fx){ const M = h && h.hm; if (h && (h.gateDk === dk() || famQuiet(h))) return;   // 合成一版 12/22：打守門那天有守門自己的勝利畫面和那句話，這段留到下次打倒再演
+function hmKill(nm, h, fx){ const M = h && h.hm; if (h && (h.gateDk === dk() || famGrief(h))) return;   // 合成一版 12/22：打守門那天有守門自己的勝利畫面和那句話，這段留到下次打倒再演
   if (offline || HM || !M || M.w || !M.foe || h !== H() || hmKey(nm) !== M.foe) return;
   const s0 = fx && fx.seg && fx.seg[0]; HMP = { h, nm:hmNm(nm), at:hmWhere(h), zn:hmZn(h), left:!!s0 && s0.x < h.x, till:fx ? fx.t + Math.max(fxDly(fx) * 1000 + 1150, taFxMs(fx)) : 0 }; }   // till：倒下淡掉、傷害數字飄完
 { const k0 = monKilled; monKilled = function(h, m, M, r, fx, side){ k0(h, m, M, r, fx, side); if (!side) hmKill(M.nm, h, fx); }; }   // side＝旁邊被掃到的，他還在跟面前那隻打，不演
@@ -83,7 +83,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden || !S
 function hmSnap(){ const A = HM; if (!A || A.k !== 'win' || A.img || A.t < HM_T2.snap) return; const R = hmBox(), k = cv.width / 360, W = 360, Hh = 204, c = document.createElement('canvas'); c.width = W; c.height = Hh;
   const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(cv, R.x * k, R.y * k, R.w * k, R.h * k, 0, 0, W, Hh); A.img = c; }
 // 相框框住的地方（畫面座標）：他在中間，寬 80 格、高 45 格
-function hmBox(){ const h = HM.h, w = 80 * cam.z, hh = w * 204 / 360, x = 180 + (h.x - cam.x) * cam.z, y = SH / 2 + (h.y - cam.y) * cam.z; return { x:clamp(x - w / 2, 0, Math.max(0, 360 - w)), y:clamp(y - hh * .82, 0, Math.max(0, SH - hh)), w, h:hh }; }
+function hmBox(){ const h = HM.h, w = 80 * cam.z, hh = w * 204 / 360, x = 180 + (h.x + (FGT.h ? 0 : FGT.off) - cam.x) * cam.z, y = SH / 2 + (h.y - cam.y) * cam.z; return { x:clamp(x - w / 2, 0, Math.max(0, 360 - w)), y:clamp(y - hh * .82, 0, Math.max(0, SH - hh)), w, h:hh }; }
 const hmCap = A => `這次換他贏${A.nm}了！`;
 function hmAlbum(A){ const h = A.h; if (A.saved || !A.img || !h.hm) return; A.saved = 1; h.hm.w = 1;
   try { albLoad().push({ g:h.gen || S.gen, d:S.day, age:Math.floor(h.age), t:hmCap(A), img:A.img.toDataURL('image/jpeg', .82), nm:h.name, z:A.zn, sc:3, hm:1 }); albSave(); } catch (e) { console.error(e); } }   // 另外多收一張，不跟每個月那張搶（hm:1：月結卡先挑別張，monthcard.js）
