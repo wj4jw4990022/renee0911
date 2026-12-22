@@ -85,7 +85,7 @@ for i, a in enumerate(['布衣', '皮甲', '鎖子甲', '板甲']): EQ_N[f'armor
 for w, wn in [('sword', '劍'), ('bow', '弓'), ('dagger', '匕首'), ('staff', '杖')]:
     for i, m in enumerate(['木製', '鐵製', '鋼製', '秘銀']): EQ_N[f'{w}{i}'] = m + wn
 WILD_N = {'atree': '樹（秋）', 'atreeD': '樹（秋、深）', 'atreeM': '樹（秋、中）', 'bush': '草叢', 'cactus': '仙人掌', 'farm': '農田', 'fcol': '花', 'fence': '柵欄', 'field': '田地',
-  'fg0': '前景草 1', 'fg1': '前景草 2', 'g0': '地面 1', 'g1': '地面 2', 'g2': '地面 3', 'guard': '守門稻草人', 'hay': '乾草堆', 'log': '木頭', 'mush': '蘑菇', 'pillar': '石柱',
+  'fg0': '前景草 1', 'fg1': '前景草 2', 'g0': '地面 1', 'g1': '地面 2', 'g2': '地面 3', 'guard': '守衛（王都衛兵、擋路的守衛）', 'hay': '乾草堆', 'log': '木頭', 'mush': '蘑菇', 'pillar': '石柱',
   'pillar2': '石柱 2', 'rock': '石頭', 'sign': '木牌', 'skull': '骷髏', 'sprout': '芽', 'stree': '小樹', 'streeD': '小樹（深）', 'streeM': '小樹（中）', 'stump': '樹樁',
   'tree': '樹', 'treeD': '樹（深）', 'treeM': '樹（中）', 'xsign': '打叉木牌', 'satree': '小秋樹', 'satreeM': '小秋樹（中）', 'frB': '森林地面・下', 'frM': '森林地面・中', 'frT': '森林地面・上',
   'rB': '荒地地面・下', 'rM': '荒地地面・中', 'rT': '荒地地面・上', 'sB': '草原地面・下', 'sM': '草原地面・中', 'sT': '草原地面・上', 's0': '草地 1', 's1': '草地 2'}
@@ -307,3 +307,50 @@ document.querySelectorAll('.c img').forEach(i=>i.addEventListener('click',()=>{c
 H.append('</script></body></html>')
 open(os.path.join(OUT, '勇者經紀人_圖片素材清單.html'), 'w', encoding='utf-8').write('\n'.join(H))
 print('ok', cnt, len(DRAFT))
+
+# ---------- 手寫的補充：extract.js 撈不到、寫在程式裡直接畫的（12/22） ----------
+def patch():
+    p = os.path.join(OUT, '勇者經紀人_圖片素材清單.md'); t = open(p, encoding='utf-8').read()
+    def after(key, rows):
+        nonlocal t
+        i = t.find(key)
+        if i < 0: print('補充找不到位置：', key); return
+        j = t.index('\n', i) + 1; t = t[:j] + rows + '\n' + t[j:]
+    after('| `好痛` |', EX_EMO); after('| `空心` |', EX_IC); after('| `js/craftfx.js` |', EX_JS)
+    open(p, 'w', encoding='utf-8').write(t.rstrip() + '\n\n' + EX_ART)
+EX_EMO = '| `流血` | 流血（受傷，兩滴血） | 19×19 | 細邊 1 格 | ✅ 新 | `map.js`（EMO_OF 上面，借「好痛」的泡泡框） |'
+EX_IC = '| `雞腿` | 雞腿 | 14×14 | 粗邊 2 格 | ✅ 新 | why.js（程式裡直接畫） |\n| `破旗` | 破旗 | 17×16 | 粗邊 2 格 | ✅ 新 | why.js（程式裡直接畫） |\n| `好旗` | 好旗 | 15×15 | 粗邊 2 格 | ✅ 新 | why.js（程式裡直接畫） |\n| `空錢包` | 空錢包 | 16×14 | 粗邊 2 格 | ✅ 新 | why.js（程式裡直接畫） |\n| `往下箭` | 往下箭 | 12×11 | 粗邊 2 格 | ✅ 新 | why.js（程式裡直接畫） |'
+EX_JS = '| `js/fightfx.js` | 打倒怪噴出來的小金幣 `ff_coin`（外框兩格） |\n| `js/grass5.js` | 草原中段小期待：烤雞、南瓜濃湯、莓果派、提燈、稻草人大王黑影、武器亮光 |\n| `js/backtale.js` | 離線回來講趣事的 11 個小畫面：蘿蔔、母雞、帽子、稻草人、青蛙、靴子、貓籃子、南瓜、地鼠、羊等 |'
+EX_ART = """## 程式直接畫的小東西（`js/artkit.js`，§美-1，12/22，v23.09）
+
+外框都是 2 格，由 `akArt` 自動描。
+
+| 名字 | 是什麼 | 用在哪 |
+|---|---|---|
+| `akWell、akGarden、akLaundry` | 水井、菜園、曬衣繩 | 村子 |
+| `akLamp` | 路燈（日、夜） | 王都 |
+| `akBeam、akLantern` | 木架、吊燈 | 礦坑 |
+| `akFlag、akTorch` | 紅旗、火把 | 魔王城 |
+| `akIce` | 冰柱 | 雪山 |
+| `AK_SAFE` | 香菇木、仙人掌盆栽、礦石箱、曬魚架、雪堆、骨頭堆 | 各區入口 |
+| `akHall、akChand、akTable、akCandle、akFood` | 晚宴的房間、吊燈、長桌、燭台、菜 | 貴族晚宴 |
+| `akOldHome、akTree` | 老家的房子、蘋果樹 | 回老家 |
+| `akFence、akStall` | 柵欄、攤子（好的、壞的） | 魔物闖村 |
+| `akBaby、akTowel、akStar、akBox` | 寶寶、毛巾、星星、搬家箱子 | 演出 |
+| `akThink、akSay、akSign` | 小泡泡、台詞泡泡、橫幅牌子 | 演出、屋裡 |
+| `圖示：馬、喇叭、音符、音量` | 選單圖示 | 照顧、設定、賽馬 |
+
+## 草原坑洞的圖（`js/dunart.js`、`js/dungeon.js`，§F3-洞，12/22，還沒推）
+
+外框都是 2 格 #3f2631，程式直接畫，沒有存成圖檔。
+
+| 名稱 | 是什麼 | 用在哪 |
+|---|---|---|
+| `moleKing` | 草帽地鼠王：平常、生氣、拍地、累了各 2 格；普通、困難、惡夢三種顏色 | 坑洞第 3 關 |
+| `miniMole` | 小地鼠 | 坑洞第 2 關 |
+| `bundle、cloth、crate` | 布包、掀開的布、木箱 | 鑑定 |
+| `hat、carrot、coin、shard、potion` | 草帽、蘿蔔、金幣、守田人碎片、藥水 | 坑洞、碎片 |
+| `caveCv` | 三層洞穴的剖面、泥土 | 坑洞 |
+| `dunHole` | 草原地圖上的坑洞（石頭、木樁、繩子） | 草原地圖、洞口小卡 |
+"""
+patch()
