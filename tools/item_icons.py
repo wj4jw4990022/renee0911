@@ -2,7 +2,7 @@
 # 畫法：16×16、形狀圓胖、一種材質只用亮暗兩色＋一小塊白亮點，不畫紋路
 # 用法（repo 根目錄）：python3 tools/item_icons.py        → 直接換掉 js 裡同代號的圖（loot.js、icons6.js、art.js、life.js）
 #                      python3 tools/item_icons.py 圖.png  → 只把全部圖畫成一張給人看，不改程式
-import base64, io, re, sys
+import base64, io, json, re, sys
 from PIL import Image
 INK = (0x3f, 0x26, 0x31, 255)
 rgb = lambda c: tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) + (255,)
@@ -90,6 +90,25 @@ Q = {   # 代號: (名字, 字格, 顏色)
 # 小圖版藥水 10×13（選單「照顧」、他喝藥水、頭上買東西的小牌子）：跟上面的小瓶同一個樣子
 MINI = ['..kk..', '..kK..', '.gggG.', '.rrrR.', 'rWWrrR', 'rWrrrR', 'rrrrRR', 'rrrrRR', '.RRRR.']
 UI = {'照顧':('js/art.js', 'pot_h0'), '體力藥水':('js/life.js', 'pot_s0'), '魔力藥水':('js/life.js', 'pot_m0')}
+# 裝備（§K6-5，方絢 12/22 只要這六張換，其他裝備和寶箱不變）：1 2 3＝照地區換的亮中暗色；弓和杖的木頭色（#bd6c4a #763b36）也會照地區換（loot.js gearGrid）
+GPAL = {'o': '#9fe0ff', 'O': '#4fa8ee', 'S': '#e6edf5', 's': '#a9b8cc', 'W': '#ffffff', 'k': '#bd6c4a', 'K': '#763b36', 'h': '#c98a62', 'H': '#95583f', 'y': '#ffd84a', 'Y': '#f0a030', 'w': '#fff6e4', 'v': '#dcc4a4'}
+GEAR = {
+  'xbow':['..SSSSSSss..', '.SSSsssssss.', 'SS...hH...ss', 'S....hH....s', '.....hH.....', '....1112....', '....2223....', '.....hH.....', '.....hH.....', '....hhHH....'],   # 弩
+  'foot':['..wwwwvv....', '..wwwwvv....', '..111122....', '..1W1122....', '..1111122...', '..111111112.', '..1W11111122', '..1111111122', '..3333333333'],   # 鞋子
+  'shield':['SSSSSSSSSSss', 'SWSSS12SSSss', 'SWSSS12SSSss', 'SSS111122Sss', 'SSS222233Sss', 'SSSSS12SSsss', '.SSSS23SSss.', '.SSSSSSSsss.', '..SSSSSsss..', '...SSSsss...', '....ssss....'],   # 盾
+  'staff':['....oooO....', '...oWooOO...', '...oWooOO...', '.kkoooOOOkk.', '.kkkoOOOkkK.', '..kk1223KK..', '....kkKK....', '.....kK.....', '.....kK.....', '.....kK.....', '.....kK.....', '.....KK.....'],   # 法杖
+  'rod':['.....yy.....', '.....yY.....', '..yyyWyyYY..', '...yyyyYY...', '...yyYYYY...', '....1112....', '....2223....', '.....kK.....', '.....kK.....', '.....kK.....', '.....12.....'],   # 短杖
+  'lance':['.....SS.....', '....WSSs....', '...WSSSss...', '...SSSsss...', '....1112....', '....2223....', '.....hH.....', '.....hH.....', '.....hH.....', '.....hH.....', '.....hH.....', '.....23.....'],   # 長槍
+}
+def gear_rows(rows):   # 12 格寬的字格 → 16×16，外框 a 自動描
+    g = [['.'] * 16 for _ in range(16)]; y0 = 2 + (12 - len(rows) + 1) // 2
+    cells = {(2 + x, y0 + y):c for y, r in enumerate(rows) for x, c in enumerate(r) if c != '.'}
+    for x, y in cells:
+        for dx in range(-2, 3):
+            for dy in range(-2, 3):
+                if abs(dx) + abs(dy) <= 3: g[y + dy][x + dx] = 'a'
+    for (x, y), c in cells.items(): g[y][x] = c
+    return [''.join(r) for r in g]
 def main():
     out = {k:art(r, p) for k, (n, r, p) in Q.items()}; mini = {k:art(MINI, Q[c][2], 10, 13) for k, (f, c) in UI.items()}
     if len(sys.argv) > 1:
@@ -104,6 +123,9 @@ def main():
         else: raise SystemExit('找不到 ' + k)
     for k, (f, c) in UI.items():
         F[f], n = re.subn(r"""(["']%s["']\s*:\s*\[10, ?13, ?["'])data:image/png;base64,[^"']+""" % k, lambda m: m.group(1) + uri(mini[k]), F[f]); assert n == 1, (k, n)
+    a, b = F['js/loot.js'].index('/*GEARIC*/') + 10, F['js/loot.js'].index('/*END*/'); J = json.loads(F['js/loot.js'][a:b])
+    for k, r in GEAR.items(): J[k] = {'r':gear_rows(r), 'p':{'a':'#3f2631', **{c:GPAL[c] for c in sorted(set(''.join(r)) - set('.123'))}}, 'd':J[k]['d']}
+    F['js/loot.js'] = F['js/loot.js'][:a] + json.dumps(J, separators=(',', ':')) + F['js/loot.js'][b:]
     for f, t in F.items(): open(f, 'w', encoding='utf-8').write(t)
-    print('換好', len(out), '張道具圖、', len(mini), '張小圖')
+    print('換好', len(out), '張道具圖、', len(mini), '張小圖、', len(GEAR), '張裝備')
 if __name__ == '__main__': main()
