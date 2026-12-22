@@ -247,7 +247,7 @@ const LZ = {
   horse: { n:'照顧馬',       g:['home', 0], txt:() => `在門口幫${(H().horse || {}).name || '馬'}刷毛` },
   kids:  { n:'陪小孩玩',     g:['stage', 0], txt:() => '在廣場陪小孩玩' },
   guild: { n:'去公會交流',   g:['guild', 0], txt:() => '在公會和冒險者聊天' },
-  stars: { n:'看星星',       get g(){ return starUp() ? ['pond', 0] : ['stage', 0]; },  txt:() => starUp() ? '躺在草地上看星星' : '在廣場等天黑' },
+  stars: { n:'看星星',       get g(){ return starUp() ? ['pond', 0] : ['stage', 0]; },  txt:() => !starUp() ? '在廣場等天黑' : lzLie(H()) ? '躺在草地上看星星' : '去池塘邊看星星' },   // 還在走、還沒躺下，不先寫「躺」
   arm:   { n:'比腕力',       g:['tavern', 1], txt:() => '在酒館比腕力' },
   boss:  { n:'和老闆出去',   g:['tavern', 1], txt:z => ({ meal:'和老闆一起吃飯', walk:'和老闆一起散步', party:'在酒館開慶功宴' })[z.dk || (z.meal ? 'meal' : '')] || '和老闆喝一杯' },
 };
@@ -372,6 +372,13 @@ function strollDx(){ const h = H(), now = performance.now(), z = h && lzOn(h);
   if (p < 3.5) dx = W * p / 3.5; else if (p < 6) { dx = W; mv = false; left = true; } else if (p < 13) { dx = W - 2 * W * (p - 6) / 7; left = true; } else if (p < 14.5) { dx = -W; mv = false; } else dx = -W + W * (p - 14.5) / 2.5;
   LZ_W.dx = dx; LZ_W.mv = mv; LZ_W.left = left; LZ_W.rest = !mv; return dx; }
 const lzAt = (h, k) => { const z = lzOn(h); return z && z.k === k && !lzByed(z) && (k !== 'stars' || starUp()) && heroMap(h) === 'vil' && V.x != null && !V.mv && !V.inside && Math.abs(V.x - VD[LZ[k].g[0]]) < 4; };
+// §I2-3c（方絢 12/22「勇者動作跟經紀人動作，對不起來」）：躺下、蹲下只在這裡判斷，大畫面的他、陪他的你、左上那格都照這裡畫，不要各寫各的
+//   看星星：天黑、走到池塘邊才躺；你陪他去的話，等你也走到他旁邊，兩個人一起躺
+function lzLie(h){ if (!lzAt(h, 'stars')) return false; const z = lzOn(h);
+  if (!z.with || S.agOut || (typeof ME_HM !== 'undefined' && ME_HM)) return true;   // 他自己去的、你已經走了：不用等你
+  return !!(ME_F && !ME_F.out && ME_F.at); }
+const lzCrouch = h => lzAt(h, 'fish') || lzAt(h, 'pray');   // 釣魚蹲在岸邊、祈禱跪著
+const lzHeroPose = (h, now) => ({ lie:lzLie(h), moving:V.mv || !!(LZ_W && LZ_W.mv) || (lzAt(h, 'kids') && Math.floor(now / 1600) % 2 === 1), left:lzAt(h, 'pray') ? false : LZ_W && !V.mv ? LZ_W.left : V.left, crouch:lzCrouch(h) });
 // 聊天、約會：朋友站在勇者右邊，兩人頭上輪流冒泡泡
 // v18.33：你（老闆）的小人：陪他去的時候站在旁邊
 const BOSS_P0 = { seed:'boss-you', name:'老闆', sex:'m', age:34, _cloth:'#2d3a5c' };
@@ -414,7 +421,8 @@ function meFollow(now){
   if (Math.abs(dx) > .3) ME_F.left = dx < 0; else if (at || (ME_MEET.go && !ME_MEET.go.length)) ME_F.left = ME_F.x > villagePos(h)[0];
   ME_F.at = at && !ME_MEET.go && dist < (LZ_W ? 3 : .5);
   ctx.save(); ctx.globalAlpha = Math.min(1, (now - ME_F.born) / 600);
-  drawSprite(ctx, bossP(), Math.round(ME_F.x), Math.round(ME_F.y), ME_F.at && z.k === 'stars', now, { moving:step > .05, left:ME_F.left, noEmo:true });
+  ME_F.lie = ME_F.at && lzLie(h); ME_F.crouch = ME_F.at && lzCrouch(h); ME_F.mv = step > .05;   // §I2-3c：跟他同一個判斷；左上那格（agwalk.js agcWhere）也讀這三個
+  drawSprite(ctx, bossP(), Math.round(ME_F.x), Math.round(ME_F.y), ME_F.lie, now, { moving:ME_F.mv, left:ME_F.left, crouch:ME_F.crouch, noEmo:true });
   ctx.restore();
 }
 function lzShow(now){ const h = H(), mr = gpMornShop(), er = mr || errOn(h), z = er ? { k:'shop' } : lzOn(h); if (!z || heroMap(h) !== 'vil' || V.x == null || V.mv || V.inside) return; const k = z.k, g = er ? ['shop', 0] : lzNow(h); if (!g || g[1] || Math.abs(V.x - VD[g[0]]) >= 4) return;
@@ -1094,7 +1102,7 @@ function drawMap(now){
         if (!['train', 'coach', 'smith'].includes(am.kind) && R.r % 2 && R.p > .75 && R.p < 1) { ox = -2; if (Math.floor(now / 60) % 2) ctx.globalAlpha = h.alpha * vfa * .35; }
         drawSprite(ctx, h, Math.round(hx0 + ox), Math.round(hy0), false, now, { moving:false, left:false, atkT:R.t0 }); ctx.globalAlpha = h.alpha * vfa; }
       else if (view === 'vil' && ride) { drawSprite(ctx, h, Math.round(hx0), Math.round(hy0) - ride, false, now, { moving:false, left:V.left, noEmo:true }); if (RIDE_FRONT) drawRideSpr(ctx, RIDE_FRONT[0], RIDE_FRONT[1], RIDE_FRONT[2], RIDE_FRONT[3], RIDE_AX); }   // §I5：在村子裡騎著馬走
-      else if (view === 'vil') drawSprite(ctx, h, Math.round(hx0), Math.round(hy0), lying || (!V.mv && lzAt(h, 'stars')), now, { moving:V.mv || !!(LZ_W && LZ_W.mv) || (lzAt(h, 'kids') && Math.floor(now / 1600) % 2 === 1), left:lzAt(h, 'pray') ? false : LZ_W && !V.mv ? LZ_W.left : V.left, crouch:!V.mv && (lzAt(h, 'fish') || lzAt(h, 'pray')), noEmo:!V.mv && lzAt(h, 'stars') }); else if (ride !== 'hide') { const fx = heroFx(h, now), foe = h.target || (fx && (fx.ghost || fx.tg)) || scnFoe(h, now), d = foe && foe.x < hx0 ? -1 : 1; let ox = 0, oy = 0;
+      else if (view === 'vil') { const ps = lzHeroPose(h, now); drawSprite(ctx, h, Math.round(hx0), Math.round(hy0), lying || ps.lie, now, { moving:ps.moving, left:ps.left, crouch:ps.crouch, noEmo:lzAt(h, 'stars') }); } else if (ride !== 'hide') { const fx = heroFx(h, now), foe = h.target || (fx && (fx.ghost || fx.tg)) || scnFoe(h, now), d = foe && foe.x < hx0 ? -1 : 1; let ox = 0, oy = 0;
         if (fx && fx.charge) { const p = Math.max(0, now - fx.t) / 1000; if (p > 1.42 && p < 2.2) { ox = -d * Math.round(6 * Math.min(1, (p - 1.42) * 4) * (p < 1.9 ? 1 : (2.2 - p) / .3)); if (p < 1.75 && Math.floor(now / 60) % 2) ctx.globalAlpha = h.alpha * .35; } }   // v17.45：魔王反擊，被擊退
         else if (view === 'wild' && (!fx || fx === HFX || fx.hx)) { const q = ffHero(h, now, FGT.L.length ? (FGT.L[FGT.L.length - 1].left ? 1 : -1) : d); ox = q.ox; oy = q.oy; FGT.tint = q.tint; }   // §D1-5
         else if (fx) { const p = Math.max(0, now - fx.t) / 1000, ha = fxHitAge(fx, now) / 1000, pd = p - fxDly(fx); if (ha > -.02 && ha < .28) ox = d * 2; if (fx.hurt && !fx.kill && pd > .72 && pd < .95) { ox = -d * 2; if (Math.floor(now / 60) % 2) ctx.globalAlpha = h.alpha * .35; } }   // 出手往前踏、被打到往後退＋閃

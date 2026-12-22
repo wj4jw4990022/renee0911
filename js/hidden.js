@@ -4,7 +4,7 @@
 //       條件對上（時間、地點、天氣、他在做什麼）就開演；沒聽過傳聞也可能撞見，只是機會小很多。一個月最多一件，每件一生一次
 'use strict';
 const hz = (h, z) => h.act === 'hunt' && h.zone === z;
-const atLz = (h, k) => typeof lzAt === 'function' && lzAt(h, k);
+const atLz = (h, k) => typeof lzAt === 'function' && lzAt(h, k) && (k !== 'stars' || lzLie(h));   // §I2-3c：看星星等躺好了才算
 const mon = () => S.day % 12, inSea = (...ms) => ms.includes(mon());
 const vName = () => { const v = (S.npcs || []).find(n => n.role === 'villager' && n.alive); return v ? v.name : '麵包店的小蜜'; };
 const nName = r => { const n = (S.npcs || []).find(x => x.role === r && x.alive); return n ? n.name : ''; };
