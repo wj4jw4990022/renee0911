@@ -203,7 +203,7 @@ const g5LzBusy = () => !!S.lz && S.lz.day === dk() && (!!S.lz.with || S.lz.k ===
 const g5Tav = f => { if (V.inside !== 'tavern') return f(); V.inside = 'home'; try { return f(); } finally { V.inside = 'tavern'; } };
 const g5Home = (h, from) => g5VilOk(h, true) && (!V.inside || V.inside === 'home' && hourOf() >= from);
 const g5Nite = h => h.act === 'mission' && !!h.mission && (nightJob(h.mission) || !!h.mission.nite);   // 今晚要上夜班
-const g5ArmWk = () => S.day === 4 && wkOf() === 2 && (S.gen || 1) === 1 && g5().arm == null;   // 這週留給比腕力：新功能卡（ui.js featTick）、森林每月那一樣（zoneguide.js zgMonth）都往後挪一週
+const g5ArmWk = () => S.day >= 4 && S.day <= 8 && wkOf() === 2 /* 那週沒演到，之後每個月第 3 週也留，最多留到第 9 個月 */ && (S.gen || 1) === 1 && g5().arm == null;   // 這週留給比腕力：新功能卡（ui.js featTick）、森林每月那一樣（zoneguide.js zgMonth）都往後挪一週
 function g5ArmDue(h){ const G = g5(); return G.arm == null && !g5First1() && S.day >= 4 && wkOf() >= (S.day > 4 ? 1 : 2) && G.m !== S.day && S.featWk !== dk() && !!g5Smith() && !!g5Tao() && !(h.date && h.date.day === dk()) && !S.agOut && hourOf() < 20.5 && !g5Nite(h) && !g5EveDue(h); }   // 做委託 18:30 才收工、你跑業務回來也趕得上；第 5 個月沒演到，之後第 2 週起就補
 function g5ArmAsk(h){ const G = g5(), hr = hourOf(); if (!g5ArmDue(h) || hr < 17.5 || S.bq || g5LzBusy() || popBusy() || !g5Tav(() => g5Home(h, 17.5)) || V.inside === 'tavern' && S.lz && S.lz.k === 'arm') return;   // 他自己已經在比了就不問
   G.arm = dk(); G.m = S.day; S.bq = { q:{ key:'g5arm', text:g5H('老葛今晚要跟我比腕力。來幫我加油？'), opts:['走，我去', '你去就好'], data:{}, bid:Date.now() + '' + ri(0, 9999) }, hn:h.name, wk:dk(), h0:hr, slot:'pm', seen:0, fade:0 }; bqDraw(); save(); }
