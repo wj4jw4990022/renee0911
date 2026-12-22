@@ -8,7 +8,7 @@ function monthSnap(h){ const y = typeof yr === 'function' ? yr() : {}; return { 
 // 他提到這個月真的發生過的一件事（照紀錄裡這個月的事挑；每個月不講同一句）
 const MC_LINE = [
   [/守門|精英怪|魔王/, 'good', 'boss', null, /打倒了/],   // 要真的打倒才說：把守門排進行程那一行也是好消息
-  [/重傷|受傷|生病/, '', 'sick'],
+  [/^(重傷|生病|病情惡化)$/, '', 'sick'],   // 整個分類名一樣才算：「同伴受傷」是別人的事
   [/晉升/, 'good', 'rank'],   // 「晉升」都是事務所升格
   [/轉職/, 'good', ['這個月換了新的稱呼，還有點不習慣', '升上去了。你有沒有覺得我走路比較有風']],
   [/心願達成/, 'good', ['心願實現的那天，我到現在想到還會笑', '想了那麼久的事，真的做到了']],
@@ -34,7 +34,8 @@ const MC_LINE = [
   [/疲勞/, '', ['這個月我說累的時候，你有聽到嗎', '這個月一直睡不飽……']],
   [/過勞|倦怠|擺爛/, 'bad', ['這個月我真的很累。不是身體，是心裡', '這個月有幾天，我連武器都不想拿']],
   [/退休/, '', ['這個月跟你提的那件事，我是認真的', '退休的事不急，但我會一直想']] ];
-function monthLine(h, m, a, b){ const E = (S.msgs || []).filter(x => x.d === m && x.k && x.k.indexOf('ev') === 0 && x.g !== '村子' && x.g !== '日記' && x.g !== '新功能');
+function monthLine(h, m, a, b){ const K = S.gen + '/' + m; if (S.mcK && S.mcK[0] === K) return S.mcK[1]; const t = monthLine0(h, m, a, b); S.mcK = [K, t]; return t; }   // 同一張卡重開，講同一句
+function monthLine0(h, m, a, b){ const E = (S.msgs || []).filter(x => x.d === m && x.k && x.k.indexOf('ev') === 0 && x.g !== '村子' && x.g !== '日記' && x.g !== '新功能');
   const cand = [], wd = famMonth(h, m); if (wd) { const p = wd.filter(t => t !== S.mcLast); return S.mcLast = pick(p.length ? p : wd); }   // §B7 另一半過世那個月
   if (famGrief(h, m)) return '這個月辛苦你了。我也是';   // §I2-5b 家裡出事、另一半剛過世：不說裝備、打贏、平平安安這些
   MC_LINE.forEach(([re, kd, L, ok, tx]) => { const hit = E.find(x => re.test(x.g) && (!kd || x.k.indexOf(kd) > 0) && (!tx || tx.test(x.t || ''))); if (hit && (!ok || ok(a, b))) cand.push(...(typeof L === 'string' ? lmMon(L, h) : L)); });   // §I7-8 L 是名字＝照個性說（lines_more.js LM_MON）
@@ -42,6 +43,7 @@ function monthLine(h, m, a, b){ const E = (S.msgs || []).filter(x => x.d === m &
   if (!cand.length) { if (kills >= 20) cand.push(`這個月打了 ${kills} 隻，手都酸了`, `${kills} 隻。我有在數`); if (b.lv > a.lv) cand.push(`升到 Lv${b.lv} 了。慢慢來，但有在往前`); if (h.mood < 35) cand.push('這個月有點悶。說不上來為什麼', '這個月……普通。下個月會好一點吧'); if (b.trust - a.trust >= 5) cand.push('這個月跟你講話，比較不用想那麼多了'); }
   // v21.29（第四輪試跑問題 A）：那個月有壞事卻沒對到上面任何一類，也不能說「平平安安」
   if (!cand.length && (E.some(x => x.k.indexOf('bad') > 0))) cand.push('這個月不太順。下個月會好一點吧', '這個月發生了一些事……我還在想', '這個月辛苦你了。我也是');
+  { const P = S.pay && S.pay.last; if (!cand.length && (h.bedDays > 0 || (P && P.d === m && P.bed))) cand.push('這個月不太順。下個月會好一點吧', '這個月辛苦你了。我也是'); }   // 這個月都在躺，不說「什麼事都沒有」
   if (!cand.length) cand.push(...lmMon('calm', h));
   const t = lmPick(cand, 'mon'); S.mcLast = t; return byeNm(t); }
 function monthCardHTML(h, m, a, b){ const fin = (S.finH || []).filter(x => x.d === m).pop(), c = fin ? fin.c : {}, inc = Object.values(c).filter(v => v > 0).reduce((s, v) => s + v, 0), out = -Object.values(c).filter(v => v < 0).reduce((s, v) => s + v, 0);

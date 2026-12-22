@@ -2043,13 +2043,12 @@ function showSummary(a){
   const weeks = b.k - (a.k != null ? a.k : a.day * WK), months = weeks >= WK ? Math.round(weeks / WK) + ' 個月' : weeks + ' 週'; if (weeks < 1) return;   // v21.28：不到一個月寫幾週
   const evs = S.msgs.filter(m => m.d >= a.day && m.k.startsWith('ev') && m.g !== '村子' && m.g !== '日記').slice(-8);
   const nws = (S.news || []).slice(a.nw).slice(-3);
-  const hurtN = S.msgs.filter(m => m.d >= a.day && /^(累倒|過勞|重傷|意外|生病|病情惡化)$/.test(m.g)).length;   // v21.33：這段時間倒下或受傷過，招呼那句不說「一切都好」；離線改成照常打怪後，也不再說「很悠閒」「好好休息」
   // 種田台詞對上收成（開發者 12/15 三項都選甲）：有種田才提田，講他真的收到的東西（不寫數字，數字在下面卡片上）；每週收的量固定，不說「收成不錯」
   const fw0 = (S.farmN || 0) - (a.farmN || 0), cr0 = (S.cropN || 0) - (a.cropN || 0), crN0 = matName(S.cropK || farmKey());
   const hurtOff = S.msgs.filter(m => (m.w != null && a.k != null ? m.w >= a.k : m.d >= a.day) && /^(累倒|過勞|重傷|意外|生病|病情惡化)$/.test(m.g)).length;   // 檢查員：照週算，不把你離開前同一個月的傷算進來
   const farmSay = fw0 > 0 ? `${fw0 >= weeks * .6 ? '這陣子我都在田裡，' : `我去田裡種了${fw0 >= 2 ? '幾' : '一'}週，`}${cr0 > 0 ? `${crN0}都放倉庫了` : '工錢我自己收著'}` : '';
   const FG = typeof famGreet === 'function' ? famGreet(h) : null;   // §I2-5b
-  const greet = FG ? FG.t : lmHi(h, hurtN, farmSay), hiQ = !FG && ['grief', 'hurt', 'low'].includes(lmHiK(h, hurtN));   // §I7-8 照個性說（lines_more.js）；受過傷、心情不好時不接趣事
+  const greet = FG ? FG.t : lmHi(h, hurtOff, farmSay, S.msgs.some(m => (m.w != null && a.k != null ? m.w >= a.k : m.d >= a.day) && /^(累倒|過勞|重傷)$/.test(m.g))), hiQ = !FG && ['grief', 'hurt', 'low'].includes(lmHiK(h, hurtOff));   // §I7-8 照個性說（lines_more.js）；受過傷、心情不好時不接趣事
   const al = (typeof albLoad === 'function' ? albLoad() : []).filter(p => (p.d || 0) >= a.day && p.g === S.gen);
   const want = () => (S.wantQ || []).length;
   const row = (k, ic, t, sub, tag, pk, det) => `<button class="pb awr${pk ? ' pk' : ''}" data-aw="${k}"${det ? ' aria-expanded="false"' : ''}><span class="awi">${IC(ic, 2)}</span><div><b class="f16">${t}</b>${sub ? `<small>${sub}</small>` : ''}</div>${tag ? `<span class="awb">${tag}</span>` : ''}<span class="awar">${det || /^(alb|etc|want|gu)$/.test(k) ? '›' : ''}</span></button>${det ? `<div class="awdet" hidden>${det.map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>` : ''}`;   // 草圖甲（開發者 12/15「依建議」）：一張卡一行重點，細節點了在下面打開
