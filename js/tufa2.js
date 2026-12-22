@@ -267,7 +267,7 @@ function tfAgentDraw(now){ const o = S.agOut, y = 141; if (!o || offline) { TF_S
     else { const run = tfK(p, 1100, 4000), cxx = Math.round(X - run * run * 160); if (V.look && V.look.me) V.look.b.x = cxx - 1;   // 修好了：你和車夫走回車上（上車淡出），馬車開走（你在車上）
       tfFade(1 - tfK(p, 3200, 4000), () => drawRideSpr(ctx, 'coach_' + (p > 1100 ? Math.floor(now / 170) % 4 : 0), cxx, y + 1, true));
       if (p < 1000) tfFade(1 - tfK(p, 700, 1000), () => { tfDraw(bossP(), tfLerp(X - 24, X - 8, p / 700), y, now, { moving:p < 700, left:false }); tfDraw(TFP.drv, tfLerp(X + 20, X + 8, p / 700), y, now, { moving:p < 700, left:true }); }); } }
-  if (o.tf === 'tea') { const P = agPos(o), dx = agDestX(o.ck || o.k) + 22; if (!P) return;
+  if (o.tf === 'tea') { const P = agPos(o), dx = agDestX(o.ck || o.k) + 22, y = capY(1); if (!P) return;
     pR2(dx - 9, y - 11, 20, 6, TFO); pR2(dx - 7, y - 9, 16, 2, '#8a5a3a'); pR2(dx - 1, y - 6, 3, 7, TFO);   // 商會門口的露天茶桌（這一趟都擺著）
     if (P.w === 'in' && P.q > .45 && P.q < .97) { const q = P.q, door = dx - 22, out = tfK(q, .45, .5), back = tfK(q, .92, .97), sit = out >= 1 && back <= 0;
       const a = Math.min(tfK(q, .45, .46), 1 - tfK(q, .96, .97)), bx = sit ? dx - 16 : back > 0 ? tfLerp(dx - 16, door, back) : tfLerp(door, dx - 16, out), mx = sit ? dx + 18 : back > 0 ? tfLerp(dx + 18, door + 4, back) : tfLerp(door + 4, dx + 18, out);

@@ -85,7 +85,7 @@ const HW_SPD = { light:.6, heavy:.45 }, hwOn = h => !!(h && h.hw && h.act === 'b
 const RY0 = 136, RY1 = 148, WY0 = RY1 - 14, WY1 = RY1 - 4;   // v20.49（開發者 12/7 截圖圈起來「淺綠色那一條才是道路，現在站的是剖面圖的土地」）：走動範圍移到淺綠色草地上 134～144（下面的土塊是剖面）   // v19.78（開發者 12/6「勇者與怪物應該貼著地面，現在卻懸浮了」）：走動的範圍 WY0～WY1 從路面上方 136～148 移到路面上 148～158（路面 146～162），RY1 還是地面線
    // v19.59（12/6 14:24 開發者選甲：照草圖 02-03 改成樹腳下一條細路）：勇者和怪物走在細路上；野外勇者和怪物活動的範圍（v17.34：路面縮成和村子一樣 124～150，怪物站在路上）
 // 依序：草原、森林、王都、荒地、礦坑、海岸、雪山、魔王城；越遠越長
-const WSEG = [['z', 0, 630], ['z', 1, 440], ['cap', -1, 480], ['z', 2, 470], ['z', 3, 500], ['z', 4, 530], ['z', 5, 570], ['z', 6, 640]];   // v19.61 草原加寬（02-05）、v19.64 再加寬放草藥田、v19.65 每條路線加寬 180、v19.67（開發者 16:01 選甲）草原再加寬 200，農田和岔路口中間一片打怪區   // v19.70：王都加寬（城堡、兩棟皇室房屋、驛站、一台馬車）
+const WSEG = [['z', 0, 630], ['z', 1, 440], ['cap', -1, 800], ['z', 2, 470], ['z', 3, 500], ['z', 4, 530], ['z', 5, 570], ['z', 6, 640]];   // v19.61 草原加寬（02-05）、v19.64 再加寬放草藥田、v19.65 每條路線加寬 180、v19.67（開發者 16:01 選甲）草原再加寬 200，農田和岔路口中間一片打怪區   // v19.70：王都加寬（城堡、兩棟皇室房屋、驛站、一台馬車）
 const WSEG_OLD64 = [430, 260, 140, 290, 320, 350, 390, 460];   // 舊存檔換算位置用
 const CAP = { x0:0, x1:0 };
 let WW = VW + 24;
@@ -1193,7 +1193,7 @@ function mapClick(x, y){
   if (mt.elite && ZONES[mt.elite.z].map === view && Math.hypot(x - mt.elite.x, y - mt.elite.y) < 16) return toast(`${ELITE_N[mt.elite.z]}：在${ZONES[mt.elite.z].n}打怪時可能遇上，打贏有大獎，打輸可能重傷`);
   if (mt.lost && ZONES[mt.lost.z].map === view && Math.hypot(x - mt.lost.x, y - mt.lost.y) < 14) return toast(`迷路的旅人：讓${h.name}去${ZONES[mt.lost.z].n}打怪就有機會找到他`);
   if ((mt.chests || []).some(c => ZONES[c.z].map === view && Math.hypot(x - c.x, y - c.y) < 12)) return toast(`寶箱：去那一區打怪時有機會打開`);
-  if (x >= CAP.x0 && x <= CAP.x1) return toast('王都：事務所任務的大客戶和武鬥大會都在這裡');
+  if (x >= CAP.x0 && x <= CAP.x1) return capTap(x, y) || toast('王都：事務所任務的大客戶和武鬥大會都在這裡');
   const z = ZONES.findIndex(Z => x >= Z.rect[0] && x <= Z.rect[2] + 14);
   if (z < 0) return;
   if (!zoneOpen(z)) return toast(`${ZONES[z].n}還沒開放：要先打倒${ZONES[z - 1].n}的守門`);
@@ -2603,10 +2603,10 @@ function drawZoneBack(z, x0, x1, bm){
   else if (z === 5) [.1, .35, .62, .85].forEach((k, i) => drawBld(ctx, 'mountain', at(k) - 24, 56 + (i % 2) * 8, 48, 62 - (i % 2) * 8, 'day'));
   else if (z === 6) { ctx.fillStyle = 'rgba(40,20,60,.35)'; ctx.fillRect(x0, 0, w, 118); drawBld(ctx, 'darkcastle', x1 - 96, 28, 76, 90, 'day'); }
 }
-const CAPG = [RY1, RY1 - 110, RY1 - 214], CAPST = () => [{ lo:CAP.x0 + 334, hi:CAP.x0 + 302 }, { lo:CAP.x0 + 56, hi:CAP.x0 + 90 }];   // 王都三層的路面、石階（lo＝下面那層的 x、hi＝上面那層的 x）
+const CAPG = [RY1, RY1 - 110, RY1 - 214], CAPST = () => CAP_ST.map(([lo, hi]) => ({ lo:CAP.x0 + lo, hi:CAP.x0 + hi }));   // 王都三層的路面、石階（lo＝下面那層的 x、hi＝上面那層的 x）
 function capBase(a, b, G, ST){   // v22.35：王都不會動的部分（城牆、塔樓、三層擋土牆、石板路、草地、石階），先畫好存起來（bgCache）
   VG.fillStyle = '#b0aaa0'; VG.fillRect(a, G[2] - 70, b - a, 64); for (let x = a; x < b; x += 12) VG.fillRect(x, G[2] - 76, 6, 6);   // 最後面的城牆
-  VG.fillStyle = '#a6a096'; [a + 30, a + 236, b - 56].forEach(tx => { VG.fillRect(tx, G[2] - 100, 26, 94); [0, 10, 20].forEach(k => VG.fillRect(tx + k, G[2] - 106, 5, 6)); });   // 塔樓
+  VG.fillStyle = '#a6a096'; [a + 30, a + 206, a + 478, a + 610, b - 56].forEach(tx => { VG.fillRect(tx, G[2] - 100, 26, 94); [0, 10, 20].forEach(k => VG.fillRect(tx + k, G[2] - 106, 5, 6)); });   // 塔樓
   const tier = i => { const g = G[i], bot = i ? G[i - 1] - 8 : g + 3 * DH + 60;   /* §美-1 v23.09（第 2 條）：牆往下補滿到下面那層的路，中間不再露出一條天空 */
     VG.fillStyle = '#968c80'; VG.fillRect(a, g + 8, b - a, bot - g - 8); VG.strokeStyle = '#807769'; VG.lineWidth = 1; for (let y = g + 12; y < bot; y += 8) for (let x = a + ((y / 8 | 0) % 2) * 10; x < b; x += 20) VG.strokeRect(x + .5, y + .5, 18, 6);   // 擋土石牆
     VG.fillStyle = '#6e665e'; VG.fillRect(a, g + 8, b - a, 2);
@@ -2618,21 +2618,7 @@ function capBase(a, b, G, ST){   // v22.35：王都不會動的部分（城牆�
     if (!o) { VG.fillStyle = WC.ol; VG.fillRect(Math.round(x - 11), Math.round(yt) - (i < n - 1 ? 2 : 0), 22, Math.ceil(yb - yt) + 2); continue; }   // §美-1 v23.09（第 3 條）：先鋪一圈粗邊，再畫石階
     VG.fillStyle = '#d2ccc4'; VG.fillRect(Math.round(x - 9), Math.round(yt), 18, Math.ceil(yb - yt)); VG.fillStyle = '#bab4ac'; VG.fillRect(Math.round(x - 9), Math.round(yt) + 3, 18, Math.max(0, Math.ceil(yb - yt) - 3)); VG.fillStyle = '#787068'; VG.fillRect(Math.round(x - 9), Math.round(yt), 18, 1); VG.fillRect(Math.round(x - 9), Math.round(yt), 1, Math.ceil(yb - yt)); } });   // 石階
 }
-function drawCapital(now, h){ const a = CAP.x0, b = CAP.x1 + 14, G = CAPG, ST = CAPST(), night = (() => { const hr = hourOf(); return hr >= 19 || hr < 6; })();
-  const put = (nm, x, g, sc) => { const F = BFRONT[nm], im = BFIMG[nm]; if (!F || !im || !im.complete) return; const w = Math.round(F[0] * (sc || 1)), hh = Math.round(F[1] * (sc || 1)); ctx.drawImage(im, Math.round(x), Math.round(g - 6 - hh), w, hh); };
-  ctx.fillStyle = VC.sky1; ctx.fillRect(a, -2000, b - a, 2000 + G[2]);
-  { const y0 = Math.floor(G[2] - 110), y1 = Math.ceil(G[0] + 8 + 3 * DH + 64), x0 = Math.floor(a), x1 = Math.ceil(b), o = bgCache('cap', [x0, x1, y0, y1].join(), x0, y0, x1 - x0, y1 - y0, 1, () => capBase(a, b, G, ST)); if (!bgBlit(o)) capBase(a, b, G, ST); }   // v22.35：先畫好存起來
-  put('castle', a + 162, G[2], 1.5); put('redhouse', a + 150, G[1]); put('bluehouse', a + 250, G[1]);
-  put('coachstop', a + 152, G[0]); nameTag(ctx, '驛站', a + 194, G[0] - 76, 'npc');
-  put('capgate', a + 15, G[0] + 4); nameTag(ctx, '王都', a + 72, G[0] - 76, 'hero');   // 入口的石拱門（開發者 12/17 選 Google AI 重畫的：亮藍塔頂、拱門下空的；拱門中間對齊原本的 a + 72）
-  const co = rideCanvas('coach_0', 'ride'); ctx.drawImage(co, Math.round(CAPCOACH() - co.width / 2), G[0] + 2 - co.height);   // 一台馬車
-  [[a + 141, 0], [a + 362, 0], [a + 236, 1], [a + 470, 1]].forEach(([x, t]) => { const g = G[t]; akPut(ctx, akLamp(night), x + 1, g - 4);   // §美-1 v23.09（第 3 條）：石座、鐵桿、金頂玻璃燈罩，外框 2 格
-    if (night) { ctx.fillStyle = 'rgba(255,226,122,.18)'; ctx.beginPath(); ctx.arc(x + 1, g - 33, 15, 0, 7); ctx.fill(); } });   // 路燈（晚上亮）
-  const gd = rideCanvas('guard', 'wild'); [[a + 300, a + 360, 0, 0], [a + 60, a + 130, 1, 1.3], [a + 340, a + 440, 1, .7], [a + 120, a + 160, 2, 0], [a + 330, a + 370, 2, 2]].forEach(([x0, x1, t, ph]) => {   // 衛兵巡邏
-    const q = (Math.sin(now / 4000 + ph) + 1) / 2, x = x0 + (x1 - x0) * q, left = Math.cos(now / 4000 + ph) < 0; ctx.save(); ctx.translate(Math.round(x), G[t] - gd.height); if (left) { ctx.scale(-1, 1); ctx.drawImage(gd, -gd.width / 2, 0); } else ctx.drawImage(gd, -gd.width / 2, 0); ctx.restore(); });
-  if (typeof gwCapGate === 'function') gwCapGate();   // §K0-3：往荒地的城門（gwin.js）
-  if (typeof drawExit === 'function') drawExit(signX('c'), G[0] - 1, ['荒地', '海岸']);   /* v19.86：王都大街最右端一根路標、兩塊牌子 */   // v19.72：王都大街右端兩條小路
-  if (CAPB && performance.now() - CAPB.t < 1600 && h && !heroHidden(h)) ENC_BUB = [CAPB.text, h.x, h.y, 24]; }
+// 王都的房子、路人、路燈：capital.js drawCapital（§B1-2 方絢 12/22 加寬）
 function drawWild(now){
   const hw = 180 / cam.z, L = cam.x - hw - 40, R = cam.x + hw + 40; if (R < VW) return;
   const hr = hourOf(), bm = hr >= 20 || hr < 6 ? (hr >= 23 || hr < 6 ? 'late' : 'night') : 'day', h = H();
@@ -2640,7 +2626,7 @@ function drawWild(now){
   ctx.drawImage(wildGround(), VW, 0, WW - VW, VH);
   // v19.71（開發者 16:26「王都比擬村莊製作，之後會在王都裡加很多東西」→ 16:27 依建議 → 16:28 草圖_王都三層「可以」）：
   //   上中下三層、石砌擋土牆、石階連起來（大街→中層在右、中層→上層在左）、石板地、最後面有塔樓的城牆、路燈晚上亮、衛兵巡邏；
-  //   大街：「王都」路牌（入口）、驛站、馬車；中層：兩棟皇室房屋；上層：城堡；其他是空地（以後蓋建築）
+  //   §B1-2 方絢 12/22：大街＝驛站、大武具店、大劇院、分部、往荒地的城門；中層＝商會、拍賣場、貴族、大競技場；上層＝王城
   if (CAP.x1 + 14 > L && CAP.x0 < R) drawCapital(now, h);
   ZONES.forEach((Z, z) => { const [x0, , x1] = Z.rect; if (x1 < L || x0 > R) return;
     drawZoneBack(z, x0, x1, bm); if (typeof drawUnder === 'function') drawUnder(z, now, L, R);
@@ -2681,7 +2667,7 @@ function drawWorldMini(now){
 var CAMLOCK = false;   // v19.54：鏡頭鎖在勇者身上（他的腳固定在螢幕正中間的高度）
 function worldCam(h, hm, now){
   { const g = typeof gwCam === 'function' ? gwCam(h, now) : null; if (g) { CAMLOCK = true; V.cx = null; return g; } }   // v22.48：打倒守門的勝利畫面，鏡頭先拉近、再看出口
-  { const b = typeof vlkOn === 'function' ? vlkOn(h) : null; if (b) { CAMLOCK = true; V.cx = null; if (V.look.me && b.x > GX + 1.5) return [b.x + b.w / 2, 137, Math.max(360 / 160, SH / (VH + 3 * DH + 40))];   /* v21.96：鏡頭跟著跑業務的你，你在野外 */ return [b.x + b.w / 2, V_WALK + VOFF[b.t], Math.max(360 / 160, SH / (VH - VTOP))]; } }   // v21.60：看村子別的地方（js/vlook.js）
+  { const b = typeof vlkOn === 'function' ? vlkOn(h) : null; if (b) { CAMLOCK = true; V.cx = null; if (V.look.me && b.x > GX + 1.5) return [b.x + b.w / 2, b.y ?? 137, Math.max(360 / 160, SH / (VH + 3 * DH + 40))];   /* v21.96：鏡頭跟著跑業務的你，你在野外 */ return [b.x + b.w / 2, V_WALK + VOFF[b.t], Math.max(360 / 160, SH / (VH - VTOP))]; } }   // v21.60：看村子別的地方（js/vlook.js）
   const z = SH / VH, panning = V.pan != null && ((V.drag && V.drag.moved) || now - V.panT < 3500); if (!panning) V.pan = null;
   const gone = ['dead', 'retired', 'left'].includes(h.act) || (heroHidden(h) && !(typeof postIn === 'function' && postIn(h)));   // v21.91：進據點過夜時鏡頭留在小屋門口（原本跳回村子的事務所，暗下來前閃一下村子）
   const vp = hm === 'vil' ? villagePos(h) : null; let x = panning ? V.pan : hm === 'vil' ? vp[0] : gone ? VD.office : h.x;
@@ -2716,7 +2702,7 @@ function pickMode(h, fromX, toX){
 }
 // 這段路要幾小時
 function legHours(h, mode, fromX, toX){
-  const dist = Math.abs(toX - fromX);
+  const dist = Math.abs(toX - fromX) - capCut(fromX, toX);   // §B1-2：王都加寬後，走一趟的時間照原本
   if (mode === 'tele') return .3;
   if (mode === 'horse' && hsCross(fromX, toX)) { const seg = hsCross(fromX, toX); return RIDE_H(h) + Math.max(0, dist - seg) / (UPH.horse * WILD_K * horseSpd(h)); }   // §I5-2 12/22：騎馬去王都約 1 小時（路上演趕路畫面，horse.js）
   if (mode === 'coach') { const lo = Math.min(fromX, toX), hi = Math.max(fromX, toX), seg = Math.max(0, Math.min(hi, COACH_B()) - Math.max(lo, COACH_A()));

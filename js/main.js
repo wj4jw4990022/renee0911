@@ -11,7 +11,9 @@ function fixHero(h){
   if (h.wv === 61) { if (h.x > 1827) h.x += 100; if (h.tx > 1827) h.tx += 100; h.wv = 64; }   // v19.64：草原再加寬 100
   if (h.wv === 64) { const mapX = x => { let o0 = VW_OLD + 24, n0 = VW_OLD + 24; for (let i = 0; i < WSEG.length; i++) { const ow = WSEG_OLD64[i], nw = WSEG[i][2]; if (x < o0 + ow + 14) return x < o0 ? x : n0 + Math.min(x - o0, nw); o0 += ow + 14; n0 += nw + 14; } return x - o0 + n0; }; h.x = mapX(h.x); h.tx = mapX(h.tx); h.wv = 65; }   // v19.65：路線加寬，舊存檔位置跟著挪
   if (h.wv === 65) { if (h.x > 1941) h.x += 200; if (h.tx > 1941) h.tx += 200; h.wv = 67; }   // v19.67：草原再加寬 200
-  if (h.wv === 67) { if (h.x > 2595) h.x += 340; if (h.tx > 2595) h.tx += 340; h.wv = 70; }   // v19.70：王都加寬 340
+  if (h.wv === 67) { if (h.x > 2595) h.x += 340; if (h.tx > 2595) h.tx += 340; h.wv = 70; }
+  if (h.wv === 70) { const e = CAP.x0 + 494, mv = x => x > e ? x + 320 : x; h.x = mv(h.x); h.tx = mv(h.tx); if (h.campX != null) h.campX = mv(h.campX); if (h.dlv) { h.dlv.x = mv(h.dlv.x); (h.dlv.tr || []).forEach(p => { p[0] = mv(p[0]); }); } h.leg = null; h.wv = 71; }   // §B1-2 12/22：王都 480 → 800，荒地以後往右挪 320
+  // v19.70：王都加寬 340
   h.mem = h.mem || []; h.charms = h.charms || [];
   if (!h.kidWish) h.kidWish = h.goal === 'family' ? 'want' : h.goal === 'dink' ? 'no' : pickKid();
   if (!GOALS[h.goal]) h.goal = V3MAP[h.goal] || pickGoal(h.trait);
@@ -72,7 +74,7 @@ const GAME_VER = '21.28';
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
 function exportNag(){ try { const k = 'guyongzhe_expnag', t = +localStorage.getItem(k) || 0; if (!t) { localStorage.setItem(k, Date.now()); return; } if (Date.now() - t < 14 * 864e5 || !S || S.day < 6) return; localStorage.setItem(k, Date.now()); ev('', '存檔', '好一陣子沒備份了：到「設定 › 搬家 › 匯出」把存檔那串文字存起來，換手機、清瀏覽器都不怕'); } catch (e) {} }
 setTimeout(exportNag, 60000);
-function save(){
+function save(){ if (S && S.hero && !S.hero.wv) S.hero.wv = 71;   /* §B1-2：新勇者的位置本來就是新的，讀檔不用再挪 */
   if (noSave) return; S.vw = [VW, GX]; if (OFFP) S.lastSave = OFFP.base;   /* 還有一段沒補算：離開的時間先不動，這時重開也補得回來 */ else { S.lastSave = tNow(); S.maxSeen = Math.max(S.maxSeen || 0, S.lastSave); } S.sv = GAME_VER;   // v21.28（清單 8）：存檔記是哪一版存的
   const js = JSON.stringify(S);
   try { localStorage.setItem(SAVE_KEY, js); } catch (e) {}

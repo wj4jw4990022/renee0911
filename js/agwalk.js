@@ -25,15 +25,15 @@ function agModeOf(k){ const L = agModes(k); if (BZSEL && BZSEL.k === k && L.incl
 const CLS_B = { kou:'guild', ren:'tavern', yan:'temple', spd:'station' };   // v21.99（開發者 12/15 選甲「上課跟跑業務一樣走過去」）：上課的地方；神殿在上層，走到階梯口就算上去了
 function agDestX(k){ if (typeof k === 'string' && k.startsWith('cls:')) { const b = CLS_B[k.slice(4)] || 'guild'; return (VT[b] || 0) ? stairOf(0, true, VD.office, VD[b]).lo : VD[b]; }
   if (k === 'guild') return VD.guild; if (k === 'vil') return VD.stage; if (k === 'under') return VD.tavern;
-  if (k === 'mer') return CAP.x0 + 120; if (k === 'noble') return CAP.x0 + 400; return ZONES[agOutDz()].rect0[0] + 30; }   // 採集工分地區（開發者 12/15「要越走越遠」）：選哪一區的據點就走到那區入口
+  if (k === 'mer' || k === 'noble') return capDoor(k); return ZONES[agOutDz()].rect0[0] + 30; }   // 採集工分地區（開發者 12/15「要越走越遠」）：選哪一區的據點就走到那區入口
 const agOutDz = () => (S && S.agOut && S.agOut.k === 'out' && S.agOut.oz) || (typeof agOutZ === 'function' ? agOutZ() : 1);
 const agFare = k => k !== 'out' ? BIZ[k].fare : Math.round(BIZ.out.fare * (ZONES[agOutDz()].rect0[0] - GX) / (ZONES[1].rect0[0] - GX) / 10) * 10;   // 車費照遠近：森林 120，越遠越貴   // 商會在王都大街、貴族在城堡那頭；據點在森林入口
 // 單程的每一段：{ w:'vil'|'wild'|'coach', x0, x1, hr }
 function agRoute(k, m, fx){ const sp = agSpdMul(), rd = m === 'horse' ? UPH.horse / UPH.walk : 1, L = [], dx = agDestX(k), off = fx == null ? VD.office : fx;   // fx：不是從事務所出門（陪完他直接從那裡走）
-  const walk = (w, x0, x1) => L.push({ w, x0, x1, hr:Math.abs(x1 - x0) / ((w === 'vil' ? AGW_VIL : UPH.walk) * sp * rd) });
+  const walk = (w, x0, x1) => L.push({ w, x0, x1, hr:(Math.abs(x1 - x0) - (w === 'wild' ? capCut(x0, x1) : 0)) / ((w === 'vil' ? AGW_VIL : UPH.walk) * sp * rd) });
   if (!AGW_FAR[k]) { walk('vil', off, dx); return L; }
   walk('vil', off, GX);
-  if (m === 'coach') { const cx = AGW_FAR[k] === 'cap' ? CAPCOACH() : dx; L.push({ w:'coach', x0:GX, x1:cx, hr:.25 }); if (cx !== dx) walk('wild', cx, dx); return L; }   // 等車 15 分鐘，坐上去一下就到（跟勇者的驛馬車一樣）
+  if (m === 'coach') { const cx = AGW_FAR[k] === 'cap' ? CAPCOACH() : dx; L.push({ w:'coach', x0:GX, x1:cx, hr:.25 }); if (AGW_FAR[k] === 'cap') L.push(...capPath(k, cx, UPH.walk * sp * rd)); else if (cx !== dx) walk('wild', cx, dx); return L; }   // 等車 15 分鐘，坐上去一下就到（跟勇者的驛馬車一樣）
   walk('wild', GX + 20, dx); return L; }
 const agGoHr = (k, m, fx) => agRoute(k, m, fx).reduce((a, s) => a + s.hr, 0);
 const agTalkD = (k, a) => { const d = BIZ[k].t[a === 'talk' ? 0 : a === 'wine' ? 1 : 2]; return typeof t1On === 'function' && t1On() ? Math.min(d, 6 / 24) : d; };   // §F2 v22.83（AI 試跑 v22.80 第 84～90 步：19:40 回來，談回的案子、議價、約吃飯擠在同一刻）：新手第一個月談案子最多 6 小時，下午就回來
@@ -76,17 +76,17 @@ function bzWhoNb(){ const k = BZSEL.k, tot = bzCost(k, 'talk', 0), r = agGoHr(k,
 // 回傳 { w:'vil'|'wild'|'coach'|'in', x, left, a（淡入淡出）, mv, ride, back, i（第幾段） }
 function agPos(o){ o = o || (S && S.agOut); if (!o || !o.go || !o.m || !(BIZ[o.k] || o.ck)) return null; const K = o.ck || o.k;   // v21.99：上課（o.ck）也照路走
   const t = bzNow() - o.st, gb = o.gb || o.go, back = t > o.go, go = back ? gb : o.go, L = agRoute(K, o.m, back ? null : o.fx), tot = L.reduce((a, s) => a + s.hr, 0) / 24 || go;
-  if (t >= o.go && t <= o.d - gb) return { w:'in', x:agDestX(K), q:clamp((t - o.go) / Math.max(.001, o.d - o.go - gb), 0, 1), e:t - o.go, r:o.d - gb - t };   // e、r：進門多久、離出門還多久（屋裡走路照真的速度，biz.js agAnim）
+  if (t >= o.go && t <= o.d - gb) return { w:'in', x:agDestX(K), y:AGW_FAR[K] === 'cap' ? capY(1) : null, q:clamp((t - o.go) / Math.max(.001, o.d - o.go - gb), 0, 1), e:t - o.go, r:o.d - gb - t };   // e、r：進門多久、離出門還多久（屋裡走路照真的速度，biz.js agAnim）
   const u = clamp(back ? (o.d - t) : t, 0, go) / go * tot * 24;   // 回程＝從事務所出發的那條倒著走（去程可能是從陪他的地方出發）
   let a = 0; for (let i = 0; i < L.length; i++) { const s = L[i]; if (u <= a + s.hr || i === L.length - 1) { const p = clamp((u - a) / Math.max(.001, s.hr), 0, 1), x = s.x0 + (s.x1 - s.x0) * p, dir = Math.sign(s.x1 - s.x0) * (back ? -1 : 1);
       const pv = L[i - 1], nx = L[i + 1], ends = Math.min(!pv || pv.w === 'coach' ? Math.abs(x - s.x0) : 99, !nx || nx.w === 'coach' ? Math.abs(x - s.x1) : 99);   // 走出事務所、走進建築、上下馬車時淡入淡出（出村口換場景不用）
-      return { w:s.w, x, left:dir < 0, a:clamp(ends / 10, 0, 1), mv:true, ride:o.m === 'horse' && s.w !== 'coach', back, i, p, L }; } a += s.hr; }
+      return { w:s.w, x, y:s.y0 != null ? s.y0 + (s.y1 - s.y0) * p : null, left:dir < 0, a:clamp(ends / 10, 0, 1), mv:true, ride:o.m === 'horse' && s.w !== 'coach', back, i, p, L }; } a += s.hr; }
   return null; }
 // ---------- 地圖上畫你 ----------
 function agWalkDraw(now){ const P = agPos(); if (!P || offline) return;
-  if (V.look && V.look.me) V.look.b.x = (P.w === 'in' ? agDestX(S.agOut.ck || S.agOut.k) : P.w === 'coach' ? (P.back ? GX : P.L[P.i].x1) : Math.round(P.x)) - 1;   // 鏡頭跟著你（進了建築、上了馬車就停在那裡）
+  if (V.look && V.look.me) V.look.b.x = (P.w === 'in' ? agDestX(S.agOut.ck || S.agOut.k) : P.w === 'coach' ? (P.back ? GX : P.L[P.i].x1) : Math.round(P.x)) - 1; if (V.look && V.look.me) V.look.b.y = P.y != null && !(P.w === 'coach') ? P.y - 4 : null;   // 鏡頭跟著你（進了建築、上了馬車就停在那裡）
   if (P.w === 'in' || P.w === 'coach') return;
-  const y = P.w === 'vil' ? V_WALK : 141, x = Math.round(P.x), hw = 180 / cam.z; if (x < cam.x - hw - 30 || x > cam.x + hw + 30) return;
+  const y = P.w === 'vil' ? V_WALK : Math.round(P.y ?? 141), x = Math.round(P.x), hw = 180 / cam.z; if (x < cam.x - hw - 30 || x > cam.x + hw + 30) return;
   ctx.save(); ctx.globalAlpha = P.a;
   if (!P.ride) { ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(x, y + 1, 7, 2.4, 0, 0, 7); ctx.fill(); }
   if (P.ride && ART.ride) { const f = Math.floor(now / 90) % 4; drawRideSpr(ctx, 'horse_run_' + f, x, y + 1, P.left, RIDE_AX); drawSprite(ctx, bossP(), x, y - (10 - RIDE_LIFT[f]), false, now, { moving:false, left:P.left, noEmo:true }); drawRideSpr(ctx, 'horse_runF_' + f, x, y + 1, P.left); }

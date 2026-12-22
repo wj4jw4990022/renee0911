@@ -242,6 +242,6 @@ function roadDraw(A, now){ fitCanvas(); const g = ctx, sc = cv.width / 180, W = 
 // ---------- 你去商會、貴族：有馬就騎馬（約 1 小時、不用車費） ----------
 { const m0 = agModeOf; agModeOf = function(k){ const L = agModes(k); if (BZSEL && BZSEL.k === k && L.includes(BZSEL.m)) return BZSEL.m; return L.includes('horse') && AGW_FAR[k] ? 'horse' : m0(k); }; }
 { const r0 = agRoute; agRoute = function(k, m, fx){ if (m !== 'horse' || AGW_FAR[k] !== 'cap') return r0(k, m, fx); const V0 = r0(k, 'coach', fx), rd = UPH.horse / UPH.walk;   // 照搭馬車那條路：村子裡和王都裡騎著走，中間那段換成騎馬 1 小時、從城門進去
-    const e = hsEnt(), dx = agDestX(k); return [{ ...V0[0], hr:V0[0].hr / rd }, { w:'coach', ride:1, x0:GX, x1:e, hr:1 }, { w:'wild', x0:e, x1:dx, hr:Math.abs(dx - e) / (UPH.walk * agSpdMul() * rd) }]; }; }
+    const e = hsEnt(); return [{ ...V0[0], hr:V0[0].hr / rd }, { w:'coach', ride:1, x0:GX, x1:e, hr:1 }, ...capPath(k, e, UPH.walk * agSpdMul() * rd)]; }; }
 { const t0 = agPhaseTxt; agPhaseTxt = function(o){ if (o && o.m === 'horse') { const P = agPos(o); if (P && P.w === 'coach') return P.back ? '騎馬回村子' : '騎馬去王都'; if (P && P.back && P.w === 'wild' && AGW_FAR[o.k] === 'cap') return '騎馬出王都'; } return t0(o); }; }
 { const d0 = agWalkDraw; agWalkDraw = function(now){ return hsWith(agHs(), () => d0(now)); }; const c0 = agcMe; agcMe = function(g, P, now){ return hsWith(agHs(), () => c0(g, P, now)); }; }
