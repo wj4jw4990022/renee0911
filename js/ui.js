@@ -125,7 +125,7 @@ function renderAlerts(){
   if (typeof gateOn === 'function') { const gz = [0, 1, 2, 3, 4, 5].find(gateOn); if (gz != null) a.push(['', `${ZONES[gz].n}的守門在等${h.name}`, 'gate', gz]); }   // v21.26：守門自己一條，點了打開守門的說明
   if (h.wish) a.push(['', `心願：${h.wish.n.replace(/^想/, '')}（剩 ${Math.max(0, h.wish.until - S.day)} 個月）`, 'hero', 'state']);
   { const mo = S.day % 12, E = [[(h.born + 11) % 12, `${h.name}的生日`, '心願']];   // v22.10（開發者 12/15「依建議」）：提醒行程（原本助理做的）改由鈴鐺：前一個月、當月各一條，點了看排程
-    if (typeof horseOk === 'function' && horseOk(h)) E.push([4, '賽馬大會', '商隊']); if (stageOf() >= 3) E.push([10, '拍賣會', '金幣']);
+    if (typeof horseOk === 'function' && horseOk(h)) E.push([4, '賽馬大會', '馬']); if (stageOf() >= 3) E.push([10, '拍賣會', '金幣']);
     if (h.lv >= 3 && typeof monthsToTour === 'function') { const t = monthsToTour(7); if (t <= 1) E.push([(mo + t) % 12, '武鬥大會報名', '對手']); }
     E.forEach(([m, t, ic]) => { const d = (m - mo + 12) % 12; if (d === 1) a.push(['', `下個月：${t}`, 'quest', 'queue', ic, 'e']); else if (!d) a.push(['', `這個月：${t}`, 'quest', 'queue', ic, 'e']); }); }
   if ($('dQuest').classList.contains('on') && S.agTasks.length) a.push(['', `新的事務所任務 ${S.agTasks.length}`, 'quest', 'ag']);
@@ -903,7 +903,7 @@ function featHow(f){ if (rankOf() >= (f.rk || f.r) || S.day >= f.m || f.c && f.c
   return a.join('或') + '開'; }   // v22.66（12/18 討論決定 10）：「先到先開」看不懂、會斷行 → 「第 2 級或 1 個月後開」
 function menuLockView(){ if (!S || !S.featNew || (typeof tNew === 'function' && tNew())) return '';   /* v22.65：新手第一個月不列「還沒開」，一次只看到開了的 */ const R = FEAT.map(f => [f, MB_ORD.filter(k => MB[k] && f.k.includes(k) && !featOn(k))]).filter(x => x[1].length);
   if (!R.length || typeof ckRow !== 'function') return '';
-  return `<span class="mng mnglk">🔒 還沒開</span><div class="ckl mnlk">${R.map(([f, ks]) => ckRow(`<span class="ckic">${IC(MB[ks[0]].ic, 3, true)}</span>`, ks.map(k => MB[k].n).join('・'), featHow(f), '', 0)).join('').replace(/class="pb ns bzp ckr"/g, 'class="pb ns bzp ckr off"')}</div>`; }
+  return `<span class="mng mnglk">${IC('鎖', 1)} 還沒開</span><div class="ckl mnlk">${R.map(([f, ks]) => ckRow(`<span class="ckic">${IC(MB[ks[0]].ic, 3, true)}</span>`, ks.map(k => MB[k].n).join('・'), featHow(f), '', 0)).join('').replace(/class="pb ns bzp ckr"/g, 'class="pb ns bzp ckr off"')}</div>`; }
 // v20.45（開發者 12/7「像開羅遊戲一樣一個一個慢慢打開」，K0 依推薦）：事務所升級或玩到第幾個月，先到先開；開的時候跳「新功能」卡片。
 // 舊存檔（沒有 S.featNew）全部直接開。商隊、地下門路照舊碰到才開；歷代第一次換代才開。
 const FEAT = [
@@ -1320,7 +1320,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
       ${li('說明書', '新手教學', tgl(S.tut && S.tut.on, 'data-tut'), `碰到新東西時${pron(h)}會教你按哪裡；關掉之後隨時可以再打開`)}
       ${li('金幣', '月結卡', tgl(!S.mcQuiet, 'data-mcq'), '每個月結束時跳一張小卡：錢的進出、他這個月做了什麼。關掉就只在「事務所 › 收支」看')}
       ${li('暫停', '暫停', tgl(S.paused, 'data-pz'), `暫停時${pron(h)}不會過日子。離線時：每 ${OFF_MIN_PER_DAY} 分鐘＝1 個月，最多 ${OFF_MAX_DAYS} 個月（新手前兩個月離開不算時間）；你不在時${pron(h)}去田裡種田、不打架，要打的委託先放著，想接的任務等你回來決定`)}</div>`;
-    if (stA) html += `<div class="ssec">顯示</div><div class="pb sgp">${li('文字', '字的大小', seg([[0, '中'], [1, '大']], pref.fz, 'data-fz'), '影響選單和對話')}${li('飄字', '飄字', tgl(pref.fx, 'data-fx'), '說話後在地圖上顯示數值和表情')}${li('鈴鐺', '音效', tgl(pref.snd !== 0, 'data-snd'), '按按鈕、打怪、拿到錢時的聲音。手機切成靜音也會聽不到')}${li('鈴鐺', '音樂', tgl(pref.mus !== 0, 'data-mus'), '背景音樂：在村子一首、出門打怪一首')}${pref.snd !== 0 || pref.mus !== 0 ? li('鈴鐺', '音量', seg([[0, '小'], [1, '中'], [2, '大']], pref.sv ?? 1, 'data-sv'), '') : ''}</div>`;   /* §K總-10 v22.91 音效 */
+    if (stA) html += `<div class="ssec">顯示</div><div class="pb sgp">${li('文字', '字的大小', seg([[0, '中'], [1, '大']], pref.fz, 'data-fz'), '影響選單和對話')}${li('飄字', '飄字', tgl(pref.fx, 'data-fx'), '說話後在地圖上顯示數值和表情')}${li('喇叭', '音效', tgl(pref.snd !== 0, 'data-snd'), '按按鈕、打怪、拿到錢時的聲音。手機切成靜音也會聽不到')}${li('音符', '音樂', tgl(pref.mus !== 0, 'data-mus'), '背景音樂：在村子一首、出門打怪一首')}${pref.snd !== 0 || pref.mus !== 0 ? li('音量', '音量', seg([[0, '小'], [1, '中'], [2, '大']], pref.sv ?? 1, 'data-sv'), '') : ''}</div>`;   /* §K總-10 v22.91 音效 */
     if (!stA) { let arch = null; try { arch = JSON.parse(localStorage.getItem(ARCH_KEY) || 'null'); } catch (e) {}
     html += `<div class="ssec">存檔</div><div class="pb sgp">${li('還原', '清除前的進度', arch && arch.js ? `<button class="pb sbs${archArm ? ' warn' : ''}" id="bArch">${archArm ? '確定？' : '還原'}</button>` : `<button class="pb sbs" disabled>還原</button>`, arch && arch.js ? `改版清除舊紀錄時先收起來的：第 ${arch.gen || 1} 代「${arch.name}」，${ym(arch.day || 0)}。找回會取代現在這一局（現在這一局會先放進備份）` : '目前沒有收起來的舊進度')}
       ${li('匯出', '搬家', `<button class="pb sbs" id="bExp">匯出</button><button class="pb sbs" id="bImpShow">匯入</button>`, '匯出會得到一串文字，到別的裝置按「匯入」貼上即可')}

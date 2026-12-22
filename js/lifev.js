@@ -86,13 +86,12 @@ setInterval(() => { try { lfePend(); } catch (e) { console.error(e); } }, 500);
 function lfeArt(x, y, R){ x = Math.round(x); y = Math.round(y); R.forEach(([a, d, w, hh]) => pR2(x + a - 2, y + d - 2, w + 4, hh + 4, LFE_OUT)); R.forEach(([a, d, w, hh, c]) => pR2(x + a, y + d, w, hh, c)); }
 const lfeHeart = (x, y) => lfeArt(x, y, [[0, 0, 2, 2, '#e84570'], [3, 0, 2, 2, '#e84570'], [0, 1, 5, 2, '#e84570'], [1, 3, 3, 1, '#e84570'], [2, 4, 1, 1, '#e84570'], [1, 0, 1, 1, '#ffb0c8']]);
 function lfeHearts(x, y, el, now, n = 3){ for (let i = 0; i < n; i++) { const k = ((el / 1600) + i / n) % 1; ctx.save(); ctx.globalAlpha *= k < .8 ? 1 : (1 - k) * 5; lfeHeart(x - 3 + Math.sin(now / 300 + i * 2) * 4 + (i - 1) * 6, y - k * 18); ctx.restore(); } }
-function lfeRing(x, y, now){ tfPut(tfArt('ringbox'), x + 1, y + 5);   // 打開的戒指盒（v22.43 重畫：盒蓋打開、深紅絨布上插一枚有寶石的金戒指，外框兩格；開發者 12/16「新圖可以」）
+function lfeRing(x, y, now){ akHalf(tfArt('ringbox'), x + 1, y + 5);   /* §美-1 v23.09（第 21 條）：畫法不變，縮成一半拿在手上，不蓋住臉 */   // 打開的戒指盒（v22.43 重畫：盒蓋打開、深紅絨布上插一枚有寶石的金戒指，外框兩格；開發者 12/16「新圖可以」）
   if (Math.floor(now / 220) % 3 === 0) { lfeArt(x + 7, y - 9, [[0, 0, 1, 1, '#fff6a0']]); lfeArt(x - 6, y - 8, [[0, 0, 1, 1, '#fff6a0']]); } }
 function lfeLanterns(x0, x1, y, now){ ctx.fillStyle = LFE_OUT; for (let x = x0; x <= x1; x++) { const t = (x - x0) / (x1 - x0); pR2(x, Math.round(y + 10 * t * (1 - t) * 2), 1, 2, LFE_OUT); }   // 繩子兩格粗
   for (let x = x0 + 8; x < x1 - 4; x += 16) { const t = (x - x0) / (x1 - x0), yy = Math.round(y + 10 * t * (1 - t) * 2) + 1, c = ['#e84537', '#f2c14e', '#ff9a4a'][Math.round(x / 16) % 3], sw = Math.round(Math.sin(now / 500 + x) * .6);
     lfeArt(x + sw, yy, [[0, 0, 3, 5, c], [1, 1, 1, 3, '#fff0b0']]); } }
 function lfePetals(x0, x1, y0, y1, now){ for (let i = 0; i < 9; i++) { const x = x0 + ((i * 41 + now / 45) % (x1 - x0)), y = y0 + ((i * 59 + now / 28) % (y1 - y0)); lfeArt(x, y, [[0, 0, 2, 1, i % 3 ? '#f7a8c0' : '#ffffff']]); } }
-const lfeBaby = (x, y) => lfeArt(x, y, [[0, 0, 6, 4, '#f4eee0'], [3, 0, 2, 2, '#f1c9a0'], [0, 3, 2, 1, '#d8d0c0']]);
 function lfeTable(x, y, w, up, now){ lfeArt(x, y - 9, [[0, 0, w, 2, '#a87a48'], [2, 2, 2, 7, '#7a5a32'], [w - 4, 2, 2, 7, '#7a5a32']]);
   for (let k = 5; k < w - 4; k += 12) { const j = up ? Math.round(Math.sin(now / 150 + k) * 1) - 3 : 0; lfeArt(x + k, y - 14 + j, [[0, 0, 3, 4, '#f2c14e'], [0, 0, 3, 1, '#ffffff']]); } }
 const lfeMug = (x, y, now) => lfeArt(x, y + Math.round(Math.sin(now / 160)), [[0, 0, 3, 4, '#f2c14e'], [0, 0, 3, 1, '#ffffff'], [3, 1, 1, 2, '#c09030']]);
@@ -144,7 +143,7 @@ const LFED = {
       ctx.save(); ctx.globalAlpha = Math.min(pa, lfeFade(el, 0, 500)); lfeSp(P, px, Y, now, { left:pl, moving:!yes && el >= 11000 && el < 14000, expr:yes && el >= 8200 ? 'happy' : !yes && el >= 8200 ? 'sad' : 'normal' }); ctx.restore();
       lfeSp(h, w.x, Y, now, { moving:w.mv, crouch:kneel, expr:yes && el >= 8200 ? 'happy' : !yes && el >= 11000 ? 'sad' : 'nervous' });
       if (lfeIn(el, 2600, 4000)) emoAt('緊張', X - 4, Y - 24, now);
-      if (el >= 4000 && (yes ? el < 10000 : el < 15500)) lfeRing(X + 4, Y - 12, now); else if (yes && el >= 10000) lfeRing(X + 9, Y - 13, now);
+      if (el >= 4000 && (yes ? el < 10000 : el < 15500)) lfeRing(X + 3, Y - 7, now); else if (yes && el >= 10000) lfeRing(X + 8, Y - 7, now);
       if (lfeIn(el, 4000, 7000)) lfeSay(X - 4, Y - 44, '願意跟我結婚嗎？');
       if (lfeIn(el, 7000, 8200)) emoAt('驚訝', X + 12, Y - 24, now);
       if (yes && el >= 8200) { if (el < 11200) lfeSay(X + 12, Y - 44, '……我願意！'); lfeHearts(X + 4, Y - 26, el, now); if (el >= 11200) { emoAt('開心', X - 4, Y - 24, now); emoAt('開心', X + 12, Y - 24, now); } }
@@ -176,7 +175,8 @@ const LFED = {
   // ⑥ 孩子出生：抱著嬰兒從診所出來，你走過去
   born:{ x:() => VD.clinic, dur:() => 11000, leg:'孩子出生了', start:L => { L.endX = L.X - 4; },
     draw(L, el, now, h){ const X = L.X, Y = L.Y, P = L.P, me = lfeMe(), m = lfeW(el, 0, 3000, X - 84, X - 24);
-      ctx.save(); ctx.globalAlpha = lfeFade(el, 0, 800); if (P && P.alive) lfeSp(P, X + 10, Y, now, { left:true, expr:'happy' }); lfeSp(h, X - 4, Y, now, { expr:'happy', left:true }); lfeBaby(X - 10, Y - 9); ctx.restore();
+      ctx.save(); ctx.globalAlpha = lfeFade(el, 0, 800); if (P && P.alive) lfeSp(P, X + 10, Y, now, { left:true, expr:'happy' }); lfeSp(h, X - 4, Y, now, { expr:'happy', left:true }); akPut(ctx, akBaby(), X - 6, Y + 3);   /* §美-1 v23.09（第 20 條）：寶寶有臉了，抱在胸口，露出勇者的臉 */
+      ctx.restore();
       if (me) lfeSp(me, m.x, Y, now, { moving:m.mv, expr:el >= 6000 ? 'happy' : 'normal' });
       if (lfeIn(el, 3000, 6000)) { lfeSay(X - 2, Y - 44, '老闆！你看，是我的孩子'); emoAt('開心', X - 4, Y - 24, now); }
       if (lfeIn(el, 6000, 8500)) { lfeSay(X - 24, Y - 44, '恭喜！好可愛'); if (me) emoAt('開心', X - 24, Y - 24, now); }

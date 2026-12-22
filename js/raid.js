@@ -242,22 +242,16 @@ if (typeof HINT !== 'undefined' && HINT.raid) { const h0 = HINT.raid; HINT.raid 
 function rdGlow(x, y, r, a){ ctx.fillStyle = `rgba(255,190,90,${a})`; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
 function rdTorch(x, y, now){ const f = .2 + .06 * Math.sin(now / 120 + x); rdGlow(x, y - 14, 18, f); pR2(x - 1, y - 15, 3, 10, '#3f2631'); pR2(x, y - 14, 1, 8, '#7a5a32'); pR2(x - 1, y - 18, 3, 3, '#ffb040'); pR2(x, y - 19, 1, 1, '#fff0a0'); }
 function rdBar(x, y, w, p, col){ pR2(x - w / 2 - 1, y - 1, w + 2, 4, '#1a1420'); pR2(x - w / 2, y, w, 2, '#3a2a30'); pR2(x - w / 2, y, Math.max(0, Math.round(w * p)), 2, col); }
-function rdFence(x, broken, now, shake){ const s = shake ? Math.round(Math.sin(now / 40)) : 0;   // 村口柵欄（兩格粗的深色外框）
-  for (let i = 0; i < 4; i++) { const px = x + i * 4 + s; if (broken && (i === 1 || i === 2)) { pR2(px - 1, V_WALK - 5, 4, 6, '#3f2631'); pR2(px, V_WALK - 4, 2, 4, '#a07a48'); continue; } pR2(px - 1, V_WALK - 14, 4, 15, '#3f2631'); pR2(px, V_WALK - 13, 2, 13, '#a07a48'); }
-  if (!broken) { pR2(x - 1 + s, V_WALK - 11, 16, 3, '#3f2631'); pR2(x + s, V_WALK - 10, 14, 1, '#c09a60'); } else { pR2(x + 6, V_WALK - 1, 8, 2, '#3f2631'); pR2(x + 7, V_WALK - 1, 6, 1, '#8a6a40'); } }
-function rdStall(x, broken){ if (!broken) { pR2(x - 1, V_WALK - 12, 18, 13, '#3f2631'); pR2(x, V_WALK - 11, 16, 11, '#a87a48'); pR2(x, V_WALK - 14, 16, 3, '#e84537'); return; }
-  pR2(x - 1, V_WALK - 5, 20, 6, '#3f2631'); pR2(x, V_WALK - 4, 8, 4, '#a87a48'); pR2(x + 9, V_WALK - 3, 9, 3, '#8a6a40'); pR2(x + 4, V_WALK - 1, 3, 2, '#f2c14e'); pR2(x + 14, V_WALK - 2, 3, 2, '#6fcf6f'); pR2(x + 2, V_WALK - 6, 14, 2, '#e84537'); }
+// §美-1 v23.09（第 10 條）：柵欄、攤子重畫（外框 2 格；攤子有紅白棚子和蔬果），畫法在 js/artkit.js
+function rdFence(x, broken, now, shake){ akFence(x, 4, broken ? [1, 2] : [], now, shake); }
+function rdStall(x, broken){ akPut(ctx, akStall(broken), x + 8, V_WALK + 2); }
 function rdMon(m, now, R){ const F = m.F, dead = m.die != null, k = dead ? Math.min(1, (R.c - m.die) / 600) : 0; if (k >= 1 || m.a <= 0 || !m.seen) return;
   const out = !dead && m.rk >= 2 && R.ph === 'fight', bang = out && Math.floor(now / 700 + m.rk) % 3 === 0;   // 被擋在外面的：一陣一陣撞柵欄
   const atk = (m.atT != null && R.c - m.atT < 360) || bang, hit = m.hitT != null && R.c - m.hitT < 200, walk = !dead && Math.abs(m.x - rdSlot(m.rk || 0, F)) > 1;
   ctx.save(); ctx.globalAlpha = m.a * (1 - k); drawMonster(ctx, F.type, m.x + (hit ? 2 : 0), V_WALK, dead ? 'hurt' : hit ? 'hurt' : atk ? 'attack' : 'idle', dead || hit ? 1 : Math.floor(now / (atk ? 120 : walk ? 140 : 260)) % (atk ? 3 : 4), !!F.el, true, F.i, dead ? 1 - k * .6 : 1); ctx.restore();
   if (!dead && m.a > .8 && (F.hp < F.max || m.rk < 2)) rdBar(m.x, V_WALK - (F.el ? 30 : 22), F.el ? 18 : 14, F.hp / F.max, '#e84537'); }
 // v22.46：村口柵欄（6 根，兩格粗的深色外框）；gap＝中間兩根被撞斷，缺口一次擠得進 2 隻
-function rdFenceGap(x, gap, now, shake){ for (let i = 0; i < 6; i++) { const s = shake && (!gap || i < 2 || i > 3) ? Math.round(Math.sin(now / 40 + i)) : 0, px = x + i * 4 + s;
-    if (gap && (i === 2 || i === 3)) { pR2(px - 1, V_WALK - 5, 4, 6, '#3f2631'); pR2(px, V_WALK - 4, 2, 4, '#a07a48'); continue; }
-    pR2(px - 1, V_WALK - 14, 4, 15, '#3f2631'); pR2(px, V_WALK - 13, 2, 13, '#a07a48'); }
-  (gap ? [[0, 8], [16, 8]] : [[0, 24]]).forEach(([d, w]) => { const s = shake ? Math.round(Math.sin(now / 40 + d)) : 0; pR2(x - 1 + d + s, V_WALK - 11, w, 3, '#3f2631'); pR2(x + d + s, V_WALK - 10, w - 2, 1, '#c09a60'); });
-  if (gap) { pR2(x + 7, V_WALK - 1, 10, 2, '#3f2631'); pR2(x + 8, V_WALK - 1, 8, 1, '#8a6a40'); } }
+function rdFenceGap(x, gap, now, shake){ akFence(x, 6, gap ? [2, 3] : [], now, shake); }
 function rdVil(i, x, now, o = {}){ drawSprite(ctx, RD_V[i % RD_V.length], Math.round(x), V_WALK, false, now, Object.assign({ moving:false, left:false, noEmo:true }, o)); }
 function rdDraw(now){ const R = VRAID, h = S && H(), M = S && S.raidMark;
   if (M && dk() < M.until && VD.gate != null) { if (M.k === 'fence' && !(R && R.ph !== 'alarm' && R.ph !== 'hide')) rdFence(VD.gate + 6, true, now, 0); if (M.k === 'stall' && !(R && R.ph === 'hide')) rdStall(M.x, true); }
@@ -283,7 +277,7 @@ function rdDraw(now){ const R = VRAID, h = S && H(), M = S && S.raidMark;
   const atkT = R.at != null && R.c - R.at < 420 ? now - (R.c - R.at) : undefined;
   drawSprite(ctx, h, hx, V_WALK, false, now, { moving:false, left:false, atkT, noEmo:true, expr:R.ph === 'win' ? 'happy' : undefined }); rdBar(hx, V_WALK - 30, 18, R.hp, R.hp > .4 ? '#6fcf6f' : '#e84537');
   if (R.ph === 'fight') { const k = rdWv(R.ft), n = (S.raidLive && S.raidLive.P.W[k] || []).length, d = RD_GAP * k - R.ft;   // 每一波走進來時寫第幾波；前兩波打的時候寫下一波還有幾秒
-    if (d > -1.5) pxSay(g + 12, V_WALK - 44, k === 2 ? '最後一波！2 隻＋帶頭的大隻' : `第 ${k + 1} 波 ${n} 隻（共 3 波）`);
+    if (d > -1.5) pxSay(g + 12, V_WALK - 50, k === 2 ? '最後一波！2 隻＋帶頭的大隻' : `第 ${k + 1} 波 ${n} 隻（共 3 波）`);
     if (k < 2 && R.ft > -1) pxSay(g + 12, V_WALK - 34, `下一波：${Math.max(1, Math.ceil(RD_GAP * (k + 1) - R.ft))} 秒後`); }
   if (R.ph === 'win') { const k = Math.min(1, el / 1600); [[-30, 0], [-46, 1], [16, 2], [30, 3]].forEach(([d, i]) => { const x = hx + d + (d < 0 ? -1 : 1) * (1 - k) * 50; ctx.save(); ctx.globalAlpha = k; rdVil(i, x, now, { moving:k < 1, left:d > 0 }); rdTorch(x + (d > 0 ? -5 : 5), V_WALK, now); ctx.restore(); });
     emoAt('開心', hx, V_WALK - 34, now); if (k >= 1) { pxSay(hx - 30, V_WALK - 32, '守住了！'); fxText(`名聲 +15${R.mats ? `　素材 ×${R.mats}` : ''}`, hx, V_WALK - 44 - Math.min(6, (el - 1600) / 200), '#ffd860', fz(8)); } }

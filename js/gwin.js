@@ -47,10 +47,9 @@ function gwSay(){ const G = GWIN; if (!G || G.said) return; G.said = 1; const h 
 function gwOverlay(now){ if (!GWIN) return; const p = gwP(now), G = GWIN; if (p < 0) return;
   if (p < .35) { ctx.fillStyle = `rgba(255,255,255,${.75 * (1 - p / .35)})`; ctx.fillRect(0, 0, 360, SH); }
   if (p > .9 && p < 3.1) { const yb = Math.round(SH * .26), hb = 50, a = clamp((p - .9) / .25, 0, 1), b = clamp((p - 2.85) / .25, 0, 1), x0 = Math.round(360 * b), x1 = Math.round(360 * a);
-    if (x1 > x0) { ctx.fillStyle = '#3f2631'; ctx.fillRect(x0, yb - 2, x1 - x0, hb + 4); ctx.fillStyle = '#c9483a'; ctx.fillRect(x0, yb, x1 - x0, hb); ctx.fillStyle = '#e8695a'; ctx.fillRect(x0, yb, x1 - x0, 2);
-      ctx.save(); ctx.beginPath(); ctx.rect(x0, yb, x1 - x0, hb); ctx.clip(); ctx.textAlign = 'center';
-      ctx.font = '20px Cubic11, sans-serif'; ctx.fillStyle = '#3f2631'; ctx.fillText('打倒了！', 182, yb + 25); ctx.fillStyle = '#ffffff'; ctx.fillText('打倒了！', 180, yb + 23);
-      ctx.font = '11px Cubic11, sans-serif'; ctx.fillStyle = '#ffe7a0'; ctx.fillText(`${ZONES[G.z].n}的守門　${GATE_N[G.z]}`, 180, yb + 41); ctx.textAlign = 'left'; ctx.restore(); } }
+    if (x1 > x0) { ctx.save(); ctx.beginPath(); ctx.rect(0, yb - 10, 360, hb + 30); ctx.clip(); ctx.translate(Math.round(-310 * (1 - a) + 310 * b), 0);   // §美-1 v23.09（第 13 條）：整條紅色平塗換成米色底、粗框的牌子，紅色標題（照樣從左邊滑進來、往右邊收走）
+      akSign(62, yb - 4, 236, hb + 8); akTitle('打倒了！', 180, yb + 23, 21, '#e8483a');
+      ctx.font = '12px Cubic11, sans-serif'; ctx.fillStyle = '#3f2631'; const t2 = `${ZONES[G.z].n}的守門　${GATE_N[G.z]}`; ctx.fillText(t2, 180 - ctx.measureText(t2).width / 2, yb + 41); ctx.restore(); } }
   if (p > .4 && p < GW_END - .3) { ctx.font = '9px Cubic11, sans-serif'; ctx.fillStyle = 'rgba(241,236,224,.75)'; const t = '點一下畫面跳過'; ctx.fillText(t, 352 - ctx.measureText(t).width, SH - 8); } }
 // 點一下畫面跳過（頓格那一下不算，免得打到最後一下時剛好在點）
 let GW_EAT = 0;   // 跳過那一下的 click 也吞掉，不然同一下點到地圖上的東西

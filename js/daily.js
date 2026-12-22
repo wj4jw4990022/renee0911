@@ -19,24 +19,21 @@ const dlySp = (o, x, y, now, opt) => drawSprite(ctx, o, Math.round(x), Math.roun
 const dlyFade = (a, f) => { ctx.save(); ctx.globalAlpha *= Math.max(0, Math.min(1, a)); try { f(); } finally { ctx.restore(); } };
 // 說的話：太長就斷成幾行（每行最多 11 個字，盡量斷在標點後面），跟 pxSay 同一種底色
 function dlyWrap(t){ const L = []; let s = String(t); while (s.length > 11) { let k = -1; for (let i = 10; i >= 2; i--) if ('，。！？…、）'.includes(s[i])) { k = i + 1; while (s[k] === '…') k++; break; } if (k < 0 || k > 12) k = 11; L.push(s.slice(0, k)); s = s.slice(k); } if (s) { if (s.length <= 2 && L.length) L[L.length - 1] += s; else L.push(s); } return L; }
-function dlySay(x, y, t){ if (!t) return; const L = dlyWrap(t); x = Math.round(x); y = Math.round(y); ctx.font = fz(8) + 'px Cubic11, sans-serif'; const w = Math.max(...L.map(l => ctx.measureText(l).width)) + 6, hh = L.length * 10;
-  ctx.fillStyle = '#f1ece0'; ctx.fillRect(x - w / 2, y - hh + 1, w, hh); ctx.fillStyle = '#161b27'; L.forEach((l, i) => ctx.fillText(l, x - w / 2 + 3, y - hh + 9 + i * 10)); }
+function dlySay(x, y, t){ if (t) akSay(Math.round(x), Math.round(y), t); }   // §美-1 v23.09（第 11 條）：跟平常說話同一種泡泡
 const dlyHS = t => { try { return typeof heroSay === 'function' ? heroSay(t) : t; } catch (e) { return t; } };
 
 // ---------- 自己畫的小東西（先整組描兩格粗的外框，再填色：lifev.js 的 lfeArt） ----------
 const dlyBento = (x, y, open) => open ? lfeArt(x, y, [[0, 0, 9, 4, '#c0563f'], [1, 0, 3, 2, '#f4f0e0'], [5, 0, 3, 1, '#f2c14e'], [5, 1, 3, 1, '#6fbf5f']]) : lfeArt(x, y, [[0, 0, 9, 5, '#c0563f'], [0, 0, 9, 1, '#e8dcc0'], [4, 1, 1, 4, '#f2c14e']]);
-const dlyTowel = (x, y) => lfeArt(x, y, [[0, 0, 11, 3, '#f4f8ff'], [0, 1, 11, 1, '#9ad0ff'], [9, 3, 2, 2, '#f4f8ff']]);
 const dlyPack = (x, y) => lfeArt(x, y, [[0, -8, 5, 8, '#8a5a30'], [1, -9, 3, 1, '#5a3a20'], [1, -5, 3, 1, '#5a3a20']]);
 const dlyCoin = (x, y) => lfeArt(x, y, [[0, 0, 2, 2, '#f2c14e'], [0, 0, 1, 1, '#fff2b0']]);
 const dlyPurse = (x, y) => lfeArt(x, y, [[0, -5, 6, 5, '#8a5a30'], [1, -6, 4, 1, '#5a3a20'], [2, -3, 2, 1, '#f2c14e']]);
 const dlyLeaf = (x, y) => lfeArt(x, y, [[0, 0, 12, 2, '#4a9a4a'], [2, -1, 8, 1, '#6abf5a'], [5, 2, 1, 4, '#3a6a2a']]);
 const dlyBarrel = (x, y) => lfeArt(x, y, [[0, -11, 9, 11, '#8a5a30'], [0, -9, 9, 1, '#5a3a20'], [0, -3, 9, 1, '#5a3a20']]);
 const dlyBlade = (x, y) => lfeArt(x, y, [[0, -12, 2, 9, '#d8dde8'], [-2, -3, 6, 2, '#8a6a30']]);
-function dlyCam(x, y, flash){ tfPut(tfArt('camera'), x + 3, y + 7);   // v22.43 相機重畫（大鏡頭、閃光燈、觀景窗，外框兩格；開發者 12/16「新圖可以」）
-  if (flash) { ctx.save(); ctx.fillStyle = 'rgba(255,255,230,.6)'; ctx.beginPath(); ctx.arc(x + 3, y + 2, 9, 0, 7); ctx.fill(); ctx.restore(); } }
+function dlyCam(x, y, flash){ akHalf(tfArt('camera'), x + 3, y + 7);   /* §美-1 v23.09（第 21 條）：縮成一半，拿在手上 */   // v22.43 相機重畫（大鏡頭、閃光燈、觀景窗，外框兩格；開發者 12/16「新圖可以」）
+  if (flash) { ctx.save(); ctx.fillStyle = 'rgba(255,255,230,.6)'; ctx.beginPath(); ctx.arc(x + 3, y + 3, 9, 0, 7); ctx.fill(); ctx.restore(); } }
 function dlySweat(x, y, now){ const k = (now % 600) / 600; dlyFade(1 - k, () => lfeArt(x, y + k * 6, [[0, 0, 1, 2, '#9ad8ff']])); }
 function dlyPuff(x, y, el){ for (let i = 0; i < 2; i++) { const k = ((el / 900) + i / 2) % 1; dlyFade(1 - k, () => lfeArt(x + k * 8, y - k * 5, [[0, 0, 2, 1, '#eef2fa']])); } }
-function dlyStars(x, y, now){ for (let i = 0; i < 3; i++) { const a = now / 260 + i * 2.1; lfeArt(x + Math.cos(a) * 6, y + Math.sin(a) * 2, [[0, 0, 1, 1, '#f2e14e']]); } }
 function dlySunset(x, y){ ctx.save(); ctx.fillStyle = 'rgba(255,140,60,.2)'; ctx.fillRect(x - 400, y - 300, 800, 400); ctx.restore(); }
 
 // ---------- 說的話：原本的規則會叫他說一句，先收起來，在演出裡用泡泡說（下面「對話」照樣記一行） ----------
@@ -118,7 +115,7 @@ const DLYD = {
     draw(T, p, now){ if (dlyIn(p, 300, 2400)) dlySay(T.x, T.y - 40, '（宿醉，賴床賴到快中午）'); },
     pose(T, p, now){ const o = dlyOut(T, p, 0, 1400), wob = Math.sin(p / 260) * 3;
       return { a:o.a, dx:o.dx + (p > 1400 ? wob : 0), opt:{ moving:p > 1400 && p < 6000, left:Math.sin(p / 520) < 0, expr:'sick' },
-        prop:(x, y, l, n) => { dlyTowel(x - 5, y - 23); emoAt('好痛', x + 1, y - 26, n); dlyStars(x + 1, y - 21, n); const t = dlySaid(T, p, 4200); if (t) dlySay(x, y - 44, t); } }; } },
+        prop:(x, y, l, n) => { akPut(ctx, akTowel(), x, y - 10); akStars(x, y - 22, n); emoAt('好痛', x + 1, y - 31, n);   /* §美-1 v23.09（第 22 條）：毛巾敷在額頭上，星星分開繞著頭轉 */ const t = dlySaid(T, p, 4200); if (t) dlySay(x, y - 44, t); } }; } },
   // ③ 村口送行：村民在村口兩邊排好揮手，他背著行李從中間走出去
   sendoff:{ leg:'在村口接受村民送行', inOk:1, where:h => heroMapRaw(h) === 'vil' ? 'vil' : null,
     mkV:(T, h) => { T.wasIn = false; T.x = VD.gate - 40; T.t = 0; T.dur = 9400; T.cue = 6400; T.endX = VD.gate - 10; T.crowd = 6; },
@@ -197,7 +194,7 @@ const DLYD = {
     apply:(T, h) => DLY_F0.paparazzi(h),
     draw(T, p, now){ const X = T.x + 30, y = T.y, walk = p < T.Wk ? X + 90 * (1 - p / T.Wk) : p > 7000 ? X + 90 * dlyK(p, 7000, 8800) : X, hid = p >= T.Wk && p <= 7000;
       dlySp(DLY_P.rep, walk, y, now, { left:p <= 7000, moving:!hid, crouch:hid }); dlyBarrel(X - 14, y);
-      if (hid) { const fl = (p - T.Wk) % 1300 < 220 && p - T.Wk > 600; dlyCam(walk - 10, y - 13, fl); emoAt(p < 5200 ? '想到了' : '想要錢', walk, y - 20, now); }
+      if (hid) { const fl = (p - T.Wk) % 1300 < 220 && p - T.Wk > 600; dlyCam(walk - 9, y - 9, fl); emoAt(p < 5200 ? '想到了' : '想要錢', walk, y - 20, now); }
       if (dlyIn(p, T.Wk + 400, T.Wk + 3200)) dlySay(walk - 4, y - 32, '（嘿嘿，今晚一定拍得到什麼）'); },
     pose:() => ({ hide:true }) },
 };

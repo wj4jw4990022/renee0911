@@ -3312,3 +3312,15 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app .tcl .gfl b { color:#ffe14d; font-size:14px; font-weight:400; text-shadow:-1px 0 #3f2631, 1px 0 #3f2631, 0 -1px #3f2631, 0 1px #3f2631, 1px 1px #3f2631; }
 #app .tcl .gfl .ic { image-rendering:pixelated; }
 @keyframes gflUp { 0% { transform:translate(0,4px) scale(.4); opacity:0 } 12% { transform:translate(0,-2px) scale(1.3); opacity:1 } 24% { transform:translate(0,-4px) scale(1) } 70% { transform:translate(0,-12px); opacity:1 } 100% { transform:translate(0,-22px); opacity:0 } }
+
+/* ===== §美-1 v23.09（方絢 12/22 畫風檢查第 14 條「改」）：舊的米色方角卡片（.pb）全部換成跟新選單同一種白底圓角、深色粗框、底下一條小影子
+   範圍＝選單頁（#shB）、跳出的卡（#mBox）、開新局和結局（#end）、瀕死（#dying）；主畫面的狀態框、鈴鐺、選單鈕、大事對話不動 ===== */
+:is(#app #shB, #app #mBox, #app #end, #app #dying, #mBox, #end, #dying) .pb { --paper:#ffffff; border:3px solid #3f2631 !important; border-image:none !important; border-radius:8px !important; filter:none !important; box-shadow:0 4px 0 #a8949a !important; background-clip:border-box !important; }
+:is(#app #shB, #app #mBox, #app #end, #app #dying, #mBox, #end, #dying) .pb.ns { box-shadow:0 2px 0 #a8949a !important; }
+:is(#app #shB, #app #mBox, #app #end, #app #dying, #mBox, #end, #dying) button.pb { --paper:#fde8cf; }
+:is(#app #shB, #app #mBox, #app #end, #app #dying, #mBox, #end, #dying) button.pb:is(.ofc, .of5cl) { --paper:#ffffff; box-shadow:0 4px 0 #a8949a !important; }
+:is(#app #shB, #app #mBox, #app #end, #mBox, #end) button.pb.au { --paper:#f8c844; }
+:is(#app #shB, #app #mBox, #app #end, #app #dying, #mBox, #end, #dying) .pb:is(.gy, :disabled) { border-color:#b3a596 !important; box-shadow:0 2px 0 #cfc3b2 !important; background-color:#efe6d2; color:#968c82; }
+#app #dying button.pb.dopt { --paper:#ffffff; box-shadow:0 4px 0 #a8949a, inset 0 0 0 2px #f2c14e !important; }
+#app #shB .t8s .t8all { min-width:132px !important; min-height:48px !important; height:auto !important; padding:8px 14px !important; font-size:18px !important; line-height:1.3 !important; flex:none; }   /* 第 15 條：「全部賣掉」跟「好」一樣的黃色大按鈕 */
+:is(.cklk, .mnglk) .ic { image-rendering:pixelated; flex:none; vertical-align:-1px; }   /* 第 16 條：手機內建的鎖頭換成遊戲自己的鎖 */

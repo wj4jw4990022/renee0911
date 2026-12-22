@@ -285,9 +285,9 @@ function mineWall(z, c, x0, x1, yA, yB, f, now){ const rnd = i => ((i * 9301 + z
     ctx.fillStyle = 'rgba(10,6,18,.22)'; ctx.fillRect(x0, yA, x1 - x0 + 14, 6); }
   for (let i = 0; i < (x1 - x0) / 40; i++) { const x = Math.round(x0 + 6 + rnd(i * 13 + 5) * (x1 - x0 - 12)), y = Math.round(yA + 10 + rnd(i * 7 + 3) * (yB - yA - 30)); ctx.fillStyle = c === 3 ? '#c49af0' : i % 3 ? '#8fd3f4' : '#e8b84a'; ctx.fillRect(x, y, 3, 2); ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y, 1, 1); }
   const lad = [VINEX(z, c - 1), c < 3 ? VINEX(z, c) : -999], step = 112;
-  for (let x = x0 + 70 + c * 30; x < x1 - 30; x += step) { if (lad.some(v => Math.abs(v - x - 24) < 44)) continue; const top = gy - 46, wo = '#8a5a34', o = '#2e1e18';
-    ctx.fillStyle = o; ctx.fillRect(x - 1, top, 8, 47); ctx.fillRect(x + 43, top, 8, 47); ctx.fillRect(x - 4, top - 2, 58, 8); ctx.fillStyle = monMix(wo, '#000000', f * .6); ctx.fillRect(x + 1, top + 4, 4, 42); ctx.fillRect(x + 45, top + 4, 4, 42); ctx.fillRect(x - 2, top, 54, 4);
-    const lx = x + 25, ly = top + 10; ctx.fillStyle = 'rgba(255,214,120,.16)'; ctx.beginPath(); ctx.arc(lx, ly, 13 + Math.sin(now / 300 + x) * 1, 0, 7); ctx.fill(); ctx.fillStyle = o; ctx.fillRect(lx, top + 6, 1, 3); ctx.fillRect(lx - 3, ly - 2, 7, 7); ctx.fillStyle = '#ffd86a'; ctx.fillRect(lx - 1, ly, 3, 3); } }
+  for (let x = x0 + 70 + c * 30; x < x1 - 30; x += step) { if (lad.some(v => Math.abs(v - x - 24) < 44)) continue; const top = gy - 46;
+    ctx.drawImage(akBeam(f), x - 5, top - 2);   // §美-1 v23.09（第 5 條）：木架、吊燈重畫（亮邊暗邊、木紋、鐵箍，外框 2 格）
+    const lx = x + 25, ly = top + 10; ctx.fillStyle = 'rgba(255,214,120,.16)'; ctx.beginPath(); ctx.arc(lx, ly, 13 + Math.sin(now / 300 + x) * 1, 0, 7); ctx.fill(); ctx.drawImage(akLantern(), lx - 5, top + 3); } }
 let ROPET = null;
 function ropeTile(){ if (ROPET) return ROPET; const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d');   // v19.74：繩索一節（16 格，外框 2 格、兩股麻繩扭在一起、每節一個結）
   g.fillStyle = '#3f2631'; g.fillRect(4, 0, 8, 16); g.fillStyle = '#c9a26c'; g.fillRect(6, 0, 4, 16); g.fillStyle = '#9c7646';   // v19.74（開發者 16:58「繩索要邊匡兩格粗」）：外框左右各 2 格
@@ -345,10 +345,8 @@ function snowBack(T, x0, x1, yF, now){ const W = x1 - x0 + 14, rnd = i => ((i * 
   ctx.fillStyle = 'rgba(255,255,255,.9)'; for (let i = 0; i < W / 9; i++) { const sp = .5 + rnd(i * 11 + 4), x = Math.round(x0 + rnd(i * 7 + 1) * W + Math.sin(now / 900 + i) * 3), y = Math.round((rnd(i * 13 + 5) * 150 + now / 60 * sp) % 150) - 10; if (y < yF - 2) ctx.fillRect(x, y, sp > 1.1 ? 2 : 1, sp > 1.1 ? 2 : 1); } }
 function snowWall(z, c, x0, x1, yA, yB, f){ const rnd = i => ((i * 9301 + z * 49297 + c * 777 + 233) % 233280) / 233280, T = ZT[z], lt = monMix(T.wall[2], '#000000', f), dk = monMix(T.wall[1], '#000000', f);   // 冰岩壁（一塊一塊深淺）＋從天花板垂下的冰柱
   for (let y = yA; y < yB; y += 4) for (let x = x0 - (x0 % 4); x < x1 + 14; x += 4) { const v = Math.sin(x / 15 + y / 12 + c) + Math.sin(x / 7.1 - y / 7 + z) * .7 + rnd(x * 3 + y * 7) * .6; if (v > 1) { ctx.fillStyle = lt; ctx.fillRect(x, y, 4, 4); } else if (v < -1.05) { ctx.fillStyle = dk; ctx.fillRect(x, y, 4, 4); } }
-  const o = '#3f2631', ice = monMix('#d8ecfa', '#000000', f * .6), hi = monMix('#ffffff', '#000000', f * .6);
   for (let x = x0 + 6, i = 0; x < x1 + 10; i++) { const w = 4 + 2 * Math.round(rnd(i * 31 + 2) * 2), len = 6 + Math.round(rnd(i * 13 + 7) * 10), y = yA + 2;
-    ctx.fillStyle = o; ctx.beginPath(); ctx.moveTo(x - 2, y); ctx.lineTo(x + w + 2, y); ctx.lineTo(x + w / 2, y + len + 3); ctx.fill();
-    ctx.fillStyle = ice; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w / 2, y + len); ctx.fill(); ctx.fillStyle = hi; ctx.fillRect(x + 1, y, 1, Math.max(2, len / 2 - 1));
+    ctx.drawImage(akIce(w, len, f), x - 2, y - 2);   // §美-1 v23.09（第 6 條）：冰柱外框加到 2 格，形狀不變
     x += w + 10 + Math.round(rnd(i * 7 + 1) * 30); } }
 function demonArt(){ if (RIDE_CACHE.has('wild:dbone')) return; const S1 = (k, R, P) => RIDE_CACHE.set('wild:' + k, px2(R, P));   // v19.83 魔王城自己畫的小東西（外框 2 格）
   S1('dbone', ['..ww....ww.', '.wbwwwwwwbw', '..wwwwwwww.', '....w.w....', '.wwwwwwwww.', 'wbbwwwwwbbw'], { w:'#e8e0cc', b:'#b8ac90' });   // 一堆骨頭
@@ -373,12 +371,11 @@ function demonBack(T, x0, x1, yF, now){ const W = x1 - x0 + 14, rnd = i => ((i *
   ctx.fillStyle = T.gb; ctx.fillRect(x0, base, W, yF + 4 - base); ctx.fillStyle = '#342a3e'; for (let x = x0, i = 0; x < x1 + 14; x += 13, i++) ctx.fillRect(x, base + 4 + (i * 7) % 26, 6, 1); }
 function demonWall(z, c, x0, x1, yA, yB, f, now){ const rnd = i => ((i * 9301 + z * 49297 + c * 777 + 233) % 233280) / 233280, T = ZT[z], m = monMix('#2a2232', '#000000', f), lt = monMix(T.wall[2], '#000000', f);   // 城裡的石磚牆（灰縫 2 格）＋火把＋紅旗
   for (let y = yA + 2, r = 0; y < yB; y += 10, r++) { ctx.fillStyle = m; ctx.fillRect(x0, y, x1 - x0 + 14, 2); for (let x = x0 - (x0 % 20) + (r % 2 ? 10 : 0); x < x1 + 14; x += 20) { ctx.fillRect(x, y, 2, 10); if (rnd(x * 3 + r) > .8) { ctx.fillStyle = lt; ctx.fillRect(x + 2, y + 2, 18, 8); ctx.fillStyle = m; } } }
-  const o = '#3f2631', R = [VINEX(z, c - 1), c < 3 ? VINEX(z, c) : -999];
+  const R = [VINEX(z, c - 1), c < 3 ? VINEX(z, c) : -999];
   for (let x = x0 + 50 + c * 24, i = 0; x < x1 - 20; x += 96, i++) { if (R.some(v => Math.abs(v - x) < 30)) continue; const y = yA + 18;
-    if (i % 2) { ctx.fillStyle = o; ctx.fillRect(x - 8, y - 6, 16, 26); ctx.fillStyle = monMix('#a83232', '#000000', f * .5); ctx.fillRect(x - 6, y - 4, 12, 20); ctx.fillStyle = monMix('#f2c14e', '#000000', f * .5); ctx.fillRect(x - 2, y + 4, 4, 4); ctx.fillStyle = o; ctx.fillRect(x - 6, y + 16, 4, 4); ctx.fillRect(x + 2, y + 16, 4, 4); continue; }   // 紅旗（中間金色徽章、下面剪成燕尾）
+    if (i % 2) { ctx.drawImage(akFlag(f), x - 10, y - 8); continue; }   // §美-1 v23.09（第 5 條）：紅旗、火把重畫（外框 2 格、有明暗）
     const fl = Math.sin(now / 120 + x) > 0 ? 1 : 0; ctx.fillStyle = 'rgba(255,170,90,.16)'; ctx.beginPath(); ctx.arc(x, y + 2, 14 + fl, 0, 7); ctx.fill();   // 火把：亮光＋火焰會閃
-    ctx.fillStyle = o; ctx.fillRect(x - 3, y + 2, 6, 14); ctx.fillRect(x - 5, y - 1, 10, 5); ctx.fillStyle = '#8a5a34'; ctx.fillRect(x - 1, y + 4, 2, 10); ctx.fillStyle = o; ctx.fillRect(x - 4, y - 9 - fl, 8, 9 + fl);
-    ctx.fillStyle = '#f2a03a'; ctx.fillRect(x - 2, y - 7 - fl, 4, 7 + fl); ctx.fillStyle = '#ffe68a'; ctx.fillRect(x - 1, y - 4, 2, 3); } }
+    ctx.drawImage(akTorch(fl), x - 7, y - 14); } }
 // v22.35（開發者 12/16「手機很燙」→ 依建議：背景先畫好存起來）：每區的地面拆成兩段——天空和遠山（mode 1，每次畫）、其他（mode 2：草地、路、樹、每層的土牆和土塊）。
 //   草原、森林、荒地沒有會動的東西，mode 2 先畫好存起來（map.js bgCache）；礦坑的吊燈、海岸的浪、雪山的雪、魔王城的火把會動，那幾區照原本每次全部畫（mode 0）。
 function underBase(z, now, x0, x1, mode){ const A = mode !== 2, B = mode !== 1;
@@ -442,7 +439,7 @@ function drawUnder(z, now, L, R){ if (z === 3) mineArt(); if (z === 6) demonArt(
   // v19.60（開發者 14:30「農田也不一樣」→ 照草圖 02-03／down.py）：安全點＝平地上一塊翻過的土、一排小芽、前面一道 Kenney 低柵欄（不再用有木框的菜園圖）
   const gath = x => { const sf = S.safe && S.safe[z], n = sf ? sf.w || 0 : 0; if (!n) return;   // 採集工分地區（開發者 12/15 選乙）：各區請當地人，換當地衣服顏色，不再借村民的臉   // v19.67：雇了採集工，他們就在草藥田裡（背景人物，不掛名字）
     for (let i = 0; i < n; i++) { try { ctx.save(); ctx.translate(Math.round(x + 18 + i * 22), gb - 4); gathDraw(GATH_LOOK[z] ? z : 0, i % 3, 0, 0, i % 2 === 1); ctx.restore(); } catch (e) { ctx.restore(); } } };
-  const herb = x => { const sp = rideCanvas('sprout', 'wild'), fc = rideCanvas('fence', 'wild'); ctx.fillStyle = '#966e46'; ctx.fillRect(Math.round(x), gb - 4, 78, 6); for (let k = 0; k < 6; k++) ctx.drawImage(sp, Math.round(x + 2 + k * 12), gb - 2 - sp.height); gath(x); ctx.drawImage(fc, Math.round(x - 1), gb + 2 - fc.height); };   /* 採集工在柵欄後面 */
+  const herb = x => { if (akSafe(z, x, gb)) { gath(x); return; }   /* §美-1 v23.09（第 24 條）：草原還是草藥田；其他區換成香菇木、仙人掌、礦石箱、曬魚架、雪堆、骨頭堆 */ const sp = rideCanvas('sprout', 'wild'), fc = rideCanvas('fence', 'wild'); ctx.fillStyle = '#966e46'; ctx.fillRect(Math.round(x), gb - 4, 78, 6); for (let k = 0; k < 6; k++) ctx.drawImage(sp, Math.round(x + 2 + k * 12), gb - 2 - sp.height); gath(x); ctx.drawImage(fc, Math.round(x - 1), gb + 2 - fc.height); };   /* 採集工在柵欄後面 */
   if (x0 < R && x0 + 300 > L) { let x = x0 + 2; if (OUTPOST[z]) x += put(OUTPOST[z], x) + 8; herb(z ? x : ENTX() + 70); }   /* v19.64（開發者 15:49 選甲）：草原的安全點放在大門和岔路中間 */   /* 草原入口照草圖 02-05 不放草藥田 */
   { const pk = Object.keys(KZ).find(k => KZ[k] === z); if (EXITS[pk]) { drawExit(signX(pk), WROAD() + 1, EXITS[pk].map(k => KNM[k])); if (typeof gwFence === 'function') gwFence(z, signX(pk), WROAD() + 1); } }   // v22.48：下一區還沒開，出口擋著柵門   // v20.63：路標也站在道路後面   // v19.72：這區入口那層最右端的出口
   /* v19.86：草原的斜岔路拿掉（開發者 12/6「將每一個野外的分岔道路刪除」），出口改成最右端的路標（上面那行 drawExit） */ }

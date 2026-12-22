@@ -87,7 +87,7 @@ const CKP = {
     return { keep:[ckCh(B, '.aghd')].filter(Boolean), cards:[
       { n:'說話風格', ic:ckIc('說話'), s:`現在：${ckOnBtn(st) || ''}・只影響你說話的口氣`, nodes:[st] },
       ab && { n:'你的能力', ic:ckIc('代表作'), s:(typeof AG_K4 !== 'undefined' ? AG_K4 : []).map(k => `${AGN[k]} ${agLv(k)}`).join('・'), nodes:[ab] },
-      hs && { n:'你的馬', ic:ckIc('商隊'), s:agHorse() ? '有一匹，跑業務可以騎' : '還沒有・騎馬是走路的 2.5 倍快', tag:agHorse() ? '有' : '', tc:2, nodes:[hs] },
+      hs && { n:'你的馬', ic:ckIc('馬'), s:agHorse() ? '有一匹，跑業務可以騎' : '還沒有・騎馬是走路的 2.5 倍快', tag:agHorse() ? '有' : '', tc:2, nodes:[hs] },
       fm && { n:'跟誰熟', ic:ckIc('人際'), s:(L => L.length ? L.join('・') : '還沒有熟的')(['guild', 'vil', 'mer', 'out'].filter(k => famLv(bzS(k).v) > 0).map(k => `${k === 'out' ? '據點' : BIZ[k].n}${FAM_N[famLv(bzS(k).v)]}`)) /* v22.66（12/18 討論決定 10）：只寫熟的（原本四個都寫被切掉） */, nodes:[fm] }].filter(Boolean) }; },
 };
 // v22.20（開發者 12/16「委託不是一張張浮上來」）：本來就是小卡的頁，第一次打開時小卡也一張接一張浮上來（跟業務頁一樣）
@@ -110,7 +110,7 @@ function ckApply(){ const B = $('shB'), sh = $('sheet'); if (!B || !sh || !sh.cl
     all.forEach(n => n.style.display = 'none');
     // v22.27（介面整理 ②）：還不能點的（變淡的）排到最下面「🔒」那條線下面，能點的在上面
     const row = i => { const c = cards[i]; return ckRow(c.ic, c.n, c.s, c.tag, c.tc, `data-ck="${i}"${c.off ? ' data-off="1"' : ''}`); }, I = cards.map((c, i) => i), on = I.filter(i => !cards[i].off), lk = I.filter(i => cards[i].off);
-    const html = on.map(row).join('') + (lk.length ? `<div class="cklk">🔒 ${P.lockT || '還沒開放'}</div>${lk.map(row).join('')}` : '');
+    const html = on.map(row).join('') + (lk.length ? `<div class="cklk">${IC('鎖', 1)} ${P.lockT || '還沒開放'}</div>${lk.map(row).join('')}` : '');
     const first = all.length ? all.slice().sort((a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)[0] : null;
     const w = document.createElement('div'); w.className = 'ckl ckg' + (fresh ? ' ckin' : ''); w.innerHTML = html;
     if (first && first.parentNode) first.parentNode.insertBefore(w, first); else B.appendChild(w);
@@ -177,7 +177,7 @@ heroPplView = function(h){ const mate = h.partner ? npc(h.partner) : null, hs = 
   return `<div class="ckl ckin">
     <div class="f14 mu bzsec">家人・${esc(h.name)}的馬</div>
     ${mate ? ckRow(pi(mate), esc(mate.name), esc(mate.title || ''), h.married ? '結婚了' : '交往中', 3, `data-b="hp_n_${mate.id}"`) : ckRow(ckIc('人際', 1), '家人・戀人', '還沒有')}
-    ${hs ? ckRow(ckIc('商隊'), esc(hs.name || '馬'), hs.by === 'you' ? '你送的' : '自己買的', (hs.bond || 0) >= 100 ? '心意相通' : (hs.bond || 0) >= 50 ? '默契' : '還在熟悉', 1) : ckRow(ckIc('商隊', 1), `${esc(h.name)}的馬`, '還沒有馬')}
+    ${hs ? ckRow(ckIc('馬'), esc(hs.name || '馬'), hs.by === 'you' ? '你送的' : '自己買的', (hs.bond || 0) >= 100 ? '心意相通' : (hs.bond || 0) >= 50 ? '默契' : '還在熟悉', 1) : ckRow(ckIc('馬', 1), `${esc(h.name)}的馬`, '還沒有馬')}
     <div class="f14 mu bzsec">認識的人（照交情排）</div>
     ${top.map(n => { const [c, t] = affWord(n), sick = (n.sick || 0) > dk(); return ckRow(pi(n), esc(n.name), `${esc(n.title || '')}${sick ? '・生病了' : ''}`, t, CK_TC[c] || 0, `data-b="hp_n_${n.id}"`); }).join('')}
     ${ppl.length > 7 ? ckRow(ckIc('人際'), `全部 ${ppl.length} 人`, '照交情排', '', 0, 'data-b="hp_all"') : ''}</div>`; };
@@ -190,7 +190,7 @@ heroPplView = function(h){ const mate = h.partner ? npc(h.partner) : null, hs = 
       const r = ckRow(ckIc({ intel:'說明書', dorm:'人際', lounge:'心情', guest:'事務所', gym:'戰力' }[k] || '事務所', !L), O.n, lk ? `事務所升到${lk.replace('開放', '')}才能蓋` : b ? '施工中' : L ? esc((O.d[L - 1] || '').split('：')[0]) : `蓋 ${fmt(officeCost(k, 0))} 金` /* v22.66（12/18 討論決定 10）：直接寫價錢 */, lk ? '' : `${L}／${mx} 級`, L ? 2 : 0, `data-ckf="${k}"`);
       return lk ? r.replace('class="pb ns bzp ckr"', 'class="pb ns bzp ckr off"') : r; };
     // v22.27（介面整理 ②）：還不能蓋的排到最下面「🔒」那條線下面
-    const on = K.filter(k => !facLock(k)), lk = K.filter(k => facLock(k)), rows = on.map(row).join('') + (lk.length ? `<div class="cklk">🔒 還不能蓋</div>${lk.map(row).join('')}` : '');
+    const on = K.filter(k => !facLock(k)), lk = K.filter(k => facLock(k)), rows = on.map(row).join('') + (lk.length ? `<div class="cklk">${IC('鎖', 1)} 還不能蓋</div>${lk.map(row).join('')}` : '');
     return h.replace('<button class="pb ns of5cl"', `<div class="ckl ckin ckfac">${rows}</div><button class="pb ns of5cl"`); }; }
 { const r2 = renderSheet; renderSheet = function(){ const r = r2.apply(this, arguments); try { document.querySelectorAll('#shB [data-ckf]').forEach(b => b.onclick = () => facPop(b.dataset.ckf)); } catch (e) {} return r; }; }
 // ---------- v22.26 委託：跟業務一樣「一層一層跳小卡」（開發者 12/16「我喜歡像業務一樣的多層卡面顯示，不用上下滑動，但委託卻不是」＋螢幕錄影） ----------

@@ -35,7 +35,7 @@ function auctionTick(h){
   lots.push(!h.horse && chance(.5) ? { k:'horse', n:'名馬', d:'起始感情 30 的好馬', base:2500 } : { k:'gold', n:'古金幣袋', d:'轉賣大約值 1.3 倍', base:ri(10, 30) * 100 });
   const bidders = S.rivals.slice(0, 2).map(r => ({ n:r.n, r, mul:rand(1.05, 1.5) + r.fame / Math.max(200, S.fame + r.fame) * .6 })).concat({ n:'神秘買家', mul:rand(1.1, 2) });
   S.auc = { lots, i:0, cur:lots[0].base, by:null, bidders, log:[], last:{} }; aucShow(); }
-const lotIc = L => L.k === 'set' && L.it ? gearImg(H(), L.it.slot, L.it, 56) : L.k === 'tr' ? treIc(L.v, 3.5) : L.k === 'horse' ? IC('商隊', 4) : L.k === 'gold' ? IC('金幣', 4) : typeof matImgTag === 'function' ? matImgTag(L.k === 'cube' ? 'cube' : 's2', 56) : IC('寶物', 4);
+const lotIc = L => L.k === 'set' && L.it ? gearImg(H(), L.it.slot, L.it, 56) : L.k === 'tr' ? treIc(L.v, 3.5) : L.k === 'horse' ? IC('馬', 4) : L.k === 'gold' ? IC('金幣', 4) : typeof matImgTag === 'function' ? matImgTag(L.k === 'cube' ? 'cube' : 's2', 56) : IC('寶物', 4);
 function aucShow(sold){
   aucStop();
   const A = S.auc, L = A && A.lots[A.i]; if (!L) { if (A) aucEnd(); return; }
@@ -101,7 +101,7 @@ function raceRun(mode, bet = 2, amt = 300){
   e10Pop(`<div class="rch">${cheer.map(t => `<span class="pb ns">${esc(t)}</span>`).join('')}</div><div class="pb ns rcs">${fans.map(n => pimg(n)).join('')}</div>
     <div class="rct">${ents.map((e, i) => `<div class="rcl"><small>${i + 1}</small><span class="rcr" id="rcr${i}"><canvas width="32" height="30"></canvas>${e.me ? pimg(h) : faceOf(e.npc, e.n)}</span></div>`).join('')}<i class="rcf"></i></div>
     <div class="pb ns rcn" id="rcNow"></div><div class="tbh"><span class="pb ns">${pimg(h)}</span><div class="pb ns" id="rcSay">${mode ? `${esc(h.horse.name)}，我們上！` : '我在看台幫大家加油'}</div></div><div class="pb ns rcb">${esc(betTxt)}</div>
-    <button class="pb tgo" id="rcGo" disabled>看名次</button>`, `賽馬大會・5 月・村口外草原`, '商隊');
+    <button class="pb tgo" id="rcGo" disabled>看名次</button>`, `賽馬大會・5 月・村口外草原`, '馬');
   document.querySelectorAll('.rcr canvas').forEach(c => { try { drawRideSpr(c.getContext('2d'), 'horse_stand', 16, 29, false); } catch (e) {} });
   const t0 = performance.now(); clearInterval(RACE_T);
   RACE_T = setInterval(() => { const t = (performance.now() - t0) / 1000, el = $('rcNow'); if (!el || !$('mission').classList.contains('on')) { clearInterval(RACE_T); tell(); return; }

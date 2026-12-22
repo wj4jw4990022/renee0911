@@ -113,7 +113,7 @@ function careItems(h){ const P = pron(h), L = [], away = busyAway(h) ? `${P}不�
   { const busy = !['idle', 'rest', 'home', 'hunt'].includes(h.act) || h.mission;
     add({ k:'train', sec:0, ic:'戰力', n:'特訓 1 週', s:'去鬥技場練・經驗變多', c:careCoachC(h), d:`你陪${P}去鬥技場，教練陪${P}練一週。經驗變多，但會很累。`, fx:['經驗 ＋', '體力 －'],
       opts:[['c', me ? '陪他去' : '讓他去', w('你在旁邊喊加油（有畫面）')], ['cself', '給他錢自己去', '信任不會漲']], done:careHas('ctrain') ? '已經排好了' : '', why:busy ? `${P}走不開` : '' }); }
-  add({ k:'horse', sec:1, ic:'商隊', n:'送他一匹馬', s:'驚喜・跑得比較快', c:HORSE_PRICE, tag:'驚喜', d:`你牽著綁蝴蝶結的馬在事務所門口等${P}收工回來，${P}取好名字才算${P}的。每月飼料 ${HORSE_FEED} 金由事務所付。`, fx:['信任 ＋＋', '心情 ＋＋'],
+  add({ k:'horse', sec:1, ic:'馬', n:'送他一匹馬', s:'驚喜・跑得比較快', c:HORSE_PRICE, tag:'驚喜', d:`你牽著綁蝴蝶結的馬在事務所門口等${P}收工回來，${P}取好名字才算${P}的。每月飼料 ${HORSE_FEED} 金由事務所付。`, fx:['信任 ＋＋', '心情 ＋＋'],
     opts:[['horse', '準備驚喜', '他收工回來才演']], done:h.horse ? '已經有馬了' : careHas('chorse') ? '在門口等他' : '' });
   { const up = typeof homeUp === 'function' ? homeUp(h) : null;
     if (up) add({ k:'homeup', sec:1, ic:'休息', n:'住好一點', s:`幫${P}搬進${up.n.replace(/^租一間/, '')}（3 個月）`, c:up.p * 3, tag:'驚喜', d:`你幫${P}扛箱子搬家，事務所一次付三個月房租。到期${P}錢夠就自己續住，不夠就搬回去。`, fx:['信任 ＋', '心情 ＋'],
@@ -123,7 +123,7 @@ function careView(h){ const P = pron(h), L = careItems(h), ok = L.filter(x => !x
   const row = x => `<button class="pb ns bzp${x.why ? ' off' : ''}" data-crc="${x.k}">${IC(x.ic, 3, !!x.why)}<span class="bzpn"><b>${esc(x.n)}</b><small>${esc(x.why || x.s)}</small></span>${x.why ? '' : `<span class="pb ns etag bzt bzf${x.done ? 2 : 0}">${esc(x.done || (x.c ? fmt(x.c) + ' 金' : ''))}</span>`}<i>›</i></button>`;
   const w = h.wallet || 0, allow = `<button class="pb ns bzp" data-crc="allow">${IC('金幣', 3)}<span class="bzpn"><b>零用錢</b><small>錢包 ${fmt(w)} 金・${w < 20 ? '快空了' : w < 150 ? '還夠用' : '很充裕'}</small></span><span class="pb ns etag bzt bzf${S.allowAuto ? 2 : 0}">每月 ${ALLOW_M}・${S.allowAuto ? '開著' : '關著'}</span><i>›</i></button>`;
   const sec = i => ok.filter(x => x.sec === i).map(row).join('');
-  return `<div class="csec">${esc(P)}的身體</div>${sec(0)}<div class="csec">送${esc(P)}的</div>${sec(1)}${allow}${no.length ? `<div class="cklk">🔒 暫時做不了</div>${no.map(row).join('')}` : ''}`; }
+  return `<div class="csec">${esc(P)}的身體</div>${sec(0)}<div class="csec">送${esc(P)}的</div>${sec(1)}${allow}${no.length ? `<div class="cklk">${IC('鎖', 1)} 暫時做不了</div>${no.map(row).join('')}` : ''}`; }
 // 第二張小卡
 function careCard(k){ const h = H(); if (!h) return;
   if (k === 'allow') { const w = h.wallet || 0, done = careHas('callow'), poor = S.gold < 100;
@@ -162,7 +162,6 @@ function careBuy(k){ const h = H(); if (!h) return false; const pay = c => { if 
 { const m0 = homeMove; homeMove = function(h, k, why){ const a = homeOf(h).k; const r = m0.apply(this, arguments); if (!offline && why === '事務所付的三個月到了' && homeOf(h).k !== a) careQ('cback'); return r; }; }
 
 // ---------- 演出 ----------
-const careBox = (x, y) => lfeArt(x, y, [[0, 0, 8, 6, '#b8864a'], [0, 0, 8, 1, '#d8a868'], [3, 0, 2, 6, '#8a5a2a']]);
 const carePurse = (x, y) => lfeArt(x, y, [[0, 0, 5, 5, '#a8743a'], [1, -1, 3, 1, '#6a4420'], [1, 2, 3, 1, '#f2c14e']]);
 const careCane = (x, y) => lfeArt(x, y, [[0, -11, 1, 11, '#8a5a2a'], [-2, -12, 3, 1, '#8a5a2a']]);
 const careBow = (x, y) => lfeArt(x, y, [[0, 0, 2, 2, '#e84537'], [3, 0, 2, 2, '#e84537'], [2, 0, 1, 2, '#b02020']]);
@@ -251,7 +250,7 @@ Object.assign(LFED, {
   cmove:{ x:() => { homeSync(H()); return VD.home; }, t:0, dur:() => 11000, leg:'你幫他搬家', start:L => { homeSync(H()); L.t = VT.home || 0; L.Y = V_WALK + VOFF[L.t]; L.me = lfeMe(); L.endX = L.X; L.endT = L.t; },
     draw(L, el, now, h){ const X = L.X, Y = L.Y, me = L.me, w = lfeW(el, 0, 4500, X - 80, X - 6), inA = lfeFade(el, 9000, 10500);
       ctx.save(); ctx.globalAlpha = 1 - inA; lfeBag(w.x - 9, Y); lfeSp(h, w.x, Y, now, { moving:w.mv, expr:'happy' }); ctx.restore();
-      if (me) { lfeSp(me, w.x - 18, Y, now, { moving:w.mv, expr:'happy' }); if (el < 8000) careBox(w.x - 22, Y - 27); else careBox(X - 16, Y - 6); }
+      if (me) { lfeSp(me, w.x - 18, Y, now, { moving:w.mv, expr:'happy' }); if (el < 8000) akPut(ctx, akBox(), w.x - 17, Y + 3 - (w.mv && Math.floor(now / 160) % 2 ? 1 : 0)); else akPut(ctx, akBox(), X - 12, Y + 3); }   // §美-1 v23.09（第 23 條）：箱子抱在胸前（原本浮在頭上）
       if (lfeIn(el, 4500, 8000)) { lfeSay(X - 6, Y - 44, homeOf(h).k === 'cottage' ? '一整間小屋！真的可以住嗎' : '有自己的房間了！'); emoAt('開心', X - 6, Y - 24, now); }
       if (me && lfeIn(el, 8000, 10500)) lfeSay(X - 24, Y - 44, '箱子放這裡喔'); } },
   // 三個月到了錢不夠：他自己揹著行李走回去

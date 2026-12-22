@@ -692,7 +692,10 @@ function vilTier(t, now){ const x0 = Math.min(TIERX[t][0], -220), x1 = TIERX[t][
   if (t > 1) vilTrees(x0 - 6, x1 + 6, back + 2, t);   // 樹只在最上面山丘後面（v19.51 開發者 03:01「第二層（台地）背景不要樹」；大街 02:51 也不要）
   VG.fillStyle = G; VG.fillRect(x0, back, x1 - x0, bot - back);
   if (t > 0) { const R = 6, N = Math.ceil((bot - back) / R); for (let i = 0; i < N; i++) { const yy = back + i * R, q = i / Math.max(1, N - 1), ww = Math.round(6 + 64 * Math.sin(q * Math.PI / 2)); VG.fillStyle = G; VG.fillRect(x1, yy, ww, Math.min(R, bot - yy)); VG.fillStyle = D(.35); VG.fillRect(x1 + ww - 2, yy, 2, Math.min(R, bot - yy)); VG.fillStyle = monMix(G, '#ffffff', .12); VG.fillRect(x1 + ww - 10, yy, 8, 1); } }   // 右端：一階一階圓圓地降下去
-  if (t < 2) pxBands(x0, x1, back, [[D(.45), 2], [D(.3), 2], [D(.3), 2, 1], [D(.15), 3, 1]]);   // 後面那層山丘的坡腳壓在這層上面：一條陰影
+  const edgeAt = y => { if (t === 0) return x1; const N = Math.ceil((bot - back) / 6), i = clamp(Math.floor((y - back) / 6), 0, N - 1); return x1 + Math.round(6 + 64 * Math.sin(i / Math.max(1, N - 1) * Math.PI / 2)) - 2; };   // §美-1 v23.09（第 4 條）：這一排山坡的右邊到哪裡——陰影跟著圓圓的坡邊走，不再直直切掉
+  const bandE = (y, bands) => bands.forEach(([c, h, dith]) => { VG.fillStyle = c; for (let yy = 0; yy < h; yy++, y++) { const xe = edgeAt(y); if (!dith) VG.fillRect(x0, y, xe - x0, 1); else for (let x = x0 + ((yy + (y | 0)) % 2); x < xe; x += 2) VG.fillRect(x, y, 1, 1); } });
+  if (t < 2) (t ? bandE : (y, b) => pxBands(x0, x1, y, b))(back, [[D(.45), 2], [D(.3), 2], [D(.3), 2, 1], [D(.15), 3, 1]]);   // 後面那層山丘的坡腳壓在這層上面：一條陰影
+  if (t > 0) akGrassShade(VG, x0, edgeAt, back + 44, bot - 4, G, t); else akGrassShade(VG, x0, () => VW - 4, back + 10, V_BASE - 2, G, 5);
   { const FL = ['#ffffff', '#fac846', '#f49696', '#badaf6', '#ffec96'], H2 = bot - back - 14; if (H2 > 6) for (let x = x0 + 3, i = 0; x < x1; x += 2.5, i++) {   // v19.51（開發者 03:01「山丘上有小花小草的小點點」）：草坡上撒小草、小花（像素點）
       const r = ((Math.round(x * 4) * 9301 + t * 4973 + i * 131) % 9973) / 9973, yy = Math.round(back + 10 + ((i * 7919 + t * 31) % 997) / 997 * H2); x = Math.round(x);
       if (r < .55) { VG.fillStyle = D(.32); VG.fillRect(x, yy, 1, 2); VG.fillRect(x + 2, yy - 1, 1, 3); }   // 小草
@@ -700,12 +703,14 @@ function vilTier(t, now){ const x0 = Math.min(TIERX[t][0], -220), x1 = TIERX[t][
       else { VG.fillStyle = monMix(G, '#ffffff', .25); VG.fillRect(x, yy, 1, 1); } } }
   for (let x = x0 + 4; x < x1; x += 17) { const yy = back + 14 + (x * 7 % (bot - back - 20 > 0 ? bot - back - 20 : 10)); VG.fillStyle = D(.25); VG.fillRect(x + (x * 13 % 11), yy, 2, 2); VG.fillRect(x + (x * 13 % 11) + 3, yy - 2, 1, 2); if (x * 11 % 5 === 0) { VG.fillStyle = VC.spot; VG.fillRect(x + 2, yy + 5, 8, 2); VG.fillRect(x + 4, yy + 4, 4, 1); } }
   if (t === 0) { VG.fillStyle = VC.st; VG.fillRect(x0, V_BASE + 2, VW - x0, VROAD_B - V_BASE - 2); VG.fillStyle = VC.st2; for (let y = V_BASE + 5; y < VROAD_B; y += 5) for (let x = x0 + (y / 5 % 2) * 5; x < VW; x += 10) VG.fillRect(x, y, 8, 1); VG.fillStyle = VC.dirt2; VG.fillRect(x0, VROAD_B, VW - x0, 1.5);
-    VG.fillStyle = G; VG.fillRect(-240, VROAD_B + 1.5, VW + 260, VH - VROAD_B + 30); pxBands(-240, VW + 20, VROAD_B + 1.5, [[D(.3), 2], [D(.15), 2, 1]]); return; }   // 大街前面：草地（不放樹叢）
+    VG.fillStyle = G; VG.fillRect(-240, VROAD_B + 1.5, VW + 260, VH - VROAD_B + 30); pxBands(-240, VW + 20, VROAD_B + 1.5, GRASS_SH ? [[D(.42), 2], [D(.3), 2], [D(.3), 2, 1], [D(.18), 3], [D(.18), 3, 1]] : [[D(.3), 2], [D(.15), 2, 1]]); akGrassShade(VG, -240, () => VW + 18, VROAD_B + 18, VH + 28, G, 9); return; }   // 大街前面：草地（不放樹叢）
   const gy = V_BASE + VOFF[t] + 2, py = gy, ph = VROAD_B - V_BASE - 2, cx0 = (g0 => g0 && g0.t === t ? g0.x - 20 : x1)(VSLOTS.find(b => b.k === 'guild'));
   VG.fillStyle = VC.dirt; VG.fillRect(x0 + 4, py, cx0 - x0 - 4, ph);   // 建築腳下的路
   if (cx0 < x1) { VG.fillStyle = VC.st; VG.fillRect(cx0, py, x1 - cx0 - 4, ph); VG.fillStyle = VC.st2; for (let y = py + 4; y < py + ph; y += 5) for (let x = cx0 + ((y / 5 | 0) % 2) * 5; x < x1 - 8; x += 10) VG.fillRect(x, y, 8, 1); }
   VG.fillStyle = VC.dirt2; VG.fillRect(x0 + 2, gy, x1 - x0 - 4, 2); VG.fillRect(x0 + 4, py + ph, x1 - x0 - 8, 2);
-  pxBands(x0, x1, py + ph + 2, [[D(.5), 2], [D(.4), 3], [D(.4), 2, 1], [D(.28), 4], [D(.28), 2, 1], [D(.16), 5], [D(.16), 3, 1]]);   // 路下面的山丘坡面：深→淺一條一條
+  { const H1 = ph + 2, top = cx0 < x1 ? VC.st : VC.dirt, sd = cx0 < x1 ? VC.st2 : VC.dirt2; for (let i = 0; i < H1; i++) { const q = (i + .5) / H1 * 2 - 1, w = Math.round(13 * Math.sqrt(1 - q * q)); VG.fillStyle = i < 2 || i > H1 - 3 ? sd : top; VG.fillRect(x1 - 4, py + i, w, 1); VG.fillStyle = sd; VG.fillRect(x1 - 4 + w, py + i, 2, 1); }   // 路尾收成圓的
+    VG.fillStyle = D(.32); [[13, 3], [17, 8], [12, 14], [20, 15]].forEach(([dx, dy]) => { VG.fillRect(x1 + dx, py + dy, 1, 3); VG.fillRect(x1 + dx + 2, py + dy - 1, 1, 4); }); }   // 路尾旁邊幾撮草
+  bandE(py + ph + 2, [[D(.5), 2], [D(.4), 3], [D(.4), 2, 1], [D(.28), 4], [D(.28), 2, 1], [D(.16), 5], [D(.16), 3, 1]]);   // 路下面的山丘坡面：深→淺一條一條
 }
 // v19.52（開發者 12/6 09:46「階梯的陰影畫反了；山丘跟階梯是一體的，所以山丘的層次感也會是一起的」）：
 //   土階是踩進山坡裡的，不是凸出來的——影子落在每一階的上緣（上一階的邊擋住光）和兩側的土壁，不畫在右下；
@@ -742,9 +747,9 @@ function vilTierDraw(t, now){ const x0 = Math.min(TIERX[t][0], -220), x1 = TIERX
   const o = bgCache('vt' + t, [L, R, T, B].join(), L, T, R - L, B - T, 2, () => { vilTier(t, now); if (t < 2) vilStair(t); });
   if (!bgBlit(o)) { vilTier(t, now); if (t < 2) vilStair(t); } }   // 存不起來（記憶體不夠）就照原本每次畫
 function vilProp(b, gy, now){ const cx = b.x + b.w / 2;
-  if (b.k === 'garden') { for (let r = 0; r < 3; r++) for (let x = b.x + 4; x < b.x + b.w - 4; x += 7) { ctx.fillStyle = VC.dirt2; ctx.fillRect(x, gy - 4 - r * 6, 6, 3); ctx.fillStyle = r === 1 ? '#e05a3a' : VC.gd; ctx.fillRect(x + 1, gy - 7 - r * 6, 3, 3); } }
-  if (b.k === 'well') { ctx.fillStyle = VC.ol; ctx.fillRect(cx - 11, gy - 13, 22, 13); ctx.fillStyle = VC.st; ctx.fillRect(cx - 10, gy - 12, 20, 11); ctx.fillStyle = '#3a7fd0'; ctx.fillRect(cx - 7, gy - 12, 14, 3); ctx.fillStyle = '#8a5a36'; ctx.fillRect(cx - 10, gy - 30, 2, 18); ctx.fillRect(cx + 8, gy - 30, 2, 18); ctx.fillStyle = '#c0392b'; ctx.fillRect(cx - 13, gy - 33, 26, 4); nameTag(ctx, b.n, cx, gy + 9, 'npc'); }
-  if (b.k === 'laundry') { ctx.fillStyle = '#8a5a36'; ctx.fillRect(b.x + 3, gy - 22, 2, 22); ctx.fillRect(b.x + b.w - 5, gy - 22, 2, 22); ctx.fillStyle = VC.ol; ctx.fillRect(b.x + 4, gy - 21, b.w - 8, 1); ['#fff', '#5b8fd0', '#f7c94a'].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(b.x + 9 + i * 11, gy - 20 + Math.round(Math.sin(now / 600 + i)), 8, 9); }); }
+  if (b.k === 'garden') akPut(ctx, akGarden(), cx, gy);   // §美-1 v23.09（畫風檢查第 1 條，方絢 12/22「改」）：菜園、水井、曬衣繩照房子的畫法重畫，外框 2 格
+  if (b.k === 'well') { akPut(ctx, akWell(), cx, gy); nameTag(ctx, b.n, cx, gy + 9, 'npc'); }
+  if (b.k === 'laundry') akLaundry(b.x, b.w, gy, now);   // 衣服照樣輪流飄
   if (b.k === 'pond') pondBack(ctx, cx, gy, now);
   if (b.k === 'garden') nameTag(ctx, b.n, cx, gy + 9, 'npc'); }
 function drawVillage(now){
@@ -839,7 +844,7 @@ function drawVillage(now){
     ctx.globalAlpha = 1; let tagTop = null; if (n.id === tagId) { const ty = y - KEN_TAG - (hv != null && Math.abs(x - hv) < 30 && Math.abs(y - hvy) < 12 ? 10 : 0); tagTop = ty - 7; nameTag(ctx, n.name.slice(0, 4), x, ty, n.aff >= 50 ? 'friend' : 'npc'); }   // v17.107：靠近勇者時名牌往上抬，不和勇者的疊在一起
     // v21.00（12/8 試跑：噴水池旁村民名牌跟「…」泡泡疊在一起）：有名牌時，小泡泡和說話泡泡都放在名牌上面
     const bubBot = tagTop != null ? Math.min(y - 27, tagTop - 1) : y - 27;
-    if (NB && NB.id === n.id) NPC_BUB = [NB.t, x, tagTop != null ? Math.min(y - 18, tagTop - 1) : y - 18]; else if (hv != null && n.id === near && !sleeping()) { const ph = Math.floor(now / 1800 + i * 3) % 6; if (ph < 2) { const em = ['…', '♪', '哈', '嗯', '!', '?'][(i + Math.floor(now / 10800)) % 6]; ctx.fillStyle = '#f1ece0'; ctx.fillRect(x + 3, bubBot - 9, 11, 9); ctx.fillStyle = '#161b27'; ctx.font = fz(8) + 'px sans-serif'; ctx.fillText(em, x + 5, bubBot - 2); } }
+    if (NB && NB.id === n.id) NPC_BUB = [NB.t, x, tagTop != null ? Math.min(y - 18, tagTop - 1) : y - 18]; else if (hv != null && n.id === near && !sleeping()) { const ph = Math.floor(now / 1800 + i * 3) % 6; if (ph < 2) { const em = ['…', '♪', '哈', '嗯', '!', '?'][(i + Math.floor(now / 10800)) % 6]; ctx.fillStyle = '#3f2631'; ctx.fillRect(x + 1, bubBot - 11, 15, 13); ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 3, bubBot - 9, 11, 9); ctx.fillStyle = '#3f2631';   /* §美-1 v23.09：路人的小泡泡也加 2 格粗框 */ ctx.font = fz(8) + 'px sans-serif'; ctx.fillText(em, x + 5, bubBot - 2); } }
     vilHits.push({ r:[x - 9, y - 24, 18, 26], k:'npc', id:n.id }); });
   byeMap(now);
 }
@@ -2228,7 +2233,7 @@ let RES = null;   // 地圖中間的結果橫幅
 // 小人（觀眾、擡擔架的村民、考官）
 const PXP = {};
 function pxPerson(x, y, c, k, now, o){ const key = c + '|' + k, p = PXP[key] || (PXP[key] = { seed:'px' + key, name:'', sex:k % 2 ? 'f' : 'm', age:[28, 40, 22, 55][k % 4], _cloth:c }); drawSprite(ctx, p, x, y, false, now + k * 300, { moving:!!(o && o.mv), left:o && o.left != null ? o.left : k % 2 === 1, scale:1, noEmo:true }); }
-function pxSay(x, y, t){ ctx.font = fz(8) + 'px Cubic11, sans-serif'; const w = ctx.measureText(t).width + 6; ctx.fillStyle = '#f1ece0'; ctx.fillRect(x - w / 2, y - 9, w, 10); ctx.fillStyle = '#161b27'; ctx.fillText(t, x - w / 2 + 3, y - 1); }
+function pxSay(x, y, t){ akSay(x, y, t); }   // §美-1 v23.09（第 11 條）：演出的台詞也用平常那種白底粗框泡泡（js/artkit.js akSay）
 // 結算外面包一層：記下前後的差別做成橫幅；勇者的感想留到晚上才說；決定要不要村口迎接、擡擔架
 // §F4 §F3
 function resolveMission(){
@@ -2253,16 +2258,16 @@ function resolveMission(){
 function drawResBanner(now){
   try {
     if (!RES) return; const k = (now - RES.t) / 4200; if (k > 1) { RES = null; return; }
-    const a = k < .08 ? k / .08 : k > .8 ? (1 - k) / .2 : 1, w = 236, x = 180 - w / 2;
+    const a = k < .08 ? k / .08 : k > .8 ? (1 - k) / .2 : 1, w = 256, x = 180 - w / 2;
     // v20.84（12/8 試跑「今天收工」字卡蓋住他頭上的話）：跟這一格畫出來的對話泡泡疊到，就移到泡泡上面（上面不夠就放到他腳下）；移過就留在那裡，不跳來跳去
     const on = (b, yy) => yy < b.y + b.h + 6 && yy + 52 > b.y - 6, hit = yy => BUB_R.some(b => on(b, yy));
     if (RES.y == null || hit(RES.y)) { let y0 = SH * .3; const b = BUB_R.find(b => on(b, y0)); if (b) y0 = b.y - 62 >= 96 ? b.y - 62 : b.y + b.h + 44; RES.y = y0; }
     const y = RES.y;
-    ctx.globalAlpha = a; ctx.fillStyle = 'rgba(16,20,30,.88)'; ctx.fillRect(x, y, w, 52); ctx.fillStyle = RES.ok ? '#f2c14e' : '#ff7b7b'; ctx.fillRect(x, y, w, 3);
-    ctx.font = '15px Cubic11, sans-serif'; const t1 = RES.mini ? '今天收工' : RES.ok ? '委託完成！' : '委託失敗……'; ctx.fillText(t1, 180 - ctx.measureText(t1).width / 2, y + 21);
-    ctx.font = '11px Cubic11, sans-serif'; ctx.fillStyle = '#f1ece0'; const t2 = RES.mini ? `${RES.n} · 打倒 ${RES.kills} 隻` : RES.n.length > 18 ? RES.n.slice(0, 17) + '…' : RES.n; ctx.fillText(t2, 180 - ctx.measureText(t2).width / 2, y + 35);
+    ctx.globalAlpha = a; akSign(x, Math.round(y) - 4, w, 62);   // §美-1 v23.09（第 13 條）：黑色長條換成米色底、粗框的牌子；成功金色標題、失敗紅色標題
+    ctx.font = '15px Cubic11, sans-serif'; const t1 = RES.mini ? '今天收工' : RES.ok ? '委託完成！' : '委託失敗……'; akTitle(t1, 180, Math.round(y) + 17, 16, RES.ok || RES.mini ? '#f7c94a' : '#e8695a');
+    ctx.font = '11px Cubic11, sans-serif'; ctx.fillStyle = '#3f2631'; const t2 = RES.mini ? `${RES.n} · 打倒 ${RES.kills} 隻` : RES.n.length > 18 ? RES.n.slice(0, 17) + '…' : RES.n; ctx.fillText(t2, 180 - ctx.measureText(t2).width / 2, Math.round(y) + 34);
     const t3 = RES.mini ? `今天打怪賺了 ${fmt(RES.earn)} 金${RES.cut ? ` · 事務所分到 ${fmt(RES.cut)}` : ''}` : RES.ok ? `事務所 ${RES.gold >= 0 ? '+' : ''}${fmt(RES.gold)} 金 · 名聲 ${RES.fame >= 0 ? '+' : ''}${RES.fame}${RES.lv ? ` · ${RES.hn}升到 Lv${RES.lvN}` : ''}`   /* §G2 v22.84（Duet 五局：「今天賺了 83 金」跟事務所的錢對不起來、「升級了！」不知道是誰升級） */ : `名聲 ${RES.fame >= 0 ? '+' : ''}${RES.fame}${RES.hurt ? ' · 受傷了' : ''}`;
-    ctx.fillStyle = '#a3abbd'; ctx.fillText(t3, 180 - ctx.measureText(t3).width / 2, y + 48); ctx.globalAlpha = 1;
+    ctx.fillStyle = '#7a5a48'; ctx.fillText(t3, 180 - ctx.measureText(t3).width / 2, Math.round(y) + 48); ctx.globalAlpha = 1;
   } catch (e) { if (!scnErr++) console.error(e); } finally { BUB_R.length = 0; }
 }
 // §D4-2b 12/20（方絢「第二個月開始，如果受傷了，就正常進診所養傷，並跳出教學」）：第一次走進（或被擡進）診所躺下，時間停住、跳一張翻頁卡（一頁一句），整局一次；只有第一代
@@ -2588,15 +2593,16 @@ const CAPG = [RY1, RY1 - 110, RY1 - 214], CAPST = () => [{ lo:CAP.x0 + 334, hi:C
 function capBase(a, b, G, ST){   // v22.35：王都不會動的部分（城牆、塔樓、三層擋土牆、石板路、草地、石階），先畫好存起來（bgCache）
   VG.fillStyle = '#b0aaa0'; VG.fillRect(a, G[2] - 70, b - a, 64); for (let x = a; x < b; x += 12) VG.fillRect(x, G[2] - 76, 6, 6);   // 最後面的城牆
   VG.fillStyle = '#a6a096'; [a + 30, a + 236, b - 56].forEach(tx => { VG.fillRect(tx, G[2] - 100, 26, 94); [0, 10, 20].forEach(k => VG.fillRect(tx + k, G[2] - 106, 5, 6)); });   // 塔樓
-  const tier = i => { const g = G[i], bot = i ? G[i - 1] - 10 : g + 3 * DH + 60;
+  const tier = i => { const g = G[i], bot = i ? G[i - 1] - 8 : g + 3 * DH + 60;   /* §美-1 v23.09（第 2 條）：牆往下補滿到下面那層的路，中間不再露出一條天空 */
     VG.fillStyle = '#968c80'; VG.fillRect(a, g + 8, b - a, bot - g - 8); VG.strokeStyle = '#807769'; VG.lineWidth = 1; for (let y = g + 12; y < bot; y += 8) for (let x = a + ((y / 8 | 0) % 2) * 10; x < b; x += 20) VG.strokeRect(x + .5, y + .5, 18, 6);   // 擋土石牆
     VG.fillStyle = '#6e665e'; VG.fillRect(a, g + 8, b - a, 2);
     VG.fillStyle = VC.st; VG.fillRect(a, g - 8, b - a, 14); VG.fillStyle = VC.st2; for (let y = g - 5; y < g + 6; y += 5) for (let x = a + ((y / 5 | 0) % 2) * 5; x < b; x += 10) VG.fillRect(x, y, 7, 1);   // 石板路
     VG.fillStyle = WC.ol; VG.fillRect(a, g + 6, b - a, 2); };
   tier(2); tier(1); tier(0);
   { const g = G[0] + 8; VG.fillStyle = VC.g; VG.fillRect(a, g, b - a, 3 * DH + 60); pxBands(a, b, g, [[monMix(VC.g, '#1e3a14', .3), 2], [monMix(VC.g, '#1e3a14', .15), 2, 1]]); }   // 大街前面：草地（跟村子一樣）
-  ST.forEach((S2, k) => { const ylo = G[k] - 8, yhi = G[k + 1] + 6, n = 12; for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, x = S2.lo + (S2.hi - S2.lo) * (t0 + t1) / 2, yb = ylo + (yhi - ylo) * t0, yt = ylo + (yhi - ylo) * t1;
-    VG.fillStyle = '#bab4ac'; VG.fillRect(Math.round(x - 9), Math.round(yt), 18, Math.ceil(yb - yt)); VG.fillStyle = '#787068'; VG.fillRect(Math.round(x - 9), Math.round(yt), 18, 1); VG.fillRect(Math.round(x - 9), Math.round(yt), 1, Math.ceil(yb - yt)); } });   // 石階
+  ST.forEach((S2, k) => { const ylo = G[k] - 8, yhi = G[k + 1] + 6, n = 12; for (let o = 0; o < 2; o++) for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, x = S2.lo + (S2.hi - S2.lo) * (t0 + t1) / 2, yb = ylo + (yhi - ylo) * t0, yt = ylo + (yhi - ylo) * t1;
+    if (!o) { VG.fillStyle = WC.ol; VG.fillRect(Math.round(x - 11), Math.round(yt) - (i < n - 1 ? 2 : 0), 22, Math.ceil(yb - yt) + 2); continue; }   // §美-1 v23.09（第 3 條）：先鋪一圈粗邊，再畫石階
+    VG.fillStyle = '#d2ccc4'; VG.fillRect(Math.round(x - 9), Math.round(yt), 18, Math.ceil(yb - yt)); VG.fillStyle = '#bab4ac'; VG.fillRect(Math.round(x - 9), Math.round(yt) + 3, 18, Math.max(0, Math.ceil(yb - yt) - 3)); VG.fillStyle = '#787068'; VG.fillRect(Math.round(x - 9), Math.round(yt), 18, 1); VG.fillRect(Math.round(x - 9), Math.round(yt), 1, Math.ceil(yb - yt)); } });   // 石階
 }
 function drawCapital(now, h){ const a = CAP.x0, b = CAP.x1 + 14, G = CAPG, ST = CAPST(), night = (() => { const hr = hourOf(); return hr >= 19 || hr < 6; })();
   const put = (nm, x, g, sc) => { const F = BFRONT[nm], im = BFIMG[nm]; if (!F || !im || !im.complete) return; const w = Math.round(F[0] * (sc || 1)), hh = Math.round(F[1] * (sc || 1)); ctx.drawImage(im, Math.round(x), Math.round(g - 6 - hh), w, hh); };
@@ -2606,8 +2612,8 @@ function drawCapital(now, h){ const a = CAP.x0, b = CAP.x1 + 14, G = CAPG, ST = 
   put('coachstop', a + 152, G[0]); nameTag(ctx, '驛站', a + 194, G[0] - 76, 'npc');
   put('capgate', a + 15, G[0] + 4); nameTag(ctx, '王都', a + 72, G[0] - 76, 'hero');   // 入口的石拱門（開發者 12/17 選 Google AI 重畫的：亮藍塔頂、拱門下空的；拱門中間對齊原本的 a + 72）
   const co = rideCanvas('coach_0', 'ride'); ctx.drawImage(co, Math.round(CAPCOACH() - co.width / 2), G[0] + 2 - co.height);   // 一台馬車
-  [[a + 226, 0], [a + 362, 0], [a + 236, 1], [a + 470, 1]].forEach(([x, t]) => { const g = G[t]; ctx.fillStyle = WC.ol; ctx.fillRect(x, g - 28, 2, 22); ctx.fillStyle = night ? '#ffe27a' : '#e8d9a8'; ctx.fillRect(x - 2, g - 33, 6, 5); ctx.strokeStyle = WC.ol; ctx.strokeRect(x - 2.5, g - 33.5, 7, 6);
-    if (night) { ctx.fillStyle = 'rgba(255,226,122,.18)'; ctx.beginPath(); ctx.arc(x + 1, g - 30, 14, 0, 7); ctx.fill(); } });   // 路燈（晚上亮）
+  [[a + 141, 0], [a + 362, 0], [a + 236, 1], [a + 470, 1]].forEach(([x, t]) => { const g = G[t]; akPut(ctx, akLamp(night), x + 1, g - 4);   // §美-1 v23.09（第 3 條）：石座、鐵桿、金頂玻璃燈罩，外框 2 格
+    if (night) { ctx.fillStyle = 'rgba(255,226,122,.18)'; ctx.beginPath(); ctx.arc(x + 1, g - 33, 15, 0, 7); ctx.fill(); } });   // 路燈（晚上亮）
   const gd = rideCanvas('guard', 'wild'); [[a + 300, a + 360, 0, 0], [a + 60, a + 130, 1, 1.3], [a + 340, a + 440, 1, .7], [a + 120, a + 160, 2, 0], [a + 330, a + 370, 2, 2]].forEach(([x0, x1, t, ph]) => {   // 衛兵巡邏
     const q = (Math.sin(now / 4000 + ph) + 1) / 2, x = x0 + (x1 - x0) * q, left = Math.cos(now / 4000 + ph) < 0; ctx.save(); ctx.translate(Math.round(x), G[t] - gd.height); if (left) { ctx.scale(-1, 1); ctx.drawImage(gd, -gd.width / 2, 0); } else ctx.drawImage(gd, -gd.width / 2, 0); ctx.restore(); });
   if (typeof drawExit === 'function') drawExit(signX('c'), G[0] - 1, ['荒地', '海岸']);   /* v19.86：王都大街最右端一根路標、兩塊牌子 */   // v19.72：王都大街右端兩條小路
@@ -3042,9 +3048,7 @@ function pWin(x, y, w, hh, now, curtain){ const hr = hourOf() % 24, night = hr >
   if (night) { pR(x + w - 6, y + 2, 4, 4, '#f3e6a6'); if (Math.floor(now / 600) % 2) pR(x + 2, y + 3, 1, 1, '#fff'); } else pR(x + 3, y + 3, 5, 2, '#fff');
   pR(x + w / 2 - .5, y, 1, hh, '#3a2a1c'); if (curtain) { pR(x, y, w / 2, hh, '#8a3a4a'); pR(x + w / 2, y, w / 2, hh, '#7a3242'); } }
 function pZ(x, y, now){ const t = Math.floor(now / 500) % 3; ctx.fillStyle = '#cfd8ff'; ctx.font = '6px Cubic11, sans-serif'; ctx.fillText('z', x, y - t); if (t > 0) { ctx.font = '8px Cubic11, sans-serif'; ctx.fillText('Z', x + 4, y - 4 - t); } }
-function pBubble(x, y, now, kind){ const b = Math.sin(now / 300) * .8; pR(x, y + b, 12, 9, '#f1ece0'); pR(x - 2, y + 8 + b, 2, 2, '#f1ece0'); pR(x - 4, y + 10 + b, 1, 1, '#f1ece0');
-  if (kind === 'heart') { ctx.fillStyle = '#e0607a'; [[3, 2, 2, 2], [7, 2, 2, 2], [2, 3, 8, 2], [3, 5, 6, 1], [4, 6, 4, 1], [5, 7, 2, 1]].forEach(([a, c, w, hh]) => ctx.fillRect(x + a, y + b + c, w, hh)); }
-  else { ctx.fillStyle = '#5a6a8a'; ctx.font = '7px Cubic11, sans-serif'; ctx.fillText(kind, x + 3, y + 7 + b); } }
+function pBubble(x, y, now, kind){ const c = akThink(kind === 'heart' ? 'heart' : 'dots'); ctx.drawImage(c, Math.round(x - 3), Math.round(y - 3 + Math.sin(now / 300) * .8)); }   // §美-1 v23.09（第 12 條）：屋裡想事情的泡泡加上 2 格粗框
 function pShadow(x, y){ pR(x - 6, y - 26, 12, 26, '#0c0c14'); pR(x - 4, y - 32, 8, 7, '#0c0c14'); }
 // 床：租屋是破床、自己買的房子是大床；病床白色
 function pBed(kind){ if (kind === 'clinic') { pR(8, 34, 48, 4, '#e8eef2'); pR(8, 38, 48, 3, '#9aa4b8'); pR(9, 41, 2, 5, '#9aa4b8'); pR(53, 41, 2, 5, '#9aa4b8'); pR(8, 28, 3, 13, '#b8c2d0'); return; }
@@ -3146,13 +3150,13 @@ const PIP_DRAW = {
   read(h, now){ if (h.house && !kidHere(h)) { HROOM.study(h, now, 1); return; } rHome(h, now); const x = h.house ? 58 : 38; drawSprite(ctx, h, x, 47, false, now, { moving:false, expr:'happy', noEmo:true });   // v17.90：在家看書（書本 8×6）   // v20.87：沒小孩在書房，有小孩回臥室
     const t = Math.floor(now / 2500) % 4 === 3; pR(x + 2, 34, 9, 7, '#3f2631'); pR(x + 3, 35, 7, 5, t ? '#f4eee0' : '#e84537'); pR(x + 4, 35, 5, 5, '#f4eee0'); pR(x + 6, 35, 1, 5, '#8b9bb4'); pR(x + 4, 37, 2, 1, '#8b9bb4'); pR(x + 7, 37, 2, 1, '#8b9bb4');
     if (hx(h, 'O') >= .6 && Math.floor(now / 4000) % 3 === 0) emoAt('想到了', x, 26, now % 4000); },
-  banquet(h, now){ pR(0, 0, 100, 41, '#963c46'); for (let x = 6; x < 100; x += 12) pR(x, 0, 1, 40, '#7a2c38'); pR(0, 40, 100, 1, '#f7c94a'); pR(0, 41, 100, 13, '#7a583c'); pR(0, 47, 100, 1, '#644630');   // v17.90：王都晚宴
-    [22, 62].forEach(cx => { pR(cx + 10, 0, 1, 5, '#8b9bb4'); pR(cx + 2, 5, 17, 2, '#f7c94a'); [3, 9, 15].forEach(d => { pR(cx + d, 2, 2, 3, '#f4eee0'); if ((Math.floor(now / 300) + d) % 3) pR(cx + d, 1, 1, 1, '#ffc850'); }); });
-    RM('mom', 22, 40); RM('dad', 36, 40); RM('patron', 74, 40); drawSprite(ctx, h, 56, 40, false, now, { moving:false, expr:'happy', noEmo:true });
-    pR(16, 37, 68, 6, '#f4eee0'); pR(16, 43, 68, 1, '#c0cbdc'); pR(19, 44, 2, 5, '#763b36'); pR(79, 44, 2, 5, '#763b36');
-    [24, 42, 64, 78].forEach(x => { pR(x, 31, 1, 6, '#f4eee0'); pR(x, 30, 1, 1, (Math.floor(now / 200) + x) % 2 ? '#ffb43c' : '#ffe08a'); });
-    const up = Math.floor(now / 1500) % 2; pR(61, 26 - up * 3, 3, 4, '#c83c50'); pR(61, 25 - up * 3, 3, 1, '#f4eee0'); pR(62, 30 - up * 3, 1, 2, '#f4eee0');
-    if (dw(h, 'status') && Math.floor(now / 3000) % 2) emoAt('戀愛', 56, 20, now % 3000); },
+  banquet(h, now){ ctx.drawImage(akHall(), 0, 0);   // §美-1 v23.09（第 7 條）：整間重畫（花紋壁紙、長窗、畫像、水晶吊燈、鋪桌巾的長桌；燭火會晃、會舉杯）
+    const ch = akChand(), fl = (x, y, i) => { const k = (Math.floor(now / 180) + i) % 3; pR(x, y - 2 - (k === 1 ? 1 : 0), 1, 2 + (k === 1 ? 1 : 0), '#ffb43c'); pR(x, y - 1, 1, 1, '#fff0a0'); };
+    ctx.fillStyle = `rgba(255,214,120,${.13 + .02 * Math.sin(now / 260)})`; ctx.beginPath(); ctx.ellipse(50, 6, 26, 12, 0, 0, 7); ctx.fill(); ctx.drawImage(ch, 36, -2); [1, 6, 16, 21].forEach((d, i) => fl(39 + d, 2, i));
+    RM('mom', 17, 41); RM('dad', 31, 41); RM('patron', 73, 41); drawSprite(ctx, h, 63, 41, false, now, { moving:false, expr:'happy', noEmo:true });
+    const up = Math.floor(now / 1500) % 2 ? 3 : 0; pR(68, 27 - up, 5, 6, '#3f2631'); pR(69, 28 - up, 3, 3, '#c83c50'); pR(69, 28 - up, 3, 1, '#f4eee0'); pR(69, 32 - up, 3, 3, '#3f2631'); pR(70, 31 - up, 1, 3, '#f4eee0');   // 他舉杯
+    const T = akTable(); ctx.drawImage(T, 13, 53 - T.height); ctx.drawImage(akFood(0), 32, 34); ctx.drawImage(akFood(1), 72, 34); { const c = akCandle(); ctx.drawImage(c, 46, 29); [2, 6, 10].forEach((d, k) => fl(46 + d, 31, k)); }
+    if (dw(h, 'status') && Math.floor(now / 3000) % 2) emoAt('戀愛', 63, 20, now % 3000); },
   trial(h, now){ rClinic(h, now); RM('stool', 82, 48); RM('flask', 83, 38); const b = Math.floor(now / 250) % 3; pR(87 + b % 2, 22 - b, 1, 1, '#c8f0a0'); pR(86 - b % 2, 20 - b * 2, 1, 1, '#c8f0a0'); },
   // v17.55：第二批改 Kenney Q 版（design/rooms/rooms2.py）；不會動的在背景圖裡，會動的在這裡畫
   office(h, now){ RM('my_office', 0, 54); rWin(40, 6); drawSprite(ctx, h, 38, 47, false, now, { moving:false }); },
@@ -3167,7 +3171,7 @@ const PIP_DRAW = {
   ug(h, now){ RM('bg_ug', 0, 54); const fl = Math.floor(now / 250) % 7 === 3 ? .4 : 1; ctx.fillStyle = `rgba(240,192,96,${.22 * fl})`; ctx.beginPath(); ctx.moveTo(50, 8); ctx.lineTo(26, 46); ctx.lineTo(74, 46); ctx.fill();   // 吊燈偶爾閃
     drawSprite(ctx, h, 30, 45, false, now, { moving:false }); RM('hooded', 64, 46); RM('ctable', 36, 50); },
   private(h, now){ RM('bg_private', 0, 54); if (Math.floor(now / 1500) % 2) pR(33, 22, 5, 9, '#784050'); },   // 窗簾後面的人影晃一下
-  visit(h, now, c){ const v = (c && c.sig) || 'eat'; if (h.kidGo && kidAt(h)) { const k = kidP(h.child); if (v === 'sleep') { RM('bg_house', 0, 54); rWin(74, 8); RM('bed_house', 4, 48); RM('rug', 44, 51); rLie(h, 17, now, 'blk_house'); rZ(24, 12, now); ctx.fillStyle = 'rgba(10,12,40,.35)'; ctx.fillRect(0, 0, 100, 54); return; } RM('bg_visit', 0, 54); RM('picnic', 48, 53); drawSprite(ctx, h, 38, 45, false, now, { moving:false, expr:'happy' }); drawSprite(ctx, k, 66, 45, false, now, { moving:false, left:true, noEmo:true, expr:'happy' }); if (v === 'chat') { ctx.fillStyle = 'rgba(20,16,60,.3)'; ctx.fillRect(0, 0, 100, 54); } return; }   /* v21.57：去看出外闖蕩的孩子 */ RM('bg_visit', 0, 54); for (let i = 0; i < 3; i++) { const k = (Math.floor(now / 250) + i * 3) % 9; pR(34 + Math.floor(k / 3), 6 - k, 3, 3, '#dcdcdc'); }   // 煙囪冒煙
+  visit(h, now, c){ const v = (c && c.sig) || 'eat'; if (h.kidGo && kidAt(h)) { const k = kidP(h.child); if (v === 'sleep') { RM('bg_house', 0, 54); rWin(74, 8); RM('bed_house', 4, 48); RM('rug', 44, 51); rLie(h, 17, now, 'blk_house'); rZ(24, 12, now); ctx.fillStyle = 'rgba(10,12,40,.35)'; ctx.fillRect(0, 0, 100, 54); return; } akVisitBg(now); RM('picnic', 48, 53); drawSprite(ctx, h, 38, 45, false, now, { moving:false, expr:'happy' }); drawSprite(ctx, k, 66, 45, false, now, { moving:false, left:true, noEmo:true, expr:'happy' }); if (v === 'chat') { ctx.fillStyle = 'rgba(20,16,60,.3)'; ctx.fillRect(0, 0, 100, 54); } return; }   /* v21.57：去看出外闖蕩的孩子 */ akVisitBg(now);   // §美-1 v23.09（第 8 條）：老家照村子房子重畫（瓦片、磚腳、木柱、蘋果樹；煙囪照樣冒煙）
     if (v === 'sleep') { RM('bg_house', 0, 54); rWin(74, 8); RM('pic', 34, 22); RM('bed_house', 4, 48); RM('rug', 44, 51); rLie(h, 17, now, 'blk_house'); rZ(24, 12, now); ctx.fillStyle = 'rgba(10,12,40,.35)'; ctx.fillRect(0, 0, 100, 54); return; }   // 睡在小時候的房間
     if (v === 'yard') { const up = Math.floor(now / 500) % 2; drawSprite(ctx, h, 48, 45 - up, false, now, { moving:false, expr:'happy' }); RM('dad', 64, 46); RM('bucket', 76, 49); return; }   // 早上幫爸爸做事
     if (v === 'tea') { drawSprite(ctx, h, 54, 45, false, now, { moving:false, expr:'happy' }); RM('mom', 70, 46); RM('picnic', 52, 53); RM('mug', 62, 46); return; }   // 下午陪媽媽喝茶
@@ -3177,7 +3181,7 @@ const PIP_DRAW = {
   house(h, now){ const n = S.lz && S.lz.id ? npc(S.lz.id) : null, u = Math.floor(now / 1200) % 2; vcHouseBg(); drawSprite(ctx, h, 30, 48 - u, false, now, { moving:false, expr:'happy' }); if (n) drawSprite(ctx, n, 74, 47 + u, false, now, { moving:false, left:true, noEmo:true, expr:'happy' }); },   // v21.55：在朋友家吃飯
   ep(h, now, c){ const room = c.room || 'home'; (room === 'home' ? (H2 => rHome(H2, now)) : PIP_DRAW[room] ? (H2 => PIP_DRAW[room](H2, now)) : (H2 => pRoom(H2, now)))(h);
     if (room === 'home') drawSprite(ctx, h, 50, 47, false, now, { moving:false });
-    const n = npc(c.npc); if (n && n.alive) { const k = Math.min(1, (now - c.t0) / 900), x = Math.round(94 - 22 * k); drawSprite(ctx, n, x, 46, false, now, { moving:k < 1, left:true }); if (k >= 1 && c.hi) { ctx.font = '6px Cubic11, sans-serif'; const w = ctx.measureText(c.hi).width + 4; pR(x - w / 2, 4, w, 8, '#f1ece0'); ctx.fillStyle = '#161b27'; ctx.fillText(c.hi, x - w / 2 + 2, 10); } } },
+    const n = npc(c.npc); if (n && n.alive) { const k = Math.min(1, (now - c.t0) / 900), x = Math.round(94 - 22 * k); drawSprite(ctx, n, x, 46, false, now, { moving:k < 1, left:true }); if (k >= 1 && c.hi) { akSay(x, 27, c.hi); } } },
 };
 function pipCap(h, c){ const n = h.name, p = h.married && h.partner && npc(h.partner), mood = h.mood >= 70 ? 2 : h.mood < 35 ? 0 : 1;
   switch (c.k) {
@@ -3235,8 +3239,9 @@ function shellOf(h, c){ const k = c.k === 'ep' ? (c.room || 'home') : c.k;
   return null; }   // 露天（營地、暗巷）、地下、王都晚宴、回老家、私人行程：照舊
 // v20.86（開發者 12/8 選 A「剖面小屋」，「新圖要維持目前同畫風，邊框兩格粗」）：屋內大畫面外面包一間切開的房子：屋頂、煙囪、閣樓窗、天空、草地
 // 用村子房子同一套畫法（bldPainter）；村子的房子描一格邊，這裡再往內多描一圈＝兩格
+const shellChY = W => Math.max(1, Math.round(5 + 29 * clamp((W - 26 - W * .8) / (W * .2), 0, 1)) - 12);   // 煙囪頂的高度：照屋頂斜面算，露出來 12 格
 BLD_ART.pipShell = (P, o) => { const { W } = P, ry = SHELL_RY, eave = 34;
-  if (o.ch) P.chimney(W - 30, 1, 7, 16, '#9a6a54');
+  if (o.ch) P.chimney(W - 30, shellChY(W), 7, 26, '#9a6a54');   // §美-1 v23.09（第 9 條）：房間多的時候屋頂斜面比較低，煙囪跟著往下接到屋頂上，不再浮在空中
   P.wall(3, eave + 1, W - 4, SHELL_H - 4, o.wall, o.t); P.base(2, W - 3, SHELL_H - 1, 3);
   P.roof(0, W - 1, 5, eave, o.roof, { top:.2 });
   P.win(Math.round(W / 2) - 4, 17, 8, 8, '#6a4428', { sill:false });   // 閣樓小窗（晚上會亮）
@@ -3379,7 +3384,7 @@ function pipShellScene(h, now, c, o, t0, bot){
   const na = pipNightA(); if (na > 0) { ctx.fillStyle = `rgba(10,16,40,${na})`; ctx.fillRect(0, 0, 360, SH);
     ctx.globalAlpha = Math.min(1, na * 2); ctx.fillStyle = '#fff6d0'; if (clearSky()) for (let i = 0; i < 26; i++) { const sy = (i * 53) % Math.max(1, Y - 10); if (((now / 700 | 0) + i) % 7) ctx.fillRect(Math.round(((i * 97) % 360) / q) * q, Math.round(sy / q) * q, q, q); }
     if (cv.lit) { ctx.globalAlpha = Math.min(1, na * 2.6); ctx.drawImage(cv.lit, X, Y, w, hh); } ctx.globalAlpha = 1; }
-  if (o.ch) { const ph = now / 900; for (let i = 0; i < 3; i++) { const t = (ph + i / 3) % 1, cx = X + (SW - 26 + 1) * k + Math.sin(t * 5 + i) * 2 * k, cy = Y + (1 - t * 12) * k; ctx.globalAlpha = .6 * (1 - t); ctx.fillStyle = '#e8e8ee'; ctx.fillRect(Math.round(cx / q) * q, Math.round(cy / q) * q, 3 * q, 3 * q); } ctx.globalAlpha = 1; }   // 煙囪冒煙
+  if (o.ch) { const ph = now / 900; for (let i = 0; i < 3; i++) { const t = (ph + i / 3) % 1, cx = X + (SW - 26 + 1) * k + Math.sin(t * 5 + i) * 2 * k, cy = Y + (shellChY(SW) - t * 12) * k; ctx.globalAlpha = .6 * (1 - t); ctx.fillStyle = '#e8e8ee'; ctx.fillRect(Math.round(cx / q) * q, Math.round(cy / q) * q, 3 * q, 3 * q); } ctx.globalAlpha = 1; }   // 煙囪冒煙
   const ry = Math.round(Y + (SHELL_RY + 1) * k);
   for (let i = 0; i < n; i++) { const rx = Math.round(X + (ROOM_X(i) + 1) * k); if (rx > 360 || rx + 100 * k < 0) continue;
     ctx.save(); ctx.beginPath(); ctx.rect(rx, ry, Math.round(100 * k), Math.round(54 * k)); ctx.clip(); ctx.translate(rx, ry); ctx.scale(k, k);
@@ -3396,7 +3401,7 @@ function pipScene(h, now, c, a){
   try { (PIP_DRAW[c.k] || PIP_DRAW.home)(h, now, c); } catch (e) { if (!scnErr++) console.error(e); }
   ctx.restore();
   const key = c.k + '|' + (h.house ? 1 : 0) + '|' + (c.room || '') + '|' + (c.k === 'visit' ? c.sig : '');
-  let col = PIPF.col[key];
+  let col = PIPF.col[key] || (c.k === 'banquet' ? ['#963c46', '#5e2e2a'] : null);   // §美-1 v23.09：晚宴正中間是吊燈，上下補的顏色直接用壁紙和地板的顏色
   if (!col) { try { const d = cv.width / 360, at = y => ctx.getImageData(Math.round(180 * d), Math.round(y * d), 1, 1).data, A = at(top + 2), B = at(top + 54 * k - 2); col = PIPF.col[key] = [`rgb(${A[0]},${A[1]},${A[2]})`, `rgb(${B[0]},${B[1]},${B[2]})`]; } catch (e) { col = ['#1a1424', '#1a1424']; } }
   ctx.fillStyle = col[0]; ctx.fillRect(0, 0, 360, top + 1); ctx.fillStyle = col[1]; ctx.fillRect(0, top + 54 * k - 1, 360, SH);
   if (x0 > 0) { ctx.fillStyle = col[0]; ctx.fillRect(0, top, x0, 54 * k - 1); ctx.fillRect(x0 + 100 * k, top, 360, 54 * k - 1); }
