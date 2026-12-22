@@ -111,6 +111,7 @@ function gateMove(z, dt, now){ const [g, lo, hi] = gatePos(z); if ((ELX && ELX.e
   const d = g.tx - g.x, st = Math.min(Math.abs(d), 6 * Math.min(.1, dt)); g.x += Math.sign(d) * st; g.left = d < 0 ? true : d > 0 ? false : g.left; return g; }
 const gateD = z => ZONES[z].D * CELL_D[3] * 1.6;   // v22.51（開發者 12/17「守門可以調強一點」，快跑 1.7 太久，改選 1.6）：1.5 → 1.6 倍   // v21.06：守門＝那區最強的怪 1.5 倍
 const gateGold = z => Math.round(ZONES[z].gold * 200);
+const gateMine = z => Math.round(earnG(gateGold(z)) * cutOf('hunt') / 100);   // 事務所真的拿到的那份（跟 sim.js earn(…, 'hunt') 同一個算法）
 // v22.44（開發者 12/16「打守衛也要排進行程裡面」）：挑戰守門排進排程，跟委託一樣佔一週、照排程順序輪；輪到那週他一早出門直接去那區第 4 層打守門（sim.js runQueue0）
 const gateQ = z => (S.queue || []).find(x => x.kind === 'gate' && (z == null || x.z === z));
 function gateQAdd(z, by, now = true){ if (!gateOn(z) || gateQ(z)) return false; if (S.queue.length >= Q_MAX) { toast('排程滿了'); return false; }
@@ -121,11 +122,11 @@ function gateRise(z){ S.gateUp = S.gateUp || {}; S.gateUp[z] = 1; (S.gateUpD = S
   if (typeof gateTipRise === 'function' && gateTipRise(z)) return;   // v22.51：草原第一隻守門——多說一句「你點牠就能叫我去打」、頭上掛手指（tip51.js）
   ev('warn', '守門', `${CELL_N[z][3]}打夠了，那裡出現了一隻好大的${GATE_N[z]}——打倒它，${ZONES[z].n}的出口才會打開，往${ZONES[z + 1].n}`);
   if (!offline) say(pickS([`老闆，${CELL_N[z][3]}出現一隻好大的${MON2[z][3][0]}`, `${GATE_N[z]}在${CELL_N[z][3]}晃來晃去……要打倒它，出口才會開`])); }
-function gatePop(z){ const h = H(), D = gateD(z), P = power(h), r = P / D, cl = r >= 1.3 ? ['cg', '打得贏機會大'] : r >= 1 ? ['gty', '有機會，可能受傷'] : Math.round(P) >= Math.round(D) ? ['gty', '勢均力敵，可能受傷'] : ['cr', '很危險，可能重傷'] /* v22.52（法師試跑：建議 27、他 27 還寫紅字「很危險」）：畫面上數字一樣就寫勢均力敵 */, q = gateQ(z), going = h.act === 'hunt' && h.gateGo === z, wait = !!q || going /* v22.44 修（開發者截圖）：舊的「下次出門先去」記號不再把按鈕鎖住，只有已經排了、正在走過去才灰 */, qi = q ? (qSort(), S.queue.indexOf(q)) : -1, full = !wait && S.queue.length >= Q_MAX;
+function gatePop(z){ const h = H(), D = gateD(z), P = power(h), r = P / D, cl = r >= 1.3 ? ['cg', '打得贏機會大'] : r >= 1 ? ['gty', '有機會，可能受傷'] : (Math.round(P) >= Math.round(D) || pwN(P) === pwN(D)) ? ['gty', '勢均力敵，可能受傷'] : ['cr', '很危險，可能重傷'] /* v22.52（法師試跑：建議 27、他 27 還寫紅字「很危險」）：畫面上數字一樣就寫勢均力敵 */, q = gateQ(z), going = h.act === 'hunt' && h.gateGo === z, wait = !!q || going /* v22.44 修（開發者截圖）：舊的「下次出門先去」記號不再把按鈕鎖住，只有已經排了、正在走過去才灰 */, qi = q ? (qSort(), S.queue.indexOf(q)) : -1, full = !wait && S.queue.length >= Q_MAX;
   const away = h.act === 'mission' || h.act === 'bed' || h.act === 'dying' || h.jailed;   // v22.44：出任務、養傷中也能先排進排程，等他空下來輪到再去
   const tipN = typeof gateTipNote === 'function' && !wait && !full ? gateTipNote(z, h) : '';   // v22.51：第一次打開草原守門小卡，多一段說明（tip51.js）
   openPop(`<div class="gtop"><span class="pb ns gtpic"><canvas id="gtCv" width="26" height="26"></canvas></span><b class="f16">${ZONES[z].n}的守門：${GATE_N[z]}</b><small class="mu">打倒它，才能沿著小路往${ZONES[z + 1].n}</small></div>
-    <div class="pb ofc mtb"><div><span>建議戰力</span><b>${pwN(D)}</b></div><div><span>${esc(h.name)}現在</span><b class="${cl[0]}">${pwN(P)}（${cl[1]}）</b></div><div><span>打贏</span><b>開${ZONES[z + 1].n}・${fmt(gateGold(z))} 金<span${TIPA('問號', '打贏、打輸', `打贏：往${ZONES[z + 1].n}的路打開，大獎 ${fmt(gateGold(z))} 金，紀錄「打倒${ZONES[z].n}守門」。打輸：可能受傷，養好可以再來。`)}>${IC('問號', 2)}</span></b></div><div><span>打輸</span><b>可能受傷</b></div></div>
+    <div class="pb ofc mtb"><div><span>建議戰力</span><b>${pwN(D)}</b></div><div><span>${esc(h.name)}現在</span><b class="${cl[0]}">${pwN(P)}（${cl[1]}）</b></div><div><span>打贏</span><b>開${ZONES[z + 1].n}・事務所拿 ${fmt(gateMine(z))} 金<span${TIPA('問號', '打贏、打輸', `打贏：往${ZONES[z + 1].n}的路打開，大獎一共 ${fmt(earnG(gateGold(z)))} 金，照打怪的分法，事務所拿 ${fmt(gateMine(z))} 金、其他歸${pron(h)}，紀錄「打倒${ZONES[z].n}守門」。打輸：可能受傷，養好可以再來。`)}>${IC('問號', 2)}</span></b></div><div><span>打輸</span><b>可能受傷</b></div></div>
     ${q ? `<div class="f14 mu gtw">已經排進排程（第 ${qi + 1} 個），${qi ? '輪到那週' : '下週'}${esc(h.name)}就去</div>` : going ? `<div class="f14 mu gtw">${esc(h.name)}正在過去</div>` : S.gateCh === z ? `<div class="f14 mu gtw">${esc(h.name)}下次出門打怪會先去${full ? '' : '，也可以排進排程'}</div>` : ''}
     ${tipN}<div class="gtbt"><button class="pb au${tipN ? ' gtfl' : ''}" id="gtGo" ${wait || full ? 'disabled' : ''}>${q ? '已經排了' : full ? '排程滿了' : '排進排程'}</button><button class="pb" id="gtNo">先不要</button></div>${away && !wait ? `<div class="f14 mu gtw">${esc(h.name)}現在${h.act === 'mission' ? '出任務中' : '在養傷'}，排進去等${pron(h)}空下來再去</div>` : ''}`, '守門', '警告');
   { const ok = $('popOk'); if (ok) ok.style.display = 'none'; }
@@ -136,7 +137,7 @@ function gatePop(z){ const h = H(), D = gateD(z), P = power(h), r = P / D, cl = 
     if (ok && !offline && h.act !== 'hunt') say(pickS([`好，排進去了，輪到就去打${GATE_N[z]}`, `${GATE_N[z]}是吧……排好了，到時候我去`, '守門排進行程了，我會先準備好'])); renderAll(); }; }
 // v21.28（清單 67）：待辦「遊蕩的精英怪」點下去直接打開這張小卡（原本只跳一行提示）
 function elitePop(z){ const h = H(), e = S.mt && S.mt.elite; if (!e || e.z !== z) return toast('那隻精英怪已經走了');
-  const D = ZONES[z].D * CELL_D[3], P = power(h), r = P / D, cl = r >= 1.3 ? ['cg', '打得贏機會大'] : r >= 1 ? ['gty', '有機會，可能受傷'] : Math.round(P) >= Math.round(D) ? ['gty', '勢均力敵，可能受傷'] : ['cr', '很危險，可能重傷'], away = h.act === 'mission' || h.act === 'bed' || h.act === 'dying' || h.jailed, pin = S.pinCell && S.pinCell.z === z && S.pinCell.c === 3 && S.pinCell.day === dk();
+  const D = ZONES[z].D * CELL_D[3], P = power(h), r = P / D, cl = r >= 1.3 ? ['cg', '打得贏機會大'] : r >= 1 ? ['gty', '有機會，可能受傷'] : (Math.round(P) >= Math.round(D) || pwN(P) === pwN(D)) ? ['gty', '勢均力敵，可能受傷'] : ['cr', '很危險，可能重傷'], away = h.act === 'mission' || h.act === 'bed' || h.act === 'dying' || h.jailed, pin = S.pinCell && S.pinCell.z === z && S.pinCell.c === 3 && S.pinCell.day === dk();
   openPop(`<div class="gtop"><span class="pb ns gtpic"><canvas id="gtCv" width="26" height="26"></canvas></span><b class="f16">${ZONES[z].n}・遊蕩的${ELITE_N[z]}</b><small class="mu">在${CELL_N[z][3]}晃，還會待 ${Math.max(0, eUntil(e) - dk()) + 1} 週</small></div>
     <div class="pb ofc mtb"><div><span>那一帶的怪</span><b>${pwN(D)}</b></div><div><span>${esc(h.name)}現在</span><b class="${cl[0]}">${pwN(P)}（${cl[1]}）</b></div><div><span>打贏</span><b>約 ${fmt(earnG(Math.round(ZONES[z].gold * 30)))} 金・寶箱・精英素材</b></div><div><span>打輸</span><b>可能受傷</b></div></div>
     <div class="gtbt"><button class="pb au" id="gtGo" ${away || pin ? 'disabled' : ''}>${pin ? '已經叫他去了' : '叫他去那裡打怪'}</button><button class="pb" id="gtNo">先不要</button></div>${away ? `<div class="f14 mu gtw">${esc(h.name)}現在不能去（${h.act === 'mission' ? '出任務中' : '在養傷'}）</div>` : `<div class="f14 mu gtw">他到了${CELL_N[z][3]}碰上了，會自己決定打不打</div>`}`, '精英怪', '警告');
@@ -150,7 +151,8 @@ function gateAim(h, z){ if (h.zone !== z) return; h.cell = 3; h.gateGo = z; h.ta
 // 打怪時：要挑戰守門 → 打完手上這隻，走到守門前面開打（step2 呼叫）
 // v22.46（開發者 12/16「跟守門的戰鬥也要跟一般怪物一樣的照常打」）：走到守門前面以後，守門就是他手上這隻怪，照一般打怪那套一下一下打（combat.js step2：傷害數字、血條、爆擊、技能、魔力、喝藥水、被打、閃、擋、旁邊的怪圍上來、到撤退線就撤）；
 // 原本是先擲好輸贏、再演固定 4 回合（eliteDuel）。守門＝那區最強那種怪的 1.5 倍血、1.5 倍攻擊（gateM）；打倒才開路（gateWin），撤退、受傷、倒下＝這次沒打下來（gateLost），守門血回滿、養好再來
-const gateM = z => { const M = monOf(z, { s:3 }); return { ...M, nm:GATE_N[z], hp:M.hp * 1.5, atk:M.atk * 1.5, gold:0, exp:0 }; };
+const gateX2 = z => z === 0 ? 1.6 : 1.5;   // §C2 第二階段試跑，方絢 12/22「可以」：草原守門真正的血和攻擊跟畫面一樣 1.6 倍（原本 v22.51 只改到建議戰力）；森林以後先留 1.5
+const gateM = z => { const M = monOf(z, { s:3 }); return { ...M, nm:GATE_N[z], hp:M.hp * gateX2(z), atk:M.atk * gateX2(z), gold:0, exp:0 }; };
 function gateStep(h){ const z = h.zone, T = h.target && h.target.gate ? h.target : null;
   if (T) { if (offline || T.z !== z || T.d !== dk() || !gateOn(z)) { h.target = null; h.fighting = false; if (gateOn(T.z)) h.gateGo = null; return false; } return false; }   // 正在打守門：交給 step2 照常打；隔天、換區、離線就算了（沒打下來，下次血回滿）
   if (h.gateGo !== z || !gateOn(z) || offline) { if (h.gateGo != null && (!gateOn(h.gateGo) || h.zone !== h.gateGo)) h.gateGo = null; return false; }
