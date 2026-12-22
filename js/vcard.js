@@ -137,7 +137,7 @@ const VC_EV = {   // b 黃色按鈕、q 他說的話、o 你的選項（第一�
   sign:{ b:'有事', q:() => vcFill('那個……你有{h}的簽名嗎？我、我可以等！'), o:() => ['給他一張簽名', '今天剛好沒帶'] },
   sit:{ b:'坐一下', q:() => '有空嗎？坐一下再走，茶剛泡好。', o:() => ['坐一下', '改天再來'] },
   eat:{ b:'有事', q:() => vcFill('今天煮太多了。{h}收工後過來吃飯好不好？'), o:() => [`好，我叫${H().name}過去`, '今天先不用'] } };
-const vcGoods = e => e.it === 'mat' ? `${matName(matKey(e.mz, 1))} 3 個` : e.it === 's2' ? `${SCR_N[2]}，強化用` : '寶箱鑰匙 2 把';
+const vcGoods = e => e.it === 'mat' ? `${matName(matKey(e.mz, 1))} 3 個` : e.it === 's2' ? `${SCR_N[2]}` : '寶箱鑰匙 2 把';
 function vcDo(e, i, p){ const h = H(), last = VC_EV[e.k].o(e).length - 1; if (i === last) { e.done = 1; return pickS(e.k === 'sit' ? ['好，路上小心。'] : ['這樣啊，沒關係。', '好，不勉強。']); }
   if (e.k === 'sell' && S.gold < e.p) return '……錢好像不夠耶。我還在，你慢慢想。';
   e.done = 1;
@@ -169,7 +169,7 @@ function vcBoard(){ const h = H(), T = { endorse:'代言', variety:'上節目', 
 function vcOpen(at, i){ vcWeek(); vcDraw(vcList(at, i), at, i, {}); }
 function vcDraw(D, at, i, st){ const e0 = vcOn(), e = e0 && e0.at === at && (at !== 'house' || e0.i === i) ? e0 : null, isE = x => !!e && (at === 'inn' || e.k === 'sign' ? x.ix === e.who : x.id === e.who); D.url = D.url || D.pic();
   const row = (x, k) => { const on = isE(x), op = on && st.ask ? VC_EV[e.k] : null;
-    return `<div class="vcr" data-vc="${k}"><span class="vcf">${pimg(x.p)}</span><div class="vcm"><b>${esc(x.p.name)}</b><small>${esc(x.t)}</small><div>${st.say && st.k === k ? `「${esc(st.say)}」`.replace(/^「（(.*)）」$/, '（$1）') : op ? `「${esc(op.q(e))}」` : esc(x.w)}</div></div>${on && !st.ask ? `<button class="vcb" data-vcb="${k}">${VC_EV[e.k].b}</button>` : ''}</div>${op ? `<div class="vco">${op.o(e).map((t, j) => `<button class="pb" data-vco="${j}" data-k="${k}"${e.k === 'sell' && !j && S.gold < e.p ? ' disabled' : ''}>${esc(t)}${e.k === 'sell' && !j ? ' ' + gIC(e.p) : ''}</button>`).join('')}</div>` : ''}`; };
+    return `<div class="vcr" data-vc="${k}"><span class="vcf">${pimg(x.p)}</span><div class="vcm"><b>${esc(x.p.name)}</b><small>${esc(x.t)}</small><div>${st.say && st.k === k ? `「${esc(st.say)}」`.replace(/^「（(.*)）」$/, '（$1）') : op ? `「${esc(op.q(e))}」${e.k === 'sell' && e.it === 's2' ? scrTip(2) : ''}` : esc(x.w)}</div></div>${on && !st.ask ? `<button class="vcb" data-vcb="${k}">${VC_EV[e.k].b}</button>` : ''}</div>${op ? `<div class="vco">${op.o(e).map((t, j) => `<button class="pb" data-vco="${j}" data-k="${k}"${e.k === 'sell' && !j && S.gold < e.p ? ' disabled' : ''}>${esc(t)}${e.k === 'sell' && !j ? ' ' + gIC(e.p) : ''}</button>`).join('')}</div>` : ''}`; };
   openPop(`<img class="vcp" src="${D.url}" alt="">${D.L.map(row).join('')}${D.more ? `<div class="vcr vcx">${esc(D.more)}</div>` : ''}`, `${D.t}・${D.s}`, '村子', 1, 1);
   const B = $('mBox');
   B.querySelectorAll('[data-vc]').forEach(r => r.onclick = () => { const k = +r.dataset.vc; if (D.L[k].me) { closeMission(); openCmd(); return; } if (st.ask && isE(D.L[k])) return; vcDraw(D, at, i, { k, say:D.L[k].say() }); });
