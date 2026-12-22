@@ -64,7 +64,8 @@ function whyNow(h){ const L = [], a = (k, v) => { if (v > 0) L.push({ k, v, w:dk
   a('secret', Math.max(!h.reform && ((h.vice || 0) >= 1 || h.ledAstray) ? 13 : 0, !h.revealed && h.said && h.said !== h.goal ? 3 : 0, (S.infamy || 0) > 30 ? hx(h, 'H') * S.infamy / 100 * 12 : 0, fr > .6 && S.fame > 200 ? 5 : 0));
   return L; }
 const moodBad = h => h.stress >= 40 || h.mood < 50;   // 跟 moodNow 寫的那句話同一條線：不好的話只挑不好的原因
-function whyPick(h){ const bad = moodBad(h); let best = null;
+function whyPick(h){ if (famMood(h)) return null;   // 上一行已經寫「很擔心家裡」「還在想媽媽」，不再另外寫原因（§I2-5b）
+  const bad = moodBad(h); let best = null;
   const see = x => { const W = WHYK[x.k]; if (!W && x.k !== 'crush') return; const good = !!(W && W.g); if (good === bad) return;
     const a = Math.max(0, dk() - x.w); if (a >= WHY_WK || W && W.max != null && a > W.max) return;
     if (x.k === 'love' && x.n !== 'kid' && !h.partner) return;

@@ -623,6 +623,7 @@ function chaseTick(h, hr, now){
   if (!S.chR || S.chR.day !== dk()) { const pat = h.act === 'mission' && h.mission && h.mission.ag === 'patrol'; S.chR = { day:dk(), at:pat ? rand(20.5, 25) : rand(9, 19), go:chance(pat ? .35 : .04) }; }
   if (CH) { if (CH.e > 6500) { CH = null; thiefCaught(h); renderAll(); } return; }
   if (!S.chR.go || S.chR.done || hr < S.chR.at || hr >= 26) return;
+  if (busyAway(h) || (typeof famQuiet === 'function' && famQuiet(h))) return;   // 方絢 12/22 家裡來信：人在老家還在村子抓小偷；剛回來那週也不追
   if (heroMap(h) !== 'vil' || V.inside || V.x == null || V.exiting || V.mv || sleeping() || vCarry()) return;
   const ok = S.npcs.filter(n => n.alive && !n.dark && !['rival', 'rival2'].includes(n.role));
   S.chR.done = 1; CH = { t0:now, e:0, x0:clamp(V.x, 80, VW - 200), vic:ok.length ? pick(ok).id : null }; }
@@ -3076,7 +3077,8 @@ function pRoom(h, now, sig){ const own = h.house, wall = own ? '#6a5a7a' : '#5a4
   pR(0, 46, 100, 8, own ? '#6a4a30' : '#4a3628'); if (own) pR(20, 47, 40, 6, '#8a4a4a');
   pWin(68, 8, 18, 13, now); }
 // ---- v17.47：屋裡的新畫法（ART.room，design-wip 的 design/rooms/rooms.py）：Kenney Q 版、家具 2 像素粗線 ----　§K2-6
-const RM = (n, x, yb) => { if (!ART.room || !ART.room[n]) return; const cv = rideCanvas(n, 'room'); ctx.drawImage(cv, Math.round(x), Math.round(yb) - cv.height); };
+let momHide = 0;   // §I2-5b 媽媽過世後，回老家的小畫面只有爸爸
+const RM = (n, x, yb) => { if (momHide && n === 'mom') { if (momHide === 1) return; n = 'dad'; } if (!ART.room || !ART.room[n]) return; const cv = rideCanvas(n, 'room'); ctx.drawImage(cv, Math.round(x), Math.round(yb) - cv.height); };
 const rNight = () => { const hr = hourOf() % 24; return hr >= 19 || hr < 6; };
 function rWin(x, y, rent){ RM((rent ? 'winR_' : 'win_') + (rNight() ? 'n' : 'd'), x, y + 18); }
 // 家：背景、窗戶、家具（床上沒人）。租屋：破舊、漏水；自己的房子：石牆、大床、掛畫、地毯
@@ -3231,7 +3233,7 @@ function pipCap(h, c){ const n = h.name, p = h.married && h.partner && npc(h.par
     case 'ug': return '地下夜班';
     case 'private': return '私事，不便打擾';
     case 'arm': return `${n}在酒館跟人比腕力` + (S.lz && S.lz.with ? '，你在旁邊加油' : '');
-    case 'visit': if (h.kidGo) return ({ sleep:`${n}在${h.kidGo}那邊睡著了`, yard:`${n}在幫${h.kidGo}整理東西`, tea:`${n}和${h.kidGo}坐著聊天`, chat:`${n}和${h.kidGo}聊到很晚`, eat:`${n}和${h.kidGo}一起吃飯` })[c.sig || 'eat']; return ({ sleep:`${n}睡在小時候的房間`, yard:`${n}在老家幫爸爸做事`, tea:famMomGone(h) ? `${n}陪爸爸喝茶聊天` : `${n}陪媽媽喝茶聊天`, chat:famTxt(`${n}和爸媽聊到很晚`), eat:famMomGone(h) ? `${n}和爸爸一起吃飯` : `${n}和家人一起吃飯` })[c.sig || 'eat'];
+    case 'visit': if (h.kidGo) return ({ sleep:`${n}在${h.kidGo}那邊睡著了`, yard:`${n}在幫${h.kidGo}整理東西`, tea:`${n}和${h.kidGo}坐著聊天`, chat:`${n}和${h.kidGo}聊到很晚`, eat:`${n}和${h.kidGo}一起吃飯` })[c.sig || 'eat']; if (h.famT) return `${n}在床邊陪著媽媽`; return ({ sleep:`${n}睡在小時候的房間`, yard:`${n}在老家幫爸爸做事`, tea:famMomGone(h) ? `${n}陪爸爸喝茶聊天` : `${n}陪媽媽喝茶聊天`, chat:famTxt(`${n}和爸媽聊到很晚`), eat:famMomGone(h) ? `${n}和爸爸一起吃飯` : `${n}和家人一起吃飯` })[c.sig || 'eat'];
     case 'ep': { const v = npc(c.npc); return v ? `${v.name}來找${n}` : `有人來找${n}`; }
   } return ''; }
 // v20.85（開發者 12/8「勇者的動畫不用小窗，完全都採用大螢幕執行，就跟現在勇者走來走去是一樣的」）：他在屋裡／據點／回老家……整個畫面換成那個場景

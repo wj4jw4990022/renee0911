@@ -75,7 +75,7 @@ document.addEventListener('click', e => {   // 點有 data-tip 的東西＝看�
 const ACT_TXT = h => ({
   idle:'在村子裡閒晃', rest:'在家休息', post:`在${(typeof OUTPOST_N !== 'undefined' && OUTPOST_N[h.postZ]) || '據點'}過夜`, camp:h.campZ >= 0 && CELL_N[h.campZ] ? `在${CELL_N[h.campZ][h.campC || 0]}紮營${typeof campSleep === 'function' && campSleep(h) ? '，睡在帳篷裡' : ''}` : '在野外紮營',   /* v21.05 */ home:hourOf() < 7 ? (typeof t1On === 'function' && t1On() && dk() === 0 ? '在事務所' : '準備出門') /* v22.66（12/18 決定 11）：早上不寫回家中 */ : heroMap(h) === 'vil' ? '回家中' : '正在回村子的路上',   // v17.107：已經在村子裡就不要寫「回村子的路上」
   bed:typeof hwOn === 'function' && hwOn(h) ? (heroMap(h) === 'vil' && vMeet() ? '受了重傷，等人擡擔架來接' : heroMap(h) === 'vil' && vCarry() ? (bedPlace(h) === 'home' ? '被擡回家' : '被擡去診所') : h.hw.k === 'heavy' ? '受了重傷，撐著樹枝走回村子' : '受了傷，一跛一跛走回村子') : `臥床養傷（還要 ${h.bedDays + 1} 週）`,   /* §D4-2 12/20 */ slack:'整天躺著擺爛', strike:'罷工中，不肯出門',
-  drink:'在酒館', mission:typeof mLine === 'function' ? mLine(h) : `出任務：${h.mission ? h.mission.n : ''}`, gone:'不知道去了哪裡', private:'失聯中', side:'在接外快（沒經過你）', visit:h.kidGo ? `去看${h.kidGo}` : famTxt('回老家探望爸媽', famOf(h)), train:'跟教練特訓', dying:'倒下了',
+  drink:'在酒館', mission:typeof mLine === 'function' ? mLine(h) : `出任務：${h.mission ? h.mission.n : ''}`, gone:'不知道去了哪裡', private:'失聯中', side:'在接外快（沒經過你）', visit:h.kidGo ? `去看${h.kidGo}` : h.famT ? '回老家照顧媽媽' : famTxt('回老家探望爸媽', famOf(h)), train:'跟教練特訓', dying:'倒下了',
   hunt:huntTxt(h), dead:'已離世', retired:'已退休', left:'已離開',
 }[h.act] || '');
 // v17.93：狀態跟著人在哪裡：還在村子裡＝準備出門／走去；人已到場才寫「在草原打野豬」；收工了就寫收工回家
@@ -792,7 +792,7 @@ const HINT = {
   scandal:(d, h) => { const a = d.att || 'sorry';   // v17.77：照他的態度
     return [[a === 'unfair' ? '他覺得自己沒錯，會很不服氣' : a === 'shrug' ? '名聲少扣一些，他無所謂' : '他會接受，名聲少扣一些', '花錢壓新聞，之後可能又爆出來', a === 'unfair' ? '他會覺得連你都不信他，很可能離開' : '他會非常受傷，可能離開', a === 'unfair' ? '名聲扣多一點，他會非常感激' : a === 'shrug' ? '名聲扣多一點，他覺得本來就沒事' : '名聲扣多一點，他會很感激', '贏了討回公道，輸了賠錢'],
       [a === 'unfair' ? '名聲傷害減半、口碑 +2、信任 -10、心情 -15' : a === 'shrug' ? '名聲傷害減半、口碑 +2、信任 -2' : '名聲傷害減半、口碑 +2、信任 +3', '名聲傷害只剩一成，三成機率之後又爆', a === 'unfair' ? '信任 -40、口碑 -12，一半機率他會離開' : '信任 -30、口碑 -12，四成機率他會離開', `名聲多扣三成、口碑 +6、信任 +${a === 'unfair' ? 20 : a === 'shrug' ? 8 : 15}${a === 'unfair' && !d.fake && h.trust >= 90 ? '；三成機率之後被拆穿' : ''}`, '大約六成會贏：對方賠錢、名聲掉；輸了你賠錢']]; },
-  family:(d, h) => [['他會趕回去，大概來得及', '可能來不及見最後一面', '他會恨你'], ['回家 4 個月、信任 +8', '一半機率沒趕上：心情 -30、信任 -10', '信任 -20 以上，一半機率家人就這樣走了']],
+  family:(d, h) => [['他會趕回去，大概來得及', '可能來不及見最後一面', '他會恨你'], ['回家 2 週、信任 +8', '一半機率沒趕上：心情 -30、信任 -10', '信任 -20 以上，一半機率家人就這樣走了']],
   plague:(d, h) => [['他會很快好起來', '可能惡化'], ['健康 +40、信任 +6', '三成五機率惡化，嚴重時可能病逝']],
   crisis:(d, h) => [['設施會少一級', '之後每月要還錢', '事務所從頭開始'], ['賣掉等級最高的設施，拿回一半的錢', `拿到 1,500，之後每月還 ${LOAN_PAY}，共 2,200`, '名聲、設施、代表作全部歸零']],
   reveal:(d, h) => [['他會很開心', '他會受傷', '他會很壓抑'], ['信任 +10、心情 +10', '信任 -8', '心情 -10、壓力 +8，「忠於自己」的遺憾變重']],

@@ -65,13 +65,15 @@ function famDies(h, n){ if (!h) return; const F = famOf(h);
 
 // ---------- 這句話現在能不能說 ----------
 // 回憶（小時候、以前、夢到……）和拿爸媽打比方的，過世了也能說
-const FAM_MEM = /小時候|以前|夢到|抱著我數|我媽媽縫的|像我媽|像.{0,4}爸爸|不是我爸|當我媽|答應我媽|照我媽的|是我媽的|爺爺/, FAM_SELF = /\{爸媽\}|鳥媽媽|媽媽說不可以|媽媽還不知道|(當|是)爸媽|正義的爸媽/g;
+const FAM_MEM = /小時候|以前|夢到|抱著我數|我媽媽縫的|像我媽|像.{0,4}爸爸|不是我爸|當我媽|答應我媽|照我媽的|是我媽的|爺爺/, FAM_SELF = /\{爸媽\}|鳥媽媽|媽媽說不可以|媽媽還不知道|(當[^，。！？]{0,6}|是)爸媽|正義的爸媽/g;
 const FAM_HOME = /老家|寄回家|寫信回|寫信給媽|寄給媽|家裡寄|寄(一大包)?醃菜|家裡來信|家裡[^，。]{0,3}寄信來|寫給家裡|家裡的(信|田)|回鄉下|(爸|媽)[^，。！？]{0,4}(信|寄)|帶爸媽來|回家找媽|回家陪爸媽/;
 function famOk(t, F){ if (typeof t !== 'string' || !/爸|媽|家|信|鄉下/.test(t)) return true; F = F || famOf(); const x = t.replace(FAM_SELF, '');
   if (F.home === 'village' && FAM_HOME.test(x)) return false;
   if (FAM_MEM.test(x)) return true;
-  if (/媽/.test(x) && famGone(F.mom)) return false; if (/爸/.test(x) && famGone(F.dad)) return false;
-  return !(/家裡來信了，都好/.test(x) && famGone(F.mom)); }
+  if (/媽/.test(x) && (famGone(F.mom) || F.mom.st === 'sick')) return false;   /* 生病、還在等消息：也不說她好好的 */
+  if (/爸/.test(x) && famGone(F.dad)) return false;
+  return !(/家裡來信了，都好/.test(x) && F.mom.st !== 'ok'); }
+const famTell = () => typeof FAM_IN === 'number' && FAM_IN > 0;   // 正在說家裡來信那幾句（home_letter.js）：不擋
 const famPick = (arr, f) => { try { const A = arr.filter(x => famOk(f ? f(x) : x)); return A.length ? A : arr; } catch (e) { return arr; } };
 // 短的名稱、說明：「爸媽」改成還在的那一位
 function famTxt(t, F){ F = F || famOf(); if (H() && H().fam === F && famNoLove(H())) t = String(t).replace(/(想|容易)談戀愛[、，]/, ''); const m = famGone(F.mom), d = famGone(F.dad); if (F.home === 'village') t = String(t).replace('常寫信回家，', '').replace('寄三成回老家', '拿三成回家').replace(/(把錢|已經)寄回老家/, '$1拿回家'); if (m && d) t = String(t).replace('，常被爸媽的意見拉著走', '').replace('，爸媽一句話影響很大', ''); return m === d ? t : String(t).replace(/爸媽/g, m ? '爸爸' : '媽媽'); }
