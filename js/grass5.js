@@ -54,6 +54,7 @@ function g5Giant(c, eye){ const k = c + (eye ? 1 : 0); if (G5_GI[k]) return G5_G
   if (eye) { const x = a.width >> 1; g.fillStyle = '#ffd75e'; g.fillRect(x - 3, a.height - 10, 1, 2); g.fillRect(x + 2, a.height - 10, 1, 2); } return (G5_GI[k] = a); }
 // 說的話：跟平常頭上的泡泡同一種（白底粗框），等夜色和前景都畫好才畫，不會變灰、不會被擋住
 const G5_BUB = [];
+const g5H = t => byeNm(heroSay(t));   // 他說的話照個性換（§I7-8 lines_more.js）；村民、老葛、你說的不經過這裡
 const g5Say = (x, y, t) => { if (t) G5_BUB.push([t, x, y]); };
 { const f0 = drawFx; drawFx = function(){ f0.apply(this, arguments); const L = G5_BUB.splice(0); if (g5Mine()) NPC_BUB = null;   // 演的時候路過的村民先不搭話
   L.forEach(([t, x, y]) => drawBubble(t, 180 + (x - cam.x) * cam.z, SH / 2 + (y + 10 - cam.y) * cam.z)); }; }
@@ -85,7 +86,7 @@ function g5Rumor(h){ const me = lfeMe();
       if (dlyIn(p, 700, 2900)) g5Say(X - 40, Y - 32, '草原最裡面，有個大傢伙……');
       else if (dlyIn(p, 2900, 4800)) g5Say(X - 21, Y - 32, '稻草做的，會自己走路？');
       else if (dlyIn(p, 4800, 7000)) g5Thought(X - 24, Y - 26, g5Giant('#2b2436', 1), Math.min(dlyK(p, 4800, 5200), 1 - dlyK(p, 6700, 7000)));
-      if (dlyIn(p, 5400, 7000)) emoAt('驚訝', hx0, Y - 24, now); if (p >= 7000) g5Say(hx0, Y - 32, me ? '老闆，你聽到了嗎？' : '草原最裡面……？'); } }); }
+      if (dlyIn(p, 5400, 7000)) emoAt('驚訝', hx0, Y - 24, now); if (p >= 7000) g5Say(hx0, Y - 32, g5H(me ? '老闆，你聽到了嗎？' : '草原最裡面……？')); } }); }
 
 // ---------- 下一次在草原打怪：遠處一個大影子慢慢走過去，他停下來看 ----------
 function g5Shadow(h){ const G = g5(); if (G.sh || !(G.ru >= 0) || !g5On()) return; if ((S.gateUp || {})[0]) { G.sh = 1; return; }   // 守門先出來了：取消
@@ -93,7 +94,7 @@ function g5Shadow(h){ const G = g5(); if (G.sh || !(G.ru >= 0) || !g5On()) retur
   tfScene({ k:'g5_sh', ids:[], mk:T => { T.dur = 5200; T.dir = h.x > GX + 60 ? -1 : 1; T.cues = [[4200, () => { g5().sh = 1; if (!offline) save(); }]]; },
     draw:(p, now) => { const im = g5Giant('#6b4a3c', 1); if (!im) return; const T = TS, k = p / T.dur, W2 = im.width * 2, H2 = im.height * 2, x = T.x + T.dir * (95 - 80 * k), y = T.y - 9 + (Math.floor(p / 380) % 2), a = Math.min(dlyK(p, 0, 700), 1 - dlyK(p, T.dur - 800, T.dur)) * .62;
       ctx.save(); ctx.globalAlpha *= a; ctx.imageSmoothingEnabled = false; ctx.drawImage(im, Math.round(x - W2 / 2), Math.round(y - H2), W2, H2); ctx.restore(); },
-    pose:(p, now) => ({ opt:{ noEmo:true, moving:false, left:TS.dir < 0, expr:'nervous' }, prop:(x, y) => { if (p > 700 && p < 2600) emoAt('驚訝', x, y - 24, now); else if (p >= 2600) g5Say(x, y - 32, '剛剛那個……是什麼？'); } }) }); }
+    pose:(p, now) => ({ opt:{ noEmo:true, moving:false, left:TS.dir < 0, expr:'nervous' }, prop:(x, y) => { if (p > 700 && p < 2600) emoAt('驚訝', x, y - 24, now); else if (p >= 2600) g5Say(x, y - 32, g5H('剛剛那個……是什麼？')); } }) }); }
 
 // ---------- 慢的玩家：聽過傳聞、守門還沒打倒，村民每個月提一句（頭上泡泡，不用回答） ----------
 let G5V = null;   // 只在這個頁面
@@ -128,11 +129,11 @@ function g5Eve(h){ const ox = VD.office, H1 = ox + 14, B1 = ox + 38;
       const lamp = p < 3000 ? mx + 7 : p < 11600 ? ox + 26 : mx - 7; if (mk > 0 && mb < 1) g5Lamp(lamp, Y - (p < 3000 || p >= 11600 ? 6 : 0));
       const k = dlyK(p, 0, walk), x = bk > 0 ? H1 - 90 * bk : H1 - 90 * (1 - k); T.hp = { x, y:Y, moving:p < walk || bk > 0, left:bk > 0, crouch:sit }; dlyFade(Math.min(k * 4, (1 - bk) * 3), () => dlySp(h, x, Y, now, { moving:p < walk || bk > 0, left:bk > 0, crouch:sit, expr:p > 8800 ? 'happy' : p > 7000 && T.ok ? undefined : 'down' }));
       const s = p >= 9000 && g5().ans === -1 ? '……坐一下就好多了。' : '嗯！那我去睡了。';
-      if (dlyIn(p, 700, 2700)) g5Say(x, Y - 26, '老闆，你睡了嗎？'); else if (dlyIn(p, 3000, 4600)) g5Say(x, Y - 26, '我睡不著。'); else if (p >= 4600 && p <= 7000 && !T.ok && !S.q) g5Say(x, Y - 26, '明天就要去打那個大傢伙了。');
-      else if (T.ok && dlyIn(p, 7000, 8900) && g5().ans >= 0) g5Say(B1, Y - 26, G5_EVE[g5().ans]); else if (T.ok && dlyIn(p, g5().ans === -1 ? 7000 : 8900, 11400)) g5Say(x, Y - 26, g5().ans === -1 ? '……坐一下就好多了。' : s); } }); }
+      if (dlyIn(p, 700, 2700)) g5Say(x, Y - 26, '老闆，你睡了嗎？'); else if (dlyIn(p, 3000, 4600)) g5Say(x, Y - 26, g5H('我睡不著。')); else if (p >= 4600 && p <= 7000 && !T.ok && !S.q) g5Say(x, Y - 26, g5H('明天就要去打那個大傢伙了。'));
+      else if (T.ok && dlyIn(p, 7000, 8900) && g5().ans >= 0) g5Say(B1, Y - 26, G5_EVE[g5().ans]); else if (T.ok && dlyIn(p, g5().ans === -1 ? 7000 : 8900, 11400)) g5Say(x, Y - 26, g5H(g5().ans === -1 ? '……坐一下就好多了。' : s)); } }); }
 const g5Lamp = (x, y) => lfeArt(x - 2, y - 9, [[1, -2, 3, 1, '#6a4a3a'], [0, 0, 5, 1, '#6a4a3a'], [0, 1, 5, 6, '#ffd75e'], [1, 2, 3, 3, '#fff3c4'], [0, 7, 5, 1, '#6a4a3a']]);
 // 你選一句：跟點泡泡打開的問題框同一個，不倒數、不加「老闆，問你一下」
-function g5Ask(){ const q = { key:'g5eve', text:'明天就要去打那個大傢伙了。', opts:G5_EVE.slice(), data:{}, until:S.day + 1 }; S.q = q; if (typeof QI !== 'undefined') { QI.q = q; QI.t = -1e9; } renderReplies(); }
+function g5Ask(){ const q = { key:'g5eve', text:g5H('明天就要去打那個大傢伙了。'), opts:G5_EVE.slice(), data:{}, until:S.day + 1 }; S.q = q; if (typeof QI !== 'undefined') { QI.q = q; QI.t = -1e9; } renderReplies(); }
 NO_AUTO.add('g5eve');
 // 你 40 秒沒回話，或看到一半離開、重新整理：當作沒回，他說「……坐一下就好多了」自己回去睡，打完也不提
 const G5_EVW = 40000;
@@ -184,7 +185,7 @@ function g5Shine(h, sl, it, pw0){ const G = g5(); if (sl === 'w') G.upg = 0;   /
         ctx.beginPath(); ctx.rect(bx + 1, by + 1, 22, 22); ctx.clip();   // 一道亮光斜斜掃過兩次
         [600, 1500].forEach(t0 => { const s = (q - t0) / 600; if (s <= 0 || s >= 1) return; const sx = Math.round(bx - 14 + s * 44); ctx.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i < 24; i++) ctx.fillRect(sx + 12 - (i >> 1), by + i, 5, 1); }); ctx.restore();
         [[-5, 3, 0], [27, -3, 260], [29, 18, 520], [-6, 20, 780]].forEach(([dx, dy, t]) => { const s = ((q - 700 - t) % 1040 + 1040) % 1040; if (q < 700 + t || s > 520 || out < 1) return; g5Star(bx + dx, by + dy, s > 130 && s < 390); }); }
-      if (q >= 2700) g5Say(X, Y - 26, '好亮！揮起來也順手！');
+      if (q >= 2700) g5Say(X, Y - 26, g5H('好亮！拿起來也順手！'));
       if (q >= 4200 && !T.pw) { T.pw = 1; if (d > 0) buyFx([{ ic:'戰力', t:`戰力 +${d}` }]); } } });
   return true; }
 const g5Star = (x, y, big) => { x = Math.round(x); y = Math.round(y); if (big) { pR2(x - 3, y, 7, 1, '#fff3c4'); pR2(x, y - 3, 1, 7, '#fff3c4'); pR2(x - 1, y - 1, 3, 3, '#ffffff'); } else { pR2(x - 1, y, 3, 1, '#fff3c4'); pR2(x, y - 1, 1, 3, '#fff3c4'); } };
@@ -204,7 +205,7 @@ const g5Home = (h, from) => g5VilOk(h, true) && (!V.inside || V.inside === 'home
 const g5Nite = h => h.act === 'mission' && !!h.mission && (nightJob(h.mission) || !!h.mission.nite);   // 今晚要上夜班
 function g5ArmDue(h){ const G = g5(); return G.arm == null && !g5First1() && S.day >= 4 && wkOf() >= (S.day > 4 ? 1 : 2) && G.m !== S.day && S.featWk !== dk() && !!g5Smith() && !!g5Tao() && !(h.date && h.date.day === dk()) && !S.agOut && hourOf() < 20.5 && !g5Nite(h) && !g5EveDue(h); }   // 做委託 18:30 才收工、你跑業務回來也趕得上；第 5 個月沒演到，之後第 2 週起就補
 function g5ArmAsk(h){ const G = g5(), hr = hourOf(); if (!g5ArmDue(h) || hr < 17.5 || S.bq || g5LzBusy() || popBusy() || !g5Tav(() => g5Home(h, 17.5)) || V.inside === 'tavern' && S.lz && S.lz.k === 'arm') return;   // 他自己已經在比了就不問
-  G.arm = dk(); G.m = S.day; S.bq = { q:{ key:'g5arm', text:'老葛今晚要跟我比腕力。來幫我加油？', opts:['走，我去', '你去就好'], data:{}, bid:Date.now() + '' + ri(0, 9999) }, hn:h.name, wk:dk(), h0:hr, slot:'pm', seen:0, fade:0 }; bqDraw(); save(); }
+  G.arm = dk(); G.m = S.day; S.bq = { q:{ key:'g5arm', text:g5H('老葛今晚要跟我比腕力。來幫我加油？'), opts:['走，我去', '你去就好'], data:{}, bid:Date.now() + '' + ri(0, 9999) }, hn:h.name, wk:dk(), h0:hr, slot:'pm', seen:0, fade:0 }; bqDraw(); save(); }
 function g5ArmSelf(h){ const G = g5(), w = chance(g5ArmP(h)) ? 1 : 0; g5ArmPay(h, w); adj('mood', w ? 5 : -2); G.armR = { w, wk:G.arm }; G.armD = 1; G5GO = 0;   // 他自己去：今晚休閒改成比腕力
   const z = S.lz; if (dk() === G.arm && hourOf() < 21.5 && !(z && z.day === dk() && (z.with || z.bye || z.k === 'boss'))) {   // 原本挑的休閒就不去了（不另外結算，免得同一晚講兩種結果）
     S.lz = { day:dk(), k:'arm', t0:hourOf(), asked:1, talk:1, g5:1 }; } }
@@ -234,8 +235,8 @@ function g5ArmPlay(h){ const W0 = 2400, A = G5A = { t:0, n:0, lt:0, pv:.18, v:.5
 // 屋裡說的話：照屋裡那張圖的位置換算到畫面上，蓋在最上面
 const G5_PB = []; const g5PSay = (x, y, t) => { const m = ctx.getTransform(), d = cv.width / 360; G5_PB.push([t, (m.a * x + m.e) / d, (m.d * y + m.f) / d]); };
 { const a0 = PIP_DRAW.arm; PIP_DRAW.arm = function(h, now){ a0.call(this, h, now); const A = G5A; if (!A || !A.in) return; const t = A.t, r = A.rt;
-    if (A.res == null) { if (t < 1900) g5PSay(42, 33, '老葛力氣好大……！'); else if (A.n && t - A.lt < 800) g5PSay(17, 36, '加油！'); return; }
-    if (t < r + 2700) { if (t > r + 250) g5PSay(42, 33, A.res ? A.n >= 3 ? '贏了！都是你幫我加油！' : '贏了！你有看到嗎！' : '下次一定贏回來！'); } else g5PSay(68, 34, featOn('up') ? '手勁不錯，下次再比！' : '手勁不錯。哪天來鋪子，我幫你把武器打亮！'); }; }
+    if (A.res == null) { if (t < 1900) g5PSay(42, 33, g5H('老葛力氣好大……！')); else if (A.n && t - A.lt < 800) g5PSay(17, 36, '加油！'); return; }
+    if (t < r + 2700) { if (t > r + 250) g5PSay(42, 33, g5H(A.res ? A.n >= 3 ? '贏了！都是你幫我加油！' : '贏了！你有看到嗎！' : '下次一定贏回來！')); } else g5PSay(68, 34, featOn('up') ? '手勁不錯，下次再比！' : '手勁不錯。哪天來鋪子，我幫你把武器打亮！'); }; }
 { const d0 = drawPip; drawPip = function(now){ const A = G5A; if (A && A.in && g5Mine() && !offline) { try { pipScene(H(), now, { k:'arm', sig:1 }, 1); pipVeil(1 - A.t / 350); const e = A.rt != null ? A.t - A.rt - 5450 : 0; if (e > 0) pipVeil(e / 350); } catch (e) { if (!scnErr++) console.error(e); } } else d0(now);   // 酒館裡：蓋住村子那一格
   G5_PB.splice(0).forEach(([t, x, y]) => drawBubble(t, x, y)); }; }
 
@@ -257,10 +258,10 @@ function g5DishDue(h){ const G = g5(); if (G.dish || g5Nite(h) || g5First1() || 
 function g5DishAsk(h){ const G = g5(), k = pick(Object.keys(G5_DS));
   g5Play({ leg:'走過酒館門口', x:VD.tavern, t:VT.tavern || 0, dur:6400, endX:VD.tavern - 8,
     start(){ G.dish = { k, left:2, lw:dk() }; G.m = S.day; },
-    end(){ if (offline) return; addMsg('hero', `小莎這兩週${G5_DS[k][1]}……好香。`); renderAlerts(); save(); },
+    end(){ if (offline) return; addMsg('hero', g5H(`小莎這兩週${G5_DS[k][1]}……好香。`)); renderAlerts(); save(); },
     draw(T, p, now, h){ const X = T.x, Y = T.y, q = dlyK(p, 0, 1500), x = X - 8 - 46 * (1 - q); dlyFade(Math.min(1, q * 4), () => dlySp(h, x, Y, now, { moving:p < 1500, expr:p > 1700 ? 'happy' : undefined }));
       for (let i = 0; i < 3; i++) { const s = (now / 700 + i / 3) % 1; ctx.save(); ctx.globalAlpha *= .6 * (1 - s); pR2(X + 4 + i * 4, Math.round(Y - 24 - s * 12), 1, 3, '#ffffff'); ctx.restore(); }   // 門口飄出來的香味
-      if (dlyIn(p, 1800, 3600)) g5Thought(x, Y - 24, g5DishC(k, 0), Math.min(dlyK(p, 1800, 2100), 1 - dlyK(p, 3350, 3600))); if (p >= 3600) g5Say(x, Y - 30, `小莎這兩週${G5_DS[k][1]}……好香。`); } }); }
+      if (dlyIn(p, 1800, 3600)) g5Thought(x, Y - 24, g5DishC(k, 0), Math.min(dlyK(p, 1800, 2100), 1 - dlyK(p, 3350, 3600))); if (p >= 3600) g5Say(x, Y - 30, g5H(`小莎這兩週${G5_DS[k][1]}……好香。`)); } }); }
 // 每過一週少一週；你不在的時候不倒數
 let G5_LV = null, G5_LT = 0;
 function g5DishTick(h){ const n = performance.now(); if (n - G5_LT > 5000) G5_LV = null; G5_LT = n;   // 剛離開過（切到別的畫面再回來）：那段時間不倒數
@@ -277,7 +278,7 @@ function g5DishDraw(h, now, D){ if (!G5D || G5D.wk !== dk()) G5D = { wk:dk(), t0
   if (tao && tao.alive && bk < 1) drawSprite(ctx, tao, sx, 53, false, now, { moving:k > 0 && k < 1 || bk > 0, left:bk <= 0, noEmo:true });
   if (k > 0 && dc) { const x = t < 2300 ? sx - 14 : 42, y = t < 2300 ? 44 : 45; ctx.drawImage(dc, Math.round(x), Math.round(y - dc.height)); if (st < 2) for (let i = 0; i < 2; i++) { const s = (Math.floor(now / 250) + i * 2) % 5; ctx.globalAlpha = .7; pR(Math.round(x) + 5 + i * 5, y - dc.height - 2 - s, 1, 2, '#ffffff'); ctx.globalAlpha = 1; } }
   if (eat) { const c = now % 1500, q = c < 600 ? c / 600 : 1; if (c < 900) FD(MEAL_FS.bite(), Math.round(44 + (43 - 44) * q), Math.round(42 - 8 * q)); }
-  if (t > 2500 && t < 5200) g5PSay(41, 30, `${G5_DS[D.k][0]}！你還記得！`); if (t > 17000) emoAt('愛心', 40, 24, now); }
+  if (t > 2500 && t < 5200) g5PSay(41, 30, g5H(`${G5_DS[D.k][0]}！你還記得！`)); if (t > 17000) emoAt('愛心', 40, 24, now); }
 ['tavern', 'tmeal'].forEach(k => { const f0 = PIP_DRAW[k]; PIP_DRAW[k] = function(h, now){ const D = g5DishOn(h); if (D) return g5DishDraw(h, now, D); return f0.apply(this, arguments); }; });
 function g5Ate(h){ const D = g5Want(); if (!D) return; D.end = 1; adj('mood', 5); adj('trust', 1); ev('good', '吃飯', `你帶${h.name}去吃了他想吃的${G5_DS[D.k][0]}`); renderAlerts(); }
 { const d0 = dateSettle; dateSettle = function(h){ const m = h.date && h.date.k === 'meal'; const r = d0.apply(this, arguments); if (m) g5Ate(h); return r; };

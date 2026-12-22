@@ -2049,7 +2049,7 @@ function showSummary(a){
   const hurtOff = S.msgs.filter(m => (m.w != null && a.k != null ? m.w >= a.k : m.d >= a.day) && /^(累倒|過勞|重傷|意外|生病|病情惡化)$/.test(m.g)).length;   // 檢查員：照週算，不把你離開前同一個月的傷算進來
   const farmSay = fw0 > 0 ? `${fw0 >= weeks * .6 ? '這陣子我都在田裡，' : `我去田裡種了${fw0 >= 2 ? '幾' : '一'}週，`}${cr0 > 0 ? `${crN0}都放倉庫了` : '工錢我自己收著'}` : '';
   const FG = typeof famGreet === 'function' ? famGreet(h) : null;   // §I2-5b
-  const greet = FG ? FG.t : hurtN && h.trust >= 35 ? (h.trust > 70 ? '你回來啦！這陣子有點累，不過我撐住了' : '你回來了。這陣子有點累') : h.trust > 70 ? (h.mood > 60 ? `${pickS(['老闆你回來啦！', '你回來啦！'])}${pickS([farmSay, '有好多事想跟你說', '等你好久了'].filter(Boolean))}` : '你回來了……最近有點累') : h.trust < 35 ? pickS(['喔，你還記得我啊', '……回來了喔']) : h.mood > 60 ? pickS(['回來啦，一切都好', farmSay && `回來啦。${farmSay}`].filter(Boolean)) : '你回來了';
+  const greet = FG ? FG.t : lmHi(h, hurtN, farmSay), hiQ = !FG && ['grief', 'hurt', 'low'].includes(lmHiK(h, hurtN));   // §I7-8 照個性說（lines_more.js）；受過傷、心情不好時不接趣事
   const al = (typeof albLoad === 'function' ? albLoad() : []).filter(p => (p.d || 0) >= a.day && p.g === S.gen);
   const want = () => (S.wantQ || []).length;
   const row = (k, ic, t, sub, tag, pk, det) => `<button class="pb awr${pk ? ' pk' : ''}" data-aw="${k}"${det ? ' aria-expanded="false"' : ''}><span class="awi">${IC(ic, 2)}</span><div><b class="f16">${t}</b>${sub ? `<small>${sub}</small>` : ''}</div>${tag ? `<span class="awb">${tag}</span>` : ''}<span class="awar">${det || /^(alb|etc|want|gu)$/.test(k) ? '›' : ''}</span></button>${det ? `<div class="awdet" hidden>${det.map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>` : ''}`;   // 草圖甲（開發者 12/15「依建議」）：一張卡一行重點，細節點了在下面打開
@@ -2103,7 +2103,7 @@ function showSummary(a){
     $('mBox').querySelectorAll('[data-wy]').forEach(x => x.onclick = () => { const it = L.splice(+x.dataset.wy, 1)[0]; S.queue.push({ ...it.o, pin:0, qs:null, kind:it.ag ? 'ag' : 'offer', share:it.o.share || .1, by:'hero', agreed:1 }); S.qKey = S.queue.map(q => q.id).join(','); h.st.self += 2; adj('mood', 3); wantCard(); });
     $('mBox').querySelectorAll('[data-wn]').forEach(x => x.onclick = () => { const it = L.splice(+x.dataset.wn, 1)[0]; (it.ag ? S.agTasks : S.offers).push(it.o); adj('mood', -1); wantCard(); });
   };
-  try { told = typeof btStart === 'function' && btStart(h, greet, weeks, fw0, a.k != null ? a.k : a.day * WK, show); } catch (e) { console.error(e); told = false; }   // §A1-4 離線-5：先走進來打招呼、講一件趣事，再看卡片
+  try { told = !hiQ && typeof btStart === 'function' && btStart(h, greet, weeks, fw0, a.k != null ? a.k : a.day * WK, show); } catch (e) { console.error(e); told = false; }   // §A1-4 離線-5：先走進來打招呼、講一件趣事，再看卡片
   if (!told) show();
 }
 // ================= v14：必做的事（年度配額、代言合約、升格考核、王國徵召） =================　§H2 §C2-3 §名-5 §F1-9
@@ -2342,7 +2342,7 @@ for (const k of ['thanks', 'missionWin', 'agWin', 'hurtLight', 'hurtHeavy', 'res
   provoked:{ just:['被說只會打史萊姆……史萊姆也是很重要的！'], vain:['他說我只會打史萊姆？他連打史萊姆都打得不好看。'], big:['吼！誰說的！叫他出來！'], lazy:['讓他說。說完他也不會幫我付房租。'] },
 })[k]);
 // v20.91（開發者 12/8「每個人的口氣更有獨特性」）：主個性的說法 ×3、性格小語氣 ×1、大家都會說的 ×1（主個性寫得少時，大家都會說的比例自然變高）
-const vPool = (e, vk, tn) => { const V = e[vk] || []; return [...V, ...V, ...V, ...V, ...V, ...(e[tn] || []), ...e.all]; };   // v20.94：主風格 ×5（開發者「四種人太相似」）
+let vPool = (e, vk, tn) => { const V = e[vk] || []; return [...V, ...V, ...V, ...V, ...V, ...(e[tn] || []), ...e.all]; };   // v20.94：主風格 ×5（開發者「四種人太相似」）
 function voLine(key, v){ const h = H(), e = LINES[key]; if (!e) return ''; const vk = voiceOf(h), tn = toneOf(h), pool = vPool(e, vk, tn); let t = pickS(pool); if (v) Object.keys(v).forEach(k => { t = t.split('{' + k + '}').join(v[k]); }); return t; }
 function pickS(arr){
   if (S && H()) arr = famPick(arr);   /* §B7 先看家人紀錄 */

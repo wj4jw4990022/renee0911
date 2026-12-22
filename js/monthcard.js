@@ -7,15 +7,16 @@
 function monthSnap(h){ const y = typeof yr === 'function' ? yr() : {}; return { d:S.day, gen:S.gen, nm:h.name, kills:h.kills || 0, mk:h.misKills || 0, lv:h.lv, mis:(y.mis || 0) + (y.ag || 0), trust:h.trust, mood:h.mood, gold:S.gold, wallet:h.wallet || 0, bed:0 }; }
 // 他提到這個月真的發生過的一件事（照紀錄裡這個月的事挑；每個月不講同一句）
 const MC_LINE = [
-  [/守門|精英怪|魔王/, 'good', ['這個月最爽的，就是打倒那隻大的', '那隻大傢伙倒下去的聲音，我到現在還記得', '打贏那天晚上我根本睡不著']],
-  [/重傷|受傷|生病/, '', ['這個月躺了好一陣子……下個月我會小心', '躺在床上的時候，一直聽到外面的人在打怪，很不甘心', '傷好得差不多了。謝謝你沒催我']],
-  [/晉升|轉職|升格/, 'good', ['這個月換了新的稱呼，還有點不習慣', '升上去了。你有沒有覺得我走路比較有風']],
+  [/守門|精英怪|魔王/, 'good', 'boss', null, /打倒了/],   // 要真的打倒才說：把守門排進行程那一行也是好消息
+  [/重傷|受傷|生病/, '', 'sick'],
+  [/晉升/, 'good', 'rank'],   // 「晉升」都是事務所升格
+  [/轉職/, 'good', ['這個月換了新的稱呼，還有點不習慣', '升上去了。你有沒有覺得我走路比較有風']],
   [/心願達成/, 'good', ['心願實現的那天，我到現在想到還會笑', '想了那麼久的事，真的做到了']],
   [/心願落空/, '', ['那個心願……算了。下次我早點跟你說', '有些事沒做到，我還在想']],
   [/約定/, 'good', ['你說到做到，我有看到', '這個月你答應我的事，你記得。我也會記得']],
   [/約定/, 'bad', ['你答應我的事……下個月再說吧', '這個月有件事，我等了很久']],
   [/罷工|挖角|談判/, '', ['這個月跟你吵了一架。我不是不想做，只是想被好好當一回事', '吵歸吵，我還在這裡']],
-  [/強化|打造|自己強化/, 'good', ['新弄好的裝備很順手', '這個月裝備有變好，打起來不一樣了']],
+  [/強化|打造|自己強化/, 'good', 'gear'],
   [/醜聞/, '', ['這個月外面的話很難聽。謝謝你沒有躲開', '報上那些事……我會記得你是怎麼處理的']],
   [/賽馬大會|武鬥大會|年度大賞/, '', ['這個月最熱鬧的就是那場大會', '大會那天人好多，我手心都是汗']],
   [/喜事|求婚|結婚/, 'good', ['這個月家裡有喜事，我走路都在笑', '這個月的事，我會記一輩子']],
@@ -35,13 +36,14 @@ const MC_LINE = [
   [/退休/, '', ['這個月跟你提的那件事，我是認真的', '退休的事不急，但我會一直想']] ];
 function monthLine(h, m, a, b){ const E = (S.msgs || []).filter(x => x.d === m && x.k && x.k.indexOf('ev') === 0 && x.g !== '村子' && x.g !== '日記' && x.g !== '新功能');
   const cand = [], wd = famMonth(h, m); if (wd) { const p = wd.filter(t => t !== S.mcLast); return S.mcLast = pick(p.length ? p : wd); }   // §B7 另一半過世那個月
-  MC_LINE.forEach(([re, kd, L, ok]) => { const hit = E.find(x => re.test(x.g) && (!kd || x.k.indexOf(kd) > 0)); if (hit && (!ok || ok(a, b))) cand.push(...L); });
+  if (famGrief(h, m)) return '這個月辛苦你了。我也是';   // §I2-5b 家裡出事、另一半剛過世：不說裝備、打贏、平平安安這些
+  MC_LINE.forEach(([re, kd, L, ok, tx]) => { const hit = E.find(x => re.test(x.g) && (!kd || x.k.indexOf(kd) > 0) && (!tx || tx.test(x.t || ''))); if (hit && (!ok || ok(a, b))) cand.push(...(typeof L === 'string' ? lmMon(L, h) : L)); });   // §I7-8 L 是名字＝照個性說（lines_more.js LM_MON）
   const kills = b.kills + (b.mk || 0) - a.kills - (a.mk || 0);
   if (!cand.length) { if (kills >= 20) cand.push(`這個月打了 ${kills} 隻，手都酸了`, `${kills} 隻。我有在數`); if (b.lv > a.lv) cand.push(`升到 Lv${b.lv} 了。慢慢來，但有在往前`); if (h.mood < 35) cand.push('這個月有點悶。說不上來為什麼', '這個月……普通。下個月會好一點吧'); if (b.trust - a.trust >= 5) cand.push('這個月跟你講話，比較不用想那麼多了'); }
   // v21.29（第四輪試跑問題 A）：那個月有壞事卻沒對到上面任何一類，也不能說「平平安安」
   if (!cand.length && (E.some(x => x.k.indexOf('bad') > 0))) cand.push('這個月不太順。下個月會好一點吧', '這個月發生了一些事……我還在想', '這個月辛苦你了。我也是');
-  if (!cand.length) cand.push('這個月沒什麼大事。這樣也不錯', '平平安安的一個月。我喜歡這樣', '又一個月了。時間過得好快', '這個月就是出門、打怪、回家。明天也是');
-  const pool = cand.filter(t => t !== S.mcLast); const t = pick(pool.length ? pool : cand); S.mcLast = t; return t; }
+  if (!cand.length) cand.push(...lmMon('calm', h));
+  const t = lmPick(cand, 'mon'); S.mcLast = t; return byeNm(t); }
 function monthCardHTML(h, m, a, b){ const fin = (S.finH || []).filter(x => x.d === m).pop(), c = fin ? fin.c : {}, inc = Object.values(c).filter(v => v > 0).reduce((s, v) => s + v, 0), out = -Object.values(c).filter(v => v < 0).reduce((s, v) => s + v, 0);
   const kills = b.kills + (b.mk || 0) - a.kills - (a.mk || 0), mis = Math.max(0, b.mis + (b.misL || 0) - a.mis), pic = (typeof albLoad === 'function' ? albLoad() : []).filter(p => p.g === S.gen && p.d === m && p.img).sort((x, y) => (x.hm || 0) - (y.hm || 0) /* §D4-5：回憶那張排最後 */ || (y.sc || 0) - (x.sc || 0))[0];
   // v21.69（開發者 12/13「月結單看不太懂」→ 草圖甲）：一行寫一件事，分「事務所的錢」「他這個月」；花掉的寫花在哪（最多三樣，其餘併成「等」）
