@@ -172,7 +172,7 @@ async function cloudInit(){
 // v18.10：提早收工後要不要當天接著做下一件：時段任務趕得上開始才去；出村的任務中午前才出發（原本 15 點還出發去森林，走到就得回頭）
 const qFits = (it, hr) => { const k = it && it.kind !== 'rest' ? mKind(it) : null; return k === 'slot' || k === 'night' ? hr < mWin(it)[0] - .5 : hr < 12 || (typeof otChain === 'function' && otChain(H(), it, hr)); };   // v22.42：加班的晚上做完一件，接著出下一件
 // v21.92（開發者 12/14「修」）：村子裡的工作（代言、見面會、夜班）要等他真的走回村子才開始；原本人還在森林，一接就直接出現在村口。走回來已經趕不上的，留到下週
-const qInVil = it => !!it && it.kind !== 'rest' && ['slot', 'night'].includes(mKind(it));
+const qInVil = it => !!it && it.kind !== 'rest' && !it.cap /* §A2-5-2：大劇院的案子在王都做 */ && ['slot', 'night'].includes(mKind(it));
 function qGoTick(h, hr){ if (!h.qGo) return; if (h.qGo !== dk() || !['idle', 'home'].includes(h.act) || h.mission || h.bedDays > 0) { h.qGo = 0; return; }
   if (!inVil(h) || h.leg) return; h.qGo = 0; if (!S.queue.length) return; const w = S.queue.find(qInVil); if (!runQueue(hr)) ev('', '委託', `${h.name}走回村子已經太晚，「${(w || S.queue[0]).n}」下週再去`); }
 // ================= 迴圈 =================

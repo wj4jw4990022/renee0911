@@ -2349,11 +2349,11 @@ function tourStart(st){ const h = H(), hr = hourOf();
   if (offline || hr >= 15 || busyAway(h) || h.act === 'mission') { runTour(st); return; }   // 來不及演就照舊直接算
   S.tourShow = { day:dk(), pl:tourPlan(st), said:0, start:Math.max(10, Math.ceil(hr + .5)) };
   if (h.act === 'hunt') goHome();
-  sys(`武鬥大會 ${fmtH(S.tourShow.start)} 開打，地點在村子的鬥技場`); }
+  sys(`武鬥大會 ${fmtH(S.tourShow.start)} 開打，地點在王都的大競技場`); }
 const tR = k => S.tourShow.start + k * 2.5;   // 第 k 場開始的時間，每場 2 小時
-function tourRound(){ const T = S.tourShow; if (!T || T.day !== dk()) return -1; const hr = hourOf(); if (hr < T.start - .5 || hr >= T.start + 7) return -1; return clamp(Math.floor((hr - T.start) / 2.5), 0, 2); }
+function tourRound(){ const T = S.tourShow; if (!T || T.day !== dk() || T.cap) return -1;   /* §A2-5-2：在王都大競技場比，不在村子裡演（capnew.js） */ const hr = hourOf(); if (hr < T.start - .5 || hr >= T.start + 7) return -1; return clamp(Math.floor((hr - T.start) / 2.5), 0, 2); }
 function tourTick(hr){ const T = S.tourShow; if (!T) return;
-  if (T.day !== dk() || offline) { tourApply(T.pl); return; }
+  if (T.day !== dk() || offline) { tourApply(T.pl); return; } if (T.cap === 1) return;   // 一場一場演：capnew.js
   while (T.said < T.pl.my.length && hr >= tR(T.said) + 2) { const mm = T.pl.my[T.said]; T.said++;
     if (mm.win && mm.r < 2) say(mm.ag ? pickS([`贏了${mm.n}！${mm.ag}的人臉都綠了`, `終於贏了${mm.n}一次`]) : L('tWin')); else if (!mm.win) say(L('tLose')); }
   if (T.pl.rnd && T.pl.done < 3 && hr >= tR(T.pl.done) - .5) { const k = T.pl.done; tourCalc(T.pl); const mm = T.pl.my.find(x => x.r === k);   // v19.19：下一場要開打了，先問怎麼打
@@ -3031,7 +3031,7 @@ function pipTick(now){
   return c && PIP.hid !== k ? { ...c, t0:PIP.t0 } : null;
 }
 // 點一下：這次的動作先收起來（動作換了會再出現）
-const pipIn = () => { try { return !!(PIP.shown || (V.look && H() && pipCtx(H()))); } catch (e) { return !!PIP.shown; } };   // v21.60：他現在是不是在屋裡（鏡頭在看別的地方時屋內畫面不開，不能只看 PIP.shown）
+const pipIn = () => { try { if (typeof CBS !== 'undefined' && CBS && CBS.k === 'new') return false; return !!(PIP.shown || (V.look && H() && pipCtx(H()))); } catch (e) { return !!PIP.shown; } };   // v21.60：他現在是不是在屋裡（鏡頭在看別的地方時屋內畫面不開，不能只看 PIP.shown）
 function pipHit(){ return !!PIP.shown; }   // v20.85：屋內改成整個畫面，點一下不再收起來（也不會點到後面看不到的村子）
 // 小窗格的位置：避開左上角的勇者名牌和下方的狀態列，放在中間剩下的空間
 function pipBox(now){

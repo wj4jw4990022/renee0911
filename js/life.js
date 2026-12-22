@@ -863,6 +863,7 @@ function bondTiming(h, k){
   if (!T) return null; return T[0] ? 'good' : T[1] ? 'bad' : null;
 }
 function bondState(h, b){
+  if (b.st) { const s = b.st(h, b); if (s) return s; }   // 看戲：到王都才能去（capnew.js）
   if (!bondOpen(h, b)) return { off:1, lock:1 };
   if (['gone', 'private', 'dying', 'visit'].includes(h.act) || noReach(h)) return { off:1, t:pron(h) + '不在' };
   if (h.act === 'mission' && !mHome(h)) return { off:1, t:'出門在外' };
@@ -883,22 +884,23 @@ function bondState(h, b){
 }
 function bondCells(h){
   const seen = h.bondSeen || [];
-  return BOND.map((b, i) => { const st = bondState(h, b);
+  return BOND.map((b, i) => { if (b.hide && b.hide()) return ''; const st = bondState(h, b);
     if (st.lock) return `<button class="pb tc2 gy tlk" data-bi="${i}" aria-label="還沒解鎖" aria-disabled="true">${IC('鎖', 2, 1)}</button>`;
-    const nw = b.need && !seen.includes(b.k) ? '<span class="tg">新</span>' : st.weak ? '<span class="tg">減弱</span>' : '';
+    const nw = (b.need || b.k === 'play') && !seen.includes(b.k) ? '<span class="tg">新</span>' : st.weak ? '<span class="tg">減弱</span>' : '';
     return `<button class="pb tc2${st.off ? ' gy' : ''}${st.red || st.cd || st.later ? ' red' : ''}" data-bi="${i}" ${st.off ? 'aria-disabled="true"' : ''}>${nw}${IC(b.pix, 2, st.off)}<b>${b.n}</b><i>${st.cd ? IC('時間', 1) : b.cost && !st.off ? IC('金幣', 1) : ''}${st.t}</i></button>`; }).join('');
 }
-const bondNew = h => BOND.some(b => b.need && bondOpen(h, b) && !(h.bondSeen || []).includes(b.k));
-function bondSeen(h){ h.bondSeen = h.bondSeen || []; BOND.forEach(b => { if (bondOpen(h, b) && !h.bondSeen.includes(b.k)) h.bondSeen.push(b.k); }); }
+const bondNew = h => BOND.some(b => (b.need || b.k === 'play') && !(b.hide && b.hide()) && bondOpen(h, b) && !(h.bondSeen || []).includes(b.k));
+function bondSeen(h){ h.bondSeen = h.bondSeen || []; BOND.forEach(b => { if (!(b.hide && b.hide()) && bondOpen(h, b) && !h.bondSeen.includes(b.k)) h.bondSeen.push(b.k); }); }
 function bondDo(i){
   const h = H(), B0 = BOND[i], st = bondState(h, B0); if (st.off) { toast(st.lock ? '還沒解鎖' : st.t); return; }
   if (st.later) { meetLater(h, B0.n); return; }
+  if (B0.go) { B0.go(h, B0); return; }
   if (typeof DATE_K !== 'undefined' && DATE_K.includes(B0.k)) { dateMake(h, B0.k, 'b', B0.me); return; }   // v21.39：約好當晚去
   if (B0.cd !== 0) h.talked[B0.k] = S.day;
   addMsg('me', B0.me); bondFire(h, B0);
 }
 function bondFire(h, B0, late){ if (h.st) h.st.cared++;
-  if (B0.cost) { S.gold -= B0.cost; finAdd(B0.k === 'party' ? 'treat' : 'other', -B0.cost); }   // v22.88（Duet 薪酬試玩：月結「其他」看不出是什麼）
+  if (B0.cost) { S.gold -= B0.cost; finAdd(B0.k === 'party' || B0.k === 'play' ? 'treat' : 'other', -B0.cost); }   // v22.88（Duet 薪酬試玩：月結「其他」看不出是什麼）
   const tm = bondTiming(h, B0.k), tmul = tm === 'good' ? 2 : tm === 'bad' ? .5 : 1, bm = talkMul(h, B0.k), b = { mood:h.mood, trust:h.trust, stress:h.stress, lv:h.lv, exp:h.exp };
   B0.f(h, tm);
   talkResult(h, B0.k, b, bm, tmul, tm);
