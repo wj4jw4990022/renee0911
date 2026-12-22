@@ -3333,3 +3333,14 @@ button, .pb b, .pb small { text-wrap:balance; }
 #mission #mBox.btbox .btcv { display:block; width:100%; height:auto; aspect-ratio:92 / 58; margin:8px 0 10px; border:4px solid #3f2631; border-radius:8px; image-rendering:pixelated; background:#ecdebe; }
 #app #mission.btbg:has(.ppop) { background:rgba(28,18,24,.88); }
 @media (max-height:560px) { #mission #mBox.btbox .btcv { width:auto; height:38vh; margin:6px auto 8px; } }
+
+/* §B5-3-1 狀態頁的心情原因（方絢 12/22「可以」，草圖 草圖_狀態頁心情原因.png） */
+#app .sb .ofc.hf2.wy { flex-direction:column; align-items:stretch; gap:8px; } #app .sb .hf2.wy > div:first-child { flex:none; width:100%; }
+#app .sb .hf2 .wyp { border-top:2px dashed #d8c9a8; padding-top:8px; text-align:center; font-size:14px; color:#3f2631; }
+#app .sb .hf2 .wyb { display:flex; align-items:center; gap:10px; width:100%; min-height:56px; box-sizing:border-box; padding:8px 10px; border:3px solid #3f2631; border-radius:8px; background:#fff3d0; color:#3f2631; font-family:inherit; text-align:left; }
+#app .sb .hf2 .wyb.gd { background:#e4f3d4; } #app .sb .hf2 .wyb.sec { background:#ece6f5; }
+#app .sb .hf2 .wyb .wi { flex:none; width:54px; display:flex; justify-content:center; } #app .sb .hf2 .wyb .wi img { image-rendering:pixelated; }
+#app .sb .hf2 .wyb .wt { flex:1; min-width:0; } #app .sb .hf2 .wyb b { display:block; font-size:14px; color:#3f2631; } #app .sb .hf2 .wyb small { display:block; margin-top:2px; font-size:14px; color:#8a5a3a; }
+#app .sb .hf2 .wyb > i { flex:none; font-style:normal; font-size:18px; color:#8a5a3a; }
+#app #shB .ckr small.wyl { display:flex; align-items:center; gap:6px; margin-top:3px; } #app #shB .ckr small.wyl img { flex:none; image-rendering:pixelated; } #app #shB .ckr small.wyl span { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+#app .sch2 .scl2 .wyar { position:absolute; left:0; right:0; bottom:8px; display:flex; justify-content:center; pointer-events:none; animation:mcPayHop .9s ease-in-out infinite; }
