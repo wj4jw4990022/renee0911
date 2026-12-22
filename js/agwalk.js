@@ -129,7 +129,7 @@ function agHorseBuy(){ if (agHorse()) return; if (S.gold < AG_HORSE_P) { toast('
 function agHorseCard(){ const m = agHorse();
   return `<div class="pb ns ofc agc ag2 aghs"><div class="f14 mu">你的馬</div><div class="agr"><span class="f14">${m ? `有一匹，跑業務可以騎（走路的 2.5 倍快）・每月飼料 ${AG_HORSE_F} 金` : `還沒有。騎馬是走路的 2.5 倍快，每月飼料 ${AG_HORSE_F} 金`}</span>${m ? '' : `<button class="pb ns" data-bz="horse_buy" ${S.gold < AG_HORSE_P ? 'disabled' : ''}>買一匹 ${fmt(AG_HORSE_P)} 金</button>`}</div></div>`; }
 // v21.98（開發者 12/15「陪勇者的時候，如果有排要去談業務的話，要等陪完勇者」）：陪他的那段時間按出發／上課＝先排著，陪完你才從事務所出門；地圖上不會同時有兩個你
-const agWithH = () => { const h = H(), z = h && lzOn(h); return z && (z.with || z.k === 'boss') && hourOf() < lzEndH(z) && !(typeof lzByed === 'function' && lzByed(z)) ? h : null; };   // §I7-15：他已經跟朋友道別走了，你不用再等
+const agWithH = () => { const h = H(), z = h && lzOn(h); return z && (z.with || z.k === 'boss') && hourOf() < lzEndH(z) && !lzHomeward(h) && !(typeof lzByed === 'function' && lzByed(z)) ? h : null; };   // §I7-15：他已經跟朋友道別走了，你不用再等
 { const g1 = bizGo; bizGo = function(k, a, g){ const h = agWithH(); if (!h || S.agOut || bzHost(k, a)) return g1(k, a, g);
     if (bzLock(k)) { toast(bzLock(k)); return; } if (S.gold < bzCost(k, a, g)) { toast('錢不夠'); return; }
     const lg = lzNow(h); S.agPend = { t:'biz', k, a, g:g ? 1 : 0, m:agModeOf(k), fg:lg && lg[0] }; sys(`（陪完${h.name}，你再去找${BIZ[k].n}${BIZ_ACT[a]}）`); closeMission(); renderAll(); }; }

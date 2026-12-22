@@ -373,11 +373,12 @@ function strollDx(){ const h = H(), now = performance.now(), z = h && lzOn(h);
   LZ_W.dx = dx; LZ_W.mv = mv; LZ_W.left = left; LZ_W.rest = !mv; return dx; }
 const lzAt = (h, k) => { const z = lzOn(h); return z && z.k === k && !lzByed(z) && (k !== 'stars' || starUp()) && heroMap(h) === 'vil' && V.x != null && !V.mv && !V.inside && Math.abs(V.x - VD[LZ[k].g[0]]) < 4; };
 // §I2-3c（方絢 12/22「勇者動作跟經紀人動作，對不起來」）：躺下、蹲下只在這裡判斷，大畫面的他、陪他的你、左上那格都照這裡畫，不要各寫各的
-//   看星星：天黑、走到池塘邊才躺；你陪他去的話，等你也走到他旁邊，兩個人一起躺
-function lzLie(h){ if (!lzAt(h, 'stars')) return false; const z = lzOn(h);
-  if (!z.with || S.agOut || (typeof ME_HM !== 'undefined' && ME_HM)) return true;   // 他自己去的、你已經走了：不用等你
+//   你陪他去的話，等你也走到他旁邊，兩個人才一起躺、一起蹲；「到了問一題」也等你到（life.js lzTalk）
+function lzMeHere(h){ const z = lzOn(h); if (!z || !z.with || S.agOut || (typeof ME_HM !== 'undefined' && ME_HM)) return true;   // 他自己去的、你已經走了：不用等你
   return !!(ME_F && !ME_F.out && ME_F.at); }
-const lzCrouch = h => lzAt(h, 'fish') || lzAt(h, 'pray');   // 釣魚蹲在岸邊、祈禱跪著
+const lzLie = h => lzAt(h, 'stars') && lzMeHere(h);   // 看星星：天黑、走到池塘邊才躺
+const lzCrouch = h => (lzAt(h, 'fish') || lzAt(h, 'pray')) && lzMeHere(h);   // 釣魚蹲在岸邊、祈禱跪著
+const lzHomeward = h => { const z = lzOn(h); return !!z && !!z.with && routineNow(h) === 'bath'; };   // 21:54 他先回家洗澡（22:00 才結算）：從這時起就算陪完，你從站的地方走回事務所，不會先不見、22:00 又冒出來
 const lzHeroPose = (h, now) => ({ lie:lzLie(h), moving:V.mv || !!(LZ_W && LZ_W.mv) || (lzAt(h, 'kids') && Math.floor(now / 1600) % 2 === 1), left:lzAt(h, 'pray') ? false : LZ_W && !V.mv ? LZ_W.left : V.left, crouch:lzCrouch(h) });
 // 聊天、約會：朋友站在勇者右邊，兩人頭上輪流冒泡泡
 // v18.33：你（老闆）的小人：陪他去的時候站在旁邊
@@ -393,7 +394,7 @@ let ME_F = null, ME_D = 1; const ME_TR = [], ME_MEET = { z:null, go:null };
 function meetPath(x, t){ const P = []; let cx = VD.office;
   for (let a = 0; a < t; a++) { const S0 = stairOf(a, true, cx, x); P.push({ x:S0.lo, y:V_WALK + VOFF[a] }, { x:S0.hi, y:V_WALK + VOFF[a + 1] }); cx = S0.hi; }
   P.push({ x, y:V_WALK + VOFF[t] }); return P; }
-const lzSide = k => k === 'horse' || k === 'kids' || k === 'guild' || k === 'train' || k === 'ytrain' ? -1 : 1;   // 後院：你站他左邊，右邊是木樁和對練的人
+const lzSide = k => k === 'chat' || k === 'date' /* §I2-3c：朋友站他右邊 */ || k === 'fish' /* 釣竿往右甩 */ || k === 'horse' || k === 'kids' || k === 'guild' || k === 'train' || k === 'ytrain' ? -1 : 1;   // 後院：你站他左邊，右邊是木樁和對練的人
 function meFollow(now){
   const h = H(), z = lzOn(h), g = z && lzNow(h), vg = z && heroMap(h) === 'vil' ? vilGoal(h) : null;
   if (!z || S.agOut || !(z.with || z.k === 'boss') || lzDnWait(h, z) /* v23.07：他先回家吃晚餐，你還在事務所，吃完才一起出門 */ || !g || heroMap(h) !== 'vil' || V.x == null || V.inside || V.exiting || !vg || vg[0] !== g[0]) {   // 只有往你們要去的地方走、在那裡的時候才跟著；其他時候（他進屋、散了要回家）你慢慢淡掉

@@ -301,7 +301,7 @@ const LZ_TALK = {
 function lzTalk(h, z){
   const T = LZ_TALK[z.k], g = LZ[z.k] && LZ[z.k].g; if (!T || !g || z.talk || offline || S.q || (S.qEnd != null && S.t - S.qEnd < 8 && S.t >= S.qEnd)) return;
   if (g[1] ? V.inside !== g[0] : !lzAt(h, z.k)) return;
-  if (z.k === 'stars' && !lzLie(h)) return;   // §I2-3c：問話時時間會停，等兩個人都躺好才問，不然會停在一站一走
+  if (!g[1] && !lzMeHere(h)) return;   // §I2-3c：問話時時間會停，等你也走到、兩個人姿勢一樣了才問，不然會停在一站一走
   if (lzEndH(z) - hourOf() < .4) return;   // v21.51：快結束了就不問，免得泡泡剛冒出來他就走了
   z.talk = 1; if (T.pre) T.pre(h);
   ask('lzTalk', typeof T.t === 'function' ? T.t(z.k === 'chat' ? z : h) : T.t, T.o, { k:z.k }, 1);
