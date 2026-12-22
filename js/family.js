@@ -37,7 +37,7 @@ function famSign(n, old){ const w = n.ward && (S.wards || []).find(x => x.name =
   n.fam = F ? JSON.parse(JSON.stringify(F)) : { home:'far', mom:{ st:'ok' }, dad:{ st:'ok' } }; }
 // 舊存檔第一次打開：從他的一生推
 const FAM_LOG = /^(家人過世，趕上了最後一面|沒能見到家人最後一面|家人過世時，被經紀人留下來工作)/;
-function famOld(h){ const m = String(h.rel || '').match(/^(前代)?(.+)的孩子$/), F = m ? famByName(m[2]) : { home:'far', dad:{ st:'ok' }, mom:{ st:'ok' } }, L = h.log || [];
+function famFromLog(h){ const m = String(h.rel || '').match(/^(前代)?(.+)的孩子$/), F = m ? famByName(m[2]) : { home:'far', dad:{ st:'ok' }, mom:{ st:'ok' } }, L = h.log || [];
   if (!m) { const x = L.find(e => FAM_LOG.test(e.t || '')); if (x) F.mom = { st:'dead', d:x.d }; }
   // 另一半：在一起過、沒有分開、後來過世的最後一位。已經有新對象的不拆散，只是記著
   const LV = []; L.forEach(e => { const t = e.t || ''; let k; if ((k = t.match(/^和(.+)在一起$/))) LV.push({ n:k[1], wed:0 }); else if ((k = t.match(/^和(.+)結婚$/))) { const x = LV.find(y => y.n === k[1]); if (x) x.wed = 1; else LV.push({ n:k[1], wed:1 }); } else if ((k = t.match(/^和(.+)分開$/))) { const x = LV.findIndex(y => y.n === k[1]); if (x >= 0) LV.splice(x, 1); } });
@@ -45,7 +45,7 @@ function famOld(h){ const m = String(h.rel || '').match(/^(前代)?(.+)的孩子
   if (!h.partner && h.married) { F.mate = Object.assign(F.mate || { id:null, n:LV.length ? LV[0].n : '', st:'dead', d:null }, { wed:1 }); h.married = 0; }
   return F; }
 function famOf(h){ h = h || H(); if (!h) return { home:'far', mom:{ st:'ok' }, dad:{ st:'ok' } }; let F = h.fam;
-  if (!F || !F.home) { const f0 = F || {}; F = famOld(h); ['mom', 'dad', 'mate'].forEach(k => { if (f0[k]) F[k] = Object.assign({}, F[k], f0[k]); }); h.fam = F; }
+  if (!F || !F.home) { const f0 = F || {}; F = famFromLog(h); ['mom', 'dad', 'mate'].forEach(k => { if (f0[k]) F[k] = Object.assign({}, F[k], f0[k]); }); h.fam = F; }
   if (!F.mom) F.mom = { st:'ok' }; if (!F.dad) F.dad = { st:'ok' };
   if (F.home === 'village') famSync(F);
   if (F.mom.st === 'dead' && !F.momFix) { F.momFix = 1; if (h.wish && h.wish.n) h.wish.n = famTxt(h.wish.n, F); }   // 已經許下的心願跟著改說法
