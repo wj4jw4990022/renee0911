@@ -432,13 +432,14 @@ function ownChoice(){
 function setAct(a){ const h = H(); if (a === 'visit' && h.mission) misPark(h); h.act = a; if (a !== 'bed' && !(h.bedDays > 0) && h.hurtEnd != null) delete h.hurtEnd;   /* 傷好了：之後生病躺床不冒流血 */ if (a === 'bed' && !clinicOn()) h.bedHome = 1;   /* §D4-2b 檢查員：第一個月不管為什麼躺床，都記住在家躺（跨月也不搬） */ if (a === 'slack' || a === 'strike') h.misDay = S.day;   /* v17.101：擺爛、罷工的日子（責備看時機） */ if (a !== 'hunt') h.zone = -1; if (a === 'rest') h.restStreak++; else if (a !== 'bed') h.restStreak = 0; }
 // v19.0（A1 離線-2）：你不在時放假過生活、不打架
 const isFight = o => !!o && o.D > 0 && !MSPOT[o.ag];
-function offMisHold(h){ if (!h.mission) return; if (h.campOut && typeof campEnd === 'function') campEnd(h); delete h.mission.stay;   /* v21.91：人回村子了，住在獵人小屋的記號拿掉 */ h.offMis = { o:h.mission, days:h.actDays || 1, at:dk() }; h.mission = null; h.actDays = 0; h.act = 'idle'; h.zone = -1; h.target = null; h.fighting = false; h.x = h.tx = GX; h.y = h.ty = GY; }
+function offMisHold(h){ if (!h.mission) return; if (h.campOut && typeof campEnd === 'function') campEnd(h); delete h.mission.stay;   /* v21.91：人回村子了，住在獵人小屋的記號拿掉 */ const o = h.mission; if (h.offMis) parkPin(o); /* 合成一版 12/22：已經有一件放著，不能蓋掉它 */ else h.offMis = { o, days:h.actDays || 1, at:dk() }; h.mission = null; h.actDays = 0; h.act = 'idle'; h.zone = -1; h.target = null; h.fighting = false; h.x = h.tx = GX; h.y = h.ty = GY; }
 // 回到畫面：把放下的委託接回來（他正在養傷、不在村子、手上有別的事，就等他空下來那一週再接）
 // §I2-5a（第二階段試跑第 2 條，方絢 12/22 選「先放著，回來接著做」）：回老家、去看孩子時手上那件委託先放著（進度留著、不過期），他回來休息後的下一週 dayStart 的 offMisBack 接回來。原本沒人收，回來後被下一件蓋掉
 //   人不搬位置（跟 offMisHold 不同）：在野外的要自己走回村口搭車（trip.js trOut）
 let PARKN = null;
+function parkPin(o){ o.agreed = 1; o.pin = Date.now(); if (o.until) o.until = Math.max(o.until, S.day + 3); S.queue.unshift(o); }   // 已經有一件放著（很少見）：這件釘在排程最前面、期限往後延
 function misPark(h){ const o = h.mission; if (!o) return; if (h.campOut && typeof campEnd === 'function') campEnd(h); delete o.stay;
-  if (h.offMis) { o.agreed = 1; o.pin = Date.now(); if (o.until) o.until = Math.max(o.until, S.day + 3); S.queue.unshift(o); }   // 已經有一件放著（很少見）：這件釘在排程最前面、期限往後延
+  if (h.offMis) parkPin(o);
   else h.offMis = { o, days:h.actDays || 1, at:dk() };
   h.mission = null; h.actDays = 0; h.target = null; h.fighting = false; PARKN = o.n; queueMicrotask(parkSay); }
 function parkSay(){ if (!PARKN) return; const n = PARKN; PARKN = null; sysSee(`「${qShort(n)}」先放著，${H().name}回來再接著做`); }   // 緊接在「連夜趕回老家」那句後面

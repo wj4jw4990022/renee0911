@@ -117,6 +117,7 @@ let OFFP = null;   // 等著補算的那一段（只在記憶裡）：base＝離
 function offWait(base, boot){ if (OFFP || base == null) return; OFFP = { base, nb:offNewbie(), boot }; Promise.all([syncClock(), allIn()]).then(offGo); }
 function offGo(){ const P = OFFP; if (!P) return; if (!S || $('end').classList.contains('on') || $('dying').classList.contains('on')) { OFFP = null; return; }
   if ($('mission').classList.contains('on')) { setTimeout(offGo, 500); return; }
+  try { if (typeof taEnd === 'function') taEnd(); if (typeof hmEnd === 'function' && hmOn()) hmEnd(); } catch (e) { console.error(e); }   // 合成一版 12/22：等的那幾秒剛好開演的性格動作、回憶先收掉，不然補完好幾週又把他拉回野外
   try { catchUp(P.base); } finally { OFFP = null; } save(); renderFeed(); renderAll(); }
 const allIn = () => document.readyState === 'complete' ? Promise.resolve() : new Promise(r => { const go = () => setTimeout(r, 250); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once:true }); else go(); });
 document.addEventListener('visibilitychange', () => { pushSync(document.hidden); if (document.hidden) { save(); cloudSave(JSON.stringify(S), true); }
@@ -235,7 +236,7 @@ function simulate(dt){
       if (tk === 'timed') lvEnd(o, false, { why:'time' });
       else if (tk === 'open') { h.actDays = 2; if (L.otD !== dk()) { L.otD = dk(); say(o.stay ? '還沒打完……明天繼續' : pickS(['還沒打完……明天繼續', '今天先到這，明天再來'])); } }
       else if (!L.ext) { L.ext = 1; h.actDays = 2; say(pickS(['還沒打完……明天再拚一天', '今天打不完，明天繼續'])); } else lvEnd(o, false, { why:'time' }); } }
-  if (!offline && h.act === 'mission' && h.mission && ((h.mission.lv && h.mission.lv.done && !escortHold(h)) || (!h.mission.lv && h.actDays <= 1 && mKind(h.mission) && hr >= mEnd(h.mission)))) { if (h.ot && h.ot.d === dk() && !h.ot.stop && h.mission.lv && h.mission.win && hr >= 17.5) h.ot.n = (h.ot.n || 0) + 1;   /* v22.42：加班時做完的件數 */ resolveMission(); if (H() === h && h.act === 'idle' && h.bedDays <= 0 && !h.dlv && !h.dlv2 /* v22.06：帶著旅人先送到大門再出下一件 */ && S.queue.length) runQueue(hr) /* v22.35：照他自己挑的，趕得上的才去（原本只看第一件） */; save(); renderAll(); if (['dead', 'retired', 'left', 'dying'].includes(H().act)) return; }   // v17.7；v17.20：提早做完又不累，當天接著出發做下一件
+  if (!offline && h.act === 'mission' && h.mission && ((h.mission.lv && h.mission.lv.done && !escortHold(h)) || (!h.mission.lv && h.actDays <= 1 && mKind(h.mission) && hr >= mEnd(h.mission)))) { if (h.ot && h.ot.d === dk() && !h.ot.stop && h.mission.lv && h.mission.win && hr >= 17.5) h.ot.n = (h.ot.n || 0) + 1;   /* v22.42：加班時做完的件數 */ resolveMission(); if (H() === h && h.act === 'idle' && h.bedDays <= 0 && !h.dlv && !h.dlv2 /* v22.06：帶著旅人先送到大門再出下一件 */ && !h.offMis /* 合成一版 12/22：有一件先放著的，下週先接回那件（跟 goNow 一樣） */ && S.queue.length) runQueue(hr) /* v22.35：照他自己挑的，趕得上的才去（原本只看第一件） */; save(); renderAll(); if (['dead', 'retired', 'left', 'dying'].includes(H().act)) return; }   // v17.7；v17.20：提早做完又不累，當天接著出發做下一件
   if (!offline) qGoTick(h, hr);
   if (typeof otTick === 'function') otTick(h, hr);   // v22.42：加班趕委託（ot.js）；做完一件、接下一件之後再看一次
   if (!offline && typeof dlvTick === 'function') dlvTick(h, dt);   // v22.05：跟在他後面的人（救到的人、迷路的旅人）

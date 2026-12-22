@@ -44,7 +44,8 @@ function hmKill(nm, h, fx){ const M = h && h.hm; if (h && h.gateDk === dk()) ret
 { const k0 = monKilled; monKilled = function(h, m, M, r, fx, side){ k0(h, m, M, r, fx, side); if (!side) hmKill(M.nm, h, fx); }; }   // side＝旁邊被掃到的，他還在跟面前那隻打，不演
 { const e0 = eliteDuel; eliteDuel = function(h, e, win, apply){ let X = null; e0(h, e, win, () => { apply(); if (win && X && X.e.z >= 0) hmKill(X.e.mimic ? '寶箱怪' : ELITE_N[X.e.z], h, null); }); X = ELX; }; }
 // ① 走到那個地方前面
-function hmPassTry(h, now){ const M = h.hm; if (!M || M.p || M.x == null || now - HM_LAST < 3000 || !['hunt', 'mission', 'home'].includes(h.act) || h.hw || h.bedDays > 0) return false;
+function hmPassTry(h, now){ const M = h.hm; if (h.gateDk === dk() || h.gateGo != null) return false;   // 合成一版 12/22：去打守門的路上、打完那天也不停下來
+  if (!M || M.p || M.x == null || now - HM_LAST < 3000 || !['hunt', 'mission', 'home'].includes(h.act) || h.hw || h.bedDays > 0) return false;
   if (routeOf(h.x) !== M.z || layY(h.y) !== M.c || Math.abs(M.x - h.x) > 34) return false;
   const y0 = WY0 + M.c * DH, y1 = WY1 + M.c * DH; if (h.y < y0 - 1.5 || h.y > y1 + 1.5) return false;   // 爬藤蔓爬到一半不算
   const mv = (h._wayX != null ? h._wayX : h.tx) - h.x, dir = Math.sign(mv), ahead = (M.x - h.x) * dir; if (Math.abs(mv) < 12 || ahead < -10) return false;   // 要正在走、而且是往那邊走
