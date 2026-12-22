@@ -1511,7 +1511,7 @@ function revealScandal(k, leak, fake, ai = 0){
   const d0 = { k, si, ai, ugT, fake:fake ? 1 : 0, att, leak:leak ? 1 : 0 };
   ask('scandal', st ? scOpen(d0, h) : leak ? '……老闆，對不起，又上新聞了' : scLine(h, k, att, fake), [`讓${pron(h)}公開道歉`, `花 ${fmt(cost)} 金壓新聞`, '公開和他切割', '力挺到底'].concat(fake ? [`告${S.rivals[ai].n}誹謗`] : []), { hit, cost, k, head:st ? st.head : sc.t(h), leak:leak ? 1 : 0, att, fake:fake ? 1 : 0, ai, si, ugT }, 2);   // v19.21：被抹黑時多一個「告誹謗」
 }
-function closeMission(){ clearInterval(mTimer); if (S && S.potHL) S.potHL = 0;   /* v22.51：做藥水小窗關掉，「做一瓶」的黃框跟著收 */ $('mission').classList.remove('on'); $('mBox').classList.remove('awbox'); $('mBox').style.maxHeight = ''; document.querySelectorAll('#mission .awsay').forEach(e => e.remove()); S.paused = false; mHold = 0; }
+function closeMission(){ clearInterval(mTimer); if (S && S.potHL) S.potHL = 0;   /* v22.51：做藥水小窗關掉，「做一瓶」的黃框跟著收 */ $('mission').classList.remove('on', 'btbg'); $('mBox').classList.remove('awbox', 'btbox'); $('mBox').style.maxHeight = ''; document.querySelectorAll('#mission .awsay').forEach(e => e.remove()); S.paused = false; mHold = 0; }
 // §F4
 function startMission(o){
   const h = H(); const d = danger(ratio(h, o.D));
@@ -1967,7 +1967,7 @@ function rivalTick(){   // v19.0：對手變背景（H4），不再出招；名�
 // ================= v9：回來時的摘要 =================　§A1-4
 // v17.84 新版（design-wip design/ui/草圖_離線摘要.png）：標題列（圖示＋標題＋叉叉）＋內容＋「知道了」；plain＝知道了不是金色（框裡另有要按的）
 function openPop(html, t = '', ic = '時間', plain, noOk){   // v21.10（開發者 12/9「不用顯示『知道了』右上角已經有 x」）：noOk＝不放「知道了」
-  $('mBox').classList.remove('awbox', 'yebox'); $('mBox').style.maxHeight = ''; document.querySelectorAll('#mission .awsay').forEach(e => e.remove());   // v20.71：從「你不在的這段時間」點進去的小卡，不帶那張卡的樣子
+  $('mBox').classList.remove('awbox', 'yebox', 'btbox'); $('mission').classList.remove('btbg'); $('mBox').style.maxHeight = ''; document.querySelectorAll('#mission .awsay').forEach(e => e.remove());   // v20.71：從「你不在的這段時間」點進去的小卡，不帶那張卡的樣子
   const tp = String(t).replace(/<[^>]*>/g, ''), ti = tp.search(/[・：]/), tg = ti > 0 ? tp.slice(0, ti) : tp, tr = ti > 0 ? tp.slice(ti + 1) : '';   // v19.26（K4 小卡）：標題前段放小標籤、後段灰字
   $('mBox').dataset.pt = /武鬥|拍賣|賽馬|大賞|冠軍|開箱|寶物|打造/.test(tg) ? 'gold' : /圖鑑|前代|一生|歷代|劇場/.test(tg) ? 'purple' : /醜聞|罰|出包|受傷|危險|周轉/.test(tg) ? 'red' : /採集|素材|藥水|商店|倉庫/.test(tg) ? 'green' : 'blue';
   $('mBox').innerHTML = `<div class="mh"><b class="mtag">${esc(tg)}</b>${tr ? `<span class="mtr">${esc(tr)}</span>` : ''}<span class="rsp"></span><button class="pb mx" id="popX" aria-label="關閉">✕</button></div>
@@ -1983,6 +1983,13 @@ const pList = rows => `<div class="pb plst">${rows.join('')}</div>`;
 const pSay = (n, t) => `<div class="msay">${n ? `<span class="mfc s">${pimg(n)}</span>` : ''}<div class="pb ns mbub f16">${esc(t)}</div></div>`;
 function snapOf(){ const h = H(); return { farmN:S.farmN || 0, cropN:S.cropN || 0, kills:h.kills || 0, chest:(S.stat || {})['寶箱'] || 0, day:S.day, k:dk(), gold:S.gold, fame:S.fame, lv:h.lv, wallet:h.wallet, mood:h.mood, trust:h.trust, health:h.health, n:S.msgs.length, nw:(S.news || []).length, name:h.name, gen:S.gen }; }
 // v19.0（K4-5d 甲，草圖 design-wip design/ui/k4/草圖_K4-5d_你不在的這段時間.png）：他先說一句，下面一件一行；要你決定的粉紅
+// 他說的話放在卡片上面（「你不在的這段時間」、backtale.js 的招呼和趣事共用）；同一張卡再叫一次＝換一句
+function awSay(h, tx){ document.querySelectorAll('#mission .awsay').forEach(e => e.remove()); const sy = document.createElement('div'); sy.className = 'awsay'; sy.innerHTML = `<span class="awf">${pimg(h)}</span><div class="pb ns awbub f16">${esc(tx)}</div>`; $('mission').appendChild(sy);
+      // 開發者 12/15「打開細節後，被勇者的話遮擋」：卡片貼著底往上長，點開細節變高後泡泡還停在原本的位置。改成卡片一變高就跟著往上移；卡片最多長到泡泡下面，再多就在卡片裡捲
+      const bx = $('mBox'), M = $('mission'), put = () => { if (!sy.isConnected) { ro && ro.disconnect(); return; }
+        const z = parseFloat(getComputedStyle(bx).zoom) || 1, room = M.clientHeight - sy.offsetHeight - 18 - 8; bx.style.maxHeight = room > 120 ? Math.floor(room / z) + 'px' : '';
+        const t = bx.getBoundingClientRect().top - M.getBoundingClientRect().top; sy.style.top = Math.max(8, t - sy.offsetHeight - 10) + 'px'; };
+      const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(put) : null; if (ro) ro.observe(bx); put(); requestAnimationFrame(put); }
 // §A1-4
 function showSummary(a){
   const h = H(), b = snapOf(); if (b.gen !== a.gen || ['dead', 'retired', 'left'].includes(h.act)) return;
@@ -2013,6 +2020,7 @@ function showSummary(a){
     const top = [n ? `累倒或受傷 ${n} 次` : '', fw > 0 ? `種田 ${fw} 週` : '', cr > 0 ? `收 ${cr} 份${crN}` : '', b.lv > a.lv ? `升到 Lv${b.lv}` : ''].filter(Boolean).slice(0, 2).join('・')   /* 檢查員：受傷一定排第一個，不能被好消息擠掉 */ || (kl > 0 ? `打倒 ${fmt(kl)} 隻` : '照常過自己的日子');
     const det = [...inRows, spAll > 0 ? ['他花掉', `${fmt(spAll)} 金・${spL.slice(0, 3).map(([n, v]) => `${n} ${fmt(v)}`).join('、')}`] : null, ['錢包', `現在 ${fmt(Math.round(b.wallet || 0))} 金・${dW > 0 ? `比你出門前多 ${fmt(dW)} 金` : dW < 0 ? `比你出門前少 ${fmt(-dW)} 金` : '跟你出門前一樣'}`], cr > 0 ? [esc(crN), `${cr} 份，放進倉庫`] : null, n ? ['受傷', `累倒或受傷 ${n} 次`] : null, b.lv > a.lv ? ['升級', `Lv${a.lv} → Lv${b.lv}`] : null, kl > 0 ? ['打倒', `${fmt(kl)} 隻`] : null, ch > 0 ? ['寶箱', `${ch} 個`] : null, ['心情', esc(mood)]].filter(Boolean);
     return { top, det }; })();
+  let told = false;
   const show = () => {
     openPop(`<div class="awtab">你不在的這段時間・${months}</div><div class="awl">
       ${guOk() ? row('gu', '驚嘆', `${h.name}想放棄委託`, esc(guTx()), '你決定', 1) : ''}
@@ -2025,15 +2033,10 @@ function showSummary(a){
       ${evs.length || nws.length ? row('etc', '近況', `其他 ${evs.length + nws.length} 件`, '', '') : ''}</div>`,
       '你不在的這段時間', '時間');
     $('mBox').classList.add('awbox'); $('popOk').className = 'pb mgo awok'; $('popOk').innerHTML = '<b>都看完了</b>'; $('popOk').style.display = '';   /* 這顆會把「你不在的這段時間」收掉，留著 */
-    { const sy = document.createElement('div'); sy.className = 'awsay'; sy.innerHTML = `<span class="awf">${pimg(h)}</span><div class="pb ns awbub f16">${esc(greet)}</div>`; $('mission').appendChild(sy);
-      // 開發者 12/15「打開細節後，被勇者的話遮擋」：卡片貼著底往上長，點開細節變高後泡泡還停在原本的位置。改成卡片一變高就跟著往上移；卡片最多長到泡泡下面，再多就在卡片裡捲
-      const bx = $('mBox'), M = $('mission'), put = () => { if (!sy.isConnected) { ro && ro.disconnect(); return; }
-        const z = parseFloat(getComputedStyle(bx).zoom) || 1, room = M.clientHeight - sy.offsetHeight - 18 - 8; bx.style.maxHeight = room > 120 ? Math.floor(room / z) + 'px' : '';
-        const t = bx.getBoundingClientRect().top - M.getBoundingClientRect().top; sy.style.top = Math.max(8, t - sy.offsetHeight - 10) + 'px'; };
-      const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(put) : null; if (ro) ro.observe(bx); put(); requestAnimationFrame(put); }
+    if (!told) awSay(h, greet);   // 講過趣事那次，招呼已經說過了，不再說一次
     const done = () => { (S.wantQ || []).forEach(x => { if (!(x.o && x.o.exam)) (x.ag ? S.agTasks : S.offers).push(x.o); });   /* v22.46：舊的考核任務不放回去 */ S.wantQ = []; h.offRest = 0; closeMission();
       if (guOk()) { S.qq = S.qq || []; S.qq.push(gu); gu = null; if (!S.q) { const n = S.qq.shift(); n.until = S.day + 2; S.q = n; qCount(); renderReplies(); } } };   // 沒決定：回到平常的問題（只問一次）
-    $('popOk').onclick = $('popX').onclick = done;
+    $('popOk').onclick = $('popX').onclick = done; $('mission').onclick = e => { if (e.target.id === 'mission') done(); };   // 點旁邊關掉也要收尾：他想接的委託退回公會、想放棄的那題留著
     $('mBox').querySelectorAll('[data-aw]').forEach(x => x.onclick = () => {
       const k = x.dataset.aw;
       { const d = x.nextElementSibling; if (d && d.classList.contains('awdet')) { d.hidden = !d.hidden; x.setAttribute('aria-expanded', String(!d.hidden)); return; } }   // 草圖甲：有細節的卡，點了在下面打開／收起
@@ -2051,7 +2054,8 @@ function showSummary(a){
     $('mBox').querySelectorAll('[data-wy]').forEach(x => x.onclick = () => { const it = L.splice(+x.dataset.wy, 1)[0]; S.queue.push({ ...it.o, pin:0, qs:null, kind:it.ag ? 'ag' : 'offer', share:it.o.share || .1, by:'hero', agreed:1 }); S.qKey = S.queue.map(q => q.id).join(','); h.st.self += 2; adj('mood', 3); wantCard(); });
     $('mBox').querySelectorAll('[data-wn]').forEach(x => x.onclick = () => { const it = L.splice(+x.dataset.wn, 1)[0]; (it.ag ? S.agTasks : S.offers).push(it.o); adj('mood', -1); wantCard(); });
   };
-  show();
+  try { told = typeof btStart === 'function' && btStart(h, greet, weeks, fw0, a.k != null ? a.k : a.day * WK, show); } catch (e) { console.error(e); told = false; }   // §A1-4 離線-5：先走進來打招呼、講一件趣事，再看卡片
+  if (!told) show();
 }
 // ================= v14：必做的事（年度配額、代言合約、升格考核、王國徵召） =================　§H2 §C2-3 §名-5 §F1-9
 const quotaNeed = () => 3 + stageOf();   // v16：2＋階段（階段從 1 算起）
