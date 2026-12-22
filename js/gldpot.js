@@ -4,7 +4,7 @@
 // 第一次拿時說一次「公會照顧新人……」，第 3 個月第一次下班說一次「之後要自己買了」；兩句都等卡片、教學框、問題、頭上泡泡收掉，跟前一句隔 2 小時。
 // 草圖：專案資料夾 草圖/公會送藥水_草圖.png；事件順序表：試玩紀錄/試跑_v2308_1222/事件順序表_公會送藥水.md
 const GP_W = { h:5, m:3 }, GP_SPD = 80, GP_PUT = .35;   // 補到幾瓶；小弟跑的速度（他走路約 50）；放一瓶幾秒
-const GP_L1 = '公會照顧新人，前兩個月天天送藥水。', GP_L3 = '公會的藥水送到上個月為止，之後要自己買了。';
+const GP_L1 = '公會照顧新人，前兩個月天天送藥水。';
 const gpOn = () => !!(S && (S.gen || 1) === 1 && S.day < 2);
 const gpHave = (h, t) => t === 'h' ? (h.pots || 0) + (h.potM || 0) + (h.potL || 0) : (h.mpPots || 0) + (h.mpM || 0) + (h.mpL || 0);
 const gpBox = t => [0, 1, 2].reduce((a, i) => a + (potBox()[potKey(t, i)] || 0), 0);
@@ -20,11 +20,10 @@ function gpSayBox(h){ if (!gpOn() || S.gpS1 || !S.gp || !gpFree()) return false;
 // 每一格（村子的 vilTick 後面）：該不該叫小弟出發、小弟跑到哪、第 3 個月那句
 function gpTick(dt, now){ const h = H(); if (!h || offline) return;
   const hr = hourOf(), inV = heroMapRaw(h) === 'vil', alive = !['dead', 'retired', 'left', 'dying'].includes(h.act);
-  if (!gpOn()) { GPV = null;
-    if ((S.gen || 1) === 1 && S.day === 2 && S.gp && !S.gpS3 && inV && hr >= 17 && hr < 21.5 && alive && h.act !== 'bed' && gpFree()) { S.gpS3 = 1; gpSay(GP_L3); }   // 第 3 個月第一次下班
-    return; }
-  if ((!S.gp || S.gp.day !== dk()) && inV && alive && hr >= 12 && hr < 21.5 && (V.lastRaw === 'vil')) {   // 今天第一次：他回到村子（或一直在村子，到了下午）
-    if (hr >= 15 || V.x === VD.gate) { const n = { h:Math.max(0, GP_W.h - gpHave(h, 'h') - gpBox('h')), m:Math.max(0, GP_W.m - gpHave(h, 'm') - gpBox('m')) };
+  gpAskTick(h, hr, inV, alive);
+  if (!gpRun()) { if (GPV && GPV.ph !== 'back') { GPV.ph = 'back'; GPV.tb = 1; } if (!GPV) return; }
+  else if ((!S.gp || S.gp.day !== dk()) && inV && alive && hr >= 12 && hr < 21.5 && (V.lastRaw === 'vil')) {   // 今天第一次：他回到村子（或一直在村子，到了下午）
+    if (hr >= 15 || V.x === VD.gate) { const n = gpOn() ? { h:Math.max(0, GP_W.h - gpHave(h, 'h') - gpBox('h')), m:Math.max(0, GP_W.m - gpHave(h, 'm') - gpBox('m')) } : gpPayN(h, 1);
       S.gp = { day:dk(), n, put:n.h + n.m ? 0 : 1 }; GPV = null; } }
   if (!gpPend()) { if (GPV && GPV.ph !== 'back') { GPV.ph = 'back'; GPV.tb = 1; } }
   else if (!GPV) GPV = { x:VD.gate, ph:'go', a:0, t:0, k:0 };   // 剛叫、或重新整理過：從村口出發
@@ -62,3 +61,26 @@ function gpDraw(now){ if (!GPV || !BOX_POS || offline) return; const y = V_WALK 
     if (E && E.box && !E.bx && !E.bt && gpPend() && errAtK(h, 'office')) return true;   // 小弟還在放：站在櫃子前面等
     const r = e0(h, hr); if (E && E.bx) E.gpDone = 1; return r; }
   return e0(h, hr); }; }
+// §D3-3b 第 3 個月起的藥水錢（方絢 12/22「可以」：他自己開口問；答應後事務所只補紅藥水到 3 瓶，事務所也沒錢就少補；喝完、血又少就提早回村 combat.js）
+// 事件順序表：試玩紀錄/試跑_v2308_1222/事件順序表_第3個月藥水錢.md（藍藥水、他自己的錢那兩題照協調後的定案：只補紅的、開著就由事務所出）
+const GP_PAY_H = 3, GP_Q1 = '公會的藥水送到上個月為止，之後要自己買了……可是我剛開始工作，身上的錢還不夠。可以先幫我出藥水錢嗎？',
+  GP_Q2 = '藥水快沒了，錢還是不夠……這次可以幫我出藥水錢嗎？', GP_OPT = ['好，事務所幫你出', '你先自己想辦法'];
+const gpRun = () => gpOn() || !!(S && S.gpPay === 1);   // 今天小弟要不要送：前兩個月公會送；之後你答應了由事務所出
+// 事務所出：補紅的到 3 瓶，照商店價扣事務所的錢；錢不夠就少補（pay＝真的扣錢）
+function gpPayN(h, pay){ const need = Math.max(0, GP_PAY_H - gpHave(h, 'h') - gpBox('h')), pp = potP(), n = Math.min(need, Math.max(0, Math.floor((S.gold || 0) / pp)));
+  if (pay && n) { S.gold -= n * pp; finAdd('pot', -n * pp, `藥水 ${n} 瓶`); }
+  if (pay && n < need && S.gpShort !== dk()) { S.gpShort = dk(); ev('warn', '藥水', `事務所的錢不夠，只補了 ${n} 瓶血量藥水`); if (!offline && gpFree()) say(n ? `事務所也緊，這次先帶 ${n} 瓶。` : '事務所也緊……這次沒有藥水，我小心一點。'); }
+  return { h:n, m:0 }; }
+// 他開口問：第 3 個月第一次下班；不答應的話，之後身上紅藥水剩 1 瓶以下、自己又買不起時再問（一個月最多一次）
+function gpAskTick(h, hr, inV, alive){ if ((S.gen || 1) !== 1 || S.day < 2 || !S.gp || S.gpPay === 1 || !inV || !alive || h.act === 'bed' || (h.bedDays || 0) > 0 || hr < 17 || hr >= 21.5 || S.q || !gpFree()) return;
+  if (!S.gpS3) { S.gpS3 = 1; S.gpAskM = S.day; ask('gpPay', GP_Q1, GP_OPT.slice(), {}, 1); return; }
+  if (S.gpPay === 0 && S.gpAskM !== S.day && potTot(h) <= 1 && (h.wallet || 0) - (typeof rentDue === 'function' ? rentDue(h) : 0) < potP()) { S.gpAskM = S.day; ask('gpPay', GP_Q2, GP_OPT.slice(), {}, 1); } }
+QH.gpPay = function(i){ if (typeof t1Gap === 'function') t1Gap();
+  if (i === 0) { S.gpPay = 1; say('謝啦！小弟會照樣把藥水送到事務所，錢記在事務所帳上。想讓我自己買，在「倉庫 › 藥水」關掉就好。'); }
+  else { S.gpPay = 0; if (i === 1) say('好吧，我自己省著點用。'); } };   // 沒回（時間到）就當不答應，不講話
+// 倉庫 › 藥水 最下面的開關（問過才出現）
+function gpPayRow(){ if (S.gpPay == null) return ''; const on = S.gpPay === 1;
+  return `<div class="ptr"><span class="pti">${IC('金幣', 2)}</span><span class="ptm">藥水錢事務所出 <span class="hq"${TIPA('問號', '藥水錢事務所出', '開著時，驛站小弟每天傍晚把血量藥水送到事務所的櫃子，補到他身上加櫃子共 3 瓶，照商店價從事務所扣錢（月結卡「藥水」那行）。事務所的錢不夠就少補幾瓶。關掉就換他自己用錢包買，他會先留房租。')}>${IC('問號', 2)}</span><small>${on ? '開著：每天補血量藥水到 3 瓶' : '關著：他自己買'}</small></span><button class="ptg" data-b="po_gp">${on ? '關掉' : '打開'}</button></div>`; }
+function gpPaySet(){ S.gpPay = S.gpPay === 1 ? 0 : 1; toast(S.gpPay ? '藥水錢改由事務所出' : '藥水改回他自己買'); renderAll(); if (typeof save === 'function') save(); }
+// 離開遊戲時：開著就每天直接補（沒人看，不演小弟）
+{ const s0 = heroShop; heroShop = function(){ try { if (offline && S.gpPay === 1 && H()) { const h = H(), n = gpPayN(h, 1); if (n.h) h.pots = (h.pots || 0) + n.h; } } catch (e) { console.error(e); } return s0.apply(this, arguments); }; }

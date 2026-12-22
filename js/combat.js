@@ -131,7 +131,7 @@ const MOB_ON = z => z !== 0;   // v22.47（開發者 12/17「改」；12/16「�
 // v18.37（12/1 16:41～16:43 開發者「取消被打傷的失敗，而是轉為怪物給予爆擊，依血量來判定是否輕重傷」「一起改」）：
 // 拿掉「被打一下就可能受傷收工」（原本 INJ_T／INJ_K／INJ_HV）；怪物出手一成爆擊 ×2（衝撞、凝視原本兩成 ×2，改成再多兩成爆擊）；
 // 撤退時看剩多少血：一成到兩成五＝輕傷、不到一成＝重傷、兩成五以上不受傷；歸零照舊瀕死。任務、野外、模擬都一樣。
-const MON_CRIT = .1, MON_CRD = 2;
+const MON_CRIT = .1, MON_CRD = 2, POT0_RT = .1;   // POT0_RT：§D4-1 v23.09 身上沒血量藥水時撤退線多一成
 // v22.39（開發者 12/16「草原一秒一下」「改 -0.02 秒」）：怪物照自己的秒數出手，不再固定「勇者兩次交手才一次」。
 // 草原第 1 層 1 秒一下，每深一層快 0.02 秒（7 區 × 4 層＝28 層，魔王城深處 0.46 秒）；秒數＝1 倍速的現實秒（勇者沒加攻速約 0.73 秒一下，攻速照舊再縮短）。
 // 換成「基本交手間隔 STEP」來算；怪物比勇者快時，一次交手可能出手兩輪。魔王照舊每 2 個間隔一次（D：魔王戰不動）。
@@ -358,7 +358,7 @@ function step2(){
   if (h.hp <= 0 && br === 'priest' && L45 && h.revMo !== S.day) { h.revMo = S.day; h.hp = .3; sk('復活'); }   // v21.49（開發者 12/12）：復活一個月一次
   if (h.hp <= 0) { h.hp = 0; if (m.gate) gateLost(h, m, 'down'); nearDeath(`在${Z.n}被${M.nm}${m.gate ? '打倒' : '圍攻'}`, h.zone); return; }
   if (chance(.001 / TEMPO)) { if (m.gate) gateLost(h, m, 'hurt'); injure('light', pick([`在${Z.n}踩空扭到腳`, `在${Z.n}的亂石堆摔了一跤`])); return; }
-  const retreat = h.ambHold && h.target && h.target.amb ? .12 : rtLine(h) + (h.carefulNext ? .1 : 0);   // v21.23：硬撐的個性被偷襲時撐到剩一成多（再被打一下可能重傷、倒下）
+  const retreat = h.ambHold && h.target && h.target.amb ? .12 : rtLine(h) + (h.carefulNext ? .1 : 0) + (!m.gate && potTot(h) <= 0 ? POT0_RT : 0);   /* §D4-1 v23.09（方絢 12/22「可以」：紅藥水喝完、血又少就提早回村，不硬撐到受傷）：身上沒血量藥水時撤退線每種性格都多一成（晚撤的性格照樣比較晚）；打守門照原本 */   // v21.23：硬撐的個性被偷襲時撐到剩一成多（再被打一下可能重傷、倒下）
   if (h.grdSv && !(h.grdN > 0) && h.hp >= .25) h.grdSv = 0;   /* 救回來之後血回上來了，那一次就算過了 */
   if (h.hp >= retreat || h.grdN > 0) h.rashHit = 0;   /* v21.49：神聖守護的免傷還在，先不撤 */
   else if (hasT(h, 'rash') && !h.rashHit) h.rashHit = 1;   // 急躁：到撤退線再打一下才走
