@@ -26,7 +26,7 @@ function ambStep(h){
   const z = h.zone, R = ZONES[z].rect, best = mons.filter(m => m.z === z && !m.amb).sort((a, b) => monIdx(b) - monIdx(a))[0]; if (!best) return false;
   h.ambAt = 99; h.ambDk = dk();   // 今天被偷襲過：當天不自己臨時跑去打守門（wild.js gateThink）
   // 從比較遠的那一邊、畫面外面衝進來（那邊路不夠長就從路的盡頭）
-  const lo = monLo(z), hi = R[2] - 14, far = 200 / (cam.z || 1), sd = hi - h.x >= h.x - lo ? 1 : -1, x0 = clamp(h.x + sd * far, lo, hi);
+  const lo = monLo(z), hi = R[2] - 14, far = 200 / (cam.z || 1), sd = hi - h.x >= h.x - lo ? 1 : -1, c0 = Math.abs(cam.x - h.x) < 180 ? cam.x : h.x, x0 = clamp((sd > 0 ? Math.max(h.x, c0) : Math.min(h.x, c0)) + sd * far, lo, hi);   // §D1-5：從鏡頭外面算起
   const m = { z, s:best.s, ph:best.ph, x:x0, wx:x0, y:monGY(z), amb:{ ph:'run', st:S.t, x0, t:performance.now() } };
   const M = monOf(z, m); m.mhp = m.mmax = M.hp; m.fresh = 0; mons.push(m);
   h.target = m; h.tx = h.x; h.ty = h.y; h.fighting = true;
