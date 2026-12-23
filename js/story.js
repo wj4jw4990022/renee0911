@@ -175,7 +175,7 @@ function stS(k){ S.story = S.story || {}; const h = H(); let s = S.story[k];
   if (k === 'out' && !s.clv) { s.clv = 1; [[0, '貝殼貼在耳邊，聽得到有人在睡覺的呼吸'], [0, '聲音一直跟著他'], [0, '貝殼在你這裡'], [1, '徽章上是你事務所以前的名字'], [1, '冰裡的人還活著'], [1, '徽章在你這裡']].forEach(([c, x], i) => (s.cl || []).forEach(o => { if (o.ch === c && o.t === x) o.t = stTxt(STORY.out.ch[c].q.cl)[i % 3]; })); }   // 舊存檔案件簿裡的舊句子換成現在的
   if (k === 'noble' && s.ev.includes('伯爵的家徽')) s.ev = s.ev.map(e => e === '伯爵的家徽' ? '伯爵的請帖' : e);   // §故-2-3-演伯：舊存檔的證物改名，跟最後的寶物分開
   if (k === 'noble') (s.cl || []).forEach(o => { if (o.ch === 1 && o.t === '懷錶裡藏著照片') o.t = '懷錶裡藏著半張照片'; });
-  if (k === 'noble' && s.on && !s.op && !s.bk && typeof stvSit === 'function' && stvSit(k, s.ch)) { s.op = 1; s.cur = []; stvQue(s); const mine = q => q && q.key === 'story' && q.data && q.data.k === k; if (S.qq) S.qq = S.qq.filter(q => !mine(q)); if (mine(S.q)) S.q = null; }   // 舊存檔停在伯爵的問題框：改成「！」，從那一章的開頭演
+  if (k === 'noble' && s.on && !s.op && !s.bk && typeof stvSit === 'function' && stvSit(k, s.ch)) { s.op = 1; s.cur = []; stvQue(s); const mine = q => q && q.key === 'story' && q.data && q.data.k === k; if (S.qq) S.qq = S.qq.filter(q => !mine(q)); if (mine(S.q)) { S.q = null; if (typeof renderReplies === 'function') setTimeout(() => { try { renderReplies(); } catch (e) {} }, 0); /* 框也要收掉 */ } }   // 舊存檔停在伯爵的問題框：改成「！」，從那一章的開頭演
   return s; }
 // §故-2-3-演：結局的紀錄和改送的錢等演完才給；還沒看就換了勇者，換人時補上，不會不見
 function stFlush(b, pre = ''){ if (b.g) { S.gold += b.g; finEv(b.g, '故事的謝禮'); } (b.ms || []).forEach(([a, n, t]) => ev(a, n, pre + t)); b.g = 0; b.ms = []; }
