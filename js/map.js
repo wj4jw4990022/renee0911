@@ -3081,8 +3081,8 @@ function pipTick(now){
   const h = H(), c = pipCtx(h), k = c ? c.k : null;
   if (k !== PIP.k) { PIP.k = k; PIP.t0 = now; PIP.hid = null; }
   if (PIP.ep && now - PIP.ep.t0 > PIP_EP_MS) PIP.ep = null;
-  if (!PIP.ep) { while (PIP.q.length && now - PIP.q[0].at > 30000) PIP.q.shift(); const e = PIP.q.shift(); if (e) PIP.ep = { ...e, t0:now }; }
-  if (PIP.ep) return PIP.ep;
+  if (!PIP.ep) { while (PIP.q.length && now - PIP.q[0].at > 30000) PIP.q.shift(); const e = PIP.q.shift(); if (e) PIP.ep = { ...e, t0:now, bath:k === 'bath' }; }
+  if (PIP.ep) return PIP.ep.bath ? { k:'bath', sig:'ep', t0:PIP.ep.t0, ep:PIP.ep } : PIP.ep;   // 他正在洗澡：留在浴室，村民在門外敲門、講那一句（不再跳去臥室）
   return c && PIP.hid !== k ? { ...c, t0:PIP.t0 } : null;
 }
 // 點一下：這次的動作先收起來（動作換了會再出現）
@@ -3229,7 +3229,7 @@ const PIP_DRAW = {
   tmeal(h, now){ tavBack(ctx); RM('barkeep', 28, 34); RM('counter', 2, 48); RM('mug', 10, 32); RM('mug', 44, 32);   // §動-村-7 v23.01（方絢 12/20「酒館吃飯的飯還是舊畫風」）：酒館吃晚餐，跟在家吃同一套（rMeal），多一杯啤酒（少年果汁）
     const cup = youth(h) ? 'juice' : 'beer'; if (wmHere(now)) { if (wmMe(56, 44, now)) FD(MEAL_FS[cup](), 59, 38 - Math.floor(now / 1750) % 2 * 3); } else RM('patron', 50, 44);   // 陪他吃；沒陪時吧台前站一位客人（整個放在 100 格裡面）
     rMeal(h, now, 76, 46, false, null, cup); tavDim(now); },
-  bath(h, now){ HROOM.bath(h, now, 1); },   // v20.87：浴室自己一間（租的木澡盆、買的白浴缸）
+  bath(h, now, c){ HROOM.bath(h, now, c && c.ep ? c : 'bath'); },   // v20.87：浴室自己一間（租的木澡盆、買的白浴缸）
   cook(h, now){ HROOM.kitchen(h, now, 'cook'); },   // v20.87：買房後晚餐前先煮
   kplay(h, now){ if (h.house) HROOM.nursery(h, now, 'play'); else rentKid(h, now, 0); },   // v20.87：陪小孩玩
   ksick(h, now){ if (h.house) HROOM.nursery(h, now, 'sick'); else rentKid(h, now, 1); },   // v20.87：小孩發燒在家陪
@@ -3287,7 +3287,7 @@ function pipCap(h, c){ const n = h.name, p = h.married && h.partner && npc(h.par
     case 'kplay': return `${n}在陪${(h.child && h.child.name) || '小孩'}玩`;
     case 'ksick': return `${n}在照顧發燒的${(h.child && h.child.name) || '小孩'}`;
     case 'tmeal': return `${n}在酒館吃晚餐`;
-    case 'bath': return mood === 0 ? `${n}泡在澡盆裡發呆` : `${n}在洗澡，哼著歌`;
+    case 'bath': if (c.ep) return pipCap(h, c.ep); return mood === 0 ? `${n}泡在澡盆裡發呆` : `${n}在洗澡，哼著歌`;
     case 'banquet': return `${n}在王都的貴族晚宴`;
     case 'trial': return `新藥試驗中……${n}有點緊張`;
     case 'office': return `${n}在事務所`;
@@ -3428,8 +3428,10 @@ const pMobile = (cx, now) => { const sw = Math.round(Math.sin(now / 500)); pR(cx
 // 每間房間：he＝他在這間做什麼（null＝空房間，鏡頭滑過去時、或從隔壁看到的一角）
 const HROOM = {
   bed(h, now){ rHome(h, now); rmDim(h, now); },
-  bath(h, now, he){ const r = rentK(h), own = h.house, sad = h.mood < 35, me = (x, y) => clwNoBack(() => drawSprite(ctx, h, x, y, false, now, { moving:false, expr:sad ? 'sad' : 'happy', noEmo:true }));   // 只露頭
-    const steam = x => { for (let i = 0; i < 3; i++) { const t = ((now / 1400) + i / 3) % 1; ctx.globalAlpha = .55 * (1 - t); pR(x - 8 + i * 8 + Math.round(Math.sin(t * 6 + i) * 2), 32 - t * 18, 3, 3, '#ffffff'); ctx.globalAlpha = 1; } if (!sad) pNote(x - 17, 25, now); };
+  bath(h, now, he){ HROOM.bathIn(h, now, he); const ep = he && he.ep, n = ep && npc(ep.npc); if (!n || !n.alive) return;   // 村民來找他：門在右邊，先敲門、再隔著門講話
+    const t = now - ep.t0; if (t < 1000) akSay(75, 24, '叩叩'); else if (ep.hi) akSay(75, 24, ep.hi); },
+  bathIn(h, now, he){ const r = rentK(h), own = h.house, sad = h.mood < 35, me = (x, y) => clwNoBack(() => drawSprite(ctx, h, x, y, false, now, { moving:false, expr:sad ? 'sad' : 'happy', noEmo:true }));   // 只露頭
+    const steam = x => { for (let i = 0; i < 3; i++) { const t = ((now / 1400) + i / 3) % 1; ctx.globalAlpha = .55 * (1 - t); pR(x - 8 + i * 8 + Math.round(Math.sin(t * 6 + i) * 2), 32 - t * 18, 3, 3, '#ffffff'); ctx.globalAlpha = 1; } if (!sad && !(he && he.ep)) pNote(x - 17, 25, now); };
     if (r === 'stable') { rentBg(h, now); FD(FS.wcPot(), 84, 50);   // 馬廄：馬欄旁邊半截木桶，冷水從頭淋下來；角落一個夜壺
       if (he) { me(48, 41); FD(FS.tubB(), 37, 51); hO(40, 10, 7, 6, '#8a9ab0'); pR(40, 10, 7, 1, '#c0cbdc'); for (let i = 0; i < 4; i++) { const t = ((now / 700) + i / 4) % 1; pR(47 + (i % 2), 13 + t * 10, 1, 3, '#8cc8ec'); } } else FD(FS.tubB(), 37, 51);
       rmDim(h, now); return; }
