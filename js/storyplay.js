@@ -347,7 +347,7 @@ const stvQue = s => { s.wq = S.stvN = (S.stvN || 0) + 1; };   // 排隊：開頭
 const stvWho = k => { const s = stvMe(k), b = s && s.bk; if (k === 'mer') return b && (b.c === 1 || b.c === 2) ? H().name : '金老闆'; return b && b.c === 2 && b.i === 2 ? H().name : stvAt(k) === 'office' && s.ch === 1 ? '鐵匠的學徒' : '鐵匠'; };   // 勇者自己跟你說的那幾段，寫勇者的名字
 const stvNeed = (k, ch) => STORY[k].ch[ch] && STORY[k].ch[ch].last ? 2 : 1;   // 這章要問幾題
 const stvCoin = () => { const s = stvMe('vil'); return !!s && ((s.sn || 0) > 0 || s.ch > 0 || !!s.on && !s.op); };   // 這一代聽過鐵匠說那位客人付的是舊王國金幣
-const stvTag = () => { const w = (S.wall || []).filter(x => (typeof x.happy === 'number' ? x.happy < 40 : !x.happy) && x.end !== '戰死' && x.end !== '傳奇勇者').slice(-1)[0]; return w ? w.name : ''; };   // 床頭名牌：最近一位難過離開的前代（幸福分數不到 40，跟歷代頁標紅的一樣；過世的不算）；沒有就是磨掉的
+const stvTag = () => { const w = (S.wall || []).filter(x => stSad(x) && x.end !== '戰死' && x.end !== '傳奇勇者').slice(-1)[0]; return w ? w.name : ''; };   // 床頭名牌：最近一位難過離開的前代（幸福分數不到 40，跟歷代頁標紅的一樣；過世的不算）；沒有就是磨掉的
 function stvBack(k, b){ const n = H().name;
   if (k === 'mer') return b.c === 0 ? ['金老闆看完貨單，很久沒說話，叫你當沒看過。', '金老闆派人撬開暗格，把裡面的貨單推過來給你看。', `金老闆問有沒有找到什麼，${n}說沒有。他走了以後，${n}才把貨單拿出來。`][b.i] + '貨單上寫著：「貨物：一位，已付清。」角落蓋著閉著的眼睛。'
     : b.c === 1 ? b.sm ? '那枚舊王國金幣，跟鐵匠說的那個客人付的一模一樣。' : `${n}帶回來一枚舊王國金幣。這種錢，早就不能用了。`

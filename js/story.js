@@ -59,7 +59,8 @@ const stImg = (k, px = 36) => ST_ART.has(k) ? `<img class="stim" src="${ST_ART.i
 // 每題三個選項：0 追真相、1 顧安全、2 留一手。ev＝這章帶回的證物（照選的那個）；cl＝記進案件簿的一句線索
 const ST_PATH = ['追真相', '顧安全', '留一手'];
 const ST_LIKE = { vil:[0, 0, -3], mer:[-3, 2, 0], under:[-3, 0, 3], out:[3, 0, 0], noble:[0, 3, 0], guild:[3, 0, -2] };   // 委託人喜好：交情小動
-const stRec = () => { const h = H(), W = S.wall || [], sad = W.filter(w => !w.happy).length, f = (h.st || {}).forced || 0;
+const stSad = w => typeof w.happy === 'number' ? w.happy < 40 : !w.happy;   // 難過離開：幸福分數不到 40，跟歷代頁標紅的一樣（方絢 12/23「可以」；以前只有 0 分才算）
+const stRec = () => { const h = H(), W = S.wall || [], sad = W.filter(stSad).length, f = (h.st || {}).forced || 0;
   let s = (h.trust >= 70 ? 1 : 0) + (sad <= 1 ? 1 : 0) - (f >= 10 ? 1 : 0) - (sad >= 3 ? 1 : 0) - (h.trust < 40 ? 1 : 0); return { s, sad, f, n:W.length }; };
 const stRecTxt = () => { const r = stRec(); return `硬排他去危險的地方 ${r.f} 次、送走 ${r.n} 位勇者、其中 ${r.sad} 位是難過離開的`; };
 const stLedger = () => { const W = S.wall || []; return W.length ? W.slice(-3).map(w => `「第 ${w.gen} 代・${w.name}」`).join('、') : `「第 ${H().gen} 代・${H().name}」`; };
