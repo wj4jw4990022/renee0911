@@ -276,7 +276,9 @@ const llDayOk = h => !offline && !!h && heroMap(h) === 'vil' && !V.inside && !V.
 // 他有沒有空：1＝可以停下來聊、2＝在趕路（邊走邊回一句）、0＝不要叫他
 function llFree(h){ if (!turnNpc() || WR || OW || V.inside || V.pk || V.st || V.x == null || heroMap(h) !== 'vil' || Math.abs(V.y - V_WALK) > 1 || llOther0() || llHold() || vCarry() || h.bedDays > 0 || hwOn(h) || famGrief(h) || llWhere(h)) return 0;
   const z = lzOn(h), walk = V.mv || !!LZ_W; if (z && !V.mv && !LZ_W && !(z.k === 'shop' && lzAt(h, 'shop'))) return 0;   // 正在祈禱、練習、跟朋友在一起：不去打斷
-  if (V.exiting || meWith() || wpUrgent(h) || bigWait(h) || routineNow(h) || ['home', 'clinic', 'office'].includes(V.gk) || h.act !== 'home' || llWet()) return V.mv ? 2 : 0; return walk || z || !V.gk ? 1 : 0; }
+  if (V.exiting || meWith() || wpUrgent(h) || bigWait(h) || routineNow(h) || ['clinic', 'office'].includes(V.gk) || V.gk === 'home' && V.mv || !llIdle(h) || llWet()) return V.mv ? 2 : 0;
+  return walk || z || !V.gk || V.gk === 'home' ? 1 : 0; }   // 沒事站在家門口、在街上閒晃也算有空
+const llIdle = h => ['home', 'idle', 'rest'].includes(h.act) || h.act === 'mission' && ['free', 'home'].includes(mPhase(h));   // 沒在工作：在家、委託還沒開始或今天收工了
 const llOther0 = () => (typeof TS !== 'undefined' && !!TS) || tfOther(1) || (typeof CH !== 'undefined' && !!CH) || !!V.look || sleeping();
 function llMeet(now, list, near){ const R = LL_NR, h = H(); if (offline || !h) return; const hr = hourOf();
   if (R.rep) { if (now < R.rep.at) return; const t = R.rep.t; R.rep = null; if (!V.inside && heroMap(h) === 'vil') say(t); return; }
