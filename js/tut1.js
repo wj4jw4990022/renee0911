@@ -124,7 +124,7 @@ function t1Dq(h, slot){ if (!t1Free() || tutCur || S.tut.line || S.tut.fk || S.a
 // ---------- 新的黃框（tut.js TUT 的第 6～9 步） ----------
 const t1MealI = () => TALK.findIndex(t => t.k === 'meal');
 TUT.push(
-  { n:6, when:() => t1On() && !S.q && !S.agOut /* 12/18 討論決定 1：你出門談案子時先不教，回事務所再教 */ && !!$('bqb') && !!(S.bq && S.bq.q && (S.bq.q.data || {}).id === 't1eat') && !sheetT,
+  { n:6, when:() => t1On() && !S.q && !S.agOut /* 12/18 討論決定 1：你出門談案子時先不教，回事務所再教 */ && !!$('bqb') && !bqHide() /* 路上聊天時「？」先收著，冒出來才教 */ && !!(S.bq && S.bq.q && (S.bq.q.data || {}).id === 't1eat') && !sheetT,
     at:() => [$('bqb'), '頭上冒東西，點一下。'] },
   { n:7, when:() => (t2On() && !!S.tut.tired || t3Tired()) && tutSaid('tired') && t1TiredWait() /* v23.06 第二輪第 7 條：「有點累」講了才教 */ && H().act !== 'bed' && !S.agOut /* v23.06：躺病床、你出門時不教 */ && !isAsleep() /* v23.09（第二輪第 12 條）：睡著時不出黃框 */ && (typeof featOn !== 'function' || featOn('sch')) /* v22.70：選單的「排程」先開（新功能卡）才教 */ && !S.queue.some(it => it.kind === 'rest') && S.queue.length < Q_MAX && !S.q /* v22.90（五局試玩：新功能卡說「照黃框按」，他在做委託就沒黃框）：做委託時也教 */,
     at:() => { const r = document.querySelector('#mBox [data-sq="rest"]'); if (r) return [r, '按「排休息」。'];
