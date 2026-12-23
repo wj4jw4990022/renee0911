@@ -1604,10 +1604,11 @@ function kenGrid(h, expr){   // v18.17（11/30 16:13、16:24）：勇者頭部�
     G.ex = [...ex.values()]; }
   if (tight) { const d = sprMix(cl, '#000000', .38), l = sprMix(cl, '#ffffff', .22);   // 刺客衣服的陰影：右邊暗、左邊一點亮，腰帶扣（16:24）
     [[11, 10], [11, 11], [11, 12], [12, 9], [12, 10]].forEach(([y, x]) => { if (G[y][x]) G[y][x] = d; }); [[11, 4], [11, 5]].forEach(([y, x]) => { if (G[y][x]) G[y][x] = l; }); if (G[13][8]) G[13][8] = '#8b9bb4'; }
+  clwWear(G, h, style, sk);   // §B6-1 職業的衣服（clslook.js）
   if (h.sex !== 'f' && age >= 35 && head !== '07_02' && h.cls !== 'thief' && r() < .3) { for (let x = 5; x <= 10; x++) if (G[9][x] && G[9][x] !== KEN_COL['#']) G[9][x] = hk; G[8][4] = G[8][11] = hk; }
   if (r() < .12 && h.cls !== 'thief' && !(h.look && h.look.me)) { for (let x = 5; x <= 10; x++) G[7][x] = KEN_COL['#']; G[8][5] = G[8][10] = '#78c8e6'; }
   if ((h.perks && h.perks.includes('scar')) || h.scar) { G[5][10] = G[6][10] = G[7][11] = '#aa4646'; }
-  if (famRing(h) && G[12][12]) G[12][12] = '#f2c14e';
+  { const ry = h.cls === 'mage' ? 13 : 12; if (famRing(h) && G[ry][12]) G[ry][12] = '#f2c14e'; }   // 法師袖子長，手在下面一格
   if (typeof alMe === 'function' && alMe(h)) alGrid(G, h, hc, cl);   // §H1-3 經紀人的眼睛、衣服、配件、頭髮亮光
   return G;
 }
@@ -1644,13 +1645,13 @@ const myWpn = h => h === (typeof H === 'function' && H()) && typeof gearGrid ===
 function myWGrid(W, rot){ const G = gearGrid(W.t, W.ab, W.z); return rot ? turnG(G) : G; }
 function kenCanvas(h, kind, f, expr, armed){
   const W = myWpn(h);
-  const key = 'K|' + sprSig(h) + '|' + (h.sex || '') + '|' + (h._cloth || '') + '|' + (h.wpn || 0) + '|' + kind + '|' + f + '|' + (expr === 'sick' || expr === 'angry' ? expr : '') + '|' + (W ? W.t + W.ab + W.z : '') + (armed ? '|A' + (armed === 2 ? 2 : '') : '');
+  const key = 'K|' + sprSig(h) + '|' + (h.sex || '') + '|' + (h._cloth || '') + '|' + (h.wpn || 0) + '|' + kind + '|' + f + '|' + (expr === 'sick' || expr === 'angry' ? expr : '') + '|' + (W ? W.t + W.ab + W.z : '') + (armed ? '|A' + (armed === 2 ? 2 : '') : '') + (CLW_CROP ? '|F' : '');
   let cv = SPR_CACHE.get(key); if (cv) return cv;
   if (SPR_CACHE.size > 900) SPR_CACHE.clear();
   const B = kenGrid(h, expr), O = Array.from({ length:KEN_H }, () => Array(KEN_W).fill(null));
   const blit = (G, dx, dy) => G.forEach((row, y) => row.forEach((c, x) => { const X = x + dx, Y = y + dy; if (c && X >= 0 && X < KEN_W && Y >= 0 && Y < KEN_H) O[Y][X] = c; }));
   const fx = (x, y, c = '#ffffff') => { if (x >= 0 && x < KEN_W && y >= 0 && y < KEN_H) O[y][x] = c; };
-  const bex = (dx, dy, rot) => (B.ex || []).forEach(([x, y, c]) => { const X = rot ? dx + y : dx + x, Y = rot ? dy + 15 - x : dy + y; if (X >= 0 && X < KEN_W && Y >= 0 && Y < KEN_H && !O[Y][X]) O[Y][X] = c; });   // v18.34：超出 16×16 的頭髮、外框（雙馬尾、包包頭、馬尾）
+  const bex = (dx, dy, rot) => (B.ex || []).forEach(([x, y, c, pad]) => { if (pad && kind === 'crouch') { if (y > 10) return; y--; } const X = rot ? dx + y : dx + x, Y = rot ? dy + 15 - x : dy + y; if (X >= 0 && X < KEN_W && Y >= 0 && Y < KEN_H && !O[Y][X]) O[Y][X] = c; });   // v18.34：超出 16×16 的頭髮、外框（雙馬尾、包包頭、馬尾）
   if (kind === 'down') {   // v17.47：躺著時眼睛瞇著：眼睛上半格塗成膚色、下半格改成往外多一格的橫線
     const eyeC = [KEN_COL.k, ...(h.look && h.look.me && h.race === 'vamp' ? ['#de4646'] : [])], E = []; for (let y = 0; y < 10; y++) for (let x = 0; x < 16; x++) if (B[y][x] && eyeC.includes(B[y][x])) E.push([x, y]);
     if (E.length) { const top = Math.min(...E.map(e => e[1])), xs = [...new Set(E.map(e => e[0]))].sort((a, b) => a - b), mid = (xs[0] + xs[xs.length - 1]) / 2;
@@ -1679,6 +1680,7 @@ function kenCanvas(h, kind, f, expr, armed){
   else { const fr = kind === 'walk' ? f % 4 : 0; bex(KEN_OX, KEN_OY + (fr % 2 ? 0 : 1)); blit(kenWalk(B, fr), KEN_OX, KEN_OY);
     if (armed && (W || armed === 2 && EQ_WP[h.cls])) { const G = W ? myWGrid(W, 0) : eqGrid(EQ_WP[h.cls] + clamp(h.wpn || 0, 0, 3), 0);   /* 2＝對練的人也把武器拿在手上（§D1-5-2） */ let br = 0; B.forEach(r => r.forEach((c, x) => { if (c) br = Math.max(br, x); }));
       const P = holdOf(G, W ? W.t : EQ_WP[h.cls], br); blit(P.G, KEN_OX + P.x, KEN_OY + P.y + (fr % 2 ? 0 : 1)); if (P.arm) armUp(B, P.arm, (x, y, c) => { O[KEN_OY + (fr % 2 ? 0 : 1) + y][KEN_OX + x] = c; }); } }   // 跟裝備頁一樣的握法，跟著身體上下晃
+  if (kind !== 'down') { const P = kind === 'attack' && KEN_ATK[EQ_WP[h.cls]] ? KEN_ATK[EQ_WP[h.cls]][f % 6] : {}; clwBack(O, h, (P.dx || 0) - (P.pull ? 1 : 0), kind === 'crouch' ? 3 : kind === 'walk' && f % 2 ? -1 : 0); }   // §B6-1 背在身後的東西
   if (h.race && kind !== 'down' && typeof raceFx === 'function') raceFx(O, h.race, (h.look && h.look.skin) || KEN_COL.S, kind === 'crouch' ? 3 : kind === 'walk' && f % 2 ? -1 : 0);   // §H1-3 經紀人的種族特徵
   cv = document.createElement('canvas'); cv.width = KEN_W; cv.height = KEN_H; if (h.look && h.look.me && h.race === 'vamp') cv.eyes = ['#de4646'];   // 眨眼要認得吸血鬼的紅眼（feel.js flVar）
   const g = cv.getContext('2d'); O.forEach((row, y) => row.forEach((c, x) => { if (c) { g.fillStyle = c; g.fillRect(x, y, 1, 1); } }));
@@ -1727,7 +1729,7 @@ function drawEmo(c, nm, x, yBottom, now, pe){
 }
 // 快取：同一個人同一格只畫一次
 const SPR_CACHE = new Map();
-function sprSig(h){ return [h.look ? JSON.stringify(h.look) + (h.race || '') + (h._cloth || '') : '', sprSeed(h), h.cls || h.role || '', (h.job || 0) > 0 ? 1 : 0, hairSt(h), h.age >= 62 ? 1 : 0, h.age >= 42 ? 1 : 0, famRing(h) ? 1 : 0, (h.perks && h.perks.includes('scar')) ? 1 : 0, h.record ? 1 : 0, h.addict ? 1 : 0, h.hex ? [h.hex.X > 65, h.hex.E > 70, h.hex.A < 30].join('') : ''].join('|'); }
+function sprSig(h){ return [h.look ? JSON.stringify(h.look) + (h.race || '') + (h._cloth || '') : '', sprSeed(h), h.cls || h.role || '', clwStage(h), hairSt(h), h.age >= 62 ? 1 : 0, h.age >= 42 ? 1 : 0, famRing(h) ? 1 : 0, (h.perks && h.perks.includes('scar')) ? 1 : 0, h.record ? 1 : 0, h.addict ? 1 : 0, h.hex ? [h.hex.X > 65, h.hex.E > 70, h.hex.A < 30].join('') : ''].join('|'); }
 function sprCanvas(h, kind, f, expr){
   const key = sprSig(h) + '|' + kind + '|' + f + '|' + expr;
   let cv = SPR_CACHE.get(key); if (cv) return cv;
@@ -1737,7 +1739,7 @@ function sprCanvas(h, kind, f, expr){
   SPR_CACHE.set(key, cv); return cv;
 }
 // 大頭貼＝Kenney 小人整隻（16×16）
-function faceCanvas(h, expr){ const src = kenCanvas(h, 'idle', 0, expr || exprOf(h)), cv = document.createElement('canvas'); cv.width = 16; cv.height = 16; cv.getContext('2d').drawImage(src, KEN_OX, KEN_OY + 1, 16, 16, 0, 0, 16, 16); return cv; }
+function faceCanvas(h, expr){ const src = kenCrop(h, expr || exprOf(h)), cv = document.createElement('canvas'); cv.width = 16; cv.height = 16; cv.getContext('2d').drawImage(src, KEN_OX, KEN_OY + 1, 16, 16, 0, 0, 16, 16); return cv; }
 const URL_CACHE = new Map();
 function faceURL(h, expr){ if (!h) return ''; const e = expr || exprOf(h), key = sprSig(h) + '|' + e; let u = URL_CACHE.get(key); if (u) return u; if (URL_CACHE.size > 300) URL_CACHE.clear(); u = faceCanvas(h, e).toDataURL(); URL_CACHE.set(key, u); return u; }
 const pimg = (h, expr) => h ? `<img class="pimg" src="${faceURL(h, expr)}" alt="">` : '';
@@ -2510,7 +2512,7 @@ function plazaShow(now, ag){
       if (ag === 'charity' && p > .6 && p < .9) emoAt('戀愛', cx + 2, y - 18, (p - .6) * 3000);
       return; }
     if (ag === 'endorse') { const bx = hx + 28, cv = rideCanvas('billboard', 'room'), L = Math.round(bx - cv.width / 2), T = V_ROAD - 3 - cv.height;   // 看板在人行道，海報貼勇者當下的大頭貼
-      ctx.drawImage(cv, L, T); ctx.drawImage(kenCanvas(h, 'idle', 0, 'happy'), KEN_OX, KEN_OY + 1, 16, 15, L + 11, T + 10, 16, 15);
+      ctx.drawImage(cv, L, T); ctx.drawImage(kenCrop(h, 'happy'), KEN_OX, KEN_OY + 1, 16, 15, L + 11, T + 10, 16, 15);
       const cx = hx - 52; rPerson('cam_man', cx, y + 6, false);   // 攝影師：每次換姿勢閃一下
       if (now % 1200 < 150) { const fx = cx + 8, fy = y - 5; ctx.fillStyle = '#ffffff'; ctx.fillRect(fx - 1, fy - 1, 3, 3); ctx.fillRect(fx - 5, fy, 11, 1); ctx.fillRect(fx, fy - 5, 1, 11); }
       plazaCrowd(now, hx - 30, [-70, -56, -42, 52, 66, 80], F); return; }
@@ -3173,7 +3175,7 @@ function armBar(v, shake, flash){ const x = 20 + shake, y = 4, w = 60, hh = 7, m
   pR(x - 1, y - 2, w + 2, hh + 4, K); pR(x - 2, y - 1, w + 4, hh + 2, K); pR(x, y, w, hh, '#e8894a'); pR(x, y, w, 2, '#f7b27a'); pR(x, y + hh - 1, w, 1, '#b85f35');
   pR(x, y, m, hh, flash ? '#a9d8f7' : '#5a9fdc'); pR(x, y, m, 2, flash ? '#ffffff' : '#9fd0f2'); pR(x, y + hh - 1, m, 1, '#3a6fae'); pR(x + w / 2, y - 2, 1, 2, '#fff3c4'); pR(x + w / 2, y + hh, 1, 2, '#fff3c4');
   if (m > 1 && m < w - 1) { pR(x + m - 2, y - 1, 4, hh + 2, K); pR(x + m - 1, y - 1, 2, hh + 2, '#fff3c4'); } }
-function armFace(p, x, y, left, now, expr){ const K = '#3f2631'; ctx.save(); pR(x - 1, y - 2, 14, 16, K); pR(x - 2, y - 1, 16, 14, K); pR(x, y, 12, 12, '#fff3c8'); ctx.beginPath(); ctx.rect(x, y, 12, 12); ctx.clip(); drawSprite(ctx, p, x + 6, y + 14, false, now, { moving:false, left, expr, noEmo:true }); ctx.restore(); }
+function armFace(p, x, y, left, now, expr){ const K = '#3f2631'; ctx.save(); pR(x - 1, y - 2, 14, 16, K); pR(x - 2, y - 1, 16, 14, K); pR(x, y, 12, 12, '#fff3c8'); ctx.beginPath(); ctx.rect(x, y, 12, 12); ctx.clip(); clwNoBack(() => drawSprite(ctx, p, x + 6, y + 14, false, now, { moving:false, left, expr, noEmo:true })); ctx.restore(); }
 // ---------- 酒館裡面（§K2-6 v23.21，方絢 12/23「酒館裡有藥水要跟現在的藥水圖一樣然後不要太凌亂」「酒館可以」） ----------
 // 100×54 格，人和吧台的位置跟原本一樣。架子放五瓶倉庫同一張的小瓶藥水（紅紅綠藍藍，間隔一樣）；noPot＝架子和窗戶不畫（比腕力的力量條和臉在那裡）
 // 事務所交誼廳（office5.js、withme.js）是另一間，照舊用 bg_tavern
@@ -3421,8 +3423,13 @@ const HROOM = {
   bath(h, now, he){ if (rentK(h) === 'stable') { rentBg(h, now); if (he) { drawSprite(ctx, h, 52, 47, false, now, { moving:false, expr:'happy', noEmo:true }); hO(60, 42, 6, 5, '#8a9ab0'); pR(60, 42, 6, 1, '#8cc8ec'); for (let i = 0; i < 3; i++) { const t = ((now / 900) + i / 3) % 1; pR(48 + i * 4, 30 + t * 10, 1, 2, '#8cc8ec'); } } rmDim(h, now); return; }
     const own = h.house; rmBack(own ? 'bath' : 'ibath');
     FD(FS.mirror(), 80, 30); FD(FS.sink(), 78, 50); FD(own ? FS.towelR() : FS.towelW(), 58, 26); if (!own) RM('bucket', 4, 49);
+<<<<<<< HEAD
     const x = 42; if (he) drawSprite(ctx, h, x, 39, false, now, { moving:false, expr:h.mood < 35 ? 'sad' : 'happy', noEmo:true });   // 只露頭
     FD(own ? FS.tubP() : FS.tubW(), x - (own ? 18 : 15), own ? 51 : 49); rmDimK('bath', now);
+=======
+    const x = 42; if (he) clwNoBack(() => drawSprite(ctx, h, x, 39, false, now, { moving:false, expr:h.mood < 35 ? 'sad' : 'happy', noEmo:true }));   // 只露頭
+    FD(own ? FS.tubP() : FS.tubW(), x - (own ? 18 : 15), own ? 51 : 49);
+>>>>>>> origin/main
     if (he) { for (let i = 0; i < 3; i++) { const t = ((now / 1400) + i / 3) % 1; ctx.globalAlpha = .55 * (1 - t); pR(x - 8 + i * 8 + Math.round(Math.sin(t * 6 + i) * 2), 32 - t * 18, 3, 3, '#ffffff'); ctx.globalAlpha = 1; }
       if (h.mood >= 35) pNote(x + 14, 24, now); } },
   kitchen(h, now, he){ rmBack('kit');
@@ -4005,7 +4012,7 @@ function drawFace(c, force, roomy){
   const e = typeof force === 'string' ? force : force === -1 ? 'nervous' : exprOf(h);
   const N = roomy ? 48 : 32, fy = roomy ? 16 : 0;   // v17.48：roomy（大事件的大頭像）：臉放左下、表情泡泡放右上，不蓋到臉
   if (c.width !== N) { c.width = N; c.height = N; }
-  const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, N, N); g.drawImage(kenCanvas(h, 'idle', 0, e), KEN_OX, KEN_OY + 1, 16, 16, 0, fy, 32, 32);
+  const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, N, N); g.drawImage(kenCrop(h, e), KEN_OX, KEN_OY + 1, 16, 16, 0, fy, 32, 32);
   const nm = e !== 'normal' && EMO_OF[e]; if (nm) { const s = emoStrip(nm); if (s) { const i = s.e.n > 1 ? ART_STILL(s) : 0; g.drawImage(s.cv, i * s.e.w, 0, s.e.w, s.e.h, N - s.e.w, 0, s.e.w, s.e.h); } }
 }
 // 靜態代表格：非透明像素最多的那一格（動畫的第一格常是空的）

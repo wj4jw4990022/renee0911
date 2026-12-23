@@ -149,7 +149,7 @@ setInterval(() => { try { trPend(); } catch (e) { console.error(e); } }, 1000);
 PIP_DRAW.jail = function(h, now){   // 牢房：石牆、小鐵窗、草蓆，他坐在上面；鐵欄杆在前面
   pR(0, 0, 100, 54, '#55505c'); for (let y = 3; y < 46; y += 7) { pR(0, y, 100, 1, '#47424e'); for (let x = (y % 14 ? 0 : 6); x < 100; x += 12) pR(x, y, 1, 7, '#47424e'); }
   pR(0, 46, 100, 8, '#3c3842'); hO(62, 8, 12, 9, rNight() ? '#1c2440' : '#a8d0ec'); [65, 68, 71].forEach(x => pR(x, 8, 1, 9, '#2a2630'));
-  hO(18, 43, 30, 3, '#a08a50'); drawSprite(ctx, h, 32, 45, false, now, { moving:false, crouch:true, noEmo:true, left:false });
+  hO(18, 43, 30, 3, '#a08a50'); clwNoBack(() => drawSprite(ctx, h, 32, 45, false, now, { moving:false, crouch:true, noEmo:true, left:false }));
   if (Math.floor(now / 2400) % 3 === 0) emoAt('難過', 32, 22, now);
   for (let x = 4; x < 100; x += 9) pR(x, 0, 2, 54, '#24222a'); pR(0, 4, 100, 2, '#24222a'); };
 // 左上他那格：演的時候寫他在做什麼
@@ -169,7 +169,7 @@ function trSay(x, y, t){ try { pxSay(Math.round(x), Math.round(y), t); } catch (
 function trCoach(x, now, moving, a){ if (!ART.ride) return; ctx.save(); ctx.globalAlpha = a; drawRideSpr(ctx, 'coach_' + (moving ? Math.floor(now / 170) % 4 : 0), Math.round(x), V_WALK + 1, false); ctx.restore(); }
 function trHero(h, x, y, now, o){ ctx.save(); ctx.globalAlpha = o.a ?? 1;
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, y + 1, 8, 2.6, 0, 0, 7); ctx.fill();
-  if (o.pack) trPack(x, y, o.left, o.big); drawSprite(ctx, h, Math.round(x), Math.round(y), false, now, { moving:o.mv, left:o.left, noEmo:true, expr:o.expr });
+  if (o.pack) trPack(x, y, o.left, o.big); clwNoBack(() => drawSprite(ctx, h, Math.round(x), Math.round(y), false, now, { moving:o.mv, left:o.left, noEmo:true, expr:o.expr }), o.pack);
   if (o.lamp) trLamp(x, y, o.left, now); if (o.basket) trBasket(x, y, o.left);
   if (cam.z > 1.4 && (o.a ?? 1) > .5) heroTag(ctx, h.name, x, y + 2); ctx.restore(); }
 // 他人不在（狀態上），但畫面上還在走：照 V（村子）或 h（野外）的位置畫他

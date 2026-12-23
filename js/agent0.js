@@ -14,7 +14,7 @@ const agSexOf = M => M.fit === 'dress' ? 'f' : 'm';
 const agDoll = (M, o = {}) => { const m = { ...M, ...o }; return { id:'me', seed:'me', name:m.name, sex:agSexOf(m), role:'villager', age:28, hex:ME_LOOK.hex, look:alLook(m), _cloth:m.cloth, race:m.race }; };
 // 最上面那格：你站在事務所裡；換了東西會小跳一下
 let AGST = 0;
-function agStage(){ const c = $('agBig'); if (!c || !AGM) { AGST = 0; return; } AGST = requestAnimationFrame(agStage); if (document.hidden) return;
+function agStage(){ const c = $('agBig'); if (!c || !AGM) { AGST = 0; return; } AGST = requestAnimationFrame(agStage); if (document.hidden || typeof FL === 'undefined' /* feel.js 還沒載入完：下一格再畫 */) return;
   const now = performance.now(), g = c.getContext('2d'), k = (now - (AGM.hop || -1e9)) / 320, y = k < 1 ? Math.round(Math.sin(k * Math.PI) * 4) : 0; g.imageSmoothingEnabled = false; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 86, 40);
   g.save(); g.translate(-8, -10); meRM(g, 'my_office', 0, 54); g.restore(); const d = agDoll(AGM), L0 = FL.live; FL.live = { h:d, now, on:1, used:0 }; try { g.drawImage(kenCanvas(d, 'idle', 0, 'happy'), 31 - 24, 38 - KEN_FOOT - y); } finally { FL.live = L0; } }   // 遊戲還停著也會呼吸、眨眼
 function agentMake(then){ if (!AGM) AGM = { name:pick(AG_NAMES), tab:0, ...agRnd() };   // v21.07（評語 11，草圖 C）：先隨機配好

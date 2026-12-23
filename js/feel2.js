@@ -157,7 +157,7 @@ function flSweat(x, y, now, left){ const d = left ? 1 : -1; for (let i = 0; i < 
 Object.assign(LFE_TTL, { jobup:4, fete:0, first:3, house:2 });
 
 // ---------- 八、轉職（C2-4）：神殿門口跪下 → 光照下來 → 換上新衣服 → 站起來揮一下 ----------
-const flOld = h => FL.old && FL.old.id === h && FL.old.j === h.job ? FL.old.o : (FL.old = { id:h, j:h.job, o:Object.assign({}, h, { job:Math.max(0, h.job - 1), adv:0 }) }).o;   // 前一階的樣子（第一次轉職才會多金邊）
+const flOld = h => FL.old && FL.old.id === h && FL.old.j === h.job ? FL.old.o : (FL.old = { id:h, j:h.job, o:Object.assign({}, h, { job:Math.max(0, h.job - 1), adv:0 }) }).o;   // 前一階的衣服（clslook.js）
 LFED.jobup = { x:() => VD.temple, dur:() => 13500, t:2, leg:'在神殿轉職', ids:() => [lfePriestN() && lfePriestN().id], start:L => { L.endX = L.X - 2; },
   cam:el => { const a = flTri(el, 2400, 4200, 8600, 9600), b = flTri(el, 9900, 10300, 11400, 12600); return [0, 3 * a + 2 * b, 1 + .24 * a + .1 * b]; },
   draw(L, el, now, h){ const X = L.X, Y = L.Y, pr = lfePriestN() || LFE_PRIEST, me = lfeMe(), w = lfeW(el, 0, 2600, X - 84, X - 2), m = lfeW(el, 300, 3300, X - 104, X - 36), kn = lfeIn(el, 2900, 9000), lit = flIO(flK(el, 4400, 5600)) * (1 - flIO(flK(el, 8400, 9400))), neu = el >= 7000, atk = 10000, ch = L.it.name || (typeof jobName2 === 'function' ? jobName2(h) : '');
@@ -289,5 +289,4 @@ cv.addEventListener('click', e => { if (FL_EAT) { FL_EAT = 0; e.stopImmediatePro
 ['pointerdown', 'pointerup', 'click'].forEach(n => window.addEventListener(n, e => { if (performance.now() - FL_SKT < 450) { e.stopImmediatePropagation(); e.preventDefault(); } }, true));
 // 你在現場的那一段，原本跟在他後面走的你先收起來，不會同時有兩個你
 { const m0 = meFollow; meFollow = function(now){ if (LFE && LFE_ME[LFE.k] && lfeMe()) { ME_TR.length = 0; ME_F = null; return; } return m0.apply(this, arguments); }; }
-// 第一次轉職：金邊等神殿那段演過才換上（還沒演、在外面的時候照舊衣服）
-{ const d0 = drawSprite; drawSprite = function(c, h){ if (S && h && h === S.hero && h.job === 1 && !h.adv && S.lfeQ && S.lfeQ.length && !(LFE && LFE.k === 'jobup') && S.lfeQ.some(x => x.k === 'jobup')) { h.job = 0; try { return d0.apply(this, arguments); } finally { h.job = 1; } } return d0.apply(this, arguments); }; }
+// 轉職的新衣服等神殿那段演過才換上（還沒演、在外面的時候照舊衣服）：clslook.js clwStage

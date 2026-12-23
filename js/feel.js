@@ -96,7 +96,7 @@ const flSh = (x, y, w = 8, a = .22) => { ctx.fillStyle = `rgba(0,0,0,${a})`; ctx
 function flHop(q, up = 7){ if (flCalm || q < 0 || q >= 620) return [0, 0]; if (q < 110) return [0, 2]; if (q < 470) { const k = (q - 110) / 360; return [Math.round(Math.sin(k * Math.PI) * up), 0]; } return [0, q < 560 ? 2 : 1]; }
 const flLoop = (el, a, T) => el < a ? -1 : (el - a) % T;
 // 人：影子跟著地面，跳起來影子變小；arm＝舉起來的手（往上幾格）
-const flSkin = o => { try { return sprLooks(o).skin; } catch (e) { return '#f7c282'; } }, flCloth = o => o._cloth || (SPR_CLS[o.cls] || {}).c || SPR_ROLE[o.role] || (o.sex === 'f' ? '#9a5a80' : '#4a7a5a');
+const flSkin = o => { try { return sprLooks(o).skin; } catch (e) { return '#f7c282'; } }, flCloth = o => o._cloth || clwSleeve(o) || (SPR_CLS[o.cls] || {}).c || SPR_ROLE[o.role] || (o.sex === 'f' ? '#9a5a80' : '#4a7a5a');
 function flArm(o, x, y, d, up){ const X = Math.round(x), Y = Math.round(y - 9 - up), c = flCloth(o), s = flSkin(o), a = d > 0 ? 5 : -8; lfeArt(X + a, Y - 1, [[0, 0, 3, 3, s], [d > 0 ? 0 : 1, 3, 2, 1 + up, c]]); }
 function flMan(o, x, y, now, opt = {}){ const [u, q] = opt.hop || [0, 0]; flSh(x, y, 8 - u * .4, .22 - u * .012); const Y = y - u + (opt.dy || 0), sq = Math.max(q, opt.sq || 0); if (opt.armB) flArm(o, x, Y, opt.left ? 1 : -1, opt.armB); lfeSp(o, x, Y, now, Object.assign({}, opt, { sq:sq || undefined })); if (opt.armF) flArm(o, x, Y, opt.left ? -1 : 1, opt.armF); return Y; }
 // 拍手：兩隻手合起來、分開，合的時候冒一下

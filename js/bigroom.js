@@ -96,7 +96,7 @@ function brDraw(t){ const c = $('thCv'); if (!c || !DR || !c.clientWidth) return
   const me = () => man(g, ME_LOOK, E.win ? 36 : 63, F + 13, { t:now, left:!E.win, ph:300, expr:DR.emo === 'love' ? 'happy' : E.me && u > 0 ? E.me : undefined });
   const jy = E.jump && here ? Math.max(0, Math.round(Math.sin(now / 160) * 3)) : 0, hero = () => { if (u <= 0) return;
     if (E.back) g.drawImage(ART2[E.back](), hx - 13, hy - 14); if (E.side) g.drawImage(ART2[E.side](), hx - 15, hy - 20);
-    man(g, hh, hx, hy, { t:now * T2, walk:wk, expr:em, band:E.band, bags:E.bags, jy }); if (E.hold) { const a = ART2[E.hold](); g.drawImage(a, hx + 6, hy - Math.max(11, a.height - 1)); }
+    clwNoBack(() => man(g, hh, hx, hy, { t:now * T2, walk:wk, expr:em, band:E.band, bags:E.bags, jy }), E.back || E.side); if (E.hold) { const a = ART2[E.hold](); g.drawImage(a, hx + 6, hy - Math.max(11, a.height - 1)); }
     if (E.drop) { const a = ART2[E.drop](); if (here) g.drawImage(a, hx - 21, hy - a.height + 6); else g.drawImage(a, hx - 15, hy - a.height - 1); } };
   if (E.win) { hero(); me(); } else { me(); hero(); }
   if (E.prize) { const T = ART2[E.prize](); if (here) g.drawImage(T, 81, F - 17 - T.height + 2); else if (u > 0) g.drawImage(T, hx + 5, hy - 18); }   // 獎盃他抱進來，走到了才放到桌上
