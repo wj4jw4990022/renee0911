@@ -13,7 +13,7 @@ const LFE_PRIEST = { seed:'lv-priest', name:'', sex:'f', age:48, _cloth:'#e8e0d0
 const lfeBusy = () => (typeof TRIP !== 'undefined' && TRIP) || (typeof VRAID !== 'undefined' && VRAID) || (typeof TS !== 'undefined' && TS) || (typeof SCN !== 'undefined' && SCN) || (typeof CH !== 'undefined' && CH) || (typeof EPC !== 'undefined' && EPC) || (typeof MEET !== 'undefined' && MEET.q && !MEET.done) || !!(typeof vlkOn === 'function' && S && vlkOn(H()));   // 村子裡別的演出、你在看別處時先不演
 const lfeCanShow = (h, end) => !offline && !!h && heroMapRaw(h) === 'vil' && !heroHidden(h) && !lfeBusy() && !['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act) && VD.gate != null && V.x != null
   && (end || (!V.inside && !V.st && !V.pk && !h.fighting && !h.leg && !h.dlv && !(typeof sleeping === 'function' && sleeping()) && !(typeof tourRound === 'function' && S.tourShow && tourRound() >= 0)));   // 他在屋裡（洗澡、吃飯）、打鬥、比武大會、睡覺時先排著；離開、退休是最後一幕，在屋裡也演
-const lfeRun = end => !document.getElementById('opCv') /* v23.13：重新整理後還停在「點一下開始」，不在底下演掉 */ && !uiHold() && !$('thea') /* §故-2-3-演：整頁劇情、坑洞開著時先等，不在底下演掉 */ && !S.q && !(S.bq && S.bq.open) && !$('evp').classList.contains('on') && !$('mission').classList.contains('on') && !(typeof DR !== 'undefined' && DR) && (end || !S.paused);
+const lfeRun = end => !document.getElementById('opCv') /* v23.13：重新整理後還停在「點一下開始」，不在底下演掉 */ && !uiHold() && !$('thea') /* §故-2-3-演：整頁劇情、坑洞開著時先等，不在底下演掉 */ && !S.q && !(S.bq && S.bq.open) && !$('evp').classList.contains('on') && !$('mission').classList.contains('on') && !(typeof DR !== 'undefined' && DR) && (end || !S.paused && !uiOpen()) /* 選單、待辦、紀錄開著：等你關掉再演，不在後面演完 */;
 const LFE_TAGS = ['戀愛', '失戀', '邂逅', '求婚', '婚禮', '喜事'];
 const lfeInVil = h => !offline && !!h && heroMapRaw(h) === 'vil' && !heroHidden(h) && !['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act);
 const lfeAdd = (k, o = {}) => { if (offline || !S) return; S.lfeQ = S.lfeQ || []; S.lfeQ.push(Object.assign({ k, at:dk() }, o)); };
@@ -125,7 +125,7 @@ const lfeSay = (x, y, t) => pxSay(Math.round(x), Math.round(y), t);
 const lfeIn = (el, a, b) => el >= a && el < b;
 const lfeW = (el, a, b, x0, x1) => { const k = Math.max(0, Math.min(1, (el - a) / (b - a))); return { x:x0 + (x1 - x0) * k, mv:el >= a && el < b }; };
 const lfeFade = (el, a, b) => Math.max(0, Math.min(1, (el - a) / (b - a)));
-const lfeMe = () => LFE && LFE.k === 'first' ? bossP() /* v23.13：簽新人那天你一定在門口接他（談案子談到一半也先回來） */ : ((typeof S.agOut !== 'undefined' && S.agOut) || (typeof ME !== 'undefined' && ME.bed)) ? null : bossP();   // 你出門或在後面房間睡了就不在現場（v22.07）
+const lfeMe = () => LFE && (LFE.k === 'first' || LFE.k === 'f9year' /* 過年煙火你一定在廣場；早上六點，左上小卡原本還寫你在睡覺 */) ? bossP() /* v23.13：簽新人那天你一定在門口接他（談案子談到一半也先回來） */ : ((typeof S.agOut !== 'undefined' && S.agOut) || (typeof ME !== 'undefined' && ME.bed)) ? null : bossP();   // 你出門或在後面房間睡了就不在現場（v22.07）
 
 // 道別時把錢袋交給他（v23.14，細跑第 16 條）：a 起拿出來 → 0.9 秒後遞過去 → 他收下、左上的錢慢慢往下數；沒欠他錢、你不在現場就沒有這一段（你不在的，選好下一位時才付）
 const lfePayMs = L => L.pay > 0 ? (L.k === 'leave' ? 5700 : 4200) : 0;   // 離開那段多出來的是他走到你面前的時間

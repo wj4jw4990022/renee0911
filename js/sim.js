@@ -231,7 +231,7 @@ function qNext(){ const hd = popHold(); if (hd && !(S.qq || []).some(q => q.key 
   for (;;) { const ix = S.qq.findIndex(q => (!(fstPend() || hd) || q.key === 'tAdv') && !(q.key === 'retire' && scFirst()) && !(bed && Q_OUT.includes(q.key)) && !qAway(q) && !(bigOnly && !(typeof BIG_Q !== 'undefined' && BIG_Q.has(q.key)))); if (ix < 0) return false;
     const n = S.qq.splice(ix, 1)[0]; if (qSkip(n)) { if (S.q) return true; continue; }
     n.until = S.day + 2; S.q = n; if (n.pk) delete n.pk; else qCount(); return true; } }   // v20.85（開發者 12/8 選「答完再補」）：問的那句回答完才寫進訊息列
-setInterval(() => { try { if (S && !offline && !S.q && S.qq && S.qq.length && !(typeof LFE !== 'undefined' && LFE && LFE.k !== 'g5' /* 守門前夜那段自己會問 */) && !(typeof DR !== 'undefined' && DR) && !(uiBusy() && !S.qq.some(q => typeof BIG_Q !== 'undefined' && BIG_Q.has(q.key))) && !(typeof popBusy === 'function' && popBusy()) /* v23.04（Duet v23.03 第 3 局：早上連問兩題）：上一題答完、剛跳過別的東西，隔 6 秒再問下一題 */ && qNext()) { if (typeof popMark === 'function') popMark(); renderReplies(); renderAll(); } } catch (e) {} }, 2000);
+setInterval(() => { try { if (S && !offline && !S.q && S.qq && S.qq.length && (!$('mission').classList.contains('on') || S.qq.some(q => HOLD_NO.includes(q.key) || typeof BIG_Q !== 'undefined' && BIG_Q.has(q.key))) && !(typeof LFE !== 'undefined' && LFE && LFE.k !== 'g5' /* 守門前夜那段自己會問 */) && !(typeof DR !== 'undefined' && DR) && !(uiBusy() && !S.qq.some(q => typeof BIG_Q !== 'undefined' && BIG_Q.has(q.key))) && !(typeof popBusy === 'function' && popBusy()) /* v23.04（Duet v23.03 第 3 局：早上連問兩題）：上一題答完、剛跳過別的東西，隔 6 秒再問下一題 */ && qNext()) { if (typeof popMark === 'function') popMark(); renderReplies(); renderAll(); } } catch (e) {} }, 2000);
 // 問答：一次只有一題，其它排隊；過期不回也算一種回答（傳 -1）
 // §K0-1-1 v23.07（Duet v23.06 第 1、2 局：新功能卡、他的問題蓋在開著的選單、待辦、紀錄上）：你開著選單／任何一頁、待辦、紀錄、點他跳出的按鈕時算「在看東西」，新功能卡和他的問題先排著，關掉隔 6 秒才出來
 const uiOpen = () => { try { return !!((typeof sheetT !== 'undefined' && sheetT) || document.getElementById('tmenu') || (typeof dunOn === 'function' && dunOn()) || document.getElementById('hmenu') || ($('alerts') && $('alerts').classList.contains('open')) || ($('app') && $('app').classList.contains('chatx'))); } catch (e) { return false; } };
@@ -243,7 +243,8 @@ function ask(key, text, opts, data, days = 2){
   if (Q_AUTO.includes(key)) { meetAsk(q); return; }   // v20.85（開發者 12/8「直接問勇者的，由勇者自己決定回答」）：記者採訪、新人下戰帖，他照個性自己答
   if (typeof gwHold === 'function' && gwHold()) { S.qq.push(q); return; }   // §F3-守：打贏守門的慶祝還在演，先排著（gwin.js）
   if (!offline && !HOLD_NO.includes(key) && (MTURN && typeof TALK_OF !== 'undefined' && TALK_OF[key] || popHold0() || popHold() && performance.now() - USER_AT > 400)) { S.qq.push(q); return; }
-  if (S.q || (fstPend() && key !== 'tAdv' /* 武鬥大會問打法時遊戲是停住的，不能等 */) || qAway(q) || (!offline && key !== 't1Ask' && !(typeof BIG_Q !== 'undefined' && BIG_Q.has(key)) && uiBusy() && performance.now() - USER_AT > 400)) { S.qq.push(q); return; }   /* v23.07：你在看東西時先排著（大事照舊馬上問） */
+  const cardQ = !offline && !HOLD_NO.includes(key) && !(typeof BIG_Q !== 'undefined' && BIG_Q.has(key)) && $('mission').classList.contains('on') && performance.now() - USER_AT > 400;   // 小卡開著：平常的問題先排著，關掉再問，不壓在卡片底下
+  if (S.q || cardQ || (fstPend() && key !== 'tAdv' /* 武鬥大會問打法時遊戲是停住的，不能等 */) || qAway(q) || (!offline && key !== 't1Ask' && !(typeof BIG_Q !== 'undefined' && BIG_Q.has(key)) && uiBusy() && performance.now() - USER_AT > 400)) { S.qq.push(q); return; }   /* v23.07：你在看東西時先排著（大事照舊馬上問） */
   if (qSkip(q)) return;
   S.q = q; qCount(); renderReplies();   // v20.85：問的那句回答完才寫進訊息列（qLog）
 }
@@ -296,6 +297,7 @@ function finDet(k, v, t){ const D = S.finD = S.finD || []; const o = D.find(x =>
 // §A5-月 v23.13（方絢 12/23，細跑 12/22）：突發的錢（地下商會、賠償、獎金、捐款……）記成「突發收入」「突發支出」，明細寫是什麼事；原本月底才併進「其他」，看不出是什麼
 function finEv(v, t){ if (v) finAdd(v > 0 ? 'evi' : 'evo', v, t); }
 function finClose(){
+  try { if (lifeOk(H())) achTick(H(), S.day + 1); } catch (e) { console.error(e); }   // §名-6 成就獎金算進剛結束的這個月，月結卡的餘額才跟左上角一樣
   const m = S.finM || {}, g0 = S.finG0 ?? S.gold, tracked = Object.values(m).reduce((a, b) => a + b, 0), other = Math.round(S.gold - g0 - tracked);
   if (other) m.other = (m.other || 0) + other;
   S.finH = S.finH || []; S.finH.push({ d:S.day, g:Math.round(S.gold), c:m, dt:S.finD || [] }); S.finD = []; if (S.finH.length > 24) S.finH.shift();

@@ -165,7 +165,7 @@ function vcList(at, i){ const hr = hourOf(), G = S.vg || { inn:[], pz:[] }, zz =
   const P = [...ret, ...all].concat(rOut ? vcRet().filter(n => n.hs === i && VC_OUT.has(n.id)) : []), own = P.length && all.every(n => n === all[0] || (n.wed && all.some(m => m.id === n.mate)) || (vcPar(n) && all.includes(vcPar(n)))) && !(ret.length && all.length), out = rOut + all.length - home.length + kA.length - kids.length;
   return { t:own ? `${P[0].name}的家` : P.length ? '合住的房子' : '民宅', s:!P.length ? '還沒有人住' : zz ? out ? '燈關了' : '大家都睡了' : `現在 ${A.length} 個人在`, L:zz ? [] : A, more:zz ? (P.length ? out ? `裡面的人睡了，還有 ${out} 位沒回來` : '燈關了，小聲一點' : '') : out > 0 ? `另外 ${out} 位出門了` : P.length ? '' : '門口貼著「出租」', pic:() => vcHousePic(A.filter(x => !sick(x.p) && !(x.p.kid && x.p.age < 3)).map(x => x.p), zz || !P.length) }; }
 // 公告板：下一場在廣場辦的活動
-function vcBoard(){ const h = H(), T = { endorse:'代言', variety:'上節目', meet:'粉絲見面會', charity:'慈善義賣' }; if (h.mission && T[h.mission.ag]) return `今天：${T[h.mission.ag]}`; const q = S.queue.find(o => T[o.ag]); if (q) return `接下來：${T[q.ag]}`;
+function vcBoard(){ const h = H(), T = { endorse:'代言', variety:'上節目', meet:'粉絲見面會', charity:'慈善義賣' }; const nm = o => o.intro ? introNm(o) : T[o.ag]; if (h.mission && T[h.mission.ag]) return `今天：${nm(h.mission)}`; const q = S.queue.find(o => T[o.ag]); if (q) return `接下來：${nm(q)}`;
   const m = monthsToTour(9); return m === 0 ? '這個月：武鬥大會' : m <= 3 ? `${m} 個月後：武鬥大會` : '最近沒有活動'; }
 function vcOpen(at, i){ vcWeek(); vcDraw(vcList(at, i), at, i, {}); }
 function vcDraw(D, at, i, st){ const e0 = vcOn(), e = e0 && e0.at === at && (at !== 'house' || e0.i === i) ? e0 : null, isE = x => !!e && (at === 'inn' || e.k === 'sign' ? x.ix === e.who : x.id === e.who); D.url = D.url || D.pic();

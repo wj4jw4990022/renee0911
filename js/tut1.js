@@ -209,6 +209,7 @@ function t1NextTick(){ try {
   const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act) || isAsleep()) return;
   const mc = S.mcData && S.mcData.m === S.day - 1 && !S.mcData.off && !S.mcQuiet && S.day % 12 !== 0;   // 這個月會跳月結卡
   if (mc && S.tut.mcSeen !== S.day && S.day === 2 && wkOf() === 0) return;   // 等月結卡先跳（第 1 週過了還沒跳就不等了）
+  if (hourOf() < 7 || hourOf() >= 21 || wkOf() === 0 && hourOf() < 10 || LFE || lfeDue() || lfeBusy() || uiOpen()) return;   // 月初早上先留給月結和揭幕，10 點後才跳（跟新功能卡一樣）；村子裡正在演、排著要演的，演完再跳
   if (S.q || S.bq || tutCur || S.tut.line || (typeof popBusy === 'function' && popBusy()) || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on')) return;   // v23.06 第三輪檢查員 6：頭上有泡泡、教學框、剛跳過東西時也等
   if (typeof sheetT !== 'undefined' && sheetT && typeof closeSheet === 'function') closeSheet();   // 跳之前先把開著的頁面收起來（跟新功能卡一樣）
   openPop(t1NextHTML(h), '接下來會碰到的事', '問號', true, true);
