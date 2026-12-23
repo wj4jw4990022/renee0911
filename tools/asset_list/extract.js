@@ -32,7 +32,7 @@ const o5 = of5.match(/const OF5_ORIG = '([^']+)'/); add({ g: 'misc', k: 'OF5_ORI
 const GI = JSON.parse(loot.match(/const GEARIC = \/\*GEARIC\*\/(\{.*?\})\/\*END\*\//s)[1]);
 for (const k in GI) { const ic = GI[k]; add({ g: 'gear', k, w: ic.r[0].length, h: ic.r.length, rows: ic.r.map(r => [...r].map(c => c === '.' ? null : '123'.includes(c) ? (ic.d || [])[+c - 1] || '#c0c0c0' : ic.p[c] || '#888')) }); }
 // 程式裡用文字畫的小圖（顏色在程式裡另外上，這裡用示意色）
-const SKIP = ['art.js', 'front.js', 'icons6.js', 'capart.js'], DEMO = ['#3f2631', '#e8c070', '#c85a3c', '#5aa046', '#5ca0e8', '#b07848', '#f4f0e0', '#9a7ac8', '#e89a9a', '#888888'];
+const SKIP = ['art.js', 'front.js', 'fountain.js', 'icons6.js', 'capart.js'], DEMO = ['#3f2631', '#e8c070', '#c85a3c', '#5aa046', '#5ca0e8', '#b07848', '#f4f0e0', '#9a7ac8', '#e89a9a', '#888888'];
 for (const f of fs.readdirSync(path.join(R, 'js')).filter(f => f.endsWith('.js') && !SKIP.includes(f)).sort()) {
   const s = J(f); const re = /([A-Za-z_$][\w$]*)\s*[:=]\s*\[((?:\s*'[^'\n]{4,}'\s*,?){4,})\]/g; let m;
   while ((m = re.exec(s))) { const it = [...m[2].matchAll(/'([^'\n]*)'/g)].map(x => x[1]); const L = new Set(it.map(x => x.length));

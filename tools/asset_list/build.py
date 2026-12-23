@@ -137,7 +137,7 @@ def outline(im):
 JS = {}
 for f in sorted(glob.glob(os.path.join(ROOT, 'js', '*.js'))):
     b = os.path.basename(f)
-    if b in ('art.js', 'front.js', 'icons6.js', 'capart.js'): continue
+    if b in ('art.js', 'front.js', 'fountain.js', 'icons6.js', 'capart.js'): continue
     t = open(f, encoding='utf-8').read()
     JS[b] = re.sub(r"data:image/[^'\"`]+", '', t)
 JS['index.html'] = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
