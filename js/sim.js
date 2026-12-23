@@ -211,11 +211,11 @@ const Q_MINOR = ['daily', 'lzJoin', 'interview', 'favor', 'selfTask', 'visitNpc'
 const qUsed = () => S.qN && S.qN.d === dk() ? S.qN.n : 0;   // v21.49（開發者 12/12 選甲）：小事額度照週，一週 1 題
 const Q_FOLLOW = ['lzTalk', 'lzOT', 'raceBet', 'raceAmt'];   // 接著上一題問的（陪他去了、到了地方再問一句），算同一題
 function qCount(){ if (typeof statPop === 'function' && statPop('q') && S.q) S.q.stc = 1;   /* v21.49：記下這題算過，轉成大事時退掉（statUnq） */ if (S.q && Q_FOLLOW.includes(S.q.key)) return; S.qN = { d:dk(), n:qUsed() + 1 }; }
-function qSkip(q){ if (!Q_MINOR.includes(q.key) || qUsed() < 1 || ((typeof t1On === 'function' && t1On()) && (q.data || {}).id === 't1eat')) return false;   /* v22.58：新手第一個月那個固定泡泡不算額度 */ if (q.key === 'selfTask' && (S.autonomy || 'ask') === 'ask') return false;   /* v22.53（第 6 件甲）：方針「先問我」時，他想接委託一定問，不算小事額度 */ if (typeof mealQ === 'function' && mealQ(q)) { mealUnask(q); return true; }   /* v23.06：早餐那題額度用完＝沒問成，不算問過、不替你選 */ try { (QH[q.key] || (() => {}))(-1, q.data); } catch (e) { console.error(e); } return true; }
+function qSkip(q){ if (!Q_MINOR.includes(q.key) || qUsed() < 1 || ((typeof t1On === 'function' && t1On()) && (q.data || {}).id === 't1eat')) return false;   /* v22.58：新手第一個月那個固定泡泡不算額度 */ if (q.key === 'selfTask' && (S.autonomy || 'ask') === 'ask') return false;   /* v22.53（第 6 件甲）：方針「先問我」時，他想接委託一定問，不算小事額度 */ if (typeof mealQ === 'function' && mealQ(q)) { mealUnask(q); return true; } if (typeof dqUnseen === 'function') dqUnseen(q);   /* v23.06：早餐那題額度用完＝沒問成，不算問過、不替你選 */ try { (QH[q.key] || (() => {}))(-1, q.data); } catch (e) { console.error(e); } return true; }
 // v21.00（開發者 12/8「勇者明明回老家，卻跳出問題要選擇」）：他人不在（回老家、失聯、私事……）時，他當面問你的題先排著，回來再問；別人來找你的照問
 function qAway(q){ try { const h = H(); if (['tStrat', 'tAdv'].includes(q.key) && (S.tourShow || (S.tour && S.tour.wait))) return false;   /* §A2-5-2：武鬥大會要怎麼打，人在王都（分部、大競技場）也當場問 */ return !!(h && typeof heroHidden === 'function' && (heroHidden(h) || RAID) /* 夜襲演的那幾秒不出題，等他忙完 */ && typeof qWho === 'function' && (qWho(q) || {}).hero); } catch (e) { return false; } }
 const fstPend = () => !offline && !!S && (S.lfeQ || []).some(x => x.k === 'first');   // v23.13：新來的第一天還沒演：問題、串門子、小偷都先等
-function qNext(){ if (S.q || (fstPend() && !(S.qq || []).some(q => q.key === 'tAdv')) || !S.qq || !S.qq.length || (typeof dunOn === 'function' && dunOn()) /* §F3-洞：坑洞那整頁開著，什麼問題都等 */) return false; const bed = H() && H().act === 'bed';
+function qNext(){ if (S.q || (fstPend() && !(S.qq || []).some(q => q.key === 'tAdv')) || !S.qq || !S.qq.length || (typeof dunOn === 'function' && dunOn()) /* §F3-洞：坑洞那整頁開著，什麼問題都等 */ || typeof gwHold === 'function' && gwHold() /* §F3-守：打贏守門的慶祝演完才問 */) return false; const bed = H() && H().act === 'bed';
   const bigOnly = !offline && uiBusy();   // 檢查員 5：你在看東西時只放大事出來，小問題照樣等
   for (;;) { const ix = S.qq.findIndex(q => (!fstPend() || q.key === 'tAdv') && !(bed && Q_OUT.includes(q.key)) && !qAway(q) && !(bigOnly && !(typeof BIG_Q !== 'undefined' && BIG_Q.has(q.key)))); if (ix < 0) return false;
     const n = S.qq.splice(ix, 1)[0]; if (qSkip(n)) { if (S.q) return true; continue; }
@@ -230,6 +230,7 @@ let USER_AT = -1e9; ['click', 'keydown'].forEach(t => document.addEventListener(
 function ask(key, text, opts, data, days = 2){
   const q = { key, text:key === 'story' || key === 'hid' ? text : byeNm(text), opts, data:data || {}, until:S.day + days };
   if (Q_AUTO.includes(key)) { meetAsk(q); return; }   // v20.85（開發者 12/8「直接問勇者的，由勇者自己決定回答」）：記者採訪、新人下戰帖，他照個性自己答
+  if (typeof gwHold === 'function' && gwHold()) { S.qq.push(q); return; }   // §F3-守：打贏守門的慶祝還在演，先排著（gwin.js）
   if (S.q || (fstPend() && key !== 'tAdv' /* 武鬥大會問打法時遊戲是停住的，不能等 */) || qAway(q) || (!offline && key !== 't1Ask' && !(typeof BIG_Q !== 'undefined' && BIG_Q.has(key)) && uiBusy() && performance.now() - USER_AT > 400)) { S.qq.push(q); return; }   /* v23.07：你在看東西時先排著（大事照舊馬上問） */
   if (qSkip(q)) return;
   S.q = q; qCount(); renderReplies();   // v20.85：問的那句回答完才寫進訊息列（qLog）
@@ -329,7 +330,7 @@ function earn(g, src){
 const payS = () => { S.pay = S.pay || { g:S.gen, due:0, owe:0, oweN:0, warn:-1 }; if (S.pay.g !== S.gen) payQuit(); return S.pay; };
 const payAll = () => { const P = payS(); return Math.round(P.due + P.owe + (P.held || 0)); };
 // §D4-4（方絢 12/22）：這個月整週躺床兩週以上＝躺床的月份：薪酬先記著（P.held），好了那個月一起發；不算欠薪、不收房租
-const bedM = h => !!h && (h.bedFw || 0) >= 2, payNeed = () => { const P = payS(); return bedM(H()) ? 0 : Math.round(P.due + P.owe); };   // payNeed＝這次月結不發就算欠薪的那些
+const bedM = h => !!h && (h.bedFw || 0) >= 2, payNeed = () => { const P = payS(), h = H(), n = Math.round(P.due + P.owe), pb = h && h.payback > 0 ? Math.min(h.payback, Math.round((n + Math.round(P.held || 0)) * .7)) : 0; return bedM(h) ? 0 : Math.max(0, n - pb); };   // payNeed＝這次月結不發就算欠薪的那些
 // §G2-薪 89-6（v22.89 試玩：發完薪再扣維護費，事務所的錢變負的）：發薪前先留這個月的維護費，剩下的才拿來發
 const payCan = () => Math.max(0, Math.floor(S.gold - upkeep()));
 function payAdd(n){ const P = payS(); P.due += Math.max(0, Math.round(n)); }
@@ -352,6 +353,17 @@ function payDay(h){ const P = payS(), held = Math.round(P.held || 0);
     if (P.oweN >= 2) { h.strikeDays = Math.max(h.strikeDays || 0, 1); P.oweN = 0; ev('warn', '欠薪', `連著兩個月欠薪，${h.name}不肯出門了`);
       if (!S.poach && h.trust < 85 && !hasT(h, 'loyal')) { S.poach = { k:'owe', W:['owe'], r:'金獅事務所', st:0, wk:1, at:dk() + 1 }; S.poachY = curY(); } /* §G2-薪 v22.84（開發者 12/20「全做」）：連欠兩個月，別家也來挖角（走挖角那套：開條件、打感情牌、尊重他） */ } }
   else { P.oweN = 0; ev('good', '勇者薪酬', keep1 > 0 ? `發了勇者薪酬 ${fmt(n)} 金給${h.name}，養傷時記著的還有 ${fmt(keep1)} 金，之後再發` : n > 0 ? `發了勇者薪酬 ${fmt(n)} 金給${h.name}` : `${h.name}這個月的勇者薪酬都拿去還你了`); } }
+
+// §I4-4 周轉不靈（方絢 12/23「高利貸 現在的觸發條件太高了」，選 3 個月）：連續 3 個月缺錢就問，問過一次至少隔 8 個月；月結卡、年終卡、演出都看完才跳
+const CRIS_MO = 3, CRIS_GAP = 8;
+let CRIS_T = 0;   // 畫面空下來多久了（毫秒）
+const crisOwe = () => !!S.pay && S.pay.g === S.gen && S.pay.owe > 0 && S.gold < S.pay.owe;   // 還欠他薪酬、而且錢不夠補（他養傷時沒發薪，錢夠就不算）
+const crisTut = () => S.wk < 1 && S.day <= S.crisDue && !!(tutCur || S.tut && S.tut.on && (S.tut.line || S.tut.fk));   // 教學在帶路就先讓它講；過了第一週還放著不理就不再等。教學關掉時帶路的記號會留著，所以要連有沒有開一起看
+function crisFree(){ const h = H(); return !!h && !offline && !OFFP && !S.needPick && !S.q && !MC_W && !S.f9Yr && !['dead', 'retired', 'left', 'dying'].includes(h.act) && !LFE && !DR && !S.awM && !AW_ON && !CBS && !ROADV && !TS && !(typeof gwHold === 'function' && gwHold()) && !RAID && !TA && !hmOn() && !S.tourShow && !crisTut() && !fstPend() && !uiBusy() && !popBusy() && !document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on, #opCv'); }
+function crisTick(){ if (!S || !S.crisDue) { CRIS_T = 0; return; } if (!offline && !OFFP && S.gold >= 0 && !crisOwe()) { S.crisDue = 0; return; }   /* 等的時候錢已經補上：不問了 */ if (performance.now() < 8000 /* 剛打開先等離線補算 */ || !crisFree()) { CRIS_T = 0; return; } CRIS_T += 500; if (CRIS_T < 1500) return;
+  CRIS_T = 0; S.crisAt = S.crisDue - 1; S.crisDue = 0; S.debtDays = 0;
+  ask('crisis', '（事務所周轉不靈，錢不夠用好一陣子了。有個商會的人說可以幫忙，只要之後幫他們一點小忙。怎麼辦？）', ['賣掉一項設施', '借高利貸 1,500 金', '接受銀月經紀社的收購', '接受地下商會的幫忙'], {}, 3); popMark(); renderAll(); save(); }
+setInterval(() => { try { crisTick(); } catch (e) { console.error(e); } }, 500);
 
 // ================= 每天開始：勇者決定今天做什麼 =================　§A1 §A2-4 §F3
 function dayStart(){
@@ -1739,8 +1751,8 @@ function dayEnd(){
   if (ME && typeof wagePay === 'function') wagePay();   // 採集工薪水
   if (ME && S.loan > 0 && (!offline || S.gold >= LOAN_PAY)) { const pb = Math.min(S.loan, LOAN_PAY); S.gold -= pb; S.loan -= pb; finAdd('loan', -pb); }
   if (ME) healTick();   // §D4-4：最後才還神官
-  if (ME) { const owe = S.pay && S.pay.g === S.gen && S.pay.owe > 0; S.debtDays = S.gold < 0 || owe && !offline ? (S.debtDays || 0) + 1 : owe ? S.debtDays || 0 : 0; }   // 先留維護費以後，錢不夠會變成欠他薪酬、不會變負的，欠薪的月份也算周轉不靈；離線時欠薪只記著，不加月數
-  if (ME && S.debtDays >= 8 && !S.q && !offline) { S.debtDays = 0; ask('crisis', '（事務所周轉不靈，錢不夠用好一陣子了。有個商會的人說可以幫忙，只要之後幫他們一點小忙。怎麼辦？）', ['賣掉一項設施', '借高利貸 1,500 金', '接受銀月經紀社的收購', '接受地下商會的幫忙'], {}, 3); }
+  if (ME) { const owe = crisOwe(); S.debtDays = S.gold < 0 || owe && !offline ? (S.debtDays || 0) + 1 : owe ? S.debtDays || 0 : 0;   // 先留維護費以後，錢不夠會變成欠他薪酬、不會變負的，欠薪的月份也算周轉不靈；離線時欠薪只記著，不加月數
+    if (!S.debtDays) S.crisDue = 0; else if (!offline && S.debtDays >= CRIS_MO && S.day - (S.crisAt ?? -99) >= CRIS_GAP && !(S.q && S.q.key === 'crisis')) S.crisDue = S.day + 1; }   // §I4-4 周轉不靈（方絢 12/23 選 3 個月）：先記著，月結卡看完才問（crisTick）
   // 口碑：勇者累不累，大家都看在眼裡
   if (ME) { repAdd(h.burn > 70 ? -.25 : h.burn < 35 ? .08 : 0, h.burn > 70 ? '勇者長期過勞' : '勇者被照顧得很好', true);
     repCold(h); repBandTick(h); }
@@ -3074,7 +3086,7 @@ function nextGen(i){
   if (old.supply) { if (old.supply.p) potBox().pot_h0 = (potBox().pot_h0 || 0) + old.supply.p; old.supply = null; S.gold += 20; finAdd('svc', 20); }   // 送補給還在路上就換代：錢退回來   // v21.49：沒選上的徒弟離開村莊
   if (((n.master && !n.ward) || n.kid) && old.horse && !n.horse) { n.horse = old.horse; n.horse.out = 0; }   // v17.102：馬傳給徒弟、孩子
   if (S.pay && S.pay.g !== n.gen) payQuit(n.gen, old.act === 'dead' ? `交給${old.name}的家人` : '');   // §G2-薪 v22.84（檢查員 A）：換人那一刻就結清前一位的勇者薪酬
-  S.hero = n; if (S.vault && S.vault.belt) n.trust = clamp((n.trust || 50) + 5 * S.vault.belt.lv, 0, 100);   /* v19.9：老舊的冠軍腰帶 */ S.gen = n.gen; { const P = S.cellPrev || {}; Object.entries(S.cellOpen || {}).forEach(([z, c]) => { P[z] = Math.max(P[z] || 0, c); }); S.cellPrev = P; S.cellK = {}; S.cellNew = {}; }   /* v21.49（開發者 12/12「路歸事務所」）：前代走過的地區誰接班都不用重新開路（原本 v20.39 每一層要新勇者重新打） */
+  S.hero = n; if (S.vault && S.vault.belt) n.trust = clamp((n.trust || 50) + 5 * S.vault.belt.lv, 0, 100);   /* v19.9：老舊的冠軍腰帶 */ S.gen = n.gen; S.crisDue = S.debtDays = 0;   /* §I4-4：缺錢幾個月從新勇者重新數 */ { const P = S.cellPrev || {}; Object.entries(S.cellOpen || {}).forEach(([z, c]) => { P[z] = Math.max(P[z] || 0, c); }); S.cellPrev = P; S.cellK = {}; S.cellNew = {}; }   /* v21.49（開發者 12/12「路歸事務所」）：前代走過的地區誰接班都不用重新開路（原本 v20.39 每一層要新勇者重新打） */
   if (n.exRival != null && S.rivals && S.rivals[n.exRival]) S.rivals[n.exRival].hostile = (S.rivals[n.exRival].hostile || 0) + 1; if (n.excon && typeof repAdd === 'function') repAdd(-3, '簽了有前科的人'); delete n.pro; delete n.con; S.cands = null; S.q = null; S.qq = []; S.queue = []; S.pinCell = null; S.offers = (S.offers || []).filter(o => !o.story);   /* §故-2-3-演：故事線換人從頭來，上一代留在板上的那張收掉 */ /* §E3-10：叫前一位去打的地方不留給新來的 */   /* v17.82：換新勇者時，排程上的任務全部取消 */ S.plan = 0; S.cut = 30; S.paused = false;
   S.mSnap = null; S.yKills0 = n.kills || 0; S.yLv0 = n.lv || 1;   // v21.69（檢查員）：換代要重記月結、年終的底，不然會拿新勇者的 0 去減前代的
   n.born = S.day; n.age0 = n.kidAge ? clamp(n.kidAge, DEBUT_AGE, AGE_MAX) : ri(AGE_MIN, AGE_MAX); n.age = n.age0; delete n.ageNew; delete n.ten;   // v21.49：青年出道 20～22；他的孩子、徒弟照實際年紀（少年 12 歲起）

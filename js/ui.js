@@ -126,6 +126,7 @@ function renderAlerts(){
 
   (S.bizBack || []).forEach(e => a.push(['r', `帶回的案子：${e.c.n.replace(/^[^：]*：/, '')}（剩 ${Math.max(0, e.until - S.day)} 個月決定）`, 'quest', 'biz']));   // v19.9
   if ((S.po || []).some(c => c.until - S.day <= 1)) a.push(['r', '商會採購單快到期', 'quest', 'biz']);
+  if (typeof cbShutOk === 'function' && cbShutOk()) a.push(['', '王都分部可以重新開門', 'quest', 'biz']);   // §A2-5-1：關著、金庫扣掉薪酬還夠補房租
   if (S.mt && S.mt.caravan) a.push(['g', '商隊來了', 'hero', 'caravan']);   /* v21.09：跳到 商店 › 商隊 */
   if (S.mt && S.mt.elite) a.push(['', `${ZONES[S.mt.elite.z].n}有遊蕩的精英怪`, 'map', S.mt.elite.z]);
   if (typeof gateOn === 'function') { const gz = [0, 1, 2, 3, 4, 5].find(gateOn); if (gz != null) a.push(['', `${ZONES[gz].n}的守門在等${h.name}`, 'gate', gz]); }   // v21.26：守門自己一條，點了打開守門的說明
@@ -291,7 +292,10 @@ const qTot = q => qMs(q);
 // v21.14（開發者 12/9 手機截圖：剩 48 金還能選「只蓋柵欄（800 金）」，選了柵欄沒蓋也沒說）：要花錢的回答，錢不夠就灰掉、寫「錢不夠」
 function optCost(t){ const m = String(t).match(/^花\s*([\d,]+)\s*金/) || String(t).match(/^付罰金\s*([\d,]+)/) || String(t).match(/([\d,]+)\s*金）?$/) || String(t).match(/（(?:事務所出\s*)?([\d,]+)）$/);   /* v21.92：「包大包的（事務所出 300）」也要認得出價錢 */ return m ? +m[1].replace(/,/g, '') : 0; }
 // 問的那句寫了價錢（例：「可以拿去磨嗎？（80 金）」），第一個回答就是答應花錢的那個
-const optPoor = (t, q, i) => { const c = optCost(t) || (q && i === 0 && !/金/.test(t) ? optCost(q.text) : 0); return c > 0 && c > (S.gold || 0); };   // v21.17：不花錢的選項永遠不灰（錢是負的時候也一樣）
+const optPoor = (t, q, i) => { if (/^借高利貸/.test(t) || q && q.key === 'endorse' /* 代言喊價：是拿到的錢 */) return false;   /* §I4-4 方絢 12/23：1,500 是拿到的錢，不是要付的，原本被當成付錢變灰 */ const c = optCost(t) || (q && i === 0 && !/金/.test(t) ? optCost(q.text) : 0); return c > 0 && c > (S.gold || 0); };   // v21.17：不花錢的選項永遠不灰（錢是負的時候也一樣）
+// §I7-5（方絢 12/23 看草圖選）：小問題的按鈕：說的話一行，價錢這種看得到的事實放下面小字
+const OPT_SUB = { '先借你，從薪酬扣':['先借你', '之後從薪酬扣'], '好，回來吧（放棄，沒報酬）':['好，回來吧', '放棄，沒報酬'] };
+function optBx(t){ if (OPT_SUB[t]) return OPT_SUB[t]; const m = String(t).match(/^([^（]+?)（([^（）]*\d[^（）]*)）$/); return m ? [m[1], /\d$/.test(m[2]) ? m[2] + ' 金' : m[2]] : [optTx(t)[0], '']; }
 function optTx(t){ const m = String(t).match(/^([^（]+?)（([^（）]+)）$/); if (!m) return [t, '']; return /\d/.test(m[2]) ? [m[1] + '・' + m[2], ''] : [m[1], m[2]]; }
 // v20.83（開發者 12/7 選「他停下、頭上冒！、說一句開場，選項才浮上來」）：他自己問的題，先「！」→ 開場一句 → 1.3 秒後才出選項（大事、劇場、旁白題照舊）
 const QI = { q:null, t:0, line:'' }, QI_MS = 1300, QI_LINES = ['老闆，問你一下——', '欸，老闆——', '老闆，有件事……', '那個……老闆？', '老闆，你聽我說——'];
@@ -304,11 +308,11 @@ function renderReplies(){
     { if (QI.q !== q) { QI.q = q; QI.t = -1e9; try { if (!offline && !BIG_Q.has(q.key) && !(typeof DR !== 'undefined' && DR)) { $('alerts').classList.remove('open'); $('bell').classList.remove('open'); if ($('app').classList.contains('chatx')) $('chX').click(); } } catch (e) {}   /* v21.26（試玩報告）：有人問你話時，待辦、紀錄自己收起來，不擋選項 */   // v20.85：別人來找你的，也先讓他走進經紀人列的圖裡，選項才出來
         if (!offline && (!q.text.startsWith('（') || (w && !w.hero && w.p)) && !BIG_Q.has(q.key) && !(typeof DR !== 'undefined' && DR)) { QI.t = performance.now(); QI.line = pick(QI_LINES); setTimeout(() => { try { if (S.q === q) renderReplies(); } catch (e) {} }, QI_MS + 30); } }
       if (qIntro(q)) { if (bx) { bx.hidden = true; bx.innerHTML = ''; } $('app').classList.remove('asking'); return; } }
-    const sys0 = q.text.startsWith('（'), tot = qTot(q), rem = q.rem ?? tot, n = q.opts.length + 1, cols = n <= 4 ? n : 3;
+    const sys0 = q.text.startsWith('（'), tot = qTot(q), rem = q.rem ?? tot, n = q.opts.length + 1, cols = n <= 3 ? n : 2;   /* 方絢 12/23：一排最多兩顆，「不說話」落單就自己一排；三顆以下照舊一排 */
     if (bx) { bx.className = 'qbox' + (w && w.p ? '' : ' np');
       const sd = q.key === 'story' && q.data ? q.data : null;   // v21.20（故-2-3 甲）：故事線現場提問：加「○○傳來訊息」和金色故事線標籤；他不肯的選項變灰
       bx.innerHTML = `${w && w.p ? `<span class="qbp">${pimg(w.p)}</span>` : ''}${w ? `<b class="qbn">${esc((w.t || '') + w.n)}${sd && w.hero ? '<small class="qbsm">傳來訊息</small>' : ''}</b>` : ''}${sd ? `<b class="qbst">${typeof stImg === 'function' ? stImg('名單', 14) : ''}${esc(sd.st)}</b>` : ''}<div class="qbt">${esc(sys0 ? q.text.replace(/^（|）$/g, '') : q.text)}</div>
-        <div class="qbo" style="grid-template-columns:repeat(${cols}, minmax(0, 1fr))">${q.opts.map((o, i) => { const pr = optPoor(o, q, i), nr = sd && sd.no ? sd.no[sd.idx[i]] : ''; return `<button class="pb${pr || nr ? ' qpoor' : ''}" data-a="${i}" ${pr || nr ? 'disabled' : ''}>${esc(optTx(o)[0])}${pr ? '<small>錢不夠</small>' : nr ? `<small>${esc(nr)}</small>` : q.key === 'nego' && i === 1 ? '<small style="display:block">這一週<br>沒有收入</small>' /* 方絢 12/22（第二階段試跑第 18 條） */ : ''}</button>`; }).join('')}<button class="pb q0" data-a="-1">不說話</button></div>
+        <div class="qbo${cols === 2 && n > 2 ? ' q2' : ''}" style="grid-template-columns:repeat(${cols}, minmax(0, 1fr))">${q.opts.map((o, i) => { const pr = optPoor(o, q, i), nr = sd && sd.no ? sd.no[sd.idx[i]] : ''; return `<button class="pb${pr || nr ? ' qpoor' : ''}" data-a="${i}" ${pr || nr ? 'disabled' : ''}><span>${esc(optBx(o)[0])}</span>${optBx(o)[1] && !pr ? `<small class="qs">${esc(optBx(o)[1])}</small>` : ''}${pr ? `<small>${optBx(o)[1] ? esc(optBx(o)[1]) + '・' : ''}錢不夠</small>` : nr ? `<small>${esc(nr)}</small>` : q.key === 'nego' && i === 1 ? '<small class="qs">那一週沒有收入</small>' /* 方絢 12/22（第二階段試跑第 18 條） */ : ''}</button>`; }).join('')}<button class="pb q0${cols === 2 && n % 2 ? ' qw' : ''}" data-a="-1">不說話</button></div>
         <div class="qbtm"><i id="qBar" style="width:${rem / tot * 100}%"></i></div><b id="qCd" hidden></b>`;   // 開發者 12/8 選金黃按鈕、「不說話」淡灰；倒數變成框底一條細線
       bx.hidden = false;
       bx.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const a = +b.dataset.a, nt = a >= 0 && q.opts[a] != null ? optTx(q.opts[a])[1] : ''; answer(a, a < 0); if (nt) toast(nt); }); }
@@ -805,7 +809,7 @@ const HINT = {
       [a === 'unfair' ? '名聲傷害減半、口碑 +2、信任 -10、心情 -15' : a === 'shrug' ? '名聲傷害減半、口碑 +2、信任 -2' : '名聲傷害減半、口碑 +2、信任 +3', '名聲傷害只剩一成，三成機率之後又爆', a === 'unfair' ? '信任 -40、口碑 -12，一半機率他會離開' : '信任 -30、口碑 -12，四成機率他會離開', `名聲多扣三成、口碑 +6、信任 +${a === 'unfair' ? 20 : a === 'shrug' ? 8 : 15}${a === 'unfair' && !d.fake && h.trust >= 90 ? '；三成機率之後被拆穿' : ''}`, '大約六成會贏：對方賠錢、名聲掉；輸了你賠錢']]; },
   family:(d, h) => [['他會趕回去，大概來得及', '可能來不及見最後一面', '他會恨你'], ['回家 2 週、信任 +8', '一半機率沒趕上：心情 -30、信任 -10', '信任 -20 以上，一半機率家人就這樣走了']],
   plague:(d, h) => [['他會很快好起來', '可能惡化'], ['健康 +40、信任 +6', '三成五機率惡化，嚴重時可能病逝']],
-  crisis:(d, h) => [['設施會少一級', '之後每月要還錢', '事務所從頭開始'], ['賣掉等級最高的設施，拿回一半的錢', `拿到 1,500，之後每月還 ${LOAN_PAY}，共 2,200`, '名聲、設施、代表作全部歸零']],
+  crisis:(d, h) => [[/* §I4-4：旁白在問，不看信任，一律寫清楚（evPage 用第二組） */'設施會少一級', '之後每月要還錢', '事務所從頭開始'], [Object.values(S.office).some(v => v > 0) ? '賣掉等級最高的設施，拿回一半的錢' : '沒有設施可以賣，會改成借高利貸', `拿到 1,500，之後每月還 ${LOAN_PAY}，共 2,200`, '名聲、設施、代表作全部歸零']],
   reveal:(d, h) => [['他會很開心', '他會受傷', '他會很壓抑'], ['信任 +10、心情 +10', '信任 -8', '心情 -10、壓力 +8，「忠於自己」的遺憾變重']],
   raid:(d, h) => { const r = power(h) * sgD() / zD(Math.min(topZ(), bestSafeZone() + 1)), p = Math.round(clamp(.35 + r * .4 + (isFr('mayor') ? .1 : 0), .2, .9) * 100); return [['可能受傷，守住了會很有名', '村子可能有人遇害'], [`守住的機率約 ${p}%，失敗會受傷`, '三成五機率有村民遇害']]; },
   tStrat:(d, h) => [['比較不容易受傷', '一般打法', '比較容易贏，也容易重傷'], ['戰力 ×0.9，輸了兩成會受傷', '戰力 ×1，輸了四成會受傷', '戰力 ×1.15，輸了七成會受傷、更容易重傷']],
@@ -822,7 +826,7 @@ function evPage(){
   const q = S.q; if (!q || !BIG_Q.has(q.key) || evShown === q || offline || $('end').classList.contains('on') || $('dying').classList.contains('on')) return;
   evShown = q; const h = H(), sys0 = q.text.startsWith('（'), [tt, bg0] = EVT[q.key] || ['大事', '#22283a'], bg = bg0;
   // v17.76 大事件新版（design-wip design/ui/草圖_大事件.png）：事件色場景＋大大的勇者＋表情泡泡；粗框紙卡、金框選項、和主畫面一樣的倒數條
-  const tot = qTot(q), rem = q.rem != null ? q.rem : tot, lv = h.trust >= 70 ? 2 : h.trust >= 40 ? 1 : 0, hs = HINT[q.key] ? HINT[q.key](q.data || {}, h) : null;
+  const tot = qTot(q), rem = q.rem != null ? q.rem : tot, lv = q.key === 'crisis' || h.trust >= 70 ? 2 : h.trust >= 40 ? 1 : 0, hs = HINT[q.key] ? HINT[q.key](q.data || {}, h) : null;
   $('evp').innerHTML = `<div class="evs" style="background:${bg}">
       <div class="pb evtag"${TIPA('驚嘆', tt, '要你做決定的大事')}>${IC('驚嘆', 2)}<b>${tt}・${esc(h.name)}</b></div>
       <div class="pb evdue"${TIPA('時間', '還能想多久', '過了這幾個月沒回答，' + pron(h) + '會自己決定')}>${IC('時間', 2)}<b>${typeof qWaits === 'function' && qWaits(q) ? '等你回答' : `剩 ${Math.max(0, q.until - S.day) + 1} 月`}</b></div>
@@ -830,7 +834,7 @@ function evPage(){
     <div class="evb">
       ${q.key === 'scandal' && q.data && q.data.si != null && typeof scNewsHTML === 'function' ? scNewsHTML(q.data, h) : q.key === 'scandal' && q.data && q.data.head ? `<div class="pb ns evnews"${TIPA('近況', '報紙', '外面現在在傳的事')}>${IC('近況', 2)}<b>${esc(q.data.head)}${q.data.leak ? '。而且有人爆料你花錢壓新聞' : ''}</b></div>` : ''}
       <div class="pb ns evbox">${sys0 ? '' : `<span class="evn">${esc(h.name)}</span>`}<div>${esc(sys0 ? q.text.replace(/^（|）$/g, '') : q.text)}</div></div>
-      ${hs ? `<div class="evh"><span class="num s"${TIPA('信任', trustTxt(h), '信任 40 以上才會說後果，70 以上會說清楚' + (q.key === 'scandal' ? '；90 以上看得出他是不是在說謊' : ''))}>${IC('信任', 2)}</span><span class="mu f14">${q.key === 'scandal' && q.data && q.data.att === 'unfair' && h.trust >= 90 ? (q.data.fake ? '他看起來是真的冤枉' : '他眼神有點閃躲') : ['看不出後果', '只透露大概', '把話說清楚了'][lv]}</span><span${TIPA('問號', '他說了多少', '他說的話透露多少，看他信不信任你：信任 40 以上才會說後果，70 以上會說清楚。')}>${IC('問號', 2)}</span></div>` : ''}
+      ${hs && q.key !== 'crisis' ? `<div class="evh"><span class="num s"${TIPA('信任', trustTxt(h), '信任 40 以上才會說後果，70 以上會說清楚' + (q.key === 'scandal' ? '；90 以上看得出他是不是在說謊' : ''))}>${IC('信任', 2)}</span><span class="mu f14">${q.key === 'scandal' && q.data && q.data.att === 'unfair' && h.trust >= 90 ? (q.data.fake ? '他看起來是真的冤枉' : '他眼神有點閃躲') : ['看不出後果', '只透露大概', '把話說清楚了'][lv]}</span><span${TIPA('問號', '他說了多少', '他說的話透露多少，看他信不信任你：信任 40 以上才會說後果，70 以上會說清楚。')}>${IC('問號', 2)}</span></div>` : ''}
       ${q.key === 'scandal' && q.data && q.data.si != null && typeof scCluesHTML === 'function' ? scCluesHTML(q.data, h) : ''}
       <div class="evo">${q.opts.map((o, i) => { const pr = optPoor(o, q, i); return `<button class="pb au opt2${pr ? ' qpoor' : ''}" data-ea="${i}"${pr ? ' aria-disabled="true"' : ''}><b>${esc(optTx(o)[0])}</b>${pr ? '<small class="cr">錢不夠</small>' : ''}${hs && lv && hs[lv - 1][i] ? `<small class="${lv === 2 ? 'cg' : 'co'}">${esc(hs[lv - 1][i].replace(/他/g, pron(h)))}</small>` : ''}</button>`; }).join('')}</div>
       <div class="qtime evq"${TIPA('時間', '限時回答', `時間到了，${pron(h)}會自己決定`)}>${IC('時間', 2)}<span class="pbar"><i id="evBar" style="width:${rem / tot * 100}%"></i></span><b id="evCd">${Math.ceil(rem / 1000)} 秒</b></div>
@@ -1374,7 +1378,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 v23.19</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 v23.21</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕

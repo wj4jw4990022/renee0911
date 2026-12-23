@@ -137,18 +137,18 @@ function bigOpen(no, ctx = {}){ const h = H(), E = no === 23 && (ctx.flags || []
   $('thLog').onclick = () => { $('app').classList.add('chatx'); S.clineSeen = S.msgs.length; renderFeed(); };
   // v21.00（開發者 12/8「大事件名稱要先從正中央浮現出來再淡出，接著再跳出對話」選甲）：正中央浮出標題卡 → 淡出 → 他才開口；左上角小卡等標題淡出後才出現。點一下可以跳過
   const id0 = DR.id, nm = E.n.replace(/（.*?）/g, ''), talk = () => { if (!DR || DR.id !== id0) return; const seq = (ops || [op]).slice(), nx = () => { const t = seq.shift(); if (t == null) return thRound(); thSay(bigFill(t, ctx), seq.length ? nx : thRound); }; nx(); };
-  // v23.20（方絢 12/23「可以，28 件都做」）：標題卡收掉 → 門開、他走進來 → 門關上 → 他才開口；走路時點一下＝直接到定位
+  // v23.21（方絢 12/23「可以，28 件都做」）：標題卡收掉 → 門開、他走進來 → 門關上 → 他才開口；走路時點一下＝直接到定位
   const id1 = DR.id, go = () => { if (!DR || DR.id !== id1 || DR.introDone) return; DR.introDone = 1; const it = $('thIntro'); if (it) it.remove(); d.classList.remove('intro'); d.classList.add('walk'); DR.en = 0; DR.wk = talk; }; DR.go = go;
   d.onclick = e => { if (!DR || e.target.closest('[data-o]') || e.target.closest('.thTop')) return; if (DR.wk) { if (!e.target.closest('.thIntro') && !e.target.closest('.scOv')) brHere(); return; } if (!e.target.closest('.thPan')) return; if (DR.ty) return brTyped(); const f = DR.tap; DR.tap = null; if (f) f(); };
   const it = document.createElement('div'); it.id = 'thIntro'; it.className = 'thIntro'; it.innerHTML = `<div class="thIc"><small>事務所・大事</small><b>${esc(nm)}</b></div>`; d.appendChild(it); d.classList.add('intro');
   it.onclick = () => { it.classList.add('out'); setTimeout(go, 250); };
   setTimeout(() => { if (it.isConnected) it.classList.add('out'); }, 2200); setTimeout(go, 2750); }
-function thDraw(){ if (typeof brDraw === 'function') brDraw(DR && DR.introDone ? (DR.wk ? DR.en : 1e9) : -1); }   // v23.20：事務所和兩個人都畫在 bigroom.js（一直在動，這裡只是馬上補畫一格）
+function thDraw(){ if (typeof brDraw === 'function') brDraw(DR && DR.introDone ? (DR.wk ? DR.en : 1e9) : -1); }   // v23.21：事務所和兩個人都畫在 bigroom.js（一直在動，這裡只是馬上補畫一格）
 // 他說一句：下方字幕（名字＋他現在怎樣），點一下換下一句
 function thSay(t, next, quiet){ const h = H(); t = t.replace(/^【.*?】/, '');   /* 台詞檔的分類標籤（【急躁】……）不顯示 */ if (!quiet) addMsg('hero', t.replace(/（.*?）/g, '').trim() || t);   // v21.28：quiet＝這句已經在紀錄裡了（回答後他說的那句），不要再記一次
   $('thOpts').innerHTML = ''; $('thOpts').classList.remove('thHold'); DR.tap = null; $('thSub').innerHTML = `<div class="thN"><b>${esc(h.name)}</b><small>${esc(trustTxt(h).replace(h.name, '').replace(/^覺得/, ''))}・${+(DR && DR.no) === 14 ? '有件事想跟你說' /* §H1-14 89-28：別家來挖角，不寫「看起來很開心」 */ : esc(moodNow(h))}</small></div><div class="thL">${esc(t)}</div><div class="thTap">點一下繼續 ▾</div>`;
   brWrite($('thSub').querySelector('.thL'));
-  // v23.20：後面接著就是選項時，選項先排好位置藏著，他的話寫完才一行一行浮出來（不用再點一下）；其他的照舊點一下繼續
+  // v23.21：後面接著就是選項時，選項先排好位置藏著，他的話寫完才一行一行浮出來（不用再點一下）；其他的照舊點一下繼續
   if (thHasOpt(next)) { $('thOpts').classList.add('thHold'); next(); brFit(); } else { brFit(); DR.tap = () => { DR.emo = null; thDraw(); next(); }; } }
 const thHasOpt = f => { const F = DR.ctx.fin; if (f !== thRound) return !!f.opt; if (F && DR.r >= (DR.ctx.pre || 0)) return !!(F.q && DR.said && S.q === F.q); return !(+DR.no === 13 && (DR.ctx.flags || []).includes('換掉')) && !!DR.E.rounds[DR.r]; };
 function thRound(){ if (DR.ctx.fin && DR.r >= (DR.ctx.pre || 0)) return thFin(); if (+DR.no === 13 && (DR.ctx.flags || []).includes('換掉')) return thEnd();   // v22.60：決定不去了，就不再講出發的事

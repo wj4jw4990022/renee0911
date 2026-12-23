@@ -325,12 +325,14 @@ function lzTick(h, hr){
   if (z.k !== 'boss') { const b = lzBoss(h); if (b) { z.k = 'boss'; z.meal = b.meal; z.dk = b.dk; return; } }   // 玩家晚上才約：那晚改跟你去
   lzPoor(h, z);   // v21.88：中途才改成要花錢的（你叫他去、路上買了東西）也要看錢包
   if (z.with && !z.talk && typeof lzTalk === 'function') lzTalk(h, z);   // v18.33：陪他去，到了地方問一題
+  if (z.treat && z.treat === z.k && !z.trAt && lzOn(h) && (LZ[z.k].g[1] ? V.inside === LZ[z.k].g[0] : lzAt(h, z.k))) z.trAt = 1;   // §I2-3e：說好你請客的那攤，他真的到了才算（結算時看這個付錢）
   const endH = z.dm ? 18.5 : 22;   // v18.7：白天模式 18:30 結算（晚上要上工）
   if (hr < endH || z.k === 'boss') { if (z.k === 'boss' && hr >= endH) { z.done = 1; if (typeof dateSettle === 'function') dateSettle(h); } return; }
   z.done = 1; lzSettle(h, z);
 }
 function lzSettle(h, z){
   if (offline || z.k === 'grave') return; if (z.bye) { const T = (S.byeT || []).find(x => x.id === z.id); if (T) byeDone(T); } const pay = v => { if (z.paid) return; if (z.with) { S.gold -= v; finAdd('treat', -v); return; } const c = Math.min(h.wallet || 0, v); h.wallet -= c; };   // v17.102：陪他去的話你出錢
+  if (z.treat && z.treat === z.k && z.trAt) { z.treat = 0; const g = Math.min(20, Math.max(0, S.gold)); if (g) { S.gold -= g; finAdd('treat', -g); sysSee(`（說好你請客，事務所付了 ${g} 金）`); } }   // §I2-3e
   const b0 = z.with ? { mood:h.mood, stress:h.stress } : null;
   switch (z.k) {
     case 'chat': adj('mood', 4); adj('stress', -4); affAdd(z.id, 3); whyAdd('pal', 8); break;
@@ -3177,7 +3179,7 @@ function armBar(v, shake, flash){ const x = 20 + shake, y = 4, w = 60, hh = 7, m
   pR(x, y, m, hh, flash ? '#a9d8f7' : '#5a9fdc'); pR(x, y, m, 2, flash ? '#ffffff' : '#9fd0f2'); pR(x, y + hh - 1, m, 1, '#3a6fae'); pR(x + w / 2, y - 2, 1, 2, '#fff3c4'); pR(x + w / 2, y + hh, 1, 2, '#fff3c4');
   if (m > 1 && m < w - 1) { pR(x + m - 2, y - 1, 4, hh + 2, K); pR(x + m - 1, y - 1, 2, hh + 2, '#fff3c4'); } }
 function armFace(p, x, y, left, now, expr){ const K = '#3f2631'; ctx.save(); pR(x - 1, y - 2, 14, 16, K); pR(x - 2, y - 1, 16, 14, K); pR(x, y, 12, 12, '#fff3c8'); ctx.beginPath(); ctx.rect(x, y, 12, 12); ctx.clip(); drawSprite(ctx, p, x + 6, y + 14, false, now, { moving:false, left, expr, noEmo:true }); ctx.restore(); }
-// ---------- 酒館裡面（§K2-6 v23.20，方絢 12/23「酒館裡有藥水要跟現在的藥水圖一樣然後不要太凌亂」「酒館可以」） ----------
+// ---------- 酒館裡面（§K2-6 v23.21，方絢 12/23「酒館裡有藥水要跟現在的藥水圖一樣然後不要太凌亂」「酒館可以」） ----------
 // 100×54 格，人和吧台的位置跟原本一樣。架子放五瓶倉庫同一張的小瓶藥水（紅紅綠藍藍，間隔一樣）；noPot＝架子和窗戶不畫（比腕力的力量條和臉在那裡）
 // 事務所交誼廳（office5.js、withme.js）是另一間，照舊用 bg_tavern
 const TAV_POT = {}, TAV_C = {}; ['h', 's', 'm'].forEach(k => { const i = new Image(); i.onload = () => { for (const c in TAV_C) delete TAV_C[c]; }; i.src = MAT_IMG['pot_' + k + '0']; TAV_POT[k] = i; });

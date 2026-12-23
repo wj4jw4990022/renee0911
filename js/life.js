@@ -37,8 +37,8 @@ const DQ = [
   // v23.05（方絢 12/21「勇者吃完早餐了，才問能不能吃好一點的早餐」）：早上 7 點問時早餐（6:00～6:36）已經吃完了，改成前一晚收工後問「明天早餐」，隔天早上坐下吃那刻才算好處（`bfGoodTick`）
   { id:'meal', pm:1, c:h => hourOf() >= 15 && !(h.mission && (h.mission.stay || (typeof nightJob === 'function' && nightJob(h.mission)))), t:() => '明天早餐想吃好一點，可以嗎？（20 金）', o:['吃吧，我請', '你自己付', '吃簡單點'], def:1,
     r:[h => { if (S.gold >= 20) { S.gold -= 20; finAdd('treat', -20); adj('trust', 1); h.bfGood = { d:dk() + 1, m:5 }; } }, h => { if ((h.wallet || 0) < 20) { adj('mood', -1); say(pickS(['……我翻了翻錢包。還是吃饅頭好了', '錢包說不行。……饅頭也不錯啦'])); return; } h.wallet -= 20; h.bfGood = { d:dk() + 1, m:3 }; }, h => { adj('mood', dw(h, 'eating') ? -4 : -1); }] },
-  { id:'trick', am:1, c:h => h.act === 'hunt' && h.lv >= 5, t:() => '我想試一招新的打法，可是怕會受傷……', o:['試試看', '小心為上', '你很強，放手打'], def:0,
-    r:[h => { gainExp(expNeed(h.lv) * .05); if (chance(.2)) injure('light', '試新招式時扭到'); }, h => { h.carefulNext = 1; adj('mood', -1); }, h => { adj('mood', 3); adj('stress', -2); if (chance(.1)) injure('light', '打得太猛受了傷'); }] },
+  { id:'trick', am:1, c:h => h.act === 'hunt' && h.lv >= 5, t:() => '我想試一招新的打法，可是怕會受傷……', o:['試試看', '小心為上'], def:0,   /* 方絢 12/23：「放手打」跟「試試看」一樣是去試，拿掉 */
+    r:[h => { gainExp(expNeed(h.lv) * .05); if (chance(.2)) injure('light', '試新招式時扭到'); }, h => { h.carefulNext = 1; adj('mood', -1); }] },
   { id:'help', am:1, c:h => !!dqFriend(h) && ['hunt', 'rest', 'idle'].includes(h.act), t:h => `${dqFriend(h).name}說家裡缺人手，我可以去幫忙一個早上嗎？`, o:['去吧', '工作要緊'], def:h => hx(h, 'A') > .55 ? 0 : 1,
     r:[h => { const n = dqFriend(h); if (n) affAdd(n.id, 4); adj('mood', 3); h.halfDay = dk(); h.lateStart = dk(); }, h => { if (hx(h, 'A') > .6) { adj('mood', -3); adj('trust', -1); } }] },
   { id:'home', am:1, c:h => famFar(h) && h.age < 26 && chance(.4), t:() => '昨晚夢到老家了……', o:['寫封信回去吧（10 金）', '多賺點錢寄回去', '振作點'], def:1,
@@ -48,8 +48,8 @@ const DQ = [
   { id:'rival', am:1, c:h => h.lv >= 8 && S.rivals && S.rivals.length, t:() => `聽說${S.rivals[0].n}的勇者最近很紅……我是不是輸給他了？`, o:['你比他強', '別管別人', '那就更努力'], def:1,
     r:[h => { adj('mood', 4); adj('stress', -2); }, h => { adj('stress', -3); }, h => { adj('stress', 3); gainExp(expNeed(h.lv) * .03); adj('mood', hx(h, 'C') > .55 ? 2 : -3); }] },
   // ---- 早上（v17.104 補） ----　§I2-3 §I7
-  { id:'rain', am:1, c:h => h.act === 'hunt' && chance(.3), t:() => '外面在下雨……今天還要出門嗎？', o:['帶傘出門', '今天休息', '下雨天怪比較少，去吧'], def:h => hx(h, 'C') < .3 || hx(h, 'C') < .4 ? 1 : 0,
-    r:[h => { adj('mood', -1); }, h => { goHome(); setAct('rest'); adj('mood', 3); adj('trust', 1); }, h => { gainExp(expNeed(h.lv) * .02); if (chance(.1)) injure('light', '雨天路滑跌了一跤'); }] },
+  { id:'rain', am:1, c:h => h.act === 'hunt' && S.weather === 'rain' && chance(.3), t:() => '外面在下雨……今天還要出門嗎？', o:['帶傘出門', '只打半天', '今天休息'], def:h => hx(h, 'C') < .4 ? 2 : 0,   /* 方絢 12/23：「怪比較少，去吧」跟「帶傘出門」一樣是打整天，換成半天 */
+    r:[h => { adj('mood', -1); }, h => { h.halfDay = dk(); adj('mood', 1); }, h => { goHome(); setAct('rest'); adj('mood', 3); adj('trust', 1); }] },
   { id:'pot', am:1, c:h => !gpMornAsk(h) && !gpMornNeed(h) /* 他等一下會自己去買、或到門口問你，不重複問（D3-3b） */ && h.act === 'hunt' && h.lv >= 3 && (h.pots || 0) < 1, t:() => `藥水用完了，可以先買一瓶再出門嗎？（${shopPotP('h')} 金）`, o:['買吧', '省著點'], def:0,
     r:[h => { const p = shopPotP('h'); if (S.gold < p) { say('……事務所好像沒錢了'); return; } S.gold -= p; finAdd('shop', -p); h.pots = Math.min(POT_MAX, (h.pots || 0) + 1); adj('trust', 1); }, h => { adj('stress', 3); }] },
   { id:'kidsick', am:1, c:h => kidBaby(h) && chance(.3), t:() => '小孩今天發燒了……我可以晚點出門嗎？', o:['在家陪他', '我幫你請醫生（60 金）', '工作要緊'], def:0,
@@ -69,8 +69,8 @@ const DQ = [
   // ---- 收工後 ----　§I2-3
   { id:'date', pm:1, c:h => { const n = h.partner && npc(h.partner); return n && n.alive && (h.wallet || 0) >= 20; } /* §I2-3 v22.84（Duet 五局：答應了才說錢不夠）：約會要 20 金，錢包不夠就不問 */, t:h => `晚上可以約${npc(h.partner).name}嗎？`, o:['去吧', '今天早點睡', '我陪你們去吃飯'], def:0,
     r:[h => { const n = npc(h.partner); h.lzWant = { day:dk(), k:'date', id:n.id, nm:n.name }; adj('trust', 1); }, h => { h.lzWant = { day:dk(), k:'sleep' }; adj('mood', dw(h, 'romance') ? -6 : -2); }, h => { const n = npc(h.partner); h.lzWant = { day:dk(), k:'date', id:n.id, nm:n.name, with:1 }; }] },
-  { id:'pub', pm:1, c:h => !youth(h) && friendsN() >= 1 && (h.wallet || 0) >= 15, t:() => '朋友約我去酒館，可以晚點回家嗎？', o:['去吧', '別喝太多', '早點休息'], def:0,
-    r:[h => { const n = dqFriend(h); h.lzWant = { day:dk(), k:'tchat', id:n ? n.id : null, nm:n ? n.name : '' }; adj('mood', 2); }, h => { const n = dqFriend(h); h.lzWant = { day:dk(), k:'tchat', id:n ? n.id : null, nm:n ? n.name : '' }; h.carefulNext = 1; }, h => { h.lzWant = { day:dk(), k:'sleep' }; adj('mood', hx(h, 'X') > .6 ? -4 : -1); }] },
+  { id:'pub', pm:1, c:h => !youth(h) && friendsN() >= 1 && (h.wallet || 0) >= 15, t:() => '朋友約我去酒館，可以晚點回家嗎？', o:['去吧', '去吧，我請（20 金）', '早點休息'], def:0,   /* 方絢 12/23：「別喝太多」他照樣去，換成你請客 */
+    r:[h => { const n = dqFriend(h); h.lzWant = { day:dk(), k:'tchat', id:n ? n.id : null, nm:n ? n.name : '朋友' }; adj('mood', 2); }, h => { const n = dqFriend(h); adj('mood', 5); h.lzWant = { day:dk(), k:'tchat', id:n ? n.id : null, nm:n ? n.name : '朋友', paid:1, treat:'tchat' }; }, /* 請客的 20 金等那晚結束才付（map.js lzSettle），沒去成就不收 */ h => { h.lzWant = { day:dk(), k:'sleep' }; adj('mood', hx(h, 'X') > .6 ? -4 : -1); }] },
   { id:'alone', pm:1, c:h => h.stress > 55 && !(S.lz && S.lz.day === dk()), t:() => '今天好累，想一個人靜一靜', o:['好好休息', '去散散步吧', '陪你聊聊'], def:0,
     r:[h => { h.lzWant = { day:dk(), k:'read' }; adj('trust', 1); }, h => { h.lzWant = { day:dk(), k:'walk' }; }, h => { adj('stress', -8); adj('trust', 2); adj('mood', hx(h, 'X') < .4 ? -1 : 2); }] },
   { id:'shop', pm:1, c:h => (h.wallet || 0) >= 80 && !(S.lz && S.lz.day === dk()) && !errGot(h),   /* v20.47：今晚已經決定去做別的（例：已經在逛街）就不再問 */ t:() => '我想去逛街買點東西，可以嗎？', o:['買吧', '存起來比較好', '我送你一樣（50 金）'], def:0,
@@ -116,27 +116,33 @@ const DQ = [
 ];
 function dqFriend(h){ const fs = S.npcs.filter(n => n.alive && !n.dark && !['rival', 'rival2'].includes(n.role) && n.aff >= 50 && n.id !== h.partner && !((n.sick || 0) > dk())); return fs.length ? fs[S.day % fs.length] : null; }
 const DQ_POST = ['zone', 'tired', 'trick', 'lucky', 'rival', 'rain'];   // §A3-4：在據點、營地醒來的早上，只問跟打怪有關的（剪頭髮、小孩發燒那些要在村子裡才問）
+const DQ_GAP = 6 * WK;   // §I2-3：同一題隔半年（24 週）
 function dqAsk(h, slot){
   if (S.q || offline || h.bedDays > 0 || h.act === 'bed' || S.bqBed || (S.bq && S.bq.bk) /* 89-21：住院前那題還等著問，先不出新的 */) return false; if (typeof t1On === 'function' && t1On()) return t1Dq(h, slot); if (typeof t1Safe === 'function' && t1Safe()) return false;   /* v22.70：新手第 2 個月也不出隨機的頭上泡泡；v23.06（第一階段檢查 C）：選「不用教」的前兩個月也不出 */   /* v22.58：新手第一個月只出第 2 週那一個固定的泡泡 */   // v21.26（試玩報告）：躺在診所時不問早餐這種小事
   if (stgAsk(h)) return true;   // v21.54：剛換了人生階段，先問這一題
-  S.dqLast = S.dqLast || {};   // v20.99（12/8 試跑：剪頭髮連兩個月問）：同一件小事至少隔半年才再問
-  const pool = DQ.filter(q => q[slot] && (slot !== 'am' || !atPost(h) || DQ_POST.includes(q.id)) && dk() - (S.dqLast[q.id] ?? -99) >= 6 && (() => { try { return q.c(h); } catch (e) { return false; } })());
+  S.dqLast = S.dqLast || {};   // v20.99（12/8 試跑：剪頭髮連兩個月問）：同一件小事至少隔半年才再問（方絢 12/23：原本寫 6，改成一格一週以後只剩 6 週）
+  const pool = DQ.filter(q => q[slot] && (slot !== 'am' || !atPost(h) || DQ_POST.includes(q.id)) && dk() - (S.dqLast[q.id] ?? -99) >= DQ_GAP && (() => { try { return q.c(h); } catch (e) { return false; } })());
   if (!pool.length) return false;
   const q = pool[Math.floor(Math.random() * pool.length)], prev = S.dqLast[q.id]; S.dqLast[q.id] = dk();
-  ask('daily', typeof dqText === 'function' ? dqText(q, h) : q.t(h), typeof dqOpts === 'function' ? dqOpts(q) : q.o, { id:q.id, prev }, 1); return true;   // v20.52：選項也照經紀人的口氣   // v20.51：照個性換問法
+  ask('daily', typeof dqText === 'function' ? dqText(q, h) : q.t(h), typeof dqOpts === 'function' ? dqOpts(q) : q.o, { id:q.id, prev, v:2, wk:dk() }, 1); return true;   // v20.52：選項也照經紀人的口氣   // v20.51：照個性換問法
 }
 // §I2-3 v23.06 第二輪第 3 條：早餐那題沒回＝當作沒這回事；沒問成（太晚、有別的泡泡、這週額度用完）不算問過，隔天傍晚可以再問
 const mealQ = q => !!(q && q.key === 'daily' && (q.data || {}).id === 'meal');
+// §I2-3e：題目沒冒出來就由他自己決定的（額度用完、太晚、頭上已經有泡泡、你出門時就過了、躺上床先收掉），你沒看到，不算問過半年，照舊隔 6 週
+function dqUnseen(q){ if (!q || q.key !== 'daily' || !(q.data || {}).v || !S.dqLast) return; const w = q.data.wk ?? dk(); if (S.dqLast[q.data.id] === w) S.dqLast[q.data.id] = w - (DQ_GAP - 6); }
 function mealUnask(q){ const p = (q.data || {}).prev; S.dqLast = S.dqLast || {}; if (p == null) delete S.dqLast.meal; else S.dqLast.meal = p; }
+const dqCanGo = h => { const z = S.lz; return !(h.date && h.date.day === dk()) && !(z && z.day === dk() && (z.done || z.with || z.k === 'boss')); };   // 今晚還改得了嗎（跟 bubq.js bqLzSwap 同一套）
 QH.daily = function(i, d){
   if (i < 0 && d && d.id === 'meal') return;   // 你按「（不說話）」：跟沒回一樣，不替你選、不扣錢、不講反應，算問過（方絢 12/21 選）；額度用完沒問成的在 qSkip 退回成沒問過
   if (d && d.id === 'stage') return stgAns(i, d);   // v21.54
   const h = H(), q = DQ.find(x => x.id === d.id); if (!q) return;
+  if (i >= 0 && !d.v) i = ({ pub:[0, 0, 2], pubY:[0, 0, 2], rain:[0, 2, 0], trick:[0, 1, 0] }[d.id] || [])[i] ?? i;   // 舊存檔還掛著的舊題目：選項換過，照舊按鈕上的意思算
   const yes = i >= 0, def = typeof q.def === 'function' ? q.def(h) : q.def, k = yes ? i : def;
-  const pay2 = d.id === 'meal' || d.id === 'hair', treat = yes && pay2 && k === 0, own = yes && d.id === 'hair' && k === 1, broke = treat && d.id === 'hair' && S.gold < 15, short = broke || yes && pay2 && k === 1 && (h.wallet || 0) < (d.id === 'hair' ? 15 : 20);   // 89-30：你請客不算拒絕他（也不會嘆氣）；剪頭髮叫他自己付，不加信任也不算拒絕；他付不出來時不再接一句開心的
-  if (yes) { if (own || broke) ; else if (k === def || (treat && d.id === 'hair')) adj('trust', 1); else if (!treat) h.dqNo = (h.dqNo || 0) + 1; }   // 答應他想要的（他自己會選的那個）信任 +1；常拒絕他就比較少開口
+  if (i >= 0 && i < 2 && (d.id === 'pub' || d.id === 'pubY') && !dqCanGo(h)) { say(S.lz && S.lz.day === dk() && S.lz.k === 'sleep' ? '……我好像太累了，今晚先睡，下次再去' : '啊，我今晚已經有別的事了，下次再去'); return; }   // 檢查員 12/23：泡泡掛著時今晚已經定了，不能答應了卻沒去
+  const pub = d.id === 'pub' || d.id === 'pubY', half = yes && d.id === 'rain' && k === 1, pay2 = d.id === 'meal' || d.id === 'hair', treat = yes && (pay2 && k === 0 || pub && k === 1), own = yes && d.id === 'hair' && k === 1, broke = treat && d.id === 'hair' && S.gold < 15, short = broke || yes && pay2 && k === 1 && (h.wallet || 0) < (d.id === 'hair' ? 15 : 20);   // 89-30：你請客不算拒絕他（也不會嘆氣）；剪頭髮叫他自己付，不加信任也不算拒絕；他付不出來時不再接一句開心的
+  if (yes) { if (own || broke || half) ; else if (k === def || (treat && (pub || d.id === 'hair'))) adj('trust', 1); else if (!treat) h.dqNo = (h.dqNo || 0) + 1; }   // 答應他想要的（他自己會選的那個）信任 +1；常拒絕他就比較少開口
   try { q.r[k] && q.r[k](h); } catch (e) { console.error(e); }
-  if (typeof dqReact === 'function') dqReact(q, h, treat ? def : k, def, yes && !short);   // v20.51：回答後照個性接一句
+  if (typeof dqReact === 'function') dqReact(q, h, treat || half ? def : k, def, yes && !short);   // v20.51：回答後照個性接一句
 };
 // 一天決定一次：問不問、早上還是收工後
 function dqPlan(h){
@@ -211,7 +217,7 @@ function doCmd(k){
   if (k === 'cheer') { if (h.cheerDay === dk()) { say('知道啦，我會加油的'); return; } h.cheerDay = dk(); adj('mood', 2); say(pickS(['好！', '交給我吧', '嘿嘿，有你在真好'])); renderAll(); return; }
   const p = h.trust >= 70 ? 1 : h.trust >= 40 ? .7 : .35, pp = p - (dw(h, 'independence') ? .15 : 0);
   if (!chance(pp)) { adj('mood', -1); say(pickS(['我想自己決定', '……不要', '現在這樣比較好', '你不用管我啦'])); renderAll(); return; }
-  const lw = (kk, x = {}) => { h.lzWant = { day:dk(), k:kk, ...x }; if (S.lz && S.lz.day === dk() && !S.lz.done) { Object.assign(S.lz, { k:kk, id:x.id || null, nm:x.nm || '', vs:null, bye:null, paid:0, bye2:null, own:0, party:0 });   /* §I7-15：你重新叫他去（就算是同一位朋友），不算道別過 */ if (kk === 'sleep') S.lz.done = 1; } };
+  const lw = (kk, x = {}) => { h.lzWant = { day:dk(), k:kk, ...x }; if (S.lz && S.lz.day === dk() && !S.lz.done) { Object.assign(S.lz, { k:kk, id:x.id || null, nm:x.nm || '', vs:null, bye:null, paid:0, treat:0, trAt:0, bye2:null, own:0, party:0 });   /* §I7-15：你重新叫他去（就算是同一位朋友），不算道別過 */ if (kk === 'sleep') S.lz.done = 1; } };
   switch (k) {
     case 'retreat': goHome(); setAct('rest'); say('好，我先回去'); break;
     case 'zone': { if (typeof sitOn === 'function' && sitOn(h)) { say('今天下午答應要顧小孩，改天再去'); break; } const z = bestSafeZone(), nz = z !== h.zone ? z : Math.max(0, h.zone - 1); startHunt(nz); say(`那我去${ZONES[nz].n}`); break; }
@@ -775,7 +781,7 @@ function lifeLzHook(h){   // map.js lzTick：要開始休閒前。回 true＝先
   if (D && D.day === dk() && !D.done && D.when === 'pm' && !S.q) { if (hourOf() < 19 && !lzBoss(h) /* 你約了他就不等 */ && ((typeof popBusy === 'function' && popBusy()) || document.querySelector('#mission.on'))) return true;   /* 一次一件：剛跳過卡片、剛答完別的，隔 6 秒再問 */ D.done = 1; if (dqAsk(h, 'pm')) return true; }
   return false;
 }
-function lzForce(h){ const w = h.lzWant; if (!w || w.day !== dk()) return null; h.lzWant = null; const o = { k:w.k, id:w.id || null, nm:w.nm || '' }; if (w.with) o.with = 1; if (w.hs != null) o.hs = w.hs; if (w.vs) o.vs = w.vs; if (w.asked) o.asked = 1; if (w.bye) o.bye = 1; if (w.talk) o.talk = 1; if (w.paid) o.paid = 1; if (w.own) o.own = 1; if (w.party) o.party = 1; return o; }
+function lzForce(h){ const w = h.lzWant; if (!w || w.day !== dk()) return null; h.lzWant = null; const o = { k:w.k, id:w.id || null, nm:w.nm || '' }; if (w.with) o.with = 1; if (w.hs != null) o.hs = w.hs; if (w.vs) o.vs = w.vs; if (w.asked) o.asked = 1; if (w.bye) o.bye = 1; if (w.talk) o.talk = 1; if (w.paid) o.paid = 1; if (w.treat) o.treat = w.treat; if (w.own) o.own = 1; if (w.party) o.party = 1; return o; }
 function lifeEv(kind, tag, text){   // sim.js ev 呼叫：相簿、記者
   if (!S || !H()) return;
   if (['晉升', '魔王', '武鬥大會', '精英怪', '新秀挑戰', '防衛戰', '賽馬大會'].includes(tag) || /冠軍|打倒/.test(text)) S.ivBig = S.bigDay = S.day;   // bigDay：慶功宴（v17.103）
