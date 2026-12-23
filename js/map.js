@@ -3721,7 +3721,7 @@ function scnFightX(s, h, tg, o){ const g = scnGap(s), sd = h.x > tg.x ? 1 : -1; 
   return dd <= far + 4 && dd >= g - 2 ? h.x : tg.x + sd * (dd < g - 2 ? g : far); }   // 射了之後站著不動，等怪衝過來
 function stageAim(s, h, o, now){ const L = o.lv; if (!L || L.done || s.t === 'boss' || (L.w ? L.endWait : s.t === 'rescue' && !L.ph)) return; if (!L.first) { const c = L.w && s.mobs.find(m => m.fi === L.fi && !m.kt); if (!L.w || (c && Math.abs(c.x - h.x) < 100)) return; }
   let pool = s.mobs.filter(m => !m.kt && !m.fl && m.fi != null && m.fi >= L.fi && !(m.born && now - m.born < 900)); if (s.t === 'guard') pool = pool.filter(m => m.go);
-  if (s.t === 'escort' && s.cart) { const a = pool.filter(m => m.x > s.cart[0] - 10); if (a.length) pool = a; } if (!pool.length) return;
+  if (s.t === 'escort' && s.cart) { const a = pool.filter(m => m.x > s.cart[0] - 10 || (L.w && m.bite) /* §演-7：從後面咬篷車的也要回頭打 */); if (a.length) pool = a; } if (!pool.length) return;
   const ref = s.t === 'escort' && s.cart ? s.cart[0] + 22 : h.x, d = m => Math.abs(m.x - ref) + (Math.abs(h.y - (m.y + 4)) > 14 ? 999 : 0), best = L.w ? wqPick(s, h, o, pool, d) : pool.reduce((a, m) => d(m) < d(a) ? m : a), cur = pool.find(m => m.fi === L.fi);
   if (cur && (cur === best || !L.w || !L.q[cur.fi].ext) && d(cur) <= d(best) + 12) return; lvSwap(L, s, best.fi); }
 // 怪怎麼動：正在打的那隻走到他面前、下一隻排後面；靠近被保護的人就去打；守衛一直往農田走；其他站在原地
@@ -3820,7 +3820,7 @@ function scnTick(dt, now){
       const e = s.R[0] + 12; s.vicDead = o.lv.done && !o.win; s.phase = o.lv.done && o.win ? 1 : 0;
       if (s.vicDead) {   // 失敗：一半機率有路過的冒險者幫忙救走（o.saved，結算時照這個算）
         if (o.saved == null) o.saved = chance(.5); s.saved = o.saved; if (!s.vic) s.vic = [s.sx + 30, s.sy];
-        if (s.saved) { s.svT = s.svT || now; const t = (now - s.svT) / 1000 * gm; if (!s.fled) { s.fled = 1; alive.forEach(m => { m.fl = now; m.fd = m.x >= s.vic[0] ? 1 : -1; }); }
+        if (s.saved) { s.svT = s.svT || now; const t = (now - s.svT) / 1000 * gm; if (!s.fled) { s.fled = 1; if (!wqOn(o)) /* §演-7：剩下的怪留在原地 */ alive.forEach(m => { m.fl = now; m.fd = m.x >= s.vic[0] ? 1 : -1; }); }
           if (t < 2) { s.pb = [e - 20 + (s.vic[0] - 14 - (e - 20)) * t / 2, s.sy]; s.vicMv = false; } else if (t > 2.4) { s.vicUp = 1; s.vicMv = run && s.vic[0] > e - 30; if (s.vicMv) s.vic[0] -= 20 * sdt; s.pb = [s.vic[0] - 14, s.sy]; } } }
       else stageRescue(s, h, o, now, sdt, run); }   // v21.05（演-3）
     else if (s.t === 'rescue') { s.phase = f < .5 ? 0 : 1; if (s.phase) { const k = Math.min(1, (f - .5) * 2), e = [s.R[0] + 12, s.sy]; s.vic = [s.sx + (e[0] - s.sx) * k - 14, s.sy]; } else s.vic = [s.sx + 30, s.sy]; }

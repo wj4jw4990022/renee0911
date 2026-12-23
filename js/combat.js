@@ -603,7 +603,7 @@ function simMission(h, o){
   }
   const z = o.z >= 0 ? o.z : 2, k = o.defW ? clamp(o.D / ZONES[z].D, .5, 4) / sgM() : 1, road = o.z >= 0 && wqOk(o) && !wqCount(o) && !(o.lv && !o.lv.w) /* §演-7：趕路、找東西的照路上大約會碰到幾隻 */, days = road ? wqN(o) / 4 : o.nk ? o.nk / 4 : clamp(o.days || 3, 1, 6), q = [];   /* v22.53：夜裡的委託照 o.nk */   // v22.46：跟 lvInit 一樣，怪就是那層原本的
   if (road) wqRoad(o).forEach(([rz, rc, n]) => { for (let i = 0; i < n; i++) q.push(Object.assign(zRand(rz), { cell:rc })); });
-  else for (let d = 0; d < days; d++) { for (let i = 0; i < 4; i++) q.push(Object.assign(zRand(z), { cell:o.cell || 0 })); }   // v22.39：帶著委託那一層（怪物出手秒數）   // v19.0：任務頭目拿掉（C4）
+  else for (let d = 0; d < days; d++) { for (let i = 0; i < 4; i++) q.push(Object.assign(zRand(z), { cell:wqOk(o) ? wqCell(o) : o.cell || 0 })); }   // v22.39：帶著委託那一層（怪物出手秒數）   // v19.0：任務頭目拿掉（C4）
   q.forEach(m => { m.hp *= k; m.atk *= 1 + (k - 1) / 2; });
   let hp = h.hp || 1, pots = potTot(h), r = null, left = q.slice(), kills = 0;
   const info = why => ({ why, kills, total:q.length, foe:left[0] ? (left[0] === q[q.length - 1] ? '頭目' : '') + (left[0].nm || '') : '' });   // v18.22：失敗原因
@@ -787,7 +787,7 @@ function mStep(){
 // 離線（或畫面沒在跑）：從目前的進度用模擬一次算完
 function lvFinish(h, o, nd){ const L = o.lv; if (L && L.endWait && !L.done) { L.dieEnd = L.pkEnd = 0; lvEnd(o, true); return; }   // v22.39：最後一隻已經打倒、在等倒下的動畫 → 直接算完成（換週補算時不會改用擲骰）
     // v18.52：nd＝只算幾天（不限時用，沒打完就停在那、不算失敗）
-  if (!L || L.done) return; if (L.w) wqPlan(o); const s = missionStats(h, o), fi0 = L.fi; let kd = 0; const drop = n => lvDrops(h, o, L.q.slice(fi0, fi0 + n));   // v18.47：離線一次算完，打倒的照樣掉素材
+  if (!L || L.done) return; if (L.w) wqPlan(o); const s = missionStats(h, o), fi0 = L.fi, k0 = L.kills || 0; let kd = 0; const drop = n => lvDrops(h, o, L.q.slice(fi0, fi0 + n), k0);   // v18.47：離線一次算完，打倒的照樣掉素材
   let left = L.q.slice(L.fi, Math.max(L.fi + 1, L.q.map(m => !m.ext).lastIndexOf(true) + 1)).map((m, i) =>   /* v22.46：路上別種的怪排在最後一隻目標後面的不用打 */ Object.assign({}, m, { hp:i === 0 ? Math.max(1, L.mhp) : m.hp - (m.pre || 0) })), hp = h.hp || 1, pots = potTot(h), r = null;
   const esc = typeof withPerson === 'function' ? withPerson(o) : typeof scnType === 'function' && scnType(o) === 'escort';   // v18.38：護送類沒有時間限制，算到打完或失敗；v22.05：救援、守衛伐木工人也是，而且不撤退
   const tmd = typeof tmKind === 'function' ? tmKind(o) : null;

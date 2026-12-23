@@ -18,7 +18,11 @@ function wqAt(o, m){ if (!m || m.z == null || (m.z === o.z && (m.cell || 0) === 
 const WQ_ROAD = { escort:7, search:7, probe:8 };
 // 回傳 [[區, 層, 幾隻]…]
 function wqRoad(o){ const t = scnType(o), c = o.cell || 0, z = o.z; if (t !== 'rescue') return [[z, c, WQ_ROAD[t] || 5]];
-  const R = [[z, c, 7]]; if (c) R.push([z, 0, 4]); if (z === 1) R.push([0, 0, 4]); return R; }
+  const R = [[z, c, 7]]; if (c) R.push([z, 0, 4]);
+  for (let k = Object.keys(KZ).find(q => KZ[q] === z); PARENT[k] && PARENT[k] !== 'c'; ) { k = PARENT[k]; R.push([KZ[k], 0, 4]); }   // 回大門要穿過的每一區（村子、王都前面那幾區）：各走過第 1 層
+  return R; }
+// 真的在哪一層做：草原的農田在第 1 層（田在那裡，map.js scnMake 也畫在那裡），其他照委託寫的
+const wqCell = o => o.z === 0 && (o.ag === 'harvest' || /田|農/.test(o.n || '')) ? 0 : o.cell || 0;
 const wqN = o => !wqOk(o) || wqCount(o) ? (o.nk || clamp(o.days || 1, 1, 6) * 4) : wqRoad(o).reduce((a, r) => a + r[2], 0);
 
 // ---------- 做一隻怪的資料：照那層會出的怪抽 ----------
@@ -32,7 +36,7 @@ function wqMon(o, z, c, i){ const L = o.lv, home = z === o.z && c === (o.cell ||
   return m; }
 // 開打（combat.js lvInit 叫）
 function wqInit(h, o){ const L = o.lv = { w:1, q:[], fi:0, mhp:1, kills:0, n:0, first:1, sg:surgeIs() ? 1 : 0 }, t = scnType(o); L.goal = wqCount(o) ? wqN(o) : 0; L.total = L.goal; L.base = o.nk || clamp(o.days || 1, 1, 6) * 4;
-  L.q.push(wqMon(o, o.z, o.cell || 0)); L.mhp = L.q[0].hp;
+  L.q.push(wqMon(o, o.z, wqCell(o))); L.mhp = L.q[0].hp;
   if (t === 'probe') L.truth = chance(.5) ? 'mon' : 'none';
   if (t === 'guard' && (o.ag === 'harvest' || /田|農/.test(o.n || ''))) L.crop = 100;
   if (t === 'rescue' || t === 'escort') L.vhp = 100; }
@@ -40,7 +44,7 @@ function wqInit(h, o){ const L = o.lv = { w:1, q:[], fi:0, mhp:1, kills:0, n:0, 
 const wqClr = L => L.goal ? L.kills >= L.goal : !(L.truth === 'mon' && !L.hk);
 const lvClr = L => L.w ? wqClr(L) : L.q.slice(L.fi).every(m => m.ext);
 // 路上多打的（超過這件委託原本的份量）照平常打怪給經驗；原本那份在交委託時一次給
-function wqExp(h, o, m){ const L = o.lv; if (!L.w || L.goal || L.kills <= L.base || !m || !(o.z >= 0)) return; gainExp(monOf(o.z, { s:clamp(m.i || 0, 0, 3) }).exp * lvSg(o) / sgX() * EXP_X * WK_Y); }
+function wqExp(h, o, m, n){ const L = o.lv; if (!L.w || L.goal || (n ?? L.kills) <= L.base || !m || !(o.z >= 0)) return; gainExp(monOf(o.z, { s:clamp(m.i || 0, 0, 3) }).exp * lvSg(o) / sgX() * EXP_X * WK_Y); }
 
 // ---------- 他現在走到哪一層：回程一層一層換 ----------
 function wqStage(s, z, c){ if (!s.lg) s.lg = { z:s.z, c:s.c || 0, dy:s.dy || 0, sy:s.sy };   /* 原本做事的那一層：路邊的田、草叢還是畫在那裡 */ const R = ZONES[z].rect0, x0 = c ? R[0] + 10 : Math.max(R[0], safeEnd(z) + 34), y = SCN_Y0 + (SCN_Y1 - SCN_Y0) * .5; s.z = z; s.c = c; s.dy = c * DH; s.R = [x0, WY0 + c * DH, R[2], WY1 + c * DH]; s.sy = y + c * DH; s.mob = zoneMon(z); }
@@ -53,9 +57,12 @@ function wqClean(o, z, c){ const L = o.lv; L.q.length = L.fi; L.q.push(wqMon(o, 
 // 留在原地：委託做完、他離開那一層時，剩下的怪照樣站在那裡，不淡掉、不換位置；等畫面看不到那裡了才換回平常那排
 let WQH = [];
 const wqPh = (z, type, left) => { for (let k = 0; k < 300; k++) { const p = Math.random() * 6; if (monKey('z' + z, p) === type && (left == null || k > 200 || p > 3 === !!left)) return p; } return Math.random() * 6; };   // 平常的怪 ph 大於 3 臉朝左
-function wqHold(s, now){ const hx = H() ? H().x : 0, c = s.c || 0, L = s.mobs.filter(m => !m.kt && !m.fl && !m.boss); if (!s.built || !L.length) return;
-  WQH = WQH.filter(w => w.z !== s.z || w.c !== c); WQH.push({ z:s.z, c, t:now, L:L.map(m => ({ x:m.x, y:m.y, type:m.type, ph:m.ph, left:hx < m.x })) });
-  if (zoneOpen(s.z) && cellOf(s.z) === c) wqMons(s.z, c); }
+function wqHold(s, now){ const hx = H() ? H().x : 0, c = s.c || 0, L = s.mobs.filter(m => !m.kt && !m.fl && !m.boss), here = zoneOpen(s.z) && cellOf(s.z) === c; if (!s.built) return;
+  WQH = WQH.filter(w => w.z !== s.z || w.c !== c); if (!here) wqLive(s.z, now); if (!L.length) { if (here) mons.filter(m => m.z === s.z && !m.amb).forEach(m => respawn(m, 1)); else AMB_IN = { z:s.z, c, t:now }; return; }   // 剛好一隻都不剩：平常那排慢慢出現
+  WQH.push({ z:s.z, c, t:now, L:L.map(m => ({ x:m.x, y:m.y, type:m.type, ph:m.ph, left:hx < m.x })) });
+  if (here) { const n = mons.filter(m => m.z === s.z && !m.amb).length; if (L.length > n) mobFade(L.slice(n), now); wqMons(s.z, c); } }   // 比平常多站的那一兩隻慢慢淡掉
+// 委託做完，「他在哪一層」變回第 1 層：平常那幾隻接到那一層原本擺著的怪的位置，不整排換掉
+function wqLive(z, now){ if (!zoneOpen(z)) return; const c = cellOf(z); if (!wqHeld(z, c)) WQH.push({ z, c, t:now, L:AMB_ROW[c].map((k, i, A) => ({ x:ambRowX(z, c, i, A.length, now), y:WY1 + c * DH - 1, type:'z' + z + ambKey(z, k), ph:i + c * 3, left:Math.cos(now / 2400 + i * 1.7 + c + z) < 0 })) }); wqMons(z, c); WQH = WQH.filter(w => w.z !== z || w.c !== c); }
 // 平常會打的那幾隻（mons）站到同樣的位置、變成同樣的種類，接著給他平常打怪用
 function wqMons(z, c){ const w = WQH.find(q => q.z === z && q.c === c); if (!w) return; const M = mons.filter(m => m.z === z && !m.amb); M.forEach((m, i) => { const e = w.L[i]; if (!e) { respawn(m, 1); return; } m.x = m.wx = e.x; m.y = monGY(z); m.ph = wqPh(z, e.type, e.left); m.born = 0; m.mMet = 0; }); }
 const wqHeld = (z, c) => WQH.find(w => w.z === z && w.c === c);
@@ -112,13 +119,17 @@ function wqLost(h, o){ const d = h.dlv; if (!d || d.k !== 'rescue' || d.mid !== 
 // 關掉遊戲時正帶著人：剩下的路直接算完（不補演、也不放到下次重走）
 function wqOff(h){ const o = h.mission; if (!wqLead(o)) return false; lvFinish(h, o); if (!o.lv.done) return false; o.lv.dlvDone = 1; h.dlv = null; resolveMission(); return true; }
 
+// 帶著人的時候家裡有急事、染上流行病（sim.js misPark 叫）：他先把人送到大門才走，這件算做完（不會把人丟在半路，也不用回來重找）
+function wqPark(h){ const o = h.mission; if (!wqLead(o)) return false; const pet = h.dlv && h.dlv.pet; o.lv.gate = 1; o.lv.dieEnd = o.lv.pkEnd = 0; lvEnd(o, true); if (!o.lv.done) { o.lv.endWait = 0; lvEnd(o, true); } if (!o.lv.done) return false;
+  o.lv.dlvDone = 1; h.dlv = null; sys(`${h.name}先把${pet ? '牠牽' : '人送'}到大門，才${h.bedDays > 0 ? '去躺下' : '離開'}`); resolveMission(); return true; }
+
 // ---------- 離線、補算：剩下大約會碰到幾隻 ----------
-function wqPlan(o){ const L = o.lv, A = []; if (L.goal) { let n = Math.max(1, L.goal - L.kills); while (n > 0) { const m = wqMon(o, o.z, o.cell || 0); A.push(m); if (!m.ext) n--; } }
+function wqPlan(o){ const L = o.lv, A = []; if (L.goal) { let n = Math.max(1, L.goal - L.kills); while (n > 0) { const m = wqMon(o, o.z, wqCell(o)); A.push(m); if (!m.ext) n--; } }
   else { let sk = L.kills; wqRoad(o).forEach(([z, c, n]) => { for (let i = 0; i < n; i++) { if (sk-- > 0) continue; A.push(wqMon(o, z, c)); } }); if (L.truth === 'mon' && !L.hk) { const m = wqMon(o, o.z, o.cell || 0, wqTier(o.z, 3)); delete m.ext; A.push(m); } if (!A.length) A.push(wqMon(o, o.z, o.cell || 0)); }
   L.q.length = L.fi; L.q.push(...A); L.mhp = A[0].hp; L.plan = 1; }
 
 // ---------- 進度的字、做到幾成 ----------
-function wqFrac(h){ const o = h.mission, L = o.lv, t = scnType(o), n = (L.sp || []).length, d = (L.sp || []).filter(p => p.d).length; if (L.goal) return clamp(L.kills / L.goal, 0, 1); if (L.done) return 1; if (t === 'escort') return L.ef || 0; if (t === 'probe') return clamp((L.clue || 0) / 3, 0, .95);
+function wqFrac(h){ const o = h.mission, L = o.lv, t = scnType(o), n = (L.sp || []).length, d = (L.sp || []).filter(p => p.d).length; if (L.goal) return clamp(L.kills / L.goal, 0, 1); if (L.done && o.win !== 0) return 1;   /* 失敗的停在原本的進度，不然畫面會演他倒下 */ if (t === 'escort') return L.ef || 0; if (t === 'probe') return clamp((L.clue || 0) / 3, 0, .95);
   if (t === 'rescue') return L.ph ? .6 : 0; return L.ph ? .8 : n ? d / n : 0; }
 function wqTxt(o){ const L = o.lv, t = scnType(o), h = H(); if (!L || !L.w) return ''; if (L.goal) return (L.crop != null ? `收成 ${Math.round(L.crop)}%・` : '') + `打倒 ${Math.min(L.kills, L.goal)}/${L.goal}`;
   if (L.ph) return h.dlv && h.dlv.pet ? `牽${h.dlv.pet === 'cow' ? '牛' : '羊'}回大門` : dlvDestOf(o.z) === 'vil' ? '帶他回大門' : '帶他回王都';

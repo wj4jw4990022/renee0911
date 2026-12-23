@@ -48,7 +48,7 @@ function dlvTick(h, dt){ dlv2Tick(h, dt); const d = h.dlv; if (!d) return;
   ['fa', 'bt', 't0'].forEach(k => delete d[k]);   // 舊版存的 performance.now
   if (d.ew != null) d.ew += sd; if (d.fw != null) d.fw += sd;
   if (d.k === 'rescue' && h.act === 'mission' && h.actDays < 2) h.actDays = 2;   // 檢查員 12/15：送人途中換週不結案（送到才收）
-  const bad = DEAD_ACT.includes(h.act) || h.bedDays > 0 || heroHidden(h) || (d.k === 'rescue' && (h.act !== 'mission' || d.mid !== dlvMid(h.mission)));   // v22.06：旅人在任務收工後也照樣跟著走回去（idle、rest 不算放下）
+  const bad = DEAD_ACT.includes(h.act) || (h.bedDays > 0 && !(d.k === 'rescue' && h.act === 'mission')) /* §演-7：著涼、累倒要「做完才躺」，帶人的路上照樣帶到大門 */ || heroHidden(h) || (d.k === 'rescue' && (h.act !== 'mission' || d.mid !== dlvMid(h.mission)));   // v22.06：旅人在任務收工後也照樣跟著走回去（idle、rest 不算放下）
   if (bad && d.ph !== 'bye') dlvBye(h, d, 1);
   if (d.ph === 'bye') { if (d.pet) sd /= Math.max(1, G_MUL / 2.5);   // 牽牛進大門：快轉最多快 2.5 倍，看得到農夫來牽
     d.bw = (d.bw || 0) + sd;
@@ -58,7 +58,7 @@ function dlvTick(h, dt){ dlv2Tick(h, dt); const d = h.dlv; if (!d) return;
   folStep(h, d, d.pet ? SK_GAP : folGap(d, DLV_GAP, sd));
   if (dlvAt(h, d)) dlvBye(h, d, 0); }
 function dlvBye(h, d, cut){ if (!cut && d.k === 'rescue') wqGate(h);   /* §演-7：走到大門才算成功 */ d.ph = 'bye'; d.bw = 0; d.cut = cut; if (h.act !== 'mission') d.go = [h.tx, h.ty]; d.left = h.x < d.x;   // v22.06：收工回家路上（idle、rest）道謝完也接著走回去
-  if (offline || DEAD_ACT.includes(h.act) || h.bedDays > 0) return;   // 他倒下、躺著時不講話
+  if (offline || DEAD_ACT.includes(h.act) || (h.bedDays > 0 && h.act !== 'mission')) return;   // 他倒下、躺著時不講話
   if (d.pet) { if (!cut) skSay(['下次別再亂跑喔！', '下次別再亂跑喔！回去吃飽一點']); return; }
   if (cut) say(pickS(['剩下的路，你自己小心走', '前面就是大路了，你先走']));
   else if (d.dest === 'cap') say(pickS(['到王都了，這裡就安全了', '王都到了，路上小心', '平安送到王都了！']));
