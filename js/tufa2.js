@@ -133,7 +133,7 @@ const TF_SHOW = {
   master(h, vil, can){ if (!can) return tfLater(h, 'master'); const el = vil ? (S.npcs || []).find(n => n.role === 'elder' && n.alive && !n.ill && !n.far && !(n.sick > dk())) : null, P = el || TFP.oldh; if (el && tfOnScr(el)) return tfLater(h, 'master');
     tfScene({ k:'master', ids:el ? [el.id] : [], mk:T => { const W = T.W; T.sw = [W + 400, W + 1400, W + 2400, W + 3400]; T.E = W + 6400; T.dur = T.E + W; T.cues = [[W + 4600, () => { TF_NPC = el; tfRunEv('master'); }]]; },
       draw:(p, now) => { const w = tfWalk(p, TS.W, TS.E, 20, 1), i = TS.sw.findIndex(t => p >= t && p < t + 1000);
-        tfDraw(P, w.x, TS.y, now, { moving:w.mv, left:w.left, atkT:i % 2 === 1 ? now - (p - TS.sw[i]) : undefined }); if (!w.mv) tfSword(w.x - 9, TS.y - 4);
+        tfDraw(P, w.x, TS.y, now, { moving:w.mv, left:w.left, atkT:i % 2 === 1 ? now - (p - TS.sw[i]) : undefined }); if (!w.mv && i % 2 !== 1 /* 揮劍那一下手上已經有劍 */) tfSword(w.x - 9, TS.y - 4);
         if (p > TS.W + 4400 && p < TS.E) tfSay(w.x, TS.y - 34, el ? '腳步再穩一點！' : '年輕人，重心要放低一點'); },
       pose:(p, now) => { const i = TS.sw.findIndex(t => p >= t && p < t + 1000); return { opt:{ left:false, atkT:i % 2 === 0 ? now - (p - TS.sw[i]) : undefined }, prop:p > TS.W + 4800 && p < TS.E ? (x, y) => emoAt('想到了', x, y - 24, now) : null }; } });
     return true; },
@@ -222,7 +222,7 @@ function tf2Tick(){ const h = H(); if (!h || offline) return; const hr = hourOf(
   // 稅務公告：傳令兵 8:50 把公告板插好才寫訊息；加稅：收稅官 9:48 拿到錢才收
   const Hr = S.taxHer; if (Hr && !Hr.said && (dk() > Hr.wk || (dk() === Hr.wk && hr >= 8.85))) { Hr.said = 1; ev('warn', '稅務公告', '王國的傳令兵在廣場插了公告板：下個月要向事務所多收一次稅，收錢的一成（最多 1,000 金）'); }
   if (Hr && dk() > Hr.wk) S.taxHer = null;
-  const C = S.taxCol; if (C && (dk() > C.wk || (dk() === C.wk && hr >= 9.8))) taxPay();
+  const C = S.taxCol; if (C && (dk() > C.wk || (dk() === C.wk && hr >= 9.8))) { if (dk() === C.wk && hr < 10.2) TF_TAXW = { wk:C.wk }; taxPay(); }
   // 據點喝一杯：坐完、進屋那一刻才寫（tufa.js 原本的 tfMoon）
   const M = h.moonSit; if (M && M.pend && (M.wk !== dk() || hr >= (M.b || 21) || !postIn(h) || postZ(h) !== M.z)) { M.pend = 0; MOON0(h, M.z); }
 }
@@ -233,6 +233,8 @@ function tfThief(){ const x0 = VD.home, y = V_WALK + VOFF[VT.home || 0], far = t
     draw:(p, now) => { const wx = x0 + 12, wy = y - 26, x = p < 1400 ? wx : wx - (p - 1400) * .09, yy = p < 800 ? wy : p < 1400 ? tfLerp(wy, y, tfK(p, 800, 1400)) : y;
       if (p < 1400) pR2(wx - 7, wy - 18, 14, 4, TFO);   // 撬開的窗框
       tfFade(tfK(p, 0, 500) + .01, () => { tfDraw(TFP.thief, x, yy, now, { moving:p > 1400, left:true, crouch:p < 800 }); tfBag(x + 5, yy - 12, '#8a7a5a'); }); } }; TF_T = performance.now(); }
+let TF_TAXW = null;   // 錢收了，收稅官還要鞠躬、走出畫面（只在這個頁面）
+const tfMeIn = () => !S.agOut && !(typeof meWith === 'function' && meWith()) && !(typeof meAway === 'function' && meAway()) && !(typeof cbMe === 'function' && cbMe());   // 你在事務所
 function taxPay(){ S.taxCol = null; const t = Math.min(1000, Math.round(Math.max(0, S.gold) * .1)); if (!t) return; S.gold -= t; finEv(-t, '王國加稅'); ev('bad', '加稅', `王國的收稅官來事務所收了加稅，事務所被收走 ${fmt(t)} 金`); renderAll(); }
 function tfFlushOff(){ const h = H(); if (!S || !h) return; if (TS) tfSceneEnd(true);
   const Hr = S.taxHer; if (Hr && !Hr.said) { Hr.said = 1; ev('warn', '稅務公告', '王國的傳令兵在廣場插了公告板：下個月要向事務所多收一次稅，收錢的一成（最多 1,000 金）'); } S.taxHer = null;
@@ -250,14 +252,14 @@ function tfTaxDraw(now){ const hr = hourOf(), Hr = S.taxHer;
     tfDraw(TFP.her, x - 8, y, now, { moving:hr < 8.6 || hr >= 16.4, left:hr < 8.6, crouch:(hr >= 8.6 && hr < 8.85) || (hr >= 16.2 && hr < 16.4) });
     if (hr < 8.6 || hr >= 16.4) { pR2(x - 10, y - 26, 14, 10, TFO); pR2(x - 8, y - 24, 10, 6, '#c8a070'); }   // 扛著的公告板
     if (up && Math.floor(now / 1500) % 2) tfSay(x - 8, y - 34, '！'); }
-  const C = S.taxCol; if (C && C.wk === dk() && hr >= 9 && hr < 10.8) { const y = V_WALK + VOFF[VT.office || 0], dx = VD.office, far = tfFar(dx + 14), x = hr < 9.5 ? dx + tfLerp(far, 14, (hr - 9) / .5) : hr < 10.2 ? dx + 14 : dx + tfLerp(14, far, (hr - 10.2) / .6);
+  const C = S.taxCol || TF_TAXW; if (C && C.wk === dk() && hr >= 9 && hr < 10.8) { const y = V_WALK + VOFF[VT.office || 0], dx = VD.office, far = tfFar(dx + 14), x = hr < 9.5 ? dx + tfLerp(far, 14, (hr - 9) / .5) : hr < 10.2 ? dx + 14 : dx + tfLerp(14, far, (hr - 10.2) / .6);
     tfDraw(TFP.tax, x, y, now, { moving:hr < 9.5 || hr >= 10.2, left:hr < 10.2 });
-    const meIn = !S.agOut && !(typeof meWith === 'function' && meWith()) && !(typeof meAway === 'function' && meAway()) && !(typeof cbMe === 'function' && cbMe());
+    const meIn = tfMeIn();
     if (meIn && hr >= 9.45 && hr < 10.05) tfFade(Math.min(tfK(hr, 9.45, 9.55), 1 - tfK(hr, 9.95, 10.05)), () => tfDraw(bossP(), dx - 2, y, now, { left:false }));   // 你從門口出來交錢
     if (hr >= 9.6 && hr < 9.8 && meIn) tfBag(tfLerp(dx + 4, x - 6, (hr - 9.6) / .2), y - 10, '#f2c14e'); else if (hr >= 9.8 && meIn) tfBag(x - 6, y - 10, '#f2c14e'); if (hr >= 9.5 && hr < 9.8) tfSay(x, y - 34, '王國收稅'); } }
 
 // ---------------- 你跑業務：驛馬車壞在半路（路上停著馬車、車夫修輪子、你在旁邊等）、商會的人請喝茶（門口露天茶桌） ----------------
-const tfCoachX = o => { const L = agRoute(o.ck || o.k, o.m, null), s = L.find(x => x.w === 'coach'); return s ? Math.round(s.x0 + (s.x1 - s.x0) * .5) : null; };
+const tfCoachX = o => { const L = agRoute(o.ck || o.k, o.m, null), s = L.find(x => x.w === 'coach'); if (!s) return null; let m = Math.round(s.x0 + (s.x1 - s.x0) * .5); const lo = Math.min(s.x0, s.x1), hi = Math.max(s.x0, s.x1), a = CAP.x0 - 100, b = CAP.x1 + 110; if (m > a && m < b) m = lo <= a && (hi < b || m - a < b - m) ? a : hi >= b ? b : m;   /* 不壞在王都裡面，改到旁邊的路上 */ const Z = sceneOf(m, false); return Math.round(clamp(m, Z[0] + 90, Z[1] - 90)); };   // 離這一區的邊邊遠一點，馬車、輪子、車夫才不會在畫面外（v23.15）
 function tfAgentDraw(now){ const o = S.agOut, y = 141; if (!o || offline) { TF_STK = false; TF_COACH = null; return; }
   const stk = o.tf === 'coach' && tfStuck(o) != null, cx = stk ? tfCoachX(o) : null;
   if (stk && cx != null) { TF_STK = cx; if (V.look && V.look.me) V.look.b.x = cx - 1;   // 鏡頭跟著你：停在壞掉的馬車那裡

@@ -158,7 +158,7 @@ function g5Up(h, now){ const G = g5();
   say('老葛說，可以幫我把武器打亮！'); if (featOn('up')) { G.up = 1; G.m = S.day; save(); return; }   // 強化早就開著的（選不用教、舊存檔）：只說這句，下次強化武器就演
   G5U = { t:now, wk:dk() }; }
 function g5UpCard(h){ const it = g5W(h); if (!it) return; const rich = S.gold >= forgeP(it) && !forgeLack(forgeNeed(it)), lead = rich && !!(S.tut && S.tut.on), f = featRow('up'); popMark(); S.featDay = dk();
-  flipCard(IC('鐵匠', 5), f.t, [f.pg[0], f.pg[1], !rich ? '錢夠了再來，按鈕在「打造」頁。' : lead ? '我帶你去，照黃框按就好。' : f.pg[2]], () => { const G = g5(), o = S.featOpen = S.featOpen || []; if (!o.includes(24)) o.push(24); S.featWk = dk(); G.up = 1; G.m = S.day; if (lead) G.upg = 1; ev('good', '新功能', '新功能：強化'); tutDraw(); save(); }); }
+  flipCard(IC('強化劍', 5), f.t, [f.pg[0], f.pg[1], !rich ? '錢夠了再來，按鈕在「打造」頁。' : lead ? '我帶你去，照黃框按就好。' : f.pg[2]], () => { const G = g5(), o = S.featOpen = S.featOpen || []; if (!o.includes(24)) o.push(24); S.featWk = dk(); G.up = 1; G.m = S.day; if (lead) G.upg = 1; ev('good', '新功能', '新功能：強化'); tutDraw(); save(); }); }
 // 黃框：選單 → 打造 → 強化 → 武器 → 按「強化」；按 ✕「這步先不用」就收掉
 const G5_TU = { n:'g5up', when:() => true, at:() => { const q = s => document.querySelector(s), b = q('#mission.on #mBox [data-sm="up"]:not([disabled])');
   if (b) return [b, '按「強化」。']; if (q('#mission.on')) return [null, ''];

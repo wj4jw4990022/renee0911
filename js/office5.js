@@ -201,7 +201,7 @@ Object.assign(LZ_SAY, { lchat:['約了朋友來事務所打牌', '今晚交誼�
 { const p0 = lzPick; lzPick = function(h){ const z = p0(h), L = k => S.office[k] || 0;
     if (L('lounge') >= 3 && h.stress > 70 && chance(.5)) return { k:'sofa', id:null, nm:'' };
     if (z.k === 'chat' && L('lounge') >= 2 && chance(.5)) { z.k = 'lchat'; if (L('lounge') >= 4) { const f2 = pick(of5Fr(z.id)); if (f2) { z.id2 = f2.id; z.nm2 = f2.name; } } }
-    if (z.k === 'train' && !z.vs && L('gym') >= 1 && chance(.7)) { z.k = 'ytrain'; if (L('gym') >= 3) { const p = (S.npcs || []).find(n => n.alive && n.role === 'merc' && n.aff >= 40 && !((n.sick || 0) > dk())) || pick(of5Fr()); if (p && chance(.5)) { z.vs2 = p.name; z.vsId = p.id; } } }
+    if (z.k === 'train' && !z.vs && L('gym') >= 1 && !(S.f5P || []).some(x => x.f === 'gym') /* 後院還蓋著布，等揭幕 */ && chance(.7)) { z.k = 'ytrain'; if (L('gym') >= 3) { const p = (S.npcs || []).find(n => n.alive && n.role === 'merc' && n.aff >= 40 && !((n.sick || 0) > dk())) || pick(of5Fr()); if (p && chance(.5)) { z.vs2 = p.name; z.vsId = p.id; } } }
     return z; }; }
 { const s0 = lzSettle; lzSettle = function(h, z){ const L = k => S.office[k] || 0;
     if (z.k === 'lchat' && !offline) { adj('mood', 5); adj('stress', -6); affAdd(z.id, 5); if (z.id2) affAdd(z.id2, 4); if (L('lounge') >= 3 && dw(h, 'eating')) adj('mood', 2); return; }
@@ -255,7 +255,7 @@ function clinicProps(ix, iy, w, hgt, now){ const l = clinicLv(), O = '#3f2631', 
 // ================= 村子地圖上的後院（開發者 12/16 圈事務所右邊那塊草地，草圖 草圖_村子地圖上的後院_v2.png 選「只留木樁和靶」） =================
 //   木籬圍一塊地：1 級木樁、2 級起多一個靶、5 級掛彩旗；他練習時走到這裡揮劍，對練的人、徒弟也畫在這裡（地圖上別處就不畫他們，見 map.js guestIds）
 const OYD_W = 40;
-const oydX0 = () => { if (!S || !S.office) return null; const b = VSLOTS.find(b => b.k === 'office'); if (!b) return null; const F = BFRONT[fName('office', 0, stageOf())]; if (!F) return null; return Math.round(b.x + (b.w - F[0]) / 2) + F[0] + (facLv('guest') ? 18 : 2) + (facLv('intel') ? 17 : 0); };   // 招待所小屋、鴿子信箱再過去
+const oydX0 = () => { if (!S || !S.office) return null; const b = VSLOTS.find(b => b.k === 'office'); if (!b) return null; const F = BFRONT[fName('office', 0, ofStage())]; if (!F) return null; return Math.round(b.x + (b.w - F[0]) / 2) + F[0] + (facLv('guest') ? 18 : 2) + (facLv('intel') ? 17 : 0); };   // 招待所小屋、鴿子信箱再過去
 Object.defineProperty(VD, 'oyard', { get(){ const x = oydX0(); return x == null ? VD.office : x + 6; }, enumerable:false, configurable:true });   // 他練習時站的地方（籬笆前的路上）
 Object.defineProperty(VT, 'oyard', { get(){ return VT.office || 0; }, enumerable:false, configurable:true });
 // 今晚排了後院練習：對練的人、徒弟從排好那刻起就在後院等他（跟 map.js guestIds 把他們從路上收走用同一個條件）

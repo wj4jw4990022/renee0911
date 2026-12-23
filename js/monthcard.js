@@ -92,6 +92,7 @@ const YE_FUTURE = { first:['第一年就這樣過了。老實說，我本來以�
   late:['我在想，再做一年左右，就差不多了', '明年的這個時候，我可能不在這張桌子前面了'] };
 function yearSnap(h){ const y = Object.assign({}, typeof yr === 'function' ? yr() : {}), L = (S.finH || []).slice(-11), inc = L.reduce((a, x) => a + Object.values(x.c || {}).filter(v => v > 0).reduce((s, v) => s + v, 0), 0), out = L.reduce((a, x) => a + Object.values(x.c || {}).filter(v => v < 0).reduce((s, v) => s - v, 0), 0);
   return { y, inc, out, kills:(h.kills || 0) + (h.misKills || 0) - (S.yKills0 || 0), lv:h.lv, lv0:S.yLv0 || 1 }; }
+function yearCard(t, html){ try { openPop(html, t, '代表作', 0, 1); $('mBox').classList.add('yebox'); } catch (e) { console.error(e); } }
 function yearEnd(h, Y){ if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   const yN = Math.floor(S.day / 12) + 1; S.yKills0 = (h.kills || 0) + (h.misKills || 0); S.yLv0 = h.lv;
   if (typeof yearSum === 'function') try { const R = yearSum(); if (R) { Y.inc = R.inc; Y.out = R.out; } } catch (e) { console.error(e); }   // 年度總結不再只限有記帳助理
@@ -103,14 +104,15 @@ function yearEnd(h, Y){ if (!h || ['dead', 'retired', 'left', 'dying'].includes(
   if (offline) return;
   const r = rankOf(), rp = clamp(S.rep, 0, 100), seg = rp >= 75 ? '良心事務所' : rp >= 55 ? '風評不錯' : rp >= 35 ? '有些負評' : rp >= 15 ? '血汗事務所' : '沒人想來', am = Y.y.n ? Math.round(Y.y.mood / Y.y.n) : Math.round(h.mood);
   const aw = [[Y.kills >= 300 ? '打怪王' : Y.kills >= 120 ? '勤勞獎' : '', `這一年打倒 ${fmt(Y.kills)} 隻`], [Y.y.hurt === 0 ? '平安獎' : '', '一整年沒有重傷'], [am >= 70 ? '笑容獎' : '', `一整年平均心情 ${am}`], [Y.inc - Y.out > 0 ? '有賺獎' : '', `事務所這一年多了 ${fmt(Math.round(Y.inc - Y.out))} 金`], [h.lv - Y.lv0 >= 3 ? '成長獎' : '', `升了 ${h.lv - Y.lv0} 級`]].filter(x => x[0]);
-  const show = () => { try { if (H() !== h) return;
-    openPop(`<div class="yeSnow"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="mcT f16" style="text-align:center"><b>第 ${yN} 年・年終</b></div>
+  const tt = `年終・第 ${yN} 年`, html = `<div class="yeSnow"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="mcT f16" style="text-align:center"><b>第 ${yN} 年・年終</b></div>
       ${pSec('排程', '這一年')}<div class="ptls">${[['危險', fmt(Y.kills), '打倒的怪'], ['任務', (Y.y.mis || 0) + (Y.y.ag || 0), '做完的委託'], ['生病', Y.y.hurt || 0, '重傷'], ['心情', am, '平均心情'], ['金幣', fmt(Math.round(Y.inc - Y.out)), '這一年多的錢']].map(([ic, v, n]) => pTile(IC(ic, 2), `<b${String(v).length > 5 ? ' class="f16"' : ''}>${v}</b>`, TIPA(ic, n, ''))).join('')}</div>
       ${pSec('名聲', '事務所評等')}${pList([`<div class="prw">${IC('名聲', 2)}<div>${esc(RANKS[r][1])}</div><b class="cg">名聲 ${fmt(Math.round(S.fame))}</b></div>`, `<div class="prw">${IC('心情', 2)}<div>外面的風評</div><b>${seg}</b></div>`])}
       ${pSec('代表作', '頒獎')}${pList(aw.length ? aw.map(x => `<div class="prw">${IC('金牌', 2)}<div>${esc(x[0])}</div><b class="mu f14">${esc(x[1])}</b></div>`) : ['<div class="prw"><div class="mu">今年沒有拿到獎。明年再來</div></div>'])}
       ${changed ? `<div class="f14 co" style="text-align:center;margin:6px 0">${esc(h.name)}看起來跟去年不太一樣了：${esc(CAREER_LOOK[stage] || '')}</div>` : ''}
       ${(() => { const E = typeof eldersHere === 'function' ? eldersHere().filter(n => !n.ill) : []; return E.length ? `<div class="f14 mu" style="text-align:center;margin:6px 0">${E.map(n => esc(n.name)).join('、')}也來了，說：「${pick(['又一年了。你們比我們那時候厲害', '年終這頓，我每年都來', '看到事務所還亮著燈，我就放心了'])}」</div>` : ''; })()}
-      ${(() => { const F = typeof famCard === 'function' ? famCard(h, S.day - 1) : null, W = famMonth(h, S.day - 1); return !F ? pSay(h, W ? pick(W) : line) /* §B7 另一半在第 12 個月過世 */ : (F.t ? pSay(h, F.t) : '') + (F.n ? `<div class="f14 mu" style="text-align:center;margin:6px 0">${esc(F.n)}</div>` : ''); })()}`, `年終・第 ${yN} 年`, '代表作', 0, 1); $('mBox').classList.add('yebox'); } catch (e) { console.error(e); } };
+      ${(() => { const F = typeof famCard === 'function' ? famCard(h, S.day - 1) : null, W = famMonth(h, S.day - 1); return !F ? pSay(h, W ? pick(W) : line) /* §B7 另一半在第 12 個月過世 */ : (F.t ? pSay(h, F.t) : '') + (F.n ? `<div class="f14 mu" style="text-align:center;margin:6px 0">${esc(F.n)}</div>` : ''); })()}`;
+  const show = () => { if (H() === h) yearCard(tt, html); };
+  if (typeof f9Year === 'function' && f9Year(h, tt, html)) return;   // §I4-10：先演廣場放煙火，演完才跳年終卡
   if (typeof popWhenFree === 'function') popWhenFree(show); else show(); }
 
 // ---------- 年資階段（清單 101）：畫面不寫幾歲，從外表和說話看出來。頭像要等美術畫，這裡先定階段和文字 ----------

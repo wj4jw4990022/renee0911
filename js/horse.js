@@ -215,9 +215,7 @@ function roadDraw(A, now){ fitCanvas(); const g = ctx, sc = cv.width / 180, W = 
   g.setTransform(sc, 0, 0, sc, 0, 0); g.imageSmoothingEnabled = false; const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
   // §I5-2 v23.14（細跑第 31 條，方絢 12/23）：天氣跟村子同一個——下雨、颱風天空變灰、下雨、馬蹄濺水花；下雪天路和草蓋一層白、飄雪、踢起雪花
   const wx = clearSky() ? '' : S.weather, wet = wx === 'rain' || wx === 'storm', snow = wx === 'snow', gk = wx === 'storm' ? .75 : wx ? .55 : 0, GR = c => gk ? monMix(c, wx === 'storm' ? '#6f7d8e' : '#93a3b4', gk) : c, SN = (c, k) => snow ? monMix(c, '#ffffff', k) : c;
-  const sky = g.createLinearGradient(0, 0, 0, hz); sky.addColorStop(0, GR(VC.sky0)); sky.addColorStop(1, GR(VC.sky1)); g.fillStyle = sky; g.fillRect(0, 0, W, hz + 2);
-  for (let i = 0; i < 5; i++) { const x = ((i * 67 - sx * .06) % 260 + 260) % 260 - 40, y = 14 + (i * 23) % Math.max(20, hz - 50); const cl = wet ? (wx === 'storm' ? '#8a97a6' : '#c3ccd6') : '#ffffff'; R(x, y, 26, 5, cl); R(x + 5, y - 3, 14, 3, cl); }
-  g.fillStyle = GR(VC.mt); for (let x = 0; x < W; x += 2) { const u = x + sx * .12, m = Math.round(18 + 10 * Math.sin(u * .035) + 5 * Math.sin(u * .08 + 1)); g.fillRect(x, hz + 2 - m, 2, m); }
+  sc4Back(g, W, hz, sx, now); if (snow) { g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(0, hz - 40, W, 42); }   // 天空、雲、遠山跟大畫面同一片（scene4.js）
   { const c = rdCastle(), cx = 284 - sx * .4; if (c && cx < W + 40) { R(cx - 30, hz - 8, 206, 12, '#8f9cb4'); R(cx - 30, hz - 8, 206, 2, '#a9b6cc'); for (let x = 0; x < 206; x += 6) R(cx - 30 + x, hz - 11, 3, 3, '#a9b6cc'); g.drawImage(c, Math.round(cx), hz + 3 - c.height); } }   // 遠遠的王都
   const fz = clamp(1 - Math.abs(p - .5) / .2, 0, 1), G = SN(monMix('#82b45c', '#5f9048', fz), .5); R(0, hz, W, HT - hz, G); R(0, hz, W, 1, monMix(G, '#ffffff', .18));
   const tree = (n, x, b, t) => { const c = vTree(n, t); g.drawImage(c, Math.round(x - c.width / 2), Math.round(b - c.height)); };
@@ -242,6 +240,7 @@ function roadDraw(A, now){ fitCanvas(); const g = ctx, sc = cv.width / 180, W = 
   if (wet) { const n = wx === 'storm' ? 90 : 60, v = wx === 'storm' ? 2.6 : 3.4; R(0, 0, W, HT, wx === 'storm' ? 'rgba(20,30,50,.26)' : 'rgba(40,60,90,.13)'); for (let i = 0; i < n; i++) { const y = (i * 83 + now / v) % (HT + 10) - 8, x = ((i * 47 - y * .5 * dir - sx * .5) % 200 + 200) % 200 - 10; R(x, y, 1, 3, 'rgba(210,228,255,.6)'); R(x - dir, y + 3, 1, 3, 'rgba(210,228,255,.6)'); } }   // 雨斜斜往後飄（他往前衝）
   if (snow) for (let i = 0; i < 46; i++) { const y = (i * 37 + now / 22) % HT, x = ((i * 61 + Math.sin(now / 700 + i) * 6 - dir * now / 14) % 190 + 190) % 190 - 5; R(x, y, i % 4 ? 1 : 2, i % 4 ? 1 : 2, 'rgba(255,255,255,.92)'); }
   const hr = hourOf() % 24; if (hr >= 18.5 || hr < 6) R(0, 0, W, HT, `rgba(20,24,60,${hr >= 23 || hr < 6 ? .42 : hr >= 20 ? .32 : .16})`);
+  if (hr >= 18.5 || hr < 6) { const c = capLitOf('castle', CA.castle(1), CA.castle(1).width, CA.castle(1).height); if (c) g.drawImage(c, Math.round(284 - sx * .4), hz + 3 - c.height); }   // 王都的窗戶晚上亮著
   const fa = Math.max(0, 1 - A.c / 260, 1 - (A.dur - A.c) / 260); if (fa > 0) R(0, 0, W, HT, `rgba(18,22,31,${Math.min(1, fa)})`);
   g.setTransform(cv.width / 360, 0, 0, cv.width / 360, 0, 0); g.font = 'bold 13px Cubic11, sans-serif'; g.textAlign = 'center'; const tx = '點一下跳過', tw = g.measureText(tx).width + 16, ty = GY * 2 + 66; g.fillStyle = 'rgba(16,20,30,.7)'; g.fillRect(180 - tw / 2, ty - 15, tw, 21); g.fillStyle = '#fff6e8'; g.fillText(tx, 180, ty); g.textAlign = 'left'; }
 

@@ -243,7 +243,8 @@ Object.assign(LFED, {
   // ②③ 送馬：你牽著綁蝴蝶結的馬在事務所門口等 → 他回來嚇一跳 → 摸馬、取名字
   chorse:{ x:() => VD.office, dur:() => 16500, leg:'你牽著馬在門口等他', start:L => { L.me = lfeMe(); L.endX = L.X + 20; },
     draw(L, el, now, h){ const X = L.X, Y = L.Y, me = L.me, hs = hsFix(L.it.hs || newHorse('you')), w = lfeW(el, 3000, 6000, X + 80, X + 22);   // §I5 12/22：名字是你取的，你告訴他，他喊一聲
-      hsWith(hs, () => drawRideSpr(ctx, 'horse_stand', X + 4, Y + 1, el < 11600)); if (el < 11600) careBow(X - 4, Y - 16); else careBow(X + 11, Y - 16);
+      hsWith(hs, () => drawRideSpr(ctx, 'horse_stand', X + 4, Y + 1, el < 11600)); if (el < 11600) careBow(X + 3, Y - 13); else careBow(X + 1, Y - 13);   // 蝴蝶結綁在背上（原本蓋住馬的臉）
+     
       if (me) lfeSp(me, X - 20, Y, now, { expr:el >= 6000 ? 'happy' : 'normal' });
       if (el < 3000 && me) lfeSay(X - 20, Y - 40, '（等他回來……）');
       if (el >= 3000) lfeSp(h, w.x, Y, now, { moving:w.mv, left:true, expr:el >= 8800 ? 'happy' : 'normal' });

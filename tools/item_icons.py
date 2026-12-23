@@ -171,7 +171,34 @@ def gear_rows(rows):   # 12 格寬的字格 → 16×16，外框 a 自動描
                 if abs(dx) + abs(dy) <= 3: g[y + dy][x + dx] = 'a'
     for (x, y), c in cells.items(): g[y][x] = c
     return [''.join(r) for r in g]
+# 教學卡、選單的圖示（§K0-1-4，方絢 12/23「可以，8 張都做進去」）：python3 tools/item_icons.py tut → 換 js/ui.js 的 TUTIC 那一行和 css 的帶路箭頭
+TUTIC = {
+  '金幣疊':(['..yyyy......','.yWWyyo.....','.yyyyyo.....','.oooooo.....','.yyyyyoyyyy.','.ooooooWWyyo','.yyyyyyyyyyo','.oooooyooooo','.yyyyyoyyyyo','.oooooyooooo','.yyyyyoyyyyo','..oooo.oooo.'],{'y':'#ffd84a','o':'#e8952e','W':'#ffffff'}),
+  '狀態卡':(['...bbbbbb...','ppppbBBbpppP','pppppppppppP','prrpRRRRRRpP','prrpRRRRRRpP','pppppppppppP','pggpGGGGpppP','pggpGGGGpppP','pppppppppppP','pyypYYYYYppP','pyypYYYYYppP','PPPPPPPPPPPP'],{'b':'#c47a50','B':'#8f4f3a','p':'#fff3da','P':'#e0c49a','r':'#d13a4e','R':'#ff5f62','g':'#46a955','G':'#7fdc6a','y':'#e8952e','Y':'#ffd04a'}),
+  '聊天心':(['..wwwwwwww..','.wwwwwwwwwm.','wwrrwwrrwwwm','wrrrrrrrrwwm','wrWrrrrrrwwm','wrrrrrrrRwwm','wwrrrrrRwwwm','wwwrrrRwwwwm','.wwwrRwwwwm.','..wwwwwwmm..','..wwm.......','..wm........'],{'w':'#ffffff','m':'#cfdbe8','r':'#ff5f7a','R':'#d13a5e','W':'#ffffff'}),
+  '名牌':(['....bbbb....','....bBBb....','pppppppppppp','pWWWWWWWWWWP','pWhhhhWWWWWP','phhhhhhWLLWP','phsssshWWWWP','phsksshWLLWP','pWssssWWWWWP','pvvvvvvWLWWP','pvvvvvvWWWWP','PPPPPPPPPPPP'],{'b':'#ffd84a','B':'#e8952e','p':'#a98af0','P':'#7d58c9','W':'#fff8ea','h':'#8f4f3a','s':'#ffd0a0','k':'#3f2631','v':'#4fb0f5','L':'#b9a08a'}),
+  '黑板':(['kkkkkkkkkkkk','kggggggggggK','kgwwwgggwggK','kgwggggwwwgK','kgwwgggggggK','kgwggggwwggK','kgwwwggwwwgK','kgggggggggGK','kGGGGGGGGGGK','kKKKKKwwKKKK','..kk....kk..','.kk......kk.'],{'k':'#d9955e','K':'#a85a3a','g':'#4aa372','G':'#37805a','w':'#ffffff'}),
+  '採集籃':(['.....gg.....','.gg.gggG.gg.','gggGrrgGggGG','ggGrWrRpppgG','.ggrrrRpWpP.','kkkkkkkkkkkK','kbbbbbbbbbbK','.kbkkbkkbkK.','.bkbbkbbkbK.','.kbkkbkkbkK.','.bkbbkbbkbK.','..KKKKKKKK..'],{'g':'#7fdc6a','G':'#46a955','r':'#ff5f62','R':'#d13a4e','p':'#b98af0','P':'#7d58c9','W':'#ffffff','k':'#e8b27a','b':'#c98850','K':'#9a5a3a'}),
+  '兩個人':(['.hhhh.......', 'hhhhhh......', 'hssssh.oooo.', 'skssksoooooo', 'ssssssosssso', '.ssss.skssks', 'bbbbbbssssss', 'bbbbbB.ssss.', 'bbbbbBrrrrrr', 'bbbbbBrrrrrR', 'bbbbbBrrrrrR', 'bBBBBBrRRRRR'], {'h': '#8f4f3a', 's': '#ffd0a0', 'k': '#3f2631', 'o': '#ffb84a', 'b': '#4fb0f5', 'B': '#2f7fd0', 'r': '#ff5f62', 'R': '#d13a4e'}),
+  '案件本':(['bbbbbbbbb...', 'bWppppppb...', 'bpLLLLppb...', 'bppppppgggg.', 'bpLLLpgcccGg', 'bppppgcWccGg', 'bpLLpgcccccg', 'bppppgcccccg', 'bpLLLpgcccg.', 'bppppppgggg.', 'bBBBBBBBB.kk', '..........kk'], {'b': '#c47a50', 'B': '#8f4f3a', 'p': '#fff3da', 'L': '#b9a08a', 'g': '#ffc83a', 'G': '#8fd0f5', 'c': '#bfe6ff', 'W': '#ffffff', 'k': '#8f4f3a'}),
+  '篷車':(['..wwwwwwww..', '.wWwwmwwwwm.', 'wWwwwmwwwwmm', 'wwwwwmwwwwmm', 'wwwwwmwwwwmm', 'wwwwwmwwwwmm', 'bbbbbbbbbbbb', 'bBBBBBBBBBBb', '.yyy....yyy.', 'yKKKy..yKKKy', 'yKkKy..yKkKy', '.yyy....yyy.'], {'w': '#fff3da', 'W': '#ffffff', 'm': '#e0c49a', 'b': '#d98850', 'B': '#a85a3a', 'y': '#8f4f3a', 'k': '#8f4f3a', 'K': '#ffc66e'}),
+  '帳篷':(['.....yy.....', '.....yY.....', '....yyyY....', '....yyyY....', '...yyyyYY...', '...yyddyY...', '..yyyddyYY..', '..yyddddyY..', '.yyyddddyYY.', '.yyddddddyY.', 'yyyddddddyYY', 'yyyddddddyYY'], {'y': '#ffc66e', 'Y': '#d98f45', 'd': '#7a4636'}),
+  '帶路箭頭':(['.....y......', '....yyy.....', '...yyyyy....', '..yyyyyyy...', '.yyyyyyyyy..', 'yyyWyyyyyyo.', '...yyyyo....', '...yyyyo....', '...yyyyo....', '...yyyyo....', '...ooooo....'], {'y': '#ffd84a', 'o': '#e8952e', 'W': '#fff4b8'}),
+  '素材堆':(['.......bb...', '......bWbb..', '.....bbbbB..', '.....bbbBB..', '.kkkk.bBBB..', 'kkwwkk.BB...', 'kwccwKgggg..', 'kwccwKgWggG.', 'kkwwkKggggG.', '.KKKKggggggG', '....ggggggGG', '.....GGGGGG.'], {'b': '#6fc4ff', 'B': '#2f7fd0', 'W': '#ffffff', 'k': '#c47a50', 'K': '#8f4f3a', 'w': '#ffd9a0', 'c': '#e8a868', 'g': '#c3cbd8', 'G': '#8b98ad'}),
+  '強化劍':(['...ss.......', '..sWsS...g..', '..sWsS..ggg.', '..sWsS.ggggg', '..sWsS...g..', '..sWsS...g..', '..sWsS...g..', '..sWsS......', '.yyyyyy.....', '..ykkY......', '...kk.......', '...yy.......'], {'s': '#dfe8f5', 'S': '#93a4bd', 'W': '#ffffff', 'y': '#ffd84a', 'Y': '#e8952e', 'k': '#8f4f3a', 'g': '#5fd06a'}),
+  '盾牌':(['yyyyyyyyyyyy', 'yWbbbssbbbbY', 'ybbbbsSbbbbY', 'ybbbbsSbbbbY', 'ybbbbsSbbbbY', 'ybbbbsSbbbbY', 'ybbyyyyyybBY', '.ybbbkkbbBY.', '.ybbbkkbBBY.', '..ybbbbBBY..', '...yyBBYY...', '.....YY.....'], {'y': '#ffd84a', 'Y': '#e8952e', 'b': '#4fb0f5', 'B': '#2f7fd0', 's': '#ffffff', 'S': '#c8d4e4', 'W': '#bfe6ff', 'k': '#8f4f3a'}),
+  '小屋委託':(['pppppppppp..', 'pWWWWWWWWp..', 'pLLLLLWWWp..', 'pWWWWWWWWp..', 'pLLLLWggWp..', 'pWWWWggggp..', 'pLLLggggggp.', 'pWWWWggggpp.', 'pLLgggggggg.', 'pWWWgGGGGg..', 'pWWWWWkkpp..', 'ppppppkkpp..'], {'p': '#e8c890', 'W': '#fff8ea', 'L': '#b9a08a', 'g': '#5fc25a', 'G': '#3a8f4a', 'k': '#8f4f3a'}),
+  '夜晚':(['...bbbbbb...', '.bbbbbbbbbb.', '.bbbyyybbWb.', 'bbbyyybbbbbb', 'bbyyybbbbbbb', 'bbyyybbbWbbb', 'bbyyybbbbbbb', 'bbyyyybbbybb', 'bbbyyyyyyybb', '.bbbyyyyybb.', '.bbbbbbbbbb.', '...bbbbbb...'], {'b': '#4a5fb8', 'y': '#ffe27a', 'W': '#ffffff'}),
+  '急救箱':(['....kkkk....', '...kk..kk...', 'rrrrrrrrrrrR', 'rWWWWWWWWWWR', 'rWWWWrrWWWWR', 'rWWWWrrWWWWR', 'rWWrrrrrrWWR', 'rWWrrrrrrWWR', 'rWWWWrrWWWWR', 'rWWWWrrWWWWR', 'rmmmmmmmmmmR', 'RRRRRRRRRRRR'], {'k': '#c47a50', 'r': '#ff5f62', 'R': '#d13a4e', 'W': '#ffffff', 'm': '#e3e8f0'}),
+  '兩棵樹':(['...g........', '..ggg...g...', '..ggG..ggg..', '.ggggG.ggG..', '..ggG.ggggG.', '.ggggG.ggG..', 'ggggggGgggG.', '..gggGggggG.', '.ggggGggggGG', 'ggggggGgkGG.', '...kK...kK..', '...kK...kK..'], {'g': '#7fdc6a', 'G': '#3fa04e', 'k': '#c47a50', 'K': '#8f4f3a'}),
+}
+def tut():
+    f = 'js/ui.js'; s = open(f, encoding='utf-8').read(); a, b = s.index('/*TUTIC*/') + 9, s.index('/*TUTIC-END*/')
+    open(f, 'w', encoding='utf-8').write(s[:a] + json.dumps({k:[16, 16, uri(art(r, p))] for k, (r, p) in TUTIC.items() if k != '帶路箭頭'}, ensure_ascii=False) + s[b:]); 
+    f = 'css/style.css'; s = open(f, encoding='utf-8').read(); s, n = re.subn(r'(/\*TUTARW\*/url\(")[^"]+', lambda m: m.group(1) + uri(art(*TUTIC['帶路箭頭'])), s); assert n == 1
+    open(f, 'w', encoding='utf-8').write(s); print('換好', len(TUTIC), '張')
 def main():
+    if sys.argv[1:] == ['tut']: return tut()
     out = {k:art(r, p) for k, (n, r, p) in Q.items()}; mini = {k:art(MINI, Q[c][2], 10, 13) for k, (f, c) in UI.items()}
     if len(sys.argv) > 1:
         L = [*out.values(), *mini.values(), *(art(r, p) for n, r, p in TRE.values())]

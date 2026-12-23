@@ -311,6 +311,7 @@ const RANKS = [[0, '無名小事務所'], [60, '街角經紀人'], [150, '新銳
 const STAGES = ['起步', '地方', '王都', '王國', '大陸'];
 const STAGE_DARK = ['地下小咖', '地方角頭', '王都地下勢力', '王國暗面', '地下世界之王'];   // v15 惡名高時的稱號（惡名系統做好後生效）
 const stageOf = (r = rankOf()) => Math.floor(r / 3);
+const ofStage = () => { const p = S && S.f5P && S.f5P.find(x => x.k === 'rank'); return p && !(typeof LFE !== 'undefined' && LFE && LFE.k === 'rank' && LFE.c >= 3700) ? stageOf(p.r0) : stageOf(); };   // §H2-演 事務所外面那棟房子：升格的招牌還沒送來，先維持原來的樣子
 const rkx = () => rankOf() / 2;   // 報酬、罰款、價格的倍率用：大致對上舊版 5 級的刻度，往上延伸到 7
 const rankName = (r = rankOf()) => RANKS[r][1];   // v19.0：惡名高不再換黑名字、外觀不變（H5 惡-4）
 // 各級解鎖（索引從 0 開始）

@@ -62,6 +62,7 @@ function lfePend(){ if (!S || LFE) return; const h = H(); if (!h) return;
   if (!lfeCanShow(h) || !lfeRun() || isAsleep() || bagFxOn() /* §E1-2-1：頭上正在跳進倉庫的東西，跳完再演 */) return; const hr = hourOf();
   const it = S.lfeQ.find((x, i) => !(x.k === 'meet' && meetLate(x, h)) && !(x.hr && !(hr >= x.hr && hr < 23.5)) && !S.lfeQ.slice(0, i).some(y => y.id === x.id && ['propose', 'wed'].includes(y.k)));   // 喜酒等到晚上；同一對的求婚、婚禮照順序
   if (it) lfeStart(it, 0); }
+let LFE_CU = 0;   // 離線回來、正要補算：這時收掉的演出
 function lfeStart(it, end){ if (LFE) lfeEnd(1); if (it.k === 'confess') { closeSheet(); if (typeof closeHMenu === 'function') closeHMenu(); $('alerts').classList.remove('open'); $('bell').classList.remove('open'); if ($('app').classList.contains('chatx')) $('chX').click(); }   /* 選單、待辦、紀錄先收起來 */ const h = H(), D = LFED[it.k]; if (!D) return; const X = D.x(it), t = D.t || 0;
   LFE = { it, k:it.k, end, c:0, X, t, Y:V_WALK + VOFF[t], a0:h.alpha, lines:typeof trGrab === 'function' ? trGrab() : [], lnWk:dk(), hide:new Map(), ids:[], crowd:[] };
   LFE.P = it.id != null ? npc(it.id) : null; LFE.ids = (D.ids ? D.ids(it) : []).filter(x => x != null); if (LFE.P) LFE.ids.push(LFE.P.id);
@@ -79,14 +80,14 @@ const LFE_OUTMS = 350;
 function scnDark(k){ if (offline) return; let d = $('scnFade'); if (!d) { scnFade(); d = $('scnFade'); } d.style.transition = 'none'; d.style.opacity = String(Math.max(0, Math.min(1, k))); }
 function lfeTick(){ const now = performance.now(), dt = Math.min(.1, (now - (LFE_LT || now)) / 1000); LFE_LT = now; const L = LFE; if (!L || !S) return;
   const h = H(); if (!h || offline) { lfeEnd(1); return; }
-  if (!L.end && !(L.k === 'elder' && !L.it.here && h.act === 'bed') /* §J4-6：他住院時，你和前代兩個人照樣喝茶 */ && ['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act)) { lfeEnd(1); return; }
+  if (!L.end && !(L.k === 'f9news' && h.act === 'bed') /* §I4-10：報紙是送給你的，他躺著也演 */ && !(L.k === 'elder' && !L.it.here && h.act === 'bed') /* §J4-6：他住院時，你和前代兩個人照樣喝茶 */ && ['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act)) { lfeEnd(1); return; }
   const D0 = LFED[L.k].dur(L); if (!lfeRun(L.end)) { if (!L.end && D0 - L.c < LFE_OUTMS) scnDark(0); return; } L.c += dt * 1000; const left = D0 - L.c; if (!L.end && left < LFE_OUTMS) scnDark(1 - Math.max(0, left) / LFE_OUTMS); if (left <= 0) lfeEnd(); }
 setInterval(() => { try { if (S && S.cf && !offline && !cfWait()) cfDone(); lfePend(); } catch (e) { console.error(e); } }, 500);
 { const hook = () => { if (typeof slowMul !== 'function' || slowMul.lv) return false; if (typeof rdTick === 'function' && !slowMul.raid) return false;
     const s0 = slowMul; slowMul = function(){ const r = s0(); try { lfeTick(); if (LFE) return 0; } catch (e) { console.error(e); } return r; };
     slowMul.tf = s0.tf; slowMul.tf2 = s0.tf2; slowMul.trip = s0.trip; slowMul.raid = s0.raid; slowMul.lv = 1; return true; };
   let cuOn = false; const cu = () => { if (cuOn || typeof catchUp !== 'function') return cuOn; const c0 = catchUp;   // 只包一次（別的檔之後再包也不會把這層弄掉）
-    catchUp = function(base){ try { if (typeof tfWillCatch === 'function' ? tfWillCatch(base) : (tNow() - (base ?? S.lastSave ?? tNow())) / 60000 >= OFF_MIN_PER_DAY / WK) { const wq = (S.lfeQ || []).filter(x => x.k === 'wed' || (x.k === 'propose' && x.yes) || x.k === 'meet' /* 等你回來那天晚上再演 */); if (LFE) lfeEnd(1); S.lfeQ = wq.filter(x => !(x.k === 'meet' && !(S.lfeQ || []).includes(x))); cfDone(); /* v23.13：求婚、教堂不會因為你離線就不見，回來再演 */ } } catch (e) { console.error(e); } return c0.apply(this, arguments); };   // 跟 main.js 一樣算：真的要補算才收
+    catchUp = function(base){ try { if (typeof tfWillCatch === 'function' ? tfWillCatch(base) : (tNow() - (base ?? S.lastSave ?? tNow())) / 60000 >= OFF_MIN_PER_DAY / WK) { const wq = (S.lfeQ || []).filter(x => x.k === 'wed' || (x.k === 'propose' && x.yes) || x.k === 'meet' /* 等你回來那天晚上再演 */); if (LFE) { LFE_CU = 1; try { lfeEnd(1); } finally { LFE_CU = 0; } } S.lfeQ = wq.filter(x => !(x.k === 'meet' && !(S.lfeQ || []).includes(x))); cfDone(); /* v23.13：求婚、教堂不會因為你離線就不見，回來再演 */ } } catch (e) { console.error(e); } return c0.apply(this, arguments); };   // 跟 main.js 一樣算：真的要補算才收
     catchUp.raid = c0.raid; catchUp.trip = c0.trip; return (cuOn = true); };
   let a = hook(), b = cu(); if (!a || !b) { const iv = setInterval(() => { a = a || hook(); b = b || cu(); if (a && b) clearInterval(iv); }, 200); } }
 

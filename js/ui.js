@@ -12,6 +12,10 @@ if (typeof ART !== 'undefined' && ART.ui) Object.assign(ART.ui, {"晴": [26, 26,
 (() => { try { const R = ['.aaaaaa..aaaaaa.', 'aaaaaaaaaaaaaaaa', 'aabbbbaaaabbbbaa', 'aabbbbccccbbbbaa', 'aab22bcccc3bb3aa', 'aa222bc44cb33baa', 'aab22b44ccb33baa', 'aabbbb4ccc3bb3aa', 'aab3bbccc2bbbbaa', 'aabb3bcc22bb3baa', 'aabbb33cc2b3bbaa', 'aab22bc3333bbbaa', 'aabbbbccccbbbbaa', 'aabbbbaaaabbbbaa', 'aaaaaaaaaaaaaaaa', '.aaaaaa..aaaaaa.'],
   P = { a:'#3f2631', b:'#f8e4b0', c:'#dcb87a', '2':'#5aa046', '3':'#d8402e', '4':'#5ab4e0' }, c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d');
   R.forEach((r, y) => [...r].forEach((k, x) => { if (P[k]) { g.fillStyle = P[k]; g.fillRect(x, y, 1, 1); } })); ART.ui['地圖'] = [16, 16, c.toDataURL()]; } catch (e) {} })();
+// §K0-1-4（方絢 12/23「可以，8 張都做進去」）：教學卡、選單的圖示重畫（16×16、外框兩格；改圖用 tools/item_icons.py tut）
+if (typeof ART !== 'undefined' && ART.ui) Object.assign(ART.ui, /*TUTIC*/{"金幣疊": [16, 16, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAwElEQVR4nGNkQAL2aob/GbCAg7fOM2ITZ2BgYGAipJmQHCO6ggObJFEUOPg9x+sSJmTOgU2SDAzqWyEYClbm/8VlOQMDAwMDC4bITW+cipFdCnMNigEv9z7Baxu6YQdvnWdECQN0/8MMFXeWQRFDDhfiXAALE6j3Vub/ZQifyIxpALpNcIAnXAi6QNxZBm/YEHQBtjBANnCQucDB7zlGygufyMywkuEJhhgMwNM2vgyDCxy8dZ6RCZlDqmYGBgYGACmrVu9lK2WFAAAAAElFTkSuQmCC"], "狀態卡": [16, 16, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA4ElEQVR4nGNkQAP2aob/0cWQwcFb5xmR+YzEaMJnGCM2za0h8lg1VK95iCEGN+DA2ZUoEkfbyxhOX33FwMDAwGCqLcZgXdkFl3t48QBDfNJ0BgYGBgYWXM6zruxisCbsC1QDLrmXMDAwMDDo7exhYMjpwK5jSgUKl4kIS4h3gd7OHpw2EWWA+7ZqBgYGBoadXq0MDS8noChsEC/AagB1vbDTq5WgjXgNeLkohIGBgYFBPG4NA8NdLAYoT8AQop4XHl48wMCgn4NgMwRgqr54AEMIa14gBTChZ09SwMFb5xkBeWg+ppf+6XIAAAAASUVORK5CYII="], "聊天心": [16, 16, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAu0lEQVR4nGNkQAL2aob/GYgAB2+dZ4SxmUjVjK6WEV3gwM1zeDU7qBuhuISRFM0MDAwMF+68ZCjw9oTz4V6Aa06ohmAYQOMbqIgzTNi6HdMAuGIcGlHYSIAJQ2RBK34/EDQAh02Xbj8hwgActl+6/YRB7+hCIl2AZgg+zSgGIMcvzBBsmtGjkeiEdOHOSwYGBgYUzQdvnWdkgTHQkzK6TegAlh8ww4AEzXAvoHsDl2JsgAmfQkKaGRgYGACeMl0CzN2gdQAAAABJRU5ErkJggg=="], "名牌": [16, 16, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA5klEQVR4nGNkwALs1Qz/YxM/eOs8I7oYE7Gacckx4pI4sEkShe/g9xyri5jw2fhy7xOGl3uf4JJmsFcz/M8IMyArZT9OhdjAtDmODAwMDAwsyIJheb+I0lyXcB/OZkGXnBAegMIvWLkBr2EosYCuGVls14oFDLtWLMCQx3BBQWMaqgH1sxgYGBgY3CISCLsABhzCJmKIEeWCgpUbGBhubGM4sCofVQyPC1AMCNjBzcDAEIqq4gEDwwaPrwy7VizAaghWL2ADBF1w5dxNBr1z2DXXrcBtMCO+pEwMYMKWRYkFB2+dZwQAmhtMbhwqAoIAAAAASUVORK5CYII="], "黑板": [16, 16, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAu0lEQVR4nGNkYGBgsFcz/M9ABjh46zwjI7maYYAFxpiVr0uSxrSJl1ENYGBgYCjkEyFKc9z2E3A2E7rk1pheOEYXxwYwDGBgYGDwXlLM4L2kGEMzNkNYMESgCpENQGYT7QJ0A0nyAi4NRHkBm3ORxd7efYHbAHRJYgBqOrj1AENB+NKjDAwMDAwro62xGoCRlGEpEpbSCIkzHbx1npGQImQx5CR/8NZ5RkYGBty5EWY4PnkmZIXYNBOSBwBuxFbqJ8P6eAAAAABJRU5ErkJggg=="], "採集籃": [16, 16, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABK0lEQVR4nGNkwAHs1Qz/I/MP3jrPiE0dXBBdAyEAM5AJn2aHbZYMDtss8bqQEVkzTPEBr+MoGo+ffc3ws/YOijwMMKFrZmBgYGBvVmFoaP7B0ND8gwFd/vjZ1wzszSpwcRZ0px0/+5ph5zZeBoYFcxkYEpIZguKeMFgFLGJgeAhVEFTFcPzsa0wXwJxlaSwKEUhIRjHYrZSfgYGBgeFfTTzDz9o7cHF4GKzs8UR3DE6wacUBhqVnvmN64eG1a0QbAgNwL4SXbGeQ19JiYGBgYJDX0sLJvnjpFdx2BgYGBpaDt87DvfHw2jUGeS0tuEtwsWHg4K3zjChegCmC2YiNffHSKxRDMMKAFBcwMEDzAnJqjDbhxBFcEIDs/4O3zjNSJzMhC5CimYGBgQEA1hiHCGJzRJQAAAAASUVORK5CYII="], "兩個人": [16, 16, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA4UlEQVR4nGNkgAJ7NcP/DFjAwVvnGbGJwwATPs2E5BgYGBgYkRUEaHKiSG64/h2nRpjLmHBpxiWG7jIWZMGCxjQURRPqZzEwMDAwHJgkiSLukPccbgjcBQWNaQwOYRMRisImMhQ0pmFoRjcQxQUHVuVjZTNIhKGa8GIVnAl3AbLtKGISYRguQzYQHgsCXUcwDGBgYGDYoLAaqzjMUCasslDw4Pxt3C6DAhYMWTRwwNKQgaH/EIaYw/HzhF2AC1y6/QbOJssAZIDihQfnbxO0ER0wEsoshAAToeyKDxy8dZ4RAB+MSYgOTLIXAAAAAElFTkSuQmCC"], "案件本": [16, 16, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA7klEQVR4nGNkYGBgsFcz/M9AJDh46zwjMp+JFM3YLGOBMVpD5Alqrl7zEEOMBZlj3bqegeHLbayaj7aXobgC5hUUAxi+3GbYtXYDipBbcABWA2GGsKBLYNVwNYHB2o+B4YAfJwMDAwODQ9x3uCEYBiC7wC04gIHhagLDAbmjcLELr74xHFjkCjcEvwugmh0kGRgOPMfqEwYmbC5ADwdkzQZiXChyxIUBHkAgDBYwOFy1RgkDh0fWcP8T5wJtiCFEuWBCTAJe5264/p0hQJOTIUCTk2HDdbRYwJZMiQGMDAyk5UasBhAL0C06eOs8IwCIUlbKLXdV5gAAAABJRU5ErkJggg=="], "篷車": [16, 16, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAs0lEQVR4nGNkQAL2aob/GYgAB2+dZ4SxmUjVjK6WEV3gwNmVeDU7GIejuIQJQzOPKlzBw4sHMAxYOC8TxSVwL8A1f7lN0AvIhjChyBChGR0wEVZCYwNYYIxbU8uwKrh1ZBtxBjAwMDCcv/SKKFsN9cTgbEbkaAzQ5IRLbLj+HUUTLjkWZAUF5SYIHZ1n4ArxyWEE4oTOMzidjk2OYi9g5AVSwMFb5xmZYAxcCvDJMTAwMAAAkMBSXaCU2eQAAAAASUVORK5CYII="], "帳篷": [16, 16, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAm0lEQVR4nGNkwAHs1Qz/I/MP3jrPiE0dEzGacYnhNAAGDiywZTiwwBafEkwD0G26dfI6XlfgdAHMZjVzTYZZmSLEuQCXP/GpweoCbP7G5Qq4Adhsr244wVDdcIJBzVwTpyswXIAv1LG5ggmf7chsXK5AcQGhOMfmCiZCthNyBdwFxNiOzRV4kzIxgJGYxIMPMOHKpsSAg7fOMwIAfNk9aKv1uZ8AAAAASUVORK5CYII="], "素材堆": [16, 16, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABDklEQVR4nGNkIADs1Qz/I/MP3jrPiMxnIkUzNjGcBiArNJh3jsFg3jmsclgNQNc8wRrBRgcs+JwL01BwFMI/sPsigwCaGiZcmtHBgd0XsYqzIGtuDZFHkaxOMmIwmHcOp2a4C5A1W8cHMFjHB8DFLiQZwRULLE/EMIAR5oLWEHkG6/gAhpfnTzAwMDAwiBtaMEwom8VgUjMPRUNNdCScffDWeUa86QAGbEzU4WyfohoUORZkztGFG+DOP7pwA1z8yJmbWA22VzP8z4gciAGanCgK0J0PAyfOXmXY0tcCccHBW+fhhmy4/h2uqGXpcpyakQE8Y2BLC+j+hQGY7SgGIANiEhYDA55YQM+y+NQAAJyZY0wVSH2GAAAAAElFTkSuQmCC"], "強化劍": [16, 16, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA00lEQVR4nGNkQAP2aob/kfkHb51nRFeDDFAk0TUjG4Ish2wonIGsYMGhIwwMDAwMCXY2OG2GGcKELrHg0BEGBXEuBgYGBoaQuh4UOYVVlhiuxTAAF4BpRjeEKAOQNaHzWYgx4EHYcbhGGBsGiPYCNnDw1nlGsg1AiQVc8Y8O0J3PwABNBzADDmySxKrRwe85VtsxDIAZMqH8AwMDAwNDpNsXhvCJzFg1ohiAbkiAJicDAwMDw4br3/FqRjEAm1dgTseXobCmA3Q/4wMo0YjNJkLZGQC1vlHMir+mTAAAAABJRU5ErkJggg=="], "盾牌": [16, 16, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA90lEQVR4nMWTr27CUBjFfxeqEJNN+gJLJSgytRos1BAcCU+wt5jeJGqSLDUdCYJgWjnMVSSlNTXN3gC3gGhabm8LYZgd9f0755775V4B8PzYO3IHwlgKcS+5gFEEwdL6E9EZ/lQFAIKHFW/bQ5n7ow4A7tdBHWOePQFtAFpqQyUX+N5lV520rnZvwP8LGE1F3x7nwR76Bvh2nrqRRyoTMM+zlXcQLC3cyCubzscgr882AKQyYW1Omby3z1cIYylusZrKpFYLYykEVJ+y7kIl66eXAk0iAN3Fa0kEamSAin39X3y+/NaIKrkm0CSiQ9/ZxQXqQpeWfQKTJ1WVsMafWwAAAABJRU5ErkJggg=="], "小屋委託": [16, 16, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA5ElEQVR4nJ2TrQrCYBSGnw0x2+yCZkVYXVs2uWnQBS/AJl6CbZcwDeJuwbYqyGyCFqvNbNEgR/bt13nSOR/nfd8HtqMBmJ3eiwoVXiJNer2qOBlYkybYTH8S25O1MtfiQ7M7LhTfT9vUm2Kw3/mpBctxC00Vg7LlUoMkgeW4uIc5AL7hVScQsfSruvGdzU7vFV4iLZdg2zql0hbPA8FmqnyJXAIrQQAoBJkGQpCVLgSFBkIg6dfjQ1lu9xvcZud8g3j5hgcGePYAgNFyCIDNx0DuQTHI+tPKSvvnmOIEevw0q4oB3gZ8TWUVtFnmAAAAAElFTkSuQmCC"], "夜晚": [16, 16, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAqElEQVR4nGNkQAP2aob/0cWQwcFb5xmR+XAOIY24DGLEppnbsh2rpq/HKzEMYSFGI7o8skEsuJy+tfkQnO1dawcRW+DO4J2wEy5ur2b4nxFmALLt2DTj8g4TMTbjAxgG4AJbF7hTZgCy34k2ANk72PgMDAwMLOgC3rV2KAqxacLqAuS4xRV4MHFktSgpkVBCQrcMIyXCJIhNynAXILuCWICSmZABqdkZAKHDTUWwFuRtAAAAAElFTkSuQmCC"], "急救箱": [16, 16, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAnklEQVR4nGNkwALs1Qz/YxM/eOs8I7oYE7Gacckx4pJoDZFH4VeveYjVRYz4NMM0ofNRXAAz4IClIS6XY4BLt98w5L15zMDAwMDAgiKzYC5xJlj7w5kYgYgCEpIhGA/AbwARgAWrKLqtMD4WL9LIBTCb8NhMGxc8efkRVbazD0Kji2Mz4NLtNwwMQXEkuwBrUiYFMGHLosSCg7fOMwIAzBY2KlTl9zcAAAAASUVORK5CYII="], "兩棵樹": [16, 16, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAvElEQVR4nGNkQAP2aob/YeyDt84zosujAxQFyJqRDcFnKBM2zQ7bLHEais5nYkADMM3IhuAzlAmX0w8ceULQUAwXICtwsJFhYKiSxWkozFIUAw54HUdV3PaYoKFMuAIPphiboVi9gM1/6DZidQGy85Ftg9noYCODYTAM2KsZ/scZiHgBkisIegEW8q7zniFiASkcGLGlgdYQeYbTV18xbLj+Ha/YwVvnGZmIyTDYAEwfwcxEyAAmbIKkiAEA5Fhs4pp1q/0AAAAASUVORK5CYII="]}/*TUTIC-END*/);
+// 教學卡用的房子：直接拿地圖上真的那一間
+const bldIC = (k, n) => { const b = BFRONT[k]; return b ? `<img src="${b[2]}" width="${b[0]}" height="${b[1]}" alt="${n}" draggable="false" style="image-rendering:pixelated">` : ''; };
 // 說明框文字：圖示名 → [名稱, 一行說明]。畫面上只放圖示＋數字，點一下才看說明
 const TIP = {
   '金幣':['金庫', '事務所現在有的錢'], '名聲':['名聲', '勇者的名氣，越高委託越好'], '心情':['心情', '太低會不想出門、亂發脾氣'], '體力':['體力', '出任務會消耗，休息補回來'],
@@ -152,7 +156,7 @@ function renderAlerts(){
 const FXM = { s:null, g:0, f:0, ga:0, fa:0, t:0, rg:0, roll:null };   // v17.29：金庫、名聲變多時在勇者頭上跳字（攢一下再跳，避免太吵）
 function fxMoney(){
   if (FXM.s !== S) { FXM.s = S; FXM.g = S.gold; FXM.f = S.fame; FXM.ga = FXM.fa = FXM.rg = 0; FXM.roll = null; FXM.neg = FXM.cx = 0; return; }
-  if (typeof CX_ON !== 'undefined' && CX_ON && $('mission').classList.contains('on')) { FXM.cx = 1; return; }   // §E2-3-1：箱子還沒開，錢先不跳（開了再一起比）
+  if (goldHold()) { FXM.cx = 1; return; }   // §E2-3-1、§E4：箱子還沒開、槌子還沒敲完，錢先不跳（開了再一起比）
   const g0 = FXM.g, dg = S.gold - g0, df = Math.round(S.fame) - Math.round(FXM.f); FXM.g = S.gold; FXM.f = S.fame;
   const resOn = typeof RES !== 'undefined' && RES && !RES.mini && performance.now() - RES.t < 4200;   /* 看橫幅出來多久，不靠地圖去清（大事整頁蓋住時地圖不畫） */   // v22.66（12/18 決定 12）：委託完成橫幅還在就先攢著，收掉才飄
   if (FXM.cx) { FXM.cx = 0; if (dg > 0 && !resOn && !(FXM.rg > 0)) goldRoll(g0, S.gold); }   // §G2-薪 v23.14（細跑第 33 條，方絢 12/23 選「從欠的數字慢慢往上數」）：箱子打開，左上的錢從原本的數字往上滾（欠錢就從負的開始）
@@ -162,7 +166,8 @@ function fxMoney(){
   if (FXM.ga >= 1) fxPop(`+${fmt(FXM.ga)} 金`, 'gold'); if (FXM.fa >= 1) fxPop(`+${fmt(FXM.fa)} ★`, 'fame'); FXM.ga = FXM.fa = 0;
 }
 // §G2-薪 v22.92：左上事務所的錢：委託橫幅還在時數字先停在舊的；橫幅收掉，旁邊彈出「金幣 +N」往上飄、數字 0.7 秒滾到新的、最後彈一下
-function goldShown(){ if (typeof CX_ON !== 'undefined' && CX_ON && $('mission').classList.contains('on') && FXM.s === S) return FXM.neg || FXM.g < 0 ? FXM.g - FXM.rg : Math.max(0, FXM.g - FXM.rg); /* §E2-3-1：箱子還沒開，左上的錢停在舊的（v23.14 細跑第 33 條：欠錢時照樣寫欠多少，不變成 0） */ const r = FXM.roll; if (r) { const k = (performance.now() - r.t0) / (r.ms || 700); if (k < 1) return Math.round(r.a + (r.b - r.a) * (1 - Math.pow(1 - Math.max(0, k), 2))); FXM.roll = null; } return S.gold - FXM.rg >= 0 || (FXM.neg && FXM.rg > 0) ? S.gold - FXM.rg : S.gold; }
+const goldHold = () => (typeof CX_ON !== 'undefined' && CX_ON || typeof AUC_W !== 'undefined' && AUC_W) && $('mission').classList.contains('on');   // 結果還沒揭曉：錢先不動
+function goldShown(){ if (goldHold() && FXM.s === S) return FXM.neg || FXM.g < 0 ? FXM.g - FXM.rg : Math.max(0, FXM.g - FXM.rg); /* §E2-3-1：箱子還沒開，左上的錢停在舊的（v23.14 細跑第 33 條：欠錢時照樣寫欠多少，不變成 0） */ const r = FXM.roll; if (r) { const k = (performance.now() - r.t0) / (r.ms || 700); if (k < 1) return Math.round(r.a + (r.b - r.a) * (1 - Math.pow(1 - Math.max(0, k), 2))); FXM.roll = null; } return S.gold - FXM.rg >= 0 || (FXM.neg && FXM.rg > 0) ? S.gold - FXM.rg : S.gold; }
 function goldRoll(a, b, ms){ const g = $('gold'); if (!g || (typeof pref !== 'undefined' && !pref.fx)) return; FXM.roll = { a, b, ms, t0:performance.now() };
   const tick = () => { g.textContent = fmt(goldShown()); if (FXM.roll) requestAnimationFrame(tick); }; tick(); }   // 數字一格一格滾（renderTop 那行每半秒才更新一次）
 function goldFloat(n){
@@ -853,19 +858,19 @@ const SUBS = {
 const MB_G = ['案子', '裝備', '勇者', '事務所', '', '其他'];   // v22.13（開發者 12/15 選「重新分區・照關係圖連著做的事分」，草圖_選單照關係圖分區；「照顧他」改叫「勇者」）：每區 4 顆
 // 原本（v21.09）：   // v21.09（開發者 12/9「選單很凌亂找不到東西」，選甲：照「這是誰的事」分 4 區，草圖 F）
 const MB = {
-  hero:{ g:2, n:'狀態', ic:'個性', tabs:[['hero', 'state', '狀態'], ['hero', 'mind', '個性'], ['hero', 'life', '生平']] },
+  hero:{ g:2, n:'狀態', ic:'狀態卡', tabs:[['hero', 'state', '狀態'], ['hero', 'mind', '個性'], ['hero', 'life', '生平']] },
   equip:{ g:1, n:'裝備', ic:'戰力', tabs:[['hero', 'gear', '身上裝備']] },
-  care:{ g:2, n:'照顧', ic:'生病', tabs:[['hero', 'care', '照顧']] },   // v21.09：原本藏在「裝備 › 照顧用品」；藥水搬去倉庫
-  ppl:{ g:2, n:'人際', ic:'人際', tabs:[['hero', 'ppl', '身邊的人'], ['hero', 'ledger', '人情帳']] },   // v21.09：全部名冊從「身邊的人」最下面進去
+  care:{ g:2, n:'照顧', ic:'急救箱', tabs:[['hero', 'care', '照顧']] },   // v21.09：原本藏在「裝備 › 照顧用品」；藥水搬去倉庫
+  ppl:{ g:2, n:'人際', ic:'兩個人', tabs:[['hero', 'ppl', '身邊的人'], ['hero', 'ledger', '人情帳']] },   // v21.09：全部名冊從「身邊的人」最下面進去
   mem:{ g:2, n:'回憶', ic:'生平', tabs:[['hero', 'album', '相簿'], ['hero', 'promise', '約定本'], ['hero', 'mem', '回憶']] },
   q:{ g:0, n:'委託', ic:'任務', tabs:[['quest', 'q', '可接的'], ['quest', 'done', '已完成']] },   // v22.14（開發者 12/15「委託不用顯示進行中，排程裡面就有顯示了，委託主要是看有什麼任務」）   // v21.09：結案紀錄併進已完成
   sch:{ g:0, n:'排程', ic:'排程', tabs:[['quest', 'sch', '排程']] },   // v21.10：方針併進排程頁
   biz:{ g:0, n:'業務', ic:'說話', tabs:[['quest', 'biz', '業務']] },   // v21.85：「交際」跟「人際」太像，改叫業務（開發者 12/13）；地下門路併進「地下勢力」的小卡
-  book:{ g:0, n:'案件簿', ic:'說明書', tabs:[['quest', 'book', '線索板'], ['quest', 'hid', '傳聞']] },
+  book:{ g:0, n:'案件簿', ic:'案件本', tabs:[['quest', 'book', '線索板'], ['quest', 'hid', '傳聞']] },
   office:{ g:3, n:'事務所', ic:'事務所', tabs:[['office', 'fac9', '設施'], ['office', 'asst', '人手'], ['office', 'gens', '歷代', () => !featOn('gens')]] },   // v21.09：動態搬進鈴鐺
-  fin:{ g:3, n:'錢', ic:'上升', tabs:[['office', 'money', '收支']] },
+  fin:{ g:3, n:'錢', ic:'金幣疊', tabs:[['office', 'money', '收支']] },
   fame:{ g:3, n:'名聲', ic:'名聲', tabs:[['office', 'fame', '名聲'], ['office', 'comp', '對手']] },   // v21.09：對手動向＋同業排名合成「對手」
-  me:{ g:3, n:'經紀人', ic:'代表作', tabs:[['agent', 'me', '我的資料'], ['agent', 'cls', '上課', () => !featOn('cls')]] },   // v21.09：我的資料、上課合成一顆
+  me:{ g:3, n:'經紀人', ic:'名牌', tabs:[['agent', 'me', '我的資料'], ['agent', 'cls', '上課', () => !featOn('cls')]] },   // v21.09：我的資料、上課合成一顆
   ware:{ g:1, n:'倉庫', ic:'寶物', tabs:[['gear', 'mat', '素材'], ['gear', 'pot', '藥水'], ['gear', 'chest', '寶箱'], ['office', 'vault', '寶物庫', () => typeof vault === 'function' && !Object.keys(vault()).length /* v22.83（AI 試跑 v22.80 第 31 步：一進倉庫就四個分頁）：寶物庫有東西才出現 */]] },
   craft:{ g:1, n:'打造', ic:'鐵匠', tabs:[['gear', 'smith', '鐵匠'], ['gear', 'proc', '加工', () => typeof featOn === 'function' && !featOn('smx') /* v22.70：加工等鐵匠進階的翻頁卡開了才有 */]] },
   shop:{ g:1, n:'商店', ic:'金幣', tabs:[['gear', 'shop', '買東西'], ['gear', 'sell', '賣東西'], ['gear', 'aucp', '拍賣預告', () => !(typeof cnOn === 'function' && cnOn('auction'))], ['hero', 'caravan', '商隊', () => !(S.mt && S.mt.caravan)]] },   // v21.09：商隊來了才多一個分頁
@@ -886,15 +891,15 @@ const REL = {   // 照「頁面關係圖」①素材變裝備 ②寶箱和寶物
   shop:[['ware', 'gear', 'mat', '倉庫', '寶物'], ['equip', 'hero', 'gear', '他的裝備', '戰力'], ['craft', 'gear', 'smith', '打造', '鐵匠']],
   equip:[['craft', 'gear', 'smith', '打造', '鐵匠'], ['ware', 'office', 'vault', '寶物庫', '寶物'], ['ware', 'gear', 'chest', '寶箱', '寶物'], ['shop', 'gear', 'shop', '商店', '金幣']],
   // v22.12（開發者 12/15 草圖「其他幾條相關那排」「可以」）：關係圖 ④照顧他 ⑤接案子 ⑥事務所 ⑦回憶和約定
-  hero:[['care', 'hero', 'care', '照顧', '生病'], ['ware', 'gear', 'pot', '藥水', '寶物'], ['equip', 'hero', 'gear', '他的裝備', '戰力']],
-  care:[['hero', 'hero', 'state', '狀態', '個性'], ['ware', 'gear', 'pot', '藥水', '寶物'], ['shop', 'gear', 'shop', '商店', '金幣']],
-  mem:[['hero', 'hero', 'state', '狀態', '個性'], ['sch', 'quest', 'sch', '排程', '排程']],
-  q:[['biz', 'quest', 'biz', '業務', '說話'], ['sch', 'quest', 'sch', '排程', '排程'], ['fin', 'office', 'money', '收支', '上升']],
-  biz:[['q', 'quest', 'q', '委託', '任務'], ['me', 'agent', 'me', '經紀人', '代表作'], ['sch', 'quest', 'sch', '排程', '排程']],
+  hero:[['care', 'hero', 'care', '照顧', '急救箱'], ['ware', 'gear', 'pot', '藥水', '寶物'], ['equip', 'hero', 'gear', '他的裝備', '戰力']],
+  care:[['hero', 'hero', 'state', '狀態', '狀態卡'], ['ware', 'gear', 'pot', '藥水', '寶物'], ['shop', 'gear', 'shop', '商店', '金幣']],
+  mem:[['hero', 'hero', 'state', '狀態', '狀態卡'], ['sch', 'quest', 'sch', '排程', '排程']],
+  q:[['biz', 'quest', 'biz', '業務', '說話'], ['sch', 'quest', 'sch', '排程', '排程'], ['fin', 'office', 'money', '收支', '金幣疊']],
+  biz:[['q', 'quest', 'q', '委託', '任務'], ['me', 'agent', 'me', '經紀人', '名牌'], ['sch', 'quest', 'sch', '排程', '排程']],
   sch:[['q', 'quest', 'q', '委託', '任務'], ['biz', 'quest', 'biz', '業務', '說話'], ['mem', 'hero', 'promise', '約定本', '生平']],
   fin:[['office', 'office', 'fac9', '設施', '事務所'], ['q', 'quest', 'done', '已完成', '任務'], ['fame', 'office', 'fame', '名聲', '名聲']],
-  fame:[['q', 'quest', 'q', '委託', '任務'], ['fin', 'office', 'money', '收支', '上升'], ['me', 'agent', 'me', '經紀人', '代表作']],
-  office:[['fin', 'office', 'money', '收支', '上升'], ['fame', 'office', 'fame', '名聲', '名聲']],
+  fame:[['q', 'quest', 'q', '委託', '任務'], ['fin', 'office', 'money', '收支', '金幣疊'], ['me', 'agent', 'me', '經紀人', '名牌']],
+  office:[['fin', 'office', 'money', '收支', '金幣疊'], ['fame', 'office', 'fame', '名聲', '名聲']],
   me:[['biz', 'quest', 'biz', '業務', '說話'], ['fame', 'office', 'fame', '名聲', '名聲']] };
 // v22.27（介面整理 ①頁首變薄）：「相關」那排從面板上面搬到清單最下面一行（cards.js ckRelFoot 畫），上面那條 #shR 一直收著
 let REL_L = [];
@@ -930,7 +935,7 @@ const FEAT = [
   { r:7, rk:3, m:6, k:['biz'], c:() => !S.needPick && !(typeof t1On === 'function' && t1On()) && !(S.offers || []).some(o => !o.post) ||   /* v22.70：新手第一個月布告欄只有 1 件，接完空了也不提早開業務，照第 4 週開 */ (typeof t1On === 'function' && t1On() && wkOf() >= 3 && (tutHas('d', 3) || tutHas('k', 3))),   /* 開發者 12/17「一定發生」：新手第一個月第 4 週布告欄沒接完也開業務 */ t:'業務', d:'自己出門談案子', p:'選一個地方，出門去談。' },
   { r:3, m:6,  k:['ppl'], c:() => !!(S.tut && S.tut.ppl) /* v22.58：新手第一個月約吃飯碰到小莎就開 */, t:'人際', d:'他認識的人', p:'我在村裡認識的人都在這裡。', pg:['他在村子裡認識的人，都記在這裡。', '跟誰比較熟、關係好不好，看得到。', '選單裡多了「人際」，想看再點。'] },
   { r:4, m:4,  k:['office'], c:() => !S.build && Object.keys(OFFICE).some(k => officeMax(k) > 0 && !(S.office || {})[k] && S.gold >= officeCost(k, 0)), t:'事務所', d:'蓋房間，讓事務所變強', p:'錢夠了就能蓋。' },
-  { id:10, r:4, m:3 /* §K0（方絢 12/22）：上課在經紀人那頁裡，經紀人沒開之前不跳；有開教學的，經紀人那張卡順便講、一起開；經紀人一開始就開著的（選不用教）第 4 個月跳這張 */, k:['cls'], t:'上課', d:'你自己去上課變強', p:'「上課」在這頁上面的分頁。', pg:['你自己也能去上課，變得更會談案子。', '「上課」在「經紀人」頁上面的分頁。'] },
+  { id:10, r:4, m:3 /* §K0（方絢 12/22）：上課在經紀人那頁裡，經紀人沒開之前不跳；有開教學的，經紀人那張卡順便講、一起開；經紀人一開始就開著的（選不用教）第 4 個月跳這張 */, k:['cls'], ic:'黑板', t:'上課', d:'你自己去上課變強', p:'「上課」在這頁上面的分頁。', pg:['你自己也能去上課，變得更會談案子。', '「上課」在「經紀人」頁上面的分頁。'] },
   { r:5, m:10, k:['book'], c:() => !!S.hidOpen /* 第一次聽到傳聞就開（hidden.js hidOpenBook） */, t:'案件簿', d:'聽到的傳聞、碰到的線索', p:'傳聞和線索都記在這裡。', pg:['在村子裡聽到的傳聞，會記在案件簿。', '線索湊齊了，就能去查。', '選單裡多了「案件簿」，想看再點。'] },
   { id:11, r:5, m:10, k:['rv'], t:'對手動向', d:'別家事務所在做什麼', p:'「對手」分頁看得到別家在做什麼。', pg:['別家事務所也在帶勇者。', '他們最近在做什麼，看「名聲」頁的「對手」分頁。'] },
   { r:6, m:12, k:['mem'], t:'回憶', d:'他的相簿和回憶', p:'我們一起的回憶都收在這裡。', pg:['你們一起的回憶，會收成相簿。', '選單裡多了「回憶」，想看再點。'] },
@@ -941,15 +946,15 @@ const FEAT = [
   { id:15, m:99, k:['shop'],  c:() => !(typeof t1On === 'function' && t1On()), t:'商店', d:'幫他買藥水和東西', p:'藥水不夠，可以在這裡幫我買。', pg:['藥水、素材不夠時，可以在「商店」買。', '選單裡多了「商店」，想看再點。'] },
   { id:16, m:99, k:['care'],  c:() => !(typeof t1On === 'function' && t1On()), t:'照顧', d:'他累了、受傷了，在這裡照顧他', p:'我累了、受傷了，可以在這裡照顧我。', pg:['他累了、受傷了，可以在「照顧」幫他。', '選單裡多了「照顧」，想看再點。'] },
   { id:17, m:99, k:['me'],    c:() => !(typeof t1On === 'function' && t1On()), t:'經紀人', d:'你自己的資料', p:'這是你自己的資料，說話的口氣也在這裡改。', pg:['這是你自己的資料。', '說話的口氣，也在這裡改。', '你也能去上課，變得更會談案子。', '選單裡多了「經紀人」，想看再點。'] } ];
-FEAT.push({ id:19, m:99, k:['comp'], c:() => !(typeof t1On === 'function' && t1On()), t:'出發前多兩樣', d:'建議戰力、帶誰一起去', p:'', pg:['接委託的「出發前」，多了「建議戰力」。', '跟他現在的戰力比一比，就知道打不打得贏。', '打不贏的，下一頁可以花錢找人一起去。'] });   // v22.70（12/19 選「教學期間收成一頁」）：出發前的建議戰力、帶誰一起去，教學結束後一週開一樣（翻頁卡）
-FEAT.push({ id:20, m:99, k:['smx', 'mreq'], c:() => !(typeof t1On === 'function' && t1On()) && featOn('craft'), t:'素材還能怎麼用', d:'加工、加好料、交給公會', p:'', pg:['「加工」可以把素材做成更好的材料。', '打造時打開「加好料」，比較容易做出好東西。', '公會也收素材，在「委託」頁最下面按「交出」就有錢拿。'] });   // §K0（方絢 12/22）：原本兩張（鐵匠還能做更多、交出素材）合成一張；「強化」拆出去第 7 個月才開（FEAT id 24）；捐錢不另外講，那一列有問號
+FEAT.push({ id:19, m:99, k:['comp'], ic:'盾牌', c:() => !(typeof t1On === 'function' && t1On()), t:'出發前多兩樣', d:'建議戰力、帶誰一起去', p:'', pg:['接委託的「出發前」，多了「建議戰力」。', '跟他現在的戰力比一比，就知道打不打得贏。', '打不贏的，下一頁可以花錢找人一起去。'] });   // v22.70（12/19 選「教學期間收成一頁」）：出發前的建議戰力、帶誰一起去，教學結束後一週開一樣（翻頁卡）
+FEAT.push({ id:20, m:99, k:['smx', 'mreq'], ic:'素材堆', c:() => !(typeof t1On === 'function' && t1On()) && featOn('craft'), t:'素材還能怎麼用', d:'加工、加好料、交給公會', p:'', pg:['「加工」可以把素材做成更好的材料。', '打造時打開「加好料」，比較容易做出好東西。', '公會也收素材，在「委託」頁最下面按「交出」就有錢拿。'] });   // §K0（方絢 12/22）：原本兩張（鐵匠還能做更多、交出素材）合成一張；「強化」拆出去第 7 個月才開（FEAT id 24）；捐錢不另外講，那一列有問號
 //   v22.70（12/19 選「教學期間只留要做的那件」）：打造頁的加工、捐錢、加好料，教學結束後一週開一樣（翻頁卡）
-FEAT.push({ id:21, m:99, k:['tlk'], c:() => !(typeof t1On === 'function' && t1On()), t:'互動還有很多', d:'傳訊息、約出去，還有更多種', p:'', pg:['點他按「互動」，日常那頁可以傳訊息給他。', '稱讚、鼓勵、提醒小心……每一種他聽了感覺不一樣。', '交情那頁可以約他喝一杯、送禮物、一起散步。', '跟他越熟，能約的事越多，也會聽到他的心裡話。'] });   // v22.70（12/19 選「教學期間只留要按的」）：互動選單的其他按鈕，教學結束後一週開一樣（翻頁卡）
+FEAT.push({ id:21, m:99, k:['tlk'], ic:'聊天心', c:() => !(typeof t1On === 'function' && t1On()), t:'互動還有很多', d:'傳訊息、約出去，還有更多種', p:'', pg:['點他按「互動」，日常那頁可以傳訊息給他。', '稱讚、鼓勵、提醒小心……每一種他聽了感覺不一樣。', '交情那頁可以約他喝一杯、送禮物、一起散步。', '跟他越熟，能約的事越多，也會聽到他的心裡話。'] });   // v22.70（12/19 選「教學期間只留要按的」）：互動選單的其他按鈕，教學結束後一週開一樣（翻頁卡）
 FEAT.push({ id:22, m:99, k:['bzx'], c:() => !(typeof t1On === 'function' && t1On()) && featOn('biz'), t:'業務還能做更多', d:'應酬、帶禮、村民', p:'', pg:['業務除了「談案子」，還能「應酬」：不帶案子回來，交情漲最多。', '「免費幫忙」不用錢，交情變好、惡名變少。', '多帶一份禮，交情多漲一點。也可以選怎麼去。', '村民那邊也能去談，越熟帶回來的案子越多。', '談回來的案子，可以跟客戶多要一點好處，有四種能挑。'] });   // v22.70（12/19 選「兩段都只留要按的」）：業務的應酬、免費幫忙、帶禮、怎麼去、村民，還有多要好處的其他三樣，教學結束後一週開一樣（翻頁卡）
-FEAT.push({ id:23, m:99, k:['otx'], c:() => !(typeof tNew === 'function' && tNew()) && featOn('sch'), t:'可以叫他加班', d:'委託打不完，留在野外做', p:'', pg:['排程頁多了「加班」開關。', '開著時，委託打不完他會留在野外，做到半夜。', '體力不夠他會喝體力藥水，喝多了會傷身。'] });   // §夜-3 v23.07（方絢 12/21「用一個按鈕設定是否開啟加班」）：新手前兩個月不出現，之後一週開一樣（翻頁卡）
+FEAT.push({ id:23, m:99, k:['otx'], ic:'夜晚', c:() => !(typeof tNew === 'function' && tNew()) && featOn('sch'), t:'可以叫他加班', d:'委託打不完，留在野外做', p:'', pg:['排程頁多了「加班」開關。', '開著時，委託打不完他會留在野外，做到半夜。', '體力不夠他會喝體力藥水，喝多了會傷身。'] });   // §夜-3 v23.07（方絢 12/21「用一個按鈕設定是否開啟加班」）：新手前兩個月不出現，之後一週開一樣（翻頁卡）
 FEAT.push({ id:25, m:99, k:['why'], ic:'心情', c:() => !(typeof tNew === 'function' && tNew()) && featOn('tlk'), t:'他的心情為什麼這樣', d:'狀態裡多了一行原因', p:'', pg:['「狀態」裡，他的心情下面多了一行，寫是什麼原因。', '有「›」的，點下去就帶你去能幫他的地方。'] });   // §B5-3-1（方絢 12/22「可以」）：新手前兩個月不出現，排在「互動還有很多」後面，一週開一樣（翻頁卡）
 // §E3-2（方絢 12/22「其他可以」）：「強化」第 7 個月才開，他傍晚說「老葛說，可以幫我把武器打亮！」才跳卡（grass5.js g5Up）；那個月一直碰不到他，第 10 個月照一般新功能卡開
-FEAT.push({ id:24, m:9, k:['up'], t:'強化', d:'讓身上的裝備更強', p:'', pg:['「強化」讓他身上的裝備更強。', '只要花錢，一定成功。', '在選單的「打造」裡，按「強化」。'] });
+FEAT.push({ id:24, m:9, k:['up'], ic:'強化劍', t:'強化', d:'讓身上的裝備更強', p:'', pg:['「強化」讓他身上的裝備更強。', '只要花錢，一定成功。', '在選單的「打造」裡，按「強化」。'] });
 const FEAT_V3 = [12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25];   // 25＝心情原因（合成一版 12/22：原本跟強化同號 24）
 const fid = f => f.id || f.r;
 const FEAT_GO = { cls:'me', rv:'fame', mreq:'q', comp:'q', smx:'craft', tlk:'hero', bzx:'biz', otx:'sch', why:'hero', up:'craft' };   // 上課、對手是別頁裡的分頁：帶去按那一頁
@@ -963,7 +968,7 @@ function featMig(){ if (!S) return; if (!S.featV3) { S.featV3 = 1; if (!(S.tut &
 const featRow = k => FEAT.find(f => f.k.includes(k));
 function featOn(k){ if (!S || !S.featNew) return true; featMig(); if (k === 'gens') return false; /* v22.84（Duet 五局第 3 局：案件簿沒有新功能卡就出現）：案件簿也等新功能卡跳了才開 */ if (k === 'cara') { if (S.mt && S.mt.caravan) S.caraSeen = 1; return !!S.caraSeen; } if (k === 'up' && (S.gen || 1) > 1) return true; /* 第二代起強化一律開著 */ if (k === 'mreq' && (S.featOpen || []).includes(18)) return true; /* 舊存檔：交出素材單獨開過 */ const f = featRow(k); if (!f) return true; return (S.featOpen || []).includes(fid(f)) || k === 'biz' && (S.featOpen || []).includes(3); }   // v20.61：book 聽到第一則傳聞就開（原本要第 48 個月）
 // v21.28（試跑回報 115）：「新功能」卡片等問題答完、大事演完才跳（原本會蓋住正在問的問題，按鈕點不到）
-function popWhenFree(fn){ const t = setInterval(() => { if (!S || S.q || (typeof CBS !== 'undefined' && CBS) || (typeof ROADV !== 'undefined' && ROADV) /* §A2-5：王都的演出、趕路演完才跳 */ || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on')) return; clearInterval(t); try { fn(); } catch (e) { console.error(e); } }, 800); }
+function popWhenFree(fn){ const t = setInterval(() => { if (!S || S.q || document.getElementById('opCv') /* §K總-11 開場還沒點掉 */ || (typeof AW_ON !== 'undefined' && (AW_ON || S.awM)) || typeof AUC_GAP !== 'undefined' && performance.now() - AUC_GAP < 400 /* §名-3 §E4：頒獎、拍賣換下一頁的空檔不插進來 */ || (typeof CBS !== 'undefined' && CBS) || (typeof ROADV !== 'undefined' && ROADV) /* §A2-5：王都的演出、趕路演完才跳 */ || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on')) return; clearInterval(t); try { fn(); } catch (e) { console.error(e); } }, 800); }
 // §K0
 // §K0-1-1 v23.04（方絢 12/21，Duet v23.03：委託完成那一刻被新功能卡蓋住、同一刻跳好幾樣）：剛跳過一樣東西（委託完成橫幅、錢飄字、新功能卡、他問你的話）的 6 秒內，下一樣先等
 let POP_AT = 0; const popMark = () => { POP_AT = performance.now(); }, popBusy = () => turnBusy() /* §F4-序 */ || hsHold() /* §I5-2 趕路畫面演的時候什麼都先等 */ || performance.now() - POP_AT < 6000 || (typeof RES !== 'undefined' && !!RES && performance.now() - RES.t < 4200) || (typeof FXM !== 'undefined' && (FXM.rg > 0 || !!FXM.roll));
@@ -984,7 +989,7 @@ function featTick(){ if (!S || !S.featNew || offline || S.q || (typeof LFE !== '
   if (!m1 && !m2 && g5ArmWk()) return;   // 第 5 個月第 3 週留給比腕力（§中，grass5.js g5ArmDue：這週跳過新功能卡就不演）
   // §夜-3 v23.07（方絢 12/21 決定 3 選甲）：選「不用」的人加班開關一開始就開著、沒看過卡 → 第 3 個月起第一次碰到一週做不完的委託，跳一次加班翻頁卡（只介紹，不算新開）
   if (!m1 && !m2 && !T.m1 && S.featWk !== dk() && S.day >= 2 && (S.gen || 1) === 1 && !S.otxCard && featOn('otx') && !(OTX_ON && document.querySelector('#mission.on'))) { const hh2 = H(), o = hh2 && hh2.act === 'mission' && hh2.mission, f = featRow('otx');
-    if (o && f && ((o.estW || 0) > 1 || (o.d0 != null && dk() > o.d0))) { OTX_ON = 1; S.featWk = dk(); popMark(); flipCard(IC(MB.sch.ic, 5), f.t, f.pg, () => { S.otxCard = 1; OTX_ON = 0; if (typeof save === 'function') save(); }); return; } }
+    if (o && f && ((o.estW || 0) > 1 || (o.d0 != null && dk() > o.d0))) { OTX_ON = 1; S.featWk = dk(); popMark(); flipCard(IC(f.ic, 5), f.t, f.pg, () => { S.otxCard = 1; OTX_ON = 0; if (typeof save === 'function') save(); }); return; } }
   // §K0-1-1 v23.09：第 3 個月起先補前兩個月沒開到的，再開商店 → 狀態 → 裝備 → 名聲 → 照顧，之後才輪到其他的；半路關掉教學的，商店也先開（他已經要自己買藥水）
   if (!m1 && !m2) { if (S.featWk === dk()) return; const f = featNext(S.day); if (f) { S.featWk = dk(); featCard(f); } return; }   // 下一樣輪到誰：featNext（週末沒開到的也用它，featq.js）
   if (typeof t1Free === 'function' && !t1Free() && !bizDue) return;
@@ -1363,7 +1368,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 v23.14</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 v23.15</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕

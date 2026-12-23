@@ -788,7 +788,7 @@ function drawVillage(now){
   const hw = 180 / cam.z;
   vilHits = [];
   if (cam.x - hw - 80 > VW && !(typeof MAPZ !== 'undefined' && MAPZ === 'v' && $('mission').classList.contains('on'))) return;   /* v21.60：小地圖開著「村子」頁時照樣更新誰在哪，黃點才會對 */   // v20.50（試跑量到：人在野外時畫村子每格還要 4 毫秒）：整個村子都在畫面外就不畫
-  const shops = S.npcs.filter(n => n.alive && n.shop).slice(0, 4), st = stageOf(), hmS = h.child ? 3 : famRing(h) ? 2 : h.house ? 1 : 0;
+  const shops = S.npcs.filter(n => n.alive && n.shop).slice(0, 4), st = ofStage(), hmS = h.child ? 3 : famRing(h) ? 2 : h.house ? 1 : 0;
   const inV = (x, w) => x + w > cam.x - hw - 30 && x < cam.x + hw + 30;
   vilSky(now);
   [2, 1, 0].forEach(t => { vilTierDraw(t, now); if (t === 0) vilExtras(now);   // v19.46：階梯畫在下面那層的樹後面之後，不被樹擋住
@@ -885,12 +885,13 @@ const VPROPS = []; for (let x = 124, i = 0; x < VW - 40; x += 46 + (i * 29) % 30
 for (let i = VPROPS.length - 1; i >= 0; i--) if (VPROPS[i][1] === 'lamp') VPROPS.splice(i, 1);
 { const bs = VSLOTS.filter(b => b.t === 0); ['tavern', 'guild', 'tailor', 'stable', 'pond'].forEach(k => { const i = bs.findIndex(b => b.k === k); VPROPS.push([Math.round((bs[i].x + bs[i].w + bs[i + 1].x) / 2), 'lamp']); }); }   // 12/16：池塘右邊那根改到公會右邊（池塘和公會中間多了階梯）；大街重排後池塘和事務所中間再補一根（廣場、事務所門口晚上有燈）
 for (let i = VPROPS.length - 1; i >= 0; i--) if (VSTAIRS[0].some(s => Math.abs(VPROPS[i][0] - s.lo) < 16)) VPROPS.splice(i, 1);   // 12/16：階梯口前面不放木箱、花圃（不擋路口）
+const lampHr = x => 18.3 + VPROPS.filter(p => p[1] === 'lamp' && p[0] < x).length * .2, lampLit = x => typeof f9Lit === 'function' ? f9Lit(x) : hourOf() >= lampHr(x);   // §I4-10：路燈由左到右一盞一盞亮（18.3 點起，每盞晚 0.2 點）；有人在點的那盞，等他點著才亮
 function drawVilFront(now){
   const hr = hourOf(), bm = hr >= 23 || hr < 6 ? 'late' : hr >= 18.5 ? 'night' : 'day', hw = 180 / cam.z;
   const h = H(), hv = heroMap(h) === 'vil' && !V.inside && V.x != null ? V.x : null;
   VPROPS.forEach(([x, k]) => { if (k !== 'lamp' || x < cam.x - hw - 30 || x > cam.x + hw + 30) return;   // v19.43：路燈留著（開發者 12/6 02:18「晚上的路燈要」）；木箱、花圃、木桶、長椅照草圖 02-01 不放
     const beh = k === 'lamp' && hv != null && Math.abs(x - hv) < 13;   // v17.107：勇者走到路燈後面時，路燈變半透明（不擋住勇者）
-    if (beh) ctx.globalAlpha = .4; drawIso(ctx, 'p_' + k, x, VROAD_B + 10, k === 'lamp' ? bm : 'day'); if (beh) ctx.globalAlpha = 1; });
+    if (beh) ctx.globalAlpha = .4; drawIso(ctx, 'p_' + k, x, VROAD_B + 10, k !== 'lamp' || !lampLit(x) ? 'day' : bm === 'late' ? 'late' : 'night'); if (beh) ctx.globalAlpha = 1; });
   vilHedge(now); pondDraw(now);   // v17.90
 }
 // 小地圖：畫面最上方一條細長條，標出每棟建築、勇者位置和目前看到的範圍；點一下跳過去
@@ -1124,7 +1125,8 @@ function drawMap(now){
       { const t = ctx.getTransform(), Y = Math.round(hy0) - 8; HERO_SCR = { x:t.a * Math.round(hx0) + t.e, y:t.d * Y + t.f, r:18 * t.a, at:now }; if (ride === 'hide') HERO_TOP = { up:22 * t.d, at:performance.now() }; }   // v21.53：坐驛馬車時不畫他，「？」貼著車頂
         // v19.29：記住他畫在畫面哪裡（村子、野外都記），點他用這個判斷
       const am = view === 'vil' && !lying ? arenaMode(h) : null, pm = view === 'vil' && !lying && !am ? plazaPose(h, now) : null;
-      if (pm) { drawSprite(ctx, h, Math.round(hx0), Math.round(hy0) - pm.hop, false, now, { moving:false, left:pm.left, expr:pm.expr || 'happy', noEmo:!!pm.expr }); if (pm.hand) pm.hand(Math.round(hx0), Math.round(hy0)); }   // v17.51：代言、綜藝、見粉絲
+      if (view === 'vil' && !lying && f6Hero(h, Math.round(hx0), Math.round(hy0), now, am)) {}   // §H0-細：試刀、抓小偷的動作（feel6.js）
+      else if (pm) { drawSprite(ctx, h, Math.round(hx0), Math.round(hy0) - pm.hop, false, now, { moving:false, left:pm.left, expr:pm.expr || 'happy', noEmo:!!pm.expr }); if (pm.hand) pm.hand(Math.round(hx0), Math.round(hy0)); }   // v17.51：代言、綜藝、見粉絲
       else if (view !== 'vil' && RAID && h.act === 'camp') crHero(h, Math.round(hx0), Math.round(hy0), now);   // 紮營夜襲（arenafx.js）
       else if (am && am.fight && am.kind !== 'smith') arDrawHero(h, Math.round(hx0), Math.round(hy0), now, am);   // §D1-5-2 鬥技場、特訓（arenafx.js）
       else if (am && am.fight) { const R = arenaRound(now, am.kind); let ox = 0; if (R.p > .1 && R.p < .38) ox = 3;   // 鐵匠鋪試刀：踏步揮擊
@@ -2335,7 +2337,7 @@ function drawResBanner(now){
 let CLIN_TUT = 0;   // 這次打開期間不重複叫（不存檔）
 function clinTutTry(h){ if (!S || S.clinTut || CLIN_TUT || offline || !clinicOn() || h.act !== 'bed' || !S.featNew || (S.gen || 1) > 1) return; CLIN_TUT = 1;
   const wk = Math.max(1, (h.bedDays || 0) + 1), hurt = h.hurtWk != null && dk() - h.hurtWk <= 1;
-  const show = () => (S.clinWk = S.featWk === dk() ? S.clinWk : dk() /* 這週只跳了診所卡、沒開新功能（featq.js） */, S.featDay = S.featWk = dk() /* §K0-1-1 v23.09：那天原本要開的新功能挪到隔天 */, flipCard)(IC('照顧', 5), '村裡的診所', [`${h.name}${hurt ? '受了傷' : '身體不舒服'}，住進村裡的診所。`, `要在病床上躺到${bedEnd(h.bedDays || 0)}結束，這段時間不能出門。` /* v23.07（Duet v23.06 第 1 局：紀錄寫休息到 2 月第 4 週結束，卡寫躺 2 週）：跟紀錄同一種寫法 */, '好了，他會自己出院回去工作。', '身上藥水帶夠，就比較不會受傷。'], () => { S.clinTut = 1; CLIN_TUT = 0; if (typeof t1Gap === 'function') t1Gap(); /* v23.06：診所卡關掉後隔 2 小時才來下一樣 */ ev('warn', '診所', `${h.name}第一次住進村裡的診所`); if (typeof save === 'function') save(); });   // 檢查員：卡真的關掉才記
+  const show = () => (S.clinWk = S.featWk === dk() ? S.clinWk : dk() /* 這週只跳了診所卡、沒開新功能（featq.js） */, S.featDay = S.featWk = dk() /* §K0-1-1 v23.09：那天原本要開的新功能挪到隔天 */, flipCard)(bldIC('clinic', '診所'), '村裡的診所', [`${h.name}${hurt ? '受了傷' : '身體不舒服'}，住進村裡的診所。`, `要在病床上躺到${bedEnd(h.bedDays || 0)}結束，這段時間不能出門。` /* v23.07（Duet v23.06 第 1 局：紀錄寫休息到 2 月第 4 週結束，卡寫躺 2 週）：跟紀錄同一種寫法 */, '好了，他會自己出院回去工作。', '身上藥水帶夠，就比較不會受傷。'], () => { S.clinTut = 1; CLIN_TUT = 0; if (typeof t1Gap === 'function') t1Gap(); /* v23.06：診所卡關掉後隔 2 小時才來下一樣 */ ev('warn', '診所', `${h.name}第一次住進村裡的診所`); if (typeof save === 'function') save(); });   // 檢查員：卡真的關掉才記
   const busy = () => S.q || S.bq || (typeof DR !== 'undefined' && DR) || (typeof tutHold === 'function' && tutHold()) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on');
   if (!busy()) { show(); return; } const t = setInterval(() => { if (!S || busy()) return; clearInterval(t); try { show(); } catch (e) { console.error(e); CLIN_TUT = 0; } }, 800); }
 // 擡擔架：失敗受傷的那天，從村口擡到診所
@@ -3443,9 +3445,7 @@ function pipShellScene(h, now, c, o, t0, bot){
   const tt = HCAM.dur ? Math.min(1, (now - HCAM.t0) / HCAM.dur) : 1, ee = tt < .5 ? 2 * tt * tt : 1 - 2 * (1 - tt) * (1 - tt), walking = tt < 1, camX = walking ? HCAM.from + (at(cur) - HCAM.from) * ee : at(cur);
   const w = cv.width * k, hh = cv.height * k, X = Math.round(180 - camX * k), Y = Math.round(t0 + (bot - t0 - hh) * .6), gy = Y + hh - Math.round(2 * k), q = Math.max(1, Math.round(k));
   ctx.save(); ctx.imageSmoothingEnabled = false;
-  const g = ctx.createLinearGradient(0, 0, 0, gy); g.addColorStop(0, VC.sky0); g.addColorStop(1, VC.sky1); ctx.fillStyle = g; ctx.fillRect(0, 0, 360, gy);   // 天空（村子的顏色）
-  if (o.city) { const H0 = [30, 44, 36, 58, 40, 33, 50, 38], bw = Math.round(17 * k); for (let i = -1; i * bw < 360; i++) { const hh2 = Math.round(H0[(i + 8) % 8] * k), x = i * bw, r2 = Math.round(9 * k); ctx.fillStyle = i % 2 ? '#a89a8c' : '#b8aa98'; ctx.fillRect(x, gy - hh2, bw, hh2); ctx.fillStyle = i % 2 ? '#8a5a58' : '#5a6a88'; for (let j = 0; j < r2; j += q) ctx.fillRect(x + j - q, gy - hh2 - j, bw - j * 2 + q * 2, q); ctx.fillStyle = '#ffd86a'; for (let j = 0; j < 3; j++) if ((i * 5 + j * 3 + 40) % 4) ctx.fillRect(x + Math.round((4 + (j % 2) * 7) * k), gy - hh2 + Math.round((6 + j * 9) * k), Math.round(3 * k), Math.round(4 * k)); } }   // §A2-5-1 王都分部：窗外是王都的房子
-  else ctx.fillStyle = VC.mt; if (!o.city) for (let x = 0; x < 360; x += q) { const m = Math.round((10 + 6 * Math.sin(x / 37) + 4 * Math.sin(x / 13 + 1)) * k / q) * q; ctx.fillRect(x, gy - m, q, m); }   // 遠山
+  { ctx.save(); ctx.scale(q, q); try { sc4Pip(Math.ceil(360 / q), Math.round(gy / q), now, o.city); } finally { ctx.restore(); } }   // 天空、遠山跟大畫面同一片；§A2-5-1 王都分部：窗外是王都的屋頂和外城牆（scene4.js）
   if (o.city) { ctx.fillStyle = '#8f8a86'; ctx.fillRect(0, gy, 360, SH - gy); ctx.fillStyle = '#6f6a6a'; ctx.fillRect(0, gy, 360, q); for (let j = 0, y = gy + 3 * q; y < SH; y += 6 * q, j++) { ctx.fillRect(0, y, 360, q); for (let x = j % 2 * 8 * q - 8 * q; x < 360; x += 16 * q) ctx.fillRect(x, y, q, 6 * q); } }   // 石板路
   else { ctx.fillStyle = VC.g; ctx.fillRect(0, gy, 360, SH - gy); ctx.fillStyle = VC.gd; ctx.fillRect(0, gy, 360, q); }   // 草地
   if (!o.city) for (let i = 0; i < 46; i++) { ctx.fillStyle = i % 3 ? VC.g2 : VC.gd; ctx.fillRect(Math.round(((i * 89) % 360) / q) * q, gy + 2 * q + Math.round(((i * 47) % Math.max(1, SH - gy)) / q) * q, q, q); }

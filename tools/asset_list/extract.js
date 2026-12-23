@@ -20,6 +20,7 @@ for (const [n, o] of [['k6', ctx.K6IMG], ['k6b', ctx.K6IMG2], ['fac', ctx.FACIMG
 const lit = (src, re) => { const m = src.match(re); return m ? vm.runInNewContext('(' + m[1] + ')') : null; };
 const ui = J('ui.js'), life = J('life.js'), loot = J('loot.js'), data = J('data.js'), map = J('map.js'), of5 = J('office5.js');
 const wx = lit(ui, /Object\.assign\(ART\.ui, (\{"晴".*?\})\);/s); for (const k in wx) add({ g: 'ui+', k, w: wx[k][0], h: wx[k][1], url: wx[k][2], src: 'ui.js 天氣' });
+const tc = lit(ui, /\/\*TUTIC\*\/(\{.*?\})\/\*TUTIC-END\*\//s); for (const k in tc) add({ g: 'ui+', k, w: tc[k][0], h: tc[k][1], url: tc[k][2], src: 'ui.js 教學卡、選單' });
 const lp = lit(life, /Object\.assign\(ART\.ui, (\{\s*'體力藥水'.*?\})\);/s); for (const k in lp) add({ g: 'ui+', k, w: lp[k][0], h: lp[k][1], url: lp[k][2], src: 'life.js 藥水' });
 { const m = ui.match(/const R = (\[.*?\])[,;]?\s*P = (\{.*?\}), c =/s); const Rr = vm.runInNewContext(m[1]), P = vm.runInNewContext('(' + m[2] + ')'); add({ g: 'ui+', k: '地圖', src: 'ui.js 小地圖', w: 16, h: 16, rows: Rr.map(r => [...r].map(c => P[c] || null)) }); }
 const tre = lit(data, /const TRE_IMG = (\{.*?\});/s); for (const k in tre) add({ g: 'tre', k, url: tre[k] });

@@ -10,7 +10,7 @@ for f in os.listdir(O + '/js'):
     if f not in used: print('沒用到，不放', f); os.remove(O + '/js/' + f)
 h = re.sub(r'<link rel="manifest"[^>]*>\n?', '', h)
 h, n = re.subn(r'<script>\n// v17\.28：App 模式.*?</script>\n', '', h, flags=re.S); assert n == 1
-h, n = re.subn(r'<title>(.*?)</title>', r'<title>\1 試玩版</title>\n<meta name="claude:search" content="像素風經營遊戲「勇者經紀人」v23.14 的試玩版。旁邊的「看重點」可以直接跳到新的動畫和背景。存檔跟正式版分開。">', h); assert n == 1
+h, n = re.subn(r'<title>(.*?)</title>', r'<title>\1 試玩版</title>\n<meta name="claude:search" content="像素風經營遊戲「勇者經紀人」v23.15 的試玩版。旁邊的「看重點」可以直接跳到新的動畫和背景。存檔跟正式版分開。">', h); assert n == 1
 h = h.replace('<script src="js/opening.js', '<script src="js/pv0.js"></script>\n<script src="js/opening.js', 1).replace('</body>', '<script src="js/pv1.js"></script>\n</body>')
 open(O + '/index.html', 'w', encoding='utf-8').write(h)
 p = O + '/js/main.js'; s = open(p, encoding='utf-8').read(); a = "if (!window.claude || !window.claude.use) {"; assert s.count(a) == 1
