@@ -7,7 +7,7 @@
 'use strict';
 
 // ---------- 事務所那棟現在的位置 ----------
-const f5Of = () => { const b = VSLOTS.find(q => q.k === 'office'); if (!b) return null; const F = BFRONT[fName('office', 0, stageOf())], t = VT.office || 0, gy = V_BASE + VOFF[t] + 2; if (!F) return null; return { x:Math.round(b.x + (b.w - F[0]) / 2), y:gy - F[1], w:F[0], h:F[1], gy, t }; };
+const f5Of = () => { const b = VSLOTS.find(q => q.k === 'office'); if (!b) return null; const F = BFRONT[fName('office', 0, ofStage())], t = VT.office || 0, gy = V_BASE + VOFF[t] + 2; if (!F) return null; return { x:Math.round(b.x + (b.w - F[0]) / 2), y:gy - F[1], w:F[0], h:F[1], gy, t }; };
 
 // ---------- 一、招牌（掛上去以後一直在）：每五個大階段花邊不一樣 ----------
 const F5_SG = [['#8a5a34', '#b07848', '#fff6e5', '#6cc04a'], ['#8a5a34', '#c98a50', '#fff6e5', '#5ca0e8'], ['#6a4a8a', '#9a78c0', '#fff6e5', '#c98f2c'], ['#8e2430', '#d8473a', '#fff3c0', '#f7c94a'], ['#a8781e', '#f7c94a', '#fff9dc', '#e84537']];
@@ -17,7 +17,7 @@ const f5Sign = st => akArt('f5_sign' + st, F5_SW, F5_SH, r => { const [a, b, c, 
   const n = clamp(st + 1, 1, 5), g = n > 4 ? 0 : 1, x0 = 9 + Math.floor((19 - n * 3 - (n - 1) * g) / 2); for (let i = 0; i < n; i++) { const x = x0 + i * (3 + g); r(x + 1, 3, 1, 4, '#c98f2c'); r(x, 4, 3, 2, '#f7c94a'); r(x + 1, 4, 1, 1, '#fff3a0'); }   // 星星：走到第幾個大階段
   if (st >= 3) [[1, 1], [F5_SW - 3, 1], [1, F5_SH - 3], [F5_SW - 3, F5_SH - 3]].forEach(([x, y], q) => r(x, y, 2, 2, q < 2 ? '#fff3a0' : '#c98f2c')); });
 // 掛在哪：平房掛在屋簷下，樓房掛在二樓牆上
-const f5SgAt = O => { const st = Math.max(1, Math.min(4, stageOf())); return { x:O.x + O.w / 2, y:O.y + ({ 1:31, 2:34, 3:44, 4:48 })[st] }; };
+const f5SgAt = O => { const st = Math.max(1, Math.min(4, ofStage())); return { x:O.x + O.w / 2, y:O.y + ({ 1:31, 2:34, 3:44, 4:48 })[st] }; };
 const f5Hang = (x, y, st) => { [-10, 10].forEach(d => { flPx(x + d - 1, y - F5_SH - 3, 3, 3, FL_C.k); flPx(x + d, y - F5_SH - 3, 1, 3, '#c98f2c'); }); akPut(ctx, f5Sign(st), x, y + 2); };
 let F5_HID = 0;   // 正在演掛招牌：牆上那塊先不畫
 const f5OldSt = it => it && it.r0 != null ? stageOf(it.r0) : stageOf(Math.max(0, rankOf() - 1));   // 還沒換之前的那塊
@@ -29,11 +29,16 @@ const f5Ham = (x, y, dn) => { const Y = Math.round(y) - (dn ? 0 : 6), X = Math.r
 function f5Cloth(x, y, w, h, now, k = 0, dir = 1){ if (k >= 1) return; const X = Math.round(x), Y = Math.round(y), n = Math.ceil(w / 3), ol = []; for (let i = 0; i < n; i++) { const q = dir > 0 ? i / n : 1 - i / n, lag = clamp(k * 1.7 - q * .7, 0, 1), d = Math.round(h * flIO(lag)), sw = Math.round(Math.sin(now / 260 + i * .9) * (.4 + lag * 2)); ol.push([X + i * 3 + Math.round(dir * lag * 9), Y + d + sw, h - d - sw, i]); }
   ol.forEach(([a, b, hh]) => { if (hh > 0) flPx(a - 2, b - 2, 7, hh + 4, FL_C.k); }); ol.forEach(([a, b, hh, i]) => { if (hh <= 0) return; flPx(a, b, 3, hh, i % 4 === 1 ? '#e2d8ea' : i % 4 === 3 ? '#f2ecf6' : '#ffffff'); if (hh > 5) flPx(a, b + hh - 4, 3, 2, '#e84570'); }); }
 
+const f5Disc = (x, y, r, c) => { x = Math.round(x); y = Math.round(y); for (let i = -r; i < r; i++) { const w = Math.round(Math.sqrt(r * r - (i + .5) * (i + .5))); flPx(x - w, y + i, w * 2, 1, c); } };
+// 一大團煙包住整棟：先畫全部的外框、再畫裡面，看起來是連在一起的一朵；k0 冒出來、k1 一顆一顆縮小散掉
+function f5Cloud(O, el){ const P = []; for (let i = 0; i < 18; i++) { const a = 3400 + (i * 37) % 170, r = Math.round((11 + (i * 7) % 5) * flBack(flK(el, a, a + 240)) * (1 - flIO(flK(el, 3950 + (i * 53) % 380, 4400 + (i * 53) % 380)))), o = flK(el, 3950, 4700); if (r > 1) P.push([O.x + (i % 6 + .5) * O.w / 6 + ((i * 5) % 7 - 3) + (i % 6 - 2.5) * o * 5, O.gy - 6 - Math.floor(i / 6) * (O.h - 14) / 2 - (i * 3) % 5 - o * 9, r]); }
+  P.forEach(([x, y, r]) => f5Disc(x, y, r + 2, FL_C.k)); P.forEach(([x, y, r]) => f5Disc(x, y, r, '#e4d8d4')); P.forEach(([x, y, r]) => { if (r > 4) f5Disc(x - 1, y - 2, r - 2, '#fffaf0'); }); }
 LFED.rank = { x:() => VD.office, dur:() => 15500, leg:'在事務所門口', crowd:5, start:L => { L.endX = L.X + 12; F5_HID = 1; },
   cam:el => { const a = flTri(el, 900, 2600, 13800, 15300), b = flTri(el, 6400, 7600, 10900, 12000); return [3 * a, -4 * a - 3 * b, 1 + .04 * a + .12 * b]; },
   draw(L, el, now, h){ const X = L.X, Y = L.Y, O = f5Of(), me = lfeMe(), st = stageOf(), A = O ? f5SgAt(O) : { x:X, y:Y - 30 }, rk = RANKS[rankOf()][1], os = f5OldSt(L.it), up = flIO(flK(el, 6300, 8100)), hung = el >= 8100, KN = [8500, 9000, 9500], done = el >= 9900, LX = A.x + 21;
     // 牆上：舊的拿下來、換新的
     if (el < 5200) f5Hang(A.x, A.y, os); else if (el < 6000) { const q = flK(el, 5200, 6000); flA(1 - flK(q, .7, 1), () => akPut(ctx, f5Sign(os), A.x - 8 * q, A.y + 2 + (Y - A.y) * q * q)); }
+    if (Math.max(1, st) !== Math.max(1, os) && O && lfeIn(el, 3400, 4800)) f5Cloud(O, el);   // 跨大階段：一團煙包住，散開就換成新房子（ofStage）
     // 梯子靠上去
     if (el >= 4400 && el < 13200) { const q = flBack(flK(el, 4400, 4800)), out = flK(el, 12700, 13200), lh = Y - A.y + 12; flA(1 - out, () => ctx.drawImage(f5Lad(), Math.round(LX - 5), Math.round(Y - lh * q), 13, Math.round(lh * q))); }
     // 公會兩個人擡著蓋布的新招牌從右邊走過來
@@ -75,10 +80,12 @@ const F5_WK = [0, 1, 2].map(i => ({ seed:'f5-w' + i, name:'', sex:i === 2 ? 'f' 
 const f5Hat = (x, y, left) => { const X = Math.round(x), Y = Math.round(y); lfeArt(X - 5, Y - 18, [[0, 2, 10, 2, '#f7c94a'], [2, 0, 6, 2, '#f7c94a'], [3, 0, 2, 1, '#fff3a0'], [left ? -1 : 9, 3, 2, 1, '#c98f2c']]); };
 const f5Plank = (x, y, w) => lfeArt(x, y, [[0, 0, w, 3, '#d8a468'], [0, 2, w, 1, '#a87040'], [1, 0, 1, 1, '#6a4028'], [w - 2, 0, 1, 1, '#6a4028']]);
 function f5Scaf(x, gy, w, h, part = 1){ const L = [], n = 2; [x - 5, x + w + 2].forEach(a => lfeArt(a, gy - h, [[0, 0, 3, h, '#c08a54'], [0, 0, 1, h, '#e2b679']])); for (let i = 0; i < n; i++) f5Plank(x - 8, gy - h * (.42 + i * .4), w + 16); [[x - 4, 1], [x + w + 2, -1]].forEach(([a, d]) => { for (let i = 0; i < w; i += 2) flPx(a + d * i, gy - h * .42 + 4 + (h * .42 - 5) * i / w, 2, 2, '#8a5a34'); }); }
-function f5Site(k, lv0, now, O){ const [x, w, h] = f5Spot(k, O), gy = O.gy, Y = V_WALK + VOFF[O.t], hr = hourOf(), work = hr >= 7 && hr < 18, H1 = h + 6, cx = x + w / 2, lift = gy - H1 * .42;
+function f5Site(k, lv0, now, O){ const [x, w, h] = f5Spot(k, O), gy = O.gy, Y = V_WALK + VOFF[O.t], hr = hourOf(), wk = clamp(Math.min((hr - 7) / .35, (18 - hr) / .35), 0, 1), H1 = h + 6, cx = x + w / 2, lift = gy - H1 * .42;
   if (!lv0) { [0, 1, 2].forEach(i => lfeArt(x + 1 + i * (w - 4) / 2, gy - h * .7, [[0, 0, 2, h * .7, '#d8a468']])); lfeArt(x, gy - h * .7, [[0, 0, w, 2, '#d8a468']]); for (let i = 0; i < 4; i++) flPx(x + 3, gy - 4 - i * 4, w - 6 - (i > 2 ? w * .4 : 0), 3, i % 2 ? '#c08a54' : '#d8a468'); }   // 還沒蓋過：先立木頭架子、一片一片釘牆板
   f5Scaf(x, gy, w, H1); for (let i = 0; i < 3; i++) f5Plank(x - 25, gy - 3 - i * 3, 17);
-  if (!work) { flPx(cx - 1, lift - 9, 2, 3, FL_C.k); lfeArt(cx - 2, lift - 6, [[0, 0, 4, 4, '#ffd27a']]); return; }
+  if (wk < 1) flA(1 - wk, () => { flPx(cx - 1, lift - 9, 2, 3, FL_C.k); lfeArt(cx - 2, lift - 6, [[0, 0, 4, 4, '#ffd27a']]); }); if (wk <= 0) return;   // 上工、收工：人慢慢出現、慢慢不見
+  flA(wk, () => f5Crew(x, w, cx, lift, Y, now)); }
+function f5Crew(x, w, cx, lift, Y, now){
   const T = 620, p = (now % T) / T, dn = p > .5; flMan(F5_WK[0], cx + 3, lift, now, { left:true, sq:dn ? 1 : 0 }); f5Hat(cx + 3, lift + (dn ? 1 : 0), true); f5Ham(cx - 11, lift - 11, dn); if (dn) { flBurst(cx - 10, lift - 9, p * T, T * .5, 6, ['#ffe14d', '#ffffff'], Math.floor(now / T) % 9, 11, 190); }
   { const s = Math.sin(now / 150) * 3, a = x - 20; lfeArt(a - 8, Y - 5, [[0, 0, 15, 2, '#d8a468'], [1, 2, 2, 5, '#8a5a34'], [12, 2, 2, 5, '#8a5a34']]); flMan(F5_WK[1], a + 11, Y + 2, now, { left:true, lean:1, armF:1 }); f5Hat(a + 12, Y + 2, true); lfeArt(a - 1 + s, Y - 9, [[0, 0, 9, 3, '#c8d0da'], [8, 0, 3, 3, '#8a5a34']]); for (let i = 0; i < 4; i++) { const q = f3Lp(now, 700, i * 175); flA(1 - q, () => flPx(a - 2 - i, Y - 3 + q * 7, 1, 1, '#ffe2b0')); } }
   { const q = f3Lp(now, 7000), go = q < .5, k = go ? q * 2 : 2 - q * 2, a = x + w + 14 + k * 26, y = flMan(F5_WK[2], a, Y + 4, now, { left:go === false, moving:true, armF:3, armB:3 }); f5Hat(a, y, !go); if (!go) f5Plank(a - 11, y - 25, 22); } }
@@ -142,16 +149,16 @@ const f5Cv = id => `<canvas class="f5r" id="${id}" width="${F5_RW}" height="${F5
 const F5_BOSS = [{ seed:'f5-b0', name:'', sex:'m', age:50, _cloth:'#c98a2c' }, { seed:'f5-b1', name:'', sex:'f', age:42, _cloth:'#7a8ab0' }];
 
 function f5AwardShow(aw){ const h = H(); let i = 0;
-  const show = () => { const a = aw[i], ag = /事務所/.test(a[0]), pal = /搭檔/.test(a[0]), rv = npc('rival') || fakeLook('rival', 'm'), rv2 = npc('rival2') || fakeLook('rival2', 'f');
+  const show = () => { const a = aw[i], ag = /事務所/.test(a[0]), pal = /搭檔/.test(a[0]), rvA = (k, s) => { const n = npc(k); return n && n.alive ? n : fakeLook(k + (n ? 'b' : ''), s); }, rv = rvA('rival', 'm'), rv2 = rvA('rival2', 'f'), tO = performance.now(); let tR = 0;
     const nom = ag ? [[S.rivals[0].n, '金獅', [F5_BOSS[0]]], [agName() + '事務所', '你家', [bossP(), h]], [S.rivals[1].n, '銀月', [F5_BOSS[1]]]] : [[rv.name || '金獅的勇者', '金獅', pal ? [rv, F5_BOSS[0]] : [rv]], [h.name, '你家', pal ? [h, bossP()] : [h]], [rv2.name || '銀月的勇者', '銀月', pal ? [rv2, F5_BOSS[1]] : [rv2]]];
-    const none = !a[1] && /^從缺/.test(a[2]), win = a[1] ? 1 : none ? -1 : Math.max(0, nom.findIndex(x => a[2].includes(x[0].slice(0, 2)) || a[2].includes(x[1]))), wn = a[1] ? (pal ? `${agName()}＆${h.name}` : ag ? agName() + '事務所' : h.name) : none ? '從缺' : a[2].replace(/（.*$/, '');
+    const none = !a[1] && /^從缺/.test(a[2]), win = a[1] ? 1 : none ? -1 : a[4] === 2 ? 2 : 0, wn = a[1] ? (pal ? `${agName()}＆${h.name}` : ag ? agName() + '事務所' : h.name) : none ? '從缺' : a[2].replace(/（.*$/, '');
     const say0 = a[1] && !a[3] ? `謝謝大家……<br>最要謝謝的，是${esc(agName())}老闆。` : a[1] && a[3] ? '……老闆，大家都知道了喔' : pickS(none ? ['今年沒有人得獎啊……', '明年換我們上台！'] : ['恭喜他們……', '下次一定是我們！', '嗯，明年再來']);
     e10Pop(`<div class="f5w">${f5Cv('f5Aw')}<div class="pb ns f5t">${esc(a[0].replace(/^年度/, ''))}</div><div class="f5b" id="f5B">得獎的是……</div></div>
       <div class="f5n">${nom.map((x, k) => `<span class="pb ns${k === 1 ? ' me' : ''}" data-k="${k}"><b>${x[1]}</b>${esc(x[0].slice(0, 6))}</span>`).join('')}</div>
       <div class="tbh f5s" id="f5S"><span class="pb ns">${pimg(h)}</span><div class="pb ns">${say0}</div></div>
       <div class="awd">${aw.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div><button class="pb tgo" id="awN">${i < aw.length - 1 ? '下一個獎 ›' : '知道了'}</button>`, `年度大賞・王都大劇院（第 ${curY()} 年）`, '代表作');
     let on = 0; f5Room('f5Aw', (g, t, now, A) => { f5Award(g, t, now, A); if (!on && t >= F5_AT) { on = 1; const b = $('f5B'); b.textContent = none ? '從缺！' : wn + '！'; b.classList.add(a[3] ? 'r' : 'on'); document.querySelectorAll('.f5n span').forEach(e => e.classList.toggle('lit', +e.dataset.k === win)); } if (on === 1 && t >= F5_AT + (none ? 500 : 2100)) { on = 2; $('f5S').classList.add('on'); } }, { P:nom.map(x => x[2]), win, bad:a[3] ? 1 : 0, i });
-    $('awN').onclick = () => { if (!on && F5_RM && F5_RM.id === 'f5Aw') { F5_RM.jump(F5_AT); return; }   /* 還沒揭曉就按：先跳到揭曉，不會漏看是誰 */ closeMission(); if (++i < aw.length) setTimeout(show, 40); else AW_ON = 0; }; };
+    $('awN').onclick = () => { if (performance.now() - tO < 300 || tR && performance.now() - tR < 400) return;   /* 連點：不會一下跳過兩個 */ if (!on && F5_RM && F5_RM.id === 'f5Aw') { tR = performance.now(); F5_RM.jump(F5_AT); return; }   /* 還沒揭曉就按：先跳到揭曉，不會漏看是誰 */ closeMission(); if (++i < aw.length) setTimeout(show, 40); else AW_ON = 0; }; };
   AW_ON = 1; show(); }
 
 // 拍賣會：台上主持人敲槌、東西放在絨布台上打燈；台下四個買家，誰出價誰就舉牌
@@ -185,30 +192,35 @@ function f5AucStage(sold){ const A = S.auc, L = A.lots[A.i], N = [S.rivals[0].n,
 const F5_KS = ['rank', 'built'];
 Object.assign(LFE_TTL, { rank:3, built:2 });
 Object.assign(LFE_ME, { rank:n => `跟${n}一起掛招牌`, built:n => `跟${n}一起揭幕` });
-function rkEv(t, r0){ if (offline) { f5Flush('rank'); ev('good', '晉升', t); return; } const q = (S.f5P || []).find(x => x.k === 'rank'); if (q) { q.m.push(t); return; }   // 還沒演又升一級：只演一次，演的是最新的等級，兩行訊息都會寫
+// 新手前兩個月照教學走不插進來演；等到期限也演不到的，當場就寫
+const f5Late = k => typeof t1Safe === 'function' && t1Safe() && dk() + LFE_TTL[k] < 2 * WK, rkDot = () => { try { $('dOffice').classList.add('on'); } catch (e) {} };
+function rkEv(t, r0){ if (rankOf() >= UNLOCK.legend) S.legend = 1; if (offline || f5Late('rank')) { f5Flush('rank'); ev('good', '晉升', t); rkDot(); return; } const q = (S.f5P || []).find(x => x.k === 'rank'); if (q) { q.m.push(t); return; }   // 還沒演又升一級：只演一次，演的是最新的等級，兩行訊息都會寫
   S.f5P = (S.f5P || []).concat({ k:'rank', r0, m:[t], at:dk() }); lfeAdd('rank', { r0, hr:99 }); }
-function bdEv(f, lv, t){ if (offline) { ev('good', '施工', t); return; } S.f5P = (S.f5P || []).concat({ k:'built', f, m:[t], at:dk() }); lfeAdd('built', { f, lv, hr:99 }); }
+function bdEv(f, lv, t){ if (offline || f5Late('built')) { ev('good', '施工', t); return; } S.f5P = (S.f5P || []).concat({ k:'built', f, m:[t], at:dk() }); lfeAdd('built', { f, lv, hr:99 }); }
 // 把還沒寫的寫出來（k 不給＝全部；f＝哪一間）
+let F5_FL = null, F5_NF = 0;
 function f5Flush(k, f){ const A = (S && S.f5P) || []; if (!A.length) return; const hit = x => (!k || x.k === k) && (f == null || x.f === f), go = A.filter(hit); if (!go.length) return; S.f5P = A.filter(x => !hit(x)); if (S.lfeQ) S.lfeQ = S.lfeQ.filter(x => !(F5_KS.includes(x.k) && hit(x)));
+  if (go.some(x => x.k === 'rank')) rkDot();   // 事務所的紅點也等招牌掛好才亮
+  go.forEach(x => { if (x.k === 'built' && !F5_NF && !offline) F5_FL = { f:x.f, t:performance.now() }; });   // 沒等到揭幕、或按了跳過：布自己滑下來
   go.forEach(x => x.m.forEach(t => ev('good', x.k === 'rank' ? '晉升' : '施工', t))); if (!offline) { save(); renderAll(); } }
-{ const k0 = lfeOk; lfeOk = function(it, h){ if (!F5_KS.includes(it.k)) return k0(it, h); if (!k0(it, h) || !(S.f5P || []).some(x => x.k === it.k && x.f === it.f) || (it.k === 'rank' && rankOf() <= it.r0)) return false;
-  const w = dk() - it.at, Q = S.lfeQ || []; it.hr = f4Hr(it.k, w) && !f4Wait() && S.f4Wk !== dk() /* 一週最多演一段大的 */ && !(S.f4P || []).length && !Q.some(x => x.k === 'first' || (it.k === 'built' && x.k === 'rank' && w < 2)) && (lfeMe() || w >= LFE_TTL[it.k]) && !(typeof t1Safe === 'function' && t1Safe()) /* 新手前兩個月照教學走，等不到就直接寫 */ ? 0 : 99; return true; }; }
+{ const k0 = lfeOk; lfeOk = function(it, h){ if (!F5_KS.includes(it.k)) return k0(it, h); if (!k0(it, h) || !(S.f5P || []).some(x => x.k === it.k && x.f === it.f) || (it.k === 'rank' && rankOf() <= it.r0) || (it.k === 'built' && !((S.office[it.f] || 0) >= it.lv))) return false;
+  const w = dk() - it.at, Q = S.lfeQ || []; it.hr = f4Hr(it.k, w) && !f4Wait() && !['dead', 'retired', 'left', 'dying'].includes(h.act) && !h.dlv && !h.hw && !famGrief(h) /* 家裡剛出事不慶祝 */ && S.f4Wk !== dk() /* 一週最多演一段大的 */ && !(S.f4P || []).length && !Q.some(x => x.k === 'first' || (it.k === 'built' && x.k === 'rank' && w < 2)) && (lfeMe() || w >= LFE_TTL[it.k]) && !(typeof t1Safe === 'function' && t1Safe()) /* 新手前兩個月照教學走，等不到就直接寫 */ ? 0 : 99; return true; }; }
 // 早上要出門前、人在屋裡也能演（跟大事四段同一套）；不能演了（過期、換人、名聲掉回去）就直接寫
 function f5Pend(){ if (!S || offline || LFE || !S.f5P || !S.f5P.length) return; const h = H(); if (!h) return;
-  const it = (S.lfeQ || []).find(x => F5_KS.includes(x.k) && lfeOk(x, h) && !x.hr); if (it && !(GPM && !GPM.done) && flCan1(h) && (!h.leg || !V.exiting) && !h.dlv && !h.hw) { flOut(); lfeStart(it, 0); return; }
+  const it = (S.lfeQ || []).find(x => F5_KS.includes(x.k) && lfeOk(x, h) && !x.hr); if (it && !(GPM && !GPM.done) && flCan1(h) && (!h.leg || !V.exiting)) { flOut(); lfeStart(it, 0); return; }
   S.f5P.slice().forEach(x => { if (!(S.lfeQ || []).some(y => y.k === x.k && y.f === x.f && lfeOk(y, h))) f5Flush(x.k, x.f); }); }
 { const t0 = lfeTick; lfeTick = function(){ try { f5Pend(); f5AwTick(); } catch (e) { console.error(e); } return t0.apply(this, arguments); }; }
-{ const e0 = lfeEnd; lfeEnd = function(){ const L = LFE, on = L && F5_KS.includes(L.k), ex = V.exiting; if (on) { S.f4Wk = dk(); F5_HID = 0; } const r = e0.apply(this, arguments); if (on) { f5Flush(L.k, L.it.f); if (!offline) { if (ex) V.lastRaw = 'vil'; const h = H(); if (hourOf() < 7 && ['hunt', 'mission'].includes(h.act) && !h.leg && h.dlyHang !== dk()) { V.f4St = dk(); VD.__f4 = V.x; VT.__f4 = V.t || 0; } } } return r; }; }
+{ const e0 = lfeEnd; lfeEnd = function(){ const L = LFE, on = L && F5_KS.includes(L.k), ex = V.exiting; if (on) { S.f4Wk = dk(); F5_HID = 0; } const r = e0.apply(this, arguments); if (on) { F5_NF = L.c >= 5500 ? 1 : 0; f5Flush(L.k, L.it.f); F5_NF = 0; if (!offline) { if (ex) V.lastRaw = 'vil'; const h = H(); if (hourOf() < 7 && ['hunt', 'mission'].includes(h.act) && !h.leg && h.dlyHang !== dk()) { V.f4St = dk(); VD.__f4 = V.x; VT.__f4 = V.t || 0; } } } return r; }; }
 { const t0 = tfFlushOff; tfFlushOff = function(){ t0(); f5Flush(); awFlush(); }; }   // 離線回來要補算：先把還沒寫的寫完
 // 蓋好了、還沒揭幕：先用布蓋著（畫在房子和置物櫃前面、街上的人後面）
-function f5Veil(now){const O = f5Of(), P = S.f5P || []; if (O) P.forEach(x => { if (x.k !== 'built' || LFE && LFE.k === 'built' && LFE.it.f === x.f) return; const [a, b, hh] = f5Spot(x.f, O); f5Cloth(a - 2, O.gy - hh - 2, b + 4, hh + 1, now); f5Bow(a + b / 2, O.gy - hh / 2 - 4); }); }
+function f5Veil(now){ const O = f5Of(), P = S.f5P || []; if (O && F5_FL) { const q = (performance.now() - F5_FL.t) / 900; if (q >= 1) F5_FL = null; else { const [a, b, hh] = f5Spot(F5_FL.f, O); f5Cloth(a - 2, O.gy - hh - 2, b + 4, hh + 1, now, clamp(q, 0, 1), 1); } } if (O) P.forEach(x => { if (x.k !== 'built' || LFE && LFE.k === 'built' && LFE.it.f === x.f) return; const [a, b, hh] = f5Spot(x.f, O); f5Cloth(a - 2, O.gy - hh - 2, b + 4, hh + 1, now); f5Bow(a + b / 2, O.gy - hh / 2 - 4); }); }
 // 施工的鷹架、工人：畫在街上的人後面
 { const v0 = drawVilGuests; drawVilGuests = function(now){ try { f5SiteDraw(now); f5Veil(now); } catch (e) { if (!scnErr++) console.error(e); } v0(now); }; }
 // 年度大賞：那一段寫的訊息、他說的話先收在 S.awM，看完最後一個獎（或按叉叉、重新整理）才寫
 let AW_H = 0, AW_ON = 0;
 const awHold = on => { AW_H = on; if (on) S.awM = S.awM || []; }, awTell = t => { S.awM.push(['say', t]); AW_ON = 1; };
-{ const a0 = addMsg; addMsg = function(kind, text, tag){ if (AW_H && !offline && String(kind).startsWith('ev')) { S.awM.push([kind, text, tag]); return; } return a0.apply(this, arguments); }; }
-function awFlush(){ const A = S && S.awM; if (!A) return; S.awM = null; AW_H = AW_ON = 0; A.forEach(([k, t, g]) => { if (k === 'say') { if (!offline) say(t); } else addMsg(k, t, g); }); if (!offline) { save(); renderAll(); } }
+{ const a0 = addMsg; addMsg = function(kind, text, tag){ if (AW_H && !offline && String(kind).startsWith('ev')) { S.awM.push([kind, text, tag, { d:S.day, hr:Math.round(hourOf() * 6) / 6, w:dk() }]); return; } return a0.apply(this, arguments); }; }
+function awFlush(){ const A = S && S.awM; if (!A) return; S.awM = null; AW_H = AW_ON = 0; A.forEach(([k, t, g, at]) => { if (k === 'say') { if (!offline) say(t); } else { const n = S.msgs[S.msgs.length - 1]; addMsg(k, t, g); const m = S.msgs[S.msgs.length - 1]; if (at && m && m !== n) Object.assign(m, at); } });   /* 日期照頒獎那天，不會變成隔年一月 */ if (!offline) { save(); renderAll(); } }
 let AW_T = 0;
-function f5AwTick(){ if (AW_ON) { const t = performance.now(); if ($('mission').classList.contains('on')) AW_T = t; else if (t - AW_T > 700) { if (AW_T) AW_ON = 0; else AW_T = t; } return; } AW_T = 0;   /* 用叉叉、點旁邊關掉的：過一下就當看完 */
+function f5AwTick(){ AW_H = 0;   /* 頒獎算到一半出錯也不會一直收著 */ if (AW_ON) { const t = performance.now(); if ($('mission').classList.contains('on')) AW_T = t; else if (t - AW_T > 700) { if (AW_T) AW_ON = 0; else AW_T = t; } return; } AW_T = 0;   /* 用叉叉、點旁邊關掉的：過一下就當看完 */
   if (S && S.awM && !offline && !AW_H && !AW_ON) awFlush(); }

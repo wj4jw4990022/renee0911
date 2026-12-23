@@ -788,7 +788,7 @@ function drawVillage(now){
   const hw = 180 / cam.z;
   vilHits = [];
   if (cam.x - hw - 80 > VW && !(typeof MAPZ !== 'undefined' && MAPZ === 'v' && $('mission').classList.contains('on'))) return;   /* v21.60：小地圖開著「村子」頁時照樣更新誰在哪，黃點才會對 */   // v20.50（試跑量到：人在野外時畫村子每格還要 4 毫秒）：整個村子都在畫面外就不畫
-  const shops = S.npcs.filter(n => n.alive && n.shop).slice(0, 4), st = stageOf(), hmS = h.child ? 3 : famRing(h) ? 2 : h.house ? 1 : 0;
+  const shops = S.npcs.filter(n => n.alive && n.shop).slice(0, 4), st = ofStage(), hmS = h.child ? 3 : famRing(h) ? 2 : h.house ? 1 : 0;
   const inV = (x, w) => x + w > cam.x - hw - 30 && x < cam.x + hw + 30;
   vilSky(now);
   [2, 1, 0].forEach(t => { vilTierDraw(t, now); if (t === 0) vilExtras(now);   // v19.46：階梯畫在下面那層的樹後面之後，不被樹擋住

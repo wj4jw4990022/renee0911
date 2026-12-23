@@ -94,7 +94,7 @@ function sceKeep(){ if (!SCE.oc.length) return; const m = ctx.getTransform(), q 
 function sceTop(now){ const k = sceNight(sceHr()), hw = 180 / cam.z, h = H(); if (!SCE.tf) return; if (cam.x - hw > VW) return;
   const inV = (x, w) => x + w > cam.x - hw - 4 && x < cam.x + hw + 4;
   if (k > 0) { const late = sceHr() >= 23 || sceHr() < 5.5, ppl = [], GL = []; if (heroMap(h) === 'vil' && !V.inside && V.x != null) ppl.push(villagePos(h)); ppl.push(...SCE.pp);
-    const st = stageOf(), hmS = h.child ? 3 : famRing(h) ? 2 : h.house ? 1 : 0;
+    const st = ofStage(), hmS = h.child ? 3 : famRing(h) ? 2 : h.house ? 1 : 0;
     ctx.save(); sceKeep(); ctx.beginPath(); ctx.rect(cam.x - hw - 40, -2000, hw * 2 + 80, 4000); ppl.forEach(([x, y]) => { if (inV(x - 9, 18)) ctx.rect(Math.round(x) - 9, Math.round(y) - 17, 18, 18); }); ctx.clip('evenodd');   // 人站在窗戶前面時，光不蓋到他臉上（人疊在一起時會有一小塊漏光，看不出來）
     VSLOTS.forEach((b, bi) => { if (!b.r || b.k === 'plaza' || b.k === 'fountain' || !inV(b.r[0], b.r[2])) return; const nm = fName(b.k, b.i, st, hmS), im = BFIMG[nm]; if (nm === 'fountain' || nm === 'stable' || !im || !im.complete || !im.naturalWidth) return; const W = sceWin(nm, im); if (!W.box.length) return; const s = b.r[2] / W.w;
       W.box.forEach((B, i) => { if (late && sceR(i + bi * 11, 77) < .62) return; const fl = sceCalm ? 1 : .93 + Math.sin(now / 420 + i * 2 + bi) * .05 + (Math.sin(now / 97 + i * 5) > .96 ? -.08 : 0), x = b.r[0] + B[0] * s, y = b.r[1] + B[1] * s; ctx.globalAlpha = k * fl; ctx.drawImage(W.c, B[0], B[1], B[2], B[3], x, y, B[2] * s, B[3] * s); GL.push([Math.round(x + B[2] * s / 2), Math.round(y + B[3] * s / 2)]); }); }); ctx.restore(); ctx.save(); sceKeep(); ctx.globalAlpha = k * k; GL.forEach(([x, y]) => sceGlow(x, y, 13, .42));

@@ -10,7 +10,7 @@ const f4Veil = (c, a) => { if (a <= 0) return; ctx.save(); ctx.setTransform(1, 0
 // 上面深、下面淺的一層（一格一格的格子點過渡，跟背景同一種畫法）
 const f4Sky = (Y, hh, c, a) => { if (a <= 0) return; const x0 = Math.floor(cam.x - 200 / cam.z) - 60, w = 400 / cam.z + 120; const T = Math.round(Y - hh), n = 14, b = Math.ceil(hh / n); for (let i = 0; i < n; i++) flA(a * (1 - i / n), () => flPx(x0, T + i * b, w, b, c)); };
 // 遠方的東西畫完以後，把前面那排房子和村口大門再蓋上去（它們才會在後面）
-function f4Front(){ const st = Math.max(1, Math.min(4, stageOf())), hw = 200 / cam.z; VSLOTS.forEach(b => { if (b.t !== 0 || !b.r || b.r[0] > cam.x + hw || b.r[0] + b.r[2] < cam.x - hw) return; const im = BFIMG[fName(b.k, b.i, st, HOME_B)]; if (im && im.complete && im.naturalWidth) ctx.drawImage(im, b.r[0], b.r[1]); }); }
+function f4Front(){ const st = Math.max(1, Math.min(4, ofStage())), hw = 200 / cam.z; VSLOTS.forEach(b => { if (b.t !== 0 || !b.r || b.r[0] > cam.x + hw || b.r[0] + b.r[2] < cam.x - hw) return; const im = BFIMG[fName(b.k, b.i, st, HOME_B)]; if (im && im.complete && im.naturalWidth) ctx.drawImage(im, b.r[0], b.r[1]); }); }
 // 閃電：一格一格折下來
 function f4Bolt(x, y0, y1, s, a){ if (a <= 0) return; let X = x; const n = 9; flA(a, () => { for (let i = 0; i < n; i++) { const y = y0 + (y1 - y0) * i / n, hh = (y1 - y0) / n, nx = X + (flR(i * 3 + s) - .5) * 16; for (let j = 0; j < hh; j += 2) { const q = X + (nx - X) * j / hh; flPx(q - 2, y + j, 5, 2, '#c9a8ff'); flPx(q - 1, y + j, 3, 2, '#ffffff'); } X = nx; } }); }
 // 口罩和咳嗽
