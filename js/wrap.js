@@ -66,7 +66,7 @@ function wpGoal(h, g){
   return WR.g; }
 { const g0 = vilGoal; vilGoal = function(h){ const g = g0(h); try { return wpGoal(h, g); } catch (e) { console.error(e); WR = null; return g; } }; }
 // 時間往前走（暫停、選單、問題框開著時不走）
-function wpEnd(){ const W = WR; if (!W) return; WR = null; WR_N = { n:W.n, x:W.x + 16, y:W.y, p:0, dir:W.dir };
+function wpEnd(){ const W = WR; if (!W) return; WR = null; WR_L = null;   /* 道別完就忘掉「上一格還在一起」，不然馬上又道別一次（試跑 12/24） */ WR_N = { n:W.n, x:W.x + 16, y:W.y, p:0, dir:W.dir };
   if (W.why !== 'order') wpByed(W.n); }   // 道別完那晚跟這位朋友的聊天就結束（22:00 照樣結算，map.js lzTick 看 S.lz 本身）
 function wpFrame(){ const now = performance.now(), dt = Math.min(100, now - (WR_T || now)); WR_T = now; const h = S && H();
   if (h && !offline) wpBigTick(h);
@@ -78,6 +78,7 @@ function wpFrame(){ const now = performance.now(), dt = Math.min(100, now - (WR_
   if (WR.p >= 1000 && WR.p < 1100 && heroTalking()) return;   // ② 他那句講完才往下
   WR.p += dt; const p = WR.p;
   if (!WR.said && p >= 900) { WR.said = 1; say(WR.L1); }
+  if (!WR.aff && p >= 2900) { WR.aff = 1; if (WR.why !== 'order') llByeAff(WR.n, WR.x + 16, WR.y); }   // §I7-12 道別時跳交情
   if (!WR.hop && p >= 2700) { WR.hop = 1; hopGo(); }
   if (p >= 4300) wpEnd(); }
 // 陪你吃喝那晚，陪完時有大事在等：走出酒館說一句，一起走回事務所（map.js bigLate、lzNow）

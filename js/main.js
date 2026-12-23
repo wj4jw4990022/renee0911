@@ -278,9 +278,9 @@ function simulate(dt){
   const STp = STEP / (H().aspdC || 1);   // v18.14：攻速快，出手間隔短
   while (stepAcc >= STp) { stepAcc -= STp; if ((hr >= 7 && hr < 18.5 && !(H().act === 'mission' && H().mission && H().mission.nite)) || (H().act === 'mission' && H().mission && H().mission.nite && hr >= 20 && hr < mWin(H().mission)[1]) || escortOT(H()) || (typeof otOn === 'function' && otOn(H())) || (H().nightHunt === dk() && H().act === 'hunt' && hr >= 20 && hr < (H().nightTo || 26))) step();   /* v18.41：護送加班到晚上也照樣交手 */ if (H().credit) { stepAcc += STp * H().credit; H().credit = 0; } if (H().act === 'dying' || S.paused) return; }   // v18.2：打倒怪時沒揮完的，下一次交手提早開始
   if (S.t >= DAY_SEC) {
-    S.t = 0; dayEnd(); if (typeof eliteTick === 'function') eliteTick();   /* v22.46：遊蕩精英每週抽 */ if (typeof statWeek === 'function') statWeek();   /* v21.31：後台數據，每週記一行 */
+    S.t = 0; MTURN = !offline && monEnd() ? 1 : 0; try { dayEnd(); if (typeof eliteTick === 'function') eliteTick();   /* v22.46：遊蕩精英每週抽 */ if (typeof statWeek === 'function') statWeek();   /* v21.31：後台數據，每週記一行 */
     if (['dead', 'retired', 'left', 'dying'].includes(H().act)) return;
-    S.wk = wkOf() + 1; if (S.wk >= WK) { S.wk = 0; S.day++; }   /* v21.28：四週一個月 */ dayStart(); if (typeof featWeek === 'function') try { featWeek(dk() - 1); } catch (e) { console.error(e); }   /* §K0-1-3：這週沒開到新東西就往前一樣，離線也算 */ if (wkOf() === 0 && typeof monthTurn === 'function') try { monthTurn(); } catch (e) { console.error(e); }   /* 月結卡 */ if (typeof lootDay === 'function') lootDay(); planTimed(); if (typeof tmGiveUpAsk === 'function') tmGiveUpAsk();   /* v18.52 */ if (!offline) { save(); renderAll(); }
+    S.wk = wkOf() + 1; if (S.wk >= WK) { S.wk = 0; S.day++; }   /* v21.28：四週一個月 */ dayStart(); if (typeof featWeek === 'function') try { featWeek(dk() - 1); } catch (e) { console.error(e); }   /* §K0-1-3：這週沒開到新東西就往前一樣，離線也算 */ if (wkOf() === 0 && typeof monthTurn === 'function') try { monthTurn(); } catch (e) { console.error(e); }   /* 月結卡 */ if (typeof lootDay === 'function') lootDay(); planTimed(); if (typeof tmGiveUpAsk === 'function') tmGiveUpAsk();   /* v18.52 */ } finally { MTURN = 0; } if (!offline) { save(); renderAll(); }
   }
 }
 // v17.101：有事慢、沒事快。畫面上有演出時時鐘放慢到 1/3，讓動畫演完；問你問題時時鐘停住（等你回答或 15 秒到）
@@ -339,7 +339,7 @@ function frame(now){
   const busy = typeof dunOn === 'function' && dunOn() /* §F3-洞 整頁演出時遊戲時鐘停住 */ || !!document.getElementById('opCv') /* §K總-11 開場動畫蓋著時遊戲先停住 */ || $('mission').classList.contains('on') || $('end').classList.contains('on') || $('dying').classList.contains('on') || $('evp').classList.contains('on');
   const mk = menuMul();   // v17.23：看選單時時間放慢（或暫停），不會一抬頭就錯過事
   const n = (mk < 1 || gateLive() || typeof dunLive === 'function' && dunLive() /* §F3-洞 */ ? 1 : S.speed) * (isAsleep() ? 3 : 1);   /* v22.52（法師試跑：×10 時打守門一下就過去，沒看到）：打守門、勝利畫面演完前照 ×1 跑 */ G_MUL = !busy && mk > 0 && !S.paused && !uiHold() ? n * mk : 0;   // v17.93：村子裡走路跟著遊戲速度
-  const sm = Math.min(slowMul(), bqSlow());   // v17.101：有事慢（演出 1/3 速）、問你問題時時鐘停住
+  const sm = Math.min(slowMul(), bqSlow(), typeof llSlow === 'function' ? llSlow() : Infinity /* §I7-12 路上停下來聊天 */);   // v17.101：有事慢（演出 1/3 速）、問你問題時時鐘停住
   if (sm === 0) G_MUL = 0;   // v20.79（開發者 12/7「跳出對話選項＝他在跟你說話，應該停下手邊的動作等你回答」）：問你問題時，時鐘停住、他也站住不走（原本只停時鐘，村子裡的路還在走）
   if (!busy && mk > 0 && sm > 0) { const sub = Math.max(1, Math.min(6, Math.round(dt * 60))); for (let i = 0; i < n; i++) for (let j = 0; j < sub; j++) simulate(dt * mk * sm / sub); }   // v17.16：睡著時約 3 倍速   // v22.35：一格畫 1/30 秒，時鐘還是一次算 1/60 秒（分兩次算），跟以前一樣細
   if (!mapCovered()) drawMap(now);
