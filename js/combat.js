@@ -213,9 +213,11 @@ function misGold(h, o, m){ if (!m || m.boss || m.el || !(o.z >= 0)) return 0; co
 const lvSg = o => surgeIs() || (o && o.lv && o.lv.sg) ? SURGE_X : 1;   // 大潮時排好的那批怪，大潮過了才打完也照大潮給
 function misDrop(h, o, m, mob, sc){ if (!m || !(o.z >= 0)) return; const big = m.boss || m.el;
   if (chance(DROP_CHEST * chestMul(h) * CELL_CHEST[o.cell || 0] * (big ? 1 : lvSg(o)))) { const t = rollChestT(o.z);
-    if (!offline && mob && S.mt && !big && !o.defW && !o.defB && !h.dlv && sc && sc.t !== 'boss' && layY(h.y) === (o.cell || 0)) { const c = { z:o.z, cell:o.cell || 0, t, x:mob.x, y:monGY(o.z), drop:1 }; (S.mt.chests = S.mt.chests || []).push(c); CHEST_POP.set(c, performance.now()); o.lv.pkEnd = performance.now() + 8000; }
+    if (!offline && mob && S.mt && !big && !o.defW && !o.defB && !h.dlv && sc && sc.t !== 'boss' && layY(h.y) === (o.cell || 0)) { const c = { z:o.z, cell:o.cell || 0, t, x:mob.x, y:monGY(o.z), drop:1, mis:o.id || 1 }; (S.mt.chests = S.mt.chests || []).push(c); CHEST_POP.set(c, Math.max(performance.now(), mob.kt || 0)); }
     else giveChest(h, t, o.z, `在${ZONES[o.z].n}`); }
   if (chance(DROP_KEY)) gainKey(1); }
+// 委託結束（成功、失敗、叫回來、時間到）：這件掉的、還沒撿的寶箱一起收進背包，不會留在地上變成少拿
+function misSweep(h, o){ const mt = S.mt, L = mt && mt.chests ? mt.chests.filter(c => c.mis) : []; if (!L.length) return; mt.chests = mt.chests.filter(c => !c.mis); L.forEach(c => giveChest(h, c.t || 0, c.z, `在${ZONES[c.z].n}`)); }
 function misMat2(h, o, m, pos){ if (m && !m.boss && !m.el && chance(lvSg(o) - 1)) matKill(h, o.z, m, pos); }   // 大潮：一半機會多掉一次（合起來 1.5 倍）
 function monKilled(h, m, M, r, fx, side){
   const Z = ZONES[h.zone], rm = RISK_MUL[danger(r).i];
@@ -647,19 +649,20 @@ function lvInit(h, o){
     if (t === 'rescue' || t === 'escort') L.vhp = 100; }
 }
 const lvCur = o => o && o.lv && o.lv.q[o.lv.fi];
-// §F4-箱：最後一隻掉了寶箱，等他走過去撿完才收工（最多等 8 秒）
+// §F4-箱：最後一隻倒下後，地上還有這件委託掉的寶箱 → 等他走過去撿完才收工（倒下的動畫跑完起最多約 6 秒；沒撿到的 misSweep 收進背包）
 const lvPick = L => { const w = (L && L.pkEnd || 0) - performance.now(); return w > 0 && w < 10000 && typeof msnChest === 'function' && !!msnChest(H()); };
 const lvDying = L => { const w = (L && L.dieEnd || 0) - performance.now(); return (w > 0 && w < 10000) || lvPick(L); };   // 最後一隻的死亡動畫還在跑（重新整理後的舊數字不算）
 // v22.52（法師試跑：整個月做委託，月結卡寫「打倒的怪 0 隻」）：委託裡每打倒一隻（目標那種）另外記在 misKills，月結卡、年終卡加進去
 function misK(n){ const h = H(); if (h && n > 0) h.misKills = (h.misKills || 0) + n; return n; }
 function lvEnd(o, ok, res){ const L = o.lv; if (L.done) return;
   // v22.39（開發者 12/16「明明還沒打到最後一下，直接跳出完成任務，怪物的死亡是以怪物死亡動畫跑完才計算」）：最後一隻的死亡動畫還在跑 → 先等，跑完才算完成（mStep 會再叫一次）；等的時候時間到也不算失敗
+  if (ok && !L.endWait && !L.done) L.pkEnd = Math.max(performance.now(), L.dieEnd || 0) + 6000;
   if (!offline && lvDying(L)) { if (ok) L.endWait = 1; if (ok || (L.endWait && res && (res.why === 'time' || res.why === 'quit'))) return; }
-  L.endWait = 0; L.done = 1; if (ok && L.crop != null && !o.cropK) { o.cropK = .5 + .5 * clamp(L.crop, 0, 100) / 100; if (o.reward) o.reward = Math.round(o.reward * o.cropK); if (o.gold) o.gold = Math.round(o.gold * o.cropK); }   /* v21.05（演-4）：收成剩越多報酬越高（剩一半拿七成五） */ { const nk = (L.kills || 0) - (L.ck || 0); L.ck = L.kills || 0; if (o.z >= 0 && typeof cellKill === 'function') for (let i = 0; i < nk; i++) cellKill(o.z, o.cell || 0); } o.win = ok ? 1 : 0; o.res = Object.assign({ light:0, heavy:0, nd:0 }, res || {});   // v20.40（開發者「任務中打死幾隻怪就算幾隻」）：任務打倒的算進那一層開路；v20.57 修：這句註解原本吃掉了後面記勝負的程式
+  L.endWait = 0; L.done = 1; misSweep(H(), o); if (ok && L.crop != null && !o.cropK) { o.cropK = .5 + .5 * clamp(L.crop, 0, 100) / 100; if (o.reward) o.reward = Math.round(o.reward * o.cropK); if (o.gold) o.gold = Math.round(o.gold * o.cropK); }   /* v21.05（演-4）：收成剩越多報酬越高（剩一半拿七成五） */ { const nk = (L.kills || 0) - (L.ck || 0); L.ck = L.kills || 0; if (o.z >= 0 && typeof cellKill === 'function') for (let i = 0; i < nk; i++) cellKill(o.z, o.cell || 0); } o.win = ok ? 1 : 0; o.res = Object.assign({ light:0, heavy:0, nd:0 }, res || {});   // v20.40（開發者「任務中打死幾隻怪就算幾隻」）：任務打倒的算進那一層開路；v20.57 修：這句註解原本吃掉了後面記勝負的程式
   if (!ok) { const c = L.q[L.fi]; o.res.kills = L.kills; o.res.total = L.total; o.res.foe = c ? (c.boss ? '魔王' : (c.head ? '頭目' : '') + (c.nm || '')) : ''; } }   // v18.22：記下打到第幾隻、對手是誰（失敗時說得出原因）
 // v18.22（11/30 21:25 開發者「沒有原因會不知道失敗的理由」）：失敗、撤退的原因
-function failWhy(h, o){ const r = o.res || {}, k = r.kills || 0, n = r.total || 0, pw = Math.round(power(h)), D = Math.round(o.D || 0), prog = n ? `打倒 ${k}／${n} 隻` : '';
-  const gap = D && pw < D ? `戰力 ${pwN(power(h))}，建議 ${pwN(o.D)}` : '';
+function failWhy(h, o){ const r = o.res || {}, k = r.kills || 0, n = r.total || 0, pw = Math.round(power(h)), D = Math.round(misD(o) || 0), prog = n ? `打倒 ${k}／${n} 隻` : '';
+  const gap = D && pw < D ? `戰力 ${pwN(power(h))}，建議 ${pwN(misD(o))}` : '';
   if (r.why === 'quit') return r.by === 'hero' ? `${h.name}覺得太難，放棄了` : '老闆叫回來了';   // v18.52
   if (r.why === 'crop') return '農田的收成被怪物啃光了';   // v21.05
   if (r.why === 'vic') return typeof scnType === 'function' && scnType(o) === 'escort' ? '篷車被怪物打壞了' : '被救的人被怪物打傷了';
@@ -733,9 +736,8 @@ function mStep(){
       L.mhp -= d; fx.hits.push({ d:Math.max(1, Math.round(d)), crit:cr, p:P, q:1, cp:1 }); } }
   const scFx = () => { sc.fx = { t:now, tg:mob, kill:fx.kill ? 1 : 0, hurt:fx.hurt, dmg:1, hx:fx }; };
   if (L.mhp <= 0) {   // 打倒：下一隻上來（連鎖閃電把多的傷害留給下一隻）
-    misDrop(h, o, cur, mob, sc);   // §F4-箱：寶箱、鑰匙
     matKill(h, o.z, cur, { x:mob.x, y:mob.y }, o.boss2 ? 1 : 0, o.rv); misMat2(h, o, cur, { x:mob.x, y:mob.y });   // v18.47：素材（頭目 2 個、升格考核的精英怪給精英素材、魔王給魔王素材）
-    const over = br === 'ice' && L30 ? Math.min(-L.mhp, cur.hp) : 0; if (!cur.ext) { L.kills++; misK(1); } if (typeof msnCell === 'function' && msnCell(o) && !cur.ext) L.ck = (L.ck || 0) + 1;   /* §任-4 v23.09：算過的記下來，結束時不再算一次 */ fx.kill = 1; fx.seg[0].dead = 1; mob.kt = now + fxDly(fx) * 1000; if (typeof hmKill === 'function' && !cur.boss) hmKill(cur.nm, h, fx); /* §D4-5 */ fx.mg = misGold(h, o, cur);   /* §F4-錢 */ L.dieEnd = mob.kt + (cur.boss ? 2700 : 1150); sc.kills = L.kills; if (cur.boss) sc.bossKt = now;   // v18.12：最後一下打完才倒（v18.13 修：後半段原本被當成註解）
+    const over = br === 'ice' && L30 ? Math.min(-L.mhp, cur.hp) : 0; if (!cur.ext) { L.kills++; misK(1); } if (typeof msnCell === 'function' && msnCell(o) && !cur.ext) L.ck = (L.ck || 0) + 1;   /* §任-4 v23.09：算過的記下來，結束時不再算一次 */ fx.kill = 1; fx.seg[0].dead = 1; mob.kt = now + fxDly(fx) * 1000; if (typeof hmKill === 'function' && !cur.boss) hmKill(cur.nm, h, fx); /* §D4-5 */ fx.mg = misGold(h, o, cur);   /* §F4-錢 */ misDrop(h, o, cur, mob, sc);   /* §F4-箱：怪倒下那一刻才彈出來 */ L.dieEnd = mob.kt + (cur.boss ? 2700 : 1150); sc.kills = L.kills; if (cur.boss) sc.bossKt = now;   // v18.12：最後一下打完才倒（v18.13 修：後半段原本被當成註解）
     const heal = s.reg / 100; if (heal > 0 && h.hp < 1) { fx.heal = Math.round(Math.min(1 - h.hp, heal) * s.hp); h.hp = Math.min(1, h.hp + heal); }
     h.credit = sw > 0 ? clamp((sw - k) / sw, 0, .5) : 0;   // 和野外一樣：沒揮完的換成時間，下一次交手提早開始
     L.fi++; L.poi = 0; const nx = L.q[L.fi]; scFx();

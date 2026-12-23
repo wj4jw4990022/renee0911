@@ -1014,7 +1014,7 @@ function drawMons(now, view){ const frz = S.paused || (typeof hmOn === 'function
 const GATH_IMG = {}, gathImg = k => { let im = GATH_IMG[k]; if (!im) { im = GATH_IMG[k] = new Image(); im.src = typeof matSrcURL === 'function' ? matSrcURL(k) : ''; } return im.complete && im.naturalWidth ? im : null; };   // v20.72：採集點用倉庫的圖示
 function drawThings(now, view){
   const mt = S.mt; if (!mt) return; mtFix(mt);
-  mt.chests.forEach(c => { if (ZONES[c.z].map !== view || (c.cell || 0) !== cellOf(c.z) || c.open) return; c.y = monGY(c.z); const im = chestImg(c.t || 0, c.z), p0 = CHEST_POP.get(c), pa = p0 ? (performance.now() - p0) / 600 : 1; if (pa >= 1 && p0) CHEST_POP.delete(c); const hop = pa < 1 ? Math.round(Math.sin(pa * Math.PI) * 14) : 0, sx = pa < 1 ? Math.round((1 - pa) * -10) : 0; if (im) ctx.drawImage(im, c.x - 8 + sx, c.y - 12 - hop, 16, 16); else { ctx.fillStyle = '#7a4a1a'; ctx.fillRect(c.x - 6, c.y - 5, 12, 9); }   // v20.41：那一區專屬顏色的寶箱、只畫在勇者所在那層的路面上
+  mt.chests.forEach(c => { if (ZONES[c.z].map !== view || (c.cell || 0) !== cellOf(c.z) || c.open) return; c.y = monGY(c.z); const im = chestImg(c.t || 0, c.z), p0 = CHEST_POP.get(c), pa = p0 ? (performance.now() - p0) / 600 : 1; if (pa >= 1 && p0) CHEST_POP.delete(c); if (pa < 0) return; /* 怪還沒倒下 */ const hop = pa < 1 ? Math.round(Math.sin(pa * Math.PI) * 14) : 0, sx = pa < 1 ? Math.round((1 - pa) * -10) : 0; if (im) ctx.drawImage(im, c.x - 8 + sx, c.y - 12 - hop, 16, 16); else { ctx.fillStyle = '#7a4a1a'; ctx.fillRect(c.x - 6, c.y - 5, 12, 9); }   // v20.41：那一區專屬顏色的寶箱、只畫在勇者所在那層的路面上
     if (Math.floor(now / 500) % 2) { ctx.fillStyle = 'rgba(255,240,180,.8)'; ctx.fillRect(c.x + 5, c.y - 8, 2, 2); } });
   { const h = H(), g = h && h.act === 'hunt' && h.gSpot; if (g && ZONES[g.z].map === view && g.cell === cellOf(g.z)) { const x = Math.round(g.x), y = monGY(g.z) + 4;   // v20.67：他要去採的那叢草藥／礦石
     // v20.72（開發者 12/7「草藥要用做好的道具圖示，從草上長出來，現在像突然出現」）：用倉庫裡那張圖示；0.9 秒從地面往上冒、旁邊噴一點草屑
@@ -2260,10 +2260,10 @@ const misLvEst = o => typeof lvOk === 'function' && lvOk(o) && ['slay', 'search'
 const misLen = (h, o) => { const tk = typeof tmKind === 'function' ? tmKind(o) : null; if (typeof withPerson === 'function' && withPerson(o)) return '做到完'; if (o.nite === 2 && !o.ag) return '一個晚上'; if (tk === 'timed') return `限時 ${Math.max(1, o.days || 1)} 週`; if (tk === 'open' && !(o.D && misLvEst(o))) return '不限時'; const t = h ? durTxt(h, o) : `${Math.max(1, o.days || 1)} 週`; return /^約/.test(t) ? t : '約 ' + t; };
 function durInfo(h, o){
   const k = mKind(o); if (!k || k === 'slot' || k === 'night' || !o.D || o.ag === 'exam') return null;   // 事務所時段任務、升格考核不縮短
-  if (misLvEst(o)) { const n = (o.lv && o.lv.total) || clamp(o.days || 1, 1, 6) * 4, hrs = n * misPace(o) * clamp(1.6 / Math.max(.1, ratio(h, o.D)), .8, 1.5), dl = dayLen(o), days = Math.max(1, Math.ceil((hrs + walkLoss(h, o)) / dl - 1e-6));
+  if (misLvEst(o)) { const n = (o.lv && o.lv.total) || clamp(o.days || 1, 1, 6) * 4, hrs = n * misPace(o) * clamp(1.6 / Math.max(.1, ratio(h, misD(o))), .8, 1.5), dl = dayLen(o), days = Math.max(1, Math.ceil((hrs + walkLoss(h, o)) / dl - 1e-6));
     return { base:days, hours:hrs, days, extra:0, endH:mWin(o)[0] + (hrs - (days - 1) * dl), lv:1 }; }   // lv：照隻數估的，週數直接寫整數
   const base = (o.baseDays || o.days || 1) + (o.baseDays ? 0 : scnX(o)), dl = dayLen(o), w = DUR_W[scnType(o)] ?? 1;
-  const r = ratio(h, o.D) * compMul(o.comp), sp = clamp(r / 1.3, 1 / 1.3, 6);
+  const r = ratio(h, misD(o)) * compMul(o.comp), sp = clamp(r / 1.3, 1 / 1.3, 6);
   const cap = o.z <= 1 ? 3 * dl : Infinity;   // v17.88 開發者：草原、森林的任務最多 3 個月
   const hours = Math.min(cap, Math.max(2, base * dl * (w / sp + 1 - w))), extra = 0, days = Math.max(1, Math.ceil(hours / dl - 1e-6));   // v17.13：路上的時間不算進任務
   return { base, hours, days, extra, endH:mWin(o)[0] + (hours + extra - (days - 1) * dl) };
@@ -3793,7 +3793,7 @@ function scnTick(dt, now){
     s.tg = tg;
     // 每回合（約 1 秒）：勇者揮一次；進度到了這一下就打倒；越危險越常被反擊
     const reach = tg && Math.abs(Math.abs(hx - tg.x) - gap) < 6 && Math.abs(hy - (tg.y + 4)) < 6 && !(tg.born && now - tg.born < 500);
-    const di = danger(ratio(h, o.D || 1) * compMul(o.comp)).i, rate = Math.min(.85, [.15, .45, .9][di] + (lose ? .4 : 0));
+    const di = danger(ratio(h, misD(o) || 1) * compMul(o.comp)).i, rate = Math.min(.85, [.15, .45, .9][di] + (lose ? .4 : 0));
     if (!L && reach && run && !s.down && now - s.rt > (s.kills < want - 1 ? 900 : 1150)) { s.rt = now;
       const kill = s.t === 'boss' ? !lose && f >= .965 : s.kills < want, hurt = !kill && Math.random() < rate;
       s.rn = (s.rn || 0) + 1;
@@ -3912,7 +3912,7 @@ function drawScnHero(now, hx, hy){
     if (h.mission.lv) { const fx = hfxOn(h, now), hp = fx && fx.hurt && Math.max(0, now - fx.t) < fxTook(fx) ? fx.hp0 : h.hp;   // v18.11：當場打的任務：真的血條＋魔力條（和野外一樣）
       ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(hx - 12, hy + 4, 24, 3); ctx.fillStyle = hp <= .25 && Math.floor(performance.now() / 300) % 2 ? '#ffffff' : '#ff5a4a' /* v22.84（開發者 12/20「勇者下面的綠條也改為紅色」「血很少閃」）：血條紅、魔力條藍；剩不到四分之一紅白閃 */; ctx.fillRect(hx - 12, hy + 4, 24 * clamp(hp, 0, 1), 3);
       if (h.mpMax) { ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(hx - 12, hy + 7.5, 24, 2); ctx.fillStyle = '#59a8ff'; ctx.fillRect(hx - 12, hy + 7.5, 24 * clamp((h.mpv ?? h.mpMax) / h.mpMax, 0, 1), 2); } return; }
-    const lose = h.mission.win === 0, di = danger(ratio(h, h.mission.D || 1) * compMul(h.mission.comp)).i, fx = scnFxOn(h, now);
+    const lose = h.mission.win === 0, di = danger(ratio(h, misD(h.mission) || 1) * compMul(h.mission.comp)).i, fx = scnFxOn(h, now);
     let hp = lose ? 1 - .9 * Math.min(s.f / .86, 1) : 1 - .35 * s.f * di / 2;
     const hT = fx && fx.charge ? 1450 : 720;
     if (fx && fx.hurt && now - fx.t < hT) hp += fx.charge ? .08 : .04;   // 血條等怪物打到才掉

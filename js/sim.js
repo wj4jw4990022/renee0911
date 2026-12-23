@@ -492,7 +492,7 @@ function goHome(){ const h = H(); if (h.campOut && typeof campEnd === 'function'
 // ================= 傷病 =================　§D4 §B5
 // v21.07（評語 6）：出事時接一句原因，讓你知道哪裡可以改
 function hurtWhy(h){ try { const P = power(h), o = h.mission;
-  if (o && o.D && P < o.D) return `（這件任務建議戰力 ${pwN(o.D)}，${pron(h)}只有 ${pwN(P)}）`;
+  if (o && o.D && P < misD(o)) return `（這件任務建議戰力 ${pwN(misD(o))}，${pron(h)}只有 ${pwN(P)}）`;
   if (h.act === 'hunt' && h.zone >= 0 && typeof cellD === 'function') { const c = h.cell || 0, D = cellD(h.zone, c); if (P < D) return `（${CELL_N[h.zone][c]}建議戰力 ${pwN(D)}，${pron(h)}只有 ${pwN(P)}）`; }
   if (h.sta < 30) return `（${pron(h)}太累了還在硬撐）`; if (h.health < 50) return '（身體狀況不好，比較容易受傷）'; } catch (e) {} return ''; }
 // v21.34（開發者 12/11 晚選甲「過勞只在你逼他的時候出現」、情況和數字照推薦）：他累了還被你排去工作＝硬撐，那一週倦怠多 +6（一週最多算一次），紀錄寫一行原因
@@ -985,7 +985,7 @@ const QH = {
   raid(i){ const h = H(); let go = i === 0;
     if (!go && dw(h, 'idealism') && !heeds()) { go = true; say('我不能看著大家被欺負！'); }
     if (!go && (h.trait === 'loyal' || h.trait === 'brave') && !heeds()) { go = true; say('村子是我的家，我不能躲！'); }
-    if (go) { const r = power(h) / zD(Math.min(topZ(), bestSafeZone() + 1));
+    if (go) { const r = power(h) * sgD() / zD(Math.min(topZ(), bestSafeZone() + 1));
       if (chance(clamp(.35 + r * .4 + (isFr('mayor') ? .1 : 0), .2, .9))) { addFame(15); adj('mood', 12); remember('raid'); wishHook('hero'); if (dw(h, 'idealism')) adj('mood', 10); S.npcs.forEach(n => { if (n.role !== 'rival') affAdd(n.id, 8); }); ev('good', '守住了', `${h.name}帶頭擊退了魔物，村民們都來道謝`); logLife('擊退闖進村子的魔物'); }
       else { h.act = 'idle'; injure(chance(.5) ? 'heavy' : 'light', '守村時被魔物打傷'); } }
     else { const al = S.npcs.filter(n => n.alive && n.role !== 'rival' && n.role !== 'elder');
@@ -1204,7 +1204,7 @@ function openMission(o, keep){
     <div class="pb ns mq4${o.ag ? ' ag' : ''}${o.boss || o.boss2 ? ' boss' : ''}">
       <div class="q4h"><span class="qsi"${TIPA(o.ag ? '事務所' : '任務', mSrc, typeTag(o) + mLoc)}>${typeof qIcon === 'function' ? qIcon(o, !!o.ag) : IC('任務', 2)}</span><div><b>${esc((o.n || '').replace(/^[^：]*：/, ''))}</b></div><b class="mq4d ${di < 0 ? 'q4n' : ['cg', '', 'cr'][di]}">${di < 0 ? '不用打' : ['簡單', '普通', '困難'][di]}</b><span class="mq4g">${gIC(fmt(o.ag ? o.gold : earnG(o.reward || 0)))}</span></div>
       <div class="mq4t"><span>${IC('時間', 1)}<b class="${tk === 'timed' || wp ? 'cr' : ''}">${tt}</b></span><span>${esc(mLoc)}</span>${left != null ? `<span class="${left <= 1 ? 'cr' : ''}">剩 ${Math.max(0, left)} 月接</span>` : ''}${mIn ? `<button class="pb ns mback2" id="mNo">‹ 回列表</button>` : ''}</div>
-      <div class="mq4x">${o.D ? `<span${TIPA('戰力', '建議戰力', '這件任務建議的戰力；勇者現在 ' + pwN(power(h)) + '。任務會當場真的打，成敗看打的結果')}>${IC('戰力', 1)}建議戰力 <b class="${d.i === 0 ? 'cg' : d.i === 1 ? 'co' : 'cr'}">${pwN(o.D)}</b>${cn ? `<small>（加上${esc(cn.name)}）</small>` : ''}</span>` : `<span>${IC('心情', 1)}不用打</span>`}<span class="rsp"></span>${o.ag ? `<span${TIPA('名聲')}>${IC('名聲', 1)}+${o.fame}</span>` : ''}<span${TIPA('事務所', o.ag ? pron(h) + '拿多少' : '事務所拿多少', o.ag ? `${pron(h)}只拿 ${pct}%，其他歸事務所` : `這件事務所拿 ${pct}%，剩下是${pron(h)}的`)}>${IC('事務所', 1)}${o.ag ? `${pron(h)}拿 ${pct}%` : `你分 ${fmt(Math.round(earnG(o.reward || 0) * pct / 100))}（其他歸${pron(h)}）`}</span></div>
+      <div class="mq4x">${o.D ? `<span${TIPA('戰力', '建議戰力', '這件任務建議的戰力；勇者現在 ' + pwN(power(h)) + '。任務會當場真的打，成敗看打的結果')}>${IC('戰力', 1)}建議戰力 <b class="${d.i === 0 ? 'cg' : d.i === 1 ? 'co' : 'cr'}">${pwN(misD(o))}</b>${cn ? `<small>（加上${esc(cn.name)}）</small>` : ''}</span>` : `<span>${IC('心情', 1)}不用打</span>`}<span class="rsp"></span>${o.ag ? `<span${TIPA('名聲')}>${IC('名聲', 1)}+${o.fame}</span>` : ''}<span${TIPA('事務所', o.ag ? pron(h) + '拿多少' : '事務所拿多少', o.ag ? `${pron(h)}只拿 ${pct}%，其他歸事務所` : `這件事務所拿 ${pct}%，剩下是${pron(h)}的`)}>${IC('事務所', 1)}${o.ag ? `${pron(h)}拿 ${pct}%` : `你分 ${fmt(Math.round(earnG(o.reward || 0) * pct / 100))}（其他歸${pron(h)}）`}</span></div>
     </div>
     ${o.until && dkMo(etaEnd) > o.until ? `<div class="mlate cr f14">${IC('時間', 2)}<b>大約 ${etaEnd - dk()} 週後才輪到，會趕不上期限</b></div>` : ''}
     <div class="pb ns ofc mteam">
@@ -1252,7 +1252,7 @@ function reactTo(it){
   if (h.sta < 25 || h.bedDays > 0) return 'nego';
   if (it.zg) return 'go';   // §F3-序 第一件森林委託：輪到時一定去（12/22 第三階段重跑）
   if (typeof t1Safe === 'function' && t1Safe() && !it.ug) return 'go';   // §F3-序 v23.04（Duet v23.03 第 1 局：照教學排的第一件委託，他不想做退回「可接的」）：新手保護那兩個月，你排的委託他一定去（累、躺床照舊先談）
-  const fd = it.D ? feelDanger(h, it.D / compMul(it.comp)) : { i:0 };
+  const fd = it.D ? feelDanger(h, misD(it) / compMul(it.comp)) : { i:0 };
   let no = 0;
   if (fd.i === 2) no += h.trait === 'brave' ? .2 : .6;   // v17.21：更怕死
   if (h.goal === 'health' && (fd.i >= 1 || it.ag === 'trial' || it.ag === 'border')) no += .5;
@@ -1272,12 +1272,12 @@ function prepComp(h, it){
   if (!canFightComp(it)) return it;
   let n = it.comp && npc(it.comp);
   if (n && !canComp(n)) { ev('warn', '同行', `${n.name}${compCdLeft(n) > 0 ? '剛陪完上一趟還在休息' : '這次沒辦法'}，沒跟去${n.role === 'merc' ? '，不用付傭金' : ''}，${h.name}一個人去`); n = null; }   // v22.90：寫出原因
-  if (!n && !it.comp && feelDanger(h, it.D).i >= 1 && chance(.2 + hx(h, 'X') * .3 + dw(h, 'social') * .3)) {   // 他自己找朋友一起去
+  if (!n && !it.comp && feelDanger(h, misD(it)).i >= 1 && chance(.2 + hx(h, 'X') * .3 + dw(h, 'social') * .3)) {   // 他自己找朋友一起去
     const f = S.npcs.filter(x => canComp(x) && x.role !== 'merc').sort((a, b) => b.aff - a.aff)[0];
     if (f) { n = f; if (!offline) say(pickS([`我找了${f.name}一起去，比較安心`, `${f.name}說要陪我去！`])); }
   }
   if (n && n.role === 'merc') { const c = it.compFee || compCost(n); if (S.gold < c) { sys(`金庫不夠付${n.name}的傭金，${h.name}一個人出發`); n = null; } else { S.gold -= c; finAdd('merc', -c); affAdd(n.id, 3); } }
-  if (n && n.role !== 'merc' && danger(ratio(h, it.D)).i === 2 && n.aff < 70 && chance(.5)) { ev('warn', '婉拒', `${n.name}說這趟太危險，沒辦法陪${h.name}去`); n = null; }
+  if (n && n.role !== 'merc' && danger(ratio(h, misD(it))).i === 2 && n.aff < 70 && chance(.5)) { ev('warn', '婉拒', `${n.name}說這趟太危險，沒辦法陪${h.name}去`); n = null; }
   if (n) n.compCd = S.day + Math.max(1, it.days || 1) + COMP_CD;   // v18.55：回來後休息 COMP_CD 個月才能再帶
   return { ...it, comp:n ? n.id : null };
 }
@@ -1307,7 +1307,7 @@ function startTask(it){
   endorseAsk(h, h.mission);   // v17.102：代言喊價
   if (z >= 0) { h.tx = ZONES[z].rect[0] + 10; h.ty = ZONES[z].rect[1] + 10; } else { h.tx = GX; h.ty = GY; }
   sys(`${h.name}${it.comp && npc(it.comp) ? '和' + npc(it.comp).name : ''}出發去「${it.n}」了（${misLen(h, h.mission)}）`);
-  const d = it.D ? danger(ratio(h, it.D) * compMul(it.comp)) : { i:0 };
+  const d = it.D ? danger(ratio(h, misD(it)) * compMul(it.comp)) : { i:0 };
   if (d.i === 2) adj('stress', 15); else if (d.i === 1) adj('stress', 6);
   // v22.60（開發者 12/17 選「出發前問」）：大事 13 改到出發前問（riskAsk），這裡不再跳
   if (it.kind === 'ag') h.st.forced += it.days; else h.st.self += it.days;
@@ -1344,7 +1344,7 @@ function runQueue(hr){ if (typeof dunHold === 'function' && dunHold()) return fa
 // 等談的這段時間這件先擱著，他照做排程上的下一件或照方針打怪。談完：選「換掉」這件退回清單；其他選法、晚點再談＝照排的去（riskOk，不再問）。緊急的（魔王攻村、怪物潮、新秀、決鬥、徵召）不問。
 // §I2-6
 function riskAsk(h, it){ if (offline || it.zg /* 第一件森林委託一定去 */ || it.riskOk || it.riskQ || !it.D || typeof bigQueue !== 'function' || qUrg(it) || !(it.kind === 'ag' || it.by !== 'hero')) return false;
-  if (danger(ratio(h, it.D)).i !== 2 || S.day - ((S.bigSeen || {})[13] ?? -99) < 6 || (S.bigQ || []).some(x => x.no === 13)) return false;   // 同伴可能臨時不去，危險照他一個人算
+  if (danger(ratio(h, misD(it))).i !== 2 || S.day - ((S.bigSeen || {})[13] ?? -99) < 6 || (S.bigQ || []).some(x => x.no === 13)) return false;   // 同伴可能臨時不去，危險照他一個人算
   if (it.id == null) it.id = Date.now() + Math.random();
   it.riskQ = 1; bigQueue(13, { force:1, once:1, riskId:it.id, z:it.z, flags:['你排的是危險的', hx(h, 'O') >= .5 ? '想去' : '怕去'], v:{ 格:it.z >= 0 ? ZONES[it.z].n : '那裡' } }); return true; }
 function riskDone(ctx){ const it = S.queue.find(x => x.id === ctx.riskId), h = H(); if (!it) return; delete it.riskQ;   // bigClose 談完叫這裡（存在 ctx 裡，重新整理也不會掉）
@@ -1382,7 +1382,7 @@ function runQueue0(hr){
     }
     // 拒絕
     S.queue.shift(); if (it.kind === 'ag' && S.day <= it.until) S.agTasks.push(it); else if (it.kind === 'offer') S.offers.push(it);
-    const fd = it.D ? feelDanger(h, it.D) : { i:0 };
+    const fd = it.D ? feelDanger(h, misD(it)) : { i:0 };
     say(it.ag === 'trial' ? '拿我的身體去試藥？不要' : fd.i === 2 ? '這根本是去送死，我不去' : it.ag ? pick(['這種工作我不幹', '這個我真的不想接', '換別人去吧', '饒了我吧，這個不行']) : pick(['這個我不想做', '這個委託我沒興趣', '跳過這個吧']));
   }
   return false;
@@ -1423,7 +1423,7 @@ function resolveAg(){
     else { ev('warn', '事務所任務', `「${o.n}」結束，${h.name}虛弱了好幾天`); say(L('trialYuck')); }
   } else if (NEW_AG.includes(o.ag)) { pay(); newAgEnd(h, o);
   } else {   // 表演賽、駐守邊境、限期討伐：要打
-    const r = ratio(h, o.D) * compMul(o.comp), d = danger(r), p = Math.min(.99, winP(r) + (typeof entrustP === 'function' ? entrustP(h) : 0));
+    const r = ratio(h, misD(o)) * compMul(o.comp), d = danger(r), p = Math.min(.99, winP(r) + (typeof entrustP === 'function' ? entrustP(h) : 0));
     if (o.ag === 'border') { h.burn = clamp((h.burn || 0) + 25, 0, 100); adj('stress', 15); }
     if (o.ag === 'exam' && (S.exam || 0) >= (o.exam || 0)) { if (winOf(o, p)) { compAfter(o, true, d.i); pay(); } setAct('rest'); return; }   // 檢查員 12/16：舊存檔的考核任務，開路時已經算過了 → 只拿報酬、不再通知
     if (o.ag === 'exam' && winOf(o, p)) { compAfter(o, true, d.i); pay(); { const r0 = rankOf(); S.exam = o.exam; const r1 = rankOf(); if (r1 > r0) { ev('good', '晉升', `通過考核！你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`); $('dOffice').classList.add('on'); } else ev('good', '考核通過', `通過升格考核，名聲和代表作夠了就會升格`); } gainExp(ZONES[o.z].exp * 6); adj('mood', 15); logLife(`通過升格考核「${o.n.replace('升格考核：', '')}」`); gladSay(pickS(['考核過了！事務所要升格了！', '通過了……手還在抖'])); setAct('rest'); return; }
@@ -1439,7 +1439,7 @@ function resolveAg(){
 }
 // v6.5：勇者自己安排——挑想接的任務、累了自己排休
 function scoreTask(h, o, ag){
-  const fd = o.D ? feelDanger(h, o.D) : { i:0 }, money = ag ? o.gold * agShare(o) : o.reward * (1 - cutOf(srcOf(o)) / 100);
+  const fd = o.D ? feelDanger(h, misD(o)) : { i:0 }, money = ag ? o.gold * agShare(o) : o.reward * (1 - cutOf(srcOf(o)) / 100);
   let sc = Math.min(1, money / (60 + h.lv * 30)) * (['seiko', 'etf', 'slash', 'filial'].includes(h.goal) ? .6 : .4);
   sc += [.2, 0, -.35][fd.i];
   if (fd.i >= 1) sc += (hx(h, 'O') - .5) * .6 + dw(h, 'physical') * .25 + dw(h, 'status') * .15 + (h.trait === 'brave' ? .25 : 0) - dw(h, 'tranquility') * .4 - (lossAverse(h) ? .25 : 0) - (h.goal === 'health' ? .4 : 0);
@@ -1456,7 +1456,7 @@ function scoreTask(h, o, ag){
   return sc + rand(-.1, .1);
 }
 function taskWhy(h, it){
-  const fd = it.D ? feelDanger(h, it.D) : { i:0 };
+  const fd = it.D ? feelDanger(h, misD(it)) : { i:0 };
   if (it.kind === 'ag') return dw(h, 'status') ? pickS(['想讓更多人認識我', '這是出名的好機會', '想讓王都的人也聽過我的名字']) : pickS(['事務所也需要代表作吧', '我也想幫事務所做點事', '做完這個，事務所會更好接案吧']);
   if (it.boss) return pickS(['我想證明自己', '我準備好了', '總有一天要面對的']);
   if (h.wish && h.wish.k === 'zone' && it.z === h.wish.z) return '剛好跟我的心願有關';
@@ -1479,8 +1479,8 @@ function heroPlan(){
   if (!chance(clamp(p, .03, .8))) return;
   let best = null, bs = .35;
   [...S.offers.map(o => [o, false]), ...S.agTasks.map(o => [o, true])].forEach(([o, ag]) => { if (o.biz || o.vg || o.zg /* §K0-3：第一件森林委託留給你接 */) return; if (o.post && !(h.postZ === o.post && S.day - (h.postD ?? -9) <= 1)) return;   // v19.18：據點板的委託，住在那個據點才看得到
-    if (o.D && ratio(h, o.D) * (h.overconf || 1) < .6) return;   // 明顯打不贏的不會挑
-    if (offline && (o.exam || (o.D && danger(ratio(h, o.D)).i > 0))) return;   // 離線只挑安全的（跟每天去哪一樣），升格考核留給你
+    if (o.D && ratio(h, misD(o)) * (h.overconf || 1) < .6) return;   // 明顯打不贏的不會挑
+    if (offline && (o.exam || (o.D && danger(ratio(h, misD(o))).i > 0))) return;   // 離線只挑安全的（跟每天去哪一樣），升格考核留給你
     const v = scoreTask(h, o, ag) + (o.post ? .12 : 0); if (v > bs) { bs = v; best = [o, ag]; } });
   if (!best) return;
   const [o, ag] = best, it = { ...o, kind:ag ? 'ag' : 'offer', share:o.share || .1, by:'hero' };
@@ -1577,9 +1577,9 @@ function revealScandal(k, leak, fake, ai = 0){
 function closeMission(){ clearInterval(mTimer); if (typeof popMark === 'function' && $('mission').classList.contains('on')) popMark();   /* v23.09（第一階段重跑：同一刻跳三樣）：小卡收掉也隔 6 秒才來下一樣 */ if (S && S.potHL) S.potHL = 0;   /* v22.51：做藥水小窗關掉，「做一瓶」的黃框跟著收 */ $('mission').classList.remove('on', 'btbg'); $('mBox').classList.remove('awbox', 'btbox'); $('mBox').style.maxHeight = ''; document.querySelectorAll('#mission .awsay').forEach(e => e.remove()); S.paused = false; mHold = 0; }
 // §F4
 function startMission(o){
-  const h = H(); const d = danger(ratio(h, o.D));
+  const h = H(); const d = danger(ratio(h, misD(o)));
   closeMission();
-  const fd = feelDanger(h, o.D);
+  const fd = feelDanger(h, misD(o));
   if (h.goal === 'health' && (fd.i === 2 && h.trust < 85 || fd.i === 1 && h.sta < 50)) { say('這種工作太傷身了，我不接'); clue('以健康為由拒絕了委託'); renderAll(); return; }
   if (fd.i === 2 && (h.trust < 30 || (h.trait === 'careful' && h.stress > 50)) && h.trait !== 'brave') {
     say('不要。我還不想死。'); adj('trust', -3); renderAll(); return;
@@ -1596,7 +1596,7 @@ function resolveMission0(){
     if (o0) { if (o0.z >= 0 && o0.cell != null) cellMark(h0, o0.z, o0.cell); if (typeof mKind === 'function' && mKind(o0) === 'night') nightMark(h0); } }   // v19.34（B4-4）   // v18.52：叫回來／勇者放棄
   if (H().mission && H().mission.ag) { resolveAg(); return; }
   const h = H(), o = h.mission; h.mission = null; h.alpha = 1; if (offline) { h.x = ZONES[o.z].rect[0] + 10; h.y = ZONES[o.z].rect[1] + 10; } h.leg = null; h.tx = GX; h.ty = GY;   // v18.10：畫面上勇者原地收工往回走（原本瞬間移到區域左上角）
-  const r = ratio(h, o.D) * compMul(o.comp), d = danger(r);
+  const r = ratio(h, misD(o)) * compMul(o.comp), d = danger(r);
   const p = Math.min(.99, winP(r) + (typeof entrustP === 'function' ? entrustP(h) : 0));   // v17.103：託付 +5%
   if (winOf(o, p)) { o.won = 1; compAfter(o, true, d.i); yr().mis++; zgMis(o); if (!o.ag && !o.favor) affAdd('guild', 1);
     if (o.boss || o.boss2 || o.rv) { if (typeof vaultAdd === 'function') vaultAdd('medal', true); giveChest(h, 2, 6, `打倒魔王後`); giveChest(h, 2, 6, `打倒魔王後`); gainKey(3, '打倒魔王'); }   // v18.6：寶箱、鑰匙
