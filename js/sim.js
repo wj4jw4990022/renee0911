@@ -3231,12 +3231,12 @@ function tmCard(h){ const o = h.mission, k = h.act === 'mission' && tmKind(o);
   const note = wp ? '天黑也不回家，陪到最後' : k === 'timed' ? '時間到沒做完就失敗' : k ? `第 ${el} 週・預計 ${sh} 週` : h.dayOut ? '白天先去打怪，傍晚回來' : '';
   const can = k === 'open' && !wp && !L.done, arm = can && RC_ARM && RC_ARM === (o.id || 1);
   return `<div class="pb ns qk qs4 tmc${k === 'timed' && !wp ? ' risk' : ''}"><div class="q4h"><span class="qsi">${qIcon(o, !!o.ag)}</span><div><b>${esc(o.ag === 'arena' ? o.n || '' : (o.n || '').replace(/^[^：]*：/, ''))}</b></div><span class="tmct ${tag[0]}">${tag[1]}</span></div>
-    ${k ? tmBar(misPg(h)) : ''}${arm ? `<div class="tmcq"><span>叫他回來，這件就放棄了，沒有報酬</span><div><button class="pb r" data-b="recall">叫回來</button><button class="pb" data-b="recallno">繼續做</button></div></div>`
+    ${k ? tmBar(misPg(h)) : ''}${arm ? `<div class="tmcq"><span>${o.defW || o.defB ? '叫他回來，村子就守不住，要賠重建的錢' : '叫他回來，這件就放棄了，沒有報酬'}</span><div><button class="pb r" data-b="recall">叫回來</button><button class="pb" data-b="recallno">繼續做</button></div></div>`
       : note || can ? `<div class="tmcf"><span>${note}</span>${can ? '<button class="pb" data-b="recall">叫回來</button>' : ''}</div>` : ''}</div>`; }
-function tmRecall(){ const h = H(), o = h.mission; if (h.act !== 'mission' || tmKind(o) !== 'open' || (typeof withPerson === 'function' && withPerson(o))) { RC_ARM = 0; return; }
+function tmRecall(){ const h = H(), o = h.mission; if (h.act !== 'mission' || tmKind(o) !== 'open' || (typeof withPerson === 'function' && withPerson(o)) || o.lv && o.lv.done /* 已經做完、正走回來（牽牛羊回大門） */) { RC_ARM = 0; return; }
   if (RC_ARM !== (o.id || 1)) { RC_ARM = o.id || 1; return; }
   RC_ARM = 0; if (typeof taCut === 'function' && taCut()) { toast('他已經要回去了'); return; }   // §D4-4：性格動作演到一半，先照算
-  if (o.lv && o.lv.endWait) { toast('快打完了，等一下'); return; } tmQuit(h, o, 'boss'); say(pickS(['好，我回去了', '收到，馬上回去'])); }
+  if (o.lv && o.lv.endWait) { toast('快打完了，關掉選單等一下'); return; } tmQuit(h, o, 'boss'); say(pickS(['好，我回去了', '收到，馬上回去'])); }
 
 // ---------- v21.28 退休照「預計年資」（開發者 12/11 下午，清單 93～97）----------　§J5-1 §A1-3
 // 簽約時抽一個基本年資（約 8 年，看性格），之後照受傷和舊傷、心情和壓力、信任和陪伴、戀愛結婚加減，落在 6～10 年。數字都是暫定。
