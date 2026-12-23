@@ -681,7 +681,7 @@ QH.defPrep = function(i){ const P = S.defPrep || (S.defPrep = {});
   else if (i === 1 && S.gold >= 800) { S.gold -= 800; finAdd('other', -800); P.fence = 1; } };
 function defenseRun(h){
   const P = S.defPrep || {}; S.defPrep = null; S.defNext = S.day + ri(24, 36);
-  const away = defAway(h), why = defWhy(h), str = zD(topZ()) * rand(.8, 1.2) * (1 + curY() * .02) * (away && typeof elderHelp === 'function' ? elderHelp() : 1);
+  const away = defAway(h), why = defWhy(h), str = defD(topZ()) * rand(.8, 1.2) * (1 + curY() * .02) * (away && typeof elderHelp === 'function' ? elderHelp() : 1);
   let def = (away ? str * .55 : power(h))   /* 他在就他當主力；不在＝村民自己擋 */ + (P.merc || 0) * str * .12;
   if (P.fence) def *= 1.2;
   const r = def / Math.max(1, str);

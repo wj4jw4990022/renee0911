@@ -395,7 +395,7 @@ function gainMat(h, k, n, pos, from){ h.mats = h.mats || {}; h.mats[k] = (h.mats
 // 精英怪（地圖上的）打倒：1 個精英素材＋2 個那一區強敵的素材
 function matElite(h, z, nm){ matKill(h, z, { el:1, from:nm }, null); }   // v22.47：nm＝打倒的是誰（守門傳自己的名字，不要寫成遊蕩精英的名字）
 // 任務離線一次算完時，打倒的那幾隻也照樣掉
-function lvDrops(h, o, list){ (list || []).forEach(m => { matKill(h, o.z, m, null, o.boss2 ? 1 : 0, o.rv); misGold(h, o, m); }); }   // §F4-錢：錢也照給
+function lvDrops(h, o, list){ (list || []).forEach(m => { misDrop(h, o, m); matKill(h, o.z, m, null, o.boss2 ? 1 : 0, o.rv); misMat2(h, o, m, null); misGold(h, o, m); }); }   // §F4-錢：錢也照給
 // 回到村子：身上的素材放進倉庫（同種疊一格；新的種類要有空格）
 function matHome(h, quiet, out){ const B = h.mats; if (!B) return 0; S.mat = S.mat || {}; let n = 0, left = 0; const kinds = [];
   Object.keys(B).forEach(k => { const c = B[k]; if (!(c > 0)) { delete B[k]; return; }

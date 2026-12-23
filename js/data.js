@@ -119,9 +119,13 @@ const CELL_N = [['草原', '草原平地', '茂林草原', '草原深處'], ['�
 const CELL_D = [.8, 1, 1.25, 1.55], CELL_MIX = [[1, 0, 0, 0], [.2, .8, 0, 0], [0, .2, .8, 0], [0, 0, .2, .8]] /* v21.04（開發者 12/9 任-2 乙）：一層一種主要的怪八成＋上一層兩成，第 1 層全是那一種 */, CELL_CHEST = [1, 1.2, 1.4, 1.6], DH = 74,   /* v19.59：每層照草圖 02-03 變矮（樹一排＋細路＋土） */ CELL_NEED = 78 /* v20.47：原本 125 隻是照一個月 12 隻估的；照實測一個月 7.5 隻，維持一層約 10 個月 */;   // v20.39：45 → 125（數值平衡）   // 開下一格要在這格打倒幾隻（約 3 個月，數字玩過再調）
 function cellOf(z){ const h = typeof S !== 'undefined' && S && S.hero; if (!h) return 0; if (h.act === 'mission' && h.mission && h.mission.z === z) return h.mission.cell || 0; if (h.act === 'hunt' && h.zone === z) return h.cell || 0; if (h.act === 'camp' && h.campZ === z) return h.campC || 0; return 0; }
 const cellOpen = z => (S && S.cellOpen && S.cellOpen[z]) || 0;
-const cellD = (z, c) => ZONES[z].D * CELL_D[c] * (S && S.surge > S.day ? 1.5 : 1) * (S && S.weather === 'storm' ? 1.25 : S && S.weather === 'snow' ? 1.1 : 1);
+// §I4-4-潮（方絢 12/23）：魔物大潮那 3 個月，野外和委託的怪血、攻擊 ×1.2；打怪的經驗、金幣和素材、寶箱的機率 ×1.5。守門、升格考核、魔王、副本、闖進村子的怪不算
+const SURGE_M = 1.2, SURGE_X = 1.5, SURGE_D = 1.2;   // SURGE_D：建議戰力跟著怪真正變強的倍數寫（原本 1.5，怪其實沒變強，他只會白白躲去淺的地方）
+const surgeIs = () => !!(S && S.surge > S.day), sgM = () => surgeIs() ? SURGE_M : 1, sgX = () => surgeIs() ? SURGE_X : 1, sgD = () => surgeIs() ? SURGE_D : 1;
+const defD = z => zD(z) / sgD() * (surgeIs() ? 1.5 : 1);   // 村口防衛戰（怪物潮）遇到大潮：照舊強 1.5 倍
+const cellD = (z, c) => ZONES[z].D * CELL_D[c] * sgD() * (S && S.weather === 'storm' ? 1.25 : S && S.weather === 'snow' ? 1.1 : 1);
 const cellD0 = (z, c) => ZONES[z].D * CELL_D[c];   // v22.46：出委託寫的建議戰力（不算當下天氣、怪物潮；怪本身也不會跟著變）
-const zD = z => CELL_D[cellOf(z)] * ZONES[z].D * (S && S.surge > S.day ? 1.5 : 1) * (S && S.weather === 'storm' ? 1.25 : S && S.weather === 'snow' ? 1.1 : 1);
+const zD = z => CELL_D[cellOf(z)] * ZONES[z].D * sgD() * (S && S.weather === 'storm' ? 1.25 : S && S.weather === 'snow' ? 1.1 : 1);
 const ZONES = [   // v17.33：mon＝各區代表怪（有菁英版的那隻強敵，和 design/monsters 的圖一致）
   { n:'草原', D:6,    exp:4,  gold:6,  mon:'野豬', rect:[150, 92, 360, 212],  c:'#5c8f47', mc:'#7bd17a', map:'out' },
   { n:'森林', D:39,  exp:14, gold:16, mon:'哥布林', rect:[0, 0, 150, 212],     c:'#2f5a2c', mc:'#9aa0ad', map:'out' },

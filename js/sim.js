@@ -1498,7 +1498,7 @@ function plagueHit(h, wk = 2){ if (h.mission) misPark(h); S.plgWk = dk() + 3; h.
       const al = S.npcs.filter(n => n.alive && n.role !== 'rival' && n.role !== 'elder'); if (al.length && funeralOk() && chance(.35)) npcDies(pick(al), '死於流行病');
       S.plgAsk = { at:dk(), hid:h.gen, cost:400 + h.lv * 40 }; }   // 等他真的躺到床上才問（feel4.js f4AskTick）
 function plagueAsk(cost){ ask('plague', '咳咳……我也染上了。藥師說有特效藥，但很貴', [`買特效藥（${fmt(cost)}）`, '先躺著熬過去'], { cost }, 2); }
-function surgeOn(quiet, d0 = S.day){ S.surge = d0 + 4;   /* d0：事情發生的那個月（月底才抽），從下個月起整整 3 個月（方絢 12/23「真的改成 3 個月」，原本只有約 2 個月）；等演出的時間不多算 */ const n = Math.min(3, S.surge - S.day); if (n <= 0) return; ev('bad', '魔物大潮', `各地的魔物突然變得狂暴，接下來 ${n} 個月到處都更危險`); if (!quiet) say('外面的怪變得好兇……'); }
+function surgeOn(quiet, d0 = S.day){ S.surge = d0 + 4;   /* d0：事情發生的那個月（月底才抽），從下個月起整整 3 個月（方絢 12/23「真的改成 3 個月」，原本只有約 2 個月）；等演出的時間不多算 */ const n = Math.min(3, S.surge - S.day); if (n <= 0) return; ev('bad', '魔物大潮', `各地的魔物突然變得狂暴，接下來 ${n} 個月怪物比較強，但是經驗、金幣、掉的東西也比較多`); if (!quiet) say('外面的怪變得好兇……'); }
 const CRISES = [
   // v22.01 突發事件重排（開發者 12/15）：徵召令拿掉（留 dutyTick 的定期徵召 draft2）、官司拿掉；拿掉的程式在 舊檔案/突發事件重排_v2201_拿掉的程式.js
   { k:'plague', cond:h => !h.mission,
@@ -1602,7 +1602,7 @@ function resolveMission0(){
     if (o.boss || o.boss2 || o.rv) { if (typeof vaultAdd === 'function') vaultAdd('medal', true); giveChest(h, 2, 6, `打倒魔王後`); giveChest(h, 2, 6, `打倒魔王後`); gainKey(3, '打倒魔王'); }   // v18.6：寶箱、鑰匙
     else if (o.z >= 0 && !o.ag) { if (chance(.1)) gainMat(h, 's0', 1, null); const i0 = ri(0, 3); gainMat(h, o.z + '_' + i0, ri(1, 2), null); }   // v19.0：頭目拿掉，任務完成一成給普通卷軸、多給 1～2 個素材（E1）
     if (!(o.boss || o.boss2 || o.rv) && o.z >= 0 && chance(.6)) { giveChest(h, Math.min(2, rollChestT(o.z) + (d.i >= 1 ? 1 : 0)), o.z, `完成「${o.n}」`); gainKey(ri(1, 2)); }
-    const mine = o.reward ? earn(o.reward, srcOf(o)) : 0; gainExp(ZONES[o.z].exp * 8 * (o.D / zD(o.z)) * EXP_X);
+    const mine = o.reward ? earn(o.reward, srcOf(o)) : 0; gainExp(ZONES[o.z].exp * 8 * (o.D / cellD0(o.z, cellOf(o.z))) * EXP_X);   /* 方絢 12/23：跟平常的建議戰力比（原本除到魔物大潮、壞天氣變高的數字，經驗反而變少） */
     addFame(o.boss ? 80 : o.rescue ? 15 : [3, 8, 20][d.i]);
     adj('mood', 15 + dw(h, 'status') * 10); adj('trust', d.i === 2 ? 10 : 4); adj('stress', d.i === 2 ? 8 : 0); wishHook('mission');
     if ((o.boss || o.boss2 || o.rv) && typeof dropGear === 'function') dropGear(h, o.boss2 ? 6 : 2, 1);   // v19.6：魔王一定掉一件
