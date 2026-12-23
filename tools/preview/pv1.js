@@ -1,12 +1,13 @@
 // 試玩版的「看重點」清單：每一項都從同一份準備好的存檔重新開始，再直接跳到那一段
 (() => {
   const Z = ['', '森林', '荒地', '礦坑', '海岸', '雪山', '魔王城'];
+  const CARE = [['陪他看醫生', 'cdoc'], ['復健', 'crehab'], ['戒癮', 'cquit'], ['兩週後接他', 'cpick'], ['特訓', 'ctrain'], ['給零用錢', 'callow'], ['拐杖、義足', 'caid'], ['送馬', 'chorse'], ['搬家', 'cmove'], ['搬回去', 'cback']];
   const LIST = [
-    ['雙面人四章（新的整頁動畫，可以自己選）', [['第 1 章', 'u0'], ['第 2 章', 'u1'], ['第 3 章', 'u2'], ['第 4 章和結局', 'u3']]],
-    ['四段大事', [['流行病', 'plague'], ['魔物大潮', 'surge'], ['魔王復活', 'rvup'], ['攻進村子', 'rvin']]],
-    ['據點新圖、晚上亮燈、野外新背景', Z.slice(1).flatMap((n, i) => [[n + ' 白天', 'd' + (i + 1)], [n + ' 晚上', 'n' + (i + 1)]])],
-    ['重畫的動畫', [['打完委託的看板和回村', 'win'], ['野外紮營', 'camp'], ['旅行商隊（白天）', 'car10'], ['旅行商隊（晚上）', 'car20']]],
-    ['照平常玩', [['從玩了 20 個月的存檔開始', 'play'], ['從頭開始新遊戲', 'new']]] ];
+    ['最深處的聲音四章（新的整頁動畫，可以自己選）', [['第 1 章', 'o0'], ['第 2 章', 'o1'], ['第 3 章', 'o2'], ['第 4 章和結局', 'o3']]],
+    ['事務所的大日子', [['升格掛招牌', 'rank'], ['新設施揭幕', 'built'], ['設施施工中', 'site'], ['年度大賞', 'award'], ['拍賣會', 'auc']]],
+    ['生日、年終和村子的小事', [['生日蛋糕', 'f9bday'], ['心願達成', 'wish'], ['醜聞號外', 'f9news'], ['年終煙火', 'f9year'], ['早上開店', 'shop'], ['傍晚點路燈', 'lamp'], ['下雨撐傘', 'rain']]],
+    ['照顧他的 10 件', CARE.map(([n, k]) => [n, k])],
+    ['照平常玩', [['從玩了 20 個月的存檔開始', 'play'], ['從頭開始（看教學新圖示）', 'new']]] ];
   const st = document.createElement('style');
   st.textContent = `#pvB{position:fixed;left:0;top:42%;z-index:100001;writing-mode:vertical-rl;font:700 14px/1.2 GenSen,sans-serif;color:#fff8e4;background:#8a4a2c;border:2px solid #3f2631;border-left:0;border-radius:0 8px 8px 0;padding:12px 7px;min-width:34px}
 #pvP{position:fixed;inset:0;z-index:100002;background:#fff4d8;color:#3f2631;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(18px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom));font:16px/1.5 GenSen,sans-serif}
@@ -14,7 +15,7 @@
 #pvP .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#pvP button{font:700 15px/1.3 GenSen,sans-serif;color:#3f2631;background:#fff;border:2px solid #3f2631;border-radius:8px;min-height:46px;padding:8px}#pvP button:active{background:#f2c14e}#pvP .x{width:100%;margin-top:22px;background:#8a4a2c;color:#fff8e4}`;
   document.head.appendChild(st);
   const b = document.createElement('button'), p = document.createElement('div'); b.id = 'pvB'; b.textContent = '看重點'; p.id = 'pvP'; p.hidden = true;
-  p.innerHTML = '<div><h1>v23.14 試玩版</h1><p>這裡的存檔是分開的，不會動到你原本的遊戲。</p><p>點一項就會重新載入，直接跳到那一段。</p>' + LIST.map(([t, L]) => `<h2>${t}</h2><div class="g">${L.map(([n, k]) => `<button type="button" data-k="${k}">${n}</button>`).join('')}</div>`).join('') + '<button type="button" class="x">關掉清單，繼續玩</button></div>';
+  p.innerHTML = '<div><h1>v23.15 試玩版</h1><p>這裡的存檔是分開的，不會動到你原本的遊戲。</p><p>點一項就會重新載入，直接跳到那一段。</p>' + LIST.map(([t, L]) => `<h2>${t}</h2><div class="g">${L.map(([n, k]) => `<button type="button" data-k="${k}">${n}</button>`).join('')}</div>`).join('') + '<button type="button" class="x">關掉清單，繼續玩</button></div>';
   document.body.append(b, p); b.onclick = () => { p.hidden = false; };
   p.onclick = async e => { const t = e.target.closest('button'); if (!t) return; const k = t.dataset.k; if (!k) { p.hidden = true; return; }
     t.textContent = '載入中…'; noSave = true;
@@ -27,9 +28,9 @@
   const at = t => { S.t = DAY_SEC * (t - 6) / 24; };
   const out = () => { V.lastRaw = 'wild'; V.exiting = 0; V.look = V.pan = null; };   // 人已經在野外，不從村口走出去
   const stay = (t, x, y, f) => { const w = () => { const h = H(); f(h); h.x = h.tx = x; h.y = h.ty = y; at(t); }; w(); out(); const i = setInterval(w, 50); setTimeout(() => clearInterval(i), 40000); };   // 停在那裡 40 秒，時間也停著，才看得清楚
-  const story = ch => { const L = ch === 3 ? 2 : 1; const back = i => STP.open('back', { k:'under', ch, i, x:ch === 3 ? ST_TR.under[i] : undefined, rc:stRec(), day:true, done:() => { p.hidden = false; } });
-    const nest = (si, was) => STP.open('nest', { k:'under', ch, si, no:{}, idx:[0, 1, 2], was, pick:(q, i) => { pk = i; }, done:() => { const i = pk == null ? 1 : pk; pk = null; if (si + 1 < L) nest(si + 1, i); else back(i); } }); let pk = null;
-    STP.open('open', { k:'under', ch, pick:() => {}, done:() => nest(0) }); };
+  const story = ch => { const L = STP.kit.BOOK.out.nest[ch].length; const back = i => STP.open('back', { k:'out', ch, i, x:ch === 3 ? ST_TR.out[i] : undefined, rc:stRec(), day:true, done:() => { p.hidden = false; } });
+    const nest = (si, was) => STP.open('nest', { k:'out', ch, si, no:{}, idx:[0, 1, 2], was, pick:(q, i) => { pk = i; }, done:() => { const i = pk == null ? 1 : pk; pk = null; if (si + 1 < L) nest(si + 1, i); else back(i); } }); let pk = null;
+    STP.open('open', { k:'out', ch, pick:() => {}, done:() => nest(0) }); };
   const big = k => { at(k === 'plague' ? 9 : 12); if (k === 'rvin') { rvBorn(H()); S.rv.until = S.day - 1; } S.f4Wk = null; f4Hold(k); const it = S.lfeQ.find(x => x.k === k); lfeStart(it, 0); };
   const post = (z, t) => { const h = H(), [x, y] = campPos(z); S.gateWon = S.gateWon || {}; for (let i = 0; i < z; i++) S.gateWon[i] = 1; S.zOpen = Math.max(S.zOpen || 0, z); h.act = 'post'; h.postZ = h.zone = z; h.cell = 0; V.look = null;
     stay(t, x + 62, y + 1, h => { h.act = 'post'; h.postZ = h.zone = z; }); };
@@ -38,7 +39,14 @@
     camp(){ const h = H(); at(18.6); h.act = 'camp'; h.zone = 1; h.cell = 1; h.campOut = 1; h.campZ = 1; h.campC = 1; const q = campXY(1, 1); h.campX = q[0]; h.campY = q[1]; h.x = h.tx = q[0]; h.y = h.ty = q[1]; out(); },
     car10(){ car(10); }, car20(){ car(19); } };
   const car = t => { at(t); S.mt = S.mt || { chests:[], elite:null, lost:null }; S.mt.caravan = { until:S.day + 3, t:null }; f3Cam.d = null; stay(t, CARX + 30, CARY + 16, h => { h.act = t > 17 ? 'idle' : 'hunt'; h.zone = t > 17 ? -1 : 0; h.cell = 0; h.target = null; }); };
-  const go = k => { calm(); if (GO[k]) GO[k](); else if (/^u\d/.test(k)) story(+k[1]); else if (/^[dn]\d/.test(k)) post(+k[1], k[0] === 'd' ? 10 : 20); else big(k); renderAll(); };
+  const five = (k, o) => { at(10); S.f4Wk = null; S.f5P = [Object.assign({ k, m:[], at:dk() }, o)]; const it = Object.assign({ k, at:dk(), hid:H().gen, hr:0 }, o); S.lfeQ = [it]; lfeStart(it, 0); };
+  Object.assign(GO, { rank(){ five('rank', { r0:Math.max(0, rankOf() - 1) }); }, built(){ const f = Object.keys(OFFICE).find(k => (S.office[k] || 0) > 0 && f5Spot(k, f5Of())); five('built', { f, lv:S.office[f] }); },
+    site(){ at(11); const f = Object.keys(OFFICE).find(k => f5Spot(k, f5Of())); S.build = { k:f, was:S.office[f] || 0, to:(S.office[f] || 0) + 1, until:dk() + 9 }; const w = () => { const h = H(), O = f5Of(); if (!O) return; h.act = 'home'; h.leg = null; h.x = h.tx = V.x = O.x + 24; h.y = h.ty = GY; V.wander = null; at(11); }, i = setInterval(w, 50); w(); setTimeout(() => clearInterval(i), 40000); }, award(){ at(10); S.fame = Math.max(S.fame, 400); yearAwards(); },
+    auc(){ at(10); S.gold = Math.max(S.gold, 20000); const lots = aucLots(H()); S.auc = { lots, i:0, cur:lots[0].base, by:null, log:[], last:{}, bidders:S.rivals.slice(0, 2).map(r => ({ n:r.n, r, mul:rand(1.05, 1.5) })).concat({ n:'神秘買家', mul:rand(1.1, 2) }) }; aucShow(); },
+    wish(){ at(10); setTimeout(() => f9Wish('gear'), 1500); }, shop(){ at(6.9); }, lamp(){ at(17.4); }, rain(){ at(11); S.weather = 'rain'; } });
+  const care = k => { at(10); lfeStart({ k, at:dk(), hid:H().gen, kind:'horse' }, 0); };
+  const f9 = k => { at({ f9bday:19, f9news:10, f9year:7 }[k]); lfeStart({ k, at:dk(), hid:H().gen }, 0); };
+  const go = k => { calm(); if (GO[k]) GO[k](); else if (/^o\d/.test(k)) story(+k[1]); else if (/^f9/.test(k)) f9(k); else if (CARE.some(x => x[1] === k)) care(k); else if (/^[dn]\d/.test(k)) post(+k[1], k[0] === 'd' ? 10 : 20); else big(k); renderAll(); };
   let k = null; try { k = localStorage.getItem('pvgo'); localStorage.removeItem('pvgo'); if (!localStorage.getItem('guyongzhe_v1') && !localStorage.getItem('pvseen')) p.hidden = false; localStorage.setItem('pvseen', '1'); } catch (e) {}
   if (k) { const w = setInterval(() => { if (document.getElementById('opCv') || typeof S === 'undefined' || !S || !S.hero || OFFP) return; clearInterval(w); setTimeout(() => { try { if (k !== 'play') go(k); } catch (e) { console.error(e); } }, 500); }, 200); }
   window.pvGo = go;
