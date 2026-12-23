@@ -466,7 +466,7 @@ function lzShow(now){ const h = H(), mr = gpMornShop(), er = mr || errOn(h), z =
     emoAt(ph < 2 ? (ph ? '疑惑' : '想到了') : '開心', x, y - 24, now); if (ph === 3 && Math.floor(now / 200) % 2) pR2(x - 8, y - 18, 2, 2, '#f2c14e'); }
   if (k === 'guild') { drawSprite(ctx, GUILD_P, x + 16, y, false, now, { moving:false, left:true, noEmo:true }); emoAt(t ? '想到了' : '開心', t ? x + 16 : x, y - 18, now); }
   // 看星星的星星改到夜色之後畫（lzTopFx），才亮得起來
-  if (z.with && ME_F && ME_F.at && !t) emoAt('開心', ME_F.x, ME_F.y - 18, now);   // v20.84：你畫在 meFollow（一路跟著他走過來）
+  if (z.with && ME_F && ME_F.at && !t) emoAt(k === 'grave' ? '難過' : '開心', ME_F.x, ME_F.y - 18, now);   // v20.84：你畫在 meFollow（一路跟著他走過來）
 }
 // v22.24（開發者 12/16「繼續，不用草圖」）：他自己做裝備、強化——走到鐵匠鋪門口，鐵匠在鐵砧上敲三下（第三下火花是那件的稀有度顏色），做好他舉起來看、開心；頭上彈出那件的圖示（wallet.js gjTick）　§E3
 // 12/20（開發者「鐵匠敲鐵的畫面還是舊的，要跟現在的風格一致」）：鐵砧、木墩、鎚子、燒紅的料重畫成像素圖（haSpr，外框兩格粗）；鎚子分四格姿勢（舉高 → 揮下 → 砸到），鐵匠砸下去身體往下沉一格；
