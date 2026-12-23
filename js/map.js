@@ -2382,6 +2382,8 @@ function drawCarryEmpty(now, y){ const c = S.carry; if (!c || c.cx == null) retu
   ctx.globalAlpha = ga * (c.fa ?? 1); ctx.fillStyle = '#8a5a3a'; ctx.fillRect(x - 16, y - 3, 32, 2); ctx.fillStyle = '#d8c9a0'; ctx.fillRect(x - 12, y - 4, 24, 1);   // 空擔架：木桿加一塊布
   pxPerson(x - 15, y + 4, '#5a8a5a', 1, now, { mv, left:c.w == null ? !!c.left : false }); pxPerson(x + 15, y + 4, '#3f6ea0', 2, now, { mv, left:c.w == null ? !!c.left : true }); ctx.globalAlpha = ga; }
 function drawCarry(now, x, y){ const o = { mv:!!V.mv, left:!!V.left }; ctx.fillStyle = '#8a5a3a'; ctx.fillRect(x - 16, y - 3, 32, 2); pxPerson(x - 15, y + 4, '#5a8a5a', 1, now, o); pxPerson(x + 15, y + 4, '#3f6ea0', 2, now, o); }   // v23.06（第二輪第 8 條）：擡著走時兩個人一起邁步、一起朝前
+// §D4-2d 左上小鏡頭裡的擔架（跟大畫面同一個樣子）
+function carryMini(g, h, x, y, now){ const o = { moving:!!V.mv, left:!!V.left, noEmo:true }; g.fillStyle = '#8a5a3a'; g.fillRect(x - 16, y - 3, 32, 2); [[-15, '#5a8a5a', 1], [15, '#3f6ea0', 2]].forEach(([d, c, k]) => { pxPerson(0, -9999, c, k, now); drawSprite(g, PXP[c + '|' + k], x + d, y + 4, false, now + k * 300, o); }); drawSprite(g, h, x, y, true, now, { moving:false, noEmo:true }); }
 // 狀態列的進度
 function scnCnt(){ const s = SCN; if (!s) return ''; { const o = H() && H().mission; if (o && s.key != null && s.key !== (o.id || 0) + '|' + o.n) return ''; }   /* 第三階段清單第 15 條：剛換下一件，畫面還留著上一件，不寫上一件的進度 */ const pct = v => Math.round(clamp(v, 0, 1) * 100) + '%';
   { const L0 = H() && H().mission && H().mission.lv;   // v21.05
@@ -3185,7 +3187,7 @@ function rLie(h, x, now, blk){ drawSprite(ctx, h, x, 37, true, now, { moving:fal
   if (pipHurt(h)) { pR(x - 7, 25, 2, 10, '#f4eee0'); pR(x - 7, 28, 1, 1, '#e84537'); } else if (pipTired(h)) pR(x - 7, 25, 2, 10, '#a8d4f0');
   RM(blk, x + 2, x === 18 ? 43 : 42); }
 function rZ(x, y, now){ const k = Math.floor(now / 250) % 3; ctx.fillStyle = '#cfd8ff'; ctx.font = '8px Cubic11, sans-serif'; ctx.fillText('z', x, y + 8 - k); if (k) { ctx.font = '10px Cubic11, sans-serif'; ctx.fillText('Z', x + 6, y + 2 - k); } }
-function rClinic(h, now){ rmBack('clinic'); FD(potBtl('r'), 11, 13); FD(potBtl('b'), 19, 13); RM('cross', 60, 23); RM('bed_clinic', 8, 48); rLie(h, 18, now, 'blk_clinic'); RM('iv', 46, 48); RM('doctor', 62, 48); rmDimK('clinic', now); }
+function rClinic(h, now){ rmBack('clinic'); FD(potBtl('r'), 11, 13); FD(potBtl('b'), 19, 13); RM('cross', 60, 23); RM('bed_clinic', 8, 48); rLie(h, 18, now, 'blk_clinic'); RM('iv', 46, 48); const bs = bsClinic(h, now); /* §D4-2d 你坐在床邊（bedside.js） */ rmDimK('clinic', now); if (bs === 2) rZ(80, 18, now + 400); }
 // ---- 各場景 ----
 // 比腕力的力量條：外框兩格粗、中間有刻度，亮線是兩邊頂住的地方；兩端頭像
 function armBar(v, shake, flash){ const x = 20 + shake, y = 4, w = 60, hh = 7, m = Math.round(clamp(v, 0, 1) * w), K = '#3f2631';
@@ -3237,8 +3239,8 @@ const PIP_DRAW = {
   // §D4-2b 12/20（方絢「第一個月不要進診所」）：第一個月受傷躺在自己床上：頭上綁繃帶、床邊放著紅藍藥水；隔一陣子撐起來拿紅瓶喝一口再躺回去，頭上冒「…」
   hurt(h, now){ rHome(h, now); const blk = h.house ? 'blk_house' : 'blk_rent', bx = h.house ? 40 : 36, cyc = now % 9000, sip = cyc > 6200 && cyc < 8000;
     FD(potBtl('r'), bx, 49); FD(potBtl('b'), bx + 6, 49);
-    if (sip) { const k = Math.min(1, (cyc - 6200) / 400), up = Math.round(3 * k); drawSprite(ctx, h, 22, 40 - up, false, now, { moving:false, noEmo:true, expr:'sick' }); pR(29, 29 - up - (cyc > 6800 && cyc < 7600 ? 3 : 0), 3, 4, '#e84537'); pR(30, 28 - up - (cyc > 6800 && cyc < 7600 ? 3 : 0), 1, 1, '#f4eee0'); RM(blk, 19, 42); rmDim(h, now); }
-    else { rLie(h, 17, now, blk); rmDim(h, now); pBubble(30, 6, now, '…'); } },
+    if (sip) { const k = Math.min(1, (cyc - 6200) / 400), up = Math.round(3 * k); drawSprite(ctx, h, 22, 40 - up, false, now, { moving:false, noEmo:true, expr:'sick' }); pR(29, 29 - up - (cyc > 6800 && cyc < 7600 ? 3 : 0), 3, 4, '#e84537'); pR(30, 28 - up - (cyc > 6800 && cyc < 7600 ? 3 : 0), 1, 1, '#f4eee0'); RM(blk, 19, 42); bsMe(h, now, 54, 49); rmDim(h, now); }
+    else { rLie(h, 17, now, blk); bsMe(h, now, 54, 49); /* §D4-2d */ rmDim(h, now); pBubble(30, 6, now, '…'); } },
   meal(h, now){ if (h.house) { HROOM.kitchen(h, now, 'eat'); return; } const k = rentK(h);   // v20.87：買的房子在廚房吃   // §動-村-7 v22.98（開發者 12/20 草圖「可以」）：換新畫風，坐在凳子上、桌子在前面，一口一口吃（rMeal）
     if (rentBg(h, now)) {} else { rmCot(h); RM('bed_rent', 6, 48); RM('stool', 50, 48); RM('lamp', 48, 41); }
     if (kidBaby(h)) RM('crib', 80, 48);   // v21.49：孩子長大就不擺嬰兒床；跟平常在家同一個位置（畫在桌子後面）
