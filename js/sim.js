@@ -217,7 +217,7 @@ function qAway(q){ try { const h = H(); if (['tStrat', 'tAdv'].includes(q.key) &
 const fstPend = () => !offline && !!S && (S.lfeQ || []).some(x => x.k === 'first');   // v23.13：新來的第一天還沒演：問題、串門子、小偷都先等
 // §K0-1-1（方絢 12/24 看過順序表選「照順序表改，一起推上線」）：頒獎、月結卡、年終卡還沒看完，或剛關掉 6 秒內，他的問題先排著（原本會在卡片底下問，看不到）
 let HOLD_AT = -1e9, AW_END = -1e9;
-const awBusy = () => !offline && !!S && (AW_ON || S.awM ? (AW_END = performance.now(), true) : performance.now() - AW_END < 6000);
+const awBusy = () => !offline && !!S && typeof AW_ON !== 'undefined' && (AW_ON || S.awM ? (AW_END = performance.now(), true) : performance.now() - AW_END < 6000);
 const popHold0 = () => !offline && !!S && !!(MC_W || S.f9Yr || AW_ON || S.awM || mcOpen()), popHold = () => popHold0() ? (HOLD_AT = performance.now(), true) : !offline && performance.now() - HOLD_AT < 6000;
 setInterval(() => { try { popHold(); awBusy(); } catch (e) {} }, 300);
 let MTURN = 0;   // 正在換月那一刻：會演成整頁劇情的問題（退休、家裡來信、醜聞……）先排著，等這個月的卡片和頒獎排好再問，不會搶先開起來
@@ -225,9 +225,10 @@ const HOLD_NO = ['tAdv', 't1Ask', 'retLast'];   // 遊戲停著等你回的、�
 function qPark(ks){ const q = S.q; if (!q || q.bub || offline || typeof DR !== 'undefined' && DR || HOLD_NO.includes(q.key) || ks && !ks.includes(q.key)) return; q.pk = 1; (S.qq = S.qq || []).unshift(q); S.q = null; renderReplies(); }   // 同一刻已經問出口的：收回去排第一個，卡片看完再問
 // §J5-1：他說想退休、還沒做完最後一件事的時候，留在村子等你回答，不接委託、不出門
 const retWait = () => !offline && [S.q, ...(S.qq || [])].some(q => q && (q.key === 'retire' || q.key === 'retLast'));
+const scFirst = () => (S.qq || []).some(q => q.key === 'scandal') || (S.f9P || []).some(x => x.k === 'f9news');   // 醜聞還沒問完（報紙還沒跳出來也算）：退休那題排它後面
 function qNext(){ const hd = popHold(); if (hd && !(S.qq || []).some(q => q.key === 'tAdv')) return false; if (S.q || (typeof tripBack === 'function' && tripBack()) /* §I2-5c：從老家走回來、老家的話還沒說完，先不問 */ || (fstPend() && !(S.qq || []).some(q => q.key === 'tAdv')) || !S.qq || !S.qq.length || (typeof dunOn === 'function' && dunOn()) /* §F3-洞：坑洞那整頁開著，什麼問題都等 */ || typeof gwHold === 'function' && gwHold() /* §F3-守：打贏守門的慶祝演完才問 */) return false; const bed = H() && H().act === 'bed';
   const bigOnly = !offline && uiBusy();   // 檢查員 5：你在看東西時只放大事出來，小問題照樣等
-  for (;;) { const ix = S.qq.findIndex(q => (!(fstPend() || hd) || q.key === 'tAdv') && !(bed && Q_OUT.includes(q.key)) && !qAway(q) && !(bigOnly && !(typeof BIG_Q !== 'undefined' && BIG_Q.has(q.key)))); if (ix < 0) return false;
+  for (;;) { const ix = S.qq.findIndex(q => (!(fstPend() || hd) || q.key === 'tAdv') && !(q.key === 'retire' && scFirst()) && !(bed && Q_OUT.includes(q.key)) && !qAway(q) && !(bigOnly && !(typeof BIG_Q !== 'undefined' && BIG_Q.has(q.key)))); if (ix < 0) return false;
     const n = S.qq.splice(ix, 1)[0]; if (qSkip(n)) { if (S.q) return true; continue; }
     n.until = S.day + 2; S.q = n; if (n.pk) delete n.pk; else qCount(); return true; } }   // v20.85（開發者 12/8 選「答完再補」）：問的那句回答完才寫進訊息列
 setInterval(() => { try { if (S && !offline && !S.q && S.qq && S.qq.length && !(typeof LFE !== 'undefined' && LFE && LFE.k !== 'g5' /* 守門前夜那段自己會問 */) && !(typeof DR !== 'undefined' && DR) && !(uiBusy() && !S.qq.some(q => typeof BIG_Q !== 'undefined' && BIG_Q.has(q.key))) && !(typeof popBusy === 'function' && popBusy()) /* v23.04（Duet v23.03 第 3 局：早上連問兩題）：上一題答完、剛跳過別的東西，隔 6 秒再問下一題 */ && qNext()) { if (typeof popMark === 'function') popMark(); renderReplies(); renderAll(); } } catch (e) {} }, 2000);
