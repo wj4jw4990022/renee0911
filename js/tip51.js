@@ -18,21 +18,25 @@ function potTipPop(h){ const dr = typeof npc === 'function' ? npc('priest') : nu
 // ③ 診所做藥水小窗：血量藥水的「做一瓶」黃框閃，做好一瓶就收（loot.js potCraftView、potCraft）
 
 // ---------- 守門可以自己叫他去打（S.gateTip：1＝手指掛著、2＝點過守門、3＝排進去了）；只在草原的守門 ----------
-// ① 守門出現：他多說一句，守門頭上掛一隻上下點的白手指（map.js 畫 gateTipDraw），點過守門才收
+// ① 守門出現：他多說一句，守門身上掛一隻上下點的白手指（map.js 畫 gateTipDraw），點過守門才收
 const gateTipOn = z => { if (z !== 0 || S.gateTip !== 1 || gateQ(0)) return false; const h = H(); return !(h && (h.gateGo === 0 || (h.target && h.target.gate))); };   // 已經排進排程、他自己走過去打、正在打，就不掛
 let GT_HAND = null;   // 手指和「點牠」畫在哪（點這一塊也能打開守門小卡，map.js 點畫面）
 function gateTipRise(z){ if (z !== 0 || S.gateTip) return false; S.gateTip = 1;
   ev('warn', '守門', `${CELL_N[z][3]}出現了${GATE_N[z]}。點牠可以叫${H().name}去打`);
   if (!offline) say(`老闆，出現一隻好大的${GATE_N[z]}！你點牠，就能叫我去打`); return true; }
 const HAND_PX = ['...kk.....','..kwwk....','..kwwk....','..kwwkkk..','..kwwwwwkk','kkkwwwwwwk','kwkwwwwwwk','kwwwwwwwwk','.kwwwwwwk.','..kwwwwk..','...kkkk...'];
-function gateTipDraw(ctx, z, gx, ty, now){ if (!gateTipOn(z)) { GT_HAND = null; return; } const b = Math.round(Math.abs(Math.sin(now / 220)) * 4), bl = Math.floor(now / 450) % 2;
+// 白手指先畫成一張小圖再貼上去：一格一格直接畫在地圖上，放大後格子中間會透出細線（外框 2 格粗）
+const HAND_CV = [], handCv = bl => { let c = HAND_CV[bl]; if (!c) { c = HAND_CV[bl] = document.createElement('canvas'); c.width = 20; c.height = 22; const g = c.getContext('2d'); HAND_PX.forEach((row, j) => { for (let i = 0; i < row.length; i++) { if (row[i] === '.') continue; g.fillStyle = row[i] === 'k' ? '#3f2631' : bl ? '#fff4dc' : '#ffe08a'; g.fillRect(i * 2, j * 2, 2, 2); } }); } return c; };
+// 位置（方絢 12/23「點他這個字跑掉了」）：「點牠」疊在「守門」牌子正上方、「!」在牌子左邊、手指的指尖點在守門身上；全部照守門的位置算，牠走到哪跟到哪
+function gateTipDraw(ctx, z, gx0, ty, now){ if (!gateTipOn(z)) { GT_HAND = null; return; } const b = Math.round(Math.abs(Math.sin(now / 220)) * 4), bl = Math.floor(now / 450) % 2, gx = Math.round(gx0), gy = gateY(z);
   // 「!」
-  const ex = gx - 3, ey = ty - 22 - b; ctx.fillStyle = '#3f2631'; ctx.fillRect(ex, ey, 6, 12); ctx.fillRect(ex, ey + 14, 6, 6); ctx.fillStyle = '#f3cf5a'; ctx.fillRect(ex + 1, ey + 1, 4, 10); ctx.fillRect(ex + 1, ey + 15, 4, 4);
-  // 白手指（外框 2 格粗）
-  const hx = gx + 16, hy = ty - 14 + b; HAND_PX.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const c = row[i]; if (c === '.') continue; ctx.fillStyle = c === 'k' ? '#3f2631' : bl ? '#fff4dc' : '#ffe08a'; ctx.fillRect(hx + i * 2, hy + j * 2, 2, 2); } });
-  // 「點牠」
-  const lx = hx + 2, ly = hy - 15; GT_HAND = { z, x0:lx - 4, y0:ly - 4, x1:hx + 24, y1:hy + 26 }; ctx.fillStyle = '#3f2631'; ctx.fillRect(lx - 2, ly - 2, 30, 14); ctx.fillStyle = '#fff3c8'; ctx.fillRect(lx, ly, 26, 10);
-  ctx.fillStyle = '#3f2631'; ctx.font = '10px Cubic11, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('點牠', lx + 13, ly + 5.5); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }
+  const ex = gx - 24, ey = ty - 9 - b; ctx.fillStyle = '#3f2631'; ctx.fillRect(ex, ey, 6, 12); ctx.fillRect(ex, ey + 14, 6, 6); ctx.fillStyle = '#f3cf5a'; ctx.fillRect(ex + 1, ey + 1, 4, 10); ctx.fillRect(ex + 1, ey + 15, 4, 4);
+  // 「點牠」：下緣跟「守門」牌子的上緣共用一條框
+  const lx = gx - 13, ly = ty - 11; ctx.fillStyle = '#3f2631'; ctx.fillRect(lx - 2, ly - 2, 30, 14); ctx.fillStyle = '#fff3c8'; ctx.fillRect(lx, ly, 26, 10);
+  ctx.fillStyle = '#3f2631'; ctx.font = '10px Cubic11, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('點牠', lx + 13, ly + 5.5); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  // 白手指：指尖落在守門胸口偏右，上下點
+  const hx = gx + 2, hy = Math.round(gy) - 13 + b, sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(handCv(bl), hx, hy); ctx.imageSmoothingEnabled = sm;
+  GT_HAND = { z, x0:gx - 26, y0:ly - 4, x1:gx + 26, y1:gy + 14 }; }   // 牌子、手指、守門整塊都點得到
 // ② 第一次打開守門小卡：多一段說明、「排進排程」黃框閃（wild.js gatePop）
 function gateTipNote(z, h){ if (z !== 0 || S.gateTip !== 1) return ''; S.gateTip = 2; GT_HAND = null;
   return `<div class="pb gttip f14">排進排程，${esc(h.name)}下週就去<span${TIPA('問號', '不排會怎樣', `你不排的話，守門出來滿 2 週、${esc(h.name)}覺得打得過（戰力 ${pwN(gateD(z) * gateNeed(h))} 以上）時，${esc(pron(h))}會自己排到最前面。打輸過的話，會先練一陣子。帶幾瓶藥水更穩。`)}>${IC('問號', 2)}</span></div>`; }   // v22.66（12/18 討論決定 2、10）：說明收進問號
