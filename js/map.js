@@ -1177,12 +1177,12 @@ function drawMap(now){
   // 晨昏與夜晚
   const hr = hourOf();
   if (hr < 7.5) { ctx.fillStyle = `rgba(30,40,80,${(7.5 - hr) / 1.5 * .35})`; ctx.fillRect(0, 0, W, Hh); ctx.fillStyle = `rgba(255,170,100,${(7.5 - hr) / 1.5 * .15})`; ctx.fillRect(0, 0, W, Hh);
-    if (BLD_LIT.length) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = Math.min(1, (7.5 - hr) / 1.5); BLD_LIT.forEach(([cv0, x, y, w, hh]) => ctx.drawImage(cv0, x, y, w, hh)); ctx.restore(); } }
+    if (BLD_LIT.length) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; if (typeof sceKeep === 'function') sceKeep(); /* 燈不蓋在說的話、名字上 */ ctx.globalAlpha = Math.min(1, (7.5 - hr) / 1.5) * .52 /* 接著 6 點前的亮度往下退，不會突然變亮 */; BLD_LIT.forEach(([cv0, x, y, w, hh]) => ctx.drawImage(cv0, x, y, w, hh)); ctx.restore(); } }
   else if (hr > 16.5 && hr < 19) { ctx.fillStyle = `rgba(255,140,60,${Math.min(1, (hr - 16.5) / 1.5, (19 - hr) / .6) * .18})`; ctx.fillRect(0, 0, W, Hh); }   /* v23.12：夕陽色 18:24 起慢慢退掉，19 點不會一下子變色 */
   if (hr >= 18) {
     const k = Math.min(1, (hr - 18) / 2.5) * (hr > 28.5 ? Math.max(.4, (30 - hr) / 1.5) : 1);   // v17.16：天快亮了
     ctx.fillStyle = `rgba(10,16,40,${k * .5})`; ctx.fillRect(0, 0, W, Hh);
-    if (BLD_LIT.length) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = Math.min(1, k * 1.3); BLD_LIT.forEach(([cv0, x, y, w, hh]) => ctx.drawImage(cv0, x, y, w, hh)); ctx.restore(); }
+    if (BLD_LIT.length) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; if (typeof sceKeep === 'function') sceKeep(); /* 燈不蓋在說的話、名字上 */ ctx.globalAlpha = Math.min(1, k * 1.3); BLD_LIT.forEach(([cv0, x, y, w, hh]) => ctx.drawImage(cv0, x, y, w, hh)); ctx.restore(); }
     if (hr >= 20 && clearSky()) { ctx.fillStyle = `rgba(255,255,255,${Math.min(.8, (hr - 20) * .4)})`; [[30,12],[80,30],[140,8],[210,20],[260,10],[330,28],[300,6],[110,50],[60,70],[350,60]].forEach(([x, y], i) => { if ((Math.floor(now / 700) + i) % 5) ctx.fillRect(x, y, 1.5, 1.5); }); }
   }
   try { lzTopFx(now); } catch (e) {}   // 12/1 草圖：祈禱金光、看星星
@@ -3236,7 +3236,7 @@ const PIP_DRAW = {
     if (v === 'tea') { wmMe(36, 46, now, { expr:'happy' }); drawSprite(ctx, h, 54, 45, false, now, { moving:false, expr:'happy' }); RM(famMomGone(h) ? 'dad' : 'mom', 70, 46); RM('picnic', 52, 53); RM('mug', 62, 46); return; }   // 下午陪媽媽喝茶
     wmMe(40, 46, now, { expr:'happy' }); drawSprite(ctx, h, 58, 45, false, now, { moving:false, expr:'happy' }); RM('dad', 66, 46); if (!famMomGone(h)) RM('mom', 82, 46); RM('picnic', 52, 53);
     if (v === 'chat') { ctx.fillStyle = 'rgba(20,16,60,.3)'; ctx.fillRect(0, 0, 100, 54); return; }   // 晚上聊天
-    const k = Math.floor(now / 250) % 2; (famMomGone(h) ? [55, 69] : [55, 69, 84]).forEach(x => { RM('dish', x, 46); pR(x + 3, 39 - k, 1, 1, '#ffffff'); pR(x + 4, 37 - k, 1, 1, '#ffffff'); }); },
+    const k = Math.floor(now / 250) % 2; (famMomGone(h) ? [55, 69] : [55, 69, 84]).forEach(x => { RM('dish', x - 1, 46); pR(x + 3, 36 - k, 1, 1, '#ffffff'); pR(x + 4, 34 - k, 1, 1, '#ffffff'); }); },
   house(h, now){ const n = S.lz && S.lz.id ? npc(S.lz.id) : null, u = Math.floor(now / 1200) % 2; vcHouseBg(); wmMe(13, 49, now, { expr:u ? 'happy' : undefined }); drawSprite(ctx, h, 30, 48 - u, false, now, { moving:false, expr:'happy' }); if (n) drawSprite(ctx, n, 74, 47 + u, false, now, { moving:false, left:true, noEmo:true, expr:'happy' }); },   // v21.55：在朋友家吃飯
   ep(h, now, c){ const room = c.room || 'home'; (room === 'home' ? (H2 => rHome(H2, now)) : PIP_DRAW[room] ? (H2 => PIP_DRAW[room](H2, now)) : (H2 => pRoom(H2, now)))(h);
     if (room === 'home') drawSprite(ctx, h, 50, 47, false, now, { moving:false });
@@ -3400,7 +3400,7 @@ const HROOM = {
     if (he) { for (let i = 0; i < 3; i++) { const t = ((now / 1400) + i / 3) % 1; ctx.globalAlpha = .55 * (1 - t); pR(x - 8 + i * 8 + Math.round(Math.sin(t * 6 + i) * 2), 32 - t * 18, 3, 3, '#ffffff'); ctx.globalAlpha = 1; }
       if (h.mood >= 35) pNote(x + 14, 24, now); } },
   kitchen(h, now, he){ RM('bg_house', 0, 54); rWin(74, 6);
-    FD(FS.stove(), 4, 50); FD(FS.shelf(), 38, 17); RM('dish', 40, 14); RM('dish', 51, 14); RM('mug', 60, 14); FD(FS.pan(), 32, 22);
+    FD(FS.stove(), 4, 50); FD(FS.shelf(), 38, 17); RM('dish', 38, 14); RM('dish', 49, 14); RM('mug', 60, 14); FD(FS.pan(), 32, 22);
     if (he === 'cook') { const f = Math.floor(now / 200) % 3; pR(12, 37, 12, 4, f ? '#e84537' : '#f7c94a'); pR(14 + f, 34, 3, 3, '#f7c94a'); pR(19 - f, 35, 3, 2, '#f7c94a'); }   // 爐火
     FD(FS.pot(), 6, 26); if (he === 'cook') { const k = Math.floor(now / 300) % 4; ctx.globalAlpha = .7; pR(10, 14 - k, 2, 2, '#ffffff'); pR(14, 12 - (k + 2) % 4, 2, 2, '#ffffff'); ctx.globalAlpha = 1; }
     if (he === 'eat') { FD(FS.chair(), 90, 48); rMeal(h, now, 68, 48, hourOf() < 12, 76); if (hourOf() >= 12) wmMeal(90, 48, now, true, 1); return; }   // §動-村-7 v22.98：在廚房吃，跟租屋同一套（rMeal）

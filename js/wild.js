@@ -265,6 +265,13 @@ function gathDraw(z, i, x, y, left){ const cv = gathCv(z, i), t = ctx.getTransfo
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
   if (left) { ctx.translate(sx, 0); ctx.scale(-1, 1); ctx.drawImage(cv, -24 * p, sy - KEN_FOOT * p, KEN_W * p, KEN_H * p); } else ctx.drawImage(cv, sx - 24 * p, sy - KEN_FOOT * p, KEN_W * p, KEN_H * p);
   ctx.restore(); }
+// §A3-4 據點晚上亮窗：照圖上的格子（左、上、寬、高），改圖要一起改。光會碰到他的那幾扇先不亮；他騎馬、搭車經過時放寬
+const POST_WIN = { outpost_forest:[[53, 40, 11, 10], [91, 40, 11, 10]], outpost_oasis:[[72, 11, 10, 8], [50, 38, 11, 10], [93, 38, 11, 10]], outpost_mine:[[50, 40, 9, 10], [95, 40, 9, 10], [65, 37, 5, 6], [85, 37, 5, 6]],
+  outpost_coast:[[46, 47, 11, 10], [86, 47, 11, 10], [11, 22, 8, 6]], outpost_snow:[[71, 30, 13, 10], [53, 52, 10, 9], [92, 52, 10, 9]], outpost_front:[[73, 24, 10, 9], [46, 40, 8, 10], [102, 40, 8, 10], [60, 47, 5, 6], [91, 47, 5, 6]] };
+function postLit(z, x, gb){ const nm = OUTPOST[z], F = BFRONT[nm], im = BFIMG[nm]; if (!F || !im || !im.complete || !im.naturalWidth || (hourOf() >= 7.5 && hourOf() < 18)) return; const h = H(), t = ctx.getTransform(), y0 = gb - F[1], ew = h.leg ? 36 : 12, eh = h.leg ? 60 : 34;
+  (POST_WIN[nm] || []).forEach(([a, b, w, hh], i) => { if (!heroHidden(h) && h.x > x + a - ew && h.x < x + a + w + ew && Math.abs(h.y - y0 - b) < eh) return; const k = 'post' + nm + i; let c = CAP_LIT.get(k);
+    if (!c) { c = document.createElement('canvas'); c.width = w; c.height = hh; const g = c.getContext('2d'); g.drawImage(im, -a, -b); const D = g.getImageData(0, 0, w, hh), d = D.data; for (let j = 0; j < d.length; j += 4) if (!(d[j + 3] && d[j] > 225 && d[j + 1] > 125 && d[j + 2] < 205 && d[j] - d[j + 2] > 50)) d[j + 3] = 0; g.putImageData(D, 0, 0); CAP_LIT.set(k, c); }
+    BLD_LIT.push([c, t.a * (Math.round(x) + a) + t.e, t.d * (y0 + b) + t.f, w * t.a, hh * t.d]); }); }
 const OUTPOST = ['', 'outpost_forest', 'outpost_oasis', 'outpost_mine', 'outpost_coast', 'outpost_snow', 'outpost_front'], SAFEP = ['safe_wild', 'safe_forest', 'safe_base', 'safe_mine', 'safe_coast', 'safe_snow', 'safe_front'];
 // v19.59 野外每層的樹（照草圖 02-03：森林是 Kenney 樹一排；其他路線用自己的東西）、變暗的小圖、藤蔓一節（design-wip design/ui/k2/vine.py）
 const WTREE = [['tree', 'bush', 'treeM'], ['tree', 'treeD', 'treeM'], ['cactus', 'rock', 'satree'], ['rock', 'crys', 'rock', 'pillar2'], ['tree', 'rock', 'bush'], ['stree', 'streeD', 'streeM'], ['pillar2', 'skull', 'rock']];
@@ -460,7 +467,7 @@ function drawUnder(z, now, L, R){ if (z === 3) mineArt(); if (z === 6) demonArt(
   const gath = x => { const sf = S.safe && S.safe[z], n = sf ? sf.w || 0 : 0; if (!n) return;   // 採集工分地區（開發者 12/15 選乙）：各區請當地人，換當地衣服顏色，不再借村民的臉   // v19.67：雇了採集工，他們就在草藥田裡（背景人物，不掛名字）
     for (let i = 0; i < n; i++) { try { ctx.save(); ctx.translate(Math.round(x + 18 + i * 22), gb - 4); gathDraw(GATH_LOOK[z] ? z : 0, i % 3, 0, 0, i % 2 === 1); ctx.restore(); } catch (e) { ctx.restore(); } } };
   const herb = x => { if (akSafe(z, x, gb)) { gath(x); return; }   /* §美-1 v23.09（第 24 條）：草原還是草藥田；其他區換成香菇木、仙人掌、礦石箱、曬魚架、雪堆、骨頭堆 */ const sp = rideCanvas('sprout', 'wild'), fc = rideCanvas('fence', 'wild'); ctx.fillStyle = '#966e46'; ctx.fillRect(Math.round(x), gb - 4, 78, 6); for (let k = 0; k < 6; k++) ctx.drawImage(sp, Math.round(x + 2 + k * 12), gb - 2 - sp.height); gath(x); ctx.drawImage(fc, Math.round(x - 1), gb + 2 - fc.height); };   /* 採集工在柵欄後面 */
-  if (x0 < R && x0 + 300 > L) { let x = x0 + 2; if (OUTPOST[z]) x += put(OUTPOST[z], x) + 8; herb(z ? x : ENTX() + 70); }   /* v19.64（開發者 15:49 選甲）：草原的安全點放在大門和岔路中間 */   /* 草原入口照草圖 02-05 不放草藥田 */
+  if (x0 < R && x0 + 300 > L) { let x = x0 + 2; if (OUTPOST[z]) { postLit(z, x, gb); x += put(OUTPOST[z], x) + 8; } herb(z ? x : ENTX() + 70); }   /* v19.64（開發者 15:49 選甲）：草原的安全點放在大門和岔路中間 */   /* 草原入口照草圖 02-05 不放草藥田 */
   { const pk = Object.keys(KZ).find(k => KZ[k] === z); if (EXITS[pk]) { drawExit(signX(pk), WROAD() + 1, EXITS[pk].map(k => KNM[k])); if (typeof gwFence === 'function') gwFence(z, signX(pk), WROAD() + 1); } }   // v22.48：下一區還沒開，出口擋著柵門   // v20.63：路標也站在道路後面   // v19.72：這區入口那層最右端的出口
   /* v19.86：草原的斜岔路拿掉（開發者 12/6「將每一個野外的分岔道路刪除」），出口改成最右端的路標（上面那行 drawExit） */ }
 // ---------- v19.16 據點（A3-4）：過夜、小攤（貴兩成）、委託板 ----------
