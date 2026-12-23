@@ -170,7 +170,7 @@ sfxWrap('mailOpen', (r, [i]) => { const m = S && S.msgs && S.msgs[i]; if (m && (
 // ---------- 補齊（方絢 12/20「檢查每一個音效是否都做進遊戲」）----------
 // 戰鬥-13、14 打倒守門：最後一下重擊 → 白閃安靜半拍 → 小號角；出口柵門拉開時「開門了」（gwin.js 的時間軸：p＝最後一下之後幾秒；點一下跳過就不響）
 sfxWrap('gwStart', () => { const G = typeof GWIN !== 'undefined' && GWIN; if (!G) return; const at = (p, n, o) => setTimeout(() => { if (GWIN === G) SFX(n, o); }, Math.max(0, G.tk + p * 1000 - performance.now()));
-  at(0, 'gate_hit'); at(.5, 'gate_win'); if (G.sx != null) at(3.3, 'gate_open'); else if (gwCap()) at(GW_CAP + 1.1, 'gate_open');   /* §K0-3：王都的城門 */ });
+  at(0, 'gate_hit'); at(.5, 'gate_win'); if (G.sx != null) at(GW_OPEN, 'gate_open'); else if (gwCap()) at(GW_CAP + 1.1, 'gate_open');   /* §K0-3：王都的城門 */ });
 // 戰鬥-16 轉職：升級的加長版；事件-7 闖村打贏：小號角
 // 事件那行的標籤 → 聲音（人生大事、魔王、武鬥大會、馬、捐款；離線補算時 SFX 自己會擋掉）
 // 標籤只放「每一個用法都是同一件事」的（檢查員 12/20：求婚、記者、退休、捐款、噩耗這幾個標籤好事壞事提醒共用，改接在畫面真的演出那一刻）
@@ -181,7 +181,8 @@ sfxWrap('addMsg', (r, [kind, text, tag]) => { if (tag === '轉職') SFX('forge_s
   else if (tag === '鐵匠鋪') { if (/^你捐了/.test(String(text || ''))) SFX('anvil', { gap:1500 }); }   // 鐵匠-8 捐錢給鐵匠鋪：新鐵砧鏘一聲
   else if (SFX_TAG[tag] && !(typeof F4_HUSH !== 'undefined' && F4_HUSH) /* 魔王復活、攻進村子：演的時候響過了 */) SFX(SFX_TAG[tag], { gap:1500 }); });
 // 人生大事：照村子裡真的演那一段的開頭響（lifev.js；告白、求婚答應了、教堂婚禮、墓園道別、事務所前退休道別）
-sfxWrap('lfeStart', (r, [it]) => { if (!it || typeof LFE === 'undefined' || !LFE) return; const n = { confess:it.yes ? 'confess' : '', propose:it.yes ? 'confess' : '', wed:'wedding', grave:'farewell', retire:'retire', rvup:'boss_start', rvin:'boss_start' }[it.k]; if (n) SFX(n, { d:it.k === 'rvup' ? 2000 : 300 }); });
+sfxWrap('lfeStart', (r, [it]) => { if (!it || typeof LFE === 'undefined' || !LFE) return; const n = { confess:'', propose:it.yes ? 'confess' : '', wed:'wedding', grave:'farewell', retire:'retire', rvup:'boss_start', rvin:'boss_start' }[it.k]; if (n) SFX(n, { d:it.k === 'rvup' ? 2000 : 300 });
+  if (it.k === 'confess' && it.yes) { const L = LFE, t = setInterval(() => { if (LFE !== L) clearInterval(t); else if (L.c >= 8600) { clearInterval(t); SFX('confess'); } }, 100); } });   // v23.14：對方答應的那一刻才響，不會一開頭就聽出結果
 sfxWrap('nextGen', () => SFX('newgen'));   // 事件-15 換下一代：鑿石頭兩下，再一聲新開始
 sfxWrap('raceRun', () => SFX('race'));   // 活動-1 賽馬
 sfxWrap('aucShow', () => SFX('auction', { gap:60000 })); sfxWrap('aucWin', (r, a, g0) => { if (S && S.gold < g0) SFX('auction'); }, () => S && S.gold);   // 活動-3 拍賣會：開場響一次、你真的標到才落槌（錢不夠得標無效不響）
@@ -215,7 +216,7 @@ function sfxSnap(){ const h = H(), T = S.tut || {};
 setInterval(() => { try {
   if (!S || !H()) { ['amb_birds', 'amb_crickets', 'amb_fire', 'amb_wind', 'rain'].forEach(n => sfxLoop(n, false)); return; } if (typeof offline !== 'undefined' && offline) { SFX_W = null; return; }
   const n = sfxSnap(), o = SFX_W; SFX_W = n; sfxGold(); if (!o) return;
-  if (n.lv > o.lv) SFX('lvup');
+  if (n.lv > o.lv && !turnLvHold()) SFX('lvup');
   if (n.bq && n.bq !== o.bq && !SFX_TUT.has('bq' + n.bq)) { SFX_TUT.add('bq' + n.bq); SFX('ui_ask', { v:.6, r:1.12 }); try { const h = H(); if (heroMap(h) === 'vil' && !V.inside && (V.t || 0) === (VT.office || 0) && Math.abs(V.x - VD.office) < 24) SFX('knock', { d:200 }); } catch (e) {} }   // 村子-7：他走到事務所門口冒泡泡，先敲兩下門   // 他頭上冒「？」泡泡（看得到時才響、同一個只響一次）
   if (n.bell > o.bell) SFX('ui_bell', { gap:4000 });
   if (n.rank > o.rank) SFX('office_up', { d:300 });

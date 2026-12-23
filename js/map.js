@@ -186,8 +186,8 @@ function vilTick(dt0, now){ homeSync(H()); if (S.hero && S.hero.horse) hsVilTick
   const dt = dt0 * Math.max(0, Math.min(G_MUL, 30)), h = H(), raw = heroMapRaw(h), alive = !['dead', 'retired', 'left'].includes(h.act) && !heroHidden(h);
   if (V.lastRaw === 'vil' && raw !== 'vil' && alive && V.x != null && !offline) { V.exiting = now + 3000; V.exT = 0; }   // §D3-3a v23.09（方絢 12/22）：出門前不再憑空補藥水，改成公會每天送到事務所櫃子（gldpot.js）   // 要出門：先走到村口（v21.64：走多久都等他，走到才出發）
   else if (V.exiting && raw === 'vil') V.exiting = 0;   // v21.64：還沒走到村口就改變主意：從現在的地方接著走，不跳回村口
-  else if (V.lastRaw && V.lastRaw !== 'vil' && raw === 'vil') { V.inAt = now; /* §E1-2-1 */ V.x = VD.gate; V.y = V_WALK; V.t = 0; V.st = null; V.exiting = 0; V.pk = null; V.p = 0; V.fa = 1; if (hwOn(h) && h.hw.k === 'heavy' && !offline && !carryOn()) S.carry = { day:dk(), ph:'meet' }; }   // 回村：從村口走進來（§D4-2：重傷撐著樹枝走到村口，診所的人擡著空擔架走出來接）
-  V.slow = 1; if (V.exiting) { V.exT = (V.exT || 0) + (gpMornStay() ? 0 : dt) /* 在事務所門口問藥水錢、等小弟：不算 */; V.exiting = V.exT > 120 ? 0 : now + 3000; }   // 120 秒還走不到（卡住）就直接出發
+  else if (V.lastRaw && V.lastRaw !== 'vil' && raw === 'vil') { V.inAt = now; /* §E1-2-1 */ turnHome(h); /* §F4-序 */ V.x = VD.gate; V.y = V_WALK; V.t = 0; V.st = null; V.exiting = 0; V.pk = null; V.p = 0; V.fa = 1; if (hwOn(h) && h.hw.k === 'heavy' && !offline && !carryOn()) S.carry = { day:dk(), ph:'meet' }; }   // 回村：從村口走進來（§D4-2：重傷撐著樹枝走到村口，診所的人擡著空擔架走出來接）
+  V.slow = 1; if (V.exiting) { V.exT = (V.exT || 0) + (gpMornStay() || bqStayOn() ? 0 : dt) /* 在事務所門口問藥水錢、等小弟：不算 */; V.exiting = V.exT > 120 ? 0 : now + 3000; }   // 120 秒還走不到（卡住）就直接出發
   V.lastRaw = raw; if (CH) CH.e += dt * 1000;
   if (raw !== 'vil' && !V.exiting) { GPM = null; V.inside = null; V.pk = null; V.p = 0; V.fa = 1; return; }
   if (CH && !V.inside) { const c = chasePos(now); V.t = 0; V.st = null; V.x = c.hx; V.y += clamp(V_WALK - V.y, -40 * dt, 40 * dt); V.mv = c.run; V.left = false; V.pk = null; V.p = 0; V.fa = 1; return; }   // v17.90：抓小偷
@@ -215,6 +215,8 @@ function vilTick(dt0, now){ homeSync(H()); if (S.hero && S.hero.horse) hsVilTick
   { const tt = goal ? (VT[goal[0]] ?? 0) : (V.t || 0);
     if (tt !== (V.t || 0)) { onT = false; const nx = V.t + Math.sign(tt - V.t), a = Math.min(V.t, nx), up = V.t === a, SA = stairOf(a, up, V.x ?? tx, tx), here = up ? SA.lo : SA.hi, there = up ? SA.hi : SA.lo;
       tx = here; if (Math.abs(V.x - here) < 2 && Math.abs(V.y - V_WALK) < 1) { V.st = { from:V.t, to:nx, p:0, x0:here, x1:there }; return; } } }
+  if (turnStay()) { V.mv = false; V.left = false; return; }   // §F4-序：有人在村口迎接，說完話才往裡面走
+  if (V.exiting && bqStay(dt0)) { V.mv = false; return; }   // §I2-7：早上有事想問你，站著等你點
   const d = tx - V.x, far = Math.abs(d), sp0 = V_SPD * vLame(h), sp = sp0 * hsVilSp(h) * dt * (hwOn(h) && !vCarry() && hwPause(now) && !V.pk ? 0 : 1);   // §D4-2：一跛一跛，走幾步停一下
   V.mv = far > 1.5; if (V.mv && (goal || V.exiting)) V.slow = sp0 / VIL_K / (V.exiting ? 150 : far > 150 ? 130 : 70);   // 原本的速度，拿來算時鐘要放慢多少
   if (V.mv) { V.left = d < 0; V.x += Math.sign(d) * Math.min(far, sp); }
@@ -606,7 +608,7 @@ function routineNow(h){ try {
   if (!h || offline || h !== H() || ['bed', 'gone', 'private', 'visit', 'dead', 'retired', 'left', 'dying', 'train'].includes(h.act)) return null;
   if (tourRound() >= 0 || vCarry() || bigWait(h) || (typeof ltrWait === 'function' && ltrWait(h))) return null;   /* v21.10：在事務所門口等你，就不算在吃飯 */
   const hr = hourOf(), hm = heroMap(h);
-  if (hm !== 'vil') return h.act === 'hunt' && h.zone >= 0 && inT(hr, 'lunch') && !h.target && !GWIN && !gateHm(h) /* 剛打贏守門：先演勝利畫面，不坐下吃便當 */ ? 'lunch' : null;
+  if (hm !== 'vil') return h.act === 'hunt' && h.zone >= 0 && inT(hr, 'lunch') && !h.target && !GWIN && !gateHm(h) /* 剛打贏守門：先演勝利畫面，不坐下吃便當 */ && h.gbDk !== dk() /* 打守門那天出門前在村口吃過了（daily.js gbento） */ ? 'lunch' : null;
   if (h.act === 'mission' && h.mission) { const ph = mPhase(h); if (ph === 'work' || ph === 'slot' || ph === 'nout') return null; if (h.mission.ug && hr >= 19) return null; }
   if (h.act === 'drink' && hr >= 19) return null;
   if (inT(hr, 'bf') && h.noBf !== dk()) return 'bf';   // v23.06：開場答完第一題直接去草原，那天不回家吃早餐（tut1.js QH.t1Ask）
@@ -863,7 +865,7 @@ function drawVillage(now){
     const push = (dx >= 0 ? 1 : -1) * 30 * dt; p.x += push; if (Math.abs(p.tx - hv) < 15) p.tx = hv + (dx >= 0 ? 1 : -1) * 16; } });
   let near = null, nd = 30; if (hv != null) list.forEach(([n, p]) => { const d = Math.abs(p.x - hv); if (d < nd) { nd = d; near = n.id; } });
   const tagId = V.tagId && now - V.tagT < 4000 ? V.tagId : near;
-  let NB = null; try { NB = typeof ntTick === 'function' ? ntTick(performance.now(), list.filter(([n, p]) => Math.abs(p.x - cam.x) < hw - 20 && Math.abs(p.y + VOFF[p.t || 0] - cam.y) < SH / 2 / cam.z - 40), hv, near) : null; } catch (e) { console.error(e); }   // v20.55：NPC 會說話
+  let NB = null; try { NB = typeof ntTick === 'function' && turnNpc() /* §F4-序：他說完話，門衛、村民才開口 */ ? ntTick(performance.now(), list.filter(([n, p]) => Math.abs(p.x - cam.x) < hw - 20 && Math.abs(p.y + VOFF[p.t || 0] - cam.y) < SH / 2 / cam.z - 40), hv, near) : null; } catch (e) { console.error(e); }   // v20.55：NPC 會說話
   list.sort((a, b) => a[1].y - b[1].y).forEach(([n, p, i]) => {
     const mv = Math.abs(p.tx - p.x) > 2; if (mv) p.x += Math.sign(p.tx - p.x) * Math.min(Math.abs(p.tx - p.x), 21 * dt * clamp(G_MUL || 1, 1, 3) * (p.byeB && (Math.abs(p.x - cam.x) > hw + 20 || Math.abs(p.y + VOFF[p.t || 0] - cam.y) > SH / 2 / cam.z + 30) ? 4 : 1));   /* v21.56：去找你道別的那位，看不到的那段走快一點，才趕得到 */   // v18.22：快轉時走快一點，才趕得及回家
     p.y += clamp(p.ty - p.y, -12 * dt, 12 * dt);
@@ -1168,6 +1170,7 @@ function drawMap(now){
   if (V.look && bub && vOff(180 + (bub[1] - cam.x) * cam.z, SH / 2 + (bub[2] - cam.y) * cam.z)) bub = null;   // v21.60：他不在畫面裡，話不要貼在畫面邊上
   if (bub) { drawBubble(bub[0], 180 + (bub[1] - cam.x) * cam.z, SH / 2 + (bub[2] - cam.y) * cam.z - bub[3] * cam.z - 2, h);
     const t = ctx.getTransform(), q = BUB_R[BUB_R.length - 1]; if (q) BUY_BT = q.y; HERO_BT = { y0:t.d * q.y + t.f, y1:t.d * (q.y + q.h) + t.f, at:performance.now() }; }   // v21.51：記下他說話的泡泡在畫面哪裡，「？」泡泡（bubq.js）疊到它上面
+  if (NPC_BUB && TURN && TURN.ph === 'npc') TURN.q = 0;
   if (NPC_BUB && view === 'vil' && !bub) { const bx = 180 + (NPC_BUB[1] - cam.x) * cam.z, by = SH / 2 + (NPC_BUB[2] - cam.y) * cam.z - 2, t = ctx.getTransform(), q = BQ_R && performance.now() - BQ_R.at < 250 ? BQ_R : null;
     ctx.font = '13px GenSen, Cubic11, sans-serif'; const L = bubLines(NPC_BUB[0]), w = Math.max(...L.map(s => ctx.measureText(s).width)) + 22, x0 = clamp(bx - w / 2, 3, 357 - w);   // 跟 drawBubble 同一套大小
     const hit = q && t.a * (x0 + w) + t.e > q.x0 && t.a * x0 + t.e < q.x1 && t.d * by + t.f > q.y0 && t.d * (by - 19 - L.length * 17) + t.f < q.y1;
@@ -2312,6 +2315,7 @@ function resolveMission(){
   if (ok && away) { const fan = S.npcs.find(n => n.role === 'fan' && n.alive) || S.npcs.filter(n => n.alive && !n.dark && n.aff >= 50).sort((a, b) => b.aff - a.aff)[0]; if (fan) S.welcome = { id:fan.id, day:dk() }; }
   else if (!ok && hurt && away && h.lastHurtK === 'heavy' && h.hurtWk === dk() && !carryOn()) S.carry = { day:dk(), ph:'meet' };   // v23.06（第一階段檢查第 17 條）：只有重傷才擡擔架，輕傷自己走進診所（§D4-2）
 }
+{ const r0 = resolveMission; resolveMission = function(){ return turnRes(r0); }; }   // §F4-序：看板、升級、說話、圖示一樣一樣出來（js/turn.js）
 function drawResBanner(now){
   try {
     if (!RES) return; const k = (now - RES.t) / 4200; if (k > 1) { RES = null; return; }
@@ -2517,13 +2521,13 @@ function drawVilGuests(now){
   try {
     const hr = hourOf(), h = H();
     const w = S.welcome && S.welcome.day === dk() && hr < 20 ? npc(S.welcome.id) : null;
-    if (w && w.alive) { const x = VD.gate + 20; drawSprite(ctx, w, x, 146, false, now, { moving:false, left:true }); if (heroMap(h) === 'vil' && V.x != null && Math.abs(V.x - x) < 50) pxSay(x, 112, '歡迎回來！'); }
+    if (w && w.alive) { const x = VD.gate + 20; drawSprite(ctx, w, x, 146, false, now, { moving:false, left:true }); if (heroMap(h) === 'vil' && V.x != null && Math.abs(V.x - x) < 50 && turnNpc() && !BUB.cur /* §F4-序：他說完才輪到 */) { pxSay(x, 112, '歡迎回來！'); if (TURN && TURN.ph === 'npc' && TURN.c < 2600) TURN.q = 0; } }
     const t = S.thank && S.thank.day === dk() && hr >= 18.5 && hr < 22 ? npc(S.thank.id) : null;
     if (t && t.alive) { const x = VD.home + 18; drawSprite(ctx, t, x, 140, false, now, { moving:false, left:true }); pxSay(x, 106, '謝謝你！'); }
     lzGuest(now); lzShow(now); try { gjShow(now); } catch (e) { if (!scnErr++) console.error(e); } try { boxShow(now); } catch (e) { if (!scnErr++) console.error(e); } try { meetDraw(now); } catch (e) {} meFollow(now); patrolDraw(now); chaseDraw(now);
   } catch (e) { if (!scnErr++) console.error(e); }
 }
-const guestIds = () => { const hr = hourOf(), a = EPC ? [EPC.npc] : []; { const k = H().sitKids, F = typeof TF_SIT !== 'undefined' && TF_SIT; if (k && k.id) a.push(k.id); if (F && F.id) a.push(F.id); if (typeof tfGuest === 'function') a.push(...tfGuest()); }   /* v22.01：顧小孩那段，家長出門去了（交接、來接由 tufa.js 另外畫） */ if (S.welcome && S.welcome.day === dk() && hr < 20) a.push(S.welcome.id); if (S.thank && S.thank.day === dk() && hr >= 18.5 && hr < 22) a.push(S.thank.id); { const z0 = lzOn(H()), z = z0 && !lzDnWait(H(), z0) ? z0 : null; /* v23.07：他還在家吃晚餐，朋友照常在路上 */ if (z && (z.k === 'chat' || z.k === 'date' || z.k === 'lchat') && z.id) a.push(z.id); if (z && z.k === 'lchat' && z.id2) a.push(z.id2); if (z0 && z0.k === 'ytrain' && typeof oydIds === 'function') /* v23.07：後院陪練的人照舊先去後院等 */ a.push(...oydIds()); }   /* v22.29：約來事務所打牌的朋友、後院對練的人也從路上收走（剖面圖畫的是他們本人，不能同時出現兩處） */ { const m = H().mission; if (m && m.ag === 'smith' && H().act === 'mission' && mPhase(H()) === 'slot') a.push('chen'); } if (gjAt(H())) a.push('chen');   /* v22.24：鐵匠在鐵匠鋪門口替他敲（gjShow 畫），平常站的那個不畫 */ if (CH && CH.vic) a.push(CH.vic); if (typeof wpGuest === 'function') a.push(...wpGuest()); /* §I7-15 v23.07：道別演出、道別後走開的朋友 */ return a; };
+const guestIds = () => { const hr = hourOf(), a = EPC ? [EPC.npc] : []; { const g = gbOn(H()); if (g) a.push(g.id); }   /* 提著便當在村口等他 */ { const k = H().sitKids, F = typeof TF_SIT !== 'undefined' && TF_SIT; if (k && k.id) a.push(k.id); if (F && F.id) a.push(F.id); if (typeof tfGuest === 'function') a.push(...tfGuest()); }   /* v22.01：顧小孩那段，家長出門去了（交接、來接由 tufa.js 另外畫） */ if (S.welcome && S.welcome.day === dk() && hr < 20) a.push(S.welcome.id); if (S.thank && S.thank.day === dk() && hr >= 18.5 && hr < 22) a.push(S.thank.id); { const z0 = lzOn(H()), z = z0 && !lzDnWait(H(), z0) ? z0 : null; /* v23.07：他還在家吃晚餐，朋友照常在路上 */ if (z && (z.k === 'chat' || z.k === 'date' || z.k === 'lchat') && z.id) a.push(z.id); if (z && z.k === 'lchat' && z.id2) a.push(z.id2); if (z0 && z0.k === 'ytrain' && typeof oydIds === 'function') /* v23.07：後院陪練的人照舊先去後院等 */ a.push(...oydIds()); }   /* v22.29：約來事務所打牌的朋友、後院對練的人也從路上收走（剖面圖畫的是他們本人，不能同時出現兩處） */ { const m = H().mission; if (m && m.ag === 'smith' && H().act === 'mission' && mPhase(H()) === 'slot') a.push('chen'); } if (gjAt(H())) a.push('chen');   /* v22.24：鐵匠在鐵匠鋪門口替他敲（gjShow 畫），平常站的那個不畫 */ if (CH && CH.vic) a.push(CH.vic); if (typeof wpGuest === 'function') a.push(...wpGuest()); /* §I7-15 v23.07：道別演出、道別後走開的朋友 */ return a; };
 
 // 武鬥大會打完才公布（內容和原本的 runTour 後半段一樣）
 function tourApply(pl){
@@ -2922,9 +2926,9 @@ function drawEpisode(now){
     const h = H();
     if (heroMap(h) === 'vil' && V.inside && !EPC && EPQ.length && !fstPend()) { const e = EPQ.shift(); if (now - e.at < 60000) pipPush({ k:'ep', npc:e.npc, tag:e.tag, hi:e.hi, room:V.inside }); }   // v17.18：勇者在屋裡，改在小窗格演
     if (heroMap(h) !== 'vil' || V.inside || V.x == null) { if (EPC && now - EPC.t0 > 4200) EPC = null; return; }
-    if ((!EPC || now - EPC.t0 > 4200) && ((typeof TS !== 'undefined' && TS) || (typeof LFE !== 'undefined' && LFE) || fstPend() /* 新來的第一天先演完 */)) { EPC = null; return; }   // 人生大事演出中也先不走過來   // v22.01：突發事件演出中（tufa2.js），排著的村民先不走過來
+    if ((!EPC || now - EPC.t0 > 4200) && ((typeof TS !== 'undefined' && TS) || (typeof LFE !== 'undefined' && LFE) || fstPend() /* 新來的第一天先演完 */ || !turnNpc() /* §F4-序：看板、布條、他說完話，才輪到別人走過來 */)) { EPC = null; return; }   // 人生大事演出中也先不走過來   // v22.01：突發事件演出中（tufa2.js），排著的村民先不走過來
     if (!EPC || now - EPC.t0 > 4200) { EPC = null; while (EPQ.length && now - EPQ[0].at > 60000) EPQ.shift(); const e = EPQ.shift(); if (e) EPC = { ...e, t0:now, x0:V.x + (Math.random() < .5 ? -70 : 70) }; }
-    if (!EPC) return; const n = npc(EPC.npc); if (!n || !n.alive) { EPC = null; return; }
+    if (!EPC) return; if (TURN && TURN.ph === 'npc' && TURN.c < 6000) TURN.q = 0; const n = npc(EPC.npc); if (!n || !n.alive) { EPC = null; return; }
     const k = Math.min(1, (now - EPC.t0) / 1200), tx = V.x + (EPC.x0 < V.x ? -16 : 16), x = Math.round(EPC.x0 + (tx - EPC.x0) * k), y = Math.round(V.y);
     ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(x - 6, y, 12, 2);
     drawSprite(ctx, n, x, y, false, now, { moving:k < 1, left:EPC.x0 > V.x });
@@ -2933,13 +2937,14 @@ function drawEpisode(now){
   } catch (e) { if (!scnErr++) console.error(e); }
 }
 // 勇者頭上的泡泡：排隊，每則至少停 3.5 秒
-function bubbleTick(now){ const h = H(); if (!h) return;
+function bubbleTick(now){ turnTick(now); const h = H(); if (!h) return;
   if (BUB.h !== h) { BUB.h = h; BUB.q = []; BUB.cur = null; }   // 換了一代勇者，上一代的話不要接著冒出來
   if (BUB.cur && (BUB.cur.until < now || BUB.cur.until - now > (BUB.cur.dur || 3500) + 100)) BUB.cur = null;   // 時間到，或時間對不上（例如分頁被暫停過）就收掉
   { const q = S.q, qt = q && !offline && !q.text.startsWith('（') ? (typeof qIntro === 'function' && qIntro(q) ? (now - QI.t < 450 ? '！' : QI.line) : q.text) : null;   // v20.83：先「！」、再開場一句，選項出來時換成問題   // v20.80（開發者 12/7「頭上的對話泡泡要一直留著，等玩家選完才消失」）：他問你話時，那句話一直掛在頭上
     if (qt && qt === q.text) { BUB.q = BUB.q.filter(t => t !== q.text && !(t.length >= 4 && q.text.includes(t))); BUB.cur = null; return; }   // v20.86（開發者 12/8「要」）：說話框出來後，頭上不再重複同一句
     if (qt) { BUB.q = BUB.q.filter(t => t !== q.text && !(t.length >= 4 && q.text.includes(t))); BUB.cur = { t:qt, until:now + 3500, pin:1 }; return; }
     if (BUB.cur && BUB.cur.pin) BUB.cur = null; }
+  if (turnHush() || bqStayVis()) { if (BUB.cur) { BUB.q.unshift(BUB.cur.t); BUB.cur = null; } return; }   // §F4-序：看板、升級布條、進倉庫的圖示演的時候，話先等；§I2-7：早上「？」等你點的那幾秒也是
   // §K0-1-1 v23.07（Duet v23.06 第 1 局：錢卡開著，他頭上還一句一句講）：小卡開著時他頭上的話先收起來、後面的停住；卡關掉隔 1.5 秒，從被收起來那句重講
   if (document.querySelector('#mission.on')) { if (BUB.cur && !BUB.cur.pin) { BUB.q.unshift(BUB.cur.t); BUB.cur = null; } BUB.hold = now; return; }
   if (BUB.hold && now - BUB.hold < 1500 && now >= BUB.hold) return;
@@ -3691,7 +3696,7 @@ function stageMove(s, h, o, now, sdt, run){ if (ELX || s.rv /* §F4-找：翻到
     else if (T != null) { w = T + (m.x >= T ? 1 : -1) * 4; sp = 9; if (Math.abs(m.x - w) < 3) { m.bite = 1; if (L.crop != null) bite++; } }
     else w = m.home + Math.sin(now / 1800 + m.ph) * 3;
     w = clamp(w, s.R[0] + 6, s.R[2] - 6); const dx = w - m.x; m.vx = Math.abs(dx) > .6 ? Math.sign(dx) : 0; if (m.vx) m.x += Math.sign(dx) * Math.min(Math.abs(dx), sp * mv); });
-  if (!run || !bite || L.done) return; const dmg = 2.2 * sdt * bite;
+  if (!run || !bite || L.done || L.endWait) return; /* 都打贏了、等他撿寶箱：怪不再咬人、啃田 */ const dmg = 2.2 * sdt * bite;
   if (T != null && L.crop != null) { L.crop = Math.max(0, L.crop - dmg); s.cHurt = now; if (L.crop <= 0) { lvEnd(o, false, { why:'crop' }); say(pickS(['……農田被啃光了', '來不及了，作物都沒了'])); } }
   else if (ex != null && L.vhp != null) { L.vhp = Math.max(0, L.vhp - dmg * 1.3); s.vHurt = now; if (L.vhp <= 0) lvEnd(o, false, { why:'vic' }); } }
 // 救援：先走到最裡面找到人，再帶他走回出口（人跟在他後面）
@@ -4050,7 +4055,7 @@ function drawFx(now, h, hm, view){
     if (FXQ[i].kind === 'buy' && now < FXQ[i].t) FXQ[i].t = now;   // v22.21 試跑：畫面這一格的時間比 buyFx 記下的還早一點，不然算出負的就被當成過期丟掉
     if (FXQ[i].kind === 'buy' && !vis) { const f = FXQ[i]; f.t0 = f.t0 || f.t; if (now - f.t0 < 90000) { f.t = now; continue; } }   // 買東西的牌子：他在屋裡看不到就先留著，等他出來再彈（最多等一分半）
     if (FXQ[i].wk != null) { const f = FXQ[i]; if (f.wk !== dk() || hm !== 'vil') { FXQ.splice(i, 1); continue; }   // §E1-2-1：進倉庫的東西：「委託完成」大牌子還在、或他進屋了，先停在演到的地方，之後接著演（3 倍、10 倍他很快就進屋）
-      if (V.inside || RES && now - RES.t < 4200) { if (f.hz == null) f.hz = Math.max(0, now - f.t); f.t0 = f.t0 || now; if (now - f.t0 < 90000) f.t = now - f.hz; else FXQ.splice(i, 1);   /* 等太久就不演了 */ continue; } f.hz = null; }
+      if (V.inside || turnBag() /* §F4-序：看板、布條、說話都結束才輪到 */ || RES && now - RES.t < 4200) { if (f.hz == null) f.hz = Math.max(0, now - f.t); f.t0 = f.t0 || now; if (now - f.t0 < 90000) f.t = now - f.hz; else FXQ.splice(i, 1);   /* 等太久就不演了 */ continue; } f.hz = null; }
     const f = FXQ[i], a = (now - f.t) / f.dur;
     if (a >= 1 || a < 0) { FXQ.splice(i, 1); continue; }
     if (f.kind === 'lv') {
