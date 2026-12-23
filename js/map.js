@@ -316,6 +316,7 @@ function lzTick(h, hr){
     if (LZ_SAY[S.lz.k] && chance(.35)) { if (lzDnWait(h, S.lz)) S.lz.sayAft = 1; else if (!S.q) say(pick(lzSayL(S.lz))); }   // v18.19：還有問題沒回答時不插話；v23.07：要先回家吃晚餐的，吃完出門才講
     return; }
   const z = S.lz;
+  if (['visit', 'gone', 'private'].includes(h.act) && !z.done) { z.done = 1; if (z.k === 'boss' && h.date && h.date.day === dk()) { dateCancel(h, 1); sys(`（${h.name}${h.act === 'visit' ? '回老家了' : '不在村子'}，今晚的約取消，沒有收錢）`); } return; }   // §I2-5c（方絢 12/23「修」）：他出發回老家了，今晚的休閒不算
   if (z.own && !z.done && !z.with && z.k !== 'boss' && z.k !== 'nap' && !LZ_CALM.includes(z.k) && famGrief(h) && !(S.bq && S.bq.q.key === 'lzJoin' && S.bq.open)) {   // §I2-5b 早就挑好才收到壞消息：他自己挑的改去散步（你叫他去的、約好的、比腕力照舊；你正在回「要不要陪」就等你回完）
     Object.assign(z, { k:'walk', id:null, nm:'', sayAft:0, vs:null, vs2:null, vsId:null, id2:null, nm2:'', hs:null, bye:null, paid:0 }); if (S.bq && S.bq.q.key === 'lzJoin') { S.bq = null; bqDraw(); } }
   if (z.sayAft && !lzDnWait(h, z)) { z.sayAft = 0; if (!S.q && !z.done && LZ_SAY[z.k]) say(pick(lzSayL(z))); }   // v23.07：吃完晚餐出門時講要去做什麼
@@ -2885,7 +2886,7 @@ function travelMonthly(h){
   if (h.horse) { if (h.wallet >= HORSE_FEED) { h.wallet -= HORSE_FEED; trPay(h, HORSE_FEED); } else { h.horse = null; ev('warn', '賣馬', `${h.name}養不起馬，只好把馬賣了`); if (!offline) say('……馬賣掉了，以後又要走路了'); } return; }
   if (S.careP && S.careP.some(x => x.k === 'chorse' || x.k === 'chbuy')) return;   // 你正要送他、或他已經付錢了
   const want = h.wallet >= HORSE_PRICE + (h.goal === 'etf' ? 2000 : h.goal === 'health' ? 1200 : 300 + (hx(h, 'H') < .3 ? 600 : 0));   // v21.96：馬變 5000 金，改成「買完還剩多少」才買（原本 900～2600 是照 600 金的馬定的）
-  if (want && chance(.25)) { h.wallet -= HORSE_PRICE; const hs = hsSelf(h); if (offline) CARE_FX.chbuy(h, { hs, wallet:HORSE_PRICE }); else { careQ('chbuy', { hs, hr:15, wallet:HORSE_PRICE }); sys(`${h.name}從錢包拿出 ${fmt(HORSE_PRICE)} 金，說這幾天下午要去馬廄挑一匹馬`); } }   // §I5 12/22：照個性挑一匹（演一段），再問你叫什麼名字好（horse.js）
+  if (want && h.act !== 'visit' /* §I2-5c：人在老家不買 */ && chance(.25)) { h.wallet -= HORSE_PRICE; const hs = hsSelf(h); if (offline) CARE_FX.chbuy(h, { hs, wallet:HORSE_PRICE }); else { careQ('chbuy', { hs, hr:15, wallet:HORSE_PRICE }); sys(`${h.name}從錢包拿出 ${fmt(HORSE_PRICE)} 金，說這幾天下午要去馬廄挑一匹馬`); } }   // §I5 12/22：照個性挑一匹（演一段），再問你叫什麼名字好（horse.js）
 }
 function trLine(){ const h = H(); if (!h || !(h.trSpent > 0)) return ''; return `<div class="k" style="font-size:12px;margin-top:6px">${h.name}自己付的交通費（車資、養馬）：這個月 ${fmt(h.trM || 0)} 金，累計 ${fmt(h.trSpent)} 金${h.horse ? ' · 有一匹馬' : ''}</div>`; }
 // 造型：站牌、傳送陣（馬、驛馬車 v17.39 改用 ART.ride）
@@ -3258,13 +3259,13 @@ const PIP_DRAW = {
   ug(h, now){ RM('bg_ug', 0, 54); const fl = Math.floor(now / 250) % 7 === 3 ? .4 : 1; ctx.fillStyle = `rgba(240,192,96,${.22 * fl})`; ctx.beginPath(); ctx.moveTo(50, 8); ctx.lineTo(26, 46); ctx.lineTo(74, 46); ctx.fill();   // 吊燈偶爾閃
     drawSprite(ctx, h, 30, 45, false, now, { moving:false }); RM('hooded', 64, 46); RM('ctable', 36, 50); },
   private(h, now){ RM('bg_private', 0, 54); if (Math.floor(now / 1500) % 2) pR(33, 22, 5, 9, '#784050'); },   // 窗簾後面的人影晃一下
-  visit(h, now, c){ const v = (c && c.sig) || 'eat'; if (h.kidGo && kidAt(h)) { const k = kidP(h.child); if (v === 'sleep') { rmBack('fri'); RM('bed_house', 4, 48); RM('rug', 44, 51); rLie(h, 17, now, 'blk_house'); rmDimK('friS', now); rZ(24, 12, now); return; } akVisitBg(now); RM('picnic', 48, 53); drawSprite(ctx, h, 38, 45, false, now, { moving:false, expr:'happy' }); drawSprite(ctx, k, 66, 45, false, now, { moving:false, left:true, noEmo:true, expr:'happy' }); if (v === 'chat') { ctx.fillStyle = 'rgba(20,16,60,.3)'; ctx.fillRect(0, 0, 100, 54); } return; }   /* v21.57：去看出外闖蕩的孩子 */ akVisitBg(now);   // §美-1 v23.09（第 8 條）：老家照村子房子重畫（瓦片、磚腳、木柱、蘋果樹；煙囪照樣冒煙）
+  visit(h, now, c){ const v = (c && c.sig) || 'eat'; if (h.kidGo && kidAt(h)) { const k = kidP(h.child); if (v === 'sleep') { rmBack('fri'); RM('bed_house', 4, 48); RM('rug', 44, 51); rLie(h, 17, now, 'blk_house'); rmDimK('friS', now); rZ(24, 12, now); return; } akVisitBg(now); RM('picnic', 48, 53); drawSprite(ctx, h, 38, 45, false, now, { moving:false, expr:'happy' }); drawSprite(ctx, k, 66, 45, false, now, { moving:false, left:true, noEmo:true, expr:'happy' }); akVisitDim(now); return; }   /* v21.57：去看出外闖蕩的孩子 */ akVisitBg(now);   // §美-1 v23.09（第 8 條）：老家照村子房子重畫（瓦片、磚腳、木柱、蘋果樹；煙囪照樣冒煙）
     if (v === 'sleep') { const wm = wmOn(); rmBack('old'); RM('pic', 34, 22); RM('bed_house', 4, 48); RM('rug', 44, 51); rLie(h, 17, now, 'blk_house'); if (wm) { wmMe(70, 48, now, { lie:true }); RM('bedroll', 71, 53); } rmDimK('oldZ', now); rZ(24, 12, now); if (wm) rZ(74, 26, now + 300); return; }   // 睡在小時候的房間；你陪他回來的話打地鋪
-    if (v === 'yard') { const up = Math.floor(now / 500) % 2; wmMe(30, 45 - (1 - up), now, { expr:'happy' }); drawSprite(ctx, h, 48, 45 - up, false, now, { moving:false, expr:'happy' }); RM('dad', 64, 46); RM('bucket', 76, 49); return; }   // 早上幫爸爸做事
+    if (v === 'yard') { const up = Math.floor(now / 500) % 2; wmMe(30, 45 - (1 - up), now, { expr:'happy' }); drawSprite(ctx, h, 48, 45 - up, false, now, { moving:false, expr:'happy' }); RM('dad', 64, 46); RM('bucket', 76, 49); akVisitDim(now); return; }   // 早上幫爸爸做事
     if (v === 'tea') { wmMe(36, 46, now, { expr:'happy' }); drawSprite(ctx, h, 54, 45, false, now, { moving:false, expr:'happy' }); RM(famMomGone(h) ? 'dad' : 'mom', 70, 46); RM('picnic', 52, 53); RM('mug', 62, 46); return; }   // 下午陪媽媽喝茶
     wmMe(40, 46, now, { expr:'happy' }); drawSprite(ctx, h, 58, 45, false, now, { moving:false, expr:'happy' }); RM('dad', 66, 46); if (!famMomGone(h)) RM('mom', 82, 46); RM('picnic', 52, 53);
-    if (v === 'chat') { ctx.fillStyle = 'rgba(20,16,60,.3)'; ctx.fillRect(0, 0, 100, 54); return; }   // 晚上聊天
-    const k = Math.floor(now / 250) % 2; (famMomGone(h) ? [55, 69] : [55, 69, 84]).forEach(x => { RM('dish', x - 1, 46); pR(x + 3, 36 - k, 1, 1, '#ffffff'); pR(x + 4, 34 - k, 1, 1, '#ffffff'); }); },
+    if (v === 'chat') { akVisitDim(now); return; }   // 晚上聊天
+    const k = Math.floor(now / 250) % 2; (famMomGone(h) ? [53, 72] : [53, 72, 86]).forEach(x => { RM('dish', x - 1, 50); pR(x + 3, 40 - k, 1, 1, '#ffffff'); pR(x + 4, 38 - k, 1, 1, '#ffffff'); }); akVisitDim(now); },   // 盤子放在桌子前緣，不蓋住臉（§I2-5c）
   house(h, now){ const n = S.lz && S.lz.id ? npc(S.lz.id) : null, u = Math.floor(now / 1200) % 2; vcHouseBg(); wmMe(13, 49, now, { expr:u ? 'happy' : undefined }); drawSprite(ctx, h, 30, 48 - u, false, now, { moving:false, expr:'happy' }); if (n) drawSprite(ctx, n, 74, 47 + u, false, now, { moving:false, left:true, noEmo:true, expr:'happy' }); rmDimK('fri', now); },   // v21.55：在朋友家吃飯
   ep(h, now, c){ const room = c.room || 'home'; (room === 'home' ? (H2 => rHome(H2, now)) : PIP_DRAW[room] ? (H2 => PIP_DRAW[room](H2, now)) : (H2 => pRoom(H2, now)))(h);
     if (room === 'home') drawSprite(ctx, h, 50, 47, false, now, { moving:false });

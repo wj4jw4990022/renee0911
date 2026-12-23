@@ -39,6 +39,7 @@ function rentPay(h){ if (typeof keepEcho === 'function') keepEcho('money');
   let L = homeOf(h);
   if (h.homeGift != null && S.day < h.homeGift) { wlNote(h, 'rent', L.n + '（事務所付）'); const N0 = L; adj('sta', N0.sta); adj('mood', N0.mood); adj('stress', N0.str); return; }
   if (bedM(h) && !h.house && L.p > 0) { wlNote(h, 'rent', L.n + '（養傷，這個月不收）'); adj('sta', L.sta); adj('mood', L.mood); adj('stress', L.str); return; }   // §D4-4：躺床的月份不收房租，才不會因為沒領薪酬搬去馬廄
+  if (h.act === 'visit' && (h.homeGift != null || L.p > 0 && (h.wallet || 0) < L.p)) { wlNote(h, 'rent', L.n + '（回老家，這個月不收）'); return; }   // §I2-5c：人在老家不搬家；送的房子到期、付不出房租，都等他回來那個月再算
   if (h.homeGift != null) { h.homeGift = null; if (!offline) say((h.wallet || 0) >= L.p * 3 ? pickS([`三個月到了。${L.n}我住慣了，之後我自己付`, '老闆，房租之後我自己來，謝謝你這三個月']) : pickS([`三個月到了……${L.n}我自己還付不太起，先搬回去`, '住得很舒服，可是我的錢還不夠續。謝謝你讓我住過'])); if ((h.wallet || 0) < L.p * 3) { const to = HOMES.slice(0, homeI(L.k)).reverse().find(x => x.p * 3 <= (h.wallet || 0)) || HOMES[0]; homeMove(h, to.k, '事務所付的三個月到了'); L = homeOf(h); } }
   if (L.p > 0) {
     if ((h.wallet || 0) >= L.p) { h.wallet -= L.p; wlAdd(h, 'rent', -L.p, L.n); }
@@ -51,8 +52,9 @@ function rentPay(h){ if (typeof keepEcho === 'function') keepEcho('money');
   } else if (!h.house) wlNote(h, 'rent', L.n);
   const N = homeOf(h); adj('sta', N.sta); adj('mood', N.mood); adj('stress', N.str);
   if (N.k === 'stable' && !offline && chance(.3) && !busyAway(h) && h.act !== 'hunt') say('今晚又睡馬廄……全身都是稻草');   // v21.26：人在野外時不說
-  if (h.homeBack && !h.house) { const b = HOMES[homeI(h.homeBack)]; if (!b || homeI(N.k) >= homeI(h.homeBack)) h.homeBack = null; else if ((h.wallet || 0) >= b.p * 3) { h.homeBack = null; homeMove(h, b.k, '錢夠了，搬回去'); return; } }
+  if (h.homeBack && !h.house && h.act !== 'visit') { const b = HOMES[homeI(h.homeBack)]; if (!b || homeI(N.k) >= homeI(h.homeBack)) h.homeBack = null; else if ((h.wallet || 0) >= b.p * 3) { h.homeBack = null; homeMove(h, b.k, '錢夠了，搬回去'); return; } }
   // 錢夠了、想住好一點就自己搬（一個月最多搬一次）
+  if (h.act === 'visit') return;   // §I2-5c：人在老家，不搬家
   const w = homeWant(h), wi = homeI(w), ci = homeI(N.k);
   // v21.24（開發者 12/10 依推薦）：自己搬家要住滿 3 個月；搬去更好的要存到 6 個月房租（原本 3 個月，錢一多就搬、下個月付不出又搬回去）
   if (!h.house && wi !== ci && S.day - (h.homeD ?? -99) >= 3 && chance(.3)) { const t = HOMES[wi]; if (wi < ci || (h.wallet || 0) >= t.p * 6) homeMove(h, w, wi < ci ? '想省錢' : '住好一點'); }
@@ -207,6 +209,7 @@ const gjOn = h => { if (typeof famRest === 'function' && famRest(h)) return fals
 const gjAt = h => gjOn(h) && heroMap(h) === 'vil' && V.x != null && !V.mv && !V.inside && !V.st && !V.pk && !V.exiting && (V.t || 0) === (VT.smith || 0) && Math.abs(V.x - VD.smith) < 4;
 const GJ_HIT = 1500, GJ_DONE = 6600, GJ_END = 9600;   // 走到門口後（畫面上的毫秒，時間停住時不算）：交給鐵匠 → 敲三下 → 拿到、舉起來高興一下 → 走。用毫秒不用遊戲時數，因為放慢後半小時也只有一兩秒，看不清楚
 function gjTick(h, hr){ const J = h && h.gjob; if (!J) return;
+  if (h.act === 'visit' && !J.ok) { J.wk = dk(); J.at = null; return; }   // §I2-5c（方絢 12/23「修」）：人在老家，說好的那件先放著，回來再自己走去鐵匠鋪
   if (J.ok && (offline || !gjAt(h))) { h.gjob = null; return; }   // 已經做好了（舉起來高興那段被打斷、或存檔後離線）：只收掉，不再做一次（檢查員 12/20）
   if (offline || ((J.wk != null ? dk() - J.wk >= 2 : S.day - J.day >= 1) && heroMapRaw(h) === 'vil' && !gjOn(h))) { h.gjob = null; const r = gjPay(h, J); if (r === true) gjApply(h, J); else gjNo(h, J, r); return; }   // 離線、拖了一週都沒空去：直接做好（不讓東西不見）   // v22.47（試跑 v22.46）：原本拿「月」比 7，等於拖 7 個月；改成記下週數、隔週就算（舊存檔沒有週數的，隔月就算）
   if (!gjAt(h)) { if (J.ok) h.gjob = null; else J.at = null; return; }   // 拿到了就走；還沒做好就被叫走，下次再從頭交給老陳

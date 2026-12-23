@@ -121,7 +121,7 @@ function dqAsk(h, slot){
   if (S.q || offline || h.bedDays > 0 || h.act === 'bed' || S.bqBed || (S.bq && S.bq.bk) /* 89-21：住院前那題還等著問，先不出新的 */) return false; if (typeof t1On === 'function' && t1On()) return t1Dq(h, slot); if (typeof t1Safe === 'function' && t1Safe()) return false;   /* v22.70：新手第 2 個月也不出隨機的頭上泡泡；v23.06（第一階段檢查 C）：選「不用教」的前兩個月也不出 */   /* v22.58：新手第一個月只出第 2 週那一個固定的泡泡 */   // v21.26（試玩報告）：躺在診所時不問早餐這種小事
   if (stgAsk(h)) return true;   // v21.54：剛換了人生階段，先問這一題
   S.dqLast = S.dqLast || {};   // v20.99（12/8 試跑：剪頭髮連兩個月問）：同一件小事至少隔半年才再問（方絢 12/23：原本寫 6，改成一格一週以後只剩 6 週）
-  const pool = DQ.filter(q => q[slot] && (slot !== 'am' || !atPost(h) || DQ_POST.includes(q.id)) && dk() - (S.dqLast[q.id] ?? -99) >= DQ_GAP && (() => { try { return q.c(h); } catch (e) { return false; } })());
+  const pool = DQ.filter(q => q[slot] && !(q.id === 'meal' && slot === 'am' && hourOf() >= 9) && (slot !== 'am' || !atPost(h) || DQ_POST.includes(q.id)) && dk() - (S.dqLast[q.id] ?? -99) >= DQ_GAP && (() => { try { return q.c(h); } catch (e) { return false; } })());
   if (!pool.length) return false;
   const q = pool[Math.floor(Math.random() * pool.length)], prev = S.dqLast[q.id]; S.dqLast[q.id] = dk();
   ask('daily', typeof dqText === 'function' ? dqText(q, h) : q.t(h), typeof dqOpts === 'function' ? dqOpts(q) : q.o, { id:q.id, prev, v:2, wk:dk() }, 1); return true;   // v20.52：選項也照經紀人的口氣   // v20.51：照個性換問法
@@ -771,7 +771,8 @@ function lifeHour(h, hr){   // main.js simulate 每一刻呼叫（只在線上�
   if (!lifeOk(h)) return;
   bfGoodTick(h, hr);
   const D = S.dq;
-  if (D && D.day === dk() && !D.done && D.when === 'am' && hr >= 7 && hr < 9 && !S.q) { D.done = 1; if (!(h.mission && h.mission.stay)) dqAsk(h, 'am'); }   // v21.91：住在獵人小屋的早上，不問早餐、小孩發燒這些在村子才有的事
+  if (D && D.day === dk() && !D.done && D.when === 'am' && hr >= 7 && hr < 9 && tripBack()) D.late = 1;   // §I2-5c：從老家走回來的路上先不問，說完話再問（最晚 11 點，那時不問早餐）
+  if (D && D.day === dk() && !D.done && D.when === 'am' && hr >= 7 && hr < (D.late ? 11 : 9) && !S.q && !tripBack()) { D.done = 1; if (!(h.mission && h.mission.stay)) dqAsk(h, 'am'); }   // v21.91：住在獵人小屋的早上，不問早餐、小孩發燒這些在村子才有的事
   if (h.halfDay === dk() && h.act === 'hunt' && hr >= 12.5) { h.halfDay = null; goHome(); say(pickS(['半天到了，回去囉', '今天就到這裡'])); }
   if (h.lateStart === dk() && h.act === 'hunt' && hr < 12 && heroMap(h) !== 'vil' && !atPost(h)) { h.lateStart = null; h.tx = GX; h.ty = GY; }
   if (hr >= 18 && hr < 18.2 && (!S.mShot || S.mShot.day !== S.day)) shotTry(pick(DAILY_SHOT), 0);
@@ -819,12 +820,9 @@ const BOND = [   // v21.02（I2-互 ②）：拍拍肩併進鼓勵、聊未來�
       ev('good', '慶功宴', `你在酒館替${h.name}辦了慶功宴${ppl.length ? `，${ppl.slice(0, 3).map(n => n.name).join('、')}${ppl.length > 3 ? '等人' : ''}都來了` : ''}`);
       say(S.feteWk === dk() ? intro ? '我不太習慣這種場合……但是很開心' : '這是我這輩子最熱鬧的一晚' /* 剛剛在酒館門口演過了：乾杯、道謝已經講過 */ : intro ? pickS(['……人好多，不過謝謝你', '我不太習慣這種場合……但是很開心']) : pickS(['乾杯！今天不醉不歸！', '這是我這輩子最熱鬧的一晚', '謝謝大家！謝謝老闆！'])); } },
   { k:'home', get n(){ return `陪${pron(H())}回老家`; }, need:70, cost:200, pix:'休息', me:'這個月我陪你回老家一趟吧', f(h){
-      adj('trust', 10); adj('mood', 12); adj('stress', -20);
       sys(`你陪${h.name}回老家，這個月都不在村子裡`);
-      revealOne(h, '在老家的飯桌上聊了一整晚');
-      if ((h.parentsYield || 0) > 0 && chance(.5)) { h.parentsYield--; ev('good', '心結', famTxt(`${h.name}和爸媽把話說開了，以前的心結好像解開了一些`)); logLife(famTxt('和爸媽把心結說開了')); }
       h.visit = 2; setAct('visit'); h.alpha = 0;
-      h.visitMe = S.day; if (!famMomGone(h)) say(pickS(['我媽一直叫你多吃一點', '好久沒睡在自己小時候的房間了', '謝謝你陪我回來'])); } },
+      h.visitMe = S.day; } },   // 聊天、信任、心情等到了老家那天晚上才算（visTalkDo）
   { k:'entrust', n:'託付', need:85, pix:'信任', me:'事務所的未來，就交給你了', once:1, f(h){
       h.entrust = 1; adj('trust', 5); adj('mood', 6);
       ev('good', '託付', `你把事務所的未來託付給${h.name}`); logLife('被你託付了事務所的未來');
@@ -910,9 +908,22 @@ function bondDo(i){
   if (B0.cd !== 0) h.talked[B0.k] = S.day;
   addMsg('me', B0.me); bondFire(h, B0);
 }
+// §I2-5c 你陪他回老家：到了老家、吃過晚飯聊完天（晚上 9 點半），才寫「聊了一整晚」、才加信任和心情。h.visTalk＝還沒聊（st 1＝他那晚已經到了）
+function visTalkDo(h){ const T = h.visTalk; if (!T) return; delete h.visTalk; const b = { mood:h.mood, trust:h.trust, stress:h.stress, lv:h.lv, exp:h.exp };
+  adj('trust', 10); adj('mood', 12); adj('stress', -20);
+  revealOne(h, '在老家的飯桌上聊了一整晚');
+  if ((h.parentsYield || 0) > 0 && chance(.5)) { h.parentsYield--; ev('good', '心結', famTxt(`${h.name}和爸媽把話說開了，以前的心結好像解開了一些`)); logLife(famTxt('和爸媽把心結說開了')); }
+  if (!offline && h.act === 'visit' && !famMomGone(h)) say(pickS(['我媽一直叫你多吃一點', '好久沒睡在自己小時候的房間了', '謝謝你陪我回來']));
+  talkResult(h, 'home', b, T.bm, T.tmul, T.tm); }
+function visTalkTick(h, hr){ const T = h.visTalk; if (T && h.act !== 'visit' && !(typeof TRIP !== 'undefined' && TRIP)) { delete h.visTalk; return; }   /* 半路被別的事叫走，沒去成就不算 */ if (!T || offline || S.q || h.act !== 'visit' || (typeof TRIP !== 'undefined' && TRIP)) return;
+  if (hr >= 18 && hr < 21.2) T.st = 1; if (T.st && hr >= 21.5 && hr < 23.9) visTalkDo(h); }
+{ const s0 = staTick; staTick = function(h, hr){ try { visTalkTick(h, hr); } catch (e) { console.error(e); } return s0.apply(this, arguments); }; }
+// 還沒聊到就要回來了（離線、出發太晚）：上車回來前補算
+{ const v0 = visitReturn; visitReturn = function(){ const h = H(); try { if (h && h.visTalk && h.act === 'visit') visTalkDo(h); } catch (e) { console.error(e); } return v0.apply(this, arguments); }; }
 function bondFire(h, B0, late){ if (h.st) h.st.cared++;
   if (B0.cost) { S.gold -= B0.cost; finAdd(B0.k === 'party' || B0.k === 'play' ? 'treat' : 'other', -B0.cost); }   // v22.88（Duet 薪酬試玩：月結「其他」看不出是什麼）
   const tm = bondTiming(h, B0.k), tmul = tm === 'good' ? 2 : tm === 'bad' ? .5 : 1, bm = talkMul(h, B0.k), b = { mood:h.mood, trust:h.trust, stress:h.stress, lv:h.lv, exp:h.exp };
+  if (B0.k === 'home') { h.visTalk = { st:0, bm, tmul, tm }; B0.f(h, tm); renderAll(); return; }   // §I2-5c（方絢 12/23「修」）：剛出門先不算，到老家那晚聊完才算
   B0.f(h, tm);
   talkResult(h, B0.k, b, bm, tmul, tm);
 }

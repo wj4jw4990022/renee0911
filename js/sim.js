@@ -215,7 +215,7 @@ function qSkip(q){ if (!Q_MINOR.includes(q.key) || qUsed() < 1 || ((typeof t1On 
 // v21.00（開發者 12/8「勇者明明回老家，卻跳出問題要選擇」）：他人不在（回老家、失聯、私事……）時，他當面問你的題先排著，回來再問；別人來找你的照問
 function qAway(q){ try { const h = H(); if (['tStrat', 'tAdv'].includes(q.key) && (S.tourShow || (S.tour && S.tour.wait))) return false;   /* §A2-5-2：武鬥大會要怎麼打，人在王都（分部、大競技場）也當場問 */ return !!(h && typeof heroHidden === 'function' && (heroHidden(h) || RAID) /* 夜襲演的那幾秒不出題，等他忙完 */ && typeof qWho === 'function' && (qWho(q) || {}).hero); } catch (e) { return false; } }
 const fstPend = () => !offline && !!S && (S.lfeQ || []).some(x => x.k === 'first');   // v23.13：新來的第一天還沒演：問題、串門子、小偷都先等
-function qNext(){ if (S.q || (fstPend() && !(S.qq || []).some(q => q.key === 'tAdv')) || !S.qq || !S.qq.length || (typeof dunOn === 'function' && dunOn()) /* §F3-洞：坑洞那整頁開著，什麼問題都等 */ || typeof gwHold === 'function' && gwHold() /* §F3-守：打贏守門的慶祝演完才問 */) return false; const bed = H() && H().act === 'bed';
+function qNext(){ if (S.q || (typeof tripBack === 'function' && tripBack()) /* §I2-5c：從老家走回來、老家的話還沒說完，先不問 */ || (fstPend() && !(S.qq || []).some(q => q.key === 'tAdv')) || !S.qq || !S.qq.length || (typeof dunOn === 'function' && dunOn()) /* §F3-洞：坑洞那整頁開著，什麼問題都等 */ || typeof gwHold === 'function' && gwHold() /* §F3-守：打贏守門的慶祝演完才問 */) return false; const bed = H() && H().act === 'bed';
   const bigOnly = !offline && uiBusy();   // 檢查員 5：你在看東西時只放大事出來，小問題照樣等
   for (;;) { const ix = S.qq.findIndex(q => (!fstPend() || q.key === 'tAdv') && !(bed && Q_OUT.includes(q.key)) && !qAway(q) && !(bigOnly && !(typeof BIG_Q !== 'undefined' && BIG_Q.has(q.key)))); if (ix < 0) return false;
     const n = S.qq.splice(ix, 1)[0]; if (qSkip(n)) { if (S.q) return true; continue; }
@@ -393,6 +393,7 @@ function dayStart(){
   if (h.campOut && (h.bedDays > 0 || h.goneDays > 0 || h.act !== 'camp')) { campEnd(h); if ((h.bedDays > 0 && !h.hw) || h.goneDays > 0) { h.x = GX; h.y = GY; } }   /* 12/20：受傷正在一跛一跛走回來的不搬（h.hw） */   // v21.05：營地被打傷、出事 → 收營
   if (h.goneDays > 0) { if (--h.goneDays <= 0) (h.jailed ? jailRelease() : goneReturn()); else setAct('gone'); return; }
   if (!(h.bedDays > 0) && h.capBed && !offline) h.postWake = dk();   // §A2-5-1 庚：在分部養好的早上人在分部，兩個人一起搭車或騎馬回村，不直接閃回去
+  if (!(h.bedDays > 0) && h.act === 'bed') { if (h.lameSay === 1 && !offline) { delete h.lameSay; say('我的腳…以後都好不了了'); }   /* 醫生來的時候沒說到（你不在、時間太快），下床這天補說 */ aidBuy(h); }   // 養好了、今天下床：腳跛的這時候才買輔具
   if (!(h.bedDays > 0) && h.bedHome) delete h.bedHome;   // §D4-2b 傷好了：下次受傷再看月份
   if (h.bedDays > 0) { h.bedDays--; h.bedFw = (h.bedFw || 0) + 1; setAct('bed'); return; }
   if (h.privDays > 0) { if (--h.privDays <= 0) privReturn(); else setAct('private'); return; }
@@ -552,13 +553,13 @@ function injure(kind, why){ if (!clinicOn() && H() && (S.gen || 1) === 1) { m1No
       h.perks.push('lame');
       ev('bad', '殘疾', `${why}${/舊傷/.test(why) ? '' : '，舊傷再次重創'}，${h.name}的腳從此跛了（戰力 -15%，可以靠輔具減輕）`);
       logLife(`${why}${/舊傷/.test(why) ? '' : '，舊傷復發'}，從此跛腳`);   /* v23.14：原因就是舊傷復發時不講兩次 */ adj('mood', -20); adj('stress', 15);
-      say('醫生說我的腳…以後都好不了了');
+      if (offline) say('醫生說我的腳…以後都好不了了'); else { h.lameSay = 1; say(hurtOw()); }   // §A2-5-1 庚（方絢 12/23「修」）：醫生還沒看過，先只喊痛；醫生看完才說這句（both.js lameTick）
     } else {
       if (!hasP(h, 'scar')) h.perks.push('scar');
       h.visitDue = S.day + 1;
       ev('bad', '重傷', `${why}，重傷臥床，要躺到${bedEnd(h.bedDays)}結束${hurtWhy(h)}`);
       logLife(`${why}，重傷臥床`);
-      say(L('hurtHeavy'));
+      if (offline) say(L('hurtHeavy')); else { h.lameSay = h.lameSay || 2; say(hurtOw()); }   // 躺在床上才會說的那些話，等躺好再說
     }
   }
   // §D4-2 12/20（開發者「新手教學的時候受傷了，會直接瞬移到村莊門口，很不自然」）：人在野外受傷，不再一下子放到村口——他從受傷的地方一跛一跛走回村子（重傷撐著樹枝），到村口重傷的有人擡擔架接去診所、輕傷的自己走進診所（h.hw，畫法在 map.js drawSprite、hwCrutch）；離線補跑照舊直接回村
@@ -1714,7 +1715,7 @@ function dayEnd(){
   if (was === 'hunt' || was === 'home') { goHome(); h.x = GX; h.y = GY; h.act = 'idle'; }
   if (was === 'post') { h.act = 'idle'; h.zone = -1; h.tx = h.x; h.ty = h.y; h.postWake = dk() + 1; }   // v19.18：住據點的早上從據點出發
   // 勇者自己花錢
-  heroShop(); if (typeof campBuy === 'function') campBuy(h);   // v21.05（野-5）：存夠了自己買帳篷
+  if (was !== 'visit') { heroShop(); if (typeof campBuy === 'function') campBuy(h); }   // §I2-5c（方絢 12/23「修」）：人在老家那幾週不逛街、不強化、不送禮、不完成心願，回來再做   // v21.05（野-5）：存夠了自己買帳篷
   if (h.act !== 'mission') h.tac = 0;   // v19.0：方針只管這一趟
   if (ME && typeof bigQueue === 'function') {   // v19.2：大事對話的時機
     if (h.stress >= 85) bigQueue(3, { cd:12 });
@@ -1735,7 +1736,7 @@ function dayEnd(){
     if ((S.day + 1 - h.born) % 12 === 0) { if (!(typeof f9Hold === 'function' && f9Hold('f9bday', { t:`${h.name}過生日了` }))) sysSee(`${h.name}過生日了`);   /* §I4-10：先演端蛋糕，演完才寫 */ adj('mood', 5); h.stab = Math.min(.3, (h.stab || 0) + .015); if (h.age < 41 && h.hex) { h.hex.C = Math.min(95, h.hex.C + 1); h.hex.O = Math.max(5, h.hex.O - 1);   /* v19.34（B4-4）：年紀大更自律、更保守 */ } }
     if (typeof retireTick === 'function' && retireTick(h)) return; }   // v21.28（清單 94～97）：退休改看「預計年資」，不再看 40、45、55 歲
   // 心願
-  if (ME) wishTick();
+  if (ME && was !== 'visit') wishTick();   // §I2-5c：人在老家，心願先不算實現、也不算落空，回來那個月再看
   // 休息室、伴侶、酒館
   if ((was === 'rest' || was === 'bed') && S.office.lounge) adj('stress', -4 * S.office.lounge);
   if (h.partner) { adj('stress', -2); affAdd(h.partner, .5); }
@@ -1785,7 +1786,7 @@ function dayEnd(){
   // 人際與兩難
   if (ME && !offline && !S.q && !(S.f4P || []).length /* 流行病等一下就要問了 */ && !S.plgAsk && !(typeof t1Safe === 'function' && t1Safe())) socialTick();   // v22.58：新手第一個月不擲人際兩難
   // 偶發好壞事
-  if (ME && chance(.22) && !(typeof t1Safe === 'function' && t1Safe())) randomEvent();   // v22.58：新手第一個月不擲偶發好壞事
+  if (ME && !(offline && was === 'visit') /* §I2-5c：人在老家，不會在村子裡撿錢包、跟村民聊天 */ && chance(.22) && !(typeof t1Safe === 'function' && t1Safe())) randomEvent();   // v22.58：新手第一個月不擲偶發好壞事
   // 委託
   if (S.day - S.offerDay >= 5) refreshOffers();   // v19.9：情報站不再多委託
   // 太安逸也會出事：一直很舒服，會開始無聊、想冒險
@@ -2107,7 +2108,7 @@ function showSummary(a){
     const spAll = spT + (gap < 0 ? -gap : 0), spL = Object.keys(os).filter(k => os[k] > 0).sort((x, y) => os[y] - os[x]).map(k => [WL_N[k] || '其他', os[k]]).concat(gap < 0 ? [['吃喝、雜支', -gap]] : []);
     const inRows = Object.keys(oi).filter(k => oi[k] > 0).sort((x, y) => (x === 'farm' ? -1 : y === 'farm' ? 1 : oi[y] - oi[x])).map(k => [IN_N[k] || WL_N[k] || '收入', `${fmt(oi[k])} 金・${IN_S[k] || '這段時間進來的'}`]).concat(gap > 0 ? [['其他收入', `${fmt(gap)} 金・撿到的、別人給的`]] : []);
     const mood = (h.burn || 0) >= 70 ? '看起來提不起勁' : (n || (h.burn || 0) > 45) && h.mood >= 50 ? '這陣子有點累' : moodTxt(h);   /* v21.32（清單 124）：倒下或受傷過不寫「心情還不錯」 */
-    const top = [n ? `累倒或受傷 ${n} 次` : '', fw > 0 ? `種田 ${fw} 週` : '', cr > 0 ? `收 ${cr} 份${crN}` : '', b.lv > a.lv ? `升到 Lv${b.lv}` : ''].filter(Boolean).slice(0, 2).join('・')   /* 檢查員：受傷一定排第一個，不能被好消息擠掉 */ || (kl > 0 ? `打倒 ${fmt(kl)} 隻` : '照常過自己的日子');
+    const top = [n ? `累倒或受傷 ${n} 次` : '', fw > 0 ? `種田 ${fw} 週` : '', cr > 0 ? `收 ${cr} 份${crN}` : '', b.lv > a.lv ? `升到 Lv${b.lv}` : ''].filter(Boolean).slice(0, 2).join('・')   /* 檢查員：受傷一定排第一個，不能被好消息擠掉 */ || (kl > 0 ? `打倒 ${fmt(kl)} 隻` : h.act === 'visit' ? visTxt(h) : bedTxt(h) || '照常過自己的日子');
     const det = [...inRows, spAll > 0 ? ['他花掉', `${fmt(spAll)} 金・${spL.slice(0, 3).map(([n, v]) => `${n} ${fmt(v)}`).join('、')}`] : null, ['錢包', `現在 ${fmt(Math.round(b.wallet || 0))} 金・${dW > 0 ? `比你出門前多 ${fmt(dW)} 金` : dW < 0 ? `比你出門前少 ${fmt(-dW)} 金` : '跟你出門前一樣'}`], cr > 0 ? [esc(crN), `${cr} 份，放進倉庫`] : null, n ? ['受傷', `累倒或受傷 ${n} 次`] : null, b.lv > a.lv ? ['升級', `Lv${a.lv} → Lv${b.lv}`] : null, kl > 0 ? ['打倒', `${fmt(kl)} 隻`] : null, ch > 0 ? ['寶箱', `${ch} 個`] : null, ['心情', esc(mood)]].filter(Boolean);
     return { top, det }; })();
   let told = false;
@@ -2146,7 +2147,7 @@ function showSummary(a){
     $('mBox').querySelectorAll('[data-wy]').forEach(x => x.onclick = () => { const it = L.splice(+x.dataset.wy, 1)[0]; S.queue.push({ ...it.o, pin:0, qs:null, kind:it.ag ? 'ag' : 'offer', share:it.o.share || .1, by:'hero', agreed:1 }); S.qKey = S.queue.map(q => q.id).join(','); h.st.self += 2; adj('mood', 3); wantCard(); });
     $('mBox').querySelectorAll('[data-wn]').forEach(x => x.onclick = () => { const it = L.splice(+x.dataset.wn, 1)[0]; (it.ag ? S.agTasks : S.offers).push(it.o); adj('mood', -1); wantCard(); });
   };
-  try { told = !hiQ && typeof btStart === 'function' && btStart(h, greet, weeks, fw0, a.k != null ? a.k : a.day * WK, show); } catch (e) { console.error(e); told = false; }   // §A1-4 離線-5：先走進來打招呼、講一件趣事，再看卡片
+  try { told = !hiQ && h.act !== 'visit' /* 人在老家：不演他走進事務所打招呼 */ && typeof btStart === 'function' && btStart(h, greet, weeks, fw0, a.k != null ? a.k : a.day * WK, show); } catch (e) { console.error(e); told = false; }   // §A1-4 離線-5：先走進來打招呼、講一件趣事，再看卡片
   if (!told) show();
 }
 // ================= v14：必做的事（年度配額、代言合約、升格考核、王國徵召） =================　§H2 §C2-3 §名-5 §F1-9
@@ -2540,6 +2541,12 @@ function quote(base, who){
   const why = [n.grumpy ? '老葛今天心情很差' : '', greed * naive > .25 ? `看${who === 'hero' ? H().name : '你'}好坑，抬了價` : '', disc > .03 ? '交情好打了折' : ''].filter(Boolean).join('、');
   return { p:Math.round(base * m), why:why || (m > 1.01 ? '老葛習慣多算一點' : '照定價'), m };
 }
+// 跛腳的自己買輔具（買了回傳 true）
+function aidBuy(h){ if (!hasP(h, 'lame') || (h.aid || 0) >= 2) return false; const c = [300, 2000][h.aid || 0];
+  if (!(h.wallet >= c * ((h.aid || 0) ? (h.goal === 'cert' || h.goal === 'health' ? 1.2 : 2) : 1.3))) return false; h.wallet -= c; h.aid = (h.aid || 0) + 1; ev('good', '輔具', `${h.name}用自己的錢買了${['', '拐杖', '魔導義足'][h.aid]}`); if (!offline) say(h.aid === 1 ? '有了拐杖，走路輕鬆多了' : '這個義足好厲害，幾乎跟以前一樣了'); return true; }
+// 剛受重傷、還沒躺下那一刻說的話：只喊痛，不提醫生、祭司、病床（那些等躺好、醫生看過才說，both.js lameTick）
+const HURT_OW = { just:['這次傷得很重……但我還是勇者，對吧？', '好痛……可是我走得回去！'], vain:['……不要讓任何人看到我現在的樣子。', '……不痛。……好吧，有一點。'], big:['……痛死了。可以多給我一份肉嗎。', '好痛！我的腳不聽話了！'], lazy:['……好痛。可以不要走路嗎。', '傷成這樣，這個月的業績就算了吧。'] };
+const hurtOw = () => pickS(HURT_OW[voiceOf(H())] || HURT_OW.just);
 function heroShop(){
   const h = H(); if (!GOALS[h.goal]) h.goal = V3MAP[h.goal] || pickGoal(h.trait);
   const tgt = saveTarget(h);
@@ -2547,8 +2554,7 @@ function heroShop(){
     if (tgt.k !== 'wedding') { reachTarget(tgt); return; } if (wedOld(h) && !h.wedGo) h.wedGo = { id:h.partner, fund:1 }; }
   if (tgt && tgt.k === 'house' && h.wallet > tgt.t * .5) clue('什麼都捨不得買，偷偷把錢存起來');
   // 跛腳：自己買輔具
-  if (hasP(h, 'lame') && (h.aid || 0) < 2) { const c = [300, 2000][h.aid || 0];
-    if (h.wallet >= c * ((h.aid || 0) ? (h.goal === 'cert' || h.goal === 'health' ? 1.2 : 2) : 1.3)) { h.wallet -= c; h.aid = (h.aid || 0) + 1; ev('good', '輔具', `${h.name}用自己的錢買了${['', '拐杖', '魔導義足'][h.aid]}`); if (!offline) say(h.aid === 1 ? '有了拐杖，走路輕鬆多了' : '這個義足好厲害，幾乎跟以前一樣了'); return; } }
+  if (!(h.act === 'bed' || h.bedDays > 0) && aidBuy(h)) return;   // §A2-5-1 庚（方絢 12/23「修」）：還躺著下不了床就先不買；養好下床那天才買、才說（下面 dayStart）
   // 孝順拉扯：今天賺的錢先寄三成回家
   if (h.goal === 'filial' && (h.earnToday || 0) > 0 && !(famGone(famOf(h).mom) && famGone(famOf(h).dad))) { const g = Math.round(h.earnToday * (1 - S.cut / 100) * .3); if (g > 0 && h.wallet >= g) { h.wallet -= g; h.sentHome = (h.sentHome || 0) + g; adj('mood', 1); if (chance(.1)) clue(famTxt('每次都偷偷把錢寄回老家')); } }
   const reserve = tgt ? Math.min(h.wallet, tgt.t) : 0;
@@ -2898,6 +2904,7 @@ function dateCancel(h, quiet){ const d = h.date; if (!d) return; h.date = null;
   else { TALKN++; try { say(pickS(['今天不行，改天吧', '抱歉，今晚去不了', '……今晚沒辦法，下次吧'])); } finally { TALKN--; } toast('今晚沒去成，不收錢、這次不算'); }
   renderAll(); }
 function dateCheck(h, hr){ const d = h.date; if (!d) return;
+  if (!offline && d.day === dk() && h.act === 'visit') { dateCancel(h, 1); sys(`（${h.name}回老家了，今晚的約取消，沒有收錢）`); return; }   // §I2-5c：約好以後他才回老家
   if (d.day !== dk()) { const z = S.lz; if (!offline && z && z.day === d.day && z.k === 'boss' && !z.done) { z.done = 1; h.date = null; const T0 = (d.src === 't' ? TALK : BOND).find(x => x.k === d.k), c = T0 && T0.cost || 0; if (c > 0) { S.gold -= c; finAdd('treat', -c); } adj('mood', 4); adj('trust', 1); if (['meal', 'drink'].includes(d.k)) whyAdd(d.k, 6, '', d.day); sys(`（昨晚和${h.name}出去了${c > 0 ? `，花了 ${fmt(c)} 金` : ''}）`); } else dateCancel(h, 1); return; }   // 隔天才發現（離線、跳過）：安靜取消   // v22.88（Duet 薪酬試玩第 4 局：一起吃飯沒扣錢）：那晚其實去了（還沒結算就換週）照樣結算
   if (offline) return;
   if (hr >= 22.3) { const z = S.lz; if (z && z.day === dk() && z.k === 'boss' && !z.done) { z.done = 1; dateSettle(h); } else dateCancel(h); } }

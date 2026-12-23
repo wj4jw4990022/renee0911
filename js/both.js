@@ -82,7 +82,7 @@ let CB_HC = 0;
 // ================= 庚、在分部養傷 =================
 { const i0 = injure; injure = function(){ const h = H(), far = h && !offline && cbOpen() && cbFar(h); const r = i0.apply(this, arguments); if (far && H() === h && h.act === 'bed') { h.capBed = 1; h.capDoc = 0; h.tx = cbDoorX(); h.ty = CB_Y(); } return r; }; }
 function cbHurtTick(h, hr){ if (!h.capBed) return;
-  if (h.act !== 'bed') { if (!['dying', 'dead', 'retired', 'left'].includes(h.act) && !(h.bedDays > 0)) { h.capBed = 0; h.capHeal = dk(); h.capN = Math.max(2, h.capN || 0); if (['hunt', 'idle', 'rest', 'home', 'post', 'side', 'train'].includes(h.act)) { h.capR = dk(); ev('good', '養傷', `${h.name}在分部養好傷了，你們一起回村住一晚`); if (cbFar(h)) { h.capB = 0; goHome(); } } } return; }
+  if (h.act !== 'bed') { if (!['dying', 'dead', 'retired', 'left'].includes(h.act) && !(h.bedDays > 0)) { h.capBed = 0; h.capHeal = dk(); h.capN = Math.max(2, h.capN || 0); if (['hunt', 'idle', 'rest', 'home', 'post', 'side', 'train'].includes(h.act)) { h.capR = dk(); ev('good', '養傷', `${h.name}在分部養好傷了，你們一起回村住一晚`); if (cbFar(h) && !(h.capB && h.act === 'home')) /* 已經在回村的路上就不再叫一次 */ { h.capB = 0; goHome(); } } } return; }
   if (!cbOpen()) return;   // 欠租關門：branch.js cbTick 送他回村裡診所
   if (!cbFar(h)) { h.capBed = 0; return; }
   if (!h.hw && !cbFarIn(h)) { h.x = h.tx = cbDoorX(); h.y = h.ty = CB_Y(); cam.snap = 1; scnFade(); }   // 輕傷、累倒：搭車回分部躺下，不會躺著滑過去
@@ -91,6 +91,11 @@ function cbHurtTick(h, hr){ if (!h.capBed) return;
     else if (dk() + 1 > h.capDoc && !h.capFam && hr >= 10 && hr < 16 && cbKin(h)) { h.capFam = dk(); cbSickScn('fam'); const K = cbKin(h); adj('mood', 10); adj('stress', -4); ev('good', '探望', `助手通知了家裡，${K.map(p => p.name).join('和')}搭馬車來看${h.name}`); } } }
 // 醫生、家人走進來那 5 秒時間停住（不然外面一下就天黑）；點一下跳過
 function cbSickScn(who){ if (V.look) { V.look = null; cam.snap = 1; } CBS = { k:'sick', who, c:0, t0:performance.now(), lt:performance.now(), dur:5600, end(){} }; }
+// 腳治不好那句：等他躺好、醫生看過才說（在分部＝醫生走出去以後；在村裡＝躺進診所以後）。h.lameSay＝還沒說（1 腳治不好、2 一般重傷：躺在床上說的話）
+function lameTick(){ const h = S && H(); if (!h || !h.lameSay || offline) return; if (h.act === 'dying' || h.hw) return; if (h.act !== 'bed') { if (!(h.bedDays > 0)) delete h.lameSay; return; }
+  if (CBS || S.q || (S.bq && S.bq.open) || uiBusy() || popBusy() || hourOf() < 6.5 || hourOf() >= 22) return; if (h.capBed ? !h.capDoc : !(V.inside === 'clinic' || h.bedHome && V.inside)) return;
+  const k = h.lameSay; delete h.lameSay; say(k === 2 ? L('hurtHeavy') : '醫生說我的腳…以後都好不了了'); }
+setInterval(() => { try { lameTick(); } catch (e) { console.error(e); } }, 700);
 function cbKin(h){ const L = []; const p = h.married && h.partner != null && npc(h.partner); if (p && p.alive && !p.gone) L.push(p); if (h.child && kidHere(h)) L.push(kidP(h.child)); return L.length ? L : null; }
 { const i0 = injure; injure = function(){ const h = H(); if (h) h.capFam = 0; return i0.apply(this, arguments); }; }
 // 樓上房間：他躺著、你坐在床邊；醫生來、家人來都從右邊的門走進來
@@ -105,7 +110,7 @@ function cbSick(h, now){ rmBack('cap'); RM('bed_house', 4, 48); RM('rug', 44, 51
 const isNightNow = () => { const h = hourOf() % 24; return h >= 21 || h < 6; };
 
 // ================= 想家：在外面超過兩晚（委託沒做完）=================
-{ const d0 = dayEnd; dayEnd = function(){ const h = H(); try { if (h && h.capMiss && (offline || !cbOpen())) h.capMiss = 0; if (h && offline && capBedOn(h) && !h.capFam && cbKin(h)) { h.capFam = dk(); adj('mood', 10); ev('good', '探望', `${cbKin(h).map(p => p.name).join('和')}搭馬車到王都分部看${h.name}`); } if (h && !offline && cbOpen()) { if (cbFar(h) && (h.capN || 0) > 2 && !capBedOn(h)) { h.capMiss = 1; adj('mood', -5); whyAdd('homesick', 10); if (chance(.5)) say(pickS(['有點想家了……', '這件做完，我們就回村好不好'])); } else h.capMiss = 0; } } catch (e) { console.error(e); } return d0.apply(this, arguments); }; }
+{ const d0 = dayEnd; dayEnd = function(){ const h = H(); try { if (h && h.capMiss && (offline || !cbOpen())) h.capMiss = 0; if (h && offline && capBedOn(h) && !h.capDoc) { h.capDoc = dk() + 1; ev('', '養傷', `王都的醫生走進分部，幫${h.name}看了傷`); }   /* §I2-5c：離線時醫生也先來，家人後來 */ if (h && offline && capBedOn(h) && !h.capFam && cbKin(h)) { h.capFam = dk(); adj('mood', 10); ev('good', '探望', `${cbKin(h).map(p => p.name).join('和')}搭馬車到王都分部看${h.name}`); } if (h && !offline && cbOpen()) { if (cbFar(h) && (h.capN || 0) > 2 && !capBedOn(h)) { h.capMiss = 1; adj('mood', -5); whyAdd('homesick', 10); if (chance(.5)) say(pickS(['有點想家了……', '這件做完，我們就回村好不好'])); } else h.capMiss = 0; } } catch (e) { console.error(e); } return d0.apply(this, arguments); }; }
 WHYK.homesick = { ic:'村子', do:'cheer', t:'想家' };
 { const c0 = chipsOf; chipsOf = function(h){ const c = c0.apply(this, arguments); if (h && h.capMiss && cbFar(h)) c.unshift(['o', '想家']); return c; }; }
 
