@@ -235,7 +235,7 @@ function defStart(k){ const h = H(); if (offline || ['dead', 'retired', 'left', 
     S.queue.unshift({ ...o, kind:'offer', share:.1, urg:1, pin:0, qs:null }); ev('bad', '魔王攻村', `${BOSS.n}往村子來了！${h.name}要在村口擋住牠${elderHelp() < 1 ? '，退休的前代勇者也拿起劍站在村口' : ''}`); return true; }
   const P = S.defPrep || {}; S.defPrep = null; const str = defD(topZ()) * rand(.8, 1.2) * (1 + curY() * .02) * (P.fence ? .8 : 1) * (1 - (P.merc || 0) * .08) * elderHelp();
   S.defNext = S.day + ri(24, 36); S.defPend = { until:S.day + 2 };
-  S.queue.unshift({ id:S.day * 100 + 88, urg:1, z:0, cell:0, n:'草原入口：村口防衛戰・怪物潮', D:Math.round(str), days:1, reward:Math.round(qRew(0) * ZONES[0].gold * 40), defW:1, kind:'offer', share:.1, until:S.day + 2 });
+  S.queue.unshift({ id:S.day * 100 + 88, urg:1, z:0, cell:0, mz:clamp(topZ(), 0, 6) /* §D6-1：站在村口打，來的是開到最遠那一區的怪 */, n:'草原入口：村口防衛戰・怪物潮', D:Math.round(str), days:1, reward:Math.round(qRew(0) * ZONES[0].gold * 40), defW:1, kind:'offer', share:.1, until:S.day + 2 });
   ev('bad', '防衛戰', `怪物潮來了！${h.name}去村口擋住牠們`); return true; }
 function ev10After(h, o, win){
   if (o.duel) { const rv = npc(o.duel) || { name:o.n.replace(/^決鬥：/, '') };   // v20.74：對手的決鬥打完才算
