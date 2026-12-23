@@ -193,8 +193,13 @@ function gateWin(h, T, fx){ const z = T.z, Z = ZONES[z]; if (!offline) GW_ASK = 
   S.gateWon = S.gateWon || {}; S.gateWon[z] = 1; S.queue = (S.queue || []).filter(x => !(x.kind === 'gate' && x.z === z));   /* v22.44：排程上那件打守門拿掉 */ const g = gateGold(z), mine = earn(g, 'hunt'); T.g = earnG(g); h.kills = (h.kills || 0) + 1; if (typeof huntMark === 'function') huntMark(h); gainExp(Z.exp * 20 * EXP_X); addFame(15); adj('mood', 10);
   remember('elite', { n:GATE_N[z] }); if (typeof dexAdd === 'function') dexAdd(z, 'e'); logLife(`打倒${Z.n}的守門${GATE_N[z]}`); giveChest(h, Math.min(2, rollChestT(z) + 1), z, `從${GATE_N[z]}身上`); gainKey(1); matElite(h, z, GATE_N[z]);
   ev('good', '守門', `${h.name}打倒了${Z.n}的守門${GATE_N[z]}！${gwGo(z) ? `往${ZONES[z + 1].n}的路打開了` : `${ZONES[z + 1].n}開放了`}，大獎 ${fmt(earnG(g))} 金（事務所分到 ${fmt(mine)}）`); if (typeof scoutDrop === 'function') scoutDrop(); if (offline || typeof gwStart !== 'function') zoneNews(z); if (!offline) { if (typeof gwStart === 'function') gwStart(h, T, fx); else setTimeout(() => say(pickS([`過去了！老闆，${ZONES[z + 1].n}我來了`, '守門被我打倒了！路開了！'])), 1200); }   /* v22.48：勝利畫面（gwin.js），他那句話在柵門打開時說 */ if (typeof examByOpen === 'function') examByOpen(`開通了${ZONES[z + 1].n}`); }   // v22.46：升格考核＝開通新的一區
+// §C2-輸（檢查員 12/23）：打輸了，輸之前就排好、問好的也收掉——他自己排的那件（含你回「去吧」那次）、還沒回的「讓我去？」；你自己排的留著
+function gateLoseTidy(z){ const mine = q => !!q && (q.key === 'gateAsk' || q.key === 'gateBub') && (q.data || {}).z === z, cur = mine(S.q), bub = !!S.bq && mine(S.bq.q);
+  S.queue = (S.queue || []).filter(x => !(x.kind === 'gate' && x.z === z && x.by === 'hero'));
+  if ([S.q, S.bq && S.bq.q, ...(S.qq || [])].some(q => mine(q) && q.key === 'gateBub') && S.gateBubDone) delete S.gateBubDone[z];   // 還沒回就收掉的泡泡，之後可以再問
+  if (S.qq) S.qq = S.qq.filter(q => !mine(q)); if (cur) { S.q = null; renderReplies(); } if (bub) { S.bq = null; bqDraw(); } }
 // 這次沒打下來（撤退、受傷、倒下；step2 在他離開前叫）
-function gateLost(h, T, how){ const z = T.z; if (!gateOn(z)) return;   /* 這一下已經打倒了 */ h.gateGo = null; S.gateCh = null; (S.gateLose = S.gateLose || {})[z] = { d:dk(), p:T.pw || power(h) }; if (h.target === T) h.target = null;
+function gateLost(h, T, how){ const z = T.z; if (!gateOn(z)) return;   /* 這一下已經打倒了 */ h.gateGo = null; S.gateCh = null; (S.gateLose = S.gateLose || {})[z] = { d:dk(), p:T.pw || power(h) }; gateLoseTidy(z); if (h.target === T) h.target = null;
   if (how === 'run') ev('warn', '守門', `${h.name}打不過${ZONES[z].n}的守門${GATE_N[z]}，先撤了，養好可以再挑戰`);
   return how === 'run' ? pickS([`${GATE_N[z]}好硬……先撤！`, '打不動，先退回去', '這次不行……下次再來']) : ''; }   // §D4-4：這句跟性格動作一起說（combat.js step2）
 // §C2-輸（方絢 12/23 看過順序表選「照順序表改，一起推上線」）：打輸以後，戰力比輸的那次多一成、或過了 4 週，他才會再自己去、來問你（原本傷一好就又去，一直輸）；你自己排的不擋。每一區分開記，換代清掉（sim.js nextGen）
@@ -212,7 +217,7 @@ const gateHold = z => z === 0 && S.gateTip === 1 && S.gateUpK && S.gateUpK[0] !=
 function gateThink(h){ const z = h.zone; if (offline || h.act !== 'hunt' || !(z >= 0) || !gateOn(z) || h.gateGo === z || h.target || gateHold(z) || h.ambDk === dk() /* §D4-3（方絢 12/22「打守門那天不會被偷襲」）：今天才被偷襲過，守門改天再打 */) return;
   const r = power(h) / gateD(z), need = gateNeed(h), gx = gateX(z);
   if (r >= need && !gateRest(h, z) && h.hp >= .7 && (h.sta == null || h.sta >= 40)) { h.gateGo = z; S.gateCh = z; h.gateSay = dk();   /* v21.26（開發者 12/11）：不必剛好站在第 4 層，在這一區打怪、體力血量夠就會去 */ say(pickS([`${GATE_N[z]}……我現在打得過，上！`, '守門，來吧！', `老闆，我去把${GATE_N[z]}打倒`])); return; }
-  if ((h.cell || 0) === 3 && Math.abs(h.x - gx) < 50 && h.gateSay !== dk()) { h.gateSay = dk(); say(pickS(['那隻守門太強了……先繞開，打旁邊的', `${GATE_N[z]}……現在還打不過，先不要惹它`, '好大一隻……等我再變強一點'])); } }
+  if ((h.cell || 0) === 3 && Math.abs(h.x - gx) < 50 && h.gateSay !== dk()) { h.gateSay = dk(); say(pickS(r >= need && gateRest(h, z) ? [`上次輸給${GATE_N[z]}……我再準備一下`, `等我再強一點，再來找${GATE_N[z]}`] : ['那隻守門太強了……先繞開，打旁邊的', `${GATE_N[z]}……現在還打不過，先不要惹它`, '好大一隻……等我再變強一點'])); } }
 function gateAsk(h){ try { if (offline || S.q || S.gateCh != null || gateQ() || h.bedDays > 0 || !['idle', 'rest', 'home', 'hunt'].includes(h.act)) return; const z = [0, 1, 2, 3, 4, 5].find(gateOn); if (z == null || gateHold(z) || gateRest(h, z)) return;
   if (h.gateAskD != null && S.day - h.gateAskD < 3) return; const need = hasT(h, 'careful') ? 1.3 : hasT(h, 'proud') || hasT(h, 'hot') ? .9 : 1; if (power(h) / gateD(z) < need) return;
   h.gateAskD = S.day; ask('gateAsk', pickS([`老闆，${gwGo(z) ? ZONES[z].n + '出口' : CELL_N[z][3]}那隻${GATE_N[z]}……我覺得我現在打得過。讓我去？`, `我想去挑戰${ZONES[z].n}的守門。打倒它，就能往${ZONES[z + 1].n}走了`, `${GATE_N[z]}擋在那裡很久了。老闆，我準備好了`]), ['去吧，小心點', '再等等，先準備'], { z }, 1); } catch (e) {} }
