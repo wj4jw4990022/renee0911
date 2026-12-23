@@ -1091,7 +1091,7 @@ function sheetFix(t, sb){ if (!sb) return sb;
   if (t === 'quest' && sb === 'ug') return 'biz';
   return sb; }
 const sheetOk = (t, sb) => { sb = sheetFix(t, sb); const mk = sb && mbFind(t, sb); return !mk || featOn(mk); };   // §K0 v22.84（Duet 五局：按鈕帶去還沒開的功能）：這一頁開了沒
-function openSheet(t, sb){ if (typeof SCHP !== 'undefined') SCHP = 0; WHY_ARW = null; $('alerts').classList.remove('open'); $('bell').classList.remove('open');   /* v23.04（Duet v23.03 第 3 局：待辦小窗開著時打開選單，它還浮在右上角）：打開選單、頁面就把待辦收起來 */   /* v22.35：排程翻頁每次打開回第一頁 */ sb = sheetFix(t, sb); { const mk = sb && mbFind(t, sb); if (mk && !featOn(mk)) { toast('這個還沒開放：事務所升級或玩久一點就會開'); return; } }   // v20.45：點建築也擋住還沒開的功能
+function openSheet(t, sb){ if (typeof RC_ARM !== 'undefined') RC_ARM = 0;   /* 重開選單，還沒確認的「叫回來」不算 */ if (typeof SCHP !== 'undefined') SCHP = 0; WHY_ARW = null; $('alerts').classList.remove('open'); $('bell').classList.remove('open');   /* v23.04（Duet v23.03 第 3 局：待辦小窗開著時打開選單，它還浮在右上角）：打開選單、頁面就把待辦收起來 */   /* v22.35：排程翻頁每次打開回第一頁 */ sb = sheetFix(t, sb); { const mk = sb && mbFind(t, sb); if (mk && !featOn(mk)) { toast('這個還沒開放：事務所升級或玩久一點就會開'); return; } }   // v20.45：點建築也擋住還沒開的功能
   navPush(t, sb);   // v22.11（開發者 12/15 快速跳轉草圖「可以」）：從別頁跳過來，記住剛剛那頁，左上變「◀ 剛剛那頁」
   if (typeof closeHMenu === 'function') closeHMenu(); sheetT = t; if (sb) sub[t] = sb; if (t === 'quest') $('dQuest').classList.remove('on'); if (t === 'office' && sub.office === 'fame') $('dOffice').classList.remove('on'); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); mbK = t === 'menu' ? null : mbFind(t, sub[t] || (SUBS[t] ? SUBS[t][0][0] : '')); if ($('bMenuT')) $('bMenuT').textContent = '關閉'; $('app').classList.add('shOn'); /* v21.01（開發者 12/8 一頁放完 ① 甲）：選單開著時訊息列縮成一行 */ document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', true)); renderSheet(); dockVars(); $('sheet').style.bottom = 'var(--navb)'; sheetMax(); $('sheet').classList.add('on'); }
 // v19.89（開發者 12/6「打開會不見底端功能列」）：功能列浮在地圖上（z 9），面板（z 20）原本固定離底 60 點，會把功能列蓋掉 → 面板底邊直接貼在功能列上緣（量畫面上的位置，放大幾倍都對）
@@ -1490,7 +1490,7 @@ function describe(h){
   const ps = h.perks.map(p => `「${PERKS[p].n}」${PERKS[p].d}`).join('；');
   return `${h.name}${a.join('，')}。<br><span class="k" style="font-size:12px">個性：${TRAITS[h.trait].n}——${TRAITS[h.trait].d}；${TRAITS[h.trait2].n}——${TRAITS[h.trait2].d}${ps ? '<br>特質：' + ps : ''}</span>`;
 }
-function buy(k){ if (typeof pageBtn === 'function' && /^(hf|hg|hp|al|pm|jp|pg)_/.test(k) && pageBtn(k)) return; if (k === 'recall') { tmRecall(); renderAll(); return; }   // v18.52：叫回來
+function buy(k){ if (typeof pageBtn === 'function' && /^(hf|hg|hp|al|pm|jp|pg)_/.test(k) && pageBtn(k)) return; if (k === 'recallno') { RC_ARM = 0; renderAll(); return; } if (k === 'recall') { tmRecall(); renderAll(); return; }   // v18.52：叫回來
   if (/^(ck\d?_|kfix|gs_|fg_|mt_|po_|sm_|pr_)/.test(k)) { buy0(k); return; } const g0 = S.gold; buy0(k); if (S.gold !== g0) finAdd(k === 'homeup' || k === 'm' ? 'care' : 'shop', S.gold - g0); }   // v21.28（試跑回報 117）：幫他付的房租、零用錢另外記一類   // v18.47：寶箱、鐵匠、素材自己記帳（原本會再記一次「買裝備與照顧」）
 function buy0(k){
   const h = H();

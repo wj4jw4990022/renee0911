@@ -2208,8 +2208,8 @@ function dutyCard(h){
   const ex = S.agTasks.find(t => t.exam) || S.queue.find(t => t.exam);
   if (ex) out.push(`<div class="duty"><div class="row"><b>升格考核</b><span class="k" style="font-size:12px">${dueTxt(ex.until)}</span></div><div style="font-size:12px;margin-top:4px">${esc(ex.n.replace('升格考核：', ''))}${S.queue.includes(ex) ? ' · <span class="dg g">已排進排程</span>' : ' · <button class="lnk" data-go="take">去接任務 ›</button>'}</div></div>`);
   else if (typeof examDue === 'function' && examDue()) out.push(`<div class="duty"><div class="row"><b>升格考核</b><span class="k" style="font-size:12px">條件都到了</span></div><div style="font-size:12px;margin-top:4px">下次開通新的一層或新的一區就算考過</div></div>`);   // v22.46
-  const mc = tmCard(h); if (mc) out.unshift(mc);   // v18.52：正在做（限時／不限時、叫回來）
-  return out.length ? `<div class="sec" style="margin-top:2px">必做的事</div>${out.join('')}` : '';
+  const mc = tmCard(h);   // v18.52：正在做（限時／不限時、叫回來）
+  return (mc ? `<div class="sec" style="margin-top:2px">正在做</div>${mc}` : '') + (out.length ? `<div class="sec" style="margin-top:2px">必做的事</div>${out.join('')}` : '');
 }
 function npcFavor(){
   const h = H(), c = S.npcs.filter(n => n.alive && !n.dark && !['rival', 'merc', 'fan'].includes(n.role) && n.aff >= 25 && !((n.sick || 0) > dk()) && !n.owe);
@@ -3183,11 +3183,16 @@ const tmEst = o => o.estW ? Math.max(1, o.estW) : Math.max(1, (o.days || o.baseD
 const tmShow = o => o.z === 0 && !o.estW && ['escort', 'guard'].includes(scnType(o)) ? 1 : tmEst(o);   // 畫面上寫的「預計」：草原的護送、守衛寫 1 週（跟排程 estDays 同一個），想不想放棄照舊看 tmEst
 const tmEl = o => o.d0 != null ? Math.max(1, dk() - o.d0 + 1) : 1;   // v21.28：任務做了幾週（d0 存的是第幾週）
 // v18.53（12/2 開發者「出任務的文字顯示改為『限時或不限時』『任務名稱』『達標程度』」）：例「不限時｜討伐野豬群｜打倒 6/9」
-function mLine(h){ const o = h.mission; if (!o) return '出任務'; const k = tmKind(o);
+function misPg(h){ const o = h.mission; if (!o) return '';
   let pg = '';
   if (typeof SCN !== 'undefined' && SCN && !SCN.off && typeof mPhase === 'function' && mPhase(h) === 'work' && typeof scnCnt === 'function') pg = scnCnt();
+  else if (o.lv && o.lv.w && typeof wqTxt === 'function') pg = wqTxt(o);   // 救人、護送、調查這類照走到哪寫（js/wildmis.js）
+  else if (o.lv && o.lv.sp && o.lv.sp.length) pg = `${skGath(o) ? '採到' : '找了'} ${o.lv.sp.filter(p => p.d).length}/${o.lv.sp.length} 處`;   // 晚上、早上也跟白天寫同一種，不改寫打倒幾隻
+  else if (o.lv && o.lv.total && scnType(o) === 'probe') pg = `線索 ${Math.min(3, o.lv.clue || 0)}/3`;
   else if (o.lv && o.lv.total) pg = `打倒 ${o.lv.kills || 0}/${o.lv.total}`;
   if (o.lv && o.lv.done && h.dlv && h.dlv.k === 'rescue') pg = h.dlv.pet ? `牽${h.dlv.pet === 'cow' ? '牛' : '羊'}走回村子大門` : h.dlv.dest === 'vil' ? '帶人走回村子大門' : '帶人走回王都';   // v22.05
+  return pg; }
+function mLine(h){ const o = h.mission; if (!o) return '出任務'; const k = tmKind(o), pg = misPg(h);
   return [typeof withPerson === 'function' && withPerson(o) ? '做到完' : k === 'timed' ? '限時' : k === 'open' ? '不限時' : '', o.n, pg].filter(Boolean).join('｜'); }   // v22.05：有人跟著的任務沒有時間限制、也不中途回家
 function tmTxt(h){ const o = h.mission, k = tmKind(o);
   if (k === 'open') return `（不限時・第 ${tmEl(o)} 週，預計 ${tmShow(o)}）`;
@@ -3214,21 +3219,24 @@ QH.giveup = (i, d) => { const h = H(), o = h.mission; if (!o || !o.lv || o.lv.do
   if (i === 0) { if (typeof taCut === 'function' && taCut()) return; /* §D4-4：性格動作演到一半先照算 */ if (o.lv.endWait) return; tmQuit(h, o, 'hero'); say(pickS(['謝謝老闆……下次我會更強', '對不起，我先回來了'])); }
   else { adj('mood', -5); if (i < 0) say(pickS(['……好吧，那我再撐撐看', '沒人回我，那就繼續吧'])); else say(pickS(['好……我再拚拚看', '知道了，再撐一下'])); } };   // 12/2 05:47 開發者：不回答也扣心情
 // 任務頁「正在做」（排程下面，草圖_叫回來.png）
-let RC_ARM = 0;
+let RC_ARM = 0;   // 按了「叫回來」、還沒確認的那件（記委託的 id，換一件就不算）
+// §F3-序-卡（方絢 12/23「這段要優化」）：進度的字和「他頭上那行」同一個（misPg）；字裡有 3/8、60% 就畫進度條，沒有（正在找人）就只寫字
+function tmBar(pg){ const m = /(\d+)\s*[\/／]\s*(\d+)/.exec(pg), q = /(\d+)%/.exec(pg), r = /剩/.test(pg) ? null : m && +m[2] > 1 ? m[1] / m[2] : q && !m ? q[1] / 100 : null;   // 「魔王剩 60%」是還剩多少，不畫；「收成 80%・打倒 3/8」畫打倒的；只有 1 隻的不畫
+  return pg ? `<div class="tmcp">${r == null ? '' : `<span class="tmcb"><i style="width:${clamp(r * 100, 0, 100)}%"></i></span>`}<b>${esc(pg.replace(/(\d)\/(\d)/g, '$1／$2'))}</b></div>` : ''; }
 function tmCard(h){ const o = h.mission, k = h.act === 'mission' && tmKind(o);
-  if (!k && o && !o.rescue && !o.favor && (h.act === 'mission' || h.dayOut)) { const w = typeof mWin === 'function' ? mWin(o) : null, nt = typeof nightJob === 'function' && nightJob(o);   // §F3-序 v23.04（Duet v23.03 第 3 局：接了「夜間巡邏」，排程寫 0 件、看不到）：不用打的委託、晚上才上工的，也列「正在做」
-    return `<div class="duty"><div class="row"><b>正在做：${esc(o.n)}</b><span class="dg g" style="font-size:12px">${nt && w ? `晚上 ${fmtH(w[0])} 上工` : '做到完'}</span></div>${h.dayOut ? `<div class="row" style="font-size:12px;margin-top:4px"><span>白天先去打怪，傍晚回來</span></div>` : ''}</div>`; }
-  if (!k) return '';
-  const L = o.lv || {}, prog = L.total ? `打倒 ${L.kills || 0}／${L.total}` : '';
-  if (typeof withPerson === 'function' && withPerson(o)) return `<div class="duty"><div class="row"><b>正在做：${esc(o.n)}</b><span class="dg g" style="font-size:12px">做到完</span></div><div class="row" style="font-size:12px;margin-top:4px"><span>${prog ? prog + '・' : ''}有人跟著他，天黑也不回家、不撤退</span></div></div>`;   // v22.05（開發者 12/15）：救援、護送、守衛伐木工人：沒有叫回來
-  if (k === 'timed') return `<div class="duty risk"><div class="row"><b>正在做：${esc(o.n)}</b><span class="dg r" style="font-size:12px">限時・剩 ${h.actDays} 週</span></div><div class="row" style="font-size:12px;margin-top:4px"><span>${prog ? prog + '・' : ''}時間到沒做完就失敗</span></div></div>`;
-  return `<div class="duty"><div class="row"><b>正在做：${esc(o.n)}</b><span class="dg g" style="font-size:12px">不限時</span></div>
-    <div class="row" style="font-size:12px;margin-top:4px"><span>第 ${tmEl(o)} 週（預計 ${tmShow(o)} 週）${prog ? '・' + prog : ''}</span>${L.done ? '' : `<button class="pb${RC_ARM ? ' r' : ''}" data-b="recall" style="min-height:40px;font-size:16px;padding:0 12px">${RC_ARM ? '確定叫回來？' : '叫回來'}</button>`}</div>
-    <div style="font-size:12px;color:#8a7560;margin-top:4px">叫回來＝放棄這個任務，沒有報酬</div></div>`; }
+  if (RC_ARM && (!o || k !== 'open')) RC_ARM = 0;
+  if (!o || !(k || (!o.rescue && !o.favor && (h.act === 'mission' || h.dayOut)))) return '';
+  const w = !k && typeof mWin === 'function' ? mWin(o) : null, nt = !k && typeof nightJob === 'function' && nightJob(o), wp = k && typeof withPerson === 'function' && withPerson(o), L = o.lv || {}, el = tmEl(o), sh = tmShow(o);
+  const tag = wp ? ['', '做到完'] : k === 'timed' ? ['r', `剩 ${h.actDays} 週`] : k ? ['', '不限時'] : ['', nt && w ? `晚上 ${fmtH(w[0])} 上工` : '做到完'];   // §F3-序 v23.04：不用打的、晚上才上工的也列
+  const note = wp ? '天黑也不回家，陪到最後' : k === 'timed' ? '時間到沒做完就失敗' : k ? `第 ${el} 週・預計 ${sh} 週` : h.dayOut ? '白天先去打怪，傍晚回來' : '';
+  const can = k === 'open' && !wp && !L.done, arm = can && RC_ARM && RC_ARM === (o.id || 1);
+  return `<div class="pb ns qk qs4 tmc${k === 'timed' && !wp ? ' risk' : ''}"><div class="q4h"><span class="qsi">${qIcon(o, !!o.ag)}</span><div><b>${esc(o.ag === 'arena' ? o.n || '' : (o.n || '').replace(/^[^：]*：/, ''))}</b></div><span class="tmct ${tag[0]}">${tag[1]}</span></div>
+    ${k ? tmBar(misPg(h)) : ''}${arm ? `<div class="tmcq"><span>叫他回來，這件就放棄了，沒有報酬</span><div><button class="pb r" data-b="recall">叫回來</button><button class="pb" data-b="recallno">繼續做</button></div></div>`
+      : note || can ? `<div class="tmcf"><span>${note}</span>${can ? '<button class="pb" data-b="recall">叫回來</button>' : ''}</div>` : ''}</div>`; }
 function tmRecall(){ const h = H(), o = h.mission; if (h.act !== 'mission' || tmKind(o) !== 'open' || (typeof withPerson === 'function' && withPerson(o))) { RC_ARM = 0; return; }
-  if (!RC_ARM) { RC_ARM = 1; setTimeout(() => { RC_ARM = 0; }, 4000); return; }
+  if (RC_ARM !== (o.id || 1)) { RC_ARM = o.id || 1; return; }
   RC_ARM = 0; if (typeof taCut === 'function' && taCut()) { toast('他已經要回去了'); return; }   // §D4-4：性格動作演到一半，先照算
-  if (o.lv && o.lv.endWait) return; tmQuit(h, o, 'boss'); say(pickS(['好，我回去了', '收到，馬上回去'])); }
+  if (o.lv && o.lv.endWait) { toast('快打完了，等一下'); return; } tmQuit(h, o, 'boss'); say(pickS(['好，我回去了', '收到，馬上回去'])); }
 
 // ---------- v21.28 退休照「預計年資」（開發者 12/11 下午，清單 93～97）----------　§J5-1 §A1-3
 // 簽約時抽一個基本年資（約 8 年，看性格），之後照受傷和舊傷、心情和壓力、信任和陪伴、戀愛結婚加減，落在 6～10 年。數字都是暫定。
