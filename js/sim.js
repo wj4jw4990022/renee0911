@@ -209,7 +209,7 @@ const Q_OUT = ['duel', 'purse', 'shady', 'raid', 'kidnap'];
 // v20.82（開發者 12/7「跳出來的頻率太高」選甲）：一天最多問 1 題；重要的（大事、受傷、委託、感情……）照問，下面這些小事額度用完就不問，交給他自己決定（跟你不說話一樣）
 const Q_MINOR = ['daily', 'lzJoin', 'interview', 'favor', 'selfTask', 'visitNpc'];
 const qUsed = () => S.qN && S.qN.d === dk() ? S.qN.n : 0;   // v21.49（開發者 12/12 選甲）：小事額度照週，一週 1 題
-const Q_FOLLOW = ['lzTalk', 'lzOT', 'raceBet', 'raceAmt'];   // 接著上一題問的（陪他去了、到了地方再問一句），算同一題
+const Q_FOLLOW = ['lzTalk', 'raceBet', 'raceAmt'];   // 接著上一題問的（陪他去了、到了地方再問一句），算同一題
 function qCount(){ if (typeof statPop === 'function' && statPop('q') && S.q) S.q.stc = 1;   /* v21.49：記下這題算過，轉成大事時退掉（statUnq） */ if (S.q && Q_FOLLOW.includes(S.q.key)) return; S.qN = { d:dk(), n:qUsed() + 1 }; }
 function qSkip(q){ if (!Q_MINOR.includes(q.key) || qUsed() < 1 || ((typeof t1On === 'function' && t1On()) && (q.data || {}).id === 't1eat')) return false;   /* v22.58：新手第一個月那個固定泡泡不算額度 */ if (q.key === 'selfTask' && (S.autonomy || 'ask') === 'ask') return false;   /* v22.53（第 6 件甲）：方針「先問我」時，他想接委託一定問，不算小事額度 */ if (typeof mealQ === 'function' && mealQ(q)) { mealUnask(q); return true; } if (typeof dqUnseen === 'function') dqUnseen(q);   /* v23.06：早餐那題額度用完＝沒問成，不算問過、不替你選 */ try { (QH[q.key] || (() => {}))(-1, q.data); } catch (e) { console.error(e); } return true; }
 // v21.00（開發者 12/8「勇者明明回老家，卻跳出問題要選擇」）：他人不在（回老家、失聯、私事……）時，他當面問你的題先排著，回來再問；別人來找你的照問
@@ -1190,7 +1190,7 @@ function refreshOffers(){
   tmSweep();   // v18.52：限時的報酬 ×1.3
   $('dQuest').classList.add('on');
 }
-// v18.33（12/1 開發者「陪他去」D）：不陪他、你在事務所加班「多找一個委託」：照一般委託的算法多加一件
+// 別人介紹的委託（公會聽來的，life.js LZ_TALK、map.js lzSettle）：照一般委託的算法多加一件
 function offerOne(){ const rk = (1 + rkx() * .25) * (isFr('guild') ? 1.1 : 1);
   const [z1, c1] = boardCell(powerS(H()), 1.35, 9, []), o = layerOffer(z1, c1, S.day * 10 + 7 + (S.offers.length % 10) / 10, 'safe', rk);   // v20.40：綁層
   S.offers.push(o); $('dQuest').classList.add('on'); return o; }
@@ -2895,7 +2895,7 @@ function dateMake(h, k, src, me){ const pay = ((src === 't' ? TALK : BOND).find(
   addMsg('me', me); const now = typeof lzFree === 'function' && lzFree(h);
   TALKN++; try { say(now ? pickS(['好啊，走吧', '現在嗎？好，走']) : pickS(['好啊，晚上見', '好，收工後去找你', '嗯，今晚見'])); } finally { TALKN--; }
   toast((now ? '約好了，這就去' : '約好了，今晚收工後去') + (pay ? now ? '（回來才算錢）' : '（去了才算錢）' : '')); renderAll(); }
-function dateSettle(h){ const d = h.date; if (!d) return; h.date = null;
+function dateSettle(h){ const d = h.date; if (!d) return; h.date = null; h.soloN = 0;   /* §I2-3f */
   if (d.src === 't') { const T0 = TALK.find(t => t.k === d.k); if (T0) talkFire(h, T0, 2); }
   else if (typeof bondFire === 'function') { const B0 = BOND.find(b => b.k === d.k); if (B0) bondFire(h, B0, 1); }
   if (typeof heartDate === 'function') heartDate(h, d.k); }   // v21.40：那晚他可能自己開口

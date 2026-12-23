@@ -34,6 +34,7 @@ const WHYK = {
   wishNo:{ ic:'空心', do:'cheer', t:'心願落空了' },
   reject:{ ic:'空心', do:'date', t:x => (x.n || '告白') + '被拒絕了' },
   gone:  { ic:'空心', do:'date', t:x => `捨不得${x.n || '朋友'}` },
+  solo:  { ic:'空心', do:'date', t:'你好幾次沒陪他' },   // §I2-3f
   secret:{ ic:'說話', do:'ask', sec:1, t:(x, h) => { const w = whyTold(h); return w ? `他說過：${w}` : '他沒有說'; } },
   meal:  { g:1, ic:'雞腿', t:x => '你' + whyNight(x, '請他吃飯') },
   drink: { g:1, ic:'杯子', t:(x, h) => youth(h) ? '你請他喝了一杯果汁' : '你請他喝了一杯' },

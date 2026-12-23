@@ -77,7 +77,7 @@ function hStats(h){
   let atk = (8 + h.lv * 3.2) * (g.w ? watk : .8) * wt.m * c.atk * JOB_ATK[job] * ageMul(h) * fb.all;
   if (hasP(h, 'lame')) atk *= [.85, .9, .95][h.aid || 0];
   if (setAtk) atk *= 1 + setAtk / 100;   // v22.04：套裝的攻擊加成
-  atk *= 1 + ch(h, 'pw') + (h.boost || 0) + ((h.sharp || 0) > S.day ? .03 : 0) + ((h.tune || 0) > dk() ? .05 : 0);   // v18.33：你加班幫他保養裝備，隔天攻擊 +5%
+  atk *= 1 + ch(h, 'pw') + (h.boost || 0) + ((h.sharp || 0) > S.day ? .03 : 0) + ((h.tune || 0) > dk() ? .05 : 0);   // tune：v23.33 以前「加班幫他保養裝備」留下的，舊存檔照舊到期，現在沒有地方會再給（§I2-3f）
   if (h.sta < 20) atk *= .7; else if (h.sta < 40) atk *= .88;
   if (h.health < 50) atk *= .85;
   if (hasT(h, 'rash')) s.aspd += h.trait === 'rash' ? 5 : 2.5;   // v19.0：急躁出手稍快

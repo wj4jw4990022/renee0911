@@ -254,18 +254,19 @@ function lzJoinAsk(h){   // v21.01（開發者 12/8「經紀人出去談案子�
 QH.lzJoin = function(i){
   const h = H(), z = S.lz;
   if (!z || z.day !== dk()) return;
-  if (i === 1) { ask('lzOT', '（你回事務所加班，今晚要做什麼？）', ['多找一個委託', '整理帳目', `幫${pron(h)}保養裝備`], {}, 1); return; }   // v18.33（12/1 開發者「陪他去」D）：不陪就加班，三選一
+  if (i === 1) { lzSolo(h, z); return; }   // §I2-3f 方絢 12/23 選丙：不陪就只是不陪，不再問加班、沒有好處
   if (i !== 0) return;
-  z.with = 1; V.pan = null; V.look = null; h.withN = (h.withN || 0) + 1; (h.talked = h.talked || {}).with = S.day;   // v21.26：陪他去也算陪過，不再跳「很久沒陪」
+  h.soloN = 0; z.with = 1; V.pan = null; V.look = null; h.withN = (h.withN || 0) + 1; (h.talked = h.talked || {}).with = S.day;   // v21.26：陪他去也算陪過，不再跳「很久沒陪」
   say(typeof lzDnWait === 'function' && lzDnWait(h, z) ? pickS(['好啊！我先回家吃飯，吃完去找你', '嘿嘿，那我吃完晚餐就出門']) : pickS(['你也要來？好啊！', '嘿嘿，有你陪真好', '那走吧']));   /* v23.07：先回家吃晚餐的，說吃完再去 */ if (typeof keepEcho === 'function') setTimeout(() => keepEcho('talk'), 6000);
 };
-// v18.33（12/1 開發者「陪他去」D）：你在事務所加班：多一個委託／多 20～50 金／保養裝備（隔天攻擊 +5%）
-QH.lzOT = function(i){
-  const h = H(); if (i < 0) return;
-  if (i === 0) { const o = offerOne(); sys(`（你翻了一晚的信件，找到一件委託「${o.n}」）`); }
-  else if (i === 1) { const g = ri(20, 50); S.gold += g; finAdd('other', g); sys(`（你把帳目整理好，追回一筆漏收的錢：+${g} 金）`); }
-  else { h.tune = dk() + 2; sys(`（你把${h.name}的裝備擦乾淨、上好油，明天${pron(h)}的攻擊高一點）`); }
-};
+// §I2-3f（方絢 12/23「只是沒陪勇者就能夠有好康，很奇怪」選丙）：你說不陪，他回一句就自己去；連續第三次說不陪，他會在意，心情 −3，次數重算。
+// 陪過他（map.js lzSettle）、約過他（sim.js dateSettle）就從頭算；沒點泡泡、按「不說話」不算
+function lzSolo(h, z){
+  h.soloN = (h.soloN || 0) + 1;
+  if (h.soloN >= 3) { h.soloN = 0; adj('mood', -3); whyAdd('solo', 3); say('老闆最近好忙喔'); return; }
+  const at = LZ[z.k] && (LZ[z.k].g[0] === 'home' || (LZ[z.k].g[1] ? V.inside === LZ[z.k].g[0] : lzAt(h, z.k)));   // 已經到了、或本來就在家：不說「去」
+  say(typeof lzDnWait === 'function' && lzDnWait(h, z) ? '好，那我吃完晚餐自己去' : at ? '好，那我自己待一下' : pickS(['好，那我去囉', '嗯，那我自己去']));
+}
 function lzWithEnd(h, z, b0){
   // 效果比他自己去多 50%、信任 +2；陪第 5、10 次說心裡話
   [['mood', 1], ['stress', -1]].forEach(([k, g]) => { const d = h[k] - b0[k]; if (d * g > 0) h[k] = clamp(h[k] + d * .5, 0, 100); });
