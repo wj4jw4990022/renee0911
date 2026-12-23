@@ -240,6 +240,7 @@ function roadDraw(A, now){ fitCanvas(); const g = ctx, sc = cv.width / 180, W = 
   if (wet) { const n = wx === 'storm' ? 90 : 60, v = wx === 'storm' ? 2.6 : 3.4; R(0, 0, W, HT, wx === 'storm' ? 'rgba(20,30,50,.26)' : 'rgba(40,60,90,.13)'); for (let i = 0; i < n; i++) { const y = (i * 83 + now / v) % (HT + 10) - 8, x = ((i * 47 - y * .5 * dir - sx * .5) % 200 + 200) % 200 - 10; R(x, y, 1, 3, 'rgba(210,228,255,.6)'); R(x - dir, y + 3, 1, 3, 'rgba(210,228,255,.6)'); } }   // 雨斜斜往後飄（他往前衝）
   if (snow) for (let i = 0; i < 46; i++) { const y = (i * 37 + now / 22) % HT, x = ((i * 61 + Math.sin(now / 700 + i) * 6 - dir * now / 14) % 190 + 190) % 190 - 5; R(x, y, i % 4 ? 1 : 2, i % 4 ? 1 : 2, 'rgba(255,255,255,.92)'); }
   const hr = hourOf() % 24; if (hr >= 18.5 || hr < 6) R(0, 0, W, HT, `rgba(20,24,60,${hr >= 23 || hr < 6 ? .42 : hr >= 20 ? .32 : .16})`);
+  if (hr >= 18.5 || hr < 6) { const c = capLitOf('castle', CA.castle(1), CA.castle(1).width, CA.castle(1).height); if (c) g.drawImage(c, Math.round(284 - sx * .4), hz + 3 - c.height); }   // 王都的窗戶晚上亮著
   const fa = Math.max(0, 1 - A.c / 260, 1 - (A.dur - A.c) / 260); if (fa > 0) R(0, 0, W, HT, `rgba(18,22,31,${Math.min(1, fa)})`);
   g.setTransform(cv.width / 360, 0, 0, cv.width / 360, 0, 0); g.font = 'bold 13px Cubic11, sans-serif'; g.textAlign = 'center'; const tx = '點一下跳過', tw = g.measureText(tx).width + 16, ty = GY * 2 + 66; g.fillStyle = 'rgba(16,20,30,.7)'; g.fillRect(180 - tw / 2, ty - 15, tw, 21); g.fillStyle = '#fff6e8'; g.fillText(tx, 180, ty); g.textAlign = 'left'; }
 

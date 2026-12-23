@@ -1124,7 +1124,8 @@ function drawMap(now){
       { const t = ctx.getTransform(), Y = Math.round(hy0) - 8; HERO_SCR = { x:t.a * Math.round(hx0) + t.e, y:t.d * Y + t.f, r:18 * t.a, at:now }; if (ride === 'hide') HERO_TOP = { up:22 * t.d, at:performance.now() }; }   // v21.53：坐驛馬車時不畫他，「？」貼著車頂
         // v19.29：記住他畫在畫面哪裡（村子、野外都記），點他用這個判斷
       const am = view === 'vil' && !lying ? arenaMode(h) : null, pm = view === 'vil' && !lying && !am ? plazaPose(h, now) : null;
-      if (pm) { drawSprite(ctx, h, Math.round(hx0), Math.round(hy0) - pm.hop, false, now, { moving:false, left:pm.left, expr:pm.expr || 'happy', noEmo:!!pm.expr }); if (pm.hand) pm.hand(Math.round(hx0), Math.round(hy0)); }   // v17.51：代言、綜藝、見粉絲
+      if (view === 'vil' && !lying && f6Hero(h, Math.round(hx0), Math.round(hy0), now, am)) {}   // §H0-細：試刀、抓小偷的動作（feel6.js）
+      else if (pm) { drawSprite(ctx, h, Math.round(hx0), Math.round(hy0) - pm.hop, false, now, { moving:false, left:pm.left, expr:pm.expr || 'happy', noEmo:!!pm.expr }); if (pm.hand) pm.hand(Math.round(hx0), Math.round(hy0)); }   // v17.51：代言、綜藝、見粉絲
       else if (view !== 'vil' && RAID && h.act === 'camp') crHero(h, Math.round(hx0), Math.round(hy0), now);   // 紮營夜襲（arenafx.js）
       else if (am && am.fight && am.kind !== 'smith') arDrawHero(h, Math.round(hx0), Math.round(hy0), now, am);   // §D1-5-2 鬥技場、特訓（arenafx.js）
       else if (am && am.fight) { const R = arenaRound(now, am.kind); let ox = 0; if (R.p > .1 && R.p < .38) ox = 3;   // 鐵匠鋪試刀：踏步揮擊

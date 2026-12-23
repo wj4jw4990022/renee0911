@@ -163,7 +163,7 @@ const DLYD = {
         dlySp(DLY_P.band1, b1, y - hop * .8, now, { left:s > 0 && run === 0, moving:run > 0, expr:'angry', atkT:!P.win && dlyIn(p, 2600, 3400) ? now - (p - 2600) : undefined }); });
       if (dlyIn(p, 700, 2600)) dlySay(T.x + s * 22, y - 34, '錢留下！');
       if (P.win && dlyIn(p, 4400, 6000)) dlySay(T.x + s * 22, y - 34, '哇啊——快跑！');
-      if (!P.win) { const k = dlyK(p, 3400, 4400); if (k > 0 && k < 1) dlyPurse(tfLerp(T.x + s * 4, b0, k), y - 12 - Math.sin(k * Math.PI) * 14); else if (k >= 1) dlyPurse(b0 + (s > 0 ? -4 : -2), y - 12);
+      if (!P.win) { const k = dlyK(p, 3400, 4400); if (k > 0 && k < 1) dlyPurse(tfLerp(T.x + s * 4, b0, k), y - 12 + 9 * k - Math.sin(k * Math.PI) * 14); else if (k >= 1) dlyPurse(b0 + (s > 0 ? -4 : -2), y - 3);
         for (let i = 0; i < 4; i++) { const c = dlyK(p, 3500 + i * 120, 4500 + i * 120); if (c > 0 && c < 1) dlyCoin(tfLerp(T.x + s * 4, b0, c) + i * 2 - 3, y - 14 - Math.sin(c * Math.PI) * (10 + i * 3)); }
         if (dlyIn(p, 5600, 7400)) dlySay(b0, y - 34, '嘿嘿，謝啦！'); } },
     pose(T, p, now){ const P = T.pre || {}, s = T.side, hit = P.win && dlyIn(p, 2600, 4600);
