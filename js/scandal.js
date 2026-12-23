@@ -210,7 +210,9 @@ function scCluesHTML(d, h){ return `<div class="scC"><b>你打聽到的</b>${scC
 function scOpen(d, h){ if (d.leak) return '……老闆，對不起，又上新聞了。這次壓不住了。'; const { s, v } = scStory(d, h);
   return scFill(d.fake ? s.fake : d.att === 'unfair' ? s.unfair : d.att === 'shrug' ? s.shrug : s.sorry, v); }
 // 劇場：先問清楚（兩輪，各四句），他怎麼回看是不是被抹黑、信任、態度
-function scEvent(d, h){ const { s, v } = scStory(d, h), f = t => scFill(t, v), tell = d.att === 'sorry' || h.trust >= 60;
+// 少年不說喝酒（方絢 12/23）
+const SC_Y = [['跟傭兵喝到很晚', '跟傭兵聊到很晚'], ['喝醉的時候答應的', '快睡著的時候答應的']], scY = (t, h) => youth(h) ? SC_Y.reduce((x, [a, b]) => x.split(a).join(b), String(t)) : t;
+function scEvent(d, h){ const { s, v } = scStory(d, h), f = t => scFill(scY(t, h), v), tell = d.att === 'sorry' || h.trust >= 60;
   const ask = d.fake ? f(s.alibi) : tell ? f(s.truth) : f(s.dodge);
   const isIt = d.fake ? '假的！全部都是假的！……你相信我吧？' : d.att === 'sorry' ? '……大部分是真的。' : d.att === 'shrug' ? '是真的啊。可是沒有報紙寫得那麼誇張。' : f(s.half);
   const care = hx(h, 'E') >= .6 ? '……我一直在想，大家現在都怎麼看我。走在路上都不敢抬頭。' : h.trust >= 60 ? '有你問這句，我就還好。' : '還好啦。只是出門要戴帽子。';

@@ -59,5 +59,15 @@ const A = {
     each(c, (ch, b) => { tones(ch).forEach(m => { const { L, R } = I.strings(m - 12, 8 * c.e8, { attack: .6, release: 1, bright: .5 }); c.pad.addStereo(L, R, c.T(b), .07); });
       c.bass.addMono(I.bass(root(ch) - 12 + 12, 8 * c.e8, { bright: .3, sub: 1 }), c.T(b), .45);
       c.drums.addMono(I.timpani(root(ch) - 12 + 12, { decay: 1.4 }), c.T(b), .5); if (b % 2) c.drums.addMono(I.timpani(root(ch) + 7 - 12 + 12, { decay: .9 }), c.T(b, 6), .3); }); c.wet = .7; },
+  // 王都（方絢 12/23 選「王都另外做一首新的」）：城裡熱鬧又有點隆重。木吉他旋律配弦樂，後半加圓圓的銅管；手鼓輕輕走，每四小節一聲遠遠的鐘樓
+  cap: c => { c.notes.forEach(n => { const b = n.t / (8 * c.e8), x = I.guitar(n.m, n.dur + .4, { bright: .8, sustain: .997, seed: n.t * 100 | 0 }); c.lead.addMono(x, n.t, 2.6, .12); c.send.addMono(x, n.t, .5);
+      const s = I.strings(n.m, n.dur, { attack: .08, release: .35, bright: .7 }); c.keys.addStereo(s.L, s.R, n.t, .05); c.send.addStereo(s.L, s.R, n.t, .04);
+      if (b >= 8) { const h = I.brassNote(n.m - 12, n.dur * .95, { bright: .45 }); c.lead.addStereo(h.L, h.R, n.t, .1); c.send.addStereo(h.L, h.R, n.t, .08); } });
+    each(c, (ch, b) => { const t = tones(ch); t.forEach(m => { const { L, R } = I.strings(m, 8 * c.e8 + .2, { attack: .4, release: .7, bright: .55 }); c.pad.addStereo(L, R, c.T(b), .05); });
+      [0, 4].forEach((q, i) => c.bass.addMono(I.pizz(root(ch) + (i ? 7 : 0)), c.T(b, q), .6));
+      [2, 3, 6, 7].forEach((q, i) => c.keys.addMono(I.guitar(t[i % 3] + 12, .4, { bright: .5, seed: b * 8 + q }), c.T(b, q), .9, -.35));
+      [['dha', 0, .26], ['na', 2, .12], ['dha', 4, .2], ['na', 6, .12], ['na', 7, .09]].forEach(([s, q, v]) => c.drums.addMono(I.tabla(s, { midi: 57, seed: b * 8 + q }), c.T(b, q), v, .15));
+      for (let i = 0; i < 8; i++) c.drums.addMono(I.shaker(i % 2 ? .5 : .9, b * 8 + i), c.T(b, i), .035, .35);
+      if (b % 4 === 0) { const d = I.bell(293.66, 1.6, 1.6, 2.0); c.fx.addMono(d, c.T(b), .07, .5); c.send.addMono(d, c.T(b), .18); } }); c.wet = .6; c.room = .84; },
 };
 for (const k of (process.argv[2] ? process.argv.slice(2) : Object.keys(A))) render(k, A[k]);

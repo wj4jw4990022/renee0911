@@ -106,9 +106,26 @@ function bqHide(){ const h = H(); if (S.agOut) return true;   // §H9-1a v23.14�
   if (performance.now() - ENC_AT < 250) return true;   // 路上的旅人、商人正在跟他說話，不蓋住那句
   return !h || offline || !!S.q || bqSleep(h) || bqCover() || (typeof DR !== 'undefined' && !!DR) || $('app').classList.contains('drama') || (typeof meetHold === 'function' && meetHold())
     || (typeof heroHidden === 'function' && heroHidden(h)) || (typeof sheetT !== 'undefined' && !!sheetT) || (typeof gjAt === 'function' && gjAt(h)) /* v22.24：在鐵匠鋪看敲打那十秒先收起來 */ || ['dead', 'retired', 'left', 'dying'].includes(h.act); }
+// §I2-7 89-21（方絢 12/23「五件都照表改」）：他受重傷躺上床，頭上的「？」先收進 S.bqBed，不替你選；出院後第一個早上再冒，重新留滿 20 秒
+//   當天才有意義的（早餐、今晚去哪、累不累、比腕力、守夜……）安靜收掉，不選、不扣錢、不寫紀錄；寫給家裡的信收回去，好了再拿來（letter_home.js）
+const BQ_BEDK = ['kid', 'purse', 'gateBub'], BQ_BEDD = ['stage', 'sharpen', 'hair', 'home', 'rival', 'fanmail', 'lonely', 'broke', 'doubt', 'thanks', 'bday', 'pickles', 'book'];
+function bqBedIn(b){ const h = H(), k = b.q.key, id = (b.q.data || {}).id;
+  if (!h || h.act !== 'bed' || (b.hn && h.name !== b.hn) || k === 'tutHi' || id === 't1eat' /* 這兩題有自己的收法（下面） */) return false;
+  if (k === 'letter') h.ltrDue = { t:b.q.data.t, d:S.day };
+  else if (BQ_BEDK.includes(k) || (k === 'daily' && BQ_BEDD.includes(id))) S.bqBed = { q:b.q, hn:h.name };
+  S.bq = null; bqDraw(); save(); renderAll(); return true; }
+// 隔了一陣子，還說得通嗎（有對象了就不問「我是不是很差勁」、守門打掉了就不問要不要打）；條件裡有抽籤的多試幾次
+function bqBedOk(q){ try { const h = H(), d = q.data || {}; if (q.key === 'gateBub') return gateOn(d.z); if (q.key !== 'daily' || d.id === 'stage' || d.id === 'hair' /* 原本只在不接委託的早上問，出院後不挑 */) return true;
+  const e = DQ.find(x => x.id === d.id); if (!e) return false; for (let i = 0; i < 40; i++) if (e.c(h)) return true; return false; } catch (e) { return false; } }
+function bqBedTick(){ const w = S && S.bqBed, h = S && H(); if (!w || offline || OFFP || !h) return;
+  if (h.name !== w.hn || ['dead', 'retired', 'left', 'dying'].includes(h.act)) { S.bqBed = null; return; }
+  const hr = hourOf(); if (h.act === 'bed' || h.bedDays > 0 || hr < 7 || hr >= 11 || S.bq || S.q || S.agOut || popBusy() || uiBusy() || bqHide()) return;
+  const q = w.q; S.bqBed = null; if (!bqBedOk(q)) { save(); return; }
+  delete q.bub; q.bid = Date.now() + '' + Math.floor(Math.random() * 1e4); S.bq = { q, hn:h.name, wk:dk(), h0:hr, slot:'am', seen:0, fade:0, bk:1 }; bqDraw(); save(); }
 function bqTick(){
   const now = Date.now(), dt = Math.min(1000, now - bqLast); bqLast = now;
-  try { const b = S && S.bq; if (!b || offline) return;
+  try { bqBedTick(); const b = S && S.bq; if (!b || offline) return;
+    if (!b.open && bqBedIn(b)) return;
     if (!H() || (b.hn && H().name !== b.hn)) { S.bq = null; bqDraw(); return; }   // 換代了：上一代的泡泡丟掉，不掛到新勇者頭上
     if (b.open) { if (S.q && S.q.bid === b.q.bid) return; b.open = 0; }
     // 框開著：時間停住、不倒數；重新整理後框不見了，泡泡回到頭上

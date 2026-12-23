@@ -56,8 +56,8 @@ const DQ = [
     r:[h => { h.halfDay = dk(); h.lateStart = dk(); h.kidSick = dk(); adj('mood', 2); adj('trust', 1); }, h => { if (S.gold >= 60) { S.gold -= 60; finAdd('care', -60); adj('trust', 3); adj('mood', 3); } }, h => { adj('stress', 6); adj('mood', -5); if (dw(h, 'family')) adj('trust', -3); }] },
   { id:'ride', am:1, c:h => h.act === 'hunt' && typeof horseOk === 'function' && horseOk(h), t:h => `今天想先騎${h.horse.name}出去兜一圈再上工`, o:['去吧', '直接上工'], def:0,
     r:[h => { h.horse.bond = Math.min(100, (h.horse.bond || 0) + 3); adj('mood', 3); h.lateStart = dk(); }, h => { adj('mood', -1); }] },
-  { id:'hair', am:1, c:h => h.act !== 'mission' && chance(.25), t:() => '頭髮好長了，想去剪一下（15 金）', o:['去剪吧，我請', '留長也不錯'], def:0,
-    r:[h => { if (S.gold >= 15) { S.gold -= 15; finAdd('treat', -15); adj('mood', 3); } }, h => { adj('mood', hx(h, 'O') > .6 ? 2 : -1); }] },
+  { id:'hair', am:1, c:h => h.act !== 'mission' && chance(.25), t:() => '頭髮好長了，想去剪一下（15 金）', o:['去剪吧，我請', '你自己付', '留長也不錯'], def:1,   /* 89-30（方絢 12/23）：多一個「你自己付」，沒回也當這個（跟早餐一樣） */
+    r:[h => { if (S.gold >= 15) { S.gold -= 15; finAdd('treat', -15); adj('mood', 3); } }, h => { if ((h.wallet || 0) < 15) { adj('mood', -1); say(pickS(['錢包說不行……再留長一點好了', '……我翻了翻錢包。頭髮，你再長一下'])); return; } h.wallet -= 15; adj('mood', 2); }, h => { adj('mood', hx(h, 'O') > .6 ? 2 : -1); }] },
   { id:'lucky', am:1, c:h => h.act === 'hunt' && chance(.3), t:() => '今天感覺手氣很好！', o:['那就多打一點', '別得意忘形'], def:0,
     r:[h => { adj('mood', 2); adj('sta', -5); gainExp(expNeed(h.lv) * .03); }, h => { h.carefulNext = 1; adj('mood', -1); }] },
   { id:'fanmail', am:1, c:h => h.lv >= 5 && S.fame >= 50 && chance(.35), t:() => '收到粉絲的信了！要回信嗎？', o:['回吧', '太忙了，先放著', '我幫你回'], def:h => hx(h, 'X') > .5 ? 0 : 1,
@@ -117,7 +117,7 @@ const DQ = [
 function dqFriend(h){ const fs = S.npcs.filter(n => n.alive && !n.dark && !['rival', 'rival2'].includes(n.role) && n.aff >= 50 && n.id !== h.partner && !((n.sick || 0) > dk())); return fs.length ? fs[S.day % fs.length] : null; }
 const DQ_POST = ['zone', 'tired', 'trick', 'lucky', 'rival', 'rain'];   // §A3-4：在據點、營地醒來的早上，只問跟打怪有關的（剪頭髮、小孩發燒那些要在村子裡才問）
 function dqAsk(h, slot){
-  if (S.q || offline || h.bedDays > 0 || h.act === 'bed') return false; if (typeof t1On === 'function' && t1On()) return t1Dq(h, slot); if (typeof t1Safe === 'function' && t1Safe()) return false;   /* v22.70：新手第 2 個月也不出隨機的頭上泡泡；v23.06（第一階段檢查 C）：選「不用教」的前兩個月也不出 */   /* v22.58：新手第一個月只出第 2 週那一個固定的泡泡 */   // v21.26（試玩報告）：躺在診所時不問早餐這種小事
+  if (S.q || offline || h.bedDays > 0 || h.act === 'bed' || S.bqBed || (S.bq && S.bq.bk) /* 89-21：住院前那題還等著問，先不出新的 */) return false; if (typeof t1On === 'function' && t1On()) return t1Dq(h, slot); if (typeof t1Safe === 'function' && t1Safe()) return false;   /* v22.70：新手第 2 個月也不出隨機的頭上泡泡；v23.06（第一階段檢查 C）：選「不用教」的前兩個月也不出 */   /* v22.58：新手第一個月只出第 2 週那一個固定的泡泡 */   // v21.26（試玩報告）：躺在診所時不問早餐這種小事
   if (stgAsk(h)) return true;   // v21.54：剛換了人生階段，先問這一題
   S.dqLast = S.dqLast || {};   // v20.99（12/8 試跑：剪頭髮連兩個月問）：同一件小事至少隔半年才再問
   const pool = DQ.filter(q => q[slot] && (slot !== 'am' || !atPost(h) || DQ_POST.includes(q.id)) && dk() - (S.dqLast[q.id] ?? -99) >= 6 && (() => { try { return q.c(h); } catch (e) { return false; } })());
@@ -133,9 +133,10 @@ QH.daily = function(i, d){
   if (d && d.id === 'stage') return stgAns(i, d);   // v21.54
   const h = H(), q = DQ.find(x => x.id === d.id); if (!q) return;
   const yes = i >= 0, def = typeof q.def === 'function' ? q.def(h) : q.def, k = yes ? i : def;
-  if (yes) { if (k === def) adj('trust', 1); else h.dqNo = (h.dqNo || 0) + 1; }   // 答應他想要的（他自己會選的那個）信任 +1；常拒絕他就比較少開口
+  const pay2 = d.id === 'meal' || d.id === 'hair', treat = yes && pay2 && k === 0, own = yes && d.id === 'hair' && k === 1, short = yes && pay2 && k === 1 && (h.wallet || 0) < (d.id === 'hair' ? 15 : 20);   // 89-30：你請客不算拒絕他（也不會嘆氣）；剪頭髮叫他自己付，不加信任也不算拒絕；他付不出來時不再接一句開心的
+  if (yes) { if (own) ; else if (k === def || (treat && d.id === 'hair')) adj('trust', 1); else if (!treat) h.dqNo = (h.dqNo || 0) + 1; }   // 答應他想要的（他自己會選的那個）信任 +1；常拒絕他就比較少開口
   try { q.r[k] && q.r[k](h); } catch (e) { console.error(e); }
-  if (typeof dqReact === 'function') dqReact(q, h, k, def, yes);   // v20.51：回答後照個性接一句
+  if (typeof dqReact === 'function') dqReact(q, h, treat ? def : k, def, yes && !short);   // v20.51：回答後照個性接一句
 };
 // 一天決定一次：問不問、早上還是收工後
 function dqPlan(h){

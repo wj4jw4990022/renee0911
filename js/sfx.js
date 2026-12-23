@@ -242,15 +242,19 @@ setInterval(() => { try {
 // 選單開著小一點、大事對話時更小；設定「音樂」可以關。mp3 開頭會多一小段空白，載入後找第一個有聲音的點當循環起點，才接得順
 // 每首一輪幾秒（16 小節 × 4 拍 × 60 ÷ 每分鐘拍數；tools/sfx/music.py）
 const BGM_LEN = { bgm_vil:64 * 60 / 76, bgm_rain:64 * 60 / 66, bgm_storm:64 * 60 / 80, bgm_snow:64, bgm_night:64 * 60 / 54,
-  bgm_z0:64 * 60 / 96, bgm_z1:64 * 60 / 84, bgm_z2:64 * 60 / 92, bgm_z3:64 * 60 / 72, bgm_z4:64 * 60 / 88, bgm_z5:64 * 60 / 66, bgm_z6:64 * 60 / 70 }, BGM_VOL = .3;
+  bgm_z0:64 * 60 / 96, bgm_z1:64 * 60 / 84, bgm_z2:64 * 60 / 92, bgm_z3:64 * 60 / 72, bgm_z4:64 * 60 / 88, bgm_z5:64 * 60 / 66, bgm_z6:64 * 60 / 70, bgm_cap:64 * 60 / 100 }, BGM_VOL = .3;
 // 放完一輪先停一下（研究報告：星露谷物語，比較不會聽膩）：村子晴天那首放完停 20 秒，這段只剩鳥叫（amb_birds）
 const BGM_REST = { bgm_vil:20 }; let BGM_R = null, BGM_LN = null, BGM_TH = false;   // BGM_R：{ n, until }；BGM_LN：上一次想放的那首
 // 換曲後把舊的那首從記憶體放掉（一首解開約 20MB，12 首都留著手機會吃緊；檢查員 12/20）。正在淡出的那首自己還拿著，不會斷；常用的兩首留著
 function bgmFree(n){ if (n === 'bgm_vil' || n === 'bgm_z0') return; setTimeout(() => { if (BGM_LN !== n && (!BGM || BGM.n !== n)) delete SFX_BUF[n]; }, 2000); }
 let BGM = null;   // { n, s, g }
 function bgmWant(){ try { const p = sfxPref(); if (p.mus === 0 || !SFX_ON || !SFX_AC || (typeof offline !== 'undefined' && offline) || document.hidden || !S) return null;   // 音效關掉、音樂開著也照放
-  const h = H(); if (!h || ['dead', 'retired', 'left'].includes(h.act)) return null;   // 12/20（開發者「沒有背景音樂」）：這行原本被寫進上一行的註解裡，h 沒有定義，音樂一直沒放
+  const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act) || document.querySelector('#dying.on') /* 倒下的整頁：安靜（方絢 12/23） */) return null;   // 12/20（開發者「沒有背景音樂」）：這行原本被寫進上一行的註解裡，h 沒有定義，音樂一直沒放
+  if (bgmCap(h)) return 'bgm_cap'; if (h.act === 'bed' && !h.hw) return 'bgm_night';   // 躺著養傷：放慢的豎琴那首（方絢 12/23）
   return heroMap(h) === 'vil' ? bgmVil() : bgmZone(h); } catch (e) { return null; } }
+// 人在王都（他在王都，或鏡頭正跟著你在王都）放王都那首（方絢 12/23 選「王都另外做一首新的」；tools/sfx/zones_plugin.js cap）；趕路、坐馬車照走到哪一區放
+const inCapX = x => CAP.x1 > CAP.x0 && x >= CAP.x0 && x <= CAP.x1;
+function bgmCap(h){ if (typeof ROADV !== 'undefined' && ROADV || S.road) return false; if (V.look && V.look.me) { const P = typeof agPos === 'function' && S.agOut ? agPos() : null; return !!P && P.w !== 'coach' && inCapX(P.x); } return heroMap(h) !== 'vil' && inCapX(h.x); }
 // 野外照地區換曲（方絢 12/20「不要戰鬥，換成草原、森林…依地區製作」）：打怪看他在哪一區、紮營看營地、委託看委託的區，都不是就放草原那首
 function bgmZone(h){ const z = h.act === 'hunt' ? h.zone : h.act === 'camp' ? h.campZ : h.act === 'mission' && h.mission ? h.mission.z : -1; return 'bgm_z' + (z >= 0 && z < 7 ? z : 0); }
 // 村子照天氣換曲（方絢 12/20「背景音樂依照天氣狀況變換」）：下雨（午後雷陣雨也算）、颱風、下雪各一首，其他放晴天那首；換天氣跟換地方一樣淡出淡入
