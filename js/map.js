@@ -885,12 +885,13 @@ const VPROPS = []; for (let x = 124, i = 0; x < VW - 40; x += 46 + (i * 29) % 30
 for (let i = VPROPS.length - 1; i >= 0; i--) if (VPROPS[i][1] === 'lamp') VPROPS.splice(i, 1);
 { const bs = VSLOTS.filter(b => b.t === 0); ['tavern', 'guild', 'tailor', 'stable', 'pond'].forEach(k => { const i = bs.findIndex(b => b.k === k); VPROPS.push([Math.round((bs[i].x + bs[i].w + bs[i + 1].x) / 2), 'lamp']); }); }   // 12/16：池塘右邊那根改到公會右邊（池塘和公會中間多了階梯）；大街重排後池塘和事務所中間再補一根（廣場、事務所門口晚上有燈）
 for (let i = VPROPS.length - 1; i >= 0; i--) if (VSTAIRS[0].some(s => Math.abs(VPROPS[i][0] - s.lo) < 16)) VPROPS.splice(i, 1);   // 12/16：階梯口前面不放木箱、花圃（不擋路口）
+const lampHr = x => 18.3 + VPROPS.filter(p => p[1] === 'lamp' && p[0] < x).length * .2, lampLit = x => typeof f9Lit === 'function' ? f9Lit(x) : hourOf() >= lampHr(x);   // §I4-9：路燈由左到右一盞一盞亮（18.3 點起，每盞晚 0.2 點）；有人在點的那盞，等他點著才亮
 function drawVilFront(now){
   const hr = hourOf(), bm = hr >= 23 || hr < 6 ? 'late' : hr >= 18.5 ? 'night' : 'day', hw = 180 / cam.z;
   const h = H(), hv = heroMap(h) === 'vil' && !V.inside && V.x != null ? V.x : null;
   VPROPS.forEach(([x, k]) => { if (k !== 'lamp' || x < cam.x - hw - 30 || x > cam.x + hw + 30) return;   // v19.43：路燈留著（開發者 12/6 02:18「晚上的路燈要」）；木箱、花圃、木桶、長椅照草圖 02-01 不放
     const beh = k === 'lamp' && hv != null && Math.abs(x - hv) < 13;   // v17.107：勇者走到路燈後面時，路燈變半透明（不擋住勇者）
-    if (beh) ctx.globalAlpha = .4; drawIso(ctx, 'p_' + k, x, VROAD_B + 10, k === 'lamp' ? bm : 'day'); if (beh) ctx.globalAlpha = 1; });
+    if (beh) ctx.globalAlpha = .4; drawIso(ctx, 'p_' + k, x, VROAD_B + 10, k !== 'lamp' || !lampLit(x) ? 'day' : bm === 'late' ? 'late' : 'night'); if (beh) ctx.globalAlpha = 1; });
   vilHedge(now); pondDraw(now);   // v17.90
 }
 // 小地圖：畫面最上方一條細長條，標出每棟建築、勇者位置和目前看到的範圍；點一下跳過去

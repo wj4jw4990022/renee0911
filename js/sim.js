@@ -1574,12 +1574,14 @@ function revealScandal(k, leak, fake, ai = 0){
   if (k === 'ug') { infamyAdd(8, '地下的事曝光', true); h.ugExpT = null; }   // v19.21：地下相關加惡名
   if (typeof bzS === 'function') ['guild', 'noble', 'mer'].forEach(c => { try { const b = bzS(c); b.a = Math.max(0, b.a - 3); } catch (e) {} });   // 正派客戶交情小掉
   adj('mood', -Math.round(hx(h, 'H') * 10)); adj('stress', Math.round(hx(h, 'H') * 8));   // 敏感的特別受傷
-  ev('bad', leak ? '醜聞（壓不住了）' : '醜聞', `${st ? `《勇者週報》：${st.head}` : sc.t(h)}${leak ? '。而且有人爆料你花錢壓新聞' : ''}，事務所名聲 -${hit}`);
+  const E = ['bad', leak ? '醜聞（壓不住了）' : '醜聞', `${st ? `《勇者週報》：${st.head}` : sc.t(h)}${leak ? '。而且有人爆料你花錢壓新聞' : ''}，事務所名聲 -${hit}`];
   logLife(`爆出醜聞：${sc.n}`);
   const cost = 300 + rkx() * 300;
   const att = leak ? 'sorry' : scAtt(h, k, fake);
   const d0 = { k, si, ai, ugT, fake:fake ? 1 : 0, att, leak:leak ? 1 : 0 };
-  ask('scandal', st ? scOpen(d0, h) : leak ? '……老闆，對不起，又上新聞了' : scLine(h, k, att, fake), [`讓${pron(h)}公開道歉`, `花 ${fmt(cost)} 金壓新聞`, '公開和他切割', '力挺到底'].concat(fake ? [`告${S.rivals[ai].n}誹謗`] : []), { hit, cost, k, head:st ? st.head : sc.t(h), leak:leak ? 1 : 0, att, fake:fake ? 1 : 0, ai, si, ugT }, 2);   // v19.21：被抹黑時多一個「告誹謗」
+  const A = ['scandal', st ? scOpen(d0, h) : leak ? '……老闆，對不起，又上新聞了' : scLine(h, k, att, fake), [`讓${pron(h)}公開道歉`, `花 ${fmt(cost)} 金壓新聞`, '公開和他切割', '力挺到底'].concat(fake ? [`告${S.rivals[ai].n}誹謗`] : []), { hit, cost, k, head:st ? st.head : sc.t(h), leak:leak ? 1 : 0, att, fake:fake ? 1 : 0, ai, si, ugT }, 2];
+  if (typeof f9Hold === 'function' && f9Hold('f9news', { e:E, a:A })) return;   // §I4-9：報童先跑進來喊號外，演完才寫訊息、跳出報紙那一頁
+  ev(...E); ask(...A);   // v19.21：被抹黑時多一個「告誹謗」
 }
 function closeMission(){ clearInterval(mTimer); if (typeof popMark === 'function' && $('mission').classList.contains('on')) popMark();   /* v23.09（第一階段重跑：同一刻跳三樣）：小卡收掉也隔 6 秒才來下一樣 */ if (S && S.potHL) S.potHL = 0;   /* v22.51：做藥水小窗關掉，「做一瓶」的黃框跟著收 */ $('mission').classList.remove('on', 'btbg'); $('mBox').classList.remove('awbox', 'btbox'); $('mBox').style.maxHeight = ''; document.querySelectorAll('#mission .awsay').forEach(e => e.remove()); S.paused = false; mHold = 0; }
 // §F4
@@ -1712,7 +1714,7 @@ function dayEnd(){
   // 年紀（月底才長；畫面上不寫幾歲，程式裡照樣記）
   if (h.child && h.child.born == null) h.child.born = S.day;   /* v21.49：舊存檔的孩子沒有記生日，從現在算 */
   if (ME) { h.age = (h.age0 ?? START_AGE) + LIFE_K * (S.day + 1 - h.born) / 12;   /* v21.49：人生時鐘 */
-    if ((S.day + 1 - h.born) % 12 === 0) { sys(`${h.name}過生日了`); adj('mood', 5); h.stab = Math.min(.3, (h.stab || 0) + .015); if (h.age < 41 && h.hex) { h.hex.C = Math.min(95, h.hex.C + 1); h.hex.O = Math.max(5, h.hex.O - 1);   /* v19.34（B4-4）：年紀大更自律、更保守 */ } }
+    if ((S.day + 1 - h.born) % 12 === 0) { if (!(typeof f9Hold === 'function' && f9Hold('f9bday', { t:`${h.name}過生日了` }))) sys(`${h.name}過生日了`);   /* §I4-9：先演端蛋糕，演完才寫 */ adj('mood', 5); h.stab = Math.min(.3, (h.stab || 0) + .015); if (h.age < 41 && h.hex) { h.hex.C = Math.min(95, h.hex.C + 1); h.hex.O = Math.max(5, h.hex.O - 1);   /* v19.34（B4-4）：年紀大更自律、更保守 */ } }
     if (typeof retireTick === 'function' && retireTick(h)) return; }   // v21.28（清單 94～97）：退休改看「預計年資」，不再看 40、45、55 歲
   // 心願
   if (ME) wishTick();
@@ -2619,7 +2621,7 @@ function wishHook(k, n = 1){ const w = H().wish; if (w && w.k === 'cnt' && w.hoo
 function wishTick(){
   const h = H();
   if (!h.wish) { if (--h.nextWish <= 0) newWish(); return; }
-  const w = h.wish;
+  const w = h.wish; let wishSay = '';
   let done = false;
   if (w.k === 'gear') done = h.wpn >= w.t;
   else if (w.k === 'rest') done = h.restStreak >= 3;
@@ -2631,8 +2633,9 @@ function wishTick(){
   else if (w.k === 'friends') done = friendsN() >= w.t;
   if (done) {
     adj('mood', 25); adj('trust', 12); adj('stress', -15); whyAdd('wishOk', 40);
-    ev('good', '心願達成', `${h.name}的心願「${w.n}」實現了`); logLife(`心願達成：${w.n}`); remember('wishOk', { n:w.n }); addFame(5);
-    if (!offline) say(L('wishOk', { w:w.n }));
+    { const t = `${h.name}的心願「${w.n}」實現了`, s = offline ? '' : L('wishOk', { w:w.n }); if (!(typeof f9Hold === 'function' && f9Hold('f9wish', { w:w.k, t, s }))) { ev('good', '心願達成', t); if (s) wishSay = s; } }   // §I4-9：先演頭上浮出心願的圖，演完才寫、才說
+    logLife(`心願達成：${w.n}`); remember('wishOk', { n:w.n }); addFame(5);
+    if (wishSay) say(wishSay);
     (S.prom || []).forEach(p => { if (p.k === 'wish' && !p.st && p.wn === w.n) p.done = 1; }); h.wish = null; h.nextWish = ri(6, 12);
   } else if (S.day >= w.until) {
     adj('mood', -12); adj('trust', -6); whyAdd('wishNo', 12);
