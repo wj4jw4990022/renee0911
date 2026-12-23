@@ -2,8 +2,7 @@
 // v22.48（開發者 12/17 試跑第三題選甲「打贏有過場」；×10 是測試用，不做自動變慢；草圖 docs/草圖/草圖_打倒守門勝利畫面.png 全照推薦甲）：
 //   ① 最後一下：時鐘停 0.3 秒（頓格）、整個畫面白閃、守門頭上冒大大的「!」、鏡頭往他們兩個拉近
 //   ② 守門倒下（照原本 GDIE 的倒法）、碎片散一地（v23.09 起每區照守門換，GW_BITS）、寶箱和鑰匙從牠身上跳出來；畫面中間刷出紅色橫幅「打倒了！」停 2 秒收掉
-//   ③ 鏡頭移到這一區最右端的出口：擋路的柵門往兩邊拉開、塵土揚起；他說一句（照個性），鏡頭回到他身上。全部約 6 秒，點一下畫面可以跳過
-//   柵門平常就畫在還沒開的出口（下一區還沒開＝路還沒通）
+//   ③ 打開新區域：見下面 §D1-5-開路；點一下畫面可以跳過
 let GWIN = null;   // 只在記憶裡：{ z, x, y, tk:最後一下打中的時間, pk:這一區的代號, sx, sy:出口的位置 }
 // §D1-5-開路（方絢 12/23「打完守門後，打開森林的動畫，要優化」；12/24「往最右邊才是森林」「應該是原本打叉的地方撤掉 然後畫面移到森林」）：
 //   看板收掉（3.4 秒）→ 鏡頭到這一區最右邊：紅叉牌、木柵欄、守衛擋著，再過去的下一區暗暗的 → 守衛看到路通了，把紅叉牌拔起來丟掉、柵欄一根一根倒下 → 下一區亮起來 → 畫面一路往右移到下一區，掛出名字 → 回他身上說話
@@ -11,9 +10,9 @@ let GWIN = null;   // 只在記憶裡：{ z, x, y, tk:最後一下打中的時�
 const GW_ROAD = { gate:3.6, off:4.6, txt:5.9, pan:7, ttl:8.7, back:11, say:11.4, end:12 }, GW_CITY = { cap:3.6, off:5.2, pan:7, ttl:8.8, back:11, say:11.4, end:12 }, GW_LOOK = { go:3.6, ttl:3.9, back:6.4, say:6.8, end:7.4 };
 const GW_CAP = GW_CITY.cap, gwTm = () => !GWIN ? GW_LOOK : GWIN.z === 1 ? GW_CITY : GWIN.sx == null ? GW_LOOK : GW_ROAD;
 const gwCap = () => !!GWIN && GWIN.z === 1, gwEnd = () => gwTm().end;
-const gwPk = z => Object.keys(KZ).find(k => KZ[k] === z), gwGo = z => { const pk = gwPk(z); return !!pk && (EXITS[pk] || []).some(k => KZ[k] === z + 1); };   // 這一區的出口直接通到下一區（草原→森林），才畫柵門、鏡頭才移過去
+const gwPk = z => Object.keys(KZ).find(k => KZ[k] === z), gwGo = z => { const pk = gwPk(z); return !!pk && (EXITS[pk] || []).some(k => KZ[k] === z + 1); };   // 這一區的出口直接通到下一區（草原→森林），鏡頭才一路往右移過去
 const gwP = now => GWIN ? (now - GWIN.tk) / 1000 : -9;
-function gwStart(h, T, fx){ if (offline) return; BUB.q = []; BUB.cur = null;   /* 勝利畫面出來前，頭上還沒講完的別件事先收掉（第一二階段細跑 12/22） */ const z = T.z, pk = gwPk(z);
+function gwStart(h, T, fx){ if (offline) return; V.look = null; V.pan = null; V.drag = null;   /* 你正在看村子別棟、手指正在拖畫面：鏡頭先收回來，不然會被夾在別的地方 */ BUB.q = []; BUB.cur = null;   /* 勝利畫面出來前，頭上還沒講完的別件事先收掉（第一二階段細跑 12/22） */ const z = T.z, pk = gwPk(z);
   GWIN = { z, x:T.x, y:T.y, tk:(fx ? fx.t + fxDly(fx) * 1000 : performance.now()) + 220, left:h.x < T.x, pk, sx:gwGo(z) ? signX(pk) : null, sy:WROAD(), said:0 }; }
 // 第 4、5 階段細跑第 4 條（方絢 12/23 看過順序表）：打贏剛好升到 15、30、45 級，轉職那題（和別的問題）先排著，等慶祝演完、他說完「過去了！」、收工看板收掉才問；點一下跳過慶祝也一樣（sim.js ask、qNext）
 let GW_ASK = 0;
@@ -24,7 +23,8 @@ function gwSlow(){ const p = gwP(performance.now()); if (!GWIN || p < -1) return
 const gwPh = p => { const T = gwTm(); return p >= T.back ? 'back' : T.go && p >= T.go ? 'go' : T.cap && p >= T.cap ? 'cap' : T.gate && p >= T.gate ? 'gate' : 'fight'; };
 const gwEz = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 // 鏡頭（map.js worldCam）：先拉近他和守門，再到最右邊、一路往右移到下一區，最後交還
-function gwCam(h, now){ const p = gwP(now); if (!GWIN || p < 0) return null; const T = gwTm(), ph = gwPh(p); if (ph !== (GWIN.ph || 'fight')) { GWIN.ph = ph; cam.snap = 1; scnFade(); }   // 換地方：跟換場景一樣暗一下、直接跳過去
+function gwCam(h, now){ const c = gwCam0(h, now); return c && [c[0], c[1], c[2] / (UZ || 1)]; }   // 你放大過畫面：這段照一般大小演，牌子和柵欄才不會在畫面外，演完回到你放的大小
+function gwCam0(h, now){ const p = gwP(now); if (!GWIN || p < 0) return null; const T = gwTm(), ph = gwPh(p); if (ph !== (GWIN.ph || 'fight')) { GWIN.ph = ph; cam.snap = 1; scnFade(); }   // 換地方：跟換場景一樣暗一下、直接跳過去
   if (ph === 'back') return null; const z0 = Math.max(360 / 160, SH / (VH + 3 * DH + 40)); if (ph === 'fight') return [(h.x + GWIN.x) / 2, GWIN.y - 10, z0 * 1.25];
   cam.snap = 1; const n = GWIN.z + 1, R = ZONES[n].rect0, x0 = safeEnd(n) + 64;   // 這幾段鏡頭自己慢慢推
   if (ph === 'go') { const a = clamp((p - T.go) / (T.back - T.go), 0, 1); return [x0 + 50 * a, WROAD() - 12, z0 * (1.12 - .1 * gwEz(a))]; }
@@ -85,7 +85,6 @@ function gwDraw(now, view){ if (!GWIN || ZONES[GWIN.z].map !== view) return; con
   if (p > .8 && p < 3.6) { const t = clamp((p - .8) / .6, 0, 1), arc = Math.sin(t * Math.PI) * 22;   // 寶箱、鑰匙跳出來落地，閃一下
     gwChest(G.x + d * (6 + 12 * t), G.y + 4 - arc); gwKey(G.x + d * (2 + 22 * t), G.y - 2 - arc * 1.3);
     if (t >= 1 && Math.floor(now / 160) % 2) { ctx.fillStyle = '#fff8b0'; ctx.fillRect(Math.round(G.x + d * 18 - 9), Math.round(G.y - 10), 2, 2); ctx.fillRect(Math.round(G.x + d * 24 + 6), Math.round(G.y - 14), 2, 2); } }
-  if (p > (gwTm().go || gwTm().pan) && p < gwTm().back) { const n = G.z + 1; AMB_ROW[0].forEach((k, i, A) => { const x = ambRowX(n, 0, i, A.length, now); drawMonster(ctx, 'z' + n + ambKey(n, k), x, WY1 - 1, 'idle', Math.floor(now / 240 + i) % 4, false, Math.cos(now / 2400 + i * 1.7 + n) < 0, i); }); }   // 下一區第一層的怪在那裡走來走去（真的怪等他走過去才放）
   if (p > gwTm().say) gwSay(); }
 function gwSay(){ const G = GWIN; if (!G || G.said) return; G.said = 1; GW_ASK = performance.now() + 3600;   /* 他這句說完 */ const h = H(), nx = ZONES[Math.min(6, G.z + 1)].n; if (typeof zoneNews === 'function') zoneNews(G.z);
   gladSay(G.z === 1 ? `${nx}，我來了！` : pickS(h && ['brave', 'hot'].includes(h.trait) ? [`${nx}，我來了！`, '路開了！走走走！'] : h && h.trait === 'careful' ? ['……路開了。先回去準備好再進去。', `${nx}……看起來不好惹。`] : [`過去了！老闆，${nx}我來了`, '守門被我打倒了！路開了！'])); }
@@ -138,3 +137,7 @@ const gwHeld = m => !!GW_HOLD && GW_HOLD.L.has(m) && !!GWIN && gwP(performance.n
 // 慶祝一收掉馬上問（10 倍速時他一下就到家、開始講別的，不能等每 2 秒那個）：轉職排最前面
 { let was = 0; setInterval(() => { try { if (!S || offline) return; if (gwHold()) { was = (S.qq || []).length ? 1 : 0; return; } if (!was) return; const Q = S.qq || [], i = Q.findIndex(q => q.key === 'job'); if (i < 0) { was = 0; return; } if (S.q) return;
   if (i > 0) Q.unshift(Q.splice(i, 1)[0]); if (qNext()) { was = 0; if (typeof popMark === 'function') popMark(); renderReplies(); renderAll(); } } catch (e) { console.error(e); } }, 80); }
+// 演到一半離開很久（要補算好幾週）：先記好「開放了」、收掉這段，不要過了幾週才說「過去了」（tufa2.js tfFlushOff 叫）
+function gwFlush(){ if (!GWIN) return; const z = GWIN.z, said = GWIN.said; GWIN = null; GW_ASK = 0; cam.snap = 1; if (!said) zoneNews(z); }
+// 演到一半重新整理：演出不重來，讀檔後把「開放了」補上（只補最遠那一區）
+{ const t = setInterval(() => { if (!S || offline || document.getElementById('opCv')) return; clearInterval(t); try { if (GWIN || S.zOpen == null) return; const z = [5, 4, 3, 2, 1, 0].find(i => S.gateWon && S.gateWon[i]); if (z != null) zoneNews(z); } catch (e) { console.error(e); } }, 1000); }

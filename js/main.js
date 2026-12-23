@@ -268,7 +268,7 @@ function simulate(dt){
   if (S.tev && hr >= S.tev.at) { const e = TEV.find(x => x.k === S.tev.k); S.tev = null; if (e && !offline && e.cond(h)) { try { e.fire(h); } catch (err) { console.error(err); } renderAll(); } }
   huntMark(h);
   if (hr >= 19.8 && hr < 20.6 && typeof nightTry === 'function') nightTry(h);   // v21.17 夜-1
-  if (typeof nightHunting === 'function' && nightHunting(h) && hr >= (h.nightTo || 26)) nightMore(h);
+  if (typeof nightHunting === 'function' && nightHunting(h) && hr >= (h.nightTo || 26) && !GWIN /* 勝利畫面演完再收工 */) nightMore(h);
   if (h.raidN && (offline || !RAID)) campRaidEnd(h);
   if (h.act === 'camp' && hr >= 23 && h.raidDay !== dk() && (offline || campAt(h)) /* 還沒走到帳篷就先等 */) { h.raidDay = dk(); campRaid(h); }   // v21.05（野-3）：半夜偶爾有怪摸到營地
   if (typeof bagVil === 'function') bagVil(h);   // §E1-2-1：走進村口，身上的素材和寶箱就放進倉庫（loot.js）

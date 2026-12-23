@@ -236,7 +236,7 @@ function tfThief(){ const x0 = VD.home, y = V_WALK + VOFF[VT.home || 0], far = t
 let TF_TAXW = null;   // 錢收了，收稅官還要鞠躬、走出畫面（只在這個頁面）
 const tfMeIn = () => !S.agOut && !(typeof meWith === 'function' && meWith()) && !(typeof meAway === 'function' && meAway()) && !(typeof cbMe === 'function' && cbMe());   // 你在事務所
 function taxPay(){ S.taxCol = null; const t = Math.min(1000, Math.round(Math.max(0, S.gold) * .1)); if (!t) return; S.gold -= t; finEv(-t, '王國加稅'); ev('bad', '加稅', `王國的收稅官來事務所收了加稅，事務所被收走 ${fmt(t)} 金`); renderAll(); }
-function tfFlushOff(){ const h = H(); if (!S || !h) return; if (TS) tfSceneEnd(true);
+function tfFlushOff(){ const h = H(); if (!S || !h) return; if (typeof gwFlush === 'function') gwFlush(); if (TS) tfSceneEnd(true);
   const Hr = S.taxHer; if (Hr && !Hr.said) { Hr.said = 1; ev('warn', '稅務公告', '王國的傳令兵在廣場插了公告板：下個月要向事務所多收一次稅，收錢的一成（最多 1,000 金）'); } S.taxHer = null;
   if (S.taxCol) taxPay(); if (h.thief) { h.thief = null; if (['pots', 'potM', 'potL'].some(f => Math.floor((h[f] || 0) / 2) > 0)) tfRunEv('stolen'); }
   const M = h.moonSit; if (M && M.pend) { M.pend = 0; MOON0(h, M.z); } if (h.lostGo) { const L = h.lostGo; h.lostGo = null; if (!L.said) tfRunEvLost(L); h.cell = L.c; } }
