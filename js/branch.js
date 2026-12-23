@@ -130,12 +130,12 @@ function cbTick(h, hr){ if (!S.cb || S.cb.st !== 'on') return;
   const r = s0.call(this, z), h = H(); if (!offline && cbOpen() && h.act === 'hunt' && h.zone >= 2 && !cbFar(h) && h.capSay !== dk()) { h.capSay = dk(); say(pickS(['這次要住王都，行李帶好了', '走吧，去王都那邊住兩晚'])); } return r; }; }
 
 // 樓上的小房間：乾淨的牆、床、地毯、牆上掛著事務所的盾牌、床邊一盞燈、行李放在牆角（map.js 屋內 post 叫這裡）
-function cbRoom(h, now, sl, mood){ RM('bg_house', 0, 54); rWin(74, 8, 1); RM('bed_house', 4, 48); RM('rug', 44, 51);
+function cbRoom(h, now, sl, mood){ rmBack('cap'); RM('bed_house', 4, 48); RM('rug', 44, 51);
   pR(44, 9, 14, 12, AK_OL); pR(46, 11, 10, 7, '#de4646'); pR(48, 18, 6, 2, '#de4646'); pR(50, 12, 2, 5, '#ffec96'); pR(48, 14, 6, 1, '#ffec96');
-  RM('table', 62, 48); RM('mug', 66, 38); RM('lamp', 49, 41);
+  RM('table', 62, 48); RM('mug', 66, 38);
   pR(84, 37, 13, 11, AK_OL); pR(86, 39, 9, 7, '#b0703c'); pR(86, 39, 9, 2, '#e0a060'); pR(86, 42, 9, 1, '#74472a'); pR(84, 33, 13, 5, AK_OL); pR(86, 34, 9, 3, '#5a8ac0');
-  if (sl) { rLie(h, 17, now, 'blk_house'); rZ(24, 12, now); ctx.fillStyle = 'rgba(10,12,40,.3)'; ctx.fillRect(0, 0, 100, 54); return; }
-  drawSprite(ctx, h, 40, 47, false, now, { moving:false, noEmo:true }); if (mood === 2) pBubble(26, 6, now, 'heart'); else if (mood === 0) pBubble(26, 6, now, '…'); }
+  if (sl) { rLie(h, 17, now, 'blk_house'); rmDimK('capZ', now); rZ(24, 12, now); return; }
+  drawSprite(ctx, h, 40, 47, false, now, { moving:false, noEmo:true }); rmDimK('cap', now); if (mood === 2) pBubble(26, 6, now, 'heart'); else if (mood === 0) pBubble(26, 6, now, '…'); }
 
 // ================= 房租 =================
 // 開張的下個月月底開始付；沒開張不收。錢不夠：第一個月房東來提醒，連兩個月先關門；離線不關

@@ -123,7 +123,7 @@ function meCard(now){ const c = $('meSc'); if (!c || offline) return; const g = 
       meRM(g, 'my_office', 0, 54); meR(g, 82, 12, 22, 38, MEINK); meR(g, 84, 14, 18, 36, '#1d1a2e'); meR(g, 84, 14, 6, 36, '#8a5a3c');
       const x = ME.bed ? 52 + 44 * wk : 96 - 44 * wk; drawSprite(g, me, x, 50, false, now, { moving:wk < 1, left:!ME.bed, noEmo:true }); }
     else if (ME.bed) {   // 後面的小房間
-      meRM(g, 'bg_rent', 0, 54); meRM(g, 'bed_rent', 50, 48); meRM(g, 'stool', 34, 48);
+      g.drawImage(rmCv('me'), 0, 0); meRM(g, 'bed_rent', 50, 48); meRM(g, 'stool', 34, 48);
       const knock = vis && now - QV.t0 < QI_KNOCK; meDoor(g, 6, vis && !knock);
       if (vis && !knock) { drawSprite(g, v.p, 14, 50, false, now, { moving:false, noEmo:true }); drawSprite(g, me, 34, 50, false, now, { moving:false, left:true, noEmo:true }); }
       else { meLie(g, me, now); fx = knock ? 'knock' : 'zz'; } }

@@ -97,13 +97,13 @@ function famOld(o){ const h = o && o.hero; if (!h) return; [o.q, ...(o.qq || [])
 
 // ---------- 左上小畫面：他坐在床邊照顧媽媽 ----------
 function famRoom(h, now){ const nt = rNight(), k = now % 6400, wipe = k > 2600 && k < 4600, br = Math.floor(now / 1100) % 2;
-  RM('bg_house', 0, 54); rWin(74, 8); RM('pic', 34, 22); RM('rug', 44, 51); RM('bed_house', 4, 48);
+  rmBack('old'); RM('pic', 34, 22); RM('rug', 44, 51); RM('bed_house', 4, 48);
   { const cv = rideCanvas('mom', 'room'); ctx.save(); ctx.translate(17, 30); ctx.rotate(-Math.PI / 2); ctx.drawImage(cv, -8, -8); ctx.restore(); }   // 媽媽躺著
   RM('blk_house', 19, 42 - br);
   pR(60, 41, 12, 2, '#8a5a3a'); pR(61, 43, 2, 6, '#6a4228'); pR(69, 43, 2, 6, '#6a4228'); hO(62, 37, 8, 4, '#e8eef6'); pR(63, 38, 6, 1, '#8ec0dc');   // 小桌、一盆水
   const s = Math.floor(now / 300) % 3; pR(64, 33 - s, 1, 1, '#ffffff'); pR(67, 34 - (s + 1) % 3, 1, 1, '#ffffff');
   const lean = wipe ? 3 : 0; drawSprite(ctx, h, 48 - lean, 47, false, now, { moving:false, left:true, noEmo:true, expr:nt && !wipe ? 'tired' : 'sad' });
   if (wipe) { const d = Math.floor(now / 250) % 2; pR(30 + d, 26, 6, 3, '#f4eee0'); pR(30 + d, 28, 6, 1, '#c0cbdc'); }   // 幫她擦汗
-  if (nt) { ctx.fillStyle = 'rgba(10,12,40,.32)'; ctx.fillRect(0, 0, 100, 54); } }
+  rmDimK('old', now); }
 { const v0 = PIP_DRAW.visit; PIP_DRAW.visit = function(h, now, c){ if (h.kidGo) return v0.apply(this, arguments); if (h.famT) return famRoom(h, now); if (!momDead(h)) return v0.apply(this, arguments);
     const R0 = momHide; momHide = (c && c.sig) === 'tea' ? 2 : 1;   /* 下午喝茶改成陪爸爸 */ try { return v0.apply(this, arguments); } finally { momHide = R0; } }; }

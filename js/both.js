@@ -22,7 +22,7 @@ const cbGoes = d => cbOpen() && !S.agOut && (d === 'cap' ? !S.cb.me : !!S.cb.me)
 { const t0 = meText; meText = function(){ if (cbMe() && !S.agOut && !(CBS && CBS.k !== 'sick') && !(ROADV && ROADV.who === 'both')) { if (CBS && CBS.who === 'tour') return `帶${H().name}看樓上的房間`; if (capBedIn(H()) && !S.q) return meNight() ? '在分部，守在床邊' : `在分部照顧${H().name}`; if (S.q && S.q.mail) return '村裡寄信來'; const t = t0.apply(this, arguments); return ({ '在事務所看委託':'在分部一樓看委託', '在後面房間睡覺':'在分部房間睡覺', '回後面房間睡覺':'上樓睡覺', '起床，回事務所':'起床，下樓' })[t] || t; } return t0.apply(this, arguments); }; }
 // 畫分部一樓（meet.js meCard 叫）：白牆、紅盾牌、書桌、貨架、門；晚上是樓上的房間
 function cbMeCard(g, now, vis, v, bed, wk){ const me = bossP(), sh = (x, y) => { meR(g, x, y, 14, 12, MEINK); meR(g, x + 2, y + 2, 10, 7, '#de4646'); meR(g, x + 4, y + 9, 6, 2, '#de4646'); meR(g, x + 6, y + 3, 2, 5, '#ffec96'); meR(g, x + 4, y + 5, 6, 1, '#ffec96'); };
-  meRM(g, 'bg_house', 0, 54);
+  g.drawImage(rmCv('cap0'), 0, 0);
   if (capBedIn(H()) && !vis) { meRM(g, 'bed_house', 34, 48); sh(8, 12); meRM(g, 'lamp', 80, 41); drawSprite(g, H(), 44, 37, true, now, { moving:false, noEmo:true }); meRM(g, 'blk_house', 46, 42); drawSprite(g, me, 24, 50, false, now, { moving:false, left:false, noEmo:true }); return ''; }   // 守在床邊
   if (bed && wk < 0) { meRM(g, 'bed_house', 50, 48); sh(24, 12); meRM(g, 'lamp', 38, 41); if (vis) { drawSprite(g, v.p, 14, 50, false, now, { moving:false, noEmo:true }); drawSprite(g, me, 34, 50, false, now, { moving:false, left:true, noEmo:true }); return ''; } drawSprite(g, me, 60, 37, true, now, { moving:false, noEmo:true }); meRM(g, 'blk_house', 62, 42); return 'zz'; }
   sh(42, 10); meR(g, 64, 6, 32, 24, MEINK); meR(g, 66, 8, 28, 9, '#b0703c'); meR(g, 66, 19, 28, 9, '#b0703c'); [['#5a9fdc', 68, 11], ['#de4646', 73, 10], ['#8fae6a', 78, 12], ['#f7c94a', 84, 11], ['#8a5a9a', 69, 22], ['#5a9fdc', 75, 21], ['#f7c94a', 82, 22], ['#de4646', 87, 21]].forEach(([c, x, y]) => meR(g, x, y, 4, (y < 18 ? 17 : 28) - y, c));   // 貨架
@@ -94,11 +94,13 @@ function cbSickScn(who){ if (V.look) { V.look = null; cam.snap = 1; } CBS = { k:
 function cbKin(h){ const L = []; const p = h.married && h.partner != null && npc(h.partner); if (p && p.alive && !p.gone) L.push(p); if (h.child && kidHere(h)) L.push(kidP(h.child)); return L.length ? L : null; }
 { const i0 = injure; injure = function(){ const h = H(); if (h) h.capFam = 0; return i0.apply(this, arguments); }; }
 // 樓上房間：他躺著、你坐在床邊；醫生來、家人來都從右邊的門走進來
-function cbSick(h, now){ RM('bg_house', 0, 54); rWin(74, 8, 1); RM('bed_house', 4, 48); RM('rug', 44, 51); pR(44, 9, 14, 12, AK_OL); pR(46, 11, 10, 7, '#de4646'); pR(48, 18, 6, 2, '#de4646'); pR(50, 12, 2, 5, '#ffec96'); pR(48, 14, 6, 1, '#ffec96'); RM('lamp', 60, 24);
+function cbSick(h, now){ rmBack('cap'); RM('bed_house', 4, 48); RM('rug', 44, 51); pR(44, 9, 14, 12, AK_OL); pR(46, 11, 10, 7, '#de4646'); pR(48, 18, 6, 2, '#de4646'); pR(50, 12, 2, 5, '#ffec96'); pR(48, 14, 6, 1, '#ffec96');
   rLie(h, 17, now, 'blk_house'); const A = CBS && CBS.k === 'sick' ? CBS : null; if (A) cbDraw(now); const t = A ? A.c : 0, out = t < 1200 ? 1 - t / 1200 : t > 4400 ? (t - 4400) / 1200 : 0;
   if (cbMe() && !S.agOut) drawSprite(ctx, bossP(), 40, 48, false, now, { moving:false, left:true, noEmo:true });
   if (A && A.who === 'doc') RM('doctor', 50 + 50 * out, 49 - (out > 0 ? Math.floor(now / 140) % 2 : 0));
-  else if (A) { (cbKin(h) || []).forEach((p, i) => drawSprite(ctx, p, 58 + i * 16 + 50 * out, 48, false, now, { moving:out > 0, left:t < 4400, noEmo:true, expr:'happy' })); if (t > 1500 && t < 4400) pBubble(22, 6, now, 'heart'); }
+  else if (A) (cbKin(h) || []).forEach((p, i) => drawSprite(ctx, p, 58 + i * 16 + 50 * out, 48, false, now, { moving:out > 0, left:t < 4400, noEmo:true, expr:'happy' }));
+  rmDimK(A ? 'cap' : 'capZ', now);   // 有人來看他時燈開著
+  if (A) { if (A.who !== 'doc' && t > 1500 && t < 4400) pBubble(22, 6, now, 'heart'); }
   else if (isNightNow()) rZ(24, 12, now); }
 const isNightNow = () => { const h = hourOf() % 24; return h >= 21 || h < 6; };
 

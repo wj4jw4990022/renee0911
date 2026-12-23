@@ -118,15 +118,15 @@ function vcSnap(fn){ const K = Math.max(2, Math.min(6, Math.floor(Math.min(cv.wi
   try { fn(performance.now()); } catch (e) { console.error(e); }
   out.getContext('2d').drawImage(cv, 0, 0, W, Hh, 0, 0, W, Hh); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, Hh); ctx.drawImage(bak, 0, 0); ctx.restore(); return out.toDataURL(); }
 const vcSpr = (p, x, y, left, now) => drawSprite(ctx, p, x, y, false, now, { moving:false, noEmo:true, left:!!left });
-function vcInnPic(up, zz){ return vcSnap(now => { pR(0, 0, 100, 54, '#c8b090'); pR(0, 30, 100, 1, '#b09a78'); pR(0, 46, 100, 8, '#8a6a4a'); pR(0, 46, 100, 1, FINK); rWin(43, 4, 1);
+function vcInnPic(up, zz){ return vcSnap(now => { rmBack('dorm');
   hO(4, 12, 2, 34, '#7a4a32'); hO(38, 12, 2, 34, '#7a4a32'); [[24, 21, '#6a8a9a', '#c89070'], [42, 39, '#7a7a9a', '#a07050']].forEach(([a, b, c, s], i) => { hO(6, a, 32, 2, '#7a4a32'); pR(6, b, 32, 3, '#a8a8b8'); if (zz > i) { hO(10, b - 4, 6, 4, s); pR(16, b - 3, 20, 4, c); } });
-  RM('table', 66, 48); RM('mug', 70, 38); if (up[0]) vcSpr(up[0], 56, 48, 0, now); if (up[1]) vcSpr(up[1], 92, 48, 1, now); if (hourOf() >= 19 || hourOf() < 6) pR(0, 0, 100, 54, 'rgba(30,30,70,.14)'); }); }
+  RM('table', 66, 48); RM('mug', 70, 38); if (up[0]) vcSpr(up[0], 56, 48, 0, now); if (up[1]) vcSpr(up[1], 92, 48, 1, now); rmDimK('dorm', now); }); }
 function vcPlazaPic(L, kid){ return vcSnap(now => { const nt = hourOf() >= 19 || hourOf() < 6; pR(0, 0, 100, 54, nt ? '#2c3560' : vcWet() ? '#9aa8b4' : '#8cc8ec'); pR(0, 20, 100, 34, nt ? '#4a6a40' : '#86b050'); pR(0, 40, 100, 14, nt ? '#6a6670' : '#a8a098'); pR(0, 40, 100, 1, '#6a6258'); for (let x = 3; x < 100; x += 14) pR(x, 47, 7, 1, '#8d857c');
   const im = BFIMG.fountain; if (im && im.complete && im.naturalWidth) { const s = Math.min(1, 38 / im.height), w = im.width * s, hh = im.height * s; ctx.drawImage(im, 50 - w / 2, 42 - hh, w, hh); }
   hO(6, 18, 24, 14, '#f4eee0'); pR(8, 20, 20, 3, '#e5484d'); pR(8, 25, 20, 1, '#8b9bb4'); pR(8, 28, 14, 1, '#8b9bb4'); hO(9, 34, 2, 9, '#7a4a32'); hO(25, 34, 2, 9, '#7a4a32');
   const X = [36, 74, 20, 60, 50]; L.slice(0, 5).forEach((p, i) => vcSpr(p, X[i], 50 + (i > 1 ? 2 : 0), i % 2, now)); if (kid) vcSpr(kid, 89, 52, 1, now); }); }
-function vcHouseBg(){ RM('bg_house', 0, 54); rWin(74, 8); RM('pic', 34, 22); RM('rug', 44, 51); RM('table', 40, 48); RM('dish', 44, 38); }
-function vcHousePic(L, dark){ return vcSnap(now => { vcHouseBg(); if (!dark) L.slice(0, 4).forEach((p, i) => vcSpr(p, [30, 74, 90, 14][i], i === 2 ? 49 : 48, i === 1 || i === 2, now)); else pR(0, 0, 100, 54, 'rgba(16,18,48,.5)'); }); }
+function vcHouseBg(){ rmBack('fri'); RM('pic', 34, 22); RM('rug', 44, 51); RM('table', 40, 48); RM('dish', 44, 38); }
+function vcHousePic(L, dark){ return vcSnap(now => { vcHouseBg(); if (!dark) L.slice(0, 4).forEach((p, i) => vcSpr(p, [30, 74, 90, 14][i], i === 2 ? 49 : 48, i === 1 || i === 2, now)); rmDimK(dark ? 'friZ' : 'fri', now); }); }
 
 // ---------- 小卡 ----------
 const VC_EV = {   // b 黃色按鈕、q 他說的話、o 你的選項（第一個＝答應）
