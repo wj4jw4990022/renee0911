@@ -126,6 +126,7 @@ function renderAlerts(){
 
   (S.bizBack || []).forEach(e => a.push(['r', `帶回的案子：${e.c.n.replace(/^[^：]*：/, '')}（剩 ${Math.max(0, e.until - S.day)} 個月決定）`, 'quest', 'biz']));   // v19.9
   if ((S.po || []).some(c => c.until - S.day <= 1)) a.push(['r', '商會採購單快到期', 'quest', 'biz']);
+  if (typeof cbShutOk === 'function' && cbShutOk()) a.push(['', '王都分部可以重新開門', 'quest', 'biz']);   // §A2-5-1：關著、金庫扣掉薪酬還夠補房租
   if (S.mt && S.mt.caravan) a.push(['g', '商隊來了', 'hero', 'caravan']);   /* v21.09：跳到 商店 › 商隊 */
   if (S.mt && S.mt.elite) a.push(['', `${ZONES[S.mt.elite.z].n}有遊蕩的精英怪`, 'map', S.mt.elite.z]);
   if (typeof gateOn === 'function') { const gz = [0, 1, 2, 3, 4, 5].find(gateOn); if (gz != null) a.push(['', `${ZONES[gz].n}的守門在等${h.name}`, 'gate', gz]); }   // v21.26：守門自己一條，點了打開守門的說明
