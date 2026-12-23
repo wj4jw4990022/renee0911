@@ -3234,7 +3234,7 @@ button, .pb b, .pb small { text-wrap:balance; }
 @keyframes flipIn { from { opacity:0; transform:translateX(14px); } to { opacity:1; transform:none; } }
 /* v22.71：委託頁「接好的」 */
 #app .sb .qk.qs4.qok { background:#eef6e4; }
-#app .sb .qs4 .q4ok { flex:none; font-size:14px; color:#3f7a2a; white-space:nowrap; }
+#app .sb .qs4 .q4ok { flex:none; font-size:14px; color:#3f7a2a; white-space:nowrap; } #app .sb .qs4 .q4ok.cr { color:#c0392b; }   /* 快到期、趕不上的 */
 #app .famq { display:inline-flex; vertical-align:middle; margin-left:3px; font-style:normal; }
 #app .famq .ic { width:auto; height:12px; }
 #app .qokm { text-align:center; margin:-2px 0 2px; }

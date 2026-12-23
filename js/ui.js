@@ -518,7 +518,7 @@ const cvRow = (h, c, [k, n, d, p, ic], at) => { const no = cvNo(h, c, k);
   return `<div class="pb pit cvr"><span class="cvi">${ic}</span><span class="cvm"><b class="f16">${esc(n)}${k === 's2' ? scrTip(2) : ''}</b><small>${esc(d)}</small></span>${priceBtn(`${at}="${k}" data-cp="${p}"`, p, S.gold < p || !!no, no)}</div>`; };
 function caravanView(h){ const c = S.mt && S.mt.caravan;
   if (!c) return `<div class="pb care"><span class="cbi">${IC('商隊', 3, 1)}</span><div class="cbm"><b class="f16">商隊現在不在</b><div class="f14 mu">來的時候，鈴鐺會提醒你</div></div></div>`;
-  const L = caravanItems(h);
+  c.seen = 1; const L = caravanItems(h);
   return `<div class="pst f16">${IC('時間', 2)}<b>${c.until > S.day ? `再 ${c.until - S.day} 個月就走` : '這個月就走'}</b><span class="f14 mu cvn">這次帶了 ${L.length} 樣（每次不一樣）</span></div>`
     + L.map(e => cvRow(h, c, e, 'data-cv')).join('') + `<div class="f14 mu">用事務所的錢買；藥劑、寶物直接給${esc(h.name)}，其他放進倉庫</div>`;
 }
@@ -560,23 +560,25 @@ function eventView(h){
 function lifeColor(t){ return /冠軍|打倒|最佳|心願達成|傳說|守住|擊退/.test(t) ? '#f2c14e' : /重傷|倒下|跛|死|逃跑|醜聞|後遺症|分開|失戀/.test(t) ? '#ff7b7b' : /在一起|結婚|出生|求婚|戀/.test(t) ? '#e88aa8' : /找到|轉職|痊癒|朋友|買/.test(t) ? '#6fcf97' : '#59a8ff'; }
 // v20.23：「選單」按鈕的紅數字＝四顆舊書籤的加起來；沒有數字但有「新」就掛「新」
 const chestOpenN = () => (S.keys || 0) > 0 ? Math.min((S.ware || []).length, S.keys) : 0;   // §K4 v22.83（AI 試跑 v22.80 第 93～110 步）：選單紅點算的能開的寶箱，倉庫裡「寶箱」分頁也標同一個數字
-function menuBadge(){ const e = $('bd_menu'); if (!e) return; let n = 0, nw = false; ['hero', 'quest', 'office', 'gear', 'set'].forEach(t => { const b = BDG[t]; if (!b || !b[0]) return; if (typeof MB_BD !== 'undefined' && !Object.keys(MB_BD).some(k => MB_BD[k] === t && featOn(k))) return;   /* v21.46（錯 AH）：那一格還沒開（倉庫第 3 個月才開）就不算進紅數字 */ if (typeof b[0] === 'number') n += b[0]; else nw = true; });   { let t = $('bd_mnw'); const on = typeof fnwAny === 'function' && fnwAny(); if (on && !t) { t = document.createElement('i'); t.id = 'bd_mnw'; t.className = 'nwt'; t.textContent = '新'; e.parentElement.appendChild(t); } if (t) t.hidden = !on; }   /* §K0-1-3：有數字時也看得到「新」，放左上角 */
+// §K1 v23.30 之後（方絢 12/23「委託跟倉庫有顯示1但打開都沒新東西」）：選單格子上的數字，點進去第一眼一定要看得到它在講什麼；不用你處理的不掛
+const cvNew = () => !!(S.mt && S.mt.caravan && !S.mt.caravan.seen);   // 商隊來了還沒看過貨：掛在「商店」，看過就消失
+const sickFr = () => S.npcs.filter(n => n.alive && !n.gone && n.role !== 'fan2' && (n.sick || 0) > dk() && n.aff >= 50);   // 生病的好朋友：掛在「人際」
+const facUp = () => { const fresh = S.gen === 1 && S.day < 2; return S.build || fresh ? [] : Object.keys(OFFICE).filter(k => { const l = S.office[k] || 0; return l < officeMax(k) && S.gold - officeCost(k, l) >= upkeep() * 3; }); };   // v17.23：「買得起」要扣掉 3 個月開銷的預備金才算；第一代頭兩個月先不提醒。設施那頁同一間標「錢夠了」
+const dueQ = o => !!(o.until && o.until - S.day <= Q_URG);   // 排好的案子快到期（跟他自己提前去做同一個算法）
+function menuBadge(){ const e = $('bd_menu'); if (!e) return; let n = 0, nw = false; Object.values(MB_BD).forEach(t => { const b = BDG[t]; if (!b || !b[0]) return; if (!Object.keys(MB_BD).some(k => MB_BD[k] === t && featOn(k))) return;   /* v21.46（錯 AH）：那一格還沒開（倉庫第 3 個月才開）就不算進紅數字 */ if (typeof b[0] === 'number') n += b[0]; else nw = true; });   { let t = $('bd_mnw'); const on = typeof fnwAny === 'function' && fnwAny(); if (on && !t) { t = document.createElement('i'); t.id = 'bd_mnw'; t.className = 'nwt'; t.textContent = '新'; e.parentElement.appendChild(t); } if (t) t.hidden = !on; }   /* §K0-1-3：有數字時也看得到「新」，放左上角 */
   const v = n || (nw ? '新' : ''), key = String(v); if (e._k === key) return; e._k = key; e.textContent = v; e.className = 'bdg' + (v ? ' on' : '') + (!n && nw ? ' y' : ''); if (sheetT === 'menu') renderSheet(); }
 // v12.5：底部徽章與排程進度
 function updBadges(h){ setTimeout(menuBadge, 0);
   const set = (t, v, c) => { if (t !== 'menu') BDG[t] = [v, c]; const e = $('bd_' + t); if (!e) return; const on = v != null && v !== 0 && v !== ''; const key = on ? v + c : ''; if (e._k === key) return; e._k = key; e.textContent = on ? v : ''; e.className = 'bdg' + (on ? ' on' : '') + (c ? ' ' + c : ''); };
-  const due = S.agTasks.filter(o => o.until - S.day <= 2).length + S.queue.filter(it => it.until && it.until - S.day <= 1).length + (S.bizBack || []).length;   // v21.24：跑業務帶回來還沒決定的也算
-  set('quest', due || ($('dQuest').classList.contains('on') ? '新' : 0), due ? '' : 'y');
-  // v17.23：「買得起」要扣掉 3 個月開銷的預備金才算；第一代頭兩個月先不提醒買東西，讓新手先專心接任務
-  const fresh = S.gen === 1 && S.day < 2, ok$ = p => !fresh && S.gold - p >= upkeep() * 3;
-  const aff = chestOpenN() + (S.mt && S.mt.caravan ? 1 : 0);   // v18.6：有鑰匙能開的寶箱
-  set('gear', aff, 'g');
-  const up = (S.build ? [] : Object.keys(OFFICE).filter(k => (S.office[k] || 0) < officeMax(k) && ok$(officeCost(k, S.office[k] || 0)))).length + ($('dOffice').classList.contains('on') ? 1 : 0) + (S.q && /^rv/.test(S.q.key) ? 1 : 0);
-  set('office', up, up && $('dOffice').classList.contains('on') ? 'y' : 'g');
+  const due = S.agTasks.filter(o => o.until - S.day <= 2).length + (S.bizBack || []).length;   // v21.24：跑業務帶回來還沒決定的也算；已經排好、快到期的不算（他會自己提前去做，鈴鐺照樣提醒）
+  set('quest', due || ($('dQuest').classList.contains('on') && S.offers.length + S.agTasks.length ? '新' : 0), due ? '' : 'y');
+  set('gear', chestOpenN(), 'g');   // v18.6：有鑰匙能開的寶箱
+  set('shop', cvNew() ? '新' : 0, 'y');
+  const up = facUp().length;
+  set('office', up || ($('dOffice').classList.contains('on') ? '新' : 0), up ? 'g' : 'y');
   const cr = typeof cloud !== 'undefined' && cloud.remote, newer = cr && (cr.at || 0) > (S.lastSave || 0) + 5 * 60000 && (cr.gen !== S.gen || cr.day !== S.day);
   set('set', newer ? '!' : 0, '');
-  const pq = S.q && ['wedding', 'visitNpc', 'favor', 'npcLoan', 'kidnap', 'love', 'propose'].includes(S.q.key) ? 1 : 0, sk = S.npcs.filter(n => n.alive && (n.sick || 0) > dk() && n.aff >= 50).length;
-  set('hero', pq + sk, pq ? '' : 'y');
+  set('ppl', sickFr().length, 'y');   // 他在問你的事不掛在這裡：問題框本來就在畫面上
   const ring = $('qRing'); if (ring) { const n = S.queue.length; ring.setAttribute('stroke-dashoffset', 182.2 * (1 - n / Q_MAX)); ring.parentNode.parentNode.classList.toggle('empty', !n && !['dead', 'retired', 'left'].includes(h.act)); ring.parentNode.parentNode.dataset.q = Math.min(n, Q_MAX); }   // v17.29：任務方塊下方 4 格進度
 }
 // 大事件：整頁劇情
@@ -913,7 +915,7 @@ function relRow(){ const e = $('shR'); REL_L = (mbK && REL[mbK] || []).filter(x 
 function relGo(i){ const x = REL_L[i]; if (!x) return; if (x[1] === 'gear' && x[2] === 'smith' && typeof SM !== 'undefined') SM.tab = 'make'; openSheet(x[1], x[2]); }
 const mbFind = (t, s) => Object.keys(MB).find(k => MB[k].tabs.some(x => x[0] === t && x[1] === s)) || null;
 const MB_ORD = ['biz', 'q', 'sch', 'book', 'equip', 'ware', 'craft', 'shop', 'hero', 'care', 'ppl', 'mem', 'fin', 'fame', 'office', 'me', 'mini', 'set'];   // v22.13：選單裡的排法
-const MB_BD = { hero:'hero', q:'quest', office:'office', ware:'gear', set:'set' };   // 原本四顆書籤的紅數字，掛到選單裡對應的按鈕
+const MB_BD = { ppl:'ppl', q:'quest', office:'office', ware:'gear', shop:'shop', set:'set' };   // 選單哪一格掛哪個數字
 const BDG = {};
 function menuView(){ const grp = gi => `<span class="mng">${MB_G[gi]}</span><div class="mngr${gi === 5 ? ' two' : ''}">${MB_ORD.filter(k => MB[k] && MB[k].g === gi && featOn(k)).map(k => { const b = MB[k], lk = b.lock && b.lock(), bd = MB_BD[k] && BDG[MB_BD[k]];
     return `<button class="pb ns mnb${lk ? ' lk' : ''}" data-mb="${k}" ${lk ? 'disabled' : ''}>${IC(b.ic, 3, !!lk)}<b>${b.n}</b>${lk ? `<small>${lk}</small>` : ''}${bd && bd[0] ? `<i class="bdg on ${bd[1] || ''}">${bd[0]}</i>` : ''}${typeof fnwAt === 'function' && fnwAt(k) ? '<i class="bdg on y nwl">新</i>' /* §K0-1-3 */ : ''}</button>`; }).join('')}</div>`;
@@ -1057,7 +1059,7 @@ function flipCard(ic, title, pages, onEnd){ let i = 0, done = 0;
 function newsPop(){ const nw = (S.news || []).slice().reverse();   // v21.09：村子近況改從鈴鐺看
   const nic = t => /病好|康復|出院/.test(t) ? '打勾' : /病|受傷|過世|離世|倒下/.test(t) ? '生病' : /交往|結婚|告白|喜歡/.test(t) ? '戀人' : /金獅|銀月|對手|阿雷|阿凱|阿亞|小蒂/.test(t) ? '對手' : /大賞|武鬥|冠軍|獎/.test(t) ? '代表作' : /退休|出生|長大/.test(t) ? '心情' : '近況';
   openPop(nw.length ? `<div class="nwl pop" style="max-height:55vh;overflow:auto">${nw.map(x => `<div>${IC(nic(x.t), 2)}<span class="f16">${esc(x.t)}</span><small class="mu">${S.day - x.d <= 0 ? '這個月' : (S.day - x.d) + ' 月前'}</small></div>`).join('')}</div>` : '<div class="f14 mu">最近很平靜</div>', '村子近況', '近況'); }
-function mbOpen(k){ if (MB[k].fn) return MB[k].fn(); if (k === 'ware' && chestOpenN()) { openSheet('gear', 'chest'); return; }   /* v22.83：有能開的寶箱，倉庫直接打開寶箱那頁（紅點指的就是它） */ const [t, s] = MB[k].tabs[0]; openSheet(t, s); }
+function mbOpen(k){ if (MB[k].fn) return MB[k].fn(); if (k === 'ware' && chestOpenN()) { openSheet('gear', 'chest'); return; }   /* v22.83：有能開的寶箱，倉庫直接打開寶箱那頁（紅點指的就是它） */ if (k === 'shop' && cvNew()) { openSheet('hero', 'caravan'); return; }   /* 商店的「新」指的是商隊 */ const [t, s] = MB[k].tabs[0]; openSheet(t, s); }
 // v17.59：新版分頁（大圖示＋一行小字）；第二格回傳 true＝整顆變灰不能按
 const PTAB = { gear:{ mat:['素材'], pot:['照顧'], chest:['寶物'], smith:['鐵匠'], proc:['布衣'], shop:['金幣'], gear:['戰力'], care:['照顧'], caravan:['商隊', () => !(S.mt && S.mt.caravan)] } };
 const sub = {};
@@ -1151,7 +1153,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
   $('shS').querySelectorAll('[data-s]').forEach(b => b.onclick = () => { sub[sheetT] = b.dataset.s; B.scrollTop = 0; renderSheet(); });
   if (sheetT === 'menu') $('shS').innerHTML = '';
   relRow();
-  if (mbK) { const T = MB[mbK].tabs; $('shS').innerHTML = T.filter(x => !(x[3] && x[3]())).length > 1 ? T.map(([t, s, n, hide], i) => hide && hide() ? '' : `<button role="tab" data-mt="${i}" class="${sheetT === t && SS(s) ? 'on' : ''}">${n}${s === 'hid' && !(sheetT === 'quest' && SS('hid')) && typeof hidNew === 'function' && hidNew() ? '<i class="tnw">新</i>' : ''}${s === 'q' && t === 'quest' && (S.bizBack || []).length ? `<i class="tnw">${S.bizBack.length}</i>` : ''}${s === 'chest' && t === 'gear' && chestOpenN() ? `<i class="tnw">${chestOpenN()}</i>` : ''}</button>`).join('') : '';   // v20.23：選單按鈕自己的分支
+  if (mbK) { const T = MB[mbK].tabs; $('shS').innerHTML = T.filter(x => !(x[3] && x[3]())).length > 1 ? T.map(([t, s, n, hide], i) => hide && hide() ? '' : `<button role="tab" data-mt="${i}" class="${sheetT === t && SS(s) ? 'on' : ''}">${n}${s === 'hid' && !(sheetT === 'quest' && SS('hid')) && typeof hidNew === 'function' && hidNew() ? '<i class="tnw">新</i>' : ''}${s === 'q' && t === 'quest' && (S.bizBack || []).length ? `<i class="tnw">${S.bizBack.length}</i>` : ''}${s === 'caravan' && !SS('caravan') && cvNew() ? '<i class="tnw">新</i>' : ''}${s === 'chest' && t === 'gear' && chestOpenN() ? `<i class="tnw">${chestOpenN()}</i>` : ''}</button>`).join('') : '';   // v20.23：選單按鈕自己的分支
     $('shS').querySelectorAll('[data-mt]').forEach(b => b.onclick = () => { const [t, s] = T[+b.dataset.mt]; sheetT = t; sub[t] = s; B.scrollTop = 0; renderSheet(); }); }
   let html = '';
   if (sheetT === 'hero' && false) html += heroCard(h) + `<div class="ptabs intabs">${SUBS.hero.map(([k, n]) => `<button role="tab" data-s="${k}" class="pb ptab${SS(k) ? ' on' : ''}">${IC({ state:'心情', mind:'個性', life:'生平', charm:'寶物', ppl:'人際', ledger:'人情帳', promise:'排程', gear:'戰力', album:'生平', care:'照顧', caravan:'商隊' }[k], 2)}<span>${n}</span></button>`).join('')}</div>`;

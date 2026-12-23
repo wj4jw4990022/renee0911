@@ -174,11 +174,11 @@ classPop = function(k){ const lv = agLv(k), c = classCost(k), A = S.ag[k] || [lv
   bzPopB(); };
 // ---------- 樣板三：勇者・人際（一人一張小卡，點了跳人物卡） ----------
 heroPplView = function(h){ const mate = h.partner ? npc(h.partner) : null, hs = h.horse;
-  const ppl = S.npcs.filter(n => n.alive && !n.gone && n.id !== h.partner && n.role !== 'fan2').sort((a, b) => b.aff - a.aff), top = ppl.slice(0, 7);
+  const ppl = S.npcs.filter(n => n.alive && !n.gone && n.id !== h.partner && n.role !== 'fan2').sort((a, b) => b.aff - a.aff), sk = sickFr(), top = ppl.filter((n, i) => i < 7 || sk.includes(n));   // 選單「人際」的數字＝生病的好朋友，排在後面也要看得到
   const pi = n => `<span class="ckic ckpi">${pimg(n)}</span>`;
   return `<div class="ckl ckin">
     <div class="f14 mu bzsec">家人・${esc(h.name)}的馬</div>
-    ${mate ? ckRow(pi(mate), esc(mate.name), kinLine(h) || esc(mate.title || ''), h.married ? '結婚了' : '交往中', 3, `data-b="hp_n_${mate.id}"`) : famNoLove(h) && famWid(h).n ? ckRow(npc(famWid(h).id) ? pi(npc(famWid(h).id)) : ckIc('人際', 1), esc(famWid(h).n), kinLine(h), '已經過世') : ckRow(ckIc('人際', 1), '家人・戀人', '還沒有')}
+    ${mate ? ckRow(pi(mate), esc(mate.name), (kinLine(h) || esc(mate.title || '')) + ((mate.sick || 0) > dk() ? '・生病了' : ''), h.married ? '結婚了' : '交往中', 3, `data-b="hp_n_${mate.id}"`) : famNoLove(h) && famWid(h).n ? ckRow(npc(famWid(h).id) ? pi(npc(famWid(h).id)) : ckIc('人際', 1), esc(famWid(h).n), kinLine(h), '已經過世') : ckRow(ckIc('人際', 1), '家人・戀人', '還沒有')}
     ${hs ? ckRow(`<span class="ckic">${hsImg(hsFix(hs), 1.5)}</span>`, esc(hs.name || '馬'), `${hs.coat}・${hs.by === 'you' ? '你送的' : '自己買的'}`, (hs.bond || 0) >= 100 ? '心意相通' : (hs.bond || 0) >= 50 ? '默契' : '還在熟悉', 1) : ckRow(ckIc('馬', 1), `${esc(h.name)}的馬`, '還沒有馬')}
     <div class="f14 mu bzsec">認識的人（照交情排）</div>
     ${top.map(n => { const [c, t] = affWord(n), sick = (n.sick || 0) > dk(); return ckRow(pi(n), esc(n.name), `${esc(n.title || '')}${sick ? '・生病了' : ''}`, t, CK_TC[c] || 0, `data-b="hp_n_${n.id}"`); }).join('')}
@@ -187,9 +187,9 @@ heroPplView = function(h){ const mate = h.partner ? npc(h.partner) : null, hs = 
   const r1 = renderSheet; renderSheet = function(){ const k0 = CK.seen, r = r1.apply(this, arguments); try { const B = $('shB'), k = ckKey();
       if (B && (k === 'hero/ppl' || k === 'agent/cls' || k === 'office/fac9')) { if (CK.plain === k) B.querySelectorAll('.ckl.ckin').forEach(w => w.classList.remove('ckin')); else fix(); CK.plain = k; } else CK.plain = ''; } catch (e) {} return r; }; }
 // ---------- 事務所・設施：剖面圖（會動）照留，下面一間一張小卡（v22.16 建築那版之後） ----------
-{ const f0 = facView; facView = function(){ const h = f0(), RT = OF5_RECT(), K = Object.keys(RT);
+{ const f0 = facView; facView = function(){ const h = f0(), RT = OF5_RECT(), K = Object.keys(RT), up = facUp();
     const row = k => { const L = facLv(k), lk = facLock(k), b = S.build && S.build.k === k, O = OFFICE[k], mx = Math.max(O.max || 3, officeMax(k));
-      const r = ckRow(ckIc({ intel:'說明書', dorm:'人際', lounge:'心情', guest:'事務所', gym:'戰力' }[k] || '事務所', !L), O.n, lk ? `事務所升到${lk.replace('開放', '')}才能蓋` : b ? '施工中' : L ? esc((O.d[L - 1] || '').split('：')[0]) : `蓋 ${fmt(officeCost(k, 0))} 金` /* v22.66（12/18 討論決定 10）：直接寫價錢 */, lk ? '' : `${L}／${mx} 級`, L ? 2 : 0, `data-ckf="${k}"`);
+      const r = ckRow(ckIc({ intel:'說明書', dorm:'人際', lounge:'心情', guest:'事務所', gym:'戰力' }[k] || '事務所', !L), O.n, lk ? `事務所升到${lk.replace('開放', '')}才能蓋` : b ? '施工中' : L ? esc((O.d[L - 1] || '').split('：')[0]) : `蓋 ${fmt(officeCost(k, 0))} 金` /* v22.66（12/18 討論決定 10）：直接寫價錢 */, lk ? '' : `${up.includes(k) ? '錢夠了・' : ''}${L}／${mx} 級`, L ? 2 : 0, `data-ckf="${k}"`);
       return lk ? r.replace('class="pb ns bzp ckr"', 'class="pb ns bzp ckr off"') : r; };
     // v22.27（介面整理 ②）：還不能蓋的排到最下面「🔒」那條線下面
     const on = K.filter(k => !facLock(k)), lk = K.filter(k => facLock(k)), rows = on.map(row).join('') + (lk.length ? `<div class="cklk">${IC('鎖', 1)} 還不能蓋</div>${lk.map(row).join('')}` : '');
