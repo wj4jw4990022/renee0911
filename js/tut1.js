@@ -257,22 +257,24 @@ setInterval(() => { try { if (T1_NEGO && T1_NEGO.c && performance.now() - T1_NEG
 // ---------- §新-1a 沒案子時他來問接案、第一件委託當天出發（v23.30，方絢 12/23「勇者主動來問接案」→「照順序表做」；專案資料夾 新手第一天試跑_1223/事件順序表_主動來問接案.md） ----------
 // 新手試跑 v23.27：四局沒自己打開委託板的，第 2 個月一件都沒做；第一筆報酬約 4 分鐘才拿到
 // ①新手期（第 1～2 個月，教不教都算）排程空的、中午前排了委託，他已經在去打怪的路上或在打怪也當天轉去做（原本只有在村裡閒著才算，開場他直接走去草原就變成下週）
-const t1Field = () => { const h = H(); return !!(h && !offline && t1Safe() && h.act === 'hunt' && hourOf() < 12 && !h.offMis && !h.campOut && !h.hw && !(h.bedDays > 0) && !(h.visit > 0) && !(h.goneDays > 0) && !S.gateCh && !(S.q && BIG_Q.has(S.q.key))); };
+const t1Field = () => { const h = H(); return !!(h && !offline && t1Safe() && h.act === 'hunt' && hourOf() < 12 && !h.mission && !h.dayOut /* 接了晚上的委託，白天先去打怪 */ && !h.offMis && !h.campOut && !h.hw && !(h.bedDays > 0) && !(h.visit > 0) && !(h.goneDays > 0) && S.gateCh == null && h.gateGo == null && !(S.q && BIG_Q.has(S.q.key))); };
+{ const e2 = enqueue; enqueue = function(o){ if (t1Safe() && t1Field() && !S.queue.length && typeof taCut === 'function') taCut();   /* §D4-4：性格動作演到一半先照算 */
+  const w0 = tutSaid('wait'), pk = S.tut && S.tut.jobPk === dk(); e2(o); if (pk) { S.tut.jobPk = null; if (H().act === 'mission' && (w0 || !tutSaid('wait'))) say(pickS(['好，我這就去！', '收到，我出發了。', '這件交給我！'])); } }; }
 { const g0 = goNow; goNow = function(){ return g0() || t1Field(); }; }
 // ②第 2 週起，早上排程空的、委託板有案子、他沒受傷 → 問一次；一週最多一次。月初等月結卡看完（8 點後）
 const T1_JOB_Q = '老闆，這週沒案子。要不要幫我挑一件？', T1_JOB_O = ['好，我來挑', '你挑就好', '這週先不用'];
 const t1JobL = () => { const h = H(); return (S.offers || []).filter(o => !o.biz && !o.vg && !o.post && !o.zg && !(o.until != null && S.day > o.until) && !(o.D && ratio(h, misD(o)) < .6)); };
-function t1JobDue(){ const h = H(); if (!h || offline || !t1Safe() || dk() < 1 || S.tut.jobD === dk() || (S.queue || []).length || S.agOut || !['idle', 'rest', 'hunt'].includes(h.act)) return false;
-  if (h.bedDays > 0 || h.hw || h.offMis || h.campOut || h.sta < 35 || (h.hp || 0) < .5 || hourOf() >= 11.5) return false;
+function t1JobDue(){ const h = H(); if (!h || offline || !t1Safe() || dk() < 1 || S.tut.jobD === dk() || (S.queue || []).length || S.agOut || h.mission || h.dayOut || S.gateCh != null || h.gateGo != null || !['idle', 'rest', 'hunt'].includes(h.act)) return false;
+  if (h.bedDays > 0 || h.hw || h.offMis || h.campOut || h.sta < 35 || (h.hp || 0) < .5 || hourOf() >= 10.5 /* 中午前排好才當天出發，留時間挑 */) return false;
   return !(tutCur && tutCur.n === 3) /* 黃框正在帶他接委託，就不重複問 */ && t1JobL().length > 0; }
 function t1JobTick(){ if (!S || !S.tut || !t1JobDue() || hourOf() < (wkOf() === 0 ? 8 : 6.8) || wkOf() === 0 && S.mcPend != null) return;
   if (S.q || (S.qq || []).length || S.bq || S.paused || document.hidden || isAsleep() || tutCur || S.tut.line || S.tut.fk || !t1Free() || uiBusy() || uiHold() || popBusy() || (typeof DR !== 'undefined' && DR) || (typeof LFE !== 'undefined' && LFE) || performance.now() < 6000 || OFFP || document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on, #pop.on')) return;
   S.tut.jobD = dk(); ask('t1Job', T1_JOB_Q, T1_JOB_O.slice(), { wk:dk() }, 1); if (typeof save === 'function') save(); }
-QH.t1Job = function(i){ const h = H(); S.tut.jobAt = t1Now(); const L = t1JobL(), out = heroMap(h) !== 'vil', no = () => say(out ? '那我繼續打怪。' : '那我去打怪。');
+QH.t1Job = function(i){ const h = H(); S.tut.jobAt = t1Now(); const L = t1JobL(), out = heroMap(h) !== 'vil', no = () => say(h.act === 'rest' ? '那我今天在村裡休息。' : out ? '那我繼續打怪。' : '那我去打怪。');
   if (!L.length || i < 0 || i > 1) { no(); return; }
-  if (i === 0) { setTimeout(() => { try { if (!S.q && !offline) mbOpen('q'); } catch (e) { console.error(e); } }, 250); return; }   // 打開委託板讓你挑；沒挑就關掉＝這週不接
+  if (i === 0) { S.tut.jobPk = dk(); setTimeout(() => { try { if (!S.q && !offline) mbOpen('q'); } catch (e) { console.error(e); } }, 250); return; }   // 打開委託板讓你挑；沒挑就關掉＝這週不接
   const o = L.slice().sort((a, b) => (a.D || 0) - (b.D || 0) || (b.g || 0) - (a.g || 0))[0];   // 他挑最有把握的
-  enqueue(o); say(`那我接「${o.n}」！`); };
+  const w0 = tutSaid('wait'); enqueue(o); if (w0 || !tutSaid('wait')) say(`那我接「${o.n}」！`); };   // 教學框正要講「那我現在就去」時不再多講一句
 setInterval(() => { try { t1JobTick(); } catch (e) { console.error(e); } }, 500);
 // 同一個早上要跳新功能卡：先問接案，答完隔 2 小時才跳
 { const f0 = featTick; featTick = function(){ if (S && S.tut && !offline && t1Safe()) { try { if (t1JobDue() || S.tut.jobAt != null && t1Now() >= S.tut.jobAt && t1Now() - S.tut.jobAt < T1_GAP) return; } catch (e) { console.error(e); } } return f0.apply(this, arguments); }; }
