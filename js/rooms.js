@@ -47,7 +47,7 @@ const RM_BG = {
   // 買的房子・書房：深綠壁紙、深木護牆板
   study(P, n){ const { q } = P; q(0, 0, 100, 46, '#5f8a78'); for (let x = 0; x < 100; x += 8) { q(x, 0, 1, 46, '#54796a'); q(x + 1, 0, 1, 46, '#6c9886'); } P.dado(31, '#9a6242', '#74442e', '#b87c56', '#cc9068'); P.crown('#7a4a32', '#a86c48'); P.floor(['#8a5a3c', '#643c28', '#a8744e', '#784a30']); P.win(42, 8, n, ['#d8a848', '#a87c2c']); },
   // 買的房子・育嬰室：淡藍星星壁紙、白護牆板、黃窗簾
-  nurs(P, n){ const { q } = P; q(0, 0, 100, 46, '#c4cdf0'); for (let x = 0; x < 100; x += 14) q(x, 0, 6, 46, '#d0d8f6'); for (let y = 12; y < 30; y += 8) for (let x = 5 + (y % 3) * 4; x < 100; x += 14) { q(x, y, 1, 3, '#fff3b8'); q(x - 1, y + 1, 3, 1, '#fff3b8'); } P.dado(31, '#f4eee6', '#d0c4b8', '#ffffff', '#ffffff'); P.floor(['#d49a68', '#a86c44', '#ecb684', '#bc8252']); P.win(77, 13, n, ['#f7c94a', '#d0982c']); P.lamp(63, 14); },
+  nurs(P, n){ const { q } = P; q(0, 0, 100, 46, '#c4cdf0'); for (let x = 0; x < 100; x += 14) q(x, 0, 6, 46, '#d0d8f6'); for (let y = 12; y < 30; y += 8) for (let x = 5 + (y % 3) * 4; x < 100; x += 14) { q(x, y, 1, 3, '#fff3b8'); q(x - 1, y + 1, 3, 1, '#fff3b8'); } P.dado(31, '#f4eee6', '#d0c4b8', '#ffffff', '#ffffff'); P.floor(['#d49a68', '#a86c44', '#ecb684', '#bc8252']); P.win(77, 13, n, ['#f7c94a', '#d0982c']); P.lamp(36, 14); },
   // 診所：薄荷綠牆、白磁磚，床頭架子放藥水和一盞燈
   clinic(P, n){ const { q } = P; q(0, 0, 100, 46, '#cfe8dc'); for (let x = 4; x < 100; x += 10) { q(x, 0, 1, 46, '#bcd8ca'); q(x + 1, 0, 4, 46, '#d8eee4'); } q(0, 27, 100, 19, '#f2f6f6'); q(0, 25, 100, 2, '#7fb8a0'); q(0, 24, 100, 1, FINK); for (let y = 27, j = 0; y < 46; y += 6, j++) { q(0, y + 5, 100, 1, '#d0dcde'); for (let x = 4 + (j % 2) * 4; x < 100; x += 8) q(x, y, 1, 5, '#d0dcde'); }
     P.crown('#6aa48a', '#94c8b0'); P.tileFloor('#dce6e8', '#b4c8cc'); P.win(81, 9, n); P.shelf(9, 15, 24); P.lamp(28, 8); },
@@ -76,7 +76,7 @@ const RM_LIT = {
   stable:{ a:.42, w:.09, L:[[54, 19, 36], [40, 42, 20]] }, stableZ:{ a:.5, w:.13, L:[[54, 19, 22]] },
   bed:{ a:.42, w:.08, L:[[63, 16, 40], [58, 40, 24]] }, bedZ:{ a:.5, w:.12, L:[[63, 16, 20]] },
   kit:{ a:.34, w:.07, L:[[18, 38, 32], [66, 26, 40]] }, bath:{ a:.34, w:.06, L:[[42, 12, 40], [44, 36, 26]] },
-  study:{ a:.42, w:.09, L:[[63, 28, 38], [40, 40, 22]] }, nurs:{ a:.34, w:.07, L:[[65, 17, 42], [44, 38, 30]] },
+  study:{ a:.42, w:.09, L:[[63, 28, 38], [40, 40, 22]] }, nurs:{ a:.34, w:.07, L:[[38, 17, 42], [44, 38, 30]] },
   clinic:{ a:.36, w:.06, L:[[30, 12, 36], [68, 38, 24]] },
 };
 function rmDimK(k, now){ const o = RM_LIT[k]; if (!o || !rNight()) return; const f = Math.floor(now / 300) % 2, ck = k + f; let c = RMC_LIT[ck];
