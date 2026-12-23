@@ -103,7 +103,7 @@ function t1Hide(){ const a = $('app'); if (!a) return; const on = !!(S && S.tut 
 setInterval(() => { try { t1Hide(); } catch (e) {} }, 200);
 // 第 3 週（wk 2）一早，布告欄空了就再補 1 件最好打的；第一週那件還沒接就不補（v22.70，開發者 12/19 選「第 3 週再補一件」）
 setInterval(() => { try { if (S && S.tut && !offline && t1On() && wkOf() >= 2 && !S.tut.b3) { S.tut.b3 = 1; if (!(S.offers || []).some(o => !o.biz && !o.vg && !o.post)) { refreshOffers(); if (typeof renderAll === 'function') renderAll(); } } } catch (e) {} }, 2000);
-// §新-1a v23.30（方絢 12/23「照順序表做」）：第一件當天就做完，第 2 週一早布告欄空了也補 1 件（原本空到第 3 週，他沒東西可問）
+// §新-1a v23.31（方絢 12/23「照順序表做」）：第一件當天就做完，第 2 週一早布告欄空了也補 1 件（原本空到第 3 週，他沒東西可問）
 setInterval(() => { try { if (S && S.tut && !offline && t1On() && wkOf() >= 1 && !S.tut.b2) { S.tut.b2 = 1; if (!(S.offers || []).some(o => !o.biz && !o.vg && !o.post)) { refreshOffers(); if (typeof renderAll === 'function') renderAll(); } } } catch (e) {} }, 1000);
 // 第 2 個月一開始，布告欄換成 2 件最好打的（第一個月只有 1 件，第 3 週再補 1 件；第 3 個月起換回一般的；檢查員 10）
 setInterval(() => { try { if (S && S.tut && S.tut.m1 && S.day >= 1 && !S.tut.m2 && !offline) { S.tut.m2 = 1; refreshOffers(); }
@@ -131,8 +131,8 @@ TUT.push(
       if (sheetT) return [null, ''];
       return [$('bMenu'), '我有點累，幫我排一週休假？']; } },
   { n:8, when:() => (t1On() || t2On() && heroMap(H()) === 'vil' && t1Hr() >= 15 && t1Hr() < 22 && H().act !== 'mission' && !isAsleep() /* 檢查員：第 2 個月只在傍晚他在村裡時教，白天讓新功能卡出來 */) /* v22.90：同上，第一個月沒教到打造，第 2 個月先教打造再教吃飯 */ && typeof featOn === 'function' && featOn('craft') && !S.q && !S.agOut && t1CraftPay() /* v23.06（第一階段檢查第 14 條）：你出門時、錢不夠做那件時先不教；第 2 個月不管約吃飯教過沒都補教 */ && !(H().gjob) && t1Make(),
-    at:() => { const g = document.querySelector('#mBox [data-sm="go"]'); if (g) return [g, '按「打造」。'];
-      if (document.querySelector('#mBox [data-sm]')) return [null, ''];
+    at:() => { const g = document.querySelector('#mission.on #mBox [data-sm="go"]'); if (g) return [g, '按「打造」。'];
+      if (document.querySelector('#mission.on #mBox [data-sm]')) return [null, ''];   /* v23.31：小卡關掉後內容還留著，要看真的開著（原本按 ✕ 關掉打造小卡，教學框變空的、卡住，第 4 週的業務也教不到） */
       if (sheetT === 'gear' && SS('smith')) { const sl = t1CraftSl(H()); return [document.querySelector(`#shB [data-b="sm_s_${sl}"]`), '點這件。']; }
       if (sheetT === 'menu') return [document.querySelector('[data-mb="craft"]'), '按「打造」。'];
       if (sheetT) return [null, ''];
@@ -159,7 +159,7 @@ const T1L = { out:[() => H() && (H().act === 'mission' || mPhase(H()) === 'prep'
 TUT_SAY.push({ k:'nd', any:1, c:h => t1On() && !!S.tut.nd1 });
 // v22.75（AI 試跑 v22.73，開發者 12/19「修」）：①排好第一件委託，黃框收掉後新手不知道下一步 → 他馬上講一句「你等著看就好」②紅框（藥水）原本等他第一次自己買藥才講，新手一直看不懂 → 第一次打倒怪講完體力條之後就講
 { const e1 = enqueue; enqueue = function(o){ const first = t1On() && !tutSaid('wait'); e1(o); const h = H();
-  if (first && h && (S.queue.some(it => it.kind !== 'rest' && it.by !== 'hero') || h.act === 'mission')) { (S.tut.s = S.tut.s || []).push('wait'); if (typeof closeSheet === 'function' && sheetT) closeSheet();   /* 委託頁收起來，回地圖看他（試跑：委託頁一直開著，那句講不出來） */ S.tut.wt = h.act === 'mission' ? 1 : 0; if (S.tut.wt && !tutSaid('out')) S.tut.s.push('out');   /* §新-1a v23.30：當場出發，不再講「今天有案子，我先去做案子」 */ if (S.tut.line) (S.tut.lq = S.tut.lq || []).push('wait'); else S.tut.line = 'wait'; /* v23.06：前一句還沒講完就排在後面，不蓋掉 */ if (typeof tutDraw === 'function') tutDraw(); if (typeof save === 'function') save(); } }; }
+  if (first && h && (S.queue.some(it => it.kind !== 'rest' && it.by !== 'hero') || h.act === 'mission')) { (S.tut.s = S.tut.s || []).push('wait'); if (typeof closeSheet === 'function' && sheetT) closeSheet();   /* 委託頁收起來，回地圖看他（試跑：委託頁一直開著，那句講不出來） */ S.tut.wt = h.act === 'mission' ? 1 : 0; if (S.tut.wt && !tutSaid('out')) S.tut.s.push('out');   /* §新-1a v23.31：當場出發，不再講「今天有案子，我先去做案子」 */ if (S.tut.line) (S.tut.lq = S.tut.lq || []).push('wait'); else S.tut.line = 'wait'; /* v23.06：前一句還沒講完就排在後面，不蓋掉 */ if (typeof tutDraw === 'function') tutDraw(); if (typeof save === 'function') save(); } }; }
 { const p0 = TUT_SAY.find(x => x.k === 'pot'); if (p0) { const c0 = p0.c; p0.c = h => c0(h) || (t1On() && tutSaid('out') && h.act !== 'bed' && !isAsleep()); } }   // v22.83（AI 試跑 v22.80：第 11 步就看到，第 41 步才講）：他第一次出門講完就講   // v22.70：新手期間第一次打到沒血（只算輕傷）之後講
 // v22.70（開發者 12/19 選「拿掉月初結帳那句」）：第一個月最後一晚不再講「月初會結一次帳」，月結卡跳出來時他本來就會說
 // §D2 v22.84（Duet 五局第 1 局：「藍色那條是魔力」箭頭指著他，沒指著藍條）：框他腳下那條藍的
@@ -254,17 +254,17 @@ addEventListener('DOMContentLoaded', () => { const o0 = openMission; openMission
 { const l0 = t1LineOk; t1LineOk = function(){ const k = S && S.tut && S.tut.line, r = l0.apply(this, arguments); if (k === 'negoEnd' && T1_NEGO && T1_NEGO.c) { const c = T1_NEGO.c; T1_NEGO = null; setTimeout(() => { try { if (S.offers.includes(c) || S.agTasks.includes(c)) openMission(c); } catch (e) { console.error(e); } }, 400); } return r; }; }
 setInterval(() => { try { if (T1_NEGO && T1_NEGO.c && performance.now() - T1_NEGO.t > 3000 && !(S.tut && (S.tut.line === 'negoEnd' || (S.tut.lq || []).includes('negoEnd')))) { const c = T1_NEGO.c; T1_NEGO = null; openMission(c); } } catch (e) {} }, 1000);   // 保險：扣住了卻沒排進「談完了」，3 秒後照常開卡
 
-// ---------- §新-1a 沒案子時他來問接案、第一件委託當天出發（v23.30，方絢 12/23「勇者主動來問接案」→「照順序表做」；專案資料夾 新手第一天試跑_1223/事件順序表_主動來問接案.md） ----------
+// ---------- §新-1a 沒案子時他來問接案、第一件委託當天出發（v23.31，方絢 12/23「勇者主動來問接案」→「照順序表做」；專案資料夾 新手第一天試跑_1223/事件順序表_主動來問接案.md） ----------
 // 新手試跑 v23.27：四局沒自己打開委託板的，第 2 個月一件都沒做；第一筆報酬約 4 分鐘才拿到
 // ①新手期（第 1～2 個月，教不教都算）排程空的、中午前排了委託，他已經在去打怪的路上或在打怪也當天轉去做（原本只有在村裡閒著才算，開場他直接走去草原就變成下週）
-const t1Field = () => { const h = H(); return !!(h && !offline && t1Safe() && h.act === 'hunt' && hourOf() < 12 && !h.mission && !h.dayOut /* 接了晚上的委託，白天先去打怪 */ && !h.offMis && !h.campOut && !h.hw && !(h.bedDays > 0) && !(h.visit > 0) && !(h.goneDays > 0) && S.gateCh == null && h.gateGo == null && !(S.q && BIG_Q.has(S.q.key))); };
+const t1Field = () => { const h = H(); return !!(h && !offline && t1Safe() && ['hunt', 'home'].includes(h.act) && !isAsleep() && hourOf() < 12 && !h.mission && !h.dayOut /* 接了晚上的委託，白天先去打怪 */ && !h.offMis && !h.campOut && !h.hw && !(h.bedDays > 0) && !(h.visit > 0) && !(h.goneDays > 0) && S.gateCh == null && h.gateGo == null && !(S.q && BIG_Q.has(S.q.key))); };
 { const e2 = enqueue; enqueue = function(o){ if (t1Safe() && t1Field() && !S.queue.length && typeof taCut === 'function') taCut();   /* §D4-4：性格動作演到一半先照算 */
   const w0 = tutSaid('wait'), pk = S.tut && S.tut.jobPk === dk(); e2(o); if (pk) { S.tut.jobPk = null; if (H().act === 'mission' && (w0 || !tutSaid('wait'))) say(pickS(['好，我這就去！', '收到，我出發了。', '這件交給我！'])); } }; }
 { const g0 = goNow; goNow = function(){ return g0() || t1Field(); }; }
 // ②第 2 週起，早上排程空的、委託板有案子、他沒受傷 → 問一次；一週最多一次。月初等月結卡看完（8 點後）
 const T1_JOB_Q = '老闆，這週沒案子。要不要幫我挑一件？', T1_JOB_O = ['好，我來挑', '你挑就好', '這週先不用'];
 const t1JobL = () => { const h = H(); return (S.offers || []).filter(o => !o.biz && !o.vg && !o.post && !o.zg && !(o.until != null && S.day > o.until) && !(o.D && ratio(h, misD(o)) < .6)); };
-function t1JobDue(){ const h = H(); if (!h || offline || !t1Safe() || dk() < 1 || S.tut.jobD === dk() || (S.queue || []).length || S.agOut || h.mission || h.dayOut || S.gateCh != null || h.gateGo != null || !['idle', 'rest', 'hunt'].includes(h.act)) return false;
+function t1JobDue(){ const h = H(); if (!h || offline || !t1Safe() || dk() < 1 || S.tut.jobD === dk() || (S.queue || []).length || S.agOut || h.mission || h.dayOut || S.gateCh != null || h.gateGo != null || !['idle', 'rest', 'hunt', 'home' /* 早上在家養精神，晚點才出門 */].includes(h.act)) return false;
   if (h.bedDays > 0 || h.hw || h.offMis || h.campOut || h.sta < 35 || (h.hp || 0) < .5 || hourOf() >= 10.5 /* 中午前排好才當天出發，留時間挑 */) return false;
   return !(tutCur && tutCur.n === 3) /* 黃框正在帶他接委託，就不重複問 */ && t1JobL().length > 0; }
 function t1JobTick(){ if (!S || !S.tut || !t1JobDue() || hourOf() < (wkOf() === 0 ? 8 : 6.8) || wkOf() === 0 && S.mcPend != null) return;

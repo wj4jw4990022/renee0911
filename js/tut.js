@@ -195,7 +195,7 @@ function tutDraw(){
 }
 // 第 1 步：按了回話（或時間到題目沒了）就算學會；第 2 步：排進排程就算學會
 { const a0 = answer; answer = function(i, silent){ const was = tutCur && tutCur.n === 1 && S.q === tutQ; a0(i, silent); if (was) tutDone(1); }; }
-{ const e0 = enqueue; enqueue = function(o){ e0(o); const m = H() && H().act === 'mission' && H().mission; if (S.queue.some(it => it.kind !== 'rest' && it.by !== 'hero') || m && m.n === o.n && m.by !== 'hero' /* §新-1a v23.30：排好當場就出發，排程是空的也算學會 */) tutDone(3); }; }   // 他自己接的不算你學會了
+{ const e0 = enqueue; enqueue = function(o){ e0(o); const m = H() && H().act === 'mission' && H().mission; if (S.queue.some(it => it.kind !== 'rest' && it.by !== 'hero') || m && m.n === o.n && m.by !== 'hero' /* §新-1a v23.31：排好當場就出發，排程是空的也算學會 */) tutDone(3); }; }   // 他自己接的不算你學會了
 // 第 2 步：點他之後，在外面按了加油、或在村子傳了一則／約了一次，就算學會
 { const t0 = talk; talk = function(i){ const was = tutCur && tutCur.n === 2; t0(i); if (was) tutDone(2); }; }
 { const b0 = bondDo; bondDo = function(i){ const was = tutCur && tutCur.n === 2; b0(i); if (was) tutDone(2); }; }
