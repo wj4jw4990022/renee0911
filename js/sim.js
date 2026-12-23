@@ -196,7 +196,7 @@ const ev = (kind, tag, text) => { addMsg('ev ' + kind, text, tag); if (typeof st
 function logLife(text){ H().log.push({ d:S.day, age:H().age, t:text }); }
 // v17.27：泡泡不放進存檔。舊版把「顯示到什麼時候」存進存檔，那個時間是用這次開頁面後的計時，重新打開頁面計時歸零，舊的那句就會一直卡在頭上
 const BUB = { q:[], cur:null, h:null };
-function bubble(t){ if (typeof offline !== 'undefined' && offline) return; if (typeof GWIN !== 'undefined' && GWIN && !GWIN.said) return;   /* 打贏守門的畫面演到一半：頭上只留給柵門開那句（gwin.js gwSay） */ const h = H(); if (BUB.h !== h) { BUB.h = h; BUB.q = []; BUB.cur = null; } bubSplit(t).forEach(x => BUB.q.push(x)); while (BUB.q.length > 6) BUB.q.shift(); }
+function bubble(t){ if (typeof offline !== 'undefined' && offline) return; if (typeof GWIN !== 'undefined' && GWIN && !GWIN.said) return;   /* 打贏守門的畫面演到一半：頭上只留給路開了那句（gwin.js gwSay） */ const h = H(); if (BUB.h !== h) { BUB.h = h; BUB.q = []; BUB.cur = null; } bubSplit(t).forEach(x => BUB.q.push(x)); while (BUB.q.length > 6) BUB.q.shift(); }
 // v23.04（方絢 12/21，Duet v23.03 第 1、4、5 局：第一句太長被截成「我什…」、4 秒就換下一句）：一個泡泡最多兩行（約 20 個字），太長的在標點切成兩三句接著講
 function bubSplit(t){ const c = [...String(t)], MX = 20; if (c.length <= MX + 2) return [t]; const out = []; let a = [];
   for (let i = 0; i < c.length; i++) { a.push(c[i]); const rest = c.length - i - 1;
@@ -1540,7 +1540,7 @@ function heroPlan(){
 }
 // v7：突發危機——照顧得再好也可能遇到，逼你做取捨
 // §I4-4-演：流行病、魔物大潮真正算的地方（feel4.js 演完、跳過、演不成都會叫到）
-function plagueHit(h, wk = 2){ if (h.mission) misPark(h); S.plgWk = dk() + 3; h.health = clamp(h.health - 25, 0, 100); h.bedDays = Math.max(h.bedDays, wk); setAct('bed');   // wk：演完是那週的中間才躺，這週剩下的也算一週，所以傳 1，跟原本一樣共躺兩週
+function plagueHit(h, wk = 2){ S.plgWk = dk() + 3; h.health = clamp(h.health - 25, 0, 100); h.bedDays = Math.max(h.bedDays, wk); if (h.mission) misPark(h); /* 先算要躺，他說的話才對 */ setAct('bed');   // wk：演完是那週的中間才躺，這週剩下的也算一週，所以傳 1，跟原本一樣共躺兩週
       const al = S.npcs.filter(n => n.alive && n.role !== 'rival' && n.role !== 'elder'); if (al.length && funeralOk() && chance(.35)) npcDies(pick(al), '死於流行病');
       S.plgAsk = { at:dk(), hid:h.gen, cost:400 + h.lv * 40 }; }   // 等他真的躺到床上才問（feel4.js f4AskTick）
 function plagueAsk(cost){ ask('plague', '咳咳……我也染上了。藥師說有特效藥，但很貴', [`買特效藥（${fmt(cost)}）`, '先躺著熬過去'], { cost }, 2); }
@@ -2754,7 +2754,7 @@ function randomEvent(fe){
     if (e === 'fame' && h.lv >= 10) { adj('mood', 12); ev('good', '名聲', reTxt('fame', `村裡的小孩說長大要像${h.name}一樣`)); }
   } else {
     const e = fe || pick(['scam', 'sick', 'stolen', 'lost', 'rival']); if (!fe && evDefer(h, e)) return; if (!offline && typeof tfShow === 'function' && tfShow(e)) return;
-    if (e === 'scam' && h.wallet > 30) { const mk = npc('marco'), l = Math.round(h.wallet * (.3 + (1 - hx(h, 'H')) * .1 + (mk && mk.aff >= 40 ? .3 : 0))); h.wallet -= l; adj('mood', -10); ev('bad', '被騙', reTxt('scam', `${h.name}被旅行商人阿可說服，買了假的「勇者祕藥」，被騙走 ${fmt(l)} 金`)); if (mk) mk.aff = clamp(mk.aff + 8, 0, 100); }
+    if (e === 'scam' && h.wallet > 30) { const mk = npc('marco'), l = Math.round(h.wallet * (.3 + (1 - hx(h, 'H')) * .1 + (mk && mk.aff >= 40 ? .3 : 0))); h.wallet -= l; { const w = wlS(h); w.n.scam = (w.n.scam || 0) + l; } adj('mood', -10); ev('bad', '被騙', reTxt('scam', `${h.name}被旅行商人阿可說服，買了假的「勇者祕藥」，被騙走 ${fmt(l)} 金`)); if (mk) mk.aff = clamp(mk.aff + 8, 0, 100); }
     if (e === 'sick' && !offline) { h.health = clamp(h.health - 12, 0, 100); h.bedDays = Math.max(h.bedDays, 1); adj('mood', -6); ev('warn', '生病', h.act === 'mission' ? reTxt('sick', `${h.name}淋了雨著涼，還是撐著把任務做完，回來要躺一陣子`) : reTxt('sick', `${h.name}淋了雨著涼，要躺床休息`)); }   // v22.01：你不在的時候不發生   // v18.45（12/1 20:00 開發者截圖）：出任務中著涼，原本寫「這個月要躺床」但人還在出任務（躺床排在任務做完之後）   // v18.19：原本寫「躺幾天」實際躺 2 個月（線上 2、離線 1）
     if (e === 'stolen') { const L = [['pots', '小'], ['potM', '中'], ['potL', '大']].map(([f, n]) => [f, n, Math.floor((h[f] || 0) / 2)]).filter(x => x[2] > 0);   // v22.01：大中小瓶各偷一半，不偷光
       if (L.length) { L.forEach(([f, , n]) => { h[f] -= n; }); ev('warn', '被偷', reTxt('stolen', `家裡遭小偷，${h.name}的藥水被偷走一半（${L.map(([, n, k]) => `${n}瓶 ${k}`).join('、')}）`)); } }
@@ -3235,6 +3235,7 @@ function tmGiveUpAsk(){ const h = H(), o = h.mission; if (h.act !== 'mission' ||
   if (o.guAsked || (S.q && S.q.key === 'giveup' && S.q.data && S.q.data.id === o.id)) return; o.guAsked = 1;
   ask('giveup', txt, ['好，回來吧（放棄，沒報酬）', '再撐一下（心情會掉）'], { id:o.id }); }
 QH.giveup = (i, d) => { const h = H(), o = h.mission; if (!o || !o.lv || o.lv.done || (d && d.id !== o.id)) return;   /* v22.39：最後一隻在倒下（等動畫）時不算撤退、不講話 */
+  if (wqLead(o)) { say('牠已經跟著我了，先送到大門'); return; }   /* §演-7：排隊等你回的時候剛好牽到 */
   if (i === 0) { if (typeof taCut === 'function' && taCut()) return; /* §D4-4：性格動作演到一半先照算 */ if (o.lv.endWait) return; tmQuit(h, o, 'hero'); say(pickS(['謝謝老闆……下次我會更強', '對不起，我先回來了'])); }
   else { adj('mood', -5); if (i < 0) say(pickS(['……好吧，那我再撐撐看', '沒人回我，那就繼續吧'])); else say(pickS(['好……我再拚拚看', '知道了，再撐一下'])); } };   // 12/2 05:47 開發者：不回答也扣心情
 // 任務頁「正在做」（排程下面，草圖_叫回來.png）
@@ -3247,12 +3248,13 @@ function tmCard(h){ const o = h.mission, k = h.act === 'mission' && tmKind(o);
   if (!o || !(k || (!o.rescue && !o.favor && (h.act === 'mission' || h.dayOut)))) return '';
   const w = !k && typeof mWin === 'function' ? mWin(o) : null, nt = !k && typeof nightJob === 'function' && nightJob(o), wp = k && typeof withPerson === 'function' && withPerson(o), L = o.lv || {}, el = tmEl(o), sh = tmShow(o);
   const tag = wp ? ['', '做到完'] : k === 'timed' ? ['r', `剩 ${h.actDays} 週`] : k ? ['', '不限時'] : ['', nt && w ? `晚上 ${fmtH(w[0])} 上工` : '做到完'];   // §F3-序 v23.04：不用打的、晚上才上工的也列
-  const note = wp ? '天黑也不回家，陪到最後' : k === 'timed' ? '時間到沒做完就失敗' : k ? `第 ${el} 週・預計 ${sh} 週` : h.dayOut ? '白天先去打怪，傍晚回來' : '';
-  const can = k === 'open' && !wp && !L.done, arm = can && RC_ARM && RC_ARM === (o.id || 1);
+  const lead = wqLead(o);   // §演-7：正牽著牛羊回大門，走到才算完成；這段不能叫回來，也不寫預計幾週
+  const note = wp ? '天黑也不回家，陪到最後' : lead ? '走到大門就完成' : k === 'timed' ? '時間到沒做完就失敗' : k ? `第 ${el} 週・預計 ${sh} 週` : h.dayOut ? '白天先去打怪，傍晚回來' : '';
+  const can = k === 'open' && !wp && !lead && !L.done, arm = can && RC_ARM && RC_ARM === (o.id || 1);
   return `<div class="pb ns qk qs4 tmc${k === 'timed' && !wp ? ' risk' : ''}"><div class="q4h"><span class="qsi">${qIcon(o, !!o.ag)}</span><div><b>${esc(o.ag === 'arena' ? o.n || '' : (o.n || '').replace(/^[^：]*：/, ''))}</b></div><span class="tmct ${tag[0]}">${tag[1]}</span></div>
     ${k ? tmBar(misPg(h)) : ''}${arm ? `<div class="tmcq"><span>${o.defW || o.defB ? '叫他回來，村子就守不住，要賠重建的錢' : '叫他回來，這件就放棄了，沒有報酬'}</span><div><button class="pb r" data-b="recall">叫回來</button><button class="pb" data-b="recallno">繼續做</button></div></div>`
       : note || can ? `<div class="tmcf"><span>${note}</span>${can ? '<button class="pb" data-b="recall">叫回來</button>' : ''}</div>` : ''}</div>`; }
-function tmRecall(){ const h = H(), o = h.mission; if (h.act !== 'mission' || tmKind(o) !== 'open' || (typeof withPerson === 'function' && withPerson(o)) || o.lv && o.lv.done /* 已經做完、正走回來（牽牛羊回大門） */) { RC_ARM = 0; return; }
+function tmRecall(){ const h = H(), o = h.mission; if (h.act !== 'mission' || tmKind(o) !== 'open' || (typeof withPerson === 'function' && withPerson(o)) || wqLead(o) /* §演-7：正牽著牛羊回大門 */ || o.lv && o.lv.done) { RC_ARM = 0; return; }
   if (RC_ARM !== (o.id || 1)) { RC_ARM = o.id || 1; return; }
   RC_ARM = 0; if (typeof taCut === 'function' && taCut()) { toast('他已經要回去了'); return; }   // §D4-4：性格動作演到一半，先照算
   if (o.lv && o.lv.endWait) { toast('快打完了，關掉選單等一下'); return; } tmQuit(h, o, 'boss'); say(pickS(['好，我回去了', '收到，馬上回去'])); }

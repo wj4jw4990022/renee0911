@@ -72,9 +72,9 @@ function of5Lounge(lv, W) { const n = OF5_NOW, me = bossP(), h = H(); if (!lv) r
   if (bar) { if (W.me === 'bar') oCup(17, 27, up); if (W.hero === 'bar' && h) oCup(23, 27, up); } else { oRM('mug', 10, 31); oRM('mug', 22, 31); }
   if (lv >= 3) { oFD(FS.stove(), 72, 50); oFD(FS.pot(), 76, 26); OFX.globalAlpha = .7; for (let i = 0; i < 3; i++) { const q = (n / 1400 + i / 3) % 1; oR(79 + Math.sin(q * 6) * 2, 18 - q * 14, 2, 2, '#fff'); } OFX.globalAlpha = 1; oR(75, 46, 8, 1, Math.floor(n / 200) % 2 ? '#f28c28' : '#f7c94a'); }   // 爐子冒煙、火光
   if (lv >= 2) { const cards = W.hero === 'cards' && W.friends.length;
-    if (cards) { const F = W.friends; if (F.length >= 2) { oSp(F[0], 34, 47); oSp(F[1], 70, 47, { left:true }); oSp(h, 52, 45, { expr:Math.floor(n / 2100) % 2 ? 'happy' : undefined }); } else { oSp(F[0], 38, 47); oSp(h, 66, 47, { left:true, expr:Math.floor(n / 2100) % 2 ? 'happy' : undefined }); } }
-    oRM('ctable', 40, 51); if (!cards) { oRM('stool', 36, 52); oRM('stool', 62, 52); }
-    const cd = Math.floor(n / 700) % 4; oR(46 + cd * 2, 40, 4, 3, OF5_O); oR(47 + cd * 2, 40, 2, 2, '#fff6e5'); oR(56, 40, 4, 3, OF5_O); oR(57, 40, 2, 2, '#e84537'); }   // 牌在桌上翻
+    if (cards) { const F = W.friends; if (F.length >= 2) { oSp(F[0], 24, 47); oSp(F[1], 62, 47, { left:true }); oSp(h, 42, 45, { expr:Math.floor(n / 2100) % 2 ? 'happy' : undefined }); } else { oSp(F[0], 26, 47); oSp(h, 62, 47, { left:true, expr:Math.floor(n / 2100) % 2 ? 'happy' : undefined }); } }
+    oRM('ctable', 30, 51); /* 3 級的爐灶在右邊，整桌往左 10 格，才不會擋住右邊那個人 */ if (!cards) { oRM('stool', 26, 52); oRM('stool', 52, 52); }
+    const cd = Math.floor(n / 700) % 4; oR(36 + cd * 2, 40, 4, 3, OF5_O); oR(37 + cd * 2, 40, 2, 2, '#fff6e5'); oR(46, 40, 4, 3, OF5_O); oR(47, 40, 2, 2, '#e84537'); }   // 牌在桌上翻
   if (W.hero === 'sofa' && h) { oHo(74, 44, 24, 6, '#b04040'); oHo(94, 38, 4, 12, '#8a3030'); oSp(h, 84, 47, {}, true); oR(74, 49, 24, 3, '#b04040'); oZz(90, 34); }   // 壓力大睡沙發（爐子前，畫在牌桌後面不壓到）
   if (OFX !== ctx && wmOn() && !W.me) { if (W.hero === 'cards') oSp(me, 88, 49, { left:true, expr:'happy' }); if (W.hero === 'sofa') oSp(me, 62, 49); }   // §I2-3d 設施頁也看得到你陪他（大畫面在 withme.js 畫，有淡淡走進來）
   if (lv >= 5) oFlags(0, 2, 100);

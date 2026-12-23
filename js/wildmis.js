@@ -12,7 +12,7 @@ const wqOn = o => !!(o && o.lv && o.lv.w);
 // 救到人、牽到牛羊，正在帶回大門
 const wqLead = o => wqOn(o) && !!o.lv.ph && !o.lv.done;
 // 這隻怪站在哪一區哪一層：回程經過別層、別區時，錢、素材、開路進度、出手秒數都照牠站的地方算
-function wqAt(o, m){ if (!m || m.z == null || (m.z === o.z && (m.cell || 0) === (o.cell || 0))) return o; const p = Object.create(o); p.z = m.z; p.cell = m.cell || 0; return p; }
+function wqAt(o, m){ if (!m || o.defW /* 怪物潮：怪是別區的，但人站在村口，圍不圍攻、錢、寶箱照村口算（試跑 v23.35） */ || m.z == null || (m.z === o.z && (m.cell || 0) === (o.cell || 0))) return o; const p = Object.create(o); p.z = m.z; p.cell = m.cell || 0; return p; }
 
 // ---------- 路上會碰到幾隻（出發前估要多久、估成功率、離線算輸贏用；線上照真的碰到幾隻） ----------
 const WQ_ROAD = { escort:7, search:7, probe:8 };

@@ -254,15 +254,15 @@ function dropGear(h, z, boss, src, slot){ const c = wpick(boss === 2 ? [0, 0, 0,
     S.gearBox = (S.gearBox || []).concat([it]); S.gearBoxT = (S.gearBoxT || 0) + 1;   /* 你就在旁邊：訊息列不說「你不在時掉了」 */ popCalm(() => { if (H() === h && (S.gearBox || []).includes(it)) showLoot(h, it, Object.assign(o, { gbx:1 })); }); }, 600); }   // 正在演隱藏事件、正在問你：先收著，看完再問要不要換上（中途關掉遊戲，待辦「你不在時掉的裝備」還找得到）
 // §E3-6 v23.09：離線時掉的裝備先放 S.gearBox（12/11 以前離線會打怪，那時存進去就沒有地方拿）。放在「勇者 › 裝備」最下面，點一件看新舊比較，換上或回收；不自己跳卡
 function gearBoxPanel(h){ const B = S.gearBox || []; if (!B.length) return '';
-  return `<div class="pb ofc gbxp"><div class="ofr"><b class="f16">你不在時掉的裝備</b><span class="rsp"></span><span class="f14 mu">${B.length} 件</span></div>
+  return `<div class="pb ofc gbxp"><div class="ofr"><b class="f16">還沒換上的裝備</b><span class="rsp"></span><span class="f14 mu">${B.length} 件</span></div>
     <div class="tsbx">${B.map((it, i) => { const no = gearBoxNo(h, it); return `<button class="pb ns" data-b="gbx_${i}" ${gBox(it)}>${gearImg(h, it.slot, it, 40)}<span><b class="f14">${esc(itemName(h, it))}</b><small class="${no ? 'cr' : 'mu'}">${ICOL[it.c].n}${no ? '・' + no : ''}</small></span></button>`; }).join('')}</div></div>`; }
 const gearBoxNo = (h, it) => it.slot === 'sub' && !subOf(h) ? '他用不到' : h.lv < ZLV[it.z] ? `要 ${ZLV[it.z]} 級` : '';   // 現在不能穿的：只給回收，或關掉先放著
 function gearBoxOpen(i){ const h = H(), it = (S.gearBox || [])[i]; if (!it) return;
-  const no = gearBoxNo(h, it); showLoot(h, it, { title:`${ICOL[it.c].n}・${itemName(h, it)}${no ? '・' + no : ''}`, head:'你不在時掉的', gbx:1 });
+  const no = gearBoxNo(h, it); showLoot(h, it, { title:`${ICOL[it.c].n}・${itemName(h, it)}${no ? '・' + no : ''}`, head:'還沒換上的', gbx:1 });
   if (no) ['lootEq', 'lootEqGo'].forEach(k => { const b = $(k); if (b) b.remove(); }), $('lootRc').innerHTML = `回收<div class="f14">+${gIC(fmt(recycleP(it)))}・先不賣就按叉叉</div>`; }
 // 有東西沒拿時，訊息列說一次放在哪（不跳卡）；又多掉了再說一次
 setInterval(() => { try { if (!S || offline || !H() || S.paused || !S.gearBox) return; const n = S.gearBox.length; if ((S.gearBoxT || 0) > n) S.gearBoxT = n; if (!n || S.gearBoxT >= n) return; const k = typeof mbFind === 'function' && mbFind('hero', 'gear'); if (k && typeof featOn === 'function' && !featOn(k)) return;
-  S.gearBoxT = n; sysSee(`你不在時掉了 ${n} 件裝備，放在「勇者 › 裝備」`); } catch (e) { console.error(e); } }, 3000);
+  S.gearBoxT = n; sysSee(`有 ${n} 件裝備還沒換上，放在「勇者 › 裝備」`); } catch (e) { console.error(e); } }, 3000);
 // ---------- 勇者月底自己做（製-5）：自己的錢、倉庫和材料架的東西；不放加成；挑身上最差那格；動態寫一句 ----------
 function heroCraft(h){ if (offline && !S) return; const sm = typeof npc === 'function' ? npc('chen') : null; if (sm && !sm.alive) return; const g = gearOf(h);
   let best = null; for (let z = Math.min(6, topZ()); z >= 0 && !best; z--) { if (h.lv < ZLV[z]) continue; CRAFT_SLOTS.filter(s => s !== 'sub' || subOf(h)).forEach(sl => { const cur = g[sl]; if (best || (cur && cur.z >= z) || (cur && cur.set != null) || gearKeep(h, sl, z)) return;   /* v22.04：套裝件是事務所借的，他自己不會換掉 */ const R = rcpOf(sl, z); if (R.list.every(x => haveOf(x.k) >= x.n) && h.wallet >= R.gold * 1.5) best = [sl, z, R]; }); }
