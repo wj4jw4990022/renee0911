@@ -211,6 +211,7 @@ function vilTick(dt0, now){ homeSync(H()); if (S.hero && S.hero.horse) hsVilTick
   // v19.3：走階梯：一階一階往上／往下，走完換到那一層
   if (V.st) { const q = V.st; q.p += dt * V_SPD / Math.max(20, Math.hypot(q.x1 - q.x0, VOFF[q.to] - VOFF[q.from])); V.mv = true; V.left = q.x1 < q.x0; V.inside = null;
     if (q.p >= 1) { V.t = q.to; V.x = q.x1; V.y = V_WALK; V.st = null; } return; }
+  V.gk = goal ? goal[0] : ''; if (llStay()) { V.mv = false; return; }   // §I7-12：停下來跟村民聊
   if (goal) { tx = VD[goal[0]]; V.wander = null; }
   else { if (!V.wander || (Math.abs(V.x - V.wander) < 2 && (V.wait -= dt) <= 0)) { V.wait = rand(2, 6); const tl = VSLOTS.filter(b => b.t === (V.t || 0)), [a0, a1] = TIERX[V.t || 0]; V.wander = Math.random() < .5 && tl.length ? pick(tl).door + rand(-10, 10) : clamp((V.x ?? VD.office) + rand(-60, 60), Math.max(a0, tl.length ? Math.min(...tl.map(b => b.x)) - 20 : a0) + 20, a1 - 20); } tx = V.wander; }
   if (V.x == null) { V.x = tx; if (goal) V.t = VT[goal[0]] || 0; }
@@ -341,10 +342,10 @@ function lzSettle(h, z){
   if (z.treat && z.treat === z.k && z.trAt) { z.treat = 0; const g = Math.min(20, Math.max(0, S.gold)); if (g) { S.gold -= g; finAdd('treat', -g); sysSee(`（說好你請客，事務所付了 ${g} 金）`); } }   // §I2-3e
   const b0 = z.with ? { mood:h.mood, stress:h.stress } : null;
   switch (z.k) {
-    case 'chat': adj('mood', 4); adj('stress', -4); affAdd(z.id, 3); whyAdd('pal', 8); break;
-    case 'date': adj('mood', 8); adj('stress', -6); affAdd(z.id, 4); pay(20); break;
+    case 'chat': adj('mood', 4); adj('stress', -4); if (!z.affd) affAdd(z.id, 3); /* affd：道別時已經跳過、加過（§I7-12） */ whyAdd('pal', 8); break;
+    case 'date': adj('mood', 8); adj('stress', -6); if (!z.affd) affAdd(z.id, 4); pay(20); break;
     case 'drink': adj('mood', 6); adj('stress', -8); if (!h.ownTavern) pay(30); if (!youth(h) && hasP(h, 'drinker') && chance(.5)) { h.lzNext = { day:dk(), v:-10 }; if (chance(.5)) say('……好像喝太多了'); } break;
-    case 'tchat': adj('mood', 3); affAdd(z.id, 2); whyAdd('pal', 6); pay(15); break;
+    case 'tchat': adj('mood', 3); if (!z.affd) affAdd(z.id, 2); whyAdd('pal', 6); pay(15); break;
     case 'walk': adj('stress', -5); break;
     case 'fish': adj('stress', -6); if (z.ll && (z.ll.k === 'fish' || z.ll.got) ? z.ll.big && !z.ll.got : !famGrief(h) && chance(.2)) { const g = z.ll && z.ll.k === 'fish' ? z.ll.big : ri(10, 40); /* §I2-3f 晚上排好的大魚，演過就算過了；沒演到才在這裡給 */ h.wallet += g; gladSay(`釣到大魚！賣了 ${g} 金`); } break;
     case 'shop': adj('mood', 5); pay(z.with ? ri(20, 60) : Math.min(ri(20, 60), h.wallet || 0)); break;

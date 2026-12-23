@@ -241,7 +241,7 @@ const G5_PB = []; const g5PSay = (x, y, t) => { const m = ctx.getTransform(), d 
     if (A.res == null) { if (t < 1900) g5PSay(42, 33, g5H('老葛力氣好大……！')); else if (A.n && t - A.lt < 800) g5PSay(17, 36, '加油！'); return; }
     if (t < r + 2700) { if (t > r + 250) g5PSay(42, 33, g5H(A.res ? A.n >= 3 ? '贏了！都是你幫我加油！' : '贏了！你有看到嗎！' : '下次一定贏回來！')); } else g5PSay(68, 34, featOn('up') ? '手勁不錯，下次再比！' : '手勁不錯。哪天來鋪子，我幫你把武器打亮！'); }; }
 { const d0 = drawPip; drawPip = function(now){ const A = G5A; if (A && A.in && g5Mine() && !offline) { try { pipScene(H(), now, { k:'arm', sig:1 }, 1); pipVeil(1 - A.t / 350); const e = A.rt != null ? A.t - A.rt - 5450 : 0; if (e > 0) pipVeil(e / 350); } catch (e) { if (!scnErr++) console.error(e); } } else d0(now);   // 酒館裡：蓋住村子那一格
-  G5_PB.splice(0).forEach(([t, x, y]) => drawBubble(t, x, y)); }; }
+  G5_PB.splice(0).forEach(([t, x, y]) => typeof t === 'function' ? t(x, y) /* §I7-12 跳交情 */ : drawBubble(t, x, y)); }; }
 
 // ================= 第 6 個月：想吃那道菜 =================　§中-2
 // 傍晚走過酒館，頭上冒出一道菜 → 待辦多一行、「一起吃飯」多一個小圖 → 那兩週約他吃飯就吃得到

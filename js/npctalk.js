@@ -126,8 +126,7 @@ function ntTick(now, list, hv, near){ const hr = hourOf(), h = H();
   if (NTS.q.length && now >= NTS.next - 9000) { const [id, t] = NTS.q.shift(); if (list.some(([n]) => n.id === id)) { Object.assign(NTS, { id, t, until:now + 3600 }); NTS.next = now + rand(9000, 14000); return NTS; } NTS.q = []; }
   if (now < NTS.next || (typeof BUB !== 'undefined' && BUB.cur && BUB.cur.until > now) || !list.length) return null;
   NTS.next = now + rand(9000, 14000);
-  // 他走過去：優先對他說
-  if (near && hv != null && chance(.55) && now - NTS.hero > 15000) { const n = list.find(([x]) => x.id === near); if (n) { NTS.hero = now; Object.assign(NTS, { id:n[0].id, t:ntLine(n[0], true), until:now + 3600 }); return NTS; } }
+  // 他走過去、對他說話：改在 lzlife.js llMeet（他會回，§I7-12）；這裡只剩自言自語、兩人互聊
   // 兩個人互聊
   if (list.length >= 2 && chance(.3)) { const rk = n => n.kidh ? 'kid' : NT_ROLE[n.role] ? n.role : 'v';
     for (const [a, b, la, lb] of [...NT_PAIR].sort(() => Math.random() - .5)) { const A = list.find(([x]) => rk(x) === a), B = list.find(([x, p]) => rk(x) === b && A && x !== A[0] && Math.abs(p.x - A[1].x) < 70);

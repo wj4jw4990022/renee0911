@@ -78,6 +78,7 @@ function wpFrame(){ const now = performance.now(), dt = Math.min(100, now - (WR_
   if (WR.p >= 1000 && WR.p < 1100 && heroTalking()) return;   // ② 他那句講完才往下
   WR.p += dt; const p = WR.p;
   if (!WR.said && p >= 900) { WR.said = 1; say(WR.L1); }
+  if (!WR.aff && p >= 2900) { WR.aff = 1; if (WR.why !== 'order') llByeAff(WR.n, WR.x + 16, WR.y); }   // §I7-12 道別時跳交情
   if (!WR.hop && p >= 2700) { WR.hop = 1; hopGo(); }
   if (p >= 4300) wpEnd(); }
 // 陪你吃喝那晚，陪完時有大事在等：走出酒館說一句，一起走回事務所（map.js bigLate、lzNow）
