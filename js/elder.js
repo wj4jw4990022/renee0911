@@ -128,7 +128,7 @@ function elvMonth(h){ if (S.elvG && S.elvG.d !== S.day) S.elvG = null;
 { const t0 = elderTick; elderTick = function(h){ const r = t0.apply(this, arguments); try { elvMonth(h); } catch (e) { console.error(e); } return r; }; }
 
 // ---------- 開演 ----------
-const elvBusy = () => LFE || bagFxOn() || (typeof TA !== 'undefined' && TA) || (typeof hmOn === 'function' && hmOn()) || (typeof GWIN !== 'undefined' && GWIN) || famGrief(H()) /* 家裡來信出事、媽媽剛過世那段時間先不來 */ || H().hw /* 合成一版 12/22：性格動作、受重傷後的回憶、守門倒下的畫面、受傷走回村子的路上，都等演完 */ || lfeBusy() || !lfeRun() || isAsleep() || !lfeMe() || S.lfeA || (S.lfeQ && S.lfeQ.length) || (typeof WR !== 'undefined' && WR) || (typeof V !== 'undefined' && V.look);
+const elvBusy = () => LFE || bagFxOn() || (typeof TA !== 'undefined' && TA) || (typeof hmOn === 'function' && hmOn()) || (typeof GWIN !== 'undefined' && GWIN) || famGrief(H()) /* 家裡來信出事、媽媽剛過世那段時間先不來 */ || H().hw /* 合成一版 12/22：性格動作、受重傷後的回憶、守門倒下的畫面、受傷走回村子的路上，都等演完 */ || lfeBusy() || !lfeRun() || isAsleep() || !lfeMe() || S.lfeA || lfeDue() || (typeof WR !== 'undefined' && WR) || (typeof V !== 'undefined' && V.look);
 const elvOff = (e, h) => (h.mission && (h.mission.comp === e.id || (h.mission.comp && h.mission.comp.id === e.id))) || (e.sick || 0) > dk();   // 他正陪勇者出任務、或在養傷：先等
 function elvPend(){ const Q = S && S.elv, h = S && H(); if (!Q || offline || elvBad(h)) return; if (famGrief(h)) Q.off = 1;   /* 被家裡的事擋到換月：下個月補來一次，不算你漏掉 */ if (elvBusy()) return; const e = npc(Q.id); if (!e) { S.elv = null; return; }
   if (Q.k !== 'cup' && (!e.alive || e.ill)) { S.elv = null; return; } if (Q.k === 'vis' && elvOff(e, h)) return;
@@ -203,7 +203,7 @@ function elvRoom(L, now){ const b = elvB(L), s = b.s, el = elvEl(L), m = L.it.m,
 function elvBig(im, y0, w, cap){ const x = Math.round((360 - w) / 2), hh = Math.round(w * 203 / 360); ctx.fillStyle = LFE_OUT; ctx.fillRect(x - 10, y0 - 10, w + 20, hh + (cap ? 46 : 20)); ctx.fillStyle = '#fff6e8'; ctx.fillRect(x - 6, y0 - 6, w + 12, hh + (cap ? 38 : 12));
   if (im && im.complete && im.naturalWidth) ctx.drawImage(im, x, y0, w, hh); if (cap) { ctx.fillStyle = LFE_OUT; ctx.font = '14px GenSen, Cubic11, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(cap, 180, y0 + hh + 21); ctx.textAlign = 'left'; } }
 let ELV_SK = null;   // 右上「跳過」的位置（360 寬的畫面座標）
-function elvTop(now){ ELV_SK = null; const L = LFE; if (!L || L.k !== 'elder' || !L.B || offline) return; const b = elvB(L), el = elvEl(L), d = cv.width / 360, { top:t0, bot } = fullBox();
+function elvTop(now){ ELV_SK = null; const L = LFE; if (!L || L.k !== 'elder' || !L.B || offline) return; const b = elvB(L), el = elvEl(L), d = cv.width / 360, { top:t0, bot } = houseBox();
   ctx.save(); ctx.setTransform(d, 0, 0, d, 0, 0); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 1; const say = (x, y) => { if (b.t) drawBubble(b.t, x, y, b.w === 'e' ? L.P : b.w === 'h' ? L.h : b.w === 'm' ? bossP() : null); };
   const inn = !elvOutS(b.s) && !(b.s === 'photo' && L.it.here && L.it.m === 'vis');
   if (inn) { const k = Math.max(2, Math.min(3.6, (bot - t0) / 54)), top = Math.round(Math.max(t0, (t0 + bot - 54 * k) / 2)), x0 = Math.round(180 - 50 * k);

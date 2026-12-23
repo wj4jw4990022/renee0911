@@ -1,6 +1,7 @@
 // §D4 §D1　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // v21.23（開發者 12/10「沒有差點死掉的刺激感」，草圖 桌面 草圖_野外突然很危險.png，開發者「做進遊戲」）
 // 野外偶爾被強很多的怪偷襲：一下子掉五到六成半的血；照個性決定逃、硬撐、還是先喝藥；打贏多一份素材和經驗；倒下接原本的瀕死
+const AMB_SAY = '這隻……不對勁！';
 const AMB_P = .8;                  // 有出門打怪的月份八成會遇上一次（他不是每個月都出門打怪，算下來約一兩個月一次）
 const AMB_HP = 1.8, AMB_ATK = 2;   // 照那一區最強那隻的血、攻擊再放大
 const AMB_FIGHT = ['rash', 'hot', 'proud', 'brave'];   // 這幾種個性會硬撐
@@ -30,11 +31,16 @@ function ambStep(h){
   const m = { z, s:best.s, ph:best.ph, x:x0, wx:x0, y:monGY(z), amb:{ ph:'run', st:S.t, x0, t:performance.now() } };
   const M = monOf(z, m); m.mhp = m.mmax = M.hp; m.fresh = 0; mons.push(m);
   h.target = m; h.tx = h.x; h.ty = h.y; h.fighting = true;
-  say('……？');
+  BUB.q = []; BUB.cur = null;   // v23.14（細跑第 27 條，方絢 12/23 選「閒聊馬上收掉，換成『！』」）
   return true; }
 
 // 衝到了：撞上去、紅框、警示條，接著照個性反應
+const ambRun = () => mons.some(m => m.amb && m.amb.ph === 'run');
+{ const b0 = bubble; bubble = function(t){ if (!offline && t !== AMB_SAY && ambRun()) return; return b0.apply(this, arguments); }; }   // 怪衝過來的那 1.5 秒，頭上只留「！」和那句
+function ambBang(h, t){ const k = Math.min(1, t / 160), x = Math.round(h.x), y = Math.round(h.y - 27 - 4 * k + (t < 420 ? -Math.sin(k * Math.PI) * 3 : 0)); const R = (c, a, b, w, q) => { ctx.fillStyle = c; ctx.fillRect(x + a, y + b, w, q); };   // 「！」：外框兩格
+  R('#3f2631', -4, -15, 8, 13); R('#3f2631', -4, -3, 8, 7); R('#ffd24a', -2, -13, 4, 9); R('#ffd24a', -2, -1, 4, 3); R('#fff3a0', -2, -13, 2, 4); }
 function ambHit(h, m){
+  BUB.q = []; BUB.cur = null;   // 撞上來了：「不對勁」收掉，換成他的反應
   m.amb.ph = 'fight'; m.amb.t = performance.now(); m.x = m.wx = ambX(h, m); const z = m.z, M = monOf(z, m);
   const s = hStats(h), hit = rand(.5, .65), hp0 = h.hp; h.hp = Math.max(.04, h.hp - hit);
   HFX = { t:performance.now(), tg:m, kill:0, hurt:1, hp0, hits:[], took:[{ d:Math.max(1, Math.round((hp0 - h.hp) * s.hp)), blk:0, crit:1 }], heal:0, seg:[{ x:m.x, y:m.y, m, mhp0:1, mmax:m.mmax, from:0 }], skill:null }; m.atkT = HFX.t;
@@ -48,7 +54,7 @@ function ambFlee(h, M){ adj('stress', 5); logLife(`在${ZONES[h.zone].n}被${M.n
 
 // monKilled 用：打倒偷襲的怪，多一份素材和經驗
 function ambWin(h, m, M){
-  matKill(h, h.zone, M, { x:m.x, y:m.y }); gainExp(M.exp * EXP_X);
+  BUB.q = []; BUB.cur = null; matKill(h, h.zone, M, { x:m.x, y:m.y }); gainExp(M.exp * EXP_X);
   ev('good', '打倒偷襲的怪', `${h.name}打倒了${M.nm}！`); logLife(`在${ZONES[h.zone].n}打倒偷襲的${M.nm}`);
   say(pickS(['呼……差點就完了', '贏、贏了……', '嚇死我了……'])); m.amb = null; m.ambDel = 1; h.ambHold = 0; }
 
@@ -59,7 +65,8 @@ function ambUI(){
   if (m && !(h && h.act === 'hunt' && h.zone === m.z)) { ambOff(m); if (el) el.hidden = true; return; }
   if (m && m.amb.ph === 'run' && ZONES[m.z].map === 'wild') {
     const p = ambP(m), e = p * p, A = m.amb; m.x = m.wx = A.x0 + (ambX(h, m) - A.x0) * e;
-    if (p > .5 && !A.said) { A.said = 1; say('這隻……不對勁！'); }
+    if (p > .5 && !A.said) { A.said = 1; say(AMB_SAY); }
+    if (p <= .5) ambBang(h, performance.now() - A.t);
     const left = h.x < m.x, k2 = 1 + p, ax = m.x, ay = m.y + 4, f = Math.floor(performance.now() / 90) % 4;
     ctx.fillStyle = '#d9c7a0'; for (let i = 1; i <= 3; i++) { const dx = (left ? 1 : -1) * (8 + i * 9) * k2, b = (Math.floor(performance.now() / 120) + i) % 3; ctx.fillRect(Math.round(ax + dx), ay - 3 - b * 2, 3, 3); }   // 塵土
     ctx.save(); ctx.translate(ax, ay); ctx.scale(k2, k2); ctx.translate(-ax, -ay); drawMonster(ctx, zoneMon(m.z), ax, ay, 'idle', f, false, left, m.ph); ctx.restore();

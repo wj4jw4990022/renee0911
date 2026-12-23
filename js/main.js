@@ -25,6 +25,7 @@ function fixHero(h){
   h.st = Object.assign({ self:0, forced:0, work:0, days:0, moodSum:0, heard:0, ignored:0, cared:0 }, h.st || {});
 }
 function migrate(o){
+  [o.hero, ...(o.wall || [])].forEach(x => x && Array.isArray(x.log) && x.log.forEach(e => { if (e && typeof e.t === 'string') e.t = e.t.replace('舊傷突然復發，舊傷復發', '舊傷突然復發'); }));   // v23.14：舊存檔裡講兩次的那句
   if (o.hero) { delete o.hero.bubble; delete o.hero.bq; }   // v17.27：舊存檔裡卡住的泡泡清掉
   { const cur = o.hero && o.hero.mission; if (o.agTasks) o.agTasks = o.agTasks.filter(t => !t.exam || (cur && cur.id === t.id)); if (o.queue) o.queue = o.queue.filter(t => !t.exam); }   // v22.46：升格考核改成開通新的一層／一區就算過，舊的考核任務收掉（正在打的那件打完照算）
   { const fix = x => { if (!x) return; if (x.cls === 'monk') x.cls = 'warrior'; if (x.cls === 'priest') x.cls = 'mage'; };   // v17：拿掉武僧、牧師
@@ -70,7 +71,7 @@ let SRV_OFF = null;
 //   還在外面（接著做下一件、打怪、紮營）→ 牌子收掉後在原地說，不說「回來」；正往村子走 → 等走進村口、東西進完倉庫才說。一句只說一次
 function eveSay(h, hr){ const E = S.evening; if (offline || !E.lines || !E.lines.length || dk() - E.day > 1 || (E.hid != null && E.hid !== h.gen)) { S.evening = null; return; }
   if ((E.day === dk() && hr < E.at) || RES || GWIN || LFE || S.q) return; const out = heroMapRaw(h) !== 'vil';
-  if (out ? h.act === 'home' || h.leg || h.hw || h.act === 'idle' || h.act === 'rest' : V.lastRaw !== 'vil' || V.exiting || V.x == null || bagFxOn() || carryOn() || sleeping() || performance.now() - (V.inAt || 0) < 1500) return;
+  if (out ? h.act === 'home' || h.leg || h.hw || h.act === 'idle' || h.act === 'rest' : V.lastRaw !== 'vil' || V.exiting || V.x == null || (TURN ? TURN.ph !== 'say' : bagFxOn()) /* §F4-序：先說話，圖示才跳 */ || carryOn() || sleeping() || performance.now() - (V.inAt || 0) < 1500) return;
   let t = E.lines.shift(); const back = /回來了|活著回來/; if (out && back.test(t)) { for (let i = 0; i < 20 && back.test(t); i++) t = L('missionWin'); if (back.test(t)) t = '搞定～比想像中簡單'; }
   say(t); E.day = dk(); E.at = hr + .15; }
 const uiHold = () => hsHold() /* §I5-2：趕路畫面演的時候時間停住，演完一次算掉 */ || !!document.getElementById('tmenu') || !!document.querySelector('#mission.on .flipc') /* v22.70：翻頁卡開著時間停住 */ || (typeof tutHold === 'function' && tutHold());   // v22.58：新手第一個月黃框出來時鐘停住（tut1.js）   // v21.42：互動選單開著
@@ -311,6 +312,8 @@ function slowMul(){
     if (arenaMode(h) || plazaMode(h)) return SLOW_MUL;   // 鬥技場、廣場舞台
     if (heroMap(h) === 'vil' && !V.inside && V.x != null && V.mv && !V.exiting && hourOf() >= 16) return SLOW_MUL * vs;   // v21.05（開發者 12/9「等待勇者在村子裡走路很趕，經常還沒走到家門口，就已經深夜了」→ 依建議甲）：傍晚以後他在村子裡走路時時鐘放慢，走到門口才恢復
     if (typeof gpMornAt === 'function' && (gpMornAt() || gpMornShop())) return .05;   // §D3-3a：早上在櫃子前拿藥水，時鐘幾乎停住（動畫照真實秒數，快轉也不會吃掉半天）
+    if (turnStay()) return .05;   // §F4-序：有人在村口迎接，他站著聽
+    if (bqStayOn()) return .05;   // §I2-7 v23.14：早上他站著等你點「？」
     if (typeof gpMornStay === 'function' && gpMornStay()) return .05;   // §D3-3b：早上在事務所門口問藥水錢、等小弟送來
     if (vs < 1) return vs;   // v21.64：村子裡走路跟野外一樣慢，時鐘跟著放慢，到的鐘點不變
     if (errAt(h) || gjAt(h)) return SLOW_MUL;   /* v22.24：在鐵匠鋪看鐵匠敲也放慢 */   // v21.74：在商店門口挑東西，時鐘也放慢，看得到他挑、提著紙袋

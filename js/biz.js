@@ -136,7 +136,7 @@ function askP(k, t, a){ const b = bzS(k); let p = 35 + (agLv('kou') - 2) * 6 + (
   if (k === 'under' || k === 'mer') p += (S.infamy || 0) >= 50 ? 5 : 0; return clamp(Math.round(p), 5, 95); }
 const bestAsk = () => { agS(); const a = Object.keys(ASK).sort((x, y) => (S.agAsk[y] || 0) - (S.agAsk[x] || 0))[0]; return (S.agAsk[a] || 0) ? a : null; };
 // v21.71（草圖甲）：他自己講適不適合；眼光 4 級以上才說得出原因，7 級以上講兩個
-function fitSay(c){ const h = H(), y = agLv('yan'), bad = [], ok = [], d = c.D ? danger(ratio(h, c.D)).i : -1;
+function fitSay(c){ const h = H(), y = agLv('yan'), bad = [], ok = [], d = c.D ? danger(ratio(h, misD(c))).i : -1;
   if (d >= 2) bad.push('這件對我來說太危險了。'); else if (d === 1) bad.push('有點硬，不過可以試試。'); else if (d === 0) ok.push(/清掉|討伐|除掉|趕走/.test(c.n) ? '這個我打得過。' : '這件我應付得來。');
   if (c.inf && hx(h, 'H') > .6) bad.push('這種事……我做了會很難受。');
   if (c.ag === 'endorse' && dw(h, 'independence')) bad.push('代言喔……有點丟臉。');
@@ -159,7 +159,7 @@ function bizCasePop(i, pg){ const e = (S.bizBack || [])[i], h = H(); if (!e) ret
     return bzPop(`<div class="f16 bzw">挑一樣跟客戶要。沒談成也照樣接得到${warn ? `，但已經連兩次沒談成，再一次${B.n}會有點不高興` : ''}。</div>
       <div class="bzmo">${Object.keys(ASK_T).filter(a => (a !== 's' || c.D > 0 || c.ag === 'trial') && (!bzNb() || a === 'r')).map(a => `<button class="pb" data-bz="nego_${a}_${i}"><b>${a === 'f' ? `做完多 ${10 * (e.t + 1)} 名聲` : ASK_T[a]}</b><small>${askP(e.k, e.t, a)}% 談成</small></button>`).join('')}</div>
       <div class="bzbt one"><button class="pb" data-bz="case_${i}">‹ 不要了，回上一頁</button></div>`, '多要一點好處'); }
-  const f = (n, v, cl = '') => `<div class="pb ns"><small>${n}</small><b class="${cl}">${v}</b></div>`, dg = c.D ? danger(ratio(h, c.D)).i : -1;
+  const f = (n, v, cl = '') => `<div class="pb ns"><small>${n}</small><b class="${cl}">${v}</b></div>`, dg = c.D ? danger(ratio(h, misD(c))).i : -1;
   const facts = c.po ? f('要交', `${matName(c.mat)} ×${c.cnt}`) + f('倉庫有', `${(S.mat || {})[c.mat] || 0}`, ((S.mat || {})[c.mat] || 0) >= c.cnt ? 'cg' : 'cr') + f('報酬', `${fmt(c.price)} 金`)
     : (c.D ? f('困難度', ['簡單', '普通', '困難'][Math.min(2, dg)], ['cg', '', 'cr'][Math.min(2, dg)]) : '') + f('要多久', typeof misLen === 'function' ? misLen(H(), c) : `${c.days || 1} 週`)   /* §F1-10 v23.07：照隻數估 */  + f('報酬', `${fmt(c.ag ? c.reward || c.gold : earnG(c.reward || c.gold || 0))} 金`);   /* §G2-薪 v22.84：報酬整筆進事務所，不再寫你分多少（開發者「不用寫你分到」） */   // v21.72：外面清單寫的是你拿到的，這裡兩個都寫
   const eye = eyeTxt(e);
@@ -338,9 +338,18 @@ function agScene(g, o, t){ const k = o.k === 'class' ? 'c_' + (o.sk || '') : o.k
   if (k === 'vil') { agRM(g, 'bg_house', 0, 54); win(74, 8); agRM(g, 'pic', 34, 22); agRM(g, 'table', 62, 48); return 'mom'; }   // 村民家裡
   if (k === 'mer') { agRM(g, 'bg_private', 0, 54); agRM(g, 'crate', 8, 50); agRM(g, 'ctable', 40, 50); return 'patron'; }   // 商會：貨箱
   if (k === 'noble') { agRM(g, 'bg_private', 0, 54); agRM(g, 'rug', 30, 52); agRM(g, 'lamp', 14, 41); return 'patron'; }   // 貴族：地毯、燈
-  if (k === 'out') { agRM(g, 'bg_camp', 0, 54); agRM(g, 'fire' + Math.floor(t / 250) % 3, 30, 50); return 'patron'; }   // 據點：營火
+  if (k === 'out') { agCamp(g, t); agRM(g, 'fire' + Math.floor(t / 250) % 3, 30, 50); return 'patron'; }   // 據點：營火
   if (k === 'under') { agRM(g, 'bg_ug', 0, 54); agRM(g, 'ctable', 36, 50); return 'hooded'; }   // 地下：兜帽客
   agRM(g, 'bg_office', 0, 54); return 'patron'; }
+// 據點的背景（§K2-6 v23.14，細跑第 23 條，方絢 12/23「天色跟大畫面一樣」）：原圖是晚上的營地，白天、傍晚換成大畫面同一片天空，草地、樹、帳篷換成白天的顏色；下雨下雪也跟著
+const AG_DAY = { '35,28,45':'#3f2631', '62,95,67':'#639a4c', '38,79,55':'#4f7f42', '60,80,44':'#5d8a48', '110,140,80':'#b9d472', '80,108,60':'#8db050', '38,43,68':'#5a4a58', '84,58,55':'#8a5a41', '101,81,68':'#a8703f', '42,58,36':'#76a94f', '56,76,46':'#62943f' };
+let AG_CAMP = null;
+function agCampDay(){ if (AG_CAMP) return AG_CAMP; if (!ART.room || !ART.room.bg_camp) return null; const s = rideCanvas('bg_camp', 'room'), c = document.createElement('canvas'); c.width = s.width; c.height = s.height; const g = c.getContext('2d'); g.drawImage(s, 0, 0); const D = g.getImageData(0, 0, c.width, c.height), P = D.data;
+  for (let i = 0; i < P.length; i += 4) { const k = P[i] + ',' + P[i + 1] + ',' + P[i + 2]; if (k === '20,28,52' || k === '243,230,166') { P[i + 3] = 0; continue; } const n = AG_DAY[k]; if (n) { const v = parseInt(n.slice(1), 16); P[i] = v >> 16; P[i + 1] = v >> 8 & 255; P[i + 2] = v & 255; } }   // 夜空和月亮挖掉，露出後面的天空
+  g.putImageData(D, 0, 0); return AG_CAMP = c; }
+function agCamp(g, t){ const hr = hourOf() % 24, day = hr >= 6 && hr < 19 && typeof sceSkyTile === 'function' && agCampDay(); if (!day) agRM(g, 'bg_camp', 0, 54);
+  else { const T = sceSkyTile(hr), h = T.c.height; g.imageSmoothingEnabled = false; for (let x = 0; x < 100; x += 8) g.drawImage(T.c, 0, 0, 8, h, x, 0, 8, 38); g.drawImage(day, 0, 54 - day.height); const k = hr > 17.6 ? (hr - 17.6) / 1.4 * .28 : 0; if (k > 0) { g.fillStyle = `rgba(20,24,60,${k})`; g.fillRect(0, 0, 100, 54); } }
+  const w = S.weather; if (w === 'rain' || w === 'storm') { g.fillStyle = 'rgba(200,220,255,.75)'; for (let i = 0; i < 12; i++) g.fillRect(Math.floor((i * 37 + t / 40) % 100), Math.floor((i * 23 + t / 9) % 50), 1, 3); } else if (w === 'snow') { g.fillStyle = '#ffffff'; for (let i = 0; i < 14; i++) g.fillRect(Math.floor((i * 31 + Math.sin(t / 700 + i) * 4 + 100) % 100), Math.floor((i * 19 + t / 90) % 50), 1, 1); } }
 function agBub(g, bx, by, kind, p){ g.fillStyle = '#3f2631'; g.fillRect(bx - 1, by - 1, 15, 10); g.fillStyle = '#fff'; g.fillRect(bx, by, 13, 8); g.fillRect(bx + 2, by + 8, 2, 2);
   if (kind === 'book') { g.fillStyle = '#8a5a3c'; g.fillRect(bx + 3, by + 2, 3, 4); g.fillRect(bx + 7, by + 2, 3, 4); g.fillStyle = '#3f2631'; g.fillRect(bx + 6, by + 2, 1, 4); }
   else if (kind === 'note') { g.fillStyle = '#d8402e'; g.fillRect(bx + 7, by + 1, 1, 5); g.fillRect(bx + 8, by + 1, 2, 1); g.fillRect(bx + 5, by + 5, 3, 2); }

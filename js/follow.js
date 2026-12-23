@@ -109,7 +109,9 @@ function lostStep(h){ if (offline) return false; const d = h.dlv;
 // 同一區、同一層、離他 110 格內；附近 60 格沒有怪（有人跟著的任務要整層都沒怪）、魔王戰不去；寶箱怪照野外一樣當場打（elxTick 任務中也演），任務中打輸只掉血不受傷
 function msnChest(h){ const o = h.mission, mt = S.mt; if (offline || skBusy() || !mt || !mt.chests || h.act !== 'mission' || !o || !o.lv || o.lv.done || h.dlv || (typeof ELX !== 'undefined' && ELX)) return null;
   const s = SCN; if (!s || s.off || s.t === 'boss' || mPhase(h) !== 'work' || layY(h.y) !== (o.cell || 0)) return null;
-  const c = mt.chests.find(c => !c.open && c.z === o.z && (c.cell || 0) === (o.cell || 0) && Math.abs(c.x - h.x) < 110); if (!c) return null;
+  const now = performance.now(), popD = c => { const p = CHEST_POP.get(c); return p != null && now < p + 600; };   // 還在彈出來：先不走過去
+  if (o.lv.endWait) return now < (o.lv.dieEnd || 0) && o.lv.dieEnd - now < 10000 ? null : mt.chests.find(c => c.mis && c.z === o.z && (c.cell || 0) === (o.cell || 0) && Math.abs(c.x - h.x) < 240) || null;   // §F4-箱：都打完了，只撿這件掉的，旁邊站著別種的怪也不管（不去碰別的箱子，免得又打起寶箱怪）
+  const c = mt.chests.find(c => !c.open && !popD(c) && c.z === o.z && (c.cell || 0) === (o.cell || 0) && Math.abs(c.x - h.x) < 110); if (!c) return null;
   const wp = withPerson(o), near = s.mobs.some(m => !m.kt && !m.fl && (wp || Math.abs(m.x - h.x) < 60 || Math.abs(m.x - c.x) < 60)); return near ? null : c; }   // 有人跟著的任務：整層都沒怪才去（不丟下篷車、被救的人）
 // main.js 走位用：回寶箱的位置；走到了就開
 function msnChestGoal(h){ if (typeof ELX !== 'undefined' && ELX && h.act === 'mission') return [h.x, h.y];   // 跟寶箱怪對打時站著

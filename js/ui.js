@@ -8,9 +8,9 @@
 function IC(n, sc = 2, gray){ const u = ART.ui[n]; if (!u) return ''; return `<img class="ic${gray ? ' gy' : ''}" src="${u[2]}" width="${u[0] * sc}" height="${u[1] * sc}" alt="${n}" draggable="false">`; }
 // §K2-7 v22.84（開發者 12/20「左上 1年1月・1週 天氣（符號）」）：天氣小圖（Claude 畫，外框兩格粗）
 if (typeof ART !== 'undefined' && ART.ui) Object.assign(ART.ui, {"晴": [26, 26, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABoAAAAaCAYAAACpSkzOAAABKUlEQVR4nL2WMQ6DMAxFQySOwMqEECtcgAlmTsDhOEF3pm5M7VpVnbpyAzqkUxA134akiD+1iu1nO4mDUo4q09yUaW5c/bQrBP0+FGQD912k+i5yhkGQT2u2fAPJ8Pq8B9za1jpd08iQa83SmYNwvmxFfRepqh3noFxLlmvURwTRbCQIZ0MhLMjCaLZItGoEEUEWJkEQjLOZDwO98QgSJo0Kk2YVBB0AGk8jA5SRBXxeFy7pWSiedrnxLhAab/cI2gORpO0GVu24a1OpHrf3z38unqaBXSCcUDzv420ryYrY7XgjyLINVFkRryDSBDltBK0qQlNYagkaUygxdtRzfbc20jOBfE97+KBQ6XZ2TUNtpqE23NcQt5/w1P1zl7yeCaqt1h0q3w/ILzkVC17EQln3AAAAAElFTkSuQmCC"], "雨": [26, 26, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABoAAAAaCAYAAACpSkzOAAAAxklEQVR4nGNgGAVkAkZSFNurGf7HJn7w1nmC5hBUgMtwUi3DKYnNgum7dmNVm+nmStAyrBLIlqAbrikvzMDAwMBw/eFbkixjwWUJNtdrygtjWEAsYCJFMbmWYFiEzzeEAEwPrsRDko8osQzFIlhEwiKWmoCqPsIHMFIdDBw4epaqFhHMR+QAbHkJa9ARU3aRYglRAJvviBVDBngTA0wzsiHEihFtEUyTbNV2OJ9YMZJ9RE2AN+KQXQeLZGLFSAbUSgyjYPADAIJpaDUI5LUyAAAAAElFTkSuQmCC"], "雪": [26, 26, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABoAAAAaCAYAAACpSkzOAAAA20lEQVR4nO2UsRHCMAxFBccGGSCd71J6AlewCxOxC2lCQQmUHHQMwAyi0l1iy5ZkXOZXSb78XxTLAVhVqY2lODiP3PPL+yHmiAW5cCssa3KA03lka4+HvQhjjTkkDh/6DgAAnp+vCbbLQbi3H/ouAWi1tRTXQhJQqRtJtCY3PKaO/oEtQLSRtLEt1bSjkpKpI03XW1OQeI5qxJ0l9tNp/l0WiEpSd9rui8NAIbkwyVeBaPH0ui/utb4KFIfEYZJvUnAeg/OIiEjXFj9WcULmi7lpknyTWk3dqmr9AMFugCuG179tAAAAAElFTkSuQmCC"], "颱風": [26, 26, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABoAAAAaCAYAAACpSkzOAAAA40lEQVR4nGNgGAVkAkZSFNurGf7HJn7w1nmC5hBUgMtwUi3DKYnNAvOISKxqT65YTtAyrBLIluAynFTLWHBZQqwFxAImqppGrEWU+AamB1fioaqP8FmGYhEsImERS01AtzjCSHUw8OTRE6paRDAfYQO7F4kyuMa9ximPLS9hDTp8OZwcS3BahKwBWePuRaIoNLo6fA7EaREs+OzVDP/DDID5BEYfvHWeEVkdLrNwWgTTJFu1HYWPHGzIlqCrI8oiZM2P2zzh4vgsgamjqPRGNhTdMFziJAH0YMAVLMRWjKNg8AMAq6qDdXjWIjEAAAAASUVORK5CYII="]});
-// v20.22：「小地圖」圖示（摺起來的地圖，16×16 像素，畫風同其他圖示）
-(() => { try { const R = ['................','..aaaa.aaaa.aaa.','.abbbbacccca2ba.','.abbbbacccca2ba.','.ab33bac2ccabba.','.abb3bacc2caab..','.abbb3acc22ab3a.','.abbbbac2cc3bba.','.ab2bbacc3cabba.','.ab22bacccca33a.','.abbb3a3cccabba.','.abbbbacccca2ba.','.abbbbacccca2ba.','..aaaa.aaaa.aaa.','................','................'],
-  P = { a:'#3f2631', b:'#f3dca0', c:'#e2c27a', '2':'#5aa046', '3':'#d8402e' }, c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d');
+// v20.22：「小地圖」圖示（摺起來的地圖，16×16 像素；開發者 12/23 選新圖，外框兩格）
+(() => { try { const R = ['.aaaaaa..aaaaaa.', 'aaaaaaaaaaaaaaaa', 'aabbbbaaaabbbbaa', 'aabbbbccccbbbbaa', 'aab22bcccc3bb3aa', 'aa222bc44cb33baa', 'aab22b44ccb33baa', 'aabbbb4ccc3bb3aa', 'aab3bbccc2bbbbaa', 'aabb3bcc22bb3baa', 'aabbb33cc2b3bbaa', 'aab22bc3333bbbaa', 'aabbbbccccbbbbaa', 'aabbbbaaaabbbbaa', 'aaaaaaaaaaaaaaaa', '.aaaaaa..aaaaaa.'],
+  P = { a:'#3f2631', b:'#f8e4b0', c:'#dcb87a', '2':'#5aa046', '3':'#d8402e', '4':'#5ab4e0' }, c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d');
   R.forEach((r, y) => [...r].forEach((k, x) => { if (P[k]) { g.fillStyle = P[k]; g.fillRect(x, y, 1, 1); } })); ART.ui['地圖'] = [16, 16, c.toDataURL()]; } catch (e) {} })();
 // 說明框文字：圖示名 → [名稱, 一行說明]。畫面上只放圖示＋數字，點一下才看說明
 const TIP = {
@@ -151,22 +151,24 @@ function renderAlerts(){
 }
 const FXM = { s:null, g:0, f:0, ga:0, fa:0, t:0, rg:0, roll:null };   // v17.29：金庫、名聲變多時在勇者頭上跳字（攢一下再跳，避免太吵）
 function fxMoney(){
-  if (FXM.s !== S) { FXM.s = S; FXM.g = S.gold; FXM.f = S.fame; FXM.ga = FXM.fa = FXM.rg = 0; FXM.roll = null; return; }
-  if (typeof CX_ON !== 'undefined' && CX_ON && $('mission').classList.contains('on')) return;   // §E2-3-1：箱子還沒開，錢先不跳（開了再一起比）
-  const dg = S.gold - FXM.g, df = Math.round(S.fame) - Math.round(FXM.f); FXM.g = S.gold; FXM.f = S.fame;
+  if (FXM.s !== S) { FXM.s = S; FXM.g = S.gold; FXM.f = S.fame; FXM.ga = FXM.fa = FXM.rg = 0; FXM.roll = null; FXM.neg = FXM.cx = 0; return; }
+  if (typeof CX_ON !== 'undefined' && CX_ON && $('mission').classList.contains('on')) { FXM.cx = 1; return; }   // §E2-3-1：箱子還沒開，錢先不跳（開了再一起比）
+  const g0 = FXM.g, dg = S.gold - g0, df = Math.round(S.fame) - Math.round(FXM.f); FXM.g = S.gold; FXM.f = S.fame;
   const resOn = typeof RES !== 'undefined' && RES && !RES.mini && performance.now() - RES.t < 4200;   /* 看橫幅出來多久，不靠地圖去清（大事整頁蓋住時地圖不畫） */   // v22.66（12/18 決定 12）：委託完成橫幅還在就先攢著，收掉才飄
-  if (dg > 0) { if (resOn) FXM.rg += dg; else FXM.ga += dg; } if (df > 0) FXM.fa += df;
+  if (FXM.cx) { FXM.cx = 0; if (dg > 0 && !resOn && !(FXM.rg > 0)) goldRoll(g0, S.gold); }   // §G2-薪 v23.14（細跑第 33 條，方絢 12/23 選「從欠的數字慢慢往上數」）：箱子打開，左上的錢從原本的數字往上滾（欠錢就從負的開始）
+  if (dg > 0) { if (resOn) { if (!FXM.rg) FXM.neg = g0 < 0; FXM.rg += dg; } else FXM.ga += dg; } if (df > 0) FXM.fa += df;
   if (!resOn && FXM.rg > 0) { goldFloat(FXM.rg); FXM.rg = 0; }   // §G2-薪 v22.92（方絢 12/20「錢應該飄在事務所的金錢旁邊」，指委託完成之後）：委託報酬飄在左上事務所的錢旁邊，不在他頭上
-  const now = performance.now(); if (resOn || now - FXM.t < 1200 || (typeof HFX !== 'undefined' && HFX && HFX.kill && now - HFX.t < 480)) return; FXM.t = now;   // v17.35：打怪的錢等怪物倒下才跳
+  const now = performance.now(); if (resOn || TURN && TURN.ph === 'lv' /* §F4-序：升級布條演完才飄 */ || now - FXM.t < 1200 || (typeof HFX !== 'undefined' && HFX && HFX.kill && now - HFX.t < 480)) return; FXM.t = now;   // v17.35：打怪的錢等怪物倒下才跳
   if (FXM.ga >= 1) fxPop(`+${fmt(FXM.ga)} 金`, 'gold'); if (FXM.fa >= 1) fxPop(`+${fmt(FXM.fa)} ★`, 'fame'); FXM.ga = FXM.fa = 0;
 }
 // §G2-薪 v22.92：左上事務所的錢：委託橫幅還在時數字先停在舊的；橫幅收掉，旁邊彈出「金幣 +N」往上飄、數字 0.7 秒滾到新的、最後彈一下
-function goldShown(){ if (typeof CX_ON !== 'undefined' && CX_ON && $('mission').classList.contains('on') && FXM.s === S) return Math.max(0, FXM.g - FXM.rg); /* §E2-3-1：箱子還沒開，左上的錢停在舊的 */ const r = FXM.roll; if (r) { const k = (performance.now() - r.t0) / 700; if (k < 1) return Math.round(r.a + (r.b - r.a) * (1 - Math.pow(1 - Math.max(0, k), 2))); FXM.roll = null; } return S.gold - FXM.rg >= 0 ? S.gold - FXM.rg : S.gold; }
+function goldShown(){ if (typeof CX_ON !== 'undefined' && CX_ON && $('mission').classList.contains('on') && FXM.s === S) return FXM.neg || FXM.g < 0 ? FXM.g - FXM.rg : Math.max(0, FXM.g - FXM.rg); /* §E2-3-1：箱子還沒開，左上的錢停在舊的（v23.14 細跑第 33 條：欠錢時照樣寫欠多少，不變成 0） */ const r = FXM.roll; if (r) { const k = (performance.now() - r.t0) / (r.ms || 700); if (k < 1) return Math.round(r.a + (r.b - r.a) * (1 - Math.pow(1 - Math.max(0, k), 2))); FXM.roll = null; } return S.gold - FXM.rg >= 0 || (FXM.neg && FXM.rg > 0) ? S.gold - FXM.rg : S.gold; }
+function goldRoll(a, b, ms){ const g = $('gold'); if (!g || (typeof pref !== 'undefined' && !pref.fx)) return; FXM.roll = { a, b, ms, t0:performance.now() };
+  const tick = () => { g.textContent = fmt(goldShown()); if (FXM.roll) requestAnimationFrame(tick); }; tick(); }   // 數字一格一格滾（renderTop 那行每半秒才更新一次）
 function goldFloat(n){
   const g = $('gold'); if (!g) return; if (typeof popMark === 'function') popMark(); const b = S.gold - (FXM.rg - n);
   if (typeof pref !== 'undefined' && !pref.fx) return;   // 跟設定裡的「互動飄字」一起開關：關掉就直接換成新數字
-  FXM.roll = { a:b - n, b, t0:performance.now() };
-  const tick = () => { if (!FXM.roll) { g.textContent = fmt(goldShown()); return; } g.textContent = fmt(goldShown()); requestAnimationFrame(tick); }; requestAnimationFrame(tick);   // 數字一格一格滾（上面那行每半秒才更新一次）
+  goldRoll(FXM.neg || b - n >= 0 ? b - n : b, b);   // 沒欠錢、橫幅期間又花掉的：不從負的滾上來
   const box = g.parentNode; box.querySelectorAll('.gfl').forEach(x => x.remove());
   const f = document.createElement('span'); f.className = 'gfl'; f.innerHTML = `${IC('金幣', 1)}<b>+${fmt(n)}</b>`; f.style.left = (g.offsetLeft + g.offsetWidth + 3) + 'px'; box.appendChild(f);
   setTimeout(() => f.remove(), 1800);
@@ -188,7 +190,7 @@ function renderTop(){
     $('wx').textContent = '';   // §K2-7 v22.84（開發者 12/20「不用顯示季節」）：天氣改成第一行的小圖，季節不寫   // v21.97（開發者 12/15「統一顯示 24 小時制」）：原本寫早上／下午／晚上   // v20.99（12/8 試跑：半夜寫「中午」）：0～5 點原本掉到「中午」
     if (typeof drawMe === 'function') drawMe($('meFace')); }
   const mk0 = menuMul(), sp = !S.paused && mk0 < 1 ? (mk0 ? '慢' : '停') : S.speed > 1 ? '×' + S.speed : '';
-  { const e = $('shSl'), on = !!sheetT && !S.paused && mk0 < 1; if (e) { e.hidden = !on; if (on) { { const tx = mk0 ? '變慢' : '停住'; if (e._t !== tx) { e._t = tx; e.innerHTML = IC('時間', 2) + tx + IC('問號', 2); e.setAttribute('aria-label', mk0 ? '時間變慢中' : '時間停住'); }   /* 第二階段試跑，方絢 12/22「可以」：原本五個字，蓋住三個字的頁名 */ }   /* v22.83（AI 試跑 v22.80 問了 7 次）：後面加問號，看得出可以點 */ e.onclick = () => toast(mk0 ? '選單開著時，時間走得比較慢。關掉選單就恢復。' : '選單開著時，時間先停住。關掉選單就恢復。'); } } }   // v22.80（AI 試跑：排程頁開著時間變慢，新手以為壞了）：頁面上面寫出來，點了說一句
+  { const e = $('shSl'), on = !!sheetT && !S.paused && mk0 < 1; if (e) { e.hidden = !on; if (on) { { const tx = mk0 ? '變慢' : '停住'; if (e._t !== tx) { e._t = tx; e.innerHTML = IC('時間', 2); e.setAttribute('aria-label', mk0 ? '時間變慢中，點一下看說明' : '時間停住，點一下看說明'); }   /* v23.14（細跑第 24 條，方絢 12/23 選「只留時鐘圖示」）：原本寫「變慢？」，點了才說明 */   /* 第二階段試跑，方絢 12/22「可以」：原本五個字，蓋住三個字的頁名 */ }   /* v22.83（AI 試跑 v22.80 問了 7 次）：後面加問號，看得出可以點 */ e.onclick = () => toast(mk0 ? '選單開著時，時間走得比較慢。關掉選單就恢復。' : '選單開著時，時間先停住。關掉選單就恢復。'); } } }   // v22.80（AI 試跑：排程頁開著時間變慢，新手以為壞了）：頁面上面寫出來，點了說一句
   setH($('bSpeed'), IC('快轉', 2) + (sp ? `<small>${sp}</small>` : '')); setH($('bPause'), IC(S.paused ? '播放' : '暫停', 2)); $('bPause').classList.toggle('on', !!S.paused);
   $('hname').textContent = h.name;
   $('hsub').textContent = `Lv${h.lv}`;
@@ -391,10 +393,10 @@ function hexRadar(h, ok, km){
     <div class="hxi"><span class="num s">${IC('時間', 2)}<b class="f16">相處 ${km} 月</b></span><span class="f14 mu">越相處，看得越清楚</span></div></div>`;
 }
 function qCard(h, o, ag){
-  const Z = o.z >= 0 ? ZONES[o.z] : null, d = o.D ? danger(ratio(h, o.D)) : null;   // v18.11：不再顯示成功率
+  const Z = o.z >= 0 ? ZONES[o.z] : null, d = o.D ? danger(ratio(h, misD(o))) : null;   // v18.11：不再顯示成功率
   return `<div class="qcard" role="button" tabindex="0" ${ag ? `data-ag="${o.id}"` : `data-o="${o.id}"`} style="${o.ug ? 'border:2px solid #9a3a3a;background:#26181c' : o.boss || o.boss2 ? 'border:2px solid #7a5ac8' : ag ? 'border-color:#6b5aa8' : ''}"><div class="qa" style="background:${o.ug ? '#3a2228' : Z ? Z.c : '#8a6a46'}"><span>${o.ug ? '地下 · ' : ''}${typeTag(o)}${Z ? Z.n : '村子'} · ${durTxt(H(), o)}</span></div>
     <div class="qb"><div class="qn px">${o.n}</div><div style="font-size:12px;color:#6b4e33">${o.ug ? `${fmt(o.gold)} 金 · 惡名 +${o.inf}${o.violent ? ' · 要動手' : ''}` : ag ? `名聲 +${o.fame} · ${fmt(o.gold)} 金` : `報酬 <b style="color:var(--gold)">${fmt(o.reward)}</b> 金`}</div>
-    ${d ? `<div class="seg"><i class="${d.i === 0 ? 'on' : ''}" style="background:#6fcf97"></i><i class="${d.i === 1 ? 'on' : ''}" style="background:#ffb347"></i><i class="${d.i === 2 ? 'on' : ''}" style="background:#ff7b7b"></i></div><div class="dg ${d.k}" style="font-size:12px">${d.n} · 建議戰力 ${pwN(o.D)}</div>` : '<div class="dg g" style="font-size:12px">不用打</div>'}
+    ${d ? `<div class="seg"><i class="${d.i === 0 ? 'on' : ''}" style="background:#6fcf97"></i><i class="${d.i === 1 ? 'on' : ''}" style="background:#ffb347"></i><i class="${d.i === 2 ? 'on' : ''}" style="background:#ff7b7b"></i></div><div class="dg ${d.k}" style="font-size:12px">${d.n} · 建議戰力 ${pwN(misD(o))}</div>` : '<div class="dg g" style="font-size:12px">不用打</div>'}
     ${o.until ? `<div style="font-size:12px" class="${o.until - S.day <= 1 ? 'dg r' : 'k'}">${dueTxt(o.until)}</div>` : ''}</div></div>`;
 }
 // v17.68 事務所：升格條件（圖示、達到沒、進度、名稱）、預設 100 家事務所（線上排名開放前的暫時名單）
@@ -440,7 +442,7 @@ function npcPop(el, id){
 // v17.66 任務卡（新版）：標頭（事務所紫、委託棕）＋名稱＋名聲／報酬＋危險＋期限；右下加號＝排進去，排了變打勾
 let qSel = null;
 function qCard2(h, o, ag, inQ){
-  const Z = o.z >= 0 ? ZONES[o.z] : null, d = o.D ? danger(ratio(h, o.D) * compMul(o.comp)) : null;   // v18.11：不再顯示成功率
+  const Z = o.z >= 0 ? ZONES[o.z] : null, d = o.D ? danger(ratio(h, misD(o)) * compMul(o.comp)) : null;   // v18.11：不再顯示成功率
   const left = o.until ? o.until - S.day : null, dur = durTxt(h, o).replace(/ ?週/, '週').replace('約 ', '約');
   const tk = typeof tmKind === 'function' ? tmKind(o) : null, tmN = Math.max(1, o.days || 1), wp = typeof withPerson === 'function' && withPerson(o);   // v22.05：有人跟著的任務寫「做到完」   // v18.52：限時／不限時（草圖 design-wip design/ui/timed/草圖_限時任務卡.png）
   const tip = `${typeTag(o)}${Z ? Z.n : '村子'}${o.comp && npc(o.comp) ? ` · 和${npc(o.comp).name}同行` : ''}${o.ug ? ` · 惡名 +${o.inf}` : ''}`;
@@ -448,7 +450,7 @@ function qCard2(h, o, ag, inQ){
     <div class="qch">${IC(ag && !o.req ? '事務所' : '任務', 2)}<b>${Z ? (o.cell != null && CELL_N[o.z] ? CELL_N[o.z][o.cell] : Z.n) : '村子'}</b><span class="rsp"></span>${IC('時間', 1)}${wp ? '<b class="cr">做到完</b>' : tk === 'timed' ? `<b class="cr">限時 ${tmN} 週</b>` : tk === 'open' ? '<b class="cg">不限時</b>' : `<b>${dur}</b>`}</div>
     <div class="qcb"><div class="qcn">${esc(o.n)}</div>
     <div class="qcr">${ag ? `<span class="num s">${IC('名聲', 2)}<b>+${o.fame}</b></span>` : ''}<span class="num s">${IC('金幣', 2)}<b>${fmt(ag ? o.gold : o.ug ? o.gold : o.reward)}${tk === 'timed' ? ' <small class="cr">×1.3</small>' : ''}</b></span></div>
-    <div class="qcr f14">${d ? `${Array.from({ length:d.i + 1 }, () => IC('危險', 2)).join('')}<b class="dg ${d.k}">建議戰力 ${pwN(o.D)}</b>` : `${IC('心情', 1)}<b class="cg">不用打</b>`}</div>
+    <div class="qcr f14">${d ? `${Array.from({ length:d.i + 1 }, () => IC('危險', 2)).join('')}<b class="dg ${d.k}">建議戰力 ${pwN(misD(o))}</b>` : `${IC('心情', 1)}<b class="cg">不用打</b>`}</div>
     <div class="qcr f14${tk === 'timed' || (left != null && left <= 1) ? ' cr' : ' mu'}">${tk ? `${left != null ? `剩 ${Math.max(0, left)} 月接・` : ''}${wp ? '有人等他，做完才回家，報酬多三成' : tk === 'timed' ? `${tmN} 週內做完，報酬多三成` : `預計 ${tmN} 週・做到完為止`}` : left != null ? `${IC('時間', 1)}剩 ${Math.max(0, left)} 月` : `<span class="mu" data-tip="任務|${esc(o.n)}|${esc(tip)}">${esc(tip)}</span>`}</div>
     <span class="qadd2 pb${inQ ? ' g' : ''}" aria-hidden="true">${IC(inQ ? '打勾' : '加號', 2)}</span></div></div>`;
 }
@@ -504,7 +506,7 @@ function cvBuy(k, p){ const h = H(), c = S.mt && S.mt.caravan; if (!c || S.gold 
 const cvRow = (h, c, [k, n, d, p, ic], at) => { const no = cvNo(h, c, k);
   return `<div class="pb pit cvr"><span class="cvi">${ic}</span><span class="cvm"><b class="f16">${esc(n)}${k === 's2' ? scrTip(2) : ''}</b><small>${esc(d)}</small></span>${priceBtn(`${at}="${k}" data-cp="${p}"`, p, S.gold < p || !!no, no)}</div>`; };
 function caravanView(h){ const c = S.mt && S.mt.caravan;
-  if (!c) return `<div class="pb care"><span class="cbi">${IC('商隊', 3, 1)}</span><div class="cbm"><b class="f16">商隊現在不在村子</b><div class="f14 mu">來的時候，鈴鐺會提醒你</div></div></div>`;
+  if (!c) return `<div class="pb care"><span class="cbi">${IC('商隊', 3, 1)}</span><div class="cbm"><b class="f16">商隊現在不在</b><div class="f14 mu">來的時候，鈴鐺會提醒你</div></div></div>`;
   const L = caravanItems(h);
   return `<div class="pst f16">${IC('時間', 2)}<b>${c.until > S.day ? `再 ${c.until - S.day} 個月就走` : '這個月就走'}</b><span class="f14 mu cvn">這次帶了 ${L.length} 樣（每次不一樣）</span></div>`
     + L.map(e => cvRow(h, c, e, 'data-cv')).join('') + `<div class="f14 mu">用事務所的錢買；藥劑、寶物直接給${esc(h.name)}，其他放進倉庫</div>`;
@@ -703,7 +705,7 @@ function resolveUg(h, o){
   S.ugSkip = 0;   // v17.99：有接就重新算
   const pay = () => { const his = Math.round(o.gold * agShare(o)); S.gold += o.gold; finAdd('ag', o.gold); payAdd(his); };   // §G2-薪 v22.84（檢查員）：地下委託也一樣，整筆進事務所，他那份月結發
   let ok = true;
-  if (o.D) { const r = ratio(h, o.D) * compMul(o.comp); ok = winOf(o, winP(r)); }
+  if (o.D) { const r = ratio(h, misD(o)) * compMul(o.comp); ok = winOf(o, winP(r)); }
   // v17.95：沒打鬥的也會出包（25～35%，細心、等級高的比較不會）
   else { const f = o.fail ?? ((UG.find(u => u.k === o.ag) || {}).fail || .3); if (chance(clamp(f - hx(h, 'C') * .1 - (h.lv >= 10 ? .05 : 0), .15, .4))) ok = false; }
   if (ok) {
@@ -798,7 +800,7 @@ const HINT = {
   plague:(d, h) => [['他會很快好起來', '可能惡化'], ['健康 +40、信任 +6', '三成五機率惡化，嚴重時可能病逝']],
   crisis:(d, h) => [['設施會少一級', '之後每月要還錢', '事務所從頭開始'], ['賣掉等級最高的設施，拿回一半的錢', `拿到 1,500，之後每月還 ${LOAN_PAY}，共 2,200`, '名聲、設施、代表作全部歸零']],
   reveal:(d, h) => [['他會很開心', '他會受傷', '他會很壓抑'], ['信任 +10、心情 +10', '信任 -8', '心情 -10、壓力 +8，「忠於自己」的遺憾變重']],
-  raid:(d, h) => { const r = power(h) / zD(Math.min(topZ(), bestSafeZone() + 1)), p = Math.round(clamp(.35 + r * .4 + (isFr('mayor') ? .1 : 0), .2, .9) * 100); return [['可能受傷，守住了會很有名', '村子可能有人遇害'], [`守住的機率約 ${p}%，失敗會受傷`, '三成五機率有村民遇害']]; },
+  raid:(d, h) => { const r = power(h) * sgD() / zD(Math.min(topZ(), bestSafeZone() + 1)), p = Math.round(clamp(.35 + r * .4 + (isFr('mayor') ? .1 : 0), .2, .9) * 100); return [['可能受傷，守住了會很有名', '村子可能有人遇害'], [`守住的機率約 ${p}%，失敗會受傷`, '三成五機率有村民遇害']]; },
   tStrat:(d, h) => [['比較不容易受傷', '一般打法', '比較容易贏，也容易重傷'], ['戰力 ×0.9，輸了兩成會受傷', '戰力 ×1，輸了四成會受傷', '戰力 ×1.15，輸了七成會受傷、更容易重傷']],
   tAdv:(d, h) => HINT.tStrat(d, h),
 };
@@ -964,7 +966,7 @@ function featOn(k){ if (!S || !S.featNew) return true; featMig(); if (k === 'gen
 function popWhenFree(fn){ const t = setInterval(() => { if (!S || S.q || (typeof CBS !== 'undefined' && CBS) || (typeof ROADV !== 'undefined' && ROADV) /* §A2-5：王都的演出、趕路演完才跳 */ || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on')) return; clearInterval(t); try { fn(); } catch (e) { console.error(e); } }, 800); }
 // §K0
 // §K0-1-1 v23.04（方絢 12/21，Duet v23.03：委託完成那一刻被新功能卡蓋住、同一刻跳好幾樣）：剛跳過一樣東西（委託完成橫幅、錢飄字、新功能卡、他問你的話）的 6 秒內，下一樣先等
-let POP_AT = 0; const popMark = () => { POP_AT = performance.now(); }, popBusy = () => hsHold() /* §I5-2 趕路畫面演的時候什麼都先等 */ || performance.now() - POP_AT < 6000 || (typeof RES !== 'undefined' && !!RES && performance.now() - RES.t < 4200) || (typeof FXM !== 'undefined' && (FXM.rg > 0 || !!FXM.roll));
+let POP_AT = 0; const popMark = () => { POP_AT = performance.now(); }, popBusy = () => turnBusy() /* §F4-序 */ || hsHold() /* §I5-2 趕路畫面演的時候什麼都先等 */ || performance.now() - POP_AT < 6000 || (typeof RES !== 'undefined' && !!RES && performance.now() - RES.t < 4200) || (typeof FXM !== 'undefined' && (FXM.rg > 0 || !!FXM.roll));
 let OTX_ON = 0;   // 加班介紹卡開著（不存檔：重新整理後沒看完會再跳）
 function featTick(){ if (!S || !S.featNew || offline || S.q || (typeof LFE !== 'undefined' && LFE) /* 村子裡正在演一段：演完再跳 */ || popBusy() || typeof zgHold === 'function' && zgHold() /* §K0-3：打贏守門那天、森林和荒地的卡排前面 */ || (typeof uiBusy === 'function' && uiBusy()) /* v23.07：開著選單、待辦、紀錄時先等，關掉隔 6 秒（原本會把選單關掉） */ || performance.now() < 6000 || OFFP /* 還沒補算完離線 */ || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea')) return;   /* v21.67：有小卡開著就等，一張看完再跳下一張（原本會蓋掉月結卡）；剛打開先等離線補算 */
   { const hr = hourOf(); if (hr < 7 || hr >= 21) return; if (wkOf() === 0 && hr < 10) return; }   /* v22.88（Duet 薪酬試玩：月結卡一關就跳新功能卡）：月初早上留給月結卡，10 點後才跳 */   // v22.66（12/18 決定 11）：新功能卡等天亮才跳（不在半夜帶你出門談案子）
@@ -1361,7 +1363,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 v23.13</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 v23.14</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕

@@ -147,7 +147,7 @@ function gatePop(z){ const h = H(), D = gateD(z), P = power(h), r = P / D, cl = 
     if (ok && !offline && h.act !== 'hunt') say(pickS([`好，排進去了，輪到就去打${GATE_N[z]}`, `${GATE_N[z]}是吧……排好了，到時候我去`, '守門排進行程了，我會先準備好'])); renderAll(); }; }
 // v21.28（清單 67）：待辦「遊蕩的精英怪」點下去直接打開這張小卡（原本只跳一行提示）
 function elitePop(z){ const h = H(), e = S.mt && S.mt.elite; if (!e || e.z !== z) return toast('那隻精英怪已經走了');
-  const D = ZONES[z].D * CELL_D[3], P = power(h), r = P / D, cl = r >= 1.3 ? ['cg', '打得贏機會大'] : r >= 1 ? ['gty', '有機會，可能受傷'] : (Math.round(P) >= Math.round(D) || pwN(P) === pwN(D)) ? ['gty', '勢均力敵，可能受傷'] : ['cr', '很危險，可能重傷'], away = h.act === 'mission' || h.act === 'bed' || h.act === 'dying' || h.jailed, pin = S.pinCell && S.pinCell.z === z && S.pinCell.c === 3 && S.pinCell.day === dk();
+  const D = ZONES[z].D * CELL_D[3] * sgD(), P = power(h), r = P / D, cl = r >= 1.3 ? ['cg', '打得贏機會大'] : r >= 1 ? ['gty', '有機會，可能受傷'] : (Math.round(P) >= Math.round(D) || pwN(P) === pwN(D)) ? ['gty', '勢均力敵，可能受傷'] : ['cr', '很危險，可能重傷'], away = h.act === 'mission' || h.act === 'bed' || h.act === 'dying' || h.jailed, pin = S.pinCell && S.pinCell.z === z && S.pinCell.c === 3 && S.pinCell.day === dk();
   openPop(`<div class="gtop"><span class="pb ns gtpic"><canvas id="gtCv" width="26" height="26"></canvas></span><b class="f16">${ZONES[z].n}・遊蕩的${ELITE_N[z]}</b><small class="mu">在${CELL_N[z][3]}晃，還會待 ${Math.max(0, eUntil(e) - dk()) + 1} 週</small></div>
     <div class="pb ofc mtb"><div><span>那一帶的怪</span><b>${pwN(D)}</b></div><div><span>${esc(h.name)}現在</span><b class="${cl[0]}">${pwN(P)}（${cl[1]}）</b></div><div><span>打贏</span><b>約 ${fmt(earnG(Math.round(ZONES[z].gold * 30)))} 金・寶箱・精英素材</b></div><div><span>打輸</span><b>可能受傷</b></div></div>
     <div class="gtbt"><button class="pb au" id="gtGo" ${away || pin ? 'disabled' : ''}>${pin ? '已經叫他去了' : '叫他去那裡打怪'}</button><button class="pb" id="gtNo">先不要</button></div>${away ? `<div class="f14 mu gtw">${esc(h.name)}現在不能去（${h.act === 'mission' ? '出任務中' : '在養傷'}）</div>` : `<div class="f14 mu gtw">他到了${CELL_N[z][3]}碰上了，會自己決定打不打</div>`}`, '精英怪', '警告');
@@ -161,7 +161,7 @@ function gateAim(h, z){ if (h.zone !== z) return; if (typeof ambOff === 'functio
 // 打怪時：要挑戰守門 → 打完手上這隻，走到守門前面開打（step2 呼叫）
 // v22.46（開發者 12/16「跟守門的戰鬥也要跟一般怪物一樣的照常打」）：走到守門前面以後，守門就是他手上這隻怪，照一般打怪那套一下一下打（combat.js step2：傷害數字、血條、爆擊、技能、魔力、喝藥水、被打、閃、擋、到撤退線就撤）；
 // 原本是先擲好輸贏、再演固定 4 回合（eliteDuel）。守門的血和攻擊＝那區最強那種怪 × gateX2（gateM），森林以後一對一（combat.js gateSolo）；打倒才開路（gateWin），撤退、受傷、倒下＝這次沒打下來（gateLost），守門血回滿、養好再來
-const gateM = z => { const M = monOf(z, { s:3 }); return { ...M, nm:GATE_N[z], hp:M.hp * gateX2(z), atk:M.atk * gateX2(z), gold:0, exp:0 }; };
+const gateM = z => { const M = monOf(z, { s:3 }); return { ...M, nm:GATE_N[z], hp:M.hp / sgM() * gateX2(z), atk:M.atk / sgM() * gateX2(z), gold:0, exp:0 }; };   // 守門不跟著魔物大潮變強（§I4-4-潮）
 function gateStep(h){ const z = h.zone, T = h.target && h.target.gate ? h.target : null;
   if (T) { if (offline || T.z !== z || T.d !== dk() || !gateOn(z)) { h.target = null; h.fighting = false; if (gateOn(T.z)) h.gateGo = null; return false; } return false; }   // 正在打守門：交給 step2 照常打；隔天、換區、離線就算了（沒打下來，下次血回滿）
   if (h.gateGo !== z || !gateOn(z) || offline) { if (h.gateGo != null && (!gateOn(h.gateGo) || h.zone !== h.gateGo)) h.gateGo = null; return false; }
@@ -265,6 +265,13 @@ function gathDraw(z, i, x, y, left){ const cv = gathCv(z, i), t = ctx.getTransfo
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
   if (left) { ctx.translate(sx, 0); ctx.scale(-1, 1); ctx.drawImage(cv, -24 * p, sy - KEN_FOOT * p, KEN_W * p, KEN_H * p); } else ctx.drawImage(cv, sx - 24 * p, sy - KEN_FOOT * p, KEN_W * p, KEN_H * p);
   ctx.restore(); }
+// §A3-4 據點晚上亮窗：照圖上的格子（左、上、寬、高），改圖要一起改。光會碰到他的那幾扇先不亮；他騎馬、搭車經過時放寬
+const POST_WIN = { outpost_forest:[[53, 40, 11, 10], [91, 40, 11, 10]], outpost_oasis:[[72, 11, 10, 8], [50, 38, 11, 10], [93, 38, 11, 10]], outpost_mine:[[50, 40, 9, 10], [95, 40, 9, 10], [65, 37, 5, 6], [85, 37, 5, 6]],
+  outpost_coast:[[46, 47, 11, 10], [86, 47, 11, 10], [11, 22, 8, 6]], outpost_snow:[[71, 30, 13, 10], [53, 52, 10, 9], [92, 52, 10, 9]], outpost_front:[[73, 24, 10, 9], [46, 40, 8, 10], [102, 40, 8, 10], [60, 47, 5, 6], [91, 47, 5, 6]] };
+function postLit(z, x, gb){ const nm = OUTPOST[z], F = BFRONT[nm], im = BFIMG[nm]; if (!F || !im || !im.complete || !im.naturalWidth || (hourOf() >= 7.5 && hourOf() < 18)) return; const h = H(), t = ctx.getTransform(), y0 = gb - F[1], ew = h.leg ? 36 : 12, eh = h.leg ? 60 : 34;
+  (POST_WIN[nm] || []).forEach(([a, b, w, hh], i) => { if (!heroHidden(h) && h.x > x + a - ew && h.x < x + a + w + ew && Math.abs(h.y - y0 - b) < eh) return; const k = 'post' + nm + i; let c = CAP_LIT.get(k);
+    if (!c) { c = document.createElement('canvas'); c.width = w; c.height = hh; const g = c.getContext('2d'); g.drawImage(im, -a, -b); const D = g.getImageData(0, 0, w, hh), d = D.data; for (let j = 0; j < d.length; j += 4) if (!(d[j + 3] && d[j] > 225 && d[j + 1] > 125 && d[j + 2] < 205 && d[j] - d[j + 2] > 50)) d[j + 3] = 0; g.putImageData(D, 0, 0); CAP_LIT.set(k, c); }
+    BLD_LIT.push([c, t.a * (Math.round(x) + a) + t.e, t.d * (y0 + b) + t.f, w * t.a, hh * t.d]); }); }
 const OUTPOST = ['', 'outpost_forest', 'outpost_oasis', 'outpost_mine', 'outpost_coast', 'outpost_snow', 'outpost_front'], SAFEP = ['safe_wild', 'safe_forest', 'safe_base', 'safe_mine', 'safe_coast', 'safe_snow', 'safe_front'];
 // v19.59 野外每層的樹（照草圖 02-03：森林是 Kenney 樹一排；其他路線用自己的東西）、變暗的小圖、藤蔓一節（design-wip design/ui/k2/vine.py）
 const WTREE = [['tree', 'bush', 'treeM'], ['tree', 'treeD', 'treeM'], ['cactus', 'rock', 'satree'], ['rock', 'crys', 'rock', 'pillar2'], ['tree', 'rock', 'bush'], ['stree', 'streeD', 'streeM'], ['pillar2', 'skull', 'rock']];
@@ -460,7 +467,7 @@ function drawUnder(z, now, L, R){ if (z === 3) mineArt(); if (z === 6) demonArt(
   const gath = x => { const sf = S.safe && S.safe[z], n = sf ? sf.w || 0 : 0; if (!n) return;   // 採集工分地區（開發者 12/15 選乙）：各區請當地人，換當地衣服顏色，不再借村民的臉   // v19.67：雇了採集工，他們就在草藥田裡（背景人物，不掛名字）
     for (let i = 0; i < n; i++) { try { ctx.save(); ctx.translate(Math.round(x + 18 + i * 22), gb - 4); gathDraw(GATH_LOOK[z] ? z : 0, i % 3, 0, 0, i % 2 === 1); ctx.restore(); } catch (e) { ctx.restore(); } } };
   const herb = x => { if (akSafe(z, x, gb)) { gath(x); return; }   /* §美-1 v23.09（第 24 條）：草原還是草藥田；其他區換成香菇木、仙人掌、礦石箱、曬魚架、雪堆、骨頭堆 */ const sp = rideCanvas('sprout', 'wild'), fc = rideCanvas('fence', 'wild'); ctx.fillStyle = '#966e46'; ctx.fillRect(Math.round(x), gb - 4, 78, 6); for (let k = 0; k < 6; k++) ctx.drawImage(sp, Math.round(x + 2 + k * 12), gb - 2 - sp.height); gath(x); ctx.drawImage(fc, Math.round(x - 1), gb + 2 - fc.height); };   /* 採集工在柵欄後面 */
-  if (x0 < R && x0 + 300 > L) { let x = x0 + 2; if (OUTPOST[z]) x += put(OUTPOST[z], x) + 8; herb(z ? x : ENTX() + 70); }   /* v19.64（開發者 15:49 選甲）：草原的安全點放在大門和岔路中間 */   /* 草原入口照草圖 02-05 不放草藥田 */
+  if (x0 < R && x0 + 300 > L) { let x = x0 + 2; if (OUTPOST[z]) { postLit(z, x, gb); x += put(OUTPOST[z], x) + 8; } herb(z ? x : ENTX() + 70); }   /* v19.64（開發者 15:49 選甲）：草原的安全點放在大門和岔路中間 */   /* 草原入口照草圖 02-05 不放草藥田 */
   { const pk = Object.keys(KZ).find(k => KZ[k] === z); if (EXITS[pk]) { drawExit(signX(pk), WROAD() + 1, EXITS[pk].map(k => KNM[k])); if (typeof gwFence === 'function') gwFence(z, signX(pk), WROAD() + 1); } }   // v22.48：下一區還沒開，出口擋著柵門   // v20.63：路標也站在道路後面   // v19.72：這區入口那層最右端的出口
   /* v19.86：草原的斜岔路拿掉（開發者 12/6「將每一個野外的分岔道路刪除」），出口改成最右端的路標（上面那行 drawExit） */ }
 // ---------- v19.16 據點（A3-4）：過夜、小攤（貴兩成）、委託板 ----------

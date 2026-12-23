@@ -140,17 +140,17 @@ function endView(h, tag, rg, happy, cands){
   const yrs = Math.max(1, Math.round((S.day - (h.joined ?? h.born)) / 12)), hw = happy >= 70 ? ['g', '他這一生過得很幸福'] : happy >= 40 ? ['y', '有一些遺憾，但大致上是好的'] : ['r', '他過得很辛苦'];
   const age0 = Math.floor(h.age0 != null ? h.age0 : h.age - LIFE_K * (S.day - (h.joined ?? h.born)) / 12), regret = rg.find(r => r.lv > 0), broke = (S.prom || []).find(p => p.st === 2);
   if (endStep === 0) {
-    const L = (h.log || []).filter(x => x.t).slice(-7);
+    const L = (h.log || []).filter(x => x.t).slice(-7), when = e => e.d == null ? stageTxt(e.age) : `${Math.floor(e.d / 12) + 1}年${e.d % 12 + 1}月`;   // §K4-6f v23.14（細跑第 22 條，方絢 12/23）：每件大事寫第幾年幾月（原本寫「老手」「資深」）；沒記日期的很舊的存檔照舊
     $('end').innerHTML = `<div class="eh">${IC('歷代', 2)}<b>${esc(h.name)}的一生</b></div><div class="ebd">
       <div class="pb lfh"><span class="lfp">${pimg(h)}</span><div><b class="f22">${esc(h.name)}的一生</b><small>第 ${h.gen} 代・跟你合作 ${yrs} 年</small><span>${h.title ? `<span class="pb ns etag p">${esc(h.title)}</span>` : `<span class="pb ns etag p">${esc(tag)}</span>`}<small>當了 ${yrs} 年勇者</small></span></div></div>
       <div class="pb ns lfw ${hw[0]}">${hw[1]}</div>
-      <div class="lfl">${L.map(e => `<div><small>${stageTxt(e.age)}</small><i></i><span class="pb ns">${IC(LIFE_IC(e.t), 2)}</span><b>${esc(e.t)}</b></div>`).join('') || '<div><b class="mu">（沒有特別的事）</b></div>'}</div>
+      <div class="lfl">${L.map(e => `<div><small>${when(e)}</small><i></i><span class="pb ns">${IC(LIFE_IC(e.t), 2)}</span><b>${esc(e.t)}</b></div>`).join('') || '<div><b class="mu">（沒有特別的事）</b></div>'}</div>
       ${broke || regret ? `<div class="pb ns lfr"><small>遺憾</small><b>${esc(broke ? `答應${broke.t}，沒做到` : regret.n + '：' + regret.why)}</b></div>` : ''}
       <div class="pb ns lfs"><small>他最後對你說</small><b>${lastWord(h)}</b></div>
       ${h.act !== 'dead' ? '<div class="f14 mu bzc">他的人生還在繼續，老了以後這裡會補上後半段</div>' : ''}<div id="lfAlb"></div>
-      <div class="bzbt"><button class="pb" id="endAlb">看一起的照片</button><button class="pb tgo" id="endNext">選下一代 ›</button></div></div>`;
+      <div class="bzbt endfx"><button class="pb" id="endAlb">看一起的照片</button><button class="pb tgo" id="endNext">選下一代 ›</button></div></div>`;
     $('endNext').onclick = () => { endStep = 1; CAND_SEL = null; endView(h, tag, rg, happy, cands); $('end').scrollTop = 0; };
-    $('endAlb').onclick = () => { const a = $('lfAlb'); a.innerHTML = a.innerHTML ? '' : (typeof albumStrip === 'function' ? albumStrip(h) : '') || '<div class="f14 mu bzc">沒有照片</div>'; };
+    $('endAlb').onclick = () => { const a = $('lfAlb'); a.innerHTML = a.innerHTML ? '' : (typeof albumStrip === 'function' ? albumStrip(h) : '') || '<div class="f14 mu bzc">沒有照片</div>'; if (a.innerHTML) a.scrollIntoView({ block:'center', behavior:'smooth' }); /* 按鈕固定在下面，照片長在內容最底：捲過去才看得到 */ };
     return; }
   const rel = c => !!(c.master || c.kid || c.fanId || c.ward), badge = c => c.master && c.ward ? '前代的徒弟' : c.master ? '徒弟' : c.kid ? '孩子' : c.ward ? '前代的孩子' : /不得志/.test(c.tag) ? '對手的勇者' : /遠方/.test(c.tag) ? '遠方來的' : c.fanId ? '粉絲' : /公會/.test(c.tag) ? '公會新人' : /慕名/.test(c.tag) ? '慕名而來' : /前科/.test(c.tag) ? '有前科的人' : /流浪/.test(c.tag) ? '流浪者' : (c.tag || '').replace(/（.*）/g, '').slice(0, 5);
   const quote = c => c.master ? '「師父常說你是個好老闆。」' : c.kid ? `「我會跟${h.act === 'dead' ? '爸媽' : '家裡'}一樣努力的。」` : c.fanId ? `「我從小就看著${h.name}！」` : /慕名/.test(c.tag) ? '「聽說你們事務所很有名。」' : /前科/.test(c.tag) ? '「給我一次機會就好。」' : '「我會努力的！」';
@@ -236,7 +236,7 @@ const elderHelp = () => (S.npcs || []).some(n => n.role === 'elder' && n.alive &
 function defStart(k){ const h = H(); if (offline || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return false;
   if (k === 'boss') { if (!S.rv) return false; S.rv.until = S.day + 2; S.offers = S.offers.filter(o => !o.rv); const o = { ...rvOffer(), z:0, cell:0, n:`草原入口：村口防衛戰・復活的${BOSS.n}`, D:Math.round(S.rv.D * .9 * elderHelp()), days:1, defB:1 };
     S.queue.unshift({ ...o, kind:'offer', share:.1, urg:1, pin:0, qs:null }); ev('bad', '魔王攻村', `${BOSS.n}往村子來了！${h.name}要在村口擋住牠${elderHelp() < 1 ? '，退休的前代勇者也拿起劍站在村口' : ''}`); return true; }
-  const P = S.defPrep || {}; S.defPrep = null; const str = zD(topZ()) * rand(.8, 1.2) * (1 + curY() * .02) * (P.fence ? .8 : 1) * (1 - (P.merc || 0) * .08) * elderHelp();
+  const P = S.defPrep || {}; S.defPrep = null; const str = defD(topZ()) * rand(.8, 1.2) * (1 + curY() * .02) * (P.fence ? .8 : 1) * (1 - (P.merc || 0) * .08) * elderHelp();
   S.defNext = S.day + ri(24, 36); S.defPend = { until:S.day + 2 };
   S.queue.unshift({ id:S.day * 100 + 88, urg:1, z:0, cell:0, n:'草原入口：村口防衛戰・怪物潮', D:Math.round(str), days:1, reward:Math.round(qRew(0) * ZONES[0].gold * 40), defW:1, kind:'offer', share:.1, until:S.day + 2 });
   ev('bad', '防衛戰', `怪物潮來了！${h.name}去村口擋住牠們`); return true; }
