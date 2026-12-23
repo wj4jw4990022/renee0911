@@ -65,7 +65,7 @@ function of5Dorm(lv, W) { const n = OF5_NOW, hr = hourOf(); oRM(oNight() ? 'win_
   if (W.pupil === 'room') { const p = W.pupilP; if (oNight() && hr >= 23) { oSp(p, 20, 44, {}, true); oZz(30, 34); } else if (hit) oSp(oArm(p), 74, 47, { left:false, atkT:oSwing(700) }); else oSp(p, 66, 47, { left:true, crouch:Math.floor(n / 3000) % 2 === 1 }); }
 }
 function of5Lounge(lv, W) { const n = OF5_NOW, me = bossP(), h = H(); if (!lv) return;
-  if (lv >= 4) oRM('rug', 34, 54);
+  if (lv >= 4) oRM('rug', 24, 54);
   const ck = Math.floor(n / 1600) % 3 === 0, up = ck ? 3 : 0, bar = W.me === 'bar' || W.hero === 'bar';   // 乾杯
   if (bar) { if (W.me === 'bar') oSp(me, 12, 34, { expr:ck ? 'happy' : undefined }); if (W.hero === 'bar' && h) oSp(h, 32, 34, { left:true, expr:'happy' }); }   // 人先畫，吧台擋住下半身（跟酒館一樣）；§I2-3d 原本站太低，整個人被吧台蓋住
   oRM('counter', 2, 52);

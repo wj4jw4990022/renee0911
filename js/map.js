@@ -518,7 +518,7 @@ function gjDraw(h, J, x, y, now){
     pR2(X - 2, Y - 2, 18, 18, '#3f2631'); pR2(X, Y, 14, 14, col); pR2(X + 1, Y + 1, 12, 12, '#2a2030'); if (im) ctx.drawImage(im, X + 1, Y + 1, 12, 12);   // 外框兩格、稀有度顏色一圈
     if (e >= 1) for (let i = 0; i < 4; i++) { const an = now / 400 + i * Math.PI / 2; if (Math.floor(now / 150 + i) % 3) pR2(Math.round(x + 9 + Math.cos(an) * 12), Math.round(y - 24 - bob + Math.sin(an) * 12), 1, 1, i % 2 ? col : '#fff3c4'); }
     if (e >= 1 && !J.sq) { J.sq = 1; if (typeof SFX === 'function') SFX('quench'); }   // 飛到他手上那一刻響一次
-    if (e >= 1) emoAt('開心', x - 6, y - 26, now); if (sm && sm.alive && Math.floor(now / 1600) % 2) emoAt('開心', sx, y - 22, now); }
+    if (e >= 1) emoAt(J.no ? '無言' : '開心', x - 6, y - 26, now); if (sm && sm.alive && Math.floor(now / 1600) % 2) emoAt(J.no ? '沮喪' : '開心', sx, y - 22, now); }
 }
 // §錢-2 ② 87-17（開發者 12/20「他要藥水先用事務所櫃子裡的」「要有動畫」）：他走到事務所門口，藥水櫃在門邊；櫃門打開 → 架上的藥水一瓶一瓶飛進他手裡 → 抱著藥水、櫃門關上（wallet.js errTick 算時間、BOX_FX）
 // 新畫的圖外框一律 2 格粗（#3f2631）

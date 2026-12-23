@@ -258,7 +258,7 @@ function gearBoxPanel(h){ const B = S.gearBox || []; if (!B.length) return '';
     <div class="tsbx">${B.map((it, i) => { const no = gearBoxNo(h, it); return `<button class="pb ns" data-b="gbx_${i}" ${gBox(it)}>${gearImg(h, it.slot, it, 40)}<span><b class="f14">${esc(itemName(h, it))}</b><small class="${no ? 'cr' : 'mu'}">${ICOL[it.c].n}${no ? '・' + no : ''}</small></span></button>`; }).join('')}</div></div>`; }
 const gearBoxNo = (h, it) => it.slot === 'sub' && !subOf(h) ? '他用不到' : h.lv < ZLV[it.z] ? `要 ${ZLV[it.z]} 級` : '';   // 現在不能穿的：只給回收，或關掉先放著
 function gearBoxOpen(i){ const h = H(), it = (S.gearBox || [])[i]; if (!it) return;
-  const no = gearBoxNo(h, it); showLoot(h, it, { title:`${ICOL[it.c].n}・${itemName(h, it)}${no ? '・' + no : ''}`, head:'還沒換上的', gbx:1 });
+  const no = gearBoxNo(h, it); showLoot(h, it, { title:`${ICOL[it.c].n}・${itemName(h, it)}${no ? '・' + no : ''}`, head:'還沒換上的', gbx:1, mvF:it.sm ? 1 : 0 /* 他自己做的：跟剛做好時一樣，舊的 +幾 搬過去 */ });
   if (no) ['lootEq', 'lootEqGo'].forEach(k => { const b = $(k); if (b) b.remove(); }), $('lootRc').innerHTML = `回收<div class="f14">+${gIC(fmt(recycleP(it)))}・先不賣就按叉叉</div>`; }
 // 有東西沒拿時，訊息列說一次放在哪（不跳卡）；又多掉了再說一次
 setInterval(() => { try { if (!S || offline || !H() || S.paused || !S.gearBox) return; const n = S.gearBox.length; if ((S.gearBoxT || 0) > n) S.gearBoxT = n; if (!n || S.gearBoxT >= n) return; const k = typeof mbFind === 'function' && mbFind('hero', 'gear'); if (k && typeof featOn === 'function' && !featOn(k)) return;
