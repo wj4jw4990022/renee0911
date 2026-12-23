@@ -136,7 +136,7 @@ function elvPend(){ const Q = S && S.elv, h = S && H(); if (!Q || offline || elv
   const here = lfeCanShow(h); if (here) return elvGo(Q, e, h, 1);
   if (!monEnd()) return; const T = h.target, big = h.fighting && T && (T.gate || T.elite), vil = heroMapRaw(h) === 'vil';   // 打守門、精英怪時不打斷
   const away = h.act === 'bed' || (!vil && (h.act !== 'hunt' || h.fighting || T));   // 正要走回村子的不算（等他到了三個人一起）
-  if (hr >= 14 && away && !big) return elvGo(Q, e, h, 0);
+  if (hr >= 14 && away && !big && !bsBack()) return;   /* §D4-2d：你在床邊陪他，先走回事務所 */ if (hr >= 14 && away && !big) return elvGo(Q, e, h, 0);
   if (hr >= 17 && vil && V.inside && !h.fighting) elvGo(Q, e, h, 0, 1); }   // 人在村子，可是這個月都沒空出來
 function elvGo(Q, e, h, here, near){ const k = Q.k === 'vis' && !here ? 'duo' : Q.k, G = ELV_GIFT[e.goal] || ELV_GIFT.seiko, n = clamp(Q.y, 1, 3), call = e.call || '老闆';
   const leg0 = legTxt(h), it = { k:'elder', id:e.id, m:k, y:Q.y, here, g:G[0], call }; lfeStart(it, 0); if (!LFE || LFE.k !== 'elder') return; const L = LFE; L.leg0 = leg0; L.h = here ? h : null; L.b = 0; L.bt = 0; L.lines0 = [];

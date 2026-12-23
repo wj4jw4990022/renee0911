@@ -2357,7 +2357,7 @@ function drawResBanner(now){
 }
 // §D4-2b 12/20（方絢「第二個月開始，如果受傷了，就正常進診所養傷，並跳出教學」）：第一次走進（或被擡進）診所躺下，時間停住、跳一張翻頁卡（一頁一句），整局一次；只有第一代
 let CLIN_TUT = 0;   // 這次打開期間不重複叫（不存檔）
-function clinTutTry(h){ if (!S || S.clinTut || CLIN_TUT || offline || !clinicOn() || h.act !== 'bed' || !S.featNew || (S.gen || 1) > 1) return; CLIN_TUT = 1;
+function clinTutTry(h){ if (!S || S.clinTut || CLIN_TUT || offline || !clinicOn() || h.act !== 'bed' || !S.featNew || (S.gen || 1) > 1 || S.tut && !S.tut.on /* §D4-2d 教學關掉就不跳 */) return; CLIN_TUT = 1;
   const wk = Math.max(1, (h.bedDays || 0) + 1), hurt = h.hurtWk != null && dk() - h.hurtWk <= 1;
   const show = () => (S.clinWk = S.featWk === dk() ? S.clinWk : dk() /* 這週只跳了診所卡、沒開新功能（featq.js） */, S.featDay = S.featWk = dk() /* §K0-1-1 v23.09：那天原本要開的新功能挪到隔天 */, flipCard)(bldIC('clinic', '診所'), '村裡的診所', [`${h.name}${hurt ? '受了傷' : '身體不舒服'}，住進村裡的診所。`, `要在病床上躺到${bedEnd(h.bedDays || 0)}結束，這段時間不能出門。` /* v23.07（Duet v23.06 第 1 局：紀錄寫休息到 2 月第 4 週結束，卡寫躺 2 週）：跟紀錄同一種寫法 */, '好了，他會自己出院回去工作。', '身上藥水帶夠，就比較不會受傷。'], () => { S.clinTut = 1; CLIN_TUT = 0; if (typeof t1Gap === 'function') t1Gap(); /* v23.06：診所卡關掉後隔 2 小時才來下一樣 */ ev('warn', '診所', `${h.name}第一次住進村裡的診所`); if (typeof save === 'function') save(); });   // 檢查員：卡真的關掉才記
   const busy = () => S.q || S.bq || (typeof DR !== 'undefined' && DR) || (typeof tutHold === 'function' && tutHold()) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on');
