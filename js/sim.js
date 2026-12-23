@@ -456,7 +456,7 @@ function misPark(h){ const o = h.mission; if (!o) return; if (h.campOut && typeo
   if (h.offMis) parkPin(o);
   else h.offMis = { o, days:h.actDays || 1, at:dk() };
   h.mission = null; h.actDays = 0; h.target = null; h.fighting = false; PARKN = o.n; queueMicrotask(parkSay); }
-function parkSay(){ if (!PARKN) return; const n = PARKN; PARKN = null; sysSee(`「${qShort(n)}」先放著，${H().name}回來再接著做`); }   // 緊接在「連夜趕回老家」那句後面
+function parkSay(){ if (!PARKN) return; const n = PARKN; PARKN = null; sysSee(`「${qShort(n)}」先放著，${H().name}${H().act === 'bed' ? '養好' : '回來'}再接著做`); }   // 緊接在「連夜趕回老家」那句後面
 function offMisBack(h){ const m = h && h.offMis; if (!m || offline) return false; if (['dead', 'retired', 'left', 'dying'].includes(h.act)) { delete h.offMis; return false; }
   if (h.mission || h.bedDays > 0 || h.goneDays > 0 || h.privDays > 0 || h.visit > 0 || h.strikeDays > 0 || h.slackDays > 0 || h.trainDays > 0 || h.jailed) return false;
   delete h.offMis; if (h.campOut && typeof campEnd === 'function') campEnd(h); if (m.o.d0 != null && m.at != null) m.o.d0 += Math.max(0, dk() - m.at);   /* v21.36（第六輪試跑錯 J）：放著的那幾週不算進「已經第幾週」，不然一回來他就說想放棄 */ if (m.o.lv && m.o.lv.vhp != null && !m.o.lv.done) m.o.lv.vhp = 100;   /* v21.41（第七輪試跑錯 X、建議 142）：放著的救援、護送，接回來時要救的人血補滿 */ h.mission = m.o; h.mission.reGo = dk();   /* v21.92：這週是從村子重新出發，早上在家準備，不是在營地醒來 */ h.actDays = Math.max(1, m.days || 1); setAct('mission'); return true; }
@@ -1494,10 +1494,11 @@ function heroPlan(){
 }
 // v7：突發危機——照顧得再好也可能遇到，逼你做取捨
 // §I4-5-演：流行病、魔物大潮真正算的地方（feel4.js 演完、跳過、演不成都會叫到）
-function plagueHit(h){ const cost = 400 + h.lv * 40; if (h.mission) misPark(h); h.health = clamp(h.health - 25, 0, 100); h.bedDays = Math.max(h.bedDays, 2); setAct('bed');
+function plagueHit(h, wk = 2){ if (h.mission) misPark(h); S.plgWk = dk() + 3; h.health = clamp(h.health - 25, 0, 100); h.bedDays = Math.max(h.bedDays, wk); setAct('bed');   // wk：演完是那週的中間才躺，這週剩下的也算一週，所以傳 1，跟原本一樣共躺兩週
       const al = S.npcs.filter(n => n.alive && n.role !== 'rival' && n.role !== 'elder'); if (al.length && funeralOk() && chance(.35)) npcDies(pick(al), '死於流行病');
-      ask('plague', '咳咳……我也染上了。藥師說有特效藥，但很貴', [`買特效藥（${fmt(cost)}）`, '先躺著熬過去'], { cost }, 2); }
-function surgeOn(quiet){ S.surge = S.day + 3; ev('bad', '魔物大潮', '各地的魔物突然變得狂暴，接下來 3 個月到處都更危險'); if (!quiet) say('外面的怪變得好兇……'); }
+      S.plgAsk = { at:dk(), hid:h.gen, cost:400 + h.lv * 40 }; }   // 等他真的躺到床上才問（feel4.js f4AskTick）
+function plagueAsk(cost){ ask('plague', '咳咳……我也染上了。藥師說有特效藥，但很貴', [`買特效藥（${fmt(cost)}）`, '先躺著熬過去'], { cost }, 2); }
+function surgeOn(quiet, d0 = S.day){ S.surge = d0 + 3;   /* d0：事情發生的那個月；等演出的時間不多算 */ ev('bad', '魔物大潮', '各地的魔物突然變得狂暴，接下來 3 個月到處都更危險'); if (!quiet) say('外面的怪變得好兇……'); }
 const CRISES = [
   // v22.01 突發事件重排（開發者 12/15）：徵召令拿掉（留 dutyTick 的定期徵召 draft2）、官司拿掉；拿掉的程式在 舊檔案/突發事件重排_v2201_拿掉的程式.js
   { k:'plague', cond:h => !h.mission,
@@ -1755,7 +1756,7 @@ function dayEnd(){
     viceTick(); }
   if (h.newMainUntil > S.day) adj('stress', 3);
   // 人際與兩難
-  if (ME && !offline && !S.q && !(typeof t1Safe === 'function' && t1Safe())) socialTick();   // v22.58：新手第一個月不擲人際兩難
+  if (ME && !offline && !S.q && !(S.f4P || []).length /* 流行病等一下就要問了 */ && !S.plgAsk && !(typeof t1Safe === 'function' && t1Safe())) socialTick();   // v22.58：新手第一個月不擲人際兩難
   // 偶發好壞事
   if (ME && chance(.22) && !(typeof t1Safe === 'function' && t1Safe())) randomEvent();   // v22.58：新手第一個月不擲偶發好壞事
   // 委託

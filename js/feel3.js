@@ -27,7 +27,7 @@ mimicDraw = function(e, dx, kind, now){ const h = H(), X = ELX, d = h.x < e.x ? 
   if (!hit && ph >= .62 && ph < .72) [[14, -13], [16, -8], [14, -3]].forEach(([a, b]) => flPx(x + d * (lu + a), y + b, 3, 1, '#ffffff'));
   if (q < OPEN + 900) { flBurst(x, y - 10, q, OPEN, 12, ['#ffffff', '#ffe14d', '#f0607a'], 3, 26, 420); if (q < OPEN + 900) emoAt('驚訝', h.x, h.y - 25, q - OPEN); } };
 
-{ const t0 = elxTick; elxTick = function(now, dt){ const X = ELX; if (X && X.e.mimic && X.r < 0 && !S.paused && !offline && now - X.t0 < 1400 && H().act === 'hunt') return; return t0(now, dt); }; }   // 露出真面目之後才開打
+{ const t0 = elxTick; elxTick = function(now, dt){ const X = ELX; if (X && X.e.mimic && X.r < 0 && !S.paused && !offline && now - X.t0 < 1400 && ['hunt', 'mission'].includes(H().act)) return; return t0(now, dt); }; }   // 露出真面目之後才開打
 
 // ---------- 二、收工橫幅（F4）：牌子從上面掉下來晃兩下，數字往上跑，金幣蹦出來；他伸個懶腰 ----------
 const f3Num = (n, k) => Math.round(n * k);
@@ -149,5 +149,5 @@ function f3Thick(src, P = 2){ const W = src.width + P * 2, H = src.height + P, c
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (!op(x, y)) continue; for (const [a, b] of [[1, 0], [-1, 0], [0, -1]]) { if (op(x + a, y + b)) continue; let r = 0; while (r < 2 && op(x - a * r, y - b * r) && f3Dk(o, at(x - a * r, y - b * r))) r++; if (!r) continue; /* 水、光這種本來就沒有黑邊的不加 */ for (let q = 1; q <= 2 - r; q++) { const X = x + a * q, Y = y + b * q; if (X < 0 || Y < 0 || X >= W || op(X, Y)) break; const i = at(X, Y); d[i] = 63; d[i + 1] = 38; d[i + 2] = 49; d[i + 3] = 255; } } }
   g.putImageData(D, 0, 0); return c; }
 ['fountain', 'rent', 'outpost_coast'].forEach(k => { const im = BFIMG[k], F = BFRONT[k]; if (!im || !F) return; const go = () => { if (im.f3) return; try { const c = f3Thick(im), n = new Image(); n.onload = () => { n.f3 = 1; F[0] = im.naturalWidth + 4; F[1] = im.naturalHeight + 2; BFIMG[k] = n; }; n.src = c.toDataURL(); } catch (e) { console.error(e); } }; if (im.complete && im.naturalWidth) go(); else im.addEventListener('load', go, { once:true }); });
-{ const R0 = rideCanvas, seen = new Map(), T = /^(coach_|wagon_|horse_|xsign$)/; rideCanvas = function(name, src = 'ride'){ const c = R0(name, src); if (!c || !T.test(name)) return c; let q = seen.get(c); if (!q) seen.set(c, q = f3Thick(c)); return q; }; }
+{ const R0 = rideCanvas, seen = new Map(), T = /^(coach_|wagon_|horse_|xsign$)/; rideCanvas = function(name, src = 'ride'){ const c = R0(name, src); if (!c || !T.test(name)) return c; let q = seen.get(c); if (!q) { seen.set(c, q = f3Thick(c)); q.f3 = 2; } return q; }; }
 { const m0 = monCanvas, seen = new WeakMap(); monCanvas = function(key, kind, f){ const c = m0.apply(this, arguments); if (!c || !/^z3d/.test(key) || kind === 'hurt') return c; let q = seen.get(c); if (!q) seen.set(c, q = f3Thick(c)); return q; }; }

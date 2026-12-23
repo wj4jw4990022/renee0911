@@ -2862,7 +2862,7 @@ function rideCanvas(name, src = 'ride'){ const ck = src + ':' + name; let cv = R
   if (name === 'my_office') { g.fillStyle = '#ecdebe'; g.fillRect(61, 21, 15, 6); g.fillRect(65, 27, 11, 5); g.fillStyle = '#3f2631'; g.fillRect(65, 32, 11, 1); }
   RIDE_CACHE.set(ck, cv); return cv; }
 function drawRideSpr(c, name, x, y, left, ax, src){ src = src || (ART.ride && ART.ride[name] ? 'ride' : 'wild'); if (!ART[src] || !ART[src][name]) return; const cv = rideCanvas(name, src), t = c.getTransform(), p = Math.max(1, Math.round(t.a)), w = cv.width * p, hh = cv.height * p;
-  const a = (ax ?? cv.width / 2) * p, sx = Math.round(t.a * x + t.e), sy = Math.round(t.d * y + t.f);
+  const a = (ax != null ? ax + (cv.f3 || 0) /* 外框補粗過的圖左邊多 2 格 */ : cv.width / 2) * p, sx = Math.round(t.a * x + t.e), sy = Math.round(t.d * y + t.f);
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false;
   if (left) { c.translate(sx, 0); c.scale(-1, 1); } c.drawImage(cv, left ? -Math.round(a) : sx - Math.round(a), sy - hh, w, hh); c.restore(); }
 // 每個月：養馬的飼料費；錢夠了就自己去買匹馬（照個性）

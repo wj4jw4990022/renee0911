@@ -80,7 +80,7 @@ LFED.rvup = { x:() => VD.gate - 26, dur:() => 13500, leg:'抬頭看著遠方', c
     [[-56, 0], [-38, 1], [16, 2], [34, 3]].forEach(([d, i]) => { const o = lfeWho(L, i), sh = el >= 6300, x = X + d + (sh ? Math.round(Math.sin(now / 34 + i * 2)) * .6 : 0); flMan(o, x, Y + (i % 2 ? 2 : -2), now, { left:d > 34, crouch:el >= 7600 + i * 200 && el < 12000, expr:el >= 2200 ? 'nervous' : 'normal' }); if (lfeIn(el, 4400, 6200) && i % 2) emoAt('驚訝', x, Y - 25, now); });
     if (me) { const m = lfeW(el, 300, 2800, X - 104, X - 21); flMan(me, m.x, Y, now, { moving:m.mv, expr:el >= 2200 ? 'nervous' : 'normal' }); }
     flMan(h, w.x, Y, now, { moving:w.mv, armed:el >= 10600, sq:lfeIn(el, 10600, 10850) ? 2 : 0, armF:0, lean:el >= 10600 ? 1 : 0, expr:el >= 4400 ? 'serious' : 'normal' });
-    if (lfeIn(el, 2300, 4200)) lfeSay(w.x, Y - 42, '天怎麼突然黑了？'); if (laugh) lfeSay(CX - 22, CY - 51, '哈哈哈……本王又回來了！'); if (lfeIn(el, 10800, 13200)) lfeSay(w.x, Y - 42, '來幾次，我就打倒你幾次！'); } };
+    if (lfeIn(el, 2300, 4200)) lfeSay(w.x, Y - 42, '天怎麼突然黑了？'); if (laugh) lfeSay(CX - 22, CY - 51, '哈哈哈……本王又回來了！'); if (lfeIn(el, 10800, 13200)) lfeSay(w.x, Y - 42, h.bossKill > 0 ? '來幾次，我就打倒你幾次！' : '這次，換我來打倒你！'); } };
 
 // ---------- 四、魔王攻進村子（沒擋住） → 隔天大家修房子 ----------
 const f4Hole = () => akArt('f4_hole', 22, 13, r => { r(2, 2, 18, 9, '#2c1a24'); r(0, 4, 22, 5, '#2c1a24'); r(5, 0, 6, 3, '#2c1a24'); r(4, 5, 14, 2, '#7a4a28'); r(9, 1, 2, 10, '#7a4a28'); r(14, 4, 2, 7, '#a86a3c'); });   // 破掉的屋頂，露出裡面的梁
@@ -117,25 +117,28 @@ LFED.rvin = { x:() => { const q = f4House(); return q ? Math.round(q.x) : VD.gat
 // 先演、後算：事情發生時先記在 S.f4P（重新整理、離線都不會不見），排一段演出；演完、按跳過、太久沒機會演、離線回來，都會把該算的算完，而且只算一次
 const F4_K = ['plague', 'surge', 'rvup', 'rvin']; let F4_HUSH = 0;
 Object.assign(LFE_TTL, { plague:2, surge:2, rvup:2, rvin:2 });
-Object.assign(LFE_ME, { plague:n => `陪${n}在診所門口`, surge:n => `跟${n}在村口`, rvup:n => `跟${n}在村口`, rvin:n => `去扶${n}` });
-// 要先演的回傳 true（該算的等演完）；不能演的（離線、他出遠門或在王都分部）回傳 false，照原本馬上算
-function f4Hold(k){ if ((S.f4P || []).some(x => x.k === k) && !offline) return true; if (offline || heroHidden(H()) || cbOpen() && cbFar(H())) { S.f4P = (S.f4P || []).filter(x => x.k !== k); return false; }
-  S.f4P = (S.f4P || []).concat({ k, at:dk(), hid:H().gen }); lfeAdd(k, { hid:H().gen }); return true; }
+Object.assign(LFE_ME, { plague:n => `陪${n}在診所門口`, surge:n => `跟${n}在村口`, rvup:n => `跟${n}在村口`, rvin:n => LFE && LFE.c >= 12000 ? '跟大家一起修房子' : `去扶${n}` });
+// 要先演的回傳 true（該算的等演完）；不能演的（離線）回傳 false，照原本馬上算
+function f4Hold(k){ if ((S.f4P || []).some(x => x.k === k) && !offline) return true; if (offline) { S.f4P = (S.f4P || []).filter(x => x.k !== k); return false; }
+  S.f4P = (S.f4P || []).concat({ k, at:dk(), d:S.day, hid:H().gen }); lfeAdd(k, { hid:H().gen }); return true; }
 function f4Go(k){ const i = (S.f4P || []).findIndex(x => x.k === k); if (i < 0) return; const it = S.f4P[i], h = H();
   if (['dead', 'retired', 'left', 'dying'].includes(h.act)) { if (k === 'plague') S.f4P.splice(i, 1); return; }   // 他不在了：流行病就算了，其他等下一位
-  if (k === 'plague') { if (it.hid !== h.gen || dk() > it.at + 8) { S.f4P.splice(i, 1); return; } if (heroHidden(h) || h.dlv || h.act === 'bed' || h.mission && heroMapRaw(h) !== 'vil') return; }   // 他在外面做委託：等他回來才發病
+  if (k === 'plague') { if (it.hid !== h.gen || dk() > it.at + 8) { S.f4P.splice(i, 1); return; } if (!it.see && (heroHidden(h) || h.dlv || h.act === 'bed' || h.hw || heroMapRaw(h) !== 'vil')) return; }   // 還沒演過、他人在外面：等他回村子才發病。演過了就一定躺下，不會照樣出門
   S.f4P.splice(i, 1); F4_HUSH = it.see ? 1 : 0;
-  try { if (k === 'plague') plagueHit(h); else if (k === 'surge') surgeOn(it.see); else if (k === 'rvup') { if (!S.rv) rvBorn(h); } else if (S.rv && S.day > S.rv.until) rvRaze(); } finally { F4_HUSH = 0; } save(); }
-const f4Hr = k => { const t = hourOf(); return t >= 6.5 && t < (k === 'plague' ? 20 : 17); };   // 天色會變的三段只在白天演
+  try { if (k === 'plague') plagueHit(h, 1); else if (k === 'surge') surgeOn(it.see, it.d); else if (k === 'rvup') { if (!S.rv) rvBorn(h); } else if (S.rv && S.day > S.rv.until) rvRaze(); } finally { F4_HUSH = 0; } save(); }
+const f4Hr = k => { const t = hourOf(); return t >= 6.7 /* 吃完早餐 */ && t < (k === 'plague' ? 20 : 17); };   // 天色會變的三段只在白天演
 { const k0 = lfeOk; lfeOk = function(it, h){ if (!F4_K.includes(it.k)) return k0(it, h); if (!k0(it, h) || !(S.f4P || []).some(x => x.k === it.k)) return false; if (it.k === 'plague' && it.hid !== h.gen) return false; if (it.k === 'rvin' && !S.rv) return false;   // 等的時候他把魔王打倒了：不演
   it.hr = f4Hr(it.k) && S.f4Wk !== dk() && !(it.k === 'rvin' && h.mission && (h.mission.defB || h.mission.rv)) ? 0 : 99; return true; }; }   // 一週最多演一段
 // 早上正要出門、人在屋裡都可以演（跟新勇者第一天同一套）
-function f4Pend(){ if (!S || offline || !S.f4P || !S.f4P.length || LFE) return; const h = H(); if (!h) return;
-  const it = (S.lfeQ || []).find(x => F4_K.includes(x.k) && lfeOk(x, h) && !x.hr); if (it && flCan1(h) && !h.leg && !h.dlv && !h.hw) { flOut(); lfeStart(it, 0); return; }
+function f4Pend(){ if (!S || offline || !S.f4P || !S.f4P.length || LFE) return; const h = H(); if (!h || (S.lfeQ || []).some(x => x.k === 'first')) return;   // 新勇者第一天先演
+  const it = lzTwo() ? null : (S.lfeQ || []).find(x => F4_K.includes(x.k) && lfeOk(x, h) && !x.hr); if (it && flCan1(h) && !h.leg && !h.dlv && !h.hw) { flOut(); lfeStart(it, 0); return; }
   S.f4P.slice().forEach(x => { if (!(S.lfeQ || []).some(y => y.k === x.k)) f4Go(x.k); }); }
-{ const t0 = lfeTick; lfeTick = function(){ try { f4Pend(); } catch (e) { console.error(e); } return t0.apply(this, arguments); }; }
+// 流行病：躺到診所（第一個月在家）床上了才問要不要買藥。走不到也不會一直等：人不在村子或過了這週就直接問；已經好了、換人了就不問
+function f4AskTick(){ const A = S && S.plgAsk; if (!A || offline || LFE) return; const h = H(); if (!h) return; if (A.hid !== h.gen || h.act !== 'bed') { S.plgAsk = null; return; }
+  if (S.q || !(V.inside === bedPlace(h) || heroMapRaw(h) !== 'vil' || dk() > A.at)) return; S.plgAsk = null; plagueAsk(A.cost); save(); }
+{ const t0 = lfeTick; lfeTick = function(){ try { f4Pend(); f4AskTick(); } catch (e) { console.error(e); } return t0.apply(this, arguments); }; }
 { const e0 = lfeEnd; lfeEnd = function(){ const L = LFE, k = L && L.k, on = F4_K.includes(k), ex = V.exiting; if (on) S.f4Wk = dk(); if (on) (S.f4P || []).forEach(x => { if (x.k === k) x.see = 1; });
-  const r = e0.apply(this, arguments); if (on && !offline) { if (ex) V.lastRaw = 'vil'; if (k === 'plague') S.plgWk = dk() + 3; f4Go(k); } return r; }; }
+  const r = e0.apply(this, arguments); if (on && !offline) { if (ex) V.lastRaw = 'vil'; f4Go(k); } return r; }; }
 // 流行病那幾週：三個村民裡有一個戴口罩，偶爾咳
 const f4No = n => { let a = 7; for (const c of String(n.id)) a = (a * 31 + c.charCodeAt(0)) % 9973; return a; };
 const f4Ill = n => S.plgWk > dk() && f4No(n) % 3 === 0;
