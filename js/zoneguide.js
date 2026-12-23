@@ -30,7 +30,7 @@ const zgTalked = () => { const B = zg().big; return !B || B.t != null && zgNow()
 function zgHold(){ const Z = zg(), B = Z.big; return !!(dunWant() || dunWk() /* §F3-洞：草原坑洞的地震、第一次下洞那週 */ || B && B.d === dk() || Z.f && Z.f.st === 0 || Z.w && Z.w.m == null || wkOf() >= 2 && dunMonOk() && zgNext()); }
 // 帳篷的圖：直接拿野外紮營畫的那頂
 function zgTent(){ const c = document.createElement('canvas'); c.width = 28; c.height = 24; drawBld(c.getContext('2d'), 'tent', 2, 2, 24, 20, 'day'); return `<img src="${c.toDataURL()}" width="84" height="72" alt="帳篷" draggable="false" style="image-rendering:pixelated">`; }
-function zgCard(ic, title, pages, onEnd){ popMark(); S.featDay = dk(); flipCard(ic === '坑洞' ? dunImg(3) : ic === '碎片' ? dunShImg(64) : ic === '帳篷' ? zgTent() : ic === '小屋' ? facImg('out', 72) : IC(ic, 5), title, pages, () => { S.featWk = S.featZ = dk(); /* featZ：這週的新東西是帶路卡 */ onEnd(); ev('good', '新功能', title); if (typeof tutDraw === 'function') tutDraw(); renderAll(); save(); }); }
+function zgCard(ic, title, pages, onEnd){ popMark(); S.featDay = dk(); flipCard(ic === '坑洞' ? dunImg(3) : ic === '碎片' ? dunShImg(64) : ic === '帳篷' ? zgTent() : ic === '小屋' ? bldIC(OUTPOST[1], OUTPOST_N[1]) : IC(ic, 5), title, pages, () => { S.featWk = S.featZ = dk(); /* featZ：這週的新東西是帶路卡 */ onEnd(); ev('good', '新功能', title); if (typeof tutDraw === 'function') tutDraw(); renderAll(); save(); }); }
 
 // ================= 森林：第一張卡、可以去了 =================
 const ZG_TAKE = () => S.queue.length >= Q_MAX ? '公會有一件森林的委託。排程滿了，有空位再到「委託」頁接。' : zgLead() ? '公會有一件森林的委託。我帶你去接。' : '公會有一件森林的委託，在「委託」頁。';
@@ -46,7 +46,7 @@ function zgWait(h){ if (dunWant() || dunWk() || S.featWk === dk()) return false;
 const ZG_L = {
   case:{ ic:'任務', t:'獵人小屋的案子', pg:() => [...(zg().hut == null ? ['森林裡有一間獵人小屋。天黑了還沒打完，他可以住那裡。'] : []), '「委託」頁多了一格「獵人小屋」，\n有他們的小委託。', '「業務」頁也能去找他們談案子。'], go:() => { if (!(S.offers || []).some(o => o.post)) postOffers(); } },
   camp:{ ic:'帳篷', t:'紮營', pg:() => ['他會自己存錢買一頂帳篷。', '有了帳篷，打得深的時候，他會在外面過夜。'], skip:h => !!h.tent },
-  safe:{ ic:'素材', t:'採集點', pg:() => ['跟獵人小屋混熟了，可以請獵人幫忙採東西。', '在「事務所」頁的「人手」，按「開設」。'], ok:() => featOn('office') && safeCap(1) >= 1, skip:() => !!(S.safe && S.safe[1]) },
+  safe:{ ic:'採集籃', t:'採集點', pg:() => ['跟獵人小屋混熟了，可以請獵人幫忙採東西。', '在「事務所」頁的「人手」，按「開設」。'], ok:() => featOn('office') && safeCap(1) >= 1, skip:() => !!(S.safe && S.safe[1]) },
   rv:{ ic:'對手', t:'對手動向', pg:() => featRow('rv').pg, skip:() => featOn('rv'), go:() => { const o = S.featOpen = S.featOpen || []; if (!o.includes(11)) o.push(11); } },
   mer:{ ic:'商隊', t:'商會', pg:() => ['王都的商會願意跟你做生意了。', '在「業務」頁點「商會」，就能去談。'], ok:() => featOn('biz') && rankOf() >= 4 } };
 // 這個月輪到哪一樣（還沒到就 null）：獵人小屋看過的下個月開始；他一直沒住過小屋，第一件森林委託做完兩個月後也開始

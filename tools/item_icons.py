@@ -171,7 +171,20 @@ def gear_rows(rows):   # 12 格寬的字格 → 16×16，外框 a 自動描
                 if abs(dx) + abs(dy) <= 3: g[y + dy][x + dx] = 'a'
     for (x, y), c in cells.items(): g[y][x] = c
     return [''.join(r) for r in g]
+# 教學卡、選單的圖示（§K0-1-4，方絢 12/23「可以，8 張都做進去」）：python3 tools/item_icons.py tut → 只換 js/ui.js 的 TUTIC 那一行
+TUTIC = {
+  '金幣疊':(['..yyyy......','.yWWyyo.....','.yyyyyo.....','.oooooo.....','.yyyyyoyyyy.','.ooooooWWyyo','.yyyyyyyyyyo','.oooooyooooo','.yyyyyoyyyyo','.oooooyooooo','.yyyyyoyyyyo','..oooo.oooo.'],{'y':'#ffd84a','o':'#e8952e','W':'#ffffff'}),
+  '狀態卡':(['...bbbbbb...','ppppbBBbpppP','pppppppppppP','prrpRRRRRRpP','prrpRRRRRRpP','pppppppppppP','pggpGGGGpppP','pggpGGGGpppP','pppppppppppP','pyypYYYYYppP','pyypYYYYYppP','PPPPPPPPPPPP'],{'b':'#c47a50','B':'#8f4f3a','p':'#fff3da','P':'#e0c49a','r':'#d13a4e','R':'#ff5f62','g':'#46a955','G':'#7fdc6a','y':'#e8952e','Y':'#ffd04a'}),
+  '聊天心':(['..wwwwwwww..','.wwwwwwwwwm.','wwrrwwrrwwwm','wrrrrrrrrwwm','wrWrrrrrrwwm','wrrrrrrrRwwm','wwrrrrrRwwwm','wwwrrrRwwwwm','.wwwrRwwwwm.','..wwwwwwmm..','..wwm.......','..wm........'],{'w':'#ffffff','m':'#cfdbe8','r':'#ff5f7a','R':'#d13a5e','W':'#ffffff'}),
+  '名牌':(['....bbbb....','....bBBb....','pppppppppppp','pWWWWWWWWWWP','pWhhhhWWWWWP','phhhhhhWLLWP','phsssshWWWWP','phsksshWLLWP','pWssssWWWWWP','pvvvvvvWLWWP','pvvvvvvWWWWP','PPPPPPPPPPPP'],{'b':'#ffd84a','B':'#e8952e','p':'#a98af0','P':'#7d58c9','W':'#fff8ea','h':'#8f4f3a','s':'#ffd0a0','k':'#3f2631','v':'#4fb0f5','L':'#b9a08a'}),
+  '黑板':(['kkkkkkkkkkkk','kggggggggggK','kgwwwgggwggK','kgwggggwwwgK','kgwwgggggggK','kgwggggwwggK','kgwwwggwwwgK','kgggggggggGK','kGGGGGGGGGGK','kKKKKKwwKKKK','..kk....kk..','.kk......kk.'],{'k':'#d9955e','K':'#a85a3a','g':'#4aa372','G':'#37805a','w':'#ffffff'}),
+  '採集籃':(['.....gg.....','.gg.gggG.gg.','gggGrrgGggGG','ggGrWrRpppgG','.ggrrrRpWpP.','kkkkkkkkkkkK','kbbbbbbbbbbK','.kbkkbkkbkK.','.bkbbkbbkbK.','.kbkkbkkbkK.','.bkbbkbbkbK.','..KKKKKKKK..'],{'g':'#7fdc6a','G':'#46a955','r':'#ff5f62','R':'#d13a4e','p':'#b98af0','P':'#7d58c9','W':'#ffffff','k':'#e8b27a','b':'#c98850','K':'#9a5a3a'}),
+}
+def tut():
+    f = 'js/ui.js'; s = open(f, encoding='utf-8').read(); a, b = s.index('/*TUTIC*/') + 9, s.index('/*TUTIC-END*/')
+    open(f, 'w', encoding='utf-8').write(s[:a] + json.dumps({k:[16, 16, uri(art(r, p))] for k, (r, p) in TUTIC.items()}, ensure_ascii=False) + s[b:]); print('換好', len(TUTIC), '張')
 def main():
+    if sys.argv[1:] == ['tut']: return tut()
     out = {k:art(r, p) for k, (n, r, p) in Q.items()}; mini = {k:art(MINI, Q[c][2], 10, 13) for k, (f, c) in UI.items()}
     if len(sys.argv) > 1:
         L = [*out.values(), *mini.values(), *(art(r, p) for n, r, p in TRE.values())]
