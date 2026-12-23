@@ -414,7 +414,7 @@ function dayStart(){
   if (h.strikeDays > 0) { h.strikeDays--; setAct('strike'); return; }
   if (h.slackDays > 0) { h.slackDays--; setAct('slack'); return; }
   if (h.trainDays > 0) { h.trainDays--; setAct('train'); return; }
-  if (retWait()) { setAct('rest'); return; }
+  if (retWait()) { if (h.campOut) goHome(); else setAct('rest'); return; }   // 在外面紮營的：先收營走回村子
   if (h.campOut && typeof campMorning === 'function' && campMorning(h)) return;   // v21.05（野-1）：在營地醒來，直接接著打（村子裡的小事等他回來）
   // v18.44：早上血不到一半：有血量藥水先喝一瓶；沒有就在家休息（排程的任務延後）。體力不夠出門：有體力藥水先喝
   if (h.hp < .5) { if (potTot(h) > 0) { drinkHp(h); if (!offline && chance(.4)) say(pickS(['先喝瓶藥水再出門', '傷還沒好，喝瓶藥水撐一下'])); }
@@ -1800,7 +1800,7 @@ function dayEnd(){
     viceTick(); }
   if (h.newMainUntil > S.day) adj('stress', 3);
   // 人際與兩難
-  if (ME && !offline && !S.q && !(S.f4P || []).length /* 流行病等一下就要問了 */ && !S.plgAsk && !(typeof t1Safe === 'function' && t1Safe())) socialTick();   // v22.58：新手第一個月不擲人際兩難
+  if (ME && !offline && !S.q && !retWait() /* 退休那題還在排：不再擲別的大事 */ && !(S.f4P || []).length /* 流行病等一下就要問了 */ && !S.plgAsk && !(typeof t1Safe === 'function' && t1Safe())) socialTick();   // v22.58：新手第一個月不擲人際兩難
   // 偶發好壞事
   if (ME && !(offline && was === 'visit') /* §I2-5c：人在老家，不會在村子裡撿錢包、跟村民聊天 */ && chance(.22) && !(typeof t1Safe === 'function' && t1Safe())) randomEvent();   // v22.58：新手第一個月不擲偶發好壞事
   // 委託
@@ -2633,7 +2633,7 @@ function reachTarget(t){
     h.wallet -= Math.round(t.t * .6); h.readyKid = 1;
     ev('good', '準備', `${h.name}存好了育兒基金`); if (!offline) say('育兒基金存好了，我們準備好迎接小寶寶了');
   } else if (t.k === 'retire') {
-    if (S.day - (h.joined != null ? h.joined : h.born) >= 48 && !offline && !S.q) { h.retireAsk = S.day + 12; ask('retire', `老闆，我的退休金存夠了。我想趁身體還好的時候退休，可以嗎？`, h.retAsked ? ['好，你辛苦了'] : ['好，你辛苦了', '再留一陣子，好嗎'], {}, 3); }   // v21.28：不看歲數，看做滿四年
+    if (S.day - (h.joined != null ? h.joined : h.born) >= 48 && !offline && !S.q && !retWait()) { h.retireAsk = S.day + 12; ask('retire', `老闆，我的退休金存夠了。我想趁身體還好的時候退休，可以嗎？`, h.retAsked ? ['好，你辛苦了'] : ['好，你辛苦了', '再留一陣子，好嗎'], {}, 3); }   // v21.28：不看歲數，看做滿四年
     h.richMul = (h.richMul || 1) * 1.5;
   }
 }
