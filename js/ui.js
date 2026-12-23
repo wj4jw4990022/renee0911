@@ -116,7 +116,7 @@ function renderAlerts(){
   if (typeof payAll === 'function' && monEnd()) { const n = payNeed(); if (n > 0 && S.gold < n) a.push(['r', `月底要發勇者薪酬 ${fmt(n)}，錢不夠`, 'pay', '', '金幣']); }   // §G2-薪 v22.84（開發者 12/20「全做」）：最後一週錢不夠發，鈴鐺提醒
   const due = S.agTasks.filter(o => o.until - S.day <= 2).length + S.queue.filter(it => it.until && it.until - S.day <= 1).length;
   if (due) a.push(['r', `${due} 個任務快到期`, 'quest', 'due']);
-  if (typeof stvWait === 'function') stvList().forEach(k => a.push(['', `${stvWho(k)}有事找你`, stvAt(k) === 'office' ? 'stvO' : 'stv', '', stvWho(k) === h.name ? '說話' : k === 'mer' ? '商隊' : k === 'under' ? '情報站' : k === 'out' ? '月亮' : k === 'noble' ? '金牌' : '鐵匠'])); if (typeof stvDq === 'function' && stvDq()) a.push(['', `${h.name}有事要跟你說`, 'stq', '', '說話']);   // §故-2-3-演
+  if (typeof stvWait === 'function') stvList().forEach(k => a.push(['', `${stvWho(k)}有事找你`, stvAt(k) === 'office' ? 'stvO' : 'stv', '', stvWho(k) === h.name ? '說話' : k === 'mer' ? '商隊' : k === 'under' ? '情報站' : k === 'out' ? '月亮' : k === 'noble' ? '金牌' : k === 'guild' ? '任務' : '鐵匠'])); if (typeof stvDq === 'function' && stvDq()) a.push(['', `${h.name}有事要跟你說`, 'stq', '', '說話']);   // §故-2-3-演
   if (h.offMis) a.push(['', `「${h.offMis.o.n}」先放著，${h.visit > 0 ? pron(h) + '回來就接著做' : h.bedDays > 0 ? pron(h) + '好了就接著做' : '下週接著做'}`, 'quest', 'queue']);   // v21.92
   if (!S.queue.length && !['dead', 'retired', 'left'].includes(h.act)) a.push(['', h.act === 'mission' && h.mission ? '這件做完之後還沒排' : '排程是空的', 'quest', 'queue']);   // v21.46（錯 AI）：剛排的那件正在做，不寫「空的」
   else if (S.queue.length) a.push(['g', `排了 ${S.queue.length} 件（最多 ${Q_MAX} 件）：下一個「${S.queue[0].n}」`, 'quest', 'queue']);
