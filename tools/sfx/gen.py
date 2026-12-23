@@ -142,5 +142,33 @@ S['trust_down'] = notes([('A#4', 6), ('G4', 16)], .5, vol=9, hold=True)
 S['letter'] = mix((0, chan('nz', sweep(12000, 5000, 8), [3, 6, 8, 7, 5, 3, 1, 0])), (10, chan('nz', sweep(12000, 5000, 10), [3, 5, 7, 7, 6, 4, 3, 2, 1, 0])), (22, notes([('A6', 3), ('D7', 8)], .25, vol=7, hold=True)))
 S['alarm'] = mix(*[(i * 10, chan('sq', [1250 if j < 5 else 1000 for j in range(10)], [12] * 9 + [2], .5)) for i in range(8)])
 
-for k, v in S.items(): save(k, v)
+# ---------- 新動畫的聲音（方絢 12/23「都加，先給我聽」；js/feelsnd.js）§K總-10-細 ----------
+pad = lambda n: chan('tri', [100] * n, [0] * n)
+S['rumble'] = chan('nz', [240 + 60 * np.sin(i / 5) for i in range(420)], [round(min(1, i / 60, (420 - i) / 90) * (9 + 3 * np.sin(i / 9) + rng.uniform(-1, 1))) for i in range(420)]) + chan('tri', [46 + 5 * np.sin(i / 7) for i in range(420)], [round(min(1, i / 60, (420 - i) / 90) * 13) for i in range(420)])   # 地面在震
+S['horde'] = mix(*[(int(i * 3.4 + rng.integers(0, 3)), chan('tri', sweep(rng.uniform(120, 190), 60, 4), [round(v * k) for v in (15, 11, 6, 2) for k in [min(1, .25 + i / 25, (104 - i) / 25)]])) for i in range(104)], *[(int(i * 3.4), chan('nz', [rng.uniform(900, 2200)] * 3, [round(v * min(1, .25 + i / 25, (104 - i) / 25)) for v in (7, 4, 1)])) for i in range(104)])   # 一大群怪跑過去
+S['growl'] = mix((0, chan('sq', [78 + 10 * np.sin(i * 1.3) - i * .5 for i in range(40)], [4, 8, 11, 12] + dec(36, 12, 0), .125)), (0, chan('nz', [700] * 40, [3, 5, 7, 8] + dec(36, 8, 0))))
+S['evil_laugh'] = mix(*[(i * 13, mix((0, chan('sq', sweep(f, f * .72, 10), [7, 12, 13, 12, 10, 8, 6, 4, 2, 0], .25)), (0, chan('tri', sweep(f / 2, f * .36, 10), dec(10, 15, 0))))) for i, f in enumerate([233, 220, 208, 196, 185, 175, 165, 147])])   # 哈哈哈哈
+S['stomp'] = mix((0, chan('tri', sweep(120, 34, 14), dec(14, 15, 0))), (0, chan('nz', sweep(900, 300, 12), dec(12, 13, 0))))
+S['smash'] = mix((0, chan('nz', sweep(9000, 500, 26), dec(26, 15, 0))), (0, chan('tri', sweep(160, 32, 22), dec(22, 15, 0))), *[(10 + int(i * 5 + rng.integers(0, 3)), chan('nz', [rng.uniform(2500, 9000)] * 3, [9 - i * .5, 5 - i * .3, 1], short=True)) for i in range(11)])   # 屋頂被砸、瓦片掉一地
+S['cough'] = mix((0, chan('nz', sweep(2600, 1100, 6), [6, 12, 11, 7, 3, 0])), (0, chan('sq', sweep(260, 170, 5), [5, 8, 6, 3, 0], .125)), (12, chan('nz', sweep(2300, 900, 7), [5, 11, 10, 7, 4, 2, 0])), (12, chan('sq', sweep(240, 150, 6), [4, 7, 6, 4, 2, 0], .125)))
+S['nail'] = mix((0, chan('nz', [6000] * 2, [12, 4], short=True)), (0, chan('sq', sweep(620, 430, 5), [10, 7, 4, 2, 0], .25)), (0, chan('tri', sweep(230, 110, 4), [15, 10, 5, 1])))
+S['chop'] = mix((0, chan('nz', sweep(5000, 1400, 5), [14, 10, 6, 3, 0])), (0, chan('tri', sweep(300, 120, 5), [15, 11, 6, 2, 0])))
+S['tree_fall'] = mix((0, chan('nz', [380 + (i % 5) * 60 for i in range(40)], [3 + (i % 5 == 0) * 6 for i in range(40)])), (44, chan('nz', sweep(6000, 600, 22), dec(22, 13, 0))), (46, chan('tri', sweep(120, 40, 14), dec(14, 15, 0))))
+S['clink'] = mix((0, chan('sq', [N('E7')] * 16, dec(16, 9, 0), .125)), (0, chan('sq', [N('B6')] * 12, dec(12, 7, 0), .25)), (4, chan('sq', [N('G#7')] * 18, dec(18, 7, 0), .125)), (0, chan('nz', [14000] * 2, [7, 2], short=True)))
+S['boing'] = chan('sq', sweep(330, 760, 9), [6, 9, 9, 8, 7, 5, 4, 2, 0], .25)
+S['toss_up'] = mix((0, chan('nz', sweep(2500, 12000, 18), [2, 4, 6, 7, 8, 8, 7, 7, 6, 5, 5, 4, 3, 3, 2, 2, 1, 0])), (0, chan('sq', sweep(300, 1100, 18), [5, 6, 7, 7, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0], .25)))
+S['clap'] = mix(*[(int(i * 4.2 + rng.integers(0, 4)), chan('nz', [rng.uniform(5000, 9000)] * 2, [round(rng.uniform(6, 11) * min(1, (26 - i) / 10)), 2])) for i in range(26)])   # 大家拍手
+S['baby'] = mix((0, chan('sq', [620 + 40 * np.sin(i / 2) + (60 if i < 14 else -4 * (i - 14)) for i in range(30)], [4, 8, 10] + [10] * 14 + dec(13, 9, 0), .25)), (40, chan('sq', [660 + 40 * np.sin(i / 2) + (50 if i < 12 else -5 * (i - 12)) for i in range(28)], [4, 8, 9] + [9] * 12 + dec(13, 8, 0), .25)))
+S['holy'] = mix(*[(i * 7, chan('sq', [N(n)] * 40, dec(40, 6, 0), .125)) for i, n in enumerate(['C6', 'E6', 'G6', 'B6', 'D7', 'G6', 'B6', 'D7', 'E7', 'G7'])], (0, chan('tri', [N('C4')] * 110, [round(min(1, i / 20, (110 - i) / 40) * 11) for i in range(110)])))
+S['sword_out'] = mix((0, chan('nz', sweep(5000, 16000, 12), [3, 5, 7, 9, 10, 9, 7, 5, 3, 2, 1, 0], short=True)), (8, chan('sq', [N('A6')] * 18, dec(18, 6, 0), .125)))
+S['lock'] = mix((0, chan('nz', [9000] * 2, [10, 2], short=True)), (9, chan('nz', [6000] * 2, [11, 3], short=True)), (9, chan('sq', [900, 700], [7, 3], .25)))
+S['rattle'] = mix(*[(i * 4, chan('nz', [3500 + 900 * (i % 2)] * 2, [9, 3], short=True)) for i in range(7)])
+S['chomp'] = mix((0, chan('nz', sweep(3000, 1200, 4), [12, 9, 4, 0])), (0, chan('sq', sweep(420, 160, 5), [11, 8, 5, 2, 0], .5)))
+S['cart_bell'] = mix(*[(i * 11, chan('sq', [N('E7') if i % 2 else N('G7')] * 12, dec(12, 8, 0), .125)) for i in range(4)])
+_b = 9; _m = ['C5','E5','G5','E5','A5','G5','E5','C5','D5','F5','A5','F5','G5','B4','D5','G5', 'C5','E5','G5','C6','A5','G5','E5','G5','F5','D5','B4','D5','C5','E5','C5','C5']; _l = ['C3','G3','A3','E3','F3','C3','G3','G3','C3','G3','F3','C3','D3','G3','C3','C3']
+S['party'] = mix((0, notes([(n, _b) for n in _m], .25, vol=7)), *[(i * _b * 2, chan('tri', [N(n)] * (_b * 2 - 2), dec(_b * 2 - 2, 11, 3))) for i, n in enumerate(_l)], *[(i * _b * 2 + _b, chan('nz', [7000] * 3, [5, 2, 0])) for i in range(16)])   # 慶功宴的小曲（約 5 秒）
+
+ONLY = set(sys.argv[2:])   # 後面加名字＝只重做那幾個
+for k, v in S.items():
+    if not ONLY or k in ONLY: save(k, v)
 print(len(S), 'sounds')
