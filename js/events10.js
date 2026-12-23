@@ -47,16 +47,17 @@ function aucShow(sold){
   aucStop(); $('tipbox').classList.remove('on');   // §E1-5：自己換下一件時，開著的說明框一起收掉
   const A = S.auc, L = A && A.lots[A.i]; if (!L) { if (A) aucEnd(); return; }
   const me = A.by === 'me', p10 = Math.round(A.cur * 1.1), p30 = Math.round(A.cur * 1.3), h = H(), byN = A.by === 'me' ? '你' : A.by;
-  const bub = sold ? boom('主持人', '成交！', sold) : boom('主持人', `${fmt(A.cur)}！`, A.by ? '還有人要加嗎？' : '起標價');
-  const who = [[S.rivals[0].n, '金獅', faceOf(npc('rival'))], [S.rivals[1].n, '銀月', faceOf(npc('rival2'))], ['神秘買家', '神秘買家', faceOf(null, 'mystery')], ['me', '你', `<img class="pimg" src="${faceURL(ME_LOOK)}" alt="">`]];
-  openPop(`<div class="auh"><span>${A.lots.map((x, i) => `<span class="pb ns${i === A.i ? ' on' : ''}">${lotIc(x)}</span>`).join('')}</span><span class="pb ns aub">${lotIc(L)}</span><span id="aucBoom">${bub}</span></div>
+  const bub = sold ? (A.by ? `成交！<small>${sold}</small>` : '流標了') : `${fmt(A.cur)}！<small>${A.by ? '還有人要加嗎？' : '起標價'}</small>`;
+  const who = [[S.rivals[0].n, '金獅'], [S.rivals[1].n, '銀月'], ['神秘買家', '神秘買家'], ['me', '你']];
+  const F5 = typeof f5AucStage === 'function' ? f5AucStage(sold) : null;   // §H0-細：台上會動的那一格（feel5.js）
+  openPop(`<div class="f5w f5h">${f5Cv('f5Au')}<div class="f5l">${A.lots.map((x, i) => `<span class="pb ns${i === A.i ? ' on' : ''}">${lotIc(x)}</span>`).join('')}</div><div class="f5b" id="aucBoom">${bub}</div></div>
     <div class="aun"><b class="f18">${esc(L.n)}${L.k === 's2' ? scrTip(2, 1) : ''}</b><small>效果：${esc(L.d)}</small></div>
     <div class="pb ns aup">${IC('金幣', 3)}<b class="f22">${gIC(fmt(A.cur))}</b><small>${A.by ? `${esc(byN)}出價最高` : '起標價'}</small></div>
-    <div class="aug">${who.map(([k, t, f]) => `<div class="pb ns${k === 'me' ? ' me' : ''}">${f}<b>${A.last[k === 'me' ? 'me' : k] ? fmt(A.last[k === 'me' ? 'me' : k]) : '—'}</b><span class="pb ns">${t}</span></div>`).join('')}</div>
-    <div class="tbh"><span class="pb ns">${pimg(h)}</span><div class="pb ns">${esc(pickS([`老闆，那個${L.n}好漂亮……`, '好貴喔……', '我們真的要買嗎？']))}</div></div>
-    <div class="auct">${IC('時間', 1)}<span class="pbar"><i id="aucBar" style="width:100%"></i></span><b class="f14" id="aucSec">${AUC_SEC} 秒</b></div>
-    <div class="auc3">${sold ? `<button class="pb ns tgo" data-ab="next">下一件 ›</button>` : `<button class="pb ns aug1" data-ab="1.1" ${me || S.gold < p10 ? 'disabled' : ''}><b>${fmt(p10)}</b><small>加一成</small></button><button class="pb ns aug1" data-ab="1.3" ${me || S.gold < p30 ? 'disabled' : ''}><b>${fmt(p30)}</b><small>加三成</small></button><button class="pb ns" data-ab="0"><b>${me ? '等著' : '放棄'}</b></button>`}</div>`, '王都拍賣會', '寶物', 1);
-  $('popOk').style.display = 'none';
+    <div class="aug f5g">${who.map(([k, t]) => `<div class="pb ns${k === 'me' ? ' me' : ''}"><b>${A.last[k === 'me' ? 'me' : k] ? fmt(A.last[k === 'me' ? 'me' : k]) : '—'}</b><span class="pb ns">${t}</span></div>`).join('')}</div>
+    <div class="tbh"><span class="pb ns">${pimg(h)}</span><div class="pb ns">${esc(sold ? (A.by === 'me' ? '買到了！是我們的了！' : A.by ? '被買走了……下次再來' : '沒有人要買啊') : pickS([`老闆，那個${L.n}好漂亮……`, '好貴喔……', '我們真的要買嗎？']))}</div></div>
+    ${sold ? '' : `<div class="auct">${IC('時間', 1)}<span class="pbar"><i id="aucBar" style="width:100%"></i></span><b class="f14" id="aucSec">${AUC_SEC} 秒</b></div>`}
+    <div class="auc3">${sold ? `<button class="pb ns tgo" data-ab="next">${A.lots[A.i + 1] ? '下一件 ›' : '看結果'}</button>` : `<button class="pb ns aug1" data-ab="1.1" ${me || S.gold < p10 ? 'disabled' : ''}><b>${fmt(p10)}</b><small>加一成</small></button><button class="pb ns aug1" data-ab="1.3" ${me || S.gold < p30 ? 'disabled' : ''}><b>${fmt(p30)}</b><small>加三成</small></button><button class="pb ns" data-ab="0"><b>${me ? '等著' : '放棄'}</b></button>`}</div>`, '王都拍賣會', '寶物', 1);
+  $('popOk').style.display = 'none'; f5Room('f5Au', f5Auc, F5);
   if (sold) { $('mBox').querySelector('[data-ab=next]').onclick = () => { closeMission(); A.i++; A.by = null; A.last = {}; if (A.lots[A.i]) A.cur = A.lots[A.i].base; setTimeout(aucShow, 30); }; $('popX').onclick = $('mBox').querySelector('[data-ab=next]').onclick; return; }
   const go = m => { aucStop(); closeMission(); setTimeout(() => aucBid(m), 30); };
   $('mBox').querySelectorAll('[data-ab]').forEach(b => b.onclick = () => go(+b.dataset.ab));
@@ -65,7 +66,7 @@ function aucShow(sold){
   aucT = setInterval(() => { const bar = $('aucBar'); if (!bar || !$('mission').classList.contains('on')) { aucStop(); return; }
     { const n = performance.now(); if ($('tipbox').classList.contains('on')) t0 += n - tl; tl = n; }   // §E1-5：看「？」說明的時候倒數先停
     const left = Math.max(0, AUC_SEC - (performance.now() - t0) / 1000); bar.style.width = (left / AUC_SEC * 100) + '%'; bar.style.background = left < 3 ? '#e84537' : '';
-    if (left < 3 && !warn) { warn = 1; const b = $('aucBoom'); if (b) b.innerHTML = boom('主持人', '一次、兩次……', '最後機會！', 'o'); }
+    if (left < 3 && !warn) { warn = 1; F5.warn = 1; F5.wt = performance.now(); const b = $('aucBoom'); if (b) { b.innerHTML = '一次、兩次……<small>最後機會！</small>'; b.classList.add('on'); } }
     $('aucSec').textContent = Math.ceil(left) + ' 秒'; if (left <= 0) go(0); }, 100); }
 function aucBid(m){
   const A = S.auc, L = A.lots[A.i];

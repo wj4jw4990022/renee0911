@@ -176,5 +176,5 @@ function officeProps(ix, iy, w, hgt, now){ const o = {}; ['gym', 'intel', 'loung
     R(O, x + 3, b, 11, 9); R(O, x + 1, b + 2, 3, 4); R('#f5f8fc', x + 5, b + 2, 4, 3); R('#f5f8fc', x + 6, b + 4, 6, 3); R('#d4dce6', x + 9, b + 4, 3, 2); R('#f2b14e', x + 2, b + 3, 2, 1); R(O, x + 6, b + 3, 1, 1); }
   if (o.lounge && hourOf() >= 18) R('rgba(255,210,120,.55)', 8, hgt - 24, 10, 8);
   if (o.lounge >= 3 && ((hourOf() >= 11 && hourOf() < 13) || (hourOf() >= 17 && hourOf() < 19))) for (let i = 0; i < 3; i++) { const q = (now / 1000 + i / 3) % 1; ctx.fillStyle = `rgba(220,220,220,${.5 - q * .5})`; ctx.fillRect(ix + 10 + Math.sin(q * 6) * 2, iy - 2 - q * 16, 3, 3); }
-  if (o.guest) { R('#3f2631', w, hgt - 26, 16, 26); R('#dea070', w + 2, hgt - 24, 12, 22); R(hourOf() >= 18 ? '#ffd27a' : '#5ca0e8', w + 5, hgt - 20, 6, 5); }
-  if (o.dorm) { R('#3f2631', -26, hgt - 18, 16, 18); R('#b07848', -24, hgt - 16, 12, 16); R('#784e2c', -21, hgt - 9, 5, 7); } }
+  if (typeof f5Props === 'function') f5Props(ix, iy, w, hgt, now);   // 招待所、徒弟的房間、交誼廳的酒杯招牌、事務所招牌（§H3 feel5.js）
+}
