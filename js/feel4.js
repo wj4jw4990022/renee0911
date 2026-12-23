@@ -112,3 +112,32 @@ LFED.rvin = { x:() => { const q = f4House(); return q ? Math.round(q.x) : VD.gat
       if (!done) { akPut(ctx, f4Rub(0), X - 14, Y + 4); akPut(ctx, f4Rub(1), X + 40, Y + 6); } if (me) flMan(me, X + 8, Y + 2, now, { left:false, armF:done ? 4 : 3, expr:done ? 'happy' : 'normal' });
       if (lfeIn(el, 13000, 15600)) lfeSay(HX - 14, roof - 14, '房子可以修，人沒事就好'); if (done) { flBurst(HX, roof + 5, el, 17600, 16, ['#ffe14d', '#ffffff', '#8fe08a'], 9, 46, 820); lfeSay(HX - 14, roof - 18, '修好了！'); } }
     const bl = lfeIn(el, 11300, 12800) ? (el < 12000 ? flK(el, 11300, 11900) : 1 - flK(el, 12200, 12800)) : 0; if (bl > 0) f3Top(() => { f4Veil('#1a1018', bl); if (lfeIn(el, 11800, 12400)) lfeSay(X, Y - 30, '隔天早上'); }); } };
+
+// ---------- 五、接到真正的事件 §I4-5-演 §J5-演 ----------
+// 先演、後算：事情發生時先記在 S.f4P（重新整理、離線都不會不見），排一段演出；演完、按跳過、太久沒機會演、離線回來，都會把該算的算完，而且只算一次
+const F4_K = ['plague', 'surge', 'rvup', 'rvin']; let F4_HUSH = 0;
+Object.assign(LFE_TTL, { plague:2, surge:2, rvup:2, rvin:2 });
+Object.assign(LFE_ME, { plague:n => `陪${n}在診所門口`, surge:n => `跟${n}在村口`, rvup:n => `跟${n}在村口`, rvin:n => `去扶${n}` });
+// 要先演的回傳 true（該算的等演完）；不能演的（離線、他出遠門或在王都分部）回傳 false，照原本馬上算
+function f4Hold(k){ if ((S.f4P || []).some(x => x.k === k) && !offline) return true; if (offline || heroHidden(H()) || cbOpen() && cbFar(H())) { S.f4P = (S.f4P || []).filter(x => x.k !== k); return false; }
+  S.f4P = (S.f4P || []).concat({ k, at:dk(), hid:H().gen }); lfeAdd(k, { hid:H().gen }); return true; }
+function f4Go(k){ const i = (S.f4P || []).findIndex(x => x.k === k); if (i < 0) return; const it = S.f4P[i], h = H();
+  if (['dead', 'retired', 'left', 'dying'].includes(h.act)) { if (k === 'plague') S.f4P.splice(i, 1); return; }   // 他不在了：流行病就算了，其他等下一位
+  if (k === 'plague') { if (it.hid !== h.gen || dk() > it.at + 8) { S.f4P.splice(i, 1); return; } if (heroHidden(h) || h.dlv || h.act === 'bed' || h.mission && heroMapRaw(h) !== 'vil') return; }   // 他在外面做委託：等他回來才發病
+  S.f4P.splice(i, 1); F4_HUSH = it.see ? 1 : 0;
+  try { if (k === 'plague') plagueHit(h); else if (k === 'surge') surgeOn(it.see); else if (k === 'rvup') { if (!S.rv) rvBorn(h); } else if (S.rv && S.day > S.rv.until) rvRaze(); } finally { F4_HUSH = 0; } save(); }
+const f4Hr = k => { const t = hourOf(); return t >= 6.5 && t < (k === 'plague' ? 20 : 17); };   // 天色會變的三段只在白天演
+{ const k0 = lfeOk; lfeOk = function(it, h){ if (!F4_K.includes(it.k)) return k0(it, h); if (!k0(it, h) || !(S.f4P || []).some(x => x.k === it.k)) return false; if (it.k === 'plague' && it.hid !== h.gen) return false; if (it.k === 'rvin' && !S.rv) return false;   // 等的時候他把魔王打倒了：不演
+  it.hr = f4Hr(it.k) && S.f4Wk !== dk() && !(it.k === 'rvin' && h.mission && (h.mission.defB || h.mission.rv)) ? 0 : 99; return true; }; }   // 一週最多演一段
+// 早上正要出門、人在屋裡都可以演（跟新勇者第一天同一套）
+function f4Pend(){ if (!S || offline || !S.f4P || !S.f4P.length || LFE) return; const h = H(); if (!h) return;
+  const it = (S.lfeQ || []).find(x => F4_K.includes(x.k) && lfeOk(x, h) && !x.hr); if (it && flCan1(h) && !h.leg && !h.dlv && !h.hw) { flOut(); lfeStart(it, 0); return; }
+  S.f4P.slice().forEach(x => { if (!(S.lfeQ || []).some(y => y.k === x.k)) f4Go(x.k); }); }
+{ const t0 = lfeTick; lfeTick = function(){ try { f4Pend(); } catch (e) { console.error(e); } return t0.apply(this, arguments); }; }
+{ const s0 = lfeStart; lfeStart = function(it){ const r = s0.apply(this, arguments); if (LFE && F4_K.includes(LFE.k)) S.f4Wk = dk(); return r; }; }
+{ const e0 = lfeEnd; lfeEnd = function(){ const L = LFE, k = L && L.k, on = F4_K.includes(k), ex = V.exiting; if (on) (S.f4P || []).forEach(x => { if (x.k === k) x.see = 1; });
+  const r = e0.apply(this, arguments); if (on && !offline) { if (ex) V.lastRaw = 'vil'; if (k === 'plague') S.plgWk = dk() + 3; f4Go(k); } return r; }; }
+// 流行病那幾週：三個村民裡有一個戴口罩，偶爾咳
+const f4No = n => { let a = 7; for (const c of String(n.id)) a = (a * 31 + c.charCodeAt(0)) % 9973; return a; };
+const f4Ill = n => S.plgWk > dk() && f4No(n) % 3 === 0;
+function f4Vil(n, x, y, now, mv, left){ if (!mv) f4Cough(x, y, left ? -1 : 1, now + f4No(n) * 137, 6200 + (f4No(n) % 5) * 700); f4Mask(x, y, left); }

@@ -49,7 +49,7 @@ function lfeOk(it, h){ if (dk() > it.at + (LFE_TTL[it.k] ?? 2)) return false; co
 function lfePend(){ if (!S || LFE) return; const h = H(); if (!h) return;
   if (S.lfeA) { S.lfeA = 0; if (!heroHidden(h)) h.alpha = 1; }   // 演到一半重新整理：讓他出來
   if (!S.lfeQ || !S.lfeQ.length) return; S.lfeQ = S.lfeQ.filter(x => lfeOk(x, h)); if (!S.lfeQ.length) return;
-  if (!lfeCanShow(h) || !lfeRun() || isAsleep()) return; const hr = hourOf();
+  if (!lfeCanShow(h) || !lfeRun() || isAsleep() || bagFxOn() /* §E1-2-1：頭上正在跳進倉庫的東西，跳完再演 */) return; const hr = hourOf();
   const it = S.lfeQ.find((x, i) => !(x.hr && !(hr >= x.hr && hr < 23.5)) && !S.lfeQ.slice(0, i).some(y => y.id === x.id && ['propose', 'wed'].includes(y.k)));   // 喜酒等到晚上；同一對的求婚、婚禮照順序
   if (it) lfeStart(it, 0); }
 function lfeStart(it, end){ if (LFE) lfeEnd(1); const h = H(), D = LFED[it.k]; if (!D) return; const X = D.x(it), t = D.t || 0;

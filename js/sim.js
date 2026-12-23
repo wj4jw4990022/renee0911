@@ -216,7 +216,7 @@ function qNext(){ if (S.q || !S.qq || !S.qq.length || (typeof dunOn === 'functio
   for (;;) { const ix = S.qq.findIndex(q => !(bed && Q_OUT.includes(q.key)) && !qAway(q) && !(bigOnly && !(typeof BIG_Q !== 'undefined' && BIG_Q.has(q.key)))); if (ix < 0) return false;
     const n = S.qq.splice(ix, 1)[0]; if (qSkip(n)) { if (S.q) return true; continue; }
     n.until = S.day + 2; S.q = n; qCount(); return true; } }   // v20.85（開發者 12/8 選「答完再補」）：問的那句回答完才寫進訊息列
-setInterval(() => { try { if (S && !offline && !S.q && S.qq && S.qq.length && !(typeof DR !== 'undefined' && DR) && !(uiBusy() && !S.qq.some(q => typeof BIG_Q !== 'undefined' && BIG_Q.has(q.key))) && !(typeof popBusy === 'function' && popBusy()) /* v23.04（Duet v23.03 第 3 局：早上連問兩題）：上一題答完、剛跳過別的東西，隔 6 秒再問下一題 */ && qNext()) { if (typeof popMark === 'function') popMark(); renderReplies(); renderAll(); } } catch (e) {} }, 2000);
+setInterval(() => { try { if (S && !offline && !S.q && S.qq && S.qq.length && !(typeof LFE !== 'undefined' && LFE && LFE.k !== 'g5' /* 守門前夜那段自己會問 */) && !(typeof DR !== 'undefined' && DR) && !(uiBusy() && !S.qq.some(q => typeof BIG_Q !== 'undefined' && BIG_Q.has(q.key))) && !(typeof popBusy === 'function' && popBusy()) /* v23.04（Duet v23.03 第 3 局：早上連問兩題）：上一題答完、剛跳過別的東西，隔 6 秒再問下一題 */ && qNext()) { if (typeof popMark === 'function') popMark(); renderReplies(); renderAll(); } } catch (e) {} }, 2000);
 // 問答：一次只有一題，其它排隊；過期不回也算一種回答（傳 -1）
 // §K0-1-1 v23.07（Duet v23.06 第 1、2 局：新功能卡、他的問題蓋在開著的選單、待辦、紀錄上）：你開著選單／任何一頁、待辦、紀錄、點他跳出的按鈕時算「在看東西」，新功能卡和他的問題先排著，關掉隔 6 秒才出來
 const uiOpen = () => { try { return !!((typeof sheetT !== 'undefined' && sheetT) || document.getElementById('tmenu') || (typeof dunOn === 'function' && dunOn()) || document.getElementById('hmenu') || ($('alerts') && $('alerts').classList.contains('open')) || ($('app') && $('app').classList.contains('chatx'))); } catch (e) { return false; } };
@@ -1493,16 +1493,19 @@ function heroPlan(){
   else ask('selfTask', pol === 'mine' ? `我知道你喜歡自己安排……但我真的很想接「${it.n}」，${why}` : `老闆，我想接「${it.n}」，${why}。可以嗎？`, [pol === 'mine' ? '好吧，去吧' : '好，去吧', '不行', '你決定就好'], { id:it.id }, 1);
 }
 // v7：突發危機——照顧得再好也可能遇到，逼你做取捨
+// §I4-5-演：流行病、魔物大潮真正算的地方（feel4.js 演完、跳過、演不成都會叫到）
+function plagueHit(h){ const cost = 400 + h.lv * 40; if (h.mission) misPark(h); h.health = clamp(h.health - 25, 0, 100); h.bedDays = Math.max(h.bedDays, 2); setAct('bed');
+      const al = S.npcs.filter(n => n.alive && n.role !== 'rival' && n.role !== 'elder'); if (al.length && funeralOk() && chance(.35)) npcDies(pick(al), '死於流行病');
+      ask('plague', '咳咳……我也染上了。藥師說有特效藥，但很貴', [`買特效藥（${fmt(cost)}）`, '先躺著熬過去'], { cost }, 2); }
+function surgeOn(quiet){ S.surge = S.day + 3; ev('bad', '魔物大潮', '各地的魔物突然變得狂暴，接下來 3 個月到處都更危險'); if (!quiet) say('外面的怪變得好兇……'); }
 const CRISES = [
   // v22.01 突發事件重排（開發者 12/15）：徵召令拿掉（留 dutyTick 的定期徵召 draft2）、官司拿掉；拿掉的程式在 舊檔案/突發事件重排_v2201_拿掉的程式.js
   { k:'plague', cond:h => !h.mission,
-    fire:h => { const cost = 400 + h.lv * 40; ev('bad', '流行病', '村子爆發流行病，很多人病倒了'); h.health = clamp(h.health - 25, 0, 100); h.bedDays = Math.max(h.bedDays, 2); setAct('bed');
-      const al = S.npcs.filter(n => n.alive && n.role !== 'rival' && n.role !== 'elder'); if (al.length && funeralOk() && chance(.35)) npcDies(pick(al), '死於流行病');
-      ask('plague', '咳咳……我也染上了。藥師說有特效藥，但很貴', [`買特效藥（${fmt(cost)}）`, '先躺著熬過去'], { cost }, 2); } },
+    fire:h => { ev('bad', '流行病', '村子爆發流行病，很多人病倒了'); if (!f4Hold('plague')) plagueHit(h); } },   /* §I4-5-演：先演診所門口那段，演完（或演不成）才接 plagueHit */
   { k:'relapse', cond:h => hasP(h, 'scar') && !busyAway(h), fire:h => { h.act = 'idle'; injure('heavy', '舊傷突然復發'); } },
   { k:'family', cond:h => !busyAway(h) && famFar(h) && !famMomGone(h) && !h.famT && !h.famNo && !h.famDue && (h.goal !== 'seiko' || chance(.3)),
     fire:h => { ev('bad', '家書', `${h.name}收到家書：家人病危`); ask('family', '老闆，我媽病得很重……我想回家幾天。可是排程上還有工作', ['馬上回去，工作我來處理', '做完手上的工作再回去', '現在不行'], {}, 1); } },
-  { k:'surge', cond:() => !(S.surge > S.day), fire:h => { S.surge = S.day + 3; ev('bad', '魔物大潮', '各地的魔物突然變得狂暴，接下來 3 個月到處都更危險'); say('外面的怪變得好兇……'); } },
+  { k:'surge', cond:() => !(S.surge > S.day), fire:h => { if (!f4Hold('surge')) surgeOn(); } },   // §I4-5-演：先演村口那段，演完才開始算三個月
   { k:'tax', cond:() => S.gold > 1500 && S.taxDue == null, fire:() => { S.taxDue = S.day + 1; if (!offline && typeof tfTaxHer !== 'undefined') S.taxHer = { wk:dk() + (hourOf() >= 8 ? 1 : 0) }; else ev('warn', '稅務公告', '王國公告：下個月要向事務所多收一次稅，收錢的一成（最多 1,000 金）'); } },   /* v22.01 演出：傳令兵走到廣場公告欄才寫（js/tufa2.js） */   // v22.01：先預告，下個月才收（taxCollect）
 ];
 // v22.01 突發事件重排（開發者 12/15）：家裡和村子的大事第 3 個月起、隔 6～10 個月一件（原本第 30 個月起、每 35～60 個月）
@@ -3069,6 +3072,18 @@ function nextGen(i){
 // ================= v17.97：後期——魔王復活、新秀挑戰、年紀衰退 =================　§J5
 const rvOffer = () => ({ id:900000 + S.rv.n, z:2, n:`討伐復活的${BOSS.n}（第 ${S.rv.n} 次）`, D:S.rv.D, days:3, reward:S.rv.reward, boss:true, rv:1 });   // v20.58：跟骸骨魔王一樣（v21.24：3 個月）
 const ROOKIES = ['疾風的', '新星', '紅髮的', '少年劍士', '鐵拳', '銀弓的', '狂犬', '天才法師', '白狼', '流星的'];   // v22.02 命名：外號＋大名單裡現在沒人用的名字
+// §J5-演：魔王復活、攻進村子真正算的地方
+function rvBorn(h){ const n = (S.rvN || 0) + 1, D = Math.round(Math.max(BOSS.D * Math.pow(1.5, n), (h.peakP || powerS(h)) * rand(1.05, 1.3)));
+      S.rv = { n, D, until:S.day + 8, reward:Math.round(BOSS.reward * (1 + n * .5)) };
+      if (!S.offers.some(o => o.rv)) S.offers.push(rvOffer());
+      ev('bad', '魔王復活', `${BOSS.n}又復活了（第 ${n} 次），比上次更強。8 個月內沒人打倒牠，就會攻進村子`); }
+function rvRaze(){
+      const loss = Math.max(2000, Math.round(Math.max(0, S.gold) * .15)), n = S.rv.n;
+      S.gold -= loss; finAdd('other', -loss); repAdd(-8, `沒擋住復活的${BOSS.n}`); addFame(-60);
+      const vs = S.npcs.filter(x => x.alive && !x.dark && !['rival', 'rival2', 'elder'].includes(x.role)), v = vs.length ? pick(vs) : null;
+      if (v) { if (funeralOk() && chance(.15)) npcDies(v, `在${BOSS.n}攻村時喪命`); else { v.sick = dk() + ri(2, 4); news('warn', `${v.name}在魔王攻村時受了傷`, true); } }
+      ev('bad', '魔王攻村', `${BOSS.n}攻進了村子！重建花了 ${fmt(loss)} 金。牠吃飽了就走，過幾年還會再來`);
+      S.offers = S.offers.filter(o => !o.rv); S.queue = S.queue.filter(o => !o.defB); S.qKey = S.queue.map(x => x.id).join(',');   /* 已經攻進來了，還排著的村口防衛戰拿掉 */ S.rv = null; S.rvEnd = S.day; S.rvN = n; S.rvNext = S.day + ri(36, 60); }
 function lateTick(h){
   if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   h.peakP = Math.max(h.peakP || 0, powerS(h) / ageMul(h));
@@ -3077,18 +3092,10 @@ function lateTick(h){
   // 魔王復活：打倒骸骨魔王後，每 8～10 年回來一次，一次比一次強
   if (S.bossDone) {
     if (S.rvNext == null) S.rvNext = S.day + ri(24, 48);
-    if (!S.rv && S.day >= S.rvNext) { const n = (S.rvN || 0) + 1, D = Math.round(Math.max(BOSS.D * Math.pow(1.5, n), (h.peakP || powerS(h)) * rand(1.05, 1.3)));
-      S.rv = { n, D, until:S.day + 8, reward:Math.round(BOSS.reward * (1 + n * .5)) };
-      if (!S.offers.some(o => o.rv)) S.offers.push(rvOffer());
-      ev('bad', '魔王復活', `${BOSS.n}又復活了（第 ${n} 次），比上次更強。8 個月內沒人打倒牠，就會攻進村子`); }
+    if (!S.rv && S.day >= S.rvNext) { if (!f4Hold('rvup')) rvBorn(h); }   // §J5-演：先演村口那段，演完牠才真的出現在委託清單
     else if (S.rv && offline) S.rv.until = Math.max(S.rv.until, S.day + 2);   // v21.54：你不在的時候魔王不攻村，回來還有時間擋（跟別的期限一樣等你）
     else if (S.rv && S.day > S.rv.until && !(!S.rv.def && typeof defStart === 'function' && (S.rv.def = 1) && defStart('boss'))) {   // v19.11：第一次到期先在村口當場打
-      const loss = Math.max(2000, Math.round(Math.max(0, S.gold) * .15)), n = S.rv.n;
-      S.gold -= loss; finAdd('other', -loss); repAdd(-8, `沒擋住復活的${BOSS.n}`); addFame(-60);
-      const vs = S.npcs.filter(x => x.alive && !x.dark && !['rival', 'rival2', 'elder'].includes(x.role)), v = vs.length ? pick(vs) : null;
-      if (v) { if (funeralOk() && chance(.15)) npcDies(v, `在${BOSS.n}攻村時喪命`); else { v.sick = dk() + ri(2, 4); news('warn', `${v.name}在魔王攻村時受了傷`, true); } }
-      ev('bad', '魔王攻村', `${BOSS.n}攻進了村子！重建花了 ${fmt(loss)} 金。牠吃飽了就走，過幾年還會再來`);
-      S.offers = S.offers.filter(o => !o.rv); S.queue = S.queue.filter(o => !o.defB); S.qKey = S.queue.map(x => x.id).join(',');   /* 已經攻進來了，還排著的村口防衛戰拿掉 */ S.rv = null; S.rvEnd = S.day; S.rvN = n; S.rvNext = S.day + ri(36, 60); }
+      if (!f4Hold('rvin')) rvRaze(); }   // §J5-演：先演攻進村子那段，演完才扣錢
   }
   // 新秀挑戰：名聲夠高，大約一年一次有年輕勇者來下戰帖
   if (!offline && !S.q && h.lv >= 15 && S.fame >= 300 && S.day >= (S.rookNext || 0) && ['idle', 'rest', 'home', 'hunt'].includes(h.act) && chance(.12)) {

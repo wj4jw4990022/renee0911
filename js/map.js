@@ -867,7 +867,7 @@ function drawVillage(now){
     p.y += clamp(p.ty - p.y, -12 * dt, 12 * dt);
     const x = Math.round(p.x), y = Math.round(p.y + VOFF[p.t || 0]); if (x < cam.x - hw - 20 || x > cam.x + hw + 20) return;
     ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(x - 6, y, 12, 2);
-    if ((p.a ?? 1) < 1) ctx.globalAlpha = p.a; drawSprite(ctx, n, x, y, false, now + i * 137, { moving:mv || Math.abs(p.ty - p.y) > .5, left:mv ? p.tx < p.x : hv != null ? hv < x : false, expr:(n.sick || 0) > dk() ? 'sick' : 'normal' });
+    if ((p.a ?? 1) < 1) ctx.globalAlpha = p.a; drawSprite(ctx, n, x, y, false, now + i * 137, { moving:mv || Math.abs(p.ty - p.y) > .5, left:mv ? p.tx < p.x : hv != null ? hv < x : false, expr:(n.sick || 0) > dk() || f4Ill(n) ? 'sick' : 'normal' }); if (f4Ill(n)) f4Vil(n, x, y, now, mv, mv ? p.tx < p.x : hv != null ? hv < x : false);   // §I4-5-演：流行病那幾週戴口罩、偶爾咳
     ctx.globalAlpha = 1; let tagTop = null; if (n.id === tagId) { const ty = y - KEN_TAG - (hv != null && Math.abs(x - hv) < 30 && Math.abs(y - hvy) < 12 ? 10 : 0); tagTop = ty - 7; nameTag(ctx, n.name.slice(0, 4), x, ty, n.aff >= 50 ? 'friend' : 'npc'); }   // v17.107：靠近勇者時名牌往上抬，不和勇者的疊在一起
     // v21.00（12/8 試跑：噴水池旁村民名牌跟「…」泡泡疊在一起）：有名牌時，小泡泡和說話泡泡都放在名牌上面
     const bubBot = tagTop != null ? Math.min(y - 27, tagTop - 1) : y - 27;
@@ -4007,7 +4007,7 @@ const buySz = it => it.src ? [16, 16] : it.ic && ART.ui && ART.ui[it.ic] || null
 const BUY_IM = {}; function buySrc(s){ let im = BUY_IM[s]; if (!im) { im = BUY_IM[s] = new Image(); im.src = s; } return im.complete && im.naturalWidth ? [im, 16, 16] : null; }
 function buyImg(n){ const u = ART.ui && ART.ui[n]; if (!u) return null; let im = BUY_IM[n]; if (!im) { im = BUY_IM[n] = new Image(); im.src = u[2]; } return im.complete && im.naturalWidth ? [im, u[0], u[1]] : null; }
 let BUY_DRAW = [], BUY_BT = null;   // 這一格要畫的牌子、他說話泡泡的上緣（沒泡泡＝null）
-function drawBuyLayer(now){ BUY_DRAW.forEach(([f, sx, sy, a]) => { ctx.save(); drawBuyFx(f, now, sx, sy, a, BUY_BT); ctx.restore(); }); }
+function drawBuyLayer(now){ BUY_DRAW.forEach(([f, sx, sy, a]) => { if (f.ln == null) { const L = BUY_DRAW.map(q => q[0].ln); f.ln = 0; while (L.includes(f.ln)) f.ln++; }   /* 進倉庫、買東西兩組同時在：後來的往上一排 */ ctx.save(); drawBuyFx(f, now, sx, sy, a, BUY_BT); ctx.restore(); }); }
 function drawBuyFx(f, now, sx, sy, a, bt){
   const ms = now - f.t, H = 20, gap = 8, zz = typeof cam !== 'undefined' && cam.z ? cam.z : 1; ctx.font = '12px Cubic11, sans-serif';
   const W = f.items.map(it => { const u = buySz(it); return (u ? u[0] + 4 : ctx.measureText(it.nm || '').width + 2) + 3 + ctx.measureText(it.t).width + 2; });
@@ -4015,7 +4015,7 @@ function drawBuyFx(f, now, sx, sy, a, bt){
   const fade = a > .78 ? (1 - a) / .22 : 1;
   f.items.forEach((it, j) => { const w = W[j], t0 = j * 220, e = ms - t0, cx = x + w / 2; x += w + gap; if (e < 0) return;
     const p = Math.min(1, e / 280), pop = p < .6 ? .3 + p / .6 * .95 : 1.25 - (p - .6) / .4 * .25;
-    const rise = Math.min(1, e / (f.dur - t0)) * 22, y = Math.round(Math.max(4, Math.min(sy - 28 * zz - 8, bt != null ? bt - 6 : 1e9) - H - rise)), x0 = Math.round(cx - w / 2);
+    const rise = Math.min(1, e / (f.dur - t0)) * 22, y = Math.round(Math.max(4, Math.min(sy - 28 * zz - 8, bt != null ? bt - 6 : 1e9) - H - (f.ln || 0) * 46 /* 牌子高 20、會往上飄 22 */ - rise)), x0 = Math.round(cx - w / 2);
     ctx.save(); ctx.globalAlpha = fade * Math.min(1, e / 120); ctx.translate(cx, y + H / 2); ctx.scale(pop, pop); ctx.translate(-cx, -(y + H / 2));
     // 沒有底：圖示描彩色邊（深色一圈在最外面），數字描粗邊
     let ix = x0 + 2; const I = it.src ? buySrc(it.src) : it.ic ? buyImg(it.ic) : null;

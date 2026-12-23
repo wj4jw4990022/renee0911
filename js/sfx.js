@@ -179,9 +179,9 @@ const SFX_TAG = { 守住了:'gate_win', 狗仔:'scandal', 輿論:'scandal', 證�
 sfxWrap('addMsg', (r, [kind, text, tag]) => { if (tag === '轉職') SFX('forge_star', { v:.8, d:500 });   /* 升級那聲每 0.25 秒看狀態時會響 */
   else if (tag === '武鬥大會') { if (kind === 'good') SFX('tourney', { gap:1500 }); }   // 活動-2：拿下冠軍、亞軍、四強才響（提醒、棄權、淘汰不響）
   else if (tag === '鐵匠鋪') { if (/^你捐了/.test(String(text || ''))) SFX('anvil', { gap:1500 }); }   // 鐵匠-8 捐錢給鐵匠鋪：新鐵砧鏘一聲
-  else if (SFX_TAG[tag]) SFX(SFX_TAG[tag], { gap:1500 }); });
+  else if (SFX_TAG[tag] && !(typeof F4_HUSH !== 'undefined' && F4_HUSH) /* 魔王復活、攻進村子：演的時候響過了 */) SFX(SFX_TAG[tag], { gap:1500 }); });
 // 人生大事：照村子裡真的演那一段的開頭響（lifev.js；告白、求婚答應了、教堂婚禮、墓園道別、事務所前退休道別）
-sfxWrap('lfeStart', (r, [it]) => { if (!it || typeof LFE === 'undefined' || !LFE) return; const n = { confess:it.yes ? 'confess' : '', propose:it.yes ? 'confess' : '', wed:'wedding', grave:'farewell', retire:'retire' }[it.k]; if (n) SFX(n, { d:300 }); });
+sfxWrap('lfeStart', (r, [it]) => { if (!it || typeof LFE === 'undefined' || !LFE) return; const n = { confess:it.yes ? 'confess' : '', propose:it.yes ? 'confess' : '', wed:'wedding', grave:'farewell', retire:'retire', rvup:'boss_start', rvin:'boss_start' }[it.k]; if (n) SFX(n, { d:it.k === 'rvup' ? 2000 : 300 }); });
 sfxWrap('nextGen', () => SFX('newgen'));   // 事件-15 換下一代：鑿石頭兩下，再一聲新開始
 sfxWrap('raceRun', () => SFX('race'));   // 活動-1 賽馬
 sfxWrap('aucShow', () => SFX('auction', { gap:60000 })); sfxWrap('aucWin', (r, a, g0) => { if (S && S.gold < g0) SFX('auction'); }, () => S && S.gold);   // 活動-3 拍賣會：開場響一次、你真的標到才落槌（錢不夠得標無效不響）
