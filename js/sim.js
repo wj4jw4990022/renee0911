@@ -2732,7 +2732,7 @@ function newWish(){
 // v22.01 突發事件重排（開發者 12/15）：路邊撿錢併進撿錢包（改成頭上泡泡）；老勇者有前代就寫前代；救商人改成救被那區怪圍住的旅人；迷路改成走錯層；
 //   被偷改成大中小瓶各偷一半；著涼你不在時不發生；嘲笑改成金獅的勁敵在公會嗆他。舊的在 舊檔案/突發事件重排_v2201_拿掉的程式.js
 const EV_OUT = ['purse', 'master', 'merchant', 'scam', 'lost', 'rival'];
-const evOutNow = h => !(typeof TA !== 'undefined' && TA) && !(typeof hmOn === 'function' && hmOn()) /* §D4-4、§D4-5：性格動作、受重傷後的回憶演完再說 */ && !offline && h && !h.hw /* §D4-2：受傷走回來的路上不碰突發事件 */ && !heroHidden(h) && !pipIn() && !(typeof sleeping === 'function' && sleeping()) && hourOf() >= 8 && hourOf() < 19 && (h.act === 'hunt' || (h.leg && h.leg.big) || (typeof heroMap === 'function' && heroMap(h) === 'vil' && !['home', 'bed'].includes(h.act)));
+const evOutNow = h => !(typeof rwGap === 'function' && rwGap()) /* §I4-9-路：剛走出門、前一段剛演完，先走一小段（onway.js） */ && !(typeof TA !== 'undefined' && TA) && !(typeof hmOn === 'function' && hmOn()) /* §D4-4、§D4-5：性格動作、受重傷後的回憶演完再說 */ && !offline && h && !h.hw /* §D4-2：受傷走回來的路上不碰突發事件 */ && !heroHidden(h) && !pipIn() && !(typeof sleeping === 'function' && sleeping()) && hourOf() >= 8 && hourOf() < 19 && (h.act === 'hunt' || (h.leg && h.leg.big) || (typeof heroMap === 'function' && heroMap(h) === 'vil' && !['home', 'bed'].includes(h.act)));
 function evDefer(h, e){ if (offline || !EV_OUT.includes(e) || evOutNow(h)) return false; h.evLater = { e, d:S.day }; return true; }
 setInterval(() => { try { const h = S && H(); if (!h || !h.evLater) return; if (S.day - h.evLater.d > 1) { h.evLater = null; return; } if (evOutNow(h)) { const e = h.evLater.e; h.evLater = null; randomEvent(e); } } catch (e) {} }, 1500);
 const evZone = h => h.act === 'hunt' && h.zone >= 0 && ZONES[h.zone] ? h.zone : Math.max(0, Math.min(6, bestSafeZone()));   // 他現在打的那一區（不在野外就看平常打的那區）

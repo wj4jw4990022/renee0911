@@ -323,7 +323,7 @@ hsV({
 });
 
 // ---------------- 掛上畫面、時鐘 ----------------
-const tfGuest = () => { const a = TS && TS.ids ? TS.ids.slice() : [], h = S && H(); if (h && h.purseWho != null && S.bq && S.bq.q.key === 'purse') a.push(h.purseWho); return a; };   // map.js guestIds：演出中的村民不在村民那一圈另外畫
+let tfGuest = () => { const a = TS && TS.ids ? TS.ids.slice() : [], h = S && H(); if (h && h.purseWho != null && S.bq && S.bq.q.key === 'purse') a.push(h.purseWho); return a; };   // map.js guestIds：演出中的村民不在村民那一圈另外畫
 { const v0 = drawVilGuests; drawVilGuests = function(now){ v0(now); try { tfTaxDraw(now); tfSceneDraw(now, true); } catch (e) { if (!scnErr++) console.error(e); } }; }
 { const t0 = drawThings; drawThings = function(now, view){ t0(now, view); if (view !== 'wild') return; try { tfSceneDraw(now, false); tfAgentDraw(now); tfMoonDraw(now); } catch (e) { if (!scnErr++) console.error(e); } }; }
 function tf2SlowHook(){ if (typeof slowMul !== 'function' || !slowMul.tf || slowMul.tf2) return; const s1 = slowMul;
