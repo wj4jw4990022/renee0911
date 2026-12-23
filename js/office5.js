@@ -230,7 +230,7 @@ function of5Month(h){ const L = k => S.office[k] || 0, mo = S.day % 12, yr = Mat
 }
 // 招待所 5 級：故事線最後一章，神秘客人上門（一條線一次）
 { const s0 = stTick; stTick = function(){ s0(); if (!S || (S.office.guest || 0) < 5) return;
-    for (const k in STORY) { const s = stS(k), D = STORY[k]; if (s.on && s.ch === D.ch.length - 1 && !s.myst) { s.myst = 1; S.gStay = { until:dk() + 1, myst:1 }; addFame(10);
+    for (const k in STORY) { const s = stS(k), D = STORY[k]; if (s.on && !s.op /* §故-2-3-演：開頭演過才來 */ && s.ch === D.ch.length - 1 && !s.myst) { s.myst = 1; S.gStay = { until:dk() + 1, myst:1 }; addFame(10);
       ev('good', '神秘客人', `一位戴兜帽的客人住進招待所頂樓套房，留下一句：「${D.n}的最後一章，我也在看著。」（名聲 +10）`); break; } } }; }
 // ================= 村子裡看得到 =================
 // 後院練習：他站在事務所旁邊揮武器（跟鬥技場自主練習同一套動作）
