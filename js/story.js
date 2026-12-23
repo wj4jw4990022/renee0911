@@ -171,6 +171,7 @@ function stS(k){ S.story = S.story || {}; const h = H(); let s = S.story[k];
   if (!s || s.gen !== h.gen) { const ends = s ? s.ends || [] : [], b = s && s.bk; s = S.story[k] = { gen:h.gen, ch:0, ans:[], ev:[], cl:[], next:0, on:0, ends }; if (b) stFlush(b, '上一位勇者留下的：'); }
   if (k === 'out' && s.ev.includes('發光的貝殼')) s.ev = s.ev.map(e => e === '發光的貝殼' ? '不亮的貝殼' : e);   // §故-2-3-演聲：舊存檔的證物改名，跟最後的寶物分開
   if (k === 'out' && s.ch >= 1 && !(s.bk && s.bk.c === 0) && !s.ev.includes('不亮的貝殼')) s.ev.unshift('不亮的貝殼');   // 舊存檔第 1 章沒潛下去的：現在三個選項都會拿到，補一顆
+  if (k === 'out' && !s.clv) { s.clv = 1; [[0, '貝殼貼在耳邊，聽得到有人在睡覺的呼吸'], [0, '聲音一直跟著他'], [0, '貝殼在你這裡'], [1, '徽章上是你事務所以前的名字'], [1, '冰裡的人還活著'], [1, '徽章在你這裡']].forEach(([c, x], i) => (s.cl || []).forEach(o => { if (o.ch === c && o.t === x) o.t = stTxt(STORY.out.ch[c].q.cl)[i % 3]; })); }   // 舊存檔案件簿裡的舊句子換成現在的
   return s; }
 // §故-2-3-演：結局的紀錄和改送的錢等演完才給；還沒看就換了勇者，換人時補上，不會不見
 function stFlush(b, pre = ''){ if (b.g) { S.gold += b.g; finEv(b.g, '故事的謝禮'); } (b.ms || []).forEach(([a, n, t]) => ev(a, n, pre + t)); b.g = 0; b.ms = []; }
