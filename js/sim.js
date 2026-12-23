@@ -211,15 +211,25 @@ const Q_MINOR = ['daily', 'lzJoin', 'interview', 'favor', 'selfTask', 'visitNpc'
 const qUsed = () => S.qN && S.qN.d === dk() ? S.qN.n : 0;   // v21.49（開發者 12/12 選甲）：小事額度照週，一週 1 題
 const Q_FOLLOW = ['lzTalk', 'lzOT', 'raceBet', 'raceAmt'];   // 接著上一題問的（陪他去了、到了地方再問一句），算同一題
 function qCount(){ if (typeof statPop === 'function' && statPop('q') && S.q) S.q.stc = 1;   /* v21.49：記下這題算過，轉成大事時退掉（statUnq） */ if (S.q && Q_FOLLOW.includes(S.q.key)) return; S.qN = { d:dk(), n:qUsed() + 1 }; }
-function qSkip(q){ if (!Q_MINOR.includes(q.key) || qUsed() < 1 || ((typeof t1On === 'function' && t1On()) && (q.data || {}).id === 't1eat')) return false;   /* v22.58：新手第一個月那個固定泡泡不算額度 */ if (q.key === 'selfTask' && (S.autonomy || 'ask') === 'ask') return false;   /* v22.53（第 6 件甲）：方針「先問我」時，他想接委託一定問，不算小事額度 */ if (typeof mealQ === 'function' && mealQ(q)) { mealUnask(q); return true; } if (typeof dqUnseen === 'function') dqUnseen(q);   /* v23.06：早餐那題額度用完＝沒問成，不算問過、不替你選 */ try { (QH[q.key] || (() => {}))(-1, q.data); } catch (e) { console.error(e); } return true; }
+function qSkip(q){ if (q.pk /* 問過一次、收回來等卡片看完的：額度算過了 */ || !Q_MINOR.includes(q.key) || qUsed() < 1 || ((typeof t1On === 'function' && t1On()) && (q.data || {}).id === 't1eat')) return false;   /* v22.58：新手第一個月那個固定泡泡不算額度 */ if (q.key === 'selfTask' && (S.autonomy || 'ask') === 'ask') return false;   /* v22.53（第 6 件甲）：方針「先問我」時，他想接委託一定問，不算小事額度 */ if (typeof mealQ === 'function' && mealQ(q)) { mealUnask(q); return true; } if (typeof dqUnseen === 'function') dqUnseen(q);   /* v23.06：早餐那題額度用完＝沒問成，不算問過、不替你選 */ try { (QH[q.key] || (() => {}))(-1, q.data); } catch (e) { console.error(e); } return true; }
 // v21.00（開發者 12/8「勇者明明回老家，卻跳出問題要選擇」）：他人不在（回老家、失聯、私事……）時，他當面問你的題先排著，回來再問；別人來找你的照問
 function qAway(q){ try { const h = H(); if (['tStrat', 'tAdv'].includes(q.key) && (S.tourShow || (S.tour && S.tour.wait))) return false;   /* §A2-5-2：武鬥大會要怎麼打，人在王都（分部、大競技場）也當場問 */ return !!(h && typeof heroHidden === 'function' && (heroHidden(h) || RAID) /* 夜襲演的那幾秒不出題，等他忙完 */ && typeof qWho === 'function' && (qWho(q) || {}).hero); } catch (e) { return false; } }
 const fstPend = () => !offline && !!S && (S.lfeQ || []).some(x => x.k === 'first');   // v23.13：新來的第一天還沒演：問題、串門子、小偷都先等
-function qNext(){ if (S.q || (typeof tripBack === 'function' && tripBack()) /* §I2-5c：從老家走回來、老家的話還沒說完，先不問 */ || (fstPend() && !(S.qq || []).some(q => q.key === 'tAdv')) || !S.qq || !S.qq.length || (typeof dunOn === 'function' && dunOn()) /* §F3-洞：坑洞那整頁開著，什麼問題都等 */ || typeof gwHold === 'function' && gwHold() /* §F3-守：打贏守門的慶祝演完才問 */) return false; const bed = H() && H().act === 'bed';
+// §K0-1-1（方絢 12/24 看過順序表選「照順序表改，一起推上線」）：頒獎、月結卡、年終卡還沒看完，或剛關掉 6 秒內，他的問題先排著（原本會在卡片底下問，看不到）
+let HOLD_AT = -1e9, AW_END = -1e9;
+const awBusy = () => !offline && !!S && (AW_ON || S.awM ? (AW_END = performance.now(), true) : performance.now() - AW_END < 6000);
+const popHold0 = () => !offline && !!S && !!(MC_W || S.f9Yr || AW_ON || S.awM || mcOpen()), popHold = () => popHold0() ? (HOLD_AT = performance.now(), true) : !offline && performance.now() - HOLD_AT < 6000;
+setInterval(() => { try { popHold(); awBusy(); } catch (e) {} }, 300);
+let MTURN = 0;   // 正在換月那一刻：會演成整頁劇情的問題（退休、家裡來信、醜聞……）先排著，等這個月的卡片和頒獎排好再問，不會搶先開起來
+const HOLD_NO = ['tAdv', 't1Ask', 'retLast'];   // 遊戲停著等你回的、答應退休後馬上接著問的：不等
+function qPark(ks){ const q = S.q; if (!q || q.bub || offline || typeof DR !== 'undefined' && DR || HOLD_NO.includes(q.key) || ks && !ks.includes(q.key)) return; q.pk = 1; (S.qq = S.qq || []).unshift(q); S.q = null; renderReplies(); }   // 同一刻已經問出口的：收回去排第一個，卡片看完再問
+// §J5-1：他說想退休、還沒做完最後一件事的時候，留在村子等你回答，不接委託、不出門
+const retWait = () => !offline && [S.q, ...(S.qq || [])].some(q => q && (q.key === 'retire' || q.key === 'retLast'));
+function qNext(){ const hd = popHold(); if (hd && !(S.qq || []).some(q => q.key === 'tAdv')) return false; if (S.q || (typeof tripBack === 'function' && tripBack()) /* §I2-5c：從老家走回來、老家的話還沒說完，先不問 */ || (fstPend() && !(S.qq || []).some(q => q.key === 'tAdv')) || !S.qq || !S.qq.length || (typeof dunOn === 'function' && dunOn()) /* §F3-洞：坑洞那整頁開著，什麼問題都等 */ || typeof gwHold === 'function' && gwHold() /* §F3-守：打贏守門的慶祝演完才問 */) return false; const bed = H() && H().act === 'bed';
   const bigOnly = !offline && uiBusy();   // 檢查員 5：你在看東西時只放大事出來，小問題照樣等
-  for (;;) { const ix = S.qq.findIndex(q => (!fstPend() || q.key === 'tAdv') && !(bed && Q_OUT.includes(q.key)) && !qAway(q) && !(bigOnly && !(typeof BIG_Q !== 'undefined' && BIG_Q.has(q.key)))); if (ix < 0) return false;
+  for (;;) { const ix = S.qq.findIndex(q => (!(fstPend() || hd) || q.key === 'tAdv') && !(bed && Q_OUT.includes(q.key)) && !qAway(q) && !(bigOnly && !(typeof BIG_Q !== 'undefined' && BIG_Q.has(q.key)))); if (ix < 0) return false;
     const n = S.qq.splice(ix, 1)[0]; if (qSkip(n)) { if (S.q) return true; continue; }
-    n.until = S.day + 2; S.q = n; qCount(); return true; } }   // v20.85（開發者 12/8 選「答完再補」）：問的那句回答完才寫進訊息列
+    n.until = S.day + 2; S.q = n; if (n.pk) delete n.pk; else qCount(); return true; } }   // v20.85（開發者 12/8 選「答完再補」）：問的那句回答完才寫進訊息列
 setInterval(() => { try { if (S && !offline && !S.q && S.qq && S.qq.length && !(typeof LFE !== 'undefined' && LFE && LFE.k !== 'g5' /* 守門前夜那段自己會問 */) && !(typeof DR !== 'undefined' && DR) && !(uiBusy() && !S.qq.some(q => typeof BIG_Q !== 'undefined' && BIG_Q.has(q.key))) && !(typeof popBusy === 'function' && popBusy()) /* v23.04（Duet v23.03 第 3 局：早上連問兩題）：上一題答完、剛跳過別的東西，隔 6 秒再問下一題 */ && qNext()) { if (typeof popMark === 'function') popMark(); renderReplies(); renderAll(); } } catch (e) {} }, 2000);
 // 問答：一次只有一題，其它排隊；過期不回也算一種回答（傳 -1）
 // §K0-1-1 v23.07（Duet v23.06 第 1、2 局：新功能卡、他的問題蓋在開著的選單、待辦、紀錄上）：你開著選單／任何一頁、待辦、紀錄、點他跳出的按鈕時算「在看東西」，新功能卡和他的問題先排著，關掉隔 6 秒才出來
@@ -231,6 +241,7 @@ function ask(key, text, opts, data, days = 2){
   const q = { key, text:key === 'story' || key === 'hid' ? text : byeNm(text), opts, data:data || {}, until:S.day + days };
   if (Q_AUTO.includes(key)) { meetAsk(q); return; }   // v20.85（開發者 12/8「直接問勇者的，由勇者自己決定回答」）：記者採訪、新人下戰帖，他照個性自己答
   if (typeof gwHold === 'function' && gwHold()) { S.qq.push(q); return; }   // §F3-守：打贏守門的慶祝還在演，先排著（gwin.js）
+  if (!offline && !HOLD_NO.includes(key) && (MTURN && typeof TALK_OF !== 'undefined' && TALK_OF[key] || popHold0() || popHold() && performance.now() - USER_AT > 400)) { S.qq.push(q); return; }
   if (S.q || (fstPend() && key !== 'tAdv' /* 武鬥大會問打法時遊戲是停住的，不能等 */) || qAway(q) || (!offline && key !== 't1Ask' && !(typeof BIG_Q !== 'undefined' && BIG_Q.has(key)) && uiBusy() && performance.now() - USER_AT > 400)) { S.qq.push(q); return; }   /* v23.07：你在看東西時先排著（大事照舊馬上問） */
   if (qSkip(q)) return;
   S.q = q; qCount(); renderReplies();   // v20.85：問的那句回答完才寫進訊息列（qLog）
@@ -402,6 +413,7 @@ function dayStart(){
   if (h.strikeDays > 0) { h.strikeDays--; setAct('strike'); return; }
   if (h.slackDays > 0) { h.slackDays--; setAct('slack'); return; }
   if (h.trainDays > 0) { h.trainDays--; setAct('train'); return; }
+  if (retWait()) { setAct('rest'); return; }
   if (h.campOut && typeof campMorning === 'function' && campMorning(h)) return;   // v21.05（野-1）：在營地醒來，直接接著打（村子裡的小事等他回來）
   // v18.44：早上血不到一半：有血量藥水先喝一瓶；沒有就在家休息（排程的任務延後）。體力不夠出門：有體力藥水先喝
   if (h.hp < .5) { if (potTot(h) > 0) { drinkHp(h); if (!offline && chance(.4)) say(pickS(['先喝瓶藥水再出門', '傷還沒好，喝瓶藥水撐一下'])); }
@@ -1046,7 +1058,8 @@ const QH = {
     if (i === 1 && !h.retAsked) { h.retAsked = 1;
       if (chance(clamp(h.trust / 100 + .1, .15, .9))) { const ext = ri(6, 12); h.retStay = ext; h.stayD = S.day; h.stayMood = h.mood; h.retireAsk = S.day + ext; adj('trust', 2); ev('good', '退休', `你開口留${h.name}，${pron(h)}答應再做一陣子`); logLife('本來要退休，被經紀人留了下來'); say(pickS(['……好。再陪你一陣子。但說好了，就這一次', '你都開口了……好吧，再一陣子。真的是最後了喔'])); return; }
       say(pickS(['對不起，老闆。這次我想聽自己的', '……謝謝你留我。可是我想過很多次了'])); }
-    setTimeout(() => { try { if (H() === h && !['dead', 'retired', 'left'].includes(h.act)) ask('retLast', `老闆，走之前……我想跟你一起做最後一件事。`, ['一起吃頓飯', '陪你跑最後一趟'], {}, 3); } catch (e) { console.error(e); } }, 1500); },
+    ask('retLast', `老闆，走之前……我想跟你一起做最後一件事。`, ['一起吃頓飯', '陪你跑最後一趟'], {}, 3);   // 馬上接著問，中間不插醜聞、月結（原本隔 1.5 秒，會被別的問題搶先）
+    if (S.qq && !(S.q && S.q.key === 'retLast')) S.qq.sort((a, b) => (b.key === 'retLast') - (a.key === 'retLast')); },
   retLast(i){ const h = H(), yrs = Math.max(1, Math.round((S.day - (h.joined != null ? h.joined : h.born)) / 12));
     if (i === 1) { h.lastThing = 'trip'; adj('mood', 8); sys(`你陪${h.name}走了最後一趟，去的是${pron(h)}第一次打怪的草原`); say(pickS(['我第一次出門，就是走這條路。那時候連史萊姆都怕', '最後一趟不打怪了。就走一走，看一看'])); }
     else { h.lastThing = 'meal'; adj('mood', 8); (h.talked = h.talked || {}).meal = S.day; sys(`你跟${h.name}吃了一頓很久的飯`); say(pickS(['這頓我請。……好啦，你請。最後一次讓你請', '第一次跟你吃飯，我緊張到筷子掉了。你記得嗎'])); }
@@ -1249,7 +1262,7 @@ function openMission(o, keep){
   $('mission').onclick = e => { if (e.target.id === 'mission') closeMission(); };
 }
 // v21.28：現在排進去是不是馬上出發（中午前、他在村裡閒著或休息、沒躺著沒出遠門）
-function goNow(){ const h = H(); return !offline && !(typeof dunHold === 'function' && dunHold()) && !h.offMis /* 有一件先放著的，下週先接著做 */ && (h.act === 'idle' || h.act === 'rest') && hourOf() < 12 && !(h.bedDays > 0) && !(h.visit > 0) && !(h.goneDays > 0) && !(S.q && BIG_Q.has(S.q.key)); }
+function goNow(){ const h = H(); return !offline && !(typeof dunHold === 'function' && dunHold()) && !h.offMis /* 有一件先放著的，下週先接著做 */ && (h.act === 'idle' || h.act === 'rest') && hourOf() < 12 && !(h.bedDays > 0) && !(h.visit > 0) && !(h.goneDays > 0) && !(S.q && BIG_Q.has(S.q.key)) && !retWait(); }
 function enqueue(o){
   if (mIn) mIn = null; else closeMission();
   if (S.queue.length >= Q_MAX) { toast('排程滿了'); return; }
@@ -3271,7 +3284,7 @@ function retireTick(h){ if (!h || ['dead', 'retired', 'left', 'dying'].includes(
   const left = tenureMo(h) - (servedMo(h) + 1);
   if (left <= 9 && !h.retHint) { retireHint(h); return false; }   // 平常是年終那天第一次提（yearEnd）；年終沒趕上的在這裡補
   if (h.retHint && left > 0 && S.day >= (h.retNext || 0) && !offline && !S.q) { h.retNext = S.day + ri(3, 4); say(pick(retireWhy(h)).again); return false; }
-  if (left <= 0 && S.day >= (h.retireAsk || 0) && !S.q && !offline && h.act !== 'mission' && !(h.bedDays > 0)) { h.retireAsk = S.day + 3; const W = retireWhy(h);
+  if (left <= 0 && S.day >= (h.retireAsk || 0) && !S.q && !offline && h.act !== 'mission' && !(h.bedDays > 0) && !retWait() && !(S.f9P || []).some(x => x.k === 'f9news') /* 報紙還沒跳出來：醜聞先問完，下個月再提 */) { h.retireAsk = S.day + 3; const W = retireWhy(h);
     ask('retire', `老闆……${W.map(w => w.why).join('，')}。我想退休了，可以嗎？`, h.retAsked ? ['好，你辛苦了'] : ['好，你辛苦了', '再留一陣子，好嗎'], {}, 3); return false; }
   if (left <= -18) { die(`當了 ${Math.max(1, Math.round(servedMo(h) / 12))} 年勇者，${pron(h)}自己決定放下武器退休`, 'retired'); return true; }   // 一直沒回他（長時間離線）：他自己決定
   return false; }

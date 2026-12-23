@@ -83,7 +83,7 @@ function monthTurn(){ const h = H(); if (!h || ['dead', 'retired', 'left', 'dyin
   if (offline || S.mcQuiet) return;
   if (S.day % 12 === 0) return;   // 年終那一張比較大，這個月不另外跳月結
   const show = () => { MC_W = 0; try { if (H() !== h) return; openPop(monthCardHTML(h, m, a, b), '月結・第 ' + ym(m), '金幣', 0, 1); } catch (e) { console.error(e); } };
-  MC_Q = MC_W = 1; if (typeof popWhenFree === 'function') popWhenFree(show); else show(); }
+  MC_Q = MC_W = 1; qPark(['retire']); if (typeof popWhenFree === 'function') popWhenFree(show); else show(); }
 function monthCardAgain(){ const d = S.mcData, h = H(); if (!d) return toast('還沒有上個月的月結'); openPop(monthCardHTML(h, d.m, d.a, d.b), '月結・第 ' + ym(d.m), '金幣', 0, 1); }
 
 // ---------- 年終（每年第 12 個月第 4 週結束）----------
@@ -113,7 +113,7 @@ function yearEnd(h, Y){ if (!h || ['dead', 'retired', 'left', 'dying'].includes(
       ${(() => { const E = typeof eldersHere === 'function' ? eldersHere().filter(n => !n.ill) : []; return E.length ? `<div class="f14 mu" style="text-align:center;margin:6px 0">${E.map(n => esc(n.name)).join('、')}也來了，說：「${pick(['又一年了。你們比我們那時候厲害', '年終這頓，我每年都來', '看到事務所還亮著燈，我就放心了'])}」</div>` : ''; })()}
       ${(() => { const F = typeof famCard === 'function' ? famCard(h, S.day - 1) : null, W = famMonth(h, S.day - 1); return !F ? pSay(h, W ? pick(W) : line) /* §B7 另一半在第 12 個月過世 */ : (F.t ? pSay(h, F.t) : '') + (F.n ? `<div class="f14 mu" style="text-align:center;margin:6px 0">${esc(F.n)}</div>` : ''); })()}`;
   const show = () => { MC_W = 0; if (H() === h) yearCard(tt, html); };
-  if (typeof f9Year === 'function' && f9Year(h, tt, html)) return;   // §I4-10：先演廣場放煙火，演完才跳年終卡
+  qPark(['retire']); if (typeof f9Year === 'function' && f9Year(h, tt, html)) return;   // §I4-10：先演廣場放煙火，演完才跳年終卡
   MC_W = 1; if (typeof popWhenFree === 'function') popWhenFree(show); else show(); }
 
 // ---------- 年資階段（清單 101）：畫面不寫幾歲，從外表和說話看出來。頭像要等美術畫，這裡先定階段和文字 ----------
