@@ -3692,9 +3692,10 @@ function stagePlace(s, h, o, now, gm, run){ const L = o.lv; stageLay(s, h, o); i
     if (s.t === 'escort' && s.cart) cand = cand.filter(i => SL[i][1] > s.cart[0] + 80);   // 護送：只在篷車前面的路上出
     let ab = null; const pos = i => { const [a, b] = SL[i]; if (first) { ab = amb.find(e => !e.u && e.x >= a - 9 && e.x <= b + 9) || null; if (ab) { ab.u = 1; return ab.x; } } for (let k = 0; k < 12; k++) { const x = rand(a, b); if (first || Math.abs(x - h.x) >= (k < 8 ? 80 : 40) || Math.abs(h.y - (s.sy + 4)) > 14) return x; } return null; };   // 層比較窄時，退到離他 40
     let x = null; for (const i of (first ? cand : cand.sort(() => Math.random() - .5))) { x = pos(i); if (x != null) break; } if (x == null) break;
-    if (ab && !ab.real && stageType(s, q) !== ab.t && (fi !== L.fi || L.first)) { const j = L.q.findIndex((e, k) => k > fi && !has.has(k) && !e.hid && stageType(s, e) === ab.t); if (j > 0) { lvSwap0(L, fi, j); if (fi === L.fi) L.mhp = L.q[fi].hp - (L.q[fi].pre || 0); } }   // 接過來的那隻是什麼怪，就拿隊伍裡同種的那筆
-    const q2 = L.q[fi], m = { x, home:x, y:ab ? SCN_Y1 + (s.dy || 0) : SCN_Y0 + (SCN_Y1 - SCN_Y0) * hash01(o.n + fi) + (s.dy || 0), ph:hash01(o.n + 'p' + fi) * 6, type:stageType(s, q2), vx:0, fi };
+    if (ab && !ab.real && stageType(s, q) !== ab.t && (fi !== L.fi || L.first)) { const j = L.q.findIndex((e, k) => k > fi && !has.has(k) && !e.hid && !e.hd && stageType(s, e) === ab.t); if (j > 0) { lvSwap0(L, fi, j); if (fi === L.fi) L.mhp = L.q[fi].hp - (L.q[fi].pre || 0); } }   // 接過來的那隻是什麼怪，就拿隊伍裡同種的那筆
+    const q2 = L.q[fi], m = { x, home:x, y:ab ? SCN_Y1 + (s.dy || 0) : SCN_Y0 + (SCN_Y1 - SCN_Y0) * hash01(o.n + fi) + (s.dy || 0), ph:hash01(o.n + 'p' + fi) * 6, type:stageType(s, q2), vx:0, fi, hd:q2.hd };
     if (!ab || ab.real || ab.t !== m.type) m.born = now;   // 種類一樣的擺設怪直接接過來；其他的淡入
+    if (q2.hd && !L.hdS) { L.hdS = 1; ev('warn', '防衛戰', `最後一隻是${q2.nm}，比前面的都強`); }   // §D6-2
     s.mobs.push(m); live.push(m); has.add(fi); s.spT = now; if (!first) break; }
   if (first) mobFade(amb.filter(e => !e.u || e.real || !s.mobs.some(m => m.x === e.x && m.type === e.t && !m.born)), now);   // 換掉的、沒接到的原地淡出
   s.built = 1; }
@@ -3946,7 +3947,7 @@ function drawScene(now, view){
         else if (fx.hurt && p > .65 && p < .9) { kind = 'attack'; f = Math.min(2, Math.floor((p - .65) / .08)); } }
       if (m.bite && !m.kt && kind === 'idle') { kind = 'attack'; f = Math.floor(now / 160) % 3; }   // v21.05：在啃農田／打被保護的人
       if (a <= 0) return;
-      ctx.globalAlpha = a; drawMonster(ctx, m.type || s.mob, m.x + dx, m.y + 4, kind, f, !!(s.elite && m.boss), left, m.ph, sq, lift); ctx.globalAlpha = 1; });
+      ctx.globalAlpha = a; drawMonster(ctx, m.type || s.mob, m.x + dx, m.y + 4, kind, f, !!(s.elite && m.boss) || !!m.hd /* §D6-2：怪物潮帶頭的用精英怪的圖 */, left, m.ph, sq, lift); ctx.globalAlpha = 1; });
     if (s.t === 'guard' && (s.prop === 'field' || s.farm)) s.mobs.forEach(m => { if (m.lureT && !m.kt && now - m.lureT < 1600) emoAt('戀愛', m.x, m.y + 4 - monH(m.type || s.mob) - 2, now - m.lureT); });   // v22.46：被農田吸引的那隻頭上冒愛心
     if (s.t === 'boss' && s.mobs[0] && !s.mobs[0].kt) { const m = s.mobs[0], w = 28, by = m.y + 4 - monH(s.mob) - 5; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(m.x - w / 2, by, w, 3); ctx.fillStyle = '#ff7b7b'; ctx.fillRect(m.x - w / 2, by, w * clamp(s.bossHp, 0, 1), 3);   // v17.45：血條在頭上，寬 28
       if (fx && fx.charge && fx.tg === m && now - fx.t < 1300) { ctx.font = fz(10) + 'px Cubic11, sans-serif'; ctx.fillStyle = 'rgba(16,20,30,.8)'; ctx.fillText('!', m.x - 1, by - 2); ctx.fillStyle = '#ff5a5a'; ctx.fillText('!', m.x - 2, by - 3); } }   // 蓄力時頭上的「！」

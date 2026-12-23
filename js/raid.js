@@ -27,7 +27,12 @@ function rdFoe(z, t, el){ const i = rdRow(z, t), m = zMon(z, i), r = MON2[z][i];
   return Object.assign(m, { z, t, i, el:el ? 1 : 0, max:m.hp, exp:r[8] * MON_HPX * BAL_KX, gold:r[7] * MON_HPX * BAL_GOLD * BAL_KX, type:el ? 'z' + z : 'z' + z + ambKey(z, t) }); }   // 帶頭的畫成那一區的精英怪樣子
 // v22.46（開發者 12/16「怪物攻村的戰鬥方式要改，要跟野外打怪一樣的概念，只不過是一群一起來，圍牆可以稍微擋住不讓勇者被包圍著攻擊；第一次來兩隻 第二次來三隻 第三次來兩隻普怪跟一隻強怪，每一波的間隔就是10秒」）
 //   草圖 專案資料夾 怪物攻村野外打法/；擠進缺口的 2 隻各照自己的攻速打他（開發者 12/16 選甲）
-function rdWaves(z){ const zs = rdZs(), p = () => { const x = Math.random(); return x < .45 ? 0 : x < .8 ? 1 : 2; }, lead = z > zs ? rdFoe(z, 1, 1) : rdFoe(z, 3, 2);
+// §D6-2（方絢 12/23「可以」）：前兩波不動，只把帶頭那隻的血、攻擊調到整場大約 65% 會贏（照他當下的實力，見 combat.js tuneHero）。同樣的狀態只算一次
+let RD_LEAD = null;
+function rdLead(h, z){ const key = [rdHid(h), h.lv, Math.round(power(h)), z, rdZs(), isFr('mayor') ? 1 : 0, Math.round((h.hp || 1) * 10), clamp(potTot(h), ...TUNE_POT)].join('|'); if (RD_LEAD && RD_LEAD.key === key) return RD_LEAD.k;
+  const r = tuneHero(h), s = hStats(r), rt = rtLine(r, { mine:1 }); const k = winTune(k => rdSim(r, s, rdWaves(z, k), r.hp, r.pots, rt, { mp:maxMp(r) }).cleared, RD_WIN, .6, 40);
+  RD_LEAD = { key, k }; return k; }
+function rdWaves(z, k = 1){ const zs = rdZs(), p = () => { const x = Math.random(); return x < .45 ? 0 : x < .8 ? 1 : 2; }, lead = z > zs ? rdFoe(z, 1, 1) : rdFoe(z, 3, 2); lead.hp *= k; lead.max *= k; lead.atk *= k;
   return [[rdFoe(zs, p()), rdFoe(zs, p())], [rdFoe(zs, p()), rdFoe(zs, p()), rdFoe(zs, p())], [rdFoe(zs, p()), rdFoe(zs, p()), lead]]; }
 // v22.06：闖村警報響時，突發事件演出正在演就先收掉（結果照補），闖村優先
 const rdCanShow = h => !offline && !!h && heroMapRaw(h) === 'vil' && !heroHidden(h) && !(typeof TRIP !== 'undefined' && TRIP) && !(typeof LFE !== 'undefined' && LFE) && !['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act) && VD.gate != null && V.x != null;
@@ -111,10 +116,10 @@ function rdSim(h, s, W, hp0, pots, rtl, o = {}){
     if (who ? monHit(who, t) : heroEx(t)) break; }
   const cleared = !foes.some(f => f.hp > 0) && !nd && !rt;
   return { cleared, hp:Math.max(0, hp), light:inj === 'light', heavy:inj === 'heavy', nd, rt, pots, kills, mp, ev, end, foes:foes.map(f => ({ arr:f.arr, eT:f.eT })) }; }
-function rdPlan(h){ const z = rdZ(), W = rdWaves(z), s = hStats(h), p0 = potTot(h);
+function rdPlan(h){ const z = rdZ(), W = rdWaves(z, rdLead(h, z)), s = hStats(h), p0 = potTot(h);
   const r = rdSim(h, s, W, h.hp || 1, p0, rtLine(h, { mine:1 }), { mp:h.mpv != null ? h.mpv : maxMp(h) });
   return { z, W, r, win:r.cleared, inj:r.cleared ? null : r.heavy || r.nd ? 'heavy' : r.light ? 'light' : null, hp:r.hp, used:p0 - r.pots, mp:r.mp, kills:r.kills }; }
-function rdOdds(h){ const key = Math.round(power(h)) + '|' + rdZ() + '|' + rdZs() + '|' + Math.round((h.hp || 1) * 10); if (RD_ODDS && RD_ODDS.key === key) return RD_ODDS.p;
+function rdOdds(h){ const key = Math.round(power(h)) + '|' + rdZ() + '|' + rdZs() + '|' + Math.round((h.hp || 1) * 10) + '|' + potTot(h); if (RD_ODDS && RD_ODDS.key === key) return RD_ODDS.p;
   let w = 0; const N = 24; FS_DRY = {}; try { for (let n = 0; n < N; n++) if (rdPlan(h).win) w++; } finally { FS_DRY = 0; } RD_ODDS = { key, p:w / N }; return w / N; }
 function rdPotUse(h, n){ if (typeof statPot === 'function') statPot('puH', Math.min(n, potTot(h))); for (let k = 0; k < n; k++) { if (h.pots > 0) h.pots--; else if (h.potM > 0) h.potM--; else if (h.potL > 0) h.potL--; } }
 // 打倒一隻的錢：照野外同一種怪一隻的錢（方絢 12/22 選「給，跟野外一樣」）；L.gold 記事務所分到多少，寫在打贏的訊息和結尾
