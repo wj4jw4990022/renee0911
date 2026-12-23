@@ -3106,7 +3106,7 @@ function rvRaze(){
       const vs = S.npcs.filter(x => x.alive && !x.dark && !['rival', 'rival2', 'elder'].includes(x.role)), v = vs.length ? pick(vs) : null;
       if (v) { if (funeralOk() && chance(.15)) npcDies(v, `在${BOSS.n}攻村時喪命`); else { v.sick = dk() + ri(2, 4); news('warn', `${v.name}在魔王攻村時受了傷`, true); } }
       ev('bad', '魔王攻村', `${BOSS.n}攻進了村子！重建花了 ${fmt(loss)} 金。牠吃飽了就走，過幾年還會再來`);
-      S.offers = S.offers.filter(o => !o.rv); S.queue = S.queue.filter(o => !o.defB); S.qKey = S.queue.map(x => x.id).join(',');   /* 已經攻進來了，還排著的村口防衛戰拿掉 */ S.rv = null; S.rvEnd = S.day; S.rvN = n; S.rvNext = S.day + ri(36, 60); }
+      S.offers = S.offers.filter(o => !o.rv); { const h = H(), a = S.queue.length; S.queue = S.queue.filter(o => !o.defB && !o.rv); const pk = h && h.offMis && h.offMis.o && h.offMis.o.rv; if (pk) h.offMis = null; if (pk || S.queue.length < a) ev('sys', '', `${n ? `第 ${n} 次復活的` : ''}${BOSS.n}已經走了，討伐牠的委託取消`); } S.qKey = S.queue.map(x => x.id).join(',');   /* 已經攻進來了，還排著的村口防衛戰拿掉 */ S.rv = null; S.rvEnd = S.day; S.rvN = n; S.rvNext = S.day + ri(36, 60); }
 function lateTick(h){
   if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   h.peakP = Math.max(h.peakP || 0, powerS(h) / ageMul(h));
