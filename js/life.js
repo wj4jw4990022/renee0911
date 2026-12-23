@@ -588,7 +588,7 @@ const ACH = [
 function achTick(h){
   const got = S.ach || (S.ach = {});
   ACH.forEach(a => { if (got[a.k]) return; let ok = false; try { ok = a.c(h); } catch (e) {} if (!ok) return;
-    got[a.k] = { d:S.day, who:h.name }; if (a.g) { S.gold += a.g; finAdd('other', a.g); } if (a.f) addFame(a.f);
+    got[a.k] = { d:S.day, who:h.name }; if (a.g) { S.gold += a.g; finEv(a.g, '成就獎金'); } if (a.f) addFame(a.f);
     if (!offline) ev('good', '成就', `達成「${a.n}」，得到稱號「${a.t}」${a.g ? `、獎金 ${fmt(a.g)} 金` : ''}${a.f ? `、名聲 +${a.f}` : ''}`); });
 }
 function achView(h){
@@ -687,7 +687,7 @@ function defenseRun(h){
   const r = def / Math.max(1, str);
   if (r >= 1.3) { S.npcs.forEach(n => { if (n.alive && !['rival', 'rival2'].includes(n.role)) n.aff = clamp(n.aff + 3, 0, 100); }); addFame(40); repAdd(5, '守住了村子'); if (away) ev('good', '防衛戰', `怪物潮來了！${h.name}${why}，沒辦法出戰——${P.merc ? '傭兵和村民' : '村民'}守住了村子`); else { pfAdd(h, 15); ev('good', '防衛戰', `怪物潮來了！${h.name}大勝，全村都在歡呼`); logLife('帶頭擊退了怪物潮'); } }
   else if (r >= .85) { addFame(15); if (!away) pfAdd(h, 5); ev('good', '防衛戰', `${away ? `${h.name}${why}沒辦法出戰，` : ''}勉強守住了村子，${pick(['酒館', '雜貨店', '鐵匠鋪'])}被打壞，這個月不開`); }
-  else { const loss = Math.max(defLoss(), Math.round(Math.max(0, S.gold) * .12)); S.gold -= loss; finAdd('other', -loss); repAdd(-6, '沒守住村子'); addFame(-40);
+  else { const loss = Math.max(defLoss(), Math.round(Math.max(0, S.gold) * .12)); S.gold -= loss; finEv(-loss, '沒守住村子的損失'); repAdd(-6, '沒守住村子'); addFame(-40);
     const vs = S.npcs.filter(x => x.alive && !x.dark && !['rival', 'rival2'].includes(x.role)), v = vs.length ? pick(vs) : null; if (v) { v.sick = dk() + ri(2, 4); news('warn', `${v.name}在怪物潮中受了傷`, true); }
     if (!away && chance(.4)) injure('light', '守村子時受傷');
     ev('bad', '防衛戰', `${away ? `${h.name}${why}沒辦法出戰，` : ''}沒擋住怪物潮，村子被破壞，重建花了 ${fmt(loss)} 金`); }

@@ -726,13 +726,13 @@ function resolveUg(h, o){
 function ugSkipped(it){
   if (!S.underworld) return; const h = H(), n = S.ugSkip = (S.ugSkip || 0) + 1, nm = it.n.replace('地下委託：', '');
   if (n === 1) { ev('warn', '地下', `「${nm}」你沒接。送紙條的人只說了一句：「我們記下來了。」`); return; }
-  if (n === 2) { const loss = ri(300, 800); S.gold -= loss; finAdd('other', -loss); adj('stress', 10);
+  if (n === 2) { const loss = ri(300, 800); S.gold -= loss; finEv(-loss, '地下勢力的破壞'); adj('stress', 10);
     ev('bad', '地下', `地下商會的人半夜上門，砸了事務所的門窗（損失 ${fmt(loss)} 金）。「下次就不是門窗了。」`); if (!offline) say('老闆……他們是認真的'); return; }
   const k = n - 2, mul = 1 + (k - 1) * .5;   // 第 3 次起每多一次加重 50%
   const hurts = [
     () => { const heavy = n >= 6 && chance(.3 + (n - 6) * .1); injure(heavy ? 'heavy' : 'light', '在巷子裡被地下商會的人堵'); adj('trust', -3); },
     () => { addFame(-Math.round(50 * mul)); infamyAdd(Math.round(5 * mul), '地下商會把你的把柄爆給報社', true); },
-    () => { const loss = Math.round(rand(500, 900) * mul); S.gold -= loss; finAdd('other', -loss); ev('bad', '地下', `事務所又被砸了一次（損失 ${fmt(loss)} 金）`); },
+    () => { const loss = Math.round(rand(500, 900) * mul); S.gold -= loss; finEv(-loss, '地下勢力的破壞'); ev('bad', '地下', `事務所又被砸了一次（損失 ${fmt(loss)} 金）`); },
     () => { adj('stress', Math.round(12 * mul)); adj('mood', -Math.round(10 * mul)); ev('bad', '地下', `${h.name}家門口被潑了紅漆`); },
   ];
   const cnt = n >= 4 ? 2 : 1; [...hurts].sort(() => Math.random() - .5).slice(0, cnt).forEach(f => f());
@@ -1361,7 +1361,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 v23.12</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 v23.13</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕

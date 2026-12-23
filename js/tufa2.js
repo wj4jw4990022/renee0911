@@ -233,7 +233,7 @@ function tfThief(){ const x0 = VD.home, y = V_WALK + VOFF[VT.home || 0], far = t
     draw:(p, now) => { const wx = x0 + 12, wy = y - 26, x = p < 1400 ? wx : wx - (p - 1400) * .09, yy = p < 800 ? wy : p < 1400 ? tfLerp(wy, y, tfK(p, 800, 1400)) : y;
       if (p < 1400) pR2(wx - 7, wy - 18, 14, 4, TFO);   // 撬開的窗框
       tfFade(tfK(p, 0, 500) + .01, () => { tfDraw(TFP.thief, x, yy, now, { moving:p > 1400, left:true, crouch:p < 800 }); tfBag(x + 5, yy - 12, '#8a7a5a'); }); } }; TF_T = performance.now(); }
-function taxPay(){ S.taxCol = null; const t = Math.min(1000, Math.round(Math.max(0, S.gold) * .1)); if (!t) return; S.gold -= t; finAdd('other', -t); ev('bad', '加稅', `王國的收稅官來事務所收了加稅，事務所被收走 ${fmt(t)} 金`); renderAll(); }
+function taxPay(){ S.taxCol = null; const t = Math.min(1000, Math.round(Math.max(0, S.gold) * .1)); if (!t) return; S.gold -= t; finEv(-t, '王國加稅'); ev('bad', '加稅', `王國的收稅官來事務所收了加稅，事務所被收走 ${fmt(t)} 金`); renderAll(); }
 function tfFlushOff(){ const h = H(); if (!S || !h) return; if (TS) tfSceneEnd(true);
   const Hr = S.taxHer; if (Hr && !Hr.said) { Hr.said = 1; ev('warn', '稅務公告', '王國的傳令兵在廣場插了公告板：下個月要向事務所多收一次稅，收錢的一成（最多 1,000 金）'); } S.taxHer = null;
   if (S.taxCol) taxPay(); if (h.thief) { h.thief = null; if (['pots', 'potM', 'potL'].some(f => Math.floor((h[f] || 0) / 2) > 0)) tfRunEv('stolen'); }
