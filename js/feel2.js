@@ -154,7 +154,7 @@ function flSweat(x, y, now, left){ const d = left ? 1 : -1; for (let i = 0; i < 
 // =====================================================================
 // 新做的四段（排隊、開演、跳過都跟別的演出同一套）
 // =====================================================================
-Object.assign(LFE_TTL, { jobup:4, fete:0, first:1, house:2 });
+Object.assign(LFE_TTL, { jobup:4, fete:0, first:3, house:2 });
 
 // ---------- 八、轉職（C2-4）：神殿門口跪下 → 光照下來 → 換上新衣服 → 站起來揮一下 ----------
 const flOld = h => FL.old && FL.old.id === h && FL.old.j === h.job ? FL.old.o : (FL.old = { id:h, j:h.job, o:Object.assign({}, h, { job:Math.max(0, h.job - 1), adv:0 }) }).o;   // 前一階的樣子（第一次轉職才會多金邊）
@@ -254,6 +254,7 @@ function flSayLater(k, t){ S.flSay = (S.flSay || []).filter(x => x.k !== k); S.f
 function flSayTick(h){ if (!S.flSay || !S.flSay.length || LFE) return; S.flSay = S.flSay.filter(x => x.hid === h.gen && dk() - x.at <= 8);
   const i = S.flSay.findIndex(x => !(S.lfeQ || []).some(y => y.k === x.k)); if (i < 0 || S.q || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return; const x = S.flSay.splice(i, 1)[0], j = x.k === 'jobup' ? 1 : 0; TALKN += j; try { say(x.t); } finally { TALKN -= j; } }   // 轉職那句是在回答你，照原本寫進訊息列
 { const k0 = lfeOk; lfeOk = function(it, h){ if (!k0(it, h)) return false; if (!['jobup', 'house', 'first'].includes(it.k)) return true; if (it.hid !== h.gen) return false;
+  if (it.k === 'first') { it.hr = 0; return heroMapRaw(h) === 'vil' || !!V.exiting; }
   if (it.k === 'jobup') return it.j === h.job; it.hr = lfeMe() && !(['house', 'jobup'].includes(it.k) && famGrief(h)) ? 0 : 99;   // 你不在村子（或睡了）：這兩段是跟你說話，等你在場才演
   return it.k === 'house' ? !!h.house : heroMapRaw(h) === 'vil' || !!V.exiting; }; }   // 已經走出村子了才演「第一天到村子」會怪：不演
 // 不管他是不是在屋裡（在屋裡時，門前小路的記號 V.pk 也一直留著，要一起看），現在能不能演

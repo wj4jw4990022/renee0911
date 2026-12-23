@@ -168,7 +168,7 @@ const ST_END = { vil:['當面揭穿', '平安收場', '留一手'], mer:['攔下
 function stS(k){ S.story = S.story || {}; const h = H(); let s = S.story[k];
   if (!s || s.gen !== h.gen) { const ends = s ? s.ends || [] : [], b = s && s.bk; s = S.story[k] = { gen:h.gen, ch:0, ans:[], ev:[], cl:[], next:0, on:0, ends }; if (b) stFlush(b, '上一位勇者留下的：'); } return s; }
 // §故-2-3-演：結局的紀錄和改送的錢等演完才給；還沒看就換了勇者，換人時補上，不會不見
-function stFlush(b, pre = ''){ if (b.g) S.gold += b.g; (b.ms || []).forEach(([a, n, t]) => ev(a, n, pre + t)); b.g = 0; b.ms = []; }
+function stFlush(b, pre = ''){ if (b.g) { S.gold += b.g; finEv(b.g, '故事的謝禮'); } (b.ms || []).forEach(([a, n, t]) => ev(a, n, pre + t)); b.g = 0; b.ms = []; }
 const stT = (k, v) => !!(S.stTr && S.stTr[k] === v);   // 拿到的寶物版本（每條一個，最新那次結局決定）
 const stTxt = x => typeof x === 'function' ? x() : x;
 function stNeedTxt(k, c){ const h = H(), L = [];
@@ -242,7 +242,7 @@ function stEnd(k){ const h = H(), s = stS(k), D = STORY[k], c = D.ch[s.ch]; let 
   out(e === 1 && c.final ? 'bad' : 'good', '結局', `「${D.n}」結局：${ST_END[k][e]}。${t}`); if (!offline && !b) say(e === 1 && c.final ? '……老闆，對不起' : pickS(['結束了……吧', '這件事我會一直記得', '原來是這樣']));
   logLife(`走完故事「${D.n}」${b ? '' : `（${ST_END[k][e]}）`}`);
   const eff = ST_TR[k][e]; S.stTr = S.stTr || {}; S.stTrSeen = S.stTrSeen || {}; const seen = S.stTrSeen[k] = S.stTrSeen[k] || [];
-  if (eff) { if (seen.includes(e)) { const g = 400 * (Math.max(0, c.z) + 1); if (b) b.g = g; else S.gold += g; out('good', '故事', `這個結局以前走過了，${D.who}改送 ${fmt(g)} 金`); }
+  if (eff) { if (seen.includes(e)) { const g = 400 * (Math.max(0, c.z) + 1); if (b) b.g = g; else { S.gold += g; finEv(g, '故事的謝禮'); } out('good', '故事', `這個結局以前走過了，${D.who}改送 ${fmt(g)} 金`); }
     else { const had = S.stTr[k] != null; seen.push(e); S.stTr[k] = e; if (b) b.x = eff; out('good', '寶物', `拿到「${D.tr}」${had ? '（換成新的效果）' : ''}：${eff}`); if (k === 'guild' && e === 0) h.trust = Math.min(100, h.trust + 10); } }
   if (c.final && e === 1) setTimeout(() => { try { die(`被第一位勇者帶走了`, 'left'); } catch (x) {} }, 2500);
   renderAll(); }

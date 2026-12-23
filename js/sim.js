@@ -276,6 +276,8 @@ function gainExp(n){
 function finAdd(k, v, t){ if (!S || !v) return; S.finM = S.finM || {}; S.finM[k] = (S.finM[k] || 0) + v; if (t) finDet(k, v, t); if (offline) { const o = S.offFin = S.offFin || {}; o[k] = (o[k] || 0) + v; } }   // 開發者 12/15 甲：離線卡「事務所」點開看明細
 // §A5-月 87-15（開發者 12/20「月結卡只讓玩家看收入和支出，細節放明細」）：月結卡鐵匠維持一行；每筆強化、打造各多少記在帳本明細（錢頁、月報的帳目表，鐵匠那行底下）
 function finDet(k, v, t){ const D = S.finD = S.finD || []; const o = D.find(x => x.k === k && x.t === t); if (o) { o.v += v; o.n = (o.n || 1) + 1; } else D.push({ k, t, v, n:1 }); if (D.length > 60) D.shift(); }
+// §A5-月 v23.13（方絢 12/23，細跑 12/22）：突發的錢（地下商會、賠償、獎金、捐款……）記成「突發收入」「突發支出」，明細寫是什麼事；原本月底才併進「其他」，看不出是什麼
+function finEv(v, t){ if (v) finAdd(v > 0 ? 'evi' : 'evo', v, t); }
 function finClose(){
   const m = S.finM || {}, g0 = S.finG0 ?? S.gold, tracked = Object.values(m).reduce((a, b) => a + b, 0), other = Math.round(S.gold - g0 - tracked);
   if (other) m.other = (m.other || 0) + other;
@@ -482,7 +484,7 @@ function findTreasure(z){ if (typeof vaultFind === 'function') return vaultFind(
   if (!k) return;
   const T0 = TREASURES[k];
   if (h.wish && h.wish.k === 'treasure' && h.wish.t === k) h.wish.p = 1;
-  if (h.charms.length >= CHARM_MAX) { const g = 600 * (z + 1); S.gold += g; ev('good', '寶物', `${h.name}找到「${T0.n}」，但身上帶不下了，賣了 ${fmt(g)} 金給你`); return; }
+  if (h.charms.length >= CHARM_MAX) { const g = 600 * (z + 1); S.gold += g; finEv(g, '賣掉多的寶物'); ev('good', '寶物', `${h.name}找到「${T0.n}」，但身上帶不下了，賣了 ${fmt(g)} 金給你`); return; }
   h.charms.push(k); addFame(5); remember('treasure', { n:T0.n });
   ev('good', '寶物', `${h.name}在${ZONES[z] ? ZONES[z].n : '魔王的巢穴'}找到「${T0.n}」（${T0.d}）`); logLife(`找到寶物「${T0.n}」`);
   if (!offline) gladSay(pickS([`老闆你看！${T0.n}！`, `我撿到${T0.n}了！冒險果然值得`]));
@@ -774,7 +776,7 @@ function socialTick(){
   const lover = !h.partner && !famNoLove(h) && h.age >= 20 && alive.find(n => dateable(n) && n.aff >= (dw(h, 'romance') ? 50 : 60));
   if (lover) opts.push('love', 'love', 'love');
   const pa = h.partner && npc(h.partner);
-  if (pa && pa.alive && !h.married && pa.aff >= 85 && S.day - h.together > 10) opts.push('propose', 'propose');
+  if (pa && pa.alive && !h.married && !h.wedGo && pa.aff >= 85 && S.day - h.together > 10) opts.push('propose', 'propose');
   if (pa && pa.alive && h.married && h.kidWish === 'no' && !h.child && h.kidTalk !== h.partner /* 跟這一位談過一次就不再問 */ && S.day - h.married > 15) opts.push('kid');
   if (!famFar(h) || famGone(famOf(h).dad) || famHold(h) || famQuiet(h)) ;   /* §B7 爸媽住村子裡，不會寫信來；§I2-5b 家裡來信出事那段時間也不會又叫他回去 */ else if (h.goal === 'filial') opts.push('parents', 'parents'); else if (h.age < 30) opts.push('parents');
   if (!h.partner && !famNoLove(h) && h.age >= 22 && (dw(h, 'romance') || dw(h, 'family') || h.kidWish === 'want' || h.age >= 27)) opts.push('meetcute', 'meetcute');
@@ -1948,11 +1950,11 @@ function runTour(st){
   if (hurt) { injure(hurt[0], hurt[1]); if (hurt[0] === 'light') setAct('rest'); }
   const rk = 1 + rkx() * .3, fame = Math.round([5, 15, 35, 80][place] * rk);
   addFame(fame); yr().tour = place;
-  if (place === 3) { const g = 600 + rkx() * 400; TOUR_G = g; S.gold += g; h.wallet += Math.round(g * .2); adj('mood', 30); adj('trust', 8); remember('champ'); logLife(`第 ${y} 年武鬥大會冠軍`); wishHook('hero');
-    if (S.tourBet) { S.gold += S.tourBet * 4; ev('good', '賭注', `你押的 ${fmt(S.tourBet)} 金變成 ${fmt(S.tourBet * 4)} 金`); }
+  if (place === 3) { const g = 600 + rkx() * 400; TOUR_G = g; S.gold += g; finEv(g, '武鬥大會獎金'); h.wallet += Math.round(g * .2); adj('mood', 30); adj('trust', 8); remember('champ'); logLife(`第 ${y} 年武鬥大會冠軍`); wishHook('hero');
+    if (S.tourBet) { S.gold += S.tourBet * 4; finEv(S.tourBet * 4, '武鬥大會押注'); ev('good', '賭注', `你押的 ${fmt(S.tourBet)} 金變成 ${fmt(S.tourBet * 4)} 金`); }
     ev('good', '武鬥大會', `${h.name}拿下第 ${y} 年武鬥大會冠軍！獎金 ${fmt(g)} 金，名聲 +${fame}`); if (!offline) say(L('tChamp')); }
   let g2 = 0;
-  if (place < 3) { if (place === 2) { g2 = Math.round(200 + rkx() * 120); S.gold += g2; logLife(`第 ${y} 年武鬥大會亞軍`); } adj('mood', place >= 2 ? 5 : -8);
+  if (place < 3) { if (place === 2) { g2 = Math.round(200 + rkx() * 120); S.gold += g2; finEv(g2, '武鬥大會獎金'); logLife(`第 ${y} 年武鬥大會亞軍`); } adj('mood', place >= 2 ? 5 : -8);
     if (champ && champ.ai != null) S.rivals[champ.ai].fame += 60;
     ev(place >= 2 ? 'good' : 'warn', '武鬥大會', `${h.name}${['首輪就被淘汰', '止步四強', '拿下亞軍'][place]}，名聲 +${fame}。冠軍是${champ.ag ? champ.ag + '的' : ''}${champ.n}`); }
   S.tourBet = 0;
@@ -1985,7 +1987,7 @@ function yearAwards(){
   // 最佳事務所：比今年名聲漲幅
   const bi = gain.indexOf(Math.max(...gain)), agWin = nom && bi === 0;
   aw.push(['年度最佳事務所', agWin, agWin ? agN(0) : agN(bi === 0 ? rvBest : bi) + (nom ? '' : NO)]);
-  if (agWin) { addFame(30); S.gold += 300; }
+  if (agWin) { addFame(30); S.gold += 300; finEv(300, '年度最佳事務所獎金'); }
   // 最佳勇者：對手勇者的分數照對手事務所今年的實力算，不再跟著你浮動
   const hs = h.lv * 2 + y.mis * 3 + y.ag * 2 + (y.tour === 3 ? 25 : y.tour === 2 ? 10 : 0);
   const rs = S.rivals.map((r, i) => (14 + Math.min(Y, 15) * 2.5 + Math.max(0, gain[i + 1]) * .15) * rand(.85, 1.15)), rsMax = Math.max(...rs), rsI = rs.indexOf(rsMax);
@@ -2147,7 +2149,7 @@ function dutyTick(){ if (typeof cellTagAll === 'function') cellTagAll();
   const c = S.contract;
   if (c && S.day >= c.until) {
     if (c.done >= c.need) { addFame(10); ev('good', '合約完成', `和${c.who}的代言合約圓滿結束（${c.done}/${c.need} 次）`); }
-    else { S.gold -= c.pen; addFame(-20); repAdd(-2, '代言合約違約'); ev('bad', '違約', `代言合約只完成 ${c.done}/${c.need} 次，賠了 ${fmt(c.pen)} 金違約金`); }
+    else { S.gold -= c.pen; finEv(-c.pen, '代言違約金'); addFame(-20); repAdd(-2, '代言合約違約'); ev('bad', '違約', `代言合約只完成 ${c.done}/${c.need} 次，賠了 ${fmt(c.pen)} 金違約金`); }
     S.contract = null;
   } else if (!c && !offline && !S.q && rankOf() >= 1 && S.day >= (S.contractNext ?? 30) && chance(.08)) {
     S.contractNext = S.day + ri(24, 40);
@@ -2510,7 +2512,8 @@ function quote(base, who){
 function heroShop(){
   const h = H(); if (!GOALS[h.goal]) h.goal = V3MAP[h.goal] || pickGoal(h.trait);
   const tgt = saveTarget(h);
-  if (tgt && h.wallet >= tgt.t) { reachTarget(tgt); return; }
+  if (tgt && h.wallet >= tgt.t) {   // §F5-婚 v23.13（方絢 12/23）：在一起滿 3 個月才求婚；錢先不扣，等他在村子、沒受傷、你也在，才真的去（下面 wedTick）
+    if (tgt.k !== 'wedding') { reachTarget(tgt); return; } if (wedOld(h) && !h.wedGo) h.wedGo = { id:h.partner, fund:1 }; }
   if (tgt && tgt.k === 'house' && h.wallet > tgt.t * .5) clue('什麼都捨不得買，偷偷把錢存起來');
   // 跛腳：自己買輔具
   if (hasP(h, 'lame') && (h.aid || 0) < 2) { const c = [300, 2000][h.aid || 0];
@@ -2570,8 +2573,8 @@ function reachTarget(t){
   } else if (t.k === 'wedding') {
     const n = npc(h.partner); if (!n || !n.alive) return;
     h.wallet -= Math.round(t.t * .8);
-    if (n.aff >= 75 || chance(.6)) { if (!offline) say(`婚禮基金存好了！我要跟${n.name}求婚！`); wedding(n); }
-    else { adj('mood', -20); whyAdd('reject', 20, '求婚'); affAdd(n.id, -10); ev('warn', '求婚', `${n.name}說還沒準備好，拒絕了${h.name}的求婚`); if (!offline) say('……戒指先收著吧'); }
+    if (n.aff >= 75 || chance(.6)) { say(`婚禮基金存好了！我要跟${n.name}求婚！`); WED_T = performance.now(); }
+    else { delete h.wedGo; h.together = S.day; /* 被拒絕：再等 3 個月 */ adj('mood', -20); whyAdd('reject', 20, '求婚'); affAdd(n.id, -10); ev('warn', '求婚', `${n.name}說還沒準備好，拒絕了${h.name}的求婚`); if (!offline) say('……戒指先收著吧'); }
   } else if (t.k === 'child') {
     h.wallet -= Math.round(t.t * .6); h.readyKid = 1;
     ev('good', '準備', `${h.name}存好了育兒基金`); if (!offline) say('育兒基金存好了，我們準備好迎接小寶寶了');
@@ -2580,8 +2583,21 @@ function reachTarget(t){
     h.richMul = (h.richMul || 1) * 1.5;
   }
 }
-function wedding(n){
-  const h = H(); h.married = S.day + 1; adj('mood', 30); whyDrop('reject'); whyAdd('love', 30, 'wed'); addFame(5); wishHook('married');
+// §F5-婚 v23.13（方絢 12/23 選「在一起滿 3 個月才結婚」；細跑 12/22：剛告白就結婚、他受傷時整段不見）
+//   順序：他說要去求婚 → 求婚 → 教堂 → 訊息列寫「結婚了」→ 當晚喝喜酒。要等他在村子、沒受傷、你也在場；等不到就往後延，不會演一半、也不會不見。離線時不結
+const WED_M = 3, wedOld = h => S.day - (h.together ?? -99) >= WED_M;
+function wedding(n){ const h = H(); h.wedGo = { id:n.id }; }   // 已經說好了（你出 500、他自己付、你撮合），等大家都在才辦
+let WED_T = 0;
+function wedTick(){ if (!S || offline) return; const h = H(), g = h && h.wedGo; if (!h) return;
+  if (h.wedMsg != null && !(LFE && ['propose', 'wed'].includes(LFE.k)) && !(S.lfeQ || []).some(x => ['propose', 'wed'].includes(x.k))) { const n = npc(h.wedMsg); delete h.wedMsg; if (n) wedMsg(n); }
+  if (!g) return; const n = npc(g.id); if (!n || !n.alive || h.partner !== g.id || h.married) { delete h.wedGo; WED_T = 0; return; }
+  if (WED_T) { if (performance.now() - WED_T < 4200) return; WED_T = 0; delete h.wedGo; wedDo(n); return; }   // 那句話先讓你看完
+  const hr = hourOf(); if (hr < 7 || hr >= 21 || !lfeCanShow(h) || !lfeRun() || !lfeMe() || isAsleep() || bagFxOn() || h.bedDays > 0 || h.hw || famGrief(h) || (S.lfeQ || []).length) return;
+  if (g.fund) { const t = saveTarget(h); if (!t || t.k !== 'wedding' || h.wallet < t.t) { delete h.wedGo; return; } reachTarget(t); } else { WED_T = performance.now(); say(`我準備好了！我要跟${n.name}求婚！`); } }
+setInterval(() => { try { wedTick(); } catch (e) { console.error(e); } }, 500);
+function wedDo(n){ const h = H(); h.married = S.day + 1; adj('mood', 30); whyDrop('reject'); whyAdd('love', 30, 'wed'); addFame(5); wishHook('married');
+  lfeAdd('propose', { id:n.id, yes:1 }); lfeAdd('wed', { id:n.id }); h.wedMsg = n.id; save(); }
+function wedMsg(n){ const h = H();   // 教堂那段演完（跳過也算）才寫
   ev('good', '婚禮', `${h.name}和${n.name}結婚了，全村都來喝喜酒`); logLife(`和${n.name}結婚`);
   if (h.kidWish === 'maybe' && chance(.4)) { h.kidWish = 'want'; ev('good', '改變', `結婚後，${h.name}開始想要一個孩子`); logLife('婚後想要孩子'); }
 }
@@ -3054,6 +3070,8 @@ function nextGen(i){
     if (opa && opa.alive) { e.mate = opa.id; opa.mate = e.id; e.wed = opa.wed = old.married || 1; e.dating = opa.dating = S.day; if (old.child) e.kids = opa.kids = 1; }
     S.npcs.push(e); news('good', `${old.name}退休了，留在村子裡生活`); }
   $('end').classList.remove('on');
+  // §A2-演 v23.13（方絢 12/23）：前一位走到一半的位置、釣魚、抓小偷都不留給新來的；畫面暗一下，第一眼就是他提著行李進村
+  if (!offline) { S.lz = null; CH = null; S.evening = null; V.look = V.pan = null; if (VD.office != null) trReset(local ? VD.office : VD.gate - 4); V.lastRaw = 'vil'; cam.snap = 1; scnFade(); }
   sys(`── 第 ${n.gen} 代 ──`);
   sys(`你和${n.name}簽下了經紀約`);
   // §A2-演 第一天演一段（feel2.js flFirst）：這幾句寫進對話就好，那句招呼在演出裡講，不會先冒一次泡泡又講一次
