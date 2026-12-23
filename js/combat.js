@@ -596,7 +596,7 @@ const defMon = z => { const i = defPick(z), m = zMon(z, i); m.i = i; return m; }
 // §D6-2（方絢 12/23「不要勝率太高」→「可以」）：守村子的勝率訂目標，怪的強弱照他當下的實力調到差不多那個勝率。
 //   怪物潮：不準備 45%、只蓋柵欄 65%、全力準備 85%；半夜闖村 65%。算的時候當他滿魔力、藥水至少 4 瓶（最多算 10 瓶）、傷好一半：他有傷、藥水不到 4 瓶，真的打起來就比較容易輸
 const DEF_WIN = [.45, .65, .85], RD_WIN = .65, TUNE_POT = [4, 10];
-const DEF_RD = 18;   // 村口一天能打多久：早上走到、打到傍晚約 10 小時。原本照委託的 13（約 7 小時）算，中間多回一半血，打得久的戰士背後試算 45%，當場打只剩 5% 左右（試跑 v23.35）
+const DEF_RD = 15.8;   // 村口一天能打多久：八點半打到傍晚，扣掉怪走過來的時間，量出來大約 65 到 69 下（試跑 v23.35）。沒打完晚上回家睡一覺血滿，隔天接著打（simMission）
 const defWin = P => DEF_WIN[P && P.fence ? (P.merc ? 2 : 1) : 0];
 const tuneHero = h => Object.assign({}, h, { hp:(1 + clamp(h.hp || 1, 0, 1)) / 2, mpv:maxMp(h), pots:clamp(potTot(h), ...TUNE_POT), potM:0, potL:0, pvT:defOpt(h).pv });
 // 怪物潮的試打跟村口真的打同一套：只有正在打的那隻還手（草原不圍攻）、藥水（血量、魔力）照他帶的大小瓶算、仙人掌的刺也算、快倒下時先喝藥水
@@ -635,7 +635,7 @@ function simMission(h, o){ defReady(h, o);
     r = fightSim(h, s, left, o.defW ? DEF_RD : 13, hp, pots, rtLine(h, { mine:1 }), Object.assign({ siege:MOB_ON(o.defW ? o.z : z) ? 1 : 0, p0:1 }, o.defW ? defOpt(h) : null));
     if (r.cleared) return { ok:1, ...r };
     if (r.light || r.heavy || r.nd || r.rt) { kills += r.kills || 0; left = left.slice(r.kills || 0); const nd = r.nd && !o.defW /* §D6-2：在村口倒下有村民抬走，只會重傷 */ && chance(.4); return { ok:0, ...r, light:r.light, heavy:r.heavy || (r.nd && !nd && (o.defW || chance(.6))), nd, ...info('hp') }; }
-    kills += r.kills || 0; left = left.slice(r.kills || 0); if (left[0]) left[0] = Object.assign({}, left[0], { hp:left[0].hp * Math.max(.05, r.left || 1) }); hp = Math.min(1, r.hp + .5); pots = r.pots + (d % 2 ? 1 : 0);   // v18.22：原本這裡切錯，前一天打倒的怪沒拿掉
+    kills += r.kills || 0; left = left.slice(r.kills || 0); if (left[0]) left[0] = Object.assign({}, left[0], { hp:left[0].hp * Math.max(.05, r.left || 1) }); hp = o.defW ? 1 : Math.min(1, r.hp + .5); pots = o.defW ? Math.max(r.pots, potTot(h)) : r.pots + (d % 2 ? 1 : 0);   /* §D6-2 試跑 v23.35：村口沒打完，晚上回家睡一覺血滿、藥水補好，隔天接著打 */   // v18.22：原本這裡切錯，前一天打倒的怪沒拿掉
   }
   return { ok:0, ...r, ...info('time') };
 }
@@ -824,7 +824,7 @@ function lvFinish(h, o, nd){ const L = o.lv; if (L && L.endWait && !L.done) { L.
     const tk = n => L.q.slice(L.fi, L.fi + n).filter(m => !m.ext).length;   // v22.46：只算目標那種
     if (r.light || r.heavy || r.nd || r.rt) { drop(kd + (r.kills || 0)); L.kills = (L.kills || 0) + misK(tk(r.kills || 0), o.z); L.fi = Math.min(L.q.length - 1, L.fi + (r.kills || 0)); lvEnd(o, false, { why:'hp', light:r.light ? 1 : 0, heavy:r.heavy || (r.nd && (o.defW /* §D6-2 */ || chance(.6))) ? 1 : 0, nd:r.nd && !o.defW && chance(.4) ? 1 : 0 }); return; }
     if (L.q.slice(L.fi + r.kills).every(m => m.ext)) { drop(kd + r.kills); L.kills = (L.kills || 0) + misK(tk(r.kills), o.z); lvEnd(o, true); return; }   // v22.46：目標都打完了
-    kd += r.kills; L.kills = (L.kills || 0) + misK(tk(r.kills), o.z); L.fi = Math.min(L.q.length - 1, L.fi + r.kills); left = left.slice(r.kills); if (left[0]) left[0].hp *= Math.max(.05, r.left || 1); hp = Math.min(1, r.hp + .5); pots = r.pots;
+    kd += r.kills; L.kills = (L.kills || 0) + misK(tk(r.kills), o.z); L.fi = Math.min(L.q.length - 1, L.fi + r.kills); left = left.slice(r.kills); if (left[0]) left[0].hp *= Math.max(.05, r.left || 1); hp = o.defW ? 1 /* §D6-2：同 simMission，晚上回家睡滿 */ : Math.min(1, r.hp + .5); pots = r.pots;
   }
   if (nd != null) { drop(kd); h.hp = Math.max(.3, hp); potSync(h, pots); return; }   // v18.52：不限時，明天接著打
   drop(kd); lvEnd(o, false, { why:'time' });
