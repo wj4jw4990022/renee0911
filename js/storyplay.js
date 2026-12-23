@@ -334,18 +334,19 @@ return { open, close, kit, get on(){ return box ? on : ''; }, get dbg(){ return 
 })();
 
 // ================= 什麼時候演 =================　§故-2-3-演
-// 有動畫的故事線：vil 鐵匠的秘密（3 章）、mer 消失的商隊（4 章）、under 雙面人（4 章）、out 最深處的聲音（4 章）。s＝stS(哪一條)：s.op 有人在等你點（鐵匠第 1 章在鐵匠鋪，其他都在事務所）；s.sn 演過開頭的最後一章（從 1 數）；s.wq 第幾個來等的；
+// 有動畫的故事線：vil 鐵匠的秘密（3 章）、mer 消失的商隊（4 章）、under 雙面人（4 章）、out 最深處的聲音（4 章）、noble 精靈伯爵的請託（5 章；第 1、5 章不派委託，你和勇者一起去伯爵家，在開頭那段就演完選完）。s＝stS(哪一條)：s.op 有人在等你點（鐵匠第 1 章在鐵匠鋪，其他都在事務所）；s.sn 演過開頭的最後一章（從 1 數）；s.wq 第幾個來等的；
 //   s.dq 委託打完了、還有題目沒問到（離線、打太快）；s.bk＝{ c:第幾章, i:選了什麼, d, off, wt:看完再等幾個月, x、g:寶物或錢, ms:看完才寫的紀錄, sm:認不認得那枚金幣 } 還沒演的結尾
 const stvSmith = () => (S.npcs || []).find(n => n.role === 'smith' && n.alive) || npc('chen');
-const STV_N = { vil:3, mer:4, under:4, out:4 }, STV_K = Object.keys(STV_N), STV_WHO = { vil:'鐵匠', mer:'金老闆', under:'灰鼠', out:'據點隊長' };   // 每條有幾章、誰來找你
+const STV_N = { vil:3, mer:4, under:4, out:4, noble:5 }, STV_K = Object.keys(STV_N), STV_WHO = { vil:'鐵匠', mer:'金老闆', under:'灰鼠', out:'據點隊長', noble:'管家' };   // 每條有幾章、誰來找你
 const stvHas = (k, ch) => ch >= 0 && ch < (STV_N[k] || 0) && (k !== 'vil' || !!stvSmith());
+const stvSit = (k, ch) => { const D = STORY[k] && STORY[k].ch[ch]; return !!D && D.z < 0 && stvHas(k, ch); };   // 不派委託、一次演完的章（精靈伯爵第 1、5 章）
 const stvMe = k => S && S.story && S.story[k] && H() && S.story[k].gen === H().gen ? S.story[k] : null;   // 換代以後前一代沒演完的不再演
 const stvUp = k => { const s = stvMe(k); return !!s && (!!s.op || !!s.bk) && !s.dq && !s.hi; };
 const stvAt = k => { const s = stvMe(k); return k !== 'vil' || s && (s.bk ? s.bk.c === 2 && s.bk.i === 2 : s.op && s.ch > 0) ? 'office' : 'smith'; };   // 掛在哪一棟（鐵匠的「留一手」結局在事務所）
 const stvList = at => STV_K.filter(k => stvUp(k) && (!at || stvAt(k) === at)).sort((a, b) => (stvMe(a).wq || 0) - (stvMe(b).wq || 0));   // 誰在等你：先來的排前面
 const stvWait = at => stvList(at).length > 0;   // 要不要掛「！」
 const stvQue = s => { s.wq = S.stvN = (S.stvN || 0) + 1; };   // 排隊：開頭、結尾開始等的時候叫
-const stvWho = k => { const s = stvMe(k), b = s && s.bk; if (k === 'mer') return b && (b.c === 1 || b.c === 2) ? H().name : '金老闆'; if (k === 'under') return b && (b.c === 1 || b.c === 3 && b.i === 0) ? H().name : '灰鼠'; if (k === 'out') return b && (b.c === 1 || b.c === 3 && b.i === 0) ? H().name : '據點隊長'; return b && b.c === 2 && b.i === 2 ? H().name : stvAt(k) === 'office' && s.ch === 1 ? '鐵匠的學徒' : '鐵匠'; };   // 勇者自己跟你說的那幾段，寫勇者的名字
+const stvWho = k => { const s = stvMe(k), b = s && s.bk; if (k === 'mer') return b && (b.c === 1 || b.c === 2) ? H().name : '金老闆'; if (k === 'under') return b && (b.c === 1 || b.c === 3 && b.i === 0) ? H().name : '灰鼠'; if (k === 'out') return b && (b.c === 1 || b.c === 3 && b.i === 0) ? H().name : '據點隊長'; if (k === 'noble') return b && stvSit(k, b.c) ? H().name : '管家'; return b && b.c === 2 && b.i === 2 ? H().name : stvAt(k) === 'office' && s.ch === 1 ? '鐵匠的學徒' : '鐵匠'; };   // 勇者自己跟你說的那幾段，寫勇者的名字
 const stvNeed = (k, ch) => STORY[k].ch[ch] && STORY[k].ch[ch].last ? 2 : 1;   // 這章要問幾題
 const stvCoin = () => { const s = stvMe('vil'); return !!s && ((s.sn || 0) > 0 || s.ch > 0 || !!s.on && !s.op); };   // 這一代聽過鐵匠說那位客人付的是舊王國金幣
 const stvTag = () => { const w = (S.wall || []).filter(x => stSad(x) && x.end !== '戰死' && x.end !== '傳奇勇者').slice(-1)[0]; return w ? w.name : ''; };   // 床頭名牌：最近一位難過離開的前代（幸福分數不到 40，跟歷代頁標紅的一樣；過世的不算）；沒有就是磨掉的
@@ -359,6 +360,10 @@ function stvBack(k, b){ const n = H().name;
   if (k === 'out') return b.c === 0 ? [`據點隊長把貝殼貼在耳邊，說不只一個人。`, '據點隊長拿來一顆貝殼，說是早上浪沖上來的。', `據點隊長問水裡有什麼，${n}說太暗了，沒看到。他走了以後，${n}才把貝殼拿出來。`][b.i] + '貝殼貼在耳邊，聽得到很多人在睡覺的呼吸聲。'
     : b.c === 1 ? [`冰太厚了，${n}只敲下他的徽章。`, `${n}沒有動他，把看到的徽章畫給你看。`, `${n}說，徽章好像是那個人自己放手的。`][b.i] + `上面刻著「${agName()}事務所」，年份是一百二十年前。`
     : ['日記寫著一個勇者怎麼一次一次被排出門。後半本被撕走了。日記先放在你這裡。', `雪山的冰裡，睡著一整排勇者。旁邊有一本書，${n}沒有碰。`, `據點隊長走了以後，${n}才把日記拿出來。日記寫著一個勇者怎麼一次一次被排出門。後半本被撕走了。`][b.i];
+  if (k === 'noble') return b.c === 0 ? '伯爵說，一百二十年前他是你的贊助人。桌上擺了四個杯子，第四個沒有人動過。'
+    : b.c === 1 ? '懷錶裡夾著半張舊照片：伯爵和你。右邊被撕掉了。懷錶先放在你這裡。'
+    : b.c === 2 ? (b.i === 2 ? `管家問有沒有找到，${n}說都燒光了。他走了以後，${n}才把照片拿出來。` : '管家把照片還給你。') + '一百二十年前的照片上，你站在中間，跟現在一模一樣。'
+    : ['瓶子裡的光一直在轉。管家說剩下的，伯爵會親自跟你說。', `${n}沒有拿寫著你名字的瓶子。管家說，伯爵會自己去。`, `管家問東西還在不在，${n}說沒看到。他走了以後，${n}才把瓶子拿出來。`][b.i];
   return b.c === 1 ? b.i === 2 ? `帳本最新幾頁寫著 ${stLedger()} 的劍，鐵匠這些年替你每一代勇者打的東西都記著。翻到最後，少了一頁。` : STORY.vil.ch[1].back() : b.i === 2 ? '鐵匠問你路上有沒有看到什麼，你說沒有。你們走了以後，他在爐子前站了很久。' : STORY.vil.ch[0].back; }
 let STV_Q = 0, STV_IDLE = 0;
 // 畫面空著嗎（你自己點的只看有沒有別的整頁、問題）
@@ -370,12 +375,15 @@ const stvHome = h => !['bed', 'gone', 'visit', 'mission', 'hunt'].includes(h.act
 // 一、換月：掛「！」，點了才演；演到選完（或跳過）委託才進委託板
 function stvStart(k, s){ s.op = 1; stvQue(s); if (k === 'vil' && s.ch === 0 && !S.stvHi) { S.stvHi = 1; s.hi = dk() + 1; return; }   // 第一次：先不跳，等畫面空著再由老葛喊你（下面 stvHiTick）
   stvSay(k, s); }
-function stvSay(k, s){ ev('good', '故事', k === 'vil' ? ['鐵匠好像有事找你，點一下鐵匠鋪', '鐵匠的學徒跑來找你，點一下事務所', '鐵匠來事務所找你，點一下事務所'][s.ch] : k === 'under' ? '事務所的窗戶有動靜，點一下事務所' : k === 'out' ? '據點隊長來事務所找你，點一下事務所' : '商會的金老闆來事務所找你，點一下事務所'); }
+function stvSay(k, s){ ev('good', '故事', k === 'vil' ? ['鐵匠好像有事找你，點一下鐵匠鋪', '鐵匠的學徒跑來找你，點一下事務所', '鐵匠來事務所找你，點一下事務所'][s.ch] : k === 'under' ? '事務所的窗戶有動靜，點一下事務所' : k === 'out' ? '據點隊長來事務所找你，點一下事務所' : k === 'noble' ? '伯爵家的管家來事務所找你，點一下事務所' : '商會的金老闆來事務所找你，點一下事務所'); }
 function stvOffer(k){ const s = stvMe(k); if (!s || !s.op) return null; s.op = 0; s.sn = s.ch + 1; return stOffer(k, s.ch); }
 // 點了那一棟：先來的先演，演完「！」還在就再點一次演下一個；排第一的在等勇者回來、後面有人可以先講，就先講後面的
-function stvTap(at){ if (STVH && at === 'smith' && STVH.said) stvHiEnd(); const L = stvList(at), h = H(); if (!L.length) return false; const k = L.find(x => !stvMe(x).bk || stvHome(h)) || L[0]; if (!stvHr()) { stvShut(at); return false; } if (S.agOut) { toast(`${stvWho(k)}有事找你，等你回村子再說`); return false; } if (!stvClear()) { toast(`先把眼前的事處理完，再來找${stvWho(k)}`); return false; } if (bagFxOn()) { toast(`等${h.name}把東西放好`); return false; }   /* §E1-2-1：頭上正在跳進倉庫的東西，兩三秒就好 */ const s = stvMe(k);
+function stvTap(at){ if (STVH && at === 'smith' && STVH.said) stvHiEnd(); const L = stvList(at), h = H(); if (!L.length) return false; const nh = x => { const m = stvMe(x); return !!m.bk || stvSit(x, m.ch); }, k = L.find(x => !nh(x) || stvHome(h)) || L[0];   /* 要他在場的：回來以後那段、一起去伯爵家 */ if (!stvHr()) { stvShut(at); return false; } if (S.agOut) { toast(`${stvWho(k)}有事找你，等你回村子再說`); return false; } if (!stvClear()) { toast(`先把眼前的事處理完，再來找${stvWho(k)}`); return false; } if (bagFxOn()) { toast(`等${h.name}把東西放好`); return false; }   /* §E1-2-1：頭上正在跳進倉庫的東西，兩三秒就好 */ const s = stvMe(k);
+  if (s.op && !s.bk && stvSit(k, s.ch)) { if (!stvHome(h)) { toast(`管家在等${h.name}，等他回來再一起去`); return false; } V.pan = V.look = null; const P = []; let go = 0; const c = STORY[k].ch[s.ch]; return STP.open('open', { k, ch:s.ch, pick:(q, i) => { if (q === 'take') { go = !i; return; } P.push(q === 'q2' ? stIdx({ ans:s.ans || [], cur:P }, c, 1)[i] : i); if (P.length >= stvNeed(k, s.ch)) stvSitDone(k, P); }, done:() => { if (s.bk) stvDone(k); else if (!go) toast('管家在外面等，準備好了再點一次事務所'); renderAll(); save(); } }); }   // 還沒選完就關掉：從頭再演；選完了只補演後面
   if (s.op && !s.bk) { V.pan = V.look = null; return STP.open('open', { k, ch:s.ch, w:(s.ans || [])[0], pick:(q, i) => stvGive(k, stvOffer(k), i), done:() => { if (s.op) stvGive(k, stvOffer(k), 1); renderAll(); save(); } }); }   // 選了當場就排，最後幾秒關掉遊戲也算數
   if (!stvHome(h)) { toast(at === 'office' ? `等${h.name}回來再聽他說` : `鐵匠在等${h.name}，等他回來再一起去`); return false; }   /* 鐵匠頁照常打開 */ return stvEnd(k); }
+// 伯爵家選完的那一下：一次記好（中間那題不先記），不經過勇者、他也不會受傷
+function stvSitDone(k, P){ const s = stvMe(k), ch = s.ch; s.sn = ch + 1; s.cur = []; P.forEach((i, si) => QH.story(i, { k, ch, si, idx:[0, 1, 2], no:{} })); s.op = 0; save(); }
 function stvGive(k, o, i){ if (!o) return; const ch = o.story.ch, w = STV_WHO[k], n = `「${STORY[k].n}・第 ${ch + 1} 章：${STORY[k].ch[ch].n}」`;
   if (i === 0 && S.queue.length < Q_MAX) { ev('good', '故事', `${w}把${n}交給你，排進行程了`); mComp = null; enqueue(o); } else ev('good', '故事', i === 0 ? `排程滿了，${w}的${n}先放在委託板上` : `${w}的${n}在委託板上`); if (typeof stMyst === 'function') stMyst(); save(); }
 // 一之一、整局第一次（v23.13，方絢 12/23 看過順序表說可以；細跑 12 次有人整局沒發現）：鏡頭慢慢移到鐵匠鋪 → 老葛走出來招手喊你 → 開著教學的話亮黃框 → 10 秒沒理就移回去，「！」和待辦留著
@@ -407,7 +415,9 @@ function stvFin(k){ const s = stvMe(k); if (s && s.dq && (s.cur || []).length >=
 const stvOn = m => !!(m && m.story && stvHas(m.story.k, m.story.ch));
 const stvPause = h => !!(STV_Q && performance.now() - STV_Q < 20000 && h && stvOn(h.mission));   // 輪到演、你正好開著別的：他最多站著等 20 秒
 // 三、回來：傍晚那一段（最後一章是結局）。看完才開始算下一章的等待
-function stvEnd(k){ const s = stvMe(k), b = s && s.bk; if (!b) return false; V.pan = V.look = null; const c = b.c || 0, C = STORY[k].ch[c]; return STP.open('back', { k, ch:c, i:b.i, x:b.x, g:b.g, sm:b.sm, rc:b.rc, day:b.d === dk() && !b.off && hourOf() >= 17, done:() => { s.bk = null; if (b.wt) s.next = Math.max(s.next || 0, S.day + b.wt); if (!C.last) ev('good', '故事', stvBack(k, b)); if (C.after) ev('warn', '故事', C.after); stFlush(b); if (C.last) say(pickS(['結束了……吧', '這件事我會一直記得', '原來是這樣'])); renderAll(); save(); } }); }
+function stvEnd(k){ const s = stvMe(k), b = s && s.bk; if (!b) return false; V.pan = V.look = null; const c = b.c || 0; return STP.open('back', { k, ch:c, i:b.i, x:b.x, g:b.g, sm:b.sm, rc:b.rc, day:b.d === dk() && !b.off && hourOf() >= 17, done:() => { stvDone(k); renderAll(); save(); } }); }
+// 看完了：開始算下一章的等待，寫進案件簿
+function stvDone(k){ const s = stvMe(k), b = s && s.bk; if (!b) return; const C = STORY[k].ch[b.c || 0]; s.bk = null; if (b.wt) s.next = Math.max(s.next || 0, S.day + b.wt); if (!C.last) ev('good', '故事', stvBack(k, b)); if (C.after) ev('warn', '故事', C.after); stFlush(b); if (C.last) say(pickS(['結束了……吧', '這件事我會一直記得', '原來是這樣'])); }
 const stvDqK = () => STV_K.find(k => { const s = stvMe(k); return !!s && !!s.dq; }) || '';   // 哪一條還有沒問到的題目
 function stvTick(){ if (!S || performance.now() < 6000 || STP.on) return; const h = H(); if (!h) return; const q = stvDqK(); if (STV_Q && !q && !stvOn(h.mission)) STV_Q = 0;
   const e = S.stvD === dk() ? '' : stvList().find(k => { const b = stvMe(k).bk; return b && !b.off; });   // 一天傍晚只自己演一個結尾，另一個隔天，或點「！」馬上看
