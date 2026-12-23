@@ -3187,6 +3187,8 @@ function misPg(h){ const o = h.mission; if (!o) return '';
   let pg = '';
   if (typeof SCN !== 'undefined' && SCN && !SCN.off && typeof mPhase === 'function' && mPhase(h) === 'work' && typeof scnCnt === 'function') pg = scnCnt();
   else if (o.lv && o.lv.w && typeof wqTxt === 'function') pg = wqTxt(o);   // 救人、護送、調查這類照走到哪寫（js/wildmis.js）
+  else if (o.lv && o.lv.sp && o.lv.sp.length) pg = `${skGath(o) ? '採到' : '找了'} ${o.lv.sp.filter(p => p.d).length}/${o.lv.sp.length} 處`;   // 晚上、早上也跟白天寫同一種，不改寫打倒幾隻
+  else if (o.lv && o.lv.total && scnType(o) === 'probe') pg = `線索 ${Math.min(3, o.lv.clue || 0)}/3`;
   else if (o.lv && o.lv.total) pg = `打倒 ${o.lv.kills || 0}/${o.lv.total}`;
   if (o.lv && o.lv.done && h.dlv && h.dlv.k === 'rescue') pg = h.dlv.pet ? `牽${h.dlv.pet === 'cow' ? '牛' : '羊'}走回村子大門` : h.dlv.dest === 'vil' ? '帶人走回村子大門' : '帶人走回王都';   // v22.05
   return pg; }
@@ -3219,21 +3221,22 @@ QH.giveup = (i, d) => { const h = H(), o = h.mission; if (!o || !o.lv || o.lv.do
 // 任務頁「正在做」（排程下面，草圖_叫回來.png）
 let RC_ARM = 0;   // 按了「叫回來」、還沒確認的那件（記委託的 id，換一件就不算）
 // §F3-序-卡（方絢 12/23「這段要優化」）：進度的字和「他頭上那行」同一個（misPg）；字裡有 3/8、60% 就畫進度條，沒有（正在找人）就只寫字
-function tmBar(pg){ const m = /(\d+)\s*[\/／]\s*(\d+)/.exec(pg), q = /(\d+)%/.exec(pg), r = q && (!m || q.index < m.index) ? q[1] / 100 : m && +m[2] ? m[1] / m[2] : null;
+function tmBar(pg){ const m = /(\d+)\s*[\/／]\s*(\d+)/.exec(pg), q = /(\d+)%/.exec(pg), r = /剩/.test(pg) ? null : m && +m[2] > 1 ? m[1] / m[2] : q && !m ? q[1] / 100 : null;   // 「魔王剩 60%」是還剩多少，不畫；「收成 80%・打倒 3/8」畫打倒的；只有 1 隻的不畫
   return pg ? `<div class="tmcp">${r == null ? '' : `<span class="tmcb"><i style="width:${clamp(r * 100, 0, 100)}%"></i></span>`}<b>${esc(pg.replace(/(\d)\/(\d)/g, '$1／$2'))}</b></div>` : ''; }
 function tmCard(h){ const o = h.mission, k = h.act === 'mission' && tmKind(o);
+  if (RC_ARM && (!o || k !== 'open')) RC_ARM = 0;
   if (!o || !(k || (!o.rescue && !o.favor && (h.act === 'mission' || h.dayOut)))) return '';
   const w = !k && typeof mWin === 'function' ? mWin(o) : null, nt = !k && typeof nightJob === 'function' && nightJob(o), wp = k && typeof withPerson === 'function' && withPerson(o), L = o.lv || {}, el = tmEl(o), sh = tmShow(o);
   const tag = wp ? ['', '做到完'] : k === 'timed' ? ['r', `剩 ${h.actDays} 週`] : k ? ['', '不限時'] : ['', nt && w ? `晚上 ${fmtH(w[0])} 上工` : '做到完'];   // §F3-序 v23.04：不用打的、晚上才上工的也列
   const note = wp ? '天黑也不回家，陪到最後' : k === 'timed' ? '時間到沒做完就失敗' : k ? `第 ${el} 週・預計 ${sh} 週` : h.dayOut ? '白天先去打怪，傍晚回來' : '';
   const can = k === 'open' && !wp && !L.done, arm = can && RC_ARM && RC_ARM === (o.id || 1);
-  return `<div class="pb ns qk qs4 tmc${k === 'timed' && !wp ? ' risk' : ''}"><div class="q4h"><span class="qsi">${qIcon(o, !!o.ag)}</span><div><b>${esc((o.n || '').replace(/^[^：]*：/, ''))}</b></div><span class="tmct ${tag[0]}">${tag[1]}</span></div>
+  return `<div class="pb ns qk qs4 tmc${k === 'timed' && !wp ? ' risk' : ''}"><div class="q4h"><span class="qsi">${qIcon(o, !!o.ag)}</span><div><b>${esc(o.ag === 'arena' ? o.n || '' : (o.n || '').replace(/^[^：]*：/, ''))}</b></div><span class="tmct ${tag[0]}">${tag[1]}</span></div>
     ${k ? tmBar(misPg(h)) : ''}${arm ? `<div class="tmcq"><span>叫他回來，這件就放棄了，沒有報酬</span><div><button class="pb r" data-b="recall">叫回來</button><button class="pb" data-b="recallno">繼續做</button></div></div>`
       : note || can ? `<div class="tmcf"><span>${note}</span>${can ? '<button class="pb" data-b="recall">叫回來</button>' : ''}</div>` : ''}</div>`; }
 function tmRecall(){ const h = H(), o = h.mission; if (h.act !== 'mission' || tmKind(o) !== 'open' || (typeof withPerson === 'function' && withPerson(o))) { RC_ARM = 0; return; }
   if (RC_ARM !== (o.id || 1)) { RC_ARM = o.id || 1; return; }
   RC_ARM = 0; if (typeof taCut === 'function' && taCut()) { toast('他已經要回去了'); return; }   // §D4-4：性格動作演到一半，先照算
-  if (o.lv && o.lv.endWait) return; tmQuit(h, o, 'boss'); say(pickS(['好，我回去了', '收到，馬上回去'])); }
+  if (o.lv && o.lv.endWait) { toast('快打完了，等一下'); return; } tmQuit(h, o, 'boss'); say(pickS(['好，我回去了', '收到，馬上回去'])); }
 
 // ---------- v21.28 退休照「預計年資」（開發者 12/11 下午，清單 93～97）----------　§J5-1 §A1-3
 // 簽約時抽一個基本年資（約 8 年，看性格），之後照受傷和舊傷、心情和壓力、信任和陪伴、戀愛結婚加減，落在 6～10 年。數字都是暫定。
