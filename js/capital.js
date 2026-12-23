@@ -79,8 +79,9 @@ function capArt(b, night){ return b.id === 'branch' ? CA.branch(capOn() ? (night
 function drawCapital(now, h){ const a = CAP.x0, b = CAP.x1 + 14, G = CAPG, ST = CAPST(), hr = hourOf() % 24, night = hr >= 19 || hr < 6, dark = hr >= 18 || hr < 7.5;
   { const dt = clamp((now - CAP_LT) / 1000, 0, .1); CAP_LT = now; if (!S.paused) CAP_T += dt * clamp(G_MUL, 0, 3); }
   const hw = 180 / cam.z + 10, see = (x, w) => a + x + w > cam.x - hw && a + x < cam.x + hw;
-  ctx.fillStyle = VC.sky1; ctx.fillRect(a, -2000, b - a, 2000 + G[2]);
-  { const y0 = Math.floor(G[2] - 110), y1 = Math.ceil(G[0] + 8 + 3 * DH + 64), x0 = Math.floor(a), x1 = Math.ceil(b), o = bgCache('cap', [x0, x1, y0, y1].join(), x0, y0, x1 - x0, y1 - y0, 1, () => capBase(a, b, G, ST)); if (!bgBlit(o)) capBase(a, b, G, ST); }   // v22.35：先畫好存起來
+  sc4CapBack(a, b, now, G);   // 天空、遠山、外城牆、一整片屋頂（scene4.js）
+  { const y0 = Math.floor(G[2] - 136), y1 = Math.ceil(G[0] + 8 + 3 * DH + 64), x0 = Math.floor(a), x1 = Math.ceil(b), o = bgCache('cap', [x0, x1, y0, y1].join(), x0, y0, x1 - x0, y1 - y0, 1, () => capBase(a, b, G, ST)); if (!bgBlit(o)) capBase(a, b, G, ST); }   // v22.35：先畫好存起來
+  sc4CapMid(a, b, now, G); sc4Lawn(now, a, b, G);   // 塔頂的旗子、萬家燈火、大街前面的草地
   const tr = (x, t) => see(x - 12, 24) && akPut(ctx, CA.tree(), a + x, G[t] - 5), bd = (x, t) => see(x - 15, 30) && akPut(ctx, CA.bed(), a + x, G[t] - 4);
   [126, 160, 244, 466, 500, 560, 660, 720, 770].forEach(x => tr(x, 2)); [222, 480, 530, 640, 690, 745].forEach(x => bd(x, 2));
   [38, 664, 690, 756, 780].forEach(x => tr(x, 1)); [20, 700, 768].forEach(x => bd(x, 1));
