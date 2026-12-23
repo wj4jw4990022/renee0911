@@ -200,7 +200,7 @@ function slotFor(h, it){ if (it.slot !== 'acc') return it.slot; const g = gearOf
 function dollImg(h){   // 衣服照職業、頭部統一（不戴帽子）；武器拿在身體右邊、壓到手一點點像握著（11/30 16:13、16:16）
   const B = kenGrid(h, null), W = 44, HH = 26, o = document.createElement('canvas'); o.width = W; o.height = HH; const c = o.getContext('2d');   // v18.34：留空間給超出頭框的頭髮（包包頭、雙馬尾）
   const put = (G, ox, oy) => G.forEach((r, y) => r.forEach((col, x) => { if (col) { c.fillStyle = col; c.fillRect(ox + x, oy + y, 1, 1); } }));
-  (B.ex || []).forEach(([x, y, col]) => { c.fillStyle = col; c.fillRect(4 + x, 5 + y, 1, 1); }); put(B, 4, 5); let br = 0; B.forEach(r => r.forEach((col, x) => { if (col) br = Math.max(br, x); }));
+  (B.ex || []).forEach(([x, y, col]) => { c.fillStyle = col; c.fillRect(4 + x, 5 + y, 1, 1); }); put(B, 4, 5); clwBackCells(B, h).forEach(([x, y, col]) => { c.fillStyle = col; c.fillRect(4 + x, 5 + y, 1, 1); });   /* §B6-1 */ let br = 0; B.forEach(r => r.forEach((col, x) => { if (col) br = Math.max(br, x); }));
   const g = gearOf(h).w && gearGrid(wTypeOf(h), topAb(gearOf(h).w));
   if (g) { const P = holdOf(g, wTypeOf(h), br); put(P.G, 4 + P.x, 5 + P.y); if (P.arm) armUp(B, P.arm, (x, y, col) => { c.fillStyle = col; c.fillRect(4 + x, 5 + y, 1, 1); }); }   // 往左壓 4 格（弓 2 格），像握在手上（16:16）
   const d = c.getImageData(0, 0, W, HH).data; let x0 = W, y0 = HH, x1 = 0, y1 = 0;

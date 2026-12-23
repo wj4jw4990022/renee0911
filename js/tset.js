@@ -2,7 +2,7 @@
 // 勇者經紀人 · tset.js：v22.04 裝備套裝（開發者 12/15，docs/勇者經紀人_裝備套裝_討論.md、草圖/草圖_套裝畫面三張.png）
 // 套-0 每區一套（7 套）；套-1 衣服、護額、手套、鞋子 4 件，湊 2 件、4 件兩段；套-2 打造防具時加好料放「同一區的精英素材」做成套裝件（副本做好的區除外，SET_DUN）、那區精英怪掉的防具三成是套裝件、拍賣會偶爾有；
 // 套-3 稀有度、強化、方塊照舊，套裝加成固定；套-4 兩段都加數字；套-5 只有你能做，事務所付錢，他不開口；套-6 只在 4 件湊齊演一次；套-7 套裝件是事務所的，借他穿，他離開時留下來給下一代；
-// 套-8 平常走路圖不變，只有湊齊那次演出時看得到整套。裝備上 it.set＝哪一區（0～6）；不穿的放事務所的套裝櫃 S.setBox
+// 套-8 他身上的衣服都不變，湊齊那次演出也不換色（方絢 12/23）。裝備上 it.set＝哪一區（0～6）；不穿的放事務所的套裝櫃 S.setBox
 'use strict';
 const SET_SLOTS = ['body', 'head', 'hand', 'foot'];
 // k：hpp 血量%、atkp 攻擊%、mpp 魔力%（照他本來的魔力算）、其他照九種能力（都是 %）
@@ -95,22 +95,18 @@ function setStamp(h, it, st, cb){ const z = setOf(it); let done = false; const e
   const sk = e => { e.stopPropagation(); e.preventDefault(); end(); }; B.addEventListener('click', sk, true);
   const t1 = setTimeout(end, 2300); }
 
-// ---------- 4 件湊齊的演出（草圖③）：他走到事務所門口 → 護額、衣服、手套、鞋子一件一件亮起換色 → 原地轉一圈、腳下光圈 → 名字卡落下＋泡泡；之後走路圖回到平常 ----------
-function setGrid(h, z, upto){ const G0 = kenGrid(h), G = G0.map(r => r.slice()); G.ex = (G0.ex || []).map(p => p.slice()); const [c0, c1, c2] = SET_D[z].c, OL = KEN_COL['#'];
-  const cnt = {}; for (let y = 5; y <= 8; y++) for (let x = 5; x <= 10; x++) { const c = G0[y][x]; if (c && c !== OL) cnt[c] = (cnt[c] || 0) + 1; }
-  const skin = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
-  const shade = c => { const v = parseInt((c || '#808080').slice(1), 16), L = ((v >> 16) & 255) * .3 + ((v >> 8) & 255) * .59 + (v & 255) * .11; return L > 150 ? c0 : L > 80 ? c1 : c2; };
-  const P = [];
-  P.push(() => { let y0 = -1; for (let y = 2; y <= 8 && y0 < 0; y++) if (G0[y].some(c => c === skin)) y0 = y; if (y0 < 0) return; for (let x = 0; x < 16; x++) if (G[y0][x] && G[y0][x] !== OL) G[y0][x] = x % 3 ? c1 : c0;
-    if (G[y0 + 1]) for (let x = 0; x < 16; x++) if (G0[y0 + 1][x] && G0[y0 + 1][x] !== OL && G0[y0 + 1][x] !== skin && (x <= 4 || x >= 11)) G[y0 + 1][x] = c2; });
-  P.push(() => { for (let y = 10; y <= 13; y++) for (let x = 0; x < 16; x++) { const c = G0[y][x]; if (c && c !== OL && c !== skin && !(y >= 11 && (x <= 3 || x >= 12))) G[y][x] = shade(c); } });
-  P.push(() => { for (let y = 11; y <= 14; y++) for (let x = 0; x < 16; x++) { const c = G0[y][x]; if (c && c !== OL && (x <= 4 || x >= 11) && (c === skin || y >= 12)) G[y][x] = y === 14 ? c2 : c1; } });
-  P.push(() => { for (let y = 14; y <= 15; y++) for (let x = 0; x < 16; x++) { const c = G0[y][x]; if (c && c !== OL && (y === 15 || x <= 6 || x >= 9)) G[y][x] = y === 15 ? c2 : c1; } });
-  P.slice(0, upto).forEach(f => f()); return G; }
+// ---------- 4 件湊齊的演出（草圖③）：他走到事務所門口 → 護額、衣服、手套、鞋子一件一件閃一下 → 原地轉一圈、腳下光圈 → 名字卡落下＋泡泡 ----------
+// 他身上的衣服不變色（方絢 12/23「套裝不用換衣服」），穿上那一件時那個部位閃白一下（setFlash）
+function setGrid(h){ const G0 = kenGrid(h), G = G0.map(r => r.slice()); G.ex = (G0.ex || []).map(p => p.slice()); G.back = clwBackCells(G0, h);   /* §B6-1 背後的箭筒、水晶球、短刀 */ return G; }
+// 第 n 件（1 護額、2 衣服、3 手套、4 鞋子）穿上的那一下：只有那個部位變白，k＝多白
+function setFlash(G0, n, k){ const G = G0.map(r => r.slice()); G.ex = G0.ex; G.back = G0.back; const [y0, y1] = [[3, 5], [10, 13], [11, 14], [14, 15]][n - 1], OL = KEN_COL['#'];
+  const wh = c => { const v = parseInt(c.slice(1), 16); return '#' + [16, 8, 0].map(b => { const q = (v >> b) & 255; return Math.round(q + (255 - q) * k).toString(16).padStart(2, '0'); }).join(''); };
+  for (let y = y0; y <= y1; y++) for (let x = 0; x < 16; x++) { const c = G[y][x]; if (c && c !== OL && c[0] === '#' && c.length === 7 && (n !== 3 || x <= 4 || x >= 11) && (n !== 2 || (x > 3 && x < 12))) G[y][x] = wh(c); }
+  return G; }
 function setDrawHero(g, G, x, yb, f, flip){ const W = kenWalk(G, f), dy = f % 2 === 0 ? 1 : 0;
   g.save(); if (flip) { g.translate(Math.round(x) * 2 + 16, 0); g.scale(-1, 1); }
   W.forEach((r, y) => r.forEach((c, xx) => { if (c) { g.fillStyle = c; g.fillRect(Math.round(x) + xx, yb - 17 + y, 1, 1); } }));
-  (G.ex || []).forEach(([xx, y, c]) => { if (c) { g.fillStyle = c; g.fillRect(Math.round(x) + xx, yb - 17 + y + dy, 1, 1); } }); g.restore(); }
+  [...(G.ex || []), ...(G.back || [])].forEach(([xx, y, c]) => { if (c) { g.fillStyle = c; g.fillRect(Math.round(x) + xx, yb - 17 + y + dy, 1, 1); } }); g.restore(); }
 function setFullShow(h, z){ if (!h || h !== H()) return;
   const d = SET_D[z], line = pick(SET_SAY).replace('{set}', d.n);
   openPop(`<div class="tsfs" style="--s0:${d.c[0]};--s1:${d.c[1]};--s2:${d.c[2]}"><canvas width="150" height="84"></canvas><div class="tscard">${esc(d.n)}・湊齊了！</div><div class="tsbub">${esc(line)}</div></div>
@@ -119,7 +115,7 @@ function setFullShow(h, z){ if (!h || h !== H()) return;
   const box = $('mBox').querySelector('.tsfs'), cv = box.querySelector('canvas'), g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
   const st = Math.max(1, Math.min(4, typeof ofStage === 'function' ? ofStage() : 1)), fk = 'office_' + st, F = typeof BFRONT !== 'undefined' && BFRONT[fk], im = typeof BFIMG !== 'undefined' && BFIMG[fk];
   const PT = Array.from({ length:14 }, (_, i) => ({ x:58 + (i * 37) % 36, y:72 - (i * 13) % 10, v:.012 + (i % 4) * .004, p:i * 70 })), t0 = performance.now(), Tw = 1500, Tl = 2000, Tp = 520, Ts = Tl + Tp * 4, Te = Ts + 1300;
-  let skip = 0, raf = 0, said = 0;
+  let skip = 0, raf = 0, said = 0; const G0 = setGrid(h);
   const frame = now => { if (!cv.isConnected) { cancelAnimationFrame(raf); return; } const t = skip ? Te + 2000 : now - t0;
     g.clearRect(0, 0, 150, 84); g.fillStyle = '#bfe3f2'; g.fillRect(0, 0, 150, 60); g.fillStyle = '#7bc061'; g.fillRect(0, 60, 150, 24); g.fillStyle = '#5c9a4a'; g.fillRect(0, 60, 150, 2); g.fillStyle = '#c9a26c'; g.fillRect(0, 66, 150, 8);
     if (F && im && im.complete && im.naturalWidth) { const hh = 56, w = F[0] * hh / F[1]; g.drawImage(im, Math.round(100 - w / 2), 66 - hh, Math.round(w), hh); }
@@ -127,8 +123,8 @@ function setFullShow(h, z){ if (!h || h !== H()) return;
     const upto = t < Tl ? 0 : Math.min(4, Math.floor((t - Tl) / Tp) + 1), spin = t >= Ts && t < Te, flip = spin ? Math.floor((t - Ts) / 160) % 2 === 1 : false;
     if (t >= Ts) { const k = Math.min(1, (t - Ts) / 400); g.strokeStyle = d.c[1]; g.lineWidth = 1; g.beginPath(); g.ellipse(hx + 8, 74, 4 + 10 * k, 1.5 + 2.5 * k, 0, 0, Math.PI * 2); g.stroke(); g.strokeStyle = d.c[0]; g.beginPath(); g.ellipse(hx + 8, 74, 2 + 7 * k, 1 + 1.5 * k, 0, 0, Math.PI * 2); g.stroke();
       PT.forEach(p => { const a = ((t - Ts - p.p) * p.v) % 40; if (t - Ts < p.p) return; g.fillStyle = p.x % 2 ? d.c[0] : d.c[1]; g.fillRect(Math.round(p.x - 2), Math.round(p.y - a), d.fx === 'snow' || d.fx === 'bubble' ? 2 : 1, d.fx === 'straw' || d.fx === 'silk' ? 3 : 2); }); }
-    setDrawHero(g, setGrid(h, z, upto), hx, 75, f, walking ? false : flip);
-    if (upto > 0 && upto <= 4 && t < Ts) { const k = (t - Tl) % Tp; if (k < 180) { const ys = [[60, 66], [64, 72], [66, 74], [71, 76]][upto - 1]; g.fillStyle = 'rgba(255,255,255,' + (.7 - k / 260) + ')'; g.fillRect(hx - 1, ys[0] - 4, 18, ys[1] - ys[0]); } }
+    const fk2 = (t - Tl) % Tp, lit = upto > 0 && t < Ts && fk2 < 320 ? setFlash(G0, upto, .8 - fk2 / 520) : G0;
+    setDrawHero(g, lit, hx, 75, f, walking ? false : flip);
     if (t >= Te) { box.classList.add('tsend'); if (!said) { said = 1; try { say(line); } catch (e) {} } }
     if (t < Te + 2000) raf = requestAnimationFrame(frame); };
   box.onclick = () => { skip = 1; box.classList.add('tsskip'); };
