@@ -37,7 +37,7 @@ function llReplan(h, at){ const z = at.z, o = z.ll, sad = famGrief(h) ? 1 : 0, w
 const llHold = () => { try { return tfBusy() || !!S.bq || (typeof tutCur !== 'undefined' && !!tutCur) || !!(S.tut && S.tut.line) || $('mission').classList.contains('on') || heroTalking() || !(G_MUL > 0); } catch (e) { return true; } };
 const llOther = () => (typeof TS !== 'undefined' && !!TS) || tfOther(1) || (typeof CH !== 'undefined' && !!CH) || (typeof WR !== 'undefined' && !!WR) || (typeof OW !== 'undefined' && !!OW) || !!V.exiting || !!V.look || !!V.st || sleeping();
 // 換到別的演出、他要走了：村民自己走開，不留在原地
-function llCut(){ const L = LL; if (!L) return; LL = null; LL_W.wait = LL_GAP; if (L.gone || L.inn) return;
+function llCut(){ const L = LL; if (!L) return; LL = null; LL_W.wait = LL_GAP; if (L.pal && L.pop && !L.popd) { const w = llWk(), i = w.ids.indexOf(L.pal); if (i >= 0) w.ids.splice(i, 1); }   /* 沒聊完：這週的次數還回去 */ if (L.gone || L.inn) return;
   if (L.k === 'chat' && L.p > L.t1 && !L.popd && !llHold() && !offline) say(LT_GO[llVi(H())]);   // 聊到一半有急事：說一聲，這次不加不減
   if (L.day) { llPut0(L); return; }
   if (L.n && L.vx != null && L.vis) LL_OUT = { n:L.n, x:L.vx, y:L.vy, dir:L.s }; else if (L.ev === 'ball' && L.kx != null) LL_OUT = { kid:L.pi, x:L.kx, y:L.y, dir:L.s }; else if (L.ev === 'cat') LL_OUT = { cat:1, x:L.cat.x, y:L.y, dir:L.cat.x < L.hx ? -1 : 1 };
@@ -50,7 +50,7 @@ function llFrame(now){ const W = LL_W, dt = Math.min(100, Math.max(0, now - (W.l
   if (LL_OUT) { const o = LL_OUT; if (heroMap(h) !== 'vil') LL_OUT = null; else if (!llHold()) { o.x += o.dir * TF_V * dt; if (Math.abs(o.x - cam.x) > 180 / cam.z + 30) { if (o.n) llBack(o.n, o.x); LL_OUT = null; } } }
   const hr = hourOf(); if (dt > 0 && G_MUL > 0 && !S.paused) { const r = (hr - W.lh) / dt; if (r >= 0 && r < .01) W.rate = W.rate ? W.rate * .95 + r * .05 : r; } W.lh = hr;   // 時鐘現在走多快（看你開幾倍速）
   llPopTick(h, dt);
-  const at = LL && LL.day ? llDayOk(h) ? { z:LL.z, k:'day' } : null : llWhere(h); if (!at || llOther()) { if (LL) llCut(); if (!at) W.z = null; return; }
+  const at = LL && LL.day ? llDayOk(h) ? { z:LL.z, k:'day' } : null : llWhere(h); if (!at || llOther() || LL && LL.day && S.bq) { if (LL) llCut(); if (!at) W.z = null; return; }
   if (W.z !== at.z || W.k !== at.k || W.id !== at.z.id) { if (LL) llCut(); W.z = at.z; W.k = at.k; W.id = at.z.id; W.wait = LL_FIRST[at.k] || 6000; }
   if (llHold()) return;
   if (at.z.with && !(at.k === 'tav' ? wmOn() : lzMeHere(h))) return;   // 等你也走到旁邊
@@ -96,7 +96,7 @@ const llNear = (hx, s) => S.npcs.some(n => { const p = vilPos.get(n.id); return 
 const llStop = (z, s) => z.k === 'pray' && s < 0 && !z.with ? 27 /* 蠟燭在左邊 12 格 */ : z.with && s === lzSide(z.k) ? 38 : z.k === 'horse' && s > 0 ? 40 /* 馬在右邊 18 格 */ : z.k === 'fish' ? 23 : 20;
 function llChatMake(h, at, L, vi){ if (llWet()) return null; const z = at.z, s = llSide(z), A = llFolk(h, s, llFresh); if (!A.length) return null;
   const pool = LT_CHAT[at.k], T = ntTopics().filter(t => LT_TOP[t.k] && llOld('top_' + t.k) >= LL_SEEN); let n, row;
-  if (T.length && chance(.6)) { const t = T[0]; n = pick(A); row = ['', llOne(t.to), ...LT_TOP[t.k], '']; L.seen = 'top_' + t.k; }   // 先說最近真的發生的事
+  if (T.length && chance(.6)) { const t = T[0]; n = pick(A); row = ['', llOne(t.to), ...LT_TOP[t.k]]; L.top = 1; L.seen = 'top_' + t.k; }   // 先說最近真的發生的事
   else { const can = r => A.filter(n => { const q = r[0].replace('+', ''); return (!q || (q === 'v' ? !NT_ROLE[n.role] : n.role === q)) && (!r[0].startsWith('+') || (n.aff || 0) >= 50); }), R = pool.filter(r => can(r).length); row = llPickOld(R, r => 'c_' + r[1].slice(0, 8)); if (!row) return null; n = pick(can(row)); L.seen = 'c_' + row[1].slice(0, 8); }
   llCome(L, h, n, s, llStop(z, s || 0)); llLeave(L, llTalk(L, h, n, vi, row, L.t1 + 250, 'v')); return L; }
 function llPalMake(h, at, w, L, vi){ L.n = at.n; L.s = 1; L.vx = V.x + 16; L.vy = V_WALK + VOFF[V.t || 0]; L.gone = 1;   // gone：朋友由 map.js lzGuest 畫，這裡不搬動他
@@ -132,7 +132,7 @@ function llEvMake(h, at, L, vi){ const z = at.z, wet = llWet(), kid = hourOf() <
   else if (k === 'hair') { t = llSay(L, 2600, [['h', hl]]); L.te = t; L.dur = t + 1400; }
   return L; }
 function llTavMake(h, at, w, L, vi){ const pal = at.z.k === 'tchat' && at.z.id !== 'tao' ? npc(at.z.id) : null, tao = npc('tao'), T = tao && tao.alive && !((tao.sick || 0) > dk()); L.inn = 1;
-  if (w === 'chat') { const me = pal && chance(.6) ? 'g' : T && llFresh(tao) && (at.z.id === 'tao' || chance(.65)) ? 't' : 'g', r = llPickOld(LT_CHAT[me === 't' ? 'tavT' : pal ? 'pal' : 'tavG'], r => 'c_' + r[1].slice(0, 8)), n = me === 't' ? tao : pal; L.seen = 'c_' + r[1].slice(0, 8); if (me === 't') { const e = llTalk(L, h, tao, vi, r, 200, 't'); L.dur = e + 300; L.te = L.dur - 900; return L; }
+  if (w === 'chat') { const me = pal && chance(.6) ? 'g' : T && (at.z.id === 'tao' /* 今晚就是找小莎聊：離開時一起跳，這裡不另外算 */ || llFresh(tao) && chance(.65)) ? 't' : 'g', r = llPickOld(LT_CHAT[me === 't' ? 'tavT' : pal ? 'pal' : 'tavG'], r => 'c_' + r[1].slice(0, 8)), n = me === 't' ? tao : pal; L.seen = 'c_' + r[1].slice(0, 8); if (me === 't' && at.z.id !== 'tao') { const e = llTalk(L, h, tao, vi, r, 200, 't'); L.dur = e + 300; L.te = L.dur - 900; return L; }
     L.dur = llSay(L, 200, [[me, llFill(r[1], n)], ['h', llFill(r[2 + vi], n)], [me, llFill(r[6], n)]]) + 600; L.te = L.dur - 900; return L; }
   const me = wmOn(), K = LL_EVK.tav.filter(k => llOld('e_' + k) >= LL_SEEN && !(k !== 'bard' && (me || !T))); if (!K.length) return llTavMake(h, at, 'chat', L, vi); const k = L.ev = pick(K), E = LT_EV[k]; L.seen = 'e_' + k; let t;
   if (k === 'bard') { t = llSay(L, 900, [['g', llOne(E.o)]]); L.tb = t; t = llSay(L, t + 2600, [['h', llOne(E.h[vi])]]); L.te = t + 800; L.dur = t + 1300; }
@@ -255,7 +255,7 @@ function llBadP(h, n){ if ((S.day < 1 && (S.gen || 1) === 1) || n.id === h.partn
 // 跳多少就真的加減多少；回傳真的變了多少
 function llGive(id, v){ const n = npc(id); if (!n || !n.alive) return 0; const b = n.aff, m = Math.max(.05, (.7 + .6 * hx(H(), 'X')) * compat(H(), n)); affAdd(id, v > 0 ? v / m : v); return Math.round(n.aff - b); }
 // 三句＋跳交情；回傳結束的時間
-function llTalk(L, h, n, vi, row, t, w){ const bad = L.bad = chance(llBadP(h, n)), cross = bad && llLow(h) && chance(.7), end = bad ? pick(LT_BAD[n.role] && chance(.6) ? LT_BAD[n.role] : LT_BAD['']) : row[6];
+function llTalk(L, h, n, vi, row, t, w){ const bad = L.bad = !L.top && chance(llBadP(h, n)), cross = bad && llLow(h) && chance(.7), end = bad ? pick(LT_BAD[n.role] && chance(.6) ? LT_BAD[n.role] : LT_BAD['']) : row[6];
   return llPopAt(L, h, n, bad ? -1 : 1, llSay(L, t, [[w, llFill(row[1], n)], ['h', cross ? pick(LT_CROSS[vi]) : llFill(row[2 + vi], n)], [w, llFill(end, n)]])) + 200; }
 function llPopAt(L, h, n, v, t){ L.pal = n.id; L.pn = n; L.pv = v; L.pop = [t, t + LL_POPT]; L.cues.push([t, () => { L.popd = 1; L.pv = llGive(n.id, v); SFX(v > 0 ? 'ui_pick' : 'ui_no', { v:.5 }); }]); return t + LL_POPT; }
 // 牌子：名字＋愛心＋1／裂開的灰心 −1（草圖_聊完跳出交情.png）；彈出來、停住、淡掉。加不上去了（已經滿了）只有愛心
@@ -265,31 +265,33 @@ function llPlate(name, v, x, y, el){ const t = v ? (v > 0 ? '+' : '−') + Math.
   ctx.fillStyle = '#3f2631'; ctx.fillRect(x0 - 2, -15, w + 4, 17); ctx.fillStyle = neg ? '#eef2f8' : '#fff6f0'; ctx.fillRect(x0, -13, w, 13); ctx.fillStyle = '#3f2631'; ctx.fillText(name, x0 + 4, -6); flPut2(neg ? llBrk() : flHeartC(), x0 + nw + 11, -2); if (t) { ctx.fillStyle = neg ? '#4d5f85' : '#d8304f'; ctx.fillText(t, x0 + nw + 18, -6); } ctx.restore(); }); }
 // ---------- 道別、離開酒館時跳（原本 22:00 悄悄加；看不到的照舊 22:00 加） ----------
 function llShow(name, v, x, y, id){ LL_PP = { name, v, x, y, id, p:0 }; SFX('ui_pick', { v:.5 }); }
-function llByeAff(n, x, y){ const z = S.lz; if (offline || !z || z.day !== dk() || z.done || z.affd || z.id !== n.id || !['chat', 'date'].includes(z.k)) return; z.affd = 1; llShow(n.name, llGive(n.id, z.k === 'date' ? 4 : 3), x, y - 34, n.id); }
+const llKey = z => z.k + '|' + (z.id || ''), llAffd = z => z.affd === llKey(z);   // 這一段（跟這個人）已經跳過、加過；改去找別人就重新算
+function llByeAff(n, x, y){ const z = S.lz; if (offline || !z || z.day !== dk() || z.done || llAffd(z) || z.id !== n.id || !['chat', 'date'].includes(z.k)) return; z.affd = llKey(z); llShow(n.name, llGive(n.id, z.k === 'date' ? 4 : 3), x, y - 34, n.id); }
 function llPopTick(h, dt){ if (LL_PP && !llHold() && (LL_PP.p += dt) > LL_POPT) LL_PP = null; const z = S.lz;
-  if (V.inside === 'tavern' && z && z.day === dk() && z.k === 'tchat' && !z.done && !z.affd && PIP.shown) { LL_TV = z; return; }
-  if (LL_TV && LL_TV !== z) LL_TV = null; if (LL_TV && heroMap(h) === 'vil' && !V.inside && !V.pk) { LL_TV = null; if (z.k === 'tchat' && !z.done && !z.affd && z.id && npc(z.id)) { z.affd = 1; llShow(npc(z.id).name, llGive(z.id, 2), null, 0); } } }
+  if (V.inside === 'tavern' && z && z.day === dk() && z.k === 'tchat' && !z.done && !llAffd(z) && PIP.shown) { LL_TV = z; return; }
+  if (LL_TV && LL_TV !== z) LL_TV = null; if (LL_TV && heroMap(h) === 'vil' && !V.inside && !V.pk) { LL_TV = null; if (z.k === 'tchat' && !z.done && !llAffd(z) && z.id && npc(z.id)) { z.affd = llKey(z); llShow(npc(z.id).name, llGive(z.id, 2), null, 0); } } }
 function llPopDraw(h){ const P = LL_PP; if (!P || llHold()) return; let x = P.x, y = P.y; if (x == null) { const q = villagePos(h); x = q[0]; y = q[1] - 34; } else if (typeof WR_N !== 'undefined' && WR_N && WR_N.n.id === P.id) x = WR_N.x; f3Top(() => llPlate(P.name, P.v, x, y, P.p)); }
 // ---------- 在路上、廣場遇到 ----------
-const llStay = () => !!(LL && LL.day), llSlow = () => LL && LL.day ? .1 : 1;   // 停下來聊的時候時鐘幾乎停住，不會聊到天黑
+const llStay = () => !!(LL && LL.day), llSlow = () => LL && LL.day ? .1 : Infinity /* 平常不能回 1：main.js 取最小的，會把養傷、特訓的快轉壓掉 */;   // 停下來聊的時候時鐘幾乎停住，不會聊到天黑
 const llDayOk = h => !offline && !!h && heroMap(h) === 'vil' && !V.inside && !V.exiting && !V.st && !V.pk && V.x != null && !wpUrgent(h) && !(h.bedDays > 0);
 // 他有沒有空：1＝可以停下來聊、2＝在趕路（邊走邊回一句）、0＝不要叫他
-function llFree(h){ if (!turnNpc() || WR || OW || V.inside || V.pk || V.st || V.x == null || heroMap(h) !== 'vil' || Math.abs(V.y - V_WALK) > 1 || llOther0() || llHold() || vCarry() || h.bedDays > 0 || hwOn(h) || famGrief(h) || llWhere(h)) return 0;
+function llFree(h){ if (!turnNpc() || WR || OW || V.inside || V.pk || V.st || V.x == null || heroMap(h) !== 'vil' || Math.abs(V.y - V_WALK) > 1 || llOther0() || llHold() || vCarry() || famGrief(h) || llWhere(h)) return 0; if (hwOn(h)) return V.mv ? 2 : 0;   /* 受傷走回來 */ if (h.bedDays > 0) return 0;
   const z = lzOn(h), walk = V.mv || !!LZ_W; if (z && !V.mv && !LZ_W && !(z.k === 'shop' && lzAt(h, 'shop'))) return 0;   // 正在祈禱、練習、跟朋友在一起：不去打斷
   if (V.exiting || meWith() || wpUrgent(h) || bigWait(h) || routineNow(h) || ['clinic', 'office'].includes(V.gk) || V.gk === 'home' && V.mv || !llIdle(h) || llWet()) return V.mv ? 2 : 0;
   return walk || z || !V.gk || V.gk === 'home' ? 1 : 0; }   // 沒事站在家門口、在街上閒晃也算有空
 const llIdle = h => ['home', 'idle', 'rest'].includes(h.act) || h.act === 'mission' && ['free', 'home'].includes(mPhase(h));   // 沒在工作：在家、委託還沒開始或今天收工了
 const llOther0 = () => (typeof TS !== 'undefined' && !!TS) || tfOther(1) || (typeof CH !== 'undefined' && !!CH) || !!V.look || sleeping();
-function llMeet(now, list, near){ const R = LL_NR, h = H(); if (offline || !h) return; const hr = hourOf();
-  if (R.rep) { if (now < R.rep.at) return; const t = R.rep.t; R.rep = null; if (!V.inside && heroMap(h) === 'vil') say(t); return; }
+function llMeet(now, list, near){ const R = LL_NR, h = H(); if (offline || !h) return; if (R.rep && (R.rep.h !== h.name || now > R.rep.at + 1000)) R.rep = null;   /* 隔太久（進屋了、換人了）就不講 */ const hr = hourOf();
+  if (R.rep) { if (now < R.rep.at) return; const t = R.rep.t; R.rep = null; if (!V.inside && heroMap(h) === 'vil' && !llHold()) say(t); return; }
   if (!near) { R.id = null; return; } if (R.id === near && now < R.next) return; const first = R.id !== near; R.id = near; R.next = now + 12000;   // 剛走到誰旁邊看一次，一直站在旁邊就 12 秒再看一次
   if (hr < 7 || hr > 21 || now - R.at < 15000 || NTS.id && now < NTS.until || BUB.cur || first && !chance(.6)) return; const e = list.find(([n]) => n.id === near), k = e && llFree(h); if (!k) return; const [n, p] = e;
   if (n.kidh || n.ret || (p.t || 0) !== (V.t || 0) || p.cl || p.in || (n.sick || 0) > dk() || ['rival', 'rival2', 'victim'].includes(n.role) || byeWait() === n) return;
-  if (k === 2) { const C = LT_HI.filter(r => !r[2] || hr < 10.5), r = pick(C); R.at = now; Object.assign(NTS, { id:n.id, t:llFill(r[0], n), until:now + 1900 }); NTS.next = now + 9000; R.rep = { t:r[1][llVi(h)], at:now + 2000 }; return; }
-  if (!llFresh(n) || guestIds().includes(n.id)) return; const L = llDayMake(h, n); if (!L) return; R.at = now; LL = L; LL_W.z = L.z; LL_W.k = 'day'; LL_W.id = undefined; llCount(n.id); llMem().seen[L.seen] = dk(); V.mv = false; V.left = L.s < 0; }
+  if (!llFresh(n)) return;   /* 這週聊滿了：村民不再對他開口 */
+  if (k === 2) { const C = LT_HI.filter(r => hwOn(h) ? r[2] === 2 : !r[2] || r[2] === 1 && hr < 10.5), r = pick(C); R.at = now; Object.assign(NTS, { id:n.id, t:llFill(r[0], n), until:now + 1900 }); NTS.next = now + 9000; R.rep = { t:r[1][llVi(h)], at:now + 2000, h:h.name }; return; }
+  if (guestIds().includes(n.id)) return; const L = llDayMake(h, n); if (!L) return; R.at = now; LL = L; LL_W.z = L.z; LL_W.k = 'day'; LL_W.id = undefined; llCount(n.id); llMem().seen[L.seen] = dk(); V.mv = false; V.left = L.s < 0; }
 function llDayMake(h, n){ const vi = llVi(h), [hx, hy] = villagePos(h), L = { z:{}, k:'chat', where:'day', day:1, p:0, dur:0, says:[], cues:[], s:0, hx, y:hy, n:null }, p = vilPos.get(n.id), T = ntTopics().filter(t => LT_TOP[t.k] && llOld('top_' + t.k) >= LL_SEEN); let row;
-  if (T.length && chance(.6)) { const t = T[0]; row = ['', llOne(t.to), ...LT_TOP[t.k], pick(['那就好。加油喔！', '哈哈，下次再跟我說。', '嗯，我們都替你高興。'].slice(0, t.k === 'hurt' || t.k === 'lose' ? 2 : 3))]; L.seen = 'top_' + t.k; }
-  else { row = llPickOld(LT_DAY.filter(r => { const q = r[0].replace('+', ''); return (!q || (q === 'v' ? !NT_ROLE[n.role] : n.role === q)) && (!r[0].startsWith('+') || (n.aff || 0) >= 50); }), r => 'c_' + r[1].slice(0, 8)); if (!row) return null; L.seen = 'c_' + row[1].slice(0, 8); }
+  if (T.length && chance(.6)) { const t = T[0]; row = ['', llOne(t.to), ...LT_TOP[t.k]]; L.top = 1; L.seen = 'top_' + t.k; }
+  else { row = llPickOld(LT_DAY.filter(r => { const q = r[0].replace('+', ''); if (q === 'd') return hourOf() < 17; return (!q || (q === 'v' ? !NT_ROLE[n.role] : n.role === q)) && (!r[0].startsWith('+') || (n.aff || 0) >= 50); }), r => 'c_' + r[1].slice(0, 8)); if (!row) return null; L.seen = 'c_' + row[1].slice(0, 8); }
   llCome(L, h, n, Math.sign(p.x - hx) || 1, 20); L.t2 = L.dur = llTalk(L, h, n, vi, row, L.t1 + 250, 'v') + 100; return L; }
 // 聊完、中途被叫走：村民從站的地方接著走他自己的路，不跳回原位
 function llPut0(L){ const p = L.n && vilPos.get(L.n.id); if (p) { p.x = L.vx; p.y = L.vy - VOFF[p.t || 0]; p.w = 1; } }
