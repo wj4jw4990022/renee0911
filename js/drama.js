@@ -148,7 +148,7 @@ function thDraw(){ const c = $('thCv'); if (!c || !DR) return; const h = H(), W 
     const fy = by + bh; g.fillStyle = '#b8643c'; g.fillRect(0, fy, W, Hh - fy); g.fillStyle = '#7a3a24'; for (let r = 0, y = fy; y < Hh; r++, y += 11) { g.fillRect(0, y, W, 1.2); for (let x = (r % 2) * 13; x < W; x += 26) g.fillRect(x, y, 1.2, 11); } } catch (e) {}   // 地板：磚一路鋪到底（定案草圖 01-01）
   { const x0 = 23, w = 134, hh = 50; g.fillStyle = '#3f2631'; g.fillRect(x0 - 1, CY - 1, w + 2, hh + 2); g.fillStyle = '#9a2433'; g.fillRect(x0, CY, w, hh); g.fillStyle = '#e8b84a'; g.fillRect(x0 + 5, CY + 5, w - 10, 1.5); g.fillRect(x0 + 5, CY + hh - 6.5, w - 10, 1.5); g.fillRect(x0 + 5, CY + 5, 1.5, hh - 10); g.fillRect(x0 + w - 6.5, CY + 5, 1.5, hh - 10);
     [x0 + 12, x0 + 20, x0 + w - 21, x0 + w - 13].forEach(x => g.fillRect(x, CY + hh / 2 - 1, 2, 2)); }
-  try { const y = CY + 3; g.drawImage(kenCanvas(ME_LOOK, 'idle', 0, 'normal'), KEN_OX, KEN_OY + 1, 16, 16, 58, y, 32, 32);
+  try { const y = CY + 3; g.drawImage(kenCanvas(ME_LOOK, 'idle', 0, 'normal'), 58 - KEN_OX * 2, y - (KEN_OY + 1) * 2, KEN_W * 2, KEN_H * 2);
     g.save(); g.translate(122, y); g.scale(-1, 1); g.drawImage(kenCanvas(h, 'idle', 0, exprOf(h)), KEN_OX, KEN_OY + 1, 16, 16, 0, 0, 32, 32); g.restore();
     const nm = EMO_OF[DR.emo || exprOf(h)] || EMO_OF.normal, s = nm && emoStrip(nm), bx2 = 96, by2 = CY - 21;   // 他頭上的說話圖示（白框、粗外框、下面尖角）
     g.fillStyle = '#3f2631'; g.fillRect(bx2, by2, 22, 18); g.fillRect(bx2 + 3, by2 + 18, 4, 3); g.fillStyle = '#fff'; g.fillRect(bx2 + 1.5, by2 + 1.5, 19, 15); g.fillRect(bx2 + 4, by2 + 16, 2, 2.5);

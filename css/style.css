@@ -3499,3 +3499,15 @@ button, .pb b, .pb small { text-wrap:balance; }
 #mBox .cx2 .cx2k { position:absolute; left:calc(50% + 48px); top:70px; font-size:20px; color:#fff7e0; text-shadow:2px 0 #3f2631,-2px 0 #3f2631,0 2px #3f2631,0 -2px #3f2631,2px 2px #3f2631,-2px -2px #3f2631,2px -2px #3f2631,-2px 2px #3f2631; } #mBox .cx2 .cx2k.bad { color:#ff8a7a; }
 /* §K4-6f v23.14（細跑第 25 條，方絢 12/23）：他的一生，「看一起的照片」「選下一代」固定在畫面最下面，上面的內容自己捲 */
 #end .bzbt.endfx { position:sticky; bottom:0; z-index:2; margin:auto -12px 0; padding:10px 12px calc(12px + env(safe-area-inset-bottom) / var(--z, 1)); background:#fff6e0; border-top:3px solid var(--ol); } #end > .ebd:has(.endfx) { padding-bottom:0; }
+
+/* §K5-1「你是誰」頁（方絢 12/23）：上面整條事務所、你站在裡面；五個頁籤；小圖放大 */
+#end .agpv { flex-direction:column; align-items:stretch; gap:8px; } #end .agpv canvas { width:100%; height:auto; aspect-ratio:86 / 40; box-sizing:border-box; background:#ecdebe; }
+#end .agpv small.agtg { color:#7a5ac8; text-align:center; font-size:12px; } #end .agpv > div.agnm { flex-direction:row; margin:0; } #end .agpv .agnm .agrd { background-color:#f7d76a; }
+#end .agtb { grid-template-columns:repeat(5, 1fr); }
+#end .agbx .agsw { gap:6px; display:grid; grid-template-columns:repeat(6, 40px); } #end .agbx .agsw button { width:40px; height:40px; }
+#end .agrp canvas { width:100%; height:auto; aspect-ratio:36 / 26; max-width:108px; } #end .aghp button { padding:2px; } #end .agg4.aghp canvas { width:72px; height:54px; }
+#end .agfp button { display:flex; flex-direction:column; align-items:center; gap:0; padding:3px 2px; background-color:#fff; font-size:13px; } #end .agfp button.on { background-color:#b9dcf7; } #end .agfp canvas { width:72px; height:54px; image-rendering:pixelated; }
+#end .agno { display:block; text-align:center; color:#6b452d; font-size:13px; }
+#end .agg3.agft { grid-template-columns:repeat(5, 1fr); gap:5px; } #end .agg3.agft canvas { width:60px; height:45px; }
+#end .agfp button { min-width:0; } #end .agfp canvas { flex:none; max-width:100%; } #end .agg3.agft canvas { width:100%; max-width:60px; height:auto; aspect-ratio:24 / 18; }
+#end .agfp canvas { margin-bottom:5px; } #end .agfp button { line-height:1.2; }
