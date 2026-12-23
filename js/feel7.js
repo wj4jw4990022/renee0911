@@ -5,8 +5,8 @@ function f7Care(k, E){ const D = LFED[k]; if (!D) return; const d0 = D.draw; D.d
   const run = f => { if (f) try { f(L, el, now, h, T.at); } catch (e) { if (!scnErr++) console.error(e); } };
   try { run(E.under); d0.apply(this, arguments); F7 = null; run(E.over); } finally { F7 = null; } }; }
 // 他和你的姿勢：原本畫他們的時候問這裡。回傳 { hop, dx, lean, sq, expr, armF, armB }
-{ const s0 = drawSprite; drawSprite = function(c, o, x, y, lying, now, opt){ const T = F7; if (!T || c !== ctx || lying || !(o === T.h || o === T.L.me)) return s0.apply(this, arguments);
-    const w = o === T.h ? 'h' : 'me', op = Object.assign({}, opt); let P = null; try { P = T.pose && T.pose(w, T.el, T.L, op, x); } catch (e) { if (!scnErr++) console.error(e); } P = P || {};
+{ const s0 = drawSprite; drawSprite = function(c, o, x, y, lying, now, opt){ const T = F7; if (!T || c !== ctx || lying || !(T.all || o === T.h || T.L && o === T.L.me)) return s0.apply(this, arguments);
+    const w = o === T.h ? 'h' : T.L && o === T.L.me ? 'me' : 'n', op = Object.assign({}, opt); let P = null; try { P = T.pose && T.pose(w, T.el, T.L, op, x, o); } catch (e) { if (!scnErr++) console.error(e); } P = P || {};
     const [u, q] = P.hop || [0, 0], X = Math.round(x + (P.dx || 0)), Y = y - u; T.at[w] = [X, y, Y]; ['lean', 'expr', 'left'].forEach(k => { if (P[k] != null) op[k] = P[k]; }); const sq = Math.max(q, P.sq || 0); if (sq) op.sq = sq;
     F7 = null; try { flSh(X, y, 8 - u * .4, .2); if (P.armB) flArm(o, X, Y, op.left ? 1 : -1, P.armB); const r = s0.call(this, c, o, X, Y, lying, now, op); if (P.armF) flArm(o, X, Y, op.left ? -1 : 1, P.armF); if (P.clap) flClap(o, X, Y, now, 1); return r; } finally { F7 = T; } }; }
 const f7Wave = (now, a = 3) => a + (Math.floor(now / 170) % 2 ? 2 : 0);   // 揮手
