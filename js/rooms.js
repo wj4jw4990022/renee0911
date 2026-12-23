@@ -63,12 +63,14 @@ const RM_BG = {
   cap(P, n){ RM_BG.cap0(P, n); const { q } = P, x = 77, y = 10; P.win(x, y, n, ['#b8484c', '#8c3238']); q(x + 1, y + 7, 6, 6, n ? '#2c2440' : '#a8a0a0'); q(x + 9, y + 7, 6, 6, n ? '#2c2440' : '#a8a0a0'); [[78, 18], [80, 16], [86, 17], [89, 19]].forEach(([a, b], i) => { q(a, b, 3, 23 - b, n ? '#4a3a58' : ['#c0503c', '#8a6a5a'][i % 2]); q(a + 1, b + 2, 1, 1, n ? '#f7c94a' : '#f4e6c4'); }); q(84, 11, 2, 12, '#a8703f'); q(78, 16, 14, 1, '#a8703f'); P.lamp(63, 12); },
   cap0(P){ const { q } = P; q(0, 0, 100, 46, '#efe6d4'); for (let x = 0; x < 100; x += 10) { q(x, 0, 5, 46, '#f7f0e2'); q(x, 0, 1, 46, '#dccfb4'); } for (let y = 9; y < 28; y += 9) for (let x = 7; x < 100; x += 20) { q(x, y, 1, 3, '#d8b45c'); q(x - 1, y + 1, 3, 1, '#d8b45c'); } P.dado(31, '#4c5e8c', '#364468', '#6478a8', '#d8a848'); P.crown('#364468', '#d8a848'); P.floor(['#8a5a3c', '#643c28', '#a8744e', '#784a30']); },
   // 你在事務所後面的小房間（左上小格）：灰藍牆、木護牆板、門和床中間一扇窗
-  me(P, n){ const { q } = P; q(0, 0, 100, 46, '#a4b4c8'); for (let x = 0; x < 100; x += 9) { q(x, 0, 1, 46, '#90a2b8'); q(x + 1, 0, 1, 46, '#b6c4d4'); } P.dado(31, '#c89a6c', '#9c7048', '#dcb488', '#ecc89c'); P.crown('#7a4a32', '#a86c48'); P.floor(RM_WOOD); P.win(31, 13, n, ['#e0b050', '#b08030']); },
+  me(P, n){ const { q } = P; q(0, 0, 100, 46, '#a4b4c8'); for (let x = 0; x < 100; x += 9) { q(x, 0, 1, 46, '#90a2b8'); q(x + 1, 0, 1, 46, '#b6c4d4'); } P.dado(31, '#c89a6c', '#9c7048', '#dcb488', '#ecc89c'); P.crown('#7a4a32', '#a86c48'); P.floor(RM_WOOD); P.win(31, 13, n, ['#e0b050', '#b08030']); P.lamp(86, 18); },
 };
 function rmCv(k){ const n = rNight() ? 1 : 0, ck = k + n; if (RMC[ck]) return RMC[ck]; const c = document.createElement('canvas'); c.width = 100; c.height = 54; RM_BG[k](rmPen(c.getContext('2d')), n); return RMC[ck] = c; }
-const rmBack = k => { ctx.drawImage(rmCv(k), 0, 0); RM_Q = rNight() ? [] : null; };
+const rmBack = k => { ctx.drawImage(rmCv(k), 0, 0); RM_Q = rmDark(1) ? [] : null; };
+// 屋裡要不要暗：晚上 19:00–06:00；睡著的畫面（z）多留到 07:00，不然他還在睡、房間卻全亮
+function rmDark(z){ return rNight() || (!!z && hourOf() % 24 < 7); }
 // 晚上先畫人、再蓋燈光，最後才畫泡泡和 z：畫背景時開始收，rmDimK 蓋完燈光就補畫。RM_LAST＝這一格已經自己暗過了（withme.js 左上小格不再蓋第二層）
-let RM_Q = null, RM_LAST = -1;
+let RM_Q = null, RM_LAST = -1, RM_KEY = '';   // RM_KEY＝這一格用的是哪一組燈光（pipScene 補上下的底色時分開記）
 function rmLater(now, f){ if (!RM_Q) return false; if (RM_Q.now == null) RM_Q.now = now; if (Math.abs(RM_Q.now - now) > 1000) { RM_Q = null; return false; } const m = ctx.getTransform(); RM_Q.push(() => { ctx.save(); ctx.setTransform(m); f(); ctx.restore(); }); return true; }
 // 單人房的小書架：他買了嗜好品就換成擺嗜好品（rHobby 畫在同一個地方）
 function rmBooks(){ hO(46, 15, 15, 2, '#c98a5a'); pR(46, 15, 15, 1, '#ffd09a'); [[46, 7, '#e84537'], [49, 5, '#f2c14e'], [52, 8, '#4a7aa8']].forEach(([x, h, k]) => { pR(x - 1, 13 - h, 5, h + 1, FINK); pR(x, 14 - h, 2, h - 1, k); }); pR(56, 7, 6, 7, FINK); pR(57, 10, 4, 3, '#bd6c4a'); pR(57, 7, 4, 3, '#6cc06c'); }
@@ -86,7 +88,7 @@ const RM_LIT = {
   single:{ a:.42, w:.08, L:[[64, 28, 36], [88, 36, 22]] }, singleZ:{ a:.5, w:.13, L:[[64, 29, 22]] },
   cot:{ a:.42, w:.09, L:[[54, 34, 36], [82, 36, 22]] }, cotZ:{ a:.5, w:.13, L:[[54, 34, 20]] },
   old:{ a:.42, w:.08, L:[[63, 12, 40], [54, 40, 24]] }, oldZ:{ a:.5, w:.12, L:[[63, 12, 20]] },
-  fri:{ a:.36, w:.08, L:[[63, 15, 42], [44, 38, 32]] }, friZ:{ a:.55, w:0, L:[[84, 16, 12]] },
+  fri:{ a:.36, w:.08, L:[[63, 15, 42], [44, 38, 32]] }, friS:{ a:.5, w:.12, L:[[63, 15, 20]] }, friZ:{ a:.55, w:0, L:[[84, 16, 12]] },   // friS＝他在這裡過夜；friZ＝民宅小卡：這家人熄燈睡了
   cap:{ a:.42, w:.08, L:[[65, 15, 40], [48, 40, 26]] }, capZ:{ a:.5, w:.12, L:[[65, 15, 20]] },
   dorm:{ a:.42, w:.08, L:[[80, 16, 40], [44, 38, 26]] }, dormZ:{ a:.5, w:.12, L:[[80, 16, 20]] },
   stable:{ a:.42, w:.09, L:[[54, 19, 36], [40, 42, 20]] }, stableZ:{ a:.5, w:.13, L:[[54, 19, 22]] },
@@ -95,11 +97,14 @@ const RM_LIT = {
   study:{ a:.42, w:.09, L:[[63, 28, 38], [40, 40, 22]] }, nurs:{ a:.34, w:.07, L:[[38, 17, 42], [44, 38, 30]] },
   clinic:{ a:.36, w:.06, L:[[30, 12, 36], [68, 38, 24]] },
 };
-function rmDimK(k, now){ const o = RM_LIT[k]; if (!o || !rNight()) return; const f = Math.floor(now / 300) % 2, ck = k + f; let c = RMC_LIT[ck];
+// 你自己的房間、分部（左上小格）的燈光
+Object.assign(RM_LIT, { me:{ a:.42, w:.08, L:[[88, 21, 34], [34, 38, 22]] }, meZ:{ a:.5, w:.12, L:[[88, 21, 20]] }, cap0:{ a:.36, w:.07, L:[[31, 21, 32], [70, 36, 28]] }, cap0B:{ a:.42, w:.08, L:[[82, 36, 30], [30, 36, 22]] }, cap0Z:{ a:.5, w:.12, L:[[40, 35, 20]] } });
+function rmLit(g0, k, now){ const o = RM_LIT[k], f = Math.floor(now / 300) % 2, ck = k + f; let c = RMC_LIT[ck];
   if (!c) { c = document.createElement('canvas'); c.width = 100; c.height = 54; const g = c.getContext('2d'), disc = (x, y, r) => { for (let j = -r; j <= r; j++) { const w = Math.round(Math.sqrt(r * r - j * j)); g.fillRect(x - w, y + j, w * 2 + 1, 1); } }, L = o.L.map(([x, y, r]) => [x, y, r + f]);
     g.fillStyle = `rgba(20,16,58,${o.a})`; g.fillRect(0, 0, 100, 54); g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.42)'; L.forEach(([x, y, r]) => [1, .74, .48].forEach(s => disc(x, y, Math.round(r * s))));
     g.globalCompositeOperation = 'source-over'; g.fillStyle = `rgba(255,160,60,${o.w})`; L.forEach(([x, y, r]) => { disc(x, y, Math.round(r * .8)); disc(x, y, Math.round(r * .45)); }); RMC_LIT[ck] = c; }
-  ctx.drawImage(c, 0, 0); RM_LAST = now; const q = RM_Q; RM_Q = null; if (q) q.forEach(f => f()); }
+  g0.drawImage(c, 0, 0); }
+function rmDimK(k, now){ if (RM_LIT[k] && rmDark(k.endsWith('Z') || k === 'friS')) { rmLit(ctx, k, now); RM_LAST = now; RM_KEY = k; } const q = RM_Q; RM_Q = null; if (q) q.forEach(f => f()); }
 // 他住的那一間（臥室）：z＝睡著了，只留一盞小燈
 const rmDim = (h, now, z) => rmDimK((h.house ? 'bed' : rentK(h) || 'cot') + (z ? 'Z' : ''), now);
 // 馬廄裡的馬：從欄杆後面探出頭，朝左看他；顏色跟遊戲裡的栗色馬一樣

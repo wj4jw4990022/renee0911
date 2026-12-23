@@ -99,7 +99,7 @@ function cbSick(h, now){ rmBack('cap'); RM('bed_house', 4, 48); RM('rug', 44, 51
   if (cbMe() && !S.agOut) drawSprite(ctx, bossP(), 40, 48, false, now, { moving:false, left:true, noEmo:true });
   if (A && A.who === 'doc') RM('doctor', 50 + 50 * out, 49 - (out > 0 ? Math.floor(now / 140) % 2 : 0));
   else if (A) (cbKin(h) || []).forEach((p, i) => drawSprite(ctx, p, 58 + i * 16 + 50 * out, 48, false, now, { moving:out > 0, left:t < 4400, noEmo:true, expr:'happy' }));
-  rmDimK(A ? 'cap' : 'capZ', now);   // 有人來看他時燈開著
+  rmDimK(A || (rNight() && !isNightNow()) ? 'cap' : 'capZ', now);   // 有人來看他、或還沒到睡覺時間（21:00）時燈開著
   if (A) { if (A.who !== 'doc' && t > 1500 && t < 4400) pBubble(22, 6, now, 'heart'); }
   else if (isNightNow()) rZ(24, 12, now); }
 const isNightNow = () => { const h = hourOf() % 24; return h >= 21 || h < 6; };

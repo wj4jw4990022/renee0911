@@ -70,7 +70,7 @@ function wmSnap(now){ WM_C.ok = false; const h = H(); if (!h || !wmOn() || S.agO
   if (!WM_C.out) for (const k of ['out', 'bak']) { const e = WM_C[k] = document.createElement('canvas'); e.width = 180; e.height = 62; }
   const b = WM_C.bak.getContext('2d'), o = WM_C.out.getContext('2d'), hs = HERO_SCR, ht = HERO_TOP, nb = typeof G5_PB !== 'undefined' ? G5_PB.length : 0; b.clearRect(0, 0, 180, 62); b.drawImage(cv, 0, 0, 180, 62, 0, 0, 180, 62);
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = false; ctx.beginPath(); ctx.rect(0, 0, 180, 62); ctx.clip(); ctx.clearRect(0, 0, 180, 62); ctx.translate(-2, 62 - 54 * 1.82 + 6); ctx.scale(1.82, 1.82);   // 跟事務所那格同一個大小
-  try { ctx.save(); PIP_DRAW[c.k](h, now, c); WM_C.ok = true; WM_C.t = now; WM_C.dim = RM_LAST === now; } catch (e) { if (!scnErr++) console.error(e); } finally { ctx.restore(); }
+  try { ctx.save(); RM_LAST = -1; PIP_DRAW[c.k](h, now, c); WM_C.ok = true; WM_C.t = now; WM_C.dim = RM_LAST === now; } catch (e) { if (!scnErr++) console.error(e); } finally { ctx.restore(); }
   o.clearRect(0, 0, 180, 62); o.drawImage(cv, 0, 0, 180, 62, 0, 0, 180, 62); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.clearRect(0, 0, 180, 62); ctx.drawImage(WM_C.bak, 0, 0); ctx.restore();
   HERO_SCR = hs; HERO_TOP = ht; if (typeof G5_PB !== 'undefined') G5_PB.length = nb; }
 { const d0 = drawPip; drawPip = function(now){ try { if (S) { wmTick(now); wmSnap(now); } } catch (e) { if (!scnErr++) console.error(e); } return d0.apply(this, arguments); }; }

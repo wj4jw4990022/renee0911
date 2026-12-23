@@ -3258,7 +3258,7 @@ const PIP_DRAW = {
   ug(h, now){ RM('bg_ug', 0, 54); const fl = Math.floor(now / 250) % 7 === 3 ? .4 : 1; ctx.fillStyle = `rgba(240,192,96,${.22 * fl})`; ctx.beginPath(); ctx.moveTo(50, 8); ctx.lineTo(26, 46); ctx.lineTo(74, 46); ctx.fill();   // 吊燈偶爾閃
     drawSprite(ctx, h, 30, 45, false, now, { moving:false }); RM('hooded', 64, 46); RM('ctable', 36, 50); },
   private(h, now){ RM('bg_private', 0, 54); if (Math.floor(now / 1500) % 2) pR(33, 22, 5, 9, '#784050'); },   // 窗簾後面的人影晃一下
-  visit(h, now, c){ const v = (c && c.sig) || 'eat'; if (h.kidGo && kidAt(h)) { const k = kidP(h.child); if (v === 'sleep') { rmBack('fri'); RM('bed_house', 4, 48); RM('rug', 44, 51); rLie(h, 17, now, 'blk_house'); rmDimK('friZ', now); rZ(24, 12, now); return; } akVisitBg(now); RM('picnic', 48, 53); drawSprite(ctx, h, 38, 45, false, now, { moving:false, expr:'happy' }); drawSprite(ctx, k, 66, 45, false, now, { moving:false, left:true, noEmo:true, expr:'happy' }); if (v === 'chat') { ctx.fillStyle = 'rgba(20,16,60,.3)'; ctx.fillRect(0, 0, 100, 54); } return; }   /* v21.57：去看出外闖蕩的孩子 */ akVisitBg(now);   // §美-1 v23.09（第 8 條）：老家照村子房子重畫（瓦片、磚腳、木柱、蘋果樹；煙囪照樣冒煙）
+  visit(h, now, c){ const v = (c && c.sig) || 'eat'; if (h.kidGo && kidAt(h)) { const k = kidP(h.child); if (v === 'sleep') { rmBack('fri'); RM('bed_house', 4, 48); RM('rug', 44, 51); rLie(h, 17, now, 'blk_house'); rmDimK('friS', now); rZ(24, 12, now); return; } akVisitBg(now); RM('picnic', 48, 53); drawSprite(ctx, h, 38, 45, false, now, { moving:false, expr:'happy' }); drawSprite(ctx, k, 66, 45, false, now, { moving:false, left:true, noEmo:true, expr:'happy' }); if (v === 'chat') { ctx.fillStyle = 'rgba(20,16,60,.3)'; ctx.fillRect(0, 0, 100, 54); } return; }   /* v21.57：去看出外闖蕩的孩子 */ akVisitBg(now);   // §美-1 v23.09（第 8 條）：老家照村子房子重畫（瓦片、磚腳、木柱、蘋果樹；煙囪照樣冒煙）
     if (v === 'sleep') { const wm = wmOn(); rmBack('old'); RM('pic', 34, 22); RM('bed_house', 4, 48); RM('rug', 44, 51); rLie(h, 17, now, 'blk_house'); if (wm) { wmMe(70, 48, now, { lie:true }); RM('bedroll', 71, 53); } rmDimK('oldZ', now); rZ(24, 12, now); if (wm) rZ(74, 26, now + 300); return; }   // 睡在小時候的房間；你陪他回來的話打地鋪
     if (v === 'yard') { const up = Math.floor(now / 500) % 2; wmMe(30, 45 - (1 - up), now, { expr:'happy' }); drawSprite(ctx, h, 48, 45 - up, false, now, { moving:false, expr:'happy' }); RM('dad', 64, 46); RM('bucket', 76, 49); return; }   // 早上幫爸爸做事
     if (v === 'tea') { wmMe(36, 46, now, { expr:'happy' }); drawSprite(ctx, h, 54, 45, false, now, { moving:false, expr:'happy' }); RM(famMomGone(h) ? 'dad' : 'mom', 70, 46); RM('picnic', 52, 53); RM('mug', 62, 46); return; }   // 下午陪媽媽喝茶
@@ -3489,11 +3489,11 @@ function pipScene(h, now, c, a){
   const { top:t0, bot } = houseBox(), k = Math.max(2, Math.min(3.6, (bot - t0) / 54)), top = Math.round(Math.max(t0, (t0 + bot - 54 * k) / 2)), x0 = Math.round(180 - 50 * k);
   ctx.save(); ctx.fillStyle = '#1a1424'; ctx.fillRect(0, 0, 360, SH);
   ctx.save(); ctx.beginPath(); ctx.rect(x0, top, 100 * k, 54 * k); ctx.clip(); ctx.translate(x0, top); ctx.scale(k, k);
-  try { (PIP_DRAW[c.k] || PIP_DRAW.home)(h, now, c); } catch (e) { if (!scnErr++) console.error(e); }
+  RM_LAST = -1; try { (PIP_DRAW[c.k] || PIP_DRAW.home)(h, now, c); } catch (e) { if (!scnErr++) console.error(e); }
   ctx.restore();
-  const key = c.k + '|' + (h.house ? 1 : 0) + '|' + (c.room || '') + '|' + (c.k === 'visit' ? c.sig : '');
+  const lit = RM_LAST === now ? RM_KEY : '', key = c.k + '|' + (h.house ? 1 : 0) + '|' + (c.room || '') + '|' + (c.k === 'visit' ? c.sig : '') + '|' + (lit || (rNight() ? 'n' : 'd')), px = lit ? x0 + 2 * k : 180;   // 日夜分開記；有燈光時改取左邊角落的顏色，不然會取到燈下最亮的地方
   let col = PIPF.col[key] || (c.k === 'banquet' ? ['#963c46', '#5e2e2a'] : null);   // §美-1 v23.09：晚宴正中間是吊燈，上下補的顏色直接用壁紙和地板的顏色
-  if (!col) { try { const d = cv.width / 360, at = y => ctx.getImageData(Math.round(180 * d), Math.round(y * d), 1, 1).data, A = at(top + 2), B = at(top + 54 * k - 2); col = PIPF.col[key] = [`rgb(${A[0]},${A[1]},${A[2]})`, `rgb(${B[0]},${B[1]},${B[2]})`]; } catch (e) { col = ['#1a1424', '#1a1424']; } }
+  if (!col) { try { const d = cv.width / 360, at = y => ctx.getImageData(Math.round(Math.max(1, px) * d), Math.round(y * d), 1, 1).data, A = at(top + 2), B = at(top + 54 * k - 2); col = PIPF.col[key] = [`rgb(${A[0]},${A[1]},${A[2]})`, `rgb(${B[0]},${B[1]},${B[2]})`]; } catch (e) { col = ['#1a1424', '#1a1424']; } }
   ctx.fillStyle = col[0]; ctx.fillRect(0, 0, 360, top + 1); ctx.fillStyle = col[1]; ctx.fillRect(0, top + 54 * k - 1, 360, SH);
   if (x0 > 0) { ctx.fillStyle = col[0]; ctx.fillRect(0, top, x0, 54 * k - 1); ctx.fillRect(x0 + 100 * k, top, 360, 54 * k - 1); }
   ctx.restore(); }

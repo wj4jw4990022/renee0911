@@ -381,10 +381,11 @@ function agAnim(one){ const o = S && S.agOut; if (!o || !(o.d > 0)) return false
       if (o.m === 'horse' && typeof agHs === 'function' && agHs()) { const f = Math.floor(t / 90) % 4; hsWith(agHs(), () => { drawRideSpr(g, 'horse_run_' + f, 50, 49, back, RIDE_AX); drawSprite(g, bossP(), 50, 48 - (10 - RIDE_LIFT[f]), false, t, { moving:false, left:back, noEmo:true }); drawRideSpr(g, 'horse_runF_' + f, 50, 49, back, RIDE_AX); }); return; }   // §業-路 12/22：騎馬去王都
       drawRideSpr(g, 'coach_' + (Math.floor(t / 170) % 4), 50, 49 - (Math.floor(t / 340) % 2), back); return; }
     // 建築裡面：走進來 → 坐在椅子上，跟客戶輪流冒泡泡 → 談完開心 → 起身往左走出去
-    const p = t % 6000, who = agScene(g, o, t), cx = 72; if (who) agRM(g, who, cx, who === 'hooded' ? 46 : 47);
+    const p = t % 6000, who = agScene(g, o, t), cx = 72, lit = () => { if (o.k === 'vil' && rNight()) rmLit(g, 'fri', t); }; if (who) agRM(g, who, cx, who === 'hooded' ? 46 : 47);
     { const wd = ph.e != null && typeof agInWalkD === 'function' ? agInWalkD() : 0, wi = wd ? ph.e / wd : q / .06, wo = wd ? ph.r / wd : (1 - q) / .06;   // 12/16：屋裡走路照外面的速度（agwalk.js agInWalkD）；沒有真的走路的舊行程照舊用比例
-      if (wi < 1 || wo < 1) { const x = wi < 1 ? -10 + wi * 58 : 48 - (1 - wo) * 58; agMe(g, x, 'walk', t, 'normal', wi >= 1); return; } }
+      if (wi < 1 || wo < 1) { const x = wi < 1 ? -10 + wi * 58 : 48 - (1 - wo) * 58; agMe(g, x, 'walk', t, 'normal', wi >= 1); lit(); return; } }
     g.save(); g.translate(0, 3); agMe(g, 50, 'idle', t, q > .85 ? 'happy' : 'normal'); g.restore(); agRM(g, 'stool', 44, 52);   // v20.37（開發者「經紀人不用壓扁」）：正常站姿往下坐一點，凳子擋在前面
+    lit();   // 晚上在村民家：先蓋燈光，再畫泡泡
     if (cls) { agBub(g, 44, 14, 'book', p); if (who) agBub(g, cx + 2, 10, 'dots', p); return; }
     if (q > .85) { agBub(g, 44, 14, 'note', p); if (who) agBub(g, cx + 2, 10, 'note', p); }
     else if (Math.floor(p / 1500) % 2 === 0) { if (who) agBub(g, cx + 2, 10, 'dots', p); } else agBub(g, 44, 14, 'dots', p);
