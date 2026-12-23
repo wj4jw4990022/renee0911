@@ -3,7 +3,7 @@
 //   台詞在 lztalk.js。每晚先排好要演哪幾件（S.lz.ll，有存檔、跟著那晚的休閒一起不見），一次只演一件，隔至少 8 秒。
 //   演的時候村子的時鐘照走；有問題、選單、教學、他正在說話時，演到哪一下就停在哪一下，關掉後接著演
 'use strict';
-const LL_GAP = 8000, LL_FIRST = { fish:8000, tav:4000 }, LL_SEEN = 4;   // 兩件之間隔多久、剛到先等多久（其他 6 秒）、同一件小事隔幾週才再出現
+const LL_H1 = DAY_SEC * 1000 * 3 / 24, LL_GAP = 8000, LL_FIRST = { fish:8000, tav:4000 }, LL_SEEN = 4;   // 兩件之間隔多久、剛到先等多久（其他 6 秒）、同一件小事隔幾週才再出現
 const LL_SOLO = ['walk', 'fish', 'shop', 'pray', 'horse', 'stars'], LL_PAL = ['chat', 'date'], LL_TAV = ['drink', 'tchat'];
 const LL_EVK = { walk:['ball', 'cat', 'hat'], stars:['fly'], shop:['bighat'], pray:['candle'], horse:['hair'], chat:['bread', 'teach'], date:['bread', 'teach'], tav:['bard', 'tcat', 'spill'] };
 let LL = null, LL_W = { z:null, wait:0, lt:0, lh:0, rate:0 }, LL_OUT = null, LL_FD = [];   // 都不存檔：正在演的那件、等下一件的時間、走開中的村民
@@ -55,12 +55,15 @@ function llFrame(now){ const W = LL_W, dt = Math.min(100, Math.max(0, now - (W.l
   if (llHold()) return;
   if (at.z.with && !(at.k === 'tav' ? wmOn() : lzMeHere(h))) return;   // 等你也走到旁邊
   if (LL) { const L = LL, p0 = L.p; L.p += dt; if (L.cat) llCatMove(L, dt); L.cues.forEach(([t, f]) => { if (p0 < t && L.p >= t) try { f(L); } catch (e) { if (!scnErr++) console.error(e); } }); if (L.p >= L.dur) llEnd(); return; }
+  const left = ((at.k === 'stars' ? STAR_H : 21.9) - hr) / Math.max(1e-7, W.rate || 1 / LL_H1);   // 照現在的倍速，離他要走還有幾毫秒
+  if (at.z.ll ? !at.z.ll.i : true) W.wait = Math.min(W.wait, Math.max(1000, left * .15));   // 時間短（等星星、開快轉）：第一件早點開始
   if ((W.wait -= dt) > 0) return;
   const z = at.z; if (z.with && !z.talk && typeof LZ_TALK !== 'undefined' && LZ_TALK[z.k]) return;   // 你陪他去：他那一題問完才開始
   llReplan(h, at); const w = z.ll.plan[z.ll.i]; if (!w) return;
-  const L = llMake(h, at, w); if (!L) { z.ll.i++; W.wait = 1500; return; }
-  const left = ((at.k === 'stars' ? STAR_H : 21.9) - hr) / Math.max(1e-7, W.rate);   // 離他要走還有幾毫秒
-  if (left < Math.max(at.k === 'tav' ? 0 : 15000, L.dur + 2000)) { W.wait = 3000; if (left < 9000) z.ll.i = 99; else if (L.dur > left) { z.ll.i++; } return; }   // 演不完就不開始
+  let L = null; const need = L => (L.t2 && L.n ? Math.min(L.dur, L.t2 + 600) : L.dur) + 600;   // 要演完最少多久（村民走開那段可以邊走邊演）
+  for (let i = 0; i < 8 && !(L && need(L) <= left); i++) { const M = llMake(h, at, i > 3 && w === 'chat' && at.k !== 'tav' && !at.n && at.k !== 'fish' ? 'ev' : i > 3 && w === 'ev' && !at.n && at.k !== 'tav' ? 'chat' : w); if (M && (!L || need(M) < need(L))) L = M; }   // 時間不夠就挑短一點的
+  if (!L) { z.ll.i++; W.wait = 1500; return; }
+  if (need(L) > left) { W.wait = 3000; z.ll.i = left < 6000 ? 99 : z.ll.i + 1; return; }   // 演不完就不開始
   LL = L; if (L.seen) llMem().seen[L.seen] = dk(); if (L.pal && L.pop) llCount(L.pal);
   if (L.ev && llOld('mood') >= 1) { llMem().seen.mood = dk(); adj('mood', 2); }
   { const s = llMem().seen; Object.keys(s).forEach(k => { if (dk() - s[k] > 40) delete s[k]; }); } }
@@ -173,7 +176,7 @@ function llPalPose(L, p, o){ if (L.ev === 'teach' && p > L.tb && p < L.tb + 1500
 function llDraw(now){ const h = S && H(); if (!h || heroMap(h) !== 'vil') return; if (LL_OUT && !V.inside) { const o = LL_OUT, mv = !llHold(); if (o.n) llMan(o.n, o.x, o.y, now, { moving:mv, left:o.dir < 0 }); else if (o.cat) { flSh(o.x, o.y + 1, 5, .18); flPut2(f6Cat(2), o.x, o.y + 2 - (mv ? Math.floor(now / 130) % 2 : 0), o.dir < 0); } else f9Kid(o.kid, o.x, o.y, now, { moving:mv, left:o.dir < 0, hop:[0, 0] }); }
   if (V.inside || V.x == null) return; const q = S.lz && S.lz.ll, [x, y] = villagePos(h); if (LL && !LL.inn && !LL.gone) LL.hx2 = x;
   if (lzAt(h, 'fish')) llCreel(x - 10, y + 2, q);   // 魚簍從頭就在他旁邊
-  { const L = LL && LL.ev === 'candle' ? LL.p : -1, g = LZ.pray.g[0], hr = hourOf(), out = L > 1300 && L < 3900; llCandle(VD[g] - 12, V_WALK + VOFF[VT[g] || 0] - 1, now, L >= 0 && L < 1300 ? L / 1300 : 0, out ? (L - 1300) / 2600 : hr >= 17.5 || hr < 5 ? -1 : -2); }   // 神殿門口一直擺著一根蠟燭，天黑才點
+  { const L = LL && LL.ev === 'candle' ? LL.p : -1, g = LZ.pray.g[0], hr = hourOf(), out = L > 1300 && L < 3900; llCandle(VD[g] - 12, V_BASE + VOFF[VT[g] || 0] + 2, now, L >= 0 && L < 1300 ? L / 1300 : 0, out ? (L - 1300) / 2600 : hr >= 17.5 || hr < 5 ? -1 : -2); }   // 神殿門口一直擺著一根蠟燭，天黑才點
   const L = LL; if (!L || L.inn || L.gone) return; const p = L.p;
   if (L.n) { const go = p > L.t2, k = clamp((p - L.t0) / (L.t1 - L.t0), 0, 1); L.vis = L.sn || p >= L.t0; L.vx = go ? L.x1 + (L.x1 - L.hx > 0 ? 1 : -1) * (p - L.t2) * TF_V : L.x0 + (L.x1 - L.x0) * k; const vy = L.y0 + (L.vy - L.y0) * Math.min(1, k * 3), mv = (k < 1 && p >= L.t0 || go) && !llHold();
     if (L.vis) { const cur = L.says.find(s => s.w === 'v' && p >= s.a && p < s.b), hat = L.ev === 'hat' && p > L.tg + 500; llMan(L.n, L.vx, vy, now, { moving:mv, left:go ? L.vx < L.hx : L.vx > L.hx, expr:cur || go ? 'happy' : L.ev === 'hat' && p < L.tc ? 'nervous' : undefined }, k >= 1 || go); if (hat) llPut('hat', L.vx, vy - 15); }
@@ -218,7 +221,7 @@ function llFront(now){ const h = S && H(); if (!h || heroMap(h) !== 'vil' || V.i
   if (L.ev === 'fly') { const k = flK(p, 0, 2400), o = flK(p, 6500, 8200), nx = x + 3, ny = y - 11, fx = p < 6500 ? nx + (1 - k) * 40 * Math.cos(k * 7) : nx + o * 46, fy = p < 6500 ? ny - (1 - k) * 26 * Math.abs(Math.sin(k * 6 + .6)) : ny - o * 40 + Math.sin(o * 9) * 5, gl = .6 + .4 * Math.sin(p / 210); f3Top(() => { flA(1 - flK(p, 7700, 8200), () => { flGlow(fx, fy, 11, .32 * gl); flPx(fx - 1, fy - 1, 3, 3, '#f6ff9a'); flPx(fx, fy, 1, 1, '#ffffff'); }); if (p > 2500 && p < 3700) emoAt('緊張', x, y - 22, p - 2500); }, 1); }
   if (L.ev === 'sneeze') { flBurst(x + 7, y - 9, p, 1300, 9, ['#ffffff', '#dff2ff'], 3, 26, 500); if (p > 300 && p < 1200) f3Top(() => emoAt('疑惑', x, y - 22, p - 300)); }
   if (L.ev === 'bighat') { const k = flK(p, 0, 850), b = flK(p, L.te, L.te + 900), sx = x + 12, sy = y - 24, ox = (llPose(h) || {}).ox || 0; let q = p < 850 ? llArc(k, sx, sy, x, y - 8, 12) : b > 0 ? llArc(b, x, y - 8, sx, sy, 12) : [x + ox, y - 8]; flA(p < 850 ? k * 3 : 1 - flK(b, .8, 1), () => llPut('bighat', q[0], q[1])); }
-  if (L.ev === 'candle' && p > 300 && p < 1500) for (let i = 0; i < 4; i++) flA(.6, () => flPx(x + 26 - ((p / 5 + i * 19) % 70), y - 5 - i * 6, 9, 1, '#ffffff')); if (L.ev === 'candle' && p > 3300 && p < 4000) { flPx(x - 7, y - 8, 3, 2, flSkin(h)); if (p > 3700) flTwk(x - 12, y - 9, (p - 3700) / 300, '#ffd27a'); }
+  if (L.ev === 'candle' && p > 300 && p < 1500) for (let i = 0; i < 4; i++) flA(.6, () => flPx(x + 26 - ((p / 5 + i * 19) % 70), y - 5 - i * 6, 9, 1, '#ffffff')); if (L.ev === 'candle' && p > 3300 && p < 4000) { flPx(x - 8, y - 13, 2, 5, flSkin(h)); if (p > 3700) flTwk(x - 12, y - 19, (p - 3700) / 300, '#ffd27a'); }
   if (L.ev === 'hair' && p > 700 && p < L.te) { const c = (typeof sprLooks === 'function' && sprLooks(h).hair) || '#8a4a3a', ox = (llPose(h) || {}).ox || 0; for (let i = 0; i < 3; i++) { flPx(x + 5 + ox, y - 18 + i * 2, 7 - ox, 1, i === 1 ? c : '#3f2631'); } f3Top(() => { if (p < 2500) emoAt('驚訝', x, y - 22, p - 700); }); } if (L.ev === 'hair') f6Dust(x + 8, y - 12, p, L.te, 4);
   if (L.pop && L.n && p >= L.pop[0] && p < L.pop[1] && !llHold()) f3Top(() => llPlate(L.n.name, L.pv, L.vx, L.vy - 34, p - L.pop[0]));
   llBub(L, p, w => w === 'h' ? [x + ((llPose(h) || {}).ox || 0), y] : w === 'k' ? [x + s * 44, y + 9] : [L.vx, L.vy]); }
