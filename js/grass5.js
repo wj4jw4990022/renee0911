@@ -99,7 +99,7 @@ function g5Shadow(h){ const G = g5(); if (G.sh || !(G.ru >= 0) || !g5On()) retur
 // ---------- 慢的玩家：聽過傳聞、守門還沒打倒，村民每個月提一句（頭上泡泡，不用回答） ----------
 let G5V = null;   // 只在這個頁面
 const G5_VL = up => up ? ['那個大傢伙還在。你最近變強了吧？', '大傢伙還在草原裡晃呢。', '聽說那個大傢伙又長高了。'] : ['草原那個大傢伙，聽說越走越近了。', '晚上聽得到稻草沙沙的聲音……', '那個大傢伙，你碰到了嗎？'];
-function g5Vil(h, now){ const G = g5(); if (G5V) { const p = vilPos.get(G5V.id), n = npc(G5V.id); if (now - G5V.t > 4200 || !p || !n || !n.alive || heroMap(h) !== 'vil') { G5V = null; return; } if (!LFE && !S.q) g5Say(p.x, p.y - 32, G5V.s); return; }
+function g5Vil(h, now){ const G = g5(); if (G5V) { const p = vilPos.get(G5V.id), n = npc(G5V.id); if (now - G5V.t > 4200 || !p || !n || !n.alive || heroMap(h) !== 'vil') { G5V = null; return; } if (!LFE && !S.q && !llOn()) g5Say(p.x, p.y - 32, G5V.s); return; }
   if (!(G.ru >= 0) || S.day <= dkMo(G.ru) || G.vm === S.day || !g5On() || wkOf() < 1 || hourOf() < 15 || hourOf() > 21 || gateQ(0) || LFE || S.q || S.bq || h.leg || heroMap(h) !== 'vil' || V.inside || V.x == null || lfeBusy() || (typeof BUB !== 'undefined' && BUB.cur)) return;
   const y = V_WALK + VOFF[V.t || 0], n = S.npcs.find(n => { if (!n.alive || n.gone || n.dark || (n.sick || 0) > dk()) return false; const p = vilPos.get(n.id); return p && Math.abs(p.x - V.x) < 60 && Math.abs(p.x - V.x) > 12 && Math.abs(p.y - y) < 14 && (p.a == null || p.a > .8); }); if (!n) return;
   const L = G5_VL((S.gateUp || {})[0]); G.vm = S.day; G5V = { id:n.id, t:now, s:L[S.day % L.length] }; }

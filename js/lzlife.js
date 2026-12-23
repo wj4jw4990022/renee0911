@@ -6,7 +6,7 @@
 const LL_GAP = 8000, LL_FIRST = { fish:8000, tav:4000 }, LL_SEEN = 4;   // 兩件之間隔多久、剛到先等多久（其他 6 秒）、同一件小事隔幾週才再出現
 const LL_SOLO = ['walk', 'fish', 'shop', 'pray', 'horse', 'stars'], LL_PAL = ['chat', 'date'], LL_TAV = ['drink', 'tchat'];
 const LL_EVK = { walk:['ball', 'cat', 'hat'], stars:['fly'], shop:['bighat'], pray:['candle'], horse:['hair'], chat:['bread', 'teach'], date:['bread', 'teach'], tav:['bard', 'tcat', 'spill'] };
-let LL = null, LL_W = { z:null, wait:0, lt:0, lh:0, rate:0 }, LL_OUT = null;   // 都不存檔：正在演的那件、等下一件的時間、走開中的村民
+let LL = null, LL_W = { z:null, wait:0, lt:0, lh:0, rate:0 }, LL_OUT = null, LL_FD = [];   // 都不存檔：正在演的那件、等下一件的時間、走開中的村民
 function llOn(){ return !!LL; }
 const llMem = () => (S.ll = S.ll || { seen:{} }), llOld = k => dk() - (llMem().seen[k] ?? -99), llVi = h => Math.max(0, ['just', 'vain', 'big', 'lazy'].indexOf(voiceOf(h)));
 const llWinter = () => [11, 0, 1].includes(S.day % 12), llWet = () => !!S.weather && S.weather !== 'clear', llFill = (t, n) => String(t || '').replace(/\{h\}/g, H().name).replace(/\{n\}/g, n ? n.name : '');
@@ -14,7 +14,7 @@ const llOne = a => { const t = pick(Array.isArray(a) ? a : [a]); return pick(Str
 const llMs = t => clamp(900 + String(t).length * 150, 2000, 4200);   // 一句話停多久：看得完
 
 // ---------- 他在做哪一件休閒 ----------
-function llWhere(h){ const z = h && lzOn(h); if (!z || offline || z.dm || z.done || !h || heroMap(h) !== 'vil' || lzByed(z)) return null;
+function llWhere(h){ const z = h && lzOn(h); if (!z || offline || z.dm || z.done || !h || heroMap(h) !== 'vil' || lzByed(z) || hourOf() < 18 /* 話都是晚上的，傍晚那段也快要回家吃飯了 */) return null;
   if (LL_TAV.includes(z.k)) return V.inside === 'tavern' && PIP.shown && PIPF.c && PIPF.c.k === 'tavern' && PIPF.out == null ? { z, k:'tav' } : null;
   if (LL_PAL.includes(z.k)) { const n = npc(z.id); return lzAt(h, z.k) && n && n.alive ? { z, k:z.k, n } : null; }
   if (!LL_SOLO.includes(z.k)) return null;
@@ -29,25 +29,32 @@ function llPlan(h, W){ const z = W.z, sad = famGrief(h), one = !!z.with || (S.da
   else p = one ? [chance(.6) ? 'ev' : 'chat'] : chance(.5) ? ['ev', 'chat'] : ['chat', 'ev'];
   return { plan:p, i:0, big:W.k === 'fish' && !sad && chance(.2) ? ri(10, 40) : 0, got:0, sad:sad ? 1 : 0, bag:[] }; }   // big：今晚會釣到大魚、賣多少（機會和金額跟原本 22:00 結算那次一樣）
 
+// 還沒排過、同一晚改了行程、中途收到壞消息、你後來才說要陪：重新排（釣到過大魚的不再給一次）
+function llReplan(h, at){ const z = at.z, o = z.ll, sad = famGrief(h) ? 1 : 0, w = z.with ? 1 : 0; if (o && o.k === at.k && o.sad === sad && o.w === w) return;
+  const n = z.ll = Object.assign(llPlan(h, at), { k:at.k, w }); if (!o) return; n.bag = o.bag; n.af = o.af; n.got = o.got; if (o.got) n.big = o.big; else if (o.k === at.k && !sad && !o.sad) n.big = o.big; if (w && o.k === at.k && o.i > 0 && !n.big) n.plan = []; }
+
 // ---------- 停不停 ----------
 const llHold = () => { try { return tfBusy() || !!S.bq || (typeof tutCur !== 'undefined' && !!tutCur) || !!(S.tut && S.tut.line) || $('mission').classList.contains('on') || heroTalking() || !(G_MUL > 0); } catch (e) { return true; } };
 const llOther = () => (typeof TS !== 'undefined' && !!TS) || tfOther(1) || (typeof CH !== 'undefined' && !!CH) || (typeof WR !== 'undefined' && !!WR) || (typeof OW !== 'undefined' && !!OW) || !!V.exiting || !!V.look || !!V.st || sleeping();
 // 換到別的演出、他要走了：村民自己走開，不留在原地
-function llCut(){ const L = LL; if (!L) return; LL = null; LL_W.wait = LL_GAP; if (L.n && L.vx != null && !L.gone && L.where !== 'tav' && L.vis) LL_OUT = { n:L.n, x:L.vx, y:L.vy, dir:L.s }; }
+function llCut(){ const L = LL; if (!L) return; LL = null; LL_W.wait = LL_GAP; if (L.gone || L.inn) return;
+  if (L.n && L.vx != null && L.vis) LL_OUT = { n:L.n, x:L.vx, y:L.vy, dir:L.s }; else if (L.ev === 'ball' && L.kx != null) LL_OUT = { kid:L.pi, x:L.kx, y:L.y, dir:L.s }; else if (L.ev === 'cat') LL_OUT = { cat:1, x:L.cat.x, y:L.y, dir:L.cat.x < L.hx ? -1 : 1 };
+  if (L.fd) LL_FD.push(Object.assign({ p:0 }, L.fd)); }   // 小孩、貓自己走掉；飛在半空的帽子、球淡掉
 function llEnd(){ const L = LL; if (!L) return; LL = null; LL_W.wait = LL_GAP; if (L.z.ll) L.z.ll.i++; }
 
 // ---------- 每格往前走 ----------
-function llFrame(now){ const W = LL_W, dt = Math.min(100, Math.max(0, now - (W.lt || now))); W.lt = now; const h = S && H(); if (!h || offline) { LL = null; LL_OUT = null; return; }
-  if (LL_OUT) { const o = LL_OUT; if (heroMap(h) !== 'vil') LL_OUT = null; else if (!llHold()) { o.x += o.dir * TF_V * dt; if (Math.abs(o.x - cam.x) > 180 / cam.z + 30) { llBack(o.n, o.x); LL_OUT = null; } } }
+function llFrame(now){ const W = LL_W, dt = Math.min(100, Math.max(0, now - (W.lt || now))); W.lt = now; const h = S && H(); if (!h || offline) { LL = null; LL_OUT = null; LL_FD = []; return; }
+  LL_FD = LL_FD.filter(f => (f.p += dt) < 600);
+  if (LL_OUT) { const o = LL_OUT; if (heroMap(h) !== 'vil') LL_OUT = null; else if (!llHold()) { o.x += o.dir * TF_V * dt; if (Math.abs(o.x - cam.x) > 180 / cam.z + 30) { if (o.n) llBack(o.n, o.x); LL_OUT = null; } } }
   const hr = hourOf(); if (dt > 0 && G_MUL > 0 && !S.paused) { const r = (hr - W.lh) / dt; if (r >= 0 && r < .01) W.rate = W.rate ? W.rate * .95 + r * .05 : r; } W.lh = hr;   // 時鐘現在走多快（看你開幾倍速）
   const at = llWhere(h); if (!at || llOther()) { if (LL) llCut(); if (!at) W.z = null; return; }
-  if (W.z !== at.z || W.k !== at.k) { if (LL) llCut(); W.z = at.z; W.k = at.k; W.wait = LL_FIRST[at.k] || 6000; }
+  if (W.z !== at.z || W.k !== at.k || W.id !== at.z.id) { if (LL) llCut(); W.z = at.z; W.k = at.k; W.id = at.z.id; W.wait = LL_FIRST[at.k] || 6000; }
   if (llHold()) return;
-  if (at.z.with && at.k !== 'tav' && !lzMeHere(h)) return;   // 等你也走到旁邊
+  if (at.z.with && !(at.k === 'tav' ? wmOn() : lzMeHere(h))) return;   // 等你也走到旁邊
   if (LL) { const L = LL, p0 = L.p; L.p += dt; if (L.cat) llCatMove(L, dt); L.cues.forEach(([t, f]) => { if (p0 < t && L.p >= t) try { f(L); } catch (e) { if (!scnErr++) console.error(e); } }); if (L.p >= L.dur) llEnd(); return; }
   if ((W.wait -= dt) > 0) return;
-  const z = at.z; if (at.k !== 'tav' && z.with && !z.talk && typeof LZ_TALK !== 'undefined' && LZ_TALK[z.k]) return;   // 你陪他去：他那一題問完才開始
-  if (!z.ll) z.ll = llPlan(h, at); const w = z.ll.plan[z.ll.i]; if (!w) return;
+  const z = at.z; if (z.with && !z.talk && typeof LZ_TALK !== 'undefined' && LZ_TALK[z.k]) return;   // 你陪他去：他那一題問完才開始
+  llReplan(h, at); const w = z.ll.plan[z.ll.i]; if (!w) return;
   const L = llMake(h, at, w); if (!L) { z.ll.i++; W.wait = 1500; return; }
   const left = ((at.k === 'stars' ? STAR_H : 21.9) - hr) / Math.max(1e-7, W.rate);   // 離他要走還有幾毫秒
   if (left < Math.max(at.k === 'tav' ? 0 : 15000, L.dur + 2000)) { W.wait = 3000; if (left < 9000) z.ll.i = 99; else if (L.dur > left) { z.ll.i++; } return; }   // 演不完就不開始
@@ -65,7 +72,7 @@ function llFolk(h, s, ok){ const hr = hourOf(), g = guestIds(), hw = 180 / cam.z
     const p = vilPos.get(n.id); if (!p || p.in || (p.t || 0) !== (V.t || 0)) return !(p && p.cl); if (p.cl) return false;
     const d = p.x - hx0; if (Math.abs(p.x - cam.x) > hw + 14) return true; return Math.abs(d) > 26 && (!s || Math.sign(d) === s); }); }   // 看得到的人：要在那一邊、有一小段路可以走過來
 function llCome(L, h, n, s, stop, t0 = 0){ const [hx0] = villagePos(h), p = vilPos.get(n.id), hw = 180 / cam.z, seen = p && !p.in && (p.t || 0) === (V.t || 0) && Math.abs(p.x - cam.x) <= hw + 14;
-  if (!s) s = seen ? Math.sign(p.x - hx0) || 1 : chance(.5) ? 1 : -1; const to = hx0 + s * stop, from = seen ? p.x : cam.x + s * (hw + 16);
+  if (!s) s = seen ? Math.sign(p.x - hx0) || 1 : chance(.5) ? 1 : -1; const to = hx0 + s * stop, from = seen ? p.x : cam.x + s * (hw + 16); L.sn = seen;
   Object.assign(L, { n, s, x0:from, y0:seen ? p.y + VOFF[p.t || 0] : V_WALK + VOFF[V.t || 0], x1:to, t0, t1:t0 + Math.abs(from - to) / TF_V, vy:V_WALK + VOFF[V.t || 0], vx:from }); return L; }
 // 台詞排時間：[誰, 說什麼]…，一句說完隔一下才下一句；回傳講完的時間
 function llSay(L, t, rows){ rows.forEach(([w, s]) => { if (!s) return; const d = llMs(s); L.says.push({ w, a:t, b:t + d, t:s }); t += d + 350; }); return t; }
@@ -79,20 +86,21 @@ function llMake(h, at, w){ const L = { z:at.z, k:w, where:at.k, p:0, dur:0, says
   if (w === 'chat') return llChatMake(h, at, L, vi);
   return llEvMake(h, at, L, vi); }
 const llPickOld = (rows, key) => { const a = rows.map(r => [llOld(key(r)), Math.random(), r]).sort((x, y) => y[0] - x[0] || x[1] - y[1]); return a.length ? a[ri(0, Math.min(2, a.length - 1))][2] : null; };   // 挑最久沒說過的（前三組裡隨機）
-const llStop = (z, s) => z.with && s === lzSide(z.k) ? 38 : z.k === 'fish' ? 23 : 20;
+const llNear = (hx, s) => S.npcs.some(n => { const p = vilPos.get(n.id); return p && !p.in && (p.t || 0) === (V.t || 0) && p.x - hx > (s > 0 ? 6 : -46) && p.x - hx < (s > 0 ? 46 : -6); });   // 那一邊已經站著別的村民：換另一邊演，不疊在一起
+const llStop = (z, s) => z.k === 'pray' && s < 0 && !z.with ? 27 /* 蠟燭在左邊 12 格 */ : z.with && s === lzSide(z.k) ? 38 : z.k === 'horse' && s > 0 ? 40 /* 馬在右邊 18 格 */ : z.k === 'fish' ? 23 : 20;
 function llChatMake(h, at, L, vi){ if (llWet()) return null; const z = at.z, s = llSide(z), A = llFolk(h, s); if (!A.length) return null;
   const pool = LT_CHAT[at.k], T = ntTopics().filter(t => LT_TOP[t.k] && llOld('top_' + t.k) >= LL_SEEN); let n, row;
   if (T.length && chance(.6)) { const t = T[0]; n = pick(A); row = ['', llOne(t.to), ...LT_TOP[t.k], '']; L.seen = 'top_' + t.k; }   // 先說最近真的發生的事
   else { const can = r => A.filter(n => { const q = r[0].replace('+', ''); return (!q || (q === 'v' ? !NT_ROLE[n.role] : n.role === q)) && (!r[0].startsWith('+') || (n.aff || 0) >= 50); }), R = pool.filter(r => can(r).length); row = llPickOld(R, r => 'c_' + r[1].slice(0, 8)); if (!row) return null; n = pick(can(row)); L.seen = 'c_' + row[1].slice(0, 8); }
   llCome(L, h, n, s, llStop(z, s || 0)); L.pal = n.id; llLeave(L, llSay(L, L.t1 + 250, [['v', llFill(row[1], n)], ['h', llFill(row[2 + vi], n)], ['v', llFill(row[6], n)]]) + 200); return L; }
 function llPalMake(h, at, w, L, vi){ L.n = at.n; L.s = 1; L.vx = V.x + 16; L.vy = V_WALK + VOFF[V.t || 0]; L.gone = 1;   // gone：朋友由 map.js lzGuest 畫，這裡不搬動他
-  if (w === 'talk') { const r = llPickOld(LT_CHAT.pal, r => 'c_' + r[1].slice(0, 8)); L.seen = 'c_' + r[1].slice(0, 8); L.dur = llSay(L, 300, [['v', llFill(r[1], L.n)], ['h', llFill(r[2 + vi], L.n)], ['v', llFill(r[6], L.n)]]) + 700; return L; }
+  if (w === 'talk') { const r = llPickOld(LT_CHAT.pal, r => 'c_' + r[1].slice(0, 8)); L.seen = 'c_' + r[1].slice(0, 8); L.dur = llSay(L, 300, [['v', llFill(r[1], L.n)], ['h', llFill(r[2 + vi], L.n)], ['v', llFill(r[6], L.n)], ['h', pick(LT_END[vi])]]) + 700; return L; }
   const K = LL_EVK.chat.filter(k => llOld('e_' + k) >= LL_SEEN); if (!K.length) return llPalMake(h, at, 'talk', L, vi); const k = L.ev = pick(K), E = LT_EV[k]; L.seen = 'e_' + k;
   if (k === 'bread') { let t = llSay(L, 700, [['v', llOne(E.o)]]); L.tb = t; t = llSay(L, t + 900, [['h', llOne(E.h[vi])]]); L.te = t; L.dur = t + 2600; L.cues.push([L.tb, () => SFX('pick_mat', { v:.4 })]); }
   else { let t = llSay(L, 700, [['v', llOne(E.o)]]); L.tb = t + 100; t = llSay(L, t + 1500, [['h', llOne(E.h[vi])], ['v', llOne(E.r)]]); L.te = t; L.dur = t + 900; L.cues.push([L.tb + 1100, () => SFX('miss', { v:.5 })]); }
   return L; }
 // 釣魚：一次拉起來一樣東西
-function llFishMake(h, at, w, L, vi){ const z = at.z, q = z.ll, last = !q.plan.slice(q.i + 1).some(x => x === 'fish' || x === 'fishv'), bigNow = q.big && !q.got && (last || chance(.5));
+function llFishMake(h, at, w, L, vi){ const z = at.z, q = z.ll, bigNow = q.big && !q.got;   // 大魚排在第一竿：快轉時後面那幾竿可能輪不到
   let k = q.sad ? 'small' : bigNow ? 'big' : wPick([['small', 45], ['boot', 14], ['bucket', 12], ['weed', 12], ['frog', 9], ['snap', 8]].filter(([x]) => llOld('e_' + x) >= (x === 'small' ? 0 : 1) && !q.bag.includes(x)));
   if (llWinter() && k === 'frog') k = 'small'; const cat = k === 'small' && !q.sad && !llWet() && !z.with && llOld('e_catfish') >= LL_SEEN && chance(.3);
   L.ev = q.sad ? null : k; L.it = k; L.catf = cat; L.seen = 'e_' + (cat ? 'catfish' : k); const E = LT_EV[cat ? 'catfish' : k];
@@ -107,7 +115,7 @@ function llFishMake(h, at, w, L, vi){ const z = at.z, q = z.ll, last = !q.plan.s
   if (['boot', 'bucket', 'weed', 'big'].includes(k)) L.cues.push([L.td + 900, () => { if (!q.bag.includes(k)) q.bag.push(k); }]);
   return L; }
 function llEvMake(h, at, L, vi){ const z = at.z, wet = llWet(), kid = hourOf() < 20.4, K = (at.k === 'stars' && (llWinter() || wet) ? ['sneeze'] : LL_EVK[at.k] || []).filter(k => llOld('e_' + k) >= LL_SEEN && !(wet && ['ball', 'cat', 'hat'].includes(k)) && !(k === 'ball' && !kid) && !(z.with && k === 'cat')); if (!K.length) return null;
-  const k = pick(K), E = LT_EV[k], hl = llOne(E.h[vi]); L.ev = k; L.seen = 'e_' + k; const s = L.s = z.with ? -lzSide(z.k) : LZ_W && LZ_W.dx > 0 ? -1 : 1; let t;
+  const k = pick(K), E = LT_EV[k], hl = llOne(E.h[vi]); L.ev = k; L.seen = 'e_' + k; let s = z.with ? -lzSide(z.k) : LZ_W && LZ_W.dx > 0 ? -1 : 1; if (!z.with && llNear(L.hx, s) && !llNear(L.hx, -s)) s = -s; L.s = s; let t;
   if (k === 'ball') { L.pi = ri(0, 1); t = llSay(L, 2300, [['k', llOne(E.o)]]); L.tk = t + 300; t = llSay(L, L.tk + 700, [['h', hl], ['k', llFill(llOne(E.r))]]); L.t2 = t; L.dur = t + 3200; L.cues.push([L.tk, () => SFX('hit_slash', { v:.35, r:.7 })]); }
   else if (k === 'cat') { L.s = -s; L.cat = { x:cam.x - s * (180 / cam.z + 16), d:s, mv:0 }; L.tf = 7000; t = llSay(L, 8300, [['h', hl]]); L.t2 = t + 500; L.dur = t + 4200; }
   else if (k === 'hat') { const A = llFolk(h, s, n => !['fan'].includes(n.role)); if (!A.length) return null; llCome(L, h, pick(A), s, 21, 700); L.t1 += 900; t = llSay(L, 900, [['v', llOne(E.o)]]); L.tc = 2600; t = Math.max(t, L.t1, 3800); t = llSay(L, t + 100, [['h', hl]]); L.tg = t; t = llSay(L, t + 900, [['v', llFill(llOne(E.r), L.n)]]); L.pal = L.n.id; llLeave(L, t); L.cues.push([L.tc, () => SFX('ui_pick', { v:.6 })]); }
@@ -117,8 +125,8 @@ function llEvMake(h, at, L, vi){ const z = at.z, wet = llWet(), kid = hourOf() <
   else if (k === 'candle') { t = llSay(L, 4600, [['h', hl]]); L.dur = t + 500; L.cues.push([3900, () => SFX('torch', { v:.4 })]); }
   else if (k === 'hair') { t = llSay(L, 2600, [['h', hl]]); L.te = t; L.dur = t + 1400; }
   return L; }
-function llTavMake(h, at, w, L, vi){ const pal = at.z.k === 'tchat' ? npc(at.z.id) : null, tao = npc('tao'), T = tao && tao.alive && !((tao.sick || 0) > dk()); L.inn = 1;
-  if (w === 'chat') { const me = pal && chance(.6) ? 'g' : T && chance(.65) ? 't' : 'g', r = llPickOld(LT_CHAT[me === 't' ? 'tavT' : pal ? 'pal' : 'tavG'], r => 'c_' + r[1].slice(0, 8)), n = me === 't' ? tao : pal; L.seen = 'c_' + r[1].slice(0, 8); if (n) L.pal = n.id;
+function llTavMake(h, at, w, L, vi){ const pal = at.z.k === 'tchat' && at.z.id !== 'tao' ? npc(at.z.id) : null, tao = npc('tao'), T = tao && tao.alive && !((tao.sick || 0) > dk()); L.inn = 1;
+  if (w === 'chat') { const me = pal && chance(.6) ? 'g' : T && (at.z.id === 'tao' || chance(.65)) ? 't' : 'g', r = llPickOld(LT_CHAT[me === 't' ? 'tavT' : pal ? 'pal' : 'tavG'], r => 'c_' + r[1].slice(0, 8)), n = me === 't' ? tao : pal; L.seen = 'c_' + r[1].slice(0, 8); if (n) L.pal = n.id;
     L.dur = llSay(L, 200, [[me, llFill(r[1], n)], ['h', llFill(r[2 + vi], n)], [me, llFill(r[6], n)]]) + 600; L.te = L.dur - 900; return L; }
   const me = wmOn(), K = LL_EVK.tav.filter(k => llOld('e_' + k) >= LL_SEEN && !(k !== 'bard' && (me || !T))); if (!K.length) return llTavMake(h, at, 'chat', L, vi); const k = L.ev = pick(K), E = LT_EV[k]; L.seen = 'e_' + k; let t;
   if (k === 'bard') { t = llSay(L, 900, [['g', llOne(E.o)]]); L.tb = t; t = llSay(L, t + 2600, [['h', llOne(E.h[vi])]]); L.te = t + 800; L.dur = t + 1300; }
@@ -146,7 +154,7 @@ function llPose(h){ const L = LL; if (!L || L.inn) return null; const p = L.p, c
     if (L.it === 'snap' && q > 2100 && q < 2700) o.ox = -4 * Math.sin((q - 2100) / 600 * Math.PI); if (L.it === 'big' && p > L.o + 2700 && p < L.td) { const j = flHop((p - L.o - 2700) % 1300, 4); o.up = j[0]; } return o; }
   if (!llFz()) return p > 0 && L.gone ? llPalPose(L, p, o) : null;
   o.moving = false; o.crouch = false; o.left = s < 0;
-  if (L.k === 'chat') { if (L.where === 'horse' && p < L.t1) o.left = false; if (L.where === 'pray' && p < L.t1 - 300) return Object.assign(o, { crouch:true, left:false }); if (p > L.t2) o.left = s < 0; return o; }
+  if (L.k === 'chat') { if (L.where === 'fish') { o.crouch = true; o.left = !!cur; return o; }   /* 蹲著回話，浮標照動 */ if (L.where === 'horse' && p < L.t1) o.left = false; if (L.where === 'pray' && p < L.t1 - 300) return Object.assign(o, { crouch:true, left:false }); if (p > L.t2) o.left = s < 0; return o; }
   if (L.ev === 'ball') { const q = p - L.tk; if (q > -250 && q < 0) o.ox = -2 * s; else if (q >= 0 && q < 260) o.ox = 3 * s; }
   if (L.ev === 'cat') { o.crouch = p > L.tf + 500 && p < L.t2; o.left = L.cat.x < L.hx2; if (o.crouch) o.expr = 'happy'; }
   if (L.ev === 'hat') { const q = p - L.tc; if (q > -200 && q < 420) o.up = Math.round(Math.sin((q + 200) / 620 * Math.PI) * 9); }
@@ -159,23 +167,23 @@ function llPose(h){ const L = LL; if (!L || L.inn) return null; const p = L.p, c
 function llPalPose(L, p, o){ if (L.ev === 'teach' && p > L.tb && p < L.tb + 1500) { const q = p - L.tb; o.left = q > 500 && Math.floor(q / 200) % 2 === 1; if (q < 700) o.up = Math.round(Math.abs(Math.sin(q / 230)) * 4); else if (q > 1000) { o.sq = 2; o.expr = 'ouch'; } } return Object.keys(o).length ? o : null; }
 
 // ---------- 畫（他後面那層） ----------
-function llDraw(now){ const h = S && H(); if (!h || heroMap(h) !== 'vil') return; if (LL_OUT && !V.inside) { const o = LL_OUT; llMan(o.n, o.x, o.y, now, { moving:!llHold(), left:o.dir < 0 }); }
+function llDraw(now){ const h = S && H(); if (!h || heroMap(h) !== 'vil') return; if (LL_OUT && !V.inside) { const o = LL_OUT, mv = !llHold(); if (o.n) llMan(o.n, o.x, o.y, now, { moving:mv, left:o.dir < 0 }); else if (o.cat) { flSh(o.x, o.y + 1, 5, .18); flPut2(f6Cat(2), o.x, o.y + 2 - (mv ? Math.floor(now / 130) % 2 : 0), o.dir < 0); } else f9Kid(o.kid, o.x, o.y, now, { moving:mv, left:o.dir < 0, hop:[0, 0] }); }
   if (V.inside || V.x == null) return; const q = S.lz && S.lz.ll, [x, y] = villagePos(h); if (LL && !LL.inn && !LL.gone) LL.hx2 = x;
   if (lzAt(h, 'fish')) llCreel(x - 10, y + 2, q);   // 魚簍從頭就在他旁邊
-  if (lzAt(h, 'pray')) { const L = LL && LL.ev === 'candle' ? LL.p : -1, out = L > 1300 && L < 3900; llCandle(x - 12, y - 1, now, L >= 0 && L < 1300 ? L / 1300 : 0, out ? (L - 1300) / 2600 : -1); }
+  { const L = LL && LL.ev === 'candle' ? LL.p : -1, g = LZ.pray.g[0], hr = hourOf(), out = L > 1300 && L < 3900; llCandle(VD[g] - 12, V_WALK + VOFF[VT[g] || 0] - 1, now, L >= 0 && L < 1300 ? L / 1300 : 0, out ? (L - 1300) / 2600 : hr >= 17.5 || hr < 5 ? -1 : -2); }   // 神殿門口一直擺著一根蠟燭，天黑才點
   const L = LL; if (!L || L.inn || L.gone) return; const p = L.p;
-  if (L.n) { const go = p > L.t2, k = clamp((p - L.t0) / (L.t1 - L.t0), 0, 1); L.vis = p >= L.t0; L.vx = go ? L.x1 + (L.x1 - L.hx > 0 ? 1 : -1) * (p - L.t2) * TF_V : L.x0 + (L.x1 - L.x0) * k; const vy = L.y0 + (L.vy - L.y0) * Math.min(1, k * 3), mv = (k < 1 || go) && !llHold();
+  if (L.n) { const go = p > L.t2, k = clamp((p - L.t0) / (L.t1 - L.t0), 0, 1); L.vis = L.sn || p >= L.t0; L.vx = go ? L.x1 + (L.x1 - L.hx > 0 ? 1 : -1) * (p - L.t2) * TF_V : L.x0 + (L.x1 - L.x0) * k; const vy = L.y0 + (L.vy - L.y0) * Math.min(1, k * 3), mv = (k < 1 && p >= L.t0 || go) && !llHold();
     if (L.vis) { const cur = L.says.find(s => s.w === 'v' && p >= s.a && p < s.b), hat = L.ev === 'hat' && p > L.tg + 500; llMan(L.n, L.vx, vy, now, { moving:mv, left:go ? L.vx < L.hx : L.vx > L.hx, expr:cur || go ? 'happy' : L.ev === 'hat' && p < L.tc ? 'nervous' : undefined }, k >= 1 || go); if (hat) llPut('hat', L.vx, vy - 15); }
     if (go && Math.abs(L.vx - cam.x) > 180 / cam.z + 24) { if (!L.bk) { L.bk = 1; llBack(L.n, L.vx); } if (L.k === 'chat' || L.ev === 'hat') L.dur = Math.min(L.dur, p + 1); } }
   if (L.ev === 'ball') { const s = L.s, far = 180 / cam.z + 14, kx0 = x + s * 44, kin = lfeW(p, 900, 2300, cam.x + s * far, kx0), go = p > L.t2, kx = go ? kx0 + s * (p - L.t2) * TF_V : kin.x, hv = p >= L.tk + 750;
-    if (p > 900) { const cat = p > L.tk && p < L.tk + 900; f9Kid(L.pi, kx, y, now, { moving:(kin.mv || go) && !llHold(), left:go ? s < 0 : s > 0, hop:cat ? flHop(p - L.tk - 150, 5) : [0, 0] }); }
-    const b0 = p < 1800 ? flK(p, 0, 1800) : 1, e = 1 - (1 - b0) * (1 - b0); let bx = cam.x + s * far + (x + s * 11 - cam.x - s * far) * e, by = y, r = -s * (1 - e) * 14; if (p > L.tk) { [bx, by] = llArc(flK(p, L.tk, L.tk + 750), x + s * 11, y, kx0 - s * 6, y - 4, 16); r = p / 90; } if (hv) { bx = kx - s * 6; by = y - 3; r = 0; } flSh(bx, y, 3, .2); llPut('ball', bx, by + 1, { r }); }
+    L.kx = p > 900 ? kx : null; if (p > 900) { const cat = p > L.tk && p < L.tk + 900; f9Kid(L.pi, kx, y, now, { moving:(kin.mv || go) && !llHold(), left:go ? s < 0 : s > 0, hop:cat ? flHop(p - L.tk - 150, 5) : [0, 0] }); }
+    const b0 = p < 1800 ? flK(p, 0, 1800) : 1, e = 1 - (1 - b0) * (1 - b0); let bx = cam.x + s * far + (x + s * 11 - cam.x - s * far) * e, by = y, r = -s * (1 - e) * 14; if (p > L.tk) { [bx, by] = llArc(flK(p, L.tk, L.tk + 750), x + s * 11, y, kx0 - s * 6, y - 4, 16); r = p / 90; } if (hv) { bx = kx - s * 6; by = y - 3; r = 0; } L.fd = { k:'ball', x:bx, y:by + 1 }; flSh(bx, y, 3, .2); llPut('ball', bx, by + 1, { r }); }
   if (L.ev === 'cat') { const c = L.cat, sit = !c.mv; flSh(c.x, y + 1, 5, .18); flPut2(f6Cat(sit ? Math.floor(now / 500) % 2 : 2), c.x, y + 2 - (sit ? 0 : Math.floor(now / 130) % 2), sit ? c.x > x : c.d < 0); if (p > L.tf + 900 && p < L.t2) f3Top(() => emoAt('戀愛', c.x, y - 12, now)); } }
 function llMan(n, x, y, now, o, tag){ flSh(x, y, 7, .2); drawSprite(ctx, n, Math.round(x), Math.round(y), false, now, Object.assign({ noEmo:true }, o)); if (tag) nameTag(ctx, n.name.slice(0, 4), Math.round(x), Math.round(y) - KEN_TAG, n.aff >= 50 ? 'friend' : 'npc'); }
 function llCatMove(L, dt){ const c = L.cat, h = H(), x = villagePos(h)[0]; if (L.p > L.t2) { c.x += (c.out = c.out || (c.x < x ? -1 : 1)) * TF_V * dt; c.d = c.out; c.mv = 1; return; }
   const side = c.x < x ? -1 : 1, to = x + side * (L.p > L.tf ? 11 : 17), d = to - c.x; c.mv = Math.abs(d) > 1.2; if (c.mv) { c.d = Math.sign(d); c.x += c.d * Math.min(Math.abs(d), .042 * dt); } }
 function llCreel(x, y, q, g = ctx){ const b = (q && q.bag) || []; b.forEach((k, i) => llPut(k, x - 2 + i * 3, y - 4, k === 'big' ? { r:-1.2 } : {}, g)); llPut('creel', x, y, {}, g); }
-function llCandle(x, y, now, wind, out, g = ctx){ llPut('candle', x, y, {}, g); if (out < 0) { const f = Math.floor(now / 170) % 2, d = wind ? 1 + Math.round(wind * 2) : 0; f3Top(() => { flGlow(x, y - 8, 13 + f, .22); flPx(x - 1 + d, y - 11 - f + (wind ? 1 : 0), 2, 3 + f, '#ffb43c'); flPx(x - 1 + d, y - 9, 1, 2, '#fff0a0'); }, 1); } else for (let i = 0; i < 3; i++) { const k = (out * 4 + i * .33) % 1; flA(.6 * (1 - k), () => flPx(x + Math.sin(k * 6 + i) * 2, y - 9 - k * 10, 2, 2, '#c8ccd8')); } }
+function llCandle(x, y, now, wind, out, g = ctx){ llPut('candle', x, y, {}, g); if (out === -2) return; if (out < 0) { const f = Math.floor(now / 170) % 2, d = wind ? 1 + Math.round(wind * 2) : 0; f3Top(() => { flGlow(x, y - 8, 13 + f, .22); flPx(x - 1 + d, y - 11 - f + (wind ? 1 : 0), 2, 3 + f, '#ffb43c'); flPx(x - 1 + d, y - 9, 1, 2, '#fff0a0'); }, 1); } else for (let i = 0; i < 3; i++) { const k = (out * 4 + i * .33) % 1; flA(.6 * (1 - k), () => flPx(x + Math.sin(k * 6 + i) * 2, y - 9 - k * 10, 2, 2, '#c8ccd8')); } }
 
 // ---------- 畫（他前面那層）；map.js drawVilFront 叫 ----------
 function llRod(now, g){ const L = LL; if (!L || !L.it || L.p < L.o) return false; const h = H(), [x, y] = villagePos(h), p = L.p - L.o, cx = VD.pond + 14, wy = V_BASE + VOFF[VT.pond || 0] - 5, bx = cx + 2, P = (X, Y, w, q, c) => { g.fillStyle = c; g.fillRect(Math.round(X), Math.round(Y), w, q); }, line = (a, c) => { g.strokeStyle = c; g.lineWidth = 1; g.beginPath(); a.forEach(([X, Y], i) => i ? g.lineTo(X, Y) : g.moveTo(X, Y)); g.stroke(); };
@@ -198,11 +206,12 @@ function llRod(now, g){ const L = LL; if (!L || !L.it || L.p < L.o) return false
   if (g === ctx && ['boot', 'bucket', 'weed'].includes(L.it) && p > 2000 && d < 0 && p % 420 < 210) flPx(ix - 1, iy + 2, 1, 3, '#8fc8f0');   // 滴水
   return true; }
 function llFront(now){ const h = S && H(); if (!h || heroMap(h) !== 'vil' || V.inside || V.x == null) return; const [x, y] = villagePos(h), q = S.lz && S.lz.day === dk() && S.lz.k === 'fish' && S.lz.ll;
-  if (q && q.bag.length && V.mv && !V.pk && !lzAt(h, 'fish')) llCreel(x + (V.left ? 8 : -8), y - 2, q);   // 收工：提著魚簍回家，靴子水桶也一起帶走
+  LL_FD.forEach(f => flA(1 - f.p / 600, () => llPut(f.k, f.x, f.y)));
+  if (V.mv && !V.pk && !lzAt(h, 'fish') && S.lz && S.lz.day === dk() && S.lz.k === 'fish' && (q && q.k === 'fish' || (lzNow(h) || [])[0] === 'bank')) llCreel(x + (V.left ? 8 : -8), y - 2, q);   // 提著魚簍去、提著回家，靴子水桶也一起帶走
   const L = LL; if (!L || L.inn) return; const p = L.p, s = L.s || 1;
   if (L.gone) llPalDraw(L, p, now, V.x, V_WALK + VOFF[V.t || 0]);
-  if (L.ev === 'hat') { const up = (llPose(h) || {}).up || 0; if (p < L.tc) { const k = flK(p, 0, L.tc), fx = cam.x + s * (180 / cam.z + 14); llPut('hat', fx + (x - fx) * k, y - 34 + Math.sin(k * 11) * 7 + 9 * k, { r:Math.sin(k * 9) * .5 }); for (let i = 0; i < 4; i++) flA(.5 * (1 - k), () => flPx(x + s * (40 - ((p / 6 + i * 23) % 90)), y - 12 - i * 9, 10, 1, '#ffffff')); }
-    else if (p < L.tg + 500) { const k = flK(p, L.tg, L.tg + 500), a = [x, y - 18 - up], b = [L.vx, L.vy - 15]; const [ix, iy] = llArc(k, a[0], a[1], b[0], b[1], 4); llPut('hat', ix, iy + 2); } }
+  if (L.ev === 'hat') { const up = (llPose(h) || {}).up || 0; if (p < L.tc) { const k = flK(p, 0, L.tc), fx = cam.x + s * (180 / cam.z + 14); llPut('hat', fx + (x - fx) * k, y - 34 + Math.sin(k * 11) * 7 + 9 * k, { r:Math.sin(k * 9) * .5 }); L.fd = { k:'hat', x:fx + (x - fx) * k, y:y - 34 + 9 * k }; for (let i = 0; i < 4; i++) flA(.5 * (1 - k), () => flPx(x + s * (40 - ((p / 6 + i * 23) % 90)), y - 12 - i * 9, 10, 1, '#ffffff')); }
+    else if (p < L.tg + 500) { const k = flK(p, L.tg, L.tg + 500), a = [x, y - 18 - up], b = [L.vx, L.vy - 15]; const [ix, iy] = llArc(k, a[0], a[1], b[0], b[1], 4); llPut('hat', ix, iy + 2); L.fd = { k:'hat', x:ix, y:iy + 2 }; } else L.fd = null; }
   if (L.ev === 'fly') { const k = flK(p, 0, 2400), o = flK(p, 6500, 8200), nx = x + 3, ny = y - 11, fx = p < 6500 ? nx + (1 - k) * 40 * Math.cos(k * 7) : nx + o * 46, fy = p < 6500 ? ny - (1 - k) * 26 * Math.abs(Math.sin(k * 6 + .6)) : ny - o * 40 + Math.sin(o * 9) * 5, gl = .6 + .4 * Math.sin(p / 210); f3Top(() => { flA(1 - flK(p, 7700, 8200), () => { flGlow(fx, fy, 11, .32 * gl); flPx(fx - 1, fy - 1, 3, 3, '#f6ff9a'); flPx(fx, fy, 1, 1, '#ffffff'); }); if (p > 2500 && p < 3700) emoAt('緊張', x, y - 22, p - 2500); }, 1); }
   if (L.ev === 'sneeze') { flBurst(x + 7, y - 9, p, 1300, 9, ['#ffffff', '#dff2ff'], 3, 26, 500); if (p > 300 && p < 1200) f3Top(() => emoAt('疑惑', x, y - 22, p - 300)); }
   if (L.ev === 'bighat') { const k = flK(p, 0, 850), b = flK(p, L.te, L.te + 900), sx = x + 12, sy = y - 24, ox = (llPose(h) || {}).ox || 0; let q = p < 850 ? llArc(k, sx, sy, x, y - 8, 12) : b > 0 ? llArc(b, x, y - 8, sx, sy, 12) : [x + ox, y - 8]; flA(p < 850 ? k * 3 : 1 - flK(b, .8, 1), () => llPut('bighat', q[0], q[1])); }
@@ -225,14 +234,14 @@ function llTavDraw(now, lit){ const L = LL && LL.inn ? LL : null; if (!L) return
     if (L.ev === 'bard' && p > 300) { const k = flK(p, 300, 700); llPut('lute', 87, 43 + (1 - k) * 8 + (p > L.tb && p < L.te ? Math.floor(p / 180) % 2 : 0), { a:p > L.te ? 1 - flK(p, L.te, L.te + 400) : 1 }); }
     if (L.ev === 'tcat') { const j = flK(p, 600, 1050), c = f6Cat(p > 1050 && p < L.tb + 800 ? Math.floor(p / 500) % 2 : 2); let x = -8 + 26 * flK(p, 0, 600), y = 53, f = false; if (p > 600) [x, y] = llArc(j, 18, 53, 34, 35, 9); if (p > L.tb + 700) [x, y] = llArc(flK(p, L.tb + 700, L.tb + 1000), 34, 35, 51, 46, 5); if (p > L.te) { const k = flK(p, L.te, L.te + 350); [x, y] = [51 - 3 * k, 46 + 7 * k]; if (p > L.te + 350) { x = 48 - (p - L.te - 350) * .034; f = true; } } if (x > -12) flPut2(c, x, y, f); } return; }
   if (L.ev === 'bard' && p > L.tb - 1500 && p < L.te) { ctx.font = '9px Cubic11, sans-serif'; ['♪', '♫', '♪'].forEach((t, i) => { const k = ((p + i * 620) % 1860) / 1860; flA(1 - k, () => { ctx.fillStyle = ['#f3c86a', '#fff0b0', '#f29a9a'][i]; ctx.fillText(t, 82 + Math.sin(k * 6 + i * 2) * 5 - i * 7, 24 - k * 18); }); }); }
-  const c = L.says.find(s => p >= s.a && p < s.b), H1 = llTavHero(); if (c && !llHold()) f3Top(() => tfSay(c.w === 't' ? 32 : c.w === 'g' ? 85 : H1 ? H1.x : 74, c.w === 't' ? 8 : 21, c.t)); }
-function llTavGuest(now){ const z = S.lz, n = z && z.day === dk() && z.k === 'tchat' && npc(z.id); if (n && n.alive) drawSprite(ctx, n, 88, 44, false, now, { moving:false, left:true, noEmo:true }); else RM('patron', 84, 44); }   // 在酒館聊天：旁邊坐的就是那位朋友
+  const c = L.says.find(s => p >= s.a && p < s.b), H1 = llTavHero(); if (c && !llHold()) g5PSay(c.w === 't' ? 32 : c.w === 'g' ? 85 : H1 ? H1.x : 74, c.w === 't' ? 8 : 21, c.t); }   // 屋裡的話要蓋在屋內畫面上面（grass5.js g5PSay）
+function llTavGuest(now){ const z = S.lz, n = z && z.day === dk() && z.k === 'tchat' && npc(z.id); if (n && n.alive && n.id !== 'tao' /* 小莎在吧台後面 */) drawSprite(ctx, n, 88, 44, false, now, { moving:false, left:true, noEmo:true }); else RM('patron', 84, 44); }   // 在酒館聊天：旁邊坐的就是那位朋友
 
 // ---------- 接到原本的地方 ----------
 const llMute = f => { const e0 = emoAt; emoAt = () => {}; try { return f(); } finally { emoAt = e0; } };   // 演的時候，平常輪流冒的表情圖先收起來
 { const s0 = lzShow; lzShow = function(now){ return LL ? llMute(() => s0(now)) : s0(now); }; }
 { const g0 = lzGuest; lzGuest = function(now){ return LL ? llMute(() => g0(now)) : g0(now); }; }
-const llGuest = () => { const a = []; if (LL && LL.n && !LL.gone && !LL.inn && !LL.bk) a.push(LL.n.id); if (LL_OUT) a.push(LL_OUT.n.id); return a; };   // 走過來的那位從路上收走，不會同時出現兩個
+const llGuest = () => { const a = []; if (LL && LL.n && !LL.gone && !LL.inn && !LL.bk) a.push(LL.n.id); if (LL_OUT && LL_OUT.n) a.push(LL_OUT.n.id); return a; };   // 走過來的那位從路上收走，不會同時出現兩個
 { const m0 = drawMap; drawMap = function(now){ try { llFrame(performance.now()); } catch (e) { LL = null; if (!scnErr++) console.error(e); } return m0.apply(this, arguments); }; }
 { const v0 = drawVilGuests; drawVilGuests = function(now){ v0(now); try { llDraw(now); } catch (e) { if (!scnErr++) console.error(e); } }; }
 { const n0 = ntTick; ntTick = function(){ if (LL) { NTS.id = null; return null; } return n0.apply(this, arguments); }; }   // 演的時候，旁邊的人不插話

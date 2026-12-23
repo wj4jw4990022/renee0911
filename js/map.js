@@ -223,7 +223,7 @@ function vilTick(dt0, now){ homeSync(H()); if (S.hero && S.hero.horse) hsVilTick
   if (V.pk || V.st || V.y > V_WALK - .5) V.gr = 0; else if (V.y < V_DOOR - 1) V.gr = 1;
   const down = V.gr && !(goal && goal[2] && onT && Math.abs(tx - V.x) < 3);   // §A3-9 從草地、後院離開：先直直走回路上，再往左右走（不斜著走）
   const d = tx - V.x, far = Math.abs(d), sp0 = V_SPD * vLame(h), sp = down ? 0 : sp0 * hsVilSp(h) * dt * (hwOn(h) && !vCarry() && hwPause(now) && !V.pk ? 0 : 1);   // §D4-2：一跛一跛，走幾步停一下
-  V.mv = far > 1.5; if (V.mv && (goal || V.exiting)) V.slow = sp0 / VIL_K / (V.exiting ? 150 : far > 150 ? 130 : 70);   // 原本的速度，拿來算時鐘要放慢多少
+  V.mv = far > (goal && goal[2] && onT ? .01 : 1.5) /* 要走上草地、進後院的：左右要走到剛好，才往上走 */; if (V.mv && (goal || V.exiting)) V.slow = sp0 / VIL_K / (V.exiting ? 150 : far > 150 ? 130 : 70);   // 原本的速度，拿來算時鐘要放慢多少
   if (V.mv) { V.left = d < 0; V.x += Math.sign(d) * Math.min(far, sp); }
   const atDoor = goal && onT && far < 3 && (!goal[2] || far < .5 || V.y < V_WALK - 1), ty = atDoor && goal[1] ? V_DOOR : atDoor && goal[2] ? goal[2] : V_WALK;
   V.y += clamp(ty - V.y, -40 * VIL_K * dt, 40 * VIL_K * dt); if (Math.abs(ty - V.y) > .5) V.mv = true;
@@ -346,7 +346,7 @@ function lzSettle(h, z){
     case 'drink': adj('mood', 6); adj('stress', -8); if (!h.ownTavern) pay(30); if (!youth(h) && hasP(h, 'drinker') && chance(.5)) { h.lzNext = { day:dk(), v:-10 }; if (chance(.5)) say('……好像喝太多了'); } break;
     case 'tchat': adj('mood', 3); affAdd(z.id, 2); whyAdd('pal', 6); pay(15); break;
     case 'walk': adj('stress', -5); break;
-    case 'fish': adj('stress', -6); if (z.ll ? z.ll.big && !z.ll.got : !famGrief(h) && chance(.2)) { const g = z.ll ? z.ll.big : ri(10, 40); /* §I2-3f 晚上排好的大魚，演過就算過了；沒演到才在這裡給 */ h.wallet += g; gladSay(`釣到大魚！賣了 ${g} 金`); } break;
+    case 'fish': adj('stress', -6); if (z.ll && (z.ll.k === 'fish' || z.ll.got) ? z.ll.big && !z.ll.got : !famGrief(h) && chance(.2)) { const g = z.ll && z.ll.k === 'fish' ? z.ll.big : ri(10, 40); /* §I2-3f 晚上排好的大魚，演過就算過了；沒演到才在這裡給 */ h.wallet += g; gladSay(`釣到大魚！賣了 ${g} 金`); } break;
     case 'shop': adj('mood', 5); pay(z.with ? ri(20, 60) : Math.min(ri(20, 60), h.wallet || 0)); break;
     case 'eat': vcSettle(h, z); break;
     case 'train': if (z.vs) { vcSettle(h, z); break; } gainExp(2); adj('sta', -5); adj('stress', 2); break;
@@ -464,7 +464,7 @@ function lzShow(now){ const h = H(), mr = gpMornShop(), er = mr || errOn(h), z =
     emoAt(ph < 2 ? (ph ? '疑惑' : '想到了') : '開心', x, y - 24, now); if (ph === 3 && Math.floor(now / 200) % 2) pR2(x - 8, y - 18, 2, 2, '#f2c14e'); }
   if (k === 'guild') { drawSprite(ctx, GUILD_P, x + 16, y, false, now, { moving:false, left:true, noEmo:true }); emoAt(t ? '想到了' : '開心', t ? x + 16 : x, y - 18, now); }
   // 看星星的星星改到夜色之後畫（lzTopFx），才亮得起來
-  if (z.with && ME_F && ME_F.at && !t) emoAt('開心', ME_F.x, y - 18, now);   // v20.84：你畫在 meFollow（一路跟著他走過來）
+  if (z.with && ME_F && ME_F.at && !t) emoAt('開心', ME_F.x, ME_F.y - 18, now);   // v20.84：你畫在 meFollow（一路跟著他走過來）
 }
 // v22.24（開發者 12/16「繼續，不用草圖」）：他自己做裝備、強化——走到鐵匠鋪門口，鐵匠在鐵砧上敲三下（第三下火花是那件的稀有度顏色），做好他舉起來看、開心；頭上彈出那件的圖示（wallet.js gjTick）　§E3
 // 12/20（開發者「鐵匠敲鐵的畫面還是舊的，要跟現在的風格一致」）：鐵砧、木墩、鎚子、燒紅的料重畫成像素圖（haSpr，外框兩格粗）；鎚子分四格姿勢（舉高 → 揮下 → 砸到），鐵匠砸下去身體往下沉一格；
@@ -1263,6 +1263,8 @@ function openNpcPop(id){
   $('mBox').querySelectorAll('[data-treat]').forEach(b => b.onclick = () => { if (S.gold < 30) return; S.gold -= 30; finAdd('treat', -30); n.treat = S.day; affAdd(n.id, 4); toast(`${h.name}和${n.name}吃了頓飯`); closeMission(); renderAll(); });
   npcActBind($('mBox'), n, closeMission);
 }
+// 迷路的旅人（路上問路的、地圖上等人救的算同一種）：碰過一次，至少隔半年（24 週）才再出現（方絢 12/23「迷路的旅人太常出現了」）　§F4-人
+const LOST_GAP = 24, lostOk = () => S.lostW == null || dk() - S.lostW >= LOST_GAP;
 // 每天：地圖上的事
 function mapTick(){
   S.mt = S.mt || { chests:[], elite:null, lost:null, caravan:null };
@@ -1271,7 +1273,7 @@ function mapTick(){
   if (mt.caravan && S.day > mt.caravan.until) mt.caravan = null;
   mt.chests = mt.chests.filter(c => c.z <= tz);
   if (mt.chests.length < 3 && chance(.1)) { const z = near(), R = ZONES[z].rect; mt.chests.push({ z, cell:ri(0, cellOpen(z)), t:rollChestT(z), mimic:chance(.15) ? 1 : 0, x:rand(R[0] + 30, R[2] - 30), y:monGY(z) }); }   // v20.41：寶箱放在路面上、記住在哪一層和哪種箱；一成五是寶箱怪
-  if (!mt.lost && chance(.035)) { const z = near(); mt.lost = { z, until:S.day + ri(3, 6), ...rp(z) }; if (!offline) ev('warn', '迷路', `聽說有旅人在${ZONES[z].n}迷路了`); }
+  if (!mt.lost && lostOk() && chance(.035)) { S.lostW = dk(); const z = near(); mt.lost = { z, until:S.day + ri(3, 6), ...rp(z) }; if (!offline) ev('warn', '迷路', `聽說有旅人在${ZONES[z].n}迷路了`); }
   if (!mt.caravan && chance(.04)) { const tk = Object.keys(TREASURES).filter(k => TREASURES[k].z <= tz && !H().charms.includes(k));
     mt.caravan = { until:S.day + ri(2, 4), t:tk.length ? pick(tk) : null }; if (!offline) ev('good', '商隊', '一支遠方來的商隊在草原紮營，點地圖上的商隊可以逛逛'); }
   // 天氣（隔天）
@@ -2778,7 +2780,7 @@ function startLeg(h){
   const leg = { tx:h.tx, fromX, toX, dist, mode, hours, spd:dist / (hours * DAY_SEC / 24), eta:hourOf() + hours, big:Math.abs(toX - fromX) > 150, enc:null, met:0 };
   if (mode === 'coach') { const F = h.fareAt, dr = Math.sign(toX - fromX); if (!(F && F.d === dk() && F.dr === dr && Math.abs(F.x - fromX) < 20)) { if (h.act === 'mission') { S.gold -= COACH_FARE; finAdd('trav', -COACH_FARE); } else { h.wallet -= COACH_FARE; trPay(h, COACH_FARE); } } h.fareAt = { d:dk(), dr, x:fromX }; }   // v21.92：還站在上車的地方、只是目的地改了，不再付一次
   if (mode === 'tele') { S.gold -= TELE_FEE; finAdd('trav', -TELE_FEE); leg.tp = performance.now(); leg.tpFrom = [h.x, h.y]; h.x = h.tx - Math.sign(toX - fromX) * 12; h.y = h.ty; }
-  if (leg.big && !offline && !h.hw && !(h.dlv && h.dlv.pet) /* §F4-找：牽著牛、羊走的時候，路上不遇到旅人、傭兵、怪 */ && chance(.3 * (typeof stT === 'function' && stT('vil', 0) || typeof stT === 'function' && stT('under', 0) ? .5 : 1))) { leg.enc = pick(mode === 'walk' ? ['trav', 'merc', 'mon'] : ['trav', 'merc']); leg.encX = fromX + (toX - fromX) * rand(.4, .6); }   // v20.73（開發者 12/7「路上的人不要突然跑出來」）：一出發就站在半路上（還在畫面外），他走到面前才碰上   // v17.45：騎馬、坐車不會被偷襲
+  if (leg.big && !offline && !h.hw && !(h.dlv && h.dlv.pet) /* §F4-找：牽著牛、羊走的時候，路上不遇到旅人、傭兵、怪 */ && chance(.3 * (typeof stT === 'function' && stT('vil', 0) || typeof stT === 'function' && stT('under', 0) ? .5 : 1))) { leg.enc = pick(mode === 'walk' ? ['trav', 'merc', 'mon'] : ['trav', 'merc']); if (leg.enc === 'trav' && (!lostOk() || S.mt && S.mt.lost)) leg.enc = null; /* 抽到旅人但還沒隔半年：這趟就沒遇到人，不換成商人、怪 */ leg.encX = fromX + (toX - fromX) * rand(.4, .6); }   // v20.73（開發者 12/7「路上的人不要突然跑出來」）：一出發就站在半路上（還在畫面外），他走到面前才碰上   // v17.45：騎馬、坐車不會被偷襲
   if (mode === 'horse' && !h.hw) { const c = hsCross(fromX, toX); if (c && leg.hours > RIDE_H(h) + .02 && dist > c + 1) leg.spd = (dist - c) / ((leg.hours - RIDE_H(h)) * DAY_SEC / 24); }   // §I5-2 12/22：路上那 1 小時由趕路畫面走掉，畫面上騎的這段照剩下的時間算（原本回村前半段快得像飛）
   h.leg = leg;
 }
@@ -2792,7 +2794,7 @@ function legTick(h, d){
   { const nw = performance.now(); if (L.stop > nw + 10000) L.stop = nw; if (L.encT > nw) L.encT = nw - 99999; if (L.tp > nw) L.tp = 0; }   // v21.02：保險——停下來的時間不可能超過 10 秒，超過就是舊時鐘留下來的（bug 表 #17、#64）
   if (d <= 2) { h.leg = null; return; }
   const prog = 1 - d / Math.max(1, L.dist);
-  if (L.enc && !L.met && (L.encX != null ? Math.abs(h.x - L.encX) < 32 || (h.x - L.encX) * (L.toX - L.fromX) > 0 : prog > .45)) { L.met = 1; L.encT = performance.now();
+  if (L.enc && !L.met && (L.encX != null ? Math.abs(h.x - L.encX) < 32 || (h.x - L.encX) * (L.toX - L.fromX) > 0 : prog > .45)) { L.met = 1; L.encT = performance.now(); if (L.enc === 'trav') S.lostW = dk();
     if (L.enc === 'mon') { L.eg = encGold(h); adj('sta', -3);   // v17.45：停下打一回合再走（v18.22：台詞和金幣、經驗在 encResult）
       const z = ZONES.findIndex(Z => h.x >= Z.rect[0] && h.x <= Z.rect[2] + 14), dir = Math.sign(L.toX - L.fromX) || 1; L.ez = Math.max(0, z); L.ex = L.encX != null ? L.encX : h.x + dir * (monHalf(zoneMon(L.ez)) + 13); L.ey = h.y; L.stop = L.encT + 1800 / Math.max(1, Math.min(G_MUL, 3)); }   // v17.93：加速時停下來的時間跟著縮短
     else { const dir = Math.sign(L.toX - L.fromX) || 1; L.npx = L.encX != null ? L.encX : h.x + dir * 30; L.npy = h.y; L.stop = L.encT + ENC_STOP / Math.max(1, Math.min(G_MUL, 3));   // v18.22：旅人、商人站在路邊，勇者停下來講兩句
@@ -2944,12 +2946,12 @@ function epFromEv(tag, text){ try { if (!S || offline || !S.npcs || VC_Q) return
 function drawEpisode(now){
   try {
     const h = H();
-    if (heroMap(h) === 'vil' && V.inside && !EPC && EPQ.length && !fstPend()) { const e = EPQ.shift(); if (now - e.at < 60000) pipPush({ k:'ep', npc:e.npc, tag:e.tag, hi:e.hi, room:V.inside }); }   // v17.18：勇者在屋裡，改在小窗格演
+    if (heroMap(h) === 'vil' && V.inside && !EPC && EPQ.length && !fstPend() && !(typeof llOn === 'function' && llOn())) { const e = EPQ.shift(); if (now - e.at < 60000) pipPush({ k:'ep', npc:e.npc, tag:e.tag, hi:e.hi, room:V.inside }); }   // v17.18：勇者在屋裡，改在小窗格演
     if (heroMap(h) !== 'vil' || V.inside || V.x == null) { if (EPC && now - EPC.t0 > 4200) EPC = null; return; }
     if ((!EPC || now - EPC.t0 > 4200) && ((typeof TS !== 'undefined' && TS) || (typeof LFE !== 'undefined' && LFE) || fstPend() /* 新來的第一天先演完 */ || !turnNpc() /* §F4-序：看板、布條、他說完話，才輪到別人走過來 */)) { EPC = null; return; }   // 人生大事演出中也先不走過來   // v22.01：突發事件演出中（tufa2.js），排著的村民先不走過來
     if (!EPC || now - EPC.t0 > 4200) { EPC = null; while (EPQ.length && now - EPQ[0].at > 60000) EPQ.shift(); const e = typeof llOn === 'function' && llOn() ? null : EPQ.shift(); if (e) EPC = { ...e, t0:now, x0:V.x + (Math.random() < .5 ? -70 : 70) }; }
     if (!EPC) return; if (TURN && TURN.ph === 'npc' && TURN.c < 6000) TURN.q = 0; const n = npc(EPC.npc); if (!n || !n.alive) { EPC = null; return; }
-    const k = Math.min(1, (now - EPC.t0) / 1200), tx = V.x + (EPC.x0 < V.x ? -16 : 16), x = Math.round(EPC.x0 + (tx - EPC.x0) * k), y = Math.round(V.y);
+    const k = Math.min(1, (now - EPC.t0) / 1200), tx = V.x + (EPC.x0 < V.x ? -16 : 16), x = Math.round(EPC.x0 + (tx - EPC.x0) * k), y = V_WALK + VOFF[V.t || 0];   // 走在路上：他站在池塘旁草地、後院裡時，不踩過水面、不穿過籬笆
     ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(x - 6, y, 12, 2);
     drawSprite(ctx, n, x, y, false, now, { moving:k < 1, left:EPC.x0 > V.x });
     nameTag(ctx, n.name.slice(0, 4), x, y - KEN_TAG, n.aff >= 50 ? 'friend' : 'npc');

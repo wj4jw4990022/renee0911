@@ -139,7 +139,7 @@ const agWithH = () => { const h = H(), z = h && lzOn(h); if (h && !S.agOut && (t
     if (p.t === 'class') classGo(p.k); else { BZSEL = { k:p.k, a:p.a, g:p.g, m:p.m, st:1 }; bizGo(p.k, p.a, p.g); agFrom(p); } } return r; }; }
 // 開發者 12/15「然後直接從陪勇者的地方，走去談案子」：去程從陪他的地方出發（在上面幾層就從階梯口出來），回程照樣回事務所
 function agFrom(p){ const o = S.agOut; if (!o || !o.go || o.k !== p.k) return;
-  const fx = ME_F && Math.abs(ME_F.y - V_WALK) < 3 ? ME_F.x : p.fg && VD[p.fg] != null ? ((VT[p.fg] || 0) ? stairOf(0, false, (VT[p.fg] || 0) > 1 ? stairOf(1, false, VD[p.fg], VD.office).lo : VD[p.fg], VD.office).lo : VD[p.fg]) : null; if (fx == null) return;
+  const fx = ME_F && Math.abs(ME_F.y - V_WALK) < 17 /* 草地、後院裡也算大街 */ ? ME_F.x : p.fg && VD[p.fg] != null ? ((VT[p.fg] || 0) ? stairOf(0, false, (VT[p.fg] || 0) > 1 ? stairOf(1, false, VD[p.fg], VD.office).lo : VD[p.fg], VD.office).lo : VD[p.fg]) : null; if (fx == null) return;
   const gb = o.go, g2 = agGoHr(o.k, o.m, fx) / 24; o.fx = Math.round(fx); o.gb = gb; o.go = g2; o.d = o.d - gb + g2; o.back = o.st + o.d; }
 { const w1 = bzWho; bzWho = function(){ const p = S.agPend; if (!p || S.agOut) return w1(); const h = H();
     openPop(`<div class="smno">已經排好了：陪完${esc(h.name)}，你就${p.t === 'class' ? `去上課：${AG_CLASS[p.k]}` : `去找${BIZ[p.k].n}${BIZ_ACT[p.a]}（${AGW_N[p.m] || '走路'}去）`}</div><button class="sml" data-bz="pendx"><b>取消這次</b><span>›</span></button>`, `去找${BIZ[BZSEL.k].n}`, IC('任務', 2), true, 1); bzPopB(); }; }

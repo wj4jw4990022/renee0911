@@ -56,7 +56,8 @@ function wpGoal(h, g){
   const T = wpTog(h); if (!T) return g;   // 道別過的那段聊天 lzAt 就不算（map.js lzByed），不會重演
   if (g && g[0] === T.g[0] && !g[1]) return g;   // 還在原地聊
   const y = V_WALK + VOFF[V.t || 0]; if (!tfSeen(V.x, y)) return g;   // 看不到：照舊直接走
-  if ((typeof TS !== 'undefined' && TS) || (typeof tfOther === 'function' && tfOther())) { WR_L = null; WR_N = { n:T.n, x:V.x + 16, y, p:0, dir:1 }; wpByed(T.n); return g; }   // 別的演出正在演：不演道別，朋友自己走開（不原地消失）
+  if (typeof llOn === 'function' && llOn()) llCut();   // §I2-3f：聊到一半的話題先收掉，道別照演
+  if ((typeof TS !== 'undefined' && TS) || (typeof tfOther === 'function' && tfOther(1))) { WR_L = null; WR_N = { n:T.n, x:V.x + 16, y, p:0, dir:1 }; wpByed(T.n); return g; }   // 別的演出正在演：不演道別，朋友自己走開（不原地消失）
   const why = wpWhy(h, T), x = V.x, n = T.n, gx = g && VD[g[0]] != null ? VD[g[0]] : x - 1, dir = gx < x ? 1 : -1;   // 對方往他要走的反方向離開
   WR_L = null;
   if (why === 'rush') { say(wpLine('rush', h)); WR_N = { n, x:x + 16, y, p:0, dir, surp:1 }; wpByed(n); return g; }
