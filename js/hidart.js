@@ -224,10 +224,10 @@ const HSA = {
     if (st === 2) { haHero(g, 24, gy + 1, now, { left:true }); haNpc(g, 'merc', 52, gy + 1, now, { left:true }); th.forEach((k, i) => haPut(g, haRoom(k), 76 + i * 14, gy + 1, 1, true)); haDots(g, 48, gy - 24, '#fff'); } } },
   snowman:{ bg:'plazaSnow', draw(g, W, Hh, now, gy, st, rt){ const sm = haSpr('snowman', HA_P.snowman, HA_C.snowman, '#5a6a7a');
     haPut(g, sm, 56, gy + 2); haNpc(g, 'fan', 82, gy + 1, now, { left:true });
-    if (st < 0) { haHero(g, 28, gy + 1, now); haBang(g, 75, gy - 30); }   // 往左一點，不壓到噴水池的金球
-    if (st === 0) { haHero(g, 36, gy + 1, now); haPut(g, haRoom('cam_man'), 100, gy + 1, 1, true); haFlash(g, W, Hh, now); haNote(g, 82, gy - 22); }
-    if (st === 1) { haHero(g, 28, gy + 1, now); haPut(g, haSpr('snowsmall', HA_P.snowsmall, HA_C.snowman, '#5a6a7a'), 40, gy + 2); haHeart(g, 82, gy - 22); }
-    if (st === 2) { haHero(g, 30, gy + 1, now); haAnger(g, 36, gy - 22); haNotes(g, 86, gy - 18, now); }
+    if (st < 0) { haHero(g, 28, gy + 1, now); haBang(g, 75, gy - 32); }   // 往左一點，不壓到噴水池的金球
+    if (st === 0) { haHero(g, 36, gy + 1, now); haPut(g, haRoom('cam_man'), 100, gy + 1, 1, true); haFlash(g, W, Hh, now); haNote(g, 75, gy - 22); }
+    if (st === 1) { haHero(g, 28, gy + 1, now); haPut(g, haSpr('snowsmall', HA_P.snowsmall, HA_C.snowman, '#5a6a7a'), 40, gy + 2); haHeart(g, 75, gy - 22); }
+    if (st === 2) { haHero(g, 30, gy + 1, now); haAnger(g, 36, gy - 22); haNotes(g, 77, gy - 18, now); }
     haSnow(g, W, Hh, now); } },
   song:{ bg:'mine', draw(g, W, Hh, now, gy, st, rt){ const gl = haSpr('golem', HA_P.golem, HA_C.golem), ct = haSpr('cart', HA_P.cart, HA_C.cart), gm = haSpr('gem', HA_P.gem, HA_C.gem, '#2a6a7a');
     haPut(g, ct, 80, gy + 2); g.fillStyle = `rgba(122,240,255,${.18 + Math.sin(now / 250) * .06})`; g.beginPath(); g.arc(st === 1 ? 54 : 92, gy - 20, 9, 0, 7); g.fill();
