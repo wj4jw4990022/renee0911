@@ -96,9 +96,9 @@ const F5_BL = { intel:['以後各地的消息，會飛到這裡！', '咕咕！'
 // 橫幅寫在新設施上面多高（從地面算）；他說話的泡泡多高：矮的設施貼近他的頭，高的（情報站、招待所）放高一點，不蓋住剛揭幕的東西
 const f5BanY = (O, hh) => O.gy - Math.max(hh + 13, 58), f5SayUp = hh => hh > 32 ? 44 : 38;
 // 揭幕時鏡頭要往上移多少（村子往下），橫幅才會整條落在左上小卡、右上「跳過」的下面；照當下的小卡位置和鏡頭遠近算，手機高矮都對得上
-function f5BanCam(L){ const O = f5Of(); if (!O) return 0; const z = Math.max(360 / 160, SH / (VH - VTOP)) * 1.35 * (flCalm ? 1 : 1.16) * UZ, top = houseBox().top + 36, y = f5BanY(O, f5Spot(L.it.f, O)[2]) - 11; return Math.max(-40, Math.min(-5, y - (L.Y - 6) - (top - SH / 2) / z)); }
+function f5BanCam(L){ const O = f5Of(); if (!O) return 0; const z = Math.max(360 / 160, SH / (VH - VTOP)) * 1.35 * (flCalm ? 1 : 1.16), B = houseBox(), top = B.top + 36, y = f5BanY(O, f5Spot(L.it.f, O)[2]) - 11; return Math.min(-5, Math.max(y - (L.Y - 6) - (top - SH / 2) / z, 14 - (B.bot - SH / 2) / z)); }   // 手機很矮時：先顧人的腳不被下面的訊息列蓋住
 LFED.built = { x:it => { const O = f5Of(), [x, w] = f5Spot(it.f, O); return Math.round(x + w / 2); }, dur:() => 12500, leg:'看新蓋好的房間', crowd:3, start:L => { L.endX = L.X + 4; },
-  calm:1, cam:(el, L) => { if (flCalm) return [0, f5BanCam(L), 1]; const a = flIO(flK(el, 800, 2600)), b = flIO(flK(el, 3000, 4600)); return [0, -5 * a + (f5BanCam(L) + 5) * b, 1 + .16 * a]; },   // 拉布之前就移好，停到最後（結尾本來就會變暗換場），橫幅收起來以前不會滑到小卡後面
+  calm:1, cam:(el, L) => { const uz = UZ || 1; /* 你放大過畫面：這段照一般大小演，橫幅和人才放得下，演完回到你放的大小 */ if (flCalm) return [0, f5BanCam(L), 1 / uz]; const a = flIO(flK(el, 800, 2600)), b = flIO(flK(el, 3000, 4600)); return [0, -5 * a + (f5BanCam(L) + 5) * b, (1 + .16 * a) / uz]; },   // 拉布之前就移好，停到最後（結尾本來就會變暗換場），橫幅收起來以前不會滑到小卡後面
   draw(L, el, now, h){ const X = L.X, Y = L.Y, O = f5Of(), k = L.it.f, [x, w, hh] = f5Spot(k, O), me = lfeMe(), pull = 4700, rv = el >= pull + 700, q = flIO(flK(el, pull, pull + 800)), T = `${OFFICE[k].n}${L.it.lv > 1 ? ` ${L.it.lv} 級` : ''}`;
     if (q < 1) f5Cloth(x - 2, O.gy - hh - 2, w + 4, hh + 1, now, q, 1);
     if (q <= 0) f5Bow(X, O.gy - hh / 2 - 4);
