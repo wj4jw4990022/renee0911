@@ -147,7 +147,7 @@ function gatePop(z){ const h = H(), D = gateD(z), P = power(h), r = P / D, cl = 
     if (ok && !offline && h.act !== 'hunt') say(pickS([`好，排進去了，輪到就去打${GATE_N[z]}`, `${GATE_N[z]}是吧……排好了，到時候我去`, '守門排進行程了，我會先準備好'])); renderAll(); }; }
 // v21.28（清單 67）：待辦「遊蕩的精英怪」點下去直接打開這張小卡（原本只跳一行提示）
 function elitePop(z){ const h = H(), e = S.mt && S.mt.elite; if (!e || e.z !== z) return toast('那隻精英怪已經走了');
-  const D = ZONES[z].D * CELL_D[3], P = power(h), r = P / D, cl = r >= 1.3 ? ['cg', '打得贏機會大'] : r >= 1 ? ['gty', '有機會，可能受傷'] : (Math.round(P) >= Math.round(D) || pwN(P) === pwN(D)) ? ['gty', '勢均力敵，可能受傷'] : ['cr', '很危險，可能重傷'], away = h.act === 'mission' || h.act === 'bed' || h.act === 'dying' || h.jailed, pin = S.pinCell && S.pinCell.z === z && S.pinCell.c === 3 && S.pinCell.day === dk();
+  const D = ZONES[z].D * CELL_D[3] * sgD(), P = power(h), r = P / D, cl = r >= 1.3 ? ['cg', '打得贏機會大'] : r >= 1 ? ['gty', '有機會，可能受傷'] : (Math.round(P) >= Math.round(D) || pwN(P) === pwN(D)) ? ['gty', '勢均力敵，可能受傷'] : ['cr', '很危險，可能重傷'], away = h.act === 'mission' || h.act === 'bed' || h.act === 'dying' || h.jailed, pin = S.pinCell && S.pinCell.z === z && S.pinCell.c === 3 && S.pinCell.day === dk();
   openPop(`<div class="gtop"><span class="pb ns gtpic"><canvas id="gtCv" width="26" height="26"></canvas></span><b class="f16">${ZONES[z].n}・遊蕩的${ELITE_N[z]}</b><small class="mu">在${CELL_N[z][3]}晃，還會待 ${Math.max(0, eUntil(e) - dk()) + 1} 週</small></div>
     <div class="pb ofc mtb"><div><span>那一帶的怪</span><b>${pwN(D)}</b></div><div><span>${esc(h.name)}現在</span><b class="${cl[0]}">${pwN(P)}（${cl[1]}）</b></div><div><span>打贏</span><b>約 ${fmt(earnG(Math.round(ZONES[z].gold * 30)))} 金・寶箱・精英素材</b></div><div><span>打輸</span><b>可能受傷</b></div></div>
     <div class="gtbt"><button class="pb au" id="gtGo" ${away || pin ? 'disabled' : ''}>${pin ? '已經叫他去了' : '叫他去那裡打怪'}</button><button class="pb" id="gtNo">先不要</button></div>${away ? `<div class="f14 mu gtw">${esc(h.name)}現在不能去（${h.act === 'mission' ? '出任務中' : '在養傷'}）</div>` : `<div class="f14 mu gtw">他到了${CELL_N[z][3]}碰上了，會自己決定打不打</div>`}`, '精英怪', '警告');
@@ -161,7 +161,7 @@ function gateAim(h, z){ if (h.zone !== z) return; if (typeof ambOff === 'functio
 // 打怪時：要挑戰守門 → 打完手上這隻，走到守門前面開打（step2 呼叫）
 // v22.46（開發者 12/16「跟守門的戰鬥也要跟一般怪物一樣的照常打」）：走到守門前面以後，守門就是他手上這隻怪，照一般打怪那套一下一下打（combat.js step2：傷害數字、血條、爆擊、技能、魔力、喝藥水、被打、閃、擋、到撤退線就撤）；
 // 原本是先擲好輸贏、再演固定 4 回合（eliteDuel）。守門的血和攻擊＝那區最強那種怪 × gateX2（gateM），森林以後一對一（combat.js gateSolo）；打倒才開路（gateWin），撤退、受傷、倒下＝這次沒打下來（gateLost），守門血回滿、養好再來
-const gateM = z => { const M = monOf(z, { s:3 }); return { ...M, nm:GATE_N[z], hp:M.hp * gateX2(z), atk:M.atk * gateX2(z), gold:0, exp:0 }; };
+const gateM = z => { const M = monOf(z, { s:3 }); return { ...M, nm:GATE_N[z], hp:M.hp / sgM() * gateX2(z), atk:M.atk / sgM() * gateX2(z), gold:0, exp:0 }; };   // 守門不跟著魔物大潮變強（§I4-4-潮）
 function gateStep(h){ const z = h.zone, T = h.target && h.target.gate ? h.target : null;
   if (T) { if (offline || T.z !== z || T.d !== dk() || !gateOn(z)) { h.target = null; h.fighting = false; if (gateOn(T.z)) h.gateGo = null; return false; } return false; }   // 正在打守門：交給 step2 照常打；隔天、換區、離線就算了（沒打下來，下次血回滿）
   if (h.gateGo !== z || !gateOn(z) || offline) { if (h.gateGo != null && (!gateOn(h.gateGo) || h.zone !== h.gateGo)) h.gateGo = null; return false; }
