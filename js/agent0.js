@@ -26,8 +26,8 @@ function agentMake(then){ if (!AGM) AGM = { name:pick(AG_NAMES), tab:0, ...agRnd
   const pane = [
     () => `<div class="aglb">種族（只影響外觀）</div><div class="agg3 agrp">${Object.keys(AG_RACE).map(k => pic('race', k, AG_RACE[k][0])).join('')}</div>`,
     () => `<div class="aglb">髮型</div><div class="agg4 aghp">${AL_STYLES.map(s => pic('style', s)).join('')}</div><div class="aglb">髮色</div>${sw('hair', AL_HAIR)}`,
-    () => `<div class="aglb">膚色</div>${sw('skin', AL_SKIN[M.race])}`,
-    () => `<div class="aglb">樣式</div><div class="agg3 agfp agft">${Object.keys(AL_FIT).map(k => pic('fit', k, AL_FIT[k])).join('')}</div><div class="aglb">顏色</div>${sw('cloth', AG_CLOTH)}<div class="aglb">配件</div><div class="agg4 agfp">${Object.keys(AL_ACC).map(k => pic('acc', k, AL_ACC[k])).join('')}</div>`,
+    () => `<div class="aglb">膚色</div>${sw('skin', AL_SKIN[M.race])}<div class="aglb">配件</div><div class="agg4 agfp">${Object.keys(AL_ACC).map(k => pic('acc', k, AL_ACC[k])).join('')}</div>`,   // 配件從「衣服」搬過來（方絢 12/23「搬」）
+    () => `<div class="aglb">樣式</div><div class="agg3 agfp agft">${Object.keys(AL_FIT).map(k => pic('fit', k, AL_FIT[k])).join('')}</div><div class="aglb">顏色</div>${sw('cloth', AG_CLOTH)}`,
     () => `<div class="aglb">以前當過（跟跑業務有關）</div><div class="agg2">${Object.keys(AG_WAS).map(k => `<button class="pb ns${M.was === k ? ' on' : ''}" data-am="was|${k}"><b>${k}</b><small>${AG_WAS[k]}</small></button>`).join('')}</div>
      <div class="aglb">說話風格（只影響你說話的口氣）</div><div class="agg2">${Object.keys(AG_VOICE).map(k => `<button class="pb ns${(M.voice || 'soft') === k ? ' on' : ''}" data-am="voice|${k}"><b>${AG_VOICE[k]}</b></button>`).join('')}</div>`][tab]();
   $('end').innerHTML = `<div class="eh">${IC('事務所', 2)}<b>你是誰</b><small>開事務所之前</small></div><div class="ebd agmk">

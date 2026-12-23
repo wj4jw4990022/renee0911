@@ -239,6 +239,7 @@ function step2(){
   const h = H();
   if (h.act !== 'hunt') return;
   if (gateHm(h)) { h.target = null; h.fighting = false; h.tx = h.x; h.ty = h.y; return; }   // §D4-3 剛打贏守門：站著等勝利畫面演完就回村（wild.js gateHomeTick）
+  if (gateSign(h)) { h.fighting = false; h.tx = h.x; h.ty = h.y; return; }   // §F3-守：看板收掉再去打守門（wild.js）
   if (h.gathering && typeof gatherDayStep === 'function') { gatherDayStep(h); return; }   // v19.5：採集日不打怪
   if (typeof ELX !== 'undefined' && ELX) return;   // 正在和精英怪對戰（演出中）
   if (h.target && h.target.elite) { h.target = null; h.fighting = false; }

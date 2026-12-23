@@ -312,6 +312,7 @@ function slowMul(){
     if (arenaMode(h) || plazaMode(h)) return SLOW_MUL;   // 鬥技場、廣場舞台
     if (heroMap(h) === 'vil' && !V.inside && V.x != null && V.mv && !V.exiting && hourOf() >= 16) return SLOW_MUL * vs;   // v21.05（開發者 12/9「等待勇者在村子裡走路很趕，經常還沒走到家門口，就已經深夜了」→ 依建議甲）：傍晚以後他在村子裡走路時時鐘放慢，走到門口才恢復
     if (typeof gpMornAt === 'function' && (gpMornAt() || gpMornShop())) return .05;   // §D3-3a：早上在櫃子前拿藥水，時鐘幾乎停住（動畫照真實秒數，快轉也不會吃掉半天）
+    if (gateSign(h)) return .05;   // §F3-守：等「委託完成！」看板收掉再去打守門
     if (turnStay()) return .05;   // §F4-序：有人在村口迎接，他站著聽
     if (bqStayOn()) return .05;   // §I2-7 v23.14：早上他站著等你點「？」
     if (typeof gpMornStay === 'function' && gpMornStay()) return .05;   // §D3-3b：早上在事務所門口問藥水錢、等小弟送來
