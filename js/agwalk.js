@@ -139,7 +139,7 @@ const agWithH = () => { const h = H(), z = h && lzOn(h); if (h && !S.agOut && (t
     if (p.t === 'class') classGo(p.k); else { BZSEL = { k:p.k, a:p.a, g:p.g, m:p.m, st:1 }; bizGo(p.k, p.a, p.g); agFrom(p); } } return r; }; }
 // 開發者 12/15「然後直接從陪勇者的地方，走去談案子」：去程從陪他的地方出發（在上面幾層就從階梯口出來），回程照樣回事務所
 function agFrom(p){ const o = S.agOut; if (!o || !o.go || o.k !== p.k) return;
-  const fx = ME_F && Math.abs(ME_F.y - V_WALK) < 3 ? ME_F.x : p.fg && VD[p.fg] != null ? ((VT[p.fg] || 0) ? stairOf(0, false, (VT[p.fg] || 0) > 1 ? stairOf(1, false, VD[p.fg], VD.office).lo : VD[p.fg], VD.office).lo : VD[p.fg]) : null; if (fx == null) return;
+  const fx = ME_F && Math.abs(ME_F.y - V_WALK) < 17 /* 草地、後院裡也算大街 */ ? ME_F.x : p.fg && VD[p.fg] != null ? ((VT[p.fg] || 0) ? stairOf(0, false, (VT[p.fg] || 0) > 1 ? stairOf(1, false, VD[p.fg], VD.office).lo : VD[p.fg], VD.office).lo : VD[p.fg]) : null; if (fx == null) return;
   const gb = o.go, g2 = agGoHr(o.k, o.m, fx) / 24; o.fx = Math.round(fx); o.gb = gb; o.go = g2; o.d = o.d - gb + g2; o.back = o.st + o.d; }
 { const w1 = bzWho; bzWho = function(){ const p = S.agPend; if (!p || S.agOut) return w1(); const h = H();
     openPop(`<div class="smno">已經排好了：陪完${esc(h.name)}，你就${p.t === 'class' ? `去上課：${AG_CLASS[p.k]}` : `去找${BIZ[p.k].n}${BIZ_ACT[p.a]}（${AGW_N[p.m] || '走路'}去）`}</div><button class="sml" data-bz="pendx"><b>取消這次</b><span>›</span></button>`, `去找${BIZ[BZSEL.k].n}`, IC('任務', 2), true, 1); bzPopB(); }; }
@@ -160,11 +160,12 @@ function agcVil(g, x, y, now){ const hw = 180 / AGC_K / 2 + 10, h = H(), st = of
   sc4Agc(g, x, y, now, Math.round(108 + (y - 130) * .955), null);   // 跟大畫面同一片天空（scene4.js）
   [2, 1, 0].forEach(t => { const o = agcTierBg(t), gy = V_BASE + VOFF[t] + 2;
     if (o) { const a = Math.max(o.x, Math.floor(x - hw)), b = Math.min(o.x + o.w, Math.ceil(x + hw)); if (b > a) g.drawImage(o.c, (a - o.x) * o.k, 0, (b - a) * o.k, o.c.height, a, o.y, b - a, o.c.height / o.k); }
-    VSLOTS.forEach(b => { if (b.t !== t || b.x + b.w < x - hw || b.x > x + hw) return; if (b.k === 'pond') { pondBack(g, b.x + b.w / 2, gy, now); return; }   /* 12/16：池塘在廣場右後方，小窗也畫 */ const nm = fName(b.k, b.i, st, hm), F = BFRONT[nm], im = BFIMG[nm]; if (!F || !im || !im.complete) return;
+    VSLOTS.forEach(b => { if (b.t !== t || b.x + b.w < x - hw || b.x > x + hw) return; if (b.k === 'pond') { pondBack(g, pondCx(b), gy, now); return; }   /* 12/16：池塘在廣場右後方，小窗也畫 */ const nm = fName(b.k, b.i, st, hm), F = BFRONT[nm], im = BFIMG[nm]; if (!F || !im || !im.complete) return;
       g.drawImage(im, Math.round(b.x + (b.w - F[0]) / 2), gy - F[1]); }); });
+  if (typeof oydMini === 'function') oydMini(g, x, hw, now);   // 事務所後院（office5.js）
   if (h && heroMap(h) === 'vil' && V.x != null && !V.inside && (!heroHidden(h) || wmTripPos())) { const [hx, hy] = villagePos(h); if (Math.abs(hx - x) < hw && Math.abs(hy - y) < 60) { const ps = lzHeroPose(h, now), am = arenaMode(h);   // §I2-3c：走、躺、蹲、揮擊都跟大畫面同一個判斷
       const af = arFight(h); if (af) { const A = arVil(h, now, af); arFoeMini(g, h, now, af, Math.round(hy)); arHero(g, h, Math.round(hx + A.off), Math.round(hy), A.L, A.c, hx + A.foe, now); }   // §D1-5-2：鬥技場的打法跟大畫面一樣
-      else drawSprite(g, h, Math.round(hx), Math.round(hy), ps.lie, now, am && am.fight ? { moving:false, left:false, atkT:arenaRound(now, am.kind).t0, noEmo:true } : { moving:ps.moving, left:ps.left, crouch:ps.crouch, noEmo:true }); } } }   // 他也在旁邊（陪他、或剛好路過）
+      else drawSprite(g, h, Math.round(hx + (ps.ox || 0)), Math.round(hy - (ps.up || 0)), ps.lie, now, am && am.fight ? { moving:false, left:false, atkT:arenaRound(now, am.kind).t0, noEmo:true } : { moving:ps.moving, left:ps.left, crouch:ps.crouch, expr:ps.expr, shut:ps.shut, sq:ps.sq, noEmo:true }); pondDraw(now, g); } } }   // 他也在旁邊（陪他、或剛好路過）
 function agcWild(g, x, y){ const hw = 180 / AGC_K / 2 + 10, W = wildGround(), sx = clamp(Math.round(x - hw - VW), 0, W.width - 1), sw = Math.min(Math.round(hw * 2), W.width - sx);
   g.fillStyle = VC.sky0; g.fillRect(x - hw, y - 80, hw * 2, 100); g.fillStyle = '#76a076'; g.fillRect(x - hw, 64, hw * 2, 40);
   g.drawImage(W, sx, 0, sw, W.height, VW + sx, 0, sw, W.height); }
@@ -195,7 +196,7 @@ const AGC = { x:null };
 //   陪完接著去跑業務（先排好的）就照舊直接從那裡出發，不走回來
 let ME_HM = null, ME_LK = null;
 function meHomeGo(x, y, now, fade){ let t = 0, dd = 1e9; VOFF.forEach((o, i) => { const e = Math.abs(y - (V_WALK + o)); if (e < dd) { dd = e; t = i; } });
-  const P = [{ x, y }]; let cx = x; for (let a = t - 1; a >= 0; a--) { const SA = stairOf(a, false, cx, VD.office); P.push({ x:SA.hi, y:V_WALK + VOFF[a + 1] }, { x:SA.lo, y:V_WALK + VOFF[a] }); cx = SA.lo; } P.push({ x:VD.office, y:V_WALK });
+  const P = [{ x, y }]; { const up = V_WALK + VOFF[t] - y; if (up > 1 && up < 17) P.push({ x, y:V_WALK + VOFF[t] }); }   /* §A3-9 從池塘旁的草地、後院裡：先直直走回路上 */ let cx = x; for (let a = t - 1; a >= 0; a--) { const SA = stairOf(a, false, cx, VD.office); P.push({ x:SA.hi, y:V_WALK + VOFF[a + 1] }, { x:SA.lo, y:V_WALK + VOFF[a] }); cx = SA.lo; } P.push({ x:VD.office, y:V_WALK });
   let L = 0; for (let i = 1; i < P.length; i++) L += Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y);
   ME_HM = { P, L, d0:bzNow(), born:fade ? now : now - 1000, x, y, left:VD.office < x, mv:true, out:0 }; }
 function meHomePos(){ const M = ME_HM; let s = Math.max(0, (bzNow() - M.d0) * 24 * AGW_VIL * agSpdMul());
@@ -205,7 +206,7 @@ const meAway = () => !!(ME_HM && !ME_HM.out && !meHomeDone());   // 走回去的
 function meHomeDone(){ if (!ME_HM) return true; if (!ME_HM.out && meHomePos()) { ME_HM = null; return true; } return false; }   // 照時間算到哪了；畫面不在村子時也照樣往前走、到了就算進門
 // 走回去的半路被叫去跑業務、上課：從你走到的地方出發（上面幾層就從階梯口出來），不從事務所門口冒出來
 function meHomeOut(){ const o = S.agOut; ME_LK = null; if (!ME_HM) return; const M = ME_HM; ME_HM = null; if (M.out || !o || !o.go || !o.m || o.fx != null || o.gb || Math.abs(bzNow() - o.st) > .02) return;
-  const fx = Math.abs(M.y - V_WALK) < 3 ? M.x : stairOf(0, false, M.y < V_WALK + VOFF[1] - 3 ? stairOf(1, false, M.x, VD.office).lo : M.x, VD.office).lo, gb = o.go, g2 = agGoHr(o.ck || o.k, o.m, fx) / 24; o.fx = Math.round(fx); o.gb = gb; o.go = g2; o.d = o.d - gb + g2; o.back = o.st + o.d; }
+  const fx = Math.abs(M.y - V_WALK) < 17 /* 含池塘旁的草地、後院裡 */ ? M.x : stairOf(0, false, M.y < V_WALK + VOFF[1] - 3 ? stairOf(1, false, M.x, VD.office).lo : M.x, VD.office).lo, gb = o.go, g2 = agGoHr(o.ck || o.k, o.m, fx) / 24; o.fx = Math.round(fx); o.gb = gb; o.go = g2; o.d = o.d - gb + g2; o.back = o.st + o.d; }
 { const f0 = meFollow; meFollow = function(now){ const h = H(), w = typeof meWith === 'function' ? meWith() : null;
     if (!h || offline) { ME_HM = null; ME_LK = null; return f0(now); }
     if (S.agOut) { meHomeOut(); return f0(now); }

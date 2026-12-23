@@ -197,7 +197,7 @@ const of5Fr = (ex) => S.npcs.filter(n => n.alive && !n.dark && n.aff >= 50 && ![
 Object.assign(LZ, {
   lchat: { n:'約朋友來交誼廳', g:['office', 1], txt:z => `在事務所交誼廳和${z.nm}${z.nm2 ? '、' + z.nm2 : ''}喝酒打牌` },
   sofa:  { n:'來事務所待一晚', g:['office', 1], txt:() => '壓力好大，來事務所交誼廳的沙發待著' },
-  ytrain:{ n:'在後院練習',     g:['oyard', 0], txt:z => z.vs2 ? `在事務所後院跟${z.vs2}對打` : '在事務所後院練習' },
+  ytrain:{ n:'在後院練習',     g:['oyard', 0, V_BASE - 3] /* 院子裡（OYD_Y） */, txt:z => z.vs2 ? `在事務所後院跟${z.vs2}對打` : '在事務所後院練習' },
 });
 Object.assign(LZ_SAY, { lchat:['約了朋友來事務所打牌', '今晚交誼廳見'], sofa:['……今晚想待在事務所', '回家也睡不著'], ytrain:['去後院練一下', '木樁等我'] });
 { const p0 = lzPick; lzPick = function(h){ const z = p0(h), L = k => S.office[k] || 0;
@@ -255,10 +255,11 @@ function clinicProps(ix, iy, w, hgt, now){ const l = clinicLv(), O = '#3f2631', 
 { const e0 = insideEmo; insideEmo = function(h){ if (V.inside === 'office') { const z = lzOn(h); if (z && (z.k === 'lchat' || z.k === 'boss')) return '開心'; if (z && z.k === 'sofa') return '想睡'; } return e0(h); }; }
 
 // ================= 村子地圖上的後院（開發者 12/16 圈事務所右邊那塊草地，草圖 草圖_村子地圖上的後院_v2.png 選「只留木樁和靶」） =================
-//   木籬圍一塊地：1 級木樁、2 級起多一個靶、5 級掛彩旗；他練習時走到這裡揮劍，對練的人、徒弟也畫在這裡（地圖上別處就不畫他們，見 map.js guestIds）
-const OYD_W = 40;
+//   木籬圍一塊地：1 級木樁、2 級起多一個靶、5 級掛彩旗；他練習時走進院子裡、站在木樁旁邊揮劍，對練的人、徒弟也在院子裡（地圖上別處就不畫他們，見 map.js guestIds）
+//   12/23（方絢「在事務所後院練習，也是一樣的狀況」：原本他站在籬笆前的路上）：籬笆退到後面和兩側、前面開口，院子往裡加深；從左到右＝你（陪他時）、他、木樁、徒弟
+const OYD_W = 52, OYD_H = 17, OYD_D = 32, OYD_Y = V_BASE - 3;   // 院子多寬；他站在第幾格、木樁在第幾格；院子裡腳踩的高度
 const oydX0 = () => { if (!S || !S.office) return null; const b = VSLOTS.find(b => b.k === 'office'); if (!b) return null; const F = BFRONT[fName('office', 0, ofStage())]; if (!F) return null; return Math.round(b.x + (b.w - F[0]) / 2) + F[0] + (facLv('guest') ? 18 : 2) + (facLv('intel') ? 17 : 0); };   // 招待所小屋、鴿子信箱再過去
-Object.defineProperty(VD, 'oyard', { get(){ const x = oydX0(); return x == null ? VD.office : x + 6; }, enumerable:false, configurable:true });   // 他練習時站的地方（籬笆前的路上）
+Object.defineProperty(VD, 'oyard', { get(){ const x = oydX0(); return x == null ? VD.office : x + OYD_H; }, enumerable:false, configurable:true });   // 他練習時站的地方（院子裡、木樁左邊）
 Object.defineProperty(VT, 'oyard', { get(){ return VT.office || 0; }, enumerable:false, configurable:true });
 // 今晚排了後院練習：對練的人、徒弟從排好那刻起就在後院等他（跟 map.js guestIds 把他們從路上收走用同一個條件）
 function oydWho(){ const h = H(), z = h && lzOn(h); if (!z || z.k !== 'ytrain') return {}; const lv = facLv('gym');
@@ -267,25 +268,33 @@ function oydWho(){ const h = H(), z = h && lzOn(h); if (!z || z.k !== 'ytrain') 
   return { sp, pp:pp && pp.alive ? pp : null }; }
 const oydIds = () => { const W = oydWho(), a = []; if (W.sp && W.sp.id) a.push(W.sp.id); if (W.pp) a.push(W.pp.id); return a; };
 const oArmV = p => p.cls ? p : Object.assign({}, p, { cls:'warrior' });
-function oydDraw(now){ const lv = facLv('gym'), x0 = oydX0(); if (!lv || x0 == null) return; const t = VT.office || 0, gy = V_BASE + VOFF[t] + 2, yW = V_WALK + VOFF[t];
+// 泥土地、後面和兩側的木籬、靶、彩旗（外框兩格粗）；behind＝畫在籬笆後面的人
+function oydYard(g, now, behind){ const lv = facLv('gym'), x0 = oydX0(), gy = V_BASE + VOFF[VT.office || 0] + 2;
+  const O = '#3f2631', R = (c, x, y, a, b) => { g.fillStyle = c; g.fillRect(Math.round(x0 + x), Math.round(gy + y), a, b); }, circ = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x0 + x, gy + y, r, 0, 7); g.fill(); }, W = OYD_W, B = -16;   // B：後面那排籬笆的腳
+  R(O, -2, B - 2, W + 4, 2 - B); R('#b8925e', 0, B - 1, W, 2 - B); R('#c9a572', 0, B + 5, W, 3); [[5, -11], [14, -4], [23, -8], [38, -3], [47, -10], [30, -12], [10, -8], [44, -6]].forEach(([x, y]) => R('#a07c4a', x, y, 2, 1)); [[8, -2], [27, -3], [41, -8]].forEach(([x, y]) => R('#d8b888', x, y, 3, 1));
+  if (behind) behind(gy + B - 3);
+  if (lv >= 2) { const tx = 3, ty = B - 20; R(O, tx - 2, ty + 4, 4, 16); R('#8a5a34', tx - 0.5, ty + 6, 1, 12); circ(tx, ty, 7, O); circ(tx, ty, 5, '#f4eee0'); circ(tx, ty, 3.8, '#e84537'); circ(tx, ty, 2.5, '#f4eee0'); circ(tx, ty, 1.2, '#e84537'); }   // 靶
+  R(O, -2, B - 11, W + 4, 5); R(O, -2, B - 5, W + 4, 5); for (let i = -2; i <= W - 3; i += 7) R(O, i, B - 14, 5, 15);
+  R('#b07848', 0, B - 9, W, 1); R('#b07848', 0, B - 3, W, 1); for (let i = -2; i <= W - 3; i += 7) R('#d8b080', i + 2, B - 12, 1, 12);
+  [-2, W - 3].forEach(x => { R(O, x + 1, B - 6, 3, 14); [B + 8].forEach(y => { R(O, x, y - 9, 5, 14); R('#d8b080', x + 2, y - 7, 1, 11); }); });   // 兩側往前拉一根柱子，前面留給人走進來
+  if (lv >= 5) { R(O, -1, B - 35, W + 2, 2); for (let x = 0; x < W; x += 7) { const c = ['#e84537', '#f7c94a', '#6eaadc', '#8cc8ec'][(x / 7 | 0) % 4], sw = Math.floor(now / 400 + x) % 2, fy = gy + B;   // 彩旗（比武那年的級數）會飄
+    g.fillStyle = O; g.beginPath(); g.moveTo(x0 + x - 1, fy - 34); g.lineTo(x0 + x + 6, fy - 34); g.lineTo(x0 + x + 2.5 + sw * .5, fy - 27); g.fill(); g.fillStyle = c; g.beginPath(); g.moveTo(x0 + x + 1, fy - 33); g.lineTo(x0 + x + 4, fy - 33); g.lineTo(x0 + x + 2.5 + sw * .5, fy - 29.5); g.fill(); }
+    [-1, W - 1].forEach(x => R(O, x, B - 35, 2, 24)); } }   // 掛彩旗的兩根竿子
+// 木樁固定在院子裡（他或徒弟打到會晃）；自己練時跟他同一排，有人對練時立在兩個人後面
+const oydDY = () => V_BASE + VOFF[VT.office || 0] - 5;
+function oydDummy(g, A, nudge){ const x = Math.round(oydX0() + OYD_D + (nudge ? -1 : 0)), y = oydDY(); if (A && A.solo) return arDummy(x, y, A.L, A.c, g);   // §D1-5-2：閃白、往後倒再晃回來（arenafx.js）
+  const v = rideCanvas('dummy', 'room'); g.drawImage(v, Math.round(x - v.width / 2), y + 1 - v.height); }
+function oydDraw(now){ const lv = facLv('gym'), x0 = oydX0(); if (!lv || x0 == null) return; const t = VT.office || 0, yW = OYD_Y + VOFF[t];
   const hw = 180 / cam.z; if (x0 + OYD_W + 40 < cam.x - hw - 30 || x0 - 30 > cam.x + hw + 30) return;   // 不在畫面附近就不畫（自己判斷，不跟著事務所那棟一起被擋掉）
-  const O = '#3f2631', R = (c, x, y, a, b) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x0 + x), Math.round(gy + y), a, b); }, circ = (x, y, r, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x0 + x, gy + y, r, 0, 7); ctx.fill(); };
-  const h = H(), tr = !!h && lzAt(h, 'ytrain'), W = oydWho(), AR = arenaRound(now, 'train');
-  // 地、木籬（外框兩格粗）
-  R(O, -2, -4, OYD_W + 4, 6); R('#b8925e', 0, -2, OYD_W, 2); for (let i = 3; i < OYD_W; i += 7) R('#a07c4a', i, -1, 2, 1);
-  R(O, -2, -15, OYD_W + 4, 5); R(O, -2, -9, OYD_W + 4, 5); for (let i = -2; i <= OYD_W - 3; i += 7) R(O, i, -18, 5, 15);
-  R('#b07848', 0, -13, OYD_W, 1); R('#b07848', 0, -7, OYD_W, 1); for (let i = -2; i <= OYD_W - 3; i += 7) R('#d8b080', i + 2, -16, 1, 12);
-  if (lv >= 2) { const tx = 3, ty = -24; R(O, tx - 2, ty + 4, 4, 18); R('#8a5a34', tx - 0.5, ty + 6, 1, 14); circ(tx, ty, 7, O); circ(tx, ty, 5, '#f4eee0'); circ(tx, ty, 3.8, '#e84537'); circ(tx, ty, 2.5, '#f4eee0'); circ(tx, ty, 1.2, '#e84537'); }   // 靶
-  if (lv >= 5) { R(O, -1, -38, OYD_W + 2, 2); for (let x = 0; x < OYD_W; x += 7) { const c = ['#e84537', '#f7c94a', '#6eaadc', '#8cc8ec'][(x / 7 | 0) % 4], sw = Math.floor(now / 400 + x) % 2;   // 彩旗（比武那年的級數）會飄
-    ctx.fillStyle = O; ctx.beginPath(); ctx.moveTo(x0 + x - 1, gy - 37); ctx.lineTo(x0 + x + 6, gy - 37); ctx.lineTo(x0 + x + 2.5 + sw * .5, gy - 30); ctx.fill(); ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x0 + x + 1, gy - 36); ctx.lineTo(x0 + x + 4, gy - 36); ctx.lineTo(x0 + x + 2.5 + sw * .5, gy - 32.5); ctx.fill(); } }
-  // 木樁固定在籬笆裡（他或徒弟打到會晃）
-  const af = tr && arFight(h), A5 = af ? arVil(h, now, af) : null, hitP = W.pp && !W.sp && tr && ((AR.p + .25) % 1) > .2 && ((AR.p + .25) % 1) < .42;
-  if (A5 && A5.solo) arDummy(Math.round(x0 + 20 + (hitP ? -1 : 0)), Math.round(gy - 2), A5.L, A5.c);   // §D1-5-2：閃白、往後倒再晃回來（arenafx.js）
-  else { const v = rideCanvas('dummy', 'room'); ctx.drawImage(v, Math.round(x0 + 20 - v.width / 2), Math.round(gy - 1) - v.height); }
-  // 對練的人站在他對面（他到了才出手，還沒到就站著等）；徒弟在木樁另一邊
-  if (W.sp) { if (A5) arenaGuest(now, oArmV(W.sp), yW); else drawSprite(ctx, oArmV(W.sp), x0 + (RANGED(h) ? 38 : 35), yW, false, now, { moving:false, left:true, noEmo:true }); }
-  if (W.pp) drawSprite(ctx, oArmV(W.pp), x0 + (W.sp ? 56 : 34), yW, false, now, Object.assign({ moving:false, left:true, noEmo:true }, tr && !W.sp ? { atkT:AR.t0 + 250 } : {}));   // 有人對練時徒弟站旁邊看，不跟他們疊在一起
-}
+  const h = H(), tr = !!h && lzAt(h, 'ytrain'), W = oydWho(), AR = arenaRound(now, 'train'), af = tr && arFight(h), A5 = af ? arVil(h, now, af) : null, hitP = W.pp && !W.sp && tr && ((AR.p + .25) % 1) > .2 && ((AR.p + .25) % 1) < .42;
+  oydYard(ctx, now, W.pp && W.sp ? y => drawSprite(ctx, oArmV(W.pp), x0 + OYD_D + 13, y, false, now, { moving:false, left:true, noEmo:true }) : null);   // 有人對練時，徒弟站在籬笆後面看，不擠進兩個人中間
+  oydDummy(ctx, A5, hitP);
+  // 對練的人站在他對面（他到了才出手，還沒到就站著等）；自己練時，徒弟在木樁另一邊一起打
+  if (W.sp) { if (A5) arenaGuest(now, oArmV(W.sp), yW); else drawSprite(ctx, oArmV(W.sp), x0 + OYD_H + (RANGED(h) ? 29 : 28), yW, false, now, { moving:false, left:true, noEmo:true }); }
+  else if (W.pp) drawSprite(ctx, oArmV(W.pp), x0 + OYD_D + 14, yW, false, now, Object.assign({ moving:false, left:true, noEmo:true }, tr ? { atkT:AR.t0 + 250 } : {})); }
+// 左上小格子（agwalk.js agcVil）：同一塊院子；沒在打的時候木樁也在，打的那下由 arFoeMini 畫
+function oydMini(g, x, hw, now){ const x0 = oydX0(); if (!facLv('gym') || x0 == null || x0 > x + hw || x0 + OYD_W < x - hw) return; oydYard(g, now); const h = H(), af = h && lzAt(h, 'ytrain') && arFight(h), A = af ? arVil(h, now, af) : null; if (!A || !A.solo) oydDummy(g, null);
+  const W = oydWho(), y = OYD_Y + VOFF[VT.office || 0], o = { moving:false, left:true, noEmo:true }; if (W.sp && !A) drawSprite(g, oArmV(W.sp), x0 + OYD_H + 28, y, false, now, o); else if (W.pp && !W.sp) drawSprite(g, oArmV(W.pp), x0 + OYD_D + 14, y, false, now, o); }
 { const e0 = vilExtras; vilExtras = function(now){ e0(now); try { if ((VT.office || 0) === 0) oydDraw(now); } catch (e) { console.error(e); } }; }   // 跟大街同一層、畫在房子前面一起
 { const p0 = officeProps; officeProps = function(ix, iy, w, hgt, now){ p0(ix, iy, w, hgt, now); try { if ((VT.office || 0) !== 0) oydDraw(now); } catch (e) { console.error(e); } }; }
 { const w0 = vWalkTxt; vWalkTxt = function(h){ const t = w0(h); if (t === '走去') { const g = vilGoal(h); if (g && g[0] === 'oyard') return '走去事務所後院'; } return t; }; }

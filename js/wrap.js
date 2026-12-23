@@ -56,7 +56,8 @@ function wpGoal(h, g){
   const T = wpTog(h); if (!T) return g;   // 道別過的那段聊天 lzAt 就不算（map.js lzByed），不會重演
   if (g && g[0] === T.g[0] && !g[1]) return g;   // 還在原地聊
   const y = V_WALK + VOFF[V.t || 0]; if (!tfSeen(V.x, y)) return g;   // 看不到：照舊直接走
-  if ((typeof TS !== 'undefined' && TS) || (typeof tfOther === 'function' && tfOther())) { WR_L = null; WR_N = { n:T.n, x:V.x + 16, y, p:0, dir:1 }; wpByed(T.n); return g; }   // 別的演出正在演：不演道別，朋友自己走開（不原地消失）
+  if (typeof llOn === 'function' && llOn()) llCut();   // §I2-3f：聊到一半的話題先收掉，道別照演
+  if ((typeof TS !== 'undefined' && TS) || (typeof tfOther === 'function' && tfOther(1))) { WR_L = null; WR_N = { n:T.n, x:V.x + 16, y, p:0, dir:1 }; wpByed(T.n); return g; }   // 別的演出正在演：不演道別，朋友自己走開（不原地消失）
   const why = wpWhy(h, T), x = V.x, n = T.n, gx = g && VD[g[0]] != null ? VD[g[0]] : x - 1, dir = gx < x ? 1 : -1;   // 對方往他要走的反方向離開
   WR_L = null;
   if (why === 'rush') { say(wpLine('rush', h)); WR_N = { n, x:x + 16, y, p:0, dir, surp:1 }; wpByed(n); return g; }
@@ -118,7 +119,7 @@ function wpDraw(now){ const h = H(); if (!h || heroMap(h) !== 'vil') return;
     if (WR) return; return l0(now); }; }   // 道別過的那晚，回到原地也不再冒出來
 const wpGuest = () => { const a = []; if (WR) a.push(WR.n.id); if (WR_N) a.push(WR_N.n.id); const z = S.lz; if (z && z.day === dk() && z.id && lzByed(z)) a.push(z.id); return a; };   // 道別過的朋友這晚不再回到路上（跟 lzByed 同一個依據；你又叫他去找同一位就照常出現）
 // 聊天時輪到他開心，也跳兩下（lzGuest 的泡泡：朋友開心 → 他想到了 → 他開心）
-{ let last = -1; setInterval(() => { try { const h = S && H(); if (!h || offline || WR || wpBusy() || !lzAt(h, 'chat')) { last = -1; return; } const b = Math.floor(performance.now() / 1600) % 4; if (b !== last) { last = b; if (b === 3) hopGo(); } } catch (e) {} }, 200); }
+{ let last = -1; setInterval(() => { try { const h = S && H(); if (!h || offline || WR || wpBusy() || (typeof llOn === 'function' && llOn()) || !lzAt(h, 'chat')) { last = -1; return; } const b = Math.floor(performance.now() / 1600) % 4; if (b !== last) { last = b; if (b === 3) hopGo(); } } catch (e) {} }, 200); }
 // 上面的狀態字：道別那幾秒寫在跟誰道別（ui.js，排在「在事務所門口」前面）
 const wrTxt = h => WR && h === H() ? `和${WR.n.name}道別` : '';
 // 時鐘：演的時候停住（看得到才停）
