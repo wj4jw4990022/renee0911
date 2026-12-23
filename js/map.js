@@ -2534,6 +2534,7 @@ function introShow(now, h, hx, y){ const nm = introNm(h.mission), k = /晚餐/.t
   nameTag(ctx, nm, hx + 8, 66, 'hero');
   const who = i => 'cw' + ((i % 5 + 5) % 5), pr = k === 2 && typeof lfePriestN === 'function' ? lfePriestN() : null;
   [[-62, 2, 0], [-46, 3, 0], [40, 1, k === 2 ? 0 : 10], [58, 4, k === 2 ? 0 : 10]].forEach(([d, i, f]) => { const q = Math.floor(now / 260 + i * 2.3) % 9; rPerson(who(i), hx + d, y + f, d > 0, null, q === 0 ? 1 : 0); if ((Math.floor(now / 1300) + i) % 6 === 0) emoAt(['開心', '想到了'][i % 2], hx + d + 2, y + f - 17, now % 1300); });   // 旁邊站著聊天的
+  const my = k === 0 && npc('mayor'); if (my && my.alive && !my.gone) { drawSprite(ctx, my, hx - 28, y, false, now, { moving:false, left:false, noEmo:true }); if (Math.floor(now / 1700) % 3 === 0) emoAt('開心', hx - 26, y - 22, now % 1700); }   // 村長在自己的晚餐會上招呼他
   if (pr) drawSprite(ctx, pr, hx + 24, y, false, now, { moving:false, left:true, noEmo:true });
   // 一個一個上前打招呼：從左邊前面走過來 → 停下來點頭 → 換下一個
   const cx = p < .3 ? hx - 70 + p / .3 * 50 : p < .72 ? hx - 20 : hx - 20 - (p - .72) / .28 * 50; rPerson(who(n), cx, F, p >= .72, null, p > .36 && p < .5 ? Math.floor(now / 120) % 2 : 0); if (p > .42 && p < .7) emoAt('開心', cx + 2, F - 17, (p - .42) * P); }

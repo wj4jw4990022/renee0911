@@ -256,6 +256,7 @@ const flVoice = t => { try { return justLess(byeNm(heroSay(t))); } catch (e) { r
 // 留到演出裡（或演完）才講的話先記著：不管是演完、跳過、過期、離線補算、中途住院，都會講出來，不會不見
 function flSayLater(k, t, ev){ S.flSay = (S.flSay || []).filter(x => x.k !== k); S.flSay.push({ k, t, hid:H().gen, at:dk(), ev:ev || null }); }
 function flSayTick(h){ if (!S.flSay || !S.flSay.length || LFE) return; S.flSay.forEach(x => { if (x.hid === h.gen && dk() - x.at > 8) flEv(x); });   /* 離開太久：話不說了，那一行還是要寫 */ S.flSay = S.flSay.filter(x => x.hid === h.gen && dk() - x.at <= 8);
+  if (['dead', 'retired', 'left'].includes(h.act)) S.flSay.forEach(flEv);   // 神殿那段沒演成就離開了：那一行還是要寫
   const i = S.flSay.findIndex(x => !(S.lfeQ || []).some(y => y.k === x.k)); if (i < 0 || S.q || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return; const x = S.flSay.splice(i, 1)[0], j = x.k === 'jobup' ? 1 : 0; flEv(x); TALKN += j; try { say(x.t); } finally { TALKN -= j; } }   // 轉職那句是在回答你，照原本寫進訊息列
 { const k0 = lfeOk; lfeOk = function(it, h){ if (!k0(it, h)) return false; if (!['jobup', 'house', 'first'].includes(it.k)) return true; if (it.hid !== h.gen) return false;
   if (it.k === 'first') { it.hr = 0; return heroMapRaw(h) === 'vil' || !!V.exiting; }

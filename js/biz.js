@@ -74,7 +74,7 @@ function bizReturn(){ const o = S.agOut, h = H(); S.agOut = null; S.agSwap = 0;
       S.bizBack.push({ c, k:o.k, t, until:S.day + 3, rv:o.k !== 'under' && t < 2 && B.rv && !(S.tut && S.tut.on && !(S.tut.d || []).includes(5) && !S.bizRv1) && chance(.2) ? B.rv : null }); S.bizRv1 = 1; }   /* v21.45：教學開著時，第一次談回來的案子不出對手（不然兩顆按鈕是灰的，新手卡住） */
     agXp('yan', 8); ev('good', '跑業務', `從${B.n}帶回 ${got.length} 件案子：${got.map(c => `「${c.ag ? c.n : c.n.replace(/^[^：]*：/, '')}」`).join('、')}（3 個月內決定要不要接）`); }   /* v22.77（新手試玩：這裡寫「一般」、卡上寫「簡單」，以為是難度） */
   if (!offline && h && ['idle', 'rest', 'home'].includes(h.act) && chance(.4)) say(pickS(['你回來啦！', `${agName()}回來了！`, '外面好玩嗎？']));
-  renderAll(); if (!offline && o.a === 'talk' && S.bizBack && S.bizBack.length) { const e = S.bizBack[S.bizBack.length - 1], f = () => { const i = (S.bizBack || []).indexOf(e); if (i >= 0) bizCasePop(i); }; if (S.q || DR || LFE || document.querySelector('#mission.on, #evp.on, #thea')) popWhenFree(f); /* 他正在問你、正在演：回答完再打開 */ else f(); } }
+  renderAll(); if (!offline && o.a === 'talk' && S.bizBack && S.bizBack.length) { const e = S.bizBack[S.bizBack.length - 1], f = () => { const i = (S.bizBack || []).indexOf(e); if (i >= 0) bizCasePop(i); }; if (S.q || DR || LFE || gateFight() || document.querySelector('#mission.on, #evp.on, #thea')) popCalm(f); /* 他正在問你、正在演：回答完再打開 */ else f(); } }
 // ---------- 做案子（業-3 各對象案子種類表） ----------
 const BZ_TM = [1, 1.4, 2.5];
 const NITE_PER = 3;   // 夜裡的委託一晚大約打得到幾隻（20:00～02:00、夜行的怪比較硬）
