@@ -60,12 +60,14 @@ const examNeed = i => i < 3 ? 0 : i - i % 3;   // 這一級所在階段的考核
 // 升級要的其他條件都到了之後，他下一次開通新的一層（藤蔓長出來）或打倒守門開了下一區，就算考過。全部都開完了就在月底直接算過
 const examDue = () => { const nx = rankOf() + 1; return nx < RANKS.length && examLv(nx) && rankOk(nx) && (S.exam || 0) < nx ? nx : 0; };
 function examByOpen(where){ const nx = examDue(); if (!nx) return; const r0 = rankOf(); S.exam = nx; S.examCd = 0; const r1 = rankOf(); addFame(30 + nx * 15);
-  if (r1 > r0) { ev('good', '晉升', `${where ? where + '，' : ''}公會認可了實力：通過升格考核！你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`); if (r1 >= UNLOCK.legend) S.legend = 1; try { $('dOffice').classList.add('on'); } catch (e) {} }
+  if (r1 > r0) { rkEv(`${where ? where + '，' : ''}公會認可了實力：通過升格考核！你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`, r0); if (r1 >= UNLOCK.legend) S.legend = 1; }
   else ev('good', '考核通過', `${where ? where + '，' : ''}公會認可了實力：通過升格考核`);
   logLife('通過升格考核'); if (!offline && r1 > r0) { const tell = () => { if (typeof GWIN !== 'undefined' && GWIN) { setTimeout(tell, 500); return; } gladSay('考核過了！事務所要升格了！'); }; setTimeout(tell, 2500); } }   /* 勝利畫面演完才說，不然頭上那句會被收掉 */   // 檢查員 12/16：晚一點講，不跟開路那句疊在一起
 const rankOf = () => { let r = 0; for (let i = 1; i < RANKS.length; i++) { if (rankOk(i) && (S.exam || 0) >= examNeed(i)) r = i; else break; } return r; };   // 王都經紀公司以上：旗下勇者要打倒過魔王
 const unlockMsg = r => r >= RANKS.length - 1 ? '。這是一個經紀人能走到的最高處' : `，委託報酬變高了${rkOpen(r) ? `，還開了：${rkOpen(r)}` : ''}`;   // v21.86：跟等級小卡用同一份（office9.js 的 RK_OPEN）
-function addFame(v){ if (v > 0 && S.vault && S.vault.medal) v *= 1 + .05 * S.vault.medal.lv; if (v > 0 && typeof stT === 'function' && stT('noble', 0)) v *= 1.1;   /* v19.9：王國勳章 */ if (typeof pfAdd === 'function') pfAdd(PF_WHO || H(), v); const r0 = rankOf(); S.fame = Math.max(0, S.fame + v); const r1 = rankOf(); if (r1 > r0) { ev('good', '晉升', `你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`); if (r1 >= UNLOCK.legend) S.legend = 1; $('dOffice').classList.add('on'); } }
+// §H2-演 名聲以外的條件（代表作件數、打倒魔王）最後才補齊的升格，也要通知（原本只有加名聲那一刻會看，等級悄悄變了、什麼都沒說）
+function rkUp(fn){ const r0 = rankOf(); fn(); const r1 = rankOf(); if (r1 > r0) rkEv(`你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`, r0); }
+function addFame(v){ if (v > 0 && S.vault && S.vault.medal) v *= 1 + .05 * S.vault.medal.lv; if (v > 0 && typeof stT === 'function' && stT('noble', 0)) v *= 1.1;   /* v19.9：王國勳章 */ if (typeof pfAdd === 'function') pfAdd(PF_WHO || H(), v); const r0 = rankOf(); S.fame = Math.max(0, S.fame + v); const r1 = rankOf(); if (r1 > r0) { rkEv(`你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`, r0); if (r1 >= UNLOCK.legend) S.legend = 1; } }
 function affAdd(id, v){ const n = npc(id); if (!n || !n.alive) return; const b = n.aff; if (n.role === 'victim' && v > 0) return;
   if (v > 0 && n.role !== 'rival') v *= (.7 + .6 * hx(H(), 'X')) * compat(H(), n);   // 外向的人交朋友快，合得來的人好得快
   n.aff = clamp(n.aff + v, 0, H().record && v > 0 ? Math.max(b, 60) : 100);
@@ -937,9 +939,9 @@ const QH = {
     if (i < 0) i = 1;
     if (i === 3) { S.gold += 2000; enterUnderworld('財務危機時接受了地下商會的幫忙'); ev('warn', '地下', '地下商會給了你 2,000 金，不收利息，只說「之後要幫點小忙」'); return; }
     if (i === 0) { const ks = Object.keys(S.office).filter(k => S.office[k] > 0).sort((a, b) => S.office[b] - S.office[a]);
-      if (ks.length) { const k = ks[0]; S.office[k]--; const g = Math.round(officeCost(k, S.office[k]) * .5); S.gold += g; ev('warn', '變賣', `你賣掉了${OFFICE[k].n}的設備，拿回 ${fmt(g)} 金`); } else i = 1; }
+      if (ks.length) { const k = ks[0]; f5Flush('built', k); S.office[k]--; const g = Math.round(officeCost(k, S.office[k]) * .5); S.gold += g; ev('warn', '變賣', `你賣掉了${OFFICE[k].n}的設備，拿回 ${fmt(g)} 金`); } else i = 1; }
     if (i === 1) { S.gold += 1500; S.loan = (S.loan || 0) + 2200; ev('warn', '借貸', `你借了高利貸 1,500 金，之後每個月要還 ${LOAN_PAY} 金，共 2,200 金`); }
-    if (i === 2) { ev('bad', '收購', '你的事務所被銀月經紀社收購了。招牌拆下，一切從頭開始'); S.rivals[1].fame += S.fame * .5; S.fame = 0; S.agDone = 0; Object.keys(S.office).forEach(k => { S.office[k] = 0; }); S.gold = 800; S.loan = 0; S.healOwe = 0; S.rep = 50; S.cut = 35; S.queue = []; adj('trust', -15); logLife('經紀人的事務所被收購'); say('……被收購了？那我以後怎麼辦'); } },
+    if (i === 2) { f5Flush(); S.build = null; ev('bad', '收購', '你的事務所被銀月經紀社收購了。招牌拆下，一切從頭開始'); S.rivals[1].fame += S.fame * .5; S.fame = 0; S.agDone = 0; Object.keys(S.office).forEach(k => { S.office[k] = 0; }); S.gold = 800; S.loan = 0; S.healOwe = 0; S.rep = 50; S.cut = 35; S.queue = []; adj('trust', -15); logLife('經紀人的事務所被收購'); say('……被收購了？那我以後怎麼辦'); } },
   hop(i){ const h = H();
     if (i === 0) { const c0 = S.cut; S.cut = Math.min(S.cut, 20); adj('trust', 10); S.cutNext = null; sys(`${S.cut < c0 ? '抽成降了' : '抽成本來就沒那麼高，維持不變'}：${cutTxt()}`); say('好，那我留下來'); keep('hop', 1); }
     else if (i === 1 && S.gold >= 500) { S.gold -= 500; adj('trust', 8); gainExp(expNeed(h.lv) * .3); say('謝謝老闆，我會好好進修'); keep('hop', 1); }
@@ -1417,7 +1419,7 @@ function resolveAg(){
   if (o.ug || !(o.z >= 0)) { h.x = GX; h.y = GY; } else if (offline) { h.x = ZONES[o.z].rect[0] + 10; h.y = ZONES[o.z].rect[1] + 10; } h.leg = null; h.tx = GX; h.ty = GY;   // v18.10：地下委託、村子裡的工作收工就在村子（原本地下委託被移到野外、半夜坐驛馬車回來）
   if (o.ug) { if (!h.ugTalk && typeof bigQueue === 'function' && (hx(h, 'H') >= .45 || chance(.5))) { h.ugTalk = 1; bigQueue(16, { force:1, v:{ 案子:o.n } }); }   // v19.15：他發現你接了地下委託
     resolveUg(h, o); if (o.last) { S.underworld = 0; S.ugSkip = 0; S.quitAfter = 0; S.agTasks = S.agTasks.filter(t => !t.ug); ev('good', '抽身', '最後一件事辦完了，地下商會放你走了'); } if (h.act !== 'dying' && h.bedDays <= 0 && !h.jailed) setAct('rest'); return; }
-  const pay = () => { const his = Math.round(o.gold * agShare(o)); S.gold += o.gold; finAdd(o.biz ? 'cut' : 'ag', o.gold); payAdd(his);   /* §G2-薪 v22.84：整筆進事務所，他那份月結發 */   /* §G2 89-11（開發者 12/20 選「照委託六四分，併進委託報酬」）：你跑業務談來的（代言等）月結卡算「委託報酬」 */ addFame(o.fame); S.agDone = (S.agDone || 0) + 1; yr().ag++; };
+  const pay = () => { const his = Math.round(o.gold * agShare(o)); S.gold += o.gold; finAdd(o.biz ? 'cut' : 'ag', o.gold); payAdd(his);   /* §G2-薪 v22.84：整筆進事務所，他那份月結發 */   /* §G2 89-11（開發者 12/20 選「照委託六四分，併進委託報酬」）：你跑業務談來的（代言等）月結卡算「委託報酬」 */ addFame(o.fame); rkUp(() => { S.agDone = (S.agDone || 0) + 1; }); yr().ag++; };
   if (o.ag === 'endorse' || o.ag === 'variety' || o.ag === 'meet') {
     pay(); yr().show++; if (S.contract) S.contract.done++; const like = o.ag === 'endorse' ? .6 - dw(h, 'independence') * .5 + dw(h, 'status') * .3 : hx(h, 'X') - .3 + dw(h, 'status') * .3 + dw(h, 'acceptance') * .2;
     adj('mood', like > .3 ? 8 : -10); adj('stress', like > .3 ? -2 : 8);
@@ -1431,7 +1433,7 @@ function resolveAg(){
     const r = ratio(h, misD(o)) * compMul(o.comp), d = danger(r), p = Math.min(.99, winP(r) + (typeof entrustP === 'function' ? entrustP(h) : 0));
     if (o.ag === 'border') { h.burn = clamp((h.burn || 0) + 25, 0, 100); adj('stress', 15); }
     if (o.ag === 'exam' && (S.exam || 0) >= (o.exam || 0)) { if (winOf(o, p)) { compAfter(o, true, d.i); pay(); } setAct('rest'); return; }   // 檢查員 12/16：舊存檔的考核任務，開路時已經算過了 → 只拿報酬、不再通知
-    if (o.ag === 'exam' && winOf(o, p)) { compAfter(o, true, d.i); pay(); { const r0 = rankOf(); S.exam = o.exam; const r1 = rankOf(); if (r1 > r0) { ev('good', '晉升', `通過考核！你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`); $('dOffice').classList.add('on'); } else ev('good', '考核通過', `通過升格考核，名聲和代表作夠了就會升格`); } gainExp(ZONES[o.z].exp * 6); adj('mood', 15); logLife(`通過升格考核「${o.n.replace('升格考核：', '')}」`); gladSay(pickS(['考核過了！事務所要升格了！', '通過了……手還在抖'])); setAct('rest'); return; }
+    if (o.ag === 'exam' && winOf(o, p)) { compAfter(o, true, d.i); pay(); { const r0 = rankOf(); S.exam = o.exam; const r1 = rankOf(); if (r1 > r0) { rkEv(`通過考核！你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`, r0); } else ev('good', '考核通過', `通過升格考核，名聲和代表作夠了就會升格`); } gainExp(ZONES[o.z].exp * 6); adj('mood', 15); logLife(`通過升格考核「${o.n.replace('升格考核：', '')}」`); gladSay(pickS(['考核過了！事務所要升格了！', '通過了……手還在抖'])); setAct('rest'); return; }
     if (o.ag === 'exam') { S.examCd = S.day + 6; ev('bad', '考核失敗', `「${o.n}」沒有通過；之後開通新的一層或新的一區就算過`); }   // v22.46
     if (o.ag !== 'exam' && winOf(o, p)) { compAfter(o, true, d.i); pay(); gainExp(ZONES[2].exp * 4 * (o.baseDays || o.days)); adj('mood', 10 + dw(h, 'status') * 10); ev('good', '事務所任務', `「${o.n}」完成！事務所名聲 +${o.fame}`); if (d.i === 2) logLife(`完成九死一生的事務所任務「${o.n}」`); say(d.i === 2 ? L('agWinHard') : L('agWin')); }
     else { remember('used', { n:o.n }); compAfter(o, false, d.i);
@@ -1616,7 +1618,7 @@ function resolveMission0(){
     else if (o.favor) { favorDone(o, true); S.thank = { id:o.favor, day:dk() }; }
     else if (o.rv) { h.bossKill++; const n = S.rv ? S.rv.n : (S.rvN || 0) + 1; S.rv = null; S.rvEnd = S.day;   /* v22.01：魔王的事結束 6 個月內不出半夜闖村 */ S.rvN = n; S.rvNext = S.day + ri(96, 120); addFame(100 + n * 30); findTreasure(Math.min(6, 2 + n)); remember('boss');
       ev('good', '魔王再臨', `${h.name}打倒了第 ${n} 次復活的${BOSS.n}！村子又平安了`); logLife(`打倒第 ${n} 次復活的${BOSS.n}`); say('牠還會再回來吧……下次我也會在這裡等牠'); }
-    else if (o.boss) { setTimeout(keepBig, 12000); if (!S.big6b && typeof bigQueue === 'function') { S.big6b = 1; bigQueue(6, { force:1, flags:['魔王'], v:{ 精英怪:BOSS.n } }); } h.bossKill++; if (!S.bossDone) { S.bossDone = 1; ev('good', '里程碑', '你的事務所培養出了屠王勇者！可以挑戰「王都經紀公司」了'); } remember('boss'); findTreasure(9); ev('good', '傳說', `${h.name}打倒了${BOSS.n}！整個村子都在歡呼`); logLife(`打倒${BOSS.n}`); gladSay('老闆！！我做到了！！'); if (h.wish && h.wish.k === 'boss') h.wish.p = 1; }
+    else if (o.boss) { setTimeout(keepBig, 12000); if (!S.big6b && typeof bigQueue === 'function') { S.big6b = 1; bigQueue(6, { force:1, flags:['魔王'], v:{ 精英怪:BOSS.n } }); } h.bossKill++; if (!S.bossDone) { ev('good', '里程碑', '你的事務所培養出了屠王勇者！可以挑戰「王都經紀公司」了'); rkUp(() => { S.bossDone = 1; }); } remember('boss'); findTreasure(9); ev('good', '傳說', `${h.name}打倒了${BOSS.n}！整個村子都在歡呼`); logLife(`打倒${BOSS.n}`); gladSay('老闆！！我做到了！！'); if (h.wish && h.wish.k === 'boss') h.wish.p = 1; }
     else { if (typeof misThanks === 'function') setTimeout(() => misThanks(o), 0);   /* v22.83：委託人道謝（排在完成那行後面） */ ev('good', '委託完成', `「${o.n}」完成，報酬 ${fmt(earnG(o.reward))} 金`);   /* §G2-薪 v22.84（開發者 12/20「說明太繁瑣」）：只寫完成和報酬；加成、薪酬在出發前卡點報酬看、月結卡看 */ say(d.i === 2 ? L('agWinHard') : L('missionWin')); }
     if (d.i === 2 && !o.boss) logLife(`完成九死一生的委託「${o.n}」`);
     setAct(restAfter(h) ? 'rest' : 'idle');   // v17.20
@@ -1990,19 +1992,20 @@ function yearAwards(){
   const gain = [S.fame - y.f0, ...S.rivals.map((r, i) => r.fame - (y.r0[i] || 0))];
   const agN = i => i === 0 ? '你的事務所' : S.rivals[i - 1].n, rvHero = i => { const x = npc(i ? 'rival2' : 'rival'); return x && x.alive ? x.name : '對手的勇者'; };
   const nom = stageOf() >= 1, NO = '（未入圍）', aw = [];   // v17.20：事務所到「地方」階段才會入圍
+  const harsh = ab >= 55 || y.hurt >= 4, hush = !offline && (nom || harsh); if (hush) awHold(1);   // §名-3：頒獎畫面會出來的時候，這一段寫的訊息先收著，看完最後一個獎才寫（feel5.js）
   const rvTop = Math.max(0, ...gain.slice(1)), rvBest = gain.slice(1).indexOf(rvTop) + 1;
   // 最佳事務所：比今年名聲漲幅
   const bi = gain.indexOf(Math.max(...gain)), agWin = nom && bi === 0;
-  aw.push(['年度最佳事務所', agWin, agWin ? agN(0) : agN(bi === 0 ? rvBest : bi) + (nom ? '' : NO)]);
+  aw.push(['年度最佳事務所', agWin, agWin ? agN(0) : agN(bi === 0 ? rvBest : bi) + (nom ? '' : NO), 0, bi === 0 ? rvBest : bi]);   // 最後一個數字：得獎的是哪一家對手（1 金獅、2 銀月），台上才不會亮錯人
   if (agWin) { addFame(30); S.gold += 300; finEv(300, '年度最佳事務所獎金'); }
   // 最佳勇者：對手勇者的分數照對手事務所今年的實力算，不再跟著你浮動
   const hs = h.lv * 2 + y.mis * 3 + y.ag * 2 + (y.tour === 3 ? 25 : y.tour === 2 ? 10 : 0);
   const rs = S.rivals.map((r, i) => (14 + Math.min(Y, 15) * 2.5 + Math.max(0, gain[i + 1]) * .15) * rand(.85, 1.15)), rsMax = Math.max(...rs), rsI = rs.indexOf(rsMax);
-  const heroWin = nom && hs > rsMax; aw.push(['年度最佳勇者', heroWin, heroWin ? h.name : rvHero(rsI) + (nom ? '' : NO)]);
+  const heroWin = nom && hs > rsMax; aw.push(['年度最佳勇者', heroWin, heroWin ? h.name : rvHero(rsI) + (nom ? '' : NO), 0, rsI + 1]);
   if (heroWin) { addFame(20); adj('mood', 15); logLife(`獲選第 ${Y} 年「年度最佳勇者」`); remember('award'); }
   // 人氣王：通告 4 次以上、零醜聞，而且人氣要贏過對手
   const pScore = y.show * 8 + Math.max(0, gain[0]) * .1, rPop = (30 + rvTop * .1) * rand(.8, 1.2);
-  const pop = nom && y.show >= 4 && y.sc === 0 && pScore > rPop; aw.push(['年度人氣王', pop, pop ? h.name : rvHero(chance(.5) ? 1 : 0) + (nom ? '' : NO)]);
+  const pop = nom && y.show >= 4 && y.sc === 0 && pScore > rPop, pi = chance(.5) ? 1 : 0; aw.push(['年度人氣王', pop, pop ? h.name : rvHero(pi) + (nom ? '' : NO), 0, pi + 1]);
   if (pop) { addFame(15); if (dw(h, 'status') || hx(h, 'X') > .6) adj('mood', 10); }
   // 最幸福勇者
   const happy = nom && ab < 30 && y.hurt === 0 && am > rand(78, 100);   // v17.20：全國只選一位，要比別家的勇者更幸福
@@ -2011,14 +2014,15 @@ function yearAwards(){
   { const pal = nom && S.day - (h.joined ?? h.born) >= 36 && h.trust >= 85 && !(S.prom || []).some(p => p.st === 2);   // v19.11（名-3）：最佳搭檔
     aw.push(['年度最佳搭檔', pal, pal ? `${agName()}＆${h.name}` : '從缺']); if (pal) { adj('trust', 5); logLife(`和${agName()}獲選「年度最佳搭檔」`); } }
   // 最操事務所（不名譽）：沒入圍也會被點名
-  const harsh = ab >= 55 || y.hurt >= 4; aw.push(['年度最操事務所', harsh, harsh ? '你的事務所' : agN(1 + (chance(.5) ? 1 : 0)), 1]);
+  { const ti = 1 + (chance(.5) ? 1 : 0); aw.push(['年度最操事務所', harsh, harsh ? '你的事務所' : agN(ti), 1, ti]); }
   if (harsh) { repAdd(-6, '被選為「年度最操事務所」'); adj('trust', -5); adj('mood', -5); }
   const won = aw.filter(a => a[1] && !a[3]).length;
   S.awHist = S.awHist || []; S.awHist.push({ y:Y, won, harsh, hero:h.name, nom });
   ev(won ? 'good' : harsh ? 'bad' : 'warn', '年度大賞', nom ? `第 ${Y} 年勇者大賞：你的事務所拿下 ${won} 座${harsh ? '，還被選為「年度最操事務所」' : ''}` : `第 ${Y} 年勇者大賞：事務所還沒打進地方圈，沒有入圍${harsh ? '，卻被選為「年度最操事務所」' : ''}`);
   news('', `第 ${Y} 年勇者大賞揭曉`);
   if (nom && typeof bigQueue === 'function') bigQueue(10, { force:1, flags:[won ? '得獎' : '落選'], vi:won ? 0 : 1 });   // v19.15：頒完回事務所聊
-  if (!offline && (nom || harsh)) { say(harsh ? pickS(['「最操事務所」……老闆，大家都知道了喔', '被頒這種獎，我出門都不好意思']) : won >= 2 ? pickS(['今年真的是我們的一年！', '拿了好多獎，好不真實']) : won ? '有拿到獎，真好' : pickS(['今年什麼都沒拿到……', '明年再來吧']));
+  awHold(0);
+  if (hush) { awTell(harsh ? pickS(['「最操事務所」……老闆，大家都知道了喔', '被頒這種獎，我出門都不好意思']) : won >= 2 ? pickS(['今年真的是我們的一年！', '拿了好多獎，好不真實']) : won ? '有拿到獎，真好' : pickS(['今年什麼都沒拿到……', '明年再來吧']));
     if (typeof awardShow === 'function') awardShow(aw); else openPop(`${nom ? '' : '<div class="f14 mu">事務所升到「地方」階段才會入圍</div>'}
       ${pList(aw.map(a => `<div class="prw">${a[1] && a[3] ? IC('驚嘆', 2) : IC('代表作', 2, !a[1])}<div>${esc(a[0])}</div><b class="${a[1] ? (a[3] ? 'cr' : 'cg') : 'mu'}">${esc(a[2])}</b></div>`))}
       ${pSec('排程', '這一年')}<div class="ptls">${[['任務', y.mis, '委託'], ['事務所', y.ag, '事務所任務'], ['跟拍', y.show, '通告'], ['生病', y.hurt, '重傷'], ['心情', Math.round(am), '平均心情'], ['壓力', Math.round(ab), '平均倦怠']].map(([ic, v, n]) => pTile(IC(ic, 2), `<b>${v}</b>`, TIPA(ic, n, `這一年${n}：${v}`))).join('')}</div>`,
