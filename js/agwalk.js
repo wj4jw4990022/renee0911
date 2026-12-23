@@ -84,7 +84,7 @@ function agPos(o){ o = o || (S && S.agOut); if (!o || !o.go || !o.m || !(BIZ[o.k
   return null; }
 // ---------- 地圖上畫你 ----------
 function agWalkDraw(now){ const P = agPos(); if (!P || offline) return;
-  if (V.look && V.look.me) V.look.b.x = (P.w === 'in' ? agDestX(S.agOut.ck || S.agOut.k) : P.w === 'coach' ? (P.back ? GX : P.L[P.i].x1) : Math.round(P.x)) - 1; if (V.look && V.look.me) V.look.b.y = P.y != null && !(P.w === 'coach') ? P.y - 4 : null;   // 鏡頭跟著你（進了建築、上了馬車就停在那裡）
+  if (V.look && V.look.me && !V.look.pit) V.look.b.x = (P.w === 'in' ? agDestX(S.agOut.ck || S.agOut.k) : P.w === 'coach' ? (P.back ? GX : P.L[P.i].x1) : Math.round(P.x)) - 1; if (V.look && V.look.me && !V.look.pit) V.look.b.y = P.y != null && !(P.w === 'coach') ? P.y - 4 : null;   // 鏡頭跟著你（進了建築、上了馬車就停在那裡）
   if (P.w === 'in' || P.w === 'coach') return;
   const y = P.w === 'vil' ? V_WALK : Math.round(P.y ?? 141), x = Math.round(P.x), hw = 180 / cam.z; if (x < cam.x - hw - 30 || x > cam.x + hw + 30) return;
   ctx.save(); ctx.globalAlpha = P.a;
