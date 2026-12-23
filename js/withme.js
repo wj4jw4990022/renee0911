@@ -70,12 +70,12 @@ function wmSnap(now){ WM_C.ok = false; const h = H(); if (!h || !wmOn() || S.agO
   if (!WM_C.out) for (const k of ['out', 'bak']) { const e = WM_C[k] = document.createElement('canvas'); e.width = 180; e.height = 62; }
   const b = WM_C.bak.getContext('2d'), o = WM_C.out.getContext('2d'), hs = HERO_SCR, ht = HERO_TOP, nb = typeof G5_PB !== 'undefined' ? G5_PB.length : 0; b.clearRect(0, 0, 180, 62); b.drawImage(cv, 0, 0, 180, 62, 0, 0, 180, 62);
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = false; ctx.beginPath(); ctx.rect(0, 0, 180, 62); ctx.clip(); ctx.clearRect(0, 0, 180, 62); ctx.translate(-2, 62 - 54 * 1.82 + 6); ctx.scale(1.82, 1.82);   // 跟事務所那格同一個大小
-  try { ctx.save(); PIP_DRAW[c.k](h, now, c); WM_C.ok = true; WM_C.t = now; } catch (e) { if (!scnErr++) console.error(e); } finally { ctx.restore(); }
+  try { ctx.save(); PIP_DRAW[c.k](h, now, c); WM_C.ok = true; WM_C.t = now; WM_C.dim = RM_LAST === now; } catch (e) { if (!scnErr++) console.error(e); } finally { ctx.restore(); }
   o.clearRect(0, 0, 180, 62); o.drawImage(cv, 0, 0, 180, 62, 0, 0, 180, 62); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.clearRect(0, 0, 180, 62); ctx.drawImage(WM_C.bak, 0, 0); ctx.restore();
   HERO_SCR = hs; HERO_TOP = ht; if (typeof G5_PB !== 'undefined') G5_PB.length = nb; }
 { const d0 = drawPip; drawPip = function(now){ try { if (S) { wmTick(now); wmSnap(now); } } catch (e) { if (!scnErr++) console.error(e); } return d0.apply(this, arguments); }; }
 { const m0 = meCard; meCard = function(now){ const c = $('meSc'), q = S && S.q, v = q ? qWho(q) : null; if (!c || offline || !WM_C.ok || now - WM_C.t > 300 || (v && !v.hero && v.p)) return m0(now);
     const t = meText(now), te = $('meT2'); if (te && te.textContent !== t) te.textContent = t;
     const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 180, 62); g.drawImage(WM_C.out, 0, 0);
-    const hr = hourOf() % 24; if (hr >= 19 || hr < 6) { g.fillStyle = 'rgba(20,24,60,.28)'; g.fillRect(0, 0, 180, 62); } }; }
+    const hr = hourOf() % 24; if ((hr >= 19 || hr < 6) && !WM_C.dim) { g.fillStyle = 'rgba(20,24,60,.28)'; g.fillRect(0, 0, 180, 62); } }; }   // 新畫的房間自己有燈光，不再蓋一層
 { const t0 = meText; meText = function(now){ const h = S && H(); if (h && !S.q && (wmTrip(h) || wmTripPos())) return TRIP && TRIP.ph === 'in' ? `和${h.name}從老家回來` : `陪${h.name}回老家`; return t0.apply(this, arguments); }; }

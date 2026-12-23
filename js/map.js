@@ -1783,7 +1783,7 @@ function drawSprite(c, h, x, y, lying, now, opt){
     c.drawImage(CR, sx + dr * (6 + st) * p - 3 * p, sy - dip * p - 14 * p, CR.width * p, CR.height * p); }
   if (!(opt && opt.noEmo) && !(c === ctx && S && h === S.hero && BQ_R && performance.now() - BQ_R.at < 250) && !(typeof BUB !== 'undefined' && BUB.h === h && BUB.cur && BUB.cur.until > now)) { const ph = sprHash(sprSeed(h)) % 997,   // v20.36：他在說話（白色對話泡泡）時，頭上不冒表情泡泡，免得兩個疊在一起
     ek = emoKey(h, expr, lying, now + ph), nm = ek && EMO_OF[ek];
-    if (nm) drawEmo(c, nm, sx + (lying ? -4 * p : 0), sy - (lying ? 16 : KEN_TAG + 8) * t.a, now + ph, Math.max(1, Math.round(sc * .8 * t.a))); }
+    if (nm) { const dr = () => drawEmo(c, nm, sx + (lying ? -4 * p : 0), sy - (lying ? 16 : KEN_TAG + 8) * t.a, now + ph, Math.max(1, Math.round(sc * .8 * t.a))); if (c === ctx && typeof rmLater === 'function' && rmLater(now, dr)) {} else dr(); } }   // 晚上在屋裡：泡泡等燈光畫完再畫，才不會變灰
   c.restore();
 }
 
@@ -3135,13 +3135,13 @@ function rentBg(h, now){ const k = rentK(h); if (!k) return false;
   if (k === 'dorm') { rmBack('dorm');
     // v21.77（開發者 12/13「旅館裡的睡覺小人很奇怪」→ 草圖_大通鋪睡覺的人 選甲）：一排單人床，旁邊睡的是這週住旅館的客人，跟他同一種畫法；白天客人起床了，床空著；小孩住進來時那邊放小孩的東西
     if (!kidHere(h)) { RM('bed_rent', 56, 48); const g = S.vg && S.vg.inn && S.vg.inn[0];
-      if (g && vcSleepT()) { drawSprite(ctx, vcP(g), 67, 37, true, now, { moving:false, noEmo:true }); RM('blk_rent', 69, 42); rZ(76, 12, now + 400); } }
+      if (g && vcSleepT()) { drawSprite(ctx, vcP(g), 67, 37, true, now, { moving:false, noEmo:true }); RM('blk_rent', 69, 42); if (!rmLater(now, () => rZ(76, 12, now + 400))) rZ(76, 12, now + 400); } }
     RM('bed_rent', 6, 48); return true; }
   rmSingle(h); return true; }   // 單人房（rooms.js）
 function rHome(h, now){
   if (h.house) { rmBack('bed'); RM('pic', 34, 22); RM('bed_house', 4, 48); RM('rug', 44, 51); RM('table', 62, 48); RM('mug', 66, 38); }
   else if (rentBg(h, now)) {}
-  else { RM('bg_rent', 0, 54); rWin(74, 8, 1); RM('bed_rent', 6, 48); RM('stool', 50, 48); RM('lamp', 48, 41); RM('bucket', 66, 49);
+  else { rmCot(h); RM('bed_rent', 6, 48); RM('stool', 50, 48); RM('lamp', 48, 41); RM('bucket', 66, 49);
     const d = Math.floor(now / 83) % 30; if (d < 24) pR(69, 2 + d, 1, 2, '#8cc8ec'); }   // 天花板漏水滴進水桶
   if (kidBaby(h) && !h.house) RM('crib', 80, 48);   // v20.87：買的房子嬰兒床在育嬰室
   if (h.house) rHobby(h, 12, 5, 50, 6); else if (rentK(h) === 'single') rHobby(h, 46, 6, 46, 6); else rHobby(h, 12, 7, 46, 4); }
@@ -3190,7 +3190,7 @@ function tavCv(night, noPot){ const ck = (night ? 'n' : 'd') + (noPot ? 1 : 0); 
 function tavBack(g, noPot){ g.drawImage(tavCv(rNight(), noPot), 0, 0); }
 // 晚上：整間暗一點，吧台和客人那邊亮（一圈一圈，不用平滑漸層）；放在人和東西畫完之後、字和泡泡之前
 const TAV_LIT = {};
-function tavDim(now){ if (!rNight()) return; const f = Math.floor(now / 300) % 2; if (!TAV_LIT[f]) { const c = document.createElement('canvas'); c.width = 100; c.height = 54; const g = c.getContext('2d'), L = [[36, 22, 46 + f], [78, 34, 34 + f]], disc = (x, y, r) => { for (let j = -r; j <= r; j++) { const w = Math.round(Math.sqrt(r * r - j * j)); g.fillRect(x - w, y + j, w * 2 + 1, 1); } };
+function tavDim(now){ if (!rNight()) return; RM_LAST = now; const f = Math.floor(now / 300) % 2; if (!TAV_LIT[f]) { const c = document.createElement('canvas'); c.width = 100; c.height = 54; const g = c.getContext('2d'), L = [[36, 22, 46 + f], [78, 34, 34 + f]], disc = (x, y, r) => { for (let j = -r; j <= r; j++) { const w = Math.round(Math.sqrt(r * r - j * j)); g.fillRect(x - w, y + j, w * 2 + 1, 1); } };
     g.fillStyle = 'rgba(20,16,58,.34)'; g.fillRect(0, 0, 100, 54); g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.42)'; L.forEach(([x, y, r]) => [1, .74, .48].forEach(k => disc(x, y, Math.round(r * k))));
     g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(255,160,60,.05)'; L.forEach(([x, y, r]) => { disc(x, y, Math.round(r * .8)); disc(x, y, Math.round(r * .45)); }); TAV_LIT[f] = c; } ctx.drawImage(TAV_LIT[f], 0, 0); }
 const PIP_DRAW = {
@@ -3221,7 +3221,7 @@ const PIP_DRAW = {
     if (sip) { const k = Math.min(1, (cyc - 6200) / 400), up = Math.round(3 * k); drawSprite(ctx, h, 22, 40 - up, false, now, { moving:false, noEmo:true, expr:'sick' }); pR(29, 29 - up - (cyc > 6800 && cyc < 7600 ? 3 : 0), 3, 4, '#e84537'); pR(30, 28 - up - (cyc > 6800 && cyc < 7600 ? 3 : 0), 1, 1, '#f4eee0'); RM(blk, 19, 42); rmDim(h, now); }
     else { rLie(h, 17, now, blk); rmDim(h, now); pBubble(30, 6, now, '…'); } },
   meal(h, now){ if (h.house) { HROOM.kitchen(h, now, 'eat'); return; } const k = rentK(h);   // v20.87：買的房子在廚房吃   // §動-村-7 v22.98（開發者 12/20 草圖「可以」）：換新畫風，坐在凳子上、桌子在前面，一口一口吃（rMeal）
-    if (rentBg(h, now)) {} else { RM('bg_rent', 0, 54); rWin(74, 8, 1); RM('bed_rent', 6, 48); }
+    if (rentBg(h, now)) {} else { rmCot(h); RM('bed_rent', 6, 48); RM('stool', 50, 48); RM('lamp', 48, 41); }
     if (kidBaby(h)) RM('crib', 80, 48);   // v21.49：孩子長大就不擺嬰兒床；跟平常在家同一個位置（畫在桌子後面）
     rMeal(h, now, k === 'dorm' ? 43 : k === 'stable' ? 54 : 87, 48, hourOf() < 12, k === 'dorm' ? 46 : k === 'stable' ? null : 80); if (hourOf() >= 12) wmMeal(k === 'dorm' ? 68 : k === 'stable' ? 30 : 62, 48, now, k === 'dorm'); rmDim(h, now); },   // 單人房在窗戶底下吃；大通鋪在兩張床中間；馬廄在稻草堆旁邊
   tmeal(h, now){ tavBack(ctx); RM('barkeep', 28, 34); RM('counter', 2, 48); RM('mug', 10, 32); RM('mug', 44, 32);   // §動-村-7 v23.01（方絢 12/20「酒館吃飯的飯還是舊畫風」）：酒館吃晚餐，跟在家吃同一套（rMeal），多一杯啤酒（少年果汁）
@@ -3266,7 +3266,7 @@ const PIP_DRAW = {
   house(h, now){ const n = S.lz && S.lz.id ? npc(S.lz.id) : null, u = Math.floor(now / 1200) % 2; vcHouseBg(); wmMe(13, 49, now, { expr:u ? 'happy' : undefined }); drawSprite(ctx, h, 30, 48 - u, false, now, { moving:false, expr:'happy' }); if (n) drawSprite(ctx, n, 74, 47 + u, false, now, { moving:false, left:true, noEmo:true, expr:'happy' }); },   // v21.55：在朋友家吃飯
   ep(h, now, c){ const room = c.room || 'home'; (room === 'home' ? (H2 => rHome(H2, now)) : PIP_DRAW[room] ? (H2 => PIP_DRAW[room](H2, now)) : (H2 => pRoom(H2, now)))(h);
     if (room === 'home') drawSprite(ctx, h, 50, 47, false, now, { moving:false });
-    const n = npc(c.npc); if (n && n.alive) { const k = Math.min(1, (now - c.t0) / 900), x = Math.round(94 - 22 * k); drawSprite(ctx, n, x, 46, false, now, { moving:k < 1, left:true }); if (room === 'home') rmDim(h, now); if (k >= 1 && c.hi) { akSay(x, 27, c.hi); } } },
+    const n = npc(c.npc); if (n && n.alive) { const k = Math.min(1, (now - c.t0) / 900), x = Math.round(94 - 22 * k); drawSprite(ctx, n, x, 46, false, now, { moving:k < 1, left:true }); if (room === 'home') rmDim(h, now); if (k >= 1 && c.hi) { akSay(x, 27, c.hi); } } else if (room === 'home') rmDim(h, now); },
 };
 function pipCap(h, c){ const n = h.name, p = h.married && h.partner && npc(h.partner), mood = h.mood >= 70 ? 2 : h.mood < 35 ? 0 : 1;
   switch (c.k) {

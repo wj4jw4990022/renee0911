@@ -25,6 +25,9 @@ const RM_BG = {
     P.floor(['#9a6a44', '#74492e', '#b8845a', '#875a38']); P.win(42, 11, n, ['#6a9a8a', '#4c7a6c']);
     bx(12, 13, 16, 1, '#7a4a32'); q(14, 15, 3, 2, FINK); q(22, 15, 3, 2, FINK); bx(13, 17, 5, 8, '#5a86b8'); q(13, 17, 5, 1, '#8fb8dc'); bx(22, 17, 4, 5, '#c8503f'); q(22, 17, 4, 1, '#e88a6a');   // 掛鉤：外套、圍巾
     P.lamp(78, 13); },
+  // 租的小屋：橫的圓木牆、粗柱子、格子窗簾；屋頂會漏水（水桶在 map.js）
+  cot(P, n){ const { q } = P; q(0, 0, 100, 46, '#c8905c'); for (let y = 4; y < 46; y += 7) { q(0, y, 100, 1, '#e0ac78'); q(0, y + 5, 100, 1, '#a87044'); q(0, y + 6, 100, 1, '#7a4c30'); } [[12, 7], [38, 21], [60, 14], [22, 35], [68, 28]].forEach(([x, y]) => { q(x, y, 4, 1, '#a87044'); q(x + 1, y + 1, 2, 1, '#a87044'); });
+    P.crown('#74472a', '#a06a40'); P.floor(['#8a5a3c', '#643c28', '#a8744e', '#784a30']); P.win(76, 10, n, ['#d85a4a', '#a83c34']); [78, 92].forEach(x => { for (let y = 10; y < 22; y += 4) q(x - 3 + (x > 80 ? 1 : 0), y, 2, 2, '#f4e0d0'); }); },
   // 馬廄：直木板牆、粗柱子、上面垂下來的乾草；馬欄和馬在 map.js（馬會點頭）
   stable(P, n){ const { q } = P; q(0, 0, 100, 46, '#a8703f'); for (let x = 7; x < 100; x += 9) { q(x, 0, 1, 46, '#83522e'); q(x + 1, 0, 1, 46, '#bc8450'); } [[3, 18], [21, 27], [30, 12], [48, 34], [57, 24]].forEach(([x, y]) => { q(x, y, 3, 1, '#83522e'); q(x + 1, y + 2, 2, 1, '#83522e'); });
     q(0, 0, 100, 5, '#74472a'); q(0, 0, 100, 1, '#a06a40'); q(0, 5, 100, 1, FINK); [4, 13, 25, 34].forEach((x, i) => { const w = 6 + i % 2 * 3; q(x - 1, 5, w + 2, 3, FINK); q(x, 4, w, 3, '#e8c860'); q(x + 1, 7, w - 2, 2, FINK); q(x + 2, 7, w - 4, 1, '#d0a840'); q(x + 1, 4, 2, 1, '#f8e498'); });   // 閣樓垂下來的乾草
@@ -50,11 +53,17 @@ const RM_BG = {
     P.crown('#6aa48a', '#94c8b0'); P.tileFloor('#dce6e8', '#b4c8cc'); P.win(81, 9, n); P.shelf(9, 15, 24); P.lamp(28, 8); },
 };
 function rmCv(k){ const n = rNight() ? 1 : 0, ck = k + n; if (RMC[ck]) return RMC[ck]; const c = document.createElement('canvas'); c.width = 100; c.height = 54; RM_BG[k](rmPen(c.getContext('2d')), n); return RMC[ck] = c; }
-const rmBack = k => ctx.drawImage(rmCv(k), 0, 0);
+const rmBack = k => { ctx.drawImage(rmCv(k), 0, 0); RM_Q = rNight() ? [] : null; };
+// 晚上先畫人、再蓋燈光，最後才畫泡泡和 z：畫背景時開始收，rmDimK 蓋完燈光就補畫。RM_LAST＝這一格已經自己暗過了（withme.js 左上小格不再蓋第二層）
+let RM_Q = null, RM_LAST = -1;
+function rmLater(now, f){ if (!RM_Q) return false; if (RM_Q.now == null) RM_Q.now = now; if (Math.abs(RM_Q.now - now) > 1000) { RM_Q = null; return false; } const m = ctx.getTransform(); RM_Q.push(() => { ctx.save(); ctx.setTransform(m); f(); ctx.restore(); }); return true; }
 // 單人房的小書架：他買了嗜好品就換成擺嗜好品（rHobby 畫在同一個地方）
 function rmBooks(){ hO(46, 15, 15, 2, '#c98a5a'); pR(46, 15, 15, 1, '#ffd09a'); [[46, 7, '#e84537'], [49, 5, '#f2c14e'], [52, 8, '#4a7aa8']].forEach(([x, h, k]) => { pR(x - 1, 13 - h, 5, h + 1, FINK); pR(x, 14 - h, 2, h - 1, k); }); pR(56, 7, 6, 7, FINK); pR(57, 10, 4, 3, '#bd6c4a'); pR(57, 7, 4, 3, '#6cc06c'); }
 function rmSun(x, y){ if (rNight() || !clearSky()) return; ctx.fillStyle = 'rgba(255,250,210,.22)'; for (let i = 0; i < 53 - y; i++) ctx.fillRect(x - i, y + i, 13, 1); }   // 窗戶斜斜照進來的光
-function rmSingle(h){ rmBack('single'); if (!Object.keys(h.hob || {}).some(k => h.hob[k] > 0 && HOB_ART[k])) rmBooks();
+const rmHob = h => Object.keys(h.hob || {}).some(k => h.hob[k] > 0 && HOB_ART[k]);
+// 小屋牆上的向日葵布：擺了嗜好品就不掛（同一面牆）
+function rmCot(h){ rmBack('cot'); if (rmHob(h)) return; hO(28, 13, 9, 9, '#8fb478'); pR(31, 15, 3, 5, '#f7c94a'); pR(30, 16, 5, 3, '#f7c94a'); pR(32, 17, 1, 1, '#8a5236'); }
+function rmSingle(h){ rmBack('single'); if (!rmHob(h)) rmBooks();
   pR(30, 50, 32, 3, FINK); pR(31, 49, 30, 4, FINK); pR(31, 50, 30, 2, '#c8503f'); for (let x = 33; x < 60; x += 4) pR(x, 50, 2, 1, '#f7c94a');   // 地毯
   RM('bed_rent', 6, 48); hO(56, 36, 16, 2, '#7a4a32'); pR(56, 36, 16, 1, '#c98a5a'); hO(58, 40, 2, 6, '#7a4a32'); hO(68, 40, 2, 6, '#7a4a32');
   pR(61, 27, 7, 8, FINK); pR(62, 26, 5, 6, FINK); pR(62, 28, 5, 3, '#f7c94a'); pR(62, 28, 5, 1, '#fff3a0'); pR(64, 32, 1, 3, '#c98a5a'); rmSun(74, 28); }
@@ -62,6 +71,7 @@ function rmSingle(h){ rmBack('single'); if (!Object.keys(h.hob || {}).some(k => 
 // a＝暗多少、w＝燈的暖色多少、L＝[燈的 x, y, 照多遠]
 const RM_LIT = {
   single:{ a:.42, w:.08, L:[[64, 28, 36], [88, 36, 22]] }, singleZ:{ a:.5, w:.13, L:[[64, 29, 22]] },
+  cot:{ a:.42, w:.09, L:[[54, 34, 36], [82, 36, 22]] }, cotZ:{ a:.5, w:.13, L:[[54, 34, 20]] },
   dorm:{ a:.42, w:.08, L:[[80, 16, 40], [44, 38, 26]] }, dormZ:{ a:.5, w:.12, L:[[80, 16, 20]] },
   stable:{ a:.42, w:.09, L:[[54, 19, 36], [40, 42, 20]] }, stableZ:{ a:.5, w:.13, L:[[54, 19, 22]] },
   bed:{ a:.42, w:.08, L:[[63, 16, 40], [58, 40, 24]] }, bedZ:{ a:.5, w:.12, L:[[63, 16, 20]] },
@@ -73,9 +83,9 @@ function rmDimK(k, now){ const o = RM_LIT[k]; if (!o || !rNight()) return; const
   if (!c) { c = document.createElement('canvas'); c.width = 100; c.height = 54; const g = c.getContext('2d'), disc = (x, y, r) => { for (let j = -r; j <= r; j++) { const w = Math.round(Math.sqrt(r * r - j * j)); g.fillRect(x - w, y + j, w * 2 + 1, 1); } }, L = o.L.map(([x, y, r]) => [x, y, r + f]);
     g.fillStyle = `rgba(20,16,58,${o.a})`; g.fillRect(0, 0, 100, 54); g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.42)'; L.forEach(([x, y, r]) => [1, .74, .48].forEach(s => disc(x, y, Math.round(r * s))));
     g.globalCompositeOperation = 'source-over'; g.fillStyle = `rgba(255,160,60,${o.w})`; L.forEach(([x, y, r]) => { disc(x, y, Math.round(r * .8)); disc(x, y, Math.round(r * .45)); }); RMC_LIT[ck] = c; }
-  ctx.drawImage(c, 0, 0); }
+  ctx.drawImage(c, 0, 0); RM_LAST = now; const q = RM_Q; RM_Q = null; if (q) q.forEach(f => f()); }
 // 他住的那一間（臥室）：z＝睡著了，只留一盞小燈
-const rmDim = (h, now, z) => rmDimK((h.house ? 'bed' : rentK(h)) + (z ? 'Z' : ''), now);
+const rmDim = (h, now, z) => rmDimK((h.house ? 'bed' : rentK(h) || 'cot') + (z ? 'Z' : ''), now);
 // 馬廄裡的馬：從欄杆後面探出頭，朝左看他；顏色跟遊戲裡的栗色馬一樣
 const rmHorse = () => furn('rmHorse', 26, 32, (s, r) => { const B = '#bd6c4a', L = '#eaa56c', D = '#763b36';
   for (let y = 6; y < 32; y++) r(10 + Math.round((y - 6) * .1), y, 7 + Math.round((y - 6) * .32), 1, B);   // 脖子
