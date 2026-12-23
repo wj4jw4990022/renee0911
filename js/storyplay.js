@@ -315,7 +315,7 @@ async function art0(){ for (const k in SP) if (!NEW[k.split('|')[0]] && !/^ev_/.
   for (const k of IMG) if (!SP['ev_' + k]) { const i = new Image(); i.src = ST_ART.img(k, 1); await i.decode(); const c = mk(24, 24); c.getContext('2d').drawImage(i, 0, 0); SP['ev_' + k] = c; } }
 // 每條故事線的演出：開頭、現場（最後一章兩題）、結尾。別條故事線放在自己的檔（story_mer.js），用 kit 裡的工具畫，再登記到 BOOK
 const BOOK = { vil:{ open:[s1, s1b, s1c], nest:[[s2], [s2b], [s2c, s2d]], back:[s3, s3b, s3c] } };
-const kit = { OL, EZ, cl, lerp, rnd, hsh, mk, out, art, eye, NEW, PPL, SCN, FRT, DKS, PAPT, IMG, BOOK, RX, RY, FIRE, DIRT, snd, wait, tween, tapW, spr, tint, put, rc, P0, stop, walk, hop, emo, burst, dust, bub, clearB, talk, say, cap, capOff, choose, fadeTo, look, cut, cutOff, inRoom, planks, inside, mobD, hit, got, letter, big, pop, jump, offIn, TAKE, optL, endC, cutN:n => { if (cutin) cutin.n = n; } };
+const kit = { OL, EZ, cl, lerp, rnd, hsh, mk, out, art, eye, NEW, PPL, SCN, FRT, DKS, PAPT, IMG, BOOK, RX, RY, FIRE, DIRT, snd, wait, tween, tapW, spr, tint, put, rc, P0, stop, walk, hop, emo, burst, dust, bub, clearB, talk, say, cap, capOff, choose, fadeTo, look, cut, cutOff, inRoom, planks, inside, mobD, hit, got, letter, big, pop, jump, offIn, TAKE, optL, endC, cutN:(n, s) => { if (cutin) { cutin.n = n; if (s) cutin.s = s; } } };
 Object.entries({ scene:[() => scene, v => scene = v], dark:[() => dark, v => dark = v], night:[() => night, v => night = v], sepia:[() => sepia, v => sepia = v], act:[() => act, v => act = v], props:[() => props, v => props = v], over:[() => over, v => over = v], doorK:[() => doorK, v => doorK = v], shake:[() => shake, v => shake = v], T:[() => T], NM:[() => NM], D:[() => D], c2:[() => c2] }).forEach(([k, [get, set]]) => Object.defineProperty(kit, k, { get, set }));
 // part：'open' 來找你、'nest' 打到一半那段、'back' 回來以後；o：{ ch:第幾章（0～2）, si:第幾題, w:第 1 章選了什麼, idx:有哪些選項, pick(哪一題, 選第幾個), done(), no, i, x、g, day }
 function open(part, o = {}){ if (box || $('thea')) return false; const g = ++gen; on = part; onPick = o.pick || null; NM = { o:agName(), h:H().name, s:(stvSmith() || {}).name || '鐵匠' }; T = 0; tasks = []; tapR = null; fast = 0; scene = 'vil'; bits = []; bubs = []; act = []; dark = sepia = flash = shake = night = doorK = 0; fade = 1; cutin = null; wx = ''; fcy0 = 0; over = null; props = {}; cam = { x:0, y:0, z:1 };
@@ -354,7 +354,7 @@ function stvBack(k, b){ const n = H().name;
     : ['那個人在事務所喝了熱湯，住了幾天，就回老家了。', '那個人請他把名牌帶出來。', '他把床頭的名牌拿回來了。'][b.i] + (stvTag() ? `名牌上寫著「${stvTag()}」。` : '名牌上的字被磨掉了，只看得出「勇者」兩個字。') + '「閉著的眼睛」把累壞的勇者偷偷載走，說是讓他們休息。';
   if (k === 'under') return b.c === 0 ? ['灰鼠看了一眼抄本，就別開頭。', '灰鼠拿出一份抄本給你。他說做他這行的，總會多抄一份。', `灰鼠問有沒有拿什麼回來，${n}說沒有。他走了以後，${n}才把抄本拿出來。`][b.i] + '抄本上寫的，都是你事務所裡的事，角落蓋著閉著的眼睛。'
     : b.c === 1 ? (b.i ? '信只有送進燈塔，沒有拿出來的。' : '燈塔裡面堆滿了帳本。') + '鑰匙頭上，刻著閉著的眼睛。'
-    : [`灰鼠看到那本書，硬幣掉在地上。上面寫著：${stRecTxt()}。`, `${n}把那本書放回去了，你不會知道裡面寫什麼。`, `灰鼠問有沒有拿什麼回來，${n}說沒有。那本書上寫著：${stRecTxt()}。`][b.i] + '一百二十年來，他們一直在看著每一代經紀人。';
+    : [`灰鼠看到那本書，硬幣掉在地上。上面寫著：${stRecTxt(b.rc)}。`, `${n}把那本書放回去了，你不會知道裡面寫什麼。`, `灰鼠問有沒有拿什麼回來，${n}說沒有。那本書上寫著：${stRecTxt(b.rc)}。`][b.i] + (b.i === 1 ? '' : '一百二十年來，他們一直在看著每一代經紀人。');
   return b.c === 1 ? b.i === 2 ? `帳本最新幾頁寫著 ${stLedger()} 的劍，鐵匠這些年替你每一代勇者打的東西都記著。翻到最後，少了一頁。` : STORY.vil.ch[1].back() : b.i === 2 ? '鐵匠問你路上有沒有看到什麼，你說沒有。你們走了以後，他在爐子前站了很久。' : STORY.vil.ch[0].back; }
 let STV_Q = 0, STV_IDLE = 0;
 // 畫面空著嗎（你自己點的只看有沒有別的整頁、問題）
@@ -366,7 +366,7 @@ const stvHome = h => !['bed', 'gone', 'visit', 'mission', 'hunt'].includes(h.act
 // 一、換月：掛「！」，點了才演；演到選完（或跳過）委託才進委託板
 function stvStart(k, s){ s.op = 1; stvQue(s); if (k === 'vil' && s.ch === 0 && !S.stvHi) { S.stvHi = 1; s.hi = dk() + 1; return; }   // 第一次：先不跳，等畫面空著再由老葛喊你（下面 stvHiTick）
   stvSay(k, s); }
-function stvSay(k, s){ ev('good', '故事', k === 'vil' ? ['鐵匠好像有事找你，點一下鐵匠鋪', '鐵匠的學徒跑來找你，點一下事務所', '鐵匠來事務所找你，點一下事務所'][s.ch] : k === 'under' ? '灰鼠翻窗進了事務所，點一下事務所' : '商會的金老闆來事務所找你，點一下事務所'); }
+function stvSay(k, s){ ev('good', '故事', k === 'vil' ? ['鐵匠好像有事找你，點一下鐵匠鋪', '鐵匠的學徒跑來找你，點一下事務所', '鐵匠來事務所找你，點一下事務所'][s.ch] : k === 'under' ? '事務所的窗戶有動靜，點一下事務所' : '商會的金老闆來事務所找你，點一下事務所'); }
 function stvOffer(k){ const s = stvMe(k); if (!s || !s.op) return null; s.op = 0; s.sn = s.ch + 1; return stOffer(k, s.ch); }
 // 點了那一棟：先來的先演，演完「！」還在就再點一次演下一個；排第一的在等勇者回來、後面有人可以先講，就先講後面的
 function stvTap(at){ if (STVH && at === 'smith' && STVH.said) stvHiEnd(); const L = stvList(at), h = H(); if (!L.length) return false; const k = L.find(x => !stvMe(x).bk || stvHome(h)) || L[0]; if (!stvHr()) { stvShut(at); return false; } if (S.agOut) { toast(`${stvWho(k)}有事找你，等你回村子再說`); return false; } if (!stvClear()) { toast(`先把眼前的事處理完，再來找${stvWho(k)}`); return false; } if (bagFxOn()) { toast(`等${h.name}把東西放好`); return false; }   /* §E1-2-1：頭上正在跳進倉庫的東西，兩三秒就好 */ const s = stvMe(k);
@@ -403,7 +403,7 @@ function stvFin(k){ const s = stvMe(k); if (s && s.dq && (s.cur || []).length >=
 const stvOn = m => !!(m && m.story && stvHas(m.story.k, m.story.ch));
 const stvPause = h => !!(STV_Q && performance.now() - STV_Q < 20000 && h && stvOn(h.mission));   // 輪到演、你正好開著別的：他最多站著等 20 秒
 // 三、回來：傍晚那一段（最後一章是結局）。看完才開始算下一章的等待
-function stvEnd(k){ const s = stvMe(k), b = s && s.bk; if (!b) return false; V.pan = V.look = null; const c = b.c || 0, C = STORY[k].ch[c]; return STP.open('back', { k, ch:c, i:b.i, x:b.x, g:b.g, sm:b.sm, day:b.d === dk() && !b.off && hourOf() >= 17, done:() => { s.bk = null; if (b.wt) s.next = Math.max(s.next || 0, S.day + b.wt); if (!C.last) ev('good', '故事', stvBack(k, b)); if (C.after) ev('warn', '故事', C.after); stFlush(b); if (C.last) say(pickS(['結束了……吧', '這件事我會一直記得', '原來是這樣'])); renderAll(); save(); } }); }
+function stvEnd(k){ const s = stvMe(k), b = s && s.bk; if (!b) return false; V.pan = V.look = null; const c = b.c || 0, C = STORY[k].ch[c]; return STP.open('back', { k, ch:c, i:b.i, x:b.x, g:b.g, sm:b.sm, rc:b.rc, day:b.d === dk() && !b.off && hourOf() >= 17, done:() => { s.bk = null; if (b.wt) s.next = Math.max(s.next || 0, S.day + b.wt); if (!C.last) ev('good', '故事', stvBack(k, b)); if (C.after) ev('warn', '故事', C.after); stFlush(b); if (C.last) say(pickS(['結束了……吧', '這件事我會一直記得', '原來是這樣'])); renderAll(); save(); } }); }
 const stvDqK = () => STV_K.find(k => { const s = stvMe(k); return !!s && !!s.dq; }) || '';   // 哪一條還有沒問到的題目
 function stvTick(){ if (!S || performance.now() < 6000 || STP.on) return; const h = H(); if (!h) return; const q = stvDqK(); if (STV_Q && !q && !stvOn(h.mission)) STV_Q = 0;
   const e = S.stvD === dk() ? '' : stvList().find(k => { const b = stvMe(k).bk; return b && !b.off; });   // 一天傍晚只自己演一個結尾，另一個隔天，或點「！」馬上看
