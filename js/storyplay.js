@@ -30,6 +30,7 @@ const NEW = {
   bone:() => art(12, 5, r => { r(2, 1, 8, 2, '#f4eee0'); r(0, 0, 3, 2, '#f4eee0'); r(0, 3, 3, 2, '#f4eee0'); r(9, 0, 3, 2, '#f4eee0'); r(9, 3, 3, 2, '#dcd2be'); }),
   tusk:() => art(9, 8, r => { r(0, 5, 4, 3, '#f4eee0'); r(3, 4, 3, 3, '#f4eee0'); r(5, 2, 3, 3, '#fffaf0'); r(7, 0, 2, 3, '#fffaf0'); r(0, 7, 3, 1, '#d8c6a4'); }),
   wrap:() => art(9, 15, r => { r(1, 0, 7, 15, '#d8c090'); r(0, 3, 9, 9, '#d8c090'); r(1, 0, 2, 15, '#f0e0b8'); r(0, 5, 9, 1, '#8a5a3a'); r(0, 10, 9, 1, '#8a5a3a'); r(7, 3, 1, 10, '#b89a68'); }),
+  scrollS:() => art(10, 6, r => { r(0, 0, 10, 6, '#f6e8c8'); r(0, 0, 2, 6, '#d8b878'); r(8, 0, 2, 6, '#d8b878'); r(3, 2, 4, 1, '#b89a68'); r(5, 3, 2, 2, '#e84537'); }),   // v23.14（細跑第 29 條）：拿在胸前的委託單，小一點，看得到臉
   scroll:() => art(14, 10, r => { r(0, 1, 14, 8, '#f6e8c8'); r(0, 0, 2, 10, '#d8b878'); r(12, 0, 2, 10, '#d8b878'); r(3, 3, 7, 1, '#b89a68'); r(3, 5, 5, 1, '#b89a68'); r(9, 5, 3, 3, '#d5463a'); }),
   sheet:() => art(16, 14, r => { r(0, 0, 16, 14, '#fff6de'); r(0, 13, 16, 1, '#d8c090'); }),
   sheet2:() => art(16, 14, r => { r(0, 0, 16, 14, '#fff6de'); r(1, 1, 14, 12, '#8d8a96'); r(1, 4, 14, 1, '#a5a2ae'); r(4, 6, 1, 1, '#fff6de'); r(11, 6, 1, 1, '#fff6de'); r(5, 7, 6, 1, '#fff6de'); r(5, 9, 1, 1, '#fff6de'); r(8, 9, 1, 1, '#fff6de'); r(10, 9, 1, 1, '#fff6de'); }),
@@ -189,8 +190,8 @@ const FRT = { wood:woodF }, DKS = ['in', 'bed', 'hut', 'off'];   // 蓋在人前
 const SCN = { vil:village, wild, in:smithy, off:inside('office'), bed:inside('bedr'), hut:inside('hutr'), wood };
 // 火光：四周暗、爐子和人身上亮（一圈一圈，不用平滑漸層）
 let LC = null; function light(x0, y0, w, h){ if (!dark) return; LC = LC || mk(1, 1); const cw = Math.ceil(w), ch = Math.ceil(h); if (LC.width !== cw || LC.height !== ch) { LC.width = cw; LC.height = ch; } const g = LC.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, cw, ch); g.fillStyle = `rgba(24,10,28,${dark})`; g.fillRect(0, 0, cw, ch); g.globalCompositeOperation = 'destination-out';
-  const X = Math.floor(x0), Y = Math.floor(y0), fl = Math.floor(T / 150) % 3, L = props.fire == null ? 1 : props.fire, c = (x, y, r, a) => { for (let i = 0; i < 4; i++) { g.fillStyle = `rgba(0,0,0,${a})`; g.beginPath(); g.arc(Math.round(x - X), Math.round(y - Y), r * (1 - i * .22), 0, 7); g.fill(); } }; if (props.lamp) c(props.lamp[0], props.lamp[1], props.lamp[2] + fl, .3); else c(111, -22, (98 + fl * 2) * (.45 + .55 * L), .34); if (doorK > .1 || !night) c(-40, -40, 62, .2); act.forEach(o => { if (o.lit) c(o.x, o.y - 10, 26, .28 * o.a); });
-  c2.drawImage(LC, X, Y); if (props.lamp) return; c2.save(); c2.globalCompositeOperation = 'soft-light'; c2.globalAlpha = .4 * L; for (let i = 0; i < 3; i++) { c2.fillStyle = '#ff9a3a'; c2.beginPath(); c2.arc(111, -22, (90 + fl) * (1 - i * .28), 0, 7); c2.fill(); } c2.restore(); }
+  const X = Math.floor(x0), Y = Math.floor(y0), fl = Math.floor(T / 150) % 3, L = props.fire == null ? 1 : props.fire, c = (x, y, r, a) => { for (let i = 0; i < 4; i++) { g.fillStyle = `rgba(0,0,0,${a})`; g.beginPath(); g.arc(Math.round(x - X), Math.round(y - Y), r * (1 - i * .22), 0, 7); g.fill(); } }; if (props.lamps) props.lamps.forEach(l => c(l[0], l[1], l[2] + fl, .3)); else if (props.lamp) c(props.lamp[0], props.lamp[1], props.lamp[2] + fl, .3); else c(111, -22, (98 + fl * 2) * (.45 + .55 * L), .34); if (doorK > .1 || !night) c(-40, -40, 62, .2); act.forEach(o => { if (o.lit) c(o.x, o.y - 10, 26, .28 * o.a); });
+  c2.drawImage(LC, X, Y); if (props.lamp || props.lamps) return; c2.save(); c2.globalCompositeOperation = 'soft-light'; c2.globalAlpha = .4 * L; for (let i = 0; i < 3; i++) { c2.fillStyle = '#ff9a3a'; c2.beginPath(); c2.arc(111, -22, (90 + fl) * (1 - i * .28), 0, 7); c2.fill(); } c2.restore(); }
 // ---------- 每一格 ----------
 function frame(dt){ const Z = P * cam.z, sx = shake ? Math.sin(T / 17) * shake : 0; c2.setTransform(1, 0, 0, 1, 0, 0); c2.globalAlpha = 1; c2.imageSmoothingEnabled = false; const ox = Math.round(cv.width / 2 - (cam.x + sx) * Z), oy = Math.round(cv.height * fcy - cam.y * Z); c2.setTransform(Z, 0, 0, Z, ox, oy); const x0 = -ox / Z - 2, x1 = x0 + cv.width / Z + 4, y0 = -oy / Z, hh = cv.height / Z;
   shake = Math.max(0, shake - dt / 90); SCN[scene](x0, x1); act.slice().sort((a, b) => a.y - b.y).forEach(person); if (over) over(); bitsDraw(); if (FRT[scene]) FRT[scene](x0, y0, x1 - x0, hh); if (DKS.includes(scene)) light(x0, y0, x1 - x0, hh + 1);
@@ -227,7 +228,7 @@ async function flash0(A, M){ const S = P0('s', 64, 6, -1), C = P0('c', -62, 6, 1
   flash = .5; await visit('二十年前', 'snow', 1.5); say('同一件斗篷，同一種金幣。'); await wait(1300); await capOff(); flash = .5; await visit('十年前', 'leaf', 1.7); say('一點都沒有變老。'); await wait(300); C.dir = 1; await look(30, -20, 1.6, 900); await wait(1300); await capOff(); await tween(500, k => flash = k * .95, 'in');
   // 回到現在
   sepia = 0; wx = ''; dark = .62; doorK = 0; props = {}; flash = 1; const B = P0('a', 146, 10, 1), N = P0('s', 172, 8, -1); B.lit = N.lit = 1; act = [B, N]; look(134, -26); say('爐子後面只剩柴火的聲音。'); await wait(900); emo(B, '驚訝', 1200); await wait(700);
-  await talk(N, '他下個月就要來拿劍了。'); await talk(N, '我還差一樣材料，草原的野豬牙。'); N.hold = ['scroll', 9, -4]; await walk(N, 164, 30); await wait(300); N.hold = null; B.hold = ['scroll', 8, -4]; burst(154, -14, 5, FIRE, .6); emo(B, '認真', 1300); say('他把一張委託單塞進你手裡。'); await wait(1300); await letter(); 
+  await talk(N, '他下個月就要來拿劍了。'); await talk(N, '我還差一樣材料，草原的野豬牙。'); N.hold = ['scrollS', 8, 5]; await walk(N, 164, 30); await wait(300); N.hold = null; B.hold = ['scrollS', 7, 5]; burst(154, -14, 5, FIRE, .6); emo(B, '認真', 1300); say('他把一張委託單塞進你手裡。'); await wait(1300); await letter(); 
   const i = await choose('take', '這件委託只有你們知道，已經放進委託板。', [{ t:'交給' + NM.h + '去辦', c:'au' }, { t:'先收著，晚點再說' }]); D.pap.style.opacity = 0; await talk(N, i ? '好，但別拖太久。' : '拜託了。別跟別人說。'); await fadeTo(1); }
 async function letter(ch = 0, k = 'vil'){ const [q, d, m] = PAPT[k][ch]; snd('letter'); const p = D.pap; p.innerHTML = `<small>${STORY[k].n}・第 ${ch + 1} 章</small><b>${q}</b><p>${d}</p><i></i>`; const im = p.querySelector('i'); im.append(big(m, m === 'eye' ? 4 : 3)); await tween(420, k => { p.style.opacity = Math.min(1, k * 1.6); p.style.transform = `translate(-50%,${(1 - k) * 60}px) scale(${.5 + .5 * k})`; }, 'back'); await wait(300); }
 const big = (n, s) => { const o = spr(n), c = mk(o.width, o.height); c.getContext('2d').drawImage(o, 0, 0); c.style.width = o.width * s / 2 + 'px'; return c; };
@@ -260,7 +261,7 @@ const jump = async f => { await fadeTo(1, 320); clearB(); bits = []; over = null
 // 事務所：門開、人進來
 function offIn(){ scene = 'off'; dark = 0; night = 0; sepia = 0; props = { it:[] }; const hr = hourOf(); if (hr >= 18) props.out = '#2c3358'; const a = P0('a', 38, 6, -1); act = [a]; look(-12, -26); return a; }
 async function s1b(){ const a = offIn(), p = P0('p', -61, -1, 1); p.a = 0; say(''); fadeTo(0); await wait(900); snd('door_slam', { r:1.2, v:.8 }); shake = 2; tween(200, k => doorK = k); say('事務所的門被撞開了。'); emo(a, '驚訝', 900); hop(a, 4); act.push(p); await tween(160, k => p.a = k); look(18, -26, 1, 1500); await walk(p, 10, 80, 8); tween(300, k => doorK = 1 - k); p.sq = .94; say('他跑得滿頭大汗。'); for (let i = 0; i < 4; i++) { burst(p.x, -12, 2, ['#8cc8ec', '#cfeaf6'], .5); p.sq = i % 2 ? 1 : .94; await wait(260); } p.sq = 1;
-  await talk(p, '老闆！師父叫我來的！'); emo(a, '疑惑', 1000); await wait(600); await talk(p, '師父年輕的時候，在森林裡開過一間鍛造爐。'); await talk(p, '有一本帳本，埋在爐子底下。'); await talk(p, '他腰不好，想請你們去挖出來。'); await talk(p, '他說這件事不能寫在信裡。'); p.hold = ['scroll', 9, -4]; await walk(p, 24, 40); await wait(250); p.hold = null; a.hold = ['scroll', 8, -4]; snd('letter'); await wait(500); await letter(1);
+  await talk(p, '老闆！師父叫我來的！'); emo(a, '疑惑', 1000); await wait(600); await talk(p, '師父年輕的時候，在森林裡開過一間鍛造爐。'); await talk(p, '有一本帳本，埋在爐子底下。'); await talk(p, '他腰不好，想請你們去挖出來。'); await talk(p, '他說這件事不能寫在信裡。'); p.hold = ['scrollS', 8, 5]; await walk(p, 24, 40); await wait(250); p.hold = null; a.hold = ['scrollS', 7, 5]; snd('letter'); await wait(500); await letter(1);
   const i = await choose('take', '要派' + NM.h + '去挖嗎？', TAKE()); D.pap.style.opacity = 0; a.hold = null; hop(p, 4); emo(p, i ? '認真' : '開心', 1200); await wait(1000); p.dir = -1; tween(300, k => doorK = k); look(-12, -26, 1, 1000); await walk(p, -56, 80, 1); await tween(180, k => p.a = 1 - k); await fadeTo(1); }
 // 森林裡的舊爐子
 async function s2b(no = {}){ clearB(); over = null; scene = 'wood'; dark = night = sepia = 0; const h = P0('h', 226, 6, 1), c = P0('c', 352, -10, -1); c.a = 0; c.shade = .3; act = [h]; props = { furn:1, shade:.12, front:[['w_tree', 358, -4]] }; look(262, -14); cap('森林第 2 層'); say('森林裡有一座沒人用的爐子。'); fadeTo(0); await walk(h, 278, 44); await capOff(); emo(h, '疑惑', 1100); await wait(1100); look(300, -14, 1.3, 900); h.pose = 'crouch0'; props.hole = 'mound'; for (let i = 0; i < 3; i++) { burst(300, 0, 10, DIRT, .9); shake = 1; await wait(360); } props.hole = 'hole'; say('泥土裡露出一個鐵盒。'); const b = { n:'ibox', x:300, y:8 }; props.it = [b]; snd('chest_drop'); await tween(420, k => b.y = 8 - Math.sin(k * Math.PI * .7) * 14); await wait(700); h.pose = null; snd('chest_open'); burst(300, -6, 8, ['#fff4d8', '#e9dcc0']); h.hold = ['book', 9, -3]; hop(h, 4); await cut('ev_老帳本', '老帳本', 1900); await cutOff(); await talk(h, '找到了，爐子底下真的有東西。'); h.hold = ['bookO', 9, -3]; snd('letter'); await wait(500); await talk(h, '有一頁寫著我們事務所的名字。');
@@ -315,7 +316,7 @@ async function art0(){ for (const k in SP) if (!NEW[k.split('|')[0]] && !/^ev_/.
   for (const k of IMG) if (!SP['ev_' + k]) { const i = new Image(); i.src = ST_ART.img(k, 1); await i.decode(); const c = mk(24, 24); c.getContext('2d').drawImage(i, 0, 0); SP['ev_' + k] = c; } }
 // 每條故事線的演出：開頭、現場（最後一章兩題）、結尾。別條故事線放在自己的檔（story_mer.js），用 kit 裡的工具畫，再登記到 BOOK
 const BOOK = { vil:{ open:[s1, s1b, s1c], nest:[[s2], [s2b], [s2c, s2d]], back:[s3, s3b, s3c] } };
-const kit = { OL, EZ, cl, lerp, rnd, hsh, mk, out, art, eye, NEW, PPL, SCN, FRT, DKS, PAPT, IMG, BOOK, RX, RY, FIRE, DIRT, snd, wait, tween, tapW, spr, tint, put, rc, P0, stop, walk, hop, emo, burst, dust, bub, clearB, talk, say, cap, capOff, choose, fadeTo, look, cut, cutOff, inRoom, planks, inside, mobD, hit, got, letter, big, pop, jump, offIn, TAKE, optL, endC, cutN:n => { if (cutin) cutin.n = n; } };
+const kit = { OL, EZ, cl, lerp, rnd, hsh, mk, out, art, eye, NEW, PPL, SCN, FRT, DKS, PAPT, IMG, BOOK, RX, RY, FIRE, DIRT, snd, wait, tween, tapW, spr, tint, put, rc, P0, stop, walk, hop, emo, burst, dust, bub, clearB, talk, say, cap, capOff, choose, fadeTo, look, cut, cutOff, inRoom, planks, inside, mobD, hit, got, letter, big, pop, jump, offIn, TAKE, optL, endC, cutN:(n, s) => { if (cutin) { cutin.n = n; if (s) cutin.s = s; } } };
 Object.entries({ scene:[() => scene, v => scene = v], dark:[() => dark, v => dark = v], night:[() => night, v => night = v], sepia:[() => sepia, v => sepia = v], act:[() => act, v => act = v], props:[() => props, v => props = v], over:[() => over, v => over = v], doorK:[() => doorK, v => doorK = v], shake:[() => shake, v => shake = v], T:[() => T], NM:[() => NM], D:[() => D], c2:[() => c2] }).forEach(([k, [get, set]]) => Object.defineProperty(kit, k, { get, set }));
 // part：'open' 來找你、'nest' 打到一半那段、'back' 回來以後；o：{ ch:第幾章（0～2）, si:第幾題, w:第 1 章選了什麼, idx:有哪些選項, pick(哪一題, 選第幾個), done(), no, i, x、g, day }
 function open(part, o = {}){ if (box || $('thea')) return false; const g = ++gen; on = part; onPick = o.pick || null; NM = { o:agName(), h:H().name, s:(stvSmith() || {}).name || '鐵匠' }; T = 0; tasks = []; tapR = null; fast = 0; scene = 'vil'; bits = []; bubs = []; act = []; dark = sepia = flash = shake = night = doorK = 0; fade = 1; cutin = null; wx = ''; fcy0 = 0; over = null; props = {}; cam = { x:0, y:0, z:1 };
@@ -333,10 +334,10 @@ return { open, close, kit, get on(){ return box ? on : ''; }, get dbg(){ return 
 })();
 
 // ================= 什麼時候演 =================　§故-2-3-演
-// 有動畫的故事線：vil 鐵匠的秘密（3 章）、mer 消失的商隊（4 章）。s＝stS(哪一條)：s.op 有人在等你點（鐵匠第 1 章在鐵匠鋪，其他都在事務所）；s.sn 演過開頭的最後一章（從 1 數）；s.wq 第幾個來等的；
+// 有動畫的故事線：vil 鐵匠的秘密（3 章）、mer 消失的商隊（4 章）、under 雙面人（4 章）。s＝stS(哪一條)：s.op 有人在等你點（鐵匠第 1 章在鐵匠鋪，其他都在事務所）；s.sn 演過開頭的最後一章（從 1 數）；s.wq 第幾個來等的；
 //   s.dq 委託打完了、還有題目沒問到（離線、打太快）；s.bk＝{ c:第幾章, i:選了什麼, d, off, wt:看完再等幾個月, x、g:寶物或錢, ms:看完才寫的紀錄, sm:認不認得那枚金幣 } 還沒演的結尾
 const stvSmith = () => (S.npcs || []).find(n => n.role === 'smith' && n.alive) || npc('chen');
-const STV_N = { vil:3, mer:4 }, STV_K = Object.keys(STV_N), STV_WHO = { vil:'鐵匠', mer:'金老闆' };   // 每條有幾章、誰來找你
+const STV_N = { vil:3, mer:4, under:4 }, STV_K = Object.keys(STV_N), STV_WHO = { vil:'鐵匠', mer:'金老闆', under:'灰鼠' };   // 每條有幾章、誰來找你
 const stvHas = (k, ch) => ch >= 0 && ch < (STV_N[k] || 0) && (k !== 'vil' || !!stvSmith());
 const stvMe = k => S && S.story && S.story[k] && H() && S.story[k].gen === H().gen ? S.story[k] : null;   // 換代以後前一代沒演完的不再演
 const stvUp = k => { const s = stvMe(k); return !!s && (!!s.op || !!s.bk) && !s.dq && !s.hi; };
@@ -344,7 +345,7 @@ const stvAt = k => { const s = stvMe(k); return k !== 'vil' || s && (s.bk ? s.bk
 const stvList = at => STV_K.filter(k => stvUp(k) && (!at || stvAt(k) === at)).sort((a, b) => (stvMe(a).wq || 0) - (stvMe(b).wq || 0));   // 誰在等你：先來的排前面
 const stvWait = at => stvList(at).length > 0;   // 要不要掛「！」
 const stvQue = s => { s.wq = S.stvN = (S.stvN || 0) + 1; };   // 排隊：開頭、結尾開始等的時候叫
-const stvWho = k => { const s = stvMe(k), b = s && s.bk; if (k === 'mer') return b && (b.c === 1 || b.c === 2) ? H().name : '金老闆'; return b && b.c === 2 && b.i === 2 ? H().name : stvAt(k) === 'office' && s.ch === 1 ? '鐵匠的學徒' : '鐵匠'; };   // 勇者自己跟你說的那幾段，寫勇者的名字
+const stvWho = k => { const s = stvMe(k), b = s && s.bk; if (k === 'mer') return b && (b.c === 1 || b.c === 2) ? H().name : '金老闆'; if (k === 'under') return b && (b.c === 1 || b.c === 3 && b.i === 0) ? H().name : '灰鼠'; return b && b.c === 2 && b.i === 2 ? H().name : stvAt(k) === 'office' && s.ch === 1 ? '鐵匠的學徒' : '鐵匠'; };   // 勇者自己跟你說的那幾段，寫勇者的名字
 const stvNeed = (k, ch) => STORY[k].ch[ch] && STORY[k].ch[ch].last ? 2 : 1;   // 這章要問幾題
 const stvCoin = () => { const s = stvMe('vil'); return !!s && ((s.sn || 0) > 0 || s.ch > 0 || !!s.on && !s.op); };   // 這一代聽過鐵匠說那位客人付的是舊王國金幣
 const stvTag = () => { const w = (S.wall || []).filter(x => stSad(x) && x.end !== '戰死' && x.end !== '傳奇勇者').slice(-1)[0]; return w ? w.name : ''; };   // 床頭名牌：最近一位難過離開的前代（幸福分數不到 40，跟歷代頁標紅的一樣；過世的不算）；沒有就是磨掉的
@@ -352,6 +353,9 @@ function stvBack(k, b){ const n = H().name;
   if (k === 'mer') return b.c === 0 ? ['金老闆看完貨單，很久沒說話，叫你當沒看過。', '金老闆派人撬開暗格，把裡面的貨單推過來給你看。', `金老闆問有沒有找到什麼，${n}說沒有。他走了以後，${n}才把貨單拿出來。`][b.i] + '貨單上寫著：「貨物：一位，已付清。」角落蓋著閉著的眼睛。'
     : b.c === 1 ? b.sm ? '那枚舊王國金幣，跟鐵匠說的那個客人付的一模一樣。' : `${n}帶回來一枚舊王國金幣。這種錢，早就不能用了。`
     : ['那個人在事務所喝了熱湯，住了幾天，就回老家了。', '那個人請他把名牌帶出來。', '他把床頭的名牌拿回來了。'][b.i] + (stvTag() ? `名牌上寫著「${stvTag()}」。` : '名牌上的字被磨掉了，只看得出「勇者」兩個字。') + '「閉著的眼睛」把累壞的勇者偷偷載走，說是讓他們休息。';
+  if (k === 'under') return b.c === 0 ? ['灰鼠看了一眼抄本，就別開頭。', '灰鼠拿出一份抄本給你。他說做他這行的，總會多抄一份。', `灰鼠問有沒有拿什麼回來，${n}說沒有。他走了以後，${n}才把抄本拿出來。`][b.i] + '抄本上寫的，都是你事務所裡的事，角落蓋著閉著的眼睛。'
+    : b.c === 1 ? (b.i ? '信只有送進燈塔，沒有拿出來的。' : '燈塔裡面堆滿了帳本。') + '鑰匙頭上，刻著閉著的眼睛。'
+    : [`灰鼠看到那本書，硬幣掉在地上。上面寫著：${stRecTxt(b.rc)}。`, `${n}把那本書放回去了，你不會知道裡面寫什麼。`, `灰鼠問有沒有拿什麼回來，${n}說沒有。那本書上寫著：${stRecTxt(b.rc)}。`][b.i] + (b.i === 1 ? '' : '一百二十年來，他們一直在看著每一代經紀人。');
   return b.c === 1 ? b.i === 2 ? `帳本最新幾頁寫著 ${stLedger()} 的劍，鐵匠這些年替你每一代勇者打的東西都記著。翻到最後，少了一頁。` : STORY.vil.ch[1].back() : b.i === 2 ? '鐵匠問你路上有沒有看到什麼，你說沒有。你們走了以後，他在爐子前站了很久。' : STORY.vil.ch[0].back; }
 let STV_Q = 0, STV_IDLE = 0;
 // 畫面空著嗎（你自己點的只看有沒有別的整頁、問題）
@@ -363,7 +367,7 @@ const stvHome = h => !['bed', 'gone', 'visit', 'mission', 'hunt'].includes(h.act
 // 一、換月：掛「！」，點了才演；演到選完（或跳過）委託才進委託板
 function stvStart(k, s){ s.op = 1; stvQue(s); if (k === 'vil' && s.ch === 0 && !S.stvHi) { S.stvHi = 1; s.hi = dk() + 1; return; }   // 第一次：先不跳，等畫面空著再由老葛喊你（下面 stvHiTick）
   stvSay(k, s); }
-function stvSay(k, s){ ev('good', '故事', k === 'vil' ? ['鐵匠好像有事找你，點一下鐵匠鋪', '鐵匠的學徒跑來找你，點一下事務所', '鐵匠來事務所找你，點一下事務所'][s.ch] : '商會的金老闆來事務所找你，點一下事務所'); }
+function stvSay(k, s){ ev('good', '故事', k === 'vil' ? ['鐵匠好像有事找你，點一下鐵匠鋪', '鐵匠的學徒跑來找你，點一下事務所', '鐵匠來事務所找你，點一下事務所'][s.ch] : k === 'under' ? '事務所的窗戶有動靜，點一下事務所' : '商會的金老闆來事務所找你，點一下事務所'); }
 function stvOffer(k){ const s = stvMe(k); if (!s || !s.op) return null; s.op = 0; s.sn = s.ch + 1; return stOffer(k, s.ch); }
 // 點了那一棟：先來的先演，演完「！」還在就再點一次演下一個；排第一的在等勇者回來、後面有人可以先講，就先講後面的
 function stvTap(at){ if (STVH && at === 'smith' && STVH.said) stvHiEnd(); const L = stvList(at), h = H(); if (!L.length) return false; const k = L.find(x => !stvMe(x).bk || stvHome(h)) || L[0]; if (!stvHr()) { stvShut(at); return false; } if (S.agOut) { toast(`${stvWho(k)}有事找你，等你回村子再說`); return false; } if (!stvClear()) { toast(`先把眼前的事處理完，再來找${stvWho(k)}`); return false; } if (bagFxOn()) { toast(`等${h.name}把東西放好`); return false; }   /* §E1-2-1：頭上正在跳進倉庫的東西，兩三秒就好 */ const s = stvMe(k);
@@ -400,7 +404,7 @@ function stvFin(k){ const s = stvMe(k); if (s && s.dq && (s.cur || []).length >=
 const stvOn = m => !!(m && m.story && stvHas(m.story.k, m.story.ch));
 const stvPause = h => !!(STV_Q && performance.now() - STV_Q < 20000 && h && stvOn(h.mission));   // 輪到演、你正好開著別的：他最多站著等 20 秒
 // 三、回來：傍晚那一段（最後一章是結局）。看完才開始算下一章的等待
-function stvEnd(k){ const s = stvMe(k), b = s && s.bk; if (!b) return false; V.pan = V.look = null; const c = b.c || 0, C = STORY[k].ch[c]; return STP.open('back', { k, ch:c, i:b.i, x:b.x, g:b.g, sm:b.sm, day:b.d === dk() && !b.off && hourOf() >= 17, done:() => { s.bk = null; if (b.wt) s.next = Math.max(s.next || 0, S.day + b.wt); if (!C.last) ev('good', '故事', stvBack(k, b)); if (C.after) ev('warn', '故事', C.after); stFlush(b); if (C.last) say(pickS(['結束了……吧', '這件事我會一直記得', '原來是這樣'])); renderAll(); save(); } }); }
+function stvEnd(k){ const s = stvMe(k), b = s && s.bk; if (!b) return false; V.pan = V.look = null; const c = b.c || 0, C = STORY[k].ch[c]; return STP.open('back', { k, ch:c, i:b.i, x:b.x, g:b.g, sm:b.sm, rc:b.rc, day:b.d === dk() && !b.off && hourOf() >= 17, done:() => { s.bk = null; if (b.wt) s.next = Math.max(s.next || 0, S.day + b.wt); if (!C.last) ev('good', '故事', stvBack(k, b)); if (C.after) ev('warn', '故事', C.after); stFlush(b); if (C.last) say(pickS(['結束了……吧', '這件事我會一直記得', '原來是這樣'])); renderAll(); save(); } }); }
 const stvDqK = () => STV_K.find(k => { const s = stvMe(k); return !!s && !!s.dq; }) || '';   // 哪一條還有沒問到的題目
 function stvTick(){ if (!S || performance.now() < 6000 || STP.on) return; const h = H(); if (!h) return; const q = stvDqK(); if (STV_Q && !q && !stvOn(h.mission)) STV_Q = 0;
   const e = S.stvD === dk() ? '' : stvList().find(k => { const b = stvMe(k).bk; return b && !b.off; });   // 一天傍晚只自己演一個結尾，另一個隔天，或點「！」馬上看

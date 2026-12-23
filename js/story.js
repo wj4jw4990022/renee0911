@@ -62,7 +62,7 @@ const ST_LIKE = { vil:[0, 0, -3], mer:[-3, 2, 0], under:[-3, 0, 3], out:[3, 0, 0
 const stSad = w => typeof w.happy === 'number' ? w.happy < 40 : !w.happy;   // 難過離開：幸福分數不到 40，跟歷代頁標紅的一樣（方絢 12/23「可以」；以前只有 0 分才算）
 const stRec = () => { const h = H(), W = S.wall || [], sad = W.filter(stSad).length, f = (h.st || {}).forced || 0;
   let s = (h.trust >= 70 ? 1 : 0) + (sad <= 1 ? 1 : 0) - (f >= 10 ? 1 : 0) - (sad >= 3 ? 1 : 0) - (h.trust < 40 ? 1 : 0); return { s, sad, f, n:W.length }; };
-const stRecTxt = () => { const r = stRec(); return `硬排他去危險的地方 ${r.f} 次、送走 ${r.n} 位勇者、其中 ${r.sad} 位是難過離開的`; };
+const stRecTxt = (r = stRec()) => { return `硬排他去危險的地方 ${r.f} 次、送走 ${r.n} 位勇者` + (r.n ? `、其中 ${r.sad} 位是難過離開的` : ''); };   // 第一代還沒送走過人，不講難過離開
 const stLedger = () => { const W = S.wall || []; return W.length ? W.slice(-3).map(w => `「第 ${w.gen} 代・${w.name}」`).join('、') : `「第 ${H().gen} 代・${H().name}」`; };
 const STORY = {
   vil:{ n:'鐵匠的秘密', who:'鐵匠', tr:'閉眼劍柄', start:'鐵匠把你拉到爐子後面：「有件事想拜託你們，不走公會。我有個老客人，每隔十年來一次，不留名字，付的是舊王國的金幣……」',
@@ -102,19 +102,19 @@ const STORY = {
           ev:[[], [], []], cl:['車要去「最深處」', '商會很滿意', '你可以追蹤那班車'], inf:[0, 0, 3] } } ] },
   under:{ n:'雙面人', who:'情報販子灰鼠', tr:'兩面硬幣', start:'灰鼠在酒館後面攔住你：「有人花大錢買你事務所的消息，想知道是誰嗎？」',
     ch:[
-      { n:'被賣掉的消息', z:3, c:2, need:[['fam', 'under'], ['cell', 3, 2]], wait:0,
+      { n:'被賣掉的消息', z:3, c:2, need:[['fam', 'under'], ['cell', 3, 2], ['adult']], wait:0,
         q:{ t:'我拿到他們交易的時間了，要去偷看嗎？', o:['去看是誰買的', '不要冒險，回來', '去看，順便拿一份他們的抄本'], r:['買的人斗篷上有閉眼記號', '回來了', '抄本拿到了'],
-          ev:[['近況抄本'], ['近況抄本'], ['近況抄本']], cl:['買消息的人披著閉眼斗篷', '有人每個月買你的消息', '抄本上寫著你最近排的危險任務'] }, back:'抄本上寫著你最近排給他的每一個危險任務。' },
+          ev:[['近況抄本'], ['近況抄本'], ['近況抄本']], evL:1 /* 沒去的，傍晚灰鼠才拿來 */, cl:['買消息的人披著閉眼斗篷', '有人每個月買你的消息，灰鼠手上也多一份抄本', '抄本上寫的，都是你事務所裡的事'] }, back:'抄本上寫的，都是你事務所裡的事。' /* 有動畫：結尾的紀錄在 storyplay.js stvBack */ },
       { n:'送信的人', z:4, c:0, need:[['zone', 4]], wait:3,
-        q:{ t:'送信的人走進海邊的燈塔。燈塔裡有人，我要不要進去？', o:['進去看看', '在外面守著', '等他們走了撿鑰匙'], r:['裡面堆滿了帳本', '守了一晚，進出的人都蓋著臉', '鑰匙拿到了'],
-          ev:[['燈塔的鑰匙'], ['燈塔的鑰匙'], ['燈塔的鑰匙']], cl:['燈塔裡堆滿帳本', '燈塔有很多人進出', '你有燈塔的鑰匙'] }, back:'燈塔是他們放消息的地方。' },
+        q:{ t:'送信的人走進海邊的燈塔。燈塔裡有人，我要不要進去？', o:['進去看看', '在外面守著', '等他們走了撿鑰匙'], r:['裡面堆滿了帳本，出來時我把鑰匙拔走了', '守了一晚，進出的人都蓋著臉', '鑰匙拿到了'],
+          ev:[['燈塔的鑰匙'], ['燈塔的鑰匙'], ['燈塔的鑰匙']], cl:['燈塔裡堆滿帳本', '進出燈塔的人都蓋著臉，信只有送進去', '信只有送進燈塔，沒有拿出來的'] }, back:'燈塔是他們放消息的地方。' },
       { n:'燈塔裡的帳', z:4, c:2, need:[['cell', 4, 2]], wait:3,
         q:{ t:'燈塔裡記著一百二十年來每一代經紀人的紀錄，最上面一本寫的是你。要帶走嗎？', o:['帶走', '不要碰，放回去', '帶走，誰都不說'], r:['帶回來了', '放回去了', '帶回來了，我不會跟別人說'],
           ev:[['你的紀錄本'], [], ['你的紀錄本']], cl:() => [`你的那一本寫著：${stRecTxt()}`, '那本你沒有看', '只有你們兩個知道那本書'] },
-        nm:'如果有「名單」，可以拿來逼灰鼠說實話', back:'一百二十年來，他們一直在看著每一代經紀人。' },
+        back:'一百二十年來，他們一直在看著每一代經紀人。' },
       { n:'灰鼠', z:4, c:3, need:[['cell', 4, 3]], wait:3, last:1,
         q:{ t:'灰鼠就是組織的人，他兩邊都賣。他說他其實想脫身。', o:['問他組織要什麼', '先不管他', '問他願不願意替我們做事'], r:['他說：「他們只是想證明經紀人都一樣。」', '他鬆了一口氣', '他說要看價錢'], ev:[[], [], []], cl:['組織想證明經紀人都一樣', '灰鼠想脫身', '灰鼠可以收買'] },
-        q2:{ t:'老闆，灰鼠要怎麼處理？', o:['拆穿他', '假裝不知道，只給他假消息', '收買他，變成我們的線人'], r:['灰鼠被組織帶走了。每個村子都有他們的眼線', '灰鼠以後只會賣假消息給組織', '灰鼠變成我們的人了'],
+        q2:{ t:'老闆，灰鼠要怎麼處理？', o:['拆穿他', '放他走，叫他只賣假消息', '收買他，變成我們的線人'], r:['灰鼠被組織帶走了。每個村子都有他們的眼線', '灰鼠以後只會賣假消息給組織', '灰鼠變成我們的人了'],
           ev:[[], [], []], cl:['組織在每個村子都有眼線', '組織拿到的都是假消息', '你有了自己的線人'], inf:[0, 0, 5] } } ] },
   out:{ n:'最深處的聲音', who:'據點隊長', tr:'發光的貝殼', start:'據點隊長說：「最深一層每到滿月就有人在喊名字，派去的人都說，聽到的是自己的名字。」',
     ch:[
@@ -176,6 +176,7 @@ function stNeedTxt(k, c){ const h = H(), L = [];
   (c.need || []).forEach(([t, a, b]) => { if (t === 'cell' && !(zoneOpen(a) && cellOpen(a) >= b)) L.push(`開到${ZONES[a].n}第 ${b + 1} 層`);
     if (t === 'zone' && !zoneOpen(a)) L.push(`${ZONES[a].n}開了`);
     if (t === 'smith' && (S.smUp || 0) < a) L.push(typeof featOn === 'function' && !featOn('up') ? '等「強化」開了，找鐵匠強化' : `找鐵匠強化 ${a} 次（${S.smUp || 0}／${a}）`);
+    if (t === 'adult' && youth(h)) L.push('他滿 20 歲');   // 地下勢力不跟小孩談
     if (t === 'trust' && h.trust < a) L.push(`他對你的信任 ${a} 以上`);
     if (t === 'fam' && famLv(bzS(a).v) < 2) L.push(`跟${BIZ[a].n}「熟悉」`); });
   return L; }
@@ -231,7 +232,7 @@ function stDone(k, win){ const h = H(), s = stS(k), D = STORY[k], c = D.ch[s.ch]
   [c.q, c.q2].forEach((Q, j) => { if (!Q || cur[j] == null) return; const i = cur[j];
     (Q.ev[i] || []).forEach(e => { if (!s.ev.includes(e)) s.ev.push(e); }); const cl = stTxt(Q.cl)[i]; if (cl) s.cl.push({ ch:s.ch, t:cl, p:i }); if (Q.inf && Q.inf[i]) S.infamy = (S.infamy || 0) + Q.inf[i]; if (Q.fam && Q.fam[i]) bzS(k).a = clamp(bzS(k).a + Q.fam[i], 0, 100); });
   s.ans.push(...cur); s.cur = []; s.on = 0; if (S.qq) S.qq = S.qq.filter(q => q.key !== 'story' || !q.data || q.data.k !== k);   // 這章做完了，還沒問到的不再問
-  if (typeof stvHas === 'function' && stvHas(k, s.ch)) s.bk = { c:s.ch, i:cur[c.last ? 1 : 0], d:dk(), off:s.off || offline ? 1 : 0, wt:stWt(k, s.ch + 1), sm:stvCoin() ? 1 : 0 }, s.off = 0, stvQue(s); else if (c.back) ev('good', '故事', stTxt(c.back)); if (c.after && !s.bk) setTimeout(() => { if (!offline) ev('warn', '故事', c.after); }, 3000);
+  if (typeof stvHas === 'function' && stvHas(k, s.ch)) s.bk = { c:s.ch, i:cur[c.last ? 1 : 0], d:dk(), off:s.off || offline ? 1 : 0, wt:stWt(k, s.ch + 1), sm:stvCoin() ? 1 : 0, ...(k === 'under' && s.ch === 2 ? { rc:stRec() } : 0) }, s.off = 0, stvQue(s); else if (c.back) ev('good', '故事', stTxt(c.back)); if (c.after && !s.bk) setTimeout(() => { if (!offline) ev('warn', '故事', c.after); }, 3000);
   if (c.warn && stRec().s <= -1) ev('bad', '警告', `${D.who}說：「他一直在看你怎麼對待勇者。再這樣下去，他會來帶走${h.name}。」`);
   if (c.last) { stEnd(k); return; }
   s.ch++; s.next = S.day + stWt(k, s.ch); renderAll(); }   // v22.16：情報站 4 級線索櫃，下一章等一半
@@ -243,7 +244,7 @@ function stEnd(k){ const h = H(), s = stS(k), D = STORY[k], c = D.ch[s.ch]; let 
   out(e === 1 && c.final ? 'bad' : 'good', '結局', `「${D.n}」結局：${ST_END[k][e]}。${t}`); if (!offline && !b) say(e === 1 && c.final ? '……老闆，對不起' : pickS(['結束了……吧', '這件事我會一直記得', '原來是這樣']));
   logLife(`走完故事「${D.n}」${b ? '' : `（${ST_END[k][e]}）`}`);
   const eff = ST_TR[k][e]; S.stTr = S.stTr || {}; S.stTrSeen = S.stTrSeen || {}; const seen = S.stTrSeen[k] = S.stTrSeen[k] || [];
-  if (eff) { if (seen.includes(e)) { const g = 400 * (Math.max(0, c.z) + 1); if (b) b.g = g; else { S.gold += g; finEv(g, '故事的謝禮'); } out('good', '故事', `這個結局以前走過了，${D.who}改送 ${fmt(g)} 金`); }
+  if (eff) { if (seen.includes(e)) { const g = 400 * (Math.max(0, c.z) + 1); if (b) b.g = g; else { S.gold += g; finEv(g, '故事的謝禮'); } out('good', '故事', `這個結局以前走過了，${k === 'under' && e === 0 ? '灰鼠留下' : D.who + '改送'} ${fmt(g)} 金`); }
     else { const had = S.stTr[k] != null; seen.push(e); S.stTr[k] = e; if (b) b.x = eff; out('good', '寶物', `拿到「${D.tr}」${had ? '（換成新的效果）' : ''}：${eff}`); if (k === 'guild' && e === 0) h.trust = Math.min(100, h.trust + 10); } }
   if (c.final && e === 1) setTimeout(() => { try { die(`被第一位勇者帶走了`, 'left'); } catch (x) {} }, 2500);
   renderAll(); }

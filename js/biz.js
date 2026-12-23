@@ -338,9 +338,18 @@ function agScene(g, o, t){ const k = o.k === 'class' ? 'c_' + (o.sk || '') : o.k
   if (k === 'vil') { agRM(g, 'bg_house', 0, 54); win(74, 8); agRM(g, 'pic', 34, 22); agRM(g, 'table', 62, 48); return 'mom'; }   // 村民家裡
   if (k === 'mer') { agRM(g, 'bg_private', 0, 54); agRM(g, 'crate', 8, 50); agRM(g, 'ctable', 40, 50); return 'patron'; }   // 商會：貨箱
   if (k === 'noble') { agRM(g, 'bg_private', 0, 54); agRM(g, 'rug', 30, 52); agRM(g, 'lamp', 14, 41); return 'patron'; }   // 貴族：地毯、燈
-  if (k === 'out') { agRM(g, 'bg_camp', 0, 54); agRM(g, 'fire' + Math.floor(t / 250) % 3, 30, 50); return 'patron'; }   // 據點：營火
+  if (k === 'out') { agCamp(g, t); agRM(g, 'fire' + Math.floor(t / 250) % 3, 30, 50); return 'patron'; }   // 據點：營火
   if (k === 'under') { agRM(g, 'bg_ug', 0, 54); agRM(g, 'ctable', 36, 50); return 'hooded'; }   // 地下：兜帽客
   agRM(g, 'bg_office', 0, 54); return 'patron'; }
+// 據點的背景（§K2-6 v23.14，細跑第 23 條，方絢 12/23「天色跟大畫面一樣」）：原圖是晚上的營地，白天、傍晚換成大畫面同一片天空，草地、樹、帳篷換成白天的顏色；下雨下雪也跟著
+const AG_DAY = { '35,28,45':'#3f2631', '62,95,67':'#639a4c', '38,79,55':'#4f7f42', '60,80,44':'#5d8a48', '110,140,80':'#b9d472', '80,108,60':'#8db050', '38,43,68':'#5a4a58', '84,58,55':'#8a5a41', '101,81,68':'#a8703f', '42,58,36':'#76a94f', '56,76,46':'#62943f' };
+let AG_CAMP = null;
+function agCampDay(){ if (AG_CAMP) return AG_CAMP; if (!ART.room || !ART.room.bg_camp) return null; const s = rideCanvas('bg_camp', 'room'), c = document.createElement('canvas'); c.width = s.width; c.height = s.height; const g = c.getContext('2d'); g.drawImage(s, 0, 0); const D = g.getImageData(0, 0, c.width, c.height), P = D.data;
+  for (let i = 0; i < P.length; i += 4) { const k = P[i] + ',' + P[i + 1] + ',' + P[i + 2]; if (k === '20,28,52' || k === '243,230,166') { P[i + 3] = 0; continue; } const n = AG_DAY[k]; if (n) { const v = parseInt(n.slice(1), 16); P[i] = v >> 16; P[i + 1] = v >> 8 & 255; P[i + 2] = v & 255; } }   // 夜空和月亮挖掉，露出後面的天空
+  g.putImageData(D, 0, 0); return AG_CAMP = c; }
+function agCamp(g, t){ const hr = hourOf() % 24, day = hr >= 6 && hr < 19 && typeof sceSkyTile === 'function' && agCampDay(); if (!day) agRM(g, 'bg_camp', 0, 54);
+  else { const T = sceSkyTile(hr), h = T.c.height; g.imageSmoothingEnabled = false; for (let x = 0; x < 100; x += 8) g.drawImage(T.c, 0, 0, 8, h, x, 0, 8, 38); g.drawImage(day, 0, 54 - day.height); const k = hr > 17.6 ? (hr - 17.6) / 1.4 * .28 : 0; if (k > 0) { g.fillStyle = `rgba(20,24,60,${k})`; g.fillRect(0, 0, 100, 54); } }
+  const w = S.weather; if (w === 'rain' || w === 'storm') { g.fillStyle = 'rgba(200,220,255,.75)'; for (let i = 0; i < 12; i++) g.fillRect(Math.floor((i * 37 + t / 40) % 100), Math.floor((i * 23 + t / 9) % 50), 1, 3); } else if (w === 'snow') { g.fillStyle = '#ffffff'; for (let i = 0; i < 14; i++) g.fillRect(Math.floor((i * 31 + Math.sin(t / 700 + i) * 4 + 100) % 100), Math.floor((i * 19 + t / 90) % 50), 1, 1); } }
 function agBub(g, bx, by, kind, p){ g.fillStyle = '#3f2631'; g.fillRect(bx - 1, by - 1, 15, 10); g.fillStyle = '#fff'; g.fillRect(bx, by, 13, 8); g.fillRect(bx + 2, by + 8, 2, 2);
   if (kind === 'book') { g.fillStyle = '#8a5a3c'; g.fillRect(bx + 3, by + 2, 3, 4); g.fillRect(bx + 7, by + 2, 3, 4); g.fillStyle = '#3f2631'; g.fillRect(bx + 6, by + 2, 1, 4); }
   else if (kind === 'note') { g.fillStyle = '#d8402e'; g.fillRect(bx + 7, by + 1, 1, 5); g.fillRect(bx + 8, by + 1, 2, 1); g.fillRect(bx + 5, by + 5, 3, 2); }

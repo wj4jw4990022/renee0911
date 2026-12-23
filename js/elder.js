@@ -203,7 +203,7 @@ function elvRoom(L, now){ const b = elvB(L), s = b.s, el = elvEl(L), m = L.it.m,
 function elvBig(im, y0, w, cap){ const x = Math.round((360 - w) / 2), hh = Math.round(w * 203 / 360); ctx.fillStyle = LFE_OUT; ctx.fillRect(x - 10, y0 - 10, w + 20, hh + (cap ? 46 : 20)); ctx.fillStyle = '#fff6e8'; ctx.fillRect(x - 6, y0 - 6, w + 12, hh + (cap ? 38 : 12));
   if (im && im.complete && im.naturalWidth) ctx.drawImage(im, x, y0, w, hh); if (cap) { ctx.fillStyle = LFE_OUT; ctx.font = '14px GenSen, Cubic11, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(cap, 180, y0 + hh + 21); ctx.textAlign = 'left'; } }
 let ELV_SK = null;   // 右上「跳過」的位置（360 寬的畫面座標）
-function elvTop(now){ ELV_SK = null; const L = LFE; if (!L || L.k !== 'elder' || !L.B || offline) return; const b = elvB(L), el = elvEl(L), d = cv.width / 360, { top:t0, bot } = fullBox();
+function elvTop(now){ ELV_SK = null; const L = LFE; if (!L || L.k !== 'elder' || !L.B || offline) return; const b = elvB(L), el = elvEl(L), d = cv.width / 360, { top:t0, bot } = houseBox();
   ctx.save(); ctx.setTransform(d, 0, 0, d, 0, 0); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 1; const say = (x, y) => { if (b.t) drawBubble(b.t, x, y, b.w === 'e' ? L.P : b.w === 'h' ? L.h : b.w === 'm' ? bossP() : null); };
   const inn = !elvOutS(b.s) && !(b.s === 'photo' && L.it.here && L.it.m === 'vis');
   if (inn) { const k = Math.max(2, Math.min(3.6, (bot - t0) / 54)), top = Math.round(Math.max(t0, (t0 + bot - 54 * k) / 2)), x0 = Math.round(180 - 50 * k);
