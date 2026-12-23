@@ -88,7 +88,7 @@ const brWalk = ev => (BR_EV[ev] || {}).slow ? 2300 : 1500;
 function brDraw(t){ const c = $('thCv'); if (!c || !DR || !c.clientWidth) return; const ev = brEv(), E = BR_EV[ev] || {}, w = 98, h = Math.round(98 * c.clientHeight / c.clientWidth), F = Math.round(h * .347); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
   const g = c.getContext('2d'), hh = H(), hr = hourOf() % 24, m = hr >= 19 || hr < 6 ? 'night' : hr >= 17 ? 'dusk' : 'day', wet = vcWet() ? 1 : 0, now = performance.now(), WK = brWalk(ev); g.imageSmoothingEnabled = false;
   g.drawImage(room(w, h, F, m, ev, wet), 0, 0);
-  if (wet) { const sn = S.weather === 'snow'; g.fillStyle = sn ? '#fff' : '#c8dcf0'; for (let i = 0; i < 6; i++) { const x = 66 + (i * 7) % 17, y = F - 45 + Math.floor(i * 5 + now / (sn ? 260 : 70)) % 17; if (x !== 74 && x !== 75) g.fillRect(x, y, 1, sn ? 1 : 2); } }   // 窗外下雨、下雪
+  if (wet) { const sn = S.weather === 'snow'; g.fillStyle = sn ? '#fff' : '#c8dcf0'; for (let i = 0; i < 6; i++) { const x = 71 + (i * 5) % 12, y = F - 46 + Math.floor(i * 5 + now / (sn ? 260 : 70)) % 17; if (x !== 74 && x !== 75) g.fillRect(x, y, 1, sn ? 1 : 2); } }   // 窗外下雨、下雪
   else if (m !== 'night') { g.fillStyle = m === 'dusk' ? 'rgba(255,190,110,.28)' : E.win && t > WK ? 'rgba(255,255,220,.32)' : 'rgba(255,255,220,.2)'; for (let i = 0; i < 40; i++) g.fillRect(60 - i, F + 2 + i, 20, 1); }   // 窗外的光斜照在地上
   // 門開 0.5 秒 → 他走到地毯上 → 門關上
   const e = Math.max(0, t), k = e < 500 ? e / 500 : e < 450 + WK * .85 ? 1 : Math.max(0, 1 - (e - 450 - WK * .85) / 400), u = Math.max(0, Math.min(1, (e - 450) / WK)); door(g, F, k, m);
@@ -127,7 +127,8 @@ requestAnimationFrame(brLoop);
 function brHere(){ if (!DR || !DR.wk) return; const f = DR.wk; DR.wk = null; const d = $('thea'); if (d) d.classList.remove('walk'); f(); }
 // 一個字一個字寫：整句先排好位置（看不見），再一個一個亮；寫完才輪到選項或「點一下繼續」
 function brType(d){ const y = DR.ty; y.t += d; const n = Math.min(y.el.length, Math.floor(y.t / y.sp)); while (y.i < n) y.el[y.i++].style.opacity = 1; if (y.i >= y.el.length) brTyped(); }
-function brTyped(){ const y = DR && DR.ty; if (!y) return; DR.ty = null; y.el.forEach(e => e.style.opacity = 1); const p = $('thPan'), o = $('thOpts'); if (p) p.classList.remove('ty'); if (o) o.classList.remove('hold'); }
+function brTyped(){ const y = DR && DR.ty; if (!y) return; DR.ty = null; y.el.forEach(e => e.style.opacity = 1); const p = $('thPan'), o = $('thOpts'); if (p) p.classList.remove('ty'); if (o) o.classList.remove('thHold'); DR.okAt = performance.now() + 600; }
+window.brEarly = () => !!DR && performance.now() < (DR.okAt || 0);   // 點、點、點看故事時，不會不小心替他選了第一個
 window.brDraw = brDraw; window.brIcon = brIcon; window.brHere = brHere; window.brTyped = brTyped;
 window.brWrite = el => { const t = [...el.textContent]; el.innerHTML = t.map(c => `<span style="opacity:0">${esc(c)}</span>`).join(''); DR.ty = { el:[...el.children], i:0, t:0, sp:Math.min(75, 3000 / Math.max(1, t.length)) }; $('thPan').classList.add('ty'); };
 // 字很多、螢幕很矮時：整塊縮一點，不蓋到兩個人的腳

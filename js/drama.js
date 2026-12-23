@@ -138,24 +138,24 @@ function bigOpen(no, ctx = {}){ const h = H(), E = no === 23 && (ctx.flags || []
   // v21.00（開發者 12/8「大事件名稱要先從正中央浮現出來再淡出，接著再跳出對話」選甲）：正中央浮出標題卡 → 淡出 → 他才開口；左上角小卡等標題淡出後才出現。點一下可以跳過
   const id0 = DR.id, nm = E.n.replace(/（.*?）/g, ''), talk = () => { if (!DR || DR.id !== id0) return; const seq = (ops || [op]).slice(), nx = () => { const t = seq.shift(); if (t == null) return thRound(); thSay(bigFill(t, ctx), seq.length ? nx : thRound); }; nx(); };
   // v23.20（方絢 12/23「可以，28 件都做」）：標題卡收掉 → 門開、他走進來 → 門關上 → 他才開口；走路時點一下＝直接到定位
-  const id1 = DR.id, go = () => { if (!DR || DR.id !== id1 || DR.introDone) return; DR.introDone = 1; const it = $('thIntro'); if (it) it.remove(); d.classList.remove('intro'); d.classList.add('walk'); DR.en = 0; DR.wk = talk; };
+  const id1 = DR.id, go = () => { if (!DR || DR.id !== id1 || DR.introDone) return; DR.introDone = 1; const it = $('thIntro'); if (it) it.remove(); d.classList.remove('intro'); d.classList.add('walk'); DR.en = 0; DR.wk = talk; }; DR.go = go;
   d.onclick = e => { if (!DR || e.target.closest('[data-o]') || e.target.closest('.thTop')) return; if (DR.wk) { if (!e.target.closest('.thIntro') && !e.target.closest('.scOv')) brHere(); return; } if (!e.target.closest('.thPan')) return; if (DR.ty) return brTyped(); const f = DR.tap; DR.tap = null; if (f) f(); };
   const it = document.createElement('div'); it.id = 'thIntro'; it.className = 'thIntro'; it.innerHTML = `<div class="thIc"><small>事務所・大事</small><b>${esc(nm)}</b></div>`; d.appendChild(it); d.classList.add('intro');
   it.onclick = () => { it.classList.add('out'); setTimeout(go, 250); };
   setTimeout(() => { if (it.isConnected) it.classList.add('out'); }, 2200); setTimeout(go, 2750); }
 function thDraw(){ if (typeof brDraw === 'function') brDraw(DR && DR.introDone ? (DR.wk ? DR.en : 1e9) : -1); }   // v23.20：事務所和兩個人都畫在 bigroom.js（一直在動，這裡只是馬上補畫一格）
 // 他說一句：下方字幕（名字＋他現在怎樣），點一下換下一句
-function thSay(t, next, quiet){ const h = H(); if (!quiet) addMsg('hero', t.replace(/（.*?）/g, '').trim() || t);   // v21.28：quiet＝這句已經在紀錄裡了（回答後他說的那句），不要再記一次
-  $('thOpts').innerHTML = ''; $('thOpts').classList.remove('hold'); DR.tap = null; $('thSub').innerHTML = `<div class="thN"><b>${esc(h.name)}</b><small>${esc(trustTxt(h).replace(h.name, '').replace(/^覺得/, ''))}・${+(DR && DR.no) === 14 ? '有件事想跟你說' /* §H1-14 89-28：別家來挖角，不寫「看起來很開心」 */ : esc(moodNow(h))}</small></div><div class="thL">${esc(t)}</div><div class="thTap">點一下繼續 ▾</div>`;
+function thSay(t, next, quiet){ const h = H(); t = t.replace(/^【.*?】/, '');   /* 台詞檔的分類標籤（【急躁】……）不顯示 */ if (!quiet) addMsg('hero', t.replace(/（.*?）/g, '').trim() || t);   // v21.28：quiet＝這句已經在紀錄裡了（回答後他說的那句），不要再記一次
+  $('thOpts').innerHTML = ''; $('thOpts').classList.remove('thHold'); DR.tap = null; $('thSub').innerHTML = `<div class="thN"><b>${esc(h.name)}</b><small>${esc(trustTxt(h).replace(h.name, '').replace(/^覺得/, ''))}・${+(DR && DR.no) === 14 ? '有件事想跟你說' /* §H1-14 89-28：別家來挖角，不寫「看起來很開心」 */ : esc(moodNow(h))}</small></div><div class="thL">${esc(t)}</div><div class="thTap">點一下繼續 ▾</div>`;
   brWrite($('thSub').querySelector('.thL'));
   // v23.20：後面接著就是選項時，選項先排好位置藏著，他的話寫完才一行一行浮出來（不用再點一下）；其他的照舊點一下繼續
-  if (thHasOpt(next)) { $('thOpts').classList.add('hold'); next(); brFit(); } else { brFit(); DR.tap = () => { DR.emo = null; thDraw(); next(); }; } }
+  if (thHasOpt(next)) { $('thOpts').classList.add('thHold'); next(); brFit(); } else { brFit(); DR.tap = () => { DR.emo = null; thDraw(); next(); }; } }
 const thHasOpt = f => { const F = DR.ctx.fin; if (f !== thRound) return !!f.opt; if (F && DR.r >= (DR.ctx.pre || 0)) return !!(F.q && DR.said && S.q === F.q); return !(+DR.no === 13 && (DR.ctx.flags || []).includes('換掉')) && !!DR.E.rounds[DR.r]; };
 function thRound(){ if (DR.ctx.fin && DR.r >= (DR.ctx.pre || 0)) return thFin(); if (+DR.no === 13 && (DR.ctx.flags || []).includes('換掉')) return thEnd();   // v22.60：決定不去了，就不再講出發的事
   const R = DR.E.rounds[DR.r]; if (!R) return thEnd();
   DR.tap = null; $('thSub').querySelector('.thTap') && ($('thSub').querySelector('.thTap').textContent = '');
   let k1 = 0; $('thOpts').innerHTML = R.you.map((y, i) => !optOk(y.t, DR.ctx) ? '' : `<button class="thO" data-o="${i}" data-k="${k1++}">${brIcon(y.a)}<div>${y.a ? `<small>${esc(y.a)}</small>` : ''}<span>${esc(optTx(bigFill(bigAlt(y.t, DR.r + ':' + i), DR.ctx))[0])}</span></div></button>`).join('') + `<button class="thO2" data-o="-1">不說話</button>`;   // v19.39（定案草圖 01-01 大事）：每個選項上面一行小字寫是哪種說法，第一個金色
-  $('thOpts').querySelectorAll('[data-o]').forEach(b => b.onclick = () => { const i = +b.dataset.o; $('thOpts').innerHTML = '';
+  $('thOpts').querySelectorAll('[data-o]').forEach(b => b.onclick = () => { if (brEarly()) return; const i = +b.dataset.o; $('thOpts').innerHTML = '';
     if (i < 0) { DR.emo = null; addMsg('me', '（不說話）'); adj('mood', -1); DR.r++; return thSay(pick(['（等了一下）……好吧。', '（看著你）……你不說話喔。', '……嗯。']), thRound); }
     const you = bigFill(bigAlt(R.you[i].t, DR.r + ':' + i), DR.ctx), yo = optTx(you); addMsg('me', yo[0]); if (yo[1]) toast(yo[1]);
     const br = pickBr(R.him[i] || R.him[R.him.length - 1], DR.ctx); DR.r++;
@@ -180,8 +180,8 @@ function thFin(){ const F = DR.ctx.fin, h = H();
     DR.tap = null; const tp = $('thSub').querySelector('.thTap'); if (tp) tp.textContent = '';
     if (q.key === 'scandal' && typeof scCluesHTML === 'function' && q.data && q.data.si != null && !$('thea').querySelector('.scCw')) { const c = document.createElement('div'); c.className = 'scCw'; c.innerHTML = scCluesHTML(q.data, h); $('thea').appendChild(c); }   // v20.54：你打聽到的
     $('thOpts').innerHTML = q.opts.map((o, i) => `<button class="pb thO${optPoor(o, q, i) ? ' qpoor' : ''}" data-o="${i}"><div><span>${esc(optTx(o)[0])}</span>${optPoor(o, q, i) ? '<small class="cr" style="display:block">錢不夠</small>' : ''}${hs && lv && hs[lv - 1][i] ? `<small class="${lv === 2 ? 'cg' : 'co'}" style="display:block">${esc(hs[lv - 1][i].replace(/他/g, pron(h)))}</small>` : ''}</div></button>`).join('');
-    $('thOpts').querySelectorAll('[data-o]').forEach(b => b.onclick = () => { if (optPoor(q.opts[+b.dataset.o], q, +b.dataset.o)) { toast('錢不夠'); return; }   /* v21.94：錢不夠先擋下，不然選項清掉、答案又沒送出，畫面卡住 */ $('thOpts').innerHTML = ''; if (S.q !== q) return bigClose();
-      const last = S.msgs[S.msgs.length - 1], nt = optTx(q.opts[+b.dataset.o] || '')[1]; evShown = q; answer(+b.dataset.o); save(); if (nt) toast(nt);
+    $('thOpts').querySelectorAll('[data-o]').forEach(b => b.onclick = () => { if (brEarly()) return; if (optPoor(q.opts[+b.dataset.o], q, +b.dataset.o)) { toast('錢不夠'); return; }   /* v21.94：錢不夠先擋下，不然選項清掉、答案又沒送出，畫面卡住 */ $('thOpts').innerHTML = ''; if (S.q !== q) return bigClose();
+      const last = S.msgs[S.msgs.length - 1], nt = optTx(q.opts[+b.dataset.o] || '')[1]; evShown = q; DR.emo = null; answer(+b.dataset.o); save(); if (nt) toast(nt);
       const nw = S.msgs.slice(S.msgs.lastIndexOf(last) + 1).filter(m => m.k === 'hero' || m.k === 'sys').pop();
       if (nw && nw.t) thSay(nw.t, bigClose, 1); else bigClose(); }); }; go.opt = 1;
   const t = (DR.ctx && DR.ctx.ask1) || q.text.replace(/^（|）$/g, ''); if (t && !DR.said) {   /* v22.60（檢查員）：開場已經講過原因的，做決定前只問短的一句 */ DR.said = 1; thSay(t, go); } else go(); }
@@ -189,7 +189,7 @@ function thFin(){ const F = DR.ctx.fin, h = H();
 const TALK_OF = { cut:[4, 2], retire:[5, 2], job:[7, 2], reveal:[15, 2], love:[20, 2], propose:[21, 2], family:[22, 2], scandal:[25, 2] };   // v20.98（12/8 開發者「依建議」大事至少三來回）：先聊兩輪再做決定
 function bigAsk(q){ const m = TALK_OF[q.key]; if (!m || DR || offline || S.agOut || !BIGT[m[0]]) return false;
   if (q.key === 'scandal' && typeof scEvent === 'function' && q.data && q.data.si != null) { const h = H(); BIGT.sc = scEvent(q.data, h); bigOpen('sc', { fin:{ q }, pre:2, v:{}, flags:[] }); if (!DR) return false;   // v20.54：醜聞先看報紙，他的話照這則醜聞講
-    DR.said = 1; const nw = document.createElement('div'); nw.className = 'scOv'; nw.innerHTML = scNewsHTML(q.data, h) + '<div class="scTap">點一下聽他怎麼說 ▾</div>'; nw.onclick = () => nw.remove(); $('thea').appendChild(nw); return true; }
+    DR.said = 1; const nw = document.createElement('div'); nw.className = 'scOv'; nw.innerHTML = scNewsHTML(q.data, h) + '<div class="scTap">點一下聽他怎麼說 ▾</div>'; nw.onclick = () => nw.remove(); $('thea').appendChild(nw); DR.go();   /* 報紙開著就把標題卡收掉，看完報紙他才走進來（bigroom.js brLoop 會等） */ return true; }
   const nn = id => ((S.npcs || []).find(n => n.id === id) || {}).name, d = q.data || {}, v = {};
   if (d.id && nn(d.id)) v.人 = nn(d.id);
   if (q.key === 'cut' && typeof cutOf === 'function') { v.抽成 = cutOf('board') + '%'; if (d.want != null) v.想要 = cutOf('board', d.want) + '%'; }   // v22.60：談判講真的抽成
