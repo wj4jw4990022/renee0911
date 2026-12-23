@@ -99,7 +99,7 @@ const skPs = (s, o) => o && o.lv ? o.lv.sp || [] : s.pts.map((p, i) => ({ x:p[0]
 const skY = s => SCN_Y1 + 2 + (s.dy || 0);
 // 採集：原本 4 處裡只有一處有，前面幾處跳「空的」；改成每處都採得到，處數＝原本找到第幾處會中（花的時間差不多）。舊存檔做到一半的也照這個補
 function skFix(s, o){ const L = o.lv; if (!s.work && skOf(o).g === 'gather' && L.hit >= 0 && L.sp && L.sp.length > L.hit + 1) L.sp.length = L.hit + 1; }
-function skTick(s, h, o, now, sdt, run){ const L = o.lv, K = skOf(o); stageLay(s, h, o); skFix(s, o); const P = L.sp || [], dt = run && G_MUL > 0 ? Math.min(sdt, .17) : 0;   // 快轉最多照 5 倍演，不會一閃就過；開選單、他在問你話時跟著時鐘停住
+function skTick(s, h, o, now, sdt, run){ const L = o.lv, K = skOf(o); stageLay(s, h, o); skFix(s, o); if (wqLead(o)) { s.rv = null; s.rum = 0; return; }   /* §演-7：牽著走了 */ const P = L.sp || [], dt = run && G_MUL > 0 ? Math.min(sdt, .17) : 0;   // 快轉最多照 5 倍演，不會一閃就過；開選單、他在問你話時跟著時鐘停住
   s.pts = P.map(p => [p.x, skY(s)]); s.found = P.filter(p => p.d).length; s.rum = 0; if (L.done) { s.rv = null; return; }
   if (typeof otMealPh === 'function' && otMealPh(h)) return;   // 加班坐下吃晚餐：吃完再翻
   if (K.g === 'pet') { const a = K.k === 'cow' ? '牛' : '羊', i = P.findIndex(q => !q.d);   // 剛到：看腳印；快到對的那一叢：先聽到叫聲
@@ -107,7 +107,7 @@ function skTick(s, h, o, now, sdt, run){ const L = o.lv, K = skOf(o); stageLay(s
     if (i === L.hit && !L.moo && Math.abs(h.x - P[i].x) < 72 && Math.abs(h.y - (s.sy + 4)) < 12) { L.moo = 1; s.pop2 = { txt:K.k === 'cow' ? '哞～' : '咩～', x:P[i].x, y:skY(s) - 26, t:now }; } }
   if (s.rv) { if (!dt) return; const r = s.rv, a = r.t; if (!P[r.i] || Math.abs(h.x - P[r.i].x) > 48 || Math.abs(h.y - (s.sy + 4)) > 12) { s.rv = null; return; }   // 人已經不在那一處（收工、被叫走）：那一處下次重翻
     r.t += dt; skCue(s, h, K, r, a, now); if (r.t >= r.dur) { s.rv = null; if (r.end) skGot(s, h, o, K, P[r.i]); } return; }
-  const p = P.find(q => !q.d); if (!p) { if (L.got || s.work || L.q.slice(L.fi).every(m => m.ext)) lvEnd(o, true); return; }
+  const p = P.find(q => !q.d); if (!p) { if (L.got || s.work || lvClr(L)) lvEnd(o, true); return; }
   const tg = s.tg; if ((tg && !tg.kt && Math.abs(tg.x - h.x) < scnGap(s) + 18) || Math.abs(h.x - skX(s, h, o, p)) > 4 || Math.abs(h.y - (s.sy + 4)) > 12) { L.rum = 0; return; }   // 有怪靠過來先打；還沒爬到這層不算到
   const b = L.rum || 0; L.rum = b + dt; s.rum = 1; skDig(K, p, h, now, b, L.rum, skY(s)); if (L.rum < SK_T) return; L.rum = 0;
   const i = P.indexOf(p), all = s.work || K.g === 'gather', hit = all || i === L.hit, end = all ? P.every(q => q === p || q.d) : hit;
@@ -122,6 +122,7 @@ function skWork(s, h, o, now, dt, run){ const K = skOf(o), d = run && G_MUL > 0 
   const p = P.find(q => !q.d); if (!p || Math.abs(h.x - skX(s, h, o, p)) > 4 || Math.abs(h.y - (s.sy + 4)) > 12) return; const b = s.rumT || 0; s.rumT = (b + d) % 60; s.rum = 1; skDig(K, p, h, now, b, s.rumT, y); }
 function skGot(s, h, o, K, p){ const L = o.lv; if (p) p.d = 1; s.found = L.sp.filter(q => q.d).length; L.got = 1;
   if (K.g === 'gather') skSay(['採夠了，回去吧', '這些應該夠了']);
+  if (K.g === 'pet' && L.w) { wqPet(s, h, o); say(pickS(['走吧，帶你回家', '乖，跟我回村子'])); return; }   // §演-7：牽到大門才算完成，路上擋路的怪照打
   if (K.g === 'pet') s.mobs.forEach((m, i) => { if (!m.kt && !m.fl) { m.fl = performance.now() + i * 60; m.fd = m.x >= h.x ? 1 : -1; } });   // 牽著牛走回去的路上不打怪：還站著的怪跑開淡掉
   lvEnd(o, true); }
 function skMiss(s, K, o, i){ const c = SK_CRIT[s.z] || SK_CRIT[0]; if (K.g === 'place') { skSay(['……又是假的', '走近就不見了……']); return; }
@@ -178,7 +179,7 @@ function skOasis(x, y, a, now, wave){ if (a <= 0) return; const al = ctx.globalA
 // 做委託時淡入、收工和做完時淡出（原本的發光點是一下出現、一下不見）
 let SKV = null;
 function skScene(now, view){ const h = H(), on = SCN && SCN.t === 'search' && !SCN.off && scnHas(h) && ZONES[SCN.z].map === view ? SCN : null;
-  if (on && (!SKV || SKV.key !== on.key)) SKV = { key:on.key, a:0, t:now }; if (!SKV) return; if (on) { SKV.s = on; SKV.o = h.mission; }
+  if (on && (!SKV || SKV.key !== on.key)) SKV = { key:on.key, a:0, t:now }; if (!SKV) return; if (on) { SKV.s = on.lg ? Object.assign({}, on, on.lg, { rv:null, rum:0 }) : on; SKV.o = h.mission; }
   const dt = Math.min(.1, Math.max(0, (now - SKV.t) / 1000)); SKV.t = now; SKV.a = clamp(SKV.a + (on ? dt : -dt) / .6, 0, 1); if (SKV.a <= 0 && !on) { SKV = null; return; }
   if (ZONES[SKV.s.z].map !== view) return; const al = ctx.globalAlpha; ctx.globalAlpha = al * SKV.a; try { skDraw(SKV.s, SKV.o, h, now, !!on); } catch (e) { if (!scnErr++) console.error(e); } ctx.globalAlpha = al; }
 function skDraw(s, o, h, now, on){ const L = o.lv, K = skOf(o), y = skY(s), P = skPs(s, o), r = on ? s.rv : null, ci = P.findIndex(p => !p.d), hit = L ? L.hit : -1, al = ctx.globalAlpha;

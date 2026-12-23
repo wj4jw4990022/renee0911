@@ -245,7 +245,7 @@ function simulate(dt){
     if (!offline && L && !L.done && hr >= mEnd(o)) skDusk(h, o);   // §F4-找
     if (!offline && h.act === 'mission' && L && !L.done && !L.endWait && (typeof withPerson === 'function' ? withPerson(o) : scnType(o) === 'escort') && mKind(o) && (hr >= mEnd(o) || L.ot)) {   // v18.38：護送類時間到不收工，打到打完或失敗；v22.05（開發者 12/15）：救援、守衛伐木工人也一樣，有別人在就做到完
       if (!L.ot) { L.ot = 1; say(typeof otSay === 'function' ? otSay(o) : pickS(['還沒送到，不能丟下不管', '天黑了也要送到！', '再撐一下，快到了'])); } if (h.actDays < 2) h.actDays = 2; }
-    else if (!offline && h.act === 'mission' && L && !L.done && !L.endWait && h.actDays <= 1 && mKind(o) && hr >= mEnd(o) && !(typeof otOn === 'function' && otOn(h))) {   /* v22.42：加班中不算收工，收工了才照原本算明天繼續 */
+    else if (!offline && h.act === 'mission' && L && !L.done && !L.endWait && !wqLead(o) /* §演-7：牽著牛羊，走到大門才收工 */ && h.actDays <= 1 && mKind(o) && hr >= mEnd(o) && !(typeof otOn === 'function' && otOn(h))) {   /* v22.42：加班中不算收工，收工了才照原本算明天繼續 */
       const tk = tmKind(o);   // v18.52：限時→時間到直接失敗；不限時→明天接著打
       if (tk === 'timed') lvEnd(o, false, { why:'time' });
       else if (tk === 'open') { h.actDays = 2; if (L.otD !== dk()) { L.otD = dk(); say(o.stay ? '還沒打完……明天繼續' : pickS(['還沒打完……明天繼續', '今天先到這，明天再來'])); } }
@@ -355,7 +355,7 @@ function catchUp(base){
   try { if (typeof STP !== 'undefined') STP.close(); } catch (e) { console.error(e); }   // §故-2-3-演：演到一半離開很久，先收掉，回來再演
   try { if (typeof dunOff === 'function') dunOff(); } catch (e) { console.error(e); }   // §F3-洞：坑洞下到一半離開很久，先收好、送他回村
   const g0 = S.gold, lv0 = h.lv, snap = snapOf(); offline = true; S.featOff = 0; S.offSp = {}; S.offIn = {}; S.offFin = {};
-  try { if (h.act === 'mission' && h.mission && isFight(h.mission)) offMisHold(h); else if (h.act === 'hunt') goHome(); } catch (e) { console.error(e); }   // v21.41（第七、八輪試跑錯 Y）：關掉時正在打怪／打委託的那一週，也不接著打（原本離線卡會寫「打倒 13 隻」）
+  try { if (h.act === 'mission' && wqOff(h)) {} /* §演-7：正帶著人，剩下的路直接算完 */ else if (h.act === 'mission' && h.mission && isFight(h.mission)) offMisHold(h); else if (h.act === 'hunt') goHome(); } catch (e) { console.error(e); }   // v21.41（第七、八輪試跑錯 Y）：關掉時正在打怪／打委託的那一週，也不接著打（原本離線卡會寫「打倒 13 隻」）
   const wasPaused = S.paused; S.paused = false; let err = null;
   // v18.51（12/1 21:15 開發者錄影「一樣沒有打」）：離線補算中途出錯時，原本 offline 一直卡在 true，回來後任務不會當場打（mStep 只在線上跑）、換日不存檔……改成一定還原，並把錯誤寫在動態裡
   try { for (let d = 0; d < days; d++) { for (let t = 0; t < DAY_SEC; t += 1) { simulate(1); if (['dead', 'retired', 'left', 'dying'].includes(H().act)) break; } } }
