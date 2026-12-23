@@ -47,7 +47,7 @@ function wpTog(h){ for (const k of ['chat', 'date']) if (lzAt(h, k)) { const n =
 function wpWhy(h, T){ if (wpUrgent(h)) return 'rush'; if (bigWait(h)) return 'big';
   const r = routineNow(h); if (r === 'bath') return 'bath'; if (r === 'dn' || r === 'dnT') return 'meal';
   const z = S.lz, hr = hourOf(); if (hr >= 21.9 || (z && z.done)) return 'late';
-  if (z && z.day === dk() && z.k !== T.lzk) return 'order';   // 你叫他去做別的（life.js 換掉那晚的休閒）
+  if (z && z.day === dk() && z.k !== T.lzk && !S.agOut) return 'order';   // 你叫他去做別的（life.js 換掉那晚的休閒）
   return 'other'; }   // 拿家書、顧小孩這類：不說是你叫的
 // 他要走了：vilGoal 外面包一層，演完之前先站在原地
 function wpGoal(h, g){

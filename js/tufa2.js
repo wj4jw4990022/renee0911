@@ -112,7 +112,7 @@ function tfShow(e){ if (TF_RUN) return false; const h = H(); if (!h) return fals
   return F(h, heroMap(h) === 'vil', tfCanShow(h)); }
 const TF_SHOW = {
   // 撿到錢包：一個路人從右邊走過他身邊、掉了錢包沒發現、走出畫面 → 他看到（驚訝）、蹲下撿起來 → 拿在手上冒泡泡問你
-  purse(h, vil, can){ if (!can) return tfLater(h, 'purse'); const n = vil ? tfVil(h) : null, P = n || TFP.owner;
+  purse(h, vil, can){ if (!can || S.agOut /* 撿到要問你怎麼辦：等你回來再演 */) return tfLater(h, 'purse'); const n = vil ? tfVil(h) : null, P = n || TFP.owner;
     tfScene({ k:'purse', ids:n ? [n.id] : [], mk:T => { const A = T.far / .07; T.A = A; T.drop = (T.far - 10) / .07; T.dur = A * 2 + 2600; T.cues = [[A * 2 + 2300, () => { h.purseWho = n ? n.id : null; tfRunEv('purse'); }]]; },
       draw:(p, now) => { const x = TS.x + TS.far - p * .07; if (p < TS.A * 2) tfDraw(P, x, TS.y, now, { moving:true, left:true });
         if (p >= TS.drop && p < TS.A * 2 + 1300) { const k = tfK(p, TS.drop, TS.drop + 250); tfBag(TS.x + 10, TS.y - 1 - (1 - k) * 8, '#a0683a'); if (k >= 1 && Math.floor(p / 250) % 2) pR2(TS.x + 13, TS.y - 6, 1, 1, '#fff6c8'); } },
