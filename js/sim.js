@@ -393,6 +393,7 @@ function dayStart(){
   if (h.campOut && (h.bedDays > 0 || h.goneDays > 0 || h.act !== 'camp')) { campEnd(h); if ((h.bedDays > 0 && !h.hw) || h.goneDays > 0) { h.x = GX; h.y = GY; } }   /* 12/20：受傷正在一跛一跛走回來的不搬（h.hw） */   // v21.05：營地被打傷、出事 → 收營
   if (h.goneDays > 0) { if (--h.goneDays <= 0) (h.jailed ? jailRelease() : goneReturn()); else setAct('gone'); return; }
   if (!(h.bedDays > 0) && h.capBed && !offline) h.postWake = dk();   // §A2-5-1 庚：在分部養好的早上人在分部，兩個人一起搭車或騎馬回村，不直接閃回去
+  if ((h.bedDays > 0 || h.act === 'bed') && S.gateLose) gateBed(h);   // §C2-輸：打輸守門受傷，4 週從下床這天算
   if (!(h.bedDays > 0) && h.act === 'bed') { if (h.lameSay === 1 && !offline) { delete h.lameSay; say('我的腳…以後都好不了了'); }   /* 醫生來的時候沒說到（你不在、時間太快），下床這天補說 */ aidBuy(h); }   // 養好了、今天下床：腳跛的這時候才買輔具
   if (!(h.bedDays > 0) && h.bedHome) delete h.bedHome;   // §D4-2b 傷好了：下次受傷再看月份
   if (h.bedDays > 0) { h.bedDays--; h.bedFw = (h.bedFw || 0) + 1; setAct('bed'); return; }
