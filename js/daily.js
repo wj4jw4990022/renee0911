@@ -244,6 +244,6 @@ let GBP = null;
 { const v0 = drawVilGuests; drawVilGuests = function(now){ v0(now); try { const h = H(), n = !LFE && gbOn(h); if (!n) { if (!LFE) GBP = null; return; } const tx = gbX() + 11;
   if (!GBP || GBP.id !== n.id) { const p = vilPos.get(n.id), near = p && Math.abs(p.y - 140) < 24 && Math.abs(p.x - tx) < 150; GBP = { id:n.id, x:near ? p.x : tx - 60, a:near ? 1 : 0, at:now }; }
   const dt = Math.min(100, now - GBP.at) / 1000, d = tx - GBP.x, mv = Math.abs(d) > .5; GBP.at = now; GBP.x += Math.sign(d) * Math.min(Math.abs(d), 70 * dt); GBP.a = Math.min(1, GBP.a + dt * 2.5);
-  ctx.save(); ctx.globalAlpha = GBP.a; drawSprite(ctx, n, GBP.x, V_WALK, false, now, { moving:mv, left:mv ? d < 0 : true, expr:'happy' }); dlyBento(GBP.x + (mv && d > 0 ? 8 : -8), V_WALK - 7); ctx.restore(); } catch (e) { if (!scnErr++) console.error(e); } }; }
+  ctx.save(); ctx.globalAlpha = GBP.a; drawSprite(ctx, n, GBP.x, V_WALK, false, now, { moving:mv, left:mv ? d < 0 : true, expr:'happy' }); f9UmbIf(n, GBP.x, V_WALK, now, mv, mv ? d >= 0 : false) /* 另一隻手撐傘 */; dlyBento(GBP.x + (mv && d > 0 ? 8 : -8), V_WALK - 7); ctx.restore(); } catch (e) { if (!scnErr++) console.error(e); } }; }
 { const t0 = lfeTick; lfeTick = function(){ try { if (S && !LFE && !offline) gbTry(H()); } catch (e) { console.error(e); } return t0.apply(this, arguments); }; }
 { const e = TEV.find(x => x.k === 'lunch'); if (e) { const c0 = e.cond; e.cond = h => !gbDay(h) && c0(h); } }
