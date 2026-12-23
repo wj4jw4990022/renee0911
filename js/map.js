@@ -3180,7 +3180,7 @@ function armBar(v, shake, flash){ const x = 20 + shake, y = 4, w = 60, hh = 7, m
   pR(x - 1, y - 2, w + 2, hh + 4, K); pR(x - 2, y - 1, w + 4, hh + 2, K); pR(x, y, w, hh, '#e8894a'); pR(x, y, w, 2, '#f7b27a'); pR(x, y + hh - 1, w, 1, '#b85f35');
   pR(x, y, m, hh, flash ? '#a9d8f7' : '#5a9fdc'); pR(x, y, m, 2, flash ? '#ffffff' : '#9fd0f2'); pR(x, y + hh - 1, m, 1, '#3a6fae'); pR(x + w / 2, y - 2, 1, 2, '#fff3c4'); pR(x + w / 2, y + hh, 1, 2, '#fff3c4');
   if (m > 1 && m < w - 1) { pR(x + m - 2, y - 1, 4, hh + 2, K); pR(x + m - 1, y - 1, 2, hh + 2, '#fff3c4'); } }
-function armFace(p, x, y, left, now, expr){ const K = '#3f2631'; ctx.save(); pR(x - 1, y - 2, 14, 16, K); pR(x - 2, y - 1, 16, 14, K); pR(x, y, 12, 12, '#fff3c8'); ctx.beginPath(); ctx.rect(x, y, 12, 12); ctx.clip(); drawSprite(ctx, p, x + 6, y + 14, false, now, { moving:false, left, expr, noEmo:true }); ctx.restore(); }
+function armFace(p, x, y, left, now, expr){ const K = '#3f2631'; ctx.save(); pR(x - 1, y - 2, 14, 16, K); pR(x - 2, y - 1, 16, 14, K); pR(x, y, 12, 12, '#fff3c8'); ctx.beginPath(); ctx.rect(x, y, 12, 12); ctx.clip(); clwNoBack(() => drawSprite(ctx, p, x + 6, y + 14, false, now, { moving:false, left, expr, noEmo:true })); ctx.restore(); }
 // ---------- 酒館裡面（§K2-6 v23.21，方絢 12/23「酒館裡有藥水要跟現在的藥水圖一樣然後不要太凌亂」「酒館可以」） ----------
 // 100×54 格，人和吧台的位置跟原本一樣。架子放五瓶倉庫同一張的小瓶藥水（紅紅綠藍藍，間隔一樣）；noPot＝架子和窗戶不畫（比腕力的力量條和臉在那裡）
 // 事務所交誼廳（office5.js、withme.js）是另一間，照舊用 bg_tavern
@@ -3428,7 +3428,7 @@ const HROOM = {
   bath(h, now, he){ if (rentK(h) === 'stable') { rentBg(h, now); if (he) { drawSprite(ctx, h, 52, 47, false, now, { moving:false, expr:'happy', noEmo:true }); hO(60, 42, 6, 5, '#8a9ab0'); pR(60, 42, 6, 1, '#8cc8ec'); for (let i = 0; i < 3; i++) { const t = ((now / 900) + i / 3) % 1; pR(48 + i * 4, 30 + t * 10, 1, 2, '#8cc8ec'); } } return; }
     const own = h.house; RM(own ? 'bg_house' : 'bg_rent', 0, 54); rWin(10, 8, !own);
     FD(FS.mirror(), 80, 30); FD(FS.sink(), 78, 50); FD(own ? FS.towelR() : FS.towelW(), 58, 26); if (!own) RM('bucket', 4, 49);
-    const x = 42; if (he) drawSprite(ctx, h, x, 39, false, now, { moving:false, expr:h.mood < 35 ? 'sad' : 'happy', noEmo:true });   // 只露頭
+    const x = 42; if (he) clwNoBack(() => drawSprite(ctx, h, x, 39, false, now, { moving:false, expr:h.mood < 35 ? 'sad' : 'happy', noEmo:true }));   // 只露頭
     FD(own ? FS.tubP() : FS.tubW(), x - (own ? 18 : 15), own ? 51 : 49);
     if (he) { for (let i = 0; i < 3; i++) { const t = ((now / 1400) + i / 3) % 1; ctx.globalAlpha = .55 * (1 - t); pR(x - 8 + i * 8 + Math.round(Math.sin(t * 6 + i) * 2), 32 - t * 18, 3, 3, '#ffffff'); ctx.globalAlpha = 1; }
       if (h.mood >= 35) pNote(x + 14, 24, now); } },

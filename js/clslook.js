@@ -53,3 +53,5 @@ function clwBackCells(B, h){ const O = Array.from({ length:KEN_H }, () => Array(
 const clwSleeve = h => { const P = CLW_PAL[h.cls]; return P ? (h.cls === 'warrior' ? P.K : P.C || '#4a4e5c') : null; };
 // 只取中間 16 格的大頭貼用這個拿圖
 function kenCrop(h, expr){ CLW_CROP = 1; try { return kenCanvas(h, 'idle', 0, expr); } finally { CLW_CROP = 0; } }
+// 背著行李、靠著拐杖、泡澡、坐牢、比腕力的小臉：背後的箭筒、水晶球、短刀先不畫，才不會疊在一起（on＝要不要收）
+function clwNoBack(fn, on = 1){ const c = CLW_CROP; if (on) CLW_CROP = 1; try { fn(); } finally { CLW_CROP = c; } }

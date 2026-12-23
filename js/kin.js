@@ -48,7 +48,7 @@ LFED.reun = { x:it => it.fam ? (homeSync(H()), VD.home) : youth(H()) ? VD.stage 
   start:L => { const h = H(), f = L.it.fam; h.reun = { v:f ? 10 : 5, t:hourOf() < 12 ? dk() : dk() + 1 }; L.yo = youth(h) || (L.P && L.P.age < 20); L.t = (f ? VT.home : youth(h) ? VT.stage : VT.tavern) || 0; L.Y = V_WALK + VOFF[L.t]; L.kid = f && h.child && kidHere(h) ? kidP(h.child) : null; L.endX = L.X + 6; L.endT = L.t; },
   draw(L, el, now, h){ const X = L.X, Y = L.Y, P = L.P, w = lfeW(el, 300, 3000, X + 84, X + 18), f = L.it.fam, wave = el < 3000 ? cbHop(now, 0) * 2 : 0;
     ctx.save(); ctx.globalAlpha = lfeFade(el, 0, 300); if (P) lfeSp(P, X - 16, Y - wave, now, { expr:'happy' }); if (L.kid) { const k = lfeW(el, 1600, 2800, X - 34, P ? X + 1 : X - 4); lfeSp(L.kid, k.x, Y - (el < 1600 ? cbHop(now, 1) * 2 : 0), now, { moving:k.mv, expr:'happy' }); }
-    lfeSp(h, w.x, Y, now, { moving:w.mv, left:true, expr:'happy' }); if (h.capN || el < 3000) cbPack(w.x, Y - (w.mv ? cbHop(now, 0) : 0), true); ctx.restore();
+    const pk = h.capN || el < 3000; clwNoBack(() => lfeSp(h, w.x, Y, now, { moving:w.mv, left:true, expr:'happy' }), pk); if (pk) cbPack(w.x, Y - (w.mv ? cbHop(now, 0) : 0), true); ctx.restore();
     if (lfeIn(el, 500, 2800)) lfeSay(X - 14, Y - 44, f ? '你回來了！' : '好久不見！'); if (lfeIn(el, 3000, 5000)) lfeSay(X + 18, Y - 44, f ? '我回來了！' : L.yo ? '走，去吃點東西！' : '走，喝一杯！');
     if (el >= 3000) lfeHearts(X + 2, Y - 26, el, now, f ? 3 : 1); if (el >= 5000) kinNum(X + 2, Y - 40, [`攻擊 +${f ? 10 : 5}%`, '這一週', 0], (el - 5000) * .9); } };
 { const o0 = lfeOk; lfeOk = function(it, h){ if (it.k === 'reun' && it.id != null) { const n = npc(it.id); if (!n || !n.alive || famGrief(h)) return false; } return o0.apply(this, arguments); }; }
