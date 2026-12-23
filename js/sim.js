@@ -330,6 +330,8 @@ const payS = () => { S.pay = S.pay || { g:S.gen, due:0, owe:0, oweN:0, warn:-1 }
 const payAll = () => { const P = payS(); return Math.round(P.due + P.owe + (P.held || 0)); };
 // §D4-4（方絢 12/22）：這個月整週躺床兩週以上＝躺床的月份：薪酬先記著（P.held），好了那個月一起發；不算欠薪、不收房租
 const bedM = h => !!h && (h.bedFw || 0) >= 2, payNeed = () => { const P = payS(); return bedM(H()) ? 0 : Math.round(P.due + P.owe); };   // payNeed＝這次月結不發就算欠薪的那些
+// §G2-薪 89-6（v22.89 試玩：發完薪再扣維護費，事務所的錢變負的）：發薪前先留這個月的維護費，剩下的才拿來發
+const payCan = () => Math.max(0, Math.floor(S.gold - upkeep()));
 function payAdd(n){ const P = payS(); P.due += Math.max(0, Math.round(n)); }
 // 換人（他離開、退休、倒下）：還沒發的勇者薪酬當下結清（事務所付掉，記一筆）
 // v23.14（細跑第 16 條，方絢 12/23 選「道別時把錢袋交給他」）：退休、離開的那段演出裡就給（lifev.js lfePay）；沒得道別的（過世、你不在）照舊選好下一位時付。左上的錢慢慢往下數，金額算法不變
@@ -340,7 +342,7 @@ function payDay(h){ const P = payS(), held = Math.round(P.held || 0);
   if (bedM(h)) { const add = Math.round(P.due); P.held = held + add; P.due = 0; P.last = { d:S.day, n:0, due:0, owe:0, pb:0, none:1, bed:1 }; if (add > 0) ev('', '勇者薪酬', `${h.name}這個月在養傷，薪酬 ${fmt(add)} 金先記著，好了再一起發`); return; }
   let due = Math.round(P.due + P.owe) + held; if (due <= 0) { P.last = { d:S.day, n:0, due:0, owe:0, pb:0, none:1 }; return; }   /* 87-8 v22.96：這個月沒薪酬也記一筆，月結卡他說「沒做委託」那句 */
   const pb = h.payback > 0 ? Math.min(h.payback, Math.round(due * .7)) : 0; if (pb > 0) { h.payback -= pb; due -= pb; ev('', '勇者薪酬', `${h.name}之前跟你借的錢，這個月從薪酬扣 ${fmt(pb)} 金${h.payback > 0 ? `（還欠 ${fmt(h.payback)}）` : '，還清了'}`); }   // §G4 錢-3 v22.84（開發者 12/20「全做」）：借他的錢從勇者薪酬扣，最多扣七成
-  const n = Math.min(due, Math.max(0, Math.floor(S.gold))); S.gold -= n; finAdd('pay', -n); h.wallet += n; if (typeof wlAdd === 'function') wlAdd(h, 'case', n, '月結時事務所發的');   /* v22.88（Duet：小字跟大字一樣） */
+  const n = Math.min(due, payCan()); S.gold -= n; finAdd('pay', -n); h.wallet += n;   /* 89-6：先留維護費 */ if (typeof wlAdd === 'function') wlAdd(h, 'case', n, '月結時事務所發的');   /* v22.88（Duet：小字跟大字一樣） */
   const lack = due - n, keep1 = Math.min(held, lack); P.held = keep1;   // 錢不夠時，記著的那筆最後才發，不算欠薪
   P.last = { d:S.day, n, due, held:keep1, owe:lack - keep1, pb, pbL:Math.round(h.payback || 0), o0:Math.round(P.owe || 0), new0:Math.round(P.due || 0), avg:Math.round(P.avg || 0) }; P.avg = P.avg ? P.avg * .7 + n * .3 : n; /* v22.96：avg＝之前幾個月平均拿多少，月結卡挑「特別多／很少」那句 */ /* v22.88：o0＝上個月欠的、new0＝這個月新的（月結卡分開講） */ P.due = 0; P.owe = lack - keep1;
   if (P.owe > 0 && offline) { ev('warn', '欠薪', `事務所的錢不夠，勇者薪酬 ${fmt(due)} 金只發了 ${fmt(n)}，還欠 ${fmt(P.owe)}，下個月先補`); return; }   // §G2-薪 v22.84（檢查員 B）：你不在時欠薪只記著，不扣信任心情、不算連欠
@@ -842,7 +844,7 @@ const QH = {
     S.qKey = S.queue.map(x => x.id).join(','); say(pickS(['……知道了，我會活著回來', '國家的命令，沒辦法']));
     if (dw(h, 'independence')) adj('mood', -8); },
   tReg(i, d){ const h = H();
-    if (i === 0 || i === 1) { const c = d.fee + (i === 1 ? d.bet : 0); if (S.gold < c) { sys('金庫不夠'); return; }
+    if (i === 0 || i === 1) { const c = d.fee + (i === 1 ? d.bet : 0); if (S.gold < c) { sys('事務所的錢不夠'); return; }
       if (tHates(h) && !heeds()) { say(pickS(['我真的不想去……就當我任性一次', '報名費我還你，我不要上台'])); adj('trust', -2); return; }
       S.gold -= c; S.tourBet = i === 1 ? d.bet : 0; S.tour = { y:curY() }; adj('mood', tWants(h) ? 8 : tHates(h) ? -6 : 2); say(tWants(h) ? pickS(['好耶！我會拿冠軍回來', '我要開始特訓了！']) : pickS(['好吧，我盡量', '……既然報了就好好打'])); return; }
     if (tWants(h)) { if (i < 0 && S.autonomy === 'free' && h.wallet >= d.fee) { h.wallet -= d.fee; S.tour = { y:curY() }; S.tourBet = 0; say('你沒回，我就自己報名了！'); return; } adj('mood', -8); say(L('tSad')); } },
@@ -868,7 +870,7 @@ const QH = {
     if (!yes || h.wallet < d.g) { affAdd(n.id, -3); if (i !== 1) say('……我還是沒借'); return; }
     h.wallet -= d.g; n.owe = { g:d.g, due:S.day + ri(6, 15) }; affAdd(n.id, 8); if (i !== 1) say(i === 0 ? `${n.name}說一定會還` : `我借了，希望${thp(n)}會還`); },
   donate(i, d){ const n = npc(d.id); let g = i === 0 ? d.g : i === 1 ? Math.round(d.g / 2) : 0;
-    if (g && S.gold < g) { sys('金庫不夠'); g = 0; }
+    if (g && S.gold < g) { sys('事務所的錢不夠'); g = 0; }
     if (!g) { if (n) affAdd(n.id, -5); repAdd(-1, '拒絕村長的捐款請求'); return; }
     S.gold -= g; addFame(i === 0 ? 15 : 6); repAdd((i === 0 ? 4 : 2), '捐款給村子'); if (n) affAdd(n.id, i === 0 ? 15 : 7); ev('good', '捐款', `事務所捐了 ${fmt(g)} 金給村子，村民都看在眼裡`); },
   wedding(i, d){ const h = H(), a = npc(d.a), b = npc(d.b); if (!a || !b) return;
@@ -1141,7 +1143,9 @@ function qPickCell(P, lo, hi, used, z0){ const L = openCells().filter(x => z0 ==
 const isFall = () => [8, 9, 10].includes(S.day % 12);
 const qSeasonN = n => isFall() ? String(n).replace('守衛草原的麥田', '守衛秋收的麥田') : String(n).replace('守衛秋收的麥田', '守衛草原的麥田');
 function qSeason(){ const f = o => { if (o && o.n && o.n.includes('的麥田')) o.n = qSeasonN(o.n); }; (S.offers || []).forEach(f); (S.queue || []).forEach(f); (S.bizBack || []).forEach(e => f(e.c)); (S.wantQ || []).forEach(x => f(x.o)); }
-function layerOffer(z, c, id, tier, rk){ const nmUsed = S.offers.map(x => x.n), L = layerNames(z, c).map(qSeasonN), fr = L.filter(x => !nmUsed.includes(x)), nm = pick(fr.length ? fr : L), days = z === 0 ? ri(1, 2) : z === 1 ? ri(1, 3) : ri(2, 4), D = cellD0(z, c);   /* v22.46：建議戰力照那一層算 */
+// §F1 87-43（試玩：布告欄和帶回來的案子同名，排程和紀錄分不出是哪件）：排好的、正在做的、帶回來還沒決定的同名也先避開；都用過了才只避開板上的
+const nmBare = x => String((x && x.n) || '').replace(/^[^：]*：/, '');
+function layerOffer(z, c, id, tier, rk){ const nmUsed = S.offers.map(x => x.n), busy = new Set([...S.offers, ...(S.queue || []), ...(S.bizBack || []).map(e => e.c), H() && H().mission].map(nmBare)), L = layerNames(z, c).map(qSeasonN), fr0 = L.filter(x => !nmUsed.includes(x)), fr1 = fr0.filter(x => !busy.has(x)), fr = fr1.length ? fr1 : fr0, nm = pick(fr.length ? fr : L), days = z === 0 ? ri(1, 2) : z === 1 ? ri(1, 3) : ri(2, 4), D = cellD0(z, c);   /* v22.46：建議戰力照那一層算 */
   return { id, z, cell:c, n:nm, D:Math.max(1, Math.round(D)), days, reward:Math.round(layerGold(z, c) * days * 2 * rk), tier }; }
 function refreshOffers(){
   const h = H(); S.offers = (S.offers || []).filter(o => (o.biz || o.vg) && o.until > S.day); S.offerDay = S.day;   // v19.9：跑業務帶回、還沒排的留著
@@ -1284,7 +1288,7 @@ function prepComp(h, it){
     const f = S.npcs.filter(x => canComp(x) && x.role !== 'merc').sort((a, b) => b.aff - a.aff)[0];
     if (f) { n = f; if (!offline) say(pickS([`我找了${f.name}一起去，比較安心`, `${f.name}說要陪我去！`])); }
   }
-  if (n && n.role === 'merc') { const c = it.compFee || compCost(n); if (S.gold < c) { sys(`金庫不夠付${n.name}的傭金，${h.name}一個人出發`); n = null; } else { S.gold -= c; finAdd('merc', -c); affAdd(n.id, 3); } }
+  if (n && n.role === 'merc') { const c = it.compFee || compCost(n); if (S.gold < c) { sys(`事務所的錢不夠付${n.name}的傭金，${h.name}一個人出發`); n = null; } else { S.gold -= c; finAdd('merc', -c); affAdd(n.id, 3); } }
   if (n && n.role !== 'merc' && danger(ratio(h, misD(it))).i === 2 && n.aff < 70 && chance(.5)) { ev('warn', '婉拒', `${n.name}說這趟太危險，沒辦法陪${h.name}去`); n = null; }
   if (n) n.compCd = S.day + Math.max(1, it.days || 1) + COMP_CD;   // v18.55：回來後休息 COMP_CD 個月才能再帶
   return { ...it, comp:n ? n.id : null };
@@ -1934,7 +1938,7 @@ function tourPop(y, log, place, champ, fame){
   const rows = log.map(l => { const w = /勝<\/b>/.test(l); return `<div class="prw">${IC(w ? '打勾' : '打叉', 2)}<div>${l.replace(/——.*$/, '')}</div><b class="${w ? 'cg' : 'cr'}">${w ? '勝' : '敗'}</b></div>`; });
   openPop(`<div class="pb pres">${IC(['打叉', '銅牌', '銀牌', '金牌'][place], 3)}<b class="f22">${esc(h.name)}${['首輪淘汰', '止步四強', '拿下亞軍', '奪冠了！'][place]}</b></div>
     ${pList(rows)}
-    <div class="ptls">${pTile(IC('名聲', 2), `<b class="cg">+${fame}</b>`, TIPA('名聲'))}${place === 3 ? pTile(IC('金幣', 2), `<b class="cg">+${fmt(TOUR_G)}</b>`, TIPA('金幣', '獎金', '冠軍獎金進了金庫')) : pTile(IC('歷代', 2), `<b class="f16">${esc(cn)}</b>`, TIPA('歷代', '冠軍', cn), ' w2')}</div>`,
+    <div class="ptls">${pTile(IC('名聲', 2), `<b class="cg">+${fame}</b>`, TIPA('名聲'))}${place === 3 ? pTile(IC('金幣', 2), `<b class="cg">+${fmt(TOUR_G)}</b>`, TIPA('金幣', '獎金', '冠軍獎金進了事務所')) : pTile(IC('歷代', 2), `<b class="f16">${esc(cn)}</b>`, TIPA('歷代', '冠軍', cn), ' w2')}</div>`,
     `第 ${y} 年武鬥大會`, '戰力');
 }
 function runTour(st){

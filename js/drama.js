@@ -158,7 +158,7 @@ function thDraw(){ const c = $('thCv'); if (!c || !DR) return; const h = H(), W 
       else if (DR.emo === 'angry') [[124, CY - 24], [88, CY - 28]].forEach(([x, y]) => { R(x - 2, y - 2, 10, 10, '#3f2631'); [[0, 0], [4, 0], [0, 4], [4, 4], [2, 2]].forEach(([a, b]) => R(x + a, y + b, 2, 2, '#e83a3a')); }); } } catch (e) {} }
 // 他說一句：下方字幕（名字＋他現在怎樣），點一下換下一句
 function thSay(t, next, quiet){ const h = H(); if (!quiet) addMsg('hero', t.replace(/（.*?）/g, '').trim() || t);   // v21.28：quiet＝這句已經在紀錄裡了（回答後他說的那句），不要再記一次
-  $('thOpts').innerHTML = ''; $('thSub').innerHTML = `<div class="thN"><b>${esc(h.name)}</b><small>${esc(trustTxt(h).replace(h.name, '').replace(/^覺得/, ''))}・${esc(moodNow(h))}</small></div><div class="thL">${esc(t)}</div><div class="thTap">點一下繼續 ▾</div>`;
+  $('thOpts').innerHTML = ''; $('thSub').innerHTML = `<div class="thN"><b>${esc(h.name)}</b><small>${esc(trustTxt(h).replace(h.name, '').replace(/^覺得/, ''))}・${+(DR && DR.no) === 14 ? '有件事想跟你說' /* §H1-14 89-28：別家來挖角，不寫「看起來很開心」 */ : esc(moodNow(h))}</small></div><div class="thL">${esc(t)}</div><div class="thTap">點一下繼續 ▾</div>`;
   $('thSub').onclick = () => { $('thSub').onclick = null; if (DR) DR.emo = null; thDraw(); next(); }; }
 function thRound(){ if (DR.ctx.fin && DR.r >= (DR.ctx.pre || 0)) return thFin(); if (+DR.no === 13 && (DR.ctx.flags || []).includes('換掉')) return thEnd();   // v22.60：決定不去了，就不再講出發的事
   const R = DR.E.rounds[DR.r]; if (!R) return thEnd();
