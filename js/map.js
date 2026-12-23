@@ -975,7 +975,7 @@ const ambRowX = (z, c, i, n, now) => { const r = ZONES[z].rect0, a = c === 0 ? (
   return Math.round(a + (b - a) * (i + .5) / n + (c % 2 ? 14 : 0) + Math.sin(now / 2400 + i * 1.7 + c + z) * 6); };
 const scnRow = z => SCN && !SCN.off && SCN.z === z ? (SCN.c || 0) : null;   // 任務演出在這區的第幾層（沒有＝null）
 let AMB_IN = null, MFADE = [];   // v21.99：任務收工，那層的擺設怪慢慢出現；MFADE＝正在淡出的怪（任務剩下的、被接手換掉的），不閃一下換掉
-const mobFade = (a, now) => a.forEach(m => MFADE.push({ type:m.type, x:m.x, y:m.y, ph:m.ph, left:!!m.left, sd:m.sd ?? m.ph, t:now }));
+const mobFade = (a, now) => a.forEach(m => MFADE.push({ hd:m.hd, type:m.type, x:m.x, y:m.y, ph:m.ph, left:!!m.left, sd:m.sd ?? m.ph, t:now }));
 function ambMons(now){ if (!S || offline) return; const hw = 180 / cam.z, L = cam.x - hw - 40, R = cam.x + hw + 40;
   for (let z = 0; z < ZONES.length; z++) { const r = ZONES[z].rect0; if (!r || r[2] < L || r[0] > R) continue; const sr = scnRow(z), live = sr != null ? sr : zoneOpen(z) ? cellOf(z) : -1;
     AMB_ROW.forEach((K, c) => { if (c === live) { if (sr == null && WQH.length) WQH = WQH.filter(w => w.z !== z || w.c !== c); return; } if (WQH.length && wqHoldDraw(z, c, now, [L, R, cam.y - 400 / cam.z, cam.y + 400 / cam.z])) return;   /* §演-7：委託做完，留在原地的怪 */ const y = WY1 + c * DH - 1, fin = AMB_IN && AMB_IN.z === z && AMB_IN.c === c ? clamp((now - AMB_IN.t - 300) / 600, 0, 1) : 1; if (fin <= 0) return;
@@ -983,7 +983,7 @@ function ambMons(now){ if (!S || offline) return; const hw = 180 / cam.z, L = ca
         const ga = ctx.globalAlpha; if (RAID) ctx.globalAlpha = ga * crFade({ x, y });   // 紮營夜襲：旁邊的怪先淡掉
         drawMonster(ctx, 'z' + z + ambKey(z, k), x, y, 'idle', f, false, Math.cos(now / 2400 + i * 1.7 + c + z) < 0, i + c * 3); ctx.globalAlpha = ga; }); ctx.globalAlpha = 1; }); }
   if (AMB_IN && now - AMB_IN.t > 1000) AMB_IN = null;
-  if (MFADE.length) { MFADE = MFADE.filter(m => now - m.t < 600); MFADE.forEach(m => { ctx.globalAlpha = 1 - (now - m.t) / 600; drawMonster(ctx, m.type, m.x, Math.round(m.y + 4), 'idle', Math.floor(now / 240 + m.ph) % 4, false, m.left, m.sd); }); ctx.globalAlpha = 1; } }
+  if (MFADE.length) { MFADE = MFADE.filter(m => now - m.t < 600); MFADE.forEach(m => { if (m.hd) return hdDraw(m, m.x, 1 - (now - m.t) / 600, 'idle', Math.floor(now / 240 + m.ph) % 4, m.left); ctx.globalAlpha = 1 - (now - m.t) / 600; drawMonster(ctx, m.type, m.x, Math.round(m.y + 4), 'idle', Math.floor(now / 240 + m.ph) % 4, false, m.left, m.sd); }); ctx.globalAlpha = 1; } }
 // §任-1a-2 打森林以後的守門：旁邊的怪各退到哪（離他和守門 66 以上、彼此隔 14、不出這一區；那一邊站不下的走去另一邊）
 function gateAway(h){ const z = h.zone, R = ZONES[z].rect0, g = h.target.x, a = Math.min(h.x, g) - 66, b = Math.max(h.x, g) + 66, mid = (h.x + g) / 2, lo = Math.max(monLo(z), R[0] + 14), hi = R[2] - 14 - (z === 2 || z === 6 ? 56 : 0);
   const L = mons.filter(m => m.z === z && !m.born && !(m.amb && m.amb.ph === 'run')).sort((p, q) => p.x - q.x), nL = Math.max(0, Math.floor((a - lo) / 14) + 1), nR = Math.max(0, Math.floor((hi - b) / 14) + 1);
@@ -3702,16 +3702,18 @@ function stagePlace(s, h, o, now, gm, run){ if (o.lv.w) { wqPlace(s, h, o, now, 
     : AMB_ROW[c0].map((k, i, A) => ({ x:ambRowX(s.z, c0, i, A.length, now), y:WY1 + c0 * DH - 5, t:'z' + s.z + ambKey(s.z, k), ph:i + c0, sd:i + c0 * 3, left:Math.cos(now / 2400 + i * 1.7 + c0 + s.z) < 0 }));
   for (let fi = L.fi; fi < L.q.length; fi++) { const q = L.q[fi]; if (!q.hid || has.has(fi) || (L.clue || 0) < 3) continue; const F = stageArr(s, o)[1];   // 調查：躲著的強怪查滿 3 個線索才在最裡面現身
     s.mobs.push({ x:F, home:F, born:now, y:SCN_Y0 + (SCN_Y1 - SCN_Y0) * Math.random() + (s.dy || 0), ph:Math.random() * 6, type:stageType(s, q), vx:0, fi }); has.add(fi); }
-  for (let fi = L.fi; fi < L.q.length; fi++) { if (has.has(fi)) continue; const q = L.q[fi]; if (q.hid) continue;
+  for (let fi = L.fi; fi < L.q.length; fi++) { if (has.has(fi)) continue; const q = L.q[fi]; if (q.hid) continue; if (q.hd && (live.length || s.mobs.some(e => e.kt && performance.now() < e.kt + 700))) break;   // §D6-2：前面的都倒了，帶頭的才上來
     if (live.filter(m => !L.q[m.fi].hid).length >= MON_N) break;
     const busy = i => live.some(m => m.home >= SL[i][0] - 9 && m.home <= SL[i][1] + 9);
     let cand = SL.map((r, i) => i).filter(i => !busy(i));
     if (s.t === 'escort' && s.cart) cand = cand.filter(i => SL[i][1] > s.cart[0] + 80);   // 護送：只在篷車前面的路上出
     let ab = null; const pos = i => { const [a, b] = SL[i]; if (first) { ab = amb.find(e => !e.u && e.x >= a - 9 && e.x <= b + 9) || null; if (ab) { ab.u = 1; return ab.x; } } for (let k = 0; k < 12; k++) { const x = rand(a, b); if (first || Math.abs(x - h.x) >= (k < 8 ? 80 : 40) || Math.abs(h.y - (s.sy + 4)) > 14) return x; } return null; };   // 層比較窄時，退到離他 40
     let x = null; for (const i of (first ? cand : cand.sort(() => Math.random() - .5))) { x = pos(i); if (x != null) break; } if (x == null) break;
-    if (ab && !ab.real && stageType(s, q) !== ab.t && (fi !== L.fi || L.first)) { const j = L.q.findIndex((e, k) => k > fi && !has.has(k) && !e.hid && stageType(s, e) === ab.t); if (j > 0) { lvSwap0(L, fi, j); if (fi === L.fi) L.mhp = L.q[fi].hp - (L.q[fi].pre || 0); } }   // 接過來的那隻是什麼怪，就拿隊伍裡同種的那筆
-    const q2 = L.q[fi], m = { x, home:x, y:ab ? SCN_Y1 + (s.dy || 0) : SCN_Y0 + (SCN_Y1 - SCN_Y0) * hash01(o.n + fi) + (s.dy || 0), ph:hash01(o.n + 'p' + fi) * 6, type:stageType(s, q2), vx:0, fi };
+    if (ab && !ab.real && stageType(s, q) !== ab.t && (fi !== L.fi || L.first)) { const j = L.q.findIndex((e, k) => k > fi && !has.has(k) && !e.hid && !e.hd && stageType(s, e) === ab.t); if (j > 0) { lvSwap0(L, fi, j); if (fi === L.fi) L.mhp = L.q[fi].hp - (L.q[fi].pre || 0); } }   // 接過來的那隻是什麼怪，就拿隊伍裡同種的那筆
+    const q2 = L.q[fi], m = { x, home:x, y:ab ? SCN_Y1 + (s.dy || 0) : SCN_Y0 + (SCN_Y1 - SCN_Y0) * hash01(o.n + fi) + (s.dy || 0), ph:hash01(o.n + 'p' + fi) * 6, type:stageType(s, q2), vx:0, fi, hd:q2.hd };
     if (!ab || ab.real || ab.t !== m.type) m.born = now;   // 種類一樣的擺設怪直接接過來；其他的淡入
+    if (q2.hd) { m.home = Math.min(s.R[2] - 20, h.x + 60); m.x = Math.min(s.R[2] - 14, h.x + 125); }   // 從村口外那邊走進來
+    if (q2.hd && !L.hdS) { L.hdS = 1; ev('warn', '防衛戰', `最後一隻是${q2.nm}，比前面的都強`); }   // §D6-2
     s.mobs.push(m); live.push(m); has.add(fi); s.spT = now; if (!first) break; }
   if (first) mobFade(amb.filter(e => !e.u || e.real || !s.mobs.some(m => m.x === e.x && m.type === e.t && !m.born)), now);   // 換掉的、沒接到的原地淡出
   s.built = 1; }
@@ -3725,6 +3727,9 @@ function stageWave(s, h, o, now, gm, run){ const L = o.lv; if (ELX) run = false;
   const idle = live.filter(m => !m.go && !(m.born && now - m.born < 900)).sort((a, b) => Math.abs(a.x - post) - Math.abs(b.x - post)); if (!idle.length) return;
   const m = idle[chance(.7) ? 0 : Math.min(1, idle.length - 1)]; m.go = 1; m.lureT = now; s.wN = (s.wN || 0) + 1; s.nextLure = now + rand(2500, 6000) / gm; }
 // 他打哪一隻：最近的那隻（護送＝篷車前面最近的、守衛＝走過來的）；還沒開打才換，換的時候兩隻的資料對調（怪的樣子跟著自己的資料）
+// §D6-2：怪物潮帶頭的強敵：跟守門一樣畫大 2 倍、腳下一圈金光
+function hdDraw(m, x, a, kind, f, left, sq, lift){ const y = m.y + 4; ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = `rgba(242,193,78,${.3 * a})`; ctx.beginPath(); ctx.ellipse(x, y, monHalf(m.type) * GATE_K + 4, 6, 0, 0, 7); ctx.fill();
+  ctx.translate(x, y); ctx.scale(GATE_K, GATE_K); ctx.translate(-x, -y); drawMonster(ctx, m.type, x, y, kind, f, true, left, m.ph, sq, lift); ctx.restore(); }
 const lvSwap0 = (L, i, j) => { const q = L.q; [q[i], q[j]] = [q[j], q[i]]; ['mx', 'mt'].forEach(k => { const a = L[k]; if (a) [a[i], a[j]] = [a[j], a[i]]; }); };
 function lvSwap(L, s, j){ const i = L.fi; if (i === j || !L.q[j]) return; lvSwap0(L, i, j); s.mobs.forEach(m => { if (m.fi === i) m.fi = j; else if (m.fi === j) m.fi = i; }); L.mhp = L.q[i].hp - (L.q[i].pre || 0); L.first = 1; }   // v22.39：換成另一隻＝新的一隻（遠程重新拉開、先射）
 // v22.39（開發者 12/16 看草圖「可以」）：委託畫面的弓手、法師也照遠程打法——新的一隻先退開到射程（離怪 gap＋RANGE_FAR）射第一下，怪被射了才衝過來（30／秒，跟著遊戲速度），他站著等；魔王照舊近戰
@@ -3800,7 +3805,7 @@ function stageDraw(s, now){ const h = H(), o = h && h.mission, L = o && o.lv; if
   if (s.pop && now - s.pop.t < 1500) { const k = (now - s.pop.t) / 1500; ctx.globalAlpha = 1 - Math.max(0, k - .6) / .4; lab(s.pop.txt, s.pop.x, SCN_Y1 - 16 - k * 8); ctx.globalAlpha = 1; } }
 // v21.99：任務收工、紮營時，那層剩下的怪淡出，同時原本擺著的怪淡入
 //   （函式名不要跟換場景用的 scnFade 撞名）
-function scnLeave(s, now){ if (!s.wasOn) return; s.wasOn = 0; if (s.w) { wqHold(s, now); s.mobs = []; s.built = 0; s.tg = null; return; }   /* §演-7：剩下的怪留在原地 */ mobFade(s.mobs.filter(m => !m.kt && !m.fl && !m.boss && (!m.born || now - m.born > 400)).map(m => ({ type:m.type, x:m.x, y:m.y, ph:m.ph, left:m.ph > 3 })), now);
+function scnLeave(s, now){ if (!s.wasOn) return; s.wasOn = 0; if (s.w) { wqHold(s, now); s.mobs = []; s.built = 0; s.tg = null; return; }   /* §演-7：剩下的怪留在原地 */ mobFade(s.mobs.filter(m => !m.kt && !m.fl && !m.boss && (!m.born || now - m.born > 400)).map(m => ({ type:m.type, x:m.x, y:m.y, ph:m.ph, hd:m.hd, left:m.ph > 3 })), now);
   if (zoneOpen(s.z) && cellOf(s.z) === (s.c || 0)) { try { mons.filter(m => m.z === s.z).forEach(m => respawn(m, 1)); } catch (e) {} } else AMB_IN = { z:s.z, c:s.c || 0, t:now }; }
 function scnTick(dt, now){
   try {
@@ -3968,7 +3973,8 @@ function drawScene(now, view){
         else if (fx.hurt && p > .65 && p < .9) { kind = 'attack'; f = Math.min(2, Math.floor((p - .65) / .08)); } }
       if (m.bite && !m.kt && kind === 'idle') { kind = 'attack'; f = Math.floor(now / 160) % 3; }   // v21.05：在啃農田／打被保護的人
       if (a <= 0) return;
-      ctx.globalAlpha = a; drawMonster(ctx, m.type || s.mob, m.x + dx, m.y + 4, kind, f, !!(s.elite && m.boss), left, m.ph, sq, lift); ctx.globalAlpha = 1; });
+      if (m.hd) hdDraw(m, m.x + dx, a, kind, f, left, sq, lift);   // §D6-2
+      else { ctx.globalAlpha = a; drawMonster(ctx, m.type || s.mob, m.x + dx, m.y + 4, kind, f, !!(s.elite && m.boss), left, m.ph, sq, lift); } ctx.globalAlpha = 1; });
     if (s.t === 'guard' && (s.prop === 'field' || s.farm)) s.mobs.forEach(m => { if (m.lureT && !m.kt && now - m.lureT < 1600) emoAt('戀愛', m.x, m.y + 4 - monH(m.type || s.mob) - 2, now - m.lureT); });   // v22.46：被農田吸引的那隻頭上冒愛心
     if (s.t === 'boss' && s.mobs[0] && !s.mobs[0].kt) { const m = s.mobs[0], w = 28, by = m.y + 4 - monH(s.mob) - 5; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(m.x - w / 2, by, w, 3); ctx.fillStyle = '#ff7b7b'; ctx.fillRect(m.x - w / 2, by, w * clamp(s.bossHp, 0, 1), 3);   // v17.45：血條在頭上，寬 28
       if (fx && fx.charge && fx.tg === m && now - fx.t < 1300) { ctx.font = fz(10) + 'px Cubic11, sans-serif'; ctx.fillStyle = 'rgba(16,20,30,.8)'; ctx.fillText('!', m.x - 1, by - 2); ctx.fillStyle = '#ff5a5a'; ctx.fillText('!', m.x - 2, by - 3); } }   // 蓄力時頭上的「！」

@@ -438,7 +438,7 @@ function drawHuntFx(now){
     if (shownN < g.from && si > 0) return; if (nxt && shownN > nxt.from) return; if (g.dead && age > endG + 250) return;
     let shown = 0; fx.hits.forEach((x, i) => { if (i >= g.from && i <= lastI && age >= tm[i] && x.d) shown += x.d; });
     if (g.m && !g.dead) { g.x = g.m.x; g.y = g.m.y; }   // v18.21：血條跟著怪物走（遠程攻擊後怪衝過來，原本血條留在原地）；打倒後停在倒下的地方
-    const [mx, my] = S2(g.x, g.y), frac = clamp(g.mhp0 - shown / g.mmax, 0, 1), lost = clamp(g.mhp0 - frac, 0, 1), w = 16 * z * .8, bx = mx - w / 2, fly = g.fly ?? (g.fly = (() => { try { if (g.m && /^z\d[a-d]$/.test(g.m.type || '')) return MFLY.has(g.m.type);   /* 委託的怪：照牠自己的樣子 */ const mz = g.m && g.m.z != null ? g.m.z : H().zone; return !!g.m && MFLY.has(lvType(mz, monOf(mz, g.m).i)); } catch (e) { return false; } })()) /* v20.47：第一次畫就記住（打倒後怪會重生成別種，血條原本會掉回地面） */, by = my - (fly ? 44 : 14) * (g.m && g.m.amb ? 2.1 : g.m && g.m.gate ? GATE_K * 1.05 : 1) * z;   /* v22.46：守門畫大 2 倍，血條在頭上 */   /* v21.23：偷襲的怪畫大兩倍，血條跟著在頭上 */   // v20.41（開發者「會飛（漂浮）的怪，血量要在怪頭上」）
+    const [mx, my] = S2(g.x, g.y), frac = clamp(g.mhp0 - shown / g.mmax, 0, 1), lost = clamp(g.mhp0 - frac, 0, 1), w = 16 * z * .8, bx = mx - w / 2, fly = g.fly ?? (g.fly = (() => { try { if (g.m && /^z\d[a-d]$/.test(g.m.type || '')) return MFLY.has(g.m.type);   /* 委託的怪：照牠自己的樣子 */ const mz = g.m && g.m.z != null ? g.m.z : H().zone; return !!g.m && MFLY.has(lvType(mz, monOf(mz, g.m).i)); } catch (e) { return false; } })()) /* v20.47：第一次畫就記住（打倒後怪會重生成別種，血條原本會掉回地面） */, by = my - (fly ? 44 : 14) * (g.m && g.m.amb ? 2.1 : g.m && (g.m.gate || g.m.hd) ? GATE_K * 1.05 : 1) * z;   /* v22.46：守門畫大 2 倍，血條在頭上 */   /* v21.23：偷襲的怪畫大兩倍，血條跟著在頭上 */   // v20.41（開發者「會飛（漂浮）的怪，血量要在怪頭上」）
     ctx.fillStyle = '#3b2616'; ctx.fillRect(bx - 1.5, by - 1.5, w + 3, 7); ctx.fillStyle = '#5a2a22'; ctx.fillRect(bx, by, w, 4);
     ctx.fillStyle = '#fff'; ctx.fillRect(bx, by, w * clamp(frac + lost * Math.max(0, 1 - (age - endG) / 500), 0, 1), 4);
     ctx.fillStyle = '#ff6b5a'; ctx.fillRect(bx, by, w * frac, 4); });
@@ -522,6 +522,7 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
   let T = 0, used = 1, over = 0, aspNow = 1, an = 0; const fsAcc = {};   // sdAcc（上面）：v22.46 委託圍攻時排在後面那隻自己的出手計時   // v22.39：魔王照舊第 2 下才出手
   let mp = o.mp != null ? o.mp : (h.mpv != null ? h.mpv : maxMp(h)); const MPX = maxMp(h), F = {}, mpc = skMinCost(h); let mpots = o.mpots || 0;   // v18.44：魔力藥水   // v18.25：模擬也算魔力（有魔力才放）
   const pay = t => { const c = SKCOST[t] || 0; if (mp < c) return false; mp -= c; F[t] = 1; return true; }, tu = (N, t) => Math.random() < skP(N, t) && pay(t);
+  const drink = () => { if (hp < rtl + .1 && pots) { pots--; hp = Math.min(1, hp + (o.pv || (typeof PV !== 'undefined' ? PV.h[0] : 50)) / Math.max(1, maxHp(h))); } };
   for (let n = 0; T < rounds && cur; n++, T += used / aspNow) { used = 1;   // v18.14：攻速快的人同樣時間出手比較多次
     const cd = N => n % (2 * N) === 2 * N - 1, cd3 = cd(3); for (const k in F) delete F[k]; mp = Math.min(MPX, mp + MPX * MP_AWAKE * (STEP / DAY_SEC * 24) / aspNow);   // v18.44：醒著每小時回 3%
     if (mpc && mpots > 0 && mp < mpc) { mpots--; mp = Math.min(MPX, mp + MP_POT_V); }   // v21.96：小瓶魔力 +15
@@ -537,8 +538,8 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
     const hit = (mul, cr0) => { if (!pure && Math.random() < Math.max(0, cur.ev - s.hit / 100)) return; let d = s.atk * rand(.8, 1.2) * mul * (br === 'sword' && hp < .5 ? 1.3 : 1);
       const cr = cr0 != null ? cr0 : Math.random() < (s.cri + (br === 'xbow' && L30 ? 10 : 0)) / 100; if (cr) d *= s.crd;
       if (br === 'fire') { d *= 1.15; poi = true; } if (br === 'priest' && cur.ud) d *= 2;
-      d *= 1 - cur.df * (br === 'xbow' && L30 ? 0 : br === 'lancer' && j >= 2 ? .5 : 1); if (cur.fx === 'shell' && chance(.2)) d *= .3; mhp -= d; };
-    const spl = d => { const nx = foes[fi]; if (nx) nx.hp -= d * (1 - nx.df); };   // 範圍技能：打到下一隻（排在後面的那隻）
+      d *= 1 - cur.df * (br === 'xbow' && L30 ? 0 : br === 'lancer' && j >= 2 ? .5 : 1); if (cur.fx === 'shell' && chance(.2)) d *= .3; mhp -= d; if (o.live && cur.fx === 'thorn') { if (st.imm > 0) st.imm--; else hp -= d * .03 * (s.tk || 1) / s.hp; } };   // o.live：仙人掌的刺、快倒下時先喝藥水，都跟畫面上打的一樣（只有怪物潮這樣算）
+    const spl = d => { const nx = foes[fi]; if (nx && !(o.live && nx.hd)) nx.hp -= d * (1 - nx.df); };   // 範圍技能：打到下一隻（排在後面的那隻）
     if (h.cls === 'mage' && tu(4, '火球')) hit(1.5, false); if (br === 'fire' && L30 && n % 2 === 1 && pay(L45 ? '隕石' : '爆炎')) { hit(L45 ? 1.6 : .8); spl(s.atk * (L45 ? 1.6 : .8) * 1.15 * .5); }
     if (br === 'hunter' && (F['箭雨'] || F['暴風箭雨'])) spl(s.atk * .8 * (L45 ? 4 : 2) * .5); if (br === 'sword' && L30 && F['旋風斬']) spl(s.atk * sw * .25);
     if (poi && br === 'fire') mhp -= cur.hp * .025 / aspNow / TEMPO;
@@ -579,8 +580,9 @@ function fightSim(h, s, foes, rounds, hp0, pots, rtl, o = {}){
     if (br === 'priest') hp = Math.min(1, hp + .01 / aspNow / TEMPO); if (br === 'knight' && L30) hp = Math.min(1, hp + .015 / aspNow / TEMPO);
     if (br === 'priest' && hp < .5 && st.heal) { st.heal--; hp = Math.min(1, hp + .25); }
     if (inj) break;
+    if (o.live) drink();
     if (hp <= 0) { if (br === 'knight' && L45 && st.guard) { st.guard = 0; st.imm = 3; st.sv = 1; hp = .01; if (FS_DRY) FS_DRY.g = 1; else h.grdMo = S.day; } else if (br === 'priest' && L45 && st.rev) { st.rev = 0; hp = .3; if (FS_DRY) FS_DRY.r = 1; else h.revMo = S.day; } else { nd = 1; break; } }
-    if (hp < rtl + .1 && pots) { pots--; hp = Math.min(1, hp + (typeof PV !== 'undefined' ? PV.h[0] : 50) / Math.max(1, maxHp(h))); }   // v21.96：小瓶血 +50（固定數字）   // v19.0：撤退線再多一成時喝
+    if (!o.live) drink();   // v21.96：小瓶血 +50（固定數字）   // v19.0：撤退線再多一成時喝
     if (hp < rtl + (o.p0 && rtl > 0 && pots <= 0 ? POT0_RT : 0) && !(st.imm > 0)) { rt = 1;   /* §D4-1b v23.09：委託（含離線）身上沒血量藥水也提早一成撤 */ inj = injByHp(hp); if (st.sv && inj === 'heavy') inj = 'light'; break; }   // v18.37：撤退時看剩多少血決定輕傷、重傷；v21.49：免傷還在先不撤
   }
   return { cleared:!cur && !nd && !rt, hp:Math.max(0, hp), light:inj === 'light', heavy:inj === 'heavy', nd, rt, pots, left:cur ? mhp / cur.hp : 0, kills, gold, mp, mpots };
@@ -591,13 +593,29 @@ const zMonS = (z, i) => { const m = zMon(z, i), k = sgM(); m.hp *= k; m.atk *= k
 const misMZ = o => o && o.defW && ZONES[o.mz] ? o.mz : o.z;
 const defPick = z => { if (!z) return 0;   /* 只開草原：照舊都是史萊姆 */ const x = Math.random(), i = MON2[z].findIndex(r => r[1] === (x < .45 ? '弱' : x < .8 ? '普通' : '偏強')); return i >= 0 ? i : 0; };   // 跟半夜闖村同一個比例；不出那區最強的怪
 const defMon = z => { const i = defPick(z), m = zMon(z, i); m.i = i; return m; };
+// §D6-2（方絢 12/23「不要勝率太高」→「可以」）：守村子的勝率訂目標，怪的強弱照他當下的實力調到差不多那個勝率。
+//   怪物潮：不準備 45%、只蓋柵欄 65%、全力準備 85%；半夜闖村 65%。算的時候當他滿魔力、藥水至少 4 瓶（最多算 10 瓶）、傷好一半：他有傷、藥水不到 4 瓶，真的打起來就比較容易輸
+const DEF_WIN = [.45, .65, .85], RD_WIN = .65, TUNE_POT = [4, 10];
+const defWin = P => DEF_WIN[P && P.fence ? (P.merc ? 2 : 1) : 0];
+const tuneHero = h => Object.assign({}, h, { hp:(1 + clamp(h.hp || 1, 0, 1)) / 2, mpv:maxMp(h), pots:clamp(potTot(h), ...TUNE_POT), potM:0, potL:0, pvT:defOpt(h).pv });
+// 怪物潮的試打跟村口真的打同一套：只有正在打的那隻還手（草原不圍攻）、藥水（血量、魔力）照他帶的大小瓶算、仙人掌的刺也算、快倒下時先喝藥水
+const defOpt = h => { const n = potTot(h); return { noMob:1, live:1, mpots:Math.round(((h.mpPots || 0) * PV.m[0] + (h.mpM || 0) * PV.m[1] + (h.mpL || 0) * PV.m[2]) / PV.m[0]), pv:h.pvT ? h.pvT : n ? ((h.pots || 0) * PV.h[0] + (h.potM || 0) * PV.h[1] + (h.potL || 0) * PV.h[2]) / n : PV.h[0] }; };
+// 找一個倍數，讓 win(倍數) 贏的機會差不多是 p：贏了就調強一點、輸了就調弱一點，越調越細，取後半段的平均
+function winTune(win, p, lo, hi, N = 260){ const a = Math.log(lo), b = Math.log(hi), dry = FS_DRY; let x = clamp(Math.log(1.5), a, b), sum = 0, c = 0;
+  try { for (let n = 0; n < N; n++) { FS_DRY = {}; x = clamp(x + (win(Math.exp(x)) ? 1 - p : -p) * Math.max(.04, .6 / (1 + n / 20)), a, b); if (n >= N / 2) { sum += x; c++; } } } finally { FS_DRY = dry; }
+  return Math.exp(sum / c); }
+// 怪物潮的隊伍：4 隻＋最後一隻那區的強敵（hd＝帶頭的，畫大 2 倍，map.js hdDraw）；k＝調過的倍數（o.mk）
+function defTeam(z, k, cell = 0){ const q = []; for (let n = 0; n < 5; n++) { const i = n < 4 ? defPick(z) : Math.max(0, MON2[z].findIndex(r => r[1] === '強敵')), m = zMon(z, i); m.i = i; m.cell = cell; m.hp *= k; m.atk *= k; if (n === 4) { m.hd = 1; m.nm = '帶頭的' + m.nm; } q.push(m); } return q; }
+const defTune = (h, z, p) => { const r = tuneHero(h); return winTune(k => simMission(r, { z:0, cell:0, mz:z, D:1, days:1, defW:1, mk:k }).ok, p, .3, 40); };
+// 出發去村口那一刻才調（o.wp＝目標勝率）：大潮時強 6%、退休的前代在村裡弱 5%，每次上下浮動 4%
+const defReady = (h, o) => { if (o.defW && o.wp && !o.mk) o.mk = defTune(h, misMZ(o), o.wp) * rand(.96, 1.04) * (surgeIs() ? 1.06 : 1) * (elderHelp() < 1 ? .95 : 1); };
 const zRand = z => { const x = Math.random(), i = x < .4 ? 0 : x < .7 ? 1 : x < (z === 2 ? .8 : .9) ? 2 : 3; return zMonS(z, i); };
 // v18.55：夥伴分兩種：戰鬥夥伴（compFights）一起打（live＝當場打時自己出手，不算進勇者攻擊；離線模擬照舊當成攻擊 × 1＋強度），村民照職業加一項能力（compApply）
 function missionStats(h, o, live){ const cn = o.comp && npc(o.comp), fc = cn && cn.alive && compFights(cn);
   const s = compApply(Object.assign({}, hStats(h)), cn && cn.alive ? cn : null), cm = (fc ? 1 + (cn.pw || 0) : 1);
   s.atk *= live && fc ? cm / (1 + (cn.pw || 0)) : cm; s.hp *= Math.sqrt(cm); return s; }
 // 委託：每天 4 隻該區的怪，最後一天多一隻頭目；難度 k＝委託難度 ÷ 該區建議戰力。魔王：照魔王的數字，最多打 2 天
-function simMission(h, o){
+function simMission(h, o){ defReady(h, o);
   const s = missionStats(h, o);
   if (o.boss || o.boss2) { const B = BOSS_ST[o.boss2 ? 1 : 0], f = o.rv ? o.D / BOSS.D : 1;
     const foes = [{ hp:B.hp * f, atk:B.atk * Math.sqrt(f), df:B.df, ev:0, sp:1, ud:B.ud, fx:'', boss:1, every:B.every, rage:B.rage }];
@@ -605,16 +623,17 @@ function simMission(h, o){
     for (let d = 0; d < 2; d++) { r = fightSim(h, s, foes, 13, hp, pots, rtLine(h, { boss:1, mine:1, big:1 })); if (r.cleared) return { ok:1, ...r }; if (r.nd || r.light || r.heavy || r.rt) break; foes[0].hp *= r.left; hp = Math.min(1, r.hp + .5); pots = r.pots; }
     return { ok:0, ...r };
   }
-  const z = o.z >= 0 ? misMZ(o) : 2, k = o.defW ? clamp(o.D / ZONES[z].D, .5, 4) : 1, road = o.z >= 0 && wqOk(o) && !wqCount(o) && !(o.lv && !o.lv.w) /* §演-7：趕路、找東西的照路上大約會碰到幾隻 */, days = road ? wqN(o) / 4 : o.nk ? o.nk / 4 : clamp(o.days || 3, 1, 6), q = [];   /* v22.53：夜裡的委託照 o.nk */   // v22.46：跟 lvInit 一樣，怪就是那層原本的
+  const z = o.z >= 0 ? misMZ(o) : 2, k = o.defW && !o.mk ? clamp(o.D / ZONES[z].D, .5, 4) : 1, road = o.z >= 0 && wqOk(o) && !wqCount(o) && !(o.lv && !o.lv.w) /* §演-7：趕路、找東西的照路上大約會碰到幾隻 */, days = road ? wqN(o) / 4 : o.nk ? o.nk / 4 : clamp(o.days || 3, 1, 6), q = [];   /* v22.53：夜裡的委託照 o.nk */   // v22.46：跟 lvInit 一樣，怪就是那層原本的
   if (road) wqRoad(o).forEach(([rz, rc, n]) => { for (let i = 0; i < n; i++) q.push(Object.assign(zRand(rz), { cell:rc })); });
+  else if (o.defW && o.mk) q.push(...defTeam(z, o.mk, o.cell || 0));
   else for (let d = 0; d < days; d++) { for (let i = 0; i < 4; i++) q.push(Object.assign(o.defW ? defMon(z) : zRand(z), { cell:wqOk(o) ? wqCell(o) : o.cell || 0 })); }   // v22.39：帶著委託那一層（怪物出手秒數）   // v19.0：任務頭目拿掉（C4）
   q.forEach(m => { m.hp *= k; m.atk *= 1 + (k - 1) / 2; });
   let hp = h.hp || 1, pots = potTot(h), r = null, left = q.slice(), kills = 0;
-  const info = why => ({ why, kills, total:q.length, foe:left[0] ? (left[0] === q[q.length - 1] ? '頭目' : '') + (left[0].nm || '') : '' });   // v18.22：失敗原因
+  const info = why => ({ why, kills, total:q.length, foe:left[0] ? (left[0] === q[q.length - 1] && !left[0].hd ? '頭目' : '') + (left[0].nm || '') : '' });   // v18.22：失敗原因
   for (let d = 0; d <= days; d++) {   // 打不完可以延長一天
-    r = fightSim(h, s, left, 13, hp, pots, rtLine(h, { mine:1 }), { siege:MOB_ON(o.defW ? o.z : z) ? 1 : 0, p0:1 });
+    r = fightSim(h, s, left, 13, hp, pots, rtLine(h, { mine:1 }), Object.assign({ siege:MOB_ON(o.defW ? o.z : z) ? 1 : 0, p0:1 }, o.defW ? defOpt(h) : null));
     if (r.cleared) return { ok:1, ...r };
-    if (r.light || r.heavy || r.nd || r.rt) { kills += r.kills || 0; left = left.slice(r.kills || 0); return { ok:0, ...r, light:r.light, heavy:r.heavy || (r.nd && chance(.6)), nd:r.nd && chance(.4), ...info('hp') }; }
+    if (r.light || r.heavy || r.nd || r.rt) { kills += r.kills || 0; left = left.slice(r.kills || 0); const nd = r.nd && !o.defW /* §D6-2：在村口倒下有村民抬走，只會重傷 */ && chance(.4); return { ok:0, ...r, light:r.light, heavy:r.heavy || (r.nd && !nd && (o.defW || chance(.6))), nd, ...info('hp') }; }
     kills += r.kills || 0; left = left.slice(r.kills || 0); if (left[0]) left[0] = Object.assign({}, left[0], { hp:left[0].hp * Math.max(.05, r.left || 1) }); hp = Math.min(1, r.hp + .5); pots = r.pots + (d % 2 ? 1 : 0);   // v18.22：原本這裡切錯，前一天打倒的怪沒拿掉
   }
   return { ok:0, ...r, ...info('time') };
@@ -637,10 +656,11 @@ const qRew = z => 2.2 * (z === 6 ? .85 : 1) * QPAY;   // v21.99（開發者 12/1
 // 離線沒有畫面：從目前的進度用模擬（fightSim）一次算完。不打的任務（採藥、秋收、村子裡的、地下委託、臥底）照舊。
 const lvOk = o => !!o && o.D > 0 && o.z >= 0 && !!ZONES[o.z] && !o.ug && !MSPOT[o.ag];
 function lvInit(h, o){
-  if (!lvOk(o) || o.lv) return; if (wqOk(o)) { wqInit(h, o); return; }   /* §演-7 方絢 12/23：怪一直都在，委託只決定去哪、做什麼 */ const z = misMZ(o), k = o.defW ? clamp(o.D / ZONES[z].D, .5, 4) : 1, q = [];   /* 檢查員 12/16：村口防衛戰（怪物潮）照舊用建議戰力調強 */   // v22.46（開發者 12/16 選甲「委託打的就是那層原本的怪」）：怪的強弱跟野外那層平常一樣，不再照委託難度另外調強調弱
+  if (!lvOk(o) || o.lv) return; if (wqOk(o)) { wqInit(h, o); return; }   /* §演-7 方絢 12/23：怪一直都在，委託只決定去哪、做什麼 */ defReady(h, o); const z = misMZ(o), k = o.defW && !o.mk ? clamp(o.D / ZONES[z].D, .5, 4) : 1, q = [];   /* 檢查員 12/16：村口防衛戰（怪物潮）照舊用建議戰力調強 */   // v22.46（開發者 12/16 選甲「委託打的就是那層原本的怪」）：怪的強弱跟野外那層平常一樣，不再照委託難度另外調強調弱
   if (o.boss || o.boss2) { const B = BOSS_ST[o.boss2 ? 1 : 0], f = o.rv ? o.D / BOSS.D : 1;
     q.push({ hp:B.hp * f, atk:B.atk * Math.sqrt(f), df:B.df, ev:0, sp:1, ud:B.ud, fx:'', boss:1, every:B.every, rage:B.rage }); }
   else if (o.ag === 'exam') { const e = zMon(z, 3); e.hp *= 1.5; e.atk *= 1.5; e.i = 3;   /* v21.06（開發者 12/9）：精英怪＝那區最強的怪 1.5 倍（跟守門一樣） */ e.el = 1; e.cell = o.cell || 0; q.push(e); }
+  else if (o.defW && o.mk) q.push(...defTeam(z, o.mk, o.cell || 0));   // §D6-2：4 隻＋帶頭的強敵，強弱已經調好（沒有 mk 的是舊存檔排著的，照舊）
   else if (o.defW) { for (let n = 0; n < 4; n++) { const m = defMon(z); m.cell = o.cell || 0; m.hp *= k; m.atk *= 1 + (k - 1) / 2; q.push(m); } }   // §D6-1：4 隻，一次一隻上來
   else { const days = o.nk ? o.nk / 4 : clamp(o.days || 3, 1, 6), oi =   /* v22.53：夜裡的委託隻數另外記（期限照一晚打幾隻拉長，隻數不跟著變多） */   /* v22.46：困難委託 4～6 週＝要打比較多隻 */ MON2[z].findIndex(r => ((o.monN || '') + (o.n || '')).includes(r[0]));   /* v21.99：夜怪委託名字寫夜行版，原本的怪名記在 monN */
     const mix = CELL_MIX[clamp(o.cell || 0, 0, 3)], pickI = () => { if (oi >= 0) return oi; let x = Math.random(), t = 0; for (; t < 3 && x >= mix[t]; t++) x -= mix[t]; const j = MON2[z].findIndex(r => r[1] === ['弱', '普通', '偏強', '強敵'][t]); return j >= 0 ? j : t; };   // v20.49（試跑：草原入口的找懷錶抽到稻草人，拖兩個月）：照委託那一層會出的怪抽
@@ -662,7 +682,7 @@ const lvDying = L => { const w = (L && L.dieEnd || 0) - performance.now(); retur
 function misK(n, z){ const h = H(); if (h && n > 0) { h.misKills = (h.misKills || 0) + n; wishKill(h, z, n); } return n; }
 // 「想去海岸冒險」這種心願：自己去打、接委託過去打都算（雪山試跑 12/23：原本委託打的不算，海岸打了三個多月還是 0）
 function wishKill(h, z, n = 1){ const w = h.wish; if (w && w.k === 'zone' && z === w.z) w.p += n; }
-function lvEnd(o, ok, res){ const L = o.lv; if (L.done) return;
+function lvEnd(o, ok, res){ const L = o.lv; if (L.done) return; if (o.defW && res && res.nd) res = Object.assign({}, res, { nd:0, heavy:1 });   /* §D6-2：在村口倒下有村民抬走，只會重傷 */
   // v22.39（開發者 12/16「明明還沒打到最後一下，直接跳出完成任務，怪物的死亡是以怪物死亡動畫跑完才計算」）：最後一隻的死亡動畫還在跑 → 先等，跑完才算完成（mStep 會再叫一次）；等的時候時間到也不算失敗
   if (ok && !L.endWait && !L.done) L.pkEnd = Math.max(performance.now(), L.dieEnd || 0) + 6000;
   if (!offline && lvDying(L)) { if (ok) L.endWait = 1; if (ok || (L.endWait && res && (res.why === 'time' || res.why === 'quit'))) return; }
@@ -670,8 +690,8 @@ function lvEnd(o, ok, res){ const L = o.lv; if (L.done) return;
   if (!ok && L.w) wqLost(H(), o);   // §演-7：帶到一半失敗
   if (!ok) { const c = L.q[L.fi]; o.res.kills = L.kills; o.res.total = L.total; o.res.foe = c ? (c.boss ? '魔王' : (c.head ? '頭目' : '') + (c.nm || '')) : ''; } }   // v18.22：記下打到第幾隻、對手是誰（失敗時說得出原因）
 // v18.22（11/30 21:25 開發者「沒有原因會不知道失敗的理由」）：失敗、撤退的原因
-function failWhy(h, o){ const r = o.res || {}, k = r.kills || 0, n = r.total || 0, pw = Math.round(power(h)), D = Math.round(misD(o) || 0), prog = n ? `打倒 ${k}／${n} 隻` : o.lv && o.lv.w ? wqTxt(o) : '';
-  const gap = D && pw < D ? `戰力 ${pwN(power(h))}，建議 ${pwN(misD(o))}` : '';
+function failWhy(h, o){ const r = o.res || {}, k = r.kills || 0, n = r.total || 0, pw = Math.round(power(h)), D = Math.round(misShow(o) || 0), prog = n ? `打倒 ${k}／${n} 隻` : o.lv && o.lv.w ? wqTxt(o) : '';
+  const gap = D && pw < D ? `戰力 ${pwN(power(h))}，建議 ${pwN(misShow(o))}` : '';
   if (r.why === 'quit') return r.by === 'hero' ? `${h.name}覺得太難，放棄了` : '老闆叫回來了';   // v18.52
   if (r.why === 'crop') return '農田的收成被怪物啃光了';   // v21.05
   if (r.why === 'vic') return typeof scnType === 'function' && scnType(o) === 'escort' ? '篷車被怪物打壞了' : '被救的人被怪物打傷了';
@@ -727,7 +747,7 @@ function mStep(){
     if (br === 'fire') { d *= 1.15; L.poi = 1; } if (br === 'priest' && cur.ud) d *= 2;
     d *= 1 - cur.df * (br === 'xbow' && L30 ? 0 : br === 'lancer' && j >= 2 ? .5 : 1); if (cur.fx === 'shell' && chance(.2)) d *= .3;
     L.mhp -= d; fx.hits.push({ d:Math.max(1, Math.round(d)), crit:cr, p:P, q:qN }); if (cur.fx === 'thorn') { if (h.grdN > 0) h.grdN--; else h.hp -= d * .03 * (s.tk || 1) / s.hp; } };
-  const spl = d => { const nx = L.q[L.fi + 1]; if (!nx) return; const v = d * (1 - nx.df); nx.pre = (nx.pre || 0) + v; const nm = sc.mobs.find(m => m.fi === L.fi + 1 && !m.kt); if (nm) fx.hits.push({ d:Math.max(1, Math.round(v)), p:[nm.x, nm.y], aoe:1, q:1, m:nm }); };   // 範圍技能：打到排在後面那隻
+  const spl = d => { const nx = L.q[L.fi + 1]; if (!nx || nx.hd /* §D6-2：帶頭的還沒上來 */) return; const v = d * (1 - nx.df); nx.pre = (nx.pre || 0) + v; const nm = sc.mobs.find(m => m.fi === L.fi + 1 && !m.kt); if (nm) fx.hits.push({ d:Math.max(1, Math.round(v)), p:[nm.x, nm.y], aoe:1, q:1, m:nm }); };   // 範圍技能：打到排在後面那隻
   if (h.cls === 'mage' && tryUse(4, '火球')) hit(1.5, false);
   if (br === 'fire' && L30 && n % 2 === 1 && use(L45 ? '隕石' : '爆炎')) { hit(L45 ? 1.6 : .8); spl(s.atk * (L45 ? 1.6 : .8) * 1.15 * .5); }
   if (br === 'hunter' && (FIRED['箭雨'] || FIRED['暴風箭雨'])) spl(s.atk * .8 * (L45 ? 4 : 2) * .5);
@@ -798,10 +818,10 @@ function lvFinish(h, o, nd){ const L = o.lv; if (L && L.endWait && !L.done) { L.
   const esc = typeof withPerson === 'function' ? withPerson(o) : typeof scnType === 'function' && scnType(o) === 'escort';   // v18.38：護送類沒有時間限制，算到打完或失敗；v22.05：救援、守衛伐木工人也是，而且不撤退
   const tmd = typeof tmKind === 'function' ? tmKind(o) : null;
   for (let d = 0; d < (nd != null ? nd : esc || tmd === 'open' ? 30 : tmd === 'timed' ? (offline ? tmEst(o) : 1) : Math.max(1, h.actDays || 1) + (L.ext ? 0 : 1)); d++) {   // 限時：離線照預計月數算、線上只補今天，不多給一天
-    r = fightSim(h, s, left, 13, hp, pots, esc && typeof withPerson === 'function' && withPerson(o) ? 0 : rtLine(h, { boss:o.boss || o.boss2, mine:1, big:o.boss || o.boss2 }), { p0:!(o.boss || o.boss2), mpots:h.mpPots || 0, z:o.z, cell:o.cell || 0, siege:!(o.boss || o.boss2) && MOB_ON(o.z) }); h.mpv = r.mp; if (typeof statPot === 'function') statPot('puM', (h.mpPots || 0) - (r.mpots || 0)); h.mpPots = r.mpots;   // v18.44：魔力、魔力藥水帶過去
+    r = fightSim(h, s, left, 13, hp, pots, esc && typeof withPerson === 'function' && withPerson(o) ? 0 : rtLine(h, { boss:o.boss || o.boss2, mine:1, big:o.boss || o.boss2 }), { ...(o.defW ? defOpt(h) : null), p0:!(o.boss || o.boss2), mpots:h.mpPots || 0, z:o.z, cell:o.cell || 0, siege:!(o.boss || o.boss2) && MOB_ON(o.z) }); h.mpv = r.mp; if (typeof statPot === 'function') statPot('puM', (h.mpPots || 0) - (r.mpots || 0)); h.mpPots = r.mpots;   // v18.44：魔力、魔力藥水帶過去
     if (r.cleared) { drop(L.q.length - fi0); L.kills = (L.kills || 0) + misK(L.q.slice(L.fi).filter(m => !m.ext).length, o.z); lvEnd(o, true); return; }
     const tk = n => L.q.slice(L.fi, L.fi + n).filter(m => !m.ext).length;   // v22.46：只算目標那種
-    if (r.light || r.heavy || r.nd || r.rt) { drop(kd + (r.kills || 0)); L.kills = (L.kills || 0) + misK(tk(r.kills || 0), o.z); L.fi = Math.min(L.q.length - 1, L.fi + (r.kills || 0)); lvEnd(o, false, { why:'hp', light:r.light ? 1 : 0, heavy:r.heavy || (r.nd && chance(.6)) ? 1 : 0, nd:r.nd && chance(.4) ? 1 : 0 }); return; }
+    if (r.light || r.heavy || r.nd || r.rt) { drop(kd + (r.kills || 0)); L.kills = (L.kills || 0) + misK(tk(r.kills || 0), o.z); L.fi = Math.min(L.q.length - 1, L.fi + (r.kills || 0)); lvEnd(o, false, { why:'hp', light:r.light ? 1 : 0, heavy:r.heavy || (r.nd && (o.defW /* §D6-2 */ || chance(.6))) ? 1 : 0, nd:r.nd && !o.defW && chance(.4) ? 1 : 0 }); return; }
     if (L.q.slice(L.fi + r.kills).every(m => m.ext)) { drop(kd + r.kills); L.kills = (L.kills || 0) + misK(tk(r.kills), o.z); lvEnd(o, true); return; }   // v22.46：目標都打完了
     kd += r.kills; L.kills = (L.kills || 0) + misK(tk(r.kills), o.z); L.fi = Math.min(L.q.length - 1, L.fi + r.kills); left = left.slice(r.kills); if (left[0]) left[0].hp *= Math.max(.05, r.left || 1); hp = Math.min(1, r.hp + .5); pots = r.pots;
   }

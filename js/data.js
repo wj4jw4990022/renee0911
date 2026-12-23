@@ -126,6 +126,7 @@ const cellOpen = z => (S && S.cellOpen && S.cellOpen[z]) || 0;
 // §I4-4-潮（方絢 12/23）：魔物大潮那 3 個月，野外和委託的怪血、攻擊 ×1.2；打怪的經驗、金幣和素材、寶箱的機率 ×1.5。守門、升格考核、魔王、副本、半夜闖進村子的怪不算；村口防衛戰照舊 1.5 倍，掉的一樣 ×1.5
 const SURGE_M = 1.2, SURGE_X = 1.5, SURGE_D = 1.2;   // SURGE_D：建議戰力跟著怪真正變強的倍數寫（原本 1.5，怪其實沒變強，他只會白白躲去淺的地方）
 const surgeIs = () => !!(S && S.surge > S.day && !(S.surgeW && dk() >= S.surgeW)), sgM = () => surgeIs() ? SURGE_M : 1, sgX = () => surgeIs() ? SURGE_X : 1, sgD = () => surgeIs() ? SURGE_D : 1;
+const misShow = o => o && o.defW && o.pD ? o.pD : misD(o);   // §D6-2：卡片上給你看的建議戰力，怪物潮照勝率寫；他肯不肯去、壓力、名聲照舊看 misD
 const misD = o => o && o.D ? o.D * (o.z >= 0 && !o.boss && !o.boss2 && !o.rv && !o.defW && !o.defB && !o.ug && o.ag !== 'exam' && o.kind !== 'gate' && (o.lv ? o.lv.sg : surgeIs()) ? SURGE_D : 1) : 0;   // 委託寫的建議戰力：大潮時跟地圖上一樣乘 1.2；存著的 o.D 不動（完成經驗照平常的算）
 const defD = z => zD(z) / sgD() * (surgeIs() ? 1.5 : 1);   // 村口防衛戰（怪物潮）遇到大潮：照舊強 1.5 倍
 const cellD = (z, c) => ZONES[z].D * CELL_D[c] * sgD() * (S && S.weather === 'storm' ? 1.25 : S && S.weather === 'snow' ? 1.1 : 1);
