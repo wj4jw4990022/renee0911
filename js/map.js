@@ -4024,9 +4024,9 @@ function drawBuyFx(f, now, sx, sy, a, bt){
     ctx.save(); ctx.globalAlpha = fade * Math.min(1, e / 120); ctx.translate(cx, y + H / 2); ctx.scale(pop, pop); ctx.translate(-cx, -(y + H / 2));
     // 沒有底：圖示描彩色邊（深色一圈在最外面），數字描粗邊
     let ix = x0 + 2; const I = it.src ? buySrc(it.src) : it.ic ? buyImg(it.ic) : null;
-    if (I) { const [im, iw, ih] = I, spin = it.ic === '金幣' && e < 560 ? Math.max(.15, Math.abs(Math.cos(e / 560 * Math.PI * 2))) : 1, iy = Math.round(y + (H - ih) / 2), dk = buySil(im, '#3b2616'), cl = buySil(im, BUY_RING[it.bad ? 'bad' : 'good']);
+    if (I) { const [im, iw, ih] = I, spin = it.ic === '金幣' && e < 560 ? Math.max(.15, Math.abs(Math.cos(e / 560 * Math.PI * 2))) : 1, iy = Math.round(y + (H - ih) / 2), dk = buySil(im, '#3b2616'), cl = buySil(im, f.wk != null ? '#3b2616' /* §E1-2-1 v23.14（細跑第 10 條，方絢 12/23）：進倉庫的東西整圈深色粗邊，不描亮綠 */ : BUY_RING[it.bad ? 'bad' : 'good']);
       ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(ix + iw / 2, 0); ctx.scale(spin, 1); const ox = -iw / 2;
-      for (let dx = -3; dx <= 3; dx++) for (let dy = -3; dy <= 3; dy++) if (Math.max(Math.abs(dx), Math.abs(dy)) === 3 && Math.abs(dx) + Math.abs(dy) < 6) ctx.drawImage(dk, ox + dx, iy + dy, iw, ih);
+      if (f.wk == null) for (let dx = -3; dx <= 3; dx++) for (let dy = -3; dy <= 3; dy++) if (Math.max(Math.abs(dx), Math.abs(dy)) === 3 && Math.abs(dx) + Math.abs(dy) < 6) ctx.drawImage(dk, ox + dx, iy + dy, iw, ih);
       for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) if ((dx || dy) && Math.abs(dx) + Math.abs(dy) <= 3) ctx.drawImage(cl, ox + dx, iy + dy, iw, ih);
       ctx.drawImage(im, ox, iy, iw, ih); ctx.restore(); ix += iw + 2; }
     else if (it.nm) { fxText(it.nm, ix + ctx.measureText(it.nm).width / 2, y + H / 2 + 1, '#fff6d8', 12, 1); ix += ctx.measureText(it.nm).width; }
