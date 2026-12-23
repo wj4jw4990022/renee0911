@@ -229,9 +229,10 @@ function of5Month(h){ const L = k => S.office[k] || 0, mo = S.day % 12, yr = Mat
   if (clinicLv() >= 5 && S.clinicFree !== yr && (hasP(h, 'scar') || hasP(h, 'side')) && !careHas('crehab') && careFree(h)) { S.clinicFree = yr; careQ('crehab', { paid:0, free:1 }); ev('good', '診所', '診所說今年免費幫他做一次復健（事務所捐的）'); }
 }
 // 招待所 5 級：故事線最後一章，神秘客人上門（一條線一次）
-{ const s0 = stTick; stTick = function(){ s0(); if (!S || (S.office.guest || 0) < 5) return;
+function stMyst(){ if (!S || (S.office.guest || 0) < 5) return;
     for (const k in STORY) { const s = stS(k), D = STORY[k]; if (s.on && !s.op /* §故-2-3-演：開頭演過才來 */ && s.ch === D.ch.length - 1 && !s.myst) { s.myst = 1; S.gStay = { until:dk() + 1, myst:1 }; addFame(10);
-      ev('good', '神秘客人', `一位戴兜帽的客人住進招待所頂樓套房，留下一句：「${D.n}的最後一章，我也在看著。」（名聲 +10）`); break; } } }; }
+      ev('good', '神秘客人', `一位戴兜帽的客人住進招待所頂樓套房，留下一句：「${D.n}的最後一章，我也在看著。」（名聲 +10）`); break; } } }
+{ const s0 = stTick; stTick = function(){ s0(); stMyst(); }; }   // 每個月初看一次；整頁動畫的那幾條，開頭演完交出委託時也看一次（storyplay.js stvGive），不然當月做完就錯過了
 // ================= 村子裡看得到 =================
 // 後院練習：他站在事務所旁邊揮武器（跟鬥技場自主練習同一套動作）
 { const a0 = arenaMode; arenaMode = function(h){ const r = a0(h); if (r) return r; if (heroMap(h) === 'vil' && !V.inside && !V.mv && V.x != null && lzAt(h, 'ytrain')) return { kind:'train', fight:true }; return null; }; }
