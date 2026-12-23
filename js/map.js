@@ -3660,7 +3660,7 @@ function stagePlace(s, h, o, now, gm, run){ const L = o.lv; stageLay(s, h, o); i
   if (first) mobFade(amb.filter(e => !e.u || e.real || !s.mobs.some(m => m.x === e.x && m.type === e.t && !m.born)), now);   // 換掉的、沒接到的原地淡出
   s.built = 1; }
 // 守衛：站在路上的怪，一波 2～3 隻（離他守的地方最近的那幾隻）走過來啃農田，打完喘口氣再來下一波
-function stageWave(s, h, o, now, gm, run){ const L = o.lv; if (ELX) run = false; if (!run || L.done) return;   /* 檢查員 12/16：跟精英、寶箱怪打的時候不放怪 */ const live = s.mobs.filter(m => !m.kt && !m.fl && m.fi != null);
+function stageWave(s, h, o, now, gm, run){ const L = o.lv; if (ELX) run = false; if (!run || L.done || L.endWait) return;   /* 檢查員 12/16：跟精英、寶箱怪打的時候不放怪 */ const live = s.mobs.filter(m => !m.kt && !m.fl && m.fi != null);
   const post = s.sx + (s.farm ? -34 : L.crop != null ? 24 : 0);   // 他守的位置（跟 stageGoal 同一點）
   if (!s.wN && (Math.abs(h.x - post) > 40 || Math.abs(h.y - (s.sy + 4)) > 14)) return;   // v21.87：他走到位置了，第一批才來（不然人還沒到，田先被啃）
   // v22.46（開發者 12/16「守護農田是因為怪物被農田吸引而靠近，不是特地生成怪物一波一波來」，看草圖「守田可以」）：不再一批一批放，
@@ -3696,7 +3696,8 @@ function stageMove(s, h, o, now, sdt, run){ if (ELX || s.rv /* §F4-找：翻到
     else if (T != null) { w = T + (m.x >= T ? 1 : -1) * 4; sp = 9; if (Math.abs(m.x - w) < 3) { m.bite = 1; if (L.crop != null) bite++; } }
     else w = m.home + Math.sin(now / 1800 + m.ph) * 3;
     w = clamp(w, s.R[0] + 6, s.R[2] - 6); const dx = w - m.x; m.vx = Math.abs(dx) > .6 ? Math.sign(dx) : 0; if (m.vx) m.x += Math.sign(dx) * Math.min(Math.abs(dx), sp * mv); });
-  if (!run || !bite || L.done || L.endWait) return; /* 都打贏了、等他撿寶箱：怪不再咬人、啃田 */ const dmg = 2.2 * sdt * bite;
+  if (L.endWait) { s.mobs.forEach(m => { m.bite = 0; }); return; }   /* 都打贏了、等他撿寶箱：怪不再咬人、啃田 */
+  if (!run || !bite || L.done) return; const dmg = 2.2 * sdt * bite;
   if (T != null && L.crop != null) { L.crop = Math.max(0, L.crop - dmg); s.cHurt = now; if (L.crop <= 0) { lvEnd(o, false, { why:'crop' }); say(pickS(['……農田被啃光了', '來不及了，作物都沒了'])); } }
   else if (ex != null && L.vhp != null) { L.vhp = Math.max(0, L.vhp - dmg * 1.3); s.vHurt = now; if (L.vhp <= 0) lvEnd(o, false, { why:'vic' }); } }
 // 救援：先走到最裡面找到人，再帶他走回出口（人跟在他後面）

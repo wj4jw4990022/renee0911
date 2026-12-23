@@ -128,8 +128,9 @@ function f4Go(k){ const i = (S.f4P || []).findIndex(x => x.k === k); if (i < 0) 
   S.f4P.splice(i, 1); F4_HUSH = it.see ? 1 : 0;
   try { if (k === 'plague') plagueHit(h, 1); else if (k === 'surge') surgeOn(it.see, it.d); else if (k === 'rvup') { if (!S.rv) rvBorn(h); } else if (S.rv && S.day > S.rv.until) rvRaze(); } finally { F4_HUSH = 0; } save(); }
 const f4Wait = () => !!(lzTwo() || S.tourShow || S.tour && (S.tour.wait || S.tour.y === curY() && S.day % 12 === 9));   // 你正陪他、武鬥大會那陣子：先等
-const f4Hr = (k, w = 0) => { const t = hourOf(), h = H(); return t >= (h.dlyHang === dk() ? 11 : 6.7) /* 吃完早餐；宿醉賴床那天等他起來 */ && t < (k === 'plague' ? 20 : w >= 2 ? 20.5 : 17); };   // 天色會變的三段在白天演；等了兩週還沒機會（一直出遠門），傍晚回村也演
-{ const k0 = lfeOk; lfeOk = function(it, h){ if (!F4_K.includes(it.k)) return k0(it, h); if (!k0(it, h) || !(S.f4P || []).some(x => x.k === it.k)) return false; if (it.k === 'plague' && it.hid !== h.gen) return false; if (it.k === 'rvin' && !S.rv) return false;   // 等的時候他把魔王打倒了：不演
+const f4Hr = (k, w = 0) => { const t = hourOf(), h = H(); return t >= (h.dlyHang === dk() && h.act === 'hunt' ? 11 : 6.7) /* 吃完早餐；宿醉賴床那天等他起來 */ && t < (k === 'plague' ? 20 : w >= 2 ? 20.5 : 17); };   // 天色會變的三段在白天演；等了兩週還沒機會（一直出遠門），傍晚回村也演
+{ const k0 = lfeOk; lfeOk = function(it, h){ if (!F4_K.includes(it.k)) return k0(it, h); if (it.k === 'rvin' && h.mission && (h.mission.defB || h.mission.rv)) it.at = Math.max(it.at, dk());   /* 正在擋牠、討伐牠：等的期限從打完那週才算 */
+  if (!k0(it, h) || !(S.f4P || []).some(x => x.k === it.k)) return false; if (it.k === 'plague' && it.hid !== h.gen) return false; if (it.k === 'rvin' && !S.rv) return false;   // 等的時候他把魔王打倒了：不演
   it.hr = f4Hr(it.k, dk() - it.at) && !f4Wait() && !(S.lfeQ || []).some(x => x.k === 'first') /* 新勇者第一天先演 */ && S.f4Wk !== dk() && !(it.k === 'rvin' && h.mission && (h.mission.defB || h.mission.rv)) ? 0 : 99; return true; }; }   // 一週最多演一段
 // 早上正要出門、人在屋裡都可以演（跟新勇者第一天同一套）
 function f4Pend(){ if (!S || offline || !S.f4P || !S.f4P.length || LFE) return; const h = H(); if (!h || (S.lfeQ || []).some(x => x.k === 'first')) return;   // 新勇者第一天先演
@@ -141,9 +142,9 @@ function f4AskTick(){ const A = S && S.plgAsk; if (!A || offline || LFE) return;
   if (t - F4_QT < 4000 || !(V.inside === bedPlace(h) || heroMapRaw(h) !== 'vil' || dk() > A.at)) return; S.plgAsk = null; plagueAsk(A.cost); save(); }
 { const t0 = lfeTick; lfeTick = function(){ try { f4Pend(); f4AskTick(); } catch (e) { console.error(e); } return t0.apply(this, arguments); }; }
 { const e0 = lfeEnd; lfeEnd = function(){ const L = LFE, k = L && L.k, on = F4_K.includes(k), ex = V.exiting; if (on) S.f4Wk = dk(); if (on) (S.f4P || []).forEach(x => { if (x.k === k) x.see = 1; });
-  const r = e0.apply(this, arguments); if (on && !offline) { if (ex) V.lastRaw = 'vil'; f4Go(k); const h = H(); if (hourOf() < 7 && ['hunt', 'mission'].includes(h.act) && !h.leg) { V.f4St = dk(); VD.__f4 = V.x; VT.__f4 = V.t || 0; } } return r; }; }
+  const r = e0.apply(this, arguments); if (on && !offline) { if (ex) V.lastRaw = 'vil'; f4Go(k); const h = H(); if (hourOf() < 7 && ['hunt', 'mission'].includes(h.act) && !h.leg && h.dlyHang !== dk()) { V.f4St = dk(); VD.__f4 = V.x; VT.__f4 = V.t || 0; } } return r; }; }
 // 早上演完還沒到出門的時間：在村口等一下就直接出門，不要先往家走再掉頭
-{ const g0 = vilGoal; vilGoal = function(h){ const g = g0(h); return V.f4St === dk() && hourOf() < 7 && ['hunt', 'mission'].includes(h.act) && !h.leg && !V.exiting && VD.__f4 != null ? ['__f4', 0] : g; }; }
+{ const g0 = vilGoal; vilGoal = function(h){ const g = g0(h); return V.f4St === dk() && hourOf() < 7 && h.dlyHang !== dk() && ['hunt', 'mission'].includes(h.act) && !h.leg && !V.exiting && VD.__f4 != null ? ['__f4', 0] : g; }; }
 // 流行病那幾週：三個村民裡有一個戴口罩，偶爾咳
 const f4No = n => { let a = 7; for (const c of String(n.id)) a = (a * 31 + c.charCodeAt(0)) % 9973; return a; };
 const f4Ill = n => S.plgWk > dk() && f4No(n) % 3 === 0;
