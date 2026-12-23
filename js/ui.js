@@ -291,7 +291,7 @@ const qTot = q => qMs(q);
 // v21.14（開發者 12/9 手機截圖：剩 48 金還能選「只蓋柵欄（800 金）」，選了柵欄沒蓋也沒說）：要花錢的回答，錢不夠就灰掉、寫「錢不夠」
 function optCost(t){ const m = String(t).match(/^花\s*([\d,]+)\s*金/) || String(t).match(/^付罰金\s*([\d,]+)/) || String(t).match(/([\d,]+)\s*金）?$/) || String(t).match(/（(?:事務所出\s*)?([\d,]+)）$/);   /* v21.92：「包大包的（事務所出 300）」也要認得出價錢 */ return m ? +m[1].replace(/,/g, '') : 0; }
 // 問的那句寫了價錢（例：「可以拿去磨嗎？（80 金）」），第一個回答就是答應花錢的那個
-const optPoor = (t, q, i) => { const c = optCost(t) || (q && i === 0 && !/金/.test(t) ? optCost(q.text) : 0); return c > 0 && c > (S.gold || 0); };   // v21.17：不花錢的選項永遠不灰（錢是負的時候也一樣）
+const optPoor = (t, q, i) => { if (/^借高利貸/.test(t)) return false;   /* §I4-4 方絢 12/23：1,500 是拿到的錢，不是要付的，原本被當成付錢變灰 */ const c = optCost(t) || (q && i === 0 && !/金/.test(t) ? optCost(q.text) : 0); return c > 0 && c > (S.gold || 0); };   // v21.17：不花錢的選項永遠不灰（錢是負的時候也一樣）
 function optTx(t){ const m = String(t).match(/^([^（]+?)（([^（）]+)）$/); if (!m) return [t, '']; return /\d/.test(m[2]) ? [m[1] + '・' + m[2], ''] : [m[1], m[2]]; }
 // v20.83（開發者 12/7 選「他停下、頭上冒！、說一句開場，選項才浮上來」）：他自己問的題，先「！」→ 開場一句 → 1.3 秒後才出選項（大事、劇場、旁白題照舊）
 const QI = { q:null, t:0, line:'' }, QI_MS = 1300, QI_LINES = ['老闆，問你一下——', '欸，老闆——', '老闆，有件事……', '那個……老闆？', '老闆，你聽我說——'];
@@ -805,7 +805,7 @@ const HINT = {
       [a === 'unfair' ? '名聲傷害減半、口碑 +2、信任 -10、心情 -15' : a === 'shrug' ? '名聲傷害減半、口碑 +2、信任 -2' : '名聲傷害減半、口碑 +2、信任 +3', '名聲傷害只剩一成，三成機率之後又爆', a === 'unfair' ? '信任 -40、口碑 -12，一半機率他會離開' : '信任 -30、口碑 -12，四成機率他會離開', `名聲多扣三成、口碑 +6、信任 +${a === 'unfair' ? 20 : a === 'shrug' ? 8 : 15}${a === 'unfair' && !d.fake && h.trust >= 90 ? '；三成機率之後被拆穿' : ''}`, '大約六成會贏：對方賠錢、名聲掉；輸了你賠錢']]; },
   family:(d, h) => [['他會趕回去，大概來得及', '可能來不及見最後一面', '他會恨你'], ['回家 2 週、信任 +8', '一半機率沒趕上：心情 -30、信任 -10', '信任 -20 以上，一半機率家人就這樣走了']],
   plague:(d, h) => [['他會很快好起來', '可能惡化'], ['健康 +40、信任 +6', '三成五機率惡化，嚴重時可能病逝']],
-  crisis:(d, h) => [['設施會少一級', '之後每月要還錢', '事務所從頭開始'], ['賣掉等級最高的設施，拿回一半的錢', `拿到 1,500，之後每月還 ${LOAN_PAY}，共 2,200`, '名聲、設施、代表作全部歸零']],
+  crisis:(d, h) => [[/* §I4-4：旁白在問，不看信任，一律寫清楚（evPage 用第二組） */'設施會少一級', '之後每月要還錢', '事務所從頭開始'], [Object.values(S.office).some(v => v > 0) ? '賣掉等級最高的設施，拿回一半的錢' : '沒有設施可以賣，會改成借高利貸', `拿到 1,500，之後每月還 ${LOAN_PAY}，共 2,200`, '名聲、設施、代表作全部歸零']],
   reveal:(d, h) => [['他會很開心', '他會受傷', '他會很壓抑'], ['信任 +10、心情 +10', '信任 -8', '心情 -10、壓力 +8，「忠於自己」的遺憾變重']],
   raid:(d, h) => { const r = power(h) * sgD() / zD(Math.min(topZ(), bestSafeZone() + 1)), p = Math.round(clamp(.35 + r * .4 + (isFr('mayor') ? .1 : 0), .2, .9) * 100); return [['可能受傷，守住了會很有名', '村子可能有人遇害'], [`守住的機率約 ${p}%，失敗會受傷`, '三成五機率有村民遇害']]; },
   tStrat:(d, h) => [['比較不容易受傷', '一般打法', '比較容易贏，也容易重傷'], ['戰力 ×0.9，輸了兩成會受傷', '戰力 ×1，輸了四成會受傷', '戰力 ×1.15，輸了七成會受傷、更容易重傷']],
@@ -822,7 +822,7 @@ function evPage(){
   const q = S.q; if (!q || !BIG_Q.has(q.key) || evShown === q || offline || $('end').classList.contains('on') || $('dying').classList.contains('on')) return;
   evShown = q; const h = H(), sys0 = q.text.startsWith('（'), [tt, bg0] = EVT[q.key] || ['大事', '#22283a'], bg = bg0;
   // v17.76 大事件新版（design-wip design/ui/草圖_大事件.png）：事件色場景＋大大的勇者＋表情泡泡；粗框紙卡、金框選項、和主畫面一樣的倒數條
-  const tot = qTot(q), rem = q.rem != null ? q.rem : tot, lv = h.trust >= 70 ? 2 : h.trust >= 40 ? 1 : 0, hs = HINT[q.key] ? HINT[q.key](q.data || {}, h) : null;
+  const tot = qTot(q), rem = q.rem != null ? q.rem : tot, lv = q.key === 'crisis' || h.trust >= 70 ? 2 : h.trust >= 40 ? 1 : 0, hs = HINT[q.key] ? HINT[q.key](q.data || {}, h) : null;
   $('evp').innerHTML = `<div class="evs" style="background:${bg}">
       <div class="pb evtag"${TIPA('驚嘆', tt, '要你做決定的大事')}>${IC('驚嘆', 2)}<b>${tt}・${esc(h.name)}</b></div>
       <div class="pb evdue"${TIPA('時間', '還能想多久', '過了這幾個月沒回答，' + pron(h) + '會自己決定')}>${IC('時間', 2)}<b>${typeof qWaits === 'function' && qWaits(q) ? '等你回答' : `剩 ${Math.max(0, q.until - S.day) + 1} 月`}</b></div>
@@ -830,7 +830,7 @@ function evPage(){
     <div class="evb">
       ${q.key === 'scandal' && q.data && q.data.si != null && typeof scNewsHTML === 'function' ? scNewsHTML(q.data, h) : q.key === 'scandal' && q.data && q.data.head ? `<div class="pb ns evnews"${TIPA('近況', '報紙', '外面現在在傳的事')}>${IC('近況', 2)}<b>${esc(q.data.head)}${q.data.leak ? '。而且有人爆料你花錢壓新聞' : ''}</b></div>` : ''}
       <div class="pb ns evbox">${sys0 ? '' : `<span class="evn">${esc(h.name)}</span>`}<div>${esc(sys0 ? q.text.replace(/^（|）$/g, '') : q.text)}</div></div>
-      ${hs ? `<div class="evh"><span class="num s"${TIPA('信任', trustTxt(h), '信任 40 以上才會說後果，70 以上會說清楚' + (q.key === 'scandal' ? '；90 以上看得出他是不是在說謊' : ''))}>${IC('信任', 2)}</span><span class="mu f14">${q.key === 'scandal' && q.data && q.data.att === 'unfair' && h.trust >= 90 ? (q.data.fake ? '他看起來是真的冤枉' : '他眼神有點閃躲') : ['看不出後果', '只透露大概', '把話說清楚了'][lv]}</span><span${TIPA('問號', '他說了多少', '他說的話透露多少，看他信不信任你：信任 40 以上才會說後果，70 以上會說清楚。')}>${IC('問號', 2)}</span></div>` : ''}
+      ${hs && q.key !== 'crisis' ? `<div class="evh"><span class="num s"${TIPA('信任', trustTxt(h), '信任 40 以上才會說後果，70 以上會說清楚' + (q.key === 'scandal' ? '；90 以上看得出他是不是在說謊' : ''))}>${IC('信任', 2)}</span><span class="mu f14">${q.key === 'scandal' && q.data && q.data.att === 'unfair' && h.trust >= 90 ? (q.data.fake ? '他看起來是真的冤枉' : '他眼神有點閃躲') : ['看不出後果', '只透露大概', '把話說清楚了'][lv]}</span><span${TIPA('問號', '他說了多少', '他說的話透露多少，看他信不信任你：信任 40 以上才會說後果，70 以上會說清楚。')}>${IC('問號', 2)}</span></div>` : ''}
       ${q.key === 'scandal' && q.data && q.data.si != null && typeof scCluesHTML === 'function' ? scCluesHTML(q.data, h) : ''}
       <div class="evo">${q.opts.map((o, i) => { const pr = optPoor(o, q, i); return `<button class="pb au opt2${pr ? ' qpoor' : ''}" data-ea="${i}"${pr ? ' aria-disabled="true"' : ''}><b>${esc(optTx(o)[0])}</b>${pr ? '<small class="cr">錢不夠</small>' : ''}${hs && lv && hs[lv - 1][i] ? `<small class="${lv === 2 ? 'cg' : 'co'}">${esc(hs[lv - 1][i].replace(/他/g, pron(h)))}</small>` : ''}</button>`; }).join('')}</div>
       <div class="qtime evq"${TIPA('時間', '限時回答', `時間到了，${pron(h)}會自己決定`)}>${IC('時間', 2)}<span class="pbar"><i id="evBar" style="width:${rem / tot * 100}%"></i></span><b id="evCd">${Math.ceil(rem / 1000)} 秒</b></div>
