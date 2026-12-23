@@ -129,43 +129,34 @@ function bigOpen(no, ctx = {}){ const h = H(), E = no === 23 && (ctx.flags || []
   let ops = null; if (!op && E.openP) { ops = Object.entries(E.openP).map(([k, L]) => !L.length ? null : /進門|想要|心情|想不想去|現在|態度/.test(k) ? bigFresh(L.flatMap(x => { const v = condScore(x.c, ctx); return v <= 0 ? [] : v >= 2 ? [x, x, x] : [x]; })) : pickBr(L, ctx)).filter(x => x && x.t).map(x => x.t); if (ops.length) op = ops[0]; else ops = null; }   // v22.59：開場分幾句講（進門 → 多久 → 這段時間 → 想要），每組挑對得上的一句；進門、想要、心情、想不想去、現在這幾組從所有對得上的裡挑（有條件的機會大三倍），講事實的那幾組（多久、這段時間、怎麼傷的……）一定先講真的情況
   if (ctx.op1) { if (ops) ops[0] = ctx.op1; else ops = [ctx.op1]; }   // §A1-4 離線-6：補問的那次，進門那句換成「你不在的時候……」
   if (!op) op = E.open.length ? pick(E.open) : (E.openBy ? Object.values(E.openBy)[0] : '……');
-  const d = document.createElement('div'); d.id = 'thea'; d.innerHTML = `<canvas id="thCv"></canvas><div class="thTop"><div class="thT"><small>事務所・大事</small><b>${esc(E.n.replace(/（.*?）/g, ''))}</b></div><button class="thb" id="thLater">${IC('時間', 2)}<small>晚點再談</small></button><button class="thb" id="thLog">${IC('近況', 2)}<small>紀錄</small></button></div><div class="thOpts" id="thOpts"></div><div class="thSub" id="thSub"></div>`;
+  const d = document.createElement('div'); d.id = 'thea'; d.innerHTML = `<canvas id="thCv"></canvas><div class="thTop"><div class="thT"><small>事務所・大事</small><b>${esc(E.n.replace(/（.*?）/g, ''))}</b></div><button class="thb" id="thLater">${IC('時間', 2)}<small>晚點再談</small></button><button class="thb" id="thLog">${IC('近況', 2)}<small>紀錄</small></button></div><div class="thPan" id="thPan"><div class="thSub" id="thSub"></div><div class="thOpts" id="thOpts"></div></div>`; d.className = 'thv';
   $('app').appendChild(d); $('app').classList.add('drama');
   try { [['thLater', 'hour'], ['thLog', 'menu']].forEach(([id, nm]) => { const [u, w, h2] = tabPx(nm, '#3f2631'), el = $(id).firstElementChild; if (el && el.tagName !== 'SMALL') el.outerHTML = `<span class="tpx" style="width:${w * 3}px;height:${h2 * 3}px;background-image:url(${u})"></span>`; }); } catch (e) {}   // v19.39（定案草圖 01-01 大事）：沙漏、三條線
   thDraw(); if (ctx.fin) { $('thLater').onclick = () => { if (ctx.fin.page) { const f = ctx.fin.page; bigClose(); f(); } else { evShown = ctx.fin.q; bigClose(); } }; }   // v19.15：舊問答換成劇場時，晚點再談＝回到原本的回答列（活動直接打開那一頁）
   else $('thLater').onclick = () => { const done = (DR && DR.res) || ctx.once; S.bigQ = S.bigQ || []; if (!done) S.bigQ.push({ no, ctx:Object.assign({}, ctx, ctx0, { force:1 }), d:S.day + 1 }); bigClose(); say(ctx.riskId != null && !(ctx.flags || []).includes('換掉') ? '好……那我先照排的出發了' : done ? '好，那就先這樣' : '好，那我們晚點再說'); };   // v22.60（檢查員 12/17）：重新排隊用一開始的情況，不帶這次談到一半記下的結果；已經談出結果（約好、排休、叫他撐……）就不再排
   $('thLog').onclick = () => { $('app').classList.add('chatx'); S.clineSeen = S.msgs.length; renderFeed(); };
   // v21.00（開發者 12/8「大事件名稱要先從正中央浮現出來再淡出，接著再跳出對話」選甲）：正中央浮出標題卡 → 淡出 → 他才開口；左上角小卡等標題淡出後才出現。點一下可以跳過
-  const id0 = DR.id, nm = E.n.replace(/（.*?）/g, ''), go = () => { if (!DR || DR.id !== id0 || DR.introDone) return; DR.introDone = 1; const it = $('thIntro'); if (it) it.remove(); d.classList.remove('intro'); const seq = (ops || [op]).slice(), nx = () => { const t = seq.shift(); if (t == null) return thRound(); thSay(bigFill(t, ctx), nx); }; nx(); };
+  const id0 = DR.id, nm = E.n.replace(/（.*?）/g, ''), talk = () => { if (!DR || DR.id !== id0) return; const seq = (ops || [op]).slice(), nx = () => { const t = seq.shift(); if (t == null) return thRound(); thSay(bigFill(t, ctx), seq.length ? nx : thRound); }; nx(); };
+  // v23.20（方絢 12/23「可以，28 件都做」）：標題卡收掉 → 門開、他走進來 → 門關上 → 他才開口；走路時點一下＝直接到定位
+  const id1 = DR.id, go = () => { if (!DR || DR.id !== id1 || DR.introDone) return; DR.introDone = 1; const it = $('thIntro'); if (it) it.remove(); d.classList.remove('intro'); d.classList.add('walk'); DR.en = 0; DR.wk = talk; };
+  d.onclick = e => { if (!DR || e.target.closest('[data-o]') || e.target.closest('.thTop')) return; if (DR.wk) { if (!e.target.closest('.thIntro') && !e.target.closest('.scOv')) brHere(); return; } if (!e.target.closest('.thPan')) return; if (DR.ty) return brTyped(); const f = DR.tap; DR.tap = null; if (f) f(); };
   const it = document.createElement('div'); it.id = 'thIntro'; it.className = 'thIntro'; it.innerHTML = `<div class="thIc"><small>事務所・大事</small><b>${esc(nm)}</b></div>`; d.appendChild(it); d.classList.add('intro');
   it.onclick = () => { it.classList.add('out'); setTimeout(go, 250); };
   setTimeout(() => { if (it.isConnected) it.classList.add('out'); }, 2200); setTimeout(go, 2750); }
-function thDraw(){ const c = $('thCv'); if (!c || !DR) return; const h = H(), W = 180, Hh = Math.round(180 * c.clientHeight / Math.max(1, c.clientWidth)) || 320;   // v19.39（定案草圖 01-01 大事、01-06）：照 393 寬的手機排——佈告欄緊接在標題卡下、辦公桌在右上、地板磚一路鋪到底、紅地毯在四成高、你們兩個站在地毯上、他頭上一個說話的圖
-  c.width = W; c.height = Hh; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#5a3a2a'; g.fillRect(0, 0, W, Hh);
-  const CY = Math.round(Hh * .355);   // 紅地毯上緣
-  try { const bg = rideCanvas('my_office', 'room'), sc = W / bg.width * 1.1, bw = bg.width * sc, bh = bg.height * sc, bx = Math.round((W - bw) / 2), by = Math.round(CY + 6 - bh);
-    g.drawImage(bg, bx, by, bw, bh); if (by > 0) g.drawImage(bg, 0, 0, bg.width, 1, bx, 0, bw, by + 1);
-    const fy = by + bh; g.fillStyle = '#b8643c'; g.fillRect(0, fy, W, Hh - fy); g.fillStyle = '#7a3a24'; for (let r = 0, y = fy; y < Hh; r++, y += 11) { g.fillRect(0, y, W, 1.2); for (let x = (r % 2) * 13; x < W; x += 26) g.fillRect(x, y, 1.2, 11); } } catch (e) {}   // 地板：磚一路鋪到底（定案草圖 01-01）
-  { const x0 = 23, w = 134, hh = 50; g.fillStyle = '#3f2631'; g.fillRect(x0 - 1, CY - 1, w + 2, hh + 2); g.fillStyle = '#9a2433'; g.fillRect(x0, CY, w, hh); g.fillStyle = '#e8b84a'; g.fillRect(x0 + 5, CY + 5, w - 10, 1.5); g.fillRect(x0 + 5, CY + hh - 6.5, w - 10, 1.5); g.fillRect(x0 + 5, CY + 5, 1.5, hh - 10); g.fillRect(x0 + w - 6.5, CY + 5, 1.5, hh - 10);
-    [x0 + 12, x0 + 20, x0 + w - 21, x0 + w - 13].forEach(x => g.fillRect(x, CY + hh / 2 - 1, 2, 2)); }
-  try { const y = CY + 3; g.drawImage(kenCanvas(ME_LOOK, 'idle', 0, 'normal'), 58 - KEN_OX * 2, y - (KEN_OY + 1) * 2, KEN_W * 2, KEN_H * 2);
-    g.save(); g.translate(122, y); g.scale(-1, 1); g.drawImage(kenCanvas(h, 'idle', 0, exprOf(h)), KEN_OX, KEN_OY + 1, 16, 16, 0, 0, 32, 32); g.restore();
-    const nm = EMO_OF[DR.emo || exprOf(h)] || EMO_OF.normal, s = nm && emoStrip(nm), bx2 = 96, by2 = CY - 21;   // 他頭上的說話圖示（白框、粗外框、下面尖角）
-    g.fillStyle = '#3f2631'; g.fillRect(bx2, by2, 22, 18); g.fillRect(bx2 + 3, by2 + 18, 4, 3); g.fillStyle = '#fff'; g.fillRect(bx2 + 1.5, by2 + 1.5, 19, 15); g.fillRect(bx2 + 4, by2 + 16, 2, 2.5);
-    if (s) { const i = s.e.n > 1 ? ART_STILL(s) : 0; g.drawImage(s.cv, i * s.e.w, 0, s.e.w, s.e.h, bx2 + 11 - s.e.w / 2, by2 + 9 - s.e.h / 2, s.e.w, s.e.h); } else { g.fillStyle = '#3f2631'; [6, 10, 14].forEach(x => g.fillRect(bx2 + x, by2 + 8, 2, 2)); }
-    if (DR.emo) { const R = (x, y, w, hh, col) => { g.fillStyle = col; g.fillRect(x, y, w, hh); };   // v20.98：說對旁邊冒小愛心、說錯冒怒氣（外框兩格）
-      if (DR.emo === 'love') [[124, CY - 22], [130, CY - 34], [90, CY - 30]].forEach(([x, y]) => { R(x - 2, y - 2, 11, 10, '#3f2631'); R(x, y, 3, 2, '#e8506a'); R(x + 4, y, 3, 2, '#e8506a'); R(x, y + 2, 7, 2, '#e8506a'); R(x + 1, y + 4, 5, 1, '#e8506a'); R(x + 2, y + 5, 3, 1, '#e8506a'); R(x + 1, y, 1, 1, '#ffd0d8'); });
-      else if (DR.emo === 'angry') [[124, CY - 24], [88, CY - 28]].forEach(([x, y]) => { R(x - 2, y - 2, 10, 10, '#3f2631'); [[0, 0], [4, 0], [0, 4], [4, 4], [2, 2]].forEach(([a, b]) => R(x + a, y + b, 2, 2, '#e83a3a')); }); } } catch (e) {} }
+function thDraw(){ if (typeof brDraw === 'function') brDraw(DR && DR.introDone ? (DR.wk ? DR.en : 1e9) : -1); }   // v23.20：事務所和兩個人都畫在 bigroom.js（一直在動，這裡只是馬上補畫一格）
 // 他說一句：下方字幕（名字＋他現在怎樣），點一下換下一句
 function thSay(t, next, quiet){ const h = H(); if (!quiet) addMsg('hero', t.replace(/（.*?）/g, '').trim() || t);   // v21.28：quiet＝這句已經在紀錄裡了（回答後他說的那句），不要再記一次
-  $('thOpts').innerHTML = ''; $('thSub').innerHTML = `<div class="thN"><b>${esc(h.name)}</b><small>${esc(trustTxt(h).replace(h.name, '').replace(/^覺得/, ''))}・${+(DR && DR.no) === 14 ? '有件事想跟你說' /* §H1-14 89-28：別家來挖角，不寫「看起來很開心」 */ : esc(moodNow(h))}</small></div><div class="thL">${esc(t)}</div><div class="thTap">點一下繼續 ▾</div>`;
-  $('thSub').onclick = () => { $('thSub').onclick = null; if (DR) DR.emo = null; thDraw(); next(); }; }
+  $('thOpts').innerHTML = ''; $('thOpts').classList.remove('hold'); DR.tap = null; $('thSub').innerHTML = `<div class="thN"><b>${esc(h.name)}</b><small>${esc(trustTxt(h).replace(h.name, '').replace(/^覺得/, ''))}・${+(DR && DR.no) === 14 ? '有件事想跟你說' /* §H1-14 89-28：別家來挖角，不寫「看起來很開心」 */ : esc(moodNow(h))}</small></div><div class="thL">${esc(t)}</div><div class="thTap">點一下繼續 ▾</div>`;
+  brWrite($('thSub').querySelector('.thL'));
+  // v23.20：後面接著就是選項時，選項先排好位置藏著，他的話寫完才一行一行浮出來（不用再點一下）；其他的照舊點一下繼續
+  if (thHasOpt(next)) { $('thOpts').classList.add('hold'); next(); brFit(); } else { brFit(); DR.tap = () => { DR.emo = null; thDraw(); next(); }; } }
+const thHasOpt = f => { const F = DR.ctx.fin; if (f !== thRound) return !!f.opt; if (F && DR.r >= (DR.ctx.pre || 0)) return !!(F.q && DR.said && S.q === F.q); return !(+DR.no === 13 && (DR.ctx.flags || []).includes('換掉')) && !!DR.E.rounds[DR.r]; };
 function thRound(){ if (DR.ctx.fin && DR.r >= (DR.ctx.pre || 0)) return thFin(); if (+DR.no === 13 && (DR.ctx.flags || []).includes('換掉')) return thEnd();   // v22.60：決定不去了，就不再講出發的事
   const R = DR.E.rounds[DR.r]; if (!R) return thEnd();
-  $('thSub').onclick = null; $('thSub').querySelector('.thTap') && ($('thSub').querySelector('.thTap').textContent = '');
-  let k1 = 0; $('thOpts').innerHTML = R.you.map((y, i) => !optOk(y.t, DR.ctx) ? '' : `<button class="thO" data-o="${i}" data-k="${k1++}">${y.a ? `<small>${esc(y.a)}</small>` : ''}<span>${esc(optTx(bigFill(bigAlt(y.t, DR.r + ':' + i), DR.ctx))[0])}</span></button>`).join('') + `<button class="thO2" data-o="-1">（不說話）</button>`;   // v19.39（定案草圖 01-01 大事）：每個選項上面一行小字寫是哪種說法，第一個金色
+  DR.tap = null; $('thSub').querySelector('.thTap') && ($('thSub').querySelector('.thTap').textContent = '');
+  let k1 = 0; $('thOpts').innerHTML = R.you.map((y, i) => !optOk(y.t, DR.ctx) ? '' : `<button class="thO" data-o="${i}" data-k="${k1++}">${brIcon(y.a)}<div>${y.a ? `<small>${esc(y.a)}</small>` : ''}<span>${esc(optTx(bigFill(bigAlt(y.t, DR.r + ':' + i), DR.ctx))[0])}</span></div></button>`).join('') + `<button class="thO2" data-o="-1">不說話</button>`;   // v19.39（定案草圖 01-01 大事）：每個選項上面一行小字寫是哪種說法，第一個金色
   $('thOpts').querySelectorAll('[data-o]').forEach(b => b.onclick = () => { const i = +b.dataset.o; $('thOpts').innerHTML = '';
-    if (i < 0) { addMsg('me', '（不說話）'); adj('mood', -1); DR.r++; return thSay(pick(['（等了一下）……好吧。', '（看著你）……你不說話喔。', '……嗯。']), thRound); }
+    if (i < 0) { DR.emo = null; addMsg('me', '（不說話）'); adj('mood', -1); DR.r++; return thSay(pick(['（等了一下）……好吧。', '（看著你）……你不說話喔。', '……嗯。']), thRound); }
     const you = bigFill(bigAlt(R.you[i].t, DR.r + ':' + i), DR.ctx), yo = optTx(you); addMsg('me', yo[0]); if (yo[1]) toast(yo[1]);
     const br = pickBr(R.him[i] || R.him[R.him.length - 1], DR.ctx); DR.r++;
     let sh = styleHit(H(), R.you[i].a); const warm = BIG_WARM.includes(+DR.no), no = BIG_NO[DR.no + ':' + (DR.r - 1) + ':' + i], st = BIG_SET[DR.no + ':' + (DR.r - 1) + ':' + i]; if (st) bigEndFl(DR.ctx, st); if (+DR.no === 11 && DR.r === 1 && i === 2) sorryFace(H());   /* §B5-3-1：當面道過歉了；§I2-7-1：也算一次 */
@@ -186,13 +177,13 @@ function thFin(){ const F = DR.ctx.fin, h = H();
   if (F.page) { const f = F.page; bigClose(); f(); return; }
   const q = F.q; if (S.q !== q) return bigClose();
   const go = () => { const hs = typeof HINT !== 'undefined' && HINT[q.key] ? HINT[q.key](q.data || {}, h) : null, lv = h.trust >= 70 ? 2 : h.trust >= 40 ? 1 : 0;
-    $('thSub').onclick = null; const tp = $('thSub').querySelector('.thTap'); if (tp) tp.textContent = '';
+    DR.tap = null; const tp = $('thSub').querySelector('.thTap'); if (tp) tp.textContent = '';
     if (q.key === 'scandal' && typeof scCluesHTML === 'function' && q.data && q.data.si != null && !$('thea').querySelector('.scCw')) { const c = document.createElement('div'); c.className = 'scCw'; c.innerHTML = scCluesHTML(q.data, h); $('thea').appendChild(c); }   // v20.54：你打聽到的
-    $('thOpts').innerHTML = q.opts.map((o, i) => `<button class="pb thO${optPoor(o, q, i) ? ' qpoor' : ''}" data-o="${i}">${esc(optTx(o)[0])}${optPoor(o, q, i) ? '<small class="cr" style="display:block">錢不夠</small>' : ''}${hs && lv && hs[lv - 1][i] ? `<small class="${lv === 2 ? 'cg' : 'co'}" style="display:block">${esc(hs[lv - 1][i].replace(/他/g, pron(h)))}</small>` : ''}</button>`).join('');
+    $('thOpts').innerHTML = q.opts.map((o, i) => `<button class="pb thO${optPoor(o, q, i) ? ' qpoor' : ''}" data-o="${i}"><div><span>${esc(optTx(o)[0])}</span>${optPoor(o, q, i) ? '<small class="cr" style="display:block">錢不夠</small>' : ''}${hs && lv && hs[lv - 1][i] ? `<small class="${lv === 2 ? 'cg' : 'co'}" style="display:block">${esc(hs[lv - 1][i].replace(/他/g, pron(h)))}</small>` : ''}</div></button>`).join('');
     $('thOpts').querySelectorAll('[data-o]').forEach(b => b.onclick = () => { if (optPoor(q.opts[+b.dataset.o], q, +b.dataset.o)) { toast('錢不夠'); return; }   /* v21.94：錢不夠先擋下，不然選項清掉、答案又沒送出，畫面卡住 */ $('thOpts').innerHTML = ''; if (S.q !== q) return bigClose();
       const last = S.msgs[S.msgs.length - 1], nt = optTx(q.opts[+b.dataset.o] || '')[1]; evShown = q; answer(+b.dataset.o); save(); if (nt) toast(nt);
       const nw = S.msgs.slice(S.msgs.lastIndexOf(last) + 1).filter(m => m.k === 'hero' || m.k === 'sys').pop();
-      if (nw && nw.t) thSay(nw.t, bigClose, 1); else bigClose(); }); };
+      if (nw && nw.t) thSay(nw.t, bigClose, 1); else bigClose(); }); }; go.opt = 1;
   const t = (DR.ctx && DR.ctx.ask1) || q.text.replace(/^（|）$/g, ''); if (t && !DR.said) {   /* v22.60（檢查員）：開場已經講過原因的，做決定前只問短的一句 */ DR.said = 1; thSay(t, go); } else go(); }
 // 舊問答 → 劇場：key 對到哪一種大事、先演幾輪台詞
 const TALK_OF = { cut:[4, 2], retire:[5, 2], job:[7, 2], reveal:[15, 2], love:[20, 2], propose:[21, 2], family:[22, 2], scandal:[25, 2] };   // v20.98（12/8 開發者「依建議」大事至少三來回）：先聊兩輪再做決定
