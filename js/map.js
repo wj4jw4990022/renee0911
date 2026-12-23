@@ -2210,7 +2210,7 @@ function mPhase(h){
     return hr < 20 - tGoOf(o) ? 'free' : hr < 20 ? 'go' : hr < e ? 'work' : !inVil(h) ? 'back' : 'home'; }
   if (k === 'commute' && o.stay) return hr < 7 ? 'camp' : hr < 17.5 ? 'work' : 'camp';   // v21.91：住在獵人小屋
   if (k === 'commute' && hr >= 18.5 && h.ot && h.ot.d === dk() && !inVil(h)) return 'back';   // v22.42（檢查員）：加班收工後半夜還在走回村，算回家中（不寫在家睡覺、不快轉）
-  if (k === 'commute') return hr < huntWake(h) /* §新-1a v23.31：開場不回家吃早餐那天，7 點前排的委託也直接去，不掉頭回家 */ ? 'prep' : hr < 8 ? 'go' : hr < 17.5 ? 'work' : hr < 18.5 ? 'back' : 'home';
+  if (k === 'commute') return hr < huntWake(h) /* §新-1a v23.32：開場不回家吃早餐那天，7 點前排的委託也直接去，不掉頭回家 */ ? 'prep' : hr < 8 ? 'go' : hr < 17.5 ? 'work' : hr < 18.5 ? 'back' : 'home';
   if (k === 'trip') return hr < (first ? huntWake(h) : 7) ? (first ? 'prep' : 'camp') : hr < 18 ? 'work' : 'camp';
   return null;
 }

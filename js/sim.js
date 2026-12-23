@@ -1499,7 +1499,7 @@ function heroPlan(){
     S.queue.unshift({ id:Date.now(), kind:'rest', n:'休息', days:1, by:'hero', urg:1 }); S.qKey = S.queue.map(x => x.id).join(',');
     if (!offline) say('我下週幫自己排了休假'); h.st.self++; return;
   }
-  if (typeof t1Safe === 'function' && t1Safe()) return;   // §新-1a v23.31：前兩個月（選「不用教」的也算）改成早上來問「要不要幫我挑一件」，第 3 個月起才自己想接（tut1.js t1JobTick）
+  if (typeof t1Safe === 'function' && t1Safe()) return;   // §新-1a v23.32：前兩個月（選「不用教」的也算）改成早上來問「要不要幫我挑一件」，第 3 個月起才自己想接（tut1.js t1JobTick）
   if (S.queue.filter(it => it.kind !== 'rest').length >= 2 || S.queue.length >= Q_MAX) return;
   if (offline && pol === 'mine') return;   // v18.36（12/1 15:14 開發者「改」）：離線也自己接任務；「由我安排」離線不接
   const p = ({ etf:.35, cert:.35, shop:.35, seiko:.1, health:.1 }[h.goal] ?? .2) + (h.wallet < 60 ? .25 : 0) + (hx(h, 'C') - .5) * .2 + (pol === 'free' ? .2 : pol === 'mine' ? -.15 : 0);   // v19.8（F3）：積極度看想要的人生；錢包快見底誰都變積極
