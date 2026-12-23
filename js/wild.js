@@ -177,7 +177,7 @@ function gateLive(){ if (offline || !S) return false; const h = H(); return !!(h
 // 打倒守門（step2 打到守門沒血時叫）
 let GDIE = null;   // 倒下的演出（只在記憶裡）
 // v22.53（試跑三職業、開發者 12/17）：打倒守門當下就跳「開放了」（原本等月初，晚 2～3 週）；畫面上在柵門打開、他說話時跳（gwin.js gwSay），離線、沒有勝利畫面時打倒就跳
-function zoneNews(z){ const tz = Math.min(ZONES.length - 1, z + 1); if (!S || tz <= (S.zOpen ?? 0) || !zoneOpen(tz)) return; S.zOpen = tz; ev('good', '新區域', `「${ZONES[tz].n}」開放了！遠方地圖可以去冒險了${tz === 3 ? '，設施能升到 4 級了' : tz === 4 ? '，設施能升到 5 級了' : ''}${UPK_Z[tz] > UPK_Z[z] ? `，每月開銷多 ${fmt(UPK_Z[tz] - UPK_Z[z])} 金` : ''}`); }
+function zoneNews(z){ const tz = Math.min(ZONES.length - 1, z + 1); if (!S || tz <= (S.zOpen ?? 0) || !zoneOpen(tz)) return; S.zOpen = tz; ev('good', '新區域', `「${ZONES[tz].n}」開放了！遠方地圖可以去冒險了${tz === 3 && !hasU('royal') && !hasU('coach') ? '，設施能升到 4 級了' : tz === 4 && !hasU('coach') ? '，設施能升到 5 級了' : ''}${UPK_Z[tz] > UPK_Z[z] ? `，每月開銷多 ${fmt(UPK_Z[tz] - UPK_Z[z])} 金` : ''}`); }
 // §F3-守 第 4、5 階段細跑第 3 條（方絢 12/23 看過順序表選「可以，照順序表改」）：剛做完委託，「委託完成！」看板、升級布條還在 → 他先站著，收掉才走過去打守門（看畫面上演完沒，3 倍、10 倍順序一樣）；時鐘幾乎停住（main.js slowMul）
 const gateSign = h => !offline && !!h && h.act === 'hunt' && gateOn(h.zone) && !(h.target && h.target.gate) && (turnSignOn(performance.now()) || !!TURN && ['sign', 'lv'].includes(TURN.ph));
 // §D4-3 打贏守門那天：勝利畫面演完就收工，走回村子慶功，當天不再打（第三階段重跑 12/22：贏了一小時後被一般的怪打成重傷）
