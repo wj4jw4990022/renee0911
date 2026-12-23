@@ -3221,7 +3221,7 @@ function tmQuitDone(h, o){ h.whyMw = dk(); whyDrop('win', 'fail'); h.mission = n
   if (o.favor && typeof favorDone === 'function') favorDone(o, false);
   setAct('rest'); }
 // 每個月月初：不限時、超過預計月數還沒做完 → 勇者問要不要放棄
-function tmGiveUpAsk(){ const h = H(), o = h.mission; if (h.act !== 'mission' || !o || !o.lv || o.lv.done || tmKind(o) !== 'open' || o.d0 == null || wqLead(o) /* §演-7：正牽著牛羊回家 */ || (wqOn(o) && scnType(o) === 'probe' && (o.lv.clue || 0) >= 3) /* 線索查完，只剩躲著的那隻 */ || (typeof withPerson === 'function' && withPerson(o))) return;   // v22.05：有人跟著的任務不問要不要放棄
+function tmGiveUpAsk(){ const h = H(), o = h.mission; if (h.act !== 'mission' || !o || !o.lv || o.lv.done || o.defW /* §D6-2：守村隔天接著打是正常的，不問要不要放棄（放棄村子就失守） */ || tmKind(o) !== 'open' || o.d0 == null || wqLead(o) /* §演-7：正牽著牛羊回家 */ || (wqOn(o) && scnType(o) === 'probe' && (o.lv.clue || 0) >= 3) /* 線索查完，只剩躲著的那隻 */ || (typeof withPerson === 'function' && withPerson(o))) return;   // v22.05：有人跟著的任務不問要不要放棄
   if (tmEl(o) <= tmEst(o) + (o.estW ? 1 : 0) || o.guAsk === S.day) return;   /* §F1-10 v23.07（檢查員 5）：照隻數估的比較準也比較緊，超過一週才問要不要放棄 */
   { const L0 = o.lv; if (L0.total && L0.total - (L0.kills || 0) <= 1 && !(L0.sp && L0.sp.some(p => !p.d)) && tmEl(o) <= tmEst(o) + 1 + (o.estW ? 1 : 0)) return; }   // v22.69（試跑 v22.68）：只差最後 1 隻、晚 1 週內，先不問要不要放棄（3／4 就叫回來很可惜）
   o.guAsk = S.day;

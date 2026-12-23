@@ -631,7 +631,7 @@ function simMission(h, o){ defReady(h, o);
   q.forEach(m => { m.hp *= k; m.atk *= 1 + (k - 1) / 2; });
   let hp = h.hp || 1, pots = potTot(h), r = null, left = q.slice(), kills = 0;
   const info = why => ({ why, kills, total:q.length, foe:left[0] ? (left[0] === q[q.length - 1] && !left[0].hd ? '頭目' : '') + (left[0].nm || '') : '' });   // v18.22：失敗原因
-  for (let d = 0; d <= days; d++) {   // 打不完可以延長一天
+  for (let d = 0; d <= (o.defW ? 4 : days); d++) {   // 打不完可以延長一天；§D6-2 守村不限時，天黑回家睡、隔天接著打
     r = fightSim(h, s, left, o.defW ? DEF_RD : 13, hp, pots, rtLine(h, { mine:1 }), Object.assign({ siege:MOB_ON(o.defW ? o.z : z) ? 1 : 0, p0:1 }, o.defW ? defOpt(h) : null));
     if (r.cleared) return { ok:1, ...r };
     if (r.light || r.heavy || r.nd || r.rt) { kills += r.kills || 0; left = left.slice(r.kills || 0); const nd = r.nd && !o.defW /* §D6-2：在村口倒下有村民抬走，只會重傷 */ && chance(.4); return { ok:0, ...r, light:r.light, heavy:r.heavy || (r.nd && !nd && (o.defW || chance(.6))), nd, ...info('hp') }; }
