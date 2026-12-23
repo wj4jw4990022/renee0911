@@ -260,7 +260,7 @@ function renderFeed(){
     let prevKey = null;
     html = (all.length ? '<div class="ffoot">往上滑看更早的日子</div>' : '') + segs.map(sg => { const m = sg.head, dk = msgW(m) + '|' + per(m) + '|' + (m.loc || ''), dv = dk !== prevKey ? `<div class="mdiv">— ${wkLab(m)}${m.hr == null ? '' : ' ' + clock24(m.hr)}${m.loc ? '・' + esc(m.loc) : ''} —</div>` : ''; prevKey = dk;
       if (sg.big) { const op = bigOpenSet.has(sg.big), ys = youSaid(sg.big);
-        return dv + `<div class="msg bigc" data-big="${sg.big}" role="button" aria-expanded="${op}"><b>大事：${esc(m.t)}　${op ? '收起' : '展開 ›'}</b><small>${ys ? `你選了「${esc(ys)}」` : '還沒談完'}</small></div>` + (op ? `<div class="bigl">${sg.L.slice(1).map(row).join('')}</div>` : ''); }
+        return dv + `<div class="msg bigc" data-big="${sg.big}" role="button" aria-expanded="${op}"><b>大事：${esc(bigOld(m.t))}　${op ? '收起' : '展開 ›'}</b><small>${ys ? `你選了「${esc(ys)}」` : '還沒談完'}</small></div>` + (op ? `<div class="bigl">${sg.L.slice(1).map(row).join('')}</div>` : ''); }
       return dv + sg.L.map(row).join(''); }).join('');
   } else if (FFk === 'ev') {
     // v22.00（開發者 12/15 選草圖甲，草圖/動態頁/草圖_動態頁_精簡甲乙.png）：照日期分段；左邊固定寬度的小籤，今天寫時間、以前寫種類；每筆一行，太長的結尾「…」，點了展開看完整的
