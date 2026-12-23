@@ -1650,7 +1650,7 @@ function kenCanvas(h, kind, f, expr, armed){
   const fx = (x, y, c = '#ffffff') => { if (x >= 0 && x < KEN_W && y >= 0 && y < KEN_H) O[y][x] = c; };
   const bex = (dx, dy, rot) => (B.ex || []).forEach(([x, y, c]) => { const X = rot ? dx + y : dx + x, Y = rot ? dy + 15 - x : dy + y; if (X >= 0 && X < KEN_W && Y >= 0 && Y < KEN_H && !O[Y][X]) O[Y][X] = c; });   // v18.34：超出 16×16 的頭髮、外框（雙馬尾、包包頭、馬尾）
   if (kind === 'down') {   // v17.47：躺著時眼睛瞇著：眼睛上半格塗成膚色、下半格改成往外多一格的橫線
-    const eyeC = [KEN_COL.k, ...(h.look && h.look.me ? [h.look.eye, h.race === 'vamp' ? '#de4646' : null] : [])], E = []; for (let y = 0; y < 10; y++) for (let x = 0; x < 16; x++) if (B[y][x] && eyeC.includes(B[y][x])) E.push([x, y]);
+    const eyeC = [KEN_COL.k, ...(h.look && h.look.me && h.race === 'vamp' ? ['#de4646'] : [])], E = []; for (let y = 0; y < 10; y++) for (let x = 0; x < 16; x++) if (B[y][x] && eyeC.includes(B[y][x])) E.push([x, y]);
     if (E.length) { const top = Math.min(...E.map(e => e[1])), xs = [...new Set(E.map(e => e[0]))].sort((a, b) => a - b), mid = (xs[0] + xs[xs.length - 1]) / 2;
       E.forEach(([x, y]) => { B[y][x] = y === top ? (B[y][x - 1] || B[y][x + 1]) : KEN_COL['#']; });
       xs.forEach(x => { const xx = x < mid ? x - 1 : x + 1; if (B[top + 1] && B[top + 1][xx]) B[top + 1][xx] = KEN_COL['#']; }); }
@@ -1678,7 +1678,7 @@ function kenCanvas(h, kind, f, expr, armed){
     if (armed && (W || armed === 2 && EQ_WP[h.cls])) { const G = W ? myWGrid(W, 0) : eqGrid(EQ_WP[h.cls] + clamp(h.wpn || 0, 0, 3), 0);   /* 2＝對練的人也把武器拿在手上（§D1-5-2） */ let br = 0; B.forEach(r => r.forEach((c, x) => { if (c) br = Math.max(br, x); }));
       const P = holdOf(G, W ? W.t : EQ_WP[h.cls], br); blit(P.G, KEN_OX + P.x, KEN_OY + P.y + (fr % 2 ? 0 : 1)); if (P.arm) armUp(B, P.arm, (x, y, c) => { O[KEN_OY + (fr % 2 ? 0 : 1) + y][KEN_OX + x] = c; }); } }   // 跟裝備頁一樣的握法，跟著身體上下晃
   if (h.race && kind !== 'down' && typeof raceFx === 'function') raceFx(O, h.race, (h.look && h.look.skin) || KEN_COL.S, kind === 'crouch' ? 3 : kind === 'walk' && f % 2 ? -1 : 0);   // §H1-3 經紀人的種族特徵
-  cv = document.createElement('canvas'); cv.width = KEN_W; cv.height = KEN_H; if (h.look && h.look.me) cv.eyes = [h.look.eye, h.race === 'vamp' ? '#de4646' : ''].filter(Boolean);   // 眨眼要認得你選的眼睛顏色（feel.js flVar）
+  cv = document.createElement('canvas'); cv.width = KEN_W; cv.height = KEN_H; if (h.look && h.look.me && h.race === 'vamp') cv.eyes = ['#de4646'];   // 眨眼要認得吸血鬼的紅眼（feel.js flVar）
   const g = cv.getContext('2d'); O.forEach((row, y) => row.forEach((c, x) => { if (c) { g.fillStyle = c; g.fillRect(x, y, 1, 1); } }));
   SPR_CACHE.set(key, cv); return cv;
 }
