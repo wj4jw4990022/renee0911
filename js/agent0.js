@@ -44,7 +44,7 @@ function agentMake(then){ if (!AGM) AGM = { name:pick(AG_NAMES), tab:0, ...agRnd
   // 小圖：[起點 x, 起點 y, 寬, 高]。種族看整個人；髮型只看頭、不畫種族特徵；衣服和配件看整個人、不畫種族特徵
   const BOX = { race:[-10, -8, 36, 26], style:[-4, -3, 24, 18], fit:[-4, -1, 24, 18], acc:[-4, -1, 24, 18] };
   $('end').querySelectorAll('[data-pk]').forEach(c => { const k = c.dataset.pk, v = c.dataset.pv, [x, y, w, h] = BOX[k]; c.width = w; c.height = h; try { const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
-    const o = k === 'race' ? { race:v, skin:AL_SKIN[v].includes(M.skin) ? M.skin : AL_SKIN[v][0] } : { [k]:v, race:null }; g.drawImage(kenCanvas(agDoll(M, o), 'idle', 0, 'happy'), KEN_OX + x, KEN_OY + y, w, h, 0, 0, w, h); } catch (e) { console.error(e); } });
+    const o = k === 'race' ? { race:v, skin:AL_SKIN[v].includes(M.skin) ? M.skin : AL_SKIN[v][0] } : { [k]:v, race:M.race === 'vamp' ? 'vamp' : null };   /* 小圖不畫角和耳朵，紅眼要留 */ g.drawImage(kenCanvas(agDoll(M, o), 'idle', 0, 'happy'), KEN_OX + x, KEN_OY + y, w, h, 0, 0, w, h); } catch (e) { console.error(e); } });
   $('agName').oninput = () => { const v = ($('agName').value || '').trim(); if (v) M.name = v.slice(0, 6); };   // v20.38（開發者「我改名稱了，上面還是顯示薇拉」）：打字時名字跟著變
   $('end').querySelectorAll('[data-am]').forEach(b => b.onclick = () => { const [k, v] = b.dataset.am.split('|'); M.name = ($('agName').value || '').trim() || M.name;
     if (k === 'rn') M.name = pick(AG_NAMES.filter(n => n !== M.name)); if (k === 'rall') Object.assign(M, agRnd());
@@ -54,7 +54,6 @@ function agentMake(then){ if (!AGM) AGM = { name:pick(AG_NAMES), tab:0, ...agRnd
     if (k === 'ok') { M.name = M.name.slice(0, 6) || '小莉'; S.agName = M.name; S.agRace = AG_RACE[M.race][0]; S.agRaceK = M.race; S.agWas = M.was; S.agVoice = M.voice || 'soft'; S.agLook = { style:M.style, hair:M.hair, skin:M.skin, cloth:M.cloth, fit:M.fit, acc:M.acc, sex:agSexOf(M) }; S.agMade = 1;
       S.ag = null; agS(); agApply(); AGM = null; $('end').classList.remove('on'); if (then) then(); else if (S.needPick) startPick(); else { S.paused = false; renderAll(); } save(); return; }
     agentMake(then); }); }
-// 換種族時的眼睛：換成吸血鬼變紅眼；從吸血鬼換走、還是紅眼的話變回深藍；其他照玩家選的
 // 開新遊戲：先搭配經紀人，再選勇者；舊存檔第一次開新版時跳一次（題 18）
 { const sp0 = startPick; startPick = function(){ if (!S.agMade) return agentMake(sp0); sp0(); }; }
 setInterval(() => { try { if (!S) return; agApply(); if (!S.agMade && S.hero && !S.pick && !AGM && !$('end').classList.contains('on')) { S.paused = true; agentMake(null); } } catch (e) {} }, 1000);
