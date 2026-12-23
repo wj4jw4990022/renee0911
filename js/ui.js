@@ -12,7 +12,7 @@ if (typeof ART !== 'undefined' && ART.ui) Object.assign(ART.ui, {"晴": [26, 26,
 (() => { try { const R = ['.aaaaaa..aaaaaa.', 'aaaaaaaaaaaaaaaa', 'aabbbbaaaabbbbaa', 'aabbbbccccbbbbaa', 'aab22bcccc3bb3aa', 'aa222bc44cb33baa', 'aab22b44ccb33baa', 'aabbbb4ccc3bb3aa', 'aab3bbccc2bbbbaa', 'aabb3bcc22bb3baa', 'aabbb33cc2b3bbaa', 'aab22bc3333bbbaa', 'aabbbbccccbbbbaa', 'aabbbbaaaabbbbaa', 'aaaaaaaaaaaaaaaa', '.aaaaaa..aaaaaa.'],
   P = { a:'#3f2631', b:'#f8e4b0', c:'#dcb87a', '2':'#5aa046', '3':'#d8402e', '4':'#5ab4e0' }, c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d');
   R.forEach((r, y) => [...r].forEach((k, x) => { if (P[k]) { g.fillStyle = P[k]; g.fillRect(x, y, 1, 1); } })); ART.ui['地圖'] = [16, 16, c.toDataURL()]; } catch (e) {} })();
-// §K0-1-1（方絢 12/23「可以，8 張都做進去」）：教學卡、選單的圖示重畫（16×16、外框兩格；改圖用 tools/item_icons.py tut）
+// §K0-1-4（方絢 12/23「可以，8 張都做進去」）：教學卡、選單的圖示重畫（16×16、外框兩格；改圖用 tools/item_icons.py tut）
 if (typeof ART !== 'undefined' && ART.ui) Object.assign(ART.ui, /*TUTIC*/{"金幣疊": [16, 16, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAwElEQVR4nGNkQAL2aob/GbCAg7fOM2ITZ2BgYGAipJmQHCO6ggObJFEUOPg9x+sSJmTOgU2SDAzqWyEYClbm/8VlOQMDAwMDC4bITW+cipFdCnMNigEv9z7Baxu6YQdvnWdECQN0/8MMFXeWQRFDDhfiXAALE6j3Vub/ZQifyIxpALpNcIAnXAi6QNxZBm/YEHQBtjBANnCQucDB7zlGygufyMywkuEJhhgMwNM2vgyDCxy8dZ6RCZlDqmYGBgYGACmrVu9lK2WFAAAAAElFTkSuQmCC"], "狀態卡": [16, 16, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA4ElEQVR4nGNkQAP2aob/0cWQwcFb5xmR+YzEaMJnGCM2za0h8lg1VK95iCEGN+DA2ZUoEkfbyxhOX33FwMDAwGCqLcZgXdkFl3t48QBDfNJ0BgYGBgYWXM6zruxisCbsC1QDLrmXMDAwMDDo7exhYMjpwK5jSgUKl4kIS4h3gd7OHpw2EWWA+7ZqBgYGBoadXq0MDS8noChsEC/AagB1vbDTq5WgjXgNeLkohIGBgYFBPG4NA8NdLAYoT8AQop4XHl48wMCgn4NgMwRgqr54AEMIa14gBTChZ09SwMFb5xkBeWg+ppf+6XIAAAAASUVORK5CYII="], "聊天心": [16, 16, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAu0lEQVR4nGNkQAL2aob/GYgAB2+dZ4SxmUjVjK6WEV3gwM1zeDU7qBuhuISRFM0MDAwMF+68ZCjw9oTz4V6Aa06ohmAYQOMbqIgzTNi6HdMAuGIcGlHYSIAJQ2RBK34/EDQAh02Xbj8hwgActl+6/YRB7+hCIl2AZgg+zSgGIMcvzBBsmtGjkeiEdOHOSwYGBgYUzQdvnWdkgTHQkzK6TegAlh8ww4AEzXAvoHsDl2JsgAmfQkKaGRgYGACeMl0CzN2gdQAAAABJRU5ErkJggg=="], "名牌": [16, 16, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA5klEQVR4nGNkwALs1Qz/YxM/eOs8I7oYE7Gacckx4pI4sEkShe/g9xyri5jw2fhy7xOGl3uf4JJmsFcz/M8IMyArZT9OhdjAtDmODAwMDAwsyIJheb+I0lyXcB/OZkGXnBAegMIvWLkBr2EosYCuGVls14oFDLtWLMCQx3BBQWMaqgH1sxgYGBgY3CISCLsABhzCJmKIEeWCgpUbGBhubGM4sCofVQyPC1AMCNjBzcDAEIqq4gEDwwaPrwy7VizAaghWL2ADBF1w5dxNBr1z2DXXrcBtMCO+pEwMYMKWRYkFB2+dZwQAmhtMbhwqAoIAAAAASUVORK5CYII="], "黑板": [16, 16, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAu0lEQVR4nGNkYGBgsFcz/M9ABjh46zwjI7maYYAFxpiVr0uSxrSJl1ENYGBgYCjkEyFKc9z2E3A2E7rk1pheOEYXxwYwDGBgYGDwXlLM4L2kGEMzNkNYMESgCpENQGYT7QJ0A0nyAi4NRHkBm3ORxd7efYHbAHRJYgBqOrj1AENB+NKjDAwMDAwro62xGoCRlGEpEpbSCIkzHbx1npGQImQx5CR/8NZ5RkYGBty5EWY4PnkmZIXYNBOSBwBuxFbqJ8P6eAAAAABJRU5ErkJggg=="], "採集籃": [16, 16, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABK0lEQVR4nGNkwAHs1Qz/I/MP3jrPiE0dXBBdAyEAM5AJn2aHbZYMDtss8bqQEVkzTPEBr+MoGo+ffc3ws/YOijwMMKFrZmBgYGBvVmFoaP7B0ND8gwFd/vjZ1wzszSpwcRZ0px0/+5ph5zZeBoYFcxkYEpIZguKeMFgFLGJgeAhVEFTFcPzsa0wXwJxlaSwKEUhIRjHYrZSfgYGBgeFfTTzDz9o7cHF4GKzs8UR3DE6wacUBhqVnvmN64eG1a0QbAgNwL4SXbGeQ19JiYGBgYJDX0sLJvnjpFdx2BgYGBpaDt87DvfHw2jUGeS0tuEtwsWHg4K3zjChegCmC2YiNffHSKxRDMMKAFBcwMEDzAnJqjDbhxBFcEIDs/4O3zjNSJzMhC5CimYGBgQEA1hiHCGJzRJQAAAAASUVORK5CYII="]}/*TUTIC-END*/);
 // 教學卡用的房子：直接拿地圖上真的那一間
 const bldIC = (k, n) => { const b = BFRONT[k]; return b ? `<img src="${b[2]}" width="${b[0]}" height="${b[1]}" alt="${n}" draggable="false" style="image-rendering:pixelated">` : ''; };
@@ -891,14 +891,14 @@ const REL = {   // 照「頁面關係圖」①素材變裝備 ②寶箱和寶物
   equip:[['craft', 'gear', 'smith', '打造', '鐵匠'], ['ware', 'office', 'vault', '寶物庫', '寶物'], ['ware', 'gear', 'chest', '寶箱', '寶物'], ['shop', 'gear', 'shop', '商店', '金幣']],
   // v22.12（開發者 12/15 草圖「其他幾條相關那排」「可以」）：關係圖 ④照顧他 ⑤接案子 ⑥事務所 ⑦回憶和約定
   hero:[['care', 'hero', 'care', '照顧', '生病'], ['ware', 'gear', 'pot', '藥水', '寶物'], ['equip', 'hero', 'gear', '他的裝備', '戰力']],
-  care:[['hero', 'hero', 'state', '狀態', '個性'], ['ware', 'gear', 'pot', '藥水', '寶物'], ['shop', 'gear', 'shop', '商店', '金幣']],
-  mem:[['hero', 'hero', 'state', '狀態', '個性'], ['sch', 'quest', 'sch', '排程', '排程']],
-  q:[['biz', 'quest', 'biz', '業務', '說話'], ['sch', 'quest', 'sch', '排程', '排程'], ['fin', 'office', 'money', '收支', '上升']],
-  biz:[['q', 'quest', 'q', '委託', '任務'], ['me', 'agent', 'me', '經紀人', '代表作'], ['sch', 'quest', 'sch', '排程', '排程']],
+  care:[['hero', 'hero', 'state', '狀態', '狀態卡'], ['ware', 'gear', 'pot', '藥水', '寶物'], ['shop', 'gear', 'shop', '商店', '金幣']],
+  mem:[['hero', 'hero', 'state', '狀態', '狀態卡'], ['sch', 'quest', 'sch', '排程', '排程']],
+  q:[['biz', 'quest', 'biz', '業務', '說話'], ['sch', 'quest', 'sch', '排程', '排程'], ['fin', 'office', 'money', '收支', '金幣疊']],
+  biz:[['q', 'quest', 'q', '委託', '任務'], ['me', 'agent', 'me', '經紀人', '名牌'], ['sch', 'quest', 'sch', '排程', '排程']],
   sch:[['q', 'quest', 'q', '委託', '任務'], ['biz', 'quest', 'biz', '業務', '說話'], ['mem', 'hero', 'promise', '約定本', '生平']],
   fin:[['office', 'office', 'fac9', '設施', '事務所'], ['q', 'quest', 'done', '已完成', '任務'], ['fame', 'office', 'fame', '名聲', '名聲']],
-  fame:[['q', 'quest', 'q', '委託', '任務'], ['fin', 'office', 'money', '收支', '上升'], ['me', 'agent', 'me', '經紀人', '代表作']],
-  office:[['fin', 'office', 'money', '收支', '上升'], ['fame', 'office', 'fame', '名聲', '名聲']],
+  fame:[['q', 'quest', 'q', '委託', '任務'], ['fin', 'office', 'money', '收支', '金幣疊'], ['me', 'agent', 'me', '經紀人', '名牌']],
+  office:[['fin', 'office', 'money', '收支', '金幣疊'], ['fame', 'office', 'fame', '名聲', '名聲']],
   me:[['biz', 'quest', 'biz', '業務', '說話'], ['fame', 'office', 'fame', '名聲', '名聲']] };
 // v22.27（介面整理 ①頁首變薄）：「相關」那排從面板上面搬到清單最下面一行（cards.js ckRelFoot 畫），上面那條 #shR 一直收著
 let REL_L = [];

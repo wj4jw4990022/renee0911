@@ -171,7 +171,7 @@ def gear_rows(rows):   # 12 格寬的字格 → 16×16，外框 a 自動描
                 if abs(dx) + abs(dy) <= 3: g[y + dy][x + dx] = 'a'
     for (x, y), c in cells.items(): g[y][x] = c
     return [''.join(r) for r in g]
-# 教學卡、選單的圖示（§K0-1-1，方絢 12/23「可以，8 張都做進去」）：python3 tools/item_icons.py tut → 只換 js/ui.js 的 TUTIC 那一行
+# 教學卡、選單的圖示（§K0-1-4，方絢 12/23「可以，8 張都做進去」）：python3 tools/item_icons.py tut → 只換 js/ui.js 的 TUTIC 那一行
 TUTIC = {
   '金幣疊':(['..yyyy......','.yWWyyo.....','.yyyyyo.....','.oooooo.....','.yyyyyoyyyy.','.ooooooWWyyo','.yyyyyyyyyyo','.oooooyooooo','.yyyyyoyyyyo','.oooooyooooo','.yyyyyoyyyyo','..oooo.oooo.'],{'y':'#ffd84a','o':'#e8952e','W':'#ffffff'}),
   '狀態卡':(['...bbbbbb...','ppppbBBbpppP','pppppppppppP','prrpRRRRRRpP','prrpRRRRRRpP','pppppppppppP','pggpGGGGpppP','pggpGGGGpppP','pppppppppppP','pyypYYYYYppP','pyypYYYYYppP','PPPPPPPPPPPP'],{'b':'#c47a50','B':'#8f4f3a','p':'#fff3da','P':'#e0c49a','r':'#d13a4e','R':'#ff5f62','g':'#46a955','G':'#7fdc6a','y':'#e8952e','Y':'#ffd04a'}),
