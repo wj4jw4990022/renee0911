@@ -3363,8 +3363,6 @@ const FS = {
   mirG:() => furn('mirG', 14, 18, (s, r) => { r(2, 0, 10, 18, '#f7c94a'); r(0, 2, 14, 14, '#f7c94a'); r(3, 2, 8, 14, '#8cc8ec'); r(2, 4, 10, 10, '#8cc8ec'); r(4, 4, 2, 5, '#f4fbff'); r(6, 0, 2, 1, '#fff3a0'); }),   // 金框鏡子
   sink:() => furn('sink', 16, 22, (s, r) => { r(0, 0, 16, 5, '#f4eee0'); r(2, 1, 12, 2, '#8cc8ec'); r(0, 4, 16, 1, '#c0cbdc'); r(5, 5, 6, 17, '#f4eee0'); r(9, 5, 2, 17, '#c0cbdc'); }),
   mirror:() => furn('mirror', 12, 15, (s, r) => { r(0, 0, 12, 15, '#eaa56c'); r(2, 2, 8, 11, '#8cc8ec'); r(3, 3, 2, 4, '#f4eee0'); }),
-  towelW:() => furn('towelW', 14, 12, (s, r) => { r(0, 0, 14, 2, '#763b36'); r(2, 2, 10, 10, '#c0cbdc'); r(2, 8, 10, 1, '#8b9bb4'); }),
-  towelR:() => furn('towelR', 14, 12, (s, r) => { r(0, 0, 14, 2, '#f7c94a'); r(2, 2, 10, 10, '#e84537'); r(2, 8, 10, 1, '#f4eee0'); }),
   stove:() => furn('stove', 28, 30, (s, r) => { r(0, 6, 28, 24, '#8b9bb4'); r(0, 6, 28, 3, '#52607c'); r(0, 27, 28, 3, '#52607c'); r(7, 13, 14, 10, FINK); r(20, 0, 5, 6, '#52607c'); }),
   pot:() => furn('pot', 14, 8, (s, r) => { r(0, 0, 14, 8, '#52607c'); r(0, 0, 14, 2, '#8b9bb4'); r(-2, 2, 2, 2, '#52607c'); r(14, 2, 2, 2, '#52607c'); }),
   pan:() => furn('pan', 8, 12, (s, r) => { r(3, 0, 2, 5, '#763b36'); r(0, 5, 8, 7, '#52607c'); r(1, 6, 6, 5, '#8b9bb4'); }),
@@ -3439,7 +3437,7 @@ const HROOM = {
     if (own) { FD(FS.wcP(), 4, 49); FD(FS.mirG(), 79, 27); FD(FS.sink(), 78, 50); }
     else if (k === 'dbath') RM('bucket', 64, 50);
     else if (k === 'gbath') { FD(FS.wcG(), 5, 49); FD(FS.mirror(), 80, 30); FD(FS.sink(), 78, 50); }
-    else { FD(FS.wcW(), 5, 49); FD(FS.mirror(), 80, 26); FD(FS.basin(), 79, 50); const d = (now / 1600) % 1; RM('bucket', 64, 50); if (d < .5) pR(68, 28 + d * 24, 1, 2, '#8cc8ec'); }   // 小屋屋頂照舊漏水
+    else { FD(FS.wcW(), 5, 49); FD(FS.mirror(), 80, 26); FD(FS.basin(), 79, 50); const d = (now / 1600) % 1; RM('bucket', 64, 50); if (d < .8) pR(68, 4 + d * 44, 1, 2, '#8cc8ec'); }   // 小屋屋頂照舊漏水
     if (he) me(x, 39);
     if (own) FD(FS.tubP(), x - 18, 51); else if (k === 'dbath') FD(FS.tubD(), x - 20, 50); else if (k === 'gbath') FD(FS.tubW(), x - 15, 49); else FD(FS.tubC(), x - 17, 51);
     rmDimK(k, now); if (he) steam(x); },
