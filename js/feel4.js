@@ -134,10 +134,9 @@ function f4Pend(){ if (!S || offline || !S.f4P || !S.f4P.length || LFE) return; 
   const it = (S.lfeQ || []).find(x => F4_K.includes(x.k) && lfeOk(x, h) && !x.hr); if (it && flCan1(h) && !h.leg && !h.dlv && !h.hw) { flOut(); lfeStart(it, 0); return; }
   S.f4P.slice().forEach(x => { if (!(S.lfeQ || []).some(y => y.k === x.k)) f4Go(x.k); }); }
 { const t0 = lfeTick; lfeTick = function(){ try { f4Pend(); } catch (e) { console.error(e); } return t0.apply(this, arguments); }; }
-{ const s0 = lfeStart; lfeStart = function(it){ const r = s0.apply(this, arguments); if (LFE && F4_K.includes(LFE.k)) S.f4Wk = dk(); return r; }; }
-{ const e0 = lfeEnd; lfeEnd = function(){ const L = LFE, k = L && L.k, on = F4_K.includes(k), ex = V.exiting; if (on) (S.f4P || []).forEach(x => { if (x.k === k) x.see = 1; });
+{ const e0 = lfeEnd; lfeEnd = function(){ const L = LFE, k = L && L.k, on = F4_K.includes(k), ex = V.exiting; if (on) S.f4Wk = dk(); if (on) (S.f4P || []).forEach(x => { if (x.k === k) x.see = 1; });
   const r = e0.apply(this, arguments); if (on && !offline) { if (ex) V.lastRaw = 'vil'; if (k === 'plague') S.plgWk = dk() + 3; f4Go(k); } return r; }; }
 // 流行病那幾週：三個村民裡有一個戴口罩，偶爾咳
 const f4No = n => { let a = 7; for (const c of String(n.id)) a = (a * 31 + c.charCodeAt(0)) % 9973; return a; };
 const f4Ill = n => S.plgWk > dk() && f4No(n) % 3 === 0;
-function f4Vil(n, x, y, now, mv, left){ if (!mv) f4Cough(x, y, left ? -1 : 1, now + f4No(n) * 137, 6200 + (f4No(n) % 5) * 700); f4Mask(x, y, left); }
+function f4Vil(n, x, y, now, mv, left){ if (!mv) f4Cough(x, y, left ? -1 : 1, now + f4No(n) * 137, 6200 + (f4No(n) % 5) * 700); f4Mask(x, y + 2, left); }
