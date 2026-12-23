@@ -3141,8 +3141,7 @@ function rentBg(h, now){ const k = rentK(h); if (!k) return false;
     if (!kidHere(h)) { RM('bed_rent', 56, 48); const g = S.vg && S.vg.inn && S.vg.inn[0];
       if (g && vcSleepT()) { drawSprite(ctx, vcP(g), 67, 37, true, now, { moving:false, noEmo:true }); RM('blk_rent', 69, 42); rZ(76, 12, now + 400); } }
     RM('bed_rent', 6, 48); return true; }
-  pR(0, 0, 100, 54, '#8cb4d0'); for (let x = 4; x < 100; x += 8) pR(x, 0, 1, 46, '#7aa0bc'); pR(0, 46, 100, 8, '#9a6a44'); pR(0, 46, 100, 1, FINK); rWin(74, 8, 1);   // 單人房
-  RM('bed_rent', 6, 48); hO(56, 36, 16, 2, '#7a4a32'); hO(58, 38, 2, 8, '#7a4a32'); hO(68, 38, 2, 8, '#7a4a32'); hO(62, 30, 3, 5, '#f7c94a'); return true; }
+  rmSingle(h); return true; }   // 單人房（rooms.js）
 function rHome(h, now){
   if (h.house) { RM('bg_house', 0, 54); rWin(74, 8); RM('pic', 34, 22); RM('bed_house', 4, 48); RM('rug', 44, 51); RM('table', 62, 48); RM('mug', 66, 38); }
   else if (rentBg(h, now)) {}
@@ -3200,10 +3199,10 @@ function tavDim(now){ if (!rNight()) return; const f = Math.floor(now / 300) % 2
     g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(255,160,60,.05)'; L.forEach(([x, y, r]) => { disc(x, y, Math.round(r * .8)); disc(x, y, Math.round(r * .45)); }); TAV_LIT[f] = c; } ctx.drawImage(TAV_LIT[f], 0, 0); }
 const PIP_DRAW = {
   sleep(h, now, c){ const mood = h.mood >= 70 ? 2 : h.mood < 35 ? 0 : 1, blk = h.house ? 'blk_house' : 'blk_rent';
-    rHome(h, now); rLie(h, 17, now, blk); rZ(24, 12, now);   // v17.48：不再畫另一半（兩個人疊在一起很怪）
+    rHome(h, now); rLie(h, 17, now, blk); rmDim(h, now, 1); rZ(24, 12, now);   // v17.48：不再畫另一半（兩個人疊在一起很怪）
     if (mood === 2) pBubble(50, 4, now, 'heart'); else if (mood === 0) pBubble(50, 4, now, '…'); },
   home(h, now){ rHome(h, now); const bob = Math.floor(now / 1000) % 2;
-    drawSprite(ctx, h, h.house ? 58 : 38, 47 - bob, false, now, { moving:false, expr:h.mood < 35 ? 'sad' : undefined }); },
+    drawSprite(ctx, h, h.house ? 58 : 38, 47 - bob, false, now, { moving:false, expr:h.mood < 35 ? 'sad' : undefined }); rmDim(h, now); },
   arm(h, now){ tavBack(ctx, 1); RM('counter', 2, 48);   // v18.33：比腕力
     // §動-村（方絢 12/22「比腕力不用真的畫手 可以用條狀來表示」）：左右拉鋸的力量條，藍＝他、橘＝對手；你陪著玩的那次由 grass5.js 給 A
     const A = typeof g5ArmA === 'function' ? g5ArmA(h, now) : null, op = (A && A.op) || (typeof npc === 'function' && npc('chen') && npc('chen').alive ? npc('chen') : null);
@@ -3223,12 +3222,12 @@ const PIP_DRAW = {
   // §D4-2b 12/20（方絢「第一個月不要進診所」）：第一個月受傷躺在自己床上：頭上綁繃帶、床邊放著紅藍藥水；隔一陣子撐起來拿紅瓶喝一口再躺回去，頭上冒「…」
   hurt(h, now){ rHome(h, now); const blk = h.house ? 'blk_house' : 'blk_rent', bx = h.house ? 40 : 36, cyc = now % 9000, sip = cyc > 6200 && cyc < 8000;
     FD(potBtl('r'), bx, 49); FD(potBtl('b'), bx + 6, 49);
-    if (sip) { const k = Math.min(1, (cyc - 6200) / 400), up = Math.round(3 * k); drawSprite(ctx, h, 22, 40 - up, false, now, { moving:false, noEmo:true, expr:'sick' }); pR(29, 29 - up - (cyc > 6800 && cyc < 7600 ? 3 : 0), 3, 4, '#e84537'); pR(30, 28 - up - (cyc > 6800 && cyc < 7600 ? 3 : 0), 1, 1, '#f4eee0'); RM(blk, 19, 42); }
-    else { rLie(h, 17, now, blk); pBubble(30, 6, now, '…'); } },
+    if (sip) { const k = Math.min(1, (cyc - 6200) / 400), up = Math.round(3 * k); drawSprite(ctx, h, 22, 40 - up, false, now, { moving:false, noEmo:true, expr:'sick' }); pR(29, 29 - up - (cyc > 6800 && cyc < 7600 ? 3 : 0), 3, 4, '#e84537'); pR(30, 28 - up - (cyc > 6800 && cyc < 7600 ? 3 : 0), 1, 1, '#f4eee0'); RM(blk, 19, 42); rmDim(h, now); }
+    else { rLie(h, 17, now, blk); rmDim(h, now); pBubble(30, 6, now, '…'); } },
   meal(h, now){ if (h.house) { HROOM.kitchen(h, now, 'eat'); return; } const k = rentK(h);   // v20.87：買的房子在廚房吃   // §動-村-7 v22.98（開發者 12/20 草圖「可以」）：換新畫風，坐在凳子上、桌子在前面，一口一口吃（rMeal）
     if (rentBg(h, now)) {} else { RM('bg_rent', 0, 54); rWin(74, 8, 1); RM('bed_rent', 6, 48); }
     if (kidBaby(h)) RM('crib', 80, 48);   // v21.49：孩子長大就不擺嬰兒床；跟平常在家同一個位置（畫在桌子後面）
-    rMeal(h, now, k === 'dorm' ? 43 : k === 'stable' ? 54 : 87, 48, hourOf() < 12, k === 'dorm' ? 46 : k === 'stable' ? null : 80); if (hourOf() >= 12) wmMeal(k === 'dorm' ? 68 : k === 'stable' ? 30 : 62, 48, now, k === 'dorm'); },   // 單人房在窗戶底下吃；大通鋪在兩張床中間；馬廄在稻草堆旁邊
+    rMeal(h, now, k === 'dorm' ? 43 : k === 'stable' ? 54 : 87, 48, hourOf() < 12, k === 'dorm' ? 46 : k === 'stable' ? null : 80); if (hourOf() >= 12) wmMeal(k === 'dorm' ? 68 : k === 'stable' ? 30 : 62, 48, now, k === 'dorm'); rmDim(h, now); },   // 單人房在窗戶底下吃；大通鋪在兩張床中間；馬廄在稻草堆旁邊
   tmeal(h, now){ tavBack(ctx); RM('barkeep', 28, 34); RM('counter', 2, 48); RM('mug', 10, 32); RM('mug', 44, 32);   // §動-村-7 v23.01（方絢 12/20「酒館吃飯的飯還是舊畫風」）：酒館吃晚餐，跟在家吃同一套（rMeal），多一杯啤酒（少年果汁）
     const cup = youth(h) ? 'juice' : 'beer'; if (wmHere(now)) { if (wmMe(56, 44, now)) FD(MEAL_FS[cup](), 59, 38 - Math.floor(now / 1750) % 2 * 3); } else RM('patron', 50, 44);   // 陪他吃；沒陪時吧台前站一位客人（整個放在 100 格裡面）
     rMeal(h, now, 76, 46, false, null, cup); tavDim(now); },
@@ -3237,7 +3236,7 @@ const PIP_DRAW = {
   kplay(h, now){ if (h.house) HROOM.nursery(h, now, 'play'); else rentKid(h, now, 0); },   // v20.87：陪小孩玩
   ksick(h, now){ if (h.house) HROOM.nursery(h, now, 'sick'); else rentKid(h, now, 1); },   // v20.87：小孩發燒在家陪
   read(h, now){ if (h.house && !kidHere(h)) { HROOM.study(h, now, 1); return; } rHome(h, now); const x = h.house ? 58 : 38; drawSprite(ctx, h, x, 47, false, now, { moving:false, expr:'happy', noEmo:true });   // v17.90：在家看書（書本 8×6）   // v20.87：沒小孩在書房，有小孩回臥室
-    const t = Math.floor(now / 2500) % 4 === 3; pR(x + 2, 34, 9, 7, '#3f2631'); pR(x + 3, 35, 7, 5, t ? '#f4eee0' : '#e84537'); pR(x + 4, 35, 5, 5, '#f4eee0'); pR(x + 6, 35, 1, 5, '#8b9bb4'); pR(x + 4, 37, 2, 1, '#8b9bb4'); pR(x + 7, 37, 2, 1, '#8b9bb4'); if (h.house) wmRead(38, now, false); else wmRead(62, now, true);   /* §I2-3d 你陪他看 */
+    const t = Math.floor(now / 2500) % 4 === 3; pR(x + 2, 34, 9, 7, '#3f2631'); pR(x + 3, 35, 7, 5, t ? '#f4eee0' : '#e84537'); pR(x + 4, 35, 5, 5, '#f4eee0'); pR(x + 6, 35, 1, 5, '#8b9bb4'); pR(x + 4, 37, 2, 1, '#8b9bb4'); pR(x + 7, 37, 2, 1, '#8b9bb4'); if (h.house) wmRead(38, now, false); else wmRead(62, now, true);   /* §I2-3d 你陪他看 */ rmDim(h, now);
     if (hx(h, 'O') >= .6 && Math.floor(now / 4000) % 3 === 0) emoAt('想到了', x, 26, now % 4000); },
   banquet(h, now){ ctx.drawImage(akHall(), 0, 0);   // §美-1 v23.09（第 7 條）：整間重畫（花紋壁紙、長窗、畫像、水晶吊燈、鋪桌巾的長桌；燭火會晃、會舉杯）
     const ch = akChand(), fl = (x, y, i) => { const k = (Math.floor(now / 180) + i) % 3; pR(x, y - 2 - (k === 1 ? 1 : 0), 1, 2 + (k === 1 ? 1 : 0), '#ffb43c'); pR(x, y - 1, 1, 1, '#fff0a0'); };
@@ -3271,7 +3270,7 @@ const PIP_DRAW = {
   house(h, now){ const n = S.lz && S.lz.id ? npc(S.lz.id) : null, u = Math.floor(now / 1200) % 2; vcHouseBg(); wmMe(13, 49, now, { expr:u ? 'happy' : undefined }); drawSprite(ctx, h, 30, 48 - u, false, now, { moving:false, expr:'happy' }); if (n) drawSprite(ctx, n, 74, 47 + u, false, now, { moving:false, left:true, noEmo:true, expr:'happy' }); },   // v21.55：在朋友家吃飯
   ep(h, now, c){ const room = c.room || 'home'; (room === 'home' ? (H2 => rHome(H2, now)) : PIP_DRAW[room] ? (H2 => PIP_DRAW[room](H2, now)) : (H2 => pRoom(H2, now)))(h);
     if (room === 'home') drawSprite(ctx, h, 50, 47, false, now, { moving:false });
-    const n = npc(c.npc); if (n && n.alive) { const k = Math.min(1, (now - c.t0) / 900), x = Math.round(94 - 22 * k); drawSprite(ctx, n, x, 46, false, now, { moving:k < 1, left:true }); if (k >= 1 && c.hi) { akSay(x, 27, c.hi); } } },
+    const n = npc(c.npc); if (n && n.alive) { const k = Math.min(1, (now - c.t0) / 900), x = Math.round(94 - 22 * k); drawSprite(ctx, n, x, 46, false, now, { moving:k < 1, left:true }); if (room === 'home') rmDim(h, now); if (k >= 1 && c.hi) { akSay(x, 27, c.hi); } } },
 };
 function pipCap(h, c){ const n = h.name, p = h.married && h.partner && npc(h.partner), mood = h.mood >= 70 ? 2 : h.mood < 35 ? 0 : 1;
   switch (c.k) {
@@ -3422,7 +3421,7 @@ const pNote = (x, y, now) => { if (Math.floor(now / 900) % 2) { ctx.fillStyle = 
 const pMobile = (cx, now) => { const sw = Math.round(Math.sin(now / 500)); pR(cx, 0, 1, 12, FINK); pR(cx - 7, 12, 16, 1, FINK); pR(cx - 7 + sw, 13, 3, 3, '#f7c94a'); pR(cx + sw, 13, 3, 3, '#6eaadc'); pR(cx + 6 + sw, 13, 3, 3, '#e84537'); };   // 嬰兒床上的床鈴
 // 每間房間：he＝他在這間做什麼（null＝空房間，鏡頭滑過去時、或從隔壁看到的一角）
 const HROOM = {
-  bed(h, now){ rHome(h, now); },
+  bed(h, now){ rHome(h, now); rmDim(h, now); },
   bath(h, now, he){ if (rentK(h) === 'stable') { rentBg(h, now); if (he) { drawSprite(ctx, h, 52, 47, false, now, { moving:false, expr:'happy', noEmo:true }); hO(60, 42, 6, 5, '#8a9ab0'); pR(60, 42, 6, 1, '#8cc8ec'); for (let i = 0; i < 3; i++) { const t = ((now / 900) + i / 3) % 1; pR(48 + i * 4, 30 + t * 10, 1, 2, '#8cc8ec'); } } return; }
     const own = h.house; RM(own ? 'bg_house' : 'bg_rent', 0, 54); rWin(10, 8, !own);
     FD(FS.mirror(), 80, 30); FD(FS.sink(), 78, 50); FD(own ? FS.towelR() : FS.towelW(), 58, 26); if (!own) RM('bucket', 4, 49);
@@ -3452,8 +3451,8 @@ const HROOM = {
 };
 // 租的房子沒有育嬰室：陪小孩玩、照顧小孩在臥室（嬰兒床在臥室）
 function rentKid(h, now, sick){ rHome(h, now);
-  if (sick) { pR(84, 34, 7, 2, '#8cc8ec'); pR(84, 34, 7, 1, '#f4eee0'); drawSprite(ctx, h, 68, 47, false, now, { moving:false, expr:'sad', noEmo:true }); if (Math.floor(now / 1500) % 2) pBubble(74, 6, now, '…'); return; }
-  const hop = Math.floor(now / 350) % 2; wmMe(36, 47, now, { crouch:true, expr:'happy' }); drawSprite(ctx, h, 52, 47, false, now, { moving:false, crouch:true, expr:'happy', noEmo:true }); FD(FS.kid(), 64, 50 - hop * 2); pNote(62, 28, now); }
+  if (sick) { pR(84, 34, 7, 2, '#8cc8ec'); pR(84, 34, 7, 1, '#f4eee0'); drawSprite(ctx, h, 68, 47, false, now, { moving:false, expr:'sad', noEmo:true }); rmDim(h, now); if (Math.floor(now / 1500) % 2) pBubble(74, 6, now, '…'); return; }
+  const hop = Math.floor(now / 350) % 2; wmMe(36, 47, now, { crouch:true, expr:'happy' }); drawSprite(ctx, h, 52, 47, false, now, { moving:false, crouch:true, expr:'happy', noEmo:true }); FD(FS.kid(), 64, 50 - hop * 2); rmDim(h, now); pNote(62, 28, now); }
 function pipNightA(){ const hr = hourOf(); let a = 0; if (hr < 7.5) a = (7.5 - hr) / 1.5 * .35; if (hr >= 18) a = Math.max(a, Math.min(1, (hr - 18) / 2.5) * (hr > 28.5 ? Math.max(.4, (30 - hr) / 1.5) : 1) * .5); return a; }
 // 鏡頭：停在他那間；換房間時鏡頭滑過去、他走過去（每間 0.8 秒）
 const HCAM = { key:'', cur:-1, from:0, t0:0, dur:0 };
