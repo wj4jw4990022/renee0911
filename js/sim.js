@@ -1137,7 +1137,7 @@ function deepSafe(h){ let b = [0, 0]; openCells().forEach(([z, c]) => { if (rati
 const Q_KPM = BAL_KPM;   // v20.47：委託報酬照實測一個月打倒的隻數算
 // 升格考核地點：要升到第幾級 → [路線, 層]
 const EXAM_AT = [[0, 0], [0, 3], [2, 3], [3, 3], [4, 1], [4, 2], [4, 3], [5, 1], [5, 2], [5, 3], [5, 3], [6, 1], [6, 2], [6, 3]];
-function layerGold(z, c){ const M = MON2[z]; return CELL_MIX[c].reduce((a, p, t) => { const i = M.findIndex(r => r[1] === ['弱', '普通', '偏強', '強敵'][t]); return a + p * (i >= 0 ? M[i][7] : 0); }, 0) * MON_HPX * BAL_GOLD * Q_KPM * QPAY; }   // v21.99（開發者 12/15「草原委託最低 150 一件，錢一直偏緊」）：委託報酬乘 QPAY（草原第 1 層一天 150）
+function layerGold(z, c){ const M = MON2[z]; return CELL_MIX[c].reduce((a, p, t) => { const i = M.findIndex(r => r[1] === ['弱', '普通', '偏強', '強敵'][t]); return a + p * (i >= 0 ? M[i][7] : 0); }, 0) * MON_HPX * BAL_GOLD * Q_KPM * QPAY * QPAY_Z[z]; }   // v21.99（開發者 12/15「草原委託最低 150 一件，錢一直偏緊」）：委託報酬乘 QPAY（草原第 1 層一天 150）
 // 挑一層：照戰力比（lo～hi）挑最深的；沒有就挑最接近的
 // §F-區（方絢 12/22「可以」）：公會板、談公會、談村民的案子出在哪一區，照目前最高區分——只開草原全草原；開到森林 6 成森林、4 成草原；荒地以後最高區 6 成、次高區 3 成、其他區 1 成
 // 目前最高區＝開到的最高區；接手的新人還太弱（戰力不到那區第 1 層的一半）就往下找他撐得住的
@@ -1748,7 +1748,7 @@ function dayEnd(){
     if (!offline && typeof cbFar === 'function' && cbOpen() && cbFar(h)) h.capBaby = 1; else kidBorn(h);   // §A2-5-1 丙：人在王都就先由信差跑來報，到家才演
   }
   // 事務所開銷與周轉
-  if (ME) { const u = offline ? Math.min(upkeep(), Math.max(0, S.gold)) : upkeep(); S.gold -= u; finAdd('upkeep', -u); S.upkL = { d:S.day, z:topZ(), n:zgUpk(topZ()) };   /* §G3：月結卡那行寫（礦坑 +200） */ if (typeof cbRent === 'function') cbRent();   /* §A2-5-1：王都分部房租 */ }
+  if (ME) { const u = offline ? Math.min(upkeep(), Math.max(0, S.gold)) : upkeep(); S.gold -= u; finAdd('upkeep', -u); S.upkL = { d:S.day, z:upkZ(), n:zgUpk(upkZ()) };   /* §G3：月結卡那行寫（礦坑 +500） */ if (typeof cbRent === 'function') cbRent();   /* §A2-5-1：王都分部房租 */ }
   if (ME && typeof wagePay === 'function') wagePay();   // 採集工薪水
   if (ME && S.loan > 0 && (!offline || S.gold >= LOAN_PAY)) { const pb = Math.min(S.loan, LOAN_PAY); S.gold -= pb; S.loan -= pb; finAdd('loan', -pb); }
   if (ME) healTick();   // §D4-4：最後才還神官

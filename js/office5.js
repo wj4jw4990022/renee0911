@@ -153,8 +153,8 @@ function facView(){ const up = upkeep(), cl = clinicLv();   // v23.04（方絢 1
 const payShort = c => { const n = payNeed(); return n > 0 && S.gold >= c && S.gold - c < n + upkeep() /* 月結先留每月開銷再發薪（payCan） */ ? `<div class="f14 cr bzc" style="color:#b03a30">月底要發薪酬 ${fmt(n)} 金，扣掉後會不夠</div>` : ''; };
 function clinicPop(){ const l = clinicLv(), mx = officeMax('gym'), c = clinicCost(l), nx = l < Math.min(5, mx);
   ofPop(`<div class="bzhd"><span class="pb ns bzic">${IC('照顧', 4)}</span><div><b class="f16">捐了 ${l} 級（最高 ${mx} 級）</b>${sqN(Math.max(3, mx), l)}</div></div>
-    <div class="pb ofc mtb"><div><span>現在</span><b>${l ? CLINIC.d[l - 1] : '還沒捐'}</b></div>${nx ? `<div><span>下一級</span><b>${CLINIC.d[l]}</b></div><div><span>捐</span><b>${fmt(c)} 金（不用維護費）</b></div>` : `<div><span>下一級</span><b>${l >= 5 ? '已經最高' : '事務所再升級才能再捐'}</b></div>`}</div>
-    ${nx ? payShort(c) : ''}<div class="bzbt"><button class="pb au" data-of="donate" ${nx && S.gold >= c ? '' : 'disabled'}>捐 ${fmt(c)} 金</button><button class="pb" data-of="no">先不要</button></div>`, CLINIC.n, '照顧'); }
+    <div class="pb ofc mtb"><div><span>現在</span><b>${l ? CLINIC.d[l - 1] : '還沒捐'}</b></div>${nx ? `<div><span>下一級</span><b>${CLINIC.d[l]}</b></div><div><span>捐</span><b>${fmt(c)} 金（不用維護費）</b></div>` : `<div><span>下一級</span><b>${l >= 5 ? '已經最高' : facWait().replace('升', '捐')}</b></div>`}</div>
+    ${nx ? payShort(c) : ''}<div class="bzbt"><button class="pb au" data-of="donate" ${nx && S.gold >= c ? '' : 'disabled'}>${l >= 5 ? '已經捐到最高' : nx ? `捐 ${fmt(c)} 金` : '還不能捐'}</button><button class="pb" data-of="no">先不要</button></div>`, CLINIC.n, '照顧'); }
 function clinicDonate(){ const l = clinicLv(), c = clinicCost(l); if (l >= Math.min(5, officeMax('gym')) || S.gold < c) return;
   S.gold -= c; finAdd('office', -c); S.clinicLv = l + 1; S.clinicUp = { lv:l + 1, at:dk() };   // 診所外面施工一週（村子裡看得到工人）
   if (l + 1 >= 5) addFame(10);
@@ -162,7 +162,7 @@ function clinicDonate(){ const l = clinicLv(), c = clinicCost(l); if (l >= Math.
 { const b0 = ofBtn; ofBtn = function(v){ if (v === 'clinic') { clinicPop(); return; } if (v === 'donate') { clinicDonate(); return; } return b0(v); }; }
 
 // ================= 村裡的鐵匠鋪：捐錢（v22.53，開發者 12/17「跟診所一樣捐款」→「分 15 級，不用改房屋，改鐵砧顏色跟鐵鎚顏色就好」） =================
-const smLvMx = () => Math.min(SMITHY.max, officeMax('gym') * 3);   // 跟診所一樣看事務所：平常 9 級，王都 12 級，教練 15 級
+const smLvMx = () => Math.min(SMITHY.max, officeMax('gym') * 3);   // 跟診所一樣看事務所：平常 9 級，走到礦坑 12 級，走到海岸 15 級
 const smLvHi = lv => { const r = smLvRow(RAR.none, lv); return Math.round((r[2] + r[3] + r[4] + r[5]) * 1000) / 10; };   // 沒加好料時，做出菁英以上的機率
 // 每一段的顏色（亮、中、暗），0＝原本的銀色
 const SMCOL = [null, ['#b4ecac', '#5cb85c', '#2f7a3a'], ['#b4dcff', '#4f95e0', '#2a5a9a'], ['#dcbcf6', '#a06ad8', '#643a94'], ['#fff0a0', '#f2c14e', '#b07818'], ['#ffb4a4', '#ff5a48', '#a82418']];
@@ -178,8 +178,8 @@ function smithyPop(){ const l = smithLv(), mx = smLvMx(), c = smithCost(l), nx =
   const row = r => [0, 1, 2, 3, 4].map(i => `${ICOL[i].n} ${Math.round(r[i] * 1000) / 10}%`).join('、');
   const tip = `沒加好料時，打造出來的顏色——現在：${row(A)}。${nx ? `捐了以後：${row(B)}。` : ''}每一級，每種顏色有 8% 往上跳一色；13 級起不會再做出普通。加了好料也一樣會跳。`;
   ofPop(`<div class="bzhd"><span class="pb ns bzic">${smHam(4)}</span><div><b class="f16">Lv ${l}（最高 ${mx} 級）<span${TIPA('問號', '捐了有什麼用', tip)}>${IC('問號', 2)}</span></b><span class="smlb"><i style="width:${l / SMITHY.max * 100}%"></i></span><small class="smlc">鐵砧、鐵鎚是${SMITHY.col[smTier(l)]}</small></div></div>
-    <div class="pb ofc mtb smdn">${nx ? `<div><span>下一級</span><b>好裝備多一點${t1 !== smTier(l) ? `・鐵砧換${SMITHY.col[t1]}` : ''}${l + 1 >= SMITHY.max ? '・名聲 +10' : ''}</b></div><div><span>捐</span><b>${fmt(c)} 金</b></div>` : `<div><span>下一級</span><b>${l >= SMITHY.max ? '已經最高' : '事務所再升級才能再捐'}</b></div>`}</div>
-    ${nx ? payShort(c) : ''}<div class="bzbt"><button class="pb au" data-of="sdonate" ${nx && S.gold >= c ? '' : 'disabled'}>${nx ? (S.gold >= c ? `捐 ${fmt(c)} 金` : '錢不夠') : l >= SMITHY.max ? '已經捐到最高' : '等事務所升級'}</button><button class="pb" data-of="no">先不要</button></div>`, SMITHY.n, '鐵匠'); }
+    <div class="pb ofc mtb smdn">${nx ? `<div><span>下一級</span><b>好裝備多一點${t1 !== smTier(l) ? `・鐵砧換${SMITHY.col[t1]}` : ''}${l + 1 >= SMITHY.max ? '・名聲 +10' : ''}</b></div><div><span>捐</span><b>${fmt(c)} 金</b></div>` : `<div><span>下一級</span><b>${l >= SMITHY.max ? '已經最高' : facWait().replace('升', '捐')}</b></div>`}</div>
+    ${nx ? payShort(c) : ''}<div class="bzbt"><button class="pb au" data-of="sdonate" ${nx && S.gold >= c ? '' : 'disabled'}>${nx ? (S.gold >= c ? `捐 ${fmt(c)} 金` : '錢不夠') : l >= SMITHY.max ? '已經捐到最高' : '還不能捐'}</button><button class="pb" data-of="no">先不要</button></div>`, SMITHY.n, '鐵匠'); }
 function smithyDonate(){ const l = smithLv(), c = smithCost(l); if (l >= smLvMx() || S.gold < c) return;
   S.gold -= c; finAdd('office', -c); S.smithLv = l + 1;
   if (l + 1 >= SMITHY.max) addFame(10);
