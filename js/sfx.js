@@ -251,10 +251,11 @@ let BGM = null;   // { n, s, g }
 function bgmWant(){ try { const p = sfxPref(); if (p.mus === 0 || !SFX_ON || !SFX_AC || (typeof offline !== 'undefined' && offline) || document.hidden || !S) return null;   // 音效關掉、音樂開著也照放
   const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act) || document.querySelector('#dying.on') /* 倒下的整頁：安靜（方絢 12/23） */) return null;   // 12/20（開發者「沒有背景音樂」）：這行原本被寫進上一行的註解裡，h 沒有定義，音樂一直沒放
   if (bgmCap(h)) return 'bgm_cap'; if (h.act === 'bed' && !h.hw) return 'bgm_night';   // 躺著養傷：放慢的豎琴那首（方絢 12/23）
-  return heroMap(h) === 'vil' ? bgmVil() : bgmZone(h); } catch (e) { return null; } }
+  return heroMap(h) === 'vil' || (inCapX(h.x) && bgmLookX() != null) /* 他在王都、鏡頭在看村子裡的你 */ ? bgmVil() : bgmZone(h); } catch (e) { return null; } }
 // 人在王都（他在王都，或鏡頭正跟著你在王都）放王都那首（方絢 12/23 選「王都另外做一首新的」；tools/sfx/zones_plugin.js cap）；趕路、坐馬車照走到哪一區放
 const inCapX = x => CAP.x1 > CAP.x0 && x >= CAP.x0 && x <= CAP.x1;
-function bgmCap(h){ if (typeof ROADV !== 'undefined' && ROADV || S.road) return false; if (V.look && V.look.me) { const P = typeof agPos === 'function' && S.agOut ? agPos() : null; return !!P && P.w !== 'coach' && inCapX(P.x); } return heroMap(h) !== 'vil' && inCapX(h.x); }
+const bgmLookX = () => { if (!(V.look && V.look.me)) return null; const P = !V.look.cb && S.agOut && typeof agPos === 'function' ? agPos() : null; return P ? P.w === 'coach' ? null : P.x : V.look.b ? V.look.b.x : null; };   // 鏡頭跟著你、或王都的演出：看鏡頭在哪
+function bgmCap(h){ if (typeof ROADV !== 'undefined' && ROADV) return false; const x = bgmLookX(); return x != null ? inCapX(x) : !S.road && heroMap(h) !== 'vil' && inCapX(h.x); }
 // 野外照地區換曲（方絢 12/20「不要戰鬥，換成草原、森林…依地區製作」）：打怪看他在哪一區、紮營看營地、委託看委託的區，都不是就放草原那首
 function bgmZone(h){ const z = h.act === 'hunt' ? h.zone : h.act === 'camp' ? h.campZ : h.act === 'mission' && h.mission ? h.mission.z : -1; return 'bgm_z' + (z >= 0 && z < 7 ? z : 0); }
 // 村子照天氣換曲（方絢 12/20「背景音樂依照天氣狀況變換」）：下雨（午後雷陣雨也算）、颱風、下雪各一首，其他放晴天那首；換天氣跟換地方一樣淡出淡入
