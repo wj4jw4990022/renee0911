@@ -114,7 +114,9 @@ const flRib = () => akArt('lvrib', 64, 16, r => { r(0, 5, 10, 9, '#b8412a'); r(5
     let x = 180, y = SH * .5; try { if (hm === view && h.alpha > 0 && !heroHidden(h)) { const [a, b] = view === 'vil' ? arPos(h) : [h.x, h.y]; x = 180 + (a - cam.x) * cam.z; y = SH / 2 + (b - cam.y) * cam.z; }
       else if (view === 'vil' && VRAID && ['fight', 'win', 'down'].includes(VRAID.ph)) { x = 180 + (rdX(VRAID) - cam.x) * cam.z; y = SH / 2 + (V_WALK - cam.y) * cam.z; } } catch (e) {}   // 守村、鬥技場他是另外畫的，跟著畫出來的他
     if (V.look && vOff(x, y)) return; x = clamp(x, 60, 300); y = clamp(y, 100, SH - 20);
-    I.forEach(([f]) => { const q = now - f.t; if (q >= 0 && q < f.dur) flLvDraw(x, y, q, f.dur); }); }; }
+    // §I4-1 v23.14（細跑第 17 條，方絢 12/23 選「布條往上移，跟說話一起出現」）：他正在說話，布條讓到說話框上面；闖村打贏時讓到獎勵那行字上面
+    const b = HERO_BT && performance.now() - HERO_BT.at < 250 ? HERO_BT.y0 * 360 / cv.width : view === 'vil' && VRAID && VRAID.ph === 'win' ? SH / 2 + (V_WALK - 74 - cam.y) * cam.z : null, up = b == null ? 0 : clamp(y - 96 - (b - 24), 0, Math.max(0, y - 96 - 104));
+    I.forEach(([f]) => { const q = now - f.t; if (q >= 0 && q < f.dur) { f.up = f.up == null || q < 200 ? up : f.up + (up - f.up) * .25; FL.lvUp = f.up; flLvDraw(x, y, q, f.dur); FL.lvUp = 0; } }); }; }
 function flLvDraw(x, y, q, dur){ FL.gr = 2.25; try { flLvDraw0(x, y, q, dur); } finally { FL.gr = 0; } }
 function flLvDraw0(x, y, q, dur){ ctx.save(); const out = flK(q, dur - 380, dur);
   // 光柱：腳下升起來，一條一條細光往上跑，慢慢收窄
@@ -126,7 +128,7 @@ function flLvDraw0(x, y, q, dur){ ctx.save(); const out = flK(q, dur - 380, dur)
   // 星星：一顆接一顆，亮一下就換位置
   for (let i = 0; i < 9; i++) { const T = 760, d = q - 260 - i * 130; if (d < 0 || out > .3) continue; const k = (d % T) / T, j = Math.floor(d / T) * 13 + i; const s = Math.round(Math.sin(k * Math.PI) * 7), X = Math.round(x + (flR(j) - .5) * 124), Y = Math.round(y - 18 - flR(j + 40) * 84); flPx(X - s, Y - 1, s * 2, 2, '#ffe14d'); flPx(X - 1, Y - s, 2, s * 2, '#ffe14d'); if (s > 2) flPx(X - 2, Y - 2, 4, 4, '#ffffff'); }
   // 橫幅：從他頭上彈出來，字一個一個跳，亮光掃過去
-  const b = flK(q, 220, 520); if (b > 0) { const z = flBack(b), c = flRib(), w = c.width * 2.25 * Math.min(z, 1.25), hh = c.height * 2.25 * Math.min(1.12, z), cy = y - 60 - 36 * flO(b) + Math.sin(q / 330) * 1.5 - out * 8; flA(1 - out, () => { ctx.imageSmoothingEnabled = false; ctx.drawImage(c, Math.round(x - w / 2), Math.round(cy - hh / 2), Math.round(w), Math.round(hh));
+  const b = flK(q, 220, 520); if (b > 0) { const z = flBack(b), c = flRib(), w = c.width * 2.25 * Math.min(z, 1.25), hh = c.height * 2.25 * Math.min(1.12, z), cy = y - (FL.lvUp || 0) - 60 - 36 * flO(b) + Math.sin(q / 330) * 1.5 - out * 8; flA(1 - out, () => { ctx.imageSmoothingEnabled = false; ctx.drawImage(c, Math.round(x - w / 2), Math.round(cy - hh / 2), Math.round(w), Math.round(hh));
       if (b >= 1) { const g = flK(q, 1150, 1600); if (g > 0 && g < 1) flA(.75, () => { for (let i = 0; i < 12; i++) flPx(x - 52 + g * 96 - i * .8, cy - 15.5 + i * 2, 7, 2, '#fff8dc'); }); }
       const T = 'Lv UP!', ws = [12, 12, 7, 15, 15, 9]; let X = x - ws.reduce((a, d) => a + d, 0) / 2; [...T].forEach((ch, i) => { const k = q - 380 - i * 65; if (k > 0 && ch !== ' ') { const j = k < 240 ? -Math.sin(k / 240 * Math.PI) * 9 : 0; fxText(ch, X + ws[i] / 2, cy - 2 + j, k < 160 ? '#fff3a0' : '#ffffff', 23); } X += ws[i]; }); }); }
   ctx.restore(); }

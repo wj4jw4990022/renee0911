@@ -379,7 +379,7 @@ function stvGive(k, o, i){ if (!o) return; const ch = o.story.ch, w = STV_WHO[k]
 let STVH = null; const STVH_IN = 1300, STVH_SAY = [1900, 5400], STVH_LEAD = 5500, stvHiLead = () => !!(S.tut && S.tut.on);
 function stvHiTick(){ const s = stvMe('vil'); if (!s || !s.hi || offline) return; const h = H(), n = stvSmith(); if (!s.op || !n) { s.hi = 0; return; }
   if (dk() > s.hi + 1) { s.hi = 0; stvSay('vil', s); return; }   // 兩三週都等不到空檔：照第 2、3 章的樣子，直接掛「！」寫一行
-  if (STVH || stvBusy() || !stvHr() || sheetT || V.pan != null || S.agOut || !lfeCanShow(h) || !lfeRun() || isAsleep() || bagFxOn() || (S.lfeQ || []).length || VD.smith == null || !zgFree(31)) return;
+  if (STVH || stvBusy() || !stvHr() || sheetT || V.pan != null || S.agOut || !lfeCanShow(h) || !lfeRun() || isAsleep() || bagFxOn() || lfeDue() || VD.smith == null || !zgFree(31)) return;
   const b = VSLOTS.find(x => x.k === 'smith'); if (!b) return; V.drag = null; V.look = { b, hn:h.name, gen:S.gen, hi:1 }; STVH = { t0:performance.now(), id:n.id, x:null, said:0 }; }
 function stvHiEnd(){ const s = stvMe('vil'), A = STVH; if (!A) return; STVH = null; const p = vilPos.get(A.id); if (p && A.x != null) p.x = A.x; if (V.look && V.look.hi) V.look = null; if (s && s.hi) { s.hi = 0; if (!A.said) stvSay('vil', s); } }
 function stvHiFrame(ix, iy, w, hh, now){ const A = STVH; if (!A) return; const el = performance.now() - A.t0, s = stvMe('vil'), n = stvSmith();

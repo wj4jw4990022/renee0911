@@ -131,10 +131,10 @@ function bagVil(h){ if (offline || !((h.bag && h.bag.length) || matAny(h)) || ty
   if (fx) bagFx(L); if (typeof popMark === 'function') popMark();   // 倉庫、打造的教學卡等東西跳完再出來（至少隔 6 秒）
   save(); renderAll(); }
 // 進倉庫的東西還在他頭上跳：新功能卡、森林那些卡先等（他進屋、你在看別棟時不等）
-const bagFxOn = () => !V.inside && !V.look && FXQ.some(f => f.wk != null);
+const bagFxOn = () => turnBusy() || !V.inside && !V.look && FXQ.some(f => f.wk != null);
 // 頭上最多 4 樣：寶箱、少見的先，其他合成一個數字
 function bagFx(L){ L.sort((a, b) => b[2] - a[2] || b[1] - a[1]); const top = L.length > 4 ? L.slice(0, 3) : L, n = L.slice(top.length).reduce((s, x) => s + x[1], 0);
-  buyFx(top.map(([src, c]) => ({ src, t:`+${fmt(c)}` })).concat(n ? [{ nm:'其他', t:`+${fmt(n)}` }] : [])); const f = FXQ[FXQ.length - 1]; if (f && f.kind === 'buy') f.wk = dk(); }   // wk：只在村子裡、當天演，隔天早上出門不再接著跳
+  buyFx(top.map(([src, c]) => ({ src, t:`+${fmt(c)}` })).concat(n ? [{ nm:'其他', t:`+${fmt(n)}` }] : [])); const f = FXQ[FXQ.length - 1]; if (f && f.kind === 'buy') { f.wk = dk(); turnNew('say'); } }   // wk：只在村子裡、當天演，隔天早上出門不再接著跳
 function lootDay(){ const h = H(); S.ware = S.ware || []; h.bag = h.bag || [];
   const camp = h.act === 'mission' && h.mission && typeof mKind === 'function' && (mKind(h.mission) === 'trip' || !!h.mission.stay) || !offline && cbOpen() && h.postWake === dk() && !inVil(h) && Math.abs(h.x - cbDoorX()) >= 60;   // 離線、或還沒走進村口的：早上照舊補放（紮營的不放；有王都分部時，住遠方據點的也不放，睡滿兩晚回村那天才放。沒有分部的人會一直住據點，照舊每天早上放，不然背包會滿）
   if (!camp && (h.bag.length || matAny(h))) bagHome(true); }
