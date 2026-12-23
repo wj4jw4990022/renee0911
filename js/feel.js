@@ -72,7 +72,7 @@ function flPush(x){ const Q = (FL.gs || []).slice().sort((a, b) => a - b), G = [
 { const t0 = lzTopFx; lzTopFx = function(now){ t0(now); if (!FL.top.length || !FL.tf) return; const T = FL.top.splice(0); ctx.save(); ctx.setTransform(FL.tf); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 1; try { T.forEach(f => f()); } finally { ctx.restore(); FL.tf = null; } }; }
 { const t0 = lzTopFx; lzTopFx = function(now){ t0(now); const k = CARE_VEIL; CARE_VEIL = 0; if (!k || !LFE || !lfeRun(LFE.end) /* 暫停、開選單時不蓋，跟結尾變暗同一個規則 */) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = k; ctx.fillStyle = '#10121e'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.restore(); }; }   // §K4 v23.14：換場變暗蓋在最上面，草、蝴蝶、泡泡一起暗
 // 鏡頭：重要的時候慢慢推近（每段給 cam(el) → [左右, 上下, 倍數]）
-{ const w0 = worldCam; worldCam = function(h, hm, now){ const r = w0(h, hm, now), L = LFE; if (!L || h !== H() || V.pan != null) return r; const D = LFED[L.k], C = L.k === 'dly' ? L.it.T.D.cam : D.cam; if (!C || flCalm) return r; const [dx, dy, z] = C(L.c, L); return [r[0] + dx, r[1] + dy, r[2] * z]; }; }
+{ const w0 = worldCam; worldCam = function(h, hm, now){ const r = w0(h, hm, now), L = LFE; if (!L || h !== H() || V.pan != null) return r; const D = LFED[L.k], C = L.k === 'dly' ? L.it.T.D.cam : D.cam; if (!C || flCalm && !D.calm /* 手機設了「減少動態」：鏡頭不推近；有寫 calm 的那段一開始就停在看得到橫幅的位置，也不動 */) return r; const [dx, dy, z] = C(L.c, L); return [r[0] + dx, r[1] + dy, r[2] * z]; }; }
 
 // ---------- 小東西 ----------
 const FL_C = { p:'#ff8fa8', r:'#e84570', d:'#b02a56', w:'#ffffff', y:'#f7c94a', Y:'#fff3a0', o:'#c98f2c', g:'#6cc04a', G:'#3f8a3a', b:'#8a5a30', B:'#b9824e', c:'#cfe3f2', s:'#8b9bb4', v:'#f4eef8', V:'#d8cfe6', k:'#3f2631', x:'#c0563f' };

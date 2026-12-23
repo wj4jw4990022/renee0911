@@ -93,8 +93,12 @@ const f5SiteDraw = now => { const b = S && S.build, O = b && f5Of(); if (!b || !
 
 // 蓋好那天：布蓋著，你和他一人拉一邊繩子，數三二一拉下來
 const F5_BL = { intel:['以後各地的消息，會飛到這裡！', '咕咕！'], dorm:['徒弟有自己的房間了！'], lounge:['收工後，這裡可以喝一杯！'], guest:['客人可以住下來了！'], gym:['我今天就要來練！'] };
+// 橫幅寫在新設施上面多高（從地面算）；他說話的泡泡多高：矮的設施貼近他的頭，高的（情報站、招待所）放高一點，不蓋住剛揭幕的東西
+const f5BanY = (O, hh) => O.gy - Math.max(hh + 13, 58), f5SayUp = hh => hh > 32 ? 44 : 38;
+// 揭幕時鏡頭要往上移多少（村子往下），橫幅才會整條落在左上小卡、右上「跳過」的下面；照當下的小卡位置和鏡頭遠近算，手機高矮都對得上
+function f5BanCam(L){ const O = f5Of(); if (!O) return 0; const z = Math.max(360 / 160, SH / (VH - VTOP)) * 1.35 * (flCalm ? 1 : 1.16) * UZ, top = houseBox().top + 36, y = f5BanY(O, f5Spot(L.it.f, O)[2]) - 11; return Math.max(-40, Math.min(-5, y - (L.Y - 6) - (top - SH / 2) / z)); }
 LFED.built = { x:it => { const O = f5Of(), [x, w] = f5Spot(it.f, O); return Math.round(x + w / 2); }, dur:() => 12500, leg:'看新蓋好的房間', crowd:3, start:L => { L.endX = L.X + 4; },
-  cam:el => { const a = flTri(el, 800, 2600, 10800, 12300); return [0, -5 * a, 1 + .16 * a]; },
+  calm:1, cam:(el, L) => { if (flCalm) return [0, f5BanCam(L), 1]; const a = flIO(flK(el, 800, 2600)), b = flIO(flK(el, 3000, 4600)); return [0, -5 * a + (f5BanCam(L) + 5) * b, 1 + .16 * a]; },   // 拉布之前就移好，停到最後（結尾本來就會變暗換場），橫幅收起來以前不會滑到小卡後面
   draw(L, el, now, h){ const X = L.X, Y = L.Y, O = f5Of(), k = L.it.f, [x, w, hh] = f5Spot(k, O), me = lfeMe(), pull = 4700, rv = el >= pull + 700, q = flIO(flK(el, pull, pull + 800)), T = `${OFFICE[k].n}${L.it.lv > 1 ? ` ${L.it.lv} 級` : ''}`;
     if (q < 1) f5Cloth(x - 2, O.gy - hh - 2, w + 4, hh + 1, now, q, 1);
     if (q <= 0) f5Bow(X, O.gy - hh / 2 - 4);
@@ -105,8 +109,8 @@ LFED.built = { x:it => { const O = f5Of(), [x, w] = f5Spot(it.f, O); return Math
     if (me) flMan(me, b.x - (ph ? 4 : 0), Y + 2, now, { moving:b.mv, lean:0, armF:ten || ph ? 2 : cheer ? 4 : 0, armB:cheer ? 4 : 0, sq:ph ? 2 : 0, hop:cheer ? flHop(flLoop(el, pull + 900, 950), 5) : null, expr:rv ? 'happy' : 'normal' });
     flMan(h, a.x - (ph ? 5 : 0), Y, now, { moving:a.mv, armF:ten || ph ? 2 : cheer ? 4 : 0, armB:cheer ? 4 : 0, sq:ph ? 2 : 0, hop:cheer ? flHop(flLoop(el, pull + 700, 900), 7) : null, expr:rv ? 'happy' : 'normal' });
     [[-58, 0], [54, 1], [-72, 2]].forEach(([d, i]) => { const c = lfeW(el, 900 + i * 300, 2900 + i * 300, X + d + (d < 0 ? -40 : 40), X + d); flA(flK(el, 900 + i * 300, 1300 + i * 300), () => { const y = flMan(lfeWho(L, i), c.x, Y + 4, now, { left:d > 0, moving:c.mv, expr:rv ? 'happy' : 'normal' }); if (rv && !c.mv) flClap(lfeWho(L, i), c.x, y, now, i); }); });
-    if (rv) { const cy = O.gy - hh / 2; flBurst(X, cy, el, pull + 700, 22, ['#ffe14d', '#ffffff', '#8fe08a', '#8fc4f0'], 7, 60, 900); flConf(X, Y, el, pull + 750, 30, 60); for (let i = 0; i < 4; i++) flTwk(x + (i * 7) % w, O.gy - hh + 4 + (i * 11) % hh, ((el + i * 370) % 1500) / 700); flBan(T, X, O.gy - Math.max(hh + 13, 68), flBack(flK(el, pull + 800, pull + 1150)) * (1 - flK(el, 11700, 12100)), el); }
-    if (lfeIn(el, 1500, 3100)) lfeSay(f.x, Y - 42, '蓋好了！請你們來揭幕'); if (lfeIn(el, 3200, 3700)) lfeSay(a.x, Y - 42, '三！'); if (lfeIn(el, 3700, 4200)) lfeSay(a.x, Y - 42, '二！'); if (lfeIn(el, 4200, pull + 200)) lfeSay(a.x, Y - 42, '一！'); if (lfeIn(el, 7200, 10800)) lfeSay(a.x, Y - 44, F5_BL[k][0]); } };
+    if (rv) { const cy = O.gy - hh / 2; flBurst(X, cy, el, pull + 700, 22, ['#ffe14d', '#ffffff', '#8fe08a', '#8fc4f0'], 7, 60, 900); flConf(X, Y, el, pull + 750, 30, 60); for (let i = 0; i < 4; i++) flTwk(x + (i * 7) % w, O.gy - hh + 4 + (i * 11) % hh, ((el + i * 370) % 1500) / 700); flBan(T, X, f5BanY(O, hh), flBack(flK(el, pull + 800, pull + 1150)) * (1 - flK(el, 11700, 12100)), el); }
+    if (lfeIn(el, 1500, 3100)) lfeSay(f.x, Y - 42, '蓋好了！請你們來揭幕'); if (lfeIn(el, 3200, 3700)) lfeSay(a.x, Y - f5SayUp(hh), '三！'); if (lfeIn(el, 3700, 4200)) lfeSay(a.x, Y - f5SayUp(hh), '二！'); if (lfeIn(el, 4200, pull + 200)) lfeSay(a.x, Y - f5SayUp(hh), '一！'); if (lfeIn(el, 7200, 10800)) lfeSay(a.x, Y - f5SayUp(hh), F5_BL[k][0]); } };
 
 // ---------- 三、年度大賞、拍賣會：頁面上半部的舞台換成會動的（172×112 格） ----------
 const F5_RW = 172, F5_RH = 112; let F5_RM = null;
