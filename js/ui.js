@@ -7,7 +7,7 @@
 // IC('金幣', 2) → 放大 2 倍的像素圖示；gray=1 變灰（不能按／空格）
 function IC(n, sc = 2, gray){ const u = ART.ui[n]; if (!u) return ''; return `<img class="ic${gray ? ' gy' : ''}" src="${u[2]}" width="${u[0] * sc}" height="${u[1] * sc}" alt="${n}" draggable="false">`; }
 // §K2-7 v22.84（開發者 12/20「左上 1年1月・1週 天氣（符號）」）：天氣小圖（Claude 畫，外框兩格粗）
-if (typeof ART !== 'undefined' && ART.ui) Object.assign(ART.ui, {"晴": [26, 26, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABoAAAAaCAYAAACpSkzOAAABKUlEQVR4nL2WMQ6DMAxFQySOwMqEECtcgAlmTsDhOEF3pm5M7VpVnbpyAzqkUxA134akiD+1iu1nO4mDUo4q09yUaW5c/bQrBP0+FGQD912k+i5yhkGQT2u2fAPJ8Pq8B9za1jpd08iQa83SmYNwvmxFfRepqh3noFxLlmvURwTRbCQIZ0MhLMjCaLZItGoEEUEWJkEQjLOZDwO98QgSJo0Kk2YVBB0AGk8jA5SRBXxeFy7pWSiedrnxLhAab/cI2gORpO0GVu24a1OpHrf3z38unqaBXSCcUDzv420ryYrY7XgjyLINVFkRryDSBDltBK0qQlNYagkaUygxdtRzfbc20jOBfE97+KBQ6XZ2TUNtpqE23NcQt5/w1P1zl7yeCaqt1h0q3w/ILzkVC17EQln3AAAAAElFTkSuQmCC"], "雨": [26, 26, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABoAAAAaCAYAAACpSkzOAAAAxklEQVR4nGNgGAVkAkZSFNurGf7HJn7w1nmC5hBUgMtwUi3DKYnNgum7dmNVm+nmStAyrBLIlqAbrikvzMDAwMBw/eFbkixjwWUJNtdrygtjWEAsYCJFMbmWYFiEzzeEAEwPrsRDko8osQzFIlhEwiKWmoCqPsIHMFIdDBw4epaqFhHMR+QAbHkJa9ARU3aRYglRAJvviBVDBngTA0wzsiHEihFtEUyTbNV2OJ9YMZJ9RE2AN+KQXQeLZGLFSAbUSgyjYPADAIJpaDUI5LUyAAAAAElFTkSuQmCC"], "雪": [26, 26, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABoAAAAaCAYAAACpSkzOAAAA20lEQVR4nO2UsRHCMAxFBccGGSCd71J6AlewCxOxC2lCQQmUHHQMwAyi0l1iy5ZkXOZXSb78XxTLAVhVqY2lODiP3PPL+yHmiAW5cCssa3KA03lka4+HvQhjjTkkDh/6DgAAnp+vCbbLQbi3H/ouAWi1tRTXQhJQqRtJtCY3PKaO/oEtQLSRtLEt1bSjkpKpI03XW1OQeI5qxJ0l9tNp/l0WiEpSd9rui8NAIbkwyVeBaPH0ui/utb4KFIfEYZJvUnAeg/OIiEjXFj9WcULmi7lpknyTWk3dqmr9AMFugCuG179tAAAAAElFTkSuQmCC"], "颱風": [26, 26, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABoAAAAaCAYAAACpSkzOAAAA40lEQVR4nGNgGAVkAkZSFNurGf7HJn7w1nmC5hBUgMtwUi3DKYnNAvOISKxqT65YTtAyrBLIluAynFTLWHBZQqwFxAImqppGrEWU+AamB1fioaqP8FmGYhEsImERS01AtzjCSHUw8OTRE6paRDAfYQO7F4kyuMa9ximPLS9hDTp8OZwcS3BahKwBWePuRaIoNLo6fA7EaREs+OzVDP/DDID5BEYfvHWeEVkdLrNwWgTTJFu1HYWPHGzIlqCrI8oiZM2P2zzh4vgsgamjqPRGNhTdMFziJAH0YMAVLMRWjKNg8AMAq6qDdXjWIjEAAAAASUVORK5CYII="]});
+if (typeof ART !== 'undefined' && ART.ui) Object.assign(ART.ui, {"晴": [26, 26, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABoAAAAaCAYAAACpSkzOAAABKUlEQVR4nL2WMQ6DMAxFQySOwMqEECtcgAlmTsDhOEF3pm5M7VpVnbpyAzqkUxA134akiD+1iu1nO4mDUo4q09yUaW5c/bQrBP0+FGQD912k+i5yhkGQT2u2fAPJ8Pq8B9za1jpd08iQa83SmYNwvmxFfRepqh3noFxLlmvURwTRbCQIZ0MhLMjCaLZItGoEEUEWJkEQjLOZDwO98QgSJo0Kk2YVBB0AGk8jA5SRBXxeFy7pWSiedrnxLhAab/cI2gORpO0GVu24a1OpHrf3z38unqaBXSCcUDzv420ryYrY7XgjyLINVFkRryDSBDltBK0qQlNYagkaUygxdtRzfbc20jOBfE97+KBQ6XZ2TUNtpqE23NcQt5/w1P1zl7yeCaqt1h0q3w/ILzkVC17EQln3AAAAAElFTkSuQmCC"], "雨": [26, 26, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABoAAAAaCAYAAACpSkzOAAAAxklEQVR4nGNgGAVkAkZSFNurGf7HJn7w1nmC5hBUgMtwUi3DKYnNgum7dmNVm+nmStAyrBLIlqAbrikvzMDAwMBw/eFbkixjwWUJNtdrygtjWEAsYCJFMbmWYFiEzzeEAEwPrsRDko8osQzFIlhEwiKWmoCqPsIHMFIdDBw4epaqFhHMR+QAbHkJa9ARU3aRYglRAJvviBVDBngTA0wzsiHEihFtEUyTbNV2OJ9YMZJ9RE2AN+KQXQeLZGLFSAbUSgyjYPADAIJpaDUI5LUyAAAAAElFTkSuQmCC"], "雪": [26, 26, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABoAAAAaCAYAAACpSkzOAAAAyklEQVR4nNWWOw7CQAxEJyhngRrqSHALxMk4AsotQKIONRyEFqqhGHa0lpDWYZpkLSc7T/Z+OgS1Xa5fpfjlcesi3y+iE/2qjxvnWHW+TwCA3WoTmoDEzYh6DTjHjEfzNJ5HRKkzPmskx+lZ/F8ekTqvdZmSjIehmNduHen6iXYdpXn70xXAN1l7IufYyXWXimTzrZGSaC3ya8QXR0aRUB1zTCnJfHZvqnbuKFl6jezu7Va8junc1YzK7zonVwOn5l0XupMBf3SvewMvB3cTDI4fegAAAABJRU5ErkJggg=="], "颱風": [26, 26, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABoAAAAaCAYAAACpSkzOAAAA40lEQVR4nGNgGAVkAkZSFNurGf7HJn7w1nmC5hBUgMtwUi3DKYnNAvOISKxqT65YTtAyrBLIluAynFTLWHBZQqwFxAImqppGrEWU+AamB1fioaqP8FmGYhEsImERS01AtzjCSHUw8OTRE6paRDAfYQO7F4kyuMa9ximPLS9hDTp8OZwcS3BahKwBWePuRaIoNLo6fA7EaREs+OzVDP/DDID5BEYfvHWeEVkdLrNwWgTTJFu1HYWPHGzIlqCrI8oiZM2P2zzh4vgsgamjqPRGNhTdMFziJAH0YMAVLMRWjKNg8AMAq6qDdXjWIjEAAAAASUVORK5CYII="]});
 // v20.22：「小地圖」圖示（摺起來的地圖，16×16 像素；開發者 12/23 選新圖，外框兩格）
 (() => { try { const R = ['.aaaaaa..aaaaaa.', 'aaaaaaaaaaaaaaaa', 'aabbbbaaaabbbbaa', 'aabbbbccccbbbbaa', 'aab22bcccc3bb3aa', 'aa222bc44cb33baa', 'aab22b44ccb33baa', 'aabbbb4ccc3bb3aa', 'aab3bbccc2bbbbaa', 'aabb3bcc22bb3baa', 'aabbb33cc2b3bbaa', 'aab22bc3333bbbaa', 'aabbbbccccbbbbaa', 'aabbbbaaaabbbbaa', 'aaaaaaaaaaaaaaaa', '.aaaaaa..aaaaaa.'],
   P = { a:'#3f2631', b:'#f8e4b0', c:'#dcb87a', '2':'#5aa046', '3':'#d8402e', '4':'#5ab4e0' }, c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d');
@@ -18,7 +18,7 @@ if (typeof ART !== 'undefined' && ART.ui) Object.assign(ART.ui, /*TUTIC*/{"金�
 const bldIC = (k, n) => { const b = BFRONT[k]; return b ? `<img src="${b[2]}" width="${b[0]}" height="${b[1]}" alt="${n}" draggable="false" style="image-rendering:pixelated">` : ''; };
 // 說明框文字：圖示名 → [名稱, 一行說明]。畫面上只放圖示＋數字，點一下才看說明
 const TIP = {
-  '金幣':['金庫', '事務所現在有的錢'], '名聲':['名聲', '勇者的名氣，越高委託越好'], '心情':['心情', '太低會不想出門、亂發脾氣'], '體力':['體力', '出任務會消耗，休息補回來'],
+  '金幣':['事務所的錢', '事務所現在有的錢'], '名聲':['名聲', '勇者的名氣，越高委託越好'], '心情':['心情', '太低會不想出門、亂發脾氣'], '體力':['體力', '出任務會消耗，休息補回來'],
   '壓力':['壓力', '太高容易生病、出事'], '信任':['信任', '他有多相信你這個經紀人'], '戰力':['戰力', '武器加防具加等級的強度'], '防具':['防具', '越好越不容易受傷'],
   '時間':['時間', '還剩多久'], '危險':['危險', '骷髏越多越可能回不來'], '口碑':['口碑', '外界對事務所的評價'], '代表作':['代表作', '旗下勇者拿過的大成就'],
   '經驗':['經驗', '滿了就升級'], '下降':['每月開銷', '每個月固定花掉的錢'], '鎖':['還沒看出來', '相處久一點才知道'],
@@ -44,7 +44,7 @@ try { const css = []; [['hero', 'he', '#b0704a'], ['quest', 'case', '#4a6a8a'], 
     css.push(`#app nav button[data-t="${t}"] .tbi{width:${w * 3}px;height:${h * 3}px;background-image:url(${off})}#app nav button[data-t="${t}"].on .tbi{background-image:url(${on})}`); });
   [['bSet', 'gear', '#bebec8'], ['bell', 'bell', '#fac846']].forEach(([id, nm, col]) => { const [u, w, h] = tabPx(nm, col), el = $(id) && $(id).firstElementChild; if (el) el.outerHTML = `<span class="tpx" style="width:${w * 3}px;height:${h * 3}px;background-image:url(${u})"></span>`; });   // 右上齒輪、鈴鐺也照草圖的畫素圖
   const st = document.createElement('style'); st.textContent = css.join(''); document.head.appendChild(st); } catch (e) {}
-[['pGold', '金幣|金庫|事務所現在有的錢'], ['pFame', '名聲|名聲|勇者的名氣，越高委託越好']].forEach(([id, t]) => { const e = $(id); if (e) e.setAttribute('data-tip', t); });   // v19.12：pGold 第 2 批已拿掉，找不到不要整支停掉
+[['pGold', '金幣|事務所的錢|事務所現在有的錢'], ['pFame', '名聲|名聲|勇者的名氣，越高委託越好']].forEach(([id, t]) => { const e = $(id); if (e) e.setAttribute('data-tip', t); });   // v19.12：pGold 第 2 批已拿掉，找不到不要整支停掉
 // 「正在做什麼」前面的圖示
 function actIc(h, t){
   if (/睡|休息|臥床|躺|擺爛|診所/.test(t)) return '休息';
@@ -67,9 +67,10 @@ document.addEventListener('click', e => { const p = $('popbox'); if (p && p.clas
 function showTip(el){
   const [n, nm, d] = el.dataset.tip.split('|'), bx = $('tipbox'), app = $('app').getBoundingClientRect(), r = el.getBoundingClientRect();
   bx.innerHTML = `<div class="tbr">${IC(n, 2)}<b>${esc(nm)}</b></div>${d ? `<div class="tbd">${esc(d)}</div>` : ''}<i class="tar"></i>`;
-  bx.classList.add('on'); const w = bx.offsetWidth * UIZ, h = bx.offsetHeight * UIZ, cx = r.left + r.width / 2 - app.left;
+  bx.classList.toggle('wd', el.dataset.tipup === '2'); bx.classList.add('on'); const w = bx.offsetWidth * UIZ, h = bx.offsetHeight * UIZ, cx = r.left + r.width / 2 - app.left;
   const x = clamp(cx - w / 2, 8, app.width - w - 8), below = r.bottom - app.top + h + 14 < app.height && !(el.dataset.tipup && r.top - app.top - h - 14 > 0);   // v22.88（Duet 薪酬試玩：信任的說明框蓋住下面的傷病、藥水按鈕）：標了 tipup 的，上面放得下就放上面
   bx.style.left = x / UIZ + 'px'; bx.style.top = (below ? r.bottom - app.top + 10 : r.top - app.top - h - 10) / UIZ + 'px';   // 說明框自己也縮放，位置要除回去
+  { const ng = !below && el.dataset.tipup === '2' && document.querySelector('#mission.on .ckng'); if (ng) { const b = ng.getBoundingClientRect().bottom - app.top + 6; if (r.top - app.top - h - 10 < b) bx.style.top = b / UIZ + 'px'; } }   /* 89-25：不蓋住「談成了」那行 */
   bx.classList.toggle('up', !below); bx.querySelector('.tar').style.left = clamp(cx - x, 12, w - 12) / UIZ + 'px';
 }
 document.addEventListener('click', e => {   // 點有 data-tip 的東西＝看說明；點別的地方＝關掉
@@ -112,8 +113,8 @@ function chipsOf(h){
 function renderAlerts(){
   const h = H(), a = [];
   if (cloud.remote && (cloud.remote.at || 0) > (S.lastSave || 0) + 5 * 60000 && (cloud.remote.gen !== S.gen || cloud.remote.day !== S.day)) a.push(['r', '雲端有比較新的存檔', 'set', 'set']);
-  if (S.gold < 0) a.push(['r', `金庫赤字 ${fmt(S.gold)}`, 'office', 'main']);
-  if (typeof payAll === 'function' && monEnd()) { const n = payNeed(); if (n > 0 && S.gold < n) a.push(['r', `月底要發勇者薪酬 ${fmt(n)}，錢不夠`, 'pay', '', '金幣']); }   // §G2-薪 v22.84（開發者 12/20「全做」）：最後一週錢不夠發，鈴鐺提醒
+  if (S.gold < 0) a.push(['r', `事務所的錢不夠 ${fmt(S.gold)}`, 'office', 'main']);
+  if (typeof payAll === 'function') { const n = payNeed(), ow = Math.round((S.pay && S.pay.g === S.gen && S.pay.owe) || 0); if (monEnd() && n > 0 && payCan() < n) a.push(['r', `月底要發勇者薪酬 ${fmt(n)}，錢不夠`, 'pay', '', '金幣']); else if (ow > 0 && !['dead', 'retired', 'left'].includes(h.act)) a.push(['r', `還欠${h.name}薪酬 ${fmt(ow)}，${bedM(h) ? '養好傷再補' : '月底先補'}`, 'pay', '', '金幣']); }   /* 89-7：欠著就一直留一條，補完才不見 */   // §G2-薪 v22.84（開發者 12/20「全做」）：最後一週錢不夠發，鈴鐺提醒
   const due = S.agTasks.filter(o => o.until - S.day <= 2).length + S.queue.filter(it => it.until && it.until - S.day <= 1).length;
   if (due) a.push(['r', `${due} 個任務快到期`, 'quest', 'due']);
   if (typeof stvWait === 'function') stvList().forEach(k => a.push(['', `${stvWho(k)}有事找你`, stvAt(k) === 'office' ? 'stvO' : 'stv', '', stvWho(k) === h.name ? '說話' : k === 'mer' ? '商隊' : k === 'under' ? '情報站' : k === 'out' ? '月亮' : k === 'noble' ? '金牌' : k === 'guild' ? '任務' : '鐵匠'])); if (typeof stvDq === 'function' && stvDq()) a.push(['', `${h.name}有事要跟你說`, 'stq', '', '說話']);   // §故-2-3-演
@@ -123,7 +124,7 @@ function renderAlerts(){
   if (false && 11 - S.day % 12 + 1 <= 3) a.push(['r', `年度配額 ${yr().mis}/${quotaNeed()}，剩 ${11 - S.day % 12 + 1} 個月`, 'quest', 'queue']);
   if (S.contract && S.contract.done < S.contract.need && S.contract.until - S.day <= 3) a.push(['r', `代言合約 ${S.contract.done}/${S.contract.need}，剩 ${S.contract.until - S.day} 個月`, 'quest', 'queue']);
 
-  (S.bizBack || []).forEach(e => a.push(['r', `跑業務帶回的案子：${e.c.n.replace(/^[^：]*：/, '')}（剩 ${Math.max(0, e.until - S.day)} 個月決定）`, 'quest', 'biz']));   // v19.9
+  (S.bizBack || []).forEach(e => a.push(['r', `帶回的案子：${e.c.n.replace(/^[^：]*：/, '')}（剩 ${Math.max(0, e.until - S.day)} 個月決定）`, 'quest', 'biz']));   // v19.9
   if ((S.po || []).some(c => c.until - S.day <= 1)) a.push(['r', '商會採購單快到期', 'quest', 'biz']);
   if (S.mt && S.mt.caravan) a.push(['g', '商隊來了', 'hero', 'caravan']);   /* v21.09：跳到 商店 › 商隊 */
   if (S.mt && S.mt.elite) a.push(['', `${ZONES[S.mt.elite.z].n}有遊蕩的精英怪`, 'map', S.mt.elite.z]);
@@ -141,7 +142,7 @@ function renderAlerts(){
   const key = a.map(x => x[1]).join('|') + '#' + (S.news || []).length;
   if (key === renderAlerts.k) return; renderAlerts.k = key;
   // v19.30（定案草圖 07-02 待辦）：鈴鐺下面掉下一張清單，分三段（要你決定粉紅、快到期黃、好消息綠），每條小圖示＋右邊剩幾天小牌
-  const sec = x => x[5] ? x[5] : /跑業務帶回|應徵|考核|雲端|赤字|排程是空|新的事務所任務/.test(x[1]) ? 'd' : /快到期|剩 \d+ ?(個月|天)|心願|代言/.test(x[1]) ? 'w' : x[0] === 'g' || /精英怪|商隊/.test(x[1]) ? 'g' : 'd';
+  const sec = x => x[5] ? x[5] : /帶回的案子|應徵|考核|雲端|錢不夠|還欠|排程是空|新的事務所任務/.test(x[1]) ? 'd' : /快到期|剩 \d+ ?(個月|天)|心願|代言/.test(x[1]) ? 'w' : x[0] === 'g' || /精英怪|商隊/.test(x[1]) ? 'g' : 'd';
   const SEC = [['d', '要你決定', '驚嘆'], ['w', '快到期', '時間'], ['e', '接下來的行程', '時間'], ['g', '好消息', '打勾']];
   const nTodo = a.filter(x => ['d', 'w'].includes(sec(x))).length;   // v22.23（新手試玩 12/16「全修」⑦）：鈴鐺的數字只算要你決定、快到期的；好消息、接下來的行程不算（原本開場就一直掛著 1）
   $('alerts').innerHTML = `<div class="alh"><b>待辦（${nTodo} 件）</b><small>點一條直接去那裡</small><button class="alx" data-alx="1" aria-label="關閉">✕</button></div>` + (nTodo ? '' : '<div class="f14 mu" style="padding:6px 10px">現在沒有要你處理的事</div>') + SEC.map(([k, n, ic]) => { const L = a.map((x, i) => [x, i]).filter(([x]) => sec(x) === k); if (!L.length) return '';
@@ -151,7 +152,7 @@ function renderAlerts(){
   { const xb = $('alerts').querySelector('[data-alx]'); if (xb) xb.onclick = e => { e.stopPropagation(); $('alerts').classList.remove('open'); $('bell').classList.remove('open'); }; }   // v22.73（AI 試跑 v22.72 第 1 條，開發者 12/19「修」）：待辦右上多一顆 ✕
   if (typeof alFit === 'function') alFit();
   { const nb = $('alerts').querySelector('[data-news]'); if (nb) nb.onclick = () => { $('alerts').classList.remove('open'); $('bell').classList.remove('open'); newsPop(); }; }
-  $('alerts').querySelectorAll('[data-al]').forEach(b => b.onclick = () => { const x = a[+b.dataset.al]; $('alerts').classList.remove('open'); $('bell').classList.remove('open'); if (x[2] === 'stv' || x[2] === 'stvO') stvSee(x[2] === 'stv' ? 'smith' : 'office'); else if (x[2] === 'stq') stvAskNow(); else if (x[2] === 'dish') openTalkMenu(1); else if (x[2] === 'caravan') openCaravan(); else if (x[2] === 'pay') openPop(`<div class="f16">月底要發 ${gIC(fmt(payNeed()))}，現在有 ${gIC(fmt(S.gold))}<span${TIPA('問號', '錢不夠會怎樣', '先發多少算多少，欠的下個月補。欠薪他會不開心，連欠兩個月會不肯出門，別家也會來挖角。')}>${IC('問號', 2)}</span></div>`, '勇者薪酬', '金幣'); else if (x[2] === 'gate') gatePop(x[3]); else if (x[2] === 'map') { if (typeof gateOn === 'function' && gateOn(x[3])) gatePop(x[3]); else if (typeof elitePop === 'function') elitePop(x[3]); } else openSheet(x[2], x[3]); });
+  $('alerts').querySelectorAll('[data-al]').forEach(b => b.onclick = () => { const x = a[+b.dataset.al]; $('alerts').classList.remove('open'); $('bell').classList.remove('open'); if (x[2] === 'stv' || x[2] === 'stvO') stvSee(x[2] === 'stv' ? 'smith' : 'office'); else if (x[2] === 'stq') stvAskNow(); else if (x[2] === 'dish') openTalkMenu(1); else if (x[2] === 'caravan') openCaravan(); else if (x[2] === 'pay') openPop(`<div class="f16">${bedM(H()) ? '還欠' : '月底要發'} ${gIC(fmt(payNeed() || Math.round((S.pay && S.pay.owe) || 0)))}，現在有 ${gIC(fmt(S.gold))}，要先留維護費 ${gIC(fmt(upkeep()))}<span${TIPA('問號', '錢不夠會怎樣', '月底先付維護費，剩下的拿來發薪。先發多少算多少，欠的下個月補。欠薪他會不開心，連欠兩個月會不肯出門，別家也會來挖角。')}>${IC('問號', 2)}</span></div>`, '勇者薪酬', '金幣'); else if (x[2] === 'gate') gatePop(x[3]); else if (x[2] === 'map') { if (typeof gateOn === 'function' && gateOn(x[3])) gatePop(x[3]); else if (typeof elitePop === 'function') elitePop(x[3]); } else openSheet(x[2], x[3]); });
 }
 const FXM = { s:null, g:0, f:0, ga:0, fa:0, t:0, rg:0, roll:null };   // v17.29：金庫、名聲變多時在勇者頭上跳字（攢一下再跳，避免太吵）
 function fxMoney(){
@@ -183,7 +184,8 @@ let devShow = 0, devTap = 0, trLast = null;
 function renderTop(){
   const h = H(); renderAlerts(); fxMoney();
   updBadges(h);
-  $('gold').textContent = fmt(goldShown()); $('fame').textContent = fmt(Math.round(S.fame));
+  $('gold').textContent = fmt(goldShown()); $('gold').classList.toggle('neg', goldShown() < 0);   /* 89-6：負的寫紅字 */
+  $('fame').textContent = fmt(Math.round(S.fame));
   // §G2-薪 v22.84（開發者 12/20 選「左上不放，只在月結看」）：左上不寫勇者薪酬（原本那行信任條也拿掉了），錢不夠發時最後一週提醒一次、月結卡列在支出裡
   if ($('trB')) { const tv = Math.round(clamp(h.trust || 0, 0, 100)), now = performance.now();   // v21.07（評語 5，草圖 A）：信任條；變了就在旁邊跳 +3／-2 一下
     if (trLast == null || trLast.gen !== S.gen) trLast = { v:tv, gen:S.gen, t:0, d:0 }; else if (tv !== trLast.v) { trLast.d = tv - trLast.v; trLast.v = tv; trLast.t = now; }
@@ -520,7 +522,7 @@ function caravanView(h){ const c = S.mt && S.mt.caravan;
 const FINN = { pot:['藥水', '#e0503c'] /* §D3-3b v23.09 */, pay:['勇者薪酬', '#e07a5f'], biz:['跑業務', '#7fc8a9'], wage:['採集工薪水', '#d4a373'], cut:['委託報酬', '#6fcf97'], hunt:['打怪抽成', '#9bd88f'], treat:['請他吃喝、送禮', '#f2a65a'], merc:['同行傭金', '#c08457'], ag:['事務所任務', '#59a8ff'], upkeep:['每月開銷', '#ff7b7b'], cbrent:['王都分部房租', '#c96a5a'], cbopen:['王都分部開張費', '#c96a5a'], loan:['還高利貸', '#ff5a5a'], shop:['商店', '#ffb347'], svc:['工錢、跑腿', '#e0b48a'], care:['幫他付房租、零用錢', '#ff9ec4'], office:['蓋設施', '#c9b6ff'], other:['其他（賽事、商隊、人情…）', '#a3abbd'], trav:['交通（傳送陣）', '#9a7ac8'], smith:['鐵匠（強化、修鑰匙）', '#e0a050'], recycle:['回收裝備', '#8fd0a8'], mat:['素材（賣、交委託）', '#b8d870'] };   // v18.19：原本都算進「其他」
 function finView(){
   const hs = (S.finH || []).slice(-12);
-  if (hs.length < 2) return `<div class="sec">收支</div><div class="card k" style="font-size:12px">再過幾個月，這裡會畫出金庫的變化和錢的去向</div>`;
+  if (hs.length < 2) return `<div class="sec">收支</div><div class="card k" style="font-size:12px">再過幾個月，這裡會畫出事務所的錢怎麼變和錢的去向</div>`;
   const W = 300, Hh = 90, gs = hs.map(x => x.g), lo = Math.min(0, ...gs), hi = Math.max(...gs, 1), xs = i => 10 + i * (W - 20) / (hs.length - 1), ys = v => Hh - 10 - (v - lo) / (hi - lo || 1) * (Hh - 24);
   const pts = gs.map((v, i) => `${xs(i).toFixed(1)},${ys(v).toFixed(1)}`).join(' ');
   const sum = {}; hs.forEach(x => Object.keys(x.c).forEach(k => sum[k] = (sum[k] || 0) + x.c[k]));
@@ -530,7 +532,7 @@ function finView(){
   const net = tin - tout;
   return `<div class="sec">收支（最近 ${hs.length} 個月）</div><div class="card">${trLine()}
     <div class="row" style="font-size:12px"><span>收入 <b class="dg g">+${fmt(Math.round(tin))}</b></span><span>支出 <b class="dg r">-${fmt(Math.round(tout))}</b></span><span>淨賺 <b style="color:${net >= 0 ? '#2f7a3a' : '#b03a30'}">${net >= 0 ? '+' : ''}${fmt(Math.round(net))}</b></span></div>
-    <svg width="100%" viewBox="0 0 ${W} ${Hh}" style="display:block;margin:6px 0" role="img" aria-label="最近 ${hs.length} 個月的金庫變化，從 ${fmt(gs[0])} 到 ${fmt(gs[gs.length - 1])}">${lo < 0 ? `<line x1="0" x2="${W}" y1="${ys(0)}" y2="${ys(0)}" stroke="#ff7b7b" stroke-dasharray="3 3" stroke-width="1"/>` : ''}<polyline points="${pts}" fill="none" stroke="#f2c14e" stroke-width="2.5" stroke-linejoin="round"/>${gs.map((v, i) => i === gs.length - 1 ? `<circle cx="${xs(i)}" cy="${ys(v)}" r="3.5" fill="#f2c14e"/>` : '').join('')}<text x="${W - 4}" y="12" text-anchor="end" font-size="10" fill="#a3abbd">${fmt(hi)}</text><text x="${W - 4}" y="${Hh - 2}" text-anchor="end" font-size="10" fill="#a3abbd">${fmt(lo)}</text></svg>
+    <svg width="100%" viewBox="0 0 ${W} ${Hh}" style="display:block;margin:6px 0" role="img" aria-label="最近 ${hs.length} 個月事務所的錢的變化，從 ${fmt(gs[0])} 到 ${fmt(gs[gs.length - 1])}">${lo < 0 ? `<line x1="0" x2="${W}" y1="${ys(0)}" y2="${ys(0)}" stroke="#ff7b7b" stroke-dasharray="3 3" stroke-width="1"/>` : ''}<polyline points="${pts}" fill="none" stroke="#f2c14e" stroke-width="2.5" stroke-linejoin="round"/>${gs.map((v, i) => i === gs.length - 1 ? `<circle cx="${xs(i)}" cy="${ys(v)}" r="3.5" fill="#f2c14e"/>` : '').join('')}<text x="${W - 4}" y="12" text-anchor="end" font-size="10" fill="#a3abbd">${fmt(hi)}</text><text x="${W - 4}" y="${Hh - 2}" text-anchor="end" font-size="10" fill="#a3abbd">${fmt(lo)}</text></svg>
     ${ins.map(bar).join('')}${outs.map(bar).join('')}</div>`;
 }
 function repView(){
@@ -643,7 +645,7 @@ function viceUp(h, cause){
     logLife('做了一些見不得人的事');
   }
   if (lv === 3) {
-    const k = cause === 'addict' ? 'drug' : h.partner && hx(h, 'A') < .35 ? 'dv' : pick(['fraud', 'extort', 'guard']);
+    const k = cause === 'addict' && !youth(h) /* 方絢 12/23：少年不碰到「在地下賭場用魔藥」 */ ? 'drug' : h.partner && hx(h, 'A') < .35 ? 'dv' : pick(['fraud', 'extort', 'guard']);
     const t = { fraud:'幫人詐騙商會', extort:'勒索小商家', guard:'替地方幫派圍事', drug:'在地下賭場用魔藥', dv:'對伴侶動手' }[k];
     h.crime = k; logLife(`犯下：${t}`);
     if (k === 'drug') h.addict = 1;
@@ -927,7 +929,7 @@ const FEAT = [
   // v22.65（開發者 12/17「一次只開一個東西」「玩家是新手，不可以一次塞太多資訊」→ 選「照提案改」，提案 新手第一個月/一次只開一個東西_提案.md）：一個功能一列、一張卡；錢、名聲、上課、對手從原本那列拆出來（id 是存檔裡記的號碼，r 還是事務所要升到幾級）
   // d＝卡片上那一句；p＝帶你按進去之後他講的那一句
   { r:1, m:2,  c:() => (S.ware || []).length > 0 || Object.values(S.mat || {}).some(v => v > 0) /* v23.06（第一階段檢查第 23 條，方絢選「改成他回村子後才開倉庫」）：等他第一次帶東西回村子、倉庫裡真的有東西才開（原本 v22.73 撿到就開，白天打開倉庫是空的；第一個月已經不會受傷躺診所，不會拖太久） */, k:['ware'], t:'倉庫', d:'撿回來的素材、寶箱放這裡', p:'我撿回來的東西都放這裡。', pg:['撿到的素材和寶箱，會自動放進倉庫。', '打造裝備要用的素材，也從這裡拿。', '選單裡多了「倉庫」，想看再點。'] },
-  { id:8, r:1, m:1, k:['fin'],  t:'錢',   d:'每個月賺多少、花多少', p:'每個月的進出都記在這裡。', pg:['每個月賺多少、花多少，都記在這裡。', '月初會結一次帳，看這個月賺了沒。', '選單裡多了「錢」，想看再點。'] },   // 第 2 個月初（看過第一張月結卡）才開
+  { id:8, r:1, m:1, k:['fin'],  t:'錢',   d:'每個月賺多少、花多少', p:'每個月的進出都記在這裡。', pg:['每個月賺多少、花多少，都記在這裡。', '月底結一次帳，看這個月賺了沒。', '選單裡多了「錢」，想看再點。'] },   // 第 2 個月初（看過第一張月結卡）才開
   { id:9, r:1, m:2, k:['fame'], t:'名聲', d:'名聲，和別家排第幾', p:'名聲越高，找上門的案子越好。', pg:['事務所做得好，名聲就會變高。', '名聲越高，找上門的案子越好。', '選單裡多了「名聲」，想看再點。'] },
   // v22.22（開發者 12/16 選甲「碰到才開＋保底」）：打造＝倉庫的素材夠做一件就開（鐵匠鋪買得到的鐵錠皮革不算），最晚第 2 個月
   { r:2, m:2,  k:['craft'], c:() => !((typeof t1On === 'function' && t1On()) && wkOf() < 2) /* v22.58：新手第一個月第 3 週才開 */ && !((typeof tNew === 'function' && tNew()) /* v23.09（第二輪第 13 條）：第 2 個月也等錢夠 */ && typeof t1CraftPay === 'function' && !t1CraftPay()) /* v23.06：錢不夠做那件時，卡也先不跳（卡說要帶你去） */ && typeof smLack === 'function' && !!H() && CRAFT_SLOTS.some(sl => (sl !== 'sub' || subOf(H())) && smLack(sl, 0) === 0), t:'打造', d:'用素材請鐵匠做裝備', p:'素材夠的那件點它就能做，缺的零件可以順便買。' },
@@ -1123,7 +1125,11 @@ function timeDots(){
   return `<div class="tdots" aria-label="這個月還能做 ${free} 種互動"><span>經紀人的時間</span>${TALK.map(t => `<i class="${talkLeft(h, t.k) ? '' : 'on'}" title="${t.n}"></i>`).join('')}<b>還能做 ${free}/${TALK.length} 種</b></div>`;
 }
 // §K4
-function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setTimeout(() => { if (typeof shopDrawCanvas === 'function') shopDrawCanvas(); }, 0);
+// §G2 v22.90 留下的（時間在走時拖抽成拉桿，整頁重畫、拉桿斷掉）：手指還按著拉桿就先不重畫，放開再畫
+let CUT_DRAG = null, CUT_LATE = 0;
+document.addEventListener('pointerdown', e => { if (e.target && e.target.id === 'cutR') CUT_DRAG = e.target; }, true);
+['pointerup', 'touchend', 'touchcancel', 'change'].forEach(k => document.addEventListener(k, () => { if (!CUT_DRAG) return; CUT_DRAG = null; if (CUT_LATE) { CUT_LATE = 0; setTimeout(() => { if (sheetT) renderSheet(); }, 0); } }, true));
+function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_DRAG.dataset.t) { CUT_LATE = 1; return; } CUT_DRAG = null; if (typeof cellTagAll === 'function') cellTagAll(); setTimeout(() => { if (typeof shopDrawCanvas === 'function') shopDrawCanvas(); }, 0);
   const h = H(), B = $('shB'), st = B.scrollTop;
   { const sh = $('sheet'); const tk = shTK(); if (sh.classList.contains('on') && sh._t === tk) sh.style.minHeight = Math.max(parseFloat(sh.style.minHeight) || 0, sh.offsetHeight) + 'px'; else sh.style.minHeight = ''; sh._t = tk; B.classList.toggle('sm', sheetT === 'gear'); fixH(); }   // v17.72：花錢頁內容縮小、人際固定高度；v17.69：同一個面板換分頁時不縮回去（高度只長不縮，免得跳動）
   // v19.24（K4-0 頁面外框）：左上有顏色的小標籤＋名字（灰字），分頁一排小字方塊
@@ -1251,7 +1257,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
   }
   if (sheetT === 'gear' || sheetT === 'hero') { if (sheetT === 'gear') {
     { const up = upkeep() + (S.loan ? Math.min(LOAN_PAY, S.loan) : 0), mo = up > 0 ? Math.floor(Math.max(0, S.gold) / up) : 99;
-      if (false) html += `<div class="g3"><span class="pb num"${TIPA('金幣')}>${IC('金幣', 2)}<b>${fmt(S.gold)}</b></span><span class="pb num cr"${TIPA('下降', '每月開銷', '每個月固定花掉的錢（含還債）')}>${IC('下降', 2)}<b>${fmt(up)}/月</b></span><span class="pb num${mo < 6 ? ' cr' : ''}"${TIPA('時間', '還能撐多久', '不賺錢的話，金庫還能付幾個月開銷')}>${IC('時間', 2)}<b>${mo >= 99 ? '很久' : mo + ' 月'}</b></span></div>`; }
+      if (false) html += `<div class="g3"><span class="pb num"${TIPA('金幣')}>${IC('金幣', 2)}<b>${fmt(S.gold)}</b></span><span class="pb num cr"${TIPA('下降', '每月開銷', '每個月固定花掉的錢（含還債）')}>${IC('下降', 2)}<b>${fmt(up)}/月</b></span><span class="pb num${mo < 6 ? ' cr' : ''}"${TIPA('時間', '還能撐多久', '不賺錢的話，事務所的錢還能付幾個月開銷')}>${IC('時間', 2)}<b>${mo >= 99 ? '很久' : mo + ' 月'}</b></span></div>`; }
     }
     if (SS('gear')) html += sheetT === 'hero' ? heroGearView(h) : shopView(h);   // v19.8（K4-1c）
     if (SS('pot')) html += potView(h);   // v19.7（K4-4b）；v21.81 一種藥水一行
@@ -1368,7 +1374,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 v23.18</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 v23.19</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕
@@ -1419,7 +1425,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
   if (typeof ofBind === 'function') ofBind(B);   // v19.10
   const pc = $('pcv'); if (pc) drawPortrait(pc);
   B.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { const k = b.dataset.up, l = S.office[k] || 0, c = officeCost(k, l); if (S.gold < c || l >= officeMax()) return; S.gold -= c; finAdd('office', -c); S.office[k] = l + 1; toast(`${OFFICE[k].n}升到 Lv${l + 1}`); renderAll(); });
-  const cr = $('cutR'); if (cr) cr.oninput = () => { const v = +cr.value; S.cutNext = v === S.cut ? null : v; const t = $('cutT'); if (t) t.innerHTML = `事務所留 ${cutOf('board')}%・勇者薪酬 ${100 - cutOf('board')}%${S.cutNext != null ? `<small class="mu">（下個月起留 ${cutOf('board', v)}%）</small>` : ''}`;   /* §G2-薪 v22.84（開發者 12/20「全都做」）：抽成跟勇者薪酬寫在一起 */ const d = $('cutD'); if (d) d.textContent = cutTxt(v); };   // v21.28：寫的是實際抽的 %（你接的案子），下面一行列出四種   // v17.96：下個月才生效，信任也那時候才變
+  const cr = $('cutR'); if (cr) cr.dataset.t = sheetT; if (cr) cr.oninput = () => { const v = +cr.value; S.cutNext = v === S.cut ? null : v; const t = $('cutT'); if (t) t.innerHTML = `事務所留 ${cutOf('board')}%・勇者薪酬 ${100 - cutOf('board')}%${S.cutNext != null ? `<small class="mu">（下個月起留 ${cutOf('board', v)}%）</small>` : ''}`;   /* §G2-薪 v22.84（開發者 12/20「全都做」）：抽成跟勇者薪酬寫在一起 */ const d = $('cutD'); if (d) d.textContent = cutTxt(v); };   // v21.28：寫的是實際抽的 %（你接的案子），下面一行列出四種   // v17.96：下個月才生效，信任也那時候才變
   if ($('bCloud')) $('bCloud').onclick = () => cloudRestore(cloud.remote.js);
   if ($('bArch')) $('bArch').onclick = () => { if (!archArm) { archArm = true; renderSheet(); return; } archRestore(); };
   const ta = $('saveTxt');
@@ -1460,7 +1466,7 @@ const PREF_KEY = 'guyongzhe_pref';
 let pushMsg = '';
 const pref = (() => { try { return Object.assign({ fz:0, fx:1, sl:1, snd:1, sv:1, mus:1 }, JSON.parse(localStorage.getItem(PREF_KEY) || '{}')); } catch (e) { return { fz:0, fx:1, sl:1, snd:1, sv:1, mus:1 }; } })();
 const MENU_MUL = [1, .25, 0];   // v17.23：看選單時 照常／放慢／暫停
-const menuMul = () => sheetT ? MENU_MUL[pref.sl ?? 1] : 1;
+const menuMul = () => sheetT || $('alerts').classList.contains('open') /* §K2 89-26：待辦開著時跟選單一樣，時間放慢 */ ? MENU_MUL[pref.sl ?? 1] : 1;
 function prefSet(k, v){ pref[k] = v; try { localStorage.setItem(PREF_KEY, JSON.stringify(pref)); } catch (e) {} applyPref(); }
 function applyPref(){ $('app').classList.toggle('fz1', pref.fz === 1); }
 applyPref();

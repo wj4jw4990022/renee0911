@@ -30,12 +30,12 @@ function homeTreat(){ const h = H(), t = homeUp(h); if (!t || h.homeGift > S.day
 // 每月底付房租（取代原本每天扣的生活費）
 // v21.28（清單 76）：每月零用錢（照顧頁開關）。每筆他都說一句，看他錢包的狀況說不一樣的話
 const ALLOW_M = 50;
-function allowTick(h){ if (!S.allowAuto || !h || ['dead', 'retired', 'left'].includes(h.act)) return; if (S.gold < ALLOW_M + 100) { if (!offline) say(pickS(['這個月的零用錢……沒關係，我知道事務所最近比較緊', '零用錢先不用啦，你留著周轉'])); return; }
+function allowTick(h){ if (!S.allowAuto || !h || ['dead', 'retired', 'left'].includes(h.act)) return; if (S.gold < ALLOW_M + Math.max(100, upkeep()) || (S.pay && S.pay.g === S.gen && S.pay.owe > 0) /* 89-6：維護費先留著；還欠他薪酬的月份不另外給零用錢 */) { if (!offline) say(pickS(['這個月的零用錢……沒關係，我知道事務所最近比較緊', '零用錢先不用啦，你留著周轉'])); return; }
   const low = h.wallet < 150; S.gold -= ALLOW_M; finAdd('care', -ALLOW_M); h.wallet += ALLOW_M; if (typeof wlAdd === 'function') wlAdd(h, 'allow', ALLOW_M, '事務所給的'); adj('mood', 2); if (S.day % 3 === 0) adj('trust', 1);
   if (!offline) say(low ? pickS(['零用錢收到了。剛好，這個月有點緊', '謝謝老闆，這筆來得正好', '收到了……每次都在我快沒錢的時候']) : pickS(['這個月的零用錢收到了，謝啦', '零用錢收到～我存一半起來', '收到了。你每個月都記得耶', '謝啦老闆，晚上加菜'])); }
 function rentPay(h){ if (typeof keepEcho === 'function') keepEcho('money');
-  if (!h.home && !h.house) h.home = (h.wallet || 0) >= 360 ? 'single' : 'dorm';   // v21.23：還沒選過住處的照錢包挑（新簽的勇者錢包只有幾十金，原本一來就付不出單人房、搬去馬廄）
-  if (h.born != null && S.day - h.born < 1) return;   // 剛簽約的第一個月不收房租
+  if (!h.home && !h.house) { const a = homeOf(h); h.home = (h.wallet || 0) >= 360 ? 'single' : 'dorm'; const b = homeOf(h); if (a.k !== b.k) ev('', '搬家', `${h.name}從${a.n}搬到${b.n}（以後房租自己付，先住便宜的）`); }   /* 87-14：自己換了住處，紀錄要寫 */   // v21.23：還沒選過住處的照錢包挑（新簽的勇者錢包只有幾十金，原本一來就付不出單人房、搬去馬廄）
+  if (h.born != null && S.day - h.born < 1) { wlNote(h, 'rent', '第一個月不收'); return; }   /* 87-14：帳本寫清楚為什麼沒有房租 */   // 剛簽約的第一個月不收房租
   let L = homeOf(h);
   if (h.homeGift != null && S.day < h.homeGift) { wlNote(h, 'rent', L.n + '（事務所付）'); const N0 = L; adj('sta', N0.sta); adj('mood', N0.mood); adj('stress', N0.str); return; }
   if (bedM(h) && !h.house && L.p > 0) { wlNote(h, 'rent', L.n + '（養傷，這個月不收）'); adj('sta', L.sta); adj('mood', L.mood); adj('stress', L.str); return; }   // §D4-4：躺床的月份不收房租，才不會因為沒領薪酬搬去馬廄
@@ -104,7 +104,7 @@ function potWant(h, noRent){ const W = ({ cert:[10, 8, 8], health:[10, 8, 6], se
   for (let go = 1; go;) { go = 0; for (const q of Q) if (q.have + q.n < q.want && w >= q.pr * q.mul) { w -= q.pr; q.n++; go = 1; } }
   Q.forEach(q => { if (q.n) L.push({ k:q.k, nm:q.nm, n:q.n, g:q.n * q.pr }); });   // 沒有要魔力的技能就不買   // §錢-2 ② v23.04（方絢 12/21「跟紅藥水一樣條件就好」，Duet v23.03：第 2 個月起出門常常藍 0）：買魔力藥水的條件跟血量藥水一樣（原本要剩 3 倍的錢才買）
   return { L, B, W, n:L.reduce((a, x) => a + x.n, 0), bn:B.reduce((a, x) => a + x.n, 0), g:L.reduce((a, x) => a + x.g, 0) }; }
-function potTake(h, P){ if (!P.n) return; P.L.forEach(x => { h[x.k] = (h[x.k] || 0) + x.n; }); h.wallet -= P.g; wlAdd(h, 'pot', -P.g, `${P.n} 瓶`);
+function potTake(h, P){ if (!P.n) return; P.L.forEach(x => { h[x.k] = (h[x.k] || 0) + x.n; }); h.wallet -= P.g; wlPot(h, P.g, P.n);
   const hb = h.buys = h.buys || []; hb.push({ d:S.day, t:`買了 ${P.n} 瓶藥水（${fmt(P.g)} 金）`, k:'自己買藥' }); if (hb.length > 30) hb.shift(); }
 // 從事務所櫃子拿（87-17）：櫃子少了、他身上多了；記在「自己買」那頁和紀錄
 function boxTake(h, P){ if (!P.bn) return 0; const bx = potBox(); let n = 0; P.B.forEach(x => { const kk = potKey(x.t, x.i), u = Math.min(x.n, bx[kk] || 0); if (u > 0) { bx[kk] -= u; h[x.f] = (h[x.f] || 0) + u; n += u; } x.n = u; });
@@ -251,6 +251,8 @@ function wlS(h){ if (!h.wl || h.wl.d !== S.day) { h.wl = { d:S.day, s:Math.round
 function wlAdd(h, k, v, note){ if (!h || !v) return; if (offline && v < 0) { const o = S.offSp = S.offSp || {}; o[k] = (o[k] || 0) - Math.round(v); } if (offline && v > 0) { const o = S.offIn = S.offIn || {}; o[k] = (o[k] || 0) + Math.round(v); }   /* 開發者 12/15 甲：進來的也記，離線卡照實寫 */   /* v21.42：離線時他花在哪，離線卡要寫 */ const w = wlS(h); w.r[k] = (w.r[k] || 0) + Math.round(v); if (note) w.n[k] = note;
   if (!offline && v <= -50 && WL_SAY[k] && typeof sysSee === 'function') sysSee(`${h.name}${WL_SAY[k]} ${fmt(-Math.round(v))} 金`); }   // §錢-2 v23.04（方絢 12/21「改，但用字要簡約」，Duet v23.03 第 3 局：他錢包兩三天少一大筆，不知道花去哪）：錢包一次少 50 以上，紀錄寫一行
 const WL_SAY = { rent:'付房租', gear:'買裝備', hobby:'花在嗜好', other:'花了', big:'辦大事花了', kid:'給孩子' };
+// 89-9：藥水瓶數跟錢一樣，這個月買的都加起來（原本只寫最後一次買幾瓶）
+function wlPot(h, g, n){ const w = wlS(h); w.pn = (w.pn || 0) + n; wlAdd(h, 'pot', -g, `${w.pn} 瓶`); }
 function wlNote(h, k, note){ const w = wlS(h); w.n[k] = note; if (!(k in w.r)) w.r[k] = 0; }
 function wlClose(h){ if (!h || !h.wl) return; h.wlP = { ...h.wl, e:Math.round(h.wallet || 0) }; h.wl = null; wlS(h); }
 // 一個月的列：記到的照分類，對不上的差額算「其他」（吃喝、坐車、送禮、撿到的…）

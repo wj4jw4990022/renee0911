@@ -143,12 +143,12 @@ function ckRelFoot(){ const B = $('shB'); if (!B) return; let e = B.querySelecto
 { const r0 = renderSheet; renderSheet = function(){ const r = r0.apply(this, arguments); try { ckApply(); } catch (e) { console.error(e); } return r; }; }
 // ---------- 樣板一：商店買東西（第三張「買幾個」） ----------
 CK.buy = { k:null, n:1 };
-shopBuy = function(k){ const L = SHOP.flatMap(x => x[1]), e0 = L.find(x => x[0] === k); if (!e0) return; if (CK.buy.k !== k) CK.buy = { k, n:1 }; ckBuyPop(); };
+shopBuy = function(k){ const L = SHOP.flatMap(x => x[1]), e0 = L.find(x => x[0] === k); if (!e0) return; CK.buy = { k, n:1 };   /* 89-8：每次打開都從 1 個開始 */ ckBuyPop(); };
 function ckBuyPop(){ const k = CK.buy.k, L = SHOP.flatMap(x => x[1]), e0 = L.find(x => x[0] === k); if (!e0) return; const p = shP(k, e0[1]), nm = shopNm(k), pot = k.startsWith('pot_');
   const have = pot ? (potBox()[k] || 0) : ((S.mat || {})[k] || 0), N = CK.buy.n, t = p * N;
   openPop(`<div class="smh"><span>${shopImg(k)}</span><div><b>${esc(nm)}${/^s\d$/.test(k) ? scrTip(+k[1]) : ''}</b><small>一個 ${fmt(p)} 金・倉庫裡有 ${have} 個</small></div></div>
     <div class="f14 mu bzsec">買幾個</div><div class="agmd">${[1, 3, 5].map(n => `<button class="sml agmb${n === N ? ' on' : ''}" data-ckn="${n}" ${S.gold < p * n ? 'disabled' : ''}><b>${n} 個</b><span>${fmt(p * n)} 金</span></button>`).join('')}</div>
-    <div class="f14 mu bznt">買了放進倉庫（${have} → ${have + N} 個），事務所付錢，買完剩 ${fmt(S.gold - t)} 金</div>
+    <div class="f14 mu bznt">買了放進倉庫（${have} → ${have + N} 個），事務所付錢，${S.gold < t ? `還差 ${fmt(t - S.gold)} 金` : `買完剩 ${fmt(S.gold - t)} 金`}</div>
     <button class="sml" id="ckBk"><b>‹ 回上一步</b></button>
     <button class="smb" id="ckBy" ${S.gold < t ? 'disabled' : ''}>${S.gold < t ? `錢不夠，要 ${gIC(fmt(t))}` : `買 ${gIC(fmt(t))}`}</button>`, `買${esc(nm)}`, IC('金幣', 2), true, 1);
   const ok = $('popOk'); if (ok) ok.remove();
@@ -223,8 +223,8 @@ function ckMis(o, st){ const h = H(); if (!h || !o) return; if (!mOffer || mOffe
       ${left != null && !nb ? `<div><span>剩幾月接</span><b class="${left <= 1 ? 'cr' : ''}">${Math.max(0, left)} 月</b></div>` : ''}
       ${o.D && !nb ? `<div><span>建議戰力</span><b class="${d.i === 0 ? 'cg' : d.i === 1 ? 'co' : 'cr'}">${pwN(misD(o))}<small class="mu">（${esc(h.name)}現在 ${pwN(power(h))}${cn ? `，加上${esc(cn.name)}` : ''}）</small></b></div>` : ''}
       ${(() => { const raw = o.ag ? o.gold : (o.reward || 0), tot = o.ag ? raw : earnG(raw), add = tot - raw, mine = Math.round(tot * pct / 100);
-        const tip = o.ag ? `事務所的案子，報酬 ${fmt(raw)} 金整筆先進事務所，月結時發勇者薪酬 ${pct}% 給${h.name}${o.fame ? `，名聲 +${o.fame}` : ''}。` : `這件報酬 ${fmt(tot)} 金${add > 0 ? `（原本 ${fmt(raw)}，${earnNote().replace(/^（|）$/g, '').replace(/，多拿.*$/, '')}多 ${fmt(add)}）` : ''}，做完整筆先進事務所。月結時發勇者薪酬 ${fmt(tot - mine)} 金（${100 - pct}%）給${h.name}，事務所留 ${fmt(mine)} 金。`;
-        return `<div class="ckrtap" data-tipup="1"${TIPA('金幣', '報酬', tip)}><span>報酬</span><b class="ckrw"><i class="ckr1">${gIC(fmt(tot))}${add > 0 ? `<em class="ckadd">（含加成 +${fmt(add)}）</em>` : ''}${o.ag ? `<em>${esc(h.name)}拿 ${pct}%</em>` : ''}</i></b></div>`; })()}</div>${'' /* v23.04（方絢 12/21，Duet v23.03 第 3 局：委託板寫 194、點進去寫 149（+45））：報酬寫總數，跟委託板一樣，綠字寫「含加成 +N」 */}${'' /* v22.84（開發者「不用寫你分到」「報酬後面加個小提示將說明放進去，加成多出來的錢用綠色的（+xx）」）：報酬一行＝原本的錢＋綠字（+加成），你分多少、加成哪來的：點這一列看（開發者 12/20 選 2「整列報酬都可以點」，不放問號） */ /* v22.73：跟領報酬那句「你分 50%」對得上 */}
+        const tip = o.ag ? `這件報酬 ${fmt(raw)} 金，做完整筆先進事務所。月結時發勇者薪酬 ${fmt(mine)} 金（${pct}%）給${h.name}，事務所留 ${fmt(raw - mine)} 金${o.fame ? `，名聲 +${o.fame}` : ''}。` : `這件報酬 ${fmt(tot)} 金${add > 0 ? `（原本 ${fmt(raw)}，${earnNote().replace(/^（|）$/g, '').replace(/，多拿.*$/, '')}多 ${fmt(add)}）` : ''}，做完整筆先進事務所。月結時發勇者薪酬 ${fmt(tot - mine)} 金（${100 - pct}%）給${h.name}，事務所留 ${fmt(mine)} 金。`;
+        return `<div class="ckrtap" data-tipup="2"${TIPA('金幣', '報酬', tip)}><span>報酬</span><b class="ckrw"><i class="ckr1">${gIC(fmt(tot))}${add > 0 ? `<em class="ckadd">（含加成 +${fmt(add)}）</em>` : ''}</i></b></div>`; })()}</div>${'' /* v23.04（方絢 12/21，Duet v23.03 第 3 局：委託板寫 194、點進去寫 149（+45））：報酬寫總數，跟委託板一樣，綠字寫「含加成 +N」 */}${'' /* v22.84（開發者「不用寫你分到」「報酬後面加個小提示將說明放進去，加成多出來的錢用綠色的（+xx）」）：報酬一行＝原本的錢＋綠字（+加成），你分多少、加成哪來的：點這一列看（開發者 12/20 選 2「整列報酬都可以點」，不放問號） */ /* v22.73：跟領報酬那句「你分 50%」對得上 */}
     <div class="smh ckwho"><span>${pimg(h)}</span><div><b>${esc(h.name)}：「${esc(ckMisSay(h, o, d, fd, cn))}」</b>${nb ? '' : `<small>${stt}</small>`}</div></div>
     ${late ? `<div class="smno cr">大約 ${etaEnd - dk()} 週後才輪到，會趕不上期限</div>` : ''}
     ${showComp ? `<button class="smb" data-ckm="next">下一步：帶誰一起去 ›</button>` : `${nb ? '' : `<div class="f14 mu bznt">這件${esc(h.name)}一個人去</div>`}${goB}`}`;

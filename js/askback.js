@@ -42,5 +42,5 @@ function abTick(){
   return b0.call(this, no, Object.assign({}, ctx, tourCtx(), { op1:abSay(H()), pre:2, fin:{ page:() => { if (abTourOk()) tourRegPop(fee); } } })); }; }
 // 報名頁上是旁白的那幾次（他不在、家裡剛出事）：你替他決定，他不接話、不歡呼、不當場拒絕，心情也不動；只寫一行紀錄
 { const r0 = QH.tReg; QH.tReg = function(i, d){ if (!AB_LINE) return r0.apply(this, arguments); if (i !== 0 && i !== 1) return;
-  const c = d.fee + (i === 1 ? d.bet : 0); if (S.gold < c) { sys('金庫不夠'); return; } S.gold -= c; S.tourBet = i === 1 ? d.bet : 0; S.tour = { y:curY() }; ev('good', '武鬥大會', `你幫${H().name}報名了武鬥大會，這個月底開打`); }; }
+  const c = d.fee + (i === 1 ? d.bet : 0); if (S.gold < c) { sys('事務所的錢不夠'); return; } S.gold -= c; S.tourBet = i === 1 ? d.bet : 0; S.tour = { y:curY() }; ev('good', '武鬥大會', `你幫${H().name}報名了武鬥大會，這個月底開打`); }; }
 setInterval(() => { try { abTick(); } catch (e) { console.error(e); } }, 1000);

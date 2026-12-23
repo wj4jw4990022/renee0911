@@ -198,7 +198,7 @@ function scV(h, d){ const p = h.partner && npc(h.partner), m = npc('marco'), rv 
 const scFill = (t, v) => String(t).replace(/\{(\w)\}/g, (m, k) => v[k] != null ? v[k] : m);
 function scStory(d, h){ const L = SCNEWS[d.k] || SCNEWS.drunk, s = L[d.si || 0] || L[0], v = scV(h, d); return { s, v, head:s.head(v), body:s.body(v) }; }
 // 你打聽到的：基本一條；情報站 2 級以上、跟記者交情好各多一條（情報站 4 級看得出是不是被抹黑）
-function scClues(d, h){ const { s, v } = scStory(d, h), L = (d.fake ? s.cF : s.cR).map(t => scFill(t, v)), it = (S.office && S.office.intel) || 0, rp = npc('reporter');
+function scClues(d, h){ const { s, v } = scStory(d, h), L = (d.fake ? s.cF : s.cR).map(t => scFill(scY(t, h), v)), it = (S.office && S.office.intel) || 0, rp = npc('reporter');
   const n = 1 + (it >= 2 ? 1 : 0) + (rp && rp.alive && rp.aff >= 50 ? 1 : 0), out = L.slice(0, n);
   if (it >= 3) out.push(d.fake ? '情報站判斷：這篇報導是有人故意放的' : '情報站判斷：報上寫的大致是真的');
   return out; }
@@ -210,7 +210,9 @@ function scCluesHTML(d, h){ return `<div class="scC"><b>你打聽到的</b>${scC
 function scOpen(d, h){ if (d.leak) return '……老闆，對不起，又上新聞了。這次壓不住了。'; const { s, v } = scStory(d, h);
   return scFill(d.fake ? s.fake : d.att === 'unfair' ? s.unfair : d.att === 'shrug' ? s.shrug : s.sorry, v); }
 // 劇場：先問清楚（兩輪，各四句），他怎麼回看是不是被抹黑、信任、態度
-function scEvent(d, h){ const { s, v } = scStory(d, h), f = t => scFill(t, v), tell = d.att === 'sorry' || h.trust >= 60;
+// 少年不說喝酒（方絢 12/23）
+const SC_Y = [['跟傭兵喝到很晚', '跟傭兵聊到很晚'], ['喝醉的時候答應的', '快睡著的時候答應的'], ['真的喝到很晚', '真的聊到很晚']], scY = (t, h) => youth(h) ? SC_Y.reduce((x, [a, b]) => x.split(a).join(b), String(t)) : t;
+function scEvent(d, h){ const { s, v } = scStory(d, h), f = t => scFill(scY(t, h), v), tell = d.att === 'sorry' || h.trust >= 60;
   const ask = d.fake ? f(s.alibi) : tell ? f(s.truth) : f(s.dodge);
   const isIt = d.fake ? '假的！全部都是假的！……你相信我吧？' : d.att === 'sorry' ? '……大部分是真的。' : d.att === 'shrug' ? '是真的啊。可是沒有報紙寫得那麼誇張。' : f(s.half);
   const care = hx(h, 'E') >= .6 ? '……我一直在想，大家現在都怎麼看我。走在路上都不敢抬頭。' : h.trust >= 60 ? '有你問這句，我就還好。' : '還好啦。只是出門要戴帽子。';

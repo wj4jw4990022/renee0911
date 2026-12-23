@@ -62,7 +62,7 @@ function monthCardHTML(h, m, a, b){ const fin = (S.finH || []).filter(x => x.d =
       // §A5 v22.84（開發者 12/20「收入跟支出不用顯示小字明細，點下去後展開詳細明細，排法跟月結卡一樣」）
       return tap('收入', gv(inc >= .5 ? `+${fmt(Math.round(inc))}` : '0', 'cg'), 'cg', ins) + tap('支出', gv(out >= .5 ? `−${fmt(Math.round(out))}` : '0', 'cr'), 'cr', outs) + pList([row('金幣', '餘額', gv(fmt(now), ''))]); })()}
     ${(() => { const L = S.pay && S.pay.last; if (!mine || !L || L.d !== m) return '';   // §G2-薪 v22.84（開發者 12/20「勇者薪資不用另外打出來」）：薪酬算在「支出」裡，不另列一段；只留金幣飛過去、他講一句
-      const fl = L.n > 0 && !L.flown; if (fl) setTimeout(() => { L.flown = 1; }, 3000);   // v23.04（Duet v23.03 第 3 局：重開月結卡，「+242」疊在他頭像上）：金幣飛過去、+N 只在第一次打開時演
+      const fl = L.n > 0 && !L.flown; if (fl) setTimeout(() => { L.flown = 1; }, 7000);   // v23.04（Duet v23.03 第 3 局：重開月結卡，「+242」疊在他頭像上）：金幣飛過去、+N 只在第一次打開時演
       return `<div class="mcPayW${fl ? ' fly' : ''}">${fl ? [0, 1, 2].map(i => `<span class="mcPayB b${i}">${IC('金幣', 3)}</span>`).join('') + `<b class="mcPayN">+${fmt(L.n)}</b>` : ''}${FC || L.n > 0 && !(L.owe > 0) && !L.pb && famGrief(h, m) ? '' : pSay(h, L.bed ? mcPayLine(h, 'payBed') : L.none ? mcPayLine(h, 'payNone') : !L.n && L.held > 0 && !L.owe && !L.pb ? mcPayLine(h, 'payHeld') : L.owe > 0 ? (L.o0 > 0 && L.owe > (L.new0 || 0) ? (L.new0 > 0 ? `老闆，上個月欠的加上這個月的，還欠我 ${fmt(L.owe)}……` : `老闆，上個月的薪酬還欠我 ${fmt(L.owe)}……`) : mcPayLine(h, 'payOwe', `老闆，這個月的薪酬還欠我 ${fmt(L.owe)}……`, fmt(L.owe))) :   /* v22.88（Duet 薪酬試玩：第二個月沒新薪酬還說「這個月」） */ L.pb > 0 ? (L.n > 0 ? `薪酬先扣 ${fmt(L.pb)} 還你，我拿到 ${fmt(L.n)}。${L.pbL > 0 ? `還欠你 ${fmt(L.pbL)}` : L.pbL === 0 ? '借的錢還清了！' : ''}` : `這個月的薪酬都拿去還你了（${fmt(L.pb)}）。${L.pbL > 0 ? `還欠你 ${fmt(L.pbL)}` : '還清了！'}`) /* v22.90（Duet v22.89 第 3 局：扣了多少、還欠多少都看不到） */ : !L.n ? '這個月的薪酬都拿去還你了。下個月再加油' : L.o0 > 0 ? mcPayLine(h, 'payBack') : L.avg > 0 && L.n >= L.avg * 1.6 ? mcPayLine(h, 'payBig') : L.avg > 0 && L.n <= L.avg * .5 ? mcPayLine(h, 'payLow') : mcPayLine(h, 'payOk', pick(['謝啦老闆！這個月辛苦了', '薪酬收到了，下個月也交給我', '拿到了！今晚加個菜'])))}</div>`; })()}
     ${pSec('戰力', `${esc(b.nm || h.name)}這個月`)}
     ${pList([row('危險', '打倒的怪', `${fmt(kills)} 隻`), row('任務', '做完的委託', `${mis} 件`), row('戰力', '等級', b.lv > a.lv ? `Lv${a.lv} → Lv${b.lv}` : `Lv${b.lv}`, b.lv > a.lv ? 'cg' : '')])}
@@ -72,6 +72,7 @@ function monthCardHTML(h, m, a, b){ const fin = (S.finH || []).filter(x => x.d =
 // 月份換了（main.js 在新的一個月第 1 週開始時呼叫）
 // v21.45（錯 AF）：新開的遊戲第一個月也要有底，月初才跳得出第一張月結卡
 setInterval(() => { try { if (S && S.day === 0 && !S.mSnap && !offline && H() && !['dead', 'retired', 'left', 'dying'].includes(H().act)) S.mSnap = monthSnap(H()); } catch (e) {} }, 300);
+let MC_W = 0;   // §D4-2 89-21：月結卡正在排隊等著跳（main.js slowMul：住院快轉先停，免得卡片晚好幾天才跳）
 let MC_Q = 0;   // v23.06：這次開著的頁面已經排了月結卡（補跳那段不重複排）
 function monthTurn(){ const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   const a = S.mSnap, b = monthSnap(h), m = S.day - 1; if (S.misL && S.misL.d === m) b.misL = S.misL.n; S.mSnap = b;   // v21.69：年底件數會歸零，歸零前先記著
@@ -81,8 +82,8 @@ function monthTurn(){ const h = H(); if (!h || ['dead', 'retired', 'left', 'dyin
   if (S.day === 1 && S.tut && S.tut.m1 && !S.mcQuiet) S.mcPend = m;   // v23.06（第一階段檢查第 12 條）：新手的第一張月結卡，離線、重新整理錯過了，回來補跳（tut1.js）
   if (offline || S.mcQuiet) return;
   if (S.day % 12 === 0) return;   // 年終那一張比較大，這個月不另外跳月結
-  const show = () => { try { if (H() !== h) return; openPop(monthCardHTML(h, m, a, b), '月結・第 ' + ym(m), '金幣', 0, 1); } catch (e) { console.error(e); } };
-  MC_Q = 1; if (typeof popWhenFree === 'function') popWhenFree(show); else show(); }
+  const show = () => { MC_W = 0; try { if (H() !== h) return; openPop(monthCardHTML(h, m, a, b), '月結・第 ' + ym(m), '金幣', 0, 1); } catch (e) { console.error(e); } };
+  MC_Q = MC_W = 1; if (typeof popWhenFree === 'function') popWhenFree(show); else show(); }
 function monthCardAgain(){ const d = S.mcData, h = H(); if (!d) return toast('還沒有上個月的月結'); openPop(monthCardHTML(h, d.m, d.a, d.b), '月結・第 ' + ym(d.m), '金幣', 0, 1); }
 
 // ---------- 年終（每年第 12 個月第 4 週結束）----------
@@ -111,9 +112,9 @@ function yearEnd(h, Y){ if (!h || ['dead', 'retired', 'left', 'dying'].includes(
       ${changed ? `<div class="f14 co" style="text-align:center;margin:6px 0">${esc(h.name)}看起來跟去年不太一樣了：${esc(CAREER_LOOK[stage] || '')}</div>` : ''}
       ${(() => { const E = typeof eldersHere === 'function' ? eldersHere().filter(n => !n.ill) : []; return E.length ? `<div class="f14 mu" style="text-align:center;margin:6px 0">${E.map(n => esc(n.name)).join('、')}也來了，說：「${pick(['又一年了。你們比我們那時候厲害', '年終這頓，我每年都來', '看到事務所還亮著燈，我就放心了'])}」</div>` : ''; })()}
       ${(() => { const F = typeof famCard === 'function' ? famCard(h, S.day - 1) : null, W = famMonth(h, S.day - 1); return !F ? pSay(h, W ? pick(W) : line) /* §B7 另一半在第 12 個月過世 */ : (F.t ? pSay(h, F.t) : '') + (F.n ? `<div class="f14 mu" style="text-align:center;margin:6px 0">${esc(F.n)}</div>` : ''); })()}`;
-  const show = () => { if (H() === h) yearCard(tt, html); };
+  const show = () => { MC_W = 0; if (H() === h) yearCard(tt, html); };
   if (typeof f9Year === 'function' && f9Year(h, tt, html)) return;   // §I4-10：先演廣場放煙火，演完才跳年終卡
-  if (typeof popWhenFree === 'function') popWhenFree(show); else show(); }
+  MC_W = 1; if (typeof popWhenFree === 'function') popWhenFree(show); else show(); }
 
 // ---------- 年資階段（清單 101）：畫面不寫幾歲，從外表和說話看出來。頭像要等美術畫，這裡先定階段和文字 ----------
 // v21.61：改照人生階段——0 少年、1 青年、2 壯年、3 老年
