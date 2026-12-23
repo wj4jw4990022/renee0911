@@ -119,7 +119,7 @@ function rdSim(h, s, W, hp0, pots, rtl, o = {}){
 function rdPlan(h){ const z = rdZ(), W = rdWaves(z, rdLead(h, z)), s = hStats(h), p0 = potTot(h);
   const r = rdSim(h, s, W, h.hp || 1, p0, rtLine(h, { mine:1 }), { mp:h.mpv != null ? h.mpv : maxMp(h) });
   return { z, W, r, win:r.cleared, inj:r.cleared ? null : r.heavy || r.nd ? 'heavy' : r.light ? 'light' : null, hp:r.hp, used:p0 - r.pots, mp:r.mp, kills:r.kills }; }
-function rdOdds(h){ const key = Math.round(power(h)) + '|' + rdZ() + '|' + rdZs() + '|' + Math.round((h.hp || 1) * 10) + '|' + potTot(h); if (RD_ODDS && RD_ODDS.key === key) return RD_ODDS.p;
+function rdOdds(h){ const key = rdHid(h) + '|' + (isFr('mayor') ? 1 : 0) + '|' + Math.round(power(h)) + '|' + rdZ() + '|' + rdZs() + '|' + Math.round((h.hp || 1) * 10) + '|' + potTot(h); if (RD_ODDS && RD_ODDS.key === key) return RD_ODDS.p;
   let w = 0; const N = 80; try { for (let n = 0; n < N; n++) { FS_DRY = {}; if (rdPlan(h).win) w++; } } finally { FS_DRY = 0; } RD_ODDS = { key, p:w / N }; return w / N; }
 function rdPotUse(h, n){ if (typeof statPot === 'function') statPot('puH', Math.min(n, potTot(h))); for (let k = 0; k < n; k++) { if (h.pots > 0) h.pots--; else if (h.potM > 0) h.potM--; else if (h.potL > 0) h.potL--; } }
 // 打倒一隻的錢：照野外同一種怪一隻的錢（方絢 12/22 選「給，跟野外一樣」）；L.gold 記事務所分到多少，寫在打贏的訊息和結尾
