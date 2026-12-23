@@ -14,7 +14,7 @@ const yH = () => { try { return youth(H()); } catch (e) { return false; } };
 DQ.push(
   { id:'pubY', pm:1, c:h => youth(h) && friendsN() >= 1, t:() => '朋友約我去廣場玩，可以晚點回家嗎？', o:['去吧', '去吧，買點心吃（20 金）', '早點休息'], def:0,
     r:[h => { const n = dqFriend(h); h.lzWant = { day:dk(), k:'chat', id:n ? n.id : null, nm:n ? n.name : '朋友' }; adj('mood', 2); },
-       h => { const n = dqFriend(h), p = S.gold >= 20 ? 1 : 0; if (p) { S.gold -= 20; finAdd('treat', -20); } adj('mood', p ? 5 : 2); h.lzWant = { day:dk(), k:'chat', id:n ? n.id : null, nm:n ? n.name : '朋友' }; },
+       h => { const n = dqFriend(h); adj('mood', 5); h.lzWant = { day:dk(), k:'chat', id:n ? n.id : null, nm:n ? n.name : '朋友', treat:'chat' }; },
        h => { h.lzWant = { day:dk(), k:'sleep' }; adj('mood', hx(h, 'X') > .6 ? -4 : -1); }] },
   { id:'diceY', pm:1, c:h => youth(h) && (h.wallet || 0) >= 30 && hx(h, 'C') < .45, t:() => '市集有人在擺套圈圈的攤子，我想玩兩把……', o:['玩一點點就好', '不准玩', '你自己的零用錢你決定'], def:2,
     r:[h => { const w = chance(.45) ? 10 : -10; h.wallet = Math.max(0, h.wallet + w); adj('mood', w > 0 ? 4 : -2); h.lzWant = { day:dk(), k:'shop' }; },

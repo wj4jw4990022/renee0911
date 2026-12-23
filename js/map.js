@@ -331,6 +331,7 @@ function lzTick(h, hr){
 }
 function lzSettle(h, z){
   if (offline || z.k === 'grave') return; if (z.bye) { const T = (S.byeT || []).find(x => x.id === z.id); if (T) byeDone(T); } const pay = v => { if (z.paid) return; if (z.with) { S.gold -= v; finAdd('treat', -v); return; } const c = Math.min(h.wallet || 0, v); h.wallet -= c; };   // v17.102：陪他去的話你出錢
+  if (z.treat && z.treat === z.k) { z.treat = 0; const g = Math.min(20, Math.max(0, S.gold)); if (g) { S.gold -= g; finAdd('treat', -g); sysSee(`（說好你請客，事務所付了 ${g} 金）`); } }   // §I2-3e
   const b0 = z.with ? { mood:h.mood, stress:h.stress } : null;
   switch (z.k) {
     case 'chat': adj('mood', 4); adj('stress', -4); affAdd(z.id, 3); whyAdd('pal', 8); break;

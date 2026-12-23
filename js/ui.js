@@ -293,8 +293,8 @@ function optCost(t){ const m = String(t).match(/^花\s*([\d,]+)\s*金/) || Strin
 // 問的那句寫了價錢（例：「可以拿去磨嗎？（80 金）」），第一個回答就是答應花錢的那個
 const optPoor = (t, q, i) => { const c = optCost(t) || (q && i === 0 && !/金/.test(t) ? optCost(q.text) : 0); return c > 0 && c > (S.gold || 0); };   // v21.17：不花錢的選項永遠不灰（錢是負的時候也一樣）
 // §I7-5（方絢 12/23 看草圖選）：小問題的按鈕：說的話一行，價錢這種看得到的事實放下面小字
-const OPT_SUB = { '先借你，從薪酬扣':['先借你', '之後從薪酬扣'] };
-function optBx(t){ if (OPT_SUB[t]) return OPT_SUB[t]; const m = String(t).match(/^([^（]+?)（([^（）]*\d[^（）]*)）$/); return m ? [m[1], m[2]] : [optTx(t)[0], '']; }
+const OPT_SUB = { '先借你，從薪酬扣':['先借你', '之後從薪酬扣'], '好，回來吧（放棄，沒報酬）':['好，回來吧', '放棄，沒報酬'] };
+function optBx(t){ if (OPT_SUB[t]) return OPT_SUB[t]; const m = String(t).match(/^([^（]+?)（([^（）]*\d[^（）]*)）$/); return m ? [m[1], /\d$/.test(m[2]) ? m[2] + ' 金' : m[2]] : [optTx(t)[0], '']; }
 function optTx(t){ const m = String(t).match(/^([^（]+?)（([^（）]+)）$/); if (!m) return [t, '']; return /\d/.test(m[2]) ? [m[1] + '・' + m[2], ''] : [m[1], m[2]]; }
 // v20.83（開發者 12/7 選「他停下、頭上冒！、說一句開場，選項才浮上來」）：他自己問的題，先「！」→ 開場一句 → 1.3 秒後才出選項（大事、劇場、旁白題照舊）
 const QI = { q:null, t:0, line:'' }, QI_MS = 1300, QI_LINES = ['老闆，問你一下——', '欸，老闆——', '老闆，有件事……', '那個……老闆？', '老闆，你聽我說——'];
