@@ -1503,7 +1503,7 @@ function plagueHit(h, wk = 2){ if (h.mission) misPark(h); S.plgWk = dk() + 3; h.
       const al = S.npcs.filter(n => n.alive && n.role !== 'rival' && n.role !== 'elder'); if (al.length && funeralOk() && chance(.35)) npcDies(pick(al), '死於流行病');
       S.plgAsk = { at:dk(), hid:h.gen, cost:400 + h.lv * 40 }; }   // 等他真的躺到床上才問（feel4.js f4AskTick）
 function plagueAsk(cost){ ask('plague', '咳咳……我也染上了。藥師說有特效藥，但很貴', [`買特效藥（${fmt(cost)}）`, '先躺著熬過去'], { cost }, 2); }
-function surgeOn(quiet, d0 = S.day){ S.surge = d0 + 4;   /* d0：事情發生的那個月（月底才抽），從下個月起整整 3 個月（方絢 12/23「真的改成 3 個月」，原本只有約 2 個月）；等演出的時間不多算 */ const n = Math.min(3, S.surge - S.day); if (n <= 0) return; ev('bad', '魔物大潮', `各地的魔物突然變得狂暴，接下來 ${n} 個月怪物比較強，但是經驗、金幣、掉的東西也比較多`); if (!quiet) say('外面的怪變得好兇……'); }
+function surgeOn(quiet, d0 = S.day){ S.surgeW = S.day === d0 ? (d0 + 4) * 4 : dk() + 12; S.surge = Math.ceil(S.surgeW / 4);   /* d0：事情發生的那個月（月底才抽）。當場算的從下個月起整整 3 個月；等他回村才演的，從演的那週起滿 12 週（方絢 12/23「真的改成 3 個月」）。S.surgeW＝第幾週結束 */ ev('bad', '魔物大潮', `各地的魔物突然變得狂暴，接下來 3 個月怪物比較強，但是經驗、金幣、掉的東西也比較多`); if (!quiet) say('外面的怪變得好兇……'); }
 const CRISES = [
   // v22.01 突發事件重排（開發者 12/15）：徵召令拿掉（留 dutyTick 的定期徵召 draft2）、官司拿掉；拿掉的程式在 舊檔案/突發事件重排_v2201_拿掉的程式.js
   { k:'plague', cond:h => !h.mission,
@@ -1511,7 +1511,7 @@ const CRISES = [
   { k:'relapse', cond:h => hasP(h, 'scar') && !busyAway(h), fire:h => { h.act = 'idle'; injure('heavy', '舊傷突然復發'); } },
   { k:'family', cond:h => !busyAway(h) && famFar(h) && !famMomGone(h) && !h.famT && !h.famNo && !h.famDue && (h.goal !== 'seiko' || chance(.3)),
     fire:h => { ev('bad', '家書', `${h.name}收到家書：家人病危`); ask('family', '老闆，我媽病得很重……我想回家幾天。可是排程上還有工作', ['馬上回去，工作我來處理', '做完手上的工作再回去', '現在不行'], {}, 1); } },
-  { k:'surge', cond:() => !(S.surge > S.day), fire:h => { if (!f4Hold('surge')) surgeOn(); } },   // §I4-4-演：先演村口那段，演完才開始算三個月
+  { k:'surge', cond:() => !surgeIs(), fire:h => { if (!f4Hold('surge')) surgeOn(); } },   // §I4-4-演：先演村口那段，演完才開始算三個月
   { k:'tax', cond:() => S.gold > 1500 && S.taxDue == null, fire:() => { S.taxDue = S.day + 1; if (!offline && typeof tfTaxHer !== 'undefined') S.taxHer = { wk:dk() + (hourOf() >= 8 ? 1 : 0) }; else ev('warn', '稅務公告', '王國公告：下個月要向事務所多收一次稅，收錢的一成（最多 1,000 金）'); } },   /* v22.01 演出：傳令兵走到廣場公告欄才寫（js/tufa2.js） */   // v22.01：先預告，下個月才收（taxCollect）
 ];
 // v22.01 突發事件重排（開發者 12/15）：家裡和村子的大事第 3 個月起、隔 6～10 個月一件（原本第 30 個月起、每 35～60 個月）

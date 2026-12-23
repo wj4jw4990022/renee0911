@@ -213,7 +213,7 @@ function misGold(h, o, m){ if (!m || m.boss || m.el || !(o.z >= 0)) return 0; co
 const lvSg = o => surgeIs() || (o && o.lv && o.lv.sg) ? SURGE_X : 1;   // 大潮時排好的那批怪，大潮過了才打完也照大潮給
 function misDrop(h, o, m, mob, sc){ if (!m || !(o.z >= 0)) return; const big = m.boss || m.el;
   if (chance(DROP_CHEST * chestMul(h) * CELL_CHEST[o.cell || 0] * (big ? 1 : lvSg(o)))) { const t = rollChestT(o.z);
-    if (!offline && mob && S.mt && !big && !o.defW && !o.defB && !h.dlv && sc && sc.t !== 'boss' && layY(h.y) === (o.cell || 0)) { const c = { z:o.z, cell:o.cell || 0, t, x:mob.x, y:monGY(o.z), drop:1, mis:o.id || 1 }; (S.mt.chests = S.mt.chests || []).push(c); CHEST_POP.set(c, Math.max(performance.now(), mob.kt || 0)); }
+    if (!offline && mob && S.mt && !big && !o.defW && !o.defB && !h.dlv && !withPerson(o) && sc && sc.t !== 'boss' && layY(h.y) === (o.cell || 0)) { const c = { z:o.z, cell:o.cell || 0, t, x:mob.x, y:monGY(o.z), drop:1, mis:o.id || 1 }; (S.mt.chests = S.mt.chests || []).push(c); CHEST_POP.set(c, Math.max(performance.now(), mob.kt || 0)); }
     else giveChest(h, t, o.z, `在${ZONES[o.z].n}`); }
   if (chance(DROP_KEY)) gainKey(1); }
 // 委託結束（成功、失敗、叫回來、時間到）：這件掉的、還沒撿的寶箱一起收進背包，不會留在地上變成少拿

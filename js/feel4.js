@@ -56,7 +56,7 @@ LFED.surge = { x:() => VD.gate - 26, dur:() => 12500, leg:'在村口', crowd:3, 
     const arm = el >= 5200; flMan(h, w.x, Y, now, { moving:w.mv, dy:jt, armed:arm, sq:lfeIn(el, 5200, 5450) ? 2 : 0, lean:arm && el < 9400 ? 1 : 0, expr:el >= 2400 ? 'serious' : 'normal' });
     if (lfeIn(el, 2700, 4300)) lfeSay(w.x, Y - 42, '地面在震……'); if (lfeIn(el, 5000, 7600)) lfeSay(X - 26, Y - 42, '好多怪！快躲起來！'); if (lfeIn(el, 9800, 12300)) lfeSay(w.x, Y - 42, '外面的怪變得好兇……'); if (rum && Math.floor(el / 1100) !== L.sk) { L.sk = Math.floor(el / 1100); ffShake(2, now); } } };
 // 那三個月：野外的怪眼睛發紅光。眼睛＝臉上被淺色包住的深色小點
-const f4On = () => !!(S && S.surge > S.day), F4_EYE = new WeakMap();
+const f4On = surgeIs, F4_EYE = new WeakMap();
 function f4Eyes(src, key = ''){ let c = F4_EYE.get(src); if (c) return c; const W = src.width, H = src.height; c = sceCv(W, H); const g = c.getContext('2d'); g.drawImage(src, 0, 0); const D = g.getImageData(0, 0, W, H), d = D.data, at = (x, y) => (y * W + x) * 4, dk1 = (x, y) => x >= 0 && y >= 0 && x < W && y < H && f3Dk(d, at(x, y)), seen = new Uint8Array(W * H), L = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (seen[y * W + x] || !dk1(x, y)) continue; const Q = [[x, y]], P = []; seen[y * W + x] = 1; let edge = 0; while (Q.length) { const [a, b] = Q.pop(); P.push([a, b]); for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = a + i, Y = b + j; if (X < 0 || Y < 0 || X >= W || Y >= H || d[at(X, Y) + 3] < 100) { edge = 1; continue; } if (!seen[Y * W + X] && dk1(X, Y)) { seen[Y * W + X] = 1; Q.push([X, Y]); } } } if (!edge && P.length <= 6) L.push(P); }
   const bat = /^z3c/.test(key), gol = /^z3d/.test(key); if (bat || gol) { L.length = 0; for (let y = 0; y < H * .6; y++) for (let x = 0; x < W; x++) { const i = at(x, y); if (d[i + 3] > 100 && (bat ? d[i] > 190 && d[i + 1] > 150 && d[i + 2] < 130 : d[i + 1] > 170 && d[i + 1] > d[i] + 40 && y < H * .4)) L.push([[x, y]]); } }   // 蝙蝠、石魔像的眼睛本來就是亮的
@@ -124,13 +124,13 @@ function f4Hold(k){ if ((S.f4P || []).some(x => x.k === k) && !offline) return t
 function f4Go(k){ const i = (S.f4P || []).findIndex(x => x.k === k); if (i < 0) return; const it = S.f4P[i], h = H();
   if (['dead', 'retired', 'left', 'dying'].includes(h.act)) { if (k === 'plague') S.f4P.splice(i, 1); return; }   // 他不在了：流行病就算了，其他等下一位
   if (k === 'plague') { if (it.hid !== h.gen || dk() > it.at + 8) { S.f4P.splice(i, 1); return; } if (!it.see && (heroHidden(h) || h.dlv || h.act === 'bed' || h.hw || f4Wait() || S.q || lfeBusy() || !lfeRun() || heroMapRaw(h) !== 'vil')) return; }   // 還沒演過、他人在外面：等他回村子才發病。演過了就一定躺下，不會照樣出門
-  if (k === 'rvin' && !it.see && h.mission && h.mission.defB) return;   // 正在村口擋：等打完
+  if (k === 'rvin' && !it.see && h.mission && (h.mission.defB || h.mission.rv)) return;   // 正在村口擋：等打完
   S.f4P.splice(i, 1); F4_HUSH = it.see ? 1 : 0;
   try { if (k === 'plague') plagueHit(h, 1); else if (k === 'surge') surgeOn(it.see, it.d); else if (k === 'rvup') { if (!S.rv) rvBorn(h); } else if (S.rv && S.day > S.rv.until) rvRaze(); } finally { F4_HUSH = 0; } save(); }
 const f4Wait = () => !!(lzTwo() || S.tourShow || S.tour && (S.tour.wait || S.tour.y === curY() && S.day % 12 === 9));   // 你正陪他、武鬥大會那陣子：先等
-const f4Hr = k => { const t = hourOf(); return t >= 6.7 /* 吃完早餐 */ && t < (k === 'plague' ? 20 : 17); };   // 天色會變的三段只在白天演
+const f4Hr = (k, w = 0) => { const t = hourOf(), h = H(); return t >= (h.dlyHang === dk() ? 11 : 6.7) /* 吃完早餐；宿醉賴床那天等他起來 */ && t < (k === 'plague' ? 20 : w >= 2 ? 20.5 : 17); };   // 天色會變的三段在白天演；等了兩週還沒機會（一直出遠門），傍晚回村也演
 { const k0 = lfeOk; lfeOk = function(it, h){ if (!F4_K.includes(it.k)) return k0(it, h); if (!k0(it, h) || !(S.f4P || []).some(x => x.k === it.k)) return false; if (it.k === 'plague' && it.hid !== h.gen) return false; if (it.k === 'rvin' && !S.rv) return false;   // 等的時候他把魔王打倒了：不演
-  it.hr = f4Hr(it.k) && !f4Wait() && !(S.lfeQ || []).some(x => x.k === 'first') /* 新勇者第一天先演 */ && S.f4Wk !== dk() && !(it.k === 'rvin' && h.mission && (h.mission.defB || h.mission.rv)) ? 0 : 99; return true; }; }   // 一週最多演一段
+  it.hr = f4Hr(it.k, dk() - it.at) && !f4Wait() && !(S.lfeQ || []).some(x => x.k === 'first') /* 新勇者第一天先演 */ && S.f4Wk !== dk() && !(it.k === 'rvin' && h.mission && (h.mission.defB || h.mission.rv)) ? 0 : 99; return true; }; }   // 一週最多演一段
 // 早上正要出門、人在屋裡都可以演（跟新勇者第一天同一套）
 function f4Pend(){ if (!S || offline || !S.f4P || !S.f4P.length || LFE) return; const h = H(); if (!h || (S.lfeQ || []).some(x => x.k === 'first')) return;   // 新勇者第一天先演
   const it = (S.lfeQ || []).find(x => F4_K.includes(x.k) && lfeOk(x, h) && !x.hr); if (it && flCan1(h) && (!h.leg || !V.exiting) /* 有馬的一早就排好路線了，人還在吃早餐：照樣先演，騎上馬出門了才不演 */ && !h.dlv && !h.hw) { flOut(); lfeStart(it, 0); return; }
@@ -141,7 +141,9 @@ function f4AskTick(){ const A = S && S.plgAsk; if (!A || offline || LFE) return;
   if (t - F4_QT < 4000 || !(V.inside === bedPlace(h) || heroMapRaw(h) !== 'vil' || dk() > A.at)) return; S.plgAsk = null; plagueAsk(A.cost); save(); }
 { const t0 = lfeTick; lfeTick = function(){ try { f4Pend(); f4AskTick(); } catch (e) { console.error(e); } return t0.apply(this, arguments); }; }
 { const e0 = lfeEnd; lfeEnd = function(){ const L = LFE, k = L && L.k, on = F4_K.includes(k), ex = V.exiting; if (on) S.f4Wk = dk(); if (on) (S.f4P || []).forEach(x => { if (x.k === k) x.see = 1; });
-  const r = e0.apply(this, arguments); if (on && !offline) { if (ex) V.lastRaw = 'vil'; f4Go(k); } return r; }; }
+  const r = e0.apply(this, arguments); if (on && !offline) { if (ex) V.lastRaw = 'vil'; f4Go(k); const h = H(); if (hourOf() < 7 && ['hunt', 'mission'].includes(h.act) && !h.leg) { V.f4St = dk(); VD.__f4 = V.x; VT.__f4 = V.t || 0; } } return r; }; }
+// 早上演完還沒到出門的時間：在村口等一下就直接出門，不要先往家走再掉頭
+{ const g0 = vilGoal; vilGoal = function(h){ const g = g0(h); return V.f4St === dk() && hourOf() < 7 && ['hunt', 'mission'].includes(h.act) && !h.leg && !V.exiting && VD.__f4 != null ? ['__f4', 0] : g; }; }
 // 流行病那幾週：三個村民裡有一個戴口罩，偶爾咳
 const f4No = n => { let a = 7; for (const c of String(n.id)) a = (a * 31 + c.charCodeAt(0)) % 9973; return a; };
 const f4Ill = n => S.plgWk > dk() && f4No(n) % 3 === 0;

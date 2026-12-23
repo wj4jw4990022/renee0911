@@ -3696,7 +3696,7 @@ function stageMove(s, h, o, now, sdt, run){ if (ELX || s.rv /* §F4-找：翻到
     else if (T != null) { w = T + (m.x >= T ? 1 : -1) * 4; sp = 9; if (Math.abs(m.x - w) < 3) { m.bite = 1; if (L.crop != null) bite++; } }
     else w = m.home + Math.sin(now / 1800 + m.ph) * 3;
     w = clamp(w, s.R[0] + 6, s.R[2] - 6); const dx = w - m.x; m.vx = Math.abs(dx) > .6 ? Math.sign(dx) : 0; if (m.vx) m.x += Math.sign(dx) * Math.min(Math.abs(dx), sp * mv); });
-  if (!run || !bite || L.done) return; const dmg = 2.2 * sdt * bite;
+  if (!run || !bite || L.done || L.endWait) return; /* 都打贏了、等他撿寶箱：怪不再咬人、啃田 */ const dmg = 2.2 * sdt * bite;
   if (T != null && L.crop != null) { L.crop = Math.max(0, L.crop - dmg); s.cHurt = now; if (L.crop <= 0) { lvEnd(o, false, { why:'crop' }); say(pickS(['……農田被啃光了', '來不及了，作物都沒了'])); } }
   else if (ex != null && L.vhp != null) { L.vhp = Math.max(0, L.vhp - dmg * 1.3); s.vHurt = now; if (L.vhp <= 0) lvEnd(o, false, { why:'vic' }); } }
 // 救援：先走到最裡面找到人，再帶他走回出口（人跟在他後面）
