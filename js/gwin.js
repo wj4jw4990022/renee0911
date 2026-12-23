@@ -104,3 +104,6 @@ const gwHeld = m => !!GW_HOLD && GW_HOLD.L.has(m) && !!GWIN && gwP(performance.n
 { const w0 = gateWin; gateWin = function(){ const last = S.msgs[S.msgs.length - 1], r = w0.apply(this, arguments);
   if (!offline && GWIN) { const i = S.msgs.lastIndexOf(last); GW_HOLD = { L:new Set(S.msgs.slice(i + 1).filter(m => m.k.startsWith('ev'))), to:performance.now() + 8000 }; renderFeed(true);
     const t = setInterval(() => { if (GW_HOLD && S && [...GW_HOLD.L].some(gwHeld)) return; clearInterval(t); GW_HOLD = null; if (S) renderFeed(true); }, 200); } return r; }; }
+// 慶祝一收掉馬上問（10 倍速時他一下就到家、開始講別的，不能等每 2 秒那個）：轉職排最前面
+{ let was = 0; setInterval(() => { try { if (!S || offline) return; if (gwHold()) { was = (S.qq || []).length ? 1 : 0; return; } if (!was) return; const Q = S.qq || [], i = Q.findIndex(q => q.key === 'job'); if (i < 0) { was = 0; return; } if (S.q) return;
+  if (i > 0) Q.unshift(Q.splice(i, 1)[0]); if (qNext()) { was = 0; if (typeof popMark === 'function') popMark(); renderReplies(); renderAll(); } } catch (e) { console.error(e); } }, 80); }

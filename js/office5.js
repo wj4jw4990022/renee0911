@@ -150,7 +150,7 @@ function facView(){ const up = upkeep(), cl = clinicLv();   // v23.04（方絢 1
     <div class="pb ns ofc f14 bzc offt">每月維護、開銷 ${up} 金・點一間看效果、升級</div>`; }
 // ================= 村裡的診所：捐錢 =================
 // §G2-薪 第 4、5 階段細跑第 5 條（方絢 12/23 看過順序表）：花下去以後剩的不夠月底發薪酬，小卡多一行紅字；照樣能按，不擋
-const payShort = c => { const n = payNeed(); return n > 0 && S.gold >= c && S.gold - c < n ? `<div class="f14 cr bzc" style="color:#b03a30">月底要發薪酬 ${fmt(n)} 金，扣掉後會不夠</div>` : ''; };
+const payShort = c => { const n = payNeed(); return n > 0 && S.gold >= c && S.gold - c < n + upkeep() /* 月結先留每月開銷再發薪（payCan） */ ? `<div class="f14 cr bzc" style="color:#b03a30">月底要發薪酬 ${fmt(n)} 金，扣掉後會不夠</div>` : ''; };
 function clinicPop(){ const l = clinicLv(), mx = officeMax('gym'), c = clinicCost(l), nx = l < Math.min(5, mx);
   ofPop(`<div class="bzhd"><span class="pb ns bzic">${IC('照顧', 4)}</span><div><b class="f16">捐了 ${l} 級（最高 ${mx} 級）</b>${sqN(Math.max(3, mx), l)}</div></div>
     <div class="pb ofc mtb"><div><span>現在</span><b>${l ? CLINIC.d[l - 1] : '還沒捐'}</b></div>${nx ? `<div><span>下一級</span><b>${CLINIC.d[l]}</b></div><div><span>捐</span><b>${fmt(c)} 金（不用維護費）</b></div>` : `<div><span>下一級</span><b>${l >= 5 ? '已經最高' : '事務所再升級才能再捐'}</b></div>`}</div>

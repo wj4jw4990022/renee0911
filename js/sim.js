@@ -330,7 +330,7 @@ function earn(g, src){
 const payS = () => { S.pay = S.pay || { g:S.gen, due:0, owe:0, oweN:0, warn:-1 }; if (S.pay.g !== S.gen) payQuit(); return S.pay; };
 const payAll = () => { const P = payS(); return Math.round(P.due + P.owe + (P.held || 0)); };
 // §D4-4（方絢 12/22）：這個月整週躺床兩週以上＝躺床的月份：薪酬先記著（P.held），好了那個月一起發；不算欠薪、不收房租
-const bedM = h => !!h && (h.bedFw || 0) >= 2, payNeed = () => { const P = payS(); return bedM(H()) ? 0 : Math.round(P.due + P.owe); };   // payNeed＝這次月結不發就算欠薪的那些
+const bedM = h => !!h && (h.bedFw || 0) >= 2, payNeed = () => { const P = payS(), h = H(), n = Math.round(P.due + P.owe), pb = h && h.payback > 0 ? Math.min(h.payback, Math.round((n + Math.round(P.held || 0)) * .7)) : 0; return bedM(h) ? 0 : Math.max(0, n - pb); };   // payNeed＝這次月結不發就算欠薪的那些
 // §G2-薪 89-6（v22.89 試玩：發完薪再扣維護費，事務所的錢變負的）：發薪前先留這個月的維護費，剩下的才拿來發
 const payCan = () => Math.max(0, Math.floor(S.gold - upkeep()));
 function payAdd(n){ const P = payS(); P.due += Math.max(0, Math.round(n)); }

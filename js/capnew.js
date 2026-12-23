@@ -17,10 +17,13 @@ const cnSt = () => !!(S && S.cb && S.cb.st === 'on'), cnShut = () => cnSt() && !
 const cnBusy = () => { const j = cnJob(); return !offline && !!j && j.on === dk() && ['arena', 'gig'].includes(j.k); };   // 今天要去大競技場、大劇院：先不回村
 
 // ================= 每個月最多亮一個：那個月第 2 週早上 10 點後跳小卡 =================
-const cnDue = () => { if (!cbOpen() || S.cb.nwM === S.day) return null; const L = CN_L.filter(x => !cnOn(x.k)); return L.find(x => x.m && S.day - S.cb.om >= x.m) || (typeof stageOf === 'function' && stageOf() >= 3 && L.find(x => x.k === 'auction')) || null; };
+const cnDue = () => { if (!cbOpen() || S.cb.nwM === S.day) return null; const L = CN_L.filter(x => !cnOn(x.k)); return L.filter(x => x.m && S.day - S.cb.om >= x.m).filter(x => !cnWait(x))[0] /* 要等他到王都的先等著，後面不用等的照跳 */ || (typeof stageOf === 'function' && stageOf() >= 3 && L.find(x => x.k === 'auction')) || null; };
 // 第 4、5 階段細跑第 7 條（方絢 12/23 看過順序表）：大競技場、看戲要他人在王都才按得下去，等到按得下去、沒有演出才跳卡、才用黃框帶；等了 1 個月他都沒去王都就只跳卡，不帶
 const cnNeed = k => k === 'arena' || k === 'theater', cnShow = () => !!(S.q || CBS || ROADV || LFE || TS || TA || GWIN || DR || V.look);
-const cnWait = x => { if (!cnNeed(x.k) || !cnWhy(H())) return false; const w = S.cb.nwW = S.cb.nwW || {}; if (w[x.k] == null) w[x.k] = dk(); return dk() - w[x.k] < 4; };
+const cnWait = x => { const y = cnNeed(x.k) && cnWhy(H()); if (!y) return false; const w = S.cb.nwW = S.cb.nwW || {}; if (w[x.k] == null) w[x.k] = dk(); return dk() - w[x.k] < 4 || y !== '到王都才能做' && !cbHomeNow(H()); };   // 滿一個月了，人在王都只是在養傷、約了別的：再等一下就好
+// 帶到一半他離開王都：黃框先收起來記著（S.cb.fkW），不擋別的卡；他再到王都、那格按得下去、沒有演出才接著帶
+function cnPark(h){ const T = S.tut, F = T && T.fk, W = S.cb.fkW; if (F && F.cn && !T.on) { T.fk = null; return; } if (F && F.cn && cnNeed(F.cn) && cnWhy(h)) { if (!F.s) S.cb.fkW = (W || []).filter(k => k !== F.cn).concat(F.cn); T.fk = null; tutDraw(); save(); return; }
+  if (!W || !W.length) return; if (!T || !T.on) { delete S.cb.fkW; return; } if (T.fk || S.featWk === dk() && CNCARD || cnShow() || cnWhy(h) || !cnFree()) return; T.fk = { k:'cn', cn:W.shift(), d:dk() }; tutDraw(); save(); }
 let CNCARD = 0;
 const cnPic = b => { const c = CA[b](0); return `<img src="${c.toDataURL()}" width="${Math.round(c.width * 1.4)}" height="${Math.round(c.height * 1.4)}" alt="" draggable="false" style="image-rendering:pixelated">`; };
 function cnCard(x){ CNCARD = 1; popMark(); S.featDay = S.featWk = dk(); if (sheetT) closeSheet(); const far = cnNeed(x.k) && !!cnWhy(H()), lead = !!(S.tut && S.tut.on) && !far;
@@ -34,7 +37,7 @@ const CNFS = { n:'f', when:() => true, at:() => { const x = cnRow(S.tut.fk.cn), 
     if (tutHas('k', 'f')) { S.tut.k = S.tut.k.filter(k => k !== 'f'); return end(); } if (!x || !cnOn(x.k) || dk() - F.d > 1) return end();
     if (x.k === 'smith' && sheetT === 'gear' && SS('smith') && SM.tab === 'shop') return end(); if (x.k === 'auction' && sheetT === 'gear' && SS('aucp')) return end();
     if (x.k === 'theater') { if ($('tmenu') && talkPg === 1) { F.s = F.s || Date.now(); if (Date.now() - F.s > 6000) return end(); } else if (F.s) return end(); }
-    if (S.q || CBS || ROADV || cnNeed(x.k) && (cnShow() || cnWhy(H()))) return null;   /* 有演出、他離開王都：黃框先收掉，可以按了再接著帶（這週和下週） */ return CNFS; }; }
+    if (S.q || CBS || ROADV || cnNeed(x.k) && (cnShow() || cnWhy(H()))) return null;   /* 有演出、他離開王都：黃框先收掉，可以按了再接著帶（cnPark） */ return CNFS; }; }
 document.addEventListener('click', e => { const F = S && S.tut && S.tut.fk; if (F && F.cn && e.target.closest && (e.target.closest('[data-crc="cnar"]') && F.cn === 'arena' || e.target.closest('[data-bz="k_mer"]') && F.cn === 'show')) S.tut.fk = null; }, true);
 
 // ================= 現在能不能去 =================
@@ -211,8 +214,8 @@ function cnTourEnd(T){ cnTourQ(); const h = H(), far = cbOpen() && cbFar(h); S.t
 
 // ================= 一直看著 =================
 setInterval(() => { try { if (!S || offline || OFFP || S.needPick || performance.now() < 6000) return; const h = H(); if (!h) return; cnTour(); if (S.tourShow) return; if (!cnSt()) return; cnRunJob(); cnBoxTick(h); if (cnShut() && (S.queue || []).some(o => o.cap)) { S.queue = S.queue.filter(o => !o.cap); sys('分部關著，大劇院的案子先取消了，不扣名聲'); renderAll(); save(); }
-  if (['dead', 'retired', 'left', 'dying'].includes(h.act)) return; if (CNCARD && !document.querySelector('.flipc')) CNCARD = 0; if (CNCARD || !S.cb.card || !cbOpen()) return;
-  if (wkOf() >= 1 && hourOf() >= 10 && S.featWk !== dk() && S.featHd !== dk() /* §K0-1-3：剛離線回來那週不跳 */ && !(S.tut && S.tut.fk) && cnFree() && zgFree(20)) { const x = cnDue(); if (x && !cnWait(x)) cnCard(x); } } catch (e) { console.error(e); } }, 400);
+  if (['dead', 'retired', 'left', 'dying'].includes(h.act)) return; if (CNCARD && !document.querySelector('.flipc')) CNCARD = 0; if (cnShut()) delete S.cb.nwW; cnPark(h); if (CNCARD || !S.cb.card || !cbOpen()) return;
+  if (wkOf() >= 1 && hourOf() >= 10 && S.featWk !== dk() && S.featHd !== dk() /* §K0-1-3：剛離線回來那週不跳 */ && !(S.tut && S.tut.on && S.tut.fk) && !cnShow() && cnFree() && zgFree(20)) { const x = cnDue(); if (x) cnCard(x); } } catch (e) { console.error(e); } }, 400);
 // 離線前約好的：收錢的退回、裝備送來、案子排回去；換代的新勇者不接手上一位約好的
 { const c0 = catchUp; catchUp = function(base){ const d = dk(), will = tfWillCatch(base), A = CBS && CBS.k === 'new' ? CBS : null, lk = V.look;
     if (will) { try { if (A) { CBS = null; cnPanelOff(); V.look = null; if (!S.tourShow) A.end(); } if (S.tourShow) cnTourQ(); } catch (e) { console.error(e); } }   // 正在演的直接算做完；武鬥大會沒比完的場次由補算比完
