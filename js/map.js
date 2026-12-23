@@ -3634,7 +3634,7 @@ const SCN_Y0 = WY1 - 9, SCN_Y1 = WY1 - 5;   // 怪物腳底的範圍（路面中
 function scnMake(h){
   const o = h.mission, z = o.z, [xr0, y0, x1, y1] = ZONES[z].rect, x0 = typeof safeEnd === 'function' ? Math.max(xr0, safeEnd(z) + 34) : xr0, t = scnType(o),   /* v19.85（開發者 12/6「門口到農田末端的地區屬於安全區域，不會有怪物出現，也不會有怪物進入」）：任務的怪、演出範圍都從安全區後面開始 */ a = hash01(o.n), b = hash01(o.n + 'y');
   const sx = x0 + (x1 - x0) * (.3 + .4 * a), sy = SCN_Y0 + (SCN_Y1 - SCN_Y0) * b, d = Math.max(1, o.days || 1);
-  const s = { key:(o.id || 0) + '|' + o.n, t, z, sx, sy, mob:o.boss ? 'boneking' : o.boss2 ? 'abyss' : zoneMon(z), mobs:[], kills:0, found:0, pts:[], R:[x0, y0, x1, y1], side:1, rt:0 };
+  const s = { key:(o.id || 0) + '|' + o.n, t, z, mz:misMZ(o) /* §D6-1 */, sx, sy, mob:o.boss ? 'boneking' : o.boss2 ? 'abyss' : zoneMon(misMZ(o)), mobs:[], kills:0, found:0, pts:[], R:[x0, y0, x1, y1], side:1, rt:0 };
   s.only = t === 'boss' ? null : scnOnly(o); s.trash = !s.only && (t === 'escort' || t === 'rescue');
   s.total = { slay:Math.min(14, 3 * d + 2), guard:Math.min(16, 3 * d + 3), escort:2 * d, rescue:3, probe:d, search:0, boss:1 }[t];
   if (t === 'search' || t === 'probe') { const k = t === 'search' ? 2 * d + 1 : d + 1; for (let i = 0; i < k; i++) s.pts.push([clamp(sx + Math.cos(i * 2.3 + a * 6) * (18 + i * 6), x0 + 10, x1 - 10), clamp(sy + Math.sin(i * 2.3 + a * 6) * 6, WY0, WY1)]); }
@@ -3684,7 +3684,7 @@ function stageLay(s, h, o){ const L = o.lv; if (L.mx && L.mx.length === L.q.leng
   L.mx = []; L.mt = []; L.sp = []; let mi = 0; seq.forEach((k, i) => { if (k === 'm') { const fi = mfi[mi++]; L.mx[fi] = pos(i); L.mt[fi] = i; } else L.sp.push({ x:pos(i), d:0, t:i }); });   // t＝沿路的順序
   for (let fi = 0; fi < n; fi++) if (hid[fi]) { L.mx[fi] = F; L.mt[fi] = seq.length; }
   L.hit = s.t === 'search' && !s.work && np ? Math.floor(Math.random() * np) : -1; L.dir = dir; L.ax = A; }
-const stageType = (s, q) => q.hid || q.ext ? lvType(s.z, q.i) :   /* v22.46：路上別種的怪照牠自己的樣子 */ s.only || (q.i != null ? lvType(s.z, q.i) : zoneMon(s.z));
+const stageType = (s, q) => q.hid || q.ext ? lvType(s.mz, q.i) :   /* v22.46：路上別種的怪照牠自己的樣子 */ s.only || (q.i != null ? lvType(s.mz, q.i) : zoneMon(s.mz));
 // v21.99（開發者 12/15「打任務時……應該是怪物一直存在著，勇者打怪物就會累積進程」→ 甲）：任務那層跟平常野外一樣，路上站幾隻怪（一層 MON_N 格、一格一隻；12/15 起 6 格），
 //   他打最近的那隻，打倒算一隻、空出來的格子過一下再冒一隻（離他 80 以外、淡入），直到任務要打的數量都出完；原本是接任務就把整批怪排滿路上
 const stgSlots = s => { const lo = s.R[0] + 14, hi = monHiC(s.z, s.c || 0) ?? (s.R[2] - 14 - (s.z === 2 || s.z === 6 ? 56 : 0)), w = (hi - lo) / MON_N;

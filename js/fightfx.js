@@ -40,7 +40,7 @@ function ffShake(a, now){ if (ffBits() && (!FGT.sh || a >= FGT.sh.a * .7)) FGT.s
 function ffShakeX(now){ const s = FGT.sh; if (!s || V.look || V.pan != null || (typeof DEV !== 'undefined' && DEV)) return 0; const k = s.a - (now - s.t) / 95; if (k <= 0) { FGT.sh = null; return 0; } return Math.sin((now - s.t) / 17 + 1.2) * k * .7; }   // 只左右晃（上下晃，地圖最下面那條接縫會露出來）
 
 // ---------- 每一次交手登記一次，時間到了放火花、塵土、金幣 ----------
-const ffUp = m => ({ up:m.z != null ? ffFly(m.z, m.ph) : 0, amb:m.amb ? 1 : 0 });   // 會飛的、放大的：火花高一點（登記時就記好，打倒的那隻馬上會換成新的）
+const ffUp = m => ({ up:m.z != null ? ffFly(m.z, m.ph) : MFLY.has(m.type) ? 7 : 0, amb:m.amb ? 1 : 0 });   // 會飛的、放大的：火花高一點（登記時就記好，打倒的那隻馬上會換成新的）
 function ffReg(fx, now){
   const tm = fxTm(fx), end = fxEnd(fx), hs = fx.hits || [{ el:1 }], E = { fx, hit:[], took:[], gh:[], n:0, k:0 }, tg = fx.tg || {};   // 精英、寶箱怪的演出沒有逐下的資料：照原本 0.3 秒打中、0.72 秒還手
   hs.forEach((x, i) => E.hit.push({ t:fx.t + (fx.hits ? tm[i] : 300), m:x.m || tg, ...ffUp(x.aoe && fx.ghosts ? fx.ghosts.find(g => g.x === x.p[0] && g.y === x.p[1]) || x.m || tg : !x.aoe && fx.ghost && fx.seg && fx.seg[0] && fx.seg[0].dead ? fx.ghost : x.m || tg), rx:x.p ? x.p[0] : tg.x, x:(x.p ? x.p[0] : tg.x) + (x.aoe && x.m && x.m.mo || 0), y:x.p ? x.p[1] : tg.y, crit:!!x.crit, miss:!!x.miss, aoe:!!x.aoe }));
@@ -89,7 +89,7 @@ function ffHitPose(hs, now, d){ for (let j = hs.length - 1; j >= 0; j--) { const
 function ffDeath(q, d, up = 0){ if (q > 600) return null;
   return { kind:q < 85 ? 'hurt' : 'idle', f:q < 85 ? 1 : 0, dx:d * (2 + 10 * ffOut2(ffK(q, 320))), lift:Math.sin(Math.PI * ffK(q, 280)) * 5 - up * ffOut2(ffK(q, 280)), sq:1 - .62 * ffOut2(ffK(q - 220, 260)), a:1 - ffK(q - 320, 270) }; }
 // 委託裡被打倒的那隻（map.js drawScene）：找不到交手資料就回 undefined，照原本的畫
-function ffKt(m, now, d){ for (let i = FGT.L.length - 1; i >= 0; i--) { const E = FGT.L[i]; if (!E.dt || E.fx.tg !== m) continue; const q = now - E.die; return q < 0 ? ffHitPose(E.hit.filter(x => x.m === m), now, d) || { kind:'idle', f:0, dx:0 } : ffDeath(q, d, ffFly(SCN.z, m.ph)); } }
+function ffKt(m, now, d){ for (let i = FGT.L.length - 1; i >= 0; i--) { const E = FGT.L[i]; if (!E.dt || E.fx.tg !== m) continue; const q = now - E.die; return q < 0 ? ffHitPose(E.hit.filter(x => x.m === m), now, d) || { kind:'idle', f:0, dx:0 } : ffDeath(q, d, /^z\d[a-d]$/.test(m.type || '') ? (MFLY.has(m.type) ? 7 : 0) : ffFly(SCN.z, m.ph)); } }
 // 野外剛被打倒的（map.js drawMons 最後）
 function ffGhosts(now, view){ FGT.L.forEach(E => E.gh.forEach(g => { if (!ZONES[g.z] || ZONES[g.z].map !== view) return; const d = E.left ? 1 : -1, q = now - g.t, r = q < 0 ? ffHitPose(g.hs, now, d) || { kind:'idle', f:Math.floor(now / 240 + g.ph) % 4, dx:0 } : ffDeath(q, d, ffFly(g.z, g.ph)); if (!r) return;
     const x = g.x + r.dx, y = g.y + 4; ctx.globalAlpha = r.a ?? 1; if (g.amb) { ctx.save(); ctx.translate(x, y); ctx.scale(2, 2); ctx.translate(-x, -y); }
