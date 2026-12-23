@@ -113,7 +113,7 @@ LFED.rvin = { x:() => { const q = f4House(); return q ? Math.round(q.x) : VD.gat
       if (lfeIn(el, 13000, 15600)) lfeSay(HX - 14, roof - 14, '房子可以修，人沒事就好'); if (done) { flBurst(HX, roof + 5, el, 17600, 16, ['#ffe14d', '#ffffff', '#8fe08a'], 9, 46, 820); lfeSay(HX - 14, roof - 18, '修好了！'); } }
     const bl = lfeIn(el, 11300, 12800) ? (el < 12000 ? flK(el, 11300, 11900) : 1 - flK(el, 12200, 12800)) : 0; if (bl > 0) f3Top(() => { f4Veil('#1a1018', bl); if (lfeIn(el, 11800, 12400)) lfeSay(X, Y - 30, '隔天早上'); }); } };
 
-// ---------- 五、接到真正的事件 §I4-5-演 §J5-演 ----------
+// ---------- 五、接到真正的事件 §I4-4-演 §J5-2-演 ----------
 // 先演、後算：事情發生時先記在 S.f4P（重新整理、離線都不會不見），排一段演出；演完、按跳過、太久沒機會演、離線回來，都會把該算的算完，而且只算一次
 const F4_K = ['plague', 'surge', 'rvup', 'rvin']; let F4_HUSH = 0;
 Object.assign(LFE_TTL, { plague:2, surge:2, rvup:2, rvin:2 });
