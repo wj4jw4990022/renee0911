@@ -102,7 +102,7 @@ function lostStep(h){ if (offline) return false; const d = h.dlv;
   if (d && d.k === 'lost') { if (h.target && h.target.amb) return false; /* 路上被偷襲：先打（ambush 照舊） */ h.target = null; h.fighting = false; const g = dlvGoal(h); if (g) { h.tx = g[0]; h.ty = g[1]; } return true; }
   if (h.target) return false; const l = lostNear(h); if (!l) return false;
   if (Math.abs(h.x - l.x) > 14 || Math.abs(h.y - l.y) > 6) { h.tx = l.x + (h.x < l.x ? -12 : 12); h.ty = l.y; h.fighting = false; return true; }
-  S.mt.lost = null; dlvStart(h, 'lost', l.x, l.y, l.z, { hz:h.zone }); h.dlv.left = h.x < l.x;
+  S.mt.lost = null; S.lostW = dk(); /* 半年從碰到那天重算 */ dlvStart(h, 'lost', l.x, l.y, l.z, { hz:h.zone }); h.dlv.left = h.x < l.x;
   say(pickS(['找到你了！我帶你出去', '別怕，跟著我走', '迷路了嗎？我送你到大門'])); return true; }
 
 // ---------- 任務中看到寶箱也過去撿 ----------
@@ -129,7 +129,7 @@ function lostMsn(h){ const l = S.mt && S.mt.lost, o = h.mission; if (offline || 
   return l; }
 function lostMsnGoal(h){ const l = lostMsn(h); if (!l) return null;
   if (Math.abs(h.x - l.x) > 14 || Math.abs(h.y - l.y) > 6) return [l.x + (h.x < l.x ? -12 : 12), l.y];
-  S.mt.lost = null; h.dlv2 = { k:'lost', z:l.z, dest:dlvDestOf(l.z), tr:[[Math.round(l.x), Math.round(l.y), 0], [Math.round(h.x), Math.round(h.y), 0]], x:l.x, y:l.y, left:h.x < l.x, ph:'walk', ew:0 };
+  S.mt.lost = null; S.lostW = dk(); h.dlv2 = { k:'lost', z:l.z, dest:dlvDestOf(l.z), tr:[[Math.round(l.x), Math.round(l.y), 0], [Math.round(h.x), Math.round(h.y), 0]], x:l.x, y:l.y, left:h.x < l.x, ph:'walk', ew:0 };
   say(pickS(['迷路了嗎？先跟著我，做完事一起回去', '別怕，跟緊我，等我做完就送你出去', '找到你了！我還有工作，你跟在後面'])); return null; }
 // 任務中他往哪走：送人道謝時站著 → 去帶旅人 → 送救到的人 → 撿寶箱
 function msnGoal(h){ const d = h.dlv; if (d && d.ph === 'bye') return dlvGoal(h); return lostMsnGoal(h) || dlvGoal(h) || msnChestGoal(h); }
