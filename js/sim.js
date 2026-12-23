@@ -616,7 +616,7 @@ function openDying(){   // v17.80 新版（design-wip design/ui/草圖_瀕死.pn
   dyingScene($('dcv'), h);
   $('dO1').onclick = () => dyingChoose(1); $('dO2').onclick = () => dyingChoose(2); $('dO3').onclick = () => dyingChoose(3);
   clearInterval(dyingTimer);
-  dyingTimer = setInterval(() => { if (dyingLeft > 0) dyingLeft--; H().dyingLeft = dyingLeft; const el = $('dLeft'); if (el) el.textContent = dyingLeft > 0 ? `0:${String(dyingLeft).padStart(2, '0')}` : '撐著'; if (dyingLeft <= 0) { clearInterval(dyingTimer); const sy = document.querySelector('#dying .dsay div'); if (sy) sy.textContent = '……老闆……我還在……等你'; } }, 1000);   // v21.07（評語 2）：倒數完不自動判死，停在畫面上等你回來選
+  dyingTimer = setInterval(() => { if (document.getElementById('opCv')) return; /* §K總-11 開場還沒點掉，先不倒數 */ if (dyingLeft > 0) dyingLeft--; H().dyingLeft = dyingLeft; const el = $('dLeft'); if (el) el.textContent = dyingLeft > 0 ? `0:${String(dyingLeft).padStart(2, '0')}` : '撐著'; if (dyingLeft <= 0) { clearInterval(dyingTimer); const sy = document.querySelector('#dying .dsay div'); if (sy) sy.textContent = '……老闆……我還在……等你'; } }, 1000);   // v21.07（評語 2）：倒數完不自動判死，停在畫面上等你回來選
 }
 // 倒下的地方：野外前三區用那一區的背景（調暗），其他地方用暗色地面；勇者躺在路上、閉著眼
 function dyingScene(c, h){ if (!c) return; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#22262a'; g.fillRect(0, 0, 120, 102);
