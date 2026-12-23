@@ -112,9 +112,9 @@ function yearEnd(h, Y){ if (!h || ['dead', 'retired', 'left', 'dying'].includes(
       ${changed ? `<div class="f14 co" style="text-align:center;margin:6px 0">${esc(h.name)}看起來跟去年不太一樣了：${esc(CAREER_LOOK[stage] || '')}</div>` : ''}
       ${(() => { const E = typeof eldersHere === 'function' ? eldersHere().filter(n => !n.ill) : []; return E.length ? `<div class="f14 mu" style="text-align:center;margin:6px 0">${E.map(n => esc(n.name)).join('、')}也來了，說：「${pick(['又一年了。你們比我們那時候厲害', '年終這頓，我每年都來', '看到事務所還亮著燈，我就放心了'])}」</div>` : ''; })()}
       ${(() => { const F = typeof famCard === 'function' ? famCard(h, S.day - 1) : null, W = famMonth(h, S.day - 1); return !F ? pSay(h, W ? pick(W) : line) /* §B7 另一半在第 12 個月過世 */ : (F.t ? pSay(h, F.t) : '') + (F.n ? `<div class="f14 mu" style="text-align:center;margin:6px 0">${esc(F.n)}</div>` : ''); })()}`;
-  const show = () => { if (H() === h) yearCard(tt, html); };
+  const show = () => { MC_W = 0; if (H() === h) yearCard(tt, html); };
   if (typeof f9Year === 'function' && f9Year(h, tt, html)) return;   // §I4-10：先演廣場放煙火，演完才跳年終卡
-  if (typeof popWhenFree === 'function') popWhenFree(show); else show(); }
+  MC_W = 1; if (typeof popWhenFree === 'function') popWhenFree(show); else show(); }
 
 // ---------- 年資階段（清單 101）：畫面不寫幾歲，從外表和說話看出來。頭像要等美術畫，這裡先定階段和文字 ----------
 // v21.61：改照人生階段——0 少年、1 青年、2 壯年、3 老年

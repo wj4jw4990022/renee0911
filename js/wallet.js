@@ -30,11 +30,11 @@ function homeTreat(){ const h = H(), t = homeUp(h); if (!t || h.homeGift > S.day
 // 每月底付房租（取代原本每天扣的生活費）
 // v21.28（清單 76）：每月零用錢（照顧頁開關）。每筆他都說一句，看他錢包的狀況說不一樣的話
 const ALLOW_M = 50;
-function allowTick(h){ if (!S.allowAuto || !h || ['dead', 'retired', 'left'].includes(h.act)) return; if (S.gold < ALLOW_M + 100) { if (!offline) say(pickS(['這個月的零用錢……沒關係，我知道事務所最近比較緊', '零用錢先不用啦，你留著周轉'])); return; }
+function allowTick(h){ if (!S.allowAuto || !h || ['dead', 'retired', 'left'].includes(h.act)) return; if (S.gold < ALLOW_M + Math.max(100, upkeep()) || (S.pay && S.pay.g === S.gen && S.pay.owe > 0) /* 89-6：維護費先留著；還欠他薪酬的月份不另外給零用錢 */) { if (!offline) say(pickS(['這個月的零用錢……沒關係，我知道事務所最近比較緊', '零用錢先不用啦，你留著周轉'])); return; }
   const low = h.wallet < 150; S.gold -= ALLOW_M; finAdd('care', -ALLOW_M); h.wallet += ALLOW_M; if (typeof wlAdd === 'function') wlAdd(h, 'allow', ALLOW_M, '事務所給的'); adj('mood', 2); if (S.day % 3 === 0) adj('trust', 1);
   if (!offline) say(low ? pickS(['零用錢收到了。剛好，這個月有點緊', '謝謝老闆，這筆來得正好', '收到了……每次都在我快沒錢的時候']) : pickS(['這個月的零用錢收到了，謝啦', '零用錢收到～我存一半起來', '收到了。你每個月都記得耶', '謝啦老闆，晚上加菜'])); }
 function rentPay(h){ if (typeof keepEcho === 'function') keepEcho('money');
-  if (!h.home && !h.house) { const a = homeOf(h); h.home = (h.wallet || 0) >= 360 ? 'single' : 'dorm'; const b = homeOf(h); if (a.k !== b.k) ev('', '搬家', `${h.name}從${a.n}搬到${b.n}（要開始自己付房租，先住便宜的）`); }   /* 87-14：自己換了住處，紀錄要寫 */   // v21.23：還沒選過住處的照錢包挑（新簽的勇者錢包只有幾十金，原本一來就付不出單人房、搬去馬廄）
+  if (!h.home && !h.house) { const a = homeOf(h); h.home = (h.wallet || 0) >= 360 ? 'single' : 'dorm'; const b = homeOf(h); if (a.k !== b.k) ev('', '搬家', `${h.name}從${a.n}搬到${b.n}（以後房租自己付，先住便宜的）`); }   /* 87-14：自己換了住處，紀錄要寫 */   // v21.23：還沒選過住處的照錢包挑（新簽的勇者錢包只有幾十金，原本一來就付不出單人房、搬去馬廄）
   if (h.born != null && S.day - h.born < 1) { wlNote(h, 'rent', '第一個月不收'); return; }   /* 87-14：帳本寫清楚為什麼沒有房租 */   // 剛簽約的第一個月不收房租
   let L = homeOf(h);
   if (h.homeGift != null && S.day < h.homeGift) { wlNote(h, 'rent', L.n + '（事務所付）'); const N0 = L; adj('sta', N0.sta); adj('mood', N0.mood); adj('stress', N0.str); return; }
