@@ -27,7 +27,7 @@ function fsTick(now){
   if (q) { const c = L.c; if (c - FS_C < 1500) q.forEach(([t, n, v, r]) => { if (t > FS_C && t <= c) fsPlay(n, v, r); }); FS_C = c; }
   if (L || offline) return;
   const X = typeof ELX !== 'undefined' && ELX;   // 寶箱怪：抖一抖、咬下去
-  if (X && X.e.mimic && !X.win) { const e = now - X.t0, b = e < 700 ? -1 : Math.floor((now / 1150) - .62); if (FS_X.mm !== X) { FS_X.mm = X; FS_X.b = b; FS_X.ra = 0; } if (e > 260 && !FS_X.ra) { FS_X.ra = 1; fsPlay('rattle', 1); } if (b !== FS_X.b) { if (FS_X.b !== -1 && b > 0) fsPlay('chomp', .8); FS_X.b = b; } }
+  if (X && X.e.mimic && X.r < 3) { const e = now - X.t0, b = e < 700 ? -1 : Math.floor((now / 1150) - .62); if (FS_X.mm !== X) { FS_X.mm = X; FS_X.b = b; FS_X.ra = 0; } if (e > 260 && !FS_X.ra) { FS_X.ra = 1; fsPlay('rattle', 1); } if (b !== FS_X.b) { if (FS_X.b !== -1 && b > 0) fsPlay('chomp', .8); FS_X.b = b; } }
   const T = typeof MC_FX !== 'undefined' && MC_FX;   // 搭帳篷敲釘子
   if (T && now - T.t < 3000 && fsNear(T.T.x)) { const k = Math.floor((now - T.t) / 500 - .55); if (k >= 0 && FS_X.pg !== T.t + ':' + k) { FS_X.pg = T.t + ':' + k; fsPlay('nail', .8, .95 + k % 3 * .05); } }
   if (f3Cam.d && fsNear(CARX)) { const d = f3Cam.d, e = now - f3Cam.t - (f3Cam.dx / 170 - 1) * 5200; if (FS_X.cv !== d) { FS_X.cv = d; FS_X.cs = e < 2000 ? 0 : 2; } if (FS_X.cs === 0) { FS_X.cs = 1; fsPlay('coach', .8); } if (FS_X.cs === 1 && e > 5700) { FS_X.cs = 2; fsPlay('cart_bell', 1); } }   // 商隊進來、開張搖鈴
