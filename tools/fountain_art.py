@@ -118,8 +118,9 @@ if __name__=='__main__':
     D['fountain']=[W,H,fr[0]]; open(p,'w',encoding='utf-8').write(t[:a]+json.dumps(D,separators=(',',':'))+t[a+n:])
     open('js/fountain.js','w',encoding='utf-8').write("""// §A3-9　廣場噴水池的水會流（自動產生：python3 tools/fountain_art.py，不要手改）。第 1 格在 front.js，這裡是第 2～6 格和冬天結冰的樣子
 'use strict';
+const ftIce = () => { const m = typeof S !== 'undefined' && S ? S.day % 12 : 5; return m === 11 || m < 2; };   // 12、1、2 月噴水池結冰
 { const P = u => { const im = new Image(); im.src = u; return im; }, L = [BFIMG.fountain].concat("""+json.dumps(fr[1:])+""".map(P)), ICE = P("""+json.dumps(uri(fountain(0,True)))+""");
   // 村子、廣場小卡、左上小格都拿 BFIMG.fountain 來畫：每次拿到現在那一格；還沒載好就先用第 1 格
-  Object.defineProperty(BFIMG, 'fountain', { get(){ const m = typeof S !== 'undefined' && S ? S.day % 12 : 5; if ((m === 11 || m < 2) && ICE.complete && ICE.naturalWidth) return ICE;   // 12、1、2 月結冰：跟他說的「噴水池結冰了」對得上（talk_daily.js SEAS）
+  Object.defineProperty(BFIMG, 'fountain', { get(){ if (ftIce() && ICE.complete && ICE.naturalWidth) return ICE;   // 12、1、2 月結冰：跟他說的「噴水池結冰了」對得上（talk_daily.js SEAS）
     const im = L[Math.floor(performance.now() / 130) % L.length]; return im.complete && im.naturalWidth ? im : L[0]; } }); }
 """); print('ok')
