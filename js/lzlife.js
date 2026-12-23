@@ -272,10 +272,11 @@ function llPlate(name, v, x, y, el){ const t = v ? (v > 0 ? '+' : '−') + Math.
 function llShow(name, v, x, y, id){ LL_PP = { name, v, x, y, id, p:0 }; SFX('ui_pick', { v:.5 }); }
 const llKey = z => z.k + '|' + (z.id || ''), llAffd = z => z.affd === llKey(z);   // 這一段（跟這個人）已經跳過、加過；改去找別人就重新算
 function llByeAff(n, x, y){ const z = S.lz; if (offline || !z || z.day !== dk() || z.done || llAffd(z) || z.id !== n.id || !['chat', 'date'].includes(z.k)) return; z.affd = llKey(z); llShow(n.name, llGive(n.id, z.k === 'date' ? 4 : 3), x, y - 34, n.id); }
-function llPopTick(h, dt){ if (LL_PP && !llHold() && (LL_PP.p += dt) > LL_POPT) LL_PP = null; const z = S.lz;
+const llPopHold = () => WR ? tfBusy() || !!S.bq || $('mission').classList.contains('on') : llHold();   // 道別時時鐘本來就停著：牌子照跳，不等道別演完
+function llPopTick(h, dt){ if (LL_PP && !llPopHold() && (LL_PP.p += dt) > LL_POPT) LL_PP = null; const z = S.lz;
   if (V.inside === 'tavern' && z && z.day === dk() && z.k === 'tchat' && !z.done && !llAffd(z) && PIP.shown) { LL_TV = z; return; }
   if (LL_TV && LL_TV !== z) LL_TV = null; if (LL_TV && heroMap(h) === 'vil' && !V.inside && !V.pk) { LL_TV = null; if (z.k === 'tchat' && !z.done && !llAffd(z) && z.id && npc(z.id)) { z.affd = llKey(z); llShow(npc(z.id).name, llGive(z.id, 2), null, 0); } } }
-function llPopDraw(h){ const P = LL_PP; if (!P || llHold()) return; let x = P.x, y = P.y; if (x == null) { const q = villagePos(h); x = q[0]; y = q[1] - 34; } else if (typeof WR_N !== 'undefined' && WR_N && WR_N.n.id === P.id) x = WR_N.x; f3Top(() => llPlate(P.name, P.v, x, y, P.p)); }
+function llPopDraw(h){ const P = LL_PP; if (!P || llPopHold()) return; let x = P.x, y = P.y; if (x == null) { const q = villagePos(h); x = q[0]; y = q[1] - 34; } else if (typeof WR_N !== 'undefined' && WR_N && WR_N.n.id === P.id) x = WR_N.x; f3Top(() => llPlate(P.name, P.v, x, y, P.p)); }
 // ---------- 在路上、廣場遇到 ----------
 const llStay = () => !!(LL && LL.day), llSlow = () => LL && LL.day ? .1 : Infinity /* 平常不能回 1：main.js 取最小的，會把養傷、特訓的快轉壓掉 */;   // 停下來聊的時候時鐘幾乎停住，不會聊到天黑
 const llDayOk = h => !offline && !!h && heroMap(h) === 'vil' && !V.inside && !V.exiting && !V.st && !V.pk && V.x != null && !wpUrgent(h) && !(h.bedDays > 0);

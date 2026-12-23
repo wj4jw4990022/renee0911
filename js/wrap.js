@@ -66,7 +66,7 @@ function wpGoal(h, g){
   return WR.g; }
 { const g0 = vilGoal; vilGoal = function(h){ const g = g0(h); try { return wpGoal(h, g); } catch (e) { console.error(e); WR = null; return g; } }; }
 // 時間往前走（暫停、選單、問題框開著時不走）
-function wpEnd(){ const W = WR; if (!W) return; WR = null; WR_N = { n:W.n, x:W.x + 16, y:W.y, p:0, dir:W.dir };
+function wpEnd(){ const W = WR; if (!W) return; WR = null; WR_L = null;   /* 道別完就忘掉「上一格還在一起」，不然馬上又道別一次（試跑 12/24） */ WR_N = { n:W.n, x:W.x + 16, y:W.y, p:0, dir:W.dir };
   if (W.why !== 'order') wpByed(W.n); }   // 道別完那晚跟這位朋友的聊天就結束（22:00 照樣結算，map.js lzTick 看 S.lz 本身）
 function wpFrame(){ const now = performance.now(), dt = Math.min(100, now - (WR_T || now)); WR_T = now; const h = S && H();
   if (h && !offline) wpBigTick(h);
