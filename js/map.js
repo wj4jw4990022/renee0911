@@ -3080,8 +3080,9 @@ function pipPush(c){ if (offline) return; PIP.q.push({ ...c, at:performance.now(
 function pipTick(now){
   const h = H(), c = pipCtx(h), k = c ? c.k : null;
   if (k !== PIP.k) { PIP.k = k; PIP.t0 = now; PIP.hid = null; }
-  if (PIP.ep && now - PIP.ep.t0 > PIP_EP_MS) PIP.ep = null;
-  if (!PIP.ep) { while (PIP.q.length && now - PIP.q[0].at > 30000) PIP.q.shift(); const e = PIP.q.shift(); if (e) PIP.ep = { ...e, t0:now, bath:k === 'bath' }; }
+  const inB = !!(PIP.ep && PIP.ep.bath), dayB = hourOf() % 24 >= 6 && hourOf() % 24 < 21;
+  if (PIP.ep && (now - PIP.ep.t0 > PIP_EP_MS || inB && dayB)) PIP.ep = null;   // 天亮了（快轉時）就不再演洗澡
+  if (!PIP.ep) { while (PIP.q.length && now - PIP.q[0].at > 30000) PIP.q.shift(); const e = PIP.q.shift(); if (e) PIP.ep = { ...e, t0:now, bath:k === 'bath' || (inB && !dayB) /* 接連來兩位：第二位也在浴室門外 */ }; }
   if (PIP.ep) return PIP.ep.bath ? { k:'bath', sig:'ep', t0:PIP.ep.t0, ep:PIP.ep } : PIP.ep;   // 他正在洗澡：留在浴室，村民在門外敲門、講那一句（不再跳去臥室）
   return c && PIP.hid !== k ? { ...c, t0:PIP.t0 } : null;
 }
@@ -3428,7 +3429,7 @@ const pMobile = (cx, now) => { const sw = Math.round(Math.sin(now / 500)); pR(cx
 // 每間房間：he＝他在這間做什麼（null＝空房間，鏡頭滑過去時、或從隔壁看到的一角）
 const HROOM = {
   bed(h, now){ rHome(h, now); rmDim(h, now); },
-  bath(h, now, he){ HROOM.bathIn(h, now, he); const ep = he && he.ep, n = ep && npc(ep.npc); if (!n || !n.alive) return;   // 村民來找他：門在右邊，先敲門、再隔著門講話
+  bath(h, now, he){ HROOM.bathIn(h, now, he); const ep = he && he.ep, n = ep && npc(ep.npc); if (!n || !n.alive) return; if (!ep.seen) { ep.seen = 1; ep.t0 = now; }   // 鏡頭滑到浴室了才開始算；村民來找他：門在右邊，先敲門、再隔著門講話
     const t = now - ep.t0; if (t < 1000) akSay(75, 24, '叩叩'); else if (ep.hi) akSay(75, 24, ep.hi); },
   bathIn(h, now, he){ const r = rentK(h), own = h.house, sad = h.mood < 35, me = (x, y) => clwNoBack(() => drawSprite(ctx, h, x, y, false, now, { moving:false, expr:sad ? 'sad' : 'happy', noEmo:true }));   // 只露頭
     const steam = x => { for (let i = 0; i < 3; i++) { const t = ((now / 1400) + i / 3) % 1; ctx.globalAlpha = .55 * (1 - t); pR(x - 8 + i * 8 + Math.round(Math.sin(t * 6 + i) * 2), 32 - t * 18, 3, 3, '#ffffff'); ctx.globalAlpha = 1; } if (!sad && !(he && he.ep)) pNote(x - 17, 25, now); };
