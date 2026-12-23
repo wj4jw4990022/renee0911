@@ -108,6 +108,9 @@ setInterval(() => { try { if (S && S.tut && !offline && t1On() && wkOf() >= 1 &&
 // 第 2 個月一開始，布告欄換成 2 件最好打的（第一個月只有 1 件，第 3 週再補 1 件；第 3 個月起換回一般的；檢查員 10）
 setInterval(() => { try { if (S && S.tut && S.tut.m1 && S.day >= 1 && !S.tut.m2 && !offline) { S.tut.m2 = 1; refreshOffers(); }
     if (S && S.tut && S.tut.m1 && S.day >= 2 && !S.tut.m3 && !offline) { S.tut.m3 = 1; refreshOffers(); } } catch (e) {} }, 2000);
+// §新-1a v23.31（試跑 12/23：選「不用教」又每週都接的，第 1 個月就把 3 件做光，一般的 5 個月才換一批，第 2 個月起板子一直空著、他也不問）：選「不用教」的，第 2、3 個月一開始板子空了也換一批
+setInterval(() => { try { if (!S || !S.tut || offline || !H() || S.tut.m1 || !S.tut.safe || (S.gen || 1) > 1 || ![1, 2].includes(S.day) || S.tut.nb === S.day) return; S.tut.nb = S.day;
+  if (!(S.offers || []).some(o => !o.biz && !o.vg && !o.post)) { refreshOffers(); if (typeof renderAll === 'function') renderAll(); if (typeof save === 'function') save(); } } catch (e) { console.error(e); } }, 1000);
 Object.assign(ME_SAY, { '要，教我':'要，你教我一下吧', '不用，我很熟了':'不用啦，我很熟了', '去吧，喝一杯':'去吧，好好喝一杯', '去吧，走走也好':'去吧，走走也好', '今晚早點休息':'今晚早點休息吧' });
 
 // ---------- 第 2 週晚上固定一個頭上「？」泡泡（隨機的泡泡第一個月不出） ----------
