@@ -148,18 +148,18 @@ function tutDraw(){
   // 黃光＋箭頭
   if (r && !tutX) {
     Object.assign(G.style, { left:r.left - 4 + 'px', top:r.top - 4 + 'px', width:r.width + 8 + 'px', height:r.height + 8 + 'px' }); G.hidden = false;
-    const cx = r.left + r.width / 2, cy = r.top + r.height / 2; let d, x, y;
-    if (el && (el.id === 'mGo' || (el.dataset && (el.dataset.ckm === 'next' || el.dataset.bz === 'go' || /^more_/.test(el.dataset.bz || ''))))) { d = 'r'; x = r.left + 14; y = cy - 18; }   // v21.45（錯 AJ）：「排進排程」的箭頭放在按鈕裡左邊，不蓋同伴那一排
-    else if (r.width > ap.width * .6) { d = 'd'; x = cx - 18; y = r.top - 48; }   // 寬的（回話）：箭頭在上面往下指
-    else if (cy < innerHeight * .4) { d = 'u'; x = cx - 18; y = r.bottom + 8; }
-    else if (cx < ap.left + ap.width / 2) { d = 'l'; x = r.right + 8; y = cy - 18; }
-    else { d = 'r'; x = r.left - 48; y = cy - 18; }
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2; let d, x, y, z = 48;   // §K0-1-4：箭頭 16 格，平常放大 3 倍；放在按鈕裡、或 48 會蓋到旁邊按鈕時縮成 2 倍（32）
+    if (el && (el.id === 'mGo' || (el.dataset && (el.dataset.ckm === 'next' || el.dataset.bz === 'go' || /^more_/.test(el.dataset.bz || ''))))) { d = 'r'; z = 32; x = r.left + 14; y = cy - 16; }   // v21.45（錯 AJ）：「排進排程」的箭頭放在按鈕裡左邊，不蓋同伴那一排
+    else if (r.width > ap.width * .6) { d = 'd'; x = cx - 24; y = r.top - 60; }   // 寬的（回話）：箭頭在上面往下指
+    else if (cy < innerHeight * .4) { d = 'u'; x = cx - 24; y = r.bottom + 8; }
+    else if (cx < ap.left + ap.width / 2) { d = 'l'; x = r.right + 8; y = cy - 24; }
+    else { d = 'r'; x = r.left - 60; y = cy - 24; }
     // v22.23（新手試玩 12/16「全修」⑧）：箭頭不蓋住旁邊的按鈕（原本蓋住「休息」「排程」的字）：照原本的方向先試，蓋到別的按鈕就換一邊；四邊都會蓋到就只留黃框
-    let hideA = false; if (el instanceof Element && !(d === 'r' && x > r.left)) { const C = { u:[cx - 18, r.bottom + 8], d:[cx - 18, r.top - 48], l:[r.right + 8, cy - 18], r:[r.left - 48, cy - 18] }, hit = (ax, ay) => ax < ap.left || ax + 36 > ap.right || ay < ap.top || ay + 36 > ap.bottom || [...document.querySelectorAll('button, [data-cmd], [data-mb], .mng')].some(b => { if (b === el || b.contains(el) || el.contains(b) || !b.offsetParent) return false; const q = b.getBoundingClientRect(); return q.width && ax < q.right && ax + 36 > q.left && ay < q.bottom && ay + 36 > q.top; });
-      const k = [d, ...['u', 'd', 'l', 'r'].filter(z => z !== d)].find(z => !hit(...C[z])); if (k) { d = k; [x, y] = C[k]; } else hideA = true; }
+    let hideA = false; if (el instanceof Element && !(d === 'r' && x > r.left)) { const at4 = s => ({ u:[cx - s / 2, r.bottom + 8], d:[cx - s / 2, r.top - s - 12], l:[r.right + 8, cy - s / 2], r:[r.left - s - 12, cy - s / 2] }), hit = (ax, ay, s) => ax < ap.left || ax + s > ap.right || ay < ap.top || ay + s > ap.bottom || [...document.querySelectorAll('button, [data-cmd], [data-mb], .mng')].some(b => { if (b === el || b.contains(el) || el.contains(b) || !b.offsetParent) return false; const q = b.getBoundingClientRect(); return q.width && ax < q.right && ax + s > q.left && ay < q.bottom && ay + s > q.top; });
+      const d0 = d; hideA = true; z = 32; [x, y] = at4(32)[d0]; for (const [q, s] of [d0, ...['u', 'd', 'l', 'r'].filter(q => q !== d0)].flatMap(q => [[q, 48], [q, 32]])) { const C = at4(s)[q]; if (!hit(...C, s)) { d = q; z = s; [x, y] = C; hideA = false; break; } } }
     if (el && el.dataset && el.dataset.sc != null) hideA = true;   // v23.04（Duet v23.03 第 2 局：排程格子上面的箭頭像在指標題）：排程的格子只留黃框
     if (t.line) { G.hidden = true; hideA = false; }   // v22.64（開發者 12/17「只是玩家知道在哪的話，不要用黃框，用箭頭指那個位置就好」）：他說給你聽的那一句只用箭頭指
-    A.className = 'tuta ' + d; Object.assign(A.style, { left:x + 'px', top:y + 'px' }); A.hidden = hideA || !!(el && el.classList && el.classList.contains('bzmo'));   // 一整排四顆（爭取項目）：光框就夠，箭頭會蓋住上面那行字
+    A.className = 'tuta ' + d; Object.assign(A.style, { left:x + 'px', top:y + 'px', width:z + 'px', height:z + 'px' }); A.hidden = hideA || !!(el && el.classList && el.classList.contains('bzmo'));   // 一整排四顆（爭取項目）：光框就夠，箭頭會蓋住上面那行字
   } else G.hidden = A.hidden = true;
   // 說話框：要按的在下半部就貼上面，不然貼下面（訊息列上面）
   const at0 = $('tcol') && tutVis($('tcol')), shS = sheetT && tutVis($('shS')), bh = B.offsetHeight || 100;

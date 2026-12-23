@@ -41,6 +41,6 @@ function fnwTick(){ if (!S || !S.featNew && !fnwL().length || offline || OFFP ||
   if (S.tut && S.tut.on && (S.tut.fk || S.tut.line)) return;   // 教學正在講話、黃框還在：講完再介紹
   if (S.q || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea')) return;   // 有小卡、問題先等
   FNW_IN = at; const z = typeof x === 'string' ? ZG_L[x.slice(2)] : null, f = z || FEAT.find(y => fid(y) === x), k = z ? '' : f.k[0], pg = z ? z.pg() : f.pg || FNW_PG[k]; if (at === 'tlk') closeTalkMenu();
-  popMark(); flipCard(z ? (z.ic === '帳篷' ? zgTent() : IC(z.ic, 5)) : IC(f.ic || (MB[k] || MB[FEAT_GO[k]]).ic, 5), f.t, pg, () => { S.featNw = fnwL().filter(y => y !== x); if (k === 'otx') S.otxCard = 1; if (at === 'tlk') openTalkMenu(); menuBadge(); save(); }); }
+  popMark(); flipCard(z ? IC(z.ic, 5) : IC(f.ic || (MB[k] || MB[FEAT_GO[k]]).ic, 5), f.t, pg, () => { S.featNw = fnwL().filter(y => y !== x); if (k === 'otx') S.otxCard = 1; if (at === 'tlk') openTalkMenu(); menuBadge(); save(); }); }
 setInterval(() => { try { fnwTick(); } catch (e) { console.error(e); } }, 150);
 { const o0 = openSheet; openSheet = function(){ const r = o0.apply(this, arguments); setTimeout(() => { try { fnwTick(); } catch (e) { console.error(e); } }, 0); return r; }; }   // 同一下還會開別的小卡的（例：裝備空格直接打造），等那張關掉再講
