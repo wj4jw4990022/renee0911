@@ -11,4 +11,4 @@ for k in KEEP:
     p = os.path.join(src, k + '.png'); im = Image.open(p)
     out[k] = [im.width, im.height, 'data:image/png;base64,' + base64.b64encode(open(p, 'rb').read()).decode()]
 js = '// 自動產生（tools/build_front.py），不要手改。正面建築：design-wip design/buildings_front/full（外部 AI 產圖、Claude 統一）\nconst BFRONT = ' + json.dumps(out, separators=(',', ':')) + ';\nconst BFIMG = {}; Object.keys(BFRONT).forEach(k => { const im = new Image(); im.src = BFRONT[k][2]; BFIMG[k] = im; });\n'
-open(os.path.join(root, 'js', 'front.js'), 'w').write(js); print(len(out), len(js))
+open(os.path.join(root, 'js', 'front.js'), 'w').write(js); print(len(out), len(js)); print('接著要跑 tools/swap_front.js、outpost_art.py、fountain_art.py，不然會變回舊圖')

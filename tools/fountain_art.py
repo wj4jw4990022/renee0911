@@ -1,5 +1,5 @@
 # §A3-9 廣場噴水池（方絢 12/23 看對照圖選「甲：金球水盤」）。75×50，外框 2 格，水有 6 格動畫。
-# 在專案資料夾跑 python3 tools/fountain_art.py：第 1 格換進 js/front.js，第 2～6 格寫進 js/fountain.js。
+# 在專案資料夾跑 python3 tools/fountain_art.py：第 1 格換進 js/front.js，第 2～6 格和冬天結冰那張寫進 js/fountain.js。
 import base64, io, json
 from PIL import Image
 INK='#3f2631'; W,H=75,50
@@ -41,7 +41,7 @@ def planter(c,x,fl):
     for cx,cy,r in ((x+2,38,2.4),(x+5,37,2.9),(x+8,38,2.4)):
         g.update(ell(cx,cy,r,r,lambda i,j:'#6cba4a' if j<cy else '#3f8a3c'))
     c.put(g)
-    for i,(a,b) in enumerate(((x+1,37),(x+5,35),(x+8,37),(x+4,39),(x+10,39))):
+    for i,(a,b) in enumerate(((x+1,37),(x+5,35),(x+8,37),(x+4,39),(x+9,39))):
         col=fl[i%2]; c.p.update({(a,b):col,(a+1,b):col,(a,b+1):col,(a-1,b):col,(a,b-1):col}); c.p[(a,b)]='#ffe27a'
 def stream(c,x,y0,y1,w,f):
     for y in range(y0,y1+1):
@@ -58,7 +58,21 @@ def arc(c,x0,y0,dx,top,x1y,f):   # 從 (x0,y0) 噴出去，落在 y=x1y
     for i,(x,y) in enumerate(seen):
         k=(i-f*2)%12; c.p[(x,y)]=B0 if k<4 else B1 if k<8 else B2
         c.p.setdefault((x+(1 if dx>0 else -1),y),B3); c.p[(x+(1 if dx>0 else -1),y)]=B3
-def fountain(f):
+def ice(c):   # 12～2 月：水面結冰（亮面、裂紋），上面水盤和金球兩邊掛冰柱
+    I1,I2,I3='#f4fcff','#cfeaf6','#8fc0dc'
+    for (x,y),v in list(c.p.items()):
+        if v in (B1,B2,B3): c.p[(x,y)]=I3 if y==30 or v==B3 and y<20 else I2
+    for x,y,n in ((15,32,6),(20,33,3),(46,31,5),(54,33,4),(27,34,5)):
+        for k in range(n):
+            if c.p.get((x+k,y))==I2: c.p[(x+k,y)]=I1
+    for x,y in ((24,31),(25,32),(26,32),(27,33),(48,33),(49,32),(50,32)):
+        if c.p.get((x,y)) in (I1,I2): c.p[(x,y)]=I3
+    for x,y,n in ((22,18,8),(25,18,4),(28,18,6),(45,18,7),(48,18,4),(51,18,9),(32,10,4),(41,10,3)):   # 冰柱：上粗下尖
+        for k in range(n):
+            c.p[(x,y+k)]=I1 if k<n-1 else I2
+            if k<n*.6: c.p[(x+1,y+k)]=I2
+            c.p[(x+(2 if k<n*.6 else 1),y+k)]=I3
+def fountain(f,frozen=False):
     c=Cv()
     # 下面大水盤：盤壁、盤緣、水面
     def wall(x,y):
@@ -86,6 +100,7 @@ def fountain(f):
     c.put(ell(CX,4,2.4,2.6,lambda x,y:'#ffe27a' if x<37 else '#f0bc3c'))
     planter(c,2,('#f4f0f4','#f08aa8')); planter(c,62,('#f08aa8','#f4f0f4'))
     c.bold()
+    if frozen: ice(c); return c.img()
     # 水（沒有黑邊，用深藍收邊，跟遊戲裡的水一樣）
     for s in (-1,1): arc(c,CX+4*s,6,9*s,2.5,15,f+(s>0)*3)
     for s,o in ((-1,0),(1,3)): arc(c,CX+16*s,16,6*s,1,32,f+o)
@@ -101,9 +116,10 @@ if __name__=='__main__':
     fr=[uri(fountain(f)) for f in range(6)]
     p='js/front.js'; t=open(p,encoding='utf-8').read(); a=t.index('const BFRONT = ')+15; D,n=json.JSONDecoder().raw_decode(t[a:])
     D['fountain']=[W,H,fr[0]]; open(p,'w',encoding='utf-8').write(t[:a]+json.dumps(D,separators=(',',':'))+t[a+n:])
-    open('js/fountain.js','w',encoding='utf-8').write("""// §A3-9　廣場噴水池的水會流（自動產生：python3 tools/fountain_art.py，不要手改）。第 1 格在 front.js，這裡是第 2～6 格
+    open('js/fountain.js','w',encoding='utf-8').write("""// §A3-9　廣場噴水池的水會流（自動產生：python3 tools/fountain_art.py，不要手改）。第 1 格在 front.js，這裡是第 2～6 格和冬天結冰的樣子
 'use strict';
-{ const L = [BFIMG.fountain].concat("""+json.dumps(fr[1:])+""".map(u => { const im = new Image(); im.src = u; return im; }));
+{ const P = u => { const im = new Image(); im.src = u; return im; }, L = [BFIMG.fountain].concat("""+json.dumps(fr[1:])+""".map(P)), ICE = P("""+json.dumps(uri(fountain(0,True)))+""");
   // 村子、廣場小卡、左上小格都拿 BFIMG.fountain 來畫：每次拿到現在那一格；還沒載好就先用第 1 格
-  Object.defineProperty(BFIMG, 'fountain', { get(){ const im = L[Math.floor(performance.now() / 130) % L.length]; return im.complete && im.naturalWidth ? im : L[0]; } }); }
+  Object.defineProperty(BFIMG, 'fountain', { get(){ const m = typeof S !== 'undefined' && S ? S.day % 12 : 5; if ((m === 11 || m < 2) && ICE.complete && ICE.naturalWidth) return ICE;   // 12、1、2 月結冰：跟他說的「噴水池結冰了」對得上（talk_daily.js SEAS）
+    const im = L[Math.floor(performance.now() / 130) % L.length]; return im.complete && im.naturalWidth ? im : L[0]; } }); }
 """); print('ok')
