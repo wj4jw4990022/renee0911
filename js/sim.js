@@ -21,7 +21,7 @@ function newHero(o = {}){
     goal:o.goal || pickGoal(t1), sentHome:0, readyKid:0, kidWish:o.kidWish || pickKid(), house:0,
     honest:clamp(ri(20, 95) + (t1 === 'loyal' ? 15 : 0), 5, 100), clues:0, revealed:false,
     overconf:+(1 + rand(0, .15) + (t1 === 'brave' || t1 === 'hot' ? .15 : 0) - (t1 === 'careful' ? .1 : 0)).toFixed(2),
-    burn:0, workStreak:0, stab:0, visit:0, st:{ self:0, forced:0, work:0, days:0, moodSum:0, heard:0, ignored:0, cared:0 },
+    burn:0, workStreak:0, stab:0, visit:0, st:{ self:0, forced:0, dgr:0, work:0, days:0, moodSum:0, heard:0, ignored:0, cared:0 },
     mem:[], charms:o.charms || [], partner:null, married:0, child:null, together:0, socialCd:4, boost:0,
     zonesSeen:[0,0,0,0,0,0,0], wish:null, nextWish:6, humanCd:3, carefulNext:0, scolded:0, talked:{}, lastHurt:-99,
     x:GX, y:GY, tx:GX, ty:GY, target:null, flash:0, bubble:null, alpha:1, log:[], gen:o.gen || 1, master:o.master || null,
@@ -1235,7 +1235,7 @@ function goNow(){ const h = H(); return !offline && !(typeof dunHold === 'functi
 function enqueue(o){
   if (mIn) mIn = null; else closeMission();
   if (S.queue.length >= Q_MAX) { toast('排程滿了'); return; }
-  S.queue.push({ ...o, kind:o.ag ? 'ag' : 'offer', share:o.share || .1, comp:canFightComp(o) ? mComp : null, compFee:canFightComp(o) && mComp && npc(mComp) ? compCost(npc(mComp)) : 0 /* v22.90：傭金照選的時候卡上寫的收 */, pin:0, qs:null, dx:typeof scnX === 'function' ? scnX(Object.assign({}, o, { dx:null })) : 0 });   // v22.66（12/18 討論決定 9）：接案時重算要多久   // v22.35：退回清單再接回來，插隊記號和接案先後重算
+  S.queue.push({ ...o, by:null /* 他想接、被你退回的，你再親自排就算你排的 */, dgrC:0, kind:o.ag ? 'ag' : 'offer', share:o.share || .1, comp:canFightComp(o) ? mComp : null, compFee:canFightComp(o) && mComp && npc(mComp) ? compCost(npc(mComp)) : 0 /* v22.90：傭金照選的時候卡上寫的收 */, pin:0, qs:null, dx:typeof scnX === 'function' ? scnX(Object.assign({}, o, { dx:null })) : 0 });   // v22.66（12/18 討論決定 9）：接案時重算要多久   // v22.35：退回清單再接回來，插隊記號和接案先後重算
   if (o.ag) S.agTasks = S.agTasks.filter(x => x.id !== o.id); else S.offers = S.offers.filter(x => x.id !== o.id);
   queueComment();
   // v21.26（試玩報告，開發者 12/11 依推薦）：中午前排的、排程原本是空的、他又閒著，當月就出發（原本要等下個月初）
@@ -1317,6 +1317,7 @@ function startTask(it){
   sys(`${h.name}${it.comp && npc(it.comp) ? '和' + npc(it.comp).name : ''}出發去「${it.n}」了（${misLen(h, h.mission)}）`);
   const d = it.D ? danger(ratio(h, misD(it)) * compMul(it.comp)) : { i:0 };
   if (d.i === 2) adj('stress', 15); else if (d.i === 1) adj('stress', 6);
+  if (d.i === 2 && it.by !== 'hero' && !it.zg && !qUrg(it) && !it.dgrC) { h.st.dgr = (h.st.dgr || 0) + 1; h.mission.dgrC = 1; }   // §故-2-3-演公：你排他去危險的委託幾次（方絢 12/23「只算真的危險的」；他自己接的、緊急的、第一件森林委託不算；中途放下再出發只算一次）
   // v22.60（開發者 12/17 選「出發前問」）：大事 13 改到出發前問（riskAsk），這裡不再跳
   if (it.kind === 'ag') h.st.forced += it.days; else h.st.self += it.days;
 }
