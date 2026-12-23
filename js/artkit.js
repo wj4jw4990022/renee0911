@@ -73,11 +73,25 @@ function akOldHome(){ let c = AK_CV.get('oldhome'); if (c) return c; const im = 
   const d = g.getImageData(0, 0, c.width, c.height), p = d.data; for (let i = 0; i < p.length; i += 4) if (p[i + 3] && p[i] > 120 && p[i] > p[i + 1] * 2.1 && p[i] > p[i + 2] * 1.6 && p[i] > 150) { const v = p[i] / 255; p[i] = 92 * v + 8; p[i + 1] = 132 * v + 8; p[i + 2] = 158 * v + 12; }
   g.putImageData(d, 0, 0); AK_CV.set('oldhome', c); return c; }
 const akTree = () => akArt('otree', 20, 28, r => { r(9, 18, 3, 10, '#8a5a36'); r(9, 18, 1, 10, '#a8703f'); [[4, 0, 12], [2, 2, 16], [0, 5, 20], [0, 9, 20], [1, 13, 18], [4, 17, 12]].forEach(([x, y, w], i) => { r(x, y, w, 4, '#62943f'); r(x, y, Math.round(w * .5), 3, '#76a94f'); }); [[4, 3, 4], [2, 7, 5], [6, 10, 4]].forEach(([x, y, w]) => r(x, y, w, 2, '#9ccb74')); [[13, 6], [5, 12], [14, 14]].forEach(([x, y]) => { r(x, y, 2, 2, '#e05a3a'); }); });   // 院子裡的蘋果樹
-function akVisitBg(now){ RM('bg_visit', 0, 54); ctx.fillStyle = '#8ec6f0'; ctx.fillRect(0, 0, 100, 34); ctx.drawImage(akArt('sun', 8, 8, r => { r(2, 0, 4, 8, '#f7c94a'); r(1, 1, 6, 6, '#f7c94a'); r(0, 2, 8, 4, '#f7c94a'); r(2, 1, 3, 2, '#ffe68a'); }), 60, 5); const g = (x, y, w, h, c) => pR(x, y, w, h, c);   // 蓋掉舊房子：天空、遠山、草地
+// §I2-5c（方絢 12/23「修」）：老家的院子跟著時間變。回傳 0 白天、1 傍晚（17:30）、2 天快黑（18:20）、3 晚上（19:00，月亮、星星、窗戶和樹上的提燈亮著）
+const akVisT = () => { const hr = hourOf() % 24; return rNight() ? 3 : hr >= 18.33 ? 2 : hr >= 17.5 ? 1 : 0; };
+const akMoon = () => akArt('vmoon', 9, 9, r => { r(2, 0, 5, 9, '#f4f0d8'); r(1, 1, 7, 7, '#f4f0d8'); r(0, 2, 9, 5, '#f4f0d8'); r(2, 1, 3, 1, '#ffffff'); r(1, 2, 1, 3, '#ffffff'); r(5, 2, 2, 2, '#d8d4b8'); r(2, 5, 2, 1, '#d8d4b8'); r(5, 6, 1, 1, '#d8d4b8'); });
+const akVLamp = () => akArt('vlamp', 5, 8, r => { r(2, 0, 1, 2, '#8b9bb4'); r(0, 2, 5, 1, '#8a5a36'); r(0, 3, 5, 4, '#ffd76a'); r(1, 4, 3, 2, '#fff6c8'); r(0, 7, 5, 1, '#8a5a36'); });
+const AK_STAR = [[3, 8], [22, 3], [32, 1], [41, 4], [55, 9], [53, 2], [75, 6], [84, 3], [91, 9], [73, 17], [97, 4], [57, 18]];
+function akVisitBg(now){ const T = akVisT(); RM_Q = T === 3 ? [] : null; RM('bg_visit', 0, 54); const g = (x, y, w, h, c) => pR(x, y, w, h, c);   // 蓋掉舊房子：天空、遠山、草地
+  (T === 3 ? [[0, '#3a4c8c'], [16, '#465a9c'], [26, '#566cac']] : T ? [[0, '#8a86c0'], [8, '#b894b8'], [15, '#e0a0a0'], [21, '#f4b48c'], [27, '#ffd09a']] : [[0, '#8ec6f0']]).forEach(([y, c]) => g(0, y, 100, 34 - y, c));
+  if (T < 3) ctx.drawImage(akArt('sun', 8, 8, r => { r(2, 0, 4, 8, '#f7c94a'); r(1, 1, 6, 6, '#f7c94a'); r(0, 2, 8, 4, '#f7c94a'); r(2, 1, 3, 2, '#ffe68a'); }), T ? 66 : 60, T === 2 ? 25 : T ? 20 : 5);   // 傍晚太陽低低的，快落到山後面
   for (let x = 0; x < 100; x++) { const m = Math.round(5 + 3 * Math.sin(x / 15) + 2 * Math.sin(x / 5)); g(x, 34 - m, 1, m, '#8fb98a'); } g(0, 34, 100, 1, '#557f37'); g(0, 35, 100, 19, '#6f9c46'); for (let i = 0; i < 26; i++) g((i * 37) % 100, 37 + (i * 11) % 16, i % 4 ? 1 : 2, 1, i % 3 ? '#86b25a' : '#557f37');
   for (let i = 0; i < 9; i++) g(14 + (i % 2) * 2, 46 + i, 9 - (i % 2), 1, i % 3 ? '#c9a571' : '#b08a5e');   // 門前的小路
-  const T = akTree(); ctx.drawImage(T, 78, 42 - T.height); const c = akOldHome(); if (c) ctx.drawImage(c, 1, 48 - c.height);
+  const tr = akTree(); ctx.drawImage(tr, 78, 42 - tr.height); const c = akOldHome(); if (c) ctx.drawImage(c, 1, 48 - c.height);
+  if (T && c) { [[32, 32], [36, 32], [32, 36], [36, 36]].forEach(([x, y]) => { g(x, y, 3, 3, '#ffd76a'); g(x, y, 2, 1, '#fff3b0'); }); }   // 傍晚起窗戶亮著
+  if (T) { const L = akVLamp(); ctx.drawImage(L, 77, 27); }   // 蘋果樹上掛一盞提燈
   for (let i = 0; i < 3; i++) { const k = (Math.floor(now / 250) + i * 3) % 9; g(10 + Math.floor(k / 3), 3 - k, 3, 3, '#dcdcdc'); } }   // 煙囪冒煙
+// 人和東西都畫完以後，蓋上那個時間的光；月亮、星星最後畫，不會被蓋暗
+function akVisitDim(now){ const T = akVisT(); if (!T) return;
+  if (T < 3) { ctx.fillStyle = T === 1 ? 'rgba(255,140,70,.12)' : 'rgba(90,50,120,.26)'; ctx.fillRect(0, 0, 100, 54); RM_LAST = now; RM_KEY = 'visE' + T; return; }
+  RM_Q.unshift(() => { ctx.drawImage(akMoon(), 60, 5); AK_STAR.forEach(([x, y], i) => { const on = Math.floor(now / 700 + i * 1.7) % 5; pR(x, y, 1, 1, on ? '#ffffff' : '#8a96c8'); if (i % 4 === 1 && on > 1) { pR(x - 1, y, 3, 1, '#c8d4f4'); pR(x, y - 1, 1, 3, '#c8d4f4'); pR(x, y, 1, 1, '#ffffff'); } }); });
+  rmDimK('yard', now); }
 
 // 第 10 條：魔物闖村的柵欄和攤子
 const akPost = b => akArt('rpost' + (b ? 1 : 0), 4, b ? 5 : 16, r => { if (b) { r(0, 2, 4, 3, '#a8703f'); r(0, 1, 1, 1, '#e2c494'); r(2, 0, 1, 2, '#e2c494'); return; } r(1, 0, 2, 1, '#d8a06a'); r(0, 1, 4, 15, '#a8703f'); r(0, 1, 1, 15, '#d09a5e'); r(3, 2, 1, 14, '#74472a'); r(1, 11, 1, 2, '#74472a'); });

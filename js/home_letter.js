@@ -41,9 +41,16 @@ function famApply(h){ const D = h.famDue; if (!D) return ''; delete h.famDue; co
   else if (D.w === 1) { ev('bad', '遺憾', t = `${n}趕到之前，媽媽就走了`); adj('mood', -30); adj('trust', -10); h.st.forced += 10; remember('familyLate'); logLife('沒能見到媽媽最後一面'); }
   else { ev('bad', '遺憾', t = `家裡來信：${n}的媽媽過世了，${P}沒能回去`); adj('trust', -15); logLife('媽媽過世時，被經紀人留下來工作'); }
   return t; }
+// §I2-5c 你離線回來時他人還在老家（方絢 12/23「修」）：說他在老家、還有幾週回來。W＝陪誰；你陪他去的說「我們」
+const visTxt = h => h.kidGo ? `在外面看${h.kidGo}` : h.famT ? '在老家照顧媽媽' : famTxt('在老家陪爸媽', famOf(h));
+const bedTxt = h => h.act === 'bed' && h.bedDays > 0 ? (h.capBed ? '在分部' : '在床上') + (bleedOn(h) ? '養傷' : '休息') : '';   // 回來時他還躺著（生病、累倒、復健也會躺，不說養傷）
+const visWk = h => (h.visit || 0) <= 1 ? '下週就回去' : `還有 ${h.visit} 週才回去`;
+function visHi(h){ if (famGrief(h)) return `${h.tripMe ? '我們' : '我'}還${visTxt(h)}，${(h.visit || 0) <= 1 ? '下週就回去' : `再 ${h.visit} 週就回去`}。`;   /* 家裡剛出事，不說開心的話 */
+  const w = (h.visit || 0) <= 1 ? '下週就回去' : `再 ${h.visit} 週就回去`, at = visTxt(h), me = h.tripMe ? '我們' : '我';
+  return famV([`${me}還${at}，${w}！`, `${me}還${at}。${w}${h.tripMe ? '，你不用急' : '，不用太想我'}。`, `${me}還${at}！這裡的飯好好吃，${w}！`, `${me}還${at}……這裡好好睡。${w}。`]); }
 // 離線回來那張卡：這段時間才知道結果的，他一開口先說這件（e＝卡片上那一行）；還在老家／還在等消息，不說「一切都好」
 function famGreet(h){ const L = h.famLater; if (L) { delete h.famLater; addMsg('hero', L.t); return L; }
-  if (h.famT && h.act === 'visit') return { t:FAM_L.letter[voiceOf(h)] }; return famMood(h) ? { t:'你回來了' } : null; }
+  if (h.famT && h.act === 'visit') return { t:FAM_L.letter[voiceOf(h)] }; if (h.act === 'visit') return { t:visHi(h) }; return famMood(h) ? { t:'你回來了' } : null; }
 const famQuiet = h => !!h && (!!h.famDue || (!!h.famQ && dk() - h.famQ.wk <= 1));   // 剛知道的那一週（回來那週＋下一週）
 const famRest = h => !!h && (!!h.famDue || (!!h.famQ && h.famQ.w !== 2 && dk() === h.famQ.wk));   // 剛回來那週：不去鐵匠鋪
 // 合成一版 12/22：家裡出事、另一半剛過世那段時間。心願、武鬥大會這些大事先等一等（受重傷、差點死掉照談），月結領薪水也不說開心的話
@@ -100,10 +107,10 @@ function famRoom(h, now){ const nt = rNight(), k = now % 6400, wipe = k > 2600 &
   rmBack('old'); RM('pic', 34, 22); RM('rug', 44, 51); RM('bed_house', 4, 48);
   { const cv = rideCanvas('mom', 'room'); ctx.save(); ctx.translate(17, 30); ctx.rotate(-Math.PI / 2); ctx.drawImage(cv, -8, -8); ctx.restore(); }   // 媽媽躺著
   RM('blk_house', 19, 42 - br);
-  pR(60, 41, 12, 2, '#8a5a3a'); pR(61, 43, 2, 6, '#6a4228'); pR(69, 43, 2, 6, '#6a4228'); hO(62, 37, 8, 4, '#e8eef6'); pR(63, 38, 6, 1, '#8ec0dc');   // 小桌、一盆水
-  const s = Math.floor(now / 300) % 3; pR(64, 33 - s, 1, 1, '#ffffff'); pR(67, 34 - (s + 1) % 3, 1, 1, '#ffffff');
+  hO(77, 41, 14, 2, '#8a5a3a'); hO(79, 45, 2, 5, '#6a4228'); hO(87, 45, 2, 5, '#6a4228'); hO(80, 35, 8, 4, '#e8eef6'); pR(81, 36, 6, 1, '#8ec0dc');   // 小桌、一盆水：放在窗戶下面，不擋住牆上量身高的刻度（方絢 12/23「修」）
+  const s = Math.floor(now / 300) % 3; pR(82, 31 - s, 1, 1, '#ffffff'); pR(85, 32 - (s + 1) % 3, 1, 1, '#ffffff');
   const lean = wipe ? 3 : 0; drawSprite(ctx, h, 48 - lean, 47, false, now, { moving:false, left:true, noEmo:true, expr:nt && !wipe ? 'tired' : 'sad' });
-  if (wipe) { const d = Math.floor(now / 250) % 2; pR(30 + d, 26, 6, 3, '#f4eee0'); pR(30 + d, 28, 6, 1, '#c0cbdc'); }   // 幫她擦汗
+  if (wipe) { const d = Math.floor(now / 250) % 2; pR(11, 23 + d, 5, 10, '#3e2731'); pR(13, 25 + d, 3, 6, '#f4eee0'); pR(13, 25 + d, 1, 6, '#c0cbdc'); }   // 幫她擦汗：毛巾蓋在額頭上，右邊不描邊，眼睛才看得到
   rmDimK('old', now); }
 { const v0 = PIP_DRAW.visit; PIP_DRAW.visit = function(h, now, c){ if (h.kidGo) return v0.apply(this, arguments); if (h.famT) return famRoom(h, now); if (!momDead(h)) return v0.apply(this, arguments);
     const R0 = momHide; momHide = (c && c.sig) === 'tea' ? 2 : 1;   /* 下午喝茶改成陪爸爸 */ try { return v0.apply(this, arguments); } finally { momHide = R0; } }; }
