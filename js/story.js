@@ -62,7 +62,7 @@ const ST_LIKE = { vil:[0, 0, -3], mer:[-3, 2, 0], under:[-3, 0, 3], out:[3, 0, 0
 const stSad = w => typeof w.happy === 'number' ? w.happy < 40 : !w.happy;   // 難過離開：幸福分數不到 40，跟歷代頁標紅的一樣（方絢 12/23「可以」；以前只有 0 分才算）
 const stRec = () => { const h = H(), W = S.wall || [], sad = W.filter(stSad).length, f = (h.st || {}).forced || 0;
   let s = (h.trust >= 70 ? 1 : 0) + (sad <= 1 ? 1 : 0) - (f >= 10 ? 1 : 0) - (sad >= 3 ? 1 : 0) - (h.trust < 40 ? 1 : 0); return { s, sad, f, n:W.length }; };
-const stRecTxt = () => { const r = stRec(); return `硬排他去危險的地方 ${r.f} 次、送走 ${r.n} 位勇者、其中 ${r.sad} 位是難過離開的`; };
+const stRecTxt = () => { const r = stRec(); return `硬排他去危險的地方 ${r.f} 次、送走 ${r.n} 位勇者` + (r.n ? `、其中 ${r.sad} 位是難過離開的` : ''); };   // 第一代還沒送走過人，不講難過離開
 const stLedger = () => { const W = S.wall || []; return W.length ? W.slice(-3).map(w => `「第 ${w.gen} 代・${w.name}」`).join('、') : `「第 ${H().gen} 代・${H().name}」`; };
 const STORY = {
   vil:{ n:'鐵匠的秘密', who:'鐵匠', tr:'閉眼劍柄', start:'鐵匠把你拉到爐子後面：「有件事想拜託你們，不走公會。我有個老客人，每隔十年來一次，不留名字，付的是舊王國的金幣……」',
