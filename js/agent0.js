@@ -1,5 +1,5 @@
 // §H1 §K5　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
-// 勇者經紀人 · agent0.js：開新遊戲先搭配經紀人（題 14～19：名字、種族 6 種、以前當過什麼、髮型、髮色、膚色、衣服顏色；長生不老、種族只影響外觀和台詞）
+// 勇者經紀人 · agent0.js：開新遊戲先搭配經紀人（題 14～19：名字、種族 6 種、以前當過什麼、髮型、髮色、膚色、衣服顏色；長生不老、種族只影響外觀）
 'use strict';
 const AG_RACE = { vamp:['吸血鬼', '紅眼、白皮膚'], elf:['精靈', '尖耳朵、身形細長'], demon:['魔族', '一對角、紫色皮膚'], tree:['樹人', '頭上長葉子、樹皮色皮膚'], fox:['妖狐', '狐狸耳朵、大尾巴'], angel:['天使', '頭上光環、背後小翅膀'] };
 const AG_CLOTH = ['#9a5a80', '#4a7a5a', '#3a5a8a', '#8a3a3a', '#6a4a8a', '#c88a2a'];
@@ -16,7 +16,7 @@ const agDoll = (M, o = {}) => { const m = { ...M, ...o }; return { id:'me', seed
 let AGST = 0;
 function agStage(){ const c = $('agBig'); if (!c || !AGM) { AGST = 0; return; } AGST = requestAnimationFrame(agStage); if (document.hidden) return;
   const now = performance.now(), g = c.getContext('2d'), k = (now - (AGM.hop || -1e9)) / 320, y = k < 1 ? Math.round(Math.sin(k * Math.PI) * 4) : 0; g.imageSmoothingEnabled = false; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 86, 40);
-  g.save(); g.translate(-8, -10); meRM(g, 'my_office', 0, 54); g.restore(); g.drawImage(kenCanvas(agDoll(AGM), 'idle', 0, 'happy'), 31 - 24, 38 - KEN_FOOT - y); }
+  g.save(); g.translate(-8, -10); meRM(g, 'my_office', 0, 54); g.restore(); const d = agDoll(AGM), L0 = FL.live; FL.live = { h:d, now, on:1, used:0 }; try { g.drawImage(kenCanvas(d, 'idle', 0, 'happy'), 31 - 24, 38 - KEN_FOOT - y); } finally { FL.live = L0; } }   // 遊戲還停著也會呼吸、眨眼
 function agentMake(then){ if (!AGM) AGM = { name:pick(AG_NAMES), tab:0, ...agRnd() };   // v21.07（評語 11，草圖 C）：先隨機配好
   const M = AGM, sw = (k, list) => `<div class="agsw">${list.map(c => `<button class="pb ns${M[k] === c ? ' on' : ''}" data-am="${k}|${c}" style="background-color:${c}"></button>`).join('')}</div>`;
   const pic = (k, v, t) => `<button class="pb ns${M[k] === v ? ' on' : ''}" data-am="${k}|${v}"><canvas data-pk="${k}" data-pv="${v}"></canvas>${t || ''}</button>`;

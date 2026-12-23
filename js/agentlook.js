@@ -60,7 +60,7 @@ function raceLie(O, B, race, sk){ if (race === 'vamp') return; const U = Array.f
   B.forEach((r, y) => r.forEach((c, x) => { if (c) U[KEN_OY + 1 + y][KEN_OX + x] = c; })); (B.ex || []).forEach(([x, y, c]) => { const R = U[KEN_OY + 1 + y]; if (R && !R[KEN_OX + x]) R[KEN_OX + x] = c; });
   const U0 = U.map(r => r.slice()); raceFx(U, race, sk);
   U.forEach((r, Y) => r.forEach((c, X) => { if (!c || c === U0[Y][X]) return; const x = X - KEN_OX, y = Y - KEN_OY - 1, a = KEN_OX + y, b = KEN_FOOT - x; if (a < 0 || b < 0 || a >= KEN_W || b >= KEN_H) return;
-    if (y >= 9 || (race === 'angel' && y > 3) || (race === 'fox' && (y > 3 || x < -1))) return; if (!O[b][a] || (O[b][a] === OL && c !== OL)) O[b][a] = c; })); }
+    if (y >= (race === 'elf' ? 10 : 9) || (race === 'angel' && y > 3) || (race === 'fox' && (y > 3 || x < -1))) return; if (!O[b][a] || (O[b][a] === OL && c !== OL)) O[b][a] = c; })); }
 // 你的大頭：取大一點的範圍（24×24），角、耳朵、葉子、光環不會被切掉
 const alFace = (g, w, expr) => { g.imageSmoothingEnabled = false; g.clearRect(0, 0, w, w); const n = ME_LOOK.race === 'elf' ? 28 : 24; g.drawImage(kenCanvas(ME_LOOK, 'idle', 0, expr || 'happy'), KEN_OX + 8 - n / 2, KEN_OY + 17 - n, n, n, 0, 0, w, w); };   // 精靈耳朵寬，再放寬一點
 // 存檔裡的長相（S.agLook）→ 畫圖用的 look；me＝只有經紀人才套上面那些
