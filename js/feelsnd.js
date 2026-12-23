@@ -1,7 +1,7 @@
 // §K總-10-細　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
-// feelsnd.js：第二、三批新動畫的聲音（方絢 12/23 決定卡「都加，先給我聽」）
+// feelsnd.js：第二、三、五批新動畫的聲音（方絢 12/23 決定卡「都加，先給我聽」）
 // 每段演出一張時間表 [第幾毫秒, 聲音, 音量, 音高]：演到那裡就響一次。演出停住（開選單、暫停）聲音也停，跳過就不再響。
-Object.assign(SFX_VOL, { rumble:.6, horde:.55, growl:.45, evil_laugh:.5, stomp:.6, smash:.65, cough:.4, nail:.45, chop:.4, tree_fall:.5, clink:.45, boing:.3, toss_up:.35, clap:.35, baby:.35, holy:.4, sword_out:.4, lock:.45, rattle:.4, chomp:.4, cart_bell:.35, party:.35 });
+Object.assign(SFX_VOL, { rumble:.6, horde:.55, growl:.45, evil_laugh:.5, stomp:.6, smash:.65, cough:.4, nail:.45, chop:.4, tree_fall:.5, clink:.45, boing:.3, toss_up:.35, clap:.35, baby:.35, holy:.4, sword_out:.4, lock:.45, rattle:.4, chomp:.4, cart_bell:.35, party:.35, bday:.4, blow:.4, wish:.45, fw_up:.22, fw_pop:.5, splash:.28, sweep:.25, snow_hit:.4, bark:.3 });
 const FS_Q = {
   rank:[[3700, 'poof', .7], [8500, 'nail', 1], [9000, 'nail', 1, 1.05], [9500, 'nail', 1, 1.1], [9900, 'office_up', 1], [10200, 'clap', .8]],
   built:[[4700, 'poof', .6], [5400, 'built', 1], [5700, 'clap', .8]],
@@ -16,6 +16,10 @@ const FS_Q = {
   rvup:[[1800, 'rumble', .5], [5200, 'thunder', .7], [6300, 'thunder', 1.2], [7000, 'boss_start', 1], [7500, 'thunder', .6, 1.2], [7700, 'evil_laugh', 1], [9600, 'thunder', .8], [10600, 'sword_out', 1]],
   rvin:[[400, 'stomp', .5], [1100, 'stomp', .6], [1800, 'stomp', .7], [2500, 'stomp', .8], [3200, 'stomp', .9], [3900, 'stomp', 1], [4600, 'stomp', 1.1], [900, 'alarm', .35], [3400, 'sword_out', .9], [5000, 'toss_up', .7, .5], [5600, 'smash', 1.2], [7400, 'growl', 1.2, .7], [7900, 'evil_laugh', 1], [10200, 'stomp', .9], [10900, 'stomp', .6], [11600, 'stomp', .4],
     [12400, 'morning', .8], [13290, 'nail', .8], [13810, 'nail', .8, 1.05], [14330, 'nail', .8], [14850, 'nail', .8, .97], [15370, 'nail', .8], [15890, 'nail', .8, 1.05], [16410, 'nail', .8], [16930, 'nail', .8, .97], [17600, 'built', 1], [17700, 'clap', .8]],
+  // §I4-10 第五批
+  f9bday:[[250, 'bday', 1], [3050, 'boing', .8], [3250, 'party', .7], [5050, 'wish', .35, .84], [7200, 'blow', 1], [7700, 'toss_up', .9], [7750, 'party', .8], [7850, 'clap', 1], [8700, 'clap', .7], [9200, 'trust_up', .8]],
+  f9news:[[150, 'cart_bell', 1], [1100, 'cart_bell', .9, 1.06], [1900, 'letter', .6], [2250, 'party', .35], [4650, 'letter', .8], [6500, 'letter', 1, .9], [7000, 'boing', .8, .8], [7150, 'trust_down', .7]],
+  f9year:[[1950, 'clink', .8], [2700, 'clink', .8, 1.12], [3450, 'clink', .8, 1.26], [4950, 'party', 1], [7600, 'party', .7, 1.05], [8450, 'trust_up', .8], [10900, 'party', 1], [11900, 'clap', .9], ...F9_FW.flatMap(([, a, c]) => [[a, 'fw_up', .9, .92 + c * .04], [a + 620, 'fw_pop', .75, .88 + c * .06]])],
 };
 Object.values(FS_Q).forEach(a => a.sort((x, y) => x[0] - y[0]));
 // 這幾段的聲音改由時間表管，sfx.js 開演時那一聲不響
@@ -28,12 +32,22 @@ function fsTick(now){
   if (L !== FS_L) { FS_L = L; FS_C = L ? (L.c > 1000 ? L.c : -1) : 0; }   // 從中間開始演的（本來就住村子的新勇者）：前面的不補響
   if (q) { const c = L.c; if (c - FS_C < 1500) q.forEach(([t, n, v, r]) => { if (t > FS_C && t <= c) fsPlay(n, v, r); }); FS_C = c; }
   if (L || offline) return;
+  fsAmb();
   const X = typeof ELX !== 'undefined' && ELX;   // 寶箱怪：抖一抖、咬下去
   if (X && X.e.mimic && X.r < 3) { const e = now - X.t0, b = e < 700 ? -1 : Math.floor((now / 1150) - .62); if (FS_X.mm !== X) { FS_X.mm = X; FS_X.b = b; FS_X.ra = 0; } if (e > 260 && !FS_X.ra) { FS_X.ra = 1; fsPlay('rattle', 1); } if (b !== FS_X.b) { if (FS_X.b !== -1 && b > 0) fsPlay('chomp', .8); FS_X.b = b; } }
   const T = typeof MC_FX !== 'undefined' && MC_FX;   // 搭帳篷敲釘子
   if (T && now - T.t < 3000 && fsNear(T.T.x)) { const k = Math.floor((now - T.t) / 500 - .55); if (k >= 0 && FS_X.pg !== T.t + ':' + k) { FS_X.pg = T.t + ':' + k; fsPlay('nail', .8, .95 + k % 3 * .05); } }
   if (f3Cam.d && fsNear(CARX)) { const d = f3Cam.d, e = now - f3Cam.t - (f3Cam.dx / 170 - 1) * 5200; if (FS_X.cv !== d) { FS_X.cv = d; FS_X.cs = e < 2000 ? 0 : 2; } if (FS_X.cs === 0) { FS_X.cs = 1; fsPlay('coach', .8); } if (FS_X.cs === 1 && e > 5700) { FS_X.cs = 2; fsPlay('cart_bell', 1); } }   // 商隊進來、開張搖鈴
 }
+// §I4-10 村子自己發生的：照 feel9.js 自己的時鐘響，看得到那裡才響
+const FS_OPEN = [[500, 'gate_open', .4], [4950, 'stamp', .3], ...[...Array(7)].map((_, i) => [6100 + i * 817, 'sweep', 1, .94 + i % 3 * .06])], FS_LAMP = [[1750, 'stamp', .25], [3700, 'torch', .8]],
+  FS_SNOW = [[2600, 'snow_hit', .8], [5000, 'snow_hit', .8, 1.1], [6600, 'snow_hit', .8, 1.2], [6750, 'built', .4], ...[0, 1, 2, 3, 4, 5].map(i => [820 + i * 1300, 'snow_hit', .4, 1.25])], FS_BALL = [[850, 'snow_hit', 1.2, .9], [1050, 'boing', .7]], FS_EL = {};
+function fsLine(k, x, q){ const s = F9_ST[k], el = s && s.w === dk() ? F9_CK - s.t : -1, p = FS_EL[k]; FS_EL[k] = el; if (p == null || el < p || el - p > 600 || !fsNear(x) || F9_A < .5) return; q.forEach(([t, n, v, r]) => { if (t > p && t <= el) fsPlay(n, v, r); }); }
+function fsAmb(){ ['shop', 'tailor'].forEach(k => VD[k] != null && fsLine('open_' + k, VD[k], FS_OPEN)); f9Lamps().forEach(x => fsLine('lamp' + x, x, FS_LAMP)); fsLine('snowkid', VD.stage, FS_SNOW); fsLine('big', VD.stage, FS_BALL);
+  const T = TS && TS.k === 'f9wish' ? TS : null; if (T) { const p = FS_X.wT === T ? FS_X.wp : 0; [[250, 'boing', .4, 1.3], [1500, 'wish', 1], [1560, 'toss_up', .5, 1.2]].forEach(([t, n, v, r]) => { if (t > p && t <= T.p) fsPlay(n, v, r); }); FS_X.wT = T; FS_X.wp = T.p; }
+  const h = hourOf(), n = f9Wx() && h > 8.3 && h < 17.7 && !S.paused && F9_A > .5 && F9_ST.rain ? Math.floor((performance.now() - F9_ST.rain.t - 455) / 560) : -1, X = [VD.stage, VD.guild, VD.inn].find(x => x != null && fsNear(x));   // 踩水：剛走到時踩幾下，之後偶爾兩下（雨天本來就有雨聲，不要太吵）
+  if (n !== FS_X.sp) { if (n >= 0 && X != null && !V.inside) { FS_X.sX = FS_X.sX === X ? X : (FS_X.sn = n, X); if (n - FS_X.sn < 6 || n % 12 < 2) fsPlay('splash', 1, .94 + n % 3 * .07); } else if (X == null) FS_X.sX = null; FS_X.sp = n; }
+  const D = F9_DOG; if (D && !D.mv && !D.go && D.t > 900 && !D.bk && fsNear(D.x)) { D.bk = 1; fsPlay('bark', 1); } }   // 狗第一次停下來坐好，叫兩聲
 { const d0 = drawMap; drawMap = function(now){ d0(now); try { if (S && H()) fsTick(now); } catch (e) { if (!scnErr++) console.error(e); } }; }
 // 伐木工人：砍下去「喀」、樹倒「嘩」（看得到才響）
 { const l0 = lumberDraw; lumberDraw = function(s, now){ l0(s, now); if (offline || !fsNear(s.sx)) return; const q = now % 14000, C = 1150, n = Math.floor(q / C - .56), m = Math.floor(now / 2600 - .7), k = Math.floor(now / 14000);
