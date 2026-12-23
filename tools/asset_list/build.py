@@ -34,8 +34,8 @@ G = {
  'ui+':  ('圖示', '後來補的介面圖示', '天氣（左上）、體力魔力藥水、小地圖', '`ui.js` 10～14 行、`life.js` 983 行', '`ui.js` `IC`', ''),
  'gear': ('裝備', '裝備圖示（現行）', '裝備頁、打造、倉庫、別的勇者手上的武器', '`js/loot.js` 的 `GEARIC`', '`loot.js` `gearGrid`、`gearURL`；`map.js` `eqGrid`',
           '顏色照地區和材質換；這裡用預設色'),
- 'eq':   ('裝備', '舊的裝備圖（武器、防具）', '只剩防具還在用（地圖上身上的衣服）', '`js/art.js` 的 `ART.eq`、`ART.equrl`', '`map.js` `eqGrid`、`eqImg`（找不到新圖才用）',
-          'v22.43 起武器改用新圖，這組只剩防具在用'),
+ 'eq':   ('裝備', '舊的裝備圖（武器、防具）', '現在畫面上都沒在用（只有打不開的舊裝備頁會用防具圖）', '`js/art.js` 的 `ART.eq`、`ART.equrl`', '`map.js` `eqGrid`、`eqImg`（找不到新圖才用）',
+          'v22.43 起武器改用新圖；防具圖只剩舊裝備頁'),
  'k6':   ('素材', '素材圖示（新）：少見部位、採集、加工品、皮布、雜項', '倉庫、打造、加工、掉落跳出來、採購單', '`js/icons6.js` 的 `K6IMG`（併進 `MAT_IMG`）',
           '`loot.js` `matImgTag`、`matFx`', '會蓋掉 `MAT_IMG` 同名的舊圖'),
  'mat':  ('素材', '怪物掉的素材圖示', '倉庫、打造、掉落跳出來', '`js/loot.js` 的 `MAT_IMG`', '`loot.js` `matImgTag`、`matFx`', ''),
@@ -171,11 +171,14 @@ def verdict(o, meas):
         if k == 'smith': return '新', 'v22.37 Claude 畫'
         if k in NEW_FRONT: return '新', 'v22.47～v22.50、12/18 重畫（`docs/草圖/AI模式房屋/`）'
         if o['k'].startswith('CAPART.'): return '新', ''
+        if k.startswith('outpost_'): return '新', '12/23 重畫（`tools/outpost_art.py`）'
+        if k.startswith('safe_'): return '不用', 'v23.09 起安全點改用程式畫的香菇木、仙人掌等（artkit.js akSafe），舊圖沒在畫'
+        if k in ('house', 'coachstop'): return '新', '開發者 12/23 看過對照圖，選維持現在的樣子'
         if meas == '粗邊 2 格': return '沒重畫', '外框是 2 格，但還是 v19 外部 AI 畫的圖，12/16 畫風修正那批沒有重畫'
         return '舊', '還是 v19 外部 AI 畫的圖，外框不是 2 格（' + meas + '）'
     if g == 'ken': return '新', '畫的時候才描 2 格外框'
     if g == 'emo': return '新', '畫的時候外面再描一圈，變 2 格'
-    if g == 'eq': return ('舊', '舊裝備圖，地圖上別的勇者身上的防具還在用') if k.startswith('armor') else ('不用', 'v22.43 起武器改用新裝備圖（GEARIC）')
+    if g == 'eq': return ('不用', '只有舊的裝備頁會用，那一頁現在沒有按鈕能打開') if k.startswith('armor') else ('不用', 'v22.43 起武器改用新裝備圖（GEARIC）')
     if g == 'mat' and o.get('cover'): return '不用', '被 K6 同名新圖蓋掉，遊戲裡看不到'
     if g == 'bld' and k not in ('p_lamp', 'p_bench'): return '不用', 'v17 斜角圖，v19 房子改正面圖後沒在畫'
     if g == 'room' and (meas == '整張不透明' or k.startswith(('bg_', 'blk_'))): return '背景', '整張背景，沒有外框'
