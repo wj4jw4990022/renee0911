@@ -8,6 +8,7 @@ let GWIN = null;   // 只在記憶裡：{ z, x, y, tk:最後一下打中的時�
 //   看板收掉（3.4 秒）→ 鏡頭到這一區最右邊：紅叉牌、木柵欄、守衛擋著，再過去的下一區暗暗的 → 守衛看到路通了，把紅叉牌拔起來丟掉、柵欄一根一根倒下 → 下一區亮起來 → 畫面一路往右移到下一區，掛出名字 → 回他身上說話
 //   王都往荒地：先照原本開城門，再撤掉紅叉牌、往右移到荒地；礦坑→海岸不相連，直接看海岸。時間都在 gwTm
 const GW_ROAD = { gate:3.6, off:4.6, txt:5.9, pan:7, ttl:8.7, back:11, say:11.4, end:12 }, GW_CITY = { cap:3.6, off:5.2, pan:7, ttl:8.8, back:11, say:11.4, end:12 }, GW_LOOK = { go:3.6, ttl:3.9, back:6.4, say:6.8, end:7.4 };
+const GW_LT = 1.6;   // 荒地：柵欄和暗的地方在王都邊界外面，鏡頭移過去了才倒、才亮，不然看不到
 const GW_CAP = GW_CITY.cap, gwTm = () => !GWIN ? GW_LOOK : GWIN.z === 1 ? GW_CITY : GWIN.sx == null ? GW_LOOK : GW_ROAD;
 const gwCap = () => !!GWIN && GWIN.z === 1, gwEnd = () => gwTm().end;
 const gwPk = z => Object.keys(KZ).find(k => KZ[k] === z), gwGo = z => { const pk = gwPk(z); return !!pk && (EXITS[pk] || []).some(k => KZ[k] === z + 1); };   // 這一區的出口直接通到下一區（草原→森林），鏡頭才一路往右移過去
@@ -51,15 +52,15 @@ const gwTall = n => akArt('gwtall' + n, 46, 112, r => {
 function gwSeam(n, x0){ if (!GWIN || GWIN.z !== n - 1 || GWIN.sx == null || !gwFree()) return; const t = gwTall(n); ctx.drawImage(t, Math.round(x0 + 15 - t.width / 2), WROAD() + 3 - t.height); }
 // 擋路的紅叉牌、木柵欄、守衛，還有暗暗的下一區（位置跟 map.js drawWild 還沒開放時畫的一樣）：n＝剛打開的那一區，x0、x1＝它的左右邊（drawWild 叫）
 function gwBlock(n, x0, x1, now){ if (!GWIN || GWIN.z !== n - 1) return; const T = gwTm(), p = gwP(now); if (!T.off || p >= T.back) return;
-  const FX = x0 + 4, q = p - T.off, o = '#3f2631', R = (c, a, b, w, h) => { ctx.fillStyle = c; ctx.fillRect(Math.round(a), Math.round(b), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); };
+  const LT = T.cap ? GW_LT : 0, FX = x0 + 4, q = p - T.off, o = '#3f2631', R = (c, a, b, w, h) => { ctx.fillStyle = c; ctx.fillRect(Math.round(a), Math.round(b), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); };
   // 下一區原本暗暗的，柵欄倒下以後從左到右亮起來
-  { const e = clamp((q - .9) / 1.3, 0, 1), bot = VH + 3 * DH + 40; if (e < 1) for (let x = FX - 2, i = 0; x < x1 + 14; x += 8, i++) { const a = .5 * clamp(1 - (e * 2.2 - i / 22), 0, 1) * (i ? 1 : .5); if (a > 0) { ctx.fillStyle = `rgba(10,12,20,${a})`; ctx.fillRect(x, 0, Math.min(8, x1 + 14 - x), bot); } } }
+  { const e = clamp((q - .9 - LT) / 1.3, 0, 1), bot = VH + 3 * DH + 40; if (e < 1) { const l = FX - 2, w = x1 + 14 - l, G = ctx.createLinearGradient(l, 0, l + w, 0), N = Math.ceil(w / 8); for (let i = 0; i <= N; i++) G.addColorStop(i / N, `rgba(10,12,20,${.5 * clamp(1 - (e * 2.2 - i / 22), 0, 1) * (i ? 1 : 0)})`); ctx.fillStyle = G; ctx.fillRect(l, -400, w, bot + 400); } }   // 一整塊漸層，不分條畫，才不會有細直線
   if (!(ART.wild && ART.wild.fcol)) return; const fc = rideCanvas('fcol', 'wild'), xs = rideCanvas('xsign', 'wild'), gd = rideCanvas('guard', 'wild');
   // 紅叉牌：守衛抓住搖兩下，拔起來往左上丟，轉一圈掉在草地上彈一下、淡掉
   const xc = FX - 30 + xs.width / 2, xb = V_ROAD - 1; if (q < 0) ctx.drawImage(xs, Math.round(FX - 30 + (q > -.45 ? Math.sin(q * 45) * 1.5 : 0)), xb - xs.height);
   else if (q < 2.2) { const t = Math.min(q, .85), y = xb - 100 * t + 122 * t * t, al = clamp((2.2 - q) / .4, 0, 1); ctx.globalAlpha = al; gwRot(xs, xc - 46 * t, Math.min(y, xb + 4), -450 * Math.min(1, q / .85)); ctx.globalAlpha = 1; }
   // 柵欄：一排一排往右倒、揚起塵土
-  [[2, V_ROAD_B + 2, .75], [-6, V_ROAD_B + 6, .5]].forEach(([d, b, at]) => { const t = q - at, a = clamp(t / .35, 0, 1); if (t < 1.1) { ctx.globalAlpha = clamp((1.1 - t) / .4, 0, 1); if (a <= 0) ctx.drawImage(fc, Math.round(FX + d + (t > -.2 ? Math.sin(t * 50) : 0)), Math.round(b) - fc.height); else gwRot(fc, FX + d + fc.width / 2 + a * 4, b, 90 * a * a); ctx.globalAlpha = 1; }
+  [[2, V_ROAD_B + 2, .75], [-6, V_ROAD_B + 6, .5]].forEach(([d, b, at]) => { const t = q - at - LT, a = clamp(t / .35, 0, 1); if (t < 1.1) { ctx.globalAlpha = clamp((1.1 - t) / .4, 0, 1); if (a <= 0) ctx.drawImage(fc, Math.round(FX + d + (t > -.2 ? Math.sin(t * 50) : 0)), Math.round(b) - fc.height); else gwRot(fc, FX + d + fc.width / 2 + a * 4, b, 90 * a * a); ctx.globalAlpha = 1; }
     if (t > .25 && t < 1.2) { const u = (t - .25) / .95; ctx.globalAlpha = .7 * (1 - u); for (let i = 0; i < 12; i++) R('#e9dcc0', FX + d + i * 4 - 6 + (i - 4) * u * 6, b - 4 - i % 3 * 4 - u * 9, 5, 3); ctx.globalAlpha = 1; } });
   // 守衛：看到路通了嚇一跳 → 走到牌子旁邊拔 → 讓到左邊，路通的時候開心跳兩下
   { const a = gwEz((q + .9) / .4), b = gwEz((q - .35) / .6), hop = q > -1.1 && q < -.9 ? 3 : q > 1.3 && q < 2.1 ? Math.abs(Math.sin((q - 1.3) / .4 * Math.PI)) * 5 : (b > 0 && b < 1) || (a > 0 && a < 1) ? Math.abs(Math.sin(q * 16)) * 2 : 0, gx = FX - 28 - 4 * a - 30 * b, gy = 146 - 10 * a + 8 * b; ctx.drawImage(gd, Math.round(gx), Math.round(gy - gd.height - hop));
@@ -138,6 +139,7 @@ const gwHeld = m => !!GW_HOLD && GW_HOLD.L.has(m) && !!GWIN && gwP(performance.n
 { let was = 0; setInterval(() => { try { if (!S || offline) return; if (gwHold()) { was = (S.qq || []).length ? 1 : 0; return; } if (!was) return; const Q = S.qq || [], i = Q.findIndex(q => q.key === 'job'); if (i < 0) { was = 0; return; } if (S.q) return;
   if (i > 0) Q.unshift(Q.splice(i, 1)[0]); if (qNext()) { was = 0; if (typeof popMark === 'function') popMark(); renderReplies(); renderAll(); } } catch (e) { console.error(e); } }, 80); }
 // 演到一半離開很久（要補算好幾週）：先記好「開放了」、收掉這段，不要過了幾週才說「過去了」（tufa2.js tfFlushOff 叫）
-function gwFlush(){ if (!GWIN) return; const z = GWIN.z, said = GWIN.said; GWIN = null; GW_ASK = 0; cam.snap = 1; if (!said) zoneNews(z); }
+const gwLate = () => { if (GWIN || !S || S.zOpen == null) return; const z = [5, 4, 3, 2, 1, 0].find(i => S.gateWon && S.gateWon[i]); if (z != null) zoneNews(z); };   // 演到一半就關掉遊戲：「開放了」還沒報的補上（報過的 zoneNews 自己會擋）
+function gwFlush(){ if (!GWIN) { gwLate(); return; } const z = GWIN.z, said = GWIN.said; GWIN = null; GW_ASK = 0; cam.snap = 1; if (!said) zoneNews(z); }
 // 演到一半重新整理：演出不重來，讀檔後把「開放了」補上（只補最遠那一區）
-{ const t = setInterval(() => { if (!S || offline || document.getElementById('opCv')) return; clearInterval(t); try { if (GWIN || S.zOpen == null) return; const z = [5, 4, 3, 2, 1, 0].find(i => S.gateWon && S.gateWon[i]); if (z != null) zoneNews(z); } catch (e) { console.error(e); } }, 1000); }
+{ const t = setInterval(() => { if (!S || offline || document.getElementById('opCv')) return; clearInterval(t); try { gwLate(); } catch (e) { console.error(e); } }, 1000); }
