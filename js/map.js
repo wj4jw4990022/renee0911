@@ -3131,19 +3131,15 @@ function rWin(x, y, rent){ RM((rent ? 'winR_' : 'win_') + (rNight() ? 'n' : 'd')
 // v21.26：馬廄、旅館大通鋪、旅館單人房各自的房間（Claude 畫的新圖，外框兩格粗）；床的位置跟租屋的床一樣，躺下去對得上
 const rentK = h => !h.house && typeof homeK === 'function' && HOME_AT[homeK(h)] ? homeK(h) : '';
 function rentBg(h, now){ const k = rentK(h); if (!k) return false;
-  if (k === 'stable') { pR(0, 0, 100, 54, '#9a6a44'); for (let y = 5; y < 46; y += 8) pR(0, y, 100, 1, '#6a4428'); for (let x = 14; x < 100; x += 24) pR(x, 0, 1, 46, '#6a4428'); pR(0, 46, 100, 8, '#c8a050'); pR(0, 46, 100, 1, FINK);
-    hO(4, 40, 40, 8, '#e8c860'); for (let i = 0; i < 12; i++) pR(6 + i * 3, 38 + (i % 3), 1, 3, '#f4dc80');   // 稻草堆
-    hO(52, 16, 3, 5, '#f7c94a'); pR(53, 12, 1, 4, FINK);   // 油燈
-    hO(66, 12, 30, 4, '#6a4428'); hO(70, 16, 2, 30, '#6a4428'); hO(92, 16, 2, 30, '#6a4428');   // 馬欄
-    const nod = Math.floor(now / 1500) % 2; hO(74, 28, 14, 10, '#8a5a34'); hO(76, 38, 2, 8, '#8a5a34'); hO(84, 38, 2, 8, '#8a5a34'); hO(82, 19 + nod, 8, 9, '#8a5a34'); pR(86, 22 + nod, 2, 2, FINK); pR(81, 19 + nod, 2, 8, FINK); return true; }
-  if (k === 'dorm') { pR(0, 0, 100, 54, '#c8b090'); pR(0, 30, 100, 1, '#b09a78'); pR(0, 46, 100, 8, '#8a6a4a'); pR(0, 46, 100, 1, FINK); rWin(42, 2, 1);
+  if (k === 'stable') { rmStable(now); return true; }   // rooms.js
+  if (k === 'dorm') { rmBack('dorm');
     // v21.77（開發者 12/13「旅館裡的睡覺小人很奇怪」→ 草圖_大通鋪睡覺的人 選甲）：一排單人床，旁邊睡的是這週住旅館的客人，跟他同一種畫法；白天客人起床了，床空著；小孩住進來時那邊放小孩的東西
     if (!kidHere(h)) { RM('bed_rent', 56, 48); const g = S.vg && S.vg.inn && S.vg.inn[0];
       if (g && vcSleepT()) { drawSprite(ctx, vcP(g), 67, 37, true, now, { moving:false, noEmo:true }); RM('blk_rent', 69, 42); rZ(76, 12, now + 400); } }
     RM('bed_rent', 6, 48); return true; }
   rmSingle(h); return true; }   // 單人房（rooms.js）
 function rHome(h, now){
-  if (h.house) { RM('bg_house', 0, 54); rWin(74, 8); RM('pic', 34, 22); RM('bed_house', 4, 48); RM('rug', 44, 51); RM('table', 62, 48); RM('mug', 66, 38); }
+  if (h.house) { rmBack('bed'); RM('pic', 34, 22); RM('bed_house', 4, 48); RM('rug', 44, 51); RM('table', 62, 48); RM('mug', 66, 38); }
   else if (rentBg(h, now)) {}
   else { RM('bg_rent', 0, 54); rWin(74, 8, 1); RM('bed_rent', 6, 48); RM('stool', 50, 48); RM('lamp', 48, 41); RM('bucket', 66, 49);
     const d = Math.floor(now / 83) % 30; if (d < 24) pR(69, 2 + d, 1, 2, '#8cc8ec'); }   // 天花板漏水滴進水桶
@@ -3170,7 +3166,7 @@ function rLie(h, x, now, blk){ drawSprite(ctx, h, x, 37, true, now, { moving:fal
   if (pipHurt(h)) { pR(x - 7, 25, 2, 10, '#f4eee0'); pR(x - 7, 28, 1, 1, '#e84537'); } else if (pipTired(h)) pR(x - 7, 25, 2, 10, '#a8d4f0');
   RM(blk, x + 2, x === 18 ? 43 : 42); }
 function rZ(x, y, now){ const k = Math.floor(now / 250) % 3; ctx.fillStyle = '#cfd8ff'; ctx.font = '8px Cubic11, sans-serif'; ctx.fillText('z', x, y + 8 - k); if (k) { ctx.font = '10px Cubic11, sans-serif'; ctx.fillText('Z', x + 6, y + 2 - k); } }
-function rClinic(h, now){ RM('bg_clinic', 0, 54); RM('cross', 66, 22); rWin(82, 8); RM('bed_clinic', 8, 48); rLie(h, 18, now, 'blk_clinic'); RM('iv', 46, 48); RM('doctor', 62, 48); }
+function rClinic(h, now){ rmBack('clinic'); FD(potBtl('r'), 11, 13); FD(potBtl('b'), 19, 13); RM('cross', 60, 23); RM('bed_clinic', 8, 48); rLie(h, 18, now, 'blk_clinic'); RM('iv', 46, 48); RM('doctor', 62, 48); rmDimK('clinic', now); }
 // ---- 各場景 ----
 // 比腕力的力量條：外框兩格粗、中間有刻度，亮線是兩邊頂住的地方；兩端頭像
 function armBar(v, shake, flash){ const x = 20 + shake, y = 4, w = 60, hh = 7, m = Math.round(clamp(v, 0, 1) * w), K = '#3f2631';
@@ -3422,32 +3418,32 @@ const pMobile = (cx, now) => { const sw = Math.round(Math.sin(now / 500)); pR(cx
 // 每間房間：he＝他在這間做什麼（null＝空房間，鏡頭滑過去時、或從隔壁看到的一角）
 const HROOM = {
   bed(h, now){ rHome(h, now); rmDim(h, now); },
-  bath(h, now, he){ if (rentK(h) === 'stable') { rentBg(h, now); if (he) { drawSprite(ctx, h, 52, 47, false, now, { moving:false, expr:'happy', noEmo:true }); hO(60, 42, 6, 5, '#8a9ab0'); pR(60, 42, 6, 1, '#8cc8ec'); for (let i = 0; i < 3; i++) { const t = ((now / 900) + i / 3) % 1; pR(48 + i * 4, 30 + t * 10, 1, 2, '#8cc8ec'); } } return; }
-    const own = h.house; RM(own ? 'bg_house' : 'bg_rent', 0, 54); rWin(10, 8, !own);
+  bath(h, now, he){ if (rentK(h) === 'stable') { rentBg(h, now); if (he) { drawSprite(ctx, h, 52, 47, false, now, { moving:false, expr:'happy', noEmo:true }); hO(60, 42, 6, 5, '#8a9ab0'); pR(60, 42, 6, 1, '#8cc8ec'); for (let i = 0; i < 3; i++) { const t = ((now / 900) + i / 3) % 1; pR(48 + i * 4, 30 + t * 10, 1, 2, '#8cc8ec'); } } rmDim(h, now); return; }
+    const own = h.house; rmBack(own ? 'bath' : 'ibath');
     FD(FS.mirror(), 80, 30); FD(FS.sink(), 78, 50); FD(own ? FS.towelR() : FS.towelW(), 58, 26); if (!own) RM('bucket', 4, 49);
     const x = 42; if (he) drawSprite(ctx, h, x, 39, false, now, { moving:false, expr:h.mood < 35 ? 'sad' : 'happy', noEmo:true });   // 只露頭
-    FD(own ? FS.tubP() : FS.tubW(), x - (own ? 18 : 15), own ? 51 : 49);
+    FD(own ? FS.tubP() : FS.tubW(), x - (own ? 18 : 15), own ? 51 : 49); rmDimK('bath', now);
     if (he) { for (let i = 0; i < 3; i++) { const t = ((now / 1400) + i / 3) % 1; ctx.globalAlpha = .55 * (1 - t); pR(x - 8 + i * 8 + Math.round(Math.sin(t * 6 + i) * 2), 32 - t * 18, 3, 3, '#ffffff'); ctx.globalAlpha = 1; }
       if (h.mood >= 35) pNote(x + 14, 24, now); } },
-  kitchen(h, now, he){ RM('bg_house', 0, 54); rWin(74, 6);
+  kitchen(h, now, he){ rmBack('kit');
     FD(FS.stove(), 4, 50); FD(FS.shelf(), 38, 17); RM('dish', 38, 14); RM('dish', 49, 14); RM('mug', 60, 14); FD(FS.pan(), 32, 22);
     if (he === 'cook') { const f = Math.floor(now / 200) % 3; pR(12, 37, 12, 4, f ? '#e84537' : '#f7c94a'); pR(14 + f, 34, 3, 3, '#f7c94a'); pR(19 - f, 35, 3, 2, '#f7c94a'); }   // 爐火
     FD(FS.pot(), 6, 26); if (he === 'cook') { const k = Math.floor(now / 300) % 4; ctx.globalAlpha = .7; pR(10, 14 - k, 2, 2, '#ffffff'); pR(14, 12 - (k + 2) % 4, 2, 2, '#ffffff'); ctx.globalAlpha = 1; }
-    if (he === 'eat') { FD(FS.chair(), 90, 48); rMeal(h, now, 68, 48, hourOf() < 12, 76); if (hourOf() >= 12) wmMeal(90, 48, now, true, 1); return; }   // §動-村-7 v22.98：在廚房吃，跟租屋同一套（rMeal）
+    if (he === 'eat') { FD(FS.chair(), 90, 48); rMeal(h, now, 68, 48, hourOf() < 12, 76); if (hourOf() >= 12) wmMeal(90, 48, now, true, 1); rmDimK('kit', now); return; }   // §動-村-7 v22.98：在廚房吃，跟租屋同一套（rMeal）
     const x = 58; FD(FS.chair(), 90, 48); RM('table', x + 4, 48);
-    if (he === 'cook') { wmMe(58, 47, now, { left:true }); drawSprite(ctx, h, 40, 47, false, now, { moving:false, left:true, noEmo:true }); const up = Math.floor(now / 400) % 2; pR(16, 20 + up * 2, 14, 1, '#bd6c4a'); pR(15, 20 + up * 2, 1, 4, '#bd6c4a'); } },   // 拿湯勺攪
-  study(h, now, he){ RM('bg_house', 0, 54); rWin(40, 6); FD(FS.books(), 6, 50); FD(FS.books(), 74, 50);
+    if (he === 'cook') { wmMe(58, 47, now, { left:true }); drawSprite(ctx, h, 40, 47, false, now, { moving:false, left:true, noEmo:true }); const up = Math.floor(now / 400) % 2; pR(16, 20 + up * 2, 14, 1, '#bd6c4a'); pR(15, 20 + up * 2, 1, 4, '#bd6c4a'); } rmDimK('kit', now); },   // 拿湯勺攪
+  study(h, now, he){ rmBack('study'); FD(FS.books(), 6, 50); FD(FS.books(), 74, 50);
     RM('rug', 36, 51); RM('table', 46, 48); FD(FS.candle(), 62, 34); const fl = Math.floor(now / 250) % 2; pR(62, 25 - fl, 2, 3, '#f7c94a'); pR(63, 26, 1, 2, '#e84537');
-    if (he) { const x = 42; wmRead(80, now, true); drawSprite(ctx, h, x, 47, false, now, { moving:false, expr:'happy', noEmo:true }); const t = Math.floor(now / 2500) % 4 === 3; pR(x + 2, 34, 9, 7, FINK); pR(x + 3, 35, 7, 5, t ? '#f4eee0' : '#e84537'); pR(x + 4, 35, 5, 5, '#f4eee0'); pR(x + 6, 35, 1, 5, '#8b9bb4');
-      if (hx(h, 'O') >= .6 && Math.floor(now / 4000) % 3 === 0) emoAt('想到了', x, 26, now % 4000); } },
-  nursery(h, now, he){ RM('bg_house', 0, 54); rWin(74, 10); pR(0, 4, 100, 1, FINK); for (let x = 4; x < 100; x += 9) { const c = ['#e84537', '#f7c94a', '#6eaadc', '#8cc8ec'][(x / 9 | 0) % 4]; for (let j = 0; j < 3; j++) pR(x + j, 5 + j, 6 - j * 2, 1, c); }   // 彩旗
+    if (he) { const x = 42; wmRead(80, now, true); drawSprite(ctx, h, x, 47, false, now, { moving:false, expr:'happy', noEmo:true }); const t = Math.floor(now / 2500) % 4 === 3; pR(x + 2, 34, 9, 7, FINK); pR(x + 3, 35, 7, 5, t ? '#f4eee0' : '#e84537'); pR(x + 4, 35, 5, 5, '#f4eee0'); pR(x + 6, 35, 1, 5, '#8b9bb4'); }
+    rmDimK('study', now); if (he && hx(h, 'O') >= .6 && Math.floor(now / 4000) % 3 === 0) emoAt('想到了', 42, 26, now % 4000); },
+  nursery(h, now, he){ rmBack('nurs'); pR(0, 4, 100, 1, FINK); for (let x = 4; x < 100; x += 9) { const c = ['#e84537', '#f7c94a', '#6eaadc', '#8cc8ec'][(x / 9 | 0) % 4]; for (let j = 0; j < 3; j++) pR(x + j, 5 + j, 6 - j * 2, 1, c); }   // 彩旗
     RM('rug', 30, 51);
     if (he === 'sick') { RM('crib', 52, 48); pMobile(63, now); pR(57, 34, 7, 2, '#8cc8ec'); pR(57, 34, 7, 1, '#f4eee0');   // 小孩額頭敷冰毛巾
-      FD(FS.chair(), 32, 48); drawSprite(ctx, h, 42, 47, false, now, { moving:false, expr:'sad', noEmo:true }); if (Math.floor(now / 1500) % 2) pBubble(48, 6, now, '…'); RM('mug', 80, 49); return; }
+      FD(FS.chair(), 32, 48); drawSprite(ctx, h, 42, 47, false, now, { moving:false, expr:'sad', noEmo:true }); RM('mug', 80, 49); rmDimK('nurs', now); if (Math.floor(now / 1500) % 2) pBubble(48, 6, now, '…'); return; }
     RM('crib', 6, 48); pMobile(17, now); FD(FS.horse(), 74, 50);
     if (he === 'play') { const hop = Math.floor(now / 350) % 2, st = Math.floor(now / 1200) % 3; wmMe(24, 47, now, { crouch:true, expr:'happy' }); drawSprite(ctx, h, 40, 47, false, now, { moving:false, crouch:true, expr:'happy', noEmo:true }); FD(FS.kid(), 54, 50 - hop * 2);
-      FD(FS.blkB(), 62, 50); if (st > 0) FD(FS.blkR(), 62, 44); if (st > 1) FD(FS.blkY(), 62, 38); pNote(52, 28, now); return; }
-    FD(FS.blkB(), 56, 50); FD(FS.blkR(), 63, 50); FD(FS.blkY(), 59, 44); },
+      FD(FS.blkB(), 62, 50); if (st > 0) FD(FS.blkR(), 62, 44); if (st > 1) FD(FS.blkY(), 62, 38); rmDimK('nurs', now); pNote(52, 28, now); return; }
+    FD(FS.blkB(), 56, 50); FD(FS.blkR(), 63, 50); FD(FS.blkY(), 59, 44); rmDimK('nurs', now); },
 };
 // 租的房子沒有育嬰室：陪小孩玩、照顧小孩在臥室（嬰兒床在臥室）
 function rentKid(h, now, sick){ rHome(h, now);

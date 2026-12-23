@@ -19,6 +19,35 @@ const RM_BG = {
   single(P, n){ const { q, bx } = P; q(0, 0, 100, 46, '#8cb4d0'); for (let x = 2; x < 100; x += 10) { q(x, 0, 4, 46, '#9cc2da'); q(x, 0, 1, 46, '#7aa4c2'); } for (let y = 6; y < 30; y += 9) for (let x = 8 + (y % 2) * 5; x < 100; x += 10) { q(x, y, 1, 3, '#cfe4ee'); q(x - 1, y + 1, 3, 1, '#cfe4ee'); }
     P.dado(31, '#e2cfa8', '#c0a67c', '#f4e6c4', '#fff6de'); P.crown('#94603c', '#c98a5a'); P.floor(RM_WOOD); P.win(76, 10, n, ['#e8a05a', '#b8683a']);
     bx(8, 10, 13, 10, '#c98a5a'); q(10, 12, 9, 6, '#cfeaf6'); q(10, 15, 9, 3, '#6fae5a'); q(12, 13, 3, 3, '#8b9bb4'); },
+  // 旅館大通鋪：米色泥牆、深色木柱和橫樑、木板護牆，窗戶在兩張床中間
+  dorm(P, n){ const { q, bx } = P; q(0, 0, 100, 46, '#dcc49c'); [[14, 10], [22, 19], [34, 8], [72, 12], [84, 22], [94, 9], [66, 24], [8, 25]].forEach(([x, y]) => { q(x, y, 4, 1, '#c8ae84'); q(x + 1, y + 1, 4, 1, '#ead6b2'); });
+    P.dado(31, '#b8885a', '#93663f', '#cf9f6c', '#e0b47e'); q(0, 0, 100, 5, '#7a4a32'); q(0, 0, 100, 1, '#a86c48'); q(0, 5, 100, 1, FINK); [0, 95].forEach(x => { q(x, 0, 5, 46, '#7a4a32'); q(x + (x ? 0 : 4), 6, 1, 40, FINK); q(x + (x ? 1 : 0), 0, 1, 46, '#a86c48'); });
+    P.floor(['#9a6a44', '#74492e', '#b8845a', '#875a38']); P.win(42, 11, n, ['#6a9a8a', '#4c7a6c']);
+    bx(12, 13, 16, 1, '#7a4a32'); q(14, 15, 3, 2, FINK); q(22, 15, 3, 2, FINK); bx(13, 17, 5, 8, '#5a86b8'); q(13, 17, 5, 1, '#8fb8dc'); bx(22, 17, 4, 5, '#c8503f'); q(22, 17, 4, 1, '#e88a6a');   // 掛鉤：外套、圍巾
+    P.lamp(78, 13); },
+  // 馬廄：直木板牆、粗柱子、上面垂下來的乾草；馬欄和馬在 map.js（馬會點頭）
+  stable(P, n){ const { q } = P; q(0, 0, 100, 46, '#a8703f'); for (let x = 7; x < 100; x += 9) { q(x, 0, 1, 46, '#83522e'); q(x + 1, 0, 1, 46, '#bc8450'); } [[3, 18], [21, 27], [30, 12], [48, 34], [57, 24]].forEach(([x, y]) => { q(x, y, 3, 1, '#83522e'); q(x + 1, y + 2, 2, 1, '#83522e'); });
+    q(0, 0, 100, 5, '#74472a'); q(0, 0, 100, 1, '#a06a40'); q(0, 5, 100, 1, FINK); [4, 13, 25, 34].forEach((x, i) => { const w = 6 + i % 2 * 3; q(x - 1, 5, w + 2, 3, FINK); q(x, 4, w, 3, '#e8c860'); q(x + 1, 7, w - 2, 2, FINK); q(x + 2, 7, w - 4, 1, '#d0a840'); q(x + 1, 4, 2, 1, '#f8e498'); });   // 閣樓垂下來的乾草
+    q(59, 5, 7, 41, FINK); q(61, 5, 3, 41, '#74472a'); q(61, 5, 1, 41, '#a06a40');   // 柱子
+    q(0, 46, 100, 8, '#c8a050'); q(0, 46, 100, 1, FINK); q(0, 47, 100, 1, '#dcb868'); for (let i = 0; i < 22; i++) q((i * 37) % 98, 48 + (i * 5) % 5, 3, 1, i % 3 ? '#e4c678' : '#a8803a'); },
+  // 買的房子・臥室：淡綠葉子壁紙、奶油護牆板、紅窗簾
+  bed(P, n){ const { q } = P; q(0, 0, 100, 46, '#b4cc9c'); for (let x = 0; x < 100; x += 12) { q(x, 0, 5, 46, '#c0d6aa'); q(x, 0, 1, 46, '#a2bc8a'); } for (let y = 7; y < 30; y += 10) for (let x = 8 + (y % 4 ? 6 : 0); x < 100; x += 12) { q(x, y, 1, 4, '#7fa468'); q(x - 1, y, 1, 2, '#8fb478'); q(x + 1, y + 1, 1, 2, '#8fb478'); }
+    P.dado(31, '#f0e2c4', '#cdb890', '#fff4da', '#ffffff'); P.crown('#a8683f', '#dc9c68'); P.floor(RM_WOOD); P.win(77, 10, n, ['#d85a4a', '#a83c34']); P.lamp(61, 13); },
+  // 買的房子・廚房：奶油黃牆、藍白磁磚、陶土地磚
+  kit(P, n){ const { q } = P; q(0, 0, 100, 46, '#f2d69a'); for (let x = 4; x < 100; x += 12) q(x, 3, 1, 22, '#e4c482'); q(0, 25, 100, 21, '#eef4f4'); q(0, 24, 100, 1, FINK); q(0, 25, 100, 1, '#ffffff'); for (let y = 26, j = 0; y < 46; y += 7, j++) { q(0, y + 6, 100, 1, '#c0d4dc'); for (let x = 6; x < 100; x += 7) q(x, y, 1, 6, '#c0d4dc'); for (let x = (j % 2) * 7; x < 100; x += 14) { q(x + 2, y + 1, 2, 4, '#8cc0dc'); q(x + 1, y + 2, 4, 2, '#8cc0dc'); } }
+    P.crown('#a8683f', '#dc9c68'); P.tileFloor('#cc7a50', '#b8643e'); P.win(77, 9, n, ['#6aa0c8', '#4a7aa8']); },
+  // 買的房子・浴室：水藍磁磚、藍白地磚
+  bath(P, n){ const { q } = P; q(0, 0, 100, 46, '#f4ecd8'); for (let x = 5; x < 100; x += 10) q(x, 3, 1, 14, '#e4d8bc'); q(0, 18, 100, 28, '#a8d8dc'); q(0, 16, 100, 2, '#5a9cb0'); q(0, 15, 100, 1, FINK); for (let y = 18, j = 0; y < 46; y += 6, j++) { q(0, y + 5, 100, 1, '#88bcc4'); for (let x = (j % 2) * 5; x < 100; x += 10) { q(x, y, 1, 5, '#88bcc4'); q(x + 1, y, 3, 1, '#c8ecee'); } }
+    P.crown('#a8683f', '#dc9c68'); P.tileFloor('#e8f0f2', '#7fb0c8'); P.win(12, 8, n, ['#f4eee0', '#d0c8b4']); P.lamp(40, 9); },
+  // 旅館、租屋的浴室：木板牆、石頭地
+  ibath(P, n){ const { q } = P; q(0, 0, 100, 46, '#c89a68'); for (let y = 9; y < 46; y += 7) { q(0, y, 100, 1, '#a67848'); q(0, y + 1, 100, 1, '#d8ac7a'); for (let x = (y % 2) * 17 + 9; x < 100; x += 34) q(x, y - 6, 1, 6, '#a67848'); } P.crown('#7a4a32', '#a86c48'); P.tileFloor('#a8b0b8', '#8c96a2'); P.win(12, 10, n); P.lamp(40, 10); },
+  // 買的房子・書房：深綠壁紙、深木護牆板
+  study(P, n){ const { q } = P; q(0, 0, 100, 46, '#5f8a78'); for (let x = 0; x < 100; x += 8) { q(x, 0, 1, 46, '#54796a'); q(x + 1, 0, 1, 46, '#6c9886'); } P.dado(31, '#9a6242', '#74442e', '#b87c56', '#cc9068'); P.crown('#7a4a32', '#a86c48'); P.floor(['#8a5a3c', '#643c28', '#a8744e', '#784a30']); P.win(42, 8, n, ['#d8a848', '#a87c2c']); },
+  // 買的房子・育嬰室：淡藍星星壁紙、白護牆板、黃窗簾
+  nurs(P, n){ const { q } = P; q(0, 0, 100, 46, '#c4cdf0'); for (let x = 0; x < 100; x += 14) q(x, 0, 6, 46, '#d0d8f6'); for (let y = 12; y < 30; y += 8) for (let x = 5 + (y % 3) * 4; x < 100; x += 14) { q(x, y, 1, 3, '#fff3b8'); q(x - 1, y + 1, 3, 1, '#fff3b8'); } P.dado(31, '#f4eee6', '#d0c4b8', '#ffffff', '#ffffff'); P.floor(['#d49a68', '#a86c44', '#ecb684', '#bc8252']); P.win(77, 13, n, ['#f7c94a', '#d0982c']); P.lamp(63, 14); },
+  // 診所：薄荷綠牆、白磁磚，床頭架子放藥水和一盞燈
+  clinic(P, n){ const { q } = P; q(0, 0, 100, 46, '#cfe8dc'); for (let x = 4; x < 100; x += 10) { q(x, 0, 1, 46, '#bcd8ca'); q(x + 1, 0, 4, 46, '#d8eee4'); } q(0, 27, 100, 19, '#f2f6f6'); q(0, 25, 100, 2, '#7fb8a0'); q(0, 24, 100, 1, FINK); for (let y = 27, j = 0; y < 46; y += 6, j++) { q(0, y + 5, 100, 1, '#d0dcde'); for (let x = 4 + (j % 2) * 4; x < 100; x += 8) q(x, y, 1, 5, '#d0dcde'); }
+    P.crown('#6aa48a', '#94c8b0'); P.tileFloor('#dce6e8', '#b4c8cc'); P.win(81, 9, n); P.shelf(9, 15, 24); P.lamp(28, 8); },
 };
 function rmCv(k){ const n = rNight() ? 1 : 0, ck = k + n; if (RMC[ck]) return RMC[ck]; const c = document.createElement('canvas'); c.width = 100; c.height = 54; RM_BG[k](rmPen(c.getContext('2d')), n); return RMC[ck] = c; }
 const rmBack = k => ctx.drawImage(rmCv(k), 0, 0);
@@ -33,6 +62,12 @@ function rmSingle(h){ rmBack('single'); if (!Object.keys(h.hob || {}).some(k => 
 // a＝暗多少、w＝燈的暖色多少、L＝[燈的 x, y, 照多遠]
 const RM_LIT = {
   single:{ a:.42, w:.08, L:[[64, 28, 36], [88, 36, 22]] }, singleZ:{ a:.5, w:.13, L:[[64, 29, 22]] },
+  dorm:{ a:.42, w:.08, L:[[80, 16, 40], [44, 38, 26]] }, dormZ:{ a:.5, w:.12, L:[[80, 16, 20]] },
+  stable:{ a:.42, w:.09, L:[[54, 19, 36], [40, 42, 20]] }, stableZ:{ a:.5, w:.13, L:[[54, 19, 22]] },
+  bed:{ a:.42, w:.08, L:[[63, 16, 40], [58, 40, 24]] }, bedZ:{ a:.5, w:.12, L:[[63, 16, 20]] },
+  kit:{ a:.34, w:.07, L:[[18, 38, 32], [66, 26, 40]] }, bath:{ a:.34, w:.06, L:[[42, 12, 40], [44, 36, 26]] },
+  study:{ a:.42, w:.09, L:[[63, 28, 38], [40, 40, 22]] }, nurs:{ a:.34, w:.07, L:[[65, 17, 42], [44, 38, 30]] },
+  clinic:{ a:.36, w:.06, L:[[30, 12, 36], [68, 38, 24]] },
 };
 function rmDimK(k, now){ const o = RM_LIT[k]; if (!o || !rNight()) return; const f = Math.floor(now / 300) % 2, ck = k + f; let c = RMC_LIT[ck];
   if (!c) { c = document.createElement('canvas'); c.width = 100; c.height = 54; const g = c.getContext('2d'), disc = (x, y, r) => { for (let j = -r; j <= r; j++) { const w = Math.round(Math.sqrt(r * r - j * j)); g.fillRect(x - w, y + j, w * 2 + 1, 1); } }, L = o.L.map(([x, y, r]) => [x, y, r + f]);
@@ -41,3 +76,17 @@ function rmDimK(k, now){ const o = RM_LIT[k]; if (!o || !rNight()) return; const
   ctx.drawImage(c, 0, 0); }
 // 他住的那一間（臥室）：z＝睡著了，只留一盞小燈
 const rmDim = (h, now, z) => rmDimK((h.house ? 'bed' : rentK(h)) + (z ? 'Z' : ''), now);
+// 馬廄裡的馬：從欄杆後面探出頭，朝左看他；顏色跟遊戲裡的栗色馬一樣
+const rmHorse = () => furn('rmHorse', 26, 32, (s, r) => { const B = '#bd6c4a', L = '#eaa56c', D = '#763b36';
+  for (let y = 6; y < 32; y++) r(10 + Math.round((y - 6) * .1), y, 7 + Math.round((y - 6) * .32), 1, B);   // 脖子
+  r(7, 4, 10, 8, B); r(3, 7, 6, 7, B); r(0, 10, 6, 6, L); r(3, 7, 5, 2, L); r(7, 4, 6, 1, L); r(0, 15, 6, 1, D); r(1, 12, 1, 1, FINK); r(9, 1, 3, 4, B); r(10, 2, 1, 2, D); r(14, 1, 3, 4, B);   // 臉、鼻子、耳朵
+  r(8, 7, 2, 2, FINK); r(8, 7, 1, 1, '#ffffff'); r(6, 5, 2, 8, '#e84537'); r(8, 11, 6, 1, '#e84537');   // 眼睛、韁繩
+  for (let y = 3; y < 30; y++) r(16 + Math.round(Math.max(0, y - 6) * .4), y, 3 + (y >> 2) % 2, 1, y % 5 ? '#6a4030' : '#8a5a44');   // 鬃毛
+});
+// 馬廄：稻草堆、油燈、馬欄；馬會點頭
+function rmStable(now){ rmBack('stable');
+  hO(4, 40, 40, 8, '#e8c860'); pR(4, 40, 40, 1, '#f8e498'); for (let i = 0; i < 9; i++) pR(7 + i * 4, 42 + (i * 2) % 5, 3, 1, i % 2 ? '#d0a840' : '#f8e498'); for (let i = 0; i < 9; i++) pR(6 + i * 4, 36 + i % 2, 1, 2, '#e8c860');   // 稻草床
+  pR(53, 6, 1, 8, FINK); hO(51, 16, 5, 6, '#f7c94a'); pR(51, 16, 5, 2, '#fff3a0');   // 油燈
+  pR(66, 8, 34, 38, '#5a3824'); pR(66, 8, 34, 2, '#432819');   // 馬欄裡面
+  const nod = Math.floor(now / 1500) % 2; ctx.save(); ctx.beginPath(); ctx.rect(66, 8, 34, 38); ctx.clip(); FD(rmHorse(), 71, 44 + nod); ctx.restore();
+  pR(64, 32, 36, 14, FINK); [34, 40].forEach(y => { pR(66, y, 34, 4, '#a8703f'); pR(66, y, 34, 1, '#d09a5e'); }); pR(80, 33, 6, 13, FINK); pR(82, 33, 2, 13, '#c98a4a'); }   // 欄杆
