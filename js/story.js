@@ -65,7 +65,8 @@ const stSad = w => typeof w.happy === 'number' ? w.happy < 40 : !w.happy;   // �
 const stRec = () => { const h = H(), W = S.wall || [], sad = W.filter(stSad).length, f = (h.st || {}).forced || 0;
   let s = (h.trust >= 70 ? 1 : 0) + (sad <= 1 ? 1 : 0) - (f >= 10 ? 1 : 0) - (sad >= 3 ? 1 : 0) - (h.trust < 40 ? 1 : 0); return { s, sad, f, n:W.length, tr:h.trust }; };
 const stGEnd = (i, r) => r.s <= -1 ? 1 : i === 0 && r.s >= 1 ? 0 : 2;   // 被遺忘的勇者走到哪個結局：0 勸回他、1 他帶走了勇者、2 兩不相欠
-const stRecTxt = (r = stRec()) => { return `硬排他去危險的地方 ${r.f} 次、送走 ${r.n} 位勇者` + (r.n ? `、其中 ${r.sad} 位是難過離開的` : ''); };   // 第一代還沒送走過人，不講難過離開
+const stGWhy = r => r.tr < 40 ? 0 : r.sad >= 3 ? 1 : 2, STG_WARN = ['你的勇者很不信任你。', '你送走的人，好幾位都是難過離開的。', '你太常把他往危險的地方送。'];   // 紀錄很差是因為哪一件：信任太低、難過離開太多、硬排太多
+const stRecTxt = (r = stRec()) => { return `硬排他去危險的地方 ${r.f} 次` + (r.n ? `、送走 ${r.n} 位勇者、其中 ${r.sad} 位是難過離開的` : ''); };   // 第一代還沒送走過人，不講難過離開
 const stLedger = () => { const W = S.wall || []; return W.length ? W.slice(-3).map(w => `「第 ${w.gen} 代・${w.name}」`).join('、') : `「第 ${H().gen} 代・${H().name}」`; };
 const STORY = {
   vil:{ n:'鐵匠的秘密', who:'鐵匠', tr:'閉眼劍柄', start:'鐵匠把你拉到爐子後面：「有件事想拜託你們，不走公會。我有個老客人，每隔十年來一次，不留名字，付的是舊王國的金幣……」',
@@ -161,7 +162,7 @@ const STORY = {
       { n:'盯上', z:6, c:2, need:[['cell', 6, 2]], wait:3, warn:1,
         q:{ t:'他找上我了。他問我：「你的經紀人會讓你活到老嗎？」', o:['你怎麼回答？', '不要回答他', '假裝考慮看看'], r:() => [stRec().s >= 0 ? '我說會。他沉默了很久' : '我說……我不知道', '我轉頭就走', '他說他會再來'], ev:[[], [], []], cl:['他在問你的勇者', '你的勇者沒有回答', '他會再來'] } },
       { n:'面對他', z:6, c:3, need:[['cell', 6, 3]], wait:3, last:1, final:1,
-        q:{ t:() => `他拿出你這幾代的紀錄念給我聽：${stRecTxt()}。老闆，你有什麼要說的？`, o:['我承認，但我在改', '我不需要跟你解釋', '……'], r:['他看著你：「是嗎。」', '他冷笑了一聲', '他等你開口'], ev:[[], [], []], cl:['你承認了', '你不肯解釋', '你什麼都沒說'] },
+        q:{ t:() => `他拿出你${(S.wall || []).length ? '這幾代' : '帶我'}的紀錄念給我聽：${stRecTxt()}。老闆，你有什麼要說的？`, o:['我承認，但我在改', '我不需要跟你解釋', '……'], r:['他看著你：「是嗎。」', '他冷笑了一聲', '他等你開口'], ev:[[], [], []], cl:['你承認了', '你不肯解釋', '你什麼都沒說'] },
         q2:{ t:'（他看著你：「最後一次。你要我怎麼做？」）', o:['回來吧，跟我們一起', '你走吧', '……我不會讓你帶走他'], r:['', '', ''], ev:[[], [], []], cl:['', '', ''] } } ] } };
 const ST_TR = { vil:['被偷襲時先察覺（路上遇怪少一半）', '強化成功率高一點', '開寶箱比較容易成功'], mer:['賣素材多一成', '商會的案子報酬多一點', '找地下勢力便宜三成'],
   under:['被偷襲的機會少一點', '每個月壓力少一點', '地下勢力多帶回一件案子'], out:['瀕死時比較容易撐下來', '睡覺時體力多回一成', '每個月心情好一點'],
@@ -176,6 +177,7 @@ function stS(k){ S.story = S.story || {}; const h = H(); let s = S.story[k];
   if (k === 'out' && !s.clv) { s.clv = 1; [[0, '貝殼貼在耳邊，聽得到有人在睡覺的呼吸'], [0, '聲音一直跟著他'], [0, '貝殼在你這裡'], [1, '徽章上是你事務所以前的名字'], [1, '冰裡的人還活著'], [1, '徽章在你這裡']].forEach(([c, x], i) => (s.cl || []).forEach(o => { if (o.ch === c && o.t === x) o.t = stTxt(STORY.out.ch[c].q.cl)[i % 3]; })); }   // 舊存檔案件簿裡的舊句子換成現在的
   if (k === 'noble' && s.ev.includes('伯爵的家徽')) s.ev = s.ev.map(e => e === '伯爵的家徽' ? '伯爵的請帖' : e);   // §故-2-3-演伯：舊存檔的證物改名，跟最後的寶物分開
   if (k === 'noble') (s.cl || []).forEach(o => { if (o.ch === 1 && o.t === '懷錶裡藏著照片') o.t = '懷錶裡藏著半張照片'; });
+  if (k === 'guild' && !s.clv) { s.clv = 1; [[0, '刻痕的日期是一百二十年前'], [0, '牆上的名字被鏟掉了'], [0, '你偷偷看過那面牆'], [2, '血跡往深處去'], [2, '那把劍回到你手上']].forEach(([c, x]) => (s.cl || []).forEach(o => { if (o.ch === c && o.t === x && o.p != null) o.t = stTxt(STORY.guild.ch[c].q.cl)[o.p]; })); }   // §故-2-3-演公：舊存檔案件簿裡的舊句子換成現在的
   if ((k === 'noble' || k === 'guild') && s.on && !s.op && !s.bk && typeof stvSit === 'function' && stvSit(k, s.ch)) { s.op = 1; s.cur = []; stvQue(s); const mine = q => q && q.key === 'story' && q.data && q.data.k === k; if (S.qq) S.qq = S.qq.filter(q => !mine(q)); if (mine(S.q)) S.q = null; }   // 舊存檔停在伯爵、公會的問題框：改成「！」，從那一章的開頭演
   return s; }
 // §故-2-3-演：結局的紀錄和改送的錢等演完才給；還沒看就換了勇者，換人時補上，不會不見
@@ -252,7 +254,8 @@ function stDone(k, win){ const h = H(), s = stS(k), D = STORY[k], c = D.ch[s.ch]
 function stEnd(k){ const h = H(), s = stS(k), D = STORY[k], c = D.ch[s.ch]; let e = s.ans[s.ans.length - 1];
   if (c.final) { e = stGEnd(e, s.rc || stRec()); if (s.bk) s.bk.e = e; } s.rc = null;
   s.end = e; s.ch++; s.ends.push({ gen:h.gen, name:h.name, e });
-  const t = c.final ? ['他把劍交給你，說他叫阿遠。', `他帶走了${h.name}。牆上只留下一句：「你還是沒變。」`, '他走了，說會一直看著你。'][e] : stTxt(c.q2.r)[e];
+  const n0 = stS('noble');   // 在伯爵家想起過名字的，是你先喊他
+  const t = c.final ? [n0.end === 0 && n0.ch > 4 && !n0.bk ? '他把劍交給你，走進了事務所。' : '他把劍交給你，說他叫阿遠。', `他帶走了${h.name}。牆上只留下一句：「你還是沒變。」`, '他走了，說會一直看著你。'][e] : stTxt(c.q2.r)[e];
   const b = s.bk, out = (...m) => { if (b) (b.ms = b.ms || []).push(m); else ev(...m); };   // §故-2-3-演：有動畫的，結局和寶物等演完才寫
   out(e === 1 && c.final ? 'bad' : 'good', '結局', `「${D.n}」結局：${ST_END[k][e]}。${t}`); if (!offline && !b) say(e === 1 && c.final ? '……老闆，對不起' : pickS(['結束了……吧', '這件事我會一直記得', '原來是這樣']));
   logLife(`走完故事「${D.n}」${b ? '' : `（${ST_END[k][e]}）`}`);
