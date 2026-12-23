@@ -79,7 +79,7 @@ const LFE_OUTMS = 350;
 function scnDark(k){ if (offline) return; let d = $('scnFade'); if (!d) { scnFade(); d = $('scnFade'); } d.style.transition = 'none'; d.style.opacity = String(Math.max(0, Math.min(1, k))); }
 function lfeTick(){ const now = performance.now(), dt = Math.min(.1, (now - (LFE_LT || now)) / 1000); LFE_LT = now; const L = LFE; if (!L || !S) return;
   const h = H(); if (!h || offline) { lfeEnd(1); return; }
-  if (!L.end && !(L.k === 'f9news' && h.act === 'bed') /* §I4-9：報紙是送給你的，他躺著也演 */ && !(L.k === 'elder' && !L.it.here && h.act === 'bed') /* §J4-6：他住院時，你和前代兩個人照樣喝茶 */ && ['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act)) { lfeEnd(1); return; }
+  if (!L.end && !(L.k === 'f9news' && h.act === 'bed') /* §I4-10：報紙是送給你的，他躺著也演 */ && !(L.k === 'elder' && !L.it.here && h.act === 'bed') /* §J4-6：他住院時，你和前代兩個人照樣喝茶 */ && ['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act)) { lfeEnd(1); return; }
   const D0 = LFED[L.k].dur(L); if (!lfeRun(L.end)) { if (!L.end && D0 - L.c < LFE_OUTMS) scnDark(0); return; } L.c += dt * 1000; const left = D0 - L.c; if (!L.end && left < LFE_OUTMS) scnDark(1 - Math.max(0, left) / LFE_OUTMS); if (left <= 0) lfeEnd(); }
 setInterval(() => { try { if (S && S.cf && !offline && !cfWait()) cfDone(); lfePend(); } catch (e) { console.error(e); } }, 500);
 { const hook = () => { if (typeof slowMul !== 'function' || slowMul.lv) return false; if (typeof rdTick === 'function' && !slowMul.raid) return false;

@@ -1,4 +1,4 @@
-// §I4-9 第五批新動畫 8 項（方絢 12/22「三種全部做，照建議先後」；12/23 看過影片和事件順序表選「可以，全部做進遊戲」）
+// §I4-10 第五批新動畫 8 項（方絢 12/22「三種全部做，照建議先後」；12/23 看過影片和事件順序表選「可以，全部做進遊戲」）
 //   要停一下看的：① 生日（f9bday）② 心願達成（TS：wish）③ 醜聞號外（f9news）④ 過年煙火（f9year）
 //   在村子裡自己發生的：⑤ 下雨 ⑥ 早上開店、傍晚點路燈 ⑦ 冬天堆雪人 ⑧ 貓睡屋頂、狗跟著他
 //   只管畫面，不改數值；沿用 feel.js～feel8.js 的小工具（要接在 feel8.js 後面）
@@ -127,28 +127,30 @@ function f9CatRoof(x, y, now){ const c = now % 9000, st = c > 7600; if (st) { co
 function f9DogBy(x, y, now, mv, left, joy){ flSh(x, y, 7, .2); const f = mv ? Math.floor(now / 120) % 2 : 2, b = mv ? f : joy ? flHop(now % 760, 6)[0] : 0; flPut2(f9Dog(f), x, y + 1 - b, f === 2 ? !left : left); if (!mv) { const w = Math.floor(now / 90) % 2, d = left ? 1 : -1; f9Paw(x + d * 4 + (d > 0 ? 0 : -2) + (w ? d : 0), y - 6 - (w ? 1 : 0) - b, 2, 4, '#c08a54'); if (Math.floor(now / 500) % 2) flPx(x - d * 4, y - 3 - b, 2, 2, '#ff8fa8'); } else f6Dust(x + (left ? 5 : -5), y, now % 340, 0, 2); }
 
 // ---------- 村子裡什麼時候發生（只看時間和天氣；重新整理會重來，不寫進存檔） ----------
+let F9_CK = 0;   // 這些小事自己的時鐘：暫停、他在問你話就停；開快轉跟著快一點
 let F9_A = 1, F9_PT = 0, F9_DOG = null, F9_DW = -1;
 const f9Out = h => !!h && heroMap(h) === 'vil' && !heroHidden(h) && V.x != null && !V.inside && !V.st && !V.pk && (V.t || 0) === 0 && !V.exiting;   // 他在大街上
 const f9Seen = x => cam.x < VW + 60 && f9See(x);
 // 今天這件開始了沒：到了時間、看得到那裡才開始，照真實秒數演；沒看到開頭的就不補演（回傳 -1）
-function f9Run(k, a, b, x, now){ const s = F9_ST[k], w = dk(); if (s && s.w === w) return now - s.t; const hr = hourOf(); if (!(hr >= a && hr < b && F9_A > .9 && f9Seen(x))) return -1; F9_ST[k] = { w, t:now }; return 0; }
+function f9Run(k, a, b, x, now){ const s = F9_ST[k], w = dk(); if (s && s.w === w) return F9_CK - s.t; const hr = hourOf(); if (!(hr >= a && hr < b && F9_A > .9 && f9Seen(x))) return -1; F9_ST[k] = { w, t:F9_CK }; return 0; }
 const f9Lamps = () => VPROPS.filter(p => p[1] === 'lamp').map(p => p[0]).sort((a, b) => a - b);
-function f9Lit(x){ const s = F9_ST['lamp' + x]; return s && s.w === dk() && hourOf() >= 17 ? performance.now() - s.t >= 3700 : hourOf() >= lampHr(x); }
+function f9Lit(x){ const s = F9_ST['lamp' + x]; return s && s.w === dk() && hourOf() >= 17 && hourOf() < lampHr(x) + .5 /* 再晚一定亮 */ ? F9_CK - s.t >= 3700 : hourOf() >= lampHr(x); }
 // 雨、雪停了慢慢淡掉
 function f9Wk(k, on, now, dt){ const s = F9_ST[k] || (F9_ST[k] = { a:0, t:now }); if (on && s.a <= 0) s.t = now; s.a = Math.max(0, Math.min(1, s.a + (on ? dt : -dt) / 900)); return s; }
 function f9Back(now){ if (offline || !S || cam.x > VW + 260) return; const hr = hourOf();
   const O = VSLOTS.find(b => b.k === 'inn'), c = flK(hr, 7, 7.4) * (1 - flK(hr, 18, 18.4)) * (clearSky() ? 1 : 0); if (O && O.r && c > 0) flA(c, () => f9CatRoof(O.r[0] + O.r[2] * .7, O.r[1] + 10, now));
-  ['shop', 'tailor'].forEach((k, i) => { const X = VD[k]; if (X == null || !f9Seen(X)) return; const el = f9Run('open_' + k, 7, 7.6, X, now), a = 1 - flK(hr, 19.5, 19.9); if (el >= 0 && el < 12700) flA(F9_A, () => f9Shop(X, now, el, lfeGen(i ? 4 : 1))); else if (a > 0 && (el >= 0 || hr >= 7.6)) flA(a, () => f9Bd(X + 26, V_WALK - 4, 1e6)); }); }
-function f9Front(now){ const dt = Math.min(100, now - (F9_PT || now)); F9_PT = now; if (offline || !S || cam.x > VW + 260) { F9_DOG = null; return; } const h = H(), hr = hourOf(), busy = LFE || TS && TS.vil || typeof VRAID !== 'undefined' && VRAID || S.tourShow;   // 別的演出在演：這些人先讓開
-  F9_A = Math.max(0, Math.min(1, F9_A + (busy ? -dt : dt) / 300)); if (F8H === f9Look) F8H = null;
+  ['shop', 'tailor'].forEach((k, i) => { const X = VD[k]; if (X == null || !f9Seen(X)) return; const el = f9Run('open_' + k, 7, 7.6, X, now), a = 1 - flK(hr, 19.5, 19.9); if (el >= 0 && el < 12700 && hr < 15) flA(F9_A, () => f9Shop(X, now, el, lfeGen(i ? 4 : 1))); else if (a > 0 && (el >= 0 || hr >= 7.6)) flA(a, () => f9Bd(X + 26, V_WALK - 4, 1e6)); }); }
+function f9Front(now){ const dt = Math.min(100, now - (F9_PT || now)); F9_PT = now; if (!S.paused && G_MUL > 0) F9_CK += dt * Math.max(1, Math.min(3, G_MUL)); if (offline || !S || cam.x > VW + 260) { F9_DOG = null; return; } const h = H(), hr = hourOf(), busy = LFE || TS && TS.vil || typeof VRAID !== 'undefined' && VRAID || S.tourShow;   // 別的演出在演：這些人先讓開
+  F9_A = Math.max(0, Math.min(1, F9_A + (busy ? -dt : dt) / 300));
   const day = (a, b) => flK(hr, a, a + .3) * (1 - flK(hr, b - .3, b)), R = f9Wk('rain', f9Wx(), now, dt), N = f9Wk('snow', f9Sn(), now, dt);
   if (N.a > 0) f9Bank(now, N.a);
   f9Lamps().forEach((x, i) => { const g = lampHr(x), el = f9Run('lamp' + x, g - .6, g, x, now); if (el >= 0) flA(F9_A, () => f9Lamp(x, now, el, lfeGen(i))); });
   if (R.a > 0) [VD.stage, VD.guild, VD.inn].forEach((X, i) => { if (X != null && f9Seen(X)) flA(R.a, () => f9Rain(X, now, now - R.t + i * 3700, F9_A * day(7, 21), F9_A * day(8, 18))); });
-  if (N.a > 0 && VD.stage != null && f9Seen(VD.stage)) { const X = VD.stage, el = f9Run('snowkid', 9, 16, X, now), out = f9Out(h), B = F9_ST.big, w = dk(); if (el >= 9000 && day(9, 17) === 1 && out && F9_A === 1 && !(B && B.w === w) && V.x > X + 40 && V.x < X + 76 && !lfeBusy() && !S.q) F9_ST.big = { w, t:now };
-    const big = F9_ST.big && F9_ST.big.w === w ? now - F9_ST.big.t : -1; if (el >= 0 || hr >= 16) flA(N.a, () => f9Snow(X, now, el >= 0 ? el : 1e6, out ? V.x : null, big, F9_A * day(9, 17))); if (out && lfeIn(big, 850, 2100) && !F8H) F8H = f9Look; }
+  if (N.a > 0 && VD.stage != null && f9Seen(VD.stage)) { const X = VD.stage, el = f9Run('snowkid', 9, 16, X, now), out = f9Out(h), B = F9_ST.big, w = dk(); if (el >= 9000 && day(9, 17) === 1 && out && F9_A === 1 && !(B && B.w === w) && V.x > X + 40 && V.x < X + 76 && !lfeBusy() && !S.q) F9_ST.big = { w, t:F9_CK };
+    const big = F9_ST.big && F9_ST.big.w === w ? F9_CK - F9_ST.big.t : -1; if (el >= 0 || hr >= 16) flA(N.a, () => f9Snow(X, now, el >= 0 ? el : 1e6, out ? V.x : null, big, F9_A * day(9, 17))); }
   f9DogTick(h, now, dt, hr, busy); }
-const f9Look = () => { const e = performance.now() - F9_ST.big.t; return { left:true, sq:e < 1050 ? 2 : 0, hop:lfeIn(e, 1050, 1600) ? flHop(e - 1050, 5) : [0, 0], expr:'surprise' }; };   // 被雪球丟到：縮一下、轉頭看
+const f9Look = () => { const B = F9_ST.big, e = B && B.w === dk() && !S.paused ? F9_CK - B.t : -1; if (!lfeIn(e, 850, 2100) || !f9Out(H())) return null; return { left:true, sq:e < 1050 ? 2 : 0, hop:lfeIn(e, 1050, 1600) ? flHop(e - 1050, 5) : [0, 0], expr:'surprise' }; };   // 被雪球丟到：縮一下、轉頭看
+{ const g0 = F8H; F8H = (h, o, n) => (g0 && g0(h, o, n)) || f9Look(); }   // 顧小孩的姿勢先（feel8.js），沒有才看是不是被雪球丟到
 // 狗：十天有六天會來；從後面追上他，跟著走一段，他停下來就坐下搖尾巴，跟夠了自己跑走
 function f9DogTick(h, now, dt, hr, busy){ const w = dk(), ok = f9Out(h) && !busy && !f9Wx() && !f9Sn() && !h.horse /* 他有馬跟著 */ && hr < 19;
   if (!F9_DOG) { if (!ok || F9_DW === w || hr < 9 || hr > 17.5 || !V.mv || flR(w % 997 + 11) > .6) return; const d = V.left ? 1 : -1, x = V.x + d * (180 / cam.z + 16); F9_DW = w; if (x < 20 || x > VW - 20) { F9_DW = -1; return; } F9_DOG = { x, t:0, go:0, l:d > 0 }; }
@@ -163,23 +165,26 @@ function f9DogTick(h, now, dt, hr, busy){ const w = dk(), ok = f9Out(h) && !busy
 // 該算的當下就算完，只有訊息（和報紙那一頁、年終卡）等演完才出。記在 S.f9P（重新整理不會不見）；演完、按跳過、等太久、離線回來都會寫出來，而且只寫一次
 Object.assign(LFE_ME, { f9bday:n => `幫${n}過生日`, f9news:() => '在看報紙', f9year:n => `跟${n}一起看煙火` });
 const F9_GONE = ['dead', 'retired', 'left', 'dying'], f9Bad = h => h.act === 'bed' || h.bedDays > 0 || !!h.hw || famGrief(h);   // 受傷躺著、家裡剛有人過世：不慶祝
-function f9Hold(k, d){ const h = H(); if (offline || !h || F9_GONE.includes(h.act) || typeof t1Safe === 'function' && t1Safe() /* 新手期照教學走，不插進來演 */ || k === 'f9bday' && f9Bad(h) || (S.f9P || []).some(x => x.k === k)) return false;
+function f9Hold(k, d){ const h = H(); if (offline || !h || F9_GONE.includes(h.act) || typeof t1Safe === 'function' && t1Safe() /* 新手期照教學走，不插進來演 */ || k === 'f9bday' && f9Bad(h) || k === 'f9wish' && famGrief(h) || k !== 'f9news' /* 兩件醜聞：照先後排 */ && (S.f9P || []).some(x => x.k === k)) return false;
   S.f9P = (S.f9P || []).concat(Object.assign({ k, hid:h.gen }, d)); return true; }
 function f9Say(e){ if (!S.f9P || !S.f9P.includes(e)) return; S.f9P = S.f9P.filter(x => x !== e);
-  if (e.k === 'f9bday') sys(e.t); else if (e.k === 'f9wish') { ev('good', '心願達成', e.t); if (e.s && !offline) say(e.s); } else { ev(...e.e); ask(...e.a); } if (!offline) { save(); renderAll(); } }
+  if (e.l) logLife(e.l); if (e.k === 'f9bday') sysSee(e.t); else if (e.k === 'f9wish') { ev('good', '心願達成', e.t); if (e.s && !offline) say(e.s); } else { ev(...e.e); ask(...e.a); } if (!offline) { save(); renderAll(); } }
 function f9Tick(){ if (!S || offline) return; const h = H(); if (!h) return; f9YrTick(h); if (!S.f9P || !S.f9P.length) return; const w = dk(), hr = hourOf();
-  S.f9P.slice().forEach(e => { if (e.hid !== h.gen || F9_GONE.includes(h.act)) { S.f9P = S.f9P.filter(x => x !== e); return; }   // 換人了、他不在了：不寫
-    if (e.at == null) e.at = w; if (LFE && LFE.k === e.k || TS && TS.k === e.k) return; const late = e.off || w > e.at + (e.k === 'f9bday' ? 2 : e.k === 'f9wish' ? 1 : 0);
+  S.f9P.slice().forEach(e => { if (h.act === 'dying' && e.hid === h.gen) return;   // 快撐不住了：先留著，救回來再演
+    if (e.hid !== h.gen || F9_GONE.includes(h.act)) { S.f9P = S.f9P.filter(x => x !== e); if (e.k === 'f9news' && e.hid === h.gen) ev(...e.e); return; }   // 換人了、他不在了：不演；醜聞已經扣了名聲，還是寫一行
+    if (e.at == null) { e.at = w; e.h = hr; } if (LFE && LFE.k === e.k || TS && TS.k === e.k) return; const late = e.off || (e.k === 'f9wish' ? w * 24 + hr > e.at * 24 + (e.h ?? 6) + 24 : w > e.at + (e.k === 'f9bday' ? 1 : 0));   // 生日等兩個晚上、心願等一天、號外當天
+   
     if (e.k === 'f9bday') { if (late || f9Bad(h)) return f9Say(e); if (hr >= 18 && hr < 22.3 && !(V.t || 0) && lfeCanShow(h) && lfeRun() && !isAsleep() && !bagFxOn() && lfeMe() && !f4Wait() && !lfeDue() && S.f4Wk !== w) lfeStart({ k:e.k, at:w, hid:h.gen }, 0); }
     else if (e.k === 'f9wish') { if (late) return f9Say(e); if (!LFE && !lfeDue() && !bagFxOn() && !h.hw && !(typeof BUB !== 'undefined' && BUB.cur) /* 有人在說話：等他講完，圖才不會被蓋住 */ && tfCanShow(h)) f9Wish(e.w); }
     else if (!S.q && !(S.bq && S.bq.open) && lfeRun()) { if (late) return f9Say(e); if (!LFE && hr >= 7 && hr < 21.5 && !lfeBusy() && !tfOther() && !bagFxOn() && !h.fighting && !h.dlv && !h.hw && !(S.lfeQ || []).some(x => x.k === 'first') && lfeMe() && tfMeIn() && V.pan == null && !(typeof CBS !== 'undefined' && CBS) && !(typeof ROADV !== 'undefined' && ROADV)) lfeStart({ k:e.k, at:w, hid:h.gen }, 0); } }); }
-// 年終：人在村子、好好的才放煙火；早上 10 點前還演不到就直接跳年終卡
-let F9_YR = null;
+// 年終：人在村子、好好的才放煙火；早上 10 點前還演不到就直接跳年終卡。卡片先存在 S.f9Yr，重新整理、離線回來都還看得到，跳出來才清掉
+let F9_YQ = false, F9_YT = 0;   // F9_YQ：已經排著要跳；F9_YT：哪一刻開始等的
 const f9YrOk = h => heroMapRaw(h) === 'vil' && !heroHidden(h) && !f9Bad(h) && !F9_GONE.includes(h.act) && tfMeIn();
-function f9Year(h, show){ if (offline || !h || typeof t1Safe === 'function' && t1Safe() || !f9YrOk(h)) return false; F9_YR = { h, show, t:performance.now() }; return true; }
-function f9YrDone(){ const Y = F9_YR; F9_YR = null; if (Y && !offline) { if (typeof popWhenFree === 'function') popWhenFree(Y.show); else Y.show(); } }
-function f9YrTick(h){ const Y = F9_YR; if (!Y || LFE && LFE.k === 'f9year') return; if (h !== Y.h) { F9_YR = null; return; } if (hourOf() >= 10 || !f9YrOk(h)) return f9YrDone();
-  if (performance.now() - Y.t > 1600 /* 月結卡先出來、先看完 */ && !LFE && !(GPM && !GPM.done) && !(S.lfeQ || []).some(x => x.k === 'first') && (!h.leg || !V.exiting) && flCan1(h)) { flOut(); lfeStart({ k:'f9year', at:dk(), hid:h.gen }, 0); } }
+function f9Year(h, t, html){ if (offline || !h || typeof t1Safe === 'function' && t1Safe() || !f9YrOk(h)) return false; S.f9Yr = { hid:h.gen, at:dk(), t, html }; F9_YT = performance.now(); return true; }
+function f9YrDone(){ const Y = S.f9Yr; if (!Y) return; Y.done = 1; if (offline || F9_YQ) return; F9_YQ = true;
+  popWhenFree(() => { F9_YQ = false; if (S.f9Yr !== Y) return; S.f9Yr = null; const h = H(); if (h && h.gen === Y.hid) yearCard(Y.t, Y.html); save(); }); }
+function f9YrTick(h){ const Y = S.f9Yr; if (!Y || LFE && LFE.k === 'f9year') return; if (h.gen !== Y.hid) { S.f9Yr = null; return; } if (Y.done || dk() > Y.at + 1 || hourOf() >= 10 || !f9YrOk(h)) return f9YrDone();
+  if (performance.now() - F9_YT > 300 && !(AW_ON || S.awM) /* 年度大賞頒完獎才放 */ && !LFE && !(GPM && !GPM.done) && !(S.lfeQ || []).some(x => x.k === 'first') && (!h.leg || !V.exiting) && flCan1(h)) { flOut(); lfeStart({ k:'f9year', at:dk(), hid:h.gen }, 0); } }
 { const t0 = lfeTick; lfeTick = function(){ try { f9Tick(); } catch (e) { console.error(e); } return t0.apply(this, arguments); }; }
 const F9_VK = ['x', 'y', 't', 'st', 'inside', 'pk', 'p', 'fa', 'wander', 'exiting', 'mv', 'left'];
 { const s0 = lfeStart; lfeStart = function(it){ const v = it && it.k === 'f9news' ? Object.fromEntries(F9_VK.map(k => [k, V[k]])) : null, r = s0.apply(this, arguments); if (v && LFE) LFE.f9V = v; return r; }; }   // 號外是你收報紙，他不一定在旁邊：演完他還在原本的地方
@@ -189,7 +194,7 @@ const F9_VK = ['x', 'y', 't', 'st', 'inside', 'pk', 'p', 'fa', 'wander', 'exitin
 // 心願那 3 秒：他站著，時鐘照走（別的突發演出會停住時鐘）
 { const e0 = tfSceneEnd; tfSceneEnd = function(){ const on = TS && TS.k === 'f9wish', r = e0.apply(this, arguments); if (on) { const e = (S.f9P || []).find(x => x.k === 'f9wish'); if (e) f9Say(e); } return r; }; }
 { const f0 = tf2Frame; let T = 0; tf2Frame = function(){ const n = performance.now(), dt = Math.min(100, n - T) / 1000; T = n; if (TS && TS.k === 'f9wish' && !tfBusy() && !offline && S.t + dt < DAY_SEC - 2) S.t += dt; return f0.apply(this, arguments); }; }
-{ const t0 = tfFlushOff; tfFlushOff = function(){ t0(); (S.f9P || []).slice().forEach(e => { if (e.k === 'f9news') e.off = 1; else f9Say(e); }); F9_YR = null; }; }   // 離線回來：生日、心願先寫完；報紙那一頁等補算完直接看
+{ const t0 = tfFlushOff; tfFlushOff = function(){ t0(); (S.f9P || []).slice().forEach(e => { if (e.k === 'f9news') e.off = 1; else f9Say(e); }); if (S.f9Yr) S.f9Yr.done = 1; }; }   // 離線回來：生日、心願先寫完；報紙那一頁等補算完直接看
 // 煙火是年底的晚上：只有畫面當成 23 點，遊戲時間不動
 let F9_RT = null;
 { const d0 = drawMap; drawMap = function(){ if (!(LFE && LFE.k === 'f9year') || offline) return d0.apply(this, arguments); F9_RT = S.t; S.t = DAY_SEC * 17 / 24; try { return d0.apply(this, arguments); } finally { S.t = F9_RT; F9_RT = null; } }; }
