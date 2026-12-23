@@ -53,7 +53,7 @@ const fW = (k, i) => k === 'office' ? Math.max(...[1, 2, 3, 4].map(j => BFRONT['
 const VLAY = [
   [1, [['garden', '菜園', 0, 56], ['house', '民宅', 0], ['well', '水井', 0, 30], ['house', '民宅', 1], ['laundry', '晒衣繩', 0, 44], ['gapT', '', 0, 50], ['lot', '空地'], ['house', '民宅', 2], ['home', '勇者的家'], ['gapL', '', 0, 60]]],   // v19.48（開發者 12/6 02:42）：冒險準備區（公會、鐵匠、裁縫、商店、診所）搬到大街中間
   [2, [['grave', '墓園'], ['monument', '歷代勇者紀念碑'], ['mayor', '村長家'], ['temple', '神殿'], ['arena', '鬥技場']]],
-  [0, [['gapW', '', 0, 64], ['tailor', '裁縫店'], ['stage', '廣場'], ['pond', '池塘', 0, 44], ['office', '你的事務所'], ['gapY', '', 0, 56], ['gapM', '', 0, 48], ['guild', '冒險者公會'], ['smith', '鐵匠鋪'], ['shop', '商店'], ['gapS', '', 0, 48], ['tavern', '酒館'], ['inn', '旅館'], ['clinic', '診所'], ['stable', '馬廄'], ['station', '驛馬車站'], ['gate', '村口']]],   // 12/16（開發者「依照目前的玩法，重新規劃村莊房屋位置」→ 草圖 村子重新排 選甲）：酒館、旅館、商店搬到村口那頭，裁縫店搬最左；池塘不占街位，畫在廣場右後方的草地上（開發者「池塘做在廣場的右後方，就像事務所的後院訓練室一樣」）；gapY＝原本池塘那格，留給事務所後院
+  [0, [['gapW', '', 0, 64], ['tailor', '裁縫店'], ['stage', '廣場'], ['pond', '池塘', 0, 78], ['office', '你的事務所'], ['gapY', '', 0, 56], ['gapM', '', 0, 48], ['guild', '冒險者公會'], ['smith', '鐵匠鋪'], ['shop', '商店'], ['gapS', '', 0, 48], ['tavern', '酒館'], ['inn', '旅館'], ['clinic', '診所'], ['stable', '馬廄'], ['station', '驛馬車站'], ['gate', '村口']]],   // 12/16（開發者「依照目前的玩法，重新規劃村莊房屋位置」→ 草圖 村子重新排 選甲）：酒館、旅館、商店搬到村口那頭，裁縫店搬最左；池塘不占街位，畫在廣場右後方的草地上（開發者「池塘做在廣場的右後方，就像事務所的後院訓練室一樣」）；gapY＝原本池塘那格，留給事務所後院；12/23（方絢「釣魚時的站位不對，應該是在池塘旁」）：池塘那格加寬，池水靠右、左邊空出一塊草地給他坐，左邊的廣場、裁縫店、階梯一起往左挪
 ];
 // v21.89（開發者 12/14「各個房屋距離有點太遠，是否可以重繪房屋大小？」→ 看過草圖「可以」）：房子換成窄版，房子之間的空地也縮小
 const VSLOTS = [], VT = {}, VSTAIR = [], VSTAIRS = [[], []];   // v22.40（開發者 12/16「村莊內的樓梯太少 走太遠」選乙）：VSTAIRS[a]＝第 a 層和上一層之間的全部階梯（第一座就是 VSTAIR[a]）；大街多兩座：事務所後院和公會中間、最左邊（12/16 重排後）
@@ -66,14 +66,17 @@ const VSLOTS = [], VT = {}, VSTAIR = [], VSTAIRS = [[], []];   // v22.40（開�
   VSTAIR[1] = { lo:gT - 26, hi:gT + 22 };   // 中層 ↔ 上層：草坡上的土階
   VSTAIR[0] = { lo:gL + 34, hi:gL - 14 };   // 大街 ↔ 中層：勇者的家旁邊的木階梯
   VSTAIRS[1].push(VSTAIR[1]); VSTAIRS[0].push(VSTAIR[0]);
-  x = 20; VLAY[2][1].forEach(e => { if (e[0] === 'stable') x = Math.max(x + 4, VSTAIR[0].lo + 40); if (e[0] === 'gate') x += 6;   /* v19.48：馬廄、驛站往村口靠 */ if (e[0] === 'office') x += 20;   /* v21.89：左邊留給「宿舍」小屋（officeProps 畫在房子左邊 26 格） */ const b = put(0, e, x); if (e[0] === 'gapS') { VSTAIR[0].lo = x + b.w / 2; VSTAIR[0].hi = VSTAIR[0].lo - 46; } if (e[0] === 'gapM') VSTAIRS[0].push({ lo:x + b.w / 2, hi:x + b.w / 2 - 46 }); if (e[0] === 'gapW') VSTAIRS[0].push({ lo:x + 27, hi:x + 73 });   /* v19.50：台地↔大街的階梯落在商店和診所中間的空地（12/16 重排後＝商店和酒館中間） */ x += b.w + 6 + (e[0] === 'office' ? 12 : 0);   /* 右邊留給「客房」小屋 */ });
+  x = -14; VLAY[2][1].forEach(e => { if (e[0] === 'stable') x = Math.max(x + 4, VSTAIR[0].lo + 40); if (e[0] === 'gate') x += 6;   /* v19.48：馬廄、驛站往村口靠 */ if (e[0] === 'office') x += 20;   /* v21.89：左邊留給「宿舍」小屋（officeProps 畫在房子左邊 26 格） */ const b = put(0, e, x); if (e[0] === 'gapS') { VSTAIR[0].lo = x + b.w / 2; VSTAIR[0].hi = VSTAIR[0].lo - 46; } if (e[0] === 'gapM') VSTAIRS[0].push({ lo:x + b.w / 2, hi:x + b.w / 2 - 46 }); if (e[0] === 'gapW') VSTAIRS[0].push({ lo:x + 27, hi:x + 73 });   /* v19.50：台地↔大街的階梯落在商店和診所中間的空地（12/16 重排後＝商店和酒館中間） */ x += b.w + 6 + (e[0] === 'office' ? 12 : 0);   /* 右邊留給「客房」小屋 */ });
 }
 let VW = Math.max(...VSLOTS.map(b => b.x + b.w)) + 18;
 VSLOTS.forEach(b => { b.door = Math.round(b.x + b.w / 2); b.dx = b.door; b.dy = V_DOOR; b.r = [b.x, V_BASE + VOFF[b.t] - b.h, b.w, b.h]; if (!['house', 'gapT', 'gapL'].includes(b.k)) { VD[b.k] = b.door; VT[b.k] = b.t; } });
 VSLOTS.splice(0, VSLOTS.length, ...VSLOTS.filter(b => !b.k.startsWith('gap')));
 // 要上下層時走哪一座：從 x 走到階梯、爬上（下）去、再走到 tx，加起來最短的那座
 function stairOf(a, up, x, tx){ let best = VSTAIR[a], bc = 1e9; VSTAIRS[a].forEach(s => { const c = Math.abs(x - (up ? s.lo : s.hi)) + Math.abs((up ? s.hi : s.lo) - (tx ?? x)); if (c < bc) { bc = c; best = s; } }); return best; }
-VD.pond = VD.pond - 14;   // v17.90：釣魚的位置（池塘中心在 VD.pond + 14；12/16 池塘搬到廣場右後方，人站池塘左前方的路上，不跟廣場路人疊在一起）
+const pondCx = b => b.x + b.w - 22;   // 池水的中心：靠這格右邊
+{ const cx = pondCx(VSLOTS.find(b => b.k === 'pond')); VD.pond = cx - 14;   // 池塘前面的路上（告白、求婚、約會在這裡演；池塘中心在 VD.pond + 14）
+  Object.defineProperty(VD, 'bank', { value:cx - 29, enumerable:false }); Object.defineProperty(VT, 'bank', { value:VT.pond || 0, enumerable:false }); }   // §A3-9 池塘左邊的草地：釣魚、看星星在這裡
+const V_BANK = V_BASE - 1;   // 草地上腳踩的高度（goal 的第三格：到了那裡再從路上走上去）
 
 // ================= v17.11：一條長路（村子在最左邊，村口在右端直接接著野外） =================　§A2-1 §A3
 // 村子和野外共用同一條橫軸。勇者「在村子裡」時，模擬座標就停在村口（GX, GY）；x 超過村口就是在野外。
@@ -217,10 +220,11 @@ function vilTick(dt0, now){ homeSync(H()); if (S.hero && S.hero.horse) hsVilTick
       tx = here; if (Math.abs(V.x - here) < 2 && Math.abs(V.y - V_WALK) < 1) { V.st = { from:V.t, to:nx, p:0, x0:here, x1:there }; return; } } }
   if (turnStay()) { V.mv = false; V.left = false; return; }   // §F4-序：有人在村口迎接，說完話才往裡面走
   if (V.exiting && bqStay(dt0)) { V.mv = false; return; }   // §I2-7：早上有事想問你，站著等你點
-  const d = tx - V.x, far = Math.abs(d), sp0 = V_SPD * vLame(h), sp = sp0 * hsVilSp(h) * dt * (hwOn(h) && !vCarry() && hwPause(now) && !V.pk ? 0 : 1);   // §D4-2：一跛一跛，走幾步停一下
+  const down = !V.pk && V.y < V_DOOR - 1 && !(goal && goal[2] && onT && Math.abs(tx - V.x) < 3);   // §A3-9 從草地、後院離開：先直直走回路上，再往左右走（不斜著走）
+  const d = tx - V.x, far = Math.abs(d), sp0 = V_SPD * vLame(h), sp = down ? 0 : sp0 * hsVilSp(h) * dt * (hwOn(h) && !vCarry() && hwPause(now) && !V.pk ? 0 : 1);   // §D4-2：一跛一跛，走幾步停一下
   V.mv = far > 1.5; if (V.mv && (goal || V.exiting)) V.slow = sp0 / VIL_K / (V.exiting ? 150 : far > 150 ? 130 : 70);   // 原本的速度，拿來算時鐘要放慢多少
   if (V.mv) { V.left = d < 0; V.x += Math.sign(d) * Math.min(far, sp); }
-  const atDoor = goal && onT && far < 3, ty = atDoor && goal[1] ? V_DOOR : atDoor && goal[2] ? goal[2] : V_WALK;
+  const atDoor = goal && onT && far < 3 && (!goal[2] || far < .5 || V.y < V_WALK - 1), ty = atDoor && goal[1] ? V_DOOR : atDoor && goal[2] ? goal[2] : V_WALK;
   V.y += clamp(ty - V.y, -40 * VIL_K * dt, 40 * VIL_K * dt); if (Math.abs(ty - V.y) > .5) V.mv = true;
   V.inside = null;
   if (atDoor && inGoal && Math.abs(V.y - V_DOOR) < 1) { if (vDoor(inGoal)) { V.pk = inGoal; V.p = 0; } else { V.inside = inGoal; V.fa = 1; } }   // 走到小路口：接著走小路
@@ -229,7 +233,7 @@ function vilTick(dt0, now){ homeSync(H()); if (S.hero && S.hero.horse) hsVilTick
 // 狀態字：要進屋的事（睡覺、喝酒、看病）在勇者還沒進門前寫「回家中」「走去酒館」
 function vWalkTxt(h){ if (offline || heroMap(h) !== 'vil' || V.x == null || V.exiting) return ''; const g = vilGoal(h); if (g && g[0] === 'home' && V.inside === 'home' && h.act === 'home' && gateHm(h) && hourOf() < 17.5) return '在家休息'; if (!g || V.inside === g[0]) return '';
   if (!g[1] && (VD[g[0]] == null || !V.st && Math.abs(V.x - VD[g[0]]) < 4)) return '';   // v20.84（12/8 試跑「還在走樓梯，上面就寫在鬥技場自主練習」）：要去的是屋外的地方（鬥技場、廣場……），還沒走到也寫「走去…」
-  return { home:'回家中', tavern:'走去酒館', clinic:'走去診所' }[g[0]] || '走去' + ((VSLOTS.find(b => b.k === g[0]) || {}).n || ''); }
+  return { home:'回家中', tavern:'走去酒館', clinic:'走去診所', bank:'走去池塘' }[g[0]] || '走去' + ((VSLOTS.find(b => b.k === g[0]) || {}).n || ''); }
 
 // ================= v17.87：收工後的休閒（開發者 11/27：勇者自己決定；你「請喝一杯」「一起吃飯」那晚就跟你去） =================　§I2-3 §A3
 // 收工後到 22:30，一晚選一件；花他自己的錢包；22:00 結算（早點睡隔天早上才加體力）。離線補跑時不演也不算。
@@ -241,7 +245,7 @@ const LZ = {
   drink: { n:'自己去喝一杯', g:['tavern', 1], txt:() => '在酒館喝一杯' },
   tchat: { n:'在酒館聊天',   g:['tavern', 1], txt:z => `在酒館和${z.nm}聊天` },
   walk:  { n:'散步',         g:['stage', 0], txt:() => '在廣場散步' },
-  fish:  { n:'釣魚',         g:['pond', 0],  txt:() => '在池塘邊釣魚' },
+  fish:  { n:'釣魚',         g:['bank', 0, V_BANK],  txt:() => '在池塘邊釣魚' },
   shop:  { n:'逛街',         g:['shop', 0],  txt:() => '逛街買東西' },
   train: { n:'自主練習',     g:['arena', 0], txt:z => z.vs ? `在鬥技場跟${z.vs.n}過招` : '在鬥技場自主練習' },
   eat:   { n:'去朋友家吃飯', get g(){ return vcEatDoor(); }, txt:z => `在${z.nm}家吃飯` },   // v21.55：民宅小卡約的
@@ -253,7 +257,7 @@ const LZ = {
   horse: { n:'照顧馬',       g:['home', 0], txt:() => `在門口幫${(H().horse || {}).name || '馬'}刷毛` },
   kids:  { n:'陪小孩玩',     g:['stage', 0], txt:() => '在廣場陪小孩玩' },
   guild: { n:'去公會交流',   g:['guild', 0], txt:() => '在公會和冒險者聊天' },
-  stars: { n:'看星星',       get g(){ return starUp() ? ['pond', 0] : ['stage', 0]; },  txt:() => !starUp() ? '在廣場等天黑' : lzLie(H()) ? '躺在草地上看星星' : '去池塘邊看星星' },   // 還在走、還沒躺下，不先寫「躺」
+  stars: { n:'看星星',       get g(){ return starUp() ? ['bank', 0, V_BANK] : ['stage', 0]; },  txt:() => !starUp() ? '在廣場等天黑' : lzLie(H()) ? '躺在草地上看星星' : '去池塘邊看星星' },   // 還在走、還沒躺下，不先寫「躺」
   arm:   { n:'比腕力',       g:['tavern', 1], txt:() => '在酒館比腕力' },
   boss:  { n:'和老闆出去',   g:['tavern', 1], txt:z => ({ meal:'和老闆一起吃飯', walk:'和老闆一起散步', party:'在酒館開慶功宴' })[z.dk || (z.meal ? 'meal' : '')] || '和老闆喝一杯' },
 };
@@ -410,7 +414,8 @@ function meetFrom(p, x, t){ let c = 0, dd = 1e9; VOFF.forEach((o, i) => { const 
   for (let a = c; a < t; a++) { const S0 = stairOf(a, true, cx, x); P.push({ x:S0.lo, y:V_WALK + VOFF[a] }, { x:S0.hi, y:V_WALK + VOFF[a + 1] }); cx = S0.hi; }
   for (let a = c - 1; a >= t; a--) { const S0 = stairOf(a, false, cx, x); P.push({ x:S0.hi, y:V_WALK + VOFF[a + 1] }, { x:S0.lo, y:V_WALK + VOFF[a] }); cx = S0.lo; }
   P.push({ x, y:V_WALK + VOFF[t] }); return P; }
-const lzSide = k => k === 'chat' || k === 'date' /* §I2-3c：朋友站他右邊 */ || k === 'fish' /* 釣竿往右甩 */ || k === 'horse' || k === 'kids' || k === 'guild' || k === 'train' || k === 'ytrain' ? -1 : 1;   // 後院：你站他左邊，右邊是木樁和對練的人
+const lzSide = k => k === 'chat' || k === 'date' /* §I2-3c：朋友站他右邊 */ || k === 'fish' /* 釣竿往右甩 */ || k === 'stars' /* 右邊是池塘 */ || k === 'horse' || k === 'kids' || k === 'guild' || k === 'train' || k === 'ytrain' ? -1 : 1;   // 後院：你站他左邊，右邊是木樁和對練的人
+const lzOff = z => lzSide(z.k) * (z.k === 'stars' && starUp() ? 24 /* 兩個人躺著，隔開一點 */ : z.k === 'ytrain' && z.vs2 ? 20 /* 他跟人對練會往後退 */ : 16);   // 你站他旁邊多遠
 function meFollow(now){
   const h = H(), z = lzOn(h), vg = z && heroMap(h) === 'vil' ? vilGoal(h) : null, g = z && (vg && ['dn', 'dnT'].includes(routineNow(h)) && meWith() ? vg : lzNow(h));   // §I2-3d：正陪著他、他先去吃晚餐：你跟著一起走去吃
   if (!z || S.agOut || !(z.with || z.k === 'boss') || lzDnWait(h, z) /* v23.07：他先回家吃晚餐，你還在事務所，吃完才一起出門 */ || !g || heroMap(h) !== 'vil' || V.x == null || V.inside || V.exiting || !vg || vg[0] !== g[0]) {   // 只有往你們要去的地方走、在那裡的時候才跟著；其他時候（他進屋、散了要回家）你慢慢淡掉
@@ -421,19 +426,22 @@ function meFollow(now){
   const at = !g[1] && !V.mv && !V.st && Math.abs(V.x - VD[g[0]]) < 4;
   ME_TR.push({ t:now, x:hx, y:hy }); while (ME_TR.length > 2 && now - ME_TR[1].t > 600) ME_TR.shift();
   let tx, ty;
-  if (at) { tx = (LZ_W ? hx : V.x) + lzSide(z.k) * (LZ_W ? 18 : 16); ty = V_WALK + VOFF[V.t || 0]; }
+  if (at) { tx = (LZ_W ? hx : V.x) + (LZ_W ? lzSide(z.k) * 18 : lzOff(z)); ty = (g[2] || V_WALK) + VOFF[V.t || 0]; }
+  else if (V.y < V_WALK - .5 && !V.pk && !V.st && !vg[1] && (vg[2] || V.y < V_DOOR - 1)) { tx = V.x + lzOff(z); ty = V_WALK + VOFF[V.t || 0]; }   // §A3-9 他正從路上走上草地（或走下來）：你先在路上走到他旁邊那一格，等他站好再直直走上去
   else { const p = ME_TR.find(q => now - q.t <= 170) || ME_TR[ME_TR.length - 1]; const mv = hx - ME_TR[0].x; if (Math.abs(mv) > .5) ME_D = Math.sign(mv);
     tx = p.x; ty = p.y; if (Math.hypot(tx - hx, ty - hy) < 14) { tx = hx - ME_D * 14; ty = hy; } }   // 他停下來（或剛起步）時，你站在他後面一步，不疊在他身上
   // v21.96（開發者 12/15「玩家跟勇者互動約出門，也是玩家要走路到勇者旁邊」→ 選丙「約在目的地見」）：答應的那一刻你從事務所門口走出來，自己走到那個地方等他，他到了才一起
-  if (ME_MEET.z !== z) { ME_MEET.z = z; ME_MEET.g = g[0]; ME_MEET.go = meetPath(VD[g[0]] + lzSide(z.k) * 16, VT[g[0]] || 0); if (ME_F) ME_F.out = 1; }
-  else if (ME_MEET.g !== g[0]) { ME_MEET.g = g[0]; if (ME_MEET.go) ME_MEET.go = ME_F && !ME_F.out ? meetFrom(ME_F, VD[g[0]] + lzSide(z.k) * 16, VT[g[0]] || 0) : null; }   // §I2-3d：你還在路上、他改去吃晚餐：從你站的地方改走去那裡
+  if (ME_MEET.z !== z) { ME_MEET.z = z; ME_MEET.g = g[0]; ME_MEET.go = meetPath(VD[g[0]] + lzOff(z), VT[g[0]] || 0); if (ME_F) ME_F.out = 1; }
+  else if (ME_MEET.g !== g[0]) { ME_MEET.g = g[0]; if (ME_MEET.go) ME_MEET.go = ME_F && !ME_F.out ? meetFrom(ME_F, VD[g[0]] + lzOff(z), VT[g[0]] || 0) : null; }   // §I2-3d：你還在路上、他改去吃晚餐：從你站的地方改走去那裡
   if (ME_MEET.go && at && (!ME_F || ME_F.out || !ME_MEET.go.length)) ME_MEET.go = null;   // 他先到了、你也到了：照舊站他旁邊
   if (ME_MEET.go) { if (!ME_F || ME_F.out) ME_F = { x:VD.office, y:V_WALK, born:now, last:now, left:VD[g[0]] < VD.office, hx, hy };
-    const W = ME_MEET.go[0] || { x:VD[g[0]] + lzSide(z.k) * 16, y:V_WALK + VOFF[VT[g[0]] || 0] }; tx = W.x; ty = W.y;
+    const W = ME_MEET.go[0] || { x:VD[g[0]] + lzOff(z), y:V_WALK + VOFF[VT[g[0]] || 0] }; tx = W.x; ty = W.y;
     if (Math.hypot(tx - ME_F.x, ty - ME_F.y) < .6 && ME_MEET.go.length) { ME_MEET.go.shift(); }
     if (!ME_MEET.go.length && !at) ME_F.left = ME_F.x > V.x; }   // 到了，面向他來的方向等
   if (!ME_F || ME_F.out) ME_F = { x:tx - ME_D * 24, y:ty, born:now, last:now, left:ME_D < 0, hx, hy };
   const dt = Math.min(.1, (now - ME_F.last) / 1000), hs = ME_MEET.go ? 0 : dt > 0 ? Math.hypot(hx - ME_F.hx, hy - ME_F.hy) / dt : 0; ME_F.last = now; ME_F.hx = hx; ME_F.hy = hy;
+  if (at && g[2] && ME_F.y < V_WALK + VOFF[V.t || 0] - 1) ME_F.gr = 1; else if (ME_F.y > V_WALK + VOFF[V.t || 0] - .6) ME_F.gr = 0;
+  if (ME_F.gr && !at) { tx = ME_F.x; ty = V_WALK + VOFF[V.t || 0]; }   // 離開草地：先直直走回路上
   const dx = tx - ME_F.x, dy = ty - ME_F.y, dist = Math.hypot(dx, dy), step = Math.min(dist, Math.max(40 * Math.max(0, G_MUL || 0), hs * 1.15) * dt);   // 跟他一樣快（落後時快一點點）；問你問題、時間停住時，你也站住
   if (dist > .01) { ME_F.x += dx / dist * step; ME_F.y += dy / dist * step; }
   if (Math.abs(dx) > .3) ME_F.left = dx < 0; else if (at || (ME_MEET.go && !ME_MEET.go.length)) ME_F.left = ME_F.x > villagePos(h)[0];
@@ -541,7 +549,7 @@ function boxShow(now){ if (!boxOn() || !BOX_POS) return; const h = H(), F = BOX_
     emoAt(!fN ? '疑惑' : got >= fN ? '開心' : '認真', x, y - 26, now); }   // 櫃子剛好被拿空：歪頭
   else emoAt(boxOpenAt(now) < 1 ? '想到了' : '認真', x, y - 24, now); }
 // 12/1 草圖修改：祈禱的金光、看星星的星星畫在夜色之後（才亮得起來）
-function lzTopFx(now){ const h = H(), pray = lzAt(h, 'pray'), stars = lzAt(h, 'stars') && hourOf() >= 18.5; if (!pray && !stars) return; const z = cam.z, sx = 180 + (V.x - cam.x) * z, sy = SH / 2 + ((V_WALK + VOFF[V.t || 0]) - cam.y) * z;
+function lzTopFx(now){ const h = H(), pray = lzAt(h, 'pray'), stars = lzAt(h, 'stars') && hourOf() >= 18.5; if (!pray && !stars) return; const z = cam.z, sx = 180 + (V.x - cam.x) * z, sy = SH / 2 + (villagePos(h)[1] - cam.y) * z;
   ctx.save();
   if (pray) { const gl = .55 + .2 * Math.sin(now / 500), gr = ctx.createRadialGradient(sx, sy - 10 * z, z, sx, sy - 10 * z, 20 * z); gr.addColorStop(0, `rgba(255,232,140,${gl})`); gr.addColorStop(1, 'rgba(255,232,140,0)'); ctx.fillStyle = gr; ctx.fillRect(sx - 20 * z, sy - 30 * z, 40 * z, 40 * z);
     for (let i = 0; i < 6; i++) { const a = ((now / 1100) + i / 6) % 1; ctx.fillStyle = `rgba(255,240,170,${1 - a})`; ctx.fillRect(sx + (-12 + i * 5 + Math.sin(now / 300 + i) * 1.5) * z, sy - (12 + a * 24) * z, 2 * z, 2 * z); } }
@@ -683,10 +691,10 @@ function pondBack(g, cx, gy, now){ const cy = gy - 6, sw = Math.round(Math.sin(n
   g.fillStyle = '#3f2631'; g.beginPath(); g.ellipse(cx, cy, 22, 6.5, 0, 0, 7); g.fill(); g.fillStyle = '#4082c8'; g.beginPath(); g.ellipse(cx, cy, 20, 4.5, 0, 0, 7); g.fill();
   g.fillStyle = '#549cdc'; g.beginPath(); g.ellipse(cx + 2, cy + 1, 13, 2.6, 0, 0, 7); g.fill(); g.fillStyle = '#bee6fa'; g.fillRect(cx - 10 + gl * 2, cy - 1, 4, 1); g.fillRect(cx + 6 - gl, cy + 1, 3, 1);
   [[cx - 21, 0], [cx + 12, 1]].forEach(([x, k]) => { for (let i = 0; i < 3; i++) { const hh = 8 + (i + k) % 2 * 3; g.fillStyle = '#2a5a2a'; g.fillRect(x + i * 2 + (i === 1 ? sw : 0), cy - hh, 2, hh); g.fillStyle = '#6aa84a'; g.fillRect(x + i * 2 + (i === 1 ? sw : 0), cy - hh, 1, hh - 1); } g.fillStyle = '#8a5a34'; g.fillRect(x + 2 + sw, cy - 12 - k * 2, 2, 3); }); }
-function pondDraw(now){ const cx = VD.pond + 14, cy = V_BASE + VOFF[VT.pond || 0] - 4, hw = 180 / cam.z; if (Math.abs(cx - cam.x) > hw + 40) return;   // 釣竿和浮標（畫在人前面）；池水本身在 vilProp 跟房子一起畫
-  const h = H(); if (!lzAt(h, 'fish')) return; const t = (now % 6000) / 6000, bite = t > .8, hx = V.x + 6, hy = (V_WALK + VOFF[V.t || 0]) - 8, bx = cx + 4, by = cy - 1 + (bite ? 2 : Math.round(Math.sin(now / 300)));
-  ctx.strokeStyle = '#8a5a3a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + 14, hy - 12); ctx.stroke(); ctx.strokeStyle = 'rgba(240,240,240,.85)'; ctx.beginPath(); ctx.moveTo(hx + 14, hy - 12); ctx.lineTo(bx, by - 1); ctx.stroke();
-  pR2(bx - 1, by - 2, 3, 2, '#e84537'); pR2(bx - 1, by, 3, 1, '#f4eee0'); if (bite) emoAt('驚訝', V.x, (V_WALK + VOFF[V.t || 0]) - 18, (t - .8) * 6000); }
+function pondDraw(now, g = ctx){ const h = H(); if (!lzAt(h, 'fish')) return; const cx = VD.pond + 14, cy = V_BASE + VOFF[VT.pond || 0] - 4, hw = 180 / cam.z; if (g === ctx && Math.abs(cx - cam.x) > hw + 40) return;   // 釣竿和浮標（畫在人前面）；池水本身在 vilProp 跟房子一起畫；左上小格子也用這個畫（g）
+  const [x, y] = villagePos(h), hx = x + 6, hy = y - 8, bx = cx + 2, by = cy - 1 + Math.round(Math.sin(now / 420)), P = (X, Y, w, q, c) => { g.fillStyle = c; g.fillRect(Math.round(X), Math.round(Y), w, q); };
+  g.strokeStyle = '#8a5a3a'; g.lineWidth = 1; g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx + 13, hy - 12); g.stroke(); g.strokeStyle = 'rgba(240,240,240,.85)'; g.beginPath(); g.moveTo(hx + 13, hy - 12); g.lineTo(bx, by - 1); g.stroke();
+  P(bx - 1, by - 2, 3, 2, '#e84537'); P(bx - 1, by, 3, 1, '#f4eee0'); }
 // 鏡頭：村子永遠讓整條街的高度剛好塞滿畫面，左右跟著勇者（或玩家滑到的地方）
 function vilCam(h, hm, now){
   const z = SH / VH, panning = V.pan != null && ((V.drag && V.drag.moved) || now - V.panT < 3500);
@@ -784,7 +792,7 @@ function vilProp(b, gy, now){ const cx = b.x + b.w / 2;
   if (b.k === 'garden') akPut(ctx, akGarden(), cx, gy);   // §美-1 v23.09（畫風檢查第 1 條，方絢 12/22「改」）：菜園、水井、曬衣繩照房子的畫法重畫，外框 2 格
   if (b.k === 'well') { akPut(ctx, akWell(), cx, gy); nameTag(ctx, b.n, cx, gy + 9, 'npc'); }
   if (b.k === 'laundry') akLaundry(b.x, b.w, gy, now);   // 衣服照樣輪流飄
-  if (b.k === 'pond') pondBack(ctx, cx, gy, now);
+  if (b.k === 'pond') pondBack(ctx, pondCx(b), gy, now);
   if (b.k === 'garden') nameTag(ctx, b.n, cx, gy + 9, 'npc'); }
 function drawVillage(now){
   const hr = hourOf(), night = hr >= 20 || hr < 6, bm = night ? (hr >= 23 || hr < 6 ? 'late' : 'night') : 'day', h = H();
