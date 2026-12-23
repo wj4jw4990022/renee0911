@@ -13,8 +13,38 @@ function f9CakeAt(x, y, now, out){ const X = Math.round(x), Y = Math.round(y), D
     else for (let j = 0; j < 2; j++) { const k = ((out + j * 420 + i * 90) % 900) / 900; if (out < 2600) flA((1 - k) * .7 * (1 - flK(out, 2000, 2600)), () => flPx(X + d - 1 + Math.sin(k * 6 + i) * 2, Y - 12 - k * 12, 2, 2, '#e8e8f0')); } }); }
 const f9PaperC = () => akArt('f9_paper', 11, 8, r => { r(0, 0, 11, 8, '#fff6e8'); r(1, 1, 9, 2, '#3f2631'); r(1, 4, 4, 3, '#b9a98a'); r(6, 4, 4, 1, '#b9a98a'); r(6, 6, 4, 1, '#b9a98a'); });
 const f9Open2 = () => akArt('f9_open2', 13, 5, r => { r(0, 0, 13, 5, '#fff6e8'); r(6, 0, 1, 5, '#d8c8a8'); r(1, 1, 4, 1, '#3f2631'); r(1, 3, 4, 1, '#b9a98a'); r(8, 1, 4, 3, '#b9a98a'); });   // 打開的報紙（矮一點，不擋臉）
-const f9Umb = c => akArt('f9_umb' + c[0], 21, 9, r => { r(8, 0, 5, 1, c[0]); r(5, 1, 11, 2, c[0]); r(3, 3, 15, 2, c[0]); r(1, 5, 19, 2, c[0]); r(1, 7, 4, 1, c[0]); r(8, 7, 5, 1, c[0]); r(16, 7, 4, 1, c[0]); r(6, 1, 3, 1, c[1]); r(4, 3, 4, 2, c[1]); r(3, 5, 4, 2, c[1]); });
-const F9_UC = [['#d8473a', '#ff8a6a'], ['#4082c8', '#8fc4f0'], ['#e8a62e', '#ffe08a']];
+// §I4-10-雨 傘（12/24 重畫，方絢「拿傘的畫面不自然」）：st 0 收著、1 開一半、2 全開；c＝[傘面, 亮面, 暗面]
+const f9Umb = (c, st = 2) => akArt('f9_umb' + st + c[0], st > 1 ? 21 : st ? 13 : 5, st > 1 ? 11 : 12, r => {
+  if (!st) { r(2, 0, 1, 2, '#e9dcc4'); r(1, 2, 3, 9, c[0]); r(1, 3, 1, 7, c[1]); r(3, 3, 1, 8, c[2]); r(2, 11, 1, 1, c[2]); return; }
+  if (st < 2) { r(6, 0, 1, 2, '#e9dcc4'); r(5, 2, 3, 2, c[0]); r(3, 4, 7, 3, c[0]); r(1, 7, 11, 3, c[0]); r(0, 10, 3, 2, c[0]); r(5, 10, 3, 2, c[0]); r(10, 10, 3, 2, c[0]); r(4, 4, 1, 6, c[1]); r(9, 4, 1, 6, c[2]); r(10, 7, 2, 4, c[2]); return; }
+  r(10, 0, 1, 2, '#e9dcc4'); r(7, 2, 7, 1, c[0]); r(5, 3, 11, 1, c[0]); r(3, 4, 15, 1, c[0]); r(2, 5, 17, 1, c[0]); r(1, 6, 19, 1, c[0]); r(0, 7, 21, 2, c[0]);
+  r(0, 9, 5, 1, c[0]); r(7, 9, 7, 1, c[0]); r(16, 9, 5, 1, c[0]); r(1, 10, 3, 1, c[2]); r(8, 10, 5, 1, c[2]); r(17, 10, 3, 1, c[2]);   // 傘面圓頂、下緣波浪
+  r(14, 3, 2, 1, c[2]); r(15, 4, 3, 1, c[2]); r(15, 5, 4, 1, c[2]); r(16, 6, 4, 1, c[2]); r(16, 7, 5, 3, c[2]);   // 背光那一片
+  r(6, 3, 3, 1, c[1]); r(4, 4, 3, 1, c[1]); r(3, 5, 3, 1, c[1]); r(2, 6, 3, 1, c[1]); r(2, 7, 1, 1, c[1]);   // 亮面
+  [[8, 3, 1], [7, 4, 2], [6, 6, 3], [12, 3, 1], [13, 4, 2], [14, 6, 3]].forEach(([x, y, h]) => r(x, y, 1, h, c[2])); });   // 傘骨
+const F9_UC = [['#d8473a', '#ff8a6a', '#a82a2e'], ['#4082c8', '#8fc4f0', '#2c5a96'], ['#e8a62e', '#ffe08a', '#b8741e'], ['#5a9a4a', '#9ad07a', '#3a7038'], ['#9a6ab8', '#cfa0e6', '#6e4690'], ['#c8a878', '#ecd8ae', '#94744a']];
+// 拿傘的人：先畫人，再畫傘柄（用他原本那隻手握著），最後傘面罩在頭上，跟著腳步一起上下。k＝打開多少（0 沒拿、1 全開）；z＝大小（小孩）
+function f9UmbAt(o, x, y, now, k, ci, mv, left, z = 1){ if (k <= 0) return; const d = left ? -1 : 1, b = mv ? Math.floor(now / 140) % 2 : Math.floor(now / 900) % 2 && 0, c = F9_UC[ci % F9_UC.length], st = k < .4 ? 0 : k < .8 ? 1 : 2; if (SCE.pp.length < 60) SCE.pp.push([x + d * 5, y - 18]);   /* 晚上窗戶的光不要蓋在傘上；跟人那一框（腳上 17 格）剛好接著，不能重疊，重疊的地方會變回亮的 */
+  ctx.save(); ctx.translate(Math.round(x), Math.round(y) - b); ctx.scale(d * z, z); if (k < .2) ctx.globalAlpha *= k / .2;
+  const q = (a, e, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(a, e, w, h); };
+  q(4, -18, 5, 17, '#3f2631'); q(5, -18, 2, 16, '#c89a64'); q(5, -18, 1, 16, '#e6c08c');   // 木頭傘柄：一直到他原本那隻手
+  q(4, -3, 2, 2, flSkin(o));   // 他原本的手蓋在傘柄上（每個人的手都在腳上 2～3 格、往前 4～5 格）；不另外畫一隻，不然同一邊會有兩隻手（方絢 12/24）
+  const u = f9Umb(c, st); ctx.drawImage(u, Math.round(6 - u.width / 2), -14 - (st > 1 ? 13 : 12));
+  if (st > 1) for (let j = 0; j < 2; j++) { const w = ((now + j * 430 + ci * 170) % 860) / 860; if (w < .8) { q(j ? 15 : -7, -13 + Math.round(w * w * 12), 1, 2, '#cfe8fb'); } }   // 雨水從傘的兩邊滴下來
+  ctx.restore(); }
+// 手舉到頭上時，把身體旁邊原本的手收掉，不然會多出手。m＝1 只收前面那隻、2 兩隻都收
+let F9_NH = 0; const F9_NC = new WeakMap();
+{ const k0 = kenCanvas; kenCanvas = function(h){ const cv = k0.apply(this, arguments); if (!F9_NH) return cv; let M = F9_NC.get(cv); if (!M) F9_NC.set(cv, M = {}); if (M[F9_NH]) return M[F9_NH];
+  const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const g = c.getContext('2d'); g.drawImage(cv, 0, 0); const D = g.getImageData(0, 0, c.width, c.height).data, S1 = parseInt(flSkin(h).slice(1), 16); g.fillStyle = '#3f2631';
+  for (let y = KEN_FOOT - 5; y < KEN_FOOT; y++) for (let x = 14; x < 36; x++) { const i = (y * c.width + x) * 4, dx = x - 24; if (D[i + 3] && (D[i] << 16 | D[i + 1] << 8 | D[i + 2]) === S1 && (dx >= 3 || F9_NH > 1 && dx <= -4)) g.fillRect(x, y, 1, 1); }
+  return M[F9_NH] = c; }; }
+// 真的村民（map.js drawVillage 叫）：下雨了一個一個把傘打開，雨停了再收起來。回傳傘撐開多少，名牌和泡泡照這個往上抬
+const f9UmbN = n => { let v = 0; for (const c of String(n.id || n.seed || '')) v = (v * 31 + c.charCodeAt(0)) % 9973; return n.kidh ? 2 : v; };   // 每個人固定拿自己那把（照他自己的編號，不照現在第幾個）
+const F9_US = new Map();   // 每個人的傘現在開多少（照編號記，只在記憶體裡）：從街上換成迎接、來找他時接著同一把，不會突然不見
+const f9UmbIf = (n, x, y, now, mv, left) => f9VilUmb(n, x, y, now, mv, left) > .5 ? 10 : 0;   // 另外畫的村民（迎接、道謝、來找他、陪他聊天、送便當）；回傳名牌、表情要抬高幾格
+function f9VilUmb(n, x, y, now, mv, left){ const i = f9UmbN(n), wet = f9Wet(), T = performance.now(); let p = F9_US.get(n.id); if (!p) F9_US.set(n.id, p = {}); const t = p.umT == null ? T : p.umT, dt = clamp(T - t, 0, 100); p.umT = T; if (p.um == null || T - t > 1500) { p.um = wet ? 1 : 0; p.umW = 0; }   /* 剛走進畫面的：早就撐好了 */
+  if (S.paused) { /* 停著 */ } else if (wet ? p.um < 1 : p.um > 0) { p.umW += dt; if (p.umW > 200 + (i * 7 % 10) * 160) p.um = clamp(p.um + (wet ? dt : -dt) / 520, 0, 1); } else p.umW = 0;
+  if (p.um > 0) f9UmbAt(n, x, y, now, p.um, i, mv, left); return p.um; }
 const f9CatZ = f => haSpr('f9_catz' + f, f ? ['..........', '...ooooo..', 'n.ooooooon', 'nnooooonno', 'nknonooooo', '.nnoooooo.'] : ['...oooo...', '..oooooo..', 'n.oooooon.', 'nnooooonno', 'nknonooooo', '.nnoooooo.'], { n:'#f0953a', o:'#e0853a', k:'#3f2631' });   // 縮成一團的橘貓
 const f9Dog = f => haSpr('f9_dog' + f, f === 2 ? ['bb.....', 'bBbb...', 'kBbbt..', 'wwBbbb.', '.wbbbb.', '.wbbbbb', '.b.bbbb'] : ['.....bb...', f ? 't....bBbb.' : '.t...bBbbk', f ? 't....Bbbww' : 'tt...Bbbww', '.bbbbbbww.', '.bbbbbbw..', '.bbwwbbw..', f ? '.b.b..b.b.' : 'b..b.b...b'], { b:'#c08a54', B:'#8a5a34', k:'#3f2631', w:'#fff6e8', t:'#c08a54' });
 const f9SnowM = n => akArt('f9_snowm' + n, 17, 22, r => { r(4, 12, 9, 1, '#ffffff'); r(2, 13, 13, 8, '#ffffff'); r(1, 15, 15, 4, '#ffffff'); r(4, 21, 9, 1, '#cfe0ee'); r(1, 18, 15, 1, '#dfeaf4'); r(2, 19, 13, 2, '#dfeaf4'); if (n > 0) { r(5, 5, 7, 8, '#ffffff'); r(4, 6, 9, 6, '#ffffff'); r(4, 10, 9, 2, '#dfeaf4'); } if (n > 1) { r(6, 7, 1, 2, '#3f2631'); r(10, 7, 1, 2, '#3f2631'); r(8, 9, 4, 1, '#f0953a'); r(4, 12, 9, 2, '#d8402e'); r(11, 13, 2, 4, '#d8402e'); r(8, 16, 1, 1, '#3f2631'); r(8, 18, 1, 1, '#3f2631'); r(5, 0, 7, 4, '#6a5a8a'); r(3, 4, 11, 1, '#6a5a8a'); r(5, 3, 7, 1, '#f7c94a'); } });
@@ -85,15 +115,44 @@ F8.f9wish = { hero:p => p < 1500 ? { sq:p < 250 ? 1 : 0, lean:p > 400 ? -1 : 0 }
 const f9Wish = k => tfScene({ k:'f9wish', wk:k, dur:3100, cues:[], pose:() => ({}) });
 
 // ================= 村子裡自己發生的 =================
-const f9Wx = () => S && ['rain', 'storm'].includes(S.weather), f9Sn = () => S && S.weather === 'snow', f9See = x => Math.abs(x - cam.x) < 180 / cam.z + 40;
+const f9Wx = () => S && ['rain', 'storm'].includes(S.weather), f9Wet = () => f9Wx() || dlyRainOn() /* 午後雷陣雨也算 */, f9Sn = () => S && S.weather === 'snow', f9See = x => Math.abs(x - cam.x) < 180 / cam.z + 40;
 const F9_ST = {};   // 今天哪些事開始演了（只在記憶體裡）
-// ⑤ 下雨：兩個人撐傘慢慢走、一個人手擋著頭跑過去、小孩踩水窪；路上有水窪和一圈圈漣漪
-function f9Rain(X, now, el, ppl, kid){ const Y = V_WALK, fade = flK(el, 0, 700); [[-58, 26], [6, 34], [62, 22]].forEach(([d, w], i) => flA(.75 * fade, () => { const x = X + d - w / 2; flPx(x, Y + 4, w, 4, '#7c9cc4'); flPx(x + 3, Y + 3, w - 6, 6, '#7c9cc4'); flPx(x + 4, Y + 5, w * .4, 1, '#d8ecfb'); const k = ((now + i * 310) % 900) / 900; flA(1 - k, () => { flPx(x + w * .55 - k * 6, Y + 5, 2 + k * 12, 1, '#eaf6ff'); }); }));
-  for (let i = 0; i < 16; i++) { const q = ((now + i * 137) % 460) / 460, r = Math.floor((now + i * 137) / 460) + i * 31, x = X - 92 + flR(r) * 184, y = Y - 6 + flR(r + 9) * 16; if (q < .5) flA(1 - q, () => { flPx(x - 2 - q * 4, y - q * 6, 2, 2, '#e6f2fb'); flPx(x + 1 + q * 4, y - q * 6, 2, 2, '#e6f2fb'); }); }
-  for (let i = 0; i < 34; i++) { const q = ((now * 1.1 + i * 211) % 620) / 620, x = X - 100 + flR(i + 60) * 210 - q * 14, y = Y - 118 + q * 128 + flR(i + 3) * 12; if (y < Y + 10) flA(.6 * fade, () => { flPx(x, y, 1, 4, '#dcecfa'); flPx(x - 1, y + 4, 1, 3, '#dcecfa'); }); }   // 近一點的雨絲
-  const T = 11000, u = (el % T) / T, ed = x => ppl * Math.min(1, Math.max(0, (120 - Math.abs(x - X)) / 16)); [[0, 1, -1], [1, -1, 3]].forEach(([i, d, dy]) => { const x = X + (d > 0 ? -120 : 120) + d * 240 * ((u + i * .35) % 1), o = lfeGen(i + 1), b = Math.floor(now / 260) % 2; flA(ed(x), () => { flMan(o, x, Y + dy, now, { moving:true, left:d < 0, noEmo:true }); lfeArt(Math.round(x + d * 5), Math.round(Y + dy - 19 - b), [[0, 0, 2, 13, '#c8c0d0']]); flPut(f9Umb(F9_UC[i]), x + d * 3, Y + dy - 14 - b); for (let j = 0; j < 4; j++) { const k = ((now + j * 190) % 520) / 520; flA(1 - k, () => flPx(x + d * 5 + (j - 1.5) * 7, Y + dy - 14 + k * 13, 1, 3, '#cfe8fb')); } }); });   // 雨水從傘邊滴下來
-  const r = el % 7000; if (r < 3600) { const x = X + 130 - r / 3600 * 270, f = Math.floor(now / 110) % 2, o = lfeGen(3); flA(ed(x), () => { flMan(o, x, Y + 2 - f, now, { moving:true, left:true, lean:2, expr:'nervous' }); lfeArt(Math.round(x - 8), Math.round(Y - 17 - f), [[0, 0, 16, 3, '#b08a54'], [0, 0, 16, 1, '#d8b478']]); flArm(o, x, Y + 1 - f, -1, 7); f6Dust(x + 5, Y + 3, now % 280, 0, 3); }); }   // 頭上頂著木板跑
-  flA(kid, () => [0, 1].forEach(i => { const q = (el + i * 560) % 1120, hp = flHop(q, 12), x = X + 1 + i * 13; if (q >= 455 && q < 860) flBurst(x, Y + 5, q, 455, 12, ['#eaf6ff', '#8fc4f0', '#ffffff'], i + 4, 24, 400); f9Kid(i, x, Y + 7, now, { hop:hp, left:!!i }); [-3, 1].forEach(d => flPx(x + d, Y + 6 - hp[0], 2, 2, i ? '#4082c8' : '#f7c94a')); })); }   // 穿雨鞋踩水
+// ⑤ 下雨：路上有水窪和一圈圈漣漪；廣場兩個小孩踩水窪，踩幾下、停下來笑一會兒再踩（撐傘的路人、躲雨的人在下面 f9Pass）
+const f9Hop4 = m => m >= 0 && m % 8 < 4;   // 踩四下、歇四下（音效 feelsnd.js 照這個響）
+// 水窪、濺起來的水花：整條街、三層路都有，照地方固定（原本只畫在廣場、公會、旅館前面，走到事務所就像沒下雨）
+function f9Wetroad(now, k){ const hw = 180 / cam.z + 24, hh = SH / 2 / cam.z + 20; VOFF.forEach((o, t) => { const Y = V_WALK + o, L0 = Math.min(TIERX[t][0], -220) + 8, L1 = TIERX[t][1] - 14; if (Math.abs(Y - cam.y) > hh) return;   // 那層的路到哪就畫到哪
+    for (let c = Math.floor((cam.x - hw) / 58), e = Math.ceil((cam.x + hw) / 58); c <= e; c++) { const j = c * 7 + t * 41 + 500, w = 20 + Math.round(flR(j) * 14), x = Math.round(c * 58 + flR(j + 1) * 20); if (x < L0 || x + w > L1 || flR(j + 2) < .12) continue;
+      flA(.75 * k, () => { flPx(x, Y + 4, w, 4, '#7c9cc4'); flPx(x + 3, Y + 3, w - 6, 6, '#7c9cc4'); flPx(x + 4, Y + 5, w * .4, 1, '#d8ecfb'); const q = ((now + (j * 310) % 900) % 900) / 900; flA(1 - q, () => flPx(x + w * .55 - q * 6, Y + 5, 2 + q * 12, 1, '#eaf6ff')); }); }
+    for (let c = Math.floor((cam.x - hw) / 12), e = Math.ceil((cam.x + hw) / 12); c <= e; c++) { const T = now + ((c * 137) % 460 + 460) % 460, q = (T % 460) / 460, r = Math.floor(T / 460) * 13 + c * 31 + t * 7 + 900, x = c * 12 + flR(r) * 12, y = Y - 6 + flR(r + 9) * 16; if (q < .5 && x > L0 && x < L1) flA((1 - q) * k, () => { flPx(x - 2 - q * 4, y - q * 6, 2, 2, '#e6f2fb'); flPx(x + 1 + q * 4, y - q * 6, 2, 2, '#e6f2fb'); }); } }); }
+// 近一點的雨絲：整個畫面一樣密，村子、野外、王都都一樣；跟著地方走，鏡頭移動時雨不會黏在畫面上
+//   落下、左右都用累加的（不用「開頁到現在的時間 ÷ 會跟著遠近變的數」），放大縮小時雨才不會亂跳；鏡頭到地底時淡掉
+let F9_WA = 0, F9_WT = 0, F9_RQ = 0, F9_RX = 0, F9_CX = null;
+{ const d0 = drawWeather; drawWeather = function(now){ const r = d0.apply(this, arguments), dt = Math.min(100, Math.max(0, now - F9_WT)), z = clamp(cam.z || 1, 1, 3), W = 360 + 30 * z, H1 = SH + 16 * z, dx = F9_CX == null ? 0 : cam.x - F9_CX; F9_WT = now; F9_CX = cam.x; F9_WA = clamp(F9_WA + (f9Wet() ? dt : -dt) / 900, 0, 1);
+  F9_RQ += dt * 228 * z / H1 / 1000; if (Math.abs(dx) < 200) F9_RX -= dx * z / W; const A = .6 * F9_WA * (cam.x > VW + 40 ? 1 - flK(cam.y - WROAD(), 30, 90) : 1); if (A <= 0) return r;
+  const n = Math.round(52 * (SH / 640)) + 14, fr = a => a - Math.floor(a); ctx.save(); ctx.globalAlpha *= A; ctx.fillStyle = '#dcecfa';
+  for (let i = 0; i < n; i++) { const T = F9_RQ + flR(i + 3), q = fr(T), y = -8 * z + q * H1, x = fr(flR(i + 60 + Math.floor(T) % 50 * 71) + F9_RX - q * .1) * W - 15 * z; ctx.fillRect(x, y, z, 4 * z); ctx.fillRect(x - z, y + 4 * z, z, 3 * z); } ctx.restore(); return r; }; }
+// 廣場兩個小孩踩水窪
+function f9Rain(X, now, el, kid){ const Y = V_WALK;
+  flA(kid, () => [0, 1].forEach(i => { const m = Math.floor((el + i * 560) / 1120), q = f9Hop4(m) ? (el + i * 560) % 1120 : 1100, hp = flHop(q, 12), x = X + 1 + i * 13; if (q >= 455 && q < 860) flBurst(x, Y + 5, q, 455, 12, ['#eaf6ff', '#8fc4f0', '#ffffff'], i + 4, 24, 400); f9Kid(i, x, Y + 7, now, { hop:hp, left:!!i }); [-3, 1].forEach(d => flPx(x + d, Y + 6 - hp[0], 2, 2, i ? '#4082c8' : '#f7c94a')); })); }   // 穿雨鞋踩水
+// 撐傘的路人：從一間店門口走出來、走到另一間店進去，同時最多一個，走完隔一會兒才有下一個，每次換人換傘
+//   躲雨的人：剛下雨那一刻才有（一個手擋著頭、一個頂著木板），從畫面外跑進來、跑進門口就沒了；一場雨只有這一次，之後大家都撐傘
+const F9_DR = ['tailor', 'guild', 'smith', 'shop', 'tavern', 'inn', 'clinic'];
+let F9_PB = [], F9_PN = null, F9_PI = 0, F9_WET = null, F9_RUN = null;   // 路上的人、下一個什麼時候來、第幾個、上一次看到的天氣 [有沒有下雨, 哪一天]、剛下雨要跑的那一次
+const f9Doors = () => F9_DR.map(k => VD[k]).filter(x => x != null).sort((a, b) => a - b);
+function f9Go(a, b, o, kind){ F9_PB.push({ x0:a, x1:b, o, kind, t:F9_CK, ci:F9_PI, dy:kind ? 2 : -3 }); }
+// 剛下雨那一刻（不管鏡頭在哪都記）：半夜、清早開始下的，等 7 點大家出門才跑；過了 1.5 小時還沒看到村子就算了；離線回來、重新整理不補演
+function f9WetTick(){ if (!S || offline) { F9_WET = F9_RUN = null; return; } const wet = !!f9Wet(), w = dk(), P = F9_WET; F9_WET = [wet, w]; if (!wet) F9_RUN = null; else if (P && !P[0] && w - P[1] <= 1) F9_RUN = { w, h:Math.max(7, hourOf()) }; }
+function f9Pass(now){ const wet = !!f9Wet(), hr = hourOf(), w = dk(), D = f9Doors(), vis = 180 / cam.z, Q = F9_RUN; if (F9_PN == null) F9_PN = F9_CK + 2500;
+  if (Q && (Q.w !== w || hr >= Q.h + 1.5 || hr >= 21)) F9_RUN = null; else if (Q && hr >= Q.h && F9_A > .9) { F9_RUN = null; let used = null; [[1, 1, 3], [-1, 2, 0]].forEach(([d, kind, g]) => { const at = cam.x - d * (vis + 20), L = D.filter(x => (x - at) * d > 50 && x !== used), to = d > 0 ? L[0] : L[L.length - 1]; if (at > 10 && at < VW - 10 && to != null) f9Go(at, to, lfeGen(g), kind); used = to; });   /* 兩個人跑進不同的門 */ F9_PN = F9_CK + 9000; }
+  if (wet && !F9_PB.length && F9_CK >= F9_PN && hr >= 7.3 && hr < 20 && F9_A > .9 && D.length > 1) { const A = D.filter(x => Math.abs(x - cam.x) < vis + 60), a = (A.length ? A : D)[F9_PI % (A.length || D.length)], T = D.filter(x => Math.abs(x - a) > 110 && Math.abs(x - a) < 480), b = T[Math.floor(flR(F9_PI * 7 + w % 97) * T.length)]; F9_PI++; if (b != null) f9Go(a, b, lfeGen(F9_PI * 5 + 1), 0); }
+  F9_PB = F9_PB.filter(p => { const run = p.kind, el = F9_CK - p.t, d = p.x1 > p.x0 ? 1 : -1, L = Math.abs(p.x1 - p.x0), out = run ? 0 : 900, T = L / (run ? 62 : 22) * 1000, IN = 500, x = p.x0 + d * L * flK(el, out, out + T), en = flK(el, out + T, out + T + IN), ck = F9_CK, a = (run ? 1 : flK(el, 0, 400)) * (1 - flK(en, .4, 1));
+    if (!run) { if (wet) p.dry = null; else if (p.dry == null) p.dry = F9_CK; }   /* 雨停了，走到一半也收傘 */
+    if (en >= 1) { F9_PN = F9_CK + 9000 + flR(F9_PI + 3) * 9000; return false; }
+    if (Math.abs(x - cam.x) > vis + 40) return true; const mv = el >= out, y = V_WALK + p.dy - (run ? 0 : 5 * (1 - flK(el, 0, out))) - 7 * en;   // 從門口走下來、走進門口
+    flA(F9_A * a, () => { if (!run) { flMan(p.o, x, y, ck, { moving:mv || el > 250, left:d < 0, noEmo:true }); f9UmbAt(p.o, x, y, ck, Math.min(flK(el, 150, 700), 1 - flK(en, 0, .5), p.dry == null ? 1 : 1 - flK(F9_CK - p.dry, 300, 820)), p.ci, mv, d < 0); return; }
+      const f = mv ? Math.floor(ck / 110) % 2 : 0; F9_NH = p.kind; try { flMan(p.o, x, y - f, ck, { moving:mv, left:d < 0, lean:mv ? 2 : 0, expr:'nervous', armF:p.kind === 2 ? 7 : 0, armB:p.kind === 2 ? 7 : 0 }); } finally { F9_NH = 0; }
+      if (p.kind === 2) lfeArt(Math.round(x - 8), Math.round(y - 20 - f), [[0, 0, 16, 3, '#b08a54'], [0, 0, 16, 1, '#d8b478']]); else lfeArt(Math.round(x + (d > 0 ? 4 : -9)), Math.round(y - 14 - f), [[d > 0 ? 2 : 0, 0, 3, 2, flSkin(p.o)], [d > 0 ? 0 : 3, 1, 2, 2, flCloth(p.o)]]);   /* 手擋在額頭前面 */
+      if (mv) f6Dust(x - d * 5, y + 1, ck % 280, 0, 3); }); return true; }); }
 // ⑥-1 早上開店：門推開、老闆出來伸懶腰、把招牌搬出來立好、掃地；屋簷下鳥飛走
 const f9Board = () => akArt('f9_board', 13, 14, r => { r(0, 0, 13, 10, '#8a5a36'); r(1, 1, 11, 8, '#4a6a5a'); r(3, 3, 7, 1, '#ffffff'); r(3, 5, 5, 1, '#ffe08a'); r(3, 7, 6, 1, '#ffffff'); r(1, 10, 2, 4, '#8a5a36'); r(10, 10, 2, 4, '#8a5a36'); });
 function f9Shop(X, now, el, o){ const Y = V_WALK - 4, out = flIO(flK(el, 500, 1500)), str = lfeIn(el, 1700, 3000), car = lfeW(el, 3600, 4800, 0, 18), sweep = lfeIn(el, 6000, 11655) /* 剛好掃兩趟，站回門口 */, bk = lfeIn(el, 11655, 12700), bx = X + 26;
@@ -140,19 +199,20 @@ function f9Wk(k, on, now, dt){ const s = F9_ST[k] || (F9_ST[k] = { a:0, t:now })
 function f9Back(now){ if (offline || !S || cam.x > VW + 260) return; const hr = hourOf();
   const O = VSLOTS.find(b => b.k === 'inn'), c = flK(hr, 7, 7.4) * (1 - flK(hr, 18, 18.4)) * (clearSky() ? 1 : 0); if (O && O.r && c > 0) flA(c, () => f9CatRoof(O.r[0] + O.r[2] * .7, O.r[1] + 10, now));
   ['shop', 'tailor'].forEach((k, i) => { const X = VD[k]; if (X == null || !f9Seen(X)) return; const el = f9Run('open_' + k, 7, 7.6, X, now), a = 1 - flK(hr, 19.5, 19.9); if (el >= 0 && el < 12700 && hr < 15) flA(F9_A, () => f9Shop(X, now, el, lfeGen(i ? 4 : 1))); else if (a > 0 && (el >= 0 || hr >= 7.6)) flA(a, () => f9Bd(X + 26, V_WALK - 4, 1e6)); }); }
-function f9Front(now){ const dt = Math.min(100, now - (F9_PT || now)); F9_PT = now; if (!S.paused && G_MUL > 0) F9_CK += dt * Math.max(1, Math.min(3, G_MUL)); if (offline || !S || cam.x > VW + 260) { F9_DOG = null; return; } const h = H(), hr = hourOf(), busy = LFE || TS && TS.vil || typeof VRAID !== 'undefined' && VRAID || S.tourShow;   // 別的演出在演：這些人先讓開
+function f9Front(now){ const dt = Math.min(100, now - (F9_PT || now)); F9_PT = now; if (!S.paused && G_MUL > 0) F9_CK += dt * Math.max(1, Math.min(3, G_MUL)); f9WetTick(); if (offline || !S || cam.x > VW + 260) { F9_DOG = null; return; } const h = H(), hr = hourOf(), busy = LFE || TS && TS.vil || typeof VRAID !== 'undefined' && VRAID || S.tourShow;   // 別的演出在演：這些人先讓開
   F9_A = Math.max(0, Math.min(1, F9_A + (busy ? -dt : dt) / 300));
-  const day = (a, b) => flK(hr, a, a + .3) * (1 - flK(hr, b - .3, b)), R = f9Wk('rain', f9Wx(), now, dt), N = f9Wk('snow', f9Sn(), now, dt);
+  const day = (a, b) => flK(hr, a, a + .3) * (1 - flK(hr, b - .3, b)), R = f9Wk('rain', f9Wet(), now, dt), N = f9Wk('snow', f9Sn(), now, dt);
   if (N.a > 0) f9Bank(now, N.a);
   f9Lamps().forEach((x, i) => { const g = lampHr(x), el = f9Run('lamp' + x, g - .6, g, x, now); if (el >= 0) flA(F9_A, () => f9Lamp(x, now, el, lfeGen(i))); });
-  if (R.a > 0) [VD.stage, VD.guild, VD.inn].forEach((X, i) => { if (X != null && f9Seen(X)) flA(R.a, () => f9Rain(X, now, now - R.t + i * 3700, F9_A * day(7, 21), F9_A * day(8, 18))); });
+  if (R.a > 0) { f9Wetroad(now, R.a); if (VD.stage != null && f9Seen(VD.stage)) flA(R.a, () => f9Rain(VD.stage, now, now - R.t, F9_A * day(8, 18))); }   // 小孩只在廣場
+  f9Pass(now);
   if (N.a > 0 && VD.stage != null && f9Seen(VD.stage)) { const X = VD.stage, el = f9Run('snowkid', 9, 16, X, now), out = f9Out(h), B = F9_ST.big, w = dk(); if (el >= 9000 && day(9, 17) === 1 && out && F9_A === 1 && !(B && B.w === w) && V.x > X + 40 && V.x < X + 76 && !lfeBusy() && !S.q) F9_ST.big = { w, t:F9_CK };
     const big = F9_ST.big && F9_ST.big.w === w ? F9_CK - F9_ST.big.t : -1; if (el >= 0 || hr >= 16) flA(N.a, () => f9Snow(X, now, el >= 0 ? el : 1e6, out ? V.x : null, big, F9_A * day(9, 17))); }
   f9DogTick(h, now, dt, hr, busy); }
 const f9Look = () => { const B = F9_ST.big, e = B && B.w === dk() && !S.paused ? F9_CK - B.t : -1; if (!lfeIn(e, 850, 2100) || !f9Out(H())) return null; return { left:true, sq:e < 1050 ? 2 : 0, hop:lfeIn(e, 1050, 1600) ? flHop(e - 1050, 5) : [0, 0], expr:'surprise' }; };   // 被雪球丟到：縮一下、轉頭看
 { const g0 = F8H; F8H = (h, o, n) => (g0 && g0(h, o, n)) || f9Look(); }   // 顧小孩的姿勢先（feel8.js），沒有才看是不是被雪球丟到
 // 狗：十天有六天會來；從後面追上他，跟著走一段，他停下來就坐下搖尾巴，跟夠了自己跑走
-function f9DogTick(h, now, dt, hr, busy){ const w = dk(), ok = f9Out(h) && !busy && !f9Wx() && !f9Sn() && !h.horse /* 他有馬跟著 */ && hr < 19;
+function f9DogTick(h, now, dt, hr, busy){ const w = dk(), ok = f9Out(h) && !busy && !f9Wet() && !f9Sn() && !h.horse /* 他有馬跟著 */ && hr < 19;
   if (!F9_DOG) { if (!ok || F9_DW === w || hr < 9 || hr > 17.5 || !V.mv || flR(w % 997 + 11) > .6) return; const d = V.left ? 1 : -1, x = V.x + d * (180 / cam.z + 16); F9_DW = w; if (x < 20 || x > VW - 20) { F9_DW = -1; return; } F9_DOG = { x, t:0, go:0, l:d > 0 }; }
   const D = F9_DOG; if (!S.paused && G_MUL > 0) D.t += dt; if (!D.go && (!ok || D.t > 16000)) D.go = D.x < cam.x ? -1 : 1; const sp = 62 * Math.max(1, Math.min(4, G_MUL || 0)) * (G_MUL > 0 || D.go ? 1 : 0) * dt / 1000; let mv = false;
   if (D.go) { D.x += D.go * sp; D.l = D.go < 0; mv = true; if (Math.abs(D.x - cam.x) > 180 / cam.z + 20 || D.x < 10 || D.x > VW - 10) { F9_DOG = null; return; } }
@@ -199,3 +259,5 @@ const F9_VK = ['x', 'y', 't', 'st', 'inside', 'pk', 'p', 'fa', 'wander', 'exitin
 let F9_RT = null;
 { const d0 = drawMap; drawMap = function(){ if (!(LFE && LFE.k === 'f9year') || offline) return d0.apply(this, arguments); F9_RT = S.t; S.t = DAY_SEC * 17 / 24; try { return d0.apply(this, arguments); } finally { S.t = F9_RT; F9_RT = null; } }; }
 { const v0 = vilTick; vilTick = function(){ if (F9_RT == null) return v0.apply(this, arguments); const n = S.t; S.t = F9_RT; try { return v0.apply(this, arguments); } finally { S.t = n; } }; }   // 村子裡的走動照真正的時間算
+// 離線補算完、切回來：路上的人和「剛下雨」都重新算，不補演
+{ const c0 = catchUp; catchUp = function(){ const w = S && dk(), r = c0.apply(this, arguments); if (S && dk() !== w) { F9_WET = F9_RUN = null; F9_PB = []; } return r; }; }

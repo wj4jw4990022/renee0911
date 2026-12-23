@@ -49,9 +49,9 @@ const fsStr = x => fsNear(x) && Math.abs(cam.y - V_WALK) < 160;   // 大街也�
 function fsLine(k, x, q){ const s = F9_ST[k], el = s && s.w === dk() ? F9_CK - s.t : -1, p = FS_EL[k]; FS_EL[k] = el; if (p == null || el < p || el - p > 600 || !fsStr(x) || F9_A < .5 || k === 'snowkid' && hourOf() >= 17) return; q.forEach(([t, n, v, r]) => { if (t > p && t <= el && !(n === 'sweep' && G_MUL >= 3 && t > 7000) /* 快轉時掃地只響兩下 */) fsPlay(n, v, r); }); }
 function fsAmb(){ ['shop', 'tailor'].forEach(k => VD[k] != null && fsLine('open_' + k, VD[k], FS_OPEN)); f9Lamps().forEach(x => fsLine('lamp' + x, x, FS_LAMP)); fsLine('snowkid', VD.stage, FS_SNOW); fsLine('big', VD.stage, FS_BALL);
   const T = TS && TS.k === 'f9wish' ? TS : null; if (T) { const p = FS_X.wT === T ? FS_X.wp : 0; [[250, 'boing', .4, 1.3], [1500, 'wish', 1], [1560, 'toss_up', .5, 1.2]].forEach(([t, n, v, r]) => { if (t > p && t <= T.p) fsPlay(n, v, r); }); FS_X.wT = T; FS_X.wp = T.p; }
-  // 踩水：剛走到時踩幾下，之後偶爾兩下（雨天本來就有雨聲，不要太吵）。三個地方各錯開 3.7 秒（feel9.js f9Front），照那個地方的算
-  const h = hourOf(), i = [VD.stage, VD.guild, VD.inn].findIndex(x => x != null && fsStr(x)), on = f9Wx() && F9_ST.rain && i >= 0 && !V.inside && h > 8.3 && h < 17.7 && !S.paused && !S.q && G_MUL > 0 && F9_A > .5, n = on ? Math.floor((performance.now() - F9_ST.rain.t + i * 3700 - 455) / 560) : -1;
-  if (!on) FS_X.sX = null; else if (n !== FS_X.sp || FS_X.sX !== i) { if (FS_X.sX !== i) { FS_X.sX = i; FS_X.sn = n + 1; } else if (n >= FS_X.sn && (n - FS_X.sn < 6 || n % 12 < 2)) fsPlay('splash', 1, .94 + n % 3 * .07); FS_X.sp = n; }
+  // 踩水：剛走到時踩幾下，之後偶爾兩下（雨天本來就有雨聲，不要太吵）。小孩只在廣場踩水，踩四下歇四下（feel9.js f9Hop4），歇的時候不響
+  const h = hourOf(), i = VD.stage != null && fsStr(VD.stage) ? 0 : -1, on = f9Wet() && F9_ST.rain && i >= 0 && !V.inside && h > 8.3 && h < 17.7 && !S.paused && !S.q && G_MUL > 0 && F9_A > .5, n = on ? Math.floor((performance.now() - F9_ST.rain.t + i * 3700 - 455) / 560) : -1;
+  if (!on) FS_X.sX = null; else if (n !== FS_X.sp || FS_X.sX !== i) { if (FS_X.sX !== i) { FS_X.sX = i; FS_X.sn = n + 1; } else if (n >= FS_X.sn && f9Hop4(Math.ceil(n / 2)) && (n - FS_X.sn < 6 || n % 32 < 4)) fsPlay('splash', 1, .94 + n % 3 * .07); FS_X.sp = n; }
   const D = F9_DOG; if (D && !D.mv && !D.go && D.t > 900 && !D.bk && fsNear(D.x)) { D.bk = 1; fsPlay('bark', 1); } }   // 狗第一次停下來坐好，叫兩聲
 { const d0 = drawMap; drawMap = function(now){ d0(now); try { if (S && H()) fsTick(now); } catch (e) { if (!scnErr++) console.error(e); } }; }
 // 伐木工人：砍下去「喀」、樹倒「嘩」（看得到才響）

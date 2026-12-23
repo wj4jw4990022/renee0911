@@ -562,9 +562,9 @@ function lzTopFx(now){ const h = H(), pray = lzAt(h, 'pray'), stars = lzAt(h, 's
     const f = (now % 6000) / 6000; if (f < .15) { const p = f / .15, x0 = sx + (40 - p * 70) * z, y0 = sy - (128 - p * 24) * z; ctx.strokeStyle = `rgba(255,255,255,${1 - p})`; ctx.lineWidth = z * .8; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + 12 * z, y0 - 4 * z); ctx.stroke(); } }
   ctx.restore(); }
 function lzGuest(now){ const h = H(); for (const k of ['chat', 'date']) { if (!lzAt(h, k)) continue; const n = npc(S.lz.id); if (!n || !n.alive) return;
-  const x = V.x + 16; V.left = false; drawSprite(ctx, n, x, (V_WALK + VOFF[V.t || 0]), false, now, { moving:false, left:true });
+  const x = V.x + 16; V.left = false; drawSprite(ctx, n, x, (V_WALK + VOFF[V.t || 0]), false, now, { moving:false, left:true }); const um = f9UmbIf(n, x, V_WALK + VOFF[V.t || 0], now, false, true);
   const b = Math.floor(now / 1600) % 4, t = b % 2 === 0;   // §I7-15 v23.07：朋友開心 → 他想到了 → 朋友想到了 → 他開心（他開心時跳兩下，wrap.js）
-  emoAt(k === 'date' ? '戀愛' : (b === 0 || b === 3) ? '開心' : '想到了', t ? x : V.x, (V_WALK + VOFF[V.t || 0]) - 22 - (t ? 0 : 2) + (!t && typeof hopNow === 'function' ? hopNow() : 0), now); } }
+  emoAt(k === 'date' ? '戀愛' : (b === 0 || b === 3) ? '開心' : '想到了', t ? x : V.x, (V_WALK + VOFF[V.t || 0]) - 22 - (t ? um : 2) + (!t && typeof hopNow === 'function' ? hopNow() : 0), now); } }
 
 // ================= v18.7：接了夜間任務，白天勇者自己決定做什麼（開發者 11/29 22:28「也可以出去打怪」） =================　§夜-2
 // 夜間任務＝地下委託、王都晚宴、夜間巡邏（19 點以後才開工）。早上 6:30～9:00 決定一次：
@@ -888,10 +888,11 @@ function drawVillage(now){
     const x = Math.round(p.x), y = Math.round(p.y + VOFF[p.t || 0]); if (x < cam.x - hw - 20 || x > cam.x + hw + 20) return;
     ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(x - 6, y, 12, 2);
     if ((p.a ?? 1) < 1) ctx.globalAlpha = p.a; drawSprite(ctx, n, x, y, false, now + i * 137, { moving:mv || Math.abs(p.ty - p.y) > .5, left:mv ? p.tx < p.x : hv != null ? hv < x : false, expr:(n.sick || 0) > dk() || f4Ill(n) ? 'sick' : 'normal', noEmo:f4Ill(n) || undefined }); if (f4Ill(n)) f4Vil(n, x, y, now, mv, mv ? p.tx < p.x : hv != null ? hv < x : false);   // §I4-4-演：流行病那幾週戴口罩、偶爾咳
-    ctx.globalAlpha = 1; let tagTop = null; if (n.id === tagId) { const ty = y - KEN_TAG - (hv != null && Math.abs(x - hv) < 30 && Math.abs(y - hvy) < 12 ? 10 : 0); tagTop = ty - 7; nameTag(ctx, n.name.slice(0, 4), x, ty, n.aff >= 50 ? 'friend' : 'npc'); }   // v17.107：靠近勇者時名牌往上抬，不和勇者的疊在一起
+    const umb = typeof f9VilUmb === 'function' && f9VilUmb(n, x, y, now + i * 137, mv || Math.abs(p.ty - p.y) > .5, mv ? p.tx < p.x : hv != null ? hv < x : false) > .5 ? 10 : 0;   // §I4-10-雨：下雨撐傘，名牌和泡泡抬到傘上面
+    ctx.globalAlpha = 1; let tagTop = null; if (n.id === tagId) { const ty = y - KEN_TAG - umb - (hv != null && Math.abs(x - hv) < 30 && Math.abs(y - hvy) < 12 ? 10 : 0); tagTop = ty - 7; nameTag(ctx, n.name.slice(0, 4), x, ty, n.aff >= 50 ? 'friend' : 'npc'); }   // v17.107：靠近勇者時名牌往上抬，不和勇者的疊在一起
     // v21.00（12/8 試跑：噴水池旁村民名牌跟「…」泡泡疊在一起）：有名牌時，小泡泡和說話泡泡都放在名牌上面
-    const bubBot = tagTop != null ? Math.min(y - 27, tagTop - 1) : y - 27;
-    if (NB && NB.id === n.id) NPC_BUB = [NB.t, x, tagTop != null ? Math.min(y - 18, tagTop - 1) : y - 18]; else if (hv != null && n.id === near && !sleeping() && !(typeof llOn === 'function' && llOn())) { const ph = Math.floor(now / 1800 + i * 3) % 6; if (ph < 2) { const em = ['…', '♪', '哈', '嗯', '!', '?'][(i + Math.floor(now / 10800)) % 6]; ctx.fillStyle = '#3f2631'; ctx.fillRect(x + 1, bubBot - 11, 15, 13); ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 3, bubBot - 9, 11, 9); ctx.fillStyle = '#3f2631';   /* §美-1 v23.09：路人的小泡泡也加 2 格粗框 */ ctx.font = fz(8) + 'px sans-serif'; ctx.fillText(em, x + 5, bubBot - 2); } }
+    const bubBot = tagTop != null ? Math.min(y - 27 - umb, tagTop - 1) : y - 27 - umb;
+    if (NB && NB.id === n.id) NPC_BUB = [NB.t, x, tagTop != null ? Math.min(y - 18 - umb, tagTop - 1) : y - 18 - umb]; else if (hv != null && n.id === near && !sleeping() && !(typeof llOn === 'function' && llOn())) { const ph = Math.floor(now / 1800 + i * 3) % 6; if (ph < 2) { const em = ['…', '♪', '哈', '嗯', '!', '?'][(i + Math.floor(now / 10800)) % 6]; ctx.fillStyle = '#3f2631'; ctx.fillRect(x + 1, bubBot - 11, 15, 13); ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 3, bubBot - 9, 11, 9); ctx.fillStyle = '#3f2631';   /* §美-1 v23.09：路人的小泡泡也加 2 格粗框 */ ctx.font = fz(8) + 'px sans-serif'; ctx.fillText(em, x + 5, bubBot - 2); } }
     vilHits.push({ r:[x - 9, y - 24, 18, 26], k:'npc', id:n.id }); });
   byeMap(now);
 }
@@ -2546,9 +2547,9 @@ function drawVilGuests(now){
   try {
     const hr = hourOf(), h = H();
     const w = S.welcome && S.welcome.day === dk() && hr < 20 ? npc(S.welcome.id) : null;
-    if (w && w.alive) { const x = VD.gate + 20; drawSprite(ctx, w, x, 146, false, now, { moving:false, left:true }); if (heroMap(h) === 'vil' && V.x != null && Math.abs(V.x - x) < 50 && turnNpc() && !BUB.cur /* §F4-序：他說完才輪到 */) { pxSay(x, 112, '歡迎回來！'); if (TURN && TURN.ph === 'npc' && TURN.c < 2600) TURN.q = 0; } }
+    if (w && w.alive) { const x = VD.gate + 20; drawSprite(ctx, w, x, 146, false, now, { moving:false, left:true }); f9UmbIf(w, x, 146, now, false, true); if (heroMap(h) === 'vil' && V.x != null && Math.abs(V.x - x) < 50 && turnNpc() && !BUB.cur /* §F4-序：他說完才輪到 */) { pxSay(x, 112, '歡迎回來！'); if (TURN && TURN.ph === 'npc' && TURN.c < 2600) TURN.q = 0; } }
     const t = S.thank && S.thank.day === dk() && hr >= 18.5 && hr < 22 ? npc(S.thank.id) : null;
-    if (t && t.alive) { const x = VD.home + 18; drawSprite(ctx, t, x, 140, false, now, { moving:false, left:true }); pxSay(x, 106, '謝謝你！'); }
+    if (t && t.alive) { const x = VD.home + 18; drawSprite(ctx, t, x, 140, false, now, { moving:false, left:true }); f9UmbIf(t, x, 140, now, false, true); pxSay(x, 106, '謝謝你！'); }
     lzGuest(now); lzShow(now); try { gjShow(now); } catch (e) { if (!scnErr++) console.error(e); } try { boxShow(now); } catch (e) { if (!scnErr++) console.error(e); } try { meetDraw(now); } catch (e) {} meFollow(now); patrolDraw(now); chaseDraw(now);
   } catch (e) { if (!scnErr++) console.error(e); }
 }
@@ -2956,9 +2957,9 @@ function drawEpisode(now){
     if (!EPC) return; if (TURN && TURN.ph === 'npc' && TURN.c < 6000) TURN.q = 0; const n = npc(EPC.npc); if (!n || !n.alive) { EPC = null; return; }
     const k = Math.min(1, (now - EPC.t0) / 1200), tx = V.x + (EPC.x0 < V.x ? -16 : 16), x = Math.round(EPC.x0 + (tx - EPC.x0) * k), y = V_WALK + VOFF[V.t || 0];   // 走在路上：他站在池塘旁草地、後院裡時，不踩過水面、不穿過籬笆
     ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(x - 6, y, 12, 2);
-    drawSprite(ctx, n, x, y, false, now, { moving:k < 1, left:EPC.x0 > V.x });
-    nameTag(ctx, n.name.slice(0, 4), x, y - KEN_TAG, n.aff >= 50 ? 'friend' : 'npc');
-    if (k >= 1 && EPC.hi) pxSay(x, y - 31, EPC.hi);
+    drawSprite(ctx, n, x, y, false, now, { moving:k < 1, left:EPC.x0 > V.x }); const um = f9UmbIf(n, x, y, now, k < 1, EPC.x0 > V.x);
+    nameTag(ctx, n.name.slice(0, 4), x, y - KEN_TAG - um, n.aff >= 50 ? 'friend' : 'npc');
+    if (k >= 1 && EPC.hi) pxSay(x, y - 31 - um, EPC.hi);
   } catch (e) { if (!scnErr++) console.error(e); }
 }
 // 勇者頭上的泡泡：排隊，每則至少停 3.5 秒
