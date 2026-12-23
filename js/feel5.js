@@ -149,7 +149,7 @@ const f5Cv = id => `<canvas class="f5r" id="${id}" width="${F5_RW}" height="${F5
 const F5_BOSS = [{ seed:'f5-b0', name:'', sex:'m', age:50, _cloth:'#c98a2c' }, { seed:'f5-b1', name:'', sex:'f', age:42, _cloth:'#7a8ab0' }];
 
 function f5AwardShow(aw){ const h = H(); let i = 0;
-  const show = () => { const a = aw[i], ag = /事務所/.test(a[0]), pal = /搭檔/.test(a[0]), rvA = (k, s) => { const n = npc(k); return n && n.alive ? n : fakeLook(k + (n ? 'b' : ''), s); }, rv = rvA('rival', 'm'), rv2 = rvA('rival2', 'f'), tO = performance.now(); let tR = 0;
+  const show = () => { const a = aw[i], ag = /事務所/.test(a[0]), pal = /搭檔/.test(a[0]), rvA = (k, s) => { const n = npc(k); return n && n.alive && !n.gone ? n : fakeLook(k + (n ? 'b' : ''), s); }, rv = rvA('rival', 'm'), rv2 = rvA('rival2', 'f'), tO = performance.now(); let tR = 0;
     const nom = ag ? [[S.rivals[0].n, '金獅', [F5_BOSS[0]]], [agName() + '事務所', '你家', [bossP(), h]], [S.rivals[1].n, '銀月', [F5_BOSS[1]]]] : [[rv.name || '金獅的勇者', '金獅', pal ? [rv, F5_BOSS[0]] : [rv]], [h.name, '你家', pal ? [h, bossP()] : [h]], [rv2.name || '銀月的勇者', '銀月', pal ? [rv2, F5_BOSS[1]] : [rv2]]];
     const none = !a[1] && /^從缺/.test(a[2]), win = a[1] ? 1 : none ? -1 : a[4] === 2 ? 2 : 0, wn = a[1] ? (pal ? `${agName()}＆${h.name}` : ag ? agName() + '事務所' : h.name) : none ? '從缺' : a[2].replace(/（.*$/, '');
     const say0 = a[1] && !a[3] ? `謝謝大家……<br>最要謝謝的，是${esc(agName())}老闆。` : a[1] && a[3] ? '……老闆，大家都知道了喔' : pickS(none ? ['今年沒有人得獎啊……', '明年換我們上台！'] : ['恭喜他們……', '下次一定是我們！', '嗯，明年再來']);
@@ -178,7 +178,7 @@ function f5Auc(g, t, now, A){ gStage(g, '#2f5a68', '#3a6c7a'); const HX = 46, IX
 let F5_AL = null;
 function f5AucStage(sold){ const A = S.auc, L = A.lots[A.i], N = [S.rivals[0].n, S.rivals[1].n, '神秘買家', 'me'], p = F5_AL && F5_AL.A === A && F5_AL.i === A.i ? F5_AL.last : {}, bid = []; if (A.last.me && A.last.me !== p.me) bid.push({ i:3, t:120 }); N.slice(0, 3).forEach((n, i) => { if (A.last[n] && A.last[n] !== p[n]) bid.push({ i, t:bid.length ? 950 : 250 }); });
   const op = !F5_AL || F5_AL.A !== A; F5_AL = { A, i:A.i, last:Object.assign({}, A.last) }; if (!sold && A.by) { const t = N.indexOf(A.by === 'me' ? 'me' : A.by), b = bid.filter(x => x.i === t).pop(); if (b) b.keep = 1; else if (t >= 0) bid.push({ i:t, t:-999, keep:1 }); }   // 現在出價最高的人，牌子一直舉著
-  const on = (id, sx) => { const n = npc(id); return n && n.alive && !n.gone ? n : fakeLook(id, sx); }, rv = on('rival', 'm'), rv2 = on('rival2', 'f') /* 過世、引退的不會來 */, im = new Image(), m = /src="([^"]+)"/.exec(lotIc(L)); if (m) im.src = m[1];
+  const on = (id, sx) => { const n = npc(id); return n && n.alive && !n.gone ? n : fakeLook(id + (n ? 'b' : ''), sx); }, rv = on('rival', 'm'), rv2 = on('rival2', 'f') /* 過世、引退的不會來 */, im = new Image(), m = /src="([^"]+)"/.exec(lotIc(L)); if (m) im.src = m[1];
   return { P:[rv, rv2, fakeLook('mystery', 'm'), bossP()], bid, sold:!!sold, to:sold && A.by ? N.indexOf(A.by) : -1, im, op }; }
 { const st = document.createElement('style'); st.textContent = `#mission .f5w,#mIn .f5w{position:relative;border:3px solid #3f2631;border-radius:6px;overflow:hidden;line-height:0}.f5r{display:block;width:100%;image-rendering:pixelated}
 .f5w .f5t{position:absolute;left:50%;top:5px;transform:translateX(-50%);padding:2px 16px;background-color:#ffec96;font-size:16px;line-height:1.4;white-space:nowrap}
@@ -194,7 +194,7 @@ Object.assign(LFE_TTL, { rank:3, built:2 });
 Object.assign(LFE_ME, { rank:n => `跟${n}一起掛招牌`, built:n => `跟${n}一起揭幕` });
 // 新手前兩個月照教學走不插進來演；等到期限也演不到的，當場就寫
 const f5Late = k => typeof t1Safe === 'function' && t1Safe() && dk() + LFE_TTL[k] < 2 * WK, rkDot = () => { try { $('dOffice').classList.add('on'); } catch (e) {} };
-function rkEv(t, r0){ if (rankOf() >= UNLOCK.legend) S.legend = 1; if (offline || f5Late('rank')) { f5Flush('rank'); ev('good', '晉升', t); rkDot(); return; } const q = (S.f5P || []).find(x => x.k === 'rank'); if (q) { q.m.push(t); q.r0 = Math.min(q.r0, r0); return; }   // 還沒演又升一級：只演一次，演的是最新的等級，兩行訊息都會寫
+function rkEv(t, r0){ if (rankOf() >= UNLOCK.legend) S.legend = 1; if (offline || f5Late('rank')) { f5Flush('rank'); ev('good', '晉升', t); rkDot(); return; } const q = (S.f5P || []).find(x => x.k === 'rank'); if (q) { q.m.push(t); q.r0 = Math.min(q.r0, r0); (S.lfeQ || []).forEach(x => { if (x.k === 'rank') x.r0 = q.r0; }); return; }   // 還沒演又升一級：只演一次，演的是最新的等級，兩行訊息都會寫
   S.f5P = (S.f5P || []).concat({ k:'rank', r0, m:[t], at:dk() }); lfeAdd('rank', { r0, hr:99 }); }
 function bdEv(f, lv, t){ if (offline || f5Late('built')) { ev('good', '施工', t); return; } S.f5P = (S.f5P || []).concat({ k:'built', f, m:[t], at:dk() }); lfeAdd('built', { f, lv, hr:99 }); }
 // 把還沒寫的寫出來（k 不給＝全部；f＝哪一間）
