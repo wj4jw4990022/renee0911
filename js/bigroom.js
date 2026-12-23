@@ -30,6 +30,10 @@ Object.assign(ART2, {
   flyer:() => it('flyer', 10, 12, r => { r(0, 0, 10, 12, '#c8303a'); r(0, 0, 10, 2, '#f7c94a'); r(3, 3, 4, 4, '#ffd6aa'); r(3, 3, 4, 1, '#3f2631'); r(2, 7, 6, 3, '#5a6078'); r(1, 11, 8, 1, '#fff6de'); }),
   wsword:() => it('wsword', 5, 15, r => { r(1, 0, 3, 10, '#d8a868'); r(1, 0, 1, 10, '#f0cc90'); r(0, 10, 5, 2, '#8a5a36'); r(2, 12, 1, 3, '#6a4028'); }),
   photo:() => it('photo', 13, 10, r => { r(0, 0, 13, 10, '#e2cfa8'); r(1, 1, 11, 8, '#b8a078'); r(3, 3, 2, 2, '#f0dcb8'); r(2, 5, 4, 4, '#7a6048'); r(8, 3, 2, 2, '#f0dcb8'); r(7, 5, 4, 4, '#94785a'); }),
+  loot:() => it('loot', 8, 8, r => { r(0, 5, 5, 3, '#f4eee0'); r(3, 3, 4, 3, '#f4eee0'); r(5, 0, 3, 4, '#f4eee0'); r(0, 7, 4, 1, '#c8b89a'); r(5, 4, 2, 1, '#c8b89a'); r(6, 0, 1, 2, '#ffffff'); r(0, 5, 2, 3, '#a8703f'); }),
+  stone:() => it('stone', 9, 7, r => { r(1, 1, 7, 6, '#8a93a4'); r(0, 3, 9, 4, '#8a93a4'); r(2, 1, 4, 1, '#c0cbdc'); r(1, 3, 1, 2, '#c0cbdc'); r(4, 3, 2, 2, '#7dc06c'); r(0, 6, 9, 1, '#5a6078'); }),
+  lamp:() => it('lamp', 7, 11, r => { r(2, 0, 3, 1, '#a88a4a'); r(1, 1, 1, 2, '#a88a4a'); r(5, 1, 1, 2, '#a88a4a'); r(0, 3, 7, 2, '#a88a4a'); r(1, 5, 5, 4, '#bcd0d8'); r(2, 5, 1, 3, '#ffffff'); r(3, 7, 1, 2, '#5a3a3a'); r(0, 9, 7, 2, '#8a6a34'); }),
+  plate:() => it('plate', 10, 12, r => { r(0, 0, 10, 7, '#c98a5a'); r(0, 0, 10, 1, '#e8b080'); r(2, 2, 6, 1, '#5a3a2a'); r(2, 4, 4, 1, '#5a3a2a'); r(4, 7, 2, 5, '#8a5a36'); }),
   pack:() => it('pack', 10, 13, r => { r(0, 3, 10, 10, '#8a5a36'); r(0, 3, 10, 1, '#c98a5a'); r(2, 8, 6, 4, '#a8703f'); r(4, 9, 2, 1, '#f2c14e'); r(0, 0, 10, 3, '#5a7a9a'); r(0, 0, 10, 1, '#8aaac8'); }),
   sword:() => it('sword', 7, 24, r => { r(2, 6, 3, 18, '#8a93a4'); r(2, 6, 1, 18, '#b4bcc8'); r(3, 13, 1, 2, '#6a5040'); r(4, 18, 1, 2, '#6a5040'); r(0, 4, 7, 2, '#a88a4a'); r(2, 0, 3, 4, '#6a4028'); }),
   sack:() => it('sack', 14, 13, r => { r(2, 3, 10, 10, '#a88858'); r(0, 6, 14, 7, '#a88858'); r(1, 6, 2, 6, '#c8a878'); r(4, 1, 6, 2, '#c8a878'); r(4, 3, 6, 1, '#c8503f'); r(9, 0, 4, 2, '#f4eee0'); r(12, 0, 2, 4, '#f4eee0'); r(5, 8, 3, 3, '#f2c14e'); }),
@@ -92,14 +96,16 @@ const armEdge = (g, L, n) => { g.fillStyle = OL; L.forEach(([x, y]) => { for (le
 // 抬起來的那隻手，原本垂著的那隻要拿掉（不然會有三隻手）
 const NOARM = new WeakMap(); function noArm(cv, R, L){ let m = NOARM.get(cv); if (!m) NOARM.set(cv, m = {}); const k = (R ? 'r' : '') + (L ? 'l' : ''); if (!k) return cv; if (m[k]) return m[k]; const c = mk(cv.width, cv.height), g = c.getContext('2d'); g.drawImage(cv, 0, 0); g.fillStyle = OL;
   if (R) { g.clearRect(30, KEN_FOOT - 3, 3, 3); g.fillRect(28, KEN_FOOT - 3, 2, 2); } if (L) { g.clearRect(15, KEN_FOOT - 3, 3, 3); g.fillRect(18, KEN_FOOT - 3, 2, 2); } return m[k] = c; }
+const stool = (g, x, y) => { g.fillStyle = OL; g.fillRect(x - 9, y - 6, 18, 8); g.fillStyle = '#c98a5a'; g.fillRect(x - 7, y - 4, 14, 2); g.fillStyle = '#7a4a32'; g.fillRect(x - 7, y - 2, 3, 2); g.fillRect(x + 4, y - 2, 3, 2); };   // 矮凳：平常靠牆放，要坐的時候拉過來
 // 畫一個人：P＝現在做的動作（bigact.js 的姿勢），沒有就站著呼吸
-const man = (g, h, x, y, o) => { const P = o.P || {}, walk = o.walk || P.walk, sit = o.sit && !walk, cv = noArm(kenCanvas(h, walk ? 'walk' : 'idle', walk ? Math.floor(o.t / (o.run ? 75 : 130)) % 4 : 0, o.expr || 'normal'), !!P.arm, !!P.armB), hop = (o.jy || 0) + (P.hop || 0); x += (P.shiver ? Math.floor(o.t / 60) % 2 : 0);
-  g.fillStyle = 'rgba(30,14,20,.35)'; g.fillRect(x - 7, y - 1, 14, 3); g.fillRect(x - 5, y + 2, 10, 1); if (sit) { g.fillStyle = OL; g.fillRect(x - 9, y - 6, 18, 8); g.fillStyle = '#c98a5a'; g.fillRect(x - 7, y - 4, 14, 2); g.fillStyle = '#7a4a32'; g.fillRect(x - 7, y - 2, 3, 2); g.fillRect(x + 4, y - 2, 3, 2); }
+const man = (g, h, x, y, o) => { const P = o.P || {}, walk = o.walk || P.walk, sit = o.sit && !walk, cv = noArm(kenCanvas(h, walk ? 'walk' : 'idle', walk ? Math.floor(o.t / (o.run ? 75 : 130)) % 4 : 0, o.expr || 'normal'), !!P.arm || P.noHand, !!P.armB || P.noHand), hop = (o.jy || 0) + (P.hop || 0); x += (P.shiver ? Math.floor(o.t / 60) % 2 : 0);
+  g.fillStyle = 'rgba(30,14,20,.35)'; g.fillRect(x - 7, y - 1, 14, 3); g.fillRect(x - 5, y + 2, 10, 1);
   g.save(); g.translate(x, y - hop - (sit ? 1 : 0)); if (P.left != null ? P.left : o.left) g.scale(-1, 1); const br = !walk && !P.stiff && Math.floor((o.t + (o.ph || 0)) / 620) % 2, sq = Math.max(P.sq || 0, sit ? 2 : 0, br ? 1 : 0), nod = P.nod != null ? P.nod : o.down ? 1 : 0, hdx = (P.lean || 0) + (P.head || 0), NK = 33, low = 39 - NK;
   const AR = [P.arm && armPx(h, 1, P.arm), P.armB && armPx(h, -1, P.armB)].filter(Boolean); AR.forEach(a => { a.P.forEach(q => { q[1] += sq; if (a.front) q[0] += hdx; }); if (!a.front) armEdge(g, a.P, 2); });   // 伸在外面的手：外框先畫在身體後面，才不會吃到臉
   g.drawImage(cv, 0, NK, 48, 48 - NK, -24, NK - KEN_FOOT, 48, 48 - NK); if (sq) g.drawImage(cv, 0, NK, 48, Math.max(1, low - 2 - sq), -24, NK - KEN_FOOT + sq, 48, Math.max(1, low - 2 - sq));
   g.drawImage(cv, 0, 0, 48, NK, -24 + hdx, -KEN_FOOT + sq + nod, 48, NK);
   if (o.band) { g.fillStyle = '#f4eee0'; g.fillRect(-5 + hdx, -10 + sq + nod, 10, 2); if (o.band > 1) { g.fillRect(-3, -3, 6, 1); g.fillRect(-3, -1, 6, 1); } g.fillStyle = '#e84537'; g.fillRect(1 + hdx, -10 + sq + nod, 2, 2); }
+  if (o.deco) { const Y = -14 + sq + nod, c = o.deco === 'leaf' ? ['#5cb05c', '#9ae08a'] : ['#ff8fb0', '#ffd0e0']; [[-3, 0], [2, -1]].forEach(([a, b]) => { g.fillStyle = OL; g.fillRect(a - 1 + hdx, Y + b - 1, 4, 3); g.fillStyle = c[0]; g.fillRect(a + hdx, Y + b, 2, 1); g.fillStyle = c[1]; g.fillRect(a + 1 + hdx, Y + b, 1, 1); }); }   // 頭上黏的葉子、花瓣
   if (o.bags) { g.fillStyle = 'rgba(90,60,110,.55)'; g.fillRect(-2 + hdx, -4 + sq + nod, 2, 1); g.fillRect(2 + hdx, -4 + sq + nod, 2, 1); }
   if (P.fx === 'red') { g.fillStyle = 'rgba(240,90,90,.7)'; g.fillRect(-4 + hdx, -8 + sq, 2, 1); g.fillRect(2 + hdx, -8 + sq, 2, 1); }
   AR.forEach(a => { if (a.front) armEdge(g, a.P.slice(4), 1); armFill(g, a.P); }); g.restore(); };
@@ -128,27 +134,34 @@ function brDraw(t){ const c = $('thCv'); if (!c || !DR || !c.clientWidth) return
   if (wet) { const sn = S.weather === 'snow'; g.fillStyle = sn ? '#fff' : '#c8dcf0'; for (let i = 0; i < 6; i++) { const x = 71 + (i * 5) % 12, y = F - 46 + Math.floor(i * 5 + now / (sn ? 260 : 70)) % 17; if (x !== 74 && x !== 75) g.fillRect(x, y, 1, sn ? 1 : 2); } }   // 窗外下雨、下雪
   else if (m !== 'night') { g.fillStyle = m === 'dusk' ? 'rgba(255,190,110,.28)' : E.win && t > WK ? 'rgba(255,255,220,.32)' : 'rgba(255,255,220,.2)'; for (let i = 0; i < 40; i++) g.fillRect(60 - i, F + 2 + i, 20, 1); }   // 窗外的光斜照在地上
   // 門開 0.5 秒 → 他走到地毯上 → 門關上
-  const A = baPose(), P = A.P, bs = A.b, W = wayOf(ev), e = Math.max(0, t), e1 = Math.max(0, e - W.knock), DT = W.slam ? 140 : 500, D0 = W.slam ? 150 : 450, mv = W.ms; let k = e1 < DT ? e1 / DT : e1 < D0 + mv * .85 ? 1 : W.stop ? (DR.bs && DR.bs.pos === 'mid' ? 0 : 1) : Math.max(0, 1 - (e1 - D0 - mv * .85) / 400); const u = Math.max(0, Math.min(1, (e1 - D0) / mv));
-  const shake = W.slam && e1 > 110 && e1 < 330 ? (Math.floor(e1 / 45) % 2 ? 1 : -1) : 0; if (P.open) k = 1; if (shake) { g.drawImage(room(w, h, F, m, ev, wet), shake, 0); } door(g, F, k, m);
+  const A = baPose(), P = A.P, bs = A.b, W = wayOf(ev), e = Math.max(0, t), e1 = Math.max(0, e - W.knock), DT = W.slam ? 140 : 500, D0 = W.slam ? 150 : 450, mv = W.ms; let k = e1 < DT ? e1 / DT : e1 < D0 + mv * .85 ? 1 : W.stop ? (DR.bsIn ? 0 : 1) : Math.max(0, 1 - (e1 - D0 - mv * .85) / 400); const u = Math.max(0, Math.min(1, (e1 - D0) / mv));
+  const shake = W.slam && e1 > 110 && e1 < 330 ? (Math.floor(e1 / 45) % 2 ? 1 : -1) : 0; if (P.open) k = 1; if (e1 > D0 + mv) { const d = DR.dk == null ? k : DR.dk; k = DR.dk = d + Math.max(-.14, Math.min(.14, k - d)); } else DR.dk = null;   // 走到以後，門開門關都慢慢來
+  if (shake) { g.drawImage(room(w, h, F, m, ev, wet), shake, 0); } door(g, F, k, m);
   if (W.knock && e > 0 && e < W.knock) { const n = Math.floor(e / 190); if (e % 190 < 110 && n < 3) [[-1, 0], [0, -4], [4, -6]].forEach(([a, b]) => { g.fillStyle = OL; g.fillRect(24 + a + 1, F - 24 + b - 1, 4, 4); g.fillStyle = '#fff3a0'; g.fillRect(24 + a + 2, F - 24 + b, 2, 2); }); }   // 敲門
   const xy = p => p === 'door' ? [17, 6] : p === 'win' ? [61, 6] : p === 'near' ? [49, 13] : [E.win ? 61 : E.far ? 27 : 38, E.win ? 6 : E.far ? 9 : 13], p0 = xy(bs.pos || (W.stop ? 'door' : 'mid')), p1 = A.to ? xy(A.to) : p0;
   let hx = p0[0], hy = F + p0[1], show = u > 0, wk = u > 0 && u < 1; const here = u >= 1;
   if (!here) { let v = u; if (W.peek) { if (u < .5) { v = 0; wk = false; show = u < .38; } else v = (u - .5) * 2; } if (W.twice) { v = u < .4 ? u / .4 * .6 : u < .65 ? (.65 - u) / .25 * .6 : (u - .65) / .35; } hx = Math.round((W.peek && u < .5 ? 9 + Math.min(4, u * 24) : 14) + (p0[0] - 14) * v); hy = Math.round(F + 2 + (p0[1] - 2) * Math.min(1, v * 1.3)); }
   else if (A.to) { hx = Math.round(p0[0] + (p1[0] - p0[0]) * A.k); hy = Math.round(F + p0[1] + (p1[1] - p0[1]) * A.k); }
+  const wL = !here ? (W.twice && u > .4 && u < .65 ? 1 : 0) : A.to && P.walk && p1[0] !== p0[0] ? (p1[0] < p0[0] ? 1 : 0) : null, PH = wL == null ? P : Object.assign({}, P, { left:wL });   // 往哪邊走，臉就朝哪邊
   hx += (P.dx || 0) + (here ? bs.off || 0 : 0); if (W.limp && wk) hy -= Math.floor(e / 260) % 2;
   const em = P.emo ? { dots:'speechless', '!':'surprise' }[P.emo] || P.emo : DR.emo || E.mood || exprOf(hh), T2 = E.slow || W.slow ? .6 : 1;
-  const me = () => man(g, ME_LOOK, E.win ? 36 : 63, F + 13, { t:now, left:!E.win && bs.pos !== 'win' || undefined, ph:300, P:P.me === 'arm' ? { left:1, arm:['hand', 8, 6] } : undefined, expr:DR.emo === 'love' ? 'happy' : E.me && u > 0 ? E.me : undefined });
-  const jy = E.jump && here && !P.arm ? Math.max(0, Math.round(Math.sin(now / 160) * 3)) : 0, pk = P.prop && (A.it || bs.it || E.hold), hero = () => { if (!show || P.gone || bs.gone && !A.to) return;
+  const wn = p => p === 'win' ? 1 : 0, mv2 = E.win ? 0 : wn(bs.pos) + (A.to ? (wn(A.to) - wn(bs.pos)) * A.k : 0), mX = E.win ? 36 : Math.round((bs.meSit ? 61 : 63) - 25 * mv2);   // 他走到窗邊時，你往左讓開
+  const me = () => man(g, ME_LOOK, mX, F + 13, { t:now, walk:mv2 > 0 && mv2 < 1, sit:bs.meSit, left:!E.win && mv2 < 1, ph:300, P:P.me && (P.me !== 'put' && !P.need || A.it) ? { left:P.me === 'put' ? 0 : 1, arm:['hand', 8, P.me === 'put' ? 7 : 6] } : undefined, expr:DR.emo === 'love' ? 'happy' : E.me && u > 0 ? E.me : undefined });
+  const wIt = DR.way && DR.way.it, hold = bs.has === 0 ? '' : bs.has === 1 && bs.it || E.hold || E.prize || (wIt && !E.side && !E.back && !E.drop && ART2[wIt] ? wIt : '');   // 手上一直拿著的：放下、收進口袋以後就沒有了
+  const jy = E.jump && here && !P.arm ? Math.max(0, Math.round(Math.sin(now / 160) * 3)) : 0, pk = P.prop && (A.it || hold), hero = () => { if (!show || P.gone || bs.gone && !A.to) return;
     if (E.back) g.drawImage(ART2[E.back](), hx - 13, hy - 14); if (E.side) g.drawImage(ART2[E.side](), hx - 15, hy - 20);
-    clwNoBack(() => man(g, hh, hx, hy, { t:now * T2, walk:wk, run:W.run && !here, expr:em, band:E.band, bags:E.bags, jy, P, sit:bs.sit, down:bs.down }), E.back || E.side);
-    if (E.hold && !P.arm && !P.armB && !(bs.desk === E.hold)) { const a = ART2[E.hold](); g.drawImage(a, hx + 6, hy - Math.max(11, a.height - 1)); }
+    clwNoBack(() => man(g, hh, hx, hy, { t:now * T2, walk:wk, run:W.run && !here, expr:em, band:E.band, bags:E.bags, jy, P:PH, deco:DR.way && DR.way.deco, sit:bs.sit && !A.up || P.sq === 3 && A.sit, down:bs.down }), E.back || E.side);
+    if (hold && ART2[hold] && !P.arm && !P.armB && !(P.need && A.it) && !(E.prize && !here)) { const a = ART2[hold](); g.drawImage(a, hx + 6, hy - Math.max(11, a.height - 1)); }
     if (pk && ART2[pk]) { const a = ART2[pk](), H = P.arm || ['', 6, 5], K = armPose(H[1], H[2]), hp = ARMS[K][1], fr = ARMS[K][2]; g.drawImage(a, fr ? hx - Math.floor(a.width / 2) : hx + hp[0], fr ? hy - 5 : hy + hp[1] + 1 - (a.height >> 1) - (P.hop || 0)); }   // 拿在手上：舉在胸前時不蓋到臉，伸出去時貼著手
     if (E.drop && !here) { const a = ART2[E.drop](); g.drawImage(a, hx - 15, hy - a.height - 1); }
     if (W.run && wk) actFx(g, 'dust', hx - 4, hy, now); if (W.limp && wk) actFx(g, 'sweat', hx, hy, now); if (here && P.fx) actFx(g, P.fx, hx, hy - (P.hop || 0), now); if (here && bs.wet && !P.fx) { g.fillStyle = '#6eaadc'; g.fillRect(hx - 4, hy - 6, 1, 2); } };
-  if (bs.desk && bs.desk !== E.desk && ART2[bs.desk]) { const a = ART2[bs.desk](); g.drawImage(a, 86, F - 17 - a.height + 2); }
+  if (bs.desk && bs.desk !== E.desk && ART2[bs.desk] && A.grab !== bs.desk) { const a = ART2[bs.desk](); g.drawImage(a, 86, F - 17 - a.height + 2); }
+  { const T = A.sit && here ? Math.min(1, A.at / 300) : 0, home = [p0[0] + (bs.off || 0), F + p0[1]], to = bs.sit || T ? home : bs.stool ? [xy(bs.stool)[0], F + xy(bs.stool)[1]] : null, fr = bs.stool ? [xy(bs.stool)[0], F + xy(bs.stool)[1]] : [40, F + 2]; if (!to) stool(g, 40, F + 2); else if (T && !bs.sit) stool(g, Math.round(fr[0] + (to[0] - fr[0]) * T), Math.round(fr[1] + (to[1] - fr[1]) * T)); else stool(g, to[0], to[1]); }
   if (E.drop && here) { const a = ART2[E.drop](); g.drawImage(a, W.stop ? 24 : 17, F + 19 - a.height); }   // 戰利品袋放在地毯上，他走開了也還在
   if (E.win) { hero(); me(); } else { me(); hero(); }
-  if (E.prize) { const T = ART2[E.prize](); if (here) g.drawImage(T, 81, F - 17 - T.height + 2); else if (u > 0) g.drawImage(T, hx + 5, hy - 18); }   // 獎盃他抱進來，走到了才放到桌上
+  if (P.need && A.it && ART2[A.it]) { const a = ART2[A.it](), z = P.hand, sx = hx + 10, sy = hy - 7, two = !(E.win || bs.pos === 'win'), z1 = Math.min(1, z / .4), z2 = Math.max(0, (z - .4) / .6), mx = two ? mX - 9 : sx, my = two ? F + 6 : sy, cx = z < .4 ? sx + (mx - sx) * z1 : mx + (86 + (a.width >> 1) - mx) * z2, cy = z < .4 ? sy + (my - sy) * z1 : my + (F - 15 - (a.height >> 1) - my) * z2 - Math.sin(z2 * 3.14) * 10; g.drawImage(a, Math.round(cx - a.width / 2), Math.round(cy - a.height / 2)); }   // 交給你、你轉身放到桌上
+  if (bs.tea) { const a = ART2.mug(); g.drawImage(a, 21, F + 15 - a.height); }   // 你倒給他的熱茶
+  if (E.prize) { const T = ART2[E.prize](); if (!here && u > 0) g.drawImage(T, hx + 5, hy - 18); }   // 獎盃他抱進來；走到了先交給你放桌上（drama.js thSay 加的動作）
   if (E.steam) for (let i = 0; i < 4; i++) { const s = Math.floor(now / 260 + i * 2) % 6; g.fillStyle = 'rgba(255,255,255,.6)'; g.fillRect((i < 2 ? 75 : 84) + i % 2 * 2 + (s % 2), F - 24 - s, 1, 2); }
   const lx = 52, ly = F - 54; g.fillStyle = OL; g.fillRect(lx, ly - 4, 2, 9); g.fillRect(lx - 5, ly + 4, 12, 9); g.fillRect(lx - 4, ly + 3, 10, 11); g.fillStyle = '#f2c14e'; g.fillRect(lx - 3, ly + 5, 8, 6); g.fillStyle = '#fff3a0'; g.fillRect(lx - 3, ly + 5, 8, 1); g.fillStyle = m === 'day' ? '#fff6de' : '#fffbe0'; g.fillRect(lx - 2, ly + 10, 6, 2);   // 吊燈
   if (m === 'dusk') { g.fillStyle = 'rgba(255,140,80,.15)'; g.fillRect(0, 0, w, h); }
@@ -180,7 +193,7 @@ function brType(d){ const y = DR.ty; let it = y.q[0]; if (!it) return brTyped();
   y.t += d; while (y.i < it.to && y.t >= y.sp) { y.t -= y.sp; y.el[y.i++].style.opacity = 1; } if (y.i >= it.to) { y.q.shift(); y.t = 0; if (!y.q.length) brTyped(); } }
 function brTyped(){ const y = DR && DR.ty; if (!y) return; DR.ty = null; y.q.forEach(it => { if (it.a) baDone(it); }); y.el.forEach(e => e.style.opacity = 1); const p = $('thPan'), o = $('thOpts'); if (p) p.classList.remove('ty'); if (o) o.classList.remove('thHold'); DR.okAt = performance.now() + 600; if (y.auto) y.auto(); }
 window.brEarly = () => !!DR && performance.now() < (DR.okAt || 0);   // 點、點、點看故事時，不會不小心替他選了第一個
-window.brDraw = brDraw; window.brIcon = brIcon; window.brHere = brHere; window.brTyped = brTyped;
+window.brDrop = () => (BR_EV[brEv()] || {}).drop; window.brPrize = () => (BR_EV[brEv()] || {}).prize; window.brHold = () => (BR_EV[brEv()] || {}).hold; window.brDraw = brDraw; window.brIcon = brIcon; window.brHere = brHere; window.brTyped = brTyped;
 // el＝字幕那格；list＝baSeg 拆好的一列；auto＝這句只有動作沒有話，做完自己往下
 window.brWrite = (el, list, auto) => { let n = 0, sm = 0, H = ''; const q = []; list.forEach(x => { if (x.small) { sm = 1; return; } if (x.a) { q.push(x); return; } const t = [...x.say]; H += t.map(c => `<span style="opacity:0${sm ? ';font-size:.8em' : ''}">${esc(c)}</span>`).join(''); n += t.length; q.push({ to:n }); }); if (el) el.innerHTML = H;
   DR.ty = { el:el ? [...el.children] : [], i:0, t:0, at:0, q, auto, sp:Math.min(75, 3000 / Math.max(1, n)) }; $('thPan').classList.add('ty'); };
