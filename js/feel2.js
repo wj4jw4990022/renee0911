@@ -260,7 +260,7 @@ function flSayTick(h){ if (!S.flSay || !S.flSay.length || LFE) return; S.flSay =
 // 不管他是不是在屋裡（在屋裡時，門前小路的記號 V.pk 也一直留著，要一起看），現在能不能演
 const flCan = h => { const o = [V.inside, V.pk], bag = bagFxOn(); /* 清空之前先問：他已經在屋裡就不用等牌子 */ V.inside = V.pk = null; try { return lfeCanShow(h) && lfeRun() && !isAsleep() && !bag; } finally { [V.inside, V.pk] = o; } };
 // 新來的人早上可能一起床就要出門：還在往村口走也算在村子裡
-const flCan1 = h => flCan(h) || (!!V.exiting && V.x != null && !V.st && !offline && !heroHidden(h) && !lfeBusy() && !h.fighting && h.act !== 'bed' && !(h.bedDays > 0) && lfeRun() && !isAsleep() && !bagFxOn());
+const flCan1 = h => hourOf() < 9 && heroMapRaw(h) === 'vil' && V.x != null && lfeRun() && !lfeBusy() && !bagFxOn() && h.act !== 'bed' /* 前一晚簽的：早上一起來第一件事就演，不等他起床 */ || flCan(h) || (!!V.exiting && V.x != null && !V.st && !offline && !heroHidden(h) && !lfeBusy() && !h.fighting && h.act !== 'bed' && !(h.bedDays > 0) && lfeRun() && !isAsleep() && !bagFxOn());
 const flFeteOn = h => { const d = h.date, z = S.lz; return !!d && d.k === 'party' && d.day === dk() && !!z && z.day === dk() && z.k === 'boss' && z.dk === 'party' && !z.done && S.feteWk !== dk(); };
 function flPend(){ if (!S || LFE || offline) return; const h = H(); if (!h) return; flSayTick(h);
   if (flFeteOn(h) && (V.inside === 'tavern' || !V.inside && V.x != null && Math.abs(V.x - VD.tavern) < 34 && (V.t || 0) === (VT.tavern || 0)) && flCan(h)) { flOut(); lfeStart({ k:'fete', at:dk(), shy:hx(h, 'X') < .35 ? 1 : 0 }, 0); return; }

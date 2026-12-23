@@ -211,7 +211,8 @@ function qCount(){ if (typeof statPop === 'function' && statPop('q') && S.q) S.q
 function qSkip(q){ if (!Q_MINOR.includes(q.key) || qUsed() < 1 || ((typeof t1On === 'function' && t1On()) && (q.data || {}).id === 't1eat')) return false;   /* v22.58：新手第一個月那個固定泡泡不算額度 */ if (q.key === 'selfTask' && (S.autonomy || 'ask') === 'ask') return false;   /* v22.53（第 6 件甲）：方針「先問我」時，他想接委託一定問，不算小事額度 */ if (typeof mealQ === 'function' && mealQ(q)) { mealUnask(q); return true; }   /* v23.06：早餐那題額度用完＝沒問成，不算問過、不替你選 */ try { (QH[q.key] || (() => {}))(-1, q.data); } catch (e) { console.error(e); } return true; }
 // v21.00（開發者 12/8「勇者明明回老家，卻跳出問題要選擇」）：他人不在（回老家、失聯、私事……）時，他當面問你的題先排著，回來再問；別人來找你的照問
 function qAway(q){ try { const h = H(); if (['tStrat', 'tAdv'].includes(q.key) && (S.tourShow || (S.tour && S.tour.wait))) return false;   /* §A2-5-2：武鬥大會要怎麼打，人在王都（分部、大競技場）也當場問 */ return !!(h && typeof heroHidden === 'function' && (heroHidden(h) || RAID) /* 夜襲演的那幾秒不出題，等他忙完 */ && typeof qWho === 'function' && (qWho(q) || {}).hero); } catch (e) { return false; } }
-function qNext(){ if (S.q || !S.qq || !S.qq.length || (typeof dunOn === 'function' && dunOn()) /* §F3-洞：坑洞那整頁開著，什麼問題都等 */) return false; const bed = H() && H().act === 'bed';
+const fstPend = () => !offline && !!S && (S.lfeQ || []).some(x => x.k === 'first');   // v23.13：新來的第一天還沒演：問題、串門子、小偷都先等
+function qNext(){ if (S.q || fstPend() || !S.qq || !S.qq.length || (typeof dunOn === 'function' && dunOn()) /* §F3-洞：坑洞那整頁開著，什麼問題都等 */) return false; const bed = H() && H().act === 'bed';
   const bigOnly = !offline && uiBusy();   // 檢查員 5：你在看東西時只放大事出來，小問題照樣等
   for (;;) { const ix = S.qq.findIndex(q => !(bed && Q_OUT.includes(q.key)) && !qAway(q) && !(bigOnly && !(typeof BIG_Q !== 'undefined' && BIG_Q.has(q.key)))); if (ix < 0) return false;
     const n = S.qq.splice(ix, 1)[0]; if (qSkip(n)) { if (S.q) return true; continue; }
@@ -226,7 +227,7 @@ let USER_AT = -1e9; ['click', 'keydown'].forEach(t => document.addEventListener(
 function ask(key, text, opts, data, days = 2){
   const q = { key, text:key === 'story' || key === 'hid' ? text : byeNm(text), opts, data:data || {}, until:S.day + days };
   if (Q_AUTO.includes(key)) { meetAsk(q); return; }   // v20.85（開發者 12/8「直接問勇者的，由勇者自己決定回答」）：記者採訪、新人下戰帖，他照個性自己答
-  if (S.q || qAway(q) || (!offline && key !== 't1Ask' && !(typeof BIG_Q !== 'undefined' && BIG_Q.has(key)) && uiBusy() && performance.now() - USER_AT > 400)) { S.qq.push(q); return; }   /* v23.07：你在看東西時先排著（大事照舊馬上問） */
+  if (S.q || fstPend() || qAway(q) || (!offline && key !== 't1Ask' && !(typeof BIG_Q !== 'undefined' && BIG_Q.has(key)) && uiBusy() && performance.now() - USER_AT > 400)) { S.qq.push(q); return; }   /* v23.07：你在看東西時先排著（大事照舊馬上問） */
   if (qSkip(q)) return;
   S.q = q; qCount(); renderReplies();   // v20.85：問的那句回答完才寫進訊息列（qLog）
 }
@@ -2573,7 +2574,7 @@ function reachTarget(t){
   } else if (t.k === 'wedding') {
     const n = npc(h.partner); if (!n || !n.alive) return;
     h.wallet -= Math.round(t.t * .8);
-    if (n.aff >= 75 || chance(.6)) { say(`婚禮基金存好了！我要跟${n.name}求婚！`); WED_T = performance.now(); }
+    if (n.aff >= 75 || chance(.6)) { say(`婚禮基金存好了！我要跟${n.name}求婚！`); h.wedGo = { id:n.id, said:1 }; WED_T = performance.now(); save(); /* 錢只扣一次：重新整理後只再說一次，不再扣 */ }
     else { delete h.wedGo; h.together = S.day; /* 被拒絕：再等 3 個月 */ adj('mood', -20); whyAdd('reject', 20, '求婚'); affAdd(n.id, -10); ev('warn', '求婚', `${n.name}說還沒準備好，拒絕了${h.name}的求婚`); if (!offline) say('……戒指先收著吧'); }
   } else if (t.k === 'child') {
     h.wallet -= Math.round(t.t * .6); h.readyKid = 1;
@@ -2591,9 +2592,10 @@ let WED_T = 0;
 function wedTick(){ if (!S || offline) return; const h = H(), g = h && h.wedGo; if (!h) return;
   if (h.wedMsg != null && !(LFE && ['propose', 'wed'].includes(LFE.k)) && !(S.lfeQ || []).some(x => ['propose', 'wed'].includes(x.k))) { const n = npc(h.wedMsg); delete h.wedMsg; if (n) wedMsg(n); }
   if (!g) return; const n = npc(g.id); if (!n || !n.alive || h.partner !== g.id || h.married) { delete h.wedGo; WED_T = 0; return; }
-  if (WED_T) { if (performance.now() - WED_T < 4200) return; WED_T = 0; delete h.wedGo; wedDo(n); return; }   // 那句話先讓你看完
-  const hr = hourOf(); if (hr < 7 || hr >= 21 || !lfeCanShow(h) || !lfeRun() || !lfeMe() || isAsleep() || bagFxOn() || h.bedDays > 0 || h.hw || famGrief(h) || (S.lfeQ || []).length) return;
-  if (g.fund) { const t = saveTarget(h); if (!t || t.k !== 'wedding' || h.wallet < t.t) { delete h.wedGo; return; } reachTarget(t); } else { WED_T = performance.now(); say(`我準備好了！我要跟${n.name}求婚！`); } }
+  if (WED_T && performance.now() - WED_T < 4200) return;   // 那句話先讓你看完
+  const T = WED_T, hr = hourOf(); WED_T = 0; if (hr < 7 || hr >= 21 || !lfeCanShow(h) || !lfeRun() || !lfeMe() || isAsleep() || bagFxOn() || h.bedDays > 0 || h.hw || famGrief(h) || (S.lfeQ || []).length) return;   // 話說完他剛好出門了：等下次大家都在，從那句話重來
+  if (T) { delete h.wedGo; wedDo(n); return; }
+  if (g.fund) { const t = saveTarget(h); if (!t || t.k !== 'wedding' || h.wallet < t.t) { delete h.wedGo; return; } reachTarget(t); } else { WED_T = performance.now(); say(g.said ? `婚禮基金存好了！我要跟${n.name}求婚！` : `我準備好了！我要跟${n.name}求婚！`); } }
 setInterval(() => { try { wedTick(); } catch (e) { console.error(e); } }, 500);
 function wedDo(n){ const h = H(); h.married = S.day + 1; adj('mood', 30); whyDrop('reject'); whyAdd('love', 30, 'wed'); addFame(5); wishHook('married');
   lfeAdd('propose', { id:n.id, yes:1 }); lfeAdd('wed', { id:n.id }); h.wedMsg = n.id; save(); }
@@ -3071,7 +3073,7 @@ function nextGen(i){
     S.npcs.push(e); news('good', `${old.name}退休了，留在村子裡生活`); }
   $('end').classList.remove('on');
   // §A2-演 v23.13（方絢 12/23）：前一位走到一半的位置、釣魚、抓小偷都不留給新來的；畫面暗一下，第一眼就是他提著行李進村
-  if (!offline) { closeSheet(); S.lz = null; CH = null; EPC = null; EPQ = []; S.evening = null; V.look = V.pan = null; if (VD.office != null) trReset(local ? VD.office : VD.gate - 4); V.lastRaw = 'vil'; cam.snap = 1; scnFade(); }
+  if (!offline) { closeSheet(); S.lz = null; CH = null; EPC = null; EPQ = []; S.evening = null; V.look = V.pan = null; if (VD.office != null) { const late = hourOf() >= 22.5; trReset(late ? VD.home : local ? VD.office : VD.gate - 4); if (late) { V.t = VT.home || 0; V.inside = V.pk = 'home'; V.p = 1; V.fa = 0; } } V.lastRaw = 'vil'; cam.snap = 1; scnFade(); }
   sys(`── 第 ${n.gen} 代 ──`);
   sys(`你和${n.name}簽下了經紀約`);
   // §A2-演 第一天演一段（feel2.js flFirst）：這幾句寫進對話就好，那句招呼在演出裡講，不會先冒一次泡泡又講一次

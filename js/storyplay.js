@@ -361,7 +361,7 @@ const stvHr = () => { const hr = hourOf(); return hr >= 7 && hr < 21; };
 const stvShut = at => toast(at === 'office' ? '現在太晚了，早上 7 點再來事務所' : '鐵匠鋪關門了，早上 7 點再來找鐵匠');
 const stvHome = h => !['bed', 'gone', 'visit', 'mission', 'hunt'].includes(h.act) && !heroHidden(h) && inVil(h);
 // 一、換月：掛「！」，點了才演；演到選完（或跳過）委託才進委託板
-function stvStart(k, s){ s.op = 1; stvQue(s); if (k === 'vil' && s.ch === 0 && !S.stvHi) { S.stvHi = 1; s.hi = dk() + 1; if (!offline) return; }   // 第一次：先不跳，等畫面空著再由老葛喊你（下面 stvHiTick）
+function stvStart(k, s){ s.op = 1; stvQue(s); if (k === 'vil' && s.ch === 0 && !S.stvHi) { S.stvHi = 1; s.hi = dk() + 1; return; }   // 第一次：先不跳，等畫面空著再由老葛喊你（下面 stvHiTick）
   stvSay(k, s); }
 function stvSay(k, s){ ev('good', '故事', k === 'vil' ? ['鐵匠好像有事找你，點一下鐵匠鋪', '鐵匠的學徒跑來找你，點一下事務所', '鐵匠來事務所找你，點一下事務所'][s.ch] : '商會的金老闆來事務所找你，點一下事務所'); }
 function stvOffer(k){ const s = stvMe(k); if (!s || !s.op) return null; s.op = 0; s.sn = s.ch + 1; return stOffer(k, s.ch); }
