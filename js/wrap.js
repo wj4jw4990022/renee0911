@@ -109,11 +109,11 @@ const owHold = h => !!OW && !!OW.on && h === OW.h && !!S.agOut && !offline;
 const owTxt = h => owHold(h) ? '來事務所找你，你剛好出門了' : '';
 // 畫：演的時候朋友站在他右邊（跟 lzGuest 一樣的位置），講完往另一邊走出畫面
 function wpDraw(now){ const h = H(); if (!h || heroMap(h) !== 'vil') return;
-  if (WR) { const x = WR.x + 16, y = WR.y, p = WR.p; V.left = false; drawSprite(ctx, WR.n, x, y, false, now, { moving:false, left:true, noEmo:true });
-    if (p < 900) { const t = Math.floor(now / 1600) % 2; emoAt(WR.k === 'date' ? '戀愛' : t ? '開心' : '想到了', t ? x : WR.x, y - 22, now); }   // ① 這句先講完
-    else if (p >= 1100 && p < 2700) tfSay(x, y - 34, WR.L2);   // ③ 對方回一句（他那句講完才開口）
-    else if (p >= 2700) { emoAt('開心', x, y - 22, now); emoAt('開心', WR.x, y - 24 + hopNow(), now); } }   // ④ 兩人冒開心（他跳兩下）
-  if (WR_N) { const surp = WR_N.surp && WR_N.p < 1000; drawSprite(ctx, WR_N.n, WR_N.x, WR_N.y, false, now, { moving:!surp, left:surp ? true : WR_N.dir < 0, noEmo:true }); if (surp) emoAt('驚訝', WR_N.x, WR_N.y - 22, now); } }
+  if (WR) { const x = WR.x + 16, y = WR.y, p = WR.p; V.left = false; drawSprite(ctx, WR.n, x, y, false, now, { moving:false, left:true, noEmo:true }); const um = f9UmbIf(WR.n, x, y, now, false, true);   // §I4-10-雨：道別時傘也撐著
+    if (p < 900) { const t = Math.floor(now / 1600) % 2; emoAt(WR.k === 'date' ? '戀愛' : t ? '開心' : '想到了', t ? x : WR.x, y - 22 - (t ? um : 0), now); }   // ① 這句先講完
+    else if (p >= 1100 && p < 2700) tfSay(x, y - 34 - um, WR.L2);   // ③ 對方回一句（他那句講完才開口）
+    else if (p >= 2700) { emoAt('開心', x, y - 22 - um, now); emoAt('開心', WR.x, y - 24 + hopNow(), now); } }   // ④ 兩人冒開心（他跳兩下）
+  if (WR_N) { const surp = WR_N.surp && WR_N.p < 1000; drawSprite(ctx, WR_N.n, WR_N.x, WR_N.y, false, now, { moving:!surp, left:surp ? true : WR_N.dir < 0, noEmo:true }); const um = f9UmbIf(WR_N.n, WR_N.x, WR_N.y, now, !surp, surp ? true : WR_N.dir < 0); if (surp) emoAt('驚訝', WR_N.x, WR_N.y - 22 - um, now); } }
 { const v0 = drawVilGuests; drawVilGuests = function(now){ v0(now); try { wpDraw(now); } catch (e) { if (!scnErr++) console.error(e); } }; }
 // 演的時候、走開的時候，原本站在他旁邊的朋友不另外畫；朋友那晚不再回到路上（map.js guestIds）
 { const l0 = lzGuest; lzGuest = function(now){ const h = H(); for (const k of ['chat', 'date']) if (lzAt(h, k)) { const n = npc(S.lz.id); if (n) WR_L = { k, n, g:LZ[k].g, lzk:S.lz.k, x:V.x, at:performance.now() }; }
