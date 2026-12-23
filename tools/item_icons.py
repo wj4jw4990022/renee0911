@@ -1,6 +1,6 @@
 # 道具圖示 Q 版（§K6-5，方絢 12/22「要維持Q版 可愛」）：每張圖就是下面的字格，一個字一格、後面是顏色；外框 2 格粗邊自動描
 # 畫法：16×16、形狀圓胖、一種材質只用亮暗兩色＋一小塊白亮點，不畫紋路
-# 用法（repo 根目錄）：python3 tools/item_icons.py        → 直接換掉 js 裡同代號的圖（loot.js、icons6.js、art.js、life.js）
+# 用法（repo 根目錄）：python3 tools/item_icons.py        → 直接換掉 js 裡同代號的圖（loot.js、icons6.js、art.js、life.js、js/data.js（寶物））
 #                      python3 tools/item_icons.py 圖.png  → 只把全部圖畫成一張給人看，不改程式
 import base64, io, json, re, sys
 from PIL import Image
@@ -86,7 +86,7 @@ Q = {   # 代號: (名字, 字格, 顏色)
     {'p': '#fffaf0', 'P': '#dccba8', 'n': '#8fa0c0', 'y': '#ffd04a', 'Y': '#f0a030', 'W': '#ffffff'}),
   'coin':('古金幣袋', ['...bbbb.....', '....rR......', '...bbbbb....', '..bbbbbbb...', '.bWWbbbbbB..', 'bbWbbbyyyy..', 'bbbbbyyyyyy.', 'bbbbyyWyyyyY', 'bbbbyWyooyyY', 'bbbbyyyooyyY', '.BBByyyyyyYY', '..BBByYYYYY.'],
     {'b': '#b87a56', 'B': '#855040', 'r': '#e8606a', 'R': '#b8404e', 'y': '#ffd84a', 'Y': '#f0a030', 'o': '#f0a030', 'W': '#ffffff'}),
-  # 森林、荒地、礦坑（只換看不出是什麼的；蝙蝠翅膀、蝠翼膜、蝠皮另外重畫中）
+  # 森林、荒地、礦坑（只換看不出是什麼的）
   '1_2':('哥布林耳環', ['.....ss.....', '....oooo....', '..ooWWoooO..', '.oooo..oOOO.', '.oo......OO.', '.oo......OO.', '.ooo....OOO.', '..ooorrOOO..', '....rWrR....', '....rrrR....', '.....RR.....'],
     {'s': '#dfe8f2', 'o': '#f0a058', 'O': '#b86a38', 'r': '#ff5f62', 'R': '#d13a4e', 'W': '#ffffff'}),
   'r1_1':('古木心', ['...kkkkkk...', '.kkwwwwwwkk.', '.kwwwwwwwwK.', 'kwwccwwccwwK', 'kwccccccccwK', 'kwccccccccwK', 'kwwccccccwwK', 'kwwwccccwwwK', '.kwwwccwwwK.', '.KKwwwwwwKK.', '...KKKKKK...'],
@@ -109,6 +109,45 @@ Q = {   # 代號: (名字, 字格, 顏色)
     {'c': '#a8e4ff', 'C': '#5fa8e0', 'W': '#ffffff'}),
   'e3':('符文核心', ['...ssssss...', '.ssWWsssssm.', '.sWscccsssm.', 'ssssscccssmm', 'ssssssccssmm', 'sscccccccsmm', 'sssccsssssmm', 'sssscccsssmm', '.sssscccsmm.', '.ssssssmmmm.', '...mmmmmm...'],
     {'s': '#a3b0c4', 'm': '#6f7d96', 'c': '#ffc04a', 'W': '#ffffff'}),
+  '3_1':('蝙蝠翅膀', ['...h........', '...BB.......', '..BBBBBB....', '..BWpBpBBB..', '.BBWpBppBBB.', '.BWppBpppBB.', '.BpppBppppBB', '.BppppBppPPB', 'BBppppBpp..B', 'BppPppBp...B', 'BpP..PBB....', 'BB....BB....'],
+    {'p': '#8d8fd0', 'P': '#6a6cac', 'B': '#494b86', 'h': '#fff0d0', 'W': '#b4b6ee'}),
+  'r3_1':('蝠翼膜', ['pppppppppp..', 'pWWppppppPB.', 'pWpppppppPBB', 'pkppkkppkppP', 'pkkpkkpkkppP', 'pkkkkkkkkppP', 'pkpkkkkpkppP', 'ppppkkppppP.', 'pppppppppPP.', '.pP.ppP.pP..', '..P..P..P...'],
+    {'p': '#e2d2fb', 'P': '#c0a4e4', 'B': '#9d82cc', 'W': '#ffffff', 'k': '#9d82cc'}),
+  'l3':('蝠皮', ['.ffffffffff.', '.fWbbbbbbbB.', 'fbbbbbbbbbbB', 'fbkbbkkbbkbB', 'fbkkbkkbkkbB', 'fbkkkkkkkkbB', 'fbkbkkkkbkbB', 'fbbbbkkbbbbB', 'fbbbbbbbbbbB', '.BBBBBBBBBB.', '.ffffffffff.'],
+    {'b': '#84649c', 'B': '#5b4376', 'f': '#b796c8', 'k': '#3f2631', 'W': '#ffffff'}),
+  # 海岸、雪山、魔王城（只換看不出是什麼的）
+  'r4_0':('章魚吸盤', ['...pppppp...', '..pWWppppp..', '.pWppppppPP.', '.pppsdpssPP.', '.ppd...ddpP.', '.pp....sspP.', '.....ppddpP.', '....ssppppP.', '..ppddppPP..', 'pssppppPPP..', 'pddpppPPP...', 'PPPPPPP.....'],
+    {'p': '#f0788c', 'P': '#b8455e', 's': '#fff0e8', 'd': '#ffb8b8', 'W': '#ffffff'}),
+  '4_2':('魚鱗', ['...kgggGk...', '..gkgWgGkg..', '.gggkgGkggG.', 'kgWggkkgWgGk', 'kggggkkgggGk', 'gkggkggkgGkg', 'ggkkgWggkkgG', 'gWgkgggGkgWG', '.ggkgggGkgG.', '..gGkgGkgG..', '...kkkkkk...'],
+    {'g': '#8fe8dc', 'G': '#4fb4bc', 'k': '#2a7c94', 'W': '#ffffff'}),
+  'r4_3':('巨鉗', ['...cc..cc...', '..ccc..ccc..', '.cWc....ccc.', '.cWc....ccC.', '.ccc....ccC.', '.cccc..cccC.', '.cccccccccC.', '..cccccccC..', '...ccccCC...', '....kkkk....', '...cccCC....', '...cCCC.....'],
+    {'c': '#ff6a55', 'C': '#c23b3f', 'k': '#ffb09a', 'W': '#ffffff'}),
+  'e4':('螃蟹王的金鉗', ['...cc..cc...', '..ccc..ccc..', '.cWc....ccc.', '.cWc....ccC.', '.ccc....ccC.', '.cccc..cccC.', '.cccccccccC.', '..cccccccC..', '...ccccCC...', '....kkkk....', '...cccCC....', '...cCCC.....'],
+    {'c': '#ffd04a', 'C': '#e8942a', 'k': '#ff6a55', 'W': '#ffffff'}),
+  '5_1':('冰狼毛皮', ['.b........b.', '.bb......bb.', '.beb....beb.', '.bbbbbbbbbb.', 'bbbbbbbbbbbb', 'bbWbbbbbbWbb', 'BbWWbbbbWWbB', 'BbbWWWWWWbbB', '.BbbWWWWbbB.', '..bbbWWbbb..', '.BbB.bb.BbB.', '.BB..BB..BB.'],
+    {'b': '#a8c4ea', 'B': '#6b8cc0', 'e': '#dcebff', 'W': '#ffffff'}),
+  '5_2':('雪怪的毛', ['....wwww....', '...wwwwwv...', '....rrrr....', '...wwvwwv...', '..wwvwwvwv..', '.wwwvwwvwwv.', '.wwvwwwvwwv.', 'wwwvwwvwwwvv', 'wwvwwwvwwvwv', '.wv.wwv.wwv.', '.v..wv...v..', '....v.......'],
+    {'w': '#ffffff', 'v': '#b4cbe6', 'r': '#6b8cc0'}),
+  'r5_2':('雪怪的角', ['.........h..', '........hh..', '.......hhH..', '......hhhH..', '.....hhkHH..', '....hhkhH...', '.hhhhkhhH...', 'hWWhkhhHH...', 'hWhhhhHH....', 'hhhhhHH.....', '.sssss......', '..SSS.......'],
+    {'h': '#cfe0f4', 'H': '#8aa6cc', 'k': '#a4bcdc', 's': '#fff6e4', 'S': '#d9c8b0', 'W': '#ffffff'}),
+  '5_3':('冰晶碎片', ['.....cc.....', '....cWcC....', '....cWcC....', '....cWcC..c.', '.c..cWcC.cWc', 'cWc.cWcC.cWC', 'cWC.cWcC.cWC', 'cWC.ccCC.cCC', 'ccC.ccCC..C.', '.C...cC.....', '.....C......'],
+    {'c': '#a8e4ff', 'C': '#4fa0e0', 'W': '#ffffff'}),
+  'e5':('永凍冰晶', ['.....ii.....', '...iiWiiI...', '.iiWWiiiiII.', '.iWWiiiiiII.', '.iWsisisiII.', '.iiisssiiII.', '.iisssssiII.', '.iiisssiiII.', '.iisisisiII.', '.iiiiiiiIII.', '...iiiIII...', '.....II.....'],
+    {'i': '#4fd0dc', 'I': '#2486ac', 's': '#ffffff', 'W': '#ffffff'}),
+  'r6_0':('惡魔翅膀', ['...h........', '...BB.......', '..BBBBBB....', '..BWpBpBBB..', '.BBWpBppBBB.', '.BWppBpppBB.', '.BpppBppppBB', '.BppppBppPPB', 'BBppppBpp..B', 'BppPppBp...B', 'BpP..PBB....', 'BB....BB....'],
+    {'p': '#e84a4a', 'P': '#b02c40', 'B': '#6e1f34', 'h': '#fff0d0', 'W': '#ff8a7a'}),
+  '6_1':('魔眼', ['...wwwwww...', '.wwwwwwwwww.', '.wwpppppwww.', 'wwpWWkkppwww', 'wwpWkkkkpwwv', 'wwppkkkkpwwv', 'wwppkkkkpwwv', 'wwwppkkppwvv', '.wwwppppwwv.', '.rwwwwwwvvr.', '..rvvvvvvr..'],
+    {'w': '#fff6f0', 'v': '#e0b8c8', 'p': '#c070e8', 'k': '#3f2631', 'r': '#e84a4a', 'W': '#ffffff'}),
+  'e6':('禁忌魔導書', ['.pppppppppp.', '.pWpppppppPw', '.pppyyyypPPw', '.ppyyyyyyPPw', '.ppykyyykPPw', 'cccyyyyyyccw', '.pppykykpPPw', '.pppyyyypPPw', '.ppppppppPPw', '.pppppppPPPw', '.wwwwwwwwwww'],
+    {'p': '#8a55c0', 'P': '#5c3590', 'y': '#ffe6a0', 'k': '#3f2631', 'c': '#c0cbdc', 'w': '#fff0d8', 'W': '#d0a8f0'}),
+  'b1':('深淵結晶', ['.....pp.....', '....pWpP....', '....pWpP..r.', '.r.ppWpPPrR.', '.rRpWppPPrR.', '.rRpWppPPrR.', 'rrRpWppPPRRR', 'rRRppppPPRRR', '.kkkppPPkkk.', '..KkkkkkkK..', '...KKKKKK...'],
+    {'p': '#b060f0', 'P': '#6a30b0', 'r': '#ff5f7a', 'R': '#b02c50', 'k': '#6b5a80', 'K': '#4a3c60', 'W': '#f0d8ff'}),
+}
+TRE = {   # 寶物（js/data.js TRE_IMG）：只換看不出是什麼的兩張
+  'scale':('人魚的鱗片', ['...tttttt...', '.tWWtttttbb.', 'tWWtttttttbb', 'tWtppppppttb', 'ttppppppppbb', 'tppoooooopPb', '.ppoooooopP.', '.tpoooooopb.', '..pooooooP..', '..tpoooPPb..', '...tpoPPb...', '....tPb.....'],
+    {'t': '#7fe8dc', 'b': '#4aa4dc', 'p': '#ffb0dc', 'P': '#d880d0', 'o': '#ffe4f2', 'W': '#ffffff'}),
+  'seal':('魔王的封印', ['..h......h..', '..hh....hh..', '...pppppP...', '...pWpppP...', '...pyppyP...', '....pppP....', '.....pP.....', '...ppppPP...', '.yyyyyyyyyY.', '.pWppppppPP.', '.rrrrrrrrrR.', '.RRRRRRRRRR.'],
+    {'p': '#a860d8', 'P': '#6a3a9c', 'y': '#ffd04a', 'Y': '#e8942a', 'h': '#fff0d0', 'r': '#ff5f62', 'R': '#c8323f', 'W': '#ffffff'}),
 }
 # 小圖版藥水 10×13（選單「照顧」、他喝藥水、頭上買東西的小牌子）：跟上面的小瓶同一個樣子
 MINI = ['..kk..', '..kK..', '.gggG.', '.rrrR.', 'rWWrrR', 'rWrrrR', 'rrrrRR', 'rrrrRR', '.RRRR.']
@@ -135,20 +174,24 @@ def gear_rows(rows):   # 12 格寬的字格 → 16×16，外框 a 自動描
 def main():
     out = {k:art(r, p) for k, (n, r, p) in Q.items()}; mini = {k:art(MINI, Q[c][2], 10, 13) for k, (f, c) in UI.items()}
     if len(sys.argv) > 1:
-        S = Image.new('RGB', (8 * 72, (len(out) + 10) // 8 * 72), (255, 241, 214))
-        for i, im in enumerate([*out.values(), *mini.values()]): b = im.resize((im.width * 4, im.height * 4), 0); S.paste(b, (i % 8 * 72 + 4, i // 8 * 72 + 4), b)
+        L = [*out.values(), *mini.values(), *(art(r, p) for n, r, p in TRE.values())]
+        S = Image.new('RGB', (8 * 72, (len(L) + 7) // 8 * 72), (255, 241, 214))
+        for i, im in enumerate(L): b = im.resize((im.width * 4, im.height * 4), 0); S.paste(b, (i % 8 * 72 + 4, i // 8 * 72 + 4), b)
         S.save(sys.argv[1]); return
-    F = {f:open(f, encoding='utf-8').read() for f in ('js/icons6.js', 'js/loot.js', 'js/art.js', 'js/life.js')}
+    F = {f:open(f, encoding='utf-8').read() for f in ('js/icons6.js', 'js/loot.js', 'js/art.js', 'js/life.js', 'js/data.js')}
     for k, im in out.items():   # icons6.js 會蓋掉 loot.js 同名的，所以先找 icons6.js
         for f in ('js/icons6.js', 'js/loot.js'):
             F[f], n = re.subn(r'("%s": ?")data:image/png;base64,[^"]+' % k, lambda m: m.group(1) + uri(im), F[f])
             if n: assert n == 1, (k, n); break
         else: raise SystemExit('找不到 ' + k)
+    h, tl = F['js/data.js'].split('const TRE_IMG = ', 1); ln, tl = tl.split('\n', 1)
+    for k, (n, r, p) in TRE.items(): ln, c = re.subn(r'("%s": ?")data:image/png;base64,[^"]+' % k, lambda m: m.group(1) + uri(art(r, p)), ln); assert c == 1, k
+    F['js/data.js'] = h + 'const TRE_IMG = ' + ln + '\n' + tl
     for k, (f, c) in UI.items():
         F[f], n = re.subn(r"""(["']%s["']\s*:\s*\[10, ?13, ?["'])data:image/png;base64,[^"']+""" % k, lambda m: m.group(1) + uri(mini[k]), F[f]); assert n == 1, (k, n)
     a, b = F['js/loot.js'].index('/*GEARIC*/') + 10, F['js/loot.js'].index('/*END*/'); J = json.loads(F['js/loot.js'][a:b])
     for k, r in GEAR.items(): P = {**GPAL, 'k':'#eaa56c', 'K':'#bd6c4a'} if k == 'staff' else GPAL; J[k] = {'r':gear_rows(r), 'p':{'a':'#3f2631', **{c:P[c] for c in sorted(set(''.join(r)) - set('.123'))}}, 'd':J[k]['d']}
     F['js/loot.js'] = F['js/loot.js'][:a] + json.dumps(J, separators=(',', ':')) + F['js/loot.js'][b:]
     for f, t in F.items(): open(f, 'w', encoding='utf-8').write(t)
-    print('換好', len(out), '張道具圖、', len(mini), '張小圖、', len(GEAR), '張裝備')
+    print('換好', len(out), '張道具圖、', len(mini), '張小圖、', len(GEAR), '張裝備、', len(TRE), '張寶物')
 if __name__ == '__main__': main()

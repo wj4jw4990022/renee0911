@@ -152,6 +152,7 @@ function renderAlerts(){
 const FXM = { s:null, g:0, f:0, ga:0, fa:0, t:0, rg:0, roll:null };   // v17.29：金庫、名聲變多時在勇者頭上跳字（攢一下再跳，避免太吵）
 function fxMoney(){
   if (FXM.s !== S) { FXM.s = S; FXM.g = S.gold; FXM.f = S.fame; FXM.ga = FXM.fa = FXM.rg = 0; FXM.roll = null; return; }
+  if (typeof CX_ON !== 'undefined' && CX_ON && $('mission').classList.contains('on')) return;   // §E2-3-1：箱子還沒開，錢先不跳（開了再一起比）
   const dg = S.gold - FXM.g, df = Math.round(S.fame) - Math.round(FXM.f); FXM.g = S.gold; FXM.f = S.fame;
   const resOn = typeof RES !== 'undefined' && RES && !RES.mini && performance.now() - RES.t < 4200;   /* 看橫幅出來多久，不靠地圖去清（大事整頁蓋住時地圖不畫） */   // v22.66（12/18 決定 12）：委託完成橫幅還在就先攢著，收掉才飄
   if (dg > 0) { if (resOn) FXM.rg += dg; else FXM.ga += dg; } if (df > 0) FXM.fa += df;
@@ -160,7 +161,7 @@ function fxMoney(){
   if (FXM.ga >= 1) fxPop(`+${fmt(FXM.ga)} 金`, 'gold'); if (FXM.fa >= 1) fxPop(`+${fmt(FXM.fa)} ★`, 'fame'); FXM.ga = FXM.fa = 0;
 }
 // §G2-薪 v22.92：左上事務所的錢：委託橫幅還在時數字先停在舊的；橫幅收掉，旁邊彈出「金幣 +N」往上飄、數字 0.7 秒滾到新的、最後彈一下
-function goldShown(){ const r = FXM.roll; if (r) { const k = (performance.now() - r.t0) / 700; if (k < 1) return Math.round(r.a + (r.b - r.a) * (1 - Math.pow(1 - Math.max(0, k), 2))); FXM.roll = null; } return S.gold - FXM.rg >= 0 ? S.gold - FXM.rg : S.gold; }
+function goldShown(){ if (typeof CX_ON !== 'undefined' && CX_ON && $('mission').classList.contains('on') && FXM.s === S) return Math.max(0, FXM.g - FXM.rg); /* §E2-3-1：箱子還沒開，左上的錢停在舊的 */ const r = FXM.roll; if (r) { const k = (performance.now() - r.t0) / 700; if (k < 1) return Math.round(r.a + (r.b - r.a) * (1 - Math.pow(1 - Math.max(0, k), 2))); FXM.roll = null; } return S.gold - FXM.rg >= 0 ? S.gold - FXM.rg : S.gold; }
 function goldFloat(n){
   const g = $('gold'); if (!g) return; if (typeof popMark === 'function') popMark(); const b = S.gold - (FXM.rg - n);
   if (typeof pref !== 'undefined' && !pref.fx) return;   // 跟設定裡的「互動飄字」一起開關：關掉就直接換成新數字
@@ -433,7 +434,7 @@ function npcActBind(root, n, close){
 function npcPop(el, id){
   const n = npc(id); if (!n || !n.alive) return; const h = H();
   popAt(el, npcBody(n));
-  $('popbox').querySelectorAll('[data-treat]').forEach(b => b.onclick = e => { e.stopPropagation(); if (S.gold < 30) return; S.gold -= 30; n.treat = S.day; affAdd(n.id, 4); toast(`${h.name}和${n.name}吃了頓飯`); $('popbox').classList.remove('on'); renderAll(); });
+  $('popbox').querySelectorAll('[data-treat]').forEach(b => b.onclick = e => { e.stopPropagation(); if (S.gold < 30) return; S.gold -= 30; finAdd('treat', -30); n.treat = S.day; affAdd(n.id, 4); toast(`${h.name}和${n.name}吃了頓飯`); $('popbox').classList.remove('on'); renderAll(); });
   npcActBind($('popbox'), n, () => $('popbox').classList.remove('on'));
 }
 // v17.66 任務卡（新版）：標頭（事務所紫、委託棕）＋名稱＋名聲／報酬＋危險＋期限；右下加號＝排進去，排了變打勾
@@ -630,7 +631,7 @@ function viceUp(h, cause){
   if (lv === 2) {
     const k = pick(['bully', 'steal', 'claim']);
     if (k === 'bully') { const n = pick(S.npcs.filter(x => x.alive && x.role !== 'rival')); if (n) { n.aff = Math.max(0, n.aff - 15); ev('bad', '惡行', `${h.name}欺負了${n.name}`); } }
-    if (k === 'steal') { const g = Math.min(Math.max(0, S.gold), ri(80, 200) + h.lv * 10); S.gold -= g; ev('bad', '帳目短少', `事務所的帳少了 ${fmt(g)} 金，${h.name}說不知道`); h.wallet += g; }
+    if (k === 'steal') { const g = Math.min(Math.max(0, S.gold), ri(80, 200) + h.lv * 10); S.gold -= g; finEv(-g, '帳目短少'); ev('bad', '帳目短少', `事務所的帳少了 ${fmt(g)} 金，${h.name}說不知道`); h.wallet += g; }
     if (k === 'claim') { ev('bad', '惡行', `${h.name}把同伴的功勞說成自己的`); S.npcs.forEach(n => { if (n.alive && n.aff >= 40) n.aff -= 5; }); }
     logLife('做了一些見不得人的事');
   }
@@ -725,13 +726,13 @@ function resolveUg(h, o){
 function ugSkipped(it){
   if (!S.underworld) return; const h = H(), n = S.ugSkip = (S.ugSkip || 0) + 1, nm = it.n.replace('地下委託：', '');
   if (n === 1) { ev('warn', '地下', `「${nm}」你沒接。送紙條的人只說了一句：「我們記下來了。」`); return; }
-  if (n === 2) { const loss = ri(300, 800); S.gold -= loss; finAdd('other', -loss); adj('stress', 10);
+  if (n === 2) { const loss = ri(300, 800); S.gold -= loss; finEv(-loss, '地下勢力的破壞'); adj('stress', 10);
     ev('bad', '地下', `地下商會的人半夜上門，砸了事務所的門窗（損失 ${fmt(loss)} 金）。「下次就不是門窗了。」`); if (!offline) say('老闆……他們是認真的'); return; }
   const k = n - 2, mul = 1 + (k - 1) * .5;   // 第 3 次起每多一次加重 50%
   const hurts = [
     () => { const heavy = n >= 6 && chance(.3 + (n - 6) * .1); injure(heavy ? 'heavy' : 'light', '在巷子裡被地下商會的人堵'); adj('trust', -3); },
     () => { addFame(-Math.round(50 * mul)); infamyAdd(Math.round(5 * mul), '地下商會把你的把柄爆給報社', true); },
-    () => { const loss = Math.round(rand(500, 900) * mul); S.gold -= loss; finAdd('other', -loss); ev('bad', '地下', `事務所又被砸了一次（損失 ${fmt(loss)} 金）`); },
+    () => { const loss = Math.round(rand(500, 900) * mul); S.gold -= loss; finEv(-loss, '地下勢力的破壞'); ev('bad', '地下', `事務所又被砸了一次（損失 ${fmt(loss)} 金）`); },
     () => { adj('stress', Math.round(12 * mul)); adj('mood', -Math.round(10 * mul)); ev('bad', '地下', `${h.name}家門口被潑了紅漆`); },
   ];
   const cnt = n >= 4 ? 2 : 1; [...hurts].sort(() => Math.random() - .5).slice(0, cnt).forEach(f => f());
@@ -757,11 +758,11 @@ Object.assign(QH, {
     if (i === 0 || i < 0) { jailHero(h, d.kill ? ri(36, 60) : ri(18, 36), '你把他交了出去'); adj('trust', -30); return; }
     infamyAdd(15, `包庇通緝犯${h.name}`, true); enterUnderworld('包庇通緝犯'); adj('trust', 10); h.wanted = 1; },
   vAudit(i){ const h = H();
-    if (i === 0 || i < 0) { const f = 300 + (S.accomp || []).length * 80; S.gold -= f; addFame(-50); S.infamy = Math.max(0, S.infamy - 20); repAdd(3, '配合王國稽查'); ev('warn', '稽查', `你配合調查，繳了 ${fmt(f)} 金罰款`); return; }
+    if (i === 0 || i < 0) { const f = 300 + (S.accomp || []).length * 80; S.gold -= f; finEv(-f, '王國稽查罰款'); addFame(-50); S.infamy = Math.max(0, S.infamy - 20); repAdd(3, '配合王國稽查'); ev('warn', '稽查', `你配合調查，繳了 ${fmt(f)} 金罰款`); return; }
     if (i === 1) { if (chance(.4)) { addFame(-150); infamyAdd(15, '銷毀帳本被發現', true); ev('bad', '稽查', '銷毀帳本的事被發現了，全王國都在罵你的事務所'); } else infamyAdd(5, '銷毀帳本', true); return; }
     jailHero(h, 24, '替事務所頂罪'); adj('trust', -40); S.infamy = Math.max(0, S.infamy - 25); S.accomp = S.accomp || []; S.accomp.push({ d:S.day, t:`讓${h.name}替事務所頂罪` }); },
   vQuit(i){
-    if (i === 0) { const c = quitCost(); if (S.gold < c) { sys('錢不夠，對方不收'); return; } S.gold -= c; S.underworld = 0; S.ugSkip = 0; S.agTasks = S.agTasks.filter(t => !t.ug); ev('good', '抽身', '你付了錢，和地下商會斷了關係'); return; }
+    if (i === 0) { const c = quitCost(); if (S.gold < c) { sys('錢不夠，對方不收'); return; } S.gold -= c; finEv(-c, '跟地下商會斷關係'); S.underworld = 0; S.ugSkip = 0; S.agTasks = S.agTasks.filter(t => !t.ug); ev('good', '抽身', '你付了錢，和地下商會斷了關係'); return; }
     if (i === 1) { const h = H(), u = UG.find(x => x.k === 'ugGuard'); S.agTasks.push({ id:S.day * 100 + 98, ag:u.k, ug:1, inf:u.inf, violent:1, last:1, n:'地下委託：最後一件事', days:1, D:Math.round(powerS(h) * 1.2), z:2, fame:0, gold:0, share:0, until:S.day + 6 }); S.quitAfter = 1; ev('warn', '抽身', '對方給了最後一件委託，做完就放你走'); return; }
     addFame(-100); infamyAdd(10, '翻臉後，地下商會把你的把柄公開了', true); S.underworld = 0; S.ugSkip = 0; S.agTasks = S.agTasks.filter(t => !t.ug); ev('bad', '抽身', '你直接翻臉。地下商會把你的把柄公開了'); },
   vWhistle(i, d){ const h = H();
@@ -965,8 +966,9 @@ function popWhenFree(fn){ const t = setInterval(() => { if (!S || S.q || (typeof
 // §K0-1-1 v23.04（方絢 12/21，Duet v23.03：委託完成那一刻被新功能卡蓋住、同一刻跳好幾樣）：剛跳過一樣東西（委託完成橫幅、錢飄字、新功能卡、他問你的話）的 6 秒內，下一樣先等
 let POP_AT = 0; const popMark = () => { POP_AT = performance.now(); }, popBusy = () => hsHold() /* §I5-2 趕路畫面演的時候什麼都先等 */ || performance.now() - POP_AT < 6000 || (typeof RES !== 'undefined' && !!RES && performance.now() - RES.t < 4200) || (typeof FXM !== 'undefined' && (FXM.rg > 0 || !!FXM.roll));
 let OTX_ON = 0;   // 加班介紹卡開著（不存檔：重新整理後沒看完會再跳）
-function featTick(){ if (!S || !S.featNew || offline || S.q || popBusy() || typeof zgHold === 'function' && zgHold() /* §K0-3：打贏守門那天、森林和荒地的卡排前面 */ || (typeof uiBusy === 'function' && uiBusy()) /* v23.07：開著選單、待辦、紀錄時先等，關掉隔 6 秒（原本會把選單關掉） */ || performance.now() < 6000 || OFFP /* 還沒補算完離線 */ || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea')) return;   /* v21.67：有小卡開著就等，一張看完再跳下一張（原本會蓋掉月結卡）；剛打開先等離線補算 */
+function featTick(){ if (!S || !S.featNew || offline || S.q || (typeof LFE !== 'undefined' && LFE) /* 村子裡正在演一段：演完再跳 */ || popBusy() || typeof zgHold === 'function' && zgHold() /* §K0-3：打贏守門那天、森林和荒地的卡排前面 */ || (typeof uiBusy === 'function' && uiBusy()) /* v23.07：開著選單、待辦、紀錄時先等，關掉隔 6 秒（原本會把選單關掉） */ || performance.now() < 6000 || OFFP /* 還沒補算完離線 */ || (typeof DR !== 'undefined' && DR) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea')) return;   /* v21.67：有小卡開著就等，一張看完再跳下一張（原本會蓋掉月結卡）；剛打開先等離線補算 */
   { const hr = hourOf(); if (hr < 7 || hr >= 21) return; if (wkOf() === 0 && hr < 10) return; }   /* v22.88（Duet 薪酬試玩：月結卡一關就跳新功能卡）：月初早上留給月結卡，10 點後才跳 */   // v22.66（12/18 決定 11）：新功能卡等天亮才跳（不在半夜帶你出門談案子）
+  if (H() && H().hw || carryOn() || bagFxOn()) return;   // §E1-2-1：受傷走回來、被擡回來的路上，哪一張新功能卡都先等，到診所再說
   if (S.day >= 2 && (!S.featQ /* 舊存檔先補開 */ || S.featHd === dk() /* 剛補開、剛離線回來：這週不跳，週末直接開 */)) return;   // §K0-1-3
   featMig(); S.featOpen = S.featOpen || []; if (S.featOpen.includes(3) && !S.featOpen.includes(7)) S.featOpen.push(7);   /* 舊存檔：交際已經跟人際一起開過，不再跳一次 */
   // v22.65（開發者 12/17「一次只開一個東西」）：前一樣還在帶你按、教學框或他那一句還在、「接下來會碰到的事」還沒跳，都先等；新手第一個月跟其他教學排同一條隊（隔一段才來下一樣），之後一週最多開一樣
@@ -1359,7 +1361,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
         ${devShow ? li('重新整理', '載入最新版', `<button class="pb sbs" id="bReload">更新</button>`, '改完遊戲推上去後，按這裡立刻換新版（會先存檔）') : ''}</div>`; }
     if (devShow) html += `<div class="ssec">開發者</div><div class="pb sgp">${li('設定', '開發者試用', `<button class="pb sbs" id="bDev">打開</button>`, '看各地區的畫面（每條路線四層都打開），可以拖曳、放大縮小；不會改存檔')}</div>`;   // v19.77
     html += `<button class="pb sreset${resetArm ? ' arm' : ''}" id="bReset">${IC('危險', 2)}<b class="f16">${resetArm ? '再按一次：全部刪除重來' : '重新開始'}</b></button>`;
-    html += `<div class="stFoot" id="stVer">勇者經紀人 v23.12</div>`; }
+    html += `<div class="stFoot" id="stVer">勇者經紀人 v23.13</div>`; }
   }
   B.innerHTML = html; B.scrollTop = st;
   { const v = $('stVer'); if (v) v.onclick = () => { devTap = (devTap || 0) + 1; if (devTap >= 5 && !devShow) { devShow = 1; renderSheet(); } }; }   // v21.07（評語 9）：版本號連點 5 下才出現開發者用的按鈕
@@ -1391,7 +1393,7 @@ function renderSheet(){ if (typeof cellTagAll === 'function') cellTagAll(); setT
     else if (q === 'unpin') qPin(i, 0);
     queueComment(); renderAll(); }
   qDo = qDo0;
-  B.querySelectorAll('[data-treat]').forEach(b => b.onclick = () => { const n = npc(b.dataset.treat); if (!n || S.gold < 30) return; S.gold -= 30; n.treat = S.day; affAdd(n.id, 4); toast(`${H().name}和${n.name}吃了頓飯`); renderAll(); });
+  B.querySelectorAll('[data-treat]').forEach(b => b.onclick = () => { const n = npc(b.dataset.treat); if (!n || S.gold < 30) return; S.gold -= 30; finAdd('treat', -30); n.treat = S.day; affAdd(n.id, 4); toast(`${H().name}和${n.name}吃了頓飯`); renderAll(); });
   B.querySelectorAll('[data-auto]').forEach(b => b.onclick = () => { qSel = null; const k = b.dataset.auto, old = S.autonomy || 'ask'; if (k === old) return; S.autonomy = k;
     if (k === 'free') { adj('mood', 3 + dw(h, 'independence') * 5); adj('trust', 2); addMsg('me', '之後你想接什麼就自己接吧'); say(dw(h, 'independence') ? '真的嗎？太好了！' : '好，我會挑適合自己的'); }
     else if (k === 'mine') { if (dw(h, 'independence')) { adj('mood', -6); adj('trust', -3); } addMsg('me', '之後的工作都由我來排'); say(dw(h, 'independence') ? '……又要什麼都聽你的' : '好，聽你安排'); }

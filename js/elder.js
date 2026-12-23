@@ -128,7 +128,7 @@ function elvMonth(h){ if (S.elvG && S.elvG.d !== S.day) S.elvG = null;
 { const t0 = elderTick; elderTick = function(h){ const r = t0.apply(this, arguments); try { elvMonth(h); } catch (e) { console.error(e); } return r; }; }
 
 // ---------- 開演 ----------
-const elvBusy = () => LFE || (typeof TA !== 'undefined' && TA) || (typeof hmOn === 'function' && hmOn()) || (typeof GWIN !== 'undefined' && GWIN) || famGrief(H()) /* 家裡來信出事、媽媽剛過世那段時間先不來 */ || H().hw /* 合成一版 12/22：性格動作、受重傷後的回憶、守門倒下的畫面、受傷走回村子的路上，都等演完 */ || lfeBusy() || !lfeRun() || isAsleep() || !lfeMe() || S.lfeA || (S.lfeQ && S.lfeQ.length) || (typeof WR !== 'undefined' && WR) || (typeof V !== 'undefined' && V.look);
+const elvBusy = () => LFE || bagFxOn() || (typeof TA !== 'undefined' && TA) || (typeof hmOn === 'function' && hmOn()) || (typeof GWIN !== 'undefined' && GWIN) || famGrief(H()) /* 家裡來信出事、媽媽剛過世那段時間先不來 */ || H().hw /* 合成一版 12/22：性格動作、受重傷後的回憶、守門倒下的畫面、受傷走回村子的路上，都等演完 */ || lfeBusy() || !lfeRun() || isAsleep() || !lfeMe() || S.lfeA || (S.lfeQ && S.lfeQ.length) || (typeof WR !== 'undefined' && WR) || (typeof V !== 'undefined' && V.look);
 const elvOff = (e, h) => (h.mission && (h.mission.comp === e.id || (h.mission.comp && h.mission.comp.id === e.id))) || (e.sick || 0) > dk();   // 他正陪勇者出任務、或在養傷：先等
 function elvPend(){ const Q = S && S.elv, h = S && H(); if (!Q || offline || elvBad(h)) return; if (famGrief(h)) Q.off = 1;   /* 被家裡的事擋到換月：下個月補來一次，不算你漏掉 */ if (elvBusy()) return; const e = npc(Q.id); if (!e) { S.elv = null; return; }
   if (Q.k !== 'cup' && (!e.alive || e.ill)) { S.elv = null; return; } if (Q.k === 'vis' && elvOff(e, h)) return;
@@ -221,7 +221,7 @@ function elvTop(now){ ELV_SK = null; const L = LFE; if (!L || L.k !== 'elder' ||
 // 點畫面＝下一段；點「跳過」＝整段跳過（照片、紀錄照樣有）。那一下不能再點到地圖上的東西
 let ELV_EAT = 0;
 function elvTap(px, py){ const L = LFE; if (!L || L.k !== 'elder' || !L.B || !lfeRun()) return false; const K = ELV_SK;
-  if (K && px >= K.x - 6 && px <= K.x + K.w + 6 && py >= K.y - 6 && py <= K.y + K.h + 6) { L.b = L.B.length; elvDone(L); lfeEnd(1); return true; }
+  if (K && px >= K.x - 6 && px <= K.x + K.w + 6 && py >= K.y - 6 && py <= K.y + K.h + 6) { L.b = L.B.length; elvDone(L); if (typeof FL_SKT !== 'undefined') FL_SKT = performance.now(); lfeEnd(1); return true; }
   if (elvEl(L) < 350) return true; const b = L.B[L.b]; if (b) L.c = L.bt + b.ms; return true; }
 cv.addEventListener('pointerdown', e => { ELV_EAT = 0; const r = cv.getBoundingClientRect(); if (!elvTap((e.clientX - r.left) / r.width * 360, (e.clientY - r.top) / r.height * SH)) return; ELV_EAT = performance.now(); e.stopImmediatePropagation(); e.preventDefault(); }, true);
 cv.addEventListener('click', e => { if (ELV_EAT) { ELV_EAT = 0; e.stopImmediatePropagation(); e.preventDefault(); } }, true);

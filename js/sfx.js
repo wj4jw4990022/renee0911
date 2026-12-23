@@ -40,7 +40,7 @@ const sfxOk = () => SFX_ON && SFX_AC && sfxEnabled() && !(typeof offline !== 'un
 function SFX(n, o = {}){ try {
   if (!sfxOk()) return; const b = SFX_BUF[n]; if (!b) { sfxLoad(n); return; }
   const now = performance.now(), gap = o.gap ?? 45; if (now - (SFX_LAST[n] || 0) < gap) return; SFX_LAST[n] = now + (o.d || 0);
-  const dim = SFX_MAP.has(n) && typeof sheetT !== 'undefined' && sheetT ? .4 : 1;   // 選單開著：地圖上的聲音小一點（地圖還看得到一部分）
+  const dim = !o.near && SFX_MAP.has(n) && typeof sheetT !== 'undefined' && sheetT ? .4 : 1;   // 選單開著：地圖上的聲音小一點（地圖還看得到一部分）
   const s = SFX_AC.createBufferSource(), g = SFX_AC.createGain(); s.buffer = b; s.playbackRate.value = o.r || 1; g.gain.value = (SFX_VOL[n] ?? .5) * (o.v ?? 1) * dim;
   s.connect(g); g.connect(SFX_GAIN); s.start(SFX_AC.currentTime + Math.max(0, (o.d || 0) / 1000));
   return s; } catch (e) {} }
@@ -90,7 +90,7 @@ sfxWrap('answer', (r, [i, silent]) => { if (!silent && i >= 0) sfxUi('ui_pick');
 // ---------- 錢 §K總-10-2 ----------
 // 你按了什麼、錢少了：錢滑出去；錢多了：叮
 let SFX_G = null;
-function sfxGold(){ if (!S) return; const g = S.gold; if (SFX_G == null) { SFX_G = g; return; } const d = g - SFX_G; SFX_G = g;
+function sfxGold(){ if (!S) return; const g = S.gold; if (SFX_G == null) { SFX_G = g; return; } const d = g - SFX_G; SFX_G = g; if (typeof CX_ON !== 'undefined' && CX_ON) return;   /* §E2-3-1：箱子還沒打開不先響金幣聲 */
   if (!d || performance.now() - SFX_CLICK > 900 || performance.now() - SFX_UI < 250) return;
   if (d < 0) sfxUi('coin_out'); else sfxUi(d >= 300 ? 'coins' : 'coin'); }
 // 月結卡、錢不夠的說明
@@ -133,7 +133,7 @@ sfxWrap('nearDeath', () => SFX('down'));
 sfxWrap('matFx', (r, [k, pos]) => { if (!pos) return; const h = H(); if (!h || heroHidden(h) || heroMap(h) === 'vil') return; const n = typeof MATFX !== 'undefined' && MATFX.length ? MATFX[MATFX.length - 1] : null, d = n ? Math.max(0, n.t0 - performance.now()) : 450;
   SFX(k === 'pot' ? 'potion' : 'pick_mat', { d, v:k === 'pot' ? .5 : 1, r:sfxR(), gap:60 }); });
 sfxWrap('chestOpen', (r, [h, c]) => { if (!h || heroHidden(h) || heroMap(h) === 'vil') return; SFX(c && c.mimic ? 'ambush' : 'chest_drop'); });   // 他走過去撿起寶箱；寶箱怪跳出來
-sfxWrap('chestPlay', () => { const st = document.querySelector('#mBox .cxs'); if (!st) return; if (st.classList.contains('cxf')) SFX('ui_no', { d:900 }); else SFX('chest_open', { d:40 }); });
+sfxWrap('chestPlay', () => { const st = document.querySelector('#mBox .cxs'); if (!st || st.classList.contains('cx2')) return;   /* 新的演出自己照時間放（chestfx.js） */ if (st.classList.contains('cxf')) SFX('ui_no', { d:900 }); else SFX('chest_open', { d:40 }); });
 sfxWrap('campStart', () => SFX('campfire', { d:300 }));
 sfxWrap('mcPitch', () => SFX('campfire', { d:300 }));
 sfxWrap('campRaid', (r, a, R0) => { if (typeof RAID !== 'undefined' && RAID && RAID !== R0) SFX('camp_raid'); }, () => typeof RAID !== 'undefined' && RAID);   // 擲到才算被摸

@@ -43,6 +43,8 @@ const CARE_FX = {
     ev('good', '送馬', `你送了${h.name}一匹${h.horse.col}色的馬，取名叫「${h.horse.name}」`); if (it.played) h.horse.out = 1; logLife(`收到經紀人送的馬「${h.horse.name}」`); },
   cmove(){}, cback(){},
 };
+// v23.13（方絢 12/23，細跑：你在外面談案子，錢袋自己飄過去）：親手拿給他的，等你在場才演；一直碰不到面（兩週，馬四週）就不演，照樣給他
+{ const k0 = lfeOk; lfeOk = function(it, h){ if (!k0(it, h)) return false; if (['callow', 'caid', 'chorse'].includes(it.k)) it.hr = lfeMe() ? 0 : 99; return true; }; }
 // 每半秒看一次：排著的那件已經不在隊伍裡、也沒在演 → 算效果（演完、被打斷、過期、離線補算清掉，都走這裡）
 function careTick(){ if (!S || !S.careP || !S.careP.length) return; const h = H(); if (!h) return;
   if (S.lfeQ) S.lfeQ = S.lfeQ.filter(x => !(x.cid != null && x.hid && x.hid !== careHid(h)));   // 換代：上一代排著的不演
@@ -129,7 +131,7 @@ function careCard(k){ const h = H(); if (!h) return;
   if (k === 'allow') { const w = h.wallet || 0, done = careHas('callow'), poor = S.gold < 100;
     openPop(`<div class="crw">${IC('金幣', 3)}<span>${esc(pron(h))}的錢包：${fmt(w)} 金・${w < 20 ? '快空了' : w < 150 ? '還夠用' : '很充裕'}</span></div>
       <button class="sml bzgi${S.allowAuto ? ' on' : ''}" data-cra="mauto"><i>${S.allowAuto ? '✓' : ''}</i><b>每個月月初自動給 ${ALLOW_M}<small>事務所錢不夠那個月就跳過</small></b><span>${S.allowAuto ? '開著' : '關著'}</span></button>
-      <button class="smb" data-cra="m" ${done || poor ? 'disabled' : ''}>${done ? '已經排好了' : poor ? '錢不夠' : `這個月多給 ${gIC('100')}・你走去拿給他`}</button>`, '零用錢・給他的', '金幣', true, 1);
+      <button class="smb" data-cra="m" ${done || poor ? 'disabled' : ''}>${done ? lfeMe() ? '已經排好了' : '等你回村子再拿給他' : poor ? '錢不夠' : `這個月多給 ${gIC('100')}・${lfeMe() ? '你走去拿給他' : '等你回村子再拿給他'}`}</button>`, '零用錢・給他的', '金幣', true, 1);
     careCardBind('allow'); return; }
   const x = careItems(h).find(i => i.k === k); if (!x) { closeMission(); renderAll(); return; }
   let sel = CR.sel[k]; if (!x.opts.some(o => o[0] === sel)) sel = CR.sel[k] = x.opts[0][0];
@@ -220,7 +222,7 @@ Object.assign(LFED, {
       if (lfeIn(el, 8800, 12000)) lfeSay(X + 24, Y - 46, '好！再一次！');
       if (me && lfeIn(el, 10500, 15000)) lfeSay(X - 30, Y - 36, '加油！'); } },
   // ⑤ 零用錢：他害羞地來（或你叫他），你走過去把錢袋交給他
-  callow:{ x:() => VD.office, dur:() => 10500, leg:'你拿零用錢給他', start:L => { L.me = lfeMe(); L.endX = L.X + 10; },
+  callow:{ x:() => VD.office, dur:() => 10500, leg:'你拿零用錢給他', start:L => { L.me = lfeMe(); L.endX = L.X + 12; },
     draw(L, el, now, h){ const X = L.X, Y = L.Y, me = L.me, w = lfeW(el, 0, 2000, X + 70, X + 12), give = el >= 4400;
       lfeSp(h, w.x, Y, now, { moving:w.mv, left:true, expr:give ? 'happy' : 'blush' });
       if (me) { const m = lfeW(el, 2000, 3400, X, X - 2); ctx.save(); ctx.globalAlpha = lfeFade(el, 1800, 2400); lfeSp(me, m.x, Y, now, { moving:m.mv }); ctx.restore(); }

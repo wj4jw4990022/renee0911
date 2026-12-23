@@ -6,14 +6,14 @@
 //   你不在（離線補算）不演；他不在村子（出門、住院、出遠門）先記著，回來再演（過太久就不演了）
 'use strict';
 let LFE = null, LFE_LT = 0, LFE_END = null;
-const LFE_TTL = { confess:2, meet:2, propose:2, born:2, wed:4, feast:4, grave:0 };
+const LFE_TTL = { confess:2, meet:2, propose:2, born:2, wed:99, feast:4, grave:0 };
 const LFE_OUT = '#3f2631';   // 自己畫的小東西：外框一律兩格粗
 const LFE_V = [0, 1, 2, 3, 4, 5].map(i => ({ seed:'lv-v' + i, name:'', sex:i % 2 ? 'f' : 'm', age:[52, 34, 24, 61, 40, 29][i], _cloth:['#7a5a3a', '#b05a5a', '#4a7a5a', '#6a5a8a', '#8a6a3a', '#3a6a8a'][i] }));
 const LFE_PRIEST = { seed:'lv-priest', name:'', sex:'f', age:48, _cloth:'#e8e0d0' };
 const lfeBusy = () => (typeof TRIP !== 'undefined' && TRIP) || (typeof VRAID !== 'undefined' && VRAID) || (typeof TS !== 'undefined' && TS) || (typeof SCN !== 'undefined' && SCN) || (typeof CH !== 'undefined' && CH) || (typeof EPC !== 'undefined' && EPC) || (typeof MEET !== 'undefined' && MEET.q && !MEET.done) || !!(typeof vlkOn === 'function' && S && vlkOn(H()));   // 村子裡別的演出、你在看別處時先不演
 const lfeCanShow = (h, end) => !offline && !!h && heroMapRaw(h) === 'vil' && !heroHidden(h) && !lfeBusy() && !['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act) && VD.gate != null && V.x != null
   && (end || (!V.inside && !V.st && !V.pk && !h.fighting && !h.leg && !h.dlv && !(typeof sleeping === 'function' && sleeping()) && !(typeof tourRound === 'function' && S.tourShow && tourRound() >= 0)));   // 他在屋裡（洗澡、吃飯）、打鬥、比武大會、睡覺時先排著；離開、退休是最後一幕，在屋裡也演
-const lfeRun = end => !uiHold() && !$('thea') /* §故-2-3-演：整頁劇情、坑洞開著時先等，不在底下演掉 */ && !S.q && !(S.bq && S.bq.open) && !$('evp').classList.contains('on') && !$('mission').classList.contains('on') && !(typeof DR !== 'undefined' && DR) && (end || !S.paused);
+const lfeRun = end => !document.getElementById('opCv') /* v23.13：重新整理後還停在「點一下開始」，不在底下演掉 */ && !uiHold() && !$('thea') /* §故-2-3-演：整頁劇情、坑洞開著時先等，不在底下演掉 */ && !S.q && !(S.bq && S.bq.open) && !$('evp').classList.contains('on') && !$('mission').classList.contains('on') && !(typeof DR !== 'undefined' && DR) && (end || !S.paused);
 const LFE_TAGS = ['戀愛', '失戀', '邂逅', '求婚', '婚禮', '喜事'];
 const lfeInVil = h => !offline && !!h && heroMapRaw(h) === 'vil' && !heroHidden(h) && !['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act);
 const lfeAdd = (k, o = {}) => { if (offline || !S) return; S.lfeQ = S.lfeQ || []; S.lfeQ.push(Object.assign({ k, at:dk() }, o)); };
@@ -25,7 +25,7 @@ const lfeNpcByText = (t, f, st) => S.npcs.find(n => n.alive && (st ? t.startsWit
   else if (tag === '失戀') { const n = lfeNpcByText(text, n => n.name + '拒絕了', 1); if (n) lfeAdd('confess', { id:n.id, yes:0 }); }
   else if (tag === '邂逅') { const n = lfeNpcByText(text, n => n.title + n.name + '聊到很晚'); if (n) lfeAdd('meet', { id:n.id }); }
   else if (tag === '求婚' && kind === 'warn' && h.partner != null) lfeAdd('propose', { id:h.partner, yes:0 });
-  else if (tag === '婚禮' && h.partner != null) { lfeAdd('propose', { id:h.partner, yes:1 }); lfeAdd('wed', { id:h.partner }); lfeAdd('feast', { id:h.partner, hr:18 }); }   // 求婚答應了才會辦婚禮：先演求婚，再演教堂，晚上再喝喜酒
+  else if (tag === '婚禮' && h.partner != null) lfeAdd('feast', { id:h.partner, hr:18 });   // v23.13：求婚、教堂先演完（sim.js wedDo），才寫這一行；晚上再喝喜酒
   else if (tag === '喜事' && h.child) lfeAdd('born', { id:h.partner, n:h.child.name });
 }   if (LFE_TAGS.includes(tag) && typeof EPQ !== 'undefined') for (let i = EPQ.length - 1; i >= 0; i--) if (EPQ[i].tag === tag) EPQ.splice(i, 1);   // 這幾件改成演一段：不要再讓對方先在街上走過來打招呼
 } catch (e) { console.error(e); } return l0.apply(this, arguments); }; }
@@ -42,14 +42,14 @@ const lfeNpcByText = (t, f, st) => S.npcs.find(n => n.alive && (st ? t.startsWit
   LFE_END = null; return o0.apply(this, arguments); }; }
 
 // ---------- 排隊、開演、收尾 ----------
-function lfeOk(it, h){ if (dk() > it.at + (LFE_TTL[it.k] ?? 2)) return false; const n = it.id != null ? npc(it.id) : null;
+function lfeOk(it, h){ if (dk() > it.at + (it.k === 'propose' && it.yes ? 99 : LFE_TTL[it.k] ?? 2)) return false; const n = it.id != null ? npc(it.id) : null;
   if (['confess', 'meet', 'propose'].includes(it.k)) return !!n && n.alive;
   if (it.k === 'wed' || it.k === 'feast') return !!n && n.alive && !!h.married && h.partner === it.id;
   if (it.k === 'born') return !!h.child; if (it.k === 'grave') return !!n && !n.alive && lfeInVil(h); return true; }
 function lfePend(){ if (!S || LFE) return; const h = H(); if (!h) return;
   if (S.lfeA) { S.lfeA = 0; if (!heroHidden(h)) h.alpha = 1; }   // 演到一半重新整理：讓他出來
   if (!S.lfeQ || !S.lfeQ.length) return; S.lfeQ = S.lfeQ.filter(x => lfeOk(x, h)); if (!S.lfeQ.length) return;
-  if (!lfeCanShow(h) || !lfeRun() || isAsleep()) return; const hr = hourOf();
+  if (!lfeCanShow(h) || !lfeRun() || isAsleep() || bagFxOn() /* §E1-2-1：頭上正在跳進倉庫的東西，跳完再演 */) return; const hr = hourOf();
   const it = S.lfeQ.find((x, i) => !(x.hr && !(hr >= x.hr && hr < 23.5)) && !S.lfeQ.slice(0, i).some(y => y.id === x.id && ['propose', 'wed'].includes(y.k)));   // 喜酒等到晚上；同一對的求婚、婚禮照順序
   if (it) lfeStart(it, 0); }
 function lfeStart(it, end){ if (LFE) lfeEnd(1); const h = H(), D = LFED[it.k]; if (!D) return; const X = D.x(it), t = D.t || 0;
@@ -61,17 +61,21 @@ function lfeEnd(skip){ const L = LFE, h = H(); if (!L) return; LFE = null; S.lfe
   L.hide.forEach((x, id) => { const p = vilPos.get(id); if (p) p.x = x; });
   if (S.lfeQ) S.lfeQ = S.lfeQ.filter(x => x !== L.it);
   if (h) { h.alpha = L.end ? 0 : (heroHidden(h) ? L.a0 : 1); if (!L.end) { if (typeof trReset === 'function') trReset(Math.round(L.endX != null ? L.endX : L.X)); V.t = L.endT != null ? L.endT : L.t; V.lfeHome = L.home ? dk() : null; } }   /* §K0-1-1 v23.09（試跑 12/22：小皮的事演完，演之前排著的 5 句一口氣冒出來；方絢「可以」）：演完不補講，那些話訊息列裡已經有了 */   /* v22.47（試跑 v22.46）：晚上收起來的話，演完已經隔天就不再冒（原本隔天早上整串重冒一次） */   // 站回演的那一層
+  if (!L.end && !offline) { cam.snap = 1; scnFade(); }
   if (L.end) openEnd(); }
+// v23.13（方絢 12/23，細跑 12/22 第 4 件）：演完前 0.35 秒慢慢變暗，暗了才換回平常的鏡頭、旁邊的人收起來，再慢慢亮。原本是一格全黑再亮，看起來像突然切掉
+const LFE_OUTMS = 350;
+function scnDark(k){ if (offline) return; let d = $('scnFade'); if (!d) { scnFade(); d = $('scnFade'); } d.style.transition = 'none'; d.style.opacity = String(Math.max(0, Math.min(1, k))); }
 function lfeTick(){ const now = performance.now(), dt = Math.min(.1, (now - (LFE_LT || now)) / 1000); LFE_LT = now; const L = LFE; if (!L || !S) return;
   const h = H(); if (!h || offline) { lfeEnd(1); return; }
   if (!L.end && !(L.k === 'elder' && !L.it.here && h.act === 'bed') /* §J4-6：他住院時，你和前代兩個人照樣喝茶 */ && ['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act)) { lfeEnd(1); return; }
-  if (!lfeRun(L.end)) return; L.c += dt * 1000; if (L.c >= LFED[L.k].dur(L)) lfeEnd(); }
+  const D0 = LFED[L.k].dur(L); if (!lfeRun(L.end)) { if (!L.end && D0 - L.c < LFE_OUTMS) scnDark(0); return; } L.c += dt * 1000; const left = D0 - L.c; if (!L.end && left < LFE_OUTMS) scnDark(1 - Math.max(0, left) / LFE_OUTMS); if (left <= 0) lfeEnd(); }
 setInterval(() => { try { lfePend(); } catch (e) { console.error(e); } }, 500);
 { const hook = () => { if (typeof slowMul !== 'function' || slowMul.lv) return false; if (typeof rdTick === 'function' && !slowMul.raid) return false;
     const s0 = slowMul; slowMul = function(){ const r = s0(); try { lfeTick(); if (LFE) return 0; } catch (e) { console.error(e); } return r; };
     slowMul.tf = s0.tf; slowMul.tf2 = s0.tf2; slowMul.trip = s0.trip; slowMul.raid = s0.raid; slowMul.lv = 1; return true; };
   let cuOn = false; const cu = () => { if (cuOn || typeof catchUp !== 'function') return cuOn; const c0 = catchUp;   // 只包一次（別的檔之後再包也不會把這層弄掉）
-    catchUp = function(base){ try { if (typeof tfWillCatch === 'function' ? tfWillCatch(base) : (tNow() - (base ?? S.lastSave ?? tNow())) / 60000 >= OFF_MIN_PER_DAY / WK) { if (LFE) lfeEnd(1); S.lfeQ = []; } } catch (e) { console.error(e); } return c0.apply(this, arguments); };   // 跟 main.js 一樣算：真的要補算才收
+    catchUp = function(base){ try { if (typeof tfWillCatch === 'function' ? tfWillCatch(base) : (tNow() - (base ?? S.lastSave ?? tNow())) / 60000 >= OFF_MIN_PER_DAY / WK) { const wq = (S.lfeQ || []).filter(x => x.k === 'wed' || (x.k === 'propose' && x.yes)); if (LFE) lfeEnd(1); S.lfeQ = wq; /* v23.13：求婚、教堂不會因為你離線就不見，回來再演 */ } } catch (e) { console.error(e); } return c0.apply(this, arguments); };   // 跟 main.js 一樣算：真的要補算才收
     catchUp.raid = c0.raid; catchUp.trip = c0.trip; return (cuOn = true); };
   let a = hook(), b = cu(); if (!a || !b) { const iv = setInterval(() => { a = a || hook(); b = b || cu(); if (a && b) clearInterval(iv); }, 200); } }
 
@@ -109,7 +113,7 @@ const lfeSay = (x, y, t) => pxSay(Math.round(x), Math.round(y), t);
 const lfeIn = (el, a, b) => el >= a && el < b;
 const lfeW = (el, a, b, x0, x1) => { const k = Math.max(0, Math.min(1, (el - a) / (b - a))); return { x:x0 + (x1 - x0) * k, mv:el >= a && el < b }; };
 const lfeFade = (el, a, b) => Math.max(0, Math.min(1, (el - a) / (b - a)));
-const lfeMe = () => ((typeof S.agOut !== 'undefined' && S.agOut) || (typeof ME !== 'undefined' && ME.bed)) ? null : bossP();   // 你出門或在後面房間睡了就不在現場（v22.07）
+const lfeMe = () => LFE && LFE.k === 'first' ? bossP() /* v23.13：簽新人那天你一定在門口接他（談案子談到一半也先回來） */ : ((typeof S.agOut !== 'undefined' && S.agOut) || (typeof ME !== 'undefined' && ME.bed)) ? null : bossP();   // 你出門或在後面房間睡了就不在現場（v22.07）
 
 // ---------- 十段 ----------
 const LFED = {

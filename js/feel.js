@@ -31,8 +31,8 @@ function flVar(base, bare, n, lean, shut){ let m = FL_CV.get(base); if (!m) FL_C
 { const k0 = kenCanvas; kenCanvas = function(h, kind, f, expr, armed){ const cv0 = k0(h, kind, f, expr, armed), L = FL.live; if (!L || L.h !== h || L.used) return cv0; L.used = 1;
     if (!['idle', 'crouch', 'walk'].includes(kind)) return cv0; const o = L.o || {}, ph = sprHash(sprSeed(h)) % 5000, t = L.now + ph; let n = o.sq || 0;
     const pose = typeof hmPose === 'function' && hmPose();   // 舉武器拍照那一下不呼吸、不眨眼：手畫在固定的位置
-    if (kind !== 'walk' && !o.sq && !flCalm && !S.paused && !pose) n = (t % 2300) > 1350 ? 1 : 0;   // 呼吸：2.3 秒一輪
-    const shut = o.shut || (kind !== 'walk' && !flCalm && !S.paused && !FL.still && !GWIN && !pose && ((t % 3700) < 130 || (ph % 3 === 0 && (t % 3700) > 260 && (t % 3700) < 370)));   // 眨眼；有的人會連眨兩下
+    if (kind !== 'walk' && !o.sq && !flCalm && (!S.paused || BYS) && !pose) n = (t % 2300) > 1350 ? 1 : 0;   // 呼吸：2.3 秒一輪
+    const shut = o.shut || (kind !== 'walk' && !flCalm && (!S.paused || BYS) /* 整頁事務所開著時遊戲是停的，人還是會呼吸 */ && !FL.still && !GWIN && !pose && ((t % 3700) < 130 || (ph % 3 === 0 && (t % 3700) > 260 && (t % 3700) < 370)));   // 眨眼；有的人會連眨兩下
     if (shut && h === S.hero) FL.shutAt = performance.now();   // 每月照片避開閉眼的那一格（life.js shotTry）
     if (!n && !o.lean && !shut) return cv0; return flVar(cv0, armed ? k0(h, kind, f, expr, false) : null, n, o.lean || 0, shut); }; }
 { const d0 = drawSprite; drawSprite = function(c, h, x, y, lying, now, opt){ if (c !== ctx || lying) return d0.apply(this, arguments);
@@ -59,12 +59,12 @@ akSay = function(x, y, t){ if (t == null || t === '') return; t = String(t); con
 // 晚上、清晨的演出：台詞、表情、光留到夜色蓋好之後才畫
 const flTop = f => { FL.top.push(f); };
 // 演出的時候，路過的村民往兩邊讓開，不站在主角前面
-function flRoom(L){ if (L.X == null || L.k === 'dly') return; const dt = Math.min(.05, Math.max(0, (L.c - (FL.rc || 0)) / 1000)); FL.rc = L.c; vilPos.forEach(p => { const d = p.x - L.X; if (p.in || p.cl || Math.abs(p.y + VOFF[p.t || 0] - L.Y) > 14 || Math.abs(d) > 62) return; const s = d < 0 ? -1 : 1; p.x += s * 34 * dt; p.tx = L.X + s * 70; }); }
+function flRoom(L){ if (L.X == null || L.k === 'dly' && !L.it.T.D.room) return; const dt = Math.min(.05, Math.max(0, (L.c - (FL.rc || 0)) / 1000)); FL.rc = L.c; vilPos.forEach(p => { const d = p.x - L.X; if (p.in || p.cl || Math.abs(p.y + VOFF[p.t || 0] - L.Y) > 14 || Math.abs(d) > 62) return; const s = d < 0 ? -1 : 1; p.x += s * 34 * dt; p.tx = L.X + s * 70; }); }
 // 客人要讓開多遠：靠在一起的（大人帶小孩）整組移一樣的距離；一組一組往外排，組跟組至少隔 16 格
 function flPush(x){ const Q = (FL.gs || []).slice().sort((a, b) => a - b), G = []; Q.forEach(v => { const g = G[G.length - 1]; if (g && v - g[1] < 14) g[1] = v; else G.push([v, v]); });
   for (const s of [-1, 1]) { let at = 56; const L = G.filter(g => ((g[0] + g[1]) / 2 < FL.gx) === (s < 0)).map(g => s < 0 ? [FL.gx - g[1], FL.gx - g[0], g] : [g[0] - FL.gx, g[1] - FL.gx, g]).sort((a, b) => a[0] - b[0]);
     for (const [a, b, g] of L) { const m = Math.max(0, at - a); if (x >= g[0] - 1 && x <= g[1] + 1) return s * m; at = b + m + 16; } } return 0; }
-{ const v0 = vcMap; vcMap = function(now){ const L = LFE, on = L && L.k !== 'dly' && L.X != null && !offline, t = performance.now(), dt = Math.min(.05, Math.max(0, (t - (FL.gt || t)) / 1000)); FL.gt = t; if (on) { FL.gx = L.X; FL.gy = L.Y; } const k0 = FL.gk || 0; FL.gk = clamp(k0 + (on ? dt : -dt) / 1.1, 0, 1); if (!FL.gk) return v0(now);
+{ const v0 = vcMap; vcMap = function(now){ const L = LFE, on = L && (L.k !== 'dly' || L.it.T.D.room) && L.X != null && !offline, t = performance.now(), dt = Math.min(.05, Math.max(0, (t - (FL.gt || t)) / 1000)); FL.gt = t; if (on) { FL.gx = L.X; FL.gy = L.Y; } const k0 = FL.gk || 0; FL.gk = clamp(k0 + (on ? dt : -dt) / 1.1, 0, 1); if (!FL.gk) return v0(now);
     const d0 = drawSprite, f0 = ctx.fillRect, k = flIO(FL.gk), go = FL.gk !== k0, near = y => Math.abs(y - FL.gy) < 15, mv = x => { const r = flPush(x); return r ? Math.round(x + r * k) : x; }, seen = [];
     drawSprite = function(c, h, x, y, ly, n, o){ if (near(y)) seen.push(x); const X = near(y) ? mv(x) : x; return d0(c, h, X, y, ly, n, go && X !== x ? Object.assign({}, o, { moving:true, left:(x < FL.gx) === !!on }) : o); }; ctx.fillRect = function(x, y, w, q){ return f0.call(ctx, w === 12 && q === 2 && near(y) ? mv(x + 6) - 6 : x, y, w, q); }; try { return v0(now); } finally { drawSprite = d0; delete ctx.fillRect; FL.gs = seen; } }; }   // 旅館的客人固定站在池塘邊、廣場：演出時走到旁邊，演完走回來
 { const l0 = lfeDraw; lfeDraw = function(now){ if (LFE) flRoom(LFE); if (LFE) { if (LFE.c === FL.pc && (S.paused || S.q || !lfeRun())) now = FL.pn ?? now; else FL.pn = now; FL.pc = LFE.c; } return l1(now); }; function l1(now){ if (!LFE) { FL.tf = null; return l0(now); } FL.top.length = 0; FL.tf = ctx.getTransform(); const hr = hourOf(), dark = hr < 7.5 || hr >= 18; if (!dark) { l0(now); const T = FL.top.splice(0); T.forEach(f => f()); return; }

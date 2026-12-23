@@ -203,7 +203,7 @@ function frame(dt){ const Z = P * cam.z, sx = shake ? Math.sin(T / 17) * shake :
   if (fade > 0) { c2.globalAlpha = Math.min(1, fade); rc(0, 0, Math.ceil(vw), Math.ceil(vh), '#1d1119'); c2.globalAlpha = 1; }
   const Q = cv.width / W; bubs.forEach(b => { const X = (ox + b.who.x * Z) / Q, Y = (oy + (b.who.y - 25 - (b.who.jy || 0)) * Z) / Q, hw = b.w / 2 + 8, bx = cl(X, hw, W - hw); b.el.style.left = bx + 'px'; b.el.style.top = Math.max(Y, b.h + 60) + 'px'; b.el.style.setProperty('--t', cl(X - bx + b.w / 2, 16, b.w - 16) + 'px'); b.el.style.visibility = ''; const n = Math.max(1, Math.ceil((T - b.t0) / 55)); if (n !== b.n && n <= b.t.length) { b.n = n; b.el.textContent = b.t.slice(0, n); if (!fast && !/[，。！？…、]/.test(b.t[n - 1])) sfxTalk(PPL[b.who.k + '_'] ? PPL[b.who.k + '_'] : b.who.k === 'a' ? bossP() : b.who.k === 's' ? stvSmith() : b.who.k === 'p' ? APPR : b.who.k === 'c' ? CLK : H()); } else if (n > b.t.length && b.n !== -1) { b.n = -1; b.el.textContent = b.t; } }); }
 // 特寫框：中間一塊、放大的東西、後面慢慢轉的光
-function cutD(vw, vh){ const u = cutin, k = Math.max(.02, u.k), w = 112, h = (spr(u.n).height > 32 ? 116 : 100) * Math.min(1, k), cx = Math.round(vw / 2), cy = Math.round(vh * .36), y = Math.round(cy - h / 2); c2.globalAlpha = .55 * Math.min(1, k); rc(0, 0, Math.ceil(vw), Math.ceil(vh), '#1d1119'); c2.globalAlpha = 1; rc(cx - w / 2 - 2, y - 1, w + 4, h + 2, OL); rc(cx - w / 2 - 1, y - 2, w + 2, h + 4, OL); c2.save(); c2.beginPath(); c2.rect(cx - w / 2, y, w, h); c2.clip(); rc(cx - w / 2, y, w, h, u.bg || '#5a3f58');
+function cutD(vw, vh){ const u = cutin, k = Math.max(.02, u.k), w = Math.max(112, Math.min(124, spr(u.n).width * (u.s || 3) + 4)) /* 圖比較寬（地圖、名牌）框跟著寬一點，外框才不會被切掉 */, h = (spr(u.n).height > 32 ? 116 : 100) * Math.min(1, k), cx = Math.round(vw / 2), cy = Math.round(vh * .36), y = Math.round(cy - h / 2); c2.globalAlpha = .55 * Math.min(1, k); rc(0, 0, Math.ceil(vw), Math.ceil(vh), '#1d1119'); c2.globalAlpha = 1; rc(cx - w / 2 - 2, y - 1, w + 4, h + 2, OL); rc(cx - w / 2 - 1, y - 2, w + 2, h + 4, OL); c2.save(); c2.beginPath(); c2.rect(cx - w / 2, y, w, h); c2.clip(); rc(cx - w / 2, y, w, h, u.bg || '#5a3f58');
   c2.save(); c2.translate(cx, cy); for (let i = 0; i < 12; i++) { c2.save(); c2.rotate(i * .5236 + T / 5200); c2.globalAlpha = .2; c2.fillStyle = u.ray || '#ffe7a0'; c2.beginPath(); c2.moveTo(0, 0); c2.lineTo(-9, 90); c2.lineTo(9, 90); c2.fill(); c2.restore(); } c2.restore(); c2.globalAlpha = 1;
   const im = spr(u.n), s = u.s || 3, b = Math.round(Math.sin(T / 520) * 1.5), tr = u.trem ? Math.round(Math.sin(T / 26)) : 0; let ww = im.width * s; if (u.spin && T - u.t0 < 900) ww = Math.max(6, Math.abs(Math.cos((T - u.t0) / 900 * Math.PI * 3)) * ww); c2.drawImage(im, Math.round(cx - ww / 2) + tr, Math.round(cy - im.height * s / 2) + b, ww, im.height * s);
   const g = (T - u.t0 - 700) / 520; if (g > 0 && g < 1) { c2.globalAlpha = .4; c2.fillStyle = '#fff'; c2.beginPath(); const X = cx - 80 + g * 160; c2.moveTo(X, y); c2.lineTo(X + 12, y); c2.lineTo(X - 14, y + h); c2.lineTo(X - 26, y + h); c2.fill(); c2.globalAlpha = 1; } c2.restore(); }
@@ -339,7 +339,7 @@ const stvSmith = () => (S.npcs || []).find(n => n.role === 'smith' && n.alive) |
 const STV_N = { vil:3, mer:4, under:4 }, STV_K = Object.keys(STV_N), STV_WHO = { vil:'鐵匠', mer:'金老闆', under:'灰鼠' };   // 每條有幾章、誰來找你
 const stvHas = (k, ch) => ch >= 0 && ch < (STV_N[k] || 0) && (k !== 'vil' || !!stvSmith());
 const stvMe = k => S && S.story && S.story[k] && H() && S.story[k].gen === H().gen ? S.story[k] : null;   // 換代以後前一代沒演完的不再演
-const stvUp = k => { const s = stvMe(k); return !!s && (!!s.op || !!s.bk) && !s.dq; };
+const stvUp = k => { const s = stvMe(k); return !!s && (!!s.op || !!s.bk) && !s.dq && !s.hi; };
 const stvAt = k => { const s = stvMe(k); return k !== 'vil' || s && (s.bk ? s.bk.c === 2 && s.bk.i === 2 : s.op && s.ch > 0) ? 'office' : 'smith'; };   // 掛在哪一棟（鐵匠的「留一手」結局在事務所）
 const stvList = at => STV_K.filter(k => stvUp(k) && (!at || stvAt(k) === at)).sort((a, b) => (stvMe(a).wq || 0) - (stvMe(b).wq || 0));   // 誰在等你：先來的排前面
 const stvWait = at => stvList(at).length > 0;   // 要不要掛「！」
@@ -364,14 +364,36 @@ const stvHr = () => { const hr = hourOf(); return hr >= 7 && hr < 21; };
 const stvShut = at => toast(at === 'office' ? '現在太晚了，早上 7 點再來事務所' : '鐵匠鋪關門了，早上 7 點再來找鐵匠');
 const stvHome = h => !['bed', 'gone', 'visit', 'mission', 'hunt'].includes(h.act) && !heroHidden(h) && inVil(h);
 // 一、換月：掛「！」，點了才演；演到選完（或跳過）委託才進委託板
-function stvStart(k, s){ s.op = 1; stvQue(s); ev('good', '故事', k === 'vil' ? ['鐵匠好像有事找你，點一下鐵匠鋪', '鐵匠的學徒跑來找你，點一下事務所', '鐵匠來事務所找你，點一下事務所'][s.ch] : k === 'under' ? '灰鼠翻窗進了事務所，點一下事務所' : '商會的金老闆來事務所找你，點一下事務所'); }
+function stvStart(k, s){ s.op = 1; stvQue(s); if (k === 'vil' && s.ch === 0 && !S.stvHi) { S.stvHi = 1; s.hi = dk() + 1; return; }   // 第一次：先不跳，等畫面空著再由老葛喊你（下面 stvHiTick）
+  stvSay(k, s); }
+function stvSay(k, s){ ev('good', '故事', k === 'vil' ? ['鐵匠好像有事找你，點一下鐵匠鋪', '鐵匠的學徒跑來找你，點一下事務所', '鐵匠來事務所找你，點一下事務所'][s.ch] : k === 'under' ? '灰鼠翻窗進了事務所，點一下事務所' : '商會的金老闆來事務所找你，點一下事務所'); }
 function stvOffer(k){ const s = stvMe(k); if (!s || !s.op) return null; s.op = 0; s.sn = s.ch + 1; return stOffer(k, s.ch); }
 // 點了那一棟：先來的先演，演完「！」還在就再點一次演下一個；排第一的在等勇者回來、後面有人可以先講，就先講後面的
-function stvTap(at){ const L = stvList(at), h = H(); if (!L.length) return false; const k = L.find(x => !stvMe(x).bk || stvHome(h)) || L[0]; if (!stvHr()) { stvShut(at); return false; } if (S.agOut) { toast(`${stvWho(k)}有事找你，等你回村子再說`); return false; } if (!stvClear()) { toast(`先把眼前的事處理完，再來找${stvWho(k)}`); return false; } const s = stvMe(k);
+function stvTap(at){ if (STVH && at === 'smith' && STVH.said) stvHiEnd(); const L = stvList(at), h = H(); if (!L.length) return false; const k = L.find(x => !stvMe(x).bk || stvHome(h)) || L[0]; if (!stvHr()) { stvShut(at); return false; } if (S.agOut) { toast(`${stvWho(k)}有事找你，等你回村子再說`); return false; } if (!stvClear()) { toast(`先把眼前的事處理完，再來找${stvWho(k)}`); return false; } if (bagFxOn()) { toast(`等${h.name}把東西放好`); return false; }   /* §E1-2-1：頭上正在跳進倉庫的東西，兩三秒就好 */ const s = stvMe(k);
   if (s.op && !s.bk) { V.pan = V.look = null; return STP.open('open', { k, ch:s.ch, w:(s.ans || [])[0], pick:(q, i) => stvGive(k, stvOffer(k), i), done:() => { if (s.op) stvGive(k, stvOffer(k), 1); renderAll(); save(); } }); }   // 選了當場就排，最後幾秒關掉遊戲也算數
   if (!stvHome(h)) { toast(at === 'office' ? `等${h.name}回來再聽他說` : `鐵匠在等${h.name}，等他回來再一起去`); return false; }   /* 鐵匠頁照常打開 */ return stvEnd(k); }
 function stvGive(k, o, i){ if (!o) return; const ch = o.story.ch, w = STV_WHO[k], n = `「${STORY[k].n}・第 ${ch + 1} 章：${STORY[k].ch[ch].n}」`;
-  if (i === 0 && S.queue.length < Q_MAX) { ev('good', '故事', `${w}把${n}交給你，排進行程了`); mComp = null; enqueue(o); } else ev('good', '故事', i === 0 ? `排程滿了，${w}的${n}先放在委託板上` : `${w}的${n}在委託板上`); save(); }
+  if (i === 0 && S.queue.length < Q_MAX) { ev('good', '故事', `${w}把${n}交給你，排進行程了`); mComp = null; enqueue(o); } else ev('good', '故事', i === 0 ? `排程滿了，${w}的${n}先放在委託板上` : `${w}的${n}在委託板上`); if (typeof stMyst === 'function') stMyst(); save(); }
+// 一之一、整局第一次（v23.13，方絢 12/23 看過順序表說可以；細跑 12 次有人整局沒發現）：鏡頭慢慢移到鐵匠鋪 → 老葛走出來招手喊你 → 開著教學的話亮黃框 → 10 秒沒理就移回去，「！」和待辦留著
+let STVH = null; const STVH_IN = 1300, STVH_SAY = [1900, 5400], STVH_LEAD = 5500, stvHiLead = () => !!(S.tut && S.tut.on);
+function stvHiTick(){ const s = stvMe('vil'); if (!s || !s.hi || offline) return; const h = H(), n = stvSmith(); if (!s.op || !n) { s.hi = 0; return; }
+  if (dk() > s.hi + 1) { s.hi = 0; stvSay('vil', s); return; }   // 兩三週都等不到空檔：照第 2、3 章的樣子，直接掛「！」寫一行
+  if (STVH || stvBusy() || !stvHr() || sheetT || V.pan != null || S.agOut || !lfeCanShow(h) || !lfeRun() || isAsleep() || bagFxOn() || (S.lfeQ || []).length || VD.smith == null || !zgFree(31)) return;
+  const b = VSLOTS.find(x => x.k === 'smith'); if (!b) return; V.drag = null; V.look = { b, hn:h.name, gen:S.gen, hi:1 }; STVH = { t0:performance.now(), id:n.id, x:null, said:0 }; }
+function stvHiEnd(){ const s = stvMe('vil'), A = STVH; if (!A) return; STVH = null; const p = vilPos.get(A.id); if (p && A.x != null) p.x = A.x; if (V.look && V.look.hi) V.look = null; if (s && s.hi) { s.hi = 0; if (!A.said) stvSay('vil', s); } }
+function stvHiFrame(ix, iy, w, hh, now){ const A = STVH; if (!A) return; const el = performance.now() - A.t0, s = stvMe('vil'), n = stvSmith();
+  if (!s || !n || !V.look || !V.look.hi || STP.on || el > (stvHiLead() ? 15500 : 8500)) return stvHiEnd();
+  A.r = [ix, iy, w, hh]; const p = vilPos.get(A.id); if (p) { if (A.x == null) A.x = p.x; p.x = 1e6; }   // 平常那個他先收起來，不會有兩個老葛
+  if (el < STVH_IN) return; if (!A.said && el >= STVH_SAY[0]) { A.said = 1; s.hi = 0; stvSay('vil', s); }   // 喊了才寫訊息、掛「！」
+  const X = VD.smith, Y = V_WALK + VOFF[VT.smith || 0], wk = lfeW(el, STVH_IN, STVH_IN + 600, X - 8, X), wave = lfeIn(el, ...STVH_SAY);
+  ctx.save(); ctx.globalAlpha *= lfeFade(el, STVH_IN, STVH_IN + 300); flMan(n, wk.x, Y, now, { moving:wk.mv, armF:wave && Math.floor(el / 220) % 2 ? 5 : wave ? 3 : 0, hop:wave ? flHop(flLoop(el, STVH_SAY[0], 900), 3) : null, expr:'happy' }); ctx.restore(); A.X = X; A.Y = Y; }
+{ const t0 = lzTopFx; lzTopFx = function(now){ t0(now); const A = STVH; if (!A || A.X == null) return; const el = performance.now() - A.t0, sc = cv.width / 360; if (el < STVH_SAY[0]) return;   // 泡泡、「！」畫在人和夜色上面
+  ctx.save(); ctx.setTransform(sc * cam.z, 0, 0, sc * cam.z, sc * (180 - cam.x * cam.z), sc * (SH / 2 - cam.y * cam.z)); ctx.imageSmoothingEnabled = false; try { if (lfeIn(el, ...STVH_SAY)) lfeSay(A.X, A.Y - 44, '喂，事務所的！過來一下。'); if (el < STVH_LEAD) emoAt('驚訝', A.X, A.Y - 24, now); } finally { ctx.restore(); } }; }
+setInterval(() => { try { if (S && performance.now() > 6000) stvHiTick(); } catch (e) { console.error(e); } }, 500);
+// 黃框框住鐵匠鋪和站在門口的老葛（箭頭才不會蓋住他）
+const stvHiEl = () => { const A = STVH; if (!A || !A.r) return null; const r = cv.getBoundingClientRect(), K = r.width / 360, Q = r.height / SH, [x, y, w, h] = A.r, l = r.left + (180 + (x - cam.x) * cam.z) * K, t = r.top + (SH / 2 + (y - cam.y) * cam.z) * Q, W = w * cam.z * K, HH = (h + 18) * cam.z * Q; return { getBoundingClientRect:() => ({ left:l, top:t, right:l + W, bottom:t + HH, width:W, height:HH }) }; };
+const STVH_TQ = { n:'stvhi', when:() => true, at:() => [stvHiEl(), '鐵匠找你有事，點一下鐵匠鋪。'] };
+{ const iv = setInterval(() => { if (typeof tutPick !== 'function') return; clearInterval(iv); const p0 = tutPick; tutPick = function(){ return STVH && stvHiLead() && performance.now() - STVH.t0 >= STVH_LEAD && !document.querySelector('#mission.on') && !sheetT ? STVH_TQ : p0.apply(this, arguments); }; }, 200); }
 // 二、打到一半：現場那一段。選了馬上記下來（跟平常的問題框同一套結果），再演他怎麼做；最後一章有兩段，照順序各演一次
 function stvNest(k){ const s = stvMe(k), h = H(); if (!s || STP.on) return; if (!STV_Q && !s.dq && !S.agOut && !V.look && hourOf() >= 7 && !(wkOf() === 0 && hourOf() < 10)) STV_Q = performance.now();   /* 一下子等得到才站著等 */ if (s.dq ? !stvClear() : stvBusy() || !zgFree(31)) return; V.pan = V.look = null; const ch = s.ch, si = (s.cur || []).length; if (si >= stvNeed(k, ch)) return stvFin(k);
   const idx = stIdx(s, STORY[k].ch[ch], si), no = {}; idx.forEach(i => { const r = stRefuse(h, i); if (r) no[i] = r; }); if (Object.keys(no).length >= idx.length) delete no[1];
@@ -391,7 +413,7 @@ function stvTick(){ if (!S || performance.now() < 6000 || STP.on) return; const 
 setInterval(() => { try { stvTick(); } catch (e) { console.error(e); } }, 1000);
 // 待辦「○○有事要跟你說」：不用等，點了就演還沒問到的那題
 const stvDq = () => !!stvDqK();
-function stvAskNow(){ const k = stvDqK(); if (!k) return; if (S.agOut) return toast('等你回村子再說'); if (!stvClear()) return toast('先把眼前的事處理完'); stvNest(k); }
+function stvAskNow(){ const k = stvDqK(); if (!k) return; if (S.agOut) return toast('等你回村子再說'); if (!stvClear()) return toast('先把眼前的事處理完'); if (bagFxOn()) return toast(`等${H().name}把東西放好`); stvNest(k); }
 // 屋頂上的「！」（鐵匠鋪或事務所）（map.js 畫那棟時叫）；待辦那條點了，鏡頭移到那棟
-function stvMark(ix, iy, w, now, at){ if (!stvWait(at) || !stvHr() || STP.on) return; const E = STP.emo('驚訝'); if (!E) return; const k = 2, x = Math.round(ix + w / 2 - E.w * k / 2), y = Math.round(iy - E.h * k - 2 - Math.abs(Math.sin(now / 320)) * 4); ctx.drawImage(E.cv, 0, 0, E.w, E.h, x, y, E.w * k, E.h * k); vilHits.push({ r:[x - 4, y - 4, E.w * k + 8, E.h * k + 12], k:at }); }
+function stvMark(ix, iy, w, now, at){ if (!stvWait(at) || !stvHr() || STP.on || (at === 'smith' && STVH && performance.now() - STVH.t0 < STVH_LEAD)) return; const E = STP.emo('驚訝'); if (!E) return; const k = 2, x = Math.round(ix + w / 2 - E.w * k / 2), y = Math.round(iy - E.h * k - 2 - Math.abs(Math.sin(now / 320)) * 4); ctx.drawImage(E.cv, 0, 0, E.w, E.h, x, y, E.w * k, E.h * k); vilHits.push({ r:[x - 4, y - 4, E.w * k + 8, E.h * k + 12], k:at }); }
 function stvSee(at){ at = at || stvAt(stvList()[0]); if (!stvHr()) stvShut(at); const b = VSLOTS.find(x => x.k === at); if (b) { V.look = null; V.pan = b.x + b.w / 2; V.panT = performance.now() + 15000; V.drag = null; } }

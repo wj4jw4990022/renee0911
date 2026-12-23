@@ -45,7 +45,7 @@ const dlySaid = (T, p, ms) => T.said && T.said.length && p >= T.saidAt && p < T.
 
 // ---------- 什麼時候能演 ----------
 const dlyMine = () => !!((typeof LFE !== 'undefined' && LFE && LFE.k === 'dly') || (typeof TS !== 'undefined' && TS && String(TS.k).startsWith('dly_')));
-const dlyVilOk = (h, inOk) => !offline && !!h && heroMapRaw(h) === 'vil' && !heroHidden(h) && !LFE && !lfeBusy() && lfeRun() && !['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act)
+const dlyVilOk = (h, inOk) => !offline && !!h && heroMapRaw(h) === 'vil' && !heroHidden(h) && !LFE && !bagFxOn() && !lfeBusy() && lfeRun() && !['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act)
   && VD.gate != null && V.x != null && !V.st && (!V.pk || (inOk && V.inside === 'home')) && !h.fighting && !h.leg && !h.dlv && (!V.inside || (inOk && V.inside === 'home')) && !(typeof tourRound === 'function' && S.tourShow && tourRound() >= 0);
 const dlyWildOk = (h, legOk, road) => !offline && !!h && !h.hw /* §D4-2：受傷走回來的路上不演 */ && !TS && heroMap(h) !== 'vil' && !heroHidden(h) && !h.fighting && !h.dlv && !(typeof sleeping === 'function' && sleeping()) && (!road || tfRoad(h)) && (legOk || !h.leg) && !tfBusy() && !tfOther() && !(typeof sitOn === 'function' && sitOn(h)) && !(typeof guardOn === 'function' && guardOn(h)) && tfSeen(...tfHeroXY(h));
 

@@ -1,8 +1,8 @@
 /* 字型：俐方體11號（Cubic 11，SIL OFL，見 fonts/Cubic_11-OFL.txt） */
 @font-face { font-family:'Cubic11'; src:url('../fonts/Cubic_11.woff2') format('woff2'); font-display:swap; }   /* 地圖上的小字（canvas）還用這個 */
 /* v22.32 介面字型：源泉圓體 TW（SIL OFL，見 fonts/GenSenRounded2-OFL.txt；子集由 tools/font_subset.py 產生）。v17.74～v22.31 是 jf open 粉圓 2.0 */
-@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.12') format('woff2'); font-display:swap; }
-@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.12') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
+@font-face { font-family:'GenSen'; font-weight:100 599; src:url('../fonts/GenSenRounded2TW-M-sub.woff2?v=23.13') format('woff2'); font-display:swap; }
+@font-face { font-family:'GenSen'; font-weight:600 1000; src:url('../fonts/GenSenRounded2TW-B-sub.woff2?v=23.13') format('woff2'); font-display:swap; }   /* v22.32（開發者 12/16 選甲源泉圓體）：有真的粗體，不用再整頁描邊（描邊讓手機畫字很頓）；一般字＝中、粗體＝粗 */
 /* 孤勇者 樣式 */
 :root { --bg:#f3e0b2; --panel:#fbf0d2; --panel2:#fbf0d2; --line:#b08a55; --text:#3b2616; --muted:#5e4128; --gold:#f2c14e; --green:#6fcf97; --red:#ff7b7b; --orange:#ffb347; --blue:#59a8ff; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }   /* v17.21：雙點擊不縮放 */
@@ -3490,3 +3490,10 @@ button, .pb b, .pb small { text-wrap:balance; }
 #thea.stp .ldg p { margin:0;padding:7px 0;border-bottom:2px dashed #b89a68;font-size:17px;text-align:left; } #thea.stp .ldg p:last-child { border:0; } #thea.stp .end p { text-align:center; }
 #thea.stp .end .stmp{position:absolute;left:50%;top:calc(50% - 250px);margin-left:88px;width:64px;height:64px;box-sizing:border-box;border:5px solid #d8433a;color:#d8433a;font:34px/54px Cubic11,GenSen,sans-serif;text-align:center;opacity:0;transform:rotate(-14deg)}
 #thea.stp .cap, #thea.stp .pap, #thea.stp .got, #thea.stp .end, #thea.stp .skip { zoom:var(--z, 1); }   /* 畫面變矮、變窄時一起縮；泡泡、下面的字框、特寫的字（.ct）程式會量大小擺位置，用 calc 縮 */
+/* §E2-3-1 開寶箱的小舞台（chestfx.js）：外框跟小卡一樣，畫布一格 4 點 */
+#mBox .cxs.cx2 { height:176px; box-sizing:content-box; border:3px solid #3f2631; border-radius:8px; margin:0 0 8px; overflow:hidden; background:#6b4a3a; }
+#mBox .cx2 .cx2c { display:block; width:100%; height:176px; image-rendering:pixelated; }
+#mBox .cx2 .cx2i { position:absolute; width:0; height:0; visibility:hidden; } #mBox .cx2 .cx2i img { display:none; } #mBox .cx2 .cx2i.on { visibility:visible; }
+#mBox .cx2 .cxn { position:absolute; left:2px; top:-12px; font-size:12px; line-height:1; color:#3f2631; background:#fff7e0; border:2px solid #3f2631; border-radius:4px; padding:1px 2px; white-space:nowrap; }
+#mBox .cx2 .cx2n { position:absolute; left:6px; top:-66px; padding:1px 6px; font-style:normal; font-size:14px; font-weight:700; line-height:1.2; color:#fff; background:#e8483c; border:2px solid #3f2631; border-radius:4px; white-space:nowrap; animation:cx2n .25s steps(3); } @keyframes cx2n { 0%{transform:scale(1.8)} 100%{transform:scale(1)} }
+#mBox .cx2 .cx2k { position:absolute; left:calc(50% + 48px); top:70px; font-size:20px; color:#fff7e0; text-shadow:2px 0 #3f2631,-2px 0 #3f2631,0 2px #3f2631,0 -2px #3f2631,2px 2px #3f2631,-2px -2px #3f2631,2px -2px #3f2631,-2px 2px #3f2631; } #mBox .cx2 .cx2k.bad { color:#ff8a7a; }
