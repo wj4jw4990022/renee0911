@@ -207,7 +207,7 @@ function killGold(h, z, M, rm){ const mst = ((S.dex || {})[z + '_' + M.i] || 0) 
   if (h.br === 'rogue' && h.job >= 2 && chance(.3)) g *= 1.5;   // 神偷
   return g; }
 // 委託裡打倒的小怪：報酬照舊，另外多掉一份跟野外一樣多的錢（方絢 12/22）；危險加倍不算進來，報酬已經照難度給；魔王、升格考核的精英怪不給。回傳畫面要掉多少
-function misGold(h, o, m){ if (!m || m.boss || m.el || !(o.z >= 0)) return 0; const i = clamp(m.i || 0, 0, 3), g = killGold(h, o.z, monOf(o.z, { s:i }), 1) * lvSg(o) / sgX(), v = earnG(g); earn(g, 'hunt'); return v; }
+function misGold(h, o, m){ if (!m || m.boss || m.el || !(o.z >= 0)) return 0; const i = o.defW ? 0 : clamp(m.i || 0, 0, 3) /* §D6-1：怪物潮的錢照舊算草原最弱的 */, g = killGold(h, o.z, monOf(o.z, { s:i }), 1) * lvSg(o) / sgX(), v = earnG(g); earn(g, 'hunt'); return v; }
 // 委託裡打倒的怪掉寶箱、鑰匙、素材，機率不打折（方絢 12/23「任務只是被指派去打他們，不等於剝削了他們會掉的物品機率」）　§F4-箱
 // 寶箱跟野外一樣從怪身上彈出來落在地上，他走過去撿（follow.js msnChest）；魔王、升格考核、守村子、正在帶人的時候直接收進背包。離線、補算沒有畫面：機率一樣（loot.js lvDrops）
 const lvSg = o => surgeIs() || (o && o.lv && o.lv.sg) ? SURGE_X : 1;   // 大潮時排好的那批怪，大潮過了才打完也照大潮給
@@ -438,7 +438,7 @@ function drawHuntFx(now){
     if (shownN < g.from && si > 0) return; if (nxt && shownN > nxt.from) return; if (g.dead && age > endG + 250) return;
     let shown = 0; fx.hits.forEach((x, i) => { if (i >= g.from && i <= lastI && age >= tm[i] && x.d) shown += x.d; });
     if (g.m && !g.dead) { g.x = g.m.x; g.y = g.m.y; }   // v18.21：血條跟著怪物走（遠程攻擊後怪衝過來，原本血條留在原地）；打倒後停在倒下的地方
-    const [mx, my] = S2(g.x, g.y), frac = clamp(g.mhp0 - shown / g.mmax, 0, 1), lost = clamp(g.mhp0 - frac, 0, 1), w = 16 * z * .8, bx = mx - w / 2, fly = g.fly ?? (g.fly = (() => { try { const mz = g.m && g.m.z != null ? g.m.z : H().zone; return !!g.m && MFLY.has(lvType(mz, monOf(mz, g.m).i)); } catch (e) { return false; } })()) /* v20.47：第一次畫就記住（打倒後怪會重生成別種，血條原本會掉回地面） */, by = my - (fly ? 44 : 14) * (g.m && g.m.amb ? 2.1 : g.m && g.m.gate ? GATE_K * 1.05 : 1) * z;   /* v22.46：守門畫大 2 倍，血條在頭上 */   /* v21.23：偷襲的怪畫大兩倍，血條跟著在頭上 */   // v20.41（開發者「會飛（漂浮）的怪，血量要在怪頭上」）
+    const [mx, my] = S2(g.x, g.y), frac = clamp(g.mhp0 - shown / g.mmax, 0, 1), lost = clamp(g.mhp0 - frac, 0, 1), w = 16 * z * .8, bx = mx - w / 2, fly = g.fly ?? (g.fly = (() => { try { if (g.m && /^z\d[a-d]$/.test(g.m.type || '')) return MFLY.has(g.m.type);   /* 委託的怪：照牠自己的樣子 */ const mz = g.m && g.m.z != null ? g.m.z : H().zone; return !!g.m && MFLY.has(lvType(mz, monOf(mz, g.m).i)); } catch (e) { return false; } })()) /* v20.47：第一次畫就記住（打倒後怪會重生成別種，血條原本會掉回地面） */, by = my - (fly ? 44 : 14) * (g.m && g.m.amb ? 2.1 : g.m && g.m.gate ? GATE_K * 1.05 : 1) * z;   /* v22.46：守門畫大 2 倍，血條在頭上 */   /* v21.23：偷襲的怪畫大兩倍，血條跟著在頭上 */   // v20.41（開發者「會飛（漂浮）的怪，血量要在怪頭上」）
     ctx.fillStyle = '#3b2616'; ctx.fillRect(bx - 1.5, by - 1.5, w + 3, 7); ctx.fillStyle = '#5a2a22'; ctx.fillRect(bx, by, w, 4);
     ctx.fillStyle = '#fff'; ctx.fillRect(bx, by, w * clamp(frac + lost * Math.max(0, 1 - (age - endG) / 500), 0, 1), 4);
     ctx.fillStyle = '#ff6b5a'; ctx.fillRect(bx, by, w * frac, 4); });
@@ -589,7 +589,7 @@ const zMon = (z, i) => { const r = MON2[z][i]; return { z, nm:r[0], hp:r[2] * MO
 const zMonS = (z, i) => { const m = zMon(z, i), k = sgM(); m.hp *= k; m.atk *= k; return m; };   // 野外、委託的怪：魔物大潮時強一點（§I4-4-潮）
 // §D6-1（方絢 12/23「跟著區域改」）：怪物潮在村口（草原入口）打，怪是開到最遠那一區的（o.mz）；舊存檔排著的沒有 mz，照舊草原的怪。別的委託＝那區自己的怪
 const misMZ = o => o && o.defW && ZONES[o.mz] ? o.mz : o.z;
-const defPick = z => { const x = Math.random(), i = MON2[z].findIndex(r => r[1] === (x < .45 ? '弱' : x < .8 ? '普通' : '偏強')); return i >= 0 ? i : 0; };   // 跟半夜闖村同一個比例；不出那區最強的怪
+const defPick = z => { if (!z) return 0;   /* 只開草原：照舊都是史萊姆 */ const x = Math.random(), i = MON2[z].findIndex(r => r[1] === (x < .45 ? '弱' : x < .8 ? '普通' : '偏強')); return i >= 0 ? i : 0; };   // 跟半夜闖村同一個比例；不出那區最強的怪
 const defMon = z => { const i = defPick(z), m = zMon(z, i); m.i = i; return m; };
 const zRand = z => { const x = Math.random(), i = x < .4 ? 0 : x < .7 ? 1 : x < (z === 2 ? .8 : .9) ? 2 : 3; return zMonS(z, i); };
 // v18.55：夥伴分兩種：戰鬥夥伴（compFights）一起打（live＝當場打時自己出手，不算進勇者攻擊；離線模擬照舊當成攻擊 × 1＋強度），村民照職業加一項能力（compApply）
