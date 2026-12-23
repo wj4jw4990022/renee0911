@@ -3351,6 +3351,16 @@ const FD = (cv, x, yb) => ctx.drawImage(cv, Math.round(x) - 2, Math.round(yb) - 
 const FS = {
   tubW:() => furn('tubW', 30, 13, (s, r) => { r(0, 0, 30, 13, '#bd6c4a'); r(0, 0, 30, 2, '#eaa56c'); r(2, 0, 26, 1, '#8cc8ec'); for (let x = 5; x < 30; x += 6) r(x, 2, 1, 11, '#763b36'); r(0, 4, 30, 1, '#8b9bb4'); r(0, 9, 30, 1, '#8b9bb4'); }),
   tubP:() => furn('tubP', 36, 15, (s, r) => { r(0, 0, 36, 12, '#f4eee0'); r(1, 0, 34, 2, '#8cc8ec'); r(0, 9, 36, 3, '#c0cbdc'); r(3, 12, 3, 3, '#f7c94a'); r(30, 12, 3, 3, '#f7c94a'); r(32, -5, 2, 5, '#8b9bb4'); r(30, -5, 4, 1, '#8b9bb4'); }),
+  // 浴室：每種住處一套（馬廄半截木桶＋夜壺 → 大通鋪公用大木池 → 單人房木澡盆＋拉繩馬桶 → 小屋銅澡盆 → 自己的房子白瓷浴缸）
+  tubB:() => furn('tubB', 22, 13, (s, r) => { r(0, 0, 22, 13, '#a8703f'); r(0, 0, 22, 2, '#d49a5c'); r(2, 0, 18, 1, '#8cc8ec'); for (let x = 4; x < 22; x += 5) r(x, 2, 1, 11, '#83522e'); r(0, 5, 22, 1, '#8b9bb4'); r(0, 10, 22, 1, '#8b9bb4'); }),
+  tubD:() => furn('tubD', 40, 14, (s, r) => { r(0, 0, 40, 14, '#b0703c'); r(0, 0, 40, 3, '#dca468'); r(3, 0, 34, 2, '#8cc8ec'); r(6, 0, 5, 1, '#d8f0fa'); r(27, 1, 6, 1, '#d8f0fa'); r(0, 7, 40, 1, '#83522e'); r(0, 11, 40, 1, '#83522e'); for (let x = 8; x < 40; x += 12) r(x, 3, 1, 4, '#83522e'); for (let x = 14; x < 40; x += 12) r(x, 8, 1, 3, '#83522e'); }),
+  tubC:() => furn('tubC', 34, 15, (s, r) => { r(0, 0, 34, 11, '#d8783c'); r(0, 0, 34, 2, '#f8b878'); r(2, 0, 30, 1, '#8cc8ec'); r(2, 4, 12, 2, '#f8b878'); r(0, 8, 34, 1, '#a84c28'); r(1, 11, 32, 1, '#a84c28'); r(4, 12, 3, 3, '#a84c28'); r(27, 12, 3, 3, '#a84c28'); }),
+  wcPot:() => furn('wcPot', 9, 6, (s, r) => { r(0, 0, 9, 6, '#e8e0d0'); r(0, 0, 9, 1, '#6a4a3a'); r(0, 4, 9, 2, '#c0b8a8'); r(9, 1, 2, 3, '#c0b8a8'); }),   // 夜壺
+  wcW:() => furn('wcW', 14, 20, (s, r) => { r(2, 0, 10, 8, '#c98a5a'); r(3, 1, 8, 1, '#eaa56c'); r(6, 1, 1, 7, '#8a5236'); r(0, 8, 14, 3, '#eaa56c'); r(3, 8, 8, 2, FINK); r(4, 10, 6, 1, '#ffd09a'); r(0, 11, 14, 9, '#bd6c4a'); r(0, 15, 14, 1, '#763b36'); r(4, 11, 1, 9, '#8a5236'); r(9, 11, 1, 9, '#8a5236'); }),   // 木箱馬桶
+  wcG:() => furn('wcG', 13, 12, (s, r) => { r(0, 0, 13, 2, '#bd6c4a'); r(0, 0, 13, 1, '#eaa56c'); r(1, 2, 11, 4, '#f4f4f0'); r(3, 6, 7, 6, '#f4f4f0'); r(8, 6, 2, 6, '#c0cbdc'); r(1, 5, 11, 1, '#c0cbdc'); }),   // 白瓷座、木座圈（水箱畫在牆上）
+  wcP:() => furn('wcP', 15, 21, (s, r) => { r(1, 0, 13, 8, '#fbf6ea'); r(1, 0, 13, 2, '#ffffff'); r(1, 7, 13, 1, '#c0cbdc'); r(3, 3, 3, 1, '#f7c94a'); r(0, 9, 15, 2, '#e88aa0'); r(0, 9, 15, 1, '#fbc0cc'); r(1, 11, 13, 4, '#fbf6ea'); r(4, 15, 7, 6, '#fbf6ea'); r(9, 15, 2, 6, '#c0cbdc'); r(1, 14, 13, 1, '#c0cbdc'); r(3, 20, 9, 1, '#f7c94a'); }),   // 有水箱的白瓷馬桶
+  basin:() => furn('basin', 14, 20, (s, r) => { r(2, 0, 10, 4, '#f4eee0'); r(3, 0, 8, 1, '#8cc8ec'); r(0, 4, 14, 2, '#eaa56c'); r(1, 6, 2, 14, '#bd6c4a'); r(11, 6, 2, 14, '#bd6c4a'); r(1, 13, 12, 2, '#bd6c4a'); }),   // 木架子上的臉盆
+  mirG:() => furn('mirG', 14, 18, (s, r) => { r(2, 0, 10, 18, '#f7c94a'); r(0, 2, 14, 14, '#f7c94a'); r(3, 2, 8, 14, '#8cc8ec'); r(2, 4, 10, 10, '#8cc8ec'); r(4, 4, 2, 5, '#f4fbff'); r(6, 0, 2, 1, '#fff3a0'); }),   // 金框鏡子
   sink:() => furn('sink', 16, 22, (s, r) => { r(0, 0, 16, 5, '#f4eee0'); r(2, 1, 12, 2, '#8cc8ec'); r(0, 4, 16, 1, '#c0cbdc'); r(5, 5, 6, 17, '#f4eee0'); r(9, 5, 2, 17, '#c0cbdc'); }),
   mirror:() => furn('mirror', 12, 15, (s, r) => { r(0, 0, 12, 15, '#eaa56c'); r(2, 2, 8, 11, '#8cc8ec'); r(3, 3, 2, 4, '#f4eee0'); }),
   towelW:() => furn('towelW', 14, 12, (s, r) => { r(0, 0, 14, 2, '#763b36'); r(2, 2, 10, 10, '#c0cbdc'); r(2, 8, 10, 1, '#8b9bb4'); }),
@@ -3420,13 +3430,19 @@ const pMobile = (cx, now) => { const sw = Math.round(Math.sin(now / 500)); pR(cx
 // 每間房間：he＝他在這間做什麼（null＝空房間，鏡頭滑過去時、或從隔壁看到的一角）
 const HROOM = {
   bed(h, now){ rHome(h, now); rmDim(h, now); },
-  bath(h, now, he){ if (rentK(h) === 'stable') { rentBg(h, now); if (he) { drawSprite(ctx, h, 52, 47, false, now, { moving:false, expr:'happy', noEmo:true }); hO(60, 42, 6, 5, '#8a9ab0'); pR(60, 42, 6, 1, '#8cc8ec'); for (let i = 0; i < 3; i++) { const t = ((now / 900) + i / 3) % 1; pR(48 + i * 4, 30 + t * 10, 1, 2, '#8cc8ec'); } } rmDim(h, now); return; }
-    const own = h.house; rmBack(own ? 'bath' : 'ibath');
-    FD(FS.mirror(), 80, 30); FD(FS.sink(), 78, 50); FD(own ? FS.towelR() : FS.towelW(), 58, 26); if (!own) RM('bucket', 4, 49);
-    const x = 42; if (he) clwNoBack(() => drawSprite(ctx, h, x, 39, false, now, { moving:false, expr:h.mood < 35 ? 'sad' : 'happy', noEmo:true }));   // 只露頭
-    FD(own ? FS.tubP() : FS.tubW(), x - (own ? 18 : 15), own ? 51 : 49); rmDimK('bath', now);
-    if (he) { for (let i = 0; i < 3; i++) { const t = ((now / 1400) + i / 3) % 1; ctx.globalAlpha = .55 * (1 - t); pR(x - 8 + i * 8 + Math.round(Math.sin(t * 6 + i) * 2), 32 - t * 18, 3, 3, '#ffffff'); ctx.globalAlpha = 1; }
-      if (h.mood >= 35) pNote(x + 14, 24, now); } },
+  bath(h, now, he){ const r = rentK(h), own = h.house, sad = h.mood < 35, me = (x, y) => clwNoBack(() => drawSprite(ctx, h, x, y, false, now, { moving:false, expr:sad ? 'sad' : 'happy', noEmo:true }));   // 只露頭
+    const steam = x => { for (let i = 0; i < 3; i++) { const t = ((now / 1400) + i / 3) % 1; ctx.globalAlpha = .55 * (1 - t); pR(x - 8 + i * 8 + Math.round(Math.sin(t * 6 + i) * 2), 32 - t * 18, 3, 3, '#ffffff'); ctx.globalAlpha = 1; } if (!sad) pNote(x - 17, 25, now); };
+    if (r === 'stable') { rentBg(h, now); FD(FS.wcPot(), 84, 50);   // 馬廄：馬欄旁邊半截木桶，冷水從頭淋下來；角落一個夜壺
+      if (he) { me(48, 41); FD(FS.tubB(), 37, 51); hO(40, 10, 7, 6, '#8a9ab0'); pR(40, 10, 7, 1, '#c0cbdc'); for (let i = 0; i < 4; i++) { const t = ((now / 700) + i / 4) % 1; pR(47 + (i % 2), 13 + t * 10, 1, 3, '#8cc8ec'); } } else FD(FS.tubB(), 37, 51);
+      rmDim(h, now); return; }
+    const k = own ? 'bath' : r === 'dorm' ? 'dbath' : r === 'single' ? 'gbath' : 'cbath', x = 42; rmBack(k);
+    if (own) { FD(FS.wcP(), 4, 49); FD(FS.mirG(), 79, 27); FD(FS.sink(), 78, 50); }
+    else if (k === 'dbath') RM('bucket', 64, 50);
+    else if (k === 'gbath') { FD(FS.wcG(), 5, 49); FD(FS.mirror(), 80, 30); FD(FS.sink(), 78, 50); }
+    else { FD(FS.wcW(), 5, 49); FD(FS.mirror(), 80, 26); FD(FS.basin(), 79, 50); const d = (now / 1600) % 1; RM('bucket', 64, 50); if (d < .5) pR(68, 28 + d * 24, 1, 2, '#8cc8ec'); }   // 小屋屋頂照舊漏水
+    if (he) me(x, 39);
+    if (own) FD(FS.tubP(), x - 18, 51); else if (k === 'dbath') FD(FS.tubD(), x - 20, 50); else if (k === 'gbath') FD(FS.tubW(), x - 15, 49); else FD(FS.tubC(), x - 17, 51);
+    rmDimK(k, now); if (he) steam(x); },
   kitchen(h, now, he){ rmBack('kit');
     FD(FS.stove(), 4, 50); FD(FS.shelf(), 38, 17); RM('dish', 38, 14); RM('dish', 49, 14); RM('mug', 60, 14); FD(FS.pan(), 32, 22);
     if (he === 'cook') { const f = Math.floor(now / 200) % 3; pR(12, 37, 12, 4, f ? '#e84537' : '#f7c94a'); pR(14 + f, 34, 3, 3, '#f7c94a'); pR(19 - f, 35, 3, 2, '#f7c94a'); }   // 爐火
