@@ -174,6 +174,7 @@ function stS(k){ S.story = S.story || {}; const h = H(); let s = S.story[k];
   if (k === 'out' && s.ch >= 1 && !(s.bk && s.bk.c === 0) && !s.ev.includes('不亮的貝殼')) s.ev.unshift('不亮的貝殼');   // 舊存檔第 1 章沒潛下去的：現在三個選項都會拿到，補一顆
   if (k === 'out' && !s.clv) { s.clv = 1; [[0, '貝殼貼在耳邊，聽得到有人在睡覺的呼吸'], [0, '聲音一直跟著他'], [0, '貝殼在你這裡'], [1, '徽章上是你事務所以前的名字'], [1, '冰裡的人還活著'], [1, '徽章在你這裡']].forEach(([c, x], i) => (s.cl || []).forEach(o => { if (o.ch === c && o.t === x) o.t = stTxt(STORY.out.ch[c].q.cl)[i % 3]; })); }   // 舊存檔案件簿裡的舊句子換成現在的
   if (k === 'noble' && s.ev.includes('伯爵的家徽')) s.ev = s.ev.map(e => e === '伯爵的家徽' ? '伯爵的請帖' : e);   // §故-2-3-演伯：舊存檔的證物改名，跟最後的寶物分開
+  if (k === 'noble') (s.cl || []).forEach(o => { if (o.ch === 1 && o.t === '懷錶裡藏著照片') o.t = '懷錶裡藏著半張照片'; });
   if (k === 'noble' && s.on && !s.op && !s.bk && typeof stvSit === 'function' && stvSit(k, s.ch)) { s.op = 1; s.cur = []; stvQue(s); const mine = q => q && q.key === 'story' && q.data && q.data.k === k; if (S.qq) S.qq = S.qq.filter(q => !mine(q)); if (mine(S.q)) S.q = null; }   // 舊存檔停在伯爵的問題框：改成「！」，從那一章的開頭演
   return s; }
 // §故-2-3-演：結局的紀錄和改送的錢等演完才給；還沒看就換了勇者，換人時補上，不會不見
@@ -214,14 +215,16 @@ function stAuto(h, idx, no){ const want = ['brave', 'curious', 'hot', 'rash'].in
   const ok = idx.filter(i => !no[i]); return ok.includes(want) ? want : ok.includes(1) ? 1 : ok[0]; }
 // 排隊的故事題：同一題只留一題，這章已經做完或回答過的拿掉（12/22 第二階段複查：開著紀錄頁時每 1.5 秒又排一題）
 function stQq(){ if (!S.qq || !S.qq.some(q => q.key === 'story')) return; const seen = {}; S.qq = S.qq.filter(q => { if (q.key !== 'story') return true; const d = q.data || {}, s = stS(d.k), id = d.k + d.ch + (d.si || 0);
+  if (typeof stvSit === 'function' && stvSit(d.k, d.ch)) return false;   // §故-2-3-演伯：在伯爵家演的章不再用問題框（舊存檔排著的拿掉）
   const m = H() && H().mission, away = STORY[d.k].ch[d.ch] && STORY[d.k].ch[d.ch].z >= 0 && !(m && m.story && m.story.k === d.k && m.story.ch === d.ch);   // 失敗、撤退、被叫回、離線放下：人不在現場就不問
   if (away || s.ch !== d.ch || (s.cur || []).length > (d.si ? 1 : 0) || seen[id]) return false; return seen[id] = true; }); }
 QH.story = function(a, d){ const h = H(), k = d.k, s = stS(k), D = STORY[k], c = D.ch[d.ch]; if (!c || s.ch !== d.ch || (s.cur || []).length > (d.si ? 1 : 0)) return;
+  if (!d.sit && typeof stvSit === 'function' && stvSit(k, d.ch)) return;   // §故-2-3-演伯：舊存檔開著的問題框不算數，改由「！」從頭演
   let i = a >= 0 ? d.idx[a] : stAuto(h, d.idx, d.no || {}); if (d.no && d.no[i]) i = stAuto(h, d.idx, d.no);
   if (a >= 0 && d.no && d.no[d.idx[a]]) say(d.no[d.idx[a]]);
   const Q = d.si ? c.q2 : c.q; s.cur = s.cur || []; s.cur.push(i);
-  let r = stTxt(Q.r)[i]; if (r && d.si && (i === 1 || k === 'out') && typeof stvHas === 'function' && stvHas(k, d.ch)) r = r.split('。')[0]; if (r && !(c.final && d.si) && c.z >= 0) say(r);   // §故-2-3-演：鐵匠、金老闆說的那半句等回到村子才演
-  if (i === 0 && h.mission && h.mission.story && h.mission.story.k === k /* 補問這條時他可能正在打別條；在伯爵家選的（z < 0）他不會受傷 */) { h.hp = Math.max(.2, (h.hp ?? 1) - .15); adj('stress', 5); }
+  let r = stTxt(Q.r)[i]; if (r && d.si && (i === 1 || k === 'out') && typeof stvHas === 'function' && stvHas(k, d.ch)) r = r.split('。')[0]; if (r && !(c.final && d.si) && !d.sit) say(r);   // §故-2-3-演：鐵匠、金老闆說的那半句等回到村子才演
+  if (i === 0 && !d.sit && h.mission && (h.mission.story && h.mission.story.k === k /* 補問這條時他可能正在打別條 */ || c.z < 0)) { h.hp = Math.max(.2, (h.hp ?? 1) - .15); adj('stress', 5); }
   if (i === 1) adj('stress', -2);
   if (i === 2) S.infamy = (S.infamy || 0) + 1;
   const lk = (ST_LIKE[k] || [])[i]; if (lk) bzS(k).a = clamp(bzS(k).a + lk, 0, 100);
@@ -257,7 +260,7 @@ function stEnd(k){ const h = H(), s = stS(k), D = STORY[k], c = D.ch[s.ch]; let 
   if (c.final && e === 1) setTimeout(() => { try { die(`被第一位勇者帶走了`, 'left'); } catch (x) {} }, 2500);
   renderAll(); }
 // 打到一半停下來（每 1.5 秒看一次）：一般章打到一半問 1 次；最後一章三分之一、三分之二各問 1 次
-setInterval(() => { try { if (!S || offline) return; stQq(); if (S.q || (S.qq || []).some(q => q.key === 'story')) return; const h = H(), o = h && h.mission; if (!o || !o.story || h.act !== 'mission' || !o.lv || o.lv.done) return;
+setInterval(() => { try { if (!S || offline) return; stS('noble');   /* 舊存檔的問題框先換成「！」 */ stQq(); if (S.q || (S.qq || []).some(q => q.key === 'story')) return; const h = H(), o = h && h.mission; if (!o || !o.story || h.act !== 'mission' || !o.lv || o.lv.done) return;
   const k = o.story.k, s = stS(k), c = STORY[k].ch[o.story.ch]; if (!c || s.ch !== o.story.ch) return; const f = o.lv.kills / Math.max(1, o.lv.total), n = (s.cur || []).length;
   if (n === 0 && f >= (c.last ? .34 : .5)) stAsk(k, 0); else if (c.last && n === 1 && f >= .67) stAsk(k, 1); } catch (e) { console.error(e); } }, 1500);
 const stPause = h => !!(S.q && S.q.key === 'story' && h && h.mission && h.mission.story) || typeof stvPause === 'function' && stvPause(h);   // 問的時候他停在原地等你回
