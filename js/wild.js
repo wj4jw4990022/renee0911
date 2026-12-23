@@ -481,7 +481,7 @@ function drawUnder(z, now, L, R){ if (z === 3) mineArt(); if (z === 6) demonArt(
     for (let i = 0; i < n; i++) { try { ctx.save(); ctx.translate(Math.round(x + 18 + i * 22), gb - 4); gathDraw(GATH_LOOK[z] ? z : 0, i % 3, 0, 0, i % 2 === 1); ctx.restore(); } catch (e) { ctx.restore(); } } };
   const herb = x => { if (akSafe(z, x, gb)) { gath(x); return; }   /* §美-1 v23.09（第 24 條）：草原還是草藥田；其他區換成香菇木、仙人掌、礦石箱、曬魚架、雪堆、骨頭堆 */ const sp = rideCanvas('sprout', 'wild'), fc = rideCanvas('fence', 'wild'); ctx.fillStyle = '#966e46'; ctx.fillRect(Math.round(x), gb - 4, 78, 6); for (let k = 0; k < 6; k++) ctx.drawImage(sp, Math.round(x + 2 + k * 12), gb - 2 - sp.height); gath(x); ctx.drawImage(fc, Math.round(x - 1), gb + 2 - fc.height); };   /* 採集工在柵欄後面 */
   if (x0 < R && x0 + 300 > L) { let x = x0 + 2; if (OUTPOST[z]) { postLit(z, x, gb); x += put(OUTPOST[z], x) + 8; } herb(z ? x : ENTX() + 70); }   /* v19.64（開發者 15:49 選甲）：草原的安全點放在大門和岔路中間 */   /* 草原入口照草圖 02-05 不放草藥田 */
-  { const pk = Object.keys(KZ).find(k => KZ[k] === z); if (EXITS[pk]) { drawExit(signX(pk), WROAD() + 1, EXITS[pk].map(k => KNM[k])); if (typeof gwFence === 'function') gwFence(z, signX(pk), WROAD() + 1); } }   // v22.48：下一區還沒開，出口擋著柵門   // v20.63：路標也站在道路後面   // v19.72：這區入口那層最右端的出口
+  { const pk = Object.keys(KZ).find(k => KZ[k] === z); if (EXITS[pk]) { drawExit(signX(pk), WROAD() + 1, EXITS[pk].map(k => KNM[k])); } }   // v20.63：路標也站在道路後面   // v19.72：這區入口那層最右端的出口
   /* v19.86：草原的斜岔路拿掉（開發者 12/6「將每一個野外的分岔道路刪除」），出口改成最右端的路標（上面那行 drawExit） */ }
 // ---------- v19.16 據點（A3-4）：過夜、小攤（貴兩成）、委託板 ----------
 const postZ = h => { if (h && h.act === 'post') return h.postZ || 0; const m = h && h.act === 'mission' && h.mission; return m && m.z >= 1 && OUTPOST[m.z] ? m.z : 0; };
