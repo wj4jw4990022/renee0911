@@ -116,7 +116,7 @@ LFED.rvin = { x:() => { const q = f4House(); return q ? Math.round(q.x) : VD.gat
 // ---------- 五、接到真正的事件 §I4-4-演 §J5-2-演 ----------
 // 先演、後算：事情發生時先記在 S.f4P（重新整理、離線都不會不見），排一段演出；演完、按跳過、太久沒機會演、離線回來，都會把該算的算完，而且只算一次
 const F4_K = ['plague', 'surge', 'rvup', 'rvin']; let F4_HUSH = 0, F4_QT = -9e9;
-Object.assign(LFE_TTL, { plague:2, surge:2, rvup:2, rvin:2 });
+Object.assign(LFE_TTL, { plague:2, surge:3, rvup:3, rvin:3 });
 Object.assign(LFE_ME, { plague:n => `陪${n}在診所門口`, surge:n => `跟${n}在村口`, rvup:n => `跟${n}在村口`, rvin:n => LFE && LFE.c >= 12000 ? '跟大家一起修房子' : `去扶${n}` });
 // 要先演的回傳 true（該算的等演完）；不能演的（離線）回傳 false，照原本馬上算
 function f4Hold(k){ if ((S.f4P || []).some(x => x.k === k) && !offline) return true; if (offline) { S.f4P = (S.f4P || []).filter(x => x.k !== k); return false; }
@@ -133,7 +133,7 @@ const f4Hr = k => { const t = hourOf(); return t >= 6.7 /* 吃完早餐 */ && t 
   it.hr = f4Hr(it.k) && !f4Wait() && !(S.lfeQ || []).some(x => x.k === 'first') /* 新勇者第一天先演 */ && S.f4Wk !== dk() && !(it.k === 'rvin' && h.mission && (h.mission.defB || h.mission.rv)) ? 0 : 99; return true; }; }   // 一週最多演一段
 // 早上正要出門、人在屋裡都可以演（跟新勇者第一天同一套）
 function f4Pend(){ if (!S || offline || !S.f4P || !S.f4P.length || LFE) return; const h = H(); if (!h || (S.lfeQ || []).some(x => x.k === 'first')) return;   // 新勇者第一天先演
-  const it = (S.lfeQ || []).find(x => F4_K.includes(x.k) && lfeOk(x, h) && !x.hr); if (it && flCan1(h) && !h.leg && !h.dlv && !h.hw) { flOut(); lfeStart(it, 0); return; }
+  const it = (S.lfeQ || []).find(x => F4_K.includes(x.k) && lfeOk(x, h) && !x.hr); if (it && flCan1(h) && (!h.leg || !V.exiting) /* 有馬的一早就排好路線了，人還在吃早餐：照樣先演，騎上馬出門了才不演 */ && !h.dlv && !h.hw) { flOut(); lfeStart(it, 0); return; }
   S.f4P.slice().forEach(x => { if (!(S.lfeQ || []).some(y => y.k === x.k)) f4Go(x.k); }); }
 // 流行病：躺到診所（第一個月在家）床上了才問要不要買藥。走不到也不會一直等：人不在村子或過了這週就直接問；已經好了、換人了就不問
 function f4AskTick(){ const A = S && S.plgAsk; if (!A || offline || LFE) return; const h = H(); if (!h) return; if (A.hid !== h.gen || h.act !== 'bed' || dk() > A.at + 1 /* 流行病只躺到隔週：現在是別的傷 */) { S.plgAsk = null; return; }
