@@ -1498,7 +1498,7 @@ function plagueHit(h, wk = 2){ if (h.mission) misPark(h); S.plgWk = dk() + 3; h.
       const al = S.npcs.filter(n => n.alive && n.role !== 'rival' && n.role !== 'elder'); if (al.length && funeralOk() && chance(.35)) npcDies(pick(al), '死於流行病');
       S.plgAsk = { at:dk(), hid:h.gen, cost:400 + h.lv * 40 }; }   // 等他真的躺到床上才問（feel4.js f4AskTick）
 function plagueAsk(cost){ ask('plague', '咳咳……我也染上了。藥師說有特效藥，但很貴', [`買特效藥（${fmt(cost)}）`, '先躺著熬過去'], { cost }, 2); }
-function surgeOn(quiet, d0 = S.day){ S.surge = d0 + 3;   /* d0：事情發生的那個月；等演出的時間不多算 */ const n = S.surge - S.day; if (n <= 0) return; ev('bad', '魔物大潮', `各地的魔物突然變得狂暴，接下來 ${n} 個月到處都更危險`); if (!quiet) say('外面的怪變得好兇……'); }
+function surgeOn(quiet, d0 = S.day){ S.surge = d0 + 4;   /* d0：事情發生的那個月（月底才抽），從下個月起整整 3 個月（方絢 12/23「真的改成 3 個月」，原本只有約 2 個月）；等演出的時間不多算 */ const n = Math.min(3, S.surge - S.day); if (n <= 0) return; ev('bad', '魔物大潮', `各地的魔物突然變得狂暴，接下來 ${n} 個月到處都更危險`); if (!quiet) say('外面的怪變得好兇……'); }
 const CRISES = [
   // v22.01 突發事件重排（開發者 12/15）：徵召令拿掉（留 dutyTick 的定期徵召 draft2）、官司拿掉；拿掉的程式在 舊檔案/突發事件重排_v2201_拿掉的程式.js
   { k:'plague', cond:h => !h.mission,
