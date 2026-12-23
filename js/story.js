@@ -63,12 +63,12 @@ const ST_PATH = ['追真相', '顧安全', '留一手'];
 const ST_LIKE = { vil:[0, 0, -3], mer:[-3, 2, 0], under:[-3, 0, 3], out:[3, 0, 0], noble:[0, 3, 0], guild:[3, 0, -2] };   // 委託人喜好：交情小動
 const stSad = w => typeof w.happy === 'number' ? w.happy < 40 : !w.happy;   // 難過離開：幸福分數不到 40，跟歷代頁標紅的一樣（方絢 12/23「可以」；以前只有 0 分才算）
 const ST_DGR = 5;   // 排他去危險的委託滿幾次扣一分
-const stDgr = f => f ? `硬排他去危險的地方 ${f} 次` : '沒有硬排他去危險的地方';
+const stDgr = f => f ? `硬排他去危險的地方 ${f} 次` : '從沒硬排他去危險的地方';
 const stRec = () => { const h = H(), W = S.wall || [], sad = W.filter(stSad).length, f = (h.st || {}).dgr || 0;
   let s = (h.trust >= 70 ? 1 : 0) + (sad <= 1 ? 1 : 0) - (f >= ST_DGR ? 1 : 0) - (sad >= 3 ? 1 : 0) - (h.trust < 40 ? 1 : 0); return { s, sad, f, n:W.length, tr:h.trust }; };
 const stGEnd = (i, r) => r.s <= -1 ? 1 : i === 0 && r.s >= 1 ? 0 : 2;   // 被遺忘的勇者走到哪個結局：0 勸回他、1 他帶走了勇者、2 兩不相欠
 const stGWhy = r => r.tr < 40 ? 0 : r.sad >= 3 ? 1 : 2, STG_WARN = ['你的勇者很不信任你。', '你送走的人，好幾位都是難過離開的。', '你太常把他往危險的地方送。'];   // 紀錄很差是因為哪一件：信任太低、難過離開太多、硬排太多
-const stRecTxt = (r = stRec()) => { return stDgr(r.f) + (r.n ? `、送走 ${r.n} 位勇者、其中 ${r.sad} 位是難過離開的` : ''); };   // 第一代還沒送走過人，不講難過離開
+const stRecTxt = (r = stRec()) => { return stDgr(r.f) + (r.n ? `${r.f ? '、' : '；'}送走 ${r.n} 位勇者、其中 ${r.sad} 位是難過離開的` : ''); };   // 第一代還沒送走過人，不講難過離開
 const stLedger = () => { const W = S.wall || []; return W.length ? W.slice(-3).map(w => `「第 ${w.gen} 代・${w.name}」`).join('、') : `「第 ${H().gen} 代・${H().name}」`; };
 const STORY = {
   vil:{ n:'鐵匠的秘密', who:'鐵匠', tr:'閉眼劍柄', start:'鐵匠把你拉到爐子後面：「有件事想拜託你們，不走公會。我有個老客人，每隔十年來一次，不留名字，付的是舊王國的金幣……」',
@@ -288,7 +288,7 @@ function stView(k){ const D = STORY[k], s = stS(k), h = H(); let ends = s.ends |
   const old = ends.length ? `<div class="f14 mu bzc">看過的結局：${ends.map(e => `第 ${e.gen} 代・${esc(e.name)}：${ST_END[k][e.e]}`).join('、')}</div>` : '';
   return evRow + rows + tr + old; }
 function stPop(k){ const D = STORY[k], s = stS(k); bzPop(stView(k), s.ch || s.on || (s.ends || []).length ? `${D.n}・${BIZ[k].n}` : `？？？・${BIZ[k].n}`, '問號'); }
-const stAll6 = now => Object.keys(STORY).every(k => S.story && S.story[k] && (S.story[k].ends || []).length > (!now && S.story[k].bk && STORY[k].ch[S.story[k].bk.c || 0].last ? 1 : 0));   // 結局還沒演完的不算走完，不先講出結局；now＝正在演結局的最後一張
+const stAll6 = k0 => Object.keys(STORY).every(k => S.story && S.story[k] && (S.story[k].ends || []).length > (k !== k0 && S.story[k].bk && STORY[k].ch[S.story[k].bk.c || 0].last ? 1 : 0));   // 結局還沒演完的不算走完，不先講出結局；k0＝正在演結局的那一條
 // 6 條都走完：把線索拼起來（故-5-1）
 function stAllPop(){ const E = k => (S.story[k].ends || []).slice(-1)[0], g = E('guild');
   bzPop(`<div class="pb ns strw ok"><b>一百二十年前</b><small>你也開過一間事務所（鐵匠的帳本、舊盔甲的徽章、伯爵的合照）。</small></div>
