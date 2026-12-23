@@ -152,7 +152,8 @@ function f5Room(id, fn, A){ const c = $(id); if (!c) return; const g = c.getCont
 const f5Cv = id => `<canvas class="f5r" id="${id}" width="${F5_RW}" height="${F5_RH}"></canvas>`;
 const F5_BOSS = [{ seed:'f5-b0', name:'', sex:'m', age:50, _cloth:'#c98a2c' }, { seed:'f5-b1', name:'', sex:'f', age:42, _cloth:'#7a8ab0' }];
 
-function f5AwardShow(aw){ const h = H(); let i = 0;
+let AW_WAIT = 0;   // 有整頁劇情正在演：演完才開頒獎
+function f5AwardShow(aw){ const h = H(); let i = 0; AW_ON = 1; if (DR || $('thea')) { AW_WAIT = 1; const t = setInterval(() => { if (DR || $('thea')) return; clearInterval(t); AW_WAIT = 0; if (S && S.awM && H() === h) f5AwardShow(aw); else AW_ON = 0; }, 400); return; } qPark(); const Y0 = ((S.awHist || []).slice(-1)[0] || {}).y || curY();   /* 頒獎那一年：翻到下一個獎時已經換年，標題不能跟著變 */
   const show = () => { const a = aw[i], ag = /事務所/.test(a[0]), pal = /搭檔/.test(a[0]), rvA = (k, s) => { const n = npc(k); return n && n.alive && !n.gone ? n : fakeLook(k + (n ? 'b' : ''), s); }, rv = rvA('rival', 'm'), rv2 = rvA('rival2', 'f'), tO = performance.now(); let tR = 0;
     const nom = ag ? [[S.rivals[0].n, '金獅', [F5_BOSS[0]]], [agName() + '事務所', '你家', [bossP(), h]], [S.rivals[1].n, '銀月', [F5_BOSS[1]]]] : [[rv.name || '金獅的勇者', '金獅', pal ? [rv, F5_BOSS[0]] : [rv]], [h.name, '你家', pal ? [h, bossP()] : [h]], [rv2.name || '銀月的勇者', '銀月', pal ? [rv2, F5_BOSS[1]] : [rv2]]];
     const none = !a[1] && /^從缺/.test(a[2]), win = a[1] ? 1 : none ? -1 : a[4] === 2 ? 2 : 0, wn = a[1] ? (pal ? `${agName()}＆${h.name}` : ag ? agName() + '事務所' : h.name) : none ? '從缺' : a[2].replace(/（.*$/, '');
@@ -160,7 +161,7 @@ function f5AwardShow(aw){ const h = H(); let i = 0;
     e10Pop(`<div class="f5w">${f5Cv('f5Aw')}<div class="pb ns f5t">${esc(a[0].replace(/^年度/, ''))}</div><div class="f5b" id="f5B">得獎的是……</div></div>
       <div class="f5n">${nom.map((x, k) => `<span class="pb ns${k === 1 ? ' me' : ''}" data-k="${k}"><b>${x[1]}</b>${esc(x[0].slice(0, 6))}</span>`).join('')}</div>
       <div class="tbh f5s" id="f5S"><span class="pb ns">${pimg(h)}</span><div class="pb ns">${say0}</div></div>
-      <div class="awd">${aw.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div><button class="pb tgo" id="awN">${i < aw.length - 1 ? '下一個獎 ›' : '知道了'}</button>`, `年度大賞・王都大劇院（第 ${curY()} 年）`, '代表作');
+      <div class="awd">${aw.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div><button class="pb tgo" id="awN">${i < aw.length - 1 ? '下一個獎 ›' : '知道了'}</button>`, `年度大賞・王都大劇院（第 ${Y0} 年）`, '代表作');
     let on = 0; f5Room('f5Aw', (g, t, now, A) => { f5Award(g, t, now, A); if (!on && t >= F5_AT) { on = 1; const b = $('f5B'); b.textContent = none ? '從缺！' : wn + '！'; b.classList.add(a[3] ? 'r' : 'on'); document.querySelectorAll('.f5n span').forEach(e => e.classList.toggle('lit', +e.dataset.k === win)); } if (on === 1 && t >= F5_AT + (none ? 500 : 2100)) { on = 2; $('f5S').classList.add('on'); } }, { P:nom.map(x => x[2]), win, bad:a[3] ? 1 : 0, i });
     $('awN').onclick = () => { if (performance.now() - tO < 300 || tR && performance.now() - tR < 400) return;   /* 連點：不會一下跳過兩個 */ if (!on && F5_RM && F5_RM.id === 'f5Aw') { tR = performance.now(); F5_RM.jump(F5_AT); return; }   /* 還沒揭曉就按：先跳到揭曉，不會漏看是誰 */ closeMission(); if (++i < aw.length) setTimeout(show, 40); else AW_ON = 0; }; };
   AW_ON = 1; show(); }
@@ -226,5 +227,5 @@ const awHold = on => { AW_H = on; if (on) S.awM = S.awM || []; }, awTell = t => 
 { const a0 = addMsg; addMsg = function(kind, text, tag){ if (AW_H && !offline && String(kind).startsWith('ev')) { S.awM.push([kind, text, tag, { d:S.day, hr:Math.round(hourOf() * 6) / 6, w:dk() }]); return; } return a0.apply(this, arguments); }; }
 function awFlush(){ const A = S && S.awM; if (!A) return; S.awM = null; AW_H = AW_ON = 0; A.forEach(([k, t, g, at]) => { if (k === 'say') { if (!offline) say(t); } else { const n = S.msgs[S.msgs.length - 1]; addMsg(k, t, g); const m = S.msgs[S.msgs.length - 1]; if (at && m && m !== n) Object.assign(m, at); } });   /* 日期照頒獎那天，不會變成隔年一月 */ if (!offline) { save(); renderAll(); } }
 let AW_T = 0;
-function f5AwTick(){ AW_H = 0;   /* 頒獎算到一半出錯也不會一直收著 */ if (AW_ON) { const t = performance.now(); if ($('mission').classList.contains('on')) AW_T = t; else if (t - AW_T > 700) { if (AW_T) AW_ON = 0; else AW_T = t; } return; } AW_T = 0;   /* 用叉叉、點旁邊關掉的：過一下就當看完 */
+function f5AwTick(){ AW_H = 0;   /* 頒獎算到一半出錯也不會一直收著 */ if (AW_WAIT) { AW_T = 0; return; } if (AW_ON) { const t = performance.now(); if ($('mission').classList.contains('on')) AW_T = t; else if (t - AW_T > 700) { if (AW_T) AW_ON = 0; else AW_T = t; } return; } AW_T = 0;   /* 用叉叉、點旁邊關掉的：過一下就當看完 */
   if (S && S.awM && !offline && !AW_H && !AW_ON && !document.getElementById('opCv') /* 開場蓋著先不說話 */) awFlush(); }

@@ -233,7 +233,7 @@ function monKilled(h, m, M, r, fx, side){
   earn(g, 'hunt'); gainExp(e * EXP_X);
   const s = hStats(h), heal = s.reg / 100; if (heal > 0 && h.hp < 1) { fx.heal = Math.round(Math.min(1 - h.hp, heal) * s.hp); h.hp = Math.min(1, h.hp + heal); }
   const gh = { x:m.x, y:m.y, z:m.z, ph:m.ph, amb:amb0, g:g0, mo:side ? m.mo || 0 : 0 }; if (!fx.kill) fx.ghost = gh; else (fx.ghosts = fx.ghosts || []).push(gh); fx.kill = (fx.kill || 0) + 1; respawn(m, !offline); if (!side) h.target = null;
-  if (h.wish && h.wish.k === 'zone' && h.zone === h.wish.z) h.wish.p++;
+  wishKill(h, h.zone);
 }
 function step2(){
   const h = H();
@@ -658,7 +658,9 @@ const lvCur = o => o && o.lv && o.lv.q[o.lv.fi];
 const lvPick = L => { const w = (L && L.pkEnd || 0) - performance.now(); return w > 0 && w < 10000 && typeof msnChest === 'function' && !!msnChest(H()); };
 const lvDying = L => { const w = (L && L.dieEnd || 0) - performance.now(); return (w > 0 && w < 10000) || lvPick(L); };   // 最後一隻的死亡動畫還在跑（重新整理後的舊數字不算）
 // v22.52（法師試跑：整個月做委託，月結卡寫「打倒的怪 0 隻」）：委託裡每打倒一隻（目標那種）另外記在 misKills，月結卡、年終卡加進去
-function misK(n){ const h = H(); if (h && n > 0) h.misKills = (h.misKills || 0) + n; return n; }
+function misK(n, z){ const h = H(); if (h && n > 0) { h.misKills = (h.misKills || 0) + n; wishKill(h, z, n); } return n; }
+// 「想去海岸冒險」這種心願：自己去打、接委託過去打都算（雪山試跑 12/23：原本委託打的不算，海岸打了三個多月還是 0）
+function wishKill(h, z, n = 1){ const w = h.wish; if (w && w.k === 'zone' && z === w.z) w.p += n; }
 function lvEnd(o, ok, res){ const L = o.lv; if (L.done) return;
   // v22.39（開發者 12/16「明明還沒打到最後一下，直接跳出完成任務，怪物的死亡是以怪物死亡動畫跑完才計算」）：最後一隻的死亡動畫還在跑 → 先等，跑完才算完成（mStep 會再叫一次）；等的時候時間到也不算失敗
   if (ok && !L.endWait && !L.done) L.pkEnd = Math.max(performance.now(), L.dieEnd || 0) + 6000;
@@ -742,7 +744,7 @@ function mStep(){
   const scFx = () => { sc.fx = { t:now, tg:mob, kill:fx.kill ? 1 : 0, hurt:fx.hurt, dmg:1, hx:fx }; };
   if (L.mhp <= 0) {   // 打倒：下一隻上來（連鎖閃電把多的傷害留給下一隻）
     matKill(h, misMZ(o), cur, { x:mob.x, y:mob.y }, o.boss2 ? 1 : 0, o.rv); misMat2(h, o, cur, { x:mob.x, y:mob.y });   // v18.47：素材（頭目 2 個、升格考核的精英怪給精英素材、魔王給魔王素材）
-    const over = br === 'ice' && L30 ? Math.min(-L.mhp, cur.hp) : 0; if (!cur.ext) { L.kills++; misK(1); } if (typeof msnCell === 'function' && msnCell(o) && !cur.ext) L.ck = (L.ck || 0) + 1;   /* §任-4 v23.09：算過的記下來，結束時不再算一次 */ fx.kill = 1; fx.seg[0].dead = 1; mob.kt = now + fxDly(fx) * 1000; if (typeof hmKill === 'function' && !cur.boss) hmKill(cur.nm, h, fx); /* §D4-5 */ fx.mg = misGold(h, o, cur);   /* §F4-錢 */ misDrop(h, o, cur, mob, sc);   /* §F4-箱：怪倒下那一刻才彈出來 */ L.dieEnd = mob.kt + (cur.boss ? 2700 : 1150); sc.kills = L.kills; if (cur.boss) sc.bossKt = now;   // v18.12：最後一下打完才倒（v18.13 修：後半段原本被當成註解）
+    const over = br === 'ice' && L30 ? Math.min(-L.mhp, cur.hp) : 0; if (!cur.ext) { L.kills++; misK(1, o.z); } else wishKill(h, o.z); if (typeof msnCell === 'function' && msnCell(o) && !cur.ext) L.ck = (L.ck || 0) + 1;   /* §任-4 v23.09：算過的記下來，結束時不再算一次 */ fx.kill = 1; fx.seg[0].dead = 1; mob.kt = now + fxDly(fx) * 1000; if (typeof hmKill === 'function' && !cur.boss) hmKill(cur.nm, h, fx); /* §D4-5 */ fx.mg = misGold(h, o, cur);   /* §F4-錢 */ misDrop(h, o, cur, mob, sc);   /* §F4-箱：怪倒下那一刻才彈出來 */ L.dieEnd = mob.kt + (cur.boss ? 2700 : 1150); sc.kills = L.kills; if (cur.boss) sc.bossKt = now;   // v18.12：最後一下打完才倒（v18.13 修：後半段原本被當成註解）
     const heal = s.reg / 100; if (heal > 0 && h.hp < 1) { fx.heal = Math.round(Math.min(1 - h.hp, heal) * s.hp); h.hp = Math.min(1, h.hp + heal); }
     h.credit = sw > 0 ? clamp((sw - k) / sw, 0, .5) : 0;   // 和野外一樣：沒揮完的換成時間，下一次交手提早開始
     L.fi++; L.poi = 0; const nx = L.q[L.fi]; scFx();
@@ -793,11 +795,11 @@ function lvFinish(h, o, nd){ const L = o.lv; if (L && L.endWait && !L.done) { L.
   const tmd = typeof tmKind === 'function' ? tmKind(o) : null;
   for (let d = 0; d < (nd != null ? nd : esc || tmd === 'open' ? 30 : tmd === 'timed' ? (offline ? tmEst(o) : 1) : Math.max(1, h.actDays || 1) + (L.ext ? 0 : 1)); d++) {   // 限時：離線照預計月數算、線上只補今天，不多給一天
     r = fightSim(h, s, left, 13, hp, pots, esc && typeof withPerson === 'function' && withPerson(o) ? 0 : rtLine(h, { boss:o.boss || o.boss2, mine:1, big:o.boss || o.boss2 }), { p0:!(o.boss || o.boss2), mpots:h.mpPots || 0, z:o.z, cell:o.cell || 0, siege:!(o.boss || o.boss2) && MOB_ON(o.z) }); h.mpv = r.mp; if (typeof statPot === 'function') statPot('puM', (h.mpPots || 0) - (r.mpots || 0)); h.mpPots = r.mpots;   // v18.44：魔力、魔力藥水帶過去
-    if (r.cleared) { drop(L.q.length - fi0); L.kills = (L.kills || 0) + misK(L.q.slice(L.fi).filter(m => !m.ext).length); lvEnd(o, true); return; }
+    if (r.cleared) { drop(L.q.length - fi0); L.kills = (L.kills || 0) + misK(L.q.slice(L.fi).filter(m => !m.ext).length, o.z); lvEnd(o, true); return; }
     const tk = n => L.q.slice(L.fi, L.fi + n).filter(m => !m.ext).length;   // v22.46：只算目標那種
-    if (r.light || r.heavy || r.nd || r.rt) { drop(kd + (r.kills || 0)); L.kills = (L.kills || 0) + misK(tk(r.kills || 0)); L.fi = Math.min(L.q.length - 1, L.fi + (r.kills || 0)); lvEnd(o, false, { why:'hp', light:r.light ? 1 : 0, heavy:r.heavy || (r.nd && chance(.6)) ? 1 : 0, nd:r.nd && chance(.4) ? 1 : 0 }); return; }
-    if (L.q.slice(L.fi + r.kills).every(m => m.ext)) { drop(kd + r.kills); L.kills = (L.kills || 0) + misK(tk(r.kills)); lvEnd(o, true); return; }   // v22.46：目標都打完了
-    kd += r.kills; L.kills = (L.kills || 0) + misK(tk(r.kills)); L.fi = Math.min(L.q.length - 1, L.fi + r.kills); left = left.slice(r.kills); if (left[0]) left[0].hp *= Math.max(.05, r.left || 1); hp = Math.min(1, r.hp + .5); pots = r.pots;
+    if (r.light || r.heavy || r.nd || r.rt) { drop(kd + (r.kills || 0)); L.kills = (L.kills || 0) + misK(tk(r.kills || 0), o.z); L.fi = Math.min(L.q.length - 1, L.fi + (r.kills || 0)); lvEnd(o, false, { why:'hp', light:r.light ? 1 : 0, heavy:r.heavy || (r.nd && chance(.6)) ? 1 : 0, nd:r.nd && chance(.4) ? 1 : 0 }); return; }
+    if (L.q.slice(L.fi + r.kills).every(m => m.ext)) { drop(kd + r.kills); L.kills = (L.kills || 0) + misK(tk(r.kills), o.z); lvEnd(o, true); return; }   // v22.46：目標都打完了
+    kd += r.kills; L.kills = (L.kills || 0) + misK(tk(r.kills), o.z); L.fi = Math.min(L.q.length - 1, L.fi + r.kills); left = left.slice(r.kills); if (left[0]) left[0].hp *= Math.max(.05, r.left || 1); hp = Math.min(1, r.hp + .5); pots = r.pots;
   }
   if (nd != null) { drop(kd); h.hp = Math.max(.3, hp); potSync(h, pots); return; }   // v18.52：不限時，明天接著打
   drop(kd); lvEnd(o, false, { why:'time' });

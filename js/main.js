@@ -278,9 +278,9 @@ function simulate(dt){
   const STp = STEP / (H().aspdC || 1);   // v18.14：攻速快，出手間隔短
   while (stepAcc >= STp) { stepAcc -= STp; if ((hr >= 7 && hr < 18.5 && !(H().act === 'mission' && H().mission && H().mission.nite)) || (H().act === 'mission' && H().mission && H().mission.nite && hr >= 20 && hr < mWin(H().mission)[1]) || escortOT(H()) || (typeof otOn === 'function' && otOn(H())) || (H().nightHunt === dk() && H().act === 'hunt' && hr >= 20 && hr < (H().nightTo || 26))) step();   /* v18.41：護送加班到晚上也照樣交手 */ if (H().credit) { stepAcc += STp * H().credit; H().credit = 0; } if (H().act === 'dying' || S.paused) return; }   // v18.2：打倒怪時沒揮完的，下一次交手提早開始
   if (S.t >= DAY_SEC) {
-    S.t = 0; dayEnd(); if (typeof eliteTick === 'function') eliteTick();   /* v22.46：遊蕩精英每週抽 */ if (typeof statWeek === 'function') statWeek();   /* v21.31：後台數據，每週記一行 */
+    S.t = 0; MTURN = !offline && monEnd() ? 1 : 0; try { dayEnd(); if (typeof eliteTick === 'function') eliteTick();   /* v22.46：遊蕩精英每週抽 */ if (typeof statWeek === 'function') statWeek();   /* v21.31：後台數據，每週記一行 */
     if (['dead', 'retired', 'left', 'dying'].includes(H().act)) return;
-    S.wk = wkOf() + 1; if (S.wk >= WK) { S.wk = 0; S.day++; }   /* v21.28：四週一個月 */ dayStart(); if (typeof featWeek === 'function') try { featWeek(dk() - 1); } catch (e) { console.error(e); }   /* §K0-1-3：這週沒開到新東西就往前一樣，離線也算 */ if (wkOf() === 0 && typeof monthTurn === 'function') try { monthTurn(); } catch (e) { console.error(e); }   /* 月結卡 */ if (typeof lootDay === 'function') lootDay(); planTimed(); if (typeof tmGiveUpAsk === 'function') tmGiveUpAsk();   /* v18.52 */ if (!offline) { save(); renderAll(); }
+    S.wk = wkOf() + 1; if (S.wk >= WK) { S.wk = 0; S.day++; }   /* v21.28：四週一個月 */ dayStart(); if (typeof featWeek === 'function') try { featWeek(dk() - 1); } catch (e) { console.error(e); }   /* §K0-1-3：這週沒開到新東西就往前一樣，離線也算 */ if (wkOf() === 0 && typeof monthTurn === 'function') try { monthTurn(); } catch (e) { console.error(e); }   /* 月結卡 */ if (typeof lootDay === 'function') lootDay(); planTimed(); if (typeof tmGiveUpAsk === 'function') tmGiveUpAsk();   /* v18.52 */ } finally { MTURN = 0; } if (!offline) { save(); renderAll(); }
   }
 }
 // v17.101：有事慢、沒事快。畫面上有演出時時鐘放慢到 1/3，讓動畫演完；問你問題時時鐘停住（等你回答或 15 秒到）
