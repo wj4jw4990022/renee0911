@@ -177,6 +177,8 @@ function gateLive(){ if (offline || !S) return false; const h = H(); return !!(h
 let GDIE = null;   // 倒下的演出（只在記憶裡）
 // v22.53（試跑三職業、開發者 12/17）：打倒守門當下就跳「開放了」（原本等月初，晚 2～3 週）；畫面上在柵門打開、他說話時跳（gwin.js gwSay），離線、沒有勝利畫面時打倒就跳
 function zoneNews(z){ const tz = Math.min(ZONES.length - 1, z + 1); if (!S || tz <= (S.zOpen ?? 0) || !zoneOpen(tz)) return; S.zOpen = tz; ev('good', '新區域', `「${ZONES[tz].n}」開放了！遠方地圖可以去冒險了`); }
+// §F3-守 第 4、5 階段細跑第 3 條（方絢 12/23 看過順序表選「可以，照順序表改」）：剛做完委託，「委託完成！」看板、升級布條還在 → 他先站著，收掉才走過去打守門（看畫面上演完沒，3 倍、10 倍順序一樣）；時鐘幾乎停住（main.js slowMul）
+const gateSign = h => !offline && !!h && h.act === 'hunt' && gateOn(h.zone) && !(h.target && h.target.gate) && (turnSignOn(performance.now()) || !!TURN && ['sign', 'lv'].includes(TURN.ph));
 // §D4-3 打贏守門那天：勝利畫面演完就收工，走回村子慶功，當天不再打（第三階段重跑 12/22：贏了一小時後被一般的怪打成重傷）
 const gateHm = h => !offline && !!h && h.gateHome === dk();
 function gateHomeTick(h, hr){ if (!gateHm(h) || h.act !== 'hunt' || GWIN || TA || (typeof hmOn === 'function' && hmOn()) || S.paused) return; if (nightHunting(h)) { nightEnd(h, true, 1); return; }   // 夜裡加班打贏的：直接收工回去睡
@@ -185,7 +187,7 @@ function gateHomeTick(h, hr){ if (!gateHm(h) || h.act !== 'hunt' || GWIN || TA |
   if (!famGrief(h) && !(h.lzWant && h.lzWant.day === dk()) && !(h.date && h.date.day === dk()) && lzCost(h, { k:'drink' }) <= (h.wallet || 0)) h.lzWant = { day:dk(), k:'drink', own:1, party:1 };   // 晚上去酒館慶功
   gladSay(pickS(h.lzWant && h.lzWant.party ? ['今天就到這！回村子慶功！', '先回村子，晚上去酒館慶功！', '收工收工，晚上要好好吃一頓！'] : ['今天就到這！回村子休息！', '收工收工，回去躺一下！'])); }
 const PARTY_SAY = ['守門倒了，今晚去酒館慶功！', '今晚要好好吃一頓！'], lzSayL = z => z.party && z.k === 'drink' ? PARTY_SAY : LZ_SAY[z.k];
-function gateWin(h, T, fx){ const z = T.z, Z = ZONES[z]; h.gateHome = dk(); h.gateGo = null; S.gateCh = null; h.target = null; h.fighting = false; if (fx) { fx.kill = (fx.kill || 0) + 1; fx.seg && fx.seg[0] && (fx.seg[0].dead = 1); }
+function gateWin(h, T, fx){ const z = T.z, Z = ZONES[z]; if (!offline) GW_ASK = performance.now() + 400;   /* 這一下升級要問的（轉職），等慶祝演完（gwin.js gwHold） */ h.gateHome = dk(); h.gateGo = null; S.gateCh = null; h.target = null; h.fighting = false; if (fx) { fx.kill = (fx.kill || 0) + 1; fx.seg && fx.seg[0] && (fx.seg[0].dead = 1); }
   GDIE = { z, x:T.x, y:T.y, t:fx ? fx.t : performance.now(), dly:fx ? fxDly(fx) : 0, hit:fx && fx.hits ? Math.max(.12, fxEnd(fx) / 1000 - fxDly(fx)) : .12, left:h.x < T.x };
   S.gateWon = S.gateWon || {}; S.gateWon[z] = 1; S.queue = (S.queue || []).filter(x => !(x.kind === 'gate' && x.z === z));   /* v22.44：排程上那件打守門拿掉 */ const g = gateGold(z), mine = earn(g, 'hunt'); T.g = earnG(g); h.kills = (h.kills || 0) + 1; if (typeof huntMark === 'function') huntMark(h); gainExp(Z.exp * 20 * EXP_X); addFame(15); adj('mood', 10);
   remember('elite', { n:GATE_N[z] }); if (typeof dexAdd === 'function') dexAdd(z, 'e'); logLife(`打倒${Z.n}的守門${GATE_N[z]}`); giveChest(h, Math.min(2, rollChestT(z) + 1), z, `從${GATE_N[z]}身上`); gainKey(1); matElite(h, z, GATE_N[z]);
@@ -485,7 +487,9 @@ function postStay(h){ const z = h.zone, [x, y] = campPos(z); h.act = 'post'; h.p
 //   o.stay＝從這件委託的第幾週開始住下來；不算的：護送（本來就加班到打完）、最後一天的限時（當下就結束）、今晚跟你約好了
 // 出任務藏起來、連訊息都傳不到（臥底、地下工作）；住在據點的晚上照樣傳得到（「他出門在外也能傳訊息」）
 const noReach = h => h.act === 'mission' && ((heroHidden(h) && !postIn(h)) || !mKind(h.mission));
-function stayTick(h, hr){ const o = h.mission, L = o && o.lv; if ((typeof otOn === 'function' && otOn(h)) /* v22.42：加班中先不住小屋，收工時再住（ot.js otStop） */ || offline || h.act !== 'mission' || !L || L.done || o.stay || hr < 17.5 || hr >= 22 || mKind(o) !== 'commute') return; const post = o.z >= 1 && OUTPOST[o.z]; if (!post && !(typeof mcFar === 'function' && mcFar(h, o))) return;   /* v22.48：沒有據點、走回去要很久 → 就地紮營（mcamp.js） */
+function stayTick(h, hr){ const o = h.mission, L = o && o.lv;
+  if (o && o.nite) { if (!offline && h.act === 'mission' && L && !L.done && hr >= 17.5 && hr < 22 && h.niteSay !== dk() && routeOf(h.x) === o.z) { h.niteSay = dk(); say(pickS(['天黑了，牠們要出來了', '天黑了……打起精神', '晚上才是牠們的時間'])); } return; }   // §F4-1 第 4、5 階段細跑第 8 條（方絢 12/23 看過順序表）：夜裡的委託整晚都在打，不住小屋、不紮營
+  if ((typeof otOn === 'function' && otOn(h)) /* v22.42：加班中先不住小屋，收工時再住（ot.js otStop） */ || offline || h.act !== 'mission' || !L || L.done || o.stay || hr < 17.5 || hr >= 22 || mKind(o) !== 'commute') return; const post = o.z >= 1 && OUTPOST[o.z]; if (!post && !(typeof mcFar === 'function' && mcFar(h, o))) return;   /* v22.48：沒有據點、走回去要很久 → 就地紮營（mcamp.js） */
   if ((typeof withPerson === 'function' ? withPerson(o) : scnType(o) === 'escort') || (h.actDays <= 1 && tmKind(o) !== 'open') || routeOf(h.x) !== o.z || (h.date && h.date.day === dk())) return;
   if (!post) { o.stay = dk() + 1; L.otD = dk(); mcPitch(h, o, !h.otPitch); return; }   /* 加班收工才紮營的，前面已經說過「收工」，不再多說一句 */
   o.stay = dk() + 1; L.otD = dk(); /* v22.05：有人跟著的任務不住小屋（上面擋掉） */ if (typeof outAdd === 'function') outAdd(o.z, 1); say(pickS([`還沒打完……今晚住${OUTPOST_N[o.z]}，明天接著打`, `不回去了，在${OUTPOST_N[o.z]}睡一晚，明天早點開工`])); }

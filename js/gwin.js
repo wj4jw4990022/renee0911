@@ -13,6 +13,9 @@ const gwPk = z => Object.keys(KZ).find(k => KZ[k] === z), gwGo = z => { const pk
 const gwP = now => GWIN ? (now - GWIN.tk) / 1000 : -9;
 function gwStart(h, T, fx){ if (offline) return; BUB.q = []; BUB.cur = null;   /* 勝利畫面出來前，頭上還沒講完的別件事先收掉（第一二階段細跑 12/22） */ const z = T.z, pk = gwPk(z);
   GWIN = { z, x:T.x, y:T.y, tk:(fx ? fx.t + fxDly(fx) * 1000 : performance.now()) + 220, left:h.x < T.x, pk, sx:gwGo(z) ? signX(pk) : null, sy:WROAD(), said:0 }; }
+// 第 4、5 階段細跑第 4 條（方絢 12/23 看過順序表）：打贏剛好升到 15、30、45 級，轉職那題（和別的問題）先排著，等慶祝演完、他說完「過去了！」、收工看板收掉才問；點一下跳過慶祝也一樣（sim.js ask、qNext）
+let GW_ASK = 0;
+const gwHold = () => !offline && (!!GWIN || performance.now() < GW_ASK || !!RES && !!RES.mini && gateHm(H()));
 // 時鐘：頓格的 0.3 秒停住，之後到演完都放慢（main.js slowMul）
 function gwSlow(){ const p = gwP(performance.now()); if (!GWIN || p < -1) return null; if (p > gwEnd()) { gwSay(); GWIN = null; return null; }   /* v22.53：沒在看草原也要跳「開放了」 */ return p >= 0 && p < .3 ? 0 : 1 / 3; }
 // 鏡頭（map.js worldCam）：先拉近他和守門，再移到出口，最後交還
@@ -56,7 +59,7 @@ function gwDraw(now, view){ if (!GWIN || ZONES[GWIN.z].map !== view) return; con
     gwChest(G.x + d * (6 + 12 * t), G.y + 4 - arc); gwKey(G.x + d * (2 + 22 * t), G.y - 2 - arc * 1.3);
     if (t >= 1 && Math.floor(now / 160) % 2) { ctx.fillStyle = '#fff8b0'; ctx.fillRect(Math.round(G.x + d * 18 - 9), Math.round(G.y - 10), 2, 2); ctx.fillRect(Math.round(G.x + d * 24 + 6), Math.round(G.y - 14), 2, 2); } }
   if (p > (gwCap() ? GW_CAPE + .3 : GWIN.sx == null ? 4.3 : GW_SAY)) gwSay(); }
-function gwSay(){ const G = GWIN; if (!G || G.said) return; G.said = 1; const h = H(), nx = ZONES[Math.min(6, G.z + 1)].n; if (typeof zoneNews === 'function') zoneNews(G.z);
+function gwSay(){ const G = GWIN; if (!G || G.said) return; G.said = 1; GW_ASK = performance.now() + 3600;   /* 他這句說完 */ const h = H(), nx = ZONES[Math.min(6, G.z + 1)].n; if (typeof zoneNews === 'function') zoneNews(G.z);
   gladSay(G.z === 1 ? `${nx}，我來了！` : pickS(h && ['brave', 'hot'].includes(h.trait) ? [`${nx}，我來了！`, '路開了！走走走！'] : h && h.trait === 'careful' ? ['……路開了。先回去準備好再進去。', `${nx}……看起來不好惹。`] : [`過去了！老闆，${nx}我來了`, '守門被我打倒了！路開了！'])); }
 // 畫面上（螢幕座標，map.js drawResBanner 旁邊）：白閃、橫幅、跳過提示
 function gwOverlay(now){ if (!GWIN) return; const p = gwP(now), G = GWIN; if (p < 0) return;
