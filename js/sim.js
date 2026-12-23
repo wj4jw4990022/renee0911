@@ -777,7 +777,7 @@ function socialTick(){
   // v22.01 突發事件重排（開發者 12/15）：撿錢包搬到偶發好事（併掉路邊撿錢、改成頭上泡泡）、可疑神藥拿掉（留阿可假祕藥）
   { const rv = npc('rival'); if (h.lv >= 5 && rv && rv.alive && !rv.gone) opts.push('duel'); }
   const lover = !h.partner && !famNoLove(h) && h.age >= 20 && alive.find(n => dateable(n) && n.aff >= (dw(h, 'romance') ? 50 : 60));
-  if (lover) opts.push('love', 'love', 'love');
+  if (lover && !S.cf) opts.push('love', 'love', 'love');
   const pa = h.partner && npc(h.partner);
   if (pa && pa.alive && !h.married && !h.wedGo && pa.aff >= 85 && S.day - h.together > 10) opts.push('propose', 'propose');
   if (pa && pa.alive && h.married && h.kidWish === 'no' && !h.child && h.kidTalk !== h.partner /* 跟這一位談過一次就不再問 */ && S.day - h.married > 15) opts.push('kid');
@@ -996,7 +996,7 @@ const QH = {
     else { const al = S.npcs.filter(n => n.alive && n.role !== 'rival' && n.role !== 'elder');
       if (al.length && funeralOk() && chance(.35)) npcDies(pick(al), '在魔物闖村時遇害'); else ev('warn', '損失', '村子被魔物破壞了不少地方');
       if (h.trait === 'loyal') adj('trust', -10); adj('stress', 8); } },
-  love(i, d){ const h = H(), n = npc(d.id); if (!n || !n.alive || famNoLove(h)) return;
+  love(i, d){ const h = H(), n = npc(d.id); if (!n || !n.alive || famNoLove(h) || S.cf) return;
     if (n.mate) { const m = npc(n.mate); adj('mood', -10); say(`……原來${n.name}已經在跟${m ? m.name : '別人'}交往了`); return; }
     if (i === 1 && heeds()) { adj('mood', -12); adj('trust', -4); affAdd(n.id, -10); say('……知道了'); keep('love', 0); return; }
     if (i === 1) say('對不起，這件事我想自己決定');
@@ -2595,7 +2595,7 @@ function wedTick(){ if (!S || offline) return; const h = H(), g = h && h.wedGo; 
   if (h.wedMsg != null && !(LFE && ['propose', 'wed'].includes(LFE.k)) && !(S.lfeQ || []).some(x => ['propose', 'wed'].includes(x.k))) { const n = npc(h.wedMsg); delete h.wedMsg; if (n) wedMsg(n); }
   if (!g) return; const n = npc(g.id); if (!n || !n.alive || h.partner !== g.id || h.married) { if (g.w && !h.married) { h.wallet += g.w; if (typeof wlAdd === 'function') wlAdd(h, 'big', g.w, '婚禮基金'); ev('warn', '婚禮', `婚禮沒辦成，${fmt(g.w)} 金的婚禮基金還給${h.name}`); } delete h.wedGo; WED_T = 0; return; }   // 還沒求婚對方就走了：錢還他
   if (WED_T && performance.now() - WED_T < 4200 / Math.min(S.speed || 1, 3)) return;   // 那句話先讓你看完
-  const T = WED_T, hr = hourOf(); WED_T = 0; if (hr < 7 || hr >= 21 || !lfeCanShow(h) || !lfeRun() || !lfeMe() || isAsleep() || bagFxOn() || h.bedDays > 0 || h.hw || famGrief(h) || (S.lfeQ || []).length) return;   // 話說完他剛好出門了：等下次大家都在，從那句話重來
+  const T = WED_T, hr = hourOf(); WED_T = 0; if (hr < 7 || hr >= 21 || !lfeCanShow(h) || !lfeRun() || !lfeMe() || isAsleep() || bagFxOn() || h.bedDays > 0 || h.hw || famGrief(h) || lfeDue()) return;   // 話說完他剛好出門了：等下次大家都在，從那句話重來
   if (T) { delete h.wedGo; wedDo(n); return; }
   if (g.fund) { const t = saveTarget(h); if (!t || t.k !== 'wedding' || h.wallet < t.t) { delete h.wedGo; return; } reachTarget(t); } else { WED_T = performance.now(); say(g.said ? `婚禮基金存好了！我要跟${n.name}求婚！` : `我準備好了！我要跟${n.name}求婚！`); } }
 setInterval(() => { try { wedTick(); } catch (e) { console.error(e); } }, 500);

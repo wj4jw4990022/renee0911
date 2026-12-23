@@ -54,9 +54,9 @@ function ambFlee(h, M){ adj('stress', 5); logLife(`在${ZONES[h.zone].n}被${M.n
 
 // monKilled 用：打倒偷襲的怪，多一份素材和經驗
 function ambWin(h, m, M){
-  matKill(h, h.zone, M, { x:m.x, y:m.y }); gainExp(M.exp * EXP_X);
+  BUB.q = []; BUB.cur = null; matKill(h, h.zone, M, { x:m.x, y:m.y }); gainExp(M.exp * EXP_X);
   ev('good', '打倒偷襲的怪', `${h.name}打倒了${M.nm}！`); logLife(`在${ZONES[h.zone].n}打倒偷襲的${M.nm}`);
-  BUB.q = []; BUB.cur = null; say(pickS(['呼……差點就完了', '贏、贏了……', '嚇死我了……'])); m.amb = null; m.ambDel = 1; h.ambHold = 0; }
+  say(pickS(['呼……差點就完了', '贏、贏了……', '嚇死我了……'])); m.amb = null; m.ambDel = 1; h.ambHold = 0; }
 
 // 每一格畫面：衝進來的那隻（邊跑邊變大、揚起塵土）、紅框＋警示條；他不在那區打怪了就讓牠離開
 function ambUI(){

@@ -17,6 +17,9 @@ const lfeRun = end => !document.getElementById('opCv') /* v23.13：重新整理�
 const LFE_TAGS = ['戀愛', '失戀', '邂逅', '求婚', '婚禮', '喜事'];
 const lfeInVil = h => !offline && !!h && heroMapRaw(h) === 'vil' && !heroHidden(h) && !['bed', 'dead', 'retired', 'left', 'dying'].includes(h.act);
 const lfeAdd = (k, o = {}) => { if (offline || !S) return; S.lfeQ = S.lfeQ || []; S.lfeQ.push(Object.assign({ k, at:dk() }, o)); };
+// 排著、現在就該演的（廣場晚會要等晚上、他身體好了才演，還沒到時不擋別的事）
+const lfeDue = () => !!S && (S.lfeQ || []).some(x => x.k !== 'meet' || (hourOf() >= x.hr - .5 && hourOf() < 23.5 && !meetLate(x, H())));
+const meetLate = (x, h) => { const n = npc(x.id); return h.hw || h.bedDays > 0 || famGrief(h) || (n && (n.sick || 0) > dk()) || (S.lz && S.lz.day === dk() && S.lz.with && !S.lz.done); };   // 他受傷、家裡剛出事、對方生病、他正陪著你：改天晚上
 const lfeNpcByText = (t, f, st) => S.npcs.find(n => n.alive && (st ? t.startsWith(f(n)) : t.includes(f(n))));
 
 // ---------- 什麼時候演：照遊戲原本寫進訊息的那一行（ev）來接，不動原本的算法 ----------
@@ -49,7 +52,7 @@ function cfDone(){ const c = S && S.cf; if (!c) return; S.cf = null; const h = H
 const cfWait = () => !!S && !!S.cf && ((LFE && LFE.k === 'confess') || (S.lfeQ || []).some(x => x.k === 'confess'));
 { const e0 = lfeEnd; lfeEnd = function(){ const L = LFE, r = e0.apply(this, arguments); if (L && S) { if (L.k === 'meet') meetDone(L.it.id); if (L.k === 'confess') cfDone(); if (['meet', 'confess'].includes(L.k) && !offline) { save(); renderAll(); } } return r; }; }
 function lfeOk(it, h){ if (dk() > it.at + (it.k === 'propose' && it.yes ? 99 : LFE_TTL[it.k] ?? 2)) return false; const n = it.id != null ? npc(it.id) : null;
-  if (it.k === 'meet') return !!n && n.alive && it.hid === h.gen && (h.partner == null || h.partner === it.id);   // 對方過世、離開，或他已經跟別人在一起：不演也不寫
+  if (it.k === 'meet') return !!n && n.alive && !(n.mate && n.mate !== h.id) && it.hid === h.gen && (h.partner == null || h.partner === it.id);   // 對方過世、離開，或他已經跟別人在一起：不演也不寫
   if (['confess', 'propose'].includes(it.k)) return !!n && n.alive;
   if (it.k === 'wed' || it.k === 'feast') return !!n && n.alive && !!h.married && h.partner === it.id;
   if (it.k === 'born') return !!h.child; if (it.k === 'grave') return !!n && !n.alive && lfeInVil(h); return true; }
@@ -57,15 +60,15 @@ function lfePend(){ if (!S || LFE) return; const h = H(); if (!h) return;
   if (S.lfeA) { S.lfeA = 0; if (!heroHidden(h)) h.alpha = 1; }   // 演到一半重新整理：讓他出來
   if (!S.lfeQ || !S.lfeQ.length) return; S.lfeQ = S.lfeQ.filter(x => lfeOk(x, h)); if (!S.lfeQ.length) return;
   if (!lfeCanShow(h) || !lfeRun() || isAsleep() || bagFxOn() /* §E1-2-1：頭上正在跳進倉庫的東西，跳完再演 */) return; const hr = hourOf();
-  const it = S.lfeQ.find((x, i) => !(x.k === 'meet' && (h.hw || h.bedDays > 0 || S.lz && S.lz.day === dk() && S.lz.with && !S.lz.done)) /* 受傷、正陪著你：改天晚上 */ && !(x.hr && !(hr >= x.hr && hr < 23.5)) && !S.lfeQ.slice(0, i).some(y => y.id === x.id && ['propose', 'wed'].includes(y.k)));   // 喜酒等到晚上；同一對的求婚、婚禮照順序
+  const it = S.lfeQ.find((x, i) => !(x.k === 'meet' && meetLate(x, h)) && !(x.hr && !(hr >= x.hr && hr < 23.5)) && !S.lfeQ.slice(0, i).some(y => y.id === x.id && ['propose', 'wed'].includes(y.k)));   // 喜酒等到晚上；同一對的求婚、婚禮照順序
   if (it) lfeStart(it, 0); }
-function lfeStart(it, end){ if (LFE) lfeEnd(1); if (it.k === 'confess') { closeSheet(); $('alerts').classList.remove('open'); $('bell').classList.remove('open'); if ($('app').classList.contains('chatx')) $('chX').click(); }   /* 選單、待辦、紀錄先收起來 */ const h = H(), D = LFED[it.k]; if (!D) return; const X = D.x(it), t = D.t || 0;
+function lfeStart(it, end){ if (LFE) lfeEnd(1); if (it.k === 'confess') { closeSheet(); if (typeof closeHMenu === 'function') closeHMenu(); $('alerts').classList.remove('open'); $('bell').classList.remove('open'); if ($('app').classList.contains('chatx')) $('chX').click(); }   /* 選單、待辦、紀錄先收起來 */ const h = H(), D = LFED[it.k]; if (!D) return; const X = D.x(it), t = D.t || 0;
   LFE = { it, k:it.k, end, c:0, X, t, Y:V_WALK + VOFF[t], a0:h.alpha, lines:typeof trGrab === 'function' ? trGrab() : [], lnWk:dk(), hide:new Map(), ids:[], crowd:[] };
   LFE.P = it.id != null ? npc(it.id) : null; LFE.ids = (D.ids ? D.ids(it) : []).filter(x => x != null); if (LFE.P) LFE.ids.push(LFE.P.id);
   if (D.crowd) { const ex = new Set(LFE.ids); LFE.crowd = S.npcs.filter(n => n.alive && !n.dark && !['rival', 'rival2'].includes(n.role) && !ex.has(n.id) && !((n.sick || 0) > dk())).sort((a, b) => b.aff - a.aff).slice(0, D.crowd); LFE.ids.push(...LFE.crowd.map(n => n.id)); }
   h.alpha = 0; S.lfeA = 1; if (D.start) D.start(LFE, h); }
 function lfeEnd(skip){ const L = LFE, h = H(); if (!L) return; LFE = null; S.lfeA = 0;
-  if (['leave', 'retire'].includes(L.k) && L.end) lfePayGo(L);   // 跳過、你不在現場：錢照付
+  if (['leave', 'retire'].includes(L.k) && L.end) lfePayGo(L);   // 跳過：錢照付
   L.hide.forEach((x, id) => { const p = vilPos.get(id); if (p) p.x = x; });
   if (S.lfeQ) S.lfeQ = S.lfeQ.filter(x => x !== L.it);
   if (h) { h.alpha = L.end ? 0 : (heroHidden(h) ? L.a0 : 1); if (!L.end) { if (typeof trReset === 'function') trReset(Math.round(L.endX != null ? L.endX : L.X)); V.t = L.endT != null ? L.endT : L.t; V.lfeHome = L.home ? dk() : null; } }   /* §K0-1-1 v23.09（試跑 12/22：小皮的事演完，演之前排著的 5 句一口氣冒出來；方絢「可以」）：演完不補講，那些話訊息列裡已經有了 */   /* v22.47（試跑 v22.46）：晚上收起來的話，演完已經隔天就不再冒（原本隔天早上整串重冒一次） */   // 站回演的那一層
@@ -123,8 +126,8 @@ const lfeW = (el, a, b, x0, x1) => { const k = Math.max(0, Math.min(1, (el - a) 
 const lfeFade = (el, a, b) => Math.max(0, Math.min(1, (el - a) / (b - a)));
 const lfeMe = () => LFE && LFE.k === 'first' ? bossP() /* v23.13：簽新人那天你一定在門口接他（談案子談到一半也先回來） */ : ((typeof S.agOut !== 'undefined' && S.agOut) || (typeof ME !== 'undefined' && ME.bed)) ? null : bossP();   // 你出門或在後面房間睡了就不在現場（v22.07）
 
-// 道別時把錢袋交給他（v23.14，細跑第 16 條）：a 起拿出來 → 0.9 秒後遞過去 → 他收下、左上的錢慢慢往下數；沒欠他錢、你不在現場就沒有這一段（錢在這段結束時照付）
-const lfePayMs = L => L.pay > 0 && lfeMe() ? (L.k === 'leave' ? 5700 : 4200) : 0;   // 離開那段多出來的是他走到你面前的時間
+// 道別時把錢袋交給他（v23.14，細跑第 16 條）：a 起拿出來 → 0.9 秒後遞過去 → 他收下、左上的錢慢慢往下數；沒欠他錢、你不在現場就沒有這一段（你不在的，選好下一位時才付）
+const lfePayMs = L => L.pay > 0 ? (L.k === 'leave' ? 5700 : 4200) : 0;   // 離開那段多出來的是他走到你面前的時間
 function lfePayGo(L){ if (!L || L.paid || !(L.pay > 0)) return; L.paid = 1; payQuit(null, `交給${H().name}了`); }
 function lfePay(L, el, a, x0, x1, Y, tx = 0){ if (el < a || el > a + 4200) return; const q = el - a, k = flIO(flK(q, 900, 1700)), up = flBack(flK(q, 0, 260)), out = lfeFade(q, 3400, 3900), in_ = lfeFade(q, 1900, 2200); if (q >= 1500) lfePayGo(L);
   ctx.save(); ctx.globalAlpha = 1 - in_; if (in_ < 1) dlyPurse(x0 + (x1 - x0) * k - 3, Y - 3 - 3 * up - Math.sin(k * Math.PI) * 5 + in_ * 3); ctx.globalAlpha = 1 - out; if (q > 1700 && q < 2900) for (let i = 0; i < 3; i++) flTwk(x1 - 6 + i * 6, Y - 10 - (i % 2) * 5, (q - 1700 - i * 150) / 700);
@@ -201,7 +204,7 @@ const LFED = {
       if (lfeIn(el, 6000, 8500)) { lfeSay(X - 24, Y - 44, '恭喜！好可愛'); if (me) emoAt('開心', X - 24, Y - 24, now); }
       if (el >= 8500) { emoAt('戀愛', X - 4, Y - 24, now); fxText(`孩子：${L.it.n || ''}`, X - 4, Y - 46 - Math.min(4, (el - 8500) / 300), '#ffd860', fz(8)); } } },
   // ⑦ 離開／被挖走：村口。被挖角有對手的馬車
-  leave:{ x:() => VD.gate - 30, dur:L => 9500 + lfePayMs(L), leg:'離開了村子', start:L => { L.coach = /挖/.test(L.it.why); L.pay = payQuitN(); },
+  leave:{ x:() => VD.gate - 30, dur:L => 9500 + lfePayMs(L), leg:'離開了村子', start:L => { L.coach = /挖/.test(L.it.why); L.pay = lfeMe() ? payQuitN() : 0; /* 你不在現場：沒得親手給，選好下一位時才付（sim.js payQuit） */ },
     draw(L, el0, now, h){ const X = L.X, Y = L.Y, me = lfeMe(), g = VD.gate, P = lfePayMs(L), el = Math.max(0, el0 - P), w = P ? (el0 < P ? lfeW(el0, 0, 1600, X - 84, X - 28) : lfeW(el, 0, 3400, X - 28, L.coach ? g + 14 : g + 6)) : lfeW(el, 0, 4000, X - 70, L.coach ? g + 14 : g + 6), gone = L.coach ? lfeFade(el, 4000, 4800) : lfeFade(el, 4000, 6500);
       let cx = g + 30; if (L.coach && el >= 5000) cx += (el - 5000) / 1000 * 30;
       if (L.coach) { ctx.save(); ctx.globalAlpha = 1 - lfeFade(el, 7500, 9000); drawRideSpr(ctx, 'coach_0', Math.round(cx), Y + 1, false); lfeFlag(cx - 14, Y, now); ctx.restore(); }
@@ -211,7 +214,7 @@ const LFED = {
       if (P ? lfeIn(el, 400, 3400) : lfeIn(el, 1500, 4500)) lfeSay(w.x, Y - 44, '（沒有回頭）');
       if (el >= 6500) lfeSay(X - 46, Y - 44, '……保重'); } },
   // ⑧ 退休道別：事務所門口把劍交給你，熟識的村民圍過來，你把還沒發的薪酬交給他
-  retire:{ x:() => VD.office, dur:L => 13500 + lfePayMs(L), leg:'在事務所前道別', crowd:4, start:L => { L.pay = payQuitN(); },
+  retire:{ x:() => VD.office, dur:L => 13500 + lfePayMs(L), leg:'在事務所前道別', crowd:4, start:L => { L.pay = lfeMe() ? payQuitN() : 0; /* 你不在現場：沒得親手給，選好下一位時才付（sim.js payQuit） */ },
     draw(L, el, now, h){ const X = L.X, Y = L.Y, me = lfeMe(), w = lfeW(el, 0, 2800, X - 84, X - 6), k = lfeFade(el, 6000, 7500), P = lfePayMs(L), e2 = el - P;
       if (me) lfeSp(me, X + 12, Y, now, { left:true, expr:el >= 6000 ? 'sad' : 'normal' });
       lfeSp(h, w.x, Y, now, { moving:w.mv, expr:e2 >= 10000 ? 'happy' : 'normal' });

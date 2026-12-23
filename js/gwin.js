@@ -28,7 +28,7 @@ function gwKey(x, y){ x = Math.round(x); y = Math.round(y); ctx.fillStyle = '#3f
 // 出口的柵門：下一區還沒開就擋著；演出時往兩邊拉開（wild.js 畫路標的地方叫）
 function gwFence(z, x, G0){ const p = GWIN && GWIN.z === z ? gwP(performance.now()) : -9, opening = p > -1;
   if (!gwGo(z) || (!opening && zoneOpen(z + 1))) return; const k = opening ? clamp((p - GW_OPEN) / .9, 0, 1) : 0; if (k >= 1 && p > GW_BACK) return;
-  x = Math.round(opening ? x - 78 : x + 10);   // v23.14：演出時柵門畫在畫面中間（鏡頭停在這一區的最右邊，再過去就是別的地方）；平常擋在最邊上的出口
+  x = Math.round(opening ? x - 64 : x + 10);   // v23.14：演出時柵門畫在畫面中間（鏡頭停在這一區的最右邊，再過去就是別的地方）；平常擋在最邊上的出口
   const o = '#3f2631', w = 13, h = 22, d = Math.round(k * 16);
   [[-1, x - w - d], [1, x + d]].forEach(([s, bx]) => { ctx.fillStyle = o; ctx.fillRect(bx - 2, G0 - h - 2, w + 4, h + 3);
     ctx.fillStyle = '#8b6436'; for (let i = 0; i < 3; i++) ctx.fillRect(bx + i * 5, G0 - h, 3, h); ctx.fillStyle = '#a8784a'; ctx.fillRect(bx, G0 - h + 5, w, 2); ctx.fillRect(bx, G0 - 7, w, 2);

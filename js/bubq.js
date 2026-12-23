@@ -113,6 +113,7 @@ function bqTick(){
     if (b.open) { if (S.q && S.q.bid === b.q.bid) return; b.open = 0; }
     // 框開著：時間停住、不倒數；重新整理後框不見了，泡泡回到頭上
     // §H9-1a v23.14：你出門時「？」收著、不倒數；回來才冒、照樣留滿 20 秒。回來時那件事已經過了，就不問了，他自己決定
+    if (S.agOut && dk() === b.wk && bqGameDone(b)) { S.bq = null; bqAuto(b.q, true); bqDraw(); save(); renderAll(); return; }   // 你還沒回來那件事就過了：當下他自己決定，不拖到下一週
     if (S.agOut && dk() === b.wk && !bqSleep(H())) { b.agw = 1; return; }
     if (b.agw && !S.agOut) { b.agw = 0; b.seen = 0; b.fade = 0; if (dk() === b.wk && bqGameDone(b)) { S.bq = null; bqAuto(b.q, true); bqDraw(); save(); renderAll(); return; } }
     // §I2-7 v23.04（方絢 12/21 選「等你關掉再問」，Duet v23.03 第 1、2、4、5 局：開著選單時他的問題自己收掉、替你選）：你開著選單、頁面時先不收；關掉後再留 20 秒給你點
