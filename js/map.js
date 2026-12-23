@@ -3476,7 +3476,7 @@ function pipScene(h, now, c, a){
 const pipVeil = a => { if (a <= 0) return; ctx.save(); ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = '#0c0a14'; ctx.fillRect(0, 0, 360, SH); ctx.restore(); };
 // §K2-6 v23.14（細跑第 14 條，方絢 12/23 選「畫面暗一下再換」）：在同一間房裡換了位置（床上、床邊、桌子旁、澡盆），原本直接跳過去
 const PIP_SPOT = { sleep:'bed', hurt:'bed', home:'mid', read:'mid' }, pipSpot = c => PIP_SPOT[c.k] || c.k;
-const pipMoved = (h, x, y) => pipSpot(x) !== pipSpot(y) && homeRoomOf(h, x) === homeRoomOf(h, y);
+let pipMoved = (h, x, y) => pipSpot(x) !== pipSpot(y) && homeRoomOf(h, x) === homeRoomOf(h, y);
 function drawPip(now){
   try {
     PIP.shown = false; if (!S || offline) return;

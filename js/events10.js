@@ -144,13 +144,13 @@ function endView(h, tag, rg, happy, cands){
     $('end').innerHTML = `<div class="eh">${IC('歷代', 2)}<b>${esc(h.name)}的一生</b></div><div class="ebd">
       <div class="pb lfh"><span class="lfp">${pimg(h)}</span><div><b class="f22">${esc(h.name)}的一生</b><small>第 ${h.gen} 代・跟你合作 ${yrs} 年</small><span>${h.title ? `<span class="pb ns etag p">${esc(h.title)}</span>` : `<span class="pb ns etag p">${esc(tag)}</span>`}<small>當了 ${yrs} 年勇者</small></span></div></div>
       <div class="pb ns lfw ${hw[0]}">${hw[1]}</div>
-      <div class="lfl">${L.map(e => `<div><small>${when(e)}</small><i></i><span class="pb ns">${IC(LIFE_IC(e.t), 2)}</span><b>${esc(String(e.t).replace('舊傷突然復發，舊傷復發', '舊傷突然復發'))}</b></div>`).join('') || '<div><b class="mu">（沒有特別的事）</b></div>'}</div>
+      <div class="lfl">${L.map(e => `<div><small>${when(e)}</small><i></i><span class="pb ns">${IC(LIFE_IC(e.t), 2)}</span><b>${esc(e.t)}</b></div>`).join('') || '<div><b class="mu">（沒有特別的事）</b></div>'}</div>
       ${broke || regret ? `<div class="pb ns lfr"><small>遺憾</small><b>${esc(broke ? `答應${broke.t}，沒做到` : regret.n + '：' + regret.why)}</b></div>` : ''}
       <div class="pb ns lfs"><small>他最後對你說</small><b>${lastWord(h)}</b></div>
       ${h.act !== 'dead' ? '<div class="f14 mu bzc">他的人生還在繼續，老了以後這裡會補上後半段</div>' : ''}<div id="lfAlb"></div>
       <div class="bzbt endfx"><button class="pb" id="endAlb">看一起的照片</button><button class="pb tgo" id="endNext">選下一代 ›</button></div></div>`;
     $('endNext').onclick = () => { endStep = 1; CAND_SEL = null; endView(h, tag, rg, happy, cands); $('end').scrollTop = 0; };
-    $('endAlb').onclick = () => { const a = $('lfAlb'); a.innerHTML = a.innerHTML ? '' : (typeof albumStrip === 'function' ? albumStrip(h) : '') || '<div class="f14 mu bzc">沒有照片</div>'; };
+    $('endAlb').onclick = () => { const a = $('lfAlb'); a.innerHTML = a.innerHTML ? '' : (typeof albumStrip === 'function' ? albumStrip(h) : '') || '<div class="f14 mu bzc">沒有照片</div>'; if (a.innerHTML) a.scrollIntoView({ block:'center', behavior:'smooth' }); /* 按鈕固定在下面，照片長在內容最底：捲過去才看得到 */ };
     return; }
   const rel = c => !!(c.master || c.kid || c.fanId || c.ward), badge = c => c.master && c.ward ? '前代的徒弟' : c.master ? '徒弟' : c.kid ? '孩子' : c.ward ? '前代的孩子' : /不得志/.test(c.tag) ? '對手的勇者' : /遠方/.test(c.tag) ? '遠方來的' : c.fanId ? '粉絲' : /公會/.test(c.tag) ? '公會新人' : /慕名/.test(c.tag) ? '慕名而來' : /前科/.test(c.tag) ? '有前科的人' : /流浪/.test(c.tag) ? '流浪者' : (c.tag || '').replace(/（.*）/g, '').slice(0, 5);
   const quote = c => c.master ? '「師父常說你是個好老闆。」' : c.kid ? `「我會跟${h.act === 'dead' ? '爸媽' : '家裡'}一樣努力的。」` : c.fanId ? `「我從小就看著${h.name}！」` : /慕名/.test(c.tag) ? '「聽說你們事務所很有名。」' : /前科/.test(c.tag) ? '「給我一次機會就好。」' : '「我會努力的！」';

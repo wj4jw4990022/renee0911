@@ -163,6 +163,6 @@ function fullBox(){ let top = 8, bot = SH - 8;
   return { top, bot }; }
 // §K2-6 v23.14（細跑第 19 條，方絢 12/23 選「都固定不動」）：屋裡大畫面的上下界。原本用 fullBox 量當下的說話框和訊息列，訊息變長變短、跳出問題，房子就跟著上下跳
 //   現在照固定的大小留位置：上面留經紀人列，下面留三行訊息加他的狀態列；問題框蓋在屋頂那邊，不推房子。選單開著（面板佔掉半個畫面）時照舊量
-const HOUSE_LOW = 150;   // 訊息列（平常三行）＋狀態列＋間隔，畫面上的點數
-function houseBox(){ if (ACT_UP) return fullBox(); try { const r = cv.getBoundingClientRect(), u = 360 / r.width, z = UIZ || 1, t = $('tcard').getBoundingClientRect(), a = $('app').getBoundingClientRect(), pb = Math.max(0, parseFloat(getComputedStyle($('chat')).paddingBottom) - 4 || 0);
-    return { top:Math.max(8, t.height ? (t.bottom - r.top) * u + 6 : 136 * z), bot:Math.min(SH - 8, (a.bottom - r.top - (HOUSE_LOW + pb) * z) * u - 6) }; } catch (e) { return fullBox(); } }
+let HOUSE_PB = 0; const HOUSE_LOW = 150;   // 訊息列（平常三行）＋狀態列＋間隔，畫面上的點數
+function houseBox(){ if (ACT_UP) return fullBox(); try { const r = cv.getBoundingClientRect(), u = 360 / r.width, z = UIZ || 1, t = $('tcard').getBoundingClientRect(), a = $('app').getBoundingClientRect(); if (!$('app').classList.contains('chatx')) HOUSE_PB = Math.max(0, parseFloat(getComputedStyle($('chat')).paddingBottom) - 4 || 0);   // 手機底部橫條的高度；紀錄打開時量不到，用平常那個
+    return { top:Math.max(8, t.height ? (t.bottom - r.top) * u + 6 : 136 * z), bot:Math.min(SH - 8, (a.bottom - r.top - (HOUSE_LOW + HOUSE_PB) * z) * u - 6) }; } catch (e) { return fullBox(); } }

@@ -272,7 +272,7 @@ function flOut(){ V.inside = null; V.pk = null; V.p = 0; V.fa = 1; }
   const r = e0.apply(this, arguments); if (k === 'fete') ME_MEET.go = null; if (k === 'first' && ex) V.lastRaw = 'vil'; return r; }; }   // 本來要出門的：演完再從事務所走出去
 // 買了房子、還沒去看新家之前，先住原本的地方（不會先從新家走出來，才演拿鑰匙開門）
 const flOldHome = f => function(){ const h = S && H(); if (h && h.house && !FL.mv && !(LFE && LFE.k === 'house') && S.lfeQ && S.lfeQ.some(x => x.k === 'house')) { h.house = 0; try { return f.apply(this, arguments); } finally { h.house = 1; } } return f.apply(this, arguments); };
-homeSync = flOldHome(homeSync); pipCtx = flOldHome(pipCtx); pipScene = flOldHome(pipScene);   // 門口的位置、屋裡的房間
+homeSync = flOldHome(homeSync); pipCtx = flOldHome(pipCtx); pipScene = flOldHome(pipScene); pipMoved = flOldHome(pipMoved);   // 門口的位置、屋裡的房間
 // 還沒去神殿之前，村民先不聊「轉職了，新衣服好帥」
 { const n0 = ntTopics; ntTopics = function(){ const r = n0.apply(this, arguments); return S && S.lfeQ && S.lfeQ.some(x => x.k === 'jobup') ? r.filter(t => t.k !== 'job') : r; }; }
 // 第一天前半段在村口：讓路的位置跟著換到村口
