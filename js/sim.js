@@ -3186,6 +3186,7 @@ const tmEl = o => o.d0 != null ? Math.max(1, dk() - o.d0 + 1) : 1;   // v21.28�
 function misPg(h){ const o = h.mission; if (!o) return '';
   let pg = '';
   if (typeof SCN !== 'undefined' && SCN && !SCN.off && typeof mPhase === 'function' && mPhase(h) === 'work' && typeof scnCnt === 'function') pg = scnCnt();
+  else if (o.lv && o.lv.w && typeof wqTxt === 'function') pg = wqTxt(o);   // 救人、護送、調查這類照走到哪寫（js/wildmis.js）
   else if (o.lv && o.lv.total) pg = `打倒 ${o.lv.kills || 0}/${o.lv.total}`;
   if (o.lv && o.lv.done && h.dlv && h.dlv.k === 'rescue') pg = h.dlv.pet ? `牽${h.dlv.pet === 'cow' ? '牛' : '羊'}走回村子大門` : h.dlv.dest === 'vil' ? '帶人走回村子大門' : '帶人走回王都';   // v22.05
   return pg; }
