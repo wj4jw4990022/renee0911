@@ -2396,6 +2396,7 @@ let vPool = (e, vk, tn) => { const V = e[vk] || []; return [...V, ...V, ...V, ..
 function voLine(key, v){ const h = H(), e = LINES[key]; if (!e || famHush(key)) return ''; const vk = voiceOf(h), tn = toneOf(h), pool = vPool(e, vk, tn); let t = pickS(pool); if (v) Object.keys(v).forEach(k => { t = t.split('{' + k + '}').join(v[k]); }); return t; }
 function pickS(arr){
   if (S && H()) arr = famPick(arr);   /* §B7 先看家人紀錄 */
+  arr = ftDry(arr);   /* §A3-9-1 噴水池結冰的月份 */
   const rec = (S && S.recentL) || [], fresh = arr.filter(t => !rec.includes(t));
   return pick(fresh.length ? fresh : arr);
 }

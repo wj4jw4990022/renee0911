@@ -76,7 +76,6 @@ const HA_P = {
   sword:['.c.', 'ccc', 'ccc', 'cbc', 'ccc', 'ccc', 'cbc', 'ccc', 'ccc', '.h.', 'hhh', '.h.'],
   dice:['www', 'wdw', 'www'],
   table:['oooooooooooooooooo', 'aaaaaaaaaaaaaaaaaa', '.o..............o.', '.o..............o.', '.o..............o.'],
-  fountain:['...........ww...........', '..........wwww..........', '...........ss...........', '.........ssssss.........', '...........ss...........', '...........ss...........', 'ssssssssssssssssssssssss', 'sbbbbbbbbbbbbbbbbbbbbbbs', 'sbbbbbbbbbbbbbbbbbbbbbbs', 'ssssssssssssssssssssssss', '.ssssssssssssssssssssss.'],
   axe:['..ss', '.sss', 'oss.', 'o...', 'o...'],
   log:['oooooooo', 'oaaaaaao', 'oaaaaaao', 'oooooooo'],
   bottle:['.c.', '.c.', 'ggg', 'ggg', 'ggg'],
@@ -96,7 +95,7 @@ const HA_C = {
   bluestone:{ b:'#5ab8ff', w:'#e8f8ff' }, snowman:{ d:'#7a8a9a', w:'#f8fbff', e:'#3f2631', o:'#f08a2a', s:'#7a5236' },
   golem:{ g:'#8a8478', y:'#7af0ff', l:'#5a5448' }, cart:{ o:'#5a4a3a', a:'#8a6a4a', k:'#3a3a3a' }, gem:{ c:'#7af0ff' },
   sword:{ c:'#d8c8a8', b:'#a8987a', h:'#7a5236' }, dice:{ w:'#f8f4e8', d:'#3f2631' }, table:{ o:'#6a4a30', a:'#9a6a44' },
-  fountain:{ w:'#a8d8f8', s:'#b8b0a8', b:'#6aa8d8' }, axe:{ s:'#c8d0d8', o:'#7a5236' }, log:{ o:'#7a5236', a:'#c89a62' },
+  axe:{ s:'#c8d0d8', o:'#7a5236' }, log:{ o:'#7a5236', a:'#c89a62' },
   bottle:{ c:'#a87a52', g:'#7ad87a' }, bag:{ o:'#7a5236', y:'#c8a050' }, ladder:{ o:'#9a6a44' }, lamp:{ d:'#5a4a3a', y:'#ffd87a' },
   sketch:{ w:'#f8f4e8', l:'#3f2631' }, mug:{ w:'#fff', y:'#e8b84a', o:'#9a6a44' },
 };
@@ -132,7 +131,7 @@ const HA_BG = {
     haSky(g, W, gy, snow ? ['#a8b8c8', '#b4c2d0', '#c0ccd8', '#ccd6e0'] : ['#9ad8f4', '#aee0f6', '#c2e8f8', '#d6f0fa']); if (!snow) haClouds(g, W, now, '#ffffff');
     haR(g, 0, gy - 16, W, 16, snow ? '#d8dde6' : '#c8b898'); for (let x = 4; x < W; x += 30) { haR(g, x, gy - 26, 18, 12, snow ? '#e8ecf2' : '#d8a878'); haR(g, x - 2, gy - 30, 22, 5, snow ? '#ffffff' : '#a84a3a'); haR(g, x + 7, gy - 22, 4, 8, '#6a4a30'); }
     haGround(g, W, Hh, gy, snow ? '#eef2f8' : '#c8b890', snow ? '#ffffff' : '#d8c8a0', snow ? '#d8e0ea' : '#b8a880');
-    haPut(g, haSpr('fountain', HA_P.fountain, HA_C.fountain), W / 2 + 26, gy + 3); const t = Math.floor(now / 200) % 2; haR(g, W / 2 + 22 + t, gy - 22, 1, 3, '#e8f8ff'); haR(g, W / 2 + 29 - t, gy - 21, 1, 3, '#e8f8ff');
+    haPut(g, ftSmall(now, snow), W / 2 + 26, gy + 3);   // §A3-9-1 跟村子廣場同一座的縮小版（fountain.js）
     try { haPut(g, isoCanvas('p_bench', 'day'), 12, gy + 2); haPut(g, isoCanvas('p_lamp', 'day'), W - 8, gy + 2); } catch (e) {} return gy; },
   guild(g, W, Hh, now){ const gy = Math.round(Hh * .72); haWall(g, W, gy, '#b08458', '#8a6440', 10); haR(g, 0, gy - 10, W, 10, '#8a6440');
     haR(g, 6, 8, 18, 16, '#f0a860'); haR(g, 4, 6, 22, 2, HA_INK); haR(g, 4, 24, 22, 2, HA_INK); haR(g, 4, 6, 2, 20, HA_INK); haR(g, 24, 6, 2, 20, HA_INK); haR(g, 14, 8, 1, 16, HA_INK);
@@ -225,10 +224,10 @@ const HSA = {
     if (st === 2) { haHero(g, 24, gy + 1, now, { left:true }); haNpc(g, 'merc', 52, gy + 1, now, { left:true }); th.forEach((k, i) => haPut(g, haRoom(k), 76 + i * 14, gy + 1, 1, true)); haDots(g, 48, gy - 24, '#fff'); } } },
   snowman:{ bg:'plazaSnow', draw(g, W, Hh, now, gy, st, rt){ const sm = haSpr('snowman', HA_P.snowman, HA_C.snowman, '#5a6a7a');
     haPut(g, sm, 56, gy + 2); haNpc(g, 'fan', 82, gy + 1, now, { left:true });
-    if (st < 0) { haHero(g, 28, gy + 1, now); haBang(g, 82, gy - 30); }
-    if (st === 0) { haHero(g, 36, gy + 1, now); haPut(g, haRoom('cam_man'), 100, gy + 1, 1, true); haFlash(g, W, Hh, now); haNote(g, 82, gy - 22); }
-    if (st === 1) { haHero(g, 28, gy + 1, now); haPut(g, haSpr('snowsmall', HA_P.snowsmall, HA_C.snowman, '#5a6a7a'), 40, gy + 2); haHeart(g, 82, gy - 22); }
-    if (st === 2) { haHero(g, 30, gy + 1, now); haAnger(g, 36, gy - 22); haNotes(g, 86, gy - 18, now); }
+    if (st < 0) { haHero(g, 28, gy + 1, now); haBang(g, 75, gy - 32); }   // 往左一點，不壓到噴水池的金球
+    if (st === 0) { haHero(g, 36, gy + 1, now); haPut(g, haRoom('cam_man'), 100, gy + 1, 1, true); haFlash(g, W, Hh, now); haNote(g, 75, gy - 22); }
+    if (st === 1) { haHero(g, 28, gy + 1, now); haPut(g, haSpr('snowsmall', HA_P.snowsmall, HA_C.snowman, '#5a6a7a'), 40, gy + 2); haHeart(g, 75, gy - 22); }
+    if (st === 2) { haHero(g, 30, gy + 1, now); haAnger(g, 36, gy - 22); haNotes(g, 77, gy - 18, now); }
     haSnow(g, W, Hh, now); } },
   song:{ bg:'mine', draw(g, W, Hh, now, gy, st, rt){ const gl = haSpr('golem', HA_P.golem, HA_C.golem), ct = haSpr('cart', HA_P.cart, HA_C.cart), gm = haSpr('gem', HA_P.gem, HA_C.gem, '#2a6a7a');
     haPut(g, ct, 80, gy + 2); g.fillStyle = `rgba(122,240,255,${.18 + Math.sin(now / 250) * .06})`; g.beginPath(); g.arc(st === 1 ? 54 : 92, gy - 20, 9, 0, 7); g.fill();

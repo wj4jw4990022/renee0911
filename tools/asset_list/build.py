@@ -137,7 +137,7 @@ def outline(im):
 JS = {}
 for f in sorted(glob.glob(os.path.join(ROOT, 'js', '*.js'))):
     b = os.path.basename(f)
-    if b in ('art.js', 'front.js', 'icons6.js', 'capart.js'): continue
+    if b in ('art.js', 'front.js', 'fountain.js', 'icons6.js', 'capart.js'): continue
     t = open(f, encoding='utf-8').read()
     JS[b] = re.sub(r"data:image/[^'\"`]+", '', t)
 JS['index.html'] = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
@@ -171,6 +171,7 @@ def verdict(o, meas):
         if k == 'smith': return '新', 'v22.37 Claude 畫'
         if k in NEW_FRONT: return '新', 'v22.47～v22.50、12/18 重畫（`docs/草圖/AI模式房屋/`）'
         if o['k'].startswith('CAPART.'): return '新', ''
+        if k == 'fountain': return '新', '12/23 重畫（`tools/fountain_art.py`）'
         if k.startswith('outpost_'): return '新', '12/23 重畫（`tools/outpost_art.py`）'
         if k.startswith('safe_'): return '不用', 'v23.09 起安全點改用程式畫的香菇木、仙人掌等（artkit.js akSafe），舊圖沒在畫'
         if k in ('house', 'coachstop'): return '新', '開發者 12/23 看過對照圖，選維持現在的樣子'

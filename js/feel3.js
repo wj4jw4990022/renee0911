@@ -143,12 +143,11 @@ function f3Caravan(now, view){ if (view !== 'wild') return; const c = S.mt && S.
   ctx.font = '8px Cubic11, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#3f2631'; ctx.fillText('商隊', sx, y + 1); ctx.textAlign = 'left'; }
 { const t0 = drawWild; drawWild = function(now){ t0(now); if (S) try { f3Caravan(now, 'wild'); } catch (e) { if (!scnErr++) console.error(e); } }; }   // 接在野外地圖後面畫：在道路後方，怪和他從前面走過去
 
-// ---------- 七、舊圖的外框補到 2 格（噴水池、馬車、馬、租屋、石魔像、打叉木牌）：樣子不變，只把太細的邊往外補 ----------
+// ---------- 七、舊圖的外框補到 2 格（馬車、馬、石魔像、打叉木牌）：樣子不變，只把太細的邊往外補 ----------
 // 每個邊上的格子往裡數，深色有幾格；不到 2 格就往外補到 2 格。底下（踩在地上的那一邊）不補
 const f3Dk = (d, i) => d[i + 3] > 100 && d[i] + d[i + 1] + d[i + 2] < 190;
 function f3Thick(src, P = 2){ const W = src.width + P * 2, H = src.height + P, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(src, P, P); const D = g.getImageData(0, 0, W, H), d = D.data, o = d.slice(), at = (x, y) => (y * W + x) * 4, op = (x, y) => x >= 0 && y >= 0 && x < W && y < H && o[at(x, y) + 3] > 100;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (!op(x, y)) continue; for (const [a, b] of [[1, 0], [-1, 0], [0, -1]]) { if (op(x + a, y + b)) continue; let r = 0; while (r < 2 && op(x - a * r, y - b * r) && f3Dk(o, at(x - a * r, y - b * r))) r++; if (!r) continue; /* 水、光這種本來就沒有黑邊的不加 */ for (let q = 1; q <= 2 - r; q++) { const X = x + a * q, Y = y + b * q; if (X < 0 || Y < 0 || X >= W || op(X, Y)) break; const i = at(X, Y); d[i] = 63; d[i + 1] = 38; d[i + 2] = 49; d[i + 3] = 255; } } }
   g.putImageData(D, 0, 0); return c; }
-['fountain', 'rent'].forEach(k => { const im = BFIMG[k], F = BFRONT[k]; if (!im || !F) return; const go = () => { if (im.f3) return; try { const c = f3Thick(im), n = new Image(); n.onload = () => { n.f3 = 1; F[0] = im.naturalWidth + 4; F[1] = im.naturalHeight + 2; BFIMG[k] = n; }; n.src = c.toDataURL(); } catch (e) { console.error(e); } }; if (im.complete && im.naturalWidth) go(); else im.addEventListener('load', go, { once:true }); });
 { const R0 = rideCanvas, seen = new Map(), T = /^(coach_|wagon_|horse_|xsign$)/; rideCanvas = function(name, src = 'ride'){ const c = R0(name, src); if (!c || !T.test(name)) return c; let q = seen.get(c); if (!q) { seen.set(c, q = f3Thick(c)); q.f3 = 2; } return q; }; }
 { const m0 = monCanvas, seen = new WeakMap(); monCanvas = function(key, kind, f){ const c = m0.apply(this, arguments); if (!c || !/^z3d/.test(key) || kind === 'hurt') return c; let q = seen.get(c); if (!q) seen.set(c, q = f3Thick(c)); return q; }; }
