@@ -14,8 +14,10 @@ let WANT = null, wantT = 0;   // 這半小時輪到誰：{ k:'tell' 說傳聞｜
 const nowH = () => dk() * 24 + hourOf();
 
 // ---------- 能不能演 ----------
+// 教學還在帶他做某一步就先等；第 2 個月起「出門談案子、加班」那兩步一直掛著的不擋（跟 ui.js featTick 一樣）
+const tutAsk = () => typeof tutCur !== 'undefined' && !!tutCur && !(tutCur.n >= 4 && tutCur.n <= 5 && !(typeof t1On === 'function' && t1On()));
 const free = h => !!S && !!h && !offline && !S.agOut && !S.q && !S.bq && !S.needPick && !(S.qq || []).some(q => !qAway(q)) && !uiBusy() && !popBusy() && !document.hidden && !sheetT && !V.look && !V.exiting && !LFE && !lfeDue() && !bigAny() && !DR
-  && !$('thea') && !$('opCv') && !$q('#mission.on, #evp.on, #end.on, #dying.on') && !(S.tut && (S.tut.line || S.tut.fk)) && !(typeof tutCur !== 'undefined' && tutCur) && !famGrief(h) && !bigWait(h) && !(BUB.cur && BUB.cur.until > performance.now()) && !(typeof WR !== 'undefined' && WR) && !(typeof CBS !== 'undefined' && CBS);
+  && !$('thea') && !$('opCv') && !$q('#mission.on, #evp.on, #end.on, #dying.on') && !(S.tut && (S.tut.line || S.tut.fk)) && !tutAsk() && !famGrief(h) && !bigWait(h) && !(BUB.cur && BUB.cur.until > performance.now()) && !(typeof WR !== 'undefined' && WR) && !(typeof CBS !== 'undefined' && CBS);
 const inTav = () => V.inside === 'tavern' && PIP.shown && !!PIPF.c && PIPF.c.k === 'tavern' && PIPF.out == null;
 function canOpen(h, O){ if (!free(h) || ['dead', 'retired', 'left', 'dying', 'bed'].includes(h.act)) return false;
   if (O.inn) return !TS && inTav() && !sleeping() && !tfBusy() && !tfOther();
@@ -106,8 +108,9 @@ function drawInn(now){ const T = TS; if (!T || T.k !== 'hid' || !T.inn) return; 
 
 // ---------- 頭上的「！」 ----------
 function bang(){ const el0 = $('hidBang'); if (!HO) { if (el0) el0.hidden = true; return; } if (!TS || TS.k !== 'hid') { HO = null; if (el0) el0.hidden = true; fadeOff(); return; }
+  if (HO.go) { const f = $('hidFade'), dk1 = f && f.classList.contains('on'); if (tfBusy()) { if (dk1) fadeOff(); } else if (!dk1 && TS.p >= TS.tp + 750) fadeOn(); }   // 跟演出同一個時鐘淡暗；這時開了選單、暫停、跳了小卡，先亮回來，關掉再接著演
   const on = HO.ask && !HO.go && !HO.no && !tfBusy() && !document.hidden; if (!on) { if (el0) el0.hidden = true; return; } const st = $('mapw'); let el = el0;
-  if (!el) { el = document.createElement('button'); el.id = 'hidBang'; el.type = 'button'; el.className = 'bqb'; el.innerHTML = '<span class="bqi"><b>！</b></span><i class="bqa"></i>'; el.setAttribute('aria-label', '有事發生了，點一下去看看'); st.appendChild(el); el.onclick = e => { e.stopPropagation(); if (!HO || HO.go || HO.no) return; HO.go = 1; el.hidden = true; SFX('ui_pick'); setTimeout(() => { if (HO && HO.go) fadeOn(); }, 750); }; }
+  if (!el) { el = document.createElement('button'); el.id = 'hidBang'; el.type = 'button'; el.className = 'bqb'; el.innerHTML = '<span class="bqi"><b>！</b></span><i class="bqa"></i>'; el.setAttribute('aria-label', '有事發生了，點一下去看看'); st.appendChild(el); el.onclick = e => { e.stopPropagation(); if (!HO || HO.go || HO.no) return; HO.go = 1; el.hidden = true; SFX('ui_pick'); }; }
   el.hidden = false; const W = st.clientWidth, Hh = st.clientHeight, z = Math.max(44 / 50, UIZ), S2 = 62 * z, pad = 6 * z, A = st.getBoundingClientRect(), R = e => e && e.getClientRects().length ? e.getBoundingClientRect() : null, tc = R($q('#app .tcard') || $('tcard')), ch = R($('chat')), y0 = (tc ? tc.bottom - A.top : 70 * z) + pad + S2 / 2, y1 = (ch ? ch.top - A.top : Hh) - pad - S2 / 2;
   const ok = HO.at && performance.now() - HO.at[2] < 500, x = ok ? HO.at[0] * cv.clientWidth / cv.width : W, y = ok ? HO.at[1] * cv.clientHeight / cv.height - S2 / 2 - 3 * z : (y0 + y1) / 2, X = clamp(x, pad + S2 / 2, W - pad - S2 / 2), Y = clamp(y, y0, y1), sn = x > -4 && x < W + 4;
   el.style.setProperty('--ax', (sn ? Math.round(clamp((x - X) / z, -14, 14)) : 0) + 'px'); el.dataset.edge = sn && Math.abs(y - Y) < Hh * .5 ? '' : Math.abs(x - X) >= Math.abs(y - Y) ? (x > X ? 'r' : 'l') : y > Y ? 'd' : 'u';
@@ -132,11 +135,11 @@ function heard(E, n){ const D = hidS(), d = D[E.id] = D[E.id] || {}; if (d.k != 
 const heardOk = d => d.k != null && (d.kw != null ? dk() > d.kw : S.day > d.k);   // 聽過至少隔一週；舊存檔只記第幾個月，隔月算
 window.hidRoll = () => { const h = H(), D = hidS(); if (HO || (TS && String(TS.k).startsWith('hid')) || WANT) return;
   const R = S.hidR && HID.find(x => x.id === S.hidR), d0 = R && (D[R.id] || {});
-  if (S.hidM !== S.day && S.hidNo !== dk() && featOn('book')) for (const E of HID) { const d = D[E.id] || {}; if (d.done || !OP[E.id] || !heardOk(d) || !condOk(E, h) || !chance(.5)) continue; WANT = { k:'open', id:E.id, until:nowH() + 1.5 }; return; }
-  if (R && d0.k == null && !d0.done && hourOf() >= 8 && hourOf() < 21 && chance(.3)) WANT = { k:'tell', id:R.id, until:nowH() + 3 }; };
+  if (S.hidM !== S.day && S.hidNo !== dk() && featOn('book') /* 案件簿的卡看過了才開場（順序表，方絢 12/24「可以」） */) for (const E of HID) { const d = D[E.id] || {}; if (d.done || !OP[E.id] || !heardOk(d) || !condOk(E, h) || !chance(.5)) continue; WANT = { k:'open', id:E.id, until:nowH() + 1.5, real:performance.now() + 20000 }; return; }
+  if (R && d0.k == null && !d0.done && heroMap(h) === 'vil' && hourOf() >= 8 && hourOf() < 21 && chance(.3)) WANT = { k:'tell', id:R.id, until:nowH() + 3 }; };
 const condOk = (E, h) => { try { return E.can(h) && E.cond(h); } catch (e) { return false; } };
-function tryWant(){ if (!WANT) return; const h = H(), W = WANT, E = HID.find(x => x.id === W.id), d = hidS()[W.id] || {}; if (!h || offline || !E || d.done || t1Safe() || nowH() > W.until || (W.k === 'open' ? S.hidM === S.day || S.hidNo === dk() || !condOk(E, h) : d.k != null || S.hidR !== E.id)) { WANT = null; return; }
-  if (W.k === 'open' ? !canOpen(h, OP[E.id]) : !(free(h) && heroMap(h) === 'vil' && tfCanShow(h))) return; if (W.k === 'open' ? start(E) : tell(E)) WANT = null; else if (W.k === 'open') WANT = null; }
+function tryWant(){ if (!WANT) return; const h = H(), W = WANT, E = HID.find(x => x.id === W.id), d = hidS()[W.id] || {}; if (!h || offline || !E || d.done || t1Safe() || (nowH() > W.until && performance.now() > (W.real || 0)) /* 開 ×10 時一個半小時不到 1 秒：至少等現實 20 秒 */ || (W.k === 'open' ? S.hidM === S.day || S.hidNo === dk() || !condOk(E, h) : d.k != null || S.hidR !== E.id)) { WANT = null; return; }
+  if (W.k === 'open' ? !canOpen(h, OP[E.id]) : !(free(h) && heroMap(h) === 'vil' && tfCanShow(h))) return; if (W.k === 'open' ? start(E) : tell(E)) WANT = null; }   // 要走過來的人正在忙：等到時間過了才算了
 window.hidOpening = () => !!HO || !!(TS && TS.k === 'hidTell');
 
 // ================= 整頁 =================
@@ -153,6 +156,8 @@ window.hidPage = q => { if (PG) return PG.q === q; const E = HID.find(x => x.id 
   $('thLog').onclick = e => { e.stopPropagation(); $('app').classList.add('chatx'); S.clineSeen = S.msgs.length; renderFeed(); };
   d.onclick = e => { if (!PG || e.target.closest('.thTop, [data-o]')) return; if (PG.step === 'intro') { if (PG.t > 400) PG.t = Math.max(PG.t, PIC.card); return; } if (PG.step === 'walk') { PG.wt = Math.max(PG.wt, PIC.in + 450); return; } if (PG.ty) { typed(); return; } if (PG.step === 'end' && performance.now() > PG.ok) shut(1); };
   loop(performance.now()); return true; };
+// 按了「晚點再談」以後，從回答列回來：a＝選了第幾個（直接演結尾）；沒選就整頁重新打開
+window.hidResume = (q, a) => { if (S.q !== q) return; evShown = null; if (!hidPage(q)) return; if (a >= 0) { const it = $('thIntro'); if (it) it.remove(); PG.d.classList.remove('intro'); PG.wt = PIC.in; PG.step = 'ask'; choose(a); } };
 function write(html){ $('thSub').innerHTML = html; const el = $('thSub').querySelector('.thL'), t = [...el.textContent]; el.innerHTML = t.map(c => `<span style="opacity:0">${esc(c)}</span>`).join(''); PG.ty = { el:[...el.children], i:0, t:0, sp:Math.min(60, 3200 / Math.max(1, t.length)) }; $('thPan').classList.add('ty'); if (typeof brFit === 'function') brFit(); }
 function typed(){ const y = PG && PG.ty; if (!y) return; PG.ty = null; y.el.forEach(e => e.style.opacity = 1); $('thPan').classList.remove('ty'); $('thOpts').classList.remove('thHold'); PG.ok = performance.now() + 600; if (PG.step === 'text') PG.step = 'ask'; else if (PG.step === 'line') PG.step = 'end'; }
 function opts(){ const { q, E } = PG, ic = HID_IC[E.id]; $('thOpts').className = 'thOpts thHold'; $('thOpts').innerHTML = q.opts.map((o, i) => { const pr = optPoor(o, q, i); return `<button class="thO${pr ? ' qpoor' : ''}" data-o="${i}"><i style="background-image:url(${hidIcon(ic[i])})"></i><div><span>${esc(optTx(o)[0])}</span>${pr ? '<small class="cr">錢不夠</small>' : ''}</div></button>`; }).join('');

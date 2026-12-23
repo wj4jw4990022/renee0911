@@ -173,8 +173,8 @@ function hidTick(){ if (offline || !S || S.q || (typeof DR !== 'undefined' && DR
 function hidOpenBook(){ if (S.hidOpen) return; S.hidOpen = 1; }   // v22.65（開發者 12/17「一次只開一個東西」）：新功能卡改由 ui.js featTick 排隊跳（一張一樣、帶你按進去）
 function hidAnswer(i, d){ const E = HID.find(x => x.id === d.id); if (!E) return; const h = H(), D = hidS(); if (i < 0) i = E.opts.length - 1;
   let line = ''; try { line = hidNm(E.res[i](h)); } catch (e) { console.error(e); }
-  D[E.id] = Object.assign(D[E.id] || {}, { done:S.day, pick:i }); if (S.hidR === E.id) S.hidR = null; hidOpenBook();
-  ev('good', '隱藏事件', `「${E.n}」：你選了「${hidNm(E.opts[i])}」`); logLife(`隱藏事件：${E.n}`); hidLastLine = line && typeof heroSay === 'function' ? heroSay(line) : line; if (line) say(line); }
+  D[E.id] = Object.assign(D[E.id] || {}, { done:S.day, pick:i }); if (S.hidR === E.id) S.hidR = null; S.hidM = S.day; /* 晚點再談、跨月才答：這個月也算演過 */ hidOpenBook();
+  ev('good', '隱藏事件', `「${E.n}」：你選了「${hidNm(E.opts[i])}」`); logLife(`隱藏事件：${E.n}`); hidLastLine = line && typeof heroSay === 'function' ? heroSay(line) : line; if (line) { if (typeof hidPageOn === 'function' && hidPageOn()) addMsg('hero', hidLastLine || line); /* 整頁下面已經寫了這句：只留紀錄，回到村子頭上不再講一次 */ else say(line); } }
 let hidLastLine = '';   // 選完寫在整頁下面的那句（js/hidplay.js）
 // ---------- 提一句（12/7 開發者「隱藏事件能不能靠技巧」→ 推薦案）：聽過傳聞，收工前可以建議他今晚做什麼；信任夠才照做 ----------
 const HID_TIP = { grave:['stars', '晚上去散步、看看星星吧'], oldsword:['train', '去鬥技場練一下吧'], gamble:['drink', '晚上去酒館坐坐吧'], fishking:['fish', '去池塘釣個魚吧'],
@@ -188,7 +188,7 @@ const HID_WAIT = { star:() => !inSea(8, 9, 10) ? '要等秋天才有流星，秋
   snowman:() => S.weather !== 'snow' ? '要下雪才會有雪人，下雪那天再提' : '', fishking:() => !inSea(5, 6, 7) ? '金魚王夏天才出來，夏天再提' : '',
   letter:() => !inSea(2, 3, 4) ? '要等春天，春天再提' : '', bell:() => !inSea(11, 0, 1) ? '要等冬天，冬天再提' : '',
   oldsword:() => nAff('smith') < 30 ? '跟鐵匠再熟一點再提' : '', debt:() => nAff('merc') < 25 ? '跟傭兵再熟一點再提' : '' };
-const hidWait = id => { try { return HID_WAIT[id] ? HID_WAIT[id]() : ''; } catch (e) { return ''; } };
+const hidWait = id => { try { const d = hidS()[id] || {}; if (S.hidM === S.day) return '這個月已經遇過一件了，下個月再提'; if (S.hidNo === dk()) return '他剛剛才錯過，下週再提'; if (d.kw != null && d.kw >= dk()) return '剛聽說，下週再提'; return HID_WAIT[id] ? HID_WAIT[id]() : ''; } catch (e) { return ''; } };
 function hidTipOk(id){ const T = HID_TIP[id], D = hidS(), d = D[id]; return !!(T && d && d.k && !d.done && S.hidTip !== dk() && !S.lz && !hidWait(id)); }
 function hidTip(id){ const T = HID_TIP[id], h = H(); if (!hidTipOk(id)) return; S.hidTip = dk();
   if (lzCost(h, { k:T[0] }) > (h.wallet || 0)) say('我也想……可是錢包空空的。等我有錢再說。');   // v21.88：去不了就先講，不要答應了又反悔
