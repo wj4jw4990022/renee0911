@@ -66,6 +66,13 @@ let noSave = false;
 const BK_KEY = 'guyongzhe_backup';
 // v17.96：離線補跑用伺服器時間（網頁回應的 Date），改手機時間不能快轉；連不到伺服器最多補 OFF_MAX_NOCLK 個月，時間往回調也不會重算
 let SRV_OFF = null;
+// §F4-話 v23.13（方絢 12/23，細跑：還在野外卻說「回來了」）：做完委託的感想。原本固定晚上 7 點才說
+//   還在外面（接著做下一件、打怪、紮營）→ 牌子收掉後在原地說，不說「回來」；正往村子走 → 等走進村口、東西進完倉庫才說。一句只說一次
+function eveSay(h, hr){ const E = S.evening; if (offline || !E.lines || !E.lines.length || dk() - E.day > 1 || (E.hid != null && E.hid !== h.gen)) { S.evening = null; return; }
+  if ((E.day === dk() && hr < E.at) || RES || GWIN || LFE || S.q) return; const out = heroMapRaw(h) !== 'vil';
+  if (out ? h.act === 'home' || h.leg || h.hw || h.act === 'idle' || h.act === 'rest' : V.lastRaw !== 'vil' || V.exiting || V.x == null || bagFxOn() || carryOn() || sleeping() || performance.now() - (V.inAt || 0) < 1500) return;
+  let t = E.lines.shift(); const back = /回來了|活著回來/; if (out && back.test(t)) { for (let i = 0; i < 20 && back.test(t); i++) t = L('missionWin'); if (back.test(t)) t = '搞定～比想像中簡單'; }
+  say(t); E.day = dk(); E.at = hr + .15; }
 const uiHold = () => hsHold() /* §I5-2：趕路畫面演的時候時間停住，演完一次算掉 */ || !!document.getElementById('tmenu') || !!document.querySelector('#mission.on .flipc') /* v22.70：翻頁卡開著時間停住 */ || (typeof tutHold === 'function' && tutHold());   // v22.58：新手第一個月黃框出來時鐘停住（tut1.js）   // v21.42：互動選單開著
 const tNow = () => Date.now() + (SRV_OFF ?? 0);
 async function syncClock(){
@@ -254,7 +261,7 @@ function simulate(dt){
   if (typeof officeTick === 'function') officeTick();
   if (typeof ev10Tick === 'function') ev10Tick();   // v19.11：挖角、前代晚年、防衛戰、重播   // v19.10：施工、助理、採集工、情報   // v19.9：跑業務回來、搶客人、採購單
   if (!offline && typeof lifeHour === 'function') lifeHour(h, hr);   // v17.102：每天一件小事、半天、相簿   // v17.87：收工後的休閒；v17.90：抓小偷
-  if (S.evening) { if (S.evening.day !== dk() || offline) S.evening = null; else if (hr >= S.evening.at && S.evening.lines.length) { say(S.evening.lines.shift()); S.evening.at = hr + .4; } }
+  if (S.evening) eveSay(h, hr);
   if ((mPhase(h) === 'camp' || h.act === 'post') && hr >= 18.5 && hr < 23 /* v22.42（檢查員）：加班到半夜才到小屋，小攤不開 */ && postIn(h) && h.postBuy !== dk() && typeof postStall === 'function') { h.postBuy = dk(); postStall(h); }   // v19.16：據點小攤
   if (!offline && mPhase(h) === 'camp' && hr >= 19.5 && hr < 22 && !(h.mission && h.mission.nite) && (!postZ(h) || postIn(h)) && !(typeof mcTent === 'function' && mcTent(h)) /* v22.48：帳篷那晚 mcamp.js 自己說 */ && h.campMsg !== dk()) { h.campMsg = dk(); if (chance(.6)) say(campLine(h)); }
   if (S.tev && hr >= S.tev.at) { const e = TEV.find(x => x.k === S.tev.k); S.tev = null; if (e && !offline && e.cond(h)) { try { e.fire(h); } catch (err) { console.error(err); } renderAll(); } }

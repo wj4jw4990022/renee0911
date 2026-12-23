@@ -51,7 +51,7 @@ function safeDay(){ Object.keys(S.safe || {}).forEach(z => { const s = S.safe[z]
   { const M = S.mat = S.mat || {}; let n = 0; Object.keys(s.bag).forEach(k => { if (!(M[k] > 0) && matUsed() >= matCap()) return; M[k] = (M[k] || 0) + s.bag[k]; n += s.bag[k]; delete s.bag[k]; });
     if (n) { const fee = 5 + +z * 5; S.gold -= fee; finAdd('svc', -fee, '驛站送素材'); } } }); }
 // 年度總結、月報（⑤記帳月報）
-const FIN_N = { cut:'委託報酬', hunt:'打怪抽成', treat:'請他吃喝、送禮', merc:'同行傭金', biz:'跑業務', ag:'事務所任務', mat:'賣素材', shop:'商店', svc:'工錢、跑腿', care:'幫他付房租、零用錢', smith:'鐵匠、加工', upkeep:'設施維護、開銷', cbrent:'王都分部房租', cbopen:'王都分部開張費', pay:'勇者薪酬', wage:'採集工薪水', office:'蓋設施', loan:'借錢', heal:'還神官', cure:'神官救治', recycle:'回收', trav:'車費', pot:'藥水' /* §D3-3b v23.09 */, other:'其他' };
+const FIN_N = { cut:'委託報酬', hunt:'打怪抽成', treat:'請他吃喝、送禮', merc:'同行傭金', biz:'跑業務', ag:'事務所任務', mat:'賣素材', shop:'商店', svc:'工錢、跑腿', care:'幫他付房租、零用錢', smith:'鐵匠、加工', upkeep:'設施維護、開銷', cbrent:'王都分部房租', cbopen:'王都分部開張費', pay:'勇者薪酬', wage:'採集工薪水', office:'蓋設施', loan:'借錢', heal:'還神官', cure:'神官救治', recycle:'回收', trav:'車費', pot:'藥水' /* §D3-3b v23.09 */, evi:'突發收入', evo:'突發支出', other:'其他' };
 function yearSum(){ const L = (S.finH || []).slice(-12), inc = L.reduce((a, x) => a + Object.values(x.c || {}).filter(v => v > 0).reduce((s, v) => s + v, 0), 0), out = L.reduce((a, x) => a + Object.values(x.c || {}).filter(v => v < 0).reduce((s, v) => s - v, 0), 0);
   S.yearRep = S.yearRep || []; S.yearRep.push({ y:Math.floor(S.day / 12), inc, out, g:S.gold, lv:H().lv, who:'' });
   return S.yearRep[S.yearRep.length - 1]; }   // 年結只留一筆（開發者 12/15「依建議」）：動態不再另寫「你整理了今年的帳」，數字交給年終那一筆（monthcard.js yearEnd）用
@@ -112,7 +112,7 @@ function ladderPop(all){ const r = rankOf(), nx = r + 1, bk = '<button class="sm
 function achPop(){ const got = S.ach || {}; ofPop(`<div class="pb ofc mtb">${ACH.map(a => `<div><span>${got[a.k] ? '✓' : '？'}</span><b>${esc(a.n)}${got[a.k] ? `（${esc(got[a.k].who || '')}）` : ''}</b></div>`).join('')}</div>`, '事務所的成就', '金牌'); }
 // ================= 收支（K4-3e 甲） =================
 // §A5-月 87-15（開發者 12/20）：帳目表每一行底下掛明細（現在只有鐵匠記：每筆強化、打造、加工各多少）
-const finRows = (c, dt, ks) => ks.flatMap(k => [[FIN_N[k] || k, '', c[k]], ...(k === 'smith' ? dt || [] : []).filter(x => x.k === k && Math.round(x.v)).map(x => [`・${esc(x.t)}${x.n > 1 ? ` ×${x.n}` : ''}`, '', x.v, 1])]);
+const finRows = (c, dt, ks) => ks.flatMap(k => [[FIN_N[k] || k, '', c[k]], ...(['smith', 'evi', 'evo'].includes(k) ? dt || [] : []).filter(x => x.k === k && Math.round(x.v)).map(x => [`・${esc(x.t)}${x.n > 1 ? ` ×${x.n}` : ''}`, '', x.v, 1])]);
 function moneyView(){ const y = Math.floor(S.day / 12), H0 = (S.finH || []).filter(x => Math.floor(x.d / 12) === y), cur = Object.assign({}, S.finM || {}), net0 = Object.values(cur).reduce((a, v) => a + v, 0), oth = Math.round(S.gold - (S.finG0 ?? S.gold) - net0); if (oth) cur.other = (cur.other || 0) + oth;   /* v21.26（試玩報告）：對話裡花的錢月底才補進「其他」，這個月的帳先算進來，月初的數字才對 */ const net = Math.round(net0 + oth);
   const io = c => [Object.values(c || {}).filter(v => v > 0).reduce((a, v) => a + v, 0), -Object.values(c || {}).filter(v => v < 0).reduce((a, v) => a + v, 0)];
   const bars = Array.from({ length:12 }, (_, m) => { const e = H0.find(x => x.d % 12 === m), c = e ? e.c : m === S.day % 12 ? cur : null; return c ? io(c) : null; }), mx = Math.max(1, ...bars.filter(Boolean).flat());

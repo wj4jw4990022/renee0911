@@ -314,7 +314,7 @@ function step2(){
   const quick = h.quick; h.quick = 0;   // 上一隻剛倒、提早開始的交手：小爆炎還沒好
   if (br === 'fire' && L30 && !quick && n % 2 === 1 && use(L45 ? '隕石' : '爆炎')) { hit(L45 ? 1.6 : .8); splash(s.atk * (L45 ? 1.6 : .8) * 1.15 * .5, nearby().slice(0, 1)); }   // 爆炎、隕石：炸到旁邊一隻（一半傷害）
   if (br === 'hunter' && (FIRED['箭雨'] || FIRED['暴風箭雨'])) splash(s.atk * .8 * (L45 ? 4 : 2) * .5);   // 箭雨：旁邊的也被射到
-  if (br === 'rogue' && L45 && S.gold >= 20 / TEMPO && tryUse(3, '金錢鏢')) { S.gold -= 20 / TEMPO; hit(3); }
+  if (br === 'rogue' && L45 && S.gold >= 20 / TEMPO && tryUse(3, '金錢鏢')) { S.gold -= 20 / TEMPO; finEv(-20 / TEMPO, '丟出去的金錢鏢'); hit(3); }
   if (m.poi && br === 'fire' && m.mhp > 0) m.mhp -= m.mmax * .025 / asp / TEMPO;   // 毒霧
   let k = 0, combo = 0, dead = false;
   // v18.2（21:30 開發者：打到旁邊的怪很不自然）：打倒就停，沒揮完的換成時間——下一次交手提早開始（h.credit），收入照模擬
@@ -364,7 +364,7 @@ function step2(){
       const fr = d / s.hp; h.hp -= fr; fx.took.push({ d:Math.max(1, Math.round(d)), blk, crit:mcr && !blk ? 1 : 0 }); fx.hurt = 1;
       if (!(br === 'priest' && L30) && ((MO.fx === 'spore' && chance(.2)) || (MO.fx === 'venom' && chance(.3)))) h.poison = PZ(MO.fx === 'spore' ? 4 : 6, MO.fx === 'spore' ? .015 : .02);
       if (MO.fx === 'freeze' && chance(.2)) h.frozen = 2;
-      if (MO.fx === 'steal' && chance(.1 / TEMPO)) { const g = ri(1, 3); S.gold = Math.max(0, S.gold - g); }
+      if (MO.fx === 'steal' && chance(.1 / TEMPO)) { const g = Math.min(ri(1, 3), Math.max(0, S.gold)); S.gold -= g; finEv(-g, '被怪偷走'); }
     }
     if (H().act !== 'hunt') return;
   }
@@ -493,7 +493,7 @@ function buyGear(slot){ const h = H(), eq = eqOf(h), G = gDef(h, slot); if (!G) 
 const RARE_ROLL = [null, [2, 4], [4, 7], [5, 8]];
 function dropRare(h, minR, src){
   const eq = eqOf(h), slots = ['body', ...GSLOTS].filter(s => s === 'body' || gDef(h, s)), slot = pick(slots), it = eq[slot];
-  const r = Math.min(3, minR + (chance(.25) ? 1 : 0)); if ((it.r || 0) >= r) { const g = 200 * r * (1 + (it.m || 0)); S.gold += g; ev('good', '戰利品', `${src}撿到一件稀有裝備，比身上的差，賣了 ${fmt(g)} 金`); return; }
+  const r = Math.min(3, minR + (chance(.25) ? 1 : 0)); if ((it.r || 0) >= r) { const g = 200 * r * (1 + (it.m || 0)); S.gold += g; finEv(g, '賣掉撿到的裝備'); ev('good', '戰利品', `${src}撿到一件稀有裝備，比身上的差，賣了 ${fmt(g)} 金`); return; }
   const ks = ['df', 'aspd', 'hit', 'cri', 'eva', 'reg', 'hpp'], n = r === 3 ? 2 : 1, x = [];
   for (let i = 0; i < n; i++) { const k = pick(ks.filter(k => !x.some(e => e[0] === k))), [a, b] = RARE_ROLL[r]; x.push([k, ri(a, b)]); }
   eq[slot] = { m:it.m || 0, r, x };
@@ -721,7 +721,7 @@ function mStep(){
   if (h.cls === 'mage' && tryUse(4, '火球')) hit(1.5, false);
   if (br === 'fire' && L30 && n % 2 === 1 && use(L45 ? '隕石' : '爆炎')) { hit(L45 ? 1.6 : .8); spl(s.atk * (L45 ? 1.6 : .8) * 1.15 * .5); }
   if (br === 'hunter' && (FIRED['箭雨'] || FIRED['暴風箭雨'])) spl(s.atk * .8 * (L45 ? 4 : 2) * .5);
-  if (br === 'rogue' && L45 && S.gold >= 20 / TEMPO && tryUse(3, '金錢鏢')) { S.gold -= 20 / TEMPO; hit(3); }
+  if (br === 'rogue' && L45 && S.gold >= 20 / TEMPO && tryUse(3, '金錢鏢')) { S.gold -= 20 / TEMPO; finEv(-20 / TEMPO, '丟出去的金錢鏢'); hit(3); }
   if (L.poi && br === 'fire') L.mhp -= cur.hp * .025 / asp / TEMPO;   // 毒霧
   let k = 0, combo = 0;
   while (L.mhp > 0 && k < sw) { k++; qN = k >= 2 ? 1 : 0; let mul = mult, cr = null;

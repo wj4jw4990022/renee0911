@@ -59,7 +59,8 @@ const stImg = (k, px = 36) => ST_ART.has(k) ? `<img class="stim" src="${ST_ART.i
 // 每題三個選項：0 追真相、1 顧安全、2 留一手。ev＝這章帶回的證物（照選的那個）；cl＝記進案件簿的一句線索
 const ST_PATH = ['追真相', '顧安全', '留一手'];
 const ST_LIKE = { vil:[0, 0, -3], mer:[-3, 2, 0], under:[-3, 0, 3], out:[3, 0, 0], noble:[0, 3, 0], guild:[3, 0, -2] };   // 委託人喜好：交情小動
-const stRec = () => { const h = H(), W = S.wall || [], sad = W.filter(w => !w.happy).length, f = (h.st || {}).forced || 0;
+const stSad = w => typeof w.happy === 'number' ? w.happy < 40 : !w.happy;   // 難過離開：幸福分數不到 40，跟歷代頁標紅的一樣（方絢 12/23「可以」；以前只有 0 分才算）
+const stRec = () => { const h = H(), W = S.wall || [], sad = W.filter(stSad).length, f = (h.st || {}).forced || 0;
   let s = (h.trust >= 70 ? 1 : 0) + (sad <= 1 ? 1 : 0) - (f >= 10 ? 1 : 0) - (sad >= 3 ? 1 : 0) - (h.trust < 40 ? 1 : 0); return { s, sad, f, n:W.length }; };
 const stRecTxt = () => { const r = stRec(); return `硬排他去危險的地方 ${r.f} 次、送走 ${r.n} 位勇者、其中 ${r.sad} 位是難過離開的`; };
 const stLedger = () => { const W = S.wall || []; return W.length ? W.slice(-3).map(w => `「第 ${w.gen} 代・${w.name}」`).join('、') : `「第 ${H().gen} 代・${H().name}」`; };
@@ -88,16 +89,16 @@ const STORY = {
     ch:[
       { n:'篷車殘骸', z:2, c:1, need:[['fam', 'mer'], ['cell', 2, 1]], wait:0,
         q:{ t:'老闆，篷車翻了，貨一件都沒少，只少了人。車底下有一個暗格，要撬開嗎？', o:['撬開來看', '不要碰，記下位置就好', '撬開，裡面的東西我先收著'], r:['暗格裡有一張貨單', '記下來了', '收好了，商會不會知道'],
-          ev:[['貨單'], ['貨單'], ['貨單']], cl:['貨單上寫：「貨物：一位，已付清」', '翻倒的篷車貨都還在', '暗格的東西只有你知道'] }, back:'貨單上寫著：「貨物：一位，已付清。」' },
+          ev:[['貨單'], ['貨單'], ['貨單']], evL:1 /* 選這個的，證物傍晚才拿到（金老闆派人撬開帶來） */, cl:['貨單上寫：「貨物：一位，已付清」', '翻倒的篷車貨都還在', '暗格的東西只有你知道'] }, back:'貨單上寫著：「貨物：一位，已付清。」' /* 有動畫：結尾的紀錄在 storyplay.js stvBack */ },
       { n:'沙地裡的腳印', z:2, c:3, need:[['cell', 2, 3]], wait:2,
-        q:{ t:'腳印往礦坑那邊去，中間有人被拖著走。前面有營火，要靠近嗎？', o:['靠過去聽他們說什麼', '繞開，先回來報告', '等他們睡了去翻行李'], r:['他們說要把人送去「最深處」', '回來了，營火那邊有好幾個人', '翻到一枚舊金幣'],
-          ev:[['舊王國金幣'], ['舊王國金幣'], ['舊王國金幣']], cl:['他們要把人送去「最深處」', '營火邊有好幾個人', '舊金幣跟鐵匠的客人付的一樣'] }, back:'那枚舊王國金幣，跟鐵匠說的那個客人付的一模一樣。' },
-      { n:'礦坑的貨倉', z:3, c:1, need:[['zone', 3]], wait:3,
-        q:{ t:'貨倉裡排著床，牆上記著每個人的名字和「累倒幾次」。其中一張床上的人還醒著，他求我帶他走。', o:['帶他走，問清楚', '不要惹事，先回來', '拿走他的名牌當證據'], r:['他說他以前也是勇者，經紀人一直排他出門', '我先回來了，他看著我走', '名牌拿到了'],
-          ev:[['床頭名牌'], ['床頭名牌'], ['床頭名牌']], cl:() => [`那個人說，他的經紀人一直排他出門${(S.wall || []).some(w => !w.happy) ? '……名單裡有一個是你以前帶過的' : ''}`, '貨倉裡排滿了床', '名牌上的名字你可能認得'] }, back:'「閉著的眼睛」把累壞的勇者偷偷載走，說是讓他們休息。' },
+        q:{ t:'腳印往礦坑那邊去，中間有人被拖著走。前面有營火，要靠近嗎？', o:['靠過去聽他們說什麼', '繞開，先回來報告', '等他們睡了去翻行李'], r:['他們說要把人送去「最深處」', '繞開了，營火那邊有好幾個人', '翻到一枚舊金幣'],
+          ev:[['舊王國金幣'], ['舊王國金幣'], ['舊王國金幣']], cl:() => ['他們要把人送去「最深處」', '營火邊有好幾個人，拖痕旁邊掉了一枚舊金幣', stvCoin() ? '舊金幣跟鐵匠的客人付的一樣' : '行李裡有一枚早就不能用的舊金幣'] }, back:'那枚舊王國金幣，跟鐵匠說的那個客人付的一模一樣。' },
+      { n:'礦坑的貨倉', z:3, c:1, need:[['cell', 3, 1]], wait:3,
+        q:{ t:'貨倉裡排著床，牆上記著每個人的名字和「累倒幾次」。其中一張床上的人還醒著，他求我帶他走。', o:['帶他走，問清楚', '不要惹事，先回來', '拿走他的名牌當證據'], r:['我把他帶出來了，等他喝口熱湯再問', '我走了，他一直看著我', '名牌拿到了'],
+          ev:[['床頭名牌'], ['床頭名牌'], ['床頭名牌']], cl:() => [`那個人說，他的經紀人一直排他出門${stvTag() ? `。名牌上寫著${stvTag()}，是你以前帶過的` : ''}`, '那個人把床頭的名牌塞給他，請他帶出去', stvTag() ? `名牌上寫著${stvTag()}，是你以前帶過的` : '名牌上的字被磨掉了，只看得出「勇者」'] }, back:'「閉著的眼睛」把累壞的勇者偷偷載走，說是讓他們休息。' },
       { n:'最後一班車', z:3, c:3, need:[['cell', 3, 3]], wait:3, last:1,
         q:{ t:'一班篷車正要載人離開，車上的人是自己願意走的。有個人說他以前也是勇者。', o:['問他為什麼要走', '不要打擾他們', '偷偷在車上做記號'], r:['他說：「經紀人只看得到我能賺多少。」', '我讓他們先過去了', '記號做好了'], ev:[[], [], []], cl:['坐車的勇者不想回去', '你讓他們走了', '你在車上做了記號'] },
-        q2:{ t:'車要開了。老闆，要攔下來嗎？', o:['攔下來，問出他們要去哪', '讓車走，跟商會照常做生意', '讓車走，之後再追蹤'], r:['問出來了：他們要去「最深處」。但坐車的人不全然感謝我', '車走了。金老闆私下多給了一筆錢', '記號會告訴我們車去哪'],
+        q2:{ t:'車要開了。老闆，要攔下來嗎？', o:['攔下來，問出他們要去哪', '讓車走，跟商會照常做生意', '讓車走，之後再追蹤'], r:['問出來了：他們要去「最深處」。但坐車的人不全然感謝我', '車走了。金老闆說你很懂規矩', '記號會告訴我們車去哪'],
           ev:[[], [], []], cl:['車要去「最深處」', '商會很滿意', '你可以追蹤那班車'], inf:[0, 0, 3] } } ] },
   under:{ n:'雙面人', who:'情報販子灰鼠', tr:'兩面硬幣', start:'灰鼠在酒館後面攔住你：「有人花大錢買你事務所的消息，想知道是誰嗎？」',
     ch:[
@@ -168,7 +169,7 @@ const ST_END = { vil:['當面揭穿', '平安收場', '留一手'], mer:['攔下
 function stS(k){ S.story = S.story || {}; const h = H(); let s = S.story[k];
   if (!s || s.gen !== h.gen) { const ends = s ? s.ends || [] : [], b = s && s.bk; s = S.story[k] = { gen:h.gen, ch:0, ans:[], ev:[], cl:[], next:0, on:0, ends }; if (b) stFlush(b, '上一位勇者留下的：'); } return s; }
 // §故-2-3-演：結局的紀錄和改送的錢等演完才給；還沒看就換了勇者，換人時補上，不會不見
-function stFlush(b, pre = ''){ if (b.g) S.gold += b.g; (b.ms || []).forEach(([a, n, t]) => ev(a, n, pre + t)); b.g = 0; b.ms = []; }
+function stFlush(b, pre = ''){ if (b.g) { S.gold += b.g; finEv(b.g, '故事的謝禮'); } (b.ms || []).forEach(([a, n, t]) => ev(a, n, pre + t)); b.g = 0; b.ms = []; }
 const stT = (k, v) => !!(S.stTr && S.stTr[k] === v);   // 拿到的寶物版本（每條一個，最新那次結局決定）
 const stTxt = x => typeof x === 'function' ? x() : x;
 function stNeedTxt(k, c){ const h = H(), L = [];
@@ -182,7 +183,7 @@ function stNeedTxt(k, c){ const h = H(), L = [];
 function stTick(){ if (!S) return; const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   for (const k in STORY) { const s = stS(k), D = STORY[k], c = D.ch[s.ch]; if (c && !s.op && !s.dq && !s.bk) { S.offers = S.offers.filter(o => !(o.story && o.story.k === k && (o.story.ch !== s.ch || !s.on)));   /* 上一代「先收著」留在板上的舊委託收掉，不會重複 */ if (c.z >= 0) s.on = stHas(k, s.ch) ? 1 : 0; }   /* 委託不見了（事務所被收購、公會冷凍、清空排程）：下次再送來 */ if (!c || s.on || s.bk /* 上一章的結尾還沒演 */ || S.day < (s.next || 0) || stNeedTxt(k, c).length) continue;
     s.on = 1; s.cur = [];
-    if (s.sn !== s.ch + 1 && typeof stvHas === 'function' && stvHas(k, s.ch)) { stvStart(s); continue; }   // §故-2-3-演：這章有動畫，等你點鐵匠鋪
+    if (s.sn !== s.ch + 1 && typeof stvHas === 'function' && stvHas(k, s.ch)) { stvStart(k, s); continue; }   // §故-2-3-演：這章有動畫，等你點鐵匠鋪或事務所
     if (s.ch === 0 && !s.sn) { ev('good', '故事', D.start); }
     if (c.z < 0) { stAsk(k, 0); continue; }
     stOffer(k, s.ch); ev('good', '故事', `${D.who}派人送來「${D.n}・第 ${s.ch + 1} 章：${c.n}」，在委託板上`); }
@@ -192,7 +193,7 @@ function stOffer(k, ch){ const D = STORY[k], c = D.ch[ch], o = bzOffer(k, 1, c.z
 // 這題有哪些選項：最後一章的最後一題，看前面累積的走向
 function stIdx(s, c, si){ const n = i => (s.ans || []).concat(s.cur || []).filter(a => a === i).length; return [0, 1, 2].filter(i => !(si && c.last && !c.final) || i === 1 || n(i) >= 2); }
 // 現場停下來傳訊息問你（每章 1 次，最後一章 2 次）
-function stAsk(k, si){ const s = stS(k), D = STORY[k], c = D.ch[s.ch], Q = si ? c.q2 : c.q, h = H(); if (!Q) return; if (typeof stvHas === 'function' && stvHas(k, s.ch)) { stvNest(); return; }   // §故-2-3-演
+function stAsk(k, si){ const s = stS(k), D = STORY[k], c = D.ch[s.ch], Q = si ? c.q2 : c.q, h = H(); if (!Q) return; if (typeof stvHas === 'function' && stvHas(k, s.ch)) { stvNest(k); return; }   // §故-2-3-演
   const idx = stIdx(s, c, si);
   const no = {}; idx.forEach(i => { const r = stRefuse(h, i); if (r) no[i] = r; }); if (Object.keys(no).length >= idx.length) delete no[1];
   ask('story', stTxt(Q.t), idx.map(i => Q.o[i]), { k, ch:s.ch, si, idx, no, st:`${D.n}・第 ${s.ch + 1} 章` }, 1); }
@@ -210,8 +211,8 @@ QH.story = function(a, d){ const h = H(), k = d.k, s = stS(k), D = STORY[k], c =
   let i = a >= 0 ? d.idx[a] : stAuto(h, d.idx, d.no || {}); if (d.no && d.no[i]) i = stAuto(h, d.idx, d.no);
   if (a >= 0 && d.no && d.no[d.idx[a]]) say(d.no[d.idx[a]]);
   const Q = d.si ? c.q2 : c.q; s.cur = s.cur || []; s.cur.push(i);
-  let r = stTxt(Q.r)[i]; if (r && k === 'vil' && d.si && i === 1 && stvHas(k, d.ch)) r = r.split('。')[0]; if (r && !(c.final && d.si)) say(r);   // §故-2-3-演：鐵匠那半句等回到鐵匠鋪才說
-  if (i === 0 && h.mission && (h.mission.story || c.z < 0)) { h.hp = Math.max(.2, (h.hp ?? 1) - .15); adj('stress', 5); }
+  let r = stTxt(Q.r)[i]; if (r && d.si && i === 1 && typeof stvHas === 'function' && stvHas(k, d.ch)) r = r.split('。')[0]; if (r && !(c.final && d.si)) say(r);   // §故-2-3-演：鐵匠、金老闆說的那半句等回到村子才演
+  if (i === 0 && h.mission && (h.mission.story && h.mission.story.k === k /* 補問這條時他可能正在打別條 */ || c.z < 0)) { h.hp = Math.max(.2, (h.hp ?? 1) - .15); adj('stress', 5); }
   if (i === 1) adj('stress', -2);
   if (i === 2) S.infamy = (S.infamy || 0) + 1;
   const lk = (ST_LIKE[k] || [])[i]; if (lk) bzS(k).a = clamp(bzS(k).a + lk, 0, 100);
@@ -230,7 +231,7 @@ function stDone(k, win){ const h = H(), s = stS(k), D = STORY[k], c = D.ch[s.ch]
   [c.q, c.q2].forEach((Q, j) => { if (!Q || cur[j] == null) return; const i = cur[j];
     (Q.ev[i] || []).forEach(e => { if (!s.ev.includes(e)) s.ev.push(e); }); const cl = stTxt(Q.cl)[i]; if (cl) s.cl.push({ ch:s.ch, t:cl, p:i }); if (Q.inf && Q.inf[i]) S.infamy = (S.infamy || 0) + Q.inf[i]; if (Q.fam && Q.fam[i]) bzS(k).a = clamp(bzS(k).a + Q.fam[i], 0, 100); });
   s.ans.push(...cur); s.cur = []; s.on = 0; if (S.qq) S.qq = S.qq.filter(q => q.key !== 'story' || !q.data || q.data.k !== k);   // 這章做完了，還沒問到的不再問
-  if (typeof stvHas === 'function' && stvHas(k, s.ch)) s.bk = { c:s.ch, i:cur[c.last ? 1 : 0], d:dk(), off:s.off || offline ? 1 : 0, wt:stWt(k, s.ch + 1) }, s.off = 0; else if (c.back) ev('good', '故事', stTxt(c.back)); if (c.after && !s.bk) setTimeout(() => { if (!offline) ev('warn', '故事', c.after); }, 3000);
+  if (typeof stvHas === 'function' && stvHas(k, s.ch)) s.bk = { c:s.ch, i:cur[c.last ? 1 : 0], d:dk(), off:s.off || offline ? 1 : 0, wt:stWt(k, s.ch + 1), sm:stvCoin() ? 1 : 0 }, s.off = 0, stvQue(s); else if (c.back) ev('good', '故事', stTxt(c.back)); if (c.after && !s.bk) setTimeout(() => { if (!offline) ev('warn', '故事', c.after); }, 3000);
   if (c.warn && stRec().s <= -1) ev('bad', '警告', `${D.who}說：「他一直在看你怎麼對待勇者。再這樣下去，他會來帶走${h.name}。」`);
   if (c.last) { stEnd(k); return; }
   s.ch++; s.next = S.day + stWt(k, s.ch); renderAll(); }   // v22.16：情報站 4 級線索櫃，下一章等一半
@@ -242,7 +243,7 @@ function stEnd(k){ const h = H(), s = stS(k), D = STORY[k], c = D.ch[s.ch]; let 
   out(e === 1 && c.final ? 'bad' : 'good', '結局', `「${D.n}」結局：${ST_END[k][e]}。${t}`); if (!offline && !b) say(e === 1 && c.final ? '……老闆，對不起' : pickS(['結束了……吧', '這件事我會一直記得', '原來是這樣']));
   logLife(`走完故事「${D.n}」${b ? '' : `（${ST_END[k][e]}）`}`);
   const eff = ST_TR[k][e]; S.stTr = S.stTr || {}; S.stTrSeen = S.stTrSeen || {}; const seen = S.stTrSeen[k] = S.stTrSeen[k] || [];
-  if (eff) { if (seen.includes(e)) { const g = 400 * (Math.max(0, c.z) + 1); if (b) b.g = g; else S.gold += g; out('good', '故事', `這個結局以前走過了，${D.who}改送 ${fmt(g)} 金`); }
+  if (eff) { if (seen.includes(e)) { const g = 400 * (Math.max(0, c.z) + 1); if (b) b.g = g; else { S.gold += g; finEv(g, '故事的謝禮'); } out('good', '故事', `這個結局以前走過了，${D.who}改送 ${fmt(g)} 金`); }
     else { const had = S.stTr[k] != null; seen.push(e); S.stTr[k] = e; if (b) b.x = eff; out('good', '寶物', `拿到「${D.tr}」${had ? '（換成新的效果）' : ''}：${eff}`); if (k === 'guild' && e === 0) h.trust = Math.min(100, h.trust + 10); } }
   if (c.final && e === 1) setTimeout(() => { try { die(`被第一位勇者帶走了`, 'left'); } catch (x) {} }, 2500);
   renderAll(); }
@@ -254,12 +255,13 @@ const stPause = h => !!(S.q && S.q.key === 'story' && h && h.mission && h.missio
 
 // ---------- 案件簿（故-3-3 甲：上面證物格、下面各章一行） ----------
 function stView(k){ const D = STORY[k], s = stS(k), h = H(); let ends = s.ends || [];
-  const evs = s.ev.slice(0, 8), slots = Math.max(5, evs.length);
+  const late = s.bk && !D.ch[s.bk.c || 0].last && D.ch[s.bk.c || 0].q.evL === s.bk.i ? D.ch[s.bk.c].q.ev[s.bk.i] : [];   // §故-2-3-演：傍晚才看到的證物先不擺
+  const evs = s.ev.filter(e => !late.includes(e)).slice(0, 8), slots = Math.max(5, evs.length);
   const evRow = `<div class="pb ns stev">${Array.from({ length:slots }, (_, i) => evs[i] ? `<span class="stec" title="${esc(evs[i])}">${stImg(evs[i], 36)}<small>${esc(evs[i])}</small></span>` : `<span class="stec off">${IC('問號', 2, 1)}<small>？</small></span>`).join('')}</div>`;
   const pe = s.bk ? s.bk.c || 0 : -1, pl = pe >= 0 && D.ch[pe].last;   // §故-2-3-演：結尾還沒演，那一章先不打勾、不寫線索和結局
   const rows = D.ch.map((c, i) => { const done = i < s.ch && i !== pe, cur = pe >= 0 ? i === pe : i === s.ch && s.ch < D.ch.length, cl = s.cl.filter(x => x.ch === i).map(x => x.t).join('；');
     if (done) return `<div class="pb ns strw ok"><b>✓ 第 ${i + 1} 章　${esc(c.n)}</b><small>${esc(cl || '—')}</small></div>`;
-    if (cur) { const miss = stNeedTxt(k, c), wt = Math.max(0, (s.next || 0) - S.day), tx = s.dq ? `${h.name}有事要跟你說` : s.op || s.bk ? `${stvWho()}在等你，點一下${stvAt() === 'office' ? '事務所' : '鐵匠鋪'}` : s.on ? '委託已經送來，在委託板上' : [...miss, wt ? `再等 ${wt} 個月` : ''].filter(Boolean).join('、') || '快了';
+    if (cur) { const miss = stNeedTxt(k, c), wt = Math.max(0, (s.next || 0) - S.day), tx = s.dq ? `${h.name}有事要跟你說` : s.op || s.bk ? `${stvWho(k)}在等你，點一下${stvAt(k) === 'office' ? '事務所' : '鐵匠鋪'}` : s.on ? '委託已經送來，在委託板上' : [...miss, wt ? `再等 ${wt} 個月` : ''].filter(Boolean).join('、') || '快了';
       return `<div class="pb ns strw now"><b>第 ${i + 1} 章　${s.ch || s.on ? esc(c.n) : '？？？'}</b><small>${esc(tx)}</small></div>`; }
     return `<div class="pb ns strw lock"><b>第 ${i + 1} 章　？？？</b><small>${esc(i === D.ch.length - 1 ? '最後會怎麼樣，看你一路怎麼選' : '還沒解開')}</small></div>`; }).join('');
   const tr = S.stTr && S.stTr[k] != null && !(pl && s.bk.x) ? `<div class="pb ns strw tr">${stImg(D.tr, 36)}<div><b>${esc(D.tr)}</b><small>${esc(ST_TR[k][S.stTr[k]])}</small></div></div>` : '';

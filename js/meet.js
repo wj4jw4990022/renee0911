@@ -104,6 +104,7 @@ function meZz(g, x, y, now){ const k = Math.floor(now / 250) % 3; g.fillStyle = 
 function meKnock(g, now){ if (Math.floor(now / 350) % 2 === 0) { g.fillStyle = '#f7c94a'; g.font = '9px Cubic11, sans-serif'; g.fillText('叩叩', 26, 26); }
   meR(g, 53, 16, 5, 12, MEINK); meR(g, 54, 17, 3, 7, '#f7c94a'); meR(g, 54, 25, 3, 2, '#f7c94a'); }
 const meLie = (g, me, now) => { drawSprite(g, me, 60, 37, true, now, { moving:false, noEmo:true }); meRM(g, 'blk_rent', 62, 42); };
+const meOut = () => S.agOut && !(LFE && LFE.k === 'first');   // v23.13：談案子談到一半回門口接新人，這格就畫空的桌子
 function meCard(now){ const c = $('meSc'); if (!c || offline) return; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 180, 62);
   const q = S.q, v = q ? qWho(q) : null, vis = v && !v.hero && v.p;
   if (q !== QV.q) { QV.q = q; QV.t0 = now; }
@@ -111,9 +112,9 @@ function meCard(now){ const c = $('meSc'); if (!c || offline) return; const g = 
   const t = meText(now), te = $('meT2'); if (te && te.textContent !== t) te.textContent = t;
   let fx = null;   // 蓋在夜色上面的字（Zz、叩叩）
   try {
-    if (S.agOut && !vis && typeof agAnim === 'function') { if (!ME.ag) { ME.ag = document.createElement('canvas'); ME.ag.width = 100; ME.ag.height = 54; }   // v21.00：你出門時，左上這格畫原本右下小窗那段（走出事務所、搭車、進公會坐下來談）
+    if (meOut() && !vis && typeof agAnim === 'function') { if (!ME.ag) { ME.ag = document.createElement('canvas'); ME.ag.width = 100; ME.ag.height = 54; }   // v21.00：你出門時，左上這格畫原本右下小窗那段（走出事務所、搭車、進公會坐下來談）
       if (agAnim(ME.ag)) { g.save(); g.translate(-2, 62 - 54 * 1.82 + 6); g.scale(1.82, 1.82); g.drawImage(ME.ag, 0, 0); g.restore(); return; } }
-    if (S.agOut && !vis) { g.fillStyle = '#a8d8f0'; g.fillRect(0, 0, 180, 40); g.fillStyle = '#7cbf5a'; g.fillRect(0, 36, 180, 8); g.fillStyle = '#c8a878'; g.fillRect(0, 44, 180, 18);
+    if (meOut() && !vis) { g.fillStyle = '#a8d8f0'; g.fillRect(0, 0, 180, 40); g.fillStyle = '#7cbf5a'; g.fillRect(0, 36, 180, 8); g.fillStyle = '#c8a878'; g.fillRect(0, 44, 180, 18);
       g.save(); g.translate(90, 56); g.scale(1.8, 1.8); drawSprite(g, bossP(), 0, 0, false, now, { moving:true, noEmo:true }); g.restore(); return; }
     if (typeof cbMe === 'function' && cbMe() && !(wz && !vis)) { g.save(); g.translate(-2, 62 - 54 * 1.82 + 6); g.scale(1.82, 1.82); fx = cbMeCard(g, now, vis, v, ME.bed, now - ME.t0 < ME_WALK ? (now - ME.t0) / ME_WALK : -1); g.restore(); const hr = hourOf() % 24; if (hr >= 19 || hr < 6) { g.fillStyle = `rgba(20,24,60,${ME.bed ? .4 : .28})`; g.fillRect(0, 0, 180, 62); } if (fx) { g.save(); g.translate(-2, 62 - 54 * 1.82 + 6); g.scale(1.82, 1.82); meZz(g, 74, 16, now); g.restore(); } return; }   // §A2-5-1：你住在王都分部
     g.save(); g.translate(-2, 62 - 54 * 1.82 + 6); g.scale(1.82, 1.82);

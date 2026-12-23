@@ -224,7 +224,7 @@ function elderWill(e, w, h){ const fam = (e.mate && npc(e.mate) && npc(e.mate).a
   if (fam) { ev('', '前代', `${e.name}的遺產留給了家人${pupil ? `，武器留給了徒弟${h.name}` : '，武器放在紀念碑前'}`); return; }
   if ((e.trust0 ?? 50) < 60) { ev('', '前代', `${e.name}的遺產照他的意思捐給了神殿，武器放在紀念碑前`); return; }
   if (pupil) { h.wallet += amt; ev('good', '前代', `${e.name}把遺產 ${fmt(amt)} 金和武器都留給了徒弟${h.name}`); return; }
-  if (chance(.5)) { S.gold += amt; finAdd('other', amt); ev('good', '前代', `${e.name}把遺產 ${fmt(amt)} 金留給了事務所，說「拿去給下一個傻瓜買藥水」`); }
+  if (chance(.5)) { S.gold += amt; finEv(amt, '前代留下的遺產'); ev('good', '前代', `${e.name}把遺產 ${fmt(amt)} 金留給了事務所，說「拿去給下一個傻瓜買藥水」`); }
   else { repAdd(4, `${e.name}把遺產捐給孤兒院`); ev('good', '前代', `${e.name}把遺產捐給了孤兒院，大家都說${agName()}事務所帶出來的人真好（口碑 +4）`); } }
 // 新勇者做大事時，住村裡的前代來祝賀（每位隔 3 個月以上）
 function elderCheer(what){ const h = H(); if (!h || offline) return; const e = (S.npcs || []).find(n => n.role === 'elder' && n.alive && !n.ill && S.day - (n.cheerD ?? -99) >= 3); if (!e) return;
@@ -247,7 +247,7 @@ function ev10After(h, o, win){
   if (o.rookie) { if (win) { remember('duelWin', { n:o.rookie }); logLife(`擊敗來挑戰的新人${o.rookie}`); if (chance(.3) && !S.pupil) { S.pupilWant = o.rookie; ev('good', '新秀挑戰', `${o.rookie}輸了之後說想跟${h.name}學本事`); } }
     else { addFame(-40); const r = pick(S.rivals); if (r) { r.fame += 30; S.rvRookies = (S.rvRookies || []).concat(o.rookie); } ev('bad', '新秀挑戰', `${h.name}輸給了新人${o.rookie}，${o.rookie}被${r ? r.n : '別家'}簽走了`); logLife(`輸給新人${o.rookie}`); } }
   if (o.defW) { S.defPend = null; if (win) { S.npcs.forEach(n => { if (n.alive && !['rival', 'rival2'].includes(n.role)) n.aff = clamp(n.aff + 3, 0, 100); }); addFame(40); repAdd(5, '守住了村子'); ev('good', '防衛戰', `${h.name}在村口擋住了怪物潮，全村都在歡呼`); logLife('在村口擋住了怪物潮'); }
-    else { const loss = Math.max(defLoss(), Math.round(Math.max(0, S.gold) * .12)); S.gold -= loss; finAdd('other', -loss); repAdd(-6, '沒守住村子'); addFame(-40); ev('bad', '防衛戰', `沒擋住怪物潮，村子被破壞，重建花了 ${fmt(loss)} 金`); } } }
+    else { const loss = Math.max(defLoss(), Math.round(Math.max(0, S.gold) * .12)); S.gold -= loss; finEv(-loss, '沒守住村子的損失'); repAdd(-6, '沒守住村子'); addFame(-40); ev('bad', '防衛戰', `沒擋住怪物潮，村子被破壞，重建花了 ${fmt(loss)} 金`); } } }
 // ================= 每天 =================
 function ev10Tick(){ if (!S || !H()) return;
   if (S.poach && S.pchWk !== dk() && !['dead', 'retired', 'left', 'dying'].includes(H().act)) { S.pchWk = dk(); try { poachTick(H()); } catch (e) { console.error(e); } }   // v21.49（開發者 12/12 選甲）：挖角的等待照週算，每週看一次
