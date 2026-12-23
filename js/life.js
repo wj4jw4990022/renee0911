@@ -57,7 +57,7 @@ const DQ = [
   { id:'ride', am:1, c:h => h.act === 'hunt' && typeof horseOk === 'function' && horseOk(h), t:h => `今天想先騎${h.horse.name}出去兜一圈再上工`, o:['去吧', '直接上工'], def:0,
     r:[h => { h.horse.bond = Math.min(100, (h.horse.bond || 0) + 3); adj('mood', 3); h.lateStart = dk(); }, h => { adj('mood', -1); }] },
   { id:'hair', am:1, c:h => h.act !== 'mission' && chance(.25), t:() => '頭髮好長了，想去剪一下（15 金）', o:['去剪吧，我請', '你自己付', '留長也不錯'], def:1,   /* 89-30（方絢 12/23）：多一個「你自己付」，沒回也當這個（跟早餐一樣） */
-    r:[h => { if (S.gold >= 15) { S.gold -= 15; finAdd('treat', -15); adj('mood', 3); } }, h => { if ((h.wallet || 0) < 15) { adj('mood', -1); if (!offline) setTimeout(() => { if (H() === h) say(pickS(['錢包說不行……再留長一點好了', '……我翻了翻錢包。頭髮，你再長一下'])); }, 900); return; } h.wallet -= 15; adj('mood', 2); }, h => { adj('mood', hx(h, 'O') > .6 ? 2 : -1); }] },
+    r:[h => { if (S.gold >= 15) { S.gold -= 15; finAdd('treat', -15); adj('mood', 3); } else if (!offline) setTimeout(() => { if (H() === h) say('……事務所好像沒錢了'); }, 900); }, h => { if ((h.wallet || 0) < 15) { adj('mood', -1); if (!offline) setTimeout(() => { if (H() === h) say(pickS(['錢包說不行……再留長一點好了', '……我翻了翻錢包。頭髮，你再長一下'])); }, 900); return; } h.wallet -= 15; adj('mood', 2); }, h => { adj('mood', hx(h, 'O') > .6 ? 2 : -1); }] },
   { id:'lucky', am:1, c:h => h.act === 'hunt' && chance(.3), t:() => '今天感覺手氣很好！', o:['那就多打一點', '別得意忘形'], def:0,
     r:[h => { adj('mood', 2); adj('sta', -5); gainExp(expNeed(h.lv) * .03); }, h => { h.carefulNext = 1; adj('mood', -1); }] },
   { id:'fanmail', am:1, c:h => h.lv >= 5 && S.fame >= 50 && chance(.35), t:() => '收到粉絲的信了！要回信嗎？', o:['回吧', '太忙了，先放著', '我幫你回'], def:h => hx(h, 'X') > .5 ? 0 : 1,
@@ -133,8 +133,8 @@ QH.daily = function(i, d){
   if (d && d.id === 'stage') return stgAns(i, d);   // v21.54
   const h = H(), q = DQ.find(x => x.id === d.id); if (!q) return;
   const yes = i >= 0, def = typeof q.def === 'function' ? q.def(h) : q.def, k = yes ? i : def;
-  const pay2 = d.id === 'meal' || d.id === 'hair', treat = yes && pay2 && k === 0, own = yes && d.id === 'hair' && k === 1, short = yes && pay2 && k === 1 && (h.wallet || 0) < (d.id === 'hair' ? 15 : 20);   // 89-30：你請客不算拒絕他（也不會嘆氣）；剪頭髮叫他自己付，不加信任也不算拒絕；他付不出來時不再接一句開心的
-  if (yes) { if (own) ; else if (k === def || (treat && d.id === 'hair')) adj('trust', 1); else if (!treat) h.dqNo = (h.dqNo || 0) + 1; }   // 答應他想要的（他自己會選的那個）信任 +1；常拒絕他就比較少開口
+  const pay2 = d.id === 'meal' || d.id === 'hair', treat = yes && pay2 && k === 0, own = yes && d.id === 'hair' && k === 1, broke = treat && d.id === 'hair' && S.gold < 15, short = broke || yes && pay2 && k === 1 && (h.wallet || 0) < (d.id === 'hair' ? 15 : 20);   // 89-30：你請客不算拒絕他（也不會嘆氣）；剪頭髮叫他自己付，不加信任也不算拒絕；他付不出來時不再接一句開心的
+  if (yes) { if (own || broke) ; else if (k === def || (treat && d.id === 'hair')) adj('trust', 1); else if (!treat) h.dqNo = (h.dqNo || 0) + 1; }   // 答應他想要的（他自己會選的那個）信任 +1；常拒絕他就比較少開口
   try { q.r[k] && q.r[k](h); } catch (e) { console.error(e); }
   if (typeof dqReact === 'function') dqReact(q, h, treat ? def : k, def, yes && !short);   // v20.51：回答後照個性接一句
 };

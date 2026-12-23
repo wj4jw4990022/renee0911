@@ -250,7 +250,7 @@ function bgmFree(n){ if (n === 'bgm_vil' || n === 'bgm_z0') return; setTimeout((
 let BGM = null;   // { n, s, g }
 function bgmWant(){ try { const p = sfxPref(); if (p.mus === 0 || !SFX_ON || !SFX_AC || (typeof offline !== 'undefined' && offline) || document.hidden || !S) return null;   // 音效關掉、音樂開著也照放
   const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act) || document.querySelector('#dying.on') /* 倒下的整頁：安靜（方絢 12/23） */) return null;   // 12/20（開發者「沒有背景音樂」）：這行原本被寫進上一行的註解裡，h 沒有定義，音樂一直沒放
-  if (bgmCap(h)) return 'bgm_cap'; if (h.act === 'bed' && !h.hw) return 'bgm_night';   // 躺著養傷：放慢的豎琴那首（方絢 12/23）
+  if (h.act === 'bed' && !h.hw && bgmLookX() == null) return 'bgm_night'; if (bgmCap(h)) return 'bgm_cap'; if (h.act === 'bed' && !h.hw) return 'bgm_night';   // 躺著養傷：放慢的豎琴那首（方絢 12/23）
   return heroMap(h) === 'vil' || (inCapX(h.x) && bgmLookX() != null) /* 他在王都、鏡頭在看村子裡的你 */ ? bgmVil() : bgmZone(h); } catch (e) { return null; } }
 // 人在王都（他在王都，或鏡頭正跟著你在王都）放王都那首（方絢 12/23 選「王都另外做一首新的」；tools/sfx/zones_plugin.js cap）；趕路、坐馬車照走到哪一區放
 const inCapX = x => CAP.x1 > CAP.x0 && x >= CAP.x0 && x <= CAP.x1;

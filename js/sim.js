@@ -1739,8 +1739,8 @@ function dayEnd(){
   if (ME && typeof wagePay === 'function') wagePay();   // 採集工薪水
   if (ME && S.loan > 0 && (!offline || S.gold >= LOAN_PAY)) { const pb = Math.min(S.loan, LOAN_PAY); S.gold -= pb; S.loan -= pb; finAdd('loan', -pb); }
   if (ME) healTick();   // §D4-4：最後才還神官
-  if (ME) S.debtDays = S.gold < 0 ? (S.debtDays || 0) + 1 : 0;
-  if (ME && S.debtDays >= 8 && !S.q && !offline) { S.debtDays = 0; ask('crisis', '（事務所周轉不靈，已經赤字好一陣子了。有個商會的人說可以幫忙，只要之後幫他們一點小忙。怎麼辦？）', ['賣掉一項設施', '借高利貸 1,500 金', '接受銀月經紀社的收購', '接受地下商會的幫忙'], {}, 3); }
+  if (ME) { const owe = S.pay && S.pay.g === S.gen && S.pay.owe > 0; S.debtDays = S.gold < 0 || owe && !offline ? (S.debtDays || 0) + 1 : owe ? S.debtDays || 0 : 0; }   // 先留維護費以後，錢不夠會變成欠他薪酬、不會變負的，欠薪的月份也算周轉不靈；離線時欠薪只記著，不加月數
+  if (ME && S.debtDays >= 8 && !S.q && !offline) { S.debtDays = 0; ask('crisis', '（事務所周轉不靈，錢不夠用好一陣子了。有個商會的人說可以幫忙，只要之後幫他們一點小忙。怎麼辦？）', ['賣掉一項設施', '借高利貸 1,500 金', '接受銀月經紀社的收購', '接受地下商會的幫忙'], {}, 3); }
   // 口碑：勇者累不累，大家都看在眼裡
   if (ME) { repAdd(h.burn > 70 ? -.25 : h.burn < 35 ? .08 : 0, h.burn > 70 ? '勇者長期過勞' : '勇者被照顧得很好', true);
     repCold(h); repBandTick(h); }

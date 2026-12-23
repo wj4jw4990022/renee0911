@@ -211,7 +211,7 @@ function scOpen(d, h){ if (d.leak) return '……老闆，對不起，又上新�
   return scFill(d.fake ? s.fake : d.att === 'unfair' ? s.unfair : d.att === 'shrug' ? s.shrug : s.sorry, v); }
 // 劇場：先問清楚（兩輪，各四句），他怎麼回看是不是被抹黑、信任、態度
 // 少年不說喝酒（方絢 12/23）
-const SC_Y = [['跟傭兵喝到很晚', '跟傭兵聊到很晚'], ['喝醉的時候答應的', '快睡著的時候答應的'], ['真的喝到很晚', '真的聊到很晚']], scY = (t, h) => youth(h) ? SC_Y.reduce((x, [a, b]) => x.split(a).join(b), String(t)) : t;
+const SC_Y = [['跟傭兵喝到很晚', '跟傭兵聊到很晚'], ['喝醉的時候答應的', '快睡著的時候答應的'], ['真的喝到很晚', '真的聊到很晚'], ['還清了酒館的帳', '還清了雜貨店的帳'], ['有帶酒去道謝', '有帶點心去道謝']], scY = (t, h) => youth(h) ? SC_Y.reduce((x, [a, b]) => x.split(a).join(b), String(t)) : t;
 function scEvent(d, h){ const { s, v } = scStory(d, h), f = t => scFill(scY(t, h), v), tell = d.att === 'sorry' || h.trust >= 60;
   const ask = d.fake ? f(s.alibi) : tell ? f(s.truth) : f(s.dodge);
   const isIt = d.fake ? '假的！全部都是假的！……你相信我吧？' : d.att === 'sorry' ? '……大部分是真的。' : d.att === 'shrug' ? '是真的啊。可是沒有報紙寫得那麼誇張。' : f(s.half);
