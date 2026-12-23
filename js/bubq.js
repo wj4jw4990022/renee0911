@@ -35,8 +35,8 @@ const bqLzGone = b => { const z = S.lz; return !z || z.day !== dk() || z.bid !==
 // 他自己決定（沒點、或已經有泡泡又來一件）
 function bqAuto(q, log){
   const h = H(); if (!h) return;
-  if (mealQ(q)) { if (!log) mealUnask(q); return; }   // §I2-3 v23.06 第二輪第 3 條（方絢選「沒回就當作沒這回事」）：早餐那題不管從哪個出口收，都不替你選、不扣錢、不寫紀錄、不講反應；沒冒出來就收的（太晚、頭上有別的泡泡）不算問過
-  if (!log) dqUnseen(q);
+  if (mealQ(q)) { if (!log) mealUnask(q); else if (!q.vis) dqUnseen(q); return; }   // §I2-3 v23.06 第二輪第 3 條（方絢選「沒回就當作沒這回事」）：早餐那題不管從哪個出口收，都不替你選、不扣錢、不寫紀錄、不講反應；沒冒出來就收的（太晚、頭上有別的泡泡）不算問過
+  if (!log || !q.vis) dqUnseen(q);   // q.vis：「？」真的在畫面上冒出來過
   let pk = ''; if (q.key === 'daily') try { const d = DQ.find(x => x.id === (q.data || {}).id), k0 = d && (typeof d.def === 'function' ? d.def(h) : d.def), k = d && d.id === 'rain' && !q.data.v && k0 === 2 ? 1 : k0; /* 舊存檔的下雨題：休息在第二個 */ pk = String(q.opts[k] || '').replace(/（.*?）$/, ''); } catch (e) {}   // 他自己會選的那個（先看好，選完狀態會變）
   if (log && q.key === 'daily') qLog(q);   // 問的那句也補進訊息列，才知道他決定的是哪件事
   const w0 = h.lzWant; TALKN++; try { (QH[q.key] || (() => {}))(-1, q.data || {}); } catch (e) { console.error(e); } finally { TALKN--; }
@@ -49,7 +49,7 @@ function bqAuto(q, log){
 // 傍晚的小事晚一點才回（或他自己決定）：休閒已經開始了，就把今晚要做的換成剛說好的那件
 function bqLzSwap(q){ try { const h = H(), z = S.lz, w = h && h.lzWant;
   if (!w || w.day !== dk() || !z || z.day !== dk() || z.done || z.with || z.k === 'boss' || hourOf() < 12) return;
-  const f = typeof lzForce === 'function' ? lzForce(h) : null; if (!f) return; z.own = f.own || 0; z.party = f.party || 0; z.k = f.k; z.id = f.id; z.nm = f.nm; z.bye2 = null; z.hs = f.hs; z.vs = f.vs; z.talk = 0; z.paid = f.paid || 0; z.treat = f.treat || 0; if (f.with) { z.with = 1; z.asked = 1; }   // v21.88：你說要陪、你出了錢，也要跟著換過去
+  const f = typeof lzForce === 'function' ? lzForce(h) : null; if (!f) return; z.own = f.own || 0; z.party = f.party || 0; z.k = f.k; z.id = f.id; z.nm = f.nm; z.bye2 = null; z.hs = f.hs; z.vs = f.vs; z.talk = 0; z.paid = f.paid || 0; z.treat = f.treat || 0; z.trAt = 0; if (f.with) { z.with = 1; z.asked = 1; }   // v21.88：你說要陪、你出了錢，也要跟著換過去
  
   if (z.dm) { if (z.k === 'sleep') z.k = 'nap'; if (z.k === 'drink') z.k = 'walk'; }   // 晚上要上工：不喝酒、累了補眠（跟 map.js lzTick 同一套）
   if (z.k === 'sleep' || z.k === 'nap') z.done = 1; } catch (e) { console.error(e); } }
@@ -116,6 +116,7 @@ function bqBedIn(b){ const h = H(), k = b.q.key, id = (b.q.data || {}).id;
   else if (BQ_BEDK.includes(k) || (k === 'daily' && BQ_BEDD.includes(id))) (S.bqBed = S.bqBed || []).push({ q:b.q, hn:h.name });
   else if (k === 'g5arm') g5().armD = 1;   // 今晚不比了，不會自己跑去比完
   else if (k === 'purse') h.purseWho = null;
+  else if (!b.q.vis) dqUnseen(b.q);   // 還沒冒出來就躺下了：不算問過半年
   S.bq = null; bqDraw(); save(); renderAll(); return true; }
 // 隔了一陣子，還說得通嗎（有對象了就不問「我是不是很差勁」、守門打掉了就不問要不要打）；條件裡有抽籤的多試幾次
 function bqBedOk(q){ try { const h = H(), d = q.data || {}; if (q.key !== 'daily' || d.id === 'stage' || d.id === 'hair' /* 原本只在不接委託的早上問，出院後不挑 */) return true;
@@ -128,7 +129,7 @@ function bqBedTick(){ const w = S && S.bqBed && S.bqBed[0], h = S && H(); if (!w
   const hr = hourOf(); if (h.act === 'bed' || h.bedDays > 0 || hr < 7 || hr >= 11 || S.bq || S.q || S.agOut || popBusy() || uiBusy() || bqHide()) return;
   const q = w.q; S.bqBed.shift(); if (!S.bqBed.length) S.bqBed = null;
   if (q.key === 'gateBub') { if (S.gateBubDone) delete S.gateBubDone[q.data.z]; gateBub(h); save(); return; }   // 守門那題重新算過現在的戰力再問；已經排進排程、已經打掉的就不問
-  if (!bqBedOk(q)) { save(); return; }
+  if (!bqBedOk(q)) { if (!q.vis) dqUnseen(q); save(); return; }
   if (!Q_FOLLOW.includes(q.key)) S.qN = { d:dk(), n:qUsed() + 1 };   // 算進這週一題
   delete q.bub; q.bid = Date.now() + '' + Math.floor(Math.random() * 1e4); S.bq = { q, hn:h.name, wk:dk(), h0:hr, slot:'am', seen:0, fade:0, bk:1 }; bqDraw(); save(); }
 function bqTick(){
@@ -147,7 +148,7 @@ function bqTick(){
     if (H().act === 'bed' && typeof tNew === 'function' && tNew() && (b.q.key === 'tutHi' || (b.q.data || {}).id === 't1eat')) { S.bq = null; if (b.q.key === 'tutHi') S.tut.s = (S.tut.s || []).filter(k => k !== 'hi'); else S.tut.bq1 = 0; bqDraw(); save(); return; }
     // §新-1 v23.06（第 8、13 條，方絢選「改成隔天傍晚真的再問」「沒點滿 2 小時就先收起來」）：「為什麼選我」掛了遊戲時間 2 小時沒點、或他要睡了，就當你沒回：他說「明天再問」、收起來，隔天傍晚真的再問（原本留到隔天早上 6 點才收，還記成隔天問過，變成隔兩天）
     // §I2-3 v23.06（第一階段檢查 12/21 第 10 條，方絢選「沒回就當作沒這回事」）：「明天早餐」那題他上床前你還沒回，就收掉：不替你選、不扣錢、不寫紀錄，隔天吃普通早餐（原本留到隔天 6 點才替你付，好處還晚一週）
-    if (b.q.key === 'daily' && (b.q.data || {}).id === 'meal' && (bqSleep(H()) || dk() !== b.wk)) { S.bq = null; bqDraw(); save(); return; }
+    if (b.q.key === 'daily' && (b.q.data || {}).id === 'meal' && (bqSleep(H()) || dk() !== b.wk)) { if (!b.q.vis) dqUnseen(b.q); S.bq = null; bqDraw(); save(); return; }
     // §新-1 v23.09（第二輪第 23 條，方絢 12/22「可以」）：「今晚想去酒館喝一杯」上床前還沒點，就當你沒答應：安靜收掉，他不去；之後的傍晚再問（原本留到隔天早上當你答應）
     if ((b.q.data || {}).id === 't1eat' && (bqSleep(H()) || dk() !== b.wk)) { S.bq = null; if (S.tut) S.tut.bq1 = 0; bqDraw(); save(); return; }
     if (b.q.key === 'tutHi') { const hn = dk() * 24 + hourOf(), z = S.lz, meal = !!(z && z.day === dk() && z.k === 'boss' && !z.done);
@@ -180,7 +181,7 @@ function bqDraw(){
     if (!el) { el = document.createElement('button'); el.id = 'bqb'; el.type = 'button'; el.className = 'bqb'; el.setAttribute('aria-label', '他有事想問你，點一下回答'); el.onclick = e => { e.stopPropagation(); bqOpen(); }; st.appendChild(el); }
     const cup = b.q.key === 'lzJoin', yc = cup && youth(H()), inner = b.q.key === 'letter' && typeof LTR_ENV !== 'undefined' ? LTR_ENV /* v22.79：信封 */ : yc ? Y_JUICE_SVG : cup ? BQ_MUG : '<b>?</b>', bk = b.q.key + (yc ? 'Y' : '');   // v21.53：少年是果汁杯
     if (el._k !== bk) { el._k = bk; el.innerHTML = `<span class="bqi">${inner}</span><i class="bqa"></i>`; el.classList.toggle('cup', cup); }
-    el.hidden = false; if (bqAm(b)) bqStOf(b).sh = 1;
+    el.hidden = false; if (!document.hidden) b.q.vis = 1; if (bqAm(b)) bqStOf(b).sh = 1;
     const W = st.clientWidth, Hh = st.clientHeight, z = Math.max(44 / 50, typeof UIZ !== 'undefined' ? UIZ : 1), S2 = 62 * z, pad = 6 * z;   // 螢幕上最小 44 點（一根手指寬）
     const pt = typeof heroScr === 'function' ? heroScr() : null;
     let r = 18; if (typeof HERO_SCR !== 'undefined' && HERO_SCR && cv.width) r = HERO_SCR.r * cv.clientWidth / cv.width;

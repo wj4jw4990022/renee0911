@@ -325,13 +325,14 @@ function lzTick(h, hr){
   if (z.k !== 'boss') { const b = lzBoss(h); if (b) { z.k = 'boss'; z.meal = b.meal; z.dk = b.dk; return; } }   // 玩家晚上才約：那晚改跟你去
   lzPoor(h, z);   // v21.88：中途才改成要花錢的（你叫他去、路上買了東西）也要看錢包
   if (z.with && !z.talk && typeof lzTalk === 'function') lzTalk(h, z);   // v18.33：陪他去，到了地方問一題
+  if (z.treat && z.treat === z.k && !z.trAt && lzOn(h) && (LZ[z.k].g[1] ? V.inside === LZ[z.k].g[0] : lzAt(h, z.k))) z.trAt = 1;   // §I2-3e：說好你請客的那攤，他真的到了才算（結算時看這個付錢）
   const endH = z.dm ? 18.5 : 22;   // v18.7：白天模式 18:30 結算（晚上要上工）
   if (hr < endH || z.k === 'boss') { if (z.k === 'boss' && hr >= endH) { z.done = 1; if (typeof dateSettle === 'function') dateSettle(h); } return; }
   z.done = 1; lzSettle(h, z);
 }
 function lzSettle(h, z){
   if (offline || z.k === 'grave') return; if (z.bye) { const T = (S.byeT || []).find(x => x.id === z.id); if (T) byeDone(T); } const pay = v => { if (z.paid) return; if (z.with) { S.gold -= v; finAdd('treat', -v); return; } const c = Math.min(h.wallet || 0, v); h.wallet -= c; };   // v17.102：陪他去的話你出錢
-  if (z.treat && z.treat === z.k) { z.treat = 0; const g = Math.min(20, Math.max(0, S.gold)); if (g) { S.gold -= g; finAdd('treat', -g); sysSee(`（說好你請客，事務所付了 ${g} 金）`); } }   // §I2-3e
+  if (z.treat && z.treat === z.k && z.trAt) { z.treat = 0; const g = Math.min(20, Math.max(0, S.gold)); if (g) { S.gold -= g; finAdd('treat', -g); sysSee(`（說好你請客，事務所付了 ${g} 金）`); } }   // §I2-3e
   const b0 = z.with ? { mood:h.mood, stress:h.stress } : null;
   switch (z.k) {
     case 'chat': adj('mood', 4); adj('stress', -4); affAdd(z.id, 3); whyAdd('pal', 8); break;
