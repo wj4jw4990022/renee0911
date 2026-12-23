@@ -3540,4 +3540,4 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app .tmc .tmcf { display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:14px; color:#6b452d; }
 #app .sb .tmc button.pb { min-height:40px; padding:4px 14px; font-size:16px; white-space:nowrap; flex:none; } #app .sb .tmc button.pb.r { --paper:#f4b8a8; }
 #app .tmc .tmcq { display:flex; flex-direction:column; gap:8px; font-size:14px; } #app .tmc .tmcq > div { display:flex; gap:10px; } #app .sb .tmc .tmcq button.pb { flex:1; }
-#app #shB .duty { background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; } #app #shB .duty.risk { background:#fdeae4; } #app #shB .duty.ok { background:#eef6e4; }   /* 代言合約、升格考核：同一種框 */
+#app #shB .duty { clip-path:none; background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; } #app #shB .duty.risk { background:#fdeae4; } #app #shB .duty.ok { background:#eef6e4; }   /* 代言合約、升格考核：同一種框 */
