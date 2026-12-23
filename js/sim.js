@@ -59,9 +59,10 @@ const examNeed = i => i < 3 ? 0 : i - i % 3;   // 這一級所在階段的考核
 // v22.46（開發者 12/16「升格考核改為開通的地區或層」選甲「開通下一區或下一層就算考過」）：不再派考核任務、不再出考核的精英怪；
 // 升級要的其他條件都到了之後，他下一次開通新的一層（藤蔓長出來）或打倒守門開了下一區，就算考過。全部都開完了就在月底直接算過
 const examDue = () => { const nx = rankOf() + 1; return nx < RANKS.length && examLv(nx) && rankOk(nx) && (S.exam || 0) < nx ? nx : 0; };
-function examByOpen(where){ const nx = examDue(); if (!nx) return; const r0 = rankOf(); S.exam = nx; S.examCd = 0; const r1 = rankOf(); addFame(30 + nx * 15);
+function examByOpen(where){ const nx = examDue(); if (!nx) return; const r0 = rankOf(); S.exam = nx; S.examCd = 0; const r1 = rankOf();
   if (r1 > r0) { rkEv(`${where ? where + '，' : ''}公會認可了實力：通過升格考核！你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`, r0); if (r1 >= UNLOCK.legend) S.legend = 1; }
   else ev('good', '考核通過', `${where ? where + '，' : ''}公會認可了實力：通過升格考核`);
+  addFame(30 + nx * 15);   // 考核那行先寫，這筆名聲又升一級的話接在後面
   logLife('通過升格考核'); if (!offline && r1 > r0) { const tell = () => { if (typeof GWIN !== 'undefined' && GWIN) { setTimeout(tell, 500); return; } gladSay('考核過了！事務所要升格了！'); }; setTimeout(tell, 2500); } }   /* 勝利畫面演完才說，不然頭上那句會被收掉 */   // 檢查員 12/16：晚一點講，不跟開路那句疊在一起
 const rankOf = () => { let r = 0; for (let i = 1; i < RANKS.length; i++) { if (rankOk(i) && (S.exam || 0) >= examNeed(i)) r = i; else break; } return r; };   // 王都經紀公司以上：旗下勇者要打倒過魔王
 const unlockMsg = r => r >= RANKS.length - 1 ? '。這是一個經紀人能走到的最高處' : `，委託報酬變高了${rkOpen(r) ? `，還開了：${rkOpen(r)}` : ''}`;   // v21.86：跟等級小卡用同一份（office9.js 的 RK_OPEN）

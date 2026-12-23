@@ -117,7 +117,7 @@ function setFullShow(h, z){ if (!h || h !== H()) return;
     <div class="tsfsb">${setBarHtml(z, 4, { anim:1, noTip:1 })}</div><div class="f14 mu" style="text-align:center;margin-top:6px">點畫面可以直接看完</div>`, '套裝・湊齊了', IC('寶物', 2), true, 1);
   adj('mood', 6); adj('trust', 3); try { logLife(`穿上了一整套${d.n}`); } catch (e) {} try { ev('good', '套裝', `${h.name}湊齊了${d.n}：${setTxt([...d.b2, ...d.b4])}`); } catch (e) {} save();
   const box = $('mBox').querySelector('.tsfs'), cv = box.querySelector('canvas'), g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
-  const st = Math.max(1, Math.min(4, typeof stageOf === 'function' ? stageOf() : 1)), fk = 'office_' + st, F = typeof BFRONT !== 'undefined' && BFRONT[fk], im = typeof BFIMG !== 'undefined' && BFIMG[fk];
+  const st = Math.max(1, Math.min(4, typeof ofStage === 'function' ? ofStage() : 1)), fk = 'office_' + st, F = typeof BFRONT !== 'undefined' && BFRONT[fk], im = typeof BFIMG !== 'undefined' && BFIMG[fk];
   const PT = Array.from({ length:14 }, (_, i) => ({ x:58 + (i * 37) % 36, y:72 - (i * 13) % 10, v:.012 + (i % 4) * .004, p:i * 70 })), t0 = performance.now(), Tw = 1500, Tl = 2000, Tp = 520, Ts = Tl + Tp * 4, Te = Ts + 1300;
   let skip = 0, raf = 0, said = 0;
   const frame = now => { if (!cv.isConnected) { cancelAnimationFrame(raf); return; } const t = skip ? Te + 2000 : now - t0;

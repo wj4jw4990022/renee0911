@@ -174,13 +174,13 @@ function f9Tick(){ if (!S || offline) return; const h = H(); if (!h) return; f9Y
     if (e.hid !== h.gen || F9_GONE.includes(h.act)) { S.f9P = S.f9P.filter(x => x !== e); if (e.k === 'f9news' && e.hid === h.gen) ev(...e.e); return; }   // 換人了、他不在了：不演；醜聞已經扣了名聲，還是寫一行
     if (e.at == null) { e.at = w; e.h = hr; } if (LFE && LFE.k === e.k || TS && TS.k === e.k) return; const late = e.off || (e.k === 'f9wish' ? w * 24 + hr > e.at * 24 + (e.h ?? 6) + 24 : w > e.at + (e.k === 'f9bday' ? 1 : 0));   // 生日等兩個晚上、心願等一天、號外當天
    
-    if (e.k === 'f9bday') { if (late || f9Bad(h)) return f9Say(e); if (hr >= 18 && hr < 22.3 && !(V.t || 0) && lfeCanShow(h) && lfeRun() && !isAsleep() && !bagFxOn() && lfeMe() && !f4Wait() && !lfeDue() && S.f4Wk !== w) lfeStart({ k:e.k, at:w, hid:h.gen }, 0); }
+    if (e.k === 'f9bday') { if (late || f9Bad(h)) return f9Say(e); if (hr >= 18 && hr < 22.3 && !(V.t || 0) && !LFE && !(typeof TS !== 'undefined' && TS) /* 別的演出在演：等它演完 */ && lfeCanShow(h) && lfeRun() && !isAsleep() && !bagFxOn() && lfeMe() && !f4Wait() && !lfeDue() && S.f4Wk !== w) lfeStart({ k:e.k, at:w, hid:h.gen }, 0); }
     else if (e.k === 'f9wish') { if (late) return f9Say(e); if (!LFE && !lfeDue() && !bagFxOn() && !h.hw && !(typeof BUB !== 'undefined' && BUB.cur) /* 有人在說話：等他講完，圖才不會被蓋住 */ && tfCanShow(h)) f9Wish(e.w); }
     else if (!S.q && !(S.bq && S.bq.open) && lfeRun()) { if (late) return f9Say(e); if (!LFE && hr >= 7 && hr < 21.5 && !lfeBusy() && !tfOther() && !bagFxOn() && !h.fighting && !h.dlv && !h.hw && !(S.lfeQ || []).some(x => x.k === 'first') && lfeMe() && tfMeIn() && V.pan == null && !(typeof CBS !== 'undefined' && CBS) && !(typeof ROADV !== 'undefined' && ROADV)) lfeStart({ k:e.k, at:w, hid:h.gen }, 0); } }); }
 // 年終：人在村子、好好的才放煙火；早上 10 點前還演不到就直接跳年終卡。卡片先存在 S.f9Yr，重新整理、離線回來都還看得到，跳出來才清掉
 let F9_YQ = false, F9_YT = 0;   // F9_YQ：已經排著要跳；F9_YT：哪一刻開始等的
 const f9YrOk = h => heroMapRaw(h) === 'vil' && !heroHidden(h) && !f9Bad(h) && !F9_GONE.includes(h.act) && tfMeIn();
-function f9Year(h, t, html){ if (offline || !h || typeof t1Safe === 'function' && t1Safe() || !f9YrOk(h)) return false; S.f9Yr = { hid:h.gen, at:dk(), t, html }; F9_YT = performance.now(); return true; }
+function f9Year(h, t, html){ if (offline || !h) return false; S.f9Yr = { hid:h.gen, at:dk(), t, html }; if (typeof t1Safe === 'function' && t1Safe() || !f9YrOk(h)) { f9YrDone(); return true; }   /* 不放煙火也先存起來，等跳卡時重新整理不會不見 */ F9_YT = performance.now(); return true; }
 function f9YrDone(){ const Y = S.f9Yr; if (!Y) return; Y.done = 1; if (offline || F9_YQ) return; F9_YQ = true;
   popWhenFree(() => { F9_YQ = false; if (S.f9Yr !== Y) return; S.f9Yr = null; const h = H(); if (h && h.gen === Y.hid) yearCard(Y.t, Y.html); save(); }); }
 function f9YrTick(h){ const Y = S.f9Yr; if (!Y || LFE && LFE.k === 'f9year') return; if (h.gen !== Y.hid) { S.f9Yr = null; return; } if (Y.done || dk() > Y.at + 1 || hourOf() >= 10 || !f9YrOk(h)) return f9YrDone();
@@ -190,7 +190,7 @@ const F9_VK = ['x', 'y', 't', 'st', 'inside', 'pk', 'p', 'fa', 'wander', 'exitin
 { const s0 = lfeStart; lfeStart = function(it){ const v = it && it.k === 'f9news' ? Object.fromEntries(F9_VK.map(k => [k, V[k]])) : null, r = s0.apply(this, arguments); if (v && LFE) LFE.f9V = v; return r; }; }   // 號外是你收報紙，他不一定在旁邊：演完他還在原本的地方
 { const e0 = lfeEnd; lfeEnd = function(){ const L = LFE, k = L && L.k, ex = V.exiting, r = e0.apply(this, arguments); if (!L || !String(k).startsWith('f9')) return r; const h = H();
   if (L.f9V) { Object.assign(V, L.f9V); if (h) h.alpha = L.a0; } else if (!offline) { S.f4Wk = dk(); if (ex) V.lastRaw = 'vil'; if (hourOf() < 7 && h && ['hunt', 'mission'].includes(h.act) && !h.leg && h.dlyHang !== dk()) { V.f4St = dk(); VD.__f4 = V.x; VT.__f4 = V.t || 0; } }
-  if (k === 'f9year') f9YrDone(); else { const e = (S.f9P || []).find(x => x.k === k); if (e) { if (offline && k === 'f9news') e.off = 1; else f9Say(e); } } return r; }; }
+  if (k === 'f9year') f9YrDone(); else { const e = (S.f9P || []).find(x => x.k === k); if (e) { if ((offline || LFE_CU /* 正要補算離線的時間：補算完再看報紙 */) && k === 'f9news') e.off = 1; else f9Say(e); } } return r; }; }
 // 心願那 3 秒：他站著，時鐘照走（別的突發演出會停住時鐘）
 { const e0 = tfSceneEnd; tfSceneEnd = function(){ const on = TS && TS.k === 'f9wish', r = e0.apply(this, arguments); if (on) { const e = (S.f9P || []).find(x => x.k === 'f9wish'); if (e) f9Say(e); } return r; }; }
 { const f0 = tf2Frame; let T = 0; tf2Frame = function(){ const n = performance.now(), dt = Math.min(100, n - T) / 1000; T = n; if (TS && TS.k === 'f9wish' && !tfBusy() && !offline && S.t + dt < DAY_SEC - 2) S.t += dt; return f0.apply(this, arguments); }; }

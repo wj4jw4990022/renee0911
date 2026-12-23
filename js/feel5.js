@@ -178,7 +178,7 @@ function f5Auc(g, t, now, A){ gStage(g, '#2f5a68', '#3a6c7a'); const HX = 46, IX
 let F5_AL = null;
 function f5AucStage(sold){ const A = S.auc, L = A.lots[A.i], N = [S.rivals[0].n, S.rivals[1].n, '神秘買家', 'me'], p = F5_AL && F5_AL.A === A && F5_AL.i === A.i ? F5_AL.last : {}, bid = []; if (A.last.me && A.last.me !== p.me) bid.push({ i:3, t:120 }); N.slice(0, 3).forEach((n, i) => { if (A.last[n] && A.last[n] !== p[n]) bid.push({ i, t:bid.length ? 950 : 250 }); });
   const op = !F5_AL || F5_AL.A !== A; F5_AL = { A, i:A.i, last:Object.assign({}, A.last) }; if (!sold && A.by) { const t = N.indexOf(A.by === 'me' ? 'me' : A.by), b = bid.filter(x => x.i === t).pop(); if (b) b.keep = 1; else if (t >= 0) bid.push({ i:t, t:-999, keep:1 }); }   // 現在出價最高的人，牌子一直舉著
-  const rv = npc('rival') || fakeLook('rival', 'm'), rv2 = npc('rival2') || fakeLook('rival2', 'f'), im = new Image(), m = /src="([^"]+)"/.exec(lotIc(L)); if (m) im.src = m[1];
+  const on = (id, sx) => { const n = npc(id); return n && n.alive && !n.gone ? n : fakeLook(id, sx); }, rv = on('rival', 'm'), rv2 = on('rival2', 'f') /* 過世、引退的不會來 */, im = new Image(), m = /src="([^"]+)"/.exec(lotIc(L)); if (m) im.src = m[1];
   return { P:[rv, rv2, fakeLook('mystery', 'm'), bossP()], bid, sold:!!sold, to:sold && A.by ? N.indexOf(A.by) : -1, im, op }; }
 { const st = document.createElement('style'); st.textContent = `#mission .f5w,#mIn .f5w{position:relative;border:3px solid #3f2631;border-radius:6px;overflow:hidden;line-height:0}.f5r{display:block;width:100%;image-rendering:pixelated}
 .f5w .f5t{position:absolute;left:50%;top:5px;transform:translateX(-50%);padding:2px 16px;background-color:#ffec96;font-size:16px;line-height:1.4;white-space:nowrap}
@@ -194,7 +194,7 @@ Object.assign(LFE_TTL, { rank:3, built:2 });
 Object.assign(LFE_ME, { rank:n => `跟${n}一起掛招牌`, built:n => `跟${n}一起揭幕` });
 // 新手前兩個月照教學走不插進來演；等到期限也演不到的，當場就寫
 const f5Late = k => typeof t1Safe === 'function' && t1Safe() && dk() + LFE_TTL[k] < 2 * WK, rkDot = () => { try { $('dOffice').classList.add('on'); } catch (e) {} };
-function rkEv(t, r0){ if (rankOf() >= UNLOCK.legend) S.legend = 1; if (offline || f5Late('rank')) { f5Flush('rank'); ev('good', '晉升', t); rkDot(); return; } const q = (S.f5P || []).find(x => x.k === 'rank'); if (q) { q.m.push(t); return; }   // 還沒演又升一級：只演一次，演的是最新的等級，兩行訊息都會寫
+function rkEv(t, r0){ if (rankOf() >= UNLOCK.legend) S.legend = 1; if (offline || f5Late('rank')) { f5Flush('rank'); ev('good', '晉升', t); rkDot(); return; } const q = (S.f5P || []).find(x => x.k === 'rank'); if (q) { q.m.push(t); q.r0 = Math.min(q.r0, r0); return; }   // 還沒演又升一級：只演一次，演的是最新的等級，兩行訊息都會寫
   S.f5P = (S.f5P || []).concat({ k:'rank', r0, m:[t], at:dk() }); lfeAdd('rank', { r0, hr:99 }); }
 function bdEv(f, lv, t){ if (offline || f5Late('built')) { ev('good', '施工', t); return; } S.f5P = (S.f5P || []).concat({ k:'built', f, m:[t], at:dk() }); lfeAdd('built', { f, lv, hr:99 }); }
 // 把還沒寫的寫出來（k 不給＝全部；f＝哪一間）
@@ -223,4 +223,4 @@ const awHold = on => { AW_H = on; if (on) S.awM = S.awM || []; }, awTell = t => 
 function awFlush(){ const A = S && S.awM; if (!A) return; S.awM = null; AW_H = AW_ON = 0; A.forEach(([k, t, g, at]) => { if (k === 'say') { if (!offline) say(t); } else { const n = S.msgs[S.msgs.length - 1]; addMsg(k, t, g); const m = S.msgs[S.msgs.length - 1]; if (at && m && m !== n) Object.assign(m, at); } });   /* 日期照頒獎那天，不會變成隔年一月 */ if (!offline) { save(); renderAll(); } }
 let AW_T = 0;
 function f5AwTick(){ AW_H = 0;   /* 頒獎算到一半出錯也不會一直收著 */ if (AW_ON) { const t = performance.now(); if ($('mission').classList.contains('on')) AW_T = t; else if (t - AW_T > 700) { if (AW_T) AW_ON = 0; else AW_T = t; } return; } AW_T = 0;   /* 用叉叉、點旁邊關掉的：過一下就當看完 */
-  if (S && S.awM && !offline && !AW_H && !AW_ON) awFlush(); }
+  if (S && S.awM && !offline && !AW_H && !AW_ON && !document.getElementById('opCv') /* 開場蓋著先不說話 */) awFlush(); }

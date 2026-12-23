@@ -90,7 +90,7 @@ sfxWrap('answer', (r, [i, silent]) => { if (!silent && i >= 0) sfxUi('ui_pick');
 // ---------- 錢 §K總-10-2 ----------
 // 你按了什麼、錢少了：錢滑出去；錢多了：叮
 let SFX_G = null;
-function sfxGold(){ if (!S) return; const g = S.gold; if (SFX_G == null) { SFX_G = g; return; } const d = g - SFX_G; SFX_G = g; if (typeof CX_ON !== 'undefined' && CX_ON || typeof AW_ON !== 'undefined' && AW_ON /* §名-3：還沒揭曉不先響獎金 */) return;   /* §E2-3-1：箱子還沒打開不先響金幣聲 */
+function sfxGold(){ if (!S) return; const g = S.gold; if (SFX_G == null) { SFX_G = g; return; } const d = g - SFX_G; SFX_G = g; if (typeof CX_ON !== 'undefined' && CX_ON || typeof AW_ON !== 'undefined' && AW_ON /* §名-3：還沒揭曉不先響獎金 */ || typeof AUC_W !== 'undefined' && AUC_W /* §E4：槌子敲完才響 */) return;   /* §E2-3-1：箱子還沒打開不先響金幣聲 */
   if (!d || performance.now() - SFX_CLICK > 900 || performance.now() - SFX_UI < 250) return;
   if (d < 0) sfxUi('coin_out'); else sfxUi(d >= 300 ? 'coins' : 'coin'); }
 // 月結卡、錢不夠的說明

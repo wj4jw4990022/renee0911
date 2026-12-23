@@ -2962,12 +2962,13 @@ function staSleep(h, hr){
 // v21.35（開發者 12/11 晚選甲「讓疲勞會累積」、依推薦，數字暫定）：累積疲勞 h.fat 0～12；有工作的一週 +1、休假或養傷的一週 −4（sim.js dayEnd）；每 1 點晚上少補 4% 體力，最多少補一半
 const FAT_MAX = 12, FAT_STEP = .04, FAT_REST = 4;
 const fatK = h => 1 - Math.min(.5, (h.fat || 0) * FAT_STEP);
+const slpK = h => fatK(h) * (typeof stT === 'function' && stT('out', 1) ? 1.1 : 1);   // §故-2-3-演聲（方絢 12/23 選）：發光的貝殼「交給據點」版，睡覺時體力多回一成（家裡、帳篷、委託紮營都算；白天休息不算）
 const NITE_REST = 2.5;   // 等天黑的白天每小時回多少體力（暫定）；改成 0＝白天都不回
 function staRate(h, hr){ const a = h.act;
   if (a === 'dying' || h.leg) return 0;
-  if (a === 'camp') return hr >= 21 || hr < 6.5 ? 1.8 * fatK(h) : 0;
-  if (typeof mcIn === 'function' && mcIn(h)) return 3 * MC_STA * fatK(h);   // v22.48：委託紮營，帳篷睡體力只回 7 成   // v21.05（野-1）：帳篷沒有家裡好睡，體力只回六成
-  if (staSleep(h, hr)) return 3 * fatK(h);   // v21.35：很久沒休假，睡一覺補回的體力變少（fatK）
+  if (a === 'camp') return hr >= 21 || hr < 6.5 ? 1.8 * slpK(h) : 0;
+  if (typeof mcIn === 'function' && mcIn(h)) return 3 * MC_STA * slpK(h);   // v22.48：委託紮營，帳篷睡體力只回 7 成   // v21.05（野-1）：帳篷沒有家裡好睡，體力只回六成
+  if (staSleep(h, hr)) return 3 * slpK(h);   // v21.35：很久沒休假，睡一覺補回的體力變少（fatK）
   if (['rest', 'bed', 'slack', 'strike'].includes(a) || a === 'home' && gateHm(h) && V.inside === 'home' /* 打贏守門提早回來休息 */) return 2.5;
   if (a === 'hunt') return hr >= 7 && hr < 17.5 || (h.nightHunt === dk() && hr >= 20 && hr < (h.nightTo || 26)) ? (hx(h, 'C') < .3 ? -2.85 : -3.5) : 0;   // v21.17：夜裡打怪也扣
   if (a === 'train') return hr >= 9 && hr < 17 ? -3 : 0;

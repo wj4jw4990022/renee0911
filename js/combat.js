@@ -154,7 +154,7 @@ const grdInj = (h, inj) => { if (h.grdSv) { h.grdSv = 0; if (inj === 'heavy') re
 const nightMis = h => !!(h && h.act === 'mission' && h.mission && h.mission.nite === 1);   // 排怪物隊伍的時候可能還是白天，所以只看是不是夜怪委託
 const monOf = (z, m) => { const row = MON2[z] || MON2[0], i = typeof monIdx === 'function' ? monIdx(m) : ((m && m.s) || 0) % 4, r = row[i];
   const zi = MON2.indexOf(row), zm = BAL_ZM[zi] || 1;   // v20.39：數值平衡（血、攻擊照區放大，打得久一點；金幣補回每月收入）
-  const nf = typeof nightHunting === 'function' && (nightHunting(H()) || nightMis(H())), nt = nf && zi <= NIGHT_ZMAX ? (typeof stT === 'function' && stT('out', 1) ? 1 : 1.15) : 1, ng = nf && zi <= NIGHT_ZMAX ? 1.5 : 1, sm = sgM(), sx = sgX();   // v21.17 夜-1：夜行怪強一成五、錢 1.5 倍；sm、sx：魔物大潮（§I4-4-潮）
+  const nf = typeof nightHunting === 'function' && (nightHunting(H()) || nightMis(H())), nt = nf && zi <= NIGHT_ZMAX ? 1.15 : 1, ng = nf && zi <= NIGHT_ZMAX ? 1.5 : 1, sm = sgM(), sx = sgX();   // v21.17 夜-1：夜行怪強一成五、錢 1.5 倍；sm、sx：魔物大潮（§I4-4-潮）
   const o = { nm:ng > 1 && NIGHT_NM[zi] ? NIGHT_NM[zi][MON_NAMES[zi].indexOf(r[0])] || r[0] : r[0], tier:r[1], hp:r[2] * MON_HPX * zm * BAL_HP * nt * sm, atk:r[3] * MON_ATKX * zm / BAL_LONG * nt * sm * (DNG_A[zi] || 1) /* v20.47：攻擊照 v20.39（不然受傷變很多） */, df:r[4], ev:r[5], sp:r[6], gold:r[7] * MON_HPX * BAL_GOLD * BAL_KX * ng * sx, exp:r[8] * MON_HPX * BAL_KX * sx, ud:r[9], fx:r[10], i }; return m && m.amb && typeof ambMon === 'function' ? ambMon(o, r, row[3]) : o; };   // v21.23：偷襲的怪
 
 // v22.56（開發者 12/17「技能現在不是改有魔力就使用嗎？」）：→「說明可以改技能的效果或威力」：說明字只寫效果和威力，拿掉舊的「每 N 次交手」（現行是 v18.25／v18.44 起每次交手魔力夠就一半機會放）

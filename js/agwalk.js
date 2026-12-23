@@ -156,7 +156,7 @@ const AGC_K = 1.25, AGC_FY = 56;   // 放大幾倍、腳踩在這格的哪個高
 function agcTierBg(t){ if (typeof bgCache !== 'function') return null; const x0 = Math.min(TIERX[t][0], -220), x1 = TIERX[t][1], back = V_BASE + VOFF[t] - 10, bot = t ? V_BASE + VOFF[t - 1] - 8 : VH;
   const L = Math.floor(t ? x0 - 20 : -250), R = Math.ceil(t ? x1 + 80 : VW + 30), T = Math.floor(t === 2 ? back - 130 : VROAD_B + VOFF[t + 1] - 4), B = Math.ceil(t ? bot + 4 : VH + 46);
   return bgCache('vt' + t, [L, R, T, B].join(), L, T, R - L, B - T, 2, () => { vilTier(t, performance.now()); if (t < 2) vilStair(t); }); }   // 跟 map.js vilTierDraw 同一把鑰匙：大畫面已經存好就直接拿來用
-function agcVil(g, x, y, now){ const hw = 180 / AGC_K / 2 + 10, h = H(), st = stageOf(), hm = h && (h.child ? 3 : famRing(h) ? 2 : h.house ? 1 : 0);
+function agcVil(g, x, y, now){ const hw = 180 / AGC_K / 2 + 10, h = H(), st = ofStage() /* 房子等招牌掛好才換 */, hm = h && (h.child ? 3 : famRing(h) ? 2 : h.house ? 1 : 0);
   sc4Agc(g, x, y, now, Math.round(108 + (y - 130) * .955), null);   // 跟大畫面同一片天空（scene4.js）
   [2, 1, 0].forEach(t => { const o = agcTierBg(t), gy = V_BASE + VOFF[t] + 2;
     if (o) { const a = Math.max(o.x, Math.floor(x - hw)), b = Math.min(o.x + o.w, Math.ceil(x + hw)); if (b > a) g.drawImage(o.c, (a - o.x) * o.k, 0, (b - a) * o.k, o.c.height, a, o.y, b - a, o.c.height / o.k); }

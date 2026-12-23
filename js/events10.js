@@ -43,6 +43,7 @@ function auctionTick(h){
   const bidders = S.rivals.slice(0, 2).map(r => ({ n:r.n, r, mul:rand(1.05, 1.5) + r.fame / Math.max(200, S.fame + r.fame) * .6 })).concat({ n:'神秘買家', mul:rand(1.1, 2) });
   S.auc = { lots, i:0, cur:lots[0].base, by:null, bidders, log:[], last:{} }; aucShow(); }
 const lotIc = L => L.k === 'set' && L.it ? gearImg(H(), L.it.slot, L.it, 56) : L.k === 'tr' ? treIc(L.v, 3.5) : L.k === 'horse' ? IC('馬', 4) : L.k === 'gold' ? (typeof matImgTag === 'function' ? matImgTag('coin', 56) : IC('金幣', 4)) : typeof matImgTag === 'function' ? matImgTag(L.k === 'cube' ? 'cube' : 's2', 56) : IC('寶物', 4);
+let AUC_W = 0;   // 槌子還沒敲完：先不響付錢的聲音（sfx.js sfxGold）
 let AUC_GAP = -9999;   // 剛換下一頁的那一下（ui.js popWhenFree 不插進來）
 function aucShow(sold){
   aucStop(); $('tipbox').classList.remove('on');   // §E1-5：自己換下一件時，開著的說明框一起收掉
@@ -59,7 +60,7 @@ function aucShow(sold){
     ${sold ? '' : `<div class="auct">${IC('時間', 1)}<span class="pbar"><i id="aucBar" style="width:100%"></i></span><b class="f14" id="aucSec">${AUC_SEC} 秒</b></div>`}
     <div class="auc3">${sold ? `<button class="pb ns tgo" data-ab="next">${A.lots[A.i + 1] ? '下一件 ›' : '看結果'}</button>` : `<button class="pb ns aug1" data-ab="1.1" ${me || S.gold < p10 ? 'disabled' : ''}><b>${fmt(p10)}</b><small>加一成</small></button><button class="pb ns aug1" data-ab="1.3" ${me || S.gold < p30 ? 'disabled' : ''}><b>${fmt(p30)}</b><small>加三成</small></button><button class="pb ns" data-ab="0"><b>${me ? '等著' : '放棄'}</b></button>`}</div>`, '王都拍賣會', '寶物', 1);
   $('popOk').style.display = 'none'; f5Room('f5Au', f5Auc, F5);
-  if (sold) { const i0 = A.i; setTimeout(() => { const b = $('aucBoom'); if (S.auc !== A || A.i !== i0 || !b) return; b.innerHTML = bub; b.classList.add('on'); $('aucSay').classList.add('on'); }, 1250);   // 槌子敲第三下才寫成交
+  if (sold) { const i0 = A.i; AUC_W = 1; setTimeout(() => { AUC_W = 0; if (sold === '你得標') sfxUi('coin_out'); const b = $('aucBoom'); if (S.auc !== A || A.i !== i0 || !b) return; b.innerHTML = bub; b.classList.add('on'); $('aucSay').classList.add('on'); }, 1250);   // 槌子敲第三下才寫成交
     $('mBox').querySelector('[data-ab=next]').onclick = () => { AUC_GAP = performance.now(); closeMission(); A.i++; A.by = null; A.last = {}; if (A.lots[A.i]) A.cur = A.lots[A.i].base; setTimeout(aucShow, 30); }; $('popX').onclick = $('mBox').querySelector('[data-ab=next]').onclick; return; }
   const go = m => { aucStop(); AUC_GAP = performance.now(); closeMission(); setTimeout(() => aucBid(m), 30); };
   $('mBox').querySelectorAll('[data-ab]').forEach(b => b.onclick = () => go(+b.dataset.ab));
