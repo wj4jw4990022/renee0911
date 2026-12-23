@@ -228,7 +228,7 @@ function g5Btn(){ let b = $('g5btn'); const A = G5A, on = !!A && A.in && A.res =
   b.hidden = false; const t = `幫他加油！<i>${[0, 1, 2].map(i => `<u class="${i < A.n ? 'on' : ''}"></u>`).join('')}</i>`; if (b._t !== t) { b._t = t; b.innerHTML = t; } }
 function g5ArmPlay(h){ const W0 = 2400, A = G5A = { t:0, n:0, lt:0, pv:.18, v:.5, res:null, crowd:[] };
   g5Play({ leg:'在酒館比腕力', x:VD.tavern, t:VT.tavern || 0, dur:1e9, crowd:2, ids:[g5Smith().id], mute:/看我的/, endX:VD.tavern + 6, meT:() => `幫${H().name}加油`,
-    start(L){ A.crowd = L.crowd.slice(0, 2); V.inside = null; h.withN = (h.withN || 0) + 1; (h.talked = h.talked || {}).with = S.day; S.lz = { day:dk(), k:'arm', t0:hourOf(), asked:1, talk:1, done:1, g5:1 }; },
+    start(L){ A.crowd = L.crowd.slice(0, 2); V.inside = null; soloZero(h); h.withN = (h.withN || 0) + 1; (h.talked = h.talked || {}).with = S.day; S.lz = { day:dk(), k:'arm', t0:hourOf(), asked:1, talk:1, done:1, g5:1 }; },
     end(){ const a = G5A; G5A = null; g5Btn(); if (S.lz && S.lz.g5) S.lz = { day:dk(), k:'drink', t0:S.lz.t0, asked:1, talk:1, done:1, g5:1 }; /* 比完留在酒館吃喝，不再比一次 */ if (offline || a.res == null) return; renderAll(); save(); },
     step(el, L){ const T = L.it.T; A.in = el >= W0 && !A.out; A.t = el - W0; if (!A.in) return el;
       if (A.res == null && (A.n >= 3 && A.t > A.lt + 500 || A.t > 11900)) { const w = A.n >= 3 || chance(g5ArmP(h)); A.res = w ? 1 : 0; g5().armD = 1; A.rt = A.t; A.v0 = A.v; g5ArmPay(h, w); adj('mood', w ? 8 : -1); adj('trust', 2); ev(w ? 'good' : '', '比腕力', w ? `${h.name}跟老葛比腕力贏了，你在旁邊幫他加油` : `${h.name}跟老葛比腕力輸了`); T.dur = W0 + A.rt + 6400; if (w && typeof SFX === 'function') SFX('coin'); }

@@ -2895,7 +2895,7 @@ function dateMake(h, k, src, me){ const pay = ((src === 't' ? TALK : BOND).find(
   addMsg('me', me); const now = typeof lzFree === 'function' && lzFree(h);
   TALKN++; try { say(now ? pickS(['好啊，走吧', '現在嗎？好，走']) : pickS(['好啊，晚上見', '好，收工後去找你', '嗯，今晚見'])); } finally { TALKN--; }
   toast((now ? '約好了，這就去' : '約好了，今晚收工後去') + (pay ? now ? '（回來才算錢）' : '（去了才算錢）' : '')); renderAll(); }
-function dateSettle(h){ const d = h.date; if (!d) return; h.date = null; h.soloN = 0;   /* §I2-3f */
+function dateSettle(h){ const d = h.date; if (!d) return; h.date = null; soloZero(h);   /* §I2-3f */
   if (d.src === 't') { const T0 = TALK.find(t => t.k === d.k); if (T0) talkFire(h, T0, 2); }
   else if (typeof bondFire === 'function') { const B0 = BOND.find(b => b.k === d.k); if (B0) bondFire(h, B0, 1); }
   if (typeof heartDate === 'function') heartDate(h, d.k); }   // v21.40：那晚他可能自己開口
@@ -2907,7 +2907,7 @@ function dateCancel(h, quiet){ const d = h.date; if (!d) return; h.date = null;
   renderAll(); }
 function dateCheck(h, hr){ const d = h.date; if (!d) return;
   if (!offline && d.day === dk() && h.act === 'visit') { dateCancel(h, 1); sys(`（${h.name}回老家了，今晚的約取消，沒有收錢）`); return; }   // §I2-5c：約好以後他才回老家
-  if (d.day !== dk()) { const z = S.lz; if (!offline && z && z.day === d.day && z.k === 'boss' && !z.done) { z.done = 1; h.date = null; const T0 = (d.src === 't' ? TALK : BOND).find(x => x.k === d.k), c = T0 && T0.cost || 0; if (c > 0) { S.gold -= c; finAdd('treat', -c); } adj('mood', 4); adj('trust', 1); if (['meal', 'drink'].includes(d.k)) whyAdd(d.k, 6, '', d.day); sys(`（昨晚和${h.name}出去了${c > 0 ? `，花了 ${fmt(c)} 金` : ''}）`); } else dateCancel(h, 1); return; }   // 隔天才發現（離線、跳過）：安靜取消   // v22.88（Duet 薪酬試玩第 4 局：一起吃飯沒扣錢）：那晚其實去了（還沒結算就換週）照樣結算
+  if (d.day !== dk()) { const z = S.lz; if (!offline && z && z.day === d.day && z.k === 'boss' && !z.done) { z.done = 1; h.date = null; soloZero(h); const T0 = (d.src === 't' ? TALK : BOND).find(x => x.k === d.k), c = T0 && T0.cost || 0; if (c > 0) { S.gold -= c; finAdd('treat', -c); } adj('mood', 4); adj('trust', 1); if (['meal', 'drink'].includes(d.k)) whyAdd(d.k, 6, '', d.day); sys(`（昨晚和${h.name}出去了${c > 0 ? `，花了 ${fmt(c)} 金` : ''}）`); } else dateCancel(h, 1); return; }   // 隔天才發現（離線、跳過）：安靜取消   // v22.88（Duet 薪酬試玩第 4 局：一起吃飯沒扣錢）：那晚其實去了（還沒結算就換週）照樣結算
   if (offline) return;
   if (hr >= 22.3) { const z = S.lz; if (z && z.day === dk() && z.k === 'boss' && !z.done) { z.done = 1; dateSettle(h); } else dateCancel(h); } }
 function talkDeliver(h){ const q = h.msgQ; h.msgQ = null; const T0 = q && TALK.find(t => t.k === q.k); if (T0) talkFire(h, T0, 1); }

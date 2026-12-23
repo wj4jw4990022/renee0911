@@ -256,16 +256,18 @@ QH.lzJoin = function(i){
   if (!z || z.day !== dk()) return;
   if (i === 1) { lzSolo(h, z); return; }   // §I2-3f 方絢 12/23 選丙：不陪就只是不陪，不再問加班、沒有好處
   if (i !== 0) return;
-  h.soloN = 0; z.with = 1; V.pan = null; V.look = null; h.withN = (h.withN || 0) + 1; (h.talked = h.talked || {}).with = S.day;   // v21.26：陪他去也算陪過，不再跳「很久沒陪」
+  soloZero(h); z.with = 1; V.pan = null; V.look = null; h.withN = (h.withN || 0) + 1; (h.talked = h.talked || {}).with = S.day;   // v21.26：陪他去也算陪過，不再跳「很久沒陪」
   say(typeof lzDnWait === 'function' && lzDnWait(h, z) ? pickS(['好啊！我先回家吃飯，吃完去找你', '嘿嘿，那我吃完晚餐就出門']) : pickS(['你也要來？好啊！', '嘿嘿，有你陪真好', '那走吧']));   /* v23.07：先回家吃晚餐的，說吃完再去 */ if (typeof keepEcho === 'function') setTimeout(() => keepEcho('talk'), 6000);
 };
 // §I2-3f（方絢 12/23「只是沒陪勇者就能夠有好康，很奇怪」選丙）：你說不陪，他回一句就自己去；連續第三次說不陪，他會在意，心情 −3，次數重算。
-// 陪過他（map.js lzSettle）、約過他（sim.js dateSettle）就從頭算；沒點泡泡、按「不說話」不算
+// 陪過他、約過他（真的去了）都叫 soloZero 從頭算，狀態頁那行也收掉；沒點泡泡、按「不說話」不算
+const soloZero = h => { h.soloN = 0; whyDrop('solo'); };
 function lzSolo(h, z){
+  if (z.done || lzByed(z) || hourOf() >= 21.9) { say('好，那你先忙'); return; }   // 那段休閒剛好結束、要回家洗澡了：只回一句，不算一次
   h.soloN = (h.soloN || 0) + 1;
   if (h.soloN >= 3) { h.soloN = 0; adj('mood', -3); whyAdd('solo', 3); say('老闆最近好忙喔'); return; }
-  const at = LZ[z.k] && (LZ[z.k].g[0] === 'home' || (LZ[z.k].g[1] ? V.inside === LZ[z.k].g[0] : lzAt(h, z.k)));   // 已經到了、或本來就在家：不說「去」
-  say(typeof lzDnWait === 'function' && lzDnWait(h, z) ? '好，那我吃完晚餐自己去' : at ? '好，那我自己待一下' : pickS(['好，那我去囉', '嗯，那我自己去']));
+  const G = LZ[z.k] && LZ[z.k].g, at = G && (G[1] ? V.inside === G[0] : lzAt(h, z.k));   // 已經到了：不說「去」
+  say(typeof lzDnWait === 'function' && lzDnWait(h, z) ? '好，那我吃完晚餐自己去' : G && G[0] === 'home' ? '好，那我自己待一下' : at ? '好，那你先忙' : pickS(['好，那我去囉', '嗯，那我自己去']));
 }
 function lzWithEnd(h, z, b0){
   // 效果比他自己去多 50%、信任 +2；陪第 5、10 次說心裡話
@@ -921,7 +923,7 @@ function visTalkTick(h, hr){ const T = h.visTalk; if (T && h.act !== 'visit' && 
 { const s0 = staTick; staTick = function(h, hr){ try { visTalkTick(h, hr); } catch (e) { console.error(e); } return s0.apply(this, arguments); }; }
 // 還沒聊到就要回來了（離線、出發太晚）：上車回來前補算
 { const v0 = visitReturn; visitReturn = function(){ const h = H(); try { if (h && h.visTalk && h.act === 'visit') visTalkDo(h); } catch (e) { console.error(e); } return v0.apply(this, arguments); }; }
-function bondFire(h, B0, late){ if (h.st) h.st.cared++;
+function bondFire(h, B0, late){ if (h.st) h.st.cared++; if (['home', 'play'].includes(B0.k)) soloZero(h);   /* §I2-3f：陪他回老家、看戲也算陪過 */
   if (B0.cost) { S.gold -= B0.cost; finAdd(B0.k === 'party' || B0.k === 'play' ? 'treat' : 'other', -B0.cost); }   // v22.88（Duet 薪酬試玩：月結「其他」看不出是什麼）
   const tm = bondTiming(h, B0.k), tmul = tm === 'good' ? 2 : tm === 'bad' ? .5 : 1, bm = talkMul(h, B0.k), b = { mood:h.mood, trust:h.trust, stress:h.stress, lv:h.lv, exp:h.exp };
   if (B0.k === 'home') { h.visTalk = { st:0, bm, tmul, tm }; B0.f(h, tm); renderAll(); return; }   // §I2-5c（方絢 12/23「修」）：剛出門先不算，到老家那晚聊完才算
