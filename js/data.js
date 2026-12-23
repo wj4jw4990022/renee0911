@@ -163,6 +163,8 @@ const zoneOpen = z => !z || !!(S && S.gateWon && S.gateWon[z - 1]);   // v21.04�
 const topZ = () => { let z = 0; while (z + 1 < ZONES.length && zoneOpen(z + 1)) z++; return z; };
 // v21.99（開發者 12/15「草原委託最低 150 一件，錢一直偏緊」）：委託報酬全部照比例降（草原第 1 層一件 150～300，原本 220～440）；layerGold、qRew、魔王懸賞都乘這個
 const QPAY = .68;
+// 資金調緊（方絢 12/23 選「中」）：礦坑以後的委託、事務所任務、採購單的工錢再打折；草原、森林、荒地不動。照區：草原、森林、荒地、礦坑、海岸、雪山、魔王城
+const QPAY_Z = [1, 1, 1, .6, .45, .45, .5];
 const BOSS2 = { n:'深淵魔王', D:Math.round(974 * BAL_ZM[6]), reward:Math.round(20000 * QPAY) };   // v20.39：跟著魔王城變強   // v18：D 換成新戰力尺度（舊 1200）
 const BOSS = { n:'骸骨魔王', D:Math.round(143 * BAL_ZM[2]), reward:Math.round(5000 * QPAY) };   // v21.22（節-2 甲，開發者 12/10）：照牠住的荒地調，500 → 300（荒地守門 235）   // v20.39：跟著荒地變強   // v18：D 換成新戰力尺度（舊 300）
 const bossOpen = h => zoneOpen(2) && (h.lv >= 18 || bestSafeZone() >= 2);   // v21.04：荒地要先開   // v17.21：勇者到 Lv18，或荒地打得安全，村長才掛出魔王懸賞
@@ -322,7 +324,9 @@ const rankName = (r = rankOf()) => RANKS[r][1];   // v19.0：惡名高不再換�
 // 各級解鎖（索引從 0 開始）
 const UNLOCK = { contract:1, moreAg:2, intel:4, nominate:5, royal:8, draftPass:9, coach:11, abroad:12, foreign:13, legend:14 };
 const hasU = k => rankOf() >= UNLOCK[k];
-const officeMax = k => k === 'dorm' ? (rankOf() >= 10 ? 3 : rankOf() >= 6 ? 2 : rankOf() >= 3 ? 1 : 0) : k === 'guest' && rankOf() < 4 ? 0 : hasU('coach') ? 5 : hasU('royal') ? 4 : 3;   // v19.9（設-4）：員工宿舍第 4／7／11 級；招待所第 5 級開放
+const officeMax = k => k === 'dorm' ? (rankOf() >= 10 ? 3 : rankOf() >= 6 ? 2 : rankOf() >= 3 ? 1 : 0) : k === 'guest' && rankOf() < 4 ? 0 : hasU('coach') || topZ() >= 4 ? 5 : hasU('royal') || topZ() >= 3 ? 4 : 3;   // v19.9（設-4）：員工宿舍第 4／7／11 級；招待所第 5 級開放
+// 資金調緊（方絢 12/23）：走到礦坑開 4 級、走到海岸開 5 級（名聲先到也照舊開）。到上限時小卡寫要走到哪裡才會再開
+const facWait = () => officeMax('gym') < 4 ? '走到礦坑才能再升' : '走到海岸才能再升';
 // v22.16（開發者 12/15「關於事務所建築的討論」，草圖 docs/草圖/事務所建築/）：留五間——情報站、徒弟的房間、交誼廳（廚房併進來當吧台）、招待所、後院訓練場；醫務室拿掉，改成捐錢給村裡的診所（CLINIC）
 // 每升一級房間裡多一樣看得到的東西；每升一級 ×2.5；每間每級每月維護 5 金
 const OFFICE = {
@@ -388,9 +392,11 @@ const AG_GATE = [0, 0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 17, 20, 24];   // 升格
 // v21.24（錢-5 後期，開發者 12/10 依推薦「後期也要有賺錢壓力」）：他走得越遠，事務所的開銷越大（公會會費、補給、情報、人手）；照最深打開的地區
 const DEF_LOSS = [300, 600, 1000, 1500, 2000, 2500, 3000];   // v21.26（錢-5 甲）：怪物潮沒守住的重建費照走到哪一區（原本一律 1500，前期等於一百個月開銷）
 const defLoss = () => DEF_LOSS[typeof topZ === 'function' ? topZ() : 0] || 1500;
-const UPK_Z = [0, 0, 0, 200, 450, 700, 950];   // 草原到荒地不加；礦坑起每月多付（方絢 12/22：原本荒地的 300 改成王都分部房租，租了才付，之後的付差額）
+const UPK_Z = [0, 0, 0, 500, 1250, 1900, 2500];   // 草原到荒地不加；礦坑起每月多付（方絢 12/22：原本荒地的 300 改成王都分部房租，租了才付，之後的付差額）
 // §G3
-const upkeep = () => Math.round(10 + rkx() * 18 + Object.values(S.office).reduce((a, b) => a + b, 0) * 5 + (typeof zgUpk === 'function' ? zgUpk(topZ()) : 0));
+// 多付的開銷看哪一區：走到的最高區；接手的新人打不動那麼遠，就照他接得到案子的最高區算（方絢 12/23 資金調緊，免得新人一接手就養不起）
+const upkZ = () => { const z = topZ(); return z > 2 && S.hero && typeof caseTop === 'function' ? Math.min(z, caseTop()) : z; };
+const upkeep = () => Math.round(10 + rkx() * 18 + Object.values(S.office).reduce((a, b) => a + b, 0) * 5 + (typeof zgUpk === 'function' ? zgUpk(upkZ()) : 0));
 // v6：勇者的私人醜聞（看個性決定比較會出哪一種）
 const SCANDALS = [
   { k:'ug', n:'地下的事曝光', w:() => 0, t:h => h.ugExpT || `${h.name}幫地下勢力辦事的消息傳了出去`, fame:50 },   // v19.21（惡-6）：地下的案子出包、會加惡名

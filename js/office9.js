@@ -12,8 +12,8 @@ const facLock = k => officeMax(k) ? '' : k === 'dorm' ? '第 4 級開放' : '第
 function facPop(k){ const l = facLv(k), O = OFFICE[k], mx = officeMax(k), c = officeCost(k, l), bd = S.build && S.build.k === k, lk = facLock(k);
   const nx = l < mx && l < (O.max || 5), busy = S.build && !bd;
   ofPop(`<div class="bzhd"><span class="pb ns bzic">${IC(FAC_IC[k], 4)}</span><div><b class="f16">${l} 級（最高 ${O.max || mx || 3} 級）</b>${sqN(Math.max(O.max || 3, mx), l)}</div></div>
-    <div class="pb ofc mtb"><div><span>現在</span><b>${l ? O.d[l - 1] : '還沒蓋'}</b></div>${nx ? `<div><span>下一級</span><b>${O.d[l]}</b></div><div><span>升級</span><b>${fmt(c)} 金・施工 ${buildDays(l + 1)} 週（這段不能用）</b></div>` : `<div><span>下一級</span><b>${lk || (bd ? '施工中' : l >= (O.max || 5) ? '已經最高' : '事務所再升級才能蓋')}</b></div>`}<div><span>維護</span><b>每月 +5 金</b></div></div>
-    ${bd ? `<div class="f14 mu bzc">施工中，還要 ${Math.max(1, S.build.until - dk())} 週</div>` : ''}${nx && !bd && !busy ? payShort(c) : ''}<div class="bzbt"><button class="pb au" data-of="build_${k}" ${nx && !bd && !busy && S.gold >= c ? '' : 'disabled'}>${busy ? '另一間在施工' : l ? `升到 ${l + 1} 級` : '蓋'}</button><button class="pb" data-of="no">先不要</button></div>`, O.n, FAC_IC[k]); }
+    <div class="pb ofc mtb"><div><span>現在</span><b>${l ? O.d[l - 1] : '還沒蓋'}</b></div>${nx ? `<div><span>下一級</span><b>${O.d[l]}</b></div><div><span>升級</span><b>${fmt(c)} 金・施工 ${buildDays(l + 1)} 週（這段不能用）</b></div>` : `<div><span>下一級</span><b>${lk || (bd ? '施工中' : l >= (O.max || 5) ? '已經最高' : k === 'dorm' ? '事務所再升級才能蓋' : facWait())}</b></div>`}<div><span>維護</span><b>每月 +5 金</b></div></div>
+    ${bd ? `<div class="f14 mu bzc">施工中，還要 ${Math.max(1, S.build.until - dk())} 週</div>` : ''}${nx && !bd && !busy ? payShort(c) : ''}<div class="bzbt"><button class="pb au" data-of="build_${k}" ${nx && !bd && !busy && S.gold >= c ? '' : 'disabled'}>${l >= (O.max || 5) ? '已經最高' : busy ? '另一間在施工' : l ? `升到 ${l + 1} 級` : '蓋'}</button><button class="pb" data-of="no">先不要</button></div>`, O.n, FAC_IC[k]); }
 function facBuild(k){ const l = facLv(k), c = officeCost(k, l); if (S.build || S.gold < c || l >= officeMax(k)) return;
   f5Flush('built', k); S.gold -= c; finAdd('office', -c); S.build = { k, was:l, to:l + 1, until:dk() + buildDays(l + 1) }; S.office[k] = 0;
   ev('good', '施工', `${OFFICE[k].n}開工了（${buildDays(l + 1)} 週），這段時間不能用`); closeMission(); renderAll(); }
@@ -88,7 +88,7 @@ function treSet(k, on){ const h = H(); h.charms = h.charms || []; if (on) { if (
 // ================= 名聲（K4-3d 甲：惡名不顯示） =================
 const RK_OPEN = { 1:'一年的代言合約', 3:'徒弟的房間、年度大賞可以入圍', 4:'商會、招待所、機密案', 6:'徒弟的房間 2 級', 8:'貴族王室、設施 4 級', 9:'傳送陣、拍賣會、遠方來的勇者、每年一次拒絕徵召不扣名聲', 10:'徒弟的房間 3 級', 11:'設施 5 級、之後退休的勇者一直當教練（原本 5 年）' };   // 升級訊息（sim.js 的 unlockMsg）也用這份；改看等級的東西時這裡要一起改
 // 升到這一級會開什麼：上面的固定項目＋選單裡還沒開的功能
-const rkOpen = i => [...(S.featNew ? FEAT.filter(x => (x.rk || x.r) === i && !(S.featOpen || []).includes(fid(x)) && (x.k[0] !== 'rv' || zgAll())).map(x => x.t.replace(/・/g, '、')) : []), i === 4 && !zgOn('mer') ? RK_OPEN[i].replace('商會、', '') : RK_OPEN[i]].filter(Boolean).join('、');
+const rkOpen = i => [...(S.featNew ? FEAT.filter(x => (x.rk || x.r) === i && !(S.featOpen || []).includes(fid(x)) && (x.k[0] !== 'rv' || zgAll())).map(x => x.t.replace(/・/g, '、')) : []), i === 4 && !zgOn('mer') ? RK_OPEN[i].replace('商會、', '') : i === 8 && topZ() >= 3 ? RK_OPEN[i].replace('、設施 4 級', '') : i === 11 && topZ() >= 4 ? RK_OPEN[i].replace('設施 5 級、', '') : RK_OPEN[i]].filter(Boolean).join('、');
 // 升級還缺什麼（跟 sim.js 的 rankOk、examLv 同一套規則）：[做到了沒, 名稱, 進度, 小字]
 function rkNeed(i){ const n = S.agDone || 0, need = AG_GATE[i], L = [[S.fame >= RANKS[i][0], '名聲', `${fmt(Math.floor(S.fame))}／${fmt(RANKS[i][0])}`, '']];
   if (need) L.push([n >= need, '做完事務所任務', `${fmt(Math.min(n, need))}／${need} 件`, n < need && featOn('biz') ? '代言、夜班這類，去「業務」談' : '']);
