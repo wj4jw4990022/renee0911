@@ -828,6 +828,8 @@ function evFig(c, h, e){ if (!c || !h) return; const g = c.getContext('2d'); g.i
 function evPage(){
   if (BYS || $('evp').classList.contains('bylt')) return;   // v21.56：道別、信、墓園演到一半，先等
   { const q0 = S.q; if (q0 && evShown !== q0 && typeof bigAsk === 'function' && !$('end').classList.contains('on') && !$('dying').classList.contains('on') && !$('mission').classList.contains('on') && bigAsk(q0)) { evShown = q0; return; } }   // v19.15：對得到大事台詞的問答，改成劇場演
+  if (S.q && S.q.key === 'hid' && evShown !== S.q) { if (!offline && typeof hidPage === 'function') hidPage(S.q); return; }   // §I7-13：隱藏事件開自己的整頁（hidplay.js）；現在開不了（剛開遊戲、有小卡）的它會再試
+  if (typeof hidPageOn === 'function' && hidPageOn()) return;   // 整頁還在演結尾：別的大事等它收掉
   const q = S.q; if (!q || !BIG_Q.has(q.key) || evShown === q || offline || $('end').classList.contains('on') || $('dying').classList.contains('on')) return;
   evShown = q; const h = H(), sys0 = q.text.startsWith('（'), [tt, bg0] = EVT[q.key] || ['大事', '#22283a'], bg = bg0;
   // v17.76 大事件新版（design-wip design/ui/草圖_大事件.png）：事件色場景＋大大的勇者＋表情泡泡；粗框紙卡、金框選項、和主畫面一樣的倒數條

@@ -3541,3 +3541,6 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app .sb .tmc button.pb { min-height:40px; padding:4px 14px; font-size:16px; white-space:nowrap; flex:none; } #app .sb .tmc button.pb.r { --paper:#f4b8a8; }
 #app .tmc .tmcq { display:flex; flex-direction:column; gap:8px; font-size:14px; } #app .tmc .tmcq > div { display:flex; gap:10px; } #app .sb .tmc .tmcq button.pb { flex:1; }
 #app #shB .duty { clip-path:none; background:#fffdf7; border:3px solid #3f2631; border-image:none; border-radius:8px; box-shadow:0 4px 0 #a8949a; } #app #shB .duty.risk { background:#fdeae4; } #app #shB .duty.ok { background:#eef6e4; }   /* 代言合約、升格考核：同一種框 */
+/* §I7-13 隱藏事件：進整頁、回村子時的淡暗淡亮（js/hidplay.js） */
+#hidFade { position:absolute; inset:0; z-index:70; background:#2c1c2e; opacity:0; pointer-events:none; display:none; transition:opacity .6s; }
+#hidFade.st { display:block; } #hidFade.on { opacity:1; pointer-events:auto; }

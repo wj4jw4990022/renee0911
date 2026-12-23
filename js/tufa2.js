@@ -94,7 +94,7 @@ function tf2Frame(){ const h = H(), now = performance.now(), dt = Math.min(100, 
   if (!tfBusy() && !(TS.hold && TS.hold(TS.p))) TS.p += dt; const p = TS.p;   // §I7-15 v23.07：TS.hold＝等他頭上那句講完（跟村民聊天）
   while (TS && TS.ci < TS.cues.length && TS.cues[TS.ci][0] <= p) { const c = TS.cues[TS.ci++]; try { c[1](); } catch (e) { console.error(e); } }
   if (TS && p > TS.dur) tfSceneEnd(true); }   // 自然結束：沒跑到的結果也補跑（演出長度會跟著鏡頭放大倍數變）
-const tfSceneHold = () => !!TS && tfSeen(TS.x, TS.y);
+const tfSceneHold = () => !!TS && (!!TS.stop /* 隱藏事件的開場：鏡頭移開也停著等你 */ || tfSeen(TS.x, TS.y));
 function tfSceneDraw(now, vil){ if (!TS || TS.vil !== vil || !TS.draw) return; try { TS.draw(TS.p, now); } catch (e) { if (!scnErr++) console.error(e); } }
 // 他本人的動作（蹲下、揮劍、拿東西、抖一下）：包在 drawSprite 上，只改畫面上的他
 { const d0 = drawSprite; drawSprite = function(c, p, x, y, lying, now, opt){
