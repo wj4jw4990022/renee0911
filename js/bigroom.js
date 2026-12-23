@@ -18,6 +18,7 @@ const ART2 = {
 };
 // 手上拿的、桌上放的（格子圖）
 Object.assign(ART2, {
+  map:() => it('map', 13, 9, r => { r(0, 0, 13, 9, '#f0dca8'); r(1, 1, 5, 4, '#6fae5a'); r(7, 3, 5, 4, '#d8a858'); r(3, 6, 1, 1, '#e84537'); r(5, 6, 1, 1, '#e84537'); r(7, 7, 1, 1, '#e84537'); }),
   terms:() => it('terms', 9, 11, r => { r(0, 0, 9, 11, '#fff6de'); [2, 4, 6].forEach(y => r(1, y, y === 6 ? 5 : 7, 1, '#a89a8c')); r(5, 8, 3, 2, '#e84537'); }),
   quest:() => it('quest', 9, 11, r => { r(0, 0, 9, 11, '#f0dca8'); r(0, 0, 9, 1, '#fff3c8'); r(3, 2, 3, 3, '#5a3a3a'); r(3, 5, 1, 1, '#5a3a3a'); r(5, 5, 1, 1, '#5a3a3a'); r(1, 7, 7, 1, '#a8885a'); r(1, 9, 5, 1, '#a8885a'); }),
   offer:() => it('offer', 11, 8, r => { r(0, 0, 11, 8, '#d8c8f0'); r(0, 0, 11, 1, '#f0e8ff'); for (let i = 0; i < 5; i++) { r(i, i, 1, 1, '#9a80c0'); r(10 - i, i, 1, 1, '#9a80c0'); } r(4, 4, 3, 3, '#f2c14e'); }),
@@ -75,15 +76,41 @@ function room(w, h, F, mode, ev, wet){ const E = BR_EV[ev] || {}, key = [w, h, F
   ROOM = { key, c }; return c; }
 function door(g, F, k, mode){ const q = (x, y, a, b, c) => { g.fillStyle = c; g.fillRect(x, y, a, b); }, X = 4, W2 = 18, T = F - 41; q(X - 5, T - 7, W2 + 10, 48, OL); q(X - 3, T - 5, W2 + 6, 46, '#8a5a36'); q(X - 3, T - 5, W2 + 6, 1, '#d09a5e'); q(X - 2, T - 2, W2 + 4, 43, OL); q(X, T, W2, 41, { day:'#bfe6fa', dusk:'#ffc08a', night:'#1c2350' }[mode]); q(X, F - 10, W2, 10, mode === 'night' ? '#1f3a3a' : '#7cbf68');
   const w = Math.max(3, Math.round(W2 * (1 - k * .84))); q(X, T, w, 41, '#a0683a'); for (let x = 5; x < w; x += 6) q(X + x, T, 1, 41, '#7a4c2c'); q(X, T, w, 1, '#d09a5e'); [6, 30].forEach(y => { q(X, T + y, w, 3, '#5a6078'); q(X, T + y, w, 1, '#8b9bb4'); }); q(X + w, T, 2, 41, OL); if (w > 9) { q(X + w - 5, T + 19, 4, 5, OL); q(X + w - 4, T + 20, 2, 3, '#f2c14e'); } }
-const man = (g, h, x, y, o) => { const cv = kenCanvas(h, o.walk ? 'walk' : 'idle', o.walk ? Math.floor(o.t / 130) % 4 : 0, o.expr || 'normal'); g.fillStyle = 'rgba(30,14,20,.35)'; g.fillRect(x - 7, y - 1, 14, 3); g.fillRect(x - 5, y + 2, 10, 1); g.save(); g.translate(x, y - (o.jy || 0) + (!o.walk && Math.floor(o.t / 700) % 2 ? 0 : 0)); if (o.left) g.scale(-1, 1); const sq = !o.walk && Math.floor((o.t + (o.ph || 0)) / 620) % 2; if (sq) { g.drawImage(cv, 0, 0, 48, KEN_FOOT - 6, -24, -KEN_FOOT + 1, 48, KEN_FOOT - 6); g.drawImage(cv, 0, KEN_FOOT - 5, 48, 48 - KEN_FOOT + 5, -24, -5, 48, 48 - KEN_FOOT + 5); } else g.drawImage(cv, -24, -KEN_FOOT);
-  if (o.band) { g.fillStyle = '#f4eee0'; g.fillRect(-5, -10, 10, 2); if (o.band > 1) { g.fillRect(-3, -3, 6, 1); g.fillRect(-3, -1, 6, 1); } g.fillStyle = '#e84537'; g.fillRect(1, -10, 2, 2); }
-  if (o.bags) { g.fillStyle = 'rgba(90,60,110,.55)'; g.fillRect(-2, -4, 2, 1); g.fillRect(2, -4, 2, 1); } g.restore(); };
+// 小圖：一格一個字，自動描兩格粗外框（手、汗、音符……）
+const PXC = {}; function pix(k, rows, C, bare){ if (PXC[k]) return PXC[k]; const w = rows[0].length, h = rows.length, c = mk(w + 4, h + 4), g = c.getContext('2d'), on = (x, y) => rows[y] && rows[y][x] && rows[y][x] !== '.'; if (!bare) { g.fillStyle = OL; for (let y = -2; y < h + 2; y++) for (let x = -2; x < w + 2; x++) { let n = 0; for (let j = -2; j <= 2 && !n; j++) for (let i = -2; i <= 2; i++) if (Math.abs(i) + Math.abs(j) < 4 && on(x + i, y + j)) { n = 1; break; } if (n) g.fillRect(x + 2, y + 2, 1, 1); } }
+  rows.forEach((r, y) => [...r].forEach((q, x) => { if (C[q]) { g.fillStyle = C[q]; g.fillRect(x + 2, y + 2, 1, 1); } })); return PXC[k] = c; }
+const HANDS = { hand:['sss', 'sss', 'sss'], fist:['ssss', 'sdsd', 'ssss'], V:['s...s', 's...s', 'ss.ss', '.sss.', '.sss.'], point:['sss...', 'ssssss', 'sss...'], pen:['...y', '..y.', 'ssk.', 'sss.'], cup:['bbbb', 'wbbb', 'wbbb', 'bbbb'], bun:['.oo.', 'oooo', 'oooo'] };
+function hand(g, h, d, A){ let [k, o, u] = A; const R = HANDS[k], sk = flSkin(h), cl = flCloth(h), w = R[0].length, hh = R.length; if (o > 4) { if (u > 5) { u = 5 + Math.round((u - 5) * .55); o += 2; } const x0 = 5, y0 = -5, x1 = o, y1 = -4 - u, n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)), P = []; for (let i = 0; i <= n; i++) P.push([Math.round(x0 + (x1 - x0) * i / Math.max(1, n)), Math.round(y0 + (y1 - y0) * i / Math.max(1, n))]); const bar = (c, e) => { g.fillStyle = c; P.forEach(([x, y]) => g.fillRect((d > 0 ? x : -x - 2) - e, y - e, 2 + e * 2, 2 + e * 2)); }; bar(OL, 1); const c = pix(k + sk, R, { s:sk, d:'#c98a5a', y:'#f2c14e', k:OL, b:'#6eaadc', w:'#a8d4f4', o:'#d89a50' }); g.save(); if (d < 0) g.scale(-1, 1); g.drawImage(c, o - 2 - Math.floor(w / 2) + 1, -4 - u - hh - 1); g.restore(); bar(cl, 0); }
+  else { const T = k === 'hand' || k === 'fist' ? ['ss', 'ss'] : R, C = { s:sk, d:'#c98a5a', y:'#f2c14e', k:OL, b:'#6eaadc', w:'#a8d4f4', o:'#d89a50' }, x = o, y = -3 - Math.round(u * .75) - T.length + 1; g.save(); if (d < 0) g.scale(-1, 1); g.fillStyle = OL; g.fillRect(x - 1, y, T[0].length + 2, T.length); g.fillRect(x, y - 1, T[0].length, T.length + 2); T.forEach((r, j) => [...r].forEach((q, i) => { if (C[q]) { g.fillStyle = C[q]; g.fillRect(x + i, y + j, 1, 1); } })); g.restore(); } }   // 手放在身上、臉上：小小一隻，不蓋住臉
+// 畫一個人：P＝現在做的動作（bigact.js 的姿勢），沒有就站著呼吸
+const man = (g, h, x, y, o) => { const P = o.P || {}, walk = o.walk || P.walk, sit = o.sit && !walk, cv = kenCanvas(h, walk ? 'walk' : 'idle', walk ? Math.floor(o.t / (o.run ? 75 : 130)) % 4 : 0, o.expr || 'normal'), hop = (o.jy || 0) + (P.hop || 0); x += (P.shiver ? Math.floor(o.t / 60) % 2 : 0);
+  g.fillStyle = 'rgba(30,14,20,.35)'; g.fillRect(x - 7, y - 1, 14, 3); g.fillRect(x - 5, y + 2, 10, 1); if (sit) { g.fillStyle = OL; g.fillRect(x - 9, y - 6, 18, 8); g.fillStyle = '#c98a5a'; g.fillRect(x - 7, y - 4, 14, 2); g.fillStyle = '#7a4a32'; g.fillRect(x - 7, y - 2, 3, 2); g.fillRect(x + 4, y - 2, 3, 2); }
+  g.save(); g.translate(x, y - hop - (sit ? 1 : 0)); if (P.left != null ? P.left : o.left) g.scale(-1, 1); const br = !walk && !P.stiff && Math.floor((o.t + (o.ph || 0)) / 620) % 2, sq = Math.max(P.sq || 0, sit ? 2 : 0, br ? 1 : 0), nod = P.nod != null ? P.nod : o.down ? 1 : 0, hdx = (P.lean || 0) + (P.head || 0), NK = 33, low = 39 - NK;
+  if (P.arm && P.arm[2] > 9 && P.arm[0] !== 'V') hand(g, h, 1, P.arm); if (P.armB && P.armB[2] > 9) hand(g, h, -1, P.armB);
+  g.drawImage(cv, 0, NK, 48, 48 - NK, -24, NK - KEN_FOOT, 48, 48 - NK); if (sq) g.drawImage(cv, 0, NK, 48, Math.max(1, low - 2 - sq), -24, NK - KEN_FOOT + sq, 48, Math.max(1, low - 2 - sq));
+  g.drawImage(cv, 0, 0, 48, NK, -24 + hdx, -KEN_FOOT + sq + nod, 48, NK);
+  if (o.band) { g.fillStyle = '#f4eee0'; g.fillRect(-5 + hdx, -10 + sq + nod, 10, 2); if (o.band > 1) { g.fillRect(-3, -3, 6, 1); g.fillRect(-3, -1, 6, 1); } g.fillStyle = '#e84537'; g.fillRect(1 + hdx, -10 + sq + nod, 2, 2); }
+  if (o.bags) { g.fillStyle = 'rgba(90,60,110,.55)'; g.fillRect(-2 + hdx, -4 + sq + nod, 2, 1); g.fillRect(2 + hdx, -4 + sq + nod, 2, 1); }
+  if (P.fx === 'red') { g.fillStyle = 'rgba(240,90,90,.7)'; g.fillRect(-4 + hdx, -8 + sq, 2, 1); g.fillRect(2 + hdx, -8 + sq, 2, 1); }
+  if (P.arm && (P.arm[2] <= 9 || P.arm[0] === 'V')) hand(g, h, 1, P.arm); if (P.armB && P.armB[2] <= 9) hand(g, h, -1, P.armB); g.restore(); };
+// 動作的小效果：喘氣、汗、眼淚、亮光、灰塵、打瞌睡……
+function actFx(g, k, x, y, t){ const D = pix('drop', ['.b.', 'bbb', 'bwb'], { b:'#6eaadc', w:'#d8f0ff' }), Q = (n, r, c) => pix(n, r, c), f = Math.floor(t / 90);
+  if (k === 'pant' || k === 'puff') { const s = Math.floor(t / 170) % 4, c = Q('puff' + (s > 1 ? 2 : 1), s > 1 ? ['.ww.', 'wwww', '.ww.'] : ['ww', 'ww'], { w:'#ffffff' }); if (s < 3) g.drawImage(c, x + 9 + s * 2, y - 11 - s); }
+  if (k === 'pant' || k === 'sweat') { const s = Math.floor(t / 110) % 7; g.drawImage(D, x - 16 - (s >> 1), y - 22 + s); if (k === 'pant') g.drawImage(D, x + 9 + (s >> 1), y - 24 + (s + 3) % 7); }
+  if (k === 'spark') [[-15, -20], [15, -25], [-11, -30], [17, -8]].forEach(([a, b], i) => { const s = (f + i * 2) % 6; if (s < 4) g.drawImage(s % 3 ? Q('sp2', ['..y..', '..y..', 'yywyy', '..y..', '..y..'], { y:'#f7c94a', w:'#fff' }) : Q('sp1', ['.y.', 'ywy', '.y.'], { y:'#f7c94a', w:'#fff' }), x + a - 2, y + b); });
+  if (k === 'ha' || k === 'ha1') { const c = Q('ha', ['y..', 'yy.', '.yy'], { y:'#fff3a0' }), c2 = Q('hb', ['..y', '.yy', 'yy.'], { y:'#fff3a0' }); if (f % 3 || k === 'ha1') { g.drawImage(c, x - 18, y - 21); g.drawImage(c2, x + 11, y - 21); if (k === 'ha') { g.drawImage(c, x - 17, y - 12); g.drawImage(c2, x + 10, y - 12); } } }
+  if (k === 'tear' || k === 'tear1') [-5, 2].forEach((a, i) => { if (k === 'tear1' && i) return; const s = Math.floor(t / 90 + i * 4) % 9; g.fillStyle = '#6eaadc'; g.fillRect(x + a, y - 7 + s, 2, 2); g.fillStyle = '#d8f0ff'; g.fillRect(x + a, y - 7 + s, 1, 1); });
+  if (k === 'zz') [0, 1].forEach(i => { const s = Math.floor(t / 160 + i * 5) % 10; g.drawImage(Q('z', ['wwww', '..w.', '.w..', 'wwww'], { w:'#ffffff' }), x + 7 + s, y - 20 - s); });
+  if (k === 'dust') [-1, 1].forEach(d => { const s = Math.floor(t / 60) % 6; g.fillStyle = 'rgba(255,240,210,.8)'; g.fillRect(x + d * (8 + s) - 1, y - 1 - (s >> 1), 3, 2); });
+  if (k === 'humph') { const s = Math.floor(t / 150) % 4; g.drawImage(Q('puff1', ['ww', 'ww'], { w:'#ffffff' }), x - 14 - s, y - 10 - s); }
+  if (k === 'heart') heart(g, x + 13, y - 22 - Math.floor(t / 200) % 3); if (k === 'hit') g.drawImage(Q('sp2', ['..y..', '..y..', 'yywyy', '..y..', '..y..'], { y:'#f7c94a', w:'#fff' }), x + 8, y - 20); }
 const heart = (g, x, y) => { const R = (a, b, w, h, k) => { g.fillStyle = k; g.fillRect(x + a, y + b, w, h); }; R(-2, -1, 9, 7, OL); R(-1, -2, 7, 9, OL); R(0, 0, 2, 3, '#e8506a'); R(3, 0, 2, 3, '#e8506a'); R(0, 1, 5, 2, '#e8506a'); R(1, 3, 3, 1, '#e8506a'); R(2, 4, 1, 1, '#e8506a'); R(0, 0, 1, 1, '#ffd0d8'); };
 const vein = (g, x, y) => { g.fillStyle = OL; g.fillRect(x - 2, y - 1, 9, 7); g.fillRect(x - 1, y - 2, 7, 9); g.fillStyle = '#e83a3a'; [[0, 0], [3, 0], [0, 3], [3, 3]].forEach(([a, b]) => g.fillRect(x + a, y + b, 2, 2)); };
 const BRL = document.createElement('canvas');   // 晚上的暗處
 const disc = (g, x, y, r) => { for (let j = -r; j <= r; j++) { const a = Math.round(Math.sqrt(r * r - j * j)); g.fillRect(x - a, y + j, a * 2, 1); } };
 // 他走進來要多久（毫秒）：受重傷、太累走得慢
-const brWalk = ev => (BR_EV[ev] || {}).slow ? 2300 : 1500;
+// 進門的樣子（DR.way：他第一句的（）寫的，像「跑進來」「探頭」「站在門口」）
+const wayOf = ev => Object.assign({}, BA_WAY[(DR && DR.way && DR.way.way) || ((BR_EV[ev] || {}).slow ? 'slow' : 'walk')], DR && DR.way ? { knock:DR.way.knock ? 750 : 0, slam:DR.way.slam } : { knock:0 }), brWalk = ev => { const W = wayOf(ev); return W.ms + W.knock - (W.slam ? 300 : 0); };
 // 畫一格：t＝開始走進來以後過了多久；負的＝他還沒進來（標題卡那時）
 function brDraw(t){ const c = $('thCv'); if (!c || !DR || !c.clientWidth) return; const ev = brEv(), E = BR_EV[ev] || {}, w = 98, h = Math.round(98 * c.clientHeight / c.clientWidth), F = Math.round(h * .347); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
   const g = c.getContext('2d'), hh = H(), hr = hourOf() % 24, m = hr >= 19 || hr < 6 ? 'night' : hr >= 17 ? 'dusk' : 'day', wet = vcWet() ? 1 : 0, now = performance.now(), WK = brWalk(ev); g.imageSmoothingEnabled = false;
@@ -91,13 +118,25 @@ function brDraw(t){ const c = $('thCv'); if (!c || !DR || !c.clientWidth) return
   if (wet) { const sn = S.weather === 'snow'; g.fillStyle = sn ? '#fff' : '#c8dcf0'; for (let i = 0; i < 6; i++) { const x = 71 + (i * 5) % 12, y = F - 46 + Math.floor(i * 5 + now / (sn ? 260 : 70)) % 17; if (x !== 74 && x !== 75) g.fillRect(x, y, 1, sn ? 1 : 2); } }   // 窗外下雨、下雪
   else if (m !== 'night') { g.fillStyle = m === 'dusk' ? 'rgba(255,190,110,.28)' : E.win && t > WK ? 'rgba(255,255,220,.32)' : 'rgba(255,255,220,.2)'; for (let i = 0; i < 40; i++) g.fillRect(60 - i, F + 2 + i, 20, 1); }   // 窗外的光斜照在地上
   // 門開 0.5 秒 → 他走到地毯上 → 門關上
-  const e = Math.max(0, t), k = e < 500 ? e / 500 : e < 450 + WK * .85 ? 1 : Math.max(0, 1 - (e - 450 - WK * .85) / 400), u = Math.max(0, Math.min(1, (e - 450) / WK)); door(g, F, k, m);
-  const tx = E.win ? 61 : E.far ? 27 : 38, ty = E.win ? 6 : E.far ? 9 : 13, hx = Math.round(14 + (tx - 14) * u), hy = Math.round(F + 2 + (ty - 2) * Math.min(1, u * 1.3)), wk = u > 0 && u < 1, here = u >= 1, em = DR.emo || E.mood || exprOf(hh), T2 = E.slow ? .6 : 1;
-  const me = () => man(g, ME_LOOK, E.win ? 36 : 63, F + 13, { t:now, left:!E.win, ph:300, expr:DR.emo === 'love' ? 'happy' : E.me && u > 0 ? E.me : undefined });
-  const jy = E.jump && here ? Math.max(0, Math.round(Math.sin(now / 160) * 3)) : 0, hero = () => { if (u <= 0) return;
+  const A = baPose(), P = A.P, bs = A.b, W = wayOf(ev), e = Math.max(0, t), e1 = Math.max(0, e - W.knock), DT = W.slam ? 140 : 500, D0 = W.slam ? 150 : 450, mv = W.ms; let k = e1 < DT ? e1 / DT : e1 < D0 + mv * .85 ? 1 : W.stop ? (DR.bs && DR.bs.pos === 'mid' ? 0 : 1) : Math.max(0, 1 - (e1 - D0 - mv * .85) / 400); const u = Math.max(0, Math.min(1, (e1 - D0) / mv));
+  const shake = W.slam && e1 > 110 && e1 < 330 ? (Math.floor(e1 / 45) % 2 ? 1 : -1) : 0; if (P.open) k = 1; if (shake) { g.drawImage(room(w, h, F, m, ev, wet), shake, 0); } door(g, F, k, m);
+  if (W.knock && e > 0 && e < W.knock) { const n = Math.floor(e / 190); if (e % 190 < 110 && n < 3) [[-1, 0], [0, -4], [4, -6]].forEach(([a, b]) => { g.fillStyle = OL; g.fillRect(24 + a + 1, F - 24 + b - 1, 4, 4); g.fillStyle = '#fff3a0'; g.fillRect(24 + a + 2, F - 24 + b, 2, 2); }); }   // 敲門
+  const xy = p => p === 'door' ? [17, 6] : p === 'win' ? [61, 6] : p === 'near' ? [49, 13] : [E.win ? 61 : E.far ? 27 : 38, E.win ? 6 : E.far ? 9 : 13], p0 = xy(bs.pos || (W.stop ? 'door' : 'mid')), p1 = A.to ? xy(A.to) : p0;
+  let hx = p0[0], hy = F + p0[1], show = u > 0, wk = u > 0 && u < 1; const here = u >= 1;
+  if (!here) { let v = u; if (W.peek) { if (u < .5) { v = 0; wk = false; show = u < .38; } else v = (u - .5) * 2; } if (W.twice) { v = u < .4 ? u / .4 * .6 : u < .65 ? (.65 - u) / .25 * .6 : (u - .65) / .35; } hx = Math.round((W.peek && u < .5 ? 9 + Math.min(4, u * 24) : 14) + (p0[0] - 14) * v); hy = Math.round(F + 2 + (p0[1] - 2) * Math.min(1, v * 1.3)); }
+  else if (A.to) { hx = Math.round(p0[0] + (p1[0] - p0[0]) * A.k); hy = Math.round(F + p0[1] + (p1[1] - p0[1]) * A.k); }
+  hx += (P.dx || 0) + (here ? bs.off || 0 : 0); if (W.limp && wk) hy -= Math.floor(e / 260) % 2;
+  const em = P.emo ? { dots:'speechless', '!':'surprise' }[P.emo] || P.emo : DR.emo || E.mood || exprOf(hh), T2 = E.slow || W.slow ? .6 : 1;
+  const me = () => man(g, ME_LOOK, E.win ? 36 : 63, F + 13, { t:now, left:!E.win && bs.pos !== 'win' || undefined, ph:300, P:P.me === 'arm' ? { left:1, arm:['hand', 8, 10] } : undefined, expr:DR.emo === 'love' ? 'happy' : E.me && u > 0 ? E.me : undefined });
+  const jy = E.jump && here && !P.arm ? Math.max(0, Math.round(Math.sin(now / 160) * 3)) : 0, pk = P.prop && (A.it || bs.it || E.hold), hero = () => { if (!show || P.gone || bs.gone && !A.to) return;
     if (E.back) g.drawImage(ART2[E.back](), hx - 13, hy - 14); if (E.side) g.drawImage(ART2[E.side](), hx - 15, hy - 20);
-    clwNoBack(() => man(g, hh, hx, hy, { t:now * T2, walk:wk, expr:em, band:E.band, bags:E.bags, jy }), E.back || E.side); if (E.hold) { const a = ART2[E.hold](); g.drawImage(a, hx + 6, hy - Math.max(11, a.height - 1)); }
-    if (E.drop) { const a = ART2[E.drop](); if (here) g.drawImage(a, hx - 21, hy - a.height + 6); else g.drawImage(a, hx - 15, hy - a.height - 1); } };
+    clwNoBack(() => man(g, hh, hx, hy, { t:now * T2, walk:wk, run:W.run && !here, expr:em, band:E.band, bags:E.bags, jy, P, sit:bs.sit, down:bs.down }), E.back || E.side);
+    if (E.hold && !P.arm && !P.armB && !(bs.desk === E.hold)) { const a = ART2[E.hold](); g.drawImage(a, hx + 6, hy - Math.max(11, a.height - 1)); }
+    if (pk && ART2[pk]) { const a = ART2[pk](), H = P.arm || ['', 6, 5]; g.drawImage(a, hx + H[1] - 2, hy - 7 - H[2] - Math.floor(a.height / 2) - (P.hop || 0)); }
+    if (E.drop && !here) { const a = ART2[E.drop](); g.drawImage(a, hx - 15, hy - a.height - 1); }
+    if (W.run && wk) actFx(g, 'dust', hx - 4, hy, now); if (W.limp && wk) actFx(g, 'sweat', hx, hy, now); if (here && P.fx) actFx(g, P.fx, hx, hy - (P.hop || 0), now); if (here && bs.wet && !P.fx) { g.fillStyle = '#6eaadc'; g.fillRect(hx - 4, hy - 6, 1, 2); } };
+  if (bs.desk && bs.desk !== E.desk && ART2[bs.desk]) { const a = ART2[bs.desk](); g.drawImage(a, 86, F - 17 - a.height + 2); }
+  if (E.drop && here) { const a = ART2[E.drop](); g.drawImage(a, W.stop ? 24 : 17, F + 19 - a.height); }   // 戰利品袋放在地毯上，他走開了也還在
   if (E.win) { hero(); me(); } else { me(); hero(); }
   if (E.prize) { const T = ART2[E.prize](); if (here) g.drawImage(T, 81, F - 17 - T.height + 2); else if (u > 0) g.drawImage(T, hx + 5, hy - 18); }   // 獎盃他抱進來，走到了才放到桌上
   if (E.steam) for (let i = 0; i < 4; i++) { const s = Math.floor(now / 260 + i * 2) % 6; g.fillStyle = 'rgba(255,255,255,.6)'; g.fillRect((i < 2 ? 75 : 84) + i % 2 * 2 + (s % 2), F - 24 - s, 1, 2); }
@@ -107,8 +146,8 @@ function brDraw(t){ const c = $('thCv'); if (!c || !DR || !c.clientWidth) return
   else if (!wet) for (let i = 0; i < 9; i++) { const y = (i * 23 + now / 90) % (F - 30); g.fillStyle = 'rgba(255,250,220,.6)'; g.fillRect((i * 31 + Math.round(Math.sin(now / 900 + i) * 3)) % 60 + 25, F - y, 1, 1); }   // 灰塵
   if (E.fx === 'conf' && here) for (let i = 0; i < 26; i++) { g.fillStyle = ['#f7c94a', '#e84537', '#6eaadc', '#7dc06c', '#ff8fb0'][i % 5]; g.fillRect((i * 37 + Math.round(Math.sin(now / 300 + i) * 3)) % w, F - 52 + (i * 29 + now / 28) % 76, 2, i % 2 ? 1 : 2); }
   if (E.fx === 'petal' && here) for (let i = 0; i < 9; i++) { g.fillStyle = i % 2 ? '#ffb0c8' : '#ff8fb0'; g.fillRect((i * 29 + Math.round(now / 70)) % w, F - 40 + (i * 23 + now / 45) % 64, 2, 1); }
-  if (!here) return;   // 走到了頭上才冒表情；說對冒愛心、說錯冒怒氣
-  const nm = EMO_OF[em], s = nm && emoStrip(nm); if (s) { const fr = s.e.n > 1 ? Math.floor(now / 260) % s.e.n : 0; g.drawImage(s.cv, fr * s.e.w, 0, s.e.w, s.e.h, Math.round(hx + 3 - s.e.w / 2), Math.round(hy - 19 - s.e.h - jy), s.e.w, s.e.h); }
+  if (!here || P.gone || bs.gone || P.emoOff || (P.fx && !P.emo) || (P.arm && P.arm[2] > 6)) return;   // 走到了頭上才冒表情；手舉起來或正在做動作時先收掉；說對冒愛心、說錯冒怒氣
+  const nm = EMO_OF[em], s = nm && emoStrip(nm); if (s) { const fr = s.e.n > 1 ? Math.floor(now / 260) % s.e.n : 0; g.drawImage(s.cv, fr * s.e.w, 0, s.e.w, s.e.h, Math.round(hx + 3 - s.e.w / 2), Math.round(hy - 19 - s.e.h - jy - (P.hop || 0)), s.e.w, s.e.h); }
   const up = Math.floor(now / 350) % 2; if (DR.emo === 'love') [[-17, -26], [18, -30], [-12, -38]].forEach(([a, b], i) => heart(g, hx + a, hy + b - (i + up) % 2)); else if (DR.emo === 'angry') [[-15, -24], [18, -28]].forEach(([a, b]) => vein(g, hx + a, hy + b - up)); }
 // 說法的小圖示（選項左邊）
 const BRI = { 關心:['............','...w..w.....','..w..w......','............','.kkkkkkkk...','.kwwwwwwkkk.','.krrrrrrk.k.','.krrrrrrk.k.','.krrrrrrkkk.','..krrrrk....','.kkkkkkkk...','............'], 務實:['............','.kkkkkkkkk..','.kssssssssk.','.ksssssssskk','.kkkkbbkkkk.','....kbbk....','....kbbk....','....kbbk....','....kbbk....','....kbbk....','....kkkk....','............'],
@@ -126,11 +165,15 @@ requestAnimationFrame(brLoop);
 // 他走到了（或你點一下跳過走路）
 function brHere(){ if (!DR || !DR.wk) return; const f = DR.wk; DR.wk = null; const d = $('thea'); if (d) d.classList.remove('walk'); f(); }
 // 一個字一個字寫：整句先排好位置（看不見），再一個一個亮；寫完才輪到選項或「點一下繼續」
-function brType(d){ const y = DR.ty; y.t += d; const n = Math.min(y.el.length, Math.floor(y.t / y.sp)); while (y.i < n) y.el[y.i++].style.opacity = 1; if (y.i >= y.el.length) brTyped(); }
-function brTyped(){ const y = DR && DR.ty; if (!y) return; DR.ty = null; y.el.forEach(e => e.style.opacity = 1); const p = $('thPan'), o = $('thOpts'); if (p) p.classList.remove('ty'); if (o) o.classList.remove('thHold'); DR.okAt = performance.now() + 600; }
+// 一句話裡的動作和字照順序來（y.q：{a} 動作、{to} 寫到第幾個字）；全部做完才輪到選項或「點一下繼續」
+function brType(d){ const y = DR.ty; let it = y.q[0]; if (!it) return brTyped(); if (it.a) { y.at += d; if (y.at >= BA[it.a].ms) { baDone(it); y.q.shift(); y.at = 0; if (!y.q.length) brTyped(); } return; }
+  y.t += d; while (y.i < it.to && y.t >= y.sp) { y.t -= y.sp; y.el[y.i++].style.opacity = 1; } if (y.i >= it.to) { y.q.shift(); y.t = 0; if (!y.q.length) brTyped(); } }
+function brTyped(){ const y = DR && DR.ty; if (!y) return; DR.ty = null; y.q.forEach(it => { if (it.a) baDone(it); }); y.el.forEach(e => e.style.opacity = 1); const p = $('thPan'), o = $('thOpts'); if (p) p.classList.remove('ty'); if (o) o.classList.remove('thHold'); DR.okAt = performance.now() + 600; if (y.auto) y.auto(); }
 window.brEarly = () => !!DR && performance.now() < (DR.okAt || 0);   // 點、點、點看故事時，不會不小心替他選了第一個
 window.brDraw = brDraw; window.brIcon = brIcon; window.brHere = brHere; window.brTyped = brTyped;
-window.brWrite = el => { const t = [...el.textContent]; el.innerHTML = t.map(c => `<span style="opacity:0">${esc(c)}</span>`).join(''); DR.ty = { el:[...el.children], i:0, t:0, sp:Math.min(75, 3000 / Math.max(1, t.length)) }; $('thPan').classList.add('ty'); };
+// el＝字幕那格；list＝baSeg 拆好的一列；auto＝這句只有動作沒有話，做完自己往下
+window.brWrite = (el, list, auto) => { let n = 0, sm = 0, H = ''; const q = []; list.forEach(x => { if (x.small) { sm = 1; return; } if (x.a) { q.push(x); return; } const t = [...x.say]; H += t.map(c => `<span style="opacity:0${sm ? ';font-size:.8em' : ''}">${esc(c)}</span>`).join(''); n += t.length; q.push({ to:n }); }); if (el) el.innerHTML = H;
+  DR.ty = { el:el ? [...el.children] : [], i:0, t:0, at:0, q, auto, sp:Math.min(75, 3000 / Math.max(1, n)) }; $('thPan').classList.add('ty'); };
 // 字很多、螢幕很矮時：整塊縮一點，不蓋到兩個人的腳
 window.brFit = () => { const p = $('thPan'), c = $('thea'); if (!p || !c) return; p.style.zoom = ''; const W = c.clientWidth, Hh = c.clientHeight, h = 98 * Hh / Math.max(1, W), room = Hh * (1 - (Math.round(h * .347) + 17) / h) + 34 * Hh / 852, ph = p.getBoundingClientRect().height; if (ph > room) p.style.zoom = Math.max(.7, room / ph) * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--z')) || 1); };
 window.BR_EV = BR_EV;
