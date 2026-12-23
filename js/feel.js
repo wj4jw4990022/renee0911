@@ -22,8 +22,8 @@ function flVar(base, bare, n, lean, shut){ let m = FL_CV.get(base); if (!m) FL_C
     for (let i = 0; i < B.length; i += 4) if (A.data[i] === B[i] && A.data[i + 1] === B[i + 1] && A.data[i + 2] === B[i + 2] && A.data[i + 3] === B[i + 3]) A.data[i + 3] = 0; q.putImageData(A, 0, 0); }
   g.drawImage(src, 0, FL_CUT, KEN_W, KEN_H - FL_CUT, 0, FL_CUT, KEN_W, KEN_H - FL_CUT);
   const t1 = FL_CUT - 6; g.drawImage(src, 0, t1, KEN_W, 6, Math.round(lean / 2), t1 + n, KEN_W, 6); g.drawImage(src, 0, 0, KEN_W, t1, lean, n, KEN_W, t1);
-  if (shut) { const y1 = FL_CUT + n, d = g.getImageData(0, 0, KEN_W, y1), P = d.data, at = (x, y) => (y * KEN_W + x) * 4, E = [];   // 眼睛上半格換成皮膚、下半格留一條線
-    for (let y = KEN_OY - 2; y < y1; y++) for (let x = 0; x < KEN_W; x++) { const i = at(x, y); if (P[i + 3] && P[i] === 0x26 && P[i + 1] === 0x2b && P[i + 2] === 0x44) E.push([x, y]); }
+  if (shut) { const y1 = FL_CUT + n, d = g.getImageData(0, 0, KEN_W, y1), P = d.data, at = (x, y) => (y * KEN_W + x) * 4, E = [], EC = (src.eyes || []).map(c => parseInt(c.slice(1), 16));   // 眼睛上半格換成皮膚、下半格留一條線
+    for (let y = KEN_OY - 2; y < y1; y++) for (let x = 0; x < KEN_W; x++) { const i = at(x, y); if (P[i + 3] && (P[i] === 0x26 && P[i + 1] === 0x2b && P[i + 2] === 0x44 || EC.length && x >= KEN_OX + 4 && x < KEN_OX + 12 && y >= KEN_OY + 7 + n && y <= KEN_OY + 12 + n && EC.includes(P[i] << 16 | P[i + 1] << 8 | P[i + 2]))) E.push([x, y]); }
     E.forEach(([x, y]) => { const i = at(x, y); if (E.some(e => e[0] === x && e[1] === y + 1)) { const j = at(x + 1, y); [0, 1, 2].forEach(q => P[i + q] = P[j + q]); } else { P[i] = 0x3f; P[i + 1] = 0x26; P[i + 2] = 0x31; } }); g.putImageData(d, 0, 0); }
   if (wp) g.drawImage(wp, 0, n);
   try { KEN_TOPS.set(c, kenTop(base)); } catch (e) {}   // 頭上的泡泡不跟著呼吸抖

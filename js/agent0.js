@@ -9,7 +9,7 @@ const AG_NAMES = ['小莉', '阿維', '小菲', '阿洛', '小黛', '阿路', '�
 function agApply(){ if (!S || !S.agLook) return; const L = S.agLook; ME_LOOK.look = alLook(L); ME_LOOK._cloth = L.cloth; ME_LOOK.race = S.agRaceK; ME_LOOK.sex = L.sex || 'f'; if (drawMe.sig !== JSON.stringify(L)) { drawMe.sig = JSON.stringify(L); drawMe.ok = 0; } }
 let AGM = null;
 // 隨機配一套（名字不動，名字有自己的「換名字」）
-const agRnd = () => { const race = pick(Object.keys(AG_RACE)); return { race, was:pick(Object.keys(AG_WAS)), voice:pick(Object.keys(AG_VOICE)), style:pick(AL_STYLES), hair:pick(AL_HAIR), skin:pick(AL_SKIN[race]), eye:race === 'vamp' ? AL_RED : pick(AL_EYE.slice(0, 5)), cloth:pick(AG_CLOTH), fit:pick(Object.keys(AL_FIT)), acc:chance(.5) ? 'none' : pick(Object.keys(AL_ACC).slice(1)) }; };
+const agRnd = () => { const race = pick(Object.keys(AG_RACE)), style = pick(AL_STYLES), acc = chance(.5) ? 'none' : pick(Object.keys(AL_ACC).slice(1).filter(a => !(a === 'patch' && style === 'emo')));   /* 遮眼瀏海不配眼罩，不然兩隻眼睛都看不到 */ return { race, was:pick(Object.keys(AG_WAS)), voice:pick(Object.keys(AG_VOICE)), style, hair:pick(AL_HAIR), skin:pick(AL_SKIN[race]), eye:race === 'vamp' ? AL_RED : pick(AL_EYE.slice(0, 5)), cloth:pick(AG_CLOTH), fit:pick(Object.keys(AL_FIT)), acc }; };
 const agSexOf = M => M.fit === 'dress' ? 'f' : 'm';
 const agDoll = (M, o = {}) => { const m = { ...M, ...o }; return { id:'me', seed:'me', name:m.name, sex:agSexOf(m), role:'villager', age:28, hex:ME_LOOK.hex, look:alLook(m), _cloth:m.cloth, race:m.race }; };
 // 最上面那格：你站在事務所裡；換了東西會小跳一下
@@ -40,7 +40,7 @@ function agentMake(then){ if (!AGM) AGM = { name:pick(AG_NAMES), tab:0, ...agRnd
     <button class="pb tgo" data-am="ok|">就這樣，去事務所</button></div>`;
   $('end').classList.add('on', 'full'); $('end').scrollTop = sy;
   { const eh = $('end').querySelector('.eh'), pv = $('end').querySelector('.agpv'), z = parseFloat(getComputedStyle(pv).zoom) || 1; if (eh && pv) pv.style.top = (eh.getBoundingClientRect().height / z) + 'px'; }   // 預覽黏在頁首下面，往下捲也看得到變裝
-  if (!AGST) agStage();
+  if (!AGST) try { agStage(); } catch (e) { console.error(e); }
   // 小圖：[起點 x, 起點 y, 寬, 高]。種族看整個人；髮型只看頭、不畫種族特徵；衣服和配件看整個人、不畫種族特徵
   const BOX = { race:[-10, -8, 36, 26], style:[-4, -3, 24, 18], fit:[-4, -1, 24, 18], acc:[-4, -1, 24, 18] };
   $('end').querySelectorAll('[data-pk]').forEach(c => { const k = c.dataset.pk, v = c.dataset.pv, [x, y, w, h] = BOX[k]; c.width = w; c.height = h; try { const g = c.getContext('2d'); g.imageSmoothingEnabled = false;

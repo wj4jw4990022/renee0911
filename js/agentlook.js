@@ -42,9 +42,9 @@ function alGrid(G, h, hc, cl){ const L = h.look, get = (x, y) => G[y] && G[y][x]
   return G; }
 // 種族特徵：畫在小人外面，外框 2 格粗。O＝48×48 的畫布格子；dy＝這一格動作身體往上（−1）或往下幾格
 function raceFx(O, race, sk, dy = 0){ const X0 = KEN_OX, Y0 = KEN_OY, OL = KEN_COL['#'], H = O.length, W = O[0].length; let top = 16, l = 16, r = -1;
-  for (let y = 0; y < 14; y++) for (let x = 4; x < 12; x++) if (O[Y0 + y] && O[Y0 + y][X0 + x]) top = Math.min(top, y);
+  for (let y = 0; y < 14; y++) for (let x = 8; x < 12; x++) if (O[Y0 + y] && O[Y0 + y][X0 + x]) top = Math.min(top, y);   // 只量右半邊：蝴蝶結、小花、馬尾都在左邊，不算進去
   for (let x = 0; x < 16; x++) if (O[Y0 + top + 4] && O[Y0 + top + 4][X0 + x]) { l = Math.min(l, x); r = Math.max(r, x); }
-  const cx = Math.round((l + r) / 2), ey = top + 6;
+  r = Math.min(r, 15 - l); l = 15 - r; const cx = 8, ey = 8 + dy;   // 左右一樣寬；耳朵對著眼睛的高度
   const shape = (cells, back) => { const S = []; cells.forEach(([x, y, c]) => { const X = X0 + x, Y = Y0 + y; if (X < 0 || Y < 0 || X >= W || Y >= H) return; const q = O[Y][X]; if (q && (back || q !== OL)) return; O[Y][X] = c; S.push([X, Y]); });
     S.forEach(([X, Y]) => { for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const x = X + a, y = Y + b; if (alNear(a, b) && x >= 0 && y >= 0 && x < W && y < H && !O[y][x]) O[y][x] = OL; } }); };
   const both = C => { shape(C.map(([d, y, c]) => [l + d, y, c])); shape(C.map(([d, y, c]) => [r - d, y, c])); }, span = (y, a, b, f) => Array.from({ length:b - a + 1 }, (_, i) => f(a + i, y, i, b - a));
@@ -62,6 +62,6 @@ function raceLie(O, B, race, sk){ if (race === 'vamp') return; const U = Array.f
   U.forEach((r, Y) => r.forEach((c, X) => { if (!c || c === U0[Y][X]) return; const x = X - KEN_OX, y = Y - KEN_OY - 1, a = KEN_OX + y, b = KEN_FOOT - x; if (a < 0 || b < 0 || a >= KEN_W || b >= KEN_H) return;
     if (y >= 9 || (race === 'angel' && y > 3) || (race === 'fox' && (y > 3 || x < -1))) return; if (!O[b][a] || (O[b][a] === OL && c !== OL)) O[b][a] = c; })); }
 // 你的大頭：取大一點的範圍（24×24），角、耳朵、葉子、光環不會被切掉
-const alFace = (g, w, expr) => { g.imageSmoothingEnabled = false; g.clearRect(0, 0, w, w); g.drawImage(kenCanvas(ME_LOOK, 'idle', 0, expr || 'happy'), KEN_OX - 4, KEN_OY - 7, 24, 24, 0, 0, w, w); };
+const alFace = (g, w, expr) => { g.imageSmoothingEnabled = false; g.clearRect(0, 0, w, w); const n = ME_LOOK.race === 'elf' ? 28 : 24; g.drawImage(kenCanvas(ME_LOOK, 'idle', 0, expr || 'happy'), KEN_OX + 8 - n / 2, KEN_OY + 17 - n, n, n, 0, 0, w, w); };   // 精靈耳朵寬，再放寬一點
 // 存檔裡的長相（S.agLook）→ 畫圖用的 look；me＝只有經紀人才套上面那些
 const alLook = L => ({ style:L.style, hair:L.hair, skin:L.skin, me:1, ...(L.eye ? { eye:L.eye } : {}), ...(L.fit ? { fit:L.fit } : {}), ...(L.acc && L.acc !== 'none' ? { acc:L.acc } : {}) });
