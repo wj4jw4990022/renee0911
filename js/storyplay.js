@@ -189,8 +189,8 @@ const FRT = { wood:woodF }, DKS = ['in', 'bed', 'hut', 'off'];   // 蓋在人前
 const SCN = { vil:village, wild, in:smithy, off:inside('office'), bed:inside('bedr'), hut:inside('hutr'), wood };
 // 火光：四周暗、爐子和人身上亮（一圈一圈，不用平滑漸層）
 let LC = null; function light(x0, y0, w, h){ if (!dark) return; LC = LC || mk(1, 1); const cw = Math.ceil(w), ch = Math.ceil(h); if (LC.width !== cw || LC.height !== ch) { LC.width = cw; LC.height = ch; } const g = LC.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, cw, ch); g.fillStyle = `rgba(24,10,28,${dark})`; g.fillRect(0, 0, cw, ch); g.globalCompositeOperation = 'destination-out';
-  const X = Math.floor(x0), Y = Math.floor(y0), fl = Math.floor(T / 150) % 3, L = props.fire == null ? 1 : props.fire, c = (x, y, r, a) => { for (let i = 0; i < 4; i++) { g.fillStyle = `rgba(0,0,0,${a})`; g.beginPath(); g.arc(Math.round(x - X), Math.round(y - Y), r * (1 - i * .22), 0, 7); g.fill(); } }; if (props.lamp) c(props.lamp[0], props.lamp[1], props.lamp[2] + fl, .3); else c(111, -22, (98 + fl * 2) * (.45 + .55 * L), .34); if (doorK > .1 || !night) c(-40, -40, 62, .2); act.forEach(o => { if (o.lit) c(o.x, o.y - 10, 26, .28 * o.a); });
-  c2.drawImage(LC, X, Y); if (props.lamp) return; c2.save(); c2.globalCompositeOperation = 'soft-light'; c2.globalAlpha = .4 * L; for (let i = 0; i < 3; i++) { c2.fillStyle = '#ff9a3a'; c2.beginPath(); c2.arc(111, -22, (90 + fl) * (1 - i * .28), 0, 7); c2.fill(); } c2.restore(); }
+  const X = Math.floor(x0), Y = Math.floor(y0), fl = Math.floor(T / 150) % 3, L = props.fire == null ? 1 : props.fire, c = (x, y, r, a) => { for (let i = 0; i < 4; i++) { g.fillStyle = `rgba(0,0,0,${a})`; g.beginPath(); g.arc(Math.round(x - X), Math.round(y - Y), r * (1 - i * .22), 0, 7); g.fill(); } }; if (props.lamps) props.lamps.forEach(l => c(l[0], l[1], l[2] + fl, .3)); else if (props.lamp) c(props.lamp[0], props.lamp[1], props.lamp[2] + fl, .3); else c(111, -22, (98 + fl * 2) * (.45 + .55 * L), .34); if (doorK > .1 || !night) c(-40, -40, 62, .2); act.forEach(o => { if (o.lit) c(o.x, o.y - 10, 26, .28 * o.a); });
+  c2.drawImage(LC, X, Y); if (props.lamp || props.lamps) return; c2.save(); c2.globalCompositeOperation = 'soft-light'; c2.globalAlpha = .4 * L; for (let i = 0; i < 3; i++) { c2.fillStyle = '#ff9a3a'; c2.beginPath(); c2.arc(111, -22, (90 + fl) * (1 - i * .28), 0, 7); c2.fill(); } c2.restore(); }
 // ---------- 每一格 ----------
 function frame(dt){ const Z = P * cam.z, sx = shake ? Math.sin(T / 17) * shake : 0; c2.setTransform(1, 0, 0, 1, 0, 0); c2.globalAlpha = 1; c2.imageSmoothingEnabled = false; const ox = Math.round(cv.width / 2 - (cam.x + sx) * Z), oy = Math.round(cv.height * fcy - cam.y * Z); c2.setTransform(Z, 0, 0, Z, ox, oy); const x0 = -ox / Z - 2, x1 = x0 + cv.width / Z + 4, y0 = -oy / Z, hh = cv.height / Z;
   shake = Math.max(0, shake - dt / 90); SCN[scene](x0, x1); act.slice().sort((a, b) => a.y - b.y).forEach(person); if (over) over(); bitsDraw(); if (FRT[scene]) FRT[scene](x0, y0, x1 - x0, hh); if (DKS.includes(scene)) light(x0, y0, x1 - x0, hh + 1);
@@ -333,10 +333,10 @@ return { open, close, kit, get on(){ return box ? on : ''; }, get dbg(){ return 
 })();
 
 // ================= 什麼時候演 =================　§故-2-3-演
-// 有動畫的故事線：vil 鐵匠的秘密（3 章）、mer 消失的商隊（4 章）。s＝stS(哪一條)：s.op 有人在等你點（鐵匠第 1 章在鐵匠鋪，其他都在事務所）；s.sn 演過開頭的最後一章（從 1 數）；s.wq 第幾個來等的；
+// 有動畫的故事線：vil 鐵匠的秘密（3 章）、mer 消失的商隊（4 章）、under 雙面人（4 章）。s＝stS(哪一條)：s.op 有人在等你點（鐵匠第 1 章在鐵匠鋪，其他都在事務所）；s.sn 演過開頭的最後一章（從 1 數）；s.wq 第幾個來等的；
 //   s.dq 委託打完了、還有題目沒問到（離線、打太快）；s.bk＝{ c:第幾章, i:選了什麼, d, off, wt:看完再等幾個月, x、g:寶物或錢, ms:看完才寫的紀錄, sm:認不認得那枚金幣 } 還沒演的結尾
 const stvSmith = () => (S.npcs || []).find(n => n.role === 'smith' && n.alive) || npc('chen');
-const STV_N = { vil:3, mer:4 }, STV_K = Object.keys(STV_N), STV_WHO = { vil:'鐵匠', mer:'金老闆' };   // 每條有幾章、誰來找你
+const STV_N = { vil:3, mer:4, under:4 }, STV_K = Object.keys(STV_N), STV_WHO = { vil:'鐵匠', mer:'金老闆', under:'灰鼠' };   // 每條有幾章、誰來找你
 const stvHas = (k, ch) => ch >= 0 && ch < (STV_N[k] || 0) && (k !== 'vil' || !!stvSmith());
 const stvMe = k => S && S.story && S.story[k] && H() && S.story[k].gen === H().gen ? S.story[k] : null;   // 換代以後前一代沒演完的不再演
 const stvUp = k => { const s = stvMe(k); return !!s && (!!s.op || !!s.bk) && !s.dq; };
@@ -344,7 +344,7 @@ const stvAt = k => { const s = stvMe(k); return k !== 'vil' || s && (s.bk ? s.bk
 const stvList = at => STV_K.filter(k => stvUp(k) && (!at || stvAt(k) === at)).sort((a, b) => (stvMe(a).wq || 0) - (stvMe(b).wq || 0));   // 誰在等你：先來的排前面
 const stvWait = at => stvList(at).length > 0;   // 要不要掛「！」
 const stvQue = s => { s.wq = S.stvN = (S.stvN || 0) + 1; };   // 排隊：開頭、結尾開始等的時候叫
-const stvWho = k => { const s = stvMe(k), b = s && s.bk; if (k === 'mer') return b && (b.c === 1 || b.c === 2) ? H().name : '金老闆'; return b && b.c === 2 && b.i === 2 ? H().name : stvAt(k) === 'office' && s.ch === 1 ? '鐵匠的學徒' : '鐵匠'; };   // 勇者自己跟你說的那幾段，寫勇者的名字
+const stvWho = k => { const s = stvMe(k), b = s && s.bk; if (k === 'mer') return b && (b.c === 1 || b.c === 2) ? H().name : '金老闆'; if (k === 'under') return b && (b.c === 1 || b.c === 3 && b.i === 0) ? H().name : '灰鼠'; return b && b.c === 2 && b.i === 2 ? H().name : stvAt(k) === 'office' && s.ch === 1 ? '鐵匠的學徒' : '鐵匠'; };   // 勇者自己跟你說的那幾段，寫勇者的名字
 const stvNeed = (k, ch) => STORY[k].ch[ch] && STORY[k].ch[ch].last ? 2 : 1;   // 這章要問幾題
 const stvCoin = () => { const s = stvMe('vil'); return !!s && ((s.sn || 0) > 0 || s.ch > 0 || !!s.on && !s.op); };   // 這一代聽過鐵匠說那位客人付的是舊王國金幣
 const stvTag = () => { const w = (S.wall || []).filter(x => stSad(x) && x.end !== '戰死' && x.end !== '傳奇勇者').slice(-1)[0]; return w ? w.name : ''; };   // 床頭名牌：最近一位難過離開的前代（幸福分數不到 40，跟歷代頁標紅的一樣；過世的不算）；沒有就是磨掉的
@@ -352,6 +352,9 @@ function stvBack(k, b){ const n = H().name;
   if (k === 'mer') return b.c === 0 ? ['金老闆看完貨單，很久沒說話，叫你當沒看過。', '金老闆派人撬開暗格，把裡面的貨單推過來給你看。', `金老闆問有沒有找到什麼，${n}說沒有。他走了以後，${n}才把貨單拿出來。`][b.i] + '貨單上寫著：「貨物：一位，已付清。」角落蓋著閉著的眼睛。'
     : b.c === 1 ? b.sm ? '那枚舊王國金幣，跟鐵匠說的那個客人付的一模一樣。' : `${n}帶回來一枚舊王國金幣。這種錢，早就不能用了。`
     : ['那個人在事務所喝了熱湯，住了幾天，就回老家了。', '那個人請他把名牌帶出來。', '他把床頭的名牌拿回來了。'][b.i] + (stvTag() ? `名牌上寫著「${stvTag()}」。` : '名牌上的字被磨掉了，只看得出「勇者」兩個字。') + '「閉著的眼睛」把累壞的勇者偷偷載走，說是讓他們休息。';
+  if (k === 'under') return b.c === 0 ? ['灰鼠看了一眼抄本，就別開頭。', '灰鼠拿出一份抄本給你。他說做他這行的，總會多抄一份。', `灰鼠問有沒有拿什麼回來，${n}說沒有。他走了以後，${n}才把抄本拿出來。`][b.i] + '抄本上寫的，都是你事務所裡的事，角落蓋著閉著的眼睛。'
+    : b.c === 1 ? (b.i ? '信只有送進燈塔，沒有拿出來的。' : '燈塔裡面堆滿了帳本。') + '鑰匙頭上，刻著閉著的眼睛。'
+    : [`灰鼠看到那本書，硬幣掉在地上。上面寫著：${stRecTxt()}。`, `${n}把那本書放回去了，你不會知道裡面寫什麼。`, `灰鼠問有沒有拿什麼回來，${n}說沒有。那本書上寫著：${stRecTxt()}。`][b.i] + '一百二十年來，他們一直在看著每一代經紀人。';
   return b.c === 1 ? b.i === 2 ? `帳本最新幾頁寫著 ${stLedger()} 的劍，鐵匠這些年替你每一代勇者打的東西都記著。翻到最後，少了一頁。` : STORY.vil.ch[1].back() : b.i === 2 ? '鐵匠問你路上有沒有看到什麼，你說沒有。你們走了以後，他在爐子前站了很久。' : STORY.vil.ch[0].back; }
 let STV_Q = 0, STV_IDLE = 0;
 // 畫面空著嗎（你自己點的只看有沒有別的整頁、問題）
@@ -361,7 +364,7 @@ const stvHr = () => { const hr = hourOf(); return hr >= 7 && hr < 21; };
 const stvShut = at => toast(at === 'office' ? '現在太晚了，早上 7 點再來事務所' : '鐵匠鋪關門了，早上 7 點再來找鐵匠');
 const stvHome = h => !['bed', 'gone', 'visit', 'mission', 'hunt'].includes(h.act) && !heroHidden(h) && inVil(h);
 // 一、換月：掛「！」，點了才演；演到選完（或跳過）委託才進委託板
-function stvStart(k, s){ s.op = 1; stvQue(s); ev('good', '故事', k === 'vil' ? ['鐵匠好像有事找你，點一下鐵匠鋪', '鐵匠的學徒跑來找你，點一下事務所', '鐵匠來事務所找你，點一下事務所'][s.ch] : '商會的金老闆來事務所找你，點一下事務所'); }
+function stvStart(k, s){ s.op = 1; stvQue(s); ev('good', '故事', k === 'vil' ? ['鐵匠好像有事找你，點一下鐵匠鋪', '鐵匠的學徒跑來找你，點一下事務所', '鐵匠來事務所找你，點一下事務所'][s.ch] : k === 'under' ? '灰鼠翻窗進了事務所，點一下事務所' : '商會的金老闆來事務所找你，點一下事務所'); }
 function stvOffer(k){ const s = stvMe(k); if (!s || !s.op) return null; s.op = 0; s.sn = s.ch + 1; return stOffer(k, s.ch); }
 // 點了那一棟：先來的先演，演完「！」還在就再點一次演下一個；排第一的在等勇者回來、後面有人可以先講，就先講後面的
 function stvTap(at){ const L = stvList(at), h = H(); if (!L.length) return false; const k = L.find(x => !stvMe(x).bk || stvHome(h)) || L[0]; if (!stvHr()) { stvShut(at); return false; } if (S.agOut) { toast(`${stvWho(k)}有事找你，等你回村子再說`); return false; } if (!stvClear()) { toast(`先把眼前的事處理完，再來找${stvWho(k)}`); return false; } const s = stvMe(k);
