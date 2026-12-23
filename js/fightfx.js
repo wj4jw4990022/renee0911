@@ -89,7 +89,7 @@ function ffHitPose(hs, now, d){ for (let j = hs.length - 1; j >= 0; j--) { const
 function ffDeath(q, d, up = 0){ if (q > 600) return null;
   return { kind:q < 85 ? 'hurt' : 'idle', f:q < 85 ? 1 : 0, dx:d * (2 + 10 * ffOut2(ffK(q, 320))), lift:Math.sin(Math.PI * ffK(q, 280)) * 5 - up * ffOut2(ffK(q, 280)), sq:1 - .62 * ffOut2(ffK(q - 220, 260)), a:1 - ffK(q - 320, 270) }; }
 // 委託裡被打倒的那隻（map.js drawScene）：找不到交手資料就回 undefined，照原本的畫
-function ffKt(m, now, d){ for (let i = FGT.L.length - 1; i >= 0; i--) { const E = FGT.L[i]; if (!E.dt || E.fx.tg !== m) continue; const q = now - E.die; return q < 0 ? ffHitPose(E.hit.filter(x => x.m === m), now, d) || { kind:'idle', f:0, dx:0 } : ffDeath(q, d, /^z\d[a-d]$/.test(m.type || '') ? (MFLY.has(m.type) ? 7 : 0) : ffFly(SCN.z, m.ph)); } }
+function ffKt(m, now, d){ for (let i = FGT.L.length - 1; i >= 0; i--) { const E = FGT.L[i]; if (!E.dt || E.fx.tg !== m) continue; const q = now - E.die; return q < 0 ? ffHitPose(E.hit.filter(x => x.m === m), now, d) || { kind:'idle', f:0, dx:0 } : ffDeath(q, d, /^z\d[a-e]$/.test(m.type || '') ? (MFLY.has(m.type) ? 7 : 0) : ffFly(SCN.z, m.ph)); } }
 // 野外剛被打倒的（map.js drawMons 最後）
 function ffGhosts(now, view){ FGT.L.forEach(E => E.gh.forEach(g => { if (!ZONES[g.z] || ZONES[g.z].map !== view) return; const d = E.left ? 1 : -1, q = now - g.t, r = q < 0 ? ffHitPose(g.hs, now, d) || { kind:'idle', f:Math.floor(now / 240 + g.ph) % 4, dx:0 } : ffDeath(q, d, ffFly(g.z, g.ph)); if (!r) return;
     const x = g.x + r.dx, y = g.y + 4; ctx.globalAlpha = r.a ?? 1; if (g.amb) { ctx.save(); ctx.translate(x, y); ctx.scale(2, 2); ctx.translate(-x, -y); }

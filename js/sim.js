@@ -515,7 +515,7 @@ function goHome(){ const h = H(); if (h.campOut && typeof campEnd === 'function'
 // ================= 傷病 =================　§D4 §B5
 // v21.07（評語 6）：出事時接一句原因，讓你知道哪裡可以改
 function hurtWhy(h){ try { const P = power(h), o = h.mission;
-  if (o && o.D && P < misD(o)) return `（這件任務建議戰力 ${pwN(misD(o))}，${pron(h)}只有 ${pwN(P)}）`;
+  if (o && o.D && P < misShow(o)) return `（這件任務建議戰力 ${pwN(misShow(o))}，${pron(h)}只有 ${pwN(P)}）`;
   if (h.act === 'hunt' && h.zone >= 0 && typeof cellD === 'function') { const c = h.cell || 0, D = cellD(h.zone, c); if (P < D) return `（${CELL_N[h.zone][c]}建議戰力 ${pwN(D)}，${pron(h)}只有 ${pwN(P)}）`; }
   if (h.sta < 30) return `（${pron(h)}太累了還在硬撐）`; if (h.health < 50) return '（身體狀況不好，比較容易受傷）'; } catch (e) {} return ''; }
 // v21.34（開發者 12/11 晚選甲「過勞只在你逼他的時候出現」、情況和數字照推薦）：他累了還被你排去工作＝硬撐，那一週倦怠多 +6（一週最多算一次），紀錄寫一行原因

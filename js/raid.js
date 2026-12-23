@@ -120,7 +120,7 @@ function rdPlan(h){ const z = rdZ(), W = rdWaves(z, rdLead(h, z)), s = hStats(h)
   const r = rdSim(h, s, W, h.hp || 1, p0, rtLine(h, { mine:1 }), { mp:h.mpv != null ? h.mpv : maxMp(h) });
   return { z, W, r, win:r.cleared, inj:r.cleared ? null : r.heavy || r.nd ? 'heavy' : r.light ? 'light' : null, hp:r.hp, used:p0 - r.pots, mp:r.mp, kills:r.kills }; }
 function rdOdds(h){ const key = Math.round(power(h)) + '|' + rdZ() + '|' + rdZs() + '|' + Math.round((h.hp || 1) * 10) + '|' + potTot(h); if (RD_ODDS && RD_ODDS.key === key) return RD_ODDS.p;
-  let w = 0; const N = 24; FS_DRY = {}; try { for (let n = 0; n < N; n++) if (rdPlan(h).win) w++; } finally { FS_DRY = 0; } RD_ODDS = { key, p:w / N }; return w / N; }
+  let w = 0; const N = 80; try { for (let n = 0; n < N; n++) { FS_DRY = {}; if (rdPlan(h).win) w++; } } finally { FS_DRY = 0; } RD_ODDS = { key, p:w / N }; return w / N; }
 function rdPotUse(h, n){ if (typeof statPot === 'function') statPot('puH', Math.min(n, potTot(h))); for (let k = 0; k < n; k++) { if (h.pots > 0) h.pots--; else if (h.potM > 0) h.potM--; else if (h.potL > 0) h.potL--; } }
 // 打倒一隻的錢：照野外同一種怪一隻的錢（方絢 12/22 選「給，跟野外一樣」）；L.gold 記事務所分到多少，寫在打贏的訊息和結尾
 //   F.pay＝排好三波時就抽好的（killGold：高低一成五、圖鑑熟練、盜賊偷竊跟野外一樣），掉的錢和入帳用同一個數字
@@ -276,7 +276,7 @@ function rdEnd(h, won){ VRAID = null; h.alpha = 1; S.raidA = 0;
     catchUp.raid = 1; catchUp.trip = c0.trip; return true; };
   let a = hook(), b = cu(); if (!a || !b) { const iv = setInterval(() => { a = a || hook(); b = b || cu(); if (a && b) clearInterval(iv); }, 200); } }
 // 大事頁的提示：改成用同一套試打幾次估（原本是擲機率的公式）
-if (typeof HINT !== 'undefined' && HINT.raid) { const h0 = HINT.raid; HINT.raid = function(d, h){ try { const p = Math.round(rdOdds(h) * 100); return [['可能受傷，守住了會很有名', '村子可能有人遇害'], [`難度：${p >= 85 ? '簡單' : p >= 60 ? '普通' : p >= 35 ? '困難' : '地獄'}，打輸會受傷`, '三成五機率有村民遇害']]; } catch (e) { return h0(d, h); } }; }
+if (typeof HINT !== 'undefined' && HINT.raid) { const h0 = HINT.raid; HINT.raid = function(d, h){ try { const p = Math.round(rdOdds(h) * 100); return [['可能受傷，守住了會很有名', '村子可能有人遇害'], [`難度：${p >= 85 ? '簡單' : p >= 55 ? '普通' : p >= 35 ? '困難' : '地獄'}，打輸會受傷`, '三成五機率有村民遇害']]; } catch (e) { return h0(d, h); } }; }
 
 // ---------- 鏡頭、左上那格 ----------
 { const w0 = worldCam; worldCam = function(h, hm, now){ const R = VRAID; if (!R || h !== H() || V.pan != null) return w0(h, hm, now);

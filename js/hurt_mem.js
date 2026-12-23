@@ -15,7 +15,7 @@ const hmOn = () => !offline && !!(HM || HMP);   // 演的時候：時鐘、怪�
 const hmShown = () => !!HM && !HM_CHK && HM.t >= 0;
 
 // ---------- 記下來：在哪裡、被哪種怪、怎麼活下來的 ----------
-const hmNm = nm => String(nm || '').replace(/^(?:發狂的|躲在暗處的|頭目)+/, '');
+const hmNm = nm => String(nm || '').replace(/^(?:發狂的|躲在暗處的|帶頭的|頭目)+/, '');
 // 同一種怪：夜行版、發狂的都算原本那種；守門有自己的勝利畫面、魔王有自己的結局，都不記
 function hmKey(nm){ nm = hmNm(nm); if (!nm || nm === '魔王' || nm === BOSS.n || nm === BOSS2.n || GATE_N.includes(nm)) return null;
   for (let z = 0; z < NIGHT_NM.length; z++) { const i = NIGHT_NM[z].indexOf(nm); if (i >= 0) return MON_NAMES[z][i]; } return nm; }
