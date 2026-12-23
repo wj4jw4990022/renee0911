@@ -1,5 +1,5 @@
 # §A3-9 廣場噴水池（方絢 12/23 看對照圖選「甲：金球水盤」）。75×50，外框 2 格，水有 6 格動畫。
-# 在專案資料夾跑 python3 tools/fountain_art.py：第 1 格換進 js/front.js，第 2～6 格和冬天結冰那張寫進 js/fountain.js。
+# 在專案資料夾跑 python3 tools/fountain_art.py：第 1 格換進 js/front.js，第 2～6 格、冬天結冰那張、大事頁用的縮小版寫進 js/fountain.js。
 import base64, io, json
 from PIL import Image
 INK='#3f2631'; W,H=75,50
@@ -35,12 +35,15 @@ def shade(l,r):   # 左上亮、右邊暗
         t=(x-l)/max(1,r-l); return S1 if t<.22 else S2 if t<.72 else S3
     return f
 def art(px,x,y,rows,pal): px.update({(x+i,y+j):pal[c] for j,r in enumerate(rows) for i,c in enumerate(r) if c!='.'})
-def planter(c,x,fl):
+def planter(c,x,fl,winter=False):   # winter：12～2 月是冬天的綠葉、紅果子（方絢 12/23 選「甲：綠葉、紅果子」）
     c.put(rect(x,41,11,6,lambda i,j:'#d08a50' if j==41 else '#a8623a' if (i-x)%4!=3 else '#8a4a2e'))
     g={}
     for cx,cy,r in ((x+2,38,2.4),(x+5,37,2.9),(x+8,38,2.4)):
-        g.update(ell(cx,cy,r,r,lambda i,j:'#6cba4a' if j<cy else '#3f8a3c'))
+        g.update(ell(cx,cy,r,r,lambda i,j:('#4f9458' if j<cy else '#2f6e48') if winter else '#6cba4a' if j<cy else '#3f8a3c'))
     c.put(g)
+    if winter:
+        for a,b in ((x+1,38),(x+4,36),(x+7,38),(x+5,39),(x+9,37)): c.p[(a,b)]='#e8433c'; c.p[(a+1,b)]='#a82c34'
+        return
     for i,(a,b) in enumerate(((x+1,37),(x+5,35),(x+8,37),(x+4,39),(x+9,39))):
         col=fl[i%2]; c.p.update({(a,b):col,(a+1,b):col,(a,b+1):col,(a-1,b):col,(a,b-1):col}); c.p[(a,b)]='#ffe27a'
 def stream(c,x,y0,y1,w,f):
@@ -98,7 +101,7 @@ def fountain(f,frozen=False):
     art(c.p,35,39,['..o..','.ooo.','ooooo','.ooo.','.o.o.'],{'o':'#b87420'})
     c.put(rect(35,9,5,6,shade(35,39))); c.put(ell(CX,8,6,3.4,shade(31,43),lambda x,y:y>=7))
     c.put(ell(CX,4,2.4,2.6,lambda x,y:'#ffe27a' if x<37 else '#f0bc3c'))
-    planter(c,2,('#f4f0f4','#f08aa8')); planter(c,62,('#f08aa8','#f4f0f4'))
+    planter(c,2,('#f4f0f4','#f08aa8'),frozen); planter(c,62,('#f08aa8','#f4f0f4'),frozen)
     c.bold()
     if frozen: ice(c); return c.img()
     # 水（沒有黑邊，用深藍收邊，跟遊戲裡的水一樣）
@@ -110,6 +113,39 @@ def fountain(f,frozen=False):
         for dx,dy in (((0,0),),((-1,-1),(1,-1)),((-2,-2),(2,-2)),((-2,-1),(2,-1)),((-1,0),(1,0)),((0,-1),))[k]:
             c.p[(x+dx,31+dy)]=B0
     return c.img()
+def small(f,frozen=False,snow=False):   # 43×32：廣場那座的縮小版，大事頁、隱藏事件、回憶小劇場的廣場背景用（hidart.js HA_BG.plaza）
+    c=Cv(); X=21
+    def wall(x,y): return S4 if (y-24)%3==2 or (x+((y-24)//3%2)*4)%8==0 else shade(5,37)(x,y)
+    c.put(rect(5,23,33,6,wall)); c.put(rect(4,28,35,2,lambda x,y:S1 if y==28 and x<32 else S3 if x>31 else S2))
+    c.put(ell(X,21.5,17,2.9,lambda x,y:S1 if y>21 and x<28 else S2 if x<32 else S3))
+    c.put({q:(('#8fc0dc' if q[1]<=20 else '#cfeaf6') if frozen else B3 if q[1]<=20 else B2) for q in ell(X,21.2,14.6,1.8,0)},1,S4)
+    c.put(rect(19,15,5,6,shade(19,23)))
+    c.put(ell(X,12.5,9.4,3.8,lambda x,y:S4 if y>=15 else shade(12,30)(x,y),lambda x,y:y>=12))
+    c.put(rect(12,11,19,1,lambda x,y:S1 if x<24 else S2))
+    c.put(rect(20,7,3,3,shade(20,22))); c.put(ell(X,4,2.3,2.3,lambda x,y:'#ffe27a' if x<21 else '#f0bc3c'))
+    c.put(ell(X,25.4,2.4,2.4,lambda x,y:'#ffe27a' if x+y<46 else '#f0bc3c')); c.p.update({(21,24):'#b87420',(20,25):'#b87420',(21,25):'#b87420',(22,25):'#b87420',(21,26):'#b87420'})
+    c.bold()
+    if frozen:
+        for x,y,n in ((12,12,6),(16,13,4),(25,13,4),(29,12,5)):
+            for k in range(n): c.p[(x,y+k)]='#f4fcff' if k<n-1 else '#cfeaf6'; c.p[(x+1,y+k)]='#8fc0dc'
+        for x in (11,12,13,30,31): c.p[(x,21)]='#f4fcff'
+        for x,y in ((15,21),(16,22),(17,22)): c.p[(x,y)]='#8fc0dc'
+        if snow:
+            for x in range(12,31): c.p[(x,11)]='#ffffff'
+            for x in (20,21,22): c.p[(x,2)]='#ffffff'
+            for x in range(4,39): c.p[(x,28)]='#ffffff'
+            for (x,y),v in list(c.p.items()):
+                if 22<=y<=24 and v in(S1,S2,S3) and c.p.get((x,y-1)) in(INK,S4): c.p[(x,y)]='#ffffff'
+    else:
+        for i in range(4):
+            x=9+(i*7+(0,1,2,3,2,1)[f])%24; y=20+i%2
+            for k in range(2):
+                if c.p.get((x+k,y)) in(B2,B3): c.p[(x+k,y)]=B1
+        for s in(-1,1): arc(c,X+3*s,5,5*s,1.5,11,f+(s>0)*3); arc(c,X+10*s,11,4*s,1,20,f+(s>0)*3)
+        for x,o in((15,1),(26,4)): stream(c,x,13,20,1,f+o)
+        for i,x in enumerate((8,15,27,34)):
+            if (f+i*2)%6<3: c.p[(x-1,19)]=B0; c.p[(x+1,19)]=B0
+    return c.img().crop((0,0,43,32))
 def uri(im):
     b=io.BytesIO(); im.save(b,'PNG'); return 'data:image/png;base64,'+base64.b64encode(b.getvalue()).decode()
 if __name__=='__main__':
@@ -123,4 +159,7 @@ const ftIce = () => { const m = typeof S !== 'undefined' && S ? S.day % 12 : 5; 
   // 村子、廣場小卡、左上小格都拿 BFIMG.fountain 來畫：每次拿到現在那一格；還沒載好就先用第 1 格
   Object.defineProperty(BFIMG, 'fountain', { get(){ if (ftIce() && ICE.complete && ICE.naturalWidth) return ICE;   // 12、1、2 月結冰：跟他說的「噴水池結冰了」對得上（talk_daily.js SEAS）
     const im = L[Math.floor(performance.now() / 130) % L.length]; return im.complete && im.naturalWidth ? im : L[0]; } }); }
+// §A3-9-1　縮小版 43×32：大事頁、隱藏事件、回憶小劇場的廣場背景（hidart.js HA_BG.plaza）。下雪＝結冰積雪，12、1、2 月＝結冰，其他＝流水 6 格
+const ftSmall = (() => { const P = u => { const im = new Image(); im.src = u; return im; }, L = """+json.dumps([uri(small(f)) for f in range(6)])+""".map(P), ICE = P("""+json.dumps(uri(small(0,True)))+"""), SNOW = P("""+json.dumps(uri(small(0,True,True)))+""");
+  return (now, snow) => { const im = snow ? SNOW : ftIce() ? ICE : L[Math.floor(now / 130) % L.length]; return im.complete && im.naturalWidth ? im : null; }; })();
 """); print('ok')
