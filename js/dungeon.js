@@ -52,32 +52,46 @@ const dunUpWait = () => { const D = S.dun || {}; return D.o == null ? !(D.tk != 
 // ================= 卡、黃框、洞口的小卡 =================
 function dunImg(z = 1){ const c = document.createElement('canvas'); c.width = 60; c.height = 34; const g = c.getContext('2d'); g.translate(30 - DUN_X, 22 - DUN_Y); dunHole(g); return `<img src="${c.toDataURL()}" width="${60 * z}" height="${34 * z}" alt="坑洞" draggable="false" style="image-rendering:pixelated">`; }
 function dunCard(){ const D = dun(); if (D.o == null || D.st !== 0) return; zgCard('坑洞', '草原的坑洞', ['裡面有怪，最深的地方有一隻頭目。打贏牠，會拿到套裝。', '一週可以下去一次。\n要先排進行程，他準備好再去。'],
-  () => { D.st = zgLead() && S.queue.length < Q_MAX && !dunQ() ? 1 : 2; D.ld = D.led = dk(); if (D.st === 1) dunLook(); }); }
-function dunLook(){ if (sheetT) closeSheet(); if (PIP.shown || heroMap(H()) === 'vil') { cam.snap = 1; scnFade(); } V.pan = null; V.drag = null; V.look = { b:{ x:DUN_X - 1, w:2, t:0 }, hn:H().name, gen:S.gen, me:1 }; }
+  () => { D.st = zgLead() && S.queue.length < Q_MAX && !dunQ() ? 1 : 2; D.ld = D.led = dk(); QK_NEW = 1; if (D.st === 1) dunLook(); }); }
+function dunLook(){ if (sheetT) closeSheet(); if (PIP.shown || heroMap(H()) === 'vil') { cam.snap = 1; scnFade(); } V.pan = null; V.drag = null; V.look = { b:{ x:DUN_X - 1, w:2, t:0 }, hn:H().name, gen:S.gen, me:1, pit:1 }; }   // pit：看的是洞，你剛好出門跑業務時鏡頭不跟著你走（agwalk.js）
 const dunLeadEnd = () => { const D = dun(); if (D.st === 1) { D.st = 2; D.led = dk(); } };
 function dunPop(){ const h = H(), D = dun(), P = power(h), k = Math.min(2, D.best + 1), q = dunQ(), full = S.queue.length >= Q_MAX, going = D.go === dk(), row = (a, b, c = '') => `<div class="dnr"><span>${a}</span><b class="${c}">${b}</b></div>`;
   openPop(`<div class="dnp">${dunImg(4)}
     ${row(`建議戰力（${DUN_N[k]}）`, pwN(dunD(k)))}${row(`${esc(h.name)}現在的戰力`, pwN(P), Math.round(P) >= Math.round(dunD(k)) ? 'cg' : 'cr')}${row('身上的血量藥水', `${potTot(h)} 瓶`)}${row('這週', D.last === dk() ? '下去過了' : '還沒下去')}
     <button class="pb au qbtn" data-dun="q" ${q || full || going ? 'disabled' : ''}>${IC('排程', 2)}${going ? '他今天就要去' : q ? '已經排好了' : full ? '排程滿了，有空位再排' : '排進排程'}</button></div>`, '草原的坑洞', IC('危險', 2), 0, 1);
   const b = document.querySelector('#mBox [data-dun="q"]'); if (b) b.onclick = () => { closeMission(); dunAdd(); }; }
-// 排進排程（洞口小卡、排程空格、鑑定完「下週再排一次」都走這裡）
+// 排進排程（洞口小卡、右上快捷、排程空格、鑑定完「下週再排一次」都走這裡）
 function dunAdd(pin){ const h = H(), D = dun(); if (!dunOpened() || dunQ() || D.go === dk()) return false; if (!pin && S.queue.length >= Q_MAX) { toast('排程滿了，有空位再排'); return false; }
   const zf = !zg().all && (S.queue.some(o => o.zg) || h.mission && h.mission.zg), busy = h.act === 'mission' && h.actDays > 1 || S.queue.some(x => x.pin || qUrg(x));
   S.queue.push({ id:Date.now(), kind:'dun', z:0, n:'去坑洞：草原的坑洞', days:1, by:'you', agreed:1, wk0:pin ? dk() - 1 : dk(), qs:null, pin:pin ? S.qPin = (S.qPin || 0) + 1 : 0 }); dunLeadEnd(); queueComment(); if (V.look && V.look.b.x === DUN_X - 1) vlkBack();
   if (!pin) say((D.rw ?? -1) > dk() ? '好，下週休息完，再下去一次！' : S.queue.some(x => x.kind === 'rest' && (x.wk == null || x.wk === dk() + 1)) ? '好，休息完就下去！' : zf ? '好，先去森林，再下去看看！' : busy ? '好，手上的事忙完就下去！' : D.best < 0 ? '好，下週我們就下去！' : pickS(['好，下週再下去一次！', '收到，下週去坑洞！'])); renderAll(); save(); return true; }
-// 黃框：洞 → 小卡 → 排進排程（鏡頭離開了就改走 選單 → 排程 → 空格）
+// §K2-9-1 右上「選單」下面的副本快捷（方絢 12/24）：點了開跟點洞一樣的小卡。圖示是所有副本共用的，以後別區開了新副本也不換
+function dunIcon(){ const c = document.createElement('canvas'); c.width = 19; c.height = 17; const g = c.getContext('2d'), O = '#3f2631', f = (k, x, y, w, h) => { g.fillStyle = k; g.fillRect(x, y, w, h); };
+  f(O, 4, 5, 11, 12); f(O, 2, 6, 15, 10); f(O, 1, 8, 17, 6); f('#a0683a', 4, 7, 11, 8); f('#a0683a', 3, 9, 13, 4); f('#c98a50', 4, 7, 9, 1); f('#1d1119', 5, 9, 9, 4); f('#1d1119', 4, 10, 11, 2);   // 洞
+  f(O, 8, 0, 8, 11); f('#d9b06a', 10, 2, 1, 9); f('#d9b06a', 13, 2, 1, 9); [3, 6, 9].forEach(y => f('#d9b06a', 10, y, 4, 1));   // 梯子
+  return `<img src="${c.toDataURL()}" width="38" height="34" alt="" draggable="false">`; }
+// 介紹卡看完（st 1、2）才有；沒有勇者在的時候收起來
+const dunQk = () => { const h = S && !S.needPick && H(), D = S && S.dun; return !!(h && D && D.o != null && D.st >= 1 && !['dead', 'retired', 'left', 'dying'].includes(h.act)); };
+const qkOff = () => { const b = $('bDun'); return !!b && !b.hidden && getComputedStyle(b).visibility === 'hidden'; };
+let QK_NEW = 0;   // 這次開著遊戲時剛看完介紹卡：按鈕彈出來一下
+function qkTick(){ const c = $('qkcol'); if (!c) return; let b = $('bDun'); const on = dunQk();
+  if (on && !b) { b = document.createElement('button'); b.id = 'bDun'; b.className = 'qkb'; b.setAttribute('aria-label', '副本'); b.innerHTML = dunIcon(); b.onclick = e => { e.stopPropagation(); if (dunQk() && !document.querySelector('#mission.on')) dunPop(); }; c.appendChild(b); }
+  if (b) { if (on && QK_NEW) { QK_NEW = 0; b.classList.add('pop'); setTimeout(() => b.classList.remove('pop'), 600); } b.hidden = !on; }
+  c.classList.toggle('off', !!(typeof LFE !== 'undefined' && LFE || typeof GWIN !== 'undefined' && GWIN || typeof CBS !== 'undefined' && CBS || typeof ROADV !== 'undefined' && ROADV)); }   // 地圖上的演出右上有「跳過」，先讓開；趕路畫面也收
+setInterval(() => { try { qkTick(); } catch (e) { console.error(e); } }, 500);
+// 黃框：洞 → 小卡 → 排進排程（鏡頭離開了就改點右上的副本快捷；選單已經開著就走 排程 → 空格）
 const dunEl = () => { const r = cv.getBoundingClientRect(), K = r.width / 360, x = r.left + (180 + (DUN_X - cam.x) * cam.z) * K, y = r.top + (SH / 2 + (DUN_Y + 2 - cam.y) * cam.z) * r.height / SH, a = 30 * cam.z * K, b = 17 * cam.z * K; return x < r.left || x > r.right || y < r.top || y > r.bottom ? null : { getBoundingClientRect:() => ({ left:x - a, top:y - b, right:x + a, bottom:y + b, width:2 * a, height:2 * b }) }; };
 const DUN_TQ = { n:'dunq', when:() => true, at:() => { const q = s => document.querySelector(s);
   if (q('#mission.on')) { const b = q('#mBox [data-dun="q"]') || q('#mBox [data-sq="dun"]'); return b ? [b, b.dataset.dun ? '排進排程，輪到了我就去。' : '點「去坑洞」。'] : [null, '']; }
   if (sheetT === 'quest' && SS('sch')) return [q('#shB [data-sc].scl2:not(.w):not(.g)'), '點一格空的。'];
-  if (sheetT === 'menu') return [q('[data-mb="sch"]'), '點「排程」。']; if (sheetT) return [null, '']; if (V.look && V.look.b.x === DUN_X - 1) return [dunEl(), '點這個洞。']; return [$('bMenu'), '點「選單」。']; } };
+  if (sheetT === 'menu') return [q('[data-mb="sch"]'), '點「排程」。']; if (sheetT) return [null, '']; if (V.look && V.look.b.x === DUN_X - 1) return [dunEl(), '點這個洞。']; const b = $('bDun'); return b && !b.hidden ? [b, '點右上這個洞。'] : [$('bMenu'), '點「選單」。']; } };
 const DUN_TS = { n:'dunsh', when:() => true, at:() => { const q = s => document.querySelector(s); if (q('#mission.on')) return [null, '']; if (sheetT === 'hero' && SS('gear')) { const b = q('#shB [data-b="gsh"]'), c = [...document.querySelectorAll('#shB [data-ck]')].find(x => /套裝/.test(x.textContent)); return b && b.getClientRects().length ? [b, '點「拼一件」。'] : [c || q('#shB .ckbk'), c ? '點「套裝」。' : '點「回上一步」。']; } if (sheetT === 'menu') return [q('[data-mb="equip"]'), '點「裝備」。']; if (sheetT) return [null, '']; return [$('bMenu'), '點「選單」。']; } };
 { const p0 = tutPick; tutPick = function(){ const D = S && S.dun; if (D && !offline && (D.st === 1 || D.sl != null)) {
     if (D.st === 1 && (!zgLead() || dk() > D.ld || tutHas('k', 'dunq') || dunQ() || S.queue.length >= Q_MAX)) dunLeadEnd();   // 排好了、按了「這步先不用」、一週沒理：收掉
     if (D.sl != null && (!zgLead() || dk() > D.sl || tutHas('k', 'dunsh') || D.sh < DUN_SH)) delete D.sl;
     const m = document.querySelector('#mission.on');
     if (!S.q && !(typeof LFE !== 'undefined' && LFE) && !$('tmenu') && !$('hmenu') && !(typeof DR !== 'undefined' && DR) && !document.querySelector('#thea, #end.on, #dying.on, #evp.on')) {
-      if (D.st === 1 && (!m || m.querySelector('#mBox :is([data-dun="q"], [data-sq="dun"])'))) return DUN_TQ; if (D.sl != null && !m) return DUN_TS; } }
+      if (D.st === 1 && (!m || m.querySelector('#mBox :is([data-dun="q"], [data-sq="dun"])'))) return qkOff() && !m && !sheetT && !(V.look && V.look.b.x === DUN_X - 1) ? null : DUN_TQ;   /* 要指的副本快捷正收著（待辦開著、演出中）：先不指 */ if (D.sl != null && !m) return DUN_TS; } }
   return p0.apply(this, arguments); }; }
 
 // ================= 排程輪到了：走到洞口 =================
