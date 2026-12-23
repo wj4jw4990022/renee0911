@@ -645,7 +645,7 @@ const NIGHT_AG = ['patrol', 'guardWh', 'bouncer', 'graveWatch'];   // v21.17：�
 const patrolOn = h => h.act === 'mission' && h.mission && NIGHT_AG.includes(h.mission.ag) && mPhase(h) === 'slot' && hourOf() >= 20;
 let CH = null;   // 抓小偷的追逐（×1 時 6.5 秒；v17.93 跟著遊戲速度走，CH.e＝已演的毫秒）
 function chaseTick(h, hr, now){
-  if (offline) return;
+  if (offline || (S.lfeQ || []).some(x => x.k === 'first') /* 新來的第一天先演完，才會碰到小偷 */) return;
   if (!S.chR || S.chR.day !== dk()) { const pat = h.act === 'mission' && h.mission && h.mission.ag === 'patrol'; S.chR = { day:dk(), at:pat ? rand(20.5, 25) : rand(9, 19), go:chance(pat ? .35 : .04) }; }
   if (CH) { if (CH.e > 6500) { CH = null; thiefCaught(h); renderAll(); } return; }
   if (!S.chR.go || S.chR.done || hr < S.chR.at || hr >= 26) return;
@@ -2924,7 +2924,7 @@ function drawEpisode(now){
     const h = H();
     if (heroMap(h) === 'vil' && V.inside && !EPC && EPQ.length) { const e = EPQ.shift(); if (now - e.at < 60000) pipPush({ k:'ep', npc:e.npc, tag:e.tag, hi:e.hi, room:V.inside }); }   // v17.18：勇者在屋裡，改在小窗格演
     if (heroMap(h) !== 'vil' || V.inside || V.x == null) { if (EPC && now - EPC.t0 > 4200) EPC = null; return; }
-    if ((!EPC || now - EPC.t0 > 4200) && ((typeof TS !== 'undefined' && TS) || (typeof LFE !== 'undefined' && LFE))) { EPC = null; return; }   // 人生大事演出中也先不走過來   // v22.01：突發事件演出中（tufa2.js），排著的村民先不走過來
+    if ((!EPC || now - EPC.t0 > 4200) && ((typeof TS !== 'undefined' && TS) || (typeof LFE !== 'undefined' && LFE) || (S.lfeQ || []).some(x => x.k === 'first') /* 新來的第一天先演完 */)) { EPC = null; return; }   // 人生大事演出中也先不走過來   // v22.01：突發事件演出中（tufa2.js），排著的村民先不走過來
     if (!EPC || now - EPC.t0 > 4200) { EPC = null; while (EPQ.length && now - EPQ[0].at > 60000) EPQ.shift(); const e = EPQ.shift(); if (e) EPC = { ...e, t0:now, x0:V.x + (Math.random() < .5 ? -70 : 70) }; }
     if (!EPC) return; const n = npc(EPC.npc); if (!n || !n.alive) { EPC = null; return; }
     const k = Math.min(1, (now - EPC.t0) / 1200), tx = V.x + (EPC.x0 < V.x ? -16 : 16), x = Math.round(EPC.x0 + (tx - EPC.x0) * k), y = Math.round(V.y);

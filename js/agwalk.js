@@ -180,7 +180,7 @@ function agcWhere(){ const o = S && S.agOut;
   return null; }
 const AGC = { x:null };
 { const m0 = meCard; meCard = function(now){ const c = $('meSc'), q = S && S.q, v = q ? qWho(q) : null;
-    const P = !c || offline || (v && !v.hero && v.p) ? null : agcWhere(); if (!P) { AGC.x = null; return m0(now); }
+    const P = !c || offline || (LFE && LFE.k === 'first') || (v && !v.hero && v.p) ? null : agcWhere(); if (!P) { AGC.x = null; return m0(now); }
     const t = meText(now), te = $('meT2'); if (te && te.textContent !== t) te.textContent = t;
     AGC.x = AGC.x == null || Math.abs(AGC.x - P.x) > 60 ? P.x : AGC.x + (P.x - AGC.x) * .35;   // 鏡頭慢半拍跟上（跟大畫面一樣），跳很遠就直接過去
     const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 180, 62);

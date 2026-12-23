@@ -3071,7 +3071,7 @@ function nextGen(i){
     S.npcs.push(e); news('good', `${old.name}退休了，留在村子裡生活`); }
   $('end').classList.remove('on');
   // §A2-演 v23.13（方絢 12/23）：前一位走到一半的位置、釣魚、抓小偷都不留給新來的；畫面暗一下，第一眼就是他提著行李進村
-  if (!offline) { S.lz = null; CH = null; S.evening = null; V.look = V.pan = null; if (VD.office != null) trReset(local ? VD.office : VD.gate - 4); V.lastRaw = 'vil'; cam.snap = 1; scnFade(); }
+  if (!offline) { closeSheet(); S.lz = null; CH = null; EPC = null; EPQ = []; S.evening = null; V.look = V.pan = null; if (VD.office != null) trReset(local ? VD.office : VD.gate - 4); V.lastRaw = 'vil'; cam.snap = 1; scnFade(); }
   sys(`── 第 ${n.gen} 代 ──`);
   sys(`你和${n.name}簽下了經紀約`);
   // §A2-演 第一天演一段（feel2.js flFirst）：這幾句寫進對話就好，那句招呼在演出裡講，不會先冒一次泡泡又講一次
