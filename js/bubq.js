@@ -92,7 +92,17 @@ document.addEventListener('pointerdown', e => { try { if (!S || !S.q || !S.q.bub
 const bqSleep = h => !!h && (h.act === 'bed' || (typeof isAsleep === 'function' && isAsleep()));
 const bqCover = () => $('app').classList.contains('chatx') || $('alerts').classList.contains('open')   /* v21.60（開發者 12/13 手機截圖）：待辦打開時泡泡蓋在上面 */ || !!document.getElementById('thea') || ['evp', 'mission', 'end', 'dying'].some(id => { const e = $(id); return e && e.classList.contains('on'); })
   || ['pop', 'mBox'].some(id => { const e = document.getElementById(id); return !!e && !e.hidden && e.getClientRects().length > 0 && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden'; });
-function bqHide(){ const h = H(); if (typeof hmShown === 'function' && hmShown()) return true;   // §D4-5：受重傷後的回憶演的時候先收起來
+// §I2-7 v23.14（細跑第 28 條，方絢 12/23）：早上要出門時有事想問你：先說完話 →「？」才冒 → 他站在原地等你約 8 秒（只算看得到「？」的時候）→ 你點了，答完才走；沒點他先出門，「？」照舊跟著他到中午
+const BQ_ST = { bid:null, t:0, all:0, at:-1e9, sh:0 };
+const bqAm = b => !!b && b.slot === 'am' && b.wk === dk() && !b.open && !offline;
+const bqStOf = b => { if (BQ_ST.bid !== b.q.bid) Object.assign(BQ_ST, { bid:b.q.bid, t:0, all:0, at:-1e9, sh:0 }); return BQ_ST; };
+const bqStayOn = () => performance.now() - BQ_ST.at < 250;
+const bqStayVis = () => bqStayOn() && !!BQ_ST.sh;
+function bqStay(dt){ const b = S.bq, h = H(); if (S.q && S.q.bub) { BQ_ST.at = performance.now(); return true; } if (!bqAm(b) || S.agOut || hourOf() >= 12 || h.hw) return false; const T = bqStOf(b); if (T.t >= 8 || T.all >= 30) return false;
+  T.at = performance.now(); if (S.paused || document.hidden || uiOpen()) return true; T.all += dt; const el = $('bqb'); if (el && !el.hidden) T.t += dt; return true; }
+function bqHide(){ const h = H(); if (S.agOut) return true;   // §H9-1a v23.14（細跑第 15 條，方絢 12/23 選「不冒，等老闆回來才冒」）：你不在村子
+  { const b = S.bq; if (bqAm(b)) { const T = bqStOf(b); if (!T.sh && T.all < 15 && heroMap(h) === 'vil' && (BUB.cur || BUB.q.length)) return true; } }   // 早上：他說完話，「？」才冒
+  if (typeof hmShown === 'function' && hmShown()) return true;   // §D4-5：受重傷後的回憶演的時候先收起來
   if (performance.now() - ENC_AT < 250) return true;   // 路上的旅人、商人正在跟他說話，不蓋住那句
   return !h || offline || !!S.q || bqSleep(h) || bqCover() || (typeof DR !== 'undefined' && !!DR) || $('app').classList.contains('drama') || (typeof meetHold === 'function' && meetHold())
     || (typeof heroHidden === 'function' && heroHidden(h)) || (typeof sheetT !== 'undefined' && !!sheetT) || (typeof gjAt === 'function' && gjAt(h)) /* v22.24：在鐵匠鋪看敲打那十秒先收起來 */ || ['dead', 'retired', 'left', 'dying'].includes(h.act); }
@@ -102,6 +112,9 @@ function bqTick(){
     if (!H() || (b.hn && H().name !== b.hn)) { S.bq = null; bqDraw(); return; }   // 換代了：上一代的泡泡丟掉，不掛到新勇者頭上
     if (b.open) { if (S.q && S.q.bid === b.q.bid) return; b.open = 0; }
     // 框開著：時間停住、不倒數；重新整理後框不見了，泡泡回到頭上
+    // §H9-1a v23.14：你出門時「？」收著、不倒數；回來才冒、照樣留滿 20 秒。回來時那件事已經過了，就不問了，他自己決定
+    if (S.agOut && dk() === b.wk && !bqSleep(H())) { b.agw = 1; return; }
+    if (b.agw && !S.agOut) { b.agw = 0; b.seen = 0; b.fade = 0; if (dk() === b.wk && bqGameDone(b)) { S.bq = null; bqAuto(b.q, true); bqDraw(); save(); renderAll(); return; } }
     // §I2-7 v23.04（方絢 12/21 選「等你關掉再問」，Duet v23.03 第 1、2、4、5 局：開著選單時他的問題自己收掉、替你選）：你開著選單、頁面時先不收；關掉後再留 20 秒給你點
     // §新-1 v23.06（第一階段檢查 12/21 第 19 條，方絢選「住進診所時泡泡先收起來」）：新手期他躺上病床，頭上的「為什麼選我」、喝一杯那題先收起來、不替你選，出院後再問
     if (H().act === 'bed' && typeof tNew === 'function' && tNew() && (b.q.key === 'tutHi' || (b.q.data || {}).id === 't1eat')) { S.bq = null; if (b.q.key === 'tutHi') S.tut.s = (S.tut.s || []).filter(k => k !== 'hi'); else S.tut.bq1 = 0; bqDraw(); save(); return; }
@@ -140,7 +153,7 @@ function bqDraw(){
     if (!el) { el = document.createElement('button'); el.id = 'bqb'; el.type = 'button'; el.className = 'bqb'; el.setAttribute('aria-label', '他有事想問你，點一下回答'); el.onclick = e => { e.stopPropagation(); bqOpen(); }; st.appendChild(el); }
     const cup = b.q.key === 'lzJoin', yc = cup && youth(H()), inner = b.q.key === 'letter' && typeof LTR_ENV !== 'undefined' ? LTR_ENV /* v22.79：信封 */ : yc ? Y_JUICE_SVG : cup ? BQ_MUG : '<b>?</b>', bk = b.q.key + (yc ? 'Y' : '');   // v21.53：少年是果汁杯
     if (el._k !== bk) { el._k = bk; el.innerHTML = `<span class="bqi">${inner}</span><i class="bqa"></i>`; el.classList.toggle('cup', cup); }
-    el.hidden = false;
+    el.hidden = false; if (bqAm(b)) bqStOf(b).sh = 1;
     const W = st.clientWidth, Hh = st.clientHeight, z = Math.max(44 / 50, typeof UIZ !== 'undefined' ? UIZ : 1), S2 = 62 * z, pad = 6 * z;   // 螢幕上最小 44 點（一根手指寬）
     const pt = typeof heroScr === 'function' ? heroScr() : null;
     let r = 18; if (typeof HERO_SCR !== 'undefined' && HERO_SCR && cv.width) r = HERO_SCR.r * cv.clientWidth / cv.width;

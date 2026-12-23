@@ -79,6 +79,7 @@ function dlyFlush(){ const P = S && S.dlyP; if (!P) return; S.dlyP = null; const
 function dlyPoll(){ if (!S || offline) return; const h = H(); if (!h) return; const P = S.dlyP; if (!P || dlyMine()) return;
   if (['dead', 'retired', 'left', 'dying'].includes(h.act)) { S.dlyP = null; return; }
   if (P.hn != null && P.hn !== dlyWho(h)) { S.dlyP = null; return; }   // 換了一位勇者：上一位的事不算到新的身上
+  if (P.k === 'lunch' && gbDay(h)) { S.dlyP = null; return; }   // 剛決定去打守門：便當不送了（§D4-3）
   if (P.wk !== dk() || hourOf() > P.to) { dlyFlush(); return; }
   dlyTry(P, h); }
 setInterval(() => { try { dlyPoll(); } catch (e) { console.error(e); } }, 500);
@@ -220,3 +221,24 @@ dlyHook('robbed', h => DLYD.robbed.pre(h));
   e.fire = function(h){ if (offline || !S || !h) return f0.apply(this, arguments);
     try { if (S.dlyP) dlyFlush(); const vil = heroMapRaw(h) === 'vil' && !h.leg; if (vil) h.dlyHang = dk();
       S.dlyP = { k:'hangover', wk:dk(), hn:dlyWho(h), from:vil ? 10.6 : null, to:vil ? 11 : hourOf() + .6 }; if (!vil) dlyTry(S.dlyP, h); } catch (er) { console.error(er); S.dlyP = null; return f0.apply(this, arguments); } }; } }
+// ---------- 打守門那天的便當（§D4-3、§I4-9 ④；v23.14 細跑第 13 條，方絢 12/23 選「出發前在村口送、幫他加油，吃完才出門」） ----------
+//   伴侶先在村口等 → 他走到村口，遞便當「吃飽再去，要加油喔！」→ 兩個人坐著吃完 → 他走出村口，伴侶在原地揮手 → 到守門那裡直接開打
+//   平常打怪那幾天照舊送到野外；野外臨時決定去打、前一晚睡在野外的那天不送。數字跟平常的便當一樣
+const gbX = () => VD.gate - 34, gbZ = h => h.gateGo != null ? h.gateGo : S.gateCh != null && S.gateCh === h.zone ? S.gateCh : null;
+const gbDay = h => !!h && (h.gbDk === dk() || h.gateGo != null || (h.gateDk === dk() && !(S.dun && S.dun.go === dk())));   // 今天去打守門：中午不再送便當
+function gbOn(h){ if (offline || !S || !h || !V.exiting || h.act !== 'hunt' || gbZ(h) == null || h.gbDk === dk() || h.campOut || h.postWake === dk() || h.hw || hourOf() >= 15) return null; const n = h.partner != null && npc(h.partner); return n && n.alive && !((n.sick || 0) > dk()) ? n : null; }
+function gbTry(h){ const n = gbOn(h); if (!n || LFE || V.st || V.pk || V.inside || (V.t || 0) !== 0 || V.x == null || Math.abs(V.x - gbX()) > 70 || hsExitGoal(h)[0] !== 'gate' || (GPM && !GPM.done) || !lfeRun() || lfeBusy() || bqStayOn() || bagFxOn()) return; lfeStart({ k:'gbento', at:dk(), id:n.id, z:gbZ(h) }, 0); }
+function gbEat(L){ if (!L || L.ate) return; L.ate = 1; const h = H(), p = npc(L.it.id); h.gbDk = dk(); if (!p) return; const r0 = TF_RUN; TF_RUN = 1; try { adj('mood', 5); adj('stress', -5); affAdd(p.id, 2); ev('good', '便當', `${p.name}在村口送便當給${h.name}，替${pron(h)}加油`); } finally { TF_RUN = r0; } }
+LFED.gbento = { x:() => gbX(), dur:L => L.w + 10200, leg:'出發前，在村口吃便當', start:L => { L.x0 = V.x; L.w = Math.max(500, Math.abs(L.X - 8 - V.x) / .05); L.endX = VD.gate; },
+  cam:(el, L) => { const a = flTri(el, L.w, L.w + 1200, L.w + 6400, L.w + 7600); return [3 * a, 3 * a, 1 + .16 * a]; },
+  draw(L, el, now, h){ const X = L.X, Y = L.Y, P = L.P, q = el - L.w, w = lfeW(el, 0, L.w, L.x0, X - 8), eat = lfeIn(q, 2800, 6400), give = flIO(flK(q, 1100, 1700)), go = lfeW(q, 6900, 9500, X - 8, VD.gate + 22), hx = q >= 6900 ? go.x : w.x, by = q >= 6900;
+    const hop = by ? flHop(flLoop(q, 7000, 620), 4) : [0, 0];
+    flMan(P, X + 11, Y - (by ? 3 : 0), now, { left:!by || go.x < X + 8, crouch:eat, hop, armF:by ? 2 + Math.floor(now / 180) % 2 : lfeIn(q, 500, 1700) ? 2 : 0, expr:'happy' });
+    ctx.save(); ctx.globalAlpha = 1 - lfeFade(q, 9000, 9500); flMan(h, hx, Y, now, { moving:w.mv || go.mv, left:w.mv && L.x0 > X - 8, crouch:eat, armF:lfeIn(q, 1300, 2300) ? 2 : 0, expr:q > 600 ? 'happy' : 'normal' }); ctx.restore();
+    if (q < 2800) dlyBento(X + 3 - 9 * give, Y - 7); else if (eat) { dlyBento(X - 3, Y - 3, 1); if (Math.floor(now / 260) % 2) emoAt('開心', hx, Y - 21, now); }
+    if (lfeIn(q, 100, 2800)) lfeSay(X + 11, Y - 40, '吃飽再去，要加油喔！');
+    if (q >= 3600) { gbEat(L); if (q < 6400) lfeHearts(X + 1, Y - 24, q, now, 3); } if (lfeIn(q, 3800, 6400)) lfeSay(hx, Y - 38, L.say || (L.say = dlyHS('好好吃！謝謝你'))); } };
+{ const e0 = lfeEnd; lfeEnd = function(){ const L = LFE; if (L && L.k === 'gbento') gbEat(L); const r = e0.apply(this, arguments); if (L && L.k === 'gbento' && !offline) V.lastRaw = 'vil'; return r; }; }   // 演完接著走出村口
+{ const v0 = drawVilGuests; drawVilGuests = function(now){ v0(now); try { const h = H(), n = !LFE && gbOn(h); if (n) { const x = gbX() + 11, y = V_WALK; drawSprite(ctx, n, x, y, false, now, { moving:false, left:true, expr:'happy' }); dlyBento(x - 8, y - 7); } } catch (e) { if (!scnErr++) console.error(e); } }; }   // 他還沒走到：伴侶先提著便當在村口等
+{ const t0 = lfeTick; lfeTick = function(){ try { if (S && !LFE && !offline) gbTry(H()); } catch (e) { console.error(e); } return t0.apply(this, arguments); }; }
+{ const e = TEV.find(x => x.k === 'lunch'); if (e) { const c0 = e.cond; e.cond = h => !gbDay(h) && c0(h); } }

@@ -329,7 +329,9 @@ const payAll = () => { const P = payS(); return Math.round(P.due + P.owe + (P.he
 const bedM = h => !!h && (h.bedFw || 0) >= 2, payNeed = () => { const P = payS(); return bedM(H()) ? 0 : Math.round(P.due + P.owe); };   // payNeed＝這次月結不發就算欠薪的那些
 function payAdd(n){ const P = payS(); P.due += Math.max(0, Math.round(n)); }
 // 換人（他離開、退休、倒下）：還沒發的勇者薪酬當下結清（事務所付掉，記一筆）
-function payQuit(g){ const P = S.pay; if (!P) return; const n = Math.min(Math.round(P.due + P.owe + (P.held || 0)), Math.max(0, Math.floor(S.gold))); S.pay = { g:g ?? S.gen, due:0, owe:0, oweN:0, warn:-1 }; if (n > 0) { S.gold -= n; finAdd('pay', -n); ev('', '勇者薪酬', `還沒發的勇者薪酬 ${fmt(n)} 金，跟前一位勇者結清了`); } }
+// v23.14（細跑第 16 條，方絢 12/23 選「道別時把錢袋交給他」）：退休、離開的那段演出裡就給（lifev.js lfePay）；沒得道別的（過世、你不在）照舊選好下一位時付。左上的錢慢慢往下數，金額算法不變
+const payQuitN = () => { const P = S.pay; return P ? Math.min(Math.round(P.due + P.owe + (P.held || 0)), Math.max(0, Math.floor(S.gold))) : 0; };
+function payQuit(g, t){ const P = S.pay; if (!P) return; const n = payQuitN(), g0 = S.gold; S.pay = { g:g ?? S.gen, due:0, owe:0, oweN:0, warn:-1 }; if (n > 0) { S.gold -= n; finAdd('pay', -n); if (!offline) goldRoll(g0, S.gold, 2200); ev('', '勇者薪酬', `還沒發的勇者薪酬 ${fmt(n)} 金，${t || '跟前一位勇者結清了'}`); } }
 // 月結：發勇者薪酬；錢不夠先發多少算多少，欠的記著
 function payDay(h){ const P = payS(), held = Math.round(P.held || 0);
   if (bedM(h)) { const add = Math.round(P.due); P.held = held + add; P.due = 0; P.last = { d:S.day, n:0, due:0, owe:0, pb:0, none:1, bed:1 }; if (add > 0) ev('', '勇者薪酬', `${h.name}這個月在養傷，薪酬 ${fmt(add)} 金先記著，好了再一起發`); return; }
@@ -796,7 +798,7 @@ function socialTick(){
     else ask('parents', mg ? FAM_SAY.job : '爸媽寫信來，叫我別當勇者了，回老家幫忙種田……', ['做你自己想做的事', mg ? '聽你爸的，回去看看' : '聽爸媽的，回去看看', '你自己決定'], { t:'job' });
   }
   if (k === 'meetcute') { const v = S.npcs.filter(n => dateable(n) && n.id !== h.partner).sort((a, b) => compat(h, b) - compat(h, a))[0];
-    if (v) { v.aff = clamp(v.aff + 20, 0, 100); ev('good', '邂逅', `${h.name}在祭典上和${v.title}${v.name}聊到很晚`); say(pickS([`${v.name}……好像跟我很合得來`, `今天的祭典，我一直跟${v.name}在一起`])); } }
+    if (v && !(S.lfeQ || []).some(x => x.k === 'meet')) (S.lfeQ = S.lfeQ || []).push({ k:'meet', at:dk(), id:v.id, hid:h.gen, hr:18 }); }   // §F5-演 ② v23.14（細跑第 11 條，方絢 12/23 選「等當天晚上、他在村子裡才演」）：演完才寫訊息、說感想、加交情（lifev.js meetDone）；他不在、你不在就往後延
   if (k === 'kid') ask('mateKid' /* 原本叫 kid，跟孩子寄信那題（kid.js）撞名：變成頭上泡泡、一換週就收掉、選了沒有作用（方絢 12/22 修） */, `${pa.name}說想要小孩……可是我還想過兩個人的生活`, ['支持你的決定', '有孩子也很好啊', '你們兩個好好談'], { id:pa.id });
   if (k === 'propose') ask('propose', `我想跟${pa.name}求婚。可以借我錢買戒指嗎？（500 金）`, ['當然！（500）', '現在還太早', '用你自己的錢'], { id:pa.id });
 }
@@ -998,8 +1000,8 @@ const QH = {
     if (n.mate) { const m = npc(n.mate); adj('mood', -10); say(`……原來${n.name}已經在跟${m ? m.name : '別人'}交往了`); return; }
     if (i === 1 && heeds()) { adj('mood', -12); adj('trust', -4); affAdd(n.id, -10); say('……知道了'); keep('love', 0); return; }
     if (i === 1) say('對不起，這件事我想自己決定');
-    if (chance(n.aff / 100 + .1)) { h.partner = n.id; h.together = S.day; wishHook('partner'); adj('mood', 25); adj('stress', -10); whyDrop('reject'); whyAdd('love', 35); remember('love', { n:n.name }); ev('good', '戀愛', `${h.name}和${n.title}${n.name}在一起了`); logLife(`和${n.name}在一起`); say('成功了！！' + n.name + '答應了！'); if (i === 0) keep('love', 1); }
-    else { adj('mood', -20); whyAdd('reject', 20, '告白'); affAdd(n.id, -15); ev('warn', '失戀', `${n.name}拒絕了${h.name}的告白`); say('……被拒絕了。今晚讓我一個人靜一靜'); } },
+    if (S.cf) return; S.cf = { id:n.id, yes:chance(n.aff / 100 + .1) ? 1 : 0, i, hid:h.gen };   // 成不成現在就抽好；數值、訊息、那句話都等池塘邊那段演完（lifev.js cfDone）
+    if (offline) cfDone(); else lfeAdd('confess', { id:n.id, yes:S.cf.yes }); },
   propose(i, d){ const h = H(), n = npc(d.id); if (!n || !n.alive) return;
     const wed = () => wedding(n);
     if (i === 0 && S.gold >= 500) { S.gold -= 500; adj('trust', 10); wed(); say('老闆，謝謝你，婚禮你一定要坐主桌'); }
@@ -3054,7 +3056,7 @@ function nextGen(i){
   if (typeof pupilAfter === 'function') pupilAfter(n, old);
   if (old.supply) { if (old.supply.p) potBox().pot_h0 = (potBox().pot_h0 || 0) + old.supply.p; old.supply = null; S.gold += 20; finAdd('svc', 20); }   // 送補給還在路上就換代：錢退回來   // v21.49：沒選上的徒弟離開村莊
   if (((n.master && !n.ward) || n.kid) && old.horse && !n.horse) { n.horse = old.horse; n.horse.out = 0; }   // v17.102：馬傳給徒弟、孩子
-  if (S.pay && S.pay.g !== n.gen) payQuit(n.gen);   // §G2-薪 v22.84（檢查員 A）：換人那一刻就結清前一位的勇者薪酬
+  if (S.pay && S.pay.g !== n.gen) payQuit(n.gen, old.act === 'dead' ? `交給${old.name}的家人` : '');   // §G2-薪 v22.84（檢查員 A）：換人那一刻就結清前一位的勇者薪酬
   S.hero = n; if (S.vault && S.vault.belt) n.trust = clamp((n.trust || 50) + 5 * S.vault.belt.lv, 0, 100);   /* v19.9：老舊的冠軍腰帶 */ S.gen = n.gen; { const P = S.cellPrev || {}; Object.entries(S.cellOpen || {}).forEach(([z, c]) => { P[z] = Math.max(P[z] || 0, c); }); S.cellPrev = P; S.cellK = {}; S.cellNew = {}; }   /* v21.49（開發者 12/12「路歸事務所」）：前代走過的地區誰接班都不用重新開路（原本 v20.39 每一層要新勇者重新打） */
   if (n.exRival != null && S.rivals && S.rivals[n.exRival]) S.rivals[n.exRival].hostile = (S.rivals[n.exRival].hostile || 0) + 1; if (n.excon && typeof repAdd === 'function') repAdd(-3, '簽了有前科的人'); delete n.pro; delete n.con; S.cands = null; S.q = null; S.qq = []; S.queue = []; S.pinCell = null; S.offers = (S.offers || []).filter(o => !o.story);   /* §故-2-3-演：故事線換人從頭來，上一代留在板上的那張收掉 */ /* §E3-10：叫前一位去打的地方不留給新來的 */   /* v17.82：換新勇者時，排程上的任務全部取消 */ S.plan = 0; S.cut = 30; S.paused = false;
   S.mSnap = null; S.yKills0 = n.kills || 0; S.yLv0 = n.lv || 1;   // v21.69（檢查員）：換代要重記月結、年終的底，不然會拿新勇者的 0 去減前代的
