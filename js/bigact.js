@@ -15,7 +15,7 @@ const BA = {
   toDoor:{ ms:900, to:'door', f:() => ({ walk:1, left:1 }) }, back:{ ms:800, to:'mid', f:() => ({ walk:1 }) }, near:{ ms:500, to:'near', f:() => ({ walk:1 }) }, toWin:{ ms:1000, to:'win', f:() => ({ walk:1 }) },
   leave:{ ms:1000, to:'door', f:q => ({ walk:1, left:1, open:1, gone:q > 850 }), end:{ gone:1 } },
   peekIn:{ ms:700, to:'door', f:q => ({ open:1, gone:q < 300 }) },   // 剛出去又從門口探頭回來
-  pin:{ ms:1700, to:'mir', f:q => q < 500 ? { walk:1, prop:1 } : { left:1, arm:['hand', 6, 9], prop:q < 1200 } },   // 走到佈告欄，把紙貼上去
+  pin:{ ms:1700, to:'mir', f:q => q < 500 ? { walk:1, prop:1 } : { arm:['hand', 6, 9], prop:1 } },   // 走到佈告欄，把紙貼上去
   meAct:{ ms:1400, f:q => ({ mq:q }) },   // 輪到你動：拉椅子坐到他旁邊、放一杯茶（bigroom.js 畫），他等你坐好才開口
   frame:{ ms:1100, f:q => ({ left:1, arm:['hand', 6, 6 + tick(q, 300) * 3] }) },   // 人就在門邊，摸摸門框
   turn:{ ms:600, f:q => ({ left:q < 220, hop:hopOf(q - 220, 200, 2) }), end:{ left:0 } },
@@ -105,7 +105,7 @@ function done(x){ const it = x.it ? Object.assign({}, x, { it:same(x.it) }) : x,
 function pose(){ const y = DR && DR.ty, it = y && y.q && y.q[0], b = (DR && DR.bs) || {}; if (!it || !it.a) return { b, P:{}, at:0 }; const A = BA[it.a]; return { b, a:it.a, P:A.f(y.at), at:y.at, sit:!!(A.end && A.end.sit), up:!!(A.end && A.end.sit === 0) || !!A.to, grab:!!it.it && (TAKE.includes(it.a) || GONE.includes(it.a) || it.a === 'give' || it.a === 'put' || it.a === 'pin') ? same(it.it) : '', to:A.to, k:A.to ? Math.min(1, y.at / (A.f(A.ms * .8).walk ? A.ms : Math.min(A.ms, 500))) : 0, it:same(it.it) }; }
 window.baDone = done; window.baSame = same; window.baPose = pose;
 window.BA = BA; window.BA_AT = AT; window.BA_WAY = WAY; window.baSeg = seg; window.baRule = ruleOf; window.BA_NOTE = NOTE; window.BA_ITEMS = ITEM.map(x => x[1]); window.BA_IN = IN_ONLY;
-// 大事的名字（方絢 12/24「名稱很奇怪」）：像一件事的名字，不像條件。k＝看這次的情況
+// §K3-1-2 大事的名字（方絢 12/24「名稱很奇怪」）：像一件事的名字，不像條件。k＝看這次的情況
 const NM = { sc:'上報紙了', 1:'一身傷回來了', 2:'差點回不來', 3:'他快撐不住了', 4:'他有條件要談', 6:c => c.includes('魔王') ? '魔王倒下了！' : '打倒大傢伙了！', 7:'換一條路走', 8:c => c.includes('怕去') ? '還不太敢去的地方' : '想去更遠的地方', 9:'那張報名單', 10:c => c.includes('得獎') ? '他得獎了！' : '今年沒有輪到他', 11:c => c.includes('過期了') ? '你沒做到的約定' : '你答應過的事', 12:'好久沒一起了', 13:'那件危險的委託', 14:'別家寄來的信', 15:'他說了謊', 16:'那張不該有的委託', 17:'他真正想要的人生', 18:'他的心願', 19:'我好像變了', 22:'家裡寄來的信', 23:'朋友出事了', 24:'又是那個傢伙', 25:'上報紙了', 27:'說再見的那天', 28:'只有他變老了' };
 // 舊存檔裡已經記下的舊名字，顯示時換成新的（6、8、10、11 要看當時的情況才知道叫什麼，照舊）
 window.bigOld = t => { const k = Object.keys(NM).find(k => typeof NM[k] === 'string' && BIGT[k] && k !== 'sc' && [BIGT[k].n, String(BIGT[k].n).replace(/（.*?）/g, '')].includes(t)); return k ? NM[k] : t; };
