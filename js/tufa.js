@@ -37,8 +37,10 @@ function tfDuel(h){ const L = h.duelLater; if (!L) return; if (S.day - L.d > 1) 
 //   出門那一刻就把多出來的半天加進這一趟；回程一開始先卡在馬車那段（地圖上本來就不畫你），走路的段落照原速（檢查員 12/15：不能把整段路平均拉長，會變慢動作）
 const TF_LATE = .25;   // 半天（白天的一半，6 小時）
 { const g1 = bizGo; bizGo = function(k, a, g){ const was = S.agOut; g1(k, a, g); const o = S.agOut; if (!o || o === was || o.tf !== 'coach' || o.tfL) return; o.tfL = 1; o.d += TF_LATE; o.back += TF_LATE; }; }
-const tfStuck = o => { if (!o || !o.tfL || !o.go) return null; const t = bzNow() - o.st, tb = o.d - (o.gb || o.go); return t > tb - TF_LATE && t <= tb ? t - (tb - TF_LATE) : null; };   // 卡在車上的第幾週（null＝不在那段）
-{ const p0 = agPos; agPos = function(o){ o = o || (S && S.agOut); const w = tfStuck(o); if (w == null) return p0(o);
+// v23.15：去王都的那趟，先從王都走回驛站、上了車，車才壞在半路（原本一出門就壞，修好後人又出現在王都）
+const tfPre = o => { const L = agRoute(o.ck || o.k, o.m, null), i = L.findIndex(x => x.w === 'coach'), hr = a => a.reduce((n, s) => n + s.hr, 0), all = hr(L); return i < 0 || !all ? 0 : hr(L.slice(i + 1)) / all * (o.gb || o.go); };   // 回程走到上車要多久（週）
+const tfStuck = o => { if (!o || !o.tfL || !o.go) return null; const t = bzNow() - o.st, a = o.d - (o.gb || o.go) - TF_LATE + tfPre(o); return t > a && t <= a + TF_LATE ? t - a : null; };   // 卡在車上的第幾週（null＝不在那段）
+{ const p0 = agPos; agPos = function(o){ o = o || (S && S.agOut); const w = tfStuck(o); if (w == null) { if (o && o.tfL && o.go) { const t = bzNow() - o.st, a = o.d - (o.gb || o.go) - TF_LATE; if (t > a && t <= a + tfPre(o)) return p0(Object.assign({}, o, { st:o.st - TF_LATE })); } return p0(o); }
     const L = agRoute(o.ck || o.k, o.m, null), i = Math.max(0, L.findIndex(x => x.w === 'coach'));
     return { w:'coach', x:GX, left:true, a:1, mv:false, ride:false, back:true, i, p:clamp(w / TF_LATE, 0, 1), L }; }; }
 function tfCoach(o){ if (o.tfA) return; o.tfA = 1; const r = Math.round(agFare(o.k) / 2);
@@ -167,8 +169,8 @@ let TF_GD = null;   // 守夜：從門裡走出來（只在這個頁面）
 function tfGuardDraw(now){ const h = H(); if (!guardOn(h) || !heroHidden(h)) { TF_GD = null; return; } const d = postDoor(postZ(h)); if (!d) return; if (!TF_GD) TF_GD = { t:now };
   const q = Math.min(1, (now - TF_GD.t) / 1200), x = d[0] + Math.round(14 * q), y = d[1], g = ctx.createRadialGradient(x + 6, y - 9, 1, x + 6, y - 9, 34), f = .75 + .25 * Math.sin(now / 300);
   g.addColorStop(0, `rgba(255,210,120,${.45 * f})`); g.addColorStop(1, 'rgba(255,210,120,0)'); ctx.fillStyle = g; ctx.fillRect(x - 30, y - 45, 72, 72);
-  ctx.save(); ctx.globalAlpha = q; drawSprite(ctx, h, x, y, false, now, { moving:q < 1, left:q >= 1, noEmo:true }); ctx.restore();
-  pR2(x + 5, y - 15, 1, 4, '#3f2631'); pR2(x + 2, y - 11, 7, 8, '#3f2631'); pR2(x + 4, y - 9, 3, 4, '#ffd27a'); }   // 提燈（外框兩格粗）
+  ctx.save(); ctx.globalAlpha = q; drawSprite(ctx, h, x, y, false, now, { moving:q < 1, left:q >= 1, noEmo:true });
+  pR2(x + 5, y - 15, 1, 4, '#3f2631'); pR2(x + 2, y - 11, 7, 8, '#3f2631'); pR2(x + 4, y - 9, 3, 4, '#ffd27a'); ctx.restore(); }   // 提燈（外框兩格粗）
 { const e0 = emoKey; emoKey = function(h, expr, lying, now){ if (!lying && S && h === H() && h.pgZz === dk() && hourOf() < 10) return Math.floor(now / 3000) % 3 ? 'sleepy' : 'tired'; return e0(h, expr, lying, now); }; }   // 守完夜的隔天早上頭上冒「睏」
 { const l0 = legTxt; legTxt = function(h){ if (h === H()) { const k = h.sitKids; if (sitOn(h) && k.hi && !V.mv) return '在顧小孩'; if (guardOn(h) && heroHidden(h)) return '守夜中'; } return l0(h); }; }
 
@@ -186,7 +188,7 @@ function tfCampTick(h){ const v = h.campVis; if (!v || offline) return; if (v.wk
   if (p >= TF_CAMP_T[1] && !v.rep) { v.rep = 1; say(pickS(['真的？謝啦', '好，我會小心的', '謝謝，這個情報很有用'])); } }
 const tfCampHold = () => { const h = H(), v = h && h.campVis; return !!TF_CAMP && !!v && !v.rep && performance.now() - TF_CAMP.t < TF_CAMP_T[2] && tfSeen(h.campX, h.campY); };
 function tfCampDraw(now){ const h = H(), v = h && h.campVis; if (!v || v.wk !== dk() || !h.campOut || h.campX == null || offline) return; if (!TF_CAMP && !v.said) return;
-  const x0 = h.campX, y = h.campY, sx = x0 + 34, P = TF_ADV[v.s % TF_ADV.length], p = TF_CAMP && !v.rep ? now - TF_CAMP.t : 1e9, hr = hourOf();
+  const x0 = h.campX, y = h.campY, sx = x0 + 42 /* 火和帳篷中間 */, P = TF_ADV[v.s % TF_ADV.length], p = TF_CAMP && !v.rep ? now - TF_CAMP.t : 1e9, hr = hourOf();
   if (p < TF_CAMP_T[0]) { const k = p / TF_CAMP_T[0], x = sx + 110 * (1 - k); ctx.save(); ctx.globalAlpha = Math.min(1, p / 400); drawSprite(ctx, P, Math.round(x), y, false, now, { moving:true, left:true, noEmo:true }); ctx.restore(); emoAt('驚訝', x, y - 24, now); return; }   // 從右邊走過來，頭上先冒「！」
   if (hr >= 28.6) { const e = (hr - 28.6) / .4; if (e >= 1) return; ctx.save(); ctx.globalAlpha = 1 - e; drawSprite(ctx, P, Math.round(sx + 110 * e), y, false, now, { moving:true, left:false, noEmo:true }); ctx.restore(); return; }   // 天亮前起來，往右走掉、淡出
   const lie = typeof campSleep === 'function' && campSleep(h) && !RAID;   // 半夜有怪摸過來時他也醒著坐起來
@@ -207,7 +209,8 @@ function tfHurtDraw(now){ const o = S.agOut, y = 141, hw = 180 / cam.z;
 
 // 畫面掛勾：村子（家門口）、野外（據點門口、營火、路邊）
 { const v0 = drawVilGuests; drawVilGuests = function(now){ v0(now); try { const dt = TF_LAST ? Math.min(.1, (now - TF_LAST) / 1000) : 0; TF_LAST = now; if (G_MUL > 0) TF_AT += dt; tfSitDraw(now); } catch (e) { if (!scnErr++) console.error(e); } }; }
-{ const t0 = drawThings; drawThings = function(now, view){ t0(now, view); if (view !== 'wild') return; try { tfCapDraw(now); tfGuardDraw(now); tfCampDraw(now); tfHurtDraw(now); } catch (e) { if (!scnErr++) console.error(e); } }; }
+{ const t0 = drawThings; drawThings = function(now, view){ t0(now, view); if (view !== 'wild') return; try { tfCapDraw(now); tfGuardDraw(now); tfHurtDraw(now); } catch (e) { if (!scnErr++) console.error(e); } }; }
+{ const c0 = drawCamp; drawCamp = function(now, view){ c0(now, view); if (view !== 'wild') return; try { tfCampDraw(now); } catch (e) { if (!scnErr++) console.error(e); } }; }   // 營火的客人接在帳篷、火後面畫，才不會被擋住
 // 演出的那幾秒時鐘停住（跟村民走過來找他說話一樣）：家長交小孩／來接、營火邊各說一句、馬車開過來載人、隊長在門口問
 const tfHold = () => { if (offline || !S) return false; const now = performance.now();
   return tfCampHold() || tfCartHold() || tfCapHold() || !!(TF_SIT && (TF_SIT.k === 'hi' || TF_SIT.k === 'bye') && now - TF_SIT.t < SIT_TALK && VD.home != null && tfSeen(VD.home, V_WALK + VOFF[VT.home || 0])); };

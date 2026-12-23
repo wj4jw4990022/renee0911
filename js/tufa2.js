@@ -133,7 +133,7 @@ const TF_SHOW = {
   master(h, vil, can){ if (!can) return tfLater(h, 'master'); const el = vil ? (S.npcs || []).find(n => n.role === 'elder' && n.alive && !n.ill && !n.far && !(n.sick > dk())) : null, P = el || TFP.oldh; if (el && tfOnScr(el)) return tfLater(h, 'master');
     tfScene({ k:'master', ids:el ? [el.id] : [], mk:T => { const W = T.W; T.sw = [W + 400, W + 1400, W + 2400, W + 3400]; T.E = W + 6400; T.dur = T.E + W; T.cues = [[W + 4600, () => { TF_NPC = el; tfRunEv('master'); }]]; },
       draw:(p, now) => { const w = tfWalk(p, TS.W, TS.E, 20, 1), i = TS.sw.findIndex(t => p >= t && p < t + 1000);
-        tfDraw(P, w.x, TS.y, now, { moving:w.mv, left:w.left, atkT:i % 2 === 1 ? now - (p - TS.sw[i]) : undefined }); if (!w.mv) tfSword(w.x - 9, TS.y - 4);
+        tfDraw(P, w.x, TS.y, now, { moving:w.mv, left:w.left, atkT:i % 2 === 1 ? now - (p - TS.sw[i]) : undefined }); if (!w.mv && i % 2 !== 1 /* 揮劍那一下手上已經有劍 */) tfSword(w.x - 9, TS.y - 4);
         if (p > TS.W + 4400 && p < TS.E) tfSay(w.x, TS.y - 34, el ? '腳步再穩一點！' : '年輕人，重心要放低一點'); },
       pose:(p, now) => { const i = TS.sw.findIndex(t => p >= t && p < t + 1000); return { opt:{ left:false, atkT:i % 2 === 0 ? now - (p - TS.sw[i]) : undefined }, prop:p > TS.W + 4800 && p < TS.E ? (x, y) => emoAt('想到了', x, y - 24, now) : null }; } });
     return true; },
@@ -257,7 +257,7 @@ function tfTaxDraw(now){ const hr = hourOf(), Hr = S.taxHer;
     if (hr >= 9.6 && hr < 9.8 && meIn) tfBag(tfLerp(dx + 4, x - 6, (hr - 9.6) / .2), y - 10, '#f2c14e'); else if (hr >= 9.8 && meIn) tfBag(x - 6, y - 10, '#f2c14e'); if (hr >= 9.5 && hr < 9.8) tfSay(x, y - 34, '王國收稅'); } }
 
 // ---------------- 你跑業務：驛馬車壞在半路（路上停著馬車、車夫修輪子、你在旁邊等）、商會的人請喝茶（門口露天茶桌） ----------------
-const tfCoachX = o => { const L = agRoute(o.ck || o.k, o.m, null), s = L.find(x => x.w === 'coach'); return s ? Math.round(s.x0 + (s.x1 - s.x0) * .5) : null; };
+const tfCoachX = o => { const L = agRoute(o.ck || o.k, o.m, null), s = L.find(x => x.w === 'coach'); if (!s) return null; const m = Math.round(s.x0 + (s.x1 - s.x0) * .5), Z = sceneOf(m, false); return Math.round(clamp(m, Z[0] + 90, Z[1] - 90)); };   // 離這一區的邊邊遠一點，馬車、輪子、車夫才不會在畫面外（v23.15）
 function tfAgentDraw(now){ const o = S.agOut, y = 141; if (!o || offline) { TF_STK = false; TF_COACH = null; return; }
   const stk = o.tf === 'coach' && tfStuck(o) != null, cx = stk ? tfCoachX(o) : null;
   if (stk && cx != null) { TF_STK = cx; if (V.look && V.look.me) V.look.b.x = cx - 1;   // 鏡頭跟著你：停在壞掉的馬車那裡
