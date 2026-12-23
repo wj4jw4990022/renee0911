@@ -43,10 +43,11 @@ function bsFollow(h, now){ if (V.x == null) { BS.mv = false; return; } const [hx
 function bsLeave(now){ const was = BS.st, h = H(); BS.st = 'off'; BS.esc = 0; BS.say = null; if (was === 'off' || was === 'boot' || !h || offline || S.agOut || bsBusyMe() || h.capBed) return; const inn = was === 'in';
   if (inn) { BS.x = VD[BS.g] ?? VD.office; BS.y = V_WALK + VOFF[VT[BS.g] || 0]; } meHomeGo(BS.x, BS.y, now, inn); if (BS.hs && agHs()) ME_HM.hs = 1; BS.hs = 0; }
 function bsTick(now){ const h = S && H(); if (!S || !h || offline) { BS.st = 'boot'; BS.say = null; BS.k = 0; return; }
+  { const g = now - (BS.kt || now); if (!(G_MUL > 0) || S.paused || g > 1000) BS.call += g; }   // 時鐘停住（暫停、有人在問你）的時候，「先回事務所」不過期
   { const d = Math.min(100, Math.max(0, now - (BS.kt || now))) / 700; BS.kt = now; BS.k = clamp(BS.k + (BS.st === 'in' ? d : -d), 0, 1); }   // 你在床邊出現、離開的淡入淡出，醫生跟著讓位、站回來
   BS.offLog = 0; if (h.act !== 'bed' && h.bsSaid) delete h.bsSaid;
   // 剛剛是你陪他去診所的（看醫生、復健、戒癮、流行病）：演完你就在診所門口，跟著他進去，不從事務所重走
-  if (LFE && ['plague', 'cdoc', 'crehab', 'cquit'].includes(LFE.k)) BS.care = lfeMe() ? now : 0; else if (BS.care && (h.act !== 'bed' || now - BS.care > 8000)) BS.care = 0;
+  if (LFE && ['plague', 'cdoc', 'crehab', 'cquit'].includes(LFE.k)) BS.care = lfeMe() ? now : 0; else if (BS.care && now - BS.care > (h.act !== 'bed' ? 1500 /* 演完要等一下他才真的躺床（care.js 每半秒看一次） */ : 8000)) BS.care = 0;
   bsVisTick(now);
   if ((bsOn() || meHmOn()) && !meNight()) ME.bed = false;   // 你醒著、在外面：回到事務所不再演一次「起床」
   // 你辦完事正走回村子裡：不先回事務所，從走到的地方直接去看他
