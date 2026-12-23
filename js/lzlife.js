@@ -49,10 +49,11 @@ function llFrame(now){ const W = LL_W, dt = Math.min(100, Math.max(0, now - (W.l
   LL_FD = LL_FD.filter(f => (f.p += dt) < 600);
   if (LL_OUT) { const o = LL_OUT; if (heroMap(h) !== 'vil') LL_OUT = null; else if (!llHold()) { o.x += o.dir * TF_V * dt; if (Math.abs(o.x - cam.x) > 180 / cam.z + 30) { if (o.n) llBack(o.n, o.x); LL_OUT = null; } } }
   const hr = hourOf(); if (dt > 0 && G_MUL > 0 && !S.paused) { const r = (hr - W.lh) / dt; if (r >= 0 && r < .01) W.rate = W.rate ? W.rate * .95 + r * .05 : r; } W.lh = hr;   // 時鐘現在走多快（看你開幾倍速）
+  { const g = dk() + '|' + (S.gen || 1); if (LL && W.g !== g) { if (LL.day) llPut0(LL); LL = null; LL_PP = null; } W.g = g; }   // 離開好幾週回來、換了勇者：舊的那段不接著演
   llPopTick(h, dt);
   const at = LL && LL.day ? llDayOk(h) ? { z:LL.z, k:'day' } : null : llWhere(h); if (!at || llOther() || LL && LL.day && S.bq) { if (LL) llCut(); if (!at) W.z = null; return; }
   if (W.z !== at.z || W.k !== at.k || W.id !== at.z.id) { if (LL) llCut(); W.z = at.z; W.k = at.k; W.id = at.z.id; W.wait = LL_FIRST[at.k] || 6000; }
-  if (llHold()) return;
+  if (llHold()) { if (LL && LL.day && G_MUL > 0 && (LL.hd = (LL.hd || 0) + dt) > 20000) llCut(); return; }   // 時鐘在走卻停住（教學黃框一直沒按）：路上那段最多等 20 秒，不讓他一直站在路上
   if (at.z.with && !(at.k === 'tav' ? wmOn() : lzMeHere(h))) return;   // 等你也走到旁邊
   if (LL) { const L = LL, p0 = L.p; L.p += dt; if (L.cat) llCatMove(L, dt); L.cues.forEach(([t, f]) => { if (p0 < t && L.p >= t) try { f(L); } catch (e) { if (!scnErr++) console.error(e); } }); if (L.p >= L.dur) llEnd(); return; }
   const left = ((at.k === 'stars' ? STAR_H : 21.9) - hr) / Math.max(1e-7, W.rate || 1 / LL_H1);   // 照現在的倍速，離他要走還有幾毫秒
@@ -115,7 +116,7 @@ function llFishMake(h, at, w, L, vi){ const z = at.z, q = z.ll, bigNow = q.big &
   let t = q.sad ? b + 1800 : cat ? b + 1200 : llSay(L, b, [L.n ? ['v', llOne(E.o)] : ['', ''], ['h', llOne(E.h[vi])]]); L.td = t;   // td：東西的去處
   if (cat) { L.tc = b + 3900; t = llSay(L, L.tc + 500, [['h', llOne(E.h[vi])]]); }
   else t += k === 'snap' ? 300 : 1500; L.dur = t + 900; L.tr = t;   // tr：重新甩竿
-  if (L.n) { L.t2 = llPopAt(L, h, L.n, 1, L.tr) + 200; L.dur = Math.max(L.dur, L.tr + (Math.abs(L.x0 - L.x1) + 40) / TF_V); }
+  if (L.n) { L.t2 = llPopAt(L, h, L.n, 1, L.tr) + 200; L.dur = Math.max(L.dur, L.t2 + (Math.abs(L.x0 - L.x1) + 40) / TF_V + 200); }
   const sp = (at, v = .7) => L.cues.push([at, () => SFX('splash', { v })]); sp(off + 300, .35); sp(off + 1500); if (k === 'small' && !cat || k === 'frog') sp(L.td + 1000, .5); sp(L.tr + 700, .35);
   if (k === 'big') L.cues.push([off + 2600, () => { q.got = 1; h.wallet = (h.wallet || 0) + q.big; sysSee(`${h.name}釣到大魚！賣了 ${q.big} 金`); SFX('coin', { v:.6 }); }]);
   if (['boot', 'bucket', 'weed', 'big'].includes(k)) L.cues.push([L.td + 900, () => { if (!q.bag.includes(k)) q.bag.push(k); }]);
@@ -283,8 +284,8 @@ const llIdle = h => ['home', 'idle', 'rest'].includes(h.act) || h.act === 'missi
 const llOther0 = () => (typeof TS !== 'undefined' && !!TS) || tfOther(1) || (typeof CH !== 'undefined' && !!CH) || !!V.look || sleeping();
 function llMeet(now, list, near){ const R = LL_NR, h = H(); if (offline || !h) return; if (R.rep && (R.rep.h !== h.name || now > R.rep.at + 1000)) R.rep = null;   /* 隔太久（進屋了、換人了）就不講 */ const hr = hourOf();
   if (R.rep) { if (now < R.rep.at) return; const t = R.rep.t; R.rep = null; if (!V.inside && heroMap(h) === 'vil' && !llHold()) say(t); return; }
-  if (!near) { R.id = null; return; } if (R.id === near && now < R.next) return; const first = R.id !== near; R.id = near; R.next = now + 12000;   // 剛走到誰旁邊看一次，一直站在旁邊就 12 秒再看一次
-  if (hr < 7 || hr > 21 || now - R.at < 15000 || NTS.id && now < NTS.until || BUB.cur || first && !chance(.6)) return; const e = list.find(([n]) => n.id === near), k = e && llFree(h); if (!k) return; const [n, p] = e;
+  if (!near) { R.id = null; return; } if (hr < 7 || hr > 21 || now - R.at < 15000 || NTS.id && now < NTS.until || BUB.cur) return;   /* 有人正在說話：等說完再看，這次不算看過（試跑：原本旁邊有人自言自語就整段錯過，走一上午都遇不到） */ if (R.id === near && now < R.next) return; const first = R.id !== near; R.id = near; R.next = now + 12000;   // 剛走到誰旁邊看一次，一直站在旁邊就 12 秒再看一次
+  if (first && !chance(.6)) return; const e = list.find(([n]) => n.id === near), k = e && llFree(h); if (!k) return; const [n, p] = e;
   if (n.kidh || n.ret || (p.t || 0) !== (V.t || 0) || p.cl || p.in || (n.sick || 0) > dk() || ['rival', 'rival2', 'victim'].includes(n.role) || byeWait() === n) return;
   if (!llFresh(n)) return;   /* 這週聊滿了：村民不再對他開口 */
   if (k === 2) { const C = LT_HI.filter(r => hwOn(h) ? r[2] === 2 : !r[2] || r[2] === 1 && hr < 10.5), r = pick(C); R.at = now; Object.assign(NTS, { id:n.id, t:llFill(r[0], n), until:now + 1900 }); NTS.next = now + 9000; R.rep = { t:r[1][llVi(h)], at:now + 2000, h:h.name }; return; }
