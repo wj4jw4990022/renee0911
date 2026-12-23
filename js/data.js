@@ -101,8 +101,12 @@ const ageMul = h => { if (!h) return 1; const k = typeof careerK === 'function' 
 const rand = (a, b) => a + Math.random() * (b - a);
 const ri = (a, b) => Math.floor(rand(a, b + 1));
 const recentPick = [];
+// §A3-9-1　12、1、2 月噴水池結冰（ftIce，fountain.js）：抽台詞時先拿掉「噴水池洗手、喝水、照倒影、水聲」這類有水才說得通的話；全部都是才照舊
+const FT_WET = /水聲|對著水(面|講)|噴水池.*(很會噴|洗|喝水|的水|去看魚|倒影|照新頭盔|照一下|照得|撈硬幣|撈起來|好像沉|會沉|在跳舞)|噴水池裡有個好威風|我喝水撐一下|帽子又被風吹進噴水池|噴水池裡的硬幣好像又變多/;   // 最後三句原句沒事，換成他的口氣後才講到水（hsV、hsP），所以擋原句
+const ftDry = a => { if (typeof ftIce !== 'function' || !ftIce()) return a; const f = a.filter(x => typeof x !== 'string' || !FT_WET.test(x)); return f.length ? f : a; };
 const pick = a => {
   if (a.length > 1 && typeof a[0] === 'string' && a[0].length > 3) {   // 台詞：最近說過的先不說
+    a = ftDry(a);
     const f = a.filter(x => !recentPick.includes(x)), src = f.length ? f : a, v = src[Math.floor(Math.random() * src.length)];
     recentPick.push(v); if (recentPick.length > 90) recentPick.shift(); return v;
   }

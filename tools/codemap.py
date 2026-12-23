@@ -5,7 +5,7 @@
 import re, os, collections
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOC = os.path.join(ROOT, 'docs', '勇者經紀人_程式地圖.md')
-GEN = {'art.js', 'front.js', 'icons6.js', 'talk.js'}
+GEN = {'art.js', 'front.js', 'fountain.js', 'icons6.js', 'talk.js'}
 B, E = '<!-- 自動產生：開始（tools/codemap.py，不要手改這段） -->', '<!-- 自動產生：結束 -->'
 FN = re.compile(r'^(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)|^(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:function\b|\([^)]*\)\s*=>|[A-Za-z_$][\w$]*\s*=>)')
 SEC = re.compile(r'^\s*//\s*(?:={3,}|-{3,})\s*(.*?)\s*(?:={3,}|-{3,})?\s*(?:　(§.*))?$')
