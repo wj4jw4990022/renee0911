@@ -1416,7 +1416,7 @@ button.pb:active:not(:disabled) { transform:translate(2px, 2px); filter:drop-sha
 :is(#mission, #mIn) .awd { display:flex; justify-content:center; gap:16px; margin-top:6px; } :is(#mission, #mIn) .awd i { width:14px; height:14px; border-radius:50%; border:3px solid var(--ol); background:#fff; } :is(#mission, #mIn) .awd i.on { background:#f7c94a; }
 #end .lfh { display:flex; align-items:center; gap:12px; padding:10px; background-color:#fff; margin-bottom:10px; } #end .lfp img.pimg { width:72px; height:72px; image-rendering:pixelated; border:5px solid #8a5a36; background:#d6e8fb; } #end .lfh > div { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; } #end .lfh small { color:var(--muted); }
 #end .lfw { text-align:center; padding:8px; margin-bottom:10px; font-size:16px; } #end .lfw.g { background-color:#e2f2d6; color:#2f7a3a; } #end .lfw.y { background-color:#fff0c0; color:#8a5a10; } #end .lfw.r { background-color:#f8d6cf; color:#c8372b; }
-#end .lfl > div { display:flex; align-items:center; gap:10px; padding:4px 0; } #end .lfl small { width:24px; text-align:right; color:var(--muted); } #end .lfl i { width:12px; height:12px; border-radius:50%; border:3px solid var(--ol); background:#fff; flex:none; } #end .lfl span { padding:2px; background-color:#fff; } #end .lfl b { font-size:16px; }
+#end .lfl > div { display:flex; align-items:center; gap:10px; padding:4px 0; } #end .lfl small { width:58px; flex:none; white-space:nowrap; text-align:right; color:var(--muted); } #end .lfl i { width:12px; height:12px; border-radius:50%; border:3px solid var(--ol); background:#fff; flex:none; } #end .lfl span { padding:2px; background-color:#fff; } #end .lfl b { font-size:16px; }
 #end .lfr, #end .lfs { display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px; margin:10px 0 0; } #end .lfr { background-color:#e8e8ec; color:#666; } #end .lfs { background-color:#fff6c8; } #end .lfr small, #end .lfs small { font-size:12px; color:var(--muted); }
 #end .bzbt { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; } #end .bzbt button { min-height:48px; font-size:16px; } #end .tgo { background-color:#7cc85a; color:#fff; } #end .bzc { text-align:center; margin-top:8px; }
 #end .eh small { margin-left:auto; font-size:14px; opacity:.85; } #end .tbh { display:flex; align-items:center; gap:8px; margin-bottom:10px; } #end .tbh > span { padding:3px; } #end .tbh img.pimg { width:40px; height:40px; image-rendering:pixelated; } #end .tbh > div { flex:1; padding:8px; text-align:center; background-color:#fff; }
@@ -3241,7 +3241,7 @@ button, .pb b, .pb small { text-wrap:balance; }
 /* v22.75：新手期間教學框出來時，訊息列調淡 */
 #app.t1dim #chat { opacity:.3; transition:opacity .2s; }
 /* v22.80：選單開著時，頁面上面寫「時間變慢中」（粗邊 2 格） */
-#app .sh .shSl { flex:none; min-width:0; width:auto; height:auto; padding:3px 5px; border:2px solid var(--ol); border-radius:0; background:var(--paper); color:#5a3a1e; font-size:13px; line-height:1.2; box-shadow:none; white-space:nowrap; cursor:pointer; }
+#app .sh .shSl { flex:none; min-width:32px; width:auto; height:32px; display:flex; align-items:center; justify-content:center; padding:2px; border:2px solid var(--ol); border-radius:0; background:var(--paper); color:#5a3a1e; font-size:13px; line-height:1.2; box-shadow:none; white-space:nowrap; cursor:pointer; }
 #app .sh .shSl[hidden] { display:none; }
 
 
@@ -3254,7 +3254,7 @@ button, .pb b, .pb small { text-wrap:balance; }
 #app .ckng.ok { background:#e8f6e0; }
 #app .ckng.ok b { color:#2b6b38; }
 #app .ckng small { font-size:14px; color:#2b6b38; }
-#app .sh .shSl .ic { vertical-align:middle; margin-left:2px; }
+#app .sh .shSl .ic { display:block; }   /* v23.14：只留時鐘圖示 */
 #app .sb .mcl.mcl2 { flex-direction:column; gap:0; padding:5px 2px 2px; justify-content:flex-start; }
 #app .sb .mgrid.mgrid4 { grid-template-columns:repeat(4, minmax(0, 1fr)); }
 #app .sb .mgrid4 .mcl { aspect-ratio:auto; height:58px; }
@@ -3497,3 +3497,5 @@ button, .pb b, .pb small { text-wrap:balance; }
 #mBox .cx2 .cxn { position:absolute; left:2px; top:-12px; font-size:12px; line-height:1; color:#3f2631; background:#fff7e0; border:2px solid #3f2631; border-radius:4px; padding:1px 2px; white-space:nowrap; }
 #mBox .cx2 .cx2n { position:absolute; left:6px; top:-66px; padding:1px 6px; font-style:normal; font-size:14px; font-weight:700; line-height:1.2; color:#fff; background:#e8483c; border:2px solid #3f2631; border-radius:4px; white-space:nowrap; animation:cx2n .25s steps(3); } @keyframes cx2n { 0%{transform:scale(1.8)} 100%{transform:scale(1)} }
 #mBox .cx2 .cx2k { position:absolute; left:calc(50% + 48px); top:70px; font-size:20px; color:#fff7e0; text-shadow:2px 0 #3f2631,-2px 0 #3f2631,0 2px #3f2631,0 -2px #3f2631,2px 2px #3f2631,-2px -2px #3f2631,2px -2px #3f2631,-2px 2px #3f2631; } #mBox .cx2 .cx2k.bad { color:#ff8a7a; }
+/* §K4-6f v23.14（細跑第 25 條，方絢 12/23）：他的一生，「看一起的照片」「選下一代」固定在畫面最下面，上面的內容自己捲 */
+#end .bzbt.endfx { position:sticky; bottom:0; z-index:2; margin:0 -12px calc(-24px - env(safe-area-inset-bottom) / var(--z, 1)); padding:10px 12px calc(12px + env(safe-area-inset-bottom) / var(--z, 1)); background:var(--paper2); border-top:3px solid var(--ol); }

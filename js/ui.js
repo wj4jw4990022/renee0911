@@ -151,22 +151,24 @@ function renderAlerts(){
 }
 const FXM = { s:null, g:0, f:0, ga:0, fa:0, t:0, rg:0, roll:null };   // v17.29：金庫、名聲變多時在勇者頭上跳字（攢一下再跳，避免太吵）
 function fxMoney(){
-  if (FXM.s !== S) { FXM.s = S; FXM.g = S.gold; FXM.f = S.fame; FXM.ga = FXM.fa = FXM.rg = 0; FXM.roll = null; return; }
-  if (typeof CX_ON !== 'undefined' && CX_ON && $('mission').classList.contains('on')) return;   // §E2-3-1：箱子還沒開，錢先不跳（開了再一起比）
-  const dg = S.gold - FXM.g, df = Math.round(S.fame) - Math.round(FXM.f); FXM.g = S.gold; FXM.f = S.fame;
+  if (FXM.s !== S) { FXM.s = S; FXM.g = S.gold; FXM.f = S.fame; FXM.ga = FXM.fa = FXM.rg = 0; FXM.roll = null; FXM.neg = FXM.cx = 0; return; }
+  if (typeof CX_ON !== 'undefined' && CX_ON && $('mission').classList.contains('on')) { FXM.cx = 1; return; }   // §E2-3-1：箱子還沒開，錢先不跳（開了再一起比）
+  const g0 = FXM.g, dg = S.gold - g0, df = Math.round(S.fame) - Math.round(FXM.f); FXM.g = S.gold; FXM.f = S.fame;
+  if (FXM.cx) { FXM.cx = 0; if (dg > 0 && !(FXM.rg > 0)) goldRoll(g0, S.gold); }   // §G2-薪 v23.14（細跑第 33 條，方絢 12/23 選「從欠的數字慢慢往上數」）：箱子打開，左上的錢從原本的數字往上滾（欠錢就從負的開始）
   const resOn = typeof RES !== 'undefined' && RES && !RES.mini && performance.now() - RES.t < 4200;   /* 看橫幅出來多久，不靠地圖去清（大事整頁蓋住時地圖不畫） */   // v22.66（12/18 決定 12）：委託完成橫幅還在就先攢著，收掉才飄
-  if (dg > 0) { if (resOn) FXM.rg += dg; else FXM.ga += dg; } if (df > 0) FXM.fa += df;
+  if (dg > 0) { if (resOn) { if (!FXM.rg) FXM.neg = g0 < 0; FXM.rg += dg; } else FXM.ga += dg; } if (df > 0) FXM.fa += df;
   if (!resOn && FXM.rg > 0) { goldFloat(FXM.rg); FXM.rg = 0; }   // §G2-薪 v22.92（方絢 12/20「錢應該飄在事務所的金錢旁邊」，指委託完成之後）：委託報酬飄在左上事務所的錢旁邊，不在他頭上
   const now = performance.now(); if (resOn || now - FXM.t < 1200 || (typeof HFX !== 'undefined' && HFX && HFX.kill && now - HFX.t < 480)) return; FXM.t = now;   // v17.35：打怪的錢等怪物倒下才跳
   if (FXM.ga >= 1) fxPop(`+${fmt(FXM.ga)} 金`, 'gold'); if (FXM.fa >= 1) fxPop(`+${fmt(FXM.fa)} ★`, 'fame'); FXM.ga = FXM.fa = 0;
 }
 // §G2-薪 v22.92：左上事務所的錢：委託橫幅還在時數字先停在舊的；橫幅收掉，旁邊彈出「金幣 +N」往上飄、數字 0.7 秒滾到新的、最後彈一下
-function goldShown(){ if (typeof CX_ON !== 'undefined' && CX_ON && $('mission').classList.contains('on') && FXM.s === S) return Math.max(0, FXM.g - FXM.rg); /* §E2-3-1：箱子還沒開，左上的錢停在舊的 */ const r = FXM.roll; if (r) { const k = (performance.now() - r.t0) / 700; if (k < 1) return Math.round(r.a + (r.b - r.a) * (1 - Math.pow(1 - Math.max(0, k), 2))); FXM.roll = null; } return S.gold - FXM.rg >= 0 ? S.gold - FXM.rg : S.gold; }
+function goldShown(){ if (typeof CX_ON !== 'undefined' && CX_ON && $('mission').classList.contains('on') && FXM.s === S) return FXM.neg || FXM.g < 0 ? FXM.g - FXM.rg : Math.max(0, FXM.g - FXM.rg); /* §E2-3-1：箱子還沒開，左上的錢停在舊的（v23.14 細跑第 33 條：欠錢時照樣寫欠多少，不變成 0） */ const r = FXM.roll; if (r) { const k = (performance.now() - r.t0) / 700; if (k < 1) return Math.round(r.a + (r.b - r.a) * (1 - Math.pow(1 - Math.max(0, k), 2))); FXM.roll = null; } return S.gold - FXM.rg >= 0 || (FXM.neg && FXM.rg > 0) ? S.gold - FXM.rg : S.gold; }
+function goldRoll(a, b){ const g = $('gold'); if (!g || (typeof pref !== 'undefined' && !pref.fx)) return; FXM.roll = { a, b, t0:performance.now() };
+  const tick = () => { g.textContent = fmt(goldShown()); if (FXM.roll) requestAnimationFrame(tick); }; tick(); }   // 數字一格一格滾（renderTop 那行每半秒才更新一次）
 function goldFloat(n){
   const g = $('gold'); if (!g) return; if (typeof popMark === 'function') popMark(); const b = S.gold - (FXM.rg - n);
   if (typeof pref !== 'undefined' && !pref.fx) return;   // 跟設定裡的「互動飄字」一起開關：關掉就直接換成新數字
-  FXM.roll = { a:b - n, b, t0:performance.now() };
-  const tick = () => { if (!FXM.roll) { g.textContent = fmt(goldShown()); return; } g.textContent = fmt(goldShown()); requestAnimationFrame(tick); }; requestAnimationFrame(tick);   // 數字一格一格滾（上面那行每半秒才更新一次）
+  goldRoll(b - n, b);
   const box = g.parentNode; box.querySelectorAll('.gfl').forEach(x => x.remove());
   const f = document.createElement('span'); f.className = 'gfl'; f.innerHTML = `${IC('金幣', 1)}<b>+${fmt(n)}</b>`; f.style.left = (g.offsetLeft + g.offsetWidth + 3) + 'px'; box.appendChild(f);
   setTimeout(() => f.remove(), 1800);
@@ -188,7 +190,7 @@ function renderTop(){
     $('wx').textContent = '';   // §K2-7 v22.84（開發者 12/20「不用顯示季節」）：天氣改成第一行的小圖，季節不寫   // v21.97（開發者 12/15「統一顯示 24 小時制」）：原本寫早上／下午／晚上   // v20.99（12/8 試跑：半夜寫「中午」）：0～5 點原本掉到「中午」
     if (typeof drawMe === 'function') drawMe($('meFace')); }
   const mk0 = menuMul(), sp = !S.paused && mk0 < 1 ? (mk0 ? '慢' : '停') : S.speed > 1 ? '×' + S.speed : '';
-  { const e = $('shSl'), on = !!sheetT && !S.paused && mk0 < 1; if (e) { e.hidden = !on; if (on) { { const tx = mk0 ? '變慢' : '停住'; if (e._t !== tx) { e._t = tx; e.innerHTML = IC('時間', 2) + tx + IC('問號', 2); e.setAttribute('aria-label', mk0 ? '時間變慢中' : '時間停住'); }   /* 第二階段試跑，方絢 12/22「可以」：原本五個字，蓋住三個字的頁名 */ }   /* v22.83（AI 試跑 v22.80 問了 7 次）：後面加問號，看得出可以點 */ e.onclick = () => toast(mk0 ? '選單開著時，時間走得比較慢。關掉選單就恢復。' : '選單開著時，時間先停住。關掉選單就恢復。'); } } }   // v22.80（AI 試跑：排程頁開著時間變慢，新手以為壞了）：頁面上面寫出來，點了說一句
+  { const e = $('shSl'), on = !!sheetT && !S.paused && mk0 < 1; if (e) { e.hidden = !on; if (on) { { const tx = mk0 ? '變慢' : '停住'; if (e._t !== tx) { e._t = tx; e.innerHTML = IC('時間', 2); e.setAttribute('aria-label', mk0 ? '時間變慢中，點一下看說明' : '時間停住，點一下看說明'); }   /* v23.14（細跑第 24 條，方絢 12/23 選「只留時鐘圖示」）：原本寫「變慢？」，點了才說明 */   /* 第二階段試跑，方絢 12/22「可以」：原本五個字，蓋住三個字的頁名 */ }   /* v22.83（AI 試跑 v22.80 問了 7 次）：後面加問號，看得出可以點 */ e.onclick = () => toast(mk0 ? '選單開著時，時間走得比較慢。關掉選單就恢復。' : '選單開著時，時間先停住。關掉選單就恢復。'); } } }   // v22.80（AI 試跑：排程頁開著時間變慢，新手以為壞了）：頁面上面寫出來，點了說一句
   setH($('bSpeed'), IC('快轉', 2) + (sp ? `<small>${sp}</small>` : '')); setH($('bPause'), IC(S.paused ? '播放' : '暫停', 2)); $('bPause').classList.toggle('on', !!S.paused);
   $('hname').textContent = h.name;
   $('hsub').textContent = `Lv${h.lv}`;

@@ -3461,8 +3461,8 @@ function pipShellScene(h, now, c, o, t0, bot){
     drawSprite(ctx, h, hx0, SHELL_RY + 1 + 47, false, now, { moving:true, left:at(cur) < HCAM.from, noEmo:true }); ctx.restore(); }
   ctx.restore(); return true; }
 function pipScene(h, now, c, a){
-  { const o = shellOf(h, c); if (o) { const { top, bot } = fullBox(); if (pipShellScene(h, now, c, o, top, bot)) return; } }
-  const { top:t0, bot } = fullBox(), k = Math.max(2, Math.min(3.6, (bot - t0) / 54)), top = Math.round(Math.max(t0, (t0 + bot - 54 * k) / 2)), x0 = Math.round(180 - 50 * k);
+  { const o = shellOf(h, c); if (o) { const { top, bot } = houseBox(); if (pipShellScene(h, now, c, o, top, bot)) return; } }
+  const { top:t0, bot } = houseBox(), k = Math.max(2, Math.min(3.6, (bot - t0) / 54)), top = Math.round(Math.max(t0, (t0 + bot - 54 * k) / 2)), x0 = Math.round(180 - 50 * k);
   ctx.save(); ctx.fillStyle = '#1a1424'; ctx.fillRect(0, 0, 360, SH);
   ctx.save(); ctx.beginPath(); ctx.rect(x0, top, 100 * k, 54 * k); ctx.clip(); ctx.translate(x0, top); ctx.scale(k, k);
   try { (PIP_DRAW[c.k] || PIP_DRAW.home)(h, now, c); } catch (e) { if (!scnErr++) console.error(e); }
@@ -3474,12 +3474,15 @@ function pipScene(h, now, c, a){
   if (x0 > 0) { ctx.fillStyle = col[0]; ctx.fillRect(0, top, x0, 54 * k - 1); ctx.fillRect(x0 + 100 * k, top, 360, 54 * k - 1); }
   ctx.restore(); }
 const pipVeil = a => { if (a <= 0) return; ctx.save(); ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = '#0c0a14'; ctx.fillRect(0, 0, 360, SH); ctx.restore(); };
+// §K2-6 v23.14（細跑第 14 條，方絢 12/23 選「畫面暗一下再換」）：在同一間房裡換了位置（床上、床邊、桌子旁、澡盆），原本直接跳過去
+const PIP_SPOT = { sleep:'bed', hurt:'bed', home:'mid', read:'mid' }, pipSpot = c => PIP_SPOT[c.k] || c.k;
+const pipMoved = (h, x, y) => pipSpot(x) !== pipSpot(y) && homeRoomOf(h, x) === homeRoomOf(h, y);
 function drawPip(now){
   try {
     PIP.shown = false; if (!S || offline) return;
     if (V.look) { PIPF.c = null; PIPF.last = null; PIPF.out = null; return; }   // v21.60：鏡頭在看別的地方，不畫他屋裡的畫面
     if ($('evp') && $('evp').classList.contains('on')) return;   // 整頁大事件開著時先不畫
-    const h = H(), c = pipTick(now), F = PIPF, same = (x, y) => x && y && ((x.k === y.k && (x.npc || '') === (y.npc || '')) || (HOUSE_K.has(x.k) && HOUSE_K.has(y.k)));   // v20.87：家裡換房間不暗一下，鏡頭滑過去
+    const h = H(), c = pipTick(now), F = PIPF, same = (x, y) => x && y && ((x.k === y.k && (x.npc || '') === (y.npc || '')) || (HOUSE_K.has(x.k) && HOUSE_K.has(y.k) && !pipMoved(h, x, y)));   // v20.87：家裡換房間不暗一下，鏡頭滑過去；§K2-6 v23.14：在同一間換位置（床邊看書 → 桌子旁吃飯）才暗一下再換
     if (c) { if (!same(c, F.c)) { F.last = F.c && !F.out ? F.c : null; F.c = c; F.t0 = now; } else F.c = c; F.out = null; }
     else if (F.c) { if (F.out == null) F.out = now; if (now - F.out > PIPF_MS * 2) { F.c = null; F.out = null; return; } }
     else return;

@@ -531,8 +531,8 @@ function injure(kind, why){ if (!clinicOn() && H() && (S.gen || 1) === 1) { m1No
     if (h.obeyed && z0 >= 0) { remember('forced', { z:z0 }); if (typeof sorryMark === 'function') sorryMark(h, 5); }
     if (hasP(h, 'scar') && !hasP(h, 'lame')) {
       h.perks.push('lame');
-      ev('bad', '殘疾', `${why}，舊傷再次重創，${h.name}的腳從此跛了（戰力 -15%，可以靠輔具減輕）`);
-      logLife(`${why}，舊傷復發，從此跛腳`); adj('mood', -20); adj('stress', 15);
+      ev('bad', '殘疾', `${why}${/舊傷/.test(why) ? '' : '，舊傷再次重創'}，${h.name}的腳從此跛了（戰力 -15%，可以靠輔具減輕）`);
+      logLife(`${why}${/舊傷/.test(why) ? '' : '，舊傷復發'}，從此跛腳`);   /* v23.14：原因就是舊傷復發時不講兩次 */ adj('mood', -20); adj('stress', 15);
       say('醫生說我的腳…以後都好不了了');
     } else {
       if (!hasP(h, 'scar')) h.perks.push('scar');

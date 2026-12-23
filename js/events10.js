@@ -140,15 +140,15 @@ function endView(h, tag, rg, happy, cands){
   const yrs = Math.max(1, Math.round((S.day - (h.joined ?? h.born)) / 12)), hw = happy >= 70 ? ['g', '他這一生過得很幸福'] : happy >= 40 ? ['y', '有一些遺憾，但大致上是好的'] : ['r', '他過得很辛苦'];
   const age0 = Math.floor(h.age0 != null ? h.age0 : h.age - LIFE_K * (S.day - (h.joined ?? h.born)) / 12), regret = rg.find(r => r.lv > 0), broke = (S.prom || []).find(p => p.st === 2);
   if (endStep === 0) {
-    const L = (h.log || []).filter(x => x.t).slice(-7);
+    const L = (h.log || []).filter(x => x.t).slice(-7), when = e => e.d == null ? stageTxt(e.age) : `${Math.floor(e.d / 12) + 1}年${e.d % 12 + 1}月`;   // §K4-6f v23.14（細跑第 22 條，方絢 12/23）：每件大事寫第幾年幾月（原本寫「老手」「資深」）；沒記日期的很舊的存檔照舊
     $('end').innerHTML = `<div class="eh">${IC('歷代', 2)}<b>${esc(h.name)}的一生</b></div><div class="ebd">
       <div class="pb lfh"><span class="lfp">${pimg(h)}</span><div><b class="f22">${esc(h.name)}的一生</b><small>第 ${h.gen} 代・跟你合作 ${yrs} 年</small><span>${h.title ? `<span class="pb ns etag p">${esc(h.title)}</span>` : `<span class="pb ns etag p">${esc(tag)}</span>`}<small>當了 ${yrs} 年勇者</small></span></div></div>
       <div class="pb ns lfw ${hw[0]}">${hw[1]}</div>
-      <div class="lfl">${L.map(e => `<div><small>${stageTxt(e.age)}</small><i></i><span class="pb ns">${IC(LIFE_IC(e.t), 2)}</span><b>${esc(e.t)}</b></div>`).join('') || '<div><b class="mu">（沒有特別的事）</b></div>'}</div>
+      <div class="lfl">${L.map(e => `<div><small>${when(e)}</small><i></i><span class="pb ns">${IC(LIFE_IC(e.t), 2)}</span><b>${esc(String(e.t).replace('舊傷突然復發，舊傷復發', '舊傷突然復發'))}</b></div>`).join('') || '<div><b class="mu">（沒有特別的事）</b></div>'}</div>
       ${broke || regret ? `<div class="pb ns lfr"><small>遺憾</small><b>${esc(broke ? `答應${broke.t}，沒做到` : regret.n + '：' + regret.why)}</b></div>` : ''}
       <div class="pb ns lfs"><small>他最後對你說</small><b>${lastWord(h)}</b></div>
       ${h.act !== 'dead' ? '<div class="f14 mu bzc">他的人生還在繼續，老了以後這裡會補上後半段</div>' : ''}<div id="lfAlb"></div>
-      <div class="bzbt"><button class="pb" id="endAlb">看一起的照片</button><button class="pb tgo" id="endNext">選下一代 ›</button></div></div>`;
+      <div class="bzbt endfx"><button class="pb" id="endAlb">看一起的照片</button><button class="pb tgo" id="endNext">選下一代 ›</button></div></div>`;
     $('endNext').onclick = () => { endStep = 1; CAND_SEL = null; endView(h, tag, rg, happy, cands); $('end').scrollTop = 0; };
     $('endAlb').onclick = () => { const a = $('lfAlb'); a.innerHTML = a.innerHTML ? '' : (typeof albumStrip === 'function' ? albumStrip(h) : '') || '<div class="f14 mu bzc">沒有照片</div>'; };
     return; }

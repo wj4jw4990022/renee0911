@@ -169,7 +169,8 @@ const careCane = (x, y) => lfeArt(x, y, [[0, -11, 1, 11, '#8a5a2a'], [-2, -12, 3
 const careBow = (x, y) => lfeArt(x, y, [[0, 0, 2, 2, '#e84537'], [3, 0, 2, 2, '#e84537'], [2, 0, 1, 2, '#b02020']]);
 const carePriest = () => (typeof lfePriestN === 'function' && lfePriestN()) || LFE_PRIEST;
 // 換場：先暗下來，再亮起來（a～b 暗、b～c 亮）
-function careDim(L, el, a, b, c){ let k = 0; if (el >= a && el < b) k = (el - a) / (b - a); else if (el >= b && el < c) k = 1 - (el - b) / (c - b); if (k <= 0) return; ctx.save(); ctx.globalAlpha = Math.min(1, k); ctx.fillStyle = '#10121e'; ctx.fillRect(L.X - 600, L.Y - 400, 1200, 800); ctx.restore(); }
+function careDim(L, el, a, b, c){ let k = 0; if (el >= a && el < b) k = (el - a) / (b - a); else if (el >= b && el < c) k = 1 - (el - b) / (c - b); if (k > 0) CARE_VEIL = Math.min(1, k); }
+let CARE_VEIL = 0;   // §K4 v23.14（細跑第 20 條，方絢 12/23）：這一格要暗多少。整個地圖都畫完才蓋（feel.js lzTopFx），前面的草、花、蝴蝶、泡泡才會一起變暗；原本蓋在中間，草和蝴蝶還亮著
 // 第二幕換地方：鏡頭跟著移過去
 function careAt(L, k, t){ L.X = VD[k]; L.t = t; L.Y = V_WALK + VOFF[t]; try { cam.x = L.X; cam.y = L.Y - 6; } catch (e) {} }   // 暗下來的時候鏡頭直接跳過去，不要亮起來還在半路
 // 第一幕：事務所門口。你從門口走出來（他自己開口的話，他先走到門口）
@@ -183,7 +184,7 @@ Object.assign(LFED, {
   cdoc:{ x:() => VD.office, dur:() => 15000, leg:L => L.it.me ? '你陪他去診所' : '去診所看醫生', start:L => { L.X0 = L.X; L.Y0 = L.Y; L.me = L.it.me ? lfeMe() : null; L.endX = VD.clinic - 6; L.endT = VT.clinic || 0; },
     draw(L, el, now, h){ if (el < 5600) { if (L.me) careOffice(L, el, now, h, L.X0 + 10, L.it.ask ? '老闆……可以陪我去診所嗎？' : '……嘶，好痛', L.it.ask ? '走，我陪你去' : '走，我帶你去看醫生', { expr:'sad', emo:'好痛' }); else { const w = lfeW(el, 0, 5600, L.X0 + 10, L.X0 + 70); lfeSp(h, w.x, L.Y0, now, { moving:true, expr:'sad' }); emoAt('好痛', w.x, L.Y0 - 24, now); }
         careDim(L, el, 4800, 5600, 6400); return; }
-      if (L.X !== VD.clinic) careAt(L, 'clinic', VT.clinic || 0); const X = L.X, Y = L.Y, me = L.me, w = lfeW(el, 5600, 8600, X - 70, X - 4);
+      careDim(L, el, 4800, 5600, 6400); if (L.X !== VD.clinic) careAt(L, 'clinic', VT.clinic || 0); const X = L.X, Y = L.Y, me = L.me, w = lfeW(el, 5600, 8600, X - 70, X - 4);
       rPerson('doctor', X + 14, Y, true); lfeSp(h, w.x, Y, now, { moving:w.mv, expr:el >= 11800 ? 'happy' : 'sad' }); if (me) lfeSp(me, w.x - 16, Y, now, { moving:w.mv });
       if (lfeIn(el, 5600, 8600) && me) lfeSay(w.x - 8, Y - 44, '慢慢走，我扶你');
       if (lfeIn(el, 8800, 11800)) lfeSay(X + 14, Y - 44, (h.bedDays || 0) > 1 ? '要多躺幾天，別逞強' : '傷口不深，休息一下就好');
@@ -191,14 +192,14 @@ Object.assign(LFED, {
   // 復健：一樣陪去診所，醫生說要躺三週
   crehab:{ x:() => VD.office, dur:() => 14500, leg:'你陪他去做復健', start:L => { L.X0 = L.X; L.Y0 = L.Y; L.me = lfeMe(); L.endX = VD.clinic; L.endT = VT.clinic || 0; },
     draw(L, el, now, h){ if (el < 5600) { careOffice(L, el, now, h, L.X0 + 10, L.it.ask ? '真的……治得好嗎？' : '復健？……我還以為好不了了', '一定會好的，走吧', { expr:'nervous', emo:'緊張' }); careDim(L, el, 4800, 5600, 6400); return; }
-      if (L.X !== VD.clinic) careAt(L, 'clinic', VT.clinic || 0); const X = L.X, Y = L.Y, me = L.me, w = lfeW(el, 5600, 8600, X - 70, X - 4);
+      careDim(L, el, 4800, 5600, 6400); if (L.X !== VD.clinic) careAt(L, 'clinic', VT.clinic || 0); const X = L.X, Y = L.Y, me = L.me, w = lfeW(el, 5600, 8600, X - 70, X - 4);
       rPerson('doctor', X + 14, Y, true); lfeSp(h, w.x, Y, now, { moving:w.mv, expr:el >= 11600 ? 'happy' : 'nervous' }); if (me) lfeSp(me, w.x - 16, Y, now, { moving:w.mv });
       if (lfeIn(el, 8600, 11600)) lfeSay(X + 14, Y - 44, '要在這裡躺三週，好好復健');
       if (el >= 11600) { lfeSay(X - 4, Y - 44, '謝謝老闆……我會努力的'); emoAt('開心', X - 4, Y - 24, now); careDim(L, el, 13800, 14500, 99999); } } },
   // ⑥ 戒癮：陪他走上神殿，茵祭司接他進去
   cquit:{ x:() => VD.office, dur:() => 16000, leg:'你陪他去神殿', start:L => { L.X0 = L.X; L.Y0 = L.Y; L.me = lfeMe(); L.endX = VD.clinic; L.endT = VT.clinic || 0; L.ids = [carePriest().id].filter(x => x != null); },
     draw(L, el, now, h){ if (el < 5600) { careOffice(L, el, now, h, L.X0 + 10, L.it.ask ? '我……想把魔藥戒掉' : '……你都知道了啊', '我陪你，別怕', { expr:'sad', emo:'難過' }); careDim(L, el, 4800, 5600, 6400); return; }
-      if (L.X !== VD.temple) careAt(L, 'temple', VT.temple || 0); const X = L.X, Y = L.Y, me = L.me, w = lfeW(el, 5600, 8600, X - 70, X - 4), inA = lfeFade(el, 12500, 14000);
+      careDim(L, el, 4800, 5600, 6400); if (L.X !== VD.temple) careAt(L, 'temple', VT.temple || 0); const X = L.X, Y = L.Y, me = L.me, w = lfeW(el, 5600, 8600, X - 70, X - 4), inA = lfeFade(el, 12500, 14000);
       lfeSp(carePriest(), X + 14, Y, now, { left:true }); if (me) lfeSp(me, w.x - 18, Y, now, { moving:w.mv });
       ctx.save(); ctx.globalAlpha = 1 - inA; const k = lfeW(el, 12500, 14000, X - 4, X + 6); lfeSp(h, el >= 12500 ? k.x : w.x, Y, now, { moving:w.mv || k.mv, expr:'sad' }); ctx.restore();
       if (lfeIn(el, 8600, 11000)) lfeSay(X + 14, Y - 44, '願光守著你。這兩週到診所好好休養，我每天去陪你');
@@ -215,7 +216,7 @@ Object.assign(LFED, {
   ctrain:{ x:() => VD.office, dur:() => 15000, leg:L => L.it.me ? '你陪他去特訓' : '去鬥技場特訓', start:L => { L.X0 = L.X; L.Y0 = L.Y; L.me = L.it.me ? lfeMe() : null; L.endX = VD.arena - 6; L.endT = VT.arena || 0; },
     draw(L, el, now, h){ if (el < 5600) { if (L.me) careOffice(L, el, now, h, L.X0 + 10, L.it.ask ? '最近打不太動……想去特訓' : '特訓？……好，我去！', L.it.ask ? '走，我陪你去' : '去鬥技場練一週吧', { expr:'serious', emo:'認真' }); else { const w = lfeW(el, 0, 5600, L.X0 + 10, L.X0 + 70); lfeSp(h, w.x, L.Y0, now, { moving:true, expr:'serious' }); }
         careDim(L, el, 4800, 5600, 6400); return; }
-      if (L.X !== VD.arena) careAt(L, 'arena', VT.arena || 0); const X = L.X, Y = L.Y, me = L.me, w = lfeW(el, 5600, 8400, X - 70, X - 10), hit = el >= 8800;
+      careDim(L, el, 4800, 5600, 6400); if (L.X !== VD.arena) careAt(L, 'arena', VT.arena || 0); const X = L.X, Y = L.Y, me = L.me, w = lfeW(el, 5600, 8400, X - 70, X - 10), hit = el >= 8800;
       rPerson('coach', X + 24, Y, true); rPerson('dummy', X + 6, Y);
       lfeSp(h, w.x, Y, now, { moving:w.mv, atkT:hit ? now - (now % 700) : null, expr:'serious' }); if (me) lfeSp(me, Math.min(w.x - 20, X - 30), Y, now, { moving:w.mv, expr:hit ? 'happy' : 'normal' });
       if (hit && Math.floor(now / 700) % 2 === 0) fxText('啪！', X + 6, Y - 22, '#fff', fz(8));
