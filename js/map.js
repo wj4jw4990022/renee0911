@@ -3749,6 +3749,7 @@ function stageAim(s, h, o, now){ const L = o.lv; if (!L || L.done || s.t === 'bo
 // 怪怎麼動：正在打的那隻走到他面前、下一隻排後面；靠近被保護的人就去打；守衛一直往農田走；其他站在原地
 function stageMove(s, h, o, now, sdt, run){ if (ELX || s.rv /* §F4-找：翻到的那一下，怪先不走過來 */) run = false;   /* 檢查員 12/16：跟精英、寶箱怪打的時候，任務的怪停著看（不啃田、不打被保護的人） */ const L = o.lv, hx = h.x, gap = scnGap(s), mv = run ? sdt : 0, sameL = Math.abs(h.y - (s.sy + 4)) < 14;
   if (L.w && (L.endWait || L.done || L.gate)) { s.mobs.forEach(m => { m.bite = 0; m.vx = 0; m.go = 0; m.home = m.x; }); return; }   // §演-7：做完了，剩下的留在原地
+  if (L.w && (s.t === 'escort' || s.t === 'guard')) { const rx = s.t === 'escort' ? (s.cart ? s.cart[0] + 22 : null) : s.sx, d = rx != null && sameL && routeOf(hx) === s.z ? Math.abs(hx - rx) : 1e9; s.near = d < (s.near ? 260 : 130); if (!s.near) { s.mobs.forEach(m => { m.bite = 0; m.vx = 0; m.go = 0; }); return; } }   // §演-7（試跑 v23.35）：他還在半路上，怪先不咬篷車、不啃田（原本人還沒到，篷車就被打壞）
   const ex = s.t === 'escort' && s.cart ? s.cart[0] + 22 : L.w && s.t === 'rescue' ? (L.ph && h.dlv && h.dlv.ph === 'walk' && layY(h.dlv.y) === (s.c || 0) ? h.dlv.x : null) : s.t === 'rescue' && L.ph && s.vic && !L.done ? s.vic[0] : null, T = s.t === 'guard' ? s.sx + (L.crop != null ? 6 : 0) : null; let bite = 0;
   s.mobs.forEach(m => { if (m.kt || m.fl || m.fi == null) return; const cur = m.fi === L.fi, dh = Math.abs(m.x - hx), sd = m.x >= hx ? 1 : -1; let w = m.home, sp = m.born && now - m.born < 2500 ? 14 : 10; m.bite = 0;
     if (s.t === 'rescue' && !L.ph && !L.w) w = m.home;
@@ -3756,14 +3757,14 @@ function stageMove(s, h, o, now, sdt, run){ if (ELX || s.rv /* §F4-找：翻到
     else if (cur && typeof otMealPh === 'function' && otMealPh(h)) w = m.home;   // v22.42：他坐下吃晚餐時，正要打的那隻退回原地，不湊過來
     else if (cur && (dh < 70 || s.t === 'escort') && sameL && !(L.w && s.t === 'rescue' && !MOB_ON(s.z) && !m.bite && !(ex != null && Math.abs(m.x - ex) < 45) && !wqBlock(s, h, o, wqTo(s, h, o)))) { const rg = scnRanged(h, o); if (rg && scnRgWait(L)) w = m.x; else { w = hx + sd * gap; if (rg && dh > gap + 2) sp = 36; } }   // v21.17：他還沒爬到這層，怪不追；v22.39：遠程還沒射之前怪站著，射了才衝過來
     else if (m.fi === L.fi + 1 && dh < 55 && T == null && sameL) w = hx + sd * (gap + 24);   // 守衛：只有正在打的那隻停下來，其他的繞過他走向農田
-    else if (ex != null && Math.abs(m.x - ex) < 45) { w = ex + (m.x >= ex ? 1 : -1) * 12; if (Math.abs(m.x - w) < 2) { m.bite = 1; bite++; } }
+    else if (ex != null && Math.abs(m.x - ex) < 45 && !(L.w && bite)) { w = ex + (m.x >= ex ? 1 : -1) * 12; if (Math.abs(m.x - w) < 2) { m.bite = 1; bite++; } }
     else if (T != null) { w = T + (m.x >= T ? 1 : -1) * 4; sp = 9; if (Math.abs(m.x - w) < 3) { m.bite = 1; if (L.crop != null) bite++; } }
     else w = m.home + Math.sin(now / 1800 + m.ph) * 3;
     w = clamp(w, s.R[0] + 6, s.R[2] - 6); const dx = w - m.x; m.vx = Math.abs(dx) > .6 ? Math.sign(dx) : 0; if (m.vx) m.x += Math.sign(dx) * Math.min(Math.abs(dx), sp * mv); });
   if (L.endWait) { s.mobs.forEach(m => { m.bite = 0; }); return; }   /* 都打贏了、等他撿寶箱：怪不再咬人、啃田 */
   if (!run || !bite || L.done) return; const dmg = 2.2 * sdt * bite;
   if (T != null && L.crop != null) { L.crop = Math.max(0, L.crop - dmg); s.cHurt = now; if (L.crop <= 0) { lvEnd(o, false, { why:'crop' }); say(pickS(['……農田被啃光了', '來不及了，作物都沒了'])); } }
-  else if (ex != null && L.vhp != null) { L.vhp = Math.max(0, L.vhp - dmg * 1.3); s.vHurt = now; if (L.vhp <= 0) lvEnd(o, false, { why:'vic' }); } }
+  else if (ex != null && L.vhp != null) { L.vhp = Math.max(0, L.vhp - dmg * (L.w && s.t === 'escort' ? .8 : 1.3)); /* §演-7：路上一直有怪，篷車耐打一點；一次也只有一隻咬 */ s.vHurt = now; if (L.vhp <= 0) lvEnd(o, false, { why:'vic' }); } }
 // 救援：先走到最裡面找到人，再帶他走回出口（人跟在他後面）
 function stageRescue(s, h, o, now, sdt, run){ const L = o.lv; stageLay(s, h, o); if (L.w && L.ph) { s.phase = 1; if (!L.done) s.vic = null; return; }   /* §演-7：跟在後面的人由 follow.js 帶、畫 */ const dir = L.dir || 1, F = stageArr(s, o)[1], A = L.ax;
   if (!s.vic) s.vic = [L.ph && L.vx != null ? L.vx : F - dir * 16, s.sy];   // 重新整理後人還在原本的位置
