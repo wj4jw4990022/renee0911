@@ -14,7 +14,7 @@ const otAllOn = () => { if (!S) return false; if (S.otWk) { if (S.otWk.some(k =>
 const otWant = h => otAllOn();
 function otAble0(h, o){ if (!o || h.act !== 'mission' || o.nite || o.ug || MSPOT[o.ag] || !(o.z >= 0) || !isFight(o)) return false;
   if (typeof withPerson === 'function' && withPerson(o)) return false; const k = mKind(o); return k === 'commute' || k === 'trip'; }
-const otAble = h => { const o = h.mission; return otAble0(h, o) && !(o.lv && (o.lv.done || o.lv.endWait)); };
+const otAble = h => { const o = h.mission; return otAble0(h, o) && !(o.lv && (o.lv.done || o.lv.endWait)) && !wqLead(o) /* §演-7 */; };
 // 現在是不是在加班（還沒收工、時間在 17:30～02:00 之間、人在做委託）
 const otOn = h => { if (offline || !h || !h.ot || h.ot.d !== dk() || h.ot.stop || h.act !== 'mission' || !h.mission) return false; const hr = hourOf(); return hr >= 17.5 && hr < h.ot.to; };
 const otDays = h => !!(h && h.ot && h.ot.d === dk() && !h.ot.stop);   // 今晚決定加班了（包括做完一件、還沒接到下一件的空檔）
@@ -37,7 +37,7 @@ function otTick(h, hr){
   if (h.act !== 'mission' || !o || !otAble0(h, o)) { if (h.act === 'mission' && o && o.lv && (o.lv.done || o.lv.endWait)) return; otStop(h, 'done'); return; }   // 做完了、沒接到下一件就收工
   if (h.sta <= 8 && !((h.staPots || 0) + (h.staM || 0) + (h.staL || 0))) { otStop(h, 'tired'); return; }
   // 晚餐：18:00 以後、手上沒在打的時候坐下來
-  if (!h.ot.m0 && hr >= OT_MEAL[0] && hr < 19.5 && o.lv && scnType(o) !== 'guard' /* 檢查員：守田時坐下吃飯，別的怪會去啃田 */ && otFree(h)) { h.ot.m0 = hr; const m = h.meals && h.meals.d === dk() ? h.meals : (h.meals = { d:dk() }); if (!m.dn) { m.dn = 1; adj('sta', 3); } }
+  if (!h.ot.m0 && hr >= OT_MEAL[0] && hr < 19.5 && o.lv && !wqLead(o) /* §演-7：牽著牛羊不生火 */ && scnType(o) !== 'guard' /* 檢查員：守田時坐下吃飯，別的怪會去啃田 */ && otFree(h)) { h.ot.m0 = hr; const m = h.meals && h.meals.d === dk() ? h.meals : (h.meals = { d:dk() }); if (!m.dn) { m.dn = 1; adj('sta', 3); } }
   if (h.ot.m0 && !h.ot.ms && hr - h.ot.m0 >= .3) { h.ot.ms = 1; say(pickS(['吃飽再打！', '好香……再一口就好', '野外吃飯也不錯嘛'])); }
 }
 // 手上沒在打：正在打的那隻不在旁邊

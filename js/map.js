@@ -978,7 +978,7 @@ let AMB_IN = null, MFADE = [];   // v21.99：任務收工，那層的擺設怪�
 const mobFade = (a, now) => a.forEach(m => MFADE.push({ type:m.type, x:m.x, y:m.y, ph:m.ph, left:!!m.left, sd:m.sd ?? m.ph, t:now }));
 function ambMons(now){ if (!S || offline) return; const hw = 180 / cam.z, L = cam.x - hw - 40, R = cam.x + hw + 40;
   for (let z = 0; z < ZONES.length; z++) { const r = ZONES[z].rect0; if (!r || r[2] < L || r[0] > R) continue; const sr = scnRow(z), live = sr != null ? sr : zoneOpen(z) ? cellOf(z) : -1;
-    AMB_ROW.forEach((K, c) => { if (c === live) return; const y = WY1 + c * DH - 1, fin = AMB_IN && AMB_IN.z === z && AMB_IN.c === c ? clamp((now - AMB_IN.t - 300) / 600, 0, 1) : 1; if (fin <= 0) return;
+    AMB_ROW.forEach((K, c) => { if (c === live) { if (sr == null && WQH.length) WQH = WQH.filter(w => w.z !== z || w.c !== c); return; } if (WQH.length && wqHoldDraw(z, c, now, [L, R, cam.y - 400 / cam.z, cam.y + 400 / cam.z])) return;   /* §演-7：委託做完，留在原地的怪 */ const y = WY1 + c * DH - 1, fin = AMB_IN && AMB_IN.z === z && AMB_IN.c === c ? clamp((now - AMB_IN.t - 300) / 600, 0, 1) : 1; if (fin <= 0) return;
       ctx.globalAlpha = fin; K.forEach((k, i) => { const x = ambRowX(z, c, i, K.length, now), f = Math.floor(now / 240 + i + c) % 4;
         const ga = ctx.globalAlpha; if (RAID) ctx.globalAlpha = ga * crFade({ x, y });   // 紮營夜襲：旁邊的怪先淡掉
         drawMonster(ctx, 'z' + z + ambKey(z, k), x, y, 'idle', f, false, Math.cos(now / 2400 + i * 1.7 + c + z) < 0, i + c * 3); ctx.globalAlpha = ga; }); ctx.globalAlpha = 1; }); }
@@ -2210,7 +2210,7 @@ function mWin(o){ const k = mKind(o); if (k === 'night') return [20, 24]; if (o.
 const tGoOf = o => o.tGo ?? (missionTGo(H(), o) || 1);
 // 現在是哪一段：prep 準備出門／go 出發／work 工作／back 收工回村／home 晚上在村子／camp 營地／slot 時段中／free 時段外
 // v18.38（12/1 17:52 開發者「帶藥師進森林的任務跟護送任務一樣，不可以時間到就回家，要直到打完或失敗」）：護送類收工時間到還沒打完就加班（L.ot），一直打到打完或失敗
-const escortOT = h => { const o = h.mission, L = o && o.lv; return !!(L && h.act === 'mission' && ((L.ot && !L.done) || (h.dlv && h.dlv.k === 'rescue' && L.done && !L.dlvDone))); };   // v22.05：救到人帶去大門的路上也算加班（不回家、不紮營）
+const escortOT = h => { const o = h.mission, L = o && o.lv; return !!(L && h.act === 'mission' && ((L.ot && !L.done) || wqLead(o) /* §演-7 */ || (h.dlv && h.dlv.k === 'rescue' && L.done && !L.dlvDone))); };   // v22.05：救到人帶去大門的路上也算加班（不回家、不紮營）
 function mPhase(h){
   const o = h.mission; if (h.act !== 'mission' || !o) return null;
   if (escortOT(h)) return 'work';
@@ -2287,7 +2287,7 @@ const misLvEst = o => typeof lvOk === 'function' && lvOk(o) && ['slay', 'search'
 const misLen = (h, o) => { const tk = typeof tmKind === 'function' ? tmKind(o) : null; if (typeof withPerson === 'function' && withPerson(o)) return '做到完'; if (o.nite === 2 && !o.ag) return '一個晚上'; if (tk === 'timed') return `限時 ${Math.max(1, o.days || 1)} 週`; if (tk === 'open' && !(o.D && misLvEst(o))) return '不限時'; const t = h ? durTxt(h, o) : `${Math.max(1, o.days || 1)} 週`; return /^約/.test(t) ? t : '約 ' + t; };
 function durInfo(h, o){
   const k = mKind(o); if (!k || k === 'slot' || k === 'night' || !o.D || o.ag === 'exam') return null;   // 事務所時段任務、升格考核不縮短
-  if (misLvEst(o)) { const n = (o.lv && o.lv.total) || clamp(o.days || 1, 1, 6) * 4, hrs = n * misPace(o) * clamp(1.6 / Math.max(.1, ratio(h, misD(o))), .8, 1.5), dl = dayLen(o), days = Math.max(1, Math.ceil((hrs + walkLoss(h, o)) / dl - 1e-6));
+  if (misLvEst(o)) { const n = o.lv && !o.lv.w ? o.lv.total || 4 : wqN(o) /* §演-7 */, hrs = n * misPace(o) * clamp(1.6 / Math.max(.1, ratio(h, misD(o))), .8, 1.5), dl = dayLen(o), days = Math.max(1, Math.ceil((hrs + walkLoss(h, o)) / dl - 1e-6));
     return { base:days, hours:hrs, days, extra:0, endH:mWin(o)[0] + (hrs - (days - 1) * dl), lv:1 }; }   // lv：照隻數估的，週數直接寫整數
   const base = (o.baseDays || o.days || 1) + (o.baseDays ? 0 : scnX(o)), dl = dayLen(o), w = DUR_W[scnType(o)] ?? 1;
   const r = ratio(h, misD(o)) * compMul(o.comp), sp = clamp(r / 1.3, 1 / 1.3, 6);
@@ -2385,6 +2385,7 @@ function drawCarry(now, x, y){ const o = { mv:!!V.mv, left:!!V.left }; ctx.fillS
 // 狀態列的進度
 function scnCnt(){ const s = SCN; if (!s) return ''; { const o = H() && H().mission; if (o && s.key != null && s.key !== (o.id || 0) + '|' + o.n) return ''; }   /* 第三階段清單第 15 條：剛換下一件，畫面還留著上一件，不寫上一件的進度 */ const pct = v => Math.round(clamp(v, 0, 1) * 100) + '%';
   { const L0 = H() && H().mission && H().mission.lv;   // v21.05
+    if (L0 && L0.w && !L0.goal) return wqTxt(H().mission);   // §演-7：不算隻數的，寫做到哪裡
     if (L0 && s.t === 'probe') return `線索 ${Math.min(3, L0.clue || 0)}/3`;
     if (L0 && s.t === 'search' && L0.done && skPet(H().mission)) return `牽${skOf(H().mission).nm}走回村子大門`;   // §F4-找
     if (L0 && s.t === 'search') return `${skGath(H().mission) ? '採到' : '找了'} ${s.found}/${s.pts.length} 處`;   // v22.23（新手試玩「全修」⑦）：翻找 0/4 看不懂，改「找了 0/4 處」
@@ -2782,7 +2783,7 @@ function startLeg(h){
   const leg = { tx:h.tx, fromX, toX, dist, mode, hours, spd:dist / (hours * DAY_SEC / 24), eta:hourOf() + hours, big:Math.abs(toX - fromX) > 150, enc:null, met:0 };
   if (mode === 'coach') { const F = h.fareAt, dr = Math.sign(toX - fromX); if (!(F && F.d === dk() && F.dr === dr && Math.abs(F.x - fromX) < 20)) { if (h.act === 'mission') { S.gold -= COACH_FARE; finAdd('trav', -COACH_FARE); } else { h.wallet -= COACH_FARE; trPay(h, COACH_FARE); } } h.fareAt = { d:dk(), dr, x:fromX }; }   // v21.92：還站在上車的地方、只是目的地改了，不再付一次
   if (mode === 'tele') { S.gold -= TELE_FEE; finAdd('trav', -TELE_FEE); leg.tp = performance.now(); leg.tpFrom = [h.x, h.y]; h.x = h.tx - Math.sign(toX - fromX) * 12; h.y = h.ty; }
-  if (leg.big && !offline && !h.hw && !(h.dlv && h.dlv.pet) /* §F4-找：牽著牛、羊走的時候，路上不遇到旅人、傭兵、怪 */ && chance(.3 * (typeof stT === 'function' && stT('vil', 0) || typeof stT === 'function' && stT('under', 0) ? .5 : 1))) { leg.enc = pick(mode === 'walk' ? ['trav', 'merc', 'mon'] : ['trav', 'merc']); if (leg.enc === 'trav' && (!lostOk() || S.mt && S.mt.lost)) leg.enc = null; /* 抽到旅人但還沒隔半年：這趟就沒遇到人，不換成商人、怪 */ leg.encX = fromX + (toX - fromX) * rand(.4, .6); }   // v20.73（開發者 12/7「路上的人不要突然跑出來」）：一出發就站在半路上（還在畫面外），他走到面前才碰上   // v17.45：騎馬、坐車不會被偷襲
+  if (leg.big && !offline && !h.hw && !(h.dlv && (h.dlv.pet || h.dlv.k === 'rescue')) /* §F4-找、§演-7：牽著牛、羊、帶著人走的時候，路上不遇到旅人、傭兵、怪（怪就站在路上） */ && chance(.3 * (typeof stT === 'function' && stT('vil', 0) || typeof stT === 'function' && stT('under', 0) ? .5 : 1))) { leg.enc = pick(mode === 'walk' ? ['trav', 'merc', 'mon'] : ['trav', 'merc']); if (leg.enc === 'trav' && (!lostOk() || S.mt && S.mt.lost)) leg.enc = null; /* 抽到旅人但還沒隔半年：這趟就沒遇到人，不換成商人、怪 */ leg.encX = fromX + (toX - fromX) * rand(.4, .6); }   // v20.73（開發者 12/7「路上的人不要突然跑出來」）：一出發就站在半路上（還在畫面外），他走到面前才碰上   // v17.45：騎馬、坐車不會被偷襲
   if (mode === 'horse' && !h.hw) { const c = hsCross(fromX, toX); if (c && leg.hours > RIDE_H(h) + .02 && dist > c + 1) leg.spd = (dist - c) / ((leg.hours - RIDE_H(h)) * DAY_SEC / 24); }   // §I5-2 12/22：路上那 1 小時由趕路畫面走掉，畫面上騎的這段照剩下的時間算（原本回村前半段快得像飛）
   h.leg = leg;
 }
@@ -3619,7 +3620,7 @@ function scnType(o){
 const SCN_NAME = { slay:'討伐', escort:'護送', rescue:'救援', probe:'調查', search:'搜尋', guard:'守衛', boss:'魔王戰' };
 let SCN = null, scnErr = 0;
 const hash01 = s => { let x = 7; for (const ch of String(s)) x = (x * 31 + ch.charCodeAt(0)) % 100003; return (x % 1000) / 1000; };
-function scnFrac(h){ const o = h.mission, L = o && o.lv; if (!L) return mFrac(h); if (L.ef != null) return L.ef; const c = L.q[L.fi];   // v21.99：護送＝篷車走了多遠   // v18.11：當場打的任務，進度＝打倒幾隻（魔王、精英＝血掉多少）
+function scnFrac(h){ const o = h.mission, L = o && o.lv; if (!L) return mFrac(h); if (L.w) return wqFrac(h); if (L.ef != null) return L.ef; const c = L.q[L.fi];   // v21.99：護送＝篷車走了多遠   // v18.11：當場打的任務，進度＝打倒幾隻（魔王、精英＝血掉多少）
   return L.total === 1 ? (c ? clamp(1 - L.mhp / c.hp, 0, 1) : 1) : L.kills / L.total; }
 const scnHas = h => h.act === 'mission' && h.mission && !h.mission.ug && h.mission.z >= 0 && !MSPOT[h.mission.ag] && !heroHidden(h) && ZONES[h.mission.z];
 function scnOn(h){ return scnHas(h) && (!mKind(h.mission) || mPhase(h) === 'work'); }
@@ -3670,8 +3671,8 @@ const lvType = (z, i) => { const j = MON_NAMES[z].indexOf(MON2[z][i][0]), t = 'z
 // 演-3：救援＝人在最裡面，找到後帶他走回出口；護送＝篷車有血；靠近的怪會打人／篷車
 // 演-4：守農田＝怪分波從右邊走向農田，碰到就啃收成；演-5a：搜尋＝路上幾個地方一處處翻；演-5b：調查＝3 個線索，查完揭曉
 function stageArr(s, o){ const c = o.cell || 0, [x0, , x1] = s.R, A = c ? clamp(VINEX(s.z, c - 1), x0 + 10, x1 - 10) : x0 + 10, F = A - x0 > x1 - A ? x0 + 14 : x1 - 14; return [A, F, F >= A ? 1 : -1]; }   // 進來的地方（繩子底下／入口）、最裡面、往哪走
-function stageLay(s, h, o){ const L = o.lv; if (L.mx && L.mx.length === L.q.length && L.sp) return;
-  const [A, F, dir] = stageArr(s, o), n = L.q.length, hid = L.q.map(q => !!q.hid), nm = hid.filter(x => !x).length;
+function stageLay(s, h, o){ const L = o.lv; if (L.sp && (L.w || (L.mx && L.mx.length === L.q.length))) return;
+  const [A, F, dir] = stageArr(s, o), n = L.w ? MON_N : L.q.length, hid = L.w ? Array(n).fill(false) : L.q.map(q => !!q.hid), nm = hid.filter(x => !x).length;
   if (L.vhp == null && (s.t === 'rescue' || s.t === 'escort')) L.vhp = 100;
   if (L.crop == null && s.t === 'guard' && s.prop === 'field') L.crop = 100;
   // 路線：從進來的地方先往近的那頭走，再掉頭走到另一頭（整層都用上）；救援直接往最裡面；護送照篷車的路
@@ -3685,13 +3686,14 @@ function stageLay(s, h, o){ const L = o.lv; if (L.mx && L.mx.length === L.q.leng
   for (let fi = 0; fi < n; fi++) if (!hid[fi]) mfi.push(fi); if (s.t === 'rescue') mfi.reverse();   // 救援：回程先碰到的排前面
   L.mx = []; L.mt = []; L.sp = []; let mi = 0; seq.forEach((k, i) => { if (k === 'm') { const fi = mfi[mi++]; L.mx[fi] = pos(i); L.mt[fi] = i; } else L.sp.push({ x:pos(i), d:0, t:i }); });   // t＝沿路的順序
   for (let fi = 0; fi < n; fi++) if (hid[fi]) { L.mx[fi] = F; L.mt[fi] = seq.length; }
+  if (L.w) L.mx = L.mt = null;   // §演-7：怪站哪裡不用排
   L.hit = s.t === 'search' && !s.work && np ? Math.floor(Math.random() * np) : -1; L.dir = dir; L.ax = A; }
 const stageType = (s, q) => q.hid || q.ext ? lvType(s.mz, q.i) :   /* v22.46：路上別種的怪照牠自己的樣子 */ s.only || (q.i != null ? lvType(s.mz, q.i) : zoneMon(s.mz));
 // v21.99（開發者 12/15「打任務時……應該是怪物一直存在著，勇者打怪物就會累積進程」→ 甲）：任務那層跟平常野外一樣，路上站幾隻怪（一層 MON_N 格、一格一隻；12/15 起 6 格），
 //   他打最近的那隻，打倒算一隻、空出來的格子過一下再冒一隻（離他 80 以外、淡入），直到任務要打的數量都出完；原本是接任務就把整批怪排滿路上
 const stgSlots = s => { const lo = s.R[0] + 14, hi = monHiC(s.z, s.c || 0) ?? (s.R[2] - 14 - (s.z === 2 || s.z === 6 ? 56 : 0)), w = (hi - lo) / MON_N;
   return [...Array(MON_N)].map((_, i) => [lo + w * i + 9, lo + w * (i + 1) - 9]); };
-function stagePlace(s, h, o, now, gm, run){ const L = o.lv; stageLay(s, h, o); if (L.done) return;
+function stagePlace(s, h, o, now, gm, run){ if (o.lv.w) { wqPlace(s, h, o, now, gm, run); return; } const L = o.lv; stageLay(s, h, o); if (L.done) return;
   const live = s.mobs.filter(m => !m.kt && !m.fl && m.fi != null), has = new Set(live.map(m => m.fi)), SL = stgSlots(s), first = !s.built;
   if (s.t === 'guard') stageWave(s, h, o, now, gm, run);
   if (!first && (!run || now - (s.spT || 0) < 1500 / gm)) return;   // 補怪：一次一隻，隔 1.5 秒
@@ -3732,19 +3734,20 @@ function scnFightX(s, h, tg, o){ const g = scnGap(s), sd = h.x > tg.x ? 1 : -1; 
   const far = g + RANGE_FAR, dd = Math.abs(h.x - tg.x);
   if (o.lv.first) { if (!scnRgWait(o.lv)) return tg.x + sd * g; let x = clamp(tg.x + sd * far, s.R[0] + 6, s.R[2] - 6); if (s.t === 'escort' && s.cart && sd < 0) x = Math.max(x, s.cart[0] + (s.fav ? 16 : 42)); return x; }   // 還沒射第一下：退到射程（護送不退到篷車、馬身上）
   return dd <= far + 4 && dd >= g - 2 ? h.x : tg.x + sd * (dd < g - 2 ? g : far); }   // 射了之後站著不動，等怪衝過來
-function stageAim(s, h, o, now){ const L = o.lv; if (!L || L.done || !L.first || s.t === 'boss' || (s.t === 'rescue' && !L.ph)) return;
+function stageAim(s, h, o, now){ const L = o.lv; if (!L || L.done || s.t === 'boss' || (L.w ? L.endWait : s.t === 'rescue' && !L.ph)) return; if (!L.first) { const c = L.w && s.mobs.find(m => m.fi === L.fi && !m.kt); if (!L.w || (c && Math.abs(c.x - h.x) < 100)) return; }
   let pool = s.mobs.filter(m => !m.kt && !m.fl && m.fi != null && m.fi >= L.fi && !(m.born && now - m.born < 900)); if (s.t === 'guard') pool = pool.filter(m => m.go);
-  if (s.t === 'escort' && s.cart) { const a = pool.filter(m => m.x > s.cart[0] - 10); if (a.length) pool = a; } if (!pool.length) return;
-  const ref = s.t === 'escort' && s.cart ? s.cart[0] + 22 : h.x, d = m => Math.abs(m.x - ref) + (Math.abs(h.y - (m.y + 4)) > 14 ? 999 : 0), best = pool.reduce((a, m) => d(m) < d(a) ? m : a), cur = pool.find(m => m.fi === L.fi);
-  if (cur && d(cur) <= d(best) + 12) return; lvSwap(L, s, best.fi); }
+  if (s.t === 'escort' && s.cart) { const a = pool.filter(m => m.x > s.cart[0] - 10 || (L.w && m.bite) /* §演-7：從後面咬篷車的也要回頭打 */); if (a.length) pool = a; } if (!pool.length) return;
+  const ref = s.t === 'escort' && s.cart ? s.cart[0] + 22 : h.x, d = m => Math.abs(m.x - ref) + (Math.abs(h.y - (m.y + 4)) > 14 ? 999 : 0), best = L.w ? wqPick(s, h, o, pool, d) : pool.reduce((a, m) => d(m) < d(a) ? m : a), cur = pool.find(m => m.fi === L.fi);
+  if (cur && (cur === best || !L.w || !L.q[cur.fi].ext) && d(cur) <= d(best) + 12) return; lvSwap(L, s, best.fi); }
 // 怪怎麼動：正在打的那隻走到他面前、下一隻排後面；靠近被保護的人就去打；守衛一直往農田走；其他站在原地
 function stageMove(s, h, o, now, sdt, run){ if (ELX || s.rv /* §F4-找：翻到的那一下，怪先不走過來 */) run = false;   /* 檢查員 12/16：跟精英、寶箱怪打的時候，任務的怪停著看（不啃田、不打被保護的人） */ const L = o.lv, hx = h.x, gap = scnGap(s), mv = run ? sdt : 0, sameL = Math.abs(h.y - (s.sy + 4)) < 14;
-  const ex = s.t === 'escort' && s.cart ? s.cart[0] + 22 : s.t === 'rescue' && L.ph && s.vic && !L.done ? s.vic[0] : null, T = s.t === 'guard' ? s.sx + (L.crop != null ? 6 : 0) : null; let bite = 0;
+  if (L.w && (L.endWait || L.done || L.gate)) { s.mobs.forEach(m => { m.bite = 0; m.vx = 0; m.go = 0; m.home = m.x; }); return; }   // §演-7：做完了，剩下的留在原地
+  const ex = s.t === 'escort' && s.cart ? s.cart[0] + 22 : L.w && s.t === 'rescue' ? (L.ph && h.dlv && h.dlv.ph === 'walk' && layY(h.dlv.y) === (s.c || 0) ? h.dlv.x : null) : s.t === 'rescue' && L.ph && s.vic && !L.done ? s.vic[0] : null, T = s.t === 'guard' ? s.sx + (L.crop != null ? 6 : 0) : null; let bite = 0;
   s.mobs.forEach(m => { if (m.kt || m.fl || m.fi == null) return; const cur = m.fi === L.fi, dh = Math.abs(m.x - hx), sd = m.x >= hx ? 1 : -1; let w = m.home, sp = m.born && now - m.born < 2500 ? 14 : 10; m.bite = 0;
-    if (s.t === 'rescue' && !L.ph) w = m.home;
+    if (s.t === 'rescue' && !L.ph && !L.w) w = m.home;
     else if (s.t === 'guard' && !m.go) w = m.home + Math.sin(now / 1800 + m.ph) * 3;   // v21.99：守衛時還沒輪到的怪站在原地
     else if (cur && typeof otMealPh === 'function' && otMealPh(h)) w = m.home;   // v22.42：他坐下吃晚餐時，正要打的那隻退回原地，不湊過來
-    else if (cur && (dh < 70 || s.t === 'escort') && sameL) { const rg = scnRanged(h, o); if (rg && scnRgWait(L)) w = m.x; else { w = hx + sd * gap; if (rg && dh > gap + 2) sp = 36; } }   // v21.17：他還沒爬到這層，怪不追；v22.39：遠程還沒射之前怪站著，射了才衝過來
+    else if (cur && (dh < 70 || s.t === 'escort') && sameL && !(L.w && s.t === 'rescue' && !MOB_ON(s.z) && !m.bite && !(ex != null && Math.abs(m.x - ex) < 45) && !wqBlock(s, h, o, wqTo(s, h, o)))) { const rg = scnRanged(h, o); if (rg && scnRgWait(L)) w = m.x; else { w = hx + sd * gap; if (rg && dh > gap + 2) sp = 36; } }   // v21.17：他還沒爬到這層，怪不追；v22.39：遠程還沒射之前怪站著，射了才衝過來
     else if (m.fi === L.fi + 1 && dh < 55 && T == null && sameL) w = hx + sd * (gap + 24);   // 守衛：只有正在打的那隻停下來，其他的繞過他走向農田
     else if (ex != null && Math.abs(m.x - ex) < 45) { w = ex + (m.x >= ex ? 1 : -1) * 12; if (Math.abs(m.x - w) < 2) { m.bite = 1; bite++; } }
     else if (T != null) { w = T + (m.x >= T ? 1 : -1) * 4; sp = 9; if (Math.abs(m.x - w) < 3) { m.bite = 1; if (L.crop != null) bite++; } }
@@ -3755,61 +3758,63 @@ function stageMove(s, h, o, now, sdt, run){ if (ELX || s.rv /* §F4-找：翻到
   if (T != null && L.crop != null) { L.crop = Math.max(0, L.crop - dmg); s.cHurt = now; if (L.crop <= 0) { lvEnd(o, false, { why:'crop' }); say(pickS(['……農田被啃光了', '來不及了，作物都沒了'])); } }
   else if (ex != null && L.vhp != null) { L.vhp = Math.max(0, L.vhp - dmg * 1.3); s.vHurt = now; if (L.vhp <= 0) lvEnd(o, false, { why:'vic' }); } }
 // 救援：先走到最裡面找到人，再帶他走回出口（人跟在他後面）
-function stageRescue(s, h, o, now, sdt, run){ const L = o.lv; stageLay(s, h, o); const dir = L.dir || 1, F = stageArr(s, o)[1], A = L.ax;
+function stageRescue(s, h, o, now, sdt, run){ const L = o.lv; stageLay(s, h, o); if (L.w && L.ph) { s.phase = 1; if (!L.done) s.vic = null; return; }   /* §演-7：跟在後面的人由 follow.js 帶、畫 */ const dir = L.dir || 1, F = stageArr(s, o)[1], A = L.ax;
   if (!s.vic) s.vic = [L.ph && L.vx != null ? L.vx : F - dir * 16, s.sy];   // 重新整理後人還在原本的位置
-  if (!L.ph) { s.phase = 0; s.vicMv = false; s.vic[0] = F - dir * 16; if (Math.abs(h.x - (s.vic[0] - dir * 12)) < 5 && Math.abs(h.y - (s.sy + 4)) < 8) { L.ph = 1; say(pickS(['找到你了！跟緊我', '沒事了，我帶你回去', '別怕，我來了'])); } return; }
+  if (!L.ph) { s.phase = 0; s.vicMv = false; s.vic[0] = F - dir * 16; if (Math.abs(h.x - (s.vic[0] - dir * 12)) < 5 && Math.abs(h.y - (s.sy + 4)) < 8) { L.ph = 1; if (L.w) wqFound(s, h, o); say(pickS(['找到你了！跟緊我', '沒事了，我帶你回去', '別怕，我來了'])); } return; }
   s.phase = 1; const dx = h.x + dir * 14 - s.vic[0];
   s.vicMv = run && Math.abs(dx) > 1.5 && !s.mobs.some(m => m.bite); if (s.vicMv) s.vic[0] += Math.sign(dx) * Math.min(Math.abs(dx), 20 * sdt);
   L.vx = Math.round(s.vic[0]); s.vicHome = Math.abs(s.vic[0] - A) < 6; }
 // 調查：走到點上停一下查看（找東西的在 seekfx.js skTick）　§F4-找
 function stagePts(s, h, o, now, sdt, run){ const L = o.lv; stageLay(s, h, o); const P = L.sp || [];
   s.pts = P.map(p => [p.x, SCN_Y1 + 2 + (s.dy || 0)]); s.found = P.filter(p => p.d).length; s.rum = 0; if (L.done) return;
-  const p = P.find(q => !q.d); if (!p) { if (L.q.slice(L.fi).every(m => m.ext)) lvEnd(o, true); return; }   /* v22.46：剩下別種的怪不用打完 */
+  const p = P.find(q => !q.d); if (!p) { if (lvClr(L)) lvEnd(o, true); return; }   /* v22.46：剩下別種的怪不用打完 */
   const tg = s.tg; if ((tg && !tg.kt && Math.abs(tg.x - h.x) < scnGap(s) + 18) || Math.abs(h.x - p.x) > 4 || Math.abs(h.y - (s.sy + 4)) > 12) { L.rum = 0; return; }   // v21.17：還沒爬到這層不算到
   L.rum = (L.rum || 0) + (run ? sdt : 0); s.rum = 1; if (L.rum < 1.4) return; L.rum = 0; p.d = 1; s.found++; const i = P.indexOf(p); let end = false;
   { L.clue = (L.clue || 0) + 1; s.pop = { x:p.x, t:now, txt:L.clue >= 3 ? '！' : '？' };
     if (L.clue < 3) say(pickS(['這裡有腳印……', '箱子被打破了', '有奇怪的痕跡', '……有東西拖過去的痕跡']));
     else if (L.truth === 'mon') say(pickS(['……那裡有東西在動！', '原來是你在搞鬼！']));
     else { say(pickS(['原來只是一場誤會……', '什麼嘛，是風吹倒的'])); end = true; } }
-  if (end && L.q.slice(L.fi).every(m => m.ext)) lvEnd(o, true); }
+  if (end && lvClr(L)) lvEnd(o, true); }
 // 打倒最後一隻時：還有事沒做完就先不算完成
-function scnNeedMore(o){ const s = SCN, L = o.lv; if (!s || s.off || !L || s.key !== (o.id || 0) + '|' + o.n) return false;
+function scnNeedMore(o){ const s = SCN, L = o.lv; if (L && L.w) { const t = scnType(o); return t === 'rescue' || !!L.ph || (t === 'search' ? !(L.got || (skGath(o) && (L.sp || []).length && L.sp.every(p => p.d))) : t === 'probe' ? (L.clue || 0) < 3 : t === 'escort' ? !(L.ef >= .995) : false); }   /* §演-7 */ if (!s || s.off || !L || s.key !== (o.id || 0) + '|' + o.n) return false;
   if (s.t === 'search') return !(L.got || (s.work && (L.sp || []).length && L.sp.every(p => p.d))); if (s.t === 'probe') return (L.clue || 0) < 3; if (s.t === 'escort') return !(L.ef >= .995); return false; }   // v21.99：護送打完怪還要等篷車走到
 // 他要往哪走
-function stageGoal(s, h, o){ const L = o.lv; if (!L || !L.mx) return null; const now = performance.now(), tg = s.tg && !s.tg.kt && !(s.tg.born && now - s.tg.born < 400) ? s.tg : null, gap = scnGap(s), fx = scnFxOn(h, now, 1.1), dir = L.dir || 1;
+function stageGoal(s, h, o){ const L = o.lv; if (!L || (!L.mx && !(L.w && L.sp))) return null; if (L.w && (L.endWait || L.done)) return [h.x, h.y, 0]; const now = performance.now(), tg = s.tg && !s.tg.kt && !(s.tg.born && now - s.tg.born < 400) ? s.tg : null, gap = scnGap(s), fx = scnFxOn(h, now, 1.1), dir = L.dir || 1;
   if (fx && fx.kill) return [h.x, h.y, 0];
   const fight = () => [scnFightX(s, h, tg, o), tg.y + 4, 1];   // v22.39：遠程站遠一點
+  if (L.w && s.t === 'rescue') { const x = s.vic ? s.vic[0] - dir * 12 : h.x; return wqBlock(s, h, o, x) || [x, s.sy + 4, 0]; }   // §演-7：去找人的路上，擋路的先打
   if (s.t === 'rescue') { if (!L.ph) return [s.vic ? s.vic[0] - dir * 12 : h.x, s.sy + 4, 0]; if (tg) return fight(); return [L.ax - dir * 12, s.sy + 4, 0]; }
   if (s.t === 'guard') { if (tg && Math.abs(tg.x - h.x) < 140) return fight(); return [s.sx + (s.farm ? -34 : L.crop != null ? 24 : 0), s.sy + 4, 0]; }   // 草原守田：他站在安全區裡、農田旁邊等，怪到邊線再迎上去
   if (s.t === 'search' && s.rv) return [h.x, h.y, 0];   // §F4-找：翻到的那一下演完才走
   if (s.t === 'search' || s.t === 'probe') { const p = (L.sp || []).find(q => !q.d);
     if (tg && (!p || ((tg.x - h.x) * (p.x - h.x) > 0 && Math.abs(tg.x - h.x) < Math.abs(p.x - h.x) + 10) || Math.abs(tg.x - h.x) < gap + 30)) return fight(); if (p) return [s.t === 'search' ? skX(s, h, o, p) : p.x, s.sy + 4, 0]; return [h.x, h.y, 0]; }   // v21.99：擋在路上、或走到面前的怪先打
-  if (tg) return fight(); return null; }
+  if (tg) return fight(); return L.w && s.t === 'slay' && Math.abs(h.y - (s.sy + 4)) < 14 ? [h.x, s.sy + 4, 0] : null; }
 // 畫：收成條、被保護的人的血條、翻找的灰塵、冒出來的字
 function stageDraw(s, now){ const h = H(), o = h && h.mission, L = o && o.lv; if (!L) return;
   const bar = (x, y, v, hurt) => { x = Math.round(x); y = Math.round(y); pR2(x - 12, y - 1, 24, 5, '#3f2631'); pR2(x - 10, y + 1, 20, 1, '#2a2430'); pR2(x - 10, y + 1, Math.round(20 * clamp(v / 100, 0, 1)), 1, hurt ? '#ffffff' : v > 50 ? '#8bd450' : v > 25 ? '#f0c040' : '#e05050'); };
   const lab = (t, x, y) => { ctx.font = fz(8) + 'px Cubic11, sans-serif'; const w = ctx.measureText(t).width; ctx.fillStyle = '#3f2631'; ctx.fillText(t, Math.round(x - w / 2) + 1, Math.round(y) + 1); ctx.fillStyle = '#fff7e0'; ctx.fillText(t, Math.round(x - w / 2), Math.round(y)); };
   if (s.t === 'guard' && L.crop != null) { const y = V_ROAD - 34, bx = s.cropX || s.sx; bar(bx, y, L.crop, s.cHurt && now - s.cHurt < 200 && Math.floor(now / 100) % 2); { ctx.font = fz(8) + 'px Cubic11, sans-serif'; const t = '收成 ' + Math.round(L.crop) + '%'; lab(t, bx - 12 + ctx.measureText(t).width / 2, y - 3); } }   // 字從收成條左邊開始，靠畫面邊也不會被切掉
   if (L.vhp != null && !L.done) { const hurt = s.vHurt && now - s.vHurt < 200 && Math.floor(now / 100) % 2;
-    if (s.t === 'escort' && s.cart) bar(s.cart[0], s.cart[1] - 30, L.vhp, hurt); else if (s.t === 'rescue' && s.vic && L.ph) bar(s.vic[0], s.vic[1] - 26, L.vhp, hurt); }
+    if (s.t === 'escort' && s.cart) bar(s.cart[0], s.cart[1] - 30, L.vhp, hurt); else if (L.w) { if (wqLead(o) && s.t === 'rescue' && h.dlv && h.dlv.ph === 'walk') bar(h.dlv.x, h.dlv.y + (h.dlv.oy || 0) - 22, L.vhp, hurt); } else if (s.t === 'rescue' && s.vic && L.ph) bar(s.vic[0], s.vic[1] - 26, L.vhp, hurt); }
   if (s.rum && s.t === 'probe') for (let i = 0; i < 4; i++) { const k = (now / 90 + i * 7) % 10; pR2(Math.round(h.x + (i - 1.5) * 5 + Math.sin(now / 120 + i) * 2), Math.round(h.y - 2 - k), 1, 1, '#9fd0ff'); }
   if (s.pop && now - s.pop.t < 1500) { const k = (now - s.pop.t) / 1500; ctx.globalAlpha = 1 - Math.max(0, k - .6) / .4; lab(s.pop.txt, s.pop.x, SCN_Y1 - 16 - k * 8); ctx.globalAlpha = 1; } }
 // v21.99：任務收工、紮營時，那層剩下的怪淡出，同時原本擺著的怪淡入
 //   （函式名不要跟換場景用的 scnFade 撞名）
-function scnLeave(s, now){ if (!s.wasOn) return; s.wasOn = 0; mobFade(s.mobs.filter(m => !m.kt && !m.fl && !m.boss && (!m.born || now - m.born > 400)).map(m => ({ type:m.type, x:m.x, y:m.y, ph:m.ph, left:m.ph > 3 })), now);
+function scnLeave(s, now){ if (!s.wasOn) return; s.wasOn = 0; if (s.w) { wqHold(s, now); s.mobs = []; s.built = 0; s.tg = null; return; }   /* §演-7：剩下的怪留在原地 */ mobFade(s.mobs.filter(m => !m.kt && !m.fl && !m.boss && (!m.born || now - m.born > 400)).map(m => ({ type:m.type, x:m.x, y:m.y, ph:m.ph, left:m.ph > 3 })), now);
   if (zoneOpen(s.z) && cellOf(s.z) === (s.c || 0)) { try { mons.filter(m => m.z === s.z).forEach(m => respawn(m, 1)); } catch (e) {} } else AMB_IN = { z:s.z, c:s.c || 0, t:now }; }
 function scnTick(dt, now){
   try {
     const h = H(); if (SCN && SCN.t === 'rescue' && h.act === 'mission' && h.mission && heroHidden(h) && SCN.key === (h.mission.id || 0) + '|' + h.mission.n) { SCN.off = 1; return; }   // v21.94：他進小屋、睡帳篷，被救的人還在原地
-    if (!scnHas(h)) { if (SCN && !offline) { const z0 = SCN.z; scnLeave(SCN, now); try { mons.filter(m => m.z === z0).forEach(m => respawn(m, 1)); } catch (e) {} } SCN = null; return; }   // v21.05：任務結束，那一層的怪淡入（不閃現）
-    const o = h.mission, key = (o.id || 0) + '|' + o.n; if (!SCN || SCN.key !== key) SCN = scnMake(h);
+    if (!scnHas(h)) { if (SCN && !offline) { const z0 = SCN.z, w0 = SCN.w; scnLeave(SCN, now); if (!w0) try { mons.filter(m => m.z === z0).forEach(m => respawn(m, 1)); } catch (e) {} } SCN = null; return; }   // v21.05：任務結束，那一層的怪淡入（不閃現）
+    const o = h.mission, key = (o.id || 0) + '|' + o.n; if (!SCN || SCN.key !== key) { if (SCN && SCN.w && !offline) scnLeave(SCN, now); SCN = scnMake(h); } SCN.w = wqOn(o) ? 1 : 0; wqBack(h, o);
     if (!scnOn(h)) { scnLeave(SCN, now); SCN.off = 1; SCN.rv = null; /* §F4-找：翻到一半收工，那一處明天重翻 */ const L0 = h.mission.lv;   // v21.94（開發者 12/15「修」）：救援收工過夜，被救的人留在原地等他（原本整個不見，隔天又冒出來）；重新整理後也擺回去
-      if (SCN.t === 'rescue' && !SCN.vic && L0 && !L0.done) { const F = stageArr(SCN, h.mission)[1]; SCN.vic = [L0.ph && L0.vx != null ? L0.vx : F - (L0.dir || 1) * 16, SCN.sy]; }
+      if (SCN.t === 'rescue' && !SCN.vic && L0 && !L0.done && !(L0.w && L0.ph)) { const F = stageArr(SCN, h.mission)[1]; SCN.vic = [L0.ph && L0.vx != null ? L0.vx : F - (L0.dir || 1) * 16, SCN.sy]; }
       return; } if (SCN.off) SCN.mobs.forEach(m => { if (!m.kt && !m.boss) m.born = now; }); SCN.off = 0; SCN.wasOn = 1;   // v17.7：收工、紮營時演出暫停；v21.99：隔天回來，站著的怪淡入
     const s = SCN, f = scnFrac(h), lose = o.win === 0, run = !S.paused && !(typeof hmOn === 'function' && hmOn()) /* §D4-5 */; s.f = f; s.back = s.t === 'escort' && lose && !!(o.lv && o.lv.done) && !(o.res && o.res.nd); s.down = lose && f > .86 && !s.back;   // v18.31：護送撤退時護著篷車往回跑（瀕死還是倒下）
     const sdt = o.lv ? dt * Math.max(1, Math.min(G_MUL || 1, 10)) : dt, gm = o.lv ? Math.max(1, Math.min(G_MUL || 1, 10)) : 1;   // v18.11：當場打的任務，怪物走路跟著遊戲速度（不然 3 倍速時一天打不了幾隻）
     s.mobs = s.mobs.filter(m => (!m.kt || now - m.kt < (m.boss ? 2700 : 1150)) && (!m.fl || now - m.fl < 1400));   // v17.45：魔王倒得久一點；v17.107：逃走的 1.4 秒後消失
     s.mobs.forEach(m => { if (m.fl && now > m.fl && run) { m.x += m.fd * 42 * dt; m.vx = m.fd; } });
+    if (wqLead(o) && run) wqLeg(s, h, o, now);   // §演-7：帶人回來，走到哪一層就換哪一層的怪
     const alive = s.mobs.filter(m => !m.kt && !m.fl), hx = h.x, hy = h.y, gap = scnGap(s);
     // 護送：貨車照進度往前走
     if (s.t === 'escort' && o.lv) {   // v21.99（開發者 12/15「護送任務則是依照馬車移動的距離算進程，而勇者負責將馬車前進路線的怪清除」）：篷車自己照固定速度往前走，前面路上有怪就停，他把怪清掉再走；進度＝篷車走了多遠，走到終點就完成
@@ -3830,7 +3835,7 @@ function scnTick(dt, now){
       const e = s.R[0] + 12; s.vicDead = o.lv.done && !o.win; s.phase = o.lv.done && o.win ? 1 : 0;
       if (s.vicDead) {   // 失敗：一半機率有路過的冒險者幫忙救走（o.saved，結算時照這個算）
         if (o.saved == null) o.saved = chance(.5); s.saved = o.saved; if (!s.vic) s.vic = [s.sx + 30, s.sy];
-        if (s.saved) { s.svT = s.svT || now; const t = (now - s.svT) / 1000 * gm; if (!s.fled) { s.fled = 1; alive.forEach(m => { m.fl = now; m.fd = m.x >= s.vic[0] ? 1 : -1; }); }
+        if (s.saved) { s.svT = s.svT || now; const t = (now - s.svT) / 1000 * gm; if (!s.fled) { s.fled = 1; if (!wqOn(o)) /* §演-7：剩下的怪留在原地 */ alive.forEach(m => { m.fl = now; m.fd = m.x >= s.vic[0] ? 1 : -1; }); }
           if (t < 2) { s.pb = [e - 20 + (s.vic[0] - 14 - (e - 20)) * t / 2, s.sy]; s.vicMv = false; } else if (t > 2.4) { s.vicUp = 1; s.vicMv = run && s.vic[0] > e - 30; if (s.vicMv) s.vic[0] -= 20 * sdt; s.pb = [s.vic[0] - 14, s.sy]; } } }
       else stageRescue(s, h, o, now, sdt, run); }   // v21.05（演-3）
     else if (s.t === 'rescue') { s.phase = f < .5 ? 0 : 1; if (s.phase) { const k = Math.min(1, (f - .5) * 2), e = [s.R[0] + 12, s.sy]; s.vic = [s.sx + (e[0] - s.sx) * k - 14, s.sy]; } else s.vic = [s.sx + 30, s.sy]; }
@@ -3853,6 +3858,7 @@ function scnTick(dt, now){
     if (L) stageAim(s, h, o, now);   // v21.99：打最近的那隻
     const live = s.mobs.filter(m => !m.kt && !m.fl); let tg = L ? live.find(m => m.fi === L.fi) || null : live.sort((a, b) => Math.abs(a.x - hx) - Math.abs(b.x - hx))[0] || null;
     if (tg && L && s.t === 'guard' && !tg.go) tg = null;   // 守衛：還站在原地的怪不去打
+    if (L && L.w && (L.endWait || L.done)) tg = null;
     s.tg = tg;
     // 每回合（約 1 秒）：勇者揮一次；進度到了這一下就打倒；越危險越常被反擊
     const reach = tg && Math.abs(Math.abs(hx - tg.x) - gap) < 6 && Math.abs(hy - (tg.y + 4)) < 6 && !(tg.born && now - tg.born < 500);
@@ -3913,8 +3919,9 @@ function drawScene(now, view){
         if (!L.ph) { drawSprite(ctx, p, x, y, false, now, { moving:false, left:true, crouch:true, noEmo:true }); pR2(x - 5, y - 9, 10, 1, '#763b36'); pR2(x - 5, y - 7, 10, 1, '#763b36'); }
         else drawSprite(ctx, p, x, y, false, now, { moving:false, left:true, crouch:true, noEmo:true }); }   // 救出來了：坐在原地休息，等他明天來
       return; }
-    if (s.prop && !s.farm && s.z <= 2 && ART.wild && (s.prop === 'field' || s.prop === 'ruins')) drawRideSpr(ctx, s.prop === 'field' ? 'field' : 'pillar', s.sx, V_ROAD - 2 + (s.dy || 0), false);   // v17.40：新風格
-    else if (s.prop && !s.farm) drawBld(ctx, s.prop, s.sx - 22, V_ROAD - 31 + (s.dy || 0), 44, 30, 'day');   // 田、遺跡等放在路邊，不擋路
+    const b0 = s.lg || s;   // §演-7：帶人走到上面的層了，路邊的東西還是在原本那層
+    if (s.prop && !s.farm && b0.z <= 2 && ART.wild && (s.prop === 'field' || s.prop === 'ruins')) drawRideSpr(ctx, s.prop === 'field' ? 'field' : 'pillar', s.sx, V_ROAD - 2 + (b0.dy || 0), false);   // v17.40：新風格
+    else if (s.prop && !s.farm) drawBld(ctx, s.prop, s.sx - 22, V_ROAD - 31 + (b0.dy || 0), 44, 30, 'day');   // 田、遺跡等放在路邊，不擋路
     if (s.t === 'probe') s.pts.forEach((p, i) => { if (i < s.found) { ctx.fillStyle = 'rgba(111,207,151,.9)'; ctx.fillRect(p[0] - 1, p[1] - 3, 3, 3); return; }
       const a = .5 + .5 * Math.sin(now / 220 + i); ctx.fillStyle = `rgba(159,208,255,${a})`;
       ctx.fillRect(p[0] - 1, p[1] - 5, 2, 6); ctx.fillRect(p[0] - 3, p[1] - 3, 6, 2);
@@ -3922,11 +3929,11 @@ function drawScene(now, view){
     const cfa = s.fadeT ? Math.max(0, 1 - (now - s.fadeT) / 850) : 1, ga0 = ctx.globalAlpha;   // v22.39：篷車（和坐車的朋友）到終點後淡出
     if (s.t === 'escort' && s.cart && !s.fav) { ctx.globalAlpha = ga0 * cfa; drawRideSpr(ctx, 'wagon_' + (!s.cartMv ? 0 : Math.floor(now / 170) % 4), s.cart[0], s.cart[1] + 1, !!s.back); ctx.globalAlpha = ga0; }   /* 撤退時篷車掉頭 */   // v17.91：棕馬拉的篷車
     if (s.examiner) { pxPerson(s.sx - 34, s.sy, '#3f6ea0', 2, now); scnFlag(s.sx - 26, s.sy, '#5a96dc', now); }   // 公會考官
-    if (s.fav) { const n = npc(s.fav); if (n && n.alive) { const p = s.t === 'escort' && s.cart ? [s.cart[0] - 2, s.cart[1] + 2] : [s.sx - 22, s.sy + 2]; const fa = s.t === 'escort' ? cfa : 1; ctx.globalAlpha = ga0 * fa; drawSprite(ctx, n, p[0], p[1], false, now, { moving:s.t === 'escort' && !!s.cartMv, left:false }); ctx.globalAlpha = ga0; } }   // 拜託的村民（護送到了一起淡出）
+    if (s.fav) { const n = npc(s.fav); if (n && n.alive) { const p = s.t === 'escort' && s.cart ? [s.cart[0] - 2, s.cart[1] + 2] : [s.sx - 22, b0.sy + 2]; const fa = s.t === 'escort' ? cfa : 1; ctx.globalAlpha = ga0 * fa; drawSprite(ctx, n, p[0], p[1], false, now, { moving:s.t === 'escort' && !!s.cartMv, left:false }); ctx.globalAlpha = ga0; } }   // 拜託的村民（護送到了一起淡出）
     if (s.t === 'rescue' && s.vic && !(H().dlv && H().dlv.k === 'rescue')) { const [x, y] = s.vic,   /* v22.05：開始帶人走之後改由 drawDlv 畫 */ key = '#59a8ff|3', p = PXP[key] || (PXP[key] = { seed:'px' + key, name:'', sex:'f', age:22, _cloth:'#59a8ff' });   // v17.91：Kenney 村民
       if (s.vicDead && !s.saved) drawSprite(ctx, p, x, y, true, now, { moving:false, left:true, noEmo:true });   // v18.32：沒救成功
       else if (s.vicDead && s.vicUp) drawSprite(ctx, p, x, y, false, now, { moving:!!s.vicMv, left:true, noEmo:true });   // 被路人救走
-      else if (!s.phase) { drawSprite(ctx, p, x, y, false, now, { moving:false, left:true, crouch:true, noEmo:true }); pR2(x - 5, y - 9, 10, 1, '#763b36'); pR2(x - 5, y - 7, 10, 1, '#763b36');   // 坐在地上、身上兩圈繩子
+      else if (!s.phase) { drawSprite(ctx, p, x, y, false, now, { moving:false, left:true, crouch:true, noEmo:true }); if (!(H().mission && H().mission.lv && H().mission.lv.ph)) { pR2(x - 5, y - 9, 10, 1, '#763b36'); pR2(x - 5, y - 7, 10, 1, '#763b36'); }   // 坐在地上、身上兩圈繩子（已經鬆綁的不畫）
         if (Math.floor(now / 1600) % 2 === 0) emoAt('驚訝', x, y - 18, now % 1600); }
       else drawSprite(ctx, p, x, y, false, now, { moving:H().mission && H().mission.lv ? !!s.vicMv : !s.down && !S.paused, left:true, noEmo:true }); }   // 救出來：跟在勇者後面走
     if (s.t === 'rescue' && s.saved && s.pb) { const k2 = '#c8a040|5', q = PXP[k2] || (PXP[k2] = { seed:'px' + k2, name:'', sex:'m', age:30, _cloth:'#c8a040' }); drawSprite(ctx, q, s.pb[0], s.pb[1], false, now, { moving:!s.vicUp || !!s.vicMv, left:!!s.vicUp, noEmo:true }); }   // v18.32：路過的冒險者
