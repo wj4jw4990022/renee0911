@@ -36,7 +36,7 @@ const bqLzGone = b => { const z = S.lz; return !z || z.day !== dk() || z.bid !==
 function bqAuto(q, log){
   const h = H(); if (!h) return;
   if (mealQ(q)) { if (!log) mealUnask(q); return; }   // §I2-3 v23.06 第二輪第 3 條（方絢選「沒回就當作沒這回事」）：早餐那題不管從哪個出口收，都不替你選、不扣錢、不寫紀錄、不講反應；沒冒出來就收的（太晚、頭上有別的泡泡）不算問過
-  let pk = ''; if (q.key === 'daily') try { const d = DQ.find(x => x.id === (q.data || {}).id), k = d && (typeof d.def === 'function' ? d.def(h) : d.def); pk = String(q.opts[k] || '').replace(/（.*?）$/, ''); } catch (e) {}   // 他自己會選的那個（先看好，選完狀態會變）
+  let pk = ''; if (q.key === 'daily') try { const d = DQ.find(x => x.id === (q.data || {}).id), k0 = d && (typeof d.def === 'function' ? d.def(h) : d.def), k = d && d.id === 'rain' && !q.data.v && k0 === 2 ? 1 : k0; /* 舊存檔的下雨題：休息在第二個 */ pk = String(q.opts[k] || '').replace(/（.*?）$/, ''); } catch (e) {}   // 他自己會選的那個（先看好，選完狀態會變）
   if (log && q.key === 'daily') qLog(q);   // 問的那句也補進訊息列，才知道他決定的是哪件事
   const w0 = h.lzWant; TALKN++; try { (QH[q.key] || (() => {}))(-1, q.data || {}); } catch (e) { console.error(e); } finally { TALKN--; }
   if (h.lzWant && h.lzWant !== w0) h.lzWant.own = 1;   // 你沒回、他自己決定的：算他自己挑的（map.js lzTick 家裡出事會改散步）

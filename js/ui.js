@@ -292,6 +292,9 @@ const qTot = q => qMs(q);
 function optCost(t){ const m = String(t).match(/^花\s*([\d,]+)\s*金/) || String(t).match(/^付罰金\s*([\d,]+)/) || String(t).match(/([\d,]+)\s*金）?$/) || String(t).match(/（(?:事務所出\s*)?([\d,]+)）$/);   /* v21.92：「包大包的（事務所出 300）」也要認得出價錢 */ return m ? +m[1].replace(/,/g, '') : 0; }
 // 問的那句寫了價錢（例：「可以拿去磨嗎？（80 金）」），第一個回答就是答應花錢的那個
 const optPoor = (t, q, i) => { const c = optCost(t) || (q && i === 0 && !/金/.test(t) ? optCost(q.text) : 0); return c > 0 && c > (S.gold || 0); };   // v21.17：不花錢的選項永遠不灰（錢是負的時候也一樣）
+// §I7-5（方絢 12/23 看草圖選）：小問題的按鈕：說的話一行，價錢這種看得到的事實放下面小字
+const OPT_SUB = { '先借你，從薪酬扣':['先借你', '之後從薪酬扣'] };
+function optBx(t){ if (OPT_SUB[t]) return OPT_SUB[t]; const m = String(t).match(/^([^（]+?)（([^（）]*\d[^（）]*)）$/); return m ? [m[1], m[2]] : [optTx(t)[0], '']; }
 function optTx(t){ const m = String(t).match(/^([^（]+?)（([^（）]+)）$/); if (!m) return [t, '']; return /\d/.test(m[2]) ? [m[1] + '・' + m[2], ''] : [m[1], m[2]]; }
 // v20.83（開發者 12/7 選「他停下、頭上冒！、說一句開場，選項才浮上來」）：他自己問的題，先「！」→ 開場一句 → 1.3 秒後才出選項（大事、劇場、旁白題照舊）
 const QI = { q:null, t:0, line:'' }, QI_MS = 1300, QI_LINES = ['老闆，問你一下——', '欸，老闆——', '老闆，有件事……', '那個……老闆？', '老闆，你聽我說——'];
@@ -304,11 +307,11 @@ function renderReplies(){
     { if (QI.q !== q) { QI.q = q; QI.t = -1e9; try { if (!offline && !BIG_Q.has(q.key) && !(typeof DR !== 'undefined' && DR)) { $('alerts').classList.remove('open'); $('bell').classList.remove('open'); if ($('app').classList.contains('chatx')) $('chX').click(); } } catch (e) {}   /* v21.26（試玩報告）：有人問你話時，待辦、紀錄自己收起來，不擋選項 */   // v20.85：別人來找你的，也先讓他走進經紀人列的圖裡，選項才出來
         if (!offline && (!q.text.startsWith('（') || (w && !w.hero && w.p)) && !BIG_Q.has(q.key) && !(typeof DR !== 'undefined' && DR)) { QI.t = performance.now(); QI.line = pick(QI_LINES); setTimeout(() => { try { if (S.q === q) renderReplies(); } catch (e) {} }, QI_MS + 30); } }
       if (qIntro(q)) { if (bx) { bx.hidden = true; bx.innerHTML = ''; } $('app').classList.remove('asking'); return; } }
-    const sys0 = q.text.startsWith('（'), tot = qTot(q), rem = q.rem ?? tot, n = q.opts.length + 1, cols = n <= 4 ? n : 3;
+    const sys0 = q.text.startsWith('（'), tot = qTot(q), rem = q.rem ?? tot, n = q.opts.length + 1, cols = n <= 3 ? n : 2;   /* 方絢 12/23：一排最多兩顆，「不說話」落單就自己一排；三顆以下照舊一排 */
     if (bx) { bx.className = 'qbox' + (w && w.p ? '' : ' np');
       const sd = q.key === 'story' && q.data ? q.data : null;   // v21.20（故-2-3 甲）：故事線現場提問：加「○○傳來訊息」和金色故事線標籤；他不肯的選項變灰
       bx.innerHTML = `${w && w.p ? `<span class="qbp">${pimg(w.p)}</span>` : ''}${w ? `<b class="qbn">${esc((w.t || '') + w.n)}${sd && w.hero ? '<small class="qbsm">傳來訊息</small>' : ''}</b>` : ''}${sd ? `<b class="qbst">${typeof stImg === 'function' ? stImg('名單', 14) : ''}${esc(sd.st)}</b>` : ''}<div class="qbt">${esc(sys0 ? q.text.replace(/^（|）$/g, '') : q.text)}</div>
-        <div class="qbo" style="grid-template-columns:repeat(${cols}, minmax(0, 1fr))">${q.opts.map((o, i) => { const pr = optPoor(o, q, i), nr = sd && sd.no ? sd.no[sd.idx[i]] : ''; return `<button class="pb${pr || nr ? ' qpoor' : ''}" data-a="${i}" ${pr || nr ? 'disabled' : ''}>${esc(optTx(o)[0])}${pr ? '<small>錢不夠</small>' : nr ? `<small>${esc(nr)}</small>` : q.key === 'nego' && i === 1 ? '<small style="display:block">這一週<br>沒有收入</small>' /* 方絢 12/22（第二階段試跑第 18 條） */ : ''}</button>`; }).join('')}<button class="pb q0" data-a="-1">不說話</button></div>
+        <div class="qbo${cols === 2 && n > 2 ? ' q2' : ''}" style="grid-template-columns:repeat(${cols}, minmax(0, 1fr))">${q.opts.map((o, i) => { const pr = optPoor(o, q, i), nr = sd && sd.no ? sd.no[sd.idx[i]] : ''; return `<button class="pb${pr || nr ? ' qpoor' : ''}" data-a="${i}" ${pr || nr ? 'disabled' : ''}><span>${esc(optBx(o)[0])}</span>${optBx(o)[1] ? `<small class="qs">${esc(optBx(o)[1])}</small>` : ''}${pr ? '<small>錢不夠</small>' : nr ? `<small>${esc(nr)}</small>` : q.key === 'nego' && i === 1 ? '<small class="qs">那一週沒有收入</small>' /* 方絢 12/22（第二階段試跑第 18 條） */ : ''}</button>`; }).join('')}<button class="pb q0${cols === 2 && n % 2 ? ' qw' : ''}" data-a="-1">不說話</button></div>
         <div class="qbtm"><i id="qBar" style="width:${rem / tot * 100}%"></i></div><b id="qCd" hidden></b>`;   // 開發者 12/8 選金黃按鈕、「不說話」淡灰；倒數變成框底一條細線
       bx.hidden = false;
       bx.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const a = +b.dataset.a, nt = a >= 0 && q.opts[a] != null ? optTx(q.opts[a])[1] : ''; answer(a, a < 0); if (nt) toast(nt); }); }
