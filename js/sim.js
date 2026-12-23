@@ -1990,7 +1990,7 @@ function yearAwards(){
   const gain = [S.fame - y.f0, ...S.rivals.map((r, i) => r.fame - (y.r0[i] || 0))];
   const agN = i => i === 0 ? '你的事務所' : S.rivals[i - 1].n, rvHero = i => { const x = npc(i ? 'rival2' : 'rival'); return x && x.alive ? x.name : '對手的勇者'; };
   const nom = stageOf() >= 1, NO = '（未入圍）', aw = [];   // v17.20：事務所到「地方」階段才會入圍
-  const harsh = ab >= 55 || y.hurt >= 4, hush = !offline && (nom || harsh); if (hush) awHold(1);   // §H6：頒獎畫面會出來的時候，這一段寫的訊息先收著，看完最後一個獎才寫（feel5.js）
+  const harsh = ab >= 55 || y.hurt >= 4, hush = !offline && (nom || harsh); if (hush) awHold(1);   // §名-3：頒獎畫面會出來的時候，這一段寫的訊息先收著，看完最後一個獎才寫（feel5.js）
   const rvTop = Math.max(0, ...gain.slice(1)), rvBest = gain.slice(1).indexOf(rvTop) + 1;
   // 最佳事務所：比今年名聲漲幅
   const bi = gain.indexOf(Math.max(...gain)), agWin = nom && bi === 0;

@@ -180,7 +180,7 @@ function f5AucStage(sold){ const A = S.auc, L = A.lots[A.i], N = [S.rivals[0].n,
 .f5s{visibility:hidden}.f5s.on{visibility:visible;animation:f5up .25s}@keyframes f5up{0%{transform:translateY(8px)}100%{transform:none}}
 .f5l{position:absolute;left:5px;top:5px;display:flex;gap:4px;line-height:0}.f5l .pb{padding:2px;background-color:#fbf0d2}.f5l img{width:20px;height:20px;image-rendering:pixelated}.f5h .f5b{top:19%;left:35%}#mission .auc3 [data-ab=next]{grid-column:1/-1}.f5h .f5b small{font-size:12px;margin-left:6px}#mission .aug.f5g>div{padding:3px 2px}#mission .aug.f5g b{font-size:15px}.f5l .on{box-shadow:0 0 0 3px #f7c94a}`; document.head.appendChild(st); }
 
-// ---------- 四、接到真正的事件 §H3-演 §H8-演 §H6-演 ----------
+// ---------- 四、接到真正的事件 §H2-演 §H3-5-演 §名-3 ----------
 // 升格、蓋好：事情當下就算（報酬、房間馬上生效），只有訊息等演完才寫。記在 S.f5P（重新整理不會不見）；演完、按跳過、太久沒機會演、離線回來，都會寫出來，而且只寫一次
 const F5_KS = ['rank', 'built'];
 Object.assign(LFE_TTL, { rank:3, built:2 });
