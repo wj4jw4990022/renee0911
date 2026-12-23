@@ -60,12 +60,12 @@ const examNeed = i => i < 3 ? 0 : i - i % 3;   // 這一級所在階段的考核
 // 升級要的其他條件都到了之後，他下一次開通新的一層（藤蔓長出來）或打倒守門開了下一區，就算考過。全部都開完了就在月底直接算過
 const examDue = () => { const nx = rankOf() + 1; return nx < RANKS.length && examLv(nx) && rankOk(nx) && (S.exam || 0) < nx ? nx : 0; };
 function examByOpen(where){ const nx = examDue(); if (!nx) return; const r0 = rankOf(); S.exam = nx; S.examCd = 0; const r1 = rankOf(); addFame(30 + nx * 15);
-  if (r1 > r0) { ev('good', '晉升', `${where ? where + '，' : ''}公會認可了實力：通過升格考核！你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`); if (r1 >= UNLOCK.legend) S.legend = 1; try { $('dOffice').classList.add('on'); } catch (e) {} }
+  if (r1 > r0) { rkEv(`${where ? where + '，' : ''}公會認可了實力：通過升格考核！你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`, r0); if (r1 >= UNLOCK.legend) S.legend = 1; try { $('dOffice').classList.add('on'); } catch (e) {} }
   else ev('good', '考核通過', `${where ? where + '，' : ''}公會認可了實力：通過升格考核`);
   logLife('通過升格考核'); if (!offline && r1 > r0) { const tell = () => { if (typeof GWIN !== 'undefined' && GWIN) { setTimeout(tell, 500); return; } gladSay('考核過了！事務所要升格了！'); }; setTimeout(tell, 2500); } }   /* 勝利畫面演完才說，不然頭上那句會被收掉 */   // 檢查員 12/16：晚一點講，不跟開路那句疊在一起
 const rankOf = () => { let r = 0; for (let i = 1; i < RANKS.length; i++) { if (rankOk(i) && (S.exam || 0) >= examNeed(i)) r = i; else break; } return r; };   // 王都經紀公司以上：旗下勇者要打倒過魔王
 const unlockMsg = r => r >= RANKS.length - 1 ? '。這是一個經紀人能走到的最高處' : `，委託報酬變高了${rkOpen(r) ? `，還開了：${rkOpen(r)}` : ''}`;   // v21.86：跟等級小卡用同一份（office9.js 的 RK_OPEN）
-function addFame(v){ if (v > 0 && S.vault && S.vault.medal) v *= 1 + .05 * S.vault.medal.lv; if (v > 0 && typeof stT === 'function' && stT('noble', 0)) v *= 1.1;   /* v19.9：王國勳章 */ if (typeof pfAdd === 'function') pfAdd(PF_WHO || H(), v); const r0 = rankOf(); S.fame = Math.max(0, S.fame + v); const r1 = rankOf(); if (r1 > r0) { ev('good', '晉升', `你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`); if (r1 >= UNLOCK.legend) S.legend = 1; $('dOffice').classList.add('on'); } }
+function addFame(v){ if (v > 0 && S.vault && S.vault.medal) v *= 1 + .05 * S.vault.medal.lv; if (v > 0 && typeof stT === 'function' && stT('noble', 0)) v *= 1.1;   /* v19.9：王國勳章 */ if (typeof pfAdd === 'function') pfAdd(PF_WHO || H(), v); const r0 = rankOf(); S.fame = Math.max(0, S.fame + v); const r1 = rankOf(); if (r1 > r0) { rkEv(`你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`, r0); if (r1 >= UNLOCK.legend) S.legend = 1; $('dOffice').classList.add('on'); } }
 function affAdd(id, v){ const n = npc(id); if (!n || !n.alive) return; const b = n.aff; if (n.role === 'victim' && v > 0) return;
   if (v > 0 && n.role !== 'rival') v *= (.7 + .6 * hx(H(), 'X')) * compat(H(), n);   // 外向的人交朋友快，合得來的人好得快
   n.aff = clamp(n.aff + v, 0, H().record && v > 0 ? Math.max(b, 60) : 100);
@@ -1431,7 +1431,7 @@ function resolveAg(){
     const r = ratio(h, misD(o)) * compMul(o.comp), d = danger(r), p = Math.min(.99, winP(r) + (typeof entrustP === 'function' ? entrustP(h) : 0));
     if (o.ag === 'border') { h.burn = clamp((h.burn || 0) + 25, 0, 100); adj('stress', 15); }
     if (o.ag === 'exam' && (S.exam || 0) >= (o.exam || 0)) { if (winOf(o, p)) { compAfter(o, true, d.i); pay(); } setAct('rest'); return; }   // 檢查員 12/16：舊存檔的考核任務，開路時已經算過了 → 只拿報酬、不再通知
-    if (o.ag === 'exam' && winOf(o, p)) { compAfter(o, true, d.i); pay(); { const r0 = rankOf(); S.exam = o.exam; const r1 = rankOf(); if (r1 > r0) { ev('good', '晉升', `通過考核！你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`); $('dOffice').classList.add('on'); } else ev('good', '考核通過', `通過升格考核，名聲和代表作夠了就會升格`); } gainExp(ZONES[o.z].exp * 6); adj('mood', 15); logLife(`通過升格考核「${o.n.replace('升格考核：', '')}」`); gladSay(pickS(['考核過了！事務所要升格了！', '通過了……手還在抖'])); setAct('rest'); return; }
+    if (o.ag === 'exam' && winOf(o, p)) { compAfter(o, true, d.i); pay(); { const r0 = rankOf(); S.exam = o.exam; const r1 = rankOf(); if (r1 > r0) { rkEv(`通過考核！你的事務所升格為「${RANKS[r1][1]}」${unlockMsg(r1)}`, r0); $('dOffice').classList.add('on'); } else ev('good', '考核通過', `通過升格考核，名聲和代表作夠了就會升格`); } gainExp(ZONES[o.z].exp * 6); adj('mood', 15); logLife(`通過升格考核「${o.n.replace('升格考核：', '')}」`); gladSay(pickS(['考核過了！事務所要升格了！', '通過了……手還在抖'])); setAct('rest'); return; }
     if (o.ag === 'exam') { S.examCd = S.day + 6; ev('bad', '考核失敗', `「${o.n}」沒有通過；之後開通新的一層或新的一區就算過`); }   // v22.46
     if (o.ag !== 'exam' && winOf(o, p)) { compAfter(o, true, d.i); pay(); gainExp(ZONES[2].exp * 4 * (o.baseDays || o.days)); adj('mood', 10 + dw(h, 'status') * 10); ev('good', '事務所任務', `「${o.n}」完成！事務所名聲 +${o.fame}`); if (d.i === 2) logLife(`完成九死一生的事務所任務「${o.n}」`); say(d.i === 2 ? L('agWinHard') : L('agWin')); }
     else { remember('used', { n:o.n }); compAfter(o, false, d.i);
@@ -1990,6 +1990,7 @@ function yearAwards(){
   const gain = [S.fame - y.f0, ...S.rivals.map((r, i) => r.fame - (y.r0[i] || 0))];
   const agN = i => i === 0 ? '你的事務所' : S.rivals[i - 1].n, rvHero = i => { const x = npc(i ? 'rival2' : 'rival'); return x && x.alive ? x.name : '對手的勇者'; };
   const nom = stageOf() >= 1, NO = '（未入圍）', aw = [];   // v17.20：事務所到「地方」階段才會入圍
+  const harsh = ab >= 55 || y.hurt >= 4, hush = !offline && (nom || harsh); if (hush) awHold(1);   // §H6：頒獎畫面會出來的時候，這一段寫的訊息先收著，看完最後一個獎才寫（feel5.js）
   const rvTop = Math.max(0, ...gain.slice(1)), rvBest = gain.slice(1).indexOf(rvTop) + 1;
   // 最佳事務所：比今年名聲漲幅
   const bi = gain.indexOf(Math.max(...gain)), agWin = nom && bi === 0;
@@ -2011,14 +2012,15 @@ function yearAwards(){
   { const pal = nom && S.day - (h.joined ?? h.born) >= 36 && h.trust >= 85 && !(S.prom || []).some(p => p.st === 2);   // v19.11（名-3）：最佳搭檔
     aw.push(['年度最佳搭檔', pal, pal ? `${agName()}＆${h.name}` : '從缺']); if (pal) { adj('trust', 5); logLife(`和${agName()}獲選「年度最佳搭檔」`); } }
   // 最操事務所（不名譽）：沒入圍也會被點名
-  const harsh = ab >= 55 || y.hurt >= 4; aw.push(['年度最操事務所', harsh, harsh ? '你的事務所' : agN(1 + (chance(.5) ? 1 : 0)), 1]);
+  aw.push(['年度最操事務所', harsh, harsh ? '你的事務所' : agN(1 + (chance(.5) ? 1 : 0)), 1]);
   if (harsh) { repAdd(-6, '被選為「年度最操事務所」'); adj('trust', -5); adj('mood', -5); }
   const won = aw.filter(a => a[1] && !a[3]).length;
   S.awHist = S.awHist || []; S.awHist.push({ y:Y, won, harsh, hero:h.name, nom });
   ev(won ? 'good' : harsh ? 'bad' : 'warn', '年度大賞', nom ? `第 ${Y} 年勇者大賞：你的事務所拿下 ${won} 座${harsh ? '，還被選為「年度最操事務所」' : ''}` : `第 ${Y} 年勇者大賞：事務所還沒打進地方圈，沒有入圍${harsh ? '，卻被選為「年度最操事務所」' : ''}`);
   news('', `第 ${Y} 年勇者大賞揭曉`);
   if (nom && typeof bigQueue === 'function') bigQueue(10, { force:1, flags:[won ? '得獎' : '落選'], vi:won ? 0 : 1 });   // v19.15：頒完回事務所聊
-  if (!offline && (nom || harsh)) { say(harsh ? pickS(['「最操事務所」……老闆，大家都知道了喔', '被頒這種獎，我出門都不好意思']) : won >= 2 ? pickS(['今年真的是我們的一年！', '拿了好多獎，好不真實']) : won ? '有拿到獎，真好' : pickS(['今年什麼都沒拿到……', '明年再來吧']));
+  awHold(0);
+  if (hush) { awTell(harsh ? pickS(['「最操事務所」……老闆，大家都知道了喔', '被頒這種獎，我出門都不好意思']) : won >= 2 ? pickS(['今年真的是我們的一年！', '拿了好多獎，好不真實']) : won ? '有拿到獎，真好' : pickS(['今年什麼都沒拿到……', '明年再來吧']));
     if (typeof awardShow === 'function') awardShow(aw); else openPop(`${nom ? '' : '<div class="f14 mu">事務所升到「地方」階段才會入圍</div>'}
       ${pList(aw.map(a => `<div class="prw">${a[1] && a[3] ? IC('驚嘆', 2) : IC('代表作', 2, !a[1])}<div>${esc(a[0])}</div><b class="${a[1] ? (a[3] ? 'cr' : 'cg') : 'mu'}">${esc(a[2])}</b></div>`))}
       ${pSec('排程', '這一年')}<div class="ptls">${[['任務', y.mis, '委託'], ['事務所', y.ag, '事務所任務'], ['跟拍', y.show, '通告'], ['生病', y.hurt, '重傷'], ['心情', Math.round(am), '平均心情'], ['壓力', Math.round(ab), '平均倦怠']].map(([ic, v, n]) => pTile(IC(ic, 2), `<b>${v}</b>`, TIPA(ic, n, `這一年${n}：${v}`))).join('')}</div>`,

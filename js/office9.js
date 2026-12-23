@@ -15,9 +15,9 @@ function facPop(k){ const l = facLv(k), O = OFFICE[k], mx = officeMax(k), c = of
     <div class="pb ofc mtb"><div><span>現在</span><b>${l ? O.d[l - 1] : '還沒蓋'}</b></div>${nx ? `<div><span>下一級</span><b>${O.d[l]}</b></div><div><span>升級</span><b>${fmt(c)} 金・施工 ${buildDays(l + 1)} 週（這段不能用）</b></div>` : `<div><span>下一級</span><b>${lk || (bd ? '施工中' : l >= (O.max || 5) ? '已經最高' : '事務所再升級才能蓋')}</b></div>`}<div><span>維護</span><b>每月 +5 金</b></div></div>
     ${bd ? `<div class="f14 mu bzc">施工中，還要 ${Math.max(1, S.build.until - dk())} 週</div>` : ''}<div class="bzbt"><button class="pb au" data-of="build_${k}" ${nx && !bd && !busy && S.gold >= c ? '' : 'disabled'}>${busy ? '另一間在施工' : l ? `升到 ${l + 1} 級` : '蓋'}</button><button class="pb" data-of="no">先不要</button></div>`, O.n, FAC_IC[k]); }
 function facBuild(k){ const l = facLv(k), c = officeCost(k, l); if (S.build || S.gold < c || l >= officeMax(k)) return;
-  S.gold -= c; finAdd('office', -c); S.build = { k, was:l, to:l + 1, until:dk() + buildDays(l + 1) }; S.office[k] = 0;
+  f5Flush('built', k); S.gold -= c; finAdd('office', -c); S.build = { k, was:l, to:l + 1, until:dk() + buildDays(l + 1) }; S.office[k] = 0;
   ev('good', '施工', `${OFFICE[k].n}開工了（${buildDays(l + 1)} 週），這段時間不能用`); closeMission(); renderAll(); }
-function facTick(){ const b = S.build; if (!b || dk() < b.until) return; S.office[b.k] = b.to; S.build = null; ev('good', '施工', `${OFFICE[b.k].n}${b.to > 1 ? `升到 ${b.to} 級` : '蓋好了'}：${OFFICE[b.k].d[b.to - 1]}`); }
+function facTick(){ const b = S.build; if (!b || dk() < b.until) return; S.office[b.k] = b.to; S.build = null; bdEv(b.k, b.to, `${OFFICE[b.k].n}${b.to > 1 ? `升到 ${b.to} 級` : '蓋好了'}：${OFFICE[b.k].d[b.to - 1]}`); }   // §H3-演：馬上能用；揭幕演完才寫這一行（feel5.js）
 // ================= 採集工（v22.10 開發者 12/15「依建議」：拿掉助理留下的程式：助理頁、徵人、薪水、臨時吩咐、安全底線） =================
 const scaleK = () => 1 + .1 * ((S.vault && S.vault.mscale) ? S.vault.mscale.lv || 1 : 0);   // v21.49（開發者 12/12 選甲）：商會的金秤改成你自己賣素材多一成，每級再多一成
 // 採集工分地區（開發者 12/15「採集工有分地區」）：各區請當地人；薪水各區不同（約那區一位每月採的東西賣價的一半）

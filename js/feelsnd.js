@@ -3,6 +3,8 @@
 // 每段演出一張時間表 [第幾毫秒, 聲音, 音量, 音高]：演到那裡就響一次。演出停住（開選單、暫停）聲音也停，跳過就不再響。
 Object.assign(SFX_VOL, { rumble:.6, horde:.55, growl:.45, evil_laugh:.5, stomp:.6, smash:.65, cough:.4, nail:.45, chop:.4, tree_fall:.5, clink:.45, boing:.3, toss_up:.35, clap:.35, baby:.35, holy:.4, sword_out:.4, lock:.45, rattle:.4, chomp:.4, cart_bell:.35, party:.35 });
 const FS_Q = {
+  rank:[[3700, 'poof', .7], [8500, 'nail', 1], [9000, 'nail', 1, 1.05], [9500, 'nail', 1, 1.1], [9900, 'office_up', 1], [10200, 'clap', .8]],
+  built:[[4700, 'poof', .6], [5400, 'built', 1], [5700, 'clap', .8]],
   meet:[[0, 'party', .6], [2700, 'boing', .6], [4900, 'party', .6], [5000, 'trust_up', .8], [5600, 'poof', .6, 1.3], [6400, 'poof', .6, 1.1], [7400, 'poof', .6, 1.4], [8300, 'poof', .6, 1.2], [9000, 'poof', .6, 1.3], [9700, 'poof', .6, 1.1]],
   born:[[600, 'baby', .8], [3000, 'trust_up', .7], [6100, 'boing', .6], [8500, 'toss_up', .8], [8900, 'built', .8], [9000, 'clap', .9], [9700, 'baby', .6, 1.12]],
   jobup:[[2900, 'stamp', .35], [4400, 'holy', 1], [6500, 'toss_up', .8, 1.2], [7000, 'lvup', .8], [9000, 'clap', .8], [9100, 'sword_out', .8], [10100, 'hit_slash', 1], [10300, 'office_up', .8], [11600, 'boing', .8]],

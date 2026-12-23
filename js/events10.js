@@ -41,7 +41,7 @@ function auctionTick(h){
   if (offline || moNow() !== 10 || S.aucY === curY() || stageOf() < 3 || !lifeOk(h)) return; const pre = typeof cnAucLots === 'function' ? cnAucLots(h) : null; S.aucY = curY();
   const lots = pre || aucLots(h);
   const bidders = S.rivals.slice(0, 2).map(r => ({ n:r.n, r, mul:rand(1.05, 1.5) + r.fame / Math.max(200, S.fame + r.fame) * .6 })).concat({ n:'神秘買家', mul:rand(1.1, 2) });
-  S.auc = { lots, i:0, cur:lots[0].base, by:null, bidders, log:[], last:{} }; if (!(typeof cnCut === 'function' && cnCut('auction', () => S.auc && aucShow()))) aucShow(); }
+  S.auc = { lots, i:0, cur:lots[0].base, by:null, bidders, log:[], last:{} }; aucShow(); }
 const lotIc = L => L.k === 'set' && L.it ? gearImg(H(), L.it.slot, L.it, 56) : L.k === 'tr' ? treIc(L.v, 3.5) : L.k === 'horse' ? IC('馬', 4) : L.k === 'gold' ? (typeof matImgTag === 'function' ? matImgTag('coin', 56) : IC('金幣', 4)) : typeof matImgTag === 'function' ? matImgTag(L.k === 'cube' ? 'cube' : 's2', 56) : IC('寶物', 4);
 function aucShow(sold){
   aucStop(); $('tipbox').classList.remove('on');   // §E1-5：自己換下一件時，開著的說明框一起收掉
@@ -121,18 +121,8 @@ function raceRun(mode, bet = 2, amt = 300){
     if (t > Math.max(...ents.map(e => e.T)) + .3) { clearInterval(RACE_T); tell(); $('rcGo').disabled = false; } }, 120);
   $('rcGo').onclick = () => { closeMission(); setTimeout(() => e10Pop(`${pList(res.map((e, k) => `<div class="prw">${k < 3 ? IC(['金牌', '銀牌', '銅牌'][k], 2) : `<b class="f16 mu">${k + 1}</b>`}<span class="f16${e.me ? ' cg' : ''}">${esc(e.n)}・${esc(e.hn)}</span><span class="rsp"></span><small class="mu">${e.odds.toFixed(1)} 倍</small></div>`))}${lines.length ? pList(lines.map(t => `<div class="prw"><span class="f14">${esc(t)}</span></div>`)) : ''}<button class="pb tgo" onclick="closeMission()">知道了</button>`, '賽馬大會', '馬'), 40); }; }
 // ================= 年度大賞（K4-6d 甲：舞台一個獎一個獎揭曉） =================
-function awardShow(aw){ const h = H(); let i = 0;
-  const show = () => { const a = aw[i], ag = /事務所/.test(a[0]), pal = /搭檔/.test(a[0]);
-    const nom = ag ? [[S.rivals[0].n, '金獅'], [agName() + '事務所', '你家', 1], [S.rivals[1].n, '銀月']].map(([n, t, me]) => ({ n, t, me, f:me ? `<img class="pimg" src="${faceURL(ME_LOOK)}" alt="">` : IC('事務所', 3) }))
-      : [{ n:(npc('rival') || {}).name || '金獅的勇者', t:'金獅', f:faceOf(npc('rival')) }, { n:h.name, t:'你家', me:1, f:pimg(h) }, { n:(npc('rival2') || {}).name || '銀月的勇者', t:'銀月', f:faceOf(npc('rival2')) }];
-    const winI = a[1] ? 1 : nom.findIndex(x => a[2].includes(x.n.slice(0, 2)) || a[2].includes(x.t)); const wn = a[1] ? (pal ? `${agName()}＆${h.name}` : ag ? agName() + '事務所' : h.name) : a[2];
-    const say0 = a[1] && !a[3] ? `（上台）謝謝大家……<br>最要謝謝的，是${esc(agName())}老闆。` : a[1] && a[3] ? '……老闆，大家都知道了喔' : pickS(['恭喜他們……', '下次一定是我們！', '嗯，明年再來']);
-    e10Pop(`<div class="aws"><div class="pb ns awt">${esc(a[0].replace(/^年度/, ''))}</div>${boom('主持人：得獎的是……', esc(wn) + '！', '', a[3] && a[1] ? 'r' : 'y')}
-      <div class="awp">${nom.map((x, k) => `<div class="${k === winI ? 'lit' : ''}">${x.f}<span class="pb ns ${x.me ? 'me' : ''}">${esc(x.n.slice(0, 6))}・${x.t}</span></div>`).join('')}</div></div>
-      <div class="f14 mu bzc">入圍：等級、做完的案子、武鬥大會名次</div><div class="tbh"><span class="pb ns">${pimg(h)}</span><div class="pb ns">${say0}</div></div>
-      <div class="awd">${aw.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div><div class="f14 mu bzc">第 ${i + 1}／${aw.length} 個獎</div><button class="pb tgo" id="awN">${i < aw.length - 1 ? '下一個獎 ›' : '知道了'}</button>`, `年度大賞・王都大劇院（第 ${curY()} 年）`, '代表作');
-    $('awN').onclick = () => { closeMission(); if (++i < aw.length) setTimeout(show, 40); }; };
-  show(); }
+// 畫面在 feel5.js（f5AwardShow：聚光燈、叫名字、上台領獎）
+function awardShow(aw){ f5AwardShow(aw); }
 // ================= 結局：阿雷的一生（K4-6f 甲）→ 接班・選下一代（K4-6e 甲） =================
 const LIFE_IC = t => /簽約|簽下/.test(t) ? '互動' : /冠軍|武鬥/.test(t) ? '金牌' : /結婚|交往/.test(t) ? '戀人' : /大賞|最佳/.test(t) ? '代表作' : /退休|開店/.test(t) ? '休息' : /打倒|擊敗|精英|魔王/.test(t) ? '危險' : /傷|醜聞/.test(t) ? '生病' : '生平';
 const lastWord = h => h.act === 'dead' ? (h.trust >= 70 ? '「……老闆，謝謝你。」' : '「……」') : h.trust >= 80 ? '「老闆，跟你一起的日子，很好。」' : h.trust >= 50 ? '「這些年，謝謝你照顧。」' : '「……就這樣吧。」';

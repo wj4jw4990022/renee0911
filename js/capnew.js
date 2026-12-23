@@ -119,11 +119,6 @@ const CN_ROOM = {
     const over = M && t > A.ti - 2300, win = M && M.win, out = M && M.no; arPanel(g, t, now, A);   // §D1-5-2 兩個人對打（arenafx.js）
     if (!M) cP(g, 'coach', 140, 96, true, now % 900 < 260 ? 1 : 0); if (A.me) cS(g, bossP(), 16 - (out ? 10 : 0) + (out ? 0 : -4), 102, now, { left:false }); if (over && win) cConf(g, now, 26); } };
 const cBoss = (g, now) => { cR(g, 0, 50, 26, 54, AK_OL); cR(g, 0, 50, 24, 54, '#c83a3a'); cR(g, 6, 50, 2, 54, '#8e2430'); cR(g, 16, 50, 2, 54, '#8e2430'); cS(g, bossP(), 13, 96, now, { left:false }); };
-// 只看屋裡那格（年度大賞、拍賣會）
-function cnCut(k, end){ if (offline || CBS || ROADV || V.look || LFE || S.agOut || document.hidden || document.querySelector('#mission.on, #thea, #end.on, #dying.on')) return false;
-  cnGo(k === 'award' ? { b:'theater', k2:'award', ti:4200, me:1, st:'在大劇院領獎', nm:'年度大賞・大劇院', say:[[500, 4200, '得獎的是……']], end } : { b:'auction', k2:'auction', ti:4200, me:1, sfx:'auction', st:'在拍賣場', nm:'拍賣會・拍賣場', say:[[500, 4200, '主持人：各位，拍賣會開始了！']], end }); return true; }
-{ const a0 = awardShow; awardShow = function(aw){ if (!cnCut('award', () => a0(aw))) a0(aw); }; }
-
 // ================= ① 大武具店 =================
 const cnTab = () => cnOn('smith') ? `<button class="pb ns${SM.tab === 'shop' ? ' g' : ''}" data-b="sm_t_shop">大武具店</button>` : '';
 // 每個月 3 件：2 件菁英、1 件英雄；他的職業能穿、他現在打得動的地區；先挑身上比較差的那幾格

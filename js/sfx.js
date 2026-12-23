@@ -219,10 +219,10 @@ setInterval(() => { try {
   if (n.lv > o.lv && !turnLvHold()) SFX('lvup');
   if (n.bq && n.bq !== o.bq && !SFX_TUT.has('bq' + n.bq)) { SFX_TUT.add('bq' + n.bq); SFX('ui_ask', { v:.6, r:1.12 }); try { const h = H(); if (heroMap(h) === 'vil' && !V.inside && (V.t || 0) === (VT.office || 0) && Math.abs(V.x - VD.office) < 24) SFX('knock', { d:200 }); } catch (e) {} }   // 村子-7：他走到事務所門口冒泡泡，先敲兩下門   // 他頭上冒「？」泡泡（看得到時才響、同一個只響一次）
   if (n.bell > o.bell) SFX('ui_bell', { gap:4000 });
-  if (n.rank > o.rank) SFX('office_up', { d:300 });
+  if (n.rank > o.rank && !(S.f5P || []).some(x => x.k === 'rank')) SFX('office_up', { d:300 });   // 要掛招牌的：掛好那一刻才響（feelsnd.js）
   if (n.tut !== o.tut && n.tut !== '|' && !SFX_TUT.has(n.tut)) { SFX_TUT.add(n.tut); SFX('ui_tut', { gap:600 }); }   // 同一步被小卡蓋住再出來不重響
   if (n.q0 > o.q0 && performance.now() - SFX_CLICK < 900) SFX('stamp');   // 你接下委託、排進排程
-  if (o.build && !n.build) SFX('built');
+  if (o.build && !n.build && !(S.f5P || []).some(x => x.k === 'built')) SFX('built');   // 揭幕那一刻才響
   if (n.bar && !o.bar) SFX('cheers', { v:.8 });   // 他走進酒館
   if (n.act !== o.act && (n.act === 'hunt' || n.act === 'mission') && !['hunt', 'mission', 'camp'].includes(o.act)) SFX('depart');
   if (n.ot && !o.ot) SFX('torch');
