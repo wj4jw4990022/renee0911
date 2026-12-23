@@ -286,7 +286,7 @@ function stView(k){ const D = STORY[k], s = stS(k), h = H(); let ends = s.ends |
   const old = ends.length ? `<div class="f14 mu bzc">看過的結局：${ends.map(e => `第 ${e.gen} 代・${esc(e.name)}：${ST_END[k][e.e]}`).join('、')}</div>` : '';
   return evRow + rows + tr + old; }
 function stPop(k){ const D = STORY[k], s = stS(k); bzPop(stView(k), s.ch || s.on || (s.ends || []).length ? `${D.n}・${BIZ[k].n}` : `？？？・${BIZ[k].n}`, '問號'); }
-const stAll6 = () => Object.keys(STORY).every(k => S.story && S.story[k] && (S.story[k].ends || []).length);
+const stAll6 = () => Object.keys(STORY).every(k => S.story && S.story[k] && (S.story[k].ends || []).length > (S.story[k].bk && STORY[k].ch[S.story[k].bk.c || 0].last ? 1 : 0));   // 結局還沒演完的不算走完，不先講出結局
 // 6 條都走完：把線索拼起來（故-5-1）
 function stAllPop(){ const E = k => (S.story[k].ends || []).slice(-1)[0], g = E('guild');
   bzPop(`<div class="pb ns strw ok"><b>一百二十年前</b><small>你也開過一間事務所（鐵匠的帳本、舊盔甲的徽章、伯爵的合照）。</small></div>

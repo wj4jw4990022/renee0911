@@ -653,7 +653,7 @@ function die(why, kind){
   const h = H(); h.act = kind; h.endWhy = why; logLife(why);
   if (kind === 'dead' && S.healOwe > 0) { ev('', '還神官', `神官說，欠的 ${fmt(S.healOwe)} 金不用還了`); S.healOwe = 0; }   // §D4-4：他過世，剩下的免了；退休、離開照樣繼續還
   if (kind === 'dead') { const hit = h.dyingAg ? 30 : 8; repAdd(-hit, '勇者倒下'); if (h.dyingAg) ev('bad', '輿論', `大家都說是你的事務所把${h.name}逼上死路（口碑 -${hit}）`); }
-  if (kind === 'left' && (h.burn > 60 || h.trust < 25)) { repAdd(-12, '勇者離開後到處說壞話'); ev('bad', '輿論', `${h.name}離開後，到處說事務所的壞話（口碑 -12）`); }
+  if (kind === 'left' && !/第一位勇者帶走/.test(why) /* §故-2-3-演公：跟著阿遠走的，不會到處說壞話 */ && (h.burn > 60 || h.trust < 25)) { repAdd(-12, '勇者離開後到處說壞話'); ev('bad', '輿論', `${h.name}離開後，到處說事務所的壞話（口碑 -12）`); }
   S.paused = true; save(); openEnd();
 }
 
