@@ -104,7 +104,7 @@ const NTS = { id:null, t:'', until:0, next:0, q:[], rec:[], hero:0, tapRec:{} };
 const ntFill = (t, n) => byeNm(typeof yNpc === 'function' ? yNpc(String(t)) : String(t)).replace(/\{h\}/g, H().name).replace(/\{n\}/g, n ? n.name : '').replace(/\{a\}/g, typeof agName === 'function' ? agName() : '老闆');
 function ntTopics(){ const h = H(), L = (h.log || []).filter(x => S.day - x.d <= 2), out = [];
   NT_TOP.forEach(T => { if ((!T.ok || T.ok(H())) && L.some(x => T.re.test(x.t))) out.push(T); }); return out; }
-function ntFresh(arr){ const ok = arr.filter(t => !NTS.rec.includes(t)); const t = pick(ok.length ? ok : arr); NTS.rec.push(t); if (NTS.rec.length > 30) NTS.rec.shift(); return t; }
+function ntFresh(arr){ arr = ftDry(arr); const ok = arr.filter(t => !NTS.rec.includes(t)); const t = pick(ok.length ? ok : arr); NTS.rec.push(t); if (NTS.rec.length > 30) NTS.rec.shift(); return t; }
 // 他會說的話；toHero＝對勇者說（看交情、最近的事）
 function ntLine(n, toHero){ if (n.kidh) return ntFresh(KID_SAY);   /* v21.57：回家住的孩子 */ { const hc = typeof hidClue === 'function' ? hidClue(n) : null; if (hc) return ntFill(hc, n); }   // v20.56：傳聞
   const R = NT_ROLE[n.role] || {}, own = NT_NAME[n.name] || [], tops = ntTopics(), mo = S.day % 12, hr = hourOf(), C = [];
