@@ -193,7 +193,7 @@ const DLYD = {
     apply:(T, h) => DLY_F0.paparazzi(h),
     draw(T, p, now){ const X = T.x + 30, y = T.y, walk = p < T.Wk ? X + 90 * (1 - p / T.Wk) : p > 7000 ? X + 90 * dlyK(p, 7000, 8800) : X, hid = p >= T.Wk && p <= 7000;
       dlySp(DLY_P.rep, walk, y, now, { left:p <= 7000, moving:!hid, crouch:hid }); dlyBarrel(X - 14, y);
-      if (hid) { const fl = (p - T.Wk) % 1300 < 220 && p - T.Wk > 600; dlyCam(walk - 9, y - 9, fl); emoAt(p < 5200 ? '想到了' : '想要錢', walk, y - 20, now); }
+      if (hid) { const fl = (p - T.Wk) % 1300 < 220 && p - T.Wk > 600; dlyCam(walk - 9, y - 9, fl); emoAt(p < 5200 ? '想到了' : p > 5550 && p < 6300 ? '驚訝' : '想要錢', walk, y - 20, now); }
       if (dlyIn(p, T.Wk + 400, T.Wk + 3200)) dlySay(walk - 4, y - 32, '（嘿嘿，今晚一定拍得到什麼）'); },
     pose:() => ({ hide:true }) },
 };
