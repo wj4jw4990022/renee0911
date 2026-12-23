@@ -163,7 +163,7 @@ const DLYD = {
         dlySp(DLY_P.band1, b1, y - hop * .8, now, { left:s > 0 && run === 0, moving:run > 0, expr:'angry', atkT:!P.win && dlyIn(p, 2600, 3400) ? now - (p - 2600) : undefined }); });
       if (dlyIn(p, 700, 2600)) dlySay(T.x + s * 22, y - 34, '錢留下！');
       if (P.win && dlyIn(p, 4400, 6000)) dlySay(T.x + s * 22, y - 34, '哇啊——快跑！');
-      if (!P.win) { const k = dlyK(p, 3400, 4400); if (k > 0 && k < 1) dlyPurse(tfLerp(T.x + s * 4, b0, k), y - 12 - Math.sin(k * Math.PI) * 14); else if (k >= 1) dlyPurse(b0 + (s > 0 ? -4 : -2), y - 12);
+      if (!P.win) { const k = dlyK(p, 3400, 4400); if (k > 0 && k < 1) dlyPurse(tfLerp(T.x + s * 4, b0, k), y - 12 + 9 * k - Math.sin(k * Math.PI) * 14); else if (k >= 1) dlyPurse(b0 + (s > 0 ? -4 : -2), y - 3);
         for (let i = 0; i < 4; i++) { const c = dlyK(p, 3500 + i * 120, 4500 + i * 120); if (c > 0 && c < 1) dlyCoin(tfLerp(T.x + s * 4, b0, c) + i * 2 - 3, y - 14 - Math.sin(c * Math.PI) * (10 + i * 3)); }
         if (dlyIn(p, 5600, 7400)) dlySay(b0, y - 34, '嘿嘿，謝啦！'); } },
     pose(T, p, now){ const P = T.pre || {}, s = T.side, hit = P.win && dlyIn(p, 2600, 4600);
@@ -193,7 +193,7 @@ const DLYD = {
     apply:(T, h) => DLY_F0.paparazzi(h),
     draw(T, p, now){ const X = T.x + 30, y = T.y, walk = p < T.Wk ? X + 90 * (1 - p / T.Wk) : p > 7000 ? X + 90 * dlyK(p, 7000, 8800) : X, hid = p >= T.Wk && p <= 7000;
       dlySp(DLY_P.rep, walk, y, now, { left:p <= 7000, moving:!hid, crouch:hid }); dlyBarrel(X - 14, y);
-      if (hid) { const fl = (p - T.Wk) % 1300 < 220 && p - T.Wk > 600; dlyCam(walk - 9, y - 9, fl); emoAt(p < 5200 ? '想到了' : '想要錢', walk, y - 20, now); }
+      if (hid) { const fl = (p - T.Wk) % 1300 < 220 && p - T.Wk > 600; dlyCam(walk - 9, y - 9, fl); emoAt(p < 5200 ? '想到了' : p > 5550 && p < 6300 ? '驚訝' : '想要錢', walk, y - 20, now); }
       if (dlyIn(p, T.Wk + 400, T.Wk + 3200)) dlySay(walk - 4, y - 32, '（嘿嘿，今晚一定拍得到什麼）'); },
     pose:() => ({ hide:true }) },
 };
