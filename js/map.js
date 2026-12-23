@@ -3238,7 +3238,7 @@ const PIP_DRAW = {
     if (v === 'tea') { wmMe(36, 46, now, { expr:'happy' }); drawSprite(ctx, h, 54, 45, false, now, { moving:false, expr:'happy' }); RM(famMomGone(h) ? 'dad' : 'mom', 70, 46); RM('picnic', 52, 53); RM('mug', 62, 46); return; }   // 下午陪媽媽喝茶
     wmMe(40, 46, now, { expr:'happy' }); drawSprite(ctx, h, 58, 45, false, now, { moving:false, expr:'happy' }); RM('dad', 66, 46); if (!famMomGone(h)) RM('mom', 82, 46); RM('picnic', 52, 53);
     if (v === 'chat') { ctx.fillStyle = 'rgba(20,16,60,.3)'; ctx.fillRect(0, 0, 100, 54); return; }   // 晚上聊天
-    const k = Math.floor(now / 250) % 2; (famMomGone(h) ? [55, 69] : [55, 69, 84]).forEach(x => { RM('dish', x, 46); pR(x + 3, 39 - k, 1, 1, '#ffffff'); pR(x + 4, 37 - k, 1, 1, '#ffffff'); }); },
+    const k = Math.floor(now / 250) % 2; (famMomGone(h) ? [55, 69] : [55, 69, 84]).forEach(x => { RM('dish', x - 1, 46); pR(x + 3, 36 - k, 1, 1, '#ffffff'); pR(x + 4, 34 - k, 1, 1, '#ffffff'); }); },
   house(h, now){ const n = S.lz && S.lz.id ? npc(S.lz.id) : null, u = Math.floor(now / 1200) % 2; vcHouseBg(); wmMe(13, 49, now, { expr:u ? 'happy' : undefined }); drawSprite(ctx, h, 30, 48 - u, false, now, { moving:false, expr:'happy' }); if (n) drawSprite(ctx, n, 74, 47 + u, false, now, { moving:false, left:true, noEmo:true, expr:'happy' }); },   // v21.55：在朋友家吃飯
   ep(h, now, c){ const room = c.room || 'home'; (room === 'home' ? (H2 => rHome(H2, now)) : PIP_DRAW[room] ? (H2 => PIP_DRAW[room](H2, now)) : (H2 => pRoom(H2, now)))(h);
     if (room === 'home') drawSprite(ctx, h, 50, 47, false, now, { moving:false });
@@ -3402,7 +3402,7 @@ const HROOM = {
     if (he) { for (let i = 0; i < 3; i++) { const t = ((now / 1400) + i / 3) % 1; ctx.globalAlpha = .55 * (1 - t); pR(x - 8 + i * 8 + Math.round(Math.sin(t * 6 + i) * 2), 32 - t * 18, 3, 3, '#ffffff'); ctx.globalAlpha = 1; }
       if (h.mood >= 35) pNote(x + 14, 24, now); } },
   kitchen(h, now, he){ RM('bg_house', 0, 54); rWin(74, 6);
-    FD(FS.stove(), 4, 50); FD(FS.shelf(), 38, 17); RM('dish', 40, 14); RM('dish', 51, 14); RM('mug', 60, 14); FD(FS.pan(), 32, 22);
+    FD(FS.stove(), 4, 50); FD(FS.shelf(), 38, 17); RM('dish', 38, 14); RM('dish', 49, 14); RM('mug', 60, 14); FD(FS.pan(), 32, 22);
     if (he === 'cook') { const f = Math.floor(now / 200) % 3; pR(12, 37, 12, 4, f ? '#e84537' : '#f7c94a'); pR(14 + f, 34, 3, 3, '#f7c94a'); pR(19 - f, 35, 3, 2, '#f7c94a'); }   // 爐火
     FD(FS.pot(), 6, 26); if (he === 'cook') { const k = Math.floor(now / 300) % 4; ctx.globalAlpha = .7; pR(10, 14 - k, 2, 2, '#ffffff'); pR(14, 12 - (k + 2) % 4, 2, 2, '#ffffff'); ctx.globalAlpha = 1; }
     if (he === 'eat') { FD(FS.chair(), 90, 48); rMeal(h, now, 68, 48, hourOf() < 12, 76); if (hourOf() >= 12) wmMeal(90, 48, now, true, 1); return; }   // §動-村-7 v22.98：在廚房吃，跟租屋同一套（rMeal）
