@@ -333,10 +333,10 @@ return { open, close, kit, get on(){ return box ? on : ''; }, get dbg(){ return 
 })();
 
 // ================= 什麼時候演 =================　§故-2-3-演
-// 有動畫的故事線：vil 鐵匠的秘密（3 章）、mer 消失的商隊（4 章）、under 雙面人（4 章）。s＝stS(哪一條)：s.op 有人在等你點（鐵匠第 1 章在鐵匠鋪，其他都在事務所）；s.sn 演過開頭的最後一章（從 1 數）；s.wq 第幾個來等的；
+// 有動畫的故事線：vil 鐵匠的秘密（3 章）、mer 消失的商隊（4 章）、under 雙面人（4 章）、out 最深處的聲音（4 章）。s＝stS(哪一條)：s.op 有人在等你點（鐵匠第 1 章在鐵匠鋪，其他都在事務所）；s.sn 演過開頭的最後一章（從 1 數）；s.wq 第幾個來等的；
 //   s.dq 委託打完了、還有題目沒問到（離線、打太快）；s.bk＝{ c:第幾章, i:選了什麼, d, off, wt:看完再等幾個月, x、g:寶物或錢, ms:看完才寫的紀錄, sm:認不認得那枚金幣 } 還沒演的結尾
 const stvSmith = () => (S.npcs || []).find(n => n.role === 'smith' && n.alive) || npc('chen');
-const STV_N = { vil:3, mer:4, under:4 }, STV_K = Object.keys(STV_N), STV_WHO = { vil:'鐵匠', mer:'金老闆', under:'灰鼠' };   // 每條有幾章、誰來找你
+const STV_N = { vil:3, mer:4, under:4, out:4 }, STV_K = Object.keys(STV_N), STV_WHO = { vil:'鐵匠', mer:'金老闆', under:'灰鼠', out:'據點隊長' };   // 每條有幾章、誰來找你
 const stvHas = (k, ch) => ch >= 0 && ch < (STV_N[k] || 0) && (k !== 'vil' || !!stvSmith());
 const stvMe = k => S && S.story && S.story[k] && H() && S.story[k].gen === H().gen ? S.story[k] : null;   // 換代以後前一代沒演完的不再演
 const stvUp = k => { const s = stvMe(k); return !!s && (!!s.op || !!s.bk) && !s.dq && !s.hi; };
@@ -344,7 +344,7 @@ const stvAt = k => { const s = stvMe(k); return k !== 'vil' || s && (s.bk ? s.bk
 const stvList = at => STV_K.filter(k => stvUp(k) && (!at || stvAt(k) === at)).sort((a, b) => (stvMe(a).wq || 0) - (stvMe(b).wq || 0));   // 誰在等你：先來的排前面
 const stvWait = at => stvList(at).length > 0;   // 要不要掛「！」
 const stvQue = s => { s.wq = S.stvN = (S.stvN || 0) + 1; };   // 排隊：開頭、結尾開始等的時候叫
-const stvWho = k => { const s = stvMe(k), b = s && s.bk; if (k === 'mer') return b && (b.c === 1 || b.c === 2) ? H().name : '金老闆'; if (k === 'under') return b && (b.c === 1 || b.c === 3 && b.i === 0) ? H().name : '灰鼠'; return b && b.c === 2 && b.i === 2 ? H().name : stvAt(k) === 'office' && s.ch === 1 ? '鐵匠的學徒' : '鐵匠'; };   // 勇者自己跟你說的那幾段，寫勇者的名字
+const stvWho = k => { const s = stvMe(k), b = s && s.bk; if (k === 'mer') return b && (b.c === 1 || b.c === 2) ? H().name : '金老闆'; if (k === 'under') return b && (b.c === 1 || b.c === 3 && b.i === 0) ? H().name : '灰鼠'; if (k === 'out') return b && (b.c === 1 || b.c === 3 && b.i === 0) ? H().name : '據點隊長'; return b && b.c === 2 && b.i === 2 ? H().name : stvAt(k) === 'office' && s.ch === 1 ? '鐵匠的學徒' : '鐵匠'; };   // 勇者自己跟你說的那幾段，寫勇者的名字
 const stvNeed = (k, ch) => STORY[k].ch[ch] && STORY[k].ch[ch].last ? 2 : 1;   // 這章要問幾題
 const stvCoin = () => { const s = stvMe('vil'); return !!s && ((s.sn || 0) > 0 || s.ch > 0 || !!s.on && !s.op); };   // 這一代聽過鐵匠說那位客人付的是舊王國金幣
 const stvTag = () => { const w = (S.wall || []).filter(x => stSad(x) && x.end !== '戰死' && x.end !== '傳奇勇者').slice(-1)[0]; return w ? w.name : ''; };   // 床頭名牌：最近一位難過離開的前代（幸福分數不到 40，跟歷代頁標紅的一樣；過世的不算）；沒有就是磨掉的
@@ -355,6 +355,9 @@ function stvBack(k, b){ const n = H().name;
   if (k === 'under') return b.c === 0 ? ['灰鼠看了一眼抄本，就別開頭。', '灰鼠拿出一份抄本給你。他說做他這行的，總會多抄一份。', `灰鼠問有沒有拿什麼回來，${n}說沒有。他走了以後，${n}才把抄本拿出來。`][b.i] + '抄本上寫的，都是你事務所裡的事，角落蓋著閉著的眼睛。'
     : b.c === 1 ? (b.i ? '信只有送進燈塔，沒有拿出來的。' : '燈塔裡面堆滿了帳本。') + '鑰匙頭上，刻著閉著的眼睛。'
     : [`灰鼠看到那本書，硬幣掉在地上。上面寫著：${stRecTxt(b.rc)}。`, `${n}把那本書放回去了，你不會知道裡面寫什麼。`, `灰鼠問有沒有拿什麼回來，${n}說沒有。那本書上寫著：${stRecTxt(b.rc)}。`][b.i] + (b.i === 1 ? '' : '一百二十年來，他們一直在看著每一代經紀人。');
+  if (k === 'out') return b.c === 0 ? [`據點隊長把貝殼貼在耳邊，說不只一個人。`, '據點隊長拿來一顆貝殼，說是早上浪沖上來的。', `據點隊長問水裡有什麼，${n}說太暗了，沒看到。他走了以後，${n}才把貝殼拿出來。`][b.i] + '貝殼貼在耳邊，聽得到很多人在睡覺的呼吸聲。'
+    : b.c === 1 ? [`冰太厚了，${n}只敲下他的徽章。`, `${n}沒有動他，把看到的徽章畫給你看。`, `${n}說，徽章好像是那個人自己放手的。`][b.i] + `上面刻著「${agName()}事務所」，年份是一百二十年前。`
+    : ['日記寫著一個勇者怎麼一次一次被排出門。後半本被撕走了。日記先放在你這裡。', `雪山的冰裡，睡著一整排勇者。旁邊有一本書，${n}沒有碰。`, `據點隊長走了以後，${n}才把日記拿出來。日記寫著一個勇者怎麼一次一次被排出門。後半本被撕走了。`][b.i];
   return b.c === 1 ? b.i === 2 ? `帳本最新幾頁寫著 ${stLedger()} 的劍，鐵匠這些年替你每一代勇者打的東西都記著。翻到最後，少了一頁。` : STORY.vil.ch[1].back() : b.i === 2 ? '鐵匠問你路上有沒有看到什麼，你說沒有。你們走了以後，他在爐子前站了很久。' : STORY.vil.ch[0].back; }
 let STV_Q = 0, STV_IDLE = 0;
 // 畫面空著嗎（你自己點的只看有沒有別的整頁、問題）
@@ -366,7 +369,7 @@ const stvHome = h => !['bed', 'gone', 'visit', 'mission', 'hunt'].includes(h.act
 // 一、換月：掛「！」，點了才演；演到選完（或跳過）委託才進委託板
 function stvStart(k, s){ s.op = 1; stvQue(s); if (k === 'vil' && s.ch === 0 && !S.stvHi) { S.stvHi = 1; s.hi = dk() + 1; return; }   // 第一次：先不跳，等畫面空著再由老葛喊你（下面 stvHiTick）
   stvSay(k, s); }
-function stvSay(k, s){ ev('good', '故事', k === 'vil' ? ['鐵匠好像有事找你，點一下鐵匠鋪', '鐵匠的學徒跑來找你，點一下事務所', '鐵匠來事務所找你，點一下事務所'][s.ch] : k === 'under' ? '事務所的窗戶有動靜，點一下事務所' : '商會的金老闆來事務所找你，點一下事務所'); }
+function stvSay(k, s){ ev('good', '故事', k === 'vil' ? ['鐵匠好像有事找你，點一下鐵匠鋪', '鐵匠的學徒跑來找你，點一下事務所', '鐵匠來事務所找你，點一下事務所'][s.ch] : k === 'under' ? '事務所的窗戶有動靜，點一下事務所' : k === 'out' ? '據點隊長來事務所找你，點一下事務所' : '商會的金老闆來事務所找你，點一下事務所'); }
 function stvOffer(k){ const s = stvMe(k); if (!s || !s.op) return null; s.op = 0; s.sn = s.ch + 1; return stOffer(k, s.ch); }
 // 點了那一棟：先來的先演，演完「！」還在就再點一次演下一個；排第一的在等勇者回來、後面有人可以先講，就先講後面的
 function stvTap(at){ if (STVH && at === 'smith' && STVH.said) stvHiEnd(); const L = stvList(at), h = H(); if (!L.length) return false; const k = L.find(x => !stvMe(x).bk || stvHome(h)) || L[0]; if (!stvHr()) { stvShut(at); return false; } if (S.agOut) { toast(`${stvWho(k)}有事找你，等你回村子再說`); return false; } if (!stvClear()) { toast(`先把眼前的事處理完，再來找${stvWho(k)}`); return false; } if (bagFxOn()) { toast(`等${h.name}把東西放好`); return false; }   /* §E1-2-1：頭上正在跳進倉庫的東西，兩三秒就好 */ const s = stvMe(k);
