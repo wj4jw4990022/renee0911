@@ -244,6 +244,27 @@ def front():
     c.part(lambda:(c.R(69,53,18,22,'#8a5432'),c.R(71,51,14,2,'#8a5432'))); [c.R(x,51,1,24,'#643a24') for x in(73,82)]; c.R(77,51,2,24,INK); c.R(69,57,18,2,'#8b9bb4'); c.R(69,68,18,2,'#8b9bb4'); c.R(75,62,1,3,'#ffd45a'); c.R(80,62,1,3,'#ffd45a')
     torch(c,60,62); torch(c,91,62)
     c.part(lambda:(c.R(73,37,10,7,'#d94c48'),c.R(74,44,8,1,'#d94c48'),c.R(76,45,4,1,'#d94c48'),c.R(73,37,10,1,'#f4766a'))); c.R(77,38,2,7,'#ffd45a'); c.R(74,40,8,2,'#ffd45a'); return finish(c)
+def lighthouse(c, x, yb):
+    c.part(lambda: ([c.R(x + 2 + (k > 3) * 0, yb - 38 + k * 6, 10, 6, '#fff6e4' if k % 2 else '#e05a4a') for k in range(6)], c.R(x + 1, yb - 14, 12, 14, '#fff6e4'), c.R(x + 1, yb - 14, 12, 6, '#e05a4a'), c.R(x + 2, yb - 38, 2, 24, '#ffffff'), c.R(x + 10, yb - 38, 2, 24, '#c8b4a4')))
+    c.part(lambda: (c.R(x + 1, yb - 40, 12, 2, '#8b9bb4'), c.R(x + 1, yb - 40, 12, 1, '#c0cbdc'))); c.part(lambda: (c.R(x + 3, yb - 47, 8, 6, '#ffd45a'), c.R(x + 4, yb - 46, 3, 3, '#fff6c8')))
+    c.part(lambda: (c.R(x + 2, yb - 51, 10, 3, '#d94c48'), c.R(x + 4, yb - 53, 6, 2, '#d94c48'), c.R(x + 4, yb - 53, 6, 1, '#f4766a'))); c.part(lambda: c.R(x + 5, yb - 8, 4, 8, '#8a5432'))
+def boat(c, x, yb):
+    c.part(lambda: (c.R(x, yb - 9, 23, 3, '#d8965e'), c.R(x + 1, yb - 6, 21, 3, '#b0693e'), c.R(x + 3, yb - 3, 17, 2, '#8a4a2e'), c.R(x, yb - 9, 23, 1, '#f0c890'), c.R(x + 1, yb - 6, 21, 1, '#fff6e4')))
+def coast():
+    c = C(142, 79); b = 69
+    for y, k in ((74, '#5aa0dc'), (77, '#4a8ac8')): c.R(0, y, 142, 3, k)
+    for x in range(3, 140, 11): c.R(x, 75 + (x % 2) * 2, 4, 1, '#c8e8f8')
+    for x in (4, 38, 78, 112): c.part(lambda: (c.R(x, 71, 4, 8, '#8a5432'), c.R(x, 71, 1, 8, '#b87a4a')))
+    c.part(lambda: (c.R(0, 70, 122, 3, '#b0793e'), c.R(0, 70, 122, 1, '#e0a868'), [c.R(x, 70, 1, 3, '#8a5432') for x in range(9, 122, 10)])); lighthouse(c, 8, b)
+    W = ('#ffffff', '#e4ecf0', '#b4c4d0')
+    c.part(lambda: logs(c, 39, 38, 66, 6, W)); gfill(c, 71, 18, 33, .62, 39, ('#ffffff', '#cfe0ea', '#b4c4d0'))
+    for x in (38, 101): c.part(lambda: (c.R(x, 38, 4, 31, '#4a84b8'), c.R(x, 38, 1, 31, '#7cb4dc')))
+    gable(c, 71, 12, 40, 7, ('#7cb4e4', '#4680bc', '#2e5c90'), .62)
+    c.part(lambda: (c.R(66, 27, 11, 9, '#fff6e4'),)); c.R(68, 30, 6, 3, '#e07a4a'); c.R(74, 29, 2, 5, '#e07a4a'); c.P(69, 31, INK); c.R(68, 30, 4, 1, '#f8b088')
+    win(c, 46, 47, 11, 10, '#4a84b8', '#7cb4dc'); win(c, 86, 47, 11, 10, '#4a84b8', '#7cb4dc'); door(c, 65, 49, 13, 20, '#4a84b8', '#7cb4dc', '#2e5c90', '#b0793e')
+    c.part(lambda: (c.R(64, 8, 9, 4, '#ffffff'), c.R(62, 5, 4, 5, '#ffffff'), c.R(71, 7, 5, 2, '#b4c4d0'), c.R(66, 9, 6, 2, '#cfe0ea'))); c.R(60, 7, 2, 1, '#f2a93c'); c.P(63, 6, INK)
+    barrel(c, 107, b)
+    boat(c, 118, 78); return finish(c)
 def house():
     c=C(51,44); 
     stones(c,4,37,43,4); c.part(lambda:(c.R(5,20,41,17,'#fff0d8'),c.R(5,20,41,2,'#e8cfa8')))
@@ -290,8 +311,8 @@ def mapic():
     R=['bbbb....bbbb','bbbbccccbbbb','bggbccccrbbr','gggbcwwcbrrb','bggbwwccbrrb','bbbbwcccrbbr','brbbcccgbbbb','bbrbccggbbrb','bbbrrccgbrbb','bggbcrrrrbbb','bbbbccccbbbb','bbbb....bbbb']
     P={'b':'#f8e4b0','c':'#dcb87a','g':'#5aa046','w':'#5ab4e0','r':'#d8402e'}
     c.part(lambda:c.A(2,2,R,P),2); return c.im
-ALL={'dish':dish,'map':mapic,'house':house,'coachstop':coach,'outpost_forest':forest,'outpost_oasis':oasis,'outpost_mine':mine,'outpost_snow':snow,'outpost_front':front}
-USE = ['outpost_forest', 'outpost_oasis', 'outpost_mine', 'outpost_snow', 'outpost_front']
+ALL={'dish':dish,'map':mapic,'house':house,'coachstop':coach,'outpost_forest':forest,'outpost_oasis':oasis,'outpost_mine':mine,'outpost_snow':snow,'outpost_front':front, 'outpost_coast':coast}
+USE = ['outpost_forest', 'outpost_oasis', 'outpost_mine', 'outpost_coast', 'outpost_snow', 'outpost_front']
 if __name__ == '__main__':
     p = 'js/front.js'; t = open(p, encoding='utf-8').read(); a = t.index('const BFRONT = ') + 15; D, n = json.JSONDecoder().raw_decode(t[a:])
     for k in USE:
