@@ -818,7 +818,7 @@ const HINT = {
 let evShown = null;
 // v17.76 大事件的大圖：全身 Q 版（16×16 放大 3 倍）放左下，表情泡泡（放大 2 倍）放右上（不蓋臉），整張用 CSS 放大
 function evFig(c, h, e){ if (!c || !h) return; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, c.width, c.height);
-  g.drawImage(kenCanvas(h, 'idle', 0, e), KEN_OX, KEN_OY + 1, 16, 16, 2, 30, 48, 48);
+  g.drawImage(kenCrop(h, e), KEN_OX, KEN_OY + 1, 16, 16, 2, 30, 48, 48);
   const nm = e !== 'normal' && EMO_OF[e]; if (nm) { const s = emoStrip(nm); if (s) { const i = s.e.n > 1 ? ART_STILL(s) : 0; g.drawImage(s.cv, i * s.e.w, 0, s.e.w, s.e.h, 90 - s.e.w * 2, 0, s.e.w * 2, s.e.h * 2); } } }
 function evPage(){
   if (BYS || $('evp').classList.contains('bylt')) return;   // v21.56：道別、信、墓園演到一半，先等

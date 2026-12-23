@@ -106,11 +106,13 @@ function setGrid(h, z, upto){ const G0 = kenGrid(h), G = G0.map(r => r.slice());
   P.push(() => { for (let y = 10; y <= 13; y++) for (let x = 0; x < 16; x++) { const c = G0[y][x]; if (c && c !== OL && c !== skin && !(y >= 11 && (x <= 3 || x >= 12))) G[y][x] = shade(c); } });
   P.push(() => { for (let y = 11; y <= 14; y++) for (let x = 0; x < 16; x++) { const c = G0[y][x]; if (c && c !== OL && (x <= 4 || x >= 11) && (c === skin || y >= 12)) G[y][x] = y === 14 ? c2 : c1; } });
   P.push(() => { for (let y = 14; y <= 15; y++) for (let x = 0; x < 16; x++) { const c = G0[y][x]; if (c && c !== OL && (y === 15 || x <= 6 || x >= 9)) G[y][x] = y === 15 ? c2 : c1; } });
-  P.slice(0, upto).forEach(f => f()); return G; }
+  P.slice(0, upto).forEach(f => f()); G.back = clwBackCells(G0, h);   // §B6-1 背後的箭筒、水晶球、短刀不換色
+  if (upto > 1 && h.cls === 'warrior' && clwStage(h) > 1) CLW_PAD.forEach(([x0, y, s]) => [...s].forEach((_, i) => { const c = G0[y][x0 + i]; if (c && c !== OL) G[y][x0 + i] = shade(c); }));   // 大肩甲跟衣服一起換色
+  return G; }
 function setDrawHero(g, G, x, yb, f, flip){ const W = kenWalk(G, f), dy = f % 2 === 0 ? 1 : 0;
   g.save(); if (flip) { g.translate(Math.round(x) * 2 + 16, 0); g.scale(-1, 1); }
   W.forEach((r, y) => r.forEach((c, xx) => { if (c) { g.fillStyle = c; g.fillRect(Math.round(x) + xx, yb - 17 + y, 1, 1); } }));
-  (G.ex || []).forEach(([xx, y, c]) => { if (c) { g.fillStyle = c; g.fillRect(Math.round(x) + xx, yb - 17 + y + dy, 1, 1); } }); g.restore(); }
+  [...(G.ex || []), ...(G.back || [])].forEach(([xx, y, c]) => { if (c) { g.fillStyle = c; g.fillRect(Math.round(x) + xx, yb - 17 + y + dy, 1, 1); } }); g.restore(); }
 function setFullShow(h, z){ if (!h || h !== H()) return;
   const d = SET_D[z], line = pick(SET_SAY).replace('{set}', d.n);
   openPop(`<div class="tsfs" style="--s0:${d.c[0]};--s1:${d.c[1]};--s2:${d.c[2]}"><canvas width="150" height="84"></canvas><div class="tscard">${esc(d.n)}・湊齊了！</div><div class="tsbub">${esc(line)}</div></div>
