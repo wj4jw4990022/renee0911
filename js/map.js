@@ -3177,13 +3177,32 @@ function armBar(v, shake, flash){ const x = 20 + shake, y = 4, w = 60, hh = 7, m
   pR(x, y, m, hh, flash ? '#a9d8f7' : '#5a9fdc'); pR(x, y, m, 2, flash ? '#ffffff' : '#9fd0f2'); pR(x, y + hh - 1, m, 1, '#3a6fae'); pR(x + w / 2, y - 2, 1, 2, '#fff3c4'); pR(x + w / 2, y + hh, 1, 2, '#fff3c4');
   if (m > 1 && m < w - 1) { pR(x + m - 2, y - 1, 4, hh + 2, K); pR(x + m - 1, y - 1, 2, hh + 2, '#fff3c4'); } }
 function armFace(p, x, y, left, now, expr){ const K = '#3f2631'; ctx.save(); pR(x - 1, y - 2, 14, 16, K); pR(x - 2, y - 1, 16, 14, K); pR(x, y, 12, 12, '#fff3c8'); ctx.beginPath(); ctx.rect(x, y, 12, 12); ctx.clip(); drawSprite(ctx, p, x + 6, y + 14, false, now, { moving:false, left, expr, noEmo:true }); ctx.restore(); }
+// ---------- 酒館裡面（§K2-6 v23.20，方絢 12/23「酒館裡有藥水要跟現在的藥水圖一樣然後不要太凌亂」「酒館可以」） ----------
+// 100×54 格，人和吧台的位置跟原本一樣。架子放五瓶倉庫同一張的小瓶藥水（紅紅綠藍藍，間隔一樣）；noPot＝架子和窗戶不畫（比腕力的力量條和臉在那裡）
+// 事務所交誼廳（office5.js、withme.js）是另一間，照舊用 bg_tavern
+const TAV_POT = {}, TAV_C = {}; ['h', 's', 'm'].forEach(k => { const i = new Image(); i.onload = () => { for (const c in TAV_C) delete TAV_C[c]; }; i.src = MAT_IMG['pot_' + k + '0']; TAV_POT[k] = i; });
+function tavCv(night, noPot){ const ck = (night ? 'n' : 'd') + (noPot ? 1 : 0); if (TAV_C[ck]) return TAV_C[ck]; const c = document.createElement('canvas'); c.width = 100; c.height = 54; const g = c.getContext('2d'), q = (x, y, w, h, k) => { g.fillStyle = k; g.fillRect(x, y, w, h); }, bx = (x, y, w, h, k) => { q(x - 2, y - 1, w + 4, h + 2, FINK); q(x - 1, y - 2, w + 2, h + 4, FINK); q(x, y, w, h, k); };
+  q(0, 0, 100, 46, '#a9684a'); for (let x = 11; x < 100; x += 14) q(x, 0, 1, 46, '#955840');   // 木牆
+  q(0, 34, 100, 12, '#83493a'); q(0, 33, 100, 1, FINK); q(0, 34, 100, 1, '#b87456'); q(0, 0, 100, 4, '#6a3c2c'); q(0, 0, 100, 1, '#94583c'); q(0, 4, 100, 1, FINK);   // 護牆板、橫樑
+  q(0, 46, 100, 8, '#7a4434'); q(0, 46, 100, 1, FINK); for (let y = 47, r = 0; y < 54; y += 3 + r, r++) { if (r) q(0, y, 100, 1, '#64382e'); q(0, y + (r ? 1 : 0), 100, 1, '#8a5040'); for (let x = (r * 13 + 7) % 24; x < 100; x += 24) { q(x, y, 1, 3 + r, '#64382e'); q(x + 5 + r * 3, y + 2, 5, 1, '#74402f'); } }   // 木地板
+  if (!noPot) { bx(4, 19, 64, 2, '#c07a48'); q(4, 19, 64, 1, '#eaa56c'); ['h', 'h', 's', 'm', 'm'].forEach((k, i) => { const p = TAV_POT[k]; if (p.complete && p.naturalWidth) g.drawImage(p, 2 + i * 13, 3); }); }
+  if (noPot) return TAV_C[ck] = c;   // 比腕力：右上角是對手的臉，窗戶也不畫（原本就沒有）
+  bx(80, 9, 16, 14, '#a8703f'); q(81, 10, 14, 12, night ? '#1c2350' : '#8fd0f4'); if (night) { q(90, 11, 3, 3, '#fff6c8'); [[83, 12], [85, 16], [92, 17]].forEach(([x, y]) => q(x, y, 1, 1, '#fff')); } else { q(82, 12, 5, 2, '#fff'); q(81, 19, 14, 3, '#7cbf68'); }   // 窗：看得到外面的天色
+  q(87, 10, 2, 12, '#a8703f'); q(81, 15, 14, 1, '#a8703f'); q(80, 9, 16, 1, '#e0a468'); bx(79, 24, 18, 1, '#e8a468'); [[78, 0], [94, 3]].forEach(([x, s]) => { bx(x, 8, 4, 13, '#3a6a5a'); q(x + s, 8, 1, 13, '#255045'); }); bx(77, 6, 22, 1, '#d29628');   // 窗台、窗簾
+  return TAV_C[ck] = c; }
+function tavBack(g, noPot){ g.drawImage(tavCv(rNight(), noPot), 0, 0); }
+// 晚上：整間暗一點，吧台和客人那邊亮（一圈一圈，不用平滑漸層）；放在人和東西畫完之後、字和泡泡之前
+const TAV_LIT = {};
+function tavDim(now){ if (!rNight()) return; const f = Math.floor(now / 300) % 2; if (!TAV_LIT[f]) { const c = document.createElement('canvas'); c.width = 100; c.height = 54; const g = c.getContext('2d'), L = [[36, 22, 46 + f], [78, 34, 34 + f]], disc = (x, y, r) => { for (let j = -r; j <= r; j++) { const w = Math.round(Math.sqrt(r * r - j * j)); g.fillRect(x - w, y + j, w * 2 + 1, 1); } };
+    g.fillStyle = 'rgba(20,16,58,.34)'; g.fillRect(0, 0, 100, 54); g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.42)'; L.forEach(([x, y, r]) => [1, .74, .48].forEach(k => disc(x, y, Math.round(r * k))));
+    g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(255,160,60,.05)'; L.forEach(([x, y, r]) => { disc(x, y, Math.round(r * .8)); disc(x, y, Math.round(r * .45)); }); TAV_LIT[f] = c; } ctx.drawImage(TAV_LIT[f], 0, 0); }
 const PIP_DRAW = {
   sleep(h, now, c){ const mood = h.mood >= 70 ? 2 : h.mood < 35 ? 0 : 1, blk = h.house ? 'blk_house' : 'blk_rent';
     rHome(h, now); rLie(h, 17, now, blk); rZ(24, 12, now);   // v17.48：不再畫另一半（兩個人疊在一起很怪）
     if (mood === 2) pBubble(50, 4, now, 'heart'); else if (mood === 0) pBubble(50, 4, now, '…'); },
   home(h, now){ rHome(h, now); const bob = Math.floor(now / 1000) % 2;
     drawSprite(ctx, h, h.house ? 58 : 38, 47 - bob, false, now, { moving:false, expr:h.mood < 35 ? 'sad' : undefined }); },
-  arm(h, now){ RM('bg_tavern', 0, 54); RM('counter', 2, 48);   // v18.33：比腕力
+  arm(h, now){ tavBack(ctx, 1); RM('counter', 2, 48);   // v18.33：比腕力
     // §動-村（方絢 12/22「比腕力不用真的畫手 可以用條狀來表示」）：左右拉鋸的力量條，藍＝他、橘＝對手；你陪著玩的那次由 grass5.js 給 A
     const A = typeof g5ArmA === 'function' ? g5ArmA(h, now) : null, op = (A && A.op) || (typeof npc === 'function' && npc('chen') && npc('chen').alive ? npc('chen') : null);
     const v = A ? A.v : .5 + .16 * Math.sin(now / 900) + .07 * Math.sin(now / 310), end = A ? A.end : 0, wob = !end && Math.floor(now / 130) % 2, fl = !!(A && A.fl), push = v > .5 ? 1 : -1;
@@ -3193,11 +3212,11 @@ const PIP_DRAW = {
     if (op) sp(op, 71 + (end ? 1 : push - wob), 50, { left:true, expr:ex[1] }); else RM('patron', 71, 50);
     FD(MEAL_FS.mtab(), 44 + wob, 51);
     if (A || wmOn()) { sp(bossP(), 17, 53 - (fl ? 2 : 0), { moving:!end && Math.floor(now / 300) % 2 === 0 }); if (!A && Math.floor(now / 1500) % 2) { ctx.fillStyle = '#ffffff'; ctx.font = '8px Cubic11, sans-serif'; ctx.fillText('加油', 10, 33); } }
-    armBar(end > 0 ? Math.max(v, .86) : v, fl && wob ? 1 : 0, fl); armFace(h, 4, 2, false, now, ex[0]); if (op) armFace(op, 84, 2, true, now, ex[1]);
+    tavDim(now); armBar(end > 0 ? Math.max(v, .86) : v, fl && wob ? 1 : 0, fl); armFace(h, 4, 2, false, now, ex[0]); if (op) armFace(op, 84, 2, true, now, ex[1]);
     if (A && A.sp > 0 && A.sp < 1) for (let i = 0; i < 10; i++) { const an = -Math.PI * (.08 + i / 9 * .84), r = 3 + A.sp * (9 + (i % 3) * 4); pR(Math.round((end > 0 ? 80 : 20) + Math.cos(an) * r), Math.round(9 + Math.sin(an) * r + A.sp * A.sp * 8), i % 4 ? 1 : 2, i % 4 ? 1 : 2, i % 2 ? (end > 0 ? '#9fd0f2' : '#f7b27a') : '#fff3c4'); } },
-  tavern(h, now){ RM('bg_tavern', 0, 54); rWin(80, 8); RM('barkeep', 22, 34); RM('counter', 2, 48); RM('mug', 10, 32); RM('mug', 44, 32); RM('stool', 70, 48); RM('stool', 86, 48);
+  tavern(h, now){ tavBack(ctx); RM('barkeep', 28, 34); RM('counter', 2, 48); RM('mug', 10, 32); RM('mug', 44, 32); RM('stool', 70, 48); RM('stool', 86, 48);
     const up = Math.floor(now / 1750) % 2; drawSprite(ctx, h, 74, 43, false, now, { moving:false, expr:h.mood < 35 ? 'sad' : 'happy' }); const cup = youth(h) ? 'juice' : 'mug'; RM(cup, 78, 34 - up * 3); RM('patron', 84, 44); if (wmMe(58, 44, now)) { RM(cup, 62, 34 - (1 - up) * 3); }   /* v18.33：陪他喝；v21.53：少年時他和你都拿果汁，別的客人照舊 */
-    if (up) { ctx.fillStyle = '#f3c86a'; ctx.font = '9px Cubic11, sans-serif'; ctx.fillText('♪', 62, 28); } },
+    tavDim(now); if (up) { ctx.fillStyle = '#f3c86a'; ctx.font = '9px Cubic11, sans-serif'; ctx.fillText('♪', 62, 28); } },
   clinic(h, now){ rClinic(h, now); },
   // §D4-2b 12/20（方絢「第一個月不要進診所」）：第一個月受傷躺在自己床上：頭上綁繃帶、床邊放著紅藍藥水；隔一陣子撐起來拿紅瓶喝一口再躺回去，頭上冒「…」
   hurt(h, now){ rHome(h, now); const blk = h.house ? 'blk_house' : 'blk_rent', bx = h.house ? 40 : 36, cyc = now % 9000, sip = cyc > 6200 && cyc < 8000;
@@ -3208,9 +3227,9 @@ const PIP_DRAW = {
     if (rentBg(h, now)) {} else { RM('bg_rent', 0, 54); rWin(74, 8, 1); RM('bed_rent', 6, 48); }
     if (kidBaby(h)) RM('crib', 80, 48);   // v21.49：孩子長大就不擺嬰兒床；跟平常在家同一個位置（畫在桌子後面）
     rMeal(h, now, k === 'dorm' ? 43 : k === 'stable' ? 54 : 87, 48, hourOf() < 12, k === 'dorm' ? 46 : k === 'stable' ? null : 80); if (hourOf() >= 12) wmMeal(k === 'dorm' ? 68 : k === 'stable' ? 30 : 62, 48, now, k === 'dorm'); },   // 單人房在窗戶底下吃；大通鋪在兩張床中間；馬廄在稻草堆旁邊
-  tmeal(h, now){ RM('bg_tavern', 0, 54); rWin(80, 8); RM('barkeep', 22, 34); RM('counter', 2, 48); RM('mug', 10, 32); RM('mug', 44, 32);   // §動-村-7 v23.01（方絢 12/20「酒館吃飯的飯還是舊畫風」）：酒館吃晚餐，跟在家吃同一套（rMeal），多一杯啤酒（少年果汁）
+  tmeal(h, now){ tavBack(ctx); RM('barkeep', 28, 34); RM('counter', 2, 48); RM('mug', 10, 32); RM('mug', 44, 32);   // §動-村-7 v23.01（方絢 12/20「酒館吃飯的飯還是舊畫風」）：酒館吃晚餐，跟在家吃同一套（rMeal），多一杯啤酒（少年果汁）
     const cup = youth(h) ? 'juice' : 'beer'; if (wmHere(now)) { if (wmMe(56, 44, now)) FD(MEAL_FS[cup](), 59, 38 - Math.floor(now / 1750) % 2 * 3); } else RM('patron', 50, 44);   // 陪他吃；沒陪時吧台前站一位客人（整個放在 100 格裡面）
-    rMeal(h, now, 76, 46, false, null, cup); },
+    rMeal(h, now, 76, 46, false, null, cup); tavDim(now); },
   bath(h, now){ HROOM.bath(h, now, 1); },   // v20.87：浴室自己一間（租的木澡盆、買的白浴缸）
   cook(h, now){ HROOM.kitchen(h, now, 'cook'); },   // v20.87：買房後晚餐前先煮
   kplay(h, now){ if (h.house) HROOM.nursery(h, now, 'play'); else rentKid(h, now, 0); },   // v20.87：陪小孩玩

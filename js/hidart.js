@@ -110,7 +110,7 @@ const HA_BG = {
   arena(g, W, Hh, now){ const gy = Math.round(Hh * .72); haSky(g, W, gy, ['#f4a868', '#f6b878', '#f8c888', '#fad8a0']); haSun(g, 22, 30); haBricks(g, W, 0, '#a89078', '#7a6656');
     haR(g, 0, gy - 22, W, 22, '#a89078'); for (let r = 0, y = gy - 22; y < gy; r++, y += 6) { haR(g, 0, y, W, 1, '#7a6656'); for (let x = (r % 2) * 8; x < W; x += 16) haR(g, x, y, 1, 6, '#7a6656'); }
     haR(g, 0, gy - 24, W, 2, HA_INK); haGround(g, W, Hh, gy, '#d8b878', '#e8cc90', '#c8a868'); haPut(g, haRoom('dummy'), W - 14, gy + 2); return gy; },
-  tavern(g, W, Hh, now){ const gy = Math.round(Hh * .72), bg = haRoom('bg_tavern');
+  tavern(g, W, Hh, now){ const gy = Math.round(Hh * .72), bg = tavCv(rNight());
     if (bg) { const s = W / bg.width, bh = bg.height * s, by = Math.round(gy + 4 - bh); g.drawImage(bg, 0, by, W, bh); if (by > 0) g.drawImage(bg, 0, 0, bg.width, 1, 0, 0, W, by + 1); }
     haFloor(g, W, Hh, gy + 4, '#8a5a3c', '#6a4430'); g.fillStyle = 'rgba(255,190,100,.08)'; g.fillRect(0, 0, W, Hh); return gy + 4; },
   pond(g, W, Hh, now, night){ const gy = Math.round(Hh * .72);

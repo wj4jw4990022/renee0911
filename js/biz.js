@@ -334,7 +334,7 @@ function agRM(g, n, x, yb){ if (!ART.room || !ART.room[n]) return; const c = rid
 function agScene(g, o, t){ const k = o.k === 'class' ? 'c_' + (o.sk || '') : o.k, win = (x, y) => agRM(g, (typeof rNight === 'function' && rNight() ? 'win_n' : 'win_d'), x, y + 18);
   if (k === 'guild' || k === 'c_' || (k.startsWith('c_') && !['c_yan', 'c_ren'].includes(k))) { agRM(g, 'bg_office', 0, 54); win(40, 6); return k === 'guild' ? 'patron' : null; }   // 公會（櫃檯小姐在背景圖裡）
   if (k === 'c_yan') { agRM(g, 'bg_clinic', 0, 54); agRM(g, 'cross', 66, 22); win(82, 8); return 'doctor'; }   // 神殿上課：老師
-  if (k === 'c_ren') { agRM(g, 'bg_tavern', 0, 54); win(80, 8); agRM(g, 'barkeep', 22, 34); agRM(g, 'counter', 2, 48); return 'patron'; }   // 酒館上課
+  if (k === 'c_ren') { tavBack(g); agRM(g, 'barkeep', 28, 34); agRM(g, 'counter', 2, 48); return 'patron'; }   // 酒館上課
   if (k === 'vil') { agRM(g, 'bg_house', 0, 54); win(74, 8); agRM(g, 'pic', 34, 22); agRM(g, 'table', 62, 48); return 'mom'; }   // 村民家裡
   if (k === 'mer') { agRM(g, 'bg_private', 0, 54); agRM(g, 'crate', 8, 50); agRM(g, 'ctable', 40, 50); return 'patron'; }   // 商會：貨箱
   if (k === 'noble') { agRM(g, 'bg_private', 0, 54); agRM(g, 'rug', 30, 52); agRM(g, 'lamp', 14, 41); return 'patron'; }   // 貴族：地毯、燈
