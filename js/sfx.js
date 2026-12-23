@@ -19,7 +19,7 @@ const SFX_VOL = {
   drama:.4, trust_up:.4, trust_down:.4, letter:.5, alarm:.5,
 };
 const SFX_LV = [.35, .65, 1];
-const SFX_MAP = new Set(['hit_slash', 'hit_arrow', 'hit_magic', 'hit_crit', 'hurt', 'miss', 'poof', 'heal', 'potion', 'pick_mat', 'chest_drop', 'elite', 'ambush', 'campfire', 'camp_raid', 'torch', 'anvil', 'anvil_soft', 'quench', 'depart', 'cheers', 'talk']);   // 設定：小、中、大
+const SFX_MAP = new Set(['hit_slash', 'hit_arrow', 'hit_magic', 'hit_crit', 'hurt', 'miss', 'poof', 'heal', 'potion', 'pick_mat', 'chest_drop', 'elite', 'ambush', 'campfire', 'camp_raid', 'torch', 'anvil', 'anvil_soft', 'quench', 'depart', 'cheers', 'talk', 'splash', 'sweep', 'snow_hit', 'bark']);   // 設定：小、中、大
 let SFX_AC = null, SFX_GAIN = null, SFX_ON = false;
 const SFX_BUF = {}, SFX_LOADING = {}, SFX_LAST = {};
 const sfxPref = () => typeof pref !== 'undefined' ? pref : { snd:1, sv:1 };
@@ -42,7 +42,7 @@ function SFX(n, o = {}){ try {
   const now = performance.now(), gap = o.gap ?? 45; if (now - (SFX_LAST[n] || 0) < gap) return; SFX_LAST[n] = now + (o.d || 0);
   const dim = !o.near && SFX_MAP.has(n) && typeof sheetT !== 'undefined' && sheetT ? .4 : 1;   // 選單開著：地圖上的聲音小一點（地圖還看得到一部分）
   const s = SFX_AC.createBufferSource(), g = SFX_AC.createGain(); s.buffer = b; s.playbackRate.value = o.r || 1; g.gain.value = (SFX_VOL[n] ?? .5) * (o.v ?? 1) * dim;
-  s.connect(g); g.connect(SFX_GAIN); s.start(SFX_AC.currentTime + Math.max(0, (o.d || 0) / 1000));
+  s.connect(g); g.connect(SFX_GAIN); s.fsG = g; s.start(SFX_AC.currentTime + Math.max(0, (o.d || 0) / 1000));
   return s; } catch (e) {} }
 // 講話聲（方絢 12/20 選「講話 A」）：泡泡裡每露出一個字響一聲（map.js bubType），標點不響。每個人固定一個音高（研究報告：動物森友會、Undertale 一聽就知道誰在講）：
 // 女生高、男生低、路人中間，勇者再照名字上下差一點；每聲只在這個音高附近小跳一下
