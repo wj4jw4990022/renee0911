@@ -265,11 +265,11 @@ function gathDraw(z, i, x, y, left){ const cv = gathCv(z, i), t = ctx.getTransfo
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
   if (left) { ctx.translate(sx, 0); ctx.scale(-1, 1); ctx.drawImage(cv, -24 * p, sy - KEN_FOOT * p, KEN_W * p, KEN_H * p); } else ctx.drawImage(cv, sx - 24 * p, sy - KEN_FOOT * p, KEN_W * p, KEN_H * p);
   ctx.restore(); }
-// §A3-4 據點晚上亮窗：照圖上的格子（左、上、寬、高），改圖要一起改。他站在窗前時那扇不亮，光才不會蓋在他身上
+// §A3-4 據點晚上亮窗：照圖上的格子（左、上、寬、高），改圖要一起改。光會碰到他的那幾扇先不亮；他騎馬、搭車經過時放寬
 const POST_WIN = { outpost_forest:[[53, 40, 11, 10], [91, 40, 11, 10]], outpost_oasis:[[72, 11, 10, 8], [50, 38, 11, 10], [93, 38, 11, 10]], outpost_mine:[[50, 40, 9, 10], [95, 40, 9, 10], [65, 37, 5, 6], [85, 37, 5, 6]],
   outpost_coast:[[46, 47, 11, 10], [86, 47, 11, 10], [11, 22, 8, 6]], outpost_snow:[[71, 30, 13, 10], [53, 52, 10, 9], [92, 52, 10, 9]], outpost_front:[[73, 24, 10, 9], [46, 40, 8, 10], [102, 40, 8, 10], [60, 47, 5, 6], [91, 47, 5, 6]] };
-function postLit(z, x, gb){ const nm = OUTPOST[z], F = BFRONT[nm], im = BFIMG[nm]; if (!F || !im || !im.complete || !im.naturalWidth || (hourOf() >= 7.5 && hourOf() < 18)) return; const h = H(), t = ctx.getTransform(), y0 = gb - F[1];
-  (POST_WIN[nm] || []).forEach(([a, b, w, hh], i) => { if (!heroHidden(h) && h.x > x + a - 12 && h.x < x + a + w + 12 && Math.abs(h.y - y0 - b) < 34) return; const k = 'post' + nm + i; let c = CAP_LIT.get(k);
+function postLit(z, x, gb){ const nm = OUTPOST[z], F = BFRONT[nm], im = BFIMG[nm]; if (!F || !im || !im.complete || !im.naturalWidth || (hourOf() >= 7.5 && hourOf() < 18)) return; const h = H(), t = ctx.getTransform(), y0 = gb - F[1], ew = h.leg ? 36 : 12, eh = h.leg ? 60 : 34;
+  (POST_WIN[nm] || []).forEach(([a, b, w, hh], i) => { if (!heroHidden(h) && h.x > x + a - ew && h.x < x + a + w + ew && Math.abs(h.y - y0 - b) < eh) return; const k = 'post' + nm + i; let c = CAP_LIT.get(k);
     if (!c) { c = document.createElement('canvas'); c.width = w; c.height = hh; const g = c.getContext('2d'); g.drawImage(im, -a, -b); const D = g.getImageData(0, 0, w, hh), d = D.data; for (let j = 0; j < d.length; j += 4) if (!(d[j + 3] && d[j] > 225 && d[j + 1] > 125 && d[j + 2] < 205 && d[j] - d[j + 2] > 50)) d[j + 3] = 0; g.putImageData(D, 0, 0); CAP_LIT.set(k, c); }
     BLD_LIT.push([c, t.a * (Math.round(x) + a) + t.e, t.d * (y0 + b) + t.f, w * t.a, hh * t.d]); }); }
 const OUTPOST = ['', 'outpost_forest', 'outpost_oasis', 'outpost_mine', 'outpost_coast', 'outpost_snow', 'outpost_front'], SAFEP = ['safe_wild', 'safe_forest', 'safe_base', 'safe_mine', 'safe_coast', 'safe_snow', 'safe_front'];
