@@ -71,7 +71,7 @@ const tfRole = (T, n, h) => (T[n && n.role] || T['']).replace('{h}', h.name);
 function tfScene(def){ const h = H(), [x, y] = tfHeroXY(h); TS = Object.assign({ x, y, vil:heroMap(h) === 'vil', ids:[], cues:[], ci:0, far:tfFar(x) }, def, { p:0 }); TS.W = Math.round((TS.far - 18) / TF_V); if (typeof def.mk === 'function') def.mk(TS); TS.cues.sort((a, b) => a[0] - b[0]); TF_T = performance.now(); }
 function tfSceneEnd(all){ const S0 = TS; if (!S0) return; TS = null; if (all) for (let i = S0.ci; i < S0.cues.length; i++) { try { S0.cues[i][1](); } catch (e) { console.error(e); } } }
 const tfRunEv = e => { const h0 = H(); if (h0 && h0.tfD) delete h0.tfD[e]; TF_RUN = 1; try { randomEvent(e); } finally { TF_RUN = 0; TF_NPC = null; } if (!offline) renderAll(); };
-const tfBusy = () => !!(S.q || (MEET.q && !MEET.done) || (typeof DR !== 'undefined' && DR) || S.paused || uiHold() || document.hidden || (typeof sheetT !== 'undefined' && sheetT) || (typeof bqHide === 'function' && bqHide() && !(TS && TS.free) /* 小偷（free）本來就在他睡著時演 */));   // 這時候演出不往前走（問題框、大事、暫停、選單、大選單、小卡、任務卡蓋住時）
+const tfBusy = () => !!(S.q || (MEET.q && !MEET.done) || (typeof DR !== 'undefined' && DR) || S.paused || uiHold() || document.hidden || (typeof sheetT !== 'undefined' && sheetT) || (typeof bqHide === 'function' && bqHide(1) && !(TS && TS.free) /* 小偷（free）本來就在他睡著時演 */));   // 這時候演出不往前走（問題框、大事、暫停、選單、大選單、小卡、任務卡蓋住時）
 const tfOther = () => !!((typeof EPC !== 'undefined' && EPC) || (typeof TF_CAMP !== 'undefined' && TF_CAMP) || (typeof TF_CART !== 'undefined' && TF_CART) || (typeof TF_CAP !== 'undefined' && TF_CAP)
   || (typeof TF_SIT !== 'undefined' && TF_SIT) || (typeof TRIP !== 'undefined' && TRIP) || (typeof VRAID !== 'undefined' && VRAID) || (typeof LFE !== 'undefined' && LFE) || MEET.q);   // v22.06：闖村在演也不演   // 別的演出正在演
 const tfCanShow = (h, loose) => !offline && !!h && !TS && !heroHidden(h) && !h.fighting && !h.leg && !h.dlv && !(typeof sleeping === 'function' && sleeping()) && !tfBusy() && (loose || !tfOther())
@@ -112,7 +112,7 @@ function tfShow(e){ if (TF_RUN) return false; const h = H(); if (!h) return fals
   return F(h, heroMap(h) === 'vil', tfCanShow(h)); }
 const TF_SHOW = {
   // 撿到錢包：一個路人從右邊走過他身邊、掉了錢包沒發現、走出畫面 → 他看到（驚訝）、蹲下撿起來 → 拿在手上冒泡泡問你
-  purse(h, vil, can){ if (!can) return tfLater(h, 'purse'); const n = vil ? tfVil(h) : null, P = n || TFP.owner;
+  purse(h, vil, can){ if (!can || S.agOut /* 撿到要問你怎麼辦：等你回來再演 */) return tfLater(h, 'purse'); const n = vil ? tfVil(h) : null, P = n || TFP.owner;
     tfScene({ k:'purse', ids:n ? [n.id] : [], mk:T => { const A = T.far / .07; T.A = A; T.drop = (T.far - 10) / .07; T.dur = A * 2 + 2600; T.cues = [[A * 2 + 2300, () => { h.purseWho = n ? n.id : null; tfRunEv('purse'); }]]; },
       draw:(p, now) => { const x = TS.x + TS.far - p * .07; if (p < TS.A * 2) tfDraw(P, x, TS.y, now, { moving:true, left:true });
         if (p >= TS.drop && p < TS.A * 2 + 1300) { const k = tfK(p, TS.drop, TS.drop + 250); tfBag(TS.x + 10, TS.y - 1 - (1 - k) * 8, '#a0683a'); if (k >= 1 && Math.floor(p / 250) % 2) pR2(TS.x + 13, TS.y - 6, 1, 1, '#fff6c8'); } },

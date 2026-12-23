@@ -101,7 +101,7 @@ const bqStayOn = () => performance.now() - BQ_ST.at < 250;
 const bqStayVis = () => bqStayOn() && !!BQ_ST.sh;
 function bqStay(dt){ const b = S.bq, h = H(); if (S.q && S.q.bub) { BQ_ST.at = performance.now(); return true; } if (!bqAm(b) || S.agOut || hourOf() >= 12 || h.hw) return false; const T = bqStOf(b); if (T.t >= 8 || T.all >= 30) return false;
   T.at = performance.now(); if (S.paused || document.hidden || uiOpen()) return true; T.all += dt; const el = $('bqb'); if (el && !el.hidden) T.t += dt; return true; }
-function bqHide(){ const h = H(); if (S.agOut) return true;   // §H9-1a v23.14（細跑第 15 條，方絢 12/23 選「不冒，等老闆回來才冒」）：你不在村子
+function bqHide(sc){ const h = H(); if (S.agOut && !sc /* 演出照演（tufa2.js tfBusy）：不然道別停住時間等你、你又等時間走才回得來，整個卡死（第 4、5 階段礦坑重跑抓到） */) return true;   // §H9-1a v23.14（細跑第 15 條，方絢 12/23 選「不冒，等老闆回來才冒」）：你不在村子
   { const b = S.bq; if (bqAm(b)) { const T = bqStOf(b); if (!T.sh && T.all < 15 && heroMap(h) === 'vil' && (BUB.cur || BUB.q.length)) return true; } }   // 早上：他說完話，「？」才冒
   if (typeof hmShown === 'function' && hmShown()) return true;   // §D4-5：受重傷後的回憶演的時候先收起來
   if (performance.now() - ENC_AT < 250) return true;   // 路上的旅人、商人正在跟他說話，不蓋住那句
