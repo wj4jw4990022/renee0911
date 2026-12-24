@@ -1040,7 +1040,7 @@ const QH = {
     if (i === 1) say('對不起，這件事我想自己決定');
     if (S.cf) return; S.cf = { id:n.id, yes:chance(n.aff / 100 + .1) ? 1 : 0, i, hid:h.gen };   // 成不成現在就抽好；數值、訊息、那句話都等池塘邊那段演完（lifev.js cfDone）
     if (offline) cfDone(); else lfeAdd('confess', { id:n.id, yes:S.cf.yes }); },
-  propose(i, d){ const h = H(), n = npc(d.id); if (!n || !n.alive) return;
+  propose(i, d){ const h = H(), n = npc(d.id); if (!n || !n.alive || h.married || h.wedOn || h.wedGo) return;   // 他已經自己去求婚了：這題收掉，不扣錢
     const wed = () => wedding(n);
     if (i === 0 && S.gold >= 500) { S.gold -= 500; adj('trust', 10); wed(); say('老闆，謝謝你，婚禮你一定要坐主桌'); }
     else if (i === 2 && h.wallet >= 300) { h.wallet -= 300; wed(); adj('trust', -2); }

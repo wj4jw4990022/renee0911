@@ -273,7 +273,7 @@ setInterval(() => { try { if (!S || offline) return; stS('noble'); stS('guild');
   const k = o.story.k, s = stS(k), c = STORY[k].ch[o.story.ch]; if (!c || s.ch !== o.story.ch) return; const f = o.lv.w ? wqFrac(h) : o.lv.kills / Math.max(1, o.lv.total), n = (s.cur || []).length;
   if (n === 0 && f >= (c.last ? .34 : .5)) stAsk(k, 0); else if (c.last && n === 1 && f >= .67) stAsk(k, 1); } catch (e) { console.error(e); } }, 1500);
 // §故-2-3-演 打完了、現場那段還沒問：他停在現場，問完委託才算完成（方絢 12/24；原本先走回村子才演他在現場問你）。你出門、等到晚上 11 點、換週或離線還沒演到，就先收工，回村子再補問（stAfter 的 dq）
-const stHold = h => { const o = h && h.mission; if (offline || S.agOut /* 你出門談案子：不讓他站一整天 */ || !o || !o.story || !o.lv || !o.lv.done || !o.win || h.act !== 'mission' || hourOf() >= 23 || !stvOn(o)) return false; const s = stS(o.story.k); return s.ch === o.story.ch && ((s.cur || []).length < stvNeed(o.story.k, s.ch) || STP.on === 'nest'); };
+const stHold = h => { if (typeof stvOn !== 'function') return false;   /* 剛打開遊戲：main.js 先畫上面的字，storyplay.js 還沒載入 */ const o = h && h.mission; if (offline || S.agOut /* 你出門談案子：不讓他站一整天 */ || !o || !o.story || !o.lv || !o.lv.done || !o.win || h.act !== 'mission' || hourOf() >= 23 || !stvOn(o)) return false; const s = stS(o.story.k); return s.ch === o.story.ch && ((s.cur || []).length < stvNeed(o.story.k, s.ch) || STP.on === 'nest'); };
 const stPause = h => !!(S.q && S.q.key === 'story' && h && h.mission && h.mission.story) || typeof stvPause === 'function' && stvPause(h);   // 問的時候他停在原地等你回
 
 // ---------- 案件簿（故-3-3 甲：上面證物格、下面各章一行） ----------

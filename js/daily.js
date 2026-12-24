@@ -15,6 +15,7 @@ const DLY_P = {
   rep:{ seed:'dly-rep', name:'', sex:'m', age:35, _cloth:'#6a6a7a' } };
 const dlyK = (p, a, b) => Math.max(0, Math.min(1, (p - a) / (b - a)));
 const dlyIn = (p, a, b) => p >= a && p < b;
+const dlyDry = () => typeof f9Wet !== 'function' || !f9Wet();   // 沒下雨才寫「看夕陽」、畫夕陽（§I4-10-雨）
 const dlySp = (o, x, y, now, opt) => drawSprite(ctx, o, Math.round(x), Math.round(y), !!(opt && opt.lying), now, Object.assign({ moving:false, left:false, noEmo:true }, opt || {}));
 const dlyFade = (a, f) => { ctx.save(); ctx.globalAlpha *= Math.max(0, Math.min(1, a)); try { f(); } finally { ctx.restore(); } };
 function dlySay(x, y, t){ if (t) akSay(Math.round(x), Math.round(y), t); }   // §美-1 v23.09（第 11 條）：跟平常說話同一種泡泡
@@ -171,9 +172,9 @@ const DLYD = {
         prop:(x, y, l, n) => { if (p < 2600) emoAt('驚訝', x, y - 24, n); else if (P.win) { emoAt(p > 5200 ? '開心' : '認真', x, y - 24, n); if (hit && Math.floor(p / 160) % 3 === 0) dlyBlade(x + s * 9, y - 8); }
           else if (p > 3400) { emoAt('難過', x, y - 24, n); if (p > 6000 && T.lost) dlySay(x, y - 40, `（被搶走 ${fmt(T.lost)} 金……）`); } } }; } },
   // ⑦ 河邊約會：傍晚，他和伴侶沿著池塘慢慢走，夕陽把村子照成橘色，停下來看夕陽、冒愛心
-  date:{ leg:'跟伴侶在河邊散步看夕陽', inOk:1, where:h => heroMapRaw(h) === 'vil' ? 'vil' : null,
+  date:{ get leg(){ return dlyDry() ? '跟伴侶在河邊散步看夕陽' : '跟伴侶在河邊撐傘散步'; }, inOk:1, where:h => heroMapRaw(h) === 'vil' ? 'vil' : null,
     mkV:(T, h) => { T.wasIn = false; T.pid = T.pre.pid; T.x = VD.pond + 10; T.t = VT.pond || 0; T.dur = 10400; T.cue = 6200; T.endX = T.x + 10; T.ids = [T.pre.pid]; },
-    apply:(T, h) => { const p = npc(T.pre.pid); if (!p || !p.alive) return; affAdd(p.id, 4); adj('mood', 8); adj('stress', -8); ev('good', '約會', `${h.name}和${p.name}在河邊散步看夕陽`); },
+    apply:(T, h) => { const p = npc(T.pre.pid); if (!p || !p.alive) return; affAdd(p.id, 4); adj('mood', 8); adj('stress', -8); ev('good', '約會', `${h.name}和${p.name}${dlyDry() ? '在河邊散步看夕陽' : '在雨中的河邊散步'}`); },
     draw(T, p, now){ const n = npc(T.pid); dlySunset(T.x, T.y); if (!n) return; const k = dlyK(p, 0, 6000), x = T.x - 70 + 80 * k + 12, stop = p >= 6000;
       dlySp(n, x, T.y, now, { moving:!stop, left:stop, expr:'happy' });
       if (dlyIn(p, 2000, 4400)) dlySay(x, T.y - 34, '今天的夕陽好漂亮'); if (stop) lfeHearts(x - 6, T.y - 26, p, now, 3); },
