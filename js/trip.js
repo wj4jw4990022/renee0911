@@ -28,7 +28,7 @@ function trGrab(){ const L = BUB.q.slice(); if (BUB.cur && BUB.cur.t && !BUB.cur
 
 // ---------- 出門：狀態一換成不在（回老家、出走、私活），畫面上先讓他走一遍 ----------
 { const s0 = setAct; setAct = function(a){ const h = H(), was = h ? h.act : null, hid = !!h && heroHidden(h); s0(a);
-  try { if (!h || h !== H() || hid || TRIP_END.includes(was)) return;
+  try { if (!h || h !== H() || hid || h.jl /* §惡-8 被帶走的那晚整頁演過了 */ || TRIP_END.includes(was)) return;
     if (a === 'gone') { h.tripFun = TRIP_FUN ? 1 : 0; if (!TRIP_FUN) h.gNote = { t:pick(TRIP_NOTE), d:S.day }; }   // 紙條一出走就貼好（不管有沒有演）
     if (offline || TRIP || !['visit', 'gone', 'private'].includes(a)) return; trOut(h, a === 'gone' && TRIP_FUN ? 'fun' : a); } catch (e) { console.error(e); } }; }
 function trNew(o){ return Object.assign({ h:H(), c:0, t:0, t0:0 }, o); }   // c＝這一段的時鐘（毫秒，遊戲停著時不走）

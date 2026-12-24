@@ -880,6 +880,7 @@ function drawVillage(now){
   // v17.107：村民也讓勇者（原本只互相讓開，常和勇者站在同一格）：靠太近就往旁邊退，要往那邊走的就換一條線
   // v18.1：要從勇者旁邊走過去的人，改走離勇者最遠的那條線繞過去（原本一直被往回推，卡在勇者旁邊走不過去）
   // v21.68（開發者 12/13「勇者會推著村民」）：他在走路時不推人（他走路 50〔12/21〕、推人 30，會一路推著走；讓路的距離照他的速度放大），快走到的人先換到另一條走道讓他過；他站著時才往旁邊退
+  if (hv != null && typeof DKB !== 'undefined') list.forEach(([n, p]) => { if (p.cl || !DKB.shy(n) || Math.abs(p.y + VOFF[p.t || 0] - hvy) > 14) return; const dx = p.x - hv; if (Math.abs(dx) < 46) { p.tx = hv + (dx >= 0 ? 1 : -1) * 64; p.w = 4; } });   // §惡-8 阿婆看到他會繞開
   const farLane = () => LANES.reduce((a, b) => Math.abs(b - V.y) > Math.abs(a - V.y) ? b : a);
   if (hv != null && V.fa > .5) list.forEach(([n, p]) => { if (p.cl) return; const dx = p.x - hv;
     if (V.mv || (LZ_W && LZ_W.mv)) { if (Math.abs(p.y + VOFF[p.t || 0] - hvy) < 9 && Math.abs(dx) < 34 * VIL_K && (Math.abs(dx) < 15 || (dx < 0) === !!(V.mv ? V.left : LZ_W.left))) p.ty = farLane(); return; }
@@ -890,8 +891,10 @@ function drawVillage(now){
   let near = null, nd = 30; if (hv != null) list.forEach(([n, p]) => { const d = Math.abs(p.x - hv); if (d < nd) { nd = d; near = n.id; } });
   const tagId = V.tagId && now - V.tagT < 4000 ? V.tagId : near;
   let NB = null; try { NB = typeof ntTick === 'function' && turnNpc() /* §F4-序：他說完話，門衛、村民才開口 */ ? ntTick(performance.now(), list.filter(([n, p]) => Math.abs(p.x - cam.x) < hw - 20 && Math.abs(p.y + VOFF[p.t || 0] - cam.y) < SH / 2 / cam.z - 40), hv, near) : null; } catch (e) { console.error(e); }   // v20.55：NPC 會說話
+  if (typeof DKB !== 'undefined') DKB.chair(now);   // §惡-8 阿婆搬走以後留在門口的椅子
   list.sort((a, b) => a[1].y - b[1].y).forEach(([n, p, i]) => {
-    const mv = Math.abs(p.tx - p.x) > 2; if (mv) p.x += Math.sign(p.tx - p.x) * Math.min(Math.abs(p.tx - p.x), 21 * dt * clamp(G_MUL || 1, 1, 3) * (p.byeB && (Math.abs(p.x - cam.x) > hw + 20 || Math.abs(p.y + VOFF[p.t || 0] - cam.y) > SH / 2 / cam.z + 30) ? 4 : 1));   /* v21.56：去找你道別的那位，看不到的那段走快一點，才趕得到 */   // v18.22：快轉時走快一點，才趕得及回家
+    const stp = typeof DKB !== 'undefined' && !p.cl && DKB.stare(n, p, hv, now);   // §惡-8 看到他先停一下
+    const mv = !stp && Math.abs(p.tx - p.x) > 2; if (mv) p.x += Math.sign(p.tx - p.x) * Math.min(Math.abs(p.tx - p.x), 21 * dt * clamp(G_MUL || 1, 1, 3) * (p.byeB && (Math.abs(p.x - cam.x) > hw + 20 || Math.abs(p.y + VOFF[p.t || 0] - cam.y) > SH / 2 / cam.z + 30) ? 4 : 1));   /* v21.56：去找你道別的那位，看不到的那段走快一點，才趕得到 */   // v18.22：快轉時走快一點，才趕得及回家
     p.y += clamp(p.ty - p.y, -12 * dt, 12 * dt);
     const x = Math.round(p.x), y = Math.round(p.y + VOFF[p.t || 0]); if (x < cam.x - hw - 20 || x > cam.x + hw + 20) return;
     ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(x - 6, y, 12, 2);
@@ -3285,7 +3288,7 @@ const PIP_DRAW = {
     if (kidBaby(h)) RM('crib', 80, 48);   // v21.49：孩子長大就不擺嬰兒床；跟平常在家同一個位置（畫在桌子後面）
     rMeal(h, now, k === 'dorm' ? 43 : k === 'stable' ? 54 : 87, 48, hourOf() < 12, k === 'dorm' ? 46 : k === 'stable' ? null : 80); if (hourOf() >= 12) wmMeal(k === 'dorm' ? 68 : k === 'stable' ? 30 : 62, 48, now, k === 'dorm'); rmDim(h, now); },   // 單人房在窗戶底下吃；大通鋪在兩張床中間；馬廄在稻草堆旁邊
   tmeal(h, now){ tavBack(ctx); llBar(now); RM('counter', 2, 48); tvPlqIn(); RM('juice', 10, 32); RM('juice', 44, 32);   // §動-村-7 v23.01（方絢 12/20「酒館吃飯的飯還是舊畫風」）：酒館吃晚餐，跟在家吃同一套（rMeal），多一杯果汁
-    const cup = 'juice'; if (wmHere(now)) { const u = Math.floor(now / 1750) % 2, uA = u ? 'up' : 'diag'; if (wmMe(56, 44, now, { armF:uA })) { FD(MEAL_FS[cup](), 61, 40 - u * 2); flGrip(bossP(), 56, 44, uA, 1); } } else RM('patron', 50, 44);   // 陪他吃；沒陪時吧台前站一位客人（整個放在 100 格裡面）
+    const cup = 'juice'; if (wmHere(now)) { const u = Math.floor(now / 1750) % 2, uA = u ? 'up' : 'diag'; if (wmMe(56, 44, now, { armF:uA })) { FD(MEAL_FS[cup](), 61, 40 - u * 2); flGrip(bossP(), 56, 44, uA, 1); } } else RM('patron', typeof DKR !== 'undefined' && DKR.poor() ? 50 : 38, 44);   // 陪他吃；沒陪時吧台前站一位客人（整個放在 100 格裡面）
     rMeal(h, now, 76, 46, false, null, cup); tavDim(now); },
   bath(h, now, c){ HROOM.bath(h, now, c && c.ep ? c : 'bath'); },   // v20.87：浴室自己一間（租的木澡盆、買的白浴缸）
   cook(h, now){ HROOM.kitchen(h, now, 'cook'); },   // v20.87：買房後晚餐前先煮
@@ -3438,6 +3441,8 @@ const FS = {
 // 早餐：麵包＋煎蛋＋一杯牛奶（窗戶斜斜照進晨光）；晚餐：一碗燉肉＋麵包。照吃飯時間吃掉，最後拍拍肚子
 const MEAL_FS = {
   mtab:() => furn('mtab', 22, 9, (s, r) => { r(0, 0, 22, 2, '#bd6c4a'); r(0, 0, 22, 1, '#eaa56c'); r(1, 2, 20, 1, '#763b36'); r(2, 3, 2, 6, '#763b36'); r(18, 3, 2, 6, '#763b36'); r(4, 6, 14, 1, '#763b36'); }),
+  mtabM:() => furn('mtabM', 33, 9, (s, r) => { r(0, 0, 33, 2, '#bd6c4a'); r(0, 0, 33, 1, '#eaa56c'); r(1, 2, 31, 1, '#763b36'); r(2, 3, 2, 6, '#763b36'); r(29, 3, 2, 6, '#763b36'); r(4, 6, 25, 1, '#763b36'); }),   // §G2-缺 平常晚餐的長桌
+  mtabL:() => furn('mtabL', 41, 9, (s, r) => { r(0, 0, 41, 2, '#bd6c4a'); r(0, 0, 41, 1, '#eaa56c'); r(1, 2, 39, 1, '#763b36'); r(2, 3, 2, 6, '#763b36'); r(37, 3, 2, 6, '#763b36'); r(4, 6, 33, 1, '#763b36'); }),
   mstool:() => furn('mstool', 12, 7, (s, r) => { r(0, 0, 12, 2, '#eaa56c'); r(1, 2, 2, 5, '#bd6c4a'); r(9, 2, 2, 5, '#bd6c4a'); }),
   plate:() => furn('plate', 7, 1, (s, r) => { r(0, 0, 7, 1, '#f4eee0'); }),
   egg:() => furn('egg', 5, 1, (s, r) => { r(0, 0, 5, 1, '#f4eee0'); r(1, 0, 2, 1, '#f7c94a'); }),
@@ -3476,7 +3481,7 @@ function rMeal(h, now, x, yb, bf, wx, drink){   // drink：酒館多一杯（'ju
     if (h.bfGoodDay === dk()) { FD(MEAL_FS.plate(), tx + 8, ty); if (p < .5) FD(MEAL_FS.egg(), tx + 9, ty - 1); }   // v23.05：前一晚說好吃好一點，旁邊多一盤煎蛋（吃到一半蛋吃掉，空盤留著）
     if (ph !== 'sip') { FD(MEAL_FS.mug(), mugX, ty); if (p < .8) pR(mugX, ty - 4, 3, 1, '#f4eee0'); } }
   else { const bx = drink ? x - 3 : x + 4, poor = typeof DKR !== 'undefined' && DKR.poor();   // §G2-缺 省錢的日子：一碗湯和麵包；平常是一桌菜（烤肉、青菜、燉菜、麵包）
-    if (!poor) { FD(MEAL_FS[p < .6 ? 'roast' : 'roast0'](), tx + 1, ty - 3); FD(MEAL_FS[p < .4 ? 'salad' : 'salad0'](), tx + 12, ty - 3); }
+    if (!poor) { const two = !drink && !wmHere(now), e = two ? 19 : 11; FD(MEAL_FS[two ? 'mtabL' : 'mtabM'](), tx - e, yb); FD(MEAL_FS[p < .6 ? 'roast' : 'roast0'](), tx - e + 1, ty); if (two) FD(MEAL_FS[p < .4 ? 'salad' : 'salad0'](), tx - 7, ty); }   // 桌子往左接長；你坐旁邊、酒館有客人時少一盤
     FD(MEAL_FS.bowl(), bx, ty); if (p < .8) pR(bx + 1, ty - 3, 5, 1, poor ? '#e8dcb0' : '#c0703a'); if (left) FD(MEAL_FS['bread' + left](), tx + 1, ty); }
   if (p < .7 && ph !== 'sip') { const k = Math.floor(now / 300) % 4, sx = bf ? mugX + 1 : drink ? x : x + 7; ctx.globalAlpha = .7; pR(sx, ty - 7 - k, 1, 2, '#ffffff'); pR(sx + 2, ty - 9 - (k + 2) % 4, 1, 2, '#ffffff'); ctx.globalAlpha = 1; }   // 冒熱氣
   const mx = x + 4 + lean, my = hy - 5;   // 嘴角（拿的東西靠在嘴邊，不擋住整張臉）   // 嘴巴

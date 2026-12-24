@@ -128,7 +128,8 @@ CKB.fight = h => !!(h && h.qr && h.qr.s != null);   // 跟伴侶吵架到和好�
 CKB.am = () => { if (offline || hourOf() >= 12 || S.agOut) return false; const O = OPN[CKB.due()]; return !!O && O.h[1] <= 11 && hourOf() < O.h[1]; };   // 今天早上輪到只有早上能演的一段：「你可以待多久？」先不問（stay.js）
 CKB.eve = () => { if (offline || hourOf() < 12 || S.agOut || heroMap(H()) !== 'vil') return false; const O = OPN[CKB.due()]; return !!O && O.h[1] > 18 && hourOf() < O.h[1]; };   // 今天下午到晚上輪到一段：晚上的「？」先不問（bubq.js）
 // ================= 每週（只算你在的時候） =================
-function ckWeek(h){ const c = CKB.cause(h); let k = ckOf(h); MW.w = -1;
+function ckWeek(h){ if (h.jl) return;   // §惡-8
+  const c = CKB.cause(h); let k = ckOf(h); MW.w = -1;
   if (k && k.s === 0 && !k.end && CKB.clear(h, k.c)) { delete h.ck; h.ckN = 0; k = null; }   // 還沒演第一段，原因就解決了：當作沒事
   if (k && k.s === 8 && k.r === 1 && !CKB.mate()) k.r = 2;   // 那位同伴不在了：補名字那段跳過
   if (k && !k.end) { k.wt = (k.wt || 0) + 1; if (k.s === 5 && k.wt === 2) ev('warn', '公會', `公會在找${h.name}，他先留在村子，還沒出發的委託晚一點再做`);

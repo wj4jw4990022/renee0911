@@ -81,7 +81,7 @@ document.addEventListener('click', e => {   // 點有 data-tip 的東西＝看�
 const ACT_TXT = h => ({
   idle:'在村子裡閒晃', rest:'在家休息', post:`在${(typeof cbPostN === 'function' && cbPostN(h.postZ)) || '據點'}過夜`, camp:h.campZ >= 0 && CELL_N[h.campZ] ? `在${CELL_N[h.campZ][h.campC || 0]}${typeof RAID !== 'undefined' && RAID ? (RAID.a < CR_BACK ? '的營地，有怪摸過來了' : '，打跑了怪，回帳篷睡') : `紮營${typeof campSleep === 'function' && campSleep(h) ? '，睡在帳篷裡' : ''}`}` : '在野外紮營',   /* v21.05 */ home:hourOf() < 7 ? (typeof t1On === 'function' && t1On() && dk() === 0 ? '在事務所' : '準備出門') /* v22.66（12/18 決定 11）：早上不寫回家中 */ : heroMap(h) === 'vil' ? '回家中' : '正在回村子的路上',   // v17.107：已經在村子裡就不要寫「回村子的路上」
   bed:typeof hwOn === 'function' && hwOn(h) ? (heroMap(h) === 'vil' && vMeet() ? '受了重傷，等人擡擔架來接' : heroMap(h) === 'vil' && vCarry() ? (bedPlace(h) === 'home' ? '被擡回家' : '被擡去診所')  : h.hw.k === 'heavy' ? `受了重傷，撐著樹枝走回${h.capBed ? '分部' : '村子'}` : `受了傷，一跛一跛走回${h.capBed ? '分部' : '村子'}`) : `臥床養傷（還要 ${h.bedDays + 1} 週）`,   /* §D4-2 12/20 */ slack:'整天躺著擺爛', strike:'罷工中，不肯出門',
-  drink:'在酒館', mission:typeof mLine === 'function' ? mLine(h) : `出任務：${h.mission ? h.mission.n : ''}`, gone:'不知道去了哪裡', private:'失聯中', side:'在接外快（沒經過你）', visit:h.kidGo ? `去看${h.kidGo}` : h.famT ? '回老家照顧媽媽' : famTxt('回老家探望爸媽', famOf(h)), train:'跟教練特訓', dying:'倒下了',
+  drink:'在酒館', mission:typeof mLine === 'function' ? mLine(h) : `出任務：${h.mission ? h.mission.n : ''}`, gone:h.jl ? '在牢裡' : '不知道去了哪裡', private:'失聯中', side:'在接外快（沒經過你）', visit:h.kidGo ? `去看${h.kidGo}` : h.famT ? '回老家照顧媽媽' : famTxt('回老家探望爸媽', famOf(h)), train:'跟教練特訓', dying:'倒下了',
   hunt:huntTxt(h), dead:'已離世', retired:'已退休', left:'已離開',
 }[h.act] || '');
 // v17.93：狀態跟著人在哪裡：還在村子裡＝準備出門／走去；人已到場才寫「在草原打野豬」；收工了就寫收工回家
@@ -382,7 +382,7 @@ function drawPortrait(c){ drawFace(c); }
 function heroCard(h){   // v17.69：勇者檔案上方共用（design/ui/草圖_勇者檔案.png）
   const showG = h.revealed ? h.goal : h.said, need = expNeed(h.lv);
   return `<div class="hcd"><canvas id="pcv" width="32" height="32" aria-label="${esc(h.name)}的模樣"></canvas><div class="hci">
-    <div class="ofr">${h.title ? `<b class="f14 cp">「${esc(h.title)}」</b>` : ''}<b class="f22">${esc(h.name)}</b><span class="num s"${TIPA('名聲', '個人名聲', `${h.name}自己累積的名聲`)}>${IC('名聲', 1)}<b class="f14">${fmt(Math.round(h.pf || 0))}</b></span><span class="rsp"></span><span class="num s"${TIPA('金幣', '錢包', `${h.name}自己的錢`)}>${IC('金幣', 2)}<b>${fmt(h.wallet)}</b></span></div>
+    <div class="ofr">${h.title ? `<b class="f14 cp">「${esc(h.title)}」</b>` : ''}${typeof DKB !== 'undefined' ? DKB.tag(h.tag) : ''}<b class="f22">${esc(h.name)}</b><span class="num s"${TIPA('名聲', '個人名聲', `${h.name}自己累積的名聲`)}>${IC('名聲', 1)}<b class="f14">${fmt(Math.round(h.pf || 0))}</b></span><span class="rsp"></span><span class="num s"${TIPA('金幣', '錢包', `${h.name}自己的錢`)}>${IC('金幣', 2)}<b>${fmt(h.wallet)}</b></span></div>
     <div class="ofr f14"><span class="num s">${IC('戰力', 1)}<b class="f14">${esc(jobName(h))}</b></span><b>Lv${h.lv}</b>${h.master ? `<span class="mu">${esc(h.master)}的徒弟</span>` : ''}</div>
     <div class="ofr"><span class="htg"${TIPA('個性', TRAITS[h.trait].n, TRAITS[h.trait].d)}>${TRAITS[h.trait].n}</span><span class="htg"${TIPA('個性', TRAITS[h.trait2].n, TRAITS[h.trait2].d)}>${TRAITS[h.trait2].n}</span><span class="htg g"${TIPA('心願', '人生目標', (h.revealed ? '' : `${pron(h)}自己說的：`) + famTxt(GOALS[showG].d, famOf(h)))}>${h.revealed ? '' : '自稱'}${GOALS[showG].n}</span></div>
     <div class="ofl"${TIPA('經驗')}>${IC('經驗', 1)}<span class="pbar"><i style="width:${clamp(h.exp / need * 100, 0, 100)}%;background:var(--ok)"></i></span><span class="f14">${fmt(Math.floor(h.exp))}/${fmt(need)}</span></div></div></div>
@@ -601,7 +601,7 @@ function viceTick(){
   const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   S.infamy = Math.max(0, (S.infamy || 0) - .3);   // 惡名只會隨時間慢慢下降
   // 低誠實又缺錢的勇者：主動提議走門路
-  if (!S.underworld && !offline && !S.q && !youth(h) && hx(h, 'H') < .35 && h.wallet < 60 && h.trust >= 30 && chance(.04)) ask('vPropose', '老闆……我認識一些人，有門路賺快錢。要不要做？', ['好，介紹給我', '不要碰那些'], {}, 2);
+  if (!S.underworld && !offline && !S.q && !youth(h) && !h.tag && !h.jl /* §惡-8 有那個稱號以後，對方不再找他 */ && hx(h, 'H') < .35 && h.wallet < 60 && h.trust >= 30 && chance(.04)) ask('vPropose', '老闆……我認識一些人，有門路賺快錢。要不要做？', ['好，介紹給我', '不要碰那些'], {}, 2);
   if (S.underworld && !(typeof CKB !== 'undefined' && CKB.ban(h)) /* 停權時不送 */) {
     const ug = S.agTasks.filter(t => t.ug);
     if (ug.length < 1 && chance(.15)) pushUg();   // v17.95：原本少於 2 件、每天 35%
@@ -648,11 +648,13 @@ const UG_OK = { ugSmuggle:h => `${h.name}偷看了箱子，裡面是貴族半夜
 function pushUg(){
   if (typeof CKB !== 'undefined' && CKB.ban(H())) return;   // 停權中不送（每月那次、剛搭上線的第一張都一樣）
   if (youth(H())) return;   // v21.50 少年：地下勢力不跟小孩談，不送檯面下的案子
+  if (typeof DKB !== 'undefined' && DKB.ugPush(H())) return;   // §惡-8 做過兩次以後，改由暗處的人親自遞紙條（darkbag.js）
   const h = H(), u = pick(UG);
   S.agTasks.push({ id:S.day * 100 + ri(80, 99), ag:u.k, ug:1, inf:u.inf, fail:u.fail || 0, violent:u.violent || 0, n:u.n, days:1, D:u.dk ? Math.round(powerS(h) * rand(u.dk[0], u.dk[1])) : 0, z:u.z ?? -1, fame:0, gold:Math.round(u.gold * (1 + rkx() * .3)), share:.2, until:S.day + ri(3, 6) });
   if (!offline) ev('warn', '地下', `有人悄悄塞了一張紙條：「${UG_N(u.n)}」`);
 }
 function resolveUg(h, o){
+  if (typeof DKB !== 'undefined') DKB.ugDone(h, o);   // §惡-8 自己找的案子也算一次
   S.ugSkip = 0;   // v17.99：有接就重新算
   const pay = () => { const his = Math.round(o.gold * agShare(o)); S.gold += o.gold; finAdd('ag', o.gold); payAdd(his); };   // §G2-薪 v22.84（檢查員）：也一樣，整筆進事務所，他那份月結發
   let ok = true;
@@ -675,8 +677,8 @@ function resolveUg(h, o){
 function ugSkipped(it){
   if (!S.underworld) return; const h = H(), n = S.ugSkip = (S.ugSkip || 0) + 1, nm = UG_N(it.n);
   if (n === 1) { ev('warn', '地下', `「${nm}」你沒接。送紙條的人只說了一句：「我們記下來了。」`); return; }
-  const k = n === 2 ? 'face' : ['sign', 'pot', 'walk'][(n - 3) % 3], g = k === 'walk' ? 0 : n === 2 ? ri(300, 800) : Math.round(rand(500, 900) * (1 + (n - 3) * .5)), P = { k, g, st:Math.min(25, 6 + (n - 2) * 4), w:dk() };
-  if (offline) ugPrank(P); else { if (S.ugPr) { P.g += S.ugPr.g; P.st = Math.min(25, P.st + S.ugPr.st); } S.ugPr = P; }   // 上一次的還沒演：錢併在一起
+  const k = n === 2 ? 'face' : ['sign', 'pot', 'walk'][(n - 3) % 3], g = k === 'walk' ? 0 : n === 2 ? ri(300, 800) : Math.round(rand(500, 900) * (1 + (n - 3) * .5)), P = { k, g, st:Math.min(25, 6 + (n - 2) * 4), w:dk() }; if (typeof DKB !== 'undefined') P.g = DKB.cap(P.g);   // §惡-8 花錢有上限
+  if (offline) ugPrank(P); else { if (S.ugPr) { P.g = typeof DKB !== 'undefined' ? DKB.cap(P.g + S.ugPr.g) : P.g + S.ugPr.g; P.st = Math.min(25, P.st + S.ugPr.st); } S.ugPr = P; }   // 上一次的還沒演：錢併在一起
   if (n >= 5 && !offline && !S.q) quitUnderworld();   // 對方直接「請你出面談談」
 }
 function ugPrank(P){ if (P.g) { S.gold -= P.g; finEv(-P.g, '地下商會的惡作劇'); } adj('stress', P.st); const h = H(); ev('warn', '地下', { face:`門口被畫滿了鬼臉，請人擦掉花了 ${fmt(P.g)} 金`, sign:`招牌被倒過來掛，請人掛好花了 ${fmt(P.g)} 金`, pot:`門口的花盆全部不見了，重買花了 ${fmt(P.g)} 金`, walk:`有人一整天跟在${h.name}後面學他走路${P.g ? `，前幾天門口被弄亂，也花了 ${fmt(P.g)} 金整理` : ''}` }[P.k]); }

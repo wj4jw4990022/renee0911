@@ -22,7 +22,7 @@ DKR.poor = () => !!S && !!H() && !gone(H()) && !(H().jl) && (S.debtDays || 0) > 
 DKR.lock = () => DKR.poor();
 DKR.lockTxt = () => `先補上欠${H().name}的 ${fmt(DKR.owe())} 金`;
 DKR.stop = () => { if (!DKR.lock()) return false; toast(DKR.lockTxt()); return true; };
-const dkClear = h => { S.debtDays = 0; S.dkQ = null; if (h) { delete h.dkWarn; delete h.dkEat; delete h.dkSm; } };
+const dkClear = DKR.clear = h => { S.debtDays = 0; S.dkQ = null; if (h) { delete h.dkWarn; delete h.dkEat; delete h.dkSm; } };
 // 月底：這個月算不算（離線、關著、養傷的那個月不加）
 DKR.month = h => { if (gone(h)) return; const P = P0(), bad = S.gold < 0 || !!P && P.owe > 0;
   if (!bad) { if (S.debtDays) dkClear(h); return; }

@@ -134,8 +134,8 @@ function endView(h, tag, rg, happy, cands){
   if (endStep === 0) {
     const L = (h.log || []).filter(x => x.t).slice(-7), when = e => e.d == null ? stageTxt(e.age) : `${Math.floor(e.d / 12) + 1}年${e.d % 12 + 1}月`;   // §K4-6f v23.14（細跑第 22 條，方絢 12/23）：每件大事寫第幾年幾月（原本寫「老手」「資深」）；沒記日期的很舊的存檔照舊
     $('end').innerHTML = `<div class="eh">${IC('歷代', 2)}<b>${esc(h.name)}的一生</b></div><div class="ebd">
-      <div class="pb lfh"><span class="lfp">${pimg(h)}</span><div><b class="f22">${esc(h.name)}的一生</b><small>第 ${h.gen} 代・跟你合作 ${yrs} 年</small><span>${h.title ? `<span class="pb ns etag p">${esc(h.title)}</span>` : `<span class="pb ns etag p">${esc(tag)}</span>`}<small>當了 ${yrs} 年勇者</small></span></div></div>
-      <div class="pb ns lfw ${hw[0]}">${hw[1]}</div>
+      <div class="pb lfh"><span class="lfp">${pimg(h)}</span><div><b class="f22">${esc(h.name)}的一生</b><small>第 ${h.gen} 代・跟你合作 ${yrs} 年</small><span>${h.title ? `<span class="pb ns etag p">${esc(h.title)}</span>` : `<span class="pb ns etag p">${esc(tag)}</span>`}${typeof DKB !== 'undefined' ? DKB.tag(h.tag) : ''}<small>當了 ${yrs} 年勇者</small></span></div></div>
+      <div class="pb ns lfw ${hw[0]}">${hw[1]}</div>${h.tag && typeof DKB !== 'undefined' ? `<div class="pb ns lfw ${h.tag.ok ? 'g' : 'r'}">${DKB.endW(h.tag)}</div>` : ''}
       <div class="lfl">${L.map(e => `<div><small>${when(e)}</small><i></i><span class="pb ns">${IC(LIFE_IC(e.t), 2)}</span><b>${esc(e.t)}</b></div>`).join('') || '<div><b class="mu">（沒有特別的事）</b></div>'}</div>
       ${broke || regret ? `<div class="pb ns lfr"><small>遺憾</small><b>${esc(broke ? `答應${broke.t}，沒做到` : regret.n + '：' + regret.why)}</b></div>` : ''}
       <div class="pb ns lfs"><small>他最後對你說</small><b>${lastWord(h)}</b></div>

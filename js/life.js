@@ -571,7 +571,7 @@ function achTick(h, D = S.day){   // 月底結帳前算（sim.js finClose）；D
 function achView(h){
   const got = S.ach || {}, n = Object.keys(got).length;
   let o = `<div class="pb ofc"><div class="ofr">${IC('代表作', 2)}<b class="f16">成就</b><span class="rsp"></span><b class="f16">${n} / ${ACH.length}</b></div>
-    <div class="f14 mu">稱號：${h.title ? `<b>「${esc(h.title)}」</b>` : '還沒戴'}（點達成的成就就能戴上）</div></div>`;
+    <div class="f14 mu">稱號：${h.title ? `<b>「${esc(h.title)}」</b>` : '還沒戴'}（點達成的成就就能戴上）</div>${typeof DKB !== 'undefined' && h.tag ? `<div class="f14 mu">拿不下來的：${DKB.tag(h.tag)}</div>` : ''}</div>`;
   o += pList(ACH.map(a => { const g = got[a.k]; return `<button class="prw achr${g ? '' : ' lk'}"${g ? ` data-ttl="${a.t}"` : ''}>${g ? IC('打勾', 2) : IC('鎖', 2)}<span><b class="f16">${esc(a.n)}</b><small class="mu">${g ? `稱號「${a.t}」・${ym(g.d)}` : '還沒達成'}</small></span></button>`; }));
   o += `<div class="pb ofc"><div class="ofr">${IC('危險', 2)}<b class="f16">怪物圖鑑</b></div>${ZONES.slice(0, topZ() + 1).map((Z, z) => `<div class="ofr zr"><b class="f16">${Z.n}</b><span class="dexr">${MON_NAMES[z].map((m, i) => { const c = (S.dex || {})[z + '_' + i] || 0; return `<span class="pb ns dexc${c ? '' : ' lk'}${c >= 100 ? ' g' : ''}"${TIPA('危險', c ? m : '？？？', c ? `打倒 ${fmt(c)} 隻${c >= 100 ? '・熟練：這區經驗、金幣 +10%' : `（100 隻熟練）`}` : '還沒打倒過')}><b class="f14">${c ? m : '？'}</b></span>`; }).join('')}${(S.dex || {})[z + '_e'] ? `<span class="pb ns dexc g"><b class="f14">精英</b></span>` : ''}</span></div>`).join('')}</div>`;
   return o;
