@@ -20,9 +20,14 @@ const DUN_NUM = {
 const DUN_KN = ['套裝副本', '金錢副本', '材料副本'], DUN_BN = ['草帽地鼠王', '貪吃金蟾', '背礦大蝸牛'];
 
 // ================= 副本票：照現實時間，每天早上 6 點換新的 =================
-// S.dun.t＝{ d:哪一天, u:[用掉幾張], a:[看廣告多幾張], s:[用掉幾張特殊票券] }；S.dun.sp＝手上的特殊票券（可以留著，每個副本都能用）
+// S.dun.t＝{ 哪一天:{ u:[用掉幾張], a:[看廣告多幾張], s:[用掉幾張特殊票券] } }，每一天各記一筆；S.dun.sp＝手上的特殊票券（可以留著，每個副本都能用）
 const dtkDay = (t = tNow()) => Math.floor((t - new Date(t).getTimezoneOffset() * 6e4 - DUN_NUM.hour * 36e5) / 864e5);
-function dtk(){ const D = dun(), d = dtkDay(); if (!D.t || d > D.t.d) D.t = { d, u:[0, 0, 0], a:[0, 0, 0], s:[0, 0, 0] }; else if (SRV_OFF != null && D.t.d > d) D.t.d = d; /* 手機時間往前調過、又調回來：拿到網路時間就照今天算，用掉的張數不變 */ return D.t; }   // 只認比上次更晚的日子：時間往回調不會多票。有網路時照網路時間（main.js tNow）
+// 每天次數的紀錄（副本票、以後的每日商店共用）：B＝{ 哪一天:那天的紀錄 }，回到記過的那天就接著用那天的，改時區、改手機時間不會重算
+//   沒記過的那天：後一兩天記過（時區往回改）→ 用那筆；沒網路又比記過的最後一天早（時間往回調）→ 用最後那筆；比最早那筆還早 → 用最早那筆；其他才開新的一天
+function dayRec(B, d, mk){ if (B[d]) return B[d]; const K = Object.keys(B).map(Number).sort((a, b) => a - b), n = [d + 1, d + 2].find(x => B[x]); if (n != null) return B[n];
+  if (K.length) { if (SRV_OFF == null && d < K[K.length - 1]) return B[K[K.length - 1]]; if (d < K[0]) return B[K[0]]; }
+  B[d] = mk(); K.push(d); K.sort((a, b) => a - b); while (K.length > 400) delete B[K.shift()]; return B[d]; }
+const dtk = () => { const D = dun(); return dayRec(D.t = D.t || {}, dtkDay(), () => ({ u:[0, 0, 0], a:[0, 0, 0], s:[0, 0, 0] })); };
 const dtkN = k => { const t = dtk(); return Math.max(0, DUN_NUM.free + t.a[k] - t.u[k]); };
 const dtkSp = k => Math.max(0, Math.min(dun().sp || 0, DUN_NUM.spMax - dtk().s[k]));
 const dtkOk = k => dtkN(k) > 0 || dtkSp(k) > 0;
