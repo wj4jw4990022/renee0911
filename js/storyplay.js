@@ -168,9 +168,9 @@ function smithy(x0, x1){ rc(x0, -340, x1 - x0 + 2, 700, '#241820'); c2.drawImage
   // 窗外：現在的天、以前的雨／雪／落葉
   const n = night || wx; rc(-22, -60, 30, 24, n === 'rain' ? '#5d7590' : n === 'snow' ? '#a9bccd' : n === 'leaf' ? '#e8b070' : night ? '#2c3358' : SBG.pane()); c2.save(); c2.beginPath(); c2.rect(-22, -60, 30, 24); if (doorK > .05) c2.rect(-78, -60, 34, 58); c2.clip();
   if (doorK > .05) { rc(-78, -60, 34, 60, wx === 'rain' ? '#5d7590' : wx === 'snow' ? '#a9bccd' : wx === 'leaf' ? '#e8b070' : night ? '#2c3358' : SBG.pane()); rc(-78, -12, 34, 12, wx === 'snow' ? '#eef6fb' : wx === 'leaf' ? '#c98a4a' : '#6d8a68'); }
-  const wr = wx || (!night && SBG.wet() ? 'rain' : '');   // 現在外面在下雨：窗外、門外也下
-  if (wr) for (let i = 0; i < 40; i++) { const v = wr === 'rain' ? 3 : wr === 'snow' ? 28 : 34, x = -80 + (i * 37 + (wr === 'rain' ? -T / 14 : Math.sin(T / 400 + i) * 5)) % 92, y = -62 + (i * 23 + T / v) % 62, X = x < -80 ? x + 92 : x; if (wr === 'rain') rc(X, y, 1, 5, '#c8dcf0'); else if (wr === 'snow') rc(X, y, 2, 2, '#fff'); else rc(X, y, 3, 2, i % 2 ? '#d5563a' : '#f2c14e'); }
-  if (night && !wx) for (let i = 0; i < 6; i++) if (Math.sin(T / 500 + i * 2) > -.3) rc(-20 + i * 5, -58 + (i * 11) % 17, 1, 1, '#fff6c8');
+  const wr = wx || (SBG.wet() ? 'rain' : ''), WT = !wx && sceCalm ? 0 : T;   // 現在外面在下雨：窗外、門外也下
+  if (wr) for (let i = 0; i < 40; i++) { const v = wr === 'rain' ? 3 : wr === 'snow' ? 28 : 34, x = -80 + (i * 37 + (wr === 'rain' ? -WT / 14 : Math.sin(T / 400 + i) * 5)) % 92, y = -62 + (i * 23 + WT / v) % 62, X = x < -80 ? x + 92 : x; if (wr === 'rain') rc(X, y, 1, 5, '#c8dcf0'); else if (wr === 'snow') rc(X, y, 2, 2, '#fff'); else rc(X, y, 3, 2, i % 2 ? '#d5563a' : '#f2c14e'); }
+  if (night && !wx && !wr) for (let i = 0; i < 6; i++) if (Math.sin(T / 500 + i * 2) > -.3) rc(-20 + i * 5, -58 + (i * 11) % 17, 1, 1, '#fff6c8');
   c2.restore(); rc(-8, -60, 2, 24, '#6b452d'); rc(-22, -49, 30, 2, '#6b452d');
   if (night && doorK < .05) {} { const w = Math.max(3, Math.round(34 * (1 - doorK * .86))); rc(-78, -60, w, 60, '#a0683a'); for (let x = 7; x < w; x += 8) rc(-78 + x, -60, 1, 60, '#7a4c2c'); rc(-78, -60, w, 1, '#d09a5e'); [-50, -18].forEach(y => rc(-78, y, w, 3, '#5a6078')); rc(-78 + w - 1, -60, 2, 60, OL); if (w > 12) { rc(-78 + w - 7, -33, 4, 5, OL); rc(-78 + w - 6, -32, 2, 3, '#f2c14e'); } rc(-78, -2, 34, 2, OL); }
   // 爐火：三層火舌
