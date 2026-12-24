@@ -31,12 +31,15 @@ function cbPay(){ if (S.gold < CB_OPEN) { toast(`還差 ${fmt(CB_OPEN - S.gold)}
   ev('good', '王都分部', `你租下王都大街的空店面（開張費 ${fmt(CB_OPEN)} 金），明天早上出發`); if (!heroHidden(H())) say('我們要去王都了！'); renderAll(); save(); }
 
 // ================= 隔天早上出發 =================
-const cbGoOk = h => { const c = cbS(), m = h.mission, hr = hourOf(); return c.st === 'yes' && dk() > c.d && hr >= 6.7 && hr < 12 && heroMapRaw(h) === 'vil' && !['bed', 'visit', 'gone', 'private', 'strike', 'slack', 'train', 'dying', 'dead', 'retired', 'left'].includes(h.act) && !(h.bedDays > 0) && !h.hw && !h.dlv && !h.dlv2 && !(m && m.z !== 2) && !S.agOut && !V.look && !ROADV && !CBS && !LFE && !S.q && !document.hidden
+const cbGoOk = h => { const c = cbS(), m = h.mission, hr = hourOf(); return c.st === 'yes' && dk() > c.d && !S.defPend && !S.tourShow && !heroHidden(h) && hr >= 6.7 && hr < 12 && heroMapRaw(h) === 'vil' && !['bed', 'visit', 'gone', 'private', 'strike', 'slack', 'train', 'dying', 'dead', 'retired', 'left'].includes(h.act) && !(h.bedDays > 0) && !h.hw && !h.dlv && !h.dlv2 && !(m && m.z !== 2) && !S.agOut && !V.look && !ROADV && !CBS && !LFE && !S.q && !document.hidden
   && !(S.bq && S.bq.open) && !uiHold() && !popBusy() && !uiBusy() && !famGrief(h) && !(typeof TRIP !== 'undefined' && TRIP) && !(typeof DR !== 'undefined' && DR) && !document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea'); };
 // 要出發的那天早上：先不排新的委託、不出門打怪，等你們一起走（手上已經在做的委託，做完那天的隔天早上才出發）
-const cbMoveDay = () => { const c = cbS(), h = H(); return !offline && c.st === 'yes' && !c.go && dk() > c.d && hourOf() < 12 && !h.mission && !(h.bedDays > 0) && heroMapRaw(h) === 'vil'; };
+const cbMoveDay = () => { const c = cbS(), h = H(); return !offline && c.st === 'yes' && !c.go && dk() > c.d && !S.defPend /* 怪物潮來了：先守村 */ && hourOf() < 12 && !h.mission && !(h.bedDays > 0) && heroMapRaw(h) === 'vil'; };
 { const q0 = runQueue0; runQueue0 = function(){ if (cbMoveDay()) { if (H().act !== 'rest') setAct('rest'); return true; } return q0.apply(this, arguments); };
   const s0 = startHunt; startHunt = function(){ if (cbMoveDay()) { setAct('rest'); return; } return s0.apply(this, arguments); }; }
+// 開分部那天怪物潮來了：先守村，守完的下一週早上再出發（方絢 12/24「可以」）
+{ const s0 = defStart; defStart = function(k){ const r = s0.apply(this, arguments), c = cbS(); if (r && k === 'wave' && c.st === 'yes' && !c.go) say(pickS(['先守村，守完再去王都！', '王都等一下再去，先守住村子'])); return r; }; }
+const cbDefHold = () => { const c = S && S.cb; if (c && c.st === 'yes' && !c.go && S.defPend && c.d !== dk()) c.d = dk(); };
 const cbMode = h => [h.horse && horseOk(h) ? 'horse' : 'coach', agHs() ? 'horse' : 'coach'];   // 他、你
 function cbGo(h){ const c = S.cb, M = cbMode(h); c.go = 1; cbLook(VD.gate - 60); save();
   CBS = { k:'go', M, c:0, lt:performance.now(), dur:4200, end(){ cbRoad('cap', M, () => { cbLook(cbDoorX() - 6, 1); CBS = { k:'sign', M, c:0, lt:performance.now(), dur:8200, end:cbArrive }; }); } }; }
@@ -51,7 +54,7 @@ function cbArrive(quiet){ const h = H(), c = S.cb; if (c.st === 'on') return; co
   Object.assign(c, { st:'on', on:dk(), om:S.day, due:0, shut:0 }); h.leg = null; h.x = cbDoorX(); h.y = CB_Y(); h.postWake = dk(); if (h.horse) h.horse.out = 1; V.exiting = 0; V.lastRaw = 'wild'; h.capN = 0; h.capB = 0;
   if (h.act === 'mission' && h.mission) h.mission.reGo = null; else if (danger(ratio(h, zD(2))).i < 2 && h.sta >= 35 && h.hp >= .5) startHunt(2); else cbStay(h, 1);
   ev('good', '王都分部', '王都分部開張了'); logLife('跟經紀人在王都開了分部'); 
-  CBCARD = 1; if (quiet) popWhenFree(cbCard); else setTimeout(cbCard, 500); renderAll(); save(); }
+  CBCARD = 1; popMark(); if (quiet) popWhenFree(cbCard); else setTimeout(cbCard, 500); renderAll(); save(); }
 // 兩頁卡：沒看完就關掉的，下次開遊戲再跳一次
 let CBCARD = 0;
 function cbCard(){ const c = S.cb; CBCARD = 1; popMark(); S.featDay = S.featWk = dk(); flipCard(`<img src="${cbPic(0)}" width="93" height="132" alt="分部" draggable="false" style="image-rendering:pixelated">`, '王都分部', ['有遠的任務，就住這裡。', '沒有遠的任務，會一起回村。'], () => { c.card = 1; renderAll(); save(); }); }
@@ -111,6 +114,7 @@ const cbMust = h => h.capUrg === dk() || h.capHeal === dk() || h.dlv || famGrief
 { const m0 = mPhase; mPhase = function(h){ const p = m0.apply(this, arguments); return p === 'prep' && !offline && (h.mission.z >= 2 && cbOpen() && cbFar(h) || h.mission.z >= 1 && h.postWake === dk() && !inVil(h)) /* 住遠方據點的早上也一樣 */ ? 'camp' : p; }; }
 // 每一步看一次：沒事做、人還在王都那邊 → 回分部；數睡了幾晚；回到村子歸零
 function cbTick(h, hr){ if (!S.cb || S.cb.st !== 'on') return;
+  if (!offline && S.tourShow && S.tourShow.cap === 2 && S.tourShow.at && S.tourShow.day === dk()) return;   // 他正在大競技場比賽：不回村、不算在分部休息
   if (offline) { if (h.capBed && h.act === 'bed') { h.x = h.tx = cbDoorX(); h.y = h.ty = CB_Y(); return; } if (h.capBed || (cbFar(h) && ['rest', 'idle'].includes(h.act))) { h.capBed = 0; h.x = h.tx = GX; h.y = h.ty = GY; } if (h.capN || h.capB || h.act === 'post') { h.capN = h.capB = 0; if (h.act === 'post' && h.postZ === 2) { h.act = 'idle'; h.x = h.tx = GX; h.y = h.ty = GY; } } return; }
   if (!cbFar(h)) { if (h.capGo) { const G = h.capGo; if (G.d !== dk() || h.mission || hr > 12) h.capGo = null; else if (h.x <= GX + 2 && ['idle', 'home', 'rest'].includes(h.act)) { h.capGo = null; h.capN = h.capB = 0; startHunt(G.z); return; } }
     if (h.x <= GX + 2 && (h.capN || h.capB) && h.act !== 'post') { h.capN = 0; h.capB = 0; } return; }
@@ -154,7 +158,7 @@ document.addEventListener('click', e => { const t = e.target.closest && e.target
 setInterval(() => { try { if (!S || offline || OFFP || S.needPick || performance.now() < 6000) return; const h = H(), c = S.cb; if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
   if (c && c.st === 'yes' && c.go && !CBS && !(ROADV && ROADV.end)) { if (!S.q && !uiHold()) cbArrive(1); return; }   // 演到一半關掉遊戲：直接算到了
   if (c && c.st === 'on' && !c.card && !CBCARD && !CBS && zgFree(20)) { cbCard(); return; }
-  if (cbDue() && cbFree()) { cbAsk(); return; } if (c && c.st === 'yes' && cbGoOk(h)) cbGo(h); } catch (e) { console.error(e); } }, 400);
+  cbDefHold(); if (cbDue() && cbFree()) { cbAsk(); return; } if (c && c.st === 'yes' && cbGoOk(h)) cbGo(h); } catch (e) { console.error(e); } }, 400);
 // 換一代、切走、離線：正在演的先收掉
 // 離線前人在分部：照過了幾週算今晚該住哪邊（住兩晚、回村一晚），該在分部就直接出現在分部
 { const c0 = catchUp; catchUp = function(){ let at = null; try { const A = CBS; CBS = null; if (A) V.look = null; const h = H(); if (cbOpen() && h && cbFar(h)) at = { h, d:dk(), n:h.capN || 0, bed:capBedOn(h) }; } catch (e) {} const r = c0.apply(this, arguments);
