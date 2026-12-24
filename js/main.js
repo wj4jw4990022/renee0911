@@ -410,7 +410,8 @@ function boot(){
     S.paused = true; setTimeout(() => startPick(), 50);   // v18：一開始自己選勇者（四種職業各一位、最基本數值）
   }
   const h = H(); if (['dead', 'retired', 'left'].includes(h.act)) { openEnd(); }
-  renderFeed(); renderAll(); if (reDie) openDying();
+  try { renderFeed(); renderAll(); } catch (e) { console.warn(e); addEventListener('load', () => { try { renderFeed(); renderAll(); } catch (x) { console.error(x); } }); }   // 上面的字可能要用到還沒載入的檔（故事委託、採集做到一半）：不能讓整個遊戲停住，載完再畫一次
+  if (reDie) openDying();
   requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
 }
 // v17.21：雙點擊、雙指都不縮放畫面

@@ -2647,7 +2647,8 @@ function reachTarget(t){
 //   順序：他說要去求婚 → 求婚，演完寫「○○答應了，兩人開始準備婚禮」→ 隔兩週（方絢 12/24）→ 教堂 → 訊息列寫「結婚了」→ 當晚喝喜酒。求婚和教堂都要等他在村子、沒受傷、你也在場；等不到就往後延，不會演一半、也不會不見。離線時不結
 //   h.wedGo＝要去求婚；h.wedOn＝對方答應了、正在準備婚禮 { id, w 對方不在了要還他的錢, wk 第幾週可以結（0＝求婚還沒演完） }
 const WED_M = 3, WED_W = 2, wedOld = h => S.day - (h.together ?? -99) >= WED_M;
-function wedding(n){ const h = H(); if (h.wedOn || h.married) return; h.wedGo = { id:n.id }; }   // 已經說好了（你出 500、他自己付、你撮合），等大家都在才辦
+const wedQOff = () => { S.qq = (S.qq || []).filter(q => q.key !== 'propose'); };   // 已經要結婚了：還排著的「借我 500 金買戒指」不再問
+function wedding(n){ const h = H(); if (h.wedOn || h.married) return; wedQOff(); h.wedGo = { id:n.id }; }   // 已經說好了（你出 500、他自己付、你撮合），等大家都在才辦
 let WED_T = 0;
 function wedTick(){ if (!S || offline) return; const h = H(), g = h && h.wedGo; if (!h) return;
   if (h.wedMsg != null && !(LFE && ['propose', 'wed'].includes(LFE.k)) && !(S.lfeQ || []).some(x => ['propose', 'wed'].includes(x.k))) { const n = npc(h.wedMsg); delete h.wedMsg; if (n) wedMsg(n); }
@@ -2662,7 +2663,7 @@ const wedCan = (h, hr) => hr >= 7 && hr < 21 && lfeCanShow(h) && lfeRun() && lfe
 // 對方過世、分手了：辦不成，存的錢還他
 function wedOff(h, g, n){ if (n && n.alive && h.partner === g.id && !h.married) return false;
   if (g.w && !h.married) { h.wallet += g.w; if (typeof wlAdd === 'function') wlAdd(h, 'big', g.w, '婚禮基金'); ev('warn', '婚禮', `婚禮沒辦成，${fmt(g.w)} 金的婚禮基金還給${h.name}`); } else if (g.wk != null && !h.married) ev('warn', '婚禮', `${h.name}的婚禮沒辦成`); return true; }
-function wedAsk(n, w){ const h = H(); h.wedOn = { id:n.id, w:w || 0, wk:0 }; whyDrop('reject'); lfeAdd('propose', { id:n.id, yes:1 }); save(); }   // 對方會答應：去池塘邊求婚
+function wedAsk(n, w){ const h = H(); wedQOff(); h.wedOn = { id:n.id, w:w || 0, wk:0 }; whyDrop('reject'); lfeAdd('propose', { id:n.id, yes:1 }); save(); }   // 對方會答應：去池塘邊求婚
 function wedOnTick(h){ const g = h.wedOn, n = npc(g.id); if (wedOff(h, g, n)) { delete h.wedOn; save(); return; }
   if (!g.wk) { if (LFE && LFE.k === 'propose' || (S.lfeQ || []).some(x => x.k === 'propose')) return;   // 求婚演完（跳過也算）才寫、才開始算兩週
     g.wk = dk() + WED_W; ev('good', '求婚', `${n.name}答應了，兩人開始準備婚禮`); logLife(`向${n.name}求婚，對方答應了`); save(); return; }
@@ -3219,7 +3220,7 @@ function misPg(h){ const o = h.mission; if (!o) return '';
   let pg = '';
   if (typeof SCN !== 'undefined' && SCN && !SCN.off && typeof mPhase === 'function' && mPhase(h) === 'work' && typeof scnCnt === 'function') pg = scnCnt();
   else if (o.lv && o.lv.w && typeof wqTxt === 'function') pg = wqTxt(o);   // 救人、護送、調查這類照走到哪寫（js/wildmis.js）
-  else if (o.lv && o.lv.sp && o.lv.sp.length) pg = `${skGath(o) ? '採到' : '找了'} ${o.lv.sp.filter(p => p.d).length}/${o.lv.sp.length} 處`;   // 晚上、早上也跟白天寫同一種，不改寫打倒幾隻
+  else if (o.lv && o.lv.sp && o.lv.sp.length) pg = `${typeof skGath === 'function' && skGath(o) ? '採到' : '找了'} ${o.lv.sp.filter(p => p.d).length}/${o.lv.sp.length} 處`;   // 晚上、早上也跟白天寫同一種，不改寫打倒幾隻
   else if (o.lv && o.lv.total && scnType(o) === 'probe') pg = `線索 ${Math.min(3, o.lv.clue || 0)}/3`;
   else if (o.lv && o.lv.total) pg = `打倒 ${o.lv.kills || 0}/${o.lv.total}`;
   if (o.lv && o.lv.done && !o.lv.w && h.dlv && h.dlv.k === 'rescue') pg = h.dlv.pet ? `牽${h.dlv.pet === 'cow' ? '牛' : '羊'}走回村子大門` : h.dlv.dest === 'vil' ? '帶人走回村子大門' : '帶人走回王都';   // v22.05
