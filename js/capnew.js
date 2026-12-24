@@ -64,7 +64,7 @@ function cnGo(o){ const P = o.walk ? cnPath(o.b) : null, tw = P ? clamp(P.s / 95
   const t0 = S.t; CBS = Object.assign({ k:'new', c:0, lt:performance.now(), t0:performance.now(), P, tw, T0:t0 }, o, { dur:tw + ti + (o.walk ? tw : 200), end(){ cnPanelOff(); V.look = null; cam.snap = 1; scnFade(); if (o.hr != null) S.t = Math.max(S.t, Math.min((o.hr - 6) / 24, .99) * DAY_SEC); o.end && o.end(); renderAll(); save(); } }); }
 const cnTM = { weapon:'去大武具店', arena:'去大競技場', theater:'去大劇院', auction:'去拍賣場' };
 function cnMeTxt(){ const A = CBS; return A.me ? `和${H().name}一起${cnTM[A.b]}` : S.agOut ? '出門在外' : '在分部一樓看委託'; }
-{ const l0 = legTxt; legTxt = function(h){ if (h === H() && CBS && CBS.k === 'new') return CBS.st || cnTM[CBS.b]; if (h === H() && ((CBS && CBS.skip) || (ROADV && ROADV.skip))) return '去王都的路上'; return l0.apply(this, arguments); }; }
+{ const l0 = legTxt; legTxt = function(h){ if (h === H() && CBS && CBS.k === 'new') return CBS.st || cnTM[CBS.b]; if (h === H() && ((CBS && CBS.skip) || (ROADV && ROADV.skip))) return ROADV && ROADV.d === 'vil' ? '騎馬回村子的路上' /* §D6-5 */ : '去王都的路上'; return l0.apply(this, arguments); }; }
 { const d0 = cbDraw; cbDraw = function(now){ if (CBS && CBS.k === 'new') { try { cnDraw(now); } catch (e) { console.error(e); if (!scnErr++) CBS.c = CBS.dur; } } return d0.apply(this, arguments); }; }
 function cnDraw(now){ const A = CBS, h = H(), t = A.c, a = A.tw, b = A.tw + A.ti; if (A.hr != null && t >= a) S.t = A.T0 + Math.max(0, (A.hr - 6) / 24 * DAY_SEC - A.T0) * cbK(t, a, b);   // 屋裡那段天色慢慢過去
   if (t >= a && t < b) { cnPanel(A, t - a, now); return; } if (CNS) cnPanelOff(); if (!A.P) return;

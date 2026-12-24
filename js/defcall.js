@@ -15,10 +15,9 @@ const defSpot = h => { const o = h.mission, pz = !o && postIn(h) ? postZ(h) : 0;
 let DEF_POOR = 0;   // 正在寫「錢不夠派人去接」那一句（life.js defWhy）
 const defQDrop = () => { S.qq = (S.qq || []).filter(q => q.key !== 'defFetch'); if (S.q && S.q.key === 'defFetch') { S.q = null; renderReplies(); } };
 // 在王都、還在等你回答：先不出發做下一件委託；選「讓村子自己守」才照排程出發
-let DEF_HELD = 0;
 const defAsking = h => !offline && S.defAsk === dk() && !h.mission && [S.q, ...(S.qq || [])].some(q => q && q.key === 'defFetch');
-{ const q0 = runQueue0; runQueue0 = function(){ if (defAsking(H())) { DEF_HELD = dk(); if (!['rest', 'post'].includes(H().act)) setAct('rest'); return true; } return q0.apply(this, arguments); }; }
-const defNo = h => { defenseRun(h); if (DEF_HELD === dk() && !h.mission && ['rest', 'post', 'idle'].includes(h.act)) try { runQueue(); } catch (e) { console.error(e); } DEF_HELD = 0; };
+{ const q0 = runQueue0; runQueue0 = function(){ if (defAsking(H())) { if (!['rest', 'post'].includes(H().act)) setAct('rest'); return true; } return q0.apply(this, arguments); }; }
+const defNo = h => { defenseRun(h); if (!h.mission && cbOpen() && cbFar(h) && ['rest', 'post'].includes(h.act)) try { runQueue(); } catch (e) { console.error(e); } };
 const defWeek = () => !offline && !!(S.defPend || S.defAsk === dk());
 const defSure = () => (S.queue || []).forEach(x => { if (x.defW) x.defSure = 1; });
 // 欠著罷工、人在外地：回來直接去守，罷工記到下一週
@@ -47,7 +46,7 @@ function defStrikeBack(h){ const D = h.strikeDef; if (!D || S.defPend) return; d
   h.strikeDays = Math.max(h.strikeDays || 0, D.n || 1); if (!offline) h.strikeSay = dk(); }
 function defCallTick(){ if (!S || !H() || offline || OFFP || S.paused || performance.now() < 8000) return; const h = H(), hr = hourOf(); if (!lifeOk(h)) return;
   if (S.defAsk != null) { const q = [S.q, ...(S.qq || [])].some(x => x && x.key === 'defFetch');
-    if (S.defAsk !== dk() || (hr >= 18 && !(S.q && S.q.key === 'defFetch')) || !q) { defQDrop(); S.defAsk = null; if (!S.defPend && S.defNext <= S.day) defNo(h); renderAll(); save(); return; } }
+    const old = S.defAsk !== dk(); if (old || (hr >= 18 && !(S.q && S.q.key === 'defFetch')) || !q) { defQDrop(); S.defAsk = null; if (!S.defPend && S.defNext <= S.day) (old ? defenseRun : defNo)(h); renderAll(); save(); return; } }
   if (h.strikeSay && h.strikeSay !== dk()) delete h.strikeSay;
   if (h.act !== 'strike' || hr < 8 || popHold() || popBusy() || S.q || ROADV || heroMap(h) !== 'vil') return;
   if (h.strikeSay) { delete h.strikeSay; if (!S.defPend) say('好了，牌子我繼續舉。'); return; }
@@ -57,3 +56,5 @@ function defCallTick(){ if (!S || !H() || offline || OFFP || S.paused || perform
 setInterval(() => { try { defCallTick(); } catch (e) { console.error(e); } }, 500);
 // 牌子靠在事務所門口，等他回來舉
 { const d0 = drawVilShow; drawVilShow = function(now){ const r = d0.apply(this, arguments); try { const h = H(); if (h && h.strikeDef && h.strikeDef.sign && h.act !== 'strike') { const c = rideCanvas('placard', 'room'); ctx.drawImage(c, Math.round(VD.office + 14), V_WALK + VOFF[VT.office || 0] - c.height - 3); } } catch (e) { console.error(e); } return r; }; }
+// 騎馬回來那幾秒，下面那行寫他在路上，不寫剛才在哪睡覺
+{ const c0 = pipCap; pipCap = function(h){ return ROADV && ROADV.hs ? `${h.name}騎馬趕回村子` : c0.apply(this, arguments); }; }
