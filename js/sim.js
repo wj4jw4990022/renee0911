@@ -229,7 +229,7 @@ function mtEnd(){ const m = MTURN; MTURN = 0; if (m !== 2) return; const h = H()
   if (S.q && S.q.mt) { const q = S.q; S.q = null; q.pk = 1; S.qq.unshift(q); } if (gone) S.qq = S.qq.filter(q => !q.mt);   // 他過世、離開了：這一刻冒出來的都不問了
   S.qq = S.qq.map((q, i) => [q, i]).sort((a, b) => mtRank(a[0]) - mtRank(b[0]) || a[1] - b[1]).map(x => x[0]); renderReplies(); }
 // 報名單、拍賣會排在他的其他問題前面：還沒輪到它們之前，其他問題先等（只等這一週；他不在村裡、你出門時報名單先讓開）
-const mtHold = () => { try { if (offline || !S) return false; if (AB_ON || S.auc && $('mission').classList.contains('on')) return true; if (S.aucW === dk()) return true; const A = S.ab; return !!(A && A.tour && A.wk === dk() && abHere(H()) && !S.agOut && abTourOk()); } catch (e) { return false; } };
+const mtHold = () => { try { if (offline || !S) return false; if (AB_ON || S.auc && $('mission').classList.contains('on')) return true; if (S.aucW === dk() || S.tour && S.tour.due === dk() && !S.agOut && hourOf() < 13 || cnTourOn() /* 比到一半：別的問題等比完 */) return true; const A = S.ab; return !!(A && A.tour && A.wk === dk() && abHere(H()) && !S.agOut && abTourOk()); } catch (e) { return false; } };
 const qBed = q => H().act === 'bed' && Q_OUT.includes(q.key);   // 他躺著，要出門的那幾題先讓開
 let MT_AT = -1e9;   // 上一題剛答完的時間：到下一題之前時鐘也停著
 const MT_GO = ['kidnap', 'tStrat', 'tAdv', 'retLast'];
@@ -1379,7 +1379,7 @@ function runQueue0(hr){
     if (it.kind === 'gate') { S.queue.shift(); S.gateCh = it.z; const g5s = typeof g5GoSay === 'function' && !offline && g5GoSay(it.z); startHunt(it.z); h.st.self++; if (!offline && !g5s) say(pickS([`今天去打${GATE_N[it.z]}！`, `${ZONES[it.z].n}的守門……輪到它了`, '排好的守門，今天去'])); qWhy(h, it); return true; }   // v22.44：排程輪到打守門——一早出門去那區，startHunt 看 gateCh 直接走到第 4 層守門前（wild.js gateStep 開打）
     if (!offline && (qInVil(it) || (it.z >= 0 && it.z < 2 && cbOpen() && cbFar(h)) /* §A2-5-1：人在王都，草原、森林的委託也先回村 */) && !inVil(h)) { goHome(); h.qGo = dk(); return true; }   // v21.92：村子裡的工作，人還在外面就先走回去，到了才開始（main.js qGoTick）
     const r = it.agreed ? 'go' : reactTo(it);
-    if (r === 'go' && S.tour && S.tour.y === curY() && S.day % 12 <= 9 && it.days > 9 - S.day % 12) { setAct('rest'); if (!offline && chance(.5)) say(pickS(['武鬥大會快到了，我先不出遠門', '大會前我想留在村裡調整狀態'])); return true; }
+    if (r === 'go' && S.tour && S.tour.y === curY() && (S.day % 12 <= 9 && it.days > 9 - S.day % 12 || S.tour.delayed && it.days >= 3) /* 大會在等你回來：不接要走很多週的 */) { setAct('rest'); if (!offline && chance(.5)) say(pickS(['武鬥大會快到了，我先不出遠門', '大會前我想留在村裡調整狀態'])); return true; }
     if (r === 'go' && offline && isFight(it)) { setAct('rest'); return true; }   // v19.0：離線不打架，要打的等你回來
     if (r === 'go' && riskAsk(h, it)) continue;   // v22.60：危險的案子先擱著等他來找你談，先看下一件
     if (r === 'go') { S.queue.shift(); startTask(it); qWhy(h, it); return true; }
@@ -1933,6 +1933,7 @@ function seasonTick(){
     else if (offline) runTour(1);
     else { S.tour.wait = 1; ask('tStrat', '武鬥大會就要開始了……你覺得我該怎麼打？', ['穩穩打，別受傷', '全力以赴', '不惜代價，拿下冠軍'], {}, 1); }
   }
+  if (mo === 11 && S.tour && S.tour.delayed) { if (h.act === 'bed' || h.bedDays > 0) { S.tour = null; ev('warn', '武鬥大會', `${h.name}還在養傷，只好棄權`); } else runTour(1); }   // §名-2：等到年底你都沒空，他自己去比完
   if (mo === 11) yearAwards();
 }
 // v17.84 武鬥大會結果（新版小框）；map.js 的 tourApply 也用
@@ -1980,7 +1981,7 @@ function runTour(st){
   S.tourBet = 0;
   S.tHist = S.tHist || []; S.tHist.push({ y, place, champ:(champ.ag ? champ.ag + '的' : '') + champ.n, me:place === 3, hero:h.name }); if (place === 3 && typeof vaultAdd === 'function') vaultAdd('belt');
   news('good', `第 ${y} 年武鬥大會由${champ.me ? h.name : (champ.ag ? champ.ag + '的' : '') + champ.n}奪冠`);
-  if (!offline) tourPop(y, log, place, champ, fame); else S.tourRep = { y, log, place, champ, fame, my, gold:place === 3 ? TOUR_G : g2 };   // v19.20：記下每一場，回來一場一場重播   // v19.11：你不在時照樣比，回來看重播
+  if (!offline && !MTURN) tourPop(y, log, place, champ, fame); else S.tourRep = { y, log, place, champ, fame, my, gold:place === 3 ? TOUR_G : g2 };   // v19.20：記下每一場，回來一場一場重播   // v19.11：你不在時照樣比，回來看重播
 }
 // v19.20 重播（草圖 K4-6a 補 12/5 23:47 開發者「可以」）：你不在時比完的，回來三場先蓋著；一場一場翻（阿雷說一句）或直接看結果，翻完揭曉名次
 function tourReplay(R){ const h = H(), my = R.my, cn = (R.champ.ag ? R.champ.ag + '的' : '') + R.champ.n; let sh = 0; const said = [];

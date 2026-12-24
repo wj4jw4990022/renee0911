@@ -63,7 +63,7 @@ function byeLetter(id){ S.byeL = S.byeL || []; if (!S.byeL.some(x => x.id === id
 const byeFree = pz => !!S && !offline && !S.agOut && (pz || !S.paused) && !DR && !S.q && !S.bq && !(S.qq || []).some(q => !qAway(q)) && !sheetT && !document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on, #tmenu') && !$('app').classList.contains('chatx') && H() && !['dead', 'retired', 'left', 'dying'].includes(H().act);
 // 過世的信要等的（方絢 12/24 選「照順序表改」）：武鬥大會比完、看完結果卡；拍賣會結束；王都的演出、趕路、人生大事演完；剛關掉卡片、剛答完題隔 6 秒。信留在 S.byeL，等到下一個早上 8 點～下午 4 點再來
 const byeFar = L => cbOpen() && cbFar(H()) && !cbMe() && dk() - (L.w = L.w ?? dk()) < 2;   // 他還在王都：等他回村子，最多等兩週（你們一起住王都時不用等）
-const byeHold = () => !!(S.tourShow || S.tourRep /* 離線時比完，結果還沒看 */ || S.tour && S.tour.y === curY() && S.tour.wait || S.aucW === dk() || CBS || ROADV || LFE || TS || AB_ON || cnBusy() && hourOf() < 13) || popHold() || popBusy() || !!S.byeL[0] && byeFar(S.byeL[0]);
+const byeHold = () => !!(S.tourShow || S.tourRep /* 離線時比完，結果還沒看 */ || S.tour && S.tour.y === curY() && (S.tour.wait || S.tour.due != null) || S.aucW === dk() || CBS || ROADV || LFE || TS || AB_ON || cnBusy() && hourOf() < 13) || popHold() || popBusy() || !!S.byeL[0] && byeFar(S.byeL[0]);
 // 來道別的那位：8:30～20:30 走到事務所門口等你
 const byeOK = n => !!n && n.alive && n.id !== H().partner && n.age >= BYE_RET[n.id];
 function byeWait(){ const v = S && S.byeV; if (!v || offline || !H()) return null; const n = npc(v.id), hr = hourOf(); return byeOK(n) && hr >= 8.5 && hr < 20.5 && !((n.sick || 0) > dk()) && !S.agOut && !(typeof cbMe === 'function' && cbMe()) && !guestIds().includes(n.id) ? n : null; }   // v21.58：在村口迎接、陪勇者聊天、演委託的時候不算在門口

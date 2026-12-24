@@ -60,7 +60,7 @@ function bqLzSwap(q){ try { const h = H(), z = S.lz, w = h && h.lzWant;
   const q = { key, text, opts, data:data || {}, bid:Date.now() + '' + Math.floor(Math.random() * 1e4) };
   if (typeof qSkip === 'function' && qSkip(q)) return;   // 一週一題的額度用完：他自己決定（v20.82、v21.49 照舊）
   if (bqLeft(key) < .8) { bqAuto(q, false); return; }   // v21.51：太晚了，泡泡剛冒出來就要收，不問
-  if (S.bq || (typeof qAway === 'function' && qAway(q))) { bqAuto(q, false); return; }
+  if (S.bq || cnTourOn() /* §名-2：比賽那天不冒新的 */ || (typeof qAway === 'function' && qAway(q))) { bqAuto(q, false); return; }
   S.bq = { q, hn:H().name, wk:dk(), h0:hourOf(), slot:hourOf() < 12 ? 'am' : 'pm', seen:0, fade:0 };
   if ((key === 'lzJoin' || key === 'lzTalk') && S.lz) S.lz.bid = q.bid;   // 綁住這一段休閒
   if (!Q_FOLLOW.includes(key)) S.qN = { d:dk(), n:qUsed() + 1 };   // 照舊算進一週一題
