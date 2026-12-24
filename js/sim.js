@@ -2514,7 +2514,7 @@ function quote(base, who){
   return { p:Math.round(base * m), why:why || (m > 1.01 ? '老葛習慣多算一點' : '照定價'), m };
 }
 // 跛腳的自己買輔具（買了回傳 true）
-function aidBuy(h){ if (!hasP(h, 'lame') || (h.aid || 0) >= 2) return false; const c = [300, 2000][h.aid || 0];
+function aidBuy(h){ if (!hasP(h, 'lame') || (h.aid || 0) >= 2 || careHas('caid') /* 12/24：你已經付錢、等著拿給他，他就不自己買 */) return false; const c = [300, 2000][h.aid || 0];
   if (!(h.wallet >= c * ((h.aid || 0) ? (h.goal === 'cert' || h.goal === 'health' ? 1.2 : 2) : 1.3))) return false; h.wallet -= c; h.aid = (h.aid || 0) + 1; ev('good', '輔具', `${h.name}用自己的錢買了${['', '拐杖', '魔導義足'][h.aid]}`); if (!offline) say(h.aid === 1 ? '有了拐杖，走路輕鬆多了' : '這個義足好厲害，幾乎跟以前一樣了'); return true; }
 // 剛受重傷、還沒躺下那一刻說的話：只喊痛，不提醫生、祭司、病床（那些等躺好、醫生看過才說，both.js lameTick）
 const HURT_OW = { just:['這次傷得很重……但我還是勇者，對吧？', '好痛……可是我走得回去！'], vain:['……不要讓任何人看到我現在的樣子。', '……不痛。……好吧，有一點。'], big:['……痛死了。可以多給我一份肉嗎。', '好痛！我的腳不聽話了！'], lazy:['……好痛。可以不要走路嗎。', '傷成這樣，這個月的業績就算了吧。'] };
@@ -2540,7 +2540,8 @@ function heroShop(){
     const bedNow = h.act === 'bed' || (h.bedDays || 0) > 0;   // 12/17（開發者截圖「躺在診所的病床上，卻說去買了藥水」）：躺在診所走不到商店，這週不補
     if (bedNow) {} else if (offline) { boxTake(h, P); potTake(h, P); }   /* 87-17：先拿事務所櫃子的 */ else if (!(E && (E.got || E.no)) && errNeed(h, P) && heroMapRaw(h) === 'vil') { const t = potTxt(P); boxTake(h, P); if (typeof buyFx === 'function') buyFx(P.B.filter(x => x.n).concat(P.L).map(x => ({ ic:ERR_IC[x.k] || '照顧', t:`+${x.n}` })).concat(P.g ? [{ ic:'金幣', t:`-${fmt(P.g)}`, bad:1 }] : []));   /* v22.21（開發者 12/16「沒看到圖示，身上藥水增多了」）：沒走去商店、隔天才補的這條也彈圖示 */ potTake(h, P); if (P.n) sysSee(`${h.name}昨晚回家前補了${t}（${fmt(P.g)} 金）`); } }
   const docC = 80 + h.lv * 20;
-  if (h.health < (h.goal === 'health' ? 75 : 45) && h.wallet >= docC * (h.goal === 'etf' ? 2 : 1)) { h.wallet -= docC; h.health = clamp(h.health + 35, 0, 100); if (h.bedDays > 0) h.bedDays--; ev('warn', '自己看病', `${h.name}自己掏錢去看了醫生（${fmt(docC)} 金）`); if (h.goal === 'health') clue('身體一點小狀況就去看醫生'); }
+  if (careHas('cdoc') && h.health < 45 && !offline && !h.hw && !['bed', 'gone', 'private', 'visit'].includes(h.act) && heroMapRaw(h) !== 'vil') careDocNow('out');   // 12/24：你付了、他人在外面又很虛弱：不等回村子，先看（careTick 算）
+  if (!careHas('cdoc') /* 12/24：已經排好要去看醫生（錢付了），他不再自己付一次 */ && h.health < (h.goal === 'health' ? 75 : 45) && h.wallet >= docC * (h.goal === 'etf' ? 2 : 1)) { h.wallet -= docC; h.health = clamp(h.health + 35, 0, 100); if (h.bedDays > 0) h.bedDays--; ev('warn', '自己看病', `${h.name}自己掏錢去看了醫生（${fmt(docC)} 金）`); if (h.goal === 'health') clue('身體一點小狀況就去看醫生'); }
   // v18.6：裝備只從寶箱開，勇者不會自己買裝備
   // v18.54（12/2 開發者「勇者也會自己強化裝備，但不使用強化卷」）：每個月最多強化一級，用自己的錢＋倉庫的素材，只到鐵匠強化（不用卷軸）
   // §錢-2 12/20：他想換裝備、強化，錢夠就自己全出；錢不夠才問你要不要幫忙（事務所出就全出）
@@ -2548,7 +2549,7 @@ function heroShop(){
   if (offline && typeof hobBuy === 'function' && hobBuy(h, spare)) return;   // v21.73：你在的時候，嗜好也是下班去商店買   // v21.21（錢-2 ⑥）：嗜好   // v19.6：勇者月底自己做裝備
   // 證照進修：自費進修
   const coachC = 150 + h.lv * 40;
-  if (h.goal === 'cert' && spare() >= coachC * 1.3 && h.sta > 60 && ['idle', 'rest', 'home'].includes(h.act) && !h.trainDays && chance(.12)) {
+  if (!careHas('ctrain') && !(cnJob() && cnJob().k === 'arena') /* 王都競技場的約定也算 */ /* 12/24：你已經付了特訓的錢，他不再自己報名 */ && h.goal === 'cert' && spare() >= coachC * 1.3 && h.sta > 60 && ['idle', 'rest', 'home'].includes(h.act) && !h.trainDays && chance(.12)) {
     h.wallet -= coachC; h.trainDays = 0; setAct('train');   /* v18.8 開發者：自費進修和教練特訓一樣 1 個月 */ ev('good', '自費進修', `${h.name}自己花錢報名了進修班（${fmt(coachC)} 金）`); clue('自己花錢去考證照'); talk(L('selfStudy')); return;
   }
   // 送禮
