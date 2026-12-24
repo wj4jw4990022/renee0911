@@ -266,7 +266,7 @@ const soloZero = h => { h.soloN = 0; whyDrop('solo'); };
 function lzSolo(h, z){
   if (z.done || lzByed(z) || hourOf() >= 21.9) { say('好，那你先忙'); return; }   // 那段休閒剛好結束、要回家洗澡了：只回一句，不算一次
   h.soloN = (h.soloN || 0) + 1;
-  if (h.soloN >= 3) { h.soloN = 0; adj('mood', -3); whyAdd('solo', 3); say('老闆最近好忙喔'); return; }
+  if (h.soloN >= 3) { h.soloN = 0; adj('mood', -3); whyAdd('solo', 3); say(typeof cpyNear === 'function' && cpyNear('d9') /* §I2-10 剛說過你一直都在 */ ? '好，那我自己去' : '老闆最近好忙喔'); return; }
   const G = LZ[z.k] && LZ[z.k].g, at = G && (G[1] ? V.inside === G[0] : lzAt(h, z.k));   // 已經到了：不說「去」
   say(typeof lzDnWait === 'function' && lzDnWait(h, z) ? '好，那我吃完晚餐自己去' : G && G[0] === 'home' ? '好，那我自己待一下' : at ? '好，那你先忙' : pickS(['好，那我去囉', '嗯，那我自己去']));
 }
