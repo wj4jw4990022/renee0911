@@ -1722,7 +1722,7 @@ function dayEnd(){
   if (h.stress > 70) adj('mood', -4);
   // 生活費
   if (ME) payDay(h);   // §G2-薪 v22.84：月結先發勇者薪酬，再收房租、扣開銷（檢查員：原本先收房租，錢包空的會被當成付不出房租）
-  if (ME && typeof rentPay === 'function') rentPay(h); if (ME && typeof allowTick === 'function') allowTick(h);   // v21.21（錢-2 ④）：每天的生活費改成每月付房租，住處能挑
+  if (ME && typeof rentPay === 'function') rentPay(h); if (ME && typeof allowTick === 'function') allowTick(h); if (ME && typeof hcTick === 'function') hcTick(h); /* §錢-6 每月家裡開銷：領完薪酬、付完房租才扣 */ if (typeof ydWeek === 'function') ydWeek(h);   // v21.21（錢-2 ④）：每天的生活費改成每月付房租，住處能挑
   // §G4 錢-3 v22.84：借他的錢改成月結時從勇者薪酬扣（payDay），不再每天從錢包拿
   // 健康
   { const hr = hasP(h, 'side') ? .5 : 1; if (h.bedDays > 0 || was === 'rest') h.health = clamp(h.health + 4 * hr, 0, 100); else h.health = clamp(h.health + hr, 0, 100); }
@@ -2517,15 +2517,27 @@ function chatter(){
 }
 
 // ================= v4：勇者自己的錢 =================　§G4 §錢-2
+// §錢-5：結婚、小孩、買房子的先後（礦坑起）
+function lifeTarget(h){
+  if (h.partner && !h.married && h.goal !== 'seiko') return { k:'wedding', n:'婚禮基金', t:1000 + h.lv * 40 };
+  if (h.married && !h.child && !h.readyKid && h.kidWish === 'want') return { k:'child', n:'育兒基金', t:1800 + h.lv * 50 };
+  if (!h.house && h.lv >= 10) return { k:'house', n:'買房子', t:8000 + h.lv * 100 };
+  return null; }
 function saveTarget(h){
   // v21.21（錢-2 ⑧）：存大錢金額調高、不只存錢型的人會想買房子
+  if (typeof ydOn === 'function' && ydOn(h)) { const t = lifeTarget(h); if (t) return t; } else {   // §錢-5：礦坑起先結婚、小孩，再買房子（每一種人生目標都會買）
   if (h.goal === 'etf' && !h.house) return { k:'house', n:'買房子', t:8000 + h.lv * 100 };   // v21.99（開發者 12/15）：買房 5,000 → 8,000 起，比馬（5,000）貴
   if (h.partner && !h.married && h.goal !== 'seiko') return { k:'wedding', n:'婚禮基金', t:1000 + h.lv * 40 };
   if (h.married && !h.child && !h.readyKid && h.kidWish === 'want') return { k:'child', n:'育兒基金', t:1800 + h.lv * 50 };
   if (!h.house && h.lv >= 10 && h.goal !== 'seiko' && (h.married || dw(h, 'family') || dw(h, 'saving'))) return { k:'house', n:'買房子', t:8000 + h.lv * 100 };
-  if (h.goal === 'etf') return { k:'retire', n:'退休金', t:Math.round((5000 + h.lv * 250) * (h.richMul || 1)) };
+  }
+  // §錢-5（方絢 12/24）：走到礦坑起，大事做完 → 房子加蓋 → 退休金排最後（js/yard.js）
+  const yd = typeof ydTarget === 'function' ? ydTarget(h) : undefined; if (yd !== undefined) return yd;
+  if (h.goal === 'etf') return retTarget(h, 1);
   return dreamOf(h);
 }
+// hold＝先存著、錢夠了也不說想退休（走到海岸、加蓋都做完以前）
+const retTarget = (h, hold) => ({ k:'retire', n:'退休金', t:Math.round((5000 + h.lv * 250) * (h.richMul || 1)), hold });
 // v17.97：人生大事——錢包存夠了，勇者自己去完成的夢想（一個做完換下一個）
 const DREAMS = [
   { k:'parents', n:'幫爸媽蓋新房子', t:h => 4000, ok:h => !famGone(famOf(h).dad) && !(famOf(h).home === 'village' && famMomGone(h)) && (h.goal === 'filial' || hx(h, 'A') > .6 || dw(h, 'family')),
@@ -2569,7 +2581,7 @@ function heroShop(){
   const h = H(); if (!GOALS[h.goal]) h.goal = V3MAP[h.goal] || pickGoal(h.trait);
   const tgt = saveTarget(h);
   if (tgt && h.wallet >= tgt.t) {   // §F5-婚 v23.13（方絢 12/23）：在一起滿 3 個月才求婚；錢先不扣，等他在村子、沒受傷、你也在，才真的去（下面 wedTick）
-    if (tgt.k !== 'wedding') { reachTarget(tgt); return; } if (wedOld(h) && !h.wedGo) h.wedGo = { id:h.partner, fund:1 }; }
+    if (tgt.hold || tgt.k === 'yard') {}   /* §錢-5：加蓋等他人在村子、跟你說完才開工（yard.js ydTick）；退休金還不到時候先存著 */ else if (tgt.k !== 'wedding') { reachTarget(tgt); return; } else if (wedOld(h) && !h.wedGo) h.wedGo = { id:h.partner, fund:1 }; }
   if (tgt && tgt.k === 'house' && h.wallet > tgt.t * .5) clue('什麼都捨不得買，偷偷把錢存起來');
   // 跛腳：自己買輔具
   if (!(h.act === 'bed' || h.bedDays > 0) && aidBuy(h)) return;   // §A2-5-1 庚（方絢 12/23「修」）：還躺著下不了床就先不買；養好下床那天才買、才說（下面 dayStart）
@@ -2635,7 +2647,7 @@ function reachTarget(t){
     ev('good', '準備', `${h.name}存好了育兒基金`); if (!offline) say('育兒基金存好了，我們準備好迎接小寶寶了');
   } else if (t.k === 'retire') {
     if (S.day - (h.joined != null ? h.joined : h.born) >= 48 && !offline && !S.q && !retWait()) { h.retireAsk = S.day + 12; ask('retire', `老闆，我的退休金存夠了。我想趁身體還好的時候退休，可以嗎？`, h.retAsked ? ['好，你辛苦了'] : ['好，你辛苦了', '再留一陣子，好嗎'], {}, 3); }   // v21.28：不看歲數，看做滿四年
-    h.richMul = (h.richMul || 1) * 1.5;
+    h.richMul = (h.richMul || 1) * 1.5; h.richN = (h.richN || 0) + 1;
   }
 }
 // §F5-婚 v23.13（方絢 12/23 選「在一起滿 3 個月才結婚」；細跑 12/22：剛告白就結婚、他受傷時整段不見）
@@ -2751,7 +2763,7 @@ function randomEvent(fe){
     if (e === 'fame' && h.lv >= 10) { adj('mood', 12); ev('good', '名聲', reTxt('fame', `村裡的小孩說長大要像${h.name}一樣`)); }
   } else {
     const e = fe || pick(['scam', 'sick', 'stolen', 'lost', 'rival']); if (!fe && evDefer(h, e)) return; if (!offline && typeof tfShow === 'function' && tfShow(e)) return;
-    if (e === 'scam' && h.wallet > 30) { const mk = npc('marco'), l = Math.round(h.wallet * (.3 + (1 - hx(h, 'H')) * .1 + (mk && mk.aff >= 40 ? .3 : 0))); h.wallet -= l; adj('mood', -10); ev('bad', '被騙', reTxt('scam', `${h.name}被旅行商人阿可說服，買了假的「勇者祕藥」，被騙走 ${fmt(l)} 金`)); if (mk) mk.aff = clamp(mk.aff + 8, 0, 100); }
+    if (e === 'scam' && h.wallet > 30) { const mk = npc('marco'), l = Math.round(h.wallet * (.3 + (1 - hx(h, 'H')) * .1 + (mk && mk.aff >= 40 ? .3 : 0))); h.wallet -= l; if (typeof wlAdd === 'function') wlAdd(h, 'lost', -l, '被騙'); adj('mood', -10); ev('bad', '被騙', reTxt('scam', `${h.name}被旅行商人阿可說服，買了假的「勇者祕藥」，被騙走 ${fmt(l)} 金`)); if (mk) mk.aff = clamp(mk.aff + 8, 0, 100); }
     if (e === 'sick' && !offline) { h.health = clamp(h.health - 12, 0, 100); h.bedDays = Math.max(h.bedDays, 1); adj('mood', -6); ev('warn', '生病', h.act === 'mission' ? reTxt('sick', `${h.name}淋了雨著涼，還是撐著把任務做完，回來要躺一陣子`) : reTxt('sick', `${h.name}淋了雨著涼，要躺床休息`)); }   // v22.01：你不在的時候不發生   // v18.45（12/1 20:00 開發者截圖）：出任務中著涼，原本寫「這個月要躺床」但人還在出任務（躺床排在任務做完之後）   // v18.19：原本寫「躺幾天」實際躺 2 個月（線上 2、離線 1）
     if (e === 'stolen') { const L = [['pots', '小'], ['potM', '中'], ['potL', '大']].map(([f, n]) => [f, n, Math.floor((h[f] || 0) / 2)]).filter(x => x[2] > 0);   // v22.01：大中小瓶各偷一半，不偷光
       if (L.length) { L.forEach(([f, , n]) => { h[f] -= n; }); ev('warn', '被偷', reTxt('stolen', `家裡遭小偷，${h.name}的藥水被偷走一半（${L.map(([, n, k]) => `${n}瓶 ${k}`).join('、')}）`)); } }

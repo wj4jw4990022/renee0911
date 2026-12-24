@@ -246,7 +246,7 @@ function heroTapHit(x, y){
 // =====================================================================
 // §I2-3
 function lzJoinAsk(h){   // v21.01（開發者 12/8「經紀人出去談案子，卻被問要不要陪勇者」）：你在外面就不問
-  const z = S.lz; if (!z || offline || (typeof t1Safe === 'function' && t1Safe()) /* v22.58：新手第一個月不問要不要陪 */ || S.agOut || bigAny() /* v21.51：有大事等著談的那晚不問 */ || (typeof nightHunting === 'function' && nightHunting(h)) || S.q || (S.qEnd != null && S.t - S.qEnd < 8 && S.t >= S.qEnd) || z.k === 'boss' || z.k === 'sleep' || z.k === 'nap' || z.with || z.asked) return;
+  const z = S.lz; if (!z || offline || (typeof t1Safe === 'function' && t1Safe()) /* v22.58：新手第一個月不問要不要陪 */ || S.agOut || bigAny() /* v21.51：有大事等著談的那晚不問 */ || (typeof nightHunting === 'function' && nightHunting(h)) || S.q || (S.qEnd != null && S.t - S.qEnd < 8 && S.t >= S.qEnd) || z.k === 'boss' || z.k === 'sleep' || z.k === 'nap' || ['yshop', 'yspring', 'ystar'].includes(z.k) /* §錢-5：自己家裡的，不問要不要陪；涼亭喝茶才問 */ || z.with || z.asked) return;
   z.asked = 1; if (S.dq && S.dq.day === dk() && S.dq.done) { if (!chance(.35)) return; } else if (!chance(.7)) return;
   const t = z.k === 'stars' ? '池塘看星星' : LZ[z.k] ? LZ[z.k].txt(z) : '出去走走';
   ask('lzJoin', `（${h.name}${typeof lzDnWait === 'function' && lzDnWait(h, z) ? '吃完晚餐' : ''}要${/^在/.test(t) ? t : '去' + t}）`,   // v23.07：先回家吃晚餐的，問句先講   // v17.107：原本「要去家看書」不通順
@@ -275,7 +275,7 @@ function lzWithEnd(h, z, b0){
   [['mood', 1], ['stress', -1]].forEach(([k, g]) => { const d = h[k] - b0[k]; if (d * g > 0) h[k] = clamp(h[k] + d * .5, 0, 100); });
   adj('trust', 2); if (h.st) h.st.cared = (h.st.cared || 0) + 1;
   const line = { chat:'聊得好開心', date:'……謝謝你陪我們', drink:'今天喝得很開心', tchat:'好久沒這麼熱鬧了', walk:'晚上的風好舒服', fish:'釣魚果然要兩個人', shop:'買到好東西了！', train:'有你看著，練得特別認真', read:'這本書真好看',
-    pray:'有你一起，心裡踏實多了', horse:'牠今天好像特別開心', kids:'小孩們好可愛', guild:'今天聽到好多消息', stars:'今晚的星星真漂亮' }[z.k];   // v18.33：比腕力的台詞在結算時說
+    pray:'有你一起，心裡踏實多了', horse:'牠今天好像特別開心', kids:'小孩們好可愛', guild:'今天聽到好多消息', stars:'今晚的星星真漂亮', ytea:'有人一起喝茶，真好' }[z.k];   // v18.33：比腕力的台詞在結算時說
   if (line) say(line);
   if (h.withN === 5 || h.withN === 10) revealOne(h, `陪${pron(h)}陪久了，${pron(h)}跟你說了心裡話`);
 }

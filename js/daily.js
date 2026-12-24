@@ -51,7 +51,7 @@ const dlyWildOk = (h, legOk, road) => !offline && !!h && !h.hw /* §D4-2：受�
 
 // 村子裡：借人生大事的演出（鏡頭、停時鐘、把用到的村民從街上收起來、演完站回去）
 LFED.dly = { x:it => it.T.x, get t(){ return DLY_T ? DLY_T.t : 0; }, get crowd(){ return DLY_T ? DLY_T.crowd || 0 : 0; },
-  dur:L => L.it.T.dur, leg:L => L.it.T.D.leg, ids:it => it.T.ids || [],
+  dur:L => L.it.T.dur, leg:L => L.it.T.leg || L.it.T.D.leg, ids:it => it.T.ids || [],
   start:(L, h) => { const T = L.it.T; T.L = L; if (T.endX != null) L.endX = T.endX; if (T.endT != null) L.endT = T.endT; },
   draw(L, el, now, h){ const T = L.it.T; T.p = el; T.crowdN = L.crowd; T.D.draw(T, el, now, h); const P = T.D.pose ? T.D.pose(T, el, now) : null;
     if (P && !P.hide) { const x = T.x + (P.dx || 0), y = T.y + (P.dy || 0), o = Object.assign({}, P.opt || {}, { lying:!!P.lie });
@@ -156,7 +156,7 @@ const DLYD = {
     mk:(T, h) => { T.side = h.x > GX ? -1 : 1; T.dur = 8400; T.cue = 5200; },   // 強盜擋在往村子的那一邊
     apply:(T, h) => { const P = T.pre || {};
       if (P.win) { adj('mood', 6); ev('good', '擊退', `回村的路上遇到攔路搶劫，${h.name}把強盜打跑了`); }
-      else { const l = Math.max(0, Math.min(P.l || 0, Math.round(h.wallet))); T.lost = l; h.wallet -= l; adj('mood', -8); adj('stress', 6); ev('bad', '搶劫', `${h.name}在回村的路上被搶走 ${fmt(l)} 金`); } },
+      else { const l = Math.max(0, Math.min(P.l || 0, Math.round(h.wallet))); T.lost = l; h.wallet -= l; if (typeof wlAdd === 'function') wlAdd(h, 'lost', -l, '被搶'); adj('mood', -8); adj('stress', 6); ev('bad', '搶劫', `${h.name}在回村的路上被搶走 ${fmt(l)} 金`); } },
     draw(T, p, now){ const P = T.pre || {}, s = T.side, y = T.y, jump = dlyK(p, 0, 700), hop = Math.sin(jump * Math.PI) * 10;
       const run = P.win ? dlyK(p, 5200, 8400) : dlyK(p, 5600, 8400), fx = 260 * run * run, b0 = T.x + s * (16 + fx), b1 = T.x + s * (29 + fx);
       dlyFade(jump * 4, () => { dlySp(DLY_P.band0, b0, y - hop, now, { left:s > 0 && run === 0, moving:run > 0, expr:'angry', crouch:P.win && dlyIn(p, 3200, 5200) });
