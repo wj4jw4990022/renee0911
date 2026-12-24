@@ -76,7 +76,7 @@ function taSlow(){ const A = TA; if (!A) return null; const now = performance.no
   return 0; }
 // 切走之前收尾（在 main.js 存檔之前）
 document.addEventListener('visibilitychange', () => { if (!document.hidden || !TA || !S) return; taEnd();
-  try { const h = H(); if (h && h.act === 'mission' && h.mission && h.mission.lv && h.mission.lv.done && !escortHold(h)) resolveMission(); } catch (e) { console.error(e); } });   // 委託也當場結算，不然離線那幾週照常過，回來才受傷
+  try { const h = H(); if (h && h.act === 'mission' && h.mission && h.mission.lv && h.mission.lv.done && !escortHold(h) && !stHold(h)) resolveMission(); } catch (e) { console.error(e); } });   // 委託也當場結算，不然離線那幾週照常過，回來才受傷
 // 姿勢：dx 往怪的方向是正、dy 往下是正（一格＝一個像素）；face 1＝臉朝怪、-1＝背對怪；puff 腳下的塵土 [dx, 過了多久]；mail 信封飛了多久
 function taPose(A, a){ const s = { kind:'idle', f:0, dx:0, dy:0, face:1, armed:true, puff:[] }, k = A.k;
   const walk = (x0, t0, v, ms, face) => { s.kind = 'walk'; s.f = Math.floor((a - t0) / ms) % 4; s.dx = x0 - (a - t0) / 1000 * v; s.face = face == null ? -1 : face; };

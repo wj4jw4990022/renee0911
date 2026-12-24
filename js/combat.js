@@ -380,7 +380,7 @@ function step2(){
   if (h.hp <= 0 && br === 'knight' && L45 && h.grdMo !== S.day) { h.grdMo = S.day; h.grdN = 3; h.grdSv = 1; h.hp = .01; sk('神聖守護'); }   // v21.49（開發者 12/12）：一個月一次，救回來之後 3 次被打不扣血
   if (h.hp <= 0 && br === 'priest' && L45 && h.revMo !== S.day) { h.revMo = S.day; h.hp = .3; sk('復活'); }   // v21.49（開發者 12/12）：復活一個月一次
   if (h.hp <= 0) { h.hp = 0; if (m.gate) gateLost(h, m, 'down'); const z0 = h.zone, end = () => nearDeath(`在${Z.n}被${M.nm}${m.gate ? '打倒' : '圍攻'}`, z0); if (typeof t1Safe === 'function' && t1Safe() && taGo(taKind('light'), h, m, fx, { inj:'light', nd:1 }, end)) return; /* §D4-4：新手前兩個月打到沒血也只是輕傷（第 1 個月不受傷），一樣先演動作 */ end(); return; }
-  if (chance(.001 / TEMPO)) { if (m.gate) gateLost(h, m, 'hurt'); const why = pick([`在${Z.n}踩空扭到腳`, `在${Z.n}的亂石堆摔了一跤`]), end = () => injure('light', why); if (!taGo(taKind('light'), h, m, fx, { inj:'light' }, end)) end(); return; }
+  if (!m.gate /* §任-1a-2（方絢 12/24）：打守門時不會踩空，打贏或被打倒才分輸贏 */ && chance(.001 / TEMPO)) { const why = pick([`在${Z.n}踩空扭到腳`, `在${Z.n}的亂石堆摔了一跤`]), end = () => injure('light', why); if (!taGo(taKind('light'), h, m, fx, { inj:'light' }, end)) end(); return; }
   const retreat = h.ambHold && h.target && h.target.amb ? .12 : rtLine(h) + (h.carefulNext ? .1 : 0) + (!m.gate && potTot(h) <= 0 ? POT0_RT : 0);   /* §D4-1 v23.09（方絢 12/22「可以」：紅藥水喝完、血又少就提早回村，不硬撐到受傷）：身上沒血量藥水時撤退線每種性格都多一成（晚撤的性格照樣比較晚）；打守門照原本 */   // v21.23：硬撐的個性被偷襲時撐到剩一成多（再被打一下可能重傷、倒下）
   if (h.grdSv && !(h.grdN > 0) && h.hp >= .25) h.grdSv = 0;   /* 救回來之後血回上來了，那一次就算過了 */
   if (h.hp >= retreat || h.grdN > 0) h.rashHit = 0;   /* v21.49：神聖守護的免傷還在，先不撤 */

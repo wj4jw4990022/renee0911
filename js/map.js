@@ -2214,7 +2214,7 @@ function mWin(o){ const k = mKind(o); if (k === 'night') return [20, 24]; if (o.
 const tGoOf = o => o.tGo ?? (missionTGo(H(), o) || 1);
 // 現在是哪一段：prep 準備出門／go 出發／work 工作／back 收工回村／home 晚上在村子／camp 營地／slot 時段中／free 時段外
 // v18.38（12/1 17:52 開發者「帶藥師進森林的任務跟護送任務一樣，不可以時間到就回家，要直到打完或失敗」）：護送類收工時間到還沒打完就加班（L.ot），一直打到打完或失敗
-const escortOT = h => { const o = h.mission, L = o && o.lv; return !!(L && h.act === 'mission' && ((L.ot && !L.done) || wqLead(o) /* §演-7 */ || (h.dlv && h.dlv.k === 'rescue' && L.done && !L.dlvDone))); };   // v22.05：救到人帶去大門的路上也算加班（不回家、不紮營）
+const escortOT = h => { const o = h.mission, L = o && o.lv; return !!(L && h.act === 'mission' && ((L.ot && !L.done) || wqLead(o) /* §演-7 */ || (h.dlv && h.dlv.k === 'rescue' && L.done && !L.dlvDone) || stHold(h) /* §故-2-3-演：打完停在現場等著問你 */)); };   // v22.05：救到人帶去大門的路上也算加班（不回家、不紮營）
 function mPhase(h){
   const o = h.mission; if (h.act !== 'mission' || !o) return null;
   if (escortOT(h)) return 'work';
