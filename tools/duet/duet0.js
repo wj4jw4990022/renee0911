@@ -8,9 +8,10 @@ const DUETLS = (() => {
     getOwnPropertyDescriptor:(t, k) => { const v = typeof k === 'string' ? L.getItem(P + k) : null; return v === null ? undefined : { value:v, enumerable:true, configurable:true, writable:true }; } });
 })();
 //   ③「在乎你陪他多久」照現實時間算：讀進來時把時間對到現在（存檔裡的 _duet 寫是哪一種；補法照 存檔快照/duet試玩/陪他多久_存檔說明.md）
-function duetFix(o){ const k = o._duet; delete o._duet; if (!k || !k.startsWith('stay')) return '';
+function duetFix(o){ const k = o._duet; delete o._duet; 
   const now = Date.now(), M = 60000, day = Math.floor((now - new Date(now).getTimezoneOffset() * M - 5 * 3600000) / 864e5), who = { g:o.gen || 1, hn:o.hero.name };
   const sit = ms => { o.cpy = { ...who, opens:3, hist:[], last:now, day, nd:day, nk:day, n:0, askOn:0, askD:day, sit:{ t0:now - ms, ms, first:1 } }; };
+  if (!k || !k.startsWith('stay')) { sit(0); return ''; }   // 別的進度：今天當成問過「可以待多久」了，不搶在要看的那件前面
   if (k === 'stayA') { o.cpy = { ...who, opens:1, hist:[] }; (o.tav = o.tav || { tut:{}, pl:[] }).aw = o.day * 4 + (o.wk || 0); o.lz = { day:o.day * 4 + (o.wk || 0), k:'walk', asked:1, own:1, t0:17 }; }   // aw：這週當成酒館問過了、今晚去散步也問過了，不然會先問那兩件，「？」讓開
   if (k === 'stayB') { sit(119.5 * M); o.cpy.sit.hr = 1; }   // 滿 1 小時那句當成說過了，不然它先說、勸休息要再等 20 分鐘
   if (k === 'stayC') sit(9.5 * M);
