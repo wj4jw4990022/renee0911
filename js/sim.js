@@ -230,9 +230,11 @@ function mtEnd(){ const m = MTURN; MTURN = 0; if (m !== 2) return; const h = H()
   S.qq = S.qq.map((q, i) => [q, i]).sort((a, b) => mtRank(a[0]) - mtRank(b[0]) || a[1] - b[1]).map(x => x[0]); renderReplies(); }
 // 報名單、拍賣會排在他的其他問題前面：還沒輪到它們之前，其他問題先等（只等這一週；他不在村裡、你出門時報名單先讓開）
 const mtHold = () => { try { if (offline || !S) return false; if (AB_ON || S.auc && $('mission').classList.contains('on')) return true; if (S.aucW === dk()) return true; const A = S.ab; return !!(A && A.tour && A.wk === dk() && abHere(H()) && !S.agOut && abTourOk()); } catch (e) { return false; } };
+const qBed = q => H().act === 'bed' && Q_OUT.includes(q.key);   // 他躺著，要出門的那幾題先讓開
+let MT_AT = -1e9;   // 上一題剛答完的時間：到下一題之前時鐘也停著
 const MT_GO = ['kidnap', 'tStrat', 'tAdv', 'retLast'];
 // 卡片剛關掉、下一題還沒問的那幾秒：時鐘停住，他不會自己先出門（最多停 15 秒，等不到就照走）
-const mtStop = () => mcAgain() && performance.now() < 20000 /* 重新整理後等著補跳月結卡 */ || !offline && !!S && (mtHold() || (S.qq || []).some(q => q.mt && !qAway(q) && !(H().act === 'bed' && Q_OUT.includes(q.key)))) && !popHold0() && performance.now() - HOLD_AT < 15000;
+const mtStop = () => mcAgain() && performance.now() < 20000 /* 重新整理後等著補跳月結卡 */ || !offline && !!S && (mtHold() || (S.qq || []).some(q => q.mt && !qAway(q) && !qBed(q))) && !popHold0() && performance.now() - Math.max(HOLD_AT, MT_AT) < 15000;
 // 排隊時離開好幾個月：過去的事他自己決定，不等你回來才問
 function mtOld(){ (S.qq || []).filter(q => q.mt && S.day + 1 > q.until && !(typeof NO_AUTO !== 'undefined' && NO_AUTO.has(q.key))).forEach(q => { if (S.q) return; S.qq = S.qq.filter(x => x !== q); S.q = q; answer(-1); }); }
 const HOLD_NO = ['tAdv', 't1Ask', 'retLast'];   // 遊戲停著等你回的、答應退休後馬上接著問的：不等
@@ -265,7 +267,7 @@ function ask(key, text, opts, data, days = 2){
   if (qSkip(q)) return;
   S.q = q; qCount(); renderReplies();   // v20.85：問的那句回答完才寫進訊息列（qLog）
 }
-function answer(i, silent){
+function answer(i, silent){ if (!offline) MT_AT = performance.now();
   const q = S.q; if (!q) return; if (i >= 0 && typeof optPoor === 'function' && optPoor(q.opts[i], q, i)) { toast('錢不夠'); return; }
   S.q = null; S.qEnd = S.t; if (typeof popMark === 'function') popMark();   // v18.19：記下剛回答完的時間（休閒的「陪不陪」不會緊接著問）
   const st = H().st; if (st) { if (i >= 0) st.heard++; else st.ignored++; }
@@ -3108,7 +3110,7 @@ function nextGen(i){
   if (((n.master && !n.ward) || n.kid) && old.horse && !n.horse) { n.horse = old.horse; n.horse.out = 0; }   // v17.102：馬傳給徒弟、孩子
   if (S.pay && S.pay.g !== n.gen) payQuit(n.gen, old.act === 'dead' ? `交給${old.name}的家人` : '');   // §G2-薪 v22.84（檢查員 A）：換人那一刻就結清前一位的勇者薪酬
   S.hero = n; if (S.vault && S.vault.belt) n.trust = clamp((n.trust || 50) + 5 * S.vault.belt.lv, 0, 100);   /* v19.9：老舊的冠軍腰帶 */ S.gen = n.gen; S.gateLose = null; S.crisDue = S.debtDays = 0;   /* §I4-4：缺錢幾個月從新勇者重新數 */ { const P = S.cellPrev || {}; Object.entries(S.cellOpen || {}).forEach(([z, c]) => { P[z] = Math.max(P[z] || 0, c); }); S.cellPrev = P; S.cellK = {}; S.cellNew = {}; }   /* v21.49（開發者 12/12「路歸事務所」）：前代走過的地區誰接班都不用重新開路（原本 v20.39 每一層要新勇者重新打） */
-  if (n.exRival != null && S.rivals && S.rivals[n.exRival]) S.rivals[n.exRival].hostile = (S.rivals[n.exRival].hostile || 0) + 1; if (n.excon && typeof repAdd === 'function') repAdd(-3, '簽了有前科的人'); delete n.pro; delete n.con; S.cands = null; S.q = null; S.qq = []; S.queue = []; S.pinCell = null; S.offers = (S.offers || []).filter(o => !o.story);   /* §故-2-3-演：故事線換人從頭來，上一代留在板上的那張收掉 */ /* §E3-10：叫前一位去打的地方不留給新來的 */   /* v17.82：換新勇者時，排程上的任務全部取消 */ S.plan = 0; S.cut = 30; S.paused = false;
+  if (n.exRival != null && S.rivals && S.rivals[n.exRival]) S.rivals[n.exRival].hostile = (S.rivals[n.exRival].hostile || 0) + 1; if (n.excon && typeof repAdd === 'function') repAdd(-3, '簽了有前科的人'); delete n.pro; delete n.con; S.cands = null; S.q = null; S.qq = []; S.mcW = null; S.aucW = 0; S.auc = null; S.queue = []; S.pinCell = null; S.offers = (S.offers || []).filter(o => !o.story);   /* §故-2-3-演：故事線換人從頭來，上一代留在板上的那張收掉 */ /* §E3-10：叫前一位去打的地方不留給新來的 */   /* v17.82：換新勇者時，排程上的任務全部取消 */ S.plan = 0; S.cut = 30; S.paused = false;
   S.mSnap = null; S.yKills0 = n.kills || 0; S.yLv0 = n.lv || 1;   // v21.69（檢查員）：換代要重記月結、年終的底，不然會拿新勇者的 0 去減前代的
   n.born = S.day; n.age0 = n.kidAge ? clamp(n.kidAge, DEBUT_AGE, AGE_MAX) : ri(AGE_MIN, AGE_MAX); n.age = n.age0; delete n.ageNew; delete n.ten;   // v21.49：青年出道 20～22；他的孩子、徒弟照實際年紀（少年 12 歲起）
   if (n.age0 < 20) n.tenX = Math.round((20 - n.age0) / LIFE_K * 12);   // 少年出道的多走一段少年（另外記，放在上下限之後才加）

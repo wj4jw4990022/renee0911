@@ -85,10 +85,11 @@ function monthTurn(){ const h = H(); if (!h || ['dead', 'retired', 'left', 'dyin
   const show = () => { MC_W = 0; try { if (H() !== h) return; openPop(monthCardHTML(h, m, a, b), '月結・第 ' + ym(m), '金幣', 0, 1); } catch (e) { console.error(e); } };
   MC_Q = MC_W = 1; S.mcW = S.day; qPark(['retire']); if (typeof popWhenFree === 'function') popWhenFree(show); else show(); }
 // §J5-序（方絢 12/24）：月結卡還沒看完就關掉、重新整理：同一個月回來補跳一次，排著的問題等它看完。S.mcW＝還沒看完的是哪個月跳的
-const mcAgain = () => !!S && !offline && S.mcW != null && !MC_Q && S.mcW === S.day && !S.mcQuiet && !!S.mcData && S.day !== 1 /* 新手第一張 tut1.js 自己補 */;
+const mcT1 = () => S.day === 1 && S.mcPend === 0;   // 新手第一張：還沒打開過的由 tut1.js 補跳，打開過、看到一半的由這裡補
+const mcAgain = () => !!S && !offline && !MC_Q && !S.mcQuiet && !!S.mcData && (S.mcW === S.day || mcT1());
 { let on = 0, wait = 0; setInterval(() => { try { if (!S || offline || OFFP || S.mcW == null) return;
   if (mcOpen()) { on = 1; return; } if (on) { on = 0; S.mcW = null; save(); return; }
-  if (S.mcW !== S.day || S.mcQuiet) { S.mcW = null; return; } if (wait || !mcAgain() || performance.now() < 8000 /* 剛打開先等離線補算、招呼 */) return;
+  if (S.mcW !== S.day || S.mcQuiet) { S.mcW = null; return; } if (wait || mcT1() || !mcAgain() || performance.now() < 8000 /* 剛打開先等離線補算、招呼 */) return;
   wait = 1; popCalm(() => { wait = 0; if (!mcAgain()) return; MC_Q = 1; monthCardAgain(); }); } catch (e) {} }, 400); }
 function monthCardAgain(){ const d = S.mcData, h = H(); if (!d) return toast('還沒有上個月的月結'); openPop(monthCardHTML(h, d.m, d.a, d.b), '月結・第 ' + ym(d.m), '金幣', 0, 1); }
 

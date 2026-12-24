@@ -32,7 +32,7 @@ function abTick(){
   if (A.def == null && !A.tour) return;
   if (A.def != null && !(S.day === A.def && S.day === S.defNext - 1 && S.defPrep)) A.def = null;
   if (A.def == null && A.tour && A.wk === dk() && h.lv >= 3 && abHere(h)) {   // 剛換月：月結卡看完隔 6 秒直接演，急報、別的演出先
-    if (S.q || S.agOut || S.paused || document.hidden || popHold() || awBusy() || popBusy() || uiBusy() || uiHold() || abNow(h) || !!DR || (S.qq || []).some(q => q.key === 'kidnap' && !qAway(q)) || document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on, #pop.on, #opCv')) return;
+    if (S.q || S.agOut || S.paused || document.hidden || popHold() || awBusy() || popBusy() || uiBusy() || uiHold() || abNow(h) || !!DR || (S.qq || []).some(q => q.key === 'kidnap' && !qBed(q) && !qAway(q)) || document.querySelector('#mission.on, #thea, #end.on, #dying.on, #evp.on, #pop.on, #opCv')) return;
     AB_ON = 1; AB_LINE = AB_SAY = ''; tourAsk(); return; }
   if (abBusy(h)) { AB_BUSY = now; return; } if (now - AB_BUSY < 6000 && !(abLast() && A.def == null)) return;   // 最後一週一有空檔就問（剛關掉小卡、剛答完題的 6 秒 popBusy 照樣等）
   if (A.def != null) { A.def = null; popMark(); ask('defPrep', '（你不在的時候，村民說森林裡的魔物越來越多。怪物潮下個月就要來了，要怎麼準備？）', DEF_OPTS, { back:1 }, 1); renderAll(); save(); return; }   // back：不倒數（map.js qWaits）

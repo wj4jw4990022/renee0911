@@ -44,7 +44,7 @@ function auctionTick(h){
   S.auc = { lots, i:0, cur:lots[0].base, by:null, bidders, log:[], last:{} }; if (MTURN === 2) S.aucW = dk(); else aucShow(); }
 // §J5-序：換月那一刻的拍賣會等月結卡看完；大會年等「該怎麼打」答完、比完。S.aucW＝哪一週開的；這一週都沒空開（關掉遊戲）就算了
 setInterval(() => { try { if (!S || !S.aucW || offline || OFFP) return; if (S.aucW !== dk() || !S.auc) { S.aucW = 0; S.auc = null; return; }
-  if (S.q || popHold() || awBusy() || popBusy() || uiBusy() || AB_ON || S.tourShow || S.tour && S.tour.wait || LFE || DR || CBS || ROADV || TS || (S.qq || []).some(q => MT_GO.includes(q.key) && !qAway(q)) || !lifeOk(H()) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on, #opCv')) return; S.aucW = 0; aucShow(); } catch (e) { console.error(e); } }, 700);
+  if (S.q || S.paused || document.hidden || popHold() || awBusy() || popBusy() || uiBusy() || AB_ON || S.tourShow || S.tour && S.tour.wait || LFE || DR || CBS || ROADV || TS || (S.qq || []).some(q => MT_GO.includes(q.key) && !qBed(q) && !qAway(q)) || !lifeOk(H()) || document.querySelector('#mission.on, #end.on, #dying.on, #evp.on, #thea, #pop.on, #opCv')) return; S.aucW = 0; aucShow(); } catch (e) { console.error(e); } }, 700);
 const lotIc = L => L.k === 'set' && L.it ? gearImg(H(), L.it.slot, L.it, 56) : L.k === 'tr' ? treIc(L.v, 3.5) : L.k === 'horse' ? IC('馬', 4) : L.k === 'gold' ? (typeof matImgTag === 'function' ? matImgTag('coin', 56) : IC('金幣', 4)) : typeof matImgTag === 'function' ? matImgTag(L.k === 'cube' ? 'cube' : 's2', 56) : IC('寶物', 4);
 let AUC_W = 0;   // 槌子還沒敲完：先不響付錢的聲音（sfx.js sfxGold）
 let AUC_GAP = -9999;   // 剛換下一頁的那一下（ui.js popWhenFree 不插進來）
@@ -251,9 +251,9 @@ function ev10After(h, o, win){
     else { const loss = Math.max(defLoss(), Math.round(Math.max(0, S.gold) * .12)); S.gold -= loss; finEv(-loss, '沒守住村子的損失'); repAdd(-6, '沒守住村子'); addFame(-40); ev('bad', '防衛戰', `沒擋住怪物潮，村子被破壞，重建花了 ${fmt(loss)} 金`); } } }
 // ================= 每天 =================
 function ev10Tick(){ if (!S || !H()) return;
-  if (S.poach && S.pchWk !== dk() && !['dead', 'retired', 'left', 'dying'].includes(H().act)) { S.pchWk = dk(); try { poachTick(H()); } catch (e) { console.error(e); } }   // v21.49（開發者 12/12 選甲）：挖角的等待照週算，每週看一次
+  if (S.poach && S.pchWk !== dk() && !popHold() /* §J5-序：月結卡看完再來 */ && !['dead', 'retired', 'left', 'dying'].includes(H().act)) { S.pchWk = dk(); try { poachTick(H()); } catch (e) { console.error(e); } }   // v21.49（開發者 12/12 選甲）：挖角的等待照週算，每週看一次
   if (S.e10Day === S.day) return; S.e10Day = S.day; const h = H(); if (['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
-  if (S.pchWk !== dk()) try { poachTick(h); } catch (e) { console.error(e); }   /* v21.49：這週已經看過挖角就不再看（檢查員：同一下看兩次） */ try { elderTick(h); exHeroLetter(); } catch (e) { console.error(e); }
+  if (S.pchWk !== dk() && !(S.poach && popHold())) try { poachTick(h); } catch (e) { console.error(e); }   /* v21.49：這週已經看過挖角就不再看（檢查員：同一下看兩次） */ try { elderTick(h); exHeroLetter(); } catch (e) { console.error(e); }
   if (S.defPend && S.day > S.defPend.until && !(h.mission && h.mission.defW) /* 正在村口打：打完那場再算 */) { if (h.offMis && h.offMis.o && h.offMis.o.defW) delete h.offMis;   /* 放著沒接回來的那場，跟村子自己守的算同一次 */ S.defPrep = S.defPend.P || null;   /* §D6-2：花錢準備的照算 */ S.defPend = null; S.queue = S.queue.filter(x => !x.defW); S.offers = (S.offers || []).filter(x => !x.defW); defenseRun(h); }
   if (S.tour && S.tour.delayed && !S.agOut && !offline && !S.q) { S.tour.delayed = 0; S.tour.wait = 1; ask('tStrat', '武鬥大會就要開始了……你覺得我該怎麼打？', ['穩穩打，別受傷', '全力以赴', '不惜代價，拿下冠軍'], {}, 1); }
   if (S.tourRep && !offline && !S.agOut && !$('mission').classList.contains('on')) { const r = S.tourRep; S.tourRep = null; if (r.my && r.my.length && typeof tourReplay === 'function') tourReplay(r); else tourPop(r.y, r.log, r.place, r.champ, r.fame); } }
