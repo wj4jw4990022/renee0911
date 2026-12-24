@@ -144,8 +144,8 @@ function endView(h, tag, rg, happy, cands){
     $('endNext').onclick = () => { endStep = 1; CAND_SEL = null; endView(h, tag, rg, happy, cands); $('end').scrollTop = 0; };
     $('endAlb').onclick = () => { const a = $('lfAlb'); a.innerHTML = a.innerHTML ? '' : (typeof albumStrip === 'function' ? albumStrip(h) : '') || '<div class="f14 mu bzc">沒有照片</div>'; if (a.innerHTML) a.scrollIntoView({ block:'center', behavior:'smooth' }); /* 按鈕固定在下面，照片長在內容最底：捲過去才看得到 */ };
     return; }
-  const rel = c => !!(c.master || c.kid || c.fanId || c.ward), badge = c => c.master && c.ward ? '前代的徒弟' : c.master ? '徒弟' : c.kid ? '孩子' : c.ward ? '前代的孩子' : /不得志/.test(c.tag) ? '對手的勇者' : /遠方/.test(c.tag) ? '遠方來的' : c.fanId ? '粉絲' : /公會/.test(c.tag) ? '公會新人' : /慕名/.test(c.tag) ? '慕名而來' : /前科/.test(c.tag) ? '有前科的人' : /流浪/.test(c.tag) ? '流浪者' : (c.tag || '').replace(/（.*）/g, '').slice(0, 5);
-  const quote = c => c.master ? '「師父常說你是個好老闆。」' : c.kid ? `「我會跟${h.act === 'dead' ? '爸媽' : '家裡'}一樣努力的。」` : c.fanId ? `「我從小就看著${h.name}！」` : /慕名/.test(c.tag) ? '「聽說你們事務所很有名。」' : /前科/.test(c.tag) ? '「給我一次機會就好。」' : '「我會努力的！」';
+  const rel = c => !!(c.master || c.kid || c.fanId || c.ward), badge = c => c.master && c.ward ? '前代的徒弟' : c.master ? '徒弟' : c.kid ? '孩子' : c.ward ? '前代的孩子' : /不得志/.test(c.tag) ? '對手的勇者' : /遠方/.test(c.tag) ? '遠方來的' : c.fanId ? '粉絲' : /停權/.test(c.tag) ? '停權過的人' : /公會/.test(c.tag) ? '公會新人' : /慕名/.test(c.tag) ? '慕名而來' : /流浪/.test(c.tag) ? '流浪者' : (c.tag || '').replace(/（.*）/g, '').slice(0, 5);
+  const quote = c => c.master ? '「師父常說你是個好老闆。」' : c.kid ? `「我會跟${h.act === 'dead' ? '爸媽' : '家裡'}一樣努力的。」` : c.fanId ? `「我從小就看著${h.name}！」` : /慕名/.test(c.tag) ? '「聽說你們事務所很有名。」' : /停權/.test(c.tag) ? '「給我一次機會就好。」' : '「我會努力的！」';
   const trustW = t => t >= 70 ? '比較信任你' : t >= 45 ? '還在觀察你' : '對你有點戒心';
   // §J2-1 長處、代價寫到信任的那句，照他現在真的有多信任你寫（以「一開始」那格為準；口碑、招待所會讓外來的人更信任你，口碑差會讓自己人也猶豫）
   const candTx = (c, t) => c.trust >= 70 ? t.replace('不太信任你', '本來不太信任你，打聽過你以後放心了').replace('人生地不熟，一開始對誰都有戒心', '人生地不熟，不過打聽過你，放心多了')

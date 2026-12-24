@@ -106,8 +106,7 @@ function chipsOf(h){
   if (h.bedDays > 0) c.push(['o', '受傷']);
   h.perks.filter(p => PERKS[p].bad).forEach(p => c.push(['o', PERKS[p].n + (p === 'lame' && h.aid ? `（${['', '拐杖', '義足'][h.aid]}）` : '')]));
   if (h.wallet < 10) c.push(['o', '沒錢了']);
-  if (h.jailed) c.push(['r', '服刑中']); if (h.wanted) c.push(['r', '通緝中']); if (h.record) c.push(['o', '有前科']); if (h.addict) c.push(['r', '魔藥成癮']);
-  if (h.reform) c.push(['g', h.reform.st === 2 ? '改過・穩定期' : '想改過']); else if ((h.vice || 0) >= 2 && h.trust >= 40) c.push(['o', VICE_N[h.vice]]);
+  if (typeof CKB !== 'undefined' && CKB.banTxt(h)) c.push(['o', CKB.banTxt(h)]);   // §惡-7-1
   c.push(['', `${TRAITS[h.trait].n}・${TRAITS[h.trait2].n}`]);
   return c;
 }
@@ -120,7 +119,7 @@ function renderAlerts(){
   if (due) a.push(['r', `${due} 個任務快到期`, 'quest', 'due']);
   if (typeof stvWait === 'function') stvList().forEach(k => a.push(['', `${stvWho(k)}有事找你`, stvAt(k) === 'office' ? 'stvO' : 'stv', '', stvWho(k) === h.name ? '說話' : k === 'mer' ? '商隊' : k === 'under' ? '情報站' : k === 'out' ? '月亮' : k === 'noble' ? '金牌' : k === 'guild' ? '任務' : '鐵匠'])); if (typeof stvDq === 'function' && stvDq()) a.push(['', `${h.name}有事要跟你說`, 'stq', '', '說話']);   // §故-2-3-演
   if (h.offMis) a.push(['', `「${h.offMis.o.n}」先放著，${h.visit > 0 ? pron(h) + '回來就接著做' : h.bedDays > 0 ? pron(h) + '好了就接著做' : '下週接著做'}`, 'quest', 'queue']);   // v21.92
-  if (!S.queue.length && !['dead', 'retired', 'left'].includes(h.act)) a.push(['', h.act === 'mission' && h.mission ? '這件做完之後還沒排' : '排程是空的', 'quest', 'queue']);   // v21.46（錯 AI）：剛排的那件正在做，不寫「空的」
+  if (typeof CKB !== 'undefined' && CKB.ban(h) && !S.queue.length) a.push(['', `${CKB.banTxt(h)}${CKB.work(h) ? '，早上會去修橋' : ''}`, 'hero', 'state']); else if (!S.queue.length && !['dead', 'retired', 'left'].includes(h.act)) a.push(['', h.act === 'mission' && h.mission ? '這件做完之後還沒排' : '排程是空的', 'quest', 'queue']);   // v21.46（錯 AI）：剛排的那件正在做，不寫「空的」
   else if (S.queue.length) a.push(['g', `排了 ${S.queue.length} 件（最多 ${Q_MAX} 件）：下一個「${S.queue[0].n}」`, 'quest', 'queue']);
   if (false && 11 - S.day % 12 + 1 <= 3) a.push(['r', `年度配額 ${yr().mis}/${quotaNeed()}，剩 ${11 - S.day % 12 + 1} 個月`, 'quest', 'queue']);
   if (S.contract && S.contract.done < S.contract.need && S.contract.until - S.day <= 3) a.push(['r', `代言合約 ${S.contract.done}/${S.contract.need}，剩 ${S.contract.until - S.day} 個月`, 'quest', 'queue']);
@@ -203,7 +202,7 @@ function renderTop(){
   setH($('bSpeed'), IC('快轉', 2) + (sp ? `<small>${sp}</small>` : '')); setH($('bPause'), IC(S.paused ? '播放' : '暫停', 2)); $('bPause').classList.toggle('on', !!S.paused);
   $('hname').textContent = h.name;
   $('hsub').textContent = `Lv${h.lv}`;
-  let at0 = (LFE && legTxt(h) ? legTxt(h) /* 村子裡正在演的那一段：寫他在做的事，不寫演之前在哪 */ : tourRound() >= 0 ? tourTxt() : typeof wrTxt === 'function' && wrTxt(h) ? wrTxt(h) /* §I7-15 v23.07：道別那幾秒 */ : typeof owTxt === 'function' && owTxt(h) ? owTxt(h) /* §H9-1a：來找你，你剛出門 */ : vMeet() ? '受了重傷，等人擡擔架來接' : typeof gpMornTxt === 'function' && gpMornTxt() ? gpMornTxt() : vCarry() ? (bedPlace(h) === 'home' ? '受了傷，被擡回家' : '受了傷，被擡去診所') : typeof bigAt === 'function' && bigAt(h) ? '在事務所門口，有事想跟你說' : typeof ltrAt === 'function' && ltrAt(h) ? '在事務所門口，有信想請你寄' : legTxt(h) ? legTxt(h) : vWalkTxt(h) ? vWalkTxt(h) : errOn(h) ? (errGoal(h) === 'office' ? '在事務所拿藥水' : '在商店買東西') : gjOn(h) ? gjTxt(h) : routineTxt(h) ? routineTxt(h) : lzTxt(h) ? lzTxt(h) : mPhase(h) && mPhase(h) !== 'work' && mPhase(h) !== 'slot' ? mTxt(h) : sleeping() ? (h.act === 'drink' ? (youth(h) ? '吃太飽，在酒館的椅子上睡著了' : '喝醉了，在酒館趴著睡') : '在家睡覺') : hourOf() >= 18.5 && ['idle', 'home'].includes(h.act) ? '晚上在村子裡放鬆' : ACT_TXT(h));
+  let at0 = (LFE && legTxt(h) ? legTxt(h) /* 村子裡正在演的那一段：寫他在做的事，不寫演之前在哪 */ : tourRound() >= 0 ? tourTxt() : typeof wrTxt === 'function' && wrTxt(h) ? wrTxt(h) /* §I7-15 v23.07：道別那幾秒 */ : typeof owTxt === 'function' && owTxt(h) ? owTxt(h) /* §H9-1a：來找你，你剛出門 */ : vMeet() ? '受了重傷，等人擡擔架來接' : typeof gpMornTxt === 'function' && gpMornTxt() ? gpMornTxt() : vCarry() ? (bedPlace(h) === 'home' ? '受了傷，被擡回家' : '受了傷，被擡去診所') : typeof CKB !== 'undefined' && CKB.wait && CKB.wait(h) && offDoor() ? '在事務所門口，有事想跟你說' : typeof bigAt === 'function' && bigAt(h) ? '在事務所門口，有事想跟你說' : typeof ltrAt === 'function' && ltrAt(h) ? '在事務所門口，有信想請你寄' : legTxt(h) ? legTxt(h) : vWalkTxt(h) ? vWalkTxt(h) : errOn(h) ? (errGoal(h) === 'office' ? '在事務所拿藥水' : '在商店買東西') : gjOn(h) ? gjTxt(h) : routineTxt(h) ? routineTxt(h) : lzTxt(h) ? lzTxt(h) : mPhase(h) && mPhase(h) !== 'work' && mPhase(h) !== 'slot' ? mTxt(h) : sleeping() ? (h.act === 'drink' ? (youth(h) ? '吃太飽，在酒館的椅子上睡著了' : '喝醉了，在酒館趴著睡') : '在家睡覺') : hourOf() >= 18.5 && ['idle', 'home'].includes(h.act) ? '晚上在村子裡放鬆' : ACT_TXT(h));
   if (typeof otOn === 'function' && otOn(h) && !otMealPh(h)) at0 += '（加班中）';   // v22.42
   if (['idle', 'rest', 'home', 'slack', 'drink', 'train', 'strike', 'side'].includes(h.act) && heroMap(h) !== 'vil' && !legTxt(h) && tourRound() < 0) at0 = '回村子的路上';   // v18.10：收工後人還在野外，不寫「在村子裡閒晃」「在家休息」
   if (mPhase(h) === 'work' && SCN && !SCN.off) { const c = scnCnt(); if (c && !at0.includes(c)) at0 += ' · ' + c; }   // v18.53：任務那行已經有進度就不再加   // v17.9：進度數字
@@ -589,52 +588,29 @@ function updBadges(h){ setTimeout(menuBadge, 0);
 }
 // 大事件：整頁劇情
 const BIG_Q = new Set(['hid', 'draft2', 'kidnap', 'love', 'propose', 'retire', 'scandal', 'family', 'draft', 'plague', 'crisis', 'reveal', 'raid', 'tStrat', 'tAdv', 'aLeave', 'aPoach', 'aScandal', 'aBreak', 'aBully', 'aReport']);
-// ================= v15：惡劣系統（惡名、惡行階梯、入獄、地下委託、稽查、抽身、改過）＋名聲的好處 =================　§H5 §惡-1 §惡-3 §惡-4 §惡-5 §惡-7
-// 口碑＝雇主風評（你怎麼對待勇者）；惡名＝地下風評（事務所對外做了多少壞事），20 以下不顯示
-const VICE_N = ['', '小毛病', '惡行', '犯罪', '失控'];
-const CAUSE_N = { debt:'背債缺錢', family:'家裡缺錢', addict:'魔藥成癮', betray:'覺得被背叛', burn:'長期過勞', astray:'被人帶壞' };
+// ================= 惡名、走歪、檯面下的案子、稽查、抽身＋名聲的好處 =================　§H5 §惡-3 §惡-5 §惡-7
+// 口碑＝雇主風評（你怎麼對待勇者）；惡名＝事務所對外做了多少不光彩的事，20 以下不顯示
+// 勇者走歪（「歪掉的徽章」）在 crook.js；這裡每月只算惡名、檯面下的案子、名聲的感受（方絢 12/24：原本的犯罪、入獄整套拿掉）
 function infamyAdd(v, why, accomp){
   S.infamy = clamp((S.infamy || 0) + v, 0, 100);
   if (S.infamy >= 20) S.infamySeen = 1;
   if (accomp) { S.accomp = S.accomp || []; S.accomp.push({ d:S.day, t:why }); if (S.accomp.length > 40) S.accomp.shift(); }
   if (v >= 5 && !offline && S.infamySeen) ev('warn', '惡名', `${why}（惡名 +${Math.round(v)}）`);
 }
-// 墮落的原因：玩家回頭看要找得到線索
-function viceCause(h){
-  if (h.addict) return 'addict';
-  if ((h.ledAstray || 0) >= 2) return 'astray';
-  if (h.wallet < 40 && h.goal === 'filial') return 'family';
-  if (h.wallet < 40) return 'debt';
-  if (h.trust < 30) return 'betray';
-  if ((h.burn || 0) > 75) return 'burn';
-  return null;
-}
-// 每月：主力的惡行階梯、改過、出獄後、事務所的地下世界
 function viceTick(){
   const h = H(); if (!h || ['dead', 'retired', 'left', 'dying'].includes(h.act)) return;
-  h.vice = h.vice || 0;
   S.infamy = Math.max(0, (S.infamy || 0) - .3);   // 惡名只會隨時間慢慢下降
-  if (h.jailed) return;
-  const cause = viceCause(h);
-  // 改過的三步
-  if (h.reform) reformTick(h, cause);
-  else if (cause && h.vice < 4) {
-    const p = .015 * (1.4 - hx(h, 'H')) * (1 + (h.stress > 70 ? .5 : 0)) * (S.underworld ? 1.4 : 1) * (hx(h, 'H') < .3 ? 1.3 : 1);
-    if (chance(p)) viceUp(h, cause);
-  }
-  // 通緝中被包庇：每月可能被抓
-  if (h.wanted && chance(.08)) { h.wanted = 0; jailHero(h, ri(18, 36), '公會的人還是找上門，把他帶走了'); infamyAdd(10, '包庇的通緝犯被抓到', true); }
+  if (S.debtSit && !(S.loan > 0)) S.debtSit = 0;   // 錢還完了，來要錢的人就不坐門口了
   // 低誠實又缺錢的勇者：主動提議走門路
-  if (!S.underworld && !offline && !S.q && hx(h, 'H') < .35 && h.wallet < 60 && h.trust >= 30 && chance(.04)) ask('vPropose', '老闆……我認識一些人，有門路賺快錢。要不要做？', ['好，介紹給我', '不要碰那些'], {}, 2);
-  if (S.loan > 0 && S.gold < 0 && !S.underworld && !S.q && !offline && chance(.15)) ask('uwDebt', '（討債的人一腳踹開門：「還不出來？！——那就用你家勇者的身手來抵！」）', ['答應', '想辦法還錢'], {}, 2);
-  // 地下世界：有把柄在別人手上之後，地下委託會一直來
-  if (S.underworld) {
+  if (!S.underworld && !offline && !S.q && !youth(h) && hx(h, 'H') < .35 && h.wallet < 60 && h.trust >= 30 && chance(.04)) ask('vPropose', '老闆……我認識一些人，有門路賺快錢。要不要做？', ['好，介紹給我', '不要碰那些'], {}, 2);
+  if (S.loan > 0 && S.gold < 0 && !S.underworld && !S.q && !offline && !S.debtSit && chance(.15)) ask('uwDebt', '（來要錢的人敲門坐下：「還不出來的話，請你家勇者來幫幾次忙。」）', ['答應', '想辦法還錢'], {}, 2);
+  if (S.underworld && !(typeof CKB !== 'undefined' && CKB.ban(h)) /* 停權時不送 */) {
     const ug = S.agTasks.filter(t => t.ug);
     if (ug.length < 1 && chance(.15)) pushUg();   // v17.95：原本少於 2 件、每天 35%
   }
   // 王國稽查
-  if ((S.infamy || 0) >= 70 && !S.q && !offline && S.day >= (S.auditCd || 0) && chance(.05)) { S.auditCd = S.day + 24; ask('vAudit', '（王國的稽查官來到事務所：「依法調閱貴事務所近年帳本。請配合。」）', ['配合調查', '銷毀帳本', '讓勇者頂罪'], {}, 2); }
-  // 和事務所合不合：誠實的人待在黑心事務所會痛苦；不老實的人在乾淨事務所覺得被管
+  if ((S.infamy || 0) >= 70 && !S.q && !offline && S.day >= (S.auditCd || 0) && chance(.05)) { S.auditCd = S.day + 24; ask('vAudit', '（王國的稽查官坐下來：「請把這幾年的帳本拿出來給我看。」）', ['照實拿出來', '說還沒整理好', `請${h.name}出來說明`], {}, 2); }
+  // 和事務所合不合：誠實的人待在惡名很高的事務所會痛苦；不老實的人在乾淨事務所覺得被管
   if ((S.infamy || 0) > 30) { adj('trust', -hx(h, 'H') * S.infamy / 100 * 1.5); adj('stress', hx(h, 'H') * S.infamy / 100 * 2); }
   else if ((S.infamy || 0) < 10 && hx(h, 'H') < .3) adj('mood', -.5);
   // 名聲的感受：重視地位、外向的人越紅越開心；內向、想安穩的人越紅壓力越大
@@ -644,153 +620,90 @@ function viceTick(){
     if (hx(h, 'X') < .35 || dw(h, 'tranquility')) adj('stress', .7 * st);
   }
 }
-function viceUp(h, cause){
-  h.vice++; h.cause = cause; h.viceLog = h.viceLog || [];
-  const lv = h.vice;
-  if (!offline) sys(`（線索：${h.name}最近好像${{ debt:'很缺錢', family:'常常寄錢回家，自己卻吃不飽', addict:'常常往神殿後面的小巷子跑', betray:'對你很冷淡', burn:'整個人很空洞', astray:'常常跟一些奇怪的人混在一起' }[cause]}）`);
-  if (lv === 1) { ev('warn', '小毛病', pick([`${h.name}放了商會的鴿子`, youth(h) ? `${h.name}在廣場玩鬧，吵到大家睡覺` : `${h.name}喝醉在酒館鬧事`, `${h.name}跟人吵架摔東西`])); logLife('開始出現一些小毛病'); }
-  if (lv === 2) {
-    const k = pick(['bully', 'steal', 'claim']);
-    if (k === 'bully') { const n = pick(S.npcs.filter(x => x.alive && x.role !== 'rival')); if (n) { n.aff = Math.max(0, n.aff - 15); ev('bad', '惡行', `${h.name}欺負了${n.name}`); } }
-    if (k === 'steal') { const g = Math.min(Math.max(0, S.gold), ri(80, 200) + h.lv * 10); S.gold -= g; finEv(-g, '帳目短少'); ev('bad', '帳目短少', `事務所的帳少了 ${fmt(g)} 金，${h.name}說不知道`); h.wallet += g; }
-    if (k === 'claim') { ev('bad', '惡行', `${h.name}把同伴的功勞說成自己的`); S.npcs.forEach(n => { if (n.alive && n.aff >= 40) n.aff -= 5; }); }
-    logLife('做了一些見不得人的事');
-  }
-  if (lv === 3) {
-    const k = cause === 'addict' && !youth(h) /* 方絢 12/23：少年不碰到「在地下賭場用魔藥」 */ ? 'drug' : h.partner && hx(h, 'A') < .35 ? 'dv' : pick(['fraud', 'extort', 'guard']);
-    const t = { fraud:'幫人詐騙商會', extort:'勒索小商家', guard:'替地方幫派圍事', drug:'在地下賭場用魔藥', dv:'對伴侶動手' }[k];
-    h.crime = k; logLife(`犯下：${t}`);
-    if (k === 'drug') h.addict = 1;
-    if (k === 'dv') { const pa = npc(h.partner); if (pa) pa.aff = Math.max(0, pa.aff - 40); }
-    if (!offline) ask('vCrime', `（記者阿柯衝進事務所：「你家${h.name}${t}——我手上有證據！你要怎麼處理？！」）`, ['包庇，把新聞壓下來', '交給公會處理', '勸他自首'], { k }, 2);
-    else { addFame(-30); }
-  }
-  if (lv === 4) {
-    const kill = hx(h, 'A') < .4 && chance(.4);
-    h.wanted = 1; h.crime = kill ? 'kill' : h.crime;
-    if (kill) { S.npcs.push(mkNpc({ id:'vf' + S.day, title:'被害者家屬', name:freeName(), sex:chance(.5) ? 'm' : 'f', role:'victim', age:ri(25, 70), pw:0, grudge:h.name }, 0)); logLife('在衝突中失手殺了人'); }
-    if (!offline) ask('vWanted', `（公會發出通緝令：${h.name}${kill ? '在衝突中失手殺了人' : '犯下重罪'}，限期交人）`, ['交人', '包庇他'], { kill }, 2);
-  }
-}
-function jailHero(h, m, why){
-  h.jailed = 1; h.record = 1; h.wanted = 0; h.goneDays = m; setAct('gone'); h.alpha = 0; h.jailIn = S.day;
-  ev('bad', '入獄', `${h.name}${why ? why + '，' : ''}被判服刑 ${m} 個月`); logLife(`入獄服刑 ${m} 個月`); remember('used', { n:'入獄' });
-  S.queue = []; addFame(-Math.round(20 + m));
-}
-function jailRelease(){
-  const h = H(); h.jailed = 0; h.alpha = 1; h.x = GX; h.y = GY; h.tx = GX; setAct('rest');
-  S.npcs.forEach(n => { if (n.alive && n.role !== 'victim') n.aff = Math.round(n.aff * .3); });   // 很多人已經不認他了
-  h.vice = Math.max(1, h.vice - 1); h.stress = 50; adj('mood', -10);
-  ev('warn', '出獄', `${h.name}服刑期滿，回到村子。很多人已經不認他了`); logLife('出獄，回到村子');
-  if (!offline) say(pickS(['……我回來了。你還願意帶我嗎？', '外面的空氣，好久沒聞到了']));
-}
-// 改過：承認 → 切斷原因 → 穩定期，可能復發
-function startReform(h){ h.reform = { st:1, since:S.day }; adj('trust', 6); ev('good', '承認', `${h.name}終於說出了真話，想重新開始`); logLife('對經紀人說出真話，想改過'); }
-function causeCleared(h, c){
-  return { debt:h.wallet >= 150, family:h.wallet >= 150, addict:!h.addict, betray:h.trust >= 70, burn:(h.burn || 0) < 40, astray:(h.ledAstray || 0) === 0 }[c || h.cause] ?? true;
-}
-function reformTick(h, cause){
-  const r = h.reform;
-  if (r.st === 1 && causeCleared(h)) { r.st = 2; r.since = S.day; r.need = ri(12, 24); ev('good', '改過', `${h.name}斷掉了讓${pron(h)}墮落的原因（${CAUSE_N[h.cause] || '說不清楚的理由'}），進入穩定期`); }
-  if (r.st >= 1 && h.stress > 75 && h.wallet < 40 && chance(.12)) { relapse(h, '壓力太大又缺錢'); return; }
-  if (r.st === 2 && S.day - r.since >= r.need) {
-    h.vice = Math.max(0, h.vice - 1); h.reform = null; h.ledAstray = 0;
-    addFame(10); const fan = npc('fan'); if (fan && fan.alive) fan.aff = Math.min(100, fan.aff + 15);
-    ev('good', '浪子回頭', `${h.name}撐過了穩定期，真的回到正軌了`); logLife('浪子回頭'); remember('reform');
-  }
-}
-function relapse(h, why, byYou){
-  h.reform = null; h.vice = Math.min(4, (h.vice || 0) + (byYou ? 1 : 0));
-  if (byYou) { adj('trust', -20); if (!offline) say('……是你把我拉回去的。'); }
-  ev('bad', '復發', `${h.name}又回到老路上了（${why}）`); logLife('改過失敗，又回到老路');
-}
-// 地下委託
+// §惡-7-4 舊存檔：原本的惡行、入獄、改過、前科、成癮，接到新故事的哪一段（main.js migrate 讀檔時叫一次）
+const CK_TAG = { 入獄:'停權', 出獄:'停權結束', 惡行:'村子', 戒癮:'休養', 改過:'和好', 承認:'真話', 通緝:'公會' };
+const CK_WORD = t => t.replace(/(.*?)(，)?被判服刑 (\d+) 個月/, '$1$2被公會停權').replace(/服刑期滿，回到村子。很多人已經不認他了/, '停權結束，可以再接委託了').replace(/欺負了(.+)$/, '跟$1吵了一架').replace(/.*通緝令.*/, '公會在找他').replace(/由茵祭司陪著戒魔藥/, '由茵祭司陪著休養').replace(/斷掉了讓.*墮落的原因.*/, '把心裡的事說開了').replace(/入獄服刑 (\d+) 個月/, '公會停權').replace(/出獄，回到村子/, '停權結束').replace(/^犯下：.*$/, '做了對不起別人的事').replace(/在衝突中失手殺了人/, '跟人起了很大的衝突').replace(/在神殿戒掉魔藥/, '在神殿休養').replace(/^浪子回頭$/, '重新開始').replace('在茵祭司陪伴下戒掉魔藥', '在神殿休養').replace(/包庇了?.*(罪行|通緝).*/, '替勇者把事情瞞下來').replace(/.*(銷毀|燒掉).*帳本.*/, '跟稽查官說帳本還沒整理好').replace(/讓(.+?)(替事務所)?頂罪.*/, '請$1出來替事務所說明').replace(/完成「.*(除掉|暗殺).*」/, '完成一件不能說的案子').replace(/地下委託：/g, '檯面下：').replace(/入獄/g, '停權').replace(/出獄/g, '停權結束').replace(/接了一件沒有人會說出口的委託/, '接了一件不能說的案子').replace(/對經紀人說出真話，想改過/, '對經紀人說出真話').replace(/改過失敗，又回到老路/, '又把話藏在心裡').replace(/做了一些見不得人的事/, '做了一些對不起別人的事');
+function crookMig(o){ if (o.ckMig) return; o.ckMig = 1; const h = o.hero, Q = [o.q, ...(o.qq || [])].filter(Boolean), has = k => Q.some(q => q.key === k), bad = q => q && ['vCrime', 'vWanted'].includes(q.key);
+  if (h) { const v = h.vice || 0, c = ['debt', 'family', 'betray', 'burn'].includes(h.cause) ? h.cause : h.wallet < 40 ? 'debt' : h.trust < 30 ? 'betray' : 'burn'; let s = 0, x = {};
+    if (h.jailed) { const m = Math.max(1, Math.min(2, h.goneDays || 1)); s = 6; x = { ban:m * 4, ban0:8, br:.45 * (2 - m) }; h.goneDays = 0; h.alpha = 1; h.act = 'idle'; h.x = h.tx = GX; h.y = h.ty = GY; h.leg = null; }
+    else if (h.reform) { s = 8; x = { r:h.reform.st === 2 ? Math.min(2, Math.floor((o.day - h.reform.since) / 6)) : 0 }; } else if (h.wanted || has('vWanted')) s = 5; else if (has('vCrime')) s = 3; else if (v >= 3) s = 4; else if (v === 2) s = 3; else if (v === 1) s = 1;
+    if (s && !['dead', 'retired', 'left', 'dying'].includes(h.act)) { const L = (o.npcs || []).filter(n => n.alive && !n.gone), n = L.find(n => n.role === 'merc') || L.find(n => n.role === 'villager'); h.ck = Object.assign({ s, wt:has('vCrime') || has('vWanted') || v >= 3 ? 4 : 0, c, ch:{}, d:o.day }, n ? { m:n.id } : {}, x); } }
+  [h, ...(o.wall || [])].forEach(x => { if (!x) return; ['vice', 'wanted', 'crime', 'reform', 'record', 'addict', 'cause', 'viceLog', 'ledAstray', 'jailIn', 'jailed', 'quitPick'].forEach(k => delete x[k]); (x.log || []).forEach(l => { if (l && typeof l.t === 'string') l.t = CK_WORD(l.t); }); });
+  [o.accomp, o.msgs, o.events, o.news].forEach(L => { if (Array.isArray(L)) L.forEach(x => { if (x && typeof x.t === 'string') x.t = CK_WORD(x.t); if (x && CK_TAG[x.g]) x.g = CK_TAG[x.g]; if (x && typeof x.text === 'string') x.text = CK_WORD(x.text); }); });
+  if (h && h.mem) h.mem = h.mem.filter(m => m.k !== 'reform' && m.n !== '入獄');   // 他記得的事
+  (o.cands || []).forEach(c => { if (c && /前科/.test(c.tag || '')) c.tag = '被公會停權過的人'; });
+  if (h && h.ck && h.ck.ban) o.ckDrop = 1;   // 排好的委託：crook.js 載入後第一次檢查時退掉（讀檔時它還沒載入）
+  (o.npcs || []).forEach(n => { if (n.role === 'victim') { n.role = 'villager'; n.title = '村民'; delete n.grudge; n.aff = Math.max(20, n.aff || 0); if (n.age == null) n.age = 40; } });
+  if (bad(o.q)) o.q = null; if (o.qq) o.qq = o.qq.filter(q => !bad(q)); if (o.careP) o.careP = o.careP.filter(x => x.k !== 'cquit'); if (o.lfeQ) o.lfeQ = o.lfeQ.filter(x => x.k !== 'cquit');
+  const ug = t => { if (!t || !t.ug) return true; const u = UG.find(u => u.k === t.ag); if (!u) return false; if (!t.last) t.n = u.n; else t.n = '檯面下：最後一件事'; return true; }; o.agTasks = (o.agTasks || []).filter(ug); o.queue = (o.queue || []).filter(ug); if (h && h.mission && !ug(h.mission)) { h.mission = null; h.act = 'idle'; h.x = h.tx = GX; h.y = h.ty = GY; } }
+// 檯面下的案子（方絢 12/24「照這份做」：五種，做的事都不傷人）
 const UG = [
-  { k:'ugSmuggle', n:'地下委託：走私護送', gold:600, inf:6, fail:.32, d:'幫地下商會運一批不能見光的貨，被抓到就是醜聞' },
-  { k:'ugDebt', n:'地下委託：替貴族討債', gold:450, inf:5, fail:.28, d:'去欠債的人家裡「好好談」，誠實、和善的人會很痛苦' },
-  { k:'ugFix', n:'地下委託：打假賽', gold:700, inf:7, fail:.3, d:'在鬥技場故意輸，賭盤的人會付錢' },
-  { k:'ugSabo', n:'地下委託：破壞對手的任務', gold:500, inf:6, fail:.3, d:'讓對手事務所的委託出包，對手名聲會跌' },
-  { k:'ugGuard', n:'地下委託：替幫派圍事', gold:900, inf:9, d:'站在幫派那邊撐場面，可能要動手', violent:1, dk:[.8, 1.1], z:2 },
-  { k:'ugHit', n:'地下委託：除掉某個人', gold:1800, inf:18, d:'沒有人會說出口的委託。要勇者本人同意', violent:1, dk:[1, 1.4], z:3, minInf:50 },
+  { k:'ugSmuggle', n:'檯面下：送一箱貨', gold:600, inf:6, fail:.32, d:'幫地下商會送一箱貨。裡面是什麼，他們不肯說' },
+  { k:'ugDebt', n:'檯面下：幫兩家說和', gold:450, inf:5, fail:.28, d:'兩家人為了錢吵架，請他去坐在中間。老實的人會很不自在' },
+  { k:'ugFix', n:'檯面下：表演賽放水', gold:700, inf:7, fail:.3, d:'在鬥技場故意輸一場，別讓觀眾看出來' },
+  { k:'ugSabo', n:'檯面下：搶對手的生意', gold:500, inf:6, fail:.3, d:'搶先去找對手的客人，對手的名聲會跌' },
+  { k:'ugGuard', n:'檯面下：站門口撐場面', gold:900, inf:9, d:'站在別人門口，看起來很兇就好。有人不服氣就比一場', violent:1, dk:[.8, 1.1], z:2 },
 ];
+const UG_N = n => String(n || '').replace(/^(地下委託|檯面下)：/, '');
 UG.forEach(u => { AGT[u.k] = { n:u.n, days:1, fame:0, gold:u.gold, z:u.z ?? -1, d:u.d }; });
+const UG_OK = { ugSmuggle:h => `${h.name}偷看了箱子，裡面是貴族半夜要吃的點心`, ugDebt:h => `兩家人看到${h.name}坐在中間，說話都變小聲了`, ugFix:h => `${h.name}輸得很像，觀眾還替他加油`, ugSabo:h => `${h.name}比對手早到，客人先答應了`, ugGuard:h => `${h.name}在門口站了一個晚上，沒有人敢大聲說話` };
 function pushUg(){
-  if (youth(H())) return;   // v21.50 少年：地下勢力不跟小孩談，不送地下委託
-  const h = H(), pool = UG.filter(u => (S.infamy || 0) >= (u.minInf || 0)), u = pick(pool); if (!u) return;
+  if (typeof CKB !== 'undefined' && CKB.ban(H())) return;   // 停權中不送（每月那次、剛搭上線的第一張都一樣）
+  if (youth(H())) return;   // v21.50 少年：地下勢力不跟小孩談，不送檯面下的案子
+  const h = H(), u = pick(UG);
   S.agTasks.push({ id:S.day * 100 + ri(80, 99), ag:u.k, ug:1, inf:u.inf, fail:u.fail || 0, violent:u.violent || 0, n:u.n, days:1, D:u.dk ? Math.round(powerS(h) * rand(u.dk[0], u.dk[1])) : 0, z:u.z ?? -1, fame:0, gold:Math.round(u.gold * (1 + rkx() * .3)), share:.2, until:S.day + ri(3, 6) });
-  if (!offline) ev('warn', '地下', `有人悄悄塞了一張紙條：「${u.n.replace('地下委託：', '')}」`);
+  if (!offline) ev('warn', '地下', `有人悄悄塞了一張紙條：「${UG_N(u.n)}」`);
 }
 function resolveUg(h, o){
   S.ugSkip = 0;   // v17.99：有接就重新算
-  const pay = () => { const his = Math.round(o.gold * agShare(o)); S.gold += o.gold; finAdd('ag', o.gold); payAdd(his); };   // §G2-薪 v22.84（檢查員）：地下委託也一樣，整筆進事務所，他那份月結發
+  const pay = () => { const his = Math.round(o.gold * agShare(o)); S.gold += o.gold; finAdd('ag', o.gold); payAdd(his); };   // §G2-薪 v22.84（檢查員）：也一樣，整筆進事務所，他那份月結發
   let ok = true;
   if (o.D) { const r = ratio(h, misD(o)) * compMul(o.comp); ok = winOf(o, winP(r)); }
   // v17.95：沒打鬥的也會出包（25～35%，細心、等級高的比較不會）
   else { const f = o.fail ?? ((UG.find(u => u.k === o.ag) || {}).fail || .3); if (chance(clamp(f - hx(h, 'C') * .1 - (h.lv >= 10 ? .05 : 0), .15, .4))) ok = false; }
   if (ok) {
-    pay(); infamyAdd(o.inf, `完成「${o.n.replace('地下委託：', '')}」`, true);
-    adj('stress', hx(h, 'H') * 15 + (o.violent ? hx(h, 'A') * 15 : 0)); adj('trust', -hx(h, 'H') * 6);
+    pay(); infamyAdd(o.inf, `完成「${UG_N(o.n)}」`, true);
+    adj('stress', hx(h, 'H') * 15 + (o.violent ? hx(h, 'A') * 8 : 0)); adj('trust', -hx(h, 'H') * 6);
     if (o.ag === 'ugSabo') { const rv = pick(S.rivals); rv.fame = Math.max(0, rv.fame - 80); }
-    if (o.ag === 'ugHit') { h.vice = Math.max(h.vice || 0, 3); h.crime = 'kill'; logLife('接了一件沒有人會說出口的委託'); }
-    ev('warn', '地下', `「${o.n}」辦完了，錢已經進帳`);
-    if (h.reform) relapse(h, '又被派去做地下委託', true);
+    ev('warn', '地下', `「${UG_N(o.n)}」辦完了。${UG_OK[o.ag] ? UG_OK[o.ag](h) + '。' : ''}錢已經進帳`);
   } else {
-    infamyAdd(o.inf, `「${o.n.replace('地下委託：', '')}」出包被發現`, true); adj('trust', -6);
-    h.ugExpT = `${h.name}辦的「${o.n.replace('地下委託：', '')}」出包，消息傳了出去`; revealScandal('ug', 0, 0);   // v19.21：出包變醜聞（醜聞再加惡名）
-    if (o.violent && chance(.3)) injure('heavy', `「${o.n}」出事`);
-    S.gold -= o.gold; finAdd('ag', -o.gold); ev('bad', '罰款', `「${o.n.replace('地下委託：', '')}」出包，事務所被罰 ${fmt(o.gold)} 金`);   // v17.95
-    if (o.ag === 'ugSmuggle' && chance(.3)) jailHero(h, ri(1, 2), '走私被查獲');
+    infamyAdd(o.inf, `「${UG_N(o.n)}」出包被發現`, true); adj('trust', -6);
+    h.ugExpT = `${h.name}去「${UG_N(o.n)}」，消息傳了出去`; revealScandal('ug', 0, 0);   // v19.21：出包變醜聞（醜聞再加惡名）
+    S.gold -= o.gold; finAdd('ag', -o.gold); ev('bad', '退錢', `「${UG_N(o.n)}」出包，事務所退回 ${fmt(o.gold)} 金`);   // v17.95
+    if (o.ag === 'ugSmuggle' && chance(.3)) { h.sweep = dk() + 1; h.swD = 0; ev('warn', '公會', `公會叫${h.name}下週每天早上去掃廣場`); }   // 原本會入獄（crook.js 畫他在掃）
   }
 }
-// 黑心路線的入口：被找上門
-// v17.99：地下委託一直不接，地下商會越來越不耐煩（連續次數 S.ugSkip；接一件就歸零）
+// v17.99：檯面下的案子一直不接，地下商會越來越煩人（連續次數 S.ugSkip；接一件就歸零）。方絢 12/24：只有惡作劇，花錢、壓力變大，不會受傷。下一週白天看得到（crook.js u1）
 function ugSkipped(it){
-  if (!S.underworld) return; const h = H(), n = S.ugSkip = (S.ugSkip || 0) + 1, nm = it.n.replace('地下委託：', '');
+  if (!S.underworld) return; const h = H(), n = S.ugSkip = (S.ugSkip || 0) + 1, nm = UG_N(it.n);
   if (n === 1) { ev('warn', '地下', `「${nm}」你沒接。送紙條的人只說了一句：「我們記下來了。」`); return; }
-  if (n === 2) { const loss = ri(300, 800); S.gold -= loss; finEv(-loss, '地下勢力的破壞'); adj('stress', 10);
-    ev('bad', '地下', `地下商會的人半夜上門，砸了事務所的門窗（損失 ${fmt(loss)} 金）。「下次就不是門窗了。」`); if (!offline) say('老闆……他們是認真的'); return; }
-  const k = n - 2, mul = 1 + (k - 1) * .5;   // 第 3 次起每多一次加重 50%
-  const hurts = [
-    () => { const heavy = n >= 6 && chance(.3 + (n - 6) * .1); injure(heavy ? 'heavy' : 'light', '在巷子裡被地下商會的人堵'); adj('trust', -3); },
-    () => { addFame(-Math.round(50 * mul)); infamyAdd(Math.round(5 * mul), '地下商會把你的把柄爆給報社', true); },
-    () => { const loss = Math.round(rand(500, 900) * mul); S.gold -= loss; finEv(-loss, '地下勢力的破壞'); ev('bad', '地下', `事務所又被砸了一次（損失 ${fmt(loss)} 金）`); },
-    () => { adj('stress', Math.round(12 * mul)); adj('mood', -Math.round(10 * mul)); ev('bad', '地下', `${h.name}家門口被潑了紅漆`); },
-  ];
-  const cnt = n >= 4 ? 2 : 1; [...hurts].sort(() => Math.random() - .5).slice(0, cnt).forEach(f => f());
-  ev('bad', '地下', `你已經連續 ${n} 次沒接地下委託，地下商會越來越不耐煩了`);
+  const k = n === 2 ? 'face' : ['sign', 'pot', 'walk'][(n - 3) % 3], g = k === 'walk' ? 0 : n === 2 ? ri(300, 800) : Math.round(rand(500, 900) * (1 + (n - 3) * .5)), P = { k, g, st:Math.min(25, 6 + (n - 2) * 4), w:dk() };
+  if (offline) ugPrank(P); else { if (S.ugPr) { P.g += S.ugPr.g; P.st = Math.min(25, P.st + S.ugPr.st); } S.ugPr = P; }   // 上一次的還沒演：錢併在一起
   if (n >= 5 && !offline && !S.q) quitUnderworld();   // 對方直接「請你出面談談」
 }
-function enterUnderworld(why){ if (S.underworld) return; S.underworld = 1; S.uwSince = S.day; infamyAdd(5, why, true); pushUg(); }
+function ugPrank(P){ if (P.g) { S.gold -= P.g; finEv(-P.g, '地下商會的惡作劇'); } adj('stress', P.st); const h = H(); ev('warn', '地下', { face:`門口被畫滿了鬼臉，請人擦掉花了 ${fmt(P.g)} 金`, sign:`招牌被倒過來掛，請人掛好花了 ${fmt(P.g)} 金`, pot:`門口的花盆全部不見了，重買花了 ${fmt(P.g)} 金`, walk:`有人一整天跟在${h.name}後面學他走路${P.g ? `，前幾天門口被弄亂，也花了 ${fmt(P.g)} 金整理` : ''}` }[P.k]); }
+function enterUnderworld(why){ if (S.underworld) return; S.underworld = 1; S.uwSince = S.day; S.debtSit = 0; infamyAdd(5, why, true); pushUg(); }
 function quitUnderworld(){
   if (!S.underworld || S.q) return false;
-  ask('vQuit', '（你跟地下商會說想抽身。對方笑了：「要走可以，總得留下點什麼。」）', [`付 ${fmt(quitCost())} 金`, '做最後一件委託', '直接翻臉'], {}, 2); return true;
+  ask('vQuit', '（你跟地下商會說想抽身。對方笑了：「要走可以，總得留下點什麼。」）', [`付 ${fmt(quitCost())} 金`, '做最後一件案子', '直接翻臉'], {}, 2); return true;
 }
 const quitCost = () => Math.round(3000 + (S.infamy || 0) * 60);
-// 和地下世界有關的問答
 Object.assign(QH, {
-  uwDebt(i){ if (i === 0) { S.loan = Math.max(0, S.loan - 1500); enterUnderworld('用勇者的身手抵高利貸'); } else { adj('stress', 10); addFame(-20); ev('warn', '討債', '討債的人在村子裡大聲嚷嚷，大家都知道你欠錢了'); } },
+  uwDebt(i){ if (i === 0) { S.loan = Math.max(0, S.loan - 1500); enterUnderworld('請勇者去幫忙抵欠款'); } else { adj('stress', 6); S.debtSit = 1; ev('warn', '欠款', '來要錢的人說沒關係，他每天來門口坐著等'); } },
   vPropose(i){ if (i === 0) { enterUnderworld('勇者介紹了地下的門路'); adj('trust', 4); say('交給我，你不會後悔的'); } else { adj('trust', -2); say('……好吧'); } },
-  vCrime(i, d){ const h = H();
-    if (i === 0 || i < 0) { infamyAdd(8, `包庇勇者${h.name}的罪行`, true); enterUnderworld('包庇勇者，被人抓住了把柄'); adj('trust', 6); return; }
-    if (i === 1) { jailHero(h, ri(6, 18), '被交給公會'); adj('trust', -25); repAdd(1, '把犯錯的勇者交給公會'); return; }
-    if (h.trust >= 55 || hx(h, 'H') > .5) { jailHero(h, ri(3, 8), '自首，審判前就悔改，獲得減刑'); h.reform = { st:1, since:S.day }; adj('trust', 8); }
-    else { say('自首？你在開玩笑吧'); adj('trust', -8); infamyAdd(4, '勇者的罪行傳了出去', false); addFame(-40); } },
-  vWanted(i, d){ const h = H();
-    if (i === 0 || i < 0) { jailHero(h, d.kill ? ri(36, 60) : ri(18, 36), '你把他交了出去'); adj('trust', -30); return; }
-    infamyAdd(15, `包庇通緝犯${h.name}`, true); enterUnderworld('包庇通緝犯'); adj('trust', 10); h.wanted = 1; },
   vAudit(i){ const h = H();
-    if (i === 0 || i < 0) { const f = 300 + (S.accomp || []).length * 80; S.gold -= f; finEv(-f, '王國稽查罰款'); addFame(-50); S.infamy = Math.max(0, S.infamy - 20); repAdd(3, '配合王國稽查'); ev('warn', '稽查', `你配合調查，繳了 ${fmt(f)} 金罰款`); return; }
-    if (i === 1) { if (chance(.4)) { addFame(-150); infamyAdd(15, '銷毀帳本被發現', true); ev('bad', '稽查', '銷毀帳本的事被發現了，全王國都在罵你的事務所'); } else infamyAdd(5, '銷毀帳本', true); return; }
-    jailHero(h, 24, '替事務所頂罪'); adj('trust', -40); S.infamy = Math.max(0, S.infamy - 25); S.accomp = S.accomp || []; S.accomp.push({ d:S.day, t:`讓${h.name}替事務所頂罪` }); },
+    if (i === 0 || i < 0) { const f = 300 + (S.accomp || []).length * 80; S.gold -= f; finEv(-f, '王國稽查罰款'); addFame(-50); S.infamy = Math.max(0, S.infamy - 20); repAdd(3, '配合王國稽查'); ev('warn', '稽查', `你把帳本照實拿出來，繳了 ${fmt(f)} 金罰款`); return; }
+    if (i === 1) { if (chance(.4)) { addFame(-150); infamyAdd(15, '稽查官看出你在拖時間', true); ev('bad', '稽查', '稽查官看出你在拖時間，寫進了報告，全王國都知道了'); } else { infamyAdd(5, '跟稽查官說帳本還沒整理好', true); ev('warn', '稽查', '稽查官皺著眉頭走了，說下次再來看'); } return; }
+    adj('trust', -40); adj('stress', 15); S.infamy = Math.max(0, S.infamy - 25); S.accomp = S.accomp || []; S.accomp.push({ d:S.day, t:`請${h.name}出來替事務所說明` }); ev('warn', '稽查', `${h.name}站出來替你說話，稽查官相信了他`); logLife('替事務所跟稽查官說明'); if (!offline) say('……我幫你說了。可是那些事，我根本不知道。'); },
   vQuit(i){
     if (i === 0) { const c = quitCost(); if (S.gold < c) { sys('錢不夠，對方不收'); return; } S.gold -= c; finEv(-c, '跟地下商會斷關係'); S.underworld = 0; S.ugSkip = 0; S.agTasks = S.agTasks.filter(t => !t.ug); ev('good', '抽身', '你付了錢，和地下商會斷了關係'); return; }
-    if (i === 1) { const h = H(), u = UG.find(x => x.k === 'ugGuard'); S.agTasks.push({ id:S.day * 100 + 98, ag:u.k, ug:1, inf:u.inf, violent:1, last:1, n:'地下委託：最後一件事', days:1, D:Math.round(powerS(h) * 1.2), z:2, fame:0, gold:0, share:0, until:S.day + 6 }); S.quitAfter = 1; ev('warn', '抽身', '對方給了最後一件委託，做完就放你走'); return; }
+    if (i === 1) { const h = H(), u = UG.find(x => x.k === 'ugGuard'); S.agTasks.push({ id:S.day * 100 + 98, ag:u.k, ug:1, inf:u.inf, violent:1, last:1, n:'檯面下：最後一件事', days:1, D:Math.round(powerS(h) * 1.2), z:2, fame:0, gold:0, share:0, until:S.day + 6 }); S.quitAfter = 1; ev('warn', '抽身', '對方給了最後一件案子，做完就放你走'); return; }
     addFame(-100); infamyAdd(10, '翻臉後，地下商會把你的把柄公開了', true); S.underworld = 0; S.ugSkip = 0; S.agTasks = S.agTasks.filter(t => !t.ug); ev('bad', '抽身', '你直接翻臉。地下商會把你的把柄公開了'); },
   vWhistle(i, d){ const h = H();
     if (i === 0) { adj('trust', 8); S.agTasks = S.agTasks.filter(t => !t.violent); ev('good', '收手', `你答應${h.name}不再碰這種事`); return; }
-    addFame(-120); infamyAdd(12, `${h.name}向公會舉報了事務所`, true); S.underworld = 0; S.ugSkip = 0; S.agTasks = S.agTasks.filter(t => !t.ug); die(`受不了事務所的黑幕，向公會舉報後離開`, 'left'); },
+    addFame(-120); infamyAdd(12, `${h.name}跟公會說了事務所的事`, true); S.underworld = 0; S.ugSkip = 0; S.agTasks = S.agTasks.filter(t => !t.ug); die(`不想再做檯面下的案子，跟公會說了以後離開`, 'left'); },
 });
-['vCrime', 'vWanted', 'vAudit', 'vQuit', 'vWhistle'].forEach(k => BIG_Q.add(k));
+['vAudit', 'vQuit', 'vWhistle'].forEach(k => BIG_Q.add(k));
 
 // 名聲的好處：更好的新人（換代、招募）
 function fameRecruit(list){
@@ -802,7 +715,7 @@ function fameRecruit(list){
 }
 
 
-const EVT = { hid:['隱藏事件', '#2a2440'], vCrime:['罪行', '#3a1e24'], vWanted:['通緝令', '#3a1e24'], vAudit:['王國稽查', '#2e2a1e'], vQuit:['抽身', '#2a2030'], vWhistle:['吹哨', '#3a1e24'], draft2:['王國徵召', '#2e2a1e'], kidnap:['急報', '#3a1e24'], raid:['魔物闖村', '#3a1e24'], draft:['徵召令', '#2e2a1e'], love:['心事', '#3a2440'], propose:['求婚', '#3a2440'], scandal:['醜聞', '#2a2a30'], retire:['退休', '#3a2e1e'],
+const EVT = { hid:['隱藏事件', '#2a2440'], vAudit:['王國稽查', '#2e2a1e'], vQuit:['抽身', '#2a2030'], vWhistle:['他不想做', '#3a1e24'], draft2:['王國徵召', '#2e2a1e'], kidnap:['急報', '#3a1e24'], raid:['魔物闖村', '#3a1e24'], draft:['徵召令', '#2e2a1e'], love:['心事', '#3a2440'], propose:['求婚', '#3a2440'], scandal:['醜聞', '#2a2a30'], retire:['退休', '#3a2e1e'],
   family:['家書', '#1e2a3a'], plague:['流行病', '#1e2e2a'], crisis:['周轉不靈', '#2e1e1e'], reveal:['真心話', '#2a2440'], tStrat:['武鬥大會', '#2e2a1e'], tAdv:['武鬥大會', '#2e2a1e'] };
 // v14.4：大事件選項的後果提示——他越信任你，說得越清楚
 const HINT = {
@@ -1124,11 +1037,11 @@ function closeSheet(){ mbK = null; NAVB = []; NAVK = 0; if (typeof hfIn !== 'und
 const STAGE_C = ['#8b93a7', '#6fcf97', '#59a8ff', '#c99aff', '#f2c14e'];
 function infamyView(){
   const v = Math.round(S.infamy || 0), ac = (S.accomp || []).slice().reverse();
-  return `<div class="sec">惡名（地下風評：事務所對外做了多少壞事）</div><div class="card" style="border-color:#6a2a2e;background:#24181c">
+  return `<div class="sec">惡名（地下風評：事務所對外做了多少不光彩的事）</div><div class="card" style="border-color:#6a2a2e;background:#24181c">
     <div class="row"><b style="color:${v >= 60 ? '#ff7b7b' : v >= 30 ? '#ffb347' : '#6b4e33'};font-size:16px">${v >= 60 ? '惡名昭彰' : v >= 30 ? '小有惡名' : '有些傳聞'}</b><span>${v} / 100</span></div>
     <div class="xbar" style="margin-top:6px;background:#3a2a2e"><i style="width:${clamp(v, 2, 100)}%;background:#d0505a"></i></div>
-    <div class="k" style="font-size:12px;margin-top:6px">${S.underworld ? `你和地下商會有往來，地下委託會一直送來。${S.ugSkip ? `已經連續 ${S.ugSkip} 次沒接，一直不接對方會越來越不客氣。` : '一直不接，對方會越來越不客氣。'}` : '目前和地下世界沒有往來。'}惡名會隨時間慢慢下降；60 以上，事務所的稱號會變成地下版本，70 以上可能被王國稽查。</div>
-    ${ac.length ? `<details style="margin-top:6px"><summary class="k" style="font-size:12px;cursor:pointer">共犯紀錄（${ac.length}）</summary><div style="font-size:12px;margin-top:4px;line-height:1.6">${ac.map(x => `${ym(x.d)}：${esc(x.t)}`).join('<br>')}</div></details>` : ''}
+    <div class="k" style="font-size:12px;margin-top:6px">${S.underworld ? `你和地下商會有往來，檯面下的案子會一直送來。${S.ugSkip ? `已經連續 ${S.ugSkip} 次沒接，一直不接對方會越來越不客氣。` : '一直不接，對方會越來越不客氣。'}` : '目前和地下世界沒有往來。'}惡名會隨時間慢慢下降；60 以上，事務所的稱號會變成地下版本，70 以上可能被王國稽查。</div>
+    ${ac.length ? `<details style="margin-top:6px"><summary class="k" style="font-size:12px;cursor:pointer">做過的事（${ac.length}）</summary><div style="font-size:12px;margin-top:4px;line-height:1.6">${ac.map(x => `${ym(x.d)}：${esc(x.t)}`).join('<br>')}</div></details>` : ''}
     ${S.underworld ? `<button class="btn warn" data-uwq="1" style="width:100%;margin-top:8px" ${S.q ? 'disabled' : ''}>想辦法抽身</button>` : ''}</div>`;
 }
 function rankReq(i){
@@ -1269,7 +1182,7 @@ function renderSheet(){ if (CUT_DRAG && CUT_DRAG.isConnected && sheetT === CUT_D
   }
   if (false) {
     html += `<div class="sec">一般委託（每 5 天換一批，${pron(h)}照你的抽成分錢）</div>`;
-    if (!S.offers.length) html += '<div class="card k">目前沒有委託</div>';
+    if (!S.offers.length) html += `<div class="card k">${typeof CKB !== 'undefined' && CKB.ban(H()) ? `${CKB.banTxt(H())}，公會先不派委託` : '目前沒有委託'}</div>`;
     if (S.offers.length) html += `<div class="hscroll">${S.offers.map(o => qCard(h, o, false)).join('')}</div><div class="k" style="font-size:12px">左右滑動看更多，點卡片安排出發成員</div>`;
   }
   if (sheetT === 'gear' || sheetT === 'hero') { if (sheetT === 'gear') {
@@ -1506,7 +1419,6 @@ function buy0(k){
   if (k === 'homeup') { if (typeof homeTreat === 'function') homeTreat(); renderAll(); return; }
   if (k === 'horse') { if (typeof buyHorse === 'function') buyHorse(); return; }   // v17.102
   if (typeof lootBuy === 'function' && lootBuy(k)) return;   // v18.6：開箱、修鑰匙、強化
-  if (k === 'rehab') { if (!h.addict || S.gold < 600) return; S.gold -= 600; h.addict = 0; h.bedDays = (h.bedDays || 0) + 2; affAdd('priest', 5); adj('trust', 6); ev('good', '戒癮', `${h.name}住進神殿，由茵祭司陪著戒魔藥`); logLife('在神殿戒掉魔藥'); return; }
   if (k === 'w') { if (h.wpn >= 3) return; const p = quote(WPN.price[h.wpn + 1], 'agent').p; if (S.gold < p) return; S.gold -= p; S.smithDisc = 0; h.wpn++; adj('trust', 6); adj('mood', 10); say(`${WPN.n[h.wpn]}${WNAME[h.cls]}！謝謝老闆！`); logLife(`經紀人送了${WPN.n[h.wpn]}${WNAME[h.cls]}`); remember('gift'); affAdd('chen', 6); }
   if (k === 'a') { if (h.arm >= 3) return; const p = quote(ARM.price[h.arm + 1], 'agent').p; if (S.gold < p) return; S.gold -= p; S.smithDisc = 0; h.arm++; affAdd('chen', 4); adj('trust', 4); say(`穿上${ARM.n[h.arm]}，安心多了`); }
   if (['p', 'sp', 'mp'].includes(k) && typeof prAway === 'function' && prAway(h) && !prBad(h)) { prSendPop({ p:'h', sp:'s', mp:'m' }[k]); return; }   // 藥水剩量（開發者 12/15 選甲）：他人在外面，買的藥改成跑腿送過去，不再瞬間到手

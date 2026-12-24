@@ -168,4 +168,4 @@ const cpyOut = h => cpySt() && !cmdOptions(h).some(x => x[0] === 'talk');
 { const o0 = openCmd; openCmd = function(){ const r = o0.apply(this, arguments), m = $('hmenu'), g = m && m.querySelector('.htag'); if (!g || !cpyOut(H())) return r;   // 放在他名字下面正中間，不擠到兩邊的按鈕
     const b = document.createElement('button'), z = UIZ, W = $('mapw').clientWidth; b.className = 'pb hmb cpyo'; b.style.left = clamp(parseFloat(g.style.left) * z, 90 * z, W - 90 * z) / z + 'px'; b.style.top = parseFloat(g.style.top) + 36 + 'px'; b.innerHTML = `${IC('月亮', 2)}<b>今天先到這裡</b>`; b.onclick = e => { e.stopPropagation(); cpyBye(); }; m.appendChild(b); return r; }; }
 // 手機通知報平安：真的沒事才說（main.js pushSync 帶給通知）
-const cpyFine = () => { const h = S && S.hero; return !!h && lifeOk(h) && h.act !== 'bed' && !(h.bedDays > 0) && !h.jailed && !h.hw && h.mood >= 40 && h.stress < 70 && !famGrief(h) && !['private', 'gone'].includes(h.act); };
+const cpyFine = () => { const h = S && S.hero; return !!h && lifeOk(h) && h.act !== 'bed' && !(h.bedDays > 0) && !h.hw && h.mood >= 40 && h.stress < 70 && !famGrief(h) && !['private', 'gone'].includes(h.act); };

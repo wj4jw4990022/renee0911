@@ -76,6 +76,7 @@ function stairOf(a, up, x, tx){ let best = VSTAIR[a], bc = 1e9; VSTAIRS[a].forEa
 const pondCx = b => b.x + b.w - 22;   // 池水的中心：靠這格右邊
 { const cx = pondCx(VSLOTS.find(b => b.k === 'pond')); VD.pond = cx - 14;   // 池塘前面的路上（告白、求婚、約會在這裡演；池塘中心在 VD.pond + 14）
   Object.defineProperty(VD, 'bank', { value:cx - 29, enumerable:false }); Object.defineProperty(VT, 'bank', { value:VT.pond || 0, enumerable:false }); }   // §A3-9 池塘左邊的草地：釣魚、看星星在這裡
+const CK_BRX = VD.gate - 104, CK_BRY = 160; Object.defineProperty(VD, 'ckbr', { value:CK_BRX, enumerable:false }); Object.defineProperty(VT, 'ckbr', { value:0, enumerable:false });   // §惡-7-1 村口小橋的左岸（路下面的草地）
 const V_BANK = V_BASE - 1;   // 草地上腳踩的高度（goal 的第三格：到了那裡再從路上走上去）
 
 // ================= v17.11：一條長路（村子在最左邊，村口在右端直接接著野外） =================　§A2-1 §A3
@@ -105,7 +106,7 @@ const vilPos = new Map();
 let vilHits = [];
 // 原本的判斷（照模擬座標）；外面包一層：勇者要出村子時，畫面上先讓他走到村口
 // §新-1 v23.07（Duet v23.06 三局：開場說「我先去草原」，狀態卻寫「回家中」，選「不用」的真的先走回家）：開場那天（h.noBf）6 點答完就直接出村，不等 7 點
-let huntWake = h => h && h.noBf === dk() ? 0 : 7;
+let huntWake = h => h && h.noBf === dk() ? 0 : Math.max(7, typeof CKB !== 'undefined' && CKB.wake ? CKB.wake(h) : 0);   // §惡-7-1：早上要修橋、有事要演的那天晚一點出門
 function heroMapRaw(h){
   if (h.act === 'hunt' && h.zone >= 0) return hourOf() < huntWake(h) && !h.campOut && h.postWake !== dk() /* 住據點、分部的早上人在那邊 */ ? 'vil' : ZONES[h.zone].map;
   if (h.act === 'camp' && h.campZ >= 0 && ZONES[h.campZ]) return ZONES[h.campZ].map;   // v21.05：營地   // v17.10：7:00 前在家準備
@@ -140,6 +141,7 @@ function vilGoal(h){
   if (gjOn(h)) return ['smith', 0];   // v22.24：他自己做裝備、強化，走去鐵匠鋪拿
   { const r = routineNow(h); if (r === 'bf' || r === 'dn' || r === 'bath') return ['home', 1]; if (r === 'dnT') return ['tavern', 1]; }   // v18.22：吃飯、洗澡
   { const z = lzNow(h); if (z) return z; }   // v17.87：收工後的休閒
+  if (typeof CKB !== 'undefined' && CKB.brOn && CKB.brOn(h)) return ['ckbr', 0, CK_BRY];   // §惡-7-1 停權時早上去村口修橋
   if (h.act === 'slack') return ['home', 1];
   if (h.act === 'home') return ['home', hr >= 20 || gateHm(h) && hr < 17.5 ? 1 : 0];   // 打贏守門提早回來：進屋休息，傍晚再去慶功
   if (h.act === 'drink') return ['tavern', hr >= 19 ? 1 : 0];
@@ -221,12 +223,12 @@ function vilTick(dt0, now){ homeSync(H()); if (S.hero && S.hero.horse) hsVilTick
       tx = here; if (Math.abs(V.x - here) < 2 && Math.abs(V.y - V_WALK) < 1) { V.st = { from:V.t, to:nx, p:0, x0:here, x1:there }; return; } } }
   if (turnStay()) { V.mv = false; V.left = false; return; }   // §F4-序：有人在村口迎接，說完話才往裡面走
   if (V.exiting && bqStay(dt0)) { V.mv = false; return; }   // §I2-7：早上有事想問你，站著等你點
-  if (V.pk || V.st || V.y > V_WALK - .5) V.gr = 0; else if (V.y < V_DOOR - 1) V.gr = 1;
+  if (V.pk || V.st || Math.abs(V.y - V_WALK) < .5) V.gr = 0; else if (V.y < V_DOOR - 1 || V.y > V_WALK + 6 /* §惡-7-1 橋邊在路的下面 */) V.gr = 1;
   const down = V.gr && !(goal && goal[2] && onT && Math.abs(tx - V.x) < 3);   // §A3-9 從草地、後院離開：先直直走回路上，再往左右走（不斜著走）
   const d = tx - V.x, far = Math.abs(d), sp0 = V_SPD * vLame(h), sp = down ? 0 : sp0 * hsVilSp(h) * dt * (hwOn(h) && !vCarry() && hwPause(now) && !V.pk ? 0 : 1);   // §D4-2：一跛一跛，走幾步停一下
   V.mv = far > (goal && goal[2] && onT ? .01 : 1.5) /* 要走上草地、進後院的：左右要走到剛好，才往上走 */; if (V.mv && (goal || V.exiting)) V.slow = sp0 / VIL_K / (V.exiting ? 150 : far > 150 ? 130 : 70);   // 原本的速度，拿來算時鐘要放慢多少
   if (V.mv) { V.left = d < 0; V.x += Math.sign(d) * Math.min(far, sp); }
-  const atDoor = goal && onT && far < 3 && (!goal[2] || far < .5 || V.y < V_WALK - 1), ty = atDoor && goal[1] ? V_DOOR : atDoor && goal[2] ? goal[2] : V_WALK;
+  const atDoor = goal && onT && far < 3 && (!goal[2] || far < .5 || Math.abs(V.y - V_WALK) > 1), ty = atDoor && goal[1] ? V_DOOR : atDoor && goal[2] ? goal[2] : V_WALK;
   V.y += clamp(ty - V.y, -40 * VIL_K * dt, 40 * VIL_K * dt); if (Math.abs(ty - V.y) > .5) V.mv = true;
   V.inside = null;
   if (atDoor && inGoal && Math.abs(V.y - V_DOOR) < 1) { if (vDoor(inGoal)) { V.pk = inGoal; V.p = 0; } else { V.inside = inGoal; V.fa = 1; } }   // 走到小路口：接著走小路
@@ -235,7 +237,7 @@ function vilTick(dt0, now){ homeSync(H()); if (S.hero && S.hero.horse) hsVilTick
 // 狀態字：要進屋的事（睡覺、喝酒、看病）在勇者還沒進門前寫「回家中」「走去酒館」
 function vWalkTxt(h){ if (offline || heroMap(h) !== 'vil' || V.x == null || V.exiting) return ''; const g = vilGoal(h); if (g && g[0] === 'home' && V.inside === 'home' && h.act === 'home' && gateHm(h) && hourOf() < 17.5) return '在家休息'; if (!g || V.inside === g[0]) return '';
   if (!g[1] && (VD[g[0]] == null || !V.st && Math.abs(V.x - VD[g[0]]) < 4)) return '';   // v20.84（12/8 試跑「還在走樓梯，上面就寫在鬥技場自主練習」）：要去的是屋外的地方（鬥技場、廣場……），還沒走到也寫「走去…」
-  return { home:'回家中', tavern:'走去酒館', clinic:'走去診所', bank:'走去池塘', ygaz:'走去涼亭', yshop:'走去小工坊', yspring:'走去溫泉池', ytower:'走去觀星塔' }[g[0]] || '走去' + ((VSLOTS.find(b => b.k === g[0]) || {}).n || ''); }
+  return { home:'回家中', tavern:'走去酒館', clinic:'走去診所', bank:'走去池塘', ygaz:'走去涼亭', yshop:'走去小工坊', yspring:'走去溫泉池', ytower:'走去觀星塔', ckbr:'走去村口的小橋' }[g[0]] || '走去' + ((VSLOTS.find(b => b.k === g[0]) || {}).n || ''); }
 
 // ================= v17.87：收工後的休閒（開發者 11/27：勇者自己決定；你「請喝一杯」「一起吃飯」那晚就跟你去） =================　§I2-3 §A3
 // 收工後到 22:30，一晚選一件；花他自己的錢包；22:00 結算（早點睡隔天早上才加體力）。離線補跑時不演也不算。
@@ -275,7 +277,7 @@ const LZ_SAY = { chat:['今天跟朋友聊了好多', '工作完聊個天真放�
   pray:['去神殿走走', '想去神殿祈禱一下'], horse:['去看看我的馬', '該幫牠刷毛了'], kids:['廣場的小孩找我玩', '答應小孩要陪他們玩'], guild:['去公會看看有什麼消息', '找公會的人聊聊'], stars:['今晚天氣好，想看星星', '晚上去池塘邊躺一下'], arm:['今天去酒館比腕力！', '上次輸了，今天要贏回來'] };   // v18.33
 // 現在是不是收工後的空檔（人在村子裡、22:30 前）
 function lzFree(h){ const hr = hourOf();
-  if (offline || h.dayOut || heroMapRaw(h) !== 'vil' || typeof cnAway === 'function' && cnAway(h) /* 去王都比賽了 */ || h.jailed || (h.bedDays || 0) > 0) return false;   // v18.7：白天出去打怪的那天，回村後直接準備上工
+  if (offline || h.dayOut || heroMapRaw(h) !== 'vil' || typeof cnAway === 'function' && cnAway(h) /* 去王都比賽了 */ || (h.bedDays || 0) > 0) return false;   // v18.7：白天出去打怪的那天，回村後直接準備上工
   if (h.act === 'mission' && h.mission && nightJob(h.mission)) return mPhase(h) === 'free' && hr >= 9 && hr < DAY_OUT_BACK && h.dayHunt !== dk();   // v18.7：夜間任務的白天也自己找事做
   if (hr >= 22.5 || hr < 12) return false;
   if (h.act === 'mission' && h.mission) { const o = h.mission, k = mKind(o); if (!k || o.ug) return false;
@@ -288,7 +290,7 @@ function lzPick(h){
   if (h.sta < 25) return { k:'sleep' };
   const pt = h.partner && npc(h.partner), fr = S.npcs.filter(n => ok(n) && n.aff >= 50 && n.id !== h.partner), any = S.npcs.filter(ok);
   const W = { chat:fr.length ? .5 + X * 1.5 + dw(h, 'social') : 0,
-    date:ok(pt) && w >= 20 ? 1.2 + dw(h, 'romance') : 0,
+    date:ok(pt) && w >= 20 && !(typeof CKB !== 'undefined' && CKB.fight(h)) ? 1.2 + dw(h, 'romance') : 0,
     drink:w >= 30 ? .3 + (hasP(h, 'drinker') ? 1.5 : 0) + (h.mood < 35 ? .8 : 0) + (h.stress > 60 ? .6 : 0) : 0,
     tchat:w >= 15 && any.length ? .3 + X : 0, walk:.5 + (1 - X) * .6 + (h.trait === 'calm' ? .4 : 0),
     fish:.3 + (1 - X) * .5 + (hx(h, 'C') < .3 ? .4 : 0), shop:w >= 60 && !errGot(h) && hx(h, 'H') >= .3 ? .3 + (h.goal === 'seiko' ? 1 : 0) : 0,
@@ -385,7 +387,7 @@ function lzTxt(h){ const z = lzOn(h); if (z && lzByed(z)) return ''; return z ? 
 // v21.45（開發者 12/12「在廣場散步沒有動畫」，錯 AK）：散步到了廣場，沿著噴水池左右慢慢走、走到邊上停一下；跟你約的那晚你跟在旁邊
 const lzWalkK = z => !!z && (z.k === 'walk' || (z.k === 'stars' && !starUp()) || (z.k === 'boss' && z.dk === 'walk'));
 let LZ_W = null;   // { t0, dx, mv, left, rest }：只在這次開著的頁面裡
-function strollDx(){ const h = H(), now = performance.now(), z = h && lzOn(h);
+function strollDx(){ const h = H(), now = performance.now(), z = h && lzOn(h); if (typeof CKB !== 'undefined' && CKB.brDx) { const d = CKB.brDx(h, now); if (d != null) return d; }   /* §惡-7-1 在橋邊來回搬石頭 */
   const on = lzWalkK(z) && heroMap(h) === 'vil' && V.x != null && !V.mv && !V.inside && !V.st && Math.abs(V.x - VD.stage) < 4;
   if (!on) { if (LZ_W) { if (V.x != null && !V.inside && !V.st) V.x += LZ_W.dx; LZ_W = null; } return 0; }   // 散完：從他走到的地方接著走，不跳回中間
   if (!LZ_W) LZ_W = { t0:now, dx:0 };
@@ -401,7 +403,7 @@ function lzMeHere(h){ const z = lzOn(h); if (!z || !z.with || S.agOut || (typeof
 const lzLie = h => lzAt(h, 'stars') && lzMeHere(h);   // 看星星：天黑、走到池塘邊才躺
 const lzCrouch = h => (lzAt(h, 'fish') || lzAt(h, 'pray') || lzAt(h, 'ytea')) && lzMeHere(h);   // 釣魚蹲在岸邊、祈禱跪著
 const lzHomeward = h => { const z = lzOn(h); return !!z && !!z.with && routineNow(h) === 'bath'; };   // 21:54 他先回家洗澡（22:00 才結算）：從這時起就算陪完，你從站的地方走回事務所，不會先不見、22:00 又冒出來
-const lzHeroPose = (h, now) => Object.assign({ lie:lzLie(h), moving:V.mv || !!(LZ_W && LZ_W.mv) || (lzAt(h, 'kids') && Math.floor(now / 1600) % 2 === 1), left:lzAt(h, 'pray') || lzAt(h, 'fish') ? false : LZ_W && !V.mv ? LZ_W.left : V.left, crouch:lzCrouch(h) }, typeof llOn === 'function' && !V.mv ? llPose(h) : null, typeof ydPose === 'function' ? ydPose(h, now) : null);   // §I2-3f 小事、聊天的動作（lzlife.js）：ox 左右、up 往上幾格
+const lzHeroPose = (h, now) => Object.assign({ lie:lzLie(h), moving:V.mv || !!(LZ_W && LZ_W.mv) || (lzAt(h, 'kids') && Math.floor(now / 1600) % 2 === 1), left:lzAt(h, 'pray') || lzAt(h, 'fish') ? false : LZ_W && !V.mv ? LZ_W.left : V.left, crouch:lzCrouch(h) }, typeof llOn === 'function' && !V.mv ? llPose(h) : null, typeof ydPose === 'function' ? ydPose(h, now) : null, typeof CKB !== 'undefined' && CKB.brPose ? CKB.brPose(h, now) : null);   // §I2-3f 小事、聊天的動作（lzlife.js）：ox 左右、up 往上幾格
 // 聊天、約會：朋友站在勇者右邊，兩人頭上輪流冒泡泡
 // v18.33：你（老闆）的小人：陪他去的時候站在旁邊
 const BOSS_P0 = { seed:'boss-you', name:'老闆', sex:'m', age:34, _cloth:'#2d3a5c' };
@@ -573,7 +575,7 @@ function lzGuest(now){ const h = H(); for (const k of ['chat', 'date']) { if (!l
   emoAt(k === 'date' ? '戀愛' : (b === 0 || b === 3) ? '開心' : '想到了', t ? x : V.x, (V_WALK + VOFF[V.t || 0]) - 22 - (t ? um : 2) + (!t && typeof hopNow === 'function' ? hopNow() : 0), now); } }
 
 // ================= v18.7：接了夜間任務，白天勇者自己決定做什麼（開發者 11/29 22:28「也可以出去打怪」） =================　§夜-2
-// 夜間任務＝地下委託、王都晚宴、夜間巡邏（19 點以後才開工）。早上 6:30～9:00 決定一次：
+// 夜間任務＝檯面下的案子、王都晚宴、夜間巡邏（19 點以後才開工）。早上 6:30～9:00 決定一次：
 // 出去打怪（照個性、體力；只去來得及傍晚回村、還能打 3 小時以上的區域），或留在村子裡（睡懶覺到 9 點，之後照個性找事做，見上面的休閒）。
 // 白天打太累（回村時體力低於 35）晚上有機會出錯：事務所名聲少拿一半。白天受傷臥床的話晚上的工作就去不了。
 const nightJob = o => !!o && (!!o.ug || mWin(o)[0] >= 19);
@@ -592,7 +594,7 @@ function dayOutTick(h, hr){
     const a = h.act;
     if (D.day !== dk() || !h.mission || ['dead', 'retired', 'left'].includes(a)) { h.dayOut = null; if (a === 'hunt' && h.mission) dayOutBack(h, D); return; }
     if (a === 'dying') return;
-    if (a === 'bed' || (h.bedDays || 0) > 0 || h.jailed || a === 'gone') { dayOutMiss(h); return; }
+    if (a === 'bed' || (h.bedDays || 0) > 0 || a === 'gone') { dayOutMiss(h); return; }
     if (a === 'hunt' && !offline) { if (hr >= D.end && !GWIN) { huntBanner(h); goHome(); if (chance(.5)) say(pickS(['今天先打到這裡，回去準備上工', '該回去了，晚上還有工作'])); } return; }
     if (offline || (inVil(h) && !h.leg) || hr >= DAY_OUT_BACK + .3) dayOutBack(h, D);   // 回到村子（或來不及了）→ 回到夜間任務的作息
     return;
@@ -627,7 +629,7 @@ const TAV_LZ = ['drink', 'chat', 'tchat', 'date'];
 const dnLate = h => { const hr = hourOf(); return !!(errDay(h) && h.err.end) && hr >= 18 && hr < Math.min(MEAL_T.bath[0], h.err.end + .7); };   // 下班先去買東西那天，晚餐延後
 function routineNow(h){ try {
   if (!h || offline || h !== H() || ['bed', 'gone', 'private', 'visit', 'dead', 'retired', 'left', 'dying', 'train'].includes(h.act)) return null;
-  if (tourRound() >= 0 || vCarry() || bigWait(h) || (typeof ltrWait === 'function' && ltrWait(h))) return null;   /* v21.10：在事務所門口等你，就不算在吃飯 */
+  if (tourRound() >= 0 || vCarry() || bigWait(h) || (typeof ltrWait === 'function' && ltrWait(h)) || (typeof CKB !== 'undefined' && CKB.wait && CKB.wait(h))) return null;   /* v21.10：在事務所門口等你，就不算在吃飯 */
   const hr = hourOf(), hm = heroMap(h);
   if (hm !== 'vil') return h.act === 'hunt' && h.zone >= 0 && inT(hr, 'lunch') && !h.target && !GWIN && !gateHm(h) /* 剛打贏守門：先演勝利畫面，不坐下吃便當 */ && h.gbDk !== dk() /* 打守門那天出門前在村口吃過了（daily.js gbento） */ ? 'lunch' : null;
   if (h.act === 'mission' && h.mission) { const ph = mPhase(h); if (ph === 'work' || ph === 'slot' || ph === 'nout') return null; if (h.mission.ug && hr >= 19) return null; }
@@ -694,7 +696,7 @@ function patrolDraw(now){ const h = H(); if (!patrolOn(h) || heroMap(h) !== 'vil
   pR2(x - 2, y - 3, 5, 7, '#3f2631'); pR2(x - 1, y - 2, 3, 5, '#fadc6e'); pR2(x - 1, y - 4, 3, 1, '#8b9bb4'); }
 // 釣魚：池塘（12/16 搬到廣場右後方，池水 pondBack 跟房子一起畫在人後面；釣竿浮標 pondDraw 畫在人前面），勇者蹲在岸邊甩竿，浮標上下動，偶爾沉下去＋驚訝
 // v19.42（定案草圖 02-01 村莊三層第四版）：瀑布（山丘流下來、穿過台地、落進大街前面的池塘）、公會門口的委託板、診所右邊往大街的階梯式草坡、大街上的柵欄小樹乾草、最前面一排圓樹叢
-function vilExtras(now){}   // v19.50（開發者 12/6 02:58「瀑布拿掉」）
+function vilExtras(now){ if (typeof CKB !== 'undefined' && CKB.brBack) CKB.brBack(now); }   // §惡-7-1 村口路邊的小溪和石橋（crook.js）
 function vilHedge(now){}   // v19.49：大街前面的圓樹叢拿掉（開發者 02:51）
 // 12/16：池塘搬到廣場右後方（路後面的草地上，跟房子同一排、畫在人後面），外框兩格粗、水面會閃、兩邊蘆葦會晃；小窗（agwalk.js）也用這個畫
 function pondBack(g, cx, gy, now){ const cy = gy - 6, sw = Math.round(Math.sin(now / 700)), gl = Math.floor(now / 900) % 3;
@@ -888,6 +890,7 @@ function drawVillage(now){
   let near = null, nd = 30; if (hv != null) list.forEach(([n, p]) => { const d = Math.abs(p.x - hv); if (d < nd) { nd = d; near = n.id; } });
   const tagId = V.tagId && now - V.tagT < 4000 ? V.tagId : near;
   let NB = null; try { NB = typeof ntTick === 'function' && turnNpc() /* §F4-序：他說完話，門衛、村民才開口 */ ? ntTick(performance.now(), list.filter(([n, p]) => Math.abs(p.x - cam.x) < hw - 20 && Math.abs(p.y + VOFF[p.t || 0] - cam.y) < SH / 2 / cam.z - 40), hv, near) : null; } catch (e) { console.error(e); }   // v20.55：NPC 會說話
+  if (typeof CKB !== 'undefined' && CKB.debtDraw) CKB.debtDraw(now);   // §惡-3 來要錢的人坐在事務所門口
   list.sort((a, b) => a[1].y - b[1].y).forEach(([n, p, i]) => {
     const mv = Math.abs(p.tx - p.x) > 2; if (mv) p.x += Math.sign(p.tx - p.x) * Math.min(Math.abs(p.tx - p.x), 21 * dt * clamp(G_MUL || 1, 1, 3) * (p.byeB && (Math.abs(p.x - cam.x) > hw + 20 || Math.abs(p.y + VOFF[p.t || 0] - cam.y) > SH / 2 / cam.z + 30) ? 4 : 1));   /* v21.56：去找你道別的那位，看不到的那段走快一點，才趕得到 */   // v18.22：快轉時走快一點，才趕得及回家
     p.y += clamp(p.ty - p.y, -12 * dt, 12 * dt);
@@ -915,7 +918,7 @@ function drawVilFront(now){
   VPROPS.forEach(([x, k]) => { if (k !== 'lamp' || x < cam.x - hw - 30 || x > cam.x + hw + 30) return;   // v19.43：路燈留著（開發者 12/6 02:18「晚上的路燈要」）；木箱、花圃、木桶、長椅照草圖 02-01 不放
     const beh = k === 'lamp' && hv != null && Math.abs(x - hv) < 13;   // v17.107：勇者走到路燈後面時，路燈變半透明（不擋住勇者）
     if (beh) ctx.globalAlpha = .4; drawIso(ctx, 'p_' + k, x, VROAD_B + 10, k !== 'lamp' || !lampLit(x) ? 'day' : bm === 'late' ? 'late' : 'night'); if (beh) ctx.globalAlpha = 1; });
-  vilHedge(now); pondDraw(now); if (typeof llOn === 'function') llFront(now);   // v17.90
+  vilHedge(now); pondDraw(now); if (typeof CKB !== 'undefined' && CKB.brFront) CKB.brFront(now); if (typeof llOn === 'function') llFront(now);   // v17.90
 }
 // 小地圖：畫面最上方一條細長條，標出每棟建築、勇者位置和目前看到的範圍；點一下跳過去
 const MINI = { x0:120, x1:352, y:3, h:6 };
@@ -1411,7 +1414,7 @@ function exprOf(h){
   if ((h.mood ?? 60) > 75) return 'happy';
   return 'normal';
 }
-const EV_EXPR = { love:'blush', propose:'blush', draft:'serious', draft2:'serious', vWanted:'serious', vAudit:'serious', scandal:'down', vCrime:'down', aScandal:'down', family:'sad', plague:'sick', kidnap:'nervous', raid:'nervous', aLeave:'sad', aBreak:'sad' };
+const EV_EXPR = { love:'blush', propose:'blush', draft:'serious', draft2:'serious', vAudit:'serious', scandal:'down', aScandal:'down', family:'sad', plague:'sick', kidnap:'nervous', raid:'nervous', aLeave:'sad', aBreak:'sad' };
 
 function sprGrid(h, kind = 'idle', f = 0, expr = 'normal'){
   const W = 24, H0 = 32, G = Array.from({ length:H0 }, () => Array(W).fill(null));
@@ -1423,10 +1426,10 @@ function sprGrid(h, kind = 'idle', f = 0, expr = 'normal'){
   const P = kind === 'down' ? SA({}) : list[f % list.length], L = sprLooks(h), age = h.age || 20, adv = (h.job || 0) > 0 || h.adv;
   const hx0 = k => ((h.hex && h.hex[k] != null) ? h.hex[k] : 50) / 100;
   if (P.face) expr = P.face;
-  let sk = L.skin; if (expr === 'sick' || h.addict) sk = sprMix(sk, '#b0d0a0', expr === 'sick' ? .45 : .32);
+  let sk = L.skin; if (expr === 'sick') sk = sprMix(sk, '#b0d0a0', expr === 'sick' ? .45 : .32);
   if (expr === 'angry') sk = sprMix(sk, '#f07a6a', .28);
   const hc = sprHairC(h, L.hair), hk = sprMix(hc, '#000000', .18);
-  const style = h.record ? 'buzz' : L.style;
+  const style = L.style;
   const ox = P.dx, by = P.by, ux = ox + P.lean;
   const cloth = C ? C.c : (SPR_ROLE[h.role] || (h.sex === 'f' ? '#9a5a80' : '#4a7a5a'));
   // 身後：箭袋、長髮
@@ -1510,7 +1513,6 @@ function sprGrid(h, kind = 'idle', f = 0, expr = 'normal'){
   if (expr === 'blush') { rect(X0 + 1, Y0 + 9, X0 + 3, Y0 + 10, '#ea6478'); rect(X0 + 10, Y0 + 9, X0 + 12, Y0 + 10, '#ea6478'); set(X0 + 2, Y0 + 9, '#ffc0c8'); set(X0 + 11, Y0 + 9, '#ffc0c8'); }
   if (age >= 42) { set(X0 + 2, Y0 + 7, sprMix(sk, INK, .3)); set(X0 + 11, Y0 + 7, sprMix(sk, INK, .3)); }
   if (h.perks && h.perks.includes('scar') || h.scar) { set(X0 + 10, Y0 + 5, '#c0605a'); set(X0 + 11, Y0 + 6, '#c0605a'); set(X0 + 11, Y0 + 9, '#c0605a'); }
-  if (h.addict) { set(X0 + 4, Y0 + 9, sprMix(sk, INK, .35)); set(X0 + 9, Y0 + 9, sprMix(sk, INK, .35)); }
   if (expr === 'down') rect(X0 + 1, Y0 + 3, X0 + 12, Y0 + 4, sprMix(sk, INK, .2));
   // 頭髮
   sprHair(style, hc, rect, set, X0, Y0, age);
@@ -1593,13 +1595,13 @@ const kenAt = (n, x, y) => ART.ken[n][y * 16 + x];
 // 依每個人的資料拼出 16×16 的樣子（頭＋身體＋職業頭飾＋配件），回傳顏色陣列
 function kenGrid(h, expr){   // v18.17（11/30 16:13、16:24）：勇者頭部統一不戴帽子、頭飾；刺客改穿緊身灰黑衣（地圖、裝備頁一樣）
   const L = sprLooks(h), C = SPR_CLS[h.cls], age = h.age || 20, r = sprRng(sprHash(sprSeed(h) + '#k'));
-  let style = h.record ? 'buzz' : L.style;
+  let style = L.style;
   if (KEN_SHORT.includes(style) && h.sex !== 'f' && age >= 45 && r() < .35) style = 'buzz';
   const flow = KEN_FLOW.includes(style), head = style === 'buzz' ? '07_02' : flow ? '08_03' : '07_01';   // v18.34：頭改用 KEN_HAIR 畫；這個只拿第 10 列（脖子、領口）
   const tight = h.cls === 'thief';   // 刺客：緊身灰黑衣（11/30 16:20）
   const body = h.cls === 'warrior' ? '08_02' : h.cls === 'archer' ? '09_04' : h.cls === 'mage' ? '07_00' : h.cls === 'thief' ? (tight ? '07_01' : '09_03') : (h.sex === 'f' ? '08_03' : '07_01');
   const cut = flow || body === '07_00' || body === '09_03' ? 11 : 10;
-  let sk = L.skin; if (expr === 'sick' || h.addict) sk = sprMix(sk, '#b0d0a0', expr === 'sick' ? .45 : .32); if (expr === 'angry') sk = sprMix(sk, '#f07a6a', .28);
+  let sk = L.skin; if (expr === 'sick') sk = sprMix(sk, '#b0d0a0', expr === 'sick' ? .45 : .32); if (expr === 'angry') sk = sprMix(sk, '#f07a6a', .28);
   const sk2 = '#' + [1, 3, 5].map((i, j) => Math.round(parseInt(sk.slice(i, i + 2), 16) * [.91, .79, .78][j]).toString(16).padStart(2, '0')).join(''), hc = sprHairC(h, L.hair), hk = sprMix(hc, '#1a1020', .42);
   const cl = tight ? '#4a4e5c' : h._cloth || (C ? C.c : (SPR_ROLE[h.role] || (h.sex === 'f' ? '#9a5a80' : '#4a7a5a'))), cl2 = sprMix(cl, '#000000', .32), clL = sprMix(cl, '#ffffff', .28);
   const TH = { H:'#4a566e', h:'#2e3448', o:'#6a7690', C:'#8a94a8', x:'#8a94a8', c:'#3a4458' };
@@ -1636,6 +1638,7 @@ function kenGrid(h, expr){   // v18.17（11/30 16:13、16:24）：勇者頭部�
   if (r() < .12 && h.cls !== 'thief' && !(h.look && h.look.me)) { for (let x = 5; x <= 10; x++) G[7][x] = KEN_COL['#']; G[8][5] = G[8][10] = '#78c8e6'; }
   if ((h.perks && h.perks.includes('scar')) || h.scar) { G[5][10] = G[6][10] = G[7][11] = '#aa4646'; }
   { const ry = h.cls === 'mage' ? 13 : 12; if (famRing(h) && G[ry][12]) G[ry][12] = '#f2c14e'; }   // 法師袖子長，手在下面一格
+  { const pn = typeof CKB !== 'undefined' && h.ck ? CKB.pin(h) : 0, P = { straight:[[9, 11, '#ffe07a'], [10, 11, '#f2b52e'], [9, 12, '#f2b52e'], [10, 12, '#c8862a']], tilt:[[10, 11, '#ffe07a'], [9, 12, '#f2b52e'], [10, 12, '#c8862a'], [11, 11, '#f2b52e']], dull:[[10, 11, '#a89a6a'], [9, 12, '#8a7c50'], [10, 12, '#6e6240']] }[pn]; if (P) P.forEach(([x, y, c]) => { if (G[y][x] && G[y][x] !== KEN_COL['#']) G[y][x] = c; }); }   // §惡-7-1 胸口的勇者徽章：蒙灰又歪／擦亮別正／故意別歪一點點
   if (typeof alMe === 'function' && alMe(h)) alGrid(G, h, hc, cl);   // §H1-3 經紀人的眼睛、衣服、配件、頭髮亮光
   return G;
 }
@@ -1756,7 +1759,7 @@ function drawEmo(c, nm, x, yBottom, now, pe){
 }
 // 快取：同一個人同一格只畫一次
 const SPR_CACHE = new Map();
-function sprSig(h){ return [h.look ? JSON.stringify(h.look) + (h.race || '') + (h._cloth || '') : '', sprSeed(h), h.cls || h.role || '', clwStage(h), hairSt(h), h.age >= 62 ? 1 : 0, h.age >= 42 ? 1 : 0, famRing(h) ? 1 : 0, (h.perks && h.perks.includes('scar')) ? 1 : 0, h.record ? 1 : 0, h.addict ? 1 : 0, h.hex ? [h.hex.X > 65, h.hex.E > 70, h.hex.A < 30].join('') : ''].join('|'); }
+function sprSig(h){ return [h.look ? JSON.stringify(h.look) + (h.race || '') + (h._cloth || '') : '', sprSeed(h), h.cls || h.role || '', clwStage(h), hairSt(h), h.age >= 62 ? 1 : 0, h.age >= 42 ? 1 : 0, famRing(h) ? 1 : 0, (h.perks && h.perks.includes('scar')) ? 1 : 0, typeof CKB !== 'undefined' ? CKB.pin(h) : 0, h.hex ? [h.hex.X > 65, h.hex.E > 70, h.hex.A < 30].join('') : ''].join('|'); }
 function sprCanvas(h, kind, f, expr){
   const key = sprSig(h) + '|' + kind + '|' + f + '|' + expr;
   let cv = SPR_CACHE.get(key); if (cv) return cv;
@@ -2212,7 +2215,7 @@ const SLOT = { endorse:[9, 11], meet:[13, 15], variety:[9, 11], arena:[9, 11], t
 const MSG_TALK = ['praise', 'warn', 'cheer', 'scold', 'sorry', 'ask', 'rest', 'supply', 'night'];   // v21.49：送補給放第八格（開發者 12/12 草圖）   // v21.17：多一格「今晚加班」   // v21.02（I2-互）：日常＝傳訊息，他出門在外、你出門跑業務都能傳（聊心事改成約出去）
 function mKind(o){
   if (!o) return null;
-  if (o.ug) return 'night';   // v17.9：地下委託是夜班
+  if (o.ug) return 'night';   // v17.9：檯面下的案子是夜班
   if (MSPOT[o.ag]) return 'slot';
   if (o.z == null || o.z < 0 || !ZONES[o.z]) return null;
   if (o.boss || o.boss2 || o.ag === 'border' || TRIP_N.test(o.n || '') || o.z >= 2) return 'trip';   // v17.11：王都以後（荒地起）出差
@@ -2953,8 +2956,8 @@ Object.assign(BLD_ART, {
 const URGENT_MS = 15000, ASK_MS = 15000;
 // v21.26（試玩報告，開發者 12/11 依推薦）：字多的問題照字數加長（超過 40 個字每個字多 0.25 秒），最長 30 秒
 const qMs = q => clamp(15000 + Math.max(0, String(q.text || '').length + (q.opts || []).join('').length - 40) * 250, 15000, 30000);   // v17.89 開發者：大事件也統一 15 秒
-// v21.26（試玩報告第二段，開發者 12/11 定）：挖角離隊、徵召、隱藏事件、犯罪通緝、退休求婚——這五種不倒數、不替你選，停下來等你
-const NO_AUTO = new Set(['retLast', 'contract', 'crisis', 'hop', 'aPoach', 'aLeave', 'draft', 'draft2', 'hid', 'vCrime', 'vWanted', 'vAudit', 'vQuit', 'vWhistle', 'retire', 'propose', 'vPropose']);
+// v21.26（試玩報告第二段，開發者 12/11 定）：挖角離隊、徵召、隱藏事件、王國查帳、退休求婚——這五種不倒數、不替你選，停下來等你
+const NO_AUTO = new Set(['retLast', 'contract', 'crisis', 'hop', 'aPoach', 'aLeave', 'draft', 'draft2', 'hid', 'vAudit', 'vQuit', 'vWhistle', 'retire', 'propose', 'vPropose']);
 // v21.50：點泡泡打開的小問題也不倒數（js/bubq.js）
 // v21.28（清單 62、64）：大事、要先聊幾輪的長對話、「想放棄」也停下等你回答，不倒數、不替你選（離線補跑照舊，只有 NO_AUTO 那幾種會留著等你）
 const qWaits = q => (typeof t1Safe === 'function' && t1Safe()) /* v22.58：新手第一個月問題不倒數 */ || !!q.bub || !!(q.data && q.data.back) /* §A1-4 離線-6：離線回來補問的 */ || NO_AUTO.has(q.key) || BIG_Q.has(q.key) || q.key === 'giveup' || (typeof TALK_OF !== 'undefined' && !!TALK_OF[q.key]);
@@ -3007,11 +3010,11 @@ function bubbleTick(now){ turnTick(now); const h = H(); if (!h) return;
     if (qt && qt === q.text) { BUB.q = BUB.q.filter(t => t !== q.text && !(t.length >= 4 && q.text.includes(t))); BUB.cur = null; return; }   // v20.86（開發者 12/8「要」）：說話框出來後，頭上不再重複同一句
     if (qt) { BUB.q = BUB.q.filter(t => t !== q.text && !(t.length >= 4 && q.text.includes(t))); BUB.cur = { t:qt, until:now + 3500, pin:1 }; return; }
     if (BUB.cur && BUB.cur.pin) BUB.cur = null; }
-  if (turnHush() || bqStayVis()) { if (BUB.cur) { BUB.q.unshift(BUB.cur.t); BUB.cur = null; } return; }   // §F4-序：看板、升級布條、進倉庫的圖示演的時候，話先等；§I2-7：早上「？」等你點的那幾秒也是
+  if (turnHush() || bqStayVis() || window.hidOpening && hidOpening() /* 有人冒「！」等你點：別的話先等 */) { if (BUB.cur) { BUB.q.unshift(BUB.cur.t); BUB.cur = null; } return; }   // §F4-序：看板、升級布條、進倉庫的圖示演的時候，話先等；§I2-7：早上「？」等你點的那幾秒也是
   // §K0-1-1 v23.07（Duet v23.06 第 1 局：錢卡開著，他頭上還一句一句講）：小卡開著時他頭上的話先收起來、後面的停住；卡關掉隔 1.5 秒，從被收起來那句重講
   if (document.querySelector('#mission.on')) { if (BUB.cur && !BUB.cur.pin) { BUB.q.unshift(BUB.cur.t); BUB.cur = null; } BUB.hold = now; return; }
   if (BUB.hold && now - BUB.hold < 1500 && now >= BUB.hold) return;
-  if (!BUB.cur && BUB.q.length) { const t = BUB.q.shift(); const dur = Math.max(3500, 2200 + [...t].length * 160) + bubTypeMs([...t].length);   /* v23.04（同上）：字越多留越久，看得完 */ BUB.cur = { t, until:now + dur, dur }; } }   // 字一個一個跑出來，跑字的時間補回去（dur：上面「時間對不上」的保險照這個比，檢查員 12/20）
+  if (!BUB.cur && BUB.q.length && !(typeof CKB !== 'undefined' && CKB.hold > now) /* §惡-7 有一段正在等他把這句說完：後面排的先不接 */) { const t = BUB.q.shift(); const dur = Math.max(3500, 2200 + [...t].length * 160) + bubTypeMs([...t].length);   /* v23.04（同上）：字越多留越久，看得完 */ BUB.cur = { t, until:now + dur, dur }; } }   // 字一個一個跑出來，跑字的時間補回去（dur：上面「時間對不上」的保險照這個比，檢查員 12/20）
 
 // ================= v17.94：體力照時數加減（每遊戲小時）；開發者 11/27「依建議」 =================　§B5-2
 // 睡著 +3、白天在家休息／臥床 +2.5、打怪／出任務工作 -3.5、時段工作 -3、特訓 -3、外快 -2、酒館 +0.5、其他 0

@@ -28,6 +28,7 @@ function migrate(o){
   if (o.tourBet) { o.gold = (o.gold || 0) + o.tourBet; o.betBack = o.tourBet; } delete o.tourBet;   // §名-2（方絢 12/24）：大會不押注了，押過的錢退回（紀錄在 events10.js 補一行）
   { const rb = q => q && (q.key === 'raceBet' || q.key === 'raceAmt'), q = rb(o.q) ? o.q : o.bq && rb(o.bq.q) ? o.bq.q : (o.qq || []).find(rb); if (q) { o.raceGo = { mode:q.data && q.data.mode }; if (rb(o.q)) o.q = null; if (o.bq && rb(o.bq.q)) o.bq = null; if (o.qq) o.qq = o.qq.filter(x => !rb(x)); } }   // §I5-3：停在「要下注嗎？」的，收起來直接開始跑
   { const dc = q => q && q.key === 'daily' && q.data && q.data.id === 'dice'; if (dc(o.q)) o.q = null; if (o.bq && dc(o.bq.q)) o.bq = null; if (Array.isArray(o.qq)) o.qq = o.qq.filter(q => !dc(q)); }   // §I2-10i：擲骰子那題拿掉了，剛好停在那題就收掉
+  try { crookMig(o); } catch (e) { console.error(e); }   // §惡-7-4 舊存檔的惡行、入獄、改過接到新故事（ui.js）
   if (o.q && o.q.key === 'lzOT') o.q = null; if (Array.isArray(o.qq)) o.qq = o.qq.filter(q => !q || q.key !== 'lzOT');   // §I2-3g：加班那題拿掉了，舊存檔剛好停在那題就安靜收掉
   [o.hero, ...(o.wall || [])].forEach(x => x && Array.isArray(x.log) && x.log.forEach(e => { if (e && typeof e.t === 'string') e.t = e.t.replace('舊傷突然復發，舊傷復發', '舊傷突然復發'); }));   // v23.14：舊存檔裡講兩次的那句
   if (o.hero) { delete o.hero.bubble; delete o.hero.bq; }   // v17.27：舊存檔裡卡住的泡泡清掉

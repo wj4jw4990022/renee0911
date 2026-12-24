@@ -1,10 +1,9 @@
 // §I4-6　（規格樹代號；查法見 docs/勇者經紀人_程式地圖.md）
 // 勇者經紀人 · trip.js：他出門、回來都走一遍（開發者 12/15 08:28 選甲「出門、回來都整段演」，草圖 docs/草圖/草圖_出門回來走一遍.png）
-//   原本回老家、出走（不告而別）、偷接私活、入獄，他都是畫面上直接不見，回來時直接站在村口。改成：
+//   原本回老家、出走（不告而別）、偷接私活，他都是畫面上直接不見，回來時直接站在村口。改成：
 //   ①回老家：揹包袱走去驛馬車站 → 上車，馬車開出村口；回來馬車從村口開進站，他下車，提著土產先走來事務所給你（陪他回老家的話你也一起）
 //   ②出走：半夜從家裡出來，走到村口回頭看一眼再出去；他家門上留一張紙條（點了看）；回來時從村口低著頭走回事務所，你在門口
 //   ③私活：一早東張西望走去村口，穿斗篷的人在那裡等，兩人一起出去；回來時從村口走進來（頭上「好痛」），走到事務所門口才算回來
-//   ④入獄：兩個衛兵從村口走進來，走到他旁邊停一下，一左一右押著他出去；關著的時候屋裡那格是牢房；出獄時衛兵送到村口，他自己走進來
 //   規則：你不在（離線補算）不演；狀態照原本的時間變（他走的時候，別的事已經當作他不在了，不會被叫走）；畫面上的計時不存檔（不存 performance.now）。
 //   重新整理頁面時演到一半的：狀態照原本的規則接著算（h.tripPend 記著還沒做的「回來」那一步，載入後馬上補做）。
 //   檢查員 12/15：演出計時用「遊戲有在走的時間」（暫停、問你問題時不算）；離線補算前先把沒演完的「回來」收掉；環遊大陸（開心出門）走另一套，不留紙條。
@@ -13,7 +12,6 @@ let TRIP = null, TRIP_ME = 0, TRIP_FUN = 0, TRIP_LT = 0, TR_R0 = null, TR_P0 = n
 const tripBack = () => !offline && !!TRIP && TRIP.ph === 'in' && TRIP.k === 'visit';   // 正從老家走回來、或正在你面前說老家的事（這時不問小問題）
 const TRIP_END = ['dead', 'retired', 'left', 'dying'];
 const TRIP_HOOD = { seed:'trip-hood', name:'', sex:'m', age:41, _cloth:'#3a3040' };
-const TRIP_GD = [0, 1].map(i => ({ seed:'trip-guard' + i, name:'', sex:'m', age:30 + i * 7, _cloth:i ? '#6a7080' : '#5e6676' }));
 const TRIP_NOTE = ['對不起，我想一個人想一想。不要找我。', '我累了。先離開一陣子，別擔心。', '這陣子真的撐不下去了。……對不起。'];
 const trVil = h => heroMapRaw(h) === 'vil';
 const trCar = k => k === 'visit' || k === 'fun' || k === 'tour';   // 坐馬車的
@@ -28,17 +26,17 @@ const trAt = k => trOnSt() && V.x != null && Math.abs(V.x - VD[k]) < 3;
 function trReset(x){ V.x = x; V.y = V_WALK; V.t = 0; V.st = null; V.pk = null; V.p = 0; V.fa = 1; V.inside = null; V.wander = null; V.exiting = 0; }
 function trGrab(){ const L = BUB.q.slice(); if (BUB.cur && BUB.cur.t && !BUB.cur.pin) { L.unshift(BUB.cur.t); BUB.cur = null; } BUB.q = []; return L; }   // 問你的那句（pin）留著，不收   // 回來那一刻說的話，先收起來，走到了才說
 
-// ---------- 出門：狀態一換成不在（回老家、出走、私活、入獄），畫面上先讓他走一遍 ----------
+// ---------- 出門：狀態一換成不在（回老家、出走、私活），畫面上先讓他走一遍 ----------
 { const s0 = setAct; setAct = function(a){ const h = H(), was = h ? h.act : null, hid = !!h && heroHidden(h); s0(a);
   try { if (!h || h !== H() || hid || TRIP_END.includes(was)) return;
-    if (a === 'gone') { h.tripFun = TRIP_FUN ? 1 : 0; if (!h.jailed && !TRIP_FUN) h.gNote = { t:pick(TRIP_NOTE), d:S.day }; }   // 紙條一出走就貼好（不管有沒有演）
-    if (offline || TRIP || !['visit', 'gone', 'private'].includes(a)) return; trOut(h, h.jailed ? 'jail' : a === 'gone' && TRIP_FUN ? 'fun' : a); } catch (e) { console.error(e); } }; }
+    if (a === 'gone') { h.tripFun = TRIP_FUN ? 1 : 0; if (!TRIP_FUN) h.gNote = { t:pick(TRIP_NOTE), d:S.day }; }   // 紙條一出走就貼好（不管有沒有演）
+    if (offline || TRIP || !['visit', 'gone', 'private'].includes(a)) return; trOut(h, a === 'gone' && TRIP_FUN ? 'fun' : a); } catch (e) { console.error(e); } }; }
 function trNew(o){ return Object.assign({ h:H(), c:0, t:0, t0:0 }, o); }   // c＝這一段的時鐘（毫秒，遊戲停著時不走）
 function trOut(h, k){ const wild = !trVil(h);
   TRIP = trNew({ k, ph:'out', st:'walk', wild, me:k === 'visit' && TRIP_ME ? 1 : 0, cx:VD.gate + 34 });   // cx：馬車從村口開進來接他
   if (TRIP.me) h.tripMe = 1; else if (k === 'visit') h.tripMe = 0;
-  if (wild) { if (k === 'visit' || k === 'jail' || k === 'fun' || k === 'tour') { h.tx = GX; h.ty = GY; } else { TRIP.st = 'away'; TRIP.ax = h.x; TRIP.ay = h.y; } }   // 人在野外：回老家、被抓先走回村子；出走、私活就往遠處走掉
-  if (k === 'jail') TRIP.gx = VD.gate + 16; }
+  if (wild) { if (k === 'visit' || k === 'fun' || k === 'tour') { h.tx = GX; h.ty = GY; } else { TRIP.st = 'away'; TRIP.ax = h.x; TRIP.ay = h.y; } }   // 人在野外：回老家先走回村子；出走、私活就往遠處走掉
+}
 // 陪他回老家（交情）：你也一起去車站、一起上車
 { const b = typeof BOND !== 'undefined' && BOND.find(x => x.k === 'home'); if (b) { const f0 = b.f; b.f = function(){ TRIP_ME = 1; try { return f0.apply(this, arguments); } finally { TRIP_ME = 0; } }; } }
 // 環遊大陸（存夠錢的夢想）：開開心心去搭車，不是出走
@@ -61,9 +59,6 @@ function trHome(h){ h.x = h.tx = GX; h.y = h.ty = GY; V.lastRaw = 'vil'; }   // 
     h.tripPend = 'fun'; TRIP = trNew({ k:'fun', ph:'in', st:'coach', cx:VD.gate + 34, r0:() => trFunBack(h) }); return; }
   const go = !offline && !TRIP && h === H(); g0(); h.gNote = null;
   if (!go || TRIP_END.includes(h.act) || heroHidden(h)) return; trHome(h); trReset(VD.gate - 2); TRIP = trNew({ k:'gone', ph:'in', st:'walk', goal:'office', lines:trGrab() }); }; }
-// 出獄：衛兵送到村口，他自己走進來
-{ const j0 = jailRelease; jailRelease = function(){ const h = H(), go = !offline && !TRIP && h === H(); j0();
-  if (!go || TRIP_END.includes(h.act) || heroHidden(h)) return; trHome(h); trReset(VD.gate - 2); TRIP = trNew({ k:'jail', ph:'in', st:'walk', lines:trGrab() }); }; }
 // 載入時：上次演到一半就關掉的「回來」那一步，馬上補做
 function trFunBack(h){ h.tripFun = 0; h.alpha = 1; h.x = h.tx = GX; h.y = h.ty = GY; setAct('rest'); ev('good', '回來了', `${h.name}環遊大陸回來了`); logLife('環遊大陸一趟回來'); }
 const trActOk = (h, k) => h.act === ({ visit:'visit', priv:'private', fun:'gone' }[k] || '');   // 回來那一步之前，確認他還在那件事上（沒被關、沒被別的事改掉）
@@ -76,8 +71,7 @@ function trFlush(){ const h = S && H(); if (!h) { TRIP = null; return; } const k
 
 // ---------- 他往哪走 ----------
 { const g0 = vilGoal; vilGoal = function(h){ const T = TRIP; if (!T || h !== H()) return g0(h);
-  if (T.ph === 'out') { if (T.k === 'jail' && T.st === 'walk' && trOnSt() && V.x != null) { VD.__trip = V.x; return ['__trip', 0]; }   // 衛兵還沒走到：他站著（在屋裡就照平常先走出來）
-    if (T.k === 'jail' && T.st === 'stop') { VD.__trip = T.hx; return ['__trip', 0]; } return [trCar(T.k) ? 'station' : 'gate', 0]; }
+  if (T.ph === 'out') { return [trCar(T.k) ? 'station' : 'gate', 0]; }
   if (T.goal) return [T.goal, 0];
   return g0(h); }; }
 { const g0 = vilGoal; vilGoal = function(h){ return !TRIP && h === H() && trTourOn(h) ? ['station', 0] : g0(h); }; }   // 去王都比武鬥大會：人不在村子，不走回家
@@ -94,10 +88,6 @@ function trTick(){ const T = TRIP, h = S && H(), now = performance.now(), rdt = 
     if (T.c - T.t0 > 90000) { TRIP = null; return; }   // 卡住（走不到）：照原本的樣子不見
     if (trCar(T.k) && T.st !== 'drive') T.cx = Math.max(trCoachX(), T.cx - 40 * dt);   // 馬車從村口開進站等他
     if (T.st === 'away') { if (el > 2600) TRIP = null; return; }
-    if (T.k === 'jail' && T.st === 'walk') {   // 衛兵從村口走進來，走到他旁邊
-      const on = trVil(h) && trOnSt(), aim = on ? V.x + 12 : trVil(h) && (V.t || 0) > 0 ? stairOf(0, false, (V.t || 0) > 1 ? VSTAIR[1].lo : V.x, VD.gate).lo + 12 : VD.gate - 4, d = aim - T.gx;
-      T.gx += Math.sign(d) * Math.min(Math.abs(d), 30 * dt); if (on && Math.abs(d) < 2) step('stop', { hx:V.x }); return; }
-    if (T.k === 'jail' && T.st === 'stop') { if (el > 1900) step('lead'); return; }
     if (T.st === 'walk' || T.st === 'lead') { if (!trVil(h) || V.mv) return;
       if (trCar(T.k)) { if (trAt('station') && T.cx <= trCoachX() + .5) step('board'); } else if (trAt('gate')) step('exit'); return; }
     if (T.st === 'board') { if (el > 700) step('drive', { cx:trCoachX() }); return; }
@@ -128,7 +118,6 @@ function trTick(){ const T = TRIP, h = S && H(), now = performance.now(), rdt = 
     if (T.st === 'walk') { if ((!V.mv && trAt('office')) || el > 40000) { step('talk', { goal:'office' }); (T.lines.length ? T.lines : ['我回來了……']).forEach(t => bubble(t)); } return; }
     if (T.st === 'talk') { if (el > 3500) TRIP = null; return; }
     return; }
-  if (T.k === 'jail') { if (el > 1600 && T.lines) { T.lines.forEach(t => bubble(t)); T.lines = null; } if (el > 4200) TRIP = null; }
 }
 // 時鐘：他在走的時候照平常走路的速度算（原本人不在畫面上就快轉），問你問題時照樣停
 //   離線補算前收掉演出：只有真的要補算（隔了一輪以上）才收；切個分頁馬上回來照樣演完（檢查員 12/15）
@@ -152,19 +141,12 @@ setInterval(() => { try { trPend(); } catch (e) { console.error(e); } }, 1000);
   if (hm === 'vil') { const p = villagePos(h); return [p[0], p[1], Math.max(360 / 160, SH / (VH - VTOP))]; }
   if (T.st === 'away') return [T.ax, T.ay, Math.max(360 / 160, SH / (VH + 3 * DH + 40))];
   return [h.x, h.y, Math.max(360 / 160, SH / (VH + 3 * DH + 40))]; }; }
-// 屋裡那一格：他在走的時候不開；入獄改成牢房
+// 屋裡那一格：他在走的時候不開
 { const c0 = pipCtx; pipCtx = function(h){ if ((TRIP && h === H() && heroHidden(h)) || (h === H() && trTourOn(h)) || (h === H() && trNoteOn())) return null;   // 出走留了紙條：不開「不知道去了哪裡」那格，畫面停在他家門口
- const c = c0(h); if (c && c.k === 'gone' && h.jailed) return { k:'jail' }; return c; }; }
-{ const c0 = pipCap; pipCap = function(h, c){ if (c && c.k === 'jail') return `${h.name}在牢裡服刑`; return c0(h, c); }; }
-PIP_DRAW.jail = function(h, now){   // 牢房：石牆、小鐵窗、草蓆，他坐在上面；鐵欄杆在前面
-  pR(0, 0, 100, 54, '#55505c'); for (let y = 3; y < 46; y += 7) { pR(0, y, 100, 1, '#47424e'); for (let x = (y % 14 ? 0 : 6); x < 100; x += 12) pR(x, y, 1, 7, '#47424e'); }
-  pR(0, 46, 100, 8, '#3c3842'); hO(62, 8, 12, 9, rNight() ? '#1c2440' : '#a8d0ec'); [65, 68, 71].forEach(x => pR(x, 8, 1, 9, '#2a2630'));
-  hO(18, 43, 30, 3, '#a08a50'); clwNoBack(() => drawSprite(ctx, h, 32, 45, false, now, { moving:false, crouch:true, noEmo:true, left:false }));
-  if (Math.floor(now / 2400) % 3 === 0) emoAt('難過', 32, 22, now);
-  for (let x = 4; x < 100; x += 9) pR(x, 0, 2, 54, '#24222a'); pR(0, 4, 100, 2, '#24222a'); };
+ return c0(h); }; }
 // 左上他那格：演的時候寫他在做什麼
 { const l0 = legTxt; legTxt = function(h){ const T = TRIP; if (!T && h === H() && trTourOn(h)) return '去王都參加武鬥大會'; if (!T && h === H() && trNoteOn()) return `不知道去了哪裡，${HOME_B === 'home' ? '家' : '住的地方'}門上留了一張紙條`; if (T && h === H()) {
-  if (T.ph === 'out') return T.st === 'away' ? ({ gone:'揹著行李，往遠處走了', private:'一個人往遠處走了' }[T.k] || '') : T.k === 'tour' ? (T.st === 'drive' ? '坐上馬車，去王都參加武鬥大會' : '走去驛馬車站，要去王都參加武鬥大會') : T.k === 'visit' ? (T.st === 'drive' ? '坐上馬車回老家' : h.kidGo ? `走去驛馬車站，要去看${h.kidGo}` : '揹著包袱走去驛馬車站') : T.k === 'fun' ? (T.st === 'drive' ? '坐上馬車，出發環遊大陸' : '揹著大包袱，開開心心走去驛馬車站') : T.k === 'jail' ? (T.st === 'walk' ? '衛兵來找他了' : '被衛兵帶走') : T.k === 'gone' ? '揹著行李走向村口' : '一個人走向村口';
+  if (T.ph === 'out') return T.st === 'away' ? ({ gone:'揹著行李，往遠處走了', private:'一個人往遠處走了' }[T.k] || '') : T.k === 'tour' ? (T.st === 'drive' ? '坐上馬車，去王都參加武鬥大會' : '走去驛馬車站，要去王都參加武鬥大會') : T.k === 'visit' ? (T.st === 'drive' ? '坐上馬車回老家' : h.kidGo ? `走去驛馬車站，要去看${h.kidGo}` : '揹著包袱走去驛馬車站') : T.k === 'fun' ? (T.st === 'drive' ? '坐上馬車，出發環遊大陸' : '揹著大包袱，開開心心走去驛馬車站') : T.k === 'gone' ? '揹著行李走向村口' : '一個人走向村口';
   if (T.k === 'visit' && T.st === 'coach') return '坐馬車回來了';
   if (T.k === 'tour') return T.st === 'coach' ? '比完武鬥大會，坐馬車回來了' : '比完武鬥大會回來了';
   if (T.k === 'fun' && T.st === 'coach') return '環遊大陸，坐馬車回來了';
@@ -194,12 +176,6 @@ function trVilDraw(now){ const T = TRIP, h = S && H(); if (!T || !h || offline) 
   if (T.ph === 'out' && T.k === 'private' && trVil(h)) { const st = T.st === 'exit', el = T.c - T.t, go = st && el > 1700 ? Math.min(1, (el - 1700) / 1600) : 0, cm = Math.max(0, 1 - (T.c - T.t0) / 2000), x = VD.gate + 10 + go * 22 + cm * 24;   // 斗篷人從村口外走進來，在村口等
     ctx.save(); ctx.globalAlpha = Math.min(1 - go, 1 - cm * .9); drawSprite(ctx, TRIP_HOOD, Math.round(x), V_WALK, false, now, { moving:go > 0 || cm > 0, left:!go, noEmo:true }); ctx.restore();
     if (st && el < 1700) trSay(x, V_WALK - 30, '東西帶了嗎？'); }
-  if (T.k === 'jail' && T.ph === 'out' && trVil(h)) { const el = T.c - T.t, ex = T.st === 'exit' ? Math.min(1, el / 1600) : 0;
-    const xs = T.st === 'walk' ? [T.gx, T.gx + 10] : [villagePos(h)[0] - 12 + ex * 22, villagePos(h)[0] + 12 + ex * 22], mv = T.st === 'walk' ? Math.abs(T.gx - (V.x + 12)) > 2 : T.st !== 'stop' && (V.mv || T.st === 'exit');
-    ctx.save(); ctx.globalAlpha = 1 - ex; xs.forEach((x, i) => drawSprite(ctx, TRIP_GD[i], Math.round(x), V_WALK, false, now, { moving:mv, left:T.st === 'walk' || T.st === 'stop' ? (i ? true : x > villagePos(h)[0]) : false, noEmo:true })); ctx.restore();
-    if (T.st === 'stop') trSay(xs[1], V_WALK - 30, '跟我們走一趟'); }
-  if (T.k === 'jail' && T.ph === 'in') { const el = T.c - T.t, cm = Math.max(0, 1 - el / 900), go = el > 2400 ? Math.min(1, (el - 2400) / 1600) : 0;   // 衛兵從村口外送他進來，站一下就走
-    ctx.save(); ctx.globalAlpha = Math.min(1 - go, 1 - cm * .9); drawSprite(ctx, TRIP_GD[0], Math.round(VD.gate + 8 + go * 22 + cm * 20), V_WALK, false, now, { moving:go > 0 || cm > 0, left:!go, noEmo:true }); ctx.restore(); }
   if ((T.k === 'gone' || ((T.k === 'visit' || T.k === 'fun') && T.gift && !T.me)) && T.ph === 'in' && ['walk', 'talk'].includes(T.st) && !S.agOut && V.x != null) {   // 你從事務所走出來門口等他，說完話再進去
     const d = Math.abs(V.x - VD.office), el = T.c - T.t, a = T.st === 'talk' ? Math.min(1, Math.max(0, (T.k === 'gone' ? 3500 : T.bye != null ? T.bye + 500 : 1e6) - el) / 500) : clamp((70 - d) / 30, 0, 1);
     if (a > 0) { const ox = VD.office - 2 - 10 * a; ctx.save(); ctx.globalAlpha = a; drawSprite(ctx, bossP(), Math.round(ox), V_WALK, false, now, { moving:T.st === 'walk' && a < 1, left:false, noEmo:true }); ctx.restore();
@@ -214,15 +190,13 @@ function trVilDraw(now){ const T = TRIP, h = S && H(); if (!T || !h || offline) 
       if (T.k === 'gone' && el < L) { left = el > 300 && el < L - 200; mv = false; }   // 回頭看一眼
       else if (T.k === 'private' && el < L) { left = false; mv = false; } else { left = false; mv = true; dx = k * 22; a = 1 - k; } }
     if (T.k === 'private' && T.st === 'walk' && mv && Math.floor(now / 1300) % 3 === 2) { left = !left; mv = false; }   // 東張西望
-    if (T.k === 'jail' && T.st === 'stop') mv = false;
     if (T.me && T.k === 'visit') { if (T.wild && T.tv == null) T.tv = T.c; const j = Math.min(1, (T.c - (T.tv ?? T.t0)) / 2500), tx = x - (left ? -18 : 18), bx = VD.office + (tx - VD.office) * j, ba = T.st === 'board' ? a : Math.min(1, .3 + j);   // 陪他回老家：你從事務所走過來，走在他旁邊
       ctx.save(); ctx.globalAlpha = ba; drawSprite(ctx, bossP(), Math.round(bx), y, false, now, { moving:mv || j < 1, left:j < 1 ? tx < VD.office : left, noEmo:true }); ctx.restore(); }
-    trHero(h, x + dx, y, now, { mv, left, a, pack:T.k !== 'jail', big:T.k === 'gone' || T.k === 'fun', lamp:T.k === 'gone' && night });
+    trHero(h, x + dx, y, now, { mv, left, a, pack:true, big:T.k === 'gone' || T.k === 'fun', lamp:T.k === 'gone' && night });
     if (T.k === 'fun' && T.st === 'walk' && Math.floor(T.c / 2000) % 2) emoAt('開心', x, y - 24, now);
     if (T.k === 'fun' && T.st === 'walk' && T.c - T.t0 < 2600) trSay(x, y - 24, '我出發囉！');
     if (T.k === 'gone' && T.st === 'exit' && el > 300 && el < 1200) emoAt('難過', x, y - 24, now);
     if (T.k === 'private' && T.st === 'walk' && Math.floor(now / 1300) % 3 === 2) emoAt('疑惑', x, y - 24, now);
-    if (T.k === 'jail' && !['walk', 'stop'].includes(T.st)) emoAt('難過', x + dx, y - 24, now);
     if (T.k === 'tour' && T.st === 'walk' && el < 2600) trSay(x, y - 24, '我去比賽了！');
     if (T.k === 'visit' && T.st === 'walk' && el < 2600) trSay(x, y - 24, T.me ? '走吧，車快來了' : '我很快就回來');
     return; }
@@ -235,14 +209,13 @@ function trFrontDraw(now){ const T = TRIP, h = S && H(); if (!T || !h || offline
       ctx.save(); ctx.globalAlpha = fa; drawSprite(ctx, bossP(), Math.round(x + (V.left ? 18 : -18)), y, false, now, { moving:V.mv, left:V.left, noEmo:true }); ctx.restore(); } }
   if (T.ph === 'in' && T.k === 'fun' && T.st === 'walk' && Math.floor(T.c / 2000) % 2) emoAt('開心', x, y - 24, now);
   if (T.ph === 'in' && T.k === 'visit' && T.st === 'off' && T.me) drawSprite(ctx, bossP(), Math.round(x - 18), y, false, now, { moving:false, left:false, noEmo:true });
-  if (T.ph === 'in' && (T.k === 'gone' || T.k === 'jail') && T.st !== 'talk' && Math.floor(now / 2000) % 2) emoAt('難過', x, y - 24, now);
+  if (T.ph === 'in' && T.k === 'gone' && T.st !== 'talk' && Math.floor(now / 2000) % 2) emoAt('難過', x, y - 24, now);
 }
 function trWildDraw(now){ const T = TRIP, h = S && H(); if (!T || !h || offline || T.ph !== 'out' || trVil(h) || !heroHidden(h)) return;
   if (T.st === 'away') { const k = Math.min(1, (T.c - T.t) / 2600); trHero(h, T.ax + k * 26, T.ay, now, { mv:true, left:false, a:1 - k, pack:true, big:T.k === 'gone' }); return; }
-  trHero(h, h.x, h.y, now, { mv:Math.abs(h.tx - h.x) > 1, left:h.tx < h.x, pack:trCar(T.k) }); if (T.k === 'visit' && T.c - T.t0 < 2600) trSay(h.x, h.y - 24, '我得趕回去……');
-  if (T.k === 'jail') emoAt('緊張', h.x, h.y - 24, now); }
+  trHero(h, h.x, h.y, now, { mv:Math.abs(h.tx - h.x) > 1, left:h.tx < h.x, pack:trCar(T.k) }); if (T.k === 'visit' && T.c - T.t0 < 2600) trSay(h.x, h.y - 24, '我得趕回去……'); }
 // 出走後他家門上的紙條：點了看
-function trNoteOn(){ const h = S && H(); return !!h && !!h.gNote && h.act === 'gone' && !h.jailed && !(TRIP && TRIP.k === 'gone'); }
+function trNoteOn(){ const h = S && H(); return !!h && !!h.gNote && h.act === 'gone' && !(TRIP && TRIP.k === 'gone'); }
 let TRIP_NR = null;
 function trNoteDraw(now){ TRIP_NR = null; if (!trNoteOn() || VD.home == null) return; const x = Math.round(VD.home + 3), y = Math.round(V_DOOR + VOFF[VT.home || 0] - 12), b = Math.sin(now / 600) > .9 ? 1 : 0;
   pR2(x - 2, y - 2, 9, 10, '#3f2631'); pR2(x - 1, y - 1, 7, 8, '#f4eee0'); pR2(x, y + 1, 5, 1, '#8a7a6a'); pR2(x, y + 3, 4, 1, '#8a7a6a'); pR2(x, y + 5, 5, 1, '#8a7a6a'); pR2(x + 2, y - 2 - b, 1, 2, '#c0703a');

@@ -87,7 +87,7 @@ Object.assign(NT_WX, { snow:['好冷喔……手指頭都不是我的了啦。',
   job:{ smith:['轉職了！武器要重打啦！'], fan:['新衣服好帥！！我也要那件～！！'], priest:['新的路，願女神照亮它。'] },
   loot:{ smith:['寶物？拿來我看看！……嗯！好東西啦！'], reporter:['寶物？！哪裡挖到的？！'], merchant:['那個寶物～有沒有打算賣喔？'], fan:['寶物！！可以看一下嗎～！！'] },
   lose:{ smith:['輸了？傢伙沒問題！是你用錯了啦！'], tavern:['輸了也要吃飯～燉肉加大碗哈。'], rival:['輸了啊。……我早就說了。'], elder:['輸一次啊……是好事。記住那個感覺。'], fan:['下次一定會贏的！！我相信{h}！！'] },
-  crime:{ reporter:['這件事——我不得不寫。'], priest:['……我會為他祈禱。也為受害的人。'], mayor:['唉……村子的規矩……啊……'] },
+  crime:{ reporter:['這件事——我不得不寫。'], priest:['……我會為他祈禱。也為等他的人。'], mayor:['唉……村子的規矩……啊……'] },
   raid:{ mayor:['那天啊……要不是{h}，村子就沒了呢。'], smith:['那天的魔物！被我打的傢伙砍爛啦！……{h}揮的。'], tavern:['那天要不是{h}～我的酒館就沒了哈。'], fan:['那天{h}好帥！！我都看到了！！'] },
 };
   NT_TOP.forEach(T => { const add = R[T.k]; if (!add) return; T.role = T.role || {}; Object.entries(add).forEach(([r, L]) => { T.role[r] = [...(T.role[r] || []), ...L].filter((x, i, a) => a.indexOf(x) === i); }); });

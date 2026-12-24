@@ -8,7 +8,7 @@
 const defGo = h => (S.queue || []).some(x => x.defW);
 // 叫得回來嗎：受傷、被關、回老家、出走、病重、王國徵召、去救人、打守門或魔王都不行
 const defMisNo = o => !!o && !!(o.boss || o.boss2 || o.defW || o.defB || o.duel || o.rookie || o.rescue || o.kind === 'gate' || o.ag === 'border' || o.lv && o.lv.done);
-const defCallOk = h => !offline && lifeOk(h) && !h.jailed && !(h.bedDays > 0) && !h.hw && !h.campOut && !(h.goneDays > 0 || h.privDays > 0 || h.visit > 0) && h.gateGo == null && !['bed', 'gone', 'private', 'visit', 'dying', 'camp', 'dead', 'retired', 'left'].includes(h.act) && !defMisNo(h.mission);
+const defCallOk = h => !offline && lifeOk(h) && !(h.bedDays > 0) && !h.hw && !h.campOut && !(h.goneDays > 0 || h.privDays > 0 || h.visit > 0) && h.gateGo == null && !['bed', 'gone', 'private', 'visit', 'dying', 'camp', 'dead', 'retired', 'left'].includes(h.act) && !defMisNo(h.mission);
 const defTrip = h => { const o = h.mission; return !!o && h.act === 'mission' && (mKind(o) === 'trip' || !!o.stay) && o.d0 != null && o.d0 < dk(); };   // 出遠門、住在外面，已經過了一夜（換週那一刻天數還沒扣，看起來像還在家準備）
 const defHome = h => heroMapRaw(h) === 'vil' && !defTrip(h) && !(cbOpen() && cbFar(h));
 const defSpot = h => { const o = h.mission, pz = !o && postIn(h) ? postZ(h) : 0; if (pz && pz !== 2) return { fee:90 + pz * 60, t:`在${OUTPOST_N[pz]}` };   /* 住在別的據點 */ const z = o ? o.z : h.zone, c = (o ? o.cell : h.cell) || 0; return z >= 0 && ZONES[z] && !(!o && h.act !== 'hunt') ? { fee:60 + z * 60 + c * 30, t:`在${ZONES[z].n}${o ? '出任務' : '打怪'}` } : { fee:200, t:o ? '出任務，人在王都' : '在王都' }; };

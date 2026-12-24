@@ -10,7 +10,7 @@
 const Q_AUTO = ['interview', 'rookie'];   // 問他的：他自己答
 const QP = {};
 const seedP = (k, n, sex, age, cloth) => QP[k] || (QP[k] = { seed:'q-' + k, name:n, sex, age, _cloth:cloth });
-const QSEED = { audit:['王國稽查官', 'm', 52, '#3a4a6a'], debt:['討債的人', 'm', 40, '#5a3a3a'], guild:['商會的人', 'm', 45, '#8a6a2a'] };
+const QSEED = { audit:['王國稽查官', 'm', 52, '#3a4a6a'], debt:['來要錢的人', 'm', 40, '#5a3a3a'], guild:['商會的人', 'm', 45, '#8a6a2a'] };
 const qSeed = k => QSEED[k] ? seedP(k, ...QSEED[k]) : null;
 // 回傳 { p:畫頭像和小人用的人, n:名字, t:頭銜, id／s／a：存進訊息用 }；他自己問的 hero:1；沒有人（旁白題）回傳 null
 function qWho(q){
@@ -18,9 +18,8 @@ function qWho(q){
   if (!q.text.startsWith('（')) return { p:h, n:h.name, hero:1 };
   const N = id => { const n = npc(id); return n && n.alive && !n.gone ? { p:n, n:n.name, t:n.title === '村長' ? '村長' : '', id } : null; };
   if (k === 'donate' || k === 'vbuild' /* §村 */) return N('mayor');
-  if (k === 'vCrime') return N('reporter');
   if (k === 'vAudit') return { p:qSeed('audit'), n:'王國稽查官', s:'audit' };
-  if (k === 'uwDebt') return { p:qSeed('debt'), n:'討債的人', s:'debt' };
+  if (k === 'uwDebt') return { p:qSeed('debt'), n:'來要錢的人', s:'debt' };
   if (k === 'endorse' || k === 'contract') return { p:qSeed('guild'), n:'商會的人', s:'guild' };
   return null;
 }
