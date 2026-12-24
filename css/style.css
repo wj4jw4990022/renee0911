@@ -3597,3 +3597,9 @@ button, .pb b, .pb small { text-wrap:balance; }
 .tvb { position:absolute; z-index:3; zoom:var(--z, 1); box-sizing:border-box; background:#fff; border:3px solid #3f2631; padding:5px 10px; font-size:17px; line-height:1.35; color:#3b2616; max-width:300px; width:max-content; transform:translate(-50%, -100%); pointer-events:none; box-shadow:2px 3px 0 rgba(63,38,49,.35); text-align:left; }
 .tvb::before, .tvb::after { content:''; position:absolute; left:var(--t, 50%); border:solid transparent; border-bottom-width:0; } .tvb::before { top:100%; margin-left:-10px; border-width:11px 10px 0; border-top-color:#3f2631; } .tvb::after { top:calc(100% - 1px); margin-left:-6px; border-width:7px 6px 0; border-top-color:#fff; }
 .tvb.big { font-size:22px; background:#fff2a0; white-space:nowrap; } .tvb.big::after { border-top-color:#fff2a0; }
+
+/* §F2-體力：業務頁最上面「你的體力」那一行 */
+#shB .pb.astr { display:flex; flex-direction:row; align-items:center; text-align:left; gap:8px; margin-bottom:8px; }
+.astp { display:flex; gap:1px; flex:none; }
+.astp img.gy { opacity:.35; }
+.astt { flex:1; min-width:0; display:flex; flex-direction:column; line-height:1.3; }
