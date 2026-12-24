@@ -758,7 +758,7 @@ function humanEvent(){
     return go();
   }
   // 喝酒賭博
-  if (h.mood < 40 && h.wallet > 60 && chance(hasP(h, 'drinker') || hx(h, 'H') < .3 ? .5 : .25)) {
+  if (!defWeek() /* §D6-5：怪物潮那週不去請客、喝悶酒，先守村 */ && h.mood < 40 && h.wallet > 60 && chance(hasP(h, 'drinker') || hx(h, 'H') < .3 ? .5 : .25)) {
     const lose = Math.round(h.wallet * rand(.5, 1)); h.wallet -= lose;
     if (youth(h)) { const toy = hx(h, 'H') < .3 || chance(.4); if (!toy) setAct('drink'); adj('stress', -15); adj('mood', toy ? -5 : 5);   // v21.50 少年：套圈圈花光零用錢、吃悶點心；欠的是雜貨店的帳
       ev('warn', toy ? '亂花錢' : '吃悶點心', toy ? `${h.name}跑去市集的套圈圈攤，花掉了 ${fmt(lose)} 金` : `${h.name}跑去酒館點了一桌點心，花掉了 ${fmt(lose)} 金`);

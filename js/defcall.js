@@ -24,7 +24,8 @@ const defSure = () => (S.queue || []).forEach(x => { if (x.defW) x.defSure = 1; 
 const defOwe = h => { const n = (h.strikeDays || 0) + (h.act === 'strike' ? 1 : 0); if (!n) return; h.strikeDef = { n, owe:payS().owe > 0 ? 1 : 0 }; h.strikeDays = 0; };
 const defOweSay = h => { if (h.strikeDef && lifeOk(h)) say(h.strikeDef.owe ? '薪水的帳先記著，村子我不能不管。' : '這筆帳先記著，村子我不能不管。'); };
 // 手上的事放下，人回到村子
-function defBring(h){ const m = h.mission; defOwe(h); if (m) { const gu = q => q && q.key === 'giveup' && q.data && q.data.id === m.id; S.qq = (S.qq || []).filter(q => !gu(q)); if (gu(S.q)) S.q = null; misPark(h); }   /* 委託放著了，還在排隊的「我想放棄」收掉 */ if (S.cb) S.cb.me = 0;   /* 你也住分部的話，跟他一起回來，不另外收車費 */ h.act = 'idle'; h.zone = -1; h.target = null; h.fighting = false; h.leg = null; S.road = null; h.x = h.tx = GX; h.y = h.ty = GY; }
+function defBring(h){ const m = h.mission; defOwe(h); if (m) { const gu = q => q && q.key === 'giveup' && q.data && q.data.id === m.id; S.qq = (S.qq || []).filter(q => !gu(q)); if (gu(S.q)) S.q = null; if (h.act === 'mission') misSweep(h, m);   /* 那邊掉在地上的寶箱先撿，不然守完村才寫「在礦坑撿到」 */
+  misPark(h); }   /* 委託放著了，還在排隊的「我想放棄」收掉 */ if (S.cb) S.cb.me = 0;   /* 你也住分部的話，跟他一起回來，不另外收車費 */ h.act = 'idle'; h.zone = -1; h.target = null; h.fighting = false; h.leg = null; S.road = null; h.x = h.tx = GX; h.y = h.ty = GY; }
 // life.js defenseTick 叫：回 true＝這裡處理掉了
 function defCall(h){
   if (h.strikeDays > 0 && !h.mission && !h.campOut && !offline && defCallOk(h) && heroMapRaw(h) !== 'vil') { h.act = 'idle'; h.zone = -1; h.leg = null; S.road = null; h.x = h.tx = GX; h.y = h.ty = GY; }   // 罷工本來就會搭車回村子門口舉牌子（branch.js），分部剛關門時也一樣：不用問要不要接
