@@ -199,6 +199,7 @@ rows_by_g = {}
 for o in A:
     if o['g'] == 'code' and o['k'] == 'R' and o['src'].startswith('ui.js'): continue   # 跟 ui+ 的小地圖同一張
     im = img_of(o); m, r1, r2 = outline(im)
+    if o['k'] == 'z0e': m = '粗邊 2 格（只有王冠兩側 1 格）'   # 人工看過，程式會誤量
     o['fill'] = sum(im.getchannel('A').histogram()[128:]) / max(1, im.width * im.height)
     v, why = verdict(o, m)
     us = users(o)
